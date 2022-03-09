@@ -85,7 +85,7 @@
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <ClCompile>
       <Optimization>Disabled</Optimization>
-      <AdditionalIncludeDirectories>../../pixman-0.32.6;../../pixman-0.32.6/pixman;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>../../pixman-0.40.0;../../pixman-0.40.0/pixman;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>HAVE_CONFIG_H;WIN32;_DEBUG;_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
       <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
@@ -98,8 +98,8 @@
       <OutputFile>$(OutDir)libpixman.lib</OutputFile>
     </Lib>
     <PostBuildEvent>
-      <Command>xcopy "..\..\pixman-0.32.6\pixman\pixman-version.h" ..\extk\include\ /d /y
-xcopy "..\..\pixman-0.32.6\pixman\pixman.h" ..\extk\include\ /d /y
+      <Command>xcopy "..\..\pixman-0.40.0\pixman\pixman-version.h" ..\extk\include\ /d /y
+xcopy "..\..\pixman-0.40.0\pixman\pixman.h" ..\extk\include\ /d /y
 xcopy "$(OutDir)$(TargetFileName)" "..\extk\$(OutDir)" /d /y
 </Command>
     </PostBuildEvent>
@@ -107,7 +107,7 @@ xcopy "$(OutDir)$(TargetFileName)" "..\extk\$(OutDir)" /d /y
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <ClCompile>
       <Optimization>Disabled</Optimization>
-      <AdditionalIncludeDirectories>../../pixman-0.32.6;../../pixman-0.32.6/pixman;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>../../pixman-0.40.0;../../pixman-0.40.0/pixman;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>HAVE_CONFIG_H;WIN32;_DEBUG;_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
       <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
@@ -121,8 +121,8 @@ xcopy "$(OutDir)$(TargetFileName)" "..\extk\$(OutDir)" /d /y
       <OutputFile>$(OutDir)libpixman.lib</OutputFile>
     </Lib>
     <PostBuildEvent>
-      <Command>xcopy "..\..\pixman-0.32.6\pixman\pixman-version.h" ..\extk\include\ /d /y
-xcopy "..\..\pixman-0.32.6\pixman\pixman.h" ..\extk\include\ /d /y
+      <Command>xcopy "..\..\pixman-0.40.0\pixman\pixman-version.h" ..\extk\include\ /d /y
+xcopy "..\..\pixman-0.40.0\pixman\pixman.h" ..\extk\include\ /d /y
 xcopy "$(OutDir)$(TargetFileName)" "..\extk\$(OutDir)" /d /y
 </Command>
     </PostBuildEvent>
@@ -130,7 +130,7 @@ xcopy "$(OutDir)$(TargetFileName)" "..\extk\$(OutDir)" /d /y
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <ClCompile>
       <Optimization>MinSpace</Optimization>
-      <AdditionalIncludeDirectories>../../pixman-0.32.6;../../pixman-0.32.6/pixman;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>../../pixman-0.40.0;../../pixman-0.40.0/pixman;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>HAVE_CONFIG_H;WIN32;NDEBUG;_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
       <FunctionLevelLinking>true</FunctionLevelLinking>
@@ -143,8 +143,8 @@ xcopy "$(OutDir)$(TargetFileName)" "..\extk\$(OutDir)" /d /y
       <OutputFile>$(OutDir)libpixman.lib</OutputFile>
     </Lib>
     <PostBuildEvent>
-      <Command>xcopy "..\..\pixman-0.32.6\pixman\pixman-version.h" ..\extk\include\ /d /y
-xcopy "..\..\pixman-0.32.6\pixman\pixman.h" ..\extk\include\ /d /y
+      <Command>xcopy "..\..\pixman-0.40.0\pixman\pixman-version.h" ..\extk\include\ /d /y
+xcopy "..\..\pixman-0.40.0\pixman\pixman.h" ..\extk\include\ /d /y
 xcopy "$(OutDir)$(TargetFileName)" "..\extk\$(OutDir)" /d /y
 </Command>
     </PostBuildEvent>
@@ -152,7 +152,7 @@ xcopy "$(OutDir)$(TargetFileName)" "..\extk\$(OutDir)" /d /y
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile>
       <Optimization>MinSpace</Optimization>
-      <AdditionalIncludeDirectories>../../pixman-0.32.6;../../pixman-0.32.6/pixman;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>../../pixman-0.40.0;../../pixman-0.40.0/pixman;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>HAVE_CONFIG_H;WIN32;NDEBUG;_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
       <FunctionLevelLinking>true</FunctionLevelLinking>
@@ -160,62 +160,58 @@ xcopy "$(OutDir)$(TargetFileName)" "..\extk\$(OutDir)" /d /y
       </PrecompiledHeader>
       <WarningLevel>Level3</WarningLevel>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
-      <DisableSpecificWarnings>4244;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+      <DisableSpecificWarnings>4146;4244;%(DisableSpecificWarnings)</DisableSpecificWarnings>
     </ClCompile>
     <Lib>
       <OutputFile>$(OutDir)libpixman.lib</OutputFile>
     </Lib>
     <PostBuildEvent>
-      <Command>xcopy "..\..\pixman-0.32.6\pixman\pixman-version.h" ..\extk\include\ /d /y
-xcopy "..\..\pixman-0.32.6\pixman\pixman.h" ..\extk\include\ /d /y
+      <Command>xcopy "..\..\pixman-0.40.0\pixman\pixman-version.h" ..\extk\include\ /d /y
+xcopy "..\..\pixman-0.40.0\pixman\pixman.h" ..\extk\include\ /d /y
 xcopy "$(OutDir)$(TargetFileName)" "..\extk\$(OutDir)" /d /y
 </Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="..\..\pixman-0.32.6\pixman\pixman-access-accessors.c" />
-    <ClCompile Include="..\..\pixman-0.32.6\pixman\pixman-access.c" />
-    <ClCompile Include="..\..\pixman-0.32.6\pixman\pixman-arm.c" />
-    <ClCompile Include="..\..\pixman-0.32.6\pixman\pixman-bits-image.c" />
-    <ClCompile Include="..\..\pixman-0.32.6\pixman\pixman-combine-float.c" />
-    <ClCompile Include="..\..\pixman-0.32.6\pixman\pixman-combine32.c" />
-    <ClCompile Include="..\..\pixman-0.32.6\pixman\pixman-conical-gradient.c" />
-    <ClCompile Include="..\..\pixman-0.32.6\pixman\pixman-edge-accessors.c" />
-    <ClCompile Include="..\..\pixman-0.32.6\pixman\pixman-edge.c" />
-    <ClCompile Include="..\..\pixman-0.32.6\pixman\pixman-fast-path.c" />
-    <ClCompile Include="..\..\pixman-0.32.6\pixman\pixman-filter.c" />
-    <ClCompile Include="..\..\pixman-0.32.6\pixman\pixman-general.c" />
-    <ClCompile Include="..\..\pixman-0.32.6\pixman\pixman-glyph.c" />
-    <ClCompile Include="..\..\pixman-0.32.6\pixman\pixman-gradient-walker.c" />
-    <ClCompile Include="..\..\pixman-0.32.6\pixman\pixman-image.c" />
-    <ClCompile Include="..\..\pixman-0.32.6\pixman\pixman-implementation.c" />
-    <ClCompile Include="..\..\pixman-0.32.6\pixman\pixman-linear-gradient.c" />
-    <ClCompile Include="..\..\pixman-0.32.6\pixman\pixman-matrix.c" />
-    <ClCompile Include="..\..\pixman-0.32.6\pixman\pixman-mmx.c" />
-    <ClCompile Include="..\..\pixman-0.32.6\pixman\pixman-noop.c" />
-    <ClCompile Include="..\..\pixman-0.32.6\pixman\pixman-radial-gradient.c" />
-    <ClCompile Include="..\..\pixman-0.32.6\pixman\pixman-region16.c" />
-    <ClCompile Include="..\..\pixman-0.32.6\pixman\pixman-region32.c" />
-    <ClCompile Include="..\..\pixman-0.32.6\pixman\pixman-solid-fill.c" />
-    <ClCompile Include="..\..\pixman-0.32.6\pixman\pixman-sse2.c" />
-    <ClCompile Include="..\..\pixman-0.32.6\pixman\pixman-ssse3.c" />
-    <ClCompile Include="..\..\pixman-0.32.6\pixman\pixman-timer.c" />
-    <ClCompile Include="..\..\pixman-0.32.6\pixman\pixman-trap.c" />
-    <ClCompile Include="..\..\pixman-0.32.6\pixman\pixman-utils.c" />
-    <ClCompile Include="..\..\pixman-0.32.6\pixman\pixman-x86.c" />
-    <ClCompile Include="..\..\pixman-0.32.6\pixman\pixman.c" />
+    <ClCompile Include="..\..\pixman-0.40.0\pixman\pixman-access-accessors.c" />
+    <ClCompile Include="..\..\pixman-0.40.0\pixman\pixman-access.c" />
+    <ClCompile Include="..\..\pixman-0.40.0\pixman\pixman-bits-image.c" />
+    <ClCompile Include="..\..\pixman-0.40.0\pixman\pixman-combine-float.c" />
+    <ClCompile Include="..\..\pixman-0.40.0\pixman\pixman-combine32.c" />
+    <ClCompile Include="..\..\pixman-0.40.0\pixman\pixman-conical-gradient.c" />
+    <ClCompile Include="..\..\pixman-0.40.0\pixman\pixman-edge-accessors.c" />
+    <ClCompile Include="..\..\pixman-0.40.0\pixman\pixman-edge.c" />
+    <ClCompile Include="..\..\pixman-0.40.0\pixman\pixman-fast-path.c" />
+    <ClCompile Include="..\..\pixman-0.40.0\pixman\pixman-filter.c" />
+    <ClCompile Include="..\..\pixman-0.40.0\pixman\pixman-general.c" />
+    <ClCompile Include="..\..\pixman-0.40.0\pixman\pixman-glyph.c" />
+    <ClCompile Include="..\..\pixman-0.40.0\pixman\pixman-gradient-walker.c" />
+    <ClCompile Include="..\..\pixman-0.40.0\pixman\pixman-image.c" />
+    <ClCompile Include="..\..\pixman-0.40.0\pixman\pixman-implementation.c" />
+    <ClCompile Include="..\..\pixman-0.40.0\pixman\pixman-linear-gradient.c" />
+    <ClCompile Include="..\..\pixman-0.40.0\pixman\pixman-matrix.c" />
+    <ClCompile Include="..\..\pixman-0.40.0\pixman\pixman-noop.c" />
+    <ClCompile Include="..\..\pixman-0.40.0\pixman\pixman-radial-gradient.c" />
+    <ClCompile Include="..\..\pixman-0.40.0\pixman\pixman-region16.c" />
+    <ClCompile Include="..\..\pixman-0.40.0\pixman\pixman-region32.c" />
+    <ClCompile Include="..\..\pixman-0.40.0\pixman\pixman-solid-fill.c" />
+    <ClCompile Include="..\..\pixman-0.40.0\pixman\pixman-sse2.c" />
+    <ClCompile Include="..\..\pixman-0.40.0\pixman\pixman-ssse3.c" />
+    <ClCompile Include="..\..\pixman-0.40.0\pixman\pixman-timer.c" />
+    <ClCompile Include="..\..\pixman-0.40.0\pixman\pixman-trap.c" />
+    <ClCompile Include="..\..\pixman-0.40.0\pixman\pixman-utils.c" />
+    <ClCompile Include="..\..\pixman-0.40.0\pixman\pixman-x86.c" />
+    <ClCompile Include="..\..\pixman-0.40.0\pixman\pixman.c" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="..\..\pixman-0.32.6\config.h" />
-    <ClInclude Include="..\..\pixman-0.32.6\pixman\pixman-accessor.h" />
-    <ClInclude Include="..\..\pixman-0.32.6\pixman\pixman-arm-common.h" />
-    <ClInclude Include="..\..\pixman-0.32.6\pixman\pixman-combine32.h" />
-    <ClInclude Include="..\..\pixman-0.32.6\pixman\pixman-compiler.h" />
-    <ClInclude Include="..\..\pixman-0.32.6\pixman\pixman-edge-imp.h" />
-    <ClInclude Include="..\..\pixman-0.32.6\pixman\pixman-inlines.h" />
-    <ClInclude Include="..\..\pixman-0.32.6\pixman\pixman-private.h" />
-    <ClInclude Include="..\..\pixman-0.32.6\pixman\pixman-version.h" />
-    <ClInclude Include="..\..\pixman-0.32.6\pixman\pixman.h" />
+    <ClInclude Include="..\..\pixman-0.40.0\config.h" />
+    <ClInclude Include="..\..\pixman-0.40.0\pixman\pixman-accessor.h" />
+    <ClInclude Include="..\..\pixman-0.40.0\pixman\pixman-combine32.h" />
+    <ClInclude Include="..\..\pixman-0.40.0\pixman\pixman-compiler.h" />
+    <ClInclude Include="..\..\pixman-0.40.0\pixman\pixman-edge-imp.h" />
+    <ClInclude Include="..\..\pixman-0.40.0\pixman\pixman-inlines.h" />
+    <ClInclude Include="..\..\pixman-0.40.0\pixman\pixman-private.h" />
+    <ClInclude Include="..\..\pixman-0.40.0\pixman\pixman.h" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
