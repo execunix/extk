@@ -378,6 +378,13 @@ uint32 WndMain::onLayout(WndMain* widget, ExCbInfo* cbinfo) {
         //panes[0].setFlags(Ex_Opaque);
 #endif
     } else if (widget == &panes[0]) {
+        if (panes[0].canvas == nullptr) {
+            panes[0].canvas = new ExCanvas;
+        }
+        if (panes[0].canvas->gc.width < ar.w ||
+            panes[0].canvas->gc.height < ar.h) {
+            panes[0].canvas->resize(ar.w, ar.h);
+        }
         float margin_w = ar.w * 2 / 100.f; // 2 %
         float margin_h = ar.h * 8 / 100.f; // 8 %
         ar.inset((int)margin_w, (int)margin_h);
@@ -1012,8 +1019,8 @@ int WndMain::start() {
     panes[1].setFlags(Ex_FocusRender);
     panes[2].setFlags(Ex_FocusRender);
 
-    panes[0].canvas = new ExCanvas;
-    panes[0].canvas->init(&panes[0]);
+    // panes[0].canvas = new ExCanvas;
+    // panes[0].canvas->init(&panes[0]);
 
     panes[0].addListener(this, &WndMain::onActMain, Ex_CbActivate);
     panes[0].setFlags(Ex_HasOwnGC | Ex_Selectable);
