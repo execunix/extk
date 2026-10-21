@@ -1,0 +1,20 @@
+{
+    "configurations": [
+        {
+            "name": "Linux",
+            "defines": [
+                "_DEBUG",
+                "DPRINT",
+                "CONF_X11",
+                "_GNU_SOURCE"
+            ],
+            "includePath": [
+                "${workspaceFolder}/**",
+                "${workspaceFolder}/../libex2/**",
+                "${config:EXTK.SDKTARGETSYSROOT}/usr/include/**"
+            ],
+            "configurationProvider": "ms-vscode.makefile-tools"
+        }
+    ],
+    "version": 4
+}
