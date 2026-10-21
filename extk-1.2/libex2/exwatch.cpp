@@ -442,14 +442,15 @@ void* ExWatch::dispatch(ExModalCtrl* const ctrl) {
             (void)setHalt(Ex_Halt); // stop exmsg loop
             break;
         }
-        //leave();
+        // dispatch message to window procedure
+        // tbd - leave();
         #ifdef __linux__
-        (void)DefWndProc(msg); // dispatch message to window procedure
+        (void)DefWndProc(msg);
         #else // WIN32
-        TranslateMessage(&msg);
-        DispatchMessage(&msg);
+        (void)TranslateMessage(&msg);
+        (void)DispatchMessage(&msg);
         #endif
-        //enter();
+        // tbd - enter();
     } while (!ExIsHalt(ctrl->flags | getHalt()));
     return ctrl->result;
 }

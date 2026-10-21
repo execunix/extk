@@ -7,6 +7,7 @@
 #include "exmessage.h"
 #include "exwindow.h"
 #include "exwproc.h"
+#include "exapp.h"
 
 ExMsgFifo exMsgList;
 
@@ -152,7 +153,11 @@ MSG* ExPeekMessage(MSG* msg)
 {
     ExMsg* em;
     if ((em = exMsgList.getMessage()) != nullptr) {
-        msg->hwnd = em->hwnd;
+        if ((em->hwnd == None) && (ExApp::mainWnd != nullptr)) {
+            msg->hwnd = ExApp::mainWnd->getHwnd();
+        } else {
+            msg->hwnd = em->hwnd;
+        }
         msg->message = em->message;
         msg->wParam = em->wParam;
         msg->lParam = em->lParam;

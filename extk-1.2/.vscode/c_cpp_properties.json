@@ -11,7 +11,7 @@
                 "_GNU_SOURCE"
             ],
             "includePath": [
-                "${workspaceFolder}/appmain/**",
+                "${workspaceFolder}/appdemo/**",
                 "${workspaceFolder}/libex2/**",
                 "${config:EXTK.SDKTARGETSYSROOT}/usr/include/**"
             ],
