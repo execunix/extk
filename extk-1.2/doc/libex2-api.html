@@ -399,7 +399,7 @@ label-&gt;drawFunc = ExDrawFunc(drawLabel, (void*)nullptr);
 <tr><td><code>tick()</code></td><td>Watch의 현재 틱</td></tr>
 <tr><td><code>object</code>, <code>u64[4]</code> / <code>u32[8]</code> / <code>ptr[4]</code></td><td>연결 객체와 32바이트 사용자 데이터</td></tr>
 </table>
-<p><code>watch</code>에 nullptr을 주면 마지막으로 만든 Watch(<code>exWatchLast</code>)가 쓰입니다. 콜백에서 <code>Ex_Remove</code>를 반환하면 타이머가 해제됩니다.</p>
+<p><code>watch</code>에 nullptr을 주면 <code>exWatchLast</code>가 쓰입니다. 현재 구현에서는 메인 Watch이므로 타이머가 GUI 스레드에서 실행됩니다. 콜백에서 <code>Ex_Remove</code>를 반환하면 타이머가 해제됩니다.</p>
 <pre><code>static ExTimer timer1;
 timer1.init(exWatchMain, [](void* d, ExTimer* t, ExCbInfo* ci)-&gt;uint32 {
     t-&gt;u32[0]++;               // 호출 횟수 기록
@@ -423,7 +423,7 @@ timer1.start(1U, 1000U);       // 1ms 뒤 시작, 1초마다 반복</code></pre>
 <tr><td><code>getTick()</code> / <code>getTickMs()</code></td><td>현재 틱 (us / ms)</td></tr>
 <tr><td><code>hookStartup</code>, <code>hookProcess</code>, <code>hookCleanup</code></td><td>스레드 시작, 처리, 정리 단계 훅 (<code>ExHookProc</code>)</td></tr>
 </table>
-<p>전역 포인터: <code>exWatchMain</code>(메인 GUI Watch), <code>exWatchLast</code>(마지막 생성), <code>exWatchDisp</code>(현재 디스패치 중).</p>
+<p>전역 포인터: <code>exWatchMain</code>(메인 GUI Watch), <code>exWatchDisp</code>(메시지를 처리하는 Watch), <code>exWatchLast</code>. <code>exWatchLast</code>는 "마지막으로 만든 Watch"를 뜻하도록 설계되었지만, 현재 구현에서는 <code>ExInitProcess()</code>에서만 설정되어 <b>메인 Watch</b>를 가리킵니다. 다른 Watch를 쓰려면 <code>ExTimer::init(&amp;myWatch, …)</code>처럼 직접 지정하세요.</p>
 <pre><code>class WatchDev : public ExWatch {
 public:
     WatchDev() : ExWatch("dev") {}
