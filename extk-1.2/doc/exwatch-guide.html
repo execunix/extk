@@ -1,0 +1,414 @@
+<style>
+.exdoc{font-size:15px;line-height:1.7;color:#222}
+.exdoc h2{border-bottom:2px solid #e8710a;padding-bottom:4px;margin-top:2em}
+.exdoc h3{margin-top:1.5em;color:#333}
+.exdoc code{font-family:Consolas,"D2Coding",monospace;font-size:13px;background:#f3f3f3;padding:1px 4px;border-radius:3px}
+.exdoc pre{background:#1e1e1e;color:#ddd;padding:12px 14px;border-radius:6px;overflow-x:auto;line-height:1.45}
+.exdoc pre code{background:none;color:inherit;padding:0;font-size:13px}
+.exdoc table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px}
+.exdoc th,.exdoc td{border:1px solid #ccc;padding:5px 8px;vertical-align:top;text-align:left}
+.exdoc th{background:#f5f5f5}
+.exdoc td code{white-space:nowrap}
+.exdoc .note{background:#fff8e1;border-left:4px solid #f0b400;padding:8px 12px;margin:12px 0}
+.exdoc .toc{background:#fafafa;border:1px solid #ddd;padding:8px 16px 8px 8px}
+</style>
+<div class="exdoc">
+
+<p><b>ExWatch</b>는 libex2에서 스레드 사이의 동기화를 맡는 클래스입니다. 스레드 하나에 이벤트 루프 하나와 뮤텍스 하나를 묶어, 타이머, 파일/핸들 감시, 메시지 처리를 그 스레드 안에서 차례로 실행합니다. 같은 API가 Windows와 Linux에서 거의 그대로 동작하므로, 장치 입력, 통신, 백그라운드 작업 스레드를 두 환경에서 같은 코드로 만들 수 있습니다.</p>
+
+<p>이 글은 ExWatch API를 정리하고, Windows와 Linux 구현의 공통점과 차이점을 비교한 뒤, 실제로 동작을 확인한 예제와 appdemo의 사용 예를 소개합니다.</p>
+
+<div class="toc">
+<b>목차</b>
+<ol>
+<li>ExWatch의 동기화 모델</li>
+<li>구성 요소와 루프 구조</li>
+<li>API 정리</li>
+<li>Windows와 Linux 비교</li>
+<li>동기화 규칙과 패턴</li>
+<li>예제 1: 작업 스레드 (Windows/Linux 공용)</li>
+<li>예제 2: appdemo의 Watch 구성</li>
+<li>예제 3: 플랫폼별 감시 대상 등록</li>
+<li>주의할 점과 알려진 문제</li>
+</ol>
+</div>
+
+<h2>1. ExWatch의 동기화 모델</h2>
+
+<p>ExWatch의 동기화 규칙은 하나입니다.</p>
+<div class="note"><b>Watch의 콜백은 항상 그 Watch의 뮤텍스를 잡은 상태로 실행되고, 뮤텍스는 Watch가 대기(epoll / MsgWait)하는 동안에만 풀린다.</b></div>
+<p>여기서 다음이 따라 나옵니다.</p>
+<ul>
+<li>한 Watch에 등록된 타이머, I/O, 메시지 콜백은 <b>서로 동시에 실행되지 않습니다.</b> 콜백끼리 공유하는 데이터에는 따로 잠금이 필요 없습니다.</li>
+<li>다른 스레드가 <code>watch.enter()</code>에 성공했다면 그 Watch는 지금 대기 중이고, <code>leave()</code>할 때까지 콜백을 실행하지 않습니다. 그래서 <b><code>enter()</code>와 <code>leave()</code> 사이에서는 그 Watch의 데이터를 안전하게 읽고 쓸 수 있습니다.</b></li>
+<li>대기 중인 Watch에 일을 시키려면 깨워야 합니다. <code>wakeup()</code>, <code>ExEvent::signal()</code>, 메시지 발행이 그 역할을 합니다.</li>
+</ul>
+<p>객체 하나가 자기 스레드와 잠금을 함께 가지는 모니터(monitor) 구조와 같습니다. 데이터마다 뮤텍스를 따로 두지 않고 "그 데이터를 가진 Watch"의 잠금 하나로 보호합니다.</p>
+
+<h2>2. 구성 요소와 루프 구조</h2>
+<p><code>ExWatch</code>는 <code>ExThread</code>를 상속하며 다음을 가집니다.</p>
+<table>
+<tr><th>구성 요소</th><th>역할</th></tr>
+<tr><td><code>mutex</code> (<code>ExMutex</code>)</td><td>재귀 잠금 뮤텍스. <code>enter()</code> / <code>leave()</code></td></tr>
+<tr><td><code>iomuxmap</code></td><td>감시 대상(fd 또는 HANDLE)과 알림 콜백(<code>ExNotify</code>) 목록. 대기 함수가 여기 있습니다.</td></tr>
+<tr><td><code>timerset</code></td><td>만료 시각 순으로 정렬된 타이머 목록</td></tr>
+<tr><td><code>evWake</code> (<code>ExEvent</code>)</td><td>대기 중인 루프를 깨우는 이벤트. <code>init()</code> 때 자동 등록</td></tr>
+<tr><td><code>halt</code></td><td>종료 표시. <code>Ex_Halt</code>가 들어가면 루프를 빠져나옴</td></tr>
+<tr><td><code>hookStartup</code> / <code>hookProcess</code> / <code>hookCleanup</code></td><td>스레드 시작, 루프, 종료 단계에서 부를 함수 (<code>ExHookProc</code>)</td></tr>
+<tr><td><code>mclist</code></td><td>중첩된 모달 루프 목록 (<code>modalBlock</code>)</td></tr>
+</table>
+
+<h3>루프 구조</h3>
+<p>새 스레드로 만든 Watch는 <code>proc()</code>에서 다음 순서로 동작합니다.</p>
+<pre><code>proc()
+  enter()                                // 이후 대기 구간을 빼고 계속 잠금 유지
+  hookStartup(Startup)                   // 스레드 안에서 초기화 (ioAdd 등)
+  hookProcess(Process)                   // 기본값: process()
+     while (!halt) {
+        waittick = timerset.invoke()     // 만료된 타이머 콜백 실행, 다음 만료까지 남은 시간 계산
+        waittick = iomuxmap.invoke(waittick)
+            leave()                      // ← 여기서만 잠금이 풀림
+            epoll_wait / MsgWaitForMultipleObjectsEx (최대 waittick)
+            enter()
+            신호가 온 fd/HANDLE의 콜백 실행
+     }
+  hookCleanup(Cleanup)                   // 스레드 안에서 정리 (ioDel 등)
+  leave()</code></pre>
+<p>GUI 스레드의 루프(<code>ExMainLoop()</code> → <code>guiloop()</code> → <code>modalBlock()</code>)는 여기에 <b>메시지 처리</b>(<code>dispatch</code>)와 <b>화면 갱신</b>(<code>mainWnd-&gt;flush()</code>, <code>ExApp::collect()</code>) 단계가 더해진 것입니다.</p>
+
+<h2>3. API 정리</h2>
+<table>
+<tr><th>API</th><th>설명</th></tr>
+<tr><td><code>ExWatch(const char* name)</code></td><td>생성자. <code>name</code>은 로그에 쓰임</td></tr>
+<tr><td><code>bool init(max_iomux = 256, stacksize = 1MB)</code></td><td>감시 목록, 깨우기 이벤트 준비 후 스레드 시작. <code>stacksize</code>가 0이면 스레드를 만들지 않고 <b>호출한 스레드</b>에서 씀 (메인 스레드용)</td></tr>
+<tr><td><code>bool fini()</code></td><td>스레드가 있으면 <code>setHalt(Ex_Halt)</code> 후 join, 자원 해제</td></tr>
+<tr><td><code>bool enter()</code> / <code>bool leave()</code></td><td>Watch 뮤텍스 잠금 / 해제 (재귀 가능)</td></tr>
+<tr><td><code>bool wakeup()</code></td><td>대기 중인 루프를 깨움 (<code>evWake</code> 신호)</td></tr>
+<tr><td><code>uint32 setHalt(r = Ex_Halt)</code> / <code>getHalt()</code></td><td>종료 표시 설정 후 깨움 / 조회</td></tr>
+<tr><td><code>uint64 getTick()</code> / <code>uint32 getTickMs()</code></td><td>루프가 마지막으로 갱신한 시각 (us / ms)</td></tr>
+<tr><td><code>ioAdd(f, data, fd, events)</code></td><td>감시 대상 등록. 콜백 <code>uint32 f(void*, const epoll_event*)</code></td></tr>
+<tr><td><code>ioAdd(obj, &amp;C::method, fd, events)</code></td><td>멤버 함수로 등록. 콜백 <code>uint32 C::method(epoll_event*)</code></td></tr>
+<tr><td><code>ioMod(...)</code> / <code>ioDel(fd)</code></td><td>콜백이나 이벤트 변경 / 등록 해제</td></tr>
+<tr><td><code>uint32 process(hook)</code></td><td>기본 루프 (2장). 호출 전 <code>enter()</code> 상태여야 함</td></tr>
+<tr><td><code>uint32 guiloop(hook)</code></td><td>GUI 루프. <code>ExMainLoop()</code>가 디스패치 Watch에서 호출</td></tr>
+<tr><td><code>modalBlock(ctrl)</code> / <code>modalUnblock(ctrl, result)</code></td><td>중첩 모달 루프 (<code>ExModalBlock</code>의 실체)</td></tr>
+<tr><td><code>hookStartup</code>, <code>hookProcess</code>, <code>hookCleanup</code></td><td>단계별 훅 (<code>ExHookProc(this, &amp;C::f)</code>, <code>uint32 f(uint32 hook)</code>)</td></tr>
+<tr><td><code>static uint64 tickAppLaunch</code></td><td>프로그램 시작 시각 (us)</td></tr>
+</table>
+
+<h3>전역 포인터</h3>
+<table>
+<tr><th>이름</th><th>값</th></tr>
+<tr><td><code>exWatchMain</code></td><td><code>ExApp::init()</code> / <code>ExInitProcess()</code>에 넘긴 메인 Watch</td></tr>
+<tr><td><code>exWatchDisp</code></td><td>메시지를 처리하는 Watch. 메시지를 발행하면 이 Watch가 깨어남. 현재는 메인 Watch와 같음</td></tr>
+<tr><td><code>exWatchLast</code></td><td>현재 구현에서는 <code>ExInitProcess()</code>에서만 설정되므로 <b>메인 Watch와 같음</b>. <code>ExTimer::init(nullptr, ...)</code>처럼 Watch를 생략하면 이 값이 쓰입니다.</td></tr>
+</table>
+
+<h3>함께 쓰는 동기화 도구</h3>
+<table>
+<tr><th>클래스</th><th>API</th><th>용도</th></tr>
+<tr><td><code>ExEvent</code></td><td><code>init()</code>, <code>signal()</code>, <code>reset()</code>, <code>fini()</code></td><td>다른 Watch를 깨우는 신호. <code>ExOsFd</code>로 변환되어 바로 <code>ioAdd</code>할 수 있음</td></tr>
+<tr><td><code>ExMutex</code></td><td><code>lock()</code>, <code>unlock()</code>, <code>isowner()</code></td><td>재귀 뮤텍스 (Watch 내부에도 쓰임)</td></tr>
+<tr><td><code>ExAutoLock</code></td><td>생성자 / 소멸자</td><td>범위 잠금</td></tr>
+<tr><td><code>ExTimer</code></td><td><code>init(watch, …)</code>, <code>start()</code>, <code>stop()</code></td><td>지정한 Watch 스레드에서 실행되는 타이머</td></tr>
+<tr><td>메시지</td><td><code>ExEmitMessage()</code>, <code>ExEmitPtrMsg()</code>, <code>PostMessage()</code></td><td>GUI Watch(<code>exWatchDisp</code>)로 일을 넘김</td></tr>
+</table>
+
+<h2>4. Windows와 Linux 비교</h2>
+
+<h3>공통점</h3>
+<ul>
+<li><b>API가 같습니다.</b> <code>init</code>, <code>fini</code>, <code>enter</code>, <code>leave</code>, <code>wakeup</code>, <code>setHalt</code>, <code>ioAdd</code>, <code>ioMod</code>, <code>ioDel</code>, 훅, 타이머, 모달 루프를 같은 이름과 인자로 씁니다.</li>
+<li><b>루프 구조가 같습니다.</b> 타이머 실행 → 대기 시간 계산 → 잠금 풀고 대기 → 잠금 잡고 콜백 실행 순서입니다.</li>
+<li><b>콜백 형태가 같습니다.</b> I/O 콜백은 두 환경 모두 <code>epoll_event*</code>를 받습니다. Windows에는 libex2가 같은 이름의 호환 구조체를 정의해 둡니다(<code>excompat.h</code>).</li>
+<li><b>감시 대상 타입을 감춥니다.</b> <code>ExOsFd</code>가 Linux에서는 <code>int</code>(fd), Windows에서는 <code>HANDLE</code>입니다. <code>ExEvent</code>는 양쪽 모두 <code>ExOsFd</code>로 변환되므로 <code>ioAdd(this, &amp;C::onEv, myEvent)</code>가 그대로 컴파일됩니다.</li>
+<li><b>잠금과 깨우기 모델이 같습니다.</b> 재귀 뮤텍스, 대기 중에만 풀리는 잠금, 깨우기 이벤트를 씁니다.</li>
+<li><b>메시지 큐가 같습니다.</b> <code>ExEmitMessage</code>는 양쪽 모두 libex2 내부 큐(<code>exMsgList</code>)에 넣고 <code>exWatchDisp</code>를 깨웁니다.</li>
+</ul>
+
+<h3>차이점</h3>
+<table>
+<tr><th>항목</th><th>Linux</th><th>Windows</th></tr>
+<tr><td>구현 파일</td><td><code>exwatch.cpp</code></td><td><code>exwatch_w32.cpp</code></td></tr>
+<tr><td>대기 함수</td><td><code>epoll_wait()</code> + <code>timerfd</code>로 대기 시간 지정 (ppoll, epoll_pwait2 방식도 컴파일 옵션으로 있음)</td><td><code>MsgWaitForMultipleObjectsEx()</code> (Win32 창 메시지가 와도 깨어남)</td></tr>
+<tr><td>감시 대상</td><td>fd: 장치, 소켓, 파이프, FIFO, eventfd, X 서버 연결 등</td><td>대기 가능한 HANDLE: Event, 변경 알림, 프로세스, 스레드 등</td></tr>
+<tr><td>등록 개수 한도</td><td><code>init(max_iomux)</code>로 지정 (기본 256)</td><td><code>MAXIMUM_WAIT_OBJECTS</code>(64)로 고정</td></tr>
+<tr><td><code>events</code> 인자</td><td><code>EPOLLIN</code>, <code>EPOLLET</code> 등을 그대로 epoll에 전달</td><td>무시됨 (HANDLE이 신호 상태인지만 봄. 콜백에는 항상 <code>EPOLLIN</code>)</td></tr>
+<tr><td>콜백의 <code>ev-&gt;data</code></td><td><code>ev-&gt;data.fd</code> (int)</td><td><code>ev-&gt;data</code> (HANDLE)</td></tr>
+<tr><td>I/O 콜백의 <code>Ex_Remove</code></td><td>epoll 방식에서는 처리되지 않음 (<code>ioDel</code> 직접 호출)</td><td>처리됨 (자동 <code>ioDel</code>)</td></tr>
+<tr><td>다른 스레드에서 <code>ioAdd</code></td><td>epoll에 즉시 반영</td><td>대기 중인 HANDLE 배열은 다음 대기부터 반영되므로 <code>wakeup()</code> 필요</td></tr>
+<tr><td>시간 (<code>ExGetTickCount</code>)</td><td><code>CLOCK_MONOTONIC</code>, us 단위</td><td><code>GetTickCount()</code> × 1000. 실제 해상도는 ms 이하로 내려가지 않고 보통 10~16ms 단위</td></tr>
+<tr><td>깨우기 이벤트 (<code>ExEvent</code>)</td><td><code>eventfd</code> (신호가 누적되는 카운터)</td><td>수동 리셋 Event 객체</td></tr>
+<tr><td>뮤텍스 (<code>ExMutex</code>)</td><td><code>pthread_mutex</code> + 조건 변수로 재귀 구현</td><td>Win32 Mutex 객체 (커널 재귀)</td></tr>
+<tr><td>스레드 (<code>ExThread</code>)</td><td><code>pthread_create</code> (스택 크기 지정, 우선순위는 미구현)</td><td><code>CreateThread</code>, <code>getPriority()</code> / <code>setPriority()</code></td></tr>
+<tr><td>메시지 꺼내기 (<code>ExPeekMessage</code>)</td><td>libex2 내부 큐만 확인</td><td>내부 큐를 먼저 보고, 비었으면 Win32 메시지 큐(<code>PeekMessage</code>)</td></tr>
+<tr><td><code>PostMessage</code></td><td>libex2가 제공하는 호환 함수 (내부 큐에 넣고 깨움)</td><td>Win32 API 그대로 (창의 Win32 메시지 큐)</td></tr>
+<tr><td>GUI 입력 경로</td><td>X 연결 fd나 <code>/dev/input</code> fd를 <code>ioAdd</code>로 감시 → 메시지로 변환</td><td>Win32 창 프로시저로 들어옴</td></tr>
+</table>
+<div class="note">정리하면, <b>잠금, 타이머, 깨우기, 내부 메시지 큐는 완전히 공용</b>이고, <b>무엇을 감시하는지(fd와 HANDLE)와 시간 해상도가 다릅니다.</b> 플랫폼별 코드는 감시 대상을 여는 부분과 I/O 콜백 안에서 데이터를 읽는 부분에만 두면 됩니다.</div>
+
+<h2>5. 동기화 규칙과 패턴</h2>
+
+<h3>5.1 다른 Watch의 데이터 다루기: enter / leave</h3>
+<pre><code>void Worker::post(int job) {   // 어느 스레드에서든 호출 가능
+    enter();                   // Worker가 대기 중일 때만 성공
+    jobs.push_back(job);       // Worker의 콜백과 겹치지 않음
+    leave();
+    evJob.signal();            // Worker 깨우기
+}</code></pre>
+<p>잠금 구간은 짧게 유지하세요. 상대 Watch는 <code>leave()</code>할 때까지 아무 콜백도 실행하지 못합니다.</p>
+
+<h3>5.2 깨우기: ExEvent, wakeup, 메시지</h3>
+<table>
+<tr><th>방법</th><th>쓰는 경우</th></tr>
+<tr><td><code>ExEvent::signal()</code> + <code>ioAdd</code></td><td>"이 일이 생겼다"를 특정 콜백으로 받고 싶을 때</td></tr>
+<tr><td><code>watch.wakeup()</code></td><td>그냥 루프를 한 번 돌게 하고 싶을 때 (Windows에서 다른 스레드가 <code>ioAdd</code>한 뒤 등)</td></tr>
+<tr><td><code>ExEmitMessage()</code>, <code>PostMessage()</code></td><td>GUI 스레드에 알릴 때. 창의 필터나 핸들러에서 받음</td></tr>
+<tr><td><code>setHalt()</code></td><td>그 Watch의 루프를 끝낼 때</td></tr>
+</table>
+
+<h3>5.3 다른 Watch에서 실행되는 타이머</h3>
+<p>타이머는 <code>init()</code>에 지정한 Watch 스레드에서 실행됩니다. 다른 스레드에서 <code>start()</code>해도 됩니다. <code>start()</code>가 그 Watch의 잠금을 잡고 타이머를 넣으며, 새 타이머가 가장 먼저 만료되면 Watch를 스스로 깨웁니다. 그래서 따로 <code>wakeup()</code>할 필요가 없습니다.</p>
+<pre><code>wdtimer.init(&amp;gWatchDev, this, &amp;Watchdog::on_alive);   // gWatchDev 스레드에서 실행
+wdtimer.start(1000U, 1000U);</code></pre>
+
+<h3>5.4 교착 상태 피하기</h3>
+<p>A Watch의 콜백 안에서 <code>B.enter()</code>를 하고, 동시에 B Watch의 콜백 안에서 <code>A.enter()</code>를 하면 서로 기다리며 멈춥니다. 다음 원칙을 지키세요.</p>
+<ul>
+<li>Watch 사이의 <code>enter()</code>는 <b>한 방향으로만</b> 합니다. 예를 들어 GUI → 작업 스레드 방향만 허용합니다.</li>
+<li>반대 방향 알림은 <code>ExEvent</code>나 메시지로 보내고, 받는 쪽이 자기 콜백에서 처리하게 합니다.</li>
+<li>디버그 빌드(<code>DEBUG</code>)의 <code>ExMutex::lock()</code>은 약 1초 동안 잠금을 얻지 못하면 교착 상태로 보고 로그를 남긴 뒤 멈춥니다.</li>
+</ul>
+
+<h2>6. 예제 1: 작업 스레드 (Windows/Linux 공용)</h2>
+<p>메인 스레드가 100ms마다 작업을 보내고, 작업 스레드가 처리한 뒤 결과를 알리는 예제입니다. 5장의 세 가지 패턴(enter/leave, ExEvent, 다른 Watch의 타이머)을 모두 씁니다. GUI 없이 동작하므로 메인 루프로 <code>process()</code>를 씁니다.</p>
+<pre><code>#include "ex.h"
+#include &lt;deque&gt;
+#include &lt;cstdio&gt;
+
+// 메인 스레드용 Watch: 스레드를 만들지 않았으므로 종료할 때 join하지 않도록 정리
+class MainWatch : public ExWatch {
+public:
+    MainWatch() noexcept : ExWatch("Main") {}
+    bool cleanup() {
+#ifdef WIN32
+        hThread = nullptr;
+#else
+        tid = 0U;
+#endif
+        return ExWatch::fini();
+    }
+};
+static MainWatch gMain;
+static ExEvent evDone;                           // Worker → Main 알림
+
+// 작업 스레드: 작업 큐 + "작업 있음" 이벤트
+class Worker : public ExWatch {
+public:
+    ExEvent evJob;                               // Main → Worker 알림
+    std::deque&lt;int&gt; jobs;                        // Worker의 mutex로 보호
+    int done = 0;                                // Worker의 mutex로 보호
+    Worker() noexcept : ExWatch("Worker") {}
+    bool init() {
+        hookStartup = ExHookProc(this, &amp;Worker::startup);
+        hookCleanup = ExHookProc(this, &amp;Worker::cleanup);
+        return ExWatch::init(16UL);              // 새 스레드 시작 (스택 1MB)
+    }
+    uint32 startup(uint32) {                     // Worker 스레드에서 실행
+        ioAdd(this, &amp;Worker::onJob, evJob);
+        return 0U;
+    }
+    uint32 cleanup(uint32) {                     // Worker 스레드 종료 직전
+        ioDel(evJob);
+        return 0U;
+    }
+    uint32 onJob(epoll_event*) {                 // Worker 스레드, mutex를 잡은 상태
+        evJob.reset();
+        while (!jobs.empty()) {
+            int j = jobs.front(); jobs.pop_front();
+            printf("[worker] job %d -&gt; %d\n", j, j * j);
+            done++;
+        }
+        evDone.signal();                         // Main 깨우기
+        return Ex_Continue;
+    }
+    void post(int j) {                           // 다른 스레드에서 호출
+        enter();                                 // Worker가 대기 중일 때만 진입
+        jobs.push_back(j);
+        leave();
+        evJob.signal();                          // Worker 깨우기
+    }
+};
+static Worker gWorker;
+
+static uint32 onDone(void*, const epoll_event*) { // Main 스레드
+    evDone.reset();
+    gWorker.enter();                             // Main → Worker 방향으로만 enter
+    const int n = gWorker.done;
+    gWorker.leave();
+    printf("[main] done=%d\n", n);
+    if (n &gt;= 3) {
+        gMain.setHalt();                         // Main 루프 종료
+    }
+    return Ex_Continue;
+}
+
+int main(int argc, char* argv[]) {
+    ExInitProcess(&amp;gMain, argv[0]);              // GUI 앱이면 ExApp::init()
+    gMain.init(16UL, 0UL);                       // 스택 0: 현재 스레드에서 감시 목록만 준비
+    gMain.enter();
+
+    evDone.init();
+    gWorker.evJob.init();                        // Worker 시작 전에 만들어 둠
+    gMain.ioAdd(&amp;onDone, nullptr, evDone);
+    gWorker.init();
+
+    static ExTimer tPost;                        // Main 타이머: 100ms마다 작업 전송
+    tPost.init(&amp;gMain, [](void*, ExTimer* t, ExCbInfo*)-&gt;uint32 {
+        gWorker.post(static_cast&lt;int&gt;(++t-&gt;u32[0]));
+        return (t-&gt;u32[0] &gt;= 3U) ? Ex_Remove : Ex_Continue;   // 3번 보내고 정지
+    }, nullptr);
+    tPost.start(100U, 100U);
+
+    gMain.process();                             // setHalt()까지 루프 (GUI 앱이면 ExMainLoop())
+
+    gWorker.fini();                              // Worker halt + join
+    gMain.cleanup();
+    evDone.fini();
+    gWorker.evJob.fini();
+    printf("[main] exit\n");
+    return 0;
+}</code></pre>
+<p>Linux(x86-64, libex2 정적 링크)에서 실행한 결과입니다.</p>
+<pre><code>[worker] job 1 -&gt; 1
+[main] done=1
+[worker] job 2 -&gt; 4
+[main] done=2
+[worker] job 3 -&gt; 9
+[main] done=3
+[main] exit</code></pre>
+<div class="note">
+<ul>
+<li>플랫폼별 코드는 <code>MainWatch::cleanup()</code>의 두 줄뿐입니다. 메인 Watch는 직접 만든 스레드가 아니므로, 종료할 때 스레드 식별자를 지워 <code>fini()</code>가 자기 자신을 join하려 하지 않게 합니다. appdemo의 <code>WatchApp::cleanup()</code>도 같은 처리를 합니다.</li>
+<li>Windows에서는 이 예제를 직접 빌드해 보지 않았습니다. 사용한 API는 모두 <code>exwatch_w32.cpp</code>에 같은 이름으로 구현되어 있습니다.</li>
+<li><code>evJob</code>은 Worker 스레드를 시작하기 <b>전에</b> 만들어 둡니다. 그래야 Worker가 시작되기 전에 <code>post()</code>가 불려도 신호가 사라지지 않습니다.</li>
+</ul>
+</div>
+
+<h2>7. 예제 2: appdemo의 Watch 구성</h2>
+<p>appdemo는 Watch 4개를 씁니다(<code>src/watch.h</code>, <code>watch.cpp</code>).</p>
+<table>
+<tr><th>Watch</th><th>만드는 법</th><th>하는 일</th></tr>
+<tr><td><code>WatchApp</code> ("Gui")</td><td><code>ExWatch::init(16, 0)</code>: 메인 스레드</td><td>GUI 메시지, 그리기, stdin과 명령 FIFO, 터치 장치(fb0 빌드)</td></tr>
+<tr><td><code>WatchDev</code> ("Dev")</td><td>훅 3개 + <code>ExWatch::init(16, 32MB)</code></td><td>X 이벤트 수신(X11 빌드), 워치독 타이머</td></tr>
+<tr><td><code>WatchMap</code> ("Map")</td><td>기본 <code>init()</code></td><td>시험 타이머</td></tr>
+<tr><td><code>WatchNet</code> ("Net")</td><td>선언만 함</td><td>-</td></tr>
+</table>
+
+<h3>메인 Watch: 스레드 없이 초기화하고 잠가 두기</h3>
+<pre><code>bool WatchApp::startup() {
+    ExWatch::init(16UL, 0UL);                               // skip create-thread
+    ioAdd(this, &amp;WatchApp::on_cmdline, STDIN_FILENO, EPOLLIN);
+    ioAdd(this, &amp;WatchApp::on_cmdline, app_fifo, EPOLLIN | EPOLLET);
+#ifdef CONF_X11
+    ExApp::initX11(this);
+#else
+    ioAdd(this, &amp;WatchApp::on_ev2dev, ev2dev_fd);           // /dev/input/event2
+#endif
+    ...
+}
+
+// app_main_proc()
+gWatchApp.startup();
+gWatchApp.enter();          // 이후 ExMainLoop()가 대기할 때만 풀림
+gWatchDev.init();
+gWatchMap.init();</code></pre>
+
+<h3>보조 Watch: 훅으로 스레드 안에서 준비와 정리</h3>
+<pre><code>class WatchDev : public ExWatch {
+public:
+    bool init() {
+        hookStartup = ExHookProc(this, &amp;WatchDev::startup);
+        hookProcess = ExHookProc(this, &amp;WatchDev::process);
+        hookCleanup = ExHookProc(this, &amp;WatchDev::cleanup);
+        return ExWatch::init(16UL, 32U*1024U*1024UL);
+    }
+    uint32 startup(uint32 hook) {      // Dev 스레드에서: X 연결 fd 감시
+        ioAdd(&amp;onXeventSample, this, ConnectionNumber(ExApp::x11.display));
+        return 0U;
+    }
+    uint32 cleanup(uint32 hook) {      // Dev 스레드에서: 감시 해제
+        ioDel(ConnectionNumber(ExApp::x11.display));
+        return 0U;
+    }
+    uint32 process(uint32 hook) { return ExWatch::process(hook); }
+};</code></pre>
+<p>Dev 스레드는 X 이벤트를 읽어 <code>ExEmitPtrMsg()</code>와 <code>PostMessage()</code>로 GUI 스레드에 넘깁니다. 위젯은 GUI 스레드에서만 다루는 구조입니다.</p>
+
+<h3>종료 순서</h3>
+<pre><code>ExMainLoop() 반환
+→ mainWnd-&gt;destroy(), ExApp::collect()
+→ gWatchdog.fini()       // Dev 스레드의 타이머 정지
+→ gLcdOut.fini()         // 화면 출력 자원 해제
+→ gWatchMap.fini()       // halt + join
+→ gWatchDev.fini()       // halt + join (cleanup 훅에서 ioDel)
+→ gWatchApp.cleanup()    // 메인 Watch: tid 지우고 ExWatch::fini()</code></pre>
+<p>보조 Watch의 <code>fini()</code>는 <code>setHalt(Ex_Halt)</code>로 깨운 뒤 스레드가 끝나기를 기다립니다. 종료 시그널(SIGTERM)을 받으면 <code>gWatchApp.setHalt()</code>를 불러 같은 순서로 정리합니다.</p>
+
+<h2>8. 예제 3: 플랫폼별 감시 대상 등록</h2>
+<p>감시 대상을 여는 코드만 플랫폼별로 나누고, 등록과 콜백 형태는 같게 둡니다.</p>
+<h3>Linux: fd</h3>
+<pre><code>// 터치 장치 (appdemo watch.cpp)
+ev2dev_fd = open("/dev/input/event2", O_RDONLY | O_NONBLOCK);
+ioAdd(this, &amp;WatchApp::on_ev2dev, ev2dev_fd);           // 기본 events = EPOLLIN | EPOLLERR
+
+// 명령 FIFO: 에지 트리거
+app_fifo = open("/tmp/app.fifo", O_RDONLY | O_NONBLOCK);
+ioAdd(this, &amp;WatchApp::on_cmdline, app_fifo, EPOLLIN | EPOLLET);
+
+uint32 WatchApp::on_cmdline(const epoll_event* const ev) {
+    if (ev-&gt;data.fd != 0) { /* FIFO */ } else { /* stdin */ }   // Linux에서만 data.fd
+    ...
+}</code></pre>
+<h3>Windows: HANDLE</h3>
+<pre><code>// appdemo wndmain.cpp initIomux()
+hWakeupNoti = CreateEvent(NULL, FALSE, FALSE, "AppDemo");
+exWatchLast-&gt;ioAdd([](void* d, const epoll_event* ev)-&gt;uint32 {
+    dprint("hWakeupNoti signaled...\n");
+    return 0U; }, (void*)NULL, hWakeupNoti);
+
+hStorageNoti = FindFirstChangeNotification("\\", TRUE, FILE_NOTIFY_CHANGE_DIR_NAME);
+exWatchLast-&gt;ioAdd([](void* d, const epoll_event* ev)-&gt;uint32 {
+    dprint("hStorageNoti root fs changed...\n");
+    FindNextChangeNotification(hStorageNoti);      // 다음 알림 다시 요청
+    return 0U; }, (void*)NULL, hStorageNoti);</code></pre>
+<p>appdemo는 1초 주기 타이머로 5초마다 <code>SetEvent(hWakeupNoti)</code>를 불러 외부 신호를 흉내 냅니다.</p>
+<h3>공용으로 쓰려면</h3>
+<ul>
+<li>콜백 안에서 <code>ev-&gt;data</code>를 읽지 말고, <b>감시 대상마다 콜백을 따로</b> 등록하세요. 어느 대상인지 콜백 자체가 알게 됩니다.</li>
+<li>Watch끼리 신호를 주고받을 때는 <code>ExEvent</code>를 쓰세요. 양쪽에서 같은 코드로 <code>ioAdd</code>할 수 있습니다.</li>
+<li>Windows에서는 HANDLE 상태를 직접 되돌려야 하는 경우가 있습니다. 수동 리셋 Event라면 <code>ResetEvent</code>, 변경 알림이라면 <code>FindNextChangeNotification</code>을 부르세요. 그러지 않으면 콜백이 계속 호출됩니다. <code>ExEvent</code>는 <code>reset()</code>이 이 일을 합니다.</li>
+</ul>
+
+<h2>9. 주의할 점과 알려진 문제</h2>
+<table>
+<tr><th>항목</th><th>내용</th></tr>
+<tr><td>메인 Watch 종료</td><td><code>init(…, 0)</code>으로 만든 메인 Watch는 직접 만든 스레드가 아닙니다. 그대로 <code>fini()</code>하거나 전역 객체 소멸자가 불리면 자기 자신을 join하려다 "not joinable" 오류가 납니다. 6장의 <code>cleanup()</code>처럼 스레드 식별자를 지운 뒤 <code>fini()</code>하세요.</td></tr>
+<tr><td><code>process()</code> 전 잠금</td><td><code>process()</code>, <code>ExMainLoop()</code>는 그 Watch를 <code>enter()</code>한 상태에서 불러야 합니다. 대기할 때 <code>leave()</code>와 <code>enter()</code>를 하기 때문입니다.</td></tr>
+<tr><td>I/O 콜백의 <code>Ex_Remove</code></td><td>Linux epoll 방식에서는 무시됩니다. 등록 해제는 <code>ioDel()</code>로 직접 하세요.</td></tr>
+<tr><td>Windows 등록 한도</td><td>깨우기 이벤트 1개를 포함해 64개입니다.</td></tr>
+<tr><td>Windows 시간 해상도</td><td>타이머와 <code>getTick()</code>은 <code>GetTickCount()</code> 기반이라 짧은 주기(수 ms)의 타이머는 정확하지 않습니다.</td></tr>
+<tr><td>Linux 스레드 우선순위</td><td><code>ExThread</code>의 우선순위 설정은 Linux에서 아직 구현되지 않았습니다. 필요하면 <code>pthread_setschedparam(watch.id(), …)</code>을 직접 부르세요. appdemo에 예시가 주석으로 있습니다.</td></tr>
+<tr><td><code>exWatchLast</code></td><td>이름과 달리 현재는 메인 Watch를 가리킵니다. 다른 Watch에서 타이머를 돌리려면 <code>ExTimer::init(&amp;myWatch, …)</code>처럼 명시하세요.</td></tr>
+<tr><td>교착 상태</td><td>Watch 사이의 <code>enter()</code>는 한 방향으로만 하세요 (5.4).</td></tr>
+</table>
+
+<h2>참고</h2>
+<ul>
+<li>소스: <a href="https://github.com/execunix/extk">github.com/execunix/extk</a> (<code>extk-1.2/libex2/exwatch.h</code>, <code>exwatch.cpp</code>, <code>exwatch_w32.cpp</code>, <code>exevent.cpp</code>, <code>exthread.cpp</code>)</li>
+<li><a href="http://www.execunix.net/2026/12/libex2-api-extk-12.html">libex2 API 레퍼런스 (extk 1.2)</a></li>
+<li><a href="http://www.execunix.net/2026/12/extk-appdemo-extk-12.html">extk appdemo 예제 사용법 (extk 1.2)</a></li>
+<li><a href="http://www.execunix.net/2026/12/excallback-photon-qt-signalslot-extk-12.html">ExCallback: Photon 콜백과 Qt Signal/Slot에서 배운 콜백 설계</a></li>
+<li>라이선스: GPL-2.0+</li>
+</ul>
+</div>

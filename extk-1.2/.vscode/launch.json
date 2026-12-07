@@ -22,7 +22,7 @@
 				}
 			],
 			"miDebuggerPath": "/usr/bin/gdb-multiarch",
-			"miDebuggerServerAddress": "${config:EXTK.TARGET_IP}:3000",
+			"miDebuggerServerAddress": "${config:EXTK.TARGET_IP}:2345",
 		},
 		{
 			"name": "X86 Remote GDB Debug",
@@ -44,7 +44,7 @@
 				}
 			],
 			"miDebuggerPath": "/usr/bin/gdb",
-			"miDebuggerServerAddress": "${config:EXTK.TARGET_IP}:3000",
+			"miDebuggerServerAddress": "${config:EXTK.TARGET_IP}:2345",
 		},
 		{
 			"name": "ARM Local GDB Debug",
@@ -67,7 +67,7 @@
 				}
 			],
 			"miDebuggerPath": "/usr/bin/gdb-multiarch",
-			"miDebuggerServerAddress": "localhost:3000",
+			"miDebuggerServerAddress": "localhost:2345",
 		},
 		{
 			"name": "X86 Local GDB Debug",
@@ -89,7 +89,7 @@
 				}
 			],
 			"miDebuggerPath": "/usr/bin/gdb",
-			"miDebuggerServerAddress": "localhost:3000",
+			"miDebuggerServerAddress": "localhost:2345",
 		},
 	]
 }

@@ -96,7 +96,7 @@ enum class ExWidgetFlags : uint32 {
     Opaque           = 1U << 15, // RW
     Damaged          = 1U << 27, // RO
     Exposed          = 1U << 28, // RO
-    Rebuild          = 1U << 29, // RO tbd - used only by OwnGC.
+    Rebuild          = 1U << 29, // RO need culling
     SkipLayout       = 1U << 30, // RO tbd
     FreeMemory       = 1U << 31, // RW
 };
@@ -129,17 +129,16 @@ class ExWgtRes : public ExObject {
 protected:
     char*       name;
     // ExLayoutInfo
-    ExBox       extent;     // the origin is the nearest canvas. intersect with parent
+    ExBox       extent;     // the origin is the disjoint. intersect with parent.
     ExBox       select;     // read-only
-    ExPoint     deploy;     // tbd - translate to window
-    ExPoint     origin;     // translate to the nearest canvas.
-    ExRegion    damageRgn;  // the origin is the nearest canvas.
-    ExRegion    exposeRgn;  // the origin is the nearest canvas. visible or repair
+    ExPoint     origin;     // translate point to the disjoint for window events.
+    ExRegion    visualRgn;  // the origin is the disjoint. (visible or repair)
     ExRegion    opaqueRgn;  // the origin is the widget's left-top.
     uint32      flags;      // Common flags used by all widgets.
     uint32      _ra_1;      // reserved for align
     void*       data;       // This resource is used internally by FrameWorks as well as by compound widgets.
 public:
+    ExCanvas*   canvas;
     ExDrawFunc  drawFunc;   // Function for draw
     ExRect      area;       // relative to the parent
     int32       id;         // identity, index, etc.
@@ -227,13 +226,13 @@ protected:
         this->~ExWidget(); // nonvirtual explicit destructor calls
         new (this) ExWidget(); // nonvirtual explicit constructor calls
     }
-    void addRenderFlags(uint32 value); // Ex_RenderRebuild
     void addUpdateRegion(const ExRegion& rgn);
     void subUpdateRegion(const ExRegion& rgn);
+    void setRebuildFlag(); // for setup visualRgn
     void resetArea();
 public:
     virtual void setVisible(bool show);
-    bool isVisible();
+    bool isVisible() const;
     bool isFlagVisible() const { return ((flags & Ex_Visible) != 0U); }
     bool isClassDisjoint() const { return ((getClassFlags() & Ex_DISJOINT) != 0U); }
     uint32 vanish(ExWindow* window);
@@ -259,7 +258,7 @@ public:
     void setSelect(const ExBox& box) { select = box; }
     void setArea(const ExRect& area) { this->area = area; resetArea(); }
     void setSize(const ExSize& size) { area.u.sz = size; resetArea(); }
-    void setPos(const ExPoint& pos) { area.u.pt = pos; resetArea(); }
+    void setPos(const ExPoint& pos);
     void toBack() { if (parent) parent->attachHead(this); }
     void toFront() { if (parent) parent->attachTail(this); }
 public: // widget flags operation
@@ -320,26 +319,6 @@ public: // widget callback operation
 protected:
     bool calcExtent();
     void calcOpaque(ExRegion& opaqueAcc);
-    void buildExtent();
-    void buildRegion();
-    #if 0 // tbd
-    struct Build {
-        ExRegion exposeAcc;
-        ExRegion opaqueAcc;
-
-        void checkExtent(ExWidget* w);
-        void buildExtent(ExWidget* w);
-        void buildOpaque(ExWidget* w);
-        Build(ExWidget* w);
-    };
-    struct Draw {
-        ExCanvas* canvas;
-        ExRegion& updateRgn;
-        void draw(ExWidget* w);
-        Draw(const ExCanvas*, const ExWidget*);
-    };
-    static void render(const ExCanvas* canvas, const ExWgtRes* wgtres, uint32 flags);
-    #endif
 public:
     void dumpImage(const ExCanvas* canvas); // for dumping images to a temporary canvas
     //uint32 dumpImage(const ExCanvas* canvas, const ExRegion& updateRgn);

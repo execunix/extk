@@ -18,9 +18,6 @@
 // class ExWindow
 //
 ExWindow::~ExWindow() noexcept {
-    if (canvas != nullptr) {
-        delete canvas;
-    }
     //handlerList.clear();
     //filterList.clear();
 }
@@ -32,15 +29,12 @@ ExWindow::ExWindow() noexcept
     , dwStyle(0)
     , dwExStyle(0)
 #endif
-    , notifyFlags(0)
-    , renderFlags(0)
     , wgtCapture(nullptr)
     , wgtEntered(nullptr)
     , wgtPressed(nullptr)
     , wgtFocused(nullptr)
     , flushFunc()
     , paintFunc()
-    , canvas(nullptr)
     , exmsg(nullptr)
     , filterList()
     , handlerList() {
@@ -52,7 +46,7 @@ ExWindow::ExWindow() noexcept
 uint32 ExWindow::init(const char* name, int32 w, int32 h) {
     ExRect rc(0, 0, w, h);
     ExWidget::init(nullptr/*parent*/, name, &rc);
-    renderFlags |= Ex_RenderRebuild;
+    flags |= Ex_Rebuild;
     return 0;
 }
 
@@ -103,9 +97,9 @@ uint32 ExWindow::destroy() {
 
 #ifdef WIN32
 bool ExWindow::showWindow(DWORD dwExStyle, DWORD dwStyle, int32 x, int32 y) {
-    renderFlags |= Ex_RenderRebuild;
     this->dwExStyle = dwExStyle;
     this->dwStyle = dwStyle;
+    flags |= Ex_Rebuild;
 
     HWND hwnd = nullptr;
     HWND hwndParent = nullptr;
@@ -345,25 +339,25 @@ ExWidget* ExWindow::moveFocus(uint32 dir) { // sample
 }
 
 uint32 ExWindow::render() {
-#if 0
-    buildExtent();
-    buildRegion();
-    damageRgn.setRect(extent);
-    ExWidget::render(canvas);
-#else
-    ExRender::render(canvas, this, renderFlags);
-#endif
-    renderFlags = 0;
+    #if 0
+    ExRender::render4MT(canvas, this);
+    #else
+    ExRender::render(canvas, this);
+    #endif
     return 0;
 }
 
 uint32 ExWindow::flush() {
-    flushFunc(this, &damageRgn);
+    exassert(canvas != nullptr);
+    flushFunc(this, &canvas->update);
+    //canvas->update.setEmpty();
     return 0;
 }
 
 uint32 ExWindow::paint() {
-    paintFunc(this, &damageRgn);
+    exassert(canvas != nullptr);
+    paintFunc(this, &canvas->update);
+    //canvas->update.setEmpty();
     return 0;
 }
 
@@ -375,7 +369,7 @@ void ExWindow::onExFlush(ExWindow* window, const ExRegion* updateRgn) {
     // updateRgn is filled after render call.
     this->render();
 
-    if (!(hwnd && canvas && canvas->gc))
+    if (!(hwnd && canvas))
         return;
 
     HDC hdc = GetDC(hwnd);
@@ -385,14 +379,14 @@ void ExWindow::onExFlush(ExWindow* window, const ExRegion* updateRgn) {
     BITMAPINFO bmi;
     memset(&bmi, 0, sizeof(BITMAPINFO));
     bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-    bmi.bmiHeader.biWidth = canvas->gc->width;
-    bmi.bmiHeader.biHeight = -canvas->gc->height;
+    bmi.bmiHeader.biWidth = canvas->gc.width;
+    bmi.bmiHeader.biHeight = -canvas->gc.height;
     bmi.bmiHeader.biPlanes = 1;/*planes=1*/
-    bmi.bmiHeader.biBitCount = canvas->gc->bpp;/*16,24,32*/
+    bmi.bmiHeader.biBitCount = canvas->gc.bpp;/*16,24,32*/
     bmi.bmiHeader.biCompression = BI_RGB;/*BI_RGB,BI_ALPHABITFIELDS*/
     bmi.bmiHeader.biSizeImage = 0; // This may be set to zero for BI_RGB bitmaps
-    SetDIBitsToDevice(hdc, 0, 0, canvas->gc->width, canvas->gc->height,
-                      0, 0, 0, canvas->gc->height, canvas->gc->bits, &bmi, DIB_RGB_COLORS);
+    SetDIBitsToDevice(hdc, 0, 0, canvas->gc.width, canvas->gc.height,
+                      0, 0, 0, canvas->gc.height, canvas->gc.bits, &bmi, DIB_RGB_COLORS);
 #ifdef GDICLIP_FLUSH
     SelectClipRgn(hdc, nullptr);
     DeleteObject(hrgn);
@@ -416,7 +410,7 @@ void ExWindow::onWmPaint(ExWindow* window, const ExRegion* updateRgn) {
     // updateRgn is filled after render call.
     this->render();
 
-    exassert(hwnd && canvas && canvas->gc);
+    exassert(hwnd && canvas);
 
     PAINTSTRUCT ps;
     HDC hdc = BeginPaint(hwnd, &ps);
@@ -433,14 +427,14 @@ void ExWindow::onWmPaint(ExWindow* window, const ExRegion* updateRgn) {
     BITMAPINFO bmi;
     memset(&bmi, 0, sizeof(BITMAPINFO));
     bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-    bmi.bmiHeader.biWidth = canvas->gc->width;
-    bmi.bmiHeader.biHeight = -canvas->gc->height;
+    bmi.bmiHeader.biWidth = canvas->gc.width;
+    bmi.bmiHeader.biHeight = -canvas->gc.height;
     bmi.bmiHeader.biPlanes = 1;/*planes=1*/
-    bmi.bmiHeader.biBitCount = canvas->gc->bpp;/*16,24,32*/
+    bmi.bmiHeader.biBitCount = canvas->gc.bpp;/*16,24,32*/
     bmi.bmiHeader.biCompression = BI_RGB;/*BI_RGB,BI_ALPHABITFIELDS*/
     bmi.bmiHeader.biSizeImage = 0; // This may be set to zero for BI_RGB bitmaps
-    SetDIBitsToDevice(hdc, 0, 0, canvas->gc->width, canvas->gc->height,
-                      0, 0, 0, canvas->gc->height, canvas->gc->bits, &bmi, DIB_RGB_COLORS);
+    SetDIBitsToDevice(hdc, 0, 0, canvas->gc.width, canvas->gc.height,
+                      0, 0, 0, canvas->gc.height, canvas->gc.bits, &bmi, DIB_RGB_COLORS);
 
 #ifdef GDICLIP_PAINT
     SelectClipRgn(hdc, nullptr);

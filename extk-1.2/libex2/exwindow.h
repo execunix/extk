@@ -26,10 +26,6 @@ protected:
     DWORD       dwStyle;
     DWORD       dwExStyle;
 #endif
-    uint32      notifyFlags;    // tbd - remove
-    uint32      renderFlags;    // tbd - remove
-    //ExRegion    exposeAcc;  // tbd - replace Ex_RenderRebuild
-    //ExRegion    opaqueAcc;
 protected:
     ExWidget*   wgtCapture;
     ExWidget*   wgtEntered;
@@ -47,7 +43,6 @@ public:
 public:
     ExFlushFunc flushFunc;
     ExFlushFunc paintFunc;
-    ExCanvas*   canvas;
     ExMsg*      exmsg;
 #if 0 // Instance management will depend entirely on the programmer.
 protected: // now allow new & delete

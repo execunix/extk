@@ -17,4 +17,4 @@ cp out/${PROGRAM} ${TARGET_DIR}
 echo "Starting GDB Server on Target"
 
 # start gdbserver on target
-cd ${TARGET_DIR}; export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:.; gdbserver localhost:3000 ${PROGRAM}
+cd ${TARGET_DIR}; export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:.; gdbserver localhost:2345 ${PROGRAM}

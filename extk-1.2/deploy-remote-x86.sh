@@ -18,4 +18,4 @@ scp out/${PROGRAM} ${SSH_USER}@${TARGET_IP}:${TARGET_DIR}
 echo "Starting GDB Server on Target"
 
 # start gdbserver on target
-ssh -t ${SSH_USER}@${TARGET_IP} "sh -c 'cd ${TARGET_DIR}; export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:.; gdbserver localhost:3000 ${PROGRAM}'"
+ssh -t ${SSH_USER}@${TARGET_IP} "sh -c 'cd ${TARGET_DIR}; export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:.; gdbserver localhost:2345 ${PROGRAM}'"

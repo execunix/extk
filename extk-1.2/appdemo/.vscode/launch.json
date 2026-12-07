@@ -25,7 +25,7 @@
 				}
 			],
 			"miDebuggerPath": "/usr/bin/gdb-multiarch",
-			"miDebuggerServerAddress": "${config:EXTK.TARGET_IP}:3000",
+			"miDebuggerServerAddress": "${config:EXTK.TARGET_IP}:2345",
 		},
 		{
 			"name": "(gdb) Attach",

@@ -1,0 +1,297 @@
+<style>
+.exdoc{font-size:15px;line-height:1.7;color:#222}
+.exdoc h2{border-bottom:2px solid #e8710a;padding-bottom:4px;margin-top:2em}
+.exdoc h3{margin-top:1.5em;color:#333}
+.exdoc code{font-family:Consolas,"D2Coding",monospace;font-size:13px;background:#f3f3f3;padding:1px 4px;border-radius:3px}
+.exdoc pre{background:#1e1e1e;color:#ddd;padding:12px 14px;border-radius:6px;overflow-x:auto;line-height:1.45}
+.exdoc pre code{background:none;color:inherit;padding:0;font-size:13px}
+.exdoc table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px}
+.exdoc th,.exdoc td{border:1px solid #ccc;padding:5px 8px;vertical-align:top;text-align:left}
+.exdoc th{background:#f5f5f5}
+.exdoc td code{white-space:nowrap}
+.exdoc .note{background:#fff8e1;border-left:4px solid #f0b400;padding:8px 12px;margin:12px 0}
+.exdoc .toc{background:#fafafa;border:1px solid #ddd;padding:8px 16px 8px 8px}
+</style>
+<div class="exdoc">
+
+<p>extk 1.2는 GNU make로 빌드합니다. 각 모듈의 Makefile은 공통 설정을 <code>mkcore/</code>의 두 파일(<code>config.mk</code>, <code>depend.mk</code>)에서 가져옵니다. 이 글은 두 파일을 분석하고, Linux 개발 PC의 기본 설정인 <b><code>CONF_SDK=</code>(비움), <code>CONF_X11=y</code></b>로 libex2와 appdemo를 빌드할 때 어떤 값과 명령이 실제로 적용되는지 단계별로 설명합니다.</p>
+
+<p>본문의 변수 값과 명령은 x86-64 Linux에서 <code>make -n</code>(실행하지 않고 명령만 출력)과 <code>make -p</code>(변수 출력)로 확인한 실제 값입니다.</p>
+
+<div class="toc">
+<b>목차</b>
+<ol>
+<li>빌드 파일 구성</li>
+<li>기본 빌드 설정</li>
+<li>config.mk 분석</li>
+<li>depend.mk 분석</li>
+<li>빌드 과정 1: 최상위 make</li>
+<li>빌드 과정 2: libex2 정적 라이브러리</li>
+<li>빌드 과정 3: libex2 공유 라이브러리</li>
+<li>빌드 과정 4: appdemo</li>
+<li>결과물과 부가 타깃</li>
+<li>다른 설정과의 차이</li>
+<li>주의할 점</li>
+</ol>
+</div>
+
+<h2>1. 빌드 파일 구성</h2>
+<pre><code>extk-1.2/
+├── Makefile                 # 최상위: SUBDIRS := libex2 appdemo
+├── mkcore/
+│   ├── config.mk            # 툴체인, 출력 경로 규칙
+│   └── depend.mk            # 헤더 의존성 자동 추적
+├── libex2/
+│   ├── Makefile             # SUBDIRS := target-ar target-so
+│   ├── target-ar/Makefile   # 정적 라이브러리 libex2*.a
+│   ├── target-so/Makefile   # 공유 라이브러리 libex2*.so
+│   └── *.cpp, *.h
+├── appdemo/
+│   ├── Makefile             # 예제 실행 파일 appdemo*.bin
+│   └── src/
+└── out/                     # 빌드 결과 (자동 생성)</code></pre>
+<p>실제로 컴파일을 하는 세 Makefile(<code>target-ar</code>, <code>target-so</code>, <code>appdemo</code>)은 모두 같은 틀을 따릅니다.</p>
+<pre><code>TOPDIR := ../..                        # appdemo는 ..
+include $(TOPDIR)/mkcore/config.mk     # ① 맨 앞: 툴체인과 경로 규칙
+... DFLAG, 소스 목록, INCS, LIBS, 규칙 ...
+include $(TOPDIR)/mkcore/depend.mk     # ② 맨 끝: 의존성 파일 포함</code></pre>
+
+<h2>2. 기본 빌드 설정</h2>
+<table>
+<tr><th>변수</th><th>기본값 (Linux 개발 PC)</th><th>의미</th></tr>
+<tr><td><code>CONF_SDK</code></td><td>(비움)</td><td>교차 컴파일 SDK를 쓰지 않음. 호스트 컴파일러로 빌드</td></tr>
+<tr><td><code>CONF_X11</code></td><td><code>y</code></td><td>X11 창에 출력 (지정하지 않으면 <code>/dev/fb0</code> 프레임버퍼용)</td></tr>
+<tr><td><code>RELEASE_BUILD</code></td><td>(비움)</td><td>디버그 빌드 (<code>-O0 -g</code>)</td></tr>
+</table>
+<pre><code>cd extk-1.2
+make CONF_X11=y -j$(nproc)          # 또는 export CONF_X11=y 후 make -j$(nproc)</code></pre>
+<p>명령줄에서 지정한 변수는 make가 <code>MAKEFLAGS</code>로 하위 make에 자동으로 넘깁니다. 그래서 최상위에서 한 번만 주면 libex2와 appdemo에 모두 적용됩니다. <code>CONF_X11</code>은 Makefile 안에 기본값이 없으므로, 빼먹으면 프레임버퍼(<code>_fb0</code>) 설정으로 빌드됩니다.</p>
+
+<h2>3. config.mk 분석</h2>
+
+<h3>3.1 SDK별 툴체인 (기본 설정에서는 적용 안 됨)</h3>
+<p><code>config.mk</code>의 앞부분은 <code>CONF_SDK</code> 값에 따라 교차 컴파일러를 정합니다.</p>
+<table>
+<tr><th>CONF_SDK</th><th>대상</th><th>툴체인</th><th>ARCH</th></tr>
+<tr><td>MX6</td><td>i.MX6 (Cortex-A9, NEON, hard-float)</td><td>Yocto kirkstone 5.15</td><td>arm</td></tr>
+<tr><td>MX8</td><td>i.MX8 (Cortex-A53)</td><td>Yocto fslc 3.3</td><td>aarch64</td></tr>
+<tr><td>MX9</td><td>i.MX9 (ARMv8-A)</td><td>Yocto walnascar 6.12</td><td>arm64</td></tr>
+<tr><td>ZYNQ</td><td>Zynq-7000 (Cortex-A9)</td><td>PetaLinux 2019.2</td><td>arm</td></tr>
+<tr><td>RPI4 / RPI5</td><td>Cortex-A72 / A76</td><td><code>aarch64-linux-gnu-</code> + <code>/mnt/rpi4</code>, <code>/mnt/rpi5</code> sysroot</td><td>aarch64</td></tr>
+</table>
+<p>각 블록은 <code>SDKTARGETSYSROOT</code>, <code>SDKFLAGS</code>(CPU 옵션, 스택 보호 등), <code>CCPREFIX</code>, <code>CC</code>, <code>CXX</code>, <code>ARCH</code>를 정합니다.</p>
+<pre><code>ifeq ($(CONF_SDK), MX8)
+SDKTARGETSYSROOT = /opt/fslc-xwayland/3.3/sysroots/cortexa53-crypto-fslc-linux
+SDKFLAGS = -mcpu=cortex-a53 -march=armv8-a+crc+crypto -fstack-protector-strong ...
+CCPREFIX = /opt/fslc-xwayland/3.3/sysroots/x86_64-fslcsdk-linux/usr/bin/aarch64-fslc-linux/aarch64-fslc-linux-
+CXX = $(CCPREFIX)g++ $(SDKFLAGS) --sysroot=$(SDKTARGETSYSROOT)
+CC = $(CCPREFIX)gcc $(SDKFLAGS) --sysroot=$(SDKTARGETSYSROOT)
+ARCH = aarch64
+endif</code></pre>
+<div class="note"><b>기본 설정(<code>CONF_SDK=</code>)에서는</b> 이 블록이 하나도 적용되지 않습니다. <code>CC</code>와 <code>CXX</code>는 make 내장 기본값인 <code>cc</code>, <code>g++</code>가 되고, <code>SDKTARGETSYSROOT</code>와 <code>CCPREFIX</code>는 빈 값입니다. 환경 변수로 <code>CC</code>/<code>CXX</code>를 지정해 두었다면 그 값이 쓰입니다.</div>
+
+<h3>3.2 SDK 컴파일러의 최적화 옵션 제거 (기본 설정에서는 적용 안 됨)</h3>
+<pre><code>ifneq ($(SDKTARGETSYSROOT),)
+CXX := $(filter-out -O2 -D_FORTIFY_SOURCE=2,$(CXX))
+CPP := $(filter-out -O2 -D_FORTIFY_SOURCE=2,$(CPP))
+CC := $(filter-out -O2 -D_FORTIFY_SOURCE=2,$(CC))
+endif</code></pre>
+<p>SDK를 쓸 때 컴파일러 명령에 섞여 들어온 <code>-O2</code>와 <code>-D_FORTIFY_SOURCE=2</code>를 빼서, 최적화 수준을 각 Makefile의 <code>RELEASE_BUILD</code>로만 정하게 합니다. 기본 설정에서는 <code>SDKTARGETSYSROOT</code>가 비어 있어 건너뜁니다.</p>
+
+<h3>3.3 출력 이름 규칙 (기본 설정에서 적용됨)</h3>
+<pre><code>ARCH ?= $(shell uname -m)                        # → x86_64
+CONF := $(if $(filter y,$(CONF_X11)),_x11,_fb0)  # → _x11
+MACH := _a64 | _arm | _x64 | _x86 | _$(ARCH)    # → _x64
+
+SRCDIR := $(shell pwd)
+OUTDIR := $(TOPDIR)/out
+TGTDIR := $(shell realpath --relative-to=$(TOPDIR) $(SRCDIR))
+OBJDIR := $(OUTDIR)/$(TGTDIR)$(CONF)$(MACH)
+PKGDIR := $(TOPDIR)/pkg/bin$(CONF)$(MACH)</code></pre>
+<p>기본 설정에서 세 Makefile의 실제 값은 다음과 같습니다.</p>
+<table>
+<tr><th>변수</th><th>libex2/target-ar</th><th>libex2/target-so</th><th>appdemo</th></tr>
+<tr><td><code>TOPDIR</code></td><td><code>../..</code></td><td><code>../..</code></td><td><code>..</code></td></tr>
+<tr><td><code>CC</code> / <code>CXX</code> / <code>AR</code></td><td colspan="3"><code>cc</code> / <code>g++</code> / <code>ar</code></td></tr>
+<tr><td><code>CONF</code> / <code>MACH</code></td><td colspan="3"><code>_x11</code> / <code>_x64</code></td></tr>
+<tr><td><code>TGTDIR</code></td><td><code>libex2/target-ar</code></td><td><code>libex2/target-so</code></td><td><code>appdemo</code></td></tr>
+<tr><td><code>OBJDIR</code></td><td><code>../../out/libex2/target-ar_x11_x64/_</code></td><td><code>../../out/libex2/target-so_x11_x64/_</code></td><td><code>../out/appdemo_x11_x64</code></td></tr>
+<tr><td><code>TARGET</code></td><td><code>../../out/libex2_x11_x64.a</code></td><td><code>../../out/libex2_x11_x64.so</code></td><td><code>../out/appdemo_x11_x64.bin</code></td></tr>
+<tr><td><code>PKGDIR</code></td><td colspan="3"><code>pkg/bin_x11_x64</code> (TOPDIR 기준)</td></tr>
+</table>
+<ul>
+<li>출력 방식(<code>_x11</code> / <code>_fb0</code>)과 아키텍처(<code>_x64</code> / <code>_a64</code> / <code>_arm</code>)마다 오브젝트 폴더와 결과물 이름이 다릅니다. 그래서 X11 빌드와 보드용 빌드를 번갈아 해도 서로 덮어쓰지 않습니다.</li>
+<li><code>TARGET</code>은 <code>config.mk</code>가 아니라 각 Makefile이 정합니다. appdemo는 <code>$(OBJDIR).bin</code>, libex2는 <code>$(OUTDIR)/libex2$(CONF)$(MACH).a</code> / <code>.so</code>입니다.</li>
+</ul>
+
+<h3>3.4 OBJDIR 끝의 <code>/_</code></h3>
+<p>libex2의 <code>target-ar</code>와 <code>target-so</code>는 한 단계 위의 소스를 <code>../*.cpp</code>로 가져옵니다. 오브젝트 경로는 <code>$(OBJDIR)/</code> + 소스 경로이므로 <code>$(OBJDIR)/../exapp.o</code>가 되어 출력 폴더 밖으로 나가 버립니다. 그래서 두 Makefile은 <code>config.mk</code>가 정한 OBJDIR 뒤에 <code>/_</code>를 붙여 다시 정의합니다.</p>
+<pre><code>OBJDIR := $(OUTDIR)/$(TGTDIR)$(CONF)$(MACH)/_
+# 오브젝트:  ../../out/libex2/target-ar_x11_x64/_/../exapp.o
+# 실제 위치: ../../out/libex2/target-ar_x11_x64/exapp.o</code></pre>
+<p><code>_/..</code>가 서로 상쇄되어 오브젝트가 출력 폴더 안에 생깁니다. 컴파일 규칙의 <code>mkdir -p $(dir $@)</code>가 빈 <code>_</code> 폴더를 만들어 주므로 경로가 항상 유효합니다. <code>clean</code>은 <code>$(dir $(OBJDIR))</code>, 즉 <code>target-ar_x11_x64/</code> 전체를 지웁니다.</p>
+
+<h2>4. depend.mk 분석</h2>
+<pre><code>ifneq ($(MAKECMDGOALS),clean)
+DEPFILES := $(CSRCS:%.c=$(OBJDIR)/%.d)
+DEPFILES += $(CCSRCS:%.cc=$(OBJDIR)/%.d)
+DEPFILES += $(CXXSRCS:%.cpp=$(OBJDIR)/%.d)
+DEPFLAGS = -MT $@ -MMD -MP -MF $(OBJDIR)/$*.d
+$(DEPFILES):
+-include $(wildcard $(DEPFILES))
+endif
+$(info OBJDIR = $(OBJDIR))</code></pre>
+<table>
+<tr><th>부분</th><th>역할</th></tr>
+<tr><td><code>-MMD</code></td><td>컴파일하면서 의존성 파일(<code>.d</code>)을 함께 만듭니다. 시스템 기본 include 경로의 헤더는 빼고 기록합니다.</td></tr>
+<tr><td><code>-MT $@</code>, <code>-MF $(OBJDIR)/$*.d</code></td><td>규칙의 타깃 이름을 오브젝트 경로로, <code>.d</code> 파일 위치를 오브젝트 옆으로 지정합니다.</td></tr>
+<tr><td><code>-MP</code></td><td>헤더마다 빈 규칙을 추가합니다. 헤더를 지우거나 이름을 바꿔도 "No rule to make target" 오류가 나지 않습니다.</td></tr>
+<tr><td><code>$(DEPFILES):</code></td><td>빈 규칙. 처음 빌드할 때처럼 <code>.d</code>가 없어도 오류가 나지 않게 합니다.</td></tr>
+<tr><td><code>-include $(wildcard ...)</code></td><td>있는 <code>.d</code>만 읽어 헤더 의존성을 make에 알려 줍니다.</td></tr>
+<tr><td><code>ifneq (… clean)</code></td><td><code>make clean</code>일 때는 <code>.d</code>를 읽지 않습니다.</td></tr>
+<tr><td><code>$(info OBJDIR = …)</code></td><td>빌드할 때마다 출력 폴더를 화면에 보여 줍니다.</td></tr>
+</table>
+<p>각 Makefile의 컴파일 규칙은 이 장치와 맞물려 있습니다.</p>
+<pre><code>$(OBJDIR)/%.o: %.cpp                       # 빈 규칙: make 내장 규칙 취소
+$(OBJDIR)/%.o: %.cpp $(OBJDIR)/%.d         # .d가 없으면 다시 컴파일
+	@mkdir -p $(dir $@)
+	$(CXX) $(DEPFLAGS) $(CXXFLAGS) -c $&lt; -o $@</code></pre>
+<p>생성된 <code>.d</code> 파일의 실제 내용은 다음과 같습니다(일부).</p>
+<pre><code>../../out/libex2/target-ar_x11_x64/_/../exwidget.o: ../exwidget.cpp \
+ ../excairo.h ../exgeomet.h ../extypes.h ../exconfig.h ../excompat.h \
+ ../exdebug.h ../exmacro.h ../eximage.h ../exobject.h ../exregion.h \
+ ...</code></pre>
+<p>libex2는 GTK, cairo, freetype 등의 헤더 경로를 <code>-I</code>로 넘기므로, 이 시스템 헤더들도 의존성에 기록됩니다. 실제로 소스를 바꾸지 않은 상태에서 <code>make -n</code>을 돌렸을 때, 패키지 업데이트로 <code>/usr/include/freetype2/*.h</code>가 바뀐 5개 파일만 다시 컴파일 대상이 되었습니다.</p>
+
+<h2>5. 빌드 과정 1: 최상위 make</h2>
+<pre><code>SUBDIRS := libex2 appdemo
+all clean release install: $(SUBDIRS)
+$(SUBDIRS):
+	$(MAKE) -C $@ $(MAKECMDGOALS)
+appdemo: libex2                      # appdemo는 libex2가 끝난 뒤</code></pre>
+<p><code>make CONF_X11=y</code>를 실행하면 다음 순서로 진행됩니다(<code>make -n</code> 출력).</p>
+<pre><code>make -C libex2
+  make -C target-ar     OBJDIR = ../../out/libex2/target-ar_x11_x64/_
+  make -C target-so     OBJDIR = ../../out/libex2/target-so_x11_x64/_
+make -C appdemo         OBJDIR = ../out/appdemo_x11_x64</code></pre>
+<p><code>appdemo: libex2</code> 의존성 덕분에 <code>-j</code>로 병렬 빌드해도 appdemo는 libex2가 끝난 뒤에 링크됩니다. 각 디렉터리 <b>안에서는</b> 소스 파일들이 병렬로 컴파일됩니다.</p>
+
+<h2>6. 빌드 과정 2: libex2 정적 라이브러리 (target-ar)</h2>
+<h3>컴파일 옵션</h3>
+<table>
+<tr><th>옵션</th><th>출처</th><th>의미</th></tr>
+<tr><td><code>-MT … -MMD -MP -MF ….d</code></td><td>depend.mk</td><td>의존성 파일 생성</td></tr>
+<tr><td><code>-Wall</code></td><td>Makefile</td><td>경고</td></tr>
+<tr><td><code>-O0 -g -D_FORTIFY_SOURCE=0</code></td><td>Makefile (<code>RELEASE_BUILD</code> 아님)</td><td>최적화 없음, 디버그 정보</td></tr>
+<tr><td><code>-D_DEBUG -DDPRINT</code></td><td>Makefile</td><td>디버그 코드와 로그 출력(<code>dprint</code>) 켜기. <code>exconfig.h</code>가 <code>_DEBUG</code>를 보고 <code>DEBUG</code>를 정의</td></tr>
+<tr><td><code>-DCONF_X11</code></td><td>Makefile (<code>CONF_X11=y</code>)</td><td>X11 코드 경로 (<code>ExApp::initX11</code>, <code>showWindow</code>의 X11 구현 등)</td></tr>
+<tr><td><code>-DLIBEX2 -DGTK3_CFLAGS -DLINUX -DWL_EGL_PLATFORM</code></td><td>Makefile</td><td>라이브러리 빌드 표시와 플랫폼 정의</td></tr>
+<tr><td><code>-I.. -I/usr/include/X11 -I/usr/include/gtk-3.0 … -I/usr/include/cairo -I/usr/include/freetype2 …</code></td><td>Makefile (<code>-I$(SDKTARGETSYSROOT)/usr/include/...</code>)</td><td>sysroot가 비어 있으므로 호스트의 <code>/usr/include</code>를 가리킴</td></tr>
+<tr><td><code>-I/usr/lib/x86_64-linux-gnu/glib-2.0/include</code></td><td>Makefile (<code>MACH</code>가 ARM이 아닐 때)</td><td>glib 설정 헤더</td></tr>
+<tr><td><code>-std=c++17</code></td><td>Makefile</td><td>C++17</td></tr>
+</table>
+<p>실제 컴파일 명령(include 목록 일부 생략)입니다.</p>
+<pre><code>g++ -MT ../../out/libex2/target-ar_x11_x64/_/../exwidget.o -MMD -MP \
+    -MF ../../out/libex2/target-ar_x11_x64/_/../exwidget.d \
+    -Wall -O0 -g -D_FORTIFY_SOURCE=0 -D_DEBUG -DDPRINT -DCONF_X11 -DLIBEX2 \
+    -DGTK3_CFLAGS -DLINUX -DWL_EGL_PLATFORM \
+    -I.. -I/usr/include/X11 -I/usr/include/gtk-3.0 ... -I/usr/include/cairo \
+    -I/usr/include/pixman-1 -I/usr/include/freetype2 ... \
+    -std=c++17 -c ../exwidget.cpp -o ../../out/libex2/target-ar_x11_x64/_/../exwidget.o</code></pre>
+<h3>아카이브</h3>
+<p><code>libex2/*.cpp</code> 28개를 컴파일한 뒤 하나로 묶습니다.</p>
+<pre><code>$(TARGET): $(COBJS) $(CXXOBJS)
+	$(AR) rcs $@ $?
+# → ar rcs ../../out/libex2_x11_x64.a .../exapp.o .../excairo.o ... (28개)</code></pre>
+<p><code>$?</code>는 아카이브보다 새로운 오브젝트만 뜻하므로, 다시 빌드할 때는 바뀐 오브젝트만 아카이브에 갱신됩니다.</p>
+
+<h2>7. 빌드 과정 3: libex2 공유 라이브러리 (target-so)</h2>
+<p><code>target-so/Makefile</code>은 <code>target-ar</code>와 세 군데만 다릅니다.</p>
+<table>
+<tr><th>항목</th><th>target-ar</th><th>target-so</th></tr>
+<tr><td><code>TARGET</code></td><td><code>libex2_x11_x64.a</code></td><td><code>libex2_x11_x64.so</code></td></tr>
+<tr><td><code>CFLAGS</code></td><td><code>$(DFLAG) $(INCS)</code></td><td><code>$(DFLAG) $(INCS) -fPIC</code></td></tr>
+<tr><td>마지막 단계</td><td><code>ar rcs</code></td><td><code>g++ … $(LIBS) -shared -o</code></td></tr>
+</table>
+<p>TGTDIR이 다르므로 같은 28개 소스를 <code>-fPIC</code>로 한 번 더 컴파일해 <code>out/libex2/target-so_x11_x64/</code>에 둡니다. 링크 명령은 다음과 같습니다.</p>
+<pre><code>g++ .../exapp.o ... .../exwproc.o -L.. -lpthread -lm -lz -lpng16 -ljpeg -lcairo -lpixman-1 \
+    -lfreetype -lfontconfig -lcairo-gobject -lgio-2.0 -lgdk_pixbuf-2.0 -lgobject-2.0 \
+    -lglib-2.0 -lgtk-3 -lgdk-3 -lpangocairo-1.0 -lpango-1.0 -lharfbuzz -latk-1.0 \
+    -shared -o ../../out/libex2_x11_x64.so</code></pre>
+
+<h2>8. 빌드 과정 4: appdemo</h2>
+<h3>컴파일</h3>
+<p>appdemo는 <code>src/*.cpp</code>와 <code>src/view/*.cpp</code> 12개를 컴파일합니다. 소스 하위 폴더 구조가 그대로 OBJDIR 아래에 생깁니다(<code>out/appdemo_x11_x64/src/view/wndmain.o</code>).</p>
+<pre><code>g++ -MT ../out/appdemo_x11_x64/src/appdemo.o -MMD -MP -MF ../out/appdemo_x11_x64/src/appdemo.d \
+    -Wall -O0 -g -D_FORTIFY_SOURCE=0 -D_DEBUG -DDPRINT -DCONF_X11 -DEX2DEMO -DLOG_BACKTRACE=1 \
+    -I../libex2 -Isrc -I/usr/include/X11 -std=c++17 -c src/appdemo.cpp -o ../out/appdemo_x11_x64/src/appdemo.o</code></pre>
+<table>
+<tr><th>옵션</th><th>의미</th></tr>
+<tr><td><code>-DEX2DEMO</code></td><td>appdemo 빌드 표시</td></tr>
+<tr><td><code>-DLOG_BACKTRACE=1</code></td><td>SIGSEGV를 받으면 백트레이스 로그를 출력 (<code>appdemo.cpp</code>의 <code>sigaction_segv</code>)</td></tr>
+<tr><td><code>-I../libex2 -Isrc</code></td><td>libex2 헤더와 appdemo 소스 폴더</td></tr>
+<tr><td><code>-DSTDCPP_EABI</code></td><td>ARM(<code>_a64</code>/<code>_arm</code>)일 때만 추가. x86-64 기본 빌드에서는 빠짐. 콜백 호출 방식을 정하는 <code>EX2CONF_DISABLE_STDCALL</code>에 영향</td></tr>
+</table>
+<h3>링크</h3>
+<p><code>LINK_LIBEX2_AR = y</code>가 기본이라 libex2를 <b>정적으로</b> 링크합니다. 정적 라이브러리는 의존 라이브러리를 담고 있지 않으므로 appdemo가 X11, cairo, GTK 등을 모두 직접 링크합니다.</p>
+<pre><code>g++ ../out/appdemo_x11_x64/src/appdemo.o ... ../out/appdemo_x11_x64/src/view/wndtest.o \
+    ../out/libex2_x11_x64.a \
+    -L../out -lX11 -lpthread -lm -lz -lpng16 -ljpeg -lcairo -lpixman-1 -lfreetype -lfontconfig \
+    -lcairo-gobject -lgio-2.0 -lgdk_pixbuf-2.0 -lgobject-2.0 -lglib-2.0 -lgtk-3 -lgdk-3 \
+    -lpangocairo-1.0 -lpango-1.0 -lharfbuzz -latk-1.0 -rdynamic -o ../out/appdemo_x11_x64.bin</code></pre>
+<ul>
+<li><code>ALIBS</code>(<code>libex2_x11_x64.a</code>)가 타깃의 선행 조건이므로, libex2가 다시 빌드되면 appdemo도 다시 링크됩니다.</li>
+<li><code>-rdynamic</code>은 실행 파일의 심볼을 동적 심볼 테이블에 넣습니다. <code>backtrace_symbols()</code>가 함수 이름을 보여 줄 수 있게 하기 위한 것입니다.</li>
+<li><code>LINK_LIBEX2_AR</code>를 비우면 <code>-lex2_x11_x64</code>로 공유 라이브러리를 링크합니다.</li>
+</ul>
+
+<h2>9. 결과물과 부가 타깃</h2>
+<pre><code>out/
+├── libex2_x11_x64.a                 # 정적 라이브러리
+├── libex2_x11_x64.so                # 공유 라이브러리
+├── appdemo_x11_x64.bin              # 실행 파일
+├── libex2/target-ar_x11_x64/        # .o, .d (+ 빈 _ 폴더)
+├── libex2/target-so_x11_x64/        # .o, .d (-fPIC)
+└── appdemo_x11_x64/src/(view/)      # .o, .d</code></pre>
+<table>
+<tr><th>타깃</th><th>동작</th></tr>
+<tr><td><code>make</code> (all)</td><td>위 결과물 생성</td></tr>
+<tr><td><code>make strip</code></td><td><code>$(CCPREFIX)strip -d</code>로 디버그 심볼 제거. 기본 설정에서는 호스트의 <code>strip</code></td></tr>
+<tr><td><code>make release</code></td><td><code>all</code> + <code>strip</code></td></tr>
+<tr><td><code>make install</code></td><td><code>all</code> + <code>strip</code> 후 <code>pkg/bin_x11_x64/</code>로 복사</td></tr>
+<tr><td><code>make clean</code></td><td>OBJDIR과 TARGET 삭제 (<code>.d</code>는 읽지 않음)</td></tr>
+</table>
+<p>실행은 appdemo 폴더에서 합니다(리소스와 설정 파일을 현재 폴더 기준으로 찾기 때문). 실행 방법은 <a href="http://www.execunix.net/2026/12/extk-appdemo-extk-12.html">appdemo 예제 사용법</a> 글을 참고하세요.</p>
+<pre><code>cd extk-1.2/appdemo
+../out/appdemo_x11_x64.bin</code></pre>
+
+<h2>10. 다른 설정과의 차이</h2>
+<table>
+<tr><th>설정</th><th>바뀌는 것</th></tr>
+<tr><td><code>RELEASE_BUILD=y</code></td><td><code>-O0 -g -D_FORTIFY_SOURCE=0</code> → <code>-O2 -D_FORTIFY_SOURCE=2</code>. <code>-D_DEBUG -DDPRINT</code>는 그대로 남음</td></tr>
+<tr><td><code>CONF_X11</code> 지정 안 함</td><td>이름이 <code>_fb0</code>로 바뀜. <code>-DCONF_X11</code>, <code>-I/usr/include/X11</code>, <code>-lX11</code>가 빠짐. appdemo가 <code>/dev/fb0</code>와 <code>/dev/input/event2</code>를 직접 씀</td></tr>
+<tr><td><code>CONF_SDK=MX8</code> 등</td><td><code>CC</code>/<code>CXX</code>가 SDK 컴파일러와 <code>--sysroot</code>로 바뀜. <code>ARCH</code>로 <code>MACH</code>가 <code>_a64</code>/<code>_arm</code>이 됨. <code>-DSTDCPP_EABI</code>가 추가되고, include 경로가 sysroot 안을 가리킴</td></tr>
+<tr><td>Yocto 환경 스크립트만 source</td><td><code>CONF_SDK</code> 없이 환경 변수의 <code>CC</code>/<code>CXX</code>/<code>ARCH</code>/<code>SDKTARGETSYSROOT</code>를 씀. <code>ARCH ?=</code>이므로 환경의 <code>ARCH</code>가 우선</td></tr>
+</table>
+
+<h2>11. 주의할 점</h2>
+<table>
+<tr><th>항목</th><th>내용</th></tr>
+<tr><td>잘못된 <code>CONF_SDK</code></td><td>철자가 틀리면 어느 블록에도 맞지 않아, 경고 없이 호스트 컴파일러로 빌드됩니다. 결과물 이름의 <code>_x64</code>로 알아챌 수 있습니다.</td></tr>
+<tr><td>없는 include 경로</td><td>libex2 Makefile의 <code>-I../pdupdfr-24.03.0…</code>, <code>-I/usr/src/debug/libpng/1.6.37-r0/…</code>는 기본 환경에 없는 폴더입니다. GCC가 조용히 무시하므로 빌드에는 문제가 없습니다.</td></tr>
+<tr><td>glib 경로 고정</td><td>x86에서 <code>/usr/lib/x86_64-linux-gnu/glib-2.0/include</code>로 고정되어 있어 Debian/Ubuntu 계열이 아니면 맞지 않을 수 있습니다. <code>pkg-config --cflags gtk+-3.0</code>으로 확인하세요.</td></tr>
+<tr><td>릴리스에도 <code>_DEBUG</code></td><td><code>RELEASE_BUILD=y</code>에도 <code>-D_DEBUG -DDPRINT</code>가 들어가 디버그 코드(교착 감지, <code>exDrawFuncTrap</code> 등)가 포함됩니다.</td></tr>
+<tr><td>libex2 이중 컴파일</td><td><code>.a</code>와 <code>.so</code>가 같은 소스를 따로 컴파일하므로 libex2 빌드 시간이 두 배입니다.</td></tr>
+<tr><td><code>.so</code>의 X11 의존성</td><td><code>CONF_X11=y</code>여도 <code>.so</code> 링크 명령에 <code>-lX11</code>이 없습니다. <code>.so</code>를 쓰는 앱이 <code>-lX11</code>을 직접 링크해야 합니다(appdemo는 그렇게 함).</td></tr>
+<tr><td>지운 소스</td><td><code>ar rcs $@ $?</code>는 오브젝트를 추가하거나 갱신만 하므로, 소스 파일을 지워도 그 오브젝트가 <code>.a</code>에 남습니다. 소스를 지웠다면 <code>make clean</code> 후 빌드하세요.</td></tr>
+<tr><td>설정을 바꿀 때</td><td><code>CONF_X11</code>, <code>CONF_SDK</code>, 아키텍처가 바뀌면 출력 폴더가 따로 생기므로 섞이지 않습니다. 반면 <code>RELEASE_BUILD</code>는 폴더 이름에 들어가지 않으므로, 디버그와 릴리스를 바꿀 때는 <code>make clean</code>이 필요합니다.</td></tr>
+</table>
+
+<h2>참고</h2>
+<ul>
+<li>소스: <a href="https://github.com/execunix/extk">github.com/execunix/extk</a> (<code>extk-1.2/mkcore/</code>, <code>Makefile</code>, <code>libex2/target-ar/Makefile</code>, <code>libex2/target-so/Makefile</code>, <code>appdemo/Makefile</code>)</li>
+<li><a href="http://www.execunix.net/2026/12/libex2-api-extk-12.html">libex2 API 레퍼런스 (extk 1.2)</a></li>
+<li><a href="http://www.execunix.net/2026/12/extk-appdemo-extk-12.html">extk appdemo 예제 사용법 (extk 1.2)</a></li>
+<li>라이선스: GPL-2.0+</li>
+</ul>
+</div>

@@ -1,0 +1,263 @@
+<style>
+.exdoc{font-size:15px;line-height:1.7;color:#222}
+.exdoc h2{border-bottom:2px solid #e8710a;padding-bottom:4px;margin-top:2em}
+.exdoc h3{margin-top:1.5em;color:#333}
+.exdoc code{font-family:Consolas,"D2Coding",monospace;font-size:13px;background:#f3f3f3;padding:1px 4px;border-radius:3px}
+.exdoc pre{background:#1e1e1e;color:#ddd;padding:12px 14px;border-radius:6px;overflow-x:auto;line-height:1.45}
+.exdoc pre code{background:none;color:inherit;padding:0;font-size:13px}
+.exdoc table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px}
+.exdoc th,.exdoc td{border:1px solid #ccc;padding:5px 8px;vertical-align:top;text-align:left}
+.exdoc th{background:#f5f5f5}
+.exdoc td code{white-space:nowrap}
+.exdoc .note{background:#fff8e1;border-left:4px solid #f0b400;padding:8px 12px;margin:12px 0}
+.exdoc .toc{background:#fafafa;border:1px solid #ddd;padding:8px 16px 8px 8px}
+</style>
+<div class="exdoc">
+
+<p>libex2의 화면은 <code>ExWidget</code>의 계층 트리입니다. 이 트리는 <code>std::list</code>나 <code>std::vector</code> 같은 STL 컨테이너를 쓰지 않고, 위젯 객체 안에 연결 포인터를 직접 넣은 <b>침입형(intrusive) 원형 이중 연결 리스트</b>로 만들어져 있습니다. 이 글은 그 구조와 API를 소개하고, 같은 트리를 <code>std::list</code>, <code>std::vector</code>, <code>std::set</code>, <code>std::map</code>으로 만들었을 때와 성능을 비교한 측정 결과를 정리합니다.</p>
+
+<div class="toc">
+<b>목차</b>
+<ol>
+<li>트리 구조</li>
+<li>연결과 분리</li>
+<li>순회: 뒤에서 앞, 앞에서 뒤</li>
+<li>API 정리</li>
+<li>STL 컨테이너로 만든다면</li>
+<li>측정 방법</li>
+<li>순회 성능</li>
+<li>Z 순서 변경과 부모 바꾸기</li>
+<li>장단점 정리</li>
+<li>개선 여지와 주의할 점</li>
+</ol>
+</div>
+
+<h2>1. 트리 구조</h2>
+<p>트리 연결에 쓰는 멤버는 네 개뿐입니다(<code>exwidget.h</code>).</p>
+<pre><code>class ExWidget : public ExWgtRes {
+protected:
+    ExWidget* parent;      // 부모
+    ExWidget* broNext;     // 다음 형제 (앞쪽)
+    ExWidget* broPrev;     // 이전 형제 (뒤쪽)
+    ExWidget* childHead;   // 첫 자식 (가장 뒤)
+    ExWidget* childTail() { return childHead ? childHead-&gt;broPrev : nullptr; }
+    ...
+};</code></pre>
+<p>형제들은 <b>원형</b> 이중 연결 리스트를 이룹니다. 마지막 형제의 <code>broNext</code>는 첫 형제를, 첫 형제의 <code>broPrev</code>는 마지막 형제를 가리킵니다. 그래서 부모는 <code>childHead</code> 하나만 가지고도 마지막 자식을 O(1)에 찾습니다.</p>
+<pre><code>            parent
+              │ childHead
+              ▼
+   ┌──────▶ [A] ──broNext──▶ [B] ──broNext──▶ [C] ───┐
+   │         ▲  ◀──broPrev──     ◀──broPrev──     │  │
+   │         └──────────────── broPrev ────────────┘  │
+   └──────────────────────── broNext ──────────────────┘
+
+   A = childHead = 가장 뒤 (먼저 그림)
+   C = childHead-&gt;broPrev = 가장 앞 (나중에 그림, 맨 위에 보임)</code></pre>
+<ul>
+<li>형제 목록의 <b>순서가 곧 Z 순서</b>입니다. 앞(head)이 화면 뒤쪽, 끝(tail)이 화면 앞쪽입니다.</li>
+<li>모든 위젯이 연결 포인터 32바이트(64비트 기준)를 가집니다. 따로 할당하는 노드나 컨테이너는 없습니다.</li>
+<li>자식이 하나뿐이면 <code>broNext</code>와 <code>broPrev</code>가 자기 자신을 가리킵니다.</li>
+</ul>
+
+<h2>2. 연결과 분리</h2>
+<p>붙이기는 원형 리스트의 끝(또는 앞)에 끼워 넣는 것이고, 떼기는 앞뒤 형제를 서로 이어 주는 것입니다. 메모리 할당이 없고 모두 O(1)입니다.</p>
+<pre><code>void ExWidget::attachTail(ExWidget* child) {      // 맨 앞(화면 위)에 붙이기
+    if (childTail() == child) return;
+    child-&gt;detachParent();                         // 다른 곳에 붙어 있으면 먼저 뗌
+    if (childHead == nullptr) {
+        childHead = child;
+        child-&gt;broNext = child-&gt;broPrev = child;    // 혼자면 자기 자신을 가리킴
+    } else {
+        child-&gt;broNext = childHead;
+        child-&gt;broPrev = childHead-&gt;broPrev;
+        childHead-&gt;broPrev-&gt;broNext = child;
+        childHead-&gt;broPrev = child;
+    }
+    child-&gt;parent = this;
+    child-&gt;flags |= Ex_Damaged;
+}
+
+void ExWidget::detachParent() {
+    if (parent == nullptr) return;
+    if (!getFlags(Ex_Destroyed)) vanish(getWindow());   // 화면에서 지울 영역 표시
+    ExWidget* next = nullptr;
+    if (broNext != this) {                         // 형제가 있으면 앞뒤를 이음
+        broNext-&gt;broPrev = broPrev;
+        broPrev-&gt;broNext = broNext;
+        next = broNext;
+    }
+    if (parent-&gt;childHead == this) parent-&gt;childHead = next;
+    parent = broNext = broPrev = nullptr;
+}</code></pre>
+<p><code>attachHead()</code>는 같은 방식으로 붙인 뒤 <code>childHead</code>를 새 자식으로 바꿉니다. <code>toFront()</code>와 <code>toBack()</code>은 각각 부모의 <code>attachTail(this)</code>, <code>attachHead(this)</code>입니다. 그래서 Z 순서 변경도 O(1)입니다.</p>
+
+<h2>3. 순회: 뒤에서 앞, 앞에서 뒤</h2>
+<p>렌더러는 두 방향 순회를 모두 씁니다(<a href="http://www.execunix.net/2026/12/exrender-opaquetransparent-extk-12.html">ExRender 글</a> 참고).</p>
+<ul>
+<li><b>뒤 → 앞 (Back to Front):</b> 그리기와 노출 영역 계산. 부모를 먼저, 자식은 head에서 tail로.</li>
+<li><b>앞 → 뒤 (Front to Back):</b> 불투명 영역 컬링. 자식을 tail에서 head로 먼저, 부모는 나중.</li>
+</ul>
+<p>순회 방법은 세 가지입니다.</p>
+
+<h3>3.1 재귀 (ExRender가 쓰는 방식)</h3>
+<pre><code>// 뒤 → 앞
+for (ExWidget* c = w-&gt;getChildHead(); c; c = c-&gt;getBroNext()) drawRecurs(c);
+// 앞 → 뒤
+for (ExWidget* c = w-&gt;getChildTail(); c; c = c-&gt;getBroPrev()) stackOpaque(c);</code></pre>
+<p><code>getBroNext()</code>와 <code>getBroPrev()</code>는 원형 리스트가 한 바퀴 돌았는지를 부모의 head/tail과 비교해 판정하고, 끝이면 <code>nullptr</code>을 돌려줍니다.</p>
+
+<h3>3.2 반복자: next() / prev()</h3>
+<p>부모 포인터를 이용해 <b>스택 없이</b> 전위 순회와 그 역순을 할 수 있습니다.</p>
+<pre><code>ExWidget* ExWidget::seekNext(ExWidget* seek) {       // 전위 순회의 다음
+    if (seek-&gt;childHead) return seek-&gt;childHead;      // 자식이 있으면 첫 자식
+    while (seek-&gt;parent) {                           // 없으면 위로 올라가며 다음 형제
+        if (seek-&gt;broNext != seek-&gt;parent-&gt;childHead) return seek-&gt;broNext;
+        seek = seek-&gt;parent;
+    }
+    return nullptr;
+}
+ExWidget* ExWidget::seekPrev(ExWidget* seek) {       // 전위 순회의 이전 (정확한 역순)
+    if (!seek-&gt;parent) return nullptr;
+    if (seek-&gt;parent-&gt;childHead == seek) return seek-&gt;parent;
+    seek = seek-&gt;broPrev;                            // 이전 형제의 가장 앞 자손
+    while (seek-&gt;childHead) seek = seek-&gt;childHead-&gt;broPrev;
+    return seek;
+}
+
+for (ExWidget* w = root; w; w = w-&gt;next()) { ... }            // 뒤 → 앞
+for (ExWidget* w = root-&gt;last(); w; w = w-&gt;prev()) { ... }    // 앞 → 뒤</code></pre>
+
+<h3>3.3 콜백 열거: enumBackToFront / enumFrontToBack</h3>
+<p>들어갈 때(<code>Ex_CbEnumEnter</code>)와 나올 때(<code>Ex_CbEnumLeave</code>) 콜백을 부르며, 콜백의 반환값으로 하위 트리를 건너뛰거나(<code>Ex_Discard</code>) 중단(<code>Ex_Break</code>)할 수 있습니다. 재귀 대신 <code>goto</code>와 부모 포인터로 구현되어 있어 깊이와 관계없이 스택을 쓰지 않습니다. appdemo의 <code>enum</code> 명령이 이것으로 위젯 트리를 출력합니다.</p>
+<pre><code>ExCbInfo ci(0U);
+ExWindow::enumBackToFront(ExApp::mainWnd, ExApp::mainWnd, ExCallback(&amp;on_enum, (void*)0), &amp;ci);</code></pre>
+
+<h2>4. API 정리</h2>
+<table>
+<tr><th>분류</th><th>API</th><th>복잡도</th></tr>
+<tr><td>연결</td><td><code>init(parent, …)</code>(=<code>attachTail</code>), <code>attachHead(child)</code>, <code>attachTail(child)</code></td><td>O(1)</td></tr>
+<tr><td>분리</td><td><code>detachParent()</code>, <code>detachAll()</code></td><td>O(1) / 하위 트리 크기</td></tr>
+<tr><td>Z 순서</td><td><code>toFront()</code>, <code>toBack()</code></td><td>O(1)</td></tr>
+<tr><td>부모, 창</td><td><code>getParent()</code>, <code>getWindow()</code></td><td>O(1) / O(깊이)</td></tr>
+<tr><td>자식, 형제</td><td><code>getChildHead()</code>, <code>getChildTail()</code>, <code>getBroNext()</code>, <code>getBroPrev()</code></td><td>O(1)</td></tr>
+<tr><td>전위 순회</td><td><code>next()</code>, <code>prev()</code>, <code>last()</code> (<code>seekNext/Prev/Last</code>)</td><td>분할 상환 O(1)</td></tr>
+<tr><td>열거</td><td><code>enumBackToFront()</code>, <code>enumFrontToBack()</code></td><td>O(n)</td></tr>
+<tr><td>좌표로 찾기</td><td><code>getPointOwner(pt)</code>, <code>getSelectable(pt)</code></td><td>O(n)</td></tr>
+<tr><td>디버그</td><td><code>dumpBackToFront()</code>, <code>dumpFrontToBack()</code></td><td>O(n)</td></tr>
+</table>
+
+<h2>5. STL 컨테이너로 만든다면</h2>
+<p>같은 트리를 STL로 만들면 부모마다 자식 컨테이너를 하나씩 두게 됩니다. 비교 대상은 다음 네 가지입니다.</p>
+<table>
+<tr><th>구조</th><th>자식 보관</th><th>자기 자신 떼기</th><th>맨 앞으로</th><th>메모리</th></tr>
+<tr><td><b>ExWidget</b> (침입형)</td><td>위젯 안의 링크</td><td>O(1), 포인터만으로</td><td>O(1)</td><td>위젯당 32B, 할당 없음</td></tr>
+<tr><td><code>std::list&lt;W*&gt;</code></td><td>리스트 노드</td><td>자기 iterator를 저장하면 O(1)</td><td>O(1) (<code>splice</code>)</td><td>부모당 24B + 자식당 노드(힙)</td></tr>
+<tr><td><code>std::vector&lt;W*&gt;</code></td><td>연속 배열</td><td>O(n) (찾기 + 지우기)</td><td>O(n) (<code>rotate</code>)</td><td>부모당 24B + 자식당 8B, 재할당</td></tr>
+<tr><td><code>std::set&lt;W*, z순&gt;</code></td><td>레드-블랙 트리, Z 순서 값을 키로</td><td>iterator를 저장하면 O(1)</td><td>O(log n) (지우고 새 키로 다시 넣기)</td><td>부모당 48B + 자식당 RB 노드(힙)</td></tr>
+<tr><td><code>std::map&lt;z, W*&gt;</code></td><td>레드-블랙 트리</td><td>iterator를 저장하면 O(1)</td><td>O(log n)</td><td>부모당 48B + 자식당 RB 노드(힙)</td></tr>
+</table>
+<p>set/map은 형제 순서를 정렬 키(Z 값)로 표현해야 합니다. 맨 앞으로 보낼 때마다 새 키(<code>++counter</code>)를 주면 언젠가 넘치고, 맨 뒤로 보내려면 반대 방향 키가 필요하므로 키를 다시 매기는 처리가 따로 있어야 합니다.</p>
+
+<h2>6. 측정 방법</h2>
+<ul>
+<li>모든 구조의 노드 크기를 실제 <code>ExWidget</code>과 같은 <b>536바이트</b>로 맞췄습니다. 노드가 커서 캐시 효율이 결과에 크게 영향을 주기 때문입니다.</li>
+<li><b>ExWidget</b>은 libex2의 실제 클래스를 <code>-O2</code>로 빌드해 썼습니다. 여기에 <b>순수 침입형</b>을 하나 더 넣었습니다. ExWidget과 같은 4포인터 알고리즘에서 <code>vanish()</code> 같은 부수 처리만 뺀 것입니다.</li>
+<li>트리는 두 가지입니다.
+  <ul>
+  <li>GUI 규모: 1×5×8×6 = 노드 286개 (캐시에 들어감), 2만 번 반복</li>
+  <li>큰 트리: 1×50×50×50 = 노드 127,551개 (캐시에 안 들어감), 5번 반복</li>
+  </ul>
+</li>
+<li>순회는 뒤→앞(B2F, 전위 순회)과 그 정확한 역순인 앞→뒤(F2B)를 따로 쟀습니다.</li>
+<li>환경: x86-64 Linux, GCC <code>-O2</code>, 3회 중 최솟값. 실행마다 ±20% 정도 흔들리므로 <b>2배 이상 차이</b>만 의미 있게 봐 주세요.</li>
+</ul>
+
+<h2>7. 순회 성능</h2>
+<p>노드 하나를 방문하는 데 걸린 시간(ns)입니다.</p>
+<table>
+<tr><th>구조 / 방법</th><th>GUI 규모 B2F</th><th>GUI 규모 F2B</th><th>큰 트리 B2F</th><th>큰 트리 F2B</th></tr>
+<tr><td>ExWidget 재귀 (ExRender 방식)</td><td>2.44</td><td>2.59</td><td>24.2</td><td>24.1</td></tr>
+<tr><td>ExWidget <code>next()</code> / <code>prev()</code></td><td>3.46</td><td>3.73</td><td>25.5</td><td>26.4</td></tr>
+<tr><td>ExWidget <code>enum*</code> (콜백)</td><td>5.91</td><td>6.97</td><td>26.7</td><td>27.8</td></tr>
+<tr><td>순수 침입형 재귀</td><td>2.10</td><td>2.16</td><td>18.2</td><td>19.4</td></tr>
+<tr><td>순수 침입형 <code>seekNext</code> / <code>seekPrev</code></td><td>2.32</td><td>2.67</td><td>35.7</td><td>38.2</td></tr>
+<tr><td><code>std::list</code></td><td>2.14</td><td>2.18</td><td>22.7</td><td>19.2</td></tr>
+<tr><td><code>std::vector</code></td><td>2.14</td><td>2.19</td><td><b>15.6</b></td><td><b>16.6</b></td></tr>
+<tr><td><code>std::set</code> (z 키)</td><td>4.06</td><td><b>8.47</b></td><td>100.9</td><td>91.0</td></tr>
+<tr><td><code>std::map</code> (z 키)</td><td>4.70</td><td><b>8.21</b></td><td>84.0</td><td>84.6</td></tr>
+</table>
+
+<h3>방향에 따른 차이</h3>
+<ul>
+<li><b>ExWidget은 두 방향이 같은 속도</b>입니다. 원형 리스트라 마지막 자식을 O(1)에 찾고, 역방향 링크(<code>broPrev</code>)도 정방향과 똑같이 따라가기 때문입니다. 뒤→앞으로 그리고 앞→뒤로 컬링하는 렌더러에 맞는 성질입니다.</li>
+<li><code>std::list</code>와 <code>std::vector</code>도 역방향 iterator의 비용이 같아서 대칭입니다.</li>
+<li><b><code>std::set</code>/<code>std::map</code>은 캐시에 들어가는 트리에서 앞→뒤가 2배 느립니다.</b> 레드-블랙 트리의 역방향 iterator(<code>reverse_iterator</code>)는 원소를 읽을 때마다 복사본을 만들어 한 칸 감소시키므로, 원소 하나에 트리 이동을 두 번 합니다. 정방향도 트리를 오르내리느라 list보다 2배 느립니다.</li>
+</ul>
+
+<h3>방법에 따른 차이 (ExWidget)</h3>
+<ul>
+<li><b>재귀</b>가 가장 빠르고, ExRender가 이미 이 방식을 씁니다.</li>
+<li><b><code>next()</code>/<code>prev()</code></b>는 <code>.cpp</code>에 정의되어 인라인되지 않아 약 40% 느리지만, 스택 없이 순회할 수 있습니다.</li>
+<li><b><code>enum*</code></b>는 콜백을 간접 호출하는 비용 때문에 2.5배 느립니다. 디버그 출력처럼 드물게 쓰는 용도로는 충분합니다.</li>
+<li>큰 트리에서 <code>seekNext</code>/<code>seekPrev</code>가 재귀보다 느린 것은, 형제 목록의 끝을 판정할 때마다 <b>부모 노드의 <code>childHead</code>를 읽느라</b> 캐시 미스가 나기 때문입니다.</li>
+</ul>
+
+<h3>큰 트리</h3>
+<p>캐시에 들어가지 않는 큰 트리에서는 자식 포인터가 연속된 메모리에 있는 <code>std::vector</code>가 가장 빠릅니다. 침입형과 list는 비슷하고, set/map은 4~6배 느립니다.</p>
+
+<h2>8. Z 순서 변경과 부모 바꾸기</h2>
+<p>무작위로 고른 잎 위젯을 형제 중 맨 앞으로 보내거나(<code>toFront</code>), 다른 부모로 옮기는 연산을 100만 번 했을 때 연산 1회당 시간(ns)입니다.</p>
+<table>
+<tr><th>구조</th><th>GUI 규모 toFront<br>(형제 6개)</th><th>GUI 규모 부모 바꾸기</th><th>큰 트리 toFront<br>(형제 50개)</th><th>큰 트리 부모 바꾸기</th></tr>
+<tr><td>ExWidget</td><td>18.7</td><td>22.4</td><td>272</td><td>274</td></tr>
+<tr><td>순수 침입형</td><td>19.2</td><td>22.1</td><td>224</td><td>247</td></tr>
+<tr><td><code>std::list</code></td><td><b>13.8</b></td><td><b>18.0</b></td><td>231</td><td>324</td></tr>
+<tr><td><code>std::vector</code></td><td>29.9</td><td>43.8</td><td>551</td><td>623</td></tr>
+<tr><td><code>std::set</code> (z 키)</td><td>70.1</td><td>105.4</td><td>2087</td><td>3004</td></tr>
+<tr><td><code>std::map</code> (z 키)</td><td>75.3</td><td>100.3</td><td>1521</td><td>2277</td></tr>
+</table>
+<ul>
+<li><b>침입형과 <code>std::list</code>는 비슷합니다.</b> 둘 다 링크 네 개만 바꾸면 되고, 큰 트리에서는 시간 대부분이 캐시 미스입니다.</li>
+<li><b><code>std::vector</code>는 2배쯤 느립니다.</b> 자기 위치를 찾고 뒤를 당기는 O(n) 작업이 있습니다.</li>
+<li><b><code>std::set</code>/<code>std::map</code>은 4~10배 느립니다.</b> 맨 앞으로 보내려면 지우고(노드 해제) 새 키로 다시 넣어야(노드 할당, O(log n) 비교, 균형 맞추기) 합니다. set은 비교할 때마다 다른 위젯 객체의 Z 값을 읽어서 캐시 미스가 더 납니다.</li>
+<li>ExWidget이 순수 침입형보다 조금 느린 것은 연결 구조 때문이 아닙니다. <code>detachParent()</code>가 화면에서 지울 영역을 표시하려고 부르는 <code>vanish(getWindow())</code> 때문입니다.</li>
+</ul>
+
+<h2>9. 장단점 정리</h2>
+<h3>장점</h3>
+<ol>
+<li><b>메모리 할당이 없습니다.</b> 붙이기와 떼기가 실패하지 않고 걸리는 시간이 일정하며, 힙 단편화도 없습니다. 임베디드에서는 속도보다 이 점이 중요합니다. malloc이 느린 보드일수록 STL 컨테이너와 차이가 커집니다.</li>
+<li><b>위젯 포인터 하나로 O(1) 조작이 됩니다.</b> <code>destroy()</code>, 부모 바꾸기, <code>toFront()</code>/<code>toBack()</code>에 부모 컨테이너나 iterator가 필요 없습니다.</li>
+<li><b>두 방향 순회 비용이 같습니다.</b> 뒤→앞 그리기와 앞→뒤 컬링이 같은 속도로 동작합니다.</li>
+<li><b>스택 없이 순회할 수 있습니다.</b> <code>next()</code>/<code>prev()</code>와 <code>enum*</code>가 추가 메모리 O(1)로 깊은 트리도 순회합니다.</li>
+<li><b>포인터가 무효화되지 않습니다.</b> 형제를 넣고 빼도 다른 위젯 포인터는 그대로 유효합니다.</li>
+</ol>
+<h3>단점</h3>
+<ol>
+<li><b>큰 트리 순회는 vector보다 느립니다.</b> 큰 위젯 객체를 하나씩 건너뛰며 읽으므로 캐시 효율이 낮습니다.</li>
+<li><b>자식 수나 n번째 자식을 바로 얻을 수 없습니다.</b> 목록이나 그리드처럼 인덱스로 접근하는 위젯에서는 불리합니다.</li>
+<li><b>연결 상태를 직접 관리합니다.</b> 원형 리스트의 끝을 부모의 head와 비교해 판정하므로 실수하기 쉽습니다.</li>
+<li><b>STL 알고리즘을 쓸 수 없습니다.</b> iterator가 없어 <code>std::find_if</code> 같은 코드를 쓸 수 없습니다.</li>
+<li><b>잎 위젯도 32바이트를 씁니다.</b> 다만 위젯 하나가 536바이트라 비율로는 6% 정도입니다.</li>
+</ol>
+<div class="note">실제 GUI 트리는 위젯이 수십에서 수백 개라, 어느 구조든 트리 연산 시간(노드당 수 ns)은 그리기 비용에 비하면 무시할 만합니다. 이 규모에서 침입형 구조가 주는 실질적인 이점은 <b>할당 없음, O(1) Z 순서 변경과 자기 제거, 대칭적인 양방향 순회</b>입니다. 정렬 트리(set/map)의 장점인 키 검색은 위젯 트리에 필요하지 않습니다.</div>
+
+<h2>10. 개선 여지와 주의할 점</h2>
+<table>
+<tr><th>항목</th><th>내용</th></tr>
+<tr><td><code>next()</code>/<code>prev()</code> 인라인</td><td><code>seekNext()</code>/<code>seekPrev()</code>를 헤더로 옮기면 재귀 방식에 가까운 속도가 나올 것으로 예상합니다. (측정하지 않음)</td></tr>
+<tr><td><code>detachParent()</code> 비용</td><td>매번 <code>vanish(getWindow())</code>가 조상을 따라 올라갑니다. 보이지 않는 위젯이거나 창에 붙지 않은 트리라면 건너뛸 수 있습니다.</td></tr>
+<tr><td>조상 탐색</td><td><code>getWindow()</code>, <code>isVisible()</code>, <code>getBox()</code>는 매번 조상을 따라 올라갑니다(O(깊이)). 자주 부르는 곳에서는 결과를 캐시하는 것이 효과적입니다.</td></tr>
+<tr><td>루트에서 형제 조회</td><td><code>getBroNext()</code>/<code>getBroPrev()</code>는 <code>parent</code>를 확인하지 않고 읽으므로, 부모가 없는 위젯(창 등)에서 부르면 안 됩니다.</td></tr>
+<tr><td>순회 중 수정</td><td>재귀나 <code>next()</code> 순회 중에 현재 위젯을 떼면 링크가 끊어집니다. 다음 위젯을 먼저 구해 두거나 순회가 끝난 뒤에 고치세요.</td></tr>
+</table>
+
+<h2>참고</h2>
+<ul>
+<li>소스: <a href="https://github.com/execunix/extk">github.com/execunix/extk</a> (<code>extk-1.2/libex2/exwidget.h</code>, <code>exwidget.cpp</code>)</li>
+<li><a href="http://www.execunix.net/2026/12/libex2-api-extk-12.html">libex2 API 레퍼런스 (extk 1.2)</a></li>
+<li><a href="http://www.execunix.net/2026/12/exrender-opaquetransparent-extk-12.html">ExRender: 영역 기반 컬링과 Opaque/Transparent 그리기 최적화</a></li>
+<li>라이선스: GPL-2.0+</li>
+</ul>
+</div>

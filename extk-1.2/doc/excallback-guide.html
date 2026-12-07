@@ -1,0 +1,386 @@
+<style>
+.exdoc{font-size:15px;line-height:1.7;color:#222}
+.exdoc h2{border-bottom:2px solid #e8710a;padding-bottom:4px;margin-top:2em}
+.exdoc h3{margin-top:1.5em;color:#333}
+.exdoc code{font-family:Consolas,"D2Coding",monospace;font-size:13px;background:#f3f3f3;padding:1px 4px;border-radius:3px}
+.exdoc pre{background:#1e1e1e;color:#ddd;padding:12px 14px;border-radius:6px;overflow-x:auto;line-height:1.45}
+.exdoc pre code{background:none;color:inherit;padding:0;font-size:13px}
+.exdoc table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px}
+.exdoc th,.exdoc td{border:1px solid #ccc;padding:5px 8px;vertical-align:top;text-align:left}
+.exdoc th{background:#f5f5f5}
+.exdoc td code{white-space:nowrap}
+.exdoc .note{background:#fff8e1;border-left:4px solid #f0b400;padding:8px 12px;margin:12px 0}
+.exdoc .toc{background:#fafafa;border:1px solid #ddd;padding:8px 16px 8px 8px}
+</style>
+<div class="exdoc">
+
+<p>extk의 GUI 라이브러리 libex2는 화면을 사각형 위젯으로, 동작을 콜백으로 표현합니다. 이 글은 그 콜백 체계의 중심인 <code>ExCallback</code>(<code>excallback.h</code>)을 다룹니다. ExCallback은 <b>QNX Photon 위젯 라이브러리의 콜백 모델</b>과 <b>Qt의 Signal/Slot</b>을 참고해, 두 방식의 장점을 임베디드 환경에 맞게 가볍게 옮긴 것입니다.</p>
+
+<p>앞부분에서 설계와 특징을 Photon, Qt와 비교하고, 뒷부분에서 appdemo 코드를 예로 들어 사용법을 설명합니다.</p>
+
+<div class="toc">
+<b>목차</b>
+<ol>
+<li>무엇을 가져왔나: Photon과 Qt</li>
+<li>한눈에 비교</li>
+<li>ExCallback의 구조</li>
+<li>반환 코드로 체인 제어</li>
+<li>ExCbInfo</li>
+<li>콜백을 쓰는 곳</li>
+<li>호출 순서와 우선순위</li>
+<li>사용법 (appdemo 예제)</li>
+<li>주의할 점과 한계</li>
+<li>정리</li>
+</ol>
+</div>
+
+<h2>1. 무엇을 가져왔나: Photon과 Qt</h2>
+
+<h3>QNX Photon에서 가져온 것</h3>
+<p>Photon의 위젯 콜백은 <code>int cb(PtWidget_t* widget, void* client_data, PtCallbackInfo_t* cbinfo)</code> 형태이고, <code>PtAddCallback(widget, Pt_CB_ACTIVATE, cb, data)</code>처럼 <b>위젯마다 콜백 종류별 목록</b>에 등록합니다. 콜백의 반환값(<code>Pt_CONTINUE</code>, <code>Pt_END</code>, <code>Pt_HALT</code>)으로 이벤트를 계속 넘길지, 여기서 끝낼지를 정합니다. 콜백 정보 구조체에는 이유(<code>reason</code>), 세부 이유(<code>reason_subtype</code>), 원본 이벤트(<code>event</code>), 콜백별 데이터(<code>cbdata</code>)가 들어 있습니다.</p>
+<p>libex2는 이 모델을 거의 그대로 따릅니다.</p>
+<ul>
+<li>위젯별, 타입별 콜백 목록: <code>widget-&gt;addListener(f, data, Ex_CbActivate)</code></li>
+<li>반환 코드로 체인 제어: <code>Ex_Continue</code>, <code>Ex_Break</code>, <code>Ex_Halt</code> 등</li>
+<li>콜백 정보 구조체: <code>ExCbInfo{type, subtype, exmsg, data}</code></li>
+<li>원본 이벤트를 다루는 필터와 핸들러, 모달 루프(<code>ExModalBlock</code>), 위젯 플래그(<code>Ex_Selectable</code>, <code>Ex_AutoHighlight</code>, <code>Ex_Ghost</code>, <code>Ex_Blocked</code>)의 이름과 의미</li>
+</ul>
+
+<h3>Qt Signal/Slot에서 가져온 것</h3>
+<p>Qt는 <code>connect(sender, &amp;Sender::clicked, receiver, &amp;Receiver::onClicked)</code>처럼 <b>객체의 멤버 함수를 그대로 연결</b>하고, 연결할 때 <b>컴파일러가 타입을 검사</b>합니다. 스레드 사이에서는 큐 연결(QueuedConnection)로 받는 쪽 스레드에서 슬롯이 실행되게 할 수 있습니다.</p>
+<p>libex2가 가져온 것은 다음과 같습니다.</p>
+<ul>
+<li>멤버 함수 연결: <code>widget-&gt;addListener(this, &amp;MyWnd::onClick, Ex_CbActivate)</code>. Photon처럼 <code>void*</code>를 받아 캐스트하는 정적 함수를 따로 만들 필요가 없습니다.</li>
+<li>컴파일 타임 타입 검사: 템플릿 생성자와 <code>static_assert</code>로 인자 타입을 검사합니다.</li>
+<li>스레드 간 전달: 각 스레드가 자기 이벤트 루프(<code>ExWatch</code>)를 가지며, 메시지(<code>PostMessage</code>, <code>ExEmitMessage</code>)로 GUI 스레드에 일을 넘깁니다.</li>
+</ul>
+
+<h3>가져오지 않은 것</h3>
+<p>Qt의 <b>moc(메타 오브젝트 컴파일러)</b>와 런타임 연결 테이블, 연결 객체의 힙 할당은 가져오지 않았습니다. 빌드 단계를 늘리지 않고, 콜백 하나를 포인터 두 개짜리 값으로 다루는 것이 목표이기 때문입니다.</p>
+
+<h2>2. 한눈에 비교</h2>
+<table>
+<tr><th>항목</th><th>QNX Photon</th><th>Qt Signal/Slot</th><th>libex2 ExCallback</th></tr>
+<tr><td>등록</td><td><code>PtAddCallback(w, Pt_CB_xxx, f, data)</code></td><td><code>connect(s, &amp;S::sig, r, &amp;R::slot)</code></td><td><code>w-&gt;addListener(f, data, Ex_CbXxx)</code> 또는 <code>w-&gt;addListener(obj, &amp;C::m, Ex_CbXxx)</code></td></tr>
+<tr><td>호출 대상</td><td>C 함수 + <code>void*</code> 데이터</td><td>멤버 함수, 함수, 람다(캡처 가능), 함수 객체</td><td>함수 + 데이터, 멤버 함수, <b>캡처 없는</b> 람다</td></tr>
+<tr><td>타입 검사</td><td>없음 (<code>void*</code> 캐스트)</td><td>컴파일 타임 (함수 포인터 문법)</td><td>컴파일 타임 (템플릿, <code>static_assert</code>)</td></tr>
+<tr><td>추가 도구</td><td>없음</td><td>moc 필요 (<code>Q_OBJECT</code>)</td><td>없음 (헤더만)</td></tr>
+<tr><td>체인 제어</td><td>반환값 <code>Pt_CONTINUE</code> / <code>Pt_END</code> / <code>Pt_HALT</code></td><td>시그널은 연결된 슬롯을 모두 호출. 중단하려면 이벤트 필터 사용</td><td>반환값 <code>Ex_Continue</code> / <code>Ex_Break</code> / <code>Ex_Remove</code> / <code>Ex_Halt</code></td></tr>
+<tr><td>자기 제거</td><td><code>PtRemoveCallback</code> 호출</td><td><code>disconnect</code> 또는 <code>Qt::SingleShotConnection</code>(Qt 6)</td><td><b><code>Ex_Remove</code> 반환</b>만으로 제거</td></tr>
+<tr><td>호출 순서</td><td>우선순위 지정 없음</td><td>연결한 순서</td><td><b>우선순위</b>(0~255, 작을수록 먼저). 같으면 나중에 등록한 것 먼저</td></tr>
+<tr><td>콜백 정보</td><td><code>PtCallbackInfo_t</code></td><td>시그널 인자</td><td><code>ExCbInfo</code> (+ 원본 메시지 <code>ExMsg</code>)</td></tr>
+<tr><td>스레드 간</td><td>Photon 메시지 / 펄스</td><td>QueuedConnection 자동 처리</td><td>메시지 큐로 직접 전달 (<code>PostMessage</code>, <code>ExEmitMessage</code>)</td></tr>
+<tr><td>객체 소멸 시</td><td>위젯과 함께 콜백 목록 소멸</td><td>자동 연결 해제</td><td>위젯과 함께 목록 소멸. <b>다른 객체에 건 콜백은 직접 제거</b></td></tr>
+<tr><td>콜백 1개 크기</td><td>함수 포인터 + 데이터</td><td>연결 객체(힙)</td><td>값 타입. x86-64 Linux에서 32바이트, 힙 할당 없음</td></tr>
+</table>
+
+<h2>3. ExCallback의 구조</h2>
+
+<h3>ExPolyFunc: 데이터 + 함수 포인터</h3>
+<p>모든 콜백 타입의 바탕은 템플릿 <code>ExPolyFunc&lt;Ret, Arg...&gt;</code>입니다. <b>데이터 포인터 하나</b>와 <b>함수 포인터 하나</b>를 값으로 저장합니다.</p>
+<pre><code>template &lt;typename Ret, typename... Arg&gt;
+struct ExPolyFunc {
+    class Any {};
+    typedef Ret (Any::*ThisFunc)(Arg...);    // 멤버 함수 포인터
+    typedef Ret (*FuncPtr)(void*, Arg...);   // 일반 함수 포인터
+    void* data;
+    union { ThisFunc func; FuncPtr vfunc; };
+    ...
+    Ret operator () (Arg... arg) const;       // 호출
+    bool operator == (const ExPolyFunc&amp;) const;   // func와 data가 같으면 같은 콜백
+    operator bool () const;                   // 비어 있는지 검사
+};</code></pre>
+<p>하나의 저장 형식으로 두 가지 연결을 모두 받습니다.</p>
+<table>
+<tr><th>생성 형태</th><th>호출 모양</th><th>쓰는 곳</th></tr>
+<tr><td><code>ExCallback(obj, &amp;Class::method)</code></td><td><code>obj-&gt;method(object, cbinfo)</code></td><td>Qt 슬롯처럼 멤버 함수 연결</td></tr>
+<tr><td><code>ExCallback(func, data)</code></td><td><code>func(data, object, cbinfo)</code></td><td>Photon 콜백처럼 함수 + 데이터 연결, 정적 함수, 캡처 없는 람다</td></tr>
+</table>
+<p>인자 순서가 반대인 점(<b>객체가 먼저면 멤버 함수, 함수가 먼저면 일반 함수</b>)으로 두 형태를 구분합니다.</p>
+
+<h3>값 타입이라 할 수 있는 것</h3>
+<ul>
+<li><b>복사와 대입:</b> <code>ExCallback cb3 = cb1;</code>처럼 자유롭게 복사하고 배열이나 구조체 멤버로 둘 수 있습니다.</li>
+<li><b>비교:</b> <code>func</code>와 <code>data</code>가 같으면 같은 콜백입니다. 그래서 <code>removeFilter(ExCallback(this, &amp;MyWnd::onFilter))</code>처럼 <b>등록할 때와 같은 식으로 만들어 제거</b>할 수 있습니다. Qt처럼 연결 핸들을 따로 보관할 필요가 없습니다.</li>
+<li><b>빈 콜백 검사:</b> <code>if (cb) cb(obj, info);</code></li>
+<li><b>힙 할당 없음:</b> 생성, 복사, 호출 어디에서도 메모리를 할당하지 않습니다.</li>
+</ul>
+
+<h3>플랫폼별 호출 방식</h3>
+<p>일반 함수도 멤버 함수 포인터 자리에 넣어 두고 <code>data</code>를 <code>this</code>처럼 넘겨 호출하는 방식이라, 호출 규약(ABI)에 따라 처리가 다릅니다. <code>exconfig.h</code>의 <code>EX2CONF_DISABLE_STDCALL</code>로 나뉩니다.</p>
+<table>
+<tr><th>환경</th><th>방식</th></tr>
+<tr><td>MSVC, ARM GCC (AAPCS)</td><td>멤버 함수 포인터로 바로 호출</td></tr>
+<tr><td>x86-64 GCC (System V ABI)</td><td>호출기(invoker) 함수 포인터를 하나 더 저장해, 멤버 함수와 일반 함수를 각각 올바른 방식으로 호출. 이때 크기는 32바이트(직접 측정, <code>std::function</code>과 같은 크기이지만 힙 할당 없음)</td></tr>
+</table>
+<div class="note">이 방식은 C++ 표준이 보장하는 동작이 아니라, 지원하는 플랫폼별로 맞춘 구현입니다. 새 컴파일러나 아키텍처로 옮길 때는 <code>appdemo</code>의 <code>cb_test()</code>, <code>poly_test()</code> 같은 시험 코드로 먼저 확인하는 것이 좋습니다.</div>
+
+<h3>시그니처별 콜백 타입</h3>
+<table>
+<tr><th>타입</th><th>시그니처</th><th>용도</th></tr>
+<tr><td><code>ExCallback</code></td><td><code>uint32 (A*, B*, C*)</code></td><td>위젯 리스너, 창 필터와 핸들러, 타이머, <code>ExCallbackList</code></td></tr>
+<tr><td><code>ExDrawFunc</code></td><td><code>void (A*, ExCanvas*, const ExWgtRes*, const ExRegion*)</code></td><td>위젯 그리기</td></tr>
+<tr><td><code>ExFlushFunc</code></td><td><code>void (A*, W*, const ExRegion*)</code></td><td>창 캔버스를 화면에 출력</td></tr>
+<tr><td><code>ExNotify</code></td><td><code>uint32 (A*, B*)</code></td><td>fd I/O 알림 (<code>ExWatch::ioAdd</code>)</td></tr>
+<tr><td><code>ExHookProc</code></td><td><code>uint32 (A*, uint32)</code></td><td>Watch 스레드 시작, 처리, 종료 훅</td></tr>
+<tr><td><code>ExThread::Proc</code></td><td><code>uint32 (A*, B*)</code></td><td>스레드 본체</td></tr>
+</table>
+<p>모두 같은 <code>ExPolyFunc</code> 위에 만든 것이라 쓰는 법이 같습니다. 새 시그니처가 필요하면 같은 방식으로 하나 더 정의하면 됩니다.</p>
+
+<h2>4. 반환 코드로 체인 제어</h2>
+<p>Photon처럼 콜백의 반환값이 이후 처리를 결정합니다. Qt 시그널은 연결된 슬롯을 모두 호출하지만, libex2에서는 콜백 하나가 이벤트를 <b>소비</b>하거나 <b>자기 자신을 제거</b>하거나 <b>프로그램 전체를 멈출</b> 수 있습니다.</p>
+<table>
+<tr><th>반환값</th><th>값</th><th>의미</th><th>Photon 대응</th></tr>
+<tr><td><code>Ex_Continue</code></td><td>0x00</td><td>다음 콜백으로 계속</td><td><code>Pt_CONTINUE</code></td></tr>
+<tr><td><code>Ex_Break</code></td><td>0x02</td><td>이벤트 소비. 남은 콜백 호출 안 함</td><td><code>Pt_END</code></td></tr>
+<tr><td><code>Ex_Remove</code></td><td>0x01</td><td>이 콜백을 목록에서 제거 (일회성)</td><td>-</td></tr>
+<tr><td><code>Ex_End</code></td><td>0x03</td><td><code>Ex_Remove | Ex_Break</code></td><td>-</td></tr>
+<tr><td><code>Ex_Halt</code></td><td>0x80</td><td>Watch 루프 전체 중지 (종료)</td><td><code>Pt_HALT</code>와 비슷</td></tr>
+</table>
+<p>값이 비트 플래그라 <code>return Ex_Break | Ex_Remove;</code>처럼 조합할 수 있습니다. 타이머 콜백에서는 <code>Ex_Remove</code>나 <code>Ex_Break</code>를 반환하면 타이머가 멈춥니다.</p>
+
+<h2>5. ExCbInfo</h2>
+<p>Photon의 <code>PtCallbackInfo_t</code>에 해당합니다.</p>
+<pre><code>struct ExCbInfo {
+    uint32  type;     // 콜백 타입 (Ex_CbActivate 등)          ← reason
+    uint32  subtype;  // 세부 타입 (Ex_LayoutInit/Done 등)      ← reason_subtype
+    ExMsg*  exmsg;    // 원인이 된 메시지 (좌표, 키 코드 등)    ← event
+    void*   data;     // 콜백별 추가 데이터                      ← cbdata
+};</code></pre>
+<p>체인 호출 문법도 있어 임시 객체를 간단히 채워 넘길 수 있습니다.</p>
+<pre><code>ExCbInfo ci(0);
+widget-&gt;invokeListener(Ex_CbActivate, &amp;ci(Ex_CbActivate, 0, msg));   // operator()로 채우기
+cb(obj, ci.set(Ex_CbUser + 1));                                      // set()은 포인터 반환</code></pre>
+<p>타이머 콜백은 <code>type = Ex_CbTimer</code>, <code>data = 타이머 포인터</code>로 호출됩니다.</p>
+
+<h2>6. 콜백을 쓰는 곳</h2>
+<table>
+<tr><th>위치</th><th>등록 / 제거</th><th>호출 조건</th></tr>
+<tr><td>위젯 리스너</td><td><code>addListener(…, type, prio)</code> / <code>removeListener(type, prio)</code></td><td>해당 타입 이벤트가 위젯에 올 때</td></tr>
+<tr><td>창 필터</td><td><code>addFilter(…, prio)</code> / <code>removeFilter(cb)</code></td><td>창의 모든 메시지, 위젯 처리 <b>전</b> (Qt의 이벤트 필터에 해당)</td></tr>
+<tr><td>창 핸들러</td><td><code>addHandler(…, prio)</code> / <code>removeHandler(cb)</code></td><td>창의 모든 메시지, 위젯 처리 <b>후</b></td></tr>
+<tr><td>타이머</td><td><code>ExTimer::init(watch, …)</code> + <code>start()</code> / <code>stop()</code></td><td>지정 시간마다, 지정한 Watch 스레드에서</td></tr>
+<tr><td>I/O 알림</td><td><code>ExWatch::ioAdd(…, fd, events)</code> / <code>ioDel(fd)</code></td><td>fd가 읽기 가능해질 때 (epoll)</td></tr>
+<tr><td>Watch 훅</td><td><code>hookStartup</code>, <code>hookProcess</code>, <code>hookCleanup</code></td><td>Watch 스레드 시작, 루프, 종료</td></tr>
+<tr><td>독립 목록</td><td><code>ExCallbackList::add</code> / <code>remove</code> / <code>invoke</code></td><td>앱이 직접 <code>invoke()</code>할 때 (자체 이벤트 버스)</td></tr>
+<tr><td>타입별 독립 목록</td><td><code>ExListenerList::add(…, type)</code> / <code>invoke(type, …)</code></td><td>앱이 직접 호출. 위젯 리스너와 같은 구조</td></tr>
+</table>
+<p>콜백 목록 하나에는 <code>std::list</code>가 쓰이며, 항목마다 우선순위와 내부 상태 플래그가 붙습니다.</p>
+
+<h2>7. 호출 순서와 우선순위</h2>
+<p>모든 콜백 목록은 같은 규칙을 따릅니다.</p>
+<ul>
+<li>등록 함수의 마지막 인자 <code>prio</code>(0~255, 기본값 5)가 <b>작을수록 먼저</b> 호출됩니다.</li>
+<li>우선순위가 같으면 <b>나중에 등록한 콜백이 먼저</b> 호출됩니다. 그래서 나중에 열린 대화상자의 필터가 기존 창 필터보다 먼저 키 입력을 받습니다.</li>
+<li><code>Ex_Remove</code>로 표시된 콜백은 순회 중에는 건너뛰기만 하고, 순회가 끝난 뒤 목록에서 지웁니다. 콜백 안에서 <code>remove()</code>를 불러도 같은 방식으로 안전하게 처리됩니다.</li>
+</ul>
+<p>다음은 <code>ExCallbackList</code>에 우선순위를 바꿔 가며 등록하고 두 번 호출한 실제 결과입니다.</p>
+<pre><code>L.add(a5_old, 0);            // prio 5 (기본값)
+L.add(b5_new, 0);            // prio 5, 나중에 등록
+L.add(c1, 0, 1U);            // prio 1
+L.add(d9_once, 0, 9U);       // prio 9, Ex_Remove 반환
+L.add(&amp;obj, &amp;Obj::on, 3U);   // 멤버 함수
+L.add(+[](int* d, void*, ExCbInfo*)-&gt;uint32 { ... }, new int(42), 4U);   // 람다
+
+1회: c1 member(v=7) lambda(42) b5_new a5_old d9_once   (목록 크기 5)
+2회: c1 member(v=7) lambda(42) b5_new a5_old           (d9_once는 1회 뒤 제거됨)</code></pre>
+
+<h2>8. 사용법 (appdemo 예제)</h2>
+<p>아래 예제는 extk 저장소의 <code>extk-1.2/appdemo</code>에서 가져와 핵심만 남긴 것입니다.</p>
+
+<h3>8.1 네 가지 연결 형태</h3>
+<p><code>appdemo.cpp</code>의 <code>poly_test()</code>는 같은 콜백을 여러 형태로 만들어 봅니다.</p>
+<pre><code>struct CbTest {
+    uint32 onTest1(ExTimer* timer, ExCbInfo* cbinfo);                     // 멤버 함수
+    static uint32 onTest2(void* data, ExTimer* timer, ExCbInfo* cbinfo);  // 정적 함수
+};
+static uint32 onTimer4(void* data, ExTimer* timer, ExCbInfo* cbinfo);     // 일반 함수
+
+ExCallback cb1(pTest, &amp;CbTest::onTest1);     // 객체가 먼저 → 멤버 함수
+ExCallback cb2(&amp;CbTest::onTest2, (void*)p);  // 함수가 먼저 → 함수 + 데이터
+ExCallback cb6(&amp;onTimer4, (void*)NULL);
+
+ExCallback cb3 = cb1;                        // 복사
+ExCallback cb5;                              // 빈 콜백
+if (cb5) cb5(&amp;timer1, NULL);                 // 비어 있으면 호출하지 않음
+
+ExCallbackList cblist;                       // 형태가 달라도 한 목록에
+cblist.add(pTest, &amp;CbTest::onTest1, 9U);
+cblist.add(&amp;CbTest::onTest2, (void*)NULL, 9U);
+cblist.add(&amp;onTimer4, (void*)NULL, 9U);
+cblist.invoke(&amp;timer1, &amp;cbinfo);</code></pre>
+
+<h3>8.2 람다</h3>
+<p>캡처 없는 람다는 함수 포인터로 바뀌므로 쓸 수 있습니다. 위젯, 창, 타이머의 등록 함수에는 <code>void*</code> 데이터를 받는 전용 오버로드가 있어 람다를 바로 넘길 수 있습니다.</p>
+<pre><code>// WndMain::start() - 람다 리스너
+addListener([](void* data, ExWidget* widget, ExCbInfo* cbinfo)-&gt;uint32 {
+    dprint("%s Activate %d,%d\n", widget-&gt;getName(), cbinfo-&gt;type, cbinfo-&gt;subtype);
+    return Ex_Continue; }, this, Ex_CbActivate);
+
+// 람다 타이머 (타이머 자체의 사용자 데이터 u32[]를 상태로 사용)
+static ExTimer timerTest;
+timerTest.init(&amp;gWatchMap, [](void* d, ExTimer* t, ExCbInfo*)-&gt;uint32 {
+    dprint("timerTest: %d\n", (t-&gt;u32[0])++);
+    return Ex_Continue; }, (void*)0);
+timerTest.start(1U, 1000U);</code></pre>
+<p>데이터 타입을 <code>void*</code>가 아닌 다른 타입으로 지정한 람다는 템플릿 인자 추론이 되지 않으므로, 앞에 <code>+</code>를 붙이거나 함수 포인터 변수에 담아 넘깁니다.</p>
+<pre><code>uint32 (*func_ptr)(int32*, ExTimer*, ExCbInfo*) =
+    [](int32* data, ExTimer* t, ExCbInfo* ci)-&gt;uint32 { return 0U; };
+cblist.add(ExCallback(func_ptr, &amp;data));                       // appdemo 방식
+cblist.add(+[](int32* d, ExTimer* t, ExCbInfo* c)-&gt;uint32 { return 0U; }, &amp;data);   // + 사용</code></pre>
+<div class="note">Qt와 달리 <b>캡처하는 람다는 쓸 수 없습니다.</b> 상태가 필요하면 데이터 포인터(두 번째 인자)로 넘기거나 멤버 함수를 쓰세요.</div>
+
+<h3>8.3 위젯 리스너: 한 함수로 여러 위젯 처리</h3>
+<p>Qt에서는 버튼마다 슬롯을 만들거나 <code>sender()</code>로 구분하지만, libex2에서는 콜백의 첫 인자로 위젯이 오므로 한 멤버 함수에서 여러 버튼을 처리하기 쉽습니다.</p>
+<pre><code>bool WndMain::initBtn(ExWidget* parent, ExWidget* btn, const char* name) {
+    btn-&gt;init(parent, name, NULL);
+    btn-&gt;setFlags(Ex_Selectable | Ex_AutoHighlight | Ex_FocusRender);
+    btn-&gt;drawFunc = ExDrawFunc(this, &amp;WndMain::onDrawBtns);
+    btn-&gt;addListener(this, &amp;WndMain::onActBtns, Ex_CbActivate);
+    return true;
+}
+
+uint32 WndMain::onActBtns(ExWidget* widget, ExCbInfo* cbinfo) {
+    if (cbinfo-&gt;type == Ex_CbButPress)
+        giveFocus(widget);
+    if (widget == &amp;btns0[1] &amp;&amp; cbinfo-&gt;type == Ex_CbActivate) {
+        panes[2].setVisible(!panes[2].isFlagVisible());
+        return Ex_Continue;
+    }
+    if (widget == &amp;btns0[4] &amp;&amp; cbinfo-&gt;type == Ex_CbActivate)
+        return Ex_Halt;                         // 프로그램 종료
+    return Ex_Continue;
+}</code></pre>
+<p>멤버 함수의 첫 인자 타입은 <code>ExWidget</code>을 상속한 타입이면 됩니다. 예를 들어 <code>uint32 WndMain::onLayout(WndMain* widget, ExCbInfo*)</code>처럼 창 자신의 타입으로 받을 수 있고, <code>ExWidget</code>을 상속하지 않은 타입이면 <code>static_assert</code>로 컴파일 오류가 납니다.</p>
+
+<h3>8.4 창 필터: 키보드 가로채기</h3>
+<p>필터는 위젯보다 먼저 원본 메시지를 받습니다. Qt의 <code>eventFilter()</code>가 <code>true</code>를 반환해 이벤트를 막는 것처럼, <code>Ex_Break</code>를 반환하면 위젯까지 가지 않습니다.</p>
+<pre><code>addFilter(this, &amp;WndMain::onFilter);
+
+uint32 WndMain::onFilter(WndMain* w, ExCbInfo* cbinfo) {
+    if (cbinfo-&gt;exmsg-&gt;message == WM_KEYDOWN) {
+        switch (cbinfo-&gt;exmsg-&gt;wParam) {
+        case VK_UP:     moveFocus(Ex_DirUp); break;
+        case VK_ESCAPE: ExQuitMainLoop(); return Ex_Halt;
+        }
+    }
+    return Ex_Continue;
+}</code></pre>
+
+<h3>8.5 일회성 콜백: Ex_Remove</h3>
+<p>한 번만 실행하면 되는 초기화 콜백은 <code>Ex_Remove</code>를 반환해 스스로 빠집니다. 람다처럼 이름이 없는 콜백도 이렇게 제거할 수 있습니다.</p>
+<pre><code>addFilter([](void* data, ExWindow* window, ExCbInfo* cbinfo)-&gt;uint32 {
+    if (cbinfo-&gt;exmsg-&gt;message == WM_CREATE) {
+        window-&gt;layout(rc);            // 첫 배치
+        // To remove an anonymous callback, simply return Ex_Remove.
+        return Ex_Break | Ex_Remove;
+    }
+    return Ex_Continue; }, this);</code></pre>
+
+<h3>8.6 다른 객체에 건 콜백 정리하기 (WgtSetup)</h3>
+<p>Qt는 객체가 소멸할 때 연결을 자동으로 끊지만, libex2에서는 <b>다른 객체(예: 창)에 등록한 콜백은 직접 정리</b>해야 합니다. appdemo의 모달 대화상자 <code>WgtSetup</code>은 메시지를 이용해 이 문제를 깔끔하게 처리합니다.</p>
+<pre><code>// 열 때: 부모 창에 필터와 핸들러 등록
+void WgtSetup::init(ExWidget* parent, int x, int y) {
+    ...
+    ExWindow* window = parent-&gt;getWindow();
+    window-&gt;addFilter(this, &amp;WgtSetup::onFilter);
+    window-&gt;addHandler(this, &amp;WgtSetup::onHandler);
+}
+
+// 닫을 때: 제거 요청 메시지를 보내고 자신을 파괴
+PostMessage(getWindow()-&gt;getHwnd(), WM_CbRemove, 0, (LPARAM)this);
+destroy();
+ExModalUnblock(&amp;ctrl, (void*)0x3f);
+
+// 필터와 핸들러: 자기 앞으로 온 제거 요청이면 Ex_Remove
+uint32 WgtSetup::onFilter(ExWidget* widget, ExCbInfo* cbinfo) {
+    if (cbinfo-&gt;exmsg-&gt;message == WM_CbRemove &amp;&amp;
+        cbinfo-&gt;exmsg-&gt;lParam == (LPARAM)this)
+        return Ex_Remove;
+    ...
+}</code></pre>
+<p>직접 제거하는 방법도 있습니다. 비교 연산이 <code>func</code>와 <code>data</code>로 이루어지므로, 등록할 때와 같은 식으로 콜백을 만들어 넘기면 됩니다.</p>
+<pre><code>window-&gt;removeFilter(ExCallback(this, &amp;WgtSetup::onFilter));
+window-&gt;removeHandler(ExCallback(this, &amp;WgtSetup::onHandler));</code></pre>
+<p><code>WndMain::onFilter()</code>는 실행 중에 <code>removeHandler()</code>와 <code>addHandler()</code>를 번갈아 호출해, 호출 도중 목록을 바꿔도 안전한지 시험합니다.</p>
+
+<h3>8.7 타이머</h3>
+<pre><code>// 멤버 함수 타이머, 기본 Watch(nullptr) 사용
+timerToy.init(NULL, this, &amp;WndMain::onTimerToy, this);   // 마지막 인자: 콜백의 object
+timerToy.start(1U, 50U);                                 // 1ms 뒤 시작, 50ms 주기
+
+// 다른 스레드의 타이머: 워치독 갱신 (wdmgr.cpp)
+wdtimer.init(&amp;gWatchDev, this, &amp;Watchdog::on_alive);
+wdtimer.start(1000U, 1000U);</code></pre>
+<p>타이머 콜백은 <code>init()</code>에 지정한 Watch 스레드에서 실행됩니다. GUI가 아닌 스레드의 타이머에서는 위젯을 직접 건드리지 말고 메시지로 알리세요(8.9).</p>
+
+<h3>8.8 I/O 알림과 Watch 훅</h3>
+<pre><code>// 표준입력과 명령 FIFO 감시 (watch.cpp)
+ioAdd(this, &amp;WatchApp::on_cmdline, STDIN_FILENO, EPOLLIN);
+ioAdd(this, &amp;WatchApp::on_cmdline, app_fifo, EPOLLIN | EPOLLET);
+
+// 보조 Watch 스레드의 시작과 종료 훅
+hookStartup = ExHookProc(this, &amp;WatchDev::startup);
+hookCleanup = ExHookProc(this, &amp;WatchDev::cleanup);</code></pre>
+
+<h3>8.9 스레드 간 전달</h3>
+<p>Qt의 QueuedConnection처럼 자동으로 스레드를 넘겨 주지는 않습니다. 대신 각 스레드가 자기 이벤트 루프를 가지고, 다른 스레드에서는 <b>메시지 큐</b>로 GUI 스레드에 일을 넘깁니다.</p>
+<pre><code>// 보조 스레드(X 이벤트 수신)에서 GUI 스레드로
+ExEmitPtrMsg(WM_LBUTTONDOWN, x, y);
+PostMessage(ExApp::mainWnd-&gt;getHwnd(), WM_KEYDOWN, VK_RETURN, 0LL);
+
+// 앱 명령
+ExEmitMessage(WM_COMMAND, CMD_SCREEN_CAPTURE);   // 창 필터나 핸들러에서 WM_COMMAND로 받음</code></pre>
+
+<h3>8.10 ExCallbackList로 만드는 명령 처리기</h3>
+<p>위젯과 상관없는 콜백 체인도 같은 규칙으로 만들 수 있습니다. appdemo는 콘솔과 FIFO로 들어온 명령을 <code>ExCallbackList</code>로 처리합니다. 자기 명령이면 <code>Ex_Break</code>로 체인을 끝내고, 아니면 다음 처리기로 넘깁니다. Photon의 콜백 체인 모델을 앱 내부 이벤트 버스로 쓰는 예입니다.</p>
+<pre><code>ExCallbackList cmdline_callback_list;
+
+static uint32 cmdline_halt(void*, const int32* argc, const char** argv) {
+    if (0 == exstrcmp(argv[0], "halt")) {
+        gWatchApp.setHalt();
+        return Ex_Break;            // 처리 완료
+    }
+    return Ex_Continue;             // 다음 처리기로
+}
+
+cmdline_callback_list.add(cmdline_halt, (void*)0);
+cmdline_callback_list.add(cmdline_dprint, (void*)0);
+
+// 명령 한 줄을 받으면
+cmdline_callback_list.invoke(&amp;argc, &amp;argv[0]);</code></pre>
+<p><code>object</code>와 <code>cbinfo</code> 자리에 어떤 포인터 타입이든 쓸 수 있습니다. 여기서는 <code>argc</code>와 <code>argv</code>를 넘겼습니다.</p>
+
+<h3>8.11 그리기와 출력 함수</h3>
+<pre><code>btn-&gt;drawFunc = ExDrawFunc(this, &amp;WndMain::onDrawBtns);      // 멤버 함수
+label1.drawFunc = ExDrawFunc(drawName, (void*)30);             // 함수 + 데이터 (투명도 값)
+gWndMain-&gt;flushFunc = ExFlushFunc(&amp;gLcdOut, &amp;LcdOut::onFlush); // 다른 객체의 멤버 함수</code></pre>
+<p><code>ExDrawFunc</code>는 하나만 저장하는 값이므로 대입하면 바뀝니다. 같은 그리기 함수를 여러 위젯이 함께 쓰고, 함수 안에서 <code>wgtres</code>로 어느 위젯인지 구분하는 방식이 일반적입니다.</p>
+
+<h2>9. 주의할 점과 한계</h2>
+<table>
+<tr><th>항목</th><th>설명</th></tr>
+<tr><td>캡처 람다 불가</td><td>함수 포인터로 바뀌는 람다만 됩니다. 상태는 데이터 포인터로 넘기세요.</td></tr>
+<tr><td>수명 관리</td><td>자동 연결 해제가 없습니다. 다른 객체에 건 콜백은 소멸 전에 <code>remove</code>하거나 8.6의 <code>WM_CbRemove</code> 패턴을 쓰세요. 위젯이 <code>destroy()</code>된 뒤에도 콜백이 올 수 있으므로 <code>getFlags(Ex_Destroyed)</code>를 확인합니다.</td></tr>
+<tr><td>데이터 포인터</td><td>함수 + 데이터 형태에서 데이터는 저장할 때 <code>void*</code>가 됩니다. 등록할 때 넘긴 타입과 함수가 받는 타입이 맞는지는 작성자가 책임집니다.</td></tr>
+<tr><td>위젯 리스너 제거</td><td><code>removeListener(type, prio)</code>는 함수가 아니라 <b>타입과 우선순위</b>가 같은 첫 항목을 지웁니다. 한 타입에 여러 리스너를 걸 때는 우선순위를 다르게 주거나 <code>Ex_Remove</code>로 스스로 빠지게 하세요.</td></tr>
+<tr><td>호출 중 콜백 추가</td><td>호출 도중 같은 목록에 새 콜백을 추가하면, 현재 구현에서는 그 순회에서 어떤 콜백이 호출될지 일정하지 않습니다. 추가는 순회 밖에서 하거나 다음 메시지로 미루세요. 제거는 안전합니다.</td></tr>
+<tr><td>ABI 의존</td><td>3장의 호출 방식은 플랫폼별 구현입니다. 새 플랫폼에서는 먼저 시험하세요.</td></tr>
+</table>
+
+<h2>10. 정리</h2>
+<ul>
+<li><b>Photon에서:</b> 위젯별, 타입별 콜백 목록, 반환 코드로 하는 체인 제어, 콜백 정보 구조체, 필터와 핸들러, 모달 루프</li>
+<li><b>Qt에서:</b> 멤버 함수 연결, 컴파일 타임 타입 검사, 스레드마다 따로 돌아가는 이벤트 루프</li>
+<li><b>libex2에서 더한 것:</b> 우선순위, <code>Ex_Remove</code>로 하는 자기 제거, 값 비교로 하는 제거, 힙 할당과 moc 없는 가벼운 구현</li>
+</ul>
+<p>결과적으로 ExCallback은 Qt처럼 편하게 쓰면서도 Photon처럼 단순하고 예측 가능한 콜백 체인을 임베디드 환경에서 가볍게 쓰기 위한 설계입니다.</p>
+
+<h2>참고</h2>
+<ul>
+<li>소스: <a href="https://github.com/execunix/extk">github.com/execunix/extk</a> (<code>extk-1.2/libex2/excallback.h</code>, <code>excallback.cpp</code>)</li>
+<li><a href="http://www.execunix.net/2026/12/libex2-api-extk-12.html">libex2 API 레퍼런스 (extk 1.2)</a></li>
+<li><a href="http://www.execunix.net/2026/12/extk-appdemo-extk-12.html">extk appdemo 예제 사용법 (extk 1.2)</a></li>
+<li>라이선스: GPL-2.0+</li>
+</ul>
+</div>

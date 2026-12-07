@@ -74,14 +74,14 @@ void WndMain::onDrawBkgd(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
 #if 1
         for (int i = 0; i < rgn.n_boxes; i++) {
             uint32 fill = ((uint64)wgtres) & 0xffffffU;
-            canvas->gc->fillBox(&rgn.boxes[i], fill);
+            canvas->gc.fillBox(&rgn.boxes[i], fill);
         }
 #endif
 #if 1
         if (res.i.bg0.bits) {
             for (int i = 0; i < damage->n_boxes; i++) {
                 const ExBox& bx = damage->boxes[i];
-                canvas->gc->blitRgb(bx.l, bx.t, bx.width(), bx.height(),
+                canvas->gc.blitRgb(bx.l, bx.t, bx.width(), bx.height(),
                                     &res.i.bg0, bx.l - img_pt0.x, bx.t - img_pt0.y);
             }
         }
@@ -92,7 +92,7 @@ void WndMain::onDrawBkgd(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
             const ExPoint& pt = wgtres->calcRect().u.pt;
             for (int i = 0; i < damage->n_boxes; i++) {
                 const ExBox& bx = damage->boxes[i];
-                canvas->gc->blitRgb(bx.l, bx.t, bx.width(), bx.height(),
+                canvas->gc.blitRgb(bx.l, bx.t, bx.width(), bx.height(),
                                     &res.i.bg1, bx.l - pt.x, bx.t - pt.y);
             }
         } else if (res.i.bg1.crs) {
@@ -108,8 +108,9 @@ void WndMain::onDrawTrap(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
     static int id = 0;
     static uint32 color[7] = { 0xff, 0xff00, 0xff0000, 0xffff, 0xff00ff, 0xffff00, 0xffffff };
     for (int i = 0; i < damage->n_boxes; i++) {
-        const ExBox& bx = damage->boxes[i];
-        canvas->gc->drawBox(&bx, color[id]);
+        ExBox bx = damage->boxes[i];
+        bx.move(-canvas->origin.x, -canvas->origin.y);
+        canvas->gc.drawBox(&bx, color[id]);
     }
     id = (id < 6) ? id + 1 : 0;
 }
@@ -193,6 +194,11 @@ void WndMain::onDrawBtns(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
 void WndMain::onDrawPane(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
     ExCairo cr(canvas, damage);
     ExCairo::Rect rc(wgtres->calcRect());
+    if (wgtres->canvas != nullptr && wgtres->canvas != canvas) {
+        cr_set_source_surface(cr, wgtres->canvas->gc.crs, rc.x, rc.y);
+        cr_paint(cr);
+        return;
+    }
     ExCairo::Point p2(rc.p2());
 
     cr_new_path(cr);
@@ -327,10 +333,10 @@ uint32 WndMain::onTimerToy(WndMain* wnd, ExCbInfo* cbinfo) {
 
 void WndMain::onDrawBackBuf(ExCanvas* canvas, const ExWgtRes* w, const ExRegion* damage) {
     if (w == &wgtBackViewer &&
-        wndBackBuf.canvas->gc->crs) {
+        wndBackBuf.canvas->gc.crs) {
         ExCairo cr(canvas, damage);
         ExCairo::Rect rc(w->calcRect());
-        cr_set_source_surface(cr, wndBackBuf.canvas->gc->crs, rc.x, rc.y);
+        cr_set_source_surface(cr, wndBackBuf.canvas->gc.crs, rc.x, rc.y);
         cr_paint_with_alpha(cr, .75); // for alpha blend
         return;
     }
@@ -363,7 +369,7 @@ uint32 WndMain::onLayout(WndMain* widget, ExCbInfo* cbinfo) {
         panes[2].layout(a2); // do recurs here
         toy.setPos(ExPoint(ar.center().x - toy.area.w / 2,
                            ar.center().y - toy.area.h / 2));
-#if 1
+#if 1 // test opaque
         ExBox opaqBox(0, 0, a0.w, a0.h);
         opaqBox.l += 8; opaqBox.t += 2;
         opaqBox.r -= 8; opaqBox.b -= 2;
@@ -372,6 +378,13 @@ uint32 WndMain::onLayout(WndMain* widget, ExCbInfo* cbinfo) {
         //panes[0].setFlags(Ex_Opaque);
 #endif
     } else if (widget == &panes[0]) {
+        if (panes[0].canvas == nullptr) {
+            panes[0].canvas = new ExCanvas;
+        }
+        if (panes[0].canvas->gc.width < ar.w ||
+            panes[0].canvas->gc.height < ar.h) {
+            panes[0].canvas->resize(ar.w, ar.h);
+        }
         float margin_w = ar.w * 2 / 100.f; // 2 %
         float margin_h = ar.h * 8 / 100.f; // 8 %
         ar.inset((int)margin_w, (int)margin_h);
@@ -941,8 +954,8 @@ int WndMain::start() {
 
     // init canvas
     canvas = new ExCanvas;
-    //canvas->init(this, &ExApp::smSize);
-    canvas->init(this, ExSize(env.sm_w, env.sm_h));
+    //canvas->init(ExApp::smSize.w, ExApp::smSize.h);
+    canvas->init(env.sm_w, env.sm_h);
 
     ExApp::mainWnd = this;
 
@@ -1006,8 +1019,11 @@ int WndMain::start() {
     panes[1].setFlags(Ex_FocusRender);
     panes[2].setFlags(Ex_FocusRender);
 
+    // panes[0].canvas = new ExCanvas;
+    // panes[0].canvas->init(&panes[0]);
+
     panes[0].addListener(this, &WndMain::onActMain, Ex_CbActivate);
-    panes[0].setFlags(Ex_Selectable);
+    panes[0].setFlags(Ex_HasOwnGC | Ex_Selectable);
     panes[2].setFlags(Ex_Visible, Ex_BitFalse);
     FLUSH_TEST();
 
