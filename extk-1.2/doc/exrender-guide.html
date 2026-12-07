@@ -1,0 +1,313 @@
+<style>
+.exdoc{font-size:15px;line-height:1.7;color:#222}
+.exdoc h2{border-bottom:2px solid #e8710a;padding-bottom:4px;margin-top:2em}
+.exdoc h3{margin-top:1.5em;color:#333}
+.exdoc code{font-family:Consolas,"D2Coding",monospace;font-size:13px;background:#f3f3f3;padding:1px 4px;border-radius:3px}
+.exdoc pre{background:#1e1e1e;color:#ddd;padding:12px 14px;border-radius:6px;overflow-x:auto;line-height:1.45}
+.exdoc pre code{background:none;color:inherit;padding:0;font-size:13px}
+.exdoc table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px}
+.exdoc th,.exdoc td{border:1px solid #ccc;padding:5px 8px;vertical-align:top;text-align:left}
+.exdoc th{background:#f5f5f5}
+.exdoc td code{white-space:nowrap}
+.exdoc .note{background:#fff8e1;border-left:4px solid #f0b400;padding:8px 12px;margin:12px 0}
+.exdoc .toc{background:#fafafa;border:1px solid #ddd;padding:8px 16px 8px 8px}
+</style>
+<div class="exdoc">
+
+<p>임베디드 GUI에서 프레임 속도를 결정하는 것은 대부분 <b>얼마나 많은 픽셀을 다시 그리느냐</b>입니다. libex2의 <code>ExRender</code>는 위젯 트리에서 바뀐 부분만 찾아내고(<b>damage</b>), 앞의 불투명한 위젯에 가려진 부분은 그리지 않으며(<b>occlusion culling</b>), 남은 부분만 뒤에서 앞 순서로 그립니다(<b>painter's algorithm</b>). 이 글은 ExRender의 구조와 컬링 단계를 분석하고, 실험 결과를 바탕으로 Opaque/Transparent 그리기를 최적화하는 방법을 정리합니다.</p>
+
+<div class="toc">
+<b>목차</b>
+<ol>
+<li>ExRender 개요</li>
+<li>렌더링에 쓰이는 데이터</li>
+<li>변경에서 화면까지</li>
+<li>컬링 1단계: 노출 영역 쌓기 (뒤 → 앞)</li>
+<li>컬링 2단계: 불투명 영역 쌓기 (앞 → 뒤)</li>
+<li>그리기 단계</li>
+<li>실험: 무엇이 다시 그려지는가</li>
+<li>Opaque/Transparent 그리기 최적화 기법</li>
+<li>OwnGC 레이어와 멀티스레드 렌더링</li>
+<li>주의할 점</li>
+</ol>
+</div>
+
+<h2>1. ExRender 개요</h2>
+<p><code>ExRender</code>(<code>exrender.h</code>, <code>exrender.cpp</code>)는 상태가 없는 구조체로, 창의 위젯 트리와 캔버스를 받아 다시 그립니다. <code>ExWindow::render()</code>가 이것을 호출합니다.</p>
+<pre><code>struct ExRender {
+    struct Culling4ST {                 // 단일 스레드 컬링
+        ExRegion exposeAcc;             // 다시 그려야 할 영역 누적
+        ExRegion opaqueAcc;             // 앞쪽 불투명 영역 누적
+        void startCull(ExWidget* w, ExCanvas* canvas);
+        void stackExpose(ExWidget* w, int32 flag);   // 뒤 → 앞 재귀
+        void stackOpaque(ExWidget* w);               // 앞 → 뒤 재귀
+    };
+    struct Drawing4ST {                 // 단일 스레드 그리기
+        ExCanvas* canvas;
+        ExRegion damageRgn;
+        void startDraw(ExWidget* w);
+        void drawWidget(ExWidget* w);
+        void drawRecurs(ExWidget* w);                // 뒤 → 앞 재귀
+    };
+    static void render(ExCanvas* canvas, ExWidget* widget);
+
+    struct Culling4MT; struct Drawing4MT;            // 멀티스레드용 (9장)
+    static void render4MT(ExCanvas* canvas, ExWidget* widget);
+};</code></pre>
+<p><code>render()</code>는 두 단계로 동작합니다.</p>
+<pre><code>void ExRender::render(ExCanvas* canvas, ExWidget* w) {
+    if (w-&gt;flags &amp; Ex_Rebuild) {        // 배치나 표시 상태가 바뀌었으면
+        Culling4ST cull;
+        cull.startCull(w, canvas);      // 영역 다시 계산
+    }
+    if (!canvas-&gt;update.empty()) {      // 다시 그릴 영역이 있으면
+        Drawing4ST draw(canvas);
+        draw.startDraw(w);              // 그리기
+    }
+}</code></pre>
+<p>영역 계산은 <code>ExRegion</code>이 맡습니다. X Window System의 리전 코드(The Open Group / DEC)를 바탕으로 한 구현으로, 영역을 겹치지 않는 사각형 띠(band)들의 목록으로 표현하고 합집합, 교집합, 차집합을 빠르게 계산합니다.</p>
+
+<h2>2. 렌더링에 쓰이는 데이터</h2>
+<h3>위젯마다</h3>
+<table>
+<tr><th>멤버</th><th>좌표계</th><th>의미</th></tr>
+<tr><td><code>area</code></td><td>부모 기준</td><td>앱이 정한 위치와 크기</td></tr>
+<tr><td><code>origin</code></td><td>창(캔버스) 기준</td><td>위젯 왼쪽 위의 절대 좌표</td></tr>
+<tr><td><code>extent</code></td><td>창 기준</td><td>화면에서 차지하는 사각형. <b>부모의 extent와 교차</b>시켜 부모 밖으로 나간 부분은 잘림</td></tr>
+<tr><td><code>visualRgn</code></td><td>창 기준</td><td><b>실제로 보이는 영역</b> = extent − 앞쪽 불투명 영역</td></tr>
+<tr><td><code>opaqueRgn</code></td><td>위젯 기준</td><td>위젯 안에서 불투명한 부분 (<code>setOpaqueRegion</code>)</td></tr>
+<tr><td><code>drawFunc</code></td><td>-</td><td>그리기 함수. 없으면 투명한 컨테이너로 취급</td></tr>
+</table>
+<h3>플래그</h3>
+<table>
+<tr><th>플래그</th><th>의미</th></tr>
+<tr><td><code>Ex_Rebuild</code></td><td>영역 다시 계산 필요 (자신이나 자손의 배치, 표시 상태 변경)</td></tr>
+<tr><td><code>Ex_Exposed</code></td><td>위치, 크기, 표시 상태가 바뀜. 예전 영역과 새 영역을 모두 다시 그려야 함</td></tr>
+<tr><td><code>Ex_Damaged</code></td><td>내용만 바뀜 (<code>damage()</code>). visualRgn 전체를 다시 그림</td></tr>
+<tr><td><code>Ex_Opaque</code></td><td>extent 전체가 불투명</td></tr>
+<tr><td><code>Ex_HasOwnGC</code></td><td>자기 캔버스를 가진 레이어 (9장)</td></tr>
+</table>
+<h3>캔버스마다</h3>
+<table>
+<tr><th>멤버</th><th>의미</th></tr>
+<tr><td><code>update</code></td><td>이번에 다시 그릴 영역. 그리기가 끝나면 비워짐. <code>flushFunc</code>도 이 영역만 화면에 복사</td></tr>
+<tr><td><code>opaque</code></td><td>마지막 컬링에서 누적된 불투명 영역</td></tr>
+</table>
+
+<h2>3. 변경에서 화면까지</h2>
+<p>위젯 API는 즉시 그리지 않고 플래그와 update 영역만 표시합니다. 실제 계산과 그리기는 다음 <code>render()</code>에서 한꺼번에 합니다.</p>
+<table>
+<tr><th>API</th><th>표시하는 것</th><th>결과</th></tr>
+<tr><td><code>damage()</code></td><td><code>Ex_Damaged</code>, update += visualRgn</td><td>컬링 없이 그 영역만 다시 그림. 이미 표시됐거나 보이는 영역이 없으면 아무것도 안 함</td></tr>
+<tr><td><code>damage(clip)</code></td><td>update += clip</td><td>지정한 사각형만 다시 그림</td></tr>
+<tr><td><code>setPos()</code>, <code>setArea()</code>, <code>setSize()</code></td><td><code>Ex_Exposed</code>, 조상에 <code>Ex_Rebuild</code></td><td>예전 영역 + 새 영역을 다시 그림</td></tr>
+<tr><td><code>setVisible()</code></td><td>숨길 때 update += extent. <code>Ex_Exposed</code>, <code>Ex_Rebuild</code></td><td>나타나거나 사라진 영역을 다시 그림</td></tr>
+<tr><td><code>layout()</code></td><td><code>Ex_Exposed</code>, <code>Ex_Rebuild</code></td><td>레이아웃 콜백 후 영역 재계산</td></tr>
+<tr><td><code>setOpaque()</code>, <code>setOpaqueRegion()</code></td><td><code>Ex_Exposed</code>, <code>Ex_Rebuild</code></td><td>불투명 영역 재계산</td></tr>
+</table>
+<pre><code>변경 API ──▶ 플래그 / canvas-&gt;update
+                   │
+ExWindow::flush() ─▶ flushFunc ─▶ window-&gt;render()
+                                     ├─ Ex_Rebuild면 컬링 (4, 5장)
+                                     └─ update가 있으면 그리기 (6장)
+                                  ─▶ update 영역만 화면에 복사</code></pre>
+<p>GUI 루프는 한 바퀴마다(쌓인 메시지와 만료된 타이머를 처리한 뒤) <code>mainWnd-&gt;flush()</code>를 한 번 부릅니다. 그래서 그 사이에 위젯 여러 개를 바꿔도 한 번에 묶여 그려집니다.</p>
+
+<h2>4. 컬링 1단계: 노출 영역 쌓기 (뒤 → 앞)</h2>
+<p><code>stackExpose()</code>는 트리를 뒤에서 앞 순서로 내려가며 <b>바뀐 위젯과 그 자손의 extent만</b> 다시 계산하고, 다시 그려야 할 영역을 <code>exposeAcc</code>에 모읍니다.</p>
+<pre><code>if (w가 Ex_Exposed) {
+    exposeAcc += 예전 extent;         // 떠난 자리
+    if (보이면) {
+        extent 다시 계산 (calcExtent)
+        exposeAcc += 새 extent;        // 새 자리
+        자손도 모두 extent 다시 계산    // 위치가 바뀌면 자손도 바뀌므로
+    }
+}
+자식들에 대해 반복</code></pre>
+<ul>
+<li><b>예전 영역과 새 영역</b>을 함께 쌓으므로, 위젯을 옮기면 떠난 자리(뒤에 있던 것이 드러남)와 새 자리가 모두 다시 그려집니다.</li>
+<li><code>calcExtent()</code>는 extent를 <b>부모의 extent와 교차</b>시킵니다. 부모 밖으로 완전히 나간 위젯은 보이지 않는 것으로 처리되어, 그 아래 자손까지 통째로 건너뜁니다.</li>
+<li>바뀌지 않은 하위 트리는 extent를 다시 계산하지 않습니다.</li>
+</ul>
+
+<h2>5. 컬링 2단계: 불투명 영역 쌓기 (앞 → 뒤)</h2>
+<p><code>stackOpaque()</code>는 반대로 <b>앞에서 뒤</b>로 내려가며 각 위젯의 보이는 영역을 정합니다. 앞의 위젯이 가린 부분을 뒤의 위젯에서 빼는 방식입니다.</p>
+<pre><code>void Culling4ST::stackOpaque(ExWidget* w) {
+    for (c = 맨 앞 자식; c; c = 뒤 형제)          // 앞 → 뒤
+        if (c 보임 &amp;&amp; c-&gt;extent 유효) stackOpaque(c);
+    if (w가 Exposed || w-&gt;extent가 exposeAcc와 겹침)
+        w-&gt;calcOpaque(opaqueAcc);
+}
+
+void ExWidget::calcOpaque(ExRegion&amp; opaqueAcc) {
+    visualRgn = extent - opaqueAcc;              // 앞에서 가린 부분 제외
+    if (!drawFunc)               ;               // 그리지 않으면 투명
+    else if (Ex_Opaque)          opaqueAcc += extent;
+    else if (!opaqueRgn.empty()) opaqueAcc += (opaqueRgn ∩ extent);
+}</code></pre>
+<ul>
+<li>앞에 있는 불투명 위젯의 영역이 <code>opaqueAcc</code>에 쌓이므로, 뒤로 갈수록 <code>visualRgn</code>이 줄어듭니다. 완전히 가려진 위젯은 <code>visualRgn</code>이 비어 그리기 대상에서 빠집니다.</li>
+<li><b>다시 그려야 할 영역(<code>exposeAcc</code>)과 겹치는 위젯만</b> 다시 계산합니다. 화면의 나머지 부분은 이전 결과를 그대로 씁니다.</li>
+<li><code>drawFunc</code>가 없는 위젯(컨테이너)은 불투명 영역에 아무것도 더하지 않습니다.</li>
+</ul>
+
+<h2>6. 그리기 단계</h2>
+<p><code>Drawing4ST</code>는 다시 <b>뒤에서 앞</b> 순서로 내려가며 그립니다. 위젯마다 실제로 그릴 영역을 다음처럼 정합니다.</p>
+<pre><code>void Drawing4ST::drawWidget(ExWidget* w) {
+    if (w-&gt;drawFunc &amp;&amp; !w-&gt;visualRgn.empty()) {
+        damageRgn = w-&gt;visualRgn;
+        if (!(w가 Exposed 또는 Damaged))
+            damageRgn ∩= canvas-&gt;update;          // 바뀐 부분과 겹친 곳만
+        if (!damageRgn.empty())
+            w-&gt;drawFunc(canvas, w, &amp;damageRgn);   // 그리기 함수에는 이 영역이 전달됨
+    }
+    w-&gt;flags &amp;= ~(Ex_Rebuild | Ex_Exposed | Ex_Damaged);
+}</code></pre>
+<ul>
+<li>그리기 함수가 받는 <code>damage</code> 인자가 바로 이 <code>damageRgn</code>입니다. <code>ExCairo cr(canvas, damage)</code>는 이 영역으로 cairo 클리핑을 설정하므로, 그리기 함수가 위젯 전체를 그려도 실제로 바뀌는 픽셀은 이 영역뿐입니다.</li>
+<li>바뀐 위젯 자신은 보이는 영역 전체를, 그 뒤나 앞에서 겹치는 위젯은 겹친 부분만 다시 그립니다. 그래서 투명한 위젯을 다시 그려도 그 아래와 위가 올바르게 합성됩니다.</li>
+</ul>
+
+<h2>7. 실험: 무엇이 다시 그려지는가</h2>
+<p>300×200 창에 위젯 세 개를 두고, 각 단계에서 어떤 그리기 함수가 어느 영역으로 불리는지 출력했습니다. libex2를 링크한 테스트 프로그램을 Linux에서 실행한 실제 결과입니다.</p>
+<pre><code>back  = (50,50)-(150,130)     // 맨 뒤
+front = (40,40)-(240,160)     // back을 완전히 덮음
+glass = (200,20)-(260,80)     // 맨 앞, front의 오른쪽 위 모서리와 겹침</code></pre>
+<table>
+<tr><th>단계</th><th>그려진 위젯과 영역</th><th>설명</th></tr>
+<tr><td>1. 첫 렌더링 (모두 투명)</td><td>wnd 전체, back, front, glass 전체</td><td>처음에는 모두 그림</td></tr>
+<tr><td>2. <code>back.damage()</code>, front 투명</td><td>wnd, back, front: 모두 (50,50)-(150,130)만</td><td>back 영역만, 뒤에서 앞 순서로 다시 합성</td></tr>
+<tr><td>3. <code>front.setOpaque(true)</code></td><td>front 전체, glass (200,40)-(240,80)</td><td>front 뒤(wnd, back)는 그리지 않음</td></tr>
+<tr><td>4. <code>back.damage()</code>, front 불투명</td><td><b>아무것도 그리지 않음</b></td><td>back은 완전히 가려져 visualRgn이 비어 있음</td></tr>
+<tr><td>5. <code>glass.damage()</code></td><td>wnd 2개 박스 (front 밖 부분), front (200,40)-(240,80), glass 전체</td><td>glass 아래에서 front에 가린 부분은 wnd를 그리지 않음</td></tr>
+<tr><td>6. <code>glass.setPos(250,150)</code></td><td>wnd 3개 박스, front (200,40)-(240,80), glass (250,150)-(300,200)</td><td>떠난 자리와 새 자리만. 새 위치는 창 밖으로 나간 부분이 잘림</td></tr>
+<tr><td>7. front를 위쪽 절반만 불투명 (<code>setOpaqueRegion</code>)</td><td>wnd (40,100)-(240,160), back (50,100)-(150,130), front 전체</td><td>투명해진 아래쪽 절반 뒤만 다시 그림</td></tr>
+<tr><td>8. <code>back.damage()</code></td><td>wnd, back, front: 모두 (50,100)-(150,130)만</td><td>불투명한 위쪽 절반에 가린 back 부분은 그리지 않음</td></tr>
+</table>
+<div class="note">2단계와 4단계를 비교하면 차이가 분명합니다. 위젯 하나가 <code>Ex_Opaque</code>인지 아닌지에 따라 같은 <code>damage()</code>가 그리기 함수 세 번이 되기도 하고 0번이 되기도 합니다.</div>
+
+<h2>8. Opaque/Transparent 그리기 최적화 기법</h2>
+
+<h3>8.1 꽉 채워 그리는 위젯은 Ex_Opaque</h3>
+<p>배경, 단색 버튼, 이미지처럼 extent의 모든 픽셀을 불투명하게 칠하는 위젯은 <code>setOpaque(true)</code>로 표시하세요. 그 뒤의 위젯은 겹치는 부분을 그리지 않습니다.</p>
+<div class="note"><b>규칙:</b> 불투명으로 표시한 영역은 그리기 함수가 <b>모든 픽셀을 알파 1로</b> 칠해야 합니다. 일부를 비워 두거나 반투명으로 칠하면, 뒤를 다시 그리지 않으므로 이전 프레임의 픽셀이 남습니다.</div>
+
+<h3>8.2 모양이 있는 위젯은 opaqueRgn</h3>
+<p>모서리가 둥글거나 깎인 패널처럼 가장자리만 투명한 위젯은 <b>안쪽 불투명 부분만</b> 알려 주면 됩니다. appdemo의 아래 패널은 모서리를 4px 깎은 팔각형이므로, 좌우 8px, 위아래 2px를 뺀 안쪽 사각형을 불투명 영역으로 지정합니다.</p>
+<pre><code>// WndMain::onLayout()
+ExBox opaqBox(0, 0, a0.w, a0.h);        // 위젯 기준 좌표
+opaqBox.l += 8; opaqBox.t += 2;
+opaqBox.r -= 8; opaqBox.b -= 2;
+panes[0].setOpaqueRegion(ExRegion(opaqBox));</code></pre>
+<p>불투명 영역은 정확할 필요는 없고 <b>실제보다 작게</b> 잡으면 됩니다. 작게 잡으면 일부 픽셀을 더 그릴 뿐 결과는 맞지만, 크게 잡으면 화면이 깨집니다.</p>
+
+<h3>8.3 불투명일 때는 빠른 경로로 그리기</h3>
+<p>불투명 영역에서는 합성(blending)이 필요 없습니다. appdemo의 배경 이미지 위젯은 <code>isOpaque()</code>로 그리는 방법을 나눕니다.</p>
+<pre><code>// WndMain::onDrawBkgd() - wgtBkgd
+if (wgtres-&gt;isOpaque()) {                         // 불투명: 픽셀 복사
+    const ExPoint&amp; pt = wgtres-&gt;calcRect().u.pt;
+    for (int i = 0; i &lt; damage-&gt;n_boxes; i++) {
+        const ExBox&amp; bx = damage-&gt;boxes[i];
+        canvas-&gt;gc.blitRgb(bx.l, bx.t, bx.width(), bx.height(),
+                           &amp;res.i.bg1, bx.l - pt.x, bx.t - pt.y);
+    }
+} else {                                          // 투명: cairo 알파 합성
+    ExCairo cr(canvas, damage);
+    cr_set_source_surface(cr, res.i.bg1.crs, rc.x, rc.y);
+    cr_paint_with_alpha(cr, .75);
+}</code></pre>
+<p>패널 그리기(<code>onDrawPane</code>)도 불투명이면 <code>cr_set_source_rgb</code>와 알파 없는 그라디언트를, 투명이면 <code>rgba</code>를 씁니다.</p>
+
+<h3>8.4 damage 박스 단위로 그리기</h3>
+<p><code>damage</code> 인자는 여러 개의 사각형(<code>boxes</code>, <code>n_boxes</code>)입니다. cairo 클리핑에 맡기지 않고 박스마다 직접 복사하면, 영역 밖 픽셀을 계산하는 비용도 없앨 수 있습니다. 창 배경 그리기는 여기서 한 걸음 더 나아가, <b>이미지가 덮을 부분을 미리 빼고</b> 남은 부분만 채웁니다.</p>
+<pre><code>// WndMain::onDrawBkgd() - 창 배경
+ExRegion rgn(*damage);
+rgn.subtract(ExBox(img_pt0.x, img_pt0.y,          // 이미지가 덮는 부분 제외
+                   img_pt0.x + res.i.bg0.width, img_pt0.y + res.i.bg0.height));
+for (int i = 0; i &lt; rgn.n_boxes; i++)
+    canvas-&gt;gc.fillBox(&amp;rgn.boxes[i], fill);       // 나머지만 단색
+for (int i = 0; i &lt; damage-&gt;n_boxes; i++)          // 이미지는 damage 안에서만 복사
+    canvas-&gt;gc.blitRgb(..., &amp;res.i.bg0, ...);</code></pre>
+<p>계산이 무거운 그리기(차트, 지도 등)는 <code>damage-&gt;extent</code>로 그릴 범위를 먼저 좁히는 것도 효과가 큽니다.</p>
+
+<h3>8.5 damage는 좁게</h3>
+<ul>
+<li>내용이 바뀐 <b>가장 작은 위젯</b>에 <code>damage()</code>를 부르세요. 부모나 창에 부르면 그 아래 전체가 다시 그려집니다.</li>
+<li>위젯 일부만 바뀌면 <code>damage(clip)</code>으로 그 사각형만 넘기세요.</li>
+<li>위치만 바뀌면 <code>setPos()</code>를 쓰세요. 떠난 자리와 새 자리만 다시 그립니다(실험 6단계).</li>
+</ul>
+
+<h3>8.6 투명 위젯의 비용 이해하기</h3>
+<p>투명 위젯을 다시 그리면 <b>그 아래에 겹친 모든 위젯</b>도 그 영역만큼 다시 그려집니다(실험 2단계). appdemo의 가운데 텍스트 애니메이션(<code>toy</code>)은 20Hz로 반투명 글자를 그리므로, 매 프레임 그 아래 배경과 이미지도 함께 다시 그려집니다. 자주 바뀌는 투명 위젯은 다음처럼 비용을 줄입니다.</p>
+<ul>
+<li>위젯 크기를 실제 그리는 범위에 맞게 작게 잡기</li>
+<li>바로 아래 배경을 불투명 위젯으로 만들어, 다시 그려지는 층을 하나로 줄이기</li>
+<li>아래가 복잡하면 9장의 OwnGC 레이어로 캐시하기</li>
+</ul>
+
+<h3>8.7 그리지 않는 컨테이너는 drawFunc 없이</h3>
+<p>자식을 묶기만 하는 컨테이너에는 <code>drawFunc</code>를 두지 마세요. 그리기 비용이 없고 투명하게 처리되어 컬링에도 영향을 주지 않습니다. 보이지 않는 위젯(<code>setVisible(false)</code>)과 부모 밖으로 완전히 나간 위젯도 비용이 없습니다.</p>
+
+<h3>8.8 불투명 위젯은 앞쪽에</h3>
+<p>컬링은 앞에서 뒤로 불투명 영역을 쌓으므로, 크고 불투명한 위젯이 앞에 있을수록 많이 걸러집니다. 겹치는 순서를 정할 수 있다면 <code>toFront()</code> / <code>toBack()</code>으로 불투명한 것을 앞에 두세요.</p>
+
+<h3>8.9 다시 그리는 영역 눈으로 보기</h3>
+<p>디버그 빌드(<code>_DEBUG</code> → <code>DEBUG</code>)에서는 전역 <code>exDrawFuncTrap</code>에 그리기 함수를 지정하면, 위젯을 그릴 때마다 같은 damage 영역으로 그 함수가 한 번 더 불립니다. appdemo는 <code>btns1-5</code> 버튼으로 이 기능을 켜고 끄며, 다시 그린 영역마다 색이 바뀌는 테두리를 그립니다.</p>
+<pre><code>void WndMain::onDrawTrap(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
+    static int id = 0;
+    static uint32 color[7] = { 0xff, 0xff00, 0xff0000, 0xffff, 0xff00ff, 0xffff00, 0xffffff };
+    for (int i = 0; i &lt; damage-&gt;n_boxes; i++) {
+        ExBox bx = damage-&gt;boxes[i];
+        bx.move(-canvas-&gt;origin.x, -canvas-&gt;origin.y);
+        canvas-&gt;gc.drawBox(&amp;bx, color[id]);
+    }
+    id = (id &lt; 6) ? id + 1 : 0;
+}
+exDrawFuncTrap = ExDrawFunc(this, &amp;WndMain::onDrawTrap);   // 켜기
+exDrawFuncTrap = ExDrawFunc();                             // 끄기</code></pre>
+<p>애니메이션 중 테두리가 예상보다 넓게 깜박이면 damage가 너무 넓거나 불투명 표시가 빠진 것입니다.</p>
+
+<h2>9. OwnGC 레이어와 멀티스레드 렌더링</h2>
+<h3>Ex_HasOwnGC: 위젯 단위 캐시 레이어</h3>
+<p>위젯에 <code>Ex_HasOwnGC</code>를 주고 자기 캔버스를 붙이면, 그 하위 트리는 <b>자기 캔버스에 따로</b> 컬링되고 그려집니다. 부모 캔버스에 그릴 때는 그 캔버스를 복사만 합니다. 자손이 많고 잘 바뀌지 않는 영역, 또는 아래가 복잡한데 위에서 자주 바뀌는 영역에 쓸 수 있습니다.</p>
+<pre><code>// appdemo: 아래 패널을 레이어로
+panes[0].setFlags(Ex_HasOwnGC | Ex_Selectable);
+// onLayout()에서
+if (panes[0].canvas == nullptr) panes[0].canvas = new ExCanvas;
+if (panes[0].canvas-&gt;gc.width &lt; ar.w || panes[0].canvas-&gt;gc.height &lt; ar.h)
+    panes[0].canvas-&gt;resize(ar.w, ar.h);
+
+// 그리기 함수: 자기 캔버스면 내용을 그리고, 부모 캔버스면 복사
+void WndMain::onDrawPane(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
+    ExCairo cr(canvas, damage);
+    ExCairo::Rect rc(wgtres-&gt;calcRect());
+    if (wgtres-&gt;canvas != nullptr &amp;&amp; wgtres-&gt;canvas != canvas) {
+        cr_set_source_surface(cr, wgtres-&gt;canvas-&gt;gc.crs, rc.x, rc.y);
+        cr_paint(cr);                   // 레이어 복사
+        return;
+    }
+    ...                                 // 레이어 내용 그리기
+}</code></pre>
+<p>OwnGC 위젯을 <code>setPos()</code>로 옮기면 레이어 캔버스의 update가 비어 있는 한 내용은 다시 그리지 않고, 부모에서 새 위치로 복사만 합니다. appdemo의 백버퍼 예제(<code>wndBackBuf</code>와 <code>wgtBackViewer</code>)는 화면에 띄우지 않는 별도 창을 같은 방식으로 합성합니다.</p>
+
+<h3>render4MT</h3>
+<p><code>Culling4MT</code>, <code>Drawing4MT</code>, <code>render4MT()</code>는 OwnGC 캔버스마다 그리기를 병렬로 하기 위한 변형입니다. 불투명 영역을 빼지 않고 <code>visualRgn = extent</code>로 단순하게 계산하며, <code>enter_render()</code> / <code>leave_render()</code>는 아직 비어 있습니다. 현재 <code>ExWindow::render()</code>는 단일 스레드 버전(<code>render()</code>)을 씁니다.</p>
+
+<h2>10. 주의할 점</h2>
+<table>
+<tr><th>항목</th><th>내용</th></tr>
+<tr><td>잘못된 불투명 표시</td><td>불투명 영역 안에 그리지 않거나 반투명으로 그린 픽셀이 있으면 이전 프레임이 남습니다. 확실하지 않으면 표시하지 마세요.</td></tr>
+<tr><td>그리기 함수 안에서의 범위</td><td>그리기 함수는 <code>damage</code> 밖을 건드리면 안 됩니다. <code>ExCairo</code>를 쓰면 자동으로 지켜지지만, <code>canvas-&gt;gc</code>에 직접 쓸 때는 <code>damage-&gt;boxes</code> 안에서만 쓰세요.</td></tr>
+<tr><td><code>damage()</code>가 무시되는 경우</td><td>보이지 않거나, 이미 Damaged/Exposed이거나, 완전히 가려져 visualRgn이 비어 있으면 아무것도 하지 않습니다. 실험 4단계처럼 정상적인 최적화입니다.</td></tr>
+<tr><td>좌표계</td><td><code>area</code>는 부모 기준, <code>extent</code>, <code>visualRgn</code>, <code>damage</code>는 캔버스 기준, <code>opaqueRgn</code>은 위젯 기준입니다. 그리기 함수에서는 <code>calcRect()</code> / <code>calcBox()</code>로 캔버스 좌표를 얻으세요.</td></tr>
+<tr><td>그리기와 출력의 분리</td><td><code>render()</code>는 캔버스(메모리)에만 그립니다. 화면 반영은 <code>flushFunc</code>가 <code>update</code> 영역만 복사하는 방식으로 하므로, 출력 장치로 보내는 양도 다시 그린 양과 같습니다.</td></tr>
+</table>
+
+<h2>참고</h2>
+<ul>
+<li>소스: <a href="https://github.com/execunix/extk">github.com/execunix/extk</a> (<code>extk-1.2/libex2/exrender.cpp</code>, <code>exwidget.cpp</code>, <code>exregion.cpp</code>, <code>appdemo/src/view/wndmain.cpp</code>)</li>
+<li><a href="http://www.execunix.net/2026/12/libex2-api-extk-12.html">libex2 API 레퍼런스 (extk 1.2)</a></li>
+<li><a href="http://www.execunix.net/2026/12/extk-appdemo-extk-12.html">extk appdemo 예제 사용법 (extk 1.2)</a></li>
+<li>라이선스: GPL-2.0+</li>
+</ul>
+</div>
