@@ -1,5 +1,7 @@
 # extk - execunix toolkit
 
+**한국어** | [English](README.en.md)
+
 ExeCUnix Project for the Embedded Unix
 
 C.H Park <execunix@gmail.com>
