@@ -1,0 +1,532 @@
+<style>
+.exdoc{font-size:15px;line-height:1.7;color:#222}
+.exdoc h2{border-bottom:2px solid #e8710a;padding-bottom:4px;margin-top:2em}
+.exdoc h3{margin-top:1.5em;color:#333}
+.exdoc code{font-family:Consolas,"D2Coding",monospace;font-size:13px;background:#f3f3f3;padding:1px 4px;border-radius:3px}
+.exdoc pre{background:#1e1e1e;color:#ddd;padding:12px 14px;border-radius:6px;overflow-x:auto;line-height:1.45}
+.exdoc pre code{background:none;color:inherit;padding:0;font-size:13px}
+.exdoc table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px}
+.exdoc th,.exdoc td{border:1px solid #ccc;padding:5px 8px;vertical-align:top;text-align:left}
+.exdoc th{background:#f5f5f5}
+.exdoc td code{white-space:nowrap}
+.exdoc .note{background:#fff8e1;border-left:4px solid #f0b400;padding:8px 12px;margin:12px 0}
+.exdoc .toc{background:#fafafa;border:1px solid #ddd;padding:8px 16px 8px 8px}
+</style>
+<div class="exdoc">
+
+<p><b>libex2</b>는 extk(ExeCUnix Toolkit) 1.2의 핵심 라이브러리로, 임베디드 Linux와 Windows에서 동작하는 경량 C++ GUI 툴킷입니다. 이름 그대로 <i>"사각형과 콜백의 세계"</i>를 지향합니다. 화면은 사각형 위젯의 트리로, 동작은 콜백으로 표현합니다. 렌더링은 cairo, 이벤트 루프는 epoll(Linux)과 Win32 메시지를 기반으로 합니다.</p>
+
+<p>이 문서는 <code>extk-1.2/libex2</code>의 공개 헤더를 기준으로 정리한 API 레퍼런스입니다. 소스에 <code>tbd</code>로 표시된 미완성 기능은 따로 표시했습니다.</p>
+
+<div class="toc">
+<b>목차</b>
+<ol>
+<li>시작하기: 헤더와 앱 골격</li>
+<li>기본 타입과 반환 코드</li>
+<li>콜백 시스템: ExCallback, ExCbInfo</li>
+<li>ExApp: 초기화와 메인 루프</li>
+<li>ExWidget: 위젯 트리</li>
+<li>ExWindow: 최상위 창</li>
+<li>그리기: ExCanvas, ExCairo, ExDrawFunc</li>
+<li>ExTimer: 타이머</li>
+<li>ExWatch / ExThread: 이벤트 루프 스레드</li>
+<li>메시지: ExMsg, ExEmitMessage</li>
+<li>동기화: ExEvent, ExMutex, ExAutoLock</li>
+<li>기하와 리전: ExPoint, ExRect, ExBox, ExRegion</li>
+<li>이미지: ExImage</li>
+<li>RTTI 대체: ExObject</li>
+</ol>
+</div>
+
+<h2>1. 시작하기: 헤더와 앱 골격</h2>
+
+<p>모든 공개 API는 <code>ex.h</code> 하나로 포함됩니다.</p>
+<pre><code>#include "ex.h"   // exapp.h, excairo.h, exwidget.h, exwindow.h, extimer.h, exwatch.h ...</code></pre>
+
+<p>앱의 기본 흐름은 <b>초기화 → 창과 위젯 생성 → 메인 루프 → 정리</b>입니다.</p>
+<pre><code>static ExWatch gWatchApp("Gui");   // GUI(메인) 스레드의 이벤트 루프
+
+#ifdef CONF_X11
+// libex2/exapp.cpp에 구현된 X 이벤트 처리기 (헤더에는 선언이 없음)
+uint32 onXeventSample(void* data, const epoll_event* const ev);
+
+// X 이벤트를 받아 메시지로 바꿔 넣는 보조 Watch 스레드
+class WatchDev : public ExWatch {
+public:
+    WatchDev() noexcept : ExWatch("Dev") {}
+    bool init() {
+        hookStartup = ExHookProc(this, &amp;WatchDev::startup);
+        return ExWatch::init(16UL);                  // 스레드 생성 (스택 1MB)
+    }
+    uint32 startup(uint32 hook) {                    // 새 스레드에서 실행
+        ioAdd(&amp;onXeventSample, this, ConnectionNumber(ExApp::x11.display));
+        return 0U;
+    }
+};
+static WatchDev gWatchDev;
+#endif
+
+static uint32 onActivate(void* data, ExWidget* widget, ExCbInfo* cbinfo) {
+    if (cbinfo-&gt;type == Ex_CbActivate) {
+        ExQuitMainLoop();             // 메인 루프 종료 요청
+        return Ex_Break;
+    }
+    return Ex_Continue;
+}
+
+static void drawBkgd(void* data, ExCanvas* canvas, const ExWgtRes* wgt, const ExRegion* damage) {
+    ExCairo cr(canvas, damage);       // damage 영역으로 클리핑된 cairo 컨텍스트
+    cr.fill_rect_rgba(ExCairo::Rect(wgt-&gt;calcRect()), ExCairo::Color(.2, .2, .2));
+}
+
+int main(int argc, char* argv[]) {
+    ExApp::init(&amp;gWatchApp, argc, argv);
+    gWatchApp.init(16UL, 0UL);        // 스택 크기 0: 새 스레드 없이 현재(메인) 스레드에서 epoll만 준비
+    gWatchApp.enter();                // GUI Watch 잠금. 이벤트 루프가 대기하는 동안에만 풀림
+#ifdef CONF_X11
+    ExApp::initX11(&amp;gWatchApp);       // X 서버 연결 (이벤트 감시 등록은 하지 않음)
+    gWatchDev.init();                 // X 이벤트 감시는 이 스레드가 담당
+#endif
+
+    ExWindow* wnd = ExWindow::create("Main", 800, 480);
+    ExApp::mainWnd = wnd;             // X 키 이벤트는 mainWnd로 전달되므로 먼저 지정
+    wnd-&gt;canvas = new ExCanvas;
+    wnd-&gt;canvas-&gt;init(800, 480);
+    wnd-&gt;drawFunc = ExDrawFunc(drawBkgd, (void*)nullptr);
+    wnd-&gt;flushFunc = /* 플랫폼별 출력 함수, 7장 참고 */;
+
+    ExRect rc;
+    ExWidget* btn = ExWidget::create(wnd, "button", &amp;rc.set(100, 100, 120, 40));
+    btn-&gt;setFlags(Ex_Selectable | Ex_AutoHighlight);
+    btn-&gt;drawFunc = ExDrawFunc(drawBkgd, (void*)nullptr);
+    btn-&gt;addListener(onActivate, (void*)nullptr, Ex_CbActivate);
+
+    wnd-&gt;showWindow(0UL, 0, 0);       // Linux(X11). Win32는 showWindow(dwExStyle, dwStyle)
+    wnd-&gt;flush();
+
+    int32 ret = ExMainLoop();
+    if (ExApp::mainWnd) {
+        ExApp::mainWnd-&gt;destroy();
+        ExApp::collect();             // 파괴 표시된 위젯의 메모리 회수
+    }
+#ifdef CONF_X11
+    gWatchDev.fini();                 // 보조 스레드 종료와 join
+    ExApp::finiX11(&amp;gWatchApp);
+#endif
+    ExApp::fini(ret);                 // 내부에서 exit(ret) 호출
+    return ret;
+}</code></pre>
+<div class="note">위 코드는 API 흐름을 보여주는 골격이며 그대로 컴파일해 검증하지는 않았습니다. 시작 순서는 appdemo와 같습니다. 특히 다음 세 가지를 빠뜨리면 창이 뜨지 않거나 입력이 들어오지 않습니다.
+<ul>
+<li>메인 Watch를 <code>init(16, 0)</code>으로 초기화하고 <code>enter()</code>로 잠가 둘 것</li>
+<li>X11 빌드에서 X 이벤트 fd를 어떤 Watch에든 <code>ioAdd</code>로 등록할 것. <code>initX11()</code>은 연결만 합니다.</li>
+<li>Linux에서는 <code>flushFunc</code>를 직접 구현할 것 (7장)</li>
+</ul>
+완전한 예제는 저장소의 <code>extk-1.2/appdemo</code>와 <a href="http://www.execunix.net/2026/12/extk-appdemo-extk-12.html">extk appdemo 예제 사용법</a> 글을 참고하세요.</div>
+
+<h2>2. 기본 타입과 반환 코드</h2>
+
+<p>정수형은 <code>int32</code>, <code>uint32</code>, <code>int64</code>, <code>uint64</code>, 실수형은 <code>float32</code>, <code>float64</code>를 씁니다.</p>
+
+<h3>콜백 반환 코드</h3>
+<p>필터, 핸들러, 리스너, 타이머 등 모든 체인 콜백은 <code>uint32</code>를 반환하며 다음 값을 조합합니다.</p>
+<table>
+<tr><th>값</th><th>의미</th></tr>
+<tr><td><code>Ex_Continue</code> (0x00)</td><td>다음 콜백으로 계속 전달</td></tr>
+<tr><td><code>Ex_Remove</code> (0x01)</td><td>이 콜백을 목록에서 제거 (일회성 콜백)</td></tr>
+<tr><td><code>Ex_Break</code> (0x02)</td><td>이벤트를 소비하고 남은 콜백 호출 중단</td></tr>
+<tr><td><code>Ex_End</code> (0x03)</td><td><code>Ex_Remove | Ex_Break</code></td></tr>
+<tr><td><code>Ex_Halt</code> (0x80)</td><td>모든 처리를 멈추고 루프 종료. <code>ExIsHalt(r)</code>로 검사</td></tr>
+</table>
+<p><code>Ex_BitTrue</code>(0xffffffff)와 <code>Ex_BitFalse</code>(0)는 플래그 설정 함수의 값 인자로 씁니다.</p>
+
+<h3>위젯 콜백 타입 (<code>Ex_Cb*</code>)</h3>
+<table>
+<tr><th>타입</th><th>호출 시점</th></tr>
+<tr><td><code>Ex_CbDestroyed</code></td><td>위젯이 파괴 표시됨</td></tr>
+<tr><td><code>Ex_CbRealized</code> / <code>Ex_CbUnrealized</code></td><td>realize / unrealize (레거시 호환)</td></tr>
+<tr><td><code>Ex_CbBlocked</code></td><td><code>Ex_Blocked</code> 상태라 이벤트를 무시할 때</td></tr>
+<tr><td><code>Ex_CbLayout</code></td><td>자식 배치 시작(<code>Ex_LayoutInit</code>)과 완료(<code>Ex_LayoutDone</code>), <code>cbinfo-&gt;subtype</code>으로 구분</td></tr>
+<tr><td><code>Ex_CbResize</code></td><td>컨테이너 크기 변경</td></tr>
+<tr><td><code>Ex_CbOutBound</code></td><td>버튼을 누른 채 위젯 밖으로 이동 (드래그 시작에 활용)</td></tr>
+<tr><td><code>Ex_CbPtrMove</code> / <code>PtrEnter</code> / <code>PtrLeave</code></td><td>포인터 이동, 진입, 이탈 *</td></tr>
+<tr><td><code>Ex_CbButPress</code> / <code>ButRepeat</code> / <code>ButRelease</code></td><td>버튼 누름, 반복, 뗌 *</td></tr>
+<tr><td><code>Ex_CbKeyPress</code> / <code>KeyRepeat</code> / <code>KeyRelease</code></td><td>키 누름, 반복, 뗌 *</td></tr>
+<tr><td><code>Ex_CbActivate</code></td><td>포인터, 버튼, 키 입력으로 활성화될 때 *</td></tr>
+<tr><td><code>Ex_CbGotFocus</code> / <code>Ex_CbLostFocus</code></td><td>포커스 획득 / 상실</td></tr>
+<tr><td><code>Ex_CbHotkey</code>, <code>Ex_CbDND</code>, <code>Ex_CbInput</code>, <code>Ex_CbTimer</code></td><td>핫키, 드래그앤드롭, 입력, 타이머</td></tr>
+<tr><td><code>Ex_CbUser</code> (0x100)</td><td>이 값 이상은 사용자 정의 타입</td></tr>
+</table>
+<p>* 표시된 타입은 위젯에 <code>Ex_Selectable</code> 플래그가 있어야 호출됩니다.</p>
+
+<h2>3. 콜백 시스템: ExCallback, ExCbInfo</h2>
+
+<p>libex2의 콜백은 <code>std::function</code> 대신 <b>(데이터 포인터, 함수 포인터)</b> 쌍을 저장하는 가벼운 구조체 <code>ExPolyFunc</code>를 씁니다. 두 가지 형태를 모두 받습니다.</p>
+<pre><code>// 1) 일반 함수 / 캡처 없는 람다: func(data, object, cbinfo)
+uint32 onClick(void* data, ExWidget* w, ExCbInfo* cbinfo);
+widget-&gt;addListener(onClick, (void*)ctx, Ex_CbActivate);
+
+// 2) 멤버 함수: obj-&gt;func(object, cbinfo)
+uint32 MyWnd::onClick(ExWidget* w, ExCbInfo* cbinfo);
+widget-&gt;addListener(this, &amp;MyWnd::onClick, Ex_CbActivate);
+
+// 람다 (캡처 없음)
+widget-&gt;addListener([](void* d, ExWidget* w, ExCbInfo* ci)-&gt;uint32 {
+    return Ex_Continue;
+}, nullptr, Ex_CbActivate);</code></pre>
+
+<h3>콜백 구조체 종류</h3>
+<table>
+<tr><th>타입</th><th>시그니처</th><th>용도</th></tr>
+<tr><td><code>ExCallback</code></td><td><code>uint32 (A*, B*, C*)</code></td><td>리스너, 필터, 핸들러, 타이머</td></tr>
+<tr><td><code>ExDrawFunc</code></td><td><code>void (A*, ExCanvas*, const ExWgtRes*, const ExRegion*)</code></td><td>위젯 그리기</td></tr>
+<tr><td><code>ExFlushFunc</code></td><td><code>void (A*, W*, const ExRegion*)</code></td><td>창 내용을 화면에 출력</td></tr>
+<tr><td><code>ExNotify</code></td><td><code>uint32 (A*, B*)</code></td><td>I/O 알림 (<code>ExWatch::ioAdd</code>)</td></tr>
+<tr><td><code>ExHookProc</code></td><td><code>uint32 (A*, uint32)</code></td><td>Watch 스레드 훅</td></tr>
+</table>
+<p>템플릿 생성자에 <code>static_assert</code>가 있어 인자 타입이 맞지 않으면 컴파일 오류가 납니다. 예를 들어 <code>ExDrawFunc</code>의 세 번째 인자는 반드시 <code>ExWgtRes</code>여야 합니다.</p>
+
+<h3>ExCbInfo</h3>
+<pre><code>struct ExCbInfo {
+    uint32  type;     // 콜백 타입 (Ex_Cb*)
+    uint32  subtype;  // 세부 타입 (예: Ex_LayoutInit/Done)
+    ExMsg*  exmsg;    // 콜백을 일으킨 원본 메시지
+    void*   data;     // 콜백별 추가 데이터
+};</code></pre>
+
+<h3>독립 콜백 목록</h3>
+<p>위젯과 상관없이 콜백 체인이 필요하면 <code>ExCallbackList</code>(타입 없음)나 <code>ExListenerList</code>(타입별)를 씁니다. 메서드는 <code>add()</code>, <code>remove()</code>, <code>invoke()</code>, <code>size()</code>입니다.</p>
+
+<h3>우선순위와 호출 순서</h3>
+<ul>
+<li>등록 함수의 마지막 인자 <code>prio</code>(기본값 5)가 <b>작을수록 먼저</b> 호출됩니다.</li>
+<li>같은 우선순위에서는 <b>나중에 등록한 콜백이 먼저</b> 호출됩니다.</li>
+<li>콜백 실행 중에 목록을 바꾸면(추가 또는 제거) 안전하게 지연 처리됩니다.</li>
+</ul>
+
+<h2>4. ExApp: 초기화와 메인 루프</h2>
+
+<p><code>ExApp</code>은 전역 상태를 담는 정적 클래스입니다.</p>
+<table>
+<tr><th>API</th><th>설명</th></tr>
+<tr><td><code>ExApp::init(ExWatch* self, int argc, char* argv[])</code></td><td>Linux 초기화. <code>self</code>가 GUI 스레드의 Watch가 됨</td></tr>
+<tr><td><code>ExApp::init(self, hInstance, hPrevInstance, lpCmdLine, nCmdShow)</code></td><td>Win32 초기화</td></tr>
+<tr><td><code>ExApp::initX11(ExWatch*)</code> / <code>finiX11()</code></td><td>X11 연결 초기화와 해제 (<code>CONF_X11</code>). X 이벤트 fd 감시 등록은 하지 않으므로 앱이 <code>ioAdd</code>로 직접 등록해야 함 (1장 예제)</td></tr>
+<tr><td><code>ExApp::fini(int32 retCode)</code></td><td>종료 처리</td></tr>
+<tr><td><code>ExApp::collect()</code></td><td>파괴 표시된 위젯과 창을 실제로 해제</td></tr>
+<tr><td><code>ExApp::mainWnd</code></td><td>메인 창 포인터</td></tr>
+<tr><td><code>ExApp::smSize</code></td><td>화면 크기. Win32에서만 채워지고 Linux에서는 0으로 남음</td></tr>
+<tr><td><code>ExApp::double_click_time</code>, <code>double_click_distance</code></td><td>더블클릭 판정 시간(ms)과 거리(px)</td></tr>
+<tr><td><code>ExApp::x11</code></td><td>X11 환경: <code>display</code>, <code>visual</code>, <code>screen</code>, <code>depth</code>, <code>root</code></td></tr>
+</table>
+
+<h3>메인 루프 함수</h3>
+<table>
+<tr><th>함수</th><th>설명</th></tr>
+<tr><td><code>int32 ExMainLoop()</code></td><td>디스패치 Watch의 GUI 루프 실행. 종료 코드를 반환</td></tr>
+<tr><td><code>void ExQuitMainLoop()</code></td><td>현재 이벤트 처리 후 <code>ExMainLoop()</code>가 반환되도록 요청 (WM_QUIT 발행)</td></tr>
+<tr><td><code>void* ExModalBlock(ExModalCtrl*)</code></td><td>모달 루프 시작. 같은 <code>ctrl</code>로 <code>ExModalUnblock()</code>이 호출될 때까지 반환하지 않음</td></tr>
+<tr><td><code>void ExModalUnblock(ExModalCtrl*, void* result)</code></td><td>모달 루프 종료. <code>result</code>가 <code>ExModalBlock()</code>의 반환값이 됨 (nullptr은 오류와 구분되지 않으므로 피할 것)</td></tr>
+</table>
+
+<h2>5. ExWidget: 위젯 트리</h2>
+
+<p>모든 위젯의 기반 클래스입니다. 상속 구조는 <code>ExObject → ExWgtRes → ExWidget → ExWindow</code>입니다. 위젯은 부모 아래에 형제 목록으로 연결되며, 목록의 <b>앞(head)이 뒤쪽</b>, <b>끝(tail)이 화면 앞쪽</b>입니다.</p>
+
+<h3>생성과 파괴</h3>
+<table>
+<tr><th>API</th><th>설명</th></tr>
+<tr><td><code>static ExWidget* create(parent, name, const ExRect* area)</code></td><td>힙에 생성. <code>Ex_FreeMemory</code>가 설정되어 파괴 시 자동 해제</td></tr>
+<tr><td><code>uint32 init(parent, name, const ExRect* area)</code></td><td>멤버나 정적 객체로 둔 위젯을 초기화. 부모의 맨 앞(tail)에 붙음</td></tr>
+<tr><td><code>virtual uint32 destroy()</code></td><td>자신과 자식들에 <code>Ex_Destroyed</code>를 표시하고 <code>Ex_CbDestroyed</code>를 알림. 메모리는 <code>ExApp::collect()</code> 시점에 해제</td></tr>
+</table>
+<div class="note"><code>destroy()</code> 뒤에도 콜백이 들어올 수 있습니다. 콜백 안에서 <code>if (widget-&gt;getFlags(Ex_Destroyed)) return Ex_Break;</code>로 확인하세요.</div>
+
+<h3>공개 리소스 (ExWgtRes)</h3>
+<table>
+<tr><th>멤버</th><th>설명</th></tr>
+<tr><td><code>ExRect area</code></td><td>부모 기준 위치와 크기</td></tr>
+<tr><td><code>ExDrawFunc drawFunc</code></td><td>그리기 함수</td></tr>
+<tr><td><code>ExCanvas* canvas</code></td><td>그릴 캔버스 (주로 창에 설정)</td></tr>
+<tr><td><code>int32 id, value, shape, state</code></td><td>앱이 자유롭게 쓰는 값</td></tr>
+<tr><td><code>void* style</code></td><td>스타일 구조체 포인터</td></tr>
+<tr><td><code>userdata</code></td><td>256바이트 사용자 데이터. <code>userdata_of&lt;T&gt;()</code>로 접근</td></tr>
+<tr><td><code>getName()</code> / <code>setName()</code>, <code>getData()</code> / <code>setData()</code></td><td>이름과 내부 데이터 포인터</td></tr>
+<tr><td><code>calcRect()</code> / <code>calcBox()</code></td><td>캔버스에 그릴 때 쓰는 좌표 (drawFunc 안에서 사용)</td></tr>
+</table>
+
+<h3>트리 조작과 탐색</h3>
+<table>
+<tr><th>API</th><th>설명</th></tr>
+<tr><td><code>getParent()</code>, <code>getWindow()</code></td><td>부모, 소속 창</td></tr>
+<tr><td><code>attachHead(child)</code> / <code>attachTail(child)</code></td><td>자식을 맨 뒤 / 맨 앞에 붙임</td></tr>
+<tr><td><code>detachParent()</code> / <code>detachAll()</code></td><td>부모에서 분리 / 모든 자식 분리</td></tr>
+<tr><td><code>toBack()</code> / <code>toFront()</code></td><td>형제 중 맨 뒤 / 맨 앞으로 이동</td></tr>
+<tr><td><code>getChildHead()</code> / <code>getChildTail()</code></td><td>가장 뒤 / 가장 앞 자식</td></tr>
+<tr><td><code>getBroNext()</code> / <code>getBroPrev()</code></td><td>앞 / 뒤 형제</td></tr>
+<tr><td><code>getPointOwner(pt)</code>, <code>getSelectable(pt)</code></td><td>좌표 아래의 위젯 / 선택 가능한 위젯</td></tr>
+</table>
+<pre><code>// 뒤에서 앞으로 자식 순회
+for (ExWidget* w = parent-&gt;getChildHead(); w; w = w-&gt;getBroNext()) { ... }
+// 앞에서 뒤로
+for (ExWidget* w = parent-&gt;getChildTail(); w; w = w-&gt;getBroPrev()) { ... }</code></pre>
+
+<h3>배치와 표시</h3>
+<table>
+<tr><th>API</th><th>설명</th></tr>
+<tr><td><code>setArea(rc)</code>, <code>setPos(pt)</code>, <code>setSize(sz)</code></td><td>위치와 크기 변경 (다시 그리기 자동 처리)</td></tr>
+<tr><td><code>getRect()</code> / <code>getBox()</code></td><td>이벤트 처리용 좌표</td></tr>
+<tr><td><code>setVisible(bool)</code>, <code>isVisible()</code></td><td>표시 여부 (기본값: 표시)</td></tr>
+<tr><td><code>setOpaque(bool)</code>, <code>setOpaqueRegion(rgn)</code></td><td>불투명 지정. 뒤쪽 위젯 그리기를 생략해 성능 향상</td></tr>
+<tr><td><code>damage()</code> / <code>damage(clip)</code></td><td>다시 그리기 요청. 즉시 반영하려면 이어서 <code>ExWindow::flush()</code> 호출</td></tr>
+<tr><td><code>setSelect(box)</code></td><td>선택(터치) 영역을 extent보다 넓게 지정</td></tr>
+</table>
+
+<h3>위젯 플래그</h3>
+<p><code>setFlags(masks, value = Ex_BitTrue)</code>로 설정하고 <code>getFlags(masks)</code>로 읽습니다. 끄려면 <code>setFlags(Ex_Ghost, Ex_BitFalse)</code>처럼 씁니다.</p>
+<table>
+<tr><th>플래그</th><th>RW</th><th>의미</th></tr>
+<tr><td><code>Ex_Selectable</code></td><td>RW</td><td>포인터, 버튼, 키 입력을 받고 활성화 가능</td></tr>
+<tr><td><code>Ex_AutoHighlight</code></td><td>RW</td><td>포인터가 들어오면 강조와 포커스</td></tr>
+<tr><td><code>Ex_FocusRender</code></td><td>RW</td><td>포커스 표시를 그림</td></tr>
+<tr><td><code>Ex_Toggle</code> / <code>Ex_Set</code></td><td>RW</td><td>토글 버튼 / 선택(set) 상태</td></tr>
+<tr><td><code>Ex_Blocked</code></td><td>RW</td><td>자신과 자식의 이벤트 차단</td></tr>
+<tr><td><code>Ex_Ghost</code></td><td>RW</td><td>흐리게 표시 (동작은 그대로)</td></tr>
+<tr><td><code>Ex_Opaque</code></td><td>RW</td><td>뒤쪽을 완전히 가림</td></tr>
+<tr><td><code>Ex_FreeMemory</code></td><td>RW</td><td>파괴 시 메모리 자동 해제</td></tr>
+<tr><td><code>Ex_Visible</code>, <code>Ex_Focused</code>, <code>Ex_PtrEntered</code>, <code>Ex_ButPressed</code></td><td>RO</td><td>표시, 포커스, 포인터 진입, 눌림 상태</td></tr>
+<tr><td><code>Ex_Destroyed</code>, <code>Ex_Realized</code>, <code>Ex_Damaged</code>, <code>Ex_Exposed</code></td><td>RO</td><td>파괴, realize, 손상, 재구성 필요 상태</td></tr>
+</table>
+
+<h3>리스너</h3>
+<table>
+<tr><th>API</th><th>설명</th></tr>
+<tr><td><code>addListener(f, data, type, prio = 5)</code></td><td>함수형 리스너 등록</td></tr>
+<tr><td><code>addListener(obj, &amp;Class::method, type, prio = 5)</code></td><td>멤버 함수 리스너 등록</td></tr>
+<tr><td><code>removeListener(type, prio = 5)</code></td><td>타입과 우선순위가 같은 첫 리스너 제거</td></tr>
+<tr><td><code>invokeListener(type [, cbinfo])</code></td><td>해당 타입의 리스너를 직접 호출</td></tr>
+</table>
+
+<h2>6. ExWindow: 최상위 창</h2>
+
+<p><code>ExWidget</code>을 상속하며, 운영체제 창(<code>HWND</code>, X11에서는 Window)과 연결됩니다. 포커스, 캡처, 메시지 필터를 관리합니다.</p>
+
+<table>
+<tr><th>API</th><th>설명</th></tr>
+<tr><td><code>static ExWindow* create(name, w, h)</code> / <code>init(name, w, h)</code></td><td>창 생성 / 초기화</td></tr>
+<tr><td><code>showWindow(ulong type, x = 0, y = 0)</code></td><td>Linux: X11 창을 만들고 표시</td></tr>
+<tr><td><code>showWindow(dwExStyle, dwStyle, x, y)</code></td><td>Win32: <code>CreateWindowEx</code> 후 표시</td></tr>
+<tr><td><code>showWindow()</code> / <code>hideWindow()</code></td><td>표시 / 숨김 (Linux의 <code>hideWindow</code>는 미구현)</td></tr>
+<tr><td><code>getHwnd()</code></td><td>OS 창 핸들</td></tr>
+<tr><td><code>render()</code></td><td>손상된 위젯의 <code>drawFunc</code>를 호출해 캔버스(백버퍼)에 그림</td></tr>
+<tr><td><code>flush()</code></td><td><code>flushFunc</code>를 호출해 화면에 출력</td></tr>
+<tr><td><code>paint()</code></td><td><code>paintFunc</code> 호출 (Win32 WM_PAINT)</td></tr>
+<tr><td><code>giveFocus(widget)</code></td><td>포커스 이동. 차단되었거나 보이지 않는 위젯이면 기존 포커스를 반환</td></tr>
+<tr><td><code>getFocused()</code>, <code>getCapture()</code>, <code>getEntered()</code>, <code>getPressed()</code></td><td>포커스, 캡처, 포인터 진입, 눌림 위젯</td></tr>
+</table>
+
+<h3>필터와 핸들러</h3>
+<p>창은 원본 메시지(<code>ExMsg</code>)를 다루는 콜백 체인을 두 개 가집니다. 필터는 위젯 처리 <b>전</b>, 핸들러는 <b>후</b>에 호출됩니다. 원본 메시지는 <code>cbinfo-&gt;exmsg</code>로 받습니다.</p>
+<pre><code>wnd-&gt;addFilter(this, &amp;MyWnd::onFilter);          // 멤버 함수
+wnd-&gt;addFilter([](void* d, ExWindow* w, ExCbInfo* ci)-&gt;uint32 {
+    if (ci-&gt;exmsg-&gt;message == WM_KEYDOWN &amp;&amp; ci-&gt;exmsg-&gt;wParam == VK_ESCAPE) {
+        ExQuitMainLoop();
+        return Ex_Break;
+    }
+    return Ex_Continue;
+}, nullptr);</code></pre>
+<p>관련 API: <code>addFilter</code> / <code>removeFilter</code> / <code>invokeFilter</code>, <code>addHandler</code> / <code>removeHandler</code> / <code>invokeHandler</code>.</p>
+
+<h2>7. 그리기: ExCanvas, ExCairo, ExDrawFunc</h2>
+
+<h3>그리기 흐름</h3>
+<ol>
+<li>위젯이 손상(damage)되면 업데이트 영역에 추가됩니다.</li>
+<li><code>ExWindow::render()</code>가 가려지는 부분을 계산(culling)한 뒤, 뒤에서 앞 순서로 각 위젯의 <code>drawFunc</code>를 호출합니다.</li>
+<li><code>flushFunc</code>가 캔버스의 업데이트 영역을 실제 화면(X11, 프레임버퍼, GDI)으로 복사합니다.</li>
+</ol>
+<div class="note"><b>flushFunc는 플랫폼별로 지정합니다.</b> Win32에서는 기본 구현 <code>ExFlushFunc(wnd, &amp;ExWindow::onExFlush)</code>를 쓸 수 있습니다. Linux에서는 앱이 직접 구현해야 하며, 보통 첫 줄에서 <code>window-&gt;render()</code>를 호출하고 <code>updateRgn</code>의 박스들을 출력 장치로 복사합니다 (appdemo의 <code>LcdOut::onFlush</code> 참고).</div>
+
+<h3>ExCanvas</h3>
+<table>
+<tr><th>API</th><th>설명</th></tr>
+<tr><td><code>init(w, h)</code> / <code>resize(w, h)</code></td><td>지정 크기의 메모리 캔버스 생성 / 크기 변경</td></tr>
+<tr><td><code>init(ExWidget*)</code></td><td>위젯 크기로 생성</td></tr>
+<tr><td><code>gc</code> (<code>ExImage</code>)</td><td>픽셀 버퍼</td></tr>
+<tr><td><code>cr</code> (<code>cr_t*</code>)</td><td>cairo 컨텍스트</td></tr>
+<tr><td><code>update</code>, <code>opaque</code> (<code>ExRegion</code>)</td><td>업데이트 영역, 불투명 영역</td></tr>
+</table>
+
+<h3>ExDrawFunc 작성</h3>
+<pre><code>static void drawLabel(void* data, ExCanvas* canvas, const ExWgtRes* wgt, const ExRegion* damage) {
+    ExCairo cr(canvas, damage);                 // 생성 시 damage로 클리핑, 소멸 시 복원
+    ExCairo::Rect rc(wgt-&gt;calcRect());
+    cr.fill_rect_rgba(rc, ExCairo::Color(.5, .5, .5, .8));
+    cr.set_font(myFont.crf, 12.);
+    cr.show_text(wgt-&gt;getName(), ExCairo::Color(1.), rc);   // 기본 정렬: 가운데
+}
+label-&gt;drawFunc = ExDrawFunc(drawLabel, (void*)nullptr);
+// 멤버 함수: btn-&gt;drawFunc = ExDrawFunc(this, &amp;MyWnd::onDrawBtn);</code></pre>
+
+<h3>ExCairo</h3>
+<p>cairo를 감싼 RAII 헬퍼입니다. <code>cr_t*</code>로 암시적 변환되므로 <code>cr_*</code> 함수(cairo API와 같은 이름 규칙)를 그대로 호출할 수 있습니다.</p>
+<table>
+<tr><th>API</th><th>설명</th></tr>
+<tr><td><code>ExCairo(canvas, damage)</code></td><td>클리핑을 설정한 cairo 컨텍스트</td></tr>
+<tr><td><code>fill_rect_rgba(rect, color)</code></td><td>사각형 채우기</td></tr>
+<tr><td><code>set_font(cr_font_face_t*, size)</code></td><td>글꼴 지정</td></tr>
+<tr><td><code>show_text(utf8, color, rect, align)</code></td><td>사각형 안에 정렬해 텍스트 출력</td></tr>
+<tr><td><code>show_text(utf8, color, point)</code></td><td>지정 위치에 텍스트 출력</td></tr>
+<tr><td><code>text_align(utf8, rect, align)</code></td><td>정렬 위치 계산</td></tr>
+<tr><td>정렬 상수</td><td><code>Left</code>, <code>Right</code>, <code>Center</code>, <code>Top</code>, <code>Bottom</code>, <code>VCenter</code> (OR 조합, 기본값 0 = 가운데)</td></tr>
+</table>
+<p>보조 타입:</p>
+<ul>
+<li><code>ExCairo::Color(r, g, b [, a])</code>: 0~1 실수. <code>setv(0xRRGGBB)</code> 또는 <code>setv(r, g, b)</code>로 0~255 정수를 받습니다.</li>
+<li><code>ExCairo::Rect</code>, <code>Box</code>, <code>Point</code>, <code>Size</code>: <code>ExRect</code>와 <code>ExBox</code>에서 바로 변환됩니다.</li>
+<li><code>ExCairo::Face</code>: FreeType 글꼴. <code>load(path, name)</code>으로 읽고 <code>crf</code>를 <code>set_font</code>에 넘깁니다.</li>
+</ul>
+
+<h2>8. ExTimer: 타이머</h2>
+
+<p>지정한 Watch 스레드에서 콜백을 호출하는 밀리초 단위 타이머입니다. 타이머 객체는 스택이 아닌 <b>정적 또는 멤버 객체</b>로 두거나 힙에 할당해야 합니다.</p>
+<table>
+<tr><th>API</th><th>설명</th></tr>
+<tr><td><code>init(watch, f, data)</code></td><td>함수 콜백 <code>uint32 f(void*, ExTimer*, ExCbInfo*)</code></td></tr>
+<tr><td><code>init(watch, obj, &amp;Class::method [, object])</code></td><td>멤버 함수 콜백</td></tr>
+<tr><td><code>start(initial, repeat = 0)</code></td><td><code>initial</code>ms 뒤 첫 호출, 이후 <code>repeat</code>ms마다 반복 (0이면 한 번만)</td></tr>
+<tr><td><code>stop()</code></td><td>정지</td></tr>
+<tr><td><code>tick()</code></td><td>Watch의 현재 틱</td></tr>
+<tr><td><code>object</code>, <code>u64[4]</code> / <code>u32[8]</code> / <code>ptr[4]</code></td><td>연결 객체와 32바이트 사용자 데이터</td></tr>
+</table>
+<p><code>watch</code>에 nullptr을 주면 마지막으로 만든 Watch(<code>exWatchLast</code>)가 쓰입니다. 콜백에서 <code>Ex_Remove</code>를 반환하면 타이머가 해제됩니다.</p>
+<pre><code>static ExTimer timer1;
+timer1.init(exWatchMain, [](void* d, ExTimer* t, ExCbInfo* ci)-&gt;uint32 {
+    t-&gt;u32[0]++;               // 호출 횟수 기록
+    return Ex_Continue;
+}, nullptr);
+timer1.start(1U, 1000U);       // 1ms 뒤 시작, 1초마다 반복</code></pre>
+
+<h2>9. ExWatch / ExThread: 이벤트 루프 스레드</h2>
+
+<p><code>ExWatch</code>는 타이머, I/O 다중화(epoll), 메시지 처리를 맡는 이벤트 루프 스레드입니다. GUI 스레드도 하나의 ExWatch이며, 백그라운드 작업(장치 입력, 통신 등)을 별도 ExWatch로 분리할 수 있습니다.</p>
+<table>
+<tr><th>API</th><th>설명</th></tr>
+<tr><td><code>ExWatch(const char* name)</code></td><td>생성자</td></tr>
+<tr><td><code>init(max_iomux = 256, stacksize = 1MB)</code> / <code>fini()</code></td><td>스레드 시작 / 종료. <code>stacksize</code>가 0이면 새 스레드를 만들지 않고 호출한 스레드에서 씀 (메인 GUI Watch용)</td></tr>
+<tr><td><code>ioAdd(f, data, fd, events = EPOLLIN | EPOLLERR)</code></td><td>fd 감시 등록. 콜백은 <code>uint32 f(void*, const epoll_event*)</code></td></tr>
+<tr><td><code>ioAdd(obj, &amp;Class::method, fd, events)</code></td><td>멤버 함수로 등록</td></tr>
+<tr><td><code>ioMod(...)</code> / <code>ioDel(fd)</code></td><td>감시 변경 / 해제</td></tr>
+<tr><td><code>enter()</code> / <code>leave()</code></td><td>Watch 뮤텍스 잠금 / 해제. 이벤트 루프는 epoll 대기 동안에만 잠금을 풀므로, 메인 Watch는 루프 시작 전에 <code>enter()</code>해 두어야 함</td></tr>
+<tr><td><code>wakeup()</code></td><td>대기 중인 루프를 깨움</td></tr>
+<tr><td><code>setHalt(r)</code> / <code>getHalt()</code></td><td>종료 표시 설정 / 조회</td></tr>
+<tr><td><code>getTick()</code> / <code>getTickMs()</code></td><td>현재 틱 (us / ms)</td></tr>
+<tr><td><code>hookStartup</code>, <code>hookProcess</code>, <code>hookCleanup</code></td><td>스레드 시작, 처리, 정리 단계 훅 (<code>ExHookProc</code>)</td></tr>
+</table>
+<p>전역 포인터: <code>exWatchMain</code>(메인 GUI Watch), <code>exWatchLast</code>(마지막 생성), <code>exWatchDisp</code>(현재 디스패치 중).</p>
+<pre><code>class WatchDev : public ExWatch {
+public:
+    WatchDev() : ExWatch("dev") {}
+    uint32 onInput(epoll_event* ev) { /* read(fd, ...) */ return Ex_Continue; }
+};
+WatchDev gWatchDev;
+gWatchDev.init();
+gWatchDev.ioAdd(&amp;gWatchDev, &amp;WatchDev::onInput, fd, EPOLLIN);</code></pre>
+
+<h3>ExThread</h3>
+<p><code>ExWatch</code>의 기반 클래스로, 일반 스레드로도 쓸 수 있습니다. <code>create(proc, stacksize, joinable)</code>, <code>join(wait)</code>, <code>id()</code>, <code>ExThread::self()</code>를 제공합니다. <code>ExThread::Mutex</code>(별칭 <code>ExThreadMutex</code>)는 <code>lock()</code>, <code>unlock()</code>, <code>trylock()</code>을 가진 가벼운 뮤텍스입니다.</p>
+
+<h3>유틸리티 함수</h3>
+<p><code>ExGetTickCount()</code>, <code>ExGetCurrentTime(ExTimeVal*)</code>, <code>exmsleep(ms)</code>, <code>exusleep(us)</code></p>
+
+<h2>10. 메시지: ExMsg, ExEmitMessage</h2>
+
+<p>Linux에서도 Win32와 같은 메시지 모델(<code>WM_*</code>, <code>VK_*</code>)을 쓰므로 양쪽 코드가 거의 같습니다. 앱 전용 메시지는 <code>WM_APP</code>(0x8000)부터 씁니다.</p>
+<pre><code>struct ExMsg {
+    HWND    hwnd;
+    int32   message;   // WM_*
+    uint32  wParam;
+    int64   lParam;
+    int64   lResult;   // 필터에서 결과를 돌려줄 때
+    uint32  time, flag;
+    ExPoint pt;        // 포인터 좌표
+    ExSize  sz;
+    uint64  u64[8];    // 64바이트 추가 데이터
+    ExObject *emitter, *collector;
+    void*   data;
+};</code></pre>
+<table>
+<tr><th>함수</th><th>설명</th></tr>
+<tr><td><code>ExEmitMessage(message, wParam, lParam)</code></td><td>메시지 큐(<code>exMsgList</code>)에 메시지 발행</td></tr>
+<tr><td><code>ExEmitMessage(const ExMsg*)</code></td><td>구조체 전체로 발행</td></tr>
+<tr><td><code>ExEmitPtrMsg(message, x, y)</code></td><td>포인터 메시지 발행 (터치 입력 주입 등)</td></tr>
+<tr><td><code>PostMessage(hwnd, message, wParam, lParam)</code></td><td>Linux용 PostMessage 호환 함수</td></tr>
+<tr><td><code>ExPeekMessage(ExMsg*)</code></td><td>대기 중인 메시지 확인. 없으면 NULL</td></tr>
+</table>
+
+<h2>11. 동기화: ExEvent, ExMutex, ExAutoLock</h2>
+<table>
+<tr><th>클래스</th><th>API</th><th>설명</th></tr>
+<tr><td><code>ExEvent</code></td><td><code>init()</code>, <code>signal()</code>, <code>reset()</code>, <code>isSignaled()</code></td><td>eventfd(Linux) / Event 객체(Win32) 래퍼. fd로 변환되어 epoll에 등록 가능</td></tr>
+<tr><td><code>ExMutex</code></td><td><code>lock()</code>, <code>unlock()</code>, <code>isowner()</code></td><td>재귀 잠금이 되는 뮤텍스</td></tr>
+<tr><td><code>ExAutoLock</code></td><td>생성자 / 소멸자</td><td>범위 기반 잠금 (복사 금지)</td></tr>
+</table>
+<pre><code>{
+    ExAutoLock lock(sharedMutex);
+    // 임계 구역
+}</code></pre>
+
+<h2>12. 기하와 리전: ExPoint, ExRect, ExBox, ExRegion</h2>
+<table>
+<tr><th>타입</th><th>구성</th><th>주요 메서드</th></tr>
+<tr><td><code>ExPoint</code></td><td><code>x, y</code></td><td><code>set</code>, <code>equal</code>, <code>neg</code>, <code>rotcw</code> / <code>rotccw</code></td></tr>
+<tr><td><code>ExSize</code></td><td><code>w, h</code></td><td><code>set</code>, <code>empty</code>, <code>zero</code>, <code>clamp</code></td></tr>
+<tr><td><code>ExRect</code></td><td><code>x, y, w, h</code></td><td><code>set</code>, <code>move</code>, <code>inset</code>, <code>offset</code>, <code>contain</code>, <code>center</code>, <code>right()</code> / <code>bottom()</code></td></tr>
+<tr><td><code>ExBox</code></td><td><code>l, t, r, b</code> (= <code>x1, y1, x2, y2</code>)</td><td><code>set</code>, <code>move</code>, <code>inset</code>, <code>intersect</code>, <code>join</code>, <code>contain</code>, <code>sort</code>, <code>size()</code></td></tr>
+</table>
+<p><code>ExRect</code>(위치+크기)와 <code>ExBox</code>(두 꼭짓점)는 서로 변환됩니다. <code>ExBox</code>의 <code>r</code>, <code>b</code>는 영역에 포함되지 않는 끝 좌표입니다.</p>
+
+<h3>ExRegion</h3>
+<p>여러 박스로 이루어진 영역으로, 다시 그리기와 클리핑에 쓰입니다.</p>
+<table>
+<tr><th>메서드</th><th>설명</th></tr>
+<tr><td><code>setRect(box)</code>, <code>setEmpty()</code>, <code>clear()</code>, <code>copy(rgn)</code></td><td>설정과 초기화</td></tr>
+<tr><td><code>combine(rgn | box)</code></td><td>합집합</td></tr>
+<tr><td><code>intersect(rgn | box)</code></td><td>교집합</td></tr>
+<tr><td><code>subtract(rgn | box)</code></td><td>차집합</td></tr>
+<tr><td><code>x_or(rgn)</code></td><td>배타적 합</td></tr>
+<tr><td><code>move(dx, dy)</code>, <code>shrink(dx, dy)</code></td><td>이동, 축소</td></tr>
+<tr><td><code>empty()</code>, <code>equal(rgn)</code>, <code>contain(x, y)</code></td><td>검사</td></tr>
+<tr><td><code>getClipRect(box)</code>, <code>getRects(&amp;boxes, &amp;n)</code></td><td>외곽 박스, 구성 박스 목록 (<code>extent</code>, <code>boxes</code>, <code>n_boxes</code> 멤버로도 접근)</td></tr>
+</table>
+
+<h2>13. 이미지: ExImage</h2>
+<table>
+<tr><th>API</th><th>설명</th></tr>
+<tr><td><code>static create(w, h, type)</code> / <code>init(w, h, type)</code></td><td>빈 이미지 생성</td></tr>
+<tr><td><code>load(fname, query = false)</code></td><td>BMP, JPG, PNG 읽기 (<code>query</code>가 true면 정보만 읽음). GIF는 미구현</td></tr>
+<tr><td><code>savePng(fd)</code></td><td>PNG로 저장</td></tr>
+<tr><td><code>fillBox</code>, <code>fillBoxRgb</code>, <code>fillBoxAlpha</code>, <code>drawBox</code></td><td>박스 채우기와 테두리</td></tr>
+<tr><td><code>blit</code>, <code>blitRgb</code>, <code>blitAlpha</code>, <code>blitAlphaOver</code></td><td>다른 이미지에서 복사와 합성</td></tr>
+<tr><td><code>preMultiply()</code></td><td>알파 프리멀티플라이 변환 (cairo용)</td></tr>
+<tr><td>멤버</td><td><code>width</code>, <code>height</code>, <code>bpp</code>, <code>bpl</code>, <code>bits</code>, <code>crs</code> (cairo surface)</td></tr>
+</table>
+
+<h2>14. RTTI 대체: ExObject</h2>
+<p>RTTI를 끈 환경에서도 타입을 확인할 수 있도록 자체 타입 정보를 제공합니다.</p>
+<pre><code>class MyButton : public ExWidget {
+public:
+    Ex_DECLARE_TYPEINFO(MyButton, ExWidget);
+};
+
+if (ExIsBase&lt;ExWindow&gt;(widget)) { ... }   // dynamic_cast 대체
+if (ExIsType&lt;MyButton&gt;(widget)) { ... }   // typeid 비교 대체
+const char* name = widget-&gt;getTypeName();</code></pre>
+
+<h2>참고</h2>
+<ul>
+<li>소스: <a href="https://github.com/execunix/extk">github.com/execunix/extk</a> (<code>extk-1.2/libex2</code>)</li>
+<li>예제: <code>extk-1.2/appdemo</code></li>
+<li>라이선스: GPL-2.0+</li>
+</ul>
+</div>

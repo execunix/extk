@@ -1,0 +1,436 @@
+<style>
+.exdoc{font-size:15px;line-height:1.7;color:#222}
+.exdoc h2{border-bottom:2px solid #e8710a;padding-bottom:4px;margin-top:2em}
+.exdoc h3{margin-top:1.5em;color:#333}
+.exdoc code{font-family:Consolas,"D2Coding",monospace;font-size:13px;background:#f3f3f3;padding:1px 4px;border-radius:3px}
+.exdoc pre{background:#1e1e1e;color:#ddd;padding:12px 14px;border-radius:6px;overflow-x:auto;line-height:1.45}
+.exdoc pre code{background:none;color:inherit;padding:0;font-size:13px}
+.exdoc table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px}
+.exdoc th,.exdoc td{border:1px solid #ccc;padding:5px 8px;vertical-align:top;text-align:left}
+.exdoc th{background:#f5f5f5}
+.exdoc td code{white-space:nowrap}
+.exdoc .note{background:#fff8e1;border-left:4px solid #f0b400;padding:8px 12px;margin:12px 0}
+.exdoc .toc{background:#fafafa;border:1px solid #ddd;padding:8px 16px 8px 8px}
+</style>
+<div class="exdoc">
+
+<p><b>appdemo</b>는 extk 1.2에 포함된 libex2 예제 프로그램입니다. 창 하나에 버튼, 패널, 메뉴, 애니메이션, 모달 대화상자, 오프스크린 렌더링을 모아 두어 libex2의 거의 모든 기능을 실제 코드로 볼 수 있습니다. 이 글은 appdemo를 빌드하고 실행하는 방법과, 소스에서 재사용할 만한 패턴을 정리합니다.</p>
+
+<p>API 자체의 설명은 앞 글 <a href="http://www.execunix.net/2026/12/libex2-api-extk-12.html">libex2 API 레퍼런스 (extk 1.2)</a>를 참고하세요.</p>
+
+<div class="toc">
+<b>목차</b>
+<ol>
+<li>빌드</li>
+<li>실행</li>
+<li>화면 구성과 조작</li>
+<li>런타임 명령 (stdin, FIFO)</li>
+<li>소스 구성</li>
+<li>시작과 종료 흐름</li>
+<li>스레드 구조</li>
+<li>예제 패턴</li>
+<li>내 앱으로 시작하기</li>
+</ol>
+</div>
+
+<h2>1. 빌드</h2>
+
+<p>최상위 <code>extk-1.2/Makefile</code>은 <code>libex2</code>를 먼저 빌드한 뒤 <code>appdemo</code>를 빌드합니다.</p>
+<pre><code>cd extk-1.2
+make CONF_X11=y -j$(nproc)                    # X11 데스크톱용 (개발 PC)
+make -j$(nproc)                               # 프레임버퍼(/dev/fb0)용 (임베디드 보드)
+make CONF_X11=y RELEASE_BUILD=y -j$(nproc)    # -O2 빌드
+make clean</code></pre>
+
+<table>
+<tr><th>옵션</th><th>설명</th></tr>
+<tr><td><code>CONF_X11=y</code></td><td>X11 창에 출력하고 X 이벤트로 입력을 받습니다. 지정하지 않으면 <code>/dev/fb0</code>에 직접 그리고 <code>/dev/input/event2</code>에서 터치 입력을 읽습니다.</td></tr>
+<tr><td><code>RELEASE_BUILD=y</code></td><td><code>-O2</code>로 빌드합니다. 기본값은 <code>-O0 -g</code> 디버그 빌드입니다. 두 경우 모두 <code>DPRINT</code>가 켜져 있어 로그가 출력됩니다.</td></tr>
+<tr><td><code>CONF_SDK=...</code></td><td>교차 컴파일 대상: <code>MX6</code>, <code>MX8</code>, <code>MX9</code>, <code>ZYNQ</code>, <code>RPI4</code>, <code>RPI5</code>. 툴체인과 sysroot 경로는 <code>mkcore/config.mk</code>에 있습니다.</td></tr>
+</table>
+
+<p>결과물은 <code>extk-1.2/out/</code>에 생기며, 이름에 출력 방식(<code>_x11</code> 또는 <code>_fb0</code>)과 아키텍처(<code>_x64</code>, <code>_a64</code>, <code>_arm</code>)가 붙습니다.</p>
+<table>
+<tr><th>파일</th><th>내용</th></tr>
+<tr><td><code>out/appdemo_x11_x64.bin</code></td><td>appdemo 실행 파일 (X11, x86_64 예)</td></tr>
+<tr><td><code>out/libex2_x11_x64.a</code> / <code>.so</code></td><td>libex2 정적 / 공유 라이브러리</td></tr>
+</table>
+<p>appdemo는 기본으로 libex2를 정적 링크합니다(<code>LINK_LIBEX2_AR = y</code>). cairo, pixman, freetype, libpng, libjpeg, zlib, X11 개발 패키지가 필요합니다.</p>
+
+<h2>2. 실행</h2>
+<pre><code>cd extk-1.2/appdemo
+../out/appdemo_x11_x64.bin</code></pre>
+
+<p>appdemo는 <b>현재 디렉터리</b>를 기준으로 파일을 찾습니다.</p>
+<ul>
+<li><b>리소스:</b> <code>../../res</code>, <code>../res</code>, <code>res</code> 순서로 찾습니다. 글꼴(나눔고딕, 나눔스퀘어)과 이미지(<code>img/S01090.bmp</code>, <code>img/S01051.PNG</code>)를 읽습니다. 찾지 못하면 글자와 이미지 없이 실행됩니다.</li>
+<li><b>설정 파일:</b> 시작할 때 <code>./ex2demo.ini</code>를 읽고 종료할 때 다시 저장합니다. 없으면 기본값을 쓰고 종료 시 새로 만듭니다.</li>
+</ul>
+
+<h3>ex2demo.ini</h3>
+<pre><code>wnd.show=1        # 창 표시 상태 (Win32)
+wnd.x=5           # 창 위치와 크기
+wnd.y=5
+wnd.w=800
+wnd.h=480
+fb0_rotate=0      # 화면 회전 각도 (도)
+tch_rotate=0      # 터치 좌표 회전 / 뒤집기
+tch_flip_h=0
+tch_flip_v=0
+locale=en_US.UTF-8
+dp_bit=9          # 모듈별 로그 수준
+dp_gps=5
+dp_isr=999
+dp_pkt=3</code></pre>
+
+<h3>장치와 파일</h3>
+<table>
+<tr><th>경로</th><th>용도</th><th>빌드</th></tr>
+<tr><td><code>$DISPLAY</code></td><td>X 서버 연결</td><td>X11</td></tr>
+<tr><td><code>/dev/fb0</code></td><td>화면 출력 (mmap)</td><td>fb0</td></tr>
+<tr><td><code>/dev/input/event2</code></td><td>터치 입력</td><td>fb0</td></tr>
+<tr><td><code>/dev/watchdog</code></td><td>하드웨어 워치독 (열리지 않으면 건너뜀)</td><td>공통</td></tr>
+<tr><td><code>/tmp/app.fifo</code></td><td>외부에서 명령을 보내는 FIFO (4장)</td><td>공통</td></tr>
+</table>
+
+<h3>원격 디버깅</h3>
+<p><code>deploy-local-x86.sh</code>와 <code>deploy-remote-*.sh</code>는 VS Code 작업(tasks.json)에서 쓰는 스크립트입니다. local은 실행 파일을 로컬 디렉터리에 복사하고, remote는 <code>scp</code>로 대상 보드에 올린 뒤 <code>ssh</code>로 실행합니다. 둘 다 <code>gdbserver localhost:2345</code>로 실행하므로 VS Code나 gdb에서 2345 포트로 붙어 디버깅할 수 있습니다.</p>
+
+<h2>3. 화면 구성과 조작</h2>
+
+<p>메인 창(<code>WndMain</code>, 기본 800×480)은 다음 요소로 이루어집니다.</p>
+<table>
+<tr><th>요소</th><th>위치</th><th>보여주는 기능</th></tr>
+<tr><td>제목 표시줄 (<code>WgtTitle</code>)</td><td>맨 위, 높이 36</td><td>사용자 위젯 클래스, 텍스트 그리기</td></tr>
+<tr><td>메뉴 (<code>WgtMenu</code>)</td><td>제목 아래, 높이 30</td><td>메뉴바, 다단계 팝업, 키보드 탐색, 팝업 애니메이션</td></tr>
+<tr><td>아래 패널 <code>pan0</code></td><td>아래쪽</td><td>버튼 5개 가로 배치, 드래그 이동, 부분 불투명 영역</td></tr>
+<tr><td>왼쪽 패널 <code>pan1</code></td><td>왼쪽</td><td>버튼 6개 세로 배치</td></tr>
+<tr><td>오른쪽 패널 <code>pan2</code></td><td>오른쪽</td><td>처음에는 숨김. 버튼으로 표시와 이동</td></tr>
+<tr><td>텍스트 애니메이션 <code>toy</code></td><td>가운데</td><td>타이머(20Hz) + cairo 글리프 애니메이션</td></tr>
+<tr><td>배경 이미지 <code>res.i.bg1</code></td><td>(300, 300)</td><td>이미지 위젯 드래그</td></tr>
+<tr><td>백버퍼 뷰어 <code>wgtBackViewer</code></td><td>(80, 40), 360×240</td><td>오프스크린 창을 반투명으로 합성, 드래그 이동</td></tr>
+</table>
+
+<h3>버튼 동작</h3>
+<table>
+<tr><th>버튼</th><th>동작</th></tr>
+<tr><td><code>btns0-0</code></td><td>위젯 트리를 뒤→앞, 앞→뒤 순서로 열거해 로그에 출력</td></tr>
+<tr><td><code>btns0-1</code></td><td>오른쪽 패널 표시 / 숨김</td></tr>
+<tr><td><code>btns0-2</code> / <code>btns0-3</code></td><td>오른쪽 패널을 왼쪽 / 오른쪽으로 10px 이동. 누르고 있으면 반복(<code>Ex_CbButRepeat</code>)</td></tr>
+<tr><td><code>btns0-4</code></td><td><code>Ex_Halt</code>를 반환해 프로그램 종료</td></tr>
+<tr><td><code>btns1-0</code></td><td>창 타이머(25ms 주기) 시작 / 정지</td></tr>
+<tr><td><code>btns1-1</code></td><td>설정 대화상자(<code>WgtSetup</code>)를 모달로 열기</td></tr>
+<tr><td><code>btns1-2</code></td><td>Windows 전용: 마우스 커서를 주기적으로 흔드는 타이머</td></tr>
+<tr><td><code>btns1-3</code></td><td>두 번째 창(<code>WndTest</code>) 열기</td></tr>
+<tr><td><code>btns1-4</code></td><td>버튼 반복 이벤트 확인 (로그 출력)</td></tr>
+<tr><td><code>btns1-5</code></td><td>그리기 추적(<code>exDrawFuncTrap</code>) 켜기 / 끄기</td></tr>
+</table>
+
+<h3>키보드</h3>
+<table>
+<tr><th>키</th><th>동작</th></tr>
+<tr><td>방향키, Home, Backspace, Tab</td><td>포커스 이동 (<code>moveFocus</code>)</td></tr>
+<tr><td>Enter, Space</td><td>포커스된 위젯에 <code>Ex_CbActivate</code> 전달</td></tr>
+<tr><td>Esc</td><td>프로그램 종료 (설정 대화상자가 열려 있으면 대화상자 닫기)</td></tr>
+</table>
+<p>창의 빈 곳을 드래그하면 창 배경 이미지(<code>bg0</code>)가 따라 움직입니다.</p>
+
+<h2>4. 런타임 명령 (stdin, FIFO)</h2>
+<p>Linux에서는 실행 중인 appdemo에 터미널 입력이나 FIFO로 명령을 보낼 수 있습니다. 빈 줄을 입력하면 직전 명령을 다시 실행합니다.</p>
+<pre><code># 실행한 터미널에서 바로 입력
+enum
+
+# 다른 터미널에서
+echo "dp 3" &gt; /tmp/app.fifo
+echo "halt" &gt; /tmp/app.fifo</code></pre>
+<table>
+<tr><th>명령</th><th>동작</th></tr>
+<tr><td><code>halt</code></td><td>메인 Watch에 종료 표시를 하고 정상 종료</td></tr>
+<tr><td><code>enum</code></td><td>메인 창의 위젯 트리를 들여쓰기로 출력 (<code>*</code>는 보이는 위젯)</td></tr>
+<tr><td><code>dp</code> / <code>dprint [n]</code></td><td>로그 수준 조회 / 설정. <code>dp gps n</code>, <code>dp pkt n</code>은 모듈별 수준 설정</td></tr>
+<tr><td><code>scrcap</code></td><td><code>WM_COMMAND</code> / <code>CMD_SCREEN_CAPTURE</code> 메시지 발행 (appdemo에는 처리 코드가 없어 확장 예시로만 쓰임)</td></tr>
+<tr><td><code>segvtest</code></td><td>디버그 빌드 전용. 일부러 SIGSEGV를 일으켜 백트레이스 출력을 시험</td></tr>
+</table>
+
+<h3>시그널</h3>
+<table>
+<tr><th>시그널</th><th>동작</th></tr>
+<tr><td>SIGTERM, SIGQUIT</td><td>정상 종료 (<code>setHalt()</code> 후 정리 과정 수행)</td></tr>
+<tr><td>SIGINT (Ctrl+C), SIGABRT</td><td>워치독을 끄고 즉시 종료</td></tr>
+<tr><td>SIGSEGV</td><td>백트레이스를 로그에 출력하고 종료</td></tr>
+</table>
+
+<h2>5. 소스 구성</h2>
+<table>
+<tr><th>파일</th><th>역할</th></tr>
+<tr><td><code>src/appdemo.cpp</code></td><td><code>main()</code>, 시작과 종료 순서, 시그널 처리, 콘솔 명령, 콜백 API 시험 코드</td></tr>
+<tr><td><code>src/watch.h</code>, <code>watch.cpp</code></td><td>Watch 스레드 4종. 화면 장치와 입력 장치 열기, 명령 FIFO</td></tr>
+<tr><td><code>src/lcdout.cpp</code></td><td>창 캔버스를 실제 화면(X11 XImage 또는 fb0)으로 복사하는 <code>flushFunc</code></td></tr>
+<tr><td><code>src/env.cpp</code></td><td><code>ex2demo.ini</code> 읽기와 저장</td></tr>
+<tr><td><code>src/res.cpp</code></td><td>글꼴, 색상, 이미지, 문자열 리소스</td></tr>
+<tr><td><code>src/wdmgr.cpp</code></td><td><code>/dev/watchdog</code>를 1초마다 갱신하는 타이머</td></tr>
+<tr><td><code>src/message.h</code></td><td>앱 전용 <code>WM_COMMAND</code> 명령 번호</td></tr>
+<tr><td><code>src/tools.cpp</code></td><td>보조 함수</td></tr>
+<tr><td><code>src/view/wndmain.cpp</code></td><td>메인 창: 위젯 배치, 버튼, 드래그, 애니메이션, 백버퍼, 키보드 필터</td></tr>
+<tr><td><code>src/view/wgtmenu.cpp</code></td><td>메뉴바와 팝업 메뉴 위젯</td></tr>
+<tr><td><code>src/view/wgtsetup.cpp</code></td><td>탭 3개짜리 모달 설정 대화상자</td></tr>
+<tr><td><code>src/view/wndtest.cpp</code></td><td>두 번째 창 예제</td></tr>
+<tr><td><code>res/</code></td><td>나눔 글꼴, 이미지</td></tr>
+</table>
+
+<h2>6. 시작과 종료 흐름</h2>
+<pre><code>main()
+ ├─ ExApp::init(&amp;gWatchApp, argc, argv)      // GUI Watch 지정
+ └─ app_main_proc()
+     ├─ init_signal()                       // SIGTERM 등 처리기 등록
+     ├─ initEnv() / initRes()               // 설정, 리소스
+     ├─ gWatchApp.startup()                 // 메인 스레드 Watch 초기화 (스레드 생성 안 함)
+     │    ├─ /tmp/app.fifo, stdin 감시 등록
+     │    └─ ExApp::initX11() 또는 /dev/fb0, /dev/input/event2 열기
+     ├─ gWatchApp.enter()                   // GUI Watch 잠금
+     ├─ gWatchDev.init(), gWatchMap.init()  // 보조 Watch 스레드 시작
+     ├─ gWatchdog.init()                    // 워치독 타이머
+     ├─ cmdline_callback_list.add(...)      // 콘솔 명령 처리기 등록
+     ├─ gLcdOut.init()                      // 화면 출력 surface 준비
+     ├─ gWndMain = new WndMain
+     │    gWndMain-&gt;flushFunc = ExFlushFunc(&amp;gLcdOut, &amp;LcdOut::onFlush)
+     │    gWndMain-&gt;start()                 // 위젯 생성과 배치
+     │    gWndMain-&gt;flush()                 // 첫 화면 출력
+     ├─ ExMainLoop()                        // 이벤트 루프
+     └─ 정리: mainWnd-&gt;destroy() → ExApp::collect() → delete
+             → gWatchdog / gLcdOut / gWatchMap / gWatchDev / gWatchApp 순서로 종료
+             → finiRes(), saveEnv()
+ └─ ExApp::fini(retCode)</code></pre>
+<div class="note">X11 빌드에서는 <code>initX11()</code>이 X 서버에 연결만 하고, X 이벤트 fd의 감시 등록은 <code>WatchDev::startup()</code>에서 따로 합니다. 직접 앱을 만들 때 이 등록을 빼먹으면 창은 뜨지만 마우스와 키 입력이 들어오지 않습니다.</div>
+
+<h2>7. 스레드 구조</h2>
+<table>
+<tr><th>Watch</th><th>스레드</th><th>하는 일</th></tr>
+<tr><td><code>gWatchApp</code> ("Gui")</td><td>메인 스레드</td><td>메시지 처리, 위젯 콜백, 그리기. stdin, FIFO, 터치 장치(fb0 빌드) 감시</td></tr>
+<tr><td><code>gWatchDev</code> ("Dev")</td><td>별도 스레드</td><td>X 이벤트 수신(X11 빌드)과 메시지 변환, 워치독 타이머</td></tr>
+<tr><td><code>gWatchMap</code> ("Map")</td><td>별도 스레드</td><td>보조 작업용. 데모에서는 1초 주기 시험 타이머만 실행</td></tr>
+<tr><td><code>gWatchNet</code> ("Net")</td><td>-</td><td>선언만 되어 있고 시작하지 않음</td></tr>
+</table>
+<p>입력은 어느 스레드에서 받든 <code>ExEmitPtrMsg()</code>나 <code>PostMessage()</code>로 메시지 큐에 넣고, 위젯 처리는 GUI 스레드에서만 합니다. 보조 스레드는 위젯을 직접 건드리지 않는 것이 원칙입니다.</p>
+<p><code>WatchDev</code>는 훅을 써서 스레드 시작과 종료 시 할 일을 지정합니다.</p>
+<pre><code>class WatchDev : public ExWatch {
+public:
+    WatchDev() noexcept : ExWatch("Dev") {}
+    bool init() {
+        hookStartup = ExHookProc(this, &amp;WatchDev::startup);   // 스레드 시작 직후
+        hookProcess = ExHookProc(this, &amp;WatchDev::process);   // 루프 처리
+        hookCleanup = ExHookProc(this, &amp;WatchDev::cleanup);   // 스레드 종료 직전
+        return ExWatch::init(16UL, 32U*1024U*1024UL);          // fd 16개, 스택 32MB
+    }
+    uint32 startup(uint32 hook) {
+        const int32 xd_fd = ConnectionNumber(ExApp::x11.display);
+        ioAdd(&amp;onXeventSample, this, xd_fd);                  // X 이벤트 감시 등록
+        return 0U;
+    }
+    ...
+};</code></pre>
+
+<h2>8. 예제 패턴</h2>
+
+<h3>8.1 멤버 위젯과 버튼 만들기</h3>
+<p>appdemo는 위젯을 <code>new</code>로 만들지 않고 창 클래스의 멤버로 두고 <code>init()</code>으로 초기화합니다. 메모리 관리가 단순해집니다.</p>
+<pre><code>class WndMain : public ExWindow {
+public:
+    ExWidget panes[3];
+    ExWidget btns0[5];
+    ...
+};
+
+bool WndMain::initBtn(ExWidget* parent, ExWidget* btn, const char* name) {
+    btn-&gt;init(parent, name, NULL);             // 위치는 레이아웃 콜백에서 정함
+    btn-&gt;setFlags(Ex_FocusRender);
+    btn-&gt;setFlags(Ex_Selectable | Ex_AutoHighlight);
+    btn-&gt;drawFunc = ExDrawFunc(this, &amp;WndMain::onDrawBtns);
+    btn-&gt;addListener(this, &amp;WndMain::onActBtns, Ex_CbActivate);
+    return true;
+}</code></pre>
+<p>버튼 하나의 콜백에서 <code>cbinfo-&gt;type</code>으로 누름, 반복, 활성화를 구분합니다.</p>
+<pre><code>uint32 WndMain::onActBtns(ExWidget* widget, ExCbInfo* cbinfo) {
+    if (cbinfo-&gt;type == Ex_CbButPress) {
+        giveFocus(widget);                     // 누르면 포커스 이동
+    }
+    if (widget == &amp;btns0[1] &amp;&amp; cbinfo-&gt;type == Ex_CbActivate) {
+        panes[2].setVisible(!panes[2].isFlagVisible());
+    }
+    if (widget == &amp;btns0[2] &amp;&amp;
+        ((cbinfo-&gt;type == Ex_CbActivate &amp;&amp; cbinfo-&gt;subtype == 0) ||
+         cbinfo-&gt;type == Ex_CbButRepeat)) {    // 누르고 있으면 반복
+        panes[2].area.x -= 10;
+        panes[2].setPos(panes[2].area.u.pt);
+    }
+    if (widget == &amp;btns0[4] &amp;&amp; cbinfo-&gt;type == Ex_CbActivate) {
+        return Ex_Halt;                        // 프로그램 종료
+    }
+    return Ex_Continue;
+}</code></pre>
+
+<h3>8.2 레이아웃 콜백</h3>
+<p>창 크기가 정해지거나 바뀌면 <code>Ex_CbLayout</code>이 호출됩니다. 비율로 자식 위치를 계산하고 <code>layout()</code>을 호출하면 그 자식의 레이아웃 콜백이 이어서 불립니다.</p>
+<pre><code>addListener(this, &amp;WndMain::onLayout, Ex_CbLayout);
+panes[0].addListener(this, &amp;WndMain::onLayout, Ex_CbLayout);
+
+uint32 WndMain::onLayout(WndMain* widget, ExCbInfo* cbinfo) {
+    ExRect ar(0, 0, widget-&gt;area.w, widget-&gt;area.h);
+    ExRect rc;
+    if (widget == this) {
+        wgtTitle.layout(rc.set(ar.x, ar.y, ar.w, 36));
+        ar.offset(0, 36, 0, 0);
+        ar.inset(16, 16);
+        ExRect a0(ar.x, ar.y + ar.h * 88 / 100, ar.w, ar.h * 12 / 100);
+        panes[0].layout(a0);                   // panes[0]의 onLayout이 이어서 호출됨
+    } else if (widget == &amp;panes[0]) {
+        // 버튼 5개를 같은 간격으로 배치
+        ...
+            btns0[i].layout(rc.set(ExPoint(x, ar.y), sz));
+    }
+    cbinfo-&gt;subtype = Ex_LayoutDone;
+    return Ex_Continue;
+}</code></pre>
+<p>첫 배치는 창이 만들어질 때 오는 <code>WM_CREATE</code> 메시지의 필터에서 <code>window-&gt;layout(rc)</code>를 호출해 시작합니다. 이 필터는 <code>Ex_Break | Ex_Remove</code>를 반환해 한 번만 실행되고 스스로 빠집니다.</p>
+
+<h3>8.3 드래그로 위젯 옮기기</h3>
+<p>누를 때 좌표를 기억하고 캡처를 잡은 뒤, 버튼이 눌린 채 움직이면 차이만큼 위치를 옮깁니다. 배경 이미지, 아래 패널, 백버퍼 뷰어, 설정 대화상자 제목 표시줄이 모두 같은 방식입니다.</p>
+<pre><code>wgtBkgd.setFlags(Ex_Selectable);
+wgtBkgd.addListener(this, &amp;WndMain::onActBkgd, Ex_CbActivate);
+
+uint32 WndMain::onActBkgd(WndMain* widget, ExCbInfo* cbinfo) {
+    static ExPoint but_pt(0);
+    ExPoint msg_pt(cbinfo-&gt;exmsg-&gt;pt);
+    if (cbinfo-&gt;type == Ex_CbButPress) {
+        but_pt = msg_pt;
+        setCapture(&amp;wgtBkgd);                  // 위젯 밖으로 나가도 이벤트 받기
+    } else if (cbinfo-&gt;type == Ex_CbPtrMove &amp;&amp; wgtBkgd.getFlags(Ex_ButPressed)) {
+        ExPoint pt(wgtBkgd.area.u.pt);
+        pt += (msg_pt - but_pt);
+        but_pt = msg_pt;
+        wgtBkgd.setPos(pt);                    // 다시 그리기는 자동
+    }
+    return Ex_Continue;
+}</code></pre>
+
+<h3>8.4 타이머 애니메이션</h3>
+<p>타이머 콜백에서 상태값만 바꾸고 <code>damage()</code>로 다시 그리기를 요청합니다. 실제 그리기는 <code>drawFunc</code>가 합니다.</p>
+<pre><code>toy.drawFunc = ExDrawFunc(this, &amp;WndMain::onDrawToy);
+toy.init(this, "toy", &amp;rc.set(360, 300, 600, 80));
+timerToy.init(NULL, this, &amp;WndMain::onTimerToy, this);
+timerToy.start(1U, 50U);                       // 50ms 주기 = 20Hz
+
+uint32 WndMain::onTimerToy(WndMain* wnd, ExCbInfo* cbinfo) {
+    uint&amp; cnt = timerToy.u32[0];               // 타이머 사용자 데이터를 카운터로 사용
+    if (++cnt &gt; 100) cnt = 0;
+    toy_alpha = ...;                           // 투명도, 크기 계산
+    toy.damage();
+    return Ex_Continue;
+}</code></pre>
+
+<h3>8.5 오프스크린 창 (백버퍼)</h3>
+<p>화면에 띄우지 않는 <code>ExWindow</code>를 만들고 자체 캔버스에 그린 뒤, 다른 위젯의 <code>drawFunc</code>에서 그 캔버스를 이미지처럼 합성합니다. 보조 디스플레이 출력이나 미리보기에 쓸 수 있는 패턴입니다.</p>
+<pre><code>wndBackBuf.init("wndBackBuf", 360, 240);
+wndBackBuf.canvas = new ExCanvas;
+wndBackBuf.canvas-&gt;init(&amp;wndBackBuf);
+wndBackBuf.flushFunc = ExFlushFunc(this, &amp;WndMain::onFlushBackBuf);
+
+void WndMain::onFlushBackBuf(WndMain* w, const ExRegion* updateRgn) {
+    wndBackBuf.render();                       // 오프스크린 캔버스에 그리기
+    wgtBackViewer.damage();                    // 뷰어 위젯 다시 그리기 요청
+}
+
+// 뷰어 위젯의 drawFunc: 백버퍼 캔버스를 75% 투명도로 합성
+ExCairo cr(canvas, damage);
+ExCairo::Rect rc(w-&gt;calcRect());
+cr_set_source_surface(cr, wndBackBuf.canvas-&gt;gc.crs, rc.x, rc.y);
+cr_paint_with_alpha(cr, .75);</code></pre>
+<p>40Hz 타이머(<code>backBufUpdater</code>)가 백버퍼 안의 버튼을 움직이고 <code>wndBackBuf.flush()</code>를 호출합니다.</p>
+
+<h3>8.6 모달 대화상자</h3>
+<p><code>WgtSetup</code>은 창의 자식 위젯이지만, <code>ExModalBlock()</code>으로 모달 루프를 돌려 닫힐 때까지 호출한 쪽을 멈춥니다.</p>
+<pre><code>// 여는 쪽 (btns1-1)
+WgtSetup* setup = new WgtSetup;
+setup-&gt;setFlags(Ex_FreeMemory);                // destroy() 후 자동 해제
+setup-&gt;init(this, 300, 200);                   // 창에 필터와 핸들러 등록
+exMsgList.filter(WM_MOUSEFIRST, WM_MOUSELAST); // 쌓여 있던 마우스 메시지 제거
+void* r = ExModalBlock(&amp;setup-&gt;ctrl);          // 닫힐 때까지 반환하지 않음
+
+// 닫는 쪽 (WgtSetup의 닫기 버튼)
+PostMessage(getWindow()-&gt;getHwnd(), WM_CbRemove, 0, (LPARAM)this);
+destroy();
+ExModalUnblock(&amp;ctrl, (void*)0x3f);            // r == 0x3f</code></pre>
+<p>대화상자는 열릴 때 창에 필터를 걸어 키 입력을 가로챕니다(<code>Ex_Break</code>). 닫을 때는 <code>WM_CbRemove</code> 메시지를 보내고, 필터와 핸들러가 이 메시지를 받으면 <code>Ex_Remove</code>를 반환해 스스로 빠집니다. 콜백 안에서 콜백 목록을 직접 지우지 않고 반환 코드로 제거하는 방식입니다.</p>
+
+<h3>8.7 키보드 필터</h3>
+<pre><code>addFilter(this, &amp;WndMain::onFilter);
+
+uint32 WndMain::onFilter(WndMain* w, ExCbInfo* cbinfo) {
+    if (cbinfo-&gt;exmsg-&gt;message == WM_KEYDOWN) {
+        ExCbInfo cbinfo2(0);
+        switch (cbinfo-&gt;exmsg-&gt;wParam) {
+        case VK_UP:     moveFocus(Ex_DirUp); break;
+        case VK_RETURN:
+            if (wgtFocused)
+                wgtFocused-&gt;invokeListener(Ex_CbActivate,
+                    &amp;cbinfo2(Ex_CbActivate, 0, cbinfo-&gt;exmsg));
+            break;
+        case VK_ESCAPE:
+            ExQuitMainLoop();
+            return Ex_Halt;
+        }
+    }
+    return Ex_Continue;
+}</code></pre>
+<p>Linux X11 빌드는 X 키 이벤트를 <code>VK_*</code> 값의 <code>WM_KEYDOWN</code>으로 바꿔 넣으므로, 이 필터 코드가 Windows와 Linux에서 같게 동작합니다.</p>
+
+<h3>8.8 화면 출력 (LcdOut)</h3>
+<p>Linux에서는 <code>flushFunc</code>를 앱이 직접 구현합니다. appdemo의 <code>LcdOut::onFlush</code>가 그 예입니다.</p>
+<pre><code>void LcdOut::onFlush(WndMain* window, const ExRegion* updateRgn) {
+    window-&gt;render();                          // 손상된 위젯을 창 캔버스에 그림
+    cr_save(cr);
+    // (선택) fb0_rotate 만큼 회전
+    for (int32 i = 0; i &lt; updateRgn-&gt;n_boxes; i++) {   // 바뀐 영역만 클리핑
+        const ExBox&amp; b = updateRgn-&gt;boxes[i];
+        cr_rectangle(cr, b.l, b.t, b.width(), b.height());
+    }
+    cr_clip(cr);
+    cr_set_source_surface(cr, cr_get_target(window-&gt;canvas-&gt;cr), 0., 0.);
+    cr_paint(cr);                              // 창 캔버스 → 출력 버퍼
+    cr_restore(cr);
+#ifdef CONF_X11
+    XPutImage(...);                            // 출력 버퍼 → X 창
+    XFlush(x11.display);
+#endif
+}</code></pre>
+<p>출력 버퍼는 fb0 빌드에서는 mmap한 <code>/dev/fb0</code>, X11 빌드에서는 <code>XImage</code> 메모리입니다. 같은 cairo 코드로 두 환경을 처리합니다.</p>
+
+<h3>8.9 콘솔 명령 확장</h3>
+<p>명령 처리기는 <code>ExCallbackList</code>에 등록된 콜백 체인입니다. 자기 명령이면 <code>Ex_Break</code>, 아니면 <code>Ex_Continue</code>를 반환합니다.</p>
+<pre><code>static uint32 cmdline_hello(void*, const int32* argc, const char** argv) {
+    if (0 == exstrcmp(argv[0], "hello")) {
+        dprint("hello, %d args\n", *argc);
+        return Ex_Break;
+    }
+    return Ex_Continue;
+}
+cmdline_callback_list.add(cmdline_hello, (void*)0);
+// 실행 중: echo "hello a b" &gt; /tmp/app.fifo</code></pre>
+
+<h2>9. 내 앱으로 시작하기</h2>
+<p>appdemo를 복사해 새 앱을 만들 때는 다음 순서를 권합니다.</p>
+<ol>
+<li><code>appdemo</code> 디렉터리를 복사하고 최상위 <code>Makefile</code>의 <code>SUBDIRS</code>에 추가합니다.</li>
+<li><code>appdemo.cpp</code>의 시험 함수(<code>cb_test</code>, <code>poly_test</code>, <code>app_test</code>, <code>flt_test</code>)와 호출을 지웁니다.</li>
+<li><code>watch.cpp</code>, <code>lcdout.cpp</code>, <code>env.cpp</code>, <code>res.cpp</code>는 그대로 두고 장치 경로(<code>/dev/input/event2</code> 등)와 리소스만 바꿉니다.</li>
+<li><code>WndMain::start()</code>를 비우고 자기 위젯을 추가합니다. 위젯은 멤버로 두고 <code>init()</code>, <code>drawFunc</code>, <code>addListener()</code>, <code>Ex_CbLayout</code> 순서로 구성하면 됩니다.</li>
+<li>오래 걸리는 작업(통신, 센서)은 별도 <code>ExWatch</code> 스레드에서 하고, 결과는 <code>ExEmitMessage(WM_COMMAND, CMD_xxx)</code>로 GUI 스레드에 알립니다.</li>
+</ol>
+
+<h2>참고</h2>
+<ul>
+<li>소스: <a href="https://github.com/execunix/extk">github.com/execunix/extk</a> (<code>extk-1.2/appdemo</code>)</li>
+<li><a href="http://www.execunix.net/2026/12/libex2-api-extk-12.html">libex2 API 레퍼런스 (extk 1.2)</a></li>
+<li>라이선스: GPL-2.0+</li>
+</ul>
+</div>
