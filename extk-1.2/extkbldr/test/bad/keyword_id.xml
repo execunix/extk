@@ -1,0 +1,4 @@
+<!-- expect: :3: error: id 'delete' must be a C++ identifier -->
+<Screen w="320" h="240">
+  <Button id="delete" x="0" y="0" w="100" h="40"/>
+</Screen>

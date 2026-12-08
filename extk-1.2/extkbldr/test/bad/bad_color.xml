@@ -1,0 +1,4 @@
+<!-- expect: :3: error: bg: '#12345' is not a color -->
+<Screen w="320" h="240">
+  <Panel x="0" y="0" w="10" h="10" bg="#12345"/>
+</Screen>

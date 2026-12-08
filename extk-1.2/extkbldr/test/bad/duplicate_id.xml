@@ -1,0 +1,5 @@
+<!-- expect: :4: error: duplicate id 'a' -->
+<Screen w="320" h="240">
+  <Label id="a" x="0" y="0" w="10" h="10"/>
+  <Label id="a" x="0" y="20" w="10" h="10"/>
+</Screen>

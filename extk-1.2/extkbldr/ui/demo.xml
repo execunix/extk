@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Sample UI document for extkbldr.
+    extkbldr check   ui/demo.xml
+    extkbldr preview ui/demo.xml          (edit and save: the window reloads)
+    extkbldr render  ui/demo.xml -o demo.png
+    extkbldr gen     ui/demo.xml -o out/
+  Resource files are relative to this document.
+-->
+<Screen id="mainScreen" w="800" h="480" bg="#1E1F24" title="extk builder demo">
+  <Resources>
+    <Font id="body" file="../../appdemo/res/font/NanumGothic.ttf" default="true"/>
+    <Font id="bold" file="../../appdemo/res/font/NanumGothicBold.ttf"/>
+    <Image id="photo" file="../../appdemo/res/img/S01051.PNG"/>
+  </Resources>
+
+  <!-- title bar -->
+  <Panel id="header" x="0" y="0" w="800" h="56" bg="#2B2D35">
+    <Label id="title" x="20" y="0" w="460" h="56" text="extk UI 빌더 데모" font="bold" fontSize="22"/>
+    <Label id="clock" x="580" y="0" w="200" h="56" text="12:00" align="right" fg="#9AA0AA" fontSize="18"/>
+  </Panel>
+
+  <!-- left card: controls -->
+  <Panel id="controls" x="20" y="76" w="370" h="384" bg="#272930" radius="12">
+    <Label x="20" y="12" w="330" h="32" text="설정" font="bold" fontSize="18"/>
+    <CheckBox id="chkWifi" x="20" y="56" w="330" h="36" text="Wi-Fi 사용" checked="true" onChange="wifiChanged"/>
+    <CheckBox id="chkBt" x="20" y="100" w="330" h="36" text="블루투스" onChange="btChanged"/>
+    <Label x="20" y="148" w="200" h="32" text="절전 모드"/>
+    <Switch id="swPower" x="290" y="150" w="60" h="28" onChange="powerChanged"/>
+    <Label x="20" y="196" w="200" h="28" text="밝기"/>
+    <Slider id="sldBright" x="20" y="226" w="330" h="32" min="0" max="100" value="70" onChange="brightChanged"/>
+    <Button id="btnApply" x="20" y="312" w="160" h="48" text="적용" onClick="applyClicked"/>
+    <Button id="btnReset" x="190" y="312" w="160" h="48" text="초기화" bg="#4A4D57" onClick="resetClicked"/>
+  </Panel>
+
+  <!-- right card: status -->
+  <Panel id="status" x="410" y="76" w="370" h="384" bg="#272930" radius="12">
+    <Image id="preview" x="20" y="20" w="330" h="200" src="photo" fit="contain" bg="#1A1B20" radius="8"/>
+    <Label x="20" y="236" w="200" h="28" text="다운로드"/>
+    <Label id="lblPercent" x="250" y="236" w="100" h="28" text="42%" align="right" fg="#9AA0AA"/>
+    <ProgressBar id="prgDownload" x="20" y="268" w="330" h="12" value="42"/>
+    <Button id="btnStop" x="20" y="312" w="330" h="48" text="중지" enabled="false"/>
+  </Panel>
+</Screen>

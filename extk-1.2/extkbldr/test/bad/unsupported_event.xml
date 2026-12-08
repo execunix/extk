@@ -1,0 +1,4 @@
+<!-- expect: :3: error: <Label> has no event onClick -->
+<Screen w="320" h="240">
+  <Label x="0" y="0" w="10" h="10" onClick="clicked"/>
+</Screen>

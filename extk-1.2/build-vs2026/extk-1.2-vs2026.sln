@@ -21,6 +21,10 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "libex2", "libex2\libex2.vcx
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "appdemo", "appdemo\appdemo.vcxproj", "{E208A1D5-6817-4F45-9697-AC9334455D28}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "libexui", "libexui\libexui.vcxproj", "{FAC0F37D-CBF2-4012-A5D6-5B802D108AF7}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "extkbldr", "extkbldr\extkbldr.vcxproj", "{AA39B4DC-6314-4BF6-AADD-232F55272C41}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -63,6 +67,14 @@ Global
 		{E208A1D5-6817-4F45-9697-AC9334455D28}.Debug|x64.Build.0 = Debug|x64
 		{E208A1D5-6817-4F45-9697-AC9334455D28}.Release|x64.ActiveCfg = Release|x64
 		{E208A1D5-6817-4F45-9697-AC9334455D28}.Release|x64.Build.0 = Release|x64
+		{FAC0F37D-CBF2-4012-A5D6-5B802D108AF7}.Debug|x64.ActiveCfg = Debug|x64
+		{FAC0F37D-CBF2-4012-A5D6-5B802D108AF7}.Debug|x64.Build.0 = Debug|x64
+		{FAC0F37D-CBF2-4012-A5D6-5B802D108AF7}.Release|x64.ActiveCfg = Release|x64
+		{FAC0F37D-CBF2-4012-A5D6-5B802D108AF7}.Release|x64.Build.0 = Release|x64
+		{AA39B4DC-6314-4BF6-AADD-232F55272C41}.Debug|x64.ActiveCfg = Debug|x64
+		{AA39B4DC-6314-4BF6-AADD-232F55272C41}.Debug|x64.Build.0 = Debug|x64
+		{AA39B4DC-6314-4BF6-AADD-232F55272C41}.Release|x64.ActiveCfg = Release|x64
+		{AA39B4DC-6314-4BF6-AADD-232F55272C41}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
