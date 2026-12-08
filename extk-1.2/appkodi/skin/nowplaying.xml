@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  appkodi skin: now playing / player OSD (Kodi: MusicVisualisation.xml + MusicOSD.xml).
+  Video opens in the external player's own window; this window controls it.
+-->
+<Screen id="nowplaying" w="1280" h="720" bg="#0B1118" title="appkodi - now playing">
+  <Resources>
+    <Font id="body" file="../../appdemo/res/font/NanumGothic.ttf" default="true"/>
+    <Font id="bold" file="../../appdemo/res/font/NanumGothicBold.ttf"/>
+  </Resources>
+
+  <Label id="lblGlyph" x="64" y="72" w="420" h="420" text="♪" align="center" fontSize="180" bg="#131D27" radius="12" fg="#245A75"/>
+  <Image id="imgCover" x="64" y="72" w="420" h="420" fit="contain" bg="#131D27" radius="12" visible="false"/>
+  <Label id="lblQueueInfo" x="64" y="504" w="420" h="32" text="" align="center" fontSize="15" fg="#7F92A3"/>
+
+  <Label id="lblState" x="528" y="72" w="688" h="30" text="재생 중" fontSize="18" fg="#12A0D7"/>
+  <Label id="lblTitle" x="528" y="104" w="688" h="60" text="제목" font="bold" fontSize="34"/>
+  <Label id="lblSub" x="528" y="164" w="688" h="32" text="" fontSize="18" fg="#A9B8C6"/>
+  <Label id="lblBackend" x="528" y="198" w="688" h="28" text="" fontSize="14" fg="#7F92A3"/>
+
+  <ProgressBar id="prgPos" x="528" y="252" w="688" h="10"/>
+  <Label id="lblElapsed" x="528" y="268" w="200" h="28" text="0:00" fontSize="16"/>
+  <Label id="lblTotal" x="1016" y="268" w="200" h="28" text="--:--" align="right" fontSize="16" fg="#A9B8C6"/>
+
+  <Button id="btnPrev" x="528" y="316" w="140" h="56" text="◀◀" bg="#2A3A48" onClick="prevClicked"/>
+  <Button id="btnPause" x="680" y="316" w="232" h="56" text="일시정지" onClick="pauseClicked"/>
+  <Button id="btnStop" x="924" y="316" w="140" h="56" text="■" bg="#2A3A48" onClick="stopClicked"/>
+  <Button id="btnNext" x="1076" y="316" w="140" h="56" text="▶▶" bg="#2A3A48" onClick="nextClicked"/>
+
+  <Label x="528" y="388" w="64" h="36" text="반복" fontSize="16"/>
+  <Switch id="swRepeat" x="592" y="392" w="60" h="28" onChange="repeatChanged"/>
+  <Label x="692" y="388" w="64" h="36" text="셔플" fontSize="16"/>
+  <Switch id="swShuffle" x="756" y="392" w="60" h="28" onChange="shuffleChanged"/>
+
+  <Label x="528" y="436" w="400" h="28" text="재생 목록" font="bold" fontSize="16"/>
+  <ListBox id="lstPlaylist" x="528" y="468" w="688" h="200" itemHeight="40" fontSize="16" bg="#131D27" radius="8"
+           onClick="playlistClicked"/>
+
+  <Label id="lblHint" x="64" y="680" w="1152" h="32" text="Space 일시정지 · X 정지 · ◀▶ 이전/다음 · ↑↓ 목록 · Enter 선택 재생 · Esc 뒤로"
+         fontSize="14" fg="#7F92A3"/>
+</Screen>

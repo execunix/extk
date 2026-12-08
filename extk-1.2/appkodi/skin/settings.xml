@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  appkodi skin: settings (Kodi: SettingsCategory.xml). Rows are navigated with the keyboard:
+  pnlFocus is moved over the focused row by appkodi.
+-->
+<Screen id="settings" w="1280" h="720" bg="#0B1118" title="appkodi - settings">
+  <Resources>
+    <Font id="body" file="../../appdemo/res/font/NanumGothic.ttf" default="true"/>
+    <Font id="bold" file="../../appdemo/res/font/NanumGothicBold.ttf"/>
+  </Resources>
+
+  <Panel id="pnlHeader" x="0" y="0" w="1280" h="72" bg="#131D27">
+    <Label id="lblTitle" x="32" y="0" w="200" h="72" text="설정" font="bold" fontSize="28"/>
+    <Label id="lblConfig" x="232" y="0" w="1016" h="72" text="~/.config/appkodi/appkodi.ini" fontSize="15" fg="#7F92A3"/>
+  </Panel>
+
+  <Panel id="pnlRows" x="200" y="96" w="880" h="448" bg="#131D27" radius="10">
+    <Panel id="pnlFocus" x="8" y="8" w="864" h="64" bg="#12A0D733" radius="6"/>
+
+    <Label x="24" y="8" w="400" h="36" text="플레이어" fontSize="20"/>
+    <Label id="lblPlayerInfo" x="24" y="42" w="440" h="24" text="" fontSize="13" fg="#7F92A3"/>
+    <ComboBox id="cmbPlayer" x="480" y="16" w="376" h="48" items="자동|mpv|ffplay|GStreamer|사용자 지정" selected="0"
+              onChange="playerChanged"/>
+
+    <Label x="24" y="80" w="400" h="64" text="음량" fontSize="20"/>
+    <Slider id="sldVolume" x="480" y="96" w="290" h="32" min="0" max="100" value="80" onChange="volumeChanged"/>
+    <Label id="lblVolume" x="780" y="80" w="76" h="64" text="80" align="right" fontSize="20"/>
+
+    <Label x="24" y="152" w="400" h="64" text="슬라이드쇼 간격" fontSize="20"/>
+    <SpinBox id="spnSlide" x="636" y="160" w="220" h="48" min="1" max="60" value="5" suffix=" 초" onChange="slideChanged"/>
+
+    <Label x="24" y="224" w="400" h="64" text="숨김 파일 표시" fontSize="20"/>
+    <Switch id="swHidden" x="796" y="242" w="60" h="28" onChange="hiddenChanged"/>
+
+    <Label x="24" y="296" w="400" h="64" text="반복 재생" fontSize="20"/>
+    <Switch id="swRepeat" x="796" y="314" w="60" h="28" onChange="repeatChanged"/>
+
+    <Label x="24" y="368" w="400" h="64" text="셔플 재생" fontSize="20"/>
+    <Switch id="swShuffle" x="796" y="386" w="60" h="28" onChange="shuffleChanged"/>
+  </Panel>
+
+  <Panel id="pnlSources" x="200" y="560" w="620" h="120" bg="#131D27" radius="10">
+    <Label x="20" y="8" w="300" h="28" text="미디어 소스" font="bold" fontSize="16"/>
+    <Label id="lblSrcVideo" x="20" y="38" w="580" h="24" text="" fontSize="14" fg="#A9B8C6"/>
+    <Label id="lblSrcMusic" x="20" y="62" w="580" h="24" text="" fontSize="14" fg="#A9B8C6"/>
+    <Label id="lblSrcPictures" x="20" y="86" w="580" h="24" text="" fontSize="14" fg="#A9B8C6"/>
+  </Panel>
+  <Button id="btnRescan" x="836" y="560" w="244" h="54" text="라이브러리 다시 읽기" fontSize="16" bg="#2A3A48" onClick="rescanClicked"/>
+  <Button id="btnDefaults" x="836" y="626" w="244" h="54" text="기본값으로" fontSize="16" bg="#2A3A48" onClick="defaultsClicked"/>
+
+  <Label id="lblHint" x="200" y="688" w="880" h="28" text="↑↓ 항목 · ◀▶ 값 변경 · Enter 전환 · Esc 뒤로 · 소스 경로는 설정 파일에서 편집합니다"
+         fontSize="13" fg="#7F92A3"/>
+</Screen>

@@ -15,7 +15,7 @@
 # make RELEASE_BUILD=y -j$(nproc)
 # make CONF_X11=y -j$(nproc)
 
-SUBDIRS := libex2 libexui appdemo extkbldr
+SUBDIRS := libex2 libexui appdemo extkbldr appkodi
 
 #############################################################################
 # Targets start here
@@ -28,5 +28,6 @@ $(SUBDIRS):
 appdemo: libex2
 libexui: libex2
 extkbldr: libexui
+appkodi: libexui
 
 .PHONY: all clean release install $(SUBDIRS)

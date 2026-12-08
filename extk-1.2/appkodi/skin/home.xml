@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  appkodi skin: Home window (Kodi: Home.xml).
+  Every skin file declares the same fonts: ExUiDoc reloads the shared resources per document.
+    extkbldr preview appkodi/skin/home.xml
+-->
+<Screen id="home" w="1280" h="720" bg="#0B1118" title="appkodi">
+  <Resources>
+    <Font id="body" file="../../appdemo/res/font/NanumGothic.ttf" default="true"/>
+    <Font id="bold" file="../../appdemo/res/font/NanumGothicBold.ttf"/>
+  </Resources>
+
+  <!-- main menu -->
+  <Panel id="sidebar" x="0" y="0" w="320" h="720" bg="#131D27">
+    <Label id="logo" x="32" y="28" w="260" h="52" text="appkodi" font="bold" fontSize="36" fg="#12A0D7"/>
+    <Label x="34" y="80" w="260" h="24" text="extk media center" fontSize="14" fg="#7F92A3"/>
+    <ListBox id="lstMenu" x="0" y="140" w="320" h="456" items="동영상|음악|사진|파일|설정|종료"
+             selected="0" itemHeight="76" fontSize="26" bg="#131D27" onClick="menuClicked" onChange="menuChanged"/>
+    <Label id="lblMenuHint" x="32" y="640" w="270" h="48" text="↑↓ 이동 · Enter 선택 · ▶ 목록" fontSize="14" fg="#7F92A3"/>
+  </Panel>
+
+  <!-- clock -->
+  <Label id="lblClock" x="960" y="20" w="288" h="52" text="12:00" align="right" font="bold" fontSize="40"/>
+  <Label id="lblDate" x="848" y="72" w="400" h="24" text="2026년 1월 1일 목요일" align="right" fontSize="15" fg="#7F92A3"/>
+
+  <!-- section of the focused menu item -->
+  <Label id="lblSection" x="360" y="112" w="600" h="44" text="최근 추가된 동영상" font="bold" fontSize="26"/>
+  <Label id="lblSourceInfo" x="360" y="156" w="888" h="26" text="~/Videos" fontSize="15" fg="#7F92A3"/>
+  <ListBox id="lstRecent" x="360" y="196" w="888" h="392" itemHeight="49" fontSize="18" bg="#131D27"
+           radius="8" borderColor="#12A0D7" onClick="recentClicked"/>
+  <Label id="lblEmpty" x="360" y="196" w="888" h="392" text="" align="center" fontSize="18" fg="#7F92A3"/>
+
+  <!-- now playing bar -->
+  <Panel id="pnlNowPlaying" x="360" y="612" w="888" h="84" bg="#1C2A37" radius="10" visible="false">
+    <Label id="lblNpGlyph" x="12" y="10" w="64" h="64" text="♪" align="center" fontSize="34" bg="#0B1118" radius="6" fg="#12A0D7"/>
+    <Image id="imgNpCover" x="12" y="10" w="64" h="64" fit="contain" bg="#0B1118" radius="6" visible="false"/>
+    <Label id="lblNpState" x="92" y="8" w="460" h="22" text="재생 중" fontSize="13" fg="#12A0D7"/>
+    <Label id="lblNpTitle" x="92" y="30" w="460" h="30" text="제목" font="bold" fontSize="20"/>
+    <Label id="lblNpTime" x="560" y="30" w="160" h="30" text="0:00 / 0:00" align="right" fontSize="15" fg="#A9B8C6"/>
+    <ProgressBar id="prgNp" x="92" y="66" w="628" h="6"/>
+    <Button id="btnNpOpen" x="736" y="18" w="136" h="48" text="재생 화면" fontSize="16" onClick="nowPlayingClicked"/>
+  </Panel>
+</Screen>

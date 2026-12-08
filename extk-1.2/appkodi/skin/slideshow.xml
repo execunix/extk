@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  appkodi skin: picture slideshow (Kodi: SlideShow.xml). The picture is an <Image> whose
+  resource ("slide") is loaded by appkodi at run time with ExImage (PNG, JPEG, GIF, BMP).
+-->
+<Screen id="slideshow" w="1280" h="720" bg="#000000" title="appkodi - slideshow">
+  <Resources>
+    <Font id="body" file="../../appdemo/res/font/NanumGothic.ttf" default="true"/>
+    <Font id="bold" file="../../appdemo/res/font/NanumGothicBold.ttf"/>
+  </Resources>
+
+  <Image id="imgSlide" x="0" y="0" w="1280" h="720" fit="contain" bg="#000000" visible="false"/>
+  <Label id="lblError" x="0" y="320" w="1280" h="80" text="이미지를 열 수 없습니다" align="center" fontSize="22" fg="#7F92A3" visible="false"/>
+
+  <Panel id="pnlInfo" x="0" y="632" w="1280" h="88" bg="#000000B4">
+    <Label id="lblName" x="32" y="8" w="900" h="40" text="" font="bold" fontSize="22"/>
+    <Label id="lblMeta" x="32" y="48" w="900" h="28" text="" fontSize="15" fg="#A9B8C6"/>
+    <Label id="lblIndex" x="960" y="8" w="288" h="40" text="" align="right" fontSize="20"/>
+    <Label id="lblState" x="960" y="48" w="288" h="28" text="" align="right" fontSize="15" fg="#12A0D7"/>
+  </Panel>
+</Screen>
