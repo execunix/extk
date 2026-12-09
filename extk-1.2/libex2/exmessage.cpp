@@ -126,17 +126,13 @@ ExMsg* ExEmitMessage(int32 message, uint32 wParam, int64 lParam)
     return emref;
 }
 
-ExMsg* ExEmitPtrMsg(int32 message, int32 pt_x, int32 pt_y)
+ExMsg* ExEmitPtrMsg(int32 message, int32 pt_x, int32 pt_y, uint32 pointerModifiers)
 {
-    ExMsg* emref = exMsgList.emitMessage(None, message);
-    if (emref != nullptr) {
-        emref->pt.x = pt_x;
-        emref->pt.y = pt_y;
-        emref->lParam = MAKELPARAM(pt_x, pt_y);
-        emref->time = exWatchDisp->getTickMs();
-    }
-    (void)exWatchDisp->wakeup();
-    return emref;
+    ExMsg event(None, message, pointerModifiers, MAKELPARAM(pt_x, pt_y));
+    event.pt.x = pt_x;
+    event.pt.y = pt_y;
+    event.time = exWatchDisp->getTickMs();
+    return ExEmitMessage(&event);
 }
 
 #ifdef __linux__

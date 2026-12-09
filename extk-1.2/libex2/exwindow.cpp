@@ -138,6 +138,10 @@ bool ExWindow::hideWindow() {
 
 #ifdef __linux__
 bool ExWindow::showWindow(ulong type, int32 x, int32 y) {
+    return showWindow(type, x, y, true);
+}
+
+bool ExWindow::showWindow(ulong type, int32 x, int32 y, bool legacyResize) {
 #ifdef CONF_X11
     ExApp::EnvX11& x11 = ExApp::x11;
 
@@ -145,8 +149,8 @@ bool ExWindow::showWindow(ulong type, int32 x, int32 y) {
     event_mask |= KeyPressMask | KeyReleaseMask;
     event_mask |= ButtonPressMask | ButtonReleaseMask | PointerMotionMask;
     event_mask |= EnterWindowMask | LeaveWindowMask | FocusChangeMask;
-    event_mask |= ExposureMask | ResizeRedirectMask;
-    event_mask |= StructureNotifyMask;
+    event_mask |= ExposureMask | StructureNotifyMask;
+    if (legacyResize) event_mask |= ResizeRedirectMask;
     // event_mask |= SubstructureNotifyMask;
 
     uint64 value_mask = 0;
@@ -198,8 +202,9 @@ bool ExWindow::showWindow(ulong type, int32 x, int32 y) {
     if ((invokeFilter(&cbinfo) & Ex_Break) == 0U) {
         (void)invokeHandler(&cbinfo(Ex_CbHandler));
     }
-    // tbd - send_message(WM_SIZE, area.w, area.h); // layout
-    exMsgList.emitMessage(hwnd, WM_SIZE)->sz = area.u.sz; // layout
+    if (legacyResize) {
+        exMsgList.emitMessage(hwnd, WM_SIZE)->sz = area.u.sz; // initial legacy layout
+    }
     (void)exWatchDisp->wakeup();
     return showWindow();
 }

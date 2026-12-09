@@ -68,6 +68,8 @@ public:
 #endif
 #ifdef __linux__
     bool showWindow(ulong type, int32 x = 0, int32 y = 0);
+    // With legacyResize disabled, the caller follows the WM's ConfigureNotify events.
+    bool showWindow(ulong type, int32 x, int32 y, bool legacyResize);
     bool showWindow(); // XMapWindow(...)
     bool hideWindow(); // XUnmapWindow(...);
 #endif

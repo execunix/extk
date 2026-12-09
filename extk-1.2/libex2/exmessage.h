@@ -199,6 +199,10 @@ constexpr int32 WM_CbRemove         = (WM_APP + 0x3FFD);
 constexpr int32 WM_ExEvEmit         = (WM_APP + 0x3FFE);
 constexpr int32 WM_ExEvWake         = (WM_APP + 0x3FFF);
 
+// Modifier bits in pointer-message wParam, matching Win32 MK_SHIFT/MK_CONTROL.
+constexpr uint32 Ex_PtrModShift = 0x0004U;
+constexpr uint32 Ex_PtrModCtrl  = 0x0008U;
+
 // ExMsg
 //
 struct ExMsg {
@@ -270,7 +274,7 @@ extern ExMsgFifo exMsgList;
 //
 ExMsg* ExEmitMessage(const ExMsg* const em = nullptr);
 ExMsg* ExEmitMessage(int32 message, uint32 wParam, int64 lParam = 0LL);
-ExMsg* ExEmitPtrMsg(int32 message, int32 pt_x, int32 pt_y);
+ExMsg* ExEmitPtrMsg(int32 message, int32 pt_x, int32 pt_y, uint32 pointerModifiers = 0U);
 #ifdef __linux__
 bool PostMessage(HWND hwnd, int32 message, uint32 wparam = 0U, int64 lparam = 0LL);
 #endif // __linux__
