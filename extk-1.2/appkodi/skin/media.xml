@@ -1,37 +1,65 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!--
-  appkodi skin: media browser (Kodi: MyVideoNav.xml / MyMusicNav.xml / MyPics.xml).
-  The same window browses videos, music, pictures or all files.
--->
-<Screen id="media" w="1280" h="720" bg="#0B1118" title="appkodi - media">
+<!-- Shared browser for videos, music, pictures and files. -->
+<Screen id="media" w="1280" h="720" bg="#16191D" title="appkodi - media">
   <Resources>
     <Font id="body" file="../../appdemo/res/font/NanumGothic.ttf" default="true"/>
     <Font id="bold" file="../../appdemo/res/font/NanumGothicBold.ttf"/>
+    <Font id="lcd" file="../../appdemo/res/font/NanumGothicCodingBold.ttf"/>
+    <Font id="navIcons" file="../../freetype-2.10.1/docs/reference/site/assets/fonts/specimen/MaterialIcons-Regular.ttf"/>
   </Resources>
 
-  <Panel id="pnlHeader" x="0" y="0" w="1280" h="72" bg="#131D27">
-    <Label id="lblTitle" x="32" y="0" w="200" h="72" text="음악" font="bold" fontSize="28"/>
-    <Label id="lblPath" x="232" y="0" w="680" h="72" text="~/Music" fontSize="15" fg="#7F92A3"/>
-    <TabBar id="tabSort" x="936" y="16" w="312" h="40" items="이름|날짜|크기" selected="0" fontSize="15" onChange="sortChanged"/>
+  <Panel id="pnlHeader" x="24" y="20" w="1232" h="64" bg="#293139" borderWidth="1" borderColor="#56636F">
+    <Panel x="1" y="1" w="1230" h="2" bg="#73818D"/>
+    <Panel x="1" y="60" w="1230" h="3" bg="#121519"/>
+    <Button id="btnNavHome" x="12" y="9" w="42" h="46" text="&#xE88A;" font="navIcons" fontSize="24" bg="#414B55" fg="#B6EF62"
+            borderWidth="1" borderColor="#77848F" radius="3" onClick="navHomeClicked"/>
+    <Button id="btnNavBack" x="60" y="9" w="42" h="46" text="&#xE5C4;" font="navIcons" fontSize="23" bg="#414B55" fg="#E0E6EB"
+            borderWidth="1" borderColor="#77848F" radius="3" onClick="navBackClicked"/>
+    <Label x="116" y="12" w="132" h="36" text="APPKODI" font="lcd" fontSize="22" fg="#E0E6EB"/>
+    <Panel x="250" y="16" w="1" h="30" bg="#64727F"/>
+    <Label id="lblTitle" x="267" y="10" w="274" h="40" text="음악" font="bold" fontSize="24" fg="#E0E6EB"/>
+    <Label x="973" y="16" w="241" h="30" text="01 / MEDIA BROWSER" align="right" font="lcd" fontSize="15" fg="#A7BFDB"/>
   </Panel>
 
-  <ListBox id="lstItems" x="32" y="92" w="776" h="560" itemHeight="46" fontSize="18" bg="#131D27" radius="8"
-           onClick="itemClicked" onChange="itemChanged"/>
-  <Label id="lblEmpty" x="32" y="92" w="776" h="560" text="" align="center" fontSize="18" fg="#7F92A3"/>
-
-  <!-- information of the selected item -->
-  <Panel id="pnlInfo" x="832" y="92" w="416" h="560" bg="#131D27" radius="8">
-    <Label id="lblGlyph" x="16" y="16" w="384" h="240" text="♪" align="center" fontSize="110" bg="#0B1118" radius="6" fg="#245A75"/>
-    <Image id="imgThumb" x="16" y="16" w="384" h="240" fit="contain" bg="#0B1118" radius="6" visible="false"/>
-    <Label id="lblName" x="16" y="268" w="384" h="36" text="" font="bold" fontSize="20"/>
-    <Label id="lblType" x="16" y="306" w="384" h="28" text="" fontSize="15" fg="#12A0D7"/>
-    <Label id="lblDetail1" x="16" y="338" w="384" h="28" text="" fontSize="15" fg="#A9B8C6"/>
-    <Label id="lblDetail2" x="16" y="366" w="384" h="28" text="" fontSize="15" fg="#A9B8C6"/>
-    <Label id="lblDetail3" x="16" y="394" w="384" h="28" text="" fontSize="15" fg="#A9B8C6"/>
-    <Button id="btnOpen" x="16" y="488" w="186" h="56" text="재생" onClick="openClicked"/>
-    <Button id="btnQueue" x="214" y="488" w="186" h="56" text="대기열 추가" bg="#2A3A48" onClick="queueClicked"/>
+  <Panel x="24" y="100" w="810" h="546" bg="#242B32" borderWidth="1" borderColor="#505C67">
+    <Panel x="1" y="1" w="808" h="2" bg="#626F7B"/>
+    <Label x="16" y="9" w="340" h="29" text="01 / FILE INDEX" font="lcd" fontSize="14" fg="#A7BFDB"/>
+    <Label x="531" y="9" w="263" h="29" text="SORT BY" align="right" font="lcd" fontSize="14" fg="#A4ADB6"/>
+    <Label id="lblPath" x="16" y="44" w="472" h="39" text="~/Music" bg="#0D1710" fg="#B6EF62"
+           borderWidth="1" borderColor="#566B4A" fontSize="16"/>
+    <TabBar id="tabSort" x="502" y="44" w="292" h="39" items="이름|날짜|크기" selected="0" fontSize="15"
+            bg="#39434E" fg="#E0E6EB" borderWidth="1" borderColor="#697783" radius="3" onChange="sortChanged"/>
+    <ListBox id="lstItems" x="16" y="94" w="778" h="388" itemHeight="43" fontSize="18" bg="#151B20" fg="#E0E6EB"
+             borderWidth="1" borderColor="#48545E" onClick="itemClicked" onChange="itemChanged"/>
+    <Label id="lblEmpty" x="17" y="95" w="776" h="386" text="" align="center" fontSize="17" fg="#B8C8D6"/>
+    <Panel x="16" y="494" w="778" h="36" bg="#343E48">
+      <Label x="7" y="0" w="764" h="36" text="↑↓ 항목 선택  ·  Backspace 상위 폴더  ·  ◀▶ 정렬" fontSize="14" fg="#D5DCE2"/>
+    </Panel>
   </Panel>
 
-  <Label id="lblNowPlaying" x="32" y="664" w="600" h="44" text="" fontSize="15" fg="#12A0D7"/>
-  <Label id="lblHint" x="640" y="664" w="608" h="44" text="Enter 열기 · Backspace 상위 폴더 · ◀▶ 정렬 · Q 대기열" align="right" fontSize="14" fg="#7F92A3"/>
+  <Panel id="pnlInfo" x="850" y="100" w="406" h="546" bg="#242B32" borderWidth="1" borderColor="#505C67">
+    <Panel x="1" y="1" w="404" h="2" bg="#626F7B"/>
+    <Label x="16" y="9" w="374" h="29" text="02 / SELECTION" font="lcd" fontSize="14" fg="#A7BFDB"/>
+    <Panel x="16" y="44" w="374" h="226" bg="#10151A" borderWidth="1" borderColor="#48545E"/>
+    <Label id="lblGlyph" x="17" y="45" w="372" h="224" text="♪" align="center" font="bold" fontSize="91" fg="#8AA9CD"/>
+    <Image id="imgThumb" x="17" y="45" w="372" h="224" fit="contain" bg="#10151A" visible="false"/>
+    <Label id="lblName" x="16" y="280" w="374" h="36" text="" font="bold" fontSize="21" fg="#E0E6EB"/>
+    <Label id="lblType" x="16" y="318" w="374" h="28" text="" fontSize="15" fg="#B6EF62"/>
+    <Panel x="16" y="351" w="374" h="1" bg="#4B5660"/>
+    <Label id="lblDetail1" x="16" y="361" w="374" h="28" text="" fontSize="15" fg="#B8C8D6"/>
+    <Label id="lblDetail2" x="16" y="389" w="374" h="28" text="" fontSize="15" fg="#B8C8D6"/>
+    <Label id="lblDetail3" x="16" y="417" w="374" h="28" text="" fontSize="15" fg="#B8C8D6"/>
+    <Panel x="16" y="462" w="374" h="68" bg="#14181C" borderWidth="1" borderColor="#39434C"/>
+    <Button id="btnOpen" x="23" y="469" w="175" h="53" text="열기" font="bold" fontSize="17" fg="#111A0B" bg="#B6EF62"
+            borderWidth="1" borderColor="#DEF8B7" radius="3" onClick="openClicked"/>
+    <Button id="btnQueue" x="208" y="469" w="175" h="53" text="대기열 추가" fontSize="16" fg="#E0E6EB" bg="#414B55"
+            borderWidth="1" borderColor="#77848F" radius="3" onClick="queueClicked"/>
+  </Panel>
+
+  <Panel x="24" y="660" w="1232" h="40" bg="#252C34" borderWidth="1" borderColor="#4B5660">
+    <Label x="12" y="1" w="126" h="38" text="MEDIA / 01" font="lcd" fontSize="13" fg="#A7BFDB"/>
+    <Label id="lblNowPlaying" x="145" y="1" w="661" h="38" text="" fontSize="15" fg="#B6EF62"/>
+    <Label id="lblHint" x="822" y="1" w="392" h="38" text="Enter 열기   ·   Q 대기열   ·   Esc 뒤로"
+           align="right" fontSize="15" fg="#D5DCE2"/>
+  </Panel>
 </Screen>

@@ -20,11 +20,13 @@
 //   hidden=0                 show hidden files
 //   repeat=0 / shuffle=0     playlist modes
 //   sort=0                   0 name, 1 date, 2 size
+//   theme=night              night | day
 //   source.video=~/Videos;/media/usb/movies     sources, ';' separated
 //   source.music=~/Music
 //   source.pictures=~/Pictures
 //
 enum class PlayerChoice : int { Auto = 0, Mpv, Ffplay, GStreamer, Custom, Max };
+enum class SkinTheme { Night, Day };
 
 struct Settings {
     std::string  path;                 // ini file
@@ -36,6 +38,7 @@ struct Settings {
     bool         repeat = false;
     bool         shuffle = false;
     SortMode     sort = SortMode::Name;
+    SkinTheme    theme = SkinTheme::Night;
     std::vector<std::string> sources[3]; // MediaKind::Video, Music, Pictures (absolute)
 
     void setDefaults();

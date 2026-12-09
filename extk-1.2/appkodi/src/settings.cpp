@@ -73,6 +73,7 @@ void Settings::setDefaults() {
     repeat = false;
     shuffle = false;
     sort = SortMode::Name;
+    theme = SkinTheme::Night;
     sources[0] = { Library::expandHome("~/Videos") };
     sources[1] = { Library::expandHome("~/Music") };
     sources[2] = { Library::expandHome("~/Pictures") };
@@ -117,6 +118,9 @@ bool Settings::load(const std::string& file) {
             shuffle = clampInt(v, 0, 1, 0) != 0;
         } else if (k == "sort") {
             sort = static_cast<SortMode>(clampInt(v, 0, 2, 0));
+        } else if (k == "theme") {
+            if (v == "night") theme = SkinTheme::Night;
+            else if (v == "day") theme = SkinTheme::Day;
         } else {
             for (int i = 0; i < 3; ++i) {
                 if (k == kSourceKeys[i]) {
@@ -146,7 +150,8 @@ bool Settings::save(std::string& err) const {
         << "hidden=" << (showHidden ? 1 : 0) << "\n"
         << "repeat=" << (repeat ? 1 : 0) << "\n"
         << "shuffle=" << (shuffle ? 1 : 0) << "\n"
-        << "sort=" << static_cast<int>(sort) << "\n";
+        << "sort=" << static_cast<int>(sort) << "\n"
+        << "theme=" << (theme == SkinTheme::Day ? "day" : "night") << "\n";
     for (int i = 0; i < 3; ++i) {
         out << kSourceKeys[i] << "=";
         for (size_t j = 0; j < sources[i].size(); ++j) {

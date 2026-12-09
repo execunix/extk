@@ -1,53 +1,94 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!--
-  appkodi skin: settings (Kodi: SettingsCategory.xml). Rows are navigated with the keyboard:
-  pnlFocus is moved over the focused row by appkodi.
--->
-<Screen id="settings" w="1280" h="720" bg="#0B1118" title="appkodi - settings">
+<!-- SettingsWindow positions pnlFocus at y = 8 + 72 * row within pnlRows. -->
+<Screen id="settings" w="1280" h="720" bg="#16191D" title="appkodi - settings">
   <Resources>
     <Font id="body" file="../../appdemo/res/font/NanumGothic.ttf" default="true"/>
     <Font id="bold" file="../../appdemo/res/font/NanumGothicBold.ttf"/>
+    <Font id="lcd" file="../../appdemo/res/font/NanumGothicCodingBold.ttf"/>
+    <Font id="navIcons" file="../../freetype-2.10.1/docs/reference/site/assets/fonts/specimen/MaterialIcons-Regular.ttf"/>
   </Resources>
 
-  <Panel id="pnlHeader" x="0" y="0" w="1280" h="72" bg="#131D27">
-    <Label id="lblTitle" x="32" y="0" w="200" h="72" text="설정" font="bold" fontSize="28"/>
-    <Label id="lblConfig" x="232" y="0" w="1016" h="72" text="~/.config/appkodi/appkodi.ini" fontSize="15" fg="#7F92A3"/>
+  <Panel id="pnlHeader" x="24" y="20" w="1232" h="64" bg="#293139" borderWidth="1" borderColor="#56636F">
+    <Panel x="1" y="1" w="1230" h="2" bg="#73818D"/>
+    <Panel x="1" y="60" w="1230" h="3" bg="#121519"/>
+    <Button id="btnNavHome" x="12" y="9" w="42" h="46" text="&#xE88A;" font="navIcons" fontSize="24" bg="#414B55" fg="#B6EF62"
+            borderWidth="1" borderColor="#77848F" radius="3" onClick="navHomeClicked"/>
+    <Button id="btnNavBack" x="60" y="9" w="42" h="46" text="&#xE5C4;" font="navIcons" fontSize="23" bg="#414B55" fg="#E0E6EB"
+            borderWidth="1" borderColor="#77848F" radius="3" onClick="navBackClicked"/>
+    <Label x="116" y="12" w="132" h="36" text="APPKODI" font="lcd" fontSize="22" fg="#E0E6EB"/>
+    <Panel x="250" y="16" w="1" h="30" bg="#64727F"/>
+    <Label id="lblTitle" x="267" y="10" w="274" h="40" text="설정" font="bold" fontSize="24" fg="#E0E6EB"/>
+    <Label x="973" y="16" w="241" h="30" text="03 / CONTROL PANEL" align="right" font="lcd" fontSize="15" fg="#A7BFDB"/>
   </Panel>
 
-  <Panel id="pnlRows" x="200" y="96" w="880" h="448" bg="#131D27" radius="10">
-    <Panel id="pnlFocus" x="8" y="8" w="864" h="64" bg="#12A0D733" radius="6"/>
+  <Panel x="24" y="100" w="880" h="36" bg="#293139" borderWidth="1" borderColor="#505C67">
+    <Panel x="1" y="1" w="878" h="2" bg="#626F7B"/>
+    <Label x="15" y="2" w="210" h="32" text="01 / PREFERENCES" font="lcd" fontSize="14" fg="#A7BFDB"/>
+    <Label x="235" y="2" w="83" h="32" text="CONFIG" font="lcd" fontSize="13" fg="#A7BFDB"/>
+    <Label id="lblConfig" x="316" y="2" w="548" h="32" text="~/.config/appkodi/appkodi.ini" fontSize="14" fg="#D5DCE2"/>
+  </Panel>
+  <Panel id="pnlRows" x="24" y="136" w="880" h="510" bg="#242B32" borderWidth="1" borderColor="#505C67">
+    <Panel x="10" y="75" w="860" h="1" bg="#3E4A54"/>
+    <Panel x="10" y="147" w="860" h="1" bg="#3E4A54"/>
+    <Panel x="10" y="219" w="860" h="1" bg="#3E4A54"/>
+    <Panel x="10" y="291" w="860" h="1" bg="#3E4A54"/>
+    <Panel x="10" y="363" w="860" h="1" bg="#3E4A54"/>
+    <Panel x="10" y="435" w="860" h="1" bg="#3E4A54"/>
+    <Panel id="pnlFocus" x="8" y="8" w="864" h="64" bg="#B6EF621F" borderWidth="1" borderColor="#B6EF62">
+      <Panel x="1" y="1" w="4" h="62" bg="#B6EF62"/>
+    </Panel>
 
-    <Label x="24" y="8" w="400" h="36" text="플레이어" fontSize="20"/>
-    <Label id="lblPlayerInfo" x="24" y="42" w="440" h="24" text="" fontSize="13" fg="#7F92A3"/>
+    <Label x="24" y="8" w="400" h="36" text="플레이어" font="bold" fontSize="20" fg="#E0E6EB"/>
+    <Label id="lblPlayerInfo" x="24" y="42" w="445" h="24" text="" fontSize="14" fg="#B8C8D6"/>
     <ComboBox id="cmbPlayer" x="480" y="16" w="376" h="48" items="자동|mpv|ffplay|GStreamer|사용자 지정" selected="0"
-              onChange="playerChanged"/>
+              fontSize="17" bg="#1A2229" fg="#E0E6EB" borderWidth="1" borderColor="#697783" radius="3" onChange="playerChanged"/>
 
-    <Label x="24" y="80" w="400" h="64" text="음량" fontSize="20"/>
-    <Slider id="sldVolume" x="480" y="96" w="290" h="32" min="0" max="100" value="80" onChange="volumeChanged"/>
-    <Label id="lblVolume" x="780" y="80" w="76" h="64" text="80" align="right" fontSize="20"/>
+    <Label x="24" y="80" w="400" h="64" text="음량" font="bold" fontSize="20" fg="#E0E6EB"/>
+    <Slider id="sldVolume" x="480" y="96" w="290" h="32" min="0" max="100" value="80" fg="#B6EF62" onChange="volumeChanged"/>
+    <Label id="lblVolume" x="780" y="94" w="76" h="36" text="80" align="center" font="lcd" fontSize="21"
+           bg="#0D1710" fg="#B6EF62" borderWidth="1" borderColor="#566B4A"/>
 
-    <Label x="24" y="152" w="400" h="64" text="슬라이드쇼 간격" fontSize="20"/>
-    <SpinBox id="spnSlide" x="636" y="160" w="220" h="48" min="1" max="60" value="5" suffix=" 초" onChange="slideChanged"/>
+    <Label x="24" y="152" w="400" h="64" text="슬라이드쇼 간격" font="bold" fontSize="20" fg="#E0E6EB"/>
+    <SpinBox id="spnSlide" x="636" y="160" w="220" h="48" min="1" max="60" value="5" suffix=" 초"
+             fontSize="17" bg="#1A2229" fg="#E0E6EB" borderWidth="1" borderColor="#697783" radius="3" onChange="slideChanged"/>
 
-    <Label x="24" y="224" w="400" h="64" text="숨김 파일 표시" fontSize="20"/>
+    <Label x="24" y="224" w="400" h="64" text="숨김 파일 표시" font="bold" fontSize="20" fg="#E0E6EB"/>
     <Switch id="swHidden" x="796" y="242" w="60" h="28" onChange="hiddenChanged"/>
 
-    <Label x="24" y="296" w="400" h="64" text="반복 재생" fontSize="20"/>
+    <Label x="24" y="296" w="400" h="64" text="반복 재생" font="bold" fontSize="20" fg="#E0E6EB"/>
     <Switch id="swRepeat" x="796" y="314" w="60" h="28" onChange="repeatChanged"/>
 
-    <Label x="24" y="368" w="400" h="64" text="셔플 재생" fontSize="20"/>
+    <Label x="24" y="368" w="400" h="64" text="셔플 재생" font="bold" fontSize="20" fg="#E0E6EB"/>
     <Switch id="swShuffle" x="796" y="386" w="60" h="28" onChange="shuffleChanged"/>
+
+    <Label x="24" y="440" w="400" h="64" text="화면 테마" font="bold" fontSize="20" fg="#E0E6EB"/>
+    <Label id="lblTheme" x="648" y="440" w="131" h="64" text="야간" align="right" font="bold" fontSize="17" fg="#E0E6EB"/>
+    <Switch id="swTheme" x="796" y="458" w="60" h="28" onChange="themeChanged"/>
   </Panel>
 
-  <Panel id="pnlSources" x="200" y="560" w="620" h="120" bg="#131D27" radius="10">
-    <Label x="20" y="8" w="300" h="28" text="미디어 소스" font="bold" fontSize="16"/>
-    <Label id="lblSrcVideo" x="20" y="38" w="580" h="24" text="" fontSize="14" fg="#A9B8C6"/>
-    <Label id="lblSrcMusic" x="20" y="62" w="580" h="24" text="" fontSize="14" fg="#A9B8C6"/>
-    <Label id="lblSrcPictures" x="20" y="86" w="580" h="24" text="" fontSize="14" fg="#A9B8C6"/>
+  <Panel id="pnlSources" x="920" y="100" w="336" h="262" bg="#242B32" borderWidth="1" borderColor="#505C67">
+    <Panel x="1" y="1" w="334" h="2" bg="#626F7B"/>
+    <Label x="16" y="9" w="304" h="29" text="02 / MEDIA SOURCES" font="lcd" fontSize="14" fg="#A7BFDB"/>
+    <Label x="16" y="46" w="304" h="40" text="미디어 소스" font="bold" fontSize="23" fg="#E0E6EB"/>
+    <Panel x="16" y="95" w="304" h="109" bg="#151B20" borderWidth="1" borderColor="#48545E"/>
+    <Label id="lblSrcVideo" x="24" y="101" w="288" h="31" text="동영상   ~/Videos" fontSize="14" fg="#B8C8D6"/>
+    <Label id="lblSrcMusic" x="24" y="133" w="288" h="31" text="음악   ~/Music" fontSize="14" fg="#B8C8D6"/>
+    <Label id="lblSrcPictures" x="24" y="165" w="288" h="31" text="사진   ~/Pictures" fontSize="14" fg="#B8C8D6"/>
+    <Label x="16" y="211" w="304" h="34" text="소스 경로는 설정 파일에서 편집합니다" fontSize="14" fg="#A4ADB6"/>
   </Panel>
-  <Button id="btnRescan" x="836" y="560" w="244" h="54" text="라이브러리 다시 읽기" fontSize="16" bg="#2A3A48" onClick="rescanClicked"/>
-  <Button id="btnDefaults" x="836" y="626" w="244" h="54" text="기본값으로" fontSize="16" bg="#2A3A48" onClick="defaultsClicked"/>
+  <Panel x="920" y="376" w="336" h="270" bg="#242B32" borderWidth="1" borderColor="#505C67">
+    <Panel x="1" y="1" w="334" h="2" bg="#626F7B"/>
+    <Label x="16" y="9" w="304" h="29" text="03 / MAINTENANCE" font="lcd" fontSize="14" fg="#A7BFDB"/>
+    <Label x="16" y="45" w="304" h="36" text="라이브러리 관리" font="bold" fontSize="22" fg="#E0E6EB"/>
+  </Panel>
+  <Button id="btnRescan" x="936" y="472" w="304" h="62" text="라이브러리 다시 읽기 [R]" font="bold" fontSize="17" fg="#E0E6EB"
+          bg="#414B55" borderWidth="1" borderColor="#77848F" radius="3" onClick="rescanClicked"/>
+  <Button id="btnDefaults" x="936" y="546" w="304" h="62" text="기본값으로 [D]" fontSize="17" fg="#E0E6EB"
+          bg="#414B55" borderWidth="1" borderColor="#77848F" radius="3" onClick="defaultsClicked"/>
 
-  <Label id="lblHint" x="200" y="688" w="880" h="28" text="↑↓ 항목 · ◀▶ 값 변경 · Enter 전환 · Esc 뒤로 · 소스 경로는 설정 파일에서 편집합니다"
-         fontSize="13" fg="#7F92A3"/>
+  <Panel x="24" y="660" w="1232" h="40" bg="#252C34" borderWidth="1" borderColor="#4B5660">
+    <Label x="12" y="1" w="138" h="38" text="SETUP / 03" font="lcd" fontSize="13" fg="#A7BFDB"/>
+    <Label id="lblHint" x="159" y="1" w="1055" h="38" text="↑↓ 항목 선택   ·   ◀▶ 값 변경   ·   Enter 전환 / 실행   ·   Esc 뒤로"
+           align="right" fontSize="15" fg="#D5DCE2"/>
+  </Panel>
 </Screen>

@@ -87,6 +87,10 @@ def main():
             os.utime(p, (now - age * 3600, now - age * 3600))
         hue = (40, 160, 220) if album == "Night Drive" else (230, 150, 60)
         picture(os.path.join(d, "cover.png"), 300, 300, (10, 20, 40), hue, 9)
+        if album == "Night Drive":
+            p = os.path.join(d, ".hidden.wav")
+            write_wav(p, 440.0, 0.1)
+            os.utime(p, (now - 24 * 3600, now - 24 * 3600))
 
     sets = {"Travel 2026": [("Jeju Sunrise", (250, 140, 60), (40, 30, 90)),
                             ("Busan Harbor", (30, 90, 160), (200, 230, 250)),

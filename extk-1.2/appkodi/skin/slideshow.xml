@@ -1,21 +1,36 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!--
-  appkodi skin: picture slideshow (Kodi: SlideShow.xml). The picture is an <Image> whose
-  resource ("slide") is loaded by appkodi at run time with ExImage (PNG, JPEG, GIF, BMP).
--->
-<Screen id="slideshow" w="1280" h="720" bg="#000000" title="appkodi - slideshow">
+<!-- I or Enter hides the picture metadata; the compact navigation stays available. -->
+<Screen id="slideshow" w="1280" h="720" bg="#0C0E10" title="appkodi - slideshow">
   <Resources>
     <Font id="body" file="../../appdemo/res/font/NanumGothic.ttf" default="true"/>
     <Font id="bold" file="../../appdemo/res/font/NanumGothicBold.ttf"/>
+    <Font id="lcd" file="../../appdemo/res/font/NanumGothicCodingBold.ttf"/>
+    <Font id="navIcons" file="../../freetype-2.10.1/docs/reference/site/assets/fonts/specimen/MaterialIcons-Regular.ttf"/>
   </Resources>
 
-  <Image id="imgSlide" x="0" y="0" w="1280" h="720" fit="contain" bg="#000000" visible="false"/>
-  <Label id="lblError" x="0" y="320" w="1280" h="80" text="이미지를 열 수 없습니다" align="center" fontSize="22" fg="#7F92A3" visible="false"/>
+  <Image id="imgSlide" x="0" y="0" w="1280" h="720" fit="contain" bg="#0C0E10" visible="false"/>
+  <Label id="lblError" x="340" y="316" w="600" h="88" text="이미지를 열 수 없습니다" align="center" font="bold" fontSize="22"
+         bg="#242B32" fg="#E0E6EB" borderWidth="1" borderColor="#56636F" visible="false"/>
 
-  <Panel id="pnlInfo" x="0" y="632" w="1280" h="88" bg="#000000B4">
-    <Label id="lblName" x="32" y="8" w="900" h="40" text="" font="bold" fontSize="22"/>
-    <Label id="lblMeta" x="32" y="48" w="900" h="28" text="" fontSize="15" fg="#A9B8C6"/>
-    <Label id="lblIndex" x="960" y="8" w="288" h="40" text="" align="right" fontSize="20"/>
-    <Label id="lblState" x="960" y="48" w="288" h="28" text="" align="right" fontSize="15" fg="#12A0D7"/>
+  <Panel x="24" y="20" w="114" h="64" bg="#242B32F4" borderWidth="1" borderColor="#64727F">
+    <Panel x="1" y="1" w="112" h="2" bg="#73818D"/>
+    <Button id="btnNavHome" x="12" y="9" w="42" h="46" text="&#xE88A;" font="navIcons" fontSize="24" bg="#414B55" fg="#B6EF62"
+            borderWidth="1" borderColor="#77848F" radius="3" onClick="navHomeClicked"/>
+    <Button id="btnNavBack" x="60" y="9" w="42" h="46" text="&#xE5C4;" font="navIcons" fontSize="23" bg="#414B55" fg="#E0E6EB"
+            borderWidth="1" borderColor="#77848F" radius="3" onClick="navBackClicked"/>
+  </Panel>
+
+  <Panel id="pnlInfo" x="24" y="565" w="1232" h="135" bg="#242B32F4" borderWidth="1" borderColor="#64727F">
+    <Panel x="1" y="1" w="1230" h="2" bg="#73818D"/>
+    <Label x="13" y="8" w="220" h="24" text="APPKODI / 04" font="lcd" fontSize="14" fg="#A7BFDB"/>
+    <Panel x="13" y="35" w="841" h="1" bg="#4B5660"/>
+    <Label id="lblName" x="13" y="40" w="841" h="43" text="" font="bold" fontSize="24" fg="#E0E6EB"/>
+    <Label id="lblMeta" x="13" y="81" w="841" h="35" text="" fontSize="15" fg="#B8C8D6"/>
+    <Panel x="874" y="11" w="341" h="70" bg="#0D1710" borderWidth="1" borderColor="#566B4A">
+      <Panel x="13" y="18" w="6" h="6" bg="#B6EF62"/>
+      <Label id="lblState" x="24" y="6" w="191" h="31" text="" fontSize="15" fg="#B6EF62"/>
+      <Label id="lblIndex" x="164" y="32" w="163" h="27" text="" align="right" font="lcd" fontSize="22" fg="#DEF8B7"/>
+    </Panel>
+    <Label x="860" y="90" w="355" h="29" text="◀▶ 사진   ·   I 정보   ·   Esc 뒤로" align="right" fontSize="15" fg="#D5DCE2"/>
   </Panel>
 </Screen>

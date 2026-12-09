@@ -46,8 +46,8 @@ const char* const kVideoExt[] = { "mp4", "m4v", "mkv", "avi", "mov", "webm", "mp
                                   "wmv", "flv", "ogv", "3gp", "vob", nullptr };
 const char* const kMusicExt[] = { "mp3", "flac", "wav", "ogg", "oga", "m4a", "aac", "opus", "wma", "ape",
                                   "aiff", "mka", nullptr };
-// formats ExImage decodes (libex2 eximage: bmp, gif, jpg, png)
-const char* const kPictureExt[] = { "jpg", "jpeg", "png", "gif", "bmp", nullptr };
+// Linux ExImage has PNG, baseline JPEG and BMP decoders, but no GIF decoder.
+const char* const kPictureExt[] = { "jpg", "jpeg", "png", "bmp", nullptr };
 
 std::string joinPath(const std::string& dir, const std::string& name) {
     if (dir.empty() || dir.back() == '/') {
@@ -66,17 +66,16 @@ bool naturalLess(const std::string& a, const std::string& b) {
             size_t ie = i, je = j;
             while (ie < a.size() && isdigit(static_cast<unsigned char>(a[ie]))) ++ie;
             while (je < b.size() && isdigit(static_cast<unsigned char>(b[je]))) ++je;
-            const std::string na = a.substr(i, ie - i);
-            const std::string nb = b.substr(j, je - j);
-            const size_t za = na.find_first_not_of('0');
-            const size_t zb = nb.find_first_not_of('0');
-            const std::string ta = (za == std::string::npos) ? std::string() : na.substr(za);
-            const std::string tb = (zb == std::string::npos) ? std::string() : nb.substr(zb);
-            if (ta.size() != tb.size()) {
-                return ta.size() < tb.size();
+            size_t az = i, bz = j;
+            while (az < ie && a[az] == '0') ++az;
+            while (bz < je && b[bz] == '0') ++bz;
+            const size_t alen = ie - az, blen = je - bz;
+            if (alen != blen) {
+                return alen < blen;
             }
-            if (ta != tb) {
-                return ta < tb;
+            const int cmp = a.compare(az, alen, b, bz, blen);
+            if (cmp != 0) {
+                return cmp < 0;
             }
             i = ie;
             j = je;
@@ -143,6 +142,9 @@ void walk(const std::string& dir, MediaKind kind, bool showHidden, int depth, si
     }
     closedir(d);
     for (const std::string& s : subdirs) {
+        if (budget == 0U) {
+            break;
+        }
         walk(s, kind, showHidden, depth - 1, budget, out);
     }
 }
@@ -254,15 +256,21 @@ void sort(std::vector<MediaEntry>& items, SortMode mode) {
 std::vector<MediaEntry> recent(const std::vector<std::string>& roots, MediaKind kind, bool showHidden,
                                size_t max) {
     std::vector<MediaEntry> all;
+    if (max == 0U) {
+        return all;
+    }
     for (const std::string& r : roots) {
         size_t budget = 5000U; // directory entries per source
         walk(r, kind, showHidden, 4, budget, all);
     }
-    std::sort(all.begin(), all.end(), [](const MediaEntry& a, const MediaEntry& b) {
+    const auto newestFirst = [](const MediaEntry& a, const MediaEntry& b) {
         return (a.mtime != b.mtime) ? (a.mtime > b.mtime) : naturalLess(a.name, b.name);
-    });
+    };
     if (all.size() > max) {
+        std::partial_sort(all.begin(), all.begin() + max, all.end(), newestFirst);
         all.resize(max);
+    } else {
+        std::sort(all.begin(), all.end(), newestFirst);
     }
     return all;
 }

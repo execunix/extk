@@ -95,7 +95,9 @@ $(TESTBIN): test/selftest.cpp $(filter-out $(OBJDIR)/src/main.o,$(CXXOBJS)) $(AL
 	$(CXX) $(CXXFLAGS) $^ $(LDFLAGS) -o $@
 
 test: snapshot $(TESTBIN)
-	$(TESTBIN) skin $(OBJDIR)/snapshot/appkodi.ini $(OBJDIR)/test/selftest.png
+	cp $(OBJDIR)/snapshot/appkodi.ini $(OBJDIR)/test/appkodi.ini
+	$(TESTBIN) skin $(OBJDIR)/test/appkodi.ini $(OBJDIR)/test/selftest.png
+	python3 test/check_cli.py $(TARGET) skin $(OBJDIR)/snapshot/appkodi.ini $(OBJDIR)/test
 
 .PHONY: all strip clean release install snapshot test
 

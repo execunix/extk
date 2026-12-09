@@ -28,6 +28,17 @@
 
 enum class WinId : int { Home = 0, Media, NowPlaying, Slideshow, Settings, Max };
 
+struct SettingsChange {
+    bool player;
+    bool volume;
+    bool slideshow;
+    bool visibility;
+    bool playback;
+    bool sort;
+    bool sources;
+    bool theme;
+};
+
 class App;
 
 class GuiWindow {
@@ -41,25 +52,28 @@ public:
     WinId id() const { return wid; }
     const char* skinFile() const { return skin; }
 
-    virtual void onInit() {}                 // document loaded: look up widgets, bind handlers
+    virtual void onInit() {}                 // record widget and event requirements; do not dereference them
+    virtual void onReady() {}                // every skin contract is valid; initialize live behavior
     virtual void onActivate() {}             // about to be shown
     virtual void onDeactivate() {}           // hidden
     virtual bool onKey(const EtKey& key) { return false; }
     virtual bool onWheel(int32 rows) { return false; } // rows > 0: down
     virtual void onTick() {}                 // every 500 ms while shown
     virtual void onPlayerChanged() {}        // also while hidden
-    virtual void onSettingsChanged() {}
+    virtual void onSettingsChanged(const SettingsChange&) {}
 
 protected:
-    // Required widget: a missing id is recorded and reported by App::init (skin error).
+    // Record all missing or mistyped widgets before using any of them.
     template <typename T> T* req(const char* wid) {
         T* w = doc.get<T>(wid);
         if (w == nullptr) {
-            missing.push_back(std::string(wid) + " (" + T::klass.tag + ")");
+            const EtWidget* actual = doc.find(wid);
+            missing.push_back(std::string(wid) + " (expected " + T::klass.tag +
+                              (actual != nullptr ? std::string(", found ") + actual->uiClass()->tag : "") + ")");
         }
         return w;
     }
-    void bind(const char* handler, EtWidget::Handler fn);
+    void bind(const char* id, EtEvent event, const char* handler, EtWidget::Handler fn);
 
     App& app;
     EtDoc doc;
@@ -67,6 +81,12 @@ protected:
     const char* skin;
     std::vector<std::string> missing;
     friend class App;
+
+private:
+    void bindNavigation();
+    void prepareNavigation();
+    EtButton* navHome = nullptr;
+    EtButton* navBack = nullptr;
 };
 
 // helpers shared by the windows
@@ -93,19 +113,25 @@ public:
     ~App();
 
     bool init(const std::string& skinDir, const std::string& configFile, bool dryRun, std::string& err);
+    bool checkSkin(const std::string& skinDir, std::string& err); // no settings, playback or media scan
     void shutdown();
 
     // window stack
     void activate(WinId id);
+    void goHome();
     void back();
     WinId active() const { return stack.empty() ? WinId::Home : stack.back(); }
+    bool canGoBack() const { return stack.size() > 1U; }
 
     // input from EtHost
     bool onKey(const EtKey& key);
     bool onButton(int button, int32 x, int32 y);
 
     void notify(const std::string& title, const std::string& msg = std::string()); // Kodi-style toast
-    void settingsChanged();   // save and tell every window
+    bool settingsChanged();   // save and notify each window of only what changed
+    bool hasDayTheme() const { return !dayPalette.empty(); }
+    uint32 themeColor(uint32 nightColor) const; // resolve an authored ARGB swatch, preserving alpha
+    void reloadLibrary();
     void changeVolume(int32 delta);
     void quit();
 
@@ -129,11 +155,25 @@ private:
     uint32 onTickTimer(ExTimer* timer, ExCbInfo* cbinfo);
     uint32 onToastTimer(ExTimer* timer, ExCbInfo* cbinfo);
     void dispatchPlayer();
+    bool loadDayPalette(const std::string& dir, std::string& err);
+    bool loadSkin(const std::string& dir, std::string& err);
+    void captureSkinColors(EtWidget& widget);
+    void applyTheme();
     bool render(const std::string& file);
+
+    struct SkinColors {
+        EtWidget* widget;
+        uint32 bg;
+        uint32 fg;
+        uint32 border;
+    };
 
     std::unique_ptr<GuiWindow> windows[static_cast<int>(WinId::Max)];
     std::vector<WinId> stack;
     std::map<std::string, std::string> imageFiles; // resource id -> loaded file
+    std::map<uint32, uint32> dayPalette;           // authored RGB -> Day RGB
+    std::vector<SkinColors> skinColors;
+    Settings displayedSettings; // compare UI settings changes without refreshing unrelated windows
     EtPanel* toast;
     EtLabel* toastTitle;
     EtLabel* toastMsg;

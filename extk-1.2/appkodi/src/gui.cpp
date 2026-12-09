@@ -9,9 +9,25 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
-#include <functional>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <sstream>
 
-#include <sys/stat.h>
+namespace {
+
+constexpr uint32 kRgbMask = 0xFFFFFFU;
+
+bool paletteRgb(const std::string& token, uint32& rgb) {
+    uint32 color;
+    if (token.size() != 7U || token.front() != '#' || !etParseColor(token, color)) {
+        return false;
+    }
+    rgb = color & kRgbMask;
+    return true;
+}
+
+} // namespace
 
 // GuiWindow
 //
@@ -27,12 +43,14 @@ bool GuiWindow::load(const std::string& skinDir, ExWidget* parent, std::string& 
         return false;
     }
     doc.screen()->setVisible(false);
+    bindNavigation();
     onInit();
     return true;
 }
 
 void GuiWindow::show(bool on) {
     if (doc.screen() != nullptr) {
+        if (navBack != nullptr) navBack->setVisible(on && app.canGoBack());
         doc.screen()->setVisible(on);
     }
 }
@@ -41,10 +59,36 @@ bool GuiWindow::isShown() const {
     return doc.screen() != nullptr && doc.screen()->getVisible();
 }
 
-void GuiWindow::bind(const char* handler, EtWidget::Handler fn) {
-    if (doc.bind(handler, std::move(fn)) == 0) {
-        missing.push_back(std::string("handler ") + handler);
+void GuiWindow::bind(const char* id, EtEvent event, const char* handler, EtWidget::Handler fn) {
+    EtWidget* widget = doc.find(id);
+    if (widget == nullptr || widget->getHandlerName(event) != handler) {
+        missing.push_back(std::string(id) + "." + etEventAttr(event) + "=\"" + handler + "\"");
+    } else {
+        widget->on(event, std::move(fn));
     }
+}
+
+void GuiWindow::bindNavigation() {
+    // Existing custom layouts can omit header navigation. If one button is present,
+    // validate both, including their handlers, before enabling the screen.
+    if (doc.find("btnNavHome") == nullptr && doc.find("btnNavBack") == nullptr) return;
+    navHome = req<EtButton>("btnNavHome");
+    navBack = req<EtButton>("btnNavBack");
+    bind("btnNavHome", EtEvent::Click, "navHomeClicked", [this](EtWidget&, int32) { app.goHome(); });
+    bind("btnNavBack", EtEvent::Click, "navBackClicked", [this](EtWidget&, int32) { app.back(); });
+}
+
+void GuiWindow::prepareNavigation() {
+    if (EtRes::get().hasFont("navIcons")) return;
+    // For deployed skins without the optional icon font, use standard text labels.
+    const auto fallback = [](EtButton* button, const char* text) {
+        if (button == nullptr || button->getFont() != "navIcons") return;
+        button->setFont("bold");
+        button->setFontSize(18);
+        button->setText(text);
+    };
+    fallback(navHome, "홈");
+    fallback(navBack, "←");
 }
 
 // Gui helpers
@@ -209,25 +253,89 @@ SettingsWindow& App::settingsWin() {
     return *static_cast<SettingsWindow*>(windows[static_cast<int>(WinId::Settings)].get());
 }
 
-bool App::init(const std::string& dir, const std::string& configFile, bool dryRun, std::string& err) {
-    skinDir = dir;
-    if (!settings.load(configFile)) {
-        std::string e;
-        (void)settings.save(e); // first run: write the defaults so they can be edited
+bool App::loadDayPalette(const std::string& dir, std::string& err) {
+    const std::string path = etJoinPath(dir, "day.palette");
+    std::error_code ec;
+    dayPalette.clear();
+    if (!std::filesystem::exists(path, ec) && !ec) {
+        return true; // custom skins can omit Day and keep their authored appearance
     }
+    std::ifstream input(path);
+    if (!input) {
+        err = "cannot read Day palette " + path;
+        return false;
+    }
+    size_t lineNo = 0;
+    for (std::string line; std::getline(input, line);) {
+        ++lineNo;
+        const size_t comment = line.find(';');
+        if (comment != std::string::npos) line.resize(comment);
+        std::istringstream words(line);
+        std::string from, to, extra;
+        if (!(words >> from)) continue;
+        uint32 night, day;
+        if (!(words >> to) || (words >> extra) || !paletteRgb(from, night) || !paletteRgb(to, day)) {
+            err = path + ":" + std::to_string(lineNo) + ": expected #RRGGBB #RRGGBB (Night, Day)";
+            return false;
+        }
+        if (!dayPalette.emplace(night, day).second) {
+            err = path + ":" + std::to_string(lineNo) + ": duplicate Night swatch " + from;
+            return false;
+        }
+    }
+    if (input.bad() || dayPalette.empty()) {
+        err = "cannot read any Day swatches from " + path;
+        return false;
+    }
+    return true;
+}
 
-    // Kodi Estuary-like theme: dark blue surfaces, light blue accent
-    EtTheme& th = EtTheme::get();
-    th.text = 0xFFF2F5F8U;
-    th.textDim = 0xFF5D6B78U;
-    th.accent = 0xFF12A0D7U;
-    th.accentText = 0xFFFFFFFFU;
-    th.surface = 0xFF1C2A37U;
-    th.border = 0xFF2E3F4EU;
-    th.fontSize = 18;
-    th.radius = 6;
-    host.setBackdrop(0xFF0B1118U);
+uint32 App::themeColor(uint32 nightColor) const {
+    // Zero is libextk's sentinel for a widget that inherits the theme default.
+    if (settings.theme == SkinTheme::Day && nightColor != 0U) {
+        const auto it = dayPalette.find(nightColor & kRgbMask);
+        if (it != dayPalette.end()) return (nightColor & ~kRgbMask) | it->second;
+    }
+    return nightColor;
+}
 
+void App::captureSkinColors(EtWidget& widget) {
+    skinColors.push_back({&widget, widget.getBg(), widget.getFg(), widget.getBorderColor()});
+    for (ExWidget* child = widget.getChildHead(); child != nullptr; child = child->getBroNext()) {
+        if (ExIsBase<EtWidget>(child)) captureSkinColors(*static_cast<EtWidget*>(child));
+    }
+}
+
+void App::applyTheme() {
+    EtTheme::get() = {
+        themeColor(0xFFE0E6EBU), themeColor(0xFF8B949EU), themeColor(0xFFB6EF62U),
+        themeColor(0xFF182116U), themeColor(0xFF252C35U), themeColor(0xFF3D4752U), 18, 6
+    };
+    host.setBackdrop(themeColor(0xFF16191DU));
+
+    // Recolor the existing screen trees, not the documents or shared image resources.
+    // Keep the authored baseline so repeated switches cannot accumulate palette changes.
+    for (const SkinColors& original : skinColors) {
+        EtWidget& widget = *original.widget;
+        const uint32 bg = themeColor(original.bg);
+        const uint32 fg = themeColor(original.fg);
+        const uint32 border = themeColor(original.border);
+        if (widget.getBg() != bg) widget.setBg(bg);
+        if (widget.getFg() != fg) widget.setFg(fg);
+        if (widget.getBorderColor() != border) widget.setBorderColor(border);
+    }
+    toast->setBg(themeColor(0xF0252C34U));
+    toast->setBorderColor(EtTheme::get().accent);
+    toastMsg->setFg(themeColor(0xFFBCC8D2U));
+
+    // Controls using theme defaults (and uncovered backdrop) also need repainting.
+    ExWindow* window = host.window();
+    (void)window->damage(window->getBox());
+}
+
+bool App::loadSkin(const std::string& dir, std::string& err) {
+    skinDir = dir;
+    if (!loadDayPalette(dir, err)) return false;
     windows[static_cast<int>(WinId::Home)].reset(new HomeWindow(*this));
     windows[static_cast<int>(WinId::Media)].reset(new MediaWindow(*this));
     windows[static_cast<int>(WinId::NowPlaying)].reset(new NowPlayingWindow(*this));
@@ -236,31 +344,53 @@ bool App::init(const std::string& dir, const std::string& configFile, bool dryRu
 
     // Each document reloads the shared resources (EtDoc::build clears EtRes), so every
     // skin file declares the same fonts; dynamic images are registered after this loop.
-    ExWindow* win = host.window();
+    err.clear();
     for (auto& w : windows) {
         std::string report;
-        if (!w->load(skinDir, win, report)) {
-            err = std::string("skin error: ") + w->skinFile() + "\n" + report;
-            return false;
+        if (!w->load(skinDir, host.window(), report)) {
+            err += "\nskin error: " + etJoinPath(skinDir, w->skinFile()) + "\n" + report;
+            continue;
         }
         if (!report.empty()) {
             fputs(report.c_str(), stderr);
         }
         if (!w->missing.empty()) {
-            err = std::string("skin ") + w->skinFile() + " lacks:";
+            err += "\nskin " + etJoinPath(skinDir, w->skinFile()) + " lacks:";
             for (const std::string& m : w->missing) {
                 err += "\n  " + m;
             }
-            return false;
         }
+    }
+    if (err.empty()) {
+        return true;
+    }
+    err.erase(0, 1); // first report needs no leading newline
+    return false;
+}
+
+bool App::checkSkin(const std::string& dir, std::string& err) {
+    return loadSkin(dir, err);
+}
+
+bool App::init(const std::string& dir, const std::string& configFile, bool dryRun, std::string& err) {
+    if (!loadSkin(dir, err)) {
+        return false;
+    }
+    std::string configError;
+    if (!settings.load(configFile) && !dryRun) {
+        (void)settings.save(configError); // first run: make the defaults available for editing
+    }
+    displayedSettings = settings;
+    for (auto& w : windows) {
+        if (hasDayTheme()) captureSkinColors(*w->doc.screen());
+        w->prepareNavigation();
+        w->onReady();
     }
 
     // notification toast, above every window (Kodi: top right)
-    toast = EtPanel::create(win);
+    toast = EtPanel::create(host.window());
     const int32 screenW = windows[static_cast<int>(WinId::Home)]->doc.screen()->getW();
     toast->setGeometry(screenW - 440, 24, 416, 84);
-    toast->setBg(0xF01C2A37U);
-    toast->setBorderColor(0xFF12A0D7U);
     toast->setBorderWidth(2);
     toast->setRadius(10);
     toastTitle = EtLabel::create(toast);
@@ -270,8 +400,8 @@ bool App::init(const std::string& dir, const std::string& configFile, bool dryRu
     toastMsg = EtLabel::create(toast);
     toastMsg->setGeometry(20, 44, 376, 28);
     toastMsg->setFontSize(15);
-    toastMsg->setFg(0xFFA9B8C6U);
     toast->setVisible(false);
+    applyTheme();
 
     player.setup(&settings, host.displayName());
     player.setDryRun(dryRun);
@@ -284,6 +414,9 @@ bool App::init(const std::string& dir, const std::string& configFile, bool dryRu
 
     activate(WinId::Home);
     dispatchPlayer();
+    if (!configError.empty()) {
+        notify("설정을 저장하지 못했습니다", configError);
+    }
     return true;
 }
 
@@ -313,8 +446,12 @@ void App::activate(WinId id) {
     w->show(true);
 }
 
+void App::goHome() {
+    activate(WinId::Home); // unwind to the root, running the current view's deactivation
+}
+
 void App::back() {
-    if (stack.size() <= 1U) {
+    if (!canGoBack()) {
         return; // home stays
     }
     GuiWindow* cur = windows[static_cast<int>(stack.back())].get();
@@ -384,7 +521,9 @@ bool App::onButton(int button, int32 x, int32 y) {
         return w->onWheel((button == 4) ? -3 : 3);
     }
     if (button == 3) { // right click: back, like Kodi
-        back();
+        EtKey escape;
+        escape.code = EtKeyCode::Escape;
+        if (!w->onKey(escape)) back();
         return true;
     }
     return false;
@@ -396,18 +535,42 @@ void App::changeVolume(int32 delta) {
         return;
     }
     settings.volume = v;
-    settingsChanged();
-    notify("음량 " + std::to_string(v), player.active() ? "다음 곡부터 적용됩니다" : "");
+    if (settingsChanged()) {
+        notify("음량 " + std::to_string(v), player.active() ? "다음 곡부터 적용됩니다" : "");
+    }
 }
 
-void App::settingsChanged() {
+bool App::settingsChanged() {
+    const SettingsChange change = {
+        settings.player != displayedSettings.player || settings.customCommand != displayedSettings.customCommand,
+        settings.volume != displayedSettings.volume,
+        settings.slideshowSec != displayedSettings.slideshowSec,
+        settings.showHidden != displayedSettings.showHidden,
+        settings.repeat != displayedSettings.repeat || settings.shuffle != displayedSettings.shuffle,
+        settings.sort != displayedSettings.sort,
+        !std::equal(std::begin(settings.sources), std::end(settings.sources), std::begin(displayedSettings.sources)),
+        settings.theme != displayedSettings.theme
+    };
+    displayedSettings = settings;
+    if (change.theme) applyTheme();
+    player.settingsChanged();
     std::string err;
-    if (!settings.save(err)) {
+    const bool saved = settings.save(err);
+    if (!saved) {
         notify("설정을 저장하지 못했습니다", err);
     }
     for (auto& w : windows) {
-        w->onSettingsChanged();
+        w->onSettingsChanged(change);
     }
+    return saved;
+}
+
+void App::reloadLibrary() {
+    imageFiles.clear(); // re-read bytes even when a cover kept the same file name
+    home().invalidate();
+    media().invalidate();
+    dispatchPlayer();
+    notify("라이브러리", "미디어 목록을 다시 읽습니다");
 }
 
 void App::notify(const std::string& title, const std::string& msg) {
@@ -465,33 +628,59 @@ bool App::render(const std::string& file) {
 }
 
 bool App::snapshot(const std::string& dir, std::string& err) {
-    struct Shot { const char* file; std::function<void()> prepare; };
-    const std::vector<Shot> shots = {
-        { "home.png", [this]() { activate(WinId::Home); } },
-        { "media.png", [this]() {
-              media().open(MediaKind::Music);
-              media().selectFirstFile();
-          } },
-        { "nowplaying.png", [this]() { media().playSelected(); activate(WinId::NowPlaying); } },
-        { "home-playing.png", [this]() { activate(WinId::Home); } },
-        { "pictures.png", [this]() {
-              media().open(MediaKind::Pictures);
-              media().selectFirstFile();
-          } },
-        { "slideshow.png", [this]() { media().playSelected(); } },
-        { "settings.png", [this]() { activate(WinId::Settings); } },
-    };
-    (void)mkdir(dir.c_str(), 0755); // the parent must exist
-    for (const Shot& s : shots) {
-        s.prepare();
+    std::error_code ec;
+    (void)std::filesystem::create_directories(dir, ec);
+    if (ec) {
+        err = "cannot create snapshot directory " + dir + ": " + ec.message();
+        return false;
+    }
+    const auto capture = [this, &dir, &err](WinId window, const char* name) {
+        if (active() != window) {
+            err = std::string("cannot capture ") + name + ": expected screen is not active";
+            return false;
+        }
         toastTimer.stop();
         toast->setVisible(false); // notifications of the previous step
-        const std::string path = etJoinPath(dir, s.file);
+        const std::string path = etJoinPath(dir, name);
         if (!render(path)) {
             err = "cannot write " + path;
             return false;
         }
         printf("wrote %s\n", path.c_str());
+        return true;
+    };
+
+    activate(WinId::Home);
+    if (!capture(WinId::Home, "home.png")) return false;
+
+    media().open(MediaKind::Music);
+    if (!media().selectFirstFile()) {
+        err = "cannot capture media.png or nowplaying.png: snapshot needs a music file in source.music";
+        return false;
     }
-    return true;
+    if (!capture(WinId::Media, "media.png")) return false;
+    media().playSelected();
+    if (!player.active()) {
+        err = "cannot capture nowplaying.png: the selected music file did not enter playback";
+        return false;
+    }
+    activate(WinId::NowPlaying);
+    if (!capture(WinId::NowPlaying, "nowplaying.png")) return false;
+    activate(WinId::Home);
+    if (!capture(WinId::Home, "home-playing.png")) return false;
+
+    media().open(MediaKind::Pictures);
+    if (!media().selectFirstFile()) {
+        err = "cannot capture slideshow.png: snapshot needs a picture in source.pictures";
+        return false;
+    }
+    if (!capture(WinId::Media, "pictures.png")) return false;
+    media().playSelected();
+    if (active() != WinId::Slideshow || !slideshow().hasLoadedPicture()) {
+        err = "cannot capture slideshow.png: the selected file must be a readable PNG, baseline JPEG or BMP";
+        return false;
+    }
+    if (!capture(WinId::Slideshow, "slideshow.png")) return false;
+    activate(WinId::Settings);
+    return capture(WinId::Settings, "settings.png");
 }

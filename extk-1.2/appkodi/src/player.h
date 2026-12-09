@@ -10,7 +10,9 @@
 
 #include <ex.h>
 
+#include <deque>
 #include <functional>
+#include <random>
 #include <string>
 #include <vector>
 
@@ -27,24 +29,31 @@
 //   track end     the process exits with status 0 -> next track (repeat/shuffle)
 //   position      measured by the clock; duration from the WAV header when available
 //
-// The child is polled with waitpid(WNOHANG) from a timer on the GUI thread, so every callback
-// runs on the GUI thread.
+// The child's state is polled without waiting, so every callback runs on the GUI thread.
+// Only shutdown waits briefly for the process to exit.
 //
 class Player {
 public:
-    enum class State { Stopped, Playing, Paused };
+    enum class State { Stopped, Starting, Playing, Paused };
+    struct EnqueueResult {
+        size_t added = 0;
+        bool startFailed = false;
+    };
 
     Player() noexcept;
     ~Player();
 
     void setup(const Settings* settings, const std::string& display);
+    void settingsChanged(); // observe shuffle being disabled, even between transport actions
     void setDryRun(bool on) { dryRun = on; } // no process: state changes only (snapshots, tests)
 
     // playlist
-    void setPlaylist(std::vector<MediaEntry> items, int32 start); // and play 'start' (a copy: may be playlist())
-    void enqueue(const MediaEntry& item);                                 // plays if stopped
+    bool setPlaylist(std::vector<MediaEntry> items, int32 start); // true if playing or queued to start
+    EnqueueResult enqueue(const MediaEntry& item);
+    EnqueueResult enqueueMany(const std::vector<MediaEntry>& items); // plays first appended item if stopped
     void clearPlaylist();
     const std::vector<MediaEntry>& playlist() const { return list; }
+    uint64 playlistRevision() const { return listRevision; }
     int32 index() const { return cur; }
     const MediaEntry* current() const;
 
@@ -55,7 +64,7 @@ public:
     void next();
     void prev();     // restarts the track when more than 3 s were played (like Kodi)
     void shutdown(); // stop and reap the child (application exit)
-    void poll();     // reap a finished child now (the timer does this every 200 ms)
+    void poll();     // update child status now (the timer also calls it)
     pid_t childPid() const { return pid; }
 
     State state() const { return st; }
@@ -71,11 +80,22 @@ public:
     std::function<void(const std::string& msg)> onError;   // player missing, playback failed
 
 private:
+    enum class ChildStatus { Running, Exited, Lost };
+
     uint32 onPoll(ExTimer* timer, ExCbInfo* cbinfo);
-    bool spawn(const MediaEntry& item);
-    void kill(bool wait);
-    void finished(int status);
-    int32 pickNext(bool forward) const;
+    bool requestTrack(int32 index);
+    bool startSelected();
+    bool spawn(const MediaEntry& item, std::string& error);
+    void beginStop();
+    void forceStopIfDue();
+    ChildStatus collectChild(int& status);
+    void finished(ChildStatus result, int status);
+    bool advance();
+    int32 adjacentTrack(bool forward) const;
+    void resetShuffle();
+    void syncShuffle();
+    void repeatShuffle();
+    void recordShuffleTrack(int32 index);
     void notify();
     void signal(int sig);
     static int64 nowMs();
@@ -83,10 +103,20 @@ private:
     const Settings* settings;
     std::string display;
     std::vector<MediaEntry> list;
+    uint64 listRevision = 0;
+    std::mt19937 shuffleRandom;
+    std::vector<int32> shuffleBag;
+    std::deque<int32> shuffleHistory;
+    size_t shuffleKnownSize = 0;
+    size_t shuffleCursor = 0;
+    bool shuffleActive = false;
     int32 cur;
     State st;
     pid_t pid;
-    bool userStop;
+    bool terminating = false;
+    bool killSent = false;
+    bool pauseOnStart = false;
+    int64 stopDeadline = 0;
     bool dryRun;
     int64 startMs;      // clock when the track (re)started
     int64 pausedMs;     // total paused time of the track

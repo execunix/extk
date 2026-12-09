@@ -1,43 +1,78 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!--
-  appkodi skin: Home window (Kodi: Home.xml).
-  Every skin file declares the same fonts: EtDoc reloads the shared resources per document.
-    extkbldr preview appkodi/skin/home.xml
--->
-<Screen id="home" w="1280" h="720" bg="#0B1118" title="appkodi">
+<!-- Home console. Shared resources must be declared in every skin. -->
+<Screen id="home" w="1280" h="720" bg="#16191D" title="appkodi">
   <Resources>
     <Font id="body" file="../../appdemo/res/font/NanumGothic.ttf" default="true"/>
     <Font id="bold" file="../../appdemo/res/font/NanumGothicBold.ttf"/>
+    <Font id="lcd" file="../../appdemo/res/font/NanumGothicCodingBold.ttf"/>
+    <Font id="navIcons" file="../../freetype-2.10.1/docs/reference/site/assets/fonts/specimen/MaterialIcons-Regular.ttf"/>
   </Resources>
 
-  <!-- main menu -->
-  <Panel id="sidebar" x="0" y="0" w="320" h="720" bg="#131D27">
-    <Label id="logo" x="32" y="28" w="260" h="52" text="appkodi" font="bold" fontSize="36" fg="#12A0D7"/>
-    <Label x="34" y="80" w="260" h="24" text="extk media center" fontSize="14" fg="#7F92A3"/>
-    <ListBox id="lstMenu" x="0" y="140" w="320" h="456" items="동영상|음악|사진|파일|설정|종료"
-             selected="0" itemHeight="76" fontSize="26" bg="#131D27" onClick="menuClicked" onChange="menuChanged"/>
-    <Label id="lblMenuHint" x="32" y="640" w="270" h="48" text="↑↓ 이동 · Enter 선택 · ▶ 목록" fontSize="14" fg="#7F92A3"/>
+  <Panel x="24" y="20" w="1232" h="64" bg="#293139" borderWidth="1" borderColor="#56636F">
+    <Panel x="1" y="1" w="1230" h="2" bg="#73818D"/>
+    <Panel x="1" y="60" w="1230" h="3" bg="#121519"/>
+    <Button id="btnNavHome" x="12" y="9" w="42" h="46" text="&#xE88A;" font="navIcons" fontSize="24" bg="#414B55" fg="#B6EF62"
+            borderWidth="1" borderColor="#77848F" radius="3" onClick="navHomeClicked"/>
+    <Button id="btnNavBack" x="60" y="9" w="42" h="46" text="&#xE5C4;" font="navIcons" fontSize="23" bg="#414B55" fg="#E0E6EB"
+            borderWidth="1" borderColor="#77848F" radius="3" visible="false" onClick="navBackClicked"/>
+    <Label id="logo" x="116" y="12" w="132" h="36" text="APPKODI" font="lcd" fontSize="22" fg="#E0E6EB"/>
+    <Panel x="250" y="16" w="1" h="30" bg="#64727F"/>
+    <Label x="267" y="10" w="274" h="40" text="미디어 센터" font="bold" fontSize="24" fg="#E0E6EB"/>
+    <Label x="544" y="16" w="237" h="30" text="00 / HOME CONSOLE" align="right" font="lcd" fontSize="15" fg="#A7BFDB"/>
+    <Panel x="811" y="10" w="403" h="42" bg="#0D1710" borderWidth="1" borderColor="#566B4A">
+      <Panel x="11" y="17" w="7" h="7" bg="#B6EF62"/>
+      <Label id="lblDate" x="24" y="0" w="241" h="40" text="2026년 1월 1일 목요일" fontSize="15" fg="#A7C09B"/>
+      <Label id="lblClock" x="271" y="0" w="116" h="40" text="12:00" align="right" font="lcd" fontSize="28" fg="#B6EF62"/>
+    </Panel>
   </Panel>
 
-  <!-- clock -->
-  <Label id="lblClock" x="960" y="20" w="288" h="52" text="12:00" align="right" font="bold" fontSize="40"/>
-  <Label id="lblDate" x="848" y="72" w="400" h="24" text="2026년 1월 1일 목요일" align="right" fontSize="15" fg="#7F92A3"/>
+  <Panel id="sidebar" x="24" y="100" w="296" h="546" bg="#242B32" borderWidth="1" borderColor="#505C67">
+    <Panel x="1" y="1" w="294" h="2" bg="#626F7B"/>
+    <Label x="16" y="11" w="260" h="29" text="01 / SOURCE SELECT" font="lcd" fontSize="14" fg="#A7BFDB"/>
+    <ListBox id="lstMenu" x="16" y="52" w="264" h="398" items="동영상|음악|사진|파일|설정|종료" selected="0"
+             itemHeight="66" font="bold" fontSize="24" bg="#161D23" fg="#E0E6EB" borderWidth="1" borderColor="#48545E"
+             onClick="menuClicked" onChange="menuChanged"/>
+    <Panel x="16" y="467" w="264" h="64" bg="#343E48">
+      <Label x="8" y="3" w="248" h="25" text="MENU CONTROL" font="lcd" fontSize="13" fg="#A7BFDB"/>
+      <Label id="lblMenuHint" x="8" y="27" w="248" h="29" text="↑↓ 이동 · Enter 열기 · ▶ 목록" fontSize="15" fg="#E0E6EB"/>
+    </Panel>
+  </Panel>
 
-  <!-- section of the focused menu item -->
-  <Label id="lblSection" x="360" y="112" w="600" h="44" text="최근 추가된 동영상" font="bold" fontSize="26"/>
-  <Label id="lblSourceInfo" x="360" y="156" w="888" h="26" text="~/Videos" fontSize="15" fg="#7F92A3"/>
-  <ListBox id="lstRecent" x="360" y="196" w="888" h="392" itemHeight="49" fontSize="18" bg="#131D27"
-           radius="8" borderColor="#12A0D7" onClick="recentClicked"/>
-  <Label id="lblEmpty" x="360" y="196" w="888" h="392" text="" align="center" fontSize="18" fg="#7F92A3"/>
+  <Panel x="336" y="100" w="920" h="434" bg="#242B32" borderWidth="1" borderColor="#505C67">
+    <Panel x="1" y="1" w="918" h="2" bg="#626F7B"/>
+    <Label x="16" y="9" w="460" h="29" text="02 / LIBRARY INDEX" font="lcd" fontSize="14" fg="#A7BFDB"/>
+    <Label id="lblSection" x="16" y="36" w="888" h="48" text="최근 추가된 동영상" font="bold" fontSize="26" fg="#E0E6EB"/>
+    <Label id="lblSourceInfo" x="16" y="83" w="888" h="26" text="~/Videos" fontSize="15" fg="#B8C8D6"/>
+    <Panel x="16" y="120" w="888" h="298" bg="#151B20" borderWidth="1" borderColor="#48545E"/>
+    <ListBox id="lstRecent" x="17" y="121" w="886" h="296" itemHeight="49" fontSize="18" bg="#151B20" fg="#E0E6EB"
+             borderColor="#B6EF62" onClick="recentClicked"/>
+    <Label id="lblEmpty" x="17" y="121" w="886" h="296" text="" align="center" fontSize="17" fg="#B8C8D6"/>
+  </Panel>
 
-  <!-- now playing bar -->
-  <Panel id="pnlNowPlaying" x="360" y="612" w="888" h="84" bg="#1C2A37" radius="10" visible="false">
-    <Label id="lblNpGlyph" x="12" y="10" w="64" h="64" text="♪" align="center" fontSize="34" bg="#0B1118" radius="6" fg="#12A0D7"/>
-    <Image id="imgNpCover" x="12" y="10" w="64" h="64" fit="contain" bg="#0B1118" radius="6" visible="false"/>
-    <Label id="lblNpState" x="92" y="8" w="460" h="22" text="재생 중" fontSize="13" fg="#12A0D7"/>
-    <Label id="lblNpTitle" x="92" y="30" w="460" h="30" text="제목" font="bold" fontSize="20"/>
-    <Label id="lblNpTime" x="560" y="30" w="160" h="30" text="0:00 / 0:00" align="right" fontSize="15" fg="#A9B8C6"/>
-    <ProgressBar id="prgNp" x="92" y="66" w="628" h="6"/>
-    <Button id="btnNpOpen" x="736" y="18" w="136" h="48" text="재생 화면" fontSize="16" onClick="nowPlayingClicked"/>
+  <Panel x="336" y="548" w="920" h="98" bg="#242B32" borderWidth="1" borderColor="#505C67">
+    <Panel x="1" y="1" w="918" h="2" bg="#626F7B"/>
+    <Label x="16" y="10" w="420" h="25" text="03 / TRANSPORT STATUS" font="lcd" fontSize="14" fg="#A7BFDB"/>
+    <Panel x="16" y="41" w="888" h="40" bg="#0D1710" borderWidth="1" borderColor="#566B4A">
+      <Panel x="12" y="17" w="6" h="6" bg="#6C805B"/>
+      <Label x="24" y="0" w="398" h="38" text="대기 중 · 미디어를 선택하세요" fontSize="15" fg="#A7C09B"/>
+    </Panel>
+  </Panel>
+  <Panel id="pnlNowPlaying" x="336" y="548" w="920" h="98" bg="#242B32" borderWidth="1" borderColor="#505C67" visible="false">
+    <Panel x="1" y="1" w="918" h="2" bg="#626F7B"/>
+    <Label id="lblNpGlyph" x="14" y="13" w="72" h="72" text="♪" align="center" font="bold" fontSize="36" bg="#10151A" fg="#8AA9CD"/>
+    <Image id="imgNpCover" x="14" y="13" w="72" h="72" fit="contain" bg="#10151A" visible="false"/>
+    <Panel x="98" y="12" w="638" h="74" bg="#0D1710" borderWidth="1" borderColor="#566B4A">
+      <Label id="lblNpState" x="10" y="3" w="410" h="25" text="재생 중" fontSize="14" fg="#B6EF62"/>
+      <Label id="lblNpTitle" x="10" y="27" w="383" h="27" text="제목" font="bold" fontSize="20" fg="#DEF8B7"/>
+      <Label id="lblNpTime" x="403" y="19" w="223" h="34" text="0:00 / 0:00" align="right" font="lcd" fontSize="18" fg="#B6EF62"/>
+      <ProgressBar id="prgNp" x="12" y="60" w="614" h="6" radius="1" fg="#B6EF62"/>
+    </Panel>
+    <Button id="btnNpOpen" x="749" y="12" w="155" h="72" text="재생 화면" font="bold" fontSize="17" fg="#111A0B" bg="#B6EF62"
+            borderWidth="1" borderColor="#DEF8B7" radius="3" onClick="nowPlayingClicked"/>
+  </Panel>
+
+  <Panel x="24" y="660" w="1232" h="40" bg="#252C34" borderWidth="1" borderColor="#4B5660">
+    <Label x="12" y="1" w="185" h="38" text="MEDIA CENTER / 00" font="lcd" fontSize="13" fg="#A7BFDB"/>
+    <Label x="220" y="1" w="994" h="38" text="Tab 재생 화면   ·   S 설정" align="right" fontSize="15" fg="#D5DCE2"/>
   </Panel>
 </Screen>

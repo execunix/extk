@@ -27,6 +27,15 @@ std::string joinSources(const std::vector<std::string>& srcs) {
 
 std::string onOff(bool v) { return v ? "켬" : "끔"; }
 
+const char* playerStatus(Player::State state) {
+    switch (state) {
+        case Player::State::Playing: return "재생 중";
+        case Player::State::Paused: return "일시정지";
+        case Player::State::Starting: return "재생 준비 중";
+        default: return "정지됨";
+    }
+}
+
 // cover art of a playable file or a folder (Kodi: folder.jpg / cover.jpg next to the media)
 std::string coverOf(const MediaEntry& e) {
     if (e.type == EntryType::Picture) {
@@ -60,17 +69,20 @@ void HomeWindow::onInit() {
     lblNpTitle = req<EtLabel>("lblNpTitle");
     lblNpTime = req<EtLabel>("lblNpTime");
     prgNp = req<EtProgressBar>("prgNp");
-    bind("menuClicked", [this](EtWidget&, int32 v) { setFocus(true); openItem(v); });
-    bind("menuChanged", [this](EtWidget&, int32 v) { showSection(v); });
-    bind("recentClicked", [this](EtWidget&, int32 v) { setFocus(false); openRecent(v); });
-    bind("nowPlayingClicked", [this](EtWidget&, int32) { app.activate(WinId::NowPlaying); });
+    (void)req<EtButton>("btnNpOpen");
+    bind("lstMenu", EtEvent::Click, "menuClicked", [this](EtWidget&, int32 v) { setFocus(true); openItem(v); });
+    bind("lstMenu", EtEvent::Change, "menuChanged", [this](EtWidget&, int32 v) { showSection(v); });
+    bind("lstRecent", EtEvent::Click, "recentClicked", [this](EtWidget&, int32 v) { setFocus(false); openRecent(v); });
+    bind("btnNpOpen", EtEvent::Click, "nowPlayingClicked", [this](EtWidget&, int32) { app.activate(WinId::NowPlaying); });
+    if (lstMenu != nullptr && lstMenu->getItemCount() != ItQuit + 1) {
+        missing.push_back("lstMenu needs six items (Video, Music, Pictures, Files, Settings, Quit)");
+    }
 }
 
 void HomeWindow::onActivate() {
     if (lstMenu->getSelected() < 0) {
         lstMenu->setSelected(0);
     }
-    section = -1;
     showSection(lstMenu->getSelected());
     updateClock();
     updateNowPlaying();
@@ -80,8 +92,8 @@ void HomeWindow::invalidate() {
     for (bool& v : recentValid) {
         v = false;
     }
+    section = -1;
     if (isShown()) {
-        section = -1;
         showSection(lstMenu->getSelected());
     }
 }
@@ -190,8 +202,7 @@ void HomeWindow::openRecent(int32 index) {
         app.media().browse(e.path);
     } else if (e.type == EntryType::Picture) {
         app.slideshow().start(recentItems, index);
-    } else if (e.isPlayable()) {
-        app.player.setPlaylist(recentItems, index);
+    } else if (e.isPlayable() && app.player.setPlaylist(recentItems, index)) {
         app.activate(WinId::NowPlaying);
     }
 }
@@ -229,7 +240,7 @@ bool HomeWindow::onWheel(int32 rows) {
 void HomeWindow::onTick() {
     updateClock();
     if (app.player.active()) {
-        updateNowPlaying();
+        updateNowPlayingTime();
     }
 }
 
@@ -256,13 +267,9 @@ void HomeWindow::updateNowPlaying() {
     if (!on) {
         return;
     }
-    Gui::setText(lblNpState, (p.state() == Player::State::Paused) ? "일시정지" : "재생 중");
+    Gui::setText(lblNpState, playerStatus(p.state()));
     Gui::setText(lblNpTitle, stem(m->name));
-    Gui::setText(lblNpTime, Library::formatTime(p.elapsedMs()) + " / " + Library::formatTime(p.durationMs()));
     lblNpGlyph->setText(Gui::entryGlyph(m->type));
-    const int64 d = p.durationMs();
-    prgNp->setMax(d > 0 ? static_cast<int32>(d / 100) : 1);
-    prgNp->setValue(d > 0 ? static_cast<int32>(p.elapsedMs() / 100) : 0);
     const bool cover = app.setImage("cover", coverOf(*m));
     if (cover) {
         imgNpCover->setSrc("cover");
@@ -270,16 +277,30 @@ void HomeWindow::updateNowPlaying() {
     if (imgNpCover->getVisible() != cover) {
         imgNpCover->setVisible(cover);
     }
+    updateNowPlayingTime();
+}
+
+void HomeWindow::updateNowPlayingTime() {
+    const Player& p = app.player;
+    Gui::setText(lblNpTime, Library::formatTime(p.elapsedMs()) + " / " + Library::formatTime(p.durationMs()));
+    const int64 d = p.durationMs();
+    prgNp->setMax(d > 0 ? static_cast<int32>(d / 100) : 1);
+    prgNp->setValue(d > 0 ? static_cast<int32>(p.elapsedMs() / 100) : 0);
 }
 
 void HomeWindow::onPlayerChanged() {
-    if (lstMenu != nullptr) {
+    if (isShown()) {
         updateNowPlaying();
     }
 }
 
-void HomeWindow::onSettingsChanged() {
-    invalidate();
+void HomeWindow::onSettingsChanged(const SettingsChange& change) {
+    if (change.visibility || change.sources) {
+        invalidate();
+    } else if (section == ItSettings && (change.player || change.volume || change.slideshow || change.playback)) {
+        section = -1;
+        if (isShown()) showSection(lstMenu->getSelected());
+    }
 }
 
 // MediaWindow
@@ -300,11 +321,17 @@ void MediaWindow::onInit() {
     btnOpen = req<EtButton>("btnOpen");
     btnQueue = req<EtButton>("btnQueue");
     lblNowPlaying = req<EtLabel>("lblNowPlaying");
-    bind("itemClicked", [this](EtWidget&, int32 v) { activateEntry(v); });
-    bind("itemChanged", [this](EtWidget&, int32) { updateInfo(); });
-    bind("sortChanged", [this](EtWidget&, int32 v) { setSort(static_cast<SortMode>(v)); });
-    bind("openClicked", [this](EtWidget&, int32) { activateEntry(lstItems->getSelected()); });
-    bind("queueClicked", [this](EtWidget&, int32) { enqueueEntry(lstItems->getSelected()); });
+    bind("lstItems", EtEvent::Click, "itemClicked", [this](EtWidget&, int32 v) { activateEntry(v); });
+    bind("lstItems", EtEvent::Change, "itemChanged", [this](EtWidget&, int32) { updateInfo(); });
+    bind("tabSort", EtEvent::Change, "sortChanged", [this](EtWidget&, int32 v) { setSort(static_cast<SortMode>(v)); });
+    bind("btnOpen", EtEvent::Click, "openClicked", [this](EtWidget&, int32) { activateEntry(lstItems->getSelected()); });
+    bind("btnQueue", EtEvent::Click, "queueClicked", [this](EtWidget&, int32) { enqueueEntry(lstItems->getSelected()); });
+    if (tabSort != nullptr && tabSort->getItemCount() != 3) {
+        missing.push_back("tabSort needs three items (Name, Date, Size)");
+    }
+}
+
+void MediaWindow::onReady() {
     thumbTimer.init(exWatchDisp, this, &MediaWindow::onThumbTimer);
     tabSort->setSelected(static_cast<int32>(app.settings.sort));
 }
@@ -312,8 +339,8 @@ void MediaWindow::onInit() {
 void MediaWindow::open(MediaKind k) {
     kind = k;
     const std::vector<std::string> srcs = (k == MediaKind::Files) ? app.settings.allSources() : app.settings.sourcesOf(k);
-    app.activate(WinId::Media);
     browse((k != MediaKind::Files && srcs.size() == 1U) ? srcs[0] : std::string());
+    app.activate(WinId::Media);
 }
 
 void MediaWindow::browse(const std::string& d, const std::string& select) {
@@ -328,7 +355,8 @@ bool MediaWindow::isSourceRoot(const std::string& d) const {
     return std::find(srcs.begin(), srcs.end(), d) != srcs.end();
 }
 
-void MediaWindow::refreshList(const std::string& selectPath) {
+void MediaWindow::refreshList(const std::string& selectPath, bool selectParent) {
+    listDirty = false;
     entries.clear();
     std::string err;
     std::string emptyText;
@@ -371,7 +399,8 @@ void MediaWindow::refreshList(const std::string& selectPath) {
     int32 sel = -1;
     for (size_t i = 0; i < entries.size(); ++i) {
         rows.push_back(Gui::entryRow(entries[i]));
-        if (!selectPath.empty() && entries[i].path == selectPath && entries[i].type != EntryType::Parent) {
+        if ((selectParent && entries[i].type == EntryType::Parent) ||
+            (!selectPath.empty() && entries[i].path == selectPath && entries[i].type != EntryType::Parent)) {
             sel = static_cast<int32>(i);
         }
     }
@@ -386,30 +415,41 @@ void MediaWindow::refreshList(const std::string& selectPath) {
     updateInfo();
 }
 
-void MediaWindow::selectFirstFile() {
+void MediaWindow::refreshCurrentList() {
+    const int32 sel = lstItems->getSelected();
+    const MediaEntry* current = (sel >= 0 && sel < static_cast<int32>(entries.size()))
+                                    ? &entries[static_cast<size_t>(sel)] : nullptr;
+    const std::string keep = current != nullptr ? current->path : std::string();
+    const bool parent = current != nullptr && current->type == EntryType::Parent;
+    refreshList(keep, parent);
+}
+
+void MediaWindow::invalidate() {
+    listDirty = true;
+    if (isShown()) refreshCurrentList();
+}
+
+bool MediaWindow::selectFirstFile() {
     for (size_t i = 0; i < entries.size(); ++i) {
-        if (!entries[i].isContainer()) {
+        if (entries[i].isPlayable() || entries[i].type == EntryType::Picture) {
             lstItems->setSelected(static_cast<int32>(i));
             updateInfo();
             loadThumb();
-            return;
+            return true;
         }
     }
-    // descend into the first folder that has files (snapshot / quick start)
-    for (size_t i = 0; i < entries.size(); ++i) {
-        if (entries[i].type == EntryType::Source || entries[i].type == EntryType::Folder) {
-            browse(entries[i].path);
-            for (size_t j = 0; j < entries.size(); ++j) {
-                if (!entries[j].isContainer()) {
-                    lstItems->setSelected(static_cast<int32>(j));
-                    updateInfo();
-                    loadThumb();
-                    return;
-                }
-            }
-            return;
+    // The snapshot helper shares the home library's bounded multi-source scan.
+    const auto recent = Library::recent(app.settings.sourcesOf(kind), kind, app.settings.showHidden, 1U);
+    if (!recent.empty()) {
+        const std::string& path = recent.front().path;
+        browse(Library::parentDir(path), path);
+        const int32 sel = lstItems->getSelected();
+        if (sel >= 0 && sel < static_cast<int32>(entries.size()) && entries[static_cast<size_t>(sel)].path == path) {
+            loadThumb();
+            return true;
         }
     }
+    return false;
 }
 
 void MediaWindow::playSelected() {
@@ -509,11 +549,8 @@ void MediaWindow::activateEntry(int32 index) {
             break;
         case EntryType::Video:
         case EntryType::Music:
-            app.player.setPlaylist(entries, index);
-            if (e.type == EntryType::Video) {
+            if (app.player.setPlaylist(entries, index) && e.type == EntryType::Video) {
                 app.activate(WinId::NowPlaying); // the video itself shows in the player's window
-            } else {
-                app.notify("재생", stem(e.name));
             }
             break;
         case EntryType::Picture: {
@@ -542,8 +579,8 @@ void MediaWindow::enqueueEntry(int32 index) {
     }
     const MediaEntry e = entries[static_cast<size_t>(index)];
     if (e.isPlayable()) {
-        app.player.enqueue(e);
-        app.notify("대기열에 추가", stem(e.name));
+        const auto result = app.player.enqueue(e);
+        if (result.added > 0 && !result.startFailed) app.notify("대기열에 추가", stem(e.name));
         return;
     }
     if (e.type != EntryType::Folder && e.type != EntryType::Source) {
@@ -556,17 +593,11 @@ void MediaWindow::enqueueEntry(int32 index) {
         return;
     }
     Library::sort(items, SortMode::Name);
-    int n = 0;
-    for (const MediaEntry& m : items) {
-        if (m.isPlayable()) {
-            app.player.enqueue(m);
-            ++n;
-        }
-    }
-    if (n == 0) {
+    const auto result = app.player.enqueueMany(items);
+    if (result.added == 0) {
         app.notify("추가할 항목이 없습니다", e.name);
-    } else {
-        app.notify("대기열에 추가", std::to_string(n) + "개 항목  ·  " + e.name);
+    } else if (!result.startFailed) {
+        app.notify("대기열에 추가", std::to_string(result.added) + "개 항목  ·  " + e.name);
     }
 }
 
@@ -620,6 +651,8 @@ bool MediaWindow::onWheel(int32 rows) {
 }
 
 void MediaWindow::onActivate() {
+    if (listDirty) refreshCurrentList();
+    else updateInfo(); // restart a pending thumbnail when returning to the folder
     onPlayerChanged();
 }
 
@@ -635,25 +668,17 @@ void MediaWindow::onPlayerChanged() {
     const MediaEntry* m = p.current();
     std::string t;
     if (p.active() && m != nullptr) {
-        t = std::string((p.state() == Player::State::Paused) ? "일시정지: " : "▶ 재생 중: ") + stem(m->name) +
+        t = std::string(playerStatus(p.state())) + ": " + stem(m->name) +
             "   (Tab: 재생 화면)";
     }
     Gui::setText(lblNowPlaying, t);
 }
 
-void MediaWindow::onSettingsChanged() {
-    if (tabSort == nullptr) {
-        return;
-    }
-    if (tabSort->getSelected() != static_cast<int32>(app.settings.sort)) {
+void MediaWindow::onSettingsChanged(const SettingsChange& change) {
+    if (change.sort && tabSort->getSelected() != static_cast<int32>(app.settings.sort)) {
         tabSort->setSelected(static_cast<int32>(app.settings.sort));
     }
-    if (isShown()) {
-        const int32 sel = lstItems->getSelected();
-        const std::string keep = (sel >= 0 && sel < static_cast<int32>(entries.size()))
-                                      ? entries[static_cast<size_t>(sel)].path : std::string();
-        refreshList(keep);
-    }
+    if (change.sort || change.visibility || change.sources) invalidate();
 }
 
 // NowPlayingWindow
@@ -673,23 +698,26 @@ void NowPlayingWindow::onInit() {
     swRepeat = req<EtSwitch>("swRepeat");
     swShuffle = req<EtSwitch>("swShuffle");
     lstPlaylist = req<EtListBox>("lstPlaylist");
-    bind("prevClicked", [this](EtWidget&, int32) { app.player.prev(); });
-    bind("pauseClicked", [this](EtWidget&, int32) { app.player.togglePause(); });
-    bind("stopClicked", [this](EtWidget&, int32) { app.player.stop(); });
-    bind("nextClicked", [this](EtWidget&, int32) { app.player.next(); });
-    bind("repeatChanged", [this](EtWidget&, int32 v) {
+    (void)req<EtButton>("btnPrev");
+    (void)req<EtButton>("btnStop");
+    (void)req<EtButton>("btnNext");
+    bind("btnPrev", EtEvent::Click, "prevClicked", [this](EtWidget&, int32) { app.player.prev(); });
+    bind("btnPause", EtEvent::Click, "pauseClicked", [this](EtWidget&, int32) { app.player.togglePause(); });
+    bind("btnStop", EtEvent::Click, "stopClicked", [this](EtWidget&, int32) { app.player.stop(); });
+    bind("btnNext", EtEvent::Click, "nextClicked", [this](EtWidget&, int32) { app.player.next(); });
+    bind("swRepeat", EtEvent::Change, "repeatChanged", [this](EtWidget&, int32 v) {
         app.settings.repeat = (v != 0);
         app.settingsChanged();
     });
-    bind("shuffleChanged", [this](EtWidget&, int32 v) {
+    bind("swShuffle", EtEvent::Change, "shuffleChanged", [this](EtWidget&, int32 v) {
         app.settings.shuffle = (v != 0);
         app.settingsChanged();
     });
-    bind("playlistClicked", [this](EtWidget&, int32 v) { (void)app.player.play(v); });
+    bind("lstPlaylist", EtEvent::Click, "playlistClicked", [this](EtWidget&, int32 v) { (void)app.player.play(v); });
 }
 
 void NowPlayingWindow::onActivate() {
-    onSettingsChanged();
+    syncPlaybackSettings();
     updateTrack();
     updateTime();
 }
@@ -699,16 +727,21 @@ void NowPlayingWindow::updateTrack() {
     const MediaEntry* m = p.current();
     const std::vector<MediaEntry>& list = p.playlist();
 
-    std::vector<std::string> rows;
-    for (size_t i = 0; i < list.size(); ++i) {
-        rows.push_back(std::to_string(i + 1) + ".  " + stem(list[i].name));
+    const bool newPlaylist = !playlistBuilt || shownPlaylistRevision != p.playlistRevision();
+    if (newPlaylist) {
+        std::vector<std::string> rows;
+        rows.reserve(list.size());
+        for (size_t i = 0; i < list.size(); ++i) {
+            rows.push_back(std::to_string(i + 1) + ".  " + stem(list[i].name));
+        }
+        lstPlaylist->setItems(Gui::items(lstPlaylist, rows));
+        playlistBuilt = true;
+        shownPlaylistRevision = p.playlistRevision();
     }
-    const std::string joined = Gui::items(lstPlaylist, rows);
-    if (joined != shownPlaylist) {
-        shownPlaylist = joined;
-        lstPlaylist->setItems(joined);
+    if (newPlaylist || shownTrack != p.index()) {
+        shownTrack = p.index();
+        lstPlaylist->setSelected(shownTrack);
     }
-    lstPlaylist->setSelected(p.index());
 
     if (m == nullptr) {
         Gui::setText(lblState, "정지됨");
@@ -720,15 +753,14 @@ void NowPlayingWindow::updateTrack() {
         lblGlyph->setVisible(true);
         imgCover->setVisible(false);
         btnPause->setText("재생");
+        btnPause->setEnabled(false);
         return;
     }
-    const char* state = (p.state() == Player::State::Playing) ? "재생 중"
-                      : (p.state() == Player::State::Paused) ? "일시정지" : "정지됨";
-    Gui::setText(lblState, std::string(state) + "  ·  " + Library::typeName(m->type));
+    Gui::setText(lblState, std::string(playerStatus(p.state())) + "  ·  " + Library::typeName(m->type));
     Gui::setText(lblTitle, stem(m->name));
     Gui::setText(lblSub, Library::displayPath(Library::parentDir(m->path)));
     std::string backend = p.backendLabel();
-    if (backend.empty()) {
+    if (backend.empty() || p.state() == Player::State::Starting) {
         std::string exe;
         backend = Player::resolve(app.settings, exe);
     }
@@ -739,7 +771,9 @@ void NowPlayingWindow::updateTrack() {
     }
     Gui::setText(lblBackend, info);
     lblQueueInfo->setText(std::to_string(p.index() + 1) + " / " + std::to_string(list.size()));
-    btnPause->setText((p.state() == Player::State::Playing) ? "일시정지" : "재생");
+    btnPause->setText(p.state() == Player::State::Starting ? "재생 준비 중"
+                     : p.state() == Player::State::Playing ? "일시정지" : "재생");
+    btnPause->setEnabled(p.state() != Player::State::Starting);
     lblGlyph->setText(Gui::entryGlyph(m->type));
     const bool cover = app.setImage("cover", coverOf(*m));
     if (cover) {
@@ -785,16 +819,18 @@ void NowPlayingWindow::onTick() {
 }
 
 void NowPlayingWindow::onPlayerChanged() {
-    if (lstPlaylist != nullptr) {
+    if (isShown()) {
         updateTrack();
         updateTime();
     }
 }
 
-void NowPlayingWindow::onSettingsChanged() {
-    if (swRepeat == nullptr) {
-        return;
-    }
+void NowPlayingWindow::onSettingsChanged(const SettingsChange& change) {
+    if (change.playback) syncPlaybackSettings();
+    if (isShown() && (change.player || change.volume)) updateTrack();
+}
+
+void NowPlayingWindow::syncPlaybackSettings() {
     if (swRepeat->getChecked() != app.settings.repeat) {
         swRepeat->setChecked(app.settings.repeat);
     }
@@ -813,6 +849,9 @@ void SlideshowWindow::onInit() {
     lblMeta = req<EtLabel>("lblMeta");
     lblIndex = req<EtLabel>("lblIndex");
     lblState = req<EtLabel>("lblState");
+}
+
+void SlideshowWindow::onReady() {
     slideTimer.init(exWatchDisp, this, &SlideshowWindow::onSlideTimer);
 }
 
@@ -947,10 +986,8 @@ bool SlideshowWindow::onWheel(int32 rows) {
     return true;
 }
 
-void SlideshowWindow::onSettingsChanged() {
-    if (lblState == nullptr) {
-        return;
-    }
+void SlideshowWindow::onSettingsChanged(const SettingsChange& change) {
+    if (!change.slideshow) return;
     updateState();
     if (isShown() && !paused) {
         onActivate();
@@ -970,9 +1007,19 @@ void SettingsWindow::onInit() {
     swHidden = req<EtSwitch>("swHidden");
     swRepeat = req<EtSwitch>("swRepeat");
     swShuffle = req<EtSwitch>("swShuffle");
+    const bool themeRowDeclared = app.hasDayTheme() || doc.find("swTheme") != nullptr || doc.find("lblTheme") != nullptr;
+    if (themeRowDeclared) {
+        swTheme = req<EtSwitch>("swTheme");
+        lblTheme = req<EtLabel>("lblTheme");
+    }
     lblSrc[0] = req<EtLabel>("lblSrcVideo");
     lblSrc[1] = req<EtLabel>("lblSrcMusic");
     lblSrc[2] = req<EtLabel>("lblSrcPictures");
+    actionButtons[0] = req<EtButton>("btnRescan");
+    actionButtons[1] = req<EtButton>("btnDefaults");
+    if (cmbPlayer != nullptr && cmbPlayer->getItemCount() != static_cast<int32>(PlayerChoice::Max)) {
+        missing.push_back("cmbPlayer needs five items (Auto, mpv, ffplay, GStreamer, Custom)");
+    }
 
     Settings& s = app.settings;
     auto changed = [this](int32 r) {
@@ -981,37 +1028,71 @@ void SettingsWindow::onInit() {
             app.settingsChanged();
         }
     };
-    bind("playerChanged", [this, &s, changed](EtWidget&, int32 v) {
+    bind("cmbPlayer", EtEvent::Change, "playerChanged", [&s, changed](EtWidget&, int32 v) {
         s.player = static_cast<PlayerChoice>(std::max(0, std::min(v, static_cast<int32>(PlayerChoice::Max) - 1)));
         changed(RowPlayer);
     });
-    bind("volumeChanged", [this, &s, changed](EtWidget&, int32 v) {
-        s.volume = v;
-        lblVolume->setText(std::to_string(v));
+    bind("sldVolume", EtEvent::Change, "volumeChanged", [&s, changed](EtWidget&, int32 v) {
+        s.volume = std::clamp(v, 0, 100);
         changed(RowVolume);
     });
-    bind("slideChanged", [&s, changed](EtWidget&, int32 v) { s.slideshowSec = v; changed(RowSlide); });
-    bind("hiddenChanged", [&s, changed](EtWidget&, int32 v) { s.showHidden = (v != 0); changed(RowHidden); });
-    bind("repeatChanged", [&s, changed](EtWidget&, int32 v) { s.repeat = (v != 0); changed(RowRepeat); });
-    bind("shuffleChanged", [&s, changed](EtWidget&, int32 v) { s.shuffle = (v != 0); changed(RowShuffle); });
-    bind("rescanClicked", [this](EtWidget&, int32) {
-        app.home().invalidate();
-        app.notify("라이브러리", "미디어 목록을 다시 읽었습니다");
+    bind("spnSlide", EtEvent::Change, "slideChanged", [&s, changed](EtWidget&, int32 v) {
+        s.slideshowSec = std::clamp(v, 1, 60);
+        changed(RowSlide);
     });
-    bind("defaultsClicked", [this, &s](EtWidget&, int32) {
-        std::vector<std::string> keep[3] = { s.sources[0], s.sources[1], s.sources[2] };
-        s.setDefaults();
-        for (int i = 0; i < 3; ++i) {
-            s.sources[i] = keep[i]; // sources are edited in the file: keep them
-        }
-        app.settingsChanged();
+    bind("swHidden", EtEvent::Change, "hiddenChanged", [&s, changed](EtWidget&, int32 v) {
+        s.showHidden = (v != 0); changed(RowHidden);
+    });
+    bind("swRepeat", EtEvent::Change, "repeatChanged", [&s, changed](EtWidget&, int32 v) {
+        s.repeat = (v != 0); changed(RowRepeat);
+    });
+    bind("swShuffle", EtEvent::Change, "shuffleChanged", [&s, changed](EtWidget&, int32 v) {
+        s.shuffle = (v != 0); changed(RowShuffle);
+    });
+    if (themeRowDeclared) {
+        bind("swTheme", EtEvent::Change, "themeChanged", [this, &s, changed](EtWidget&, int32 v) {
+            if (app.hasDayTheme()) {
+                s.theme = (v != 0) ? SkinTheme::Day : SkinTheme::Night;
+                changed(RowTheme);
+            }
+        });
+    }
+    bind("btnRescan", EtEvent::Click, "rescanClicked", [this](EtWidget&, int32) { reloadLibrary(); });
+    bind("btnDefaults", EtEvent::Click, "defaultsClicked", [this](EtWidget&, int32) { restoreDefaults(); });
+}
+
+void SettingsWindow::onReady() {
+    for (int i = 0; i < 2; ++i) {
+        actionBorderWidth[i] = actionButtons[i]->getBorderWidth();
+        actionBorderColor[i] = actionButtons[i]->getBorderColor();
+    }
+}
+
+void SettingsWindow::reloadLibrary() {
+    setRow(RowRescan);
+    app.reloadLibrary();
+}
+
+void SettingsWindow::restoreDefaults() {
+    setRow(RowDefaults);
+    Settings& s = app.settings;
+    std::vector<std::string> keep[3] = { s.sources[0], s.sources[1], s.sources[2] };
+    s.setDefaults();
+    for (int i = 0; i < 3; ++i) {
+        s.sources[i] = std::move(keep[i]); // sources are edited in the file: keep them
+    }
+    if (app.settingsChanged()) {
         app.notify("설정", "기본값으로 되돌렸습니다");
-    });
+    }
 }
 
 void SettingsWindow::onActivate() {
     load();
     setRow(row);
+}
+
+void SettingsWindow::onDeactivate() {
+    cmbPlayer->close();
 }
 
 void SettingsWindow::load() {
@@ -1042,6 +1123,7 @@ void SettingsWindow::load() {
     if (swHidden->getChecked() != s.showHidden) swHidden->setChecked(s.showHidden);
     if (swRepeat->getChecked() != s.repeat) swRepeat->setChecked(s.repeat);
     if (swShuffle->getChecked() != s.shuffle) swShuffle->setChecked(s.shuffle);
+    syncTheme();
     static const char* const names[3] = { "동영상", "음악", "사진" };
     for (int i = 0; i < 3; ++i) {
         Gui::setText(lblSrc[i], std::string(names[i]) + "   " + joinSources(s.sources[i]));
@@ -1049,9 +1131,28 @@ void SettingsWindow::load() {
     loading = false;
 }
 
+void SettingsWindow::syncTheme() {
+    if (swTheme == nullptr) return;
+    const bool available = app.hasDayTheme();
+    const bool day = available && app.settings.theme == SkinTheme::Day;
+    if (swTheme->getEnabled() != available) swTheme->setEnabled(available);
+    if (swTheme->getChecked() != day) swTheme->setChecked(day);
+    Gui::setText(lblTheme, !available ? "사용 불가" : day ? "주간" : "야간");
+}
+
 void SettingsWindow::setRow(int32 r) {
-    row = (r + RowCount) % RowCount;
-    pnlFocus->setY(8 + 72 * row);
+    int32 next = (r + RowCount) % RowCount;
+    if (next == RowTheme && !app.hasDayTheme()) {
+        next = r < row ? RowShuffle : RowRescan;
+    }
+    row = next;
+    pnlFocus->setVisible(row < RowRescan);
+    if (row < RowRescan) pnlFocus->setY(8 + 72 * row);
+    for (int i = 0; i < 2; ++i) {
+        const bool focus = row == RowRescan + i;
+        actionButtons[i]->setBorderWidth(focus ? std::max(2, actionBorderWidth[i]) : actionBorderWidth[i]);
+        actionButtons[i]->setBorderColor(focus ? EtTheme::get().accent : app.themeColor(actionBorderColor[i]));
+    }
 }
 
 void SettingsWindow::adjust(int32 r, int32 dir) {
@@ -1077,6 +1178,18 @@ void SettingsWindow::adjust(int32 r, int32 dir) {
         case RowShuffle:
             s.shuffle = (dir == 0) ? !s.shuffle : (dir > 0);
             break;
+        case RowTheme: {
+            if (!app.hasDayTheme()) return;
+            const bool day = (dir == 0) ? s.theme != SkinTheme::Day : (dir > 0);
+            s.theme = day ? SkinTheme::Day : SkinTheme::Night;
+            break;
+        }
+        case RowRescan:
+            if (dir == 0) reloadLibrary();
+            return;
+        case RowDefaults:
+            if (dir == 0) restoreDefaults();
+            return;
         default:
             return;
     }
@@ -1085,24 +1198,48 @@ void SettingsWindow::adjust(int32 r, int32 dir) {
 
 bool SettingsWindow::onKey(const EtKey& key) {
     if (cmbPlayer->isOpen()) {
-        if (key.code == EtKeyCode::Escape) {
+        if (key.code == EtKeyCode::Escape || key.code == EtKeyCode::BackSpace) {
             cmbPlayer->close();
             return true;
         }
-        return false;
+        // EtComboBox mounts the mouse-open popup last under the owning Screen.
+        ExWidget* layer = doc.screen()->getChildTail();
+        if (layer != nullptr && ExIsBase<EtComboPopup>(layer)) {
+            auto* list = static_cast<EtComboPopup*>(layer)->getList();
+            if (key.code == EtKeyCode::Return) {
+                const int32 selected = list->getSelected();
+                if (selected >= 0) list->emit(EtEvent::Click, selected);
+                else cmbPlayer->close();
+            } else {
+                (void)Gui::listKey(list, key);
+            }
+        }
+        return true;
     }
     switch (key.code) {
         case EtKeyCode::Up: setRow(row - 1); return true;
         case EtKeyCode::Down: setRow(row + 1); return true;
+        case EtKeyCode::Home: setRow(RowPlayer); return true;
+        case EtKeyCode::End: setRow(RowDefaults); return true;
         case EtKeyCode::Left: adjust(row, -1); return true;
         case EtKeyCode::Right: adjust(row, 1); return true;
         case EtKeyCode::Return: adjust(row, 0); return true;
-        default: return false;
+        default: break;
     }
+    if (Gui::isKey(key, 'r')) { reloadLibrary(); return true; }
+    if (Gui::isKey(key, 'd')) { restoreDefaults(); return true; }
+    return false;
 }
 
-void SettingsWindow::onSettingsChanged() {
-    if (cmbPlayer != nullptr) {
+void SettingsWindow::onSettingsChanged(const SettingsChange& change) {
+    if (!isShown()) return;
+    if (change.player || change.volume || change.slideshow || change.visibility || change.playback || change.sources) {
         load();
+    } else if (change.theme) {
+        syncTheme();
+    }
+    if (change.theme) {
+        cmbPlayer->close();
+        setRow(row);
     }
 }

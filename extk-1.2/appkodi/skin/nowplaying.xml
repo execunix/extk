@@ -1,41 +1,91 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!--
-  appkodi skin: now playing / player OSD (Kodi: MusicVisualisation.xml + MusicOSD.xml).
-  Video opens in the external player's own window; this window controls it.
--->
-<Screen id="nowplaying" w="1280" h="720" bg="#0B1118" title="appkodi - now playing">
+<!-- The transport deck controls external playback; video still opens in the player. -->
+<Screen id="nowplaying" w="1280" h="720" bg="#16191D" title="appkodi - now playing">
   <Resources>
     <Font id="body" file="../../appdemo/res/font/NanumGothic.ttf" default="true"/>
     <Font id="bold" file="../../appdemo/res/font/NanumGothicBold.ttf"/>
+    <Font id="lcd" file="../../appdemo/res/font/NanumGothicCodingBold.ttf"/>
+    <Font id="navIcons" file="../../freetype-2.10.1/docs/reference/site/assets/fonts/specimen/MaterialIcons-Regular.ttf"/>
   </Resources>
 
-  <Label id="lblGlyph" x="64" y="72" w="420" h="420" text="♪" align="center" fontSize="180" bg="#131D27" radius="12" fg="#245A75"/>
-  <Image id="imgCover" x="64" y="72" w="420" h="420" fit="contain" bg="#131D27" radius="12" visible="false"/>
-  <Label id="lblQueueInfo" x="64" y="504" w="420" h="32" text="" align="center" fontSize="15" fg="#7F92A3"/>
+  <Panel x="24" y="20" w="1232" h="64" bg="#293139" borderWidth="1" borderColor="#56636F">
+    <Panel x="1" y="1" w="1230" h="2" bg="#73818D"/>
+    <Panel x="1" y="60" w="1230" h="3" bg="#121519"/>
+    <Button id="btnNavHome" x="12" y="9" w="42" h="46" text="&#xE88A;" font="navIcons" fontSize="24" bg="#414B55" fg="#B6EF62"
+            borderWidth="1" borderColor="#77848F" radius="3" onClick="navHomeClicked"/>
+    <Button id="btnNavBack" x="60" y="9" w="42" h="46" text="&#xE5C4;" font="navIcons" fontSize="23" bg="#414B55" fg="#E0E6EB"
+            borderWidth="1" borderColor="#77848F" radius="3" onClick="navBackClicked"/>
+    <Label x="116" y="12" w="132" h="36" text="APPKODI" font="lcd" fontSize="22" fg="#E0E6EB"/>
+    <Panel x="250" y="16" w="1" h="30" bg="#64727F"/>
+    <Label x="267" y="10" w="274" h="40" text="재생 화면" font="bold" fontSize="24" fg="#E0E6EB"/>
+    <Label x="973" y="16" w="241" h="30" text="02 / PLAYBACK DECK" align="right" font="lcd" fontSize="15" fg="#A7BFDB"/>
+  </Panel>
 
-  <Label id="lblState" x="528" y="72" w="688" h="30" text="재생 중" fontSize="18" fg="#12A0D7"/>
-  <Label id="lblTitle" x="528" y="104" w="688" h="60" text="제목" font="bold" fontSize="34"/>
-  <Label id="lblSub" x="528" y="164" w="688" h="32" text="" fontSize="18" fg="#A9B8C6"/>
-  <Label id="lblBackend" x="528" y="198" w="688" h="28" text="" fontSize="14" fg="#7F92A3"/>
+  <Panel x="24" y="100" w="736" h="546" bg="#242B32" borderWidth="1" borderColor="#505C67">
+    <Panel x="1" y="1" w="734" h="2" bg="#626F7B"/>
+    <Label x="19" y="9" w="320" h="29" text="01 / TRANSPORT" font="lcd" fontSize="14" fg="#A7BFDB"/>
+    <Label x="466" y="9" w="248" h="29" text="CURRENT TRACK" align="right" font="lcd" fontSize="14" fg="#A4ADB6"/>
 
-  <ProgressBar id="prgPos" x="528" y="252" w="688" h="10"/>
-  <Label id="lblElapsed" x="528" y="268" w="200" h="28" text="0:00" fontSize="16"/>
-  <Label id="lblTotal" x="1016" y="268" w="200" h="28" text="--:--" align="right" fontSize="16" fg="#A9B8C6"/>
+    <Panel x="16" y="44" w="704" h="218" bg="#0D1710" borderWidth="1" borderColor="#566B4A">
+      <Panel x="1" y="1" w="702" h="2" bg="#080E09"/>
+      <Panel x="17" y="21" w="7" h="7" bg="#B6EF62"/>
+      <Label id="lblState" x="32" y="10" w="438" h="28" text="정지됨" font="bold" fontSize="15" fg="#B6EF62"/>
+      <Label x="511" y="10" w="174" h="28" text="ELAPSED" align="right" font="lcd" fontSize="14" fg="#8DB070"/>
+      <Label id="lblTitle" x="15" y="43" w="400" h="57" text="재생 중인 항목이 없습니다" font="bold" fontSize="30" fg="#DEF8B7"/>
+      <Label id="lblElapsed" x="425" y="37" w="261" h="74" text="0:00" align="right" font="lcd" fontSize="52" fg="#B6EF62"/>
+      <Label id="lblSub" x="15" y="105" w="475" h="31" text="동영상이나 음악을 선택하면 여기에서 제어합니다" fontSize="16" fg="#A7C09B"/>
+      <Label x="510" y="107" w="70" h="30" text="TOTAL" font="lcd" fontSize="13" fg="#8DB070"/>
+      <Label id="lblTotal" x="586" y="107" w="100" h="30" text="--:--" align="right" font="lcd" fontSize="18" fg="#D2F19F"/>
+      <Panel x="17" y="147" w="670" h="1" bg="#35482F"/>
+      <ProgressBar id="prgPos" x="17" y="158" w="670" h="7" radius="1" fg="#B6EF62"/>
+      <Label id="lblBackend" x="15" y="175" w="669" h="29" text="" fontSize="15" fg="#A7C09B"/>
+    </Panel>
 
-  <Button id="btnPrev" x="528" y="316" w="140" h="56" text="◀◀" bg="#2A3A48" onClick="prevClicked"/>
-  <Button id="btnPause" x="680" y="316" w="232" h="56" text="일시정지" onClick="pauseClicked"/>
-  <Button id="btnStop" x="924" y="316" w="140" h="56" text="■" bg="#2A3A48" onClick="stopClicked"/>
-  <Button id="btnNext" x="1076" y="316" w="140" h="56" text="▶▶" bg="#2A3A48" onClick="nextClicked"/>
+    <Panel x="16" y="273" w="704" h="86" bg="#14181C" borderWidth="1" borderColor="#39434C">
+      <Panel x="9" y="17" w="686" h="57" bg="#0B0E10"/>
+      <Button id="btnPrev" x="9" y="11" w="116" h="58" text="◀◀" fontSize="21" fg="#E0E6EB"
+              bg="#414B55" borderWidth="1" borderColor="#77848F" radius="3" onClick="prevClicked"/>
+      <Button id="btnPause" x="133" y="11" w="310" h="58" text="재생" font="bold" fontSize="20" fg="#111A0B"
+              bg="#B6EF62" borderWidth="1" borderColor="#DEF8B7" radius="3" onClick="pauseClicked"/>
+      <Button id="btnStop" x="451" y="11" w="116" h="58" text="■" fontSize="18" fg="#E0E6EB"
+              bg="#414B55" borderWidth="1" borderColor="#77848F" radius="3" onClick="stopClicked"/>
+      <Button id="btnNext" x="575" y="11" w="120" h="58" text="▶▶" fontSize="21" fg="#E0E6EB"
+              bg="#414B55" borderWidth="1" borderColor="#77848F" radius="3" onClick="nextClicked"/>
+    </Panel>
 
-  <Label x="528" y="388" w="64" h="36" text="반복" fontSize="16"/>
-  <Switch id="swRepeat" x="592" y="392" w="60" h="28" onChange="repeatChanged"/>
-  <Label x="692" y="388" w="64" h="36" text="셔플" fontSize="16"/>
-  <Switch id="swShuffle" x="756" y="392" w="60" h="28" onChange="shuffleChanged"/>
+    <Panel x="16" y="372" w="164" h="158" bg="#182027" borderWidth="1" borderColor="#56636F">
+      <Label id="lblGlyph" x="6" y="6" w="152" h="122" text="♪" align="center" font="bold" fontSize="62" bg="#10151A" fg="#7D9FB6"/>
+      <Image id="imgCover" x="6" y="6" w="152" h="122" fit="contain" bg="#10151A" visible="false"/>
+      <Label x="8" y="130" w="148" h="24" text="COVER ART" align="center" font="lcd" fontSize="13" fg="#A4ADB6"/>
+    </Panel>
+    <Panel x="192" y="372" w="528" h="158" bg="#1B2127" borderWidth="1" borderColor="#4B5660">
+      <Label x="16" y="10" w="210" h="29" text="PLAY MODES" font="lcd" fontSize="14" fg="#A7BFDB"/>
+      <Panel x="17" y="47" w="494" h="1" bg="#404A54"/>
+      <Label x="19" y="58" w="120" h="44" text="반복" font="bold" fontSize="17" fg="#E0E6EB"/>
+      <Switch id="swRepeat" x="160" y="64" w="64" h="32" onChange="repeatChanged"/>
+      <Panel x="262" y="59" w="1" h="41" bg="#404A54"/>
+      <Label x="283" y="58" w="118" h="44" text="셔플" font="bold" fontSize="17" fg="#E0E6EB"/>
+      <Switch id="swShuffle" x="429" y="64" w="64" h="32" onChange="shuffleChanged"/>
+      <Label x="16" y="113" w="496" h="28" text="설정에서도 반복과 셔플을 바꿀 수 있습니다" fontSize="14" fg="#A4ADB6"/>
+    </Panel>
+  </Panel>
 
-  <Label x="528" y="436" w="400" h="28" text="재생 목록" font="bold" fontSize="16"/>
-  <ListBox id="lstPlaylist" x="528" y="468" w="688" h="200" itemHeight="40" fontSize="16" bg="#131D27" radius="8"
-           onClick="playlistClicked"/>
+  <Panel x="776" y="100" w="480" h="546" bg="#242B32" borderWidth="1" borderColor="#505C67">
+    <Panel x="1" y="1" w="478" h="2" bg="#626F7B"/>
+    <Label x="16" y="9" w="290" h="29" text="02 / QUEUE" font="lcd" fontSize="14" fg="#A7BFDB"/>
+    <Label x="16" y="39" w="268" h="44" text="재생 목록" font="bold" fontSize="24" fg="#E0E6EB"/>
+    <Label id="lblQueueInfo" x="323" y="45" w="140" h="33" text="" align="center" font="lcd" fontSize="17"
+           bg="#0D1710" fg="#B6EF62" borderWidth="1" borderColor="#566B4A"/>
+    <ListBox id="lstPlaylist" x="16" y="92" w="448" h="398" itemHeight="42" fontSize="16" bg="#151B20" fg="#E0E6EB"
+             borderWidth="1" borderColor="#48545E" onClick="playlistClicked"/>
+    <Panel x="16" y="500" w="448" h="30" bg="#343E48">
+      <Label x="6" y="0" w="436" h="30" text="↑↓ 트랙 선택  ·  Enter 재생" fontSize="14" fg="#D5DCE2"/>
+    </Panel>
+  </Panel>
 
-  <Label id="lblHint" x="64" y="680" w="1152" h="32" text="Space 일시정지 · X 정지 · ◀▶ 이전/다음 · ↑↓ 목록 · Enter 선택 재생 · Esc 뒤로"
-         fontSize="14" fg="#7F92A3"/>
+  <Panel x="24" y="660" w="1232" h="40" bg="#252C34" borderWidth="1" borderColor="#4B5660">
+    <Label x="12" y="1" w="156" h="38" text="PLAYBACK / 02" font="lcd" fontSize="13" fg="#A7BFDB"/>
+    <Label id="lblHint" x="176" y="1" w="1038" h="38" text="Space 재생 / 일시정지   ·   X 정지   ·   ◀▶ 이전 / 다음 곡   ·   Esc 뒤로"
+           align="right" fontSize="15" fg="#D5DCE2"/>
+  </Panel>
 </Screen>

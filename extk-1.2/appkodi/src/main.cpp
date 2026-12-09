@@ -6,6 +6,7 @@
 // appkodi - a Kodi-style media center on libex2 + libextk.
 //
 // usage: appkodi [--skin DIR] [--config FILE] [--snapshot DIR]
+//        appkodi --check-skin DIR
 //
 //   --skin DIR       skin documents (default: skin/ next to the executable, ../appkodi/skin, ./skin)
 //   --config FILE    settings file (default: $XDG_CONFIG_HOME/appkodi/appkodi.ini)
@@ -21,7 +22,8 @@ static void usage(FILE* out) {
     fputs("usage: appkodi [--skin DIR] [--config FILE] [--snapshot DIR]\n"
           "  --skin DIR       skin documents (home.xml, media.xml, ...)\n"
           "  --config FILE    settings file (default: $XDG_CONFIG_HOME/appkodi/appkodi.ini)\n"
-          "  --snapshot DIR   render every window to DIR/*.png without a display and exit\n",
+          "  --snapshot DIR   render every window to DIR/*.png without a display and exit\n"
+          "       appkodi --check-skin DIR   validate skin widgets and event bindings without a display or settings\n",
           out);
 }
 
@@ -48,11 +50,20 @@ int main(int argc, char* argv[]) {
     std::string skin;
     std::string config;
     std::string snapshot;
+    std::string checkSkin;
     for (int i = 1; i < argc; ++i) {
         const char* a = argv[i];
-        if ((strcmp(a, "--skin") == 0 || strcmp(a, "--config") == 0 || strcmp(a, "--snapshot") == 0) && i + 1 < argc) {
-            std::string& v = (a[2] == 's' && a[3] == 'k') ? skin : (a[2] == 'c') ? config : snapshot;
-            v = argv[++i];
+        std::string* value = nullptr;
+        if (strcmp(a, "--skin") == 0) value = &skin;
+        if (strcmp(a, "--config") == 0) value = &config;
+        if (strcmp(a, "--snapshot") == 0) value = &snapshot;
+        if (strcmp(a, "--check-skin") == 0) value = &checkSkin;
+        if (value != nullptr) {
+            if (i + 1 >= argc || argv[i + 1][0] == '\0') {
+                fprintf(stderr, "appkodi: %s needs a path\n", a);
+                return 2;
+            }
+            *value = argv[++i];
         } else if (strcmp(a, "-h") == 0 || strcmp(a, "--help") == 0) {
             usage(stdout);
             return 0;
@@ -62,12 +73,16 @@ int main(int argc, char* argv[]) {
             return 2;
         }
     }
-    if (config.empty()) {
+    if (!checkSkin.empty() && (!skin.empty() || !snapshot.empty())) {
+        fprintf(stderr, "appkodi: --check-skin cannot be combined with --skin or --snapshot\n");
+        return 2;
+    }
+    if (checkSkin.empty() && config.empty()) {
         config = Settings::defaultPath();
     }
 
     EtHost host(argc, argv);
-    const bool headless = !snapshot.empty();
+    const bool headless = !snapshot.empty() || !checkSkin.empty();
     if (!host.open("appkodi", 1280, 720, headless ? EtHost::Headless : 0U)) {
         fprintf(stderr, "appkodi: cannot open a window (X11 build with DISPLAY needed; try --snapshot DIR)\n");
         return host.finish(1);
@@ -75,6 +90,15 @@ int main(int argc, char* argv[]) {
 
     App app(host);
     std::string err;
+    if (!checkSkin.empty()) {
+        const bool ok = app.checkSkin(checkSkin, err);
+        if (ok) {
+            printf("appkodi: skin OK (%s)\n", checkSkin.c_str());
+        } else {
+            fprintf(stderr, "appkodi: %s\n", err.c_str());
+        }
+        return host.finish(ok ? 0 : 1);
+    }
     if (!app.init(findSkin(skin), config, headless, err)) {
         fprintf(stderr, "appkodi: %s\n", err.c_str());
         app.shutdown();

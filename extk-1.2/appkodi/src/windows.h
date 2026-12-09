@@ -21,7 +21,7 @@ public:
     bool onWheel(int32 rows) override;
     void onTick() override;
     void onPlayerChanged() override;
-    void onSettingsChanged() override;
+    void onSettingsChanged(const SettingsChange& change) override;
 
 private:
     enum Item { ItVideo = 0, ItMusic, ItPictures, ItFiles, ItSettings, ItQuit };
@@ -31,6 +31,7 @@ private:
     void setFocus(bool menu);
     void updateClock();
     void updateNowPlaying();
+    void updateNowPlayingTime();
 
     EtListBox* lstMenu = nullptr;
     EtListBox* lstRecent = nullptr;
@@ -62,25 +63,28 @@ public:
 
     void open(MediaKind kind);                 // sources root (or the only source) and activate
     void browse(const std::string& dir, const std::string& select = std::string()); // "" sources root
-    void selectFirstFile();
+    bool selectFirstFile();
+    void invalidate(); // refresh active/delayed folder contents after list-affecting changes
     void playSelected();                       // open/play/view the selected entry
     const std::string& currentDir() const { return dir; }
     MediaKind currentKind() const { return kind; }
     int32 entryCount() const { return static_cast<int32>(entries.size()); }
 
     void onInit() override;
+    void onReady() override;
     void onActivate() override;
     void onDeactivate() override;
     bool onKey(const EtKey& key) override;
     bool onWheel(int32 rows) override;
     void onPlayerChanged() override;
-    void onSettingsChanged() override;
+    void onSettingsChanged(const SettingsChange& change) override;
 
 private:
     void activateEntry(int32 index);
     void enqueueEntry(int32 index);
     void goUp();
-    void refreshList(const std::string& selectPath);
+    void refreshList(const std::string& selectPath, bool selectParent = false);
+    void refreshCurrentList();
     void updateInfo();
     void setSort(SortMode mode);
     bool isSourceRoot(const std::string& dir) const;
@@ -104,6 +108,7 @@ private:
     MediaKind kind = MediaKind::Music;
     std::string dir;                    // "" = sources root
     std::vector<MediaEntry> entries;
+    bool listDirty = false;
     ExTimer thumbTimer;                 // decode the thumbnail once the selection settles
 };
 
@@ -119,11 +124,12 @@ public:
     bool onWheel(int32 rows) override;
     void onTick() override;
     void onPlayerChanged() override;
-    void onSettingsChanged() override;
+    void onSettingsChanged(const SettingsChange& change) override;
 
 private:
     void updateTrack();
     void updateTime();
+    void syncPlaybackSettings();
 
     EtLabel* lblGlyph = nullptr;
     EtImage* imgCover = nullptr;
@@ -139,7 +145,9 @@ private:
     EtSwitch* swRepeat = nullptr;
     EtSwitch* swShuffle = nullptr;
     EtListBox* lstPlaylist = nullptr;
-    std::string shownPlaylist;          // rows currently in lstPlaylist
+    bool playlistBuilt = false;
+    uint64 shownPlaylistRevision = 0;
+    int32 shownTrack = -1;
 };
 
 // Slideshow (skin/slideshow.xml).
@@ -151,13 +159,15 @@ public:
     void start(const std::vector<MediaEntry>& pictures, int32 index); // and activate
     int32 index() const { return cur; }
     int32 count() const { return static_cast<int32>(pictures.size()); }
+    bool hasLoadedPicture() const { return imgSlide != nullptr && imgSlide->getVisible(); }
 
     void onInit() override;
+    void onReady() override;
     void onActivate() override;
     void onDeactivate() override;
     bool onKey(const EtKey& key) override;
     bool onWheel(int32 rows) override;
-    void onSettingsChanged() override;
+    void onSettingsChanged(const SettingsChange& change) override;
 
 private:
     void showPicture(int32 index);
@@ -186,15 +196,20 @@ public:
     explicit SettingsWindow(App& app) noexcept : GuiWindow(app, WinId::Settings, "settings.xml") {}
 
     void onInit() override;
+    void onReady() override;
     void onActivate() override;
+    void onDeactivate() override;
     bool onKey(const EtKey& key) override;
-    void onSettingsChanged() override;
+    void onSettingsChanged(const SettingsChange& change) override;
 
 private:
-    enum Row { RowPlayer = 0, RowVolume, RowSlide, RowHidden, RowRepeat, RowShuffle, RowCount };
+    enum Row { RowPlayer = 0, RowVolume, RowSlide, RowHidden, RowRepeat, RowShuffle, RowTheme, RowRescan, RowDefaults, RowCount };
     void load();         // settings -> widgets
+    void syncTheme();
     void setRow(int32 row);
     void adjust(int32 row, int32 dir);
+    void reloadLibrary();
+    void restoreDefaults();
 
     EtLabel* lblConfig = nullptr;
     EtPanel* pnlFocus = nullptr;
@@ -206,7 +221,12 @@ private:
     EtSwitch* swHidden = nullptr;
     EtSwitch* swRepeat = nullptr;
     EtSwitch* swShuffle = nullptr;
+    EtSwitch* swTheme = nullptr;
+    EtLabel* lblTheme = nullptr;
     EtLabel* lblSrc[3] = { nullptr, nullptr, nullptr };
+    EtButton* actionButtons[2] = { nullptr, nullptr };
+    int32 actionBorderWidth[2] = { 0, 0 };
+    uint32 actionBorderColor[2] = { 0U, 0U }; // authored Night colors
     int32 row = 0;
     bool loading = false;
 };

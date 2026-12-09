@@ -9,16 +9,31 @@
 
 #include <algorithm>
 #include <cerrno>
+#include <chrono>
 #include <cstdio>
-#include <cstdlib>
+#include <cstring>
 #include <ctime>
+#include <iterator>
+#include <string_view>
+#include <system_error>
+#include <thread>
+#include <utility>
 
 #include <fcntl.h>
 #include <signal.h>
+#include <spawn.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
+extern char** environ;
+
 namespace {
+
+constexpr uint32 kPlayingPollMs = 200U;
+constexpr uint32 kStoppingPollMs = 20U;
+constexpr int64 kStopGraceMs = 500;
+constexpr int64 kShutdownReapMs = 100;
+constexpr size_t kShuffleHistoryLimit = 256;
 
 std::string fileUri(const std::string& path) {
     static const char hex[] = "0123456789ABCDEF";
@@ -67,7 +82,7 @@ std::vector<std::string> splitCommand(const std::string& cmd, const std::string&
             replaced = true;
         }
     }
-    if (!replaced) {
+    if (!replaced && !out.empty()) {
         out.push_back(file);
     }
     return out;
@@ -76,7 +91,7 @@ std::vector<std::string> splitCommand(const std::string& cmd, const std::string&
 } // namespace
 
 Player::Player() noexcept
-    : settings(nullptr), cur(-1), st(State::Stopped), pid(-1), userStop(false), dryRun(false), startMs(0), pausedMs(0)
+    : settings(nullptr), cur(-1), st(State::Stopped), pid(-1), dryRun(false), startMs(0), pausedMs(0)
     , pauseAt(0), duration(-1) {
 }
 
@@ -87,8 +102,12 @@ Player::~Player() {
 void Player::setup(const Settings* s, const std::string& disp) {
     settings = s;
     display = disp;
-    srand(static_cast<unsigned>(time(nullptr)));
+    shuffleRandom.seed(static_cast<unsigned>(nowMs()) ^ static_cast<unsigned>(getpid()));
     pollTimer.init(exWatchDisp, this, &Player::onPoll);
+}
+
+void Player::settingsChanged() {
+    if (shuffleActive && (settings == nullptr || !settings->shuffle)) resetShuffle();
 }
 
 int64 Player::nowMs() {
@@ -138,75 +157,114 @@ void Player::notify() {
     }
 }
 
-void Player::setPlaylist(std::vector<MediaEntry> items, int32 start) {
-    kill(true);
+bool Player::setPlaylist(std::vector<MediaEntry> items, int32 start) {
+    const bool wasEmpty = list.empty();
     list.clear();
-    for (const MediaEntry& m : items) {
-        if (m.isPlayable()) {
-            list.push_back(m);
-        }
+    list.reserve(items.size());
+    int32 index = 0;
+    for (size_t i = 0; i < items.size(); ++i) {
+        if (!items[i].isPlayable()) continue;
+        if (i == static_cast<size_t>(start)) index = static_cast<int32>(list.size());
+        list.push_back(std::move(items[i]));
     }
-    // 'start' indexes 'items': find the same entry in the filtered list
-    int32 idx = 0;
-    if (start >= 0 && start < static_cast<int32>(items.size())) {
-        for (size_t i = 0; i < list.size(); ++i) {
-            if (list[i].path == items[static_cast<size_t>(start)].path) {
-                idx = static_cast<int32>(i);
-                break;
-            }
-        }
-    }
-    if (list.empty()) {
-        cur = -1;
-        st = State::Stopped;
-        notify();
-        return;
-    }
-    (void)play(idx);
+    const bool changed = !wasEmpty || !list.empty();
+    if (changed) ++listRevision;
+    resetShuffle();
+    cur = -1;
+    if (!list.empty() && settings != nullptr) return play(index);
+    const bool wasStopped = st == State::Stopped;
+    stop();
+    if (wasStopped && changed) notify();
+    return false;
 }
 
-void Player::enqueue(const MediaEntry& item) {
-    if (!item.isPlayable()) {
-        return;
+Player::EnqueueResult Player::enqueue(const MediaEntry& item) {
+    return enqueueMany({item});
+}
+
+Player::EnqueueResult Player::enqueueMany(const std::vector<MediaEntry>& items) {
+    // A caller can pass playlist() itself.
+    if (&items == &list) return enqueueMany(std::vector<MediaEntry>(items));
+    const size_t first = list.size();
+    std::copy_if(items.begin(), items.end(), std::back_inserter(list),
+                 [](const MediaEntry& item) { return item.isPlayable(); });
+    const size_t count = list.size() - first;
+    if (count == 0U) return {};
+    ++listRevision;
+    if (st == State::Stopped && settings != nullptr) {
+        return {count, !play(static_cast<int32>(first))};
     }
-    list.push_back(item);
-    if (st == State::Stopped) {
-        (void)play(static_cast<int32>(list.size()) - 1);
-    } else {
-        notify();
-    }
+    notify();
+    return {count, false};
 }
 
 void Player::clearPlaylist() {
-    kill(true);
+    const bool changed = !list.empty();
+    if (changed) ++listRevision;
     list.clear();
+    resetShuffle();
     cur = -1;
-    st = State::Stopped;
-    notify();
+    const bool wasStopped = st == State::Stopped;
+    stop();
+    if (wasStopped && changed) notify();
 }
 
 bool Player::play(int32 index) {
-    if (index < 0 || index >= static_cast<int32>(list.size()) || settings == nullptr) {
-        return false;
+    if (index < 0 || index >= static_cast<int32>(list.size()) || settings == nullptr) return false;
+    if (st == State::Stopped && settings->shuffle &&
+        (!shuffleActive || (shuffleKnownSize == list.size() && shuffleBag.empty() &&
+                            shuffleCursor + 1U >= shuffleHistory.size()))) {
+        // Explicit playback starts a new pass once the old one is exhausted.
+        resetShuffle();
+        cur = -1;
     }
-    kill(true);
+    syncShuffle();
+    if (shuffleActive) {
+        auto next = std::find(shuffleBag.begin(), shuffleBag.end(), index);
+        if (next != shuffleBag.end()) {
+            *next = shuffleBag.back();
+            shuffleBag.pop_back();
+        }
+        recordShuffleTrack(index);
+    }
+    return requestTrack(index);
+}
+
+bool Player::requestTrack(int32 index) {
     cur = index;
-    if (!spawn(list[static_cast<size_t>(index)])) {
-        st = State::Stopped;
+    pauseOnStart = false;
+    if (pid > 0) {
+        st = State::Starting;
+        duration = -1;
+        beginStop();
         notify();
+        return true;
+    }
+    return startSelected();
+}
+
+bool Player::startSelected() {
+    const MediaEntry& item = list[static_cast<size_t>(cur)];
+    std::string error;
+    if (!spawn(item, error)) {
+        st = State::Stopped;
+        duration = -1;
+        notify();
+        if (onError) onError(error);
         return false;
     }
-    st = State::Playing;
+    st = pauseOnStart ? State::Paused : State::Playing;
+    if (pauseOnStart) signal(SIGSTOP);
     startMs = nowMs();
     pausedMs = 0;
-    pauseAt = 0;
-    duration = Library::wavDurationMs(list[static_cast<size_t>(index)].path);
-    pollTimer.start(200U, 200U);
+    pauseAt = pauseOnStart ? startMs : 0;
+    duration = Library::wavDurationMs(item.path);
+    if (pid > 0) pollTimer.start(kPlayingPollMs, kPlayingPollMs);
     notify();
     return true;
 }
 
-bool Player::spawn(const MediaEntry& item) {
+bool Player::spawn(const MediaEntry& item, std::string& error) {
     std::string exe;
     backend = resolve(*settings, exe);
     if (dryRun) {
@@ -216,11 +274,9 @@ bool Player::spawn(const MediaEntry& item) {
         return true;
     }
     if (backend.empty()) {
-        if (onError) {
-            onError(settings->player == PlayerChoice::Auto
-                        ? "재생할 플레이어가 없습니다 (mpv, ffplay, gst-launch-1.0)"
-                        : std::string("플레이어를 찾을 수 없습니다: ") + Settings::playerName(settings->player));
-        }
+        error = settings->player == PlayerChoice::Auto
+                   ? "재생할 플레이어가 없습니다 (mpv, ffplay, gst-launch-1.0)"
+                   : std::string("플레이어를 찾을 수 없습니다: ") + Settings::playerName(settings->player);
         return false;
     }
     const bool video = (item.type == EntryType::Video);
@@ -245,36 +301,53 @@ bool Player::spawn(const MediaEntry& item) {
         args = { "gst-launch-1.0", "-q", "playbin", "uri=" + fileUri(item.path), vbuf };
     }
 
-    const pid_t child = fork();
-    if (child < 0) {
-        if (onError) {
-            onError("프로세스를 만들 수 없습니다");
+    std::vector<char*> argv;
+    argv.reserve(args.size() + 1U);
+    for (std::string& arg : args) argv.push_back(arg.data());
+    argv.push_back(nullptr);
+
+    std::string displayEnv;
+    std::vector<char*> env;
+    if (!display.empty()) {
+        displayEnv = "DISPLAY=" + display;
+        for (auto p = environ; *p != nullptr; ++p) {
+            if (std::string_view(*p).compare(0, 8, "DISPLAY=") != 0) env.push_back(*p);
         }
-        return false;
+        env.push_back(displayEnv.data());
+        env.push_back(nullptr);
     }
-    if (child == 0) {
-        (void)setpgid(0, 0); // own group: pause/stop reach the whole pipeline
-        const int devnull = open("/dev/null", O_RDWR);
-        if (devnull >= 0) {
-            (void)dup2(devnull, STDIN_FILENO);
-            (void)dup2(devnull, STDOUT_FILENO);
-            (void)dup2(devnull, STDERR_FILENO);
+
+    posix_spawnattr_t attrs;
+    int err = posix_spawnattr_init(&attrs);
+    if (err == 0) {
+        posix_spawn_file_actions_t files;
+        err = posix_spawn_file_actions_init(&files);
+        if (err == 0) {
+            err = posix_spawn_file_actions_addopen(&files, STDIN_FILENO, "/dev/null", O_RDWR, 0);
+            if (err == 0) err = posix_spawn_file_actions_adddup2(&files, STDIN_FILENO, STDOUT_FILENO);
+            if (err == 0) err = posix_spawn_file_actions_adddup2(&files, STDIN_FILENO, STDERR_FILENO);
+            if (err == 0) err = posix_spawnattr_setpgroup(&attrs, 0);
+            sigset_t empty, defaults;
+            sigemptyset(&empty);
+            sigemptyset(&defaults);
+            sigaddset(&defaults, SIGTERM);
+            sigaddset(&defaults, SIGINT);
+            if (err == 0) err = posix_spawnattr_setsigmask(&attrs, &empty);
+            if (err == 0) err = posix_spawnattr_setsigdefault(&attrs, &defaults);
+            if (err == 0) err = posix_spawnattr_setflags(&attrs, POSIX_SPAWN_SETPGROUP | POSIX_SPAWN_SETSIGMASK |
+                                                               POSIX_SPAWN_SETSIGDEF);
+            if (err == 0) {
+                pid_t child;
+                err = posix_spawn(&child, exe.c_str(), &files, &attrs, argv.data(), env.empty() ? environ : env.data());
+                if (err == 0) pid = child;
+            }
+            posix_spawn_file_actions_destroy(&files);
         }
-        if (!display.empty()) {
-            (void)setenv("DISPLAY", display.c_str(), 1);
-        }
-        std::vector<char*> argv;
-        for (std::string& a : args) {
-            argv.push_back(&a[0]);
-        }
-        argv.push_back(nullptr);
-        execv(exe.c_str(), argv.data());
-        _exit(127);
+        posix_spawnattr_destroy(&attrs);
     }
-    (void)setpgid(child, child);
-    pid = child;
-    userStop = false;
-    return true;
+    if (err == 0) return true;
+    error = "플레이어를 실행할 수 없습니다: " + backend + " - " + item.name + " (" + std::strerror(err) + ")";
+    return false;
 }
 
 void Player::signal(int sig) {
@@ -283,28 +356,43 @@ void Player::signal(int sig) {
     }
 }
 
-void Player::kill(bool wait) {
-    if (pid <= 0) {
-        return;
-    }
-    userStop = true;
+void Player::beginStop() {
+    if (pid <= 0 || terminating) return;
+    terminating = true;
+    killSent = false;
+    stopDeadline = nowMs() + kStopGraceMs;
     signal(SIGCONT);
     signal(SIGTERM);
-    if (wait) {
-        for (int i = 0; i < 50; ++i) { // up to 0.5 s, then force
-            if (waitpid(pid, nullptr, WNOHANG) == pid) {
-                pid = -1;
-                break;
-            }
-            usleep(10000);
-        }
-        if (pid > 0) {
-            (void)::kill(-pid, SIGKILL);
-            (void)waitpid(pid, nullptr, 0);
-            pid = -1;
-        }
-        pollTimer.stop();
+    pollTimer.start(kStoppingPollMs, kStoppingPollMs);
+}
+
+void Player::forceStopIfDue() {
+    if (terminating && !killSent && nowMs() >= stopDeadline) {
+        signal(SIGKILL);
+        killSent = true;
     }
+}
+
+Player::ChildStatus Player::collectChild(int& status) {
+    siginfo_t info{};
+    int ret;
+    do { ret = waitid(P_PID, static_cast<id_t>(pid), &info, WEXITED | WNOHANG | WNOWAIT); }
+    while (ret < 0 && errno == EINTR);
+    if (ret < 0) {
+        if (errno != ECHILD) return ChildStatus::Running;
+        pid = -1;
+        return ChildStatus::Lost;
+    }
+    if (info.si_pid == 0) return ChildStatus::Running;
+
+    // A shell/custom wrapper can exit before its children. Signal its group
+    // while the unreaped leader still reserves the process ID.
+    signal(SIGKILL);
+    pid_t child;
+    do { child = waitpid(pid, &status, WNOHANG); } while (child < 0 && errno == EINTR);
+    if (child == 0 || (child < 0 && errno != ECHILD)) return ChildStatus::Running;
+    pid = -1;
+    return child < 0 ? ChildStatus::Lost : ChildStatus::Exited;
 }
 
 void Player::togglePause() {
@@ -312,6 +400,10 @@ void Player::togglePause() {
         if (!list.empty()) {
             (void)play((cur >= 0) ? cur : 0);
         }
+        return;
+    }
+    if (st == State::Starting) {
+        pauseOnStart = !pauseOnStart;
         return;
     }
     if (st == State::Playing) {
@@ -328,30 +420,45 @@ void Player::togglePause() {
 }
 
 void Player::stop() {
-    if (st == State::Stopped && pid <= 0) {
-        return;
-    }
-    kill(true);
+    beginStop();
+    if (st == State::Stopped) return;
     st = State::Stopped;
+    pauseOnStart = false;
     notify();
 }
 
 void Player::shutdown() {
-    kill(true);
     st = State::Stopped;
+    pauseOnStart = false;
+    beginStop();
+    pollTimer.stop();
+    const int64 end = std::max(nowMs(), stopDeadline) + kShutdownReapMs;
+    while (pid > 0) {
+        forceStopIfDue();
+        int status = 0;
+        if (collectChild(status) != ChildStatus::Running) break;
+        if (nowMs() >= end) {
+            // SIGKILL is already pending. Don't keep shutdown waiting on a
+            // process still in an uninterruptible kernel operation.
+            const auto child = std::exchange(pid, -1);
+            try {
+                std::thread([child] {
+                    while (waitpid(child, nullptr, 0) < 0 && errno == EINTR) {}
+                }).detach();
+            } catch (const std::system_error&) {
+                (void)waitpid(child, nullptr, WNOHANG);
+            }
+            break;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+    terminating = false;
 }
 
-int32 Player::pickNext(bool forward) const {
+int32 Player::adjacentTrack(bool forward) const {
     const int32 n = static_cast<int32>(list.size());
     if (n == 0) {
         return -1;
-    }
-    if (settings != nullptr && settings->shuffle && n > 1) {
-        int32 r = cur;
-        while (r == cur) {
-            r = rand() % n;
-        }
-        return r;
     }
     const int32 i = cur + (forward ? 1 : -1);
     if (i >= 0 && i < n) {
@@ -363,11 +470,74 @@ int32 Player::pickNext(bool forward) const {
     return -1;
 }
 
-void Player::next() {
-    const int32 i = pickNext(true);
-    if (i >= 0) {
-        (void)play(i);
+void Player::resetShuffle() {
+    shuffleActive = false;
+    shuffleKnownSize = 0;
+    shuffleCursor = 0;
+    shuffleBag.clear();
+    shuffleHistory.clear();
+}
+
+void Player::syncShuffle() {
+    if (settings == nullptr || !settings->shuffle) {
+        if (shuffleActive) resetShuffle();
+        return;
     }
+    if (!shuffleActive) {
+        shuffleActive = true;
+        if (cur >= 0) shuffleHistory.push_back(cur);
+    }
+    if (shuffleKnownSize < list.size()) {
+        // Append only new indices. Entries already visited remain consumed.
+        for (size_t i = shuffleKnownSize; i < list.size(); ++i) {
+            if (i != static_cast<size_t>(cur)) shuffleBag.push_back(static_cast<int32>(i));
+        }
+        shuffleKnownSize = list.size();
+        std::shuffle(shuffleBag.begin(), shuffleBag.end(), shuffleRandom);
+    }
+}
+
+void Player::repeatShuffle() {
+    for (size_t i = 0; i < list.size(); ++i) shuffleBag.push_back(static_cast<int32>(i));
+    std::shuffle(shuffleBag.begin(), shuffleBag.end(), shuffleRandom);
+    if (shuffleBag.size() > 1U && shuffleBag.back() == cur) std::swap(shuffleBag.back(), shuffleBag.front());
+}
+
+void Player::recordShuffleTrack(int32 index) {
+    if (!shuffleHistory.empty()) {
+        if (shuffleHistory[shuffleCursor] == index) return;
+        shuffleHistory.erase(shuffleHistory.begin() + static_cast<std::ptrdiff_t>(shuffleCursor + 1U),
+                             shuffleHistory.end());
+    }
+    shuffleHistory.push_back(index);
+    if (shuffleHistory.size() > kShuffleHistoryLimit) shuffleHistory.pop_front();
+    shuffleCursor = shuffleHistory.size() - 1U;
+}
+
+bool Player::advance() {
+    if (settings == nullptr) return false;
+    syncShuffle();
+    int32 index;
+    if (shuffleActive) {
+        if (shuffleCursor + 1U < shuffleHistory.size()) {
+            index = shuffleHistory[++shuffleCursor];
+        } else {
+            if (shuffleBag.empty() && settings->repeat) repeatShuffle();
+            if (shuffleBag.empty()) return false;
+            index = shuffleBag.back();
+            shuffleBag.pop_back();
+            recordShuffleTrack(index);
+        }
+    } else {
+        index = adjacentTrack(true);
+        if (index < 0) return false;
+    }
+    (void)requestTrack(index);
+    return true;
+}
+
+void Player::next() {
+    (void)advance();
 }
 
 void Player::prev() {
@@ -375,12 +545,18 @@ void Player::prev() {
         (void)play(cur);
         return;
     }
-    const int32 i = pickNext(false);
+    if (settings == nullptr || list.empty()) return;
+    syncShuffle();
+    if (shuffleActive && shuffleCursor > 0U) {
+        (void)requestTrack(shuffleHistory[--shuffleCursor]);
+        return;
+    }
+    const int32 i = shuffleActive ? cur : adjacentTrack(false);
     (void)play((i >= 0) ? i : std::max(cur, 0));
 }
 
 int64 Player::elapsedMs() const {
-    if (st == State::Stopped) {
+    if (st == State::Stopped || st == State::Starting) {
         return 0;
     }
     const int64 end = (st == State::Paused) ? pauseAt : nowMs();
@@ -393,30 +569,26 @@ int64 Player::elapsedMs() const {
 
 uint32 Player::onPoll(ExTimer* timer, ExCbInfo* cbinfo) {
     poll();
-    // A repeating ExTimer cannot stop() itself inside its callback: Ex_Remove drops it.
-    // When the next track was started from here, play() already restarted the timer.
+    // Ex_Remove drops a repeating timer after its final callback.
     return (pid > 0) ? Ex_Continue : Ex_Remove;
 }
 
 void Player::poll() {
-    if (pid <= 0) {
-        pollTimer.stop();
-        return;
-    }
+    if (pid <= 0) return;
+    forceStopIfDue();
     int status = 0;
-    const pid_t r = waitpid(pid, &status, WNOHANG);
-    if (r == pid || (r < 0 && errno == ECHILD)) {
-        pid = -1;
-        pollTimer.stop();
-        finished(status);
+    const auto child = collectChild(status);
+    if (child == ChildStatus::Running) return;
+    if (std::exchange(terminating, false)) {
+        if (st == State::Starting) (void)startSelected();
+    } else {
+        finished(child, status);
     }
+    if (pid <= 0) pollTimer.stop();
 }
 
-void Player::finished(int status) {
-    if (userStop) {
-        return;
-    }
-    const bool ok = WIFEXITED(status) && WEXITSTATUS(status) == 0;
+void Player::finished(ChildStatus result, int status) {
+    const bool ok = result == ChildStatus::Exited && WIFEXITED(status) && WEXITSTATUS(status) == 0;
     if (!ok) {
         st = State::Stopped;
         if (onError) {
@@ -432,10 +604,7 @@ void Player::finished(int status) {
         notify();
         return;
     }
-    const int32 i = pickNext(true);
-    if (i >= 0) {
-        (void)play(i);
-    } else {
+    if (!advance()) {
         st = State::Stopped;
         notify();
     }
