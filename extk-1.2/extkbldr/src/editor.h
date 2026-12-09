@@ -6,7 +6,7 @@
 #ifndef _editor_h_
 #define _editor_h_
 
-#include <exui.h>
+#include <et.h>
 
 #include <functional>
 #include <memory>
@@ -39,18 +39,18 @@ public:
     bool isModified() const { return toXml() != savedXml; }
 
     // structure
-    ExUiXmlNode* root() const { return doc.get(); }
-    ExUiXmlNode* node(const UiPath& p) const;
-    std::vector<ExUiXmlNode*> children(const ExUiXmlNode* n) const; // widget elements only
-    static const ExUiClass* classOf(const ExUiXmlNode* n);
-    static std::string attr(const ExUiXmlNode* n, const std::string& name);
-    static bool hasAttr(const ExUiXmlNode* n, const std::string& name);
-    static int32 intAttr(const ExUiXmlNode* n, const char* name, int32 def = 0);
+    EtXmlNode* root() const { return doc.get(); }
+    EtXmlNode* node(const UiPath& p) const;
+    std::vector<EtXmlNode*> children(const EtXmlNode* n) const; // widget elements only
+    static const EtClass* classOf(const EtXmlNode* n);
+    static std::string attr(const EtXmlNode* n, const std::string& name);
+    static bool hasAttr(const EtXmlNode* n, const std::string& name);
+    static int32 intAttr(const EtXmlNode* n, const char* name, int32 def = 0);
     std::vector<std::string> resourceIds(bool fonts) const;
-    void walk(const std::function<void(const UiPath&, ExUiXmlNode*, int depth)>& fn) const; // pre-order
+    void walk(const std::function<void(const UiPath&, EtXmlNode*, int depth)>& fn) const; // pre-order
 
     // edits
-    bool addWidget(const UiPath& parent, const ExUiClass* k, int32 x, int32 y, int32 w, int32 h,
+    bool addWidget(const UiPath& parent, const EtClass* k, int32 x, int32 y, int32 w, int32 h,
                    UiPath& out, std::string& err);
     bool setAttr(const UiPath& p, const std::string& name, const std::string& value, std::string& err); // "" removes
     bool setGeometry(const UiPath& p, int32 x, int32 y, int32 w, int32 h, std::string& err);
@@ -63,23 +63,23 @@ public:
     bool canRedo() const { return !redoStack.empty(); }
 
     // derived
-    bool model(ExUiModel& out) const; // parse the current document (diagnostics in out.diags)
+    bool model(EtModel& out) const; // parse the current document (diagnostics in out.diags)
     std::string uniqueId(const std::string& base) const;
-    std::string suggestHandler(const UiPath& p, ExUiEvent ev) const;
+    std::string suggestHandler(const UiPath& p, EtEvent ev) const;
     std::vector<std::string> handlerNames() const;
-    static void defaultSize(const ExUiClass* k, int32& w, int32& h);
+    static void defaultSize(const EtClass* k, int32& w, int32& h);
 
     // code
-    bool generate(const ExUiCodegenOptions& opt, ExUiCodegenResult& res, std::string& err) const;
+    bool generate(const EtCodegenOptions& opt, EtCodegenResult& res, std::string& err) const;
 
 private:
     void pushUndo();
     bool restore(const std::string& xml);
     bool commitOrRevert(const std::string& before, std::string& err);
-    void sortAttrs(ExUiXmlNode* n) const;
-    void collectIds(const ExUiXmlNode* n, std::vector<std::string>& out) const;
+    void sortAttrs(EtXmlNode* n) const;
+    void collectIds(const EtXmlNode* n, std::vector<std::string>& out) const;
 
-    std::unique_ptr<ExUiXmlNode> doc;
+    std::unique_ptr<EtXmlNode> doc;
     std::string path;
     std::string savedXml;
     std::vector<std::string> undoStack;

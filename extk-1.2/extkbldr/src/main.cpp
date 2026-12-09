@@ -56,9 +56,9 @@ bool parseOverride(const std::string& arg, PropOverride& out) {
     return true;
 }
 
-bool applyOverrides(ExUiDoc& doc, const std::vector<PropOverride>& sets, std::string& err) {
+bool applyOverrides(EtDoc& doc, const std::vector<PropOverride>& sets, std::string& err) {
     for (const PropOverride& s : sets) {
-        ExUiWidget* w = doc.find(s.id);
+        EtWidget* w = doc.find(s.id);
         if (w == nullptr) {
             err = "--set: no widget with id '" + s.id + "'";
             return false;
@@ -87,18 +87,18 @@ static void usage() {
 }
 
 static int cmdCheck(const std::string& file) {
-    ExUiModel model;
-    const bool ok = ExUiModel::parseFile(file, model);
+    EtModel model;
+    const bool ok = EtModel::parseFile(file, model);
     fputs(model.report().c_str(), stderr);
     printf("%s: %zu error(s), %zu warning(s)\n", file.c_str(),
-           model.count(ExUiDiag::Error), model.count(ExUiDiag::Warning));
+           model.count(EtDiag::Error), model.count(EtDiag::Warning));
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }
 
 static int cmdRender(const std::string& file, const std::string& out, bool outline,
                      const std::vector<PropOverride>& sets) {
-    ExUiModel model;
-    (void)ExUiModel::parseFile(file, model);
+    EtModel model;
+    (void)EtModel::parseFile(file, model);
     fputs(model.report().c_str(), stderr);
     if (!model.ok()) {
         return EXIT_FAILURE;
@@ -110,14 +110,14 @@ static int cmdRender(const std::string& file, const std::string& out, bool outli
     host->initHost("extkbldr-render", w, h);
     ExApp::mainWnd = host;
 
-    ExUiWidget::debugOutline = outline;
-    ExUiDoc doc;
+    EtWidget::debugOutline = outline;
+    EtDoc doc;
     const bool built = doc.build(model, host);
     // build() adds resource diagnostics (fonts/images) after the parse diagnostics
-    for (const ExUiDiag& d : doc.diagnostics()) {
-        if (d.line == 0 || d.level == ExUiDiag::Warning) {
+    for (const EtDiag& d : doc.diagnostics()) {
+        if (d.line == 0 || d.level == EtDiag::Warning) {
             fprintf(stderr, "%s:%d: %s: %s\n", file.c_str(), d.line,
-                    d.level == ExUiDiag::Error ? "error" : "warning", d.message.c_str());
+                    d.level == EtDiag::Error ? "error" : "warning", d.message.c_str());
         }
     }
     int rc = EXIT_FAILURE;
@@ -139,25 +139,25 @@ static int cmdRender(const std::string& file, const std::string& out, bool outli
     (void)host->destroy();
     ExApp::collect();
     ExApp::mainWnd = nullptr;
-    ExUiRes::get().clear();
+    EtRes::get().clear();
     delete host->canvas;
     host->canvas = nullptr;
     delete host;
     return rc;
 }
 
-static int cmdGen(const std::string& file, const ExUiCodegenOptions& opt) {
-    ExUiModel model;
-    (void)ExUiModel::parseFile(file, model);
+static int cmdGen(const std::string& file, const EtCodegenOptions& opt) {
+    EtModel model;
+    (void)EtModel::parseFile(file, model);
     fputs(model.report().c_str(), stderr);
-    std::vector<ExUiCodegenFile> files;
+    std::vector<EtCodegenFile> files;
     std::string err;
-    if (!ExUiCodegen::generate(model, opt, files, err)) {
+    if (!EtCodegen::generate(model, opt, files, err)) {
         fprintf(stderr, "gen: %s\n", err.c_str());
         return EXIT_FAILURE;
     }
-    ExUiCodegenResult res;
-    if (!ExUiCodegen::write(files, opt, res, err)) {
+    EtCodegenResult res;
+    if (!EtCodegen::write(files, opt, res, err)) {
         fprintf(stderr, "gen: %s\n", err.c_str());
         return EXIT_FAILURE;
     }
@@ -173,25 +173,25 @@ static int cmdGen(const std::string& file, const ExUiCodegenOptions& opt) {
     return EXIT_SUCCESS;
 }
 
-static std::string eventList(const ExUiClass* k) {
+static std::string eventList(const EtClass* k) {
     std::string out;
-    for (int e = 0; e < static_cast<int>(ExUiEvent::Max); ++e) {
-        if (k->hasEvent(static_cast<ExUiEvent>(e))) {
-            out += (out.empty() ? "" : ", ") + std::string(exuiEventAttr(static_cast<ExUiEvent>(e)));
+    for (int e = 0; e < static_cast<int>(EtEvent::Max); ++e) {
+        if (k->hasEvent(static_cast<EtEvent>(e))) {
+            out += (out.empty() ? "" : ", ") + std::string(etEventAttr(static_cast<EtEvent>(e)));
         }
     }
     return out.empty() ? "-" : out;
 }
 
-static std::string typeText(const ExUiProp* p) {
-    std::string t = exuiTypeName(p->type);
-    if (p->type == ExUiType::Enum) {
+static std::string typeText(const EtProp* p) {
+    std::string t = etTypeName(p->type);
+    if (p->type == EtType::Enum) {
         t += " (";
         for (int i = 0; p->enumNames[i] != nullptr; ++i) {
             t += (i ? "|" : "") + std::string(p->enumNames[i]);
         }
         t += ")";
-    } else if (p->type == ExUiType::Int) {
+    } else if (p->type == EtType::Int) {
         t += " [" + std::to_string(p->minv) + ".." + std::to_string(p->maxv) + "]";
     }
     return t;
@@ -209,7 +209,7 @@ static std::string mdCell(const std::string& s) {
     return out;
 }
 
-static void mdPropRow(const ExUiProp& p) {
+static void mdPropRow(const EtProp& p) {
     printf("| `%s` | %s | %s | %s |\n", p.name, mdCell(typeText(&p)).c_str(), p.defval ? p.defval : "",
            mdCell(p.desc).c_str());
 }
@@ -218,11 +218,11 @@ static int cmdClasses(bool md) {
     if (md) {
         printf("# extk UI widget reference\n\n");
         printf("Common properties (all widgets):\n\n| property | type | default | description |\n|---|---|---|---|\n");
-        for (size_t i = 0; i < ExUiWidget::klass.nprops; ++i) {
-            mdPropRow(ExUiWidget::klass.props[i]);
+        for (size_t i = 0; i < EtWidget::klass.nprops; ++i) {
+            mdPropRow(EtWidget::klass.props[i]);
         }
     }
-    for (const ExUiClass* k : ExUiRegistry::all()) {
+    for (const EtClass* k : EtRegistry::all()) {
         if (md) {
             printf("\n## %s (`%s`)\n\n%s. Container: %s. Events: %s.\n", k->tag, k->cppType, k->desc,
                    k->container ? "yes" : "no", eventList(k).c_str());
@@ -236,15 +236,15 @@ static int cmdClasses(bool md) {
             printf("%-12s %-16s container=%s events=%s\n", k->tag, k->cppType, k->container ? "yes" : "no",
                    eventList(k).c_str());
             for (size_t i = 0; i < k->nprops; ++i) {
-                const ExUiProp& p = k->props[i];
+                const EtProp& p = k->props[i];
                 printf("    %-12s %-36s %s\n", p.name, typeText(&p).c_str(), p.desc);
             }
         }
     }
     if (!md) {
         printf("(all widgets also accept:");
-        for (size_t i = 0; i < ExUiWidget::klass.nprops; ++i) {
-            printf(" %s", ExUiWidget::klass.props[i].name);
+        for (size_t i = 0; i < EtWidget::klass.nprops; ++i) {
+            printf(" %s", EtWidget::klass.props[i].name);
         }
         printf(")\n");
     }
@@ -303,7 +303,7 @@ static int run(int argc, char* argv[]) {
     std::string out;
     bool outline = false;
     std::vector<PropOverride> sets;
-    ExUiCodegenOptions gopt;
+    EtCodegenOptions gopt;
     for (int i = 3; i < argc; ++i) {
         const std::string a = argv[i];
         const bool hasNext = (i + 1 < argc);
@@ -359,9 +359,9 @@ static int run(int argc, char* argv[]) {
 
 int main(int argc, char* argv[]) {
     (void)setlocale(LC_ALL, "");
-    exuiConsoleUtf8();  // Windows console: print UTF-8 messages as they are
+    etConsoleUtf8();  // Windows console: print UTF-8 messages as they are
     dprint_verbose = 0; // keep the tool's output clean; library traces are for apps
-    exuiAppInit(&gBuilderWatch, argc, argv); // ExApp::init for this platform
+    etAppInit(&gBuilderWatch, argc, argv); // ExApp::init for this platform
     (void)gBuilderWatch.init(16UL, 0UL); // main thread only
     int rc = EXIT_FAILURE;
     try {

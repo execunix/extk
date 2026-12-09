@@ -30,13 +30,13 @@ DFLAG += $(if $(filter _a64 _arm,$(MACH)),-DSTDCPP_EABI,)
 ifeq ($(CONF_X11), y)
 DFLAG += -DCONF_X11
 endif
-DFLAG += -DEXUIBUILDER
+DFLAG += -DETBUILDER
 
 CXXSRCS += $(sort $(wildcard src/*.cpp))
 
 CXXOBJS = $(addprefix $(OBJDIR)/, $(addsuffix .o, $(basename $(CXXSRCS))))
 
-INCS += -I../libexui -I../libex2 -Isrc
+INCS += -I../libextk -I../libex2 -Isrc
 ifeq ($(CONF_X11), y)
 INCS += -I$(SDKTARGETSYSROOT)/usr/include/X11
 endif
@@ -49,7 +49,7 @@ LIBS += -lpthread -lm
 LIBS += -lz -lpng16 -ljpeg -lcairo -lpixman-1 -lfreetype -lfontconfig
 LIBS += -lcairo-gobject -lgio-2.0 -lgdk_pixbuf-2.0 -lgobject-2.0 -lglib-2.0
 LIBS += -lgtk-3 -lgdk-3 -lpangocairo-1.0 -lpango-1.0 -lharfbuzz -latk-1.0
-ALIBS += $(OUTDIR)/libexui$(CONF)$(MACH).a
+ALIBS += $(OUTDIR)/libextk$(CONF)$(MACH).a
 ALIBS += $(OUTDIR)/libex2$(CONF)$(MACH).a
 
 STRIP ?= $(CCPREFIX)strip

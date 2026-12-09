@@ -35,9 +35,9 @@ const std::string& dialogExe(bool& zenity) {
     static bool searched = false;
     if (!searched) {
         searched = true;
-        exe = exuiFindProgram("zenity");
+        exe = etFindProgram("zenity");
         if (exe.empty()) {
-            exe = exuiFindProgram("kdialog");
+            exe = etFindProgram("kdialog");
             isZenity = false;
         }
     }
@@ -89,7 +89,7 @@ void FileDialog::Impl::finish(bool cancel) {
     }
 }
 
-FileDialog::FileDialog(ExUiHost& h) : host(h), impl(new Impl()) {
+FileDialog::FileDialog(EtHost& h) : host(h), impl(new Impl()) {
 }
 
 FileDialog::~FileDialog() {

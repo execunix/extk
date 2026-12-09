@@ -26,8 +26,8 @@ public:
     int applyCount = 0;
     int wifiLast = -1;
 protected:
-    void applyClicked(ExUiWidget& sender, int32 value) override { ++applyCount; }
-    void wifiChanged(ExUiWidget& sender, int32 value) override { wifiLast = value; }
+    void applyClicked(EtWidget& sender, int32 value) override { ++applyCount; }
+    void wifiChanged(EtWidget& sender, int32 value) override { wifiLast = value; }
 };
 
 static int failures = 0;
@@ -63,7 +63,7 @@ int main(int argc, char* argv[]) {
     expect(demo.btnStop != nullptr && !demo.btnStop->getEnabled(), "enabled=false applied");
 
     // event routed through the generated on() binding
-    demo.btnApply->emit(ExUiEvent::Click, 0);
+    demo.btnApply->emit(EtEvent::Click, 0);
     expect(demo.applyCount == 1, "onClick reaches the applyClicked override");
 
     // input path: Activate listener -> CheckBox toggles -> onChange handler
@@ -77,7 +77,7 @@ int main(int argc, char* argv[]) {
     (void)win->destroy();
     ExApp::collect();
     ExApp::mainWnd = nullptr;
-    ExUiRes::get().clear();
+    EtRes::get().clear();
     delete win;
 
     printf("gen_test: %s\n", failures == 0 ? "ok" : "FAILED");

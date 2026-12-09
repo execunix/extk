@@ -44,19 +44,19 @@ private:
 
     std::string path;
     std::vector<PropOverride> sets;
-    ExUiDoc doc;
+    EtDoc doc;
     ExTimer pollTimer;
     XImage* ximg;
     bool fullPut;
     int64 stamp;
     int64 stampSize;
-    ExUiLabel* banner;
+    EtLabel* banner;
 };
 
 PreviewWindow* gPreview = nullptr;
 
 int64 fileStamp(const std::string& file, int64& size) {
-    return exuiFileStamp(file, size);
+    return etFileStamp(file, size);
 }
 
 void PreviewWindow::createImage() {
@@ -89,8 +89,8 @@ void PreviewWindow::showBanner(const std::string& text) {
 bool PreviewWindow::start(const std::string& file, const std::vector<PropOverride>& overrides) {
     path = file;
     sets = overrides;
-    ExUiModel model;
-    (void)ExUiModel::parseFile(path, model);
+    EtModel model;
+    (void)EtModel::parseFile(path, model);
     fputs(model.report().c_str(), stderr);
     if (!model.ok()) {
         return false;
@@ -102,7 +102,7 @@ bool PreviewWindow::start(const std::string& file, const std::vector<PropOverrid
     ExApp::mainWnd = this;
     flushFunc = ExFlushFunc(this, &PreviewWindow::onFlushX);
 
-    banner = ExUiLabel::create(this);
+    banner = EtLabel::create(this);
     banner->setId("__banner");
     banner->setBg(0xE0B00020U);
     banner->setFg(0xFFFFFFFFU);
@@ -128,12 +128,12 @@ void PreviewWindow::reload(bool force) {
     stamp = now;
     stampSize = size;
 
-    ExUiModel model;
-    (void)ExUiModel::parseFile(path, model);
+    EtModel model;
+    (void)EtModel::parseFile(path, model);
     fputs(model.report().c_str(), stderr);
     if (!model.ok()) {
-        for (const ExUiDiag& d : model.diags) {
-            if (d.level == ExUiDiag::Error) {
+        for (const EtDiag& d : model.diags) {
+            if (d.level == EtDiag::Error) {
                 showBanner("line " + std::to_string(d.line) + ": " + d.message);
                 break;
             }
@@ -152,7 +152,7 @@ void PreviewWindow::reload(bool force) {
         showBanner("build failed");
         return;
     }
-    for (const ExUiDiag& d : doc.diagnostics()) {
+    for (const EtDiag& d : doc.diagnostics()) {
         if (d.line == 0) {
             fprintf(stderr, "%s: warning: %s\n", path.c_str(), d.message.c_str());
         }
@@ -163,7 +163,7 @@ void PreviewWindow::reload(bool force) {
     }
     showBanner(std::string());
     std::vector<std::string> handlers = doc.handlerNames();
-    printf("[reload] %s: %zu warning(s), handlers:", path.c_str(), model.count(ExUiDiag::Warning));
+    printf("[reload] %s: %zu warning(s), handlers:", path.c_str(), model.count(EtDiag::Warning));
     for (const std::string& hn : handlers) {
         printf(" %s", hn.c_str());
     }
@@ -173,7 +173,7 @@ void PreviewWindow::reload(bool force) {
 
 void PreviewWindow::inspect(int32 x, int32 y) {
     ExWidget* w = getPointOwner(ExPoint(x, y));
-    while (w != nullptr && !ExIsBase<ExUiWidget>(w)) {
+    while (w != nullptr && !ExIsBase<EtWidget>(w)) {
         w = w->getParent();
     }
     if (w == nullptr) {
@@ -181,27 +181,27 @@ void PreviewWindow::inspect(int32 x, int32 y) {
         fflush(stdout);
         return;
     }
-    ExUiWidget* uw = static_cast<ExUiWidget*>(w);
-    const ExUiClass* k = uw->uiClass();
+    EtWidget* uw = static_cast<EtWidget*>(w);
+    const EtClass* k = uw->uiClass();
     printf("[inspect] %d,%d: <%s id=%s>\n", x, y, k->tag, uw->getId().c_str());
-    std::vector<const ExUiProp*> props;
+    std::vector<const EtProp*> props;
     k->collectProps(props);
-    for (const ExUiProp* p : props) {
+    for (const EtProp* p : props) {
         std::string v;
         (void)uw->getProp(p->name, v);
         printf("    %-12s = %s\n", p->name, v.c_str());
     }
-    for (int e = 0; e < static_cast<int>(ExUiEvent::Max); ++e) {
-        const ExUiEvent ev = static_cast<ExUiEvent>(e);
+    for (int e = 0; e < static_cast<int>(EtEvent::Max); ++e) {
+        const EtEvent ev = static_cast<EtEvent>(e);
         if (!uw->getHandlerName(ev).empty()) {
-            printf("    %-12s -> %s\n", exuiEventAttr(ev), uw->getHandlerName(ev).c_str());
+            printf("    %-12s -> %s\n", etEventAttr(ev), uw->getHandlerName(ev).c_str());
         }
     }
     fflush(stdout);
 }
 
 void PreviewWindow::toggleOutline() {
-    ExUiWidget::debugOutline = !ExUiWidget::debugOutline;
+    EtWidget::debugOutline = !EtWidget::debugOutline;
     if (doc.screen() != nullptr) {
         reload(true);
     }
@@ -293,9 +293,9 @@ uint32 onXevent(void* data, const epoll_event* const ev) {
     return 0U;
 }
 
-void logEvent(ExUiWidget& w, ExUiEvent ev, int32 value) {
+void logEvent(EtWidget& w, EtEvent ev, int32 value) {
     const std::string& h = w.getHandlerName(ev);
-    printf("[event] %s.%s value=%d -> %s\n", w.getId().c_str(), exuiEventAttr(ev), value,
+    printf("[event] %s.%s value=%d -> %s\n", w.getId().c_str(), etEventAttr(ev), value,
            h.empty() ? "(no handler)" : h.c_str());
     fflush(stdout);
 }
@@ -309,8 +309,8 @@ int cmdPreview(const std::string& file, bool outline, const std::vector<PropOver
     }
     const int xfd = ConnectionNumber(ExApp::x11.display);
     (void)gBuilderWatch.ioAdd(&onXevent, &gBuilderWatch, xfd);
-    ExUiWidget::debugOutline = outline;
-    ExUiWidget::globalHook = &logEvent;
+    EtWidget::debugOutline = outline;
+    EtWidget::globalHook = &logEvent;
 
     gPreview = new PreviewWindow;
     int rc = EXIT_FAILURE;
@@ -326,7 +326,7 @@ int cmdPreview(const std::string& file, bool outline, const std::vector<PropOver
     ExApp::collect();
     ExApp::mainWnd = nullptr;
     (void)gBuilderWatch.ioDel(xfd);
-    ExUiRes::get().clear();
+    EtRes::get().clear();
     delete gPreview;
     gPreview = nullptr;
     (void)ExApp::finiX11(&gBuilderWatch);

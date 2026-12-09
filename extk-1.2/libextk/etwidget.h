@@ -3,36 +3,36 @@
  * SPDX-License-Identifier:     GPL-2.0+
  */
 
-#ifndef __exuiwidget_h__
-#define __exuiwidget_h__
+#ifndef __etwidget_h__
+#define __etwidget_h__
 
-#include "exuicore.h"
+#include "etcore.h"
 
 #include <functional>
 
-enum ExUiHAlign : int32 { ExUiAlignLeft = 0, ExUiAlignCenter, ExUiAlignRight };
-enum ExUiVAlign : int32 { ExUiAlignTop = 0, ExUiAlignMiddle, ExUiAlignBottom };
-enum ExUiFit : int32 { ExUiFitNone = 0, ExUiFitStretch, ExUiFitContain, ExUiFitCenter };
+enum EtHAlign : int32 { EtAlignLeft = 0, EtAlignCenter, EtAlignRight };
+enum EtVAlign : int32 { EtAlignTop = 0, EtAlignMiddle, EtAlignBottom };
+enum EtFit : int32 { EtFitNone = 0, EtFitStretch, EtFitContain, EtFitCenter };
 
-// ExUiWidget - base of the standard widgets.
+// EtWidget - base of the standard widgets.
 //
 // A widget is an ExWidget with reflected properties (see uiClass()), a paint() method that
 // draws through ExCairo, and named events. Setters repaint the widget; geometry setters
 // rebuild the layout through ExRender.
 //
-class ExUiWidget : public ExWidget {
+class EtWidget : public ExWidget {
 public:
-    typedef std::function<void(ExUiWidget& sender, int32 value)> Handler;
-    typedef std::function<void(ExUiWidget& sender, ExUiEvent ev, int32 value)> Hook;
+    typedef std::function<void(EtWidget& sender, int32 value)> Handler;
+    typedef std::function<void(EtWidget& sender, EtEvent ev, int32 value)> Hook;
 
-    static const ExUiClass klass;
+    static const EtClass klass;
     static Hook globalHook;    // observes every emitted event (builder preview, logging)
     static bool debugOutline;  // draw widget bounds (builder preview)
 
-    explicit ExUiWidget() noexcept;
-    virtual ~ExUiWidget() noexcept;
+    explicit EtWidget() noexcept;
+    virtual ~EtWidget() noexcept;
 
-    virtual const ExUiClass* uiClass() const { return &klass; }
+    virtual const EtClass* uiClass() const { return &klass; }
 
     // reflection
     bool setProp(const char* name, const std::string& text, std::string& err);
@@ -72,13 +72,13 @@ public:
     void setFontSize(int32 v) { fontSize = v; changed(); }
 
     // events
-    void on(ExUiEvent ev, Handler h) { handlers[static_cast<int>(ev)] = std::move(h); }
-    const std::string& getHandlerName(ExUiEvent ev) const { return handlerNames[static_cast<int>(ev)]; }
-    void setHandlerName(ExUiEvent ev, const std::string& n) { handlerNames[static_cast<int>(ev)] = n; }
-    void emit(ExUiEvent ev, int32 value);
+    void on(EtEvent ev, Handler h) { handlers[static_cast<int>(ev)] = std::move(h); }
+    const std::string& getHandlerName(EtEvent ev) const { return handlerNames[static_cast<int>(ev)]; }
+    void setHandlerName(EtEvent ev, const std::string& n) { handlerNames[static_cast<int>(ev)] = n; }
+    void emit(EtEvent ev, int32 value);
 
     // tree helpers
-    ExUiWidget* findById(const std::string& wid);
+    EtWidget* findById(const std::string& wid);
 
 protected:
     void uiInit(ExWidget* parent); // attach, install draw function and input listener
@@ -98,7 +98,7 @@ protected:
     void strokeRoundRect(cr_t* cr, const ExCairo::Rect& r, float64 rad, float64 lw, uint32 argb) const;
     void paintFrame(ExCairo& cr, const ExCairo::Rect& rc);
     void drawText(ExCairo& cr, const std::string& text, const ExCairo::Rect& rc,
-                  ExUiHAlign ha, ExUiVAlign va, uint32 argb, float64 px = 0.); // px 0: fontPx()
+                  EtHAlign ha, EtVAlign va, uint32 argb, float64 px = 0.); // px 0: fontPx()
     int32 localX(const ExCbInfo* cbinfo) const;
     int32 localY(const ExCbInfo* cbinfo) const;
     void captureBegin();
@@ -113,53 +113,53 @@ protected:
     std::string font;
     int32  fontSize;
     bool   enabled;
-    Handler handlers[static_cast<int>(ExUiEvent::Max)];
-    std::string handlerNames[static_cast<int>(ExUiEvent::Max)];
+    Handler handlers[static_cast<int>(EtEvent::Max)];
+    std::string handlerNames[static_cast<int>(EtEvent::Max)];
 
 private:
     void onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage);
-    uint32 onActivate(ExUiWidget* w, ExCbInfo* cbinfo);
+    uint32 onActivate(EtWidget* w, ExCbInfo* cbinfo);
 
 public:
-    Ex_DECLARE_TYPEINFO(ExUiWidget, ExWidget);
+    Ex_DECLARE_TYPEINFO(EtWidget, ExWidget);
 };
 
-#define EXUI_DECLARE_CLASS(Cls)                                         \
-    static const ExUiClass klass;                                       \
-    const ExUiClass* uiClass() const override { return &klass; }        \
+#define ET_DECLARE_CLASS(Cls)                                         \
+    static const EtClass klass;                                       \
+    const EtClass* uiClass() const override { return &klass; }        \
     static Cls* create(ExWidget* parent);                               \
-    Ex_DECLARE_TYPEINFO(Cls, ExUiWidget)
+    Ex_DECLARE_TYPEINFO(Cls, EtWidget)
 
 // Panel - a container with an optional background and border.
 //
-class ExUiPanel : public ExUiWidget {
+class EtPanel : public EtWidget {
 public:
-    EXUI_DECLARE_CLASS(ExUiPanel);
+    ET_DECLARE_CLASS(EtPanel);
 };
 
 // Screen - the root container of a UI document.
 //
-class ExUiScreen : public ExUiWidget {
+class EtScreen : public EtWidget {
 public:
     const std::string& getTitle() const { return title; }
     void setTitle(const std::string& v) { title = v; }
-    EXUI_DECLARE_CLASS(ExUiScreen);
+    ET_DECLARE_CLASS(EtScreen);
 protected:
     std::string title;
 };
 
 // Label - static text.
 //
-class ExUiLabel : public ExUiWidget {
+class EtLabel : public EtWidget {
 public:
-    ExUiLabel() noexcept : align(ExUiAlignLeft), valign(ExUiAlignMiddle) {}
+    EtLabel() noexcept : align(EtAlignLeft), valign(EtAlignMiddle) {}
     const std::string& getText() const { return text; }
     void setText(const std::string& v) { text = v; changed(); }
     int32 getAlign() const { return align; }
     void setAlign(int32 v) { align = v; changed(); }
     int32 getVAlign() const { return valign; }
     void setVAlign(int32 v) { valign = v; changed(); }
-    EXUI_DECLARE_CLASS(ExUiLabel);
+    ET_DECLARE_CLASS(EtLabel);
 protected:
     void paint(ExCairo& cr, const ExCairo::Rect& rc) override;
     std::string text;
@@ -169,12 +169,12 @@ protected:
 
 // Button - emits Press, Release and Click.
 //
-class ExUiButton : public ExUiWidget {
+class EtButton : public EtWidget {
 public:
-    ExUiButton() noexcept;
+    EtButton() noexcept;
     const std::string& getText() const { return text; }
     void setText(const std::string& v) { text = v; changed(); }
-    EXUI_DECLARE_CLASS(ExUiButton);
+    ET_DECLARE_CLASS(EtButton);
 protected:
     void paint(ExCairo& cr, const ExCairo::Rect& rc) override;
     uint32 onInput(ExCbInfo* cbinfo) override;
@@ -183,14 +183,14 @@ protected:
 
 // Image - draws an <Image> resource.
 //
-class ExUiImage : public ExUiWidget {
+class EtImage : public EtWidget {
 public:
-    ExUiImage() noexcept : fit(ExUiFitContain) {}
+    EtImage() noexcept : fit(EtFitContain) {}
     const std::string& getSrc() const { return src; }
     void setSrc(const std::string& v) { src = v; changed(); }
     int32 getFit() const { return fit; }
     void setFit(int32 v) { fit = v; changed(); }
-    EXUI_DECLARE_CLASS(ExUiImage);
+    ET_DECLARE_CLASS(EtImage);
 protected:
     void paint(ExCairo& cr, const ExCairo::Rect& rc) override;
     std::string src;
@@ -199,14 +199,14 @@ protected:
 
 // CheckBox - a box with a label; Change carries the new state (0/1).
 //
-class ExUiCheckBox : public ExUiWidget {
+class EtCheckBox : public EtWidget {
 public:
-    ExUiCheckBox() noexcept;
+    EtCheckBox() noexcept;
     const std::string& getText() const { return text; }
     void setText(const std::string& v) { text = v; changed(); }
     bool getChecked() const { return checked; }
     void setChecked(bool v) { checked = v; changed(); }
-    EXUI_DECLARE_CLASS(ExUiCheckBox);
+    ET_DECLARE_CLASS(EtCheckBox);
 protected:
     void paint(ExCairo& cr, const ExCairo::Rect& rc) override;
     uint32 onInput(ExCbInfo* cbinfo) override;
@@ -216,12 +216,12 @@ protected:
 
 // Switch - an on/off toggle; Change carries the new state (0/1).
 //
-class ExUiSwitch : public ExUiWidget {
+class EtSwitch : public EtWidget {
 public:
-    ExUiSwitch() noexcept;
+    EtSwitch() noexcept;
     bool getChecked() const { return checked; }
     void setChecked(bool v) { checked = v; changed(); }
-    EXUI_DECLARE_CLASS(ExUiSwitch);
+    ET_DECLARE_CLASS(EtSwitch);
 protected:
     void paint(ExCairo& cr, const ExCairo::Rect& rc) override;
     uint32 onInput(ExCbInfo* cbinfo) override;
@@ -230,16 +230,16 @@ protected:
 
 // Slider - horizontal value selector; Change carries the new value.
 //
-class ExUiSlider : public ExUiWidget {
+class EtSlider : public EtWidget {
 public:
-    ExUiSlider() noexcept;
+    EtSlider() noexcept;
     int32 getMin() const { return minv; }
     void setMin(int32 v) { minv = v; changed(); }
     int32 getMax() const { return maxv; }
     void setMax(int32 v) { maxv = v; changed(); }
     int32 getValue() const { return value; }
     void setValue(int32 v);
-    EXUI_DECLARE_CLASS(ExUiSlider);
+    ET_DECLARE_CLASS(EtSlider);
 protected:
     void paint(ExCairo& cr, const ExCairo::Rect& rc) override;
     uint32 onInput(ExCbInfo* cbinfo) override;
@@ -251,16 +251,16 @@ protected:
 
 // ProgressBar - read-only bar.
 //
-class ExUiProgressBar : public ExUiWidget {
+class EtProgressBar : public EtWidget {
 public:
-    ExUiProgressBar() noexcept : minv(0), maxv(100), value(0) {}
+    EtProgressBar() noexcept : minv(0), maxv(100), value(0) {}
     int32 getMin() const { return minv; }
     void setMin(int32 v) { minv = v; changed(); }
     int32 getMax() const { return maxv; }
     void setMax(int32 v) { maxv = v; changed(); }
     int32 getValue() const { return value; }
     void setValue(int32 v) { value = v; changed(); }
-    EXUI_DECLARE_CLASS(ExUiProgressBar);
+    ET_DECLARE_CLASS(EtProgressBar);
 protected:
     void paint(ExCairo& cr, const ExCairo::Rect& rc) override;
     int32 minv;
@@ -271,17 +271,17 @@ protected:
 // RadioButton - one choice of a group. Checking one clears the others that share the same
 // parent and group name. Change carries 1 for the button that became checked.
 //
-class ExUiRadioButton : public ExUiWidget {
+class EtRadioButton : public EtWidget {
 public:
-    ExUiRadioButton() noexcept;
+    EtRadioButton() noexcept;
     const std::string& getText() const { return text; }
     void setText(const std::string& v) { text = v; changed(); }
     bool getChecked() const { return checked; }
     void setChecked(bool v);
     const std::string& getGroup() const { return group; }
     void setGroup(const std::string& v);
-    ExUiRadioButton* getCheckedInGroup(); // this or a sibling of the same group, or nullptr
-    EXUI_DECLARE_CLASS(ExUiRadioButton);
+    EtRadioButton* getCheckedInGroup(); // this or a sibling of the same group, or nullptr
+    ET_DECLARE_CLASS(EtRadioButton);
 protected:
     void paint(ExCairo& cr, const ExCairo::Rect& rc) override;
     uint32 onInput(ExCbInfo* cbinfo) override;
@@ -293,9 +293,9 @@ protected:
 
 // SpinBox - a number with -/+ buttons; holding a button repeats. Change carries the new value.
 //
-class ExUiSpinBox : public ExUiWidget {
+class EtSpinBox : public EtWidget {
 public:
-    ExUiSpinBox() noexcept;
+    EtSpinBox() noexcept;
     int32 getMin() const { return minv; }
     void setMin(int32 v) { minv = v; changed(); }
     int32 getMax() const { return maxv; }
@@ -307,7 +307,7 @@ public:
     const std::string& getSuffix() const { return suffix; }
     void setSuffix(const std::string& v) { suffix = v; changed(); }
     bool stepBy(int32 dir); // -1 or +1; clamps to [min, max], emits Change; false if unchanged
-    EXUI_DECLARE_CLASS(ExUiSpinBox);
+    ET_DECLARE_CLASS(EtSpinBox);
 protected:
     void paint(ExCairo& cr, const ExCairo::Rect& rc) override;
     uint32 onInput(ExCbInfo* cbinfo) override;
@@ -324,9 +324,9 @@ protected:
 // Click carries the tapped index (also when it was already selected); Change carries the
 // index when the selection changed.
 //
-class ExUiListBox : public ExUiWidget {
+class EtListBox : public EtWidget {
 public:
-    ExUiListBox() noexcept;
+    EtListBox() noexcept;
     const std::string& getItems() const { return items; }
     void setItems(const std::string& v);
     int32 getSelected() const { return selected; }
@@ -339,7 +339,7 @@ public:
     void scrollTo(int32 y);     // content offset in pixels, clamped
     int32 getScroll() const { return scroll; }
     void ensureVisible(int32 index);
-    EXUI_DECLARE_CLASS(ExUiListBox);
+    ET_DECLARE_CLASS(EtListBox);
 protected:
     void paint(ExCairo& cr, const ExCairo::Rect& rc) override;
     uint32 onInput(ExCbInfo* cbinfo) override;
@@ -355,14 +355,14 @@ protected:
     bool  dragging;
 };
 
-class ExUiComboPopup;
+class EtComboPopup;
 
 // ComboBox - shows the selected item; a tap opens a drop-down list above the other widgets.
 // Change carries the new index.
 //
-class ExUiComboBox : public ExUiWidget {
+class EtComboBox : public EtWidget {
 public:
-    ExUiComboBox() noexcept;
+    EtComboBox() noexcept;
     const std::string& getItems() const { return items; }
     void setItems(const std::string& v);
     int32 getSelected() const { return selected; }
@@ -377,50 +377,50 @@ public:
     bool isOpen() const { return popup != nullptr; }
     void open();
     void close();
-    EXUI_DECLARE_CLASS(ExUiComboBox);
+    ET_DECLARE_CLASS(EtComboBox);
 protected:
-    friend class ExUiComboPopup;
+    friend class EtComboPopup;
     void paint(ExCairo& cr, const ExCairo::Rect& rc) override;
     uint32 onInput(ExCbInfo* cbinfo) override;
     void choose(int32 index);
-    uint32 onDestroyed(ExUiComboBox* w, ExCbInfo* cbinfo);
+    uint32 onDestroyed(EtComboBox* w, ExCbInfo* cbinfo);
     std::string items;
     std::vector<std::string> list;
     std::string placeholder;
     int32 selected;
     int32 maxVisible;
-    ExUiComboPopup* popup;
+    EtComboPopup* popup;
 };
 
-// Internal: the full-screen layer that ExUiComboBox::open() puts on top of the screen.
+// Internal: the full-screen layer that EtComboBox::open() puts on top of the screen.
 // A tap outside the list closes it. Not registered: it never appears in a document.
 //
-class ExUiComboPopup : public ExUiWidget {
+class EtComboPopup : public EtWidget {
 public:
-    explicit ExUiComboPopup(ExUiComboBox* owner) noexcept;
-    static ExUiComboPopup* create(ExUiComboBox* owner, ExUiWidget* root, int32 x, int32 y);
-    ExUiListBox* getList() const { return list; }
-    Ex_DECLARE_TYPEINFO(ExUiComboPopup, ExUiWidget);
+    explicit EtComboPopup(EtComboBox* owner) noexcept;
+    static EtComboPopup* create(EtComboBox* owner, EtWidget* root, int32 x, int32 y);
+    EtListBox* getList() const { return list; }
+    Ex_DECLARE_TYPEINFO(EtComboPopup, EtWidget);
 protected:
-    friend class ExUiComboBox;
+    friend class EtComboBox;
     uint32 onInput(ExCbInfo* cbinfo) override;
-    uint32 onDestroyed(ExUiComboPopup* w, ExCbInfo* cbinfo);
-    ExUiComboBox* owner;
-    ExUiListBox* list;
+    uint32 onDestroyed(EtComboPopup* w, ExCbInfo* cbinfo);
+    EtComboBox* owner;
+    EtListBox* list;
 };
 
 // TabBar - a row of equal-width tabs (segmented control). Change carries the new index.
 //
-class ExUiTabBar : public ExUiWidget {
+class EtTabBar : public EtWidget {
 public:
-    ExUiTabBar() noexcept;
+    EtTabBar() noexcept;
     const std::string& getItems() const { return items; }
     void setItems(const std::string& v);
     int32 getSelected() const { return selected; }
     void setSelected(int32 v) { selected = v; changed(); }
     int32 getItemCount() const { return static_cast<int32>(list.size()); }
     std::string getItem(int32 index) const;
-    EXUI_DECLARE_CLASS(ExUiTabBar);
+    ET_DECLARE_CLASS(EtTabBar);
 protected:
     void paint(ExCairo& cr, const ExCairo::Rect& rc) override;
     uint32 onInput(ExCbInfo* cbinfo) override;
@@ -432,9 +432,9 @@ protected:
 
 // Gauge - read-only 270 degree arc with the value in the center.
 //
-class ExUiGauge : public ExUiWidget {
+class EtGauge : public EtWidget {
 public:
-    ExUiGauge() noexcept : minv(0), maxv(100), value(0), thickness(0) {}
+    EtGauge() noexcept : minv(0), maxv(100), value(0), thickness(0) {}
     int32 getMin() const { return minv; }
     void setMin(int32 v) { minv = v; changed(); }
     int32 getMax() const { return maxv; }
@@ -445,7 +445,7 @@ public:
     void setThickness(int32 v) { thickness = v; changed(); }
     const std::string& getSuffix() const { return suffix; }
     void setSuffix(const std::string& v) { suffix = v; changed(); }
-    EXUI_DECLARE_CLASS(ExUiGauge);
+    ET_DECLARE_CLASS(EtGauge);
 protected:
     void paint(ExCairo& cr, const ExCairo::Rect& rc) override;
     int32 minv;
@@ -455,4 +455,4 @@ protected:
     std::string suffix;
 };
 
-#endif//__exuiwidget_h__
+#endif//__etwidget_h__

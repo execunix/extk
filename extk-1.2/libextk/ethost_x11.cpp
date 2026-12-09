@@ -3,9 +3,9 @@
  * SPDX-License-Identifier:     GPL-2.0+
  */
 
-// ExUiHost backend: X11 (Linux, CONF_X11).
+// EtHost backend: X11 (Linux, CONF_X11).
 
-#include "exuihost_p.h"
+#include "ethost_p.h"
 
 #if defined(CONF_X11) && !defined(WIN32)
 
@@ -15,8 +15,8 @@
 #include <X11/Xutil.h>
 #include <X11/keysym.h>
 
-struct ExUiHost::Platform {
-    ExUiHost* host = nullptr;
+struct EtHost::Platform {
+    EtHost* host = nullptr;
     XIM xim = nullptr;
     XIC xic = nullptr;
     XImage* ximg = nullptr;
@@ -26,7 +26,7 @@ struct ExUiHost::Platform {
     void createImage() {
         ExApp::EnvX11& x11 = ExApp::x11;
         destroyImage();
-        ExUiHostWindow* w = host->win;
+        EtHostWindow* w = host->win;
         ximg = XCreateImage(x11.display, x11.visual, static_cast<uint32>(x11.depth), ZPixmap, 0,
                             reinterpret_cast<char*>(w->canvas->gc.bits), static_cast<uint32>(w->width()),
                             static_cast<uint32>(w->height()), 32, w->canvas->gc.bpl);
@@ -76,12 +76,12 @@ struct ExUiHost::Platform {
         }
     }
 
-    static ExUiKey translateKey(XKeyEvent* ke, XIC xic);
+    static EtKey translateKey(XKeyEvent* ke, XIC xic);
     void pump();
 };
 
-ExUiKey ExUiHost::Platform::translateKey(XKeyEvent* ke, XIC xic) {
-    ExUiKey k;
+EtKey EtHost::Platform::translateKey(XKeyEvent* ke, XIC xic) {
+    EtKey k;
     char buf[64];
     KeySym ks = NoSymbol;
     int n = 0;
@@ -100,23 +100,23 @@ ExUiKey ExUiHost::Platform::translateKey(XKeyEvent* ke, XIC xic) {
     if (n < 0) {
         n = 0;
     }
-    if (ke->state & ShiftMask) k.mods |= ExUiModShift;
-    if (ke->state & ControlMask) k.mods |= ExUiModCtrl;
-    if (ke->state & Mod1Mask) k.mods |= ExUiModAlt;
+    if (ke->state & ShiftMask) k.mods |= EtModShift;
+    if (ke->state & ControlMask) k.mods |= EtModCtrl;
+    if (ke->state & Mod1Mask) k.mods |= EtModAlt;
     switch (ks) {
-        case XK_Left: case XK_KP_Left: k.code = ExUiKeyCode::Left; return k;
-        case XK_Right: case XK_KP_Right: k.code = ExUiKeyCode::Right; return k;
-        case XK_Up: case XK_KP_Up: k.code = ExUiKeyCode::Up; return k;
-        case XK_Down: case XK_KP_Down: k.code = ExUiKeyCode::Down; return k;
-        case XK_Home: case XK_KP_Home: k.code = ExUiKeyCode::Home; return k;
-        case XK_End: case XK_KP_End: k.code = ExUiKeyCode::End; return k;
-        case XK_Prior: case XK_KP_Prior: k.code = ExUiKeyCode::PageUp; return k;
-        case XK_Next: case XK_KP_Next: k.code = ExUiKeyCode::PageDown; return k;
-        case XK_BackSpace: k.code = ExUiKeyCode::BackSpace; return k;
-        case XK_Delete: case XK_KP_Delete: k.code = ExUiKeyCode::Delete; return k;
-        case XK_Return: case XK_KP_Enter: k.code = ExUiKeyCode::Return; return k;
-        case XK_Escape: k.code = ExUiKeyCode::Escape; return k;
-        case XK_Tab: case XK_ISO_Left_Tab: k.code = ExUiKeyCode::Tab; return k;
+        case XK_Left: case XK_KP_Left: k.code = EtKeyCode::Left; return k;
+        case XK_Right: case XK_KP_Right: k.code = EtKeyCode::Right; return k;
+        case XK_Up: case XK_KP_Up: k.code = EtKeyCode::Up; return k;
+        case XK_Down: case XK_KP_Down: k.code = EtKeyCode::Down; return k;
+        case XK_Home: case XK_KP_Home: k.code = EtKeyCode::Home; return k;
+        case XK_End: case XK_KP_End: k.code = EtKeyCode::End; return k;
+        case XK_Prior: case XK_KP_Prior: k.code = EtKeyCode::PageUp; return k;
+        case XK_Next: case XK_KP_Next: k.code = EtKeyCode::PageDown; return k;
+        case XK_BackSpace: k.code = EtKeyCode::BackSpace; return k;
+        case XK_Delete: case XK_KP_Delete: k.code = EtKeyCode::Delete; return k;
+        case XK_Return: case XK_KP_Enter: k.code = EtKeyCode::Return; return k;
+        case XK_Escape: k.code = EtKeyCode::Escape; return k;
+        case XK_Tab: case XK_ISO_Left_Tab: k.code = EtKeyCode::Tab; return k;
         default: break;
     }
     const KeySym base = XLookupKeysym(ke, 0);
@@ -133,14 +133,14 @@ ExUiKey ExUiHost::Platform::translateKey(XKeyEvent* ke, XIC xic) {
     if (k.ch == 0 && clean.empty()) {
         return k; // modifier or unmapped key
     }
-    k.code = ExUiKeyCode::Char;
-    if ((k.mods & (ExUiModCtrl | ExUiModAlt)) == 0U) {
+    k.code = EtKeyCode::Char;
+    if ((k.mods & (EtModCtrl | EtModAlt)) == 0U) {
         k.text = clean;
     }
     return k;
 }
 
-void ExUiHost::Platform::pump() {
+void EtHost::Platform::pump() {
     ExApp::EnvX11& x11 = ExApp::x11;
     while (host->win != nullptr && XPending(x11.display)) {
         XEvent e;
@@ -176,8 +176,8 @@ void ExUiHost::Platform::pump() {
                 (void)ExEmitPtrMsg(WM_MOUSEMOVE, e.xmotion.x, e.xmotion.y);
                 break;
             case KeyPress: {
-                const ExUiKey k = translateKey(&e.xkey, xic);
-                if (k.code != ExUiKeyCode::NoKey && host->onKey) {
+                const EtKey k = translateKey(&e.xkey, xic);
+                if (k.code != EtKeyCode::NoKey && host->onKey) {
                     (void)host->onKey(k);
                 }
                 break;
@@ -193,13 +193,13 @@ void ExUiHost::Platform::pump() {
                 }
                 break;
             case ResizeRequest:
-                if ((host->flags & ExUiHost::Resizable) != 0U) {
+                if ((host->flags & EtHost::Resizable) != 0U) {
                     XResizeWindow(x11.display, host->win->getHwnd(), static_cast<uint32>(e.xresizerequest.width),
                                   static_cast<uint32>(e.xresizerequest.height));
                 }
                 break;
             case ConfigureNotify:
-                if ((host->flags & ExUiHost::Resizable) != 0U) {
+                if ((host->flags & EtHost::Resizable) != 0U) {
                     host->resizeTo(e.xconfigure.width, e.xconfigure.height);
                 }
                 break;
@@ -215,18 +215,18 @@ void ExUiHost::Platform::pump() {
 }
 
 static uint32 onHostXevent(void* data, const epoll_event* const ev) {
-    static_cast<ExUiHost::Platform*>(data)->pump();
+    static_cast<EtHost::Platform*>(data)->pump();
     return 0U;
 }
 
-bool ExUiHost::platOpen(const std::string& title, int32 w, int32 h) {
+bool EtHost::platOpen(const std::string& title, int32 w, int32 h) {
     if (ExApp::x11.display == nullptr && !ExApp::initX11(exWatchMain)) {
-        fprintf(stderr, "ExUiHost: cannot open the X display (is DISPLAY set?)\n");
+        fprintf(stderr, "EtHost: cannot open the X display (is DISPLAY set?)\n");
         return false;
     }
     ExApp::mainWnd = win;
     if (!win->showWindow(0UL, 0, 0)) {
-        fprintf(stderr, "ExUiHost: cannot create the window\n");
+        fprintf(stderr, "EtHost: cannot create the window\n");
         return false;
     }
     XStoreName(ExApp::x11.display, win->getHwnd(), title.c_str());
@@ -239,34 +239,34 @@ bool ExUiHost::platOpen(const std::string& title, int32 w, int32 h) {
     return true;
 }
 
-void ExUiHost::platClose() {
+void EtHost::platClose() {
     (void)exWatchMain->ioDel(plat->xfd);
     plat->finiInput();
     plat->destroyImage();
 }
 
-void ExUiHost::platFinish() {
+void EtHost::platFinish() {
     delete plat;
     plat = nullptr;
     (void)ExApp::finiX11(exWatchMain);
 }
 
-void ExUiHost::platSetTitle(const std::string& title) {
+void EtHost::platSetTitle(const std::string& title) {
     XStoreName(ExApp::x11.display, win->getHwnd(), title.c_str());
     XFlush(ExApp::x11.display);
 }
 
-std::string ExUiHost::platDisplayName() const {
+std::string EtHost::platDisplayName() const {
     return std::string(DisplayString(ExApp::x11.display));
 }
 
-void ExUiHost::platResized() {
+void EtHost::platResized() {
     if (plat != nullptr) {
         plat->createImage();
     }
 }
 
-void ExUiHost::platPresent(const ExRegion* updateRgn) {
+void EtHost::platPresent(const ExRegion* updateRgn) {
     const bool dirty = !win->canvas->update.empty() || (win->getFlags(Ex_Rebuild) != 0U);
     (void)win->render();
     if (plat == nullptr || win->getHwnd() == None || plat->ximg == nullptr || !(dirty || plat->fullPut)) {

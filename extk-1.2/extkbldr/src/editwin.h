@@ -13,9 +13,9 @@
 
 class EditorView;
 
-// EdField - single line text field of the builder (keys come from ExUiHost through EditorView).
+// EdField - single line text field of the builder (keys come from EtHost through EditorView).
 //
-class EdField : public ExUiWidget {
+class EdField : public EtWidget {
 public:
     static EdField* create(ExWidget* parent, EditorView* view);
 
@@ -38,7 +38,7 @@ public:
     std::function<bool(const std::string&)> onCommit;
     std::string key;            // inspector row key (property or event attribute)
 
-    Ex_DECLARE_TYPEINFO(EdField, ExUiWidget);
+    Ex_DECLARE_TYPEINFO(EdField, EtWidget);
 
 protected:
     EdField() noexcept;
@@ -56,16 +56,16 @@ protected:
 
 // DesignOverlay - covers the design area in edit mode: selection, handles and all canvas input.
 //
-class DesignOverlay : public ExUiWidget {
+class DesignOverlay : public EtWidget {
 public:
     static DesignOverlay* create(ExWidget* parent, EditorView* view);
     void refresh() { changed(); }
     // paint helpers for EditorView::paintOverlay
-    void textAt(ExCairo& cr, const std::string& s, const ExCairo::Rect& r, ExUiHAlign ha, ExUiVAlign va, uint32 argb) {
+    void textAt(ExCairo& cr, const std::string& s, const ExCairo::Rect& r, EtHAlign ha, EtVAlign va, uint32 argb) {
         drawText(cr, s, r, ha, va, argb);
     }
     void fill(cr_t* c, const ExCairo::Rect& r, float64 rad, uint32 argb) const { fillRoundRect(c, r, rad, argb); }
-    Ex_DECLARE_TYPEINFO(DesignOverlay, ExUiWidget);
+    Ex_DECLARE_TYPEINFO(DesignOverlay, EtWidget);
 
 protected:
     DesignOverlay() noexcept;
@@ -77,10 +77,10 @@ protected:
 // A widget of the design as laid out on the canvas (screen coordinates).
 struct EditorItem {
     UiPath path;
-    const ExUiClass* klass;
+    const EtClass* klass;
     ExRect rc;      // widget rectangle
     ExRect clip;    // visible part (clipped by its ancestors)
-    ExUiWidget* live;
+    EtWidget* live;
     int depth;
 };
 
@@ -91,13 +91,13 @@ class EditorView {
 public:
     static void windowSizeFor(int32 sw, int32 sh, int32& w, int32& h);
 
-    EditorView(UiEditor& editor, ExUiHost& host);
+    EditorView(UiEditor& editor, EtHost& host);
     ~EditorView();
     void shutdown(); // destroy the design before the window goes away
 
     // host hooks
     void frame();
-    bool key(const ExUiKey& k);
+    bool key(const EtKey& k);
     void pointerDown(int32 x, int32 y);
     bool button(int b, int32 x, int32 y);
     bool closeRequest();
@@ -119,8 +119,8 @@ public:
     // selection and canvas (screen coordinates)
     void select(const UiPath& p);
     const UiPath& selection() const { return sel; }
-    void arm(const ExUiClass* k);
-    const ExUiClass* armed() const { return armedClass; }
+    void arm(const EtClass* k);
+    const EtClass* armed() const { return armedClass; }
     void canvasPress(int32 x, int32 y);
     void canvasMove(int32 x, int32 y);
     void canvasRelease(int32 x, int32 y);
@@ -136,13 +136,13 @@ public:
     // inspection (tests, snapshot)
     const std::string& statusText() const { return statusMsg; }
     bool statusIsError() const { return statusErr; }
-    ExUiDoc& design() { return doc; }
-    ExUiWidget* rowEditor(const std::string& key) const;
+    EtDoc& design() { return doc; }
+    EtWidget* rowEditor(const std::string& key) const;
     EdField* pathField() const { return fldPath; }
-    ExUiListBox* tree() const { return lstTree; }
+    EtListBox* tree() const { return lstTree; }
     bool inTestMode() const { return testMode; }
     bool isUntitled() const { return untitled; }
-    ExUiButton* toolButton(const std::string& name) const;
+    EtButton* toolButton(const std::string& name) const;
     bool dialogAvailable() const { return fileDlg.available(); }
     bool dialogOpen() const { return fileDlg.isOpen(); }
     void status(const std::string& msg, bool error = false);
@@ -157,8 +157,8 @@ private:
     void rebuildItems();
     void rebuildTree();
     void rebuildInspector();
-    void addPropRow(ExUiWidget* rows, int32 y, const ExUiProp* p, ExUiXmlNode* n, ExUiWidget* live);
-    void addEventRow(ExUiWidget* rows, int32 y, ExUiEvent ev, ExUiXmlNode* n);
+    void addPropRow(EtWidget* rows, int32 y, const EtProp* p, EtXmlNode* n, EtWidget* live);
+    void addEventRow(EtWidget* rows, int32 y, EtEvent ev, EtXmlNode* n);
     bool applyAttr(const std::string& name, const std::string& value);
     void edited();
     void updatePalette();
@@ -179,38 +179,38 @@ private:
     void writeMakefile(const std::string& dir, const std::string& base, std::vector<std::string>& written);
 
     UiEditor& ed;
-    ExUiHost& host;
-    ExUiDoc doc;
+    EtHost& host;
+    EtDoc doc;
     int32 winW;
     int32 winH;
     int32 screenW;
     int32 screenH;
 
     // chrome
-    ExUiPanel* pnlTool;
-    ExUiPanel* pnlLeft;
-    ExUiPanel* pnlDesign;
-    ExUiPanel* pnlRight;
-    ExUiPanel* designHost;
+    EtPanel* pnlTool;
+    EtPanel* pnlLeft;
+    EtPanel* pnlDesign;
+    EtPanel* pnlRight;
+    EtPanel* designHost;
     DesignOverlay* overlay;
-    ExUiLabel* lblStatus;
-    ExUiLabel* lblHeader;
-    ExUiTabBar* tabInspector;
-    ExUiPanel* inspClip;
-    ExUiPanel* inspRows;
-    ExUiListBox* lstTree;
-    ExUiButton* btnTest;
+    EtLabel* lblStatus;
+    EtLabel* lblHeader;
+    EtTabBar* tabInspector;
+    EtPanel* inspClip;
+    EtPanel* inspRows;
+    EtListBox* lstTree;
+    EtButton* btnTest;
     EdField* fldPath;
-    std::vector<std::pair<const ExUiClass*, ExUiButton*>> palette;
-    std::map<std::string, ExUiButton*> toolButtons;
+    std::vector<std::pair<const EtClass*, EtButton*>> palette;
+    std::map<std::string, EtButton*> toolButtons;
     std::vector<std::pair<std::string, EdField*>> fields; // inspector fields in tab order
-    std::map<std::string, ExUiWidget*> editors;           // inspector editor per key
+    std::map<std::string, EtWidget*> editors;           // inspector editor per key
     std::vector<UiPath> treePaths;
 
     // state
     std::vector<EditorItem> items;
     UiPath sel;
-    const ExUiClass* armedClass;
+    const EtClass* armedClass;
     EdField* focus;
     std::string refocusKey;
     int tab;

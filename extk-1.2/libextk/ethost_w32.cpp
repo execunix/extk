@@ -3,14 +3,14 @@
  * SPDX-License-Identifier:     GPL-2.0+
  */
 
-// ExUiHost backend: Win32 (Windows, Visual Studio; WIN32 defined).
+// EtHost backend: Win32 (Windows, Visual Studio; WIN32 defined).
 //
 // libex2 creates the window (ANSI window class) and runs the message loop, painting and
 // pointer input. The host subclasses the window procedure with a Unicode one so that text
 // typed through the IME arrives as UTF-16 WM_CHAR, and takes the keyboard, the wheel, the
 // right button, WM_CLOSE and WM_SIZE before libex2 sees them.
 
-#include "exuihost_p.h"
+#include "ethost_p.h"
 
 #ifdef WIN32
 
@@ -21,7 +21,7 @@
 
 namespace {
 
-const wchar_t* const kHostProp = L"ExUiHost.Platform";
+const wchar_t* const kHostProp = L"EtHost.Platform";
 
 std::wstring widen(const std::string& s) {
     if (s.empty()) {
@@ -42,16 +42,16 @@ std::string narrow(const wchar_t* w, int len) {
 
 uint32 keyMods() {
     uint32 m = 0U;
-    if (GetKeyState(VK_SHIFT) & 0x8000) m |= ExUiModShift;
-    if (GetKeyState(VK_CONTROL) & 0x8000) m |= ExUiModCtrl;
-    if (GetKeyState(VK_MENU) & 0x8000) m |= ExUiModAlt;
+    if (GetKeyState(VK_SHIFT) & 0x8000) m |= EtModShift;
+    if (GetKeyState(VK_CONTROL) & 0x8000) m |= EtModCtrl;
+    if (GetKeyState(VK_MENU) & 0x8000) m |= EtModAlt;
     return m;
 }
 
 } // namespace
 
-struct ExUiHost::Platform {
-    ExUiHost* host = nullptr;
+struct EtHost::Platform {
+    EtHost* host = nullptr;
     HWND hwnd = nullptr;
     WNDPROC prevProc = nullptr;
     wchar_t highSurrogate = 0;
@@ -61,40 +61,40 @@ struct ExUiHost::Platform {
     bool chr(wchar_t c);
 };
 
-bool ExUiHost::Platform::key(WPARAM vk) {
-    ExUiKey k;
+bool EtHost::Platform::key(WPARAM vk) {
+    EtKey k;
     k.mods = keyMods();
     switch (vk) {
-        case VK_LEFT: k.code = ExUiKeyCode::Left; break;
-        case VK_RIGHT: k.code = ExUiKeyCode::Right; break;
-        case VK_UP: k.code = ExUiKeyCode::Up; break;
-        case VK_DOWN: k.code = ExUiKeyCode::Down; break;
-        case VK_HOME: k.code = ExUiKeyCode::Home; break;
-        case VK_END: k.code = ExUiKeyCode::End; break;
-        case VK_PRIOR: k.code = ExUiKeyCode::PageUp; break;
-        case VK_NEXT: k.code = ExUiKeyCode::PageDown; break;
-        case VK_BACK: k.code = ExUiKeyCode::BackSpace; break;
-        case VK_DELETE: k.code = ExUiKeyCode::Delete; break;
-        case VK_RETURN: k.code = ExUiKeyCode::Return; break;
-        case VK_ESCAPE: k.code = ExUiKeyCode::Escape; break;
-        case VK_TAB: k.code = ExUiKeyCode::Tab; break;
+        case VK_LEFT: k.code = EtKeyCode::Left; break;
+        case VK_RIGHT: k.code = EtKeyCode::Right; break;
+        case VK_UP: k.code = EtKeyCode::Up; break;
+        case VK_DOWN: k.code = EtKeyCode::Down; break;
+        case VK_HOME: k.code = EtKeyCode::Home; break;
+        case VK_END: k.code = EtKeyCode::End; break;
+        case VK_PRIOR: k.code = EtKeyCode::PageUp; break;
+        case VK_NEXT: k.code = EtKeyCode::PageDown; break;
+        case VK_BACK: k.code = EtKeyCode::BackSpace; break;
+        case VK_DELETE: k.code = EtKeyCode::Delete; break;
+        case VK_RETURN: k.code = EtKeyCode::Return; break;
+        case VK_ESCAPE: k.code = EtKeyCode::Escape; break;
+        case VK_TAB: k.code = EtKeyCode::Tab; break;
         default:
             // shortcuts: Ctrl+letter/digit (text input arrives separately as WM_CHAR)
-            if ((k.mods & ExUiModCtrl) != 0U && (k.mods & ExUiModAlt) == 0U &&
+            if ((k.mods & EtModCtrl) != 0U && (k.mods & EtModAlt) == 0U &&
                 ((vk >= 'A' && vk <= 'Z') || (vk >= '0' && vk <= '9'))) {
-                k.code = ExUiKeyCode::Char;
+                k.code = EtKeyCode::Char;
                 k.ch = static_cast<char32_t>((vk >= 'A' && vk <= 'Z') ? vk - 'A' + 'a' : vk);
             }
             break;
     }
-    if (k.code == ExUiKeyCode::NoKey || !host->onKey) {
+    if (k.code == EtKeyCode::NoKey || !host->onKey) {
         return false;
     }
     (void)host->onKey(k);
     return true;
 }
 
-bool ExUiHost::Platform::chr(wchar_t c) {
+bool EtHost::Platform::chr(wchar_t c) {
     if (c >= 0xD800 && c < 0xDC00) {
         highSurrogate = c; // first half of a pair
         return true;
@@ -114,26 +114,26 @@ bool ExUiHost::Platform::chr(wchar_t c) {
         return true; // control characters: handled as keys in WM_KEYDOWN
     }
     const uint32 mods = keyMods();
-    if ((mods & ExUiModCtrl) != 0U && (mods & ExUiModAlt) == 0U) {
+    if ((mods & EtModCtrl) != 0U && (mods & EtModAlt) == 0U) {
         return true; // Ctrl shortcut, not text (AltGr = Ctrl+Alt still types)
     }
     if (!host->onKey) {
         return false;
     }
-    ExUiKey k;
-    k.code = ExUiKeyCode::Char;
+    EtKey k;
+    k.code = EtKeyCode::Char;
     k.mods = mods;
     k.text = narrow(buf, len);
     (void)host->onKey(k);
     return true;
 }
 
-LRESULT CALLBACK ExUiHost::Platform::proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+LRESULT CALLBACK EtHost::Platform::proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     Platform* p = static_cast<Platform*>(GetPropW(hwnd, kHostProp));
     if (p == nullptr) {
         return DefWindowProcW(hwnd, msg, wp, lp);
     }
-    ExUiHost* host = p->host;
+    EtHost* host = p->host;
     const WNDPROC prev = p->prevProc;
     switch (msg) {
         case WM_KEYDOWN:
@@ -195,14 +195,14 @@ LRESULT CALLBACK ExUiHost::Platform::proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM
     return CallWindowProcW(prev, hwnd, msg, wp, lp);
 }
 
-bool ExUiHost::platOpen(const std::string& title, int32 w, int32 h) {
+bool EtHost::platOpen(const std::string& title, int32 w, int32 h) {
     DWORD style = WS_OVERLAPPEDWINDOW;
     if ((flags & Resizable) == 0U) {
         style &= ~static_cast<DWORD>(WS_THICKFRAME | WS_MAXIMIZEBOX);
     }
     ExApp::mainWnd = win;
     if (!win->showWindow(0, style, CW_USEDEFAULT, CW_USEDEFAULT) || win->getHwnd() == nullptr) {
-        fprintf(stderr, "ExUiHost: cannot create the window\n");
+        fprintf(stderr, "EtHost: cannot create the window\n");
         return false;
     }
     plat = new Platform();
@@ -221,7 +221,7 @@ bool ExUiHost::platOpen(const std::string& title, int32 w, int32 h) {
     return true;
 }
 
-void ExUiHost::platClose() {
+void EtHost::platClose() {
     if (plat->hwnd != nullptr) {
         (void)RemovePropW(plat->hwnd, kHostProp);
         (void)SetWindowLongPtrW(plat->hwnd, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(plat->prevProc));
@@ -229,28 +229,28 @@ void ExUiHost::platClose() {
     }
 }
 
-void ExUiHost::platFinish() {
+void EtHost::platFinish() {
     delete plat;
     plat = nullptr;
 }
 
-void ExUiHost::platSetTitle(const std::string& title) {
+void EtHost::platSetTitle(const std::string& title) {
     if (plat != nullptr && plat->hwnd != nullptr) {
         (void)SetWindowTextW(plat->hwnd, widen(title).c_str());
     }
 }
 
-std::string ExUiHost::platDisplayName() const {
+std::string EtHost::platDisplayName() const {
     return std::string();
 }
 
-void ExUiHost::platResized() {
+void EtHost::platResized() {
     if (plat != nullptr && plat->hwnd != nullptr) {
         (void)InvalidateRect(plat->hwnd, nullptr, FALSE);
     }
 }
 
-void ExUiHost::platPresent(const ExRegion* updateRgn) {
+void EtHost::platPresent(const ExRegion* updateRgn) {
     win->defaultFlush(updateRgn); // render + SetDIBitsToDevice (libex2)
 }
 

@@ -3,37 +3,37 @@
  * SPDX-License-Identifier:     GPL-2.0+
  */
 
-#ifndef __exuidoc_h__
-#define __exuidoc_h__
+#ifndef __etdoc_h__
+#define __etdoc_h__
 
-#include "exuiwidget.h"
-#include "exuixml.h"
+#include "etwidget.h"
+#include "etxml.h"
 
 // Diagnostics produced while reading a UI document.
 //
-struct ExUiDiag {
+struct EtDiag {
     enum Level { Error, Warning } level;
     int         line;
     std::string message;
 };
 
 // Validated, instantiation-free form of a UI document. Shared by the runtime
-// loader (ExUiDoc), the code generator and the "check" command.
+// loader (EtDoc), the code generator and the "check" command.
 //
-struct ExUiModelNode {
-    const ExUiClass* klass = nullptr;
+struct EtModelNode {
+    const EtClass* klass = nullptr;
     std::string      id;
     bool             autoId = false;   // no id in the document: generated name
     int              line = 0;
-    std::vector<std::pair<const ExUiProp*, ExUiValue>> props;     // document order, without "id"
-    std::vector<std::pair<ExUiEvent, std::string>>     events;    // event -> handler name
-    std::vector<std::unique_ptr<ExUiModelNode>>        children;
+    std::vector<std::pair<const EtProp*, EtValue>> props;     // document order, without "id"
+    std::vector<std::pair<EtEvent, std::string>>     events;    // event -> handler name
+    std::vector<std::unique_ptr<EtModelNode>>        children;
 
-    const ExUiValue* findProp(const char* name) const;
+    const EtValue* findProp(const char* name) const;
     int32 intProp(const char* name, int32 def) const;
 };
 
-struct ExUiResDecl {
+struct EtResDecl {
     enum Kind { Font, Image } kind;
     std::string id;
     std::string file;      // as written in the document (relative to the document)
@@ -41,56 +41,56 @@ struct ExUiResDecl {
     int         line;
 };
 
-struct ExUiModel {
+struct EtModel {
     std::string path;      // document file ("" when parsed from a string)
     std::string baseDir;   // directory used to resolve resource files
-    std::vector<ExUiResDecl> resources;
-    std::unique_ptr<ExUiModelNode> root;
-    std::vector<ExUiDiag> diags;
+    std::vector<EtResDecl> resources;
+    std::unique_ptr<EtModelNode> root;
+    std::vector<EtDiag> diags;
 
     bool ok() const;
-    size_t count(ExUiDiag::Level level) const;
+    size_t count(EtDiag::Level level) const;
     std::string report() const; // "file:line: error: message" lines
 
-    static bool parseFile(const std::string& path, ExUiModel& out);
-    static bool parseString(const std::string& xml, const std::string& baseDir, ExUiModel& out);
+    static bool parseFile(const std::string& path, EtModel& out);
+    static bool parseString(const std::string& xml, const std::string& baseDir, EtModel& out);
     static std::string resolve(const std::string& baseDir, const std::string& file);
 };
 
 // Runtime document: builds live widgets from a model and binds event handlers by name.
 //
-class ExUiDoc {
+class EtDoc {
 public:
-    ExUiDoc() noexcept : root(nullptr) {}
-    ~ExUiDoc() { unload(); }
+    EtDoc() noexcept : root(nullptr) {}
+    ~EtDoc() { unload(); }
 
     bool load(const std::string& path, ExWidget* parent);     // parse + build
-    bool build(const ExUiModel& model, ExWidget* parent);     // build from a parsed model
+    bool build(const EtModel& model, ExWidget* parent);     // build from a parsed model
     void unload();                                            // destroy the widget tree
 
-    ExUiScreen* screen() const { return root; }
-    ExUiWidget* find(const std::string& id) const;
+    EtScreen* screen() const { return root; }
+    EtWidget* find(const std::string& id) const;
     template <typename T> T* get(const std::string& id) const {
-        ExUiWidget* w = find(id);
+        EtWidget* w = find(id);
         return ((w != nullptr) && ExIsBase<T>(w)) ? static_cast<T*>(w) : nullptr;
     }
 
     // Bind handler to every widget event whose document handler name is 'name'.
     // Returns the number of bindings made.
-    int bind(const std::string& name, ExUiWidget::Handler fn);
+    int bind(const std::string& name, EtWidget::Handler fn);
     std::vector<std::string> handlerNames() const;
 
-    const std::vector<ExUiDiag>& diagnostics() const { return diags; }
+    const std::vector<EtDiag>& diagnostics() const { return diags; }
     std::string report() const;
 
 private:
-    ExUiWidget* create(const ExUiModelNode& node, ExWidget* parent);
-    void collect(ExUiWidget* w, std::vector<ExUiWidget*>& out) const;
+    EtWidget* create(const EtModelNode& node, ExWidget* parent);
+    void collect(EtWidget* w, std::vector<EtWidget*>& out) const;
 
-    ExUiScreen* root;
+    EtScreen* root;
     std::string path;
-    std::map<std::string, ExUiWidget*> byId;
-    std::vector<ExUiDiag> diags;
+    std::map<std::string, EtWidget*> byId;
+    std::vector<EtDiag> diags;
 };
 
-#endif//__exuidoc_h__
+#endif//__etdoc_h__

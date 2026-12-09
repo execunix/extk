@@ -3,16 +3,16 @@
  * SPDX-License-Identifier:     GPL-2.0+
  */
 
-#include "exuidoc.h"
-#include "exuiplat.h"
+#include "etdoc.h"
+#include "etplat.h"
 
 #include <cstdlib>
 #include <cstring>
 #include <set>
 
-// ExUiModelNode
+// EtModelNode
 //
-const ExUiValue* ExUiModelNode::findProp(const char* name) const {
+const EtValue* EtModelNode::findProp(const char* name) const {
     for (const auto& p : props) {
         if (strcmp(p.first->name, name) == 0) {
             return &p.second;
@@ -21,20 +21,20 @@ const ExUiValue* ExUiModelNode::findProp(const char* name) const {
     return nullptr;
 }
 
-int32 ExUiModelNode::intProp(const char* name, int32 def) const {
-    const ExUiValue* v = findProp(name);
+int32 EtModelNode::intProp(const char* name, int32 def) const {
+    const EtValue* v = findProp(name);
     return (v != nullptr) ? static_cast<int32>(v->i) : def;
 }
 
-// ExUiModel
+// EtModel
 //
-bool ExUiModel::ok() const {
-    return root && (count(ExUiDiag::Error) == 0U);
+bool EtModel::ok() const {
+    return root && (count(EtDiag::Error) == 0U);
 }
 
-size_t ExUiModel::count(ExUiDiag::Level level) const {
+size_t EtModel::count(EtDiag::Level level) const {
     size_t n = 0U;
-    for (const ExUiDiag& d : diags) {
+    for (const EtDiag& d : diags) {
         if (d.level == level) {
             ++n;
         }
@@ -42,38 +42,38 @@ size_t ExUiModel::count(ExUiDiag::Level level) const {
     return n;
 }
 
-static std::string formatDiags(const std::string& file, const std::vector<ExUiDiag>& diags) {
+static std::string formatDiags(const std::string& file, const std::vector<EtDiag>& diags) {
     std::string out;
-    for (const ExUiDiag& d : diags) {
+    for (const EtDiag& d : diags) {
         out += (file.empty() ? std::string("<string>") : file) + ":" + std::to_string(d.line) + ": " +
-               ((d.level == ExUiDiag::Error) ? "error: " : "warning: ") + d.message + "\n";
+               ((d.level == EtDiag::Error) ? "error: " : "warning: ") + d.message + "\n";
     }
     return out;
 }
 
-std::string ExUiModel::report() const {
+std::string EtModel::report() const {
     return formatDiags(path, diags);
 }
 
-std::string ExUiModel::resolve(const std::string& baseDir, const std::string& file) {
-    if (file.empty() || exuiIsAbsolutePath(file) || baseDir.empty()) {
+std::string EtModel::resolve(const std::string& baseDir, const std::string& file) {
+    if (file.empty() || etIsAbsolutePath(file) || baseDir.empty()) {
         return file;
     }
-    return exuiJoinPath(baseDir, file);
+    return etJoinPath(baseDir, file);
 }
 
 namespace {
 
 class ModelReader {
 public:
-    explicit ModelReader(ExUiModel& m) : model(m) {}
+    explicit ModelReader(EtModel& m) : model(m) {}
 
-    void error(int line, const std::string& msg) { model.diags.push_back({ ExUiDiag::Error, line, msg }); }
-    void warn(int line, const std::string& msg) { model.diags.push_back({ ExUiDiag::Warning, line, msg }); }
+    void error(int line, const std::string& msg) { model.diags.push_back({ EtDiag::Error, line, msg }); }
+    void warn(int line, const std::string& msg) { model.diags.push_back({ EtDiag::Warning, line, msg }); }
 
-    void read(const ExUiXmlNode& xroot) {
-        const ExUiClass* klass = ExUiRegistry::find(xroot.name.c_str());
-        if (klass != &ExUiScreen::klass) {
+    void read(const EtXmlNode& xroot) {
+        const EtClass* klass = EtRegistry::find(xroot.name.c_str());
+        if (klass != &EtScreen::klass) {
             error(xroot.line, "the root element must be <Screen>, not <" + xroot.name + ">");
             return;
         }
@@ -95,28 +95,28 @@ public:
     }
 
 private:
-    void readResources(const ExUiXmlNode& node) {
-        for (const ExUiXmlAttr& a : node.attrs) {
+    void readResources(const EtXmlNode& node) {
+        for (const EtXmlAttr& a : node.attrs) {
             warn(a.line, "<Resources> has no attribute '" + a.name + "'");
         }
         for (const auto& c : node.children) {
-            ExUiResDecl decl;
+            EtResDecl decl;
             decl.line = c->line;
             decl.isDefault = false;
             if (c->name == "Font") {
-                decl.kind = ExUiResDecl::Font;
+                decl.kind = EtResDecl::Font;
             } else if (c->name == "Image") {
-                decl.kind = ExUiResDecl::Image;
+                decl.kind = EtResDecl::Image;
             } else {
                 error(c->line, "<Resources> may only contain <Font> and <Image>, not <" + c->name + ">");
                 continue;
             }
-            for (const ExUiXmlAttr& a : c->attrs) {
+            for (const EtXmlAttr& a : c->attrs) {
                 if (a.name == "id") {
                     decl.id = a.value;
                 } else if (a.name == "file") {
                     decl.file = a.value;
-                } else if (a.name == "default" && decl.kind == ExUiResDecl::Font) {
+                } else if (a.name == "default" && decl.kind == EtResDecl::Font) {
                     if (a.value != "true" && a.value != "false") {
                         error(a.line, "default must be true or false");
                     }
@@ -129,49 +129,49 @@ private:
                 error(c->line, "<" + c->name + "> needs both id and file");
                 continue;
             }
-            std::set<std::string>& ids = (decl.kind == ExUiResDecl::Font) ? fontIds : imageIds;
+            std::set<std::string>& ids = (decl.kind == EtResDecl::Font) ? fontIds : imageIds;
             if (!ids.insert(decl.id).second) {
                 error(c->line, "duplicate " + c->name + " id '" + decl.id + "'");
                 continue;
             }
-            const std::string full = ExUiModel::resolve(model.baseDir, decl.file);
-            if (!exuiFileExists(full)) {
+            const std::string full = EtModel::resolve(model.baseDir, decl.file);
+            if (!etFileExists(full)) {
                 warn(c->line, "file not found: " + full);
             }
             model.resources.push_back(decl);
         }
     }
 
-    std::unique_ptr<ExUiModelNode> readWidget(const ExUiXmlNode& x, const ExUiClass* klass,
-                                              const ExUiModelNode* parent) {
-        std::unique_ptr<ExUiModelNode> node(new ExUiModelNode());
+    std::unique_ptr<EtModelNode> readWidget(const EtXmlNode& x, const EtClass* klass,
+                                              const EtModelNode* parent) {
+        std::unique_ptr<EtModelNode> node(new EtModelNode());
         node->klass = klass;
         node->line = x.line;
-        for (const ExUiXmlAttr& a : x.attrs) {
-            ExUiEvent ev;
-            if (exuiEventFromAttr(a.name.c_str(), ev)) {
+        for (const EtXmlAttr& a : x.attrs) {
+            EtEvent ev;
+            if (etEventFromAttr(a.name.c_str(), ev)) {
                 if (!klass->hasEvent(ev)) {
                     error(a.line, std::string("<") + klass->tag + "> has no event " + a.name);
-                } else if (!exuiIsIdentifier(a.value)) {
+                } else if (!etIsIdentifier(a.value)) {
                     error(a.line, a.name + " handler '" + a.value + "' must be a C++ identifier");
                 } else {
                     node->events.emplace_back(ev, a.value);
                 }
                 continue;
             }
-            const ExUiProp* prop = klass->findProp(a.name.c_str());
+            const EtProp* prop = klass->findProp(a.name.c_str());
             if (prop == nullptr) {
                 error(a.line, std::string("<") + klass->tag + "> has no property '" + a.name + "'");
                 continue;
             }
-            ExUiValue v;
+            EtValue v;
             std::string err;
-            if (!exuiParseValue(*prop, a.value, v, err)) {
+            if (!etParseValue(*prop, a.value, v, err)) {
                 error(a.line, a.name + ": " + err);
                 continue;
             }
             if (strcmp(prop->name, "id") == 0) {
-                if (!exuiIsIdentifier(v.s)) {
+                if (!etIsIdentifier(v.s)) {
                     error(a.line, "id '" + v.s + "' must be a C++ identifier");
                 } else if (!ids.insert(v.s).second) {
                     error(a.line, "duplicate id '" + v.s + "'");
@@ -188,23 +188,23 @@ private:
         checkBounds(*node, parent);
         for (const auto& c : x.children) {
             if (c->name == "Resources") {
-                if (klass != &ExUiScreen::klass) {
+                if (klass != &EtScreen::klass) {
                     error(c->line, "<Resources> is only allowed directly under <Screen>");
                 }
                 continue;
             }
-            const ExUiClass* ck = ExUiRegistry::find(c->name.c_str());
+            const EtClass* ck = EtRegistry::find(c->name.c_str());
             if (ck == nullptr || ck->create == nullptr) {
                 std::string known;
-                for (const ExUiClass* k : ExUiRegistry::all()) {
-                    if (k->create != nullptr && k != &ExUiScreen::klass) {
+                for (const EtClass* k : EtRegistry::all()) {
+                    if (k->create != nullptr && k != &EtScreen::klass) {
                         known += (known.empty() ? "" : ", ") + std::string(k->tag);
                     }
                 }
                 error(c->line, "unknown element <" + c->name + "> (known: " + known + ")");
                 continue;
             }
-            if (ck == &ExUiScreen::klass) {
+            if (ck == &EtScreen::klass) {
                 error(c->line, "<Screen> can only be the root element");
                 continue;
             }
@@ -212,7 +212,7 @@ private:
                 error(c->line, std::string("<") + klass->tag + "> cannot contain child widgets");
                 continue;
             }
-            std::unique_ptr<ExUiModelNode> child = readWidget(*c, ck, node.get());
+            std::unique_ptr<EtModelNode> child = readWidget(*c, ck, node.get());
             if (child) {
                 node->children.push_back(std::move(child));
             }
@@ -220,7 +220,7 @@ private:
         return node;
     }
 
-    void checkBounds(const ExUiModelNode& n, const ExUiModelNode* parent) {
+    void checkBounds(const EtModelNode& n, const EtModelNode* parent) {
         if (parent == nullptr) {
             return;
         }
@@ -236,7 +236,7 @@ private:
         }
     }
 
-    void assignAutoIds(ExUiModelNode& n) {
+    void assignAutoIds(EtModelNode& n) {
         if (n.id.empty()) {
             std::string base(n.klass->tag);
             base[0] = static_cast<char>(tolower(static_cast<unsigned char>(base[0])));
@@ -253,12 +253,12 @@ private:
         }
     }
 
-    void checkResourceRefs(const ExUiModelNode& n) {
+    void checkResourceRefs(const EtModelNode& n) {
         for (const auto& p : n.props) {
-            if (p.first->type == ExUiType::Font && !p.second.s.empty() && fontIds.count(p.second.s) == 0U) {
+            if (p.first->type == EtType::Font && !p.second.s.empty() && fontIds.count(p.second.s) == 0U) {
                 warn(n.line, "font '" + p.second.s + "' is not declared in <Resources>");
             }
-            if (p.first->type == ExUiType::Image && !p.second.s.empty() && imageIds.count(p.second.s) == 0U) {
+            if (p.first->type == EtType::Image && !p.second.s.empty() && imageIds.count(p.second.s) == 0U) {
                 warn(n.line, "image '" + p.second.s + "' is not declared in <Resources>");
             }
         }
@@ -267,7 +267,7 @@ private:
         }
     }
 
-    ExUiModel& model;
+    EtModel& model;
     std::set<std::string> ids;
     std::set<std::string> fontIds;
     std::set<std::string> imageIds;
@@ -276,15 +276,15 @@ private:
 
 } // namespace
 
-bool ExUiModel::parseString(const std::string& xml, const std::string& baseDir, ExUiModel& out) {
+bool EtModel::parseString(const std::string& xml, const std::string& baseDir, EtModel& out) {
     out.baseDir = baseDir;
     out.resources.clear();
     out.root.reset();
     out.diags.clear();
-    ExUiXmlError xerr;
-    std::unique_ptr<ExUiXmlNode> xroot = ExUiXml::parse(xml, xerr);
+    EtXmlError xerr;
+    std::unique_ptr<EtXmlNode> xroot = EtXml::parse(xml, xerr);
     if (!xroot) {
-        out.diags.push_back({ ExUiDiag::Error, xerr.line, xerr.message });
+        out.diags.push_back({ EtDiag::Error, xerr.line, xerr.message });
         return false;
     }
     ModelReader reader(out);
@@ -292,16 +292,16 @@ bool ExUiModel::parseString(const std::string& xml, const std::string& baseDir, 
     return out.ok();
 }
 
-bool ExUiModel::parseFile(const std::string& path, ExUiModel& out) {
+bool EtModel::parseFile(const std::string& path, EtModel& out) {
     out.path = path;
-    out.baseDir = exuiDirName(path);
+    out.baseDir = etDirName(path);
     out.resources.clear();
     out.root.reset();
     out.diags.clear();
-    ExUiXmlError xerr;
-    std::unique_ptr<ExUiXmlNode> xroot = ExUiXml::parseFile(path, xerr);
+    EtXmlError xerr;
+    std::unique_ptr<EtXmlNode> xroot = EtXml::parseFile(path, xerr);
     if (!xroot) {
-        out.diags.push_back({ ExUiDiag::Error, xerr.line, xerr.message });
+        out.diags.push_back({ EtDiag::Error, xerr.line, xerr.message });
         return false;
     }
     ModelReader reader(out);
@@ -309,27 +309,27 @@ bool ExUiModel::parseFile(const std::string& path, ExUiModel& out) {
     return out.ok();
 }
 
-// ExUiDoc
+// EtDoc
 //
-bool ExUiDoc::load(const std::string& file, ExWidget* parent) {
-    ExUiModel model;
-    (void)ExUiModel::parseFile(file, model);
+bool EtDoc::load(const std::string& file, ExWidget* parent) {
+    EtModel model;
+    (void)EtModel::parseFile(file, model);
     path = file;
     diags = model.diags;
     if (!model.ok()) {
         return false;
     }
-    const std::vector<ExUiDiag> parseDiags = diags;
+    const std::vector<EtDiag> parseDiags = diags;
     const bool built = build(model, parent);
     diags.insert(diags.begin(), parseDiags.begin(), parseDiags.end());
     return built;
 }
 
 static bool fileExists(const std::string& f) {
-    return exuiFileExists(f);
+    return etFileExists(f);
 }
 
-bool ExUiDoc::build(const ExUiModel& model, ExWidget* parent) {
+bool EtDoc::build(const EtModel& model, ExWidget* parent) {
     unload();
     diags.clear();
     if (path.empty()) {
@@ -340,30 +340,30 @@ bool ExUiDoc::build(const ExUiModel& model, ExWidget* parent) {
         return false;
     }
     if (parent == nullptr) {
-        diags.push_back({ ExUiDiag::Error, 0, "ExUiDoc::build needs a parent widget (a window)" });
+        diags.push_back({ EtDiag::Error, 0, "EtDoc::build needs a parent widget (a window)" });
         return false;
     }
-    ExUiRes& res = ExUiRes::get();
+    EtRes& res = EtRes::get();
     res.clear();
     std::string err;
-    for (const ExUiResDecl& r : model.resources) {
-        const std::string file = ExUiModel::resolve(model.baseDir, r.file);
-        const bool ok = (r.kind == ExUiResDecl::Font) ? res.loadFont(r.id, file, err)
+    for (const EtResDecl& r : model.resources) {
+        const std::string file = EtModel::resolve(model.baseDir, r.file);
+        const bool ok = (r.kind == EtResDecl::Font) ? res.loadFont(r.id, file, err)
                                                       : res.loadImage(r.id, file, err);
         if (!ok) {
-            diags.push_back({ ExUiDiag::Warning, r.line, err });
-        } else if (r.kind == ExUiResDecl::Font && r.isDefault) {
+            diags.push_back({ EtDiag::Warning, r.line, err });
+        } else if (r.kind == EtResDecl::Font && r.isDefault) {
             res.setDefaultFont(r.id);
         }
     }
     if (res.font(std::string()) == nullptr) {
         // no usable font declared: try a few well known locations so text still renders
         std::vector<std::string> candidates;
-        const char* env = getenv("EXUI_FONT");
+        const char* env = getenv("ET_FONT");
         if (env != nullptr && *env != '\0') {
             candidates.push_back(env);
         }
-        candidates.push_back(ExUiModel::resolve(model.baseDir, "font/NanumGothic.ttf"));
+        candidates.push_back(EtModel::resolve(model.baseDir, "font/NanumGothic.ttf"));
 #ifdef WIN32
         const char* windir = getenv("WINDIR");
         const std::string fonts = std::string((windir != nullptr) ? windir : "C:\\Windows") + "\\Fonts\\";
@@ -379,22 +379,22 @@ bool ExUiDoc::build(const ExUiModel& model, ExWidget* parent) {
         for (const std::string& c : candidates) {
             if (fileExists(c) && res.loadFont("__fallback", c, err)) {
                 res.setDefaultFont("__fallback");
-                diags.push_back({ ExUiDiag::Warning, 0, "no <Font> resource; using " + c });
+                diags.push_back({ EtDiag::Warning, 0, "no <Font> resource; using " + c });
                 found = true;
                 break;
             }
         }
         if (!found) {
-            diags.push_back({ ExUiDiag::Warning, 0, "no usable font: text will not be drawn (set EXUI_FONT)" });
+            diags.push_back({ EtDiag::Warning, 0, "no usable font: text will not be drawn (set ET_FONT)" });
         }
     }
-    ExUiWidget* w = create(*model.root, parent);
-    root = static_cast<ExUiScreen*>(w);
+    EtWidget* w = create(*model.root, parent);
+    root = static_cast<EtScreen*>(w);
     return root != nullptr;
 }
 
-ExUiWidget* ExUiDoc::create(const ExUiModelNode& node, ExWidget* parent) {
-    ExUiWidget* w = node.klass->create(parent);
+EtWidget* EtDoc::create(const EtModelNode& node, ExWidget* parent) {
+    EtWidget* w = node.klass->create(parent);
     if (w == nullptr) {
         return nullptr;
     }
@@ -419,7 +419,7 @@ ExUiWidget* ExUiDoc::create(const ExUiModelNode& node, ExWidget* parent) {
     return w;
 }
 
-void ExUiDoc::unload() {
+void EtDoc::unload() {
     if (root != nullptr) {
         if (root->getWindow() != nullptr) {
             (void)root->destroy(); // freed by ExApp::collect()
@@ -429,30 +429,30 @@ void ExUiDoc::unload() {
     byId.clear();
 }
 
-ExUiWidget* ExUiDoc::find(const std::string& id) const {
+EtWidget* EtDoc::find(const std::string& id) const {
     auto it = byId.find(id);
     return (it != byId.end()) ? it->second : nullptr;
 }
 
-void ExUiDoc::collect(ExUiWidget* w, std::vector<ExUiWidget*>& out) const {
+void EtDoc::collect(EtWidget* w, std::vector<EtWidget*>& out) const {
     out.push_back(w);
     for (ExWidget* c = w->getChildHead(); c != nullptr; c = c->getBroNext()) {
-        if (ExIsBase<ExUiWidget>(c)) {
-            collect(static_cast<ExUiWidget*>(c), out);
+        if (ExIsBase<EtWidget>(c)) {
+            collect(static_cast<EtWidget*>(c), out);
         }
     }
 }
 
-int ExUiDoc::bind(const std::string& name, ExUiWidget::Handler fn) {
+int EtDoc::bind(const std::string& name, EtWidget::Handler fn) {
     if (root == nullptr) {
         return 0;
     }
-    std::vector<ExUiWidget*> all;
+    std::vector<EtWidget*> all;
     collect(root, all);
     int n = 0;
-    for (ExUiWidget* w : all) {
-        for (int e = 0; e < static_cast<int>(ExUiEvent::Max); ++e) {
-            const ExUiEvent ev = static_cast<ExUiEvent>(e);
+    for (EtWidget* w : all) {
+        for (int e = 0; e < static_cast<int>(EtEvent::Max); ++e) {
+            const EtEvent ev = static_cast<EtEvent>(e);
             if (w->getHandlerName(ev) == name) {
                 w->on(ev, fn);
                 ++n;
@@ -462,17 +462,17 @@ int ExUiDoc::bind(const std::string& name, ExUiWidget::Handler fn) {
     return n;
 }
 
-std::vector<std::string> ExUiDoc::handlerNames() const {
+std::vector<std::string> EtDoc::handlerNames() const {
     std::vector<std::string> out;
     if (root == nullptr) {
         return out;
     }
-    std::vector<ExUiWidget*> all;
+    std::vector<EtWidget*> all;
     collect(root, all);
     std::set<std::string> seen;
-    for (ExUiWidget* w : all) {
-        for (int e = 0; e < static_cast<int>(ExUiEvent::Max); ++e) {
-            const std::string& h = w->getHandlerName(static_cast<ExUiEvent>(e));
+    for (EtWidget* w : all) {
+        for (int e = 0; e < static_cast<int>(EtEvent::Max); ++e) {
+            const std::string& h = w->getHandlerName(static_cast<EtEvent>(e));
             if (!h.empty() && seen.insert(h).second) {
                 out.push_back(h);
             }
@@ -481,6 +481,6 @@ std::vector<std::string> ExUiDoc::handlerNames() const {
     return out;
 }
 
-std::string ExUiDoc::report() const {
+std::string EtDoc::report() const {
     return formatDiags(path, diags);
 }

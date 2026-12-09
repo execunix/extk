@@ -3,14 +3,14 @@
  * SPDX-License-Identifier:     GPL-2.0+
  */
 
-#include "exuixml.h"
+#include "etxml.h"
 
 #include <cstring>
 #include <fstream>
 #include <sstream>
 
-const ExUiXmlAttr* ExUiXmlNode::findAttr(const char* key) const {
-    for (const ExUiXmlAttr& a : attrs) {
+const EtXmlAttr* EtXmlNode::findAttr(const char* key) const {
+    for (const EtXmlAttr& a : attrs) {
         if (a.name == key) {
             return &a;
         }
@@ -18,8 +18,8 @@ const ExUiXmlAttr* ExUiXmlNode::findAttr(const char* key) const {
     return nullptr;
 }
 
-const char* ExUiXmlNode::attr(const char* key, const char* def) const {
-    const ExUiXmlAttr* a = findAttr(key);
+const char* EtXmlNode::attr(const char* key, const char* def) const {
+    const EtXmlAttr* a = findAttr(key);
     return (a != nullptr) ? a->value.c_str() : def;
 }
 
@@ -29,9 +29,9 @@ class Parser {
     const std::string& s;
     size_t pos;
     int line;
-    ExUiXmlError& err;
+    EtXmlError& err;
 public:
-    Parser(const std::string& src, ExUiXmlError& e) : s(src), pos(0), line(1), err(e) {}
+    Parser(const std::string& src, EtXmlError& e) : s(src), pos(0), line(1), err(e) {}
 
     bool fail(const std::string& msg) {
         if (err.message.empty()) {
@@ -175,7 +175,7 @@ public:
         size_t e = t.find_last_not_of(" \t\r\n");
         return t.substr(b, e - b + 1);
     }
-    std::unique_ptr<ExUiXmlNode> readElement(int depth) {
+    std::unique_ptr<EtXmlNode> readElement(int depth) {
         if (depth > 64) {
             fail("element nesting too deep");
             return nullptr;
@@ -184,7 +184,7 @@ public:
             fail("'<' expected");
             return nullptr;
         }
-        std::unique_ptr<ExUiXmlNode> node(new ExUiXmlNode());
+        std::unique_ptr<EtXmlNode> node(new EtXmlNode());
         node->line = line;
         advance();
         if (!readName(node->name)) {
@@ -200,7 +200,7 @@ public:
                 advance();
                 break;
             }
-            ExUiXmlAttr a;
+            EtXmlAttr a;
             a.line = line;
             if (!readName(a.name)) {
                 return nullptr;
@@ -269,7 +269,7 @@ public:
                 }
                 advance(e + 2 - pos);
             } else if (peek() == '<') {
-                std::unique_ptr<ExUiXmlNode> child = readElement(depth + 1);
+                std::unique_ptr<EtXmlNode> child = readElement(depth + 1);
                 if (!child) {
                     return nullptr;
                 }
@@ -284,7 +284,7 @@ public:
             }
         }
     }
-    std::unique_ptr<ExUiXmlNode> document() {
+    std::unique_ptr<EtXmlNode> document() {
         if (startsWith("\xEF\xBB\xBF")) {
             advance(3); // UTF-8 BOM
         }
@@ -295,7 +295,7 @@ public:
             fail("empty document");
             return nullptr;
         }
-        std::unique_ptr<ExUiXmlNode> root = readElement(0);
+        std::unique_ptr<EtXmlNode> root = readElement(0);
         if (!root) {
             return nullptr;
         }
@@ -312,14 +312,14 @@ public:
 
 } // namespace
 
-std::unique_ptr<ExUiXmlNode> ExUiXml::parse(const std::string& src, ExUiXmlError& err) {
+std::unique_ptr<EtXmlNode> EtXml::parse(const std::string& src, EtXmlError& err) {
     err.line = 0;
     err.message.clear();
     Parser p(src, err);
     return p.document();
 }
 
-std::unique_ptr<ExUiXmlNode> ExUiXml::parseFile(const std::string& path, ExUiXmlError& err) {
+std::unique_ptr<EtXmlNode> EtXml::parseFile(const std::string& path, EtXmlError& err) {
     std::ifstream in(path, std::ios::in | std::ios::binary);
     if (!in) {
         err.line = 0;
@@ -331,7 +331,7 @@ std::unique_ptr<ExUiXmlNode> ExUiXml::parseFile(const std::string& path, ExUiXml
     return parse(ss.str(), err);
 }
 
-std::string ExUiXml::escape(const std::string& s) {
+std::string EtXml::escape(const std::string& s) {
     std::string out;
     out.reserve(s.size());
     for (char c : s) {
@@ -347,10 +347,10 @@ std::string ExUiXml::escape(const std::string& s) {
     return out;
 }
 
-void ExUiXml::write(const ExUiXmlNode& node, std::string& out, int depth) {
+void EtXml::write(const EtXmlNode& node, std::string& out, int depth) {
     std::string indent(static_cast<size_t>(depth) * 2U, ' ');
     out += indent + "<" + node.name;
-    for (const ExUiXmlAttr& a : node.attrs) {
+    for (const EtXmlAttr& a : node.attrs) {
         out += " " + a.name + "=\"" + escape(a.value) + "\"";
     }
     if (node.children.empty() && node.text.empty()) {

@@ -3,25 +3,25 @@
  * SPDX-License-Identifier:     GPL-2.0+
  */
 
-#ifndef __exuihost_p_h__
-#define __exuihost_p_h__
+#ifndef __ethost_p_h__
+#define __ethost_p_h__
 
-// Private to the ExUiHost implementation (exuihost*.cpp).
+// Private to the EtHost implementation (ethost*.cpp).
 
-#include "exuihost.h"
+#include "ethost.h"
 
 // The top level window: backdrop, canvas; presenting is done by the backend.
 //
-class ExUiHostWindow : public ExWindow {
+class EtHostWindow : public ExWindow {
 public:
-    explicit ExUiHostWindow(ExUiHost* h) noexcept : ExWindow(), host(h) {}
+    explicit EtHostWindow(EtHost* h) noexcept : ExWindow(), host(h) {}
 
     void initCanvas(const char* name, int32 w, int32 h) {
         (void)init(name, w, h);
         canvas = new ExCanvas;
         (void)canvas->init(w, h);
-        drawFunc = ExDrawFunc(this, &ExUiHostWindow::onDrawBackdrop);
-        flushFunc = ExFlushFunc(this, &ExUiHostWindow::onFlushHost);
+        drawFunc = ExDrawFunc(this, &EtHostWindow::onDrawBackdrop);
+        flushFunc = ExFlushFunc(this, &EtHostWindow::onFlushHost);
         setOpaque(true);
     }
 
@@ -41,7 +41,7 @@ public:
                           ExCairo::Color(FD8V((c >> 16) & 0xFFU), FD8V((c >> 8) & 0xFFU), FD8V(c & 0xFFU), 1.));
     }
 
-    void onFlushHost(ExUiHostWindow* w, const ExRegion* updateRgn) {
+    void onFlushHost(EtHostWindow* w, const ExRegion* updateRgn) {
         if (host->onFrame) {
             host->onFrame();
         }
@@ -51,10 +51,10 @@ public:
     // backends call the default Win32 flush (render + SetDIBitsToDevice)
     void defaultFlush(const ExRegion* updateRgn) { onExFlush(this, updateRgn); }
 
-    ExUiHost* host;
+    EtHost* host;
 };
 
 // Main-thread watch used by the (argc, argv) host.
-ExWatch& exuiHostWatch();
+ExWatch& etHostWatch();
 
-#endif//__exuihost_p_h__
+#endif//__ethost_p_h__

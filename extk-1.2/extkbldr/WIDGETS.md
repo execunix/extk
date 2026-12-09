@@ -19,7 +19,7 @@ Common properties (all widgets):
 | `font` | font | default | font resource id |
 | `fontSize` | int [0..512] | theme | font size in pixels |
 
-## Screen (`ExUiScreen`)
+## Screen (`EtScreen`)
 
 root element of a UI document. Container: yes. Events: -.
 
@@ -27,11 +27,11 @@ root element of a UI document. Container: yes. Events: -.
 |---|---|---|---|
 | `title` | string |  | window title |
 
-## Panel (`ExUiPanel`)
+## Panel (`EtPanel`)
 
 container with optional background and border. Container: yes. Events: -.
 
-## Label (`ExUiLabel`)
+## Label (`EtLabel`)
 
 static text. Container: no. Events: -.
 
@@ -41,7 +41,7 @@ static text. Container: no. Events: -.
 | `align` | enum (left\|center\|right) | left | horizontal alignment |
 | `valign` | enum (top\|middle\|bottom) | middle | vertical alignment |
 
-## Button (`ExUiButton`)
+## Button (`EtButton`)
 
 push button. Container: no. Events: onClick, onPress, onRelease.
 
@@ -49,7 +49,7 @@ push button. Container: no. Events: onClick, onPress, onRelease.
 |---|---|---|---|
 | `text` | string |  | caption |
 
-## Image (`ExUiImage`)
+## Image (`EtImage`)
 
 bitmap image. Container: no. Events: -.
 
@@ -58,7 +58,7 @@ bitmap image. Container: no. Events: -.
 | `src` | image |  | image resource id |
 | `fit` | enum (none\|stretch\|contain\|center) | contain | scaling mode |
 
-## CheckBox (`ExUiCheckBox`)
+## CheckBox (`EtCheckBox`)
 
 check box with label; onChange value is 0 or 1. Container: no. Events: onClick, onChange.
 
@@ -67,7 +67,7 @@ check box with label; onChange value is 0 or 1. Container: no. Events: onClick, 
 | `text` | string |  | label |
 | `checked` | bool | false | state |
 
-## Switch (`ExUiSwitch`)
+## Switch (`EtSwitch`)
 
 on/off toggle; onChange value is 0 or 1. Container: no. Events: onChange.
 
@@ -75,7 +75,7 @@ on/off toggle; onChange value is 0 or 1. Container: no. Events: onChange.
 |---|---|---|---|
 | `checked` | bool | false | state |
 
-## Slider (`ExUiSlider`)
+## Slider (`EtSlider`)
 
 horizontal slider; onChange value is the new value. Container: no. Events: onChange.
 
@@ -85,7 +85,7 @@ horizontal slider; onChange value is the new value. Container: no. Events: onCha
 | `max` | int [-1000000..1000000] | 100 | maximum value |
 | `value` | int [-1000000..1000000] | 0 | current value |
 
-## ProgressBar (`ExUiProgressBar`)
+## ProgressBar (`EtProgressBar`)
 
 read-only progress bar. Container: no. Events: -.
 
@@ -95,7 +95,7 @@ read-only progress bar. Container: no. Events: -.
 | `max` | int [-1000000..1000000] | 100 | maximum value |
 | `value` | int [-1000000..1000000] | 0 | current value |
 
-## RadioButton (`ExUiRadioButton`)
+## RadioButton (`EtRadioButton`)
 
 one choice of a group; onChange value is 1 for the newly checked button. Container: no. Events: onClick, onChange.
 
@@ -105,7 +105,7 @@ one choice of a group; onChange value is 1 for the newly checked button. Contain
 | `checked` | bool | false | state; checking one clears the others of its group |
 | `group` | string |  | group name; buttons with the same parent and group are exclusive |
 
-## SpinBox (`ExUiSpinBox`)
+## SpinBox (`EtSpinBox`)
 
 number with -/+ buttons; onChange value is the new value. Container: no. Events: onChange.
 
@@ -117,7 +117,7 @@ number with -/+ buttons; onChange value is the new value. Container: no. Events:
 | `value` | int [-1000000..1000000] | 0 | current value |
 | `suffix` | string |  | unit shown after the value |
 
-## ListBox (`ExUiListBox`)
+## ListBox (`EtListBox`)
 
 scrollable list; drag to scroll; onClick value is the tapped row, onChange the new selection. Container: no. Events: onClick, onChange.
 
@@ -127,7 +127,7 @@ scrollable list; drag to scroll; onClick value is the tapped row, onChange the n
 | `selected` | int [-1..32767] | -1 | selected row, -1 for none |
 | `itemHeight` | int [0..1024] | 0 | row height; 0 derives it from the font size |
 
-## ComboBox (`ExUiComboBox`)
+## ComboBox (`EtComboBox`)
 
 drop-down selector; onChange value is the new index. Container: no. Events: onChange.
 
@@ -138,7 +138,7 @@ drop-down selector; onChange value is the new index. Container: no. Events: onCh
 | `placeholder` | string |  | text shown when nothing is selected |
 | `maxVisible` | int [1..50] | 6 | rows shown in the drop-down before it scrolls |
 
-## TabBar (`ExUiTabBar`)
+## TabBar (`EtTabBar`)
 
 row of equal-width tabs (segmented control); onChange value is the new index. Container: no. Events: onChange.
 
@@ -147,7 +147,7 @@ row of equal-width tabs (segmented control); onChange value is the new index. Co
 | `items` | string |  | tab captions separated by '\|' |
 | `selected` | int [-1..32767] | 0 | selected tab, -1 for none |
 
-## Gauge (`ExUiGauge`)
+## Gauge (`EtGauge`)
 
 read-only arc gauge with the value in the center; fg colors the arc. Container: no. Events: -.
 

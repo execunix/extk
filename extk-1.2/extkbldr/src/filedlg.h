@@ -6,7 +6,7 @@
 #ifndef _filedlg_h_
 #define _filedlg_h_
 
-#include <exui.h>
+#include <et.h>
 
 #include <functional>
 #include <string>
@@ -22,7 +22,7 @@ public:
     // chosen: false when cancelled. path: UTF-8.
     typedef std::function<void(bool chosen, const std::string& path)> Done;
 
-    explicit FileDialog(ExUiHost& host);
+    explicit FileDialog(EtHost& host);
     ~FileDialog();
 
     bool available() const;
@@ -35,7 +35,7 @@ public:
     struct Impl;
 
 private:
-    ExUiHost& host;
+    EtHost& host;
     Impl* impl;
 };
 

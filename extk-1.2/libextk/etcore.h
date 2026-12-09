@@ -3,8 +3,8 @@
  * SPDX-License-Identifier:     GPL-2.0+
  */
 
-#ifndef __exuicore_h__
-#define __exuicore_h__
+#ifndef __etcore_h__
+#define __etcore_h__
 
 #include <ex.h>
 
@@ -13,49 +13,49 @@
 #include <string>
 #include <vector>
 
-class ExUiWidget;
+class EtWidget;
 
 // Property value types understood by the UI document, the loader and the code generator.
 //
-enum class ExUiType : uint8 {
+enum class EtType : uint8 {
     Int,    // "12", "-3"
     Boolean, // "true" | "false" (named to avoid the X11 Bool macro)
     Color,  // "#RRGGBB" | "#RRGGBBAA" | named ("white", "transparent", ...) -> 0xAARRGGBB
     String, // UTF-8 text
-    Enum,   // one of ExUiProp::enumNames
+    Enum,   // one of EtProp::enumNames
     Font,   // id of a <Font> resource
     Image,  // id of an <Image> resource
 };
 
-const char* exuiTypeName(ExUiType type);
+const char* etTypeName(EtType type);
 
-struct ExUiValue {
+struct EtValue {
     int64       i = 0; // Int, Bool, Color, Enum
     std::string s;     // String, Font, Image
 
-    static ExUiValue ofInt(int64 v) { ExUiValue r; r.i = v; return r; }
-    static ExUiValue ofStr(const std::string& v) { ExUiValue r; r.s = v; return r; }
+    static EtValue ofInt(int64 v) { EtValue r; r.i = v; return r; }
+    static EtValue ofStr(const std::string& v) { EtValue r; r.s = v; return r; }
 };
 
 // Property descriptor: one entry of a widget class's reflection table.
 //
-struct ExUiProp {
+struct EtProp {
     const char*         name;       // XML attribute name
-    ExUiType            type;
+    EtType            type;
     const char*         defval;     // documented default (text form), may be nullptr
     const char* const*  enumNames;  // Enum: XML names, nullptr terminated
     const char* const*  enumCpp;    // Enum: C++ constants, same order as enumNames
     int32               minv;       // Int: inclusive range
     int32               maxv;
     const char*         cppSetter;  // member function used by generated code
-    void      (*set)(ExUiWidget* w, const ExUiValue& v);
-    ExUiValue (*get)(const ExUiWidget* w);
+    void      (*set)(EtWidget* w, const EtValue& v);
+    EtValue (*get)(const EtWidget* w);
     const char*         desc;
 };
 
 // Events a widget can emit. The XML attribute is "on" + name, e.g. onClick="startPressed".
 //
-enum class ExUiEvent : uint8 {
+enum class EtEvent : uint8 {
     Click = 0,
     Change,
     Press,
@@ -63,53 +63,53 @@ enum class ExUiEvent : uint8 {
     Max
 };
 
-inline uint32 ExUiEventBit(ExUiEvent ev) { return 1U << static_cast<uint32>(ev); }
-const char* exuiEventAttr(ExUiEvent ev);       // "onClick"
-const char* exuiEventCpp(ExUiEvent ev);        // "ExUiEvent::Click"
-bool exuiEventFromAttr(const char* attr, ExUiEvent& out);
+inline uint32 EtEventBit(EtEvent ev) { return 1U << static_cast<uint32>(ev); }
+const char* etEventAttr(EtEvent ev);       // "onClick"
+const char* etEventCpp(EtEvent ev);        // "EtEvent::Click"
+bool etEventFromAttr(const char* attr, EtEvent& out);
 
 // Widget class descriptor.
 //
-struct ExUiClass {
+struct EtClass {
     const char*      tag;        // XML element name, e.g. "Button"
-    const char*      cppType;    // e.g. "ExUiButton"
-    const ExUiClass* base;       // inherited properties and events
-    const ExUiProp*  props;
+    const char*      cppType;    // e.g. "EtButton"
+    const EtClass* base;       // inherited properties and events
+    const EtProp*  props;
     size_t           nprops;
-    uint32           events;     // ExUiEventBit mask (own, base is merged by hasEvent)
+    uint32           events;     // EtEventBit mask (own, base is merged by hasEvent)
     bool             container;  // may have child widgets
-    ExUiWidget*    (*create)(ExWidget* parent); // nullptr for abstract classes
+    EtWidget*    (*create)(ExWidget* parent); // nullptr for abstract classes
     const char*      desc;
 
-    const ExUiProp* findProp(const char* name) const;
-    bool hasEvent(ExUiEvent ev) const;
-    void collectProps(std::vector<const ExUiProp*>& out) const; // base first
+    const EtProp* findProp(const char* name) const;
+    bool hasEvent(EtEvent ev) const;
+    void collectProps(std::vector<const EtProp*>& out) const; // base first
 };
 
 // Registry of the widget classes that can appear in a UI document.
 //
-class ExUiRegistry {
+class EtRegistry {
 public:
-    static void add(const ExUiClass* klass);
-    static const ExUiClass* find(const char* tag);
-    static const std::vector<const ExUiClass*>& all();
+    static void add(const EtClass* klass);
+    static const EtClass* find(const char* tag);
+    static const std::vector<const EtClass*>& all();
 };
 
 // Value conversion helpers.
 //
-bool exuiParseColor(const std::string& text, uint32& out);
-std::string exuiFormatColor(uint32 argb);
-bool exuiParseValue(const ExUiProp& prop, const std::string& text, ExUiValue& out, std::string& err);
-std::string exuiFormatValue(const ExUiProp& prop, const ExUiValue& v);
-std::string exuiCppValue(const ExUiProp& prop, const ExUiValue& v); // C++ literal for generated code
-std::string exuiCppString(const std::string& utf8);                 // quoted C++ string literal
-bool exuiIsIdentifier(const std::string& s);
+bool etParseColor(const std::string& text, uint32& out);
+std::string etFormatColor(uint32 argb);
+bool etParseValue(const EtProp& prop, const std::string& text, EtValue& out, std::string& err);
+std::string etFormatValue(const EtProp& prop, const EtValue& v);
+std::string etCppValue(const EtProp& prop, const EtValue& v); // C++ literal for generated code
+std::string etCppString(const std::string& utf8);                 // quoted C++ string literal
+bool etIsIdentifier(const std::string& s);
 
 // Shared resources (fonts and images) referenced by id from widget properties.
 //
-class ExUiRes {
+class EtRes {
 public:
-    static ExUiRes& get();
+    static EtRes& get();
 
     bool loadFont(const std::string& id, const std::string& file, std::string& err);
     bool loadImage(const std::string& id, const std::string& file, std::string& err);
@@ -122,8 +122,8 @@ public:
     void clear();
 
 private:
-    ExUiRes();
-    ~ExUiRes();
+    EtRes();
+    ~EtRes();
     std::map<std::string, std::unique_ptr<ExCairo::Face>> fonts;
     std::map<std::string, std::unique_ptr<ExImage>> images;
     std::string defaultFont;
@@ -131,7 +131,7 @@ private:
 
 // Theme: the colors used when a widget leaves a color property unset (0).
 //
-struct ExUiTheme {
+struct EtTheme {
     uint32 text;        // default text color
     uint32 textDim;     // disabled text
     uint32 accent;      // buttons, checked state, slider fill
@@ -141,7 +141,7 @@ struct ExUiTheme {
     int32  fontSize;
     int32  radius;
 
-    static ExUiTheme& get();
+    static EtTheme& get();
 };
 
-#endif//__exuicore_h__
+#endif//__etcore_h__

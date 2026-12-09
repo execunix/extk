@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   appkodi skin: Home window (Kodi: Home.xml).
-  Every skin file declares the same fonts: ExUiDoc reloads the shared resources per document.
+  Every skin file declares the same fonts: EtDoc reloads the shared resources per document.
     extkbldr preview appkodi/skin/home.xml
 -->
 <Screen id="home" w="1280" h="720" bg="#0B1118" title="appkodi">

@@ -9,7 +9,7 @@
 #include "player.h"
 #include "settings.h"
 
-#include <exui.h>
+#include <et.h>
 
 #include <map>
 #include <memory>
@@ -18,8 +18,8 @@
 
 // GUI framework of appkodi, modelled on Kodi's window manager:
 //
-//   skin/<window>.xml   one libexui document per window (Kodi: one skin XML per window id).
-//                       Loaded at run time with ExUiDoc, so the skin can be changed with
+//   skin/<window>.xml   one libextk document per window (Kodi: one skin XML per window id).
+//                       Loaded at run time with EtDoc, so the skin can be changed with
 //                       extkbldr (preview reloads on save) without recompiling appkodi.
 //   GuiWindow           behaviour of a window: binds the document's handlers by name, handles
 //                       keys (remote-control style navigation) and player updates.
@@ -44,7 +44,7 @@ public:
     virtual void onInit() {}                 // document loaded: look up widgets, bind handlers
     virtual void onActivate() {}             // about to be shown
     virtual void onDeactivate() {}           // hidden
-    virtual bool onKey(const ExUiKey& key) { return false; }
+    virtual bool onKey(const EtKey& key) { return false; }
     virtual bool onWheel(int32 rows) { return false; } // rows > 0: down
     virtual void onTick() {}                 // every 500 ms while shown
     virtual void onPlayerChanged() {}        // also while hidden
@@ -59,10 +59,10 @@ protected:
         }
         return w;
     }
-    void bind(const char* handler, ExUiWidget::Handler fn);
+    void bind(const char* handler, EtWidget::Handler fn);
 
     App& app;
-    ExUiDoc doc;
+    EtDoc doc;
     WinId wid;
     const char* skin;
     std::vector<std::string> missing;
@@ -71,14 +71,14 @@ protected:
 
 // helpers shared by the windows
 namespace Gui {
-std::string fit(const ExUiWidget* w, const std::string& text, int32 width = 0); // ellipsize to width
-std::string items(const ExUiListBox* list, const std::vector<std::string>& rows); // '|' joined, fitted
-void setText(ExUiLabel* label, const std::string& text);                           // fitted to the label
-bool listKey(ExUiListBox* list, const ExUiKey& key);  // Up/Down/PageUp/PageDown/Home/End
-void listWheel(ExUiListBox* list, int32 rows);
+std::string fit(const EtWidget* w, const std::string& text, int32 width = 0); // ellipsize to width
+std::string items(const EtListBox* list, const std::vector<std::string>& rows); // '|' joined, fitted
+void setText(EtLabel* label, const std::string& text);                           // fitted to the label
+bool listKey(EtListBox* list, const EtKey& key);  // Up/Down/PageUp/PageDown/Home/End
+void listWheel(EtListBox* list, int32 rows);
 std::string entryRow(const MediaEntry& e);            // list row text for an entry
 const char* entryGlyph(EntryType t);                  // big icon when there is no picture
-bool isKey(const ExUiKey& key, char c);               // character key (also its shifted text)
+bool isKey(const EtKey& key, char c);               // character key (also its shifted text)
 }
 
 class HomeWindow;
@@ -89,7 +89,7 @@ class SettingsWindow;
 
 class App {
 public:
-    explicit App(ExUiHost& host) noexcept;
+    explicit App(EtHost& host) noexcept;
     ~App();
 
     bool init(const std::string& skinDir, const std::string& configFile, bool dryRun, std::string& err);
@@ -100,8 +100,8 @@ public:
     void back();
     WinId active() const { return stack.empty() ? WinId::Home : stack.back(); }
 
-    // input from ExUiHost
-    bool onKey(const ExUiKey& key);
+    // input from EtHost
+    bool onKey(const EtKey& key);
     bool onButton(int button, int32 x, int32 y);
 
     void notify(const std::string& title, const std::string& msg = std::string()); // Kodi-style toast
@@ -120,7 +120,7 @@ public:
 
     bool snapshot(const std::string& dir, std::string& err); // headless: every window to PNG
 
-    ExUiHost& host;
+    EtHost& host;
     Settings settings;
     Player player;
     std::string skinDir;
@@ -134,9 +134,9 @@ private:
     std::unique_ptr<GuiWindow> windows[static_cast<int>(WinId::Max)];
     std::vector<WinId> stack;
     std::map<std::string, std::string> imageFiles; // resource id -> loaded file
-    ExUiPanel* toast;
-    ExUiLabel* toastTitle;
-    ExUiLabel* toastMsg;
+    EtPanel* toast;
+    EtLabel* toastTitle;
+    EtLabel* toastMsg;
     ExTimer tickTimer;
     ExTimer toastTimer;
 };

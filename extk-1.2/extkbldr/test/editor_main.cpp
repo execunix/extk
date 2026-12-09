@@ -47,18 +47,18 @@ static void typeInto(EditorView& view, const std::string& key, const std::string
     }
     view.focusField(f);
     for (size_t i = 0; i < 64 && !f->getText().empty(); ++i) {
-        ExUiKey bs;
-        bs.code = ExUiKeyCode::End;
+        EtKey bs;
+        bs.code = EtKeyCode::End;
         (void)view.key(bs);
-        bs.code = ExUiKeyCode::BackSpace;
+        bs.code = EtKeyCode::BackSpace;
         (void)view.key(bs);
     }
-    ExUiKey k;
-    k.code = ExUiKeyCode::Char;
+    EtKey k;
+    k.code = EtKeyCode::Char;
     k.text = text;
     (void)view.key(k);
-    ExUiKey ret;
-    ret.code = ExUiKeyCode::Return;
+    EtKey ret;
+    ret.code = EtKeyCode::Return;
     (void)view.key(ret);
     view.frame();
 }
@@ -67,7 +67,7 @@ static void testModel() {
     UiEditor ed;
     std::string err;
     UiPath btn;
-    expect(ed.addWidget(UiPath(), &ExUiButton::klass, 10, 20, 100, 40, btn, err), "addWidget");
+    expect(ed.addWidget(UiPath(), &EtButton::klass, 10, 20, 100, 40, btn, err), "addWidget");
     expect(UiEditor::attr(ed.node(btn), "id") == "button1" && UiEditor::attr(ed.node(btn), "text") == "Button",
            "new widget gets an id and defaults");
     expect(!ed.setAttr(btn, "x", "abc", err), "non-integer x rejected");
@@ -77,7 +77,7 @@ static void testModel() {
     expect(!ed.setAttr(btn, "onClick", "1abc", err), "bad handler rejected");
     expect(ed.setAttr(btn, "onClick", "okClicked", err), "handler accepted");
     UiPath lbl;
-    expect(!ed.addWidget(btn, &ExUiLabel::klass, 0, 0, 10, 10, lbl, err), "button is not a container");
+    expect(!ed.addWidget(btn, &EtLabel::klass, 0, 0, 10, 10, lbl, err), "button is not a container");
     expect(!ed.setAttr(btn, "id", "mainScreen", err), "duplicate id rejected");
     UiPath dup;
     expect(ed.duplicate(btn, dup, err) && UiEditor::attr(ed.node(dup), "id") == "button2", "duplicate gets a new id");
@@ -103,8 +103,8 @@ int main(int argc, char* argv[]) {
     UiEditor ed;
     int32 w = 0, h = 0;
     EditorView::windowSizeFor(800, 480, w, h);
-    ExUiHost host;
-    expect(host.open("editor_test", w, h, ExUiHost::Headless), "headless host");
+    EtHost host;
+    expect(host.open("editor_test", w, h, EtHost::Headless), "headless host");
     {
         EditorView view(ed, host);
         view.frame();
@@ -118,13 +118,13 @@ int main(int argc, char* argv[]) {
                !view.toolButton("실행 취소")->getEnabled(), "screen selected: duplicate/delete/undo disabled");
 
         // palette -> drag on the canvas: a Panel, then a Button inside it
-        view.arm(&ExUiPanel::klass);
+        view.arm(&EtPanel::klass);
         view.canvasPress(40, 40);
         view.canvasMove(200, 150);
         view.canvasMove(301, 241);
         view.canvasRelease(301, 241);
         view.frame();
-        ExUiXmlNode* panel = ed.node(UiPath{ 0 });
+        EtXmlNode* panel = ed.node(UiPath{ 0 });
         expect(panel != nullptr && panel->name == "Panel", "panel placed");
         expect(UiEditor::intAttr(panel, "x") == 40 && UiEditor::intAttr(panel, "w") == 260 &&
                UiEditor::intAttr(panel, "h") == 200, "panel rectangle (snapped)");
@@ -134,11 +134,11 @@ int main(int argc, char* argv[]) {
         expect(!view.toolButton("앞으로")->getEnabled() && !view.toolButton("뒤로")->getEnabled(),
                "only child: no z-order change");
 
-        view.arm(&ExUiButton::klass);
+        view.arm(&EtButton::klass);
         view.canvasPress(60, 60); // click without drag: default size, inside the panel
         view.canvasRelease(60, 60);
         view.frame();
-        ExUiXmlNode* b = ed.node(UiPath{ 0, 0 });
+        EtXmlNode* b = ed.node(UiPath{ 0, 0 });
         expect(b != nullptr && b->name == "Button", "button placed in the panel");
         expect(UiEditor::intAttr(b, "x") == 20 && UiEditor::intAttr(b, "y") == 20 &&
                UiEditor::intAttr(b, "w") == 120, "button position relative to the panel, default size");
@@ -152,15 +152,15 @@ int main(int argc, char* argv[]) {
         typeInto(view, "x", "oops");
         expect(view.statusIsError() && UiEditor::intAttr(ed.node(UiPath{ 0, 0 }), "x") == 20, "bad value rejected");
         typeInto(view, "bg", "#2E7D32");
-        ExUiButton* liveBtn = view.design().get<ExUiButton>("btnOk");
+        EtButton* liveBtn = view.design().get<EtButton>("btnOk");
         expect(liveBtn != nullptr && liveBtn->getText() == "확인" && liveBtn->getBg() == 0xFF2E7D32U,
                "design shows the edited properties");
 
         // boolean via the switch editor
-        ExUiSwitch* sw = dynamic_cast<ExUiSwitch*>(view.rowEditor("enabled"));
+        EtSwitch* sw = dynamic_cast<EtSwitch*>(view.rowEditor("enabled"));
         expect(sw != nullptr, "bool editor is a switch");
         if (sw != nullptr) {
-            sw->emit(ExUiEvent::Change, 0);
+            sw->emit(EtEvent::Change, 0);
             view.frame();
             expect(UiEditor::attr(ed.node(UiPath{ 0, 0 }), "enabled") == "false", "switch edits the bool");
         }
@@ -168,10 +168,10 @@ int main(int argc, char* argv[]) {
         // callbacks: + fills a suggested name, typing sets another
         view.setTab(1);
         view.frame();
-        ExUiWidget* plus = view.rowEditor("onClick+");
+        EtWidget* plus = view.rowEditor("onClick+");
         expect(plus != nullptr, "+ button for onClick");
         if (plus != nullptr) {
-            plus->emit(ExUiEvent::Click, 0);
+            plus->emit(EtEvent::Click, 0);
             view.frame();
         }
         expect(UiEditor::attr(ed.node(UiPath{ 0, 0 }), "onClick") == "btnOkClicked", "callback added with +");
@@ -194,9 +194,9 @@ int main(int argc, char* argv[]) {
                UiEditor::intAttr(ed.node(UiPath{ 0, 0 }), "h") == 64, "resized by handle");
 
         // keyboard nudge, undo/redo
-        ExUiKey right;
-        right.code = ExUiKeyCode::Right;
-        right.mods = ExUiModShift;
+        EtKey right;
+        right.code = EtKeyCode::Right;
+        right.mods = EtModShift;
         (void)view.key(right);
         view.frame();
         expect(UiEditor::intAttr(ed.node(UiPath{ 0, 0 }), "x") == 50, "shift+right nudges by 10");
@@ -208,7 +208,7 @@ int main(int argc, char* argv[]) {
         expect(UiEditor::intAttr(ed.node(UiPath{ 0, 0 }), "x") == 50, "redo");
 
         // tree selection
-        view.tree()->emit(ExUiEvent::Click, 0);
+        view.tree()->emit(EtEvent::Click, 0);
         view.frame();
         expect(view.selection().empty(), "tree selects the screen");
 
@@ -221,7 +221,7 @@ int main(int argc, char* argv[]) {
         view.cmdGenerate();
         expect(!view.statusIsError(), "generate");
         expect(readAll(work + "/panel.cpp").find("Panel::btnOkClicked") != std::string::npos, "stub has the handler");
-        expect(readAll(work + "/panel_main.cpp").find("ExUiHost host") != std::string::npos, "main written");
+        expect(readAll(work + "/panel_main.cpp").find("EtHost host") != std::string::npos, "main written");
 
         // user edits the stub, then a new callback is added in the builder
         {
@@ -236,7 +236,7 @@ int main(int argc, char* argv[]) {
         const std::string hdr = readAll(work + "/panel.h");
         expect(src.find("// user code stays") != std::string::npos, "user code kept");
         expect(src.find("Panel::okReleased(") != std::string::npos, "new handler appended to the stub");
-        expect(hdr.find("void okReleased(ExUiWidget& sender, int32 value) override;") != std::string::npos,
+        expect(hdr.find("void okReleased(EtWidget& sender, int32 value) override;") != std::string::npos,
                "new handler declared in the stub header");
         expect(view.statusText().find("okReleased") != std::string::npos, "status reports the added handler");
 
@@ -248,9 +248,9 @@ int main(int argc, char* argv[]) {
         // test mode routes widget events to the status line
         view.cmdTest(true);
         view.frame();
-        ExUiButton* tb = view.design().get<ExUiButton>("btnOk");
+        EtButton* tb = view.design().get<EtButton>("btnOk");
         if (tb != nullptr) {
-            tb->emit(ExUiEvent::Click, 0);
+            tb->emit(EtEvent::Click, 0);
         }
         expect(view.statusText().find("btnOkClicked") != std::string::npos, "test mode logs the handler");
         view.cmdTest(false);

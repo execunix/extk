@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     GPL-2.0+
  */
 
-// appkodi - a Kodi-style media center on libex2 + libexui.
+// appkodi - a Kodi-style media center on libex2 + libextk.
 //
 // usage: appkodi [--skin DIR] [--config FILE] [--snapshot DIR]
 //
@@ -29,16 +29,16 @@ static std::string findSkin(const std::string& given) {
     if (!given.empty()) {
         return given;
     }
-    const std::string exe = exuiExeDir();
+    const std::string exe = etExeDir();
     const std::string cands[] = {
-        exuiJoinPath(exe, "skin"),
-        exuiJoinPath(exe, "../appkodi/skin"),
+        etJoinPath(exe, "skin"),
+        etJoinPath(exe, "../appkodi/skin"),
         "skin",
         "appkodi/skin",
     };
     for (const std::string& c : cands) {
-        if (exuiFileExists(exuiJoinPath(c, "home.xml"))) {
-            return exuiAbsolutePath(c);
+        if (etFileExists(etJoinPath(c, "home.xml"))) {
+            return etAbsolutePath(c);
         }
     }
     return "skin";
@@ -66,9 +66,9 @@ int main(int argc, char* argv[]) {
         config = Settings::defaultPath();
     }
 
-    ExUiHost host(argc, argv);
+    EtHost host(argc, argv);
     const bool headless = !snapshot.empty();
-    if (!host.open("appkodi", 1280, 720, headless ? ExUiHost::Headless : 0U)) {
+    if (!host.open("appkodi", 1280, 720, headless ? EtHost::Headless : 0U)) {
         fprintf(stderr, "appkodi: cannot open a window (X11 build with DISPLAY needed; try --snapshot DIR)\n");
         return host.finish(1);
     }
@@ -90,7 +90,7 @@ int main(int argc, char* argv[]) {
         return host.finish(ok ? 0 : 1);
     }
 
-    host.onKey = [&app](const ExUiKey& key) { return app.onKey(key); };
+    host.onKey = [&app](const EtKey& key) { return app.onKey(key); };
     host.onButton = [&app](int button, int32 x, int32 y) { return app.onButton(button, x, y); };
     host.onCloseRequest = [&app]() {
         app.shutdown(); // stop the player process with the window

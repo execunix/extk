@@ -51,7 +51,7 @@ std::wstring backslashes(std::wstring p) {
 
 } // namespace
 
-FileDialog::FileDialog(ExUiHost& h) : host(h), impl(new Impl()) {
+FileDialog::FileDialog(EtHost& h) : host(h), impl(new Impl()) {
 }
 
 FileDialog::~FileDialog() {

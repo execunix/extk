@@ -1,6 +1,6 @@
 # appkodi 작업 메모 (채팅 기록)
 
-appkodi: Kodi를 참고해 libex2/libexui로 만든 미디어 센터.
+appkodi: Kodi를 참고해 libex2/libextk로 만든 미디어 센터.
 
 - Claude Code 대화 기록(transcript)에서 사용자 요청과 화면에 표시된 응답 텍스트만 옮겼습니다. 도구 호출, 명령 출력, 파일 내용은 생략했습니다.
 - 시각은 로컬 시간입니다. 응답 안의 파일 링크는 당시 작업 디렉터리 기준 상대 경로입니다.
@@ -11,19 +11,19 @@ appkodi: Kodi를 참고해 libex2/libexui로 만든 미디어 센터.
 
 ## 세션 `ecab6b59`: appkodi 설계·구현·테스트·실행
 
-### 1. 리눅스용 미디어플레이어 Kodi 프로젝트를 참고하여 libex2/libexui를 활용한 appkodi 프로그
+### 1. 리눅스용 미디어플레이어 Kodi 프로젝트를 참고하여 libex2/libextk를 활용한 appkodi 프로그
 
 *2026-12-09 00:12*
 
 **요청**
 
-> 리눅스용 미디어플레이어 Kodi 프로젝트를 참고하여 libex2/libexui를 활용한 appkodi 프로그램을 만들어줘.
+> 리눅스용 미디어플레이어 Kodi 프로젝트를 참고하여 libex2/libextk를 활용한 appkodi 프로그램을 만들어줘.
 
 **응답**
 
 먼저 프로젝트 구조와 기존 앱 예제를 살펴보겠습니다.
 
-libexui의 API와 extkbldr가 이를 어떻게 쓰는지 확인하겠습니다.
+libextk의 API와 extkbldr가 이를 어떻게 쓰는지 확인하겠습니다.
 
 생성 코드 main 템플릿, 런타임 로드 예시, libex2 타이머/이벤트 API를 확인합니다.
 
@@ -63,7 +63,7 @@ Timer 재시작 동작을 확인합니다(토스트/썸네일 디바운스가 �
 
 깔끔해졌습니다. 이제 appkodi README를 쓰고, 최상위 README의 구성 목록에도 추가할지 확인합니다.
 
-최상위 README는 아직 libexui/extkbldr도 언급하지 않는 상태(작업 중인 부분)라 건드리지 않고, appkodi 자체 README만 작성합니다.
+최상위 README는 아직 libextk/extkbldr도 언급하지 않는 상태(작업 중인 부분)라 건드리지 않고, appkodi 자체 README만 작성합니다.
 
 README의 "GStreamer 명령은 코드로만 작성" 부분을 실제로 확인해 봅니다. 소리가 나지 않도록 fakesink로 같은 명령 형식(uri 인코딩, volume)을 검증합니다.
 
@@ -77,7 +77,7 @@ make -C appkodi CONF_X11=y test   # 샘플 미디어 생성 → 전 화면 스�
 ```
 
 ##### Kodi에서 가져온 구조
-- **스킨**: Kodi의 skin XML처럼 화면마다 libexui 문서가 하나씩 있습니다([skin/](extk-1.2/appkodi/skin/)). 실행할 때 `ExUiDoc`으로 읽으므로 extkbldr로 편집하고 미리 볼 수 있고, 다시 컴파일할 필요가 없습니다.
+- **스킨**: Kodi의 skin XML처럼 화면마다 libextk 문서가 하나씩 있습니다([skin/](extk-1.2/appkodi/skin/)). 실행할 때 `EtDoc`으로 읽으므로 extkbldr로 편집하고 미리 볼 수 있고, 다시 컴파일할 필요가 없습니다.
 - **화면 관리**: 화면 전환과 뒤로 가기 스택, 전역 단축키(Space/X/./,/Tab/+/-), 우측 상단 알림이 있습니다([gui.cpp](extk-1.2/appkodi/src/gui.cpp)).
 - **화면 5개** ([windows.cpp](extk-1.2/appkodi/src/windows.cpp)):
   - 홈: 메뉴, 최근 추가된 미디어, 시계, 재생 중 표시줄
@@ -106,7 +106,7 @@ make -C appkodi CONF_X11=y test   # 샘플 미디어 생성 → 전 화면 스�
   - `doc/`: 스크린샷
   - `README.md`
 - 최상위 [Makefile](extk-1.2/Makefile)에 `appkodi`를 추가했습니다. 이 파일에는 이미 커밋되지 않은 수정이 있었습니다.
-- 최상위 README에는 아직 libexui/extkbldr도 없어서 appkodi도 넣지 않았습니다.
+- 최상위 README에는 아직 libextk/extkbldr도 없어서 appkodi도 넣지 않았습니다.
 
 ##### 남은 확인 사항
 스킨 폰트는 `appdemo/res/font`를 상대 경로로 가리킵니다. 따라서 `make install`로 설치한 바이너리는 스킨과 폰트를 따로 옮겨야 합니다.
@@ -129,12 +129,12 @@ make -C appkodi CONF_X11=y test   # 샘플 미디어 생성 → 전 화면 스�
 
 창은 떴지만 로그에 libex2 assertion이 하나 찍혔습니다. 화면과 원인을 확인합니다.
 
-홈 화면은 정상적으로 떴습니다(~/Videos가 비어 있어 안내 문구가 보임). assertion이 appkodi 때문인지 libexui 호스트 공통인지 extkbldr로 비교해 봅니다.
+홈 화면은 정상적으로 떴습니다(~/Videos가 비어 있어 안내 문구가 보임). assertion이 appkodi 때문인지 libextk 호스트 공통인지 extkbldr로 비교해 봅니다.
 
 appkodi가 데스크톱(`:0`)에 1280×720 창으로 떠 있습니다. 홈 화면, 시계, 메뉴가 정상적으로 그려지는 것을 캡처로 확인했습니다. 지금 키보드와 마우스로 직접 조작해 보실 수 있습니다.
 
 - **빈 목록**: 홈 화면 목록이 비어 있는 건 정상입니다. 기본 소스인 `~/Videos`, `~/Music`, `~/Pictures`가 모두 비어 있어서 "파일이 없습니다" 안내가 나옵니다.
-- **로그의 assertion**: 실행 로그에 `Assertion failed ../exwatch.cpp:461 (mutex.isowner())`가 한 줄 찍혔습니다. extkbldr를 실행해도 같은 줄이 나오므로 appkodi가 아니라 libexui `ExUiHost`가 메인 루프에 들어가는 쪽의 기존 문제입니다. 경고만 출력하고 앱은 계속 동작합니다.
+- **로그의 assertion**: 실행 로그에 `Assertion failed ../exwatch.cpp:461 (mutex.isowner())`가 한 줄 찍혔습니다. extkbldr를 실행해도 같은 줄이 나오므로 appkodi가 아니라 libextk `EtHost`가 메인 루프에 들어가는 쪽의 기존 문제입니다. 경고만 출력하고 앱은 계속 동작합니다.
 
 바로 눌러볼 것:
 - `↓` `Enter`: 음악 등 메뉴 열기
@@ -157,7 +157,7 @@ appkodi가 데스크톱(`:0`)에 1280×720 창으로 떠 있습니다. 홈 화�
 
 **응답**
 
-appkodi가 종료 코드 0으로 정상 종료됐습니다. 창을 닫았거나 "종료"를 누르신 것으로 보입니다. 로그에는 앞서 말한 libexui 쪽 assertion 한 줄 외에 오류가 없습니다.
+appkodi가 종료 코드 0으로 정상 종료됐습니다. 창을 닫았거나 "종료"를 누르신 것으로 보입니다. 로그에는 앞서 말한 libextk 쪽 assertion 한 줄 외에 오류가 없습니다.
 
 조작하신 설정은 `~/.config/appkodi/appkodi.ini`에 저장됐습니다. 음량은 `volume=66`, 정렬은 `sort=2`(크기순)입니다. 다음에 실행하면 이 값으로 시작합니다.
 
@@ -186,7 +186,7 @@ appkodi를 샘플 라이브러리로 다시 띄웠습니다. 홈 화면에 샘�
 
 음악을 재생한 뒤 `Tab`을 누르면 재생 화면, `Space`는 일시정지, `.` `,`는 다음/이전 곡, `X`는 정지입니다.
 
-로그에는 이번에도 libexui 쪽 assertion 한 줄만 찍혔습니다.
+로그에는 이번에도 libextk 쪽 assertion 한 줄만 찍혔습니다.
 
 ---
 
@@ -198,7 +198,7 @@ appkodi를 샘플 라이브러리로 다시 띄웠습니다. 홈 화면에 샘�
 
 **응답**
 
-샘플 라이브러리로 띄운 appkodi가 종료 코드 0으로 정상 종료됐습니다. 남아 있는 플레이어(`gst-launch`) 프로세스도 없어서, 종료할 때 재생 프로세스까지 정리된 것을 확인했습니다. 로그에는 이번에도 libexui 쪽 assertion 한 줄만 있습니다.
+샘플 라이브러리로 띄운 appkodi가 종료 코드 0으로 정상 종료됐습니다. 남아 있는 플레이어(`gst-launch`) 프로세스도 없어서, 종료할 때 재생 프로세스까지 정리된 것을 확인했습니다. 로그에는 이번에도 libextk 쪽 assertion 한 줄만 있습니다.
 
 `sample.ini`가 다시 쓰이지 않은 것으로 보아, 이번에는 음량·정렬 같은 설정을 바꾸지 않으셨습니다.
 

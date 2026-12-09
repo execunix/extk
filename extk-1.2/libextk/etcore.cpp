@@ -3,8 +3,8 @@
  * SPDX-License-Identifier:     GPL-2.0+
  */
 
-#include "exuicore.h"
-#include "exuiplat.h"
+#include "etcore.h"
+#include "etplat.h"
 
 #include <cerrno>
 #include <climits>
@@ -12,46 +12,46 @@
 #include <cstdlib>
 #include <cstring>
 
-const char* exuiTypeName(ExUiType type) {
+const char* etTypeName(EtType type) {
     switch (type) {
-        case ExUiType::Int: return "int";
-        case ExUiType::Boolean: return "bool";
-        case ExUiType::Color: return "color";
-        case ExUiType::String: return "string";
-        case ExUiType::Enum: return "enum";
-        case ExUiType::Font: return "font";
-        case ExUiType::Image: return "image";
+        case EtType::Int: return "int";
+        case EtType::Boolean: return "bool";
+        case EtType::Color: return "color";
+        case EtType::String: return "string";
+        case EtType::Enum: return "enum";
+        case EtType::Font: return "font";
+        case EtType::Image: return "image";
     }
     return "?";
 }
 
 static const char* const kEventAttr[] = { "onClick", "onChange", "onPress", "onRelease" };
 static const char* const kEventCpp[] = {
-    "ExUiEvent::Click", "ExUiEvent::Change", "ExUiEvent::Press", "ExUiEvent::Release"
+    "EtEvent::Click", "EtEvent::Change", "EtEvent::Press", "EtEvent::Release"
 };
 
-const char* exuiEventAttr(ExUiEvent ev) {
-    return (ev < ExUiEvent::Max) ? kEventAttr[static_cast<int>(ev)] : "?";
+const char* etEventAttr(EtEvent ev) {
+    return (ev < EtEvent::Max) ? kEventAttr[static_cast<int>(ev)] : "?";
 }
 
-const char* exuiEventCpp(ExUiEvent ev) {
-    return (ev < ExUiEvent::Max) ? kEventCpp[static_cast<int>(ev)] : "?";
+const char* etEventCpp(EtEvent ev) {
+    return (ev < EtEvent::Max) ? kEventCpp[static_cast<int>(ev)] : "?";
 }
 
-bool exuiEventFromAttr(const char* attr, ExUiEvent& out) {
-    for (int i = 0; i < static_cast<int>(ExUiEvent::Max); ++i) {
+bool etEventFromAttr(const char* attr, EtEvent& out) {
+    for (int i = 0; i < static_cast<int>(EtEvent::Max); ++i) {
         if (strcmp(attr, kEventAttr[i]) == 0) {
-            out = static_cast<ExUiEvent>(i);
+            out = static_cast<EtEvent>(i);
             return true;
         }
     }
     return false;
 }
 
-// ExUiClass
+// EtClass
 //
-const ExUiProp* ExUiClass::findProp(const char* name) const {
-    for (const ExUiClass* k = this; k != nullptr; k = k->base) {
+const EtProp* EtClass::findProp(const char* name) const {
+    for (const EtClass* k = this; k != nullptr; k = k->base) {
         for (size_t i = 0; i < k->nprops; ++i) {
             if (strcmp(k->props[i].name, name) == 0) {
                 return &k->props[i];
@@ -61,16 +61,16 @@ const ExUiProp* ExUiClass::findProp(const char* name) const {
     return nullptr;
 }
 
-bool ExUiClass::hasEvent(ExUiEvent ev) const {
-    for (const ExUiClass* k = this; k != nullptr; k = k->base) {
-        if ((k->events & ExUiEventBit(ev)) != 0U) {
+bool EtClass::hasEvent(EtEvent ev) const {
+    for (const EtClass* k = this; k != nullptr; k = k->base) {
+        if ((k->events & EtEventBit(ev)) != 0U) {
             return true;
         }
     }
     return false;
 }
 
-void ExUiClass::collectProps(std::vector<const ExUiProp*>& out) const {
+void EtClass::collectProps(std::vector<const EtProp*>& out) const {
     if (base != nullptr) {
         base->collectProps(out);
     }
@@ -79,24 +79,24 @@ void ExUiClass::collectProps(std::vector<const ExUiProp*>& out) const {
     }
 }
 
-// ExUiRegistry
+// EtRegistry
 //
-static std::vector<const ExUiClass*>& registryList() {
-    static std::vector<const ExUiClass*> list;
+static std::vector<const EtClass*>& registryList() {
+    static std::vector<const EtClass*> list;
     return list;
 }
 
-void exuiRegisterBuiltins(); // exuiwidget.cpp
+void etRegisterBuiltins(); // etwidget.cpp
 
-const std::vector<const ExUiClass*>& ExUiRegistry::all() {
-    static const bool builtins = (exuiRegisterBuiltins(), true);
+const std::vector<const EtClass*>& EtRegistry::all() {
+    static const bool builtins = (etRegisterBuiltins(), true);
     (void)builtins;
     return registryList();
 }
 
-void ExUiRegistry::add(const ExUiClass* klass) {
+void EtRegistry::add(const EtClass* klass) {
     // must not call all()/find() here: add() runs while all() initializes the built-ins
-    for (const ExUiClass* k : registryList()) {
+    for (const EtClass* k : registryList()) {
         if (strcmp(k->tag, klass->tag) == 0) {
             return;
         }
@@ -104,8 +104,8 @@ void ExUiRegistry::add(const ExUiClass* klass) {
     registryList().push_back(klass);
 }
 
-const ExUiClass* ExUiRegistry::find(const char* tag) {
-    for (const ExUiClass* k : all()) {
+const EtClass* EtRegistry::find(const char* tag) {
+    for (const EtClass* k : all()) {
         if (strcmp(k->tag, tag) == 0) {
             return k;
         }
@@ -138,7 +138,7 @@ static int hexDigit(char c) {
     return -1;
 }
 
-bool exuiParseColor(const std::string& text, uint32& out) {
+bool etParseColor(const std::string& text, uint32& out) {
     for (const NamedColor& nc : kNamedColors) {
         if (text == nc.name) {
             out = nc.argb;
@@ -169,7 +169,7 @@ bool exuiParseColor(const std::string& text, uint32& out) {
     return true;
 }
 
-std::string exuiFormatColor(uint32 argb) {
+std::string etFormatColor(uint32 argb) {
     char buf[16];
     if ((argb >> 24) == 0xFFU) {
         snprintf(buf, sizeof(buf), "#%06X", argb & 0xFFFFFFU);
@@ -179,10 +179,10 @@ std::string exuiFormatColor(uint32 argb) {
     return buf;
 }
 
-bool exuiParseValue(const ExUiProp& prop, const std::string& text, ExUiValue& out, std::string& err) {
-    out = ExUiValue();
+bool etParseValue(const EtProp& prop, const std::string& text, EtValue& out, std::string& err) {
+    out = EtValue();
     switch (prop.type) {
-        case ExUiType::Int: {
+        case EtType::Int: {
             errno = 0;
             char* end = nullptr;
             long long v = strtoll(text.c_str(), &end, 10);
@@ -198,7 +198,7 @@ bool exuiParseValue(const ExUiProp& prop, const std::string& text, ExUiValue& ou
             out.i = v;
             return true;
         }
-        case ExUiType::Boolean:
+        case EtType::Boolean:
             if (text == "true" || text == "1") {
                 out.i = 1;
                 return true;
@@ -209,16 +209,16 @@ bool exuiParseValue(const ExUiProp& prop, const std::string& text, ExUiValue& ou
             }
             err = "'" + text + "' is not a boolean (true|false)";
             return false;
-        case ExUiType::Color: {
+        case EtType::Color: {
             uint32 c = 0U;
-            if (!exuiParseColor(text, c)) {
+            if (!etParseColor(text, c)) {
                 err = "'" + text + "' is not a color (#RRGGBB, #RRGGBBAA or a color name)";
                 return false;
             }
             out.i = c;
             return true;
         }
-        case ExUiType::Enum: {
+        case EtType::Enum: {
             std::string choices;
             for (int i = 0; prop.enumNames[i] != nullptr; ++i) {
                 if (text == prop.enumNames[i]) {
@@ -231,9 +231,9 @@ bool exuiParseValue(const ExUiProp& prop, const std::string& text, ExUiValue& ou
             err = "'" + text + "' is not one of " + choices;
             return false;
         }
-        case ExUiType::String:
-        case ExUiType::Font:
-        case ExUiType::Image:
+        case EtType::String:
+        case EtType::Font:
+        case EtType::Image:
             out.s = text;
             return true;
     }
@@ -241,12 +241,12 @@ bool exuiParseValue(const ExUiProp& prop, const std::string& text, ExUiValue& ou
     return false;
 }
 
-std::string exuiFormatValue(const ExUiProp& prop, const ExUiValue& v) {
+std::string etFormatValue(const EtProp& prop, const EtValue& v) {
     switch (prop.type) {
-        case ExUiType::Int: return std::to_string(v.i);
-        case ExUiType::Boolean: return v.i ? "true" : "false";
-        case ExUiType::Color: return exuiFormatColor(static_cast<uint32>(v.i));
-        case ExUiType::Enum: {
+        case EtType::Int: return std::to_string(v.i);
+        case EtType::Boolean: return v.i ? "true" : "false";
+        case EtType::Color: return etFormatColor(static_cast<uint32>(v.i));
+        case EtType::Enum: {
             for (int i = 0; prop.enumNames[i] != nullptr; ++i) {
                 if (i == v.i) {
                     return prop.enumNames[i];
@@ -254,15 +254,15 @@ std::string exuiFormatValue(const ExUiProp& prop, const ExUiValue& v) {
             }
             return "?";
         }
-        case ExUiType::String:
-        case ExUiType::Font:
-        case ExUiType::Image:
+        case EtType::String:
+        case EtType::Font:
+        case EtType::Image:
             return v.s;
     }
     return std::string();
 }
 
-std::string exuiCppString(const std::string& utf8) {
+std::string etCppString(const std::string& utf8) {
     // plain literal (not u8): stays a const char* under both C++17 and C++20 (char8_t).
     // UTF-8 bytes pass through; the compiler must read sources as UTF-8 (MSVC: /utf-8).
     std::string out = "\"";
@@ -288,16 +288,16 @@ std::string exuiCppString(const std::string& utf8) {
     return out;
 }
 
-std::string exuiCppValue(const ExUiProp& prop, const ExUiValue& v) {
+std::string etCppValue(const EtProp& prop, const EtValue& v) {
     switch (prop.type) {
-        case ExUiType::Int: return std::to_string(v.i);
-        case ExUiType::Boolean: return v.i ? "true" : "false";
-        case ExUiType::Color: {
+        case EtType::Int: return std::to_string(v.i);
+        case EtType::Boolean: return v.i ? "true" : "false";
+        case EtType::Color: {
             char buf[16];
             snprintf(buf, sizeof(buf), "0x%08XU", static_cast<uint32>(v.i));
             return buf;
         }
-        case ExUiType::Enum: {
+        case EtType::Enum: {
             for (int i = 0; prop.enumCpp[i] != nullptr; ++i) {
                 if (i == v.i) {
                     return prop.enumCpp[i];
@@ -305,10 +305,10 @@ std::string exuiCppValue(const ExUiProp& prop, const ExUiValue& v) {
             }
             return "0";
         }
-        case ExUiType::String:
-        case ExUiType::Font:
-        case ExUiType::Image:
-            return exuiCppString(v.s);
+        case EtType::String:
+        case EtType::Font:
+        case EtType::Image:
+            return etCppString(v.s);
     }
     return "0";
 }
@@ -326,7 +326,7 @@ static const char* const kCppKeywords[] = {
     "void", "volatile", "wchar_t", "while", "xor", "xor_eq", nullptr
 };
 
-bool exuiIsIdentifier(const std::string& s) {
+bool etIsIdentifier(const std::string& s) {
     if (s.empty()) {
         return false;
     }
@@ -346,18 +346,18 @@ bool exuiIsIdentifier(const std::string& s) {
     return true;
 }
 
-// ExUiRes
+// EtRes
 //
-ExUiRes& ExUiRes::get() {
-    static ExUiRes instance;
+EtRes& EtRes::get() {
+    static EtRes instance;
     return instance;
 }
 
-ExUiRes::ExUiRes() {
+EtRes::EtRes() {
     ExCairo::Face::initFtLib();
 }
 
-ExUiRes::~ExUiRes() {
+EtRes::~EtRes() {
     // Fonts are intentionally not destroyed here: the FreeType library may already be gone
     // during static destruction. Call clear() explicitly before shutdown.
     for (auto& f : fonts) {
@@ -366,7 +366,7 @@ ExUiRes::~ExUiRes() {
 }
 
 static void splitPath(const std::string& file, std::string& dir, std::string& base) {
-    const size_t slash = exuiLastSeparator(file);
+    const size_t slash = etLastSeparator(file);
     if (slash == std::string::npos) {
         dir = ".";
         base = file;
@@ -379,7 +379,7 @@ static void splitPath(const std::string& file, std::string& dir, std::string& ba
     }
 }
 
-bool ExUiRes::loadFont(const std::string& id, const std::string& file, std::string& err) {
+bool EtRes::loadFont(const std::string& id, const std::string& file, std::string& err) {
     std::string dir;
     std::string base;
     splitPath(file, dir, base);
@@ -401,7 +401,7 @@ bool ExUiRes::loadFont(const std::string& id, const std::string& file, std::stri
     return true;
 }
 
-bool ExUiRes::loadImage(const std::string& id, const std::string& file, std::string& err) {
+bool EtRes::loadImage(const std::string& id, const std::string& file, std::string& err) {
     std::unique_ptr<ExImage> img(new ExImage());
     if (!img->load(file.c_str()) || img->crs == nullptr) {
         err = "cannot load image '" + file + "'";
@@ -411,7 +411,7 @@ bool ExUiRes::loadImage(const std::string& id, const std::string& file, std::str
     return true;
 }
 
-cr_font_face_t* ExUiRes::font(const std::string& id) const {
+cr_font_face_t* EtRes::font(const std::string& id) const {
     auto it = fonts.find(id.empty() ? defaultFont : id);
     if (it == fonts.end()) {
         it = fonts.find(defaultFont);
@@ -419,12 +419,12 @@ cr_font_face_t* ExUiRes::font(const std::string& id) const {
     return (it != fonts.end()) ? it->second->crf : nullptr;
 }
 
-ExImage* ExUiRes::image(const std::string& id) const {
+ExImage* EtRes::image(const std::string& id) const {
     auto it = images.find(id);
     return (it != images.end()) ? it->second.get() : nullptr;
 }
 
-void ExUiRes::clear() {
+void EtRes::clear() {
     for (auto& f : fonts) {
         f.second->destroy();
     }
@@ -433,10 +433,10 @@ void ExUiRes::clear() {
     defaultFont.clear();
 }
 
-// ExUiTheme
+// EtTheme
 //
-ExUiTheme& ExUiTheme::get() {
-    static ExUiTheme theme = {
+EtTheme& EtTheme::get() {
+    static EtTheme theme = {
         0xFFE6E6E6U, // text
         0xFF808080U, // textDim
         0xFF3D7EFFU, // accent

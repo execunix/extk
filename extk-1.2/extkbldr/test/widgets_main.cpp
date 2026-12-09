@@ -7,7 +7,7 @@
 // usage: widgets_test <ui/widgets.xml> <out.png>
 //
 
-#include <exui.h>
+#include <et.h>
 
 #include <cstdio>
 #include <cstdlib>
@@ -31,17 +31,17 @@ static void expect(bool cond, const char* what) {
 }
 
 // window position of a widget-local point (the screen sits at 0,0 in the window)
-static ExPoint toWindow(ExUiWidget* w, int32 lx, int32 ly) {
+static ExPoint toWindow(EtWidget* w, int32 lx, int32 ly) {
     int32 x = lx;
     int32 y = ly;
-    for (ExWidget* p = w; p != nullptr && ExIsBase<ExUiWidget>(p); p = p->getParent()) {
-        x += static_cast<ExUiWidget*>(p)->getX();
-        y += static_cast<ExUiWidget*>(p)->getY();
+    for (ExWidget* p = w; p != nullptr && ExIsBase<EtWidget>(p); p = p->getParent()) {
+        x += static_cast<EtWidget*>(p)->getX();
+        y += static_cast<EtWidget*>(p)->getY();
     }
     return ExPoint(x, y);
 }
 
-static void send(ExUiWidget* w, uint32 type, int32 lx, int32 ly, uint32 sub = 0U) {
+static void send(EtWidget* w, uint32 type, int32 lx, int32 ly, uint32 sub = 0U) {
     ExMsg msg(static_cast<HWND>(0));
     msg.pt = toWindow(w, lx, ly);
     ExCbInfo cbinfo(type, sub, &msg);
@@ -53,7 +53,7 @@ static void send(ExUiWidget* w, uint32 type, int32 lx, int32 ly, uint32 sub = 0U
     (void)w->invokeListener(Ex_CbActivate, &cbinfo);
 }
 
-static void tap(ExUiWidget* w, int32 lx, int32 ly) {
+static void tap(EtWidget* w, int32 lx, int32 ly) {
     send(w, Ex_CbButPress, lx, ly);
     send(w, Ex_CbButRelease, lx, ly);
     send(w, Ex_CbActivate, lx, ly);
@@ -74,7 +74,7 @@ int main(int argc, char* argv[]) {
     (void)win->canvas->init(800, 480);
     ExApp::mainWnd = win;
 
-    ExUiDoc doc;
+    EtDoc doc;
     expect(doc.load(argv[1], win), "document loads");
     if (!doc.diagnostics().empty()) {
         fputs(doc.report().c_str(), stderr);
@@ -82,14 +82,14 @@ int main(int argc, char* argv[]) {
     std::map<std::string, int32> last; // handler name -> last value
     std::map<std::string, int> count;
     for (const std::string& name : doc.handlerNames()) {
-        (void)doc.bind(name, [&last, &count, name](ExUiWidget&, int32 v) { last[name] = v; ++count[name]; });
+        (void)doc.bind(name, [&last, &count, name](EtWidget&, int32 v) { last[name] = v; ++count[name]; });
     }
     (void)win->render(); // computes the widget origins used by the input paths
 
     // RadioButton: a tap checks one and clears the rest of the group
-    ExUiRadioButton* low = doc.get<ExUiRadioButton>("rdoLow");
-    ExUiRadioButton* mid = doc.get<ExUiRadioButton>("rdoMid");
-    ExUiRadioButton* high = doc.get<ExUiRadioButton>("rdoHigh");
+    EtRadioButton* low = doc.get<EtRadioButton>("rdoLow");
+    EtRadioButton* mid = doc.get<EtRadioButton>("rdoMid");
+    EtRadioButton* high = doc.get<EtRadioButton>("rdoHigh");
     expect(low && mid && high, "radio buttons exist");
     if (low && mid && high) {
         expect(mid->getChecked() && !low->getChecked() && !high->getChecked(), "document radio state");
@@ -102,7 +102,7 @@ int main(int argc, char* argv[]) {
     }
 
     // SpinBox: press steps, repeat keeps stepping, clamps at max
-    ExUiSpinBox* spn = doc.get<ExUiSpinBox>("spnTemp");
+    EtSpinBox* spn = doc.get<EtSpinBox>("spnTemp");
     expect(spn != nullptr, "spinbox exists");
     if (spn) {
         send(spn, Ex_CbButPress, 5, 20);
@@ -120,7 +120,7 @@ int main(int argc, char* argv[]) {
     }
 
     // ListBox: tap selects, drag scrolls without selecting
-    ExUiListBox* lst = doc.get<ExUiListBox>("lstFiles");
+    EtListBox* lst = doc.get<EtListBox>("lstFiles");
     expect(lst != nullptr, "listbox exists");
     if (lst) {
         expect(lst->getItemCount() == 8 && lst->getSelectedText() == "report.pdf", "list items and selection");
@@ -137,7 +137,7 @@ int main(int argc, char* argv[]) {
     }
 
     // TabBar: tap in the third tab
-    ExUiTabBar* tab = doc.get<ExUiTabBar>("tabMode");
+    EtTabBar* tab = doc.get<EtTabBar>("tabMode");
     expect(tab != nullptr, "tabbar exists");
     if (tab) {
         tap(tab, tab->getW() - 10, 10);
@@ -145,21 +145,21 @@ int main(int argc, char* argv[]) {
     }
 
     // ComboBox: open, pick from the popup list, reopen and dismiss outside
-    ExUiComboBox* cmb = doc.get<ExUiComboBox>("cmbLang");
+    EtComboBox* cmb = doc.get<EtComboBox>("cmbLang");
     expect(cmb != nullptr, "combobox exists");
     if (cmb) {
         tap(cmb, 20, 20);
         expect(cmb->isOpen(), "tap opens the popup");
         (void)win->render();
-        ExUiComboPopup* pop = nullptr;
+        EtComboPopup* pop = nullptr;
         for (ExWidget* c = doc.screen()->getChildHead(); c != nullptr; c = c->getBroNext()) {
-            if (ExIsBase<ExUiComboPopup>(c)) {
-                pop = static_cast<ExUiComboPopup*>(c);
+            if (ExIsBase<EtComboPopup>(c)) {
+                pop = static_cast<EtComboPopup*>(c);
             }
         }
         expect(pop != nullptr && pop->getList() != nullptr, "popup is a child of the screen");
         if (pop != nullptr && pop->getList() != nullptr) {
-            ExUiListBox* pl = pop->getList();
+            EtListBox* pl = pop->getList();
             expect(pl->getItemCount() == 7, "popup lists the items");
             tap(pl, 20, 3 * pl->getItemHeight() + 10); // row 3
             expect(!cmb->isOpen(), "choosing closes the popup");
@@ -171,8 +171,8 @@ int main(int argc, char* argv[]) {
         expect(cmb->isOpen(), "reopens");
         const int before = count["langChanged"];
         for (ExWidget* c = doc.screen()->getChildHead(); c != nullptr; c = c->getBroNext()) {
-            if (ExIsBase<ExUiComboPopup>(c) && c->getFlags(Ex_Destroyed) == 0U) {
-                tap(static_cast<ExUiWidget*>(c), 790, 470); // outside the list; detaches c
+            if (ExIsBase<EtComboPopup>(c) && c->getFlags(Ex_Destroyed) == 0U) {
+                tap(static_cast<EtWidget*>(c), 790, 470); // outside the list; detaches c
                 break;
             }
         }
@@ -190,7 +190,7 @@ int main(int argc, char* argv[]) {
     (void)win->destroy();
     ExApp::collect();
     ExApp::mainWnd = nullptr;
-    ExUiRes::get().clear();
+    EtRes::get().clear();
     delete win;
 
     printf("widgets_test: %s\n", failures == 0 ? "ok" : "FAILED");

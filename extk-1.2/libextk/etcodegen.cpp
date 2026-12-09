@@ -3,8 +3,8 @@
  * SPDX-License-Identifier:     GPL-2.0+
  */
 
-#include "exuicodegen.h"
-#include "exuiplat.h"
+#include "etcodegen.h"
+#include "etplat.h"
 
 #include <cctype>
 #include <climits>
@@ -14,7 +14,7 @@
 #include <set>
 #include <sstream>
 
-std::string ExUiCodegen::pascalCase(const std::string& s) {
+std::string EtCodegen::pascalCase(const std::string& s) {
     std::string out;
     bool up = true;
     for (char c : s) {
@@ -32,13 +32,13 @@ std::string ExUiCodegen::pascalCase(const std::string& s) {
 }
 
 static std::string fileStem(const std::string& path) {
-    std::string base = exuiBaseName(path);
+    std::string base = etBaseName(path);
     const size_t dot = base.find_last_of('.');
     return (dot == std::string::npos || dot == 0U) ? base : base.substr(0, dot);
 }
 
 static std::string absoluteDir(const std::string& dir) {
-    return exuiAbsolutePath(dir.empty() ? std::string(".") : dir);
+    return etAbsolutePath(dir.empty() ? std::string(".") : dir);
 }
 
 static std::string upper(const std::string& s) {
@@ -52,15 +52,15 @@ static std::string upper(const std::string& s) {
 namespace {
 
 struct Gen {
-    const ExUiModel& model;
+    const EtModel& model;
     std::string uiClass;
-    std::vector<const ExUiModelNode*> members;          // explicit ids, document order
+    std::vector<const EtModelNode*> members;          // explicit ids, document order
     std::vector<std::string> handlers;                  // unique, document order
     std::ostringstream body;
 
-    explicit Gen(const ExUiModel& m) : model(m) {}
+    explicit Gen(const EtModel& m) : model(m) {}
 
-    void scan(const ExUiModelNode& n, std::set<std::string>& seen) {
+    void scan(const EtModelNode& n, std::set<std::string>& seen) {
         if (!n.autoId) {
             members.push_back(&n);
         }
@@ -74,11 +74,11 @@ struct Gen {
         }
     }
 
-    static std::string ref(const ExUiModelNode& n) {
+    static std::string ref(const EtModelNode& n) {
         return n.autoId ? n.id : ("this->" + n.id);
     }
 
-    void emitNode(const ExUiModelNode& n, const ExUiModelNode* parent) {
+    void emitNode(const EtModelNode& n, const EtModelNode* parent) {
         const std::string self = ref(n);
         const std::string parentRef = (parent == nullptr) ? "parent" : ref(*parent);
         body << "\n    // <" << n.klass->tag << "> line " << n.line << "\n";
@@ -88,7 +88,7 @@ struct Gen {
         } else {
             body << "    " << self << " = " << n.klass->cppType << "::create(" << parentRef << ");\n";
         }
-        body << "    " << self << "->setId(" << exuiCppString(n.id) << ");\n";
+        body << "    " << self << "->setId(" << etCppString(n.id) << ");\n";
         const int32 x = n.intProp("x", 0), y = n.intProp("y", 0);
         const int32 w = n.intProp("w", 0), h = n.intProp("h", 0);
         body << "    " << self << "->setGeometry(" << x << ", " << y << ", " << w << ", " << h << ");\n";
@@ -97,10 +97,10 @@ struct Gen {
             if (!strcmp(nm, "x") || !strcmp(nm, "y") || !strcmp(nm, "w") || !strcmp(nm, "h")) {
                 continue;
             }
-            body << "    " << self << "->" << p.first->cppSetter << "(" << exuiCppValue(*p.first, p.second) << ");\n";
+            body << "    " << self << "->" << p.first->cppSetter << "(" << etCppValue(*p.first, p.second) << ");\n";
         }
         for (const auto& e : n.events) {
-            body << "    " << self << "->on(" << exuiEventCpp(e.first) << ", [this](ExUiWidget& w, int32 v) { this->"
+            body << "    " << self << "->on(" << etEventCpp(e.first) << ", [this](EtWidget& w, int32 v) { this->"
                  << e.second << "(w, v); });\n";
         }
         for (const auto& c : n.children) {
@@ -115,8 +115,8 @@ const char* const kReserved[] = {
 
 } // namespace
 
-bool ExUiCodegen::generate(const ExUiModel& model, const ExUiCodegenOptions& opt,
-                           std::vector<ExUiCodegenFile>& files, std::string& err) {
+bool EtCodegen::generate(const EtModel& model, const EtCodegenOptions& opt,
+                           std::vector<EtCodegenFile>& files, std::string& err) {
     files.clear();
     if (!model.ok()) {
         err = "the document has errors:\n" + model.report();
@@ -124,7 +124,7 @@ bool ExUiCodegen::generate(const ExUiModel& model, const ExUiCodegenOptions& opt
     }
     const std::string base = opt.baseName.empty() ? fileStem(model.path.empty() ? "ui" : model.path) : opt.baseName;
     const std::string appClass = opt.className.empty() ? pascalCase(base) : opt.className;
-    if (!exuiIsIdentifier(appClass)) {
+    if (!etIsIdentifier(appClass)) {
         err = "class name '" + appClass + "' is not a C++ identifier";
         return false;
     }
@@ -140,7 +140,7 @@ bool ExUiCodegen::generate(const ExUiModel& model, const ExUiCodegenOptions& opt
     for (const char* const* r = kReserved; *r != nullptr; ++r) {
         names.insert(*r);
     }
-    for (const ExUiModelNode* m : g.members) {
+    for (const EtModelNode* m : g.members) {
         if (!names.insert(m->id).second) {
             err = "id '" + m->id + "' collides with a reserved or generated name";
             return false;
@@ -164,7 +164,7 @@ bool ExUiCodegen::generate(const ExUiModel& model, const ExUiCodegenOptions& opt
       << "// Do not edit: this file is overwritten on every generation. Put code in "
       << base << ".h/.cpp.\n\n"
       << "#ifndef " << guard << "\n#define " << guard << "\n\n"
-      << "#include <exui.h>\n\n#include <string>\n\n"
+      << "#include <et.h>\n\n#include <string>\n\n"
       << "class " << g.uiClass << " {\npublic:\n"
       << "    static constexpr int32 screenWidth = " << sw << ";\n"
       << "    static constexpr int32 screenHeight = " << sh << ";\n\n"
@@ -174,14 +174,14 @@ bool ExUiCodegen::generate(const ExUiModel& model, const ExUiCodegenOptions& opt
       << "    bool build(ExWidget* parent, const std::string& resDir);\n\n";
     if (!g.members.empty()) {
         h << "    // widgets with an id\n";
-        for (const ExUiModelNode* m : g.members) {
+        for (const EtModelNode* m : g.members) {
             h << "    " << m->klass->cppType << "* " << m->id << " = nullptr;\n";
         }
     }
     if (!g.handlers.empty()) {
         h << "\nprotected:\n    // event handlers: override in " << appClass << "\n";
         for (const std::string& hn : g.handlers) {
-            h << "    virtual void " << hn << "(ExUiWidget& sender, int32 value) { (void)sender; (void)value; }\n";
+            h << "    virtual void " << hn << "(EtWidget& sender, int32 value) { (void)sender; (void)value; }\n";
         }
     }
     h << "};\n\n#endif // " << guard << "\n";
@@ -192,14 +192,14 @@ bool ExUiCodegen::generate(const ExUiModel& model, const ExUiCodegenOptions& opt
       << "// Do not edit: this file is overwritten on every generation.\n\n"
       << "#include \"" << uiBase << ".h\"\n\n"
       << "bool " << g.uiClass << "::build(ExWidget* parent, const std::string& resDir) {\n"
-      << "    bool ok = true;\n    std::string err;\n    ExUiRes& res = ExUiRes::get();\n    res.clear();\n";
-    for (const ExUiResDecl& r : model.resources) {
-        const char* loader = (r.kind == ExUiResDecl::Font) ? "loadFont" : "loadImage";
-        s << "    if (!res." << loader << "(" << exuiCppString(r.id) << ", ExUiModel::resolve(resDir, "
-          << exuiCppString(r.file) << "), err)) {\n"
+      << "    bool ok = true;\n    std::string err;\n    EtRes& res = EtRes::get();\n    res.clear();\n";
+    for (const EtResDecl& r : model.resources) {
+        const char* loader = (r.kind == EtResDecl::Font) ? "loadFont" : "loadImage";
+        s << "    if (!res." << loader << "(" << etCppString(r.id) << ", EtModel::resolve(resDir, "
+          << etCppString(r.file) << "), err)) {\n"
           << "        dprint(\"%s\\n\", err.c_str());\n        ok = false;\n    }\n";
-        if (r.kind == ExUiResDecl::Font && r.isDefault) {
-            s << "    res.setDefaultFont(" << exuiCppString(r.id) << ");\n";
+        if (r.kind == EtResDecl::Font && r.isDefault) {
+            s << "    res.setDefaultFont(" << etCppString(r.id) << ");\n";
         }
     }
     g.emitNode(*model.root, nullptr);
@@ -219,7 +219,7 @@ bool ExUiCodegen::generate(const ExUiModel& model, const ExUiCodegenOptions& opt
         if (!g.handlers.empty()) {
             sh_ << "protected:\n";
             for (const std::string& hn : g.handlers) {
-                sh_ << "    void " << hn << "(ExUiWidget& sender, int32 value) override;\n";
+                sh_ << "    void " << hn << "(EtWidget& sender, int32 value) override;\n";
             }
         }
         sh_ << "};\n\n#endif // " << sguard << "\n";
@@ -229,19 +229,19 @@ bool ExUiCodegen::generate(const ExUiModel& model, const ExUiCodegenOptions& opt
            << "// Created once by extkbldr; this file is yours to edit.\n\n"
            << "#include \"" << base << ".h\"\n";
         for (const std::string& hn : g.handlers) {
-            ss << "\nvoid " << appClass << "::" << hn << "(ExUiWidget& sender, int32 value) {\n"
+            ss << "\nvoid " << appClass << "::" << hn << "(EtWidget& sender, int32 value) {\n"
                << "    dprint(\"" << hn << ": %s value=%d\\n\", sender.getId().c_str(), value);\n}\n";
         }
-        ExUiCodegenFile fh{ opt.outDir + "/" + base + ".h", sh_.str(), true, ExUiCodegenFile::StubHeader,
+        EtCodegenFile fh{ opt.outDir + "/" + base + ".h", sh_.str(), true, EtCodegenFile::StubHeader,
                             appClass, g.handlers };
-        ExUiCodegenFile fs{ opt.outDir + "/" + base + ".cpp", ss.str(), true, ExUiCodegenFile::StubSource,
+        EtCodegenFile fs{ opt.outDir + "/" + base + ".cpp", ss.str(), true, EtCodegenFile::StubSource,
                             appClass, g.handlers };
         files.push_back(fh);
         files.push_back(fs);
     }
 
     if (opt.mainFile) {
-        const ExUiValue* tv = model.root->findProp("title");
+        const EtValue* tv = model.root->findProp("title");
         const std::string title = (tv != nullptr && !tv->s.empty()) ? tv->s : base;
         const std::string res = opt.resDir.empty() ? absoluteDir(model.baseDir) : opt.resDir;
         const std::string header = opt.stub ? base + ".h" : uiBase + ".h";
@@ -253,17 +253,17 @@ bool ExUiCodegen::generate(const ExUiModel& model, const ExUiCodegenOptions& opt
           << "// usage: " << base << " [resource dir]   (default: the directory of " << docName << ")\n\n"
           << "#include \"" << header << "\"\n\n#include <cstdio>\n\n"
           << "int main(int argc, char* argv[]) {\n"
-          << "    ExUiHost host(argc, argv);\n"
-          << "    if (!host.open(" << exuiCppString(title) << ", " << cls << "::screenWidth, " << cls
+          << "    EtHost host(argc, argv);\n"
+          << "    if (!host.open(" << etCppString(title) << ", " << cls << "::screenWidth, " << cls
           << "::screenHeight)) {\n"
           << "        return host.finish(1);\n    }\n"
-          << "    const char* resDir = (argc > 1) ? argv[1] : " << exuiCppString(res) << ";\n"
+          << "    const char* resDir = (argc > 1) ? argv[1] : " << etCppString(res) << ";\n"
           << "    " << cls << " ui;\n"
           << "    if (!ui.build(host.window(), resDir)) {\n"
           << "        fprintf(stderr, \"" << base << ": some resources could not be loaded from %s\\n\", resDir);\n"
           << "    }\n"
           << "    return host.run(); // until the window is closed\n}\n";
-        files.push_back({ opt.outDir + "/" + base + "_main.cpp", m.str(), true, ExUiCodegenFile::Main, cls, {} });
+        files.push_back({ opt.outDir + "/" + base + "_main.cpp", m.str(), true, EtCodegenFile::Main, cls, {} });
     }
     return true;
 }
@@ -315,20 +315,20 @@ static bool mentionsCall(const std::string& text, const std::string& name, const
     return false;
 }
 
-std::vector<std::string> ExUiCodegen::mergeStub(const ExUiCodegenFile& f, std::string& existing) {
+std::vector<std::string> EtCodegen::mergeStub(const EtCodegenFile& f, std::string& existing) {
     std::vector<std::string> added;
-    if (f.kind == ExUiCodegenFile::StubSource) {
+    if (f.kind == EtCodegenFile::StubSource) {
         for (const std::string& h : f.handlers) {
             if (!mentionsCall(existing, h, "::")) {
                 if (!existing.empty() && existing.back() != '\n') {
                     existing += "\n";
                 }
-                existing += "\nvoid " + f.className + "::" + h + "(ExUiWidget& sender, int32 value) {\n"
+                existing += "\nvoid " + f.className + "::" + h + "(EtWidget& sender, int32 value) {\n"
                             "    dprint(\"" + h + ": %s value=%d\\n\", sender.getId().c_str(), value);\n}\n";
                 added.push_back(h);
             }
         }
-    } else if (f.kind == ExUiCodegenFile::StubHeader) {
+    } else if (f.kind == EtCodegenFile::StubHeader) {
         const size_t cls = existing.find("class " + f.className);
         const size_t end = (cls == std::string::npos) ? std::string::npos : existing.find("\n};", cls);
         if (end == std::string::npos) {
@@ -338,7 +338,7 @@ std::vector<std::string> ExUiCodegen::mergeStub(const ExUiCodegenFile& f, std::s
         std::string decl;
         for (const std::string& h : f.handlers) {
             if (!mentionsCall(body, h, "")) {
-                decl += "    void " + h + "(ExUiWidget& sender, int32 value) override;\n";
+                decl += "    void " + h + "(EtWidget& sender, int32 value) override;\n";
                 added.push_back(h);
             }
         }
@@ -352,13 +352,13 @@ std::vector<std::string> ExUiCodegen::mergeStub(const ExUiCodegenFile& f, std::s
     return added;
 }
 
-bool ExUiCodegen::write(const std::vector<ExUiCodegenFile>& files, const ExUiCodegenOptions& opt,
-                        ExUiCodegenResult& result, std::string& err) {
-    for (const ExUiCodegenFile& f : files) {
-        if (f.userCode && !opt.force && exuiFileExists(f.path)) {
+bool EtCodegen::write(const std::vector<EtCodegenFile>& files, const EtCodegenOptions& opt,
+                        EtCodegenResult& result, std::string& err) {
+    for (const EtCodegenFile& f : files) {
+        if (f.userCode && !opt.force && etFileExists(f.path)) {
             std::string existing;
             std::vector<std::string> added;
-            if ((f.kind == ExUiCodegenFile::StubHeader || f.kind == ExUiCodegenFile::StubSource) &&
+            if ((f.kind == EtCodegenFile::StubHeader || f.kind == EtCodegenFile::StubSource) &&
                 readFile(f.path, existing)) {
                 added = mergeStub(f, existing);
             }
@@ -370,7 +370,7 @@ bool ExUiCodegen::write(const std::vector<ExUiCodegenFile>& files, const ExUiCod
                 return false;
             }
             result.updated.push_back(f.path);
-            if (f.kind == ExUiCodegenFile::StubSource) {
+            if (f.kind == EtCodegenFile::StubSource) {
                 result.added.insert(result.added.end(), added.begin(), added.end());
             }
             continue;
@@ -383,9 +383,9 @@ bool ExUiCodegen::write(const std::vector<ExUiCodegenFile>& files, const ExUiCod
     return true;
 }
 
-bool ExUiCodegen::write(const std::vector<ExUiCodegenFile>& files, const ExUiCodegenOptions& opt,
+bool EtCodegen::write(const std::vector<EtCodegenFile>& files, const EtCodegenOptions& opt,
                         std::vector<std::string>& written, std::vector<std::string>& kept, std::string& err) {
-    ExUiCodegenResult r;
+    EtCodegenResult r;
     const bool ok = write(files, opt, r, err);
     written = r.written;
     kept = r.kept;

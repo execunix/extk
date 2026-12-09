@@ -3,52 +3,52 @@
  * SPDX-License-Identifier:     GPL-2.0+
  */
 
-#ifndef __exuihost_h__
-#define __exuihost_h__
+#ifndef __ethost_h__
+#define __ethost_h__
 
-#include "exuicore.h"
+#include "etcore.h"
 
 #include <functional>
 #include <string>
 
-// Keys delivered by ExUiHost. Text input arrives as Char with UTF-8 text (composed by the
+// Keys delivered by EtHost. Text input arrives as Char with UTF-8 text (composed by the
 // input method when one is running, e.g. Korean).
 //
-enum class ExUiKeyCode : uint8 {
+enum class EtKeyCode : uint8 {
     NoKey = 0,
-    Char,       // a character key; see ExUiKey::ch and ExUiKey::text
+    Char,       // a character key; see EtKey::ch and EtKey::text
     Left, Right, Up, Down, Home, End, PageUp, PageDown,
     BackSpace, Delete, Return, Escape, Tab,
 };
 
 enum : uint32 {
-    ExUiModShift = 1U,
-    ExUiModCtrl  = 2U,
-    ExUiModAlt   = 4U,
+    EtModShift = 1U,
+    EtModCtrl  = 2U,
+    EtModAlt   = 4U,
 };
 
-struct ExUiKey {
-    ExUiKeyCode code = ExUiKeyCode::NoKey;
+struct EtKey {
+    EtKeyCode code = EtKeyCode::NoKey;
     uint32      mods = 0U;
     char32_t    ch = 0;    // Char: unshifted key, lower case ('z' for Ctrl+Z); 0 for IME text
     std::string text;      // Char: UTF-8 text to insert; empty when Ctrl or Alt is held
 };
 
-class ExUiHostWindow;
+class EtHostWindow;
 
-// ExUiHost - runs an extk window on the desktop.
+// EtHost - runs an extk window on the desktop.
 //
 // Backends (one is compiled; see the files):
-//   exuihost_x11.cpp    Linux with CONF_X11: X11 window, XIM text input
-//   exuihost_w32.cpp    Windows (WIN32): Win32 window, IME text input through WM_CHAR
-//   exuihost_none.cpp   Linux framebuffer build: no display (Headless only)
+//   ethost_x11.cpp    Linux with CONF_X11: X11 window, XIM text input
+//   ethost_w32.cpp    Windows (WIN32): Win32 window, IME text input through WM_CHAR
+//   ethost_none.cpp   Linux framebuffer build: no display (Headless only)
 //
 // It owns the window and its canvas, copies rendered pixels to the display, turns mouse
 // input into extk pointer messages, and hands keys, extra mouse buttons, resize and close
 // requests to optional callbacks. Typical use (generated <name>_main.cpp):
 //
 //     int main(int argc, char* argv[]) {
-//         ExUiHost host(argc, argv);              // initializes ExApp
+//         EtHost host(argc, argv);              // initializes ExApp
 //         if (!host.open("demo", 800, 480)) return host.finish(1);
 //         Demo ui;
 //         ui.build(host.window(), "ui");
@@ -57,16 +57,16 @@ class ExUiHostWindow;
 //
 // Without a display backend (framebuffer build) open() fails unless Headless is given.
 //
-class ExUiHost {
+class EtHost {
 public:
     enum Flags : uint32 {
         Resizable = 1U, // follow window manager resizes (see onResize)
         Headless  = 2U, // canvas only, no display (rendering to files, tests)
     };
 
-    ExUiHost(int argc, char* argv[]); // initializes ExApp; run()/finish() end the process
-    ExUiHost();                       // ExApp already initialized by the caller; run() returns
-    ~ExUiHost();                      // owning host not finished yet: finish(1)
+    EtHost(int argc, char* argv[]); // initializes ExApp; run()/finish() end the process
+    EtHost();                       // ExApp already initialized by the caller; run() returns
+    ~EtHost();                      // owning host not finished yet: finish(1)
 
     bool open(const std::string& title, int32 w, int32 h, uint32 flags = 0U);
     ExWindow* window() const;
@@ -85,7 +85,7 @@ public:
     // with rc (does not return). Otherwise returns rc.
     int finish(int rc);
 
-    std::function<bool(const ExUiKey& key)> onKey;               // true: consumed
+    std::function<bool(const EtKey& key)> onKey;               // true: consumed
     std::function<bool(int button, int32 x, int32 y)> onButton;  // 2 middle, 3 right, 4/5 wheel up/down
     std::function<void(int32 x, int32 y)> onPointerDown;         // before a left press is dispatched
     std::function<bool()> onCloseRequest;                        // false keeps the window open
@@ -110,9 +110,9 @@ private:
     uint32 flags;
     uint32 backdrop;
     int exitCode;
-    ExUiHostWindow* win;
+    EtHostWindow* win;
     Platform* plat;
-    friend class ExUiHostWindow;
+    friend class EtHostWindow;
 };
 
-#endif//__exuihost_h__
+#endif//__ethost_h__

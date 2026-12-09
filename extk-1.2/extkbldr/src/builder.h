@@ -6,7 +6,7 @@
 #ifndef _builder_h_
 #define _builder_h_
 
-#include <exui.h>
+#include <et.h>
 
 #include <string>
 #include <vector>
@@ -44,7 +44,7 @@ struct PropOverride {
 };
 
 bool parseOverride(const std::string& arg, PropOverride& out);
-bool applyOverrides(ExUiDoc& doc, const std::vector<PropOverride>& sets, std::string& err);
+bool applyOverrides(EtDoc& doc, const std::vector<PropOverride>& sets, std::string& err);
 
 int cmdPreview(const std::string& file, bool outline, const std::vector<PropOverride>& sets);
 

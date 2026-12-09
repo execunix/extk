@@ -18,7 +18,7 @@ include $(TOPDIR)/mkcore/config.mk
 # make CONF_X11=y -j$(nproc)
 
 OBJDIR := $(OUTDIR)/$(TGTDIR)$(CONF)$(MACH)
-TARGET := $(OUTDIR)/libexui$(CONF)$(MACH).a
+TARGET := $(OUTDIR)/libextk$(CONF)$(MACH).a
 
 DFLAG += -Wall
 ifeq ($(RELEASE_BUILD), y)
@@ -30,7 +30,7 @@ DFLAG += $(if $(filter _a64 _arm,$(MACH)),-DSTDCPP_EABI,)
 ifeq ($(CONF_X11), y)
 DFLAG += -DCONF_X11
 endif
-DFLAG += -DLIBEXUI
+DFLAG += -DLIBET
 
 CXXSRCS += $(sort $(wildcard *.cpp))
 

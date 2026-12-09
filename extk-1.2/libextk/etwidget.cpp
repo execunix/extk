@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     GPL-2.0+
  */
 
-#include "exuiwidget.h"
+#include "etwidget.h"
 
 #include <algorithm>
 #include <cmath>
@@ -15,28 +15,28 @@
 
 // Property table helpers. Each entry binds an XML attribute to a typed getter/setter pair.
 //
-#define EXUI_P_INT(C, nm, GET, SET, mn, mx, def, ds) \
-    { nm, ExUiType::Int, def, nullptr, nullptr, mn, mx, #SET, \
-      [](ExUiWidget* w, const ExUiValue& v) { static_cast<C*>(w)->SET(static_cast<int32>(v.i)); }, \
-      [](const ExUiWidget* w) { return ExUiValue::ofInt(static_cast<const C*>(w)->GET()); }, ds }
-#define EXUI_P_BOOL(C, nm, GET, SET, def, ds) \
-    { nm, ExUiType::Boolean, def, nullptr, nullptr, 0, 1, #SET, \
-      [](ExUiWidget* w, const ExUiValue& v) { static_cast<C*>(w)->SET(v.i != 0); }, \
-      [](const ExUiWidget* w) { return ExUiValue::ofInt(static_cast<const C*>(w)->GET() ? 1 : 0); }, ds }
-#define EXUI_P_COLOR(C, nm, GET, SET, def, ds) \
-    { nm, ExUiType::Color, def, nullptr, nullptr, 0, 0, #SET, \
-      [](ExUiWidget* w, const ExUiValue& v) { static_cast<C*>(w)->SET(static_cast<uint32>(v.i)); }, \
-      [](const ExUiWidget* w) { return ExUiValue::ofInt(static_cast<const C*>(w)->GET()); }, ds }
-#define EXUI_P_STR(C, T, nm, GET, SET, def, ds) \
+#define ET_P_INT(C, nm, GET, SET, mn, mx, def, ds) \
+    { nm, EtType::Int, def, nullptr, nullptr, mn, mx, #SET, \
+      [](EtWidget* w, const EtValue& v) { static_cast<C*>(w)->SET(static_cast<int32>(v.i)); }, \
+      [](const EtWidget* w) { return EtValue::ofInt(static_cast<const C*>(w)->GET()); }, ds }
+#define ET_P_BOOL(C, nm, GET, SET, def, ds) \
+    { nm, EtType::Boolean, def, nullptr, nullptr, 0, 1, #SET, \
+      [](EtWidget* w, const EtValue& v) { static_cast<C*>(w)->SET(v.i != 0); }, \
+      [](const EtWidget* w) { return EtValue::ofInt(static_cast<const C*>(w)->GET() ? 1 : 0); }, ds }
+#define ET_P_COLOR(C, nm, GET, SET, def, ds) \
+    { nm, EtType::Color, def, nullptr, nullptr, 0, 0, #SET, \
+      [](EtWidget* w, const EtValue& v) { static_cast<C*>(w)->SET(static_cast<uint32>(v.i)); }, \
+      [](const EtWidget* w) { return EtValue::ofInt(static_cast<const C*>(w)->GET()); }, ds }
+#define ET_P_STR(C, T, nm, GET, SET, def, ds) \
     { nm, T, def, nullptr, nullptr, 0, 0, #SET, \
-      [](ExUiWidget* w, const ExUiValue& v) { static_cast<C*>(w)->SET(v.s); }, \
-      [](const ExUiWidget* w) { return ExUiValue::ofStr(static_cast<const C*>(w)->GET()); }, ds }
-#define EXUI_P_ENUM(C, nm, GET, SET, names, cpps, def, ds) \
-    { nm, ExUiType::Enum, def, names, cpps, 0, 0, #SET, \
-      [](ExUiWidget* w, const ExUiValue& v) { static_cast<C*>(w)->SET(static_cast<int32>(v.i)); }, \
-      [](const ExUiWidget* w) { return ExUiValue::ofInt(static_cast<const C*>(w)->GET()); }, ds }
+      [](EtWidget* w, const EtValue& v) { static_cast<C*>(w)->SET(v.s); }, \
+      [](const EtWidget* w) { return EtValue::ofStr(static_cast<const C*>(w)->GET()); }, ds }
+#define ET_P_ENUM(C, nm, GET, SET, names, cpps, def, ds) \
+    { nm, EtType::Enum, def, names, cpps, 0, 0, #SET, \
+      [](EtWidget* w, const EtValue& v) { static_cast<C*>(w)->SET(static_cast<int32>(v.i)); }, \
+      [](const EtWidget* w) { return EtValue::ofInt(static_cast<const C*>(w)->GET()); }, ds }
 
-#define EXUI_DEFINE_CREATE(Cls)                 \
+#define ET_DEFINE_CREATE(Cls)                 \
     Cls* Cls::create(ExWidget* parent) {        \
         Cls* w = new Cls();                     \
         (void)w->setFlags(Ex_FreeMemory);       \
@@ -45,109 +45,109 @@
     }
 
 static const char* const kHAlignNames[] = { "left", "center", "right", nullptr };
-static const char* const kHAlignCpp[] = { "ExUiAlignLeft", "ExUiAlignCenter", "ExUiAlignRight", nullptr };
+static const char* const kHAlignCpp[] = { "EtAlignLeft", "EtAlignCenter", "EtAlignRight", nullptr };
 static const char* const kVAlignNames[] = { "top", "middle", "bottom", nullptr };
-static const char* const kVAlignCpp[] = { "ExUiAlignTop", "ExUiAlignMiddle", "ExUiAlignBottom", nullptr };
+static const char* const kVAlignCpp[] = { "EtAlignTop", "EtAlignMiddle", "EtAlignBottom", nullptr };
 static const char* const kFitNames[] = { "none", "stretch", "contain", "center", nullptr };
-static const char* const kFitCpp[] = { "ExUiFitNone", "ExUiFitStretch", "ExUiFitContain", "ExUiFitCenter", nullptr };
+static const char* const kFitCpp[] = { "EtFitNone", "EtFitStretch", "EtFitContain", "EtFitCenter", nullptr };
 
-// ExUiWidget
+// EtWidget
 //
-static const ExUiProp kWidgetProps[] = {
-    EXUI_P_STR(ExUiWidget, ExUiType::String, "id", getId, setId, nullptr,
+static const EtProp kWidgetProps[] = {
+    ET_P_STR(EtWidget, EtType::String, "id", getId, setId, nullptr,
                "unique name; becomes the member name in generated code"),
-    EXUI_P_INT(ExUiWidget, "x", getX, setX, -32768, 32767, "0", "left, relative to the parent"),
-    EXUI_P_INT(ExUiWidget, "y", getY, setY, -32768, 32767, "0", "top, relative to the parent"),
-    EXUI_P_INT(ExUiWidget, "w", getW, setW, 0, 32767, "0", "width"),
-    EXUI_P_INT(ExUiWidget, "h", getH, setH, 0, 32767, "0", "height"),
-    EXUI_P_BOOL(ExUiWidget, "visible", getVisible, setVisible, "true", "shown or hidden"),
-    EXUI_P_BOOL(ExUiWidget, "enabled", getEnabled, setEnabled, "true", "accepts input"),
-    EXUI_P_COLOR(ExUiWidget, "bg", getBg, setBg, "transparent", "background color"),
-    EXUI_P_COLOR(ExUiWidget, "fg", getFg, setFg, "theme", "text/foreground color"),
-    EXUI_P_COLOR(ExUiWidget, "borderColor", getBorderColor, setBorderColor, "theme", "border color"),
-    EXUI_P_INT(ExUiWidget, "borderWidth", getBorderWidth, setBorderWidth, 0, 64, "0", "border width"),
-    EXUI_P_INT(ExUiWidget, "radius", getRadius, setRadius, 0, 1024, "0", "corner radius"),
-    EXUI_P_STR(ExUiWidget, ExUiType::Font, "font", getFont, setFont, "default", "font resource id"),
-    EXUI_P_INT(ExUiWidget, "fontSize", getFontSize, setFontSize, 0, 512, "theme", "font size in pixels"),
+    ET_P_INT(EtWidget, "x", getX, setX, -32768, 32767, "0", "left, relative to the parent"),
+    ET_P_INT(EtWidget, "y", getY, setY, -32768, 32767, "0", "top, relative to the parent"),
+    ET_P_INT(EtWidget, "w", getW, setW, 0, 32767, "0", "width"),
+    ET_P_INT(EtWidget, "h", getH, setH, 0, 32767, "0", "height"),
+    ET_P_BOOL(EtWidget, "visible", getVisible, setVisible, "true", "shown or hidden"),
+    ET_P_BOOL(EtWidget, "enabled", getEnabled, setEnabled, "true", "accepts input"),
+    ET_P_COLOR(EtWidget, "bg", getBg, setBg, "transparent", "background color"),
+    ET_P_COLOR(EtWidget, "fg", getFg, setFg, "theme", "text/foreground color"),
+    ET_P_COLOR(EtWidget, "borderColor", getBorderColor, setBorderColor, "theme", "border color"),
+    ET_P_INT(EtWidget, "borderWidth", getBorderWidth, setBorderWidth, 0, 64, "0", "border width"),
+    ET_P_INT(EtWidget, "radius", getRadius, setRadius, 0, 1024, "0", "corner radius"),
+    ET_P_STR(EtWidget, EtType::Font, "font", getFont, setFont, "default", "font resource id"),
+    ET_P_INT(EtWidget, "fontSize", getFontSize, setFontSize, 0, 512, "theme", "font size in pixels"),
 };
 
-const ExUiClass ExUiWidget::klass = {
-    "Widget", "ExUiWidget", nullptr, kWidgetProps, sizeof(kWidgetProps) / sizeof(kWidgetProps[0]),
+const EtClass EtWidget::klass = {
+    "Widget", "EtWidget", nullptr, kWidgetProps, sizeof(kWidgetProps) / sizeof(kWidgetProps[0]),
     0U, false, nullptr, "abstract base of all widgets"
 };
 
-ExUiWidget::Hook ExUiWidget::globalHook;
-bool ExUiWidget::debugOutline = false;
+EtWidget::Hook EtWidget::globalHook;
+bool EtWidget::debugOutline = false;
 
-ExUiWidget::ExUiWidget() noexcept
+EtWidget::EtWidget() noexcept
     : ExWidget(), bg(0U), fg(0U), borderColor(0U), borderWidth(0), radius(0)
     , fontSize(0), enabled(true) {
 }
 
-ExUiWidget::~ExUiWidget() noexcept {
+EtWidget::~EtWidget() noexcept {
 }
 
-void ExUiWidget::uiInit(ExWidget* parent) {
+void EtWidget::uiInit(ExWidget* parent) {
     ExRect rc(0, 0, 0, 0);
     (void)ExWidget::init(parent, uiClass()->tag, &rc);
-    drawFunc = ExDrawFunc(this, &ExUiWidget::onDraw);
-    addListener(this, &ExUiWidget::onActivate, Ex_CbActivate);
+    drawFunc = ExDrawFunc(this, &EtWidget::onDraw);
+    addListener(this, &EtWidget::onActivate, Ex_CbActivate);
 }
 
-bool ExUiWidget::setProp(const char* name, const std::string& text, std::string& err) {
-    const ExUiProp* prop = uiClass()->findProp(name);
+bool EtWidget::setProp(const char* name, const std::string& text, std::string& err) {
+    const EtProp* prop = uiClass()->findProp(name);
     if (prop == nullptr) {
         err = std::string("unknown property '") + name + "' for " + uiClass()->tag;
         return false;
     }
-    ExUiValue v;
-    if (!exuiParseValue(*prop, text, v, err)) {
+    EtValue v;
+    if (!etParseValue(*prop, text, v, err)) {
         return false;
     }
     prop->set(this, v);
     return true;
 }
 
-bool ExUiWidget::getProp(const char* name, std::string& out) const {
-    const ExUiProp* prop = uiClass()->findProp(name);
+bool EtWidget::getProp(const char* name, std::string& out) const {
+    const EtProp* prop = uiClass()->findProp(name);
     if (prop == nullptr) {
         return false;
     }
-    out = exuiFormatValue(*prop, prop->get(this));
+    out = etFormatValue(*prop, prop->get(this));
     return true;
 }
 
-void ExUiWidget::setGeometry(int32 x, int32 y, int32 w, int32 h) {
+void EtWidget::setGeometry(int32 x, int32 y, int32 w, int32 h) {
     if (area.x == x && area.y == y && area.w == w && area.h == h) {
         return;
     }
     setArea(ExRect(x, y, w, h));
 }
 
-void ExUiWidget::setVisible(bool show) {
+void EtWidget::setVisible(bool show) {
     ExWidget::setVisible(show);
 }
 
-void ExUiWidget::setEnabled(bool v) {
+void EtWidget::setEnabled(bool v) {
     enabled = v;
     (void)setFlags(Ex_Blocked, v ? 0U : Ex_Blocked);
     changed();
 }
 
-void ExUiWidget::changed() {
+void EtWidget::changed() {
     updateOpaque();
     (void)damage();
 }
 
-void ExUiWidget::updateOpaque() {
-    const bool opaque = ((bg >> 24) == 0xFFU) && (radius == 0) && !ExIsBase<ExUiButton>(this);
+void EtWidget::updateOpaque() {
+    const bool opaque = ((bg >> 24) == 0xFFU) && (radius == 0) && !ExIsBase<EtButton>(this);
     if (opaque != (getFlags(Ex_Opaque) != 0U)) {
         setOpaque(opaque);
         resetArea(); // the region behind this widget changed: let ExRender recompute visibility
     }
 }
 
-void ExUiWidget::emit(ExUiEvent ev, int32 value) {
+void EtWidget::emit(EtEvent ev, int32 value) {
     if (globalHook) {
         globalHook(*this, ev, value);
     }
@@ -157,13 +157,13 @@ void ExUiWidget::emit(ExUiEvent ev, int32 value) {
     }
 }
 
-ExUiWidget* ExUiWidget::findById(const std::string& wid) {
+EtWidget* EtWidget::findById(const std::string& wid) {
     if (id == wid) {
         return this;
     }
     for (ExWidget* c = getChildHead(); c != nullptr; c = c->getBroNext()) {
-        if (ExIsBase<ExUiWidget>(c)) {
-            ExUiWidget* r = static_cast<ExUiWidget*>(c)->findById(wid);
+        if (ExIsBase<EtWidget>(c)) {
+            EtWidget* r = static_cast<EtWidget*>(c)->findById(wid);
             if (r != nullptr) {
                 return r;
             }
@@ -172,7 +172,7 @@ ExUiWidget* ExUiWidget::findById(const std::string& wid) {
     return nullptr;
 }
 
-void ExUiWidget::onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
+void EtWidget::onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
     ExCairo cr(canvas, damage);
     ExCairo::Rect rc(wgtres->calcRect());
     paint(cr, rc);
@@ -185,22 +185,22 @@ void ExUiWidget::onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion
     }
 }
 
-uint32 ExUiWidget::onActivate(ExUiWidget* w, ExCbInfo* cbinfo) {
+uint32 EtWidget::onActivate(EtWidget* w, ExCbInfo* cbinfo) {
     if (!enabled) {
         return Ex_Continue;
     }
     return onInput(cbinfo);
 }
 
-void ExUiWidget::paint(ExCairo& cr, const ExCairo::Rect& rc) {
+void EtWidget::paint(ExCairo& cr, const ExCairo::Rect& rc) {
     paintFrame(cr, rc);
 }
 
-uint32 ExUiWidget::onInput(ExCbInfo* cbinfo) {
+uint32 EtWidget::onInput(ExCbInfo* cbinfo) {
     return Ex_Continue;
 }
 
-ExCairo::Color ExUiWidget::toColor(uint32 argb) {
+ExCairo::Color EtWidget::toColor(uint32 argb) {
     return ExCairo::Color(FD8V((argb >> 16) & 0xFFU), FD8V((argb >> 8) & 0xFFU),
                           FD8V(argb & 0xFFU), FD8V(argb >> 24));
 }
@@ -220,22 +220,22 @@ static uint32 shade(uint32 argb, float64 k) { // k < 0 darker, k > 0 lighter
     return out;
 }
 
-uint32 ExUiWidget::textColor() const {
+uint32 EtWidget::textColor() const {
     if (!enabled) {
-        return ExUiTheme::get().textDim;
+        return EtTheme::get().textDim;
     }
-    return (fg != 0U) ? fg : ExUiTheme::get().text;
+    return (fg != 0U) ? fg : EtTheme::get().text;
 }
 
-cr_font_face_t* ExUiWidget::fontFace() const {
-    return ExUiRes::get().font(font);
+cr_font_face_t* EtWidget::fontFace() const {
+    return EtRes::get().font(font);
 }
 
-float64 ExUiWidget::fontPx() const {
-    return static_cast<float64>((fontSize > 0) ? fontSize : ExUiTheme::get().fontSize);
+float64 EtWidget::fontPx() const {
+    return static_cast<float64>((fontSize > 0) ? fontSize : EtTheme::get().fontSize);
 }
 
-void ExUiWidget::pathRoundRect(cr_t* cr, const ExCairo::Rect& r, float64 rad) const {
+void EtWidget::pathRoundRect(cr_t* cr, const ExCairo::Rect& r, float64 rad) const {
     rad = std::min(rad, std::min(r.w, r.h) / 2.);
     if (rad <= 0.) {
         cr_rectangle(cr, r.x, r.y, r.w, r.h);
@@ -250,7 +250,7 @@ void ExUiWidget::pathRoundRect(cr_t* cr, const ExCairo::Rect& r, float64 rad) co
     cr_close_path(cr);
 }
 
-void ExUiWidget::fillRoundRect(cr_t* cr, const ExCairo::Rect& r, float64 rad, uint32 argb) const {
+void EtWidget::fillRoundRect(cr_t* cr, const ExCairo::Rect& r, float64 rad, uint32 argb) const {
     if ((argb >> 24) == 0U) {
         return;
     }
@@ -260,7 +260,7 @@ void ExUiWidget::fillRoundRect(cr_t* cr, const ExCairo::Rect& r, float64 rad, ui
     cr_fill(cr);
 }
 
-void ExUiWidget::strokeRoundRect(cr_t* cr, const ExCairo::Rect& r, float64 rad, float64 lw, uint32 argb) const {
+void EtWidget::strokeRoundRect(cr_t* cr, const ExCairo::Rect& r, float64 rad, float64 lw, uint32 argb) const {
     if (lw <= 0. || (argb >> 24) == 0U) {
         return;
     }
@@ -272,23 +272,23 @@ void ExUiWidget::strokeRoundRect(cr_t* cr, const ExCairo::Rect& r, float64 rad, 
     cr_stroke(cr);
 }
 
-void ExUiWidget::paintFrame(ExCairo& cr, const ExCairo::Rect& rc) {
+void EtWidget::paintFrame(ExCairo& cr, const ExCairo::Rect& rc) {
     fillRoundRect(cr.cr(), rc, radius, bg);
     if (borderWidth > 0) {
-        const uint32 bc = (borderColor != 0U) ? borderColor : ExUiTheme::get().border;
+        const uint32 bc = (borderColor != 0U) ? borderColor : EtTheme::get().border;
         strokeRoundRect(cr.cr(), rc, radius, borderWidth, bc);
     }
 }
 
-void ExUiWidget::drawText(ExCairo& cr, const std::string& text, const ExCairo::Rect& rc,
-                          ExUiHAlign ha, ExUiVAlign va, uint32 argb, float64 px) {
+void EtWidget::drawText(ExCairo& cr, const std::string& text, const ExCairo::Rect& rc,
+                          EtHAlign ha, EtVAlign va, uint32 argb, float64 px) {
     cr_font_face_t* face = fontFace();
     if (text.empty() || face == nullptr) {
         return;
     }
     cr.set_font(face, (px > 0.) ? px : fontPx());
-    uint32 align = (ha == ExUiAlignLeft) ? ExCairo::Left : (ha == ExUiAlignRight) ? ExCairo::Right : ExCairo::Center;
-    align |= (va == ExUiAlignTop) ? ExCairo::Top : (va == ExUiAlignBottom) ? ExCairo::Bottom : ExCairo::VCenter;
+    uint32 align = (ha == EtAlignLeft) ? ExCairo::Left : (ha == EtAlignRight) ? ExCairo::Right : ExCairo::Center;
+    align |= (va == EtAlignTop) ? ExCairo::Top : (va == EtAlignBottom) ? ExCairo::Bottom : ExCairo::VCenter;
     const ExCairo::Point pt = cr.text_align(text.c_str(), rc, align);
     cr_t* c = cr.cr();
     setSource(c, argb);
@@ -296,96 +296,96 @@ void ExUiWidget::drawText(ExCairo& cr, const std::string& text, const ExCairo::R
     cr_show_text(c, text.c_str());
 }
 
-int32 ExUiWidget::localX(const ExCbInfo* cbinfo) const {
+int32 EtWidget::localX(const ExCbInfo* cbinfo) const {
     return (cbinfo->exmsg != nullptr) ? (cbinfo->exmsg->pt.x - origin.x) : 0;
 }
 
-int32 ExUiWidget::localY(const ExCbInfo* cbinfo) const {
+int32 EtWidget::localY(const ExCbInfo* cbinfo) const {
     return (cbinfo->exmsg != nullptr) ? (cbinfo->exmsg->pt.y - origin.y) : 0;
 }
 
-void ExUiWidget::captureBegin() {
+void EtWidget::captureBegin() {
     ExWindow* win = getWindow();
     if (win != nullptr) {
         win->setCapture(this);
     }
 }
 
-void ExUiWidget::captureEnd() {
+void EtWidget::captureEnd() {
     ExWindow* win = getWindow();
     if (win != nullptr && win->getCapture() == this) {
         win->setCapture(nullptr);
     }
 }
 
-// ExUiPanel
+// EtPanel
 //
-const ExUiClass ExUiPanel::klass = {
-    "Panel", "ExUiPanel", &ExUiWidget::klass, nullptr, 0U, 0U, true,
-    [](ExWidget* p) -> ExUiWidget* { return ExUiPanel::create(p); },
+const EtClass EtPanel::klass = {
+    "Panel", "EtPanel", &EtWidget::klass, nullptr, 0U, 0U, true,
+    [](ExWidget* p) -> EtWidget* { return EtPanel::create(p); },
     "container with optional background and border"
 };
 
-EXUI_DEFINE_CREATE(ExUiPanel)
+ET_DEFINE_CREATE(EtPanel)
 
-// ExUiScreen
+// EtScreen
 //
-static const ExUiProp kScreenProps[] = {
-    EXUI_P_STR(ExUiScreen, ExUiType::String, "title", getTitle, setTitle, "", "window title"),
+static const EtProp kScreenProps[] = {
+    ET_P_STR(EtScreen, EtType::String, "title", getTitle, setTitle, "", "window title"),
 };
 
-const ExUiClass ExUiScreen::klass = {
-    "Screen", "ExUiScreen", &ExUiWidget::klass, kScreenProps, sizeof(kScreenProps) / sizeof(kScreenProps[0]),
-    0U, true, [](ExWidget* p) -> ExUiWidget* { return ExUiScreen::create(p); },
+const EtClass EtScreen::klass = {
+    "Screen", "EtScreen", &EtWidget::klass, kScreenProps, sizeof(kScreenProps) / sizeof(kScreenProps[0]),
+    0U, true, [](ExWidget* p) -> EtWidget* { return EtScreen::create(p); },
     "root element of a UI document"
 };
 
-EXUI_DEFINE_CREATE(ExUiScreen)
+ET_DEFINE_CREATE(EtScreen)
 
-// ExUiLabel
+// EtLabel
 //
-static const ExUiProp kLabelProps[] = {
-    EXUI_P_STR(ExUiLabel, ExUiType::String, "text", getText, setText, "", "text"),
-    EXUI_P_ENUM(ExUiLabel, "align", getAlign, setAlign, kHAlignNames, kHAlignCpp, "left", "horizontal alignment"),
-    EXUI_P_ENUM(ExUiLabel, "valign", getVAlign, setVAlign, kVAlignNames, kVAlignCpp, "middle", "vertical alignment"),
+static const EtProp kLabelProps[] = {
+    ET_P_STR(EtLabel, EtType::String, "text", getText, setText, "", "text"),
+    ET_P_ENUM(EtLabel, "align", getAlign, setAlign, kHAlignNames, kHAlignCpp, "left", "horizontal alignment"),
+    ET_P_ENUM(EtLabel, "valign", getVAlign, setVAlign, kVAlignNames, kVAlignCpp, "middle", "vertical alignment"),
 };
 
-const ExUiClass ExUiLabel::klass = {
-    "Label", "ExUiLabel", &ExUiWidget::klass, kLabelProps, sizeof(kLabelProps) / sizeof(kLabelProps[0]),
-    0U, false, [](ExWidget* p) -> ExUiWidget* { return ExUiLabel::create(p); },
+const EtClass EtLabel::klass = {
+    "Label", "EtLabel", &EtWidget::klass, kLabelProps, sizeof(kLabelProps) / sizeof(kLabelProps[0]),
+    0U, false, [](ExWidget* p) -> EtWidget* { return EtLabel::create(p); },
     "static text"
 };
 
-EXUI_DEFINE_CREATE(ExUiLabel)
+ET_DEFINE_CREATE(EtLabel)
 
-void ExUiLabel::paint(ExCairo& cr, const ExCairo::Rect& rc) {
+void EtLabel::paint(ExCairo& cr, const ExCairo::Rect& rc) {
     paintFrame(cr, rc);
-    const float64 pad = static_cast<float64>(borderWidth) + ((align == ExUiAlignCenter) ? 0. : 4.);
+    const float64 pad = static_cast<float64>(borderWidth) + ((align == EtAlignCenter) ? 0. : 4.);
     const ExCairo::Rect in(rc.x + pad, rc.y, rc.w - 2. * pad, rc.h);
-    drawText(cr, text, in, static_cast<ExUiHAlign>(align), static_cast<ExUiVAlign>(valign), textColor());
+    drawText(cr, text, in, static_cast<EtHAlign>(align), static_cast<EtVAlign>(valign), textColor());
 }
 
-// ExUiButton
+// EtButton
 //
-static const ExUiProp kButtonProps[] = {
-    EXUI_P_STR(ExUiButton, ExUiType::String, "text", getText, setText, "", "caption"),
+static const EtProp kButtonProps[] = {
+    ET_P_STR(EtButton, EtType::String, "text", getText, setText, "", "caption"),
 };
 
-const ExUiClass ExUiButton::klass = {
-    "Button", "ExUiButton", &ExUiWidget::klass, kButtonProps, sizeof(kButtonProps) / sizeof(kButtonProps[0]),
-    ExUiEventBit(ExUiEvent::Click) | ExUiEventBit(ExUiEvent::Press) | ExUiEventBit(ExUiEvent::Release),
-    false, [](ExWidget* p) -> ExUiWidget* { return ExUiButton::create(p); },
+const EtClass EtButton::klass = {
+    "Button", "EtButton", &EtWidget::klass, kButtonProps, sizeof(kButtonProps) / sizeof(kButtonProps[0]),
+    EtEventBit(EtEvent::Click) | EtEventBit(EtEvent::Press) | EtEventBit(EtEvent::Release),
+    false, [](ExWidget* p) -> EtWidget* { return EtButton::create(p); },
     "push button"
 };
 
-EXUI_DEFINE_CREATE(ExUiButton)
+ET_DEFINE_CREATE(EtButton)
 
-ExUiButton::ExUiButton() noexcept {
+EtButton::EtButton() noexcept {
     (void)setFlags(Ex_Selectable | Ex_AutoHighlight);
 }
 
-void ExUiButton::paint(ExCairo& cr, const ExCairo::Rect& rc) {
-    const ExUiTheme& th = ExUiTheme::get();
+void EtButton::paint(ExCairo& cr, const ExCairo::Rect& rc) {
+    const EtTheme& th = EtTheme::get();
     uint32 face = (bg != 0U) ? bg : th.accent;
     if (!enabled) {
         face = th.surface;
@@ -400,40 +400,40 @@ void ExUiButton::paint(ExCairo& cr, const ExCairo::Rect& rc) {
         strokeRoundRect(cr.cr(), rc, rad, borderWidth, (borderColor != 0U) ? borderColor : th.border);
     }
     const uint32 tc = !enabled ? th.textDim : (fg != 0U) ? fg : th.accentText;
-    drawText(cr, text, rc, ExUiAlignCenter, ExUiAlignMiddle, tc);
+    drawText(cr, text, rc, EtAlignCenter, EtAlignMiddle, tc);
 }
 
-uint32 ExUiButton::onInput(ExCbInfo* cbinfo) {
+uint32 EtButton::onInput(ExCbInfo* cbinfo) {
     switch (cbinfo->type) {
-        case Ex_CbButPress: emit(ExUiEvent::Press, 0); break;
-        case Ex_CbButRelease: emit(ExUiEvent::Release, 0); break;
-        case Ex_CbActivate: emit(ExUiEvent::Click, 0); break;
+        case Ex_CbButPress: emit(EtEvent::Press, 0); break;
+        case Ex_CbButRelease: emit(EtEvent::Release, 0); break;
+        case Ex_CbActivate: emit(EtEvent::Click, 0); break;
         default: break;
     }
     return Ex_Continue;
 }
 
-// ExUiImage
+// EtImage
 //
-static const ExUiProp kImageProps[] = {
-    EXUI_P_STR(ExUiImage, ExUiType::Image, "src", getSrc, setSrc, "", "image resource id"),
-    EXUI_P_ENUM(ExUiImage, "fit", getFit, setFit, kFitNames, kFitCpp, "contain", "scaling mode"),
+static const EtProp kImageProps[] = {
+    ET_P_STR(EtImage, EtType::Image, "src", getSrc, setSrc, "", "image resource id"),
+    ET_P_ENUM(EtImage, "fit", getFit, setFit, kFitNames, kFitCpp, "contain", "scaling mode"),
 };
 
-const ExUiClass ExUiImage::klass = {
-    "Image", "ExUiImage", &ExUiWidget::klass, kImageProps, sizeof(kImageProps) / sizeof(kImageProps[0]),
-    0U, false, [](ExWidget* p) -> ExUiWidget* { return ExUiImage::create(p); },
+const EtClass EtImage::klass = {
+    "Image", "EtImage", &EtWidget::klass, kImageProps, sizeof(kImageProps) / sizeof(kImageProps[0]),
+    0U, false, [](ExWidget* p) -> EtWidget* { return EtImage::create(p); },
     "bitmap image"
 };
 
-EXUI_DEFINE_CREATE(ExUiImage)
+ET_DEFINE_CREATE(EtImage)
 
-void ExUiImage::paint(ExCairo& cr, const ExCairo::Rect& rc) {
+void EtImage::paint(ExCairo& cr, const ExCairo::Rect& rc) {
     paintFrame(cr, rc);
     cr_t* c = cr.cr();
-    ExImage* img = ExUiRes::get().image(src);
+    ExImage* img = EtRes::get().image(src);
     if (img == nullptr || img->width <= 0 || img->height <= 0) { // placeholder
-        setSource(c, ExUiTheme::get().border);
+        setSource(c, EtTheme::get().border);
         cr_set_line_width(c, 1.);
         cr_new_path(c);
         cr_rectangle(c, rc.x + .5, rc.y + .5, rc.w - 1., rc.h - 1.);
@@ -448,16 +448,16 @@ void ExUiImage::paint(ExCairo& cr, const ExCairo::Rect& rc) {
     const float64 ih = img->height;
     float64 sx = 1., sy = 1., ox = rc.x, oy = rc.y;
     switch (fit) {
-        case ExUiFitStretch:
+        case EtFitStretch:
             sx = rc.w / iw;
             sy = rc.h / ih;
             break;
-        case ExUiFitContain:
+        case EtFitContain:
             sx = sy = std::min(rc.w / iw, rc.h / ih);
             ox = rc.x + (rc.w - iw * sx) / 2.;
             oy = rc.y + (rc.h - ih * sy) / 2.;
             break;
-        case ExUiFitCenter:
+        case EtFitCenter:
             ox = rc.x + (rc.w - iw) / 2.;
             oy = rc.y + (rc.h - ih) / 2.;
             break;
@@ -475,29 +475,29 @@ void ExUiImage::paint(ExCairo& cr, const ExCairo::Rect& rc) {
     cr_restore(c);
 }
 
-// ExUiCheckBox
+// EtCheckBox
 //
-static const ExUiProp kCheckBoxProps[] = {
-    EXUI_P_STR(ExUiCheckBox, ExUiType::String, "text", getText, setText, "", "label"),
-    EXUI_P_BOOL(ExUiCheckBox, "checked", getChecked, setChecked, "false", "state"),
+static const EtProp kCheckBoxProps[] = {
+    ET_P_STR(EtCheckBox, EtType::String, "text", getText, setText, "", "label"),
+    ET_P_BOOL(EtCheckBox, "checked", getChecked, setChecked, "false", "state"),
 };
 
-const ExUiClass ExUiCheckBox::klass = {
-    "CheckBox", "ExUiCheckBox", &ExUiWidget::klass, kCheckBoxProps,
+const EtClass EtCheckBox::klass = {
+    "CheckBox", "EtCheckBox", &EtWidget::klass, kCheckBoxProps,
     sizeof(kCheckBoxProps) / sizeof(kCheckBoxProps[0]),
-    ExUiEventBit(ExUiEvent::Change) | ExUiEventBit(ExUiEvent::Click),
-    false, [](ExWidget* p) -> ExUiWidget* { return ExUiCheckBox::create(p); },
+    EtEventBit(EtEvent::Change) | EtEventBit(EtEvent::Click),
+    false, [](ExWidget* p) -> EtWidget* { return EtCheckBox::create(p); },
     "check box with label; onChange value is 0 or 1"
 };
 
-EXUI_DEFINE_CREATE(ExUiCheckBox)
+ET_DEFINE_CREATE(EtCheckBox)
 
-ExUiCheckBox::ExUiCheckBox() noexcept : checked(false) {
+EtCheckBox::EtCheckBox() noexcept : checked(false) {
     (void)setFlags(Ex_Selectable | Ex_AutoHighlight);
 }
 
-void ExUiCheckBox::paint(ExCairo& cr, const ExCairo::Rect& rc) {
-    const ExUiTheme& th = ExUiTheme::get();
+void EtCheckBox::paint(ExCairo& cr, const ExCairo::Rect& rc) {
+    const EtTheme& th = EtTheme::get();
     paintFrame(cr, rc);
     cr_t* c = cr.cr();
     const float64 box = std::min(rc.h - 4., std::round(fontPx() * 1.25));
@@ -519,39 +519,39 @@ void ExUiCheckBox::paint(ExCairo& cr, const ExCairo::Rect& rc) {
         cr_stroke(c);
     }
     const ExCairo::Rect tr(br.x + box + 8., rc.y, rc.w - box - 10., rc.h);
-    drawText(cr, text, tr, ExUiAlignLeft, ExUiAlignMiddle, textColor());
+    drawText(cr, text, tr, EtAlignLeft, EtAlignMiddle, textColor());
 }
 
-uint32 ExUiCheckBox::onInput(ExCbInfo* cbinfo) {
+uint32 EtCheckBox::onInput(ExCbInfo* cbinfo) {
     if (cbinfo->type == Ex_CbActivate) {
         setChecked(!checked);
-        emit(ExUiEvent::Change, checked ? 1 : 0);
-        emit(ExUiEvent::Click, 0);
+        emit(EtEvent::Change, checked ? 1 : 0);
+        emit(EtEvent::Click, 0);
     }
     return Ex_Continue;
 }
 
-// ExUiSwitch
+// EtSwitch
 //
-static const ExUiProp kSwitchProps[] = {
-    EXUI_P_BOOL(ExUiSwitch, "checked", getChecked, setChecked, "false", "state"),
+static const EtProp kSwitchProps[] = {
+    ET_P_BOOL(EtSwitch, "checked", getChecked, setChecked, "false", "state"),
 };
 
-const ExUiClass ExUiSwitch::klass = {
-    "Switch", "ExUiSwitch", &ExUiWidget::klass, kSwitchProps, sizeof(kSwitchProps) / sizeof(kSwitchProps[0]),
-    ExUiEventBit(ExUiEvent::Change), false,
-    [](ExWidget* p) -> ExUiWidget* { return ExUiSwitch::create(p); },
+const EtClass EtSwitch::klass = {
+    "Switch", "EtSwitch", &EtWidget::klass, kSwitchProps, sizeof(kSwitchProps) / sizeof(kSwitchProps[0]),
+    EtEventBit(EtEvent::Change), false,
+    [](ExWidget* p) -> EtWidget* { return EtSwitch::create(p); },
     "on/off toggle; onChange value is 0 or 1"
 };
 
-EXUI_DEFINE_CREATE(ExUiSwitch)
+ET_DEFINE_CREATE(EtSwitch)
 
-ExUiSwitch::ExUiSwitch() noexcept : checked(false) {
+EtSwitch::EtSwitch() noexcept : checked(false) {
     (void)setFlags(Ex_Selectable | Ex_AutoHighlight);
 }
 
-void ExUiSwitch::paint(ExCairo& cr, const ExCairo::Rect& rc) {
-    const ExUiTheme& th = ExUiTheme::get();
+void EtSwitch::paint(ExCairo& cr, const ExCairo::Rect& rc) {
+    const EtTheme& th = EtTheme::get();
     paintFrame(cr, rc);
     cr_t* c = cr.cr();
     const float64 th_h = std::min(rc.h, rc.w / 1.8);
@@ -570,36 +570,36 @@ void ExUiSwitch::paint(ExCairo& cr, const ExCairo::Rect& rc) {
     cr_fill(c);
 }
 
-uint32 ExUiSwitch::onInput(ExCbInfo* cbinfo) {
+uint32 EtSwitch::onInput(ExCbInfo* cbinfo) {
     if (cbinfo->type == Ex_CbActivate) {
         setChecked(!checked);
-        emit(ExUiEvent::Change, checked ? 1 : 0);
+        emit(EtEvent::Change, checked ? 1 : 0);
     }
     return Ex_Continue;
 }
 
-// ExUiSlider
+// EtSlider
 //
-static const ExUiProp kSliderProps[] = {
-    EXUI_P_INT(ExUiSlider, "min", getMin, setMin, -1000000, 1000000, "0", "minimum value"),
-    EXUI_P_INT(ExUiSlider, "max", getMax, setMax, -1000000, 1000000, "100", "maximum value"),
-    EXUI_P_INT(ExUiSlider, "value", getValue, setValue, -1000000, 1000000, "0", "current value"),
+static const EtProp kSliderProps[] = {
+    ET_P_INT(EtSlider, "min", getMin, setMin, -1000000, 1000000, "0", "minimum value"),
+    ET_P_INT(EtSlider, "max", getMax, setMax, -1000000, 1000000, "100", "maximum value"),
+    ET_P_INT(EtSlider, "value", getValue, setValue, -1000000, 1000000, "0", "current value"),
 };
 
-const ExUiClass ExUiSlider::klass = {
-    "Slider", "ExUiSlider", &ExUiWidget::klass, kSliderProps, sizeof(kSliderProps) / sizeof(kSliderProps[0]),
-    ExUiEventBit(ExUiEvent::Change), false,
-    [](ExWidget* p) -> ExUiWidget* { return ExUiSlider::create(p); },
+const EtClass EtSlider::klass = {
+    "Slider", "EtSlider", &EtWidget::klass, kSliderProps, sizeof(kSliderProps) / sizeof(kSliderProps[0]),
+    EtEventBit(EtEvent::Change), false,
+    [](ExWidget* p) -> EtWidget* { return EtSlider::create(p); },
     "horizontal slider; onChange value is the new value"
 };
 
-EXUI_DEFINE_CREATE(ExUiSlider)
+ET_DEFINE_CREATE(EtSlider)
 
-ExUiSlider::ExUiSlider() noexcept : minv(0), maxv(100), value(0) {
+EtSlider::EtSlider() noexcept : minv(0), maxv(100), value(0) {
     (void)setFlags(Ex_Selectable | Ex_AutoHighlight);
 }
 
-void ExUiSlider::setValue(int32 v) {
+void EtSlider::setValue(int32 v) {
     value = v;
     changed();
 }
@@ -612,8 +612,8 @@ static float64 ratioOf(int32 v, int32 lo, int32 hi) {
     return std::max(0., std::min(1., r));
 }
 
-void ExUiSlider::paint(ExCairo& cr, const ExCairo::Rect& rc) {
-    const ExUiTheme& th = ExUiTheme::get();
+void EtSlider::paint(ExCairo& cr, const ExCairo::Rect& rc) {
+    const EtTheme& th = EtTheme::get();
     paintFrame(cr, rc);
     cr_t* c = cr.cr();
     const float64 kr = std::max(4., std::min(rc.h / 2. - 1., 10.));
@@ -634,7 +634,7 @@ void ExUiSlider::paint(ExCairo& cr, const ExCairo::Rect& rc) {
     cr_fill(c);
 }
 
-void ExUiSlider::trackTo(int32 x) {
+void EtSlider::trackTo(int32 x) {
     const float64 kr = std::max(4., std::min(area.h / 2. - 1., 10.));
     const float64 span = static_cast<float64>(area.w) - 2. * kr;
     if (span <= 0. || maxv <= minv) {
@@ -645,11 +645,11 @@ void ExUiSlider::trackTo(int32 x) {
     const int32 v = minv + static_cast<int32>(std::lround(r * (maxv - minv)));
     if (v != value) {
         setValue(v);
-        emit(ExUiEvent::Change, v);
+        emit(EtEvent::Change, v);
     }
 }
 
-uint32 ExUiSlider::onInput(ExCbInfo* cbinfo) {
+uint32 EtSlider::onInput(ExCbInfo* cbinfo) {
     ExWindow* win = getWindow();
     switch (cbinfo->type) {
         case Ex_CbButPress:
@@ -675,25 +675,25 @@ uint32 ExUiSlider::onInput(ExCbInfo* cbinfo) {
     return Ex_Continue;
 }
 
-// ExUiProgressBar
+// EtProgressBar
 //
-static const ExUiProp kProgressProps[] = {
-    EXUI_P_INT(ExUiProgressBar, "min", getMin, setMin, -1000000, 1000000, "0", "minimum value"),
-    EXUI_P_INT(ExUiProgressBar, "max", getMax, setMax, -1000000, 1000000, "100", "maximum value"),
-    EXUI_P_INT(ExUiProgressBar, "value", getValue, setValue, -1000000, 1000000, "0", "current value"),
+static const EtProp kProgressProps[] = {
+    ET_P_INT(EtProgressBar, "min", getMin, setMin, -1000000, 1000000, "0", "minimum value"),
+    ET_P_INT(EtProgressBar, "max", getMax, setMax, -1000000, 1000000, "100", "maximum value"),
+    ET_P_INT(EtProgressBar, "value", getValue, setValue, -1000000, 1000000, "0", "current value"),
 };
 
-const ExUiClass ExUiProgressBar::klass = {
-    "ProgressBar", "ExUiProgressBar", &ExUiWidget::klass, kProgressProps,
+const EtClass EtProgressBar::klass = {
+    "ProgressBar", "EtProgressBar", &EtWidget::klass, kProgressProps,
     sizeof(kProgressProps) / sizeof(kProgressProps[0]), 0U, false,
-    [](ExWidget* p) -> ExUiWidget* { return ExUiProgressBar::create(p); },
+    [](ExWidget* p) -> EtWidget* { return EtProgressBar::create(p); },
     "read-only progress bar"
 };
 
-EXUI_DEFINE_CREATE(ExUiProgressBar)
+ET_DEFINE_CREATE(EtProgressBar)
 
-void ExUiProgressBar::paint(ExCairo& cr, const ExCairo::Rect& rc) {
-    const ExUiTheme& th = ExUiTheme::get();
+void EtProgressBar::paint(ExCairo& cr, const ExCairo::Rect& rc) {
+    const EtTheme& th = EtTheme::get();
     paintFrame(cr, rc);
     cr_t* c = cr.cr();
     const float64 rad = (radius > 0) ? radius : rc.h / 2.;
@@ -735,31 +735,31 @@ static uint32 withAlpha(uint32 argb, uint32 alpha) {
     return (argb & 0x00FFFFFFU) | (alpha << 24);
 }
 
-// ExUiRadioButton
+// EtRadioButton
 //
-static const ExUiProp kRadioProps[] = {
-    EXUI_P_STR(ExUiRadioButton, ExUiType::String, "text", getText, setText, "", "label"),
-    EXUI_P_BOOL(ExUiRadioButton, "checked", getChecked, setChecked, "false",
+static const EtProp kRadioProps[] = {
+    ET_P_STR(EtRadioButton, EtType::String, "text", getText, setText, "", "label"),
+    ET_P_BOOL(EtRadioButton, "checked", getChecked, setChecked, "false",
                 "state; checking one clears the others of its group"),
-    EXUI_P_STR(ExUiRadioButton, ExUiType::String, "group", getGroup, setGroup, "",
+    ET_P_STR(EtRadioButton, EtType::String, "group", getGroup, setGroup, "",
                "group name; buttons with the same parent and group are exclusive"),
 };
 
-const ExUiClass ExUiRadioButton::klass = {
-    "RadioButton", "ExUiRadioButton", &ExUiWidget::klass, kRadioProps,
+const EtClass EtRadioButton::klass = {
+    "RadioButton", "EtRadioButton", &EtWidget::klass, kRadioProps,
     sizeof(kRadioProps) / sizeof(kRadioProps[0]),
-    ExUiEventBit(ExUiEvent::Change) | ExUiEventBit(ExUiEvent::Click),
-    false, [](ExWidget* p) -> ExUiWidget* { return ExUiRadioButton::create(p); },
+    EtEventBit(EtEvent::Change) | EtEventBit(EtEvent::Click),
+    false, [](ExWidget* p) -> EtWidget* { return EtRadioButton::create(p); },
     "one choice of a group; onChange value is 1 for the newly checked button"
 };
 
-EXUI_DEFINE_CREATE(ExUiRadioButton)
+ET_DEFINE_CREATE(EtRadioButton)
 
-ExUiRadioButton::ExUiRadioButton() noexcept : checked(false) {
+EtRadioButton::EtRadioButton() noexcept : checked(false) {
     (void)setFlags(Ex_Selectable | Ex_AutoHighlight);
 }
 
-void ExUiRadioButton::setChecked(bool v) {
+void EtRadioButton::setChecked(bool v) {
     checked = v;
     if (v) {
         clearOthers();
@@ -767,21 +767,21 @@ void ExUiRadioButton::setChecked(bool v) {
     changed();
 }
 
-void ExUiRadioButton::setGroup(const std::string& v) {
+void EtRadioButton::setGroup(const std::string& v) {
     group = v;
     if (checked) {
         clearOthers();
     }
 }
 
-void ExUiRadioButton::clearOthers() {
+void EtRadioButton::clearOthers() {
     ExWidget* p = getParent();
     if (p == nullptr) {
         return;
     }
     for (ExWidget* c = p->getChildHead(); c != nullptr; c = c->getBroNext()) {
-        if (c != this && ExIsBase<ExUiRadioButton>(c)) {
-            ExUiRadioButton* r = static_cast<ExUiRadioButton*>(c);
+        if (c != this && ExIsBase<EtRadioButton>(c)) {
+            EtRadioButton* r = static_cast<EtRadioButton*>(c);
             if (r->checked && r->group == group) {
                 r->checked = false;
                 r->changed();
@@ -790,7 +790,7 @@ void ExUiRadioButton::clearOthers() {
     }
 }
 
-ExUiRadioButton* ExUiRadioButton::getCheckedInGroup() {
+EtRadioButton* EtRadioButton::getCheckedInGroup() {
     if (checked) {
         return this;
     }
@@ -799,8 +799,8 @@ ExUiRadioButton* ExUiRadioButton::getCheckedInGroup() {
         return nullptr;
     }
     for (ExWidget* c = p->getChildHead(); c != nullptr; c = c->getBroNext()) {
-        if (ExIsBase<ExUiRadioButton>(c)) {
-            ExUiRadioButton* r = static_cast<ExUiRadioButton*>(c);
+        if (ExIsBase<EtRadioButton>(c)) {
+            EtRadioButton* r = static_cast<EtRadioButton*>(c);
             if (r->checked && r->group == group) {
                 return r;
             }
@@ -809,8 +809,8 @@ ExUiRadioButton* ExUiRadioButton::getCheckedInGroup() {
     return nullptr;
 }
 
-void ExUiRadioButton::paint(ExCairo& cr, const ExCairo::Rect& rc) {
-    const ExUiTheme& th = ExUiTheme::get();
+void EtRadioButton::paint(ExCairo& cr, const ExCairo::Rect& rc) {
+    const EtTheme& th = EtTheme::get();
     paintFrame(cr, rc);
     cr_t* c = cr.cr();
     const float64 d = std::max(4., std::min(rc.h - 4., std::round(fontPx() * 1.25)));
@@ -838,44 +838,44 @@ void ExUiRadioButton::paint(ExCairo& cr, const ExCairo::Rect& rc) {
         cr_fill(c);
     }
     const ExCairo::Rect tr(rc.x + 2. + d + 8., rc.y, rc.w - d - 10., rc.h);
-    drawText(cr, text, tr, ExUiAlignLeft, ExUiAlignMiddle, textColor());
+    drawText(cr, text, tr, EtAlignLeft, EtAlignMiddle, textColor());
 }
 
-uint32 ExUiRadioButton::onInput(ExCbInfo* cbinfo) {
+uint32 EtRadioButton::onInput(ExCbInfo* cbinfo) {
     if (cbinfo->type == Ex_CbActivate) {
         if (!checked) {
             setChecked(true);
-            emit(ExUiEvent::Change, 1);
+            emit(EtEvent::Change, 1);
         }
-        emit(ExUiEvent::Click, 0);
+        emit(EtEvent::Click, 0);
     }
     return Ex_Continue;
 }
 
-// ExUiSpinBox
+// EtSpinBox
 //
-static const ExUiProp kSpinProps[] = {
-    EXUI_P_INT(ExUiSpinBox, "min", getMin, setMin, -1000000, 1000000, "0", "minimum value"),
-    EXUI_P_INT(ExUiSpinBox, "max", getMax, setMax, -1000000, 1000000, "100", "maximum value"),
-    EXUI_P_INT(ExUiSpinBox, "step", getStep, setStep, 1, 1000000, "1", "increment per tap or repeat"),
-    EXUI_P_INT(ExUiSpinBox, "value", getValue, setValue, -1000000, 1000000, "0", "current value"),
-    EXUI_P_STR(ExUiSpinBox, ExUiType::String, "suffix", getSuffix, setSuffix, "", "unit shown after the value"),
+static const EtProp kSpinProps[] = {
+    ET_P_INT(EtSpinBox, "min", getMin, setMin, -1000000, 1000000, "0", "minimum value"),
+    ET_P_INT(EtSpinBox, "max", getMax, setMax, -1000000, 1000000, "100", "maximum value"),
+    ET_P_INT(EtSpinBox, "step", getStep, setStep, 1, 1000000, "1", "increment per tap or repeat"),
+    ET_P_INT(EtSpinBox, "value", getValue, setValue, -1000000, 1000000, "0", "current value"),
+    ET_P_STR(EtSpinBox, EtType::String, "suffix", getSuffix, setSuffix, "", "unit shown after the value"),
 };
 
-const ExUiClass ExUiSpinBox::klass = {
-    "SpinBox", "ExUiSpinBox", &ExUiWidget::klass, kSpinProps, sizeof(kSpinProps) / sizeof(kSpinProps[0]),
-    ExUiEventBit(ExUiEvent::Change), false,
-    [](ExWidget* p) -> ExUiWidget* { return ExUiSpinBox::create(p); },
+const EtClass EtSpinBox::klass = {
+    "SpinBox", "EtSpinBox", &EtWidget::klass, kSpinProps, sizeof(kSpinProps) / sizeof(kSpinProps[0]),
+    EtEventBit(EtEvent::Change), false,
+    [](ExWidget* p) -> EtWidget* { return EtSpinBox::create(p); },
     "number with -/+ buttons; onChange value is the new value"
 };
 
-EXUI_DEFINE_CREATE(ExUiSpinBox)
+ET_DEFINE_CREATE(EtSpinBox)
 
-ExUiSpinBox::ExUiSpinBox() noexcept : minv(0), maxv(100), step(1), value(0), pressed(0) {
+EtSpinBox::EtSpinBox() noexcept : minv(0), maxv(100), step(1), value(0), pressed(0) {
     (void)setFlags(Ex_Selectable | Ex_AutoHighlight);
 }
 
-bool ExUiSpinBox::stepBy(int32 dir) {
+bool EtSpinBox::stepBy(int32 dir) {
     if (maxv < minv || dir == 0) {
         return false;
     }
@@ -885,11 +885,11 @@ bool ExUiSpinBox::stepBy(int32 dir) {
         return false;
     }
     setValue(static_cast<int32>(nv));
-    emit(ExUiEvent::Change, value);
+    emit(EtEvent::Change, value);
     return true;
 }
 
-int32 ExUiSpinBox::partAt(int32 x) const {
+int32 EtSpinBox::partAt(int32 x) const {
     const int32 bw = std::min(area.h, area.w / 3);
     if (x < bw) {
         return -1;
@@ -900,8 +900,8 @@ int32 ExUiSpinBox::partAt(int32 x) const {
     return 0;
 }
 
-void ExUiSpinBox::paint(ExCairo& cr, const ExCairo::Rect& rc) {
-    const ExUiTheme& th = ExUiTheme::get();
+void EtSpinBox::paint(ExCairo& cr, const ExCairo::Rect& rc) {
+    const EtTheme& th = EtTheme::get();
     cr_t* c = cr.cr();
     const float64 rad = (radius > 0) ? radius : th.radius;
     fillRoundRect(c, rc, rad, (bg != 0U) ? bg : th.surface);
@@ -932,10 +932,10 @@ void ExUiSpinBox::paint(ExCairo& cr, const ExCairo::Rect& rc) {
         cr_stroke(c);
     }
     const ExCairo::Rect vr(rc.x + bw, rc.y, rc.w - 2. * bw, rc.h);
-    drawText(cr, std::to_string(value) + suffix, vr, ExUiAlignCenter, ExUiAlignMiddle, textColor());
+    drawText(cr, std::to_string(value) + suffix, vr, EtAlignCenter, EtAlignMiddle, textColor());
 }
 
-uint32 ExUiSpinBox::onInput(ExCbInfo* cbinfo) {
+uint32 EtSpinBox::onInput(ExCbInfo* cbinfo) {
     switch (cbinfo->type) {
         case Ex_CbButPress:
             pressed = partAt(localX(cbinfo));
@@ -956,56 +956,56 @@ uint32 ExUiSpinBox::onInput(ExCbInfo* cbinfo) {
     return Ex_Continue;
 }
 
-// ExUiListBox
+// EtListBox
 //
-static const ExUiProp kListProps[] = {
-    EXUI_P_STR(ExUiListBox, ExUiType::String, "items", getItems, setItems, "", "rows separated by '|'"),
-    EXUI_P_INT(ExUiListBox, "selected", getSelected, setSelected, -1, 32767, "-1", "selected row, -1 for none"),
-    EXUI_P_INT(ExUiListBox, "itemHeight", getItemHeight, setItemHeight, 0, 1024, "0",
+static const EtProp kListProps[] = {
+    ET_P_STR(EtListBox, EtType::String, "items", getItems, setItems, "", "rows separated by '|'"),
+    ET_P_INT(EtListBox, "selected", getSelected, setSelected, -1, 32767, "-1", "selected row, -1 for none"),
+    ET_P_INT(EtListBox, "itemHeight", getItemHeight, setItemHeight, 0, 1024, "0",
                "row height; 0 derives it from the font size"),
 };
 
-const ExUiClass ExUiListBox::klass = {
-    "ListBox", "ExUiListBox", &ExUiWidget::klass, kListProps, sizeof(kListProps) / sizeof(kListProps[0]),
-    ExUiEventBit(ExUiEvent::Change) | ExUiEventBit(ExUiEvent::Click), false,
-    [](ExWidget* p) -> ExUiWidget* { return ExUiListBox::create(p); },
+const EtClass EtListBox::klass = {
+    "ListBox", "EtListBox", &EtWidget::klass, kListProps, sizeof(kListProps) / sizeof(kListProps[0]),
+    EtEventBit(EtEvent::Change) | EtEventBit(EtEvent::Click), false,
+    [](ExWidget* p) -> EtWidget* { return EtListBox::create(p); },
     "scrollable list; drag to scroll; onClick value is the tapped row, onChange the new selection"
 };
 
-EXUI_DEFINE_CREATE(ExUiListBox)
+ET_DEFINE_CREATE(EtListBox)
 
-ExUiListBox::ExUiListBox() noexcept
+EtListBox::EtListBox() noexcept
     : selected(-1), itemHeight(0), scroll(0), pressY(0), pressScroll(0), dragging(false) {
     (void)setFlags(Ex_Selectable);
 }
 
-void ExUiListBox::setItems(const std::string& v) {
+void EtListBox::setItems(const std::string& v) {
     items = v;
     splitItems(items, list);
     scroll = std::min(scroll, maxScroll());
     changed();
 }
 
-void ExUiListBox::setSelected(int32 v) {
+void EtListBox::setSelected(int32 v) {
     selected = v;
     ensureVisible(v);
     changed();
 }
 
-std::string ExUiListBox::getItem(int32 index) const {
+std::string EtListBox::getItem(int32 index) const {
     return itemAt(list, index);
 }
 
-int32 ExUiListBox::rowHeight() const {
+int32 EtListBox::rowHeight() const {
     return (itemHeight > 0) ? itemHeight : std::max(8, static_cast<int32>(std::lround(fontPx() * 2.)));
 }
 
-int32 ExUiListBox::maxScroll() const {
+int32 EtListBox::maxScroll() const {
     const int32 view = area.h - 2 * borderWidth;
     return std::max(0, getItemCount() * rowHeight() - view);
 }
 
-void ExUiListBox::scrollTo(int32 y) {
+void EtListBox::scrollTo(int32 y) {
     const int32 v = std::max(0, std::min(maxScroll(), y));
     if (v != scroll) {
         scroll = v;
@@ -1013,7 +1013,7 @@ void ExUiListBox::scrollTo(int32 y) {
     }
 }
 
-void ExUiListBox::ensureVisible(int32 index) {
+void EtListBox::ensureVisible(int32 index) {
     if (index < 0 || index >= getItemCount() || area.h <= 0) {
         return;
     }
@@ -1027,8 +1027,8 @@ void ExUiListBox::ensureVisible(int32 index) {
     }
 }
 
-void ExUiListBox::paint(ExCairo& cr, const ExCairo::Rect& rc) {
-    const ExUiTheme& th = ExUiTheme::get();
+void EtListBox::paint(ExCairo& cr, const ExCairo::Rect& rc) {
+    const EtTheme& th = EtTheme::get();
     cr_t* c = cr.cr();
     const float64 rad = radius;
     const float64 bw = borderWidth;
@@ -1060,7 +1060,7 @@ void ExUiListBox::paint(ExCairo& cr, const ExCairo::Rect& rc) {
             cr_stroke(c);
         }
         drawText(cr, list[static_cast<size_t>(i)], ExCairo::Rect(row.x + 10., row.y, row.w - 20., row.h),
-                 ExUiAlignLeft, ExUiAlignMiddle, tc);
+                 EtAlignLeft, EtAlignMiddle, tc);
     }
     const int32 ms = maxScroll();
     if (ms > 0) { // scroll indicator
@@ -1075,7 +1075,7 @@ void ExUiListBox::paint(ExCairo& cr, const ExCairo::Rect& rc) {
     }
 }
 
-uint32 ExUiListBox::onInput(ExCbInfo* cbinfo) {
+uint32 EtListBox::onInput(ExCbInfo* cbinfo) {
     switch (cbinfo->type) {
         case Ex_CbButPress:
             pressY = localY(cbinfo);
@@ -1108,9 +1108,9 @@ uint32 ExUiListBox::onInput(ExCbInfo* cbinfo) {
                 if (idx != selected) {
                     selected = idx;
                     changed();
-                    emit(ExUiEvent::Change, idx);
+                    emit(EtEvent::Change, idx);
                 }
-                emit(ExUiEvent::Click, idx); // may close a combo popup: nothing after this
+                emit(EtEvent::Click, idx); // may close a combo popup: nothing after this
             }
             break;
         }
@@ -1120,62 +1120,62 @@ uint32 ExUiListBox::onInput(ExCbInfo* cbinfo) {
     return Ex_Continue;
 }
 
-// ExUiComboBox
+// EtComboBox
 //
-static const ExUiProp kComboProps[] = {
-    EXUI_P_STR(ExUiComboBox, ExUiType::String, "items", getItems, setItems, "", "choices separated by '|'"),
-    EXUI_P_INT(ExUiComboBox, "selected", getSelected, setSelected, -1, 32767, "-1", "selected choice, -1 for none"),
-    EXUI_P_STR(ExUiComboBox, ExUiType::String, "placeholder", getPlaceholder, setPlaceholder, "",
+static const EtProp kComboProps[] = {
+    ET_P_STR(EtComboBox, EtType::String, "items", getItems, setItems, "", "choices separated by '|'"),
+    ET_P_INT(EtComboBox, "selected", getSelected, setSelected, -1, 32767, "-1", "selected choice, -1 for none"),
+    ET_P_STR(EtComboBox, EtType::String, "placeholder", getPlaceholder, setPlaceholder, "",
                "text shown when nothing is selected"),
-    EXUI_P_INT(ExUiComboBox, "maxVisible", getMaxVisible, setMaxVisible, 1, 50, "6",
+    ET_P_INT(EtComboBox, "maxVisible", getMaxVisible, setMaxVisible, 1, 50, "6",
                "rows shown in the drop-down before it scrolls"),
 };
 
-const ExUiClass ExUiComboBox::klass = {
-    "ComboBox", "ExUiComboBox", &ExUiWidget::klass, kComboProps, sizeof(kComboProps) / sizeof(kComboProps[0]),
-    ExUiEventBit(ExUiEvent::Change), false,
-    [](ExWidget* p) -> ExUiWidget* { return ExUiComboBox::create(p); },
+const EtClass EtComboBox::klass = {
+    "ComboBox", "EtComboBox", &EtWidget::klass, kComboProps, sizeof(kComboProps) / sizeof(kComboProps[0]),
+    EtEventBit(EtEvent::Change), false,
+    [](ExWidget* p) -> EtWidget* { return EtComboBox::create(p); },
     "drop-down selector; onChange value is the new index"
 };
 
-EXUI_DEFINE_CREATE(ExUiComboBox)
+ET_DEFINE_CREATE(EtComboBox)
 
-ExUiComboBox::ExUiComboBox() noexcept : selected(-1), maxVisible(6), popup(nullptr) {
+EtComboBox::EtComboBox() noexcept : selected(-1), maxVisible(6), popup(nullptr) {
     (void)setFlags(Ex_Selectable | Ex_AutoHighlight);
-    addListener(this, &ExUiComboBox::onDestroyed, Ex_CbDestroyed);
+    addListener(this, &EtComboBox::onDestroyed, Ex_CbDestroyed);
 }
 
-void ExUiComboBox::setItems(const std::string& v) {
+void EtComboBox::setItems(const std::string& v) {
     items = v;
     splitItems(items, list);
     changed();
 }
 
-std::string ExUiComboBox::getItem(int32 index) const {
+std::string EtComboBox::getItem(int32 index) const {
     return itemAt(list, index);
 }
 
-void ExUiComboBox::open() {
+void EtComboBox::open() {
     if (popup != nullptr || list.empty() || getWindow() == nullptr || getFlags(Ex_Destroyed) != 0U) {
         return;
     }
-    // the popup covers the topmost ExUiWidget (the screen); find it and our offset in it
-    ExUiWidget* root = this;
+    // the popup covers the topmost EtWidget (the screen); find it and our offset in it
+    EtWidget* root = this;
     int32 x = 0;
     int32 y = 0;
-    for (ExWidget* w = this; w != nullptr && ExIsBase<ExUiWidget>(w); w = w->getParent()) {
-        root = static_cast<ExUiWidget*>(w);
+    for (ExWidget* w = this; w != nullptr && ExIsBase<EtWidget>(w); w = w->getParent()) {
+        root = static_cast<EtWidget*>(w);
         x += root->getX();
         y += root->getY();
     }
     x -= root->getX();
     y -= root->getY();
-    popup = ExUiComboPopup::create(this, root, x, y);
+    popup = EtComboPopup::create(this, root, x, y);
     changed();
 }
 
-void ExUiComboBox::close() {
-    ExUiComboPopup* p = popup;
+void EtComboBox::close() {
+    EtComboPopup* p = popup;
     if (p == nullptr) {
         return;
     }
@@ -1189,21 +1189,21 @@ void ExUiComboBox::close() {
     }
 }
 
-void ExUiComboBox::choose(int32 index) {
+void EtComboBox::choose(int32 index) {
     close();
     if (index != selected && index >= 0 && index < getItemCount()) {
         setSelected(index);
-        emit(ExUiEvent::Change, index);
+        emit(EtEvent::Change, index);
     }
 }
 
-uint32 ExUiComboBox::onDestroyed(ExUiComboBox* w, ExCbInfo* cbinfo) {
+uint32 EtComboBox::onDestroyed(EtComboBox* w, ExCbInfo* cbinfo) {
     close();
     return Ex_Continue;
 }
 
-void ExUiComboBox::paint(ExCairo& cr, const ExCairo::Rect& rc) {
-    const ExUiTheme& th = ExUiTheme::get();
+void EtComboBox::paint(ExCairo& cr, const ExCairo::Rect& rc) {
+    const EtTheme& th = EtTheme::get();
     cr_t* c = cr.cr();
     const float64 rad = (radius > 0) ? radius : th.radius;
     uint32 face = (bg != 0U) ? bg : th.surface;
@@ -1233,13 +1233,13 @@ void ExUiComboBox::paint(ExCairo& cr, const ExCairo::Rect& rc) {
     cr_stroke(c);
     const ExCairo::Rect tr(rc.x + 12., rc.y, rc.w - aw - 16., rc.h);
     if (selected >= 0 && selected < getItemCount()) {
-        drawText(cr, list[static_cast<size_t>(selected)], tr, ExUiAlignLeft, ExUiAlignMiddle, textColor());
+        drawText(cr, list[static_cast<size_t>(selected)], tr, EtAlignLeft, EtAlignMiddle, textColor());
     } else {
-        drawText(cr, placeholder, tr, ExUiAlignLeft, ExUiAlignMiddle, th.textDim);
+        drawText(cr, placeholder, tr, EtAlignLeft, EtAlignMiddle, th.textDim);
     }
 }
 
-uint32 ExUiComboBox::onInput(ExCbInfo* cbinfo) {
+uint32 EtComboBox::onInput(ExCbInfo* cbinfo) {
     if (cbinfo->type == Ex_CbActivate) {
         if (popup != nullptr) {
             close();
@@ -1250,20 +1250,20 @@ uint32 ExUiComboBox::onInput(ExCbInfo* cbinfo) {
     return Ex_Continue;
 }
 
-// ExUiComboPopup
+// EtComboPopup
 //
-ExUiComboPopup::ExUiComboPopup(ExUiComboBox* owner) noexcept : owner(owner), list(nullptr) {
+EtComboPopup::EtComboPopup(EtComboBox* owner) noexcept : owner(owner), list(nullptr) {
     (void)setFlags(Ex_Selectable);
-    addListener(this, &ExUiComboPopup::onDestroyed, Ex_CbDestroyed);
+    addListener(this, &EtComboPopup::onDestroyed, Ex_CbDestroyed);
 }
 
-ExUiComboPopup* ExUiComboPopup::create(ExUiComboBox* owner, ExUiWidget* root, int32 x, int32 y) {
-    ExUiComboPopup* p = new ExUiComboPopup(owner);
+EtComboPopup* EtComboPopup::create(EtComboBox* owner, EtWidget* root, int32 x, int32 y) {
+    EtComboPopup* p = new EtComboPopup(owner);
     (void)p->setFlags(Ex_FreeMemory);
     p->uiInit(root); // last child: drawn above everything else in the screen
     p->setGeometry(0, 0, root->getW(), root->getH());
 
-    const ExUiTheme& th = ExUiTheme::get();
+    const EtTheme& th = EtTheme::get();
     const int32 rh = std::max(24, owner->getH());
     const int32 rows = std::min(owner->getItemCount(), owner->getMaxVisible());
     const int32 lh = rows * rh + 2;
@@ -1271,7 +1271,7 @@ ExUiComboPopup* ExUiComboPopup::create(ExUiComboBox* owner, ExUiWidget* root, in
     if (ly + lh > root->getH() && y - 4 - lh >= 0) { // no room below: open upwards
         ly = y - 4 - lh;
     }
-    ExUiListBox* l = ExUiListBox::create(p);
+    EtListBox* l = EtListBox::create(p);
     l->setFont(owner->getFont());
     l->setFontSize(owner->getFontSize());
     l->setFg(owner->getFg());
@@ -1283,7 +1283,7 @@ ExUiComboPopup* ExUiComboPopup::create(ExUiComboBox* owner, ExUiWidget* root, in
     l->setItems(owner->getItems());
     l->setGeometry(x, ly, owner->getW(), lh);
     l->setSelected(owner->getSelected());
-    l->on(ExUiEvent::Click, [p](ExUiWidget&, int32 v) {
+    l->on(EtEvent::Click, [p](EtWidget&, int32 v) {
         if (p->owner != nullptr) {
             p->owner->choose(v);
         }
@@ -1292,7 +1292,7 @@ ExUiComboPopup* ExUiComboPopup::create(ExUiComboBox* owner, ExUiWidget* root, in
     return p;
 }
 
-uint32 ExUiComboPopup::onInput(ExCbInfo* cbinfo) {
+uint32 EtComboPopup::onInput(ExCbInfo* cbinfo) {
     if (cbinfo->type == Ex_CbActivate) { // tap outside the list
         if (owner != nullptr) {
             owner->close();
@@ -1303,8 +1303,8 @@ uint32 ExUiComboPopup::onInput(ExCbInfo* cbinfo) {
     return Ex_Continue;
 }
 
-uint32 ExUiComboPopup::onDestroyed(ExUiComboPopup* w, ExCbInfo* cbinfo) {
-    ExUiComboBox* o = owner;
+uint32 EtComboPopup::onDestroyed(EtComboPopup* w, ExCbInfo* cbinfo) {
+    EtComboBox* o = owner;
     owner = nullptr;
     if (o != nullptr && o->popup == this) {
         o->popup = nullptr;
@@ -1315,37 +1315,37 @@ uint32 ExUiComboPopup::onDestroyed(ExUiComboPopup* w, ExCbInfo* cbinfo) {
     return Ex_Continue;
 }
 
-// ExUiTabBar
+// EtTabBar
 //
-static const ExUiProp kTabProps[] = {
-    EXUI_P_STR(ExUiTabBar, ExUiType::String, "items", getItems, setItems, "", "tab captions separated by '|'"),
-    EXUI_P_INT(ExUiTabBar, "selected", getSelected, setSelected, -1, 32767, "0", "selected tab, -1 for none"),
+static const EtProp kTabProps[] = {
+    ET_P_STR(EtTabBar, EtType::String, "items", getItems, setItems, "", "tab captions separated by '|'"),
+    ET_P_INT(EtTabBar, "selected", getSelected, setSelected, -1, 32767, "0", "selected tab, -1 for none"),
 };
 
-const ExUiClass ExUiTabBar::klass = {
-    "TabBar", "ExUiTabBar", &ExUiWidget::klass, kTabProps, sizeof(kTabProps) / sizeof(kTabProps[0]),
-    ExUiEventBit(ExUiEvent::Change), false,
-    [](ExWidget* p) -> ExUiWidget* { return ExUiTabBar::create(p); },
+const EtClass EtTabBar::klass = {
+    "TabBar", "EtTabBar", &EtWidget::klass, kTabProps, sizeof(kTabProps) / sizeof(kTabProps[0]),
+    EtEventBit(EtEvent::Change), false,
+    [](ExWidget* p) -> EtWidget* { return EtTabBar::create(p); },
     "row of equal-width tabs (segmented control); onChange value is the new index"
 };
 
-EXUI_DEFINE_CREATE(ExUiTabBar)
+ET_DEFINE_CREATE(EtTabBar)
 
-ExUiTabBar::ExUiTabBar() noexcept : selected(0) {
+EtTabBar::EtTabBar() noexcept : selected(0) {
     (void)setFlags(Ex_Selectable | Ex_AutoHighlight);
 }
 
-void ExUiTabBar::setItems(const std::string& v) {
+void EtTabBar::setItems(const std::string& v) {
     items = v;
     splitItems(items, list);
     changed();
 }
 
-std::string ExUiTabBar::getItem(int32 index) const {
+std::string EtTabBar::getItem(int32 index) const {
     return itemAt(list, index);
 }
 
-int32 ExUiTabBar::tabAt(int32 x) const {
+int32 EtTabBar::tabAt(int32 x) const {
     const int32 n = getItemCount();
     if (n == 0 || area.w <= 0 || x < 0 || x >= area.w) {
         return -1;
@@ -1353,8 +1353,8 @@ int32 ExUiTabBar::tabAt(int32 x) const {
     return std::min(n - 1, x * n / area.w);
 }
 
-void ExUiTabBar::paint(ExCairo& cr, const ExCairo::Rect& rc) {
-    const ExUiTheme& th = ExUiTheme::get();
+void EtTabBar::paint(ExCairo& cr, const ExCairo::Rect& rc) {
+    const EtTheme& th = EtTheme::get();
     cr_t* c = cr.cr();
     const float64 rad = (radius > 0) ? radius : th.radius;
     fillRoundRect(c, rc, rad, (bg != 0U) ? bg : th.surface);
@@ -1381,42 +1381,42 @@ void ExUiTabBar::paint(ExCairo& cr, const ExCairo::Rect& rc) {
             cr_line_to(c, std::round(tr.x) + .5, tr.y + tr.h * .75);
             cr_stroke(c);
         }
-        drawText(cr, list[static_cast<size_t>(i)], tr, ExUiAlignCenter, ExUiAlignMiddle, tc);
+        drawText(cr, list[static_cast<size_t>(i)], tr, EtAlignCenter, EtAlignMiddle, tc);
     }
 }
 
-uint32 ExUiTabBar::onInput(ExCbInfo* cbinfo) {
+uint32 EtTabBar::onInput(ExCbInfo* cbinfo) {
     if (cbinfo->type == Ex_CbActivate) {
         const int32 i = tabAt(localX(cbinfo));
         if (i >= 0 && i != selected) {
             setSelected(i);
-            emit(ExUiEvent::Change, i);
+            emit(EtEvent::Change, i);
         }
     }
     return Ex_Continue;
 }
 
-// ExUiGauge
+// EtGauge
 //
-static const ExUiProp kGaugeProps[] = {
-    EXUI_P_INT(ExUiGauge, "min", getMin, setMin, -1000000, 1000000, "0", "minimum value"),
-    EXUI_P_INT(ExUiGauge, "max", getMax, setMax, -1000000, 1000000, "100", "maximum value"),
-    EXUI_P_INT(ExUiGauge, "value", getValue, setValue, -1000000, 1000000, "0", "current value"),
-    EXUI_P_INT(ExUiGauge, "thickness", getThickness, setThickness, 0, 512, "0",
+static const EtProp kGaugeProps[] = {
+    ET_P_INT(EtGauge, "min", getMin, setMin, -1000000, 1000000, "0", "minimum value"),
+    ET_P_INT(EtGauge, "max", getMax, setMax, -1000000, 1000000, "100", "maximum value"),
+    ET_P_INT(EtGauge, "value", getValue, setValue, -1000000, 1000000, "0", "current value"),
+    ET_P_INT(EtGauge, "thickness", getThickness, setThickness, 0, 512, "0",
                "arc width; 0 derives it from the size"),
-    EXUI_P_STR(ExUiGauge, ExUiType::String, "suffix", getSuffix, setSuffix, "", "unit shown after the value"),
+    ET_P_STR(EtGauge, EtType::String, "suffix", getSuffix, setSuffix, "", "unit shown after the value"),
 };
 
-const ExUiClass ExUiGauge::klass = {
-    "Gauge", "ExUiGauge", &ExUiWidget::klass, kGaugeProps, sizeof(kGaugeProps) / sizeof(kGaugeProps[0]),
-    0U, false, [](ExWidget* p) -> ExUiWidget* { return ExUiGauge::create(p); },
+const EtClass EtGauge::klass = {
+    "Gauge", "EtGauge", &EtWidget::klass, kGaugeProps, sizeof(kGaugeProps) / sizeof(kGaugeProps[0]),
+    0U, false, [](ExWidget* p) -> EtWidget* { return EtGauge::create(p); },
     "read-only arc gauge with the value in the center; fg colors the arc"
 };
 
-EXUI_DEFINE_CREATE(ExUiGauge)
+ET_DEFINE_CREATE(EtGauge)
 
-void ExUiGauge::paint(ExCairo& cr, const ExCairo::Rect& rc) {
-    const ExUiTheme& th = ExUiTheme::get();
+void EtGauge::paint(ExCairo& cr, const ExCairo::Rect& rc) {
+    const EtTheme& th = EtTheme::get();
     paintFrame(cr, rc);
     cr_t* c = cr.cr();
     const float64 size = std::min(rc.w, rc.h);
@@ -1445,26 +1445,26 @@ void ExUiGauge::paint(ExCairo& cr, const ExCairo::Rect& rc) {
     cr_set_line_cap(c, CR_LINE_CAP_BUTT);
     const float64 px = (fontSize > 0) ? fontSize : std::max(8., std::round(size * .22));
     const ExCairo::Rect tr(cx - r, cy - r, 2. * r, 2. * r);
-    drawText(cr, std::to_string(value) + suffix, tr, ExUiAlignCenter, ExUiAlignMiddle,
+    drawText(cr, std::to_string(value) + suffix, tr, EtAlignCenter, EtAlignMiddle,
              enabled ? th.text : th.textDim, px);
 }
 
 // registration
 //
-void exuiRegisterBuiltins() {
-    ExUiRegistry::add(&ExUiScreen::klass);
-    ExUiRegistry::add(&ExUiPanel::klass);
-    ExUiRegistry::add(&ExUiLabel::klass);
-    ExUiRegistry::add(&ExUiButton::klass);
-    ExUiRegistry::add(&ExUiImage::klass);
-    ExUiRegistry::add(&ExUiCheckBox::klass);
-    ExUiRegistry::add(&ExUiSwitch::klass);
-    ExUiRegistry::add(&ExUiSlider::klass);
-    ExUiRegistry::add(&ExUiProgressBar::klass);
-    ExUiRegistry::add(&ExUiRadioButton::klass);
-    ExUiRegistry::add(&ExUiSpinBox::klass);
-    ExUiRegistry::add(&ExUiListBox::klass);
-    ExUiRegistry::add(&ExUiComboBox::klass);
-    ExUiRegistry::add(&ExUiTabBar::klass);
-    ExUiRegistry::add(&ExUiGauge::klass);
+void etRegisterBuiltins() {
+    EtRegistry::add(&EtScreen::klass);
+    EtRegistry::add(&EtPanel::klass);
+    EtRegistry::add(&EtLabel::klass);
+    EtRegistry::add(&EtButton::klass);
+    EtRegistry::add(&EtImage::klass);
+    EtRegistry::add(&EtCheckBox::klass);
+    EtRegistry::add(&EtSwitch::klass);
+    EtRegistry::add(&EtSlider::klass);
+    EtRegistry::add(&EtProgressBar::klass);
+    EtRegistry::add(&EtRadioButton::klass);
+    EtRegistry::add(&EtSpinBox::klass);
+    EtRegistry::add(&EtListBox::klass);
+    EtRegistry::add(&EtComboBox::klass);
+    EtRegistry::add(&EtTabBar::klass);
+    EtRegistry::add(&EtGauge::klass);
 }

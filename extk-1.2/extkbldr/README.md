@@ -2,7 +2,7 @@
 
 위젯 팔레트에서 GUI 요소를 골라 화면에 배치하고, 속성을 편집하고, 콜백을 연결한 뒤
 C++ 코드를 생성하는 GUI 앱 빌더입니다. 같은 문서(XML)를 명령줄에서 검증하고 렌더링하고 코드로 만들 수도 있습니다.
-위젯과 프로퍼티 리플렉션은 `libexui` 라이브러리에 있습니다.
+위젯과 프로퍼티 리플렉션은 `libextk` 라이브러리에 있습니다.
 
 ![extkbldr GUI 빌더](doc/editor.png)
 
@@ -12,7 +12,7 @@ ui/demo.xml ──check──▶ 오류/경고 (파일:줄)
             ──preview─▶ X11 창, 저장하면 자동 재로드
             ──render──▶ PNG (헤드리스, CI용)
             ──gen─────▶ demo_ui.h/.cpp (생성) + demo.h/.cpp (사용자 코드)
-앱 실행 중 ──ExUiDoc::load()──▶ 재컴파일 없이 XML을 직접 로드
+앱 실행 중 ──EtDoc::load()──▶ 재컴파일 없이 XML을 직접 로드
 ```
 
 ## 빌드
@@ -24,12 +24,12 @@ make -j$(nproc)                     # 프레임버퍼 빌드: GUI 빌더와 prev
 make -C extkbldr CONF_X11=y test  # 회귀 테스트
 ```
 
-산출물은 `out/extkbldr_x11_x64.bin`, `out/libexui_x11_x64.a`입니다.
+산출물은 `out/extkbldr_x11_x64.bin`, `out/libextk_x11_x64.a`입니다.
 
 ### Windows (Visual Studio)
 
 `build-vs2026/extk-1.2-vs2026.sln`을 열고 `extkbldr` 프로젝트를 빌드합니다(x64 Debug/Release).
-`libexui`(정적 라이브러리)와 `extkbldr`(콘솔 앱) 프로젝트가 솔루션에 들어 있고, libex2·cairo 등 기존 라이브러리 프로젝트에 의존합니다.
+`libextk`(정적 라이브러리)와 `extkbldr`(콘솔 앱) 프로젝트가 솔루션에 들어 있고, libex2·cairo 등 기존 라이브러리 프로젝트에 의존합니다.
 
 ```bat
 build-vs2026\extkbldr\x64\Debug\extkbldr.exe extkbldr\ui\demo.xml
@@ -38,12 +38,12 @@ build-vs2026\extkbldr\x64\Debug\extkbldr.exe extkbldr\ui\demo.xml
 - 같은 소스를 조건 컴파일합니다. 플랫폼별 파일은 아래 표와 같고, 해당하지 않는 플랫폼에서는 빈 파일로 컴파일되므로 Makefile과 프로젝트 모두 전체 파일을 그대로 나열합니다.
 - 컴파일 옵션: `/utf-8`(소스의 한글 문자열), C++17, `WIN32` 정의.
 - Windows에서 GUI 빌더, check, render, gen, classes를 쓸 수 있습니다. `preview`는 X11 전용이므로 빌더의 테스트 모드를 쓰세요.
-- 코드 생성은 `.mk`를 만들지 않습니다. 생성된 `<이름>_ui.cpp`, `<이름>.cpp`, `<이름>_main.cpp`를 Visual Studio 프로젝트에 추가하고 `libexui.lib`, `libex2.lib` 및 cairo 관련 라이브러리를 링크합니다(`extkbldr.vcxproj` 참고).
+- 코드 생성은 `.mk`를 만들지 않습니다. 생성된 `<이름>_ui.cpp`, `<이름>.cpp`, `<이름>_main.cpp`를 Visual Studio 프로젝트에 추가하고 `libextk.lib`, `libex2.lib` 및 cairo 관련 라이브러리를 링크합니다(`extkbldr.vcxproj` 참고).
 
 | 기능 | Linux (X11) | Linux (프레임버퍼) | Windows |
 |---|---|---|---|
-| 창, 입력 (`ExUiHost`) | `exuihost_x11.cpp` (XIM 한글 입력) | `exuihost_none.cpp` (Headless만) | `exuihost_w32.cpp` (IME 한글 입력, WM_CHAR) |
-| 파일/경로/프로세스 (`exuiplat.h`) | `exuiplat_posix.cpp` | `exuiplat_posix.cpp` | `exuiplat_w32.cpp` |
+| 창, 입력 (`EtHost`) | `ethost_x11.cpp` (XIM 한글 입력) | `ethost_none.cpp` (Headless만) | `ethost_w32.cpp` (IME 한글 입력, WM_CHAR) |
+| 파일/경로/프로세스 (`etplat.h`) | `etplat_posix.cpp` | `etplat_posix.cpp` | `etplat_w32.cpp` |
 | 파일 대화상자 (`filedlg.h`) | `filedlg_posix.cpp` (zenity/kdialog) | 없음(경로 입력란) | `filedlg_w32.cpp` (공용 파일 대화상자) |
 | preview | `preview.cpp` | 안내 메시지 | 안내 메시지 |
 
@@ -102,7 +102,7 @@ out/extkbldr_x11_x64.bin extkbldr/ui/demo.xml   # 기존 문서 열기 (없는 �
 |---|---|---|
 | `<이름>_ui.h/.cpp` | 위젯 멤버, `build()`, 빈 가상 핸들러 | 항상 덮어씀 |
 | `<이름>.h/.cpp` | 핸들러 override (사용자 코드) | 덮어쓰지 않음. 그 사이 새로 추가한 콜백만 선언과 빈 함수로 덧붙임 |
-| `<이름>_main.cpp` | `main()`: `ExUiHost` 창을 열고 UI를 만든 뒤 실행 | 없을 때만 생성 |
+| `<이름>_main.cpp` | `main()`: `EtHost` 창을 열고 UI를 만든 뒤 실행 | 없을 때만 생성 |
 | `<이름>.mk` | 빌드 파일 | 없을 때만 생성 |
 
 ```sh
@@ -155,7 +155,7 @@ preview 조작:
 - **루트 요소:** 반드시 `<Screen w h>`이어야 합니다.
 - **좌표:** 부모 기준 절대 좌표(`x y w h`)입니다. 레이아웃 엔진은 아직 없습니다.
 - **리소스:** `<Resources>`는 `<Screen>` 바로 아래에만 둘 수 있습니다. 파일 경로는 문서 위치를 기준으로 합니다.
-  - 폰트가 하나도 없으면 다음 순서로 기본 폰트를 찾습니다: `EXUI_FONT` 환경 변수 → `<문서>/font/NanumGothic.ttf` → 시스템 폰트.
+  - 폰트가 하나도 없으면 다음 순서로 기본 폰트를 찾습니다: `ET_FONT` 환경 변수 → `<문서>/font/NanumGothic.ttf` → 시스템 폰트.
 - **색:** `#RGB`, `#RRGGBB`, `#RRGGBBAA` 형식이나 이름(`white`, `transparent` 등)을 씁니다.
 - **id:** C++ 식별자여야 합니다(예약어 불가). 생성 코드에서 멤버 이름이 됩니다. id가 없는 위젯은 `label1` 같은 지역 변수가 됩니다.
 - **이벤트:** `onClick`, `onChange`, `onPress`, `onRelease` 속성으로 핸들러 이름(C++ 식별자)을 지정합니다. 위젯마다 지원하는 이벤트는 [WIDGETS.md](WIDGETS.md)에 있습니다.
@@ -195,43 +195,43 @@ Demo ui;
 ui.build(window, resDir);           // resDir: 문서가 있던 디렉터리(리소스 경로의 기준)
 ui.sldBright->setValue(50);         // 멤버로 바로 접근
 
-void Demo::applyClicked(ExUiWidget& sender, int32 value) {
+void Demo::applyClicked(EtWidget& sender, int32 value) {
     prgDownload->setValue(0);       // 핸들러 구현은 demo.cpp에 (멤버 직접 사용)
 }
 ```
 
-컴파일하려면 `-I libexui -I libex2`를 추가하고 `libexui*.a`, `libex2*.a`를 링크합니다.
+컴파일하려면 `-I libextk -I libex2`를 추가하고 `libextk*.a`, `libex2*.a`를 링크합니다.
 실제 예시는 [test/gen_main.cpp](test/gen_main.cpp)에 있습니다.
 런타임 로드와 위젯 입력 처리 예시는 [test/widgets_main.cpp](test/widgets_main.cpp)에 있습니다.
 
 ## 런타임 로드 (코드 생성 없이)
 
 ```cpp
-ExUiDoc doc;
+EtDoc doc;
 if (!doc.load("ui/demo.xml", window)) {
     fputs(doc.report().c_str(), stderr);
 }
-doc.bind("applyClicked", [](ExUiWidget& w, int32 v) { /* ... */ });
-doc.get<ExUiSlider>("sldBright")->setValue(50);
+doc.bind("applyClicked", [](EtWidget& w, int32 v) { /* ... */ });
+doc.get<EtSlider>("sldBright")->setValue(50);
 ```
 
 ## 위젯 추가
 
-1. `ExUiWidget`를 상속하고 `EXUI_DECLARE_CLASS(MyWidget)`를 선언합니다.
+1. `EtWidget`를 상속하고 `ET_DECLARE_CLASS(MyWidget)`를 선언합니다.
 2. `paint()`를 구현하고, 입력이 필요하면 `onInput()`도 구현합니다.
-3. `ExUiProp` 테이블을 만듭니다. [exuiwidget.cpp](../libexui/exuiwidget.cpp)의 `EXUI_P_*` 매크로를 참고하세요.
-4. `const ExUiClass MyWidget::klass`를 정의합니다.
-5. `main()`에서 `ExUiRegistry::add(&MyWidget::klass)`를 호출합니다.
+3. `EtProp` 테이블을 만듭니다. [etwidget.cpp](../libextk/etwidget.cpp)의 `ET_P_*` 매크로를 참고하세요.
+4. `const EtClass MyWidget::klass`를 정의합니다.
+5. `main()`에서 `EtRegistry::add(&MyWidget::klass)`를 호출합니다.
 
 이렇게 하면 check, preview, render, gen, classes가 새 위젯을 자동으로 인식합니다.
 
 ## 현재 제약
 
 - **레이아웃:** 절대 좌표만 지원합니다(앵커, flex 없음).
-- **스타일:** 위젯별 색과 테마(`ExUiTheme`)만 있습니다. 스타일 클래스나 상태별 스타일은 없습니다.
-- **입력:** libexui에는 텍스트 입력 위젯과 키보드 포커스 이동이 없습니다. 키 입력은 `ExUiHost::onKey`로 앱에 전달됩니다. 빌더의 입력란은 빌더 내부 위젯입니다.
+- **스타일:** 위젯별 색과 테마(`EtTheme`)만 있습니다. 스타일 클래스나 상태별 스타일은 없습니다.
+- **입력:** libextk에는 텍스트 입력 위젯과 키보드 포커스 이동이 없습니다. 키 입력은 `EtHost::onKey`로 앱에 전달됩니다. 빌더의 입력란은 빌더 내부 위젯입니다.
 - **enabled 상속:** 컨테이너에 `enabled="false"`를 주면 자식 위젯의 입력은 막히지만, 자식은 흐리게 표시되지 않습니다.
 - **GUI 빌더:** 한 번에 위젯 하나만 선택할 수 있습니다. 드래그로 다른 컨테이너에 옮기는(부모 변경) 기능과 리소스(`<Resources>`) 편집 화면은 아직 없습니다. 리소스는 XML에서 추가합니다.
-- **생성된 앱:** `ExUiHost`는 X11과 Windows를 지원합니다. 프레임버퍼 대상에서는 `main()`을 직접 작성해야 합니다.
+- **생성된 앱:** `EtHost`는 X11과 Windows를 지원합니다. 프레임버퍼 대상에서는 `main()`을 직접 작성해야 합니다.
 - **Windows 빌드:** 이 저장소의 Linux 환경에는 Windows 컴파일러가 없어 Windows 쪽 코드는 Visual Studio에서 아직 컴파일·실행 검증을 하지 못했습니다.
 - **Image 위젯:** `radius`를 지정해도 이미지 자체는 둥근 모서리로 잘리지 않습니다.

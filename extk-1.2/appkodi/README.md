@@ -1,6 +1,6 @@
 # appkodi: extk 미디어 센터
 
-리눅스 미디어 센터 [Kodi](https://kodi.tv)의 구조를 참고해 `libex2`와 `libexui`로 만든 10-foot UI 미디어 플레이어입니다.
+리눅스 미디어 센터 [Kodi](https://kodi.tv)의 구조를 참고해 `libex2`와 `libextk`로 만든 10-foot UI 미디어 플레이어입니다.
 TV 리모컨처럼 키보드만으로 조작할 수 있고, 마우스도 지원합니다.
 
 ![홈 화면](doc/home.png)
@@ -15,7 +15,7 @@ TV 리모컨처럼 키보드만으로 조작할 수 있고, 마우스도 지원�
 
 | Kodi | appkodi |
 |---|---|
-| 스킨 XML (`Home.xml`, `MyMusicNav.xml` …) | `skin/*.xml`: libexui UI 문서. 실행 중 `ExUiDoc`으로 로드하므로 재컴파일 없이 스킨을 바꿀 수 있습니다 |
+| 스킨 XML (`Home.xml`, `MyMusicNav.xml` …) | `skin/*.xml`: libextk UI 문서. 실행 중 `EtDoc`으로 로드하므로 재컴파일 없이 스킨을 바꿀 수 있습니다 |
 | 윈도우 매니저 (윈도우 ID, 뒤로 가기 스택) | `App`: `activate()` / `back()` 스택, 전역 키 맵, 알림(토스트) |
 | 홈 메뉴 + 최근 추가 위젯 | `HomeWindow`: 동영상/음악/사진/파일/설정/종료, 최근 추가된 미디어, 시계, 재생 중 바 |
 | 파일 모드 미디어 창, 소스 (`sources.xml`) | `MediaWindow`: 소스 → 폴더 → 파일, 종류별 필터, 이름/날짜/크기 정렬, 커버 아트 |
@@ -28,7 +28,7 @@ TV 리모컨처럼 키보드만으로 조작할 수 있고, 마우스도 지원�
 
 ```sh
 cd extk-1.2
-make CONF_X11=y -j$(nproc)               # libex2 → libexui → appkodi (X11 창)
+make CONF_X11=y -j$(nproc)               # libex2 → libextk → appkodi (X11 창)
 out/appkodi_x11_x64.bin                   # 스킨은 실행 파일 기준 ../appkodi/skin 에서 찾습니다
 
 make -C appkodi CONF_X11=y test           # 샘플 미디어 생성 → 전 화면 스냅샷 → 키 입력 자가 테스트
@@ -41,7 +41,7 @@ appkodi [--skin DIR] [--config FILE] [--snapshot DIR]
   --snapshot DIR   디스플레이 없이 모든 화면을 DIR/*.png로 렌더링하고 종료 (재생 프로세스는 실행하지 않음)
 ```
 
-- 프레임버퍼 빌드(`make`)에서는 `ExUiHost`에 디스플레이 백엔드가 없으므로 `--snapshot`만 동작합니다.
+- 프레임버퍼 빌드(`make`)에서는 `EtHost`에 디스플레이 백엔드가 없으므로 `--snapshot`만 동작합니다.
 - 스킨의 폰트는 `../../appdemo/res/font/`(NanumGothic)를 상대 경로로 참조합니다. 스킨 디렉터리를 옮길 때는 폰트 경로도 함께 고칩니다.
 
 ## 조작 (Kodi 기본 키맵 기준)
@@ -91,7 +91,7 @@ source.pictures=~/Pictures
 
 | 파일 | 내용 |
 |---|---|
-| `src/main.cpp` | 인자 처리, `ExUiHost` 창, 입력 콜백 연결 |
+| `src/main.cpp` | 인자 처리, `EtHost` 창, 입력 콜백 연결 |
 | `src/gui.h/.cpp` | `GuiWindow`(스킨 로드, 핸들러 바인딩), `App`(윈도우 스택, 키 맵, 토스트, 동적 이미지, 스냅샷), 텍스트 말줄임 등 공용 헬퍼 |
 | `src/windows.h/.cpp` | 홈, 미디어, 재생 화면, 슬라이드쇼, 설정 윈도우 |
 | `src/player.h/.cpp` | 외부 플레이어 프로세스 관리, 재생 목록, 반복/셔플 |
@@ -104,7 +104,7 @@ source.pictures=~/Pictures
 
 ### 스킨 편집
 
-스킨은 일반 libexui 문서이므로 extkbldr로 바로 편집할 수 있습니다.
+스킨은 일반 libextk 문서이므로 extkbldr로 바로 편집할 수 있습니다.
 
 ```sh
 out/extkbldr_x11_x64.bin appkodi/skin/media.xml          # GUI 빌더
@@ -114,7 +114,7 @@ out/extkbldr_x11_x64.bin check appkodi/skin/*.xml        # 검증
 
 appkodi는 코드에서 쓰는 위젯 id와 핸들러 이름(`lstMenu`, `menuClicked` 등)이 스킨에 없으면 시작할 때 누락 목록을 출력하고 종료합니다. 위치, 크기, 색, 글꼴, 문구는 자유롭게 바꿀 수 있습니다.
 
-`ExUiDoc::build()`는 문서마다 공유 리소스(`ExUiRes`)를 다시 읽으므로 모든 스킨 문서에 같은 폰트를 선언합니다.
+`EtDoc::build()`는 문서마다 공유 리소스(`EtRes`)를 다시 읽으므로 모든 스킨 문서에 같은 폰트를 선언합니다.
 썸네일, 커버, 슬라이드 이미지(`thumb`, `cover`, `slide`)는 문서를 모두 로드한 뒤 appkodi가 등록합니다.
 
 ## 재생 방식과 제약

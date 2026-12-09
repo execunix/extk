@@ -20,7 +20,7 @@ GuiWindow::GuiWindow(App& a, WinId id, const char* skinFile) noexcept
 }
 
 bool GuiWindow::load(const std::string& skinDir, ExWidget* parent, std::string& report) {
-    const std::string path = exuiJoinPath(skinDir, skin);
+    const std::string path = etJoinPath(skinDir, skin);
     const bool ok = doc.load(path, parent);
     report = doc.report();
     if (!ok) {
@@ -41,7 +41,7 @@ bool GuiWindow::isShown() const {
     return doc.screen() != nullptr && doc.screen()->getVisible();
 }
 
-void GuiWindow::bind(const char* handler, ExUiWidget::Handler fn) {
+void GuiWindow::bind(const char* handler, EtWidget::Handler fn) {
     if (doc.bind(handler, std::move(fn)) == 0) {
         missing.push_back(std::string("handler ") + handler);
     }
@@ -76,17 +76,17 @@ size_t prevCodepoint(const std::string& s, size_t end) {
 
 } // namespace
 
-std::string fit(const ExUiWidget* w, const std::string& text, int32 width) {
+std::string fit(const EtWidget* w, const std::string& text, int32 width) {
     if (width <= 0) {
         width = w->getW() - 2 * w->getBorderWidth();
     }
-    cr_font_face_t* face = ExUiRes::get().font(w->getFont());
+    cr_font_face_t* face = EtRes::get().font(w->getFont());
     if (face == nullptr || width <= 0 || text.empty()) {
         return text;
     }
     cr_t* cr = measureContext();
     cr_set_font_face(cr, face);
-    cr_set_font_size(cr, static_cast<float64>((w->getFontSize() > 0) ? w->getFontSize() : ExUiTheme::get().fontSize));
+    cr_set_font_size(cr, static_cast<float64>((w->getFontSize() > 0) ? w->getFontSize() : EtTheme::get().fontSize));
     cr_text_extents_t te;
     cr_text_extents(cr, text.c_str(), &te);
     if (te.x_advance <= width) {
@@ -105,7 +105,7 @@ std::string fit(const ExUiWidget* w, const std::string& text, int32 width) {
     return ell;
 }
 
-std::string items(const ExUiListBox* list, const std::vector<std::string>& rows) {
+std::string items(const EtListBox* list, const std::vector<std::string>& rows) {
     const int32 width = list->getW() - 2 * list->getBorderWidth() - 28; // row padding + scroll bar
     std::string out;
     for (size_t i = 0; i < rows.size(); ++i) {
@@ -119,14 +119,14 @@ std::string items(const ExUiListBox* list, const std::vector<std::string>& rows)
     return out;
 }
 
-void setText(ExUiLabel* label, const std::string& text) {
+void setText(EtLabel* label, const std::string& text) {
     const std::string t = fit(label, text);
     if (label->getText() != t) {
         label->setText(t);
     }
 }
 
-bool listKey(ExUiListBox* list, const ExUiKey& key) {
+bool listKey(EtListBox* list, const EtKey& key) {
     const int32 n = list->getItemCount();
     if (n <= 0) {
         return false;
@@ -135,22 +135,22 @@ bool listKey(ExUiListBox* list, const ExUiKey& key) {
     const int32 page = std::max(1, list->getH() / rh - 1);
     int32 sel = list->getSelected();
     switch (key.code) {
-        case ExUiKeyCode::Up: sel = (sel <= 0) ? n - 1 : sel - 1; break; // wraps like Kodi lists
-        case ExUiKeyCode::Down: sel = (sel < 0 || sel >= n - 1) ? 0 : sel + 1; break;
-        case ExUiKeyCode::PageUp: sel = std::max(0, sel - page); break;
-        case ExUiKeyCode::PageDown: sel = std::min(n - 1, sel + page); break;
-        case ExUiKeyCode::Home: sel = 0; break;
-        case ExUiKeyCode::End: sel = n - 1; break;
+        case EtKeyCode::Up: sel = (sel <= 0) ? n - 1 : sel - 1; break; // wraps like Kodi lists
+        case EtKeyCode::Down: sel = (sel < 0 || sel >= n - 1) ? 0 : sel + 1; break;
+        case EtKeyCode::PageUp: sel = std::max(0, sel - page); break;
+        case EtKeyCode::PageDown: sel = std::min(n - 1, sel + page); break;
+        case EtKeyCode::Home: sel = 0; break;
+        case EtKeyCode::End: sel = n - 1; break;
         default: return false;
     }
     if (sel != list->getSelected()) {
         list->setSelected(sel);
-        list->emit(ExUiEvent::Change, sel);
+        list->emit(EtEvent::Change, sel);
     }
     return true;
 }
 
-void listWheel(ExUiListBox* list, int32 rows) {
+void listWheel(EtListBox* list, int32 rows) {
     list->scrollTo(list->getScroll() + rows * std::max(1, list->getItemHeight()));
 }
 
@@ -175,8 +175,8 @@ const char* entryGlyph(EntryType t) {
     }
 }
 
-bool isKey(const ExUiKey& key, char c) {
-    if (key.code != ExUiKeyCode::Char || (key.mods & (ExUiModCtrl | ExUiModAlt)) != 0U) {
+bool isKey(const EtKey& key, char c) {
+    if (key.code != EtKeyCode::Char || (key.mods & (EtModCtrl | EtModAlt)) != 0U) {
         return false;
     }
     if (!key.text.empty()) {
@@ -189,7 +189,7 @@ bool isKey(const ExUiKey& key, char c) {
 
 // App
 //
-App::App(ExUiHost& h) noexcept
+App::App(EtHost& h) noexcept
     : host(h), toast(nullptr), toastTitle(nullptr), toastMsg(nullptr) {
 }
 
@@ -217,7 +217,7 @@ bool App::init(const std::string& dir, const std::string& configFile, bool dryRu
     }
 
     // Kodi Estuary-like theme: dark blue surfaces, light blue accent
-    ExUiTheme& th = ExUiTheme::get();
+    EtTheme& th = EtTheme::get();
     th.text = 0xFFF2F5F8U;
     th.textDim = 0xFF5D6B78U;
     th.accent = 0xFF12A0D7U;
@@ -234,7 +234,7 @@ bool App::init(const std::string& dir, const std::string& configFile, bool dryRu
     windows[static_cast<int>(WinId::Slideshow)].reset(new SlideshowWindow(*this));
     windows[static_cast<int>(WinId::Settings)].reset(new SettingsWindow(*this));
 
-    // Each document reloads the shared resources (ExUiDoc::build clears ExUiRes), so every
+    // Each document reloads the shared resources (EtDoc::build clears EtRes), so every
     // skin file declares the same fonts; dynamic images are registered after this loop.
     ExWindow* win = host.window();
     for (auto& w : windows) {
@@ -256,18 +256,18 @@ bool App::init(const std::string& dir, const std::string& configFile, bool dryRu
     }
 
     // notification toast, above every window (Kodi: top right)
-    toast = ExUiPanel::create(win);
+    toast = EtPanel::create(win);
     const int32 screenW = windows[static_cast<int>(WinId::Home)]->doc.screen()->getW();
     toast->setGeometry(screenW - 440, 24, 416, 84);
     toast->setBg(0xF01C2A37U);
     toast->setBorderColor(0xFF12A0D7U);
     toast->setBorderWidth(2);
     toast->setRadius(10);
-    toastTitle = ExUiLabel::create(toast);
+    toastTitle = EtLabel::create(toast);
     toastTitle->setGeometry(20, 10, 376, 34);
     toastTitle->setFont("bold");
     toastTitle->setFontSize(18);
-    toastMsg = ExUiLabel::create(toast);
+    toastMsg = EtLabel::create(toast);
     toastMsg->setGeometry(20, 44, 376, 28);
     toastMsg->setFontSize(15);
     toastMsg->setFg(0xFFA9B8C6U);
@@ -331,17 +331,17 @@ void App::quit() {
     host.quit(0);
 }
 
-bool App::onKey(const ExUiKey& key) {
+bool App::onKey(const EtKey& key) {
     GuiWindow* w = windows[static_cast<int>(active())].get();
     if (w->onKey(key)) {
         return true;
     }
     // global key map (Kodi keyboard.xml defaults)
-    if (key.code == ExUiKeyCode::Escape || key.code == ExUiKeyCode::BackSpace) {
+    if (key.code == EtKeyCode::Escape || key.code == EtKeyCode::BackSpace) {
         back();
         return true;
     }
-    if (key.code == ExUiKeyCode::Tab) { // Kodi: fullscreen/visualisation of what plays
+    if (key.code == EtKeyCode::Tab) { // Kodi: fullscreen/visualisation of what plays
         if (player.active() || !player.playlist().empty()) {
             activate(WinId::NowPlaying);
         }
@@ -451,7 +451,7 @@ bool App::setImage(const std::string& id, const std::string& file) {
         return false;
     }
     std::string err;
-    if (!ExUiRes::get().loadImage(id, file, err)) {
+    if (!EtRes::get().loadImage(id, file, err)) {
         imageFiles[id].clear();
         return false;
     }
@@ -486,7 +486,7 @@ bool App::snapshot(const std::string& dir, std::string& err) {
         s.prepare();
         toastTimer.stop();
         toast->setVisible(false); // notifications of the previous step
-        const std::string path = exuiJoinPath(dir, s.file);
+        const std::string path = etJoinPath(dir, s.file);
         if (!render(path)) {
             err = "cannot write " + path;
             return false;
