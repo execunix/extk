@@ -8,7 +8,7 @@ C.H Park <execunix@gmail.com>
 
 Welcome to Rectangles and Callbacks World.
 
-extk is a lightweight C++ GUI toolkit that runs from the same code on embedded Linux boards and on Windows. The screen is a tree of rectangular widgets, and behavior is expressed as callbacks. It consists of the core library **libex2** and the example program **appdemo**.
+extk is a lightweight C++ GUI toolkit for embedded Linux and Windows. Screens are trees of rectangular widgets, and callbacks define behavior. **libex2** provides windows, rendering and the event loop. **libextk** adds standard widgets and XML UI documents, and **extkbldr** edits those documents and generates C++.
 
 ![appdemo main window](extk-1.2/doc/images/appdemo-01-main.jpg)
 
@@ -20,6 +20,7 @@ extk is a lightweight C++ GUI toolkit that runs from the same code on embedded L
 - **Per-thread event loops (`ExWatch`)**: each thread runs its own timers, fd/HANDLE watches and message processing, with the same API on Windows and Linux.
 - **Multiple output targets**: X11 windows, the Linux framebuffer (`/dev/fb0`), and Win32 windows.
 - **Cross compilation**: toolchain settings for i.MX6/8/9 (Yocto), Zynq (PetaLinux) and Raspberry Pi 4/5 are included.
+- **XML UI and builder**: Load a screen at runtime or generate C++ from it. Project XML links a startup screen to in-window modal dialogs. On Linux X11, the builder can compile the generated app and launch it separately.
 
 ## Screenshots
 
@@ -39,11 +40,14 @@ extk-1.2/
 ├── libex2/          # GUI library (widgets, windows, callbacks, renderer, event loop, images, cairo wrapper)
 │   ├── target-ar/   #   static library build
 │   └── target-so/   #   shared library build
+├── libextk/         # standard widgets, XML screens and projects, desktop host
+├── extkbldr/        # UI builder, command-line tools, examples and regression tests
 ├── appdemo/         # example program (src/, res/ fonts and images)
+├── appkodi/         # media center example
 ├── mkcore/          # shared build settings (config.mk, depend.mk)
 ├── doc/             # documents (HTML, Korean)
 ├── build-vs2026/    # Visual Studio projects for Windows
-└── Makefile         # builds libex2, then appdemo
+└── Makefile         # build dependencies for the libraries and applications
 ```
 
 ## Build (Linux)
@@ -55,7 +59,7 @@ sudo apt install build-essential libx11-dev libcairo2-dev libpixman-1-dev \
     libfreetype-dev libfontconfig1-dev libpng-dev libjpeg-dev zlib1g-dev libgtk-3-dev
 ```
 
-The default build settings are `CONF_SDK=` (host compiler) and `CONF_X11=y` (X11 output).
+Omit `CONF_SDK` to use the host compiler. Set `CONF_X11=y` for X11 output.
 
 ```sh
 cd extk-1.2
@@ -70,9 +74,11 @@ The outputs are placed in `extk-1.2/out/`.
 |---|---|
 | `out/libex2_x11_x64.a` | libex2 static library |
 | `out/libex2_x11_x64.so` | libex2 shared library |
+| `out/libextk_x11_x64.a` | libextk static library |
+| `out/extkbldr_x11_x64.bin` | GUI builder and command-line tools |
 | `out/appdemo_x11_x64.bin` | appdemo executable |
 
-- Without `CONF_X11`, you get a framebuffer (`_fb0`) build.
+- Without `CONF_X11`, you get a framebuffer (`_fb0`) build. The lower-level `libex2` path can draw directly to the framebuffer, but `libextk`'s `EtHost` only supports headless mode in this configuration. extkbldr can still validate documents, render PNGs and generate code without a window.
 - Use `CONF_SDK=MX6|MX8|MX9|ZYNQ|RPI4|RPI5` to cross compile.
 
 On Windows, open `extk-1.2/build-vs2026/extk-1.2-vs2026.sln` in Visual Studio.
@@ -95,9 +101,22 @@ cd extk-1.2/appdemo
 | `btns1-5` | Turn redrawn-region outlines on/off |
 | Terminal input or `echo halt > /tmp/app.fifo` | Runtime commands (`halt`, `enum`, `dp <n>`) |
 
+### Building and running an XML project
+
+After building for Linux X11, run the following from the repository root. You can also open the project in the builder and choose **Build → Build and Run** (`빌드 → 빌드 및 실행`). `Ctrl+T` tests inside the builder without compiling the app.
+
+```sh
+cd extk-1.2
+out/extkbldr_x11_x64.bin build-run extkbldr/ui/settings-project/settings-demo.xml -o out/settings-demo
+```
+
+Add `--build-only` to compile without a display. See the [extkbldr guide](extk-1.2/extkbldr/README.md#빌드-및-실행-linux-x11) for output paths, logs and how regeneration preserves user code.
+
 ## Test results
 
-Verified on 2026-12-08 with a clean build and a run using the default build settings.
+On 2026-12-09, both configurations built on x86-64 Linux and passed `make -C extkbldr CONF_X11=y test` (X11) and `make -C extkbldr CONF_X11=n test` (framebuffer). The X11 verification also covered `make -C extkbldr CONF_X11=y test-x11` and building and running the settings example on an X11 desktop. This verification did not cover direct framebuffer output or Windows execution.
+
+The following table records the clean build and X11 run of appdemo on 2026-12-08.
 
 | Item | Result |
 |---|---|
@@ -113,6 +132,9 @@ The documents in `extk-1.2/doc/` are also published on the blog (in Korean).
 
 | Document | Contents |
 |---|---|
+| [libextk guide](extk-1.2/libextk/README.md) | Standard widgets, runtime XML loading, project API and a first-screen example |
+| [extkbldr guide](extk-1.2/extkbldr/README.md) · [widget reference](extk-1.2/extkbldr/WIDGETS.md) | Visual editing, code generation, build and run, and widget properties and events |
+| [Embedded GUI toolkit comparison](EMBEDDED_GUI_TOOLKITS.md) | extk, LVGL, MiniGUI and Qt for MCUs compared by design and deployment workflow |
 | [libex2 API reference](http://www.execunix.net/2026/12/libex2-api-extk-12.html) | App skeleton, widgets, windows, callbacks, timers, event loop, drawing API |
 | [appdemo guide](http://www.execunix.net/2026/12/extk-appdemo-extk-12.html) | Build, run, screen layout, source layout, example patterns |
 | [ExCallback design](http://www.execunix.net/2026/12/excallback-photon-qt-signalslot-extk-12.html) | Comparison with Photon callbacks and Qt Signal/Slot, and usage |

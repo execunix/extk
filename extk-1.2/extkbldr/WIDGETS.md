@@ -9,6 +9,7 @@ Common properties (all widgets):
 | `y` | int [-32768..32767] | 0 | top, relative to the parent |
 | `w` | int [0..32767] | 0 | width |
 | `h` | int [0..32767] | 0 | height |
+| `anchor` | flags (left,right,top,bottom) | left,top | edges pinned to the parent; opposing edges stretch the widget |
 | `visible` | bool | true | shown or hidden |
 | `enabled` | bool | true | accepts input |
 | `bg` | color | transparent | background color |
@@ -30,6 +31,10 @@ root element of a UI document. Container: yes. Events: -.
 ## Panel (`EtPanel`)
 
 container with optional background and border. Container: yes. Events: -.
+
+## Group (`EtGroup`)
+
+lightweight container for organizing child widgets. Container: yes. Events: -.
 
 ## Label (`EtLabel`)
 
