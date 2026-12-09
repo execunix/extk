@@ -14,6 +14,7 @@
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 #include <X11/keysym.h>
+#include <cairo/cairo.h>
 
 static uint32 pointerModifiers(unsigned int state) {
     return ((state & ShiftMask) ? Ex_PtrModShift : 0U) |
@@ -25,6 +26,8 @@ struct EtHost::Platform {
     XIM xim = nullptr;
     XIC xic = nullptr;
     XImage* ximg = nullptr;
+    Pixmap backing = None;
+    GC gc = nullptr;
     int xfd = -1;
     bool fullPut = true;
 
@@ -35,6 +38,16 @@ struct EtHost::Platform {
         ximg = XCreateImage(x11.display, x11.visual, static_cast<uint32>(x11.depth), ZPixmap, 0,
                             reinterpret_cast<char*>(w->canvas->gc.bits), static_cast<uint32>(w->canvas->gc.width),
                             static_cast<uint32>(w->canvas->gc.height), 32, w->canvas->gc.bpl);
+        if (ximg != nullptr) {
+            const Window wnd = w->getHwnd();
+            backing = XCreatePixmap(x11.display, wnd, static_cast<uint32>(w->width()),
+                                    static_cast<uint32>(w->height()), static_cast<uint32>(x11.depth));
+            if (gc == nullptr) {
+                XGCValues values{};
+                values.graphics_exposures = False;
+                gc = XCreateGC(x11.display, wnd, GCGraphicsExposures, &values);
+            }
+        }
         fullPut = true;
     }
 
@@ -43,6 +56,10 @@ struct EtHost::Platform {
             ximg->data = nullptr; // the pixels belong to the canvas
             XDestroyImage(ximg);
             ximg = nullptr;
+        }
+        if (backing != None) {
+            XFreePixmap(ExApp::x11.display, backing);
+            backing = None;
         }
     }
 
@@ -251,6 +268,10 @@ void EtHost::platClose() {
     (void)exWatchMain->ioDel(plat->xfd);
     plat->finiInput();
     plat->destroyImage();
+    if (plat->gc != nullptr) {
+        XFreeGC(ExApp::x11.display, plat->gc);
+        plat->gc = nullptr;
+    }
 }
 
 void EtHost::platFinish() {
@@ -277,23 +298,29 @@ void EtHost::platResized() {
 void EtHost::platPresent(const ExRegion* updateRgn) {
     const bool dirty = !win->canvas->update.empty() || (win->getFlags(Ex_Rebuild) != 0U);
     (void)win->render();
-    if (plat == nullptr || win->getHwnd() == None || plat->ximg == nullptr || !(dirty || plat->fullPut)) {
+    if (plat == nullptr || win->getHwnd() == None || plat->ximg == nullptr || plat->backing == None ||
+        plat->gc == nullptr || !(dirty || plat->fullPut)) {
         return;
     }
-    ExBox bx = win->canvas->update.extent; // render() empties the region but keeps its extent
-    if (plat->fullPut) {
-        bx = ExBox(0, 0, win->width(), win->height());
-        plat->fullPut = false;
-    }
-    if (bx.empty()) {
+
+    const ExBox bounds(0, 0, win->width(), win->height());
+    // render() consumes the update region but keeps its extent. On Expose or
+    // resize, upload the full Cairo frame even if no damage is pending.
+    ExBox box = plat->fullPut ? bounds : win->canvas->update.extent;
+    if (!box.intersect(bounds)) {
         return;
     }
-    ExApp::EnvX11& x11 = ExApp::x11;
-    GC gc = XCreateGC(x11.display, win->getHwnd(), 0, nullptr);
-    XPutImage(x11.display, win->getHwnd(), gc, plat->ximg, bx.l, bx.t, bx.l, bx.t,
-              static_cast<uint32>(bx.width()), static_cast<uint32>(bx.height()));
-    XFreeGC(x11.display, gc);
-    XFlush(x11.display);
+
+    Display* dpy = ExApp::x11.display;
+    // Xlib splits large PutImage requests into bands. Stage the uploads offscreen,
+    // then make the finished area visible with a single server-side copy.
+    const auto width = static_cast<uint32>(box.width());
+    const auto height = static_cast<uint32>(box.height());
+    cairo_surface_flush(win->canvas->gc.crs);
+    XPutImage(dpy, plat->backing, plat->gc, plat->ximg, box.l, box.t, box.l, box.t, width, height);
+    XCopyArea(dpy, plat->backing, win->getHwnd(), plat->gc, box.l, box.t, width, height, box.l, box.t);
+    plat->fullPut = false;
+    XFlush(dpy);
 }
 
 #endif // CONF_X11 && !WIN32
