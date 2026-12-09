@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Gallery of the 15 standard widgets.
+  Gallery of the 16 standard widgets.
     extkbldr preview ui/widgets.xml
 -->
 <Screen id="galleryScreen" w="800" h="480" bg="#1E1F24" title="extk widget gallery">
@@ -10,9 +10,11 @@
     <Image id="photo" file="../../appdemo/res/img/S01051.PNG"/>
   </Resources>
 
-  <Panel id="header" x="0" y="0" w="800" h="56" bg="#2B2D35">
+  <Panel id="header" x="0" y="0" w="800" h="56" anchor="left,right,top" bg="#2B2D35">
     <Label x="20" y="0" w="300" h="56" text="위젯 갤러리" font="bold" fontSize="22"/>
-    <TabBar id="tabMode" x="440" y="10" w="340" h="36" items="자동|수동|예약" selected="0" onChange="modeChanged"/>
+    <Group id="headerActions" x="440" y="10" w="340" h="36" anchor="right,top">
+      <TabBar id="tabMode" x="0" y="0" w="340" h="36" items="자동|수동|예약" selected="0" onChange="modeChanged"/>
+    </Group>
   </Panel>
 
   <!-- column 1: buttons and choices -->

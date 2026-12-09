@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Screen id="mainScreen" title="extk 설정 예제" w="800" h="480" bg="#161A22">
+  <Resources>
+    <Font id="body" file="../../../appdemo/res/font/NanumGothic.ttf" default="true"/>
+  </Resources>
+  <Panel id="header" x="0" y="0" w="800" h="74" anchor="left,right,top" bg="#202737">
+    <Label x="32" y="14" w="360" h="42" text="프로젝트 시작 화면" fontSize="27" fg="#F2F5FC"/>
+    <Button id="btnSettings" x="622" y="16" w="146" h="42" anchor="right,top" text="설정 열기"/>
+  </Panel>
+  <Panel id="introduction" x="32" y="104" w="736" h="232" anchor="left,right,top" bg="#1E2635" radius="12">
+    <Label x="24" y="28" w="664" h="40" text="같은 창, 별도의 화면 문서" fontSize="25" fg="#DFE7FA"/>
+    <Label x="24" y="87" w="664" h="34" text="설정 열기를 누르면 프로젝트 링크가 다이얼로그를 표시합니다." fontSize="17"/>
+    <Label x="24" y="126" w="664" h="34" text="다이얼로그가 열려 있는 동안 시작 화면은 조작되지 않습니다." fontSize="17"/>
+  </Panel>
+  <Button id="btnAction" x="32" y="382" w="180" h="42" text="일반 콜백 예제" onClick="showMessage"/>
+</Screen>

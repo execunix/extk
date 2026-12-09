@@ -8,17 +8,25 @@
 //   extkbldr render  <ui.xml> -o out.png [options]    headless render to PNG
 //   extkbldr preview <ui.xml> [options]               live preview with hot reload (X11 build)
 //   extkbldr gen     <ui.xml> [-o dir] [options]      generate C++
+//   extkbldr build-run <project.xml> [-o dir]         validate, generate, build and run (Linux X11)
 //   extkbldr classes [--md]                           widget/property reference
 //   extkbldr [edit] [<ui.xml>] [options]              GUI builder (X11 build)
 //
 
 #include "builder.h"
 #include "editwin.h"
+#include "etproject.h"
+#include "etprojectview.h"
+#include "projectbuild.h"
 
+#include <chrono>
 #include <clocale>
+#include <csignal>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <fstream>
+#include <thread>
 
 BuilderWatch gBuilderWatch;
 
@@ -78,13 +86,104 @@ static void usage() {
     fprintf(stderr,
         "usage:\n"
         "  extkbldr [edit] [<ui.xml>]   GUI builder (palette, canvas, properties, callbacks, code)\n"
-        "           edit options: --snapshot <out.png> [--select <id>] [--tab props|callbacks] [--arm <Widget>]\n"
-        "  extkbldr check   <ui.xml>\n"
-        "  extkbldr render  <ui.xml> -o <out.png> [--outline] [--set id.prop=value]...\n"
-        "  extkbldr preview <ui.xml> [--outline] [--set id.prop=value]...\n"
-        "  extkbldr gen     <ui.xml> [-o <dir>] [--class <Name>] [--name <base>] [--no-stub] [--main] [--force]\n"
+        "           edit options: --snapshot <out.png> [--select <id>] [--tab props|callbacks|resources] [--arm <Widget>]\n"
+        "  extkbldr check   <ui-or-project.xml>\n"
+        "  extkbldr render  <ui-or-project.xml> -o <out.png> [--outline] [--set id.prop=value]...\n"
+        "  extkbldr preview <ui-or-project.xml> [--outline] [--set id.prop=value]...\n"
+        "  extkbldr gen     <ui-or-project.xml> [-o <dir>] [--class <Name>] [--name <base>] [--no-stub] [--main] [--force]\n"
+        "  extkbldr build-run <project.xml> [-o <dir>] [--name <base>] [--class <Name>] [--build-only]  (Linux X11)\n"
         "  extkbldr classes [--md]\n");
 }
+
+namespace {
+
+volatile std::sig_atomic_t buildInterrupted = 0;
+
+void interruptBuild(int signal) {
+    buildInterrupted = signal;
+}
+
+void printBuildLogTail(const std::string& path) {
+    std::ifstream in(path, std::ios::binary | std::ios::ate);
+    if (!in) return;
+    constexpr std::streamoff limit = 4096;
+    const std::streamoff size = in.tellg();
+    if (size <= 0) return;
+    const std::streamoff start = size > limit ? size - limit : 0;
+    in.seekg(start);
+    if (start > 0) {
+        std::string partial;
+        std::getline(in, partial);
+    }
+    char buf[limit];
+    in.read(buf, sizeof(buf));
+    if (in.gcount() > 0) {
+        (void)std::fwrite(buf, 1, static_cast<size_t>(in.gcount()), stderr);
+        if (buf[in.gcount() - 1] != '\n') std::fputc('\n', stderr);
+    }
+}
+
+int cmdBuildRun(int argc, char* argv[]) {
+    if (argc < 3 || argv[2][0] == '\0') {
+        usage();
+        return EXIT_FAILURE;
+    }
+    const std::string file = argv[2];
+    std::string out;
+    std::string baseName;
+    std::string className;
+    bool buildOnly = false;
+    for (int i = 3; i < argc; ++i) {
+        const std::string arg = argv[i];
+        if (arg == "--build-only") {
+            buildOnly = true;
+        } else if (arg == "-o" || arg == "--name" || arg == "--class") {
+            if (i + 1 >= argc || argv[i + 1][0] == '\0' || argv[i + 1][0] == '-') {
+                std::fprintf(stderr, "build-run: %s requires a value\n", arg.c_str());
+                return EXIT_FAILURE;
+            }
+            std::string& value = arg == "-o" ? out : (arg == "--name" ? baseName : className);
+            value = argv[++i];
+        } else {
+            std::fprintf(stderr, "build-run: unknown option '%s'\n", arg.c_str());
+            return EXIT_FAILURE;
+        }
+    }
+    if (!ProjectBuildJob::supported()) {
+        std::fprintf(stderr, "build-run: requires a Linux X11 (CONF_X11=y) builder\n");
+        return EXIT_FAILURE;
+    }
+
+    buildInterrupted = 0;
+    const auto previousInt = std::signal(SIGINT, interruptBuild);
+    const auto previousTerm = std::signal(SIGTERM, interruptBuild);
+    int rc = EXIT_FAILURE;
+    {
+        ProjectBuildJob job;
+        const auto report = [&job] { std::fprintf(stderr, "build-run: %s\n", job.message().c_str()); };
+        std::fprintf(stderr, "build-run: validate and generate %s\n", file.c_str());
+        const bool started = job.start(file, out, buildOnly, baseName, className);
+        report();
+        if (!job.logPath().empty()) std::fprintf(stderr, "build-run: log %s\n", job.logPath().c_str());
+        using Stage = ProjectBuildJob::Stage;
+        while (started && !buildInterrupted && (job.stage() == Stage::Build || job.stage() == Stage::Run)) {
+            if (job.poll()) report();
+            else std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        }
+        if (buildInterrupted) {
+            std::fprintf(stderr, "build-run: interrupted\n");
+            rc = 128 + buildInterrupted;
+        } else {
+            if (job.stage() == Stage::Failed) printBuildLogTail(job.logPath());
+            rc = job.exitCode();
+        }
+    } // Cancel any still-running job before restoring the signal handlers.
+    if (previousInt != SIG_ERR) (void)std::signal(SIGINT, previousInt);
+    if (previousTerm != SIG_ERR) (void)std::signal(SIGTERM, previousTerm);
+    return rc;
+}
+
+} // namespace
 
 static int cmdCheck(const std::string& file) {
     EtModel model;
@@ -146,6 +245,19 @@ static int cmdRender(const std::string& file, const std::string& out, bool outli
     return rc;
 }
 
+static int reportGenerated(const EtCodegenResult& res) {
+    for (const std::string& f : res.written) {
+        printf("wrote %s\n", f.c_str());
+    }
+    for (const std::string& f : res.updated) {
+        printf("updated %s (new handlers appended)\n", f.c_str());
+    }
+    for (const std::string& f : res.kept) {
+        printf("kept  %s (user code; --force to overwrite)\n", f.c_str());
+    }
+    return EXIT_SUCCESS;
+}
+
 static int cmdGen(const std::string& file, const EtCodegenOptions& opt) {
     EtModel model;
     (void)EtModel::parseFile(file, model);
@@ -161,14 +273,94 @@ static int cmdGen(const std::string& file, const EtCodegenOptions& opt) {
         fprintf(stderr, "gen: %s\n", err.c_str());
         return EXIT_FAILURE;
     }
-    for (const std::string& f : res.written) {
-        printf("wrote %s\n", f.c_str());
+    return reportGenerated(res);
+}
+
+static bool isProjectDocument(const std::string& file) {
+    EtXmlError err;
+    const auto root = EtXml::parseFile(file, err);
+    return root != nullptr && root->name == "Project";
+}
+
+static int runProject(const std::string& cmd, const std::string& file, const std::string& out,
+                      bool outline, const std::vector<PropOverride>& sets, const EtCodegenOptions& gopt) {
+    EtProject project;
+    std::string err;
+    if (!EtProject::load(file, project, err)) {
+        fprintf(stderr, "%s\n", err.c_str());
+        return EXIT_FAILURE;
     }
-    for (const std::string& f : res.updated) {
-        printf("updated %s (new handlers appended)\n", f.c_str());
+    size_t warnings = 0;
+    for (const EtProjectModule& module : project.modules) {
+        warnings += module.model.count(EtDiag::Warning);
+        fputs(module.model.report().c_str(), stderr);
     }
-    for (const std::string& f : res.kept) {
-        printf("kept  %s (user code; --force to overwrite)\n", f.c_str());
+    if (cmd == "check") {
+        printf("%s: %zu module(s), %zu link(s), 0 error(s), %zu warning(s)\n",
+               file.c_str(), project.modules.size(), project.links.size(), warnings);
+        return EXIT_SUCCESS;
+    }
+    if (cmd == "gen") {
+        EtCodegenOptions opt = gopt;
+        if (!out.empty()) opt.outDir = out;
+        EtCodegenResult result;
+        if (!generateProject(project, opt, result, err)) {
+            fprintf(stderr, "gen: %s\n", err.c_str());
+            return EXIT_FAILURE;
+        }
+        return reportGenerated(result);
+    }
+
+    const bool snapshot = cmd == "render";
+    if (snapshot && out.empty()) {
+        fprintf(stderr, "render needs -o <out.png>\n");
+        return EXIT_FAILURE;
+    }
+    const auto& startup = *project.module(project.startup)->model.root;
+    const int32 width = startup.intProp("w", 0), height = startup.intProp("h", 0);
+    const std::string title = project.title.empty() ? project.startup : project.title;
+    EtHost host;
+    if (!host.open(title, width, height, snapshot ? EtHost::Headless : EtHost::Resizable)) return EXIT_FAILURE;
+    EtWidget::debugOutline = outline;
+    EtProjectView view;
+    view.onModule = [](const std::string&, EtDoc& doc) {
+        // The parse diagnostics were reported above. The mounted document now holds
+        // resource diagnostics, which remain useful even if the screen can render.
+        const std::string report = doc.report();
+        if (!report.empty()) std::fputs(report.c_str(), stderr);
+    };
+    view.onError = [](const std::string& error) { fprintf(stderr, "%s\n", error.c_str()); };
+    if (!view.build(project, host.window(), err)) {
+        fprintf(stderr, "%s\n", err.c_str());
+        return EXIT_FAILURE;
+    }
+    for (const PropOverride& set : sets) {
+        EtWidget* widget = view.find(project.startup, set.id);
+        if (widget == nullptr || !widget->setProp(set.prop.c_str(), set.value, err)) {
+            fprintf(stderr, "--set %s.%s: %s\n", set.id.c_str(), set.prop.c_str(),
+                    widget == nullptr ? "no widget with that id in the startup module" : err.c_str());
+            return EXIT_FAILURE;
+        }
+    }
+    if (snapshot) {
+        ExWindow* window = host.window();
+        (void)window->render();
+        if (cr_surface_write_to_png(cr_get_target(window->canvas->cr), out.c_str()) != CR_STATUS_SUCCESS) {
+            fprintf(stderr, "cannot write %s\n", out.c_str());
+            return EXIT_FAILURE;
+        }
+        printf("wrote %s (%dx%d)\n", out.c_str(), width, height);
+    } else {
+        host.onResize = [&view](int32 w, int32 h) { view.resize(w, h); };
+        host.onKey = [&host, &view](const EtKey& key) {
+            if (key.code != EtKeyCode::Escape) return false;
+            if (!view.dialogId().empty()) view.closeDialog();
+            else host.quit();
+            return true;
+        };
+        (void)ExMainLoop();
+        host.onKey = nullptr;
+        host.onResize = nullptr;
     }
     return EXIT_SUCCESS;
 }
@@ -185,10 +377,11 @@ static std::string eventList(const EtClass* k) {
 
 static std::string typeText(const EtProp* p) {
     std::string t = etTypeName(p->type);
-    if (p->type == EtType::Enum) {
+    if (p->type == EtType::Enum || p->type == EtType::Flags) {
         t += " (";
         for (int i = 0; p->enumNames[i] != nullptr; ++i) {
-            t += (i ? "|" : "") + std::string(p->enumNames[i]);
+            const char* separator = (i == 0) ? "" : (p->type == EtType::Flags ? "," : "|");
+            t += std::string(separator) + p->enumNames[i];
         }
         t += ")";
     } else if (p->type == EtType::Int) {
@@ -263,7 +456,7 @@ static int runEdit(int argc, char* argv[], int first) {
             eo.selectId = argv[++i];
         } else if (a == "--tab" && hasNext) {
             const std::string t = argv[++i];
-            eo.tab = (t == "callbacks" || t == "1") ? 1 : 0;
+            eo.tab = (t == "callbacks" || t == "1") ? 1 : ((t == "resources" || t == "2") ? 2 : 0);
         } else if (a == "--arm" && hasNext) {
             eo.arm = argv[++i];
         } else if (!a.empty() && a[0] != '-' && file.empty()) {
@@ -294,6 +487,9 @@ static int run(int argc, char* argv[]) {
     }
     if (cmd == "classes") {
         return cmdClasses(argc > 2 && strcmp(argv[2], "--md") == 0);
+    }
+    if (cmd == "build-run") {
+        return cmdBuildRun(argc, argv);
     }
     if (argc < 3) {
         usage();
@@ -333,6 +529,9 @@ static int run(int argc, char* argv[]) {
             usage();
             return EXIT_FAILURE;
         }
+    }
+    if ((cmd == "check" || cmd == "render" || cmd == "preview" || cmd == "gen") && isProjectDocument(file)) {
+        return runProject(cmd, file, out, outline, sets, gopt);
     }
     if (cmd == "check") {
         return cmdCheck(file);

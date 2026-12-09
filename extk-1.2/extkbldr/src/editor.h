@@ -17,6 +17,21 @@
 // counted). The empty path is the screen itself. Paths survive undo/redo, pointers do not.
 typedef std::vector<int> UiPath;
 
+struct UiGeometry {
+    UiPath path;
+    int32 x;
+    int32 y;
+    int32 w;
+    int32 h;
+};
+
+struct UiResource {
+    bool font;
+    std::string id;
+    std::string file;
+    bool isDefault;
+};
+
 // UiEditor - the editable UI document behind the GUI builder (no display needed).
 //
 // The document is kept as an XML tree so that it saves back in the same form it was read.
@@ -37,6 +52,7 @@ public:
     void setPath(const std::string& p) { path = p; }
     std::string baseDir() const;
     bool isModified() const { return toXml() != savedXml; }
+    void markSaved() { savedXml = toXml(); } // project save persisted this screen
 
     // structure
     EtXmlNode* root() const { return doc.get(); }
@@ -47,15 +63,28 @@ public:
     static bool hasAttr(const EtXmlNode* n, const std::string& name);
     static int32 intAttr(const EtXmlNode* n, const char* name, int32 def = 0);
     std::vector<std::string> resourceIds(bool fonts) const;
+    std::vector<UiResource> resources() const;
     void walk(const std::function<void(const UiPath&, EtXmlNode*, int depth)>& fn) const; // pre-order
 
     // edits
     bool addWidget(const UiPath& parent, const EtClass* k, int32 x, int32 y, int32 w, int32 h,
                    UiPath& out, std::string& err);
     bool setAttr(const UiPath& p, const std::string& name, const std::string& value, std::string& err); // "" removes
+    bool setAttrs(const std::vector<UiPath>& paths, const std::string& name, const std::string& value,
+                  std::string& err); // atomic multi-widget attribute edit
+    bool setFlag(const std::vector<UiPath>& paths, const std::string& name, const std::string& flag, bool enabled,
+                 std::string& err); // change just one named flag in each widget, atomically
     bool setGeometry(const UiPath& p, int32 x, int32 y, int32 w, int32 h, std::string& err);
+    bool setGeometries(const std::vector<UiGeometry>& geometries, std::string& err);
     bool remove(const UiPath& p, std::string& err);
+    bool removeMany(const std::vector<UiPath>& paths, std::string& err);
+    bool addResource(bool font, const std::string& id, const std::string& file, bool isDefault, std::string& err);
+    bool setDefaultFont(const std::string& id, std::string& err);
+    bool removeResource(bool font, const std::string& id, std::string& err);
+    bool moveMany(const std::vector<UiPath>& paths, const UiPath& newParent,
+                  const std::vector<UiGeometry>& geometries, std::vector<UiPath>& out, std::string& err);
     bool duplicate(const UiPath& p, UiPath& out, std::string& err);
+    bool duplicateMany(const std::vector<UiPath>& paths, std::vector<UiPath>& out, std::string& err);
     bool reorder(const UiPath& p, int delta, UiPath& out); // +1 front, -1 back (z-order)
     bool undo();
     bool redo();

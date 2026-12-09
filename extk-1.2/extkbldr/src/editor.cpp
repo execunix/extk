@@ -56,6 +56,17 @@ void eraseRaw(EtXmlNode* n, const std::string& name) {
                    n->attrs.end());
 }
 
+void setDefaultFontNode(EtXmlNode& root, const EtXmlNode* font) {
+    for (const auto& block : root.children) {
+        if (block->name != "Resources") continue;
+        for (const auto& r : block->children) {
+            if (r->name != "Font") continue;
+            if (r.get() == font) setRaw(r.get(), "default", "true");
+            else eraseRaw(r.get(), "default");
+        }
+    }
+}
+
 std::string stripDigits(const std::string& s) {
     size_t e = s.size();
     while (e > 0 && isdigit(static_cast<unsigned char>(s[e - 1]))) {
@@ -235,6 +246,127 @@ std::vector<std::string> UiEditor::resourceIds(bool fonts) const {
         }
     }
     return out;
+}
+
+std::vector<UiResource> UiEditor::resources() const {
+    std::vector<UiResource> out;
+    for (const auto& c : doc->children) {
+        if (c->name != "Resources") continue;
+        for (const auto& r : c->children) {
+            if (r->name != "Font" && r->name != "Image") continue;
+            const bool font = r->name == "Font";
+            out.push_back({ font, attr(r.get(), "id"), attr(r.get(), "file"),
+                            font && attr(r.get(), "default") == "true" });
+        }
+    }
+    // Later declarations override earlier ones. Keep the earlier fonts selectable
+    // as the default even if their XML attributes are still set.
+    bool defaultSeen = false;
+    for (auto r = out.rbegin(); r != out.rend(); ++r) {
+        if (r->isDefault) {
+            r->isDefault = !defaultSeen;
+            defaultSeen = true;
+        }
+    }
+    return out;
+}
+
+bool UiEditor::addResource(bool font, const std::string& id, const std::string& file, bool isDefault,
+                           std::string& err) {
+    if (!etIsIdentifier(id) || file.empty()) {
+        err = "resource id must be a C++ identifier and file must not be empty";
+        return false;
+    }
+    const std::vector<std::string> ids = resourceIds(font);
+    if (std::find(ids.begin(), ids.end(), id) != ids.end()) {
+        err = "resource id '" + id + "' already exists";
+        return false;
+    }
+    const std::string before = toXml();
+    EtXmlNode* resourcesNode = nullptr;
+    for (const auto& c : doc->children) {
+        if (c->name == "Resources") {
+            resourcesNode = c.get();
+            break;
+        }
+    }
+    if (resourcesNode == nullptr) {
+        std::unique_ptr<EtXmlNode> created(new EtXmlNode());
+        created->name = "Resources";
+        created->line = 0;
+        resourcesNode = created.get();
+        doc->children.insert(doc->children.begin(), std::move(created));
+    }
+    std::unique_ptr<EtXmlNode> resource(new EtXmlNode());
+    resource->name = font ? "Font" : "Image";
+    resource->attrs.push_back({ "id", id, 0 });
+    resource->attrs.push_back({ "file", file, 0 });
+    EtXmlNode* added = resource.get();
+    resourcesNode->children.push_back(std::move(resource));
+    if (font && isDefault) setDefaultFontNode(*doc, added);
+    return commitOrRevert(before, err);
+}
+
+bool UiEditor::setDefaultFont(const std::string& id, std::string& err) {
+    const EtXmlNode* font = nullptr;
+    bool hasResources = false;
+    for (const auto& block : doc->children) {
+        if (block->name != "Resources") continue;
+        hasResources = true;
+        const auto found = std::find_if(block->children.begin(), block->children.end(),
+                                        [&id](const std::unique_ptr<EtXmlNode>& r) {
+                                            return r->name == "Font" && UiEditor::attr(r.get(), "id") == id;
+                                        });
+        if (found != block->children.end()) {
+            font = found->get();
+            break;
+        }
+    }
+    if (font == nullptr) {
+        err = hasResources ? "font '" + id + "' not found" : "no font resources are registered";
+        return false;
+    }
+    const std::string before = toXml();
+    setDefaultFontNode(*doc, font);
+    if (toXml() == before) return true;
+    return commitOrRevert(before, err);
+}
+
+bool UiEditor::removeResource(bool font, const std::string& id, std::string& err) {
+    const std::string type = font ? "Font" : "Image";
+    bool referenced = false;
+    walk([&](const UiPath&, EtXmlNode* n, int) {
+        const EtClass* k = classOf(n);
+        if (k == nullptr) return;
+        std::vector<const EtProp*> props;
+        k->collectProps(props);
+        for (const EtProp* p : props) {
+            const bool matchingType = font ? p->type == EtType::Font : p->type == EtType::Image;
+            if (matchingType && attr(n, p->name) == id) {
+                referenced = true;
+                return;
+            }
+        }
+    });
+    if (referenced) {
+        err = "resource '" + id + "' is still referenced by a widget";
+        return false;
+    }
+    const std::string before = toXml();
+    for (auto it = doc->children.begin(); it != doc->children.end(); ++it) {
+        if ((*it)->name != "Resources") continue;
+        EtXmlNode* resourcesNode = it->get();
+        auto found = std::find_if(resourcesNode->children.begin(), resourcesNode->children.end(),
+                                  [&type, &id](const std::unique_ptr<EtXmlNode>& r) {
+                                      return r->name == type && UiEditor::attr(r.get(), "id") == id;
+                                  });
+        if (found == resourcesNode->children.end()) continue;
+        resourcesNode->children.erase(found);
+        if (resourcesNode->children.empty()) doc->children.erase(it);
+        return commitOrRevert(before, err);
+    }
+    err = "resource '" + id + "' not found";
+    return false;
 }
 
 void UiEditor::walk(const std::function<void(const UiPath&, EtXmlNode*, int)>& fn) const {
@@ -457,6 +589,107 @@ bool UiEditor::setAttr(const UiPath& p, const std::string& name, const std::stri
     return commitOrRevert(before, err);
 }
 
+bool UiEditor::setAttrs(const std::vector<UiPath>& paths, const std::string& name, const std::string& value,
+                        std::string& err) {
+    if (paths.empty()) {
+        return true;
+    }
+    const std::string before = toXml();
+    std::set<UiPath> unique;
+    for (const UiPath& p : paths) {
+        if (!unique.insert(p).second) {
+            continue;
+        }
+        EtXmlNode* n = node(p);
+        const EtClass* k = classOf(n);
+        if (n == nullptr || k == nullptr) {
+            err = "no such widget";
+            return false;
+        }
+        EtEvent ev;
+        if (etEventFromAttr(name.c_str(), ev)) {
+            if (!k->hasEvent(ev)) {
+                err = std::string(k->tag) + " has no event " + name;
+                return false;
+            }
+            if (!value.empty() && !etIsIdentifier(value)) {
+                err = "handler '" + value + "' must be a C++ identifier";
+                return false;
+            }
+        } else {
+            const EtProp* prop = k->findProp(name.c_str());
+            if (prop == nullptr) {
+                err = std::string(k->tag) + " has no property '" + name + "'";
+                return false;
+            }
+            if (p.empty() && value.empty() && (name == "w" || name == "h")) {
+                err = "the screen needs a size";
+                return false;
+            }
+            if (!value.empty()) {
+                EtValue parsed;
+                if (!etParseValue(*prop, value, parsed, err)) {
+                    err = name + ": " + err;
+                    return false;
+                }
+            }
+        }
+    }
+    for (const UiPath& p : unique) {
+        EtXmlNode* n = node(p);
+        if (value.empty()) {
+            eraseRaw(n, name);
+        } else {
+            setRaw(n, name, value);
+            sortAttrs(n);
+        }
+    }
+    if (toXml() == before) {
+        return true;
+    }
+    return commitOrRevert(before, err);
+}
+
+bool UiEditor::setFlag(const std::vector<UiPath>& paths, const std::string& name, const std::string& flag,
+                       bool enabled, std::string& err) {
+    std::set<UiPath> unique;
+    std::vector<std::pair<EtXmlNode*, std::string>> changes;
+    for (const UiPath& path : paths) {
+        if (!unique.insert(path).second) continue;
+        EtXmlNode* n = node(path);
+        const EtClass* klass = classOf(n);
+        const EtProp* prop = (klass != nullptr) ? klass->findProp(name.c_str()) : nullptr;
+        if (prop == nullptr || prop->type != EtType::Flags || prop->enumNames == nullptr) {
+            err = "widget has no flags property '" + name + "'";
+            return false;
+        }
+        uint32 bit = 0U;
+        for (size_t i = 0; i < 32U && prop->enumNames[i] != nullptr; ++i) {
+            if (flag == prop->enumNames[i]) {
+                bit = 1U << i;
+                break;
+            }
+        }
+        if (bit == 0U) {
+            err = "unknown flag '" + flag + "' for " + name;
+            return false;
+        }
+        const std::string value = hasAttr(n, name) ? attr(n, name) : (prop->defval != nullptr ? prop->defval : "");
+        EtValue parsed;
+        if (!etParseValue(*prop, value, parsed, err)) return false;
+        const uint32 bits = static_cast<uint32>(parsed.i);
+        const uint32 next = enabled ? (bits | bit) : (bits & ~bit);
+        if (next != bits) changes.emplace_back(n, etFormatValue(*prop, EtValue::ofInt(next)));
+    }
+    if (changes.empty()) return true;
+    const std::string before = toXml();
+    for (const auto& change : changes) {
+        setRaw(change.first, name, change.second);
+        sortAttrs(change.first);
+    }
+    return commitOrRevert(before, err);
+}
+
 bool UiEditor::setGeometry(const UiPath& p, int32 x, int32 y, int32 w, int32 h, std::string& err) {
     EtXmlNode* n = node(p);
     if (n == nullptr) {
@@ -475,6 +708,39 @@ bool UiEditor::setGeometry(const UiPath& p, int32 x, int32 y, int32 w, int32 h, 
     setRaw(n, "w", std::to_string(std::max(1, std::min(32767, w))));
     setRaw(n, "h", std::to_string(std::max(1, std::min(32767, h))));
     sortAttrs(n);
+    return commitOrRevert(before, err);
+}
+
+bool UiEditor::setGeometries(const std::vector<UiGeometry>& geometries, std::string& err) {
+    if (geometries.empty()) {
+        return true;
+    }
+    const std::string before = toXml();
+    std::set<UiPath> unique;
+    for (const UiGeometry& g : geometries) {
+        if (!unique.insert(g.path).second) {
+            err = "a widget appears more than once in the geometry update";
+            return false;
+        }
+        const int32 minSize = g.path.empty() ? 1 : 0;
+        if (node(g.path) == nullptr || g.w < minSize || g.h < minSize) {
+            err = "invalid widget geometry";
+            return false;
+        }
+    }
+    for (const UiGeometry& g : geometries) {
+        EtXmlNode* n = node(g.path);
+        if (!g.path.empty()) {
+            setRaw(n, "x", std::to_string(std::max(-32768, std::min(32767, g.x))));
+            setRaw(n, "y", std::to_string(std::max(-32768, std::min(32767, g.y))));
+        }
+        setRaw(n, "w", std::to_string(std::min(32767, g.w)));
+        setRaw(n, "h", std::to_string(std::min(32767, g.h)));
+        sortAttrs(n);
+    }
+    if (toXml() == before) {
+        return true;
+    }
     return commitOrRevert(before, err);
 }
 
@@ -500,58 +766,270 @@ bool UiEditor::remove(const UiPath& p, std::string& err) {
     return commitOrRevert(before, err);
 }
 
-bool UiEditor::duplicate(const UiPath& p, UiPath& out, std::string& err) {
-    if (p.empty()) {
-        err = "the screen cannot be duplicated";
-        return false;
+bool UiEditor::removeMany(const std::vector<UiPath>& paths, std::string& err) {
+    if (paths.empty()) {
+        return true;
     }
-    UiPath pp(p.begin(), p.end() - 1);
-    EtXmlNode* parent = node(pp);
-    EtXmlNode* n = node(p);
-    if (parent == nullptr || n == nullptr) {
-        err = "no such widget";
+    UiPath parentPath;
+    bool first = true;
+    std::set<UiPath> unique;
+    std::vector<UiPath> ordered;
+    for (const UiPath& p : paths) {
+        if (p.empty()) {
+            err = "the screen cannot be deleted";
+            return false;
+        }
+        UiPath pp(p.begin(), p.end() - 1);
+        if (first) {
+            parentPath = pp;
+            first = false;
+        } else if (pp != parentPath) {
+            err = "multi-delete requires siblings";
+            return false;
+        }
+        if (node(p) == nullptr) {
+            err = "no such widget";
+            return false;
+        }
+        if (unique.insert(p).second) {
+            ordered.push_back(p);
+        }
+    }
+    std::sort(ordered.begin(), ordered.end(), std::greater<UiPath>());
+    EtXmlNode* parent = node(parentPath);
+    if (parent == nullptr) {
+        err = "no such parent";
         return false;
     }
     const std::string before = toXml();
-    std::unique_ptr<EtXmlNode> copy = cloneNode(*n);
-    setRaw(copy.get(), "x", std::to_string(intAttr(n, "x") + 16));
-    setRaw(copy.get(), "y", std::to_string(intAttr(n, "y") + 16));
-    // fresh ids for the copy and its children (assigned one by one, so they stay unique)
-    std::vector<EtXmlNode*> renames;
-    std::function<void(EtXmlNode*)> rec = [&](EtXmlNode* c) {
-        if (hasAttr(c, "id")) {
-            renames.push_back(c);
-        }
-        for (const auto& ch : c->children) {
-            if (isWidgetNode(ch.get())) {
-                rec(ch.get());
-            }
-        }
-    };
-    rec(copy.get());
-    size_t at = 0;
-    for (; at < parent->children.size(); ++at) {
-        if (parent->children[at].get() == n) {
-            break;
+    for (const UiPath& p : ordered) {
+        EtXmlNode* target = node(p);
+        auto it = std::find_if(parent->children.begin(), parent->children.end(),
+                               [target](const std::unique_ptr<EtXmlNode>& c) { return c.get() == target; });
+        if (it != parent->children.end()) {
+            parent->children.erase(it);
         }
     }
-    EtXmlNode* inserted = copy.get();
-    for (EtXmlNode* c : renames) {
-        eraseRaw(c, "id"); // not visible to uniqueId() while detached
-    }
-    parent->children.insert(parent->children.begin() + static_cast<long>(at + 1), std::move(copy));
-    for (EtXmlNode* c : renames) {
-        std::string base = stripDigits(c->name);
-        base[0] = static_cast<char>(tolower(static_cast<unsigned char>(base[0])));
-        setRaw(c, "id", uniqueId(base));
-        sortAttrs(c);
-    }
-    sortAttrs(inserted);
-    if (!commitOrRevert(before, err)) {
+    return commitOrRevert(before, err);
+}
+
+bool UiEditor::moveMany(const std::vector<UiPath>& paths, const UiPath& newParentPath,
+                        const std::vector<UiGeometry>& geometries, std::vector<UiPath>& out, std::string& err) {
+    out.clear();
+    if (paths.empty() || paths.size() != geometries.size()) {
+        err = "invalid move selection";
         return false;
     }
-    out = p;
-    out.back() += 1;
+    std::vector<UiPath> originals = paths;
+    std::sort(originals.begin(), originals.end());
+    if (std::adjacent_find(originals.begin(), originals.end()) != originals.end()) {
+        err = "a widget appears more than once in the move selection";
+        return false;
+    }
+    UiPath sourceParentPath;
+    bool first = true;
+    std::vector<EtXmlNode*> sourceNodes;
+    std::vector<UiGeometry> orderedGeometries;
+    for (const UiPath& p : originals) {
+        if (p.empty()) {
+            err = "the screen cannot be moved";
+            return false;
+        }
+        UiPath pp(p.begin(), p.end() - 1);
+        if (first) {
+            sourceParentPath = pp;
+            first = false;
+        } else if (pp != sourceParentPath) {
+            err = "multi-move requires siblings";
+            return false;
+        }
+        EtXmlNode* n = node(p);
+        if (n == nullptr) {
+            err = "no such widget";
+            return false;
+        }
+        sourceNodes.push_back(n);
+        const auto gi = std::find_if(geometries.begin(), geometries.end(),
+                                     [&p](const UiGeometry& g) { return g.path == p; });
+        if (gi == geometries.end()) {
+            err = "move geometry does not match the selected widgets";
+            return false;
+        }
+        orderedGeometries.push_back(*gi);
+        if (newParentPath.size() >= p.size() && std::equal(p.begin(), p.end(), newParentPath.begin())) {
+            err = "a widget cannot be moved into itself or its descendants";
+            return false;
+        }
+    }
+    EtXmlNode* sourceParent = node(sourceParentPath);
+    EtXmlNode* destination = node(newParentPath);
+    const EtClass* destinationClass = classOf(destination);
+    if (sourceParent == nullptr || destination == nullptr || destinationClass == nullptr || !destinationClass->container) {
+        err = "the destination cannot contain widgets";
+        return false;
+    }
+    if (sourceParent == destination) {
+        if (!setGeometries(geometries, err)) return false;
+        out = paths;
+        return true;
+    }
+    for (const UiGeometry& g : geometries) {
+        if (g.w < 0 || g.h < 0) {
+            err = "invalid widget geometry";
+            return false;
+        }
+    }
+
+    UiPath destinationPath = newParentPath;
+    // Only the destination's index directly under the source parent can shift.
+    const size_t depth = sourceParentPath.size();
+    if (destinationPath.size() > depth &&
+        std::equal(sourceParentPath.begin(), sourceParentPath.end(), destinationPath.begin())) {
+        const int originalIndex = destinationPath[depth];
+        for (const UiPath& p : originals) {
+            if (p.back() < originalIndex) --destinationPath[depth];
+        }
+    }
+
+    const std::string before = toXml();
+    std::vector<std::unique_ptr<EtXmlNode>> moved;
+    moved.reserve(sourceNodes.size());
+    for (EtXmlNode* source : sourceNodes) {
+        auto it = std::find_if(sourceParent->children.begin(), sourceParent->children.end(),
+                               [source](const std::unique_ptr<EtXmlNode>& c) { return c.get() == source; });
+        if (it == sourceParent->children.end()) {
+            err = "source widget disappeared during move";
+            (void)restore(before);
+            return false;
+        }
+        moved.push_back(std::move(*it));
+        sourceParent->children.erase(it);
+    }
+    for (size_t i = 0; i < moved.size(); ++i) {
+        const UiGeometry& g = orderedGeometries[i];
+        EtXmlNode* n = moved[i].get();
+        setRaw(n, "x", std::to_string(std::max(-32768, std::min(32767, g.x))));
+        setRaw(n, "y", std::to_string(std::max(-32768, std::min(32767, g.y))));
+        setRaw(n, "w", std::to_string(std::min(32767, g.w)));
+        setRaw(n, "h", std::to_string(std::min(32767, g.h)));
+        sortAttrs(n);
+    }
+    int childIndex = static_cast<int>(children(destination).size());
+    for (std::unique_ptr<EtXmlNode>& n : moved) {
+        destination->children.push_back(std::move(n));
+        UiPath newPath = destinationPath;
+        newPath.push_back(childIndex++);
+        out.push_back(newPath);
+    }
+    if (!commitOrRevert(before, err)) {
+        out.clear();
+        return false;
+    }
+    return true;
+}
+
+bool UiEditor::duplicate(const UiPath& p, UiPath& out, std::string& err) {
+    std::vector<UiPath> copies;
+    if (!duplicateMany({ p }, copies, err) || copies.empty()) {
+        return false;
+    }
+    out = copies.front();
+    return true;
+}
+
+bool UiEditor::duplicateMany(const std::vector<UiPath>& paths, std::vector<UiPath>& out, std::string& err) {
+    out.clear();
+    if (paths.empty()) {
+        return true;
+    }
+    UiPath parentPath;
+    bool first = true;
+    std::vector<UiPath> originals = paths;
+    std::sort(originals.begin(), originals.end());
+    originals.erase(std::unique(originals.begin(), originals.end()), originals.end());
+    std::vector<EtXmlNode*> sources;
+    for (const UiPath& p : originals) {
+        if (p.empty()) {
+            err = "the screen cannot be duplicated";
+            return false;
+        }
+        UiPath pp(p.begin(), p.end() - 1);
+        if (first) {
+            parentPath = pp;
+            first = false;
+        } else if (pp != parentPath) {
+            err = "multi-duplicate requires siblings";
+            return false;
+        }
+        EtXmlNode* source = node(p);
+        if (source == nullptr) {
+            err = "no such widget";
+            return false;
+        }
+        sources.push_back(source);
+    }
+    EtXmlNode* parent = node(parentPath);
+    if (parent == nullptr) {
+        err = "no such parent";
+        return false;
+    }
+
+    const std::string before = toXml();
+    size_t insertedCount = 0U;
+    for (size_t sourceIndex = 0; sourceIndex < originals.size(); ++sourceIndex) {
+        const UiPath& p = originals[sourceIndex];
+        const int originalIndex = p.back();
+        const int insertionIndex = originalIndex + static_cast<int>(insertedCount) + 1;
+        EtXmlNode* source = sources[sourceIndex];
+        std::unique_ptr<EtXmlNode> copy = cloneNode(*source);
+        setRaw(copy.get(), "x", std::to_string(intAttr(source, "x") + 16));
+        setRaw(copy.get(), "y", std::to_string(intAttr(source, "y") + 16));
+
+        std::vector<EtXmlNode*> renames;
+        std::function<void(EtXmlNode*)> collect = [&](EtXmlNode* c) {
+            if (hasAttr(c, "id")) {
+                renames.push_back(c);
+            }
+            for (const auto& ch : c->children) {
+                if (isWidgetNode(ch.get())) {
+                    collect(ch.get());
+                }
+            }
+        };
+        collect(copy.get());
+        for (EtXmlNode* c : renames) {
+            eraseRaw(c, "id");
+        }
+        const size_t rawIndex = [&]() {
+            size_t widgetIndex = 0U;
+            for (size_t i = 0; i < parent->children.size(); ++i) {
+                if (isWidgetNode(parent->children[i].get())) {
+                    if (widgetIndex == static_cast<size_t>(insertionIndex)) {
+                        return i;
+                    }
+                    ++widgetIndex;
+                }
+            }
+            return parent->children.size();
+        }();
+        EtXmlNode* inserted = copy.get();
+        parent->children.insert(parent->children.begin() + static_cast<long>(rawIndex), std::move(copy));
+        for (EtXmlNode* c : renames) {
+            std::string base = stripDigits(c->name);
+            base[0] = static_cast<char>(tolower(static_cast<unsigned char>(base[0])));
+            setRaw(c, "id", uniqueId(base));
+            sortAttrs(c);
+        }
+        sortAttrs(inserted);
+        UiPath copyPath = parentPath;
+        copyPath.push_back(insertionIndex);
+        out.push_back(copyPath);
+        ++insertedCount;
+    }
+    if (!commitOrRevert(before, err)) {
+        out.clear();
+        return false;
+    }
     return true;
 }
 

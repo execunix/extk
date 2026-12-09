@@ -8,6 +8,7 @@
 //
 
 #include <et.h>
+#include "ethost_p.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -59,6 +60,61 @@ static void tap(EtWidget* w, int32 lx, int32 ly) {
     send(w, Ex_CbActivate, lx, ly);
 }
 
+static void testBackbuffer() {
+    EtHost host;
+    if (!host.open("resize_test", 600, 100, EtHost::Headless)) {
+        expect(false, "open headless resize host");
+        return;
+    }
+    auto* win = static_cast<EtHostWindow*>(host.window());
+    EtScreen* screen = EtScreen::create(win);
+    screen->setGeometry(0, 0, 600, 100);
+    expect(win->resizeCanvas(500, 80) && win->width() == 500 && win->height() == 80 &&
+           screen->getW() == 500 && screen->getH() == 80 &&
+           win->canvas->gc.width == 600 && win->canvas->gc.height == 100,
+           "a smaller client reuses the existing canvas");
+    expect(win->resizeCanvas(100, 600) && win->width() == 100 && win->height() == 600 &&
+           screen->getW() == 100 && screen->getH() == 600 && win->canvas->cr != nullptr &&
+           win->canvas->gc.width == 100 && win->canvas->gc.height == 600,
+           "aspect reversal allocates only the requested canvas size");
+    (void)win->render();
+    host.close();
+}
+
+static void testAnchorGeometry(ExWindow* win) {
+    EtPanel* container = EtPanel::create(win);
+    container->setGeometry(0, 0, 800, 480);
+    EtLabel* legacy = EtLabel::create(container);
+    auto* legacyBase = static_cast<ExWidget*>(legacy);
+    legacyBase->setArea(ExRect(31, 72, 60, 24));
+    EtLabel* pinned = EtLabel::create(container);
+    pinned->setAnchor(EtAnchorRight | EtAnchorBottom);
+    pinned->setGeometry(720, 420, 60, 40);
+
+    container->setW(700);
+    expect(legacy->getX() == 31 && legacy->getY() == 72, "default anchors preserve inherited setArea placement");
+    expect(pinned->getX() == 620 && pinned->getY() == 420, "right and bottom anchors preserve existing margins");
+
+    legacyBase->setPos(ExPoint(55, 82));
+    auto* pinnedBase = static_cast<ExWidget*>(pinned);
+    pinnedBase->setPos(ExPoint(600, 360));
+    pinnedBase->setSize(ExSize(70, 45));
+    container->setGeometry(0, 0, 650, 440);
+    expect(legacy->getX() == 55 && legacy->getY() == 82, "default anchors preserve inherited setPos placement");
+    expect(pinned->getX() == 550 && pinned->getY() == 320 && pinned->getW() == 70 && pinned->getH() == 45,
+           "right and bottom anchors use margins from inherited geometry edits");
+
+    EtLabel* stretch = EtLabel::create(container);
+    stretch->setGeometry(50, 200, 450, 24);
+    stretch->setAnchor(EtAnchorLeft | EtAnchorRight | EtAnchorTop);
+    container->setW(150);
+    expect(stretch->getW() == 0, "a stretched widget clamps to zero in a small parent");
+    container->setW(650);
+    expect(stretch->getX() == 50 && stretch->getW() == 450, "growing restores the original stretch margins");
+    (void)container->destroy();
+    ExApp::collect();
+}
+
 int main(int argc, char* argv[]) {
     if (argc != 3) {
         fprintf(stderr, "usage: widgets_test <ui/widgets.xml> <out.png>\n");
@@ -68,12 +124,14 @@ int main(int argc, char* argv[]) {
     ExApp::init(&gWatch, argc, argv);
     (void)gWatch.init(16UL, 0UL);
 
+    testBackbuffer();
     ExWindow* win = new ExWindow;
     (void)win->init("widgets_test", 800, 480);
     win->canvas = new ExCanvas;
     (void)win->canvas->init(800, 480);
     ExApp::mainWnd = win;
 
+    testAnchorGeometry(win);
     EtDoc doc;
     expect(doc.load(argv[1], win), "document loads");
     if (!doc.diagnostics().empty()) {

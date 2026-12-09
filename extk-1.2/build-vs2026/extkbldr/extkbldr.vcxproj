@@ -95,6 +95,7 @@
     <ClInclude Include="..\..\extkbldr\src\editor.h" />
     <ClInclude Include="..\..\extkbldr\src\editwin.h" />
     <ClInclude Include="..\..\extkbldr\src\filedlg.h" />
+    <ClInclude Include="..\..\extkbldr\src\projectbuild.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\..\extkbldr\src\editor.cpp" />
@@ -103,6 +104,8 @@
     <ClCompile Include="..\..\extkbldr\src\filedlg_w32.cpp" />
     <ClCompile Include="..\..\extkbldr\src\main.cpp" />
     <ClCompile Include="..\..\extkbldr\src\preview.cpp" />
+    <ClCompile Include="..\..\extkbldr\src\projectbuild.cpp" />
+    <ClCompile Include="..\..\extkbldr\src\projectgen.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\libex2\libex2.vcxproj">

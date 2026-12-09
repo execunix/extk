@@ -86,8 +86,28 @@ install: all strip
 
 # Regression check: validate, render and generate the sample, then compile the generated code.
 test: all
-	CXX="$(CXX)" CXXFLAGS="$(CXXFLAGS)" LINK="$(ALIBS) $(LDFLAGS)" sh test/run.sh $(TARGET) $(OBJDIR)/test
+	TEST_BUILD_RUN="$(CONF_X11)" CXX="$(CXX)" CXXFLAGS="$(CXXFLAGS)" LINK="$(ALIBS) $(LDFLAGS)" \
+		sh test/run.sh $(TARGET) $(OBJDIR)/test
 
-.PHONY: all strip clean release install test
+# Opens real windows on the selected X server. Use a display where the window
+# manager allows client-requested sizes (for example a private Xvfb display).
+ifeq ($(CONF_X11), y)
+X11_RESIZE_TEST := $(OBJDIR)/test-x11/resize_test
+
+$(X11_RESIZE_TEST): test/x11_resize.cpp $(ALIBS)
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) $^ $(LDFLAGS) -o $@
+
+test-x11: $(X11_RESIZE_TEST)
+	@test -n "$$DISPLAY" || { echo "test-x11 requires DISPLAY to be set" >&2; exit 2; }
+	$(X11_RESIZE_TEST) --fixed
+	$(X11_RESIZE_TEST)
+else
+test-x11:
+	@echo "test-x11 requires CONF_X11=y" >&2
+	@exit 2
+endif
+
+.PHONY: all strip clean release install test test-x11
 
 include $(TOPDIR)/mkcore/depend.mk

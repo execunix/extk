@@ -3,6 +3,7 @@
 # extkbldr regression test.
 # usage: run.sh <extkbldr binary> <work dir>
 # env:   CXX, CXXFLAGS, LINK (compiler, flags and libraries for the generated code; set by make test)
+#        TEST_BUILD_RUN=y to exercise the Linux X11 project build-and-run command
 #
 set -u
 
@@ -80,7 +81,8 @@ if [ -n "${CXX:-}" ]; then
     mkdir -p "$WORK/editor"
     # shellcheck disable=SC2086
     if $CXX $CXXFLAGS "$HERE/editor_main.cpp" "$HERE/../src/editor.cpp" "$HERE/../src/editwin.cpp" \
-        "$HERE/../src/filedlg_posix.cpp" "$HERE/../src/filedlg_w32.cpp" $LINK \
+        "$HERE/../src/filedlg_posix.cpp" "$HERE/../src/filedlg_w32.cpp" "$HERE/../src/projectgen.cpp" \
+        "$HERE/../src/projectbuild.cpp" $LINK \
         -o "$WORK/editor_test"; then
         "$WORK/editor_test" "$WORK/editor" || fail "editor_test"
         # the generated makefile builds the generated app
@@ -89,6 +91,202 @@ if [ -n "${CXX:-}" ]; then
     else
         fail "editor_main.cpp does not compile"
     fi
+fi
+
+# 8. project manifest, editor snapshot, and a compiled app with declarative modal links.
+PROJECT=$HERE/../ui/settings-project/settings-demo.xml
+mkdir -p "$WORK/project"
+"$BIN" check "$PROJECT" >/dev/null || fail "check project"
+"$BIN" render "$PROJECT" -o "$WORK/project/startup.png" >/dev/null &&
+    [ -s "$WORK/project/startup.png" ] || fail "render project startup"
+mkdir -p "$WORK/project/diagnostics"
+cat > "$WORK/project/diagnostics/project.xml" <<'XML'
+<Project startup="main">
+  <Window id="main" file="main.xml"/>
+  <Dialog id="optional" file="dialog.xml"/>
+</Project>
+XML
+cat > "$WORK/project/diagnostics/main.xml" <<'XML'
+<Screen w="100" h="80">
+  <Resources><Image id="invalid" file="invalid.png"/></Resources>
+  <Image x="0" y="0" w="20" h="20" src="invalid"/>
+</Screen>
+XML
+printf '%s\n' '<Screen w="80" h="60"/>' > "$WORK/project/diagnostics/dialog.xml"
+printf '%s\n' 'not an image' > "$WORK/project/diagnostics/invalid.png"
+if "$BIN" render "$WORK/project/diagnostics/project.xml" -o "$WORK/project/diagnostics.png" \
+    > "$WORK/project/render-diagnostics.log" 2>&1; then
+    [ -s "$WORK/project/diagnostics.png" ] &&
+        grep -Eq "main.xml:[0-9]+: warning: cannot load image '.*invalid.png'" "$WORK/project/render-diagnostics.log" ||
+        fail "project render did not preserve the resource path in its diagnostics"
+else
+    fail "optional broken project image unexpectedly stopped rendering"
+fi
+"$BIN" edit "$PROJECT" --snapshot "$WORK/project/editor.png" --select btnSettings >/dev/null &&
+    [ -s "$WORK/project/editor.png" ] || fail "edit project snapshot"
+"$BIN" gen "$PROJECT" -o "$WORK/project" --name settings_demo --main >/dev/null || fail "gen project"
+if [ -n "${CXX:-}" ]; then
+    echo "// user project logic" >> "$WORK/project/settings_demo_main.cpp"
+    "$BIN" gen "$PROJECT" -o "$WORK/project" --name settings_demo --main >/dev/null || fail "regenerate project"
+    grep -q "// user project logic" "$WORK/project/settings_demo_main.cpp" || fail "project user main overwritten"
+    make -s -C "$WORK/project" -f settings_demo.mk >/dev/null && [ -x "$WORK/project/settings_demo" ] ||
+        fail "generated project launcher does not build"
+    # shellcheck disable=SC2086
+    if $CXX $CXXFLAGS -I"$WORK/project" "$HERE/project_main.cpp" "$WORK/project/settings_demo_project.cpp" \
+        $LINK -o "$WORK/project/project_test"; then
+        "$WORK/project/project_test" "$WORK/project/dialog.png" || fail "project runtime links"
+    else
+        fail "generated project data does not compile"
+    fi
+fi
+
+# 9. The shared project build workflow. Keep the output path with spaces to
+# exercise the real C++/make invocation with no native window or DISPLAY.
+if [ "${TEST_BUILD_RUN:-n}" = y ]; then
+    build_run_out="$WORK/build run output"
+    build_run_base="$build_run_out/settings-demo"
+    build_run_main="${build_run_base}_main.cpp"
+    build_run_mk="$build_run_base.mk"
+    build_run_stage() {
+        case "$1" in
+            validate) pattern='validat(e|ing|ion)' ;;
+            generate) pattern='(validate and )?generat(e|ing|ion)' ;;
+            build) pattern='build(ing)?' ;;
+            run) pattern='run(ning)?' ;;
+        esac
+        grep -Eiq "^build-run: (stage )?$pattern([^[:alnum:]_]|$)" "$2"
+    }
+    build_run_log() {
+        sed -n 's/^build-run: log //p' "$1" | tail -n 1
+    }
+
+    DISPLAY= "$BIN" build-run "$PROJECT" -o "$build_run_out" --build-only >"$WORK/build-run-first.log" 2>&1
+    rc=$?
+    if [ "$rc" -ne 0 ] || [ ! -x "$build_run_base" ]; then
+        fail "build-run --build-only returned $rc or did not create an executable (see $WORK/build-run-first.log)"
+    else
+        for stage in validate generate build; do
+            build_run_stage "$stage" "$WORK/build-run-first.log" || fail "build-run did not report $stage"
+        done
+        if build_run_stage run "$WORK/build-run-first.log"; then
+            fail "build-run --build-only entered the run stage"
+        fi
+        first_job_log=$(build_run_log "$WORK/build-run-first.log")
+        [ -n "$first_job_log" ] && [ -f "$first_job_log" ] || fail "build-run did not report a written job log"
+        printf '%s\n' '// extkbldr user project logic' >>"$build_run_main"
+        printf '%s\n' '# extkbldr user make rules' >>"$build_run_mk"
+        cp "$build_run_main" "$WORK/build-run-user.cpp"
+        cp "$build_run_mk" "$WORK/build-run-user.mk"
+        DISPLAY= "$BIN" build-run "$PROJECT" -o "$build_run_out" --build-only >"$WORK/build-run-repeat.log" 2>&1 ||
+            fail "repeat build-run --build-only (see $WORK/build-run-repeat.log)"
+        second_job_log=$(build_run_log "$WORK/build-run-repeat.log")
+        [ -n "$second_job_log" ] && [ "$second_job_log" != "$first_job_log" ] && [ -f "$second_job_log" ] ||
+            fail "repeated build-run did not write a distinct job log"
+        cmp -s "$build_run_main" "$WORK/build-run-user.cpp" || fail "build-run overwrote the user entry point"
+        cmp -s "$build_run_mk" "$WORK/build-run-user.mk" || fail "build-run overwrote the user makefile"
+
+        # Replace user code with a real executable that records a launch, then
+        # exits with a distinctive nonzero code. No GUI process needs to start.
+        cat >"$build_run_main" <<'CPP'
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+
+int main(int argc, char* argv[]) {
+    if (std::getchar() != EOF || std::ferror(stdin)) return 35;
+    const char* marker = std::getenv("EXTK_TEST_LAUNCH_MARKER");
+    if (marker == nullptr) return 36;
+    std::ofstream observed(marker);
+    observed << std::filesystem::current_path().u8string() << '\n';
+    for (int i = 0; i < argc; ++i) observed << argv[i] << '\n';
+    observed.close();
+    return observed ? 37 : 36;
+}
+CPP
+        work_absolute=$(cd "$WORK" && pwd -P)
+        launched="$work_absolute/build-run-launched.txt"
+        DISPLAY= EXTK_TEST_LAUNCH_MARKER="$launched" "$BIN" build-run "$PROJECT" -o "$build_run_out" \
+            <"$WORK/build-run-user.cpp" >"$WORK/build-run-launch.log" 2>&1
+        rc=$?
+        if [ "$rc" -ne 37 ] || [ ! -s "$launched" ]; then
+            fail "build-run did not launch the saved main or pass through its exit status (returned $rc)"
+        else
+            build_run_stage run "$WORK/build-run-launch.log" || fail "build-run did not report the run stage"
+            [ "$(sed -n '1p' "$launched")" = "$work_absolute/build run output" ] &&
+                [ "$(realpath "$(sed -n '2p' "$launched")")" = "$work_absolute/build run output/settings-demo" ] &&
+                [ "$(wc -l <"$launched")" -eq 2 ] ||
+                fail "build-run did not set the executable path, argv or working directory"
+        fi
+
+        printf '%s\n' '#error extkbldr regression intentional compile failure' >>"$build_run_main"
+        stale="$work_absolute/build-run-stale-launched.txt"
+        DISPLAY= MAKEFLAGS=-n GNUMAKEFLAGS=-i EXTK_TEST_LAUNCH_MARKER="$stale" \
+            "$BIN" build-run "$PROJECT" -o "$build_run_out" \
+            >"$WORK/build-run-bad-build.log" 2>&1
+        rc=$?
+        [ "$rc" -eq 1 ] && build_run_stage build "$WORK/build-run-bad-build.log" ||
+            fail "malformed user main did not fail at build with inherited make flags (returned $rc)"
+        grep -qF 'extkbldr regression intentional compile failure' "$WORK/build-run-bad-build.log" ||
+            fail "build-run did not show the compiler diagnostic"
+        [ ! -e "$stale" ] || fail "build-run launched the previous executable after compilation failed"
+        grep -qF '#error extkbldr regression intentional compile failure' "$build_run_main" ||
+            fail "build-run replaced the malformed user main"
+    fi
+
+    named_out="$WORK/build-run-named"
+    mkdir -p "$named_out"
+    "$BIN" gen "$PROJECT" -o "$named_out" --main --name preferred --class CustomApp >/dev/null ||
+        fail "could not generate a named project"
+    printf '%s\n' '// custom entry point' >>"$named_out/preferred_main.cpp"
+    printf '%s\n' '# custom rules' >>"$named_out/preferred.mk"
+    DISPLAY= "$BIN" build-run "$PROJECT" --name preferred --class CustomApp -o "$named_out" --build-only \
+        >"$WORK/build-run-named.log" 2>&1 &&
+        [ -x "$named_out/preferred" ] && [ ! -e "$named_out/settings-demo" ] &&
+        grep -qF 'struct CustomApp' "$named_out/preferred_project.h" &&
+        grep -qF '// custom entry point' "$named_out/preferred_main.cpp" &&
+        grep -qF '# custom rules' "$named_out/preferred.mk" ||
+        fail "build-run did not reuse the named app (see $WORK/build-run-named.log)"
+
+    # Standalone make should treat newer toolkit archives as dependencies. Use
+    # synthetic timestamps and fake archives so the test never modifies the real libraries.
+    dependency_out="$WORK/build-run-dependencies"
+    dependency_extk="$(cd "$WORK" && pwd)/toolkit archives"
+    mkdir -p "$dependency_out" "$dependency_extk/out"
+    cp "$named_out/preferred.mk" "$dependency_out"
+    touch -t 202001010000 "$dependency_out/preferred_project.cpp" "$dependency_out/preferred_project.h" \
+        "$dependency_out/preferred_main.cpp"
+    touch -t 202001020000 "$dependency_out/preferred"
+    touch -t 202001030000 "$dependency_extk/out/libextk_x11_x64.a" "$dependency_extk/out/libex2_x11_x64.a"
+    make -q -C "$dependency_out" -f preferred.mk EXTK="$dependency_extk" CONF=_x11 MACH=_x64 preferred \
+        >"$WORK/build-run-dependencies.log" 2>&1
+    [ "$?" -eq 1 ] || fail "generated makefile did not rebuild for newer toolkit archives"
+
+    build_run_bin="$(cd "$(dirname "$BIN")" && pwd)/$(basename "$BIN")"
+    parse_out="$WORK/build-run-missing-value"
+    mkdir -p "$parse_out"
+    (cd "$parse_out" && DISPLAY= "$build_run_bin" build-run "$PROJECT" -o --build-only) \
+        >"$WORK/build-run-missing-value.log" 2>&1
+    [ "$?" -eq 1 ] && [ ! -d "$parse_out/--build-only" ] &&
+        grep -qF -- '-o requires a value' "$WORK/build-run-missing-value.log" ||
+        fail "build-run took --build-only as the value of -o"
+
+    DISPLAY= "$BIN" build-run "$DEMO" -o "$WORK/build-run-single" --build-only >"$WORK/build-run-single.log" 2>&1
+    rc=$?
+    [ "$rc" -eq 1 ] && build_run_stage validate "$WORK/build-run-single.log" &&
+        grep -qF '<Screen>' "$WORK/build-run-single.log" ||
+        fail "build-run did not reject a Screen document at validate (returned $rc)"
+
+    invalid_project="$WORK/build-run-invalid-project"
+    mkdir -p "$invalid_project"
+    cp "$(dirname "$PROJECT")/main.xml" "$(dirname "$PROJECT")/settings.xml" "$invalid_project"
+    sed 's/target="settings"/target="missing_dialog"/' "$PROJECT" >"$invalid_project/settings-demo.xml"
+    DISPLAY= "$BIN" build-run "$invalid_project/settings-demo.xml" -o "$WORK/build-run-invalid" --build-only \
+        >"$WORK/build-run-invalid.log" 2>&1
+    rc=$?
+    [ "$rc" -eq 1 ] && build_run_stage validate "$WORK/build-run-invalid.log" &&
+        grep -qF 'missing_dialog' "$WORK/build-run-invalid.log" ||
+        fail "build-run did not report the unknown Dialog at validate (returned $rc)"
 fi
 
 if [ "$FAILS" -eq 0 ]; then

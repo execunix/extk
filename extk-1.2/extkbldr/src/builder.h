@@ -11,6 +11,8 @@
 #include <string>
 #include <vector>
 
+class EtProject;
+
 // Main-thread watch for the builder (no worker thread).
 //
 class BuilderWatch : public ExWatch {
@@ -47,5 +49,14 @@ bool parseOverride(const std::string& arg, PropOverride& out);
 bool applyOverrides(EtDoc& doc, const std::vector<PropOverride>& sets, std::string& err);
 
 int cmdPreview(const std::string& file, bool outline, const std::vector<PropOverride>& sets);
+
+struct ProjectCodegenNames {
+    std::string base;
+    std::string type;
+};
+bool resolveProjectCodegenNames(const EtProject& project, const EtCodegenOptions& opt,
+                                ProjectCodegenNames& names, std::string& err);
+bool generateProject(const EtProject& project, const EtCodegenOptions& opt, EtCodegenResult& result,
+                     std::string& err);
 
 #endif // _builder_h_
