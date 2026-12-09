@@ -72,10 +72,13 @@ install: all strip
 	@mkdir -p $(PKGDIR)
 	-cp -v $(TARGET) $(PKGDIR)/
 
-# Opens a native window and samples pixels during and after a frame upload. Run
-# on an unobscured X display (for example a private Xvfb server).
+# Native X11 checks. test-x11-present samples pixels during and after a frame
+# upload; test-x11-queued checks that events Xlib already read off the socket
+# are handled before the loop blocks. Run on an unobscured X display (for
+# example a private Xvfb server).
 ifeq ($(CONF_X11), y)
 X11_PRESENT_TEST := $(OBJDIR)/test-x11/present_test
+X11_QUEUED_TEST := $(OBJDIR)/test-x11/queued_test
 X11_PRESENT_EX2 := $(OUTDIR)/libex2$(CONF)$(MACH).a
 X11_PRESENT_LIBS := -lX11 -lpng16 -ljpeg -lcairo -lfreetype -lpthread -lm
 
@@ -86,15 +89,25 @@ $(X11_PRESENT_TEST): test/x11_present.cpp $(TARGET) $(X11_PRESENT_EX2)
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) $^ $(LDFLAGS) -Wl,--wrap=XPutImage $(X11_PRESENT_LIBS) -o $@
 
+$(X11_QUEUED_TEST): test/x11_queued.cpp $(TARGET) $(X11_PRESENT_EX2)
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) $^ $(LDFLAGS) $(X11_PRESENT_LIBS) -o $@
+
 test-x11-present: $(X11_PRESENT_TEST)
 	@test -n "$$DISPLAY" || { echo "test-x11-present requires DISPLAY to be set" >&2; exit 2; }
 	$(X11_PRESENT_TEST)
+
+test-x11-queued: $(X11_QUEUED_TEST)
+	@test -n "$$DISPLAY" || { echo "test-x11-queued requires DISPLAY to be set" >&2; exit 2; }
+	$(X11_QUEUED_TEST)
+
+test-x11: test-x11-present test-x11-queued
 else
-test-x11-present:
-	@echo "test-x11-present requires CONF_X11=y" >&2
+test-x11-present test-x11-queued test-x11:
+	@echo "$@ requires CONF_X11=y" >&2
 	@exit 2
 endif
 
-.PHONY: all strip clean release install test-x11-present
+.PHONY: all strip clean release install test-x11 test-x11-present test-x11-queued
 
 include $(TOPDIR)/mkcore/depend.mk

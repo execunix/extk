@@ -10,6 +10,8 @@
 #if defined(CONF_X11) && !defined(WIN32)
 
 #include <cstdio>
+#include <sys/eventfd.h>
+#include <unistd.h>
 
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
@@ -29,7 +31,19 @@ struct EtHost::Platform {
     Pixmap backing = None;
     GC gc = nullptr;
     int xfd = -1;
+    int kickfd = -1; // wakes the loop for events Xlib already read off the socket
     bool fullPut = true;
+
+    // Xlib reads incoming events into its own queue whenever it waits on the
+    // connection, e.g. while XFlush sends a large image. Those events no longer
+    // make xfd readable, so the loop would sleep on them until unrelated X input
+    // arrives. Call this before the loop blocks.
+    void kickIfQueued() const {
+        if (kickfd >= 0 && XEventsQueued(ExApp::x11.display, QueuedAlready) > 0) {
+            const uint64_t one = 1U;
+            (void)!write(kickfd, &one, sizeof(one));
+        }
+    }
 
     void createImage() {
         ExApp::EnvX11& x11 = ExApp::x11;
@@ -241,6 +255,14 @@ static uint32 onHostXevent(void* data, const epoll_event* const ev) {
     return 0U;
 }
 
+static uint32 onHostKick(void* data, const epoll_event* const ev) {
+    EtHost::Platform* plat = static_cast<EtHost::Platform*>(data);
+    uint64_t count = 0U;
+    (void)!read(plat->kickfd, &count, sizeof(count));
+    plat->pump();
+    return 0U;
+}
+
 bool EtHost::platOpen(const std::string& title, int32 w, int32 h) {
     if (ExApp::x11.display == nullptr && !ExApp::initX11(exWatchMain)) {
         fprintf(stderr, "EtHost: cannot open the X display (is DISPLAY set?)\n");
@@ -260,12 +282,22 @@ bool EtHost::platOpen(const std::string& title, int32 w, int32 h) {
     plat->createImage();
     plat->xfd = ConnectionNumber(ExApp::x11.display);
     (void)exWatchMain->ioAdd(&onHostXevent, plat, plat->xfd);
+    plat->kickfd = eventfd(0U, EFD_NONBLOCK | EFD_CLOEXEC);
+    if (plat->kickfd >= 0) {
+        (void)exWatchMain->ioAdd(&onHostKick, plat, plat->kickfd);
+    }
     plat->initInput();
+    plat->kickIfQueued(); // XGetWindowAttributes in initInput() may have read MapNotify/Expose
     return true;
 }
 
 void EtHost::platClose() {
     (void)exWatchMain->ioDel(plat->xfd);
+    if (plat->kickfd >= 0) {
+        (void)exWatchMain->ioDel(plat->kickfd);
+        ::close(plat->kickfd);
+        plat->kickfd = -1;
+    }
     plat->finiInput();
     plat->destroyImage();
     if (plat->gc != nullptr) {
@@ -298,6 +330,13 @@ void EtHost::platResized() {
 void EtHost::platPresent(const ExRegion* updateRgn) {
     const bool dirty = !win->canvas->update.empty() || (win->getFlags(Ex_Rebuild) != 0U);
     (void)win->render();
+    // Presenting is the last step before the loop blocks; check the Xlib queue on every path.
+    struct KickOnExit {
+        const Platform* plat;
+        ~KickOnExit() {
+            if (plat != nullptr) plat->kickIfQueued();
+        }
+    } kick{plat};
     if (plat == nullptr || win->getHwnd() == None || plat->ximg == nullptr || plat->backing == None ||
         plat->gc == nullptr || !(dirty || plat->fullPut)) {
         return;
