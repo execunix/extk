@@ -23,6 +23,7 @@ enum class EtType : uint8 {
     Color,  // "#RRGGBB" | "#RRGGBBAA" | named ("white", "transparent", ...) -> 0xAARRGGBB
     String, // UTF-8 text
     Enum,   // one of EtProp::enumNames
+    Flags,  // comma-separated EtProp::enumNames; each name maps to bit 1 << index
     Font,   // id of a <Font> resource
     Image,  // id of an <Image> resource
 };
@@ -30,7 +31,7 @@ enum class EtType : uint8 {
 const char* etTypeName(EtType type);
 
 struct EtValue {
-    int64       i = 0; // Int, Bool, Color, Enum
+    int64       i = 0; // Int, Bool, Color, Enum, Flags
     std::string s;     // String, Font, Image
 
     static EtValue ofInt(int64 v) { EtValue r; r.i = v; return r; }
@@ -43,8 +44,8 @@ struct EtProp {
     const char*         name;       // XML attribute name
     EtType            type;
     const char*         defval;     // documented default (text form), may be nullptr
-    const char* const*  enumNames;  // Enum: XML names, nullptr terminated
-    const char* const*  enumCpp;    // Enum: C++ constants, same order as enumNames
+    const char* const*  enumNames;  // Enum/Flags: XML names, nullptr terminated
+    const char* const*  enumCpp;    // Enum/Flags: C++ constants, same order as enumNames
     int32               minv;       // Int: inclusive range
     int32               maxv;
     const char*         cppSetter;  // member function used by generated code
@@ -110,6 +111,7 @@ bool etIsIdentifier(const std::string& s);
 class EtRes {
 public:
     static EtRes& get();
+    static std::shared_ptr<EtRes> makeIsolated();
 
     bool loadFont(const std::string& id, const std::string& file, std::string& err);
     bool loadImage(const std::string& id, const std::string& file, std::string& err);
@@ -122,11 +124,12 @@ public:
     void clear();
 
 private:
-    EtRes();
+    explicit EtRes(bool isolated = false);
     ~EtRes();
     std::map<std::string, std::unique_ptr<ExCairo::Face>> fonts;
     std::map<std::string, std::unique_ptr<ExImage>> images;
     std::string defaultFont;
+    bool isolated;
 };
 
 // Theme: the colors used when a widget leaves a color property unset (0).

@@ -66,6 +66,9 @@ public:
 
     bool load(const std::string& path, ExWidget* parent);     // parse + build
     bool build(const EtModel& model, ExWidget* parent);     // build from a parsed model
+    // Load into a resource scope owned by this widget tree, not the shared legacy registry.
+    // The parent must belong to a live window.
+    bool buildIsolated(const EtModel& model, ExWidget* parent);
     void unload();                                            // destroy the widget tree
 
     EtScreen* screen() const { return root; }
@@ -84,7 +87,9 @@ public:
     std::string report() const;
 
 private:
-    EtWidget* create(const EtModelNode& node, ExWidget* parent);
+    bool buildWithResources(const EtModel& model, ExWidget* parent, bool isolated);
+    EtWidget* create(const EtModelNode& node, ExWidget* parent, const std::shared_ptr<EtRes>& scope);
+    uint32 onRootDestroyed(EtScreen* screen, ExCbInfo* cbinfo);
     void collect(EtWidget* w, std::vector<EtWidget*>& out) const;
 
     EtScreen* root;

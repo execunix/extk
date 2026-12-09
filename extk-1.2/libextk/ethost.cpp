@@ -87,8 +87,7 @@ void EtHost::resizeTo(int32 w, int32 h) {
     if (win == nullptr || w <= 0 || h <= 0 || (w == win->width() && h == win->height())) {
         return;
     }
-    win->resizeCanvas(w, h);
-    if (onResize) {
+    if (win->resizeCanvas(w, h) && onResize) {
         onResize(w, h);
     }
 }

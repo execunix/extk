@@ -15,6 +15,11 @@
 #include <X11/Xutil.h>
 #include <X11/keysym.h>
 
+static uint32 pointerModifiers(unsigned int state) {
+    return ((state & ShiftMask) ? Ex_PtrModShift : 0U) |
+           ((state & ControlMask) ? Ex_PtrModCtrl : 0U);
+}
+
 struct EtHost::Platform {
     EtHost* host = nullptr;
     XIM xim = nullptr;
@@ -28,8 +33,8 @@ struct EtHost::Platform {
         destroyImage();
         EtHostWindow* w = host->win;
         ximg = XCreateImage(x11.display, x11.visual, static_cast<uint32>(x11.depth), ZPixmap, 0,
-                            reinterpret_cast<char*>(w->canvas->gc.bits), static_cast<uint32>(w->width()),
-                            static_cast<uint32>(w->height()), 32, w->canvas->gc.bpl);
+                            reinterpret_cast<char*>(w->canvas->gc.bits), static_cast<uint32>(w->canvas->gc.width),
+                            static_cast<uint32>(w->canvas->gc.height), 32, w->canvas->gc.bpl);
         fullPut = true;
     }
 
@@ -59,8 +64,11 @@ struct EtHost::Platform {
             long imMask = 0L;
             (void)XGetICValues(xic, XNFilterEvents, &imMask, nullptr);
             XWindowAttributes wa;
-            XGetWindowAttributes(dpy, wnd, &wa);
-            XSelectInput(dpy, wnd, wa.your_event_mask | imMask);
+            if (XGetWindowAttributes(dpy, wnd, &wa)) {
+                long mask = wa.your_event_mask | imMask;
+                if ((host->flags & EtHost::Resizable) != 0U) mask &= ~ResizeRedirectMask;
+                XSelectInput(dpy, wnd, mask);
+            }
             XSetICFocus(xic);
         }
     }
@@ -145,6 +153,9 @@ void EtHost::Platform::pump() {
     while (host->win != nullptr && XPending(x11.display)) {
         XEvent e;
         XNextEvent(x11.display, &e);
+        if (host->onX11Event(&e)) {
+            continue;
+        }
         if (XFilterEvent(&e, None)) {
             continue; // consumed by the input method
         }
@@ -162,18 +173,18 @@ void EtHost::Platform::pump() {
                     if (host->onPointerDown) {
                         host->onPointerDown(e.xbutton.x, e.xbutton.y);
                     }
-                    (void)ExEmitPtrMsg(WM_LBUTTONDOWN, e.xbutton.x, e.xbutton.y);
+                    (void)ExEmitPtrMsg(WM_LBUTTONDOWN, e.xbutton.x, e.xbutton.y, pointerModifiers(e.xbutton.state));
                 } else if (host->onButton) {
                     (void)host->onButton(static_cast<int>(e.xbutton.button), e.xbutton.x, e.xbutton.y);
                 }
                 break;
             case ButtonRelease:
                 if (e.xbutton.button == Button1) {
-                    (void)ExEmitPtrMsg(WM_LBUTTONUP, e.xbutton.x, e.xbutton.y);
+                    (void)ExEmitPtrMsg(WM_LBUTTONUP, e.xbutton.x, e.xbutton.y, pointerModifiers(e.xbutton.state));
                 }
                 break;
             case MotionNotify:
-                (void)ExEmitPtrMsg(WM_MOUSEMOVE, e.xmotion.x, e.xmotion.y);
+                (void)ExEmitPtrMsg(WM_MOUSEMOVE, e.xmotion.x, e.xmotion.y, pointerModifiers(e.xmotion.state));
                 break;
             case KeyPress: {
                 const EtKey k = translateKey(&e.xkey, xic);
@@ -192,14 +203,8 @@ void EtHost::Platform::pump() {
                     XUnsetICFocus(xic);
                 }
                 break;
-            case ResizeRequest:
-                if ((host->flags & EtHost::Resizable) != 0U) {
-                    XResizeWindow(x11.display, host->win->getHwnd(), static_cast<uint32>(e.xresizerequest.width),
-                                  static_cast<uint32>(e.xresizerequest.height));
-                }
-                break;
             case ConfigureNotify:
-                if ((host->flags & EtHost::Resizable) != 0U) {
+                if ((host->flags & EtHost::Resizable) != 0U && e.xconfigure.window == host->win->getHwnd()) {
                     host->resizeTo(e.xconfigure.width, e.xconfigure.height);
                 }
                 break;
@@ -225,7 +230,10 @@ bool EtHost::platOpen(const std::string& title, int32 w, int32 h) {
         return false;
     }
     ExApp::mainWnd = win;
-    if (!win->showWindow(0UL, 0, 0)) {
+    // Give the WM control of resizable clients before mapping the window. Redirecting
+    // its request can resize only the frame while leaving the client unchanged.
+    const bool legacyResize = (flags & Resizable) == 0U;
+    if (!win->showWindow(0UL, 0, 0, legacyResize)) {
         fprintf(stderr, "EtHost: cannot create the window\n");
         return false;
     }

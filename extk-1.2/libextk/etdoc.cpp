@@ -330,6 +330,15 @@ static bool fileExists(const std::string& f) {
 }
 
 bool EtDoc::build(const EtModel& model, ExWidget* parent) {
+    return buildWithResources(model, parent, false);
+}
+
+bool EtDoc::buildIsolated(const EtModel& model, ExWidget* parent) {
+    path = model.path;
+    return buildWithResources(model, parent, true);
+}
+
+bool EtDoc::buildWithResources(const EtModel& model, ExWidget* parent, bool isolated) {
     unload();
     diags.clear();
     if (path.empty()) {
@@ -339,12 +348,14 @@ bool EtDoc::build(const EtModel& model, ExWidget* parent) {
         diags = model.diags;
         return false;
     }
-    if (parent == nullptr) {
+    if (parent == nullptr || (isolated && (parent->getWindow() == nullptr ||
+                                           parent->getFlags(Ex_Destroyed) != 0U))) {
         diags.push_back({ EtDiag::Error, 0, "EtDoc::build needs a parent widget (a window)" });
         return false;
     }
-    EtRes& res = EtRes::get();
-    res.clear();
+    const auto scope = isolated ? EtRes::makeIsolated() : std::shared_ptr<EtRes>();
+    EtRes& res = scope ? *scope : EtRes::get();
+    if (!scope) res.clear();
     std::string err;
     for (const EtResDecl& r : model.resources) {
         const std::string file = EtModel::resolve(model.baseDir, r.file);
@@ -388,16 +399,20 @@ bool EtDoc::build(const EtModel& model, ExWidget* parent) {
             diags.push_back({ EtDiag::Warning, 0, "no usable font: text will not be drawn (set ET_FONT)" });
         }
     }
-    EtWidget* w = create(*model.root, parent);
+    EtWidget* w = create(*model.root, parent, scope);
     root = static_cast<EtScreen*>(w);
+    if (root != nullptr && isolated) {
+        root->addListener(this, &EtDoc::onRootDestroyed, Ex_CbDestroyed, 0U);
+    }
     return root != nullptr;
 }
 
-EtWidget* EtDoc::create(const EtModelNode& node, ExWidget* parent) {
+EtWidget* EtDoc::create(const EtModelNode& node, ExWidget* parent, const std::shared_ptr<EtRes>& scope) {
     EtWidget* w = node.klass->create(parent);
     if (w == nullptr) {
         return nullptr;
     }
+    w->resourceScope = scope;
     w->setId(node.id);
     byId[node.id] = w;
     int32 x = w->getX(), y = w->getY(), ww = w->getW(), hh = w->getH();
@@ -414,9 +429,17 @@ EtWidget* EtDoc::create(const EtModelNode& node, ExWidget* parent) {
         w->setHandlerName(e.first, e.second);
     }
     for (const auto& c : node.children) {
-        (void)create(*c, w);
+        (void)create(*c, w, scope);
     }
     return w;
+}
+
+uint32 EtDoc::onRootDestroyed(EtScreen* screen, ExCbInfo*) {
+    if (root == screen) {
+        root = nullptr;
+        byId.clear();
+    }
+    return Ex_Continue;
 }
 
 void EtDoc::unload() {

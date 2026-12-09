@@ -13,6 +13,14 @@
 enum EtHAlign : int32 { EtAlignLeft = 0, EtAlignCenter, EtAlignRight };
 enum EtVAlign : int32 { EtAlignTop = 0, EtAlignMiddle, EtAlignBottom };
 enum EtFit : int32 { EtFitNone = 0, EtFitStretch, EtFitContain, EtFitCenter };
+// Parent edges to preserve when the parent container changes size.
+enum EtAnchor : uint32 {
+    EtAnchorNone   = 0U,
+    EtAnchorLeft   = 1U << 0,
+    EtAnchorRight  = 1U << 1,
+    EtAnchorTop    = 1U << 2,
+    EtAnchorBottom = 1U << 3,
+};
 
 // EtWidget - base of the standard widgets.
 //
@@ -45,11 +53,13 @@ public:
     int32 getY() const { return area.y; }
     int32 getW() const { return area.w; }
     int32 getH() const { return area.h; }
+    uint32 getAnchor() const { return anchor; }
+    void setAnchor(uint32 v);
     void setX(int32 v) { setGeometry(v, area.y, area.w, area.h); }
     void setY(int32 v) { setGeometry(area.x, v, area.w, area.h); }
     void setW(int32 v) { setGeometry(area.x, area.y, v, area.h); }
     void setH(int32 v) { setGeometry(area.x, area.y, area.w, v); }
-    void setGeometry(int32 x, int32 y, int32 w, int32 h);
+    virtual void setGeometry(int32 x, int32 y, int32 w, int32 h);
 
     // common appearance
     bool getVisible() const { return isFlagVisible(); }
@@ -91,6 +101,8 @@ protected:
     // paint helpers
     static ExCairo::Color toColor(uint32 argb);
     uint32 textColor() const;
+    const EtRes& resources() const;
+    bool hasIsolatedResources() const { return static_cast<bool>(resourceScope); }
     cr_font_face_t* fontFace() const;
     float64 fontPx() const;
     void pathRoundRect(cr_t* cr, const ExCairo::Rect& r, float64 rad) const;
@@ -112,38 +124,73 @@ protected:
     int32  radius;
     std::string font;
     int32  fontSize;
+    uint32 anchor;
+    int64  anchorLeft;
+    int64  anchorRight;
+    int64  anchorTop;
+    int64  anchorBottom;
+    ExRect anchorArea;
+    const ExWidget* anchorParent;
+    bool   applyingAnchor;
     bool   enabled;
     Handler handlers[static_cast<int>(EtEvent::Max)];
     std::string handlerNames[static_cast<int>(EtEvent::Max)];
 
 private:
+    std::shared_ptr<EtRes> resourceScope;
     void onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage);
     uint32 onActivate(EtWidget* w, ExCbInfo* cbinfo);
+    void syncAnchorMargins(int32 parentW, int32 parentH, bool force = false);
+    void setGeometryFromAnchor(int32 x, int32 y, int32 w, int32 h);
+    void applyAnchorLayout(int32 oldParentW, int32 oldParentH, int32 parentW, int32 parentH);
+    friend class EtContainer;
+    friend class EtDoc;
 
 public:
     Ex_DECLARE_TYPEINFO(EtWidget, ExWidget);
 };
 
-#define ET_DECLARE_CLASS(Cls)                                         \
+#define ET_DECLARE_CLASS_BASE(Cls, Base)                              \
     static const EtClass klass;                                       \
     const EtClass* uiClass() const override { return &klass; }        \
     static Cls* create(ExWidget* parent);                               \
-    Ex_DECLARE_TYPEINFO(Cls, EtWidget)
+    Ex_DECLARE_TYPEINFO(Cls, Base)
+
+#define ET_DECLARE_CLASS(Cls) ET_DECLARE_CLASS_BASE(Cls, EtWidget)
+#define ET_DECLARE_CONTAINER_CLASS(Cls) ET_DECLARE_CLASS_BASE(Cls, EtContainer)
+
+// EtContainer - common base for widgets that own child widgets. It applies the
+// edge-anchor rules whenever its own geometry changes.
+//
+class EtContainer : public EtWidget {
+public:
+    static const EtClass klass;
+    const EtClass* uiClass() const override { return &klass; }
+    void setGeometry(int32 x, int32 y, int32 w, int32 h) override;
+    Ex_DECLARE_TYPEINFO(EtContainer, EtWidget);
+};
 
 // Panel - a container with an optional background and border.
 //
-class EtPanel : public EtWidget {
+class EtPanel : public EtContainer {
 public:
-    ET_DECLARE_CLASS(EtPanel);
+    ET_DECLARE_CONTAINER_CLASS(EtPanel);
+};
+
+// Group - a lightweight, generic container for organizing child widgets.
+//
+class EtGroup : public EtContainer {
+public:
+    ET_DECLARE_CONTAINER_CLASS(EtGroup);
 };
 
 // Screen - the root container of a UI document.
 //
-class EtScreen : public EtWidget {
+class EtScreen : public EtContainer {
 public:
     const std::string& getTitle() const { return title; }
     void setTitle(const std::string& v) { title = v; }
-    ET_DECLARE_CLASS(EtScreen);
+    ET_DECLARE_CONTAINER_CLASS(EtScreen);
 protected:
     std::string title;
 };

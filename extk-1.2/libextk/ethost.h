@@ -66,7 +66,7 @@ public:
 
     EtHost(int argc, char* argv[]); // initializes ExApp; run()/finish() end the process
     EtHost();                       // ExApp already initialized by the caller; run() returns
-    ~EtHost();                      // owning host not finished yet: finish(1)
+    virtual ~EtHost();              // owning host not finished yet: finish(1)
 
     bool open(const std::string& title, int32 w, int32 h, uint32 flags = 0U);
     ExWindow* window() const;
@@ -91,8 +91,15 @@ public:
     std::function<bool()> onCloseRequest;                        // false keeps the window open
     std::function<void()> onFrame;                               // before each render
     std::function<void(int32 w, int32 h)> onResize;              // after the canvas was resized
-
     struct Platform; // backend state, defined by the backend file
+
+protected:
+    // X11 builds call this for every native XEvent before XIM filtering or EtHost dispatch.
+    // The pointer is a const XEvent* and is valid only for the duration of this call.
+    // Return true to consume it; false preserves the normal input/window handling.
+    // Override this in an EtHost subclass when raw keyboard, pointer, or other X11 events
+    // are needed. Other backends don't call this hook.
+    virtual bool onX11Event(const void* event) { (void)event; return false; }
 
 private:
     void resizeTo(int32 w, int32 h);

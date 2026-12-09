@@ -97,6 +97,8 @@ xcopy "$(OutDir)$(TargetFileName)" "..\extk\$(OutDir)" /d /y
     <ClInclude Include="..\..\libextk\etcodegen.h" />
     <ClInclude Include="..\..\libextk\etcore.h" />
     <ClInclude Include="..\..\libextk\etdoc.h" />
+    <ClInclude Include="..\..\libextk\etproject.h" />
+    <ClInclude Include="..\..\libextk\etprojectview.h" />
     <ClInclude Include="..\..\libextk\ethost.h" />
     <ClInclude Include="..\..\libextk\ethost_p.h" />
     <ClInclude Include="..\..\libextk\etplat.h" />
@@ -107,6 +109,8 @@ xcopy "$(OutDir)$(TargetFileName)" "..\extk\$(OutDir)" /d /y
     <ClCompile Include="..\..\libextk\etcodegen.cpp" />
     <ClCompile Include="..\..\libextk\etcore.cpp" />
     <ClCompile Include="..\..\libextk\etdoc.cpp" />
+    <ClCompile Include="..\..\libextk\etproject.cpp" />
+    <ClCompile Include="..\..\libextk\etprojectview.cpp" />
     <ClCompile Include="..\..\libextk\ethost.cpp" />
     <ClCompile Include="..\..\libextk\ethost_none.cpp" />
     <ClCompile Include="..\..\libextk\ethost_w32.cpp" />

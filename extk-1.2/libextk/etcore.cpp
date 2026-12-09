@@ -19,6 +19,7 @@ const char* etTypeName(EtType type) {
         case EtType::Color: return "color";
         case EtType::String: return "string";
         case EtType::Enum: return "enum";
+        case EtType::Flags: return "flags";
         case EtType::Font: return "font";
         case EtType::Image: return "image";
     }
@@ -231,6 +232,47 @@ bool etParseValue(const EtProp& prop, const std::string& text, EtValue& out, std
             err = "'" + text + "' is not one of " + choices;
             return false;
         }
+        case EtType::Flags: {
+            auto trim = [](const std::string& s) {
+                const size_t first = s.find_first_not_of(" \t\r\n");
+                if (first == std::string::npos) return std::string();
+                const size_t last = s.find_last_not_of(" \t\r\n");
+                return s.substr(first, last - first + 1U);
+            };
+            const std::string value = trim(text);
+            if (value.empty() || value == "none") {
+                out.i = 0;
+                return true;
+            }
+            size_t begin = 0;
+            while (begin <= value.size()) {
+                const size_t end = value.find(',', begin);
+                const std::string token = trim(value.substr(begin, end == std::string::npos ? end : end - begin));
+                bool found = false;
+                for (int i = 0; prop.enumNames[i] != nullptr; ++i) {
+                    if (token == prop.enumNames[i]) {
+                        if (i >= 32) {
+                            err = "flag properties support at most 32 names";
+                            return false;
+                        }
+                        out.i |= (static_cast<int64>(1) << i);
+                        found = true;
+                        break;
+                    }
+                }
+                if (!found) {
+                    std::string choices = "none";
+                    for (int i = 0; prop.enumNames[i] != nullptr; ++i) {
+                        choices += std::string("|") + prop.enumNames[i];
+                    }
+                    err = "'" + token + "' is not one of " + choices + " (comma-separated)";
+                    return false;
+                }
+                if (end == std::string::npos) break;
+                begin = end + 1U;
+            }
+            return true;
+        }
         case EtType::String:
         case EtType::Font:
         case EtType::Image:
@@ -253,6 +295,17 @@ std::string etFormatValue(const EtProp& prop, const EtValue& v) {
                 }
             }
             return "?";
+        }
+        case EtType::Flags: {
+            if (v.i == 0) return "none";
+            std::string out;
+            for (int i = 0; prop.enumNames[i] != nullptr; ++i) {
+                if (i >= 32) break;
+                if ((static_cast<uint64>(v.i) & (static_cast<uint64>(1) << i)) != 0U) {
+                    out += (out.empty() ? "" : ",") + std::string(prop.enumNames[i]);
+                }
+            }
+            return out.empty() ? "?" : out;
         }
         case EtType::String:
         case EtType::Font:
@@ -305,6 +358,17 @@ std::string etCppValue(const EtProp& prop, const EtValue& v) {
             }
             return "0";
         }
+        case EtType::Flags: {
+            if (v.i == 0) return "0U";
+            std::string out;
+            for (int i = 0; prop.enumCpp[i] != nullptr; ++i) {
+                if (i >= 32) break;
+                if ((static_cast<uint64>(v.i) & (static_cast<uint64>(1) << i)) != 0U) {
+                    out += (out.empty() ? "" : " | ") + std::string(prop.enumCpp[i]);
+                }
+            }
+            return out.empty() ? "0U" : out;
+        }
         case EtType::String:
         case EtType::Font:
         case EtType::Image:
@@ -353,17 +417,36 @@ EtRes& EtRes::get() {
     return instance;
 }
 
-EtRes::EtRes() {
-    ExCairo::Face::initFtLib();
+std::shared_ptr<EtRes> EtRes::makeIsolated() {
+    return std::shared_ptr<EtRes>(new EtRes(true), [](EtRes* res) { delete res; });
+}
+
+EtRes::EtRes(bool scoped) : isolated(scoped) {
+    static const bool ready = (ExCairo::Face::initFtLib(), true);
+    (void)ready;
 }
 
 EtRes::~EtRes() {
-    // Fonts are intentionally not destroyed here: the FreeType library may already be gone
-    // during static destruction. Call clear() explicitly before shutdown.
+    if (isolated) {
+        clear();
+        return;
+    }
+    // The singleton follows its existing explicit shutdown contract.
     for (auto& f : fonts) {
         (void)f.second.release();
     }
 }
+
+namespace {
+
+const cr_user_data_key_t kFreeTypeFaceKey{};
+
+void doneFreeTypeFace(void* data) {
+    ExCairo::Face face{nullptr, static_cast<ft_face_t*>(data)};
+    face.destroy();
+}
+
+} // namespace
 
 static void splitPath(const std::string& file, std::string& dir, std::string& base) {
     const size_t slash = etLastSeparator(file);
@@ -386,9 +469,22 @@ bool EtRes::loadFont(const std::string& id, const std::string& file, std::string
     std::unique_ptr<ExCairo::Face> face(new ExCairo::Face());
     face->crf = nullptr;
     face->ftFace = nullptr;
-    if (!face->load(dir.c_str(), base.c_str())) {
+    if (!face->load(dir.c_str(), base.c_str()) ||
+        (isolated && cr_font_face_status(face->crf) != CR_STATUS_SUCCESS)) {
+        if (isolated) face->destroy();
         err = "cannot load font '" + file + "'";
         return false;
+    }
+    if (isolated) {
+        // A Cairo context or scaled-font cache can still hold the face after a dialog closes.
+        // Tie the FreeType face to the last Cairo reference instead of the resource map.
+        if (cr_font_face_set_user_data(face->crf, &kFreeTypeFaceKey, face->ftFace, doneFreeTypeFace) !=
+            CR_STATUS_SUCCESS) {
+            face->destroy();
+            err = "cannot retain font '" + file + "'";
+            return false;
+        }
+        face->ftFace = nullptr;
     }
     auto it = fonts.find(id);
     if (it != fonts.end()) {

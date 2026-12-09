@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <limits>
 
 #ifndef M_PI // MSVC defines it only with _USE_MATH_DEFINES
 #define M_PI 3.14159265358979323846
@@ -35,6 +36,10 @@
     { nm, EtType::Enum, def, names, cpps, 0, 0, #SET, \
       [](EtWidget* w, const EtValue& v) { static_cast<C*>(w)->SET(static_cast<int32>(v.i)); }, \
       [](const EtWidget* w) { return EtValue::ofInt(static_cast<const C*>(w)->GET()); }, ds }
+#define ET_P_FLAGS(C, nm, GET, SET, names, cpps, def, ds) \
+    { nm, EtType::Flags, def, names, cpps, 0, 0, #SET, \
+      [](EtWidget* w, const EtValue& v) { static_cast<C*>(w)->SET(static_cast<uint32>(v.i)); }, \
+      [](const EtWidget* w) { return EtValue::ofInt(static_cast<const C*>(w)->GET()); }, ds }
 
 #define ET_DEFINE_CREATE(Cls)                 \
     Cls* Cls::create(ExWidget* parent) {        \
@@ -50,6 +55,10 @@ static const char* const kVAlignNames[] = { "top", "middle", "bottom", nullptr }
 static const char* const kVAlignCpp[] = { "EtAlignTop", "EtAlignMiddle", "EtAlignBottom", nullptr };
 static const char* const kFitNames[] = { "none", "stretch", "contain", "center", nullptr };
 static const char* const kFitCpp[] = { "EtFitNone", "EtFitStretch", "EtFitContain", "EtFitCenter", nullptr };
+static const char* const kAnchorNames[] = { "left", "right", "top", "bottom", nullptr };
+static const char* const kAnchorCpp[] = {
+    "EtAnchorLeft", "EtAnchorRight", "EtAnchorTop", "EtAnchorBottom", nullptr
+};
 
 // EtWidget
 //
@@ -60,6 +69,8 @@ static const EtProp kWidgetProps[] = {
     ET_P_INT(EtWidget, "y", getY, setY, -32768, 32767, "0", "top, relative to the parent"),
     ET_P_INT(EtWidget, "w", getW, setW, 0, 32767, "0", "width"),
     ET_P_INT(EtWidget, "h", getH, setH, 0, 32767, "0", "height"),
+    ET_P_FLAGS(EtWidget, "anchor", getAnchor, setAnchor, kAnchorNames, kAnchorCpp, "left,top",
+               "edges pinned to the parent; opposing edges stretch the widget"),
     ET_P_BOOL(EtWidget, "visible", getVisible, setVisible, "true", "shown or hidden"),
     ET_P_BOOL(EtWidget, "enabled", getEnabled, setEnabled, "true", "accepts input"),
     ET_P_COLOR(EtWidget, "bg", getBg, setBg, "transparent", "background color"),
@@ -81,13 +92,18 @@ bool EtWidget::debugOutline = false;
 
 EtWidget::EtWidget() noexcept
     : ExWidget(), bg(0U), fg(0U), borderColor(0U), borderWidth(0), radius(0)
-    , fontSize(0), enabled(true) {
+    , fontSize(0), anchor(EtAnchorLeft | EtAnchorTop), anchorLeft(0), anchorRight(0)
+    , anchorTop(0), anchorBottom(0), anchorArea(0, 0, 0, 0), anchorParent(nullptr)
+    , applyingAnchor(false), enabled(true) {
 }
 
 EtWidget::~EtWidget() noexcept {
 }
 
 void EtWidget::uiInit(ExWidget* parent) {
+    if (parent != nullptr && ExIsBase<EtWidget>(parent)) {
+        resourceScope = static_cast<EtWidget*>(parent)->resourceScope;
+    }
     ExRect rc(0, 0, 0, 0);
     (void)ExWidget::init(parent, uiClass()->tag, &rc);
     drawFunc = ExDrawFunc(this, &EtWidget::onDraw);
@@ -117,11 +133,98 @@ bool EtWidget::getProp(const char* name, std::string& out) const {
     return true;
 }
 
+namespace {
+
+int32 clampPosition(int64 value) {
+    return static_cast<int32>(std::max<int64>(std::numeric_limits<int32>::min(),
+                                               std::min<int64>(std::numeric_limits<int32>::max(), value)));
+}
+
+int32 clampSize(int64 value) {
+    return static_cast<int32>(std::max<int64>(0, std::min<int64>(std::numeric_limits<int32>::max(), value)));
+}
+
+} // namespace
+
+void EtWidget::setAnchor(uint32 v) {
+    v &= EtAnchorLeft | EtAnchorRight | EtAnchorTop | EtAnchorBottom;
+    if (anchor != v) {
+        anchor = v;
+        if (parent != nullptr) syncAnchorMargins(parent->area.w, parent->area.h, true);
+    }
+}
+
 void EtWidget::setGeometry(int32 x, int32 y, int32 w, int32 h) {
-    if (area.x == x && area.y == y && area.w == w && area.h == h) {
+    if (area.x != x || area.y != y || area.w != w || area.h != h) {
+        setArea(ExRect(x, y, w, h));
+    }
+    if (!applyingAnchor && parent != nullptr) {
+        syncAnchorMargins(parent->area.w, parent->area.h);
+    }
+}
+
+void EtWidget::syncAnchorMargins(int32 parentW, int32 parentH, bool force) {
+    // ExWidget can change the rectangle without going through setGeometry().
+    // Rebase only the edited axes so an untouched axis can recover after clamping to zero.
+    const bool newBaseline = force || anchorParent != parent;
+    if (newBaseline || anchorArea.x != area.x || anchorArea.w != area.w) {
+        anchorLeft = area.x;
+        anchorRight = static_cast<int64>(parentW) - area.x - area.w;
+    }
+    if (newBaseline || anchorArea.y != area.y || anchorArea.h != area.h) {
+        anchorTop = area.y;
+        anchorBottom = static_cast<int64>(parentH) - area.y - area.h;
+    }
+    anchorArea = area;
+    anchorParent = parent;
+}
+
+void EtWidget::setGeometryFromAnchor(int32 x, int32 y, int32 w, int32 h) {
+    const bool wasApplyingAnchor = applyingAnchor;
+    applyingAnchor = true;
+    setGeometry(x, y, w, h); // virtual: containers also lay out their own children
+    applyingAnchor = wasApplyingAnchor;
+    anchorArea = area; // a layout result, even if clamped, is not an authored edit
+}
+
+void EtWidget::applyAnchorLayout(int32 oldParentW, int32 oldParentH, int32 parentW, int32 parentH) {
+    syncAnchorMargins(oldParentW, oldParentH);
+    int32 x = area.x;
+    int32 y = area.y;
+    int32 w = area.w;
+    int32 h = area.h;
+    if ((anchor & (EtAnchorLeft | EtAnchorRight)) == (EtAnchorLeft | EtAnchorRight)) {
+        x = clampPosition(anchorLeft);
+        w = clampSize(static_cast<int64>(parentW) - anchorLeft - anchorRight);
+    } else if ((anchor & EtAnchorLeft) != 0U) {
+        x = clampPosition(anchorLeft);
+    } else if ((anchor & EtAnchorRight) != 0U) {
+        x = clampPosition(static_cast<int64>(parentW) - anchorRight - w);
+    }
+    if ((anchor & (EtAnchorTop | EtAnchorBottom)) == (EtAnchorTop | EtAnchorBottom)) {
+        y = clampPosition(anchorTop);
+        h = clampSize(static_cast<int64>(parentH) - anchorTop - anchorBottom);
+    } else if ((anchor & EtAnchorTop) != 0U) {
+        y = clampPosition(anchorTop);
+    } else if ((anchor & EtAnchorBottom) != 0U) {
+        y = clampPosition(static_cast<int64>(parentH) - anchorBottom - h);
+    }
+    setGeometryFromAnchor(x, y, w, h);
+}
+
+void EtContainer::setGeometry(int32 x, int32 y, int32 w, int32 h) {
+    const int32 oldW = getW();
+    const int32 oldH = getH();
+    EtWidget::setGeometry(x, y, w, h);
+    if (oldW == w && oldH == h) {
         return;
     }
-    setArea(ExRect(x, y, w, h));
+
+    for (ExWidget* raw = getChildHead(); raw != nullptr; raw = raw->getBroNext()) {
+        if (ExIsBase<EtWidget>(raw)) {
+            static_cast<EtWidget*>(raw)->applyAnchorLayout(oldW, oldH, w, h);
+        }
+    }
 }
 
 void EtWidget::setVisible(bool show) {
@@ -227,8 +330,12 @@ uint32 EtWidget::textColor() const {
     return (fg != 0U) ? fg : EtTheme::get().text;
 }
 
+const EtRes& EtWidget::resources() const {
+    return resourceScope ? *resourceScope : EtRes::get();
+}
+
 cr_font_face_t* EtWidget::fontFace() const {
-    return EtRes::get().font(font);
+    return resources().font(font);
 }
 
 float64 EtWidget::fontPx() const {
@@ -318,15 +425,32 @@ void EtWidget::captureEnd() {
     }
 }
 
+// EtContainer
+//
+const EtClass EtContainer::klass = {
+    "Container", "EtContainer", &EtWidget::klass, nullptr, 0U, 0U, true, nullptr,
+    "abstract base of widgets that contain children"
+};
+
 // EtPanel
 //
 const EtClass EtPanel::klass = {
-    "Panel", "EtPanel", &EtWidget::klass, nullptr, 0U, 0U, true,
+    "Panel", "EtPanel", &EtContainer::klass, nullptr, 0U, 0U, true,
     [](ExWidget* p) -> EtWidget* { return EtPanel::create(p); },
     "container with optional background and border"
 };
 
 ET_DEFINE_CREATE(EtPanel)
+
+// EtGroup
+//
+const EtClass EtGroup::klass = {
+    "Group", "EtGroup", &EtContainer::klass, nullptr, 0U, 0U, true,
+    [](ExWidget* p) -> EtWidget* { return EtGroup::create(p); },
+    "lightweight container for organizing child widgets"
+};
+
+ET_DEFINE_CREATE(EtGroup)
 
 // EtScreen
 //
@@ -335,7 +459,7 @@ static const EtProp kScreenProps[] = {
 };
 
 const EtClass EtScreen::klass = {
-    "Screen", "EtScreen", &EtWidget::klass, kScreenProps, sizeof(kScreenProps) / sizeof(kScreenProps[0]),
+    "Screen", "EtScreen", &EtContainer::klass, kScreenProps, sizeof(kScreenProps) / sizeof(kScreenProps[0]),
     0U, true, [](ExWidget* p) -> EtWidget* { return EtScreen::create(p); },
     "root element of a UI document"
 };
@@ -431,7 +555,7 @@ ET_DEFINE_CREATE(EtImage)
 void EtImage::paint(ExCairo& cr, const ExCairo::Rect& rc) {
     paintFrame(cr, rc);
     cr_t* c = cr.cr();
-    ExImage* img = EtRes::get().image(src);
+    ExImage* img = resources().image(src);
     if (img == nullptr || img->width <= 0 || img->height <= 0) { // placeholder
         setSource(c, EtTheme::get().border);
         cr_set_line_width(c, 1.);
@@ -1159,7 +1283,9 @@ void EtComboBox::open() {
     if (popup != nullptr || list.empty() || getWindow() == nullptr || getFlags(Ex_Destroyed) != 0U) {
         return;
     }
-    // the popup covers the topmost EtWidget (the screen); find it and our offset in it
+    // Isolated document popups belong to their own Screen, not application chrome
+    // or an enclosing modal layer. Legacy widgets use their topmost EtWidget.
+    const bool isolated = hasIsolatedResources();
     EtWidget* root = this;
     int32 x = 0;
     int32 y = 0;
@@ -1167,6 +1293,7 @@ void EtComboBox::open() {
         root = static_cast<EtWidget*>(w);
         x += root->getX();
         y += root->getY();
+        if (isolated && ExIsBase<EtScreen>(w)) break;
     }
     x -= root->getX();
     y -= root->getY();
@@ -1454,6 +1581,7 @@ void EtGauge::paint(ExCairo& cr, const ExCairo::Rect& rc) {
 void etRegisterBuiltins() {
     EtRegistry::add(&EtScreen::klass);
     EtRegistry::add(&EtPanel::klass);
+    EtRegistry::add(&EtGroup::klass);
     EtRegistry::add(&EtLabel::klass);
     EtRegistry::add(&EtButton::klass);
     EtRegistry::add(&EtImage::klass);
