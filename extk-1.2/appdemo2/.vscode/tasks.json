@@ -1,0 +1,98 @@
+{
+	// See https://go.microsoft.com/fwlink/?LinkId=733558
+	// for the documentation about the tasks.json format
+	"version": "2.0.0",
+	/* Configure integrated VS Code Terminal */
+	"presentation": {
+		"echo": false,
+		"reveal": "always",
+		"focus": true,
+		"panel": "dedicated",
+		"showReuseMessage": true,
+	},
+	"tasks": [
+		/* Build tasks.
+		   The host build uses the X11 backend, the target build uses the
+		   frame buffer; each one has its own object directory, so they do
+		   not overwrite each other. */
+		{
+			"label": "build host",
+			"type": "shell",
+			"command": "make CONF_X11=y -j$(nproc)",
+			"problemMatcher": [
+				"$gcc"
+			],
+			"group": {
+				"kind": "build",
+				"isDefault": true
+			}
+		},
+		{
+			"label": "build arm",
+			"type": "shell",
+			"command": "make CONF_SDK=MX6 -j$(nproc)",
+			"problemMatcher": [
+				"$gcc"
+			],
+			"group": {
+				"kind": "build"
+			}
+		},
+		{
+			"label": "build arm release",
+			"type": "shell",
+			"command": "make CONF_SDK=MX6 RELEASE_BUILD=y -j$(nproc)",
+			"problemMatcher": [
+				"$gcc"
+			],
+			"group": {
+				"kind": "build"
+			}
+		},
+		{
+			"label": "clean",
+			"type": "shell",
+			"command": "for v in '' 'RELEASE_BUILD=y'; do make $v clean; make CONF_X11=y $v clean; make CONF_SDK=MX6 $v clean; done",
+			"problemMatcher": [
+				"$gcc"
+			],
+			"group": {
+				"kind": "build"
+			}
+		},
+		/* Configure launch.json (debug) preLaunchTask Task */
+		{
+			"label": "deploy-remote-arm",
+			"isBackground": true,
+			"problemMatcher": {
+				"base": "$gcc",
+				"background": {
+					"activeOnStart": true,
+					"beginsPattern": "Deploying to target",
+					"endsPattern": "Starting GDB Server on Target"
+				}
+			},
+			"type": "shell",
+			"command": "sh",
+			"args": [
+				"deploy-remote-arm.sh",
+				"${config:EXTK.TARGET_IP}",
+				"${config:EXTK.PROGRAM_ARM}"
+			],
+			"dependsOn": [
+				"build arm",
+			],
+		},
+		{
+			"label": "deploy-local",
+			"type": "shell",
+			"command": "sh",
+			"args": [
+				"deploy-local-x86.sh"
+			],
+			"dependsOn": [
+				"build host",
+			],
+		},
+	]
+}

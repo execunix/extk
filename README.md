@@ -8,7 +8,7 @@ C.H Park <execunix@gmail.com>
 
 Welcome to Rectangles and Callbacks World.
 
-extk는 임베디드 Linux 보드와 Windows에서 같은 코드로 동작하는 경량 C++ GUI 툴킷입니다. 화면은 사각형 위젯의 트리로, 동작은 콜백으로 표현합니다. 핵심 라이브러리 **libex2**와 예제 프로그램 **appdemo**로 이루어져 있습니다.
+extk는 임베디드 Linux 보드와 Windows에서 같은 코드로 동작하는 경량 C++ GUI 툴킷입니다. 화면은 사각형 위젯의 트리로, 동작은 콜백으로 표현합니다. 핵심 라이브러리는 **libex2**이며, 예제로 **appdemo**와 Linux용 **appdemo2**를 제공합니다.
 
 ![appdemo 메인 화면](extk-1.2/doc/images/appdemo-01-main.jpg)
 
@@ -39,11 +39,12 @@ extk-1.2/
 ├── libex2/          # GUI 라이브러리 (위젯, 창, 콜백, 렌더러, 이벤트 루프, 이미지, cairo 래퍼)
 │   ├── target-ar/   #   정적 라이브러리 빌드
 │   └── target-so/   #   공유 라이브러리 빌드
-├── appdemo/         # 예제 프로그램 (src/, res/ 글꼴과 이미지)
+├── appdemo/         # 기본 예제 프로그램과 공용 글꼴·이미지 (res/)
+├── appdemo2/        # Linux 예제 프로그램과 libex2 사용 유형별 문서
 ├── mkcore/          # 공용 빌드 설정 (config.mk, depend.mk)
 ├── doc/             # 문서 (HTML)
 ├── build-vs2026/    # Windows용 Visual Studio 프로젝트
-└── Makefile         # libex2 → appdemo 순서로 빌드
+└── Makefile         # libex2와 예제 프로그램을 빌드
 ```
 
 ## 빌드 (Linux)
@@ -55,7 +56,7 @@ sudo apt install build-essential libx11-dev libcairo2-dev libpixman-1-dev \
     libfreetype-dev libfontconfig1-dev libpng-dev libjpeg-dev zlib1g-dev libgtk-3-dev
 ```
 
-기본 빌드 설정은 `CONF_SDK=`(호스트 컴파일러), `CONF_X11=y`(X11 출력)입니다.
+아래 명령은 호스트 컴파일러와 X11 출력을 사용합니다.
 
 ```sh
 cd extk-1.2
@@ -71,11 +72,12 @@ make CONF_X11=y clean
 | `out/libex2_x11_x64.a` | libex2 정적 라이브러리 |
 | `out/libex2_x11_x64.so` | libex2 공유 라이브러리 |
 | `out/appdemo_x11_x64.bin` | appdemo 실행 파일 |
+| `out/appdemo2_x11_x64.bin` | appdemo2 실행 파일 |
 
 - `CONF_X11`을 빼면 프레임버퍼(`_fb0`) 빌드가 됩니다.
 - `CONF_SDK=MX6|MX8|MX9|ZYNQ|RPI4|RPI5`로 교차 컴파일합니다.
 
-Windows에서는 `extk-1.2/build-vs2026/extk-1.2-vs2026.sln`을 Visual Studio로 엽니다.
+Windows에서 appdemo를 빌드하려면 `extk-1.2/build-vs2026/extk-1.2-vs2026.sln`을 Visual Studio로 엽니다.
 
 ## 실행
 
@@ -95,9 +97,26 @@ cd extk-1.2/appdemo
 | `btns1-5` | 다시 그리는 영역 표시 켜기/끄기 |
 | 터미널 입력 또는 `echo halt > /tmp/app.fifo` | 실행 중 명령 (`halt`, `enum`, `dp <n>`) |
 
+### appdemo2
+
+appdemo2에는 토이 애니메이션, 한글 입력을 지원하는 사용자 편집, 스킨·언어 설정, FIFO와 표준 입력 명령, 입력 녹화·재생, PNG 캡처가 있습니다. 빌드한 앱은 `extk-1.2/appdemo2`에서 실행합니다. [appdemo2 사용법](extk-1.2/appdemo2/README.md) · [libex2 사용 유형별 문서](extk-1.2/appdemo2/doc/README.md)
+
+```sh
+cd extk-1.2/appdemo2
+../out/appdemo2_x11_x64.bin
+```
+
+`extk-1.2`에서 아래 명령을 실행하면 `pkg/bin_x11_x64/`에 `appdemo2`와 실행에 필요한 글꼴 두 개 및 About 이미지를 설치합니다. 전체 패키지를 만들려면 `make install CONF_X11=y`를 사용합니다.
+
+```sh
+make -C appdemo2 install CONF_X11=y
+cd pkg/bin_x11_x64
+./appdemo2_x11_x64.bin
+```
+
 ## 테스트 결과
 
-2026-12-08, 기본 빌드 환경에서 처음부터 빌드하고 실행해 확인했습니다.
+2026-12-08, 기본 빌드 환경에서 appdemo를 처음부터 빌드하고 실행해 확인했습니다.
 
 | 항목 | 결과 |
 |---|---|
