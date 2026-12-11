@@ -8,7 +8,7 @@ C.H Park <execunix@gmail.com>
 
 Welcome to Rectangles and Callbacks World.
 
-extk is a lightweight C++ GUI toolkit that runs from the same code on embedded Linux boards and on Windows. The screen is a tree of rectangular widgets, and behavior is expressed as callbacks. It consists of the core library **libex2** and the example program **appdemo**.
+extk is a lightweight C++ GUI toolkit that runs from the same code on embedded Linux boards and on Windows. The screen is a tree of rectangular widgets, and behavior is expressed as callbacks. It provides the core library **libex2**, the **appdemo** example, and **appdemo2** for Linux.
 
 ![appdemo main window](extk-1.2/doc/images/appdemo-01-main.jpg)
 
@@ -39,11 +39,12 @@ extk-1.2/
 ├── libex2/          # GUI library (widgets, windows, callbacks, renderer, event loop, images, cairo wrapper)
 │   ├── target-ar/   #   static library build
 │   └── target-so/   #   shared library build
-├── appdemo/         # example program (src/, res/ fonts and images)
+├── appdemo/         # original example and shared fonts and images (res/)
+├── appdemo2/        # Linux example and guides to libex2 API patterns
 ├── mkcore/          # shared build settings (config.mk, depend.mk)
 ├── doc/             # documents (HTML, Korean)
 ├── build-vs2026/    # Visual Studio projects for Windows
-└── Makefile         # builds libex2, then appdemo
+└── Makefile         # builds libex2 and the examples
 ```
 
 ## Build (Linux)
@@ -55,7 +56,7 @@ sudo apt install build-essential libx11-dev libcairo2-dev libpixman-1-dev \
     libfreetype-dev libfontconfig1-dev libpng-dev libjpeg-dev zlib1g-dev libgtk-3-dev
 ```
 
-The default build settings are `CONF_SDK=` (host compiler) and `CONF_X11=y` (X11 output).
+The commands below use the host compiler and X11 output.
 
 ```sh
 cd extk-1.2
@@ -71,11 +72,12 @@ The outputs are placed in `extk-1.2/out/`.
 | `out/libex2_x11_x64.a` | libex2 static library |
 | `out/libex2_x11_x64.so` | libex2 shared library |
 | `out/appdemo_x11_x64.bin` | appdemo executable |
+| `out/appdemo2_x11_x64.bin` | appdemo2 executable |
 
 - Without `CONF_X11`, you get a framebuffer (`_fb0`) build.
 - Use `CONF_SDK=MX6|MX8|MX9|ZYNQ|RPI4|RPI5` to cross compile.
 
-On Windows, open `extk-1.2/build-vs2026/extk-1.2-vs2026.sln` in Visual Studio.
+To build appdemo on Windows, open `extk-1.2/build-vs2026/extk-1.2-vs2026.sln` in Visual Studio.
 
 ## Running
 
@@ -95,9 +97,26 @@ cd extk-1.2/appdemo
 | `btns1-5` | Turn redrawn-region outlines on/off |
 | Terminal input or `echo halt > /tmp/app.fifo` | Runtime commands (`halt`, `enum`, `dp <n>`) |
 
+### appdemo2
+
+appdemo2 includes a toy animation, a profile editor with Korean input, theme and language settings, FIFO and standard input commands, input recording and playback, and PNG capture. Run the built example from `extk-1.2/appdemo2`. [appdemo2 guide (Korean)](extk-1.2/appdemo2/README.md) · [libex2 API patterns (Korean)](extk-1.2/appdemo2/doc/README.md)
+
+```sh
+cd extk-1.2/appdemo2
+../out/appdemo2_x11_x64.bin
+```
+
+From `extk-1.2`, the commands below install appdemo2, its two fonts, and its About image in `pkg/bin_x11_x64/`, then run it there. Use `make install CONF_X11=y` to install the complete package.
+
+```sh
+make -C appdemo2 install CONF_X11=y
+cd pkg/bin_x11_x64
+./appdemo2_x11_x64.bin
+```
+
 ## Test results
 
-Verified on 2026-12-08 with a clean build and a run using the default build settings.
+Verified appdemo on 2026-12-08 with a clean build and a run using the default build settings.
 
 | Item | Result |
 |---|---|
