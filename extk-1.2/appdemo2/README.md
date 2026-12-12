@@ -174,12 +174,12 @@ cairo, freetype, libpng, libz, libpixman은 솔루션 안에서 함께 빌드된
 
 | 솔루션 | 도구 집합 | 산출물 |
 | --- | --- | --- |
-| [build-x64/extk-1.2-x64.sln](../build-x64/extk-1.2-x64.sln) | v143 (Visual Studio 2022) | `build-x64/appdemo2/x64/<구성>/appdemo2.exe` |
+| [build-vs2022/extk-1.2-x64.sln](../build-vs2022/extk-1.2-x64.sln) | v143 (Visual Studio 2022) | `build-vs2022/appdemo2/x64/<구성>/appdemo2.exe` |
 | [build-vs2026/extk-1.2-vs2026.sln](../build-vs2026/extk-1.2-vs2026.sln) | v145 (Visual Studio 2026) | `build-vs2026/appdemo2/x64/<구성>/appdemo2.exe` |
 
 #### Visual Studio 2022에서 빌드 및 실행
 
-1. 저장소의 [`extk-1.2/build-x64/extk-1.2-x64.sln`](../build-x64/extk-1.2-x64.sln)을 연다.
+1. 저장소의 [`extk-1.2/build-vs2022/extk-1.2-x64.sln`](../build-vs2022/extk-1.2-x64.sln)을 연다.
 2. 도구 모음에서 `Debug | x64`를 확인한다. 솔루션 탐색기에서 `appdemo2` 프로젝트를
    오른쪽 클릭하고 **Set as Startup Project**(시작 프로젝트로 설정)를 선택한다.
 3. `F7`을 눌러 솔루션을 빌드한다. **Output**(출력) 창의 **Build**(빌드) 결과를 확인한다.
@@ -195,7 +195,7 @@ cairo, freetype, libpng, libz, libpixman은 솔루션 안에서 함께 빌드된
 Visual Studio 2022 개발자 명령 프롬프트에서 `extk-1.2/`로 이동한 뒤 실행한다.
 
 ```bat
-msbuild build-x64\extk-1.2-x64.sln -t:appdemo2 -p:Configuration=Debug -p:Platform=x64 -m
+msbuild build-vs2022\extk-1.2-x64.sln -t:appdemo2 -p:Configuration=Debug -p:Platform=x64 -m
 ```
 
 프로젝트는 `/utf-8`로 컴파일한다. 소스와 문자열 리터럴이 UTF-8이므로 이 옵션이 없으면
@@ -262,10 +262,10 @@ ARM 디버깅은 `./deploy-remote-arm.sh <보드 IP> appdemo2_fb0_arm.bin`으로
 PowerShell에서 `appdemo2.exe`를 직접 실행하면 앱 창과 함께 시작 로그와 명령 응답을
 실행한 콘솔에서 볼 수 있다. `Debug | x64` 빌드 후 저장소 루트에서 다음을 실행한다.
 작업 디렉터리는 `appdemo2.ini`가 있는 프로젝트 폴더로 맞춘다. Visual Studio 2026으로
-빌드했다면 아래 경로에서 `build-x64`를 `build-vs2026`으로 바꾼다.
+빌드했다면 아래 경로에서 `build-vs2022`를 `build-vs2026`으로 바꾼다.
 
 ```powershell
-Set-Location .\extk-1.2\build-x64\appdemo2
+Set-Location .\extk-1.2\build-vs2022\appdemo2
 .\x64\Debug\appdemo2.exe
 ```
 
@@ -417,8 +417,21 @@ cat settings.actions > /tmp/appdemo2.fifo
 ../out/appdemo2_x11_x64.bin < settings.actions
 ```
 
-Windows에서는 같은 파일을 명명 파이프나 표준 입력으로 전달한다. PowerShell 실행
-정책이 `.ps1` 실행을 제한하면 `cmd.exe` 예제로 새 인스턴스를 실행한다.
+Windows에서는 [콘솔 예제](#windows-콘솔에서-로그-보기)와 같은 프로젝트 폴더에서
+PowerShell로 `settings.actions`를 만든다. 아래 명령은 ASCII 문자로 구성되어 있으므로
+`-Encoding ascii`를 사용하면 표준 입력에 바로 연결할 수 있는 BOM 없는 파일이 만들어진다.
+
+```powershell
+@(
+    'widget menu/menu_6'
+    'widget WgtSettings/settings_day'
+    'widget WgtSettings/settings_korean'
+    'widget WgtSettings/settings_save'
+) | Set-Content -Encoding ascii .\settings.actions
+```
+
+실행 중인 앱에는 명명 파이프로 보내고, 새 인스턴스에는 표준 입력으로 전달한다.
+PowerShell 실행 정책이 `.ps1` 실행을 제한하면 `cmd.exe` 예제로 새 인스턴스를 실행한다.
 
 ```powershell
 Get-Content -Encoding utf8 settings.actions | .\appdemo2ctl.ps1

@@ -43,7 +43,8 @@ extk-1.2/
 ├── appdemo2/        # 예제 프로그램과 libex2 사용 유형별 문서
 ├── mkcore/          # 공용 빌드 설정 (config.mk, depend.mk)
 ├── doc/             # 문서 (HTML)
-├── build-vs2026/    # Windows용 Visual Studio 프로젝트
+├── build-vs2022/    # Windows용 Visual Studio 2022 프로젝트
+├── build-vs2026/    # Windows용 Visual Studio 2026 프로젝트
 └── Makefile         # libex2와 예제 프로그램을 빌드
 ```
 
@@ -78,7 +79,7 @@ make CONF_X11=y clean
 - `CONF_SDK=MX6|MX8|MX9|ZYNQ|RPI4|RPI5`로 교차 컴파일합니다.
 
 Windows에서 빌드하려면 `extk-1.2/build-vs2026/extk-1.2-vs2026.sln`(Visual Studio 2026) 또는
-`extk-1.2/build-x64/extk-1.2-x64.sln`(Visual Studio 2022)을 엽니다. 두 솔루션 모두 `appdemo`와
+`extk-1.2/build-vs2022/extk-1.2-x64.sln`(Visual Studio 2022)을 엽니다. 두 솔루션 모두 `appdemo`와
 `appdemo2` 프로젝트를 담고 있습니다.
 
 ## 실행
@@ -103,7 +104,7 @@ cd extk-1.2/appdemo
 
 appdemo2에는 토이 애니메이션, 한글 입력을 지원하는 사용자 편집, 스킨·언어 설정과 PNG 캡처가 있습니다. Linux는 FIFO 명령과 입력 녹화·재생을 지원하고, Windows는 명명 파이프 `\\.\pipe\appdemo2`로 명령을 받습니다. 두 플랫폼 모두 표준 입력 리다이렉션을 지원합니다. [appdemo2 사용법](extk-1.2/appdemo2/README.md) · [libex2 사용 유형별 문서](extk-1.2/appdemo2/doc/README.md)
 
-Windows에서는 Visual Studio 2022 또는 2026 솔루션의 `appdemo2` 프로젝트를 빌드합니다. 콘솔에서 실행할 때는 사용한 솔루션에 맞춰 `extk-1.2/build-x64/appdemo2` 또는 `extk-1.2/build-vs2026/appdemo2`에서 `appdemo2.exe`를 실행하면 로그와 명령 응답을 볼 수 있습니다. [Windows 콘솔 실행 예제](extk-1.2/appdemo2/README.md#windows-콘솔에서-로그-보기)
+Windows에서는 Visual Studio 2022 또는 2026 솔루션의 `appdemo2` 프로젝트를 빌드합니다. 콘솔에서 실행할 때는 사용한 솔루션에 맞춰 `extk-1.2/build-vs2022/appdemo2` 또는 `extk-1.2/build-vs2026/appdemo2`에서 `appdemo2.exe`를 실행하면 로그와 명령 응답을 볼 수 있습니다. [Windows 콘솔 실행 예제](extk-1.2/appdemo2/README.md#windows-콘솔에서-로그-보기)
 
 Linux 예제는 `extk-1.2/appdemo2`에서 빌드하고 실행합니다.
 

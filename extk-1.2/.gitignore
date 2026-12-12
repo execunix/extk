@@ -10,4 +10,4 @@ out/
 *.ini.lock
 .vs/
 x64/
-/build-x64/extk/
+/build-vs2022/extk/

@@ -162,7 +162,7 @@ printf 'page 2\ncapture about.png\nquit\n' | ../out/appdemo2_x11_x64.bin
 ### Windows
 
 PowerShell 실행 정책이 스크립트 실행을 허용하면, 명명 파이프를 연 앱에 같은 명령을 보낼 수 있다.
-Visual Studio 2022 프로젝트를 사용하는 경우 `extk-1.2/build-x64/appdemo2`에서 실행한다.
+Visual Studio 2022 프로젝트를 사용하는 경우 `extk-1.2/build-vs2022/appdemo2`에서 실행한다.
 
 ```powershell
 .\appdemo2ctl.ps1 'widget menu/menu_6' 'capture settings view.png'
