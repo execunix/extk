@@ -89,6 +89,7 @@ void CursorFeedback::onDraw(ExCanvas* canvas, const ExWgtRes* widget, const ExRe
  */
 uint32 CursorFeedback::onPointer(ExWindow* window, ExCbInfo* info)
 {
+    LogViewCallback("CursorFeedback::onPointer", window, *info);
     const ExMsg* const message = info->exmsg;
     if (message == nullptr ||
         (message->message != WM_MOUSEMOVE && message->message != WM_LBUTTONDOWN &&

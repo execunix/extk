@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{59159630-AB46-450D-A0FD-677B406CCB63}</ProjectGuid>
+    <RootNamespace>appdemo2</RootNamespace>
+    <Keyword>Win32Proj</Keyword>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>MultiByte</CharacterSet>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>MultiByte</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup>
+    <_ProjectFileVersion>15.0.28307.799</_ProjectFileVersion>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <OutDir>$(Platform)\$(Configuration)\</OutDir>
+    <IntDir>$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <OutDir>$(Platform)\$(Configuration)\</OutDir>
+    <IntDir>$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <Optimization>Disabled</Optimization>
+      <AdditionalIncludeDirectories>.;../../appdemo2/src;../extk/include/ex2;../extk/include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>EX2DEMO2;DPRINT;CAIRO_WIN32_STATIC_BUILD;WIN32;_DEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
+      <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
+      <PrecompiledHeader>
+      </PrecompiledHeader>
+      <WarningLevel>Level3</WarningLevel>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+      <DisableSpecificWarnings>4819</DisableSpecificWarnings>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <Link>
+      <AdditionalDependencies>dwmapi.lib;libex2.lib;libpng.lib;libz.lib;libcairo.lib;libpixman.lib;libft.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <OutputFile>$(OutDir)appdemo2.exe</OutputFile>
+      <AdditionalLibraryDirectories>../extk/$(OutDir);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <SubSystem>Windows</SubSystem>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <Optimization>MinSpace</Optimization>
+      <AdditionalIncludeDirectories>.;../../appdemo2/src;../extk/include/ex2;../extk/include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>EX2DEMO2;CAIRO_WIN32_STATIC_BUILD;WIN32;NDEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <PrecompiledHeader>
+      </PrecompiledHeader>
+      <WarningLevel>Level3</WarningLevel>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+      <DisableSpecificWarnings>4819</DisableSpecificWarnings>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <Link>
+      <AdditionalDependencies>dwmapi.lib;libex2.lib;libpng.lib;libz.lib;libcairo.lib;libpixman.lib;libft.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <OutputFile>$(OutDir)appdemo2.exe</OutputFile>
+      <AdditionalLibraryDirectories>../extk/$(OutDir);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <SubSystem>Windows</SubSystem>
+      <OptimizeReferences>true</OptimizeReferences>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="../../appdemo2/src/appdemo2.cpp" />
+    <ClCompile Include="../../appdemo2/src/env.cpp" />
+    <ClCompile Include="../../appdemo2/src/lcdout.cpp" />
+    <ClCompile Include="../../appdemo2/src/message.cpp" />
+    <ClCompile Include="../../appdemo2/src/res.cpp" />
+    <ClCompile Include="../../appdemo2/src/watch.cpp" />
+    <ClCompile Include="../../appdemo2/src/widgetcommand.cpp" />
+    <ClCompile Include="../../appdemo2/src/view/cursorfeedback.cpp" />
+    <ClCompile Include="../../appdemo2/src/view/drawing.cpp" />
+    <ClCompile Include="../../appdemo2/src/view/hangulinput.cpp" />
+    <ClCompile Include="../../appdemo2/src/view/popupdrag.cpp" />
+    <ClCompile Include="../../appdemo2/src/view/wgtbutton.cpp" />
+    <ClCompile Include="../../appdemo2/src/view/wgtlist.cpp" />
+    <ClCompile Include="../../appdemo2/src/view/wgtlistpopup.cpp" />
+    <ClCompile Include="../../appdemo2/src/view/wgtmenu.cpp" />
+    <ClCompile Include="../../appdemo2/src/view/wgtpages.cpp" />
+    <ClCompile Include="../../appdemo2/src/view/wgtpopup.cpp" />
+    <ClCompile Include="../../appdemo2/src/view/wgtsettings.cpp" />
+    <ClCompile Include="../../appdemo2/src/view/wgtuseredit.cpp" />
+    <ClCompile Include="../../appdemo2/src/view/wgtuserlistpopup.cpp" />
+    <ClCompile Include="../../appdemo2/src/view/wndmain.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="../../appdemo2/src/appdemo2.h" />
+    <ClInclude Include="../../appdemo2/src/env.h" />
+    <ClInclude Include="../../appdemo2/src/lcdout.h" />
+    <ClInclude Include="../../appdemo2/src/message.h" />
+    <ClInclude Include="../../appdemo2/src/osal/osal.h" />
+    <ClInclude Include="../../appdemo2/src/res.h" />
+    <ClInclude Include="../../appdemo2/src/watch.h" />
+    <ClInclude Include="../../appdemo2/src/widgetcommand.h" />
+    <ClInclude Include="../../appdemo2/src/view/cursorfeedback.h" />
+    <ClInclude Include="../../appdemo2/src/view/drawing.h" />
+    <ClInclude Include="../../appdemo2/src/view/hangulinput.h" />
+    <ClInclude Include="../../appdemo2/src/view/popupdrag.h" />
+    <ClInclude Include="../../appdemo2/src/view/wgtbutton.h" />
+    <ClInclude Include="../../appdemo2/src/view/wgtlist.h" />
+    <ClInclude Include="../../appdemo2/src/view/wgtlistpopup.h" />
+    <ClInclude Include="../../appdemo2/src/view/wgtmenu.h" />
+    <ClInclude Include="../../appdemo2/src/view/wgtpages.h" />
+    <ClInclude Include="../../appdemo2/src/view/wgtpopup.h" />
+    <ClInclude Include="../../appdemo2/src/view/wgtsettings.h" />
+    <ClInclude Include="../../appdemo2/src/view/wgtuseredit.h" />
+    <ClInclude Include="../../appdemo2/src/view/wgtuserlistpopup.h" />
+    <ClInclude Include="../../appdemo2/src/view/wndmain.h" />
+    <ClInclude Include="framework.h" />
+    <ClInclude Include="Resource.h" />
+    <ClInclude Include="targetver.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <Image Include="appdemo2.ico" />
+    <Image Include="small.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="appdemo2.rc" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="appdemo2.ini" />
+    <None Include="appdemo2ctl.ps1" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\libex2\libex2.vcxproj">
+      <Project>{e432e305-55c1-4d55-82c2-81d9e1424d6b}</Project>
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+  </ImportGroup>
+</Project>

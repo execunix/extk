@@ -86,6 +86,7 @@ uint32 WgtPopup::onLayout(ExWidget* widget, ExCbInfo* cbinfo)
  */
 uint32 WgtPopup::onActivate(ExWidget* widget, ExCbInfo* cbinfo)
 {
+    LogViewCallback("WgtPopup::onActivate", widget, *cbinfo);
     if (cbinfo->type != Ex_CbActivate) {
         return Ex_Continue; // press, move, release and repeat are not a click
     }
@@ -111,6 +112,7 @@ uint32 WgtPopup::onActivate(ExWidget* widget, ExCbInfo* cbinfo)
  */
 uint32 WgtPopup::onKeyDown(const uint32 vkey)
 {
+    LogViewEvent("WgtPopup::onKeyDown", this, WM_KEYDOWN, vkey);
     uint32 ret = Ex_Continue;
 
     if (ExIsHalt(ctrl.flags)) {

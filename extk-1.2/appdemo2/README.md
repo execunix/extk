@@ -1,12 +1,14 @@
 # appdemo2
 
 `appdemo2`는 `appdemo`의 장치 처리 구조를 바탕으로 libex2 위젯과 입력 자동화를
-보여 주는 Linux 예제다. X11과 프레임버퍼 백엔드를 지원한다.
+보여 주는 예제다. Linux에서는 X11과 프레임버퍼 백엔드를, Windows에서는 GDI 백엔드를
+지원한다.
 
 - 화면: 제목 바(시계) + 왼쪽 2단 메뉴 + 본문 페이지 3개 + 상태 바
-- 입력: X11 키보드·마우스, fb0 evdev 터치
-- 출력: X11 `XPutImage` 또는 `/dev/fb0` mmap
-- 부분 갱신: 변경 영역을 다시 그리고 그 영역을 감싸는 사각형을 전송 (애니메이션은 stage를 20Hz로 갱신)
+- 입력: X11 키보드·마우스, fb0 evdev 터치, Windows 키보드·마우스
+- 출력: X11 `XPutImage`, `/dev/fb0` mmap, Windows `SetDIBitsToDevice`
+- 부분 갱신: 변경 영역을 다시 그린다. X11과 fb0는 그 영역을 감싸는 사각형을 복사하고,
+  Windows는 GDI에 전체 캔버스를 전달한다. 애니메이션은 stage를 20Hz로 갱신한다.
 
 [libex2 API 사용 패턴 도식](doc/README.md)에서 위젯 구성, 입력, 그리기, 타이머,
 모달, 자동화가 실제 코드에서 어떻게 연결되는지 유형별로 볼 수 있다.
@@ -28,8 +30,8 @@ appdemo2/
     watch.h/.cpp        WatchApp(gui watch), X11·evdev·명령 입력 처리
     inputrecording.h/.cpp 입력 이벤트 녹화 파일과 타이머 기반 재생
     widgetcommand.h/.cpp 위젯 이름으로 활성화 및 포커스 명령 실행
-    lcdout.h/.cpp       캔버스 출력과 PNG 캡처
-    osal/osal.h         플랫폼 헤더 묶음
+    lcdout.h/.cpp       캔버스 출력과 PNG 캡처, 창 크기 변경 시 캔버스 교체
+    osal/osal.h         플랫폼 헤더 묶음과 Windows용 POSIX 대체 정의
     view/
       cursorfeedback.h/.cpp 포인터 위치 표시와 타이머 페이드
       drawing.h/.cpp      공통 그리기 도우미(패널, 버튼, 메뉴 항목, 리스트 행,
@@ -84,12 +86,12 @@ Quit           depth 0, 종료 확인 열기
 - **터치 영역**에서 작은 버튼 바깥의 점선 안쪽을 눌러도 입력 횟수가 올라간다.
   버튼의 배치는 `layout()`으로 정하고, `ExWidget::setSelect(ExBox)`로 터치 판정 영역을
   확장한다. `widget PageWidgets/hit_target`는 같은 활성화 콜백을 실행한다.
-  [터치 영역 설정](src/view/wgtpages.cpp#L374)
+  [터치 영역 설정](src/view/wgtpages.cpp#L377)
 - **입력 필터 설치**를 누르면 창에 임시 필터를 등록한다. 위젯 페이지에서 버튼을
   누르면 창 기준 좌표가 표시되고 해당 누름은 필터에서 처리된다. **입력 필터 해제** 또는
   Esc로 정상 입력을 복원한다. 다른 페이지로 이동하거나 팝업을 열면 필터가 자동으로
   해제된다. `widget PageWidgets/input_filter`로도 필터를 켜고 끌 수 있다.
-  [필터 구현](src/view/wgtpages.cpp#L254)
+  [필터 구현](src/view/wgtpages.cpp#L255)
 
 ## 토이 애니메이션
 
@@ -127,7 +129,7 @@ repair 하므로, 항목이 아무리 많아도 비용이 일정하다. 36개 �
 | --- | --- |
 | 행 탭 | 해당 항목 선택 |
 | 행을 끌기 | 리스트 스크롤. 끈 제스처는 선택으로 처리하지 않는다 |
-| 마우스 휠 | 목록 위에서 위아래로 스크롤 |
+| 마우스 휠 | Windows·X11에서 목록 위에 포인터를 두고 한 눈금당 세 줄씩 스크롤 |
 | 스크롤바 트랙 클릭 | 누른 위치로 점프 |
 | 스크롤바 손잡이 끌기 | 왼쪽 버튼을 누른 상태에서 스크롤 |
 | `^` / `v` 버튼 | 한 줄씩. 누르고 있으면 라이브러리 자동 반복으로 계속 |
@@ -136,6 +138,7 @@ repair 하므로, 항목이 아무리 많아도 비용이 일정하다. 36개 �
 
 `WgtListPopup::askModal()`은 선택한 항목의 인덱스를 돌려주고, 취소하면 -1이다.
 결과는 상태 바에 표시된다.
+[플랫폼별 휠 이벤트 처리](doc/08-custom-event-handler.md)
 
 ## 빌드
 
@@ -149,7 +152,7 @@ repair 하므로, 항목이 아무리 많아도 비용이 일정하다. 36개 �
 | `make -j$(nproc)` | `out/appdemo2_fb0_x64.bin` | 호스트 fb0 백엔드 |
 | `make CONF_SDK=MX6 -j$(nproc)` | `out/appdemo2_fb0_arm.bin` | i.MX6, 32bit armv7 |
 | `make CONF_X11=y LINK_LIBEX2_AR=n -j$(nproc)` | `out/appdemo2_x11_x64_shared.bin` | 호스트 X11, 같은 디렉터리의 `libex2_x11_x64.so`를 사용 |
-| `make RELEASE_BUILD=y ...` | `..._rel.bin` | `-O2`, `dprint` 제거 |
+| `make RELEASE_BUILD=y ...` | `..._rel.bin` | `-O2`, 일반 `dprint` 로그 제거. 명령 응답과 `dp msg`·`dp cbtrk` 추적은 지원 |
 | `make release` | `..._rel.bin` | 위와 같고 strip까지 |
 
 ARM 빌드는 SDK 환경을 먼저 적용해야 한다.
@@ -163,6 +166,44 @@ make CONF_SDK=MX6 -j$(nproc)
 디버그와 릴리스를 번갈아 빌드해도 `make clean`이 필요 없고, 두 바이너리가 공존한다.
 `make release`는 `RELEASE_BUILD=y`로 다시 들어가서 빌드한 뒤 strip 한다
 (`mkcore/config.mk`는 목표 이름에서 `RELEASE_BUILD`를 유도하지 않는다).
+
+### Windows 빌드
+
+Visual Studio 솔루션을 열고 `appdemo2` 프로젝트를 빌드한다. 의존하는 `libex2`와
+cairo, freetype, libpng, libz, libpixman은 솔루션 안에서 함께 빌드된다.
+
+| 솔루션 | 도구 집합 | 산출물 |
+| --- | --- | --- |
+| [build-x64/extk-1.2-x64.sln](../build-x64/extk-1.2-x64.sln) | v143 (Visual Studio 2022) | `build-x64/appdemo2/x64/<구성>/appdemo2.exe` |
+| [build-vs2026/extk-1.2-vs2026.sln](../build-vs2026/extk-1.2-vs2026.sln) | v145 (Visual Studio 2026) | `build-vs2026/appdemo2/x64/<구성>/appdemo2.exe` |
+
+#### Visual Studio 2022에서 빌드 및 실행
+
+1. 저장소의 [`extk-1.2/build-x64/extk-1.2-x64.sln`](../build-x64/extk-1.2-x64.sln)을 연다.
+2. 도구 모음에서 `Debug | x64`를 확인한다. 솔루션 탐색기에서 `appdemo2` 프로젝트를
+   오른쪽 클릭하고 **Set as Startup Project**(시작 프로젝트로 설정)를 선택한다.
+3. `F7`을 눌러 솔루션을 빌드한다. **Output**(출력) 창의 **Build**(빌드) 결과를 확인한다.
+4. `F5`를 눌러 **Local Windows Debugger**(로컬 Windows 디버거)로 `appdemo2`를 실행한다.
+
+**실행 검증 (2026-12-12)** · Windows 11 Pro, Visual Studio 2022 Community 17.14, `Debug | x64`.
+`F7`의 빌드 결과는 실패 0개, 최신 상태 10개였다. `F5`로 데모 창을 열어 `+` 버튼으로
+카운터가 40에서 41로 바뀌는 것을 확인했다. 디버그 출력에 `wil::ResultException` 알림이
+있었으며, `Alt+F4`로 창을 닫은 뒤 프로세스 종료 코드 `0`을 확인했다.
+
+#### 명령줄 빌드
+
+Visual Studio 2022 개발자 명령 프롬프트에서 `extk-1.2/`로 이동한 뒤 실행한다.
+
+```bat
+msbuild build-x64\extk-1.2-x64.sln -t:appdemo2 -p:Configuration=Debug -p:Platform=x64 -m
+```
+
+프로젝트는 `/utf-8`로 컴파일한다. 소스와 문자열 리터럴이 UTF-8이므로 이 옵션이 없으면
+시스템 코드 페이지로 읽혀 한국어 문구와 괘선 문자가 깨진다.
+
+Linux는 `--record` / `--replay` 입력 녹화·재생을 지원한다. evdev 터치와 `fb0_rotate`
+출력 회전은 Linux의 fb0 빌드에서 사용한다. Windows에서 명령은 명명 파이프나
+리다이렉션된 표준 입력으로 전달한다.
 
 ## 패키지 설치
 
@@ -186,21 +227,64 @@ DISPLAY=:0 ../out/appdemo2_x11_x64.bin        # 호스트
 ./appdemo2_fb0_arm.bin                        # 타깃 (fb0 + evdev)
 ```
 
-- 설정은 실행 디렉터리의 `appdemo2.ini`에 저장된다. 파일을 저장할 때 `appdemo2.ini.lock`을
-  잠그고 최신 INI에 변경한 항목을 합친 뒤 임시 파일을 `rename`으로 교체한다. 변경 없이
-  종료하면 기존 파일이 그대로 유지된다.
-- 명령 fifo는 `/tmp/appdemo2.fifo`이다. 생성한 인스턴스가 종료할 때 지운다.
-  경로가 이미 있으면 추가 인스턴스는 stdin으로 제어한다.
+Windows IDE에서는 [Visual Studio 2022 실행 절차](#visual-studio-2022에서-빌드-및-실행)를
+따른다. 실행 파일을 직접 부를 때는 [Windows 콘솔에서 로그 보기](#windows-콘솔에서-로그-보기)를 참고한다.
+
+- 설정은 작업 디렉터리의 `appdemo2.ini`에 저장된다. 파일을 저장할 때 `appdemo2.ini.lock`을
+  잠그고 최신 INI에 변경한 항목을 합친 뒤 임시 파일로 기존 파일을 대체한다. 변경 없이
+  종료하면 기존 파일이 그대로 유지된다. 잠금과 대체는 Linux에서 `flock`과 `rename`,
+  Windows에서 `LockFileEx`와 `MoveFileEx`를 사용한다. Windows에서 시작 시 INI를
+  읽을 때도 같은 잠금을 사용한다.
+- 명령 입력 지점은 Linux에서 FIFO `/tmp/appdemo2.fifo`, Windows에서 명명 파이프
+  `\\.\pipe\appdemo2`이다. 둘 다 한 인스턴스만 이름을 차지하며, 이미 쓰고 있으면 추가
+  인스턴스는 표준 입력으로만 제어한다. FIFO는 만든 인스턴스가 종료할 때 지우고, 명명
+  파이프는 프로세스가 끝나면 사라진다.
 - 바이너리 리소스를 따로 가지고 있지 않다. 폰트와 이미지는 `appdemo/res`를 재사용한다.
   탐색 순서는 `res`, `../res`, `../../res`, `appdemo/res`, `../appdemo/res`, `../../appdemo/res`,
-  `../../../appdemo/res`이다. 타깃에 배포할 때는 실행 파일 옆에 `res`를 같이 둔다.
-- X11 창의 크기를 바꾸면 캔버스와 화면 백버퍼를 새 크기로 맞추고 페이지와 열린 대화상자를
-  다시 배치한다. 최소 크기는 640×360이다.
-- `fb0_rotate`는 프레임버퍼 출력에만 적용된다. 같은 INI를 읽는 X11 창은 창 좌표를 사용한다.
+  `../../../appdemo/res`이다. Linux에서는 작업 디렉터리, Windows에서는 실행 파일의
+  디렉터리가 기준이므로, Windows 빌드는 `../../../../appdemo/res`와
+  `../../../../../appdemo/res`도 찾는다. Linux 타깃에 배포할 때는 실행 파일 옆에 `res`를
+  두고 그 디렉터리에서 실행한다.
+- X11 창과 Windows 창은 크기를 바꾸면 캔버스를 새 크기로 맞추고 페이지와 열린 대화상자를
+  다시 배치한다. X11에서는 화면 백버퍼도 함께 교체한다. 최소 크기는 640×360이다.
+  Windows 창은 INI의 `wnd.w`·`wnd.h`가 클라이언트 영역이 되도록 테두리만큼 넓혀서 연다.
+- `fb0_rotate`는 프레임버퍼 출력에만 적용된다. 같은 INI를 읽는 X11 창과 Windows 창은 창
+  좌표를 사용한다.
+- Windows에서 물리 키보드의 WM_CHAR는 libex2가 ANSI 창 클래스를 등록하므로 시스템 코드
+  페이지의 바이트로 들어온다. 사용자 편집창의 한글은 화면 자판으로 입력한다.
 
 ARM 디버깅은 `./deploy-remote-arm.sh <보드 IP> appdemo2_fb0_arm.bin`으로 시작한다.
 스크립트는 바이너리와 `appdemo/res` 전송을 마친 뒤 기존 배포 경로의 앱과 디버거를 종료하고
 새 파일을 설치한다. 다른 프로세스가 명령 FIFO를 사용 중이면 설치를 중단한다.
+
+### Windows 콘솔에서 로그 보기
+
+PowerShell에서 `appdemo2.exe`를 직접 실행하면 앱 창과 함께 시작 로그와 명령 응답을
+실행한 콘솔에서 볼 수 있다. `Debug | x64` 빌드 후 저장소 루트에서 다음을 실행한다.
+작업 디렉터리는 `appdemo2.ini`가 있는 프로젝트 폴더로 맞춘다. Visual Studio 2026으로
+빌드했다면 아래 경로에서 `build-x64`를 `build-vs2026`으로 바꾼다.
+
+```powershell
+Set-Location .\extk-1.2\build-x64\appdemo2
+.\x64\Debug\appdemo2.exe
+```
+
+앞서 실행한 앱을 닫고 같은 디렉터리에서 다음을 실행하면, 새 앱의 표준 입력에 명령을
+전달하고 콘솔에서 `help` 응답과 `dp`의 현재 로그 설정을 확인할 수 있다.
+PowerShell에서는 `cmd.exe`로 `<` 리다이렉션을 처리한다.
+
+```powershell
+@('help', 'dp', 'quit') | Set-Content -Encoding ascii stdin-test.actions
+cmd.exe /d /c 'x64\Debug\appdemo2.exe < stdin-test.actions'
+```
+
+앱의 로그와 명령 응답은 콘솔에서 유니코드로 표시되고 표준 출력을 리다이렉션하면 UTF-8로
+기록된다. 아래 예제는 표준 오류도 같은 파일에 모은다.
+
+```powershell
+cmd.exe /d /c 'x64\Debug\appdemo2.exe < stdin-test.actions > appdemo2.log 2>&1'
+Get-Content -Encoding utf8 .\appdemo2.log
+```
 
 ## 조작
 
@@ -223,15 +307,48 @@ PgUp/PgDn, Home/End가 리스트로 간다. Enter와 Space는 포커스된 버�
 Esc는 취소한다. Tab과 좌우 키는 OK와 취소 사이의 포커스를 이동한다.
 팝업 패널 안에서는 뒤 화면이 약 5% 비친다.
 
-## FIFO와 표준 입력 명령
+## 명령 입력
 
-실행 중인 앱의 FIFO 또는 실행할 앱의 표준 입력(`stdin`)으로 같은 명령을 보낼 수 있다.
-명령은 줄바꿈으로 구분한다. 앱은 읽어 둔 명령을 GUI 이벤트 루프에서 한 줄씩 처리한다.
-예를 들어 `click` 다음 줄에 `capture`를 보내면 클릭으로 열린 팝업이 PNG에 담긴다.
+실행 중인 앱의 명령 입력 지점 또는 실행할 앱의 표준 입력(`stdin`)으로 같은 명령을 보낼
+수 있다. 명령은 줄바꿈으로 구분한다. 앱은 읽어 둔 명령을 GUI 이벤트 루프에서 한 줄씩
+처리한다. 예를 들어 `click` 다음 줄에 `capture`를 보내면 클릭으로 열린 팝업이 PNG에
+담긴다. 응답은 명령을 보낸 쪽이 아니라 앱의 표준 출력으로 나간다.
 
-```
+Linux는 FIFO를 쓴다.
+
+```sh
 echo 'page 1' > /tmp/appdemo2.fifo
+printf 'page 2\ncapture about.png\nquit\n' | ../out/appdemo2_x11_x64.bin
 ```
+
+Windows에서는 명명 파이프 `\\.\pipe\appdemo2`를 쓴다. 앞의 콘솔 예제와 같이
+프로젝트 폴더를 작업 디렉터리로 사용한다. PowerShell 실행 정책이 스크립트 실행을
+허용하면 `appdemo2ctl.ps1`로 한 연결에 여러 명령을 보낼 수 있다.
+
+```powershell
+.\appdemo2ctl.ps1 'page 1' 'capture anim.png'
+```
+
+스크립트 실행이 제한된 환경에서는 `cmd.exe`로 실행 중인 앱에 한 줄을 보내거나
+표준 입력을 리다이렉션해 새 앱에 여러 줄을 보낼 수 있다. 명령 파일을 표준 입력에
+직접 연결할 때는 BOM 없는 UTF-8로 저장한다.
+
+```bat
+rem 실행 중인 앱에 한 줄 보내기
+echo page 1> \\.\pipe\appdemo2
+
+rem 앞에서 만든 표준 입력 테스트 파일 실행
+x64\Debug\appdemo2.exe < stdin-test.actions
+
+rem 파이프로 새 앱에 여러 줄 보내기
+(echo page 2^& echo capture about.png^& echo quit) | x64\Debug\appdemo2.exe
+```
+
+**콘솔 검증 (2026-12-12)** · Visual Studio 2022의 `Debug | x64` 빌드에서 표준 입력
+파일로 보낸 `help`와 `dp` 응답을 콘솔과 `appdemo2.log`에서 확인했다. 위 `cmd.exe` 파이프
+예제는 `about.png`를 저장했다. 명명 파이프로 설정 화면 열기와 캡처를 한 번에 보내는
+예제는 `settings view.png`를 저장했다. 테스트한 앱은 모두 `quit`에 종료 코드 `0`을 반환했다.
+[명명 파이프 캡처 예제](doc/07-command-automation.md#windows)
 
 | 명령 | 동작 |
 | --- | --- |
@@ -248,20 +365,32 @@ echo 'page 1' > /tmp/appdemo2.fifo
 | `key <이름>` | 합성 키 입력. up, down, left, right, tab, shift+tab, home, end, pgup, pgdn, backspace, delete, enter, space, esc, f1~f4, f6, 또는 숫자 |
 | `click <x> <y>` | 합성 터치 한 번(누름 + 뗌) |
 | `drag <x> <y> <x2> <y2>` | 합성 드래그. 누름 + 이동 8회 + 뗌 |
-| `dp evt <level>` | 입력 이벤트 로그 레벨 설정 |
-| `dp fps <level>` | flush(전송) 로그 레벨 설정 |
+| `dp` | 현재 로그 레벨 조회 |
+| `dp evt [level]` | 입력 이벤트 로그 레벨 설정 |
+| `dp fps [level]` | flush(전송) 로그 레벨 설정 |
+| `dp msg [level]` | 메인 창에 전달된 앱 정의 메시지와 `WM_COMMAND` 추적 레벨 설정 |
+| `dp cbtrk [level]` | 뷰 콜백 추적 레벨 설정 |
 | `dp <level>` | `dprint_verbose` 설정 |
 | `quit` | `WM_QUIT`로 정상 종료 |
 | `halt` | watch 루프 즉시 중단 |
 
-`dprint(level, ...)`는 `level <= dprint_verbose`일 때 출력된다. 숫자가 크면 조용하다.
-기본값은 `dp_evt = dp_fps = 9`(끔)이며, 인자 없이 `dp evt` / `dp fps`를 주면 0(켬)이 된다.
-`dp evt 0`을 켜면 리스트의 선택/스크롤 변화와 버튼에 들어온 콜백 종류가 보인다.
+`help`, `enum`, `dp` 조회 응답은 Debug와 Release 모두에서 출력된다.
+로그 레벨의 절댓값이 `dprint_verbose` 이하이면 출력된다. `dprint_verbose`의 기본값은
+Debug 3, Release 0이다. INI의 `dp_evt`, `dp_fps`, `dp_msg`, `dp_cbtrk`는 기본값 9로
+기본 상세도에서는 출력되지 않는다. `dp evt`, `dp fps`, `dp msg`, `dp cbtrk`에 레벨을
+생략하면 0으로 켜며, 변경한 항목은 정상 종료 시 `appdemo2.ini`에 저장된다.
+`dp <level>`로 바꾼 `dprint_verbose`는 현재 실행에만 적용된다.
+
+입력 이벤트와 flush 로그는 Debug에서, 메시지와 콜백 추적 로그는 두 빌드에서 볼 수 있다.
+`dp msg 0`은 메시지 번호와 `wParam`·`lParam` 값을 기록한다. `dp cbtrk 0`은 뷰의 창 필터,
+핸들러, 위젯 콜백의 함수 이름, 대상 위젯과 콜백 유형을 기록한다. 이벤트로 호출된 경우에는
+수신 메시지 정보도 볼 수 있다. [명령 자동화와 로그 설정](doc/07-command-automation.md)
 
 `key`/`click`/`drag`는 실제 입력과 같은 경로로 메시지를 넣기 때문에, 키보드도
 터치 패널도 없는 보드에서 동작을 확인하거나 데모 진행을 스크립트로 만들 때 쓴다.
-`click`과 `drag`에는 화면 좌표를 넣는다. evdev 좌표 보정과 과도한 이동 이벤트
-제한은 실제 터치 입력에만 적용된다.
+Windows에서도 `key`는 창의 키 처리기로 전달되고 `click`과 `drag`는 포인터 메시지 큐를 채운다.
+`click`과 `drag`의 좌표는 현재 창의 클라이언트 영역 왼쪽 위를 `(0, 0)`으로 삼는다.
+evdev 좌표 보정과 이동 이벤트 제한은 실제 터치 입력에 적용된다.
 
 ```
 printf 'drag 362 280 362 100\n' > /tmp/appdemo2.fifo   # 리스트를 위로 훑기
@@ -288,13 +417,22 @@ cat settings.actions > /tmp/appdemo2.fifo
 ../out/appdemo2_x11_x64.bin < settings.actions
 ```
 
+Windows에서는 같은 파일을 명명 파이프나 표준 입력으로 전달한다. PowerShell 실행
+정책이 `.ps1` 실행을 제한하면 `cmd.exe` 예제로 새 인스턴스를 실행한다.
+
+```powershell
+Get-Content -Encoding utf8 settings.actions | .\appdemo2ctl.ps1
+# 또는 새 인스턴스의 표준 입력으로 실행
+cmd.exe /d /c 'x64\Debug\appdemo2.exe < settings.actions'
+```
+
 ### 명령으로 PNG 캡처
 
-`capture`는 대기 중인 그리기를 반영하고 앱의 캔버스를 PNG로 저장한다. X11 창
-크기를 바꾼 뒤에는 변경된 크기로 저장된다. 상대 경로는 앱의 실행 디렉터리를 기준으로
-하고, 공백이 들어간 경로는 명령 뒤에 그대로 쓴다. 새 파일을 만들며 경로가 이미 있으면
-오류를 출력한다. 저장되면 표준 출력에 `capture: saved <파일 경로>`가 표시된다.
-[PNG 저장 구현](src/lcdout.cpp#L272)
+`capture`는 대기 중인 그리기를 반영하고 앱의 캔버스를 PNG로 저장한다. X11이나 Windows에서
+창 크기를 바꾼 뒤에는 변경된 크기로 저장된다. 상대 경로는 작업 디렉터리를 기준으로 하고,
+공백이 들어간 경로는 명령 뒤에 그대로 쓴다. 새 파일을 만들며 경로가 이미 있으면 표준
+오류로 알린다. 저장되면 표준 출력에 `capture: saved <파일 경로>`가 표시된다.
+[PNG 저장 구현](src/lcdout.cpp#L388)
 
 ```sh
 printf '%s\n' 'widget menu/menu_6' 'capture settings view.png' > /tmp/appdemo2.fifo
@@ -302,6 +440,8 @@ printf 'page 2\ncapture about.png\nquit\n' | ../out/appdemo2_x11_x64.bin
 ```
 
 ## 입력 녹화와 재생
+
+이 기능은 Linux 빌드에만 있다.
 
 `--record FILE`로 실행하면 앱이 받은 입력을 지정한 새 파일에 계속 저장한다. X11
 마우스의 왼쪽 버튼·이동·휠, 앱에 전달된 키와 문자, fb0 터치, 그리고 FIFO나 표준 입력의
@@ -327,7 +467,7 @@ printf 'page 2\ncapture about.png\nquit\n' | ../out/appdemo2_x11_x64.bin
 appdemo2는 팝업 패널을 불투명도 95%, 패널 바깥의 어두운 배경을 55%로 합성한다.
 리스트 선택 행과 About 이미지에도 알파를 적용한다. 반복 갱신의 합성 범위는 알파 값과
 별개로 libex2가 계산한 변경 영역과 위젯의 가시 영역으로 제한된다.
-[알파 값 초기화](src/res.cpp#L84) · [팝업 합성](src/view/drawing.cpp#L109)
+[알파 값 초기화](src/res.cpp#L86) · [팝업 합성](src/view/drawing.cpp#L109)
 
 1. `ExWidget::damage()`는 위젯의 가시 영역을 캔버스 갱신 영역에 합친다.
    레이아웃이나 표시 상태가 바뀌면 `ExRender`의 컬링 단계가 변경 전후 영역을 포함하고,
@@ -337,15 +477,18 @@ appdemo2는 팝업 패널을 불투명도 95%, 패널 바깥의 어두운 배경
    `ExCairo`는 콜백에 전달된 영역의 사각형들을 `cairo_clip()`에 적용한다. 겹치는
    반투명 위젯은 그 클립 안에서만 아래 레이어와 합성된다.
    [ExRender 그리기](../libex2/exrender.cpp#L207) · [ExCairo 클립](../libex2/excairo.cpp#L1276) · [Cairo 클립 문서](https://www.cairographics.org/manual/cairo-cairo-t.html#cairo-clip)
-3. `LcdOut::onFlush()`는 변경 영역이 있을 때 그 영역을 감싸는 사각형을 복사한다.
-   X11에서는 `XPutImage()`에 그 사각형을 전달한다. 예를 들어 위쪽 시계와 아래쪽
-   상태 표시가 동시에 바뀌면 출력 사각형에는 두 영역 사이도 포함된다.
-   [출력 클립](src/lcdout.cpp#L190) · [X11 전송](src/lcdout.cpp#L34) · [시계 갱신](src/view/wndmain.cpp#L204)
+3. Linux의 `LcdOut::onFlush()`는 변경 영역을 감싸는 사각형을 복사한다. X11에서는
+   `XPutImage()`에 그 사각형을 전달한다. 위쪽 시계와 아래쪽 상태 표시가 동시에
+   바뀌면 출력 사각형에는 두 영역 사이도 포함된다. Windows의 `ExWindow::onExFlush()`에서는
+   그리기를 마친 빈 갱신 영역으로 GDI 클립을 요청하고, `SetDIBitsToDevice()`에는 전체
+   캔버스 크기를 전달한다. Windows의 `dp fps` 로그는 그리기를 마친 뒤 남아 있는
+   변경 영역의 경계를 표시한다.
+   [Linux 출력 클립](src/lcdout.cpp#L195) · [X11 전송](src/lcdout.cpp#L54) · [시계 갱신](src/view/wndmain.cpp#L205) · [Windows 출력](../libex2/exwindow.cpp#L367)
 
 팝업을 열거나 닫을 때는 창 전체에 걸친 어두운 배경도 바뀐다. 제목을 끌 때는 현재
 구현이 창 전체 크기의 팝업 위젯을 다시 배치하므로 전체 화면이 갱신될 수 있다. X11
 노출 이벤트에서는 준비된 마지막 프레임을 전체 전송하는 경로도 있다.
-[팝업 레이아웃](src/view/wndmain.cpp#L162) · [제목 드래그](src/view/popupdrag.cpp#L89) · [X11 노출 처리](src/lcdout.cpp#L51)
+[팝업 레이아웃](src/view/wndmain.cpp#L163) · [제목 드래그](src/view/popupdrag.cpp#L89) · [X11 노출 처리](src/lcdout.cpp#L71)
 
 ### X11 갱신 면적 측정
 
@@ -370,7 +513,7 @@ appdemo2는 팝업 패널을 불투명도 95%, 패널 바깥의 어두운 배경
 2.2초 관측 구간에는 stage만 갱신한 프레임이 43회 있었고, 시계와 같은 프레임에서
 갱신됐을 때는 합집합이 50.24%, 전송 경계가 83.71%로 커졌다. 팝업 제목을 60ms
 간격으로 이동한 네 지점에서는 각각 전체 화면을 갱신했다.
-[토이 애니메이션 타이머](src/view/wgtpages.cpp#L592) · [전송 클립 로그](src/lcdout.cpp#L215)
+[토이 애니메이션 타이머](src/view/wgtpages.cpp#L594) · [전송 클립 로그](src/lcdout.cpp#L220)
 
 ### X11 CPU 사용률 비교
 
@@ -394,14 +537,14 @@ CPU 사용률은 각 프로세스의 `/proc/<PID>/task/<TID>/schedstat` 실행 �
 유지했다. 전체 갱신 대조군은 애니메이션 타이머의 `stage.damage()`를
 `getWindow()->damage()`로 바꿨다. 애니메이션 장면은 각 5초 동안 105회 전송했다.
 전체 갱신 대조군의 전송 중 100회가 창 전체였다.
-[패널 알파 설정](src/res.cpp#L85) · [타이머의 갱신 범위](src/view/wgtpages.cpp#L592)
+[패널 알파 설정](src/res.cpp#L88) · [타이머의 갱신 범위](src/view/wgtpages.cpp#L597)
 
 95% 패널을 띄운 동일한 애니메이션에서 부분 갱신은 전체 갱신 대조군보다 평균 전송
 면적을 약 55%, 앱과 Xvfb의 CPU 사용률 합계를 약 37% 줄였다. 부분 갱신에서는 패널의
 95%와 100% 불투명도에서 전송 면적이 같았고 CPU 사용률의 반복 측정 범위가 겹쳤다.
 CPU 비교 수치는 위 X11 환경의 앱과 Xvfb 프로세스에 해당한다. fb0의 변경 영역 복사는
 같은 출력 경로에서 확인할 수 있다.
-[fb0 출력 클립](src/lcdout.cpp#L230)
+[fb0 출력 클립](src/lcdout.cpp#L235)
 
 ## 참고한 libex2 패턴
 
@@ -413,7 +556,7 @@ CPU 비교 수치는 위 X11 환경의 앱과 Xvfb 프로세스에 해당한다.
   레이아웃을 돌리므로, 최초 레이아웃은 `WM_CREATE` 필터에서 `window->layout(rc)`를
   호출하고 `Ex_Break | Ex_Remove`를 반환해 스스로 빠진다.
 - `Ex_CbButRepeat`에서는 `cbinfo->exmsg`가 이미 사라진 메시지를 가리킨다. 역참조하지 않는다.
-- `flushFunc`에서는 `render()` 전에 더러움 여부를 판단하고(`updateRgn` 비었는지 +
+- Linux의 `flushFunc`에서는 `render()` 전에 갱신 필요 여부를 판단하고(`updateRgn` 비었는지 +
   `Ex_Rebuild | Ex_Exposed | Ex_Damaged`), `render()` 후에 `updateRgn->extent`로
   잘라서 전송한다. 컬링이 영역을 넓힐 수 있고, 그리기가 끝나면 박스 수만 0이 된다.
 - X11 이벤트는 메인 윈도우를 만든 뒤 같은 `WatchApp`에 등록한다. `Expose`는

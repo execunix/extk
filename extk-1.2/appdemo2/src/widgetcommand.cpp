@@ -3,30 +3,49 @@
 #include "osal/osal.h"
 #include <cstdio>
 #include <cstring>
+#include <deque>
+#include <string>
 #include <string_view>
+#include <utility>
 #include <exwindow.h>
+#include "message.h"
 #include "widgetcommand.h"
 
 namespace demo2 {
 
+// The widget paths of the commands that are on their way to the gui loop.
+//
+// The path does not travel inside the message. A message carries the extra
+// u64 bytes of ExMsg only on Linux: Windows hands an emitted message to the
+// window procedure through a Win32 MSG, which has room for wParam and lParam
+// and nothing else, so anything kept in u64 is dropped on the way. One entry
+// is pushed per emitted message and popped when that message is delivered, in
+// the same order. WndMain::capturePaths holds the file names of the capture
+// command for the same reason.
+static std::deque<std::string> pending_paths;
+
+// A path long enough to cross the whole widget tree, and short enough that a
+// malformed command cannot make the queue grow without bound.
+static constexpr size_t max_widget_path = 255U;
+
 /**
  * @brief 이름 기반 위젯 동작을 GUI 대기열에 추가한다.
- * @details 명령 입력 버퍼를 재사용할 수 있도록 경로의 널 종료 문자를 포함해
- * 메시지의 `u64` 저장 공간으로 복사한다. 위젯 조회는 배달 시점에 한다.
- * @param[in] path 1~63바이트의 위젯 이름 또는 경로.
+ * @details 명령 입력 버퍼를 재사용할 수 있도록 경로를 따로 복사해 보관하고
+ * 메시지에는 동작만 싣는다. 위젯 조회는 배달 시점에 한다.
+ * @param[in] path 위젯 이름 또는 경로. 1~255바이트.
  * @param[in] action 활성화 또는 포커스 이동.
  * @return 메시지를 큐에 넣었으면 true. 경로 길이가 유효하지 않거나 큐가 가득 차면 false.
  */
 bool QueueWidgetCommand(const char* const path, const WidgetCommand action)
 {
-    ExMsg message(None, WM_APP_WIDGET_COMMAND, static_cast<uint32>(action));
-    const auto length = std::strlen(path);
-    if (length == 0 || length >= sizeof(message.u64)) {
-        std::fprintf(stderr, "widget: expected a path of 1 to %zu bytes\n", sizeof(message.u64) - 1);
+    const size_t length = std::strlen(path);
+    if ((length == 0U) || (length > max_widget_path)) {
+        std::fprintf(stderr, "widget: expected a path of 1 to %zu bytes\n", max_widget_path);
         return false;
     }
-    std::memcpy(message.u64, path, length + 1);
-    if (ExEmitMessage(&message) == nullptr) {
+    pending_paths.emplace_back(path, length);
+    if (ExEmitMessage(WM_APP_WIDGET_COMMAND, static_cast<uint32>(action)) == nullptr) {
+        pending_paths.pop_back();
         std::fprintf(stderr, "widget: unable to queue %s\n", path);
         return false;
     }
@@ -133,10 +152,14 @@ uint32 HandleWidgetCommand(ExWindow* const window, ExCbInfo* const info,
     if (message == nullptr || message->message != WM_APP_WIDGET_COMMAND) {
         return Ex_Continue;
     }
+    if (pending_paths.empty()) {
+        return Ex_Break; // the queue was cleared, the window is going away
+    }
 
-    char path[sizeof(message->u64) + 1]{};
-    std::memcpy(path, message->u64, sizeof(message->u64));
-    const std::string_view name(path);
+    const std::string stored = std::move(pending_paths.front());
+    pending_paths.pop_front();
+    const char* const path = stored.c_str();
+    const std::string_view name(stored);
     ExWidget* widget = nullptr;
     if (name.find('/') != name.npos) {
         widget = findPath(window, name);
@@ -183,6 +206,7 @@ void SendWidgetAction(ExWidget* const widget, const ExCbInfo* const info,
     if (info->exmsg != nullptr && info->exmsg->message == WM_APP_WIDGET_COMMAND) {
         ExWindow* const window = widget->getWindow();
         ExMsg action(window->getHwnd(), message, wParam, lParam);
+        LogUserMessage(action);
         ExCbInfo handler(Ex_CbHandler, 0U, &action);
         (void)window->invokeHandler(&handler);
     } else {

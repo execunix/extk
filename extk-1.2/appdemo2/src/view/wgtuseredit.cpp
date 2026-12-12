@@ -480,6 +480,7 @@ void WgtUserEdit::focusNameAt(const int32 x)
  */
 uint32 WgtUserEdit::onActivate(ExWidget* widget, ExCbInfo* info)
 {
+    LogViewCallback("WgtUserEdit::onActivate", widget, *info);
     if ((info->type != Ex_CbActivate) || ExIsHalt(ctrl.flags)) {
         return Ex_Continue;
     }
@@ -552,6 +553,7 @@ void WgtUserEdit::moveFocus(const bool reverse)
  */
 uint32 WgtUserEdit::onKeyDown(const uint32 key, const int64 modifiers)
 {
+    LogViewEvent("WgtUserEdit::onKeyDown", this, WM_KEYDOWN, key, modifiers);
     ExWindow* const window = getWindow();
     if ((window == nullptr) || ExIsHalt(ctrl.flags)) {
         return Ex_Break;
@@ -623,6 +625,7 @@ uint32 WgtUserEdit::onKeyDown(const uint32 key, const int64 modifiers)
  */
 uint32 WgtUserEdit::onChar(const uint32 ch)
 {
+    LogViewEvent("WgtUserEdit::onChar", this, WM_CHAR, ch);
     ExWindow* const window = getWindow();
     if ((window != nullptr) && (window->getFocused() == &name_field) &&
         !ExIsHalt(ctrl.flags) && isUserNameCharacter(ch)) {

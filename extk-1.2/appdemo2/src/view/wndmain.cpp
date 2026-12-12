@@ -4,6 +4,9 @@
 //
 
 #include "../osal/osal.h"
+#ifdef WIN32
+#include <windowsx.h>
+#endif
 #include <time.h>
 #include "wndmain.h"
 #include "drawing.h"
@@ -13,11 +16,9 @@
 #include "../env.h"
 #include "../res.h"
 #include "../widgetcommand.h"
-#ifdef __linux__
 #include <cstdio>
 #include <utility>
 #include "../lcdout.h"
-#endif
 
 namespace demo2 {
 
@@ -250,6 +251,42 @@ ExWidget* WndMain::moveFocus(const int32 dir)
     return giveFocus(ring.w[idx]);
 }
 
+bool WndMain::dispatchListWheel(const ExMsg& message)
+{
+    if (userList.isFlagVisible() && !userEdit.isFlagVisible()) {
+        return userList.onWheel(message);
+    }
+    if (listPopup.isFlagVisible()) {
+        return listPopup.onWheel(message);
+    }
+    return false;
+}
+
+#ifdef WIN32
+uint32 WndMain::onWindowsWheel(ExWindow* window, ExCbInfo* cbinfo)
+{
+    ExMsg* const event = cbinfo->exmsg;
+    if (event == nullptr || event->message != WM_MOUSEWHEEL) {
+        return Ex_Continue;
+    }
+    LogViewCallback("WndMain::onWindowsWheel", window, *cbinfo);
+
+    // WM_MOUSEWHEEL carries signed screen coordinates. Lists hit-test in client coordinates.
+    const LPARAM position = static_cast<LPARAM>(event->lParam);
+    POINT point{GET_X_LPARAM(position), GET_Y_LPARAM(position)};
+    if (!ScreenToClient(window->getHwnd(), &point)) {
+        return Ex_Continue;
+    }
+    ExMsg wheel(*event);
+    wheel.pt.set(point.x, point.y);
+    if (!dispatchListWheel(wheel)) {
+        return Ex_Continue;
+    }
+    event->lResult = 0;
+    return Ex_Break;
+}
+#endif // WIN32
+
 /**
  * @brief 키보드, 목록 휠, 이름 기반 위젯 명령을 대상에 전달한다.
  * @details 열린 모달을 먼저 확인하고 편집기에는 문자 메시지도 보낸다.
@@ -261,6 +298,7 @@ ExWidget* WndMain::moveFocus(const int32 dir)
  */
 uint32 WndMain::onFilter(ExWindow* window, ExCbInfo* cbinfo)
 {
+    LogViewCallback("WndMain::onFilter", window, *cbinfo);
     ExMsg* const em = cbinfo->exmsg;
 
     if (em == nullptr) {
@@ -276,23 +314,21 @@ uint32 WndMain::onFilter(ExWindow* window, ExCbInfo* cbinfo)
         return HandleWidgetCommand(window, cbinfo, nullptr);
     }
     if (em->message == WM_APP_LIST_WHEEL) {
-        if (userList.isFlagVisible() && !userEdit.isFlagVisible()) {
-            (void)userList.onWheel(*em);
-        } else if (listPopup.isFlagVisible()) {
-            (void)listPopup.onWheel(*em);
-        }
+        (void)dispatchListWheel(*em);
         return Ex_Break;
     }
     if (userEdit.isFlagVisible() && (em->message == WM_CHAR)) {
         return userEdit.onChar(em->wParam);
     }
-    if (em->message != WM_KEYDOWN) {
+    const bool command_key = (em->message == WM_APP_KEYDOWN);
+    if (!command_key && em->message != WM_KEYDOWN) {
         return Ex_Continue;
     }
+    int64 modifiers = em->lParam;
 #ifdef WIN32
-    const int64 modifiers = (GetKeyState(VK_SHIFT) < 0) ? KEY_MOD_SHIFT : 0LL;
-#else
-    const int64 modifiers = em->lParam;
+    if (!command_key) {
+        modifiers = (GetKeyState(VK_SHIFT) < 0) ? KEY_MOD_SHIFT : 0LL;
+    }
 #endif
     if (userEdit.isFlagVisible()) {
         return userEdit.onKeyDown(em->wParam, modifiers);
@@ -320,11 +356,7 @@ uint32 WndMain::onFilter(ExWindow* window, ExCbInfo* cbinfo)
             (void)moveFocus(+1);
             break;
         case VK_TAB:
-#ifdef __linux__
-            (void)moveFocus(((em->lParam & KEY_MOD_SHIFT) != 0LL) ? -1 : +1);
-#else
-            (void)moveFocus(+1);
-#endif
+            (void)moveFocus(((modifiers & KEY_MOD_SHIFT) != 0LL) ? -1 : +1);
             break;
         case VK_HOME:
             (void)giveFocus(menu.getPageItem(cur_page));
@@ -333,7 +365,9 @@ uint32 WndMain::onFilter(ExWindow* window, ExCbInfo* cbinfo)
         case VK_RETURN: {
             ExWidget* const focused = getFocused();
             if (canFocus(focused)) {
-                ExCbInfo ci(Ex_CbActivate, 0U, em);
+                ExMsg keydown(*em);
+                keydown.message = WM_KEYDOWN;
+                ExCbInfo ci(Ex_CbActivate, 0U, command_key ? &keydown : em);
                 (void)focused->invokeListener(Ex_CbActivate, &ci);
             }
             break;
@@ -359,7 +393,6 @@ uint32 WndMain::onFilter(ExWindow* window, ExCbInfo* cbinfo)
     return Ex_Break;
 }
 
-#ifdef __linux__
 /**
  * @brief PNG 캡처의 경로를 보관하고 실행 메시지를 발행한다.
  * @details 경로를 문자열로 복사해 명령 입력 버퍼와 수명을 분리한다.
@@ -374,7 +407,6 @@ void WndMain::queueCapture(const char* filename)
         std::fprintf(stderr, "capture: cannot queue %s\n", filename);
     }
 }
-#endif
 
 /**
  * @brief 화면 전환, 팝업, 캡처, 종료 메시지를 실행한다.
@@ -384,26 +416,24 @@ void WndMain::queueCapture(const char* filename)
  * @param[in] cbinfo 창 메시지를 담은 핸들러 콜백 정보.
  * @return 처리한 요청은 `Ex_Break`, 처리할 대상이 없으면 `Ex_Continue`.
  */
-uint32 WndMain::onHandler(ExWindow* /*window*/, ExCbInfo* cbinfo)
+uint32 WndMain::onHandler(ExWindow* window, ExCbInfo* cbinfo)
 {
+    LogViewCallback("WndMain::onHandler", window, *cbinfo);
     ExMsg* const em = cbinfo->exmsg;
 
     if (em == nullptr) {
         return Ex_Continue;
     }
-#ifdef __linux__
     if (em->message == WM_APP_CAPTURE) {
         if (!capturePaths.empty()) {
             const std::string filename = std::move(capturePaths.front());
             capturePaths.pop_front();
             if (gLcdOut.capturePng(*this, filename.c_str())) {
-                std::printf("capture: saved %s\n", filename.c_str());
-                std::fflush(stdout);
+                dprint1(0, "capture: saved %s\n", filename.c_str());
             }
         }
         return Ex_Break;
     }
-#endif
     if (em->message == WM_COMMAND) {
         dprint("%s: WM_COMMAND %u\n", _func_, em->wParam);
         switch (em->wParam) {
@@ -605,6 +635,9 @@ int32 WndMain::start()
     drawFunc = ExDrawFunc(this, &WndMain::onDrawBkgd);
     addListener(this, &WndMain::onLayout, Ex_CbLayout);
     addListener(this, &WndMain::onDestroyed, Ex_CbDestroyed);
+#ifdef WIN32
+    addFilter(this, &WndMain::onWindowsWheel, 4U);
+#endif
     addFilter(this, &WndMain::onFilter);
     addHandler(this, &WndMain::onHandler);
 
@@ -651,6 +684,7 @@ int32 WndMain::start()
         if (cbinfo->exmsg->message != WM_CREATE) {
             return Ex_Continue;
         }
+        LogViewCallback("WndMain::start", window, *cbinfo);
         WndMain* const self = static_cast<WndMain*>(data);
         dprint("[%s] WM_CREATE %dx%d\n", window->getName(),
                self->area.w, self->area.h);
@@ -663,10 +697,38 @@ int32 WndMain::start()
     // fb0 has no native window ID. The event dispatcher still needs a handle.
     setHwnd(reinterpret_cast<HWND>(this));
 #endif
+#ifdef WIN32
+    // ExWindow::showWindow() takes the native window styles here, and
+    // CreateWindowEx() is given the whole window size, borders included. Ask
+    // for WS_VISIBLE: ShowWindow() reports the former state, so a window that
+    // is not visible yet would look like a failure.
+    static constexpr DWORD window_style = WS_OVERLAPPEDWINDOW | WS_VISIBLE;
+    // Remember the wanted client size now: showWindow() creates the window,
+    // and the WM_SIZE it delivers already replaces env.wnd with the size the
+    // frame left over.
+    const ExSize client(env.wnd.w, env.wnd.h);
+    if (!showWindow(0UL, window_style, env.wnd.x, env.wnd.y)) {
+        dprint("%s: showWindow fail.\n", _func_);
+        return -1;
+    }
+    // The strings of the demo are UTF-8, which the ANSI entry point would
+    // read in the code page of the system; convert and use the wide one.
+    SetWindowTextW(hwnd, ExCPUTF8(res.s.title));
+    // Trade the frame for the client area the demo asked for: CreateWindowEx()
+    // was given the whole window size, so without this the widgets lose the
+    // height of the caption and the width of the two borders.
+    RECT frame = { 0, 0, client.w, client.h };
+    if (AdjustWindowRectEx(&frame, window_style, FALSE, 0UL)) {
+        (void)SetWindowPos(hwnd, nullptr, 0, 0,
+                           frame.right - frame.left, frame.bottom - frame.top,
+                           SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+#else // WIN32
     if (!showWindow(0UL, env.wnd.x, env.wnd.y)) {
         dprint("%s: showWindow fail.\n", _func_);
         return -1;
     }
+#endif // WIN32
     (void)giveFocus(menu.getPageItem(cur_page));
     clockTimer.init(nullptr, this, &WndMain::onClock);
     (void)onClock(nullptr, nullptr);

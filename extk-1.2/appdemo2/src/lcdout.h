@@ -26,17 +26,23 @@ private:
     bool initX11(const ExSize& size);
     bool resizeX11(ExWindow* window, const ExSize& size);
 #endif // CONF_X11
+#ifdef WIN32
+    bool resizeCanvas(ExWindow* window, const ExSize& size);
+#endif // WIN32
 public:
     LcdOut() noexcept : crs(nullptr), cr(nullptr) {}
 public:
     void onFlush(ExWindow* window, const ExRegion* updateRgn);
-#ifdef __linux__
+    // Write the window canvas to a new PNG file, for the "capture" command.
     bool capturePng(ExWindow& window, const char* filename);
-#endif
 #ifdef CONF_X11
     void onPaint(ExWindow* window, const ExRegion* updateRgn);
-    uint32 onSize(ExWindow* window, ExCbInfo* cbinfo);
 #endif // CONF_X11
+#if defined(CONF_X11) || defined(WIN32)
+    // Replace the canvas, and on X11 the output image, with the new window
+    // size and lay the widgets out again. fb0 has one fixed display size.
+    uint32 onSize(ExWindow* window, ExCbInfo* cbinfo);
+#endif // CONF_X11 || WIN32
     bool init();
     bool fini();
 };

@@ -27,6 +27,7 @@ constexpr uint32 CMD_COUNTER_RESET  = 5U;
 constexpr int32 WM_APP_SHOW         = (WM_APP + 0x0001);
 constexpr int32 WM_APP_LIST_WHEEL   = (WM_APP + 0x0002);  // lParam: signed rows, pt: pointer position
 constexpr int32 WM_APP_CAPTURE      = (WM_APP + 0x0004);
+constexpr int32 WM_APP_KEYDOWN      = (WM_APP + 0x0005);  // wParam: key, lParam: modifiers
 // APP_WPARAM : int32
 constexpr uint32 POPUP_NONE         = 0U;
 constexpr uint32 POPUP_ABOUT        = 1U;
@@ -64,6 +65,11 @@ bool EmitTouchEvent(int32 message, const ExPoint& point);
 // for example, where every sample has to arrive.
 bool EmitPtrEvent(int32 message, int32 pt_x, int32 pt_y, const bool throttle = true);
 bool CancelPtrEvent();
+
+void LogUserMessage(const ExMsg& message);
+void LogViewCallback(const char* name, const ExWidget* widget, const ExCbInfo& info);
+void LogViewEvent(const char* name, const ExWidget* widget, int32 message,
+                  uint32 wParam, int64 lParam = 0LL);
 
 } // namespace demo2
 

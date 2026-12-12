@@ -16,10 +16,8 @@
 #include "wgtuseredit.h"
 #include "wgtsettings.h"
 #include "cursorfeedback.h"
-#ifdef __linux__
 #include <deque>
 #include <string>
-#endif
 
 namespace demo2 {
 
@@ -65,9 +63,7 @@ private:
     WgtSettings     settings;
     CursorFeedback  cursorFeedback;
     ExTimer         clockTimer;
-#ifdef __linux__
     std::deque<std::string> capturePaths;
-#endif
     int32           cur_page;
     char            clock_text[32];
     char            status_text[UserProfile::name_capacity + 32];
@@ -78,6 +74,10 @@ private:
     uint32 onFilter(ExWindow* window, ExCbInfo* cbinfo);
     uint32 onHandler(ExWindow* window, ExCbInfo* cbinfo);
     uint32 onClock(ExTimer* timer, ExCbInfo* cbinfo);
+#ifdef WIN32
+    uint32 onWindowsWheel(ExWindow* window, ExCbInfo* cbinfo);
+#endif
+    bool dispatchListWheel(const ExMsg& message);
     ExWidget* moveFocus(const int32 dir);
     uint32 openPopup(uint32 popupId);
     void showUserList();
@@ -96,9 +96,7 @@ public:
     void showPage(const int32 index);
     int32 getPage() const { return cur_page; }
     void setStatus(const char* const text);
-#ifdef __linux__
     void queueCapture(const char* filename);
-#endif
 
     // Open the scrollable list demo and report what was picked in the status
     // bar. Called from the menu through WM_APP_SHOW and from the fifo.

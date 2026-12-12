@@ -30,6 +30,130 @@ WatchApp gWatchApp;
 
 ExCallbackList cmdline_callback_list;
 
+// Split one command line into argv and offer it to the command callbacks.
+/**
+ * @brief 완성된 한 줄을 명령과 인자로 나눠 명령 콜백에 전달한다.
+ *
+ * 앞뒤 공백을 제거하고 빈 줄은 건너뛴다. 일반 명령은 공백을 기준으로
+ * 나누고, `capture`는 남은 문자열을 하나의 경로로 사용해 경로 안의 공백을 보존한다.
+ * @param prompt 로그에서 입력 경로를 나타내는 레이블.
+ * @param[in,out] cmdline 널 문자로 끝나며 인자 경계를 그 자리에서 표시할 명령행.
+ */
+static void run_cmdline(const char* const prompt, char* const cmdline)
+{
+    char* const str = strtrim(cmdline, " \t\r\n");
+    exassert2(str != nullptr, _fileline_);
+    if (*str == '\0') {
+        return; // an empty line, nothing to do
+    }
+    dprint("%s: %s\n", prompt, str);
+
+    char* argv[32];
+    constexpr char capture_command[] = "capture";
+    constexpr size_t command_size = sizeof(capture_command) - 1;
+    int32 argc;
+    if (std::strncmp(str, capture_command, command_size) == 0 &&
+        (str[command_size] == ' ' || str[command_size] == '\t')) {
+        // This command takes one path, including any embedded spaces.
+        str[command_size] = '\0';
+        argv[0] = str;
+        argv[1] = strtrim(str + command_size + 1, " \t\r\n");
+        argc = (*argv[1] == '\0') ? 1 : 2;
+    } else {
+        argc = strsplit(&argv[0], 32, str, ' ');
+    }
+    exassert2(argc > 0, _fileline_);
+    (void)cmdline_callback_list.invoke(&argc, &argv[0]);
+}
+
+/**
+ * @brief 읽어 온 바이트를 줄 단위 명령으로 조립한다.
+ *
+ * 여러 번의 읽기에 걸친 명령을 입력별 버퍼에 보관하고 줄바꿈에서 실행 목록에 추가한다.
+ * 버퍼를 넘긴 줄은 진단을 남기고 다음 줄바꿈까지 폐기한다. 처음 대기하는 명령이
+ * 생기면 GUI 메시지를 처리한 다음 실행할 타이머를 시작한다.
+ * @param[in,out] input 현재 입력 스트림의 줄 버퍼와 처리 상태.
+ * @param data 이번에 읽은 바이트 블록.
+ * @param len @p data 에서 유효한 바이트 수.
+ */
+void WatchApp::read_commands(CommandInput& input, const char* data, const size_t len)
+{
+    const bool start_timer = pending_commands.empty();
+    for (size_t i = 0; i < len; ++i) {
+        if (data[i] == '\n') {
+            if (!input.discard && input.length != 0U) {
+                pending_commands.push_back({ &input, std::string(input.line, input.length) });
+                ++input.pending_count;
+            }
+            input.length = 0;
+            input.discard = false;
+        } else if (!input.discard) {
+            if (input.length < sizeof(input.line) - 1) {
+                input.line[input.length++] = data[i];
+            } else {
+                dprint1("%s: command line too long\n", &input == &fifo_input ? "cmd" : "app");
+                input.discard = true;
+            }
+        }
+    }
+    if (start_timer && !pending_commands.empty()) {
+        command_timer.start(1U, 1U);
+    }
+}
+
+/**
+ * @brief GUI 메시지를 처리한 뒤 대기 중인 명령 한 줄을 실행한다.
+ *
+ * 가장 큰 명령이 만드는 이벤트 묶음에 필요한 여유를 확인한다. 한 주기마다 한 줄만
+ * 실행하므로 다음 명령에 앞서 클릭의 후속 메뉴 동작까지 처리된다.
+ * 입력원의 마지막 대기 명령을 실행하면 해당 입력 감시를 재개한다.
+ * @param timer 명령 실행을 예약하는 타이머.
+ * @param info 타이머 콜백 정보.
+ * @return 대기 명령이 남으면 @c Ex_Continue, 모두 실행했으면 @c Ex_Break.
+ */
+uint32 WatchApp::on_pending_command(ExTimer* /*timer*/, ExCbInfo* /*info*/)
+{
+    if (pending_commands.empty()) {
+        return Ex_Break;
+    }
+    if (exMsgList.spare() < max_command_messages) {
+        return Ex_Continue;
+    }
+
+    PendingCommand command = std::move(pending_commands.front());
+    pending_commands.pop_front();
+    CommandInput& input = *command.input;
+    run_cmdline(&input == &fifo_input ? "cmd" : "app", command.line.data());
+    if (--input.pending_count == 0U) {
+        resume_command_input(input);
+    }
+    return pending_commands.empty() ? Ex_Break : Ex_Continue;
+}
+
+/**
+ * @brief 리디렉션된 표준 입력을 타이머 주기마다 읽는다.
+ *
+ * 이벤트로 기다릴 수 없는 입력원을 주기마다 읽는다. Linux의 일반 파일과
+ * Windows의 파일·파이프 리디렉션이 여기에 해당한다. 보관 중인 명령을 모두
+ * 실행하면 다음 읽기를 진행하며 EOF나 읽기 오류에서 멈춘다.
+ * @param timer 표준 입력 읽기를 반복 예약하는 타이머.
+ * @param[in] info 타이머가 전달하는 콜백 메타데이터.
+ * @return 다음 주기에 계속 읽을 때 @c Ex_Continue, 읽기를 마쳤으면 @c Ex_Break.
+ */
+uint32 WatchApp::on_stdin_file(ExTimer* timer, ExCbInfo* /*info*/)
+{
+#ifdef __linux__
+    const auto source = STDIN_FILENO;
+#else // __linux__
+    const auto source = stdin_handle;
+#endif // __linux__
+    if (stdin_input.pending_count == 0U && !read_command_input(stdin_input, source)) {
+        timer->stop();
+        return Ex_Break;
+    }
+    return Ex_Continue;
+}
+
 #ifdef __linux__
 
 static const char* const FB0DEV_NAME = "/dev/fb0";
@@ -384,77 +508,6 @@ uint32 WatchApp::on_ev2dev(const epoll_event* const ev)
     return 0U;
 }
 
-// Split one command line into argv and offer it to the command callbacks.
-/**
- * @brief 완성된 한 줄을 명령과 인자로 나눠 명령 콜백에 전달한다.
- *
- * 앞뒤 공백을 제거하고 빈 줄은 건너뛴다. 일반 명령은 공백을 기준으로
- * 나누고, `capture`는 남은 문자열을 하나의 경로로 사용해 경로 안의 공백을 보존한다.
- * @param prompt 로그에서 입력 경로를 나타내는 레이블.
- * @param[in,out] cmdline 널 문자로 끝나며 인자 경계를 그 자리에서 표시할 명령행.
- */
-static void run_cmdline(const char* const prompt, char* const cmdline)
-{
-    char* const str = strtrim(cmdline, " \t\r\n");
-    exassert2(str != nullptr, _fileline_);
-    if (*str == '\0') {
-        return; // an empty line, nothing to do
-    }
-    dprint("%s: %s\n", prompt, str);
-
-    char* argv[32];
-    constexpr char capture_command[] = "capture";
-    constexpr size_t command_size = sizeof(capture_command) - 1;
-    int32 argc;
-    if (std::strncmp(str, capture_command, command_size) == 0 &&
-        (str[command_size] == ' ' || str[command_size] == '\t')) {
-        // This command takes one path, including any embedded spaces.
-        str[command_size] = '\0';
-        argv[0] = str;
-        argv[1] = strtrim(str + command_size + 1, " \t\r\n");
-        argc = (*argv[1] == '\0') ? 1 : 2;
-    } else {
-        argc = strsplit(&argv[0], 32, str, ' ');
-    }
-    exassert2(argc > 0, _fileline_);
-    (void)cmdline_callback_list.invoke(&argc, &argv[0]);
-}
-
-/**
- * @brief 읽어 온 바이트를 줄 단위 명령으로 조립한다.
- *
- * 여러 번의 읽기에 걸친 명령을 입력별 버퍼에 보관하고 줄바꿈에서 실행 목록에 추가한다.
- * 버퍼를 넘긴 줄은 진단을 남기고 다음 줄바꿈까지 폐기한다. 처음 대기하는 명령이
- * 생기면 GUI 메시지를 처리한 다음 실행할 타이머를 시작한다.
- * @param[in,out] input 현재 입력 스트림의 줄 버퍼와 처리 상태.
- * @param data 이번에 읽은 바이트 블록.
- * @param len @p data 에서 유효한 바이트 수.
- */
-void WatchApp::read_commands(CommandInput& input, const char* data, const size_t len)
-{
-    const bool start_timer = pending_commands.empty();
-    for (size_t i = 0; i < len; ++i) {
-        if (data[i] == '\n') {
-            if (!input.discard && input.length != 0U) {
-                pending_commands.push_back({ &input, std::string(input.line, input.length) });
-                ++input.pending_count;
-            }
-            input.length = 0;
-            input.discard = false;
-        } else if (!input.discard) {
-            if (input.length < sizeof(input.line) - 1) {
-                input.line[input.length++] = data[i];
-            } else {
-                dprint1("%s: command line too long\n", &input == &fifo_input ? "cmd" : "app");
-                input.discard = true;
-            }
-        }
-    }
-    if (start_timer && !pending_commands.empty()) {
-        command_timer.start(1U, 1U);
-    }
-}
-
 /**
  * @brief FIFO 또는 표준 입력을 한 번 읽고 완성된 줄을 실행 대기에 넣는다.
  *
@@ -498,57 +551,6 @@ uint32 WatchApp::on_cmdline(const epoll_event* const ev)
     }
     ev_serial++;
     return 0U;
-}
-
-/**
- * @brief GUI 메시지를 처리한 뒤 대기 중인 명령 한 줄을 실행한다.
- *
- * 가장 큰 명령이 만드는 이벤트 묶음에 필요한 여유를 확인한다. 한 주기마다 한 줄만
- * 실행하므로 다음 명령에 앞서 클릭의 후속 메뉴 동작까지 처리된다.
- * 입력원의 마지막 대기 명령을 실행하면 해당 입력 감시를 재개한다.
- * @param timer 명령 실행을 예약하는 타이머.
- * @param info 타이머 콜백 정보.
- * @return 대기 명령이 남으면 @c Ex_Continue, 모두 실행했으면 @c Ex_Break.
- */
-uint32 WatchApp::on_pending_command(ExTimer* /*timer*/, ExCbInfo* /*info*/)
-{
-    if (pending_commands.empty()) {
-        return Ex_Break;
-    }
-    if (exMsgList.spare() < max_command_messages) {
-        return Ex_Continue;
-    }
-
-    PendingCommand command = std::move(pending_commands.front());
-    pending_commands.pop_front();
-    CommandInput& input = *command.input;
-    run_cmdline(&input == &fifo_input ? "cmd" : "app", command.line.data());
-    if (--input.pending_count == 0U && input.paused_fd >= 0) {
-        const int32 fd = input.paused_fd;
-        input.paused_fd = -1;
-        if (!ioAdd(this, &WatchApp::on_cmdline, fd, EPOLLIN)) {
-            dprint1("cannot resume command input fd %d\n", fd);
-        }
-    }
-    return pending_commands.empty() ? Ex_Break : Ex_Continue;
-}
-
-/**
- * @brief 일반 파일로 리디렉션된 표준 입력을 타이머로 읽는다.
- *
- * epoll에 등록할 수 없는 일반 파일을 주기마다 읽는다. 보관 중인 명령을
- * 모두 실행하면 다음 읽기를 진행하며 EOF나 읽기 오류에서 멈춘다.
- * @param timer 표준 입력 읽기를 반복 예약하는 타이머.
- * @param[in] info 타이머가 전달하는 콜백 메타데이터.
- * @return 다음 주기에 계속 읽을 때 @c Ex_Continue, 읽기를 마쳤으면 @c Ex_Break.
- */
-uint32 WatchApp::on_stdin_file(ExTimer* timer, ExCbInfo* /*info*/)
-{
-    if (stdin_input.pending_count == 0U && !read_command_input(stdin_input, STDIN_FILENO)) {
-        timer->stop();
-        return Ex_Break;
-    }
-    return Ex_Continue;
 }
 
 /**
@@ -764,6 +766,17 @@ bool WatchApp::startup()
     }
 #endif // CONF_X11
 
+    init_command_input();
+    return true;
+}
+
+/**
+ * @brief 명령 FIFO와 표준 입력의 감시를 시작한다.
+ *
+ * 일반 파일로 리디렉션된 표준 입력은 epoll에 등록할 수 없으므로 타이머로 읽는다.
+ */
+void WatchApp::init_command_input()
+{
     command_timer.init(this, this, &WatchApp::on_pending_command);
     open_fifo();
     struct stat stdin_stat{};
@@ -774,7 +787,36 @@ bool WatchApp::startup()
     } else {
         (void)ioAdd(this, &WatchApp::on_cmdline, STDIN_FILENO, EPOLLIN);
     }
-    return true;
+}
+
+/**
+ * @brief 명령 FIFO와 표준 입력의 감시를 멈추고 대기 중인 명령을 버린다.
+ */
+void WatchApp::fini_command_input()
+{
+    command_timer.fini();
+    pending_commands.clear();
+    stdin_file_timer.fini();
+    (void)ioDel(STDIN_FILENO);
+    fini_fifo();
+}
+
+/**
+ * @brief 대기 명령을 모두 실행한 입력원의 읽기 감시를 재개한다.
+ *
+ * 읽기를 멈춘 적이 없거나 입력원이 끝났으면 아무것도 하지 않는다.
+ * @param[in,out] input 재개할 입력원의 상태.
+ */
+void WatchApp::resume_command_input(CommandInput& input)
+{
+    if (input.paused_fd < 0) {
+        return;
+    }
+    const int32 fd = input.paused_fd;
+    input.paused_fd = -1;
+    if (!ioAdd(this, &WatchApp::on_cmdline, fd, EPOLLIN)) {
+        dprint1("cannot resume command input fd %d\n", fd);
+    }
 }
 
 /**
@@ -814,11 +856,7 @@ bool WatchApp::cleanup()
     }
 #endif // CONF_X11
 
-    command_timer.fini();
-    pending_commands.clear();
-    stdin_file_timer.fini();
-    (void)ioDel(STDIN_FILENO);
-    fini_fifo();
+    fini_command_input();
 
     // This watch runs in the main thread, so there is nothing to join.
     tid = 0U;
@@ -836,7 +874,271 @@ bool WatchApp::cleanup()
  */
 bool WatchApp::startup()
 {
-    return ExWatch::init(16UL, 0UL);
+    if (!ExWatch::init(16UL, 0UL)) {
+        dprint1("%s: cannot initialize the GUI watch\n", _func_);
+        return false;
+    }
+    init_command_input();
+    return true;
+}
+
+/**
+ * @brief 조립 중인 마지막 줄을 줄바꿈 없이 끝난 명령으로 처리한다.
+ *
+ * 입력원이 끝났을 때 줄바꿈을 처리해 유효한 마지막 명령만 넘기고 줄 상태를 초기화한다.
+ * @param[in,out] input 끝난 입력원의 줄 버퍼.
+ */
+void WatchApp::flush_partial_line(CommandInput& input)
+{
+    read_commands(input, "\n", 1U);
+}
+
+/**
+ * @brief 리디렉션된 표준 입력에서 읽을 수 있는 만큼 한 번 읽는다.
+ *
+ * 파이프는 도착한 바이트 수를 먼저 확인해 읽기가 막히지 않게 한다. 파일은 바로
+ * 읽고 0바이트를 EOF로 본다. 콘솔은 줄 단위 입력이 들어와야 반환하므로 대상이
+ * 아니며, 호출자가 리디렉션된 입력만 이 경로로 보낸다.
+ * @param[in,out] input 해당 입력원의 줄 버퍼와 처리 상태.
+ * @param handle 명령을 읽을 입력 핸들.
+ * @return 계속 읽을 수 있으면 참, EOF나 오류면 거짓.
+ */
+bool WatchApp::read_command_input(CommandInput& input, const HANDLE handle)
+{
+    char chunk[512];
+    DWORD want = static_cast<DWORD>(sizeof(chunk));
+
+    if (GetFileType(handle) == FILE_TYPE_PIPE) {
+        // ReadFile on a pipe blocks until something arrives, and this runs on
+        // the gui thread. PeekNamedPipe also serves the anonymous pipe that a
+        // shell puts on stdin.
+        DWORD ready = 0UL;
+        if (!PeekNamedPipe(handle, nullptr, 0UL, nullptr, &ready, nullptr)) {
+            flush_partial_line(input); // the writer is gone
+            return false;
+        }
+        if (ready == 0UL) {
+            return true; // nothing yet, try again on the next tick
+        }
+        want = (ready < want) ? ready : want;
+    }
+
+    DWORD done = 0UL;
+    if (!ReadFile(handle, &chunk[0], want, &done, nullptr) || (done == 0UL)) {
+        flush_partial_line(input);
+        return false; // end of file or a read error
+    }
+    read_commands(input, &chunk[0], static_cast<size_t>(done));
+    return true;
+}
+
+/**
+ * @brief 명명 파이프에 연결 또는 읽기 요청을 건다.
+ *
+ * 상태에 따라 접속 대기나 읽기를 비동기로 시작한다. 요청이 즉시 끝나도
+ * OVERLAPPED의 이벤트가 신호를 받으므로 처리는 콜백 한 곳으로 모인다.
+ * 이미 연결된 상태로 돌아오면 이벤트를 직접 올려 같은 경로를 타게 한다.
+ * @return 요청을 걸었으면 참, 파이프를 더 쓸 수 없으면 거짓.
+ */
+bool WatchApp::arm_pipe()
+{
+    if (pipe_handle == INVALID_HANDLE_VALUE) {
+        return false;
+    }
+    if (pipe_state == PipeState::Connecting) {
+        if (ConnectNamedPipe(pipe_handle, &pipe_ovl) != 0) {
+            return true; // overlapped connect never reports success this way
+        }
+        const DWORD err = GetLastError();
+        if (err == ERROR_IO_PENDING) {
+            return true;
+        }
+        if (err == ERROR_PIPE_CONNECTED) {
+            // A client got in before the call; drive the handler ourselves.
+            (void)SetEvent(pipe_event);
+            return true;
+        }
+        dprint1("ConnectNamedPipe(%s) fail. error %lu\n", APP_PIPE, err);
+        return false;
+    }
+
+    if (ReadFile(pipe_handle, &pipe_chunk[0], static_cast<DWORD>(sizeof(pipe_chunk)),
+                 nullptr, &pipe_ovl) != 0) {
+        return true; // completed at once, the event is signaled all the same
+    }
+    const DWORD err = GetLastError();
+    if (err == ERROR_IO_PENDING) {
+        return true;
+    }
+    if (err == ERROR_BROKEN_PIPE) {
+        // The writer closed between two reads; wait for the next client.
+        flush_partial_line(fifo_input);
+        (void)DisconnectNamedPipe(pipe_handle);
+        pipe_state = PipeState::Connecting;
+        return arm_pipe();
+    }
+    dprint1("ReadFile(%s) fail. error %lu\n", APP_PIPE, err);
+    return false;
+}
+
+/**
+ * @brief 명명 파이프의 접속과 읽기 완료를 처리한다.
+ *
+ * 접속이 끝나면 첫 읽기를 건다. 읽기가 끝나면 조립기에 바이트를 넘기고, 이번
+ * 읽기가 명령을 만들었으면 모두 실행할 때까지 다음 읽기를 미룬다. 작성자가
+ * 닫히면 연결을 끊고 다음 클라이언트를 기다린다.
+ * @param ev 신호를 받은 이벤트를 전달하는 iomux 이벤트.
+ * @return 처리를 마친 뒤 0.
+ */
+uint32 WatchApp::on_pipe(const epoll_event* /*ev*/)
+{
+    DWORD done = 0UL;
+    const BOOL ok = GetOverlappedResult(pipe_handle, &pipe_ovl, &done, FALSE);
+    const DWORD err = ok ? ERROR_SUCCESS : GetLastError();
+    // Clear the manual reset event now that its result is in hand. Issuing the
+    // next overlapped call would clear it too, but when the read is held back
+    // until the queue drains there is no next call, and a signaled event would
+    // make the gui watch report this same completion over and over.
+    (void)ResetEvent(pipe_event);
+
+    if (pipe_state == PipeState::Connecting) {
+        // ERROR_PIPE_CONNECTED arrives here with the event set by arm_pipe().
+        if (!ok && (err != ERROR_PIPE_CONNECTED)) {
+            dprint1("pipe connect fail. error %lu\n", err);
+            return 0U;
+        }
+        pipe_state = PipeState::Reading;
+        (void)arm_pipe();
+        return 0U;
+    }
+
+    if (!ok || (done == 0UL)) {
+        flush_partial_line(fifo_input);
+        (void)DisconnectNamedPipe(pipe_handle);
+        pipe_state = PipeState::Connecting;
+        (void)arm_pipe();
+        return 0U;
+    }
+
+    read_commands(fifo_input, &pipe_chunk[0], static_cast<size_t>(done));
+    if (fifo_input.pending_count != 0U) {
+        fifo_input.paused = true; // on_pending_command re-arms the read
+    } else {
+        (void)arm_pipe();
+    }
+    return 0U;
+}
+
+/**
+ * @brief 명령용 명명 파이프를 만들고 접속 대기를 시작한다.
+ *
+ * 한 인스턴스만 이름을 차지한다. 이미 실행 중인 인스턴스가 있으면 생성이
+ * 실패하고, Linux에서 FIFO 경로가 이미 있을 때와 같이 표준 입력만 사용한다.
+ */
+void WatchApp::open_pipe()
+{
+    pipe_handle = CreateNamedPipeA(APP_PIPE,
+                                   PIPE_ACCESS_INBOUND | FILE_FLAG_OVERLAPPED |
+                                   FILE_FLAG_FIRST_PIPE_INSTANCE,
+                                   PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT,
+                                   1UL, 0UL, 4096UL, 0UL, nullptr);
+    if (pipe_handle == INVALID_HANDLE_VALUE) {
+        dprint("CreateNamedPipe(%s) fail. error %lu\n", APP_PIPE, GetLastError());
+        return;
+    }
+    // Manual reset, not signaled: the overlapped calls own it from now on.
+    pipe_event = CreateEventA(nullptr, TRUE, FALSE, nullptr);
+    if (pipe_event == nullptr) {
+        dprint("CreateEvent() fail. error %lu\n", GetLastError());
+        close_pipe();
+        return;
+    }
+    pipe_ovl = OVERLAPPED{};
+    pipe_ovl.hEvent = pipe_event;
+    pipe_state = PipeState::Connecting;
+    if (!ioAdd(this, &WatchApp::on_pipe, pipe_event, EPOLLIN)) {
+        dprint("cannot register command pipe %s\n", APP_PIPE);
+        close_pipe();
+        return;
+    }
+    if (!arm_pipe()) {
+        close_pipe();
+    }
+}
+
+/**
+ * @brief 명명 파이프의 감시와 핸들을 정리한다.
+ *
+ * 걸려 있는 비동기 요청을 취소한 뒤 이벤트 등록을 해제한다. 생성 중 실패했을
+ * 때도 호출할 수 있다.
+ */
+void WatchApp::close_pipe()
+{
+    if (pipe_event != nullptr) {
+        (void)ioDel(pipe_event);
+    }
+    if (pipe_handle != INVALID_HANDLE_VALUE) {
+        (void)CancelIo(pipe_handle);
+        (void)DisconnectNamedPipe(pipe_handle);
+        (void)CloseHandle(pipe_handle);
+        pipe_handle = INVALID_HANDLE_VALUE;
+    }
+    if (pipe_event != nullptr) {
+        (void)CloseHandle(pipe_event);
+        pipe_event = nullptr;
+    }
+    pipe_state = PipeState::Idle;
+}
+
+/**
+ * @brief 명령 파이프와 리디렉션된 표준 입력의 감시를 시작한다.
+ *
+ * 콘솔에 연결된 표준 입력은 줄 단위 입력을 기다리는 동안 GUI가 멈추므로 읽지
+ * 않는다. 대화형 제어에는 명명 파이프를 사용한다.
+ */
+void WatchApp::init_command_input()
+{
+    command_timer.init(this, this, &WatchApp::on_pending_command);
+    open_pipe();
+
+    stdin_handle = GetStdHandle(STD_INPUT_HANDLE);
+    const DWORD type = (stdin_handle == INVALID_HANDLE_VALUE)
+                       ? FILE_TYPE_UNKNOWN : GetFileType(stdin_handle);
+    if ((type == FILE_TYPE_DISK) || (type == FILE_TYPE_PIPE)) {
+        stdin_file_timer.init(this, this, &WatchApp::on_stdin_file);
+        stdin_file_timer.start(1U, 1U);
+    } else {
+        stdin_handle = INVALID_HANDLE_VALUE; // a console, or nothing at all
+    }
+}
+
+/**
+ * @brief 명령 파이프와 표준 입력의 감시를 멈추고 대기 중인 명령을 버린다.
+ */
+void WatchApp::fini_command_input()
+{
+    command_timer.fini();
+    pending_commands.clear();
+    stdin_file_timer.fini();
+    stdin_handle = INVALID_HANDLE_VALUE;
+    close_pipe();
+}
+
+/**
+ * @brief 대기 명령을 모두 실행한 입력원의 읽기를 다시 건다.
+ *
+ * 표준 입력은 타이머가 알아서 다음 주기에 읽으므로 파이프만 재무장한다.
+ * @param[in,out] input 재개할 입력원의 상태.
+ */
+void WatchApp::resume_command_input(CommandInput& input)
+{
+    if (!input.paused) {
+        return;
+    }
+    input.paused = false;
+    if ((&input == &fifo_input) && !arm_pipe()) {
+        close_pipe();
+    }
 }
 
 /**
@@ -847,6 +1149,9 @@ bool WatchApp::startup()
  */
 bool WatchApp::cleanup()
 {
+    dprint("%s\n", _func_);
+
+    fini_command_input();
     hThread = nullptr;
     exassert(joinable == false);
     return ExWatch::fini();

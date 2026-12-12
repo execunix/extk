@@ -17,6 +17,7 @@
 //
 
 #include "osal/osal.h"
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <exception>
@@ -35,9 +36,9 @@
 #include "watch.h"
 #include "res.h"
 #include "env.h"
+#include "widgetcommand.h"
 #ifdef __linux__
 #include "inputrecording.h"
-#include "widgetcommand.h"
 #endif
 
 namespace demo2 {
@@ -139,12 +140,58 @@ static int32 init_signal()
     return 0;
 }
 
+#endif // __linux__
+
 // Command line callbacks
 //
-// Every line of stdin and of the fifo is split into argv and offered to the
-// callbacks in turn; a callback that took the line returns Ex_Break.
-//   # echo "page 2" > /tmp/appdemo2.fifo
-//   # echo halt > /tmp/appdemo2.fifo
+// Every line of the command endpoint and of stdin is split into argv and
+// offered to the callbacks in turn; a callback that took the line returns
+// Ex_Break.
+//   # echo "page 2" > /tmp/appdemo2.fifo         (Linux)
+//   > echo page 2  > \\.\pipe\appdemo2            (Windows)
+
+/**
+ * @brief dprint 계열이 만든 한 줄을 표준 출력으로 내보낸다.
+ * @details Windows 콘솔과 디버거에는 유니코드로 전송한다. 리디렉션된 표준 출력은
+ * UTF-8 바이트를 기록한 뒤 즉시 비운다.
+ * @param[in] lvl 호출이 지정한 출력 수준. 이 핸들러는 사용하지 않는다.
+ * @param[in] mbs 앱 정보 접두어까지 붙은 완성된 출력 문자열.
+ * @return libex2가 기대하는 성공 값 0.
+ */
+static int32 app_dprint_handler(const int32 /*lvl*/, const char* const mbs)
+{
+#ifdef WIN32
+    wchar_t wide[1024]; // libex2 formats each dprint into at most 1024 bytes.
+    const int length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, mbs, -1,
+                                           wide, static_cast<int>(sizeof(wide) / sizeof(wide[0])));
+    if (length > 0) {
+        OutputDebugStringW(wide);
+        const int output_fd = _fileno(stdout);
+        const HANDLE output = (output_fd >= 0) ? reinterpret_cast<HANDLE>(_get_osfhandle(output_fd))
+                                               : INVALID_HANDLE_VALUE;
+        // A write-only CONOUT$ permits WriteConsoleW but denies GetConsoleMode.
+        if (GetFileType(output) == FILE_TYPE_CHAR) {
+            wchar_t text[2 * (sizeof(wide) / sizeof(wide[0]))];
+            DWORD size = 0;
+            for (int i = 0; i < length - 1; ++i) {
+                if ((wide[i] == L'\n') && ((i == 0) || (wide[i - 1] != L'\r'))) {
+                    text[size++] = L'\r';
+                }
+                text[size++] = wide[i];
+            }
+            DWORD written = 0;
+            if (WriteConsoleW(output, text, size, &written, nullptr)) {
+                return 0;
+            }
+        }
+    } else {
+        OutputDebugStringA(mbs);
+    }
+#endif // WIN32
+    (void)std::fputs(mbs, stdout);
+    (void)std::fflush(stdout);
+    return 0;
+}
 
 /**
  * @brief 트리 진입 시 위젯의 이름과 배치 정보를 기록한다.
@@ -164,7 +211,7 @@ static uint32 on_enum(void* /*data*/, const ExWidget* const widget, ExCbInfo* co
         (void)exstrcat(&depth[0], "  .");
     }
     cbinfo->subtype++;
-    dprint1("enum: %s [%s] %s %d,%d-%dx%d\n", &depth[0],
+    dprint1(0, "enum: %s [%s] %s %d,%d-%dx%d\n", &depth[0],
             (widget->isFlagVisible() ? "*" : " "), widget->getName(),
             widget->area.x, widget->area.y, widget->area.w, widget->area.h);
     return Ex_Continue;
@@ -230,7 +277,13 @@ static uint32 cmdline_input(void* /*data*/, const int32* argc, const char** argv
             dprint1("key: %s -> 0x%02x\n", argv[1], vkey);
             const int64 modifiers = (0 == exstrcmp(argv[1], "shift+tab")) ? KEY_MOD_SHIFT : 0LL;
             const HWND window = ExApp::mainWnd->getHwnd();
-            (void)PostMessage(window, WM_KEYDOWN, vkey, modifiers);
+#ifdef WIN32
+            // Tab carries script modifiers. Space gets one explicit WM_CHAR below.
+            const int32 message = ((vkey == VK_TAB) || (vkey == VK_SPACE)) ? WM_APP_KEYDOWN : WM_KEYDOWN;
+#else
+            const int32 message = WM_KEYDOWN;
+#endif
+            (void)PostMessage(window, message, vkey, modifiers);
             if (vkey == VK_SPACE) {
                 (void)PostMessage(window, WM_CHAR, ' ', 0LL);
             }
@@ -330,7 +383,7 @@ static uint32 cmdline_app(void* /*data*/, const int32* argc, const char** argv)
             ExCbInfo ci(0U);
             (void)ExWindow::enumBackToFront(ExApp::mainWnd, ExApp::mainWnd,
                                             ExCallback(&on_enum, static_cast<void*>(nullptr)), &ci);
-            dprint1("enum: %d widgets\n", ci.subtype);
+            dprint1(0, "enum: %d widgets\n", ci.subtype);
         }
         ret = Ex_Break;
     } else {
@@ -341,8 +394,8 @@ static uint32 cmdline_app(void* /*data*/, const int32* argc, const char** argv)
 
 /**
  * @brief 로그 옵션을 조회 또는 변경하고 명령 사용법을 출력한다.
- * @details 전역 디버그 레벨과 입력·출력 로그 레벨을 따로 설정할 수 있다.
- * `dp evt`와 `dp fps`는 값을 생략하면 0을 사용한다.
+ * @details 전역 디버그 레벨과 로그 종류별 레벨을 따로 설정할 수 있다.
+ * 종류별 레벨을 생략하면 0을 사용한다.
  * @param[in] argc 명령 이름을 포함한 토큰 수.
  * @param[in] argv 명령 이름과 로그 대상, 설정 값.
  * @return 지원하는 명령을 소비했으면 `Ex_Break`, 그 밖에는 `Ex_Continue`.
@@ -353,20 +406,25 @@ static uint32 cmdline_dprint(void* /*data*/, const int32* argc, const char** arg
 
     if ((0 == exstrcmp(argv[0], "dp")) || (0 == exstrcmp(argv[0], "dprint"))) {
         if (*argc == 1) {
-            dprint1("dprint_verbose=%d dp_evt=%d dp_fps=%d\n",
-                    dprint_verbose, env.dp_evt, env.dp_fps);
+            dprint1(0, "dprint_verbose=%d dp_evt=%d dp_fps=%d dp_msg=%d dp_cbtrk=%d\n",
+                    dprint_verbose, env.dp_evt, env.dp_fps, env.dp_msg, env.dp_cbtrk);
         } else if (0 == exstrcmp(argv[1], "evt")) {
             env.dp_evt = ((*argc > 2) ? atoi32(argv[2]) : 0);
         } else if (0 == exstrcmp(argv[1], "fps")) {
             env.dp_fps = ((*argc > 2) ? atoi32(argv[2]) : 0);
+        } else if (0 == exstrcmp(argv[1], "msg")) {
+            env.dp_msg = ((*argc > 2) ? atoi32(argv[2]) : 0);
+        } else if (0 == exstrcmp(argv[1], "cbtrk")) {
+            env.dp_cbtrk = ((*argc > 2) ? atoi32(argv[2]) : 0);
         } else {
-            dprint_verbose = atoi32(argv[1]);
+            const int32 level = atoi32(argv[1]);
+            dprint_verbose = (level < 0) ? 0 : level;
         }
         ret = Ex_Break;
     } else if (0 == exstrcmp(argv[0], "help")) {
-        dprint1("commands: help, halt, quit, page <n>, about, list, user, settings, enum, capture <filename>,"
+        dprint1(0, "commands: help, halt, quit, page <n>, about, list, user, settings, enum, capture <filename>,"
                 " widget [activate|focus] <path>, key <name>, click <x> <y>, drag <x> <y> <x> <y>,"
-                " dp [evt|fps] <level>\n");
+                " dp [<level>|evt|fps|msg|cbtrk [<level>]]\n");
         ret = Ex_Break;
     } else {
         // not ours
@@ -374,7 +432,15 @@ static uint32 cmdline_dprint(void* /*data*/, const int32* argc, const char** arg
     return ret;
 }
 
-#endif // __linux__
+/**
+ * @brief 명령 콜백을 실행 순서대로 등록한다.
+ */
+static void add_cmdline_callbacks()
+{
+    cmdline_callback_list.add(&cmdline_app, static_cast<void*>(nullptr));
+    cmdline_callback_list.add(&cmdline_input, static_cast<void*>(nullptr));
+    cmdline_callback_list.add(&cmdline_dprint, static_cast<void*>(nullptr));
+}
 
 #ifdef __linux__
 /**
@@ -397,12 +463,22 @@ static int32 run_window(WndMain& window)
 #endif
 {
     window.flushFunc = ExFlushFunc(&gLcdOut, &LcdOut::onFlush);
+    window.addFilter([](void*, ExWindow*, ExCbInfo* info) -> uint32 {
+        LogUserMessage(*info->exmsg);
+        return Ex_Continue;
+    }, nullptr, 0U);
 #ifdef CONF_X11
     window.paintFunc = ExFlushFunc(&gLcdOut, &LcdOut::onPaint);
     // Configure the native window before the main window's WM_CREATE filter takes over.
     window.addFilter(&gWatchApp, &WatchApp::configureX11Window, 1U);
     window.addFilter(&gLcdOut, &LcdOut::onSize);
 #endif // CONF_X11
+#ifdef WIN32
+    // The window is resizable, so the canvas follows its client area. libex2
+    // paints the canvas into the window's device context itself; LcdOut only
+    // keeps the frame statistics the status bar shows.
+    window.addFilter(&gLcdOut, &LcdOut::onSize);
+#endif // WIN32
     if (window.start() != 0) {
         return EXIT_FAILURE;
     }
@@ -468,10 +544,8 @@ int32 app_main_proc()
         try {
 #ifdef __linux__
             (void)init_signal();
-            cmdline_callback_list.add(&cmdline_app, static_cast<void*>(nullptr));
-            cmdline_callback_list.add(&cmdline_input, static_cast<void*>(nullptr));
-            cmdline_callback_list.add(&cmdline_dprint, static_cast<void*>(nullptr));
 #endif // __linux__
+            add_cmdline_callbacks();
             if (gLcdOut.init()) {
                 beginEnvSession();
                 window = std::make_unique<WndMain>();
@@ -541,6 +615,45 @@ int APIENTRY WinMain(_In_ HINSTANCE hInstance,
                      _In_ int nCmdShow)
 #endif // WIN32
 {
+#ifdef WIN32
+    // A windows subsystem process starts without a console, so the replies of
+    // the command callbacks would go nowhere. Borrow the console of whoever
+    // started the application.
+    //
+    // AttachConsole() points the standard handles of the process at that
+    // console, which would throw away a redirection the shell has set up, so
+    // the handles that already had one are noted first and put back. The
+    // stdin of "appdemo2.exe < script.txt" is read by the command input, and
+    // losing it would make the whole script disappear.
+    const HANDLE std_in = GetStdHandle(STD_INPUT_HANDLE);
+    const HANDLE std_out = GetStdHandle(STD_OUTPUT_HANDLE);
+    const HANDLE std_err = GetStdHandle(STD_ERROR_HANDLE);
+    const bool redirected_in = (GetFileType(std_in) != FILE_TYPE_UNKNOWN);
+    const bool redirected_out = (GetFileType(std_out) != FILE_TYPE_UNKNOWN);
+    const bool redirected_err = (GetFileType(std_err) != FILE_TYPE_UNKNOWN);
+    if (AttachConsole(ATTACH_PARENT_PROCESS) != 0) {
+        std::FILE* reopened = nullptr;
+        if (redirected_in) {
+            (void)SetStdHandle(STD_INPUT_HANDLE, std_in);
+        }
+        if (redirected_out) {
+            (void)SetStdHandle(STD_OUTPUT_HANDLE, std_out);
+        } else {
+            (void)freopen_s(&reopened, "CONOUT$", "w", stdout);
+        }
+        if (redirected_err) {
+            (void)SetStdHandle(STD_ERROR_HANDLE, std_err);
+        } else {
+            (void)freopen_s(&reopened, "CONOUT$", "w", stderr);
+        }
+    }
+    dprint_charset = CP_UTF8;
+#endif // WIN32
+
+    // Install it before ExApp::init(), so that the trace of the library start
+    // up takes the same path as everything the application prints later.
+    ex_dprint_handler = &demo2::app_dprint_handler;
+
 #ifdef __linux__
     const char* record_path = nullptr;
     const char* replay_path = nullptr;

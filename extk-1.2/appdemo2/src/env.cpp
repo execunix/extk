@@ -10,6 +10,7 @@
 #include <charconv>
 #include <cstring>
 #include <exdebug.h>
+#include <exthread.h>
 #include <extools.h>
 #include <fstream>
 #include <string>
@@ -43,6 +44,8 @@ static EnvItem env_items[] = {
     { "tch_flip_v", &env.tch_flip_v },
     { "dp_evt",     &env.dp_evt },
     { "dp_fps",     &env.dp_fps },
+    { "dp_msg",     &env.dp_msg },
+    { "dp_cbtrk",   &env.dp_cbtrk },
 };
 
 static constexpr size_t env_item_count = sizeof(env_items) / sizeof(env_items[0]);
@@ -287,6 +290,8 @@ bool initEnv() noexcept
 
     env.dp_evt = 9; // quiet, see the comment in env.h
     env.dp_fps = 9;
+    env.dp_msg = 9;
+    env.dp_cbtrk = 9;
     env.ui = UiSettings{};
     env.users = { UserProfile{} };
 
@@ -412,42 +417,28 @@ static bool readEnv(std::istream& fp, EnvFileData& config)
 }
 
 /**
- * @brief INI를 읽고 앱 환경에 반영한다.
- * @details 파일을 끝까지 읽은 뒤 창 크기를 최소 640×360으로 보정한다.
- * @param[in] envfile 읽을 INI 파일 경로.
- * @return 환경을 불러왔으면 true.
+ * @brief 임시 파일을 대상 경로로 옮겨 기존 파일을 대체한다.
+ * @details POSIX의 `rename()`은 대상을 덮어쓰지만 Windows의 CRT는 대상이 이미
+ * 있으면 실패하므로 교체를 허용하는 Win32 호출을 사용한다.
+ * @param[in] tmpfile 옮길 임시 파일 경로.
+ * @param[in] envfile 대체할 대상 파일 경로.
+ * @return 교체에 성공했으면 true.
  */
-bool loadEnv(const char* const envfile) noexcept
+static bool replaceFile(const char* const tmpfile, const char* const envfile)
 {
-    std::ifstream fp(envfile);
-    if (!fp.is_open()) {
-        dprint("ifstream(%s) fail. %s\n", envfile, exstrerr());
-        return false;
+#ifdef WIN32
+    if (MoveFileExA(tmpfile, envfile, MOVEFILE_REPLACE_EXISTING) != 0) {
+        return true;
     }
-    EnvFileData config = currentConfig();
-    if (!readEnv(fp, config)) {
-        return false;
+    const DWORD error = GetLastError();
+    dprint1(0, "replace(%s) failed (Win32 error %lu)\n", envfile, error);
+#else
+    if (rename(tmpfile, envfile) == 0) {
+        return true;
     }
-    for (size_t i = 0; i < env_item_count; ++i) {
-        *env_items[i].ref = config.values[i];
-    }
-    (void)snprintf(env.locale, sizeof(env.locale), "%s", config.locale.c_str());
-    env.ui = config.ui;
-    env.users = std::move(config.users);
-
-    if (env.wnd.w < 640) {
-        env.wnd.w = 640;
-    }
-    if (env.wnd.h < 360) {
-        env.wnd.h = 360;
-    }
-    if (env.wnd.w > env.sm_w) {
-        env.sm_w = env.wnd.w;
-    }
-    if (env.wnd.h > env.sm_h) {
-        env.sm_h = env.wnd.h;
-    }
-    return true;
+    dprint1(0, "replace(%s) failed: %s\n", envfile, exstrerr());
+#endif
+    return false;
 }
 
 /**
@@ -493,8 +484,7 @@ static bool writeEnv(const char* const envfile, const EnvFileData& config)
         (void)remove(tmpfile.c_str());
         return false;
     }
-    if (rename(tmpfile.c_str(), envfile) != 0) {
-        dprint("rename(%s) fail. %s\n", envfile, exstrerr());
+    if (!replaceFile(tmpfile.c_str(), envfile)) {
         (void)remove(tmpfile.c_str());
         return false;
     }
@@ -581,6 +571,54 @@ public:
     EnvFileLock(const EnvFileLock&) = delete;
     EnvFileLock& operator=(const EnvFileLock&) = delete;
 };
+
+/**
+ * @brief INI를 읽고 앱 환경에 반영한다.
+ * @details 파일을 끝까지 읽은 뒤 창 크기를 최소 640×360으로 보정한다.
+ * @param[in] envfile 읽을 INI 파일 경로.
+ * @return 환경을 불러왔으면 true.
+ */
+bool loadEnv(const char* const envfile) noexcept
+{
+#ifdef WIN32
+    // An open CRT stream can block MoveFileEx, so coordinate readers and
+    // writers with the same lock. Read-only installations can still load.
+    const std::string lock_path = std::string(envfile) + ".lock";
+    const EnvFileLock lock(lock_path.c_str());
+    if (!lock) {
+        dprint("loadEnv: cannot lock %s\n", lock_path.c_str());
+    }
+#endif
+    std::ifstream fp(envfile);
+    if (!fp.is_open()) {
+        dprint("ifstream(%s) fail. %s\n", envfile, exstrerr());
+        return false;
+    }
+    EnvFileData config = currentConfig();
+    if (!readEnv(fp, config)) {
+        return false;
+    }
+    for (size_t i = 0; i < env_item_count; ++i) {
+        *env_items[i].ref = config.values[i];
+    }
+    (void)snprintf(env.locale, sizeof(env.locale), "%s", config.locale.c_str());
+    env.ui = config.ui;
+    env.users = std::move(config.users);
+
+    if (env.wnd.w < 640) {
+        env.wnd.w = 640;
+    }
+    if (env.wnd.h < 360) {
+        env.wnd.h = 360;
+    }
+    if (env.wnd.w > env.sm_w) {
+        env.sm_w = env.wnd.w;
+    }
+    if (env.wnd.h > env.sm_h) {
+        env.sm_h = env.wnd.h;
+    }
+    return true;
+}
 
 /**
  * @brief 현재 인스턴스의 변경 항목만 최신 INI에 병합한다.

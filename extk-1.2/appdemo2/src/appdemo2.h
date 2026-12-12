@@ -22,6 +22,16 @@
 #define APP_FIFO    "/tmp/" APP_NAME ".fifo"
 #define APP_INIFILE "./" APP_NAME ".ini"
 
+// Where the running application listens for commands. Windows has no FIFO in
+// the file system; a named pipe is its counterpart and a client reaches it
+// with the ordinary file APIs, so `echo page 1 > \\.\pipe\appdemo2` works.
+#ifdef WIN32
+#define APP_PIPE    "\\\\.\\pipe\\" APP_NAME
+#define APP_CMDPATH APP_PIPE
+#else // WIN32
+#define APP_CMDPATH APP_FIFO
+#endif // WIN32
+
 namespace demo2 {
 
 #ifdef __linux__

@@ -8,7 +8,7 @@ C.H Park <execunix@gmail.com>
 
 Welcome to Rectangles and Callbacks World.
 
-extk is a lightweight C++ GUI toolkit that runs from the same code on embedded Linux boards and on Windows. The screen is a tree of rectangular widgets, and behavior is expressed as callbacks. It provides the core library **libex2**, the **appdemo** example, and **appdemo2** for Linux.
+extk is a lightweight C++ GUI toolkit that runs from the same code on embedded Linux boards and on Windows. The screen is a tree of rectangular widgets, and behavior is expressed as callbacks. It provides the core library **libex2** and two examples, **appdemo** and **appdemo2**.
 
 ![appdemo main window](extk-1.2/doc/images/appdemo-01-main.jpg)
 
@@ -40,7 +40,7 @@ extk-1.2/
 │   ├── target-ar/   #   static library build
 │   └── target-so/   #   shared library build
 ├── appdemo/         # original example and shared fonts and images (res/)
-├── appdemo2/        # Linux example and guides to libex2 API patterns
+├── appdemo2/        # Example and guides to libex2 API patterns
 ├── mkcore/          # shared build settings (config.mk, depend.mk)
 ├── doc/             # documents (HTML, Korean)
 ├── build-vs2026/    # Visual Studio projects for Windows
@@ -77,7 +77,9 @@ The outputs are placed in `extk-1.2/out/`.
 - Without `CONF_X11`, you get a framebuffer (`_fb0`) build.
 - Use `CONF_SDK=MX6|MX8|MX9|ZYNQ|RPI4|RPI5` to cross compile.
 
-To build appdemo on Windows, open `extk-1.2/build-vs2026/extk-1.2-vs2026.sln` in Visual Studio.
+To build on Windows, open `extk-1.2/build-vs2026/extk-1.2-vs2026.sln` (Visual Studio 2026) or
+`extk-1.2/build-x64/extk-1.2-x64.sln` (Visual Studio 2022). Both solutions hold the `appdemo`
+and `appdemo2` projects.
 
 ## Running
 
@@ -99,7 +101,11 @@ cd extk-1.2/appdemo
 
 ### appdemo2
 
-appdemo2 includes a toy animation, a profile editor with Korean input, theme and language settings, FIFO and standard input commands, input recording and playback, and PNG capture. Run the built example from `extk-1.2/appdemo2`. [appdemo2 guide (Korean)](extk-1.2/appdemo2/README.md) · [libex2 API patterns (Korean)](extk-1.2/appdemo2/doc/README.md)
+appdemo2 includes a toy animation, a profile editor with Korean input, theme and language settings, and PNG capture. On Linux, it supports commands over a FIFO and input recording and playback. On Windows, it receives commands over the named pipe `\\.\pipe\appdemo2`. Both platforms support redirected standard input. [appdemo2 guide (Korean)](extk-1.2/appdemo2/README.md) · [libex2 API patterns (Korean)](extk-1.2/appdemo2/doc/README.md)
+
+On Windows, build the `appdemo2` project in the Visual Studio 2022 or 2026 solution. To see logs and command responses in a console, launch `appdemo2.exe` from `extk-1.2/build-x64/appdemo2` or `extk-1.2/build-vs2026/appdemo2`, depending on which solution you built. [Windows console examples (Korean)](extk-1.2/appdemo2/README.md#windows-콘솔에서-로그-보기)
+
+On Linux, build and run the example from `extk-1.2/appdemo2`.
 
 ```sh
 cd extk-1.2/appdemo2
