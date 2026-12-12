@@ -114,6 +114,7 @@ void PopupDrag::movePane(ExWidget& widget, const ExPoint& pointer)
  */
 uint32 PopupDrag::onPointer(ExWidget* widget, ExCbInfo* info)
 {
+    LogViewCallback("PopupDrag::onPointer", widget, *info);
     ExWindow* const window = widget->getWindow();
     if (window == nullptr) {
         return Ex_Continue;

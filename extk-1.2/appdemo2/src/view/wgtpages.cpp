@@ -205,6 +205,7 @@ void WgtPageWidgets::addCounter(const int32 delta)
  */
 uint32 WgtPageWidgets::onActivate(ExWidget* widget, ExCbInfo* cbinfo)
 {
+    LogViewCallback("WgtPageWidgets::onActivate", widget, *cbinfo);
     // Ex_CbActivate is the click, Ex_CbButRepeat is the auto repeat while the
     // button stays down. Everything else (press, move, release) is ignored.
     const bool is_click = (cbinfo->type == Ex_CbActivate);
@@ -251,8 +252,9 @@ uint32 WgtPageWidgets::onActivate(ExWidget* widget, ExCbInfo* cbinfo)
  * @retval Ex_Break Esc로 필터를 해제했거나 페이지 안 누름을 기록했다.
  * @retval Ex_Continue 다른 필터와 기본 위젯 처리가 입력을 계속 받는다.
  */
-uint32 WgtPageWidgets::onInputFilter(ExWindow* /*window*/, ExCbInfo* cbinfo)
+uint32 WgtPageWidgets::onInputFilter(ExWindow* window, ExCbInfo* cbinfo)
 {
+    LogViewCallback("WgtPageWidgets::onInputFilter", window, *cbinfo);
     const ExMsg* const event = cbinfo->exmsg;
     if (event == nullptr) {
         return Ex_Continue;
@@ -608,6 +610,7 @@ uint32 WgtPageAnim::onTimer(ExTimer* /*timer*/, ExCbInfo* /*cbinfo*/)
  */
 uint32 WgtPageAnim::onActivate(ExWidget* widget, ExCbInfo* cbinfo)
 {
+    LogViewCallback("WgtPageAnim::onActivate", widget, *cbinfo);
     if (cbinfo->type != Ex_CbActivate) {
         return Ex_Continue;
     }
@@ -805,6 +808,7 @@ void WgtPageAbout::cancelImageDrag()
  */
 uint32 WgtPageAbout::onImagePointer(ExWidget* widget, ExCbInfo* cbinfo)
 {
+    LogViewCallback("WgtPageAbout::onImagePointer", widget, *cbinfo);
     ExWindow* const window = getWindow();
     if (window == nullptr) {
         return Ex_Continue;
@@ -882,7 +886,7 @@ void WgtPageAbout::onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegi
     drawText(cr, &line[0], rc, 15., res.c.fg_dim, ExCairo::Left | ExCairo::VCenter);
 
     rc.y += 26.;
-    (void)snprintf(&line[0], sizeof(line), res.s.about_fifo_fmt, APP_FIFO);
+    (void)snprintf(&line[0], sizeof(line), res.s.about_fifo_fmt, APP_CMDPATH);
     drawText(cr, &line[0], rc, 15., res.c.fg_dim, ExCairo::Left | ExCairo::VCenter);
 }
 
@@ -927,6 +931,7 @@ uint32 WgtPageAbout::onLayout(ExWidget* widget, ExCbInfo* cbinfo)
  */
 uint32 WgtPageAbout::onActivate(ExWidget* widget, ExCbInfo* cbinfo)
 {
+    LogViewCallback("WgtPageAbout::onActivate", widget, *cbinfo);
     if (cbinfo->type != Ex_CbActivate) {
         return Ex_Continue;
     }

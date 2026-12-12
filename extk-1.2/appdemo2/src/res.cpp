@@ -3,6 +3,7 @@
 // SPDX-License-Identifier:     GPL-2.0+
 //
 
+#include "osal/osal.h"
 #include "res.h"
 #include "env.h"
 #include "appdemo2.h"
@@ -288,6 +289,12 @@ static bool find_res_path() noexcept
         "../appdemo/res",
         "../../appdemo/res",
         "../../../appdemo/res",
+#ifdef WIN32
+        // env.cwd is the directory of the executable, and a Visual Studio
+        // build puts it two levels below the project: build-*/appdemo2/x64/<conf>.
+        "../../../../appdemo/res",
+        "../../../../../appdemo/res",
+#endif // WIN32
         nullptr
     };
     struct stat statbuf;

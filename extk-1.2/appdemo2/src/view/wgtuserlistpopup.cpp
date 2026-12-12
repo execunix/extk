@@ -167,8 +167,9 @@ void WgtUserListPopup::updateActions()
  * @param info 선택 알림의 콜백 정보.
  * @return Ex_Continue.
  */
-uint32 WgtUserListPopup::onSelect(ExWidget* /*widget*/, ExCbInfo* /*info*/)
+uint32 WgtUserListPopup::onSelect(ExWidget* widget, ExCbInfo* info)
 {
+    LogViewCallback("WgtUserListPopup::onSelect", widget, *info);
     updateActions();
     if (isVisible() && (list.getSelect() >= 0)) {
         (void)getWindow()->giveFocus(&list_frame);
@@ -259,6 +260,7 @@ void WgtUserListPopup::activate(ExWidget* widget)
  */
 uint32 WgtUserListPopup::onActivate(ExWidget* widget, ExCbInfo* info)
 {
+    LogViewCallback("WgtUserListPopup::onActivate", widget, *info);
     if ((info->type == Ex_CbActivate) && (widget->getFlags(Ex_Ghost) == 0U)) {
         (void)getWindow()->giveFocus(widget);
         activate(widget);
@@ -301,6 +303,7 @@ void WgtUserListPopup::moveFocus(const int32 direction)
  */
 uint32 WgtUserListPopup::onKeyDown(const uint32 key, const int64 modifiers)
 {
+    LogViewEvent("WgtUserListPopup::onKeyDown", this, WM_KEYDOWN, key, modifiers);
     if (ExIsHalt(ctrl.flags)) {
         return Ex_Break;
     }
@@ -337,19 +340,16 @@ uint32 WgtUserListPopup::onKeyDown(const uint32 key, const int64 modifiers)
  * @brief 활성 목록 팝업에서 휠 입력을 받는다.
  *
  * 목록 위에서 스크롤 요청을 항목 수 범위로 제한한 뒤 적용한다. 열린 팝업에서는 목록 바깥의 휠도 소비한다.
- * @param message 포인터 좌표와 스크롤할 행 수를 담은 메시지.
+ * @param message 창 기준 포인터 좌표와 휠 움직임을 담은 메시지.
  * @return 팝업이 표시되고 종료 중이 아니면 true, 그 외에는 false.
  */
 bool WgtUserListPopup::onWheel(const ExMsg& message)
 {
+    LogViewEvent("WgtUserListPopup::onWheel", this, message.message, message.wParam, message.lParam);
     if (!isFlagVisible() || ExIsHalt(ctrl.flags)) {
         return false;
     }
-    if (list.calcRect().contain(message.pt)) {
-        const int64 limit = list.getCount();
-        const int64 delta = std::clamp(message.lParam, -limit, limit);
-        list.scrollBy(static_cast<int32>(delta));
-    }
+    (void)list.scrollWheel(message);
     return true;
 }
 

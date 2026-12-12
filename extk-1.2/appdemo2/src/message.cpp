@@ -9,8 +9,101 @@
 #include <exwindow.h>
 #include "message.h"
 #include "env.h"
+#include "widgetcommand.h"
 
 namespace demo2 {
+
+static const char* message_name(const int32 message, const char* fallback)
+{
+    switch (message) {
+    case WM_CREATE:             return "WM_CREATE";
+    case WM_MOVE:               return "WM_MOVE";
+    case WM_SIZE:               return "WM_SIZE";
+    case WM_PAINT:              return "WM_PAINT";
+    case WM_CLOSE:              return "WM_CLOSE";
+    case WM_COMMAND:            return "WM_COMMAND";
+    case WM_KEYDOWN:            return "WM_KEYDOWN";
+    case WM_KEYUP:              return "WM_KEYUP";
+    case WM_CHAR:               return "WM_CHAR";
+    case WM_MOUSEMOVE:          return "WM_MOUSEMOVE";
+    case WM_LBUTTONDOWN:        return "WM_LBUTTONDOWN";
+    case WM_LBUTTONUP:          return "WM_LBUTTONUP";
+    case WM_LBUTTONDBLCLK:      return "WM_LBUTTONDBLCLK";
+#ifdef WIN32
+    case WM_MOUSEWHEEL:         return "WM_MOUSEWHEEL";
+#endif
+    case WM_APP_SHOW:           return "WM_APP_SHOW";
+    case WM_APP_LIST_WHEEL:     return "WM_APP_LIST_WHEEL";
+    case WM_APP_WIDGET_COMMAND: return "WM_APP_WIDGET_COMMAND";
+    case WM_APP_CAPTURE:        return "WM_APP_CAPTURE";
+    case WM_APP_KEYDOWN:        return "WM_APP_KEYDOWN";
+    default:                    return fallback;
+    }
+}
+
+static bool trace_enabled(const int32 level)
+{
+    const int64 verbosity = dprint_verbose;
+    return (level >= -verbosity) && (level <= verbosity);
+}
+
+void LogUserMessage(const ExMsg& message)
+{
+    constexpr int32 first_user_message = 0x0400; // WM_USER on Windows
+    if ((message.message != WM_COMMAND) &&
+        ((message.message < first_user_message) || (message.message >= WM_CbRemove))) {
+        return;
+    }
+    if (!trace_enabled(env.dp_msg)) {
+        return;
+    }
+
+    dprint1(env.dp_msg, "message: %s (0x%04" PRIx32 ") wParam=0x%" PRIx32
+            " lParam=0x%" PRIx64 "\n", message_name(message.message, "WM_USER/WM_APP"),
+            static_cast<uint32>(message.message), message.wParam, static_cast<uint64>(message.lParam));
+}
+
+static const char* callback_type_name(const uint32 type)
+{
+    switch (type) {
+    case Ex_CbUnknown:    return "Ex_CbUnknown";
+    case Ex_CbFilter:     return "Ex_CbFilter";
+    case Ex_CbHandler:    return "Ex_CbHandler";
+    case Ex_CbPtrMove:    return "Ex_CbPtrMove";
+    case Ex_CbPtrEnter:   return "Ex_CbPtrEnter";
+    case Ex_CbPtrLeave:   return "Ex_CbPtrLeave";
+    case Ex_CbButPress:   return "Ex_CbButPress";
+    case Ex_CbButRepeat:  return "Ex_CbButRepeat";
+    case Ex_CbButRelease: return "Ex_CbButRelease";
+    case Ex_CbActivate:   return "Ex_CbActivate";
+    default:              return "listener";
+    }
+}
+
+void LogViewCallback(const char* const name, const ExWidget* const widget, const ExCbInfo& info)
+{
+    if (!trace_enabled(env.dp_cbtrk)) {
+        return;
+    }
+    const char* const target = (widget != nullptr) ? widget->getName() : "-";
+    const char* const type = callback_type_name(info.type);
+    if (const ExMsg* const event = info.exmsg) {
+        dprint1(env.dp_cbtrk, "cbtrk: %s widget=%s type=%s(%" PRIu32 ") subtype=%" PRIu32
+                " message=%s(0x%04" PRIx32 ") wParam=0x%" PRIx32 " lParam=0x%" PRIx64 "\n",
+                name, target, type, info.type, info.subtype, message_name(event->message, "unknown"),
+                static_cast<uint32>(event->message), event->wParam, static_cast<uint64>(event->lParam));
+    } else {
+        dprint1(env.dp_cbtrk, "cbtrk: %s widget=%s type=%s(%" PRIu32 ") subtype=%" PRIu32 "\n",
+                name, target, type, info.type, info.subtype);
+    }
+}
+
+void LogViewEvent(const char* const name, const ExWidget* const widget, const int32 message,
+                  const uint32 wParam, const int64 lParam)
+{
+    ExMsg event(None, message, wParam, lParam);
+    LogViewCallback(name, widget, ExCbInfo(Ex_CbUnknown, 0U, &event));
+}
 
 /**
  * @brief 터치 패널 축의 샘플 하나를 화면 픽셀 좌표로 바꾼다.

@@ -87,12 +87,14 @@ struct Env {
     } wnd;
 
     // Trace levels. A dprint line is printed when its level is not above
-    // dprint_verbose (3 by default), so 9 keeps a trace quiet and 0 makes it
-    // always printed. Switch one at runtime:
+    // dprint_verbose (3 in Debug, 0 in Release by default), so 9 keeps a trace
+    // quiet and 0 enables it. Switch one at runtime:
     //   # echo "dp fps" > /tmp/appdemo2.fifo      turn it on  (level 0)
     //   # echo "dp fps 9" > /tmp/appdemo2.fifo    turn it off (level 9)
     int32   dp_evt;         // input event trace
     int32   dp_fps;         // flush and render trace
+    int32   dp_msg;         // app-defined message trace
+    int32   dp_cbtrk;       // callback invocation trace
     UiSettings ui;
     UserProfiles users;
 };

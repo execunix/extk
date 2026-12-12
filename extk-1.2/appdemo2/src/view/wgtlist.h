@@ -54,6 +54,9 @@ private:
     int32               thumb_y;    // last pointer y while dragging the thumb
     int32               down_press_y = 0;
     bool                down_dragged = false;
+#ifdef WIN32
+    int32               wheel_delta = 0;
+#endif
 
     void onDrawSelf(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage);
     void onDrawRow(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage);
@@ -83,6 +86,7 @@ public:
     int32 getOffset() const { return offset; }
     void setOffset(const int32 off);
     void scrollBy(const int32 delta) { setOffset(offset + delta); }
+    bool scrollWheel(const ExMsg& message);
 
     int32 getSelect() const { return select; }
     // Select an item and scroll the view until that item is on screen.

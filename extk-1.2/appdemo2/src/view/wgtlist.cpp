@@ -205,6 +205,7 @@ uint32 WgtList::onLayout(ExWidget* widget, ExCbInfo* cbinfo)
  */
 uint32 WgtList::onRow(ExWidget* widget, ExCbInfo* cbinfo)
 {
+    LogViewCallback("WgtList::onRow", widget, *cbinfo);
     // A press on a row may start either of two gestures: a tap, which selects
     // the item, or a drag, which scrolls the list. The release only selects
     // when the pointer never travelled far enough to scroll, which is what
@@ -261,6 +262,7 @@ uint32 WgtList::onRow(ExWidget* widget, ExCbInfo* cbinfo)
  */
 uint32 WgtList::onTrack(ExWidget* widget, ExCbInfo* cbinfo)
 {
+    LogViewCallback("WgtList::onTrack", widget, *cbinfo);
     dprint(env.dp_evt, "%s: type=%u subtype=%u\n", _func_,
            cbinfo->type, cbinfo->subtype);
     ExWindow* const window = getWindow();
@@ -346,6 +348,7 @@ void WgtList::updateDownDrag(const ExMsg& message)
  */
 uint32 WgtList::onButton(ExWidget* widget, ExCbInfo* cbinfo)
 {
+    LogViewCallback("WgtList::onButton", widget, *cbinfo);
     if (widget == &btn_down) {
         ExWindow* const window = getWindow();
         if (cbinfo->type == Ex_CbButPress) {
@@ -431,6 +434,9 @@ void WgtList::notifySelect()
  */
 void WgtList::setItems(const char* const* const items, const int32 count)
 {
+#ifdef WIN32
+    wheel_delta = 0;
+#endif
     this->items = items;
     this->item_count = ((items != nullptr) ? count : 0);
     this->offset = 0;
@@ -474,6 +480,31 @@ void WgtList::setOffset(const int32 off)
     }
     offset = clamped;
     updateRows();
+}
+
+bool WgtList::scrollWheel(const ExMsg& message)
+{
+    if (!calcRect().contain(message.pt)) {
+#ifdef WIN32
+        wheel_delta = 0;
+#endif
+        return false;
+    }
+
+    int64 rows = message.lParam;
+#ifdef WIN32
+    if (message.message == WM_MOUSEWHEEL) {
+        // Keep partial detents from high-resolution wheels. A positive delta scrolls up.
+        const int32 delta = wheel_delta + GET_WHEEL_DELTA_WPARAM(message.wParam);
+        wheel_delta = delta % WHEEL_DELTA;
+        rows = -3 * (delta / WHEEL_DELTA);
+    }
+#endif
+    if (rows != 0) {
+        const int64 step = std::clamp<int64>(rows, -offset, maxOffset() - offset);
+        scrollBy(static_cast<int32>(step));
+    }
+    return true;
 }
 
 /**
@@ -542,6 +573,7 @@ void WgtList::moveSelect(const int32 delta)
  */
 uint32 WgtList::onKeyDown(const uint32 vkey)
 {
+    LogViewEvent("WgtList::onKeyDown", this, WM_KEYDOWN, vkey);
     uint32 ret = Ex_Break;
 
     switch (vkey) {

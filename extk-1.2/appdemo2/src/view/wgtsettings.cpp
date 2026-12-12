@@ -122,6 +122,7 @@ void WgtSettings::activate(ExWidget* widget)
  */
 uint32 WgtSettings::onActivate(ExWidget* widget, ExCbInfo* info)
 {
+    LogViewCallback("WgtSettings::onActivate", widget, *info);
     if ((info->type == Ex_CbActivate) && !ExIsHalt(ctrl.flags)) {
         (void)getWindow()->giveFocus(widget);
         activate(widget);
@@ -157,6 +158,7 @@ void WgtSettings::moveFocus(const int32 direction)
  */
 uint32 WgtSettings::onKeyDown(const uint32 key, const int64 modifiers)
 {
+    LogViewEvent("WgtSettings::onKeyDown", this, WM_KEYDOWN, key, modifiers);
     if (ExIsHalt(ctrl.flags)) {
         return Ex_Break;
     }

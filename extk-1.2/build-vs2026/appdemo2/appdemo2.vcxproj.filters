@@ -1,0 +1,185 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
+      <Extensions>cpp;c;cc;cxx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
+    </Filter>
+    <Filter Include="Header Files">
+      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
+      <Extensions>h;hpp;hxx;hm;inl;inc;xsd</Extensions>
+    </Filter>
+    <Filter Include="Resource Files">
+      <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
+      <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav</Extensions>
+    </Filter>
+    <Filter Include="Source Files\view">
+      <UniqueIdentifier>{3c1be0a8-5f1d-45f6-9a0b-6d6a2c4e7a11}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\view">
+      <UniqueIdentifier>{9b0d4f23-7e62-4a58-8c3d-1f5a0b7c2d34}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\osal">
+      <UniqueIdentifier>{5e7a21c4-0db3-4f19-ae62-83c4d9f10b57}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="../../appdemo2/src/appdemo2.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../appdemo2/src/env.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../appdemo2/src/lcdout.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../appdemo2/src/message.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../appdemo2/src/res.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../appdemo2/src/watch.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../appdemo2/src/widgetcommand.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../appdemo2/src/view/cursorfeedback.cpp">
+      <Filter>Source Files\view</Filter>
+    </ClCompile>
+    <ClCompile Include="../../appdemo2/src/view/drawing.cpp">
+      <Filter>Source Files\view</Filter>
+    </ClCompile>
+    <ClCompile Include="../../appdemo2/src/view/hangulinput.cpp">
+      <Filter>Source Files\view</Filter>
+    </ClCompile>
+    <ClCompile Include="../../appdemo2/src/view/popupdrag.cpp">
+      <Filter>Source Files\view</Filter>
+    </ClCompile>
+    <ClCompile Include="../../appdemo2/src/view/wgtbutton.cpp">
+      <Filter>Source Files\view</Filter>
+    </ClCompile>
+    <ClCompile Include="../../appdemo2/src/view/wgtlist.cpp">
+      <Filter>Source Files\view</Filter>
+    </ClCompile>
+    <ClCompile Include="../../appdemo2/src/view/wgtlistpopup.cpp">
+      <Filter>Source Files\view</Filter>
+    </ClCompile>
+    <ClCompile Include="../../appdemo2/src/view/wgtmenu.cpp">
+      <Filter>Source Files\view</Filter>
+    </ClCompile>
+    <ClCompile Include="../../appdemo2/src/view/wgtpages.cpp">
+      <Filter>Source Files\view</Filter>
+    </ClCompile>
+    <ClCompile Include="../../appdemo2/src/view/wgtpopup.cpp">
+      <Filter>Source Files\view</Filter>
+    </ClCompile>
+    <ClCompile Include="../../appdemo2/src/view/wgtsettings.cpp">
+      <Filter>Source Files\view</Filter>
+    </ClCompile>
+    <ClCompile Include="../../appdemo2/src/view/wgtuseredit.cpp">
+      <Filter>Source Files\view</Filter>
+    </ClCompile>
+    <ClCompile Include="../../appdemo2/src/view/wgtuserlistpopup.cpp">
+      <Filter>Source Files\view</Filter>
+    </ClCompile>
+    <ClCompile Include="../../appdemo2/src/view/wndmain.cpp">
+      <Filter>Source Files\view</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="../../appdemo2/src/appdemo2.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../appdemo2/src/env.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../appdemo2/src/lcdout.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../appdemo2/src/message.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../appdemo2/src/osal/osal.h">
+      <Filter>Header Files\osal</Filter>
+    </ClInclude>
+    <ClInclude Include="../../appdemo2/src/res.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../appdemo2/src/watch.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../appdemo2/src/widgetcommand.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../appdemo2/src/view/cursorfeedback.h">
+      <Filter>Header Files\view</Filter>
+    </ClInclude>
+    <ClInclude Include="../../appdemo2/src/view/drawing.h">
+      <Filter>Header Files\view</Filter>
+    </ClInclude>
+    <ClInclude Include="../../appdemo2/src/view/hangulinput.h">
+      <Filter>Header Files\view</Filter>
+    </ClInclude>
+    <ClInclude Include="../../appdemo2/src/view/popupdrag.h">
+      <Filter>Header Files\view</Filter>
+    </ClInclude>
+    <ClInclude Include="../../appdemo2/src/view/wgtbutton.h">
+      <Filter>Header Files\view</Filter>
+    </ClInclude>
+    <ClInclude Include="../../appdemo2/src/view/wgtlist.h">
+      <Filter>Header Files\view</Filter>
+    </ClInclude>
+    <ClInclude Include="../../appdemo2/src/view/wgtlistpopup.h">
+      <Filter>Header Files\view</Filter>
+    </ClInclude>
+    <ClInclude Include="../../appdemo2/src/view/wgtmenu.h">
+      <Filter>Header Files\view</Filter>
+    </ClInclude>
+    <ClInclude Include="../../appdemo2/src/view/wgtpages.h">
+      <Filter>Header Files\view</Filter>
+    </ClInclude>
+    <ClInclude Include="../../appdemo2/src/view/wgtpopup.h">
+      <Filter>Header Files\view</Filter>
+    </ClInclude>
+    <ClInclude Include="../../appdemo2/src/view/wgtsettings.h">
+      <Filter>Header Files\view</Filter>
+    </ClInclude>
+    <ClInclude Include="../../appdemo2/src/view/wgtuseredit.h">
+      <Filter>Header Files\view</Filter>
+    </ClInclude>
+    <ClInclude Include="../../appdemo2/src/view/wgtuserlistpopup.h">
+      <Filter>Header Files\view</Filter>
+    </ClInclude>
+    <ClInclude Include="../../appdemo2/src/view/wndmain.h">
+      <Filter>Header Files\view</Filter>
+    </ClInclude>
+    <ClInclude Include="framework.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Resource.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="targetver.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="appdemo2.rc">
+      <Filter>Resource Files</Filter>
+    </ResourceCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="appdemo2.ini" />
+    <None Include="appdemo2ctl.ps1" />
+  </ItemGroup>
+  <ItemGroup>
+    <Image Include="appdemo2.ico">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="small.ico">
+      <Filter>Resource Files</Filter>
+    </Image>
+  </ItemGroup>
+</Project>

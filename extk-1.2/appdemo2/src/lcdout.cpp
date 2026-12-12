@@ -4,21 +4,41 @@
 //
 
 #include "osal/osal.h"
-#include "lcdout.h"
-#include "env.h"
-#ifdef __linux__
+#include <cerrno>
 #include <cstdio>
-#include <cairo/cairo.h>
-#endif
-#ifdef CONF_X11
 #include <limits>
 #include <memory>
+#include <string>
+#include "lcdout.h"
+#include "env.h"
+// capturePng() uses the cairo PNG writer directly; the wrappers of excairo.h
+// do not cover it. On Windows the header sits under ../extk/include/cairo.
+#include <cairo/cairo.h>
+#ifdef CONF_X11
 #include "watch.h"
 #endif // CONF_X11
 
 namespace demo2 {
 
 LcdOut gLcdOut;
+
+// Only the builds that can be resized make a canvas after the startup one.
+#if defined(CONF_X11) || defined(WIN32)
+/**
+ * @brief ARGB32 행 바이트 수와 높이의 곱이 캔버스 할당 범위에 드는지 확인한다.
+ *
+ * Cairo가 계산한 행 바이트 수를 사용해 할당 크기가 부호 있는 32비트 범위인지
+ * 곱셈 전에 검사한다.
+ * @param size 요청한 캔버스의 픽셀 크기.
+ * @return 행 바이트 수와 높이가 양수이며 전체 바이트 수를 표현할 수 있으면 참.
+ */
+static bool valid_canvas_size(const ExSize& size)
+{
+    const int32 stride = cr_format_stride_for_width(CR_FORMAT_ARGB32, size.w);
+    // ExCanvas calculates the allocation size using a signed stride and height.
+    return (stride > 0) && (size.h > 0) && (size.h <= std::numeric_limits<int32>::max() / stride);
+}
+#endif // CONF_X11 || WIN32
 
 #ifdef __linux__
 
@@ -56,21 +76,6 @@ void LcdOut::onPaint(ExWindow* window, const ExRegion* updateRgn)
     }
     // The window was exposed, but the display image still contains the last frame.
     blit_x11(window, ExBox(0, 0, env.fb0_w, env.fb0_h));
-}
-
-/**
- * @brief ARGB32 행 바이트 수와 높이의 곱이 캔버스 할당 범위에 드는지 확인한다.
- *
- * Cairo가 계산한 행 바이트 수를 사용해 할당 크기가 부호 있는 32비트 범위인지
- * 곱셈 전에 검사한다.
- * @param size 요청한 캔버스의 픽셀 크기.
- * @return 행 바이트 수와 높이가 양수이며 전체 바이트 수를 표현할 수 있으면 참.
- */
-static bool valid_canvas_size(const ExSize& size)
-{
-    const int32 stride = cr_format_stride_for_width(CR_FORMAT_ARGB32, size.w);
-    // ExCanvas calculates the allocation size using a signed stride and height.
-    return (stride > 0) && (size.h > 0) && (size.h <= std::numeric_limits<int32>::max() / stride);
 }
 
 /**
@@ -246,66 +251,6 @@ void LcdOut::onFlush(ExWindow* window, const ExRegion* updateRgn)
 }
 
 /**
- * @brief Cairo PNG 인코더가 제공한 바이트를 파일에 기록한다.
- * @param data 출력용 `std::FILE` 포인터.
- * @param bytes 이번 호출에서 기록할 바이트.
- * @param length 기록할 바이트 수.
- * @return 전부 썼으면 @c CAIRO_STATUS_SUCCESS, 짧게 썼으면 @c CAIRO_STATUS_WRITE_ERROR.
- */
-static cairo_status_t write_png_chunk(void* data, const unsigned char* bytes, unsigned int length)
-{
-    auto* const output = static_cast<std::FILE*>(data);
-    return std::fwrite(bytes, 1, length, output) == length
-           ? CAIRO_STATUS_SUCCESS : CAIRO_STATUS_WRITE_ERROR;
-}
-
-/**
- * @brief 창 캔버스를 새 PNG 파일로 저장한다.
- *
- * 기존 파일을 보호하도록 경로를 배타적으로 연다. 저장 직전에 창을 flush하고
- * 화면 출력용 회전을 적용하기 전의 캔버스를 읽는다. 파일 스트림 생성, PNG 쓰기,
- * 닫기 중 실패하면 이번 요청에서 만든 파일의 삭제를 시도한다.
- * @param window 캡처할 캔버스의 소유자.
- * @param filename 생성할 PNG 파일 경로.
- * @return PNG 쓰기와 파일 닫기가 모두 끝났으면 참.
- */
-bool LcdOut::capturePng(ExWindow& window, const char* filename)
-{
-    if (window.canvas == nullptr) {
-        std::fprintf(stderr, "capture: window canvas unavailable\n");
-        return false;
-    }
-    const int fd = open(filename, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
-    if (fd < 0) {
-        std::perror(filename);
-        return false;
-    }
-    std::FILE* const output = fdopen(fd, "wb");
-    if (output == nullptr) {
-        std::perror(filename);
-        (void)close(fd);
-        (void)unlink(filename);
-        return false;
-    }
-
-    // Flush pending widget changes before reading the unrotated window canvas.
-    (void)window.flush();
-    const cairo_status_t status = cairo_surface_write_to_png_stream(
-        cairo_get_target(window.canvas->cr), &write_png_chunk, output);
-    const bool closed = (std::fclose(output) == 0);
-    if (status != CAIRO_STATUS_SUCCESS) {
-        std::fprintf(stderr, "capture: %s: %s\n", filename, cairo_status_to_string(status));
-    } else if (!closed) {
-        std::perror(filename);
-    }
-    if (status != CAIRO_STATUS_SUCCESS || !closed) {
-        (void)unlink(filename);
-        return false;
-    }
-    return true;
-}
-
-/**
  * @brief 현재 빌드의 화면 출력에 맞는 Cairo 표면과 컨텍스트를 준비한다.
  *
  * X11에서는 설정된 화면 크기로 출력 이미지를 생성한다. fb0에서는 매핑된 메모리를
@@ -375,5 +320,246 @@ bool LcdOut::fini()
 }
 
 #endif // __linux__
+
+#if defined(__linux__) || defined(WIN32)
+
+/**
+ * @brief 기존 파일을 덮어쓰지 않고 새 파일을 쓰기용으로 연다.
+ *
+ * 경로가 이미 있으면 실패한다. POSIX는 `O_EXCL`로, Windows는 CRT가 제공하는
+ * 배타 생성 모드로 같은 보호를 얻는다.
+ * @param filename 운영체제의 기본 표현으로 변환한 새 파일 경로.
+ * @return 열린 스트림. 실패하면 nullptr이며 `errno`가 원인을 담는다.
+ */
+#ifdef WIN32
+static std::FILE* create_new_file(const wchar_t* const filename)
+{
+    // The x subspecifier of the CRT fails when the file already exists.
+    std::FILE* output = nullptr;
+    const errno_t err = _wfopen_s(&output, filename, L"wbx");
+    if (err != 0) {
+        errno = err;
+        return nullptr;
+    }
+    return output;
+}
+#else // WIN32
+static std::FILE* create_new_file(const char* const filename)
+{
+    const int fd = open(filename, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
+    if (fd < 0) {
+        return nullptr;
+    }
+    std::FILE* const output = fdopen(fd, "wb");
+    if (output == nullptr) {
+        const int saved = errno;
+        (void)close(fd);
+        (void)std::remove(filename);
+        errno = saved;
+    }
+    return output;
+}
+#endif // WIN32
+
+/**
+ * @brief Cairo PNG 인코더가 제공한 바이트를 파일에 기록한다.
+ * @param data 출력용 `std::FILE` 포인터.
+ * @param bytes 이번 호출에서 기록할 바이트.
+ * @param length 기록할 바이트 수.
+ * @return 전부 썼으면 @c CAIRO_STATUS_SUCCESS, 짧게 썼으면 @c CAIRO_STATUS_WRITE_ERROR.
+ */
+static cairo_status_t write_png_chunk(void* data, const unsigned char* bytes, unsigned int length)
+{
+    auto* const output = static_cast<std::FILE*>(data);
+    return std::fwrite(bytes, 1, length, output) == length
+           ? CAIRO_STATUS_SUCCESS : CAIRO_STATUS_WRITE_ERROR;
+}
+
+/**
+ * @brief 창 캔버스를 새 PNG 파일로 저장한다.
+ *
+ * 기존 파일을 보호하도록 경로를 배타적으로 연다. 저장 직전에 창을 flush하고
+ * 화면 출력용 회전을 적용하기 전의 캔버스를 읽는다. 파일 스트림 생성, PNG 쓰기,
+ * 닫기 중 실패하면 이번 요청에서 만든 파일의 삭제를 시도한다.
+ * @param window 캡처할 캔버스의 소유자.
+ * @param filename 생성할 PNG 파일 경로.
+ * @return PNG 쓰기와 파일 닫기가 모두 끝났으면 참.
+ */
+bool LcdOut::capturePng(ExWindow& window, const char* filename)
+{
+    if (window.canvas == nullptr) {
+        std::fprintf(stderr, "capture: window canvas unavailable\n");
+        return false;
+    }
+#ifdef WIN32
+    const int length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, filename, -1, nullptr, 0);
+    std::wstring wide_path(static_cast<size_t>(length), L'\0');
+    if (length == 0 || MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, filename, -1,
+                                          wide_path.data(), length) == 0) {
+        std::fprintf(stderr, "capture: %s: invalid UTF-8 path\n", filename);
+        return false;
+    }
+    const wchar_t* const native_path = wide_path.c_str();
+#else // WIN32
+    const char* const native_path = filename;
+#endif // WIN32
+    std::FILE* const output = create_new_file(native_path);
+    if (output == nullptr) {
+        std::perror(filename);
+        return false;
+    }
+
+    // Flush pending widget changes before reading the unrotated window canvas.
+    (void)window.flush();
+    const cairo_status_t status = cairo_surface_write_to_png_stream(
+        cairo_get_target(window.canvas->cr), &write_png_chunk, output);
+    const bool closed = (std::fclose(output) == 0);
+    if (status != CAIRO_STATUS_SUCCESS) {
+        std::fprintf(stderr, "capture: %s: %s\n", filename, cairo_status_to_string(status));
+    } else if (!closed) {
+        std::perror(filename);
+    }
+    if (status != CAIRO_STATUS_SUCCESS || !closed) {
+#ifdef WIN32
+        (void)_wremove(native_path);
+#else // WIN32
+        (void)std::remove(native_path);
+#endif // WIN32
+        return false;
+    }
+    return true;
+}
+
+#endif // __linux__ || WIN32
+
+#ifdef WIN32
+
+// On Windows there is no frame buffer to wrap. The window owns a GDI device
+// context and libex2 copies the widget canvas into it in
+// ExWindow::onExFlush(), so LcdOut keeps no surface of its own; it stays in
+// the flush path only to count the frames the status bar shows.
+//
+// env.fb0_rotate is not applied here: rotating the output is a property of the
+// frame buffer, and the desktop window manager owns the screen instead.
+
+/**
+ * @brief 창 크기에 맞춰 위젯 캔버스를 교체하고 위젯을 다시 배치한다.
+ *
+ * 새 캔버스를 먼저 확보한 뒤에만 기존 캔버스를 버린다. 교체가 끝나면 환경의
+ * 화면 크기와 입력 좌표 상한을 갱신하고 창 전체를 갱신 대상으로 표시한다.
+ * @param window 캔버스의 소유자이자 다시 배치할 창.
+ * @param size 창이 보고한 새 클라이언트 영역 크기.
+ * @return 기존 크기와 같거나 교체가 끝났으면 참, 크기 검사나 생성에 실패하면 거짓.
+ */
+bool LcdOut::resizeCanvas(ExWindow* const window, const ExSize& size)
+{
+    if (size == window->area.u.sz) {
+        return true;
+    }
+    if (!valid_canvas_size(size)) {
+        return false;
+    }
+    std::unique_ptr<ExCanvas> canvas(new (std::nothrow) ExCanvas);
+    if (!canvas || !canvas->init(size.w, size.h)) {
+        return false;
+    }
+
+    delete window->canvas;
+    window->canvas = canvas.release();
+    env.sm_w = env.wnd.w = size.w;
+    env.sm_h = env.wnd.h = size.h;
+    env.fb0_w = size.w;
+    env.fb0_h = size.h;
+    env.abs_x_max = size.w - 1;
+    env.abs_y_max = size.h - 1;
+    ExRect area(window->area.u.pt, size);
+    (void)window->layout(area);
+    window->canvas->update.setRect(ExBox(0, 0, size.w, size.h));
+    return true;
+}
+
+/**
+ * @brief 창 필터에서 크기 변경 메시지를 처리한다.
+ *
+ * 최소화는 클라이언트 영역이 없으므로 캔버스를 그대로 둔다. 그 밖의 경우는
+ * @c WM_SIZE 의 새 크기로 캔버스를 조정하고, 실패하면 로그에 남긴다.
+ * @param window 크기가 변경된 창.
+ * @param cbinfo 메시지와 새 픽셀 크기를 전달하는 필터 콜백 정보.
+ * @return @c WM_SIZE 를 처리하면 @c Ex_Break, 그 밖의 메시지는 @c Ex_Continue.
+ */
+uint32 LcdOut::onSize(ExWindow* window, ExCbInfo* cbinfo)
+{
+    if (cbinfo->exmsg->message != WM_SIZE) {
+        return Ex_Continue;
+    }
+    if (cbinfo->exmsg->wParam == SIZE_MINIMIZED) {
+        return Ex_Break; // no client area to render into, keep the canvas
+    }
+    const ExSize size = cbinfo->exmsg->sz;
+    if (!resizeCanvas(window, size)) {
+        dprint1("%s: cannot resize canvas to %dx%d\n", _func_, size.w, size.h);
+    }
+    return Ex_Break;
+}
+
+/**
+ * @brief Windows 빌드의 출력 경로를 준비한다.
+ *
+ * 창의 디바이스 컨텍스트가 출력 대상이므로 자체 표면을 만들지 않는다.
+ * @return 준비할 자원이 없어 항상 true.
+ */
+bool LcdOut::init()
+{
+    crs = nullptr;
+    cr = nullptr;
+    return true;
+}
+
+/**
+ * @brief Windows 빌드의 출력 경로를 정리한다.
+ *
+ * 직접 할당한 표면이 없으므로 해제할 자원이 없다.
+ * @return 정리할 자원이 없어 항상 true.
+ */
+bool LcdOut::fini()
+{
+    return true;
+}
+
+/**
+ * @brief 창을 렌더링한 뒤 갱신 범위를 창의 디바이스 컨텍스트로 전송한다.
+ *
+ * 렌더링 전에 갱신 여부를 기억한다. 전송은 libex2의 GDI 경로에 맡기고
+ * 실제로 그린 프레임만 상태 바의 통계에 반영한다.
+ * @param window 렌더링할 창과 위젯 캔버스의 소유자.
+ * @param updateRgn 렌더링 전후에 참조하는 창의 갱신 영역.
+ */
+void LcdOut::onFlush(ExWindow* const window, const ExRegion* const updateRgn)
+{
+    if (window->canvas == nullptr) {
+        return; // nothing has been rendered yet, there is nowhere to flush
+    }
+
+    // Ask before rendering whether there is anything to show. render() both
+    // grows the update region (culling) and empties it (drawing), so after
+    // the call only its extent is left to tell what was painted.
+    const bool is_dirty = (!updateRgn->empty()) ||
+                          (window->getFlags(Ex_Rebuild | Ex_Exposed | Ex_Damaged) != 0U);
+
+    // Renders the window and blits the canvas with SetDIBitsToDevice().
+    window->onExFlush(window, updateRgn);
+
+    if (!is_dirty) {
+        return; // nothing was damaged, do not count a frame that showed nothing
+    }
+    dprint(env.dp_fps, "%s: clip %d,%d-%dx%d\n", _func_,
+           updateRgn->extent.l, updateRgn->extent.t,
+           updateRgn->extent.width(), updateRgn->extent.height());
+
+    env.gui_tick = ExGetTickCount() - ExWatch::tickAppLaunch;
+    env.flush_count++;
+}
+
+#endif // WIN32
 
 } // namespace demo2

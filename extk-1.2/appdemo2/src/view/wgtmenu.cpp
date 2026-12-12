@@ -130,6 +130,7 @@ uint32 WgtMenu::onLayout(ExWidget* widget, ExCbInfo* cbinfo)
  */
 uint32 WgtMenu::onActivate(ExWidget* widget, ExCbInfo* cbinfo)
 {
+    LogViewCallback("WgtMenu::onActivate", widget, *cbinfo);
     if (cbinfo->type != Ex_CbActivate) {
         return Ex_Continue; // press, move, release and repeat are not a click
     }

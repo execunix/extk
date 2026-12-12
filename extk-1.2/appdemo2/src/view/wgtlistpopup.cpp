@@ -97,6 +97,7 @@ uint32 WgtListPopup::onLayout(ExWidget* widget, ExCbInfo* cbinfo)
  */
 uint32 WgtListPopup::onActivate(ExWidget* widget, ExCbInfo* cbinfo)
 {
+    LogViewCallback("WgtListPopup::onActivate", widget, *cbinfo);
     if (cbinfo->type != Ex_CbActivate) {
         return Ex_Continue; // press, move, release and repeat are not a click
     }
@@ -121,8 +122,9 @@ uint32 WgtListPopup::onActivate(ExWidget* widget, ExCbInfo* cbinfo)
  * @param cbinfo 선택 알림의 콜백 정보.
  * @return Ex_Continue.
  */
-uint32 WgtListPopup::onSelect(ExWidget* /*widget*/, ExCbInfo* /*cbinfo*/)
+uint32 WgtListPopup::onSelect(ExWidget* widget, ExCbInfo* cbinfo)
 {
+    LogViewCallback("WgtListPopup::onSelect", widget, *cbinfo);
     updateHint();
     return Ex_Continue;
 }
@@ -163,6 +165,7 @@ void WgtListPopup::updateHint()
  */
 uint32 WgtListPopup::onKeyDown(const uint32 vkey)
 {
+    LogViewEvent("WgtListPopup::onKeyDown", this, WM_KEYDOWN, vkey);
     uint32 ret = Ex_Continue;
 
     if (ExIsHalt(ctrl.flags)) {
@@ -208,17 +211,14 @@ uint32 WgtListPopup::onKeyDown(const uint32 vkey)
 /**
  * @brief 목록 위의 휠 입력을 행 단위로 적용한다.
  *
- * 메시지 좌표가 리스트의 창 좌표 영역에 들어오면 lParam의 부호 있는 행 수로 스크롤한다.
- * @param message 포인터 좌표와 스크롤할 행 수를 담은 메시지.
+ * 목록의 창 좌표 영역 안에서만 스크롤한다.
+ * @param message 창 기준 포인터 좌표와 휠 움직임을 담은 메시지.
  * @return 목록 영역에서 휠을 처리했으면 true, 다른 위치에서는 false.
  */
 bool WgtListPopup::onWheel(const ExMsg& message)
 {
-    if (!list.calcRect().contain(message.pt)) {
-        return false;
-    }
-    list.scrollBy(static_cast<int32>(message.lParam));
-    return true;
+    LogViewEvent("WgtListPopup::onWheel", this, message.message, message.wParam, message.lParam);
+    return list.scrollWheel(message);
 }
 
 /**
