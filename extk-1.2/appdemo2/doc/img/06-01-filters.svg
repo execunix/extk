@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="715" viewBox="0 0 920 715" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">메시지를 처리하는 순서와 필터 우선순위</title>
+  <desc id="desc">등록된 필터만 순회하며, 우선순위가 같으면 나중에 등록한 필터를 먼저 호출합니다.</desc>
+  <defs><marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="1" y="1" width="918" height="713" rx="15" fill="#fff" stroke="#D2E0EC" stroke-width="2"/>
+  <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+  <text x="82" y="51.04" font-size="14.4" font-weight="700" fill="white" text-anchor="middle">06 · 01</text>
+  <text x="144" y="52.61" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">메시지를 처리하는 순서와 필터 우선순위</text>
+  <polyline points="38,88 882,88" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="40" y="112" width="532" height="400" rx="12" fill="#F9FBFE" stroke="#D7E1EC" stroke-width="1.5"/>
+  <text x="306.0" y="144.04" font-size="14.4" font-weight="700" fill="#174998" text-anchor="middle">DefWndProc  →  invokeFilter()</text>
+  <circle cx="82" cy="184" r="16" fill="#334D65" stroke="none" stroke-width="2"/>
+  <text x="82" y="188.71" font-size="13.6" font-weight="700" fill="#fff" text-anchor="middle">0</text>
+  <text x="117" y="189.37" font-size="15.2" font-weight="700" fill="#334D65" text-anchor="start">앱 메시지 추적</text>
+  <polyline points="82,200 82,224" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="82" cy="240" r="16" fill="#006553" stroke="none" stroke-width="2"/>
+  <text x="82" y="244.71" font-size="13.6" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+  <text x="117" y="245.37" font-size="15.2" font-weight="700" fill="#006553" text-anchor="start">X11 창 구성 또는 Linux 입력 녹화</text>
+  <polyline points="82,256 82,280" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="82" cy="296" r="16" fill="#006553" stroke="none" stroke-width="2"/>
+  <text x="82" y="300.71" font-size="13.6" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+  <text x="117" y="301.27" font-size="15.2" font-weight="700" fill="#006553" text-anchor="start">커서 위치 관찰</text>
+  <polyline points="82,312 82,336" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="82" cy="352" r="16" fill="#904207" stroke="none" stroke-width="2"/>
+  <text x="82" y="356.71" font-size="13.6" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+  <text x="117" y="357.27" font-size="15.2" font-weight="700" fill="#904207" text-anchor="start">위젯 페이지의 임시 입력 필터</text>
+  <polyline points="82,368 82,392" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="82" cy="408" r="16" fill="#904207" stroke="none" stroke-width="2"/>
+  <text x="82" y="412.71" font-size="13.6" font-weight="700" fill="#fff" text-anchor="middle">4</text>
+  <text x="117" y="413.27" font-size="15.2" font-weight="700" fill="#904207" text-anchor="start">Windows 리스트뷰 휠 처리</text>
+  <polyline points="82,424 82,448" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="82" cy="464" r="16" fill="#174998" stroke="none" stroke-width="2"/>
+  <text x="82" y="468.71" font-size="13.6" font-weight="700" fill="#fff" text-anchor="middle">5</text>
+  <text x="117" y="469.27" font-size="15.2" font-weight="700" fill="#174998" text-anchor="start">최초 배치 · 메인 필터 · 크기 변경</text>
+  <polyline points="307,512 307,532 165,532 165,558" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <text x="325" y="530.81" font-size="13.6" font-weight="700" fill="#445B72" text-anchor="start">계속</text>
+  <rect x="621" y="232" width="259" height="107" rx="10" fill="#FFEEF0" stroke="#E2A1AA" stroke-width="1.5"/>
+  <text x="750.5" y="278.43" font-size="16.8" font-weight="700" fill="#9E2F38" text-anchor="middle">Ex_Break</text>
+  <text x="750.5" y="305.54" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">현재 메시지 처리 종료</text>
+  <polyline points="572,286 619,286" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="40" y="560" width="250" height="68" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="165.0" y="586.93" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">ProcWndEvent()</text>
+  <text x="165.0" y="614.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">기본 이벤트 처리</text>
+  <polyline points="290,594 371,594" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <text x="332" y="577.48" font-size="12.8" font-weight="400" fill="#445B72" text-anchor="middle">계속</text>
+  <rect x="373" y="560" width="242" height="68" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="494.0" y="586.93" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">invokeHandler()</text>
+  <text x="494.0" y="614.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">창 핸들러 호출</text>
+  <polyline points="258,560 258,544 750,544 750,343" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="663" y="422" width="174" height="45" rx="3" fill="#fff" stroke="none" stroke-width="1.5"/>
+  <text x="750" y="449.04" font-size="14.4" font-weight="700" fill="#9E2F38" text-anchor="middle">Ex_Break</text>
+  <polyline points="38,647 882,647" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="460" y="684.27" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">등록된 필터만 순회하며, 우선순위가 같으면 나중에 등록한 필터를 먼저 호출합니다.</text>
+  </g>
+</svg>

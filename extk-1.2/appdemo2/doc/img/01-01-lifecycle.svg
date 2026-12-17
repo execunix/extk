@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="730" viewBox="0 0 920 730" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">프로그램 진입부터 자원 정리까지</title>
+  <desc id="desc">창과 캔버스를 먼저 정리합니다. 출력 장치와 GUI watch는 그동안 살아 있어야 합니다.</desc>
+  <defs><marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="1" y="1" width="918" height="728" rx="15" fill="#fff" stroke="#D2E0EC" stroke-width="2"/>
+  <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+  <text x="82" y="51.04" font-size="14.4" font-weight="700" fill="white" text-anchor="middle">01 · 01</text>
+  <text x="144" y="52.61" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">프로그램 진입부터 자원 정리까지</text>
+  <polyline points="38,88 882,88" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="40.0" y="115" width="253.33" height="78" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="166.67" y="146.83" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">main / WinMain</text>
+  <text x="166.67" y="174.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">ExApp::init()</text>
+  <polyline points="296.33,154.0 330.33,154.0" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="333.33" y="115" width="253.33" height="78" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="460.0" y="146.83" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">환경과 리소스</text>
+  <text x="460.0" y="174.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">initEnv() · initRes()</text>
+  <polyline points="589.67,154.0 623.67,154.0" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="626.67" y="115" width="253.33" height="78" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="753.33" y="146.83" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">GUI watch 준비</text>
+  <text x="753.33" y="174.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">startup() · enter()</text>
+  <polyline points="751,193 751,216.0" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="243,216.0 751,216.0" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="243,216.0 243,237" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <polyline points="677,216.0 677,237" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="40" y="239" width="406" height="78" rx="10" fill="#F2EDFF" stroke="#B4A0DE" stroke-width="1.5"/>
+  <text x="243.0" y="270.93" font-size="16.8" font-weight="700" fill="#5D369B" text-anchor="middle">Linux · LcdOut::init()</text>
+  <text x="243.0" y="298.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">XImage 또는 매핑한 fb0에 출력 표면 생성</text>
+  <rect x="474" y="239" width="406" height="78" rx="10" fill="#F2EDFF" stroke="#B4A0DE" stroke-width="1.5"/>
+  <text x="677.0" y="270.93" font-size="16.8" font-weight="700" fill="#5D369B" text-anchor="middle">Windows · LcdOut::init()</text>
+  <text x="677.0" y="298.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">별도 표면 없이 창의 GDI 출력 사용</text>
+  <polyline points="243,317 243,338.5" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="677,317 677,338.5" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="243,338.5 677,338.5" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="460,338.5 460,358" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="40" y="360" width="840" height="68" rx="8" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="60" y="399.6" font-size="16" font-weight="700" fill="#006553" text-anchor="start">WndMain::start()</text>
+  <polyline points="273,373 273,415" fill="none" stroke="#75BFAD" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="293" y="399.27" font-size="15.2" font-weight="400" fill="#172E48" text-anchor="start">창과 위젯 생성 후 run_window()가 ExApp::mainWnd를 등록합니다.</text>
+  <polyline points="460,428 460,466" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="40" y="468" width="840" height="68" rx="8" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="60" y="507.6" font-size="16" font-weight="700" fill="#174998" text-anchor="start">첫 flush → ExMainLoop</text>
+  <polyline points="305,481 305,523" fill="none" stroke="#8DB2EB" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="325" y="507.27" font-size="15.2" font-weight="400" fill="#172E48" text-anchor="start">X11 감시와 Linux 녹화·재생은 첫 flush 전에 준비합니다.</text>
+  <polyline points="460,536 460,554 166,554 166,570" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="40.0" y="572" width="253.33" height="74" rx="10" fill="#FFF1DA" stroke="#EDB56F" stroke-width="1.5"/>
+  <text x="166.67" y="601.93" font-size="16.8" font-weight="700" fill="#904207" text-anchor="middle">루프 반환</text>
+  <text x="166.67" y="629.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">Linux 녹화·재생 정리</text>
+  <polyline points="296.33,609.0 330.33,609.0" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="333.33" y="572" width="253.33" height="74" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="460.0" y="601.93" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">창 해제</text>
+  <text x="460.0" y="629.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">destroy() · collect()</text>
+  <polyline points="589.67,609.0 623.67,609.0" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="626.67" y="572" width="253.33" height="74" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="753.33" y="601.93" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">출력과 watch 해제</text>
+  <text x="753.33" y="629.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">리소스 해제 · 설정 저장</text>
+  <polyline points="38,662 882,662" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="460" y="699.27" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">창과 캔버스를 먼저 정리합니다. 출력 장치와 GUI watch는 그동안 살아 있어야 합니다.</text>
+  </g>
+</svg>

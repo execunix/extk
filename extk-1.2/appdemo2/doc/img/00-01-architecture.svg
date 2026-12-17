@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="626" viewBox="0 0 920 626" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">입력 한 번이 화면에 반영되는 과정</title>
+  <desc id="desc">위젯의 상태가 바뀌면 앱이 damage()로 갱신을 요청하고, 다음 flush()에서 결과를 표시합니다.</desc>
+  <defs><marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="1" y="1" width="918" height="624" rx="15" fill="#fff" stroke="#D2E0EC" stroke-width="2"/>
+  <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+  <text x="82" y="51.04" font-size="14.4" font-weight="700" fill="white" text-anchor="middle">00 · 01</text>
+  <text x="144" y="52.61" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">입력 한 번이 화면에 반영되는 과정</text>
+  <polyline points="38,88 882,88" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="40" y="118" width="258" height="76" rx="10" fill="#FFF1DA" stroke="#EDB56F" stroke-width="1.5"/>
+  <text x="169.0" y="148.83" font-size="16.8" font-weight="700" fill="#904207" text-anchor="middle">Linux 입력</text>
+  <text x="169.0" y="176.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">X11 · evdev</text>
+  <rect x="331" y="118" width="258" height="76" rx="10" fill="#FFF1DA" stroke="#EDB56F" stroke-width="1.5"/>
+  <text x="460.0" y="148.83" font-size="16.8" font-weight="700" fill="#904207" text-anchor="middle">자동화 명령</text>
+  <text x="460.0" y="176.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">FIFO · 파이프 · stdin</text>
+  <rect x="622" y="118" width="258" height="76" rx="10" fill="#FFF1DA" stroke="#EDB56F" stroke-width="1.5"/>
+  <text x="751.0" y="148.83" font-size="16.8" font-weight="700" fill="#904207" text-anchor="middle">Windows 입력</text>
+  <text x="751.0" y="176.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">키보드 · 마우스</text>
+  <polyline points="169,194 169,232" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <polyline points="460,194 460,232" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <polyline points="751,194 751,232" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="40" y="234" width="258" height="76" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="169.0" y="264.93" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">WatchApp</text>
+  <text x="169.0" y="292.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">입력 이벤트 변환</text>
+  <rect x="331" y="234" width="258" height="76" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="460.0" y="264.93" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">WatchApp</text>
+  <text x="460.0" y="292.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">한 줄씩 명령 실행</text>
+  <rect x="622" y="234" width="258" height="76" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="751.0" y="264.93" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">Win32</text>
+  <text x="751.0" y="292.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">창 메시지</text>
+  <polyline points="169,310 169,333.0" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="460,310 460,333.0" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="751,310 751,333.0" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="169,333.0 751,333.0" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="460,333.0 460,354" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="40" y="356" width="840" height="68" rx="8" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="60" y="395.6" font-size="16" font-weight="700" fill="#174998" text-anchor="start">ExWatch · DefWndProc</text>
+  <polyline points="317,369 317,411" fill="none" stroke="#8DB2EB" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="337" y="395.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="start">필터 → 기본 처리 → 핸들러 순으로 진행하며 Ex_Break에서 멈춥니다.</text>
+  <polyline points="460,424 460,443 166,443 166,461" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="40.0" y="463" width="253.33" height="78" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="166.67" y="494.93" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">위젯 콜백</text>
+  <text x="166.67" y="522.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">상태 변경 · damage()</text>
+  <polyline points="296.33,502.0 330.33,502.0" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="333.33" y="463" width="253.33" height="78" rx="10" fill="#F2EDFF" stroke="#B4A0DE" stroke-width="1.5"/>
+  <text x="460.0" y="494.93" font-size="16.8" font-weight="700" fill="#5D369B" text-anchor="middle">ExRender · ExCairo</text>
+  <text x="460.0" y="522.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">가시 영역 그리기</text>
+  <polyline points="589.67,502.0 623.67,502.0" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="626.67" y="463" width="253.33" height="78" rx="10" fill="#F2EDFF" stroke="#B4A0DE" stroke-width="1.5"/>
+  <text x="753.33" y="494.93" font-size="16.8" font-weight="700" fill="#5D369B" text-anchor="middle">화면 출력</text>
+  <text x="753.33" y="522.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">X11 · fb0 · GDI</text>
+  <polyline points="38,558 882,558" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="460" y="595.27" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">위젯의 상태가 바뀌면 앱이 damage()로 갱신을 요청하고, 다음 flush()에서 결과를 표시합니다.</text>
+  </g>
+</svg>

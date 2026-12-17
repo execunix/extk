@@ -1,82 +1,228 @@
 # 위젯 이벤트와 포커스
 
-포인터 입력은 창 필터를 거쳐 libex2의 입력 처리기로 간다. 입력 처리기는 좌표로 위젯을 고르고 `Ex_CbActivate`에 등록된 리스너에 단계별 콜백을 전달한다. 버튼은 `Ex_Selectable`, `Ex_AutoHighlight`, `Ex_FocusRender`를 설정해 입력 대상이 되며, 가리키거나 포커스를 옮길 때 화면에 상태를 표시한다. [메시지 디스패치](../../libex2/exwproc.cpp#L444) · [버튼 초기화](../src/view/wgtbutton.cpp#L68)
+위젯 페이지에서 `+`를 짧게 누르면 카운터가 40에서 41로 바뀝니다.
+길게 누르면 누르는 동안에도 값이 올라갑니다.
+같은 버튼을 키보드로 실행하거나 `widget PageWidgets/btn_inc` 명령으로 실행해도 숫자가 바뀝니다.
+세 경로가 공유하는 지점은 **버튼에 등록한 리스너**입니다.
 
-## 누름, 자동 반복, 클릭
+이 장에서는 리스너가 어떤 입력 단계에서 호출되는지, 어떤 위젯이 입력을 받는지, 드래그 중에 그 대상이 어떻게 유지되는지 살펴봅니다.
+마지막에는 같은 화면을 좌표와 이름으로 각각 조작해 차이를 확인합니다.
 
-```mermaid
-sequenceDiagram
-    participant Input as 포인터 메시지
-    participant Window as ExWindow 입력 처리
-    participant Listener as 위젯 리스너
-    Input->>Window: WM_LBUTTONDOWN
-    Window->>Window: getSelectable로 대상 결정
-    Window->>Listener: Ex_CbButPress
-    opt 입력 대상을 계속 누르는 동안
-        Window->>Listener: Ex_CbButRepeat와 반복 횟수
-    end
-    Input->>Window: WM_LBUTTONUP
-    Window->>Listener: Ex_CbButRelease
-    opt 같은 위젯에서 눌렀다 놓음
-        Window->>Listener: Ex_CbActivate
-    end
+## 1. 리스너 등록과 호출 단계 구분하기
+
+[위젯 페이지 초기화](../src/view/wgtpages.cpp#L380)에서 감소 버튼과 증가 버튼은 하나의 함수를 공유합니다.
+
+```cpp
+btn_dec.addListener(this, &WgtPageWidgets::onActivate, Ex_CbActivate);
+btn_inc.addListener(this, &WgtPageWidgets::onActivate, Ex_CbActivate);
 ```
 
-리스너 등록 키는 `Ex_CbActivate`다. 콜백 안에서는 `cbinfo->type`을 확인해 누름, 놓기, 이동, 반복, 최종 실행을 구분한다. libex2는 누름을 처리한 위젯에서 반복 타이머를 시작한다. 타이머는 누름 대상과 포인터 진입 대상이 유지되면 `Ex_CbButRepeat`를 보내며 `subtype`에 누적 횟수를 담는다. 놓기 메시지는 타이머를 정지시킨 뒤 같은 위젯에서 놓았을 때 최종 활성화를 보낸다. [누름 처리](../../libex2/exwproc.cpp#L161) · [반복 콜백](../../libex2/exwindow.cpp#L447) · [놓기 처리](../../libex2/exwproc.cpp#L233)
+마지막 인자 `Ex_CbActivate`는 libex2가 어떤 리스너 목록을 찾을지 정합니다.
+호출된 함수 안에서는 `widget`이 **어느 버튼인지**, `cbinfo->type`이 **어떤 단계인지** 알려 줍니다.
+같은 이름인 `Ex_CbActivate`가 `type`에 들어오면 그때가 최종 활성화입니다.
 
-위젯 페이지의 `−`와 `+`는 최종 클릭과 반복 콜백에서 카운터를 바꾼다. 목록 스크롤 버튼은 `subtype`이 0인 최종 클릭과 각각의 반복 콜백을 한 줄 이동으로 처리한다. 좌표가 필요한 리스너는 실제 누름, 이동, 놓기 메시지의 `exmsg->pt`를 읽는다. 반복 콜백에서는 타입과 반복 횟수로 처리한다. [카운터와 버튼 처리](../src/view/wgtpages.cpp#L206) · [목록 반복 처리](../src/view/wgtlist.cpp#L376) · [콜백 인자 설명](../src/view/wgtbutton.h#L19)
+![버튼 안에서 누르고 유지한 뒤 놓는 시간축. 누름 후 기본 250ms에 첫 반복이 시작되고 100ms 간격으로 반복되며 놓기 뒤 조건에 따라 활성화됩니다.](img/03-01-button.svg)
 
-## 표시 크기와 터치 영역
+그림처럼 480ms 동안 누르면 기본 주기에서 250ms, 350ms, 450ms에 세 번 반복됩니다.
+같은 버튼 위에서 놓으면 놓기와 최종 활성화가 이어집니다.
 
-libex2의 `getSelectable()`은 보이는 자식을 앞쪽부터 순회한다. `Ex_Selectable` 또는 `Ex_AutoHighlight`를 가진 위젯에서 `isSelectable()`을 확인하고 차단된 경로의 입력을 막는다. 기본 판정은 보이는 배치 영역인 `extent`에 `setSelect(ExBox)`의 네 방향 여백을 더한 사각형을 사용한다. [대상 탐색](../../libex2/exwidget.cpp#L709) · [터치 영역 판정](../../libex2/exwidget.h#L340)
+창 필터를 통과한 포인터 메시지는 [ProcWndEvent()](../../libex2/exwproc.cpp#L133)에서 처리합니다.
+짧은 클릭에서도 진입, 누름, 놓기, 최종 활성화가 차례로 발생할 수 있습니다.
+버튼의 값을 바꾸는 코드 앞에서 필요한 단계를 먼저 고르세요.
 
-```mermaid
-flowchart LR
-    Layout["작은 버튼과 배치 영역"] --> Paint["calcRect로 버튼 그리기"]
-    Layout --> Hit["extent에 setSelect 여백 적용"]
-    Hit --> Click["점선 안에서 누르고 놓기"]
-    Click --> Activate["Ex_CbActivate에서 입력 횟수 증가"]
+| 콜백의 `type` | 발생 조건 | 리스너가 할 일 |
+| --- | --- | --- |
+| `Ex_CbPtrEnter`, `Ex_CbPtrLeave` | 포인터가 가리키는 위젯이 달라집니다. | 진입과 이탈에 따른 표시를 바꿉니다. |
+| `Ex_CbButPress` | 누른 좌표에서 대상이 선택됩니다. | 드래그 시작 좌표를 저장하거나 캡처를 시작합니다. |
+| `Ex_CbPtrMove` | 포인터가 이동하고 대상이 정해집니다. | 캡처 여부를 확인하고 이동량을 계산합니다. |
+| `Ex_CbButRepeat` | 타이머가 만료되고 누른 위젯과 진입 위젯이 같습니다. | `subtype`의 반복 횟수와 위젯 상태를 사용합니다. |
+| `Ex_CbButRelease` | 누른 대상이 남아 있는 상태에서 버튼을 놓습니다. | 이동을 마무리하고 캡처를 해제합니다. |
+| `Ex_CbActivate` | 놓은 지점의 대상이 처음 누른 위젯과 같고 누름이 취소되지 않았습니다. 키보드와 이름 명령도 이 단계를 호출합니다. | 클릭 동작을 실행합니다. |
+
+### 길게 누르면 값이 몇 번 바뀔까요?
+
+[누름 처리기](../../libex2/exwproc.cpp#L161)는 누름 콜백에서 대상이 유지되면 반복 타이머를 시작합니다.
+[기본 지연 시간](../../libex2/exapp.cpp#L11)은 첫 반복까지 250ms, 이후 100ms입니다.
+실제 호출 시점은 다른 메시지 처리와 그리기에 걸리는 시간에 따라 달라집니다.
+
+[반복 콜백](../../libex2/exwindow.cpp#L447)은 `subtype`에 1부터 시작하는 반복 횟수를 넣습니다.
+[놓기 처리기](../../libex2/exwproc.cpp#L233)는 타이머를 멈추고 누른 위젯에 놓기를 전달한 뒤, 놓은 좌표에서 대상을 다시 찾습니다.
+최종 활성화까지 이어지면 그동안의 반복 횟수가 `subtype`에 들어갑니다.
+
+| 예제 | 반복 콜백마다 | 같은 버튼 안에서 놓아 최종 활성화될 때 | 반복이 3회였다면 |
+| --- | --- | --- | --- |
+| 카운터 `+` | 1 증가 | 1 증가 | 40 → 44 |
+| 리스트뷰의 아래쪽 스크롤 버튼 | 1행 이동 | `subtype == 0`일 때만 1행 이동 | 3행 이동 |
+| 토글 버튼 | 무시 | 한 번 전환 | 한 번 전환 |
+
+위 예는 값이나 스크롤이 상한에 도달하지 않고, 아래 버튼을 끌지 않은 경우입니다.
+[카운터 처리](../src/view/wgtpages.cpp#L206)와 [리스트뷰 스크롤 버튼 처리](../src/view/wgtlist.cpp#L376)를 비교해 보세요.
+리스트뷰에서는 다음 조건으로 자동 반복이 끝난 뒤 한 행을 더 이동하는 일을 막습니다.
+
+```cpp
+const bool step = (((cbinfo->type == Ex_CbActivate) && (cbinfo->subtype == 0U)) ||
+                   (cbinfo->type == Ex_CbButRepeat));
 ```
 
-**위젯 → 터치 영역**의 버튼은 28×22픽셀이고, 좌우 22픽셀과 상하 10픽셀을 입력 여백으로 둔다. 카드에는 그 범위를 점선으로 표시한다. 작은 버튼 바깥의 점선 안쪽에서 눌렀다 놓으면 입력 횟수가 증가한다. `widget PageWidgets/hit_target` 명령은 이름 경로로 대상을 찾아 같은 활성화 콜백을 호출한다. [버튼 배치](../src/view/wgtpages.cpp#L163) · [판정 범위 그리기](../src/view/wgtpages.cpp#L96) · [터치 여백 설정](../src/view/wgtpages.cpp#L377) · [명령 활성화](../src/widgetcommand.cpp#L188)
+### 반복 콜백에서 메시지의 수명 지키기
 
-## 드래그와 포인터 캡처
+**`Ex_CbButRepeat`에서는 `cbinfo->exmsg`를 역참조하지 마세요.** 좌표가 필요하면 실제 누름이나 이동 콜백에서 `ExPoint` 값을 복사해 두세요.
+반복 시점에는 `type`, `subtype`과 저장해 둔 값으로 처리할 수 있습니다.
 
-```mermaid
-flowchart TD
-    Press["Ex_CbButPress에서 시작 위치 저장"] --> Capture["setCapture로 드래그 대상 유지"]
-    Capture --> Move["Ex_CbPtrMove로 이동량 반영"]
-    Move --> End["Ex_CbButRelease에서 캡처 해제"]
-    Capture --> Cancel["취소 또는 화면 전환에서 캡처 정리"]
+[DefWndProc()](../../libex2/exwproc.cpp#L412)가 창에 저장하는 메시지 주소는 해당 메시지를 처리하는 동안만 유효합니다.
+[GUI 루프](../../libex2/exwatch.cpp#L463)는 `dispatch()`가 반환한 뒤 타이머를 호출합니다.
+[onRepeatBut()](../../libex2/exwindow.cpp#L451)가 이전 주소를 콜백으로 넘길 수 있으므로 포인터가 널인지 확인하는 것만으로 수명을 판단할 수 없습니다.
+
+> **현재 예제의 제약**
+>
+> [WgtButton의 주석](../src/view/wgtbutton.h#L31)은 이 제약을 설명하지만, [버튼 리스너](../src/view/wgtpages.cpp#L208)는 타입 검사 전에 [LogViewCallback()](../src/message.cpp#L83)을 호출합니다. 콜백 추적을 켜면 반복 중 유효하지 않은 메시지 필드를 읽을 수 있습니다. 길게 누르는 실습은 기본 로그 설정으로 진행하고, 새 추적 코드에서는 반복 단계의 메시지 필드를 생략하세요.
+
+## 2. 화면에 그린 버튼보다 넓은 입력 영역 만들기
+
+[WgtButton::init()](../src/view/wgtbutton.cpp#L68)은 버튼에 `Ex_Selectable`, `Ex_AutoHighlight`, `Ex_FocusRender`를 지정합니다.
+포인터로 고를 때, Tab으로 찾을 때, 명령으로 포커스를 줄 때는 각각 검사하는 조건이 다릅니다.
+
+| 상태 | 포인터로 대상을 찾을 때 | 일반 화면에서 Tab으로 이동할 때 |
+| --- | --- | --- |
+| `Ex_Selectable` | 좌표가 맞으면 대상이 될 수 있습니다. | 후보에 필요한 플래그입니다. |
+| `Ex_AutoHighlight` | 이 플래그만 있어도 좌표 판정에 참여합니다. 진입·이탈 때 표시 갱신을 요청합니다. | 이 플래그만으로는 후보에 들지 않습니다. |
+| `Ex_FocusRender` | 좌표 판정에는 쓰지 않습니다. | 포커스가 바뀔 때 다시 그리도록 합니다. |
+| `Ex_Ghost` | 리스너까지 입력이 올 수 있어 동작 전에 활성 여부를 확인합니다. | 후보에서 제외합니다. |
+| `Ex_Blocked` | 적중한 위젯이나 조상이 차단되면 대상 없이 끝납니다. | 해당 분기를 건너뜁니다. |
+
+[getSelectable()](../../libex2/exwidget.cpp#L709)은 화면 앞쪽의 자식부터 탐색하며 숨긴 분기를 건너뜁니다.
+기본 [isSelectable()](../../libex2/exwidget.h#L244)은 부모 경계로 잘린 `extent`가 비어 있지 않을 때 [네 방향 여백을 적용한 사각형](../../libex2/exwidget.h#L340)을 검사합니다.
+비활성 버튼 처리는 [초기화 버튼의 isEnabled() 검사](../src/view/wgtpages.cpp#L220)를 참고하세요.
+
+![가운데 28×22 버튼과 좌우 22픽셀, 상하 10픽셀의 여백. 점선으로 둘러싼 전체 입력 영역은 72×42입니다.](img/03-02-hit-area.svg)
+
+위젯 페이지의 **터치 영역**은 [작은 버튼의 배치](../src/view/wgtpages.cpp#L163)와 [입력 여백 설정](../src/view/wgtpages.cpp#L376)을 분리합니다.
+아래에서 `ExBox`의 네 값은 왼쪽, 위, 오른쪽, 아래의 확장량입니다.
+
+```cpp
+(void)hit_target.init(this, "hit_target", "", 0);
+hit_target.setSelect(ExBox(hit_margin_x, hit_margin_y, hit_margin_x, hit_margin_y));
 ```
 
-누름과 진입 상태가 유지되는 동안 `setCapture(widget)`를 사용하면 포인터가 위젯 경계를 벗어나도 이동 콜백을 이어 받을 수 있다. 놓기 콜백은 누름을 시작한 위젯으로 전달된다. 앱은 `PTR_CANCELLED`가 표시된 놓기에서 이동 처리를 건너뛰고 캡처를 해제한다. [이동과 캡처 검사](../../libex2/exwproc.cpp#L133) · [놓기 대상](../../libex2/exwproc.cpp#L233) · [취소 메시지 생성](../src/message.cpp#L227)
+[여백 상수](../src/view/wgtpages.cpp#L57)가 가로 22, 세로 10이므로 전체 너비는 28 + 22 × 2 = 72, 높이는 22 + 10 × 2 = 42입니다.
+[점선 그리기](../src/view/wgtpages.cpp#L96)에도 같은 값을 사용합니다.
+기본 800×480 창에서 [2장의 좌표 계산법](02-widget-tree-layout.md)을 적용하면 다음과 같습니다.
 
-| 적용 위치 | 캡처 중 처리 |
-| --- | --- |
-| 팝업 제목 | 잡은 지점과 패널의 상대 위치를 유지한다. 패널을 창 안에 제한하고 `layout()`으로 버튼을 함께 옮긴다. 팝업이 전환되면 `reset()`이 캡처를 해제한다. [제목 드래그](../src/view/popupdrag.cpp#L115) · [캡처 정리](../src/view/popupdrag.cpp#L32) |
-| 정보 페이지 이미지 | 본문 안으로 이동 범위를 제한한 뒤 `setPos()`로 이미지 위젯을 옮긴다. 페이지 전환이나 팝업 열기에서 드래그를 정리한다. [이동과 정리](../src/view/wgtpages.cpp#L759) · [포인터 콜백](../src/view/wgtpages.cpp#L809) |
-| 리스트 행과 스크롤바 | 행은 세로 이동량을 행 단위 오프셋으로 바꾸고, 스크롤이 시작된 탭을 최종 행 선택에서 제외한다. 트랙과 아래 버튼은 손잡이 위치를 오프셋으로 변환한다. [행 드래그](../src/view/wgtlist.cpp#L206) · [트랙 드래그](../src/view/wgtlist.cpp#L263) · [아래 버튼 드래그](../src/view/wgtlist.cpp#L349) |
+| 사각형 | 왼쪽 위 | 포함되는 x | 포함되는 y |
+| --- | --- | --- | --- |
+| 그려진 작은 버튼 | (413, 260) | 413~440 | 260~281 |
+| 확장된 입력 영역 | (391, 250) | 391~462 | 250~291 |
 
-`WgtList`는 화면에 표시할 자식 행 7개를 보유한다. 현재 오프셋과 행 `id`로 데이터 인덱스를 계산하고, `setOffset()`에서 행과 스크롤바의 갱신을 예약한다. 선택이 바뀌면 `Ex_CbUser`에서 파생한 `WgtList::CbSelect`로 새 인덱스를 알린다. [목록 데이터 연결](../src/view/wgtlist.h#L29) · [행 갱신과 선택 알림](../src/view/wgtlist.cpp#L402) · [오프셋 갱신](../src/view/wgtlist.cpp#L472)
+[ExBox::contain()](../../libex2/exgeomet.h#L326)은 왼쪽과 위쪽 경계를 포함하고 오른쪽과 아래쪽 경계를 제외합니다.
+따라서 `(400, 270)`은 버튼 그림 바깥이면서 입력 영역 안입니다.
+이 지점에서 눌렀다 놓으면 `hit_count`가 1 증가합니다.
 
-마우스 휠은 Linux X11의 `WM_APP_LIST_WHEEL`과 Windows의 `WM_MOUSEWHEEL`로 들어온다. Windows 휠 필터는 목록의 위치와 포인터 좌표를 비교할 수 있도록 화면 좌표를 창 좌표로 바꾼다. 두 경로 모두 `WgtList::scrollWheel()`에서 포인터가 열린 목록 영역 안에 있을 때 행 오프셋을 이동한다. [X11 휠 변환](../src/watch.cpp#L272) · [Windows 휠 필터](../src/view/wndmain.cpp#L266) · [목록 영역 검사와 스크롤](../src/view/wgtlist.cpp#L485) · [특수 이벤트 처리기](08-custom-event-handler.md)
+## 3. 드래그 중에 입력 대상 유지하기
 
-## 키보드 포커스
+![위젯을 누른 시점에 캡처하고 이동량을 적용한 뒤 놓기나 취소에서 캡처를 해제하는 흐름](img/03-03-drag.svg)
 
-```mermaid
-flowchart TD
-    Key["WndMain에 도착한 WM_KEYDOWN"] --> Modal{"열린 대화상자가 있는가"}
-    Modal -->|예| Dialog["대화상자의 onKeyDown"]
-    Modal -->|아니요| Main["WndMain 키 처리"]
-    Main --> Order["Tab과 방향키로 후보 순회"]
-    Order --> Focus["giveFocus로 현재 포커스 갱신"]
-    Main --> Run["Enter 또는 Space"]
-    Run --> Activate["포커스 대상에 Ex_CbActivate 전달"]
+창은 포인터가 진입한 위젯(`getEntered()`), 누르기 시작한 위젯(`getPressed()`), 이동을 계속 받을 위젯(`getCapture()`)을 각각 보관합니다.
+[이동 처리기](../../libex2/exwproc.cpp#L133)는 캡처 대상이 표시되어 있고 누름·진입 대상과 같으면 새 좌표에서 다른 위젯을 찾는 과정을 건너뜁니다.
+이 조건이 깨지면 캡처를 풀고 기본 탐색으로 돌아갑니다.
+
+[리스트뷰 행의 누름 처리](../src/view/wgtlist.cpp#L213)에서는 행을 캡처하고 시작 위치를 기록합니다.
+
+```cpp
+ExWindow* const window = getWindow();
+if (window != nullptr) {
+    window->setCapture(widget);
+}
+drag_y = cbinfo->exmsg->pt.y;
+drag_offset = offset;
+drag_moved = false;
 ```
 
-일반 화면에서는 `enumBackToFront()`로 보이는 위젯을 순회한다. `Ex_CbEnumEnter`에서 숨김 또는 차단 노드의 분기를 `Ex_Discard`로 건너뛰고, 선택 가능한 후보를 순회 목록에 모은다. `Ex_Ghost`나 `Ex_Destroyed`가 설정된 후보도 제외한다. Linux X11과 Windows에서 Shift+Tab과 왼쪽·위 방향키는 역순으로 이동하며, Home은 현재 페이지의 메뉴 항목에 포커스를 준다. [포커스 후보 검사](../src/view/wndmain.cpp#L51) · [순회와 포커스 이동](../src/view/wndmain.cpp#L229) · [키보드 처리](../src/view/wndmain.cpp#L323) · [트리 열거](../../libex2/exwidget.cpp#L775)
+| 대상 | 이동 계산 | 놓기 또는 전환 처리 |
+| --- | --- | --- |
+| [팝업 제목](../src/view/popupdrag.cpp#L115) | 제목에서 잡은 상대 위치를 유지하고 패널을 창 안에 제한합니다. | 버튼을 놓으면 캡처를 해제합니다. 팝업을 열고 닫을 때 [reset()](../src/view/popupdrag.cpp#L32)이 누름과 진입 상태도 지웁니다. |
+| [정보 페이지 이미지](../src/view/wgtpages.cpp#L809) | 창 좌표에서 페이지 원점과 잡은 위치를 빼고 [setPos()](../src/view/wgtpages.cpp#L757)로 이동합니다. | 놓거나 [다른 페이지로 전환](../src/view/wndmain.cpp#L511)할 때 정리합니다. |
+| [리스트뷰 행](../src/view/wgtlist.cpp#L206) | 시작 y에서 현재 y를 빼고 행 높이로 나눈 값을 시작 오프셋에 더합니다. | 한 행 이상 끌었다면 같은 행 위에서 놓아도 새 선택을 만들지 않습니다. |
+| [스크롤 트랙](../src/view/wgtlist.cpp#L263) | 손잡이를 잡은 위치를 유지합니다. 빈 트랙을 누르면 손잡이 중앙을 그 지점으로 옮깁니다. | 캡처를 풀고 취소되지 않은 마지막 y 좌표가 바뀌었으면 이동량을 반영합니다. |
+| [아래 버튼](../src/view/wgtlist.cpp#L314) | 세로 이동이 4픽셀에 도달하면 반복 타이머를 끄고 손잡이 이동으로 전환합니다. | 드래그가 끝날 때 한 행을 더 이동하지 않습니다. |
 
-팝업은 열린 동안 자체 `onKeyDown()`에서 선택과 활성화를 처리한다. 예를 들어 설정 팝업은 열기 전에 포커스를 저장하고 닫을 때 이전 위젯이 여전히 보이고 사용 가능하면 포커스를 되돌린다. 창 필터의 우선순위와 대화상자 수명은 [필터와 모달 팝업](06-filters-and-modals.md)에서 설명한다. [설정 모달의 포커스 저장과 복원](../src/view/wgtsettings.cpp#L216)
+[CancelPtrEvent()](../src/message.cpp#L227)는 터치가 중단된 경우 등에 좌표 `(-1, -1)`과 `PTR_CANCELLED`가 든 놓기 메시지를 만듭니다.
+각 드래그 처리기는 취소 좌표로 이동하는 일을 건너뛰고 캡처를 정리합니다.
+[ExWindow::setCapture()](../../libex2/exwindow.h#L39)는 libex2 창 내부의 대상 포인터를 지정합니다.
+운영체제가 창 바깥의 입력도 이 창에 전달한다는 보장은 없습니다.
 
-[유형별 문서 목록](README.md) · [이전 문서 · 위젯 트리와 레이아웃](02-widget-tree-layout.md) · [다음 문서 · 그리기와 부분 갱신](04-rendering-damage.md)
+### 리스트뷰에서 행, 선택, 포커스 구분하기
+
+[WgtList](../src/view/wgtlist.h#L29)는 화면에 보이는 7개 행만 만듭니다.
+첫 데이터 인덱스가 10이면 `row_0`은 데이터 10을, `row_2`는 데이터 12를 표시합니다.
+[setOffset()](../src/view/wgtlist.cpp#L472)은 첫 인덱스를 범위 안으로 제한한 뒤 [행과 트랙의 갱신](../src/view/wgtlist.cpp#L402)을 요청합니다.
+
+[setSelect(int32)](../src/view/wgtlist.cpp#L518)는 데이터 인덱스를 선택합니다.
+선택이 바뀌면 `WgtList::CbSelect`의 `subtype`에 새 인덱스를 넣어 알립니다.
+앞 절의 `ExWidget::setSelect(ExBox)`와 이름이 같으므로 인자의 타입과 수신 객체를 함께 확인하세요.
+
+마우스 휠은 [X11의 WM_APP_LIST_WHEEL](../src/watch.cpp#L272)과 [Windows의 WM_MOUSEWHEEL](../src/view/wndmain.cpp#L266)에서 출발합니다.
+[scrollWheel()](../src/view/wgtlist.cpp#L485)은 포인터가 리스트뷰 안에 있을 때 한 눈금에 세 행씩 표시 범위를 옮기며 선택은 유지합니다.
+두 플랫폼의 좌표 변환과 이벤트 처리 위치는 [8장](08-custom-event-handler.md)에서 설명합니다.
+
+## 4. 키보드 포커스와 모달 입력 경로 읽기
+
+![창 필터에서 열린 모달을 먼저 검사하고, 일반 화면에서는 포커스 이동과 현재 대상 활성화를 구분하는 키보드 처리 경로](img/03-04-focus.svg)
+
+[WndMain::onFilter()](../src/view/wndmain.cpp#L323)는 키 입력을 받을 모달을 먼저 찾습니다.
+사용자 편집기, 사용자 리스트뷰 팝업, 설정, 리스트뷰 데모, 메시지 팝업 순서입니다.
+열린 모달이 없으면 메인 화면에서 키를 처리합니다.
+
+| 입력 | 일반 화면 | 리스트뷰 데모를 열었을 때 |
+| --- | --- | --- |
+| Tab / Shift+Tab | 포커스를 다음 / 이전 후보로 옮깁니다. | 확인과 취소 사이를 이동합니다. |
+| 좌우 방향키 | 이전 / 다음 후보로 옮깁니다. | 확인과 취소 사이를 이동합니다. |
+| 위아래 방향키 | 이전 / 다음 후보로 옮깁니다. | 데이터 선택을 이동합니다. |
+| Home | 현재 페이지의 메뉴 행으로 이동합니다. | 첫 데이터를 선택합니다. |
+| Enter / Space | 포커스 대상의 활성화 리스너를 호출합니다. | 포커스된 버튼에 따라 선택을 확정하거나 취소합니다. |
+| Esc | 임시 입력 필터를 해제합니다. 필터가 없으면 종료합니다. | 리스트뷰 팝업을 닫고 선택을 취소합니다. |
+
+일반 화면의 [moveFocus()](../src/view/wndmain.cpp#L229)는 키를 누를 때마다 [enumBackToFront()](../../libex2/exwidget.cpp#L775)로 트리를 순회합니다.
+[후보 수집 함수](../src/view/wndmain.cpp#L51)는 `Ex_CbEnumEnter`에서 숨기거나 차단한 분기를 `Ex_Discard`로 건너뛰고, 표시 중인 선택 가능 위젯을 최대 32개까지 모읍니다.
+마지막 후보에서 앞으로 이동하면 첫 후보로 돌아갑니다.
+[giveFocus()](../../libex2/exwindow.cpp#L221)는 이전 경로와 새 경로를 비교해 포커스 플래그와 콜백을 갱신합니다.
+
+[리스트뷰 데모](../src/view/wgtlistpopup.cpp#L166)에서는 확인 버튼에 포커스를 둔 채 방향키로 항목을 바꿀 수 있습니다.
+[각 행](../src/view/wgtlist.cpp#L620)은 포인터로 선택할 수 있지만 개별 키보드 포커스를 표시하지 않습니다.
+리스트뷰 팝업을 닫으면 [이전 포커스 복원 조건](../src/view/wgtlistpopup.cpp#L301)을 검사합니다.
+[설정 창](../src/view/wgtsettings.cpp#L247)에서도 같은 방식으로 포커스를 복원합니다.
+
+## 5. 실습으로 입력 경로 비교하기
+
+Linux x86-64의 X11 터미널에서 `appdemo2/`를 기준으로 실행하세요.
+실습용 디렉터리에서 기본 800×480 창을 열어 결과를 PNG로 저장합니다.
+
+```sh
+make CONF_X11=y -j"$(nproc)"
+lab=$(mktemp -d ../out/events.XXXXXX) && (
+    cd "$lab" && ../appdemo2_x11_x64.bin <<'EOF'
+click 400 270
+capture hit-once.png
+widget PageWidgets/hit_target
+widget focus PageWidgets/btn_inc
+key enter
+capture hit-twice.png
+quit
+EOF
+)
+printf '%s\n' "$lab"
+```
+
+1. `hit-once.png`에서 터치 영역의 횟수가 1이고 카운터가 40인지 확인하세요. 창 크기가 다르다면 `enum`으로 `PageWidgets`와 `hit_target`의 위치를 확인해 좌표를 다시 계산하세요.
+2. `hit-twice.png`에서는 터치 횟수가 2이고 카운터가 41입니다. 이름으로 버튼을 활성화할 때는 중앙 좌표를 채워 최종 활성화만 전달합니다. 이 명령으로는 점선 여백의 좌표 판정을 시험할 수 없습니다.
+3. `key enter`를 빼고 새 실습 디렉터리에서 다시 실행해 보세요. `widget focus`만으로는 카운터가 변하지 않습니다.
+
+| 명령 | 대상 선택 | 확인할 수 있는 동작 |
+| --- | --- | --- |
+| `click x y` | 포인터 좌표와 `getSelectable()` | 누름·놓기, 확장 영역 판정 |
+| `widget 경로` | 활성 범위 안에서 `Ex_Selectable` 검사 | 지정한 대상의 최종 활성화 |
+| `widget focus 경로` | 활성 범위 안에서 `Ex_FocusRender` 검사 | 포커스 이동 |
+| `key enter` | 창 필터에서 열린 모달 또는 일반 화면의 포커스 검사 | 해당 화면의 Enter 동작 |
+
+[합성 입력](../src/appdemo2.cpp#L261) · [이름 명령의 사용 가능 조건](../src/widgetcommand.cpp#L121) · [활성화 및 포커스 분기](../src/widgetcommand.cpp#L175) · [명령과 입력 자동화](07-command-automation.md)
+
+[이전 · 위젯 트리와 레이아웃](02-widget-tree-layout.md) · [목차](README.md) · [다음 · 그리기와 부분 갱신](04-rendering-damage.md)

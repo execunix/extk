@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="584" viewBox="0 0 920 584" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">위젯 밖으로 움직여도 이어지는 드래그</title>
+  <desc id="desc">setCapture()는 창 내부의 입력 대상을 유지합니다. 놓기와 취소 경로에서 캡처를 모두 정리해야 합니다.</desc>
+  <defs><marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="1" y="1" width="918" height="582" rx="15" fill="#fff" stroke="#D2E0EC" stroke-width="2"/>
+  <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+  <text x="82" y="51.04" font-size="14.4" font-weight="700" fill="white" text-anchor="middle">03 · 03</text>
+  <text x="144" y="52.61" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">위젯 밖으로 움직여도 이어지는 드래그</text>
+  <polyline points="38,88 882,88" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="40.0" y="120" width="253.33" height="78" rx="10" fill="#FFF1DA" stroke="#EDB56F" stroke-width="1.5"/>
+  <text x="166.67" y="151.83" font-size="16.8" font-weight="700" fill="#904207" text-anchor="middle">Ex_CbButPress</text>
+  <text x="166.67" y="179.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">시작 위치 저장</text>
+  <polyline points="296.33,159.0 330.33,159.0" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="333.33" y="120" width="253.33" height="78" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="460.0" y="151.83" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">setCapture(widget)</text>
+  <text x="460.0" y="179.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">이동을 받을 위젯 지정</text>
+  <polyline points="589.67,159.0 623.67,159.0" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="626.67" y="120" width="253.33" height="78" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="753.33" y="151.83" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">Ex_CbPtrMove</text>
+  <text x="753.33" y="179.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">이동량으로 위치 계산</text>
+  <polyline points="751,198 751,223.5" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="245,223.5 751,223.5" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="245,223.5 245,247" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <polyline points="677,223.5 677,247" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="40" y="249" width="408" height="80" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="244.0" y="281.93" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">일반 놓기</text>
+  <text x="244.0" y="309.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">Ex_CbButRelease</text>
+  <rect x="472" y="249" width="408" height="80" rx="10" fill="#FFEEF0" stroke="#E2A1AA" stroke-width="1.5"/>
+  <text x="676.0" y="281.93" font-size="16.8" font-weight="700" fill="#9E2F38" text-anchor="middle">터치 취소</text>
+  <text x="676.0" y="309.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">Ex_CbButRelease · PTR_CANCELLED</text>
+  <polyline points="244,329 244,365" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <polyline points="676,329 676,365" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="40" y="367" width="408" height="59" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="244.0" y="402.1" font-size="16" font-weight="700" fill="#006553" text-anchor="middle">마지막 좌표로 위치 갱신</text>
+  <rect x="472" y="367" width="408" height="59" rx="10" fill="#FFEEF0" stroke="#E2A1AA" stroke-width="1.5"/>
+  <text x="676.0" y="402.1" font-size="16" font-weight="700" fill="#9E2F38" text-anchor="middle">취소 좌표를 이동 계산에서 제외</text>
+  <polyline points="244,426 244,442.5" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="676,426 676,442.5" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="244,442.5 676,442.5" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="460,442.5 460,457" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="200" y="459" width="520" height="43" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="460.0" y="485.77" font-size="15.2" font-weight="700" fill="#174998" text-anchor="middle">setCapture(nullptr)  ·  캡처 해제</text>
+  <polyline points="38,516 882,516" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="460" y="553.27" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">setCapture()는 창 내부의 입력 대상을 유지합니다. 놓기와 취소 경로에서 캡처를 모두 정리해야 합니다.</text>
+  </g>
+</svg>

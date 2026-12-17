@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="620" viewBox="0 0 920 620" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">사용자 리스트뷰 위에 편집기가 열릴 때의 모달 스택</title>
+  <desc id="desc">편집기의 askModal()이 유효한 이전 포커스를 복원한 뒤 사용자 리스트뷰로 돌아갑니다.</desc>
+  <defs><marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="1" y="1" width="918" height="618" rx="15" fill="#fff" stroke="#D2E0EC" stroke-width="2"/>
+  <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+  <text x="82" y="51.04" font-size="14.4" font-weight="700" fill="white" text-anchor="middle">06 · 02</text>
+  <text x="144" y="52.61" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">사용자 리스트뷰 위에 편집기가 열릴 때의 모달 스택</text>
+  <polyline points="38,88 882,88" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="167" y="135.83" font-size="16.8" font-weight="700" fill="#172E48" text-anchor="middle">리스트뷰 열기</text>
+  <text x="167" y="172.04" font-size="14.4" font-weight="400" fill="#445B72" text-anchor="middle">리스트뷰 프레임 또는 추가 버튼</text>
+  <rect x="41" y="391" width="252" height="74" rx="10" fill="#F1F5F9" stroke="#B3C4D6" stroke-width="1.5"/>
+  <text x="167.0" y="420.93" font-size="16.8" font-weight="700" fill="#334D65" text-anchor="middle">메인 루프</text>
+  <text x="167.0" y="448.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">결과를 기다리는 중</text>
+  <rect x="41" y="300" width="252" height="74" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="167.0" y="329.93" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">사용자 리스트뷰</text>
+  <text x="167.0" y="357.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">현재 입력 대상</text>
+  <polyline points="296,337 329,337" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <text x="459" y="135.83" font-size="16.8" font-weight="700" fill="#172E48" text-anchor="middle">추가 또는 편집</text>
+  <text x="459" y="172.04" font-size="14.4" font-weight="400" fill="#445B72" text-anchor="middle">이름 필드에 포커스</text>
+  <rect x="333" y="391" width="252" height="74" rx="10" fill="#F1F5F9" stroke="#B3C4D6" stroke-width="1.5"/>
+  <text x="459.0" y="420.93" font-size="16.8" font-weight="700" fill="#334D65" text-anchor="middle">메인 루프</text>
+  <text x="459.0" y="448.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">결과를 기다리는 중</text>
+  <rect x="333" y="300" width="252" height="74" rx="10" fill="#F1F5F9" stroke="#B3C4D6" stroke-width="1.5"/>
+  <text x="459.0" y="329.93" font-size="16.8" font-weight="700" fill="#334D65" text-anchor="middle">사용자 리스트뷰</text>
+  <text x="459.0" y="357.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">결과를 기다리는 중</text>
+  <rect x="333" y="209" width="252" height="74" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="459.0" y="238.83" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">사용자 편집기</text>
+  <text x="459.0" y="266.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">현재 입력 대상</text>
+  <polyline points="588,337 621,337" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <text x="751" y="135.83" font-size="16.8" font-weight="700" fill="#172E48" text-anchor="middle">편집기 닫기</text>
+  <text x="751" y="172.04" font-size="14.4" font-weight="400" fill="#445B72" text-anchor="middle">리스트뷰로 복귀</text>
+  <rect x="625" y="391" width="252" height="74" rx="10" fill="#F1F5F9" stroke="#B3C4D6" stroke-width="1.5"/>
+  <text x="751.0" y="420.93" font-size="16.8" font-weight="700" fill="#334D65" text-anchor="middle">메인 루프</text>
+  <text x="751.0" y="448.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">결과를 기다리는 중</text>
+  <rect x="625" y="300" width="252" height="74" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="751.0" y="329.93" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">사용자 리스트뷰</text>
+  <text x="751.0" y="357.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">현재 입력 대상</text>
+  <rect x="40" y="486" width="840" height="45" rx="8" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="60" y="514.1" font-size="16" font-weight="700" fill="#174998" text-anchor="start">같은 GUI watch</text>
+  <polyline points="260,499 260,518" fill="none" stroke="#8DB2EB" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="280" y="513.77" font-size="15.2" font-weight="400" fill="#172E48" text-anchor="start">중첩한 루프에서도 타이머와 그리기, 명령 입력을 처리합니다.</text>
+  <polyline points="38,552 882,552" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="460" y="589.27" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">편집기의 askModal()이 유효한 이전 포커스를 복원한 뒤 사용자 리스트뷰로 돌아갑니다.</text>
+  </g>
+</svg>

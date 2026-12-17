@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="624" viewBox="0 0 920 624" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">파일 이름과 캡처 요청을 함께 관리하는 방법</title>
+  <desc id="desc">저장하는 대상은 창의 Cairo 캔버스입니다. fb0의 화면 회전은 PNG에 적용되지 않습니다.</desc>
+  <defs><marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="1" y="1" width="918" height="622" rx="15" fill="#fff" stroke="#D2E0EC" stroke-width="2"/>
+  <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+  <text x="82" y="51.04" font-size="14.4" font-weight="700" fill="white" text-anchor="middle">07 · 03</text>
+  <text x="144" y="52.61" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">파일 이름과 캡처 요청을 함께 관리하는 방법</text>
+  <polyline points="38,88 882,88" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="40" y="116" width="409" height="78" rx="10" fill="#FFF1DA" stroke="#EDB56F" stroke-width="1.5"/>
+  <text x="244.5" y="147.83" font-size="16.8" font-weight="700" fill="#904207" text-anchor="middle">capture settings view.png</text>
+  <text x="244.5" y="175.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">첫 공백 뒤의 경로를 한 인자로 처리</text>
+  <rect x="488" y="116" width="392" height="78" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="684.0" y="147.83" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">queueCapture()</text>
+  <text x="684.0" y="175.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">capturePaths 끝에 경로 추가</text>
+  <polyline points="449,155 486,155" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <polyline points="684,194 684,236" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="488" y="238" width="392" height="78" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="684.0" y="269.93" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">WM_APP_CAPTURE</text>
+  <text x="684.0" y="297.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">메시지 큐에 요청을 발행</text>
+  <rect x="40" y="238" width="409" height="78" rx="10" fill="#FFEEF0" stroke="#E2A1AA" stroke-width="1.5"/>
+  <text x="244.5" y="269.93" font-size="16.8" font-weight="700" fill="#9E2F38" text-anchor="middle">발행 실패</text>
+  <text x="244.5" y="297.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">방금 추가한 경로를 pop_back()으로 제거</text>
+  <polyline points="488,277 451,277" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <polyline points="684,316 684,355" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="40" y="357" width="840" height="68" rx="8" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="60" y="396.6" font-size="16" font-weight="700" fill="#006553" text-anchor="start">WndMain::onHandler()</text>
+  <polyline points="319,370 319,412" fill="none" stroke="#75BFAD" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="339" y="396.27" font-size="15.2" font-weight="400" fill="#172E48" text-anchor="start">요청 순서대로 맨 앞의 파일 경로를 꺼냅니다.</text>
+  <polyline points="460,425 460,445 166,445 166,464" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="40.0" y="466" width="253.33" height="78" rx="10" fill="#F1F5F9" stroke="#B3C4D6" stroke-width="1.5"/>
+  <text x="166.67" y="497.93" font-size="16.8" font-weight="700" fill="#334D65" text-anchor="middle">새 파일 열기</text>
+  <text x="166.67" y="525.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">같은 이름이 있으면 실패</text>
+  <polyline points="296.33,505.0 330.33,505.0" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="333.33" y="466" width="253.33" height="78" rx="10" fill="#F2EDFF" stroke="#B4A0DE" stroke-width="1.5"/>
+  <text x="460.0" y="497.93" font-size="16.8" font-weight="700" fill="#5D369B" text-anchor="middle">window.flush()</text>
+  <text x="460.0" y="525.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">대기 중인 그리기 반영</text>
+  <polyline points="589.67,505.0 623.67,505.0" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="626.67" y="466" width="253.33" height="78" rx="10" fill="#F2EDFF" stroke="#B4A0DE" stroke-width="1.5"/>
+  <text x="753.33" y="497.93" font-size="16.8" font-weight="700" fill="#5D369B" text-anchor="middle">PNG 기록</text>
+  <text x="753.33" y="525.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">파일을 닫고 결과 확인</text>
+  <polyline points="38,556 882,556" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="460" y="593.27" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">저장하는 대상은 창의 Cairo 캔버스입니다. fb0의 화면 회전은 PNG에 적용되지 않습니다.</text>
+  </g>
+</svg>
