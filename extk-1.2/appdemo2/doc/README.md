@@ -21,6 +21,7 @@
 | 06 | [메시지 필터와 모달 팝업](06-filters-and-modals.md) | 버튼 누름을 가로채고, 사용자 편집기와 사용자 리스트뷰에서 각각 저장한 결과를 비교합니다. | `addFilter()`, `removeFilter()`, `addHandler()`, `ExModalBlock()` |
 | 07 | [명령과 입력 자동화](07-command-automation.md) | 위젯 이름으로 설정을 바꾸고 화면을 캡처합니다. Linux에서는 입력을 녹화하고 재생합니다. | `WatchApp`, `HandleWidgetCommand()`, `capturePng()` |
 | 08 | [특수 이벤트 처리기](08-custom-event-handler.md) | 휠 한 눈금으로 리스트뷰의 첫 행이 01에서 04로 바뀌어도 선택 항목이 유지되는 이유를 확인합니다. | `on_x11()`, `onWindowsWheel()`, `scrollWheel()`, `on_ev2dev()` |
+| 09 | [동작 검증과 성능 분석](09-behavior-and-performance.md) | 창 너비에 따라 클릭 대상이 바뀌는 경계를 찾고 로봇 재생 속도별 전송 횟수와 CPU 사용률을 비교합니다. | `dp cbtrk`, `dp fps`, `onFlush()`, `XPutImage()` |
 
 **리스트뷰**는 항목을 행으로 표시하고 선택과 스크롤을 처리하는 위젯입니다.
 F4로 여는 **리스트뷰 데모**와 `user` 명령으로 여는 **사용자 리스트뷰**는 모두 [`WgtList`](../src/view/wgtlist.h#L32)로 구현합니다.

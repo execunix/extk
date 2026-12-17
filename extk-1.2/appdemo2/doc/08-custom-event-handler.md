@@ -288,4 +288,4 @@ Windows에서 합성 Tab과 Space는 별도 메시지로 보내므로 실제 키
 새 처리기를 추가했다면 **입력 좌표의 기준**, **메시지에 담는 값**, **처리 후 반환할 플래그**를 함께 확인하세요.
 화면이 움직이지 않은 경우에도 이벤트가 정상적으로 소비됐는지는 반환값과 로그에서 구분할 수 있습니다.
 
-[이전 · 명령과 입력 자동화](07-command-automation.md) · [목차](README.md) · [appdemo2 실행 안내](../README.md)
+[이전 · 명령과 입력 자동화](07-command-automation.md) · [목차](README.md) · [다음 · 동작 검증과 성능 분석](09-behavior-and-performance.md)
