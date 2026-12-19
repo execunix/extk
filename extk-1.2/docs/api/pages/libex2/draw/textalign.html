@@ -1,0 +1,74 @@
+<p>문자열의 위치와 크기를 계산합니다.</p>
+
+<h2>Synopsis</h2>
+<pre><code>#include "ex.h"
+
+Point ExCairo::text_align(const char* utf8, const Rect&amp; r, uint32 align = 0U);
+static Point ExCairo::text_align(const cr_font_extents_t&amp; fe,
+                                 const cr_text_extents_t&amp; te,
+                                 const Rect&amp; r, uint32 align = 0U);
+static void ExCairo::text_extent(cr_t* cr, cr_font_face_t* crf, float64 size,
+                                 const char* utf8, cr_text_extents_t* te);</code></pre>
+
+<h2>Arguments</h2>
+<dl>
+<dt><code>utf8</code></dt>
+<dd><p>UTF-8 문자열입니다.</p>
+</dd>
+<dt><code>r</code></dt>
+<dd><p>글자를 배치할 사각형입니다.</p>
+</dd>
+<dt><code>align</code></dt>
+<dd><p>정렬 값입니다. <a href="?p=libex2/draw/showtext">ExCairo::show_text()</a>를 참고하세요.</p>
+</dd>
+<dt><code>fe, te</code></dt>
+<dd><p>글꼴과 문자열의 크기 정보입니다.</p>
+</dd>
+<dt><code>cr</code></dt>
+<dd><p>크기를 재는 데 사용할 cairo 컨텍스트입니다.</p>
+</dd>
+<dt><code>crf, size</code></dt>
+<dd><p>글꼴과 크기입니다.</p>
+</dd>
+<dt><code>te (text_extent)</code></dt>
+<dd><p>결과를 받을 구조체입니다.</p>
+</dd>
+</dl>
+
+<h2>Library</h2>
+<p>libex2</p>
+
+<h2>Description</h2>
+<p><code>text_align()</code>은 사각형 안에 정렬했을 때의 기준선 시작점을 구합니다. <code>text_extent()</code>는 그리지 않고 문자열의 크기만 잽니다.</p>
+
+<h2>Returns</h2>
+<ul>
+<li><code>text_align()</code>: 기준선 시작점입니다.</li>
+<li><code>text_extent()</code>: 없습니다. 결과는 <code>te</code>에 들어갑니다.</li>
+</ul>
+
+<h2>Examples</h2>
+<pre><code>// 문자열 길이에 맞는 버튼 너비를 구합니다.
+int32 fitWidth(ExWindow* wnd, cr_font_face_t* font, float64 size, const char* text) {
+    cr_text_extents_t te;
+    cr_t* cr = wnd-&gt;canvas-&gt;cr;
+    cr_save(cr);
+    ExCairo::text_extent(cr, font, size, text, &amp;te);
+    cr_restore(cr);
+    return static_cast&lt;int32&gt;(ceil(te.width)) + 24;     // 좌우 여백 12픽셀씩
+}</code></pre>
+
+<h2>Classification</h2>
+<table>
+<tr><th>헤더</th><td><code>excairo.h</code> (<code>ex.h</code>에 포함)</td></tr>
+<tr><th>플랫폼</th><td>Linux, Windows</td></tr>
+<tr><th>호출 스레드</th><td>GUI 스레드. 다른 스레드에서는 <code>exWatchDisp</code>를 <code>enter()</code>로 잠근 뒤 호출하세요.</td></tr>
+</table>
+
+<h2>Caveats</h2>
+<ul>
+<li><code>text_extent()</code>는 넘긴 컨텍스트의 글꼴을 바꿉니다. 예제처럼 상태를 저장하고 되돌리세요.</li>
+</ul>
+
+<h2>See also</h2>
+<p><a href="?p=libex2/draw/showtext">ExCairo::show_text()</a>, <a href="?p=libex2/draw/setfont">ExCairo::set_font(), ExCairo::Face</a></p>

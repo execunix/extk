@@ -1,0 +1,73 @@
+<p>여러 사각형으로 된 영역을 계산합니다.</p>
+
+<h2>Synopsis</h2>
+<pre><code>#include "ex.h"
+
+explicit ExRegion::ExRegion();
+explicit ExRegion::ExRegion(const ExBox&amp; box);
+
+void ExRegion::combine(const ExRegion&amp; srcrgn);
+void ExRegion::combine(const ExBox&amp; box);
+void ExRegion::intersect(const ExRegion&amp; srcrgn);
+void ExRegion::intersect(const ExBox&amp; box);
+void ExRegion::subtract(const ExRegion&amp; srcrgn);
+void ExRegion::subtract(const ExBox&amp; box);
+void ExRegion::x_or(const ExRegion&amp; srcrgn);</code></pre>
+
+<h2>Arguments</h2>
+<dl>
+<dt><code>srcrgn</code></dt>
+<dd><p>자신과 계산할 영역입니다.</p>
+</dd>
+<dt><code>box</code></dt>
+<dd><p>자신과 계산할 사각형입니다.</p>
+</dd>
+</dl>
+
+<h2>Library</h2>
+<p>libex2</p>
+
+<h2>Description</h2>
+<p><code>ExRegion</code>은 서로 겹치지 않는 사각형의 목록으로 임의의 영역을 나타냅니다. 결과는 자신에게 저장합니다.</p>
+<ul>
+<li><code>combine()</code>: 합집합입니다.</li>
+<li><code>intersect()</code>: 교집합입니다.</li>
+<li><code>subtract()</code>: 자신에서 인자의 영역을 뺍니다.</li>
+<li><code>x_or()</code>: 둘 중 한쪽에만 있는 영역입니다.</li>
+</ul>
+<p>사각형의 개수는 <code>n_boxes</code>, 각각의 값은 <code>boxes[i]</code>, 전체를 둘러싸는 사각형은 <code>extent</code>입니다.</p>
+
+<h2>Returns</h2>
+<p>없습니다.</p>
+
+<h2>Examples</h2>
+<pre><code>int64 areaOf(const ExRegion&amp; rgn) {
+    int64 sum = 0;
+    for (int32 i = 0; i &lt; rgn.n_boxes; i++) {
+        sum += static_cast&lt;int64&gt;(rgn.boxes[i].width()) * rgn.boxes[i].height();
+    }
+    return sum;
+}
+
+ExRegion frameOf(const ExBox&amp; outer, int32 thick) {
+    ExBox inner(outer);
+    inner.inset(thick, thick);
+    ExRegion rgn(outer);
+    rgn.subtract(inner);        // 가운데를 뺀 테두리 (사각형 4개)
+    return ExRegion(rgn);
+}</code></pre>
+
+<h2>Classification</h2>
+<table>
+<tr><th>헤더</th><td><code>exregion.h</code> (<code>ex.h</code>에 포함)</td></tr>
+<tr><th>플랫폼</th><td>Linux, Windows</td></tr>
+<tr><th>호출 스레드</th><td>모든 스레드(객체마다 한 스레드)</td></tr>
+</table>
+
+<h2>Caveats</h2>
+<ul>
+<li><code>boxes</code>와 <code>extent</code>는 읽기만 하세요.</li>
+</ul>
+
+<h2>See also</h2>
+<p><a href="?p=libex2/region/query">ExRegion::contain(), empty(), getClipRect()</a>, <a href="?p=libex2/region/boxops">ExBox::intersect(), ExBox::join()</a>, <a href="?p=libex2/widget/opaque">ExWidget::setOpaque(), ExWidget::setOpaqueRegion()</a></p>

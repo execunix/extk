@@ -1,0 +1,48 @@
+<p>Watch의 루프를 끝내도록 요청하거나 상태를 읽습니다.</p>
+
+<h2>Synopsis</h2>
+<pre><code>#include "ex.h"
+
+uint32 ExWatch::setHalt(uint32 r = Ex_Halt);
+uint32 ExWatch::getHalt() const;</code></pre>
+
+<h2>Arguments</h2>
+<dl>
+<dt><code>r</code></dt>
+<dd><p><code>Ex_Halt</code> 비트를 포함한 값입니다. 보통 기본값을 사용합니다.</p>
+</dd>
+</dl>
+
+<h2>Library</h2>
+<p>libex2</p>
+
+<h2>Description</h2>
+<p><code>setHalt()</code>는 정지 상태를 기록하고 루프를 깨웁니다. 처리 중인 콜백이 끝나면 루프가 종료됩니다. 콜백에서 <code>Ex_Halt</code>를 반환해도 같은 결과가 됩니다.</p>
+<p><code>fini()</code>와 달리 스레드가 끝날 때까지 기다리지 않습니다.</p>
+
+<h2>Returns</h2>
+<p>둘 다 현재 정지 상태 값입니다. 0이면 실행 중이며, <code>ExIsHalt()</code>로 확인할 수 있습니다.</p>
+
+<h2>Examples</h2>
+<pre><code>bool isRunning(const ExWatch&amp; watch) {
+    return !ExIsHalt(watch.getHalt());
+}
+
+void requestStop(ExWatch&amp; worker) {
+    worker.setHalt();       // 요청만 하고 바로 돌아옴
+}</code></pre>
+
+<h2>Classification</h2>
+<table>
+<tr><th>헤더</th><td><code>exwatch.h</code> (<code>ex.h</code>에 포함)</td></tr>
+<tr><th>플랫폼</th><td>Linux, Windows</td></tr>
+<tr><th>호출 스레드</th><td>모든 스레드</td></tr>
+</table>
+
+<h2>Caveats</h2>
+<ul>
+<li>정지 상태를 되돌리는 함수는 없습니다. 멈춘 Watch는 다시 사용할 수 없습니다.</li>
+</ul>
+
+<h2>See also</h2>
+<p><a href="?p=libex2/watch/fini">ExWatch::fini()</a>, <a href="?p=libex2/app/quit">ExQuitMainLoop()</a>, <a href="?p=libex2/type/retcode">콜백 반환 코드</a></p>

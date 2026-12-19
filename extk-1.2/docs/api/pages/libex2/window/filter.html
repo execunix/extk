@@ -1,0 +1,64 @@
+<p>기본 처리 전에 메시지를 받는 콜백을 관리합니다.</p>
+
+<h2>Synopsis</h2>
+<pre><code>#include "ex.h"
+
+void ExWindow::addFilter(uint32 (*f)(A*, W*, C*), A* d, const uint8 prio = 5U);
+void ExWindow::addFilter(A* d, uint32 (A::*f)(W*, C*), const uint8 prio = 5U);
+void ExWindow::addFilter(const ExCallback&amp; cb, const uint8 prio = 5U);
+void ExWindow::removeFilter(const ExCallback&amp; cb);</code></pre>
+
+<h2>Arguments</h2>
+<dl>
+<dt><code>f</code></dt>
+<dd><p>콜백 함수나 멤버 함수입니다. <code>W</code>는 <code>ExWidget</code>, <code>C</code>는 <code>ExCbInfo</code>에서 파생된 타입이어야 합니다.</p>
+</dd>
+<dt><code>d</code></dt>
+<dd><p>콜백에 전달할 데이터 또는 멤버 함수를 호출할 객체입니다.</p>
+</dd>
+<dt><code>prio</code></dt>
+<dd><p>우선순위입니다. 값이 작을수록 먼저 호출합니다. 같은 값이면 나중에 추가한 것이 먼저입니다.</p>
+</dd>
+<dt><code>cb</code></dt>
+<dd><p>미리 만든 콜백입니다. 제거할 때는 함수와 데이터가 같은 첫 번째 항목을 찾습니다.</p>
+</dd>
+</dl>
+
+<h2>Library</h2>
+<p>libex2</p>
+
+<h2>Description</h2>
+<p>메시지는 필터, 라이브러리의 기본 처리, 핸들러 순서로 전달됩니다. 필터가 <code>Ex_Break</code>를 반환하면 기본 처리와 핸들러로 넘어가지 않습니다. 특정 입력을 막거나 전역 단축키를 먼저 처리할 때 사용합니다.</p>
+<p>콜백의 <code>cbinfo-&gt;type</code>은 <code>Ex_CbFilter</code>이고 <code>cbinfo-&gt;exmsg</code>가 원본 메시지입니다.</p>
+
+<h2>Returns</h2>
+<p>없습니다.</p>
+
+<h2>Examples</h2>
+<pre><code>// 잠금 화면: 모든 포인터 입력을 막습니다.
+static uint32 blockPointer(void*, ExWindow*, ExCbInfo* cbinfo) {
+    const int32 msg = cbinfo-&gt;exmsg-&gt;message;
+    const bool pointer = (msg &gt;= WM_MOUSEFIRST) &amp;&amp; (msg &lt;= WM_MOUSELAST);
+    return pointer ? Ex_Break : Ex_Continue;
+}
+static const ExCallback gBlocker(blockPointer, (void*)nullptr);
+
+void lockInput(ExWindow* wnd)   { wnd-&gt;addFilter(gBlocker, 0U); }
+void unlockInput(ExWindow* wnd) { wnd-&gt;removeFilter(gBlocker); }</code></pre>
+
+<h2>Classification</h2>
+<table>
+<tr><th>헤더</th><td><code>exwindow.h</code> (<code>ex.h</code>에 포함)</td></tr>
+<tr><th>플랫폼</th><td>Linux, Windows</td></tr>
+<tr><th>호출 스레드</th><td>GUI 스레드. 다른 스레드에서는 <code>exWatchDisp</code>를 <code>enter()</code>로 잠근 뒤 호출하세요.</td></tr>
+</table>
+
+<h2>Caveats</h2>
+<ul>
+<li><code>cbinfo-&gt;exmsg</code>는 콜백 안에서만 유효합니다. 필요한 값은 복사해 두세요.</li>
+<li>같은 콜백을 여러 번 추가하면 추가한 횟수만큼 호출하며, <code>removeFilter()</code>는 한 번에 하나만 제거합니다.</li>
+<li>콜백 안에서 새 콜백을 추가하면 바로 뒤 순서의 기존 콜백이 이번 한 번은 호출되지 않을 수 있습니다.</li>
+</ul>
+
+<h2>See also</h2>
+<p><a href="?p=libex2/window/handler">ExWindow::addHandler(), ExWindow::removeHandler()</a>, <a href="?p=libex2/widget/addlistener">ExWidget::addListener()</a>, <a href="?p=libex2/type/retcode">콜백 반환 코드</a>, <a href="?p=libex2/type/input">입력 이벤트의 전달 순서</a></p>

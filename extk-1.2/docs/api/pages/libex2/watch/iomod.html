@@ -1,0 +1,58 @@
+<p>감시 중인 이벤트와 콜백을 바꿉니다.</p>
+
+<h2>Synopsis</h2>
+<pre><code>#include "ex.h"
+
+bool ExWatch::ioMod(uint32 (*f)(void*, const epoll_event*), void* d,
+                    const ExOsFd mux_fd, const uint32 events = EPOLLIN | EPOLLERR);
+bool ExWatch::ioMod(A* d, uint32 (A::*f)(T*),
+                    const ExOsFd mux_fd, const uint32 events = EPOLLIN | EPOLLERR);</code></pre>
+
+<h2>Arguments</h2>
+<dl>
+<dt><code>f, d</code></dt>
+<dd><p>새 콜백과 데이터입니다. 이벤트만 바꿀 때도 다시 지정해야 합니다.</p>
+</dd>
+<dt><code>mux_fd</code></dt>
+<dd><p><code>ioAdd()</code>로 등록한 디스크립터입니다.</p>
+</dd>
+<dt><code>events</code></dt>
+<dd><p>새로 감시할 이벤트입니다.</p>
+</dd>
+</dl>
+
+<h2>Library</h2>
+<p>libex2</p>
+
+<h2>Description</h2>
+<p>등록된 항목의 콜백과 이벤트를 모두 새 값으로 바꿉니다. 보낼 데이터가 있을 때만 <code>EPOLLOUT</code>을 켜는 방식으로 자주 사용합니다.</p>
+
+<h2>Returns</h2>
+<p>성공하면 <code>true</code>, 등록되지 않은 디스크립터이면 <code>false</code>입니다.</p>
+
+<h2>Examples</h2>
+<pre><code>struct Sender {
+    int32 fd;
+    ExWatch* watch;
+
+    uint32 onEvent(const epoll_event* ev) {
+        if ((ev-&gt;events &amp; EPOLLOUT) != 0U) {
+            // 남은 데이터를 보내고, 다 보냈으면 EPOLLOUT을 끕니다
+            watch-&gt;ioMod(this, &amp;Sender::onEvent, fd, EPOLLIN);
+        }
+        return Ex_Continue;
+    }
+    void requestSend() {
+        watch-&gt;ioMod(this, &amp;Sender::onEvent, fd, EPOLLIN | EPOLLOUT);
+    }
+};</code></pre>
+
+<h2>Classification</h2>
+<table>
+<tr><th>헤더</th><td><code>exwatch.h</code> (<code>ex.h</code>에 포함)</td></tr>
+<tr><th>플랫폼</th><td>Linux, Windows</td></tr>
+<tr><th>호출 스레드</th><td>모든 스레드</td></tr>
+</table>
+
+<h2>See also</h2>
+<p><a href="?p=libex2/watch/ioadd">ExWatch::ioAdd()</a>, <a href="?p=libex2/watch/iodel">ExWatch::ioDel()</a></p>

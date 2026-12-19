@@ -1,0 +1,60 @@
+<p>콜백이 호출된 이유를 나타냅니다.</p>
+
+<h2>Synopsis</h2>
+<pre><code>#include "ex.h"
+
+enum class ExCallbackType : uint32;
+const uint32 Ex_CbActivate;     // 그 밖의 Ex_Cb* 상수
+const uint32 Ex_CbUser;         // 0x100: 앱 정의 타입의 시작</code></pre>
+
+<h2>Library</h2>
+<p>libex2</p>
+
+<h2>Description</h2>
+<p>라이브러리가 호출하는 타입은 다음과 같습니다. 첫 번째 표의 타입은 <code>addListener()</code>로 등록합니다.</p>
+<table>
+<tr><th>등록할 타입</th><th>호출 시점</th></tr>
+<tr><td><code>Ex_CbActivate</code></td><td>포인터와 버튼 이벤트가 생겼을 때</td></tr>
+<tr><td><code>Ex_CbGotFocus</code>, <code>Ex_CbLostFocus</code></td><td>포커스 경로에 들어가거나 나올 때</td></tr>
+<tr><td><code>Ex_CbLayout</code></td><td><code>layout()</code>이 호출됐을 때</td></tr>
+<tr><td><code>Ex_CbDestroyed</code></td><td>위젯이 파괴될 때</td></tr>
+</table>
+<p><code>Ex_CbActivate</code> 리스너 안에서는 <code>cbinfo-&gt;type</code>이 다음 중 하나입니다.</p>
+<table>
+<tr><th><code>cbinfo-&gt;type</code></th><th>의미</th></tr>
+<tr><td><code>Ex_CbPtrEnter</code>, <code>Ex_CbPtrLeave</code></td><td>포인터가 들어오거나 나감</td></tr>
+<tr><td><code>Ex_CbPtrMove</code></td><td>위젯 위에서 포인터가 움직임</td></tr>
+<tr><td><code>Ex_CbButPress</code>, <code>Ex_CbButRelease</code></td><td>버튼을 누르거나 뗌</td></tr>
+<tr><td><code>Ex_CbButRepeat</code></td><td>버튼을 누르고 있음. <code>subtype</code>은 반복 횟수</td></tr>
+<tr><td><code>Ex_CbActivate</code></td><td>누른 위젯 위에서 버튼을 뗌(클릭). <code>subtype</code>은 그동안의 반복 횟수</td></tr>
+</table>
+<p>다음 타입은 다른 방법으로 등록한 콜백에 전달됩니다.</p>
+<table>
+<tr><th>타입</th><th>등록 방법</th></tr>
+<tr><td><code>Ex_CbFilter</code>, <code>Ex_CbHandler</code></td><td><code>ExWindow::addFilter()</code>, <code>addHandler()</code></td></tr>
+<tr><td><code>Ex_CbTimer</code></td><td><code>ExTimer::init()</code></td></tr>
+<tr><td><code>Ex_CbEnumEnter</code>, <code>Ex_CbEnumLeave</code></td><td><code>ExWidget::enumBackToFront()</code>, <code>enumFrontToBack()</code></td></tr>
+</table>
+
+<h2>Examples</h2>
+<pre><code>constexpr uint32 Ex_CbSelectionChanged = Ex_CbUser + 10U;   // 앱 정의 타입
+
+void notifySelection(ExWidget* list, int32* index) {
+    ExCbInfo cbinfo(Ex_CbSelectionChanged, 0U, nullptr, index);
+    (void)list-&gt;invokeListener(Ex_CbSelectionChanged, &amp;cbinfo);
+}</code></pre>
+
+<h2>Classification</h2>
+<table>
+<tr><th>헤더</th><td><code>extypes.h</code> (<code>ex.h</code>에 포함)</td></tr>
+<tr><th>플랫폼</th><td>Linux, Windows</td></tr>
+</table>
+
+<h2>Caveats</h2>
+<ul>
+<li><code>Ex_CbBlocked</code>, <code>Ex_CbHotkey</code>, <code>Ex_CbResize</code>, <code>Ex_CbOutBound</code>, <code>Ex_CbDND</code>, <code>Ex_CbKeyPress</code>, <code>Ex_CbKeyRepeat</code>, <code>Ex_CbKeyRelease</code>, <code>Ex_CbException</code>, <code>Ex_CbInput</code>은 상수만 있고 라이브러리가 호출하지 않습니다.</li>
+<li><code>Ex_CbRealized</code>와 <code>Ex_CbUnrealized</code>는 사용이 중단된 <code>realize()</code>에서만 호출됩니다.</li>
+</ul>
+
+<h2>See also</h2>
+<p><a href="?p=libex2/widget/addlistener">ExWidget::addListener()</a>, <a href="?p=libex2/type/input">입력 이벤트의 전달 순서</a>, <a href="?p=libex2/type/cbinfo">ExCbInfo</a></p>

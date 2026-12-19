@@ -1,0 +1,65 @@
+<p>영역을 정하고 배치 콜백을 호출합니다.</p>
+
+<h2>Synopsis</h2>
+<pre><code>#include "ex.h"
+
+uint32 ExWidget::layout(ExRect&amp; ar);</code></pre>
+
+<h2>Arguments</h2>
+<dl>
+<dt><code>ar</code></dt>
+<dd><p>위젯의 새 영역입니다. 부모 기준 좌표이며 <code>cbinfo-&gt;data</code>로 콜백에 전달합니다.</p>
+</dd>
+</dl>
+
+<h2>Library</h2>
+<p>libex2</p>
+
+<h2>Description</h2>
+<p><code>area</code>를 <code>ar</code>로 바꾼 다음 자신의 <code>Ex_CbLayout</code> 리스너를 호출합니다. 리스너에서 자식마다 <code>layout()</code>을 호출하면 트리 전체를 다시 배치할 수 있습니다. 창 크기가 바뀌면 라이브러리가 창의 <code>layout()</code>을 호출합니다.</p>
+<p>콜백 정보는 다음과 같습니다.</p>
+<ul>
+<li><code>cbinfo-&gt;type</code>: <code>Ex_CbLayout</code></li>
+<li><code>cbinfo-&gt;subtype</code>: <code>Ex_LayoutInit</code></li>
+<li><code>cbinfo-&gt;data</code>: <code>ar</code>의 주소(<code>ExRect*</code>)</li>
+</ul>
+
+<h2>Returns</h2>
+<p>항상 0입니다.</p>
+
+<h2>Examples</h2>
+<pre><code>// 자식을 세로로 나란히 배치합니다.
+static uint32 onColumnLayout(void*, ExWidget* wgt, ExCbInfo* cbinfo) {
+    const ExRect* ar = static_cast&lt;const ExRect*&gt;(cbinfo-&gt;data);
+    const int32 rowH = 40;
+    int32 y = 0;
+    for (ExWidget* c = wgt-&gt;getChildHead(); c != nullptr; c = c-&gt;getBroNext()) {
+        ExRect rc(0, y, ar-&gt;w, rowH);
+        c-&gt;layout(rc);
+        y += rowH;
+    }
+    return Ex_Continue;
+}
+
+void useColumnLayout(ExWidget* panel) {
+    panel-&gt;addListener(onColumnLayout, (void*)nullptr, Ex_CbLayout);
+    ExRect ar(panel-&gt;area);
+    panel-&gt;layout(ar);      // 첫 배치
+}</code></pre>
+
+<h2>Classification</h2>
+<table>
+<tr><th>헤더</th><td><code>exwidget.h</code> (<code>ex.h</code>에 포함)</td></tr>
+<tr><th>플랫폼</th><td>Linux, Windows</td></tr>
+<tr><th>호출 스레드</th><td>GUI 스레드. 다른 스레드에서는 <code>exWatchDisp</code>를 <code>enter()</code>로 잠근 뒤 호출하세요.</td></tr>
+</table>
+
+<h2>Caveats</h2>
+<ul>
+<li>자식에게 자동으로 전파하지 않습니다.</li>
+<li><code>Ex_LayoutDone</code>은 정의만 있고 현재 호출되지 않습니다.</li>
+<li>창의 <code>layout()</code>은 캔버스 크기를 바꾸지 않습니다. 크기를 바꿀 수 있는 창이라면 <code>canvas-&gt;resize()</code>를 함께 호출하세요.</li>
+</ul>
+
+<h2>See also</h2>
+<p><a href="?p=libex2/widget/geometry">ExWidget::setArea(), setPos(), setSize()</a>, <a href="?p=libex2/draw/canvas">ExCanvas::init(), ExCanvas::resize()</a>, <a href="?p=libex2/type/cbinfo">ExCbInfo</a></p>

@@ -1,0 +1,70 @@
+<p>Watch를 초기화하고 필요하면 스레드를 만듭니다.</p>
+
+<h2>Synopsis</h2>
+<pre><code>#include "ex.h"
+
+explicit ExWatch::ExWatch(const char* name);
+bool ExWatch::init(size_t max_iomux = 256UL, size_t stacksize = 1048576UL);
+
+ExHookProc hookStartup;     // 루프 시작 전에 호출
+ExHookProc hookProcess;     // 루프 본체 (기본값: ExWatch::process)
+ExHookProc hookCleanup;     // 루프가 끝난 뒤 호출</code></pre>
+
+<h2>Arguments</h2>
+<dl>
+<dt><code>name</code></dt>
+<dd><p>Watch 이름입니다. 문자열을 복사하지 않으므로 상수를 넘기세요.</p>
+</dd>
+<dt><code>max_iomux</code></dt>
+<dd><p>감시할 수 있는 파일 디스크립터 수입니다. 라이브러리가 쓰는 타이머와 깨우기용 2개를 포함합니다.</p>
+</dd>
+<dt><code>stacksize</code></dt>
+<dd><p>새 스레드의 스택 크기(바이트)입니다. 0이면 스레드를 만들지 않고 현재 스레드에서 사용합니다.</p>
+</dd>
+</dl>
+
+<h2>Library</h2>
+<p>libex2</p>
+
+<h2>Description</h2>
+<p>Watch는 파일 디스크립터와 타이머를 감시하고 콜백을 호출하는 이벤트 루프입니다. Linux에서는 epoll을 사용합니다.</p>
+<ul>
+<li><strong>GUI 스레드</strong>: <code>ExApp::init()</code>을 먼저 호출한 뒤 <code>init(16UL, 0UL)</code>로 초기화하고 <code>ExMainLoop()</code>를 실행합니다.</li>
+<li><strong>보조 스레드</strong>: 기본 인자로 초기화하면 새 스레드에서 루프가 시작됩니다. 통신이나 장치 입력처럼 GUI와 나눌 작업에 사용합니다.</li>
+</ul>
+<p><code>hookStartup</code>과 <code>hookCleanup</code>은 새 스레드에서 실행됩니다. <code>init()</code>을 호출하기 전에 지정하세요.</p>
+
+<h2>Returns</h2>
+<p>성공하면 <code>true</code>, 준비나 스레드 생성에 실패하면 <code>false</code>입니다.</p>
+
+<h2>Examples</h2>
+<pre><code>class DeviceWatch : public ExWatch {
+public:
+    DeviceWatch() noexcept : ExWatch("Device") {
+        hookStartup = ExHookProc(this, &amp;DeviceWatch::onStartup);
+        hookCleanup = ExHookProc(this, &amp;DeviceWatch::onCleanup);
+    }
+protected:
+    uint32 onStartup(uint32) { /* 장치 열기, ioAdd() */ return Ex_Continue; }
+    uint32 onCleanup(uint32) { /* 장치 닫기 */ return Ex_Continue; }
+};
+
+static DeviceWatch gDevice;
+
+bool startDevice() { return gDevice.init(); }
+void stopDevice()  { gDevice.fini(); }</code></pre>
+
+<h2>Classification</h2>
+<table>
+<tr><th>헤더</th><td><code>exwatch.h</code> (<code>ex.h</code>에 포함)</td></tr>
+<tr><th>플랫폼</th><td>Linux, Windows</td></tr>
+<tr><th>호출 스레드</th><td>Watch를 만든 스레드</td></tr>
+</table>
+
+<h2>Caveats</h2>
+<ul>
+<li>같은 Watch를 두 번 초기화하지 마세요. 다시 시작하려면 새 객체를 만드세요.</li>
+</ul>
+
+<h2>See also</h2>
+<p><a href="?p=libex2/watch/fini">ExWatch::fini()</a>, <a href="?p=libex2/watch/ioadd">ExWatch::ioAdd()</a>, <a href="?p=libex2/watch/enter">ExWatch::enter(), ExWatch::leave()</a>, <a href="?p=libex2/app/mainloop">ExMainLoop()</a></p>

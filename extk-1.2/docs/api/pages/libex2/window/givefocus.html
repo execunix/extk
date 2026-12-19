@@ -1,0 +1,50 @@
+<p>위젯에 포커스를 줍니다.</p>
+
+<h2>Synopsis</h2>
+<pre><code>#include "ex.h"
+
+ExWidget* ExWindow::giveFocus(ExWidget* newFocus);</code></pre>
+
+<h2>Arguments</h2>
+<dl>
+<dt><code>newFocus</code></dt>
+<dd><p>포커스를 받을 위젯입니다. <code>nullptr</code>이면 포커스를 없앱니다.</p>
+</dd>
+</dl>
+
+<h2>Library</h2>
+<p>libex2</p>
+
+<h2>Description</h2>
+<p>포커스는 최상위 창에서 대상 위젯까지의 경로 전체에 적용됩니다. 이전 경로에만 있던 위젯은 <code>Ex_Focused</code>가 꺼지고 <code>Ex_CbLostFocus</code>를, 새 경로에 추가된 위젯은 <code>Ex_Focused</code>가 켜지고 <code>Ex_CbGotFocus</code>를 받습니다. 두 경로에 함께 있는 위젯에는 알리지 않습니다.</p>
+<p>콜백의 <code>cbinfo-&gt;subtype</code>이 1이면 포커스를 직접 잃거나 얻은 위젯이고, 0이면 그 상위 위젯입니다. <code>cbinfo-&gt;data</code>는 <code>newFocus</code>입니다. <code>Ex_FocusRender</code> 플래그가 있는 위젯은 자동으로 다시 그립니다.</p>
+
+<h2>Returns</h2>
+<p>호출이 끝난 뒤 포커스를 가진 위젯입니다. 다음 경우에는 포커스를 바꾸지 않고 현재 위젯을 반환합니다.</p>
+<ul>
+<li><code>newFocus</code>에 <code>Ex_Blocked</code> 플래그가 있습니다.</li>
+<li><code>newFocus</code>가 보이지 않습니다.</li>
+<li><code>newFocus</code>가 다른 창에 속합니다.</li>
+</ul>
+
+<h2>Examples</h2>
+<pre><code>bool focusTo(ExWidget* wgt) {
+    ExWindow* wnd = wgt-&gt;getWindow();
+    return (wnd != nullptr) &amp;&amp; (wnd-&gt;giveFocus(wgt) == wgt);
+}</code></pre>
+
+<h2>Classification</h2>
+<table>
+<tr><th>헤더</th><td><code>exwindow.h</code> (<code>ex.h</code>에 포함)</td></tr>
+<tr><th>플랫폼</th><td>Linux, Windows</td></tr>
+<tr><th>호출 스레드</th><td>GUI 스레드. 다른 스레드에서는 <code>exWatchDisp</code>를 <code>enter()</code>로 잠근 뒤 호출하세요.</td></tr>
+</table>
+
+<h2>Caveats</h2>
+<ul>
+<li><code>Ex_Blocked</code>는 대상 위젯만 검사합니다. 상위 위젯이 막혀 있어도 하위 위젯은 포커스를 받습니다.</li>
+<li>콜백에서 포커스 이동을 거부할 수 없습니다. 헤더 주석의 거부 동작은 구현되어 있지 않습니다.</li>
+</ul>
+
+<h2>See also</h2>
+<p><a href="?p=libex2/window/movefocus">ExWindow::moveFocus()</a>, <a href="?p=libex2/widget/flags">ExWidget::setFlags(), ExWidget::getFlags()</a>, <a href="?p=libex2/type/cbtype">콜백 타입 (Ex_Cb*)</a></p>

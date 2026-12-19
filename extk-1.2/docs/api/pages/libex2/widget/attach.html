@@ -1,0 +1,46 @@
+<p>위젯을 자식으로 붙입니다.</p>
+
+<h2>Synopsis</h2>
+<pre><code>#include "ex.h"
+
+void ExWidget::attachTail(ExWidget* child);
+void ExWidget::attachHead(ExWidget* child);</code></pre>
+
+<h2>Arguments</h2>
+<dl>
+<dt><code>child</code></dt>
+<dd><p>붙일 위젯입니다. <code>nullptr</code>이면 아무 일도 하지 않습니다.</p>
+</dd>
+</dl>
+
+<h2>Library</h2>
+<p>libex2</p>
+
+<h2>Description</h2>
+<p><code>attachTail()</code>은 자식 중 맨 앞에, <code>attachHead()</code>는 맨 뒤에 놓습니다. 맨 앞의 위젯이 가장 나중에 그려지고 입력을 먼저 받습니다. <code>child</code>가 다른 부모에 붙어 있으면 먼저 떼어 냅니다. 하위 위젯은 함께 이동합니다.</p>
+<p><code>create()</code>는 내부에서 <code>attachTail()</code>을 사용합니다.</p>
+
+<h2>Returns</h2>
+<p>없습니다.</p>
+
+<h2>Examples</h2>
+<pre><code>void moveToPanel(ExWidget* panel, ExWidget* wgt) {
+    panel-&gt;attachTail(wgt);
+    wgt-&gt;setArea(ExRect(0, 0, wgt-&gt;area.w, wgt-&gt;area.h)); // 다시 그리도록 표시
+}</code></pre>
+
+<h2>Classification</h2>
+<table>
+<tr><th>헤더</th><td><code>exwidget.h</code> (<code>ex.h</code>에 포함)</td></tr>
+<tr><th>플랫폼</th><td>Linux, Windows</td></tr>
+<tr><th>호출 스레드</th><td>GUI 스레드. 다른 스레드에서는 <code>exWatchDisp</code>를 <code>enter()</code>로 잠근 뒤 호출하세요.</td></tr>
+</table>
+
+<h2>Caveats</h2>
+<ul>
+<li>떼어 냈던 위젯을 다시 붙이는 것만으로는 화면에 나타나지 않습니다. 예제처럼 <code>setArea()</code>를 호출해 영역을 다시 계산하게 하세요.</li>
+<li>자기 자신이나 자신의 상위 위젯을 자식으로 붙이면 안 됩니다.</li>
+</ul>
+
+<h2>See also</h2>
+<p><a href="?p=libex2/widget/detach">ExWidget::detachParent(), ExWidget::detachAll()</a>, <a href="?p=libex2/widget/order">ExWidget::toFront(), ExWidget::toBack()</a>, <a href="?p=libex2/widget/geometry">ExWidget::setArea(), setPos(), setSize()</a></p>

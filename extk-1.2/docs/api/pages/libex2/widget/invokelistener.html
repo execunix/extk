@@ -1,0 +1,56 @@
+<p>위젯의 콜백을 직접 호출합니다.</p>
+
+<h2>Synopsis</h2>
+<pre><code>#include "ex.h"
+
+uint32 ExWidget::invokeListener(const uint32 type);
+uint32 ExWidget::invokeListener(const uint32 type, const ExCbInfo* cbinfo);</code></pre>
+
+<h2>Arguments</h2>
+<dl>
+<dt><code>type</code></dt>
+<dd><p>호출할 콜백 타입입니다.</p>
+</dd>
+<dt><code>cbinfo</code></dt>
+<dd><p>콜백에 전달할 정보입니다. 생략하면 <code>type</code>만 채운 <code>ExCbInfo</code>를 전달합니다.</p>
+</dd>
+</dl>
+
+<h2>Library</h2>
+<p>libex2</p>
+
+<h2>Description</h2>
+<p><code>type</code>으로 등록된 콜백을 우선순위 순서로 호출합니다. 직접 만든 위젯이 값 변경 같은 사건을 알릴 때 사용합니다. 앱이 정의하는 타입은 <code>Ex_CbUser</code> 이상의 값을 쓰세요.</p>
+
+<h2>Returns</h2>
+<p>마지막으로 호출한 콜백의 반환값입니다. 호출할 콜백이 없으면 <code>Ex_Continue</code>입니다. 콜백이 <code>Ex_Halt</code>를 반환하면 <code>Ex_Halt</code> 비트가 포함된 값을 반환하며 메인 루프도 끝납니다.</p>
+
+<h2>Examples</h2>
+<pre><code>constexpr uint32 Ex_CbValueChanged = Ex_CbUser + 1U;
+
+void setValue(ExWidget* wgt, int32 value) {
+    if (wgt-&gt;value == value) {
+        return;
+    }
+    wgt-&gt;value = value;
+    wgt-&gt;damage();
+
+    ExCbInfo cbinfo(Ex_CbValueChanged, 0U, nullptr, &amp;wgt-&gt;value);
+    (void)wgt-&gt;invokeListener(Ex_CbValueChanged, &amp;cbinfo);
+}</code></pre>
+
+<h2>Classification</h2>
+<table>
+<tr><th>헤더</th><td><code>exwidget.h</code> (<code>ex.h</code>에 포함)</td></tr>
+<tr><th>플랫폼</th><td>Linux, Windows</td></tr>
+<tr><th>호출 스레드</th><td>GUI 스레드. 다른 스레드에서는 <code>exWatchDisp</code>를 <code>enter()</code>로 잠근 뒤 호출하세요.</td></tr>
+</table>
+
+<h2>Caveats</h2>
+<ul>
+<li>반환값은 마지막 콜백 하나의 값입니다. 모든 콜백의 결과를 합친 값이 아닙니다.</li>
+<li>원본 메시지 없이 호출하면 <code>cbinfo-&gt;exmsg</code>는 <code>nullptr</code>입니다.</li>
+</ul>
+
+<h2>See also</h2>
+<p><a href="?p=libex2/widget/addlistener">ExWidget::addListener()</a>, <a href="?p=libex2/type/cbinfo">ExCbInfo</a>, <a href="?p=libex2/type/cbtype">콜백 타입 (Ex_Cb*)</a></p>

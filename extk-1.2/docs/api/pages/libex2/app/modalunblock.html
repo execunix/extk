@@ -1,0 +1,60 @@
+<p>모달 루프를 끝냅니다.</p>
+
+<h2>Synopsis</h2>
+<pre><code>#include "ex.h"
+
+void ExModalUnblock(ExModalCtrl* const ctrl, void* result);</code></pre>
+
+<h2>Arguments</h2>
+<dl>
+<dt><code>ctrl</code></dt>
+<dd><p><code>ExModalBlock()</code>에 넘긴 것과 같은 포인터입니다.</p>
+</dd>
+<dt><code>result</code></dt>
+<dd><p><code>ExModalBlock()</code>의 반환값으로 전달할 값입니다.</p>
+</dd>
+</dl>
+
+<h2>Library</h2>
+<p>libex2</p>
+
+<h2>Description</h2>
+<p><code>ctrl</code>에 해당하는 모달 루프를 멈추고 <code>result</code>를 전달합니다. <code>ExModalBlock()</code>은 처리 중인 콜백이 끝난 뒤에 돌아옵니다.</p>
+
+<h2>Returns</h2>
+<p>없습니다.</p>
+
+<h2>Examples</h2>
+<pre><code>static ExModalCtrl* gCtrl = nullptr;
+
+void* waitAnswer() {
+    ExModalCtrl ctrl;           // 매번 새로 만듦
+    gCtrl = &amp;ctrl;
+    void* answer = ExModalBlock(&amp;ctrl);
+    gCtrl = nullptr;
+    return answer;
+}
+
+void answer(void* value) {
+    if (gCtrl != nullptr) {
+        ExModalCtrl* ctrl = gCtrl;
+        gCtrl = nullptr;        // 두 번 호출하지 않도록 먼저 비움
+        ExModalUnblock(ctrl, value);
+    }
+}</code></pre>
+
+<h2>Classification</h2>
+<table>
+<tr><th>헤더</th><td><code>exapp.h</code> (<code>ex.h</code>에 포함)</td></tr>
+<tr><th>플랫폼</th><td>Linux, Windows</td></tr>
+<tr><th>호출 스레드</th><td>GUI 스레드</td></tr>
+</table>
+
+<h2>Caveats</h2>
+<ul>
+<li>같은 <code>ctrl</code>로 두 번 호출하면 안 됩니다. 시험했을 때 프로그램이 비정상 종료했습니다.</li>
+<li>겹친 모달 루프에서는 가장 나중에 시작한 <code>ctrl</code>부터 끝내야 합니다.</li>
+</ul>
+
+<h2>See also</h2>
+<p><a href="?p=libex2/app/modalblock">ExModalBlock()</a></p>

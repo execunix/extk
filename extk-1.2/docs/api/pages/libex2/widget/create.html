@@ -1,0 +1,66 @@
+<p>위젯을 만들어 부모에 붙입니다.</p>
+
+<h2>Synopsis</h2>
+<pre><code>#include "ex.h"
+
+static ExWidget* ExWidget::create(ExWidget* parent, const char* name = nullptr,
+                                  const ExRect* area = nullptr);
+uint32 ExWidget::init(ExWidget* parent, const char* name = nullptr,
+                      const ExRect* area = nullptr);</code></pre>
+
+<h2>Arguments</h2>
+<dl>
+<dt><code>parent</code></dt>
+<dd><p>부모 위젯입니다. <code>nullptr</code>이면 어디에도 붙이지 않습니다.</p>
+</dd>
+<dt><code>name</code></dt>
+<dd><p>디버그용 이름입니다. 내부에 복사합니다. <code>nullptr</code>이면 객체 주소를 이름으로 씁니다.</p>
+</dd>
+<dt><code>area</code></dt>
+<dd><p>부모 기준의 위치와 크기입니다. <code>nullptr</code>이면 (0, 0, 0, 0)입니다.</p>
+</dd>
+</dl>
+
+<h2>Library</h2>
+<p>libex2</p>
+
+<h2>Description</h2>
+<p><code>create()</code>는 위젯을 새로 할당하고 부모의 맨 앞(마지막 자식)에 붙입니다. 이렇게 만든 위젯은 파괴한 뒤 라이브러리가 해제합니다. <code>init()</code>은 정적 변수나 파생 클래스로 직접 만든 위젯을 초기화하며, 메모리는 만든 쪽에서 관리합니다.</p>
+<p>새 위젯은 표시 상태이고 다음 <code>render()</code>에서 그려집니다. 모양은 <code>drawFunc</code>, 동작은 <code>addListener()</code>로 정합니다.</p>
+
+<h2>Returns</h2>
+<ul>
+<li><code>create()</code>: 새 위젯의 포인터입니다.</li>
+<li><code>init()</code>: 항상 0입니다.</li>
+</ul>
+
+<h2>Examples</h2>
+<pre><code>static void drawBox(void*, ExCanvas* canvas, const ExWgtRes* wgt,
+                    const ExRegion* damage) {
+    ExCairo cr(canvas, damage);
+    const bool hot = (wgt-&gt;getFlags(Ex_PtrEntered) != 0U);
+    cr.fill_rect_rgba(ExCairo::Rect(wgt-&gt;calcRect()),
+                      hot ? ExCairo::Color(.9, .5, .1) : ExCairo::Color(.4, .4, .4));
+}
+
+ExWidget* createButton(ExWidget* parent, const ExRect&amp; area) {
+    ExWidget* btn = ExWidget::create(parent, "button", &amp;area);
+    btn-&gt;setFlags(Ex_Selectable | Ex_AutoHighlight);
+    btn-&gt;drawFunc = ExDrawFunc(drawBox, (void*)nullptr);
+    return btn;
+}</code></pre>
+
+<h2>Classification</h2>
+<table>
+<tr><th>헤더</th><td><code>exwidget.h</code> (<code>ex.h</code>에 포함)</td></tr>
+<tr><th>플랫폼</th><td>Linux, Windows</td></tr>
+<tr><th>호출 스레드</th><td>GUI 스레드. 다른 스레드에서는 <code>exWatchDisp</code>를 <code>enter()</code>로 잠근 뒤 호출하세요.</td></tr>
+</table>
+
+<h2>Caveats</h2>
+<ul>
+<li><code>drawFunc</code>를 지정하지 않으면 릴리스 빌드에서는 아무것도 그리지 않습니다. 디버그 빌드의 라이브러리는 확인용 테두리를 그립니다.</li>
+</ul>
+
+<h2>See also</h2>
+<p><a href="?p=libex2/widget/destroy">ExWidget::destroy()</a>, <a href="?p=libex2/widget/addlistener">ExWidget::addListener()</a>, <a href="?p=libex2/widget/flags">ExWidget::setFlags(), ExWidget::getFlags()</a>, <a href="?p=libex2/widget/attach">ExWidget::attachTail(), ExWidget::attachHead()</a></p>

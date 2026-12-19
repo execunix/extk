@@ -1,0 +1,38 @@
+<p>대기 중인 Watch를 깨웁니다.</p>
+
+<h2>Synopsis</h2>
+<pre><code>#include "ex.h"
+
+bool ExWatch::wakeup() const;</code></pre>
+
+<h2>Library</h2>
+<p>libex2</p>
+
+<h2>Description</h2>
+<p>이벤트를 기다리는 루프를 바로 한 바퀴 돌게 합니다. GUI Watch라면 쌓인 메시지를 처리하고 화면을 갱신합니다. <code>ExEmitMessage()</code>, <code>PostMessage()</code>, <code>ExTimer::start()</code>는 필요할 때 내부에서 호출하므로 따로 부르지 않아도 됩니다.</p>
+
+<h2>Returns</h2>
+<p>성공하면 <code>true</code>입니다.</p>
+
+<h2>Examples</h2>
+<pre><code>void requestRedraw(ExWidget* wgt) {
+    exWatchDisp-&gt;enter();
+    wgt-&gt;damage();
+    exWatchDisp-&gt;leave();
+    exWatchDisp-&gt;wakeup();
+}</code></pre>
+
+<h2>Classification</h2>
+<table>
+<tr><th>헤더</th><td><code>exwatch.h</code> (<code>ex.h</code>에 포함)</td></tr>
+<tr><th>플랫폼</th><td>Linux, Windows</td></tr>
+<tr><th>호출 스레드</th><td>모든 스레드</td></tr>
+</table>
+
+<h2>Caveats</h2>
+<ul>
+<li><code>init()</code>으로 초기화한 Watch에만 호출하세요.</li>
+</ul>
+
+<h2>See also</h2>
+<p><a href="?p=libex2/watch/enter">ExWatch::enter(), ExWatch::leave()</a>, <a href="?p=libex2/msg/emit">ExEmitMessage()</a></p>

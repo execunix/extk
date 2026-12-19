@@ -1,0 +1,65 @@
+<p>스레드 사이의 신호를 주고받습니다.</p>
+
+<h2>Synopsis</h2>
+<pre><code>#include "ex.h"
+
+bool ExEvent::init();
+void ExEvent::fini();
+bool ExEvent::setEvent(uint64 u64 = 1UL) const;
+bool ExEvent::getEvent(uint64* u64 = nullptr) const;
+bool ExEvent::signal() const;       // setEvent(1)
+bool ExEvent::reset() const;        // getEvent()
+bool ExEvent::isSignaled() const;</code></pre>
+
+<h2>Arguments</h2>
+<dl>
+<dt><code>u64</code></dt>
+<dd><p><code>setEvent()</code>에서는 더할 값, <code>getEvent()</code>에서는 누적된 값을 받을 변수입니다.</p>
+</dd>
+</dl>
+
+<h2>Library</h2>
+<p>libex2</p>
+
+<h2>Description</h2>
+<p>Linux에서는 eventfd, Windows에서는 수동 리셋 이벤트를 감싼 클래스입니다. <code>setEvent()</code>를 여러 번 호출하면 값이 누적되고 <code>getEvent()</code>가 누적 값을 읽으면서 0으로 되돌립니다.</p>
+<p>디스크립터로 변환되므로 <code>ExWatch::ioAdd()</code>에 바로 넘길 수 있습니다. 소멸자가 <code>fini()</code>를 호출합니다.</p>
+
+<h2>Returns</h2>
+<ul>
+<li><code>init()</code>, <code>setEvent()</code>, <code>getEvent()</code>, <code>signal()</code>, <code>reset()</code>: 성공하면 <code>true</code>입니다.</li>
+<li><code>isSignaled()</code>: 신호가 있으면 <code>true</code>입니다.</li>
+</ul>
+
+<h2>Examples</h2>
+<pre><code>struct Job {
+    ExEvent ready;
+
+    uint32 onReady(const epoll_event*) {
+        uint64 count = 0UL;
+        ready.getEvent(&amp;count);     // 읽어야 신호가 꺼짐
+        // count개의 작업을 처리합니다
+        return Ex_Continue;
+    }
+    bool attach(ExWatch* watch) {
+        return ready.init() &amp;&amp; watch-&gt;ioAdd(this, &amp;Job::onReady, ready);
+    }
+    void post() { ready.signal(); }     // 다른 스레드에서 호출
+};</code></pre>
+
+<h2>Classification</h2>
+<table>
+<tr><th>헤더</th><td><code>exevent.h</code> (<code>ex.h</code>에 포함)</td></tr>
+<tr><th>플랫폼</th><td>Linux, Windows</td></tr>
+<tr><th>호출 스레드</th><td>모든 스레드</td></tr>
+</table>
+
+<h2>Caveats</h2>
+<ul>
+<li>Linux에서 신호가 없을 때 <code>getEvent()</code>나 <code>reset()</code>을 호출하면 신호가 올 때까지 멈춥니다. Windows에서는 바로 돌아옵니다.</li>
+<li><code>isSignaled()</code>의 값은 Linux에서 내부 변수로 확인하므로 다른 스레드와 동시에 쓰면 정확하지 않을 수 있습니다.</li>
+<li><code>init()</code>은 한 번만 호출하세요.</li>
+</ul>
+
+<h2>See also</h2>
+<p><a href="?p=libex2/watch/ioadd">ExWatch::ioAdd()</a>, <a href="?p=libex2/sync/mutex">ExMutex</a></p>

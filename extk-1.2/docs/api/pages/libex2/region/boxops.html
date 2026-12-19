@@ -1,0 +1,57 @@
+<p>두 사각형의 겹친 부분이나 둘러싸는 사각형을 구합니다.</p>
+
+<h2>Synopsis</h2>
+<pre><code>#include "ex.h"
+
+bool ExBox::intersect(const ExBox&amp; bx);
+bool ExBox::intersect(const ExBox&amp; b1, const ExBox&amp; b2);
+static bool ExBox::isIntersect(const ExBox&amp; b1, const ExBox&amp; b2);
+void ExBox::join(const ExBox&amp; bx);</code></pre>
+
+<h2>Arguments</h2>
+<dl>
+<dt><code>bx</code></dt>
+<dd><p>자신과 계산할 사각형입니다.</p>
+</dd>
+<dt><code>b1, b2</code></dt>
+<dd><p>계산할 두 사각형입니다.</p>
+</dd>
+</dl>
+
+<h2>Library</h2>
+<p>libex2</p>
+
+<h2>Description</h2>
+<ul>
+<li><code>intersect(bx)</code>: 자신을 <code>bx</code>와 겹친 부분으로 바꿉니다.</li>
+<li><code>intersect(b1, b2)</code>: 자신을 <code>b1</code>과 <code>b2</code>의 겹친 부분으로 바꿉니다.</li>
+<li><code>isIntersect()</code>: 값을 바꾸지 않고 겹치는지만 확인합니다.</li>
+<li><code>join()</code>: 자신을 두 사각형을 모두 포함하는 가장 작은 사각형으로 바꿉니다. 빈 사각형은 무시합니다.</li>
+</ul>
+
+<h2>Returns</h2>
+<p>겹치는 부분이 있으면 <code>true</code>, 없으면 <code>false</code>입니다. <code>join()</code>은 반환값이 없습니다.</p>
+
+<h2>Examples</h2>
+<pre><code>ExBox clipToImage(const ExBox&amp; box, const ExImage&amp; img) {
+    ExBox bx(box);
+    if (!bx.intersect(ExBox(0, 0, img.width, img.height))) {
+        bx.init0();     // 겹치지 않음
+    }
+    return bx;
+}</code></pre>
+
+<h2>Classification</h2>
+<table>
+<tr><th>헤더</th><td><code>exgeomet.h</code> (<code>ex.h</code>에 포함)</td></tr>
+<tr><th>플랫폼</th><td>Linux, Windows</td></tr>
+<tr><th>호출 스레드</th><td>모든 스레드</td></tr>
+</table>
+
+<h2>Caveats</h2>
+<ul>
+<li>겹치지 않으면 <code>intersect()</code>는 자신을 빈 사각형으로 만듭니다. 원래 값이 필요하면 복사해 두세요.</li>
+</ul>
+
+<h2>See also</h2>
+<p><a href="?p=libex2/region/rect">ExPoint, ExSize, ExRect, ExBox</a>, <a href="?p=libex2/region/ops">ExRegion::combine(), intersect(), subtract(), x_or()</a></p>

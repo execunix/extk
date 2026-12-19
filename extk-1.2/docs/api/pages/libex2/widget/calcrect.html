@@ -1,0 +1,53 @@
+<p>창 기준으로 위젯의 영역을 구합니다.</p>
+
+<h2>Synopsis</h2>
+<pre><code>#include "ex.h"
+
+ExRect  ExWgtRes::calcRect() const;
+ExRect&amp; ExWgtRes::calcRect(ExRect&amp; rc) const;
+ExBox   ExWgtRes::calcBox() const;
+ExBox&amp;  ExWgtRes::calcBox(ExBox&amp; bx) const;</code></pre>
+
+<h2>Arguments</h2>
+<dl>
+<dt><code>rc, bx</code></dt>
+<dd><p>결과를 받을 변수입니다.</p>
+</dd>
+</dl>
+
+<h2>Library</h2>
+<p>libex2</p>
+
+<h2>Description</h2>
+<p>창의 왼쪽 위를 (0, 0)으로 하는 위젯의 영역을 구합니다. <code>drawFunc</code>에서 그릴 위치를 정하거나 포인터 좌표와 비교할 때 사용합니다. <code>calcRect()</code>는 위치와 크기(x, y, w, h), <code>calcBox()</code>는 네 변(l, t, r, b)으로 나타냅니다.</p>
+<p>부모 밖으로 벗어난 부분도 잘라 내지 않고 전체 크기를 반환합니다.</p>
+
+<h2>Returns</h2>
+<p>구한 영역입니다. 인자를 넘긴 함수는 그 인자의 참조를 반환합니다.</p>
+
+<h2>Examples</h2>
+<pre><code>static void drawFrame(void*, ExCanvas* canvas, const ExWgtRes* wgt,
+                      const ExRegion* damage) {
+    ExCairo cr(canvas, damage);
+    ExCairo::Rect rc(wgt-&gt;calcRect());
+    cr_rectangle(cr, rc.x + .5, rc.y + .5, rc.w - 1., rc.h - 1.);
+    cr_set_source_rgb(cr, 1., 1., 1.);
+    cr_set_line_width(cr, 1.);
+    cr_stroke(cr);
+}</code></pre>
+
+<h2>Classification</h2>
+<table>
+<tr><th>헤더</th><td><code>exwidget.h</code> (<code>ex.h</code>에 포함)</td></tr>
+<tr><th>플랫폼</th><td>Linux, Windows</td></tr>
+<tr><th>호출 스레드</th><td>GUI 스레드. 다른 스레드에서는 <code>exWatchDisp</code>를 <code>enter()</code>로 잠근 뒤 호출하세요.</td></tr>
+</table>
+
+<h2>Caveats</h2>
+<ul>
+<li>위치는 <code>render()</code>가 계산해 둔 값입니다. 위젯을 만들거나 옮긴 직후에는 아직 이전 위치가 나옵니다.</li>
+<li>별도 캔버스를 가진 위젯(<code>Ex_HasOwnGC</code>)의 하위도 같은 창 기준 좌표를 씁니다.</li>
+</ul>
+
+<h2>See also</h2>
+<p><a href="?p=libex2/widget/getrect">ExWidget::getRect(), ExWidget::getBox()</a>, <a href="?p=libex2/widget/geometry">ExWidget::setArea(), setPos(), setSize()</a>, <a href="?p=libex2/draw/excairo">ExCairo::ExCairo()</a></p>

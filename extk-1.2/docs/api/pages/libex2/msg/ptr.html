@@ -1,0 +1,47 @@
+<p>포인터 메시지를 큐에 넣습니다.</p>
+
+<h2>Synopsis</h2>
+<pre><code>#include "ex.h"
+
+ExMsg* ExEmitPtrMsg(int32 message, int32 pt_x, int32 pt_y);</code></pre>
+
+<h2>Arguments</h2>
+<dl>
+<dt><code>message</code></dt>
+<dd><p><code>WM_MOUSEMOVE</code>, <code>WM_LBUTTONDOWN</code>, <code>WM_LBUTTONUP</code> 중 하나입니다.</p>
+</dd>
+<dt><code>pt_x, pt_y</code></dt>
+<dd><p>창 기준 좌표입니다.</p>
+</dd>
+</dl>
+
+<h2>Library</h2>
+<p>libex2</p>
+
+<h2>Description</h2>
+<p>터치 장치나 입력 재생 도구에서 얻은 좌표를 GUI에 전달합니다. 메시지의 좌표(<code>pt</code>)와 시각(<code>time</code>)을 함께 채웁니다. 이후에는 실제 마우스 입력과 똑같이 처리됩니다.</p>
+
+<h2>Returns</h2>
+<p>큐에 들어간 메시지의 포인터입니다. 큐가 가득 차면 <code>nullptr</code>입니다.</p>
+
+<h2>Examples</h2>
+<pre><code>void tap(int32 x, int32 y) {
+    ExEmitPtrMsg(WM_MOUSEMOVE, x, y);
+    ExEmitPtrMsg(WM_LBUTTONDOWN, x, y);
+    ExEmitPtrMsg(WM_LBUTTONUP, x, y);
+}</code></pre>
+
+<h2>Classification</h2>
+<table>
+<tr><th>헤더</th><td><code>exmessage.h</code> (<code>ex.h</code>에 포함)</td></tr>
+<tr><th>플랫폼</th><td>Linux, Windows</td></tr>
+<tr><th>호출 스레드</th><td>모든 스레드</td></tr>
+</table>
+
+<h2>Caveats</h2>
+<ul>
+<li>오른쪽과 가운데 버튼 메시지는 위젯으로 전달되지 않습니다. 창의 필터나 핸들러에서만 받을 수 있습니다.</li>
+</ul>
+
+<h2>See also</h2>
+<p><a href="?p=libex2/msg/emit">ExEmitMessage()</a>, <a href="?p=libex2/type/input">입력 이벤트의 전달 순서</a>, <a href="?p=libex2/widget/hit">ExWidget::getSelectable(), ExWidget::getPointOwner()</a></p>

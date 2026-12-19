@@ -1,0 +1,68 @@
+<p>GUI 메시지 큐에 메시지를 넣습니다.</p>
+
+<h2>Synopsis</h2>
+<pre><code>#include "ex.h"
+
+ExMsg* ExEmitMessage(int32 message, uint32 wParam, int64 lParam = 0LL);
+ExMsg* ExEmitMessage(const ExMsg* const em = nullptr);</code></pre>
+
+<h2>Arguments</h2>
+<dl>
+<dt><code>message</code></dt>
+<dd><p>메시지 번호입니다. 앱이 정의하는 메시지는 <code>WM_APP</code> 이상의 값을 사용합니다.</p>
+</dd>
+<dt><code>wParam, lParam</code></dt>
+<dd><p>메시지와 함께 전달할 값입니다.</p>
+</dd>
+<dt><code>em</code></dt>
+<dd><p>큐에 복사할 메시지입니다.</p>
+</dd>
+</dl>
+
+<h2>Library</h2>
+<p>libex2</p>
+
+<h2>Description</h2>
+<p>메시지를 큐에 넣고 GUI 루프를 깨웁니다. 메시지는 <code>ExApp::mainWnd</code>의 필터, 기본 처리, 핸들러 순서로 전달됩니다. 보조 스레드에서 GUI로 결과를 알릴 때 가장 안전한 방법입니다.</p>
+
+<h2>Returns</h2>
+<p>큐에 들어간 메시지의 포인터입니다. 큐(256개)가 가득 차면 <code>nullptr</code>을 반환하고 메시지는 버려집니다.</p>
+
+<h2>Examples</h2>
+<pre><code>constexpr int32 WM_APP_SENSOR = WM_APP + 10;
+
+// 보조 스레드
+bool reportSensor(uint32 id, int64 value) {
+    return (ExEmitMessage(WM_APP_SENSOR, id, value) != nullptr);
+}
+
+// GUI 스레드
+uint32 onSensor(ExWidget* gauge, ExWindow*, ExCbInfo* cbinfo) {
+    if (cbinfo-&gt;exmsg-&gt;message != WM_APP_SENSOR) {
+        return Ex_Continue;
+    }
+    gauge-&gt;value = static_cast&lt;int32&gt;(cbinfo-&gt;exmsg-&gt;lParam);
+    gauge-&gt;damage();
+    return Ex_Break;
+}
+
+void listenSensor(ExWindow* wnd, ExWidget* gauge) {
+    wnd-&gt;addHandler(onSensor, gauge);
+}</code></pre>
+
+<h2>Classification</h2>
+<table>
+<tr><th>헤더</th><td><code>exmessage.h</code> (<code>ex.h</code>에 포함)</td></tr>
+<tr><th>플랫폼</th><td>Linux, Windows</td></tr>
+<tr><th>호출 스레드</th><td>모든 스레드</td></tr>
+</table>
+
+<h2>Caveats</h2>
+<ul>
+<li>반환된 포인터는 성공 여부를 확인하는 데만 쓰세요. GUI 루프가 곧 그 자리를 다시 사용합니다.</li>
+<li>짧은 간격으로 쏟아지는 데이터는 큐를 채울 수 있습니다. 최신 값만 저장하고 알림은 한 번만 보내는 방식이 좋습니다.</li>
+<li><code>ExApp::mainWnd</code>가 없거나 창 핸들이 <code>None</code>이면 메시지가 전달되지 않습니다.</li>
+</ul>
+
+<h2>See also</h2>
+<p><a href="?p=libex2/msg/post">PostMessage()</a>, <a href="?p=libex2/msg/ptr">ExEmitPtrMsg()</a>, <a href="?p=libex2/window/handler">ExWindow::addHandler(), ExWindow::removeHandler()</a>, <a href="?p=libex2/type/exmsg">ExMsg</a></p>

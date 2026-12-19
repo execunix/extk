@@ -1,0 +1,54 @@
+<p>위젯을 다시 그리도록 표시합니다.</p>
+
+<h2>Synopsis</h2>
+<pre><code>#include "ex.h"
+
+uint32 ExWidget::damage();
+uint32 ExWidget::damage(const ExBox&amp; clip);</code></pre>
+
+<h2>Arguments</h2>
+<dl>
+<dt><code>clip</code></dt>
+<dd><p>다시 그릴 영역입니다. 창의 왼쪽 위를 (0, 0)으로 하는 좌표입니다.</p>
+</dd>
+</dl>
+
+<h2>Library</h2>
+<p>libex2</p>
+
+<h2>Description</h2>
+<p>인자가 없는 함수는 위젯의 보이는 영역 전체를, 인자가 있는 함수는 <code>clip</code> 영역만 갱신 대상에 추가합니다. 실제로 그리는 것은 다음 <code>render()</code>입니다. 여러 번 호출해도 한 번만 그립니다.</p>
+<p>같은 영역에 걸친 뒤쪽 위젯도 필요하면 함께 다시 그립니다.</p>
+
+<h2>Returns</h2>
+<p><code>damage()</code>의 반환값은 다음과 같습니다.</p>
+<ul>
+<li>0: 표시했습니다.</li>
+<li>1: 이미 표시되어 있거나 보이는 영역이 없습니다. 아직 한 번도 그리지 않은 위젯도 여기에 해당합니다.</li>
+<li><code>(uint32)-1</code>: 위젯이 숨겨져 있습니다.</li>
+</ul>
+<p><code>damage(clip)</code>은 항상 0입니다.</p>
+
+<h2>Examples</h2>
+<pre><code>// 그래프의 오른쪽 끝부분만 다시 그립니다.
+void updateGraphTail(ExWidget* graph, int32 width) {
+    ExBox bx(graph-&gt;calcBox());
+    bx.l = bx.r - width;
+    graph-&gt;damage(bx);
+}</code></pre>
+
+<h2>Classification</h2>
+<table>
+<tr><th>헤더</th><td><code>exwidget.h</code> (<code>ex.h</code>에 포함)</td></tr>
+<tr><th>플랫폼</th><td>Linux, Windows</td></tr>
+<tr><th>호출 스레드</th><td>GUI 스레드. 다른 스레드에서는 <code>exWatchDisp</code>를 <code>enter()</code>로 잠근 뒤 호출하세요.</td></tr>
+</table>
+
+<h2>Caveats</h2>
+<ul>
+<li>창의 첫 <code>render()</code>는 새 위젯을 모두 그리므로, 만든 직후에는 <code>damage()</code>를 호출할 필요가 없습니다.</li>
+<li>다른 스레드에서 호출하려면 GUI Watch를 <code>enter()</code>로 잠그고, 끝난 뒤 <code>leave()</code>와 <code>wakeup()</code>을 호출하세요.</li>
+</ul>
+
+<h2>See also</h2>
+<p><a href="?p=libex2/window/render">ExWindow::render()</a>, <a href="?p=libex2/window/flush">ExWindow::flush(), ExWindow::paint()</a>, <a href="?p=libex2/widget/calcrect">ExWidget::calcRect(), ExWidget::calcBox()</a>, <a href="?p=libex2/watch/enter">ExWatch::enter(), ExWatch::leave()</a></p>

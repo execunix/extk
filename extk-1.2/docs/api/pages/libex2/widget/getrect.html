@@ -1,0 +1,52 @@
+<p>부모의 좌표를 더해 위젯의 영역을 구합니다.</p>
+
+<h2>Synopsis</h2>
+<pre><code>#include "ex.h"
+
+ExRect  ExWidget::getRect() const;
+ExRect&amp; ExWidget::getRect(ExRect&amp; rc) const;
+ExBox   ExWidget::getBox() const;
+ExBox&amp;  ExWidget::getBox(ExBox&amp; bx) const;</code></pre>
+
+<h2>Arguments</h2>
+<dl>
+<dt><code>rc, bx</code></dt>
+<dd><p>결과를 받을 변수입니다.</p>
+</dd>
+</dl>
+
+<h2>Library</h2>
+<p>libex2</p>
+
+<h2>Description</h2>
+<p><code>render()</code>를 기다리지 않고 <code>area</code> 값을 부모 방향으로 더해 창 기준 영역을 구하려는 함수입니다. 그러나 <strong>현재 구현은 자신의 위치를 두 번 더합니다.</strong> 예를 들어 창 바로 아래 (10, 20)에 있는 위젯의 결과가 (20, 40)으로 나옵니다. 너비와 높이는 정확합니다.</p>
+<p>정확한 위치가 필요하면 <code>calcRect()</code>를 사용하거나 예제처럼 직접 계산하세요.</p>
+
+<h2>Returns</h2>
+<p>구한 영역입니다. 위치에는 위의 오차가 있습니다.</p>
+
+<h2>Examples</h2>
+<pre><code>// render() 전에도 정확한 창 기준 위치를 구합니다.
+ExRect rectInWindow(const ExWidget* wgt) {
+    ExRect rc(wgt-&gt;area);
+    for (const ExWidget* p = wgt-&gt;getParent();
+         (p != nullptr) &amp;&amp; !p-&gt;isClassDisjoint(); p = p-&gt;getParent()) {
+        rc.move(p-&gt;area.u.pt);
+    }
+    return rc;
+}</code></pre>
+
+<h2>Classification</h2>
+<table>
+<tr><th>헤더</th><td><code>exwidget.h</code> (<code>ex.h</code>에 포함)</td></tr>
+<tr><th>플랫폼</th><td>Linux, Windows</td></tr>
+<tr><th>호출 스레드</th><td>GUI 스레드. 다른 스레드에서는 <code>exWatchDisp</code>를 <code>enter()</code>로 잠근 뒤 호출하세요.</td></tr>
+</table>
+
+<h2>Caveats</h2>
+<ul>
+<li>구현이 수정되면 결과가 달라집니다. 현재 값에 맞춰 좌표를 보정하는 코드는 만들지 마세요.</li>
+</ul>
+
+<h2>See also</h2>
+<p><a href="?p=libex2/widget/calcrect">ExWidget::calcRect(), ExWidget::calcBox()</a>, <a href="?p=libex2/widget/geometry">ExWidget::setArea(), setPos(), setSize()</a></p>

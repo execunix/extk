@@ -1,0 +1,77 @@
+<p>문자열을 그립니다.</p>
+
+<h2>Synopsis</h2>
+<pre><code>#include "ex.h"
+
+void ExCairo::show_text(const char* utf8, const Color&amp; c, const Rect&amp; r,
+                        uint32 align = 0U);
+void ExCairo::show_text(const char* utf8, const Color&amp; c, const Point&amp; p);
+void ExCairo::show_text(const char* utf8, float64 r, float64 g, float64 b,
+                        float64 x, float64 y);</code></pre>
+
+<h2>Arguments</h2>
+<dl>
+<dt><code>utf8</code></dt>
+<dd><p>UTF-8 문자열입니다.</p>
+</dd>
+<dt><code>c</code></dt>
+<dd><p>글자 색입니다. 투명도는 무시합니다.</p>
+</dd>
+<dt><code>r (Rect)</code></dt>
+<dd><p>글자를 배치할 사각형입니다.</p>
+</dd>
+<dt><code>align</code></dt>
+<dd><p>사각형 안의 정렬입니다. 가로 <code>Left</code>, <code>Center</code>, <code>Right</code>와 세로 <code>Top</code>, <code>VCenter</code>, <code>Bottom</code>을 <code>|</code>로 묶습니다. 기본값 0은 가로와 세로 모두 가운데입니다.</p>
+</dd>
+<dt><code>p</code></dt>
+<dd><p>첫 글자의 기준선(baseline) 시작점입니다.</p>
+</dd>
+<dt><code>r, g, b</code></dt>
+<dd><p>글자 색입니다. 범위는 0.0에서 1.0입니다.</p>
+</dd>
+<dt><code>x, y</code></dt>
+<dd><p>기준선 시작점의 좌표입니다.</p>
+</dd>
+</dl>
+
+<h2>Library</h2>
+<p>libex2</p>
+
+<h2>Description</h2>
+<p>한 줄의 문자열을 현재 글꼴로 그립니다. 사각형을 받는 함수는 정렬 위치를 계산해 주고, 좌표를 받는 함수는 지정한 기준선에서 바로 그립니다.</p>
+
+<h2>Returns</h2>
+<p>없습니다.</p>
+
+<h2>Examples</h2>
+<pre><code>static void drawValue(cr_font_face_t* font, ExCanvas* canvas,
+                      const ExWgtRes* wgt, const ExRegion* damage) {
+    char text[32];
+    snprintf(text, sizeof(text), "%d ℃", wgt-&gt;value);
+
+    ExCairo cr(canvas, damage);
+    cr.set_font(font, 24.);
+    cr.show_text(text, ExCairo::Color(1., 1., 1.), ExCairo::Rect(wgt-&gt;calcRect()),
+                 ExCairo::Right | ExCairo::VCenter);
+}
+
+void useValueText(ExWidget* wgt, cr_font_face_t* font) {
+    wgt-&gt;drawFunc = ExDrawFunc(drawValue, font);
+}</code></pre>
+
+<h2>Classification</h2>
+<table>
+<tr><th>헤더</th><td><code>excairo.h</code> (<code>ex.h</code>에 포함)</td></tr>
+<tr><th>플랫폼</th><td>Linux, Windows</td></tr>
+<tr><th>호출 스레드</th><td>GUI 스레드. 다른 스레드에서는 <code>exWatchDisp</code>를 <code>enter()</code>로 잠근 뒤 호출하세요.</td></tr>
+</table>
+
+<h2>Caveats</h2>
+<ul>
+<li>먼저 <code>set_font()</code>를 호출하세요. 호출하지 않으면 글자 높이를 알 수 없어 세로 위치가 어긋납니다.</li>
+<li>줄바꿈이나 말줄임은 지원하지 않습니다. 사각형보다 긴 문자열은 밖으로 넘칩니다.</li>
+<li>반투명한 글자가 필요하면 <code>cr_set_source_rgba()</code>와 <code>cr_show_text()</code>를 직접 사용하세요.</li>
+</ul>
+
+<h2>See also</h2>
+<p><a href="?p=libex2/draw/setfont">ExCairo::set_font(), ExCairo::Face</a>, <a href="?p=libex2/draw/textalign">ExCairo::text_align(), ExCairo::text_extent()</a></p>

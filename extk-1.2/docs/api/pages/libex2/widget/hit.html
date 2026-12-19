@@ -1,0 +1,53 @@
+<p>좌표에 있는 위젯을 찾습니다.</p>
+
+<h2>Synopsis</h2>
+<pre><code>#include "ex.h"
+
+ExWidget* ExWidget::getSelectable(const ExPoint&amp; pt);
+ExWidget* ExWidget::getPointOwner(const ExPoint&amp; pt);</code></pre>
+
+<h2>Arguments</h2>
+<dl>
+<dt><code>pt</code></dt>
+<dd><p>창의 왼쪽 위를 (0, 0)으로 하는 좌표입니다.</p>
+</dd>
+</dl>
+
+<h2>Library</h2>
+<p>libex2</p>
+
+<h2>Description</h2>
+<p>자신과 하위 위젯 중 <code>pt</code>에 있는 가장 앞의 위젯을 찾습니다. 숨긴 위젯은 제외합니다.</p>
+<ul>
+<li><code>getPointOwner()</code>: 플래그와 관계없이 찾습니다.</li>
+<li><code>getSelectable()</code>: <code>Ex_Selectable</code>이나 <code>Ex_AutoHighlight</code>가 있는 위젯만 찾습니다. 찾은 위젯이나 그 상위에 <code>Ex_Blocked</code>가 있으면 <code>nullptr</code>을 반환합니다. 라이브러리가 포인터 입력을 전달할 위젯을 정할 때 이 함수를 사용합니다.</li>
+</ul>
+<p><code>setSelect()</code>로 판정 영역을 바깥으로 넓힐 수 있습니다. 작은 버튼을 터치하기 쉽게 만들 때 유용합니다.</p>
+
+<h2>Returns</h2>
+<p>찾은 위젯입니다. 없으면 <code>nullptr</code>입니다.</p>
+
+<h2>Examples</h2>
+<pre><code>void easyTouch(ExWidget* btn) {
+    btn-&gt;setSelect(ExBox(8, 8, 8, 8));  // 왼쪽, 위, 오른쪽, 아래로 8픽셀씩
+}
+
+const char* nameAt(ExWindow* wnd, int32 x, int32 y) {
+    ExWidget* wgt = wnd-&gt;getPointOwner(ExPoint(x, y));
+    return (wgt != nullptr) ? wgt-&gt;getName() : "";
+}</code></pre>
+
+<h2>Classification</h2>
+<table>
+<tr><th>헤더</th><td><code>exwidget.h</code> (<code>ex.h</code>에 포함)</td></tr>
+<tr><th>플랫폼</th><td>Linux, Windows</td></tr>
+<tr><th>호출 스레드</th><td>GUI 스레드. 다른 스레드에서는 <code>exWatchDisp</code>를 <code>enter()</code>로 잠근 뒤 호출하세요.</td></tr>
+</table>
+
+<h2>Caveats</h2>
+<ul>
+<li><code>render()</code>가 계산한 영역을 사용합니다. 첫 <code>render()</code> 전에는 찾지 못합니다.</li>
+</ul>
+
+<h2>See also</h2>
+<p><a href="?p=libex2/widget/flags">ExWidget::setFlags(), ExWidget::getFlags()</a>, <a href="?p=libex2/type/input">입력 이벤트의 전달 순서</a>, <a href="?p=libex2/window/render">ExWindow::render()</a></p>

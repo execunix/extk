@@ -1,0 +1,41 @@
+<p>위젯을 실체화 상태로 표시합니다 (사용 중단).</p>
+
+<h2>Synopsis</h2>
+<pre><code>#include "ex.h"
+
+virtual uint32 ExWidget::realize();
+virtual uint32 ExWidget::unrealize();</code></pre>
+
+<h2>Library</h2>
+<p>libex2</p>
+
+<h2>Description</h2>
+<p>QNX Photon과의 호환을 위해 남아 있는 함수이며 헤더에 사용 중단(deprecated)으로 표시되어 있습니다. libex2의 그리기와 입력은 <code>Ex_Realized</code> 상태를 확인하지 않으므로 호출하지 않아도 위젯이 정상으로 동작합니다.</p>
+<p>새 코드에서는 사용하지 마세요. 표시 여부는 <code>setVisible()</code>로 바꿉니다.</p>
+
+<h2>Returns</h2>
+<ul>
+<li>0: 처리했습니다.</li>
+<li>1: 이미 해당 상태입니다.</li>
+</ul>
+
+<h2>Examples</h2>
+<pre><code>// realize()와 unrealize() 대신 setVisible()을 사용합니다.
+void openPanel(ExWidget* panel)  { panel-&gt;setVisible(true); }
+void closePanel(ExWidget* panel) { panel-&gt;setVisible(false); }</code></pre>
+
+<h2>Classification</h2>
+<table>
+<tr><th>헤더</th><td><code>exwidget.h</code> (<code>ex.h</code>에 포함)</td></tr>
+<tr><th>플랫폼</th><td>Linux, Windows</td></tr>
+<tr><th>호출 스레드</th><td>GUI 스레드. 다른 스레드에서는 <code>exWatchDisp</code>를 <code>enter()</code>로 잠근 뒤 호출하세요.</td></tr>
+</table>
+
+<h2>Caveats</h2>
+<ul>
+<li>하위 위젯이 둘 이상 있을 때 <code>realize()</code>를 호출하면 무한 반복에 빠집니다.</li>
+<li><code>unrealize()</code>는 하위 위젯 일부의 상태를 바꾸지 않습니다.</li>
+</ul>
+
+<h2>See also</h2>
+<p><a href="?p=libex2/widget/visible">ExWidget::setVisible(), ExWidget::isVisible()</a></p>

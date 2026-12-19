@@ -1,0 +1,60 @@
+<p>창 객체를 만듭니다.</p>
+
+<h2>Synopsis</h2>
+<pre><code>#include "ex.h"
+
+static ExWindow* ExWindow::create(const char* name, int32 w, int32 h);
+uint32 ExWindow::init(const char* name, int32 w, int32 h);</code></pre>
+
+<h2>Arguments</h2>
+<dl>
+<dt><code>name</code></dt>
+<dd><p>창 이름입니다. 내부에 복사하며 운영체제 창의 제목으로도 씁니다.</p>
+</dd>
+<dt><code>w, h</code></dt>
+<dd><p>창 안쪽 영역의 너비와 높이(픽셀)입니다.</p>
+</dd>
+</dl>
+
+<h2>Library</h2>
+<p>libex2</p>
+
+<h2>Description</h2>
+<p><code>create()</code>는 창을 새로 할당하고 초기화합니다. 이렇게 만든 창은 파괴한 뒤 라이브러리가 해제합니다. <code>init()</code>은 정적 변수나 멤버, 파생 클래스로 직접 만든 창을 초기화합니다. 이때 메모리는 만든 쪽에서 관리합니다.</p>
+<p>두 함수 모두 운영체제 창은 만들지 않습니다. 화면에 띄우려면 다음 순서를 따르세요.</p>
+<ul>
+<li><code>canvas</code>에 <code>ExCanvas</code>를 만들어 연결하고 초기화합니다.</li>
+<li>Linux에서는 <code>flushFunc</code>에 화면 출력 함수를 지정합니다.</li>
+<li><code>showWindow()</code>를 호출합니다.</li>
+</ul>
+
+<h2>Returns</h2>
+<ul>
+<li><code>create()</code>: 새 창의 포인터입니다.</li>
+<li><code>init()</code>: 항상 0입니다.</li>
+</ul>
+
+<h2>Examples</h2>
+<pre><code>ExWindow* createMain() {
+    ExWindow* wnd = ExWindow::create("Main", 800, 480);
+    wnd-&gt;canvas = new ExCanvas;     // 소유권은 창으로 넘어감
+    wnd-&gt;canvas-&gt;init(wnd);         // 창 크기에 맞춰 버퍼 생성
+    ExApp::mainWnd = wnd;
+    return wnd;
+}</code></pre>
+
+<h2>Classification</h2>
+<table>
+<tr><th>헤더</th><td><code>exwindow.h</code> (<code>ex.h</code>에 포함)</td></tr>
+<tr><th>플랫폼</th><td>Linux, Windows</td></tr>
+<tr><th>호출 스레드</th><td>GUI 스레드. 다른 스레드에서는 <code>exWatchDisp</code>를 <code>enter()</code>로 잠근 뒤 호출하세요.</td></tr>
+</table>
+
+<h2>Caveats</h2>
+<ul>
+<li><code>canvas</code> 없이 <code>render()</code>나 <code>flush()</code>를 호출하면 안 됩니다.</li>
+<li>640×360보다 작게 만들어도 창이 표시되며 <code>WM_SIZE</code>를 처리할 때 640×360으로 커집니다.</li>
+</ul>
+
+<h2>See also</h2>
+<p><a href="?p=libex2/window/show">ExWindow::showWindow(), ExWindow::hideWindow()</a>, <a href="?p=libex2/window/flush">ExWindow::flush(), ExWindow::paint()</a>, <a href="?p=libex2/draw/canvas">ExCanvas::init(), ExCanvas::resize()</a>, <a href="?p=libex2/window/destroy">ExWindow::destroy()</a></p>

@@ -1,0 +1,55 @@
+<p>변경된 위젯을 캔버스에 그립니다.</p>
+
+<h2>Synopsis</h2>
+<pre><code>#include "ex.h"
+
+uint32 ExWindow::render();</code></pre>
+
+<h2>Library</h2>
+<p>libex2</p>
+
+<h2>Description</h2>
+<p>표시할 위젯의 <code>drawFunc</code>를 뒤에서 앞 순서로 호출해 <code>canvas</code>에 그립니다. 화면으로 출력하지는 않습니다.</p>
+<ul>
+<li>위젯의 위치, 크기, 표시 상태, 불투명 설정이 바뀌었으면 각 위젯의 보이는 영역을 다시 계산합니다.</li>
+<li>불투명 위젯에 완전히 가려진 위젯은 그리지 않습니다.</li>
+<li><code>damage()</code>로 표시한 위젯과 갱신 영역에 걸친 위젯만 그립니다. 바뀐 것이 없으면 <code>drawFunc</code>를 호출하지 않습니다.</li>
+</ul>
+<p><code>drawFunc</code>의 네 번째 인자는 이번에 그릴 영역입니다.</p>
+
+<h2>Returns</h2>
+<p>항상 0입니다.</p>
+
+<h2>Examples</h2>
+<pre><code>static void drawLabel(void*, ExCanvas* canvas,
+                      const ExWgtRes* wgt, const ExRegion* damage) {
+    const char* text = static_cast&lt;const char*&gt;(wgt-&gt;getData());
+    ExCairo cr(canvas, damage);
+    ExCairo::Rect rc(wgt-&gt;calcRect());
+    cr.fill_rect_rgba(rc, ExCairo::Color(.2, .2, .2));
+    cr.set_font(cr_get_font_face(cr), 16.);     // 기본 글꼴, 16픽셀
+    cr.show_text(text, ExCairo::Color(1., 1., 1.), rc,
+                 ExCairo::Center | ExCairo::VCenter);
+}
+
+void setLabel(ExWidget* wgt, const char* text) {
+    wgt-&gt;setData((void*)text);      // 문자열은 복사되지 않음
+    wgt-&gt;drawFunc = ExDrawFunc(drawLabel, (void*)nullptr);
+    wgt-&gt;damage();
+}</code></pre>
+
+<h2>Classification</h2>
+<table>
+<tr><th>헤더</th><td><code>exwindow.h</code> (<code>ex.h</code>에 포함)</td></tr>
+<tr><th>플랫폼</th><td>Linux, Windows</td></tr>
+<tr><th>호출 스레드</th><td>GUI 스레드. 다른 스레드에서는 <code>exWatchDisp</code>를 <code>enter()</code>로 잠근 뒤 호출하세요.</td></tr>
+</table>
+
+<h2>Caveats</h2>
+<ul>
+<li><code>canvas</code>가 없으면 호출하면 안 됩니다.</li>
+<li><code>drawFunc</code> 안에서 위젯을 이동하거나 파괴하지 마세요.</li>
+</ul>
+
+<h2>See also</h2>
+<p><a href="?p=libex2/window/flush">ExWindow::flush(), ExWindow::paint()</a>, <a href="?p=libex2/widget/damage">ExWidget::damage()</a>, <a href="?p=libex2/widget/calcrect">ExWidget::calcRect(), ExWidget::calcBox()</a>, <a href="?p=libex2/draw/excairo">ExCairo::ExCairo()</a></p>

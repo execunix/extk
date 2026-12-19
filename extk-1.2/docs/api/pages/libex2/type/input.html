@@ -1,0 +1,67 @@
+<p>메시지가 창과 위젯에 전달되는 과정입니다.</p>
+
+<h2>Synopsis</h2>
+<pre><code>#include "ex.h"
+
+static uint32  ExApp::double_click_time;        // 마이크로초
+static uint32  ExApp::double_click_distance;    // 픽셀
+extern uint32  ex_but_timer_default_initial;    // 250 (밀리초)
+extern uint32  ex_but_timer_default_repeat;     // 100 (밀리초)</code></pre>
+
+<h2>Library</h2>
+<p>libex2</p>
+
+<h2>Description</h2>
+<p>메시지 하나는 <strong>필터 → 기본 처리 → 핸들러</strong> 순서로 전달됩니다. 위젯의 <code>Ex_CbActivate</code> 리스너는 기본 처리 단계에서 호출됩니다.</p>
+<p>버튼 하나를 클릭하면 다음 순서로 호출됩니다.</p>
+<table>
+<tr><th>메시지</th><th><code>cbinfo-&gt;type</code></th></tr>
+<tr><td><code>WM_MOUSEMOVE</code></td><td><code>Ex_CbPtrEnter</code>, <code>Ex_CbPtrMove</code></td></tr>
+<tr><td><code>WM_LBUTTONDOWN</code></td><td><code>Ex_CbButPress</code></td></tr>
+<tr><td>누르고 있는 동안</td><td><code>Ex_CbButRepeat</code>(250ms 뒤부터 100ms 간격)</td></tr>
+<tr><td><code>WM_LBUTTONUP</code></td><td><code>Ex_CbButRelease</code>, <code>Ex_CbActivate</code></td></tr>
+</table>
+<ul>
+<li>위젯 밖에서 버튼을 떼면 <code>Ex_CbActivate</code>는 호출되지 않습니다.</li>
+<li>키 메시지는 위젯으로 전달되지 않습니다. 창의 필터나 핸들러에서 처리하고 <code>getFocused()</code>로 대상 위젯을 구하세요.</li>
+<li>누르고 있는 동안 포인터 이벤트를 독점하려면 <code>Ex_CbButPress</code>에서 <code>window-&gt;setCapture(widget)</code>을 호출합니다. 드래그를 구현할 때 사용합니다.</li>
+</ul>
+
+<h2>Examples</h2>
+<pre><code>// 포인터를 따라 움직이는 위젯
+struct Draggable {
+    ExPoint grab = ExPoint(0);
+
+    uint32 onEvent(ExWidget* wgt, ExCbInfo* cbinfo) {
+        ExWindow* wnd = wgt-&gt;getWindow();
+        const ExPoint pt = cbinfo-&gt;exmsg-&gt;pt;
+        if (cbinfo-&gt;type == Ex_CbButPress) {
+            grab = pt - wgt-&gt;area.u.pt;
+            wnd-&gt;setCapture(wgt);
+        } else if ((cbinfo-&gt;type == Ex_CbPtrMove) &amp;&amp; (wnd-&gt;getPressed() == wgt)) {
+            wgt-&gt;setPos(pt - grab);
+        } else if (cbinfo-&gt;type == Ex_CbButRelease) {
+            wnd-&gt;setCapture(nullptr);
+        }
+        return Ex_Continue;
+    }
+    void attach(ExWidget* wgt) {
+        wgt-&gt;setFlags(Ex_Selectable);
+        wgt-&gt;addListener(this, &amp;Draggable::onEvent, Ex_CbActivate);
+    }
+};</code></pre>
+
+<h2>Classification</h2>
+<table>
+<tr><th>헤더</th><td><code>exapp.h</code> (<code>ex.h</code>에 포함)</td></tr>
+<tr><th>플랫폼</th><td>Linux, Windows</td></tr>
+</table>
+
+<h2>Caveats</h2>
+<ul>
+<li>더블 클릭은 기본으로 꺼져 있습니다. <code>double_click_time</code>과 <code>double_click_distance</code>를 설정하면 두 번째 누름의 메시지가 <code>WM_LBUTTONDBLCLK</code>로 바뀝니다. 헤더 주석과 달리 시간의 단위는 마이크로초이므로 0.3초는 <code>300000U</code>입니다.</li>
+<li><code>Ex_CbButRepeat</code>에서 <code>cbinfo-&gt;exmsg</code>의 내용은 사용하지 마세요. 이미 끝난 메시지를 가리킬 수 있습니다.</li>
+</ul>
+
+<h2>See also</h2>
+<p><a href="?p=libex2/widget/addlistener">ExWidget::addListener()</a>, <a href="?p=libex2/window/filter">ExWindow::addFilter(), ExWindow::removeFilter()</a>, <a href="?p=libex2/window/handler">ExWindow::addHandler(), ExWindow::removeHandler()</a>, <a href="?p=libex2/msg/ptr">ExEmitPtrMsg()</a></p>

@@ -1,0 +1,78 @@
+<p>창 메시지를 담는 구조체입니다.</p>
+
+<h2>Synopsis</h2>
+<pre><code>#include "ex.h"
+
+struct ExMsg {
+    HWND    hwnd;
+    int32   message;
+    uint32  wParam;
+    int64   lParam;
+    int64   lResult;
+    uint32  time;
+    uint32  flag;
+    ExPoint pt;
+    ExSize  sz;
+    uint64  u64[8];
+    ExObject* emitter;
+    ExObject* collector;
+    void*   data;
+
+    ExMsg(HWND hwnd, int32 message = 0, uint32 wParam = 0U, int64 lParam = 0LL);
+};</code></pre>
+
+<h2>Members</h2>
+<dl>
+<dt><code>hwnd</code></dt>
+<dd><p>받을 창입니다. <code>None</code>이면 <code>ExApp::mainWnd</code>입니다.</p>
+</dd>
+<dt><code>message</code></dt>
+<dd><p>메시지 번호입니다(<code>WM_*</code>).</p>
+</dd>
+<dt><code>wParam, lParam</code></dt>
+<dd><p>메시지별 값입니다. 키 메시지에서는 <code>wParam</code>이 키 코드(<code>VK_*</code>)입니다.</p>
+</dd>
+<dt><code>lResult</code></dt>
+<dd><p>처리 결과입니다. Windows에서 창 프로시저의 반환값이 됩니다.</p>
+</dd>
+<dt><code>pt</code></dt>
+<dd><p>포인터 메시지의 창 기준 좌표입니다.</p>
+</dd>
+<dt><code>sz</code></dt>
+<dd><p><code>WM_SIZE</code>의 창 크기입니다.</p>
+</dd>
+<dt><code>time, flag, u64, emitter, collector, data</code></dt>
+<dd><p>보내는 쪽에서 채우는 추가 정보입니다.</p>
+</dd>
+</dl>
+
+<h2>Library</h2>
+<p>libex2</p>
+
+<h2>Description</h2>
+<p>Linux와 Windows에서 같은 코드로 메시지를 다룰 수 있게 합니다. 좌표와 크기는 <code>lParam</code>을 풀지 말고 <code>pt</code>와 <code>sz</code>에서 읽으세요.</p>
+
+<h2>Examples</h2>
+<pre><code>constexpr int32 WM_APP_PROGRESS = WM_APP + 20;
+
+void sendProgress(uint32 job, int64 done, int64 total) {
+    ExMsg em(None, WM_APP_PROGRESS, job);
+    em.u64[0] = static_cast&lt;uint64&gt;(done);
+    em.u64[1] = static_cast&lt;uint64&gt;(total);
+    ExEmitMessage(&amp;em);     // 내용이 큐에 복사됨
+}</code></pre>
+
+<h2>Classification</h2>
+<table>
+<tr><th>헤더</th><td><code>exmessage.h</code> (<code>ex.h</code>에 포함)</td></tr>
+<tr><th>플랫폼</th><td>Linux, Windows</td></tr>
+</table>
+
+<h2>Caveats</h2>
+<ul>
+<li>기본 생성자 <code>ExMsg()</code>는 값을 초기화하지 않습니다. <code>ExMsg(None)</code>을 사용하거나 <code>clear()</code>를 호출하세요.</li>
+<li>Windows에서 <code>ExEmitMessage()</code>로 보낸 메시지는 <code>hwnd</code>, <code>message</code>, <code>wParam</code>, <code>lParam</code>, <code>time</code>, <code>pt</code>만 전달됩니다. <code>u64</code>와 <code>data</code>를 쓰는 코드는 Linux 전용입니다.</li>
+</ul>
+
+<h2>See also</h2>
+<p><a href="?p=libex2/msg/emit">ExEmitMessage()</a>, <a href="?p=libex2/window/handler">ExWindow::addHandler(), ExWindow::removeHandler()</a>, <a href="?p=libex2/type/cbinfo">ExCbInfo</a></p>

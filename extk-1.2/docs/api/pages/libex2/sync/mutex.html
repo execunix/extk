@@ -1,0 +1,50 @@
+<p>재귀 잠금이 가능한 뮤텍스입니다.</p>
+
+<h2>Synopsis</h2>
+<pre><code>#include "ex.h"
+
+bool ExMutex::lock() const;
+bool ExMutex::unlock() const;
+bool ExMutex::isowner() const;</code></pre>
+
+<h2>Library</h2>
+<p>libex2</p>
+
+<h2>Description</h2>
+<p>생성자가 초기화하므로 바로 사용할 수 있습니다. 같은 스레드에서 여러 번 잠글 수 있고 잠근 횟수만큼 풀어야 합니다. <code>isowner()</code>는 현재 스레드가 잠금을 가지고 있는지 확인합니다.</p>
+<p>빠져나가는 경로가 여러 개인 함수에서는 <code>ExAutoLock</code>을 사용하는 편이 안전합니다.</p>
+
+<h2>Returns</h2>
+<ul>
+<li><code>lock()</code>, <code>unlock()</code>: 성공하면 <code>true</code>입니다.</li>
+<li><code>isowner()</code>: 현재 스레드가 잠갔으면 <code>true</code>입니다.</li>
+</ul>
+
+<h2>Examples</h2>
+<pre><code>class SharedValue {
+    ExMutex mutex;
+    int32 value = 0;
+public:
+    void set(int32 v) {
+        mutex.lock();
+        value = v;
+        mutex.unlock();
+    }
+};</code></pre>
+
+<h2>Classification</h2>
+<table>
+<tr><th>헤더</th><td><code>exevent.h</code> (<code>ex.h</code>에 포함)</td></tr>
+<tr><th>플랫폼</th><td>Linux, Windows</td></tr>
+<tr><th>호출 스레드</th><td>모든 스레드</td></tr>
+</table>
+
+<h2>Caveats</h2>
+<ul>
+<li>다른 스레드가 잠근 뮤텍스를 풀면 Linux에서는 트랩이 발생합니다.</li>
+<li>Linux에서는 잠그지 않은 뮤텍스를 풀어도 로그만 남기고 <code>true</code>를 반환합니다.</li>
+<li>디버그 빌드는 오래 기다리면 교착 상태로 보고 로그를 남깁니다.</li>
+</ul>
+
+<h2>See also</h2>
+<p><a href="?p=libex2/sync/autolock">ExAutoLock</a>, <a href="?p=libex2/watch/enter">ExWatch::enter(), ExWatch::leave()</a></p>

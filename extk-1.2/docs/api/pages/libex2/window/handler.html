@@ -1,0 +1,72 @@
+<p>기본 처리 후에 메시지를 받는 콜백을 관리합니다.</p>
+
+<h2>Synopsis</h2>
+<pre><code>#include "ex.h"
+
+void ExWindow::addHandler(uint32 (*f)(A*, W*, C*), A* d, const uint8 prio = 5U);
+void ExWindow::addHandler(A* d, uint32 (A::*f)(W*, C*), const uint8 prio = 5U);
+void ExWindow::addHandler(const ExCallback&amp; cb, const uint8 prio = 5U);
+void ExWindow::removeHandler(const ExCallback&amp; cb);</code></pre>
+
+<h2>Arguments</h2>
+<dl>
+<dt><code>f</code></dt>
+<dd><p>콜백 함수나 멤버 함수입니다.</p>
+</dd>
+<dt><code>d</code></dt>
+<dd><p>콜백에 전달할 데이터 또는 멤버 함수를 호출할 객체입니다.</p>
+</dd>
+<dt><code>prio</code></dt>
+<dd><p>우선순위입니다. 값이 작을수록 먼저 호출합니다.</p>
+</dd>
+<dt><code>cb</code></dt>
+<dd><p>미리 만든 콜백입니다.</p>
+</dd>
+</dl>
+
+<h2>Library</h2>
+<p>libex2</p>
+
+<h2>Description</h2>
+<p>라이브러리의 기본 처리가 끝난 메시지를 받습니다. 키 입력과 앱이 정의한 메시지를 처리하기에 알맞은 자리입니다. libex2는 키 입력을 위젯 리스너로 보내지 않으므로 키는 창의 필터나 핸들러에서 처리해야 합니다.</p>
+<p>콜백의 <code>cbinfo-&gt;type</code>은 <code>Ex_CbHandler</code>입니다.</p>
+
+<h2>Returns</h2>
+<p>없습니다.</p>
+
+<h2>Examples</h2>
+<pre><code>constexpr int32 WM_APP_REFRESH = WM_APP + 1;
+
+struct MainView {
+    uint32 onMessage(ExWindow* wnd, ExCbInfo* cbinfo) {
+        const ExMsg* em = cbinfo-&gt;exmsg;
+        if (em-&gt;message == WM_APP_REFRESH) {
+            wnd-&gt;damage();
+            return Ex_Break;
+        }
+        if ((em-&gt;message == WM_KEYDOWN) &amp;&amp; (em-&gt;wParam == VK_ESCAPE)) {
+            ExQuitMainLoop();
+            return Ex_Break;
+        }
+        return Ex_Continue;
+    }
+    void attach(ExWindow* wnd) {
+        wnd-&gt;addHandler(this, &amp;MainView::onMessage);
+    }
+};</code></pre>
+
+<h2>Classification</h2>
+<table>
+<tr><th>헤더</th><td><code>exwindow.h</code> (<code>ex.h</code>에 포함)</td></tr>
+<tr><th>플랫폼</th><td>Linux, Windows</td></tr>
+<tr><th>호출 스레드</th><td>GUI 스레드. 다른 스레드에서는 <code>exWatchDisp</code>를 <code>enter()</code>로 잠근 뒤 호출하세요.</td></tr>
+</table>
+
+<h2>Caveats</h2>
+<ul>
+<li><code>WM_PAINT</code>와 <code>WM_ERASEBKGND</code>는 기본 처리에서 끝나므로 핸들러로 오지 않습니다. 이 메시지가 필요하면 필터를 사용하세요.</li>
+<li>객체를 해제하기 전에 <code>removeHandler()</code>로 등록을 지우세요.</li>
+</ul>
+
+<h2>See also</h2>
+<p><a href="?p=libex2/window/filter">ExWindow::addFilter(), ExWindow::removeFilter()</a>, <a href="?p=libex2/msg/emit">ExEmitMessage()</a>, <a href="?p=libex2/type/input">입력 이벤트의 전달 순서</a></p>

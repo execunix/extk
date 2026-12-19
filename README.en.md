@@ -10,7 +10,7 @@ Welcome to Rectangles and Callbacks World.
 
 extk is a lightweight C++ GUI toolkit that runs from the same code on embedded Linux boards and on Windows. The screen is a tree of rectangular widgets, and behavior is expressed as callbacks. It provides the core library **libex2** and two examples, **appdemo** and **appdemo2**.
 
-![appdemo main window](extk-1.2/doc/images/appdemo-01-main.jpg)
+![appdemo main window](extk-1.2/docs/app/images/appdemo-01-main.jpg)
 
 ## Features
 
@@ -27,9 +27,9 @@ These were taken by running appdemo with the default build settings (x86-64 Linu
 
 | | |
 |---|---|
-| ![Menu and right pane](extk-1.2/doc/images/appdemo-02-menu.jpg) | ![Modal setup dialog](extk-1.2/doc/images/appdemo-03-setup.jpg) |
+| ![Menu and right pane](extk-1.2/docs/app/images/appdemo-02-menu.jpg) | ![Modal setup dialog](extk-1.2/docs/app/images/appdemo-03-setup.jpg) |
 | **Menu and panes**: menu bar with a popup menu, and the right pane turned on with a button | **Modal dialog**: a translucent setup window opened with `ExModalBlock()` |
-| ![Redrawn regions](extk-1.2/doc/images/appdemo-04-drawtrap.jpg) | ![Main window](extk-1.2/doc/images/appdemo-01-main.jpg) |
+| ![Redrawn regions](extk-1.2/docs/app/images/appdemo-04-drawtrap.jpg) | ![Main window](extk-1.2/docs/app/images/appdemo-01-main.jpg) |
 | **Redrawn regions**: `exDrawFuncTrap` outlines the regions redrawn in this frame. Only the animated parts are redrawn. | **Main window**: image background, translucent panes and buttons, text animation, and an off-screen window composited in |
 
 ## Repository layout
@@ -42,7 +42,9 @@ extk-1.2/
 ├── appdemo/         # original example and shared fonts and images (res/)
 ├── appdemo2/        # Example and guides to libex2 API patterns
 ├── mkcore/          # shared build settings (config.mk, depend.mk)
-├── doc/             # documents (HTML, Korean)
+├── docs/            # documents (Korean)
+│   ├── api/         #   libex2 API reference, one page per function
+│   └── app/         #   overview and topic guides (HTML)
 ├── build-vs2022/    # Visual Studio 2022 projects for Windows
 ├── build-vs2026/    # Visual Studio 2026 projects for Windows
 └── Makefile         # builds libex2 and the examples
@@ -135,7 +137,7 @@ Verified appdemo on 2026-12-08 with a clean build and a run using the default bu
 
 ## Documents
 
-The documents in `extk-1.2/doc/` are also published on the blog (in Korean).
+See [extk-1.2/docs/README.md](extk-1.2/docs/README.md) for the full list (in Korean). The documents in `extk-1.2/docs/app/` are also published on the blog.
 
 | Document | Contents |
 |---|---|

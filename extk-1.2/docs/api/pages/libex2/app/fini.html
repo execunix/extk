@@ -1,0 +1,47 @@
+<p>라이브러리를 정리하고 프로세스를 끝냅니다.</p>
+
+<h2>Synopsis</h2>
+<pre><code>#include "ex.h"
+
+static void ExApp::fini(int32 retCode);</code></pre>
+
+<h2>Arguments</h2>
+<dl>
+<dt><code>retCode</code></dt>
+<dd><p>프로세스 종료 코드입니다. 0은 성공, 1은 실패입니다.</p>
+</dd>
+</dl>
+
+<h2>Library</h2>
+<p>libex2</p>
+
+<h2>Description</h2>
+<p>라이브러리 전역 자원을 해제한 뒤 <code>exit(retCode)</code>를 호출합니다(Windows는 <code>ExitProcess()</code>). Windows에서는 <code>ExApp::mainWnd</code>가 남아 있으면 먼저 파괴합니다.</p>
+
+<h2>Returns</h2>
+<p>돌아오지 않습니다.</p>
+
+<h2>Examples</h2>
+<pre><code>void shutdown(int32 ret) {
+    if (ExApp::mainWnd != nullptr) {
+        ExApp::mainWnd-&gt;destroy();
+        ExApp::collect();       // 파괴된 위젯의 메모리 회수
+    }
+    ExApp::fini(ret);           // 여기서 프로세스가 끝남
+}</code></pre>
+
+<h2>Classification</h2>
+<table>
+<tr><th>헤더</th><td><code>exapp.h</code> (<code>ex.h</code>에 포함)</td></tr>
+<tr><th>플랫폼</th><td>Linux, Windows</td></tr>
+<tr><th>호출 스레드</th><td>메인 스레드. 다른 스레드에서 호출하면 트랩이 발생합니다.</td></tr>
+</table>
+
+<h2>Caveats</h2>
+<ul>
+<li>호출 뒤의 코드는 실행되지 않습니다. 보조 Watch의 <code>fini()</code>와 파일 닫기는 이 함수보다 먼저 끝내세요.</li>
+<li>Linux에서는 <code>mainWnd</code>를 파괴하지 않으므로 예제처럼 직접 처리합니다.</li>
+</ul>
+
+<h2>See also</h2>
+<p><a href="?p=libex2/app/init">ExApp::init()</a>, <a href="?p=libex2/window/destroy">ExWindow::destroy()</a>, <a href="?p=libex2/app/collect">ExApp::collect()</a></p>

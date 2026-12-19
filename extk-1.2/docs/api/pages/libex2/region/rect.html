@@ -1,0 +1,53 @@
+<p>좌표와 사각형을 나타냅니다.</p>
+
+<h2>Synopsis</h2>
+<pre><code>#include "ex.h"
+
+struct ExPoint { int32 x, y; };
+struct ExSize  { int32 w, h; };
+struct ExRect  { int32 x, y, w, h; };    // u.pt, u.sz로도 접근
+struct ExBox   { int32 l, t, r, b; };    // u.ul, u.lr로도 접근</code></pre>
+
+<h2>Library</h2>
+<p>libex2</p>
+
+<h2>Description</h2>
+<p><code>ExRect</code>는 위치와 크기, <code>ExBox</code>는 네 변의 좌표로 사각형을 나타냅니다. 서로 대입하면 자동으로 변환됩니다. 위젯의 <code>area</code>는 <code>ExRect</code>, 그리기 영역은 <code>ExBox</code>를 사용합니다.</p>
+<p>오른쪽과 아래 변은 영역에 포함되지 않습니다. <code>ExRect(10, 20, 30, 40)</code>에는 (39, 59)까지 들어가고 (40, 20)은 들어가지 않습니다.</p>
+<p>자주 쓰는 함수는 다음과 같습니다.</p>
+<table>
+<tr><th>함수</th><th>설명</th></tr>
+<tr><td><code>set()</code></td><td>값을 바꾸고 자신의 참조를 반환합니다.</td></tr>
+<tr><td><code>move(dx, dy)</code></td><td>위치를 옮깁니다.</td></tr>
+<tr><td><code>inset(dx, dy)</code></td><td>네 변을 안쪽으로 줄입니다. 음수면 넓힙니다.</td></tr>
+<tr><td><code>center()</code></td><td>가운데 좌표를 구합니다.</td></tr>
+<tr><td><code>contain()</code></td><td>점이나 사각형이 안에 있는지 확인합니다.</td></tr>
+<tr><td><code>valid()</code>, <code>empty()</code></td><td>너비와 높이가 모두 0보다 큰지, 그렇지 않은지 확인합니다.</td></tr>
+</table>
+
+<h2>Examples</h2>
+<pre><code>ExRect titleBar(const ExRect&amp; window, int32 height) {
+    ExRect rc(0, 0, window.w, height);
+    rc.inset(4, 4);
+    return rc;
+}
+
+bool hit(const ExRect&amp; rc, const ExPoint&amp; pt) {
+    return rc.contain(pt);
+}</code></pre>
+
+<h2>Classification</h2>
+<table>
+<tr><th>헤더</th><td><code>exgeomet.h</code> (<code>ex.h</code>에 포함)</td></tr>
+<tr><th>플랫폼</th><td>Linux, Windows</td></tr>
+<tr><th>호출 스레드</th><td>모든 스레드</td></tr>
+</table>
+
+<h2>Caveats</h2>
+<ul>
+<li>기본 생성자는 값을 초기화하지 않습니다. <code>ExRect rc(0);</code>처럼 값을 넣거나 <code>init0()</code>을 호출하세요.</li>
+<li><code>offset(l, t, r, b)</code>은 이동이 아니라 네 변을 각각 옮기는 함수입니다.</li>
+</ul>
+
+<h2>See also</h2>
+<p><a href="?p=libex2/region/boxops">ExBox::intersect(), ExBox::join()</a>, <a href="?p=libex2/region/ops">ExRegion::combine(), intersect(), subtract(), x_or()</a>, <a href="?p=libex2/widget/geometry">ExWidget::setArea(), setPos(), setSize()</a></p>

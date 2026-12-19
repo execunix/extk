@@ -1,0 +1,64 @@
+<p>위젯 플래그를 바꾸거나 읽습니다.</p>
+
+<h2>Synopsis</h2>
+<pre><code>#include "ex.h"
+
+uint32 ExWidget::setFlags(uint32 masks, uint32 value = Ex_BitTrue);
+uint32 ExWidget::getFlags(uint32 masks) const;</code></pre>
+
+<h2>Arguments</h2>
+<dl>
+<dt><code>masks</code></dt>
+<dd><p>대상 플래그를 <code>|</code>로 묶은 값입니다.</p>
+</dd>
+<dt><code>value</code></dt>
+<dd><p><code>masks</code>에 해당하는 비트에 넣을 값입니다. 기본값은 모두 켜기이며, <code>0U</code>를 넘기면 모두 끕니다.</p>
+</dd>
+</dl>
+
+<h2>Library</h2>
+<p>libex2</p>
+
+<h2>Description</h2>
+<p>앱에서 주로 바꾸는 플래그는 다음과 같습니다.</p>
+<table>
+<tr><th>플래그</th><th>의미</th></tr>
+<tr><td><code>Ex_Selectable</code></td><td>포인터와 버튼 이벤트를 받습니다.</td></tr>
+<tr><td><code>Ex_AutoHighlight</code></td><td>포인터 이벤트를 받고, 포인터가 드나들거나 버튼 상태가 바뀔 때 자동으로 다시 그립니다.</td></tr>
+<tr><td><code>Ex_FocusRender</code></td><td>포커스가 바뀔 때 자동으로 다시 그립니다.</td></tr>
+<tr><td><code>Ex_Blocked</code></td><td>자신과 하위 위젯의 포인터 입력을 막습니다.</td></tr>
+<tr><td><code>Ex_Ghost</code>, <code>Ex_Set</code>, <code>Ex_Toggle</code></td><td>라이브러리는 값만 보관합니다. 의미는 <code>drawFunc</code>와 콜백에서 구현합니다.</td></tr>
+</table>
+<p>다음 플래그는 라이브러리가 관리하므로 읽기만 하세요: <code>Ex_PtrEntered</code>(포인터가 위에 있음), <code>Ex_ButPressed</code>(버튼이 눌림), <code>Ex_Focused</code>(포커스 경로에 있음), <code>Ex_Destroyed</code>(파괴됨).</p>
+
+<h2>Returns</h2>
+<ul>
+<li><code>setFlags()</code>: 변경한 뒤의 전체 플래그입니다.</li>
+<li><code>getFlags()</code>: <code>masks</code>에 해당하는 비트만 남긴 값입니다. 하나라도 켜져 있으면 0이 아닙니다.</li>
+</ul>
+
+<h2>Examples</h2>
+<pre><code>void enableButton(ExWidget* btn, bool enable) {
+    btn-&gt;setFlags(Ex_Blocked | Ex_Ghost, enable ? 0U : Ex_BitTrue);
+    btn-&gt;damage();      // 플래그만 바꾸면 화면은 그대로임
+}
+
+bool isPressed(const ExWidget* btn) {
+    return (btn-&gt;getFlags(Ex_ButPressed) != 0U);
+}</code></pre>
+
+<h2>Classification</h2>
+<table>
+<tr><th>헤더</th><td><code>exwidget.h</code> (<code>ex.h</code>에 포함)</td></tr>
+<tr><th>플랫폼</th><td>Linux, Windows</td></tr>
+<tr><th>호출 스레드</th><td>GUI 스레드. 다른 스레드에서는 <code>exWatchDisp</code>를 <code>enter()</code>로 잠근 뒤 호출하세요.</td></tr>
+</table>
+
+<h2>Caveats</h2>
+<ul>
+<li>화면을 다시 그리지 않습니다. 모양이 달라지면 <code>damage()</code>를 호출하세요.</li>
+<li><code>Ex_Visible</code>과 <code>Ex_Opaque</code>는 이 함수로 바꾸지 마세요. 화면 영역이 다시 계산되지 않습니다. <code>setVisible()</code>과 <code>setOpaque()</code>를 사용하세요.</li>
+</ul>
+
+<h2>See also</h2>
+<p><a href="?p=libex2/widget/visible">ExWidget::setVisible(), ExWidget::isVisible()</a>, <a href="?p=libex2/widget/opaque">ExWidget::setOpaque(), ExWidget::setOpaqueRegion()</a>, <a href="?p=libex2/widget/damage">ExWidget::damage()</a></p>

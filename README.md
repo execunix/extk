@@ -10,7 +10,7 @@ Welcome to Rectangles and Callbacks World.
 
 extk는 임베디드 Linux 보드와 Windows에서 같은 코드로 동작하는 경량 C++ GUI 툴킷입니다. 화면은 사각형 위젯의 트리로, 동작은 콜백으로 표현합니다. 핵심 라이브러리는 **libex2**이며, 예제로 **appdemo**와 **appdemo2**를 제공합니다.
 
-![appdemo 메인 화면](extk-1.2/doc/images/appdemo-01-main.jpg)
+![appdemo 메인 화면](extk-1.2/docs/app/images/appdemo-01-main.jpg)
 
 ## 특징
 
@@ -27,9 +27,9 @@ extk는 임베디드 Linux 보드와 Windows에서 같은 코드로 동작하는
 
 | | |
 |---|---|
-| ![메뉴와 오른쪽 패널](extk-1.2/doc/images/appdemo-02-menu.jpg) | ![모달 설정 대화상자](extk-1.2/doc/images/appdemo-03-setup.jpg) |
+| ![메뉴와 오른쪽 패널](extk-1.2/docs/app/images/appdemo-02-menu.jpg) | ![모달 설정 대화상자](extk-1.2/docs/app/images/appdemo-03-setup.jpg) |
 | **메뉴와 패널**: 메뉴바와 팝업 메뉴, 버튼으로 켠 오른쪽 패널 | **모달 대화상자**: `ExModalBlock()`으로 띄운 반투명 설정 창 |
-| ![다시 그리는 영역 표시](extk-1.2/doc/images/appdemo-04-drawtrap.jpg) | ![메인 화면](extk-1.2/doc/images/appdemo-01-main.jpg) |
+| ![다시 그리는 영역 표시](extk-1.2/docs/app/images/appdemo-04-drawtrap.jpg) | ![메인 화면](extk-1.2/docs/app/images/appdemo-01-main.jpg) |
 | **다시 그리는 영역 표시**: `exDrawFuncTrap`으로 이번 프레임에 다시 그린 영역을 테두리로 표시. 애니메이션이 있는 부분만 다시 그려집니다. | **메인 화면**: 이미지 배경, 반투명 패널과 버튼, 텍스트 애니메이션, 오프스크린 창 합성 |
 
 ## 저장소 구성
@@ -42,7 +42,9 @@ extk-1.2/
 ├── appdemo/         # 기본 예제 프로그램과 공용 글꼴·이미지 (res/)
 ├── appdemo2/        # 예제 프로그램과 libex2 사용 유형별 문서
 ├── mkcore/          # 공용 빌드 설정 (config.mk, depend.mk)
-├── doc/             # 문서 (HTML)
+├── docs/            # 문서
+│   ├── api/         #   함수별 libex2 API 레퍼런스
+│   └── app/         #   개요와 주제별 안내 글 (HTML)
 ├── build-vs2022/    # Windows용 Visual Studio 2022 프로젝트
 ├── build-vs2026/    # Windows용 Visual Studio 2026 프로젝트
 └── Makefile         # libex2와 예제 프로그램을 빌드
@@ -135,7 +137,7 @@ cd pkg/bin_x11_x64
 
 ## 문서
 
-`extk-1.2/doc/`에 있는 문서는 블로그에도 게시되어 있습니다.
+문서 목록과 관리 방법은 [extk-1.2/docs/README.md](extk-1.2/docs/README.md)에 있습니다. 이 중 `extk-1.2/docs/app/`에 있는 문서는 블로그에도 게시되어 있습니다.
 
 | 문서 | 내용 |
 |---|---|

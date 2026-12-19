@@ -1,0 +1,66 @@
+<p>운영체제 창을 만들어 표시하거나 숨깁니다.</p>
+
+<h2>Synopsis</h2>
+<pre><code>#include "ex.h"
+
+// Linux
+bool ExWindow::showWindow(ulong type, int32 x = 0, int32 y = 0);
+// Windows
+bool ExWindow::showWindow(DWORD dwExStyle, DWORD dwStyle,
+                          int32 x = CW_USEDEFAULT, int32 y = CW_USEDEFAULT);
+// 공통
+bool ExWindow::showWindow();
+bool ExWindow::hideWindow();</code></pre>
+
+<h2>Arguments</h2>
+<dl>
+<dt><code>type</code></dt>
+<dd><p>현재 구현에서는 사용하지 않습니다. <code>0UL</code>을 넘기세요.</p>
+</dd>
+<dt><code>dwExStyle, dwStyle</code></dt>
+<dd><p><code>CreateWindowEx()</code>에 넘길 창 스타일입니다.</p>
+</dd>
+<dt><code>x, y</code></dt>
+<dd><p>창의 화면 위치입니다.</p>
+</dd>
+</dl>
+
+<h2>Library</h2>
+<p>libex2</p>
+
+<h2>Description</h2>
+<p>인자가 있는 <code>showWindow()</code>는 운영체제 창을 만들고 표시합니다. 창마다 한 번만 호출합니다. 인자가 없는 <code>showWindow()</code>는 이미 만든 창을 다시 표시합니다.</p>
+<p>Linux에서는 창을 만든 직후 <code>WM_CREATE</code>를 필터와 핸들러에 전달하고, 이어서 처리하도록 <code>WM_SIZE</code>를 큐에 넣습니다.</p>
+
+<h2>Returns</h2>
+<ul>
+<li><code>showWindow()</code>: 성공하면 <code>true</code>입니다. Windows에서는 창이 없거나 표시에 실패하면 <code>false</code>입니다. Linux에서는 항상 <code>true</code>입니다.</li>
+<li><code>hideWindow()</code>: Windows에서는 <code>ShowWindow()</code>의 결과입니다. Linux에서는 항상 <code>true</code>입니다.</li>
+</ul>
+
+<h2>Examples</h2>
+<pre><code>void showMain(ExWindow* wnd) {
+#ifdef WIN32
+    wnd-&gt;showWindow(0, WS_OVERLAPPEDWINDOW | WS_VISIBLE);
+#else
+    wnd-&gt;showWindow(0UL, 0, 0);
+#endif
+    wnd-&gt;flush();
+}</code></pre>
+
+<h2>Classification</h2>
+<table>
+<tr><th>헤더</th><td><code>exwindow.h</code> (<code>ex.h</code>에 포함)</td></tr>
+<tr><th>플랫폼</th><td>Linux, Windows</td></tr>
+<tr><th>호출 스레드</th><td>GUI 스레드. 다른 스레드에서는 <code>exWatchDisp</code>를 <code>enter()</code>로 잠근 뒤 호출하세요.</td></tr>
+</table>
+
+<h2>Caveats</h2>
+<ul>
+<li>Linux의 <code>hideWindow()</code>는 아직 구현되지 않아 창을 숨기지 않습니다.</li>
+<li>프레임버퍼 빌드(<code>CONF_X11</code> 없음)에서는 운영체제 창이 없어 핸들이 <code>None</code>입니다. 메시지를 전달받으려면 <code>showWindow()</code> 전에 <code>setHwnd()</code>로 0이 아닌 값을 지정하세요.</li>
+<li>화면 크기가 <code>create()</code>에 준 크기와 같으면 <code>Ex_CbLayout</code>이 호출되지 않습니다. 첫 배치는 직접 <code>layout()</code>을 호출하는 편이 확실합니다.</li>
+</ul>
+
+<h2>See also</h2>
+<p><a href="?p=libex2/window/create">ExWindow::create(), ExWindow::init()</a>, <a href="?p=libex2/window/filter">ExWindow::addFilter(), ExWindow::removeFilter()</a>, <a href="?p=libex2/widget/layout">ExWidget::layout()</a>, <a href="?p=libex2/app/x11">ExApp::initX11(), ExApp::finiX11()</a></p>

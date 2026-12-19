@@ -1,0 +1,48 @@
+<p>큐에서 메시지를 하나 꺼냅니다.</p>
+
+<h2>Synopsis</h2>
+<pre><code>#include "ex.h"
+
+// Linux
+ExMsg* ExPeekMessage(ExMsg* em = nullptr);
+// Windows
+MSG* ExPeekMessage(MSG* msg = nullptr);</code></pre>
+
+<h2>Arguments</h2>
+<dl>
+<dt><code>em, msg</code></dt>
+<dd><p>꺼낸 메시지를 복사해 받을 변수입니다.</p>
+</dd>
+</dl>
+
+<h2>Library</h2>
+<p>libex2</p>
+
+<h2>Description</h2>
+<p>기다리지 않고 메시지를 하나 꺼냅니다. 메인 루프가 내부에서 사용하므로 보통은 직접 호출하지 않습니다. 사용자 정의 루프를 만들 때 사용합니다. 큐에 쌓인 특정 범위의 메시지를 버리려면 <code>exMsgList.filter(min, max)</code>를 사용하세요.</p>
+
+<h2>Returns</h2>
+<p>메시지가 있으면 <code>nullptr</code>이 아닌 값, 없으면 <code>nullptr</code>입니다.</p>
+
+<h2>Examples</h2>
+<pre><code>// 화면을 전환하면서 쌓여 있던 포인터 입력을 버립니다.
+void dropPendingPointer() {
+    (void)exMsgList.filter(WM_MOUSEFIRST, WM_MOUSELAST);
+}</code></pre>
+
+<h2>Classification</h2>
+<table>
+<tr><th>헤더</th><td><code>exmessage.h</code> (<code>ex.h</code>에 포함)</td></tr>
+<tr><th>플랫폼</th><td>Linux, Windows</td></tr>
+<tr><th>호출 스레드</th><td>GUI 스레드</td></tr>
+</table>
+
+<h2>Caveats</h2>
+<ul>
+<li>꺼낸 메시지는 창으로 전달되지 않습니다. 확인만 하고 되돌릴 수 없습니다.</li>
+<li>Windows에서는 <code>msg</code>를 생략하면 안 됩니다.</li>
+<li>반환된 포인터 대신 <code>em</code>에 복사된 값을 사용하세요.</li>
+</ul>
+
+<h2>See also</h2>
+<p><a href="?p=libex2/msg/emit">ExEmitMessage()</a>, <a href="?p=libex2/app/mainloop">ExMainLoop()</a></p>

@@ -1,0 +1,53 @@
+<p>범위를 벗어나면 자동으로 풀리는 잠금입니다.</p>
+
+<h2>Synopsis</h2>
+<pre><code>#include "ex.h"
+
+explicit ExAutoLock::ExAutoLock(const ExMutex&amp; mutex);</code></pre>
+
+<h2>Arguments</h2>
+<dl>
+<dt><code>mutex</code></dt>
+<dd><p>잠글 뮤텍스입니다.</p>
+</dd>
+</dl>
+
+<h2>Library</h2>
+<p>libex2</p>
+
+<h2>Description</h2>
+<p>생성할 때 잠그고 소멸할 때 풉니다. 중간에 <code>return</code>하거나 예외가 발생해도 잠금이 남지 않습니다. 복사할 수 없습니다.</p>
+
+<h2>Returns</h2>
+<p>없습니다.</p>
+
+<h2>Examples</h2>
+<pre><code>class Queue {
+    ExMutex mutex;
+    std::list&lt;int32&gt; items;
+public:
+    bool pop(int32* out) {
+        ExAutoLock lock(mutex);
+        if (items.empty()) {
+            return false;           // 자동으로 풀림
+        }
+        *out = items.front();
+        items.pop_front();
+        return true;
+    }
+};</code></pre>
+
+<h2>Classification</h2>
+<table>
+<tr><th>헤더</th><td><code>exevent.h</code> (<code>ex.h</code>에 포함)</td></tr>
+<tr><th>플랫폼</th><td>Linux, Windows</td></tr>
+<tr><th>호출 스레드</th><td>모든 스레드</td></tr>
+</table>
+
+<h2>Caveats</h2>
+<ul>
+<li>변수 이름을 꼭 붙이세요. 이름 없는 임시 객체로 만들면 그 줄에서 바로 풀립니다.</li>
+</ul>
+
+<h2>See also</h2>
+<p><a href="?p=libex2/sync/mutex">ExMutex</a></p>

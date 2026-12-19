@@ -1,0 +1,58 @@
+<p>콜백이 다음 처리를 정하는 값입니다.</p>
+
+<h2>Synopsis</h2>
+<pre><code>#include "ex.h"
+
+const uint32 Ex_Continue;   // 0x00
+const uint32 Ex_Remove;     // 0x01
+const uint32 Ex_Discard;    // 0x01 (트리 순회용)
+const uint32 Ex_Break;      // 0x02
+const uint32 Ex_End;        // 0x03 = Ex_Remove | Ex_Break
+const uint32 Ex_Halt;       // 0x80
+
+bool ExIsHalt(const uint32 r);</code></pre>
+
+<h2>Library</h2>
+<p>libex2</p>
+
+<h2>Description</h2>
+<table>
+<tr><th>값</th><th>리스너, 필터, 핸들러</th><th>타이머</th></tr>
+<tr><td><code>Ex_Continue</code></td><td>다음 콜백으로 넘어갑니다.</td><td>정한 간격으로 반복합니다.</td></tr>
+<tr><td><code>Ex_Remove</code></td><td>이 콜백을 목록에서 제거하고 다음 콜백으로 넘어갑니다.</td><td>반복을 멈춥니다.</td></tr>
+<tr><td><code>Ex_Break</code></td><td>남은 콜백을 호출하지 않습니다.</td><td>반복을 멈춥니다.</td></tr>
+<tr><td><code>Ex_End</code></td><td>이 콜백을 제거하고 남은 콜백도 호출하지 않습니다.</td><td>반복을 멈춥니다.</td></tr>
+<tr><td><code>Ex_Halt</code></td><td>루프를 끝냅니다. GUI 콜백이면 <code>ExMainLoop()</code>가 돌아옵니다.</td><td>타이머를 실행하는 Watch의 루프를 끝냅니다.</td></tr>
+</table>
+<p>필터에서 <code>Ex_Break</code>를 반환하면 라이브러리의 기본 처리와 핸들러까지 건너뜁니다.</p>
+
+<h2>Examples</h2>
+<pre><code>// 한 번만 실행하고 스스로 제거되는 콜백
+static uint32 onFirstClick(void*, ExWidget* wgt, ExCbInfo* cbinfo) {
+    if (cbinfo-&gt;type != Ex_CbActivate) {
+        return Ex_Continue;
+    }
+    wgt-&gt;setFlags(Ex_Set);
+    wgt-&gt;damage();
+    return Ex_Remove;
+}
+
+void listenOnce(ExWidget* wgt) {
+    wgt-&gt;addListener(onFirstClick, (void*)nullptr, Ex_CbActivate);
+}</code></pre>
+
+<h2>Classification</h2>
+<table>
+<tr><th>헤더</th><td><code>extypes.h</code> (<code>ex.h</code>에 포함)</td></tr>
+<tr><th>플랫폼</th><td>Linux, Windows</td></tr>
+</table>
+
+<h2>Caveats</h2>
+<ul>
+<li>타이머에서는 <code>Ex_Break</code>도 반복을 멈춥니다. 계속 반복하려면 <code>Ex_Continue</code>를 반환하세요.</li>
+<li><code>ioAdd()</code> 콜백에서는 <code>Ex_Halt</code>만 의미가 있습니다(Linux).</li>
+<li>값은 비트이므로 <code>ExIsHalt(r)</code>이나 <code>(r &amp; Ex_Break) != 0U</code>처럼 비교하세요.</li>
+</ul>
+
+<h2>See also</h2>
+<p><a href="?p=libex2/widget/addlistener">ExWidget::addListener()</a>, <a href="?p=libex2/window/filter">ExWindow::addFilter(), ExWindow::removeFilter()</a>, <a href="?p=libex2/timer/start">ExTimer::start()</a>, <a href="?p=libex2/widget/enum">ExWidget::enumBackToFront(), ExWidget::enumFrontToBack()</a></p>
