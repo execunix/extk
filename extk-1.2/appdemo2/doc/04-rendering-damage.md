@@ -40,23 +40,23 @@ appdemo2가 캔버스에 **다시 그리는 영역**과 X11 서버에 **전송�
 | 팝업을 열거나 닫음 | `setVisible()` | 새로 보이거나 가려짐이 풀린 영역 |
 | 창 크기가 바뀜 | `layout(rect)` | 새 배치에 맞춰 다시 계산한 범위와 이전 범위 |
 
-[`damage()`의 두 구현](../../libex2/exwidget.cpp#L506)에서 차이를 확인해 보세요.
+[`damage()`의 두 구현](../../libex2/exwidget.cpp#L518)에서 차이를 확인해 보세요.
 
 - `damage()`는 위젯에 `Ex_Damaged`를 표시하고 `visualRgn`을 갱신 영역에 합칩니다.
   이미 갱신을 요청했거나 새로 노출된 위젯, 가시 영역이 비어 있는 위젯은 중복 요청을 생략합니다.
-- `damage(const ExBox&)`는 `Ex_Damaged`를 설정하지 않고 [지정한 영역을 추가](../../libex2/exwidget.cpp#L393)합니다.
+- `damage(const ExBox&)`는 `Ex_Damaged`를 설정하지 않고 [지정한 영역을 추가](../../libex2/exwidget.cpp#L405)합니다.
   따라서 제목 바 전체에 걸친 그리기 함수도 시계 부분에만 픽셀을 쓸 수 있습니다.
   appdemo2의 공용 캔버스에서는 창의 왼쪽 위가 `(0, 0)`입니다.
 
 ### 이동 후에 이전 그림이 지워지는 이유
 
 커서 위젯을 오른쪽으로 옮기면 이전 위치에 있던 원의 테두리도 사라져야 합니다.
-[`setPos()`와 배치·표시 변경 함수](../../libex2/exwidget.cpp#L423)는
+[`setPos()`와 배치·표시 변경 함수](../../libex2/exwidget.cpp#L435)는
 위젯의 `Ex_Exposed`와 캔버스 소유자의 `Ex_Rebuild`를 통해 재계산을 요청합니다.
 컬링은 겹친 위젯 가운데 실제로 그릴 부분을 가려내는 과정입니다.
 
 1. [`stackExpose()`](../../libex2/exrender.cpp#L131)가 이전 `extent`를 모읍니다.
-   계속 보이는 위젯은 [`calcExtent()`](../../libex2/exwidget.cpp#L537)로 부모의 범위 안에서 새 경계를 구해 더합니다.
+   계속 보이는 위젯은 [`calcExtent()`](../../libex2/exwidget.cpp#L549)로 부모의 범위 안에서 새 경계를 구해 더합니다.
 2. [`stackOpaque()`](../../libex2/exrender.cpp#L182)가 앞쪽 위젯부터 뒤쪽으로 순회하면서
    완전히 가려진 부분을 각 위젯의 가시 영역에서 뺍니다.
 3. [`drawRecurs()`](../../libex2/exrender.cpp#L225)가 배경부터 앞쪽으로 그립니다.
@@ -93,7 +93,7 @@ void WgtButton::onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion*
 
 ![앞 위젯이 불투명 영역을 선언하면 뒤쪽 그리기에서 겹친 곳을 제외하고, 반투명 패널이면 아래 무대를 그린 뒤 겹치는 곳을 다시 합성하는 차이](img/04-02-compositing.svg)
 
-libex2는 [`Ex_Opaque` 또는 `opaqueRgn`](../../libex2/exwidget.cpp#L577)으로 등록한 불투명 범위를
+libex2는 [`Ex_Opaque` 또는 `opaqueRgn`](../../libex2/exwidget.cpp#L589)으로 등록한 불투명 범위를
 뒤쪽 위젯의 가시 영역에서 제외합니다. 그리기 함수에서 선택한 색상의 알파 값은
 Cairo가 픽셀을 합성할 때 사용합니다. 따라서 패널의 색상만 완전 불투명으로 바꿔도
 libex2의 가림 계산에는 그 정보가 자동으로 전달되지 않습니다.

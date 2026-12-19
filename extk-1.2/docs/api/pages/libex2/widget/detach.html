@@ -42,7 +42,8 @@ struct PageSwitcher {
 
 <h2>Caveats</h2>
 <ul>
-<li>떼어 낸 위젯에 <code>destroy()</code>를 호출하면 안 됩니다. 잠시 숨기는 목적이라면 <code>setVisible(false)</code>가 더 간단하고 안전합니다.</li>
+<li>떼어 낸 위젯은 창을 파괴해도 함께 파괴되지 않습니다. 더 쓰지 않으면 직접 <code>destroy()</code>를 호출하세요.</li>
+<li>잠시 숨기는 목적이라면 <code>setVisible(false)</code>가 더 간단합니다.</li>
 </ul>
 
 <h2>See also</h2>

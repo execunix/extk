@@ -35,7 +35,7 @@ virtual uint32 ExWidget::destroy();
 ''',[],'''
 위젯을 트리에서 떼어 내고 `Ex_Destroyed`로 표시합니다. 하위 위젯도 함께 파괴하며, 가장 깊고 앞에 있는 위젯부터 처리합니다. 각 위젯의 `Ex_CbDestroyed` 리스너를 호출하므로 사용자 데이터는 여기서 정리합니다.
 
-포커스를 가지고 있었다면 포커스는 부모로 넘어갑니다. `create()`로 만든 위젯의 메모리는 메인 루프가 다음에 `ExApp::collect()`를 실행할 때 해제합니다.
+포커스를 가지고 있었다면 포커스는 부모로 넘어갑니다. `detachParent()`로 떼어 낸 위젯에도 호출할 수 있습니다. `create()`로 만든 위젯의 메모리는 메인 루프가 다음에 `ExApp::collect()`를 실행할 때 해제합니다.
 ''','- 0: 파괴했습니다.\n- 1: 이미 파괴된 위젯입니다.',None,'''
 struct ItemData { int32 count; };
 
@@ -49,7 +49,7 @@ ExWidget* createItem(ExWidget* parent, const ExRect& area) {
     item->addListener(onDestroyed, (void*)new ItemData(), Ex_CbDestroyed);
     return item;
 }
-''',G,['창에 붙어 있지 않은 위젯에 호출하면 잘못된 메모리 접근으로 종료됩니다. `detachParent()`로 떼어 낸 위젯은 먼저 다시 붙인 뒤 파괴하세요.','`Ex_CbDestroyed`를 받을 때는 이미 부모와 분리된 상태라 `getParent()`와 `getWindow()`가 `nullptr`입니다.','위젯을 가리키는 포인터나 타이머가 남지 않도록 함께 정리하세요.'],['app/collect','window/destroy','widget/detach','timer/stop'])
+''',G,['`Ex_CbDestroyed`를 받을 때는 이미 부모와 분리된 상태라 `getParent()`와 `getWindow()`가 `nullptr`입니다.','위젯을 가리키는 포인터나 타이머가 남지 않도록 함께 정리하세요.'],['app/collect','window/destroy','widget/detach','timer/stop'])
 
 P('widget/attach','ExWidget::attachTail(), ExWidget::attachHead()','위젯을 자식으로 붙입니다','exwidget.h','''
 #include "ex.h"
@@ -93,7 +93,7 @@ struct PageSwitcher {
         current = page;
     }
 };
-''',G,['떼어 낸 위젯에 `destroy()`를 호출하면 안 됩니다. 잠시 숨기는 목적이라면 `setVisible(false)`가 더 간단하고 안전합니다.'],['widget/attach','widget/visible','widget/destroy'])
+''',G,['떼어 낸 위젯은 창을 파괴해도 함께 파괴되지 않습니다. 더 쓰지 않으면 직접 `destroy()`를 호출하세요.','잠시 숨기는 목적이라면 `setVisible(false)`가 더 간단합니다.'],['widget/attach','widget/visible','widget/destroy'])
 
 P('widget/next','ExWidget::next(), prev(), last()','위젯 트리를 차례로 순회합니다','exwidget.h','''
 #include "ex.h"
@@ -493,9 +493,12 @@ virtual uint32 ExWidget::unrealize();
 ''',[],'''
 QNX Photon과의 호환을 위해 남아 있는 함수이며 헤더에 사용 중단(deprecated)으로 표시되어 있습니다. libex2의 그리기와 입력은 `Ex_Realized` 상태를 확인하지 않으므로 호출하지 않아도 위젯이 정상으로 동작합니다.
 
+- `realize()`: 자신과 하위 위젯 중 보이는 위젯의 `Ex_Realized`를 켜고 `Ex_CbRealized` 리스너를 호출합니다. 상위 위젯부터 처리합니다.
+- `unrealize()`: 자신과 하위 위젯의 `Ex_Realized`를 끄고 `Ex_CbUnrealized` 리스너를 호출합니다. 하위 위젯부터 처리합니다.
+
 새 코드에서는 사용하지 마세요. 표시 여부는 `setVisible()`로 바꿉니다.
-''','- 0: 처리했습니다.\n- 1: 이미 해당 상태입니다.',None,'''
+''','- 0: 처리했습니다.\n- 1: 자신이 이미 해당 상태라 아무 일도 하지 않았습니다.',None,'''
 // realize()와 unrealize() 대신 setVisible()을 사용합니다.
 void openPanel(ExWidget* panel)  { panel->setVisible(true); }
 void closePanel(ExWidget* panel) { panel->setVisible(false); }
-''',G,['하위 위젯이 둘 이상 있을 때 `realize()`를 호출하면 무한 반복에 빠집니다.','`unrealize()`는 하위 위젯 일부의 상태를 바꾸지 않습니다.'],['widget/visible'])
+''',G,['리스너 안에서 위젯을 파괴하거나 옮기지 마세요. 트리를 순회하는 중에 호출됩니다.'],['widget/visible'])

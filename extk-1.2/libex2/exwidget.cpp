@@ -5,6 +5,7 @@
 
 #include "excairo.h"
 #include "eximage.h"
+#include "exwproc.h"
 #include "exapp.h"
 #include <cairo.h>
 
@@ -316,25 +317,36 @@ ExWidget::create(ExWidget* parent, const char* name, const ExRect* area) {
     return widget;
 }
 
+// Drop the window's references to a widget that will be freed.
+static void forgetWidget(ExWindow* window, const ExWidget* w) {
+    if (window->getCapture() == w) {
+        window->setCapture(nullptr);
+    }
+    if (window->getEntered() == w) {
+        window->setEntered(nullptr);
+    }
+    if (window->getPressed() == w) {
+        window->setPressed(nullptr);
+    }
+}
+
 uint32 ExWidget::destroy() {
     if (getFlags(Ex_Destroyed) != 0U) {
         return 1;
     }
-    ExWindow* window = getWindow();
+    ExWindow* window = getWindow(); // nullptr if detached
     ExWidgetList destroyed;
     vanish(window);
     for (ExWidget* w = last(); w != nullptr; w = last()) {
         dprint0("destroy: %s\n", w->name);
         w->flags |= Ex_Destroyed;
         w->detachParent();
-        if (window->wgtCapture == w) {
-            window->wgtCapture = nullptr;
+        if (window != nullptr) {
+            forgetWidget(window, w);
         }
-        if (window->wgtEntered == w) {
-            window->wgtEntered = nullptr;
-        }
-        if (window->wgtPressed == w) {
-            window->wgtPressed = nullptr;
+        // The window it was detached from may still refer to it.
+        for (const ExWindowMap::value_type& i : exWndProcMap) {
+            forgetWidget(const_cast<ExWindow*>(i.second), w);
         }
         destroyed.push_back(w);
         if (w == this) {
@@ -359,7 +371,7 @@ uint32 ExWidget::realize() {
         return 1;
     }
     ExWidget* end = last();
-    for (ExWidget* w = this; w != nullptr; w = next()) {
+    for (ExWidget* w = this; w != nullptr; w = w->next()) {
         if ((w->getFlags(Ex_Realized) == 0U) && w->isVisible()) {
             dprint1("realize: %s\n", w->name);
             w->flags |= Ex_Realized;
@@ -377,7 +389,7 @@ uint32 ExWidget::unrealize() {
         return 1;
     }
     ExWidget* end = this;
-    for (ExWidget* w = last(); w != nullptr; w = prev()) {
+    for (ExWidget* w = last(); w != nullptr; w = w->prev()) {
         if (w->getFlags(Ex_Realized) != 0U) {
             dprint1("unrealize: %s\n", w->name);
             w->flags &= ~Ex_Realized;

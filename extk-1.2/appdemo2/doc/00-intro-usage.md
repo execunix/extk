@@ -472,8 +472,8 @@ X11에는 두 곳 사이를 포함해 280×622, 총 174,160픽셀을 보냅니�
 리스트뷰의 선택 행과 About 이미지에도 알파를 적용합니다.
 합성 범위는 다음과 같이 정합니다.
 
-1. [`ExWidget::damage()`](../../libex2/exwidget.cpp#L506)는 위젯의 가시 영역을 캔버스 갱신 영역에 합칩니다.
-   배치나 표시 상태가 바뀌면 [컬링 단계](../../libex2/exrender.cpp#L114)에서 변경 전후 영역을 반영하고, 앞 위젯의 [불투명 영역](../../libex2/exwidget.cpp#L577)을 뒤 위젯의 가시 영역에서 뺍니다.
+1. [`ExWidget::damage()`](../../libex2/exwidget.cpp#L518)는 위젯의 가시 영역을 캔버스 갱신 영역에 합칩니다.
+   배치나 표시 상태가 바뀌면 [컬링 단계](../../libex2/exrender.cpp#L114)에서 변경 전후 영역을 반영하고, 앞 위젯의 [불투명 영역](../../libex2/exwidget.cpp#L589)을 뒤 위젯의 가시 영역에서 뺍니다.
 2. [`ExRender`](../../libex2/exrender.cpp#L207)는 일반 위젯의 가시 영역과 갱신 영역이 겹치지 않으면 그리기 콜백을 건너뜁니다.
    [`ExCairo`](../../libex2/excairo.cpp#L1276)는 콜백에 전달된 사각형들로 [`cairo_clip()`](https://www.cairographics.org/manual/cairo-cairo-t.html#cairo-clip)을 설정합니다.
    그 안에서만 반투명 위젯과 아래 레이어를 합성합니다.

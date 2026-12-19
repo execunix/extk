@@ -90,7 +90,7 @@ const bool step = (((cbinfo->type == Ex_CbActivate) && (cbinfo->subtype == 0U)) 
 | `Ex_Ghost` | 리스너까지 입력이 올 수 있어 동작 전에 활성 여부를 확인합니다. | 후보에서 제외합니다. |
 | `Ex_Blocked` | 적중한 위젯이나 조상이 차단되면 대상 없이 끝납니다. | 해당 분기를 건너뜁니다. |
 
-[getSelectable()](../../libex2/exwidget.cpp#L709)은 화면 앞쪽의 자식부터 탐색하며 숨긴 분기를 건너뜁니다.
+[getSelectable()](../../libex2/exwidget.cpp#L721)은 화면 앞쪽의 자식부터 탐색하며 숨긴 분기를 건너뜁니다.
 기본 [isSelectable()](../../libex2/exwidget.h#L244)은 부모 경계로 잘린 `extent`가 비어 있지 않을 때 [네 방향 여백을 적용한 사각형](../../libex2/exwidget.h#L340)을 검사합니다.
 비활성 버튼 처리는 [초기화 버튼의 isEnabled() 검사](../src/view/wgtpages.cpp#L220)를 참고하세요.
 
@@ -181,7 +181,7 @@ drag_moved = false;
 | Enter / Space | 포커스 대상의 활성화 리스너를 호출합니다. | 포커스된 버튼에 따라 선택을 확정하거나 취소합니다. |
 | Esc | 임시 입력 필터를 해제합니다. 필터가 없으면 종료합니다. | 리스트뷰 팝업을 닫고 선택을 취소합니다. |
 
-일반 화면의 [moveFocus()](../src/view/wndmain.cpp#L229)는 키를 누를 때마다 [enumBackToFront()](../../libex2/exwidget.cpp#L775)로 트리를 순회합니다.
+일반 화면의 [moveFocus()](../src/view/wndmain.cpp#L229)는 키를 누를 때마다 [enumBackToFront()](../../libex2/exwidget.cpp#L787)로 트리를 순회합니다.
 [후보 수집 함수](../src/view/wndmain.cpp#L51)는 `Ex_CbEnumEnter`에서 숨기거나 차단한 분기를 `Ex_Discard`로 건너뛰고, 표시 중인 선택 가능 위젯을 최대 32개까지 모읍니다.
 마지막 후보에서 앞으로 이동하면 첫 후보로 돌아갑니다.
 [giveFocus()](../../libex2/exwindow.cpp#L221)는 이전 경로와 새 경로를 비교해 포커스 플래그와 콜백을 갱신합니다.

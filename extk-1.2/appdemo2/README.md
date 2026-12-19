@@ -485,7 +485,7 @@ appdemo2는 팝업 패널을 불투명도 95%, 패널 바깥의 어두운 배경
 1. `ExWidget::damage()`는 위젯의 가시 영역을 캔버스 갱신 영역에 합친다.
    레이아웃이나 표시 상태가 바뀌면 `ExRender`의 컬링 단계가 변경 전후 영역을 포함하고,
    위젯에 불투명 영역이 지정되어 있으면 그 뒤의 가시 영역을 제외한다.
-   [ExWidget::damage](../libex2/exwidget.cpp#L506) · [ExRender 컬링](../libex2/exrender.cpp#L114) · [불투명 영역 계산](../libex2/exwidget.cpp#L577)
+   [ExWidget::damage](../libex2/exwidget.cpp#L518) · [ExRender 컬링](../libex2/exrender.cpp#L114) · [불투명 영역 계산](../libex2/exwidget.cpp#L589)
 2. 그리기 단계는 변경 영역과 겹치지 않는 위젯의 그리기 콜백을 건너뛴다.
    `ExCairo`는 콜백에 전달된 영역의 사각형들을 `cairo_clip()`에 적용한다. 겹치는
    반투명 위젯은 그 클립 안에서만 아래 레이어와 합성된다.

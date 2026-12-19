@@ -11,7 +11,7 @@ bool ExImage::load(const char* fname, bool query = false);</code></pre>
 <dd><p>파일 경로입니다. 확장자로 형식을 판단합니다.</p>
 </dd>
 <dt><code>query</code></dt>
-<dd><p>기본값 <code>false</code>를 사용하세요. 주의 사항을 참고하세요.</p>
+<dd><p><code>true</code>면 픽셀을 읽지 않고 크기와 형식만 확인합니다.</p>
 </dd>
 </dl>
 
@@ -21,6 +21,7 @@ bool ExImage::load(const char* fname, bool query = false);</code></pre>
 <h2>Description</h2>
 <p>이미지를 32비트 ARGB로 읽고 cairo에서 사용할 표면(<code>crs</code>)도 만듭니다. Linux에서 지원하는 확장자는 <code>png</code>, <code>bmp</code>, <code>jpg</code>, <code>jpeg</code>입니다. 이미 읽은 이미지가 있으면 해제하고 새로 읽습니다.</p>
 <p>투명한 PNG는 cairo 형식에 맞게 색에 투명도를 미리 곱해 저장합니다.</p>
+<p><code>query</code>가 <code>true</code>면 <code>width</code>, <code>height</code> 같은 정보만 채우고 <code>bits</code>와 <code>crs</code>는 <code>nullptr</code>로 둡니다. 이어서 같은 객체로 <code>load(fname)</code>을 호출하면 픽셀까지 읽습니다.</p>
 
 <h2>Returns</h2>
 <p>성공하면 <code>true</code>입니다. 경로가 비었거나, 확장자가 없거나, 파일을 열 수 없거나, 지원하지 않는 형식이면 <code>false</code>입니다.</p>
@@ -55,7 +56,7 @@ bool showImage(ExWidget* wgt, ExImage* img, const char* path) {
 
 <h2>Caveats</h2>
 <ul>
-<li>Linux에서 PNG에 <code>query = true</code>를 쓰면 프로그램이 종료됩니다. 크기만 필요해도 전체를 읽으세요.</li>
+<li>JPG는 가로와 세로가 각각 원본의 절반인 크기로 읽습니다. 원래 크기가 필요하면 PNG를 사용하세요.</li>
 <li>Linux에서 GIF는 읽을 수 없습니다.</li>
 <li>파일 내용이 아니라 확장자로 형식을 정하므로 확장자가 실제 형식과 같아야 합니다.</li>
 </ul>

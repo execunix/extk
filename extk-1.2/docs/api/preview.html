@@ -1155,7 +1155,7 @@ virtual uint32 ExWidget::destroy();</code></pre>
 
 <h2>Description</h2>
 <p>위젯을 트리에서 떼어 내고 <code>Ex_Destroyed</code>로 표시합니다. 하위 위젯도 함께 파괴하며, 가장 깊고 앞에 있는 위젯부터 처리합니다. 각 위젯의 <code>Ex_CbDestroyed</code> 리스너를 호출하므로 사용자 데이터는 여기서 정리합니다.</p>
-<p>포커스를 가지고 있었다면 포커스는 부모로 넘어갑니다. <code>create()</code>로 만든 위젯의 메모리는 메인 루프가 다음에 <code>ExApp::collect()</code>를 실행할 때 해제합니다.</p>
+<p>포커스를 가지고 있었다면 포커스는 부모로 넘어갑니다. <code>detachParent()</code>로 떼어 낸 위젯에도 호출할 수 있습니다. <code>create()</code>로 만든 위젯의 메모리는 메인 루프가 다음에 <code>ExApp::collect()</code>를 실행할 때 해제합니다.</p>
 
 <h2>Returns</h2>
 <ul>
@@ -1186,7 +1186,6 @@ ExWidget* createItem(ExWidget* parent, const ExRect&amp; area) {
 
 <h2>Caveats</h2>
 <ul>
-<li>창에 붙어 있지 않은 위젯에 호출하면 잘못된 메모리 접근으로 종료됩니다. <code>detachParent()</code>로 떼어 낸 위젯은 먼저 다시 붙인 뒤 파괴하세요.</li>
 <li><code>Ex_CbDestroyed</code>를 받을 때는 이미 부모와 분리된 상태라 <code>getParent()</code>와 <code>getWindow()</code>가 <code>nullptr</code>입니다.</li>
 <li>위젯을 가리키는 포인터나 타이머가 남지 않도록 함께 정리하세요.</li>
 </ul>
@@ -1283,7 +1282,8 @@ struct PageSwitcher {
 
 <h2>Caveats</h2>
 <ul>
-<li>떼어 낸 위젯에 <code>destroy()</code>를 호출하면 안 됩니다. 잠시 숨기는 목적이라면 <code>setVisible(false)</code>가 더 간단하고 안전합니다.</li>
+<li>떼어 낸 위젯은 창을 파괴해도 함께 파괴되지 않습니다. 더 쓰지 않으면 직접 <code>destroy()</code>를 호출하세요.</li>
+<li>잠시 숨기는 목적이라면 <code>setVisible(false)</code>가 더 간단합니다.</li>
 </ul>
 
 <h2>See also</h2>
@@ -2215,12 +2215,16 @@ virtual uint32 ExWidget::unrealize();</code></pre>
 
 <h2>Description</h2>
 <p>QNX Photon과의 호환을 위해 남아 있는 함수이며 헤더에 사용 중단(deprecated)으로 표시되어 있습니다. libex2의 그리기와 입력은 <code>Ex_Realized</code> 상태를 확인하지 않으므로 호출하지 않아도 위젯이 정상으로 동작합니다.</p>
+<ul>
+<li><code>realize()</code>: 자신과 하위 위젯 중 보이는 위젯의 <code>Ex_Realized</code>를 켜고 <code>Ex_CbRealized</code> 리스너를 호출합니다. 상위 위젯부터 처리합니다.</li>
+<li><code>unrealize()</code>: 자신과 하위 위젯의 <code>Ex_Realized</code>를 끄고 <code>Ex_CbUnrealized</code> 리스너를 호출합니다. 하위 위젯부터 처리합니다.</li>
+</ul>
 <p>새 코드에서는 사용하지 마세요. 표시 여부는 <code>setVisible()</code>로 바꿉니다.</p>
 
 <h2>Returns</h2>
 <ul>
 <li>0: 처리했습니다.</li>
-<li>1: 이미 해당 상태입니다.</li>
+<li>1: 자신이 이미 해당 상태라 아무 일도 하지 않았습니다.</li>
 </ul>
 
 <h2>Examples</h2>
@@ -2237,8 +2241,7 @@ void closePanel(ExWidget* panel) { panel-&gt;setVisible(false); }</code></pre>
 
 <h2>Caveats</h2>
 <ul>
-<li>하위 위젯이 둘 이상 있을 때 <code>realize()</code>를 호출하면 무한 반복에 빠집니다.</li>
-<li><code>unrealize()</code>는 하위 위젯 일부의 상태를 바꾸지 않습니다.</li>
+<li>리스너 안에서 위젯을 파괴하거나 옮기지 마세요. 트리를 순회하는 중에 호출됩니다.</li>
 </ul>
 
 <h2>See also</h2>
@@ -3811,7 +3814,7 @@ bool ExImage::load(const char* fname, bool query = false);</code></pre>
 <dd><p>파일 경로입니다. 확장자로 형식을 판단합니다.</p>
 </dd>
 <dt><code>query</code></dt>
-<dd><p>기본값 <code>false</code>를 사용하세요. 주의 사항을 참고하세요.</p>
+<dd><p><code>true</code>면 픽셀을 읽지 않고 크기와 형식만 확인합니다.</p>
 </dd>
 </dl>
 
@@ -3821,6 +3824,7 @@ bool ExImage::load(const char* fname, bool query = false);</code></pre>
 <h2>Description</h2>
 <p>이미지를 32비트 ARGB로 읽고 cairo에서 사용할 표면(<code>crs</code>)도 만듭니다. Linux에서 지원하는 확장자는 <code>png</code>, <code>bmp</code>, <code>jpg</code>, <code>jpeg</code>입니다. 이미 읽은 이미지가 있으면 해제하고 새로 읽습니다.</p>
 <p>투명한 PNG는 cairo 형식에 맞게 색에 투명도를 미리 곱해 저장합니다.</p>
+<p><code>query</code>가 <code>true</code>면 <code>width</code>, <code>height</code> 같은 정보만 채우고 <code>bits</code>와 <code>crs</code>는 <code>nullptr</code>로 둡니다. 이어서 같은 객체로 <code>load(fname)</code>을 호출하면 픽셀까지 읽습니다.</p>
 
 <h2>Returns</h2>
 <p>성공하면 <code>true</code>입니다. 경로가 비었거나, 확장자가 없거나, 파일을 열 수 없거나, 지원하지 않는 형식이면 <code>false</code>입니다.</p>
@@ -3855,7 +3859,7 @@ bool showImage(ExWidget* wgt, ExImage* img, const char* path) {
 
 <h2>Caveats</h2>
 <ul>
-<li>Linux에서 PNG에 <code>query = true</code>를 쓰면 프로그램이 종료됩니다. 크기만 필요해도 전체를 읽으세요.</li>
+<li>JPG는 가로와 세로가 각각 원본의 절반인 크기로 읽습니다. 원래 크기가 필요하면 PNG를 사용하세요.</li>
 <li>Linux에서 GIF는 읽을 수 없습니다.</li>
 <li>파일 내용이 아니라 확장자로 형식을 정하므로 확장자가 실제 형식과 같아야 합니다.</li>
 </ul>

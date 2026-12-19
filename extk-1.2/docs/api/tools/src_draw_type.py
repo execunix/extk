@@ -188,10 +188,12 @@ P('image/load','ExImage::load()','이미지 파일을 읽습니다','eximage.h',
 #include "ex.h"
 
 bool ExImage::load(const char* fname, bool query = false);
-''',[('fname','파일 경로입니다. 확장자로 형식을 판단합니다.'),('query','기본값 `false`를 사용하세요. 주의 사항을 참고하세요.')],'''
+''',[('fname','파일 경로입니다. 확장자로 형식을 판단합니다.'),('query','`true`면 픽셀을 읽지 않고 크기와 형식만 확인합니다.')],'''
 이미지를 32비트 ARGB로 읽고 cairo에서 사용할 표면(`crs`)도 만듭니다. Linux에서 지원하는 확장자는 `png`, `bmp`, `jpg`, `jpeg`입니다. 이미 읽은 이미지가 있으면 해제하고 새로 읽습니다.
 
 투명한 PNG는 cairo 형식에 맞게 색에 투명도를 미리 곱해 저장합니다.
+
+`query`가 `true`면 `width`, `height` 같은 정보만 채우고 `bits`와 `crs`는 `nullptr`로 둡니다. 이어서 같은 객체로 `load(fname)`을 호출하면 픽셀까지 읽습니다.
 ''','성공하면 `true`입니다. 경로가 비었거나, 확장자가 없거나, 파일을 열 수 없거나, 지원하지 않는 형식이면 `false`입니다.',None,'''
 static void drawImage(ExImage* img, ExCanvas* canvas, const ExWgtRes* wgt,
                       const ExRegion* damage) {
@@ -212,7 +214,7 @@ bool showImage(ExWidget* wgt, ExImage* img, const char* path) {
     wgt->setSize(ExSize(img->width, img->height));
     return true;
 }
-''','모든 스레드(객체마다 한 스레드)',['Linux에서 PNG에 `query = true`를 쓰면 프로그램이 종료됩니다. 크기만 필요해도 전체를 읽으세요.','Linux에서 GIF는 읽을 수 없습니다.','파일 내용이 아니라 확장자로 형식을 정하므로 확장자가 실제 형식과 같아야 합니다.'],['image/create','image/blit','draw/excairo'])
+''','모든 스레드(객체마다 한 스레드)',['JPG는 가로와 세로가 각각 원본의 절반인 크기로 읽습니다. 원래 크기가 필요하면 PNG를 사용하세요.','Linux에서 GIF는 읽을 수 없습니다.','파일 내용이 아니라 확장자로 형식을 정하므로 확장자가 실제 형식과 같아야 합니다.'],['image/create','image/blit','draw/excairo'])
 
 P('image/fill','ExImage::fillBox(), fillBoxRgb(), fillBoxAlpha(), drawBox()','이미지의 사각형 영역을 채웁니다','eximage.h','''
 #include "ex.h"

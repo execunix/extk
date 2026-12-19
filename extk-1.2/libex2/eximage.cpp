@@ -134,6 +134,9 @@ bool ExImage::load(const char* fname, bool query)
 clean:
     CloseHandle(hFile);
 done:
+    if (query) { // information only, there are no pixels
+        return r;
+    }
     if (r == true && bpp == 32 &&
         type == Ex_IMAGE_DIRECT_8888 &&
         format == Ex_IMM_PNG) {
@@ -212,6 +215,9 @@ bool ExImage::load(const char* fname, bool query)
 clean:
     close(fd);
 done:
+    if (query) { // information only, there are no pixels
+        return r;
+    }
     if (r == true && bpp == 32 &&
         type == Ex_IMAGE_DIRECT_8888 &&
         format == Ex_IMM_PNG) {

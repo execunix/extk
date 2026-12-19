@@ -70,7 +70,7 @@ pages[2] = &pageAbout;
 ```
 
 `pages[]`는 이미 만든 세 페이지를 번호로 찾는 배열입니다.
-트리의 연결은 각 페이지의 [ExWidget::init()](../../libex2/exwidget.cpp#L296)이 부모의 `attachTail(this)`를 호출할 때 만들어집니다.
+트리의 연결은 각 페이지의 [ExWidget::init()](../../libex2/exwidget.cpp#L297)이 부모의 `attachTail(this)`를 호출할 때 만들어집니다.
 마지막 인자로 `nullptr`를 넘기면 초기 사각형을 생략하고 나중에 `layout()`에서 정할 수 있습니다.
 
 ### 증가 버튼 하나를 따라가기
@@ -116,7 +116,7 @@ addListener(this, &WgtPageWidgets::onLayout, Ex_CbLayout);
 | `visualRgn` | `extent`에서 앞쪽 불투명 영역을 뺀 결과 | 실제로 그릴 수 있는 영역 |
 | `setSelect(ExBox)` | 비어 있지 않은 `extent`에 적용할 네 방향의 여백 | 표시 크기와 다른 입력 영역 설정 |
 
-[좌표 계산](../../libex2/exwidget.cpp#L119) · [부모 영역과 교차](../../libex2/exwidget.cpp#L537) · [불투명 영역 제외](../../libex2/exwidget.cpp#L577) · [입력 범위 판정](../../libex2/exwidget.h#L340) · [포인터 비교 사례](../src/view/wgtpages.cpp#L255)
+[좌표 계산](../../libex2/exwidget.cpp#L120) · [부모 영역과 교차](../../libex2/exwidget.cpp#L549) · [불투명 영역 제외](../../libex2/exwidget.cpp#L589) · [입력 범위 판정](../../libex2/exwidget.h#L340) · [포인터 비교 사례](../src/view/wgtpages.cpp#L255)
 
 **배치 콜백 안에서는 새로 받은 `area`로 자식 위치를 계산하세요.** `calcRect()`는 저장된 원점을 사용합니다.
 부모를 옮긴 직후 다음 컬링이 이루어지기 전까지는 이전 원점이 남아 있을 수 있습니다.
@@ -132,8 +132,8 @@ addListener(this, &WgtPageWidgets::onLayout, Ex_CbLayout);
 
 1. `ExWindow::init()`이 [창의 초기 크기](../../libex2/exwindow.cpp#L46)를 `area`에 저장합니다.
 2. [일회성 필터](../src/view/wndmain.cpp#L683)가 `WM_CREATE`에서 `self->area.w`와 `self->area.h`를 읽고 `window->layout(ar)`를 호출합니다. 반환값 `Ex_Break | Ex_Remove`는 현재 메시지 처리를 끝내고 이 필터를 제거합니다.
-3. [ExWidget::layout()](../../libex2/exwidget.cpp#L488)이 새 `area`를 저장한 뒤 `Ex_CbLayout` 리스너를 `Ex_LayoutInit` 상태로 호출합니다. 창에서 메뉴로, 메뉴에서 각 행으로 배치 요청이 이어집니다.
-4. 컨테이너는 자식 배치를 마치면 `cbinfo->subtype = Ex_LayoutDone`으로 표시합니다. 현재 `layout()` 구현은 이 값을 검사하지 않고 리스너 호출 후 `Ex_Exposed`를 설정합니다. 가시 트리에서는 [setRebuildFlag()](../../libex2/exwidget.cpp#L413)가 캔버스를 가진 조상에 재계산을 요청합니다.
+3. [ExWidget::layout()](../../libex2/exwidget.cpp#L500)이 새 `area`를 저장한 뒤 `Ex_CbLayout` 리스너를 `Ex_LayoutInit` 상태로 호출합니다. 창에서 메뉴로, 메뉴에서 각 행으로 배치 요청이 이어집니다.
+4. 컨테이너는 자식 배치를 마치면 `cbinfo->subtype = Ex_LayoutDone`으로 표시합니다. 현재 `layout()` 구현은 이 값을 검사하지 않고 리스너 호출 후 `Ex_Exposed`를 설정합니다. 가시 트리에서는 [setRebuildFlag()](../../libex2/exwidget.cpp#L425)가 캔버스를 가진 조상에 재계산을 요청합니다.
 5. [다음 렌더의 컬링 단계](../../libex2/exrender.cpp#L131)에서 이동 전후 영역을 모으고 새 원점과 가시 영역을 계산합니다.
 
 창은 [아래 코드](../src/view/wndmain.cpp#L158)에서 숨겨진 페이지까지 같은 사각형으로 배치합니다.
@@ -213,14 +213,14 @@ EOF
 
 **출력 해석에 주의하세요.** [enum 출력 함수](../src/appdemo2.cpp#L204)는 각 위젯 자신의 `isFlagVisible()`만 표시합니다.
 숨겨진 페이지 안에서도 버튼의 표시 플래그는 켜져 있을 수 있습니다.
-조상까지 고려한 가시성은 [isVisible()](../../libex2/exwidget.cpp#L462)로 검사합니다.
+조상까지 고려한 가시성은 [isVisible()](../../libex2/exwidget.cpp#L474)로 검사합니다.
 창 관리자가 시작 크기를 바꾼 경우에는 실제 루트 크기를 1절의 식에 대입하세요.
 
 ### 창을 닫을 때 확인할 점
 
 페이지를 숨길 때는 다음 표시를 위해 객체를 유지합니다.
 앱을 종료할 때는 [창의 destroy()와 객체 해제](../src/appdemo2.cpp#L568)가 이어집니다.
-[ExWidget::destroy()](../../libex2/exwidget.cpp#L319)는 트리 연결을 끊고 파괴 대상에 `Ex_CbDestroyed`를 전달합니다.
+[ExWidget::destroy()](../../libex2/exwidget.cpp#L333)는 트리 연결을 끊고 파괴 대상에 `Ex_CbDestroyed`를 전달합니다.
 [WndMain::onDestroyed()](../src/view/wndmain.cpp#L183)는 시계와 애니메이션 타이머를 멈추고, 포인터 표시와 임시 입력 필터를 정리합니다.
 새 위젯이 타이머나 창 필터를 등록한다면 해제할 위치도 함께 정해 두세요.
 
