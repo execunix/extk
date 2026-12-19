@@ -2048,21 +2048,19 @@ ExBox&amp;  ExWidget::getBox(ExBox&amp; bx) const;</code></pre>
 <p>libex2</p>
 
 <h2>Description</h2>
-<p><code>render()</code>를 기다리지 않고 <code>area</code> 값을 부모 방향으로 더해 창 기준 영역을 구하려는 함수입니다. 그러나 <strong>현재 구현은 자신의 위치를 두 번 더합니다.</strong> 예를 들어 창 바로 아래 (10, 20)에 있는 위젯의 결과가 (20, 40)으로 나옵니다. 너비와 높이는 정확합니다.</p>
-<p>정확한 위치가 필요하면 <code>calcRect()</code>를 사용하거나 예제처럼 직접 계산하세요.</p>
+<p>창의 왼쪽 위를 (0, 0)으로 하는 위젯의 영역을 구합니다. <code>area</code>에 상위 위젯의 위치를 차례로 더해 계산하므로, 위젯을 만들거나 옮긴 직후에도 새 위치를 바로 얻을 수 있습니다. 이 점이 <code>render()</code>가 계산해 둔 값을 쓰는 <code>calcRect()</code>와 다릅니다.</p>
+<p>부모 밖으로 벗어난 부분도 잘라 내지 않습니다. 창에서 호출하면 창의 <code>area</code>를 그대로 반환합니다.</p>
 
 <h2>Returns</h2>
-<p>구한 영역입니다. 위치에는 위의 오차가 있습니다.</p>
+<p>구한 영역입니다. 인자를 넘긴 함수는 그 인자의 참조를 반환합니다.</p>
 
 <h2>Examples</h2>
-<pre><code>// render() 전에도 정확한 창 기준 위치를 구합니다.
-ExRect rectInWindow(const ExWidget* wgt) {
-    ExRect rc(wgt-&gt;area);
-    for (const ExWidget* p = wgt-&gt;getParent();
-         (p != nullptr) &amp;&amp; !p-&gt;isClassDisjoint(); p = p-&gt;getParent()) {
-        rc.move(p-&gt;area.u.pt);
-    }
-    return rc;
+<pre><code>// 버튼 바로 아래에 팝업을 놓습니다. popup의 부모는 창입니다.
+void showBelow(ExWidget* popup, const ExWidget* button) {
+    const ExRect rc(button-&gt;getRect());
+    popup-&gt;setPos(ExPoint(rc.x, rc.bottom()));
+    popup-&gt;setVisible(true);
+    popup-&gt;toFront();
 }</code></pre>
 
 <h2>Classification</h2>
@@ -2074,7 +2072,7 @@ ExRect rectInWindow(const ExWidget* wgt) {
 
 <h2>Caveats</h2>
 <ul>
-<li>구현이 수정되면 결과가 달라집니다. 현재 값에 맞춰 좌표를 보정하는 코드는 만들지 마세요.</li>
+<li>호출할 때마다 상위 위젯을 따라 올라가며 계산합니다. <code>drawFunc</code>에서는 <code>calcRect()</code>를 사용하세요.</li>
 </ul>
 
 <h2>See also</h2>
@@ -2371,8 +2369,8 @@ void countdown() {
 <h2>Caveats</h2>
 <ul>
 <li><code>init()</code>을 먼저 호출해야 합니다. 그러지 않으면 프로그램이 종료됩니다.</li>
-<li>만료 시각은 현재 시각이 아니라 Watch가 마지막으로 깨어난 시각(<code>getTick()</code>)을 기준으로 계산합니다. 타이머와 메시지 콜백에서는 차이가 거의 없습니다. 그러나 <code>ioAdd()</code> 콜백이나 다른 스레드에서 시작하면 그동안 대기한 시간만큼 일찍 만료됩니다. 300ms 대기한 뒤 I/O 콜백에서 <code>start(200)</code>을 호출하자 곧바로 만료되었습니다.</li>
-<li>정확한 간격이 필요하면 I/O 콜백에서는 <code>ExEmitMessage()</code>로 메시지를 보내고, 그 메시지를 받는 창 핸들러에서 타이머를 시작하세요.</li>
+<li>만료 시각은 밀리초 단위로 맞추므로 지정한 시간보다 최대 1ms 일찍 만료될 수 있습니다.</li>
+<li>콜백은 Watch의 스레드에서 차례로 실행됩니다. 앞선 콜백이 오래 걸리면 그만큼 늦게 호출됩니다.</li>
 </ul>
 
 <h2>See also</h2>

@@ -156,10 +156,11 @@ void ExTimer::start(uint32 initial, uint32 repeat) {
         watch->timerset.remove(this);
     }
     this->repeat = (repeat * 1000UL);
+    // Use the current time. watch->tickCount is stale in iomux callbacks and other threads.
     #if 1 // align to msec
-    value = ((watch->tickCount / 1000UL) + initial) * 1000UL;
+    value = ((ExGetTickCount() / 1000UL) + initial) * 1000UL;
     #else // align to tick
-    value = watch->tickCount + (initial * 1000UL);
+    value = ExGetTickCount() + (initial * 1000UL);
     #endif
     watch->timerset.active(this);
     (void)watch->leave();

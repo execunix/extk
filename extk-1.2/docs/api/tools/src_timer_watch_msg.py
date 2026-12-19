@@ -57,7 +57,7 @@ void countdown() {
     timer.init(nullptr, onTick, &remain);
     timer.start(1000, 1000);    // 1초 간격으로 10번
 }
-''','모든 스레드. 다른 스레드에서 호출하면 Watch가 대기 상태로 들어갈 때까지 기다립니다.',['`init()`을 먼저 호출해야 합니다. 그러지 않으면 프로그램이 종료됩니다.','만료 시각은 현재 시각이 아니라 Watch가 마지막으로 깨어난 시각(`getTick()`)을 기준으로 계산합니다. 타이머와 메시지 콜백에서는 차이가 거의 없습니다. 그러나 `ioAdd()` 콜백이나 다른 스레드에서 시작하면 그동안 대기한 시간만큼 일찍 만료됩니다. 300ms 대기한 뒤 I/O 콜백에서 `start(200)`을 호출하자 곧바로 만료되었습니다.','정확한 간격이 필요하면 I/O 콜백에서는 `ExEmitMessage()`로 메시지를 보내고, 그 메시지를 받는 창 핸들러에서 타이머를 시작하세요.'],['timer/init','timer/stop','watch/tick','type/retcode'])
+''','모든 스레드. 다른 스레드에서 호출하면 Watch가 대기 상태로 들어갈 때까지 기다립니다.',['`init()`을 먼저 호출해야 합니다. 그러지 않으면 프로그램이 종료됩니다.','만료 시각은 밀리초 단위로 맞추므로 지정한 시간보다 최대 1ms 일찍 만료될 수 있습니다.','콜백은 Watch의 스레드에서 차례로 실행됩니다. 앞선 콜백이 오래 걸리면 그만큼 늦게 호출됩니다.'],['timer/init','timer/stop','watch/tick','type/retcode'])
 
 P('timer/stop','ExTimer::stop(), ExTimer::fini()','타이머를 멈춥니다','extimer.h','''
 #include "ex.h"

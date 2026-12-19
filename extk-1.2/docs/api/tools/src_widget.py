@@ -417,20 +417,18 @@ ExRect& ExWidget::getRect(ExRect& rc) const;
 ExBox   ExWidget::getBox() const;
 ExBox&  ExWidget::getBox(ExBox& bx) const;
 ''',[('rc, bx','결과를 받을 변수입니다.')],'''
-`render()`를 기다리지 않고 `area` 값을 부모 방향으로 더해 창 기준 영역을 구하려는 함수입니다. 그러나 **현재 구현은 자신의 위치를 두 번 더합니다.** 예를 들어 창 바로 아래 (10, 20)에 있는 위젯의 결과가 (20, 40)으로 나옵니다. 너비와 높이는 정확합니다.
+창의 왼쪽 위를 (0, 0)으로 하는 위젯의 영역을 구합니다. `area`에 상위 위젯의 위치를 차례로 더해 계산하므로, 위젯을 만들거나 옮긴 직후에도 새 위치를 바로 얻을 수 있습니다. 이 점이 `render()`가 계산해 둔 값을 쓰는 `calcRect()`와 다릅니다.
 
-정확한 위치가 필요하면 `calcRect()`를 사용하거나 예제처럼 직접 계산하세요.
-''','구한 영역입니다. 위치에는 위의 오차가 있습니다.',None,'''
-// render() 전에도 정확한 창 기준 위치를 구합니다.
-ExRect rectInWindow(const ExWidget* wgt) {
-    ExRect rc(wgt->area);
-    for (const ExWidget* p = wgt->getParent();
-         (p != nullptr) && !p->isClassDisjoint(); p = p->getParent()) {
-        rc.move(p->area.u.pt);
-    }
-    return rc;
+부모 밖으로 벗어난 부분도 잘라 내지 않습니다. 창에서 호출하면 창의 `area`를 그대로 반환합니다.
+''','구한 영역입니다. 인자를 넘긴 함수는 그 인자의 참조를 반환합니다.',None,'''
+// 버튼 바로 아래에 팝업을 놓습니다. popup의 부모는 창입니다.
+void showBelow(ExWidget* popup, const ExWidget* button) {
+    const ExRect rc(button->getRect());
+    popup->setPos(ExPoint(rc.x, rc.bottom()));
+    popup->setVisible(true);
+    popup->toFront();
 }
-''',G,['구현이 수정되면 결과가 달라집니다. 현재 값에 맞춰 좌표를 보정하는 코드는 만들지 마세요.'],['widget/calcrect','widget/geometry'])
+''',G,['호출할 때마다 상위 위젯을 따라 올라가며 계산합니다. `drawFunc`에서는 `calcRect()`를 사용하세요.'],['widget/calcrect','widget/geometry'])
 
 P('widget/hit','ExWidget::getSelectable(), ExWidget::getPointOwner()','좌표에 있는 위젯을 찾습니다','exwidget.h','''
 #include "ex.h"

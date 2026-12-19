@@ -269,7 +269,7 @@ void ExWidget::dumpFrontToBack(ExWidget* end) {
 
 ExBox& ExWidget::getBox(ExBox& bx) const {
     ExPoint pt = area.u.pt;
-    const ExWidget* w = this;
+    const ExWidget* w = isClassDisjoint() ? nullptr : parent; // pt already has own offset
     for (; (w != nullptr) && !w->isClassDisjoint(); w = w->parent) {
         pt += w->area.u.pt;
     }
@@ -282,7 +282,7 @@ ExBox& ExWidget::getBox(ExBox& bx) const {
 
 ExRect& ExWidget::getRect(ExRect& rc) const {
     ExPoint pt = area.u.pt;
-    const ExWidget* w = this;
+    const ExWidget* w = isClassDisjoint() ? nullptr : parent; // pt already has own offset
     for (; (w != nullptr) && !w->isClassDisjoint(); w = w->parent) {
         pt += w->area.u.pt;
     }
