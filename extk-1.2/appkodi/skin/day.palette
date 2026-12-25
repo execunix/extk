@@ -1,0 +1,60 @@
+; appkodi Day palette. Column 1 is the authored Night RGB, column 2 is Day.
+; Alpha stays unchanged. Artwork and the slideshow surround stay dark.
+
+; Device chassis and brushed-metal bevels
+#16191D #D9DFE4
+#293139 #D9E2E9
+#56636F #758693
+#73818D #FCFDFF
+#121519 #9FAEB9
+#64727F #8D9DA8
+#242B32 #EFF3F6
+#505C67 #8194A2
+#626F7B #FCFDFF
+#252C34 #CFDAE2
+#4B5660 #81939F
+#14181C #C2CED6
+#39434C #8A9FAC
+#0B0E10 #AAB9C4
+#404A54 #9AADB9
+#3E4A54 #B9C6D0
+
+; Reading surfaces and control hardware
+#161D23 #F9FBFD
+#151B20 #F9FBFD
+#48545E #8295A2
+#343E48 #E1E9EF
+#39434E #DFE8EF
+#697783 #718594
+#414B55 #DCE6ED
+#77848F #6B7F8C
+#182027 #DCE5EB
+#1B2127 #E5EDF2
+#1A2229 #F8FBFD
+
+; Text and device markings
+#E0E6EB #182732
+#A7BFDB #355975
+#B8C8D6 #405868
+#D5DCE2 #253D4D
+#A4ADB6 #4B6070
+
+; Recessed LCD, functional accent, and primary button contrast
+#0D1710 #DFEDE3
+#566B4A #678874
+#B6EF62 #236640
+#A7C09B #3A5D49
+#6C805B #668373
+#DEF8B7 #183C28
+#111A0B #FBFFFC
+#080E09 #B7CDBF
+#8DB070 #3C604C
+#D2F19F #1D4D35
+#35482F #ADC1B2
+
+; App theme defaults and notification text
+#252C35 #778B98
+#8B949E #495D6C
+#182116 #FBFFFC
+#3D4752 #758896
+#BCC8D2 #405868

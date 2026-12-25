@@ -25,7 +25,7 @@ all clean release install: $(SUBDIRS) $(if $(filter y,$(CONF_X11)),apptetris)
 
 SUBGOALS := $(or $(filter all clean release install,$(MAKECMDGOALS)),all)
 
-$(SUBDIRS) apptetris:
+$(SUBDIRS) apptetris appkodi:
 	$(MAKE) -C $@ $(SUBGOALS) $(if $(OUTDIR),OUTDIR="$(abspath $(OUTDIR))") $(if $(PKGDIR),PKGDIR="$(abspath $(PKGDIR))")
 
 appdemo: libex2
@@ -41,8 +41,13 @@ ifneq ($(MAKECMDGOALS),apptetris)
 apptetris: libextk
 endif
 
+# The media center example is opt-in. Without CONF_X11=y it only renders snapshots.
+ifneq ($(MAKECMDGOALS),appkodi)
+appkodi: libextk
+endif
+
 # The editor is an optional host tool. Keep it out of device builds and installs.
 extkbldr:
 	$(MAKE) -C extkbldr $(if $(filter release,$(SUBGOALS)),release,all) $(if $(OUTDIR),OUTDIR="$(abspath $(OUTDIR))")
 
-.PHONY: all clean release install extkbldr apptetris $(SUBDIRS)
+.PHONY: all clean release install extkbldr apptetris appkodi $(SUBDIRS)
