@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="251" viewBox="0 0 760 251" role="img" aria-labelledby="title desc">
+  <title id="title">Switching pages in the same bounds</title>
+  <desc id="desc">Index 1 shows details in place of the list. Invalid index 2 preserves the selection.</desc>
+  <g font-family="Arial, Liberation Sans, Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif" text-anchor="middle">
+    <rect x="1" y="1" width="758" height="249" rx="13" fill="#fff" stroke="#d0dce5" stroke-width="1.4"/>
+    <text x="24" y="33.1" fill="#19324a" font-size="18" font-weight="bold" text-anchor="start">Switching pages in the same bounds</text>
+    <text x="736" y="31.8" fill="#405368" font-size="14" font-weight="bold" text-anchor="end">EtStackLayout</text>
+    <path d="M 24 49 L 736 49" stroke="#d0dce5" stroke-width="1.5"/>
+    <rect x="39" y="68" width="250" height="118" rx="7" fill="#e4f1fc" stroke="#4d89ba" stroke-width="1.4"/>
+    <text x="164" y="94.4" fill="#144f82" font-size="16" font-weight="bold">List  ·  0</text>
+    <rect x="54" y="107" width="220" height="18" rx="3" fill="#fff" stroke="#4d89ba" stroke-width="1.4"/>
+    <path d="M 66 116 L 149 116" stroke="#4d89ba" stroke-width="3"/>
+    <rect x="54" y="131" width="220" height="18" rx="3" fill="#fff" stroke="#4d89ba" stroke-width="1.4"/>
+    <path d="M 66 140 L 170 140" stroke="#4d89ba" stroke-width="3"/>
+    <rect x="54" y="155" width="220" height="18" rx="3" fill="#fff" stroke="#4d89ba" stroke-width="1.4"/>
+    <path d="M 66 164 L 191 164" stroke="#4d89ba" stroke-width="3"/>
+    <text x="164" y="208.8" fill="#405368" font-size="14">bounds</text>
+    <rect x="470" y="68" width="250" height="118" rx="7" fill="#dcf5f0" stroke="#339481" stroke-width="1.4"/>
+    <text x="595" y="94.4" fill="#075e54" font-size="16" font-weight="bold">Detail  ·  1</text>
+    <rect x="486" y="108" width="66" height="60" rx="4" fill="white" stroke="#339481" stroke-width="1.4"/>
+    <path d="M 569 116 L 690 116" stroke="#339481" stroke-width="4"/>
+    <path d="M 569 136 L 679 136" stroke="#339481" stroke-width="4"/>
+    <path d="M 569 156 L 668 156" stroke="#339481" stroke-width="4"/>
+    <text x="595" y="208.8" fill="#405368" font-size="14">bounds</text>
+    <path d="M 304 127 L 448 127" stroke="#339481" stroke-width="2.2"/>
+    <path d="M 455 127 l -10 -5.5 v 11 Z" fill="#339481"/>
+    <text x="380" y="111.8" fill="#075e54" font-size="14" font-weight="bold">setCurrentIndex(1)</text>
+    <text x="380" y="153.8" fill="#075e54" font-size="14">true</text>
+    <text x="380" y="232.1" fill="#405368" font-size="15">setCurrentIndex(2) → false   ·   The detail page stays visible.</text>
+  </g>
+</svg>

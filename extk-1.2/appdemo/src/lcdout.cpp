@@ -1,21 +1,34 @@
-//
-// Copyright (C) 2020 C.H Park <execunix@gmail.com>
-// SPDX-License-Identifier:     GPL-2.0+
-//
+/*
+ * Copyright (C) 2007 C.H Park <execunix@gmail.com>
+ * SPDX-License-Identifier:     GPL-2.0+
+ */
 
 #include "lcdout.h"
 #include "env.h"
 
-#define CLIP_EXTENT
 
 LcdOut gLcdOut;
 
 #ifdef __linux__
 
-void LcdOut::onFlush(WndMain* window, const ExRegion* updateRgn)
+void LcdOut::onFlush(WndMain* window, const ExRegion* /*updateRgn*/)
 {
-    // updateRgn is filled after render call.
-    (void)window->render();
+#ifdef CONF_X11
+    // UnmapNotify can precede DestroyNotify by a separate socket read.
+    if (!window->x11Mapped) {
+        (void)onXeventSample(exWatchDisp, nullptr);
+        return;
+    }
+#endif
+    // Drawing consumes canvas->update. Keep the final damage including newly exposed areas.
+    ExRegion painted;
+    (void)window->render(painted);
+    if (painted.empty()) {
+#ifdef CONF_X11
+        (void)onXeventSample(exWatchDisp, nullptr);
+#endif
+        return;
+    }
 
     cr_save(cr);
 
@@ -31,21 +44,8 @@ void LcdOut::onFlush(WndMain* window, const ExRegion* updateRgn)
 #endif
     }
 
-#if defined(CLIP_EXTENT)
-    const ExCairo::Rect clip_rc(static_cast<float64>(updateRgn->extent.u.ul.x),
-                                static_cast<float64>(updateRgn->extent.u.ul.y),
-                                static_cast<float64>(updateRgn->extent.width()),
-                                static_cast<float64>(updateRgn->extent.height()));
-    cr_rectangle(cr, clip_rc.x, clip_rc.y, clip_rc.w, clip_rc.h);
-#else
-    for (int32 i = 0; i < updateRgn->n_boxes; i++) {
-        const ExCairo::Rect clip_rc(updateRgn->boxes[i].u.ul.x,
-                                    updateRgn->boxes[i].u.ul.y,
-                                    updateRgn->boxes[i].width(),
-                                    updateRgn->boxes[i].height());
-        cr_rectangle(cr, clip_rc.x, clip_rc.y, clip_rc.w, clip_rc.h);
-    }
-#endif
+    const ExBox& clip = painted.extent;
+    cr_rectangle(cr, clip.u.ul.x, clip.u.ul.y, clip.width(), clip.height());
     cr_clip(cr);
 
     cr_set_source_surface(cr, cr_get_target(window->canvas->cr), 0., 0.);
@@ -55,13 +55,17 @@ void LcdOut::onFlush(WndMain* window, const ExRegion* updateRgn)
 
 #ifdef CONF_X11
     ExApp::EnvX11& x11 = ExApp::x11;
+    cr_surface_flush(crs); // XPutImage reads the backing pixels directly.
     XLockDisplay(x11.display);
-    GC gc = XCreateGC(x11.display, window->getHwnd(), 0, nullptr);
-    XPutImage(x11.display, window->getHwnd(), gc, x11.ximg, 0, 0, 0, 0,
-              x11.ximg->width, x11.ximg->height);
+    // The XImage and window share the default screen's visual and depth.
+    const ExBox full(0, 0, x11.ximg->width, x11.ximg->height);
+    const ExBox& area = env.fb0_rotate == 0 && full.contain(clip) ? clip : full;
+    XPutImage(x11.display, window->getHwnd(), DefaultGC(x11.display, x11.screen), x11.ximg,
+              area.u.ul.x, area.u.ul.y, area.u.ul.x, area.u.ul.y, area.width(), area.height());
     XFlush(x11.display);
-    XFreeGC(x11.display, gc);
     XUnlockDisplay(x11.display);
+    // A round trip may have moved events off the socket, without another epoll wakeup.
+    (void)onXeventSample(exWatchDisp, nullptr);
 #endif // CONF_X11
 
     env.gui_tick = ExGetTickCount() - ExWatch::tickAppLaunch;
@@ -100,11 +104,7 @@ bool LcdOut::init()
     crs = nullptr;
 
 #ifdef CONF_X11
-    // TechNote:
-    // XCreateImage() are not allocate data memory automatically.
-    // Importand!!! bitmap_pad must be 8 (it means bits).
-    // If bytes_per_line = 0, then Xlib calculates the value of bytes_per_line itself.
-    // After use XImage, call free(ximage->data) and XDestroyImage(ximage);
+    // XCreateImage computes the stride. The pixel buffer remains owned by this app.
     XImage* ximage = nullptr;
     int32 bitmap_pad = 32; // 32-bits alignment
     int32 bytes_per_line = 0;
@@ -115,34 +115,32 @@ bool LcdOut::init()
                           env.fb0_w, env.fb0_h, bitmap_pad, bytes_per_line);
     if (ximage == nullptr) {
         dprint("XCreateImage() error.\n");
-        goto xinit_error;
+        return false;
     }
-    if (ximage->bitmap_unit == 0) {
-        dprint("XImage format error. bitmap_unit is zero.\n");
+    if (ximage->bits_per_pixel != 32 ||
+        ximage->bytes_per_line != cr_format_stride_for_width(CR_FORMAT_ARGB32, env.fb0_w)) {
+        dprint("XImage format is incompatible with the ARGB32 buffer.\n");
         XDestroyImage(ximage);
-        goto xinit_error;
+        return false;
     }
-    buf_size = ximage->bytes_per_line * ximage->height;
+    buf_size = static_cast<size_t>(ximage->bytes_per_line) * ximage->height;
     env.fb0_bits = ExHeapManager<uint8>::allocate(buf_size);
     if (env.fb0_bits == nullptr) {
         dprint("alloc ximage.data error.\n");
         XDestroyImage(ximage);
-        goto xinit_error;
+        return false;
     }
     (void)memset(env.fb0_bits, 0x7f, buf_size);
     env.fb0_bpp = ximage->bits_per_pixel;
     env.fb0_bpl = ximage->bytes_per_line;
     ximage->data = reinterpret_cast<char*>(env.fb0_bits);
     x11.ximg = ximage;
-xinit_error:
 #endif // CONF_X11
 
     cr_status_t status;
     const cr_format_t format = CR_FORMAT_ARGB32;
-    const int32 stride = cr_format_stride_for_width(format, env.fb0_w);
     crs = cr_image_surface_create_for_data(env.fb0_bits, format,
-                                           env.fb0_w, env.fb0_h, stride);
-    exassert2(stride == env.fb0_bpl, _fileline_);
+                                           env.fb0_w, env.fb0_h, env.fb0_bpl);
     //static const cr_user_data_key_t key;
     //cr_surface_set_user_data(gc.crs, &key, gc.bits, (cr_destroy_func_t)free);
     //cr_content_t crc_image = cr_surface_get_content(gc.crs);

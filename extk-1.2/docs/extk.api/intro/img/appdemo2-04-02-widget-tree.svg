@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="750" viewBox="0 0 920 750" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">한 윈도우 아래에 있는 위젯과 팝업</title>
+  <desc id="desc">사용자 리스트뷰 팝업과 편집기는 형제 위젯입니다. toFront()로 편집기를 맨 앞으로 옮깁니다.</desc>
+  <defs><marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="1" y="1" width="918" height="748" rx="15" fill="#fff" stroke="#D2E0EC" stroke-width="2"/>
+  <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+  <text x="82" y="51.04" font-size="14.4" font-weight="700" fill="white" text-anchor="middle">04 · 02</text>
+  <text x="144" y="52.61" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">한 윈도우 아래에 있는 위젯과 팝업</text>
+  <polyline points="38,88 882,88" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="40" y="115" width="250" height="70" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="165.0" y="142.83" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">appdemo2</text>
+  <text x="165.0" y="170.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">WndMain · ExWindow</text>
+  <text x="340" y="155.37" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="start">트리에 등록된 이름으로 표시한 주요 위젯</text>
+  <polyline points="85,185 85,641" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="85,217 130,217" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="85" cy="217" r="4" fill="#647B92" stroke="none" stroke-width="2"/>
+  <rect x="130" y="196" width="300" height="42" rx="10" fill="#F1F5F9" stroke="#B3C4D6" stroke-width="1.5"/>
+  <text x="280.0" y="222.37" font-size="15.2" font-weight="700" fill="#334D65" text-anchor="middle">title · status</text>
+  <text x="476" y="222.04" font-size="14.4" font-weight="400" fill="#445B72" text-anchor="start">제목 바와 상태 바</text>
+  <polyline points="85,270 130,270" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="85" cy="270" r="4" fill="#647B92" stroke="none" stroke-width="2"/>
+  <rect x="130" y="249" width="300" height="42" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="280.0" y="275.27" font-size="15.2" font-weight="700" fill="#006553" text-anchor="middle">menu</text>
+  <polyline points="432,270 468,270" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <text x="480" y="275.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="start">menu_0 … menu_7</text>
+  <polyline points="85,323 130,323" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="85" cy="323" r="4" fill="#647B92" stroke="none" stroke-width="2"/>
+  <rect x="130" y="302" width="300" height="42" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="280.0" y="328.27" font-size="15.2" font-weight="700" fill="#006553" text-anchor="middle">PageWidgets</text>
+  <polyline points="432,323 468,323" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <text x="480" y="328.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="start">gauge · btn_inc · hit_target …</text>
+  <polyline points="85,376 130,376" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="85" cy="376" r="4" fill="#647B92" stroke="none" stroke-width="2"/>
+  <rect x="130" y="355" width="300" height="42" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="280.0" y="381.27" font-size="15.2" font-weight="700" fill="#006553" text-anchor="middle">PageAnim · PageAbout</text>
+  <polyline points="432,376 468,376" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <text x="480" y="381.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="start">stage → robot / about_image …</text>
+  <polyline points="85,429 130,429" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="85" cy="429" r="4" fill="#647B92" stroke="none" stroke-width="2"/>
+  <rect x="130" y="408" width="300" height="42" rx="10" fill="#F2EDFF" stroke="#B4A0DE" stroke-width="1.5"/>
+  <text x="280.0" y="434.27" font-size="15.2" font-weight="700" fill="#5D369B" text-anchor="middle">WgtPopup · WgtListPopup</text>
+  <polyline points="432,429 468,429" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <text x="480" y="434.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="start">popup_ok / WgtList …</text>
+  <polyline points="85,482 130,482" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="85" cy="482" r="4" fill="#647B92" stroke="none" stroke-width="2"/>
+  <rect x="130" y="461" width="300" height="42" rx="10" fill="#F2EDFF" stroke="#B4A0DE" stroke-width="1.5"/>
+  <text x="280.0" y="487.27" font-size="15.2" font-weight="700" fill="#5D369B" text-anchor="middle">WgtUserListPopup</text>
+  <polyline points="432,482 468,482" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <text x="480" y="487.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="start">user_profiles_list · user_profiles_add …</text>
+  <polyline points="85,535 130,535" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="85" cy="535" r="4" fill="#647B92" stroke="none" stroke-width="2"/>
+  <rect x="130" y="514" width="300" height="42" rx="10" fill="#F2EDFF" stroke="#B4A0DE" stroke-width="1.5"/>
+  <text x="280.0" y="540.27" font-size="15.2" font-weight="700" fill="#5D369B" text-anchor="middle">WgtUserEdit</text>
+  <polyline points="432,535 468,535" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <text x="480" y="540.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="start">user_name · user_role · user_save …</text>
+  <polyline points="85,588 130,588" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="85" cy="588" r="4" fill="#647B92" stroke="none" stroke-width="2"/>
+  <rect x="130" y="567" width="300" height="42" rx="10" fill="#F2EDFF" stroke="#B4A0DE" stroke-width="1.5"/>
+  <text x="280.0" y="593.27" font-size="15.2" font-weight="700" fill="#5D369B" text-anchor="middle">WgtSettings</text>
+  <polyline points="432,588 468,588" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <text x="480" y="593.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="start">settings_day · settings_save …</text>
+  <polyline points="85,641 130,641" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="85" cy="641" r="4" fill="#647B92" stroke="none" stroke-width="2"/>
+  <rect x="130" y="620" width="300" height="42" rx="10" fill="#F1F5F9" stroke="#B3C4D6" stroke-width="1.5"/>
+  <text x="280.0" y="646.27" font-size="15.2" font-weight="700" fill="#334D65" text-anchor="middle">cursor_feedback</text>
+  <text x="476" y="646.04" font-size="14.4" font-weight="400" fill="#445B72" text-anchor="start">포인터 표시용 위젯</text>
+  <polyline points="38,682 882,682" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="460" y="719.27" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">사용자 리스트뷰 팝업과 편집기는 형제 위젯입니다. toFront()로 편집기를 맨 앞으로 옮깁니다.</text>
+  </g>
+</svg>

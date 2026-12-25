@@ -132,10 +132,9 @@ struct ExCallback : public ExPolyFunc<uint32, const void*, const void*> {
         invoker = &funcptr;
         #endif
     }
-    ExCallback(const ExCallback& cb) noexcept
-        : ExPolyFunc(cb) {}
-    ExCallback() noexcept
-        : ExPolyFunc() {}
+    ExCallback(const ExCallback&) noexcept = default;
+    ExCallback& operator=(const ExCallback&) = default;
+    ExCallback() noexcept = default;
 };
 
 struct ExDrawFunc : public ExPolyFunc<void, const ExCanvas*, const ExWgtRes*, const ExRegion*> {
@@ -213,6 +212,8 @@ private:
         uint16 change;
     public:
         CallbackList() noexcept : std::list<Callback>(), influx(0), change(0) {}
+        CallbackList(const CallbackList&) = delete;
+        CallbackList& operator=(const CallbackList&) = delete;
     public:
         // inherit size_t size();
         bool remove2(const ExCallback& cb);
@@ -230,6 +231,8 @@ private:
     #endif
 public:
     ExCallbackList() noexcept : cblist() {}
+    ExCallbackList(const ExCallbackList&) = delete;
+    ExCallbackList& operator=(const ExCallbackList&) = delete;
 public: // operations
     void add(const ExCallback& cb, uint8 prio = 5U) { // for lambda or pre-constructed ExCallback
         cblist.push(Callback(cb, prio));
@@ -270,9 +273,16 @@ private:
         uint16 change;
     public:
         ListenerList() noexcept : std::list<Listener>(), influx(0), change(0) {}
+        ListenerList(const ListenerList&) = delete;
+        ListenerList& operator=(const ListenerList&) = delete;
     public:
         // inherit size_t size();
         bool remove2(uint32 type, uint8 prio);
+        bool removeCallback(uint32 type, const ExCallback& cb);
+        size_t removeAll();
+        size_t removeAll(uint32 type);
+        template <typename Match>
+        size_t removeMatching(Match matches, bool all);
         // inherit void remove(const Listener& cb);
         // inherit void push_back(const Listener& cb);
         // inherit void push_front(const Listener& cb);
@@ -282,6 +292,8 @@ private:
     ListenerList cblist;
 public:
     ExListenerList() noexcept : cblist() {}
+    ExListenerList(const ExListenerList&) = delete;
+    ExListenerList& operator=(const ExListenerList&) = delete;
 public: // operations
     void add(const ExCallback& cb, uint32 type, uint8 prio = 5U) { // for lambda or pre-constructed ExCallback
         cblist.push(Listener(cb, type, prio));
@@ -298,8 +310,19 @@ public: // operations
         static_assert(std::is_base_of<ExCbInfo, C>::value, "C must be derived from ExCbInfo");
         cblist.push(Listener(ExCallback(d, f), type, prio));
     }
-    void remove(uint32 type, uint8 prio = 5U) {
-        cblist.remove2(type, prio);
+    // Bulk removal counts only entries newly removed, including deferred ones.
+    size_t remove() {
+        return cblist.removeAll();
+    }
+    size_t remove(uint32 type) {
+        return cblist.removeAll(type);
+    }
+    // Remove the first match in dispatch order. Ex_Remove is independent.
+    bool remove(uint32 type, uint8 prio) {
+        return cblist.remove2(type, prio);
+    }
+    bool remove(uint32 type, const ExCallback& cb) {
+        return cblist.removeCallback(type, cb);
     }
     template <typename B, typename C>
     uint32 invoke(uint32 type, B* object, C* cbinfo) {

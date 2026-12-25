@@ -1,9 +1,10 @@
-﻿//
-// Copyright (C) 2020 C.H Park <execunix@gmail.com>
-// SPDX-License-Identifier:     GPL-2.0+
-//
+/*
+ * Copyright (C) 2007 C.H Park <execunix@gmail.com>
+ * SPDX-License-Identifier:     GPL-2.0+
+ */
 
 #include "osal/osal.h"
+#include <algorithm>
 #include "wgtsetup.h"
 #include "wndmain.h"
 #include "wndtest.h"
@@ -545,6 +546,9 @@ uint32 WndMain::onActBtns(ExWidget* widget, ExCbInfo* cbinfo) {
             exmsleep(500U);
             (void)exWatchDisp->enter();
             #endif
+            #ifdef CONF_X11
+            (void)onXeventSample(exWatchDisp, nullptr);
+            #endif
             exMsgList.filter(WM_MOUSEFIRST, WM_MOUSELAST);
             void* r = ExModalBlock(&setup->ctrl);
             dprint("ExModalBlock r:%p\n", r);
@@ -707,6 +711,24 @@ uint32 WndMain::onFilter(WndMain* w, ExCbInfo* cbinfo) {
         i = 0;
     }
     #endif
+    #ifdef CONF_X11
+    if (cbinfo->exmsg->message == WM_SHOWWINDOW) {
+        x11Mapped = cbinfo->exmsg->wParam != 0;
+        if (x11Mapped) damage();
+    } else if (cbinfo->exmsg->message == WM_PAINT) {
+        damage();
+    }
+    if (cbinfo->exmsg->message == WM_SIZE) {
+        // This demo shares a fixed-size canvas with its XImage.
+        const ExSize size = cbinfo->exmsg->sz;
+        const int32 width = std::clamp(size.w, 640, env.fb0_w);
+        const int32 height = std::clamp(size.h, 360, env.fb0_h);
+        if (!size.equal(width, height)) {
+            XResizeWindow(ExApp::x11.display, getHwnd(), width, height);
+            return Ex_Break;
+        }
+    }
+    #endif
     #ifdef WIN32 // test window state change
     if (cbinfo->exmsg->message == WM_SYSCOMMAND) {
         if (cbinfo->exmsg->wParam == SC_MAXIMIZE) {
@@ -787,11 +809,11 @@ uint32 WndMain::onFilter(WndMain* w, ExCbInfo* cbinfo) {
             case VK_TAB: {
                 dprint("0x%04x %s\n", cbinfo->exmsg->message, "VK_TAB");
                 #ifdef WIN32
-                SHORT ks = GetKeyState(VK_SHIFT);
-                #else // WIN32
-                int32 ks = 0; // tbd
-                #endif // WIN32
-                moveFocus(ks & 0x100 ? Ex_DirTabPrev : Ex_DirTabNext);
+                const bool reverse = GetKeyState(VK_SHIFT) < 0;
+                #else
+                const bool reverse = (cbinfo->exmsg->lParam & Ex_KeyModShift) != 0;
+                #endif
+                moveFocus(reverse ? Ex_DirTabPrev : Ex_DirTabNext);
                 break;
             }
         }
@@ -801,16 +823,13 @@ uint32 WndMain::onFilter(WndMain* w, ExCbInfo* cbinfo) {
 }
 
 ExWidget* WndMain::moveFocus(int dir) {
-    if (wgtFocused == NULL) {
-        if (dir == Ex_DirHome || dir == Ex_DirDown || dir == Ex_DirRight || dir == Ex_DirTabNext)
+    if (dir == Ex_DirHome || dir == Ex_DirBack) {
+        return giveFocus(&btns1[0]);
+    }
+    if (wgtFocused == nullptr) {
+        if (dir == Ex_DirDown || dir == Ex_DirRight || dir == Ex_DirTabNext)
             return giveFocus(this);
         return giveFocus(last());
-    }
-    switch (dir) {
-        case Ex_DirHome: // tbd
-            return giveFocus(&btns1[0]);
-        case Ex_DirBack: // tbd
-            return giveFocus(&btns1[0]);
     }
     ExWidget* focusmap[][9] = { // tbd
         // target     up         down       left       right      tabprev    tabnext
@@ -840,7 +859,7 @@ ExWidget* WndMain::moveFocus(int dir) {
         return giveFocus(&btns1[0]);
     }
 
-    ExWidget* newFocus = NULL;
+    ExWidget* newFocus = nullptr;
     switch (dir) {
         case Ex_DirUp: newFocus = focusmap[i][1]; break;
         case Ex_DirDown: newFocus = focusmap[i][2]; break;
@@ -848,6 +867,7 @@ ExWidget* WndMain::moveFocus(int dir) {
         case Ex_DirRight: newFocus = focusmap[i][4]; break;
         case Ex_DirTabPrev: newFocus = focusmap[i][5]; break;
         case Ex_DirTabNext: newFocus = focusmap[i][6]; break;
+        default: return wgtFocused;
     }
     if (!newFocus->isVisible()) {
         newFocus = this;
@@ -950,6 +970,10 @@ int WndMain::start() {
     dprint("%s() %s\n", _fsig_, _fileline_);
     // initEnv();
     // initRes();
+    #ifdef CONF_X11
+    env.wnd.w = std::clamp(env.wnd.w, 640, env.fb0_w);
+    env.wnd.h = std::clamp(env.wnd.h, 360, env.fb0_h);
+    #endif
     this->init("AppDemoWndMain", env.wnd.w, env.wnd.h);
 
     // init canvas
@@ -1140,10 +1164,10 @@ int WndMain::start() {
     showWindow(0, WS_POPUP | WS_VISIBLE, env.wnd.x, env.wnd.y);
     //showWindow(0, WS_OVERLAPPEDWINDOW | WS_VISIBLE, env.wnd.x, env.wnd.y);
     #if 1
-    // 창을 Layered Window로 변경.
+    // 윈도우를 Layered Window로 변경.
     LONG lStyle = GetWindowLong(hwnd, GWL_EXSTYLE);
     SetWindowLong(hwnd, GWL_EXSTYLE, lStyle | WS_EX_LAYERED);
-    // 전체 창을 반투명하게 (예: 128 → 50% 투명)
+    // 전체 윈도우를 반투명하게 (예: 128 → 50% 투명)
     SetLayeredWindowAttributes(hwnd, 0, 234, LWA_ALPHA);
     #endif
     //SetWindowTextA(hwnd, "AppDemo-extk-1.1");
@@ -1153,7 +1177,16 @@ int WndMain::start() {
     }
     #else
     exassert2(gWndMain == this, _fileline_);
-    showWindow(0UL, 0, 100);
+    if (!showWindow(0UL, 0, 100)) return -1;
+    #ifdef CONF_X11
+    XSizeHints hints{};
+    hints.flags = PMinSize | PMaxSize;
+    hints.min_width = 640;
+    hints.min_height = 360;
+    hints.max_width = env.fb0_w;
+    hints.max_height = env.fb0_h;
+    XSetWMNormalHints(ExApp::x11.display, getHwnd(), &hints);
+    #endif
     //this->setVisible(true);
     //(void)this->damage();
     #endif // WIN32

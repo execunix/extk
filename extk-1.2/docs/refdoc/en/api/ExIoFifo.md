@@ -1,0 +1,248 @@
+# ExIoFifo API
+
+[API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExIoFifo.md)
+
+Connect two processes through a named FIFO: a POSIX FIFO on Linux and a named pipe on Windows.
+
+[libex2/exstream.h](../../../../libex2/exstream.h) · [libex2/exstream.cpp](../../../../libex2/exstream.cpp)
+
+[`create`](#create) · [`open`](#open) · [`close`](#close) · [`path`](#path) · [Reference for derived streams](#reference-for-derived-streams)
+
+## create
+
+Create the FIFO and open its server end.
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+bool create(ExWatch* watch, const char* name, uint32 mode = ReadOnly);
+```
+
+**Arguments**
+
+- `watch` — Watch that dispatches the events. `nullptr` selects `exWatchLast`.
+- `name` — FIFO name, mapped by [path](#path).
+- `mode` — `ReadOnly` receives what clients write, `WriteOnly` sends to them, and `ReadWrite` does both on Windows.
+
+**Library**
+
+`libex2`
+
+**Description**
+
+Closes the stream if it is open. On Linux the function makes the FIFO file with mode `0600` unless a FIFO already has the path, and opens it for reading and writing. Holding both ends keeps the stream open while writers come and go, so it never reports `Closed` for a writer that leaves, and a `WriteOnly` server can write before a reader arrives. Closing or destroying the stream removes the file. A path held by another kind of file fails with `EEXIST`.
+
+On Windows the function creates one instance of the named pipe and waits for one client. The stream stays `Opening` until a client connects and then reports `Opened`; output written before is queued. When the client disconnects, the stream reports `Closed`. Call `create()` again for the next client. A second server with the same name fails with `EACCES`.
+
+**Returns**
+
+`true` on success. Returns `false` with the `errno` value in `getError()` on failure.
+
+**Classification**
+
+I/O. Call on the thread of the watch.
+
+**See also**
+
+[`ExIoFifo::open`](#open) · [`ExStream::write`](ExStream.md#write) · [`ExIoHandle::link`](ExIoHandle.md#link) · [Examples](#examples)
+
+## open
+
+Open the client end of a FIFO that `create()` made.
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+bool open(ExWatch* watch, const char* name, uint32 mode = WriteOnly);
+```
+
+**Arguments**
+
+- `watch` — Watch that dispatches the events. `nullptr` selects `exWatchLast`.
+- `name` — FIFO name, mapped by [path](#path).
+- `mode` — `WriteOnly` for a `ReadOnly` server, `ReadOnly` for a `WriteOnly` server.
+
+**Library**
+
+`libex2`
+
+**Description**
+
+Opens the path as [ExStream::open](ExStream.md#open) does; this function hides that one. A missing FIFO fails with `ENOENT`. On Linux, `WriteOnly` fails with `ENXIO` while nobody reads the FIFO, which a server end from `create()` always does. On Windows the call fails with `EBUSY` while the pipe instance serves another client.
+
+**Returns**
+
+`true` on success. Returns `false` with the `errno` value in `getError()` on failure.
+
+**Classification**
+
+I/O. Call on the thread of the watch.
+
+**See also**
+
+[`ExIoFifo::create`](#create) · [`ExStream::open`](ExStream.md#open) · [Examples](#examples)
+
+## close
+
+Close the stream and remove the FIFO file it created.
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+void close() noexcept override;
+```
+
+**Library**
+
+`libex2`
+
+**Description**
+
+Closes as [ExStream::close](ExStream.md#close) does. On Windows a server still waiting for its client stops waiting first. On Linux the FIFO file is removed if this stream made it with `create()`; a client end leaves the file. The destructor does the same.
+
+**Returns**
+
+None.
+
+**Classification**
+
+I/O. Call on the thread of the watch.
+
+**See also**
+
+[`ExIoFifo::create`](#create) · [`ExStream::flushAndClose`](ExStream.md#flushandclose)
+
+## path
+
+Return the OS path for a FIFO name.
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+static std::string path(const char* name);
+const std::string& getPath() const noexcept;
+```
+
+**Arguments**
+
+- `name` — FIFO name.
+
+**Library**
+
+`libex2`
+
+**Description**
+
+A name without `/` or `\` maps to `/tmp/<name>` on Linux and `\\.\pipe\<name>` on Windows, so the same name works on both. Other names are used as given. `getPath()` returns the path of the last `create()` or `open()`.
+
+**Returns**
+
+The path, or an empty string for a null or empty name.
+
+**Classification**
+
+Any thread.
+
+**See also**
+
+[`ExIoFifo::create`](#create) · [`ExIoFifo::open`](#open)
+
+## Reference for derived streams
+
+How `ExIoFifo` uses the [hooks of ExStream](ExStream.md#derived-streams).
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+protected:
+    int32 completeOpen() override;
+private:
+    uint32 onFifo(uint32 events);
+```
+
+**Library**
+
+`libex2`
+
+**Description**
+
+`create()` opens the OS handle itself and passes it to `begin()`. On Linux it passes `pending` as `false`, so the stream is `Open` at once. On Windows it passes `true` with the `Overlapped` model and starts `ConnectNamedPipe()` on the stream's shared event.
+
+The constructor installs `onFifo()` with [`setIoProc()`](ExIoHandle.md#derived-handles). While the connect is pending, `onFifo()` resets the event and returns when the connect has not finished. Once it has, it stores the result and calls `ExStream::onIo()`. That buffering finds no operation in flight, sees the stream writable, and calls `completeOpen()`. `completeOpen()` returns the connect result, which becomes `Opened` or `Failed`. On Linux `onFifo()` only calls `onIo()`. `close()` adds cleanup to `ExStream::close()`, and the destructor calls it because a base destructor does not reach an override.
+
+**Classification**
+
+I/O. Called on the thread of the stream's watch.
+
+**See also**
+
+[`ExStream` derived streams](ExStream.md#derived-streams) · [`ExIoHandle` derived handles](ExIoHandle.md#derived-handles)
+
+## Examples
+
+One process creates a FIFO, opens it as a client, and reads what the client writes. The same code runs on Windows with a named pipe.
+
+```cpp
+#include <ex.h>
+#include <cstdio>
+#include <string>
+
+// Collects what writers send to the FIFO.
+struct Logger {
+    ExLife life;
+    std::string text;
+    ExWeakLife lifetime() const { return life.weak(); }
+
+    uint32 onEvent(ExStream* stream, ExIoEvent* event) {
+        if (event->type == ExIoEvent::Readable) {
+            text += stream->readAll();
+            if (text.find('\n') != std::string::npos) {
+                std::printf("got: %s", text.c_str());
+                ExQuitMainLoop();
+            }
+        }
+        return Ex_Continue;
+    }
+};
+
+int main() {
+    ExWatch loop("fifo");
+    ExInitProcess(&loop, "./fifo");
+    if (!loop.init(8, 0)) {
+        ExFiniProcess();
+        return 1;
+    }
+    loop.enter();
+    int result = 1;
+    {
+        // Both ends live in one process here; normally they are two.
+        ExIoFifo server, client;
+        Logger logger;
+        if (server.create(&loop, "extk-fifo-example") &&
+            client.open(&loop, "extk-fifo-example")) {
+            std::printf("path: %s\n", server.getPath().c_str());
+            server.link(&logger, &Logger::onEvent);
+            client.write("hello\n"); // on Windows queued until Opened
+            result = ExMainLoop();
+        }
+    } // closing the server removes the FIFO file
+    loop.leave();
+    loop.fini();
+    ExFiniProcess();
+    return result;
+}
+```
+
+The program prints `path: /tmp/extk-fifo-example` and then `got: hello`, and removes the FIFO file before it exits.
+
+[Build and run this example](README.md#run-standalone-examples) · [stream.cpp](../../../../libextk/tests/stream.cpp) · [Back to top](#exiofifo-api) · [API index](README.md)

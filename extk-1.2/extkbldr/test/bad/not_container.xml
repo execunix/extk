@@ -1,0 +1,6 @@
+<!-- expect: :4: error: <Button> cannot contain child widgets -->
+<Screen w="320" h="240">
+  <Button x="0" y="0" w="100" h="40">
+    <Label x="0" y="0" w="10" h="10"/>
+  </Button>
+</Screen>

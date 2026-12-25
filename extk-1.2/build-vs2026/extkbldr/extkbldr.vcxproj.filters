@@ -1,0 +1,111 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
+      <Extensions>cpp;c;cc;cxx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
+    </Filter>
+    <Filter Include="Header Files">
+      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
+      <Extensions>h;hpp;hxx;hm;inl;inc;xsd</Extensions>
+    </Filter>
+    <Filter Include="UI Samples">
+      <UniqueIdentifier>{9A56F5F3-E3BD-4134-9036-210E57185337}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Documentation">
+      <UniqueIdentifier>{D6F4972F-5EC3-498F-B4BF-567E8E025C63}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="../../extkbldr/src/editor.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../extkbldr/src/editoricon.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../extkbldr/src/editwin.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../extkbldr/src/filedlg_posix.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../extkbldr/src/filedlg_w32.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../extkbldr/src/main.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../extkbldr/src/preview.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../extkbldr/src/projectbuild.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../extkbldr/src/projectgen.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../extkbldr/src/texteditor.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../extkbldr/src/workbench.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../extkbldr/src/workfiles.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="../../extkbldr/src/builder.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../extkbldr/src/editor.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../extkbldr/src/editorstyle.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../extkbldr/src/editwin.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../extkbldr/src/filedlg.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../extkbldr/src/projectbuild.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../extkbldr/src/texteditor.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../extkbldr/src/workfiles.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../extkbldr/src/worklist.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="../../extkbldr/ui/demo.xml">
+      <Filter>UI Samples</Filter>
+    </None>
+    <None Include="../../extkbldr/ui/settings-project/main.xml">
+      <Filter>UI Samples</Filter>
+    </None>
+    <None Include="../../extkbldr/ui/settings-project/settings-demo.xml">
+      <Filter>UI Samples</Filter>
+    </None>
+    <None Include="../../extkbldr/ui/settings-project/settings.xml">
+      <Filter>UI Samples</Filter>
+    </None>
+    <None Include="../../extkbldr/ui/widgets.xml">
+      <Filter>UI Samples</Filter>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="../../extkbldr/README.md">
+      <Filter>Documentation</Filter>
+    </None>
+    <None Include="../../extkbldr/WIDGETS.md">
+      <Filter>Documentation</Filter>
+    </None>
+  </ItemGroup>
+</Project>

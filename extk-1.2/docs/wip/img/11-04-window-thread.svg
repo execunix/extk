@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="490" viewBox="0 0 920 490" role="img" aria-labelledby="title desc" lang="ko">
+  <title id="title">Window Thread와 Main Watch의 처리 순서</title>
+  <desc id="desc">이동과 크기 조절 중에도 Main Watch는 타이머와 I/O를 처리합니다. Window Thread는 윈도우 프로시저에서 동기 질의에 답하고 입력과 크기를 전달합니다. Main Watch가 그리기를 마친 프레임을 Window Thread가 표시합니다.</desc>
+  <defs>
+    <style>
+      text {font-family:'Noto Sans CJK KR','Malgun Gothic',sans-serif;fill:#142F47;font-size:14.4px}
+      .title {font-size:21.6px;font-weight:700}
+      .name {font-size:16.8px;font-weight:700}
+      .blue {fill:#1559A0}
+      .teal {fill:#04685D}
+      .note {fill:#435E73}
+      .tag {font-weight:700;text-anchor:middle}
+    </style>
+    <marker id="left" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#04685D"/></marker>
+    <marker id="right" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#1559A0"/></marker>
+  </defs>
+  <rect width="920" height="490" rx="14" fill="#F6F9FC"/>
+  <text x="28" y="42" class="title">이동·크기 조절 중에도 Main Watch가 계속 실행되는 구조</text>
+  <rect x="28" y="68" width="338" height="325" rx="11" fill="#FFF" stroke="#B9CEE6"/>
+  <rect x="554" y="68" width="338" height="325" rx="11" fill="#FFF" stroke="#A7D5CE"/>
+  <rect x="28" y="68" width="338" height="48" rx="11" fill="#E1EDFC"/>
+  <rect x="554" y="68" width="338" height="48" rx="11" fill="#DCF2ED"/>
+  <text x="48" y="99" class="name blue">Main Watch · 메인 스레드</text>
+  <text x="574" y="99" class="name teal">Window Thread · 윈도우 소유</text>
+  <g stroke="#DFE9F1">
+    <path d="M48 206H346M48 299H346"/>
+    <path d="M574 206H872M574 299H872"/>
+  </g>
+  <text x="48" y="148" class="name">타이머 기한까지 I/O 대기</text>
+  <text x="48" y="174" class="note">신호가 오거나 기한이 되면 콜백 실행</text>
+  <text x="574" y="148" class="name">기본 프로시저가 조작을 추적</text>
+  <text x="574" y="174" class="note">바깥 DispatchMessageW 호출은 복귀 전</text>
+  <text x="48" y="240" class="name">내부 메시지와 위젯 이벤트 처리</text>
+  <text x="48" y="267" class="note">모달 상태를 확인하고 레이아웃 갱신</text>
+  <text x="574" y="240" class="name">윈도우 프로시저에 다시 진입</text>
+  <text x="574" y="267" class="note">크기 제한 등 동기 질의에는 즉시 응답</text>
+  <path d="M544 254H377" fill="none" stroke="#04685D" stroke-width="2.3" marker-end="url(#left)"/>
+  <text x="460" y="239" class="tag teal">입력·크기 복사</text>
+  <text x="460" y="278" class="note" text-anchor="middle">ExPostMessage</text>
+  <text x="48" y="333" class="name">위젯 그리기</text>
+  <text x="48" y="360" class="note">표시 중인 프레임을 덮어쓰지 않음</text>
+  <text x="574" y="333" class="name">WM_PAINT 처리</text>
+  <text x="574" y="360" class="note">마지막으로 완성된 프레임 표시</text>
+  <path d="M376 347H543" fill="none" stroke="#1559A0" stroke-width="2.3" marker-end="url(#right)"/>
+  <text x="460" y="332" class="tag blue">완료 프레임</text>
+  <text x="460" y="371" class="note" text-anchor="middle">비동기 알림</text>
+  <rect x="28" y="412" width="864" height="56" rx="10" fill="#FFF2DC"/>
+  <text x="48" y="446" style="font-weight:700;fill:#814409">공유값을 복사한 뒤 잠금을 풉니다. DefWindowProcW 호출 중에도 잠금을 유지하면 Main Watch가 멈춥니다.</text>
+</svg>

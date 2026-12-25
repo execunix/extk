@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="476" viewBox="0 0 920 476" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">형제의 원형 링크와 화면의 앞뒤 순서</title>
+  <desc id="desc">부모 P가 첫 자식 A를 가리킵니다. broNext는 A에서 B와 C를 거쳐 A로, broPrev는 반대 방향으로 돌아옵니다.</desc>
+  <defs><marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="1" y="1" width="918" height="474" rx="15" fill="#fff" stroke="#D2E0EC" stroke-width="2"/>
+  <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+  <text x="82" y="51.04" font-size="14.4" font-weight="700" fill="white" text-anchor="middle">06 · 01</text>
+  <text x="144" y="52.56" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">형제의 원형 링크와 화면의 앞뒤 순서</text>
+  <polyline points="38,88 882,88" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="75" y="108" width="180" height="58" rx="9" fill="#F1F5F9" stroke="#B3C4D6" stroke-width="1.5"/>
+  <text x="165.0" y="142.88" font-size="16.8" font-weight="700" fill="#334D65" text-anchor="middle">부모 P</text>
+  <polyline points="127,166 127,220" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <text x="114" y="195.04" font-size="14.4" font-weight="400" fill="#445B72" text-anchor="end">childHead</text>
+  <text x="342" y="134.88" font-size="16.8" font-weight="700" fill="#172E48" text-anchor="start">마지막 자식 C = childHead → broPrev</text>
+  <rect x="75" y="222" width="180" height="84" rx="9" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="165.0" y="257.88" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">A · head</text>
+  <text x="165.0" y="283.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">화면 맨 뒤</text>
+  <rect x="370" y="222" width="180" height="84" rx="9" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="460.0" y="257.88" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">B</text>
+  <text x="460.0" y="283.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">가운데</text>
+  <rect x="665" y="222" width="180" height="84" rx="9" fill="#FFF1DA" stroke="#EDB56F" stroke-width="1.5"/>
+  <text x="755.0" y="257.88" font-size="16.8" font-weight="700" fill="#904207" text-anchor="middle">C · tail</text>
+  <text x="755.0" y="283.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">화면 맨 앞</text>
+  <polyline points="255,244 368,244" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <polyline points="370,284 257,284" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <text x="312.5" y="235.04" font-size="14.4" font-weight="400" fill="#445B72" text-anchor="middle">broNext</text>
+  <text x="312.5" y="304.04" font-size="14.4" font-weight="400" fill="#445B72" text-anchor="middle">broPrev</text>
+  <polyline points="550,244 663,244" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <polyline points="665,284 552,284" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <text x="607.5" y="235.04" font-size="14.4" font-weight="400" fill="#445B72" text-anchor="middle">broNext</text>
+  <text x="607.5" y="304.04" font-size="14.4" font-weight="400" fill="#445B72" text-anchor="middle">broPrev</text>
+  <polyline points="213,222 213,184 755,184 755,220" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <text x="480" y="172.04" font-size="14.4" font-weight="400" fill="#445B72" text-anchor="middle">A.broPrev</text>
+  <polyline points="845,244 874,244 874,358 46,358 46,244 73,244" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <text x="460" y="344.04" font-size="14.4" font-weight="400" fill="#445B72" text-anchor="middle">C.broNext</text>
+  <polyline points="38,408 882,408" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="460" y="445.32" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">공개 함수 A.getBroPrev()와 C.getBroNext()는 목록의 경계에서 nullptr를 반환합니다.</text>
+  </g>
+</svg>

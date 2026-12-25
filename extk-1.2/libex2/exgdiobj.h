@@ -22,7 +22,7 @@ public:
     explicit ExGdiObj() : ExObject(), hobj(NULL) {}
     explicit ExGdiObj(HGDIOBJ h) : ExObject(), hobj(NULL) { Attach(h); }
 public:
-    operator HGDIOBJ () const { return (this ? hobj : NULL); }
+    operator HGDIOBJ () const noexcept { return hobj; }
     HGDIOBJ Detach() { HGDIOBJ h = hobj; hobj = NULL; return h; }
     int32 Attach(HGDIOBJ h) { if (!h) return -1; hobj = h; return 0; }
     int32 Destroy() { if (!hobj) return -1; return DeleteObject(Detach()) ? 0 : 1; }
@@ -52,18 +52,19 @@ public:
         Create(w, h, bpp, lpvBits);
     }
 public:
-    operator HBITMAP () const { return (this ? hbmp : NULL); }
+    operator HBITMAP () const noexcept { return hbmp; }
     HBITMAP Detach() { HBITMAP h = hbmp; hbmp = NULL; return h; }
     int32 Attach(HBITMAP h) { if (!h) return -1; hbmp = h; GetObject(hbmp, sizeof(bm), &bm); return 0; }
     int32 Destroy() { if (!hbmp) return -1; return DeleteObject(Detach()) ? 0 : 1; }
     int32 Create(int32 w, int32 h, int32 bpp, const void* lpvBits); // DIB
     int32 Create(ExImage& img, int32 bpp = 0/*[0:DDB],[15,16,24,32:DIB],[Others:Invalid]*/);
-    int32 Size() { return this && hbmp ? bm.bmHeight*bm.bmWidthBytes : 0; }
-    int32 Width() { return this && hbmp ? bm.bmWidth : 0; }
-    int32 Height() { return this && hbmp ? bm.bmHeight : 0; }
-    BYTE* Bits() { return this && hbmp ? (BYTE*)bm.bmBits : NULL; }
-    bool IsDIB() { return this && hbmp && bm.bmBits ? true : false; }
-    bool IsDDB() { return this && hbmp && !bm.bmBits ? true : false; }
+    int32 Size() const noexcept { return hbmp ? bm.bmHeight*bm.bmWidthBytes : 0; }
+    int32 Width() const noexcept { return hbmp ? bm.bmWidth : 0; }
+    int32 Height() const noexcept { return hbmp ? bm.bmHeight : 0; }
+    BYTE* Bits() noexcept { return hbmp ? static_cast<BYTE*>(bm.bmBits) : nullptr; }
+    const BYTE* Bits() const noexcept { return hbmp ? static_cast<const BYTE*>(bm.bmBits) : nullptr; }
+    bool IsDIB() const noexcept { return hbmp && bm.bmBits; }
+    bool IsDDB() const noexcept { return hbmp && !bm.bmBits; }
     virtual HDC BltBegin();
     virtual void BltEnd();
 public:
@@ -105,7 +106,7 @@ public:
     explicit ExGdiBrush(COLORREF color) : ExObject(), hbrush(NULL) { Create(color); }
     explicit ExGdiBrush(BYTE r, BYTE g, BYTE b) : ExObject(), hbrush(NULL) { Create(RGB(r, g, b)); }
 public:
-    operator HBRUSH () const { return (this ? hbrush : NULL); }
+    operator HBRUSH () const noexcept { return hbrush; }
     HBRUSH Detach() { HBRUSH h = hbrush; hbrush = NULL; return h; }
     int32 Attach(HBRUSH h) { if (!h) return -1; hbrush = h; return 0; }
     int32 Destroy() { if (!hbrush) return -1; return DeleteObject(Detach()) ? 0 : 1; }
@@ -127,7 +128,7 @@ public:
     explicit ExGdiFont(const LOGFONT* logfont) : ExObject(), hfont(NULL) { Create(logfont); }
     explicit ExGdiFont(int32 height, int32 weight, const char* facename);
 public:
-    operator HFONT () const { return (this ? hfont : NULL); }
+    operator HFONT () const noexcept { return hfont; }
     HFONT Detach() { HFONT h = hfont; hfont = NULL; return h; }
     int32 Attach(HFONT h) { if (!h) return -1; hfont = h; return 0; }
     int32 Destroy() { if (!hfont) return -1; return DeleteObject(Detach()) ? 0 : 1; }
@@ -161,7 +162,7 @@ public:
     explicit ExGdiPen(HPEN h) : ExObject(), hpen(NULL) { Attach(h); }
     explicit ExGdiPen(int32 style, int32 width, COLORREF color);
 public:
-    operator HPEN () const { return (this ? hpen : NULL); }
+    operator HPEN () const noexcept { return hpen; }
     HPEN Detach() { HPEN h = hpen; hpen = NULL; return h; }
     int32 Attach(HPEN h) { if (!h) return -1; hpen = h; return 0; }
     int32 Destroy() { if (!hpen) return -1; return DeleteObject(Detach()) ? 0 : 1; }
@@ -192,7 +193,7 @@ public:
     /*virtual*/ ~ExGdiDC() { /*Detach();*/ }
     explicit ExGdiDC(HDC h) : ExObject(), hdc(NULL) { Attach(h); }
 public:
-    operator HDC () const { return (this ? hdc : NULL); }
+    operator HDC () const noexcept { return hdc; }
     HDC Detach() { HDC h = hdc; hdc = NULL; return h; }
     int32 Attach(HDC h) { if (!h) return -1; hdc = h; return 0; }
 public:

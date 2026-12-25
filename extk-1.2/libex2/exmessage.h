@@ -6,11 +6,13 @@
 #ifndef __exmessage_h__
 #define __exmessage_h__
 
+#include "exlink.h"
 #include "excallback.h"
 #include "exgeomet.h"
 #include "exmemory.h"
 #include "exevent.h"
 #include <array>
+#include <optional>
 
 #ifdef __linux__
 
@@ -45,6 +47,10 @@ constexpr int32 WM_RBUTTONDBLCLK    = (WM_NULL + 0x0206);
 constexpr int32 WM_MBUTTONDOWN      = (WM_NULL + 0x0207);
 constexpr int32 WM_MBUTTONUP        = (WM_NULL + 0x0208);
 constexpr int32 WM_MBUTTONDBLCLK    = (WM_NULL + 0x0209);
+constexpr int32 WM_MOUSEWHEEL       = (WM_NULL + 0x020A);
+constexpr int32 WM_MOUSEHWHEEL      = (WM_NULL + 0x020E);
+constexpr int32 WM_MOUSELEAVE       = (WM_NULL + 0x02A3);
+constexpr int32 WHEEL_DELTA         = 120;
 constexpr int32 WM_MOUSELAST        = (WM_NULL + 0x020E);
 
 /*
@@ -174,10 +180,28 @@ constexpr int32 VK_F21              = (VK_NULL + 0x84);
 constexpr int32 VK_F22              = (VK_NULL + 0x85);
 constexpr int32 VK_F23              = (VK_NULL + 0x86);
 constexpr int32 VK_F24              = (VK_NULL + 0x87);
+constexpr int32 VK_NUMLOCK          = (VK_NULL + 0x90);
+constexpr int32 VK_SCROLL           = (VK_NULL + 0x91);
+constexpr int32 VK_OEM_1            = (VK_NULL + 0xBA);
+constexpr int32 VK_OEM_PLUS         = (VK_NULL + 0xBB);
+constexpr int32 VK_OEM_COMMA        = (VK_NULL + 0xBC);
+constexpr int32 VK_OEM_MINUS        = (VK_NULL + 0xBD);
+constexpr int32 VK_OEM_PERIOD       = (VK_NULL + 0xBE);
+constexpr int32 VK_OEM_2            = (VK_NULL + 0xBF);
+constexpr int32 VK_OEM_3            = (VK_NULL + 0xC0);
+constexpr int32 VK_OEM_4            = (VK_NULL + 0xDB);
+constexpr int32 VK_OEM_5            = (VK_NULL + 0xDC);
+constexpr int32 VK_OEM_6            = (VK_NULL + 0xDD);
+constexpr int32 VK_OEM_7            = (VK_NULL + 0xDE);
 
 // WM_GWES 0x0000~0x03FF : Messages reserved for use by the system
 // WM_USER 0x0400~0x7FFF : Integer messages for use by private window classes
 // WM_APP  0x8000~0xBFFF : Messages available for use by applications
+
+// X11 keyboard message lParam. Bits 30 and 31 retain the Win32 repeat/release flags.
+constexpr int64 Ex_KeyModShift = 1LL;
+constexpr int64 Ex_KeyModCtrl  = 2LL;
+constexpr int64 Ex_KeyModAlt   = 4LL;
 
 constexpr int32 WM_APP              = (WM_NULL + 0x8000);
 
@@ -199,6 +223,13 @@ constexpr int32 WM_CbRemove         = (WM_APP + 0x3FFD);
 constexpr int32 WM_ExEvEmit         = (WM_APP + 0x3FFE);
 constexpr int32 WM_ExEvWake         = (WM_APP + 0x3FFF);
 
+// A cancelled gesture ends with a release carrying this flag.
+constexpr uint32 Ex_PtrCancelled = 1U;
+
+// Pointer message wParam bits, matching MK_SHIFT and MK_CONTROL.
+constexpr uint32 Ex_PtrModShift = 0x0004U;
+constexpr uint32 Ex_PtrModCtrl  = 0x0008U;
+
 // ExMsg
 //
 struct ExMsg {
@@ -215,7 +246,7 @@ struct ExMsg {
     ExObject*   emitter;
     ExObject*   collector;
     void*       data;
-    ExMsg() noexcept {}
+    ExMsg() noexcept : ExMsg(None) {}
     ExMsg(HWND hwnd, int32 message = 0, uint32 wParam = 0U, int64 lParam = 0LL) noexcept
         : hwnd(hwnd), message(message), wParam(wParam), lParam(lParam)
         , lResult(0LL), time(0U), flag(0U), pt(0), sz(0), u64{0ULL,}
@@ -250,6 +281,15 @@ struct ExMsg {
 class ExMsgFifo : public tmemfifo<ExMsg, 256U> {
 private:
     ExMutex mutex;
+    // Keep lifetime metadata out of the legacy message and its raw payload.
+    struct Slot {
+        std::optional<ExWeakLife> context;
+        bool mergeMove = false;
+        bool expired() const noexcept { return context && context->expired(); }
+    };
+    std::array<Slot, 256U> slots{};
+    ExMsg* enqueue(const ExMsg* em, bool mergeMoves, const ExWeakLife* context);
+    uint32 filterImpl(int32 msg_min, int32 msg_max, HWND hwnd);
 public:
     bool enter() const { return mutex.lock(); }
     bool leave() const { return mutex.unlock(); }
@@ -257,20 +297,32 @@ public:
     ~ExMsgFifo() noexcept {}
     ExMsgFifo() noexcept : tmemfifo<ExMsg, 256U>(), mutex() {}
 public:
+    bool post(const ExMsg& em, bool mergeMoves = false, const ExWeakLife* context = nullptr);
     ExMsg* getMessage(ExMsg* const em = nullptr);
+    // Index only messages that getMessage would return.
     ExMsg* seekMessage(const size_t seek = 0UL);
     ExMsg* emitMessage(const ExMsg* const em = nullptr);
     ExMsg* emitMessage(HWND hwnd, int32 message, uint32 wParam = 0U, int64 lParam = 0LL);
     uint32 filter(const int32 msg_min, const int32 msg_max);
+    // Only this window's messages, including implicit routing to the main window.
+    // An unassigned target handle (None) leaves the queue unchanged.
+    uint32 filter(int32 msg_min, int32 msg_max, HWND hwnd);
 };
 
 extern ExMsgFifo exMsgList;
 
 // ExGet&EmitMsg APIs
 //
+// Post a complete value. Pointer payloads remain borrowed. The optional
+// receiver guard must be captured on the UI thread before starting a worker.
+bool ExPostMessage(const ExMsg& em, bool mergeMoves = false);
+bool ExPostMessage(const ExMsg& em, const ExWeakLife& receiver);
+
+// Legacy return values are queue slots. Never mutate them after enqueue.
 ExMsg* ExEmitMessage(const ExMsg* const em = nullptr);
 ExMsg* ExEmitMessage(int32 message, uint32 wParam, int64 lParam = 0LL);
 ExMsg* ExEmitPtrMsg(int32 message, int32 pt_x, int32 pt_y);
+ExMsg* ExEmitPtrMsg(int32 message, int32 pt_x, int32 pt_y, uint32 pointerModifiers);
 #ifdef __linux__
 bool PostMessage(HWND hwnd, int32 message, uint32 wparam = 0U, int64 lparam = 0LL);
 #endif // __linux__

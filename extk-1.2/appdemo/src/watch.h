@@ -1,10 +1,10 @@
-//
-// Copyright (C) 2020 C.H Park <execunix@gmail.com>
-// SPDX-License-Identifier:     GPL-2.0+
-//
+/*
+ * Copyright (C) 2007 C.H Park <execunix@gmail.com>
+ * SPDX-License-Identifier:     GPL-2.0+
+ */
 
-#ifndef _watch_h_
-#define _watch_h_
+#ifndef __watch_h__
+#define __watch_h__
 
 #include <exdebug.h>
 #include <exevent.h>
@@ -72,7 +72,6 @@ private:
     uint32 on_ev2dev(const epoll_event* const ev);
     uint32 on_cmdline(const epoll_event* const ev);
     void fini_fifo();
-    void init_fifo();
     void open_fifo();
     int32 app_fifo;
     int32 fb0dev_fd;
@@ -80,14 +79,14 @@ private:
     int32 ev2dev_fd;
     int32 ev_serial; // for misra rules
 public:
-    int32 get_ev2dev_fd() const { return ev2dev_fd; }
+    int32 get_ev2dev_fd() const noexcept { return ev2dev_fd; }
 #endif // __linux__
 public:
     bool cleanup();
     bool startup();
 #ifdef __linux__
-    WatchApp() noexcept : ExWatch("Gui"), app_fifo(0)
-        , fb0dev_fd(0), fb1dev_fd(0), ev2dev_fd(0)
+    WatchApp() noexcept : ExWatch("Gui"), app_fifo(-1)
+        , fb0dev_fd(-1), fb1dev_fd(-1), ev2dev_fd(-1)
         , ev_serial(0) {}
 #else // __linux__
     WatchApp() noexcept : ExWatch("Gui") {
@@ -99,4 +98,4 @@ extern WatchApp gWatchApp;
 
 extern ExCallbackList cmdline_callback_list;
 
-#endif // _watch_h_
+#endif//__watch_h__

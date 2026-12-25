@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 540" role="img" aria-labelledby="shared-title shared-desc">
+  <title id="shared-title">Windows와 Linux에서 공유할 이벤트 처리 구조</title>
+  <desc id="shared-desc">운영체제별로 입력을 해석하고 대기합니다. Main Watch가 메시지, 타이머와 I/O 콜백 실행을 맡습니다. 앱은 기존 API로 명령과 위젯 동작을 공유합니다. Windows의 이동과 크기 조절 중에는 대기와 자원 회수를 건너뜁니다.</desc>
+  <defs>
+    <marker id="shared-tip" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+      <path d="M0 0L7 4L0 8Z" fill="#357877"/>
+    </marker>
+    <style>
+      #shared-map text{font-family:"Noto Sans CJK KR","Malgun Gothic",sans-serif;fill:#213e54;font-size:17px}
+      #shared-map .title{font-size:23px;font-weight:700}
+      #shared-map .topic{font-size:19px;font-weight:700;fill:#09655e}
+      #shared-map .note{fill:#93501e;font-weight:500}
+      #shared-map .light{fill:#fff}
+      #shared-map .sub{fill:#ceeeec}
+    </style>
+  </defs>
+  <g id="shared-map">
+    <rect width="1120" height="540" rx="16" fill="#f4f7f9"/>
+    <text x="24" y="38" class="title">플랫폼별 입력 처리와 대기</text>
+    <g fill="#fff" stroke="#b6cbd7" stroke-width="1.5">
+      <rect x="24" y="57" width="344" height="130" rx="12"/>
+      <rect x="388" y="57" width="344" height="130" rx="12"/>
+      <rect x="752" y="57" width="344" height="130" rx="12"/>
+    </g>
+    <g text-anchor="middle">
+      <text x="196" y="91" class="topic">Windows</text>
+      <text x="196" y="124">네이티브 메시지와 HANDLE</text>
+      <text x="196" y="155">동기 반환과 비동기 I/O 완료 확인</text>
+      <text x="560" y="91" class="topic">Linux · X11</text>
+      <text x="560" y="124">Xlib 내부 큐와 연결 FD</text>
+      <text x="560" y="155">입력기와 크기 변경 통지 처리</text>
+      <text x="924" y="91" class="topic">Linux · fb0</text>
+      <text x="924" y="124">터치 장치와 명령 입력 FD</text>
+      <text x="924" y="155">전체 화면 하나와 초기 크기 통지</text>
+    </g>
+    <g stroke="#357877" stroke-width="2.5" marker-end="url(#shared-tip)">
+      <path d="M196 187V218"/>
+      <path d="M560 187V218"/>
+      <path d="M924 187V218"/>
+      <path d="M560 391V420"/>
+    </g>
+    <rect x="24" y="223" width="1072" height="168" rx="12" fill="#e1f3ef" stroke="#9bcfc3"/>
+    <text x="46" y="259" class="title">Main Watch</text>
+    <text x="218" y="258">현재 모달 호출과 객체 수명을 확인하고 메인 스레드에서 콜백을 실행합니다.</text>
+    <g text-anchor="middle">
+      <text x="196" y="303" class="topic">ExMsg · 위젯 이벤트</text>
+      <text x="560" y="303" class="topic">ExTimer · 만료된 작업</text>
+      <text x="924" y="303" class="topic">ioAdd · 준비된 I/O</text>
+    </g>
+    <rect x="41" y="325" width="1038" height="48" rx="8" fill="#fff6e8"/>
+    <text x="560" y="356" text-anchor="middle" class="note">Windows 이동·크기 조절 중에는 준비된 작업만 짧게 처리하고 대기와 자원 회수를 건너뜁니다.</text>
+    <rect x="24" y="425" width="1072" height="94" rx="12" fill="#183a52"/>
+    <text x="46" y="463" class="title light">앱이 공유하는 동작</text>
+    <text x="46" y="496" class="sub">명령 실행 순서와 응답</text>
+    <text x="412" y="496" class="sub">포인터 취소와 위젯 상태 변경</text>
+    <text x="774" y="496" class="sub">모달 결과 전달과 종료 처리</text>
+  </g>
+</svg>

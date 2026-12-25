@@ -9,6 +9,9 @@ DEPFILES += $(CCSRCS:%.cc=$(OBJDIR)/%.d)
 DEPFILES += $(CXXSRCS:%.cpp=$(OBJDIR)/%.d)
 DEPFLAGS = -MT $@ -MMD -MP -MF $(OBJDIR)/$*.d
 
+# Rebuild C++ objects when the common configuration or dependency paths change.
+$(addprefix $(OBJDIR)/,$(CXXSRCS:%.cpp=%.o)): $(TOPDIR)/mkcore/config.mk
+
 $(DEPFILES):
 -include $(wildcard $(DEPFILES))
 

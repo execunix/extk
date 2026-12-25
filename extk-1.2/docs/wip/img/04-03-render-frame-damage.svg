@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="425" viewBox="0 0 920 425" role="img" aria-labelledby="title desc" lang="ko">
+  <title id="title">같은 시작 장면에서 순서 변경, 숨김, 이동으로 발생하는 출력 갱신 영역</title>
+  <desc id="desc">패널을 맨 앞으로 보내면 덮개와 겹치는 100픽셀, 숨기면 덮개 바깥 200픽셀, 오른쪽 아래로 이동하면 이전 위치와 새 위치를 합쳐 덮개를 제외한 219픽셀만 갱신합니다.</desc>
+  <defs>
+    <style>
+      text{font-family:"Noto Sans CJK KR","Malgun Gothic",sans-serif;fill:#152f45;font-size:15px}
+      .title{font-size:22px;font-weight:700}.head{font-size:17px;font-weight:700}
+      .note{fill:#435e72;font-size:14px}.count{font-size:18px;font-weight:700;fill:#005b4a}
+      .frame{fill:#fff;stroke:#cbdce6}
+    </style>
+    <pattern id="grid" width="8" height="8" patternUnits="userSpaceOnUse">
+      <path d="M8 0H0V8" fill="none" stroke="#ffffff" stroke-opacity=".34" stroke-width="1"/>
+    </pattern>
+    <pattern id="repair" width="8" height="8" patternUnits="userSpaceOnUse">
+      <rect width="8" height="8" fill="#ffd377"/>
+      <path d="M8 0H0V8" fill="none" stroke="#83612b" stroke-opacity=".56" stroke-width="1"/>
+    </pattern>
+    <g id="base">
+      <rect width="256" height="176" rx="3" fill="#172a40"/>
+      <rect x="8" y="8" width="160" height="120" fill="#188269"/>
+      <rect x="24" y="24" width="48" height="48" fill="#4874e2"/>
+      <rect x="88" y="48" width="160" height="120" fill="#bb4934"/>
+      <rect width="256" height="176" fill="url(#grid)"/>
+    </g>
+  </defs>
+  <rect width="920" height="425" rx="18" fill="#f1f6fa"/>
+  <text x="26" y="40" class="title">동작별로 달라지는 최종 갱신 영역</text>
+  <rect x="535" y="25" width="22" height="15" fill="url(#repair)" stroke="#bf9138"/>
+  <text x="566" y="38" class="note">painted</text>
+  <rect x="667" y="25" width="22" height="15" fill="none" stroke="#513fa6" stroke-dasharray="4 2" stroke-width="2"/>
+  <text x="698" y="38" class="note">패널의 새 위치</text>
+  <g text-anchor="middle">
+    <rect x="20" y="65" width="284" height="306" rx="13" class="frame"/>
+    <rect x="318" y="65" width="284" height="306" rx="13" class="frame"/>
+    <rect x="616" y="65" width="284" height="306" rx="13" class="frame"/>
+    <text x="162" y="99" class="head">패널을 맨 앞으로</text>
+    <text x="460" y="99" class="head">패널 숨기기</text>
+    <text x="758" y="99" class="head">패널을 (8, 5)로 이동</text>
+    <g transform="translate(34 116)">
+      <use href="#base"/>
+      <rect x="88" y="48" width="80" height="80" fill="url(#repair)"/>
+    </g>
+    <g transform="translate(332 116)">
+      <use href="#base"/>
+      <path d="M8 8H168V48H88V128H8Z" fill="url(#repair)"/>
+    </g>
+    <g transform="translate(630 116)">
+      <use href="#base"/>
+      <path d="M8 8H168V40H224V48H88V160H64V128H8Z" fill="url(#repair)"/>
+      <rect x="64" y="40" width="160" height="120" fill="none" stroke="#ffffff" stroke-width="2.8"/>
+      <rect x="64" y="40" width="160" height="120" fill="none" stroke="#513fa6" stroke-width="2.4" stroke-dasharray="6 4"/>
+    </g>
+    <text x="162" y="322" class="count">100픽셀</text>
+    <text x="460" y="322" class="count">200픽셀</text>
+    <text x="758" y="322" class="count">219픽셀</text>
+    <text x="162" y="348" class="note">두 형제가 겹치는 부분</text>
+    <text x="460" y="348" class="note">덮개 밖에서 배경이 드러난 부분</text>
+    <text x="758" y="348" class="note">두 위치의 합집합에서 덮개 제외</text>
+    <text x="460" y="404" class="note">세 동작은 각각 처음 장면에서 시작합니다. 왼쪽 위 32 × 22 영역을 확대했으며 한 칸이 한 픽셀입니다.</text>
+  </g>
+</svg>

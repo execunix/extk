@@ -1,0 +1,148 @@
+# EtLayout API
+
+[API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/EtLayout.md)
+
+레이아웃이 공유하는 여백, 간격과 위젯 목록을 관리합니다.
+
+[libextk/etlayout.h](../../../../libextk/etlayout.h) · [libextk/etlayout.cpp](../../../../libextk/etlayout.cpp)
+
+[`setMargin`](#setmargin) · [`setSpacing`](#setspacing) · [`addWidget`](#addwidget)
+
+## setMargin
+
+배치 영역 네 변의 안쪽 여백을 지정합니다.
+
+**Synopsis**
+
+```cpp
+#include <et.h>
+
+void setMargin(int32 value) noexcept;
+```
+
+**Arguments**
+
+- `value` — 각 변에서 뺄 픽셀 수입니다. 음수는 0으로 저장합니다.
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+기본값은 0입니다. `apply()`에서 각 축의 여백을 그 축 길이의 절반 이하로 제한합니다. 폭이나 높이가 음수인 입력은 먼저 0으로 보정합니다.
+
+**Returns**
+
+반환값이 없습니다.
+
+**Classification**
+
+레이아웃. 위젯을 배치하거나 표시할 때는 GUI 스레드에서 호출합니다.
+
+**See also**
+
+[`EtLayout::setSpacing`](EtLayout.md#setspacing) · [`EtHBoxLayout::apply`](EtHBoxLayout.md#apply) · [`EtStackLayout::apply`](EtStackLayout.md#apply) · [예제](#examples)
+
+## setSpacing
+
+인접한 항목 사이의 간격을 설정합니다.
+
+**Synopsis**
+
+```cpp
+#include <et.h>
+
+void setSpacing(int32 value) noexcept;
+```
+
+**Arguments**
+
+- `value` — 픽셀 단위의 간격입니다. 음수는 0으로 저장합니다.
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+기본값은 0입니다. 가로와 세로 배치는 진행 방향에만 적용합니다. 격자는 열 사이와 행 사이에 같은 값을 쓰며, `setRowSpacing()`으로 행 간격만 바꿀 수 있습니다. 공간이 부족하면 간격을 줄입니다. 스택은 간격을 사용하지 않습니다.
+
+**Returns**
+
+반환값이 없습니다.
+
+**Classification**
+
+레이아웃. 위젯을 배치하거나 표시할 때는 GUI 스레드에서 호출합니다.
+
+**See also**
+
+[`EtLayout::setMargin`](EtLayout.md#setmargin) · [`EtGridLayout::setRowSpacing`](EtGridLayout.md#setrowspacing) · [예제](#examples)
+
+## addWidget
+
+다음 배치에 참여할 위젯을 목록 끝에 추가합니다.
+
+**Synopsis**
+
+```cpp
+#include <et.h>
+
+void addWidget(ExWidget* widget, int32 stretch = 1, int32 minimum = 0);
+```
+
+**Arguments**
+
+- `widget` — 배치할 위젯입니다. `nullptr`이면 추가하지 않습니다.
+- `stretch` — 남는 길이를 나누는 가중치입니다. 0이면 추가 공간을 받지 않습니다.
+- `minimum` — 진행 방향으로 먼저 확보할 길이입니다. 단위는 픽셀입니다.
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+위젯 포인터만 저장하므로 배치 객체를 사용하는 동안 위젯이 살아 있어야 합니다. 부모를 연결하거나 즉시 배치하지 않습니다. 가중치와 최소 길이는 음수일 때 0으로 보정합니다. 격자와 스택은 이 두 값을 사용하지 않습니다.
+
+**Returns**
+
+반환값이 없습니다.
+
+**Classification**
+
+레이아웃. 위젯을 배치하거나 표시할 때는 GUI 스레드에서 호출합니다.
+
+**See also**
+
+[`ExWidget::init`](ExWidget.md#init) · [`EtHBoxLayout::apply`](EtHBoxLayout.md#apply) · [`EtVBoxLayout::apply`](EtVBoxLayout.md#apply) · [`EtGridLayout::apply`](EtGridLayout.md#apply) · [`EtStackLayout::apply`](EtStackLayout.md#apply) · [예제](#examples)
+
+## Examples
+
+![너비를 200에서 100으로 줄이면 두 칸이 64와 114에서 48과 30으로 줄어듭니다.](img/EtLayout.svg)
+
+설정 행의 제목은 64픽셀로 유지하고 값 표시 영역에 남는 폭을 모두 줍니다. 두 최소 폭을 확보할 수 없으면 제목과 값이 함께 줄어듭니다.
+
+```cpp
+#include <et.h>
+
+// 부모의 Ex_CbLayout에서 호출합니다. 좌우 여백 8, 간격 6을 뺀 폭을 씁니다.
+void arrangeRow(ExWidget& label, ExWidget& value, int32 width) {
+    EtHBoxLayout row;
+    row.setMargin(8);
+    row.setSpacing(6);
+    row.addWidget(&label, 0, 64);
+    row.addWidget(&value, 1, 40);
+    row.apply(ExRect(0, 0, width, 48));
+}
+```
+
+가로 여백 16픽셀과 간격 6픽셀을 먼저 뺍니다. 높이는 두 경우 모두 32픽셀입니다.
+
+| 입력 폭 | 배치 가능한 폭 | 제목 폭 | 값 폭 |
+| --- | --- | --- | --- |
+| 200 | 178 | 64 | 114 |
+| 100 | 78 | 48 | 30 |
+
+[test.cpp](../../../../libextk/tests/test.cpp) · [페이지 처음](#etlayout-api) · [API 색인](README.md)

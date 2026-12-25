@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="810" viewBox="0 0 920 810" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <!-- 게시판의 PNG 원본을 기준으로 재구성한 편집용 도식입니다. -->
+  <title id="title">증가 버튼을 실행하는 두 가지 입력 경로</title>
+  <desc id="desc">두 명령은 메시지 큐와 윈도우 필터를 거칩니다. click은 누른 위치와 놓은 위치를, widget은 위젯 경로와 모달 범위를 확인합니다.</desc>
+  <defs>
+    <marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/>
+    </marker>
+  </defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif" text-anchor="middle" fill="#172E48" font-size="14.4">
+    <rect x="1" y="1" width="918" height="808" rx="15" fill="#fff" stroke="#D2E0EC" stroke-width="2"/>
+    <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48"/>
+    <text x="82" y="51" font-weight="700" fill="white">11 · 01</text>
+    <text x="144" y="52.6" font-size="21.6" font-weight="700" text-anchor="start">증가 버튼을 실행하는 두 가지 입력 경로</text>
+    <path d="M38 88H882 M38 742H882" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round"/>
+
+    <g stroke-width="1.5">
+      <rect x="40" y="112" width="240" height="74" rx="10" fill="#F1F5F9" stroke="#B3C4D6"/>
+      <g fill="#EAF2FF" stroke="#8DB2EB">
+        <rect x="320" y="112" width="244" height="74" rx="10"/>
+        <rect x="604" y="112" width="276" height="74" rx="10"/>
+      </g>
+    </g>
+    <g fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M442 186V204"/>
+      <path d="M742 186V204"/>
+      <path d="M442 204H742"/>
+      <g marker-end="url(#tip)">
+        <path d="M592 204V220"/>
+      </g>
+    </g>
+    <g stroke-width="1.5">
+      <g fill="#EAF2FF" stroke="#8DB2EB">
+        <rect x="418" y="222" width="348" height="52" rx="10"/>
+      </g>
+    </g>
+    <g fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <g marker-end="url(#tip)">
+        <path d="M160 186V308"/>
+      </g>
+    </g>
+    <g stroke-width="1.5">
+      <g fill="#EAF2FF" stroke="#8DB2EB">
+        <rect x="40" y="310" width="240" height="56" rx="10"/>
+      </g>
+      <g fill="#F2EDFF" stroke="#B4A0DE">
+        <rect x="418" y="310" width="348" height="56" rx="10"/>
+      </g>
+    </g>
+    <g fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <g marker-end="url(#tip)">
+        <path d="M418 248H326V285H232V308"/>
+        <path d="M280 338H416"/>
+        <path d="M592 366V389H236V418"/>
+        <path d="M592 389H684V418"/>
+      </g>
+    </g>
+    <g stroke-width="1.5">
+      <g fill="#F2EDFF" stroke="#B4A0DE">
+        <rect x="40" y="420" width="392" height="74" rx="10"/>
+        <rect x="488" y="420" width="392" height="74" rx="10"/>
+      </g>
+    </g>
+    <g fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <g marker-end="url(#tip)">
+        <path d="M154 494V567" stroke-dasharray="6 5"/>
+        <path d="M350 494V567"/>
+        <path d="M570 494V567"/>
+        <path d="M766 494V567" stroke-dasharray="6 5"/>
+      </g>
+    </g>
+    <g stroke-width="1.5">
+      <g fill="#FFF1DA" stroke="#EDB56F">
+        <rect x="40" y="569" width="228" height="76" rx="10"/>
+        <rect x="652" y="569" width="228" height="76" rx="10"/>
+      </g>
+      <g fill="#E2F6EF" stroke="#75BFAD">
+        <rect x="298" y="569" width="324" height="76" rx="10"/>
+      </g>
+    </g>
+    <g fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <g marker-end="url(#tip)">
+        <path d="M460 645V669"/>
+      </g>
+    </g>
+    <g stroke-width="1.5">
+      <g fill="#E2F6EF" stroke="#75BFAD">
+        <rect x="298" y="671" width="324" height="48" rx="10"/>
+      </g>
+    </g>
+    <g font-size="16.8" font-weight="700">
+      <text x="160" y="141.9" fill="#334D65">앱 시작</text>
+      <g fill="#174998">
+        <text x="442" y="141.9">click 350 210</text>
+        <text x="742" y="141.9">widget PageWidgets/btn_inc</text>
+        <text x="592" y="253.9">메시지 큐</text>
+        <text x="160" y="343.9">ExMainLoop</text>
+      </g>
+      <g fill="#5D369B">
+        <text x="592" y="343.9">DefWndProc · 윈도우 필터</text>
+        <text x="236" y="449.9">click · 입력 위치 확인</text>
+        <text x="684" y="449.9">widget · 경로와 모달 범위 확인</text>
+      </g>
+      <text x="154" y="599.9" fill="#904207">좌표만 표시</text>
+      <text x="460" y="599.9" fill="#006553">Ex_CbActivate</text>
+      <text x="766" y="599.9" fill="#904207">활성화 요청 거부</text>
+      <text x="460" y="700.9" fill="#006553">flush → ExRender → X11 출력</text>
+    </g>
+    <text x="160" y="169">첫 화면 출력</text>
+    <text x="442" y="169">누름과 뗌</text>
+    <text x="742" y="169">위젯 활성화 요청</text>
+    <text x="236" y="477">같은 버튼에서 눌렀다 놓았나요?</text>
+    <text x="684" y="477">현재 화면에서 사용할 수 있는 버튼인가요?</text>
+    <text x="154" y="627">Captured 350, 210</text>
+    <text x="460" y="627">카운터 변경 → 갱신 요청</text>
+    <text x="766" y="627">unavailable target</text>
+
+    <rect x="64" y="513" width="792" height="30" fill="white"/>
+    <g font-size="15.2" font-weight="700">
+      <text x="154" y="533.3" fill="#904207">필터가 누름을 처리</text>
+      <text x="350" y="533.3" fill="#006553">예</text>
+      <text x="570" y="533.3" fill="#006553">예</text>
+      <text x="766" y="533.3" fill="#904207">모달 뒤의 버튼</text>
+    </g>
+    <text x="460" y="779.3" font-size="15.2" fill="#445B72">점선은 증가 버튼이 활성화되지 않는 경우입니다. 두 명령은 모두 메시지 큐와 윈도우 필터를 거칩니다.</text>
+  </g>
+</svg>

@@ -1,9 +1,8 @@
 {
 	"version": "2.0.0",
-	/* Configure Yocto SDK Constants from settings.json */
+	/* Builds use X11. Pre-launch builds share out/.build.lock so several windows can start at once. */
 	"options": {
 		"env": {
-			//"CONF_SDK": "MX8", /* Used by Makefile */
 			"CONF_X11": "y", /* Used by Makefile */
 		}
 	},
@@ -16,96 +15,14 @@
 		"showReuseMessage": true,
 	},
 	"tasks": [
-		/* Configure launch.json (debug) preLaunchTask Task */
-		{
-			"label": "deploy-remote-arm",
-			"isBackground": true,
-			"problemMatcher": {
-				"base": "$gcc",
-				"background": {
-					"activeOnStart": true,
-					"beginsPattern": "Deploying to target",
-					"endsPattern": "Starting GDB Server on Target"
-				}
-			},
-			"type": "shell",
-			"command": "sh",
-			"args": [
-				"deploy-remote-arm.sh",
-				"${config:EXTK.TARGET_IP}",
-				"${config:EXTK.PROGRAM}"
-			],
-			"dependsOn": [
-				"build debug",
-			],
-		},
-		{
-			"label": "deploy-remote-x86",
-			"isBackground": true,
-			"problemMatcher": {
-				"base": "$gcc",
-				"background": {
-					"activeOnStart": true,
-					"beginsPattern": "Deploying to target",
-					"endsPattern": "Starting GDB Server on Target"
-				}
-			},
-			"type": "shell",
-			"command": "sh",
-			"args": [
-				"deploy-remote-x86.sh",
-				"${config:EXTK.TARGET_IP}",
-				"${config:EXTK.PROGRAM}"
-			],
-			"dependsOn": [
-				"build debug",
-			],
-		},
-		{
-			"label": "deploy-local-arm",
-			"isBackground": true,
-			"problemMatcher": {
-				"base": "$gcc",
-				"background": {
-					"activeOnStart": true,
-					"beginsPattern": "Deploying to target",
-					"endsPattern": "Starting GDB Server on Target"
-				}
-			},
-			"type": "shell",
-			"command": "sh",
-			"args": [
-				"deploy-local-arm.sh",
-				"localhost",
-				"${config:EXTK.PROGRAM}"
-			],
-			"dependsOn": [
-				"build debug",
-			],
-		},
-		{
-			"label": "deploy-local-x86",
-			"isBackground": true,
-			"problemMatcher": {
-				"base": "$gcc",
-				"background": {
-					"activeOnStart": true,
-					"beginsPattern": "Deploying to target",
-					"endsPattern": "Starting GDB Server on Target"
-				}
-			},
-			"type": "shell",
-			"command": "sh",
-			"args": [
-				"deploy-local-x86.sh",
-				"localhost",
-				"${config:EXTK.PROGRAM}"
-			],
-			"dependsOn": [
-				"build debug",
-			],
-		},
 		/* Configure Build Task */
+		{
+			"label": "build arm",
+			"type": "shell",
+			"command": "mkdir -p out && flock out/.build.lock make CONF_SDK=MX8 -j$(nproc) appdemo appdemo2",
+			"problemMatcher": ["$gcc"],
+			"group": "build"
+		},
 		{
 			"label": "clean",
 			"type": "shell",
@@ -120,7 +37,7 @@
 		{
 			"label": "build debug",
 			"type": "shell",
-			"command": "make -j$(nproc)",
+			"command": "mkdir -p out && flock out/.build.lock make -j$(nproc)",
 			"problemMatcher": [
 				"$gcc"
 			],
@@ -155,7 +72,7 @@
 		{
 			"label": "rebuild release",
 			"type": "shell",
-			"command": "make clean; make RELEASE_BUILD=y -j$(nproc)",
+			"command": "make RELEASE_BUILD=y clean; make RELEASE_BUILD=y -j$(nproc)",
 			"problemMatcher": [
 				"$gcc"
 			],

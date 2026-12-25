@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{38F34A8F-8ABD-45BD-8F99-919AFF2A81E6}</ProjectGuid>
+    <RootNamespace>libextk</RootNamespace>
+    <Keyword>Win32Proj</Keyword>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <PlatformToolset>v143</PlatformToolset>
+    <CharacterSet>MultiByte</CharacterSet>
+    <WholeProgramOptimization Condition="'$(Configuration)'=='Release'">true</WholeProgramOptimization>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <Import Project="..\..\mkcore\extk-text.props" />
+  <PropertyGroup>
+    <OutDir>$(Platform)\$(Configuration)\</OutDir>
+    <IntDir>$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalIncludeDirectories>../../libextk;../../libex2;../extk/include/freetype2;../extk/include/cairo;../extk/include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <WarningLevel>Level3</WarningLevel>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+    </ClCompile>
+    <PostBuildEvent>
+      <Command>xcopy ..\..\libextk\*.h ..\extk\include\et /d /y /i
+xcopy "$(OutDir)$(TargetFileName)" "..\extk\$(OutDir)" /d /y</Command>
+    </PostBuildEvent>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <Optimization>Disabled</Optimization>
+      <PreprocessorDefinitions>DPRINT;WIN32;_DEBUG;_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
+      <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <Optimization>MinSpace</Optimization>
+      <PreprocessorDefinitions>WIN32;NDEBUG;_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClInclude Include="../../libextk/et.h" />
+    <ClInclude Include="../../libextk/etbuilder.h" />
+    <ClInclude Include="../../libextk/etbutton.h" />
+    <ClInclude Include="../../libextk/etbuttongroup.h" />
+    <ClInclude Include="../../libextk/etcodegen.h" />
+    <ClInclude Include="../../libextk/etcore.h" />
+    <ClInclude Include="../../libextk/etdialog.h" />
+    <ClInclude Include="../../libextk/etdoc.h" />
+    <ClInclude Include="../../libextk/ethangulinput.h" />
+    <ClInclude Include="../../libextk/ethost.h" />
+    <ClInclude Include="../../libextk/ethost_p.h" />
+    <ClInclude Include="../../libextk/etlayout.h" />
+    <ClInclude Include="../../libextk/etlist_p.h" />
+    <ClInclude Include="../../libextk/etlistview.h" />
+    <ClInclude Include="../../libextk/etplat.h" />
+    <ClInclude Include="../../libextk/etproject.h" />
+    <ClInclude Include="../../libextk/etprojectview.h" />
+    <ClInclude Include="../../libextk/etsurface.h" />
+    <ClInclude Include="../../libextk/ettextfield.h" />
+    <ClInclude Include="../../libextk/ettextinput.h" />
+    <ClInclude Include="../../libextk/ettextlayout.h" />
+    <ClInclude Include="../../libextk/etwidget.h" />
+    <ClInclude Include="../../libextk/etwidget_p.h" />
+    <ClInclude Include="../../libextk/etxml.h" />
+    <ClInclude Include="../../libextk/etxmldialog.h" />
+    <ClInclude Include="../../libextk/etxmllistview.h" />
+    <ClInclude Include="../../libextk/etxmlsurface.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="../../libextk/etbutton.cpp" />
+    <ClCompile Include="../../libextk/etbuttongroup.cpp" />
+    <ClCompile Include="../../libextk/etcodegen.cpp" />
+    <ClCompile Include="../../libextk/etcore.cpp" />
+    <ClCompile Include="../../libextk/etdialog.cpp" />
+    <ClCompile Include="../../libextk/etdoc.cpp" />
+    <ClCompile Include="../../libextk/ethangulinput.cpp" />
+    <ClCompile Include="../../libextk/ethost.cpp" />
+    <ClCompile Include="../../libextk/ethost_none.cpp" />
+    <ClCompile Include="../../libextk/ethost_w32.cpp" />
+    <ClCompile Include="../../libextk/ethost_x11.cpp" />
+    <ClCompile Include="../../libextk/etlayout.cpp" />
+    <ClCompile Include="../../libextk/etlistview.cpp" />
+    <ClCompile Include="../../libextk/etplat_posix.cpp" />
+    <ClCompile Include="../../libextk/etplat_w32.cpp" />
+    <ClCompile Include="../../libextk/etproject.cpp" />
+    <ClCompile Include="../../libextk/etprojectview.cpp" />
+    <ClCompile Include="../../libextk/etsurface.cpp" />
+    <ClCompile Include="../../libextk/ettextfield.cpp" />
+    <ClCompile Include="../../libextk/ettextinput.cpp" />
+    <ClCompile Include="../../libextk/ettextlayout.cpp" />
+    <ClCompile Include="../../libextk/etwidget.cpp" />
+    <ClCompile Include="../../libextk/etxml.cpp" />
+    <ClCompile Include="../../libextk/etxmldialog.cpp" />
+    <ClCompile Include="../../libextk/etxmllistview.cpp" />
+    <ClCompile Include="../../libextk/etxmlsurface.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\libex2\libex2.vcxproj">
+      <Project>{e432e305-55c1-4d55-82c2-81d9e1424d6b}</Project>
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

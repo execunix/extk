@@ -1,7 +1,8 @@
-﻿//
-// Copyright (C) 2020 C.H Park <execunix@gmail.com>
-// SPDX-License-Identifier:     GPL-2.0+
-//
+/*
+ * Copyright (C) 2007 C.H Park <execunix@gmail.com>
+ * SPDX-License-Identifier:     GPL-2.0+
+ */
+
 // appdemo.cpp : Defines the entry point for the application.
 //
 
@@ -145,19 +146,20 @@ void cb_test() {
 #ifdef DEBUG
 void exwindow_apitest() {
     ExRect rc(0);
-    ExWindow* wnd0 = ExWindow::create("TopWindow", 800, 480);
-    ExWidget* wgt1 = ExWidget::create(wnd0, "Child1", &rc.set(100, 100, 100, 40));
-    ExWidget* wgt2 = ExWidget::create(wnd0, "Child2", &rc.set(200, 200, 100, 40));
+    ExWindow* const wnd0 = ExWindow::create("TopWindow", 800, 480);
+    ExWidget* const wgt1 = ExWidget::create(wnd0, "Child1", &rc.set(100, 100, 100, 40));
+    ExWidget* const wgt2 = ExWidget::create(wnd0, "Child2", &rc.set(200, 200, 100, 40));
+    exassert(wnd0->getChildHead() == wgt1 && wnd0->getChildTail() == wgt2);
     wnd0->realize();
     wnd0->destroy();
 
-    ExWindow* top = new ExWindow;
-    ExWidget* ch1 = new ExWidget;
-    ExWidget* ch2 = new ExWidget;
+    ExWindow* const top = new ExWindow;
+    ExWidget* const ch1 = new ExWidget;
+    ExWidget* const ch2 = new ExWidget;
     top->init("Top", 800, 480);
     ch1->init(top, "Ch1", &rc.set(100, 100, 100, 40));
     ch2->init(top, "Ch2", &rc.set(200, 200, 100, 40));
-    ExWidget* backWgt = top->getChildHead();
+    exassert(top->getChildHead() == ch1 && top->getChildTail() == ch2);
     top->destroy();
     delete ch2;
     delete ch1;
@@ -238,7 +240,7 @@ _fixed_16_16_from_doublem(double d)
 #define TESTCNT 100000000
 
 int flt_test() {
-    volatile int32 val;
+    [[maybe_unused]] volatile int32 val; // Keep each benchmark store observable.
     uint64 tick1, tick2;
 
     tick1 = ExGetTickCount();
@@ -713,7 +715,19 @@ static int app_main_proc()
 #endif // __linux__
     (void)initEnv();
     (void)initRes();
-    (void)gWatchApp.startup();
+    if (!gWatchApp.startup()) {
+        (void)gWatchApp.cleanup();
+        (void)finiRes();
+        return EXIT_FAILURE;
+    }
+#ifdef __linux__
+    if (!gLcdOut.init()) {
+        (void)gLcdOut.fini();
+        (void)gWatchApp.cleanup();
+        (void)finiRes();
+        return EXIT_FAILURE;
+    }
+#endif
     (void)gWatchApp.enter();
     (void)gWatchDev.init(); // start watch thread for gps and etc
     (void)gWatchMap.init();
@@ -744,10 +758,6 @@ static int app_main_proc()
     //
     // app startup end
 
-#ifdef __linux__
-    (void)gLcdOut.init();
-#endif // __linux__
-
     #if defined(_MSC_VER) || (__cplusplus >= 202002L) // test
     std::allocator<WndMain> alloc;
     gWndMain = alloc.allocate(1U);
@@ -762,29 +772,19 @@ static int app_main_proc()
 #endif // __linux__
     if (gWndMain->start() != 0) {
         result = EXIT_FAILURE;
-        goto on_failure;
+    } else {
+        (void)gWndMain->flush();
+        exassert2(ExApp::mainWnd == gWndMain, _fileline_);
+        result = ExMainLoop();
     }
-    (void)gWndMain->flush();
-    exassert2(ExApp::mainWnd == gWndMain, _fileline_);
-
-    //
-    //gWndMain->addFilter(&app, &CApp::onFilter);
-    //(void)module.init();
-    //
-
-    result = ExMainLoop(); // gWatchApp.guiloop(...)
-
-    //
-    //(void)module.fini();
-    //
 
     //
     // When the system window manager closed the app, mainWnd was destroyed.
     //
     if (ExApp::mainWnd != nullptr) { // If the halt flag is set inside the app,
-        (void)ExApp::mainWnd->destroy(); // then, mainWnd was not destroyed yet.
-        // call XDestroyWindow, emit WM_DESTROY, and post WM_QUIT.
-        ExApp::collect(); // call delete gWndMain
+        (void)ExApp::mainWnd->destroy();
+        ExApp::mainWnd = nullptr; // start() may have failed before attaching a handle.
+        ExApp::collect();
     }
     exassert2(ExApp::mainWnd == nullptr, _fileline_);
     #if defined(_MSC_VER) || (__cplusplus >= 202002L) // test (!Ex_FreeMemory)
@@ -817,7 +817,6 @@ static int app_main_proc()
 #ifdef __linux__
     sync();
 #endif // __linux__
-on_failure:
     return result;
 }
 

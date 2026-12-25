@@ -1,0 +1,89 @@
+/*
+ * Copyright (C) 2007 C.H Park <execunix@gmail.com>
+ * SPDX-License-Identifier:     GPL-2.0+
+ */
+
+#include "etxmldialog.h"
+#include <algorithm>
+#include <utility>
+
+void EtXmlDialog::paint(ExCairo& cr, const ExCairo::Rect& rc)
+{
+    paintFrame(cr, rc);
+    if (!title.empty()) {
+        const ExCairo::Rect caption(rc.x + 10., rc.y, std::max(0., rc.w - 20.), std::min(32., rc.h));
+        drawText(cr, title, caption, EtAlignLeft, EtAlignMiddle, textColor());
+    }
+}
+
+bool EtXmlDialog::open(ExWidget* initialFocus)
+{
+    ExWidget* const parent = getParent();
+    const auto* window = getWindow();
+    if (!parent || !window || backdrop || !getEnabled() ||
+        (parent != window && !ExFocusScope::available(*window, parent, 0U))) return false;
+
+    // The backdrop shares the original parent's coordinate system. Move the
+    // whole dialog so its controls, anchors and input scope stay together.
+    const auto alive = lifetime();
+    const bool visible = getVisible();
+    const auto focusLife = initialFocus ? initialFocus->lifetime() : ExWeakLife{};
+    backdrop = EtDialog::createBackdrop(parent);
+    backdropLife = backdrop->lifetime();
+    backdrop->attachTail(this);
+    if (alive.expired()) return false;
+    if (backdropLife.expired() || getParent() != backdrop) {
+        detachBackdrop(visible);
+        return false;
+    }
+    ExWidget::setVisible(true);
+    if (backdrop->open(focusLife.expired() ? nullptr : initialFocus, [this, alive](bool accepted) {
+            if (alive.expired()) return;
+            detachBackdrop(false);
+            if (!alive.expired()) emit(EtEvent::Change, accepted ? 1 : 0);
+        })) return true;
+    if (!alive.expired()) detachBackdrop(visible);
+    return false;
+}
+
+void EtXmlDialog::detachBackdrop(bool visible)
+{
+    EtDialog* const layer = std::exchange(backdrop, nullptr);
+    if (!layer || backdropLife.expired()) return;
+    ExWidget* const parent = layer->getParent();
+    if (parent && getParent() == layer) {
+        ExWidget::setVisible(visible);
+        parent->attachTail(this);
+        setGeometry(getX(), getY(), getW(), getH());
+    }
+    layer->destroy();
+}
+
+bool EtXmlDialog::isActive() const
+{
+    return backdrop && !backdropLife.expired() && backdrop->isActive();
+}
+
+void EtXmlDialog::accept()
+{
+    if (isActive()) backdrop->accept();
+}
+
+void EtXmlDialog::reject()
+{
+    if (isActive()) backdrop->reject();
+}
+
+void EtXmlDialog::setVisible(bool show)
+{
+    if (!show && backdrop && !backdropLife.expired()) {
+        backdrop->setVisible(false);
+        return;
+    }
+    ExWidget::setVisible(show);
+}
+
+void EtXmlDialog::onWidgetDestroyed()
+{
+    if (backdrop && !backdropLife.expired()) backdrop->destroy();
+}

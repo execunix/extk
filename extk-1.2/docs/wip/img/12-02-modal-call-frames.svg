@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="548" viewBox="0 0 920 548" role="img" aria-labelledby="title desc" lang="ko">
+  <title id="title">안쪽 대화상자가 열려 있을 때의 호출 프레임</title>
+  <desc id="desc">중첩 루프는 한 스택에 바깥과 안쪽 루프가 쌓이고 바깥 I/O 순회가 멈춘 채 남습니다. 완료 콜백은 스택에 메인 루프만 남고 호출자 상태를 힙의 세션에 보관합니다.</desc>
+  <defs>
+    <style>
+      text {font-family:'Noto Sans CJK KR','Malgun Gothic',sans-serif;fill:#142F47;font-size:14.4px}
+      .head {font-size:21.6px;font-weight:700}
+      .name {font-size:16.8px;font-weight:700}
+      .bold {font-weight:700}
+      .blue {fill:#1559A0}
+      .teal {fill:#04685D}
+      .warn {fill:#A3480A}
+      .note {fill:#435E73}
+    </style>
+    <marker id="a" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#1559A0"/></marker>
+    <marker id="b" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#04685D"/></marker>
+  </defs>
+  <rect width="920" height="548" rx="14" fill="#F6F9FC"/>
+  <text x="30" y="44" class="head">안쪽 대화상자가 열려 있을 때 무엇이 남아 있을까?</text>
+  <rect x="200" y="70" width="200" height="412" rx="11" fill="#FFF" stroke="#B9CEE6"/>
+  <rect x="200" y="70" width="200" height="58" rx="11" fill="#E1EDFC"/>
+  <text x="300" y="96" class="name blue" text-anchor="middle">중첩 루프 (현재)</text>
+  <text x="300" y="118" class="note" text-anchor="middle">한 스택에 루프 두 개</text>
+  <rect x="212" y="378" width="176" height="30" rx="6" fill="#FFFFFF" stroke="#B9CEE6"/>
+  <text x="300" y="398" text-anchor="middle">ExMainLoop</text>
+  <rect x="212" y="342" width="176" height="30" rx="6" fill="#FFFFFF" stroke="#B9CEE6"/>
+  <text x="300" y="362" text-anchor="middle">modalBlock · 바깥</text>
+  <rect x="212" y="306" width="176" height="30" rx="6" fill="#FDEBD7" stroke="#E5A15E"/>
+  <text x="300" y="326" class="warn" text-anchor="middle">invoke · 순회 중</text>
+  <rect x="212" y="270" width="176" height="30" rx="6" fill="#FFFFFF" stroke="#B9CEE6"/>
+  <text x="300" y="290" text-anchor="middle">onReady 콜백</text>
+  <rect x="212" y="234" width="176" height="30" rx="6" fill="#FFFFFF" stroke="#B9CEE6"/>
+  <text x="300" y="254" text-anchor="middle">askModal · exec</text>
+  <rect x="212" y="198" width="176" height="30" rx="6" fill="#FFFFFF" stroke="#B9CEE6"/>
+  <text x="300" y="218" text-anchor="middle">modalBlock · 안쪽</text>
+  <rect x="212" y="162" width="176" height="30" rx="6" fill="#FDEBD7" stroke="#E5A15E"/>
+  <text x="300" y="182" class="warn" text-anchor="middle">invoke · 같은 배열</text>
+  <path d="M212 420H388" stroke="#DDE6EF"/>
+  <text x="300" y="444" class="warn" text-anchor="middle">안쪽 invoke가 바깥의</text>
+  <text x="300" y="466" class="warn" text-anchor="middle">미처리 결과를 덮어씀</text>
+  <rect x="520" y="70" width="200" height="412" rx="11" fill="#FFF" stroke="#A7D5CE"/>
+  <rect x="520" y="70" width="200" height="58" rx="11" fill="#DCF2ED"/>
+  <text x="620" y="96" class="name teal" text-anchor="middle">완료 콜백</text>
+  <text x="620" y="118" class="note" text-anchor="middle">열기 후 콜백이 복귀</text>
+  <rect x="532" y="378" width="176" height="30" rx="6" fill="#FFFFFF" stroke="#B9CEE6"/>
+  <text x="620" y="398" text-anchor="middle">ExMainLoop</text>
+  <rect x="532" y="342" width="176" height="30" rx="6" fill="#FFFFFF" stroke="#B9CEE6"/>
+  <text x="620" y="362" text-anchor="middle">modalBlock</text>
+  <rect x="532" y="306" width="176" height="30" rx="6" fill="#E3F4EF" stroke="#7FC4B8"/>
+  <text x="620" y="326" class="teal" text-anchor="middle">invoke · 다음 대기</text>
+  <rect x="532" y="170" width="176" height="96" rx="8" fill="#FFF" stroke="#04685D" stroke-dasharray="6 4"/>
+  <text x="620" y="206" class="bold teal" text-anchor="middle">힙의 세션</text>
+  <text x="620" y="232" class="note" text-anchor="middle">편집본 · 완료 함수</text>
+  <path d="M620 270V300" stroke="#04685D" stroke-dasharray="3 3" marker-end="url(#b)"/>
+  <text x="630" y="294" class="note">응답 후 호출</text>
+  <path d="M532 420H708" stroke="#DDE6EF"/>
+  <text x="620" y="444" class="teal" text-anchor="middle">루프는 한 겹</text>
+  <text x="620" y="466" class="teal" text-anchor="middle">호출부를 콜백으로 변경</text>
+  <text x="30" y="514" class="note">아래에서 위로 쌓이는 호출 순서 · </text>
+  <rect x="250" y="500" width="22" height="18" rx="4" fill="#FDEBD7" stroke="#E5A15E"/>
+  <text x="280" y="514" class="note">멈춘 I/O 순회(evrepo)</text>
+  <rect x="450" y="500" width="22" height="18" rx="4" fill="#E3F4EF" stroke="#7FC4B8"/>
+  <text x="480" y="514" class="note">순회를 마친 대기</text>
+  <rect x="610" y="500" width="22" height="18" rx="4" fill="#FFF" stroke="#04685D" stroke-dasharray="6 4"/>
+  <text x="640" y="514" class="note">힙 객체</text>
+</svg>

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="236" viewBox="0 0 760 236" role="img" aria-labelledby="title desc">
+  <title id="title">Reading accumulated notifications</title>
+  <desc id="desc">signal() and setEvent(2) accumulate 3. getEvent() reads 3 and resets the counter to 0.</desc>
+  <g font-family="Arial, Liberation Sans, Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif" text-anchor="middle">
+    <rect x="1" y="1" width="758" height="234" rx="13" fill="#fff" stroke="#d0dce5" stroke-width="1.4"/>
+    <text x="24" y="33.1" fill="#19324a" font-size="18" font-weight="bold" text-anchor="start">Reading accumulated notifications</text>
+    <text x="736" y="31.8" fill="#405368" font-size="14" font-weight="bold" text-anchor="end">ExEvent</text>
+    <path d="M 24 49 L 736 49" stroke="#d0dce5" stroke-width="1.5"/>
+    <path d="M 132 148 L 195 148" stroke="#9bafc1" stroke-width="2.2"/>
+    <path d="M 202 148 l -10 -5.5 v 11 Z" fill="#9bafc1"/>
+    <text x="96" y="84.1" fill="#405368" font-size="15" font-weight="bold">init()</text>
+    <rect x="68" y="99" width="56" height="70" rx="4" fill="#f1f5f9" stroke="#9bafc1" stroke-width="1.4"/>
+    <text x="96" y="194.8" fill="#405368" font-size="17" font-weight="bold">0</text>
+    <path d="M 274 148 L 337 148" stroke="#9bafc1" stroke-width="2.2"/>
+    <path d="M 344 148 l -10 -5.5 v 11 Z" fill="#9bafc1"/>
+    <text x="238" y="84.1" fill="#144f82" font-size="15" font-weight="bold">signal()</text>
+    <rect x="210" y="99" width="56" height="70" rx="4" fill="#e4f1fc" stroke="#4d89ba" stroke-width="1.4"/>
+    <rect x="217" y="147" width="42" height="15" rx="2" fill="#4d89ba" stroke="#4d89ba" stroke-width="1.4"/>
+    <text x="238" y="194.8" fill="#144f82" font-size="17" font-weight="bold">1</text>
+    <path d="M 416 148 L 479 148" stroke="#9bafc1" stroke-width="2.2"/>
+    <path d="M 486 148 l -10 -5.5 v 11 Z" fill="#9bafc1"/>
+    <text x="380" y="84.1" fill="#144f82" font-size="15" font-weight="bold">setEvent(2)</text>
+    <rect x="352" y="99" width="56" height="70" rx="4" fill="#e4f1fc" stroke="#4d89ba" stroke-width="1.4"/>
+    <rect x="359" y="147" width="42" height="15" rx="2" fill="#4d89ba" stroke="#4d89ba" stroke-width="1.4"/>
+    <rect x="359" y="127" width="42" height="15" rx="2" fill="#4d89ba" stroke="#4d89ba" stroke-width="1.4"/>
+    <rect x="359" y="107" width="42" height="15" rx="2" fill="#4d89ba" stroke="#4d89ba" stroke-width="1.4"/>
+    <text x="380" y="194.8" fill="#144f82" font-size="17" font-weight="bold">3</text>
+    <path d="M 558 148 L 621 148" stroke="#9bafc1" stroke-width="2.2"/>
+    <path d="M 628 148 l -10 -5.5 v 11 Z" fill="#9bafc1"/>
+    <text x="522" y="84.1" fill="#075e54" font-size="15" font-weight="bold">isSignaled()</text>
+    <rect x="494" y="99" width="56" height="70" rx="4" fill="#dcf5f0" stroke="#339481" stroke-width="1.4"/>
+    <rect x="501" y="147" width="42" height="15" rx="2" fill="#339481" stroke="#339481" stroke-width="1.4"/>
+    <rect x="501" y="127" width="42" height="15" rx="2" fill="#339481" stroke="#339481" stroke-width="1.4"/>
+    <rect x="501" y="107" width="42" height="15" rx="2" fill="#339481" stroke="#339481" stroke-width="1.4"/>
+    <text x="522" y="194.8" fill="#075e54" font-size="17" font-weight="bold">3</text>
+    <text x="664" y="84.1" fill="#954a08" font-size="15" font-weight="bold">getEvent(&amp;n)</text>
+    <rect x="636" y="99" width="56" height="70" rx="4" fill="#fff2dc" stroke="#cb8333" stroke-width="1.4"/>
+    <text x="664" y="194.8" fill="#954a08" font-size="17" font-weight="bold">0</text>
+    <text x="522" y="218.8" fill="#075e54" font-size="14" font-weight="bold">true</text>
+    <text x="664" y="218.8" fill="#954a08" font-size="14" font-weight="bold">n = 3</text>
+    <text x="96" y="218.8" fill="#405368" font-size="14">Counter</text>
+  </g>
+</svg>

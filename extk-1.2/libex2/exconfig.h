@@ -32,7 +32,9 @@
 #endif
 
 #ifdef WIN32
+#ifndef NOMINMAX
 #define NOMINMAX
+#endif
 #include <windows.h>
 #include <stddef.h>
 #include <malloc.h>
@@ -111,12 +113,14 @@ typedef         uint32_t uint32;
 typedef         uint64_t uint64;
 #endif
 
-#if defined(_MSC_VER)
+#ifdef WIN32
 typedef unsigned    char uchar;
 typedef unsigned   short ushort;
 typedef unsigned    long ulong;
 typedef unsigned     int uint;
+#if defined(_MSC_VER)
 typedef   signed __int64 ssize_t;
+#endif
 #endif
 
 typedef            float float32_t;
@@ -130,7 +134,7 @@ typedef       __float128 float128_t;
 typedef       float128_t float128;
 #endif
 
-#if defined(_MSC_VER)
+#ifdef WIN32
 typedef          wchar_t ucs2_t;
 typedef         uint32_t ucs4_t;
 #else

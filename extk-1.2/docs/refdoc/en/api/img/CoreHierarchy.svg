@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="948" height="764" viewBox="0 0 948 764" role="img" aria-labelledby="title desc">
+<title id="title">Core class hierarchy</title>
+<desc id="desc">ExWgtRes, ExWidget and ExWindow descend from ExObject. Amber boxes are Windows-only. Callbacks and the message queue use separate templates.</desc>
+<g font-family="Liberation Sans, Noto Sans CJK KR, Malgun Gothic, sans-serif">
+<rect x="1" y="1" width="946" height="762" rx="14" fill="#ffffff" stroke="#c9d9e4" stroke-width="1.3"/>
+<text x="28" y="39" font-size="23" font-weight="700" text-anchor="start" fill="#152f48">Core class hierarchy</text>
+<text x="920" y="37" font-size="17" font-weight="700" text-anchor="end" fill="#155685">libex2   /   ex.h</text>
+<path d="M28 56H920" fill="none" stroke="#cfdee9" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="28" y="82" font-size="14" font-weight="700" text-anchor="start" fill="#466178">Base class</text>
+<path d="M116 77H147" fill="none" stroke="#66859d" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M144 72.5l8 4.5 -8 4.5Z" fill="#66859d"/>
+<text x="165" y="82" font-size="14" font-weight="700" text-anchor="start" fill="#466178">Direct subclass</text>
+<text x="920" y="82" font-size="14" font-weight="400" text-anchor="end" fill="#466178">Grouped types share a level.</text>
+<rect x="28" y="106.0" width="160" height="40" rx="7" fill="#154e79" stroke="#154e79" stroke-width="1.3"/>
+<text x="108" y="131.61" font-size="17" font-weight="700" text-anchor="middle" fill="#fff">ExObject</text>
+<path d="M188 126H214V534" fill="none" stroke="#66859d" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M214 126H239" fill="none" stroke="#66859d" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M236 121.5l8 4.5 -8 4.5Z" fill="#66859d"/>
+<path d="M214 182H239" fill="none" stroke="#66859d" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M236 177.5l8 4.5 -8 4.5Z" fill="#66859d"/>
+<path d="M214 238H239" fill="none" stroke="#66859d" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M236 233.5l8 4.5 -8 4.5Z" fill="#66859d"/>
+<path d="M214 294H239" fill="none" stroke="#66859d" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M236 289.5l8 4.5 -8 4.5Z" fill="#66859d"/>
+<path d="M214 365H239" fill="none" stroke="#66859d" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M236 360.5l8 4.5 -8 4.5Z" fill="#66859d"/>
+<path d="M214 459H239" fill="none" stroke="#66859d" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M236 454.5l8 4.5 -8 4.5Z" fill="#66859d"/>
+<path d="M214 534H239" fill="none" stroke="#66859d" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M236 529.5l8 4.5 -8 4.5Z" fill="#66859d"/>
+<rect x="244" y="106.0" width="166" height="40" rx="7" fill="#eaf3fc" stroke="#85afd3" stroke-width="1.3"/>
+<text x="327" y="131.61" font-size="17" font-weight="700" text-anchor="middle" fill="#104d7d" data-base="ExObject">ExWgtRes</text>
+<rect x="244" y="162.0" width="166" height="40" rx="7" fill="#eaf3fc" stroke="#85afd3" stroke-width="1.3"/>
+<text x="327" y="187.61" font-size="17" font-weight="700" text-anchor="middle" fill="#104d7d" data-base="ExObject">ExThread</text>
+<rect x="244" y="218.0" width="166" height="40" rx="7" fill="#eaf3fc" stroke="#85afd3" stroke-width="1.3"/>
+<text x="327" y="243.61" font-size="17" font-weight="700" text-anchor="middle" fill="#104d7d" data-base="ExObject">ExTimer</text>
+<rect x="244" y="274.0" width="166" height="40" rx="7" fill="#eaf3fc" stroke="#85afd3" stroke-width="1.3"/>
+<text x="327" y="299.61" font-size="17" font-weight="700" text-anchor="middle" fill="#104d7d" data-base="ExObject">ExImage</text>
+<rect x="244" y="345.0" width="166" height="40" rx="7" fill="#eaf3fc" stroke="#85afd3" stroke-width="1.3"/>
+<text x="327" y="370.61" font-size="17" font-weight="700" text-anchor="middle" fill="#104d7d" data-base="ExObject">ExCanvas</text>
+<rect x="244" y="514.0" width="166" height="40" rx="7" fill="#fff5e5" stroke="#d5a45e" stroke-width="1.3"/>
+<text x="327" y="539.61" font-size="17" font-weight="700" text-anchor="middle" fill="#80470e" data-base="ExObject">ExGdiDC</text>
+<path d="M410 126H465" fill="none" stroke="#66859d" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M462 121.5l8 4.5 -8 4.5Z" fill="#66859d"/>
+<rect x="470" y="106.0" width="175" height="40" rx="7" fill="#eaf3fc" stroke="#85afd3" stroke-width="1.3"/>
+<text x="557.5" y="131.61" font-size="17" font-weight="700" text-anchor="middle" fill="#104d7d" data-base="ExWgtRes">ExWidget</text>
+<path d="M645 126H710" fill="none" stroke="#66859d" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M707 121.5l8 4.5 -8 4.5Z" fill="#66859d"/>
+<rect x="715" y="106.0" width="205" height="40" rx="7" fill="#154e79" stroke="#154e79" stroke-width="1.3"/>
+<text x="817.5" y="131.61" font-size="17" font-weight="700" text-anchor="middle" fill="#fff" data-base="ExWidget">ExWindow</text>
+<path d="M410 182H465" fill="none" stroke="#66859d" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M462 177.5l8 4.5 -8 4.5Z" fill="#66859d"/>
+<rect x="470" y="162.0" width="175" height="40" rx="7" fill="#eaf3fc" stroke="#85afd3" stroke-width="1.3"/>
+<text x="557.5" y="187.61" font-size="17" font-weight="700" text-anchor="middle" fill="#104d7d" data-base="ExThread">ExWatch</text>
+<text x="668" y="187" font-size="15" font-weight="400" text-anchor="start" fill="#466178">Timers and I/O monitoring</text>
+<text x="470" y="243" font-size="15" font-weight="400" text-anchor="start" fill="#466178">Schedules a callback on the watch.</text>
+<text x="470" y="299" font-size="15" font-weight="400" text-anchor="start" fill="#466178">Stores image pixels and dimensions.</text>
+<path d="M410 365H465" fill="none" stroke="#66859d" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M462 360.5l8 4.5 -8 4.5Z" fill="#66859d"/>
+<rect x="470" y="327.0" width="450" height="76" rx="7" fill="#fff5e5" stroke="#d5a45e" stroke-width="1.3"/>
+<path d="M482 365.0h426" fill="none" stroke="#d5a45e" stroke-width="0.7" stroke-linejoin="round"/>
+<text x="582.5" y="351.28" font-size="16" font-weight="700" text-anchor="middle" fill="#80470e" data-base="ExCanvas">ExCairoCanvas</text>
+<text x="807.5" y="351.28" font-size="16" font-weight="700" text-anchor="middle" fill="#80470e" data-base="ExCanvas">ExImageCanvas</text>
+<text x="582.5" y="389.28" font-size="16" font-weight="700" text-anchor="middle" fill="#80470e" data-base="ExCanvas">ExGdiCanvas</text>
+<text x="807.5" y="389.28" font-size="16" font-weight="700" text-anchor="middle" fill="#80470e" data-base="ExCanvas">ExTripleCanvas</text>
+<rect x="244" y="421.0" width="676" height="76" rx="7" fill="#fff5e5" stroke="#d5a45e" stroke-width="1.3"/>
+<path d="M256 459.0h652" fill="none" stroke="#d5a45e" stroke-width="0.7" stroke-linejoin="round"/>
+<text x="356.667" y="445.28" font-size="16" font-weight="700" text-anchor="middle" fill="#80470e" data-base="ExObject">ExGdiObj</text>
+<text x="582" y="445.28" font-size="16" font-weight="700" text-anchor="middle" fill="#80470e" data-base="ExObject">ExGdiBmp</text>
+<text x="807.333" y="445.28" font-size="16" font-weight="700" text-anchor="middle" fill="#80470e" data-base="ExObject">ExGdiBrush</text>
+<text x="413" y="483.28" font-size="16" font-weight="700" text-anchor="middle" fill="#80470e" data-base="ExObject">ExGdiFont</text>
+<text x="751" y="483.28" font-size="16" font-weight="700" text-anchor="middle" fill="#80470e" data-base="ExObject">ExGdiPen</text>
+<path d="M410 534H465" fill="none" stroke="#66859d" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M462 529.5l8 4.5 -8 4.5Z" fill="#66859d"/>
+<rect x="470" y="514.0" width="450" height="40" rx="7" fill="#fff5e5" stroke="#d5a45e" stroke-width="1.3"/>
+<text x="582.5" y="539.28" font-size="16" font-weight="700" text-anchor="middle" fill="#80470e" data-base="ExGdiDC">ExWndDC</text>
+<text x="807.5" y="539.28" font-size="16" font-weight="700" text-anchor="middle" fill="#80470e" data-base="ExGdiDC">ExMemDC</text>
+<rect x="28" y="402" width="155" height="80" rx="7" fill="#fffaf1" stroke="#f0ddbf" stroke-width="1.3"/>
+<text x="43" y="425" font-size="14" font-weight="700" text-anchor="start" fill="#80470e">WIN32</text>
+<text x="43" y="448" font-size="14" font-weight="400" text-anchor="start" fill="#80470e">Amber boxes are</text>
+<text x="43" y="468" font-size="14" font-weight="400" text-anchor="start" fill="#80470e">Windows-only.</text>
+<text x="28" y="596" font-size="17" font-weight="700" text-anchor="start" fill="#152f48">Callbacks and message queue</text>
+<path d="M300 590H920" fill="none" stroke="#d4e1eb" stroke-width="1.4" stroke-linejoin="round"/>
+<rect x="28" y="634.0" width="230" height="40" rx="7" fill="#f3f6fa" stroke="#a8bacc" stroke-width="1.3"/>
+<text x="143" y="659.61" font-size="17" font-weight="700" text-anchor="middle" fill="#344e67">ExPolyFunc&lt;…&gt;</text>
+<path d="M258 654H305" fill="none" stroke="#66859d" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M302 649.5l8 4.5 -8 4.5Z" fill="#66859d"/>
+<rect x="310" y="616.0" width="610" height="76" rx="7" fill="#eaf3fc" stroke="#85afd3" stroke-width="1.3"/>
+<path d="M322 654.0h586" fill="none" stroke="#85afd3" stroke-width="0.7" stroke-linejoin="round"/>
+<text x="411.667" y="640.28" font-size="16" font-weight="700" text-anchor="middle" fill="#104d7d" data-base="ExPolyFunc">ExCallback</text>
+<text x="615" y="640.28" font-size="16" font-weight="700" text-anchor="middle" fill="#104d7d" data-base="ExPolyFunc">ExDrawFunc</text>
+<text x="818.333" y="640.28" font-size="16" font-weight="700" text-anchor="middle" fill="#104d7d" data-base="ExPolyFunc">ExFlushFunc</text>
+<text x="411.667" y="678.28" font-size="16" font-weight="700" text-anchor="middle" fill="#104d7d" data-base="ExPolyFunc">ExNotify</text>
+<text x="615" y="678.28" font-size="16" font-weight="700" text-anchor="middle" fill="#104d7d" data-base="ExPolyFunc">ExHookProc</text>
+<text x="818.333" y="678.28" font-size="16" font-weight="700" text-anchor="middle" fill="#104d7d" data-base="ExPolyFunc">ExThread::Proc</text>
+<rect x="28" y="702.0" width="230" height="40" rx="7" fill="#f3f6fa" stroke="#a8bacc" stroke-width="1.3"/>
+<text x="143" y="727.28" font-size="16" font-weight="700" text-anchor="middle" fill="#344e67">tmemfifo&lt;ExMsg, 256U&gt;</text>
+<path d="M258 722H305" fill="none" stroke="#66859d" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M302 717.5l8 4.5 -8 4.5Z" fill="#66859d"/>
+<rect x="310" y="702.0" width="175" height="40" rx="7" fill="#eaf3fc" stroke="#85afd3" stroke-width="1.3"/>
+<text x="397.5" y="727.61" font-size="17" font-weight="700" text-anchor="middle" fill="#104d7d" data-base="tmemfifo">ExMsgFifo</text>
+<text x="511" y="727" font-size="15" font-weight="400" text-anchor="start" fill="#466178">The queue stores ExMsg values.</text>
+</g>
+</svg>

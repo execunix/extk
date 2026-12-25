@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="272" viewBox="0 0 760 272" role="img" aria-labelledby="title desc">
+  <title id="title">From parent-relative positions to window coordinates</title>
+  <desc id="desc">The panel starts at (10, 20). Adding the child offset of (8, 8) gives (18, 28) in the window.</desc>
+  <g font-family="Arial, Liberation Sans, Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif" text-anchor="middle">
+    <rect x="1" y="1" width="758" height="270" rx="13" fill="#fff" stroke="#d0dce5" stroke-width="1.4"/>
+    <text x="24" y="33.1" fill="#19324a" font-size="18" font-weight="bold" text-anchor="start">From parent-relative positions to window coordinates</text>
+    <text x="736" y="31.8" fill="#405368" font-size="14" font-weight="bold" text-anchor="end">ExWidget</text>
+    <path d="M 24 49 L 736 49" stroke="#d0dce5" stroke-width="1.5"/>
+    <rect x="47" y="75" width="370" height="175" rx="3" fill="#f1f5f9" stroke="#9bafc1" stroke-width="1.4"/>
+    <rect x="67" y="115" width="320" height="120" rx="2" fill="#e4f1fc" stroke="#4d89ba" stroke-width="1.4"/>
+    <rect x="83" y="131" width="288" height="64" rx="2" fill="#dcf5f0" stroke="#339481" stroke-width="1.4"/>
+    <text x="67" y="99.8" fill="#405368" font-size="14" font-weight="bold" text-anchor="start">window  (0, 0)</text>
+    <circle cx="67" cy="115" r="5" fill="#144f82" stroke="#fff" stroke-width="1.6"/>
+    <circle cx="83" cy="131" r="5" fill="#075e54" stroke="#fff" stroke-width="1.6"/>
+    <text x="227" y="168.4" fill="#075e54" font-size="16" font-weight="bold">field   ·   144 × 32</text>
+    <text x="227" y="219.4" fill="#144f82" font-size="16" font-weight="bold">panel   ·   160 × 60</text>
+    <text x="583" y="87.1" fill="#144f82" font-size="15">Panel origin</text>
+    <text x="583" y="110.8" fill="#144f82" font-size="17" font-weight="bold">(10, 20)</text>
+    <text x="583" y="145.1" fill="#075e54" font-size="15">Field offset</text>
+    <text x="583" y="168.8" fill="#075e54" font-size="17" font-weight="bold">+ (8, 8)</text>
+    <text x="583" y="203.1" fill="#19324a" font-size="15">Window-relative getBox()</text>
+    <text x="583" y="226.8" fill="#19324a" font-size="17" font-weight="bold">(18, 28, 162, 60)</text>
+  </g>
+</svg>

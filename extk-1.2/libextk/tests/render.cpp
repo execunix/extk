@@ -1,0 +1,265 @@
+/*
+ * Copyright (C) 2007 C.H Park <execunix@gmail.com>
+ * SPDX-License-Identifier:     GPL-2.0+
+ */
+
+#include <ex.h>
+#include <array>
+#undef NDEBUG
+#include <cassert>
+#include <random>
+
+namespace {
+constexpr int width = 64, height = 40;
+
+struct Panel : ExWidget {
+    int draws = 0;
+    void setup(ExWidget& parent, const ExRect& box, uint32 color, bool own = false)
+    {
+        init(&parent, "panel", &box);
+        value = color;
+        drawFunc = ExDrawFunc(this, &Panel::draw);
+        setOpaque(true);
+        if (own) {
+            setFlags(Ex_HasOwnGC);
+            canvas = new ExCanvas;
+            assert(canvas->init(this));
+        }
+    }
+
+    void draw(ExCanvas* target, const ExWgtRes* widget, const ExRegion* damage)
+    {
+        ExCairo cr(target, damage);
+        if (canvas && canvas != target) {
+            const auto rect = widget->calcRect();
+            cr_set_source_surface(cr, canvas->gc.crs, rect.x, rect.y);
+        } else {
+            ++draws;
+            cr_set_source_rgb(cr, (value >> 16) / 255., ((value >> 8) & 255) / 255., (value & 255) / 255.);
+        }
+        cr_paint(cr);
+    }
+
+    void change()
+    {
+        value ^= 0x00ffff;
+        damage();
+    }
+};
+
+void background(void*, ExCanvas* canvas, const ExWgtRes*, const ExRegion* damage)
+{
+    ExCairo cr(canvas, damage);
+    cr_set_source_rgb(cr, 0, 0, 0);
+    cr_paint(cr);
+}
+
+struct Scene {
+    ExWindow window;
+    Panel pane, child, cover;
+    ExRegion painted;
+    std::array<uint32, width * height> display{};
+
+    explicit Scene(bool own, bool nested = false)
+    {
+        window.init("layers", width, height);
+        window.canvas = new ExCanvas;
+        assert(window.canvas->init(&window));
+        window.drawFunc = ExDrawFunc(background, static_cast<void*>(nullptr));
+        window.setOpaque(true);
+        pane.setup(window, ExRect(1, 1, 20, 15), 0x00ff00, own);
+        child.setup(pane, ExRect(2, 2, 6, 6), 0x0000ff, nested);
+        cover.setup(window, ExRect(11, 6, 20, 15), 0xff0000);
+    }
+
+    ~Scene() { window.destroy(); }
+
+    void check()
+    {
+        window.render(painted);
+        const auto& gc = window.canvas->gc;
+        cr_surface_flush(gc.crs);
+        // Compute the expected color from relative geometry and stacking alone.
+        // A simulated display receives only the rectangles returned by render().
+        for (int y = 0; y < height; ++y) {
+            auto* row = reinterpret_cast<const uint32*>(gc.bits + y * gc.bpl);
+            for (int x = 0; x < width; ++x) {
+                uint32 rgb = 0;
+                if (pane.isFlagVisible() && ExBox(pane.area).contain(x, y)) {
+                    rgb = pane.value;
+                    if (child.isFlagVisible() && ExBox(child.area).contain(x - pane.area.x, y - pane.area.y)) {
+                        rgb = child.value;
+                    }
+                }
+                if (cover.isFlagVisible() && ExBox(cover.area).contain(x, y) &&
+                    (!rgb || window.getChildTail() == &cover)) {
+                    rgb = cover.value;
+                }
+                auto& pixel = display[y * width + x];
+                if (painted.contain(x, y)) {
+                    pixel = row[x];
+                }
+                assert(row[x] == (0xff000000U | rgb));
+                assert(pixel == row[x]);
+            }
+        }
+    }
+};
+
+void exercise(bool own, bool nested = false)
+{
+    Scene s(own, nested);
+    s.check();
+    s.check();
+    assert(s.painted.empty());
+    const ExRegion overlap(ExBox(11, 6, 21, 16));
+    s.pane.toFront();
+    s.check();
+    assert(s.painted.equal(overlap));
+    s.cover.toFront();
+    s.check();
+    s.cover.toBack();
+    s.check();
+    assert(s.painted.equal(overlap));
+    s.cover.toFront();
+    s.check();
+    const int draws = s.pane.draws;
+    s.pane.setPos(ExPoint(8, 5));
+    s.check();
+    assert(!own || s.pane.draws == draws);
+    s.child.change();
+    s.pane.change();
+    s.check();
+    s.pane.setVisible(false);
+    s.child.change();
+    s.pane.setVisible(true);
+    s.check();
+    s.cover.setPos(ExPoint(48, 3));
+    s.check();
+    s.pane.setPos(ExPoint(-6, 0));
+    s.check();
+    s.pane.setPos(ExPoint(3, 2));
+    s.check();
+    s.child.change();
+    s.pane.setPos(ExPoint(22, 14));
+    s.check();
+
+    // Combine several changes before a frame, including clipped and hidden layers.
+    std::mt19937 rng(42);
+    for (int i = 0; i < 300; ++i) {
+        for (int j = 0; j < 3; ++j) {
+            switch (rng() % 10) {
+            case 0: s.pane.setPos(ExPoint(int(rng() % 95) - 24, 5)); break;
+            case 1: s.child.setPos(ExPoint(int(rng() % 30) - 6, 3)); break;
+            case 2: s.cover.setPos(ExPoint(rng() % 50, 5)); break;
+            case 3: s.pane.setVisible(!s.pane.isFlagVisible()); break;
+            case 4: s.cover.setVisible(!s.cover.isFlagVisible()); break;
+            case 5: s.pane.change(); break;
+            case 6: s.child.change(); break;
+            case 7: s.pane.setSize(ExSize(10 + rng() % 20, 12)); break;
+            case 8: s.cover.toBack(); break;
+            case 9: s.cover.toFront(); break;
+            }
+        }
+        s.check();
+    }
+}
+
+struct RetryCanvas : ExCanvas {
+    bool fail = false;
+    bool createMemGC(int32 w, int32 h) override
+    {
+        return !fail && ExCanvas::createMemGC(w, h);
+    }
+};
+
+void testResizeRetry()
+{
+    Scene s(false);
+    auto* gc = new RetryCanvas;
+    s.pane.canvas = gc;
+    s.pane.setFlags(Ex_HasOwnGC);
+    s.check();
+    gc->fail = true;
+    s.pane.setSize(ExSize(22, 15));
+    s.window.render();
+    assert(!gc->cr);
+    gc->fail = false;
+    s.pane.damage();
+    s.check();
+    assert(gc->cr && gc->gc.width == 22);
+}
+
+void translucent(void*, ExCanvas* canvas, const ExWgtRes* w, const ExRegion* damage)
+{
+    ExCairo cr(canvas, damage);
+    const auto r = w->calcRect();
+    if (canvas == w->canvas) {
+        cr_set_source_rgba(cr, 1, 0, 0, .5);
+        cr_paint(cr);
+        cr_set_source_rgb(cr, 0, 1, 0);
+        cr_rectangle(cr, r.x + 2, r.y + 2, r.w - 4, r.h - 4);
+        cr_fill(cr);
+    } else {
+        cr_set_source_surface(cr, w->canvas->gc.crs, r.x, r.y);
+        cr_paint(cr);
+    }
+}
+
+void testTranslucent()
+{
+    Scene s(true);
+    s.child.setVisible(false);
+    s.cover.setVisible(false);
+    s.pane.setOpaque(false);
+    s.pane.setOpaqueRegion(ExRegion(ExBox(2, 2, 18, 13)));
+    s.pane.drawFunc = ExDrawFunc(translucent, static_cast<void*>(nullptr));
+    for (int i = 0; i < 3; ++i) {
+        s.pane.damage();
+        s.window.render();
+        const auto& gc = s.window.canvas->gc;
+        cr_surface_flush(gc.crs);
+        assert(reinterpret_cast<uint32*>(gc.bits + 2 * gc.bpl)[2] == 0xff800000U);
+        assert(reinterpret_cast<uint32*>(gc.bits + 3 * gc.bpl)[3] == 0xff00ff00U);
+    }
+}
+
+}
+
+void testRender()
+{
+    exercise(false);
+    exercise(true);
+    exercise(true, true);
+    testResizeRetry();
+    testTranslucent();
+
+    Scene covered(false);
+    covered.cover.setPos(ExPoint(1, 1));
+    covered.check();
+    covered.pane.setVisible(false);
+    covered.check();
+    assert(covered.painted.empty());
+    covered.cover.setVisible(false);
+    covered.cover.detachParent();
+    covered.check();
+    covered.cover.destroy();
+
+    Scene s(false);
+    s.cover.setPos(ExPoint(3, 3));
+    s.check();
+    s.pane.change();
+    s.child.setPos(ExPoint(-3, 0));
+    s.check();
+    assert(!s.painted.contain(6, 6));
+
+    Scene layer(true);
+    layer.check();
+    const ExBox a(2, 2, 3, 3), b(6, 4, 7, 5);
+    layer.pane.damage(a);
+    layer.pane.damage(b);
+    layer.window.canvas->update.setEmpty();
+    layer.pane.damage(a);
+    assert(layer.window.canvas->update.equal(ExRegion(a)));
+    assert(layer.pane.canvas->update.n_boxes == 2);
+}

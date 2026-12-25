@@ -18,7 +18,26 @@ inline float64 FD8V(const int32 v) { return (static_cast<float64>(v) / 255.); }
 inline float64 FD8V(const uint32 v) { return (static_cast<float64>(v) / 255.); }
 #endif
 
-#pragma pack(push, 1)
+// Keep the public wrapper independent of the Cairo drawing headers. Without
+// development headers the portable interface is the one provided by Cairo 1.16.
+#if __has_include(<cairo-version.h>)
+#include <cairo-version.h>
+#include <cairo-features.h>
+#elif __has_include(<cairo/cairo-version.h>)
+#include <cairo/cairo-version.h>
+#include <cairo/cairo-features.h>
+#endif
+
+#define CR_VERSION_ENCODE(major, minor, micro) ((major) * 10000 + (minor) * 100 + (micro))
+#ifdef CAIRO_VERSION_MAJOR
+#define CR_VERSION CR_VERSION_ENCODE(CAIRO_VERSION_MAJOR, CAIRO_VERSION_MINOR, CAIRO_VERSION_MICRO)
+#else
+#define CR_VERSION CR_VERSION_ENCODE(1, 16, 0)
+#endif
+
+// Buffers shared with Cairo must use the native C layout, including padding
+// before pointers in cr_path_t and cr_rectangle_list_t.
+#pragma pack(push, 8)
 
 struct FT_FaceRec_;
 typedef struct FT_FaceRec_ ft_face_t;
@@ -85,6 +104,10 @@ enum cr_status_t {
     CR_STATUS_FREETYPE_ERROR,
     CR_STATUS_WIN32_GDI_ERROR,
     CR_STATUS_TAG_ERROR,
+#if CR_VERSION >= CR_VERSION_ENCODE(1, 18, 0)
+    CR_STATUS_DWRITE_ERROR,
+    CR_STATUS_SVG_FONT_ERROR,
+#endif
 
     CR_STATUS_LAST_STATUS
 };
@@ -102,8 +125,22 @@ enum cr_format_t {
     CR_FORMAT_A8        = 2,
     CR_FORMAT_A1        = 3,
     CR_FORMAT_RGB16_565 = 4,
-    CR_FORMAT_RGB30     = 5
+    CR_FORMAT_RGB30     = 5,
+#if CR_VERSION >= CR_VERSION_ENCODE(1, 18, 0)
+    CR_FORMAT_RGB96F    = 6,
+    CR_FORMAT_RGBA128F  = 7,
+#endif
 };
+
+#if CR_VERSION >= CR_VERSION_ENCODE(1, 18, 0)
+enum cr_dither_t {
+    CR_DITHER_NONE,
+    CR_DITHER_DEFAULT,
+    CR_DITHER_FAST,
+    CR_DITHER_GOOD,
+    CR_DITHER_BEST
+};
+#endif
 
 typedef cr_status_t (*cr_write_func_t)(void* closure, const uint8* data, uint32 length);
 typedef cr_status_t (*cr_read_func_t)(void* closure, uint8* data, uint32 length);
@@ -190,7 +227,7 @@ typedef struct _cairo_scaled_font cr_scaled_font_t;
 typedef struct _cairo_font_face cr_font_face_t;
 
 struct cr_glyph_t {
-    uint64      index;
+    ulong       index;
     float64     x;
     float64     y;
 };
@@ -198,6 +235,10 @@ struct cr_glyph_t {
 struct cr_text_cluster_t {
     int32       num_bytes;
     int32       num_glyphs;
+};
+
+enum cr_text_cluster_flags_t {
+    CR_TEXT_CLUSTER_FLAG_BACKWARD = 0x00000001
 };
 
 struct cr_font_extents_t { // cairo_font_extents_t
@@ -250,15 +291,38 @@ enum cr_hint_metrics_t {
     CR_HINT_METRICS_ON
 };
 
+#if CR_VERSION >= CR_VERSION_ENCODE(1, 18, 0)
+enum cr_color_mode_t {
+    CR_COLOR_MODE_DEFAULT,
+    CR_COLOR_MODE_NO_COLOR,
+    CR_COLOR_MODE_COLOR
+};
+
+#define CR_COLOR_PALETTE_DEFAULT 0
+#endif
+
 enum cr_font_type_t {
     CR_FONT_TYPE_TOY,
     CR_FONT_TYPE_FT,
     CR_FONT_TYPE_WIN32,
     CR_FONT_TYPE_QUARTZ,
-    CR_FONT_TYPE_USER
+    CR_FONT_TYPE_USER,
+#if CR_VERSION >= CR_VERSION_ENCODE(1, 18, 0)
+    CR_FONT_TYPE_DWRITE,
+#endif
 };
 
 typedef struct _cairo_font_options cr_font_options_t;
+
+typedef cr_status_t (*cr_user_scaled_font_init_func_t)(cr_scaled_font_t* scaled_font, cr_t* cr,
+                                                       cr_font_extents_t* extents);
+typedef cr_status_t (*cr_user_scaled_font_render_glyph_func_t)(cr_scaled_font_t* scaled_font, ulong glyph,
+                                                               cr_t* cr, cr_text_extents_t* extents);
+typedef cr_status_t (*cr_user_scaled_font_text_to_glyphs_func_t)(cr_scaled_font_t* scaled_font,
+        const char* utf8, int32 utf8_len, cr_glyph_t** glyphs, int32* num_glyphs,
+        cr_text_cluster_t** clusters, int32* num_clusters, cr_text_cluster_flags_t* cluster_flags);
+typedef cr_status_t (*cr_user_scaled_font_unicode_to_glyph_func_t)(cr_scaled_font_t* scaled_font,
+                                                                  ulong unicode, ulong* glyph_index);
 
 enum cr_path_data_type_t {
     CR_PATH_MOVE_TO,
@@ -301,6 +365,21 @@ enum cr_surface_observer_mode_t {
     CR_SURFACE_OBSERVER_RECORD_OPERATIONS = 0x1
 };
 
+typedef void (*cr_surface_observer_callback_t)(cr_surface_t* observer, cr_surface_t* target, void* data);
+
+#define CR_MIME_TYPE_JPEG "image/jpeg"
+#define CR_MIME_TYPE_PNG "image/png"
+#define CR_MIME_TYPE_JP2 "image/jp2"
+#define CR_MIME_TYPE_URI "text/x-uri"
+#define CR_MIME_TYPE_UNIQUE_ID "application/x-cairo.uuid"
+#define CR_MIME_TYPE_JBIG2 "application/x-cairo.jbig2"
+#define CR_MIME_TYPE_JBIG2_GLOBAL "application/x-cairo.jbig2-global"
+#define CR_MIME_TYPE_JBIG2_GLOBAL_ID "application/x-cairo.jbig2-global-id"
+#define CR_MIME_TYPE_CCITT_FAX "image/g3fax"
+#define CR_MIME_TYPE_CCITT_FAX_PARAMS "application/x-cairo.ccitt.params"
+#define CR_MIME_TYPE_EPS "application/postscript"
+#define CR_MIME_TYPE_EPS_PARAMS "application/x-cairo.eps.params"
+
 enum cr_surface_type_t {
     CR_SURFACE_TYPE_IMAGE,
     CR_SURFACE_TYPE_PDF,
@@ -328,6 +407,13 @@ enum cr_surface_type_t {
     CR_SURFACE_TYPE_SUBSURFACE,
     CR_SURFACE_TYPE_COGL
 };
+
+typedef cr_surface_t* (*cr_raster_source_acquire_func_t)(cr_pattern_t* pattern, void* callback_data,
+                                                         cr_surface_t* target, const cr_rectangle_int_t* extents);
+typedef void (*cr_raster_source_release_func_t)(cr_pattern_t* pattern, void* callback_data, cr_surface_t* surface);
+typedef cr_status_t (*cr_raster_source_snapshot_func_t)(cr_pattern_t* pattern, void* callback_data);
+typedef cr_status_t (*cr_raster_source_copy_func_t)(cr_pattern_t* pattern, void* callback_data, const cr_pattern_t* other);
+typedef void (*cr_raster_source_finish_func_t)(cr_pattern_t* pattern, void* callback_data);
 
 enum cr_pattern_type_t {
     CR_PATTERN_TYPE_SOLID,
@@ -362,6 +448,16 @@ enum cr_region_overlap_t {
     CR_REGION_OVERLAP_PART      /* partly inside region */
 };
 
+#define CR_TAG_DEST "cairo.dest"
+#define CR_TAG_LINK "Link"
+#if CR_VERSION >= CR_VERSION_ENCODE(1, 18, 0)
+#define CR_TAG_CONTENT "cairo.content"
+#define CR_TAG_CONTENT_REF "cairo.content_ref"
+#endif
+
+int32 cr_version(void) noexcept;
+const char* cr_version_string(void) noexcept;
+
 cr_t* cr_create(cr_surface_t* target);
 cr_t* cr_reference(cr_t* cr);
 void cr_destroy(cr_t* cr);
@@ -382,6 +478,10 @@ void cr_set_source_surface(cr_t* cr, cr_surface_t* surface, float64 x, float64 y
 void cr_set_tolerance(cr_t* cr, float64 tolerance);
 void cr_set_antialias(cr_t* cr, cr_antialias_t antialias);
 void cr_set_fill_rule(cr_t* cr, cr_fill_rule_t fill_rule);
+#if CR_VERSION >= CR_VERSION_ENCODE(1, 18, 0)
+void cr_set_hairline(cr_t* cr, cr_bool_t set_hairline);
+#endif
+
 void cr_set_line_width(cr_t* cr, float64 width);
 void cr_set_line_cap(cr_t* cr, cr_line_cap_t line_cap);
 void cr_set_line_join(cr_t* cr, cr_line_join_t line_join);
@@ -432,6 +532,9 @@ void cr_clip_extents(cr_t* cr, float64* x1, float64* y1, float64* x2, float64* y
 cr_rectangle_list_t* cr_copy_clip_rectangle_list(cr_t* cr);
 void cr_rectangle_list_destroy(cr_rectangle_list_t* rectangle_list);
 
+void cr_tag_begin(cr_t* cr, const char* tag_name, const char* attributes);
+void cr_tag_end(cr_t* cr, const char* tag_name);
+
 cr_glyph_t* cr_glyph_allocate(int32 num_glyphs);
 void cr_glyph_free(cr_glyph_t* glyphs);
 cr_text_cluster_t* cr_text_cluster_allocate(int32 num_clusters);
@@ -451,6 +554,19 @@ void cr_font_options_set_hint_style(cr_font_options_t* options, cr_hint_style_t 
 cr_hint_style_t cr_font_options_get_hint_style(const cr_font_options_t* options);
 void cr_font_options_set_hint_metrics(cr_font_options_t* options, cr_hint_metrics_t hint_metrics);
 cr_hint_metrics_t cr_font_options_get_hint_metrics(const cr_font_options_t* options);
+const char* cr_font_options_get_variations(cr_font_options_t* options) noexcept;
+void cr_font_options_set_variations(cr_font_options_t* options, const char* variations);
+#if CR_VERSION >= CR_VERSION_ENCODE(1, 18, 0)
+void cr_font_options_set_color_mode(cr_font_options_t* options, cr_color_mode_t color_mode);
+cr_color_mode_t cr_font_options_get_color_mode(const cr_font_options_t* options) noexcept;
+uint32 cr_font_options_get_color_palette(const cr_font_options_t* options) noexcept;
+void cr_font_options_set_color_palette(cr_font_options_t* options, uint32 palette_index);
+void cr_font_options_set_custom_palette_color(cr_font_options_t* options, uint32 index, float64 red, float64 green,
+        float64 blue, float64 alpha);
+cr_status_t cr_font_options_get_custom_palette_color(cr_font_options_t* options, uint32 index, float64* red,
+        float64* green, float64* blue, float64* alpha) noexcept;
+#endif
+
 void cr_select_font_face(cr_t* cr, const char* family, cr_font_slant_t slant, cr_font_weight_t weight);
 void cr_set_font_size(cr_t* cr, float64 size);
 void cr_set_font_matrix(cr_t* cr, const cr_matrix_t* matrix);
@@ -463,6 +579,9 @@ void cr_set_scaled_font(cr_t* cr, const cr_scaled_font_t* scaled_font);
 cr_scaled_font_t* cr_get_scaled_font(cr_t* cr);
 void cr_show_text(cr_t* cr, const char* utf8);
 void cr_show_glyphs(cr_t* cr, const cr_glyph_t* glyphs, int32 num_glyphs);
+void cr_show_text_glyphs(cr_t* cr, const char* utf8, int32 utf8_len, const cr_glyph_t* glyphs, int32 num_glyphs,
+        const cr_text_cluster_t* clusters, int32 num_clusters, cr_text_cluster_flags_t cluster_flags);
+
 void cr_text_path(cr_t* cr, const char* utf8);
 void cr_glyph_path(cr_t* cr, const cr_glyph_t* glyphs, int32 num_glyphs);
 void cr_text_extents(cr_t* cr, const char* utf8, cr_text_extents_t* extents);
@@ -488,13 +607,63 @@ cr_status_t cr_scaled_font_set_user_data(cr_scaled_font_t* scaled_font, const cr
 void cr_scaled_font_extents(cr_scaled_font_t* scaled_font, cr_font_extents_t* extents);
 void cr_scaled_font_text_extents(cr_scaled_font_t* scaled_font, const char* utf8, cr_text_extents_t* extents);
 void cr_scaled_font_glyph_extents(cr_scaled_font_t* scaled_font, const cr_glyph_t* glyphs, int32 num_glyphs, cr_text_extents_t* extents);
-cr_status_t cr_scaled_font_text_to_glyphs (cr_scaled_font_t* scaled_font, float64 x, float64 y,
-                            const char* utf8, int32 utf8_len, cr_glyph_t** glyphs, int32* num_glyphs);
+cr_status_t cr_scaled_font_text_to_glyphs(cr_scaled_font_t* scaled_font, float64 x, float64 y,
+        const char* utf8, int32 utf8_len, cr_glyph_t** glyphs, int32* num_glyphs);
+cr_status_t cr_scaled_font_text_to_glyphs(cr_scaled_font_t* scaled_font, float64 x, float64 y,
+        const char* utf8, int32 utf8_len, cr_glyph_t** glyphs, int32* num_glyphs,
+        cr_text_cluster_t** clusters, int32* num_clusters, cr_text_cluster_flags_t* cluster_flags);
+
 cr_font_face_t* cr_scaled_font_get_font_face(cr_scaled_font_t* scaled_font);
 void cr_scaled_font_get_font_matrix(cr_scaled_font_t* scaled_font, cr_matrix_t* font_matrix);
 void cr_scaled_font_get_ctm(cr_scaled_font_t* scaled_font, cr_matrix_t* ctm);
 void cr_scaled_font_get_scale_matrix(cr_scaled_font_t* scaled_font, cr_matrix_t* scale_matrix);
 void cr_scaled_font_get_font_options(cr_scaled_font_t* scaled_font, cr_font_options_t* options);
+
+cr_font_face_t* cr_toy_font_face_create(const char* family, cr_font_slant_t slant, cr_font_weight_t weight);
+const char* cr_toy_font_face_get_family(cr_font_face_t* font_face) noexcept;
+cr_font_slant_t cr_toy_font_face_get_slant(cr_font_face_t* font_face) noexcept;
+cr_font_weight_t cr_toy_font_face_get_weight(cr_font_face_t* font_face) noexcept;
+
+cr_font_face_t* cr_user_font_face_create(void);
+void cr_user_font_face_set_init_func(cr_font_face_t* font_face, cr_user_scaled_font_init_func_t init_func);
+void cr_user_font_face_set_render_glyph_func(cr_font_face_t* font_face,
+        cr_user_scaled_font_render_glyph_func_t render_glyph_func);
+#if CR_VERSION >= CR_VERSION_ENCODE(1, 18, 0)
+void cr_user_font_face_set_render_color_glyph_func(cr_font_face_t* font_face,
+        cr_user_scaled_font_render_glyph_func_t render_glyph_func);
+#endif
+void cr_user_font_face_set_text_to_glyphs_func(cr_font_face_t* font_face,
+        cr_user_scaled_font_text_to_glyphs_func_t text_to_glyphs_func);
+void cr_user_font_face_set_unicode_to_glyph_func(cr_font_face_t* font_face,
+        cr_user_scaled_font_unicode_to_glyph_func_t unicode_to_glyph_func);
+cr_user_scaled_font_init_func_t cr_user_font_face_get_init_func(cr_font_face_t* font_face) noexcept;
+cr_user_scaled_font_render_glyph_func_t cr_user_font_face_get_render_glyph_func(cr_font_face_t* font_face) noexcept;
+#if CR_VERSION >= CR_VERSION_ENCODE(1, 18, 0)
+cr_user_scaled_font_render_glyph_func_t cr_user_font_face_get_render_color_glyph_func(cr_font_face_t* font_face) noexcept;
+#endif
+cr_user_scaled_font_text_to_glyphs_func_t cr_user_font_face_get_text_to_glyphs_func(cr_font_face_t* font_face) noexcept;
+cr_user_scaled_font_unicode_to_glyph_func_t cr_user_font_face_get_unicode_to_glyph_func(cr_font_face_t* font_face) noexcept;
+#if CR_VERSION >= CR_VERSION_ENCODE(1, 18, 0)
+cr_pattern_t* cr_user_scaled_font_get_foreground_marker(cr_scaled_font_t* scaled_font);
+cr_pattern_t* cr_user_scaled_font_get_foreground_source(cr_scaled_font_t* scaled_font);
+#endif
+
+enum cr_ft_synthesize_t {
+    CR_FT_SYNTHESIZE_BOLD = 1U << 0,
+    CR_FT_SYNTHESIZE_OBLIQUE = 1U << 1
+};
+
+cr_font_face_t* cr_ft_font_face_create_for_ft_face(ft_face_t* face, int32 load_flags);
+void cr_ft_font_face_set_synthesize(cr_font_face_t* face, uint32 flags);
+void cr_ft_font_face_unset_synthesize(cr_font_face_t* face, uint32 flags);
+uint32 cr_ft_font_face_get_synthesize(cr_font_face_t* face);
+ft_face_t* cr_ft_scaled_font_lock_face(cr_scaled_font_t* font);
+void cr_ft_scaled_font_unlock_face(cr_scaled_font_t* font);
+#if CAIRO_HAS_FC_FONT
+struct _FcPattern;
+cr_font_face_t* cr_ft_font_face_create_for_pattern(_FcPattern* pattern);
+void cr_ft_font_options_substitute(const cr_font_options_t* options, _FcPattern* pattern);
+#endif
 
 cr_operator_t cr_get_operator(cr_t* cr);
 cr_pattern_t* cr_get_source(cr_t* cr);
@@ -503,6 +672,10 @@ cr_antialias_t cr_get_antialias(cr_t* cr);
 cr_bool_t cr_has_current_point(cr_t* cr);
 void cr_get_current_point(cr_t* cr, float64* x, float64* y);
 cr_fill_rule_t cr_get_fill_rule(cr_t* cr);
+#if CR_VERSION >= CR_VERSION_ENCODE(1, 18, 0)
+cr_bool_t cr_get_hairline(cr_t* cr) noexcept;
+#endif
+
 float64 cr_get_line_width(cr_t* cr);
 cr_line_cap_t cr_get_line_cap(cr_t* cr);
 cr_line_join_t cr_get_line_join(cr_t* cr);
@@ -521,11 +694,49 @@ void cr_path_destroy(cr_path_t* path);
 cr_status_t cr_status(cr_t* cr);
 const char* cr_status_to_string(cr_status_t status);
 
+cr_device_t* cr_device_reference(cr_device_t* device);
+cr_device_type_t cr_device_get_type(cr_device_t* device) noexcept;
+cr_status_t cr_device_status(cr_device_t* device) noexcept;
+cr_status_t cr_device_acquire(cr_device_t* device);
+void cr_device_release(cr_device_t* device);
+void cr_device_flush(cr_device_t* device);
+void cr_device_finish(cr_device_t* device);
+void cr_device_destroy(cr_device_t* device);
+uint32 cr_device_get_reference_count(cr_device_t* device) noexcept;
+void* cr_device_get_user_data(cr_device_t* device, const cr_user_data_key_t* key) noexcept;
+cr_status_t cr_device_set_user_data(cr_device_t* device, const cr_user_data_key_t* key, void* user_data,
+        cr_destroy_func_t destroy);
+
 cr_surface_t* cr_surface_create_similar(cr_surface_t* other, cr_content_t content, int32 width, int32 height);
 cr_surface_t* cr_surface_create_similar_image(cr_surface_t* other, cr_format_t format, int32 width, int32 height);
 cr_surface_t* cr_surface_map_to_image(cr_surface_t* surface, const cr_rectangle_int_t* extents);
 void cr_surface_unmap_image(cr_surface_t* surface, cr_surface_t* image);
 cr_surface_t* cr_surface_create_for_rectangle(cr_surface_t* target, float64 x, float64 y, float64 width, float64 height);
+cr_surface_t* cr_surface_create_observer(cr_surface_t* target, cr_surface_observer_mode_t mode);
+cr_status_t cr_surface_observer_add_paint_callback(cr_surface_t* surface, cr_surface_observer_callback_t func,
+        void* data);
+cr_status_t cr_surface_observer_add_mask_callback(cr_surface_t* surface, cr_surface_observer_callback_t func,
+        void* data);
+cr_status_t cr_surface_observer_add_fill_callback(cr_surface_t* surface, cr_surface_observer_callback_t func,
+        void* data);
+cr_status_t cr_surface_observer_add_stroke_callback(cr_surface_t* surface, cr_surface_observer_callback_t func,
+        void* data);
+cr_status_t cr_surface_observer_add_glyphs_callback(cr_surface_t* surface, cr_surface_observer_callback_t func,
+        void* data);
+cr_status_t cr_surface_observer_add_flush_callback(cr_surface_t* surface, cr_surface_observer_callback_t func,
+        void* data);
+cr_status_t cr_surface_observer_add_finish_callback(cr_surface_t* surface, cr_surface_observer_callback_t func,
+        void* data);
+cr_status_t cr_surface_observer_print(cr_surface_t* surface, cr_write_func_t write_func, void* closure);
+float64 cr_surface_observer_elapsed(cr_surface_t* surface);
+cr_status_t cr_device_observer_print(cr_device_t* device, cr_write_func_t write_func, void* closure);
+float64 cr_device_observer_elapsed(cr_device_t* device);
+float64 cr_device_observer_paint_elapsed(cr_device_t* device);
+float64 cr_device_observer_mask_elapsed(cr_device_t* device);
+float64 cr_device_observer_fill_elapsed(cr_device_t* device);
+float64 cr_device_observer_stroke_elapsed(cr_device_t* device);
+float64 cr_device_observer_glyphs_elapsed(cr_device_t* device);
+
 cr_surface_t* cr_surface_reference(cr_surface_t* surface);
 void cr_surface_finish(cr_surface_t* surface);
 void cr_surface_destroy(cr_surface_t* surface);
@@ -535,8 +746,29 @@ cr_status_t cr_surface_status(cr_surface_t* surface);
 cr_surface_type_t cr_surface_get_type(cr_surface_t* surface);
 cr_content_t cr_surface_get_content(cr_surface_t* surface);
 cr_status_t cr_surface_write_to_png(cr_surface_t* surface, const char* filename);
+cr_status_t cr_surface_write_to_png_stream(cr_surface_t* surface, cr_write_func_t write_func, void* closure);
+
 void* cr_surface_get_user_data(cr_surface_t* surface, const cr_user_data_key_t* key);
 cr_status_t cr_surface_set_user_data(cr_surface_t* surface, const cr_user_data_key_t* key, void* user_data, cr_destroy_func_t destroy);
+void cr_surface_get_mime_data(cr_surface_t* surface, const char* mime_type, const uint8** data, ulong* length) noexcept;
+cr_status_t cr_surface_set_mime_data(cr_surface_t* surface, const char* mime_type, const uint8* data, ulong length,
+        cr_destroy_func_t destroy, void* closure);
+cr_bool_t cr_surface_supports_mime_type(cr_surface_t* surface, const char* mime_type) noexcept;
+void cr_surface_get_font_options(cr_surface_t* surface, cr_font_options_t* options);
+void cr_surface_flush(cr_surface_t* surface);
+void cr_surface_mark_dirty(cr_surface_t* surface);
+void cr_surface_mark_dirty_rectangle(cr_surface_t* surface, int32 x, int32 y, int32 width, int32 height);
+void cr_surface_set_device_scale(cr_surface_t* surface, float64 x_scale, float64 y_scale);
+void cr_surface_get_device_scale(cr_surface_t* surface, float64* x_scale, float64* y_scale) noexcept;
+void cr_surface_set_device_offset(cr_surface_t* surface, float64 x_offset, float64 y_offset);
+void cr_surface_get_device_offset(cr_surface_t* surface, float64* x_offset, float64* y_offset) noexcept;
+void cr_surface_set_fallback_resolution(cr_surface_t* surface, float64 x_pixels_per_inch, float64 y_pixels_per_inch);
+void cr_surface_get_fallback_resolution(cr_surface_t* surface, float64* x_pixels_per_inch,
+        float64* y_pixels_per_inch) noexcept;
+void cr_surface_copy_page(cr_surface_t* surface);
+void cr_surface_show_page(cr_surface_t* surface);
+cr_bool_t cr_surface_has_show_text_glyphs(cr_surface_t* surface) noexcept;
+
 cr_surface_t* cr_image_surface_create(cr_format_t format, int32 width, int32 height);
 int32 cr_format_stride_for_width(cr_format_t format, int32 width);
 cr_surface_t* cr_image_surface_create_for_data(uint8* data, cr_format_t format, int32 width, int32 height, int32 stride);
@@ -545,6 +777,27 @@ cr_format_t cr_image_surface_get_format(cr_surface_t* surface);
 int32 cr_image_surface_get_width(cr_surface_t* surface);
 int32 cr_image_surface_get_height(cr_surface_t* surface);
 int32 cr_image_surface_get_stride(cr_surface_t* surface);
+cr_surface_t* cr_image_surface_create_from_png(const char* filename);
+cr_surface_t* cr_image_surface_create_from_png_stream(cr_read_func_t read_func, void* closure);
+
+cr_surface_t* cr_recording_surface_create(cr_content_t content, const cr_rectangle_t* extents);
+void cr_recording_surface_ink_extents(cr_surface_t* surface, float64* x0, float64* y0, float64* width, float64* height);
+cr_bool_t cr_recording_surface_get_extents(cr_surface_t* surface, cr_rectangle_t* extents) noexcept;
+
+cr_pattern_t* cr_pattern_create_raster_source(void* user_data, cr_content_t content, int32 width, int32 height);
+void cr_raster_source_pattern_set_callback_data(cr_pattern_t* pattern, void* data);
+void* cr_raster_source_pattern_get_callback_data(cr_pattern_t* pattern) noexcept;
+void cr_raster_source_pattern_set_acquire(cr_pattern_t* pattern, cr_raster_source_acquire_func_t acquire,
+        cr_raster_source_release_func_t release);
+void cr_raster_source_pattern_get_acquire(cr_pattern_t* pattern, cr_raster_source_acquire_func_t* acquire,
+        cr_raster_source_release_func_t* release) noexcept;
+void cr_raster_source_pattern_set_snapshot(cr_pattern_t* pattern, cr_raster_source_snapshot_func_t snapshot);
+cr_raster_source_snapshot_func_t cr_raster_source_pattern_get_snapshot(cr_pattern_t* pattern) noexcept;
+void cr_raster_source_pattern_set_copy(cr_pattern_t* pattern, cr_raster_source_copy_func_t copy);
+cr_raster_source_copy_func_t cr_raster_source_pattern_get_copy(cr_pattern_t* pattern) noexcept;
+void cr_raster_source_pattern_set_finish(cr_pattern_t* pattern, cr_raster_source_finish_func_t finish);
+cr_raster_source_finish_func_t cr_raster_source_pattern_get_finish(cr_pattern_t* pattern) noexcept;
+
 cr_pattern_t* cr_pattern_create_rgb(float64 red, float64 green, float64 blue);
 cr_pattern_t* cr_pattern_create_rgba(float64 red, float64 green, float64 blue, float64 alpha);
 cr_pattern_t* cr_pattern_create_for_surface(cr_surface_t* surface);
@@ -560,10 +813,47 @@ cr_status_t cr_pattern_set_user_data(cr_pattern_t* pattern, const cr_user_data_k
 cr_pattern_type_t cr_pattern_get_type(cr_pattern_t* pattern);
 void cr_pattern_add_color_stop_rgb(cr_pattern_t* pattern, float64 offset, float64 red, float64 green, float64 blue);
 void cr_pattern_add_color_stop_rgba(cr_pattern_t* pattern, float64 offset, float64 red, float64 green, float64 blue, float64 alpha);
+void cr_mesh_pattern_begin_patch(cr_pattern_t* pattern);
+void cr_mesh_pattern_end_patch(cr_pattern_t* pattern);
+void cr_mesh_pattern_curve_to(cr_pattern_t* pattern, float64 x1, float64 y1, float64 x2, float64 y2, float64 x3,
+        float64 y3);
+void cr_mesh_pattern_line_to(cr_pattern_t* pattern, float64 x, float64 y);
+void cr_mesh_pattern_move_to(cr_pattern_t* pattern, float64 x, float64 y);
+void cr_mesh_pattern_set_control_point(cr_pattern_t* pattern, uint32 point_num, float64 x, float64 y);
+void cr_mesh_pattern_set_corner_color_rgb(cr_pattern_t* pattern, uint32 corner_num, float64 red, float64 green,
+        float64 blue);
+void cr_mesh_pattern_set_corner_color_rgba(cr_pattern_t* pattern, uint32 corner_num, float64 red, float64 green,
+        float64 blue, float64 alpha);
+
 void cr_pattern_set_matrix(cr_pattern_t* pattern, const cr_matrix_t* matrix);
 void cr_pattern_get_matrix(cr_pattern_t* pattern, cr_matrix_t* matrix);
 void cr_pattern_set_extend(cr_pattern_t* pattern, cr_extend_t extend);
 cr_extend_t cr_pattern_get_extend(cr_pattern_t* pattern);
+
+void cr_pattern_set_filter(cr_pattern_t* pattern, cr_filter_t filter);
+cr_filter_t cr_pattern_get_filter(cr_pattern_t* pattern) noexcept;
+#if CR_VERSION >= CR_VERSION_ENCODE(1, 18, 0)
+void cr_pattern_set_dither(cr_pattern_t* pattern, cr_dither_t dither);
+cr_dither_t cr_pattern_get_dither(cr_pattern_t* pattern) noexcept;
+#endif
+
+cr_status_t cr_pattern_get_rgba(cr_pattern_t* pattern, float64* red, float64* green, float64* blue,
+        float64* alpha) noexcept;
+cr_status_t cr_pattern_get_surface(cr_pattern_t* pattern, cr_surface_t** surface) noexcept;
+cr_status_t cr_pattern_get_color_stop_rgba(cr_pattern_t* pattern, int32 index, float64* offset, float64* red,
+        float64* green, float64* blue, float64* alpha) noexcept;
+cr_status_t cr_pattern_get_color_stop_count(cr_pattern_t* pattern, int32* count) noexcept;
+cr_status_t cr_pattern_get_linear_points(cr_pattern_t* pattern, float64* x0, float64* y0, float64* x1,
+        float64* y1) noexcept;
+cr_status_t cr_pattern_get_radial_circles(cr_pattern_t* pattern, float64* x0, float64* y0, float64* r0,
+        float64* x1, float64* y1, float64* r1) noexcept;
+
+cr_status_t cr_mesh_pattern_get_patch_count(cr_pattern_t* pattern, uint32* count) noexcept;
+cr_path_t* cr_mesh_pattern_get_path(cr_pattern_t* pattern, uint32 patch_num);
+cr_status_t cr_mesh_pattern_get_corner_color_rgba(cr_pattern_t* pattern, uint32 patch_num, uint32 corner_num,
+        float64* red, float64* green, float64* blue, float64* alpha) noexcept;
+cr_status_t cr_mesh_pattern_get_control_point(cr_pattern_t* pattern, uint32 patch_num, uint32 point_num,
+        float64* x, float64* y) noexcept;
 
 void cr_matrix_init(cr_matrix_t* matrix, float64 xx, float64 yx, float64 xy, float64 yy, float64 x0, float64 y0);
 void cr_matrix_init_identity(cr_matrix_t* matrix);
@@ -605,6 +895,8 @@ cr_status_t cr_region_xor_rectangle(cr_region_t* dst, const cr_rectangle_int_t* 
 void cr_debug_reset_static_data(void);
 
 bool cr_write_to_png(cr_t* cr, const char* filename);
+
+#pragma pack(1)
 
 class ExCairo {
 public:
@@ -723,8 +1015,8 @@ public:
     ~ExCairo() noexcept;
     ExCairo(const ExCanvas* const canvas, const ExRegion* const damage) noexcept;
 public:
-    operator cr_t* ();
-    cr_t* cr();
+    operator cr_t* () const noexcept;
+    cr_t* cr() const noexcept;
 
     void fill_rect_rgba(const Rect& r, const Color& c);
     void fill_rect_rgba(float64 x, float64 y, float64 w, float64 h, const Color& c);

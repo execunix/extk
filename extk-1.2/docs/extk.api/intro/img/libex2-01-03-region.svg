@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="568" viewBox="0 0 920 568" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">ExRegion에서 사각형을 뺀 뒤 포함 여부 판정</title>
+  <desc id="desc">너비 100, 높이 60인 사각형의 가운데 20픽셀을 뺍니다. 왼쪽은 완전히 포함되고, 가운데는 포함되지 않으며, 중앙을 가로지르는 사각형은 일부만 겹칩니다.</desc>
+  <defs><marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="1" y="1" width="918" height="566" rx="15" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+  <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+  <text x="82" y="51" font-size="14.4" font-weight="700" fill="#FFFFFF" text-anchor="middle">01 · 03</text>
+  <text x="144" y="52" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">ExRegion에서 사각형을 뺀 뒤 포함 여부 판정</text>
+  <polyline points="38,88 882,88" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="40" y="112" width="418" height="357" rx="10" fill="#F1F5F9" stroke="#B3C4D6" stroke-width="1.5"/>
+  <text x="249" y="151" font-size="16.8" font-weight="700" fill="#334D65" text-anchor="middle">visible.subtract(ExBox(40, 0, 60, 60))</text>
+  <rect x="74" y="196" width="140" height="210" rx="0" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <rect x="214" y="196" width="70" height="210" rx="0" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+  <rect x="284" y="196" width="140" height="210" rx="0" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="74" y="184" font-size="14.4" font-weight="700" fill="#334D65" text-anchor="middle">0</text>
+  <text x="214" y="184" font-size="14.4" font-weight="700" fill="#334D65" text-anchor="middle">40</text>
+  <text x="284" y="184" font-size="14.4" font-weight="700" fill="#334D65" text-anchor="middle">60</text>
+  <text x="424" y="184" font-size="14.4" font-weight="700" fill="#334D65" text-anchor="middle">100</text>
+  <text x="144" y="301" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">남은 영역</text>
+  <text x="249" y="301" font-size="14.4" font-weight="700" fill="#334D65" text-anchor="middle">제외</text>
+  <text x="354" y="301" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">남은 영역</text>
+  <text x="249" y="443" font-size="15.2" font-weight="700" fill="#334D65" text-anchor="middle">가로 100 × 세로 60픽셀</text>
+  <rect x="486" y="112" width="394" height="107" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="502" y="148" font-size="16.8" font-weight="700" fill="#006553" text-anchor="start">Ex_OverlapIn</text>
+  <text x="502" y="188" font-size="15.2" font-weight="400" fill="#172E48" text-anchor="start">0 ≤ x &lt; 40</text>
+  <rect x="688" y="139" width="160" height="58" rx="0" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+  <rect x="688" y="139" width="64" height="58" rx="0" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <rect x="784" y="139" width="64" height="58" rx="0" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <rect x="688" y="139" width="64" height="58" fill="none" stroke="#172E48" stroke-width="2.5" stroke-dasharray="5 3"/>
+  <rect x="486" y="237" width="394" height="107" rx="10" fill="#F2EDFF" stroke="#B4A0DE" stroke-width="1.5"/>
+  <text x="502" y="273" font-size="16.8" font-weight="700" fill="#5D369B" text-anchor="start">Ex_OverlapOut</text>
+  <text x="502" y="313" font-size="15.2" font-weight="400" fill="#172E48" text-anchor="start">40 ≤ x &lt; 60</text>
+  <rect x="688" y="264" width="160" height="58" rx="0" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+  <rect x="688" y="264" width="64" height="58" rx="0" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <rect x="784" y="264" width="64" height="58" rx="0" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <rect x="752" y="264" width="32" height="58" fill="none" stroke="#172E48" stroke-width="2.5" stroke-dasharray="5 3"/>
+  <rect x="486" y="362" width="394" height="107" rx="10" fill="#FFF1DA" stroke="#EDB56F" stroke-width="1.5"/>
+  <text x="502" y="398" font-size="16.8" font-weight="700" fill="#904207" text-anchor="start">Ex_OverlapPart</text>
+  <text x="502" y="438" font-size="15.2" font-weight="400" fill="#172E48" text-anchor="start">30 ≤ x &lt; 50</text>
+  <rect x="688" y="389" width="160" height="58" rx="0" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+  <rect x="688" y="389" width="64" height="58" rx="0" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <rect x="784" y="389" width="64" height="58" rx="0" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <rect x="736" y="389" width="32" height="58" fill="none" stroke="#172E48" stroke-width="2.5" stroke-dasharray="5 3"/>
+  <polyline points="38,501 882,501" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="460" y="538" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">점선은 contain()으로 검사할 사각형입니다. 세 예의 세로 범위는 모두 0 이상 60 미만입니다.</text>
+  </g>
+</svg>

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="268" viewBox="0 0 760 268" role="img" aria-labelledby="title desc">
+  <title id="title">같은 세 행에 다른 항목 표시</title>
+  <desc id="desc">End 키로 Jeju를 선택하면 오프셋은 2가 된다. 위로 스크롤해도 선택 인덱스 4는 유지된다.</desc>
+  <g font-family="Arial, Liberation Sans, Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif" text-anchor="middle">
+    <rect x="1" y="1" width="758" height="266" rx="13" fill="#fff" stroke="#d0dce5" stroke-width="1.4"/>
+    <text x="24" y="33.1" fill="#19324a" font-size="18" font-weight="bold" text-anchor="start">같은 세 행에 다른 항목 표시</text>
+    <text x="736" y="31.8" fill="#405368" font-size="14" font-weight="bold" text-anchor="end">EtListView</text>
+    <path d="M 24 49 L 736 49" stroke="#d0dce5" stroke-width="1.5"/>
+    <text x="130" y="76.4" fill="#405368" font-size="16" font-weight="bold">setup()</text>
+    <rect x="28" y="90" width="204" height="34" rx="4" fill="#dcf5f0" stroke="#339481" stroke-width="1.4"/>
+    <text x="50" y="112.1" fill="#075e54" font-size="15" font-weight="bold">0</text>
+    <text x="77" y="112.1" fill="#075e54" font-size="15" font-weight="bold" text-anchor="start">Seoul</text>
+    <circle cx="211" cy="107" r="6" fill="#075e54" stroke="#fff" stroke-width="1.6"/>
+    <rect x="28" y="128" width="204" height="34" rx="4" fill="#f1f5f9" stroke="#9bafc1" stroke-width="1.4"/>
+    <text x="50" y="150.1" fill="#405368" font-size="15" font-weight="bold">1</text>
+    <text x="77" y="150.1" fill="#405368" font-size="15" text-anchor="start">Busan</text>
+    <rect x="28" y="166" width="204" height="34" rx="4" fill="#f1f5f9" stroke="#9bafc1" stroke-width="1.4"/>
+    <text x="50" y="188.1" fill="#405368" font-size="15" font-weight="bold">2</text>
+    <text x="77" y="188.1" fill="#405368" font-size="15" text-anchor="start">Daegu</text>
+    <text x="130" y="225.8" fill="#405368" font-size="14">offset = 0</text>
+    <text x="130" y="249.1" fill="#075e54" font-size="15" font-weight="bold">getSelect() = 0</text>
+    <path d="M 240 145 L 263 145" stroke="#4d89ba" stroke-width="2.2"/>
+    <path d="M 270 145 l -10 -5.5 v 11 Z" fill="#4d89ba"/>
+    <text x="380" y="76.4" fill="#405368" font-size="16" font-weight="bold">End</text>
+    <rect x="278" y="90" width="204" height="34" rx="4" fill="#f1f5f9" stroke="#9bafc1" stroke-width="1.4"/>
+    <text x="300" y="112.1" fill="#405368" font-size="15" font-weight="bold">2</text>
+    <text x="327" y="112.1" fill="#405368" font-size="15" text-anchor="start">Daegu</text>
+    <rect x="278" y="128" width="204" height="34" rx="4" fill="#f1f5f9" stroke="#9bafc1" stroke-width="1.4"/>
+    <text x="300" y="150.1" fill="#405368" font-size="15" font-weight="bold">3</text>
+    <text x="327" y="150.1" fill="#405368" font-size="15" text-anchor="start">Gwangju</text>
+    <rect x="278" y="166" width="204" height="34" rx="4" fill="#dcf5f0" stroke="#339481" stroke-width="1.4"/>
+    <text x="300" y="188.1" fill="#075e54" font-size="15" font-weight="bold">4</text>
+    <text x="327" y="188.1" fill="#075e54" font-size="15" font-weight="bold" text-anchor="start">Jeju</text>
+    <circle cx="461" cy="183" r="6" fill="#075e54" stroke="#fff" stroke-width="1.6"/>
+    <text x="380" y="225.8" fill="#405368" font-size="14">offset = 2</text>
+    <text x="380" y="249.1" fill="#075e54" font-size="15" font-weight="bold">getSelect() = 4</text>
+    <path d="M 490 145 L 513 145" stroke="#4d89ba" stroke-width="2.2"/>
+    <path d="M 520 145 l -10 -5.5 v 11 Z" fill="#4d89ba"/>
+    <text x="630" y="76.4" fill="#405368" font-size="16" font-weight="bold">scrollBy(−2)</text>
+    <rect x="528" y="90" width="204" height="34" rx="4" fill="#f1f5f9" stroke="#9bafc1" stroke-width="1.4"/>
+    <text x="550" y="112.1" fill="#405368" font-size="15" font-weight="bold">0</text>
+    <text x="577" y="112.1" fill="#405368" font-size="15" text-anchor="start">Seoul</text>
+    <rect x="528" y="128" width="204" height="34" rx="4" fill="#f1f5f9" stroke="#9bafc1" stroke-width="1.4"/>
+    <text x="550" y="150.1" fill="#405368" font-size="15" font-weight="bold">1</text>
+    <text x="577" y="150.1" fill="#405368" font-size="15" text-anchor="start">Busan</text>
+    <rect x="528" y="166" width="204" height="34" rx="4" fill="#f1f5f9" stroke="#9bafc1" stroke-width="1.4"/>
+    <text x="550" y="188.1" fill="#405368" font-size="15" font-weight="bold">2</text>
+    <text x="577" y="188.1" fill="#405368" font-size="15" text-anchor="start">Daegu</text>
+    <text x="630" y="225.8" fill="#405368" font-size="14">offset = 0</text>
+    <text x="630" y="249.1" fill="#954a08" font-size="15" font-weight="bold">getSelect() = 4</text>
+  </g>
+</svg>

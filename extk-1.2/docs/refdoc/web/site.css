@@ -1,0 +1,218 @@
+:root {
+  --ink: #19283d;
+  --text: #304159;
+  --muted: #596b83;
+  --link: #2259bb;
+  --rule: #dce4ee;
+  --paper: #f7f9fc;
+  --tint: #e6efff;
+  --bar: 64px;
+  --gutter: clamp(24px, 3vw, 60px);
+  scroll-padding-top: calc(var(--bar) + 18px);
+}
+* {box-sizing: border-box}
+body {
+  margin: 0; color: var(--text); background: #fff;
+  font: 14px/1.82 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, "Noto Sans CJK KR", "Malgun Gothic", sans-serif;
+  overflow-wrap: anywhere;
+}
+:lang(ko) {word-break: keep-all}
+[hidden], .symbols, .menu {display: none !important}
+.sr, .skip:not(:focus) {position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)}
+.skip:focus {position: fixed; z-index: 10; padding: 10px; background: white}
+a {color: var(--link); text-decoration: none; text-underline-offset: 3px}
+a:hover {text-decoration: underline}
+button, input {font: inherit; color: inherit; border: none; background: none; padding: 0}
+button, summary {cursor: pointer}
+:focus-visible {outline: 2px solid #4a8aff; outline-offset: 2px}
+.icon {fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none}
+
+/* The header and the two side rails share the same column edges. */
+.bar {position: sticky; top: 0; z-index: 5; background: #172539; color: #d6e1f1}
+.wrap {margin: auto}
+.bar-in, .layout {display: grid; grid-template-columns: 20% minmax(0, 60%) 20%}
+.bar-in {height: var(--bar); grid-template-columns: 20% 1fr auto}
+.bar a {color: inherit; text-decoration: none}
+.bar a:hover {color: white}
+.brand, .tabs, .tabs a, .toolbar, .board, .lang {display: flex; align-items: center}
+.brand {padding-left: clamp(18px, 2vw, 44px); gap: 10px; font-size: 20px; letter-spacing: -.035em}
+.brand > span {font-weight: 750; color: white}
+.brand span span {color: #96bdfd}
+.tabs {gap: 32px; padding-left: var(--gutter)}
+.tabs a {height: 100%; gap: 8px; position: relative; font-weight: 600}
+.tabs a[aria-current] {color: white}
+.tabs a[aria-current]::after {content: ""; position: absolute; inset: auto 0 0; height: 3px; background: #83b3ff}
+.tabs a[aria-current] .icon {color: #96bdff}
+.toolbar {gap: 25px; padding-right: clamp(18px, 2vw, 44px); font-size: 13px}
+.board {gap: 6px}
+.lang {padding: 3px; border-radius: 7px; background: #293a51; font-size: 12px; font-weight: 600}
+.lang > * {padding: 3px 11px; border-radius: 5px}
+.lang span {background: white; color: var(--ink)}
+.layout {min-height: calc(100vh - var(--bar))}
+.ad {background: #fbfcfe; border-left: 1px solid var(--rule)}
+.side {
+  position: sticky; top: var(--bar); height: calc(100vh - var(--bar)); height: calc(100dvh - var(--bar));
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #c9d5e5 transparent;
+  background: var(--paper); border-right: 1px solid var(--rule); --inset: clamp(10px, 1.2vw, 28px);
+}
+.search {position: sticky; top: 0; padding: 24px var(--inset) 12px; background: var(--paper)}
+.search label {display: flex; align-items: center; gap: 8px; color: var(--muted); background: white; padding: 0 10px; border: 1px solid #ccd7e4; border-radius: 7px}
+.search label:focus-within {border-color: var(--link)}
+.search input {flex: 1; width: 0; min-width: 0; height: 38px; font-size: 13px; color: var(--ink); outline: none}
+.search input::placeholder {color: var(--muted); opacity: 1}
+kbd {padding: 0 5px; border: 1px solid var(--rule); border-radius: 4px; font: 12px/18px monospace}
+.tree {padding: 6px var(--inset) 48px}
+.tree section + section {margin-top: 18px; border-top: 1px solid var(--rule); padding-top: 12px}
+.tree h2 {margin: 0 10px 6px; font-size: 13px; color: var(--ink)}
+.tree h2 span {float: right; color: var(--muted); font-weight: 500; font-size: 12px}
+.tree a {display: flex; align-items: center; color: var(--text); gap: 10px; padding: 7px 10px; border-radius: 6px; line-height: 1.55}
+.tree a:hover, .toc a:hover {text-decoration: none; color: var(--link); background: #ebf1f9}
+.tree a[aria-current] {font-weight: 650; color: #184da9; background: var(--tint)}
+.tree section:first-child .item > a {font-weight: 600; padding-block: 9px}
+.class-icon {flex: none; border: 1px solid #c6d8f7; background: #eef4ff; color: #3461ae; text-align: center; width: 17px; border-radius: 5px; font: 600 11px/15px Arial, sans-serif}
+.tree section:nth-child(3) .class-icon {color: #147366; background: #ebf8f5; border-color: #baddd6}
+.children {margin: 4px 0 8px 18px; border-left: 1px solid #cbd7e7; padding-left: 8px}
+.tree .children a {font-weight: 400; font-size: 13px; color: var(--muted); padding: 5px 8px}
+.tree .children a[aria-current] {color: var(--link); font-weight: 600}
+.empty {text-align: center; color: var(--muted)}
+
+/* App overviews and their numbered chapters */
+.tree .app-group .item:not(.chapter) > a {font-weight: 650; color: var(--ink)}
+.tree .chapter > a {align-items: baseline; padding-block: 6px; font-size: 13px}
+.tree .number {flex: none; text-align: center; width: 18px; color: var(--link); font: 600 12px/1.55 monospace}
+.tree .chapter .children {margin-left: 19px}
+.tree .chapter .children a {font-size: 12px}
+
+/* Page navigation */
+main {min-width: 0; padding: 26px var(--gutter) 42px; outline: none}
+.trail, summary, .jump, .jump a, .related, .pager a {display: flex; align-items: center}
+.trail {position: relative; gap: 10px; color: var(--muted); font-size: 13px; font-weight: 500}
+.trail span[aria-hidden] {color: #94a4b8}
+.toc {margin-left: auto; flex: none}
+summary {gap: 6px; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--rule); color: var(--text); list-style: none}
+summary::-webkit-details-marker {display: none}
+summary:hover, details[open] summary {background: var(--paper); color: var(--link)}
+.toc nav {
+  position: absolute; z-index: 2; right: 0; top: calc(100% + 6px); min-width: min(100%, 215px); max-width: 100%;
+  max-height: 60vh; overflow: auto; overscroll-behavior: contain; background: white;
+  border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 8px 22px #20345118; padding: 7px;
+}
+.toc a {display: block; padding: 5px 10px; border-radius: 4px; color: var(--text)}
+.toc .level-h3 {padding-left: 22px}
+.toc .level-h4 {padding-left: 34px}
+.jump {flex-wrap: wrap; gap: 9px 22px; margin: 18px 0 22px}
+.jump a {gap: 6px; font-weight: 600; font-size: 13px}
+.related {flex-wrap: wrap; gap: 6px 20px; margin-top: 30px; font-size: 13px}
+.pager {display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px}
+.pager-top {margin-top: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--rule)}
+.pager-bottom {margin-top: 28px; padding-top: 12px; border-top: 1px solid var(--rule)}
+.pager a {gap: 6px; min-height: 34px; font-weight: 600; line-height: 1.5}
+.pager span {min-width: 0; overflow-wrap: anywhere}
+.pager .top, .pager .bottom {grid-column: 2; font-size: 13px; color: var(--muted)}
+.pager .bottom .icon {transform: rotate(180deg)}
+.pager .next {grid-column: 3; text-align: right; justify-content: end}
+
+/* Markdown */
+h1, h2, h3, h4 {color: var(--ink); line-height: 1.45}
+h1 {font-size: 32px; letter-spacing: -.04em; margin: 14px 0 18px}
+h2 {font-size: 20px; letter-spacing: -.025em; margin: 34px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--rule)}
+h3 {font-size: 17px; margin: 24px 0 8px}
+h4 {font-size: 15px}
+.tree h2, h2.sr {padding: 0; border: 0}
+p {margin: 12px 0}
+.field {margin: 20px 0 6px; color: var(--ink)}
+.field + * {margin-top: 6px}
+ul, ol {padding-left: 22px}
+li + li {margin-top: 4px}
+li::marker {color: var(--muted)}
+hr {border: none; border-top: 1px solid var(--rule); margin: 28px 0}
+strong {font-weight: 650}
+blockquote {border-left: 3px solid #82aff2; padding: 6px 16px; margin-inline: 0; background: var(--paper)}
+.sheet, .snippet {overflow: auto; margin: 14px 0; border-radius: 8px}
+.sheet {border: 1px solid var(--rule)}
+table {border-collapse: collapse; text-align: left; width: 100%; font-size: 14px}
+th, td {padding: 9px 14px; vertical-align: top; overflow-wrap: normal}
+th {background: #f1f5fa; color: var(--ink); font-weight: 650}
+td {border-top: 1px solid var(--rule)}
+th + th, td + td {border-left: 1px solid var(--rule)}
+tbody tr:hover {background: #f9fbff}
+.original {display: block; text-align: center; cursor: zoom-in}
+p > .original {margin: 22px 0}
+.original span {display: block; margin-top: 5px; font-size: 13px}
+img {max-width: 100%; height: auto; vertical-align: middle}
+code, pre {font: 14px/1.82 "SFMono-Regular", Consolas, "Liberation Mono", monospace}
+:not(pre) > code {background: #eef2f7; border-radius: 4px; padding: 2px 4px}
+a code {background: var(--tint)}
+.snippet {background: #182539; color: #edf3fb}
+.snippet > div {display: flex; justify-content: space-between; align-items: center; padding: 5px 16px; font-size: 12px; color: #c2d2e7; background: #25364c}
+.copy {padding: 1px 8px; border-radius: 4px; color: #eff5ff; border: 1px solid #53667e}
+.copy:hover {background: #394e68}
+pre {margin: 0; padding: 14px 18px; overflow-x: auto; tab-size: 4; word-break: normal}
+pre:focus-visible, .sheet:focus-visible {outline-offset: -2px}
+pre .k, pre .kt, pre .kr, pre .nb, pre .cp {color: #94c6ff}
+pre .s, pre .s1, pre .s2, pre .cpf, pre .sc {color: #abe7c6}
+pre .c, pre .c1, pre .cm {color: #a4b5cd; font-style: italic}
+pre .nf, pre .nn, pre .nc {color: #ffe0a1}
+pre .mi, pre .mf, pre .mh, pre .kc {color: #f5b0d9}
+
+/* App index */
+.cards {display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 20px}
+.cards section {border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column}
+.cards section:has(.cover:hover) {border-color: #91afe5}
+.cover img {display: block; width: 100%; aspect-ratio: 16/9; object-fit: contain; background: #e9eff6; padding: 12px}
+.cover h3 {display: flex; align-items: center; justify-content: space-between; margin: 14px 18px 0; font-size: 17px; color: var(--link)}
+.cards small {color: var(--muted); font-size: 12px; margin: 2px 18px 0}
+.cards p {margin: 8px 18px 16px; flex: 1}
+.cards section > div {margin: 0 18px; padding: 10px 0 14px; border-top: 1px solid var(--rule); font-size: 13px}
+
+@media (max-width: 1150px) {
+  .search kbd {display: none}
+  .tree a {gap: 7px; font-size: 13px; padding-inline: 7px}
+  .cards {gap: 14px}
+}
+@media (max-width: 849px) {
+  :root {--bar: 100px; --gutter: clamp(16px, 4vw, 28px)}
+  .bar-in {grid-template: 55px 45px / auto 1fr auto}
+  .brand {font-size: 17px; padding: 0 0 0 12px; gap: 6px}
+  .brand svg {width: 24px}
+  .tabs {grid-row: 2; grid-column: 1 / -1; padding: 0 var(--gutter); gap: 24px; border-top: 1px solid #ffffff1c}
+  .tabs a {gap: 6px; font-size: 13px}
+  .toolbar {grid-column: 3; gap: 12px; padding-right: var(--gutter)}
+  .lang > * {padding: 4px 8px}
+  .layout {display: block}
+  .ad {display: none}
+  .side {position: static; height: auto; max-height: 42vh; border-bottom: 1px solid var(--rule)}
+  .enhanced .menu {display: grid !important; place-items: center; width: 38px; height: 40px; align-self: center; margin-left: 6px}
+  .menu .icon {width: 22px; height: 22px}
+  .enhanced .brand {padding: 0}
+  .enhanced .side {display: none; position: fixed; z-index: 4; inset: var(--bar) auto 0 0; width: min(330px, 88vw); max-height: none}
+  .nav-open {overflow: hidden}
+  .nav-open .side {display: block}
+  .shade {position: fixed; z-index: 3; inset: var(--bar) 0 0; width: 100%; background: #12203260}
+  .search {padding-top: 14px}
+  .search input {font-size: 16px}
+  .tree a {padding: 10px; font-size: 14px}
+  .tree .chapter > a, .tree .children a, .toc a {padding-block: 8px}
+  main {padding-top: 18px}
+  h1 {font-size: 27px}
+  .chapter-label {display: block; color: var(--link); font-size: 14px; letter-spacing: normal; margin-bottom: 4px}
+  .chapter-label span {display: none}
+  h2 {margin-top: 26px}
+  th, td {padding: 8px 10px}
+  .jump {gap: 8px 16px}
+  .trail {font-size: 12px; gap: 6px}
+  .pager {font-size: 12px; gap: 6px}
+  .pager a {gap: 4px; min-height: 40px}
+}
+@media (max-width: 600px) {
+  .cards {grid-template-columns: 1fr}
+  .board {display: none}
+  .trail .version, .version + span {display: none}
+  .jump {margin-top: 0}
+}
+@media (max-width: 360px) {
+  .tabs {gap: 14px}
+  .tabs a {font-size: 12px}
+  .toolbar {padding-right: 8px}
+  .lang > * {padding-inline: 6px}
+}

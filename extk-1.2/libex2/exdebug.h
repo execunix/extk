@@ -10,7 +10,7 @@
 #include "exmacro.h"
 #include <stdarg.h>
 
-extern int32 dprint_charset; // default 949
+extern int32 dprint_charset; // CP_UTF8 on Linux, CP_ACP on Windows
 extern int32 dprint_verbose; // default 999 (0:quiet)
 extern int32 (*ex_dprint_appinfo)(char* const mbs, const int32 len); // default "[*] "
 extern int32 (*ex_dprint_handler)(const int32 lvl, const char* mbs);

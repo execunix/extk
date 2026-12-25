@@ -109,8 +109,11 @@ $(OBJDIR)/%.o: %.cpp $(OBJDIR)/%.d
 	@mkdir -p $(dir $@)
 	$(CXX) $(DEPFLAGS) $(CXXFLAGS) -c $< -o $@
 
-$(TARGET): $(COBJS) $(CXXOBJS)
-	$(AR) rcs $@ $?
+# Start fresh so renamed or removed objects cannot survive in the archive.
+$(TARGET): $(COBJS) $(CXXOBJS) ../ex.h Makefile
+	$(RM) $@.tmp
+	$(AR) rcs $@.tmp $(filter %.o,$^)
+	mv -f $@.tmp $@
 
 strip: all
 	$(STRIP) -d $(TARGET)

@@ -1,10 +1,10 @@
-//
-// Copyright (C) 2020 C.H Park <execunix@gmail.com>
-// SPDX-License-Identifier:     GPL-2.0+
-//
+/*
+ * Copyright (C) 2007 C.H Park <execunix@gmail.com>
+ * SPDX-License-Identifier:     GPL-2.0+
+ */
 
-#ifndef _env_h_
-#define _env_h_
+#ifndef __env_h__
+#define __env_h__
 
 #include <extypes.h>
 #include "tools.h"
@@ -56,7 +56,7 @@ struct Env {
         int32 h;
     } wnd;
 
-    // show: # echo "dp var 3" > /tmp/app.fifo
+    // show: # echo "dp var 3" > /tmp/appdemo.fifo
     int32 dp_bit; // 9
     int32 dp_gps; // 5
     int32 dp_isr; // 999
@@ -65,10 +65,10 @@ struct Env {
 
 static constexpr const char* const def_envfile = "./ex2demo.ini";
 
-bool initEnv() noexcept;
-bool loadEnv(const char* const envfile = def_envfile) noexcept;
-bool saveEnv(const char* const envfile = def_envfile) noexcept;
+bool initEnv();
+bool loadEnv(const char* const envfile = def_envfile);
+bool saveEnv(const char* const envfile = def_envfile);
 
 extern Env env;
 
-#endif // _env_h_
+#endif//__env_h__

@@ -7,6 +7,7 @@
 #include "exwproc.h"
 #include "exapp.h"
 #ifdef __linux__
+#include <atomic>
 #include <time.h>
 #include <sys/unistd.h>
 #include <sys/timerfd.h>
@@ -133,7 +134,7 @@ void ExWatch::IomuxMap::set_timerfd_usec(const int64 wait_usec) {
 }
 #endif // IOMUX_PPOLL
 
-const ExWatch::Iomux* ExWatch::IomuxMap::search(ExOsFd mux_fd) const {
+const ExWatch::Iomux* ExWatch::IomuxMap::search(ExIoFd mux_fd) const {
     const Iomux* iomux = nullptr;
     const_iterator i = find(mux_fd);
     if (i != end()) {
@@ -154,26 +155,38 @@ uint32 ExWatch::IomuxMap::probe(const ExCallback& callback, void* cbinfo) {
     return r;
 }
 
-bool ExWatch::IomuxMap::add(ExOsFd mux_fd, uint32 events, const ExNotify& notify) {
+// A callback may close and re-register an fd while epoll still has events
+// for the previous registration in the current batch. Never queue map pointers.
+static epoll_event makeWatchEvent(ExIoFd fd, uint32 events) noexcept {
+    static std::atomic<uint32> serial{0U};
+    epoll_event ev{};
+    ev.events = events;
+    ev.data.u64 = (static_cast<uint64>(serial.fetch_add(1U, std::memory_order_relaxed)) << 32) |
+                  static_cast<uint32>(fd);
+    return ev;
+}
+
+bool ExWatch::IomuxMap::add(ExIoFd mux_fd, uint32 events, const ExNotify& notify) {
     int32 r = -1;
     (void)watch->enter();
     if (size() < max_fds) {
-        Iomux* iomux = nullptr;
-        std::pair<iterator, bool> pr;
-        pr = insert(value_type(mux_fd, Iomux(mux_fd)));
-        iomux = &pr.first->second;
-        if (pr.second == false) {
+        const auto pr = emplace(mux_fd, Iomux(mux_fd));
+        if (!pr.second) {
             dprint1("IomuxMap::add: duplicate mux_fd:%zu\n", (size_t)mux_fd);
+        } else {
+            Iomux& iomux = pr.first->second;
+            iomux.notify = notify;
+            iomux.arg_ev = makeWatchEvent(mux_fd, events);
+            #if defined(IOMUX_PPOLL)
+            dirty++;
+            r = 0;
+            #else // !IOMUX_PPOLL
+            r = epoll_ctl(ep_fd, EPOLL_CTL_ADD, mux_fd, &iomux.arg_ev);
+            if (r != 0) {
+                erase(pr.first);
+            }
+            #endif // IOMUX_PPOLL
         }
-        exassert(iomux->mux_fd == mux_fd);
-        iomux->notify = notify;
-        iomux->arg_ev.events = events;
-        iomux->arg_ev.data.ptr = iomux;
-        #if defined(IOMUX_PPOLL)
-        dirty++;
-        #else // !IOMUX_PPOLL
-        r = epoll_ctl(ep_fd, EPOLL_CTL_ADD, mux_fd, &iomux->arg_ev);
-        #endif // IOMUX_PPOLL
     } else {
         dprint1("IomuxMap::add: max_fds:%zu\n", max_fds);
     }
@@ -181,21 +194,22 @@ bool ExWatch::IomuxMap::add(ExOsFd mux_fd, uint32 events, const ExNotify& notify
     return (r == 0);
 }
 
-bool ExWatch::IomuxMap::mod(ExOsFd mux_fd, uint32 events, const ExNotify& notify) {
+bool ExWatch::IomuxMap::mod(ExIoFd mux_fd, uint32 events, const ExNotify& notify) {
     int32 r = -1;
     (void)watch->enter();
     iterator i = find(mux_fd);
     if (i != end()) {
-        Iomux* iomux = &i->second;
-        exassert(iomux->mux_fd == mux_fd);
-        iomux->notify = notify;
-        iomux->arg_ev.events = events;
-        exassert(iomux->arg_ev.data.ptr == iomux);
+        epoll_event ev = makeWatchEvent(mux_fd, events);
         #if defined(IOMUX_PPOLL)
         dirty++;
+        r = 0;
         #else // !IOMUX_PPOLL
-        r = epoll_ctl(ep_fd, EPOLL_CTL_MOD, mux_fd, &iomux->arg_ev);
+        r = epoll_ctl(ep_fd, EPOLL_CTL_MOD, mux_fd, &ev);
         #endif // IOMUX_PPOLL
+        if (r == 0) {
+            i->second.notify = notify;
+            i->second.arg_ev = ev;
+        }
     } else {
         dprint1("IomuxMap::mod: invalid mux_fd:%zu\n", (size_t)mux_fd);
     }
@@ -203,18 +217,16 @@ bool ExWatch::IomuxMap::mod(ExOsFd mux_fd, uint32 events, const ExNotify& notify
     return (r == 0);
 }
 
-bool ExWatch::IomuxMap::del(ExOsFd mux_fd) {
+bool ExWatch::IomuxMap::del(ExIoFd mux_fd) {
     int32 r = -1;
     (void)watch->enter();
     iterator i = find(mux_fd);
     if (i != end()) {
-        Iomux* iomux = &i->second;
-        exassert(iomux->mux_fd == mux_fd);
         #if defined(IOMUX_PPOLL)
         dirty++;
+        r = 0;
         #else // !IOMUX_PPOLL
-        exassert(iomux->arg_ev.data.ptr == iomux);
-        r = epoll_ctl(ep_fd, EPOLL_CTL_DEL, mux_fd, &iomux->arg_ev);
+        r = epoll_ctl(ep_fd, EPOLL_CTL_DEL, mux_fd, nullptr);
         #endif // IOMUX_PPOLL
         erase(i);
     } else {
@@ -253,18 +265,28 @@ int64 ExWatch::IomuxMap::invoke(int64 waittick) {
     (void)watch->enter();
     #if !defined(IOMUX_PPOLL)
     for (int32 i = 0; i < cnt; i++) {
-        const Iomux* iomux = (const Iomux*)evrepo[i].data.ptr;
-        epoll_event ev;
-        ev.data.fd = iomux->mux_fd;
+        const uint64 registration = evrepo[i].data.u64;
+        const ExIoFd fd = static_cast<ExIoFd>(static_cast<uint32>(registration));
+        const Iomux* iomux = search(fd);
+        if (!iomux || iomux->arg_ev.data.u64 != registration) {
+            continue;
+        }
+        epoll_event ev{};
+        ev.data.fd = fd;
         ev.events = evrepo[i].events;
-        uint32 r = iomux->notify(&ev);
+        const ExNotify notify = iomux->notify;
+        uint32 r = notify(&ev);
         r |= watch->getHalt();
         if (ExIsHalt(r)) {
             (void)watch->setHalt(r);
             break; // stop iomux loop
         }
-        // tbd - manage remove flag
-        // if (r & Ex_Remove) { del(iomux->mux_fd); }
+        if ((r & Ex_Remove) != 0U) {
+            iomux = search(fd);
+            if (iomux && iomux->arg_ev.data.u64 == registration) {
+                (void)del(fd);
+            }
+        }
     }
     #endif // IOMUX_PPOLL
     if (cnt < 0) {
@@ -272,7 +294,9 @@ int64 ExWatch::IomuxMap::invoke(int64 waittick) {
         cnt = 0; // reset count
     }
     #if defined(IOMUX_PPOLL)
-    for (nfds_t i = 0UL; (i < nfds) && (cnt > 0); i++) {
+    // pollfd has no registration token. Rebuild the level-triggered set
+    // before dispatching another fd if a callback changed a registration.
+    for (nfds_t i = 0UL; !dirty && (i < nfds) && (cnt > 0); i++) {
         pollfd* pfd = &fds[i];
         if (pfd->revents == 0) {
             continue; // skip non-signaled fd
@@ -280,19 +304,23 @@ int64 ExWatch::IomuxMap::invoke(int64 waittick) {
         cnt--; // decrease count
         const Iomux* iomux = search(pfd->fd);
         if (iomux != nullptr) {
-            epoll_event ev;
+            const uint64 registration = iomux->arg_ev.data.u64;
+            epoll_event ev{};
             ev.data.fd = iomux->mux_fd;
             ev.events = (uint32)pfd->revents;
             pfd->revents = 0; // reset revents for next loop
-            uint32 r = iomux->notify(&ev);
+            const ExNotify notify = iomux->notify;
+            uint32 r = notify(&ev);
             r |= watch->getHalt();
             if (ExIsHalt(r)) {
                 (void)watch->setHalt(r);
                 break; // stop iomux loop
             }
             if ((r & Ex_Remove) != 0U) {
-                del(iomux->mux_fd);
-                dirty++;
+                iomux = search(ev.data.fd);
+                if (iomux && iomux->arg_ev.data.u64 == registration) {
+                    (void)del(ev.data.fd);
+                }
             }
         } else {
             dprint1("IomuxMap::invoke: invalid mux_fd:%zu\n", (size_t)pfd->fd);
@@ -309,7 +337,7 @@ uint64 ExWatch::tickAppLaunch = ExGetTickCount();
 
 bool ExWatch::fini() {
     bool ret = true;
-    if (tid != 0U) {
+    if (tid != 0U && joinable) { // ExInitProcess borrows the main thread
         #if 1
         setHalt(Ex_Halt);
         #else
@@ -357,11 +385,6 @@ uint32 ExWatch::setHalt(uint32 r) {
     exassert(((halt | r) & Ex_Halt) != 0U);
     halt |= (r | 0x01100000U);
     if (r == Ex_Halt) { // is wakeup as trigger ?
-        #ifdef DEBUG // for debug
-        if (evWake.u64 > 1UL) { // is already signaled ?
-            dprint("ExWatch::setHalt: u64=%lu\n", evWake.u64);
-        }
-        #endif
         (void)wakeup();
     }
     return halt;
@@ -421,15 +444,29 @@ uint32 ExWatch::guiloop(uint32 hook) {
 }
 
 void* ExWatch::dispatch(ExModalCtrl* const ctrl) {
-    #ifdef __linux__
     ExMsg msg(None);
-    #else // WIN32
-    MSG msg;
-    #endif
     do {
+#ifdef WIN32
+        // Keep the entire ExMsg for internal input, including pt and cancellation
+        // flags. TranslateMessage is only needed for native keyboard messages.
+        if (!exMsgList.getMessage(&msg)) {
+            MSG native{};
+            // PeekMessage can synchronously invoke the window procedure.
+            if (!PeekMessageW(&native, nullptr, 0U, 0U, PM_REMOVE)) {
+                break;
+            }
+            if (native.message != WM_QUIT) {
+                (void)TranslateMessage(&native);
+                (void)DispatchMessageW(&native);
+                continue;
+            }
+            msg.set(None, WM_QUIT, static_cast<int32>(native.wParam), 0);
+        }
+#else
         if (ExPeekMessage(&msg) == nullptr) {
             break;
         }
+#endif
         if ((msg.message == WM_NULL) || (msg.message == WM_ExEvWake)) {
             dprint("skip message: 0x%04x\n", msg.message);
             continue;
@@ -442,15 +479,7 @@ void* ExWatch::dispatch(ExModalCtrl* const ctrl) {
             (void)setHalt(Ex_Halt); // stop exmsg loop
             break;
         }
-        // dispatch message to window procedure
-        // tbd - leave();
-        #ifdef __linux__
         (void)DefWndProc(msg);
-        #else // WIN32
-        (void)TranslateMessage(&msg);
-        (void)DispatchMessage(&msg);
-        #endif
-        // tbd - enter();
     } while (!ExIsHalt(ctrl->flags | getHalt()));
     return ctrl->result;
 }

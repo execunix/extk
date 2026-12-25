@@ -4,6 +4,7 @@
  */
 
 #include "eximage.h"
+#include "exiconv.h"
 #include <cairo.h>
 #ifdef __linux__
 #include <strings.h>
@@ -98,7 +99,12 @@ bool ExImage::load(const char* fname, bool query)
         exerror("%s(%s) - invalid extension.\n", _func_, fname);
         return false;
     }
-    HANDLE hFile = CreateFile(fname, GENERIC_READ, 0, NULL,
+    std::wstring file;
+    if (!exWin32Path(fname, file)) {
+        exerror("%s - invalid UTF-8 filename.\n", _func_);
+        return false;
+    }
+    HANDLE hFile = CreateFileW(file.c_str(), GENERIC_READ, 0, NULL,
                               OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
     if (hFile == INVALID_HANDLE_VALUE) {
         exerror("%s(%s) - CreateFile fail.\n", _func_, fname);
@@ -134,6 +140,9 @@ bool ExImage::load(const char* fname, bool query)
 clean:
     CloseHandle(hFile);
 done:
+    if (query) { // information only, there are no pixels
+        return r;
+    }
     if (r == true && bpp == 32 &&
         type == Ex_IMAGE_DIRECT_8888 &&
         format == Ex_IMM_PNG) {
@@ -212,6 +221,9 @@ bool ExImage::load(const char* fname, bool query)
 clean:
     close(fd);
 done:
+    if (query) { // information only, there are no pixels
+        return r;
+    }
     if (r == true && bpp == 32 &&
         type == Ex_IMAGE_DIRECT_8888 &&
         format == Ex_IMM_PNG) {

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!-- Shared by libextk and the applications that link it. -->
+  <PropertyGroup>
+    <ExtkUseHarfBuzz Condition="'$(ExtkUseHarfBuzz)' == ''">false</ExtkUseHarfBuzz>
+  </PropertyGroup>
+
+  <!-- The default build uses the ICU C API from the Windows SDK. -->
+  <ItemDefinitionGroup Condition="'$(ExtkUseHarfBuzz)' != 'true'">
+    <ClCompile>
+      <PreprocessorDefinitions>EXTK_USE_HARFBUZZ=0;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <Link>
+      <AdditionalDependencies>icu.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+
+  <PropertyGroup Condition="'$(ExtkUseHarfBuzz)' == 'true'">
+    <EXTK_TEXT_ROOT Condition="'$(EXTK_TEXT_ROOT)' == '' and Exists('$(ProjectDir)..\extk\include\harfbuzz\hb-ft.h')">$(ProjectDir)..\extk</EXTK_TEXT_ROOT>
+    <ExtkTextLibraries Condition="'$(ExtkTextLibraries)' == ''">harfbuzz.lib;icuuc.lib;icuin.lib</ExtkTextLibraries>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(ExtkUseHarfBuzz)' == 'true'">
+    <ClCompile>
+      <PreprocessorDefinitions>EXTK_USE_HARFBUZZ=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories Condition="'$(EXTK_TEXT_ROOT)' != ''">$(EXTK_TEXT_ROOT)\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <AdditionalLibraryDirectories Condition="'$(EXTK_TEXT_ROOT)' != ''">$(EXTK_TEXT_ROOT)\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>$(ExtkTextLibraries);%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+</Project>

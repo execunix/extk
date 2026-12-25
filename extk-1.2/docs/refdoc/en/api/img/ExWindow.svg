@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="255" viewBox="0 0 760 255" role="img" aria-labelledby="title desc">
+  <title id="title">Requesting focus and presenting a frame</title>
+  <desc id="desc">The hidden field cannot take focus. After it is shown, focus moves and only the first render calls present.</desc>
+  <g font-family="Arial, Liberation Sans, Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif" text-anchor="middle">
+    <rect x="1" y="1" width="758" height="253" rx="13" fill="#fff" stroke="#d0dce5" stroke-width="1.4"/>
+    <text x="24" y="33.1" fill="#19324a" font-size="18" font-weight="bold" text-anchor="start">Requesting focus and presenting a frame</text>
+    <text x="736" y="31.8" fill="#405368" font-size="14" font-weight="bold" text-anchor="end">ExWindow</text>
+    <path d="M 24 49 L 736 49" stroke="#d0dce5" stroke-width="1.5"/>
+    <text x="84" y="104.4" fill="#19324a" font-size="16" font-weight="bold">Focus</text>
+    <rect x="161" y="68" width="235" height="61" rx="6" fill="#e4f1fc" stroke="#4d89ba" stroke-width="1.4"/>
+    <text x="278.5" y="92.9" fill="#144f82" font-size="16" font-weight="bold">setVisible(false)</text>
+    <text x="278.5" y="116.3" fill="#144f82" font-size="14">hidden = 0</text>
+    <path d="M 407 98 L 476 98" stroke="#339481" stroke-width="2.2"/>
+    <path d="M 483 98 l -10 -5.5 v 11 Z" fill="#339481"/>
+    <rect x="491" y="68" width="235" height="61" rx="6" fill="#dcf5f0" stroke="#339481" stroke-width="1.4"/>
+    <text x="608.5" y="92.9" fill="#075e54" font-size="16" font-weight="bold">setVisible(true)</text>
+    <text x="608.5" y="116.3" fill="#075e54" font-size="14">shown = 1</text>
+    <text x="84" y="183.4" fill="#19324a" font-size="16" font-weight="bold">Display</text>
+    <rect x="161" y="147" width="235" height="61" rx="6" fill="#e4f1fc" stroke="#4d89ba" stroke-width="1.4"/>
+    <text x="278.5" y="171.9" fill="#144f82" font-size="16" font-weight="bold">First render()</text>
+    <text x="278.5" y="195.3" fill="#144f82" font-size="14">present(painted)</text>
+    <path d="M 407 177 L 476 177" stroke="#9bafc1" stroke-width="2.2"/>
+    <path d="M 483 177 l -10 -5.5 v 11 Z" fill="#9bafc1"/>
+    <rect x="491" y="147" width="235" height="61" rx="6" fill="#f1f5f9" stroke="#9bafc1" stroke-width="1.4"/>
+    <text x="608.5" y="171.9" fill="#405368" font-size="16" font-weight="bold">Next render()</text>
+    <text x="608.5" y="195.3" fill="#405368" font-size="14">painted.empty() → true</text>
+    <text x="380" y="236.1" fill="#405368" font-size="15">Check that giveFocus() returns the requested field.</text>
+  </g>
+</svg>

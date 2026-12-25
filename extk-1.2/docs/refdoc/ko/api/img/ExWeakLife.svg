@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="234" viewBox="0 0 760 234" role="img" aria-labelledby="title desc">
+  <title id="title">지연 작업 실행 전 수명 확인</title>
+  <desc id="desc">GUI 스레드에서 expired()를 검사한다. 토큰이 유효할 때만 위젯에 damage()를 호출한다.</desc>
+  <g font-family="Arial, Liberation Sans, Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif" text-anchor="middle">
+    <rect x="1" y="1" width="758" height="232" rx="13" fill="#fff" stroke="#d0dce5" stroke-width="1.4"/>
+    <text x="24" y="33.1" fill="#19324a" font-size="18" font-weight="bold" text-anchor="start">지연 작업 실행 전 수명 확인</text>
+    <text x="736" y="31.8" fill="#405368" font-size="14" font-weight="bold" text-anchor="end">ExWeakLife</text>
+    <path d="M 24 49 L 736 49" stroke="#d0dce5" stroke-width="1.5"/>
+    <rect x="30" y="92" width="158" height="64" rx="6" fill="#e4f1fc" stroke="#4d89ba" stroke-width="1.4"/>
+    <text x="109.0" y="118.4" fill="#144f82" font-size="16" font-weight="bold">run()</text>
+    <text x="109.0" y="141.8" fill="#144f82" font-size="14">GUI 스레드</text>
+    <path d="M 194 124 L 236 124" stroke="#4d89ba" stroke-width="2.2"/>
+    <path d="M 243 124 l -10 -5.5 v 11 Z" fill="#4d89ba"/>
+    <rect x="249" y="92" width="167" height="64" rx="6" fill="#e4f1fc" stroke="#4d89ba" stroke-width="1.4"/>
+    <text x="332.5" y="129.4" fill="#144f82" font-size="16" font-weight="bold">life.expired()</text>
+    <path d="M 416 124 L 451 124" stroke="#4d89ba" stroke-width="2.2"/>
+    <path d="M 451 124 L 451 92" stroke="#339481" stroke-width="2.2"/>
+    <path d="M 451 92 L 542 92" stroke="#339481" stroke-width="2.2"/>
+    <path d="M 549 92 l -10 -5.5 v 11 Z" fill="#339481"/>
+    <text x="501" y="81.8" fill="#075e54" font-size="14" font-weight="bold">false</text>
+    <rect x="552" y="66" width="180" height="52" rx="6" fill="#dcf5f0" stroke="#339481" stroke-width="1.4"/>
+    <text x="642.0" y="97.4" fill="#075e54" font-size="16" font-weight="bold">target-&gt;damage()</text>
+    <path d="M 451 124 L 451 165" stroke="#cb8333" stroke-width="2.2"/>
+    <path d="M 451 165 L 542 165" stroke="#cb8333" stroke-width="2.2"/>
+    <path d="M 549 165 l -10 -5.5 v 11 Z" fill="#cb8333"/>
+    <text x="501" y="154.8" fill="#954a08" font-size="14" font-weight="bold">true</text>
+    <rect x="552" y="139" width="180" height="52" rx="6" fill="#fff2dc" stroke="#cb8333" stroke-width="1.4"/>
+    <text x="642.0" y="170.4" fill="#954a08" font-size="16" font-weight="bold">건너뛰기</text>
+    <text x="380" y="215.1" fill="#405368" font-size="15">약한 토큰은 위젯의 수명을 연장하지 않는다.</text>
+  </g>
+</svg>

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="228" viewBox="0 0 760 228" role="img" aria-labelledby="title desc">
+  <title id="title">한 번에 단위 하나만 선택</title>
+  <desc id="desc">Celsius를 선택한 상태에서 Fahrenheit를 누르면 선택 ID가 0에서 1로 바뀐다. 다시 누르면 그대로다.</desc>
+  <g font-family="Arial, Liberation Sans, Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif" text-anchor="middle">
+    <rect x="1" y="1" width="758" height="226" rx="13" fill="#fff" stroke="#d0dce5" stroke-width="1.4"/>
+    <text x="24" y="33.1" fill="#19324a" font-size="18" font-weight="bold" text-anchor="start">한 번에 단위 하나만 선택</text>
+    <text x="736" y="31.8" fill="#405368" font-size="14" font-weight="bold" text-anchor="end">EtButtonGroup</text>
+    <path d="M 24 49 L 736 49" stroke="#d0dce5" stroke-width="1.5"/>
+    <rect x="39" y="71" width="260" height="39" rx="5" fill="#dcf5f0" stroke="#339481" stroke-width="1.4"/>
+    <circle cx="61" cy="91" r="7" fill="#075e54" stroke="#fff" stroke-width="1.6"/>
+    <text x="83" y="96.4" fill="#075e54" font-size="16" font-weight="bold" text-anchor="start">Celsius</text>
+    <text x="270" y="95.8" fill="#075e54" font-size="14">ID 0</text>
+    <rect x="39" y="116" width="260" height="39" rx="5" fill="#f1f5f9" stroke="#9bafc1" stroke-width="1.4"/>
+    <text x="83" y="141.4" fill="#405368" font-size="16" text-anchor="start">Fahrenheit</text>
+    <text x="270" y="140.8" fill="#405368" font-size="14">ID 1</text>
+    <text x="169" y="181.1" fill="#075e54" font-size="15" font-weight="bold">checkedId() = 0</text>
+    <rect x="461" y="71" width="260" height="39" rx="5" fill="#f1f5f9" stroke="#9bafc1" stroke-width="1.4"/>
+    <text x="505" y="96.4" fill="#405368" font-size="16" text-anchor="start">Celsius</text>
+    <text x="692" y="95.8" fill="#405368" font-size="14">ID 0</text>
+    <rect x="461" y="116" width="260" height="39" rx="5" fill="#dcf5f0" stroke="#339481" stroke-width="1.4"/>
+    <circle cx="483" cy="136" r="7" fill="#075e54" stroke="#fff" stroke-width="1.6"/>
+    <text x="505" y="141.4" fill="#075e54" font-size="16" font-weight="bold" text-anchor="start">Fahrenheit</text>
+    <text x="692" y="140.8" fill="#075e54" font-size="14">ID 1</text>
+    <text x="591" y="181.1" fill="#075e54" font-size="15" font-weight="bold">checkedId() = 1</text>
+    <path d="M 315 115 L 438 115" stroke="#339481" stroke-width="2.2"/>
+    <path d="M 445 115 l -10 -5.5 v 11 Z" fill="#339481"/>
+    <text x="380" y="98.1" fill="#075e54" font-size="15" font-weight="bold">Fahrenheit</text>
+    <text x="380" y="209.1" fill="#405368" font-size="15">같은 버튼을 다시 눌러도 changed는 호출되지 않는다.</text>
+  </g>
+</svg>

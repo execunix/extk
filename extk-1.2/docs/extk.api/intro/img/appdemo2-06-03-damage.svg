@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="565" viewBox="0 0 920 565" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">시계와 상태 표시를 동시에 갱신하는 경우</title>
+  <desc id="desc">1142 × 622 윈도우에서 시계와 상태 표시를 따로 전송합니다. 두 영역 사이의 픽셀은 건너뜁니다.</desc>
+  <defs><marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="1" y="1" width="918" height="563" rx="15" fill="#fff" stroke="#D2E0EC" stroke-width="2"/>
+  <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+  <text x="82" y="51.04" font-size="14.4" font-weight="700" fill="white" text-anchor="middle">06 · 03</text>
+  <text x="144" y="52.61" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">시계와 상태 표시를 동시에 갱신하는 경우</text>
+  <polyline points="38,88 882,88" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="240" y="133.04" font-size="14.4" font-weight="700" fill="#006553" text-anchor="middle">Cairo 갱신 영역</text>
+  <rect x="39" y="165" width="402" height="218.95" rx="0" fill="#F3F7FB" stroke="#9EB1C6" stroke-width="1.5"/>
+  <rect x="39" y="165" width="402" height="15.49" rx="0" fill="#CFDDEB" stroke="none" stroke-width="1.5"/>
+  <rect x="39" y="373.39" width="402" height="10.56" rx="0" fill="#CFDDEB" stroke="none" stroke-width="1.5"/>
+  <rect x="41.82" y="183.3" width="52.8" height="187.27" rx="2" fill="#E2EAF3" stroke="none" stroke-width="1.5"/>
+  <rect x="370.6" y="165" width="70.4" height="15.49" rx="0" fill="#03846E" stroke="none" stroke-width="1.5"/>
+  <rect x="342.44" y="373.39" width="98.56" height="10.56" rx="0" fill="#03846E" stroke="none" stroke-width="1.5"/>
+  <text x="196" y="213.71" font-size="13.6" font-weight="400" fill="#445B72" text-anchor="start">시계</text>
+  <polyline points="272,209 308,209 327,173 366,173" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <text x="196" y="346.71" font-size="13.6" font-weight="400" fill="#445B72" text-anchor="start">상태 표시</text>
+  <polyline points="272,341.95 308,341.95 327,377.95 345,377.95" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <text x="240" y="427.72" font-size="19.2" font-weight="700" fill="#006553" text-anchor="middle">17,200 px  ·  2.42%</text>
+  <text x="240" y="466.27" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">200 × 44  +  280 × 30</text>
+  <text x="679" y="133.04" font-size="14.4" font-weight="700" fill="#5D369B" text-anchor="middle">X11 전송 영역</text>
+  <rect x="478" y="165" width="402" height="218.95" rx="0" fill="#F3F7FB" stroke="#9EB1C6" stroke-width="1.5"/>
+  <rect x="478" y="165" width="402" height="15.49" rx="0" fill="#CFDDEB" stroke="none" stroke-width="1.5"/>
+  <rect x="478" y="373.39" width="402" height="10.56" rx="0" fill="#CFDDEB" stroke="none" stroke-width="1.5"/>
+  <rect x="480.82" y="183.3" width="52.8" height="187.27" rx="2" fill="#E2EAF3" stroke="none" stroke-width="1.5"/>
+  <rect x="809.6" y="165" width="70.4" height="15.49" rx="0" fill="#7855B5" stroke="none" stroke-width="1.5"/>
+  <rect x="781.44" y="373.39" width="98.56" height="10.56" rx="0" fill="#7855B5" stroke="none" stroke-width="1.5"/>
+  <text x="635" y="213.71" font-size="13.6" font-weight="400" fill="#445B72" text-anchor="start">시계</text>
+  <polyline points="711,209 747,209 766,173 805,173" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <text x="635" y="346.71" font-size="13.6" font-weight="400" fill="#445B72" text-anchor="start">상태 표시</text>
+  <polyline points="711,341.95 747,341.95 766,377.95 784,377.95" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <text x="679" y="427.72" font-size="19.2" font-weight="700" fill="#5D369B" text-anchor="middle">17,200 px  ·  2.42%</text>
+  <text x="679" y="466.27" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">XPutImage() 2회</text>
+  <polyline points="38,497 882,497" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="460" y="534.27" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">1142 × 622 윈도우에서 시계와 상태 표시를 따로 전송합니다. 두 영역 사이의 픽셀은 건너뜁니다.</text>
+  </g>
+</svg>

@@ -34,14 +34,18 @@ struct epoll_event {
     void*   data;   /* User data variable */
 };
 #define EPOLLIN     0x001U
+#define EPOLLOUT    0x004U  /* readiness bits that Windows I/O handles translate */
 #define EPOLLERR    0x008U
+#define EPOLLHUP    0x010U
 #endif // __linux__
 
-// ExOsFd: OS Adaptation File Descriptor
+// ExIoFd: file descriptor or waitable handle that ExWatch multiplexes
 #ifdef WIN32
-typedef HANDLE  ExOsFd;
+typedef HANDLE  ExIoFd;
+constexpr ExIoFd ExIoFdNone = nullptr;
 #else // __linux__
-typedef int32   ExOsFd;
+typedef int32   ExIoFd;
+constexpr ExIoFd ExIoFdNone = -1;
 #endif
 
 #ifdef __linux__

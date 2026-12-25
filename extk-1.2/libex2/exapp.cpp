@@ -5,6 +5,13 @@
 
 #include "exwatch.h"
 #include "exapp.h"
+#ifdef CONF_X11
+#include "exiconv.h"
+#include <X11/XKBlib.h>
+#include <X11/keysym.h>
+#include <deque>
+#include <map>
+#endif
 
 // app private variables
 //
@@ -244,13 +251,343 @@ void ExApp::init(ExWatch* self, int argc, char* argv[])
 #endif // __linux
 
 #ifdef CONF_X11
-uint32 onXeventSample(void* data, const epoll_event* const ev);
+namespace {
+// Only the X11 reader owns these objects. Widget and window lifetimes belong
+// to the GUI thread, so the reader posts window IDs, never widget pointers.
+struct X11Input {
+    XIM im = nullptr;
+    XIC ic = nullptr;
+    Window focused = None;
+    bool initialized = false;
+    std::array<uint32, 256> pressed{};
+    std::deque<ExMsg> pending;
+    std::map<Window, ExRect> geometry;
+
+    void blur()
+    {
+        if (ic) {
+            XUnsetICFocus(ic);
+            XDestroyIC(ic);
+            ic = nullptr;
+        }
+        focused = None;
+        pressed.fill(0U);
+    }
+
+    void focus(Display* display, Window window)
+    {
+        if (focused == window) return;
+        blur();
+        focused = window;
+        if (!initialized) {
+            initialized = true;
+            Bool supported = False;
+            XkbSetDetectableAutoRepeat(display, True, &supported);
+            if (XSupportsLocale() && XSetLocaleModifiers("")) {
+                im = XOpenIM(display, nullptr, nullptr, nullptr);
+            }
+        }
+        if (im) {
+            // Commit-only input for ordinary windows. Toolkit editors own their
+            // own XIC and handle preedit callbacks in their separate event loop.
+            ic = XCreateIC(im, XNInputStyle, XIMPreeditNothing | XIMStatusNothing,
+                           XNClientWindow, window, XNFocusWindow, window, nullptr);
+            if (ic) {
+                long mask = 0;
+                XWindowAttributes attributes{};
+                if (!XGetICValues(ic, XNFilterEvents, &mask, nullptr) && mask &&
+                    XGetWindowAttributes(display, window, &attributes)) {
+                    XSelectInput(display, window, attributes.your_event_mask | mask);
+                }
+                XSetICFocus(ic);
+            }
+        }
+    }
+
+    void close()
+    {
+        blur();
+        if (im) XCloseIM(im);
+        im = nullptr;
+        initialized = false;
+        pending.clear();
+        geometry.clear();
+    }
+
+    // Keep the remainder of a long XIM commit in order if the GUI FIFO fills.
+    bool postPending()
+    {
+        while (!pending.empty()) {
+            const ExMsg& msg = pending.front();
+            if (!ExPostMessage(msg, msg.message == WM_MOUSEMOVE)) return false;
+            pending.pop_front();
+        }
+        return true;
+    }
+
+    void key(XKeyEvent& event);
+    void translate(XEvent& event);
+};
+
+X11Input x11Input;
+
+uint32 virtualKey(KeySym sym, KeySym base) noexcept
+{
+    if (base >= XK_a && base <= XK_z) return 'A' + (base - XK_a);
+    if (base >= XK_A && base <= XK_Z) return base;
+    if (base >= XK_0 && base <= XK_9) return base;
+    switch (base) {
+        case XK_semicolon: return VK_OEM_1;
+        case XK_equal: case XK_plus: return VK_OEM_PLUS;
+        case XK_comma: return VK_OEM_COMMA;
+        case XK_minus: return VK_OEM_MINUS;
+        case XK_period: return VK_OEM_PERIOD;
+        case XK_slash: return VK_OEM_2;
+        case XK_grave: return VK_OEM_3;
+        case XK_bracketleft: return VK_OEM_4;
+        case XK_backslash: return VK_OEM_5;
+        case XK_bracketright: return VK_OEM_6;
+        case XK_apostrophe: return VK_OEM_7;
+    }
+    if (sym >= XK_F1 && sym <= XK_F24) return VK_F1 + (sym - XK_F1);
+    if (sym >= XK_KP_0 && sym <= XK_KP_9) return VK_NUMPAD0 + (sym - XK_KP_0);
+    switch (sym) {
+        case XK_BackSpace: return VK_BACK;
+        case XK_Tab: case XK_ISO_Left_Tab: case XK_KP_Tab: return VK_TAB;
+        case XK_Return: case XK_KP_Enter: return VK_RETURN;
+        case XK_Escape: return VK_ESCAPE;
+        case XK_space: case XK_KP_Space: return VK_SPACE;
+        case XK_Home: case XK_KP_Home: return VK_HOME;
+        case XK_End: case XK_KP_End: return VK_END;
+        case XK_Left: case XK_KP_Left: return VK_LEFT;
+        case XK_Right: case XK_KP_Right: return VK_RIGHT;
+        case XK_Up: case XK_KP_Up: return VK_UP;
+        case XK_Down: case XK_KP_Down: return VK_DOWN;
+        case XK_Prior: case XK_KP_Prior: return VK_PRIOR;
+        case XK_Next: case XK_KP_Next: return VK_NEXT;
+        case XK_Insert: case XK_KP_Insert: return VK_INSERT;
+        case XK_Delete: case XK_KP_Delete: return VK_DELETE;
+        case XK_Clear: case XK_KP_Begin: return VK_CLEAR;
+        case XK_KP_Add: return VK_ADD;
+        case XK_KP_Subtract: return VK_SUBTRACT;
+        case XK_KP_Multiply: return VK_MULTIPLY;
+        case XK_KP_Divide: return VK_DIVIDE;
+        case XK_KP_Decimal: return VK_DECIMAL;
+        case XK_KP_Separator: return VK_SEPARATOR;
+        case XK_Shift_L: case XK_Shift_R: return VK_SHIFT;
+        case XK_Control_L: case XK_Control_R: return VK_CONTROL;
+        case XK_Alt_L: case XK_Alt_R: case XK_Meta_L: case XK_Meta_R: return VK_MENU;
+        case XK_Super_L: return VK_LWIN;
+        case XK_Super_R: return VK_RWIN;
+        case XK_Caps_Lock: return VK_CAPITAL;
+        case XK_Num_Lock: return VK_NUMLOCK;
+        case XK_Scroll_Lock: return VK_SCROLL;
+        case XK_Menu: return VK_APPS;
+        case XK_Hangul: return VK_HANGUL;
+        case XK_Hangul_Hanja: return VK_HANJA;
+        case XK_Print: return VK_SNAPSHOT;
+        case XK_Pause: return VK_PAUSE;
+        case XK_Help: return VK_HELP;
+        default: return VK_NULL;
+    }
+}
+
+void X11Input::key(XKeyEvent& event)
+{
+    const bool down = event.type == KeyPress;
+    const KeySym base = event.keycode ? XLookupKeysym(&event, 0) : NoSymbol;
+    KeySym sym = base;
+    std::u32string chars;
+    if (down && ic && event.window == focused) {
+        std::string buffer(64, '\0');
+        Status status = XLookupNone;
+        int size = Xutf8LookupString(ic, &event, buffer.data(), buffer.size(), &sym, &status);
+        if (status == XBufferOverflow && size > 0) {
+            buffer.resize(size);
+            size = Xutf8LookupString(ic, &event, buffer.data(), size, &sym, &status);
+        }
+        if (status == XLookupChars || status == XLookupNone) sym = NoSymbol;
+        if (size > 0 && (status == XLookupChars || status == XLookupBoth)) {
+            (void)exUtf8ToU32(std::string_view(buffer.data(), size), chars);
+        }
+    } else if (down) {
+        // XLookupString returns Latin-1. Unicode keysyms carry the scalar directly.
+        char text[32];
+        const int count = XLookupString(&event, text, sizeof(text), &sym, nullptr);
+        if (sym >= 0x01000100UL && sym <= 0x0110ffffUL) {
+            const char32_t ch = sym & 0xffffffU;
+            if (ch < 0xd800 || ch > 0xdfff) chars.push_back(ch);
+        } else {
+            for (int i = 0; i < count; ++i) chars.push_back(static_cast<uint8>(text[i]));
+        }
+    }
+
+    const bool shift = (event.state & ShiftMask) || sym == XK_ISO_Left_Tab;
+    const int64 mods = (shift ? Ex_KeyModShift : 0) |
+                       ((event.state & ControlMask) ? Ex_KeyModCtrl : 0) |
+                       ((event.state & Mod1Mask) ? Ex_KeyModAlt : 0);
+    const uint32 time = static_cast<uint32>(event.time);
+    if (event.keycode && event.keycode < pressed.size()) {
+        uint32& held = pressed[event.keycode];
+        const uint32 vk = held ? held : (sym == NoSymbol ? 0 : virtualKey(sym, base));
+        if (vk) {
+            const int64 flags = down ? (held ? 0x40000000LL : 0LL) : 0xc0000000LL;
+            pending.emplace_back(event.window, down ? WM_KEYDOWN : WM_KEYUP, vk, mods | flags);
+            pending.back().time = time;
+        }
+        held = down ? vk : 0U;
+    }
+    if (sym == NoSymbol || !(event.state & (ControlMask | Mod1Mask))) {
+        for (const char32_t ch : chars) {
+            if (ch < U' ' || (ch >= 0x7f && ch <= 0x9f)) continue;
+            pending.emplace_back(event.window, WM_CHAR, ch, mods);
+            pending.back().time = time;
+        }
+    }
+}
+
+uint32 pointerState(unsigned int state) noexcept
+{
+    return ((state & ShiftMask) ? Ex_PtrModShift : 0U) |
+           ((state & ControlMask) ? Ex_PtrModCtrl : 0U) |
+           ((state & Button1Mask) ? 0x01U : 0U) |
+           ((state & Button2Mask) ? 0x10U : 0U) |
+           ((state & Button3Mask) ? 0x02U : 0U);
+}
+
+void X11Input::translate(XEvent& event)
+{
+    const auto& x11 = ExApp::x11;
+    if (event.type == MappingNotify) {
+        XRefreshKeyboardMapping(&event.xmapping);
+        return;
+    }
+    const Window window = event.xany.window;
+    if (!window || window == x11.root) return; // None would route to the main window.
+    const auto pointer = [&](int32 code, int x, int y, Time time, uint32 state) {
+        pending.emplace_back(window, code, state, MAKELPARAM(x, y));
+        pending.back().pt.set(x, y);
+        pending.back().time = static_cast<uint32>(time);
+    };
+    switch (event.type) {
+        case KeyPress:
+        case KeyRelease:
+            key(event.xkey);
+            break;
+        case ButtonPress:
+        case ButtonRelease: {
+            const auto& b = event.xbutton;
+            const bool down = event.type == ButtonPress;
+            uint32 state = pointerState(b.state);
+            int32 code;
+            switch (b.button) {
+                case Button1: code = down ? WM_LBUTTONDOWN : WM_LBUTTONUP; break;
+                case Button2: code = down ? WM_MBUTTONDOWN : WM_MBUTTONUP; break;
+                case Button3: code = down ? WM_RBUTTONDOWN : WM_RBUTTONUP; break;
+                case Button4: case Button5: case 6: case 7: {
+                    if (!down) return;
+                    const int delta = (b.button == Button4 || b.button == 7) ? WHEEL_DELTA : -WHEEL_DELTA;
+                    code = b.button <= Button5 ? WM_MOUSEWHEEL : WM_MOUSEHWHEEL;
+                    pointer(code, b.x, b.y, b.time, MAKEWPARAM(state, delta));
+                    return;
+                }
+                default: return;
+            }
+            // X11 supplies the state before the transition, WM_* uses the state after it.
+            const uint32 button = pointerState(Button1Mask << (b.button - Button1));
+            state = down ? state | button : state & ~button;
+            pointer(code, b.x, b.y, b.time, state);
+            break;
+        }
+        case MotionNotify: {
+            const auto& m = event.xmotion;
+            pointer(WM_MOUSEMOVE, m.x, m.y, m.time, pointerState(m.state));
+            break;
+        }
+        case EnterNotify:
+        case LeaveNotify: {
+            const auto& c = event.xcrossing;
+            if (c.detail != NotifyInferior && c.mode == NotifyNormal) {
+                pointer(event.type == EnterNotify ? WM_MOUSEMOVE : WM_MOUSELEAVE,
+                        c.x, c.y, c.time, pointerState(c.state));
+            }
+            break;
+        }
+        case FocusIn:
+        case FocusOut:
+            if (event.xfocus.mode == NotifyGrab || event.xfocus.mode == NotifyUngrab ||
+                event.xfocus.detail == NotifyInferior) break;
+            if (event.type == FocusIn) focus(x11.display, window);
+            else if (window == focused) blur();
+            pending.emplace_back(window, event.type == FocusIn ? WM_SETFOCUS : WM_KILLFOCUS);
+            break;
+        case Expose:
+            if (!event.xexpose.count) pending.emplace_back(window, WM_PAINT);
+            break;
+        case GraphicsExpose:
+            if (!event.xgraphicsexpose.count) pending.emplace_back(window, WM_PAINT);
+            break;
+        case MapNotify:
+        case UnmapNotify:
+            if (window != (event.type == MapNotify ? event.xmap.window : event.xunmap.window)) break;
+            if (event.type == UnmapNotify && window == focused) blur();
+            pending.emplace_back(window, WM_SHOWWINDOW, event.type == MapNotify);
+            break;
+        case ConfigureNotify: {
+            const auto& c = event.xconfigure;
+            if (window != c.window || c.width <= 0 || c.height <= 0) break;
+            auto [entry, first] = geometry.try_emplace(window, c.x, c.y, c.width, c.height);
+            ExRect& previous = entry->second;
+            if (first || c.x != previous.x || c.y != previous.y) {
+                pending.emplace_back(window, WM_MOVE, 0U, MAKELPARAM(c.x, c.y));
+                pending.back().pt.set(c.x, c.y);
+            }
+            if (first || c.width != previous.w || c.height != previous.h) {
+                pending.emplace_back(window, WM_SIZE, SIZE_RESTORED, MAKELPARAM(c.width, c.height));
+                pending.back().sz.set(c.width, c.height);
+            }
+            previous.set(c.x, c.y, c.width, c.height);
+            break;
+        }
+        case ResizeRequest: {
+            const auto& r = event.xresizerequest;
+            if (r.width > 0 && r.height > 0) {
+                // ResizeRedirectMask intercepts a request. ConfigureNotify confirms the result.
+                XResizeWindow(x11.display, window, r.width, r.height);
+            }
+            break;
+        }
+        case ClientMessage: {
+            const auto& c = event.xclient;
+            if (c.message_type != x11.wm_atom[ExApp::WM_PROTOCOLS] || c.format != 32) break;
+            const Atom protocol = static_cast<Atom>(c.data.l[0]);
+            if (protocol == x11.wm_atom[ExApp::WM_DELETE_WINDOW]) {
+                pending.emplace_back(window, WM_CLOSE);
+            } else if (protocol == x11.wm_atom[ExApp::WM_TAKE_FOCUS]) {
+                XWindowAttributes attributes{};
+                if (XGetWindowAttributes(x11.display, window, &attributes) && attributes.map_state == IsViewable) {
+                    XSetInputFocus(x11.display, window, RevertToParent, static_cast<Time>(c.data.l[1]));
+                }
+            }
+            break;
+        }
+        case DestroyNotify:
+            if (window == event.xdestroywindow.window) {
+                if (window == focused) blur();
+                geometry.erase(window);
+                pending.emplace_back(window, WM_DESTROY);
+            }
+            break;
+    }
+}
+} // namespace
 
 static int32 x_error_handler(Display* d, XErrorEvent* e)
 {
     char buffer[256];
     XGetErrorText(d, e->error_code, buffer, 256);
-    dprint("X-ERR %d: %s\n", e->type, buffer);
+    dprint("X-ERR %u request=%u resource=0x%lx: %s\n",
+           e->error_code, e->request_code, e->resourceid, buffer);
     return 0;
 }
 
@@ -279,7 +616,7 @@ bool ExApp::initX11(ExWatch* watch)
         dprint("XDefaultDepth()=%d\n", x11.depth);
         if (!(x11.depth == 32 || x11.depth == 24)) {
             dprint("Check your X Server Configuration!!!\n");
-            dprint("This program requires 32bit-color-depth of Screen.\n");
+            dprint("This program requires a 24- or 32-bit screen.\n");
             break;
         }
         x11.visual = XDefaultVisual(x11.display, x11.screen);
@@ -296,182 +633,62 @@ bool ExApp::initX11(ExWatch* watch)
             dprint("Cannot find root window.\n");
             break;
         }
-        x11.wm_atom[ExApp::WM_PROTOCOLS] = XInternAtom(ExApp::x11.display, "WM_PROTOCOLS", True);
-        x11.wm_atom[ExApp::WM_TAKE_FOCUS] = XInternAtom(ExApp::x11.display, "WM_TAKE_FOCUS", True);
-        x11.wm_atom[ExApp::WM_SAVE_YOURSELF] = XInternAtom(ExApp::x11.display, "WM_SAVE_YOURSELF", True); // deprecated
-        x11.wm_atom[ExApp::WM_DELETE_WINDOW] = XInternAtom(ExApp::x11.display, "WM_DELETE_WINDOW", True);
-        // x11.fb0_w = x11.sm_w;
-        // x11.fb0_h = x11.sm_h;
-        // x11.fb0_rotate = 0;
-        #if 0 // move to WatchDev::startup()
-        const int32 xd_fd = ConnectionNumber(x11.display);
-        if (watch->ioAdd(&onXeventSample, watch, xd_fd)) {
-            r = 0;
-        }
-        #else
+        // A bare X server may have no window manager to intern these atoms first.
+        x11.wm_atom[ExApp::WM_PROTOCOLS] = XInternAtom(x11.display, "WM_PROTOCOLS", False);
+        x11.wm_atom[ExApp::WM_TAKE_FOCUS] = XInternAtom(x11.display, "WM_TAKE_FOCUS", False);
+        x11.wm_atom[ExApp::WM_SAVE_YOURSELF] = XInternAtom(x11.display, "WM_SAVE_YOURSELF", False); // deprecated
+        x11.wm_atom[ExApp::WM_DELETE_WINDOW] = XInternAtom(x11.display, "WM_DELETE_WINDOW", False);
+        // The caller chooses one event reader for this connection.
         r = 0;
-        #endif
     } while (false);
-    return (r == 0);
+    if (r != 0) {
+        (void)finiX11(watch);
+    }
+    return r == 0;
 }
 
-bool ExApp::finiX11(ExWatch* watch)
+bool ExApp::finiX11(ExWatch* /*watch*/)
 {
-    ExApp::EnvX11& x11 = ExApp::x11;
-    #if 0 // move to WatchDev::cleanup()
-    const int32 xd_fd = ConnectionNumber(x11.display);
-    (void)watch->ioDel(xd_fd);
-    #endif
-    if (x11.display != nullptr) {
+    if (x11.display) {
+        x11Input.close();
         XCloseDisplay(x11.display);
         x11.display = nullptr;
+        x11.visual = nullptr;
+        x11.root = None;
     }
     return true;
 }
 
-uint32 onXeventSample(void* data, const epoll_event* const ev)
+uint32 onXeventSample(void* data, const epoll_event* ev)
 {
-    ExApp::EnvX11& x11 = ExApp::x11;
-    ExWatch* watch = static_cast<ExWatch*>(data);
-    const int32 xd_fd = ConnectionNumber(x11.display);
-    dprint0("%s: xd_fd=%d\n", _func_, xd_fd);
-    exassert(ev->data.fd == xd_fd);
-
-    //XLockDisplay(x11.display);
-    while (XPending(x11.display)) {
-        XEvent e;
-        XNextEvent(x11.display, &e);
-        switch (e.type) {
-            case ClientMessage: {
-                if ((e.xclient.message_type == x11.wm_atom[ExApp::WM_PROTOCOLS]) &&
-                    (e.xclient.format == 32)) {
-                    Atom protocol = e.xclient.data.l[0];
-                    if (protocol == x11.wm_atom[ExApp::WM_DELETE_WINDOW]) {
-                        dprint("ClientMessage.WM_DELETE_WINDOW\n");
-                        #if 1
-                        ExQuitMainLoop();
-                        watch->setHalt();
-                        #else
-                        (void)XDestroyWindow(x11.display, env.top);
-                        dprint("XDestroyWindow()\n");
-                        #endif
-                    }
-                    if (protocol == x11.wm_atom[ExApp::WM_TAKE_FOCUS]) {
-                        dprint("ClientMessage.WM_TAKE_FOCUS\n");
-                    }
-                }
-            } break;
-            case DestroyNotify: {
-                dprint("DestroyNotify\n");
-            } break;
-            case CreateNotify: {
-                dprint("CreateNotify\n");
-            } break;
-            case ButtonPress: {
-                dprint0("ButtonPress state:%d button:%d pos:%d,%d\n", e.xbutton.state, e.xbutton.button, e.xbutton.x, e.xbutton.y);
-                (void)ExEmitPtrMsg(WM_LBUTTONDOWN, e.xbutton.x, e.xbutton.y);
-            } break;
-            case ButtonRelease: {
-                dprint0("ButtonRelease state:%d button:%d pos:%d,%d\n", e.xbutton.state, e.xbutton.button, e.xbutton.x, e.xbutton.y);
-                (void)ExEmitPtrMsg(WM_LBUTTONUP, e.xbutton.x, e.xbutton.y);
-            } break;
-            case MotionNotify: {
-                dprint0("MotionNotify state:%d button:%d pos:%d,%d\n", e.xbutton.state, e.xbutton.button, e.xbutton.x, e.xbutton.y);
-                (void)ExEmitPtrMsg(WM_MOUSEMOVE, e.xbutton.x, e.xbutton.y);
-            } break;
-            case EnterNotify: {
-                dprint("EnterNotify\n");
-            } break;
-            case LeaveNotify: {
-                dprint("LeaveNotify\n");
-            } break;
-            case KeyPress: {
-                dprint("KeyPress\n");
-                //uint32 state = e.xkey.state;
-                uint32 keycode = e.xkey.keycode; // KeyCode: uint32
-                int32 keysyms_per_keycode = 0;
-                KeySym* keysym = XGetKeyboardMapping(x11.display, keycode, 1, &keysyms_per_keycode);
-                switch (*keysym) {
-                    case XK_BackSpace: {
-                        PostMessage(ExApp::mainWnd->getHwnd(), WM_KEYDOWN, VK_BACK, 0LL);
-                    } break;
-                    case XK_Tab: {
-                        PostMessage(ExApp::mainWnd->getHwnd(), WM_KEYDOWN, VK_TAB, 0LL);
-                    } break;
-                    case XK_Return: {
-                        PostMessage(ExApp::mainWnd->getHwnd(), WM_KEYDOWN, VK_RETURN, 0LL);
-                    } break;
-                    case XK_Escape: {
-                        PostMessage(ExApp::mainWnd->getHwnd(), WM_KEYDOWN, VK_ESCAPE, 0LL);
-                        // ExQuitMainLoop();
-                        // watch->setHalt(); //XDestroyWindow(x11.display, env.top);
-                    } break;
-                    case XK_Home: {
-                        PostMessage(ExApp::mainWnd->getHwnd(), WM_KEYDOWN, VK_HOME, 0LL);
-                    } break;
-                    case XK_Left: {
-                        PostMessage(ExApp::mainWnd->getHwnd(), WM_KEYDOWN, VK_LEFT, 0LL);
-                    } break;
-                    case XK_Up: {
-                        PostMessage(ExApp::mainWnd->getHwnd(), WM_KEYDOWN, VK_UP, 0LL);
-                    } break;
-                    case XK_Right: {
-                        PostMessage(ExApp::mainWnd->getHwnd(), WM_KEYDOWN, VK_RIGHT, 0LL);
-                    } break;
-                    case XK_Down: {
-                        PostMessage(ExApp::mainWnd->getHwnd(), WM_KEYDOWN, VK_DOWN, 0LL);
-                    } break;
-                    case XK_End: {
-                        PostMessage(ExApp::mainWnd->getHwnd(), WM_KEYDOWN, VK_END, 0LL);
-                    } break;
-                    case XK_0: break;
-                    case XK_1: break;
-                    case XK_2: break;
-                    case XK_3: break;
-                    case XK_4: break;
-                    case XK_5: break;
-                    case XK_6: break;
-                    case XK_7: break;
-                    case XK_8: break;
-                    case XK_9: break;
-                    case XK_KP_Space: {
-                        PostMessage(ExApp::mainWnd->getHwnd(), WM_KEYDOWN, VK_SPACE, 0LL);
-                    } break;
-                }
-                XFree(keysym);
-            } break;
-            case KeyRelease: {
-                dprint("KeyRelease\n");
-            } break;
-            case FocusIn: {
-                dprint("FocusIn\n");
-            } break;
-            case FocusOut: {
-                dprint("FocusOut\n");
-            } break;
-            case Expose: {
-                dprint("Expose count:%d\n", e.xexpose.count);
-                XClearWindow(x11.display, ExApp::mainWnd->getHwnd());
-            } break;
-            case GraphicsExpose: {
-                dprint("GraphicsExpose count:%d\n", e.xgraphicsexpose.count);
-            } break;
-            case ResizeRequest: {
-                dprint("ResizeRequest\n");
-            } break;
-            case MapNotify: {
-                dprint("MapNotify\n");
-            } break;
-            case UnmapNotify: {
-                dprint("UnmapNotify\n");
-            } break;
-            default: {
-                dprint("Unhandled XEvent.type=%d\n", e.type);
-            } break;
-        }
+    auto* const watch = static_cast<ExWatch*>(data);
+    Display* const display = ExApp::x11.display;
+    if (!watch || !display || !exWatchDisp || (ev && ev->data.fd != ConnectionNumber(display))) {
+        return Ex_Continue;
     }
-    //XUnlockDisplay(x11.display);
-    return 0U;
+    if (ev && (ev->events & (EPOLLERR | EPOLLHUP))) {
+        // Do not enter a blocking Xlib read on a failed connection.
+        ExQuitMainLoop();
+        return Ex_Halt;
+    }
+
+    while (x11Input.postPending() && XPending(display)) {
+        XEvent event{};
+        XNextEvent(display, &event);
+        if (XFilterEvent(&event, None)) continue;
+        // Preserve order across windows, modifiers and input transitions.
+        if (event.type == ConfigureNotify) {
+            while (XEventsQueued(display, QueuedAlready)) {
+                XEvent next{};
+                XPeekEvent(display, &next);
+                if (next.type != ConfigureNotify || next.xconfigure.window != event.xconfigure.window ||
+                    next.xconfigure.event != event.xconfigure.event) break;
+                XNextEvent(display, &event);
+            }
+        }
+        x11Input.translate(event);
+    }
+    return Ex_Continue;
 }
 #else // !CONF_X11
 bool ExApp::initX11(ExWatch* watch)

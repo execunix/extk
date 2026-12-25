@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="492" viewBox="0 0 920 492" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">같은 fd를 다시 등록해도 이전 이벤트가 전달되지 않는 이유</title>
+  <desc id="desc">Linux epoll에서 fd 7을 해제한 뒤 다시 등록하는 예입니다. 파일 번호가 같아도 이전 이벤트와 현재 등록의 일련번호가 다르면 건너뜁니다.</desc>
+  <defs><marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="1" y="1" width="918" height="490" rx="15" fill="#fff" stroke="#D2E0EC" stroke-width="2"/>
+  <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+  <text x="82" y="51.04" font-size="14.4" font-weight="700" fill="white" text-anchor="middle">04 · 04</text>
+  <text x="144" y="52.56" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">같은 fd를 다시 등록해도 이전 이벤트가 전달되지 않는 이유</text>
+  <polyline points="38,88 882,88" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="40" y="115" width="254" height="69" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="167" y="142.38" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">최초 등록</text>
+  <text x="167" y="168.54" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">fd 7 · 일련번호 41</text>
+  <rect x="333" y="115" width="254" height="69" rx="10" fill="#FFF1DA" stroke="#EDB56F" stroke-width="1.5"/>
+  <text x="460" y="142.38" font-size="16.8" font-weight="700" fill="#904207" text-anchor="middle">기존 등록 해제</text>
+  <text x="460" y="168.54" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">ioDel(7)</text>
+  <rect x="626" y="115" width="254" height="69" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="753" y="142.38" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">같은 번호로 재등록</text>
+  <text x="753" y="168.54" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">fd 7 · 일련번호 42</text>
+  <polyline points="294,149 331,149" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <polyline points="587,149 624,149" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <polyline points="167,184 167,230" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <polyline points="753,184 753,230" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="40" y="232" width="254" height="68" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="167" y="258.88" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">이전 대기에서 받은 이벤트</text>
+  <text x="167" y="285.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">저장된 식별자  (41, 7)</text>
+  <rect x="626" y="232" width="254" height="68" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="753" y="258.88" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">현재 감시 목록</text>
+  <text x="753" y="285.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">조회한 식별자  (42, 7)</text>
+  <polyline points="294,266 331,266" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <polyline points="626,266 589,266" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="333" y="232" width="254" height="68" rx="10" fill="#FFF1DA" stroke="#EDB56F" stroke-width="1.5"/>
+  <text x="460" y="258.88" font-size="16.8" font-weight="700" fill="#904207" text-anchor="middle">등록 식별자 비교</text>
+  <text x="460" y="285.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">일련번호와 fd가 모두 같은가요?</text>
+  <polyline points="460,300 460,325" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="240,325 680,325" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="240,325 240,354" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <polyline points="680,325 680,354" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="40" y="356" width="400" height="51" rx="10" fill="#FFEEF0" stroke="#E2A1AA" stroke-width="1.5"/>
+  <text x="240" y="387.38" font-size="16.8" font-weight="700" fill="#9E2F38" text-anchor="middle">다름  ·  이전 이벤트 건너뛰기</text>
+  <rect x="480" y="356" width="400" height="51" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="680" y="387.38" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">같음  ·  등록한 콜백 실행</text>
+  <polyline points="38,426 882,426" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="460" y="461.32" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">Linux의 기본 epoll 경로는 Ex_Remove로 등록을 해제할 때도 일련번호를 다시 확인합니다.</text>
+  </g>
+</svg>

@@ -1,10 +1,10 @@
-//
-// Copyright (C) 2020 C.H Park <execunix@gmail.com>
-// SPDX-License-Identifier:     GPL-2.0+
-//
+/*
+ * Copyright (C) 2007 C.H Park <execunix@gmail.com>
+ * SPDX-License-Identifier:     GPL-2.0+
+ */
 
-#ifndef _message_h_
-#define _message_h_
+#ifndef __message_h__
+#define __message_h__
 
 #include <exmessage.h>
 #include <list>
@@ -51,7 +51,7 @@ constexpr int32 CMD_SELECT_GPS_BOMB_MODE = 32;
 constexpr int32 CMD_CHECK_FAT32 = 71;
 
 /* CMD_SCREEN_CAPTURE - usage:
-root@imx8mm-var-dart:~# echo scrcap > /tmp/app.fifo
+root@imx8mm-var-dart:~# echo scrcap > /tmp/appdemo.fifo
 root@imx8mm-var-dart:~# ll /tmp/png
 total 180
 drwxr-xr-x  2 root root   100 Mar 24 12:22 ./
@@ -135,7 +135,7 @@ const uint32 Ex_CbPopupClose = (Ex_CbUser + 1U);
 #endif // __linux__
 
 bool TouchCalib(ExMsg& em);
-bool EmitPtrEvent(ExMsg& em);
+bool EmitPtrEvent(const ExMsg& em);
 bool EmitPtrEvent(int32 message, int32 pt_x, int32 pt_y);
 
 // ExEmit APIs - deprecated => Call the callback function directly.
@@ -145,4 +145,4 @@ bool EmitButPress(ExWidget* w, int32 x, int32 y);
 bool EmitButRelease(ExWidget* w, int32 x, int32 y);
 #endif // WIN32
 
-#endif // _message_h_
+#endif//__message_h__

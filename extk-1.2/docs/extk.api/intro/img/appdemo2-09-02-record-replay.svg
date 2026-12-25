@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="645" viewBox="0 0 920 645" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">Linux와 Windows에서 입력을 기록하고 다시 보내는 순서</title>
+  <desc id="desc">녹화 기준은 윈도우 필터에 도착한 입력입니다. widget이나 page처럼 동작을 요청하는 명령은 기록하지 않습니다.</desc>
+  <defs><marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="1" y="1" width="918" height="643" rx="15" fill="#fff" stroke="#D2E0EC" stroke-width="2"/>
+  <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+  <text x="82" y="51.04" font-size="14.4" font-weight="700" fill="white" text-anchor="middle">09 · 02</text>
+  <text x="144" y="52.61" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">Linux와 Windows에서 입력을 기록하고 다시 보내는 순서</text>
+  <polyline points="38,88 882,88" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="40" y="113" width="402" height="436" rx="12" fill="#F9FBFE" stroke="#D7E1EC" stroke-width="1.5"/>
+  <text x="241.0" y="145.04" font-size="14.4" font-weight="700" fill="#006553" text-anchor="middle">녹화   ·   --record</text>
+  <rect x="478" y="113" width="402" height="436" rx="12" fill="#F9FBFE" stroke="#D7E1EC" stroke-width="1.5"/>
+  <text x="679.0" y="145.04" font-size="14.4" font-weight="700" fill="#174998" text-anchor="middle">재생   ·   --replay</text>
+  <rect x="62" y="169" width="358" height="72" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="241.0" y="197.83" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">입력 발생</text>
+  <text x="241.0" y="225.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">X11 · 터치 · Windows · 합성 입력</text>
+  <rect x="500" y="169" width="358" height="72" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="679.0" y="197.83" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">파일 읽기</text>
+  <text x="679.0" y="225.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">헤더 · 필드 · 시각 순서 검사</text>
+  <polyline points="241,241 241,262" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <polyline points="679,241 679,262" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="62" y="264" width="358" height="72" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="241.0" y="292.93" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">입력 필터  ·  우선순위 1</text>
+  <text x="241.0" y="320.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">지정된 일곱 종류의 메시지만 선택</text>
+  <rect x="500" y="264" width="358" height="72" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="679.0" y="292.93" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">단발 타이머 예약</text>
+  <text x="679.0" y="320.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">기준 시각에서 경과한 시간과 비교</text>
+  <polyline points="241,336 241,357" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <polyline points="679,336 679,357" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="62" y="359" width="358" height="72" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="241.0" y="387.93" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">시각과 이벤트 기록</text>
+  <text x="241.0" y="415.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">첫 입력을 0 ms로 저장</text>
+  <rect x="500" y="359" width="358" height="72" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="679.0" y="387.93" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">ExPostMessage()</text>
+  <text x="679.0" y="415.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">시각이 된 입력 한 건을 큐에 복사</text>
+  <polyline points="241,431 241,452" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <polyline points="679,431 679,452" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="62" y="454" width="358" height="72" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="241.0" y="482.93" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">녹화 파일에 한 줄 추가</text>
+  <text x="241.0" y="510.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">appdemo2-input-v1 형식</text>
+  <rect x="500" y="454" width="358" height="72" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="679.0" y="482.93" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">다음 입력 예약 또는 재생 완료</text>
+  <text x="679.0" y="510.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">남은 누름이 있으면 취소 요청</text>
+  <polyline points="420,490 460,490 460,206 498,206" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <polyline points="38,577 882,577" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="460" y="614.04" font-size="14.4" font-weight="400" fill="#445B72" text-anchor="middle">녹화 기준은 윈도우 필터에 도착한 입력입니다. widget이나 page처럼 동작을 요청하는 명령은 기록하지 않습니다.</text>
+  </g>
+</svg>

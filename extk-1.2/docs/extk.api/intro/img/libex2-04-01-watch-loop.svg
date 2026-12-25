@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="604" viewBox="0 0 920 604" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">기본 루프와 GUI 루프에서 잠금을 푸는 시점</title>
+  <desc id="desc">기본 루프는 타이머부터 실행하고 GUI 루프는 메시지를 먼저 처리합니다. 두 루프 모두 대기 전에 잠금을 풀고 신호가 오면 다시 잠급니다.</desc>
+  <defs><marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="1" y="1" width="918" height="602" rx="15" fill="#fff" stroke="#D2E0EC" stroke-width="2"/>
+  <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+  <text x="82" y="51.04" font-size="14.4" font-weight="700" fill="white" text-anchor="middle">04 · 01</text>
+  <text x="144" y="52.56" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">기본 루프와 GUI 루프에서 잠금을 푸는 시점</text>
+  <polyline points="38,88 882,88" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="77" y="114" width="320" height="67" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="237" y="140.38" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">작업 스레드 · process()</text>
+  <text x="237" y="166.54" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">기본 루프로 진입</text>
+  <rect x="523" y="114" width="320" height="67" rx="10" fill="#F2EDFF" stroke="#B4A0DE" stroke-width="1.5"/>
+  <text x="683" y="140.38" font-size="16.8" font-weight="700" fill="#5D369B" text-anchor="middle">GUI 스레드 · modalBlock()</text>
+  <text x="683" y="166.54" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">dispatch()로 메시지 처리</text>
+  <polyline points="237,181 237,217" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="77" y="219" width="320" height="67" rx="10" fill="#FFF1DA" stroke="#EDB56F" stroke-width="1.5"/>
+  <text x="237" y="245.38" font-size="16.8" font-weight="700" fill="#904207" text-anchor="middle">timerset.invoke()</text>
+  <text x="237" y="271.54" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">만료된 타이머 호출 · 대기 시간 계산</text>
+  <polyline points="683,181 683,217" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="523" y="219" width="320" height="67" rx="10" fill="#FFF1DA" stroke="#EDB56F" stroke-width="1.5"/>
+  <text x="683" y="245.38" font-size="16.8" font-weight="700" fill="#904207" text-anchor="middle">timerset.invoke()</text>
+  <text x="683" y="271.54" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">만료된 타이머 호출 · 대기 시간 계산</text>
+  <polyline points="237,286 237,362 298,362" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <polyline points="683,286 683,362 622,362" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <text x="652" y="311.04" font-size="14.4" font-weight="700" fill="#5D369B" text-anchor="end">flush() · collect()</text>
+  <rect x="300" y="327" width="320" height="70" rx="10" fill="#F1F5F9" stroke="#B3C4D6" stroke-width="1.5"/>
+  <text x="460" y="354.88" font-size="16.8" font-weight="700" fill="#334D65" text-anchor="middle">leave()  →  운영체제 대기</text>
+  <text x="460" y="381.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">Watch 잠금 해제</text>
+  <polyline points="460,397 460,437" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="300" y="439" width="320" height="73" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="460" y="468.38" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">enter()  →  I/O 처리</text>
+  <text x="460" y="494.54" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">다시 잠근 뒤 준비된 대상의 콜백 호출</text>
+  <polyline points="300,475 45,475 45,147 75,147" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <polyline points="620,475 875,475 875,147 845,147" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <text x="167" y="454.04" font-size="14.4" font-weight="700" fill="#174998" text-anchor="middle">다음 작업 주기</text>
+  <text x="748" y="454.04" font-size="14.4" font-weight="700" fill="#5D369B" text-anchor="middle">다음 GUI 주기</text>
+  <polyline points="38,538 882,538" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="460" y="573.32" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">같은 Watch의 다른 콜백은 대기 중에 실행되지 않습니다. 다른 스레드는 이때 enter()로 잠금을 얻을 수 있습니다.</text>
+  </g>
+</svg>

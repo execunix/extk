@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="328" viewBox="0 0 760 328" role="img" aria-labelledby="title desc">
+  <title id="title">Width after margins and spacing</title>
+  <desc id="desc">Reducing the width from 200 to 100 shrinks the fields from 64 and 114 to 48 and 30.</desc>
+  <g font-family="Arial, Liberation Sans, Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif" text-anchor="middle">
+    <rect x="1" y="1" width="758" height="326" rx="13" fill="#fff" stroke="#d0dce5" stroke-width="1.4"/>
+    <text x="24" y="33.1" fill="#19324a" font-size="18" font-weight="bold" text-anchor="start">Width after margins and spacing</text>
+    <text x="736" y="31.8" fill="#405368" font-size="14" font-weight="bold" text-anchor="end">EtLayout</text>
+    <path d="M 24 49 L 736 49" stroke="#d0dce5" stroke-width="1.5"/>
+    <text x="92" y="108.8" fill="#19324a" font-size="17" font-weight="bold">200 × 48</text>
+    <text x="92" y="133.8" fill="#405368" font-size="14">Margin 8</text>
+    <rect x="177" y="66" width="420" height="101" rx="2" fill="#f1f5f9" stroke="#9bafc1" stroke-width="1.4"/>
+    <rect x="194" y="83" width="134" height="67" rx="6" fill="#e4f1fc" stroke="#4d89ba" stroke-width="1.4"/>
+    <text x="261.0" y="110.9" fill="#144f82" font-size="16" font-weight="bold">label</text>
+    <text x="261.0" y="134.3" fill="#144f82" font-size="14">64</text>
+    <rect x="328" y="83" width="13" height="67" rx="0" fill="#fff2dc" stroke="#cb8333" stroke-width="1.4"/>
+    <rect x="341" y="83" width="239" height="67" rx="6" fill="#dcf5f0" stroke="#339481" stroke-width="1.4"/>
+    <text x="460.5" y="110.9" fill="#075e54" font-size="16" font-weight="bold">value</text>
+    <text x="460.5" y="134.3" fill="#075e54" font-size="14">114</text>
+    <text x="617" y="121.1" fill="#405368" font-size="15" font-weight="bold" text-anchor="start">74 extra</text>
+    <text x="92" y="216.8" fill="#19324a" font-size="17" font-weight="bold">100 × 48</text>
+    <text x="92" y="241.8" fill="#405368" font-size="14">Margin 8</text>
+    <rect x="177" y="174" width="210" height="101" rx="2" fill="#f1f5f9" stroke="#9bafc1" stroke-width="1.4"/>
+    <rect x="194" y="191" width="101" height="67" rx="6" fill="#e4f1fc" stroke="#4d89ba" stroke-width="1.4"/>
+    <text x="244.5" y="218.9" fill="#144f82" font-size="16" font-weight="bold">label</text>
+    <text x="244.5" y="242.3" fill="#144f82" font-size="14">48</text>
+    <rect x="295" y="191" width="13" height="67" rx="0" fill="#fff2dc" stroke="#cb8333" stroke-width="1.4"/>
+    <rect x="308" y="191" width="63" height="67" rx="6" fill="#dcf5f0" stroke="#339481" stroke-width="1.4"/>
+    <text x="339.5" y="218.9" fill="#075e54" font-size="16" font-weight="bold">value</text>
+    <text x="339.5" y="242.3" fill="#075e54" font-size="14">30</text>
+    <text x="407" y="229.1" fill="#405368" font-size="15" font-weight="bold" text-anchor="start">Shrink in proportion to minima</text>
+    <text x="380" y="309.1" fill="#405368" font-size="15">Margin 8  ·  Gap 6  ·  Minimum widths 64, 40  ·  Weights 0, 1</text>
+  </g>
+</svg>

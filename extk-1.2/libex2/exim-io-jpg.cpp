@@ -4,6 +4,7 @@
  */
 
 #include "eximage.h"
+#include "exiconv.h"
 #include <jpeglib.h>
 #include <setjmp.h>
 #include <stdio.h>
@@ -32,7 +33,8 @@ bool ExImage::loadJpg(HANDLE hFile, const char* fname, bool query)
     FILE* infile;
     bool r = false;
 
-    if ((infile = fopen(fname, "rb")) == NULL) {
+    std::wstring file;
+    if (!exWin32Path(fname, file) || !(infile = _wfopen(file.c_str(), L"rb"))) {
         exerror("%s(%s) - open fail.\n", _func_, fname);
         return false;
     }

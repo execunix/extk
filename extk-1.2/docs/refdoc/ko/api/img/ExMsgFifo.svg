@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="256" viewBox="0 0 760 256" role="img" aria-labelledby="title desc">
+  <title id="title">연속된 이동 메시지 병합</title>
+  <desc id="desc">앞의 두 이동은 좌표 (30, 40)으로 합쳐진다. 버튼을 놓은 뒤의 이동은 별도 메시지로 남는다.</desc>
+  <g font-family="Arial, Liberation Sans, Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif" text-anchor="middle">
+    <rect x="1" y="1" width="758" height="254" rx="13" fill="#fff" stroke="#d0dce5" stroke-width="1.4"/>
+    <text x="24" y="33.1" fill="#19324a" font-size="18" font-weight="bold" text-anchor="start">연속된 이동 메시지 병합</text>
+    <text x="736" y="31.8" fill="#405368" font-size="14" font-weight="bold" text-anchor="end">ExMsgFifo</text>
+    <path d="M 24 49 L 736 49" stroke="#d0dce5" stroke-width="1.5"/>
+    <text x="30" y="101.1" fill="#19324a" font-size="15" font-weight="bold" text-anchor="start">post()</text>
+    <text x="30" y="190.1" fill="#19324a" font-size="15" font-weight="bold" text-anchor="start">getMessage()</text>
+    <rect x="158" y="68" width="132" height="55" rx="6" fill="#e4f1fc" stroke="#4d89ba" stroke-width="1.4"/>
+    <text x="224.0" y="89.9" fill="#144f82" font-size="16" font-weight="bold">move</text>
+    <text x="224.0" y="113.3" fill="#144f82" font-size="14">(10, 20)</text>
+    <path d="M 224 123 L 224 139" stroke="#4d89ba" stroke-width="2"/>
+    <path d="M 224 139 L 362 139" stroke="#4d89ba" stroke-width="2.2"/>
+    <path d="M 369 139 l -10 -5.5 v 11 Z" fill="#4d89ba"/>
+    <text x="224" y="189.1" fill="#144f82" font-size="15" font-weight="bold">최신 좌표만</text>
+    <rect x="304" y="68" width="132" height="55" rx="6" fill="#e4f1fc" stroke="#4d89ba" stroke-width="1.4"/>
+    <text x="370.0" y="89.9" fill="#144f82" font-size="16" font-weight="bold">move</text>
+    <text x="370.0" y="113.3" fill="#144f82" font-size="14">(30, 40)</text>
+    <rect x="304" y="157" width="132" height="55" rx="6" fill="#e4f1fc" stroke="#4d89ba" stroke-width="1.4"/>
+    <text x="370.0" y="178.9" fill="#144f82" font-size="16" font-weight="bold">move</text>
+    <text x="370.0" y="202.3" fill="#144f82" font-size="14">(30, 40)</text>
+    <path d="M 370 123 L 370 157" stroke="#4d89ba" stroke-width="2"/>
+    <rect x="450" y="68" width="132" height="55" rx="6" fill="#fff2dc" stroke="#cb8333" stroke-width="1.4"/>
+    <text x="516.0" y="89.9" fill="#954a08" font-size="16" font-weight="bold">up</text>
+    <text x="516.0" y="113.3" fill="#954a08" font-size="14">(30, 40)</text>
+    <rect x="450" y="157" width="132" height="55" rx="6" fill="#fff2dc" stroke="#cb8333" stroke-width="1.4"/>
+    <text x="516.0" y="178.9" fill="#954a08" font-size="16" font-weight="bold">up</text>
+    <text x="516.0" y="202.3" fill="#954a08" font-size="14">(30, 40)</text>
+    <path d="M 516 123 L 516 157" stroke="#cb8333" stroke-width="2"/>
+    <rect x="596" y="68" width="132" height="55" rx="6" fill="#dcf5f0" stroke="#339481" stroke-width="1.4"/>
+    <text x="662.0" y="89.9" fill="#075e54" font-size="16" font-weight="bold">move</text>
+    <text x="662.0" y="113.3" fill="#075e54" font-size="14">(50, 60)</text>
+    <rect x="596" y="157" width="132" height="55" rx="6" fill="#dcf5f0" stroke="#339481" stroke-width="1.4"/>
+    <text x="662.0" y="178.9" fill="#075e54" font-size="16" font-weight="bold">move</text>
+    <text x="662.0" y="202.3" fill="#075e54" font-size="14">(50, 60)</text>
+    <path d="M 662 123 L 662 157" stroke="#339481" stroke-width="2"/>
+    <text x="380" y="237.1" fill="#405368" font-size="15">두 이동 모두 병합을 허용하고 윈도우, 장치, 버튼 및 보조 키 상태가 같아야 한다.</text>
+  </g>
+</svg>

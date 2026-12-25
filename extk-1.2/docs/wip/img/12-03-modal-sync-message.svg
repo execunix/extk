@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="452" viewBox="0 0 920 452" role="img" aria-labelledby="title desc" lang="ko">
+  <title id="title">동기 exec()와 메시지 방식 완료의 실행 순서</title>
+  <desc id="desc">동기 방식은 호출자의 프레임이 복귀까지 남고 안쪽 루프가 이벤트를 처리합니다. 메시지 방식은 열기 함수가 바로 복귀하고 확인 버튼이 완료 메시지를 게시하면 메인 루프가 그 메시지를 꺼내 결과를 반영합니다.</desc>
+  <defs>
+    <style>
+      text {font-family:'Noto Sans CJK KR','Malgun Gothic',sans-serif;fill:#142F47;font-size:14.4px}
+      .head {font-size:21.6px;font-weight:700}
+      .name {font-size:16.8px;font-weight:700}
+      .bold {font-weight:700}
+      .blue {fill:#1559A0}
+      .teal {fill:#04685D}
+      .warn {fill:#A3480A}
+      .note {fill:#435E73}
+    </style>
+    <marker id="a" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#1559A0"/></marker>
+    <marker id="b" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#04685D"/></marker>
+  </defs>
+  <rect width="920" height="452" rx="14" fill="#F6F9FC"/>
+  <text x="30" y="44" class="head">응답 후 코드는 언제, 어느 프레임에서 실행될까?</text>
+  <text x="30" y="86" class="name blue">A. 동기 exec() · 권장 기본</text>
+  <rect x="24" y="100" width="160" height="64" rx="9" fill="#FFF" stroke="#B9CEE6"/>
+  <rect x="24" y="100" width="160" height="6" rx="3" fill="#E1EDFC"/>
+  <text x="104" y="129" class="bold" text-anchor="middle">① 메뉴 선택</text>
+  <text x="104" y="151" class="note" text-anchor="middle">showUserList()</text>
+  <path d="M185 132H200" stroke="#1559A0" stroke-width="2" marker-end="url(#a)"/>
+  <rect x="202" y="100" width="160" height="64" rx="9" fill="#FFF" stroke="#B9CEE6"/>
+  <rect x="202" y="100" width="160" height="6" rx="3" fill="#E1EDFC"/>
+  <text x="282" y="129" class="bold" text-anchor="middle">② 대화상자 열기</text>
+  <text x="282" y="151" class="note" text-anchor="middle">askModal() → exec()</text>
+  <path d="M363 132H378" stroke="#1559A0" stroke-width="2" marker-end="url(#a)"/>
+  <rect x="380" y="100" width="160" height="64" rx="9" fill="#FFF" stroke="#B9CEE6"/>
+  <rect x="380" y="100" width="160" height="6" rx="3" fill="#E1EDFC"/>
+  <text x="460" y="129" class="bold" text-anchor="middle">③ 안쪽 루프</text>
+  <text x="460" y="151" class="note" text-anchor="middle">입력·타이머·I/O</text>
+  <path d="M541 132H556" stroke="#1559A0" stroke-width="2" marker-end="url(#a)"/>
+  <rect x="558" y="100" width="160" height="64" rx="9" fill="#FFF" stroke="#B9CEE6"/>
+  <rect x="558" y="100" width="160" height="6" rx="3" fill="#E1EDFC"/>
+  <text x="638" y="129" class="bold" text-anchor="middle">④ 확인 버튼</text>
+  <text x="638" y="151" class="note" text-anchor="middle">ExModalUnblock()</text>
+  <path d="M719 132H734" stroke="#1559A0" stroke-width="2" marker-end="url(#a)"/>
+  <rect x="736" y="100" width="160" height="64" rx="9" fill="#FFF" stroke="#B9CEE6"/>
+  <rect x="736" y="100" width="160" height="6" rx="3" fill="#E1EDFC"/>
+  <text x="816" y="129" class="bold" text-anchor="middle">⑤ exec() 복귀</text>
+  <text x="816" y="151" class="note" text-anchor="middle">다음 줄에서 저장</text>
+  <path d="M208 174V182H890V174" fill="none" stroke="#1559A0"/>
+  <text x="549" y="204" class="blue" text-anchor="middle">showUserList()의 프레임이 ⑤까지 남고, 그동안 안쪽 루프가 이벤트를 처리</text>
+  <text x="30" y="266" class="name teal">B. 메시지 방식 완료 · 기다리지 않는 대화상자</text>
+  <rect x="24" y="280" width="160" height="64" rx="9" fill="#FFF" stroke="#A7D5CE"/>
+  <rect x="24" y="280" width="160" height="6" rx="3" fill="#DCF2ED"/>
+  <text x="104" y="309" class="bold" text-anchor="middle">① 메뉴 선택</text>
+  <text x="104" y="331" class="note" text-anchor="middle">showUserList()</text>
+  <path d="M185 312H200" stroke="#04685D" stroke-width="2" marker-end="url(#b)"/>
+  <rect x="202" y="280" width="160" height="64" rx="9" fill="#FFF" stroke="#A7D5CE"/>
+  <rect x="202" y="280" width="160" height="6" rx="3" fill="#DCF2ED"/>
+  <text x="282" y="309" class="bold" text-anchor="middle">② 대화상자 열기</text>
+  <text x="282" y="331" class="note" text-anchor="middle">open(…, id) 복귀</text>
+  <path d="M363 312H378" stroke="#04685D" stroke-width="2" marker-end="url(#b)"/>
+  <rect x="380" y="280" width="160" height="64" rx="9" fill="#FFF" stroke="#A7D5CE"/>
+  <rect x="380" y="280" width="160" height="6" rx="3" fill="#DCF2ED"/>
+  <text x="460" y="309" class="bold" text-anchor="middle">③ 메인 루프</text>
+  <text x="460" y="331" class="note" text-anchor="middle">입력·타이머·I/O</text>
+  <path d="M541 312H556" stroke="#04685D" stroke-width="2" marker-end="url(#b)"/>
+  <rect x="558" y="280" width="160" height="64" rx="9" fill="#FFF" stroke="#A7D5CE"/>
+  <rect x="558" y="280" width="160" height="6" rx="3" fill="#DCF2ED"/>
+  <text x="638" y="309" class="bold" text-anchor="middle">④ 확인 버튼</text>
+  <text x="638" y="331" class="note" text-anchor="middle">완료 메시지 게시</text>
+  <path d="M719 312H734" stroke="#04685D" stroke-width="2" marker-end="url(#b)"/>
+  <rect x="736" y="280" width="160" height="64" rx="9" fill="#FFF" stroke="#A7D5CE"/>
+  <rect x="736" y="280" width="160" height="6" rx="3" fill="#DCF2ED"/>
+  <text x="816" y="309" class="bold" text-anchor="middle">⑤ 메시지 처리</text>
+  <text x="816" y="331" class="note" text-anchor="middle">onDialogDone()</text>
+  <path d="M30 354V362H356V354" fill="none" stroke="#04685D"/>
+  <text x="193" y="384" class="teal" text-anchor="middle">호출 함수는 ②에서 끝남</text>
+  <path d="M564 354V362H890V354" fill="none" stroke="#04685D"/>
+  <text x="727" y="384" class="teal" text-anchor="middle">ExMsg FIFO로 전달</text>
+  <path d="M24 400H896" stroke="#DDE6EF"/>
+  <text x="30" y="428" class="note">두 방식 모두 같은 Main Watch 스레드에서 실행됩니다. B의 ②와 ⑤는 메인 루프의 서로 다른 반복에서 실행됩니다.</text>
+</svg>

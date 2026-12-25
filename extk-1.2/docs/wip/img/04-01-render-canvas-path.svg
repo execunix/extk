@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="430" viewBox="0 0 920 430" role="img" aria-labelledby="title desc" lang="ko">
+  <title id="title">한 장면을 직접 그릴 때와 전용 캔버스로 합성할 때의 차이</title>
+  <desc id="desc">왼쪽은 ExWindow에 패널과 자식, 앞쪽 덮개를 그립니다. 오른쪽은 패널과 자식을 별도 캔버스에 그리고 덮개에 가려지지 않은 부분을 윈도우에 합성합니다. 두 윈도우에 보이는 색은 같습니다.</desc>
+  <defs>
+    <style>
+      text{font-family:"Noto Sans CJK KR","Malgun Gothic",sans-serif;fill:#162e44;font-size:15px}
+      .title{font-weight:700;font-size:22px}.head{font-weight:700;font-size:17px}
+      .note{fill:#435e72;font-size:14px}.code{font-family:"DejaVu Sans Mono",monospace;font-size:14px}
+      .frame{fill:#fff;stroke:#cbdce6}.badge{font-size:14px;font-weight:700;fill:#fff}
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#37607d"/>
+    </marker>
+    <g id="panel">
+      <rect width="120" height="90" fill="#188269"/>
+      <rect x="12" y="12" width="36" height="36" fill="#4874e2"/>
+    </g>
+    <g id="window">
+      <rect width="204" height="138" fill="#172a40"/>
+      <use href="#panel" x="6" y="6"/>
+      <rect x="66" y="36" width="120" height="90" fill="#ce5038"/>
+    </g>
+  </defs>
+  <rect width="920" height="430" rx="18" fill="#f1f6fa"/>
+  <text x="28" y="40" class="title">같은 픽셀, 다른 그리기 순서</text>
+  <g transform="translate(481 22)">
+    <circle cx="0" cy="10" r="7" fill="#172a40"/><text x="14" y="15">윈도우 배경</text>
+    <circle cx="120" cy="10" r="7" fill="#188269"/><text x="134" y="15">pane</text>
+    <circle cx="206" cy="10" r="7" fill="#4874e2"/><text x="220" y="15">child</text>
+    <circle cx="292" cy="10" r="7" fill="#ce5038"/><text x="306" y="15">cover</text>
+  </g>
+  <rect x="24" y="64" width="350" height="308" rx="13" class="frame"/>
+  <rect x="390" y="64" width="506" height="308" rx="13" class="frame"/>
+  <g transform="translate(45 84)">
+    <rect width="30" height="26" rx="6" fill="#345674"/><text x="15" y="18" text-anchor="middle" class="badge">A</text>
+    <text x="43" y="19" class="head">윈도우 캔버스에 직접 그리기</text>
+  </g>
+  <g transform="translate(411 84)">
+    <rect width="30" height="26" rx="6" fill="#116650"/><text x="15" y="18" text-anchor="middle" class="badge">B</text>
+    <text x="43" y="19" class="head">패널의 전용 캔버스를 ExWindow에 합성</text>
+  </g>
+  <use href="#window" x="97" y="137"/>
+  <use href="#panel" x="434" y="161"/>
+  <path d="M565 206H631" stroke="#37607d" stroke-width="2.2" marker-end="url(#arrow)"/>
+  <text x="596" y="192" text-anchor="middle" class="note">합성</text>
+  <use href="#window" x="645" y="137"/>
+  <g text-anchor="middle">
+    <text x="199" y="301" class="code">window.canvas</text>
+    <text x="494" y="278" class="code">pane.canvas</text>
+    <text x="747" y="301" class="code">window.canvas</text>
+    <text x="199" y="341">ExWindow에서 가려진 부분을 제외합니다.</text>
+    <text x="643" y="341">패널의 픽셀이 유효하면 다음 합성에도 재사용합니다.</text>
+    <text x="460" y="405" class="note">64 × 40 ExWindow의 왼쪽 위 34 × 23 영역을 확대했습니다. 색은 위젯을 구별하기 위한 도식용 색상입니다.</text>
+  </g>
+</svg>

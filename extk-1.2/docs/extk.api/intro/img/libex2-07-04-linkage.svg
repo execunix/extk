@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="572" viewBox="0 0 920 572" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">실행 파일과 함께 배포할 라이브러리</title>
+  <desc id="desc">appdemo에서 LINK_LIBEX2_AR=y는 정적 아카이브에서 필요한 코드를 실행 파일에 넣습니다. n은 공유 라이브러리 이름을 기록하므로 실행할 때 로더가 .so를 찾아야 합니다.</desc>
+  <defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+    <rect x="1" y="1" width="918" height="570" rx="15" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+    <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+    <text x="82" y="51" text-anchor="middle" font-size="14.4" font-weight="700" fill="#FFFFFF">07 · 04</text>
+    <text x="144" y="53" text-anchor="start" font-size="21.6" font-weight="700" fill="#172E48">실행 파일과 함께 배포할 라이브러리</text>
+    <path d="M38 88H882 M38 505H882" fill="none" stroke="#D6E2EB" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/>
+    <text x="237" y="130" text-anchor="middle" font-size="16.8" font-weight="700" fill="#174998">LINK_LIBEX2_AR=y</text>
+    <rect x="40" y="153" width="394" height="69" rx="9" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+    <text x="237.0" y="180.5" text-anchor="middle" font-size="16.8" font-weight="700" fill="#174998">libex2_x11_x64.a</text>
+    <text x="237.0" y="206.5" text-anchor="middle" font-size="14.4" font-weight="400" fill="#172E48">정적 코어  ·  기본값</text>
+    <path d="M237 225V273" fill="none" stroke="#647B92" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" marker-end="url(#arrow)"/>
+    <text x="253" y="254" text-anchor="start" font-size="14.4" font-weight="400" fill="#445B72">링크</text>
+    <rect x="40" y="277" width="394" height="74" rx="9" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+    <text x="237.0" y="307.0" text-anchor="middle" font-size="16.8" font-weight="700" fill="#174998">appdemo_x11_x64_a.bin</text>
+    <text x="237.0" y="333.0" text-anchor="middle" font-size="14.4" font-weight="400" fill="#172E48">필요한 오브젝트를 포함</text>
+    <path d="M237 354V392" fill="none" stroke="#647B92" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" marker-end="url(#arrow)"/>
+    <rect x="40" y="396" width="394" height="78" rx="9" fill="#F4F7FA" stroke="#CBDAE6" stroke-width="1.5"/>
+    <text x="237" y="427" text-anchor="middle" font-size="16.8" font-weight="700" fill="#172E48">실행 환경</text>
+    <text x="237" y="453" text-anchor="middle" font-size="14.4" font-weight="400" fill="#172E48">실행 시 별도 libex2 파일이 필요 없습니다.</text>
+    <text x="683" y="130" text-anchor="middle" font-size="16.8" font-weight="700" fill="#006553">LINK_LIBEX2_AR=n</text>
+    <rect x="486" y="153" width="394" height="69" rx="9" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+    <text x="683.0" y="180.5" text-anchor="middle" font-size="16.8" font-weight="700" fill="#006553">libex2_x11_x64.so</text>
+    <text x="683.0" y="206.5" text-anchor="middle" font-size="14.4" font-weight="400" fill="#172E48">공유 코어</text>
+    <path d="M683 225V273" fill="none" stroke="#647B92" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" marker-end="url(#arrow)"/>
+    <text x="699" y="254" text-anchor="start" font-size="14.4" font-weight="400" fill="#445B72">링크</text>
+    <rect x="486" y="277" width="394" height="74" rx="9" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+    <text x="683.0" y="307.0" text-anchor="middle" font-size="16.8" font-weight="700" fill="#006553">appdemo_x11_x64.bin</text>
+    <text x="683.0" y="333.0" text-anchor="middle" font-size="14.4" font-weight="400" fill="#172E48">공유 라이브러리 이름을 기록</text>
+    <path d="M683 354V392" fill="none" stroke="#647B92" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" marker-end="url(#arrow)"/>
+    <rect x="486" y="396" width="394" height="78" rx="9" fill="#F4F7FA" stroke="#CBDAE6" stroke-width="1.5"/>
+    <text x="683" y="427" text-anchor="middle" font-size="16.8" font-weight="700" fill="#172E48">실행 환경</text>
+    <text x="683" y="453" text-anchor="middle" font-size="14.4" font-weight="400" fill="#172E48">실행 시 동적 로더가 .so를 찾아야 합니다.</text>
+    <text x="460" y="545" text-anchor="middle" font-size="15.2" font-weight="400" fill="#445B72">두 방식 모두 실행할 때 시스템 공유 라이브러리와 appdemo의 글꼴·이미지 리소스가 필요합니다.</text>
+  </g>
+</svg>

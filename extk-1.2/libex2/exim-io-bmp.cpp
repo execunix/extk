@@ -16,7 +16,10 @@ bool ExImage::loadBmp(HANDLE hFile, const char* fname, bool query)
     BITMAPINFOHEADER bi;
     //RGBQUAD* cm; // colormap
     DWORD dwRead;
-    uint8* src_buf = NULL;
+    uint8* src_buf = nullptr;
+    uint8* dst_ptr = nullptr;
+    DWORD src_bpl;
+    int32 src_height, dst_offbpl, x_delta, y_count;
 
     memset(&bf, 0, sizeof(bf));
     memset(&bi, 0, sizeof(bi));
@@ -45,15 +48,13 @@ bool ExImage::loadBmp(HANDLE hFile, const char* fname, bool query)
 
     SetFilePointer(hFile, bf.bfOffBits, NULL, FILE_BEGIN);
 
-    int32 src_bpl = BMP_BPL(bi.biWidth, bi.biBitCount);
-    int32 src_width = bi.biWidth;
-    int32 src_height = bi.biHeight;
-    //int32 src_offbpl = src_bpl;
+    src_bpl = BMP_BPL(bi.biWidth, bi.biBitCount);
+    src_height = bi.biHeight;
     src_buf = new uint8[src_bpl];
     if (src_buf == NULL)
         goto bmp_cleanup;
-    uint8* dst_ptr = this->bits;
-    int32 dst_offbpl = this->bpl;
+    dst_ptr = this->bits;
+    dst_offbpl = this->bpl;
     // If biHeight is positive, the bitmap is a bottom-up DIB and its origin is the lower left corner.
     // If biHeight is negative, the bitmap is a top-down DIB and its origin is the upper left corner.
     if (src_height > 0) {
@@ -62,8 +63,8 @@ bool ExImage::loadBmp(HANDLE hFile, const char* fname, bool query)
     } else {
         src_height = -src_height;
     }
-    int32 x_delta = src_width * this->bpp / 8;
-    int32 y_count = src_height;
+    x_delta = bi.biWidth * this->bpp / 8;
+    y_count = src_height;
 
     if (bi.biBitCount == 16) {
         for (; y_count > 0; y_count--) {

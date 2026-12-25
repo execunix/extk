@@ -1,10 +1,10 @@
-//
-// Copyright (C) 2020 C.H Park <execunix@gmail.com>
-// SPDX-License-Identifier:     GPL-2.0+
-//
+/*
+ * Copyright (C) 2007 C.H Park <execunix@gmail.com>
+ * SPDX-License-Identifier:     GPL-2.0+
+ */
 
-#ifndef _res_h_
-#define _res_h_
+#ifndef __res_h__
+#define __res_h__
 
 #include <ex.h>
 
@@ -55,4 +55,4 @@ bool finiRes() noexcept;
 
 extern Res res;
 
-#endif // _res_h_
+#endif//__res_h__

@@ -1,0 +1,92 @@
+# ExRender API
+
+[API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExRender.md)
+
+Compute the window's occluded and damaged regions and draw to the canvas.
+
+[libex2/exrender.h](../../../../libex2/exrender.h) · [libex2/exrender.cpp](../../../../libex2/exrender.cpp)
+
+[`render`](#render)
+
+## render
+
+Determine the final update region for the widget tree and draw it to the canvas.
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+static void render(ExCanvas* canvas, ExWidget* widget);
+
+static void render(ExCanvas* canvas, ExWidget* widget, ExRegion* painted);
+```
+
+**Arguments**
+
+- `canvas` — Valid destination canvas.
+- `widget` — Valid root widget at which drawing begins.
+- `painted` — Separate object to receive the final update region. It must be distinct from `canvas->update`. Pass `nullptr` to skip the copy.
+
+**Library**
+
+`libex2`
+
+**Description**
+
+When geometry or stacking changes set `Ex_Rebuild`, the renderer recomputes occlusion from front to back. It draws from back to front, clipping each widget to the intersection of its visible region and the update region. It clips updates to the window bounds and copies the final region to `painted` before drawing consumes the update list. It skips drawing if the region is empty.
+
+For a private canvas (`Ex_HasOwnGC`), the renderer draws the owner's background and children first. The copy to the parent includes the pixels drawn by opaque children. A move can reuse the existing image if the content is unchanged and no new pixels become visible. The compatibility entry point `render4MT()` uses the same GUI thread path. Use [EtSurface](EtSurface.md) to receive frames from a worker.
+
+**Returns**
+
+None.
+
+**Classification**
+
+Widgets and display. Call from the GUI thread.
+
+**See also**
+
+[`ExWindow::render`](ExWindow.md#render) · [`ExWindow::flush`](ExWindow.md#flush) · [`ExWidget::damage`](ExWidget.md#damage) · [Examples](#examples)
+
+## Examples
+
+![Moving an 8 × 6 widget updates its old and new positions. The following frame has no changes.](img/ExRender.svg)
+
+Render the first frame to an in-memory canvas, then move an 8 × 6 widget. Print the rectangles updated in the second frame and render again without changing the tree.
+
+```cpp
+#include <ex.h>
+#include <cstdio>
+
+int main() {
+    ExWindow window;
+    window.init("preview", 800, 480);
+    window.canvas = new ExCanvas;
+    if (!window.canvas->init(800, 480)) return 1;
+
+    ExWidget marker;
+    const ExRect start(10, 20, 8, 6);
+    marker.init(&window, "marker", &start);
+    ExRegion painted;
+    ExRender::render(window.canvas, &window, &painted);
+
+    marker.setPos(ExPoint(300, 400));
+    ExRender::render(window.canvas, &window, &painted);
+    for (int32 i = 0; i < painted.n_boxes; ++i) {
+        const ExBox& box = painted.boxes[i];
+        std::printf("[%d, %d) x [%d, %d)\n", box.l, box.r, box.t, box.b);
+    }
+
+    ExRender::render(window.canvas, &window, &painted);
+    std::printf("next=%d\n", painted.n_boxes);
+    window.destroy();
+}
+```
+
+The output includes both the old position `[10, 18) x [20, 26)` and the new position `[300, 308) x [400, 406)`. Each interval excludes its upper bound. The next frame has no changes and prints `next=0`.
+
+The renderer clears `canvas->update` as it draws. Read the region to copy to the display from the separate `painted` object.
+
+[Build and run this example](README.md#run-standalone-examples) · [render.cpp](../../../../libextk/tests/render.cpp) · [Back to top](#exrender-api) · [API index](README.md)

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="237" viewBox="0 0 760 237" role="img" aria-labelledby="title desc">
+  <title id="title">Reusing a canceled release message</title>
+  <desc id="desc">set() preserves the cancellation flag and point. Calling clear() first resets both.</desc>
+  <g font-family="Arial, Liberation Sans, Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif" text-anchor="middle">
+    <rect x="1" y="1" width="758" height="235" rx="13" fill="#fff" stroke="#d0dce5" stroke-width="1.4"/>
+    <text x="24" y="33.1" fill="#19324a" font-size="18" font-weight="bold" text-anchor="start">Reusing a canceled release message</text>
+    <text x="736" y="31.8" fill="#405368" font-size="14" font-weight="bold" text-anchor="end">ExMsg</text>
+    <path d="M 24 49 L 736 49" stroke="#d0dce5" stroke-width="1.5"/>
+    <rect x="30" y="98" width="218" height="67" rx="6" fill="#e4f1fc" stroke="#4d89ba" stroke-width="1.4"/>
+    <text x="139.0" y="125.9" fill="#144f82" font-size="16" font-weight="bold">WM_LBUTTONUP</text>
+    <text x="139.0" y="149.3" fill="#144f82" font-size="14">Ex_PtrCancelled  ·  (12, 8)</text>
+    <path d="M 248 131 L 289 131" stroke="#4d89ba" stroke-width="2.2"/>
+    <path d="M 289 131 L 289 92" stroke="#cb8333" stroke-width="2.2"/>
+    <path d="M 289 92 L 484 92" stroke="#cb8333" stroke-width="2.2"/>
+    <path d="M 491 92 l -10 -5.5 v 11 Z" fill="#cb8333"/>
+    <text x="390" y="81.1" fill="#954a08" font-size="15" font-weight="bold">set()</text>
+    <rect x="496" y="65" width="232" height="54" rx="6" fill="#fff2dc" stroke="#cb8333" stroke-width="1.4"/>
+    <text x="612.0" y="97.4" fill="#954a08" font-size="16" font-weight="bold">cancelled = 1     x = 12</text>
+    <path d="M 289 131 L 289 167" stroke="#339481" stroke-width="2.2"/>
+    <path d="M 289 167 L 484 167" stroke="#339481" stroke-width="2.2"/>
+    <path d="M 491 167 l -10 -5.5 v 11 Z" fill="#339481"/>
+    <text x="390" y="156.1" fill="#075e54" font-size="15" font-weight="bold">clear()  →  set()</text>
+    <rect x="496" y="140" width="232" height="54" rx="6" fill="#dcf5f0" stroke="#339481" stroke-width="1.4"/>
+    <text x="612.0" y="172.4" fill="#075e54" font-size="16" font-weight="bold">cancelled = 0     x = 0</text>
+    <text x="380" y="218.1" fill="#405368" font-size="15">Assign a fresh pt value before sending the next input event.</text>
+  </g>
+</svg>

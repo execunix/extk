@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="247" viewBox="0 0 760 247" role="img" aria-labelledby="title desc">
+  <title id="title">Posting progress to the GUI thread</title>
+  <desc id="desc">The worker posts progress 25. The GUI handles the message only if the window is still alive.</desc>
+  <g font-family="Arial, Liberation Sans, Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif" text-anchor="middle">
+    <rect x="1" y="1" width="758" height="245" rx="13" fill="#fff" stroke="#d0dce5" stroke-width="1.4"/>
+    <text x="24" y="33.1" fill="#19324a" font-size="18" font-weight="bold" text-anchor="start">Posting progress to the GUI thread</text>
+    <text x="736" y="31.8" fill="#405368" font-size="14" font-weight="bold" text-anchor="end">Global</text>
+    <path d="M 24 49 L 736 49" stroke="#d0dce5" stroke-width="1.5"/>
+    <text x="125" y="83.1" fill="#144f82" font-size="15" font-weight="bold">Worker thread</text>
+    <rect x="22" y="99" width="206" height="69" rx="6" fill="#e4f1fc" stroke="#4d89ba" stroke-width="1.4"/>
+    <text x="125.0" y="127.9" fill="#144f82" font-size="16" font-weight="bold">target.post(25)</text>
+    <text x="125.0" y="151.3" fill="#144f82" font-size="14">ExPostMessage()</text>
+    <text x="380" y="83.1" fill="#405368" font-size="15" font-weight="bold">GUI queue</text>
+    <rect x="277" y="99" width="206" height="69" rx="6" fill="#f1f5f9" stroke="#9bafc1" stroke-width="1.4"/>
+    <text x="380.0" y="127.9" fill="#405368" font-size="16" font-weight="bold">WM_COMMAND</text>
+    <text x="380.0" y="151.3" fill="#405368" font-size="14">1001  ·  25</text>
+    <text x="635" y="83.1" fill="#075e54" font-size="15" font-weight="bold">GUI thread</text>
+    <rect x="532" y="99" width="206" height="69" rx="6" fill="#dcf5f0" stroke="#339481" stroke-width="1.4"/>
+    <text x="635.0" y="127.9" fill="#075e54" font-size="16" font-weight="bold">progress=25%</text>
+    <text x="635.0" y="151.3" fill="#075e54" font-size="14">damage()</text>
+    <path d="M 234 133 L 264 133" stroke="#4d89ba" stroke-width="2.2"/>
+    <path d="M 271 133 l -10 -5.5 v 11 Z" fill="#4d89ba"/>
+    <path d="M 489 133 L 519 133" stroke="#339481" stroke-width="2.2"/>
+    <path d="M 526 133 l -10 -5.5 v 11 Z" fill="#339481"/>
+    <path d="M 380 168 L 380 193" stroke="#cb8333" stroke-width="1.5" stroke-dasharray="5 5"/>
+    <rect x="155" y="193" width="450" height="36" rx="6" fill="#fff2dc" stroke="#cb8333" stroke-width="1.4"/>
+    <text x="380" y="216.1" fill="#954a08" font-size="15" font-weight="bold">Lifetime expires before delivery → skip the message</text>
+  </g>
+</svg>

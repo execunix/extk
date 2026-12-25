@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="307" viewBox="0 0 760 307" role="img" aria-labelledby="title desc">
+  <title id="title">Clockwise rotation and touch coordinates</title>
+  <desc id="desc">A clockwise quarter turn maps the top left logical pixel to the top right panel pixel (799, 0).</desc>
+  <g font-family="Arial, Liberation Sans, Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif" text-anchor="middle">
+    <rect x="1" y="1" width="758" height="305" rx="13" fill="#fff" stroke="#d0dce5" stroke-width="1.4"/>
+    <text x="24" y="33.1" fill="#19324a" font-size="18" font-weight="bold" text-anchor="start">Clockwise rotation and touch coordinates</text>
+    <text x="736" y="31.8" fill="#405368" font-size="14" font-weight="bold" text-anchor="end">ExScreenTransform</text>
+    <path d="M 24 49 L 736 49" stroke="#d0dce5" stroke-width="1.5"/>
+    <rect x="101" y="85" width="108" height="180" rx="2" fill="#e4f1fc" stroke="#4d89ba" stroke-width="1.4"/>
+    <rect x="493" y="121" width="180" height="108" rx="2" fill="#dcf5f0" stroke="#339481" stroke-width="1.4"/>
+    <text x="155" y="72.4" fill="#144f82" font-size="16" font-weight="bold">Logical screen</text>
+    <text x="583" y="103.4" fill="#075e54" font-size="16" font-weight="bold">Physical panel</text>
+    <text x="155" y="182.4" fill="#144f82" font-size="16" font-weight="bold">480 × 800</text>
+    <text x="583" y="182.4" fill="#075e54" font-size="16" font-weight="bold">800 × 480</text>
+    <path d="M 101 85 L 130 85" stroke="#4d89ba" stroke-width="4"/>
+    <path d="M 101 85 L 101 127" stroke="#4d89ba" stroke-width="4"/>
+    <circle cx="101" cy="85" r="7" fill="#954a08" stroke="#fff" stroke-width="1.6"/>
+    <path d="M 673 121 L 631 121" stroke="#339481" stroke-width="4"/>
+    <path d="M 673 121 L 673 150" stroke="#339481" stroke-width="4"/>
+    <circle cx="673" cy="121" r="7" fill="#954a08" stroke="#fff" stroke-width="1.6"/>
+    <text x="92" y="107.8" fill="#954a08" font-size="14" font-weight="bold" text-anchor="end">(0, 0)</text>
+    <text x="681" y="143.8" fill="#954a08" font-size="14" font-weight="bold" text-anchor="start">(799, 0)</text>
+    <path d="M 246 146 L 451 146" stroke="#4d89ba" stroke-width="2.2"/>
+    <path d="M 458 146 l -10 -5.5 v 11 Z" fill="#4d89ba"/>
+    <path d="M 458 204 L 253 204" stroke="#339481" stroke-width="2.2"/>
+    <path d="M 246 204 l 10 -5.5 v 11 Z" fill="#339481"/>
+    <text x="352" y="133.1" fill="#144f82" font-size="15" font-weight="bold">toPhysical()  ·  90°</text>
+    <text x="352" y="228.1" fill="#075e54" font-size="15" font-weight="bold">toLogical()</text>
+    <text x="380" y="288.1" fill="#405368" font-size="15">Pixel columns run from 0 to 799. The outer right edge is at x = 800.</text>
+  </g>
+</svg>

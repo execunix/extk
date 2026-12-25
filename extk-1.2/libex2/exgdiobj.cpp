@@ -39,7 +39,7 @@ ExGdiBmp::Create(int32 w, int32 h, int32 bpp, const void* lpvBits)
         *(unsigned int32*)&bmi.bmiColors[3] = 0xFF000000;
     }
 #endif
-    hbmp = CreateDIBSection(NULL, &bmi, DIB_RGB_COLORS, (void**)&bits, NULL, NULL);
+    hbmp = CreateDIBSection(NULL, &bmi, DIB_RGB_COLORS, (void**)&bits, nullptr, 0U);
     if (hbmp == NULL) {
         exerror("%s - CreateDIBSection fail.\n", _func_);
         return -1;
@@ -353,7 +353,7 @@ ExMemDC::Create(int32 w, int32 h, int32 planes, int32 bpp, DWORD biCompression)
     bmi.bmiHeader.biSizeImage = 0;
     if (Attach(CreateCompatibleDC(NULL)))
         return -1;
-    hbmMem = CreateDIBSection(NULL, &bmi, DIB_RGB_COLORS, (void**)&bits, NULL, NULL);
+    hbmMem = CreateDIBSection(NULL, &bmi, DIB_RGB_COLORS, (void**)&bits, nullptr, 0U);
     if (hbmMem == NULL) {
         Destroy();
         return 1;

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="247" viewBox="0 0 760 247" role="img" aria-labelledby="title desc">
+  <title id="title">여러 리스너의 수명 관리</title>
+  <desc id="desc">first와 second가 같은 토큰을 사용한다. invalidate() 후에는 어느 쪽도 onLayout()을 호출하지 않는다.</desc>
+  <g font-family="Arial, Liberation Sans, Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif" text-anchor="middle">
+    <rect x="1" y="1" width="758" height="245" rx="13" fill="#fff" stroke="#d0dce5" stroke-width="1.4"/>
+    <text x="24" y="33.1" fill="#19324a" font-size="18" font-weight="bold" text-anchor="start">여러 리스너의 수명 관리</text>
+    <text x="736" y="31.8" fill="#405368" font-size="14" font-weight="bold" text-anchor="end">ExLife</text>
+    <path d="M 24 49 L 736 49" stroke="#d0dce5" stroke-width="1.5"/>
+    <rect x="34" y="68" width="143" height="50" rx="6" fill="#e4f1fc" stroke="#4d89ba" stroke-width="1.4"/>
+    <text x="105.5" y="98.4" fill="#144f82" font-size="16" font-weight="bold">first</text>
+    <path d="M 184 93 L 242 93" stroke="#4d89ba" stroke-width="2.2"/>
+    <path d="M 249 93 l -10 -5.5 v 11 Z" fill="#4d89ba"/>
+    <rect x="34" y="138" width="143" height="50" rx="6" fill="#e4f1fc" stroke="#4d89ba" stroke-width="1.4"/>
+    <text x="105.5" y="168.4" fill="#144f82" font-size="16" font-weight="bold">second</text>
+    <path d="M 184 163 L 242 163" stroke="#4d89ba" stroke-width="2.2"/>
+    <path d="M 249 163 l -10 -5.5 v 11 Z" fill="#4d89ba"/>
+    <rect x="253" y="68" width="219" height="120" rx="6" fill="#dcf5f0" stroke="#339481" stroke-width="1.4"/>
+    <text x="362" y="106.8" fill="#075e54" font-size="17" font-weight="bold">session.weak()</text>
+    <text x="362" y="131.8" fill="#075e54" font-size="14">공유 수명 토큰</text>
+    <text x="362" y="159.8" fill="#075e54" font-size="14">Ex_CbLayout</text>
+    <path d="M 482 128 L 544 128" stroke="#339481" stroke-width="2.2"/>
+    <path d="M 551 128 l -10 -5.5 v 11 Z" fill="#339481"/>
+    <rect x="557" y="93" width="169" height="70" rx="6" fill="#dcf5f0" stroke="#339481" stroke-width="1.4"/>
+    <text x="641.5" y="122.4" fill="#075e54" font-size="16" font-weight="bold">onLayout()</text>
+    <text x="641.5" y="145.8" fill="#075e54" font-size="14">changed = true</text>
+    <path d="M 24 203 L 736 203" stroke="#d0dce5" stroke-width="1.5"/>
+    <text x="380" y="228.1" fill="#954a08" font-size="15">stopAll() → session.invalidate() → 두 리스너 모두 중단</text>
+  </g>
+</svg>

@@ -15,16 +15,34 @@
 # make RELEASE_BUILD=y -j$(nproc)
 # make CONF_X11=y -j$(nproc)
 
-SUBDIRS := libex2 appdemo
+SUBDIRS := libex2 libextk appdemo appdemo2
 
 #############################################################################
 # Targets start here
 
-all clean release install: $(SUBDIRS)
+# Keep the headless game opt-in on device builds.
+all clean release install: $(SUBDIRS) $(if $(filter y,$(CONF_X11)),apptetris)
 
-$(SUBDIRS):
-	$(MAKE) -C $@ $(MAKECMDGOALS)
+SUBGOALS := $(or $(filter all clean release install,$(MAKECMDGOALS)),all)
+
+$(SUBDIRS) apptetris:
+	$(MAKE) -C $@ $(SUBGOALS) $(if $(OUTDIR),OUTDIR="$(abspath $(OUTDIR))") $(if $(PKGDIR),PKGDIR="$(abspath $(PKGDIR))")
 
 appdemo: libex2
 
-.PHONY: all clean release install $(SUBDIRS)
+# Standalone app builds request just the selected static/shared pair.
+# Order recursive freshness checks in workspace builds.
+libextk: libex2
+ifneq ($(MAKECMDGOALS),appdemo2)
+appdemo2: libextk
+endif
+
+ifneq ($(MAKECMDGOALS),apptetris)
+apptetris: libextk
+endif
+
+# The editor is an optional host tool. Keep it out of device builds and installs.
+extkbldr:
+	$(MAKE) -C extkbldr $(if $(filter release,$(SUBGOALS)),release,all) $(if $(OUTDIR),OUTDIR="$(abspath $(OUTDIR))")
+
+.PHONY: all clean release install extkbldr apptetris $(SUBDIRS)

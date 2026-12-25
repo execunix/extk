@@ -1,0 +1,303 @@
+# extkbldr
+
+[App 색인](README.md) · [API 색인](../api/README.md) · [사용 예제](#examples) · [구현 따라가기](#구현-따라가기) · [English](../../en/app/extkbldr.md)
+
+XML 화면과 대화상자를 설계하고, 폴더를 검색해 UTF-8 소스 파일을 편집합니다. 문서를 검증하고 PNG 이미지와 C++ 코드를 생성할 수 있습니다.
+
+## 구현 따라가기
+
+| 코드 해설 | 주요 함수 |
+| --- | --- |
+| [01 · XML에서 첫 편집 화면까지](extkbldr-01.md) | `cmdEdit()` · `rebuildDesign()` |
+| [02 · 클릭 판정과 드래그 배치](extkbldr-02.md) | `hitTest()` · `canvasRelease()` |
+| [03 · 속성 검증과 실행 취소](extkbldr-03.md) | `setAttr()` · `commitOrRevert()` |
+| [04 · 텍스트 편집과 한글 검색](extkbldr-04.md) | `findLines()` · `goTo()` |
+| [05 · 프로젝트 링크와 모달 대화상자](extkbldr-05.md) | `bindLinks()` · `openDialog()` |
+| [06 · 코드 생성과 빌드 및 실행](extkbldr-06.md) | `generateProject()` · `pollProjectBuild()` |
+
+## Synopsis
+
+```text
+extkbldr [edit] [file] [--text] [--view files|search|widgets|settings|preview]
+         [--snapshot image.png] [--select id]
+         [--tab props|callbacks|resources] [--arm Widget]
+extkbldr check file.xml
+extkbldr render file.xml -o image.png [--outline] [--set id.prop=value]...
+extkbldr preview file.xml [--outline] [--set id.prop=value]...
+extkbldr gen file.xml [-o dir] [--name base] [--class Name]
+         [--no-stub] [--main] [--force]
+extkbldr build-run project.xml [-o dir] [--name base] [--class Name] [--build-only]
+extkbldr classes [--md]
+extkbldr --help
+```
+
+위의 `extkbldr`는 Linux x86-64 X11 개발 빌드에서 `./out/dbg/extkbldr_x11_x64_a.bin`을 뜻합니다.
+`file.xml`은 단일 `<Screen>` 또는 `<Project>` 문서입니다. `build-run`에는 프로젝트를 지정합니다.
+
+## Options
+
+| 명령 | 동작 |
+| --- | --- |
+| `edit` | 파일을 생략하면 새 화면으로 시작합니다. `.xml`과 `.XML`은 화면이나 프로젝트로 읽습니다. 새 XML 경로를 지정하면 처음 저장할 때 파일을 만듭니다. 다른 확장자는 기존 UTF-8 파일을 텍스트 탭에 엽니다. |
+| `check` | 화면 구조와 속성, 프로젝트의 모듈과 링크를 검사합니다. 파일과 줄 번호가 있는 진단을 표준 오류에, 검사 요약을 표준 출력에 씁니다. |
+| `render` | 단일 화면 또는 프로젝트의 시작 화면을 PNG로 저장합니다. `-o`가 필요합니다. |
+| `preview` | 화면을 별도 윈도우에 표시합니다. 단일 화면은 파일을 저장하면 다시 읽습니다. 프로젝트는 시작 화면과 대화상자 링크를 실행하며 자동으로 다시 읽지 않습니다. |
+| `gen` | C++ 코드를 생성합니다. `-o`를 생략하면 현재 작업 디렉터리에 씁니다. |
+| `build-run` | 프로젝트를 검증하고 코드를 생성한 뒤 `make`로 빌드해 별도 프로세스로 실행합니다. 기본 출력 경로는 프로젝트 XML이 있는 디렉터리 아래 `build/<이름>/`입니다. |
+| `classes` | 등록된 위젯의 속성과 이벤트를 출력합니다. `--md`는 같은 정보를 Markdown으로 출력합니다. |
+| `--help`, `-h`, `help` | 사용법을 출력하고 종료합니다. |
+
+| 옵션 | 적용 대상과 의미 |
+| --- | --- |
+| `--text` | `edit`에서 XML 원문을 텍스트 탭에 엽니다. 파일을 생략하면 새 텍스트 파일을 만듭니다. |
+| `--view` | `edit`를 시작할 때 [왼쪽 뷰](#description)를 지정합니다. 텍스트 파일에는 `files`나 `search`를 사용해주세요. `--arm`과 함께 쓸 때는 `widgets`를 지정해주세요. |
+| `--snapshot image.png` | 현재 뷰와 활성 탭을 포함한 편집기 전체를 PNG로 저장하고 종료합니다. |
+| `--select id`, `--tab tab`, `--arm Widget` | `edit`에서 선택할 위젯 ID, 속성(`props`)·콜백(`callbacks`)·리소스(`resources`) 탭, 배치할 위젯 종류를 지정합니다. `--arm ListView`는 ListView가 있는 페이지를 표시합니다. 루트 전용인 `--arm Screen`은 오류를 반환합니다. |
+| `--outline` | `render`, `preview`에서 위젯 경계를 표시합니다. |
+| `--set id.prop=value` | `render`, `preview`에서 지정한 위젯 속성을 실행 중에만 바꿉니다. 여러 번 지정할 수 있습니다. 프로젝트에서는 시작 모듈의 ID를 사용합니다. |
+| `-o path` | `render`에서는 PNG 파일명, `gen`과 `build-run`에서는 출력 디렉터리입니다. 두 코드 생성 명령은 필요한 디렉터리를 만듭니다. |
+| `--name base`, `--class Name` | `gen`, `build-run`에서 출력 파일의 기본 이름과 C++ 클래스 이름을 정합니다. |
+| `--no-stub` | 단일 화면 `gen`에서 사용자 핸들러용 헤더와 소스 생성을 생략합니다. |
+| `--main` | `gen`에서 실행 진입점과 Linux용 빌드 파일을 함께 만듭니다. |
+| `--force` | `gen`에서 기존 사용자 파일까지 덮어씁니다. 직접 작성한 핸들러나 진입점이 있으면 먼저 변경분을 보관합니다. |
+| `--build-only` | `build-run`에서 컴파일과 실행 파일 확인까지 마치고 종료합니다. X 서버가 없어도 사용할 수 있습니다. |
+
+## Description
+
+[편집기](../../../../extkbldr/src/workbench.cpp)는 VS Code의 다크 스타일을 사용합니다. 왼쪽 세로 도구 모음에서 아이콘을 선택하면 바로 옆에 그 뷰가 열립니다. 같은 아이콘을 다시 누르면 뷰가 접힙니다.
+위쪽에는 설계 탭과 텍스트 탭을 하나씩 열 수 있습니다. 각 탭의 문서와 실행 취소 기록은 따로 유지됩니다.
+메뉴 왼쪽과 윈도우 아이콘에는 빨강·초록·파랑·빨강 순서로 글자를 겹친 [ExTk 로고](../../../../extkbldr/src/editoricon.cpp)가 표시됩니다. X11 윈도우 제목에는 한글 파일명과 프로젝트 제목을 UTF-8로 전달합니다.
+
+| 도구 | `--view` 값 | 뷰의 기능 |
+| --- | --- | --- |
+| 파일 | `files` | 폴더를 클릭해 이동하거나 파일 이름을 클릭해 엽니다. `<Screen>`과 `<Project>` XML은 설계 탭에서, 나머지 UTF-8 파일은 텍스트 탭에서 편집합니다. |
+| 검색 | `search` | 현재 폴더와 하위 폴더에서 문자열을 찾습니다. [결과를 클릭](#텍스트-파일-열기와-검색)하면 텍스트 탭에서 그 줄과 열로 이동합니다. |
+| 위젯 | `widgets` | 팔레트에서 위젯을 골라 배치하거나 트리에서 기존 위젯을 선택합니다. |
+| 설정 | `settings` | 단일 화면 또는 프로젝트 제목과 현재 화면의 너비·높이를 편집합니다. 프로젝트에서는 모듈 목록에서 편집할 화면을 고를 수 있습니다. |
+| 미리보기 | `preview` | 테스트를 시작합니다. 화면 크기를 100%, 75%, 50%로 바꿔 앵커 배치를 확인합니다. |
+
+[위젯 갤러리](../../../../extkbldr/ui/widgets.xml)는 800 × 680 화면에 [표준 위젯 20종](../../../../extkbldr/WIDGETS.md)을 모두 보여 줍니다.
+루트 `Screen` 하나에 팔레트로 배치할 수 있는 19종을 담았습니다.
+왼쪽에서 위젯을 고른 뒤 캔버스를 드래그해주세요. 클릭만 하면 기본 크기로 배치합니다.
+오른쪽 패널에서 속성과 콜백 이름을 지정하면 앱에서 [EtDoc](../../../../libextk/etdoc.h)으로 저장한 문서를 읽거나 `gen`으로 코드를 생성할 수 있습니다.
+
+![위젯 갤러리의 확인 버튼 btnOk를 선택해 오른쪽 콜백 탭에서 onClick의 okClicked를 확인하는 편집기](img/extkbldr-editor.png)
+
+왼쪽 위젯 트리에서 `Button btnOk`를 선택하면 가운데 캔버스의 **확인** 버튼에 크기 조절 핸들이 나타납니다. 오른쪽 **콜백** 탭의 `onClick` 행에서 생성할 핸들러 이름 `okClicked`를 확인해주세요.
+
+### 갤러리 아래쪽의 세 위젯
+
+`Ctrl+T`로 테스트 모드에 들어가서 리스트뷰의 `Camera 03`을 선택해주세요. 상태 줄에 `viewFiles.onChange` 값 2와 `selectionChanged` 핸들러가 표시됩니다. [XML 위젯 계층도](../api/ClassHierarchy.md#libextk)에서 각 태그의 클래스도 확인할 수 있습니다.
+
+| 태그와 ID | 속성 및 사용법 |
+| --- | --- |
+| `ListView viewFiles` | `items`는 세로줄로 구분합니다. `selected="1"`은 두 번째 항목, `-1`은 선택 해제입니다. 사용자가 선택을 바꾸면 `onChange`로 0부터 시작하는 인덱스가 전달됩니다. [EtXmlListView](../../../../libextk/etxmllistview.h)의 `view()`로 내부 [EtListView](../api/EtListView.md)를 사용할 수 있습니다. |
+| `Surface previewSurface` | `placeholder`는 첫 프레임을 표시할 때까지 보이는 문구입니다. GUI에서 [EtXmlSurface](../../../../libextk/etxmlsurface.h)의 `producer()`로 핸들을 얻어주세요. 작업자는 `publish()`로 이미지를 채우고 GUI는 `present()`로 최신 프레임을 표시합니다. [프레임 전달 예제](../api/EtSurface.md#examples)를 참고해주세요. |
+| `Dialog sampleDialog` | `title`과 자식 위젯이 화면 안에 표시됩니다. 앱에서 [EtXmlDialog](../../../../libextk/etxmldialog.h)의 `open()`을 호출하면 모달로 동작합니다. `btnApply`의 `applyClicked`에 `accept()`를 연결하면 `onChange`의 `dialogFinished`에 1이 전달됩니다. `reject()`로 취소하면 0이 전달됩니다. |
+
+[카메라 선택 예제](../../../../extkbldr/README.md#카메라-선택-예제)는 이 세 위젯을 C++로 연결합니다.
+`<Project>` 안의 `<Dialog file="…">`는 별도 화면 파일을 참조하는 모듈입니다.
+[설정 프로젝트](../../../../extkbldr/ui/settings-project/settings-demo.xml)는 시작 모듈 `main`과 대화상자 모듈 `settings`를 연결합니다.
+`btnSettings`의 `onClick`으로 열고 `btnClose`의 `onClick`으로 닫습니다. 두 화면은 윈도우 하나를 공유하며, 대화상자가 열리면 그 안에서 키보드와 포인터 입력을 처리합니다.
+
+## Controls
+
+**보기** 메뉴에서 글자 크기를 조절할 수 있습니다. 설계 탭과 Linux 파일 대화상자에서는 빌더의 기준 글자 크기(10~16px)를, 텍스트 탭에서는 본문과 줄 번호의 크기(9~32px)를 조절합니다.
+두 설정은 편집기를 종료할 때까지 따로 유지됩니다. 캔버스에 배치한 위젯의 속성은 바뀌지 않습니다.
+
+| 입력 | 동작 |
+| --- | --- |
+| `Ctrl++`, `Ctrl+-` | 글자를 1px씩 키우거나 줄입니다. `Ctrl+=`으로도 키울 수 있습니다. 숫자패드의 `+`와 `-`도 지원합니다. |
+| `Ctrl+0` | 현재 조절하는 글자 크기를 기본값인 13px로 되돌립니다. |
+| `Ctrl+O` | 파일 열기 대화상자를 엽니다. 설계 탭의 경로를 직접 바꿨다면 그 파일을 엽니다. Linux에서는 `Ctrl+L`로 경로를 입력하고 `Enter`로 이동합니다. `Alt+↑`는 상위 폴더로 이동하고 `Esc`는 대화상자를 닫습니다. |
+| Linux 파일 대화상자에서 `Ctrl+U` | 현재 입력 중인 경로나 파일 이름을 지웁니다. 새 텍스트 파일을 저장할 때 기본 이름인 `untitled.txt`를 지우고 원하는 이름을 입력해주세요. |
+| `Ctrl+F` | 폴더 검색 뷰를 엽니다. 검색어를 입력한 뒤 `Enter` 또는 **검색**을 눌러주세요. |
+| 파일·검색 결과·모듈 목록에서 미저장 경고가 표시될 때 | `Esc`로 전환을 취소한 뒤 작업 중이던 탭을 저장해주세요. 변경을 버리고 선택한 항목을 열려면 `Enter`를 눌러주세요. |
+| `Ctrl+Shift+N`, `Ctrl+W` | 새 텍스트 파일을 만들거나 텍스트 탭을 닫습니다. |
+| `+ Screen`, `Ctrl+N` | 새 화면을 만듭니다. 저장하지 않은 변경을 버리려면 상태 줄의 안내에 따라 같은 명령을 한 번 더 실행해주세요. |
+| 텍스트 탭에서 드래그, `Shift`+방향키, `Ctrl+A` | 범위 또는 전체를 선택합니다. |
+| `Ctrl+X`, `Ctrl+C`, `Ctrl+V` | 편집기 내부 클립보드로 잘라내기, 복사, 붙여넣기를 합니다. |
+| 텍스트 탭에서 `Tab`, `Shift+Tab`, `Enter` | 들여쓰기를 늘리거나 줄입니다. 새 줄에는 앞줄의 들여쓰기를 적용합니다. |
+| 팔레트의 `<`, `>` 또는 마우스 휠 | 높이가 부족하면 페이지 단위로 표시합니다. 팔레트 위에서 휠을 위로 굴리면 이전 페이지, 아래로 굴리면 다음 페이지로 이동합니다. |
+| 설계 탭에서 `PageUp`, `PageDown` | 선택한 위젯을 앞으로 보내거나 뒤로 보냅니다. |
+| 같은 팔레트 버튼을 다시 누르거나 `Esc` | 배치를 취소합니다. 위젯을 배치한 뒤에도 선택이 자동으로 풀립니다. |
+| `Ctrl+S`, `Ctrl+Shift+S` | 활성 탭을 저장하거나 다른 이름으로 저장합니다. 프로젝트 모듈은 지정된 경로에 `Ctrl+S`로 저장해주세요. |
+| `Ctrl+Z`, `Ctrl+Y` | 활성 탭에서 실행을 취소하거나 다시 적용합니다. |
+| `Shift` 또는 `Ctrl`을 누른 채 클릭 | X11에서 같은 부모 아래 위젯을 선택에 추가하거나 제외합니다. |
+| `Tab`, `Shift+Tab`, `Enter`, `Esc` | 속성 입력란을 이동하고 편집값을 확정하거나 취소합니다. 열린 콤보 목록은 방향키와 `Esc`를 먼저 처리합니다. |
+| `Ctrl+T` | 편집기 안에서 시험하고 다시 편집으로 돌아옵니다. 프로젝트는 시작 화면부터 시험합니다. |
+| `Ctrl+G` | C++ 코드를 생성합니다. 프로젝트를 컴파일해 별도 윈도우에서 실행하려면 **빌드 → 빌드 및 실행**을 선택합니다. |
+| `o`, `r`, 오른쪽 클릭 | 단일 화면 미리보기에서 경계를 표시하거나 문서를 다시 읽거나 위젯 정보를 출력합니다. 입력란에 포커스가 있으면 `o`와 `r`은 글자로 입력됩니다. |
+
+단독 화면 XML이나 텍스트 파일을 연 뒤 외부에서 내용을 바꾸거나 파일을 삭제하면 편집기가 저장을 중단합니다. 현재 편집 내용을 보존하려면 `Ctrl+Shift+S`를 눌러 다른 이름으로 저장해주세요.
+
+## Environment
+
+- `DISPLAY`는 편집기, 미리보기, 생성 앱이 연결할 X 서버를 지정합니다. `check`, `classes`, `render`, `gen` 및 `edit --snapshot`은 디스플레이가 필요 없습니다.
+- `ET_FONT`는 사용할 수 있는 문서 글꼴이 없을 때 우선 시도할 글꼴 파일입니다. 이후 문서 기준 `font/NanumGothic.ttf`와 시스템 글꼴을 찾습니다.
+- [Linux 파일 대화상자](../../../../extkbldr/src/filedlg_posix.cpp)는 빌더 윈도우 안에서 열립니다. [Windows 구현](../../../../extkbldr/src/filedlg_w32.cpp)은 시스템의 파일 열기·저장 대화상자를 사용합니다. Linux X11의 `build-run`에는 GNU Make와 C++17 컴파일러가 필요합니다.
+
+## Files
+
+| 파일 | 생성 및 갱신 규칙 |
+| --- | --- |
+| `<이름>_ui.h`, `<이름>_ui.cpp` | 단일 화면의 위젯과 구성 코드를 매번 갱신합니다. |
+| `<이름>.h`, `<이름>.cpp` | 단일 화면의 사용자 핸들러를 구현합니다. 다시 생성할 때는 기존 구현을 유지하면서 새 핸들러를 추가합니다. |
+| `<이름>_project.h`, `<이름>_project.cpp` | 프로젝트와 모듈 XML을 포함합니다. 매번 갱신합니다. 글꼴과 이미지 파일은 별도로 배포합니다. |
+| `<이름>_main.cpp`, `<이름>.mk` | `gen --main`과 `build-run`에서 만듭니다. 기본적으로 기존 파일을 유지합니다. |
+| `build-run.log.*` | 출력 디렉터리에서 컴파일러와 생성 앱의 실행 기록을 확인합니다. |
+
+## Exit status
+
+- `0`은 성공입니다. `check`는 경고만 있어도 성공합니다.
+- `1`은 인자, 검증, 출력, 빌드 또는 윈도우 초기화 오류를 나타냅니다. 컴파일에 실패하면 남아 있는 이전 실행 파일을 실행하지 않습니다.
+- `build-run`이 앱을 실행하면 종료할 때까지 기다렸다가 앱의 종료 상태를 반환합니다. 명령 자체가 `SIGINT`나 `SIGTERM`으로 중단되면 128에 시그널 번호를 더한 값을 반환합니다.
+
+## Examples
+
+각 예제는 `extk-1.2`에서 시작합니다. 먼저 빌더를 만듭니다.
+
+```sh
+make -j4 extkbldr
+```
+
+### 텍스트 파일 열기와 검색
+
+```sh
+bin=./out/dbg/extkbldr_x11_x64_a.bin
+"$bin" edit extkbldr/src/builder.h --view files --snapshot out/source.png
+"$bin" edit extkbldr/ui/widgets.xml --text --snapshot out/xml-source.png
+```
+
+첫 번째 명령은 왼쪽에 파일 목록을, 가운데에 `builder.h` 소스를 표시한 편집기 화면을 저장합니다. 두 번째 명령은 갤러리의 XML 원문을 표시합니다.
+
+![파일 탐색기 옆의 텍스트 탭에서 builder.h 소스와 줄 번호를 확인하는 모습](img/extkbldr-source.png)
+
+직접 찾으려면 X11에서 첫 번째 명령의 `--snapshot out/source.png`를 빼고 실행해주세요.
+`Ctrl+F`를 누르고 `struct PropOverride`를 입력한 뒤 `Enter`를 눌러주세요. 결과 목록에서 `builder.h`를 클릭하거나 방향키로 선택하고 `Enter`를 누르면 선언으로 이동합니다.
+
+[공용 입력기](../api/EtTextInput.md)는 X11에서 XIM을, Windows에서 IME를 사용합니다. 입력기가 조합 내용을 전달하면 밑줄로 표시하고 확정할 때 선택 영역을 한 번 교체합니다. 조합을 취소하면 원문과 선택이 유지됩니다. 저장, 검색, 실행 취소 기록에는 확정된 글자만 반영합니다.
+
+조합 중에 텍스트 편집기가 포커스를 잃으면 [포커스 처리기](../../../../extkbldr/src/texteditor.cpp)가 확정되지 않은 조합 표시를 지우고 커서가 보이도록 화면을 갱신합니다. 고정폭 편집기에서는 [반각 한글 자모도 두 칸](../api/EtTextLayout.md#etgraphemeboundaries)을 차지합니다. 아래 검색 결과의 열 번호는 화면의 칸 수와 다를 수 있습니다.
+
+소스 편집기는 영문과 숫자에 [나눔고딕코딩](../../../../appdemo/res/font/NanumGothicCoding.ttf)을 우선 사용하며, 이 글꼴이 없으면 툴킷 기본 글꼴로 표시합니다. 예를 들어 분해형 `한`이 들어 있는 파일에서 완성형 `한`을 검색해보면 됩니다. [NFC로 정규화](../api/EtTextLayout.md#etnormalizenfc)한 뒤 비교하고 원문에서 찾은 글자로 이동합니다. 파일명과 본문은 정규화해 덮어쓰지 않습니다. 호환 자모 `ㅎㅏㄴ`은 별개로 취급합니다.
+
+- [텍스트 편집기](../../../../extkbldr/src/texteditor.h)는 2 MiB 이하의 UTF-8 파일을 엽니다. 탭과 줄바꿈 이외의 제어 문자는 허용하지 않습니다. 기존 BOM과 줄바꿈을 유지하고, 저장 전에 디스크의 내용이 바뀌면 다른 이름으로 저장하도록 안내합니다.
+- 설계 화면을 저장한 뒤 **파일 → XML 소스 편집**을 선택해주세요. 원문을 수정해 저장하면 문서를 검증한 뒤 설계 탭을 갱신합니다. 같은 파일의 변경이 남아 있으면 현재 탭을 먼저 저장해주세요.
+- [폴더 검색](../../../../extkbldr/src/workfiles.cpp)은 디스크의 파일에서 ASCII 대소문자를 구분하지 않고 한 줄마다 첫 번째 일치를 표시합니다. 행과 열은 1부터 세며 한글 한 글자와 탭은 각각 한 열입니다.
+- 심볼릭 링크와 `.git`, `.svn`, `.hg`, `build`, `out`, `node_modules` 하위 폴더는 건너뜁니다. 한 번에 파일과 폴더를 합쳐 최대 4,096개, 총 8 MiB를 읽고 500줄까지 표시합니다. 한도에 도달하면 하위 폴더를 선택해 다시 검색해주세요.
+
+### 화면과 편집기 이미지 저장
+
+```sh
+bin=./out/dbg/extkbldr_x11_x64_a.bin
+ui=extkbldr/ui/widgets.xml
+"$bin" check "$ui"
+"$bin" render "$ui" -o out/gallery.png --set chkAuto.checked=false
+"$bin" edit "$ui" --select btnOk --tab callbacks --snapshot out/editor.png
+```
+
+`gallery.png`는 자동 시작 체크를 해제한 800 × 680 화면입니다. `editor.png`는 확인 버튼의 콜백 탭을 연 편집기입니다. XML 파일은 그대로 유지됩니다.
+
+### 카메라 선택과 배치 도구 확인
+
+세 위젯의 표시값을 한 번에 바꾸고 `Dialog` 배치 도구를 선택한 편집기도 저장해보면 됩니다.
+
+```sh
+bin=./out/dbg/extkbldr_x11_x64_a.bin
+ui=extkbldr/ui/widgets.xml
+"$bin" render "$ui" -o out/camera.png --set viewFiles.selected=2 \
+    --set 'previewSurface.placeholder=Camera 03' --set 'sampleDialog.title=Camera 03'
+"$bin" edit "$ui" --arm Dialog --snapshot out/palette.png
+```
+
+`camera.png`에는 세 번째 항목이 선택되고 영상 영역의 문구와 대화상자 제목에 `Camera 03`이 표시됩니다.
+`palette.png`에는 `Dialog` 배치 도구가 선택됩니다. `--arm`은 캔버스에 새 위젯을 추가하기 전 단계입니다.
+
+### XML을 변경하지 않고 온도 미리 보기
+
+게이지와 스핀 상자에는 각각 `value` 속성이 있습니다. 한 번의 렌더링에서 두 값만 24에서 28로 바꾸고 원본 XML을 복사본과 비교합니다.
+
+```sh
+bin=./out/dbg/extkbldr_x11_x64_a.bin
+ui=extkbldr/ui/widgets.xml
+work=$(mktemp -d)
+cp "$ui" "$work/original.xml"
+"$bin" render "$ui" -o "$work/temperature.png" \
+    --set gaugeTemp.value=28 --set spnTemp.value=28
+test -s "$work/temperature.png" && cmp "$ui" "$work/original.xml" && printf 'OK\n'
+```
+
+두 위젯 모두 `28°C`를 표시합니다. PNG를 만들고 XML이 그대로인 것을 확인하면 `OK`를 출력합니다. `--set`을 생략하고 다시 렌더링하면 두 값은 `24°C`로 돌아갑니다.
+
+![가운데 열에서 게이지와 설정 온도 스핀 상자가 모두 28°C를 표시하는 위젯 갤러리](img/extkbldr-temperature.png)
+
+### 확인 버튼의 콜백 코드 찾기
+
+화면 하나에서 C++ 코드를 생성한 뒤 [편집기의 콜백 이름](#description)으로 연결부와 구현부를 찾습니다.
+
+```sh
+work=$(mktemp -d)
+./out/dbg/extkbldr_x11_x64_a.bin gen extkbldr/ui/widgets.xml \
+    -o "$work" --name gallery --class Gallery
+grep -F 'this->okClicked(' "$work/gallery_ui.cpp"
+grep -F 'void Gallery::okClicked(' "$work/gallery.cpp"
+```
+
+첫 줄은 `btnOk`의 `EtEvent::Click`에 연결한 콜백이고 두 번째 줄은 `Gallery::okClicked`의 정의입니다. 버튼 동작은 `gallery.cpp`에서 수정합니다. `gallery_ui.cpp`는 코드를 생성할 때마다 다시 씁니다.
+
+### 단일 화면에서 실행 파일 만들기
+
+```sh
+./out/dbg/extkbldr_x11_x64_a.bin gen extkbldr/ui/demo.xml --main -o out/demo-ui
+make -C out/demo-ui -f demo.mk
+./out/demo-ui/demo
+```
+
+`-o out/demo-ui`는 생성 코드와 앱을 둘 디렉터리를 정합니다. 생성된 `demo.mk`에서 `OUTDIR`는 링크할 라이브러리의 디렉터리입니다.
+
+### 프로젝트 검사와 빌드
+
+```sh
+bin=./out/dbg/extkbldr_x11_x64_a.bin
+project=extkbldr/ui/settings-project/settings-demo.xml
+"$bin" check "$project"
+"$bin" build-run "$project" --build-only -o out/settings-test
+```
+
+검사 결과는 모듈 2개, 링크 2개입니다. X11 세션에서 마지막 명령의 `--build-only`를 빼면 생성 앱을 실행합니다.
+
+### Windows에서 빌드하고 실행하기
+
+#### Visual Studio 2022와 2026
+
+[Visual Studio 2022](../../../../build-vs2022/extk-1.2-x64.sln) 또는 [Visual Studio 2026](../../../../build-vs2026/extk-1.2-vs2026.sln) 솔루션을 열어주세요. 기본 구성은 Windows 10 버전 1903 이상에서 내장 ICU와 Cairo를 사용합니다. FreeType 글꼴에 HarfBuzz를 사용하려면 `ExtkUseHarfBuzz=true`를 지정하고 [appdemo2와 같은 방법](appdemo2.md#windows에서-빌드하고-실행하기)으로 HarfBuzz와 ICU의 x64 설치 경로를 설정해주세요.
+
+`extkbldr`를 시작 프로젝트로 지정하고 `Debug | x64` 또는 `Release | x64`를 선택해주세요. `F5`를 누르면 `extk-1.2`에서 `edit extkbldr/ui/demo.xml` 인자로 실행되어 [예제 화면](../../../../extkbldr/ui/demo.xml)이 열립니다.
+
+Visual Studio 2022에서 디버그 빌드를 마친 뒤 `extk-1.2`에서 PowerShell로 XML을 검사해주세요. Visual Studio 2026에서는 `build-vs2022`를 `build-vs2026`으로, 릴리스 빌드에서는 `Debug`를 `Release`로 바꿔주세요.
+
+```powershell
+.\build-vs2022\extkbldr\x64\Debug\extkbldr.exe check extkbldr/ui/demo.xml
+```
+
+예제 화면의 검사 결과는 `0 error(s), 0 warning(s)`입니다.
+
+#### MSYS2 MINGW64
+
+MSYS2 MINGW64 셸에서 `extk-1.2`로 이동해주세요. POSIX 스레드를 지원하는 C++17 컴파일러와 GNU Make를 사용해주세요. [공통 빌드 설정](../../../../mkcore/extk-win32.mk)에 맞춰 라이브러리와 DLL을 같은 환경에서 준비해주세요.
+
+```sh
+pkg-config --modversion cairo freetype2 libjpeg libpng harfbuzz icu-uc icu-i18n
+make -C extkbldr -f win32.mk test
+./out/dbg/extkbldr_win32_x64_a.exe edit extkbldr/src/builder.h --text
+```
+
+## Classification
+
+Linux와 Windows용 XML 화면 편집기와 명령줄 도구입니다. `libextk`와 `libex2`를 사용합니다.
+생성한 프로젝트의 `build-run`은 Linux X11 빌드에서만 제공합니다. `CONF_X11=n`으로 빌드한 `out/dbg/extkbldr_fb0_x64_a.bin`은 헤드리스 명령을 지원하며 프레임버퍼 장치를 직접 열지 않습니다.
+
+## See also
+
+[편집기 사용법](../../../../extkbldr/README.md) · [명령 처리](../../../../extkbldr/src/main.cpp) · [프로젝트 빌드](../../../../extkbldr/src/projectbuild.cpp) · [PNG 저장 API 예제](../../../../libextk/README.md#디스플레이-없이-png-저장) · [ExFocusScope](../api/ExFocusScope.md) · [EtDialog](../api/EtDialog.md) · [작업 메모](../../../../libextk/workmemo.md)

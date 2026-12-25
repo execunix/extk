@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="223" viewBox="0 0 760 223" role="img" aria-labelledby="title desc">
+  <title id="title">Sharing extra width in a 1-to-2 ratio</title>
+  <desc id="desc">Back takes 80 pixels, the gap takes 8 and Next takes 120 of the 208 pixels.</desc>
+  <g font-family="Arial, Liberation Sans, Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif" text-anchor="middle">
+    <rect x="1" y="1" width="758" height="221" rx="13" fill="#fff" stroke="#d0dce5" stroke-width="1.4"/>
+    <text x="24" y="33.1" fill="#19324a" font-size="18" font-weight="bold" text-anchor="start">Sharing extra width in a 1-to-2 ratio</text>
+    <text x="736" y="31.8" fill="#405368" font-size="14" font-weight="bold" text-anchor="end">EtHBoxLayout</text>
+    <path d="M 24 49 L 736 49" stroke="#d0dce5" stroke-width="1.5"/>
+    <rect x="68" y="84" width="240" height="70" rx="6" fill="#e4f1fc" stroke="#4d89ba" stroke-width="1.4"/>
+    <text x="188.0" y="113.4" fill="#144f82" font-size="16" font-weight="bold">Back</text>
+    <text x="188.0" y="136.8" fill="#144f82" font-size="14">40 + 40 = 80</text>
+    <text x="68" y="173.4" fill="#405368" font-size="13" text-anchor="start">x = 0</text>
+    <rect x="332" y="84" width="360" height="70" rx="6" fill="#dcf5f0" stroke="#339481" stroke-width="1.4"/>
+    <text x="512.0" y="113.4" fill="#075e54" font-size="16" font-weight="bold">Next</text>
+    <text x="512.0" y="136.8" fill="#075e54" font-size="14">40 + 80 = 120</text>
+    <text x="332" y="173.4" fill="#405368" font-size="13" text-anchor="start">x = 88</text>
+    <rect x="308" y="84" width="24" height="70" rx="0" fill="#fff2dc" stroke="#cb8333" stroke-width="1.4"/>
+    <text x="320" y="71.8" fill="#954a08" font-size="14" font-weight="bold">Gap 8</text>
+    <text x="692" y="173.4" fill="#405368" font-size="13" text-anchor="end">x = 208</text>
+    <text x="380" y="204.1" fill="#405368" font-size="15">After the gap and minimum widths, 208 − 8 − 40 − 40 = 120 pixels remain.</text>
+  </g>
+</svg>

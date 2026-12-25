@@ -1,12 +1,14 @@
-//
-// Copyright (C) 2020 C.H Park <execunix@gmail.com>
-// SPDX-License-Identifier:     GPL-2.0+
-//
+/*
+ * Copyright (C) 2007 C.H Park <execunix@gmail.com>
+ * SPDX-License-Identifier:     GPL-2.0+
+ */
 
 #include <iostream>
 #include <exdebug.h>
 #ifdef __linux__
+#include <fcntl.h>
 #include <linux/fb.h>
+#include <sys/stat.h>
 #include <linux/input.h>
 #include <sys/mman.h>
 #endif // __linux__
@@ -16,24 +18,17 @@
 #include "res.h"
 
 #ifdef __linux__
-#ifdef CONF_X11
-uint32 onXeventSample(void* data, const epoll_event* const ev);
-#else
+#ifndef CONF_X11
 static const char* const FB0DEV_NAME = "/dev/fb0";
 static const char* const EV2DEV_NAME = "/dev/input/event2";
 #endif // CONF_X11
-static const char* const APP_FIFO = "/tmp/app.fifo";
+static const char* const APP_FIFO = "/tmp/appdemo.fifo";
 
 // WatchDev
 //
 
 uint32 WatchDev::cleanup(uint32 hook)
 {
-    #ifdef CONF_X11
-    ExApp::EnvX11& x11 = ExApp::x11;
-    const int32 xd_fd = ConnectionNumber(x11.display);
-    (void)ioDel(xd_fd);
-    #endif // CONF_X11
     return 0U;
 }
 
@@ -51,11 +46,6 @@ uint32 WatchDev::startup(uint32 hook)
         dprint1("pthread_setschedparam(SCHED_FIFO, %d) fail.\n", param.sched_priority);
     }
     #endif
-    #ifdef CONF_X11
-    ExApp::EnvX11& x11 = ExApp::x11;
-    const int32 xd_fd = ConnectionNumber(x11.display);
-    (bool)ioAdd(&onXeventSample, this, xd_fd);
-    #endif // CONF_X11
     return 0U;
 }
 
@@ -156,25 +146,30 @@ done:
 bool WatchApp::cleanup()
 {
     dprint("%s\n", "WatchApp::cleanup");
-    if (ev2dev_fd > 0) {
+    if (ev2dev_fd >= 0) {
         (void)ioDel(ev2dev_fd);
         (void)close(ev2dev_fd);
-        ev2dev_fd = 0;
+        ev2dev_fd = -1;
     }
     ExHeapManager<uint8>::deallocate(env.fb1_bits);
     env.fb1_bits = nullptr;
 #ifdef CONF_X11
-    (void)ExApp::finiX11(this);
+    if (ExApp::x11.display) {
+        (void)ioDel(ConnectionNumber(ExApp::x11.display));
+        (void)ExApp::finiX11(this);
+    }
 #else // CONF_X11
-    if (fb0dev_fd > 0) {
-        const int32 fb0_fill = static_cast<int32>(0x7F);
-        const int32 fb0_size = (env.fb0_bpl * env.fb0_h);
-        (void)memset(env.fb0_bits, fb0_fill, static_cast<size_t>(fb0_size)); // fill gray
-        if (munmap(env.fb0_bits, static_cast<size_t>(fb0_size)) == -1) {
+    if (env.fb0_bits != nullptr) {
+        const size_t size = static_cast<size_t>(env.fb0_bpl) * env.fb0_h;
+        (void)memset(env.fb0_bits, 0x7f, size);
+        if (munmap(env.fb0_bits, size) == -1) {
             dprint("munmap(fb0_bits) failed.\n");
         }
+        env.fb0_bits = nullptr;
+    }
+    if (fb0dev_fd >= 0) {
         (void)close(fb0dev_fd);
-        fb0dev_fd = 0;
+        fb0dev_fd = -1;
     }
 #endif // CONF_X11
 
@@ -189,41 +184,55 @@ bool WatchApp::cleanup()
 
 bool WatchApp::startup()
 {
-    int32 r = 0;
-
-    (void)ExWatch::init(16UL, 0UL); // skip create-thread
-
-    fini_fifo();
-    init_fifo();
-    open_fifo();
+    if (!ExWatch::init(16UL, 0UL)) return false; // run on the GUI thread
 
     (void)ioAdd(this, &WatchApp::on_cmdline, STDIN_FILENO, EPOLLIN);
+    open_fifo();
 
 #ifdef CONF_X11
-    (void)ExApp::initX11(this);
+    // Use the same reader for epoll notifications and input buffered by XFlush.
+    if (!ExApp::initX11(this) ||
+        !ioAdd(&onXeventSample, this, ConnectionNumber(ExApp::x11.display))) {
+        dprint1("Cannot start the X11 event reader.\n");
+        return false;
+    }
 
     env.fb0_w = env.sm_w;
     env.fb0_h = env.sm_h;
 #else
-    fb0dev_fd = open(FB0DEV_NAME, 2/*O_RDWR*/);
+    fb0dev_fd = open(FB0DEV_NAME, O_RDWR);
     if (fb0dev_fd < 0) {
-        fb0dev_fd = 0;
-        dprint("open(%s) error\n", FB0DEV_NAME);
-        r = -1;
-    } else {
-        struct fb_var_screeninfo vinfo;
-        (void)ioctl(fb0dev_fd, FBIOGET_VSCREENINFO, &vinfo);
-        env.fb0_w = static_cast<int32>(vinfo.xres);
-        env.fb0_h = static_cast<int32>(vinfo.yres);
-        env.fb0_bpp = static_cast<int32>(vinfo.bits_per_pixel);
-        env.fb0_bpl = (env.fb0_bpp * env.fb0_w) / 8;
-        const int32 fb0_size = (env.fb0_bpl * env.fb0_h);
-        void* const va = mmap(nullptr, static_cast<size_t>(fb0_size),
-                              PROT_READ | PROT_WRITE, MAP_SHARED, fb0dev_fd, 0L);
-        env.fb0_bits = reinterpret_cast<uint8*>(va);
-        dprint("fb0: %dx%dx%dbpp bits=%p\n", env.fb0_w, env.fb0_h, env.fb0_bpp, env.fb0_bits);
-        //(void)memset(env.fb0_bits, 0, static_cast<size_t>(fb0_size));
+        dprint("open(%s) error. %s\n", FB0DEV_NAME, exstrerr());
+        return false;
     }
+    struct fb_var_screeninfo vinfo{};
+    struct fb_fix_screeninfo finfo{};
+    if (ioctl(fb0dev_fd, FBIOGET_VSCREENINFO, &vinfo) != 0 ||
+        ioctl(fb0dev_fd, FBIOGET_FSCREENINFO, &finfo) != 0) {
+        dprint("ioctl(%s) error. %s\n", FB0DEV_NAME, exstrerr());
+        return false;
+    }
+    // A driver may pad each row. Cairo and mmap must use the same stride.
+    const uint64 size = static_cast<uint64>(finfo.line_length) * vinfo.yres;
+    if (vinfo.bits_per_pixel != 32U || vinfo.xres == 0U || vinfo.yres == 0U ||
+        vinfo.yres > INT32_MAX || finfo.line_length > INT32_MAX ||
+        finfo.line_length % 4U != 0U || vinfo.xres > finfo.line_length / 4U ||
+        size > SIZE_MAX || (finfo.smem_len != 0U && size > finfo.smem_len)) {
+        dprint("Unsupported framebuffer geometry or pixel format.\n");
+        return false;
+    }
+    void* const va = mmap(nullptr, static_cast<size_t>(size), PROT_READ | PROT_WRITE,
+                          MAP_SHARED, fb0dev_fd, 0L);
+    if (va == MAP_FAILED) {
+        dprint("mmap(%s) error. %s\n", FB0DEV_NAME, exstrerr());
+        return false;
+    }
+    env.fb0_w = static_cast<int32>(vinfo.xres);
+    env.fb0_h = static_cast<int32>(vinfo.yres);
+    env.fb0_bpp = static_cast<int32>(vinfo.bits_per_pixel);
+    env.fb0_bpl = static_cast<int32>(finfo.line_length);
+    env.fb0_bits = static_cast<uint8*>(va);
+    dprint("fb0: %dx%dx%dbpp bits=%p\n", env.fb0_w, env.fb0_h, env.fb0_bpp, env.fb0_bits);
 #endif // CONF_X11
     env.fb1_w = 800; // MAP_W;
     env.fb1_h = 480; // MAP_H;
@@ -231,6 +240,7 @@ bool WatchApp::startup()
     env.fb1_bpl = (env.fb1_bpp * env.fb1_w) / 8;
     const int32 fb1_size = (env.fb1_bpl * env.fb1_h);
     env.fb1_bits = ExHeapManager<uint8>::allocate(static_cast<size_t>(fb1_size));
+    if (env.fb1_bits == nullptr) return false;
 
 #ifdef CONF_X11
     //env.tch_flip_h = 0;
@@ -242,25 +252,26 @@ bool WatchApp::startup()
     env.abs_y_min = 0;
     env.abs_y_max = env.fb0_h - 1;
 #else
-    const int32 oflags = (0 + 2048); // (O_RDONLY | O_NONBLOCK)
-    ev2dev_fd = open(EV2DEV_NAME, oflags);
+    ev2dev_fd = open(EV2DEV_NAME, O_RDONLY | O_NONBLOCK);
     if (ev2dev_fd < 0) {
-        ev2dev_fd = 0;
-        dprint("open(%s) error\n", EV2DEV_NAME);
-        r = -1;
-    } else {
-        int32 ev_abs_x[6];
-        int32 ev_abs_y[6];
-        (void)ioctl(ev2dev_fd, EVIOCGABS(ABS_X), &ev_abs_x[0]);
-        (void)ioctl(ev2dev_fd, EVIOCGABS(ABS_Y), &ev_abs_y[0]);
-        env.abs_x_min = ev_abs_x[1];
-        env.abs_x_max = ev_abs_x[2];
-        env.abs_y_min = ev_abs_y[1];
-        env.abs_y_max = ev_abs_y[2];
-        dprint("ABS_X Min:%d Max:%d\n", env.abs_x_min, env.abs_x_max);
-        dprint("ABS_Y Min:%d Max:%d\n", env.abs_y_min, env.abs_y_max);
-        (void)ioAdd(this, &WatchApp::on_ev2dev, ev2dev_fd);
+        dprint("open(%s) error. %s\n", EV2DEV_NAME, exstrerr());
+        return false;
     }
+    struct input_absinfo x{}, y{};
+    const auto readAxes = [&](int axisX, int axisY) {
+        return ioctl(ev2dev_fd, EVIOCGABS(axisX), &x) == 0 &&
+               ioctl(ev2dev_fd, EVIOCGABS(axisY), &y) == 0 &&
+               x.maximum > x.minimum && y.maximum > y.minimum;
+    };
+    if (!readAxes(ABS_X, ABS_Y) && !readAxes(ABS_MT_POSITION_X, ABS_MT_POSITION_Y)) {
+        dprint("No usable touch axes on %s.\n", EV2DEV_NAME);
+        return false;
+    }
+    env.abs_x_min = x.minimum;
+    env.abs_x_max = x.maximum;
+    env.abs_y_min = y.minimum;
+    env.abs_y_max = y.maximum;
+    if (!ioAdd(this, &WatchApp::on_ev2dev, ev2dev_fd)) return false;
     env.tch_rotate = 1;
     env.board_type = 1; // pdu default
     if ((env.abs_x_max > 799) && (env.abs_y_max > 479)) { // is ft5x06 ?
@@ -274,7 +285,7 @@ bool WatchApp::startup()
         env.board_type = 0; // evk
     }
 #endif // CONF_X11
-    return (r == 0);
+    return true;
 }
 #else // WIN32
 uint32 WatchDev::cleanup(uint32 hook)
@@ -306,7 +317,7 @@ bool WatchApp::startup()
 {
     int32 r = 0;
 
-    (void)ExWatch::init(16UL, 0UL); // skip create-thread
+    if (!ExWatch::init(16UL, 0UL)) return false; // run on the GUI thread
 
     return (r == 0);
 }
@@ -320,9 +331,8 @@ uint32 WatchApp::on_cmdline(const epoll_event* const ev)
     char* str;
 
     //dprint("%s\n", _func_);
-    if (ev->data.fd != 0) { // fifo
+    if (ev->data.fd == app_fifo) { // fifo
         ssize_t n;
-        exassert2(app_fifo > 0, _fileline_);
         n = read(app_fifo, &cmdline[0], 511UL);
         if (n <= 0) {
             goto done;
@@ -330,9 +340,8 @@ uint32 WatchApp::on_cmdline(const epoll_event* const ev)
         cmdline[n] = '\0';
         prompt = "cmd";
     } else { // stdin
-        (void)std::cin.getline(&cmdline[0], 512);
-        if (!std::cin.good()) {
-            goto done;
+        if (!std::cin.getline(&cmdline[0], 512)) {
+            return Ex_Remove;
         }
     }
 
@@ -361,32 +370,32 @@ done:
 
 void WatchApp::fini_fifo()
 {
-    if (app_fifo > 0) {
-        (void)ioDel(app_fifo);
-        (void)close(app_fifo);
-        app_fifo = 0;
+    if (app_fifo < 0) return;
+    (void)ioDel(app_fifo);
+    struct stat opened{}, current{};
+    if (fstat(app_fifo, &opened) == 0 && lstat(APP_FIFO, &current) == 0 &&
+        opened.st_dev == current.st_dev && opened.st_ino == current.st_ino) {
+        (void)unlink(APP_FIFO);
     }
-    (void)unlink(APP_FIFO);
-}
-
-void WatchApp::init_fifo()
-{
-    if (mkfifo(APP_FIFO, 0b110110110U/*rw-rw-rw*/) != 0) {
-        dprint("mkfifo(%s) error\n", APP_FIFO);
-        app_fifo = 0;
-    }
+    (void)close(app_fifo);
+    app_fifo = -1;
 }
 
 void WatchApp::open_fifo()
 {
-    const int32 oflags = (O_RDONLY | O_NONBLOCK);
-    app_fifo = open(APP_FIFO, oflags);
-    if (app_fifo != -1) {
-        // this is watch
-        (void)this->ioAdd(this, &WatchApp::on_cmdline, app_fifo, (EPOLLIN | EPOLLET));
-    } else {
-        dprint("open(%s) error\n", APP_FIFO);
-        app_fifo = 0;
+    // Leave another instance's command channel or an unrelated file alone.
+    if (mkfifo(APP_FIFO, 0600) != 0) {
+        dprint("mkfifo(%s) error. %s\n", APP_FIFO, exstrerr());
+        return;
+    }
+    app_fifo = open(APP_FIFO, O_RDWR | O_NONBLOCK | O_NOFOLLOW);
+    if (app_fifo < 0) {
+        dprint("open(%s) error. %s\n", APP_FIFO, exstrerr());
+        (void)unlink(APP_FIFO);
+        return;
+    }
+    if (!ioAdd(this, &WatchApp::on_cmdline, app_fifo, EPOLLIN)) {
+        fini_fifo();
     }
 }
 #endif // __linux__

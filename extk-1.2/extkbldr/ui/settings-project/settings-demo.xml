@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Project startup="main" title="extk 설정 예제">
+  <Window id="main" file="main.xml"/>
+  <Dialog id="settings" file="settings.xml"/>
+  <Link module="main" widget="btnSettings" event="onClick" action="open" target="settings"/>
+  <Link module="settings" widget="btnClose" event="onClick" action="close"/>
+</Project>

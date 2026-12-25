@@ -1,7 +1,7 @@
-//
-// Copyright (C) 2020 C.H Park <execunix@gmail.com>
-// SPDX-License-Identifier:     GPL-2.0+
-//
+/*
+ * Copyright (C) 2007 C.H Park <execunix@gmail.com>
+ * SPDX-License-Identifier:     GPL-2.0+
+ */
 
 #include "osal/osal.h"
 #include <exthread.h>
@@ -18,7 +18,7 @@ static void set_env_locale(const char* const env_locale)
     }
 }
 
-bool initEnv() noexcept
+bool initEnv()
 {
     #ifdef __linux__
     if (getcwd(&env.cwd[0], 64UL) != nullptr) {
@@ -95,7 +95,7 @@ bool initEnv() noexcept
     return true;
 }
 
-bool loadEnv(const char* const envfile) noexcept
+bool loadEnv(const char* const envfile)
 {
     bool ret = false;
     #ifdef WIN32
@@ -199,7 +199,7 @@ fp_fail:
     return ret;
 }
 
-bool saveEnv(const char* const envfile) noexcept
+bool saveEnv(const char* const envfile)
 {
     #ifdef WIN32
     char val[256];

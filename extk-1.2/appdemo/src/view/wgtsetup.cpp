@@ -1,7 +1,7 @@
-//
-// Copyright (C) 2020 C.H Park <execunix@gmail.com>
-// SPDX-License-Identifier:     GPL-2.0+
-//
+/*
+ * Copyright (C) 2007 C.H Park <execunix@gmail.com>
+ * SPDX-License-Identifier:     GPL-2.0+
+ */
 
 #include "osal/osal.h"
 #include "wgtsetup.h"
@@ -184,8 +184,7 @@ uint32 WgtSetup::onFilter(ExWidget* widget, ExCbInfo* cbinfo) {
     return Ex_Continue;
 }
 
-uint32 WgtSetup::onLayout(ExWidget* widget, ExCbInfo* cbinfo) {
-    ExRect* expand = (ExRect*)cbinfo->data;
+uint32 WgtSetup::onLayout(ExWidget* /*widget*/, ExCbInfo* cbinfo) {
     cbinfo->subtype = Ex_LayoutDone;
     return Ex_Continue;
 }

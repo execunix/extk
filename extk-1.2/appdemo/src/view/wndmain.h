@@ -1,10 +1,10 @@
-//
-// Copyright (C) 2020 C.H Park <execunix@gmail.com>
-// SPDX-License-Identifier:     GPL-2.0+
-//
+/*
+ * Copyright (C) 2007 C.H Park <execunix@gmail.com>
+ * SPDX-License-Identifier:     GPL-2.0+
+ */
 
-#ifndef _wndmain_h_
-#define _wndmain_h_
+#ifndef __wndmain_h__
+#define __wndmain_h__
 
 #include <ex.h>
 #include "wgtmenu.h"
@@ -13,7 +13,7 @@ class WgtTitle : public ExWidget {
 public:
     char title[256];
 public:
-    ~WgtTitle() {}
+    ~WgtTitle() noexcept override = default;
     WgtTitle() : ExWidget() {}
 public:
     void init(ExWindow* window);
@@ -27,6 +27,9 @@ public:
 
 class WndMain : public ExWindow {
 public:
+#ifdef CONF_X11
+    bool x11Mapped = false;
+#endif
     ExWidget panes[3];
     ExWidget btns0[5];
     ExWidget btns1[6];
@@ -43,7 +46,7 @@ public:
     WgtTitle wgtTitle;
     const uint32 WM_APP_TEST = ExRegAppMessage();
 public:
-    ~WndMain() {}
+    ~WndMain() noexcept override = default;
     WndMain() : ExWindow() {}
 public:
     int start();
@@ -79,4 +82,4 @@ public:
 
 extern WndMain* gWndMain;
 
-#endif // _wndmain_h_
+#endif//__wndmain_h__

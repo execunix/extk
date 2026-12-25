@@ -11,25 +11,26 @@
 
 // class ExCanvas
 //
-ExCanvas::~ExCanvas() {
+ExCanvas::~ExCanvas() noexcept {
     deleteMemGC();
 }
 
-ExCanvas::ExCanvas()
+ExCanvas::ExCanvas() noexcept
     : ExObject()
     , origin(0)
     , update()
     , opaque()
+    , copyRgn()
     , gc()
 #ifdef WIN32
     , dc(NULL)
 #endif
-    , cr(NULL) {
+    , cr(nullptr) {
     memset(&fe, 0, sizeof(fe));
 }
 
 bool ExCanvas::init(ExWidget* widget) {
-    ExSize sz = (widget != nullptr) ? widget->area.u.sz : ExApp::smSize;
+    const ExSize sz = (widget != nullptr) ? widget->area.u.sz : ExApp::smSize;
     return init(sz.w, sz.h);
 }
 
@@ -48,7 +49,7 @@ bool ExCanvas::resize(int32 w, int32 h) {
 void ExCanvas::deleteMemGC() {
     if (cr) {
         cairo_destroy(cr);
-        cr = NULL;
+        cr = nullptr;
     }
     gc.clear();
 }
@@ -60,8 +61,8 @@ bool ExCanvas::createMemGC(int32 width, int32 height) {
         return false;
     }
     cairo_status_t status;
-    cairo_format_t format = CAIRO_FORMAT_ARGB32;
-    int32 stride = cairo_format_stride_for_width(format, gc.width);
+    const cairo_format_t format = CAIRO_FORMAT_ARGB32;
+    const int32 stride = cairo_format_stride_for_width(format, gc.width);
     gc.crs = cairo_image_surface_create_for_data(gc.bits, format, gc.width, gc.height, stride);
     exassert(stride == gc.bpl);
     //static const cairo_user_data_key_t key;
@@ -86,7 +87,7 @@ bool ExCanvas::createMemGC(int32 width, int32 height) {
 }
 
 #ifdef WIN32
-ExTripleCanvas::~ExTripleCanvas() {
+ExTripleCanvas::~ExTripleCanvas() noexcept {
 }
 
 ExTripleCanvas::ExTripleCanvas()

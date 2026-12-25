@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="594" viewBox="0 0 920 594" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">작업 큐와 완료 신호가 오가는 순서</title>
+  <desc id="desc">메인은 Worker 잠금 안에서 작업을 넣고 잠금을 푼 뒤 evJob을 보냅니다. Worker는 작업을 처리한 뒤 evDone을 보냅니다. 메인이 완료 수를 읽습니다.</desc>
+  <defs><marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="1" y="1" width="918" height="592" rx="15" fill="#fff" stroke="#D2E0EC" stroke-width="2"/>
+  <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+  <text x="82" y="51.04" font-size="14.4" font-weight="700" fill="white" text-anchor="middle">04 · 03</text>
+  <text x="144" y="52.56" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">작업 큐와 완료 신호가 오가는 순서</text>
+  <polyline points="38,88 882,88" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="40" y="113" width="304" height="64" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="192" y="137.88" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">Main  ·  gMain</text>
+  <text x="192" y="164.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">100ms 주기 타이머</text>
+  <rect x="576" y="113" width="304" height="64" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="728" y="137.88" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">Worker  ·  gWorker</text>
+  <text x="728" y="164.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">작업 큐와 완료 횟수 보관</text>
+  <polyline points="192,177 192,206" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <polyline points="728,177 728,206" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="40" y="208" width="304" height="68" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="192" y="234.88" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">post(j)</text>
+  <text x="192" y="261.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">Worker 잠금 → 큐에 추가 → 해제</text>
+  <polyline points="344,242 574,242" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <text x="460" y="226.32" font-size="15.2" font-weight="700" fill="#006553" text-anchor="middle">evJob.signal()</text>
+  <rect x="576" y="208" width="304" height="68" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="728" y="234.88" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">onJob()</text>
+  <text x="728" y="261.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">evJob.reset()으로 신호 비우기</text>
+  <polyline points="728,276 728,313" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="576" y="315" width="304" height="68" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="728" y="341.88" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">작업 큐 처리</text>
+  <text x="728" y="368.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">j × j 출력 · 작업마다 done 증가</text>
+  <polyline points="576,349 346,349" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <text x="460" y="332.32" font-size="15.2" font-weight="700" fill="#174998" text-anchor="middle">evDone.signal()</text>
+  <rect x="40" y="315" width="304" height="68" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="192" y="341.88" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">onDone()</text>
+  <text x="192" y="368.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">Worker 잠금 안에서 done 읽기</text>
+  <polyline points="192,383 192,428" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="40" y="430" width="304" height="68" rx="10" fill="#FFF1DA" stroke="#EDB56F" stroke-width="1.5"/>
+  <text x="192" y="456.88" font-size="16.8" font-weight="700" fill="#904207" text-anchor="middle">done ≥ 3</text>
+  <text x="192" y="483.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">gMain.setHalt()로 루프 종료</text>
+  <polyline points="344,464 574,464" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <text x="460" y="447.32" font-size="15.2" font-weight="700" fill="#904207" text-anchor="middle">gWorker.fini()</text>
+  <rect x="576" y="430" width="304" height="68" rx="10" fill="#F1F5F9" stroke="#B3C4D6" stroke-width="1.5"/>
+  <text x="728" y="456.88" font-size="16.8" font-weight="700" fill="#334D65" text-anchor="middle">Worker 종료</text>
+  <text x="728" y="483.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">종료 요청 후 join()</text>
+  <polyline points="38,528 882,528" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="460" y="563.32" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">Main만 상대 Watch의 잠금을 얻습니다. Worker는 evDone으로 알리고 Main이 자신의 콜백에서 결과를 읽습니다.</text>
+  </g>
+</svg>

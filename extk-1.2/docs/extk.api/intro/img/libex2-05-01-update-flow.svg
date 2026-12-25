@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="571" viewBox="0 0 920 571" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">내용 변경과 위치 변경을 한 프레임에 반영하는 과정</title>
+  <desc id="desc">내용 변경은 보이는 영역을 바로 등록합니다. 이동은 컬링에서 이전 위치와 새 위치를 합칩니다. 렌더러는 갱신 범위를 복사한 뒤 그립니다.</desc>
+  <defs><marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="1" y="1" width="918" height="569" rx="15" fill="#fff" stroke="#D2E0EC" stroke-width="2"/>
+  <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+  <text x="82" y="51.04" font-size="14.4" font-weight="700" fill="white" text-anchor="middle">05 · 01</text>
+  <text x="144" y="52.56" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">내용 변경과 위치 변경을 한 프레임에 반영하는 과정</text>
+  <polyline points="38,88 882,88" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="42" y="113" width="400" height="72" rx="9" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="242.0" y="142.88" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">내용 변경 · damage()</text>
+  <text x="242.0" y="168.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">현재 보이는 부분을 등록합니다.</text>
+  <polyline points="242,185 242,211" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="42" y="213" width="400" height="72" rx="9" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="242.0" y="242.88" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">visualRgn</text>
+  <text x="242.0" y="268.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">기존 가시 영역을 사용합니다.</text>
+  <polyline points="242,285 242,306" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="478" y="113" width="400" height="72" rx="9" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="678.0" y="142.88" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">위치 변경 · setPos()</text>
+  <text x="678.0" y="168.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">일반 위젯의 위치가 달라집니다.</text>
+  <polyline points="678,185 678,211" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="478" y="213" width="400" height="72" rx="9" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="678.0" y="242.88" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">Ex_Rebuild → 컬링</text>
+  <text x="678.0" y="268.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">이전 자리와 새 자리에서 가려진 부분을 뺍니다.</text>
+  <polyline points="678,285 678,306" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="242,306 678,306" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="460,306 460,326" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="42" y="328" width="836" height="60" rx="9" fill="#F1F5F9" stroke="#B3C4D6" stroke-width="1.5"/>
+  <text x="460.0" y="351.88" font-size="16.8" font-weight="700" fill="#334D65" text-anchor="middle">canvas-&gt;update</text>
+  <text x="460.0" y="377.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">두 영역을 합친 뒤 윈도우 경계로 자릅니다.</text>
+  <rect x="42" y="416" width="254" height="68" rx="9" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="169.0" y="443.88" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">① painted에 복사</text>
+  <text x="169.0" y="469.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">최종 갱신 영역을 보관합니다.</text>
+  <polyline points="296,450 331,450" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="333" y="416" width="254" height="68" rx="9" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="460.0" y="443.88" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">② 위젯 그리기</text>
+  <text x="460.0" y="469.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">그리면 update가 비워집니다.</text>
+  <polyline points="587,450 622,450" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="624" y="416" width="254" height="68" rx="9" fill="#FFF1DA" stroke="#EDB56F" stroke-width="1.5"/>
+  <text x="751.0" y="443.88" font-size="16.8" font-weight="700" fill="#904207" text-anchor="middle">③ 화면 출력</text>
+  <text x="751.0" y="469.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">앱이 painted를 사용합니다.</text>
+  <polyline points="169,388 169,414" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <polyline points="38,503 882,503" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="460" y="540.32" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">flushFunc에 들어올 때 update가 비어 있어도 컬링에서 새 영역이 추가될 수 있습니다.</text>
+  </g>
+</svg>

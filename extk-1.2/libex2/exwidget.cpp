@@ -11,6 +11,7 @@
 #define logdraw dprint0
 #define logdra0 dprint0
 
+#ifdef DEBUG
 // test sample
 static void s_fill(void* data, const ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
 #if 1
@@ -51,6 +52,7 @@ static void s_fill(void* data, const ExCanvas* canvas, const ExWgtRes* wgtres, c
     DeleteObject(hbr);
 #endif
 }
+#endif
 
 // class ExWgtRes
 //
@@ -108,7 +110,7 @@ void ExWgtRes::setName(const char* text) {
     name = strdup(text);
 }
 
-ExBox& ExWgtRes::calcBox(ExBox& bx) const {
+ExBox& ExWgtRes::calcBox(ExBox& bx) const noexcept {
     bx.l = origin.x;
     bx.t = origin.y;
     bx.r = bx.l + area.w;
@@ -116,7 +118,7 @@ ExBox& ExWgtRes::calcBox(ExBox& bx) const {
     return bx;
 }
 
-ExRect& ExWgtRes::calcRect(ExRect& rc) const {
+ExRect& ExWgtRes::calcRect(ExRect& rc) const noexcept {
     rc.x = origin.x;
     rc.y = origin.y;
     rc.w = area.w;
@@ -127,7 +129,7 @@ ExRect& ExWgtRes::calcRect(ExRect& rc) const {
 // class ExWidget
 //
 ExWidget::~ExWidget() noexcept {
-    // clean
+    widgetLife.invalidate();
 }
 
 ExWidget::ExWidget() noexcept
@@ -137,6 +139,15 @@ ExWidget::ExWidget() noexcept
     , broPrev(nullptr)
     , childHead(nullptr)
     , listenerList() {
+}
+
+ExWindow* ExWidget::getWindow() const {
+    for (const ExWidget* w = this; w != nullptr; w = w->parent) {
+        if (w->isClassDisjoint() || ExIsBase<ExWindow>(w)) {
+            return static_cast<ExWindow*>(const_cast<ExWidget*>(w));
+        }
+    }
+    return nullptr;
 }
 
 void ExWidget::detachAll() {
@@ -151,11 +162,34 @@ void ExWidget::detachAll() {
 }
 
 void ExWidget::detachParent() {
+    unlinkParent(nullptr);
+}
+
+bool ExWidget::unlinkParent(ExWidget* nextParent, bool toFront) {
     if (parent == nullptr) {
-        return;
+        return true;
     }
     if (getFlags(Ex_Destroyed) == 0U) {
-        vanish(getWindow());
+        if (parent == nextParent) {
+            // Reordering siblings changes exposure but keeps the current gesture.
+            // These extents still describe the last frame, even after a pending hide.
+            ExRegion repair;
+            for (auto* w = toFront ? getBroNext() : getBroPrev(); w;
+                 w = toFront ? w->getBroNext() : w->getBroPrev()) {
+                ExBox overlap(0);
+                if (overlap.intersect(extent, w->extent)) {
+                    repair.combine(overlap);
+                }
+            }
+            parent->addUpdateRegion(repair);
+            parent->setRebuildFlag();
+        } else {
+            ExWidget* const oldParent = parent;
+            vanish(getWindow());
+            if (parent != oldParent || getFlags(Ex_Destroyed) != 0U) {
+                return false; // a focus callback already moved or destroyed us
+            }
+        }
     }
     ExWidget* next = nullptr;
     if (broNext != this) {
@@ -167,6 +201,7 @@ void ExWidget::detachParent() {
         parent->childHead = next;
     }
     parent = broNext = broPrev = nullptr;
+    return true;
 }
 
 void ExWidget::attachHead(ExWidget* child) {
@@ -178,7 +213,10 @@ void ExWidget::attachHead(ExWidget* child) {
         return;
     }
 
-    child->detachParent();
+    const bool reorder = child->parent == this;
+    if (!child->unlinkParent(this, false)) {
+        return;
+    }
 
     if (childHead == nullptr) {
         child->broNext = child;
@@ -191,7 +229,11 @@ void ExWidget::attachHead(ExWidget* child) {
     }
     childHead = child;
     child->parent = this;
-    child->flags |= Ex_Damaged;
+    if (!reorder) {
+        child->extent.init0();
+        child->flags |= Ex_Exposed;
+        child->setRebuildFlag();
+    }
 }
 
 void ExWidget::attachTail(ExWidget* child) {
@@ -203,7 +245,10 @@ void ExWidget::attachTail(ExWidget* child) {
         return;
     }
 
-    child->detachParent();
+    const bool reorder = child->parent == this;
+    if (!child->unlinkParent(this, true)) {
+        return;
+    }
 
     if (childHead == nullptr) {
         childHead = child;
@@ -216,10 +261,14 @@ void ExWidget::attachTail(ExWidget* child) {
         childHead->broPrev = child;
     }
     child->parent = this;
-    child->flags |= Ex_Damaged;
+    if (!reorder) {
+        child->extent.init0();
+        child->flags |= Ex_Exposed;
+        child->setRebuildFlag();
+    }
 }
 
-ExWidget* ExWidget::seekNext(ExWidget* seek) {
+ExWidget* ExWidget::seekNext(ExWidget* seek) noexcept {
     if (seek->childHead != nullptr) {
         return seek->childHead;
     }
@@ -232,7 +281,7 @@ ExWidget* ExWidget::seekNext(ExWidget* seek) {
     return nullptr;
 }
 
-ExWidget* ExWidget::seekPrev(ExWidget* seek) {
+ExWidget* ExWidget::seekPrev(ExWidget* seek) noexcept {
     if (seek->parent == nullptr) { // is root ?
         return nullptr;
     }
@@ -246,7 +295,7 @@ ExWidget* ExWidget::seekPrev(ExWidget* seek) {
     return seek;
 }
 
-ExWidget* ExWidget::seekLast(ExWidget* seek) { // top-most
+ExWidget* ExWidget::seekLast(ExWidget* seek) noexcept { // top-most
     while (seek->childHead != nullptr) {
         seek = seek->childHead->broPrev;
     }
@@ -268,21 +317,13 @@ void ExWidget::dumpFrontToBack(ExWidget* end) {
 }
 
 ExBox& ExWidget::getBox(ExBox& bx) const {
-    ExPoint pt = area.u.pt;
-    const ExWidget* w = this;
-    for (; (w != nullptr) && !w->isClassDisjoint(); w = w->parent) {
-        pt += w->area.u.pt;
-    }
-    bx.l = pt.x;
-    bx.t = pt.y;
-    bx.r = bx.l + area.w;
-    bx.b = bx.t + area.h;
+    bx = ExBox(getRect());
     return bx;
 }
 
 ExRect& ExWidget::getRect(ExRect& rc) const {
     ExPoint pt = area.u.pt;
-    const ExWidget* w = this;
+    const ExWidget* w = isClassDisjoint() ? nullptr : parent;
     for (; (w != nullptr) && !w->isClassDisjoint(); w = w->parent) {
         pt += w->area.u.pt;
     }
@@ -321,20 +362,37 @@ uint32 ExWidget::destroy() {
         return 1;
     }
     ExWindow* window = getWindow();
+    while (window != nullptr) {
+        vanish(window);
+        if (getFlags(Ex_Destroyed) != 0U) {
+            return 1; // destroyed by a focus callback
+        }
+        ExWindow* const owner = getWindow();
+        if (owner == window) {
+            break;
+        }
+        window = owner; // a focus callback moved us to another window
+    }
     ExWidgetList destroyed;
-    vanish(window);
     for (ExWidget* w = last(); w != nullptr; w = last()) {
         dprint0("destroy: %s\n", w->name);
+        w->flags &= ~(Ex_Focused | Ex_PtrEntered | Ex_ButPressed);
         w->flags |= Ex_Destroyed;
+        // Subtree destruction also visits windows whose destroy() was not called directly.
+        if (w->isClassDisjoint()) {
+            auto* owner = static_cast<ExWindow*>(w);
+            owner->wgtCapture = owner->wgtEntered = owner->wgtPressed = owner->wgtFocused = nullptr;
+            owner->exmsg = nullptr;
+        }
+        w->widgetLife.invalidate();
         w->detachParent();
-        if (window->wgtCapture == w) {
-            window->wgtCapture = nullptr;
-        }
-        if (window->wgtEntered == w) {
-            window->wgtEntered = nullptr;
-        }
-        if (window->wgtPressed == w) {
-            window->wgtPressed = nullptr;
+        for (int i = 0; i < 2; ++i) {
+            if (ExApp::button_widget[i] == w) {
+                ExApp::button_widget[i] = nullptr;
+            }
+            if (ExApp::button_window[i] == w) {
+                ExApp::button_window[i] = nullptr;
+            }
         }
         destroyed.push_back(w);
         if (w == this) {
@@ -344,8 +402,14 @@ uint32 ExWidget::destroy() {
     ExWidgetList::iterator i = destroyed.begin();
     while (i != destroyed.end()) {
         ExWidget* w = *i;
-        // tbd - detach listenerList
+        auto* owner = w->isClassDisjoint() ? static_cast<ExWindow*>(w) : nullptr;
+        const HWND handle = owner ? owner->getHwnd() : None;
+        w->onWidgetDestroyed();
         w->invokeListener(Ex_CbDestroyed);
+        w->listenerList.unlink(nullptr); // all managed registrations
+        if (owner) {
+            owner->releaseHandle(handle);
+        }
         if (w->getFlags(Ex_FreeMemory) != 0U) {
             ExApp::addCollectWidget(w);
         }
@@ -359,7 +423,7 @@ uint32 ExWidget::realize() {
         return 1;
     }
     ExWidget* end = last();
-    for (ExWidget* w = this; w != nullptr; w = next()) {
+    for (ExWidget* w = this; w != nullptr; w = w->next()) {
         if ((w->getFlags(Ex_Realized) == 0U) && w->isVisible()) {
             dprint1("realize: %s\n", w->name);
             w->flags |= Ex_Realized;
@@ -377,7 +441,7 @@ uint32 ExWidget::unrealize() {
         return 1;
     }
     ExWidget* end = this;
-    for (ExWidget* w = last(); w != nullptr; w = prev()) {
+    for (ExWidget* w = last(); w != nullptr; w = w->prev()) {
         if (w->getFlags(Ex_Realized) != 0U) {
             dprint1("unrealize: %s\n", w->name);
             w->flags &= ~Ex_Realized;
@@ -394,7 +458,15 @@ void ExWidget::addUpdateRegion(const ExRegion& rgn) {
     if (isVisible()) {
         for (ExWidget* w = this; w != nullptr; w = w->parent) {
             if (w->canvas != nullptr) {
-                w->canvas->update.combine(rgn); // translated to the disjoint
+                if (!w->canvas->cr && !w->isClassDisjoint()) {
+                    w->resetArea(); // Retry a failed OwnGC allocation on new damage.
+                }
+                auto& update = w->canvas->update;
+                // combine() already has a fast path for one destination rectangle.
+                if (update.n_boxes <= 1 || rgn.n_boxes != 1 ||
+                    update.contain(rgn.extent) != Ex_OverlapIn) {
+                    update.combine(rgn);
+                }
             }
         }
     }
@@ -427,10 +499,11 @@ void ExWidget::resetArea() {
     flags |= Ex_Exposed; // for show, hide, move, resize, rebuild
 }
 
-void ExWidget::setPos(const ExPoint& pos)
-{
+void ExWidget::setPos(const ExPoint& pos) {
+    if (parent && area.u.pt == pos && origin == parent->origin + pos) {
+        return;
+    }
     area.u.pt = pos;
-    #if 1 // tbd - distinguish between move and resize
     if ((canvas != nullptr) && (parent != nullptr)) {
         exassert(getFlags(Ex_HasOwnGC) != 0U);
         if (isVisible() && ((getFlags(Ex_Exposed) == 0U))) {
@@ -439,7 +512,6 @@ void ExWidget::setPos(const ExPoint& pos)
         }
         return;
     }
-    #endif
     resetArea();
 }
 
@@ -448,7 +520,9 @@ void ExWidget::setVisible(bool show) {
         return;
     }
     if (!show) {
-        vanish(getWindow());
+        releaseInput(getWindow());
+        // Keep the old extent until culling can subtract opaque siblings.
+        setRebuildFlag();
         flags &= ~Ex_Visible;
         visualRgn.setEmpty();
     } else {
@@ -473,16 +547,54 @@ uint32 ExWidget::vanish(ExWindow* window) {
     if (getFlags(Ex_Destroyed) != 0U) {
         return 1;
     }
-    if (window != nullptr) {
-        if (getFlags(Ex_Focused) != 0U) {
-            window->giveFocus(parent);
-        }
-        if ((window != this) && isVisible()) {
-            addUpdateRegion(ExRegion(extent)); // inval
-            setRebuildFlag();
-        }
+    releaseInput(window);
+    // A detached widget will not be visited during culling. Repair its old
+    // position even if it was hidden just before being detached.
+    if (window && window != this && parent && extent.valid()) {
+        parent->addUpdateRegion(ExRegion(extent));
+        parent->setRebuildFlag();
     }
     return 0;
+}
+
+void ExWidget::releaseInput(ExWindow* window) {
+    if (window != nullptr) {
+        // Check the old window while the whole subtree is still linked.
+        const auto contains = [this](const ExWidget* w) {
+            for (; w != nullptr; w = w->parent) {
+                if (w == this) {
+                    return true;
+                }
+            }
+            return false;
+        };
+        if (contains(window->wgtFocused)) {
+            // Lost-focus callbacks still see the old pointer after flags change.
+            if (window->wgtFocused->getFlags(Ex_Focused) == 0U) {
+                window->wgtFocused = nullptr;
+            } else {
+                window->giveFocus(window == this ? nullptr : parent);
+                if (contains(window->wgtFocused)) {
+                    window->giveFocus(nullptr); // the parent refused focus
+                }
+            }
+        }
+        if (contains(window->wgtCapture)) {
+            window->wgtCapture = nullptr;
+        }
+        if (contains(window->wgtEntered)) {
+            window->wgtEntered->setFlags(Ex_PtrEntered, Ex_BitFalse);
+            window->wgtEntered = nullptr;
+        }
+        if (contains(window->wgtPressed)) {
+            window->wgtPressed->setFlags(Ex_ButPressed, Ex_BitFalse);
+            window->wgtPressed = nullptr;
+            if (ExApp::button_window[1] == window) {
+                ExApp::but_timer.stop();
+                ExApp::butRepeatCnt() = 0U;
+            }
+        }
+    }
 }
 
 uint32 ExWidget::layout(ExRect& ar) {
@@ -507,6 +619,10 @@ uint32 ExWidget::damage() {
     if (!isFlagVisible()) {
         return -1;
     }
+    if (canvas && getFlags(Ex_Exposed)) {
+        // A moved OwnGC normally reuses its pixels unless content changed too.
+        setRebuildFlag();
+    }
     if ((getFlags(Ex_Damaged | Ex_Exposed) != 0U) ||
         visualRgn.empty()) {
         return 1;
@@ -517,7 +633,9 @@ uint32 ExWidget::damage() {
 }
 
 uint32 ExWidget::damage(const ExBox& clip) {
-    addUpdateRegion(ExRegion(clip));
+    if (clip.valid()) {
+        addUpdateRegion(ExRegion(clip));
+    }
     return 0;
 }
 

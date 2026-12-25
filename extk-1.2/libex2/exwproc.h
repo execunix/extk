@@ -3,8 +3,8 @@
  * SPDX-License-Identifier:     GPL-2.0+
  */
 
-#ifndef __exwndproc_h__
-#define __exwndproc_h__
+#ifndef __exwproc_h__
+#define __exwproc_h__
 
 #include "exwindow.h"
 #include <map>
@@ -38,11 +38,9 @@ extern ExWindowMap exWndProcMap;
 
 uint32 ProcWndEvent(ExWindow* window, ExCbInfo* cbinfo);
 
-#ifdef __linux__
 int64 DefWndProc(ExMsg& em);
-#endif // __linux__
 #ifdef WIN32
 LRESULT CALLBACK DefWndProc(HWND, UINT, WPARAM, LPARAM);
 #endif // WIN32
 
-#endif//__exwndproc_h__
+#endif//__exwproc_h__

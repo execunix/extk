@@ -1,0 +1,1259 @@
+/*
+ * Copyright (C) 2007 C.H Park <execunix@gmail.com>
+ * SPDX-License-Identifier:     GPL-2.0+
+ */
+
+#include "exstream.h"
+#include "exoverlap.h"
+#include <algorithm>
+#include <cerrno>
+#include <climits>
+#include <cstdint>
+#include <cstring>
+#ifdef WIN32
+#include <winsock2.h>
+#include "exiconv.h"
+#ifdef _MSC_VER
+#pragma comment(lib, "ws2_32.lib")
+#endif
+#else // __linux__
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#endif // WIN32
+
+#ifdef WIN32
+// Windows helpers
+//
+int32 exErrnoFromWin32(uint32 error) noexcept {
+    switch (error) {
+    case ERROR_SUCCESS: return 0;
+    case ERROR_FILE_NOT_FOUND:
+    case ERROR_PATH_NOT_FOUND:
+    case ERROR_INVALID_NAME:
+    case ERROR_BAD_PATHNAME: return ENOENT;
+    case ERROR_ACCESS_DENIED: return EACCES;
+    case ERROR_SHARING_VIOLATION:
+    case ERROR_PIPE_BUSY:
+    case ERROR_BUSY: return EBUSY;
+    case ERROR_INVALID_HANDLE: return EBADF;
+    case ERROR_NOT_ENOUGH_MEMORY:
+    case ERROR_OUTOFMEMORY: return ENOMEM;
+    case ERROR_INVALID_PARAMETER: return EINVAL;
+    case ERROR_BROKEN_PIPE:
+    case ERROR_NO_DATA:
+    case ERROR_PIPE_NOT_CONNECTED: return EPIPE;
+    case ERROR_OPERATION_ABORTED: return ECANCELED;
+    case ERROR_IO_PENDING:
+    case ERROR_IO_INCOMPLETE: return EAGAIN;
+    case ERROR_DEVICE_NOT_CONNECTED:
+    case ERROR_DEV_NOT_EXIST:
+    case ERROR_FILE_INVALID: return ENODEV;
+    case ERROR_SEM_TIMEOUT: return ETIMEDOUT;
+    case ERROR_NOT_SUPPORTED:
+    case ERROR_INVALID_FUNCTION: return ENOTSUP;
+    case ERROR_TOO_MANY_OPEN_FILES: return EMFILE;
+    default: return EIO;
+    }
+}
+
+int32 exErrnoFromWinsock(int32 error) noexcept {
+    switch (error) {
+    case 0: return 0;
+    case WSAEINTR: return EINTR;
+    case WSAEWOULDBLOCK: return EAGAIN;
+    case WSAEINPROGRESS: return EINPROGRESS;
+    case WSAEALREADY: return EALREADY;
+    case WSAENOTSOCK: return ENOTSOCK;
+    case WSAEDESTADDRREQ: return EDESTADDRREQ;
+    case WSAEMSGSIZE: return EMSGSIZE;
+    case WSAEAFNOSUPPORT: return EAFNOSUPPORT;
+    case WSAEADDRINUSE: return EADDRINUSE;
+    case WSAEADDRNOTAVAIL: return EADDRNOTAVAIL;
+    case WSAENETDOWN: return ENETDOWN;
+    case WSAENETUNREACH: return ENETUNREACH;
+    case WSAENETRESET: return ENETRESET;
+    case WSAECONNABORTED: return ECONNABORTED;
+    case WSAECONNRESET: return ECONNRESET;
+    case WSAENOBUFS: return ENOBUFS;
+    case WSAEISCONN: return EISCONN;
+    case WSAENOTCONN: return ENOTCONN;
+    case WSAESHUTDOWN: return EPIPE;
+    case WSAETIMEDOUT: return ETIMEDOUT;
+    case WSAECONNREFUSED: return ECONNREFUSED;
+    case WSAEHOSTUNREACH: return EHOSTUNREACH;
+    case WSAEHOSTDOWN: return EHOSTUNREACH;
+    case WSAEMFILE: return EMFILE;
+    case WSAEACCES: return EACCES;
+    case WSAEINVAL: return EINVAL;
+    case WSAEFAULT: return EFAULT;
+    case WSAEBADF: return EBADF;
+    case WSAEPROTONOSUPPORT:
+    case WSAESOCKTNOSUPPORT:
+    case WSAEOPNOTSUPP: return ENOTSUP;
+    case WSANOTINITIALISED: return ENXIO;
+    default: return EIO;
+    }
+}
+
+int32 exWinsockStartup() noexcept {
+    // Thread-safe once; the matching WSACleanup() is left to process exit.
+    static const int32 result = []() noexcept {
+        WSADATA data;
+        const int r = WSAStartup(MAKEWORD(2, 2), &data);
+        return (r == 0) ? 0 : exErrnoFromWinsock(r);
+    }();
+    return result;
+}
+
+// Network events for the readiness bits a socket handle watches. FD_CLOSE is
+// always on, as EPOLLHUP is with epoll.
+static long socketEvents(uint32 events) noexcept {
+    long mask = FD_CLOSE;
+    if ((events & EPOLLIN) != 0U) {
+        mask |= FD_READ | FD_ACCEPT;
+    }
+    if ((events & EPOLLOUT) != 0U) {
+        mask |= FD_WRITE | FD_CONNECT;
+    }
+    return mask;
+}
+#endif // WIN32
+
+static bool validHandle(ExIoFd fd) noexcept {
+#ifdef WIN32
+    return fd != ExIoFdNone && fd != INVALID_HANDLE_VALUE;
+#else // __linux__
+    return fd >= 0;
+#endif // WIN32
+}
+
+static void closeHandle(ExIoFd fd, ExIoHandle::Model model) noexcept {
+    if (!validHandle(fd)) {
+        return;
+    }
+#ifdef WIN32
+    if (model == ExIoHandle::Readiness) {
+        (void)closesocket(reinterpret_cast<SOCKET>(fd)); // also ends WSAEventSelect()
+    } else {
+        (void)CloseHandle(fd);
+    }
+#else // __linux__
+    (void)model;
+    (void)::close(fd);
+#endif // WIN32
+}
+
+// class ExIoHandle
+//
+ExIoHandle::ExIoHandle() noexcept
+    : watch(nullptr), handle(ExIoFdNone), ioEvents(0U), lastError(0), waitMs(0U), waitDeadline(0U)
+    , ioProc(nullptr), waitProc(&ExIoHandle::onWait), waitTimer(), handler(), ioLife()
+    , model(Readiness)
+#ifdef WIN32
+    , muxEvent(ExIoFdNone), eventError(0)
+#endif // WIN32
+{
+}
+
+ExIoHandle::~ExIoHandle() noexcept {
+    release();
+}
+
+void ExIoHandle::close() noexcept {
+    release();
+}
+
+void ExIoHandle::release() noexcept {
+    if (handle == ExIoFdNone) {
+        return;
+    }
+    waitTimer.stop();
+#ifdef WIN32
+    if (watch != nullptr) {
+        (void)watch->ioDel(muxEvent);
+    }
+    closeHandle(handle, model);
+    (void)CloseHandle(muxEvent);
+    muxEvent = ExIoFdNone;
+    eventError = 0;
+#else // __linux__
+    if (watch != nullptr) {
+        (void)watch->ioDel(handle);
+    }
+    closeHandle(handle, model);
+#endif // WIN32
+    handle = ExIoFdNone;
+    ioEvents = 0U;
+}
+
+bool ExIoHandle::attach(ExWatch* target, ExIoFd fd, uint32 events, Model kind) {
+    release();
+    if (!validHandle(fd)) {
+        lastError = EBADF;
+        return false;
+    }
+    if (target == nullptr) {
+        target = exWatchLast;
+    }
+    if (target == nullptr) {
+        closeHandle(fd, kind);
+        lastError = EINVAL;
+        return false;
+    }
+#ifdef WIN32
+    // The watch waits on an event: Winsock sets it for network events, and
+    // the OVERLAPPED structures of the stream share it for completions.
+    HANDLE event = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    if (event == nullptr) {
+        lastError = exErrnoFromWin32(GetLastError());
+        closeHandle(fd, kind);
+        return false;
+    }
+    if (kind == Readiness &&
+        WSAEventSelect(reinterpret_cast<SOCKET>(fd), event, socketEvents(events)) != 0) {
+        lastError = exErrnoFromWinsock(WSAGetLastError());
+        (void)CloseHandle(event);
+        closeHandle(fd, kind);
+        return false;
+    }
+    if (!target->ioAdd(this, &ExIoHandle::dispatchIo, event, EPOLLIN)) {
+        lastError = EMFILE; // a watch waits on at most MAXIMUM_WAIT_OBJECTS
+        (void)CloseHandle(event);
+        closeHandle(fd, kind);
+        return false;
+    }
+    muxEvent = event;
+    eventError = 0;
+    if (kind == Overlapped) {
+        (void)SetEvent(event); // the first call starts reading
+    }
+#else // __linux__
+    errno = 0;
+    if (!target->ioAdd(this, &ExIoHandle::dispatchIo, fd, events)) {
+        lastError = (errno != 0) ? errno : EINVAL;
+        closeHandle(fd, kind);
+        return false;
+    }
+#endif // WIN32
+    watch = target;
+    handle = fd;
+    ioEvents = events;
+    model = kind;
+    lastError = 0;
+    waitTimer.init(target, this, &ExIoHandle::dispatchWait);
+    restartWait();
+    return true;
+}
+
+bool ExIoHandle::watchEvents(uint32 events) {
+    if (handle == ExIoFdNone) {
+        return false;
+    }
+    if (events == ioEvents) {
+        return true;
+    }
+#ifdef WIN32
+    if (model == Readiness) {
+        // Selecting again records the events that already hold, such as
+        // unread data, so this behaves like a level-triggered epoll_ctl().
+        const long mask = socketEvents(events);
+        if (mask != socketEvents(ioEvents) &&
+            WSAEventSelect(reinterpret_cast<SOCKET>(handle), muxEvent, mask) != 0) {
+            lastError = exErrnoFromWinsock(WSAGetLastError());
+            return false;
+        }
+    } else if ((events & ~ioEvents) != 0U) {
+        (void)SetEvent(muxEvent); // let the proc start the operation now wanted
+    }
+#else // __linux__
+    errno = 0;
+    if (!watch->ioMod(this, &ExIoHandle::dispatchIo, handle, events)) {
+        lastError = (errno != 0) ? errno : EINVAL;
+        return false;
+    }
+#endif // WIN32
+    ioEvents = events;
+    return true;
+}
+
+void ExIoHandle::setWaitTimeout(uint32 ms) {
+    waitMs = ms;
+    restartWait();
+}
+
+// The timer fires at whole milliseconds, up to 1 ms before the deadline it
+// was armed for. Treat that as due rather than sleeping another millisecond.
+static constexpr uint64 waitSlack = 1000U;
+
+void ExIoHandle::restartWait() {
+    if (waitMs != 0U && handle != ExIoFdNone) {
+        const uint64 now = ExGetTickCount();
+        waitDeadline = now + static_cast<uint64>(waitMs) * 1000U;
+        armWait(now);
+    } else {
+        waitTimer.stop();
+    }
+}
+
+// Sleep until the deadline, rounded up to whole milliseconds.
+void ExIoHandle::armWait(uint64 now) {
+    const uint64 left = (waitDeadline > now) ? waitDeadline - now : 0U;
+    const uint64 ms = std::max<uint64>((left + 999U) / 1000U, 1U);
+    waitTimer.start(static_cast<uint32>(std::min<uint64>(ms, UINT32_MAX)));
+}
+
+bool ExIoHandle::emit(uint32 type, int32 error, size_t size) {
+    ExIoEvent event{type, error, size};
+    return handler.invoke(this, &event);
+}
+
+bool ExIoHandle::fail(int32 error) {
+    close();
+    lastError = error;
+    return emit(ExIoEvent::Failed, error);
+}
+
+uint32 ExIoHandle::onWait() {
+    (void)emit(ExIoEvent::Timeout);
+    return Ex_Continue;
+}
+
+uint32 ExIoHandle::dispatchIo(const epoll_event* event) {
+    uint32 events = event->events;
+#ifdef WIN32
+    if (model == Readiness) {
+        WSANETWORKEVENTS network;
+        if (WSAEnumNetworkEvents(reinterpret_cast<SOCKET>(handle), muxEvent, &network) != 0) {
+            (void)ResetEvent(muxEvent);
+            eventError = exErrnoFromWinsock(WSAGetLastError());
+            events = EPOLLERR;
+        } else {
+            events = 0U;
+            const auto note = [&](long bit, int index, uint32 flags) {
+                if ((network.lNetworkEvents & bit) == 0) {
+                    return;
+                }
+                events |= flags;
+                if (network.iErrorCode[index] != 0) {
+                    events |= EPOLLERR;
+                    eventError = exErrnoFromWinsock(network.iErrorCode[index]);
+                }
+            };
+            note(FD_READ, FD_READ_BIT, EPOLLIN);
+            note(FD_ACCEPT, FD_ACCEPT_BIT, EPOLLIN);
+            note(FD_WRITE, FD_WRITE_BIT, EPOLLOUT);
+            note(FD_CONNECT, FD_CONNECT_BIT, EPOLLOUT);
+            note(FD_CLOSE, FD_CLOSE_BIT, EPOLLIN | EPOLLHUP);
+            if (events == 0U) {
+                return Ex_Continue;
+            }
+        }
+    }
+#endif // WIN32
+    if (ioProc != nullptr) {
+        // The proc may destroy this object. Never touch members afterwards.
+        (void)(this->*ioProc)(events);
+    }
+    return Ex_Continue;
+}
+
+// Delayed restart: transfers only move waitDeadline, so a timer that wakes
+// before it sleeps again for the rest, and only an idle period runs the proc.
+uint32 ExIoHandle::dispatchWait(ExTimer*, ExCbInfo*) {
+    if (waitMs == 0U || handle == ExIoFdNone) {
+        return Ex_Continue;
+    }
+    const uint64 now = ExGetTickCount();
+    if (waitDeadline > now + waitSlack) {
+        armWait(now); // data moved since the timer was armed
+        return Ex_Continue;
+    }
+    // Arm the next period first: the proc may destroy this object, and with
+    // it the timer. A transfer in the proc moves the deadline as usual.
+    waitDeadline = now + static_cast<uint64>(waitMs) * 1000U;
+    armWait(now);
+    if (waitProc != nullptr) {
+        (void)(this->*waitProc)();
+    }
+    return Ex_Continue;
+}
+
+// class ExStream
+//
+// Most datagrams a packet stream takes in one wakeup; the watch calls again.
+static constexpr int maxBatch = 64;
+
+#ifdef WIN32
+// The engine keeps one read and one write in flight; the port binds it to
+// this stream's handle and shared event once the handle is attached.
+struct ExStream::Async {
+    ExIoOverlapWin32 port;
+    ExIoOverlap engine;
+    Async() noexcept : port(), engine(port) {}
+};
+#endif // WIN32
+
+ExStream::ExStream() noexcept : ExStream(false) {
+}
+
+ExStream::ExStream(bool packet) noexcept
+    : ExIoHandle(), input(), output(), outputRecords(), framer(), packetLeft(0U), outputPos(0U)
+    , inputLimit(InputCapacity), outputLimit(1024U * 1024U), mode(0U), state(Idle)
+    , delivering(false), framing(false), closeLater(false), zeroReadEof(true)
+    , packets(packet) {
+    setIoProc(&ExStream::onIo);
+}
+
+ExStream::~ExStream() noexcept {
+#ifdef WIN32
+    cancelAsync(); // the OS must let go of the buffers before the handle closes
+#endif // WIN32
+}
+
+bool ExStream::begin(ExWatch* target, ExIoFd fd, uint32 access, bool connecting, Model kind) {
+    close();
+    if (!input) {
+        input.reset(new (std::nothrow) InputFifo());
+    }
+    mode = access & ReadWrite;
+    bool ready = input && mode != 0U;
+#ifdef WIN32
+    if (ready && kind == Overlapped && async() == nullptr) {
+        ready = false;
+    }
+#endif // WIN32
+    if (!ready) {
+        closeHandle(fd, kind);
+        setError(mode == 0U ? EINVAL : ENOMEM);
+        return false;
+    }
+    input->clear();
+    state = connecting ? Opening : Open;
+    if (!attach(target, fd, wantedEvents(), kind)) {
+        state = Idle;
+        return false;
+    }
+#ifdef WIN32
+    if (kind == Overlapped) {
+        pendingIo->port.bind(getHandle(), getEvent());
+        pendingIo->engine.setZeroReadEof(zeroReadEof);
+    }
+#endif // WIN32
+    return true;
+}
+
+bool ExStream::adopt(ExWatch* target, ExIoFd fd, uint32 access) {
+#ifdef WIN32
+    if (!validHandle(fd)) {
+        setError(EBADF);
+        return false;
+    }
+    return begin(target, fd, access, false, Overlapped);
+#else // __linux__
+    if (fd < 0) {
+        setError(EBADF);
+        return false;
+    }
+    const int flags = fcntl(fd, F_GETFL);
+    if (flags == -1 || fcntl(fd, F_SETFL, flags | O_NONBLOCK) == -1) {
+        setError(errno);
+        (void)::close(fd);
+        return false;
+    }
+    return begin(target, fd, access, false, Readiness);
+#endif // WIN32
+}
+
+bool ExStream::open(ExWatch* target, const char* path, uint32 access) {
+#ifdef WIN32
+    DWORD desired = 0U;
+    if ((access & ReadOnly) != 0U) {
+        desired |= GENERIC_READ;
+    }
+    if ((access & WriteOnly) != 0U) {
+        desired |= GENERIC_WRITE;
+    }
+    std::wstring name;
+    if (desired == 0U || path == nullptr || !exUtf8ToWide(path, name)) {
+        setError(EINVAL);
+        return false;
+    }
+    const HANDLE fd = CreateFileW(name.c_str(), desired, 0U, nullptr, OPEN_EXISTING,
+                                  FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OVERLAPPED, nullptr);
+    if (fd == INVALID_HANDLE_VALUE) {
+        setError(exErrnoFromWin32(GetLastError()));
+        return false;
+    }
+    return begin(target, fd, access, false, Overlapped);
+#else // __linux__
+    int flags = O_NONBLOCK | O_CLOEXEC | O_NOCTTY;
+    switch (access & ReadWrite) {
+    case ReadOnly: flags |= O_RDONLY; break;
+    case WriteOnly: flags |= O_WRONLY; break;
+    case ReadWrite: flags |= O_RDWR; break;
+    default:
+        setError(EINVAL);
+        return false;
+    }
+    if (path == nullptr) {
+        setError(EINVAL);
+        return false;
+    }
+    const int fd = ::open(path, flags);
+    if (fd < 0) {
+        setError(errno);
+        return false;
+    }
+    return begin(target, fd, access, false, Readiness);
+#endif // WIN32
+}
+
+void ExStream::close() noexcept {
+    if (framing) {
+        closeLater = true; // deliverInput() closes once the framer returns
+        return;
+    }
+#ifdef WIN32
+    cancelAsync();
+#endif // WIN32
+    release();
+    output.clear();
+    outputRecords.clear();
+    outputPos = 0U;
+    state = Idle;
+}
+
+void ExStream::flushAndClose() {
+    if (state != Open || !hasOutput()) {
+        close();
+        return;
+    }
+    state = Closing;
+    updateEvents();
+}
+
+size_t ExStream::available() const noexcept {
+    return delivering ? packetLeft : buffered();
+}
+
+// The framer must leave the input to deliverInput(), which discards what the
+// framer skips right after it returns.
+bool ExStream::refuseInFramer() {
+    if (!framing) {
+        return false;
+    }
+    exassert(!"a framer must not take input; use peek()");
+    setError(EBUSY);
+    return true;
+}
+
+size_t ExStream::read(void* buffer, size_t size) {
+    if (refuseInFramer()) {
+        return 0U;
+    }
+    const size_t n = std::min(size, available());
+    if (n == 0U) {
+        return 0U;
+    }
+    (void)input->pull(static_cast<uint8*>(buffer), n);
+    if (delivering) {
+        packetLeft -= n;
+    }
+    updateEvents(); // resume reading if the buffer was full
+    return n;
+}
+
+std::string ExStream::readAll() {
+    if (refuseInFramer()) {
+        return std::string();
+    }
+    std::string data(available(), '\0');
+    if (!data.empty()) {
+        (void)read(&data[0], data.size());
+    }
+    return data;
+}
+
+size_t ExStream::skip(size_t size) {
+    if (refuseInFramer()) {
+        return 0U;
+    }
+    const size_t n = std::min(size, available());
+    if (n == 0U) {
+        return 0U;
+    }
+    (void)input->truncat2(n);
+    if (delivering) {
+        packetLeft -= n;
+    }
+    updateEvents();
+    return n;
+}
+
+size_t ExStream::peek(void* buffer, size_t size, size_t offset) const {
+    const size_t limit = available();
+    if (offset >= limit) {
+        return 0U;
+    }
+    return input->peek_at(offset, static_cast<uint8*>(buffer), std::min(size, limit - offset));
+}
+
+bool ExStream::write(const void* data, size_t size) {
+    if (state != Open && state != Opening) {
+        setError(state == Idle ? ENOTCONN : EPIPE);
+        return false;
+    }
+    if ((mode & WriteOnly) == 0U) {
+        setError(EBADF);
+        return false;
+    }
+    if (size == 0U && !packets) {
+        return true;
+    }
+    if (size > outputLimit || pending() > outputLimit - size) {
+        setError(ENOBUFS);
+        return false;
+    }
+    const char* const bytes = static_cast<const char*>(data);
+    if (packets) {
+        return writeRecord(bytes, size);
+    }
+    size_t done = 0U;
+    if (state == Open && pending() == 0U) {
+        while (done < size) {
+            const int64 n = writeSome(bytes + done, size - done);
+            if (n > 0) {
+                done += static_cast<size_t>(n);
+                touch();
+            } else if (n == -EINTR) {
+                continue;
+            } else if (n == 0 || n == -EAGAIN || n == -EWOULDBLOCK) {
+                break;
+            } else {
+                close();
+                setError(static_cast<int32>(-n));
+                return false;
+            }
+        }
+    }
+    if (done < size) {
+        compactOutput();
+        output.append(bytes + done, size - done);
+        updateEvents();
+    }
+    return true;
+}
+
+// A datagram is sent whole or not at all. One the OS refuses is dropped and
+// its error reported, but the stream stays open.
+bool ExStream::writeRecord(const char* bytes, size_t size) {
+    if (state == Open && !hasOutput()) {
+        for (;;) {
+            const int64 n = writeSome(bytes, size);
+            if (n >= 0) {
+                touch();
+                return true;
+            }
+            if (n == -EINTR) {
+                continue;
+            }
+            if (n == -EAGAIN || n == -EWOULDBLOCK) {
+                break;
+            }
+            setError(static_cast<int32>(-n));
+            return false;
+        }
+    }
+    compactOutput();
+    output.append(bytes, size);
+    outputRecords.push_back(size);
+    updateEvents();
+    return true;
+}
+
+void ExStream::compactOutput() {
+    if (outputPos != 0U && outputPos == output.size()) {
+        output.clear();
+        outputPos = 0U;
+    } else if (outputPos > output.size() / 2U) {
+        output.erase(0U, outputPos);
+        outputPos = 0U;
+    }
+}
+
+void ExStream::setBufferLimits(size_t inputBytes, size_t outputBytes) {
+    inputLimit = std::min<size_t>(std::max<size_t>(inputBytes, 1U), InputCapacity);
+    outputLimit = outputBytes;
+    updateEvents();
+}
+
+void ExStream::setZeroReadEof(bool eof) noexcept {
+    zeroReadEof = eof;
+#ifdef WIN32
+    if (pendingIo) {
+        pendingIo->engine.setZeroReadEof(eof);
+    }
+#endif // WIN32
+}
+
+bool ExStream::hasOutput() const noexcept {
+#ifdef WIN32
+    if (pendingIo && pendingIo->engine.hasOutput()) {
+        return true; // Drained and flushAndClose() wait for the OS
+    }
+#endif // WIN32
+    return pending() != 0U || !outputRecords.empty();
+}
+
+int64 ExStream::readSome(void* buffer, size_t size) {
+#ifdef WIN32
+    if (getModel() == Overlapped) {
+        Async* const io = async();
+        return io ? io->engine.read(buffer, size) : -ENOMEM;
+    }
+    // A Readiness handle on Windows is a socket.
+    const int n = recv(reinterpret_cast<SOCKET>(getHandle()), static_cast<char*>(buffer),
+                       static_cast<int>(std::min<size_t>(size, INT_MAX)), 0);
+    return (n != SOCKET_ERROR) ? n : -exErrnoFromWinsock(WSAGetLastError());
+#else // __linux__
+    const ssize_t n = ::read(getHandle(), buffer, size);
+    return (n >= 0) ? static_cast<int64>(n) : -static_cast<int64>(errno);
+#endif // WIN32
+}
+
+int64 ExStream::writeSome(const void* data, size_t size) {
+#ifdef WIN32
+    if (getModel() == Overlapped) {
+        Async* const io = async();
+        return io ? io->engine.write(data, size) : -ENOMEM;
+    }
+    const int n = send(reinterpret_cast<SOCKET>(getHandle()), static_cast<const char*>(data),
+                       static_cast<int>(std::min<size_t>(size, INT_MAX)), 0);
+    return (n != SOCKET_ERROR) ? n : -exErrnoFromWinsock(WSAGetLastError());
+#else // __linux__
+    const ssize_t n = ::write(getHandle(), data, size);
+    return (n >= 0) ? static_cast<int64>(n) : -static_cast<int64>(errno);
+#endif // WIN32
+}
+
+int32 ExStream::completeOpen() {
+    return 0;
+}
+
+// begin() calls this before the handle is attached.
+uint32 ExStream::wantedEvents() const noexcept {
+    if (state == Opening) {
+        return EPOLLOUT;
+    }
+    uint32 events = 0U;
+    if (state == Open && (mode & ReadOnly) != 0U && (packets || buffered() < inputLimit)) {
+        events |= EPOLLIN;
+    }
+    if (hasOutput()) {
+        events |= EPOLLOUT;
+    }
+    return events;
+}
+
+void ExStream::updateEvents() {
+    if (isOpen() && !delivering) {
+        (void)watchEvents(wantedEvents());
+    }
+}
+
+bool ExStream::finishClose() {
+    close();
+    return emit(ExIoEvent::Closed);
+}
+
+// Returns false once the stream is closed or destroyed.
+bool ExStream::flushOutput(bool notify) {
+    if (packets) {
+        while (!outputRecords.empty()) {
+            const size_t size = outputRecords.front();
+            const int64 n = writeSome(output.data() + outputPos, size);
+            if (n == -EINTR) {
+                continue;
+            }
+            if (n == -EAGAIN || n == -EWOULDBLOCK) {
+                break;
+            }
+            outputPos += size;
+            outputRecords.pop_front();
+            if (n >= 0) {
+                touch();
+            } else if (!drop(static_cast<int32>(-n), size)) {
+                return false; // the receiver closed or destroyed the stream
+            }
+        }
+    } else {
+        while (outputPos < output.size()) {
+            const int64 n = writeSome(output.data() + outputPos, output.size() - outputPos);
+            if (n > 0) {
+                outputPos += static_cast<size_t>(n);
+                touch();
+            } else if (n == -EINTR) {
+                continue;
+            } else if (n == 0 || n == -EAGAIN || n == -EWOULDBLOCK) {
+                break;
+            } else {
+                (void)fail(static_cast<int32>(-n));
+                return false;
+            }
+        }
+    }
+    if (hasOutput()) {
+        compactOutput();
+        updateEvents();
+        return true;
+    }
+    output.clear();
+    outputPos = 0U;
+    if (state == Closing) {
+        (void)finishClose();
+        return false;
+    }
+    updateEvents();
+    if (!notify) {
+        return true;
+    }
+    return emit(ExIoEvent::Drained) && isOpen();
+}
+
+// Report data the stream discarded. Returns false if the receiver closed or
+// destroyed the stream.
+bool ExStream::drop(int32 reason, size_t size) {
+    setError(reason);
+    return emit(ExIoEvent::Dropped, reason, size) && isOpen();
+}
+
+// Hand the buffered input to the receiver: all of it without a framer, or one
+// event per complete packet. A packet the receiver leaves is discarded. With
+// recordEnd, the input is one datagram, whose unframed rest is discarded.
+// Returns false if the stream was destroyed or closed.
+bool ExStream::deliverInput(bool recordEnd) {
+    if (!framer.linked()) {
+        if (packets) {
+            exassert(!"a datagram stream needs a framer; input dropped");
+            const size_t lost = buffered();
+            input->clear();
+            return lost == 0U || drop(ENOMSG, lost);
+        }
+        return buffered() == 0U || (emit(ExIoEvent::Readable, 0, buffered()) && isOpen());
+    }
+    while (buffered() != 0U) {
+        ExIoPacket packet{buffered(), 0U, 0U};
+        framing = true;
+        if (!framer.invoke(this, &packet)) {
+            return false; // the framer destroyed the stream
+        }
+        framing = false;
+        if (closeLater) {
+            closeLater = false;
+            close();
+            return false;
+        }
+        const size_t skipped = input->truncat2(packet.skip);
+        if (packet.length == 0U || packet.length > buffered()) {
+            const size_t limit = packets ? buffered() : inputLimit;
+            if (packet.length > limit || (recordEnd && packet.length != 0U)) {
+                // It can never complete: drop the input and start over.
+                const size_t lost = buffered();
+                input->clear();
+                if (!drop(EMSGSIZE, lost)) {
+                    return false;
+                }
+                break;
+            }
+            if (skipped == 0U) {
+                break; // wait for more input
+            }
+            continue;
+        }
+        delivering = true;
+        packetLeft = packet.length;
+        const bool alive = emit(ExIoEvent::Readable, 0, packet.length);
+        if (!alive) {
+            return false;
+        }
+        delivering = false;
+        (void)input->truncat2(packetLeft);
+        packetLeft = 0U;
+        if (!isOpen()) {
+            if (recordEnd) {
+                input->clear(); // no packet of this datagram stays readable
+            }
+            return false;
+        }
+    }
+    if (recordEnd && buffered() != 0U) {
+        const size_t lost = buffered(); // the framer waits for more, but none follows
+        input->clear();
+        if (!drop(EBADMSG, lost)) {
+            return false;
+        }
+    }
+    updateEvents();
+    return true;
+}
+
+// After a hangup the peer can send nothing more, so the rest of its data is
+// read even past the input limit, giving the receiver a chance to make room.
+bool ExStream::fillInput(bool drain) {
+    bool received = false;
+    for (int batch = 0; !packets || batch < maxBatch; ++batch) {
+        size_t room = 0U;
+        uint8* const span = input->tail_span(room);
+        if (!packets && !drain) {
+            room = (buffered() < inputLimit) ? std::min(room, inputLimit - buffered()) : 0U;
+        }
+        if (room == 0U) {
+            if (!drain) {
+                break; // reading resumes when the receiver takes input
+            }
+            const size_t before = buffered();
+            if (received && !deliverInput(false)) {
+                return false;
+            }
+            received = false;
+            if (buffered() == before) {
+                (void)fail(ENOBUFS); // the receiver left a full buffer
+                return false;
+            }
+            continue;
+        }
+        const int64 n = readSome(span, room);
+        if (n == -EINTR) {
+            continue;
+        }
+        if (n == -EAGAIN || n == -EWOULDBLOCK) {
+            break;
+        }
+        if (n < 0 || (n == 0 && !packets)) {
+            if (received && !deliverInput(false)) {
+                return false;
+            }
+            if (n == 0) {
+                (void)finishClose();
+            } else {
+                (void)fail(static_cast<int32>(-n));
+            }
+            return false;
+        }
+        input->commit(static_cast<size_t>(n));
+        touch(); // a datagram counts even when it is empty
+        if (packets) {
+            if (!deliverInput(true)) {
+                return false;
+            }
+        } else {
+            received = true;
+        }
+    }
+    if (received) {
+        return deliverInput(false);
+    }
+    updateEvents();
+    return true;
+}
+
+uint32 ExStream::onIo(uint32 events) {
+    return (getModel() == Overlapped) ? onOverlapped(events) : onReady(events);
+}
+
+uint32 ExStream::onReady(uint32 events) {
+    const bool hangup = (events & (EPOLLERR | EPOLLHUP)) != 0U;
+    if (state == Opening) {
+        if ((events & EPOLLOUT) == 0U && !hangup) {
+            return Ex_Continue;
+        }
+        const int32 error = completeOpen();
+        if (error != 0) {
+            (void)fail(error);
+            return Ex_Continue;
+        }
+        state = Open;
+        touch();
+        updateEvents();
+        if (!emit(ExIoEvent::Opened) || state != Open || !isOpen()) {
+            return Ex_Continue;
+        }
+        if (hasOutput()) {
+            (void)flushOutput(true); // output queued while connecting
+        }
+        return Ex_Continue;
+    }
+    if (hasOutput() && ((events & EPOLLOUT) != 0U || hangup)) {
+        if (!flushOutput(true)) {
+            return Ex_Continue;
+        }
+    }
+    if (!isOpen() || state != Open) {
+        return Ex_Continue;
+    }
+    if ((mode & ReadOnly) != 0U) {
+        if ((events & EPOLLIN) != 0U || hangup) {
+            (void)fillInput(hangup);
+        }
+    } else if (hangup) {
+        // A write-only end with nothing queued: the reader went away.
+        if ((events & EPOLLERR) != 0U) {
+            (void)fail(EPIPE);
+        } else {
+            (void)finishClose();
+        }
+    }
+    return Ex_Continue;
+}
+
+uint32 ExStream::onOverlapped(uint32 events) {
+#ifdef WIN32
+    (void)events; // only says that the shared event was set
+    Async* const io = async();
+    if (io == nullptr) {
+        (void)fail(ENOMEM);
+        return Ex_Continue;
+    }
+    const int32 error = io->engine.wake();
+    if (error != 0) {
+        // The rest of the output cannot be written in order. Give up.
+        (void)fail(error);
+        return Ex_Continue;
+    }
+    // Without a read in flight, input, the end of the stream or an error
+    // waits, or the next read is still to be posted.
+    uint32 ready = 0U;
+    if (!io->engine.isReading()) {
+        ready |= EPOLLIN;
+    }
+    if (!io->engine.isWriting()) {
+        ready |= EPOLLOUT;
+    }
+    ready &= watchedEvents();
+    return (ready != 0U) ? onReady(ready) : Ex_Continue;
+#else // __linux__
+    return onReady(events);
+#endif // WIN32
+}
+
+#ifdef WIN32
+ExStream::Async* ExStream::async() noexcept {
+    if (!pendingIo) {
+        pendingIo.reset(new (std::nothrow) Async());
+    }
+    return pendingIo.get();
+}
+
+// Stop the operations in flight and wait until the OS lets go of the buffers.
+void ExStream::cancelAsync() noexcept {
+    if (!pendingIo) {
+        return;
+    }
+    if (isOpen()) {
+        pendingIo->engine.cancel();
+    } else {
+        pendingIo->engine.reset();
+    }
+}
+#endif // WIN32
+
+// class ExIoFifo
+//
+#ifdef WIN32
+// The pending ConnectNamedPipe(). It signals the stream's shared event.
+struct ExIoFifo::Connect {
+    OVERLAPPED ov;
+    int32 error;
+    bool pending;
+};
+#endif // WIN32
+
+ExIoFifo::ExIoFifo() noexcept : ExStream(), fifoPath(), created(false) {
+    setIoProc(&ExIoFifo::onFifo);
+}
+
+ExIoFifo::~ExIoFifo() noexcept {
+    close();
+    removeFile();
+}
+
+std::string ExIoFifo::path(const char* name) {
+    if (name == nullptr || name[0] == '\0') {
+        return std::string();
+    }
+    const std::string text(name);
+    if (text.find_first_of("/\\") != std::string::npos) {
+        return text;
+    }
+#ifdef WIN32
+    return "\\\\.\\pipe\\" + text;
+#else // __linux__
+    return "/tmp/" + text;
+#endif // WIN32
+}
+
+bool ExIoFifo::create(ExWatch* target, const char* name, uint32 access) {
+    close();
+    const std::string file = path(name);
+    if (file.empty() || (access & ReadWrite) == 0U) {
+        setError(EINVAL);
+        return false;
+    }
+#ifdef WIN32
+    std::wstring wide;
+    if (!exUtf8ToWide(file, wide)) {
+        setError(EINVAL);
+        return false;
+    }
+    const DWORD direction = ((access & ReadWrite) == ReadWrite) ? PIPE_ACCESS_DUPLEX
+                          : ((access & ReadOnly) != 0U) ? PIPE_ACCESS_INBOUND : PIPE_ACCESS_OUTBOUND;
+    const HANDLE fd = CreateNamedPipeW(wide.c_str(),
+        direction | FILE_FLAG_OVERLAPPED | FILE_FLAG_FIRST_PIPE_INSTANCE,
+        PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,
+        1U, 64U * 1024U, 64U * 1024U, 0U, nullptr);
+    if (fd == INVALID_HANDLE_VALUE) {
+        setError(exErrnoFromWin32(GetLastError()));
+        return false;
+    }
+    if (!connecting) {
+        connecting.reset(new (std::nothrow) Connect());
+    }
+    if (!connecting) {
+        (void)CloseHandle(fd);
+        setError(ENOMEM);
+        return false;
+    }
+    fifoPath = file;
+    // Opening until a client connects; completeOpen() reports the result.
+    if (!begin(target, fd, access, true, Overlapped)) {
+        return false;
+    }
+    Connect* const c = connecting.get();
+    memset(&c->ov, 0, sizeof(c->ov));
+    c->ov.hEvent = getEvent();
+    c->error = 0;
+    c->pending = true;
+    if (!ConnectNamedPipe(fd, &c->ov)) {
+        const DWORD error = GetLastError();
+        if (error == ERROR_PIPE_CONNECTED) {
+            c->pending = false; // a client came first
+            (void)SetEvent(getEvent());
+        } else if (error != ERROR_IO_PENDING) {
+            c->pending = false;
+            const int32 code = exErrnoFromWin32(error);
+            close();
+            setError(code);
+            return false;
+        }
+    }
+    return true;
+#else // __linux__
+    bool made = false;
+    if (mkfifo(file.c_str(), 0600) == 0) {
+        made = true;
+    } else if (errno != EEXIST) {
+        setError(errno);
+        return false;
+    } else {
+        struct stat info;
+        if (stat(file.c_str(), &info) != 0 || !S_ISFIFO(info.st_mode)) {
+            setError(EEXIST); // some other file has the name
+            return false;
+        }
+    }
+    // Holding both ends keeps the FIFO open while writers come and go, and
+    // lets a writing end write before any reader arrives.
+    const int fd = ::open(file.c_str(), O_RDWR | O_NONBLOCK | O_CLOEXEC);
+    if (fd < 0 || !begin(target, fd, access, false, Readiness)) {
+        const int32 error = (fd < 0) ? errno : getError();
+        if (made) {
+            (void)::unlink(file.c_str());
+        }
+        setError(error);
+        return false;
+    }
+    fifoPath = file;
+    created = true;
+    return true;
+#endif // WIN32
+}
+
+bool ExIoFifo::open(ExWatch* target, const char* name, uint32 access) {
+    close();
+    const std::string file = path(name);
+    if (file.empty()) {
+        setError(EINVAL);
+        return false;
+    }
+    fifoPath = file;
+    return ExStream::open(target, file.c_str(), access);
+}
+
+void ExIoFifo::close() noexcept {
+#ifdef WIN32
+    cancelConnect();
+#endif // WIN32
+    ExStream::close();
+    if (!isOpen()) { // a framer that calls close() closes later
+        removeFile();
+    }
+}
+
+void ExIoFifo::removeFile() noexcept {
+#ifndef WIN32
+    if (created) {
+        (void)::unlink(fifoPath.c_str());
+    }
+#endif // WIN32
+    created = false;
+}
+
+int32 ExIoFifo::completeOpen() {
+#ifdef WIN32
+    return connecting ? connecting->error : 0;
+#else // __linux__
+    return 0; // never Opening
+#endif // WIN32
+}
+
+// The I/O procedure. On Windows the stream waits for ConnectNamedPipe()
+// first; the buffering of ExStream::onIo() then reports Opened and the data.
+uint32 ExIoFifo::onFifo(uint32 events) {
+#ifdef WIN32
+    Connect* const c = connecting.get();
+    if (c != nullptr && c->pending) {
+        // Reset before looking, so that a connect finishing meanwhile sets
+        // the event again.
+        (void)ResetEvent(getEvent());
+        if (!HasOverlappedIoCompleted(&c->ov)) {
+            return Ex_Continue;
+        }
+        DWORD n = 0U;
+        c->pending = false;
+        c->error = GetOverlappedResult(getHandle(), &c->ov, &n, FALSE)
+                 ? 0 : exErrnoFromWin32(GetLastError());
+    }
+#endif // WIN32
+    return onIo(events);
+}
+
+#ifdef WIN32
+void ExIoFifo::cancelConnect() noexcept {
+    Connect* const c = connecting.get();
+    if (c == nullptr || !c->pending) {
+        return;
+    }
+    if (isOpen()) {
+        (void)CancelIoEx(getHandle(), &c->ov);
+        for (;;) {
+            (void)ResetEvent(getEvent());
+            if (HasOverlappedIoCompleted(&c->ov)) {
+                break;
+            }
+            (void)WaitForSingleObject(getEvent(), 100U);
+        }
+    }
+    c->pending = false;
+}
+#endif // WIN32

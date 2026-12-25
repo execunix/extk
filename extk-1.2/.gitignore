@@ -7,6 +7,27 @@
 Release/
 Debug/
 out/
+# Settings that the programs write at run time. The tracked .ini files are
+# examples; add a new example with git add -f.
+*.ini
+*.ini.lock
 .vs/
 x64/
-/build-x64/extk/
+/build-vs2022/extk/
+/build-vs2026/extk/
+
+# Local outputs of Build and Run for the two bundled XML examples.
+/extkbldr/ui/demo
+/extkbldr/ui/demo.cpp
+/extkbldr/ui/demo.h
+/extkbldr/ui/demo.mk
+/extkbldr/ui/demo_main.cpp
+/extkbldr/ui/demo_ui.cpp
+/extkbldr/ui/demo_ui.h
+/extkbldr/ui/widgets
+/extkbldr/ui/widgets.cpp
+/extkbldr/ui/widgets.h
+/extkbldr/ui/widgets.mk
+/extkbldr/ui/widgets_main.cpp
+/extkbldr/ui/widgets_ui.cpp
+/extkbldr/ui/widgets_ui.h

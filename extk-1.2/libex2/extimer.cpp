@@ -8,6 +8,27 @@
 
 #include <set>
 
+// A callback may destroy, stop, or restart its own timer, even inside a
+// nested event loop. Keep the old invocation's repeat decision on the stack.
+struct ExTimer::Invocation {
+    ExTimer* timer;
+    explicit Invocation(ExTimer* timer) noexcept : timer(timer) {
+        timer->invocation = this;
+    }
+    ~Invocation() noexcept {
+        if (timer) {
+            timer->invocation = nullptr;
+        }
+    }
+};
+
+void ExTimer::cancelInvocation() noexcept {
+    if (invocation) {
+        invocation->timer = nullptr;
+        invocation = nullptr;
+    }
+}
+
 // ExWatch::TimerSet
 //
 bool ExWatch::TickCompare::operator () (const ExTimer* l, const ExTimer* r) const {
@@ -59,16 +80,20 @@ int64 ExWatch::TimerSet::invoke(uint64 tick_count) {
         }
         erase(begin());
         timer->fActived = 0U;
-        exassert(timer->callback.func);
+        exassert(timer->gate.linked());
+        ExTimer::Invocation call(timer);
+        ExWatch* const owner = timer->watch;
         const void* object = timer->object ? timer->object : timer;
         ExCbInfo cbinfo(Ex_CbTimer, 0, nullptr, timer);
-        uint32 r = timer->callback(object, &cbinfo);
-        r |= timer->watch->getHalt();
+        uint32 r;
+        const bool alive = timer->dispatch(object, &cbinfo, r);
+        r |= owner->getHalt();
         if (ExIsHalt(r)) {
-            timer->watch->setHalt(r);
+            owner->setHalt(r);
             return 1L;
         }
-        if ((r & (Ex_Break | Ex_Remove)) != 0U) { // The timer was deleted in callback.
+        // The callback may have destroyed, stopped, or restarted the timer.
+        if (!alive || !call.timer || (r & (Ex_Break | Ex_Remove)) != 0U) {
             continue;
         }
         if (timer->repeat == 0UL) { // The timer does not work repeatedly.
@@ -131,17 +156,36 @@ ExTimer::~ExTimer() noexcept {
 }
 
 void ExTimer::fini() {
-    if (watch != nullptr) {
-        if (fActived != 0U) {
-            watch->timerset.remove(this);
-        }
-        watch = nullptr;
+    if (fActived != 0U) {
+        stop();
+    } else {
+        cancelInvocation();
+    }
+    gate.unlink();
+    watch = nullptr;
+}
+
+void ExTimer::bind(ExWatch* owner, const ExWeakLife& life, const ExCallback& next) {
+    fini();
+    if (!gate.linkWithDrop(life, next, this, &ExTimer::drop).linked()) {
+        return; // the receiver has already expired
+    }
+    watch = (owner != nullptr) ? owner : exWatchLast;
+    object = nullptr;
+}
+
+// The receiver's lifetime ended: stop the timer, which also unlinks the gate.
+void ExTimer::drop(void* context, const ExLink::Node* node) noexcept {
+    ExTimer* const timer = static_cast<ExTimer*>(context);
+    if (timer->gate.owns(node)) {
+        timer->fini();
     }
 }
 
 void ExTimer::stop() {
     if (watch != nullptr) {
         (void)watch->enter();
+        cancelInvocation();
         if (fActived != 0U) {
             watch->timerset.remove(this);
         }
@@ -150,17 +194,18 @@ void ExTimer::stop() {
 }
 
 void ExTimer::start(uint32 initial, uint32 repeat) {
-    exassert(watch != nullptr);
+    if (!watch || !gate.linked()) {
+        return; // uninitialized or receiver has expired
+    }
     (void)watch->enter();
+    cancelInvocation();
     if (fActived != 0U) { // stop()
         watch->timerset.remove(this);
     }
-    this->repeat = (repeat * 1000UL);
-    #if 1 // align to msec
-    value = ((watch->tickCount / 1000UL) + initial) * 1000UL;
-    #else // align to tick
-    value = watch->tickCount + (initial * 1000UL);
-    #endif
+    this->repeat = static_cast<uint64>(repeat) * 1000UL;
+    // I/O callbacks run before the watch refreshes tickCount after polling.
+    // Use the current monotonic time, keeping the millisecond alignment.
+    value = ((ExGetTickCount() / 1000UL) + initial) * 1000UL;
     watch->timerset.active(this);
     (void)watch->leave();
 }

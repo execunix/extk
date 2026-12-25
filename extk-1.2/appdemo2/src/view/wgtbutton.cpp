@@ -1,0 +1,35 @@
+/*
+ * Copyright (C) 2007 C.H Park <execunix@gmail.com>
+ * SPDX-License-Identifier:     GPL-2.0+
+ */
+
+#include "../osal/osal.h"
+#include "wgtbutton.h"
+#include "drawing.h"
+
+namespace demo2 {
+
+/**
+ * @brief 버튼의 상태와 현재 라벨을 그린다.
+ *
+ * 손상 영역으로 Cairo 클립을 설정하고, 상태 플래그에 따른 테두리와 색상 선택을 공용 그리기 함수에
+ * 맡긴다.
+ *
+ * @param canvas 버튼을 그릴 캔버스.
+ * @param wgtres 버튼의 배치와 상태 플래그를 제공하는 리소스.
+ * @param damage 다시 그릴 영역.
+ */
+void WgtButton::onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
+{
+    ExCairo cr(canvas, damage);
+    drawButton(cr, wgtres, getText(), 15.);
+}
+
+uint32 WgtButton::init(ExWidget* parent, const char* name, const char* text, int32 id)
+{
+    const uint32 result = EtButton::init(parent, name, text, id);
+    drawFunc = ExDrawFunc(this, &WgtButton::onDraw);
+    return result;
+}
+
+} // namespace demo2

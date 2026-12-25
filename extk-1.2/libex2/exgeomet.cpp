@@ -6,13 +6,13 @@
 #include "exgeomet.h"
 
 bool /*static*/
-ExBox::isIntersect(const ExBox& b1, const ExBox& b2) {
+ExBox::isIntersect(const ExBox& b1, const ExBox& b2) noexcept {
     return (!b1.empty() && !b2.empty() &&
             b1.l < b2.r && b2.l < b1.r &&
             b1.t < b2.b && b2.t < b1.b);
 }
 
-bool ExBox::intersect(const ExBox& bx) {
+bool ExBox::intersect(const ExBox& bx) noexcept {
     if (!empty() && !bx.empty() &&
         l < bx.r && bx.l < r &&
         t < bx.b && bx.t < b) {
@@ -26,7 +26,7 @@ bool ExBox::intersect(const ExBox& bx) {
     return false;
 }
 
-bool ExBox::intersect(const ExBox& b1, const ExBox& b2) {
+bool ExBox::intersect(const ExBox& b1, const ExBox& b2) noexcept {
     if (!b1.empty() && !b2.empty() &&
         b1.l < b2.r && b2.l < b1.r &&
         b1.t < b2.b && b2.t < b1.b) {
@@ -40,7 +40,7 @@ bool ExBox::intersect(const ExBox& b1, const ExBox& b2) {
     return false;
 }
 
-void ExBox::join(const ExBox& bx) {
+void ExBox::join(const ExBox& bx) noexcept {
     if (bx.empty())
         return;
     if (empty()) {

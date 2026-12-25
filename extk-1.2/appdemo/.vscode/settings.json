@@ -4,8 +4,12 @@
         "SDKTARGETSYSROOT": "/opt/fslc-xwayland/3.3/sysroots/cortexa53-crypto-fslc-linux",
         /* Target Device Settings */
         "TARGET_IP": "192.168.99.205",
-        /* Project Settings */
-        "PROGRAM": "appdemo_x11_x64.bin",
+        /* Debug settings for this window. Give each VS Code window its own
+           GDB_PORT to debug in several windows at once. SSH_USER empty means
+           root for AArch64 and the local user for x86-64. */
+        "GDB_PORT": "2347",
+        "DEPLOY_DIR": "/mnt/work/tmp",
+        "SSH_USER": "",
     },
     "files.trimTrailingWhitespace": true,
     "editor.insertSpaces": true,

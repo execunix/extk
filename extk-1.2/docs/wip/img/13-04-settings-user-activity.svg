@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="824" viewBox="0 0 920 824" role="img" aria-labelledby="title desc" lang="ko">
+  <title id="title">설정 팝업의 사용자 활동 다이어그램</title>
+  <desc id="desc">사용자, 설정 팝업, 메인 윈도우의 활동을 세 열로 구분했습니다. 취소나 Esc로 닫으면 저장을 생략합니다. 저장을 선택하면 팝업이 닫히고 앱이 저장을 시도합니다. 성공하면 스킨과 언어를 적용하고 실패하면 이전 설정을 복원합니다. 사용자는 상태 바에서 결과를 확인합니다.</desc>
+  <defs>
+    <style>
+      text {font:14.4px 'Noto Sans CJK KR','Malgun Gothic',sans-serif;fill:#17334C}
+      .title {font-size:21.6px;font-weight:700}
+      .name {font-size:16.8px;font-weight:700}
+      .code {font:bold 14.4px 'Liberation Mono',Consolas,monospace}
+      .dim {fill:#476379}
+      .blue {fill:#15578F}
+      .green {fill:#076B5B}
+      .orange {fill:#87480E}
+      .role {fill:#E4F1FF;stroke:#9BBFDF}
+      .dialog {fill:#EDF1FA;stroke:#B2C2DD}
+      .app {fill:#E3F5F0;stroke:#95CABF}
+      .choice {fill:#FFF;stroke:#55748A;stroke-width:1.6}
+      .path {fill:none;stroke:#486B81;stroke-width:2;stroke-linejoin:round;marker-end:url(#tip)}
+      .guard {font-weight:700}
+    </style>
+    <marker id="tip" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#486B81"/></marker>
+    <g id="end"><circle r="12" fill="#FFF" stroke="#17334C" stroke-width="2"/><circle r="7" fill="#17334C"/></g>
+  </defs>
+  <rect width="920" height="824" rx="14" fill="#F5F8FB"/>
+  <text x="28" y="41" class="title">사용자가 설정을 저장하거나 취소하면 어떻게 될까?</text>
+  <text x="892" y="40" text-anchor="end" class="code dim">appdemo2</text>
+  <rect x="24" y="68" width="872" height="732" rx="9" fill="#FFF" stroke="#CBDCE8"/>
+  <path fill="#E4F1FF" d="M24 118V77Q24 68 33 68H266V118Z"/>
+  <rect x="266" y="68" width="254" height="50" fill="#E8EDF8"/>
+  <path fill="#DDF3EE" d="M520 68H887Q896 68 896 77V118H520Z"/>
+  <path d="M266 68V800M520 68V800M24 118H896" stroke="#CDDFEA" fill="none"/>
+  <g text-anchor="middle">
+    <text x="145" y="100" class="name blue">사용자</text>
+    <text x="393" y="100" class="name">설정 팝업 · WgtSettings</text>
+    <text x="708" y="100" class="name green">메인 윈도우 · WndMain</text>
+    <circle cx="52" cy="173" r="10" fill="#17334C"/>
+    <path class="path" d="M62 173H87"/>
+    <rect x="90" y="148" width="152" height="50" rx="14" class="role"/>
+    <text x="166" y="179">설정 메뉴 선택</text>
+    <path class="path" d="M242 173H590"/>
+    <rect x="593" y="145" width="230" height="56" rx="14" class="app"/>
+    <text x="708" y="179">현재 설정을 복사해 팝업 열기</text>
+    <path class="path" d="M708 201V251H498"/>
+    <rect x="291" y="223" width="204" height="56" rx="14" class="dialog"/>
+    <text x="393" y="257">현재 스킨과 언어 표시</text>
+    <path class="path" d="M291 251H245"/>
+    <rect x="48" y="225" width="194" height="52" rx="14" class="role"/>
+    <text x="145" y="257">스킨과 언어 선택</text>
+    <path class="path" d="M145 277V305"/>
+    <path class="choice" d="M145 308L213 344L145 380L77 344Z"/>
+    <text x="145" y="350" class="guard">선택</text>
+    <path class="path" d="M213 344H288"/>
+    <text x="251" y="327" class="guard orange">[취소·Esc]</text>
+    <rect x="291" y="310" width="204" height="68" rx="14" class="dialog"/>
+    <text x="393" y="337" class="code">reject()</text>
+    <text x="393" y="361">변경을 버리고 닫기</text>
+    <path class="path" d="M495 344H569"/>
+    <rect x="572" y="317" width="224" height="54" rx="14" class="app"/>
+    <text x="684" y="350">저장 없이 기존 설정 유지</text>
+    <path class="path" d="M796 344H844"/>
+    <use href="#end" x="860" y="344"/>
+    <path class="path" d="M145 380V449H288"/>
+    <text x="177" y="418" class="guard green">[저장]</text>
+    <rect x="291" y="415" width="204" height="68" rx="14" class="dialog"/>
+    <text x="393" y="442" class="code">accept()</text>
+    <text x="393" y="466">닫은 뒤 선택값 전달</text>
+    <path class="path" d="M495 449H590"/>
+    <rect x="593" y="415" width="230" height="68" rx="14" class="app"/>
+    <text x="708" y="442">이전 설정을 보관하고</text>
+    <text x="708" y="466">선택한 설정 저장 시도</text>
+    <path class="path" d="M708 483V507"/>
+    <path class="choice" d="M708 510L778 544L708 578L638 544Z"/>
+    <text x="708" y="550" class="guard">저장 결과</text>
+    <path class="path" d="M638 544H615V609"/>
+    <path class="path" d="M778 544H801V609"/>
+    <text x="583" y="590" class="guard green">[성공]</text>
+    <text x="833" y="590" class="guard orange">[실패]</text>
+    <rect x="534" y="612" width="162" height="79" rx="14" class="app"/>
+    <text x="615" y="645" class="green">스킨과 언어 적용</text>
+    <text x="615" y="669" class="green">성공 문구 표시</text>
+    <rect x="720" y="612" width="162" height="79" rx="14" fill="#FFF1DB" stroke="#E1B779"/>
+    <text x="801" y="645" class="orange">이전 설정 복원</text>
+    <text x="801" y="669" class="orange">실패 문구 표시</text>
+    <path class="path" d="M615 691V741H682"/>
+    <path class="path" d="M801 691V741H734"/>
+    <path class="choice" d="M708 723L731 741L708 759L685 741Z"/>
+    <path class="path" d="M708 759V778H355V741H246"/>
+    <rect x="79" y="715" width="164" height="52" rx="14" class="role"/>
+    <text x="161" y="747">상태 바에서 결과 확인</text>
+    <path class="path" d="M79 741H64"/>
+    <use href="#end" x="48" y="741"/>
+  </g>
+  <path d="M48 527H410L437 554V641H48Z" fill="#F6F8FB" stroke="#ACBFCE"/>
+  <path d="M410 527V554H437" fill="none" stroke="#ACBFCE"/>
+  <path d="M437 575H474V483" stroke="#869EB0" stroke-dasharray="5 4" fill="none"/>
+  <text x="68" y="560" class="name">저장 버튼을 누른 시점</text>
+  <text x="68" y="590" class="dim">팝업이 닫혀도 저장 결과는 아직 정해지지 않습니다.</text>
+  <text x="68" y="616" class="dim">저장에 실패하면 이전 설정으로 돌아갑니다.</text>
+</svg>

@@ -1,11 +1,12 @@
-//
-// Copyright (C) 2020 C.H Park <execunix@gmail.com>
-// SPDX-License-Identifier:     GPL-2.0+
-//
+/*
+ * Copyright (C) 2007 C.H Park <execunix@gmail.com>
+ * SPDX-License-Identifier:     GPL-2.0+
+ */
 
-#ifndef _tools_h_
-#define _tools_h_
+#ifndef __tools_h__
+#define __tools_h__
 
+#include <array>
 #include <extools.h>
 
 // 시스템 성능저하 방지 및 신뢰성시험 룰을 동시에 만족하기 위한 목적으로서
@@ -25,14 +26,14 @@ private:
     size_t topidx;
 public:
     TouchRecordStack() noexcept : element(0UL), topidx(0UL) { }
-    size_t size() const { return element; }
-    bool empty() const { return (element == 0UL); }
-    void truncat2(const size_t element_in) {
+    size_t size() const noexcept { return element; }
+    bool empty() const noexcept { return (element == 0UL); }
+    void truncat2(const size_t element_in) noexcept {
         if (element > element_in) {
             element = element_in;
         }
     }
-    void push(const uint32 packet_count, const uint32 ev_tick) {
+    void push(const uint32 packet_count, const uint32 ev_tick) noexcept {
         rec_pool[topidx].packet_count = packet_count;
         rec_pool[topidx].ev_tick = ev_tick;
         element = (element < rec_pool.size()) ? (element + 1UL) : rec_pool.size();
@@ -59,4 +60,4 @@ bool recordTouchEvent(const ExMsg* const em);
 bool recordEventMark(const char* const msg, const int32 wparam);
 #endif // __linux__
 
-#endif // _tools_h_
+#endif//__tools_h__

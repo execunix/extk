@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="568" viewBox="0 0 920 568" role="img" aria-labelledby="title desc" lang="ko">
+  <title id="title">메인 스레드의 가장 안쪽 루프가 콜백을 실행하고 보조 스레드는 대기만 하는 Main Watch</title>
+  <desc id="desc">왼쪽의 메인 스레드에서 Main Watch 기본 루프가 콜백 A를 실행하고, 콜백 A가 ExModalBlock(), MessageBox 또는 이동·크기 조절로 중첩 루프를 엽니다. 중첩 루프도 깨우기 메시지를 디스패치하므로 그 안의 inbox onWake()가 만료 타이머와 준비된 I/O 콜백을 실행하고, 실행 중인 콜백 A는 제외합니다. 오른쪽의 보조 스레드는 제어 이벤트와 I/O 핸들을 다음 타이머 기한까지 기다리고 준비 상태를 기록한 뒤 깨우기 메시지를 한 건 게시할 뿐 콜백을 실행하지 않습니다. 메인 스레드는 SetEvent(ctrl)로 다음 기한과 실행 완료를 알립니다.</desc>
+  <defs>
+    <style>
+      text {font-family:'Noto Sans CJK KR','Malgun Gothic',sans-serif;fill:#142F47;font-size:14.4px}
+      .head {font-size:21.6px;font-weight:700}
+      .name {font-size:16.8px;font-weight:700}
+      .blue {fill:#1559A0}
+      .teal {fill:#04685D}
+      .note {fill:#435E73}
+      .mono {font-family:Consolas,'Liberation Mono',monospace;font-size:15.6px;font-weight:700}
+    </style>
+    <marker id="a" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#1559A0"/></marker>
+    <marker id="b" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#04685D"/></marker>
+  </defs>
+  <rect width="920" height="568" rx="14" fill="#F6F9FC"/>
+  <text x="30" y="44" class="head">콜백은 메인 스레드의 가장 안쪽 루프가, 대기는 보조 스레드가 맡습니다</text>
+
+  <rect x="28" y="70" width="470" height="446" rx="11" fill="#FFF" stroke="#B9CEE6"/>
+  <rect x="28" y="70" width="470" height="50" rx="11" fill="#E1EDFC"/>
+  <text x="48" y="102" class="name blue">메인 스레드 · 윈도우와 모든 콜백</text>
+
+  <rect x="44" y="134" width="438" height="366" rx="9" fill="#F6F9FC" stroke="#B9CEE6"/>
+  <text x="60" y="160" class="name">Main Watch 기본 루프 · GetMessageW</text>
+  <text x="60" y="184" class="note">DispatchMessageW → onWake() → 콜백 A 실행</text>
+
+  <rect x="60" y="198" width="406" height="288" rx="9" fill="#FFF" stroke="#B9CEE6" stroke-dasharray="6 4"/>
+  <text x="76" y="224" class="name">콜백 A 안의 중첩 루프</text>
+  <text x="76" y="248" class="note">ExModalBlock() · MessageBox · 이동·크기 조절 루프</text>
+  <text x="76" y="272" class="note">GetMessageW → DispatchMessageW(WM_APP_WAKE)</text>
+
+  <rect x="76" y="286" width="374" height="186" rx="9" fill="#E1EDFC"/>
+  <text x="92" y="314" class="mono blue">inbox · onWake() · 콜백 실행</text>
+  <text x="92" y="342">① 만료 타이머 재설정 → 기한 알림 → 실행</text>
+  <text x="92" y="368">② 준비된 I/O를 하나씩 실행 중으로 표시</text>
+  <text x="92" y="394">③ 화면 갱신과 자원 회수(통합 시)</text>
+  <text x="92" y="424" class="note">실행 중인 콜백 A는 대상에서 빠지므로</text>
+  <text x="92" y="448" class="note">같은 콜백을 다시 호출하지 않습니다</text>
+
+  <rect x="640" y="70" width="252" height="446" rx="11" fill="#FFF" stroke="#A7D5CE"/>
+  <rect x="640" y="70" width="252" height="50" rx="11" fill="#DCF2ED"/>
+  <text x="660" y="102" class="name teal">보조 스레드 · 대기만 담당</text>
+  <text x="660" y="160" class="name">1   대기</text>
+  <text x="660" y="186" class="mono teal">WaitForMultipleObjects</text>
+  <text x="660" y="210" class="note">ctrl · evWake · 등록 I/O 핸들</text>
+  <text x="660" y="232" class="note">상한은 다음 타이머 기한</text>
+  <path d="M766 246V274" stroke="#04685D" stroke-width="2" marker-end="url(#b)"/>
+  <text x="660" y="300" class="name">2   준비 상태 기록</text>
+  <text x="660" y="324" class="note">작은 잠금 안에서 ready 표시</text>
+  <path d="M766 338V366" stroke="#04685D" stroke-width="2" marker-end="url(#b)"/>
+  <text x="660" y="392" class="name">3   깨우기 1건 게시</text>
+  <text x="660" y="416" class="note">처리 전에는 중복 게시 생략</text>
+  <path d="M656 434H876" stroke="#D5E3DF"/>
+  <text x="660" y="458" class="name">하지 않는 일</text>
+  <text x="660" y="482" class="note">콜백 실행 · Main Watch 잠금</text>
+  <text x="660" y="504" class="note">SendMessageW</text>
+
+  <path d="M499 210H636" stroke="#1559A0" stroke-width="2" marker-end="url(#a)"/>
+  <text x="569" y="198" class="mono blue" text-anchor="middle">SetEvent(ctrl)</text>
+  <text x="569" y="232" class="blue" text-anchor="middle">기한 · 실행 완료</text>
+  <path d="M639 392H454" stroke="#04685D" stroke-width="2" marker-end="url(#b)"/>
+  <text x="569" y="380" class="mono teal" text-anchor="middle">PostMessageW</text>
+  <text x="569" y="414" class="teal" text-anchor="middle">WM_APP_WAKE</text>
+
+  <text x="30" y="546" class="note">기본 루프에서도 같은 onWake()가 콜백을 실행합니다. 중첩 루프가 열려 있으면 깨우기 메시지는 가장 안쪽 루프가 디스패치합니다.</text>
+</svg>

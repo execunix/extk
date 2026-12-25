@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="542" viewBox="0 0 920 542" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">빌드 옵션으로 출력 경로 읽기</title>
+  <desc id="desc">X11 디버그와 i.MX8 프레임버퍼 릴리스의 실행 파일을 경로, 앱 이름, 출력 방식, 아키텍처, 링크 방식으로 나눠 비교합니다.</desc>
+  <defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+    <rect x="1" y="1" width="918" height="540" rx="15" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+    <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+    <text x="82" y="51" text-anchor="middle" font-size="14.4" font-weight="700" fill="#FFFFFF">07 · 01</text>
+    <text x="144" y="53" text-anchor="start" font-size="21.6" font-weight="700" fill="#172E48">빌드 옵션으로 출력 경로 읽기</text>
+    <path d="M38 88H882 M38 475H882" fill="none" stroke="#D6E2EB" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/>
+    <text x="112.5" y="126" text-anchor="middle" font-size="16.8" font-weight="700" fill="#174998">빌드 구성</text>
+    <text x="281.0" y="126" text-anchor="middle" font-size="16.8" font-weight="700" fill="#425C76">대상</text>
+    <text x="458.0" y="126" text-anchor="middle" font-size="16.8" font-weight="700" fill="#006553">출력 방식</text>
+    <text x="619.0" y="126" text-anchor="middle" font-size="16.8" font-weight="700" fill="#904207">아키텍처</text>
+    <text x="789.5" y="126" text-anchor="middle" font-size="16.8" font-weight="700" fill="#573CA4">코어 링크</text>
+    <text x="40" y="167" text-anchor="start" font-size="16.8" font-weight="700" fill="#172E48">호스트 PC  ·  x86-64</text>
+    <text x="112.5" y="199" text-anchor="middle" font-size="14.4" font-weight="400" fill="#445B72">RELEASE_BUILD=n</text>
+    <rect x="40" y="212" width="145" height="43" rx="6" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+    <text x="112.5" y="239" text-anchor="middle" font-size="18" font-weight="700" fill="#174998" font-family="DejaVu Sans Mono, monospace">out/dbg/</text>
+    <text x="281.0" y="199" text-anchor="middle" font-size="14.4" font-weight="400" fill="#445B72">appdemo</text>
+    <rect x="192" y="212" width="178" height="43" rx="6" fill="#F3F7FA" stroke="#B8C9D9" stroke-width="1.5"/>
+    <text x="281.0" y="239" text-anchor="middle" font-size="18" font-weight="700" fill="#425C76" font-family="DejaVu Sans Mono, monospace">appdemo</text>
+    <text x="458.0" y="199" text-anchor="middle" font-size="14.4" font-weight="400" fill="#445B72">CONF_X11=y</text>
+    <rect x="377" y="212" width="162" height="43" rx="6" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+    <text x="458.0" y="239" text-anchor="middle" font-size="18" font-weight="700" fill="#006553" font-family="DejaVu Sans Mono, monospace">_x11</text>
+    <text x="619.0" y="199" text-anchor="middle" font-size="14.4" font-weight="400" fill="#445B72">ARCH=x86_64</text>
+    <rect x="546" y="212" width="146" height="43" rx="6" fill="#FFF0DD" stroke="#F2BA72" stroke-width="1.5"/>
+    <text x="619.0" y="239" text-anchor="middle" font-size="18" font-weight="700" fill="#904207" font-family="DejaVu Sans Mono, monospace">_x64</text>
+    <text x="789.5" y="199" text-anchor="middle" font-size="14.4" font-weight="400" fill="#445B72">LINK_LIBEX2_AR=y</text>
+    <rect x="699" y="212" width="181" height="43" rx="6" fill="#F1ECFF" stroke="#B5A6EC" stroke-width="1.5"/>
+    <text x="789.5" y="239" text-anchor="middle" font-size="18" font-weight="700" fill="#573CA4" font-family="DejaVu Sans Mono, monospace">_a.bin</text>
+    <text x="460" y="286" text-anchor="middle" font-size="16.8" font-weight="700" fill="#172E48" font-family="DejaVu Sans Mono, monospace">out/dbg/appdemo_x11_x64_a.bin</text>
+    <text x="40" y="329" text-anchor="start" font-size="16.8" font-weight="700" fill="#172E48">i.MX8  ·  CONF_SDK=MX8</text>
+    <text x="112.5" y="361" text-anchor="middle" font-size="14.4" font-weight="400" fill="#445B72">RELEASE_BUILD=y</text>
+    <rect x="40" y="374" width="145" height="43" rx="6" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+    <text x="112.5" y="401" text-anchor="middle" font-size="18" font-weight="700" fill="#174998" font-family="DejaVu Sans Mono, monospace">out/rel/</text>
+    <text x="281.0" y="361" text-anchor="middle" font-size="14.4" font-weight="400" fill="#445B72">appdemo</text>
+    <rect x="192" y="374" width="178" height="43" rx="6" fill="#F3F7FA" stroke="#B8C9D9" stroke-width="1.5"/>
+    <text x="281.0" y="401" text-anchor="middle" font-size="18" font-weight="700" fill="#425C76" font-family="DejaVu Sans Mono, monospace">appdemo</text>
+    <text x="458.0" y="361" text-anchor="middle" font-size="14.4" font-weight="400" fill="#445B72">CONF_X11=n</text>
+    <rect x="377" y="374" width="162" height="43" rx="6" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+    <text x="458.0" y="401" text-anchor="middle" font-size="18" font-weight="700" fill="#006553" font-family="DejaVu Sans Mono, monospace">_fb0</text>
+    <text x="619.0" y="361" text-anchor="middle" font-size="14.4" font-weight="400" fill="#445B72">ARCH=aarch64</text>
+    <rect x="546" y="374" width="146" height="43" rx="6" fill="#FFF0DD" stroke="#F2BA72" stroke-width="1.5"/>
+    <text x="619.0" y="401" text-anchor="middle" font-size="18" font-weight="700" fill="#904207" font-family="DejaVu Sans Mono, monospace">_a64</text>
+    <text x="789.5" y="361" text-anchor="middle" font-size="14.4" font-weight="400" fill="#445B72">LINK_LIBEX2_AR=n</text>
+    <rect x="699" y="374" width="181" height="43" rx="6" fill="#F1ECFF" stroke="#B5A6EC" stroke-width="1.5"/>
+    <text x="789.5" y="401" text-anchor="middle" font-size="18" font-weight="700" fill="#573CA4" font-family="DejaVu Sans Mono, monospace">.bin</text>
+    <text x="460" y="448" text-anchor="middle" font-size="16.8" font-weight="700" fill="#172E48" font-family="DejaVu Sans Mono, monospace">out/rel/appdemo_fb0_a64.bin</text>
+    <text x="460" y="515" text-anchor="middle" font-size="15.2" font-weight="400" fill="#445B72">기본 출력 경로를 기준으로 합니다. OUTDIR를 지정하면 해당 경로에 dbg 또는 rel이 자동으로 붙지 않습니다.</text>
+  </g>
+</svg>

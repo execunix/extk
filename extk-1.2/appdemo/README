@@ -1,1 +1,16 @@
-AppDemo
+appdemo
+
+Run the commands for your platform from extk-1.2.
+
+X11 on x86-64 Linux
+    make CONF_X11=y appdemo
+    (cd appdemo && ../out/dbg/appdemo_x11_x64_a.bin)
+
+i.MX8 framebuffer, in a separate shell
+    . /opt/fslc-xwayland/3.3/environment-setup-cortexa53-crypto-fslc-linux
+    make CONF_SDK=MX8 CONF_X11=n appdemo
+
+The i.MX8 build produces out/dbg/appdemo_fb0_a64_a.bin.
+
+For controls, see ../docs/refdoc/en/app/appdemo.md (English) or
+../docs/refdoc/ko/app/appdemo.md (Korean).

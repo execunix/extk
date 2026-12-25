@@ -169,14 +169,10 @@ bool ExImage::loadPng(HANDLE hFile, const char* fname, bool query)
 
     png_set_filler(png_ptr, 0xff, PNG_FILLER_AFTER);
 
-    png_color my_background = { 0, };
     png_color_16* image_background = NULL;
 
     if (png_get_bKGD(png_ptr, info_ptr, &image_background)) {
         png_set_background(png_ptr, image_background, PNG_BACKGROUND_GAMMA_FILE, 1, 1.0);
-        my_background.red = (png_byte)image_background->red;
-        my_background.green = (png_byte)image_background->green;
-        my_background.blue = (png_byte)image_background->blue;
     } else {
         image_background = NULL;
     }
@@ -199,9 +195,6 @@ bool ExImage::loadPng(HANDLE hFile, const char* fname, bool query)
         exerror("%s(%s) - png rgb error.\n", _func_, fname);
         png_error(png_ptr, "png rgb error");
     }
-
-    png_uint_32 rowbytes = png_get_rowbytes(png_ptr, info_ptr); // width * channels
-    png_uint_32 channels = png_get_channels(png_ptr, info_ptr); // bpp = channels*8
 
 #if 1 // compatible with cairo
     uint32 type = Ex_IMAGE_DIRECT_8888;
@@ -338,20 +331,13 @@ bool ExImage::loadPng(int32 fd, const char* fname, bool query)
 
     png_set_filler(png_ptr, 0xff, PNG_FILLER_AFTER);
 
-    png_color my_background = { 0, };
     png_color_16* image_background = NULL;
 
     if (png_get_bKGD(png_ptr, info_ptr, &image_background)) {
         png_set_background(png_ptr, image_background, PNG_BACKGROUND_GAMMA_FILE, 1, 1.0);
-        my_background.red = (png_byte)image_background->red;
-        my_background.green = (png_byte)image_background->green;
-        my_background.blue = (png_byte)image_background->blue;
     } else {
         image_background = NULL;
     }
-    my_background.red = my_background.red;
-    my_background.green = my_background.green;
-    my_background.blue = my_background.blue;
 
     double image_gamma;
     if (png_get_gAMA(png_ptr, info_ptr, &image_gamma)) {
@@ -372,11 +358,6 @@ bool ExImage::loadPng(int32 fd, const char* fname, bool query)
         exerror("%s(%s) - png rgb error.\n", _func_, fname);
         png_error(png_ptr, "png rgb error");
     }
-
-    png_uint_32 rowbytes = png_get_rowbytes(png_ptr, info_ptr); // width * channels
-    png_uint_32 channels = png_get_channels(png_ptr, info_ptr); // bpp = channels*8
-    rowbytes = rowbytes;
-    channels = channels;
 
 #if 1 // compatible with cairo
     uint32 type = Ex_IMAGE_DIRECT_8888;

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="247" viewBox="0 0 760 247" role="img" aria-labelledby="title desc">
+  <title id="title">숨겨진 위젯을 건너뛰는 탭 순서</title>
+  <desc id="desc">middle이 숨겨져 있으면 Tab은 first에서 last로, Shift+Tab은 last에서 first로 이동한다.</desc>
+  <g font-family="Arial, Liberation Sans, Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif" text-anchor="middle">
+    <rect x="1" y="1" width="758" height="245" rx="13" fill="#fff" stroke="#d0dce5" stroke-width="1.4"/>
+    <text x="24" y="33.1" fill="#19324a" font-size="18" font-weight="bold" text-anchor="start">숨겨진 위젯을 건너뛰는 탭 순서</text>
+    <text x="736" y="31.8" fill="#405368" font-size="14" font-weight="bold" text-anchor="end">ExFocusScope</text>
+    <path d="M 24 49 L 736 49" stroke="#d0dce5" stroke-width="1.5"/>
+    <rect x="46" y="102" width="164" height="50" rx="6" fill="#e4f1fc" stroke="#4d89ba" stroke-width="1.4"/>
+    <text x="128.0" y="132.4" fill="#144f82" font-size="16" font-weight="bold">first</text>
+    <rect x="550" y="102" width="164" height="50" rx="6" fill="#dcf5f0" stroke="#339481" stroke-width="1.4"/>
+    <text x="632.0" y="132.4" fill="#075e54" font-size="16" font-weight="bold">last</text>
+    <rect x="297" y="102" width="166" height="50" rx="6" fill="#f1f5f9" stroke="#9bafc1" stroke-width="1.4" stroke-dasharray="5 4"/>
+    <text x="380" y="132.1" fill="#405368" font-size="15">middle  ·  숨김</text>
+    <path d="M 128 102 L 128 75" stroke="#4d89ba" stroke-width="2"/>
+    <path d="M 128 75 L 625 75" stroke="#4d89ba" stroke-width="2.2"/>
+    <path d="M 632 75 l -10 -5.5 v 11 Z" fill="#4d89ba"/>
+    <path d="M 632 75 L 632 102" stroke="#4d89ba" stroke-width="2"/>
+    <path d="M 632 152 L 632 179" stroke="#339481" stroke-width="2"/>
+    <path d="M 632 179 L 135 179" stroke="#339481" stroke-width="2.2"/>
+    <path d="M 128 179 l 10 -5.5 v 11 Z" fill="#339481"/>
+    <path d="M 128 179 L 128 152" stroke="#339481" stroke-width="2"/>
+    <rect x="307.0" y="61" width="146" height="28" rx="10" fill="#fff" stroke="#fff" stroke-width="1.4"/>
+    <text x="380" y="80.1" fill="#144f82" font-size="15" font-weight="bold">Tab  ·  move(1)</text>
+    <rect x="278.5" y="165" width="203" height="28" rx="10" fill="#fff" stroke="#fff" stroke-width="1.4"/>
+    <text x="380" y="184.1" fill="#075e54" font-size="15" font-weight="bold">Shift+Tab  ·  move(−1)</text>
+    <text x="380" y="228.1" fill="#405368" font-size="15">먼저 dispatchKey()를 호출한다. 키를 처리하지 않았을 때만 포커스를 이동한다.</text>
+  </g>
+</svg>

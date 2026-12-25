@@ -1,0 +1,39 @@
+# ExGate probe — 2026-12-24, dev-test 0767241 + uncommitted work tree (shared storage, plain reference count)
+# Model name: Intel(R) Xeon(R) Gold 5420+, g++ (Debian 14.2.0-19) 14.2.0, -O2 -pthread, Linux x86-64
+# command (extk-1.2/): sh wip/gate/run.sh
+
+sizes (bytes)
+  ExCallback 32, ExLink 16, ExWeakLife 16, ExLife 16
+  ExGate 64, ExGateOf<Sender,int> 64
+  std::function<uint32(const void*,const void*)> 32
+allocations per link (receiver token already taken)
+  member function                              2 allocations, 88 B
+  lambda, one reference captured               3 allocations, 112 B
+  lambda, 24 B captured                        3 allocations, 128 B
+  (the two lines below count the function storage only, without the link)
+  old: shared std::function, one reference     1 allocations, 48 B
+  old: shared std::function, 24 B captured     2 allocations, 72 B
+call cost, single thread (ns per invoke, best of 7 x 10M)
+  empty gate                       2.44
+  member function                  7.74
+  blocked gate                     2.23
+  lambda                           7.79
+  call path only: plain count      4.00
+  call path only: shared Thunk     3.84
+  call path only: std::function    3.74
+  plain std::function (old host)   3.61
+  1000 lambda invokes                          0 allocations, 0 B
+call cost, after a second thread has run (ns per invoke, best of 7 x 10M)
+  empty gate                       2.45
+  member function                  7.68
+  blocked gate                     2.19
+  lambda                           7.73
+  call path only: plain count      3.96
+  call path only: shared Thunk    23.48
+  call path only: std::function   23.46
+  plain std::function (old host)   2.53
+
+# three more runs, after a second thread has run (ns per invoke)
+# member 7.69  lambda 6.31  plain-count 2.92  shared-Thunk 23.35  
+# member 7.69  lambda 7.72  plain-count 3.98  shared-Thunk 31.78  
+# member 7.71  lambda 7.75  plain-count 3.91  shared-Thunk 23.47  

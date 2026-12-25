@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="537" viewBox="0 0 920 537" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">버튼을 놓을 때 해제와 활성화가 갈리는 조건</title>
+  <desc id="desc">처음 누른 버튼에 해제 콜백을 보낸 뒤 같은 버튼 위에 있고 취소되지 않은 경우에만 활성화합니다.</desc>
+  <defs><marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="1" y="1" width="918" height="535" rx="15" fill="#fff" stroke="#D2E0EC" stroke-width="2"/>
+  <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+  <text x="82" y="51.04" font-size="14.4" font-weight="700" fill="white" text-anchor="middle">03 · 03</text>
+  <text x="144" y="52.56" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">버튼을 놓을 때 해제와 활성화가 갈리는 조건</text>
+  <polyline points="38,88 882,88" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="40" y="118" width="236" height="72" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="158" y="146.88" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">WM_LBUTTONDOWN</text>
+  <text x="158" y="173.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">버튼을 누릅니다</text>
+  <polyline points="276,154 329,154" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="331" y="118" width="258" height="72" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="460" y="146.88" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">Ex_CbButPress</text>
+  <text x="460" y="173.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">누른 버튼에 포커스 지정</text>
+  <polyline points="589,154 642,154" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="644" y="118" width="236" height="72" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="762" y="146.88" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">WM_LBUTTONUP</text>
+  <text x="762" y="173.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">버튼을 놓습니다</text>
+  <polyline points="762,190 762,230" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="644" y="232" width="236" height="76" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="762" y="262.88" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">Ex_CbButRelease</text>
+  <text x="762" y="289.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">누른 버튼에 해제 통지</text>
+  <polyline points="644,270 591,270" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="40" y="232" width="549" height="76" rx="10" fill="#FFF1DA" stroke="#EDB56F" stroke-width="1.5"/>
+  <text x="314.5" y="262.88" font-size="16.8" font-weight="700" fill="#904207" text-anchor="middle">누른 대상이 유지되고 같은 버튼 위에서 놓았나요?</text>
+  <text x="314.5" y="289.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">메시지에 Ex_PtrCancelled 표시도 없어야 합니다.</text>
+  <polyline points="314,308 314,337" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="209,337 668,337" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="209,337 209,378" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <polyline points="668,337 668,378" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <text x="233" y="361.04" font-size="14.4" font-weight="700" fill="#006553" text-anchor="start">모두 충족</text>
+  <text x="692" y="361.04" font-size="14.4" font-weight="700" fill="#9E2F38" text-anchor="start">그 밖의 경우</text>
+  <rect x="40" y="380" width="338" height="68" rx="10" fill="#F2EDFF" stroke="#B4A0DE" stroke-width="1.5"/>
+  <text x="209" y="406.88" font-size="16.8" font-weight="700" fill="#5D369B" text-anchor="middle">Ex_CbActivate</text>
+  <text x="209" y="433.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">btns0[1]이면 panes[2] 표시 전환</text>
+  <rect x="457" y="380" width="423" height="68" rx="10" fill="#FFEEF0" stroke="#E2A1AA" stroke-width="1.5"/>
+  <text x="668.5" y="406.88" font-size="16.8" font-weight="700" fill="#9E2F38" text-anchor="middle">활성화 생략</text>
+  <text x="668.5" y="433.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">바깥에서 놓거나 취소한 경우 등</text>
+  <polyline points="38,471 882,471" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="460" y="506.32" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">리스너 등록 타입은 Ex_CbActivate입니다. 실제 단계는 콜백을 받을 때마다 cbinfo-&gt;type으로 구분합니다.</text>
+  </g>
+</svg>

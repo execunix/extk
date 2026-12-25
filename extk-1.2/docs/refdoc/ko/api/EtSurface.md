@@ -1,0 +1,231 @@
+# EtSurface API
+
+[API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/EtSurface.md)
+
+`EtSurface`는 작업 스레드가 완성한 최신 Cairo 프레임을 표시하는 `ExWidget`입니다. 작업 스레드는 이미지를 채우고 GUI 스레드는 표시할 프레임을 선택합니다.
+
+[libextk/etsurface.h](../../../../libextk/etsurface.h) · [libextk/etsurface.cpp](../../../../libextk/etsurface.cpp)
+
+[`init`](#init) · [`producer`](#producer) · [`Producer::publish`](#producerpublish) · [`present`](#present) · [`~EtSurface`](#etsurface)
+
+## init
+
+위젯을 초기화하고 새 프레임을 받을 준비를 합니다.
+
+**Synopsis**
+
+```cpp
+#include <et.h>
+
+uint32 init(ExWidget* parent, const char* name = "EtSurface", const ExRect* area = nullptr);
+```
+
+**Arguments**
+
+- `parent` — 위젯을 연결할 부모입니다. `nullptr`이면 부모에 연결하지 않습니다.
+- `name` — 위젯 이름입니다. 기본값은 `"EtSurface"`입니다.
+- `area` — 부모 기준의 위치와 크기입니다. 값을 복사합니다. `nullptr`이면 기존 영역을 유지합니다.
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+초기화할 때마다 이전 핸들과 대기 중인 프레임을 폐기합니다. 프레임을 작성할 때 필요한 크기로 이미지를 할당하고, 같은 크기이면 재사용합니다. 쓰기용, 대기용, 표시용으로 최대 세 장을 사용합니다.
+
+XML의 `<Surface>`는 `EtXmlSurface`로 생성됩니다. `producer()`로 얻은 핸들을 작업 스레드에 전달하고 GUI 스레드에서 `present()`를 호출해주세요.
+
+**Returns**
+
+현재 구현은 [ExWidget::init](ExWidget.md#init)의 결과인 `0`을 반환합니다.
+
+**Classification**
+
+위젯 및 화면 처리. GUI 스레드에서 호출합니다.
+
+**See also**
+
+[`producer`](#producer) · [`present`](#present) · [EtXmlSurface](../../../../libextk/etxmlsurface.h) · [extkbldr 사용법](../app/extkbldr.md#description) · [예제](#examples)
+
+## producer
+
+작업 스레드에 전달할 핸들을 얻습니다.
+
+**Synopsis**
+
+```cpp
+#include <et.h>
+
+EtSurface::Producer producer() const noexcept;
+```
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+GUI 스레드에서 `init()`을 호출한 뒤 핸들을 값으로 복사해 전달해주세요. 핸들은 위젯의 수명을 연장하지 않습니다. 작업 스레드에서는 위젯과 부모 `ExWindow`에 접근하지 말아주세요.
+
+**Returns**
+
+복사할 수 있는 `EtSurface::Producer`를 반환합니다. 초기화 전이나 `destroy()` 이후에 얻은 핸들로 호출한 `publish()`는 `false`를 반환합니다.
+
+**Classification**
+
+위젯 및 화면 처리. GUI 스레드에서 호출합니다.
+
+**See also**
+
+[`init`](#init) · [`Producer::publish`](#producerpublish) · [`~EtSurface`](#etsurface) · [예제](#examples)
+
+## Producer::publish
+
+이미지 한 장을 작성하고 성공하면 최신 대기 프레임으로 등록합니다.
+
+**Synopsis**
+
+```cpp
+#include <et.h>
+
+using Paint = std::function<bool(cr_surface_t*)>;
+bool publish(int32 width, int32 height, const Paint& paint) const;
+```
+
+**Arguments**
+
+- `width`, `height` — 원본 이미지의 가로와 세로 픽셀 수입니다. 두 값 모두 양수여야 합니다.
+- `paint` — 호출한 스레드에서 동기적으로 실행하는 함수입니다. 이미지 전체를 완성했을 때만 `true`를 반환해주세요.
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+콜백은 재사용할 수 있는 `CR_FORMAT_ARGB32` 이미지를 빌립니다. 이전 프레임의 내용은 보장되지 않습니다. `cr_create()`로 만든 그리기 컨텍스트는 반환 전에 `cr_destroy()`로 해제해주세요. 이미지 자체를 해제하거나 콜백 밖에서 포인터를 사용하지 말아주세요.
+
+픽셀을 직접 쓸 때는 `cr_image_surface_get_data()`와 `cr_image_surface_get_stride()`를 사용해주세요. 리틀 엔디언에서 바이트 순서는 BGRA이며 각 색상 성분에 알파를 미리 곱합니다. `publish()`가 콜백 전후에 각각 `cairo_surface_flush()`와 `cairo_surface_mark_dirty()`를 호출합니다.
+
+GUI가 가져가기 전에 다음 프레임을 완성하면 대기 중이던 프레임을 교체합니다. 발행에 실패해도 기존 대기 프레임과 표시 중인 프레임은 유지됩니다. GUI에 이벤트를 보내거나 화면을 갱신하지 않습니다.
+
+**Returns**
+
+프레임을 등록하면 `true`를 반환합니다. 핸들이 만료되었거나 크기 또는 콜백이 유효하지 않으면 `false`를 반환합니다. 다른 발행이 진행 중이거나 이미지 오류가 발생하거나 콜백이 `false`를 반환해도 실패합니다. 콜백에서 던진 예외는 호출자에게 전달됩니다.
+
+**Classification**
+
+프레임 작성. 작업 스레드에서 호출할 수 있습니다. 같은 위젯의 핸들끼리는 동시에 한 번만 발행할 수 있습니다.
+
+**See also**
+
+[`producer`](#producer) · [`present`](#present) · [예제](#examples)
+
+## present
+
+완료된 최신 프레임을 선택하고 위젯 갱신을 요청합니다.
+
+**Synopsis**
+
+```cpp
+#include <et.h>
+
+bool present();
+```
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+GUI 타이머 등에서 주기적으로 호출해주세요. 새 프레임이 있으면 표시용 이미지로 교체한 뒤 [damage()](ExWidget.md#damage)를 호출합니다. 다음 그리기에서 위젯의 너비와 높이에 맞게 이미지를 확대하거나 축소하고 갱신 영역 안에서만 합성합니다.
+
+기본 설정에서는 이미지의 알파값에 따라 뒤쪽 위젯이 보입니다. `setOpaque(true)`를 호출하면 먼저 검은 바탕을 칠합니다. 첫 프레임이 도착하기 전에도 검은색으로 표시됩니다.
+
+**Returns**
+
+새 프레임을 선택하면 `true`를 반환합니다. 화면에는 그 뒤에 출력됩니다. 대기 중인 프레임이 없으면 `false`를 반환합니다.
+
+**Classification**
+
+위젯 및 화면 처리. GUI 스레드에서 호출합니다.
+
+**See also**
+
+[`Producer::publish`](#producerpublish) · [ExTimer::start](ExTimer.md#start) · [ExWindow::render](ExWindow.md#render) · [예제](#examples)
+
+## ~EtSurface
+
+위젯을 소멸하고 이전 핸들을 무효화합니다.
+
+**Synopsis**
+
+```cpp
+#include <et.h>
+
+~EtSurface() noexcept override;
+```
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+위젯이나 부모의 [destroy()](ExWidget.md#destroy)도 핸들을 무효화합니다. 이미 실행 중인 콜백은 이미지 사용을 마칠 수 있지만, 종료된 위젯에는 프레임을 등록할 수 없습니다. 위젯은 작업 스레드의 종료를 기다리지 않습니다. 앱이 소유한 타이머와 스레드는 앱에서 정리해주세요.
+
+**Returns**
+
+반환값이 없습니다.
+
+**Classification**
+
+위젯 및 화면 처리. GUI 스레드에서 호출합니다.
+
+**See also**
+
+[`producer`](#producer) · [ExWidget::destroy](ExWidget.md#destroy) · [예제](#examples)
+
+## Examples
+
+![작업 스레드가 64와 192를 차례로 발행하면 GUI 타이머에서 마지막 값인 192를 선택합니다.](img/EtSurface.svg)
+
+앱에 이미 있는 작업 스레드와 GUI 타이머를 사용해 측정값을 막대로 표시합니다. GUI에서 `LevelMeter` 객체를 유지하고 `setup(parent)`가 반환한 핸들을 작업 스레드에 복사해 전달해주세요.
+
+```cpp
+#include <et.h>
+
+struct LevelMeter {
+    EtSurface view;
+
+    EtSurface::Producer setup(ExWidget& parent) {
+        const ExRect area(12, 12, 256, 24);
+        view.init(&parent, "level", &area);
+        return view.producer();
+    }
+
+    bool onGuiTimer() { return view.present(); }
+    void close() { view.destroy(); }
+};
+
+bool publishLevel(EtSurface::Producer out, uint8 level)
+{
+    return out.publish(256, 24, [level](cr_surface_t* image) {
+        cr_t* cr = cr_create(image);
+        cr_set_source_rgb(cr, 0.90, 0.93, 0.96);
+        cr_paint(cr);
+        cr_set_source_rgb(cr, 0.06, 0.55, 0.47);
+        cr_rectangle(cr, 0., 0., 256. * level / 255., 24.);
+        cr_fill(cr);
+        const bool ok = cr_status(cr) == CR_STATUS_SUCCESS;
+        cr_destroy(cr);
+        return ok;
+    });
+}
+```
+
+작업 스레드에서 측정값이 들어올 때마다 `publishLevel(out, level)`을 호출해주세요. GUI 타이머에서 `onGuiTimer()`를 호출하기 전에 `64`와 `192`를 차례로 발행하면 막대가 약 75%까지 채워집니다. 새 측정값이 없으면 다음 호출은 `false`를 반환합니다. 종료할 때는 타이머를 멈추고 GUI에서 `close()`를 호출해주세요.
+
+[surface.cpp](../../../../libextk/tests/surface.cpp) · [페이지 처음](#etsurface-api) · [API 색인](README.md)

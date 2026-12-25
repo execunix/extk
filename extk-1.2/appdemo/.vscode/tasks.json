@@ -5,7 +5,6 @@
 	/* Configure Yocto SDK Constants from settings.json */
 	"options": {
 		"env": {
-			//"CONF_SDK": "MX8", /* Used by Makefile */
 			"CONF_X11": "y", /* Used by Makefile */
 		}
 	},
@@ -18,42 +17,23 @@
 		"showReuseMessage": true,
 	},
 	"tasks": [
-		/* Configure launch.json (debug) preLaunchTask Task */
 		{
-			"label": "deploy-remote-arm",
-			"isBackground": true,
-			"problemMatcher": {
-				"base": "$gcc",
-				"background": {
-					"activeOnStart": true,
-					"beginsPattern": "Deploying to target",
-					"endsPattern": "Starting GDB Server on Target"
-				}
-			},
-			"type": "shell",
-			"command": "sh",
-			"args": [
-				"deploy-remote-arm.sh",
-				"${config:EXTK.TARGET_IP}",
-				"${config:EXTK.PROGRAM}"
-			],
-			"dependsOn": [
-				"build debug",
-			],
-		},
-		{
+			/* Remove a FIFO left by a crashed run; keep it while another instance uses it. */
 			"label": "deploy",
 			"type": "shell",
-			"command": "rm",
-			"args": [
-				"-f",
-				"/tmp/app.fifo",
-			],
+			"command": "f=/tmp/appdemo.fifo; if [ -p $f ] && ! fuser -s $f; then rm -f $f; fi",
 			"dependsOn": [
 				"build debug",
 			],
 		},
 		/* Configure Build Task */
+		{
+			"label": "build arm",
+			"type": "shell",
+			"command": "mkdir -p ../out && flock ../out/.build.lock make -C .. CONF_SDK=MX8 -j$(nproc) appdemo",
+			"problemMatcher": ["$gcc"],
+			"group": "build"
+		},
 		{
 			"label": "clean",
 			"type": "shell",
@@ -68,7 +48,7 @@
 		{
 			"label": "build debug",
 			"type": "shell",
-			"command": "make -C .. -j$(nproc)",
+			"command": "mkdir -p ../out && flock ../out/.build.lock make -C .. -j$(nproc)",
 			"problemMatcher": [
 				"$gcc"
 			],
@@ -103,7 +83,7 @@
 		{
 			"label": "rebuild release",
 			"type": "shell",
-			"command": "make -C .. clean; make -C .. RELEASE_BUILD=y -j$(nproc)",
+			"command": "make -C .. RELEASE_BUILD=y clean; make -C .. RELEASE_BUILD=y -j$(nproc)",
 			"problemMatcher": [
 				"$gcc"
 			],

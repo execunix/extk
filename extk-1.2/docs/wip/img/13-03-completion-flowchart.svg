@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="704" viewBox="0 0 920 704" role="img" aria-labelledby="title desc" lang="ko">
+  <title id="title">완료 콜백의 분기 순서도</title>
+  <desc id="desc">EtDialog는 세션 정리 후 소유 ExWindow가 살아 있을 때만 리스너를 호출합니다. onPopupDone은 모든 응답을 기록하고 승인한 경우에만 팝업 ID로 분기해 종료 또는 설정 저장 횟수를 늘립니다.</desc>
+  <defs>
+    <style>
+      text {font:14.4px 'Noto Sans CJK KR','Malgun Gothic',sans-serif;fill:#17334C}
+      .title {font-size:21.6px;font-weight:700}
+      .name {font-size:16.8px;font-weight:700}
+      .code {font:bold 14.4px 'Liberation Mono',Consolas,monospace}
+      .dim {fill:#476379}
+      .green {fill:#076B5B}
+      .orange {fill:#87480E}
+      .white {fill:#FFF;font-weight:700}
+      .decision {stroke:#83ADD5;stroke-width:1.5;fill:#E4F1FF}
+      .path {fill:none;stroke:#49687E;stroke-width:2;stroke-linejoin:round;marker-end:url(#tip)}
+    </style>
+    <marker id="tip" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#49687E"/></marker>
+  </defs>
+  <rect width="920" height="704" rx="14" fill="#F5F8FB"/>
+  <text x="28" y="41" class="title">완료 콜백은 어떤 순서로 결과를 판단할까?</text>
+  <text x="892" y="40" text-anchor="end" class="code dim">EtDialog::CbCompleted · ExCbInfo</text>
+  <g text-anchor="middle">
+    <rect x="32" y="97" width="209" height="46" rx="23" fill="#234967"/>
+    <text x="136" y="126" class="name white">세션 정리 후</text>
+    <path class="path" d="M241 120H315"/>
+    <path class="decision" d="M460 63L602 120L460 177L318 120Z"/>
+    <text x="460" y="116" class="name">소유 ExWindow가</text>
+    <text x="460" y="138" class="name">살아 있습니까?</text>
+    <path class="path" d="M602 120H711"/>
+    <text x="654" y="108" class="orange">아니요</text>
+    <rect x="714" y="97" width="174" height="46" rx="23" fill="#E2EAF1" stroke="#B0C5D5"/>
+    <text x="801" y="126" class="name">리스너 호출 생략</text>
+    <text x="801" y="168" class="dim">소유 ExWindow 파괴</text>
+    <path class="path" d="M460 177V214"/>
+    <text x="480" y="200" class="green">예</text>
+    <text x="346" y="200" class="code dim">invokeListener</text>
+    <rect x="312" y="217" width="296" height="68" rx="4" fill="white" stroke="#9AB6CF"/>
+    <text x="460" y="245" class="code">onPopupDone(sender, info)</text>
+    <text x="460" y="268" class="code dim">answers.push_back(...)</text>
+    <path class="path" d="M460 285V315"/>
+    <path class="decision" d="M460 318L596 371L460 424L324 371Z"/>
+    <text x="460" y="367" class="name">승인했습니까?</text>
+    <text x="460" y="389" class="code dim">reply.result</text>
+    <path class="path" d="M324 371H244"/>
+    <text x="284" y="360" class="code orange">그 외</text>
+    <rect x="32" y="337" width="209" height="68" rx="4" fill="#FFF1DB" stroke="#D6A463"/>
+    <text x="136" y="365" class="name orange">종료·저장 생략</text>
+    <text x="136" y="389" class="code orange">Rejected / Cancelled</text>
+    <path class="path" d="M136 405V437"/>
+    <rect x="61" y="440" width="150" height="46" rx="23" fill="#234967"/>
+    <text x="136" y="469" class="name white">복귀</text>
+    <path class="path" d="M460 424V463"/>
+    <text x="510" y="449" class="code green">Accepted</text>
+    <path class="decision" d="M460 466L575 510L460 554L345 510Z"/>
+    <text x="460" y="515" class="code">info-&gt;subtype</text>
+    <path class="path" d="M575 510H675V557"/>
+    <text x="653" y="495" class="code green">POPUP_SETTINGS</text>
+    <path class="path" d="M345 510H245V557"/>
+    <text x="277" y="495" class="code green">POPUP_QUIT_ASK</text>
+    <rect x="136" y="560" width="218" height="62" rx="4" fill="#E2F5EE" stroke="#91CBBC"/>
+    <text x="245" y="586" class="name green">종료 기록</text>
+    <text x="245" y="609" class="code green">++exits</text>
+    <rect x="566" y="560" width="218" height="62" rx="4" fill="#E2F5EE" stroke="#91CBBC"/>
+    <text x="675" y="586" class="name green">설정 저장 기록</text>
+    <text x="675" y="609" class="code green">++saves</text>
+    <path class="path" d="M245 622V659H373"/>
+    <path class="path" d="M675 622V659H547"/>
+    <rect x="376" y="636" width="168" height="46" rx="23" fill="#234967"/>
+    <text x="460" y="665" class="name white">복귀</text>
+  </g>
+</svg>

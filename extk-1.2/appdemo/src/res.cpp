@@ -1,7 +1,7 @@
-//
-// Copyright (C) 2020 C.H Park <execunix@gmail.com>
-// SPDX-License-Identifier:     GPL-2.0+
-//
+/*
+ * Copyright (C) 2007 C.H Park <execunix@gmail.com>
+ * SPDX-License-Identifier:     GPL-2.0+
+ */
 
 #include "res.h"
 #include "env.h"
@@ -12,7 +12,7 @@ static bool img_init(ExImage* const img, const char* const name) noexcept
 {
     char pathname[512];
     snprintf(pathname, 512U, "%s/%s", res.path, name);
-    bool result = img->load(pathname);
+    const bool result = img->load(pathname);
     if (result != true) {
         dprint("%s: %s fail.\n", _func_, pathname);
     }

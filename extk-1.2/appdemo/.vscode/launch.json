@@ -3,12 +3,30 @@
 	// Hover to view descriptions of existing attributes.
 	// For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
 	"version": "0.2.0",
+	/* F5 asks for the program. Each VS Code window needs its own EXTK.GDB_PORT
+	   (settings.json) when several windows debug on the same board. */
+	"inputs": [
+		{
+			"id": "programX86",
+			"type": "pickString",
+			"description": "Program to debug (x86-64, ../out/dbg/)",
+			"options": ["appdemo_x11_x64_a.bin", "appdemo_fb0_x64_a.bin"],
+			"default": "appdemo_x11_x64_a.bin"
+		},
+		{
+			"id": "programArm",
+			"type": "pickString",
+			"description": "Program to debug (AArch64, ../out/dbg/)",
+			"options": ["appdemo_x11_a64_a.bin", "appdemo_fb0_a64_a.bin"],
+			"default": "appdemo_x11_a64_a.bin"
+		}
+	],
 	"configurations": [
 		{
 			"name": "ARM Remote GDB Debug",
 			"type": "cppdbg",
 			"request": "launch",
-			"program": "${workspaceFolder}/../out/${config:EXTK.PROGRAM}",
+			"program": "${workspaceFolder}/../out/dbg/${input:programArm}",
 			"args": [],
 			"stopAtEntry": true,
 			"cwd": "${workspaceFolder}",
@@ -16,7 +34,13 @@
 			"console": "integratedTerminal",
 			"MIMode": "gdb",
 			"targetArchitecture": "arm64",
-			"preLaunchTask": "deploy-remote-arm",
+			"preLaunchTask": "build arm",
+			"debugServerPath": "/usr/bin/env",
+			"debugServerArgs": "DEPLOY_DIR=${config:EXTK.DEPLOY_DIR} DEPLOY_USER=${config:EXTK.SSH_USER} sh ${workspaceFolder}/../mkcore/deploy.sh ${config:EXTK.TARGET_IP} ${input:programArm} ${config:EXTK.GDB_PORT}",
+			"serverStarted": "Listening on port",
+			"filterStdout": true,
+			"filterStderr": true,
+			"serverLaunchTimeout": 60000,
 			"setupCommands": [
 				{
 					"description": "Enable pretty-printing for gdb",
@@ -25,13 +49,13 @@
 				}
 			],
 			"miDebuggerPath": "/usr/bin/gdb-multiarch",
-			"miDebuggerServerAddress": "${config:EXTK.TARGET_IP}:2345",
+			"miDebuggerServerAddress": "${config:EXTK.TARGET_IP}:${config:EXTK.GDB_PORT}",
 		},
 		{
 			"name": "(gdb) Attach",
 			"type": "cppdbg",
 			"request": "attach",
-			"program": "${workspaceFolder}/../out/${config:EXTK.PROGRAM}",
+			"program": "${workspaceFolder}/../out/dbg/${input:programX86}",
 			"MIMode": "gdb",
 			"setupCommands": [
 				{
@@ -50,7 +74,7 @@
 			"name": "(gdb) Launch",
 			"type": "cppdbg",
 			"request": "launch",
-			"program": "${workspaceFolder}/../out/${config:EXTK.PROGRAM}",
+			"program": "${workspaceFolder}/../out/dbg/${input:programX86}",
 			"args": [],
 			"stopAtEntry": true,
 			"cwd": "${workspaceFolder}",

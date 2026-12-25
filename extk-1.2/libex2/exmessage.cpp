@@ -11,32 +11,23 @@
 
 ExMsgFifo exMsgList;
 
-#if 0
-static ExMsg* new_event()
-{
-    std::allocator<ExMsg> em_allocator;
-    ExMsg* const em = em_allocator.allocate(1U);
-    em_allocator.construct(em, ExMsg(None));
-    return em;
-}
-
-static void delete_event(ExMsg* const em)
-{
-    std::allocator<ExMsg> em_allocator;
-    // em_allocator.destroy(em); // hasnt destructor
-    em_allocator.deallocate(em, 1UL);
-}
-#endif
-
 ExMsg* ExMsgFifo::getMessage(ExMsg* const em)
 {
     ExMsg* emref = nullptr;
     (void)enter();
-    if (!empty()) {
-        emref = &pull_head();
-        if (em != nullptr) {
-            *em = *emref;
+    while (!empty()) {
+        Slot& slot = slots[head_index];
+        ExMsg& next = pull_head();
+        const bool expired = slot.expired();
+        slot.context.reset();
+        if (expired) {
+            continue;
         }
+        emref = &next;
+        if (em != nullptr) {
+            *em = next;
+        }
+        break;
     }
     (void)leave();
     return emref;
@@ -46,53 +37,93 @@ ExMsg* ExMsgFifo::seekMessage(const size_t idx)
 {
     ExMsg* emref = nullptr;
     (void)enter();
-    if (idx < size()) {
-        emref = &at(idx);
+    size_t visible = 0;
+    for (size_t offset = 0; offset < size(); ++offset) {
+        const size_t i = seek(head_index, offset);
+        if (!slots[i].expired() && visible++ == idx) {
+            emref = &repository[i];
+            break;
+        }
     }
     (void)leave();
     return emref;
+}
+
+ExMsg* ExMsgFifo::enqueue(const ExMsg* em, bool mergeMoves, const ExWeakLife* context)
+{
+    ExMsg* result = nullptr;
+    const bool merge = mergeMoves && !context && em && em->message == WM_MOUSEMOVE &&
+                       !em->data && !em->collector;
+    (void)enter();
+    // Both producers must opt in. Never cross a press, key, replay sample
+    // or a change of window, device, modifiers or button state.
+    if (merge && !empty()) {
+        const size_t i = seek(head_index, size() - 1);
+        ExMsg& prev = repository[i];
+        if (slots[i].mergeMove && prev.message == WM_MOUSEMOVE &&
+            prev.hwnd == em->hwnd && prev.emitter == em->emitter &&
+            prev.wParam == em->wParam && prev.flag == em->flag) {
+            result = &prev;
+        }
+    }
+    if (!result && !is_full()) {
+        Slot& slot = slots[tail_index()];
+        slot.mergeMove = merge;
+        if (context) {
+            slot.context = *context;
+        } else {
+            slot.context.reset();
+        }
+        result = &push_tail();
+    }
+    if (result) {
+        if (em) {
+            *result = *em;
+        } else {
+            // An empty legacy reservation must not replay a previous slot's payload.
+            result->clear();
+        }
+    }
+    (void)leave();
+    return result;
+}
+
+bool ExMsgFifo::post(const ExMsg& em, bool mergeMoves, const ExWeakLife* context)
+{
+    return (!context || !context->expired()) && enqueue(&em, mergeMoves, context) != nullptr;
 }
 
 ExMsg* ExMsgFifo::emitMessage(const ExMsg* const em)
 {
-    ExMsg* emref = nullptr;
-    (void)enter();
-    if (!is_full()) {
-        emref = &push_tail();
-        if (em != nullptr) {
-            *emref = *em;
-        }
-    } else {
-        dprint1("ExMsgFifo::emitMessage() full\n");
-    }
-    (void)leave();
-    return emref;
+    return enqueue(em, false, nullptr);
 }
 
 ExMsg* ExMsgFifo::emitMessage(HWND hwnd, int32 message, uint32 wParam, int64 lParam)
 {
-    #if 1
     ExMsg em(hwnd, message, wParam, lParam);
     return emitMessage(&em);
-    #else
-    ExMsg* emref = emitMessage(nullptr);
-    if (emref != nullptr) {
-        emref->clear();
-        emref->hwnd = hwnd;
-        emref->message = message;
-        emref->wParam = wParam;
-        emref->lParam = lParam;
-    }
-    return emref;
-    #endif
 }
 
 uint32 ExMsgFifo::filter(const int32 msg_min, const int32 msg_max)
 {
+    return filterImpl(msg_min, msg_max, None);
+}
+
+uint32 ExMsgFifo::filter(int32 msg_min, int32 msg_max, HWND hwnd)
+{
+    return hwnd == None ? 0U : filterImpl(msg_min, msg_max, hwnd);
+}
+
+uint32 ExMsgFifo::filterImpl(int32 msg_min, int32 msg_max, HWND hwnd)
+{
     uint32 count = 0;
+    const bool isMain = hwnd != None && ExApp::mainWnd && ExApp::mainWnd->getHwnd() == hwnd;
     (void)enter();
     for (size_t i = 0; i < size(); ++i) {
         ExMsg& em = at(i);
+        if (hwnd != None && em.hwnd != hwnd && !(isMain && em.hwnd == None)) {
+            continue;
+        }
         if ((msg_min <= em.message) && (em.message <= msg_max)) {
             dprint("filter em[%u]: 0x%04x\n", count, em.message);
             em.message = WM_NULL;
@@ -103,7 +134,12 @@ uint32 ExMsgFifo::filter(const int32 msg_min, const int32 msg_max)
     #ifdef WIN32
     MSG msg;
     (void)exWatchDisp->leave();
-    while (PeekMessage(&msg, NULL, (UINT)msg_min, (UINT)msg_max, PM_REMOVE)) {
+    while (PeekMessageW(&msg, hwnd, (UINT)msg_min, (UINT)msg_max, PM_REMOVE)) {
+        // PeekMessage also returns WM_QUIT outside the requested range.
+        if (msg.message == WM_QUIT && (WM_QUIT < msg_min || WM_QUIT > msg_max)) {
+            PostQuitMessage(static_cast<int>(msg.wParam));
+            break;
+        }
         dprint("filter msg[%u]: 0x%04x\n", count, msg.message);
         ++count;
     }
@@ -112,47 +148,73 @@ uint32 ExMsgFifo::filter(const int32 msg_min, const int32 msg_max)
     return count;
 }
 
+static bool postToGui(const ExMsg& em, bool mergeMoves, const ExWeakLife* receiver)
+{
+    if (!exWatchDisp || !exMsgList.post(em, mergeMoves, receiver)) {
+        return false;
+    }
+    (void)exWatchDisp->wakeup();
+    return true;
+}
+
+bool ExPostMessage(const ExMsg& em, bool mergeMoves)
+{
+    return postToGui(em, mergeMoves, nullptr);
+}
+
+bool ExPostMessage(const ExMsg& em, const ExWeakLife& receiver)
+{
+    return postToGui(em, false, &receiver);
+}
+
 ExMsg* ExEmitMessage(const ExMsg* const em)
 {
+    if (!exWatchDisp) {
+        return nullptr;
+    }
     ExMsg* emref = exMsgList.emitMessage(em);
-    (void)exWatchDisp->wakeup();
+    if (emref) {
+        (void)exWatchDisp->wakeup();
+    }
     return emref;
 }
 
 ExMsg* ExEmitMessage(int32 message, uint32 wParam, int64 lParam)
 {
-    ExMsg* emref = exMsgList.emitMessage(None, message, wParam, lParam);
-    (void)exWatchDisp->wakeup();
-    return emref;
+    const ExMsg em(None, message, wParam, lParam);
+    return ExEmitMessage(&em);
 }
 
 ExMsg* ExEmitPtrMsg(int32 message, int32 pt_x, int32 pt_y)
 {
-    ExMsg* emref = exMsgList.emitMessage(None, message);
-    if (emref != nullptr) {
-        emref->pt.x = pt_x;
-        emref->pt.y = pt_y;
-        emref->lParam = MAKELPARAM(pt_x, pt_y);
-        emref->time = exWatchDisp->getTickMs();
-    }
-    (void)exWatchDisp->wakeup();
-    return emref;
+    return ExEmitPtrMsg(message, pt_x, pt_y, 0U);
+}
+
+ExMsg* ExEmitPtrMsg(int32 message, int32 pt_x, int32 pt_y, uint32 pointerModifiers)
+{
+    ExMsg em(None, message, pointerModifiers, MAKELPARAM(pt_x, pt_y));
+    em.pt.set(pt_x, pt_y);
+    em.time = static_cast<uint32>(ExGetTickCount() / 1000U);
+    return ExEmitMessage(&em);
 }
 
 #ifdef __linux__
 bool PostMessage(HWND hwnd, int32 message, uint32 wparam, int64 lparam)
 {
-    ExMsg* emref = exMsgList.emitMessage(hwnd, message, wparam, lparam);
-    (void)exWatchDisp->wakeup();
-    return (emref != nullptr);
+    return ExPostMessage(ExMsg(hwnd, message, wparam, lparam));
 }
 #endif // __linux__
 
 #ifdef WIN32
 MSG* ExPeekMessage(MSG* msg)
 {
-    ExMsg* em;
-    if ((em = exMsgList.getMessage()) != nullptr) {
+    static thread_local MSG storage{};
+    if (!msg) {
+        msg = &storage;
+    }
+    ExMsg copy(None);
+    if (exMsgList.getMessage(&copy) != nullptr) {
+        const ExMsg* em = &copy;
         if ((em->hwnd == None) && (ExApp::mainWnd != nullptr)) {
             msg->hwnd = ExApp::mainWnd->getHwnd();
         } else {
@@ -166,7 +228,7 @@ MSG* ExPeekMessage(MSG* msg)
         msg->pt.y = em->pt.y;
     } else {
         (void)exWatchDisp->leave();
-        if (PeekMessage(msg, NULL, 0U, 0U, PM_REMOVE) == FALSE) {
+        if (PeekMessageW(msg, nullptr, 0U, 0U, PM_REMOVE) == FALSE) {
             msg = nullptr;
         }
         (void)exWatchDisp->enter();

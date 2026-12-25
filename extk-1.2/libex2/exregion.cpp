@@ -90,7 +90,7 @@ static void miRegionOp(ExRegion*, ExRegion*, const ExRegion*, OverlapFunc, NonOv
 // ExRegion
 //
 
-void ExRegion::clear()
+void ExRegion::clear() noexcept
 {
     if (boxes != &extent)
         free(boxes);
@@ -136,7 +136,7 @@ void ExRegion::getRects(ExBox** boxes, int32* n_boxes) const
         (*boxes)[i] = this->boxes[i];
 }
 
-void ExRegion::setRect(const ExBox& box)
+void ExRegion::setRect(const ExBox& box) noexcept
 {
     if (box.empty()) {
         n_boxes = 0;
@@ -199,7 +199,7 @@ miSetExtents(ExRegion* rgn)
     exassert(extent->x1 < extent->x2);
 }
 
-void ExRegion::move(int32 dx, int32 dy)
+void ExRegion::move(int32 dx, int32 dy) noexcept
 {
     if (!dx && !dy)
         return;
@@ -1046,7 +1046,7 @@ void ExRegion::subtract(const ExRegion& srcrgn)
     miSetExtents(this);
 }
 
-bool ExRegion::equal(const ExRegion& rgn) const
+bool ExRegion::equal(const ExRegion& rgn) const noexcept
 {
     if (n_boxes != rgn.n_boxes)
         return false;
@@ -1073,7 +1073,7 @@ bool ExRegion::equal(const ExRegion& rgn) const
     return true;
 }
 
-bool ExRegion::contain(int32 x, int32 y) const
+bool ExRegion::contain(int32 x, int32 y) const noexcept
 {
     int32 i;
 
@@ -1088,10 +1088,10 @@ bool ExRegion::contain(int32 x, int32 y) const
     return false;
 }
 
-ExOverlap ExRegion::contain(const ExBox& box) const
+ExOverlap ExRegion::contain(const ExBox& box) const noexcept
 {
-    ExBox* bx;
-    ExBox* bxEnd;
+    const ExBox* bx;
+    const ExBox* bxEnd;
     bool partIn, partOut;
     int32 rx, ry;
 

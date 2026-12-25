@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="211" viewBox="0 0 760 211" role="img" aria-labelledby="title desc">
+  <title id="title">확인 후 중복 실행 막기</title>
+  <desc id="desc">Confirm 버튼을 활성화하면 문구가 Confirmed로 바뀌고 버튼이 비활성화됩니다. reset()으로 다시 활성화할 수 있습니다.</desc>
+  <g font-family="Arial, Liberation Sans, Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif" text-anchor="middle">
+    <rect x="1" y="1" width="758" height="209" rx="13" fill="#fff" stroke="#d0dce5" stroke-width="1.4"/>
+    <text x="24" y="33.1" fill="#19324a" font-size="18" font-weight="bold" text-anchor="start">확인 후 중복 실행 막기</text>
+    <text x="736" y="31.8" fill="#405368" font-size="14" font-weight="bold" text-anchor="end">EtButton</text>
+    <path d="M 24 49 L 736 49" stroke="#d0dce5" stroke-width="1.5"/>
+    <rect x="43" y="84" width="220" height="52" rx="6" fill="#e4f1fc" stroke="#4d89ba" stroke-width="1.4"/>
+    <text x="153.0" y="115.4" fill="#144f82" font-size="16" font-weight="bold">Confirm</text>
+    <text x="153" y="163.1" fill="#144f82" font-size="15" font-weight="bold">isEnabled() = true</text>
+    <rect x="497" y="84" width="220" height="52" rx="6" fill="#f1f5f9" stroke="#9bafc1" stroke-width="1.4"/>
+    <text x="607.0" y="115.4" fill="#405368" font-size="16" font-weight="bold">Confirmed</text>
+    <text x="607" y="163.1" fill="#405368" font-size="15" font-weight="bold">isEnabled() = false</text>
+    <path d="M 280 98 L 473 98" stroke="#4d89ba" stroke-width="2.2"/>
+    <path d="M 480 98 l -10 -5.5 v 11 Z" fill="#4d89ba"/>
+    <text x="380" y="82.1" fill="#144f82" font-size="15" font-weight="bold">Ex_CbActivate</text>
+    <path d="M 480 146 L 287 146" stroke="#339481" stroke-width="2.2"/>
+    <path d="M 280 146 l 10 -5.5 v 11 Z" fill="#339481"/>
+    <text x="380" y="171.1" fill="#075e54" font-size="15" font-weight="bold">reset()</text>
+  </g>
+</svg>

@@ -16,8 +16,8 @@ class ExTypeInfo {
 public:
     explicit ExTypeInfo(const char* name, const ExTypeInfo* base) noexcept
         : name(name), base(base) {}
-    operator const char* () const { return name; }
-    bool isBase(const ExTypeInfo* type) const {
+    operator const char* () const noexcept { return name; }
+    bool isBase(const ExTypeInfo* type) const noexcept {
         for (const ExTypeInfo* t = this; t; t = t->base) {
             if (t == type) {
                 return true;
@@ -48,7 +48,7 @@ public:
 };
 
 #define Ex_DECLARE_TYPEINFO(ClassName, BaseClass) \
-    virtual const ExTypeInfo* getDynamicTypeInfo() const { \
+    const ExTypeInfo* getDynamicTypeInfo() const override { \
         return getStaticTypeInfo(); } \
     static const ExTypeInfo* getStaticTypeInfo() { \
         static ExTypeInfo typeinfo(#ClassName, BaseClass::getStaticTypeInfo()); \

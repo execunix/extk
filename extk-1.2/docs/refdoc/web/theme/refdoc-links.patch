@@ -1,0 +1,93 @@
+--- a/theme/basic/extk-layout.lib.php
++++ b/theme/basic/extk-layout.lib.php
+@@ -22,6 +22,21 @@
+     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false);
+ }
+
++function extk_refdoc_links(): void
++{
++    $base = rtrim(G5_URL, '/').'/refdoc/ko/';
++    ?>
++    <nav class="extk-refdoc-links" aria-label="EXTK 문서">
++        <a href="<?php echo extk_link_text($base.'api/index.html'); ?>">
++            <i class="fa fa-book" aria-hidden="true"></i>API 레퍼런스
++        </a>
++        <a href="<?php echo extk_link_text($base.'app/index.html'); ?>">
++            <i class="fa fa-code" aria-hidden="true"></i>APP 예제
++        </a>
++    </nav>
++    <?php
++}
++
+ function extk_blog_link(): void
+ {
+     ?>
+@@ -65,6 +80,7 @@
+     global $g5, $is_guest;
+     $order = ['freeboard','notice','daily','gallery','embd_tech','monthly_it','free','qa'];
+     $device = G5_IS_MOBILE ? 'mobile' : 'pc';
++    $refdoc_shown = false;
+     foreach ($order as $key) {
+         $b = get_board_db($key, true);
+         if (!$b) continue;
+@@ -125,5 +141,11 @@
+             <?php } ?>
+         </section>
+         <?php
++        if ($key === 'notice') {
++            extk_refdoc_links();
++            $refdoc_shown = true;
++        }
+     }
++    // Keep the links available if this device has no visible notice board.
++    if (!$refdoc_shown) extk_refdoc_links();
+ }
+--- a/theme/basic/css/extk-layout.css
++++ b/theme/basic/css/extk-layout.css
+@@ -69,6 +69,28 @@
+ .extk-home--mobile .extk-heading a {padding:14px 0 11px}
+ .extk-home--mobile .extk-post-row {min-height:46px}
+
++/* The desktop rail and the compact home feed share one set of links. */
++.extk-refdoc-links {
++    display:grid;min-width:0;overflow:hidden;background:#fff;
++    border:1px solid var(--extk-rule);border-radius:8px;
++}
++.extk-refdoc-links a {
++    display:flex;align-items:center;gap:10px;min-width:0;min-height:50px;padding:11px 15px;
++    color:var(--extk-ink);font-size:14px;font-weight:700;line-height:1.45;letter-spacing:-.025em;
++    word-break:keep-all;overflow-wrap:anywhere;
++}
++.extk-refdoc-links i {
++    display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:6px;
++    color:var(--extk-accent);background:#eef3ff;font-size:15px;
++}
++.extk-refdoc-links a + a {border-top:1px solid var(--extk-rule)}
++.extk-refdoc-links a:is(:hover,:focus-visible) {color:var(--extk-accent);background:#f5f8ff}
++.extk-refdoc-links a:focus-visible {outline:2px solid var(--extk-accent);outline-offset:-3px}
++.extk-home > .extk-refdoc-links {grid-column:1 / -1;grid-template-columns:repeat(2,minmax(0,1fr));border-radius:6px}
++.extk-home > .extk-refdoc-links a {justify-content:center;gap:7px;padding:10px 7px}
++.extk-home > .extk-refdoc-links a + a {border-top:0;border-left:1px solid var(--extk-rule)}
++.extk-desktop .extk-home > .extk-refdoc-links {display:none}
++
+ /* One blog link for both header layouts. */
+ .extk-blog-link {
+     display:flex;flex-direction:column;align-items:center;justify-content:center;
+@@ -170,6 +192,7 @@
+ @media (max-width:849px) {
+     .extk-desktop #container_wr {display:flex;flex-direction:column;align-items:stretch;gap:18px;padding-top:20px}
+     .extk-desktop #container {padding:0}
++    .extk-desktop .extk-home > .extk-refdoc-links {display:grid}
+     .extk-desktop #extk-left {display:none}
+     .extk-desktop #aside {width:235px;align-self:center}
+     .extk-desktop #hd_wrapper {grid-template-columns:1fr auto;gap:12px}
+--- a/theme/basic/head.php
++++ b/theme/basic/head.php
+@@ -192,6 +192,7 @@
+                     <?php } ?>
+                 </ul>
+             </nav>
++            <?php extk_refdoc_links(); ?>
+             <div id="extk-ad-left" class="extk-ad-slot"><!-- AdSense: left rail --></div>
+         </aside>
+         <div id="container">

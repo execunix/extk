@@ -1,0 +1,66 @@
+# App Reference
+
+[Reference home](../../README.md) · [API index](../api/README.md) · [Change log (Korean)](../../libextk.md) · [한국어](../../ko/app/README.md)
+
+## Applications
+
+| Application | Environment | Features | Quick links |
+| --- | --- | --- | --- |
+| [appdemo](appdemo.md) | X11, fb0 | Explore basic widgets, menus, popups, and the widget tree. | [Chapters](appdemo.md#implementation-walkthrough) · [Start here](appdemo-01.md) · [Screen](appdemo.md#description) · [Controls](appdemo.md#controls) · [X11 input](../api/Global.md#onxeventsample) · [Examples](appdemo.md#examples) |
+| [appdemo2](appdemo2.md) | X11, fb0, Windows | Use shared widgets and Korean keyboards, edit user profiles, automate input, trace messages and callbacks, and capture the screen. | [Chapters](appdemo2.md#implementation-walkthrough) · [Start here](appdemo2-01.md) · [Screen](appdemo2.md#description) · [Options](appdemo2.md#options) · [Examples](appdemo2.md#examples) · [Windows build](appdemo2.md#build-and-run-on-windows) |
+| [apptetris](apptetris.md) | X11, Windows, headless | Play with the keyboard and buttons, set a random seed, and save a PNG image. | [Chapters](apptetris.md#implementation-walkthrough) · [Start here](apptetris-01.md) · [Screen](apptetris.md#description) · [Controls](apptetris.md#controls) · [Examples](apptetris.md#examples) · [Windows build](apptetris.md#build-and-run-on-windows) |
+| [extkbldr](extkbldr.md) | X11, Windows, headless | Design XML screens, browse and search files, edit UTF-8 text, render PNG images, generate C++ code, and run projects. | [Chapters](extkbldr.md#implementation-walkthrough) · [Start here](extkbldr-01.md) · [Workspace](extkbldr.md#description) · [File editing](extkbldr.md#open-and-search-text-files) · [Font size and controls](extkbldr.md#controls) · [Options](extkbldr.md#options) · [Examples](extkbldr.md#examples) · [Windows build](extkbldr.md#build-and-run-on-windows) |
+
+### Text layout by build environment
+
+`appdemo2`, `apptetris`, and `extkbldr` use [EtTextLayout](../api/EtTextLayout.md#shape). ICU handles grapheme boundaries and NFC normalization in every configuration.
+
+| Environment | FreeType glyph placement | Requirements |
+| --- | --- | --- |
+| Linux and i.MX8 | HarfBuzz | ICU and HarfBuzz development packages for the target |
+| [MSYS2 MINGW64](appdemo2.md#msys2-mingw64) | HarfBuzz | Matching headers, libraries, and DLLs for `appdemo2` and [extkbldr](extkbldr.md#msys2-mingw64) |
+| Distribution projects for [Visual Studio 2022 and 2026](appdemo2.md#build-and-run-on-windows) | Cairo by default, optional HarfBuzz | Windows 10 version 1903 or later and the Windows SDK for the default build. The optional build requires x64 HarfBuzz and ICU. |
+
+## Examples
+
+From the repository root, change to the directory below. All shell examples in the application manuals start here.
+
+```sh
+cd extk-1.2
+```
+
+To build the X11 applications on x86-64 Linux, run the commands for the applications you need.
+
+`make CONF_X11=y` includes `apptetris`. For headless snapshots and tests in the fb0 configuration, run `make CONF_X11=n apptetris`. Build the host editor `extkbldr` separately.
+
+```sh
+make CONF_X11=y appdemo
+make CONF_X11=y appdemo2
+make CONF_X11=y apptetris
+make CONF_X11=y extkbldr
+```
+
+The examples use the default debug directory, `out/dbg/`. The `release` target writes to `out/rel/`.
+You can also select the release build by setting `RELEASE_BUILD=y`, `BUILD_VARIANT=release`, or `VARIANT=release` in the environment or on the `make` command line.
+Debug and release builds use the same filenames. Executables linked statically against `libex2` include `_a` after the backend and architecture.
+For example, the default `appdemo2` build produces `appdemo2_x11_x64_a.bin`. Linking against shared libraries (`LINK_LIBEX2_AR=n`) produces `appdemo2_x11_x64.bin`.
+Passing `OUTDIR=path` to `make` writes build artifacts directly to that directory. Use a separate path for each configuration.
+The applications use the paths supplied to `-o` and `--snapshot` as given.
+
+Set `CONF_X11=y` at build time and use `DISPLAY` to select an X server at runtime.
+Opening an X11 window requires an X server. Without a display, you can still [test the game model and UI](apptetris.md#examples) and
+[validate XML, save PNG images, and generate code](extkbldr.md#examples).
+
+### Cross-compile for i.MX8
+
+Set up the SDK in a separate shell from the host build and specify `CONF_SDK=MX8`.
+This example builds `out/dbg/appdemo2_fb0_a64_a.bin` for the i.MX8 framebuffer.
+
+```sh
+. /opt/fslc-xwayland/3.3/environment-setup-cortexa53-crypto-fslc-linux
+make CONF_SDK=MX8 CONF_X11=n appdemo2
+```
+
+## See also
+
+[Top-level Makefile](../../../../Makefile) · [Build settings](../../../../mkcore/config.mk) · [Public headers](../api/README.md#public-headers) · [Widget properties](../../../../extkbldr/WIDGETS.md) · [Development notes (Korean)](../../../../libextk/workmemo.md)

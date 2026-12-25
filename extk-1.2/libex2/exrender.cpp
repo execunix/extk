@@ -5,193 +5,107 @@
 
 #include "exrender.h"
 
-#define logdraw dprint0
-#define logdra0 dprint0
-
-// ExRender::Culling4MT
-//
-void ExRender::Culling4MT::startCull(ExWidget* w) {
-    #if 0 // allow dump for debug
-    exassert(w->isFlagVisible());
-    #endif
-    probeRegion(w); // recurs - back to front
-}
-
-bool ExRender::Culling4MT::buildRegion(ExWidget* w) {
-    bool isVisible = false;
-    if (w->isFlagVisible()) {
-        if (w->calcExtent()) { // is valid ?
-            w->visualRgn.setRect(w->extent);
-            isVisible = true;
-        }
-    }
-    return isVisible;
-}
-
-void ExRender::Culling4MT::probeRegion(ExWidget* w) {
-    if (buildRegion(w)) {
-        for (ExWidget* c = w->getChildHead(); c != nullptr; c = c->getBroNext()) {
-            if (c->getFlags(Ex_HasOwnGC) != 0U) {
-                exassert(c->canvas != nullptr);
-                if ((c->flags & Ex_Rebuild) != 0U) {
-                    Culling4MT cull;
-                    cull.startCull(c);
-                } else { // stop recurs for OwnGC
-                    (void)buildRegion(c);
-                }
-            } else {
-                probeRegion(c); // recurs - back to front
-            }
-        }
-    }
-    w->flags &= ~Ex_Rebuild;
-}
-
-// ExRender::Drawing4MT
-//
-void ExRender::Drawing4MT::startDraw(ExWidget* w) {
-    if (w->isFlagVisible()) {
-        drawRecurs(w);
-    }
-    canvas->update.setEmpty();
-}
-
-void ExRender::Drawing4MT::drawWidget(ExWidget* w) {
-    if (w->drawFunc && !w->visualRgn.empty()) {
-        w->drawFunc(canvas, w, &w->visualRgn);
-#ifdef DEBUG
-        if (exDrawFuncTrap) {
-            exDrawFuncTrap(canvas, w, &w->visualRgn);
-        }
-#endif
-    }
-    w->flags &= ~(Ex_Exposed | Ex_Damaged);
-}
-
-void ExRender::Drawing4MT::drawRecurs(ExWidget* w) {
-    exassert(w->isFlagVisible());
-    drawWidget(w);
-    for (ExWidget* c = w->getChildHead(); c != nullptr; c = c->getBroNext()) {
-        if (c->isFlagVisible()) {
-            if (c->getFlags(Ex_HasOwnGC) != 0U) {
-                //exassert(c->canvas != nullptr);
-                enter_render();
-                if (!c->canvas->update.empty()) {
-                    // if the canvas owner is self, then repair the widget's contents.
-                    // else, just need to copy the widget's contents to the canvas.
-                    c->canvas->origin = c->origin;
-                    Drawing4MT draw(c->canvas);
-                    draw.startDraw(c); // repair the widget's contents.
-                }
-                leave_render();
-                drawWidget(c); // copy the widget's contents to the canvas.
-            } else {
-                drawRecurs(c);
-            }
-        }
-    }
-}
-
-// ExRender::render4MT
-//
 void ExRender::render4MT(ExCanvas* canvas, ExWidget* w) {
-    enter_render();
-    if ((w->flags & Ex_Rebuild) != 0U) {
-        Culling4MT cull;
-        cull.startCull(w);
-    }
-    canvas->update.copy(w->visualRgn);
-    leave_render();
-    // each canvas can draw in parallel, so no need to lock.
-    if (!canvas->update.empty()) {
-        Drawing4MT draw(canvas);
-        draw.startDraw(w);
-    }
+    render(canvas, w);
 }
 
-// ExRender::Culling4ST
-//
+// Front to back, once per geometry/stacking change. A widget outside the
+// exposed area can still obscure another, independently damaged widget.
 void ExRender::Culling4ST::startCull(ExWidget* w, ExCanvas* canvas) {
-    #if 0 // allow dump for debug
-    exassert(w->isFlagVisible());
-    #endif
-    // start to stack up exposeAcc region
-    stackExpose(w, 0); // recurs - back to front
-    // now, widget's extent area is valid
-    if (!w->extent.empty() &&
-        !exposeAcc.empty()) { // is need repair ?
-        // start to stack up opaqueAcc region
-        stackOpaque(w); // recurs - front to back
-        // now, windget's visual and opaque region is valid
-    }
+    visit(w, false, canvas);
     canvas->opaque.copy(opaqueAcc);
     canvas->update.combine(exposeAcc);
 }
 
-void ExRender::Culling4ST::stackExpose(ExWidget* w, int32 flag) {
-    bool isVisible = w->isFlagVisible();
-    #if 0
-    bool isOwnGC = flag > 0x0FFFFFFF;
-    #else
-    bool isOwnGC = false;
-    #endif
-    flag &= 0x0FFFFFFF; // clear OwnGC flag
-    if (flag == 0) { // check exposed
-        if (w->getFlags(Ex_Exposed) != 0U) {
-            // marks that the old area should be updated
-            exposeAcc.combine(w->extent); // add old extent
-            if (isVisible == false) { // is hide ?
-                w->flags &= ~Ex_Exposed;
-            } else { // is visible ?
-                flag = 1; // need to reset the widget's all hierarchy
-            }
-        }
-    }
-    if (isVisible && (flag > 0)) {
-        if (w->calcExtent()) { // is valid ?
-            if (flag == 1) {
-                w->flags |= Ex_Exposed;
-                // marks that the new area should be updated
-                exposeAcc.combine(w->extent); // add new extent
-            } // else, exposeAcc is merged, so need to call calcExtent only
-            flag++;
-        } else { // extent is not visible
-            isVisible = false;
-        }
-    }
-    if (isVisible && !isOwnGC) {
-        for (ExWidget* c = w->getChildHead(); c != nullptr; c = c->getBroNext()) {
-            if (c->getFlags(Ex_HasOwnGC) != 0U) {
-                exassert(c->canvas != nullptr);
-                if ((c->flags & Ex_Rebuild) != 0U) {
-                    Culling4ST cull;
-                    cull.startCull(c, c->canvas);
-                    if (flag == 0) { // is not merged ?
-                        exposeAcc.combine(cull.exposeAcc);
-                    }
-                } else {
-                    stackExpose(c, flag | 0x10000000); // stop recurs for OwnGC
-                }
-            } else {
-                stackExpose(c, flag); // recurs - back to front
-            }
-        }
+void ExRender::Culling4ST::hide(ExWidget* w) noexcept {
+    w->extent.init0();
+    w->visualRgn.setEmpty();
+    w->flags &= ~(Ex_Rebuild | Ex_Exposed | Ex_Damaged);
+    for (auto* c = w->getChildHead(); c; c = c->getBroNext()) {
+        hide(c);
     }
 }
 
-void ExRender::Culling4ST::stackOpaque(ExWidget* w) { // remove hidden areas
-    // exassert(w->isFlagVisible() && w->extent.valid());
-    for (ExWidget* c = w->getChildTail(); c != nullptr; c = c->getBroPrev()) {
-        if (c->isFlagVisible() &&
-            c->extent.valid()) {
-            stackOpaque(c); // recurs - front to back
+void ExRender::Culling4ST::visit(ExWidget* w, bool inherited, ExCanvas* target) {
+    const ExBox oldExtent = w->extent;
+    const bool changed = inherited || w->getFlags(Ex_Exposed);
+    if (!changed && !w->isFlagVisible() && oldExtent.empty()) {
+        return; // The hidden subtree was already invalidated.
+    }
+    const bool visible = w->isFlagVisible() && (changed ? w->calcExtent() : oldExtent.valid());
+    if (changed && !inherited) {
+        // A changed ancestor already accounts for its entire clipped subtree.
+        ExRegion repair;
+        if (oldExtent.valid()) {
+            repair.setRect(oldExtent);
+        }
+        if (visible) {
+            repair.combine(w->extent);
+        }
+        repair.subtract(opaqueAcc);
+        exposeAcc.combine(repair);
+    }
+    if (!visible) {
+        hide(w);
+        return;
+    }
+    if (w->canvas && w->canvas != target && w->getFlags(Ex_HasOwnGC)) {
+        // A hidden ancestor can suppress damage notifications until it is
+        // shown again, even if both changes occurred between two frames.
+        layer(w, changed, inherited ? ExBox(0) : oldExtent);
+    } else {
+        contents(w, changed, target);
+    }
+    w->flags &= ~(Ex_Rebuild | Ex_Exposed | Ex_Damaged);
+}
+
+void ExRender::Culling4ST::contents(ExWidget* w, bool changed, ExCanvas* target) {
+    for (auto* c = w->getChildTail(); c; c = c->getBroPrev()) {
+        visit(c, changed, target);
+    }
+    w->calcOpaque(opaqueAcc);
+}
+
+void ExRender::Culling4ST::layer(ExWidget* w, bool changed, ExBox oldExtent) {
+    auto* const gc = w->canvas;
+    // The parent copies the complete layer, including its opaque children.
+    // Inside the layer, those children can obscure the owner's own background.
+    gc->copyRgn.setRect(w->extent);
+    gc->copyRgn.subtract(opaqueAcc);
+    if (changed || w->getFlags(Ex_Rebuild) || !gc->cr) {
+        oldExtent.move(w->origin - gc->origin);
+        gc->origin = w->origin;
+        if (!gc->cr || gc->gc.width != w->area.w || gc->gc.height != w->area.h) {
+            if (!gc->resize(w->area.w, w->area.h)) {
+                gc->copyRgn.setEmpty();
+                gc->update.setEmpty();
+                gc->opaque.setEmpty();
+                w->visualRgn.setRect(w->extent);
+                return;
+            }
+            if (!changed) {
+                exposeAcc.combine(gc->copyRgn);
+                changed = true;
+            }
+        }
+        Culling4ST local;
+        local.contents(w, changed, gc);
+        gc->opaque.copy(local.opaqueAcc);
+        if (changed) {
+            // Reuse cached pixels on a pure translation. Pending damage is in
+            // old window coordinates, so rebuild it at the new origin.
+            if (!oldExtent.contain(w->extent) || w->getFlags(Ex_Rebuild) || !gc->update.empty()) {
+                gc->update.setRect(w->extent);
+            }
+        } else {
+            gc->update.combine(local.exposeAcc);
+            gc->update.intersect(w->extent);
+            local.exposeAcc.intersect(gc->copyRgn);
+            exposeAcc.combine(local.exposeAcc);
         }
     }
-    // now, the widget flag is visible and no more child widget
-    if ((w->getFlags(Ex_Exposed) != 0U) ||
-        (exposeAcc.contain(w->extent) != Ex_OverlapOut)) { // is need repair ?
-        // reset the windget's visual and opaque region
-        w->calcOpaque(opaqueAcc);
+    if (w->drawFunc) {
+        opaqueAcc.combine(gc->opaque);
     }
 }
 
@@ -204,12 +118,11 @@ void ExRender::Drawing4ST::startDraw(ExWidget* w) {
     canvas->update.setEmpty();
 }
 
-void ExRender::Drawing4ST::drawWidget(ExWidget* w) {
-    if (w->drawFunc && !w->visualRgn.empty()) {
-        damageRgn.copy(w->visualRgn);
-        if (w->getFlags(Ex_Exposed | Ex_Damaged) == 0U) {
-            damageRgn.intersect(canvas->update);
-        }
+void ExRender::Drawing4ST::drawWidget(ExWidget* w, const ExRegion& visible) {
+    if (w->drawFunc && !visible.empty() &&
+        ExBox::isIntersect(visible.extent, canvas->update.extent)) {
+        damageRgn.copy(visible);
+        damageRgn.intersect(canvas->update);
         if (!damageRgn.empty()) {
             w->drawFunc(canvas, w, &damageRgn);
 #ifdef DEBUG
@@ -224,32 +137,49 @@ void ExRender::Drawing4ST::drawWidget(ExWidget* w) {
 
 void ExRender::Drawing4ST::drawRecurs(ExWidget* w) {
     exassert(w->isFlagVisible());
-    drawWidget(w);
-    for (ExWidget* c = w->getChildHead(); c != nullptr; c = c->getBroNext()) {
-        if (c->isFlagVisible()) {
-            if (c->getFlags(Ex_HasOwnGC) != 0U) {
-                //exassert(c->canvas != nullptr);
-                if (!c->canvas->update.empty()) {
-                    // if the canvas owner is self, then repair the widget's contents.
-                    // else, just need to copy the widget's contents to the canvas.
-                    c->canvas->origin = c->origin;
-                    Drawing4ST draw(c->canvas);
-                    draw.startDraw(c); // repair the widget's contents.
-                }
-                drawWidget(c); // copy the widget's contents to the canvas.
-            } else {
-                drawRecurs(c);
+    drawWidget(w, w->visualRgn);
+    for (auto* c = w->getChildHead(); c; c = c->getBroNext()) {
+        if (!c->isFlagVisible() || c->extent.empty()) {
+            continue;
+        }
+        auto* const gc = c->canvas;
+        if (gc && c->getFlags(Ex_HasOwnGC)) {
+            if (!gc->cr) {
+                continue;
             }
+            if (!gc->update.empty()) {
+                // Recreate translucent pixels without blending over the old frame.
+                {
+                    ExCairo cr(gc, &gc->update);
+                    cr_set_operator(cr, CR_OPERATOR_CLEAR);
+                    cr_paint(cr);
+                }
+                Drawing4ST draw(gc);
+                draw.startDraw(c);
+            }
+            drawWidget(c, gc->copyRgn);
+        } else {
+            drawRecurs(c);
         }
     }
 }
 
-// ExRender::render4MT
-//
 void ExRender::render(ExCanvas* canvas, ExWidget* w) {
+    render(canvas, w, nullptr);
+}
+
+void ExRender::render(ExCanvas* canvas, ExWidget* w, ExRegion* painted) {
     if ((w->flags & Ex_Rebuild) != 0U) {
         Culling4ST cull;
         cull.startCull(w, canvas);
+    }
+    // Explicit damage can extend beyond the window on frames without culling.
+    if (!canvas->update.empty() && !w->extent.contain(canvas->update.extent)) {
+        canvas->update.intersect(w->extent);
+    }
+    if (painted != nullptr) {
+        // Culling includes both old and new positions. Drawing consumes update.
+        painted->copy(canvas->update);
     }
     if (!canvas->update.empty()) {
         Drawing4ST draw(canvas);

@@ -6,6 +6,7 @@
 #ifndef __exwidget_h__
 #define __exwidget_h__
 
+#include "exlink.h"
 #include "excallback.h"
 #include "exobject.h"
 #include "exgeomet.h"
@@ -133,6 +134,7 @@ protected:
     ExBox       select;     // read-only
     ExPoint     origin;     // translate point to the disjoint for window events.
     ExRegion    visualRgn;  // the origin is the disjoint. (visible or repair)
+    //ExRegion    exposeRgn;  // the origin is the nearest canvas. visible or repair
     ExRegion    opaqueRgn;  // the origin is the widget's left-top.
     uint32      flags;      // Common flags used by all widgets.
     uint32      _ra_1;      // reserved for align
@@ -152,22 +154,22 @@ public:
         mutable void*  ptr[32];
     } userdata;
     // usage: Type* t = widget->userdata_of<Type>();
-    template <typename T> T& userdata_of() const { T* t = (T*)userdata.u64; return *t; }
+    template <typename T> T& userdata_of() const noexcept { return *reinterpret_cast<T*>(userdata.u64); }
 public:
-    virtual ~ExWgtRes() noexcept;
+    ~ExWgtRes() noexcept override;
     explicit ExWgtRes() noexcept;
 public:
-    const char* getName() const { return name ? name : "(null)"; }
+    const char* getName() const noexcept { return name ? name : "(null)"; }
     void        setName(const char* text);
-    void* getData() const { return data; }
-    void  setData(void* p) { data = p; }
-    bool isOpaque() const { return (getFlags(Ex_Opaque) != 0U) || (!opaqueRgn.empty()); }
-    ExBox& calcBox(ExBox& bx) const; // for drawing on canvas
-    ExRect& calcRect(ExRect& rc) const; // for drawing on canvas
-    ExBox calcBox() const { ExBox bx; return calcBox(bx); }
-    ExRect calcRect() const { ExRect rc; return calcRect(rc); }
+    void* getData() const noexcept { return data; }
+    void  setData(void* p) noexcept { data = p; }
+    bool isOpaque() const noexcept { return (getFlags(Ex_Opaque) != 0U) || (!opaqueRgn.empty()); }
+    ExBox& calcBox(ExBox& bx) const noexcept; // for drawing on canvas
+    ExRect& calcRect(ExRect& rc) const noexcept; // for drawing on canvas
+    ExBox calcBox() const noexcept { ExBox bx; return calcBox(bx); }
+    ExRect calcRect() const noexcept { ExRect rc; return calcRect(rc); }
 public: // widget flags operation
-    uint32 getFlags(uint32 masks) const {
+    uint32 getFlags(uint32 masks) const noexcept {
         return (masks & flags);
     }
 public:
@@ -177,37 +179,33 @@ public:
 // class ExWidget
 //
 class ExWidget : public ExWgtRes {
+private:
+    bool unlinkParent(ExWidget* nextParent, bool toFront = false);
+    void releaseInput(ExWindow* window);
 protected:
     ExWidget* parent;
     ExWidget* broNext;
     ExWidget* broPrev;
     ExWidget* childHead;
-    ExWidget* childTail() {
+    ExWidget* childTail() const noexcept {
         return childHead ? childHead->broPrev : nullptr;
     }
 public:
-    virtual ~ExWidget() noexcept;
+    ~ExWidget() noexcept override;
     explicit ExWidget() noexcept;
 public:
-    ExWindow* getWindow() const {
-        for (const ExWidget* w = this; w != nullptr; w = w->parent) {
-            if (w->isClassDisjoint() || ExIsBase<ExWindow>(w)) {
-                return (ExWindow*)w;
-            }
-        }
-        return nullptr;
-    }
-    ExWidget* getParent() const { return parent; }
+    ExWindow* getWindow() const;
+    ExWidget* getParent() const noexcept { return parent; }
     void detachAll();
     void detachParent();
     void attachHead(ExWidget* child);
     void attachTail(ExWidget* child);
-    static ExWidget* seekNext(ExWidget* seek);
-    static ExWidget* seekPrev(ExWidget* seek);
-    static ExWidget* seekLast(ExWidget* seek); // top-most
-    ExWidget* next() { return seekNext(this); }
-    ExWidget* prev() { return seekPrev(this); }
-    ExWidget* last() { return seekLast(this); }
+    static ExWidget* seekNext(ExWidget* seek) noexcept;
+    static ExWidget* seekPrev(ExWidget* seek) noexcept;
+    static ExWidget* seekLast(ExWidget* seek) noexcept; // top-most
+    ExWidget* next() noexcept { return seekNext(this); }
+    ExWidget* prev() noexcept { return seekPrev(this); }
+    ExWidget* last() noexcept { return seekLast(this); }
     void dumpBackToFront(ExWidget* end = nullptr);
     void dumpFrontToBack(ExWidget* end = nullptr);
 
@@ -219,6 +217,9 @@ public:
     virtual uint32 unrealize(); // visible widgets only, unmarks Ex_Realized and broadcast Ex_CbUnrealized
 #endif
 protected:
+    // Every member of a destroyed subtree is detached before this hook.
+    // Mandatory cleanup must run even if an Ex_CbDestroyed listener stops dispatch.
+    virtual void onWidgetDestroyed() {}
     virtual uint32 getClassFlags(uint32 masks = Ex_BitTrue) const {
         return (masks & (Ex_RECTANGULAR | Ex_CONTAINER));
     }
@@ -233,21 +234,25 @@ protected:
 public:
     virtual void setVisible(bool show);
     bool isVisible() const;
-    bool isFlagVisible() const { return ((flags & Ex_Visible) != 0U); }
+    bool isFlagVisible() const noexcept { return ((flags & Ex_Visible) != 0U); }
     bool isClassDisjoint() const { return ((getClassFlags() & Ex_DISJOINT) != 0U); }
     uint32 vanish(ExWindow* window);
     uint32 layout(ExRect& ar);
     uint32 damage();
     uint32 damage(const ExBox& clip);
-    bool isExtentContainPoint(const ExPoint& pt);
-    bool isSelectContainPoint(const ExPoint& pt);
+    bool isExtentContainPoint(const ExPoint& pt) const noexcept;
+    bool isSelectContainPoint(const ExPoint& pt) const noexcept;
     virtual bool isSelectable(const ExPoint& pt) { return isSelectContainPoint(pt); } // tbd
     ExWidget* getPointOwner(const ExPoint& pt);
     ExWidget* getSelectable(const ExPoint& pt);
-    ExWidget* getChildHead() { return childHead; }
-    ExWidget* getChildTail() { return childHead ? childHead->broPrev : nullptr; }
-    ExWidget* getBroPrev() { return (this != parent->getChildHead()) ? broPrev : nullptr; }
-    ExWidget* getBroNext() { return (this != parent->getChildTail()) ? broNext : nullptr; }
+    ExWidget* getChildHead() noexcept { return childHead; }
+    const ExWidget* getChildHead() const noexcept { return childHead; }
+    ExWidget* getChildTail() noexcept { return childTail(); }
+    const ExWidget* getChildTail() const noexcept { return childTail(); }
+    ExWidget* getBroPrev() noexcept { return parent && this != parent->childHead ? broPrev : nullptr; }
+    const ExWidget* getBroPrev() const noexcept { return parent && this != parent->childHead ? broPrev : nullptr; }
+    ExWidget* getBroNext() noexcept { return parent && this != parent->childTail() ? broNext : nullptr; }
+    const ExWidget* getBroNext() const noexcept { return parent && this != parent->childTail() ? broNext : nullptr; }
     ExBox& getBox(ExBox& bx) const; // for event processing
     ExRect& getRect(ExRect& rc) const; // for event processing
     ExBox getBox() const { ExBox bx; return getBox(bx); }
@@ -255,14 +260,14 @@ public:
     //const ExBox& getExtent() const { return extent; } // tbd
     void setOpaqueRegion(const ExRegion& op);
     void setOpaque(bool set);
-    void setSelect(const ExBox& box) { select = box; }
+    void setSelect(const ExBox& box) noexcept { select = box; }
     void setArea(const ExRect& area) { this->area = area; resetArea(); }
     void setSize(const ExSize& size) { area.u.sz = size; resetArea(); }
     void setPos(const ExPoint& pos);
     void toBack() { if (parent) parent->attachHead(this); }
     void toFront() { if (parent) parent->attachTail(this); }
 public: // widget flags operation
-    uint32 setFlags(uint32 masks, uint32 value = Ex_BitTrue) {
+    uint32 setFlags(uint32 masks, uint32 value = Ex_BitTrue) noexcept {
         return (flags = ((~masks & flags) | (masks & value)));
     }
 protected: // widget callback internal
@@ -271,6 +276,7 @@ protected: // widget callback internal
         uint8 prio;
         uint8 flag;
         uint16 mask; // tbd - ???
+        ExLink::Binding binding;
         Listener(const ExCallback& cb, const uint32 t, const uint8 p) noexcept
             : ExCallback(cb), type(t), prio(p), flag(0), mask(0) {
         }
@@ -279,9 +285,12 @@ protected: // widget callback internal
         uint16 influx, change; // for recurs
     public:
         ListenerList() noexcept : std::list<Listener>(), influx(0), change(0) {}
+        ListenerList(const ListenerList&) = delete;
+        ListenerList& operator=(const ListenerList&) = delete;
     public:
         // inherit size_type size();
         bool remove(const uint32 type, const uint8 prio);
+        void unlink(const ExLink::Node* node) noexcept;
         // inherit void remove(const Listener& cb);
         // inherit void push_back(const Listener& cb);
         // inherit void push_front(const Listener& cb);
@@ -289,7 +298,36 @@ protected: // widget callback internal
         uint32 invoke(ExWatch* watch, const uint32 type, const ExObject* object, const ExCbInfo* cbinfo);
     };
     ListenerList listenerList;
+    ExLife widgetLife;
 public: // widget callback operation
+    ExWeakLife lifetime() const {
+        return getFlags(Ex_Destroyed) ? ExWeakLife{} : widgetLife.weak();
+    }
+    // New registrations observe the receiver's lifetime. Legacy addListener()
+    // remains available for unmanaged callbacks and destruction notifications.
+    template <typename A, typename W, typename C>
+    ExLink link(A* receiver, uint32(A::*method)(W*, C*), uint32 type, uint8 prio = 5U) {
+        return receiver ? link(receiver->lifetime(), receiver, method, type, prio)
+                        : ExLink{};
+    }
+    template <typename A, typename W, typename C>
+    ExLink link(const ExWeakLife& life, A* receiver, uint32(A::*method)(W*, C*),
+                uint32 type, uint8 prio = 5U) {
+        static_assert(std::is_base_of<ExWidget, W>::value, "W must be derived from ExWidget");
+        static_assert(std::is_base_of<ExCbInfo, C>::value, "C must be derived from ExCbInfo");
+        if (!receiver || !method || getFlags(Ex_Destroyed)) {
+            return {};
+        }
+        Listener listener(ExCallback(receiver, method), type, prio);
+        listener.binding = ExLink::bind(life, &listenerList,
+            [](void* context, const ExLink::Node* node) noexcept {
+                static_cast<ListenerList*>(context)->unlink(node);
+            });
+        if (listener.binding) {
+            listenerList.push(listener);
+        }
+        return ExLink(listener.binding);
+    }
     void addListener(uint32(*f)(void*, ExWidget*, ExCbInfo*), void* d, const uint32 type, const uint8 prio = 5U) { // lambda
         listenerList.push(Listener(ExCallback(f, d), type, prio));
     }
@@ -333,11 +371,11 @@ public:
     Ex_DECLARE_TYPEINFO(ExWidget, ExWgtRes);
 };
 
-inline bool ExWidget::isExtentContainPoint(const ExPoint& pt) {
+inline bool ExWidget::isExtentContainPoint(const ExPoint& pt) const noexcept {
     return extent.contain(pt); // tbd - deprecated ?
 }
 
-inline bool ExWidget::isSelectContainPoint(const ExPoint& pt) {
+inline bool ExWidget::isSelectContainPoint(const ExPoint& pt) const noexcept {
     // tbd
     return (!extent.empty() &&
             ExBox(extent.l - select.l, extent.t - select.t,

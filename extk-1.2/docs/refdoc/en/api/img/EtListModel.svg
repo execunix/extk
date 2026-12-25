@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="246" viewBox="0 0 760 246" role="img" aria-labelledby="title desc">
+  <title id="title">Adjusting selection after a data change</title>
+  <desc id="desc">Hiding the pressure row and refreshing moves the selection from 1 to the remaining row at 0.</desc>
+  <g font-family="Arial, Liberation Sans, Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif" text-anchor="middle">
+    <rect x="1" y="1" width="758" height="244" rx="13" fill="#fff" stroke="#d0dce5" stroke-width="1.4"/>
+    <text x="24" y="33.1" fill="#19324a" font-size="18" font-weight="bold" text-anchor="start">Adjusting selection after a data change</text>
+    <text x="736" y="31.8" fill="#405368" font-size="14" font-weight="bold" text-anchor="end">EtListModel</text>
+    <path d="M 24 49 L 736 49" stroke="#d0dce5" stroke-width="1.5"/>
+    <text x="157" y="79.4" fill="#405368" font-size="16" font-weight="bold">selectPressure()</text>
+    <rect x="32" y="97" width="250" height="40" rx="6" fill="#f1f5f9" stroke="#9bafc1" stroke-width="1.4"/>
+    <text x="157.0" y="122.4" fill="#405368" font-size="16" font-weight="bold">0   Temperature</text>
+    <rect x="32" y="142" width="250" height="40" rx="6" fill="#dcf5f0" stroke="#339481" stroke-width="1.4"/>
+    <text x="157.0" y="167.4" fill="#075e54" font-size="16" font-weight="bold">1   Air pressure</text>
+    <text x="157" y="205.8" fill="#405368" font-size="14">rowCount() = 2</text>
+    <text x="157" y="228.1" fill="#075e54" font-size="15" font-weight="bold">getSelect() = 1</text>
+    <text x="603" y="79.4" fill="#405368" font-size="16" font-weight="bold">showPressure(false)</text>
+    <rect x="478" y="97" width="250" height="40" rx="6" fill="#dcf5f0" stroke="#339481" stroke-width="1.4"/>
+    <text x="603.0" y="122.4" fill="#075e54" font-size="16" font-weight="bold">0   Temperature</text>
+    <rect x="478" y="142" width="250" height="40" rx="5" fill="white" stroke="#9bafc1" stroke-width="1.4" stroke-dasharray="5 4"/>
+    <text x="603" y="166.8" fill="#405368" font-size="14">Empty row</text>
+    <text x="603" y="205.8" fill="#405368" font-size="14">rowCount() = 1</text>
+    <text x="603" y="228.1" fill="#075e54" font-size="15" font-weight="bold">getSelect() = 0</text>
+    <path d="M 299 139 L 454 139" stroke="#339481" stroke-width="2.2"/>
+    <path d="M 461 139 l -10 -5.5 v 11 Z" fill="#339481"/>
+    <text x="380" y="124.1" fill="#075e54" font-size="15" font-weight="bold">list.refresh()</text>
+  </g>
+</svg>

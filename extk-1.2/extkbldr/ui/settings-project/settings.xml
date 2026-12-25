@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Screen id="settingsScreen" title="설정" w="440" h="264" bg="#263147" radius="12" borderWidth="1" borderColor="#53647E">
+  <Resources>
+    <Font id="body" file="../../../appdemo/res/font/NanumGothicBold.ttf" default="true"/>
+  </Resources>
+  <Label x="28" y="24" w="370" h="38" text="설정" fontSize="27" fg="#F0F5FF"/>
+  <CheckBox id="chkNotifications" x="28" y="90" w="360" h="36" text="알림 받기" checked="true"/>
+  <CheckBox id="chkHints" x="28" y="132" w="360" h="36" text="도움말 표시"/>
+  <Button id="btnClose" x="292" y="198" w="120" h="42" anchor="right,bottom" text="닫기"/>
+</Screen>

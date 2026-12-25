@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="590" viewBox="0 0 920 590" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">GUI 규모의 트리에서 노드 하나를 방문하는 시간</title>
+  <desc id="desc">기존 286개 노드 실험에서 각 순회 방향의 시간을 비교합니다. ExWidget 재귀는 뒤에서 앞으로 2.44ns, 역순은 2.59ns였습니다.</desc>
+  <defs><marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="1" y="1" width="918" height="588" rx="15" fill="#fff" stroke="#D2E0EC" stroke-width="2"/>
+  <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+  <text x="82" y="51.04" font-size="14.4" font-weight="700" fill="white" text-anchor="middle">06 · 04</text>
+  <text x="144" y="52.56" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">GUI 규모의 트리에서 노드 하나를 방문하는 시간</text>
+  <polyline points="38,88 882,88" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="210" y="117" width="19" height="14" rx="2" fill="#174998" stroke="none" stroke-width="1.5"/>
+  <text x="238" y="129.32" font-size="15.2" font-weight="700" fill="#174998" text-anchor="start">뒤에서 앞으로</text>
+  <rect x="414" y="117" width="19" height="14" rx="2" fill="#006553" stroke="none" stroke-width="1.5"/>
+  <text x="442" y="129.32" font-size="15.2" font-weight="700" fill="#006553" text-anchor="start">앞에서 뒤로</text>
+  <text x="866" y="129.32" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="end">노드당 시간 (ns)</text>
+  <polyline points="210,168 210,497" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="210" y="159.04" font-size="14.4" font-weight="400" fill="#445B72" text-anchor="middle">0</text>
+  <polyline points="340,168 340,497" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="340" y="159.04" font-size="14.4" font-weight="400" fill="#445B72" text-anchor="middle">2</text>
+  <polyline points="470,168 470,497" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="470" y="159.04" font-size="14.4" font-weight="400" fill="#445B72" text-anchor="middle">4</text>
+  <polyline points="600,168 600,497" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="600" y="159.04" font-size="14.4" font-weight="400" fill="#445B72" text-anchor="middle">6</text>
+  <polyline points="730,168 730,497" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="730" y="159.04" font-size="14.4" font-weight="400" fill="#445B72" text-anchor="middle">8</text>
+  <polyline points="860,168 860,497" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="860" y="159.04" font-size="14.4" font-weight="400" fill="#445B72" text-anchor="middle">10</text>
+  <text x="48" y="203.6" font-size="16" font-weight="700" fill="#172E48" text-anchor="start">ExWidget 재귀</text>
+  <rect x="210" y="176" width="158.6" height="18" rx="3" fill="#174998" stroke="none" stroke-width="1.5"/>
+  <text x="377.6" y="190.04" font-size="14.4" font-weight="700" fill="#174998" text-anchor="start">2.44</text>
+  <rect x="210" y="200" width="168.35" height="18" rx="3" fill="#006553" stroke="none" stroke-width="1.5"/>
+  <text x="387.35" y="214.04" font-size="14.4" font-weight="700" fill="#006553" text-anchor="start">2.59</text>
+  <text x="48" y="269.6" font-size="16" font-weight="700" fill="#172E48" text-anchor="start">std::list</text>
+  <rect x="210" y="242" width="139.1" height="18" rx="3" fill="#174998" stroke="none" stroke-width="1.5"/>
+  <text x="358.1" y="256.04" font-size="14.4" font-weight="700" fill="#174998" text-anchor="start">2.14</text>
+  <rect x="210" y="266" width="141.7" height="18" rx="3" fill="#006553" stroke="none" stroke-width="1.5"/>
+  <text x="360.7" y="280.04" font-size="14.4" font-weight="700" fill="#006553" text-anchor="start">2.18</text>
+  <text x="48" y="335.6" font-size="16" font-weight="700" fill="#172E48" text-anchor="start">std::vector</text>
+  <rect x="210" y="308" width="139.1" height="18" rx="3" fill="#174998" stroke="none" stroke-width="1.5"/>
+  <text x="358.1" y="322.04" font-size="14.4" font-weight="700" fill="#174998" text-anchor="start">2.14</text>
+  <rect x="210" y="332" width="142.35" height="18" rx="3" fill="#006553" stroke="none" stroke-width="1.5"/>
+  <text x="361.35" y="346.04" font-size="14.4" font-weight="700" fill="#006553" text-anchor="start">2.19</text>
+  <text x="48" y="401.6" font-size="16" font-weight="700" fill="#172E48" text-anchor="start">std::set</text>
+  <rect x="210" y="374" width="263.9" height="18" rx="3" fill="#174998" stroke="none" stroke-width="1.5"/>
+  <text x="482.9" y="388.04" font-size="14.4" font-weight="700" fill="#174998" text-anchor="start">4.06</text>
+  <rect x="210" y="398" width="550.55" height="18" rx="3" fill="#006553" stroke="none" stroke-width="1.5"/>
+  <text x="769.55" y="412.04" font-size="14.4" font-weight="700" fill="#006553" text-anchor="start">8.47</text>
+  <text x="48" y="467.6" font-size="16" font-weight="700" fill="#172E48" text-anchor="start">std::map</text>
+  <rect x="210" y="440" width="305.5" height="18" rx="3" fill="#174998" stroke="none" stroke-width="1.5"/>
+  <text x="524.5" y="454.04" font-size="14.4" font-weight="700" fill="#174998" text-anchor="start">4.70</text>
+  <rect x="210" y="464" width="533.65" height="18" rx="3" fill="#006553" stroke="none" stroke-width="1.5"/>
+  <text x="752.65" y="478.04" font-size="14.4" font-weight="700" fill="#006553" text-anchor="start">8.21</text>
+  <polyline points="38,522 882,522" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="460" y="559.32" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">기존 측정값 · x86-64 Linux · GCC -O2 · 노드 286개 · 536바이트씩 · 2만 번 반복 · 3회 중 최솟값</text>
+  </g>
+</svg>

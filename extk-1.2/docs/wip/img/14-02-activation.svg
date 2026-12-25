@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="450" viewBox="0 0 920 450" role="img" aria-labelledby="title desc" lang="ko">
+  <title id="title">하나의 Ex_CbActivate 리스너가 누름과 해제, 최종 활성화를 받는 과정</title>
+  <desc id="desc">저장 버튼을 누르면 info-&gt;type이 Ex_CbButPress이고 놓으면 Ex_CbButRelease입니다. 해제 콜백이 누름 대상을 바꾸지 않았고 같은 위젯 위에서 놓았으며 입력이 취소되지 않았을 때만 같은 리스너를 Ex_CbActivate로 한 번 더 호출합니다.</desc>
+  <defs>
+    <style>
+      text {font:14.4px 'Noto Sans CJK KR','Malgun Gothic',sans-serif;fill:#17334C}
+      .title {font-size:21.6px;font-weight:700}
+      .heading {font-size:16.8px;font-weight:700}
+      .code {font:bold 14.4px 'Liberation Mono',Consolas,monospace}
+      .blue {fill:#195995}
+      .green {fill:#076B5B}
+      .orange {fill:#8C4C12}
+      .dim {fill:#476379}
+      .path {fill:none;stroke-width:2;stroke-linejoin:round}
+    </style>
+    <marker id="blue" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#26659C"/></marker>
+    <marker id="green" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#08816C"/></marker>
+    <marker id="orange" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#AA641F"/></marker>
+  </defs>
+  <rect width="920" height="450" rx="14" fill="#F5F8FB"/>
+  <text x="28" y="41" class="title">저장 버튼을 놓으면 해제를 먼저 알리고 클릭을 판정합니다</text>
+  <text x="28" y="70" class="dim"><tspan class="code blue">invokeListener(Ex_CbActivate, info)</tspan>로 같은 리스너를 호출합니다. 입력 단계는 <tspan class="code">info-&gt;type</tspan>으로 구분합니다.</text>
+  <g stroke="#B2CEE8" fill="#E9F3FF">
+    <rect x="28" y="100" width="210" height="108" rx="10"/>
+    <rect x="28" y="254" width="210" height="108" rx="10"/>
+  </g>
+  <text x="48" y="131" class="heading blue">버튼 누름</text>
+  <text x="48" y="159" class="code blue">Ex_CbButPress</text>
+  <text x="48" y="186">누른 위젯을 기억합니다.</text>
+  <text x="48" y="285" class="heading blue">버튼 해제</text>
+  <text x="48" y="313" class="code blue">Ex_CbButRelease</text>
+  <text x="48" y="340">누른 위젯에 알립니다.</text>
+  <g class="path" stroke="#26659C" marker-end="url(#blue)">
+    <path d="M133 208V249"/>
+    <path d="M238 308H275"/>
+  </g>
+  <rect x="280" y="100" width="308" height="262" rx="12" fill="#FFF" stroke="#B4CADA"/>
+  <text x="434" y="136" class="heading" text-anchor="middle">해제 콜백이 끝난 뒤의 조건</text>
+  <path d="M300 155H568M300 222H568M300 286H568" stroke="#DAE6EF"/>
+  <g fill="#E9F3FF">
+    <circle cx="313" cy="189" r="13"/>
+    <circle cx="313" cy="254" r="13"/>
+    <circle cx="313" cy="319" r="13"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="313" y="194" class="code blue">1</text>
+    <text x="313" y="259" class="code blue">2</text>
+    <text x="313" y="324" class="code blue">3</text>
+  </g>
+  <text x="338" y="194">누른 대상이 바뀌지 않았습니다.</text>
+  <text x="338" y="259">같은 위젯 위에서 놓았습니다.</text>
+  <text x="338" y="324"><tspan class="code">Ex_PtrCancelled</tspan>가 없습니다.</text>
+  <path d="M588 231H610" class="path" stroke="#26659C"/>
+  <path d="M610 231V154H679" class="path" stroke="#08816C" marker-end="url(#green)"/>
+  <path d="M610 231V308H679" class="path" stroke="#AA641F" marker-end="url(#orange)"/>
+  <circle cx="610" cy="231" r="4" fill="#26659C"/>
+  <text x="644" y="141" class="green" text-anchor="middle">모두 충족</text>
+  <text x="644" y="295" class="orange" text-anchor="middle">그 외</text>
+  <rect x="684" y="100" width="208" height="108" rx="10" fill="#E2F6EF" stroke="#A4D8CA"/>
+  <text x="704" y="131" class="heading green">클릭 확정</text>
+  <text x="704" y="159" class="code green">Ex_CbActivate</text>
+  <text x="704" y="186">한 번 더 호출합니다.</text>
+  <rect x="684" y="254" width="208" height="108" rx="10" fill="#FFF1DB" stroke="#E9C591"/>
+  <text x="704" y="285" class="heading orange">클릭 취소</text>
+  <text x="704" y="313">해제까지만 전달합니다.</text>
+  <text x="704" y="340">추가 호출은 없습니다.</text>
+  <path d="M28 389H892" stroke="#D3E0EB"/>
+  <text x="28" y="422" class="dim">예를 들어 저장 버튼을 누른 뒤 버튼 밖의 빈 곳에서 놓으면 설정 팝업은 열린 채로 남습니다.</text>
+</svg>

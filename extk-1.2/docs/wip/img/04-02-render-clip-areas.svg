@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="429" viewBox="0 0 920 429" role="img" aria-labelledby="title desc" lang="ko">
+  <title id="title">20 × 15 패널에서 비교하는 세 가지 클립</title>
+  <desc id="desc">직접 그리기에서는 자식과 덮개를 제외한 164픽셀, 전용 캔버스의 배경은 자식만 제외한 264픽셀, 부모 합성은 자식을 포함하고 덮개만 제외한 200픽셀입니다.</desc>
+  <defs>
+    <style>
+      text{font-family:"Noto Sans CJK KR","Malgun Gothic",sans-serif;fill:#152f45;font-size:15px}
+      .title{font-size:22px;font-weight:700}.head{font-weight:700;font-size:17px}
+      .code{font-family:"DejaVu Sans Mono",monospace;font-size:14px;fill:#476075}
+      .math{font-size:18px;font-weight:700;fill:#005b4a}.note{font-size:14px;fill:#38546b}
+      .frame{fill:#fff;stroke:#cbdce6}.size{font-size:14px;font-weight:700;fill:#223c53}
+    </style>
+    <pattern id="omit" width="8" height="8" patternUnits="userSpaceOnUse">
+      <rect width="8" height="8" fill="#e2eaf0"/>
+      <path d="M-2 2 2 -2M0 8 8 0M6 10 10 6" stroke="#c0d0dc" stroke-width="1.5"/>
+    </pattern>
+    <pattern id="grid" width="12" height="12" patternUnits="userSpaceOnUse">
+      <path d="M12 0H0V12" fill="none" stroke="#fff" stroke-opacity=".46" stroke-width="1"/>
+    </pattern>
+    <g id="surface">
+      <rect width="240" height="180" fill="#188269"/>
+      <rect width="240" height="180" fill="url(#grid)"/>
+    </g>
+    <g id="child">
+      <rect x="24" y="24" width="72" height="72" fill="url(#omit)"/>
+      <text x="60" y="65" text-anchor="middle" class="size">6 × 6</text>
+    </g>
+    <g id="cover">
+      <rect x="120" y="60" width="120" height="120" fill="url(#omit)"/>
+      <text x="180" y="125" text-anchor="middle" class="size">10 × 10</text>
+    </g>
+  </defs>
+  <rect width="920" height="429" rx="18" fill="#f1f6fa"/>
+  <text x="26" y="39" class="title">클립마다 포함되는 픽셀이 다릅니다</text>
+  <rect x="536" y="24" width="16" height="16" rx="3" fill="#188269"/><text x="560" y="38" class="note">배경</text>
+  <rect x="624" y="24" width="16" height="16" rx="3" fill="#4874e2"/><text x="648" y="38" class="note">자식 포함</text>
+  <rect x="754" y="24" width="16" height="16" rx="3" fill="url(#omit)"/><text x="778" y="38" class="note">클립에서 제외</text>
+  <g text-anchor="middle">
+    <rect x="20" y="65" width="284" height="341" rx="13" class="frame"/>
+    <rect x="318" y="65" width="284" height="341" rx="13" class="frame"/>
+    <rect x="616" y="65" width="284" height="341" rx="13" class="frame"/>
+    <text x="162" y="96" class="head">ExWindow에 직접 그리는 배경</text>
+    <text x="460" y="96" class="head">전용 캔버스의 배경</text>
+    <text x="758" y="96" class="head">ExWindow에 합성할 패널</text>
+    <text x="162" y="121" class="code">pane.visualRgn</text>
+    <text x="460" y="121" class="code">pane.visualRgn</text>
+    <text x="758" y="121" class="code">pane.canvas-&gt;copyRgn</text>
+    <g transform="translate(42 142)"><use href="#surface"/><use href="#child"/><use href="#cover"/></g>
+    <g transform="translate(340 142)"><use href="#surface"/><use href="#child"/></g>
+    <g transform="translate(638 142)">
+      <use href="#surface"/><use href="#cover"/>
+      <rect x="24" y="24" width="72" height="72" fill="#4874e2"/>
+      <text x="60" y="65" style="fill:#fff;font-size:14px;font-weight:700">6 × 6</text>
+    </g>
+    <text x="162" y="356" class="math">300 − 36 − 100 = 164</text>
+    <text x="460" y="356" class="math">300 − 36 = 264</text>
+    <text x="758" y="356" class="math">300 − 100 = 200</text>
+    <text x="162" y="384" class="note">자식과 앞쪽 덮개를 제외합니다.</text>
+    <text x="460" y="384" class="note">패널 안의 자식만 제외합니다.</text>
+    <text x="758" y="384" class="note">자식이 그린 픽셀도 가져옵니다.</text>
+  </g>
+</svg>

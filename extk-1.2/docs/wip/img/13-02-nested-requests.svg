@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="462" viewBox="0 0 920 462" role="img" aria-labelledby="title desc" lang="ko">
+  <title id="title">설정을 열고 종료 확인을 거절한 뒤 설정을 승인하는 순서</title>
+  <desc id="desc">1번 설정 요청을 열고 2번 종료 확인을 엽니다. 종료를 거절하면 2번 요청만 끝납니다. 1번 설정 요청으로 돌아가 승인하면 설정을 한 번 저장합니다.</desc>
+  <defs>
+    <style>
+      text {font:14.4px 'Noto Sans CJK KR','Malgun Gothic',sans-serif;fill:#17334C}
+      .title {font-size:21.6px;font-weight:700}
+      .heading {font-size:16.8px;font-weight:700}
+      .code {font:bold 14.4px 'Liberation Mono',Consolas,monospace}
+      .num {font-size:14.4px;font-weight:700;fill:#FFF;text-anchor:middle}
+      .blue {fill:#195995}
+      .green {fill:#076B5B}
+      .orange {fill:#8C4C12}
+      .dim {fill:#476379}
+      .path {fill:none;stroke-width:2;stroke-linejoin:round}
+    </style>
+    <marker id="a" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#56768B"/></marker>
+  </defs>
+  <rect width="920" height="462" rx="14" fill="#F5F8FB"/>
+  <text x="28" y="41" class="title">종료 확인을 거절해도 먼저 연 설정 요청은 남아 있습니다</text>
+  <text x="28" y="70" class="dim">두 대화상자를 겹쳐 연 시험입니다. 막대는 각 요청이 열린 시점부터 응답을 받은 시점까지를 나타냅니다.</text>
+  <path d="M55 110H872" class="path" stroke="#B5C6D4" marker-end="url(#a)"/>
+  <g fill="#264D70">
+    <circle cx="112" cy="110" r="14"/><circle cx="345" cy="110" r="14"/>
+    <circle cx="575" cy="110" r="14"/><circle cx="808" cy="110" r="14"/>
+  </g>
+  <text x="112" y="115" class="num">1</text>
+  <text x="345" y="115" class="num">2</text>
+  <text x="575" y="115" class="num">3</text>
+  <text x="808" y="115" class="num">4</text>
+  <g text-anchor="middle" class="heading">
+    <text x="112" y="152" class="heading">설정 열기</text>
+    <text x="345" y="152" class="heading">종료 확인 열기</text>
+    <text x="575" y="152" class="heading">종료 거절</text>
+    <text x="808" y="152" class="heading">설정 승인</text>
+  </g>
+  <g stroke="#9FB7C8" stroke-dasharray="4 4">
+    <path d="M112 162V222M345 162V286M575 162V286M808 162V222"/>
+  </g>
+  <rect x="112" y="179" width="696" height="48" rx="8" fill="#E2F5EE" stroke="#ABD5C9"/>
+  <rect x="345" y="179" width="230" height="48" fill="#E8EEF3"/>
+  <text x="228" y="209" class="code green" text-anchor="middle">POPUP_SETTINGS</text>
+  <text x="460" y="209" text-anchor="middle" class="dim">종료 확인에 응답할 때까지 대기</text>
+  <text x="692" y="209" text-anchor="middle" class="heading green">설정으로 복귀</text>
+  <rect x="345" y="244" width="230" height="48" rx="8" fill="#E3F0FF" stroke="#B2CEE8"/>
+  <text x="460" y="274" text-anchor="middle" class="code blue">POPUP_QUIT_ASK</text>
+  <circle cx="575" cy="268" r="5" fill="#26659C"/>
+  <circle cx="808" cy="203" r="5" fill="#08816C"/>
+  <path d="M575 275V310H485V327" stroke="#56768B" class="path" marker-end="url(#a)"/>
+  <path d="M808 210V327" stroke="#56768B" class="path" marker-end="url(#a)"/>
+  <text x="28" y="356" class="code">onPopupDone</text>
+  <text x="28" y="385" class="dim">요청 번호 · ID · 결과</text>
+  <rect x="211" y="332" width="329" height="83" rx="10" fill="#FFF1DB" stroke="#E9C591"/>
+  <text x="231" y="364" class="code orange">#2  POPUP_QUIT_ASK · Rejected</text>
+  <text x="231" y="392" class="heading orange">종료하지 않음</text>
+  <rect x="560" y="332" width="332" height="83" rx="10" fill="#E2F5EE" stroke="#ABD5C9"/>
+  <text x="580" y="364" class="code green">#1  POPUP_SETTINGS · Accepted</text>
+  <text x="580" y="392" class="heading green">설정 저장 1회</text>
+  <text x="28" y="444" class="dim">info-&gt;subtype으로 팝업을 구분하고, reply.request로 어느 요청에 대한 응답인지 확인합니다.</text>
+</svg>

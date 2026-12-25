@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="232" viewBox="0 0 760 232" role="img" aria-labelledby="title desc">
+  <title id="title">조합 중인 글자와 입력란의 값</title>
+  <desc id="desc">선택한 글을 조합 중에는 유지하고 한을 확정할 때 교체합니다. 취소하면 처음 선택으로 돌아갑니다.</desc>
+  <g font-family="Arial, Liberation Sans, Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+    <rect x="1" y="1" width="758" height="230" rx="13" fill="#fff" stroke="#d0dce5" stroke-width="1.4"/>
+    <text x="24" y="33" font-size="18" fill="#19324a" font-weight="bold" text-anchor="start">조합 중인 글자와 입력란의 값</text>
+    <text x="736" y="32" font-size="14" fill="#405368" font-weight="bold" text-anchor="end">EtTextInput</text>
+    <path d="M24 49H736" stroke="#d0dce5" stroke-width="1.4" fill="none"/>
+    <text x="116" y="78" font-size="16" fill="#405368" font-weight="bold" text-anchor="middle">선택</text>
+    <rect x="24" y="91" width="184" height="54" rx="6" fill="#f1f5f9" stroke="#9bafc1" stroke-width="1.4"/>
+    <rect x="101" y="101" width="30" height="34" rx="3" fill="#e4f1fc" stroke="#4d89ba" stroke-width="1.4"/>
+    <text x="89" y="126" font-size="24" fill="#19324a" font-weight="normal" text-anchor="middle">A</text>
+    <text x="116" y="126" font-size="23" fill="#405368" font-weight="bold" text-anchor="middle">글</text>
+    <text x="143" y="126" font-size="24" fill="#19324a" font-weight="normal" text-anchor="middle">B</text>
+    <text x="116" y="173" font-size="15" fill="#405368" font-weight="bold" text-anchor="middle">getText() → A글B</text>
+    <text x="380" y="78" font-size="16" fill="#144f82" font-weight="bold" text-anchor="middle">Preedit</text>
+    <rect x="288" y="91" width="184" height="54" rx="6" fill="#e4f1fc" stroke="#4d89ba" stroke-width="1.4"/>
+    <text x="353" y="126" font-size="24" fill="#19324a" font-weight="normal" text-anchor="middle">A</text>
+    <text x="380" y="126" font-size="23" fill="#144f82" font-weight="bold" text-anchor="middle">하</text>
+    <text x="407" y="126" font-size="24" fill="#19324a" font-weight="normal" text-anchor="middle">B</text>
+    <path d="M369 132h22" stroke="#144f82" stroke-width="2" fill="none"/>
+    <text x="380" y="173" font-size="15" fill="#144f82" font-weight="bold" text-anchor="middle">getText() → A글B</text>
+    <text x="644" y="78" font-size="16" fill="#075e54" font-weight="bold" text-anchor="middle">Commit</text>
+    <rect x="552" y="91" width="184" height="54" rx="6" fill="#dcf5ee" stroke="#339481" stroke-width="1.4"/>
+    <text x="617" y="126" font-size="24" fill="#19324a" font-weight="normal" text-anchor="middle">A</text>
+    <text x="644" y="126" font-size="23" fill="#075e54" font-weight="bold" text-anchor="middle">한</text>
+    <text x="671" y="126" font-size="24" fill="#19324a" font-weight="normal" text-anchor="middle">B</text>
+    <text x="644" y="173" font-size="15" fill="#075e54" font-weight="bold" text-anchor="middle">getText() → A한B</text>
+    <path d="M222 118h49" stroke="#4d89ba" stroke-width="2.2" fill="none"/>
+    <path d="M274 118l-9 -5v10Z" fill="#4d89ba"/>
+    <path d="M486 118h49" stroke="#4d89ba" stroke-width="2.2" fill="none"/>
+    <path d="M538 118l-9 -5v10Z" fill="#4d89ba"/>
+    <path d="M380 184v20H119" stroke="#4d89ba" stroke-width="1.8" fill="none"/>
+    <path d="M110 204l10 -5v10Z" fill="#4d89ba"/>
+    <text x="398" y="209" font-size="14" fill="#405368" font-weight="normal" text-anchor="start">Cancel로 선택을 복원합니다.</text>
+  </g>
+</svg>

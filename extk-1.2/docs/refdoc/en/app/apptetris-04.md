@@ -1,0 +1,63 @@
+# apptetris 04 · Landing, locking, line clears, and scoring
+
+[apptetris](apptetris.md) · [App index](README.md) · [한국어](../../ko/app/apptetris-04.md)
+
+## Overview
+
+Place five yellow squares side by side to clear the bottom two rows together. `LINES` changes to 02, while `SCORE` depends on how quickly you place the pieces. Calculate the drop points separately from the line bonus.
+
+**Key points**
+
+- The landing outline and the hard drop share the distance calculation in `dropDistance()`.
+- `lockPiece()` scans from the bottom row and checks the same row again after clearing it.
+- A hard drop scores 2 points per row, and line clears add 100, 300, 500, or 800 points multiplied by the level before the clear.
+
+## Complete two rows with five squares
+
+Run the build from the [first exercise](apptetris-01.md) in Bash from `extk-1.2/` on a Linux x86-64 X11 desktop. This exercise assumes the standard library produces five O pieces for seed 4023, as in [testDoubleLine()](../../../../apptetris/tests/tetris_test.cpp).
+
+```sh
+./out/dbg/apptetris_x11_x64_a.bin --seed 4023
+```
+
+Each square starts in columns 4 and 5. For **each new piece**, make the moves below and press `Space` once. Columns start at zero.
+
+| Piece | Move | Target columns | Bottom two rows after locking |
+| --- | --- | --- | --- |
+| 1 | `←` four times | 0–1 | Two filled cells per row. |
+| 2 | `←` twice | 2–3 | Four filled cells per row. |
+| 3 | Stay in place | 4–5 | Six filled cells per row. |
+| 4 | `→` twice | 6–7 | Eight filled cells per row. |
+| 5 | `→` four times | 8–9 | Both rows clear and the next piece appears. |
+
+## Trace the outline through locking
+
+[dropDistance()](../../../../apptetris/src/tetris.cpp) copies the four active cells and moves them down together one row at a time. It counts successful moves up to the first collision. `landingCells()` uses this calculation for the outline and `hardDrop()` uses it to move the piece.
+
+`stepDown()` advances one row if it can. Once the piece rests on the floor, the next downward request calls `lockPiece()`. Both paths return true. During play, `hardDrop()` locks immediately even when the remaining distance is zero. A return value of zero can also indicate an ignored request. Check `paused()` and `gameOver()` to distinguish these cases.
+
+## Explain the repeated row check
+
+After storing all four cells, `lockPiece()` scans upward from row 19. If all ten cells are occupied, it copies each higher row down one place and clears row 0. The row that just moved down may also be full, so the scan keeps the same row index. It advances upward only when a row has a gap.
+
+```text
+Row 19 full → shift row 18 into row 19 → recheck row 19
+Row 19 full → shift row 18 into row 19 → recheck row 19
+Gap in row 19 → check row 18
+```
+
+## Check the score and end conditions
+
+Only a hard drop earns two points per remaining row. Clearing 1, 2, 3, or 4 rows in one lock adds 100, 300, 500, or 800 points multiplied by the **level before the clear**. The game then adds the cleared rows and computes `level = total lines / 10 + 1` with integer division. Clearing two rows from nine lines earns 300 points and advances the game to level 2.
+
+Without gravity, the model test drops each square 19 rows and verifies `5 × 19 × 2 + 300 = 490` points. Each row already descended during live play reduces that total by two. Run `make -C apptetris test` from `extk-1.2/` on Linux to reproduce the calculation without a window.
+
+The game can end at the top in two ways. If any of the four cells has negative y at lock time, the game ends before writing any cells. After a valid lock, a blocked spawn position also ends the game. `testTopOut()` creates the first case with seed 2 and checks that the board and score survive unchanged. The [view](../../../../apptetris/src/gameview.cpp) displays `GAME OVER`. Press `R` to restart.
+
+## Wrapping up
+
+The outline and the actual drop use the same calculation, so the visible position never disagrees with the result. Model tests reproduce scoring and game-over conditions, so rule changes can be checked immediately.
+
+The next article covers the gravity timer and view lifetime. Thank you for reading.
+
+[Previous · 03](apptetris-03.md) · [App contents](apptetris.md) · [Next · 05](apptetris-05.md)

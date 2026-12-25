@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="245" viewBox="0 0 760 245" role="img" aria-labelledby="title desc">
+  <title id="title">Switching the observed widget</title>
+  <desc id="desc">After the counter switches to the second widget, activating the first no longer increments it.</desc>
+  <g font-family="Arial, Liberation Sans, Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif" text-anchor="middle">
+    <rect x="1" y="1" width="758" height="243" rx="13" fill="#fff" stroke="#d0dce5" stroke-width="1.4"/>
+    <text x="24" y="33.1" fill="#19324a" font-size="18" font-weight="bold" text-anchor="start">Switching the observed widget</text>
+    <text x="736" y="31.8" fill="#405368" font-size="14" font-weight="bold" text-anchor="end">ExLink</text>
+    <path d="M 24 49 L 736 49" stroke="#d0dce5" stroke-width="1.5"/>
+    <text x="186" y="80.4" fill="#144f82" font-size="16" font-weight="bold">observe(first)</text>
+    <rect x="36" y="99" width="100" height="39" rx="6" fill="#e4f1fc" stroke="#4d89ba" stroke-width="1.4"/>
+    <text x="86.0" y="123.9" fill="#144f82" font-size="16" font-weight="bold">first</text>
+    <path d="M 140 118 L 195 118" stroke="#4d89ba" stroke-width="2.2"/>
+    <path d="M 202 118 l -10 -5.5 v 11 Z" fill="#4d89ba"/>
+    <rect x="36" y="150" width="100" height="39" rx="6" fill="#f1f5f9" stroke="#9bafc1" stroke-width="1.4"/>
+    <text x="86.0" y="174.9" fill="#405368" font-size="16" font-weight="bold">second</text>
+    <path d="M 140 169 L 196 169" stroke="#9bafc1" stroke-width="1.8" stroke-dasharray="5 5"/>
+    <text x="171" y="161.1" fill="#405368" font-size="18" font-weight="bold">×</text>
+    <rect x="204" y="99" width="136" height="90" rx="6" fill="#e4f1fc" stroke="#4d89ba" stroke-width="1.4"/>
+    <text x="272.0" y="138.4" fill="#144f82" font-size="16" font-weight="bold">onClick()</text>
+    <text x="272.0" y="161.8" fill="#144f82" font-size="14">clicks = 1</text>
+    <text x="571" y="80.4" fill="#075e54" font-size="16" font-weight="bold">observe(second)</text>
+    <rect x="421" y="99" width="100" height="39" rx="6" fill="#f1f5f9" stroke="#9bafc1" stroke-width="1.4"/>
+    <text x="471.0" y="123.9" fill="#405368" font-size="16" font-weight="bold">first</text>
+    <path d="M 525 118 L 581 118" stroke="#9bafc1" stroke-width="1.8" stroke-dasharray="5 5"/>
+    <text x="556" y="110.1" fill="#405368" font-size="18" font-weight="bold">×</text>
+    <rect x="421" y="150" width="100" height="39" rx="6" fill="#dcf5f0" stroke="#339481" stroke-width="1.4"/>
+    <text x="471.0" y="174.9" fill="#075e54" font-size="16" font-weight="bold">second</text>
+    <path d="M 525 169 L 580 169" stroke="#339481" stroke-width="2.2"/>
+    <path d="M 587 169 l -10 -5.5 v 11 Z" fill="#339481"/>
+    <rect x="589" y="99" width="136" height="90" rx="6" fill="#dcf5f0" stroke="#339481" stroke-width="1.4"/>
+    <text x="657.0" y="138.4" fill="#075e54" font-size="16" font-weight="bold">onClick()</text>
+    <text x="657.0" y="161.8" fill="#075e54" font-size="14">clicks = 2</text>
+    <path d="M 350 142 L 402 142" stroke="#9bafc1" stroke-width="2.2"/>
+    <path d="M 409 142 l -10 -5.5 v 11 Z" fill="#9bafc1"/>
+    <text x="380" y="226.1" fill="#405368" font-size="15">Click first once, switch the link, then click each button once.</text>
+  </g>
+</svg>

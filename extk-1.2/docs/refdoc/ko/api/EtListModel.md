@@ -1,0 +1,157 @@
+# EtListModel API
+
+[API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/EtListModel.md)
+
+뷰가 필요한 시점에 행 개수와 텍스트를 제공하는 인터페이스입니다.
+
+[libextk/etlistview.h](../../../../libextk/etlistview.h) · [libextk/etlistview.cpp](../../../../libextk/etlistview.cpp)
+
+[`~EtListModel`](#etlistmodel) · [`rowCount`](#rowcount) · [`text`](#text)
+
+## ~EtListModel
+
+기반 클래스 포인터로도 파생 모델을 소멸할 수 있게 합니다.
+
+**Synopsis**
+
+```cpp
+#include <et.h>
+
+virtual ~EtListModel() = default;
+```
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+기본 구현은 등록된 뷰를 찾아 모델 연결을 해제하지 않습니다. 모델을 먼저 소멸하려면 이 모델을 사용하는 각 뷰에서 `setModel(nullptr)`을 호출하거나 다른 데이터로 교체합니다.
+
+**Returns**
+
+반환값이 없습니다.
+
+**Classification**
+
+위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+
+**See also**
+
+[`EtListView::setModel`](EtListView.md#setmodel) · [예제](#examples)
+
+## rowCount
+
+모델이 제공하는 전체 행 수를 구합니다.
+
+**Synopsis**
+
+```cpp
+#include <et.h>
+
+virtual int32 rowCount() const = 0;
+```
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+파생 모델이 구현합니다. 뷰가 모델을 연결하거나 `refresh()`를 호출할 때 행 수를 읽어 보관합니다. 모델의 행 수가 바뀌면 다음 조회나 그리기 전에 연결된 뷰를 갱신합니다.
+
+**Returns**
+
+전체 행 수를 `0` 이상의 정수로 반환합니다. 뷰는 음수 결과를 `0`으로 처리합니다.
+
+**Classification**
+
+위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+
+**See also**
+
+[`EtListModel::text`](EtListModel.md#text) · [`EtListView::getCount`](EtListView.md#getcount) · [`EtListView::refresh`](EtListView.md#refresh) · [예제](#examples)
+
+## text
+
+모델의 지정한 행에 표시할 문자열을 제공합니다.
+
+**Synopsis**
+
+```cpp
+#include <et.h>
+
+virtual const char* text(int32 row) const = 0;
+```
+
+**Arguments**
+
+- `row` — 전체 데이터에서 `0`부터 `rowCount() - 1`까지의 행 인덱스입니다.
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+파생 모델이 구현합니다. 뷰는 그리거나 `getItemText()`를 호출할 때 이 멤버 함수의 결과를 복사 없이 사용합니다. 호출이 끝난 뒤에도 읽을 수 있는 버퍼를 제공하고 임시 문자열의 내부 포인터를 반환하지 않습니다.
+
+**Returns**
+
+널 문자로 끝나는 읽기 전용 문자열의 포인터를 반환합니다. 표시할 문구가 없으면 `nullptr`을 반환할 수 있습니다.
+
+**Classification**
+
+위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+
+**See also**
+
+[`EtListModel::rowCount`](EtListModel.md#rowcount) · [`EtListView::getItemText`](EtListView.md#getitemtext) · [예제](#examples)
+
+## Examples
+
+![압력 행을 숨기고 목록을 새로 고치면 선택이 인덱스 1에서 남아 있는 인덱스 0으로 이동합니다.](img/EtListModel.svg)
+
+온도는 항상 표시하고 기압은 사용자가 켰을 때만 두 번째 행에 표시합니다. `setup()`을 한 번 호출한 뒤 데이터가 바뀔 때마다 같은 모델을 갱신합니다.
+
+```cpp
+#include <et.h>
+
+struct SensorModel : EtListModel {
+    bool showPressure = false;
+
+    int32 rowCount() const override { return showPressure ? 2 : 1; }
+
+    const char* text(int32 row) const override {
+        if (row == 0) return "Temperature";
+        if (row == 1 && showPressure) return "Air pressure";
+        return nullptr;
+    }
+};
+
+// 모델을 목록보다 먼저 선언해 목록이 소멸할 때까지 유지합니다.
+struct SensorPanel {
+    SensorModel model;
+    EtListView list;
+
+    void setup(ExWidget& parent, ExRect bounds) {
+        list.init(&parent, "sensors", 2);
+        list.layout(bounds);
+        list.setModel(&model);
+    }
+
+    void showPressure(bool enabled) {
+        model.showPressure = enabled;
+        list.refresh();
+    }
+
+    void selectPressure() {
+        showPressure(true);
+        list.setSelect(1);
+    }
+};
+```
+
+`selectPressure()`를 호출하면 행 수가 2가 되고 인덱스 `1`이 선택됩니다. 이어서 `showPressure(false)`를 호출하면 `refresh()`가 선택을 남은 온도 행인 `0`으로 옮깁니다. 모델을 교체해야 할 때만 `setModel()`을 다시 호출합니다.
+
+[test.cpp](../../../../libextk/tests/test.cpp) · [페이지 처음](#etlistmodel-api) · [API 색인](README.md)

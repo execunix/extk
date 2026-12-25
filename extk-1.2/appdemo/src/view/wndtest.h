@@ -1,10 +1,10 @@
-//
-// Copyright (C) 2020 C.H Park <execunix@gmail.com>
-// SPDX-License-Identifier:     GPL-2.0+
-//
+/*
+ * Copyright (C) 2007 C.H Park <execunix@gmail.com>
+ * SPDX-License-Identifier:     GPL-2.0+
+ */
 
-#ifndef _wndtest_h_
-#define _wndtest_h_
+#ifndef __wndtest_h__
+#define __wndtest_h__
 
 #include <ex.h>
 
@@ -17,7 +17,7 @@ public:
     #endif // WIN32
     ExTimer timer;
 public:
-    ~WndTest() {}
+    ~WndTest() noexcept override = default;
     WndTest() : ExWindow() {}
 public:
     int start();
@@ -33,4 +33,4 @@ public:
     uint32 onTimer(ExTimer* timer, ExCbInfo* cbinfo);
 };
 
-#endif // _wndtest_h_
+#endif//__wndtest_h__

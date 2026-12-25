@@ -1,0 +1,59 @@
+# extkbldr 04 · Text editing and Hangul search
+
+[extkbldr](extkbldr.md) · [App index](README.md) · [한국어](../../ko/app/extkbldr-04.md)
+
+## Overview
+
+In `A한B`, the letter `B` is the third visible character. In the original UTF-8 buffer, it comes only after ten bytes. Follow how search and cursor movement handle the difference.
+
+**Key points**
+
+- The query and each file are normalized to NFC with ASCII lowercased, and results are recorded as character positions.
+- `TextEditor::goTo()` converts the same character position into a byte offset in the original text and moves the caret.
+- Preedit text leaves the original unchanged; only committed input reaches the buffer and edit history through `replace()`.
+
+## Compare source text with search results
+
+Run this in Bash from `extk-1.2/` on Linux x86-64 with X11. The first line spells a Korean syllable with separate leading, vowel, and trailing jamo. The second uses a precomposed syllable. The third uses compatibility jamo.
+
+```sh
+work=$(mktemp -d)
+printf 'A\xe1\x84\x92\xe1\x85\xa1\xe1\x86\xabB\nA한B\nAㅎㅏㄴB\n' > "$work/words.txt"
+./out/dbg/extkbldr_x11_x64_a.bin edit "$work/words.txt" --view search
+```
+
+1. Enter `한` in the search field and press `Enter`. The first two lines match at column 2. The compatibility jamo on the third line are excluded.
+2. Change the query to `b`. Both of the first two lines match at column 3. ASCII case folding lets the lowercase query find uppercase `B`.
+3. Select the first result and press `Enter`. The caret lands before `B`. The column is a one-based character position. It may differ from the number of fixed-width cells used to draw the text.
+
+## Map a search match back to the source
+
+[EditorView::search()](../../../../extkbldr/src/workbench.cpp) passes the current directory and query to [searchWorkFiles()](../../../../extkbldr/src/workfiles.cpp). Both the query and file contents undergo [NFC normalization](../api/EtTextLayout.md#etnormalizenfc) and ASCII lowercasing. `findLines()` locates the first match per line. A binary search over the offsets from `etGraphemeBoundaries()` determines which grapheme contains the match.
+
+| Representation of line one | Byte offsets of boundaries | Location of `B` |
+| --- | --- | --- |
+| Original `A한B` | `0, 1, 10, 11` | Offset 10 |
+| Search buffer `a한b` | `0, 1, 4, 5` | Offset 4 |
+| `SearchHit` | File path, original excerpt, line, and column | Line 1, column 3 |
+
+Using the same grapheme ordinal in the source recovers the position even when byte lengths differ. [TextEditor::goTo()](../../../../extkbldr/src/texteditor.cpp) gets the start of the line from `lines` and uses `Row::byte()` to translate the column into a source byte offset. Search reads files on disk, so unsaved edits are absent from the results.
+
+## Preserve a selection during composition
+
+Select `B` and compose a syllable with a Korean input method. On a [Preedit event](../api/EtTextInput.md), `textInput()` updates `preedit` and its cursor. Cancellation or loss of focus clears the temporary display and preserves the source. A commit replaces the range between the smaller and larger of `anchor` and `caret` in a single operation.
+
+`replace()` records the old cursor, start offset, removed text, and inserted text in an [Edit record](../../../../extkbldr/src/texteditor.h). `apply()` updates the buffer and calls `indexLines()` to rebuild line starts. It adjusts the caret to a grapheme boundary because the edit may join neighboring clusters. `Ctrl+Z` restores the removed text and previous selection. `Ctrl+Y` applies the insertion again.
+
+## Diagnose missing matches and rejected edits
+
+- Search stops at 4,096 entries, 8 MiB, or 500 matching lines. Open a subdirectory, repeat the search, and check the status message.
+- A file may occupy up to 2 MiB including its UTF-8 BOM. History holds up to 512 edits. Once the removed and inserted strings exceed 8 MiB in total, the editor drops the oldest records.
+- When saving to the same path, `saveFile()` compares the original buffer plus BOM with the disk contents. Save under another name if an external edit is detected. The normalized search string is never written back.
+
+## Wrapping up
+
+Normalization and grapheme handling let search and the caret land precisely on characters that have more than one Unicode form, such as Hangul. The normalized search text is never saved, so the file's original bytes are preserved.
+
+The next article covers project links and modal dialogs. Thank you for reading.
+
+[Previous · 03](extkbldr-03.md) · [App contents](extkbldr.md) · [Next · 05](extkbldr-05.md)

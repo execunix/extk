@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="559" viewBox="0 0 920 559" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">한 화면에서 함께 동작하는 타이머</title>
+  <desc id="desc">커서는 새 입력이 들어오면 유지 시간을 다시 셉니다. 각 시각은 GUI Watch가 예약하는 기준값입니다.</desc>
+  <defs><marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="1" y="1" width="918" height="557" rx="15" fill="#fff" stroke="#D2E0EC" stroke-width="2"/>
+  <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+  <text x="82" y="51.04" font-size="14.4" font-weight="700" fill="white" text-anchor="middle">07 · 03</text>
+  <text x="144" y="52.61" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">한 화면에서 함께 동작하는 타이머</text>
+  <polyline points="38,88 882,88" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="215.0,151 215.0,444" fill="none" stroke="#D7E1EC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"  stroke-dasharray="6 5"/>
+  <text x="215.0" y="130.71" font-size="13.6" font-weight="700" fill="#445B72" text-anchor="middle">0 ms</text>
+  <polyline points="374.25,151 374.25,444" fill="none" stroke="#D7E1EC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"  stroke-dasharray="6 5"/>
+  <text x="374.25" y="130.71" font-size="13.6" font-weight="700" fill="#445B72" text-anchor="middle">250 ms</text>
+  <polyline points="533.5,151 533.5,444" fill="none" stroke="#D7E1EC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"  stroke-dasharray="6 5"/>
+  <text x="533.5" y="130.71" font-size="13.6" font-weight="700" fill="#445B72" text-anchor="middle">500 ms</text>
+  <polyline points="692.75,151 692.75,444" fill="none" stroke="#D7E1EC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"  stroke-dasharray="6 5"/>
+  <text x="692.75" y="130.71" font-size="13.6" font-weight="700" fill="#445B72" text-anchor="middle">750 ms</text>
+  <polyline points="852.0,151 852.0,444" fill="none" stroke="#D7E1EC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"  stroke-dasharray="6 5"/>
+  <text x="852.0" y="130.71" font-size="13.6" font-weight="700" fill="#445B72" text-anchor="middle">1000 ms</text>
+  <text x="46" y="189.83" font-size="16.8" font-weight="700" fill="#174998" text-anchor="start">시계</text>
+  <text x="46" y="216.71" font-size="13.6" font-weight="400" fill="#445B72" text-anchor="start">1000 ms</text>
+  <polyline points="215,194 852,194" fill="none" stroke="#D7E1EC" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="215" cy="194" r="8" fill="#174998" stroke="none" stroke-width="2"/>
+  <circle cx="852" cy="194" r="8" fill="#174998" stroke="none" stroke-width="2"/>
+  <text x="533.5" y="179.37" font-size="15.2" font-weight="400" fill="#172E48" text-anchor="middle">첫 표시 후 1초마다 갱신</text>
+  <text x="46" y="294.93" font-size="16.8" font-weight="700" fill="#006553" text-anchor="start">태엽 로봇</text>
+  <text x="46" y="321.71" font-size="13.6" font-weight="400" fill="#445B72" text-anchor="start">50 ms</text>
+  <polyline points="215,299 852,299" fill="none" stroke="#D7E1EC" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="246.85,288 246.85,310" fill="none" stroke="#006553" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="278.7,288 278.7,310" fill="none" stroke="#006553" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="310.55,288 310.55,310" fill="none" stroke="#006553" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="342.4,288 342.4,310" fill="none" stroke="#006553" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="374.25,288 374.25,310" fill="none" stroke="#006553" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="406.1,288 406.1,310" fill="none" stroke="#006553" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="437.95,288 437.95,310" fill="none" stroke="#006553" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="469.8,288 469.8,310" fill="none" stroke="#006553" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="501.65,288 501.65,310" fill="none" stroke="#006553" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="533.5,288 533.5,310" fill="none" stroke="#006553" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="565.35,288 565.35,310" fill="none" stroke="#006553" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="597.2,288 597.2,310" fill="none" stroke="#006553" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="629.05,288 629.05,310" fill="none" stroke="#006553" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="660.9,288 660.9,310" fill="none" stroke="#006553" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="692.75,288 692.75,310" fill="none" stroke="#006553" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="724.6,288 724.6,310" fill="none" stroke="#006553" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="756.45,288 756.45,310" fill="none" stroke="#006553" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="788.3,288 788.3,310" fill="none" stroke="#006553" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="820.15,288 820.15,310" fill="none" stroke="#006553" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="852.0,288 852.0,310" fill="none" stroke="#006553" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="533.5" y="270.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">애니메이션 재생 중 초당 20회 예약</text>
+  <text x="46" y="399.93" font-size="16.8" font-weight="700" fill="#5D369B" text-anchor="start">커서</text>
+  <text x="46" y="426.71" font-size="13.6" font-weight="400" fill="#445B72" text-anchor="start">단발 재예약</text>
+  <polyline points="215,404 852,404" fill="none" stroke="#D7E1EC" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="215" y="391" width="414.05" height="26" rx="3" fill="#5D369B" stroke="none" stroke-width="1.5"/>
+  <rect x="629.05" y="391" width="19.77" height="26" rx="0" fill="#5D369B" stroke="none" stroke-width="1" opacity="0.92"/>
+  <rect x="649.32" y="391" width="19.77" height="26" rx="0" fill="#5D369B" stroke="none" stroke-width="1" opacity="0.83"/>
+  <rect x="669.59" y="391" width="19.77" height="26" rx="0" fill="#5D369B" stroke="none" stroke-width="1" opacity="0.75"/>
+  <rect x="689.85" y="391" width="19.77" height="26" rx="0" fill="#5D369B" stroke="none" stroke-width="1" opacity="0.67"/>
+  <rect x="710.12" y="391" width="19.77" height="26" rx="0" fill="#5D369B" stroke="none" stroke-width="1" opacity="0.58"/>
+  <rect x="730.39" y="391" width="19.77" height="26" rx="0" fill="#5D369B" stroke="none" stroke-width="1" opacity="0.5"/>
+  <rect x="750.66" y="391" width="19.77" height="26" rx="0" fill="#5D369B" stroke="none" stroke-width="1" opacity="0.42"/>
+  <rect x="770.93" y="391" width="19.77" height="26" rx="0" fill="#5D369B" stroke="none" stroke-width="1" opacity="0.33"/>
+  <rect x="791.2" y="391" width="19.77" height="26" rx="0" fill="#5D369B" stroke="none" stroke-width="1" opacity="0.25"/>
+  <rect x="811.46" y="391" width="19.77" height="26" rx="0" fill="#5D369B" stroke="none" stroke-width="1" opacity="0.17"/>
+  <rect x="831.73" y="391" width="19.77" height="26" rx="0" fill="#5D369B" stroke="none" stroke-width="1" opacity="0.08"/>
+  <text x="422.025" y="373.04" font-size="14.4" font-weight="700" fill="#5D369B" text-anchor="middle">650 ms 유지</text>
+  <text x="740.525" y="373.04" font-size="14.4" font-weight="700" fill="#5D369B" text-anchor="middle">350 ms 페이드</text>
+  <text x="215" y="450.71" font-size="13.6" font-weight="400" fill="#445B72" text-anchor="middle">입력</text>
+  <text x="629.05" y="450.71" font-size="13.6" font-weight="400" fill="#445B72" text-anchor="middle">650</text>
+  <text x="852" y="450.71" font-size="13.6" font-weight="400" fill="#445B72" text-anchor="middle">숨김</text>
+  <polyline points="38,491 882,491" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="460" y="528.27" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">커서는 새 입력이 들어오면 유지 시간을 다시 셉니다. 각 시각은 GUI Watch가 예약하는 기준값입니다.</text>
+  </g>
+</svg>

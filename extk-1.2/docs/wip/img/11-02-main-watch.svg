@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="496" viewBox="0 0 920 496" role="img" aria-labelledby="title desc" lang="ko">
+  <title id="title">Windows의 Main Watch와 대기 스레드</title>
+  <desc id="desc">메인은 다음 기한과 감시 대상을 알려 줍니다. 보조 스레드는 준비 상태를 기록하고 크기 조절 중에는 메시지 전용 윈도우를 깨웁니다. 메인에서 콜백을 실행하고 화면을 갱신합니다.</desc>
+  <defs>
+    <style>
+      text {font-family:'Noto Sans CJK KR','Malgun Gothic',sans-serif;fill:#142F47;font-size:14.4px}
+      .head {font-size:21.6px;font-weight:700}
+      .name {font-size:16.8px;font-weight:700}
+      .blue {fill:#1559A0}
+      .teal {fill:#04685D}
+      .note {fill:#435E73}
+      .mono {font-family:Consolas,'Liberation Mono',monospace;font-size:15.6px;font-weight:700}
+    </style>
+    <marker id="a" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#1559A0"/></marker>
+    <marker id="b" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#04685D"/></marker>
+  </defs>
+  <rect width="920" height="496" rx="14" fill="#F6F9FC"/>
+  <text x="30" y="44" class="head">크기 조절 중에는 누가 대기하고 누가 실행할까?</text>
+  <rect x="28" y="70" width="338" height="350" rx="11" fill="#FFF" stroke="#B9CEE6"/>
+  <rect x="554" y="70" width="338" height="350" rx="11" fill="#FFF" stroke="#A7D5CE"/>
+  <rect x="28" y="70" width="338" height="50" rx="11" fill="#E1EDFC"/>
+  <rect x="554" y="70" width="338" height="50" rx="11" fill="#DCF2ED"/>
+  <text x="48" y="102" class="name blue">메인 스레드 · Main Watch</text>
+  <text x="574" y="102" class="name teal">보조 스레드 · Win32 대기</text>
+  <text x="48" y="157" class="name">1   다음 만료 시각 계산</text>
+  <text x="48" y="184" class="note">타이머 목록과 I/O 등록 상태 관리</text>
+  <path d="M366 172H553" stroke="#1559A0" stroke-width="2" marker-end="url(#a)"/>
+  <text x="460" y="160" class="blue" text-anchor="middle">기한 · 등록 변경</text>
+  <text x="574" y="157" class="mono teal">2  WaitForMultipleObjects</text>
+  <text x="574" y="184" class="note">종료 · 제어 · 위임된 I/O 이벤트</text>
+  <path d="M723 199V230" stroke="#04685D" stroke-width="2" marker-end="url(#b)"/>
+  <text x="574" y="261" class="name">3   준비 상태 기록</text>
+  <text x="574" y="288" class="note">등록 번호와 세대 확인 · 중복 통지 억제</text>
+  <path d="M554 275H367" stroke="#04685D" stroke-width="2" marker-end="url(#b)"/>
+  <text x="460" y="260" class="mono teal" text-anchor="middle">PostMessageW</text>
+  <text x="460" y="298" class="teal" text-anchor="middle">WM_ExEvWake</text>
+  <text x="48" y="261" class="name">4   메시지 전용 윈도우에서 수신</text>
+  <text x="48" y="288" class="note">내부 메시지 · 만료 타이머 · 준비 I/O</text>
+  <path d="M195 301V334" stroke="#1559A0" stroke-width="2" marker-end="url(#a)"/>
+  <text x="48" y="364" class="name">5   UI 콜백 실행과 화면 갱신</text>
+  <text x="48" y="391" class="note">수명 확인 · flush() · 다음 기한 재계산</text>
+  <path d="M366 372H553" stroke="#1559A0" stroke-width="2" marker-end="url(#a)"/>
+  <text x="460" y="360" class="blue" text-anchor="middle">처리 완료 · 재개</text>
+  <text x="574" y="364" class="name">6   확인한 이벤트만 대기 재개</text>
+  <text x="574" y="391" class="note">수동 리셋 이벤트의 반복 통지 방지</text>
+  <text x="30" y="462" class="note">평상시에는 evWake로 깨웁니다. 보조 스레드에 맡긴 핸들은 메인 대기 목록에서 제외합니다.</text>
+</svg>

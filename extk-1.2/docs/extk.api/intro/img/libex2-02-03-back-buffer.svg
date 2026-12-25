@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="604" viewBox="0 0 920 604" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">백버퍼의 내용을 메인 윈도우에 합성하는 과정</title>
+  <desc id="desc">25ms 주기의 타이머가 독립 윈도우의 버튼을 움직이고 백버퍼를 그립니다. 뷰어가 메인 윈도우의 80, 40 위치에서 불투명도 75%로 결과를 합성합니다.</desc>
+  <defs><marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="1" y="1" width="918" height="602" rx="15" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+  <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+  <text x="82" y="51" font-size="14.4" font-weight="700" fill="#FFFFFF" text-anchor="middle">02 · 03</text>
+  <text x="144" y="52" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">백버퍼의 내용을 메인 윈도우에 합성하는 과정</text>
+  <polyline points="38,88 882,88" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="40" y="113" width="360" height="71" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="220" y="141.5" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">backBufUpdater  ·  25ms 주기</text>
+  <text x="220" y="167.5" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">wgtBackBtn 이동 → wndBackBuf.flush()</text>
+  <rect x="520" y="113" width="360" height="71" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="700" y="141.5" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">onFlushBackBuf()</text>
+  <text x="700" y="167.5" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">render() 후 wgtBackViewer.damage()</text>
+  <polyline points="403,149 517,149" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <polyline points="220,187 220,219" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <polyline points="700,187 700,219" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="40" y="222" width="360" height="254" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="220" y="252" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">wndBackBuf  ·  360 × 240</text>
+  <rect x="58" y="270" width="324" height="190" rx="6" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+  <rect x="75" y="287" width="115" height="37" rx="6" fill="#FFF1DA" stroke="#EDB56F" stroke-width="1.5"/>
+  <text x="132.5" y="311" font-size="14.4" font-weight="700" fill="#904207" text-anchor="middle">wgtBackBtn</text>
+  <polyline points="197,306 302,306" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <text x="220" y="373" font-size="16.8" font-weight="700" fill="#172E48" text-anchor="middle">백버퍼 위젯의 ExCanvas</text>
+  <text x="220" y="404" font-size="14.4" font-weight="400" fill="#334D65" text-anchor="middle">버튼과 배경을 먼저 그립니다.</text>
+  <rect x="520" y="222" width="360" height="254" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="700" y="252" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">WndMain  ·  800 × 480</text>
+  <rect x="540" y="268" width="320" height="192" rx="4" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+  <rect x="572" y="284" width="144" height="96" rx="4" fill="#F2EDFF" stroke="#B4A0DE" stroke-width="1.5"/>
+  <text x="644" y="320" font-size="15.2" font-weight="700" fill="#5D369B" text-anchor="middle">wgtBackViewer</text>
+  <text x="644" y="350" font-size="14.4" font-weight="700" fill="#5D369B" text-anchor="middle">불투명도 75%</text>
+  <text x="700" y="422" font-size="15.2" font-weight="700" fill="#334D65" text-anchor="middle">초기 위치 (80, 40)</text>
+  <polyline points="404,333 568,333" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <text x="460" y="316" font-size="16.8" font-weight="700" fill="#5D369B" text-anchor="middle">합성</text>
+  <text x="460" y="506" font-size="15.2" font-weight="700" fill="#172E48" text-anchor="middle">메인 윈도우의 onDrawBackBuf() → cr_set_source_surface() → cr_paint_with_alpha(cr, .75)</text>
+  <polyline points="38,537 882,537" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="460" y="574" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">뷰어를 끌면 합성 위치가 바뀝니다. 백버퍼는 별도의 윈도우로 화면에 표시하지 않습니다.</text>
+  </g>
+</svg>

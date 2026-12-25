@@ -61,6 +61,10 @@ CC = $(CCPREFIX)gcc $(SDKFLAGS) --sysroot=$(SDKTARGETSYSROOT)
 ARCH = aarch64
 endif
 
+ifneq ($(CCPREFIX),)
+AR := $(CCPREFIX)ar
+endif
+
 ifneq ($(SDKTARGETSYSROOT),)
 CXX := $(filter-out -O2 -D_FORTIFY_SOURCE=2,$(CXX))
 CPP := $(filter-out -O2 -D_FORTIFY_SOURCE=2,$(CPP))
@@ -83,8 +87,19 @@ else
 MACH := _$(ARCH)
 endif
 
+# Select the variant before deriving object paths and compiler flags.
+# Recursive builds that request "all" must inherit a parent "release" goal.
+ifneq ($(filter release,$(MAKECMDGOALS) $(BUILD_VARIANT) $(VARIANT)),)
+override RELEASE_BUILD := y
+export RELEASE_BUILD
+# Do not let a conflicting command-line value override the export in submakes.
+MAKEOVERRIDES := $(filter-out RELEASE_BUILD=%,$(MAKEOVERRIDES))
+endif
+
 SRCDIR := $(shell pwd)
-OUTDIR := $(TOPDIR)/out
+OUTDIR ?= $(TOPDIR)/out/$(if $(filter y,$(RELEASE_BUILD)),rel,dbg)
+# Keep the -MT target in each .d file identical for direct and recursive builds.
+override OUTDIR := $(abspath $(OUTDIR))
 TGTDIR := $(shell realpath --relative-to=$(TOPDIR) $(SRCDIR))
 OBJDIR := $(OUTDIR)/$(TGTDIR)$(CONF)$(MACH)
 PKGDIR := $(TOPDIR)/pkg/bin$(CONF)$(MACH)

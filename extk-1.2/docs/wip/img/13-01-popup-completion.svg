@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="462" viewBox="0 0 920 462" role="img" aria-labelledby="title desc" lang="ko">
+  <title id="title">종료 확인과 설정 팝업의 완료 조건을 한 함수에서 판단하는 흐름</title>
+  <desc id="desc">EtDialog가 소유 ExWindow에 CbCompleted를 알립니다. onPopupDone은 ExCbInfo의 data에서 결과를 읽고, 승인한 경우에만 subtype으로 앱 종료와 설정 저장을 구분합니다.</desc>
+  <defs>
+    <style>
+      text {font:14.4px 'Noto Sans CJK KR','Malgun Gothic',sans-serif;fill:#17334C}
+      .title {font-size:21.6px;font-weight:700}
+      .heading {font-size:16.8px;font-weight:700}
+      .code {font: bold 14.4px 'Liberation Mono', Consolas, monospace}
+      .blue {fill:#195995}
+      .green {fill:#076B5B}
+      .orange {fill:#8C4C12}
+      .dim {fill:#476379}
+      .path {fill:none;stroke-width:2;stroke-linejoin:round}
+    </style>
+    <marker id="blue" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#26659C"/></marker>
+    <marker id="green" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#08816C"/></marker>
+    <marker id="orange" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#AA641F"/></marker>
+  </defs>
+  <rect width="920" height="462" rx="14" fill="#F5F8FB"/>
+  <text x="28" y="41" class="title">두 팝업의 완료 조건을 한 함수에서 판단합니다</text>
+  <text x="28" y="70" class="dim">EtDialog가 소유 ExWindow에 CbCompleted를 알립니다. 화면은 초기화할 때 리스너를 한 번 연결합니다.</text>
+  <g stroke="#B2CEE8" fill="#E9F3FF">
+    <rect x="28" y="114" width="209" height="88" rx="10"/>
+    <rect x="28" y="258" width="209" height="88" rx="10"/>
+  </g>
+  <text x="48" y="150" class="heading blue">종료 확인</text>
+  <text x="48" y="178" class="code blue">POPUP_QUIT_ASK</text>
+  <text x="48" y="294" class="heading blue">설정 변경</text>
+  <text x="48" y="322" class="code blue">POPUP_SETTINGS</text>
+  <g class="path" stroke="#26659C">
+    <path d="M237 158H267V302H237"/>
+    <path d="M267 230H301" marker-end="url(#blue)"/>
+  </g>
+  <circle cx="267" cy="230" r="4" fill="#26659C"/>
+  <rect x="306" y="98" width="284" height="265" rx="12" fill="#FFF" stroke="#B4CADA"/>
+  <text x="448" y="131" text-anchor="middle" class="code">onPopupDone(sender, info)</text>
+  <line x1="326" y1="148" x2="570" y2="148" stroke="#DAE6EF"/>
+  <text x="448" y="182" text-anchor="middle" class="code">reply.result</text>
+  <path d="M448 197V258" class="path" stroke="#08816C" marker-end="url(#green)"/>
+  <text x="462" y="233" class="code green">Accepted</text>
+  <rect x="334" y="266" width="228" height="71" rx="8" fill="#E1F5F0"/>
+  <text x="448" y="295" class="code green" text-anchor="middle">switch (info-&gt;subtype)</text>
+  <text x="448" y="319" class="green" text-anchor="middle">승인한 요청의 종류를 확인</text>
+  <path d="M538 176H622V135H674" class="path" stroke="#AA641F" marker-end="url(#orange)"/>
+  <text x="616" y="123" class="code orange">그 외</text>
+  <g class="path" stroke="#08816C" marker-end="url(#green)">
+    <path d="M562 302H633V242H674"/>
+    <path d="M633 302V340H674"/>
+  </g>
+  <circle cx="633" cy="302" r="4" fill="#08816C"/>
+  <rect x="679" y="98" width="213" height="77" rx="10" fill="#FFF1DB" stroke="#E9C591"/>
+  <text x="697" y="129" class="heading orange">거절 또는 취소</text>
+  <text x="697" y="154" class="orange">종료·저장 없이 복귀</text>
+  <g fill="#E2F6EF" stroke="#A4D8CA">
+    <rect x="679" y="204" width="213" height="76" rx="10"/>
+    <rect x="679" y="302" width="213" height="76" rx="10"/>
+  </g>
+  <text x="697" y="234" class="code green">POPUP_QUIT_ASK</text>
+  <text x="697" y="260" class="heading green">앱 종료</text>
+  <text x="697" y="332" class="code green">POPUP_SETTINGS</text>
+  <text x="697" y="358" class="heading green">설정 저장</text>
+  <path d="M28 401H892" stroke="#D3E0EB"/>
+  <text x="28" y="435" class="dim">열기에 실패하면 openNotify()가 false를 반환합니다. 이때는 완료 콜백이 호출되지 않습니다.</text>
+</svg>

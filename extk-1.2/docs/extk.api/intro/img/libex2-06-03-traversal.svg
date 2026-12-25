@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="633" viewBox="0 0 920 633" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">한 트리에서 순회 방향과 콜백 시점 비교하기</title>
+  <desc id="desc">P의 자식은 A와 B, A의 자식은 X와 Y입니다. 앞에서 뒤로 열거할 때는 진입 순서와 나가기 순서가 다릅니다.</desc>
+  <defs><marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="1" y="1" width="918" height="631" rx="15" fill="#fff" stroke="#D2E0EC" stroke-width="2"/>
+  <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+  <text x="82" y="51.04" font-size="14.4" font-weight="700" fill="white" text-anchor="middle">06 · 03</text>
+  <text x="144" y="52.56" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">한 트리에서 순회 방향과 콜백 시점 비교하기</text>
+  <polyline points="38,88 882,88" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="460,152 460,166" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="300,166 620,166" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="300,166 300,183" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="620,166 620,183" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="300,225 300,239" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="200,239 400,239" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="200,239 200,256" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="400,239 400,256" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="411" y="110" width="98" height="42" rx="9" fill="#F1F5F9" stroke="#B3C4D6" stroke-width="1.5"/>
+  <text x="460.0" y="136.88" font-size="16.8" font-weight="700" fill="#334D65" text-anchor="middle">P</text>
+  <rect x="251" y="183" width="98" height="42" rx="9" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="300.0" y="209.88" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">A</text>
+  <rect x="571" y="183" width="98" height="42" rx="9" fill="#FFF1DA" stroke="#EDB56F" stroke-width="1.5"/>
+  <text x="620.0" y="209.88" font-size="16.8" font-weight="700" fill="#904207" text-anchor="middle">B</text>
+  <rect x="151" y="256" width="98" height="42" rx="9" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="200.0" y="282.88" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">X</text>
+  <rect x="351" y="256" width="98" height="42" rx="9" fill="#F2ECFF" stroke="#BBA3E5" stroke-width="1.5"/>
+  <text x="400.0" y="282.88" font-size="16.8" font-weight="700" fill="#5D369B" text-anchor="middle">Y</text>
+  <text x="652" y="270.32" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">왼쪽 자식부터 그립니다.</text>
+  <text x="652" y="293.32" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">오른쪽 자식부터 가림을 계산합니다.</text>
+  <polyline points="38,320 882,320" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="48" y="364.32" font-size="15.2" font-weight="700" fill="#172E48" text-anchor="start">next() · 그리기 순서</text>
+  <rect x="332" y="339" width="72" height="40" rx="9" fill="#F1F5F9" stroke="#B3C4D6" stroke-width="1.5"/>
+  <text x="368.0" y="364.88" font-size="16.8" font-weight="700" fill="#334D65" text-anchor="middle">P</text>
+  <polyline points="404,359 448,359" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="450" y="339" width="72" height="40" rx="9" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="486.0" y="364.88" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">A</text>
+  <polyline points="522,359 566,359" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="568" y="339" width="72" height="40" rx="9" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="604.0" y="364.88" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">X</text>
+  <polyline points="640,359 684,359" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="686" y="339" width="72" height="40" rx="9" fill="#F2ECFF" stroke="#BBA3E5" stroke-width="1.5"/>
+  <text x="722.0" y="364.88" font-size="16.8" font-weight="700" fill="#5D369B" text-anchor="middle">Y</text>
+  <polyline points="758,359 802,359" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="804" y="339" width="72" height="40" rx="9" fill="#FFF1DA" stroke="#EDB56F" stroke-width="1.5"/>
+  <text x="840.0" y="364.88" font-size="16.8" font-weight="700" fill="#904207" text-anchor="middle">B</text>
+  <text x="48" y="418.32" font-size="15.2" font-weight="700" fill="#172E48" text-anchor="start">prev() · 역순</text>
+  <rect x="332" y="393" width="72" height="40" rx="9" fill="#FFF1DA" stroke="#EDB56F" stroke-width="1.5"/>
+  <text x="368.0" y="418.88" font-size="16.8" font-weight="700" fill="#904207" text-anchor="middle">B</text>
+  <polyline points="404,413 448,413" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="450" y="393" width="72" height="40" rx="9" fill="#F2ECFF" stroke="#BBA3E5" stroke-width="1.5"/>
+  <text x="486.0" y="418.88" font-size="16.8" font-weight="700" fill="#5D369B" text-anchor="middle">Y</text>
+  <polyline points="522,413 566,413" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="568" y="393" width="72" height="40" rx="9" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="604.0" y="418.88" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">X</text>
+  <polyline points="640,413 684,413" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="686" y="393" width="72" height="40" rx="9" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="722.0" y="418.88" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">A</text>
+  <polyline points="758,413 802,413" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="804" y="393" width="72" height="40" rx="9" fill="#F1F5F9" stroke="#B3C4D6" stroke-width="1.5"/>
+  <text x="840.0" y="418.88" font-size="16.8" font-weight="700" fill="#334D65" text-anchor="middle">P</text>
+  <text x="48" y="472.32" font-size="15.2" font-weight="700" fill="#172E48" text-anchor="start">enumFrontToBack() · 진입</text>
+  <rect x="332" y="447" width="72" height="40" rx="9" fill="#F1F5F9" stroke="#B3C4D6" stroke-width="1.5"/>
+  <text x="368.0" y="472.88" font-size="16.8" font-weight="700" fill="#334D65" text-anchor="middle">P</text>
+  <polyline points="404,467 448,467" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="450" y="447" width="72" height="40" rx="9" fill="#FFF1DA" stroke="#EDB56F" stroke-width="1.5"/>
+  <text x="486.0" y="472.88" font-size="16.8" font-weight="700" fill="#904207" text-anchor="middle">B</text>
+  <polyline points="522,467 566,467" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="568" y="447" width="72" height="40" rx="9" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="604.0" y="472.88" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">A</text>
+  <polyline points="640,467 684,467" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="686" y="447" width="72" height="40" rx="9" fill="#F2ECFF" stroke="#BBA3E5" stroke-width="1.5"/>
+  <text x="722.0" y="472.88" font-size="16.8" font-weight="700" fill="#5D369B" text-anchor="middle">Y</text>
+  <polyline points="758,467 802,467" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="804" y="447" width="72" height="40" rx="9" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="840.0" y="472.88" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">X</text>
+  <text x="48" y="526.32" font-size="15.2" font-weight="700" fill="#172E48" text-anchor="start">enumFrontToBack() · 나가기</text>
+  <rect x="332" y="501" width="72" height="40" rx="9" fill="#FFF1DA" stroke="#EDB56F" stroke-width="1.5"/>
+  <text x="368.0" y="526.88" font-size="16.8" font-weight="700" fill="#904207" text-anchor="middle">B</text>
+  <polyline points="404,521 448,521" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="450" y="501" width="72" height="40" rx="9" fill="#F2ECFF" stroke="#BBA3E5" stroke-width="1.5"/>
+  <text x="486.0" y="526.88" font-size="16.8" font-weight="700" fill="#5D369B" text-anchor="middle">Y</text>
+  <polyline points="522,521 566,521" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="568" y="501" width="72" height="40" rx="9" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="604.0" y="526.88" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">X</text>
+  <polyline points="640,521 684,521" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="686" y="501" width="72" height="40" rx="9" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="722.0" y="526.88" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">A</text>
+  <polyline points="758,521 802,521" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="804" y="501" width="72" height="40" rx="9" fill="#F1F5F9" stroke="#B3C4D6" stroke-width="1.5"/>
+  <text x="840.0" y="526.88" font-size="16.8" font-weight="700" fill="#334D65" text-anchor="middle">P</text>
+  <polyline points="38,565 882,565" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="460" y="602.32" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">앞에서 뒤로 열거할 때 부모에 먼저 들어가고, 자식에서 모두 나온 뒤 부모에서 나옵니다.</text>
+  </g>
+</svg>

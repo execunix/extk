@@ -1,10 +1,10 @@
-//
-// Copyright (C) 2020 C.H Park <execunix@gmail.com>
-// SPDX-License-Identifier:     GPL-2.0+
-//
+/*
+ * Copyright (C) 2007 C.H Park <execunix@gmail.com>
+ * SPDX-License-Identifier:     GPL-2.0+
+ */
 
-#ifndef _wgtsetup_h_
-#define _wgtsetup_h_
+#ifndef __wgtsetup_h__
+#define __wgtsetup_h__
 
 #include <ex.h>
 #include <list>
@@ -13,7 +13,7 @@ class WgtPage1 : public ExWidget {
     ExWidget label1;
     ExWidget button1;
 public:
-    ~WgtPage1() { fini(); }
+    ~WgtPage1() noexcept override { fini(); }
     WgtPage1() : ExWidget() {}
 public:
     void fini();
@@ -24,7 +24,7 @@ class WgtPage2 : public ExWidget {
     ExWidget label1;
     ExWidget button1;
 public:
-    ~WgtPage2() { fini(); }
+    ~WgtPage2() noexcept override { fini(); }
     WgtPage2() : ExWidget() {}
 public:
     void fini();
@@ -35,7 +35,7 @@ class WgtPage3 : public ExWidget {
     ExWidget label1;
     ExWidget button1;
 public:
-    ~WgtPage3() { fini(); }
+    ~WgtPage3() noexcept override { fini(); }
     WgtPage3() : ExWidget() {}
 public:
     void fini();
@@ -55,7 +55,7 @@ public:
     WgtPage3 page3;
     ExModalCtrl ctrl;
 public:
-    ~WgtSetup() { fini();  }
+    ~WgtSetup() noexcept override { fini(); }
     WgtSetup() : ExWidget() {}
 public:
     void onDrawSetup(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage);
@@ -69,4 +69,4 @@ public:
     void init(ExWidget* parent, int x, int y);
 };
 
-#endif // _wgtsetup_h_
+#endif//__wgtsetup_h__

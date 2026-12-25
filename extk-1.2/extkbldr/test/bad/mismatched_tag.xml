@@ -1,0 +1,4 @@
+<!-- expect: :4: error: </Screen> does not match <Panel> -->
+<Screen w="320" h="240">
+  <Panel x="0" y="0" w="10" h="10">
+</Screen>

@@ -217,15 +217,15 @@ public:
     uint8*      bits;           /* image bitmap data */
     cr_surface_t* crs;
 public:
-    virtual ~ExImage() noexcept;
-    explicit ExImage() noexcept: ExObject(), type(0U), bpp(0), bpl(0)
+    ~ExImage() noexcept override;
+    explicit ExImage() noexcept : ExObject(), type(0U), bpp(0), bpl(0)
         , width(0), height(0), format(0U), chroma(0U)
-        , flags(0U), bits(NULL), crs(NULL) {}
+        , flags(0U), bits(nullptr), crs(nullptr) {}
 public:
     static ExImage* create(int32 width, int32 height, uint32 type);
     bool init(int32 width, int32 height, uint32 type);
     bool load(const char* fname, bool query = false);
-    size_t getBitsSize() { return (size_t)(bpl * height); }
+    size_t getBitsSize() const noexcept { return static_cast<size_t>(bpl) * height; }
     bool makeTrans(uint32 /*transColor*/) { return false; } // tbd
     bool makeGhost() { return false; } // tbd
     void clear();
@@ -269,7 +269,7 @@ protected:
 #endif
     void preMultiply();
 public:
-    static int32 getBitsPerPixel(uint32 type) {
+    static int32 getBitsPerPixel(uint32 type) noexcept {
         int32 bpp;
         switch (type) {
             case Ex_IMAGE_DIRECT_8888: { bpp = 32; break; }
@@ -283,7 +283,7 @@ public:
         }
         return bpp;
     }
-    static int32 getBytesPerLine(int32 w, int32 bpp) {
+    static int32 getBytesPerLine(int32 w, int32 bpp) noexcept {
         return ((w * bpp + 31) & ~31) / 8;
     }
 public:

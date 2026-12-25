@@ -1,0 +1,66 @@
+# App Reference
+
+[문서 첫 화면](../../README.md) · [API 색인](../api/README.md) · [변경 이력](../../libextk.md) · [English](../../en/app/README.md)
+
+## App
+
+| 프로그램 | 실행 환경 | 주요 기능 | 바로 가기 |
+| --- | --- | --- | --- |
+| [appdemo](appdemo.md) | X11, fb0 | 기본 위젯, 메뉴와 팝업, 위젯 트리 조회 | [상세 목차](appdemo.md#구현-따라가기) · [01편](appdemo-01.md) · [화면](appdemo.md#description) · [조작법](appdemo.md#controls) · [X11 입력](../api/Global.md#onxeventsample) · [예제](appdemo.md#examples) |
+| [appdemo2](appdemo2.md) | X11, fb0, Windows | 공용 위젯, 한글 자판과 사용자 편집, 입력 자동화, 메시지·콜백 추적과 화면 캡처 | [상세 목차](appdemo2.md#구현-따라가기) · [01편](appdemo2-01.md) · [화면](appdemo2.md#description) · [옵션](appdemo2.md#options) · [예제](appdemo2.md#examples) · [Windows 빌드](appdemo2.md#windows에서-빌드하고-실행하기) |
+| [apptetris](apptetris.md) | X11, Windows, 헤드리스 | 키보드와 버튼으로 조작하는 게임, 시드 지정과 PNG 출력 | [상세 목차](apptetris.md#구현-따라가기) · [01편](apptetris-01.md) · [화면](apptetris.md#description) · [조작법](apptetris.md#controls) · [예제](apptetris.md#examples) · [Windows 빌드](apptetris.md#windows에서-빌드하고-실행하기) |
+| [extkbldr](extkbldr.md) | X11, Windows, 헤드리스 | XML 화면 설계, 파일 탐색과 검색, UTF-8 편집, PNG 출력, C++ 생성과 프로젝트 실행 | [상세 목차](extkbldr.md#구현-따라가기) · [01편](extkbldr-01.md) · [화면](extkbldr.md#description) · [파일 편집](extkbldr.md#텍스트-파일-열기와-검색) · [글자 크기와 조작법](extkbldr.md#controls) · [옵션](extkbldr.md#options) · [예제](extkbldr.md#examples) · [Windows 빌드](extkbldr.md#windows에서-빌드하고-실행하기) |
+
+### 글자 배치와 빌드 환경
+
+`appdemo2`, `apptetris`, `extkbldr`는 [EtTextLayout](../api/EtTextLayout.md#shape)로 글자를 배치합니다. ICU는 모든 구성에서 글자 경계와 NFC 정규화를 처리합니다.
+
+| 환경 | FreeType 글꼴 배치 | 준비할 항목 |
+| --- | --- | --- |
+| Linux·i.MX8 | HarfBuzz | 빌드 대상에 맞는 ICU와 HarfBuzz 개발 패키지 |
+| [MSYS2 MINGW64](appdemo2.md#msys2-mingw64) | HarfBuzz | `appdemo2`와 [extkbldr](extkbldr.md#msys2-mingw64)에 같은 환경의 헤더, 라이브러리와 DLL 사용 |
+| 배포판의 [Visual Studio 2022·2026](appdemo2.md#windows에서-빌드하고-실행하기) | 기본 Cairo, 선택 HarfBuzz | 기본 구성은 Windows 10 버전 1903 이상과 Windows SDK의 ICU 사용. HarfBuzz를 켤 때는 x64용 HarfBuzz와 ICU 필요 |
+
+## Examples
+
+저장소 루트에서 다음과 같이 작업 디렉터리를 정해주세요. 개별 설명서의 셸 예제는 모두 이 위치에서 시작합니다.
+
+```sh
+cd extk-1.2
+```
+
+Linux x86-64에서 X11용 프로그램을 빌드합니다. 필요한 앱의 명령만 골라 실행할 수 있습니다.
+
+`make CONF_X11=y`에는 `apptetris`가 포함됩니다. fb0 구성에서 게임의 PNG 출력과 테스트를 사용하려면 `make CONF_X11=n apptetris`를 지정해주세요. 호스트용 `extkbldr`는 별도로 빌드합니다.
+
+```sh
+make CONF_X11=y appdemo
+make CONF_X11=y appdemo2
+make CONF_X11=y apptetris
+make CONF_X11=y extkbldr
+```
+
+예제는 디버그 빌드의 기본 경로인 `out/dbg/`를 사용합니다. `release` 대상은 `out/rel/`에 빌드합니다.
+환경 변수나 `make` 명령줄에 `RELEASE_BUILD=y`, `BUILD_VARIANT=release`, `VARIANT=release` 중 하나를 지정해도 릴리스 구성을 사용합니다.
+디버그와 릴리스의 파일명은 같습니다. `libex2`를 정적으로 링크한 프로그램은 백엔드와 아키텍처 뒤에 `_a`를 붙입니다.
+예를 들어 `appdemo2`의 기본 빌드는 `appdemo2_x11_x64_a.bin`을 만들고, 공유 링크(`LINK_LIBEX2_AR=n`)는 `appdemo2_x11_x64.bin`을 만듭니다.
+`make OUTDIR=경로`는 지정한 디렉터리에 바로 빌드하므로 구성별로 서로 다른 경로를 지정합니다.
+`-o`나 `--snapshot`으로 지정한 출력 경로는 그대로 사용합니다.
+
+`CONF_X11=y`는 빌드 설정이고 `DISPLAY`는 실행 시 사용할 X 서버를 지정합니다.
+X11 윈도우를 열려면 X 서버가 필요합니다. 화면 없이도 [게임 모델과 UI 검사](apptetris.md#examples)와
+[XML 검증·PNG 저장·코드 생성](extkbldr.md#examples)을 할 수 있습니다.
+
+### i.MX8 교차 빌드
+
+호스트 빌드와 별도 셸에서 SDK 환경을 적용하고 `CONF_SDK=MX8`을 지정합니다.
+다음 예제는 i.MX8의 fb0용 실행 파일 `out/dbg/appdemo2_fb0_a64_a.bin`을 만듭니다.
+
+```sh
+. /opt/fslc-xwayland/3.3/environment-setup-cortexa53-crypto-fslc-linux
+make CONF_SDK=MX8 CONF_X11=n appdemo2
+```
+
+## See also
+
+[상위 Makefile](../../../../Makefile) · [빌드 설정](../../../../mkcore/config.mk) · [공개 헤더](../api/README.md#공개-헤더) · [위젯 속성 목록](../../../../extkbldr/WIDGETS.md) · [작업 메모](../../../../libextk/workmemo.md)

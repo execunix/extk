@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
  * SPDX-License-Identifier:     GPL-2.0+
  */
@@ -72,13 +72,13 @@ inline uint32 atou32(const char* const str)
 inline int64 atoi64(const char* const str)
 {
     exassert2(str != nullptr, _fileline_);
-    return strtol(str, __restrict_endptr, 10);
+    return strtoll(str, __restrict_endptr, 10);
 }
 
 inline uint64 atou64(const char* const str)
 {
     exassert2(str != nullptr, _fileline_);
-    return strtoul(str, __restrict_endptr, 10);
+    return strtoull(str, __restrict_endptr, 10);
 }
 
 inline float32 atof32(const char* const str)
@@ -166,8 +166,10 @@ public:
     #endif
     operator const char*() const { return this->data(); }
     //char* operator&() { return this->data(); }
-    char* ptr() const { return this->data(); }
-    char* ptr(size_t i) { sclamp(i); return &this->at(i); }
+    char* ptr() noexcept { return this->data(); }
+    const char* ptr() const noexcept { return this->data(); }
+    char* ptr(size_t i) noexcept { sclamp(i); return &this->at(i); }
+    const char* ptr(size_t i) const noexcept { sclamp(i); return &this->at(i); }
     int32 ssize() const { return static_cast<int32>(this->size()); }
     // inherit char& at(size_t i) const;
     char& at(const int32 idx) {

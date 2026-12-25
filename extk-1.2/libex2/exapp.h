@@ -22,6 +22,12 @@ extern uint32 ex_but_timer_instant_repeat;
 extern uint32 ex_key_timer_instant_initial;
 extern uint32 ex_key_timer_instant_repeat;
 
+#ifdef CONF_X11
+struct epoll_event;
+// Register a single reader per display. A null event drains input already buffered by Xlib.
+uint32 onXeventSample(void* data, const epoll_event* ev);
+#endif
+
 // class ExApp
 //
 class ExApp {

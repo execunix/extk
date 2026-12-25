@@ -1,0 +1,577 @@
+# EtListView API
+
+[API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/EtListView.md)
+
+Reuse visible row widgets to handle selection and scrolling.
+
+[libextk/etlistview.h](../../../../libextk/etlistview.h) · [libextk/etlistview.cpp](../../../../libextk/etlistview.cpp)
+
+Inherits from [ExWidget](ExWidget.md).
+
+[`CbSelect`](#cbselect) · [`init`](#init) · [`setModel`](#setmodel) · [`setItems`](#setitems) · [`refresh`](#refresh) · [`getCount`](#getcount) · [`getItemText`](#getitemtext) · [`maxOffset`](#maxoffset) · [`getOffset`](#getoffset) · [`setOffset`](#setoffset) · [`scrollBy`](#scrollby) · [`getSelect`](#getselect) · [`setSelect`](#setselect) · [`moveSelect`](#moveselect) · [`onKeyDown`](#onkeydown)
+
+## CbSelect
+
+Define the callback type for list selection changes.
+
+**Synopsis**
+
+```cpp
+#include <et.h>
+
+static constexpr uint32 CbSelect = Ex_CbUser + 0x21U;
+```
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+Register a `CbSelect` listener on the list widget. When `setSelect()` or `refresh()` changes the selection, the list adjusts the offset and then calls the listener synchronously. `ExCbInfo::subtype` holds the selection index converted to `uint32`. Check `getSelect() == -1` to detect a cleared selection. Resetting the selection with `setItems()` or `setModel()` sends no notification.
+
+**Value**
+
+A `uint32` callback type constant with the value `Ex_CbUser + 0x21U`.
+
+**Classification**
+
+Event constant.
+
+**See also**
+
+[`EtListView::getSelect`](EtListView.md#getselect) · [`EtListView::setSelect`](EtListView.md#setselect) · [`EtListView::refresh`](EtListView.md#refresh) · [Examples](#examples)
+
+## init
+
+Initialize the list widget, reusable rows, and scrollbar.
+
+**Synopsis**
+
+```cpp
+#include <et.h>
+
+void init(ExWidget* parent, const char* name = "EtListView", int32 visibleRows = 7);
+```
+
+**Arguments**
+
+- `parent` — The parent widget. Pass `nullptr` to initialize the list without a parent.
+- `name` — The name to copy into the list widget. The default is `"EtListView"`. Passing `nullptr` uses the object's address.
+- `visibleRows` — The number of row widgets to reuse in the visible area. The default is `7`. Values below `1` are clamped to `1`.
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+Creates the requested number of row widgets, a track, and up and down buttons, then registers input and layout listeners. Set the list size with `layout()` during the parent's layout pass. Reinitializing the same object after `destroy()` retains its model or array, selection, and offset. Detach the data with `setModel(nullptr)` before it expires and assign the data again after reinitializing the list.
+
+The XML tag `<ListView>` creates an `EtXmlListView`. It owns the items and provides access to the internal `EtListView` through `view()`.
+
+**Returns**
+
+None.
+
+**Classification**
+
+Widgets and display. Call from the GUI thread.
+
+**See also**
+
+[`EtListView::setModel`](EtListView.md#setmodel) · [`EtListView::setItems`](EtListView.md#setitems) · [`EtListView::onKeyDown`](EtListView.md#onkeydown) · [EtXmlListView](../../../../libextk/etxmllistview.h) · [extkbldr guide](../app/extkbldr.md#description) · [Examples](#examples)
+
+## setModel
+
+Attach a model that supplies the row count and text to the list.
+
+**Synopsis**
+
+```cpp
+#include <et.h>
+
+void setModel(const EtListModel* model);
+```
+
+**Arguments**
+
+- `model` — The caller-owned model. Keep it alive while attached. Passing `nullptr` clears the list.
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+Replaces the current model or string array, resets the offset to `0` and the selection to `-1`, then calls `refresh()`. Even reassigning the same model clears the selection without sending `CbSelect`. To preserve the selection while changing the contents, modify the model and call `refresh()`.
+
+**Returns**
+
+None.
+
+**Classification**
+
+Widgets and display. Call from the GUI thread.
+
+**See also**
+
+[`EtListModel::rowCount`](EtListModel.md#rowcount) · [`EtListModel::text`](EtListModel.md#text) · [`EtListView::refresh`](EtListView.md#refresh) · [`EtListView::setItems`](EtListView.md#setitems) · [Examples](#examples)
+
+## setItems
+
+Use an array of string pointers as the list's data source.
+
+**Synopsis**
+
+```cpp
+#include <et.h>
+
+void setItems(const char* const* items, int32 count);
+```
+
+**Arguments**
+
+- `items` — An array of string pointers owned by the caller. Keep both the array and its strings valid while attached. Passing `nullptr` clears the list.
+- `count` — The number of readable entries in the array. The view treats negative counts as `0`.
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+Detaches the current model and stores the array pointer and count without copying the strings. Resets the offset to `0` and the selection to `-1`, then requests a redraw without sending `CbSelect`. If the array length changes, call this function again with the new length.
+
+**Returns**
+
+None.
+
+**Classification**
+
+Widgets and display. Call from the GUI thread.
+
+**See also**
+
+[`EtListView::setModel`](EtListView.md#setmodel) · [`EtListView::getItemText`](EtListView.md#getitemtext) · [`EtListView::refresh`](EtListView.md#refresh) · [Examples](#examples)
+
+## refresh
+
+Apply data changes to the rows and scrollbar.
+
+**Synopsis**
+
+```cpp
+#include <et.h>
+
+void refresh();
+```
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+Reads `rowCount()` again when using a model, or retains the count passed to `setItems()` when using a string array. If the row count decreases, the view adjusts the selection and offset to keep them in range. An empty list has a selection of `-1`. Requests a redraw and sends `CbSelect` only if the selected index changed.
+
+**Returns**
+
+None.
+
+**Classification**
+
+Widgets and display. Call from the GUI thread.
+
+**See also**
+
+[`EtListView::setModel`](EtListView.md#setmodel) · [`EtListView::setItems`](EtListView.md#setitems) · [`EtListView::CbSelect`](EtListView.md#cbselect) · [Examples](#examples)
+
+## getCount
+
+Get the total item count cached by the list.
+
+**Synopsis**
+
+```cpp
+#include <et.h>
+
+int32 getCount() const noexcept;
+```
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+The count includes items outside the visible area. The list does not query the model on each call. Call `refresh()` first if the model's row count has changed.
+
+**Returns**
+
+The most recently recorded item count, or `0` for an empty list.
+
+**Classification**
+
+Widgets and display. Call from the GUI thread.
+
+**See also**
+
+[`EtListModel::rowCount`](EtListModel.md#rowcount) · [`EtListView::refresh`](EtListView.md#refresh) · [`EtListView::getItemText`](EtListView.md#getitemtext) · [Examples](#examples)
+
+## getItemText
+
+Get the text of an item in the full list.
+
+**Synopsis**
+
+```cpp
+#include <et.h>
+
+const char* getItemText(int32 index) const;
+```
+
+**Arguments**
+
+- `index` — The item index in the full data set, from `0` through `getCount() - 1`.
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+Calls `text(index)` if a model is attached, or reads `items[index]` for a string array. The data provider manages the lifetime of the returned string. Copy it before modifying the data if you need to keep it.
+
+**Returns**
+
+A pointer to the string for item `index`, or `nullptr` if the index is out of range or the data is `nullptr`.
+
+**Classification**
+
+Widgets and display. Call from the GUI thread.
+
+**See also**
+
+[`EtListModel::text`](EtListModel.md#text) · [`EtListView::getCount`](EtListView.md#getcount) · [`EtListView::getOffset`](EtListView.md#getoffset) · [Examples](#examples)
+
+## maxOffset
+
+Get the maximum scroll offset.
+
+**Synopsis**
+
+```cpp
+#include <et.h>
+
+int32 maxOffset() const noexcept;
+```
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+Uses the visible row count specified at initialization. If the entire list fits in the visible area, the scroll range is `0`.
+
+**Returns**
+
+The total item count minus the visible row count, in rows, with a lower bound of `0`.
+
+**Classification**
+
+Widgets and display. Call from the GUI thread.
+
+**See also**
+
+[`EtListView::getCount`](EtListView.md#getcount) · [`EtListView::getOffset`](EtListView.md#getoffset) · [`EtListView::setOffset`](EtListView.md#setoffset) · [Examples](#examples)
+
+## getOffset
+
+Get the index of the topmost visible item.
+
+**Synopsis**
+
+```cpp
+#include <et.h>
+
+int32 getOffset() const noexcept;
+```
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+The list tracks the scroll position in rows relative to the full list. Counting the top row as `0`, the data index for visible row `i` is `getOffset() + i`.
+
+**Returns**
+
+The current offset from `0` through `maxOffset()`, or `0` for an empty list.
+
+**Classification**
+
+Widgets and display. Call from the GUI thread.
+
+**See also**
+
+[`EtListView::setOffset`](EtListView.md#setoffset) · [`EtListView::maxOffset`](EtListView.md#maxoffset) · [`EtListView::getItemText`](EtListView.md#getitemtext) · [Examples](#examples)
+
+## setOffset
+
+Specify the item to display at the top of the list.
+
+**Synopsis**
+
+```cpp
+#include <et.h>
+
+void setOffset(int32 off);
+```
+
+**Arguments**
+
+- `off` — The index in the full data set of the item to show at the top, clamped to the range from `0` through `maxOffset()`.
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+If the offset changes, the list requests an update for every row and the scrollbar track. The selection index stays the same, so the selected item can scroll out of view. No `CbSelect` event is sent.
+
+**Returns**
+
+None.
+
+**Classification**
+
+Widgets and display. Call from the GUI thread.
+
+**See also**
+
+[`EtListView::getOffset`](EtListView.md#getoffset) · [`EtListView::maxOffset`](EtListView.md#maxoffset) · [`EtListView::scrollBy`](EtListView.md#scrollby) · [Examples](#examples)
+
+## scrollBy
+
+Scroll by the specified number of rows from the current position.
+
+**Synopsis**
+
+```cpp
+#include <et.h>
+
+void scrollBy(int32 delta);
+```
+
+**Arguments**
+
+- `delta` — The number of rows to scroll. Positive values move to later items and negative values to earlier items.
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+Adds the displacement to the current offset, clamps the result to the range from `0` through `maxOffset()`, and calls `setOffset()`. Scrolling preserves the selection.
+
+**Returns**
+
+None.
+
+**Classification**
+
+Widgets and display. Call from the GUI thread.
+
+**See also**
+
+[`EtListView::setOffset`](EtListView.md#setoffset) · [`EtListView::moveSelect`](EtListView.md#moveselect) · [Examples](#examples)
+
+## getSelect
+
+Get the index of the selected item.
+
+**Synopsis**
+
+```cpp
+#include <et.h>
+
+int32 getSelect() const noexcept;
+```
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+The list stores the selection as an index in the full data set. The index stays the same if the selected item scrolls out of view.
+
+**Returns**
+
+The selected item's index, starting at `0`, or `-1` if no item is selected.
+
+**Classification**
+
+Widgets and display. Call from the GUI thread.
+
+**See also**
+
+[`EtListView::setSelect`](EtListView.md#setselect) · [`EtListView::moveSelect`](EtListView.md#moveselect) · [`EtListView::CbSelect`](EtListView.md#cbselect) · [Examples](#examples)
+
+## setSelect
+
+Select an item and scroll its row into view.
+
+**Synopsis**
+
+```cpp
+#include <et.h>
+
+void setSelect(int32 index);
+```
+
+**Arguments**
+
+- `index` — The item index in the full list. For a nonempty list, the view clamps it to the range from `0` through `getCount() - 1`.
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+Passing `-1` selects the first item in a nonempty list. An empty list keeps a selection of `-1`. Setting the same index again still scrolls the item into view if needed. If the selection changes, the list sends `CbSelect` after adjusting the offset.
+
+**Returns**
+
+None.
+
+**Classification**
+
+Widgets and display. Call from the GUI thread.
+
+**See also**
+
+[`EtListView::getSelect`](EtListView.md#getselect) · [`EtListView::moveSelect`](EtListView.md#moveselect) · [`EtListView::CbSelect`](EtListView.md#cbselect) · [Examples](#examples)
+
+## moveSelect
+
+Move the selection by the specified number of rows.
+
+**Synopsis**
+
+```cpp
+#include <et.h>
+
+void moveSelect(int32 delta);
+```
+
+**Arguments**
+
+- `delta` — The number of rows to move. Positive values move toward the end and negative values toward the beginning.
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+Does nothing for an empty list. If there is no selection, selects the topmost visible item regardless of the requested displacement. Otherwise, limits movement to the ends of the list and applies the selection with `setSelect()`.
+
+**Returns**
+
+None.
+
+**Classification**
+
+Widgets and display. Call from the GUI thread.
+
+**See also**
+
+[`EtListView::setSelect`](EtListView.md#setselect) · [`EtListView::getOffset`](EtListView.md#getoffset) · [`EtListView::scrollBy`](EtListView.md#scrollby) · [Examples](#examples)
+
+## onKeyDown
+
+Move the selection in response to a list navigation key.
+
+**Synopsis**
+
+```cpp
+#include <et.h>
+
+uint32 onKeyDown(uint32 key);
+```
+
+**Arguments**
+
+- `key` — The virtual key code from the key press message.
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+Call from the key handler of a window or popup. `VK_UP` and `VK_DOWN` call `moveSelect()` to move one row. `VK_PRIOR` and `VK_NEXT` move by the visible row count. If there is no selection, any of these four keys selects the topmost visible item. `VK_HOME` selects the first item and `VK_END` selects the last.
+
+**Returns**
+
+`Ex_Break` for a supported navigation key, even in an empty list. Returns `Ex_Continue` for other keys.
+
+**Classification**
+
+Widgets and display. Call from the GUI thread.
+
+**See also**
+
+[`EtListView::moveSelect`](EtListView.md#moveselect) · [`EtListView::setSelect`](EtListView.md#setselect) · [`EtListView::getSelect`](EtListView.md#getselect) · [Examples](#examples)
+
+## Examples
+
+![End selects Jeju at offset 2. Scrolling back up preserves selection 4 outside the visible rows.](img/EtListView.svg)
+
+Display five cities with three reusable row widgets. `setup()` prints the initial selection. While the list is active, forward navigation keys from the window handler to `onKeyDown()`.
+
+```cpp
+#include <et.h>
+#include <cassert>
+#include <cstdio>
+#include <iterator>
+
+struct CityList : EtListView {
+    void setup(ExWidget& parent, ExRect bounds) {
+        // Keep the array alive after the function returns. The list does not copy it.
+        static const char* const cities[] = {"Seoul", "Busan", "Daegu", "Gwangju", "Jeju"};
+        init(&parent, "cities", 3);
+        layout(bounds);
+        setItems(cities, static_cast<int32>(std::size(cities)));
+        link(this, &CityList::onSelection, CbSelect);
+        setSelect(0);
+    }
+
+    uint32 onSelection(ExWidget*, ExCbInfo*) {
+        if (const char* city = getItemText(getSelect())) {
+            std::puts(city);
+        }
+        return Ex_Continue;
+    }
+};
+
+void checkNavigation(CityList& list) {
+    list.onKeyDown(VK_END);
+    assert(list.getSelect() == 4 && list.getOffset() == 2);
+    list.scrollBy(-2);
+    assert(list.getSelect() == 4 && list.getOffset() == 0);
+    list.onKeyDown(VK_END);
+    assert(list.getOffset() == 2);
+}
+```
+
+Run `checkNavigation()` immediately after setup. The initial `Seoul` is followed by a single `Jeju`. The call to `scrollBy()` scrolls back to the top while preserving the selection. The second End brings the same selection back into view without sending `CbSelect`.
+
+[test.cpp](../../../../libextk/tests/test.cpp) · [Back to top](#etlistview-api) · [API index](README.md)

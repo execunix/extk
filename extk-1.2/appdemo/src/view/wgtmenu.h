@@ -1,10 +1,10 @@
-//
-// Copyright (C) 2020 C.H Park <execunix@gmail.com>
-// SPDX-License-Identifier:     GPL-2.0+
-//
+/*
+ * Copyright (C) 2007 C.H Park <execunix@gmail.com>
+ * SPDX-License-Identifier:     GPL-2.0+
+ */
 
-#ifndef _wgtmenu_h_
-#define _wgtmenu_h_
+#ifndef __wgtmenu_h__
+#define __wgtmenu_h__
 
 #include <ex.h>
 #include <list>
@@ -45,7 +45,7 @@ class WgtMenu : public ExWidget {
         double ani;
         ExTimer timerAni;
     public:
-        ~Popup() { clear(); }
+        ~Popup() noexcept override { clear(); }
         Popup() : ExWidget(), menuPop(NULL), link(NULL) {}
     public:
         void clear();
@@ -73,7 +73,7 @@ public:
     ExWidget* oldFocus;
     Menu* focused; // ref
 public:
-    ~WgtMenu() { fini();  }
+    ~WgtMenu() noexcept override { fini(); }
     WgtMenu() : ExWidget(), menuBar(NULL), oldFocus(NULL), focused(NULL) {}
 public:
     uint32 onTimerAni(Popup* popup, ExCbInfo* cbinfo);
@@ -100,4 +100,4 @@ public:
     void load(); // sample
 };
 
-#endif // _wgtmenu_h_
+#endif//__wgtmenu_h__

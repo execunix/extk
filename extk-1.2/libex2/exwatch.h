@@ -98,17 +98,17 @@ protected:
     // IomuxMap
     struct Iomux {
         ExNotify        notify;
-        ExOsFd          mux_fd;
+        ExIoFd          mux_fd;
         epoll_event     arg_ev;
-        Iomux(ExOsFd mux_fd) noexcept : notify(), mux_fd(mux_fd), arg_ev{0U,} {}
+        Iomux(ExIoFd mux_fd) noexcept : notify(), mux_fd(mux_fd), arg_ev{} {}
         //mutable enum : int32 { NONE, ADD, MOD, DEL, RUN } status;
     };
-    class IomuxMap : protected std::map<ExOsFd, Iomux> {
+    class IomuxMap : protected std::map<ExIoFd, Iomux> {
     protected:
         ExWatch*        watch;
 #ifdef WIN32
         int32           dirty;
-        ExOsFd          handles[MAXIMUM_WAIT_OBJECTS];
+        ExIoFd          handles[MAXIMUM_WAIT_OBJECTS];
 #else // __linux__
         #if defined(IOMUX_PPOLL)
         int32           dirty;
@@ -125,17 +125,17 @@ protected:
             fini();
         }
 #ifdef WIN32
-        IomuxMap(ExWatch* watch) noexcept : std::map<ExOsFd, Iomux>()
+        IomuxMap(ExWatch* watch) noexcept : std::map<ExIoFd, Iomux>()
             , watch(watch), dirty(0) {
             memset(handles, 0, sizeof(handles));
         }
 #else // __linux__
         #if defined(IOMUX_PPOLL)
-        IomuxMap(ExWatch* watch) noexcept : std::map<ExOsFd, Iomux>()
+        IomuxMap(ExWatch* watch) noexcept : std::map<ExIoFd, Iomux>()
             , watch(watch), dirty(0), fds(nullptr), max_fds(0U) {
         }
         #else // !IOMUX_PPOLL
-        IomuxMap(ExWatch* watch) noexcept : std::map<ExOsFd, Iomux>()
+        IomuxMap(ExWatch* watch) noexcept : std::map<ExIoFd, Iomux>()
             , watch(watch), tm_fd(-1), ep_fd(-1), evrepo(nullptr), max_fds(0U) {
         }
     protected:
@@ -147,18 +147,18 @@ protected:
         void fini();
         void init(size_t max);
         // inherit void clear();
-        // inherit iterator find(ExOsFd mux_fd);
+        // inherit iterator find(ExIoFd mux_fd);
         #ifdef WIN32
         DWORD setup();
         #endif
         #if defined(IOMUX_PPOLL)
         nfds_t setup();
         #endif // IOMUX_PPOLL
-        const Iomux* search(ExOsFd mux_fd) const;
+        const Iomux* search(ExIoFd mux_fd) const;
         uint32 probe(const ExCallback& callback, void* cbinfo);
-        bool add(ExOsFd mux_fd, uint32 events, const ExNotify& notify);
-        bool mod(ExOsFd mux_fd, uint32 events, const ExNotify& notify);
-        bool del(ExOsFd mux_fd);
+        bool add(ExIoFd mux_fd, uint32 events, const ExNotify& notify);
+        bool mod(ExIoFd mux_fd, uint32 events, const ExNotify& notify);
+        bool del(ExIoFd mux_fd);
         int64 invoke(int64 waittick = 60000000L);
     };
 public:
@@ -177,7 +177,7 @@ public:
     ExHookProc      hookProcess;    // process
     ExHookProc      hookCleanup;    // cleanup
 public:
-    virtual ~ExWatch() noexcept {
+    ~ExWatch() noexcept override {
         fini();
     }
     explicit ExWatch(const char* name) noexcept : ExThread(name)
@@ -203,23 +203,23 @@ public:
     void* modalBlock(ExModalCtrl* const ctrl);
     void modalUnblock(ExModalCtrl* const ctrl, void* result = nullptr);
 public:
-    bool ioAdd(uint32 (*f)(void*, const epoll_event*), void* d, const ExOsFd mux_fd, const uint32 events = EPOLLIN | EPOLLERR) { // lambda
+    bool ioAdd(uint32 (*f)(void*, const epoll_event*), void* d, const ExIoFd mux_fd, const uint32 events = EPOLLIN | EPOLLERR) { // lambda
         return iomuxmap.add(mux_fd, events, ExNotify(f, d));
     }
-    bool ioMod(uint32 (*f)(void*, const epoll_event*), void* d, const ExOsFd mux_fd, const uint32 events = EPOLLIN | EPOLLERR) { // lambda
+    bool ioMod(uint32 (*f)(void*, const epoll_event*), void* d, const ExIoFd mux_fd, const uint32 events = EPOLLIN | EPOLLERR) { // lambda
         return iomuxmap.mod(mux_fd, events, ExNotify(f, d));
     }
     template <typename A, typename T>
-    bool ioAdd(A* d, uint32 (A::*f)(T*), const ExOsFd mux_fd, const uint32 events = EPOLLIN | EPOLLERR) {
+    bool ioAdd(A* d, uint32 (A::*f)(T*), const ExIoFd mux_fd, const uint32 events = EPOLLIN | EPOLLERR) {
         static_assert(std::is_base_of<epoll_event, T>::value, "T must be derived from epoll_event");
         return iomuxmap.add(mux_fd, events, ExNotify(d, f));
     }
     template <typename A, typename T>
-    bool ioMod(A* d, uint32 (A::*f)(T*), const ExOsFd mux_fd, const uint32 events = EPOLLIN | EPOLLERR) {
+    bool ioMod(A* d, uint32 (A::*f)(T*), const ExIoFd mux_fd, const uint32 events = EPOLLIN | EPOLLERR) {
         static_assert(std::is_base_of<epoll_event, T>::value, "T must be derived from epoll_event");
         return iomuxmap.mod(mux_fd, events, ExNotify(d, f));
     }
-    bool ioDel(const ExOsFd mux_fd) {
+    bool ioDel(const ExIoFd mux_fd) {
         return (getHalt() == 0U) ? iomuxmap.del(mux_fd) : false;
     }
 protected:

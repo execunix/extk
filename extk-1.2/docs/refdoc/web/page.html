@@ -1,0 +1,157 @@
+{% set overview = page.filename == 'index.html' %}
+{% set api = page.section == 'api' %}
+{% set board = 'https://api.execunix.net/board/' %}
+{% set navLabel = '문서 탐색' if ko else 'Documentation' %}
+{% set findLabel = ('클래스, 함수 검색' if ko else 'Find class or function') if api else ('앱, 항목 검색' if ko else 'Find app or topic') %}
+{% macro icon(name) -%}
+<svg class="icon" width="18" height="18" aria-hidden="true"><use href="#i-{{ name }}"/></svg>
+{%- endmacro %}
+{% macro pager(top) -%}
+  {% set label = ('상단 문서 이동' if ko else 'Document navigation above') if top else ('하단 문서 이동' if ko else 'Document navigation below') %}
+  <nav class="pager pager-{{ 'top' if top else 'bottom' }}" aria-label="{{ label }}">
+    {% if previous %}
+    <a rel="prev" href="{{ previous.filename }}" aria-label="{{ '이전 문서' if ko else 'Previous page' }} · {{ previous.title }}">{{ icon('back') }}<span>{% if previous.chapter and previous.group == page.group %}{{ previous.chapter }} · {{ previous.topic }}{% else %}{{ previous.title }}{% endif %}</span></a>
+    {% endif %}
+    {% if top %}
+    <a class="bottom" href="#page-end">{{ icon('up') }}{{ '맨 아래로' if ko else 'Bottom' }}</a>
+    {% else %}
+    <a class="top" href="#content">{{ icon('up') }}{{ '맨 위로' if ko else 'Top' }}</a>
+    {% endif %}
+    {% if following %}
+    <a class="next" rel="next" href="{{ following.filename }}" aria-label="{{ '다음 문서' if ko else 'Next page' }} · {{ following.title }}"><span>{% if following.chapter and following.group == page.group %}{{ following.chapter }} · {{ following.topic }}{% else %}{{ following.title }}{% endif %}</span>{{ icon('next') }}</a>
+    {% endif %}
+  </nav>
+{%- endmacro %}
+<!doctype html>
+<html lang="{{ page.lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ page.title }}{% if not overview %} · {{ titles[page.section] }}{% endif %} · EXTK.API</title>
+<link rel="stylesheet" href="../../assets/site.css?v={{ versions['site.css'] }}">
+<link rel="alternate" hreflang="{{ page.lang }}" href="{{ page.filename }}">
+<link rel="alternate" hreflang="{{ other.lang }}" href="{{ alternate }}">
+<script defer src="../../assets/site.js?v={{ versions['site.js'] }}"></script>
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+  <symbol id="i-find" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6C9 4 6 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1v14"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1"/></symbol>
+  <symbol id="i-tree" viewBox="0 0 24 24"><path d="M12 8v4M5 16v-4h14v4"/><rect x="9" y="2" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></symbol>
+</svg>
+<a href="#content" class="skip">{{ '본문 바로가기' if ko else 'Skip to content' }}</a>
+<header class="bar">
+  <div class="bar-in wrap">
+    <button class="menu" type="button" aria-label="{{ navLabel }}" aria-controls="side" aria-expanded="false">{{ icon('menu') }}</button>
+    <a class="brand" href="{{ board }}" aria-label="EXTK.API">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path d="M2 9 16 2l14 7-14 7Z" fill="#87baff"/><path d="m2 14 14 7 14-7M2 21l14 7 14-7" fill="none" stroke="#6596ff" stroke-width="3.6" stroke-linejoin="round"/></svg>
+      <span>EXTK<span>.API</span></span>
+    </a>
+    <nav class="tabs" aria-label="{{ '문서 종류' if ko else 'Manuals' }}">
+      {% for section, title in titles.items() %}
+      <a href="../{{ section }}/index.html"{% if section == page.section %} aria-current="true"{% endif %}>{{ icon('book' if section == 'api' else 'grid') }}{{ title }}</a>
+      {% endfor %}
+    </nav>
+    <div class="toolbar">
+      <a class="board" href="{{ board }}">{{ icon('back') }}{{ '게시판' if ko else 'Board' }}</a>
+      <nav class="lang" aria-label="{{ '언어' if ko else 'Language' }}">
+      {% for code, label in [('ko','한국어'), ('en','English')] %}
+        {% if code == page.lang %}<span aria-current="true" lang="{{ code }}">{{ label }}</span>
+        {% else %}<a lang="{{ code }}" hreflang="{{ code }}" href="{{ alternate }}">{{ label }}</a>
+        {% endif %}
+      {% endfor %}
+      </nav>
+    </div>
+  </div>
+</header>
+<div class="wrap layout">
+  <nav class="side" id="side" aria-label="{{ navLabel }}">
+    <div class="search" hidden>
+      <label>{{ icon('find') }}<input type="search" aria-label="{{ findLabel }}" placeholder="{{ findLabel }}" autocomplete="off" spellcheck="false"><kbd>/</kbd></label>
+    </div>
+    <div class="tree">
+      {% for group, entries in groups if entries %}
+      <section{% if group and not api %} class="app-group" aria-label="{{ group }}"{% endif %}>
+        {% if group and api %}<h2>{{ group }} <span>{{ entries|length }}</span></h2>{% endif %}
+        {% for item in entries %}
+        <div class="item{% if item.chapter %} chapter{% endif %}">
+          <a href="{{ item.filename }}"{% if page == item %} aria-current="page"{% endif %}{% if item.chapter %} aria-label="{{ item.title }}"{% endif %}>
+            {% if item.chapter %}
+            <span class="number">{{ item.chapter }}</span>
+            <span>{{ item.topic }}</span>
+            {% else %}
+            {% if not group or not api %}{{ icon(('book' if api else 'grid') if item.filename == 'index.html' else ('tree' if api else 'code')) }}
+            {% else %}<span class="class-icon" aria-hidden="true">{{ 'ƒ' if item.title == 'Global' else 'C' }}</span>{% endif %}
+            <span>{{ item.title }}</span>
+            {% endif %}
+          </a>
+          <div class="children"{% if page != item or overview %} hidden{% endif %}>
+          {% for tag, name, slug in item.headings[1:] if tag == 'h2' or not api %}
+            <a href="{{ item.filename }}#{{ slug }}">{{ name }}</a>
+          {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+      </section>
+      {% endfor %}
+      <p class="empty" role="status" hidden>{{ '일치하는 문서가 없습니다.' if ko else 'No matching pages.' }}</p>
+    </div>
+  </nav>
+  <button class="shade" aria-label="{{ '메뉴 닫기' if ko else 'Close menu' }}" hidden></button>
+  <main id="content" tabindex="-1">
+    <div class="trail">
+      <span{% if not overview %} class="version"{% endif %}>EXTK 1.2</span><span aria-hidden="true">/</span>
+      {% if overview %}{{ '문서' if ko else 'Documentation' }}
+      {% else %}<a href="index.html">{{ titles[page.section] }}</a>
+      {% if api and page.group %}<span aria-hidden="true">/</span>{{ page.group }}
+      {% elif page.chapter %}<span aria-hidden="true">/</span><a href="{{ page.group }}.html">{{ page.group }}</a>
+      {% endif %}{% endif %}
+      <details class="toc">
+        <summary>{{ icon('list') }}{{ '목차' if ko else 'Contents' }}</summary>
+        <nav>
+        {% for tag, name, slug in page.headings[1:] %}
+          <a class="level-{{ tag }}" href="#{{ slug }}">{{ name }}</a>
+        {% endfor %}
+        </nav>
+      </details>
+    </div>
+    {{ pager(true) }}
+    <article>
+    <h1 id="{{ page.headings[0][2] }}" data-alt="{{ other.headings[0][2] }}">{% if page.chapter %}<span class="chapter-label">{{ page.group }} {{ page.chapter }} <span>·</span></span> {% endif %}{{ page.topic }}</h1>
+    {% if overview %}
+      {% if api %}
+      <div class="jump">
+      {% for name, url in shortcuts %}<a href="{{ url }}">{{ icon(['list','grid','code'][loop.index0]) }}{{ name }}</a>{% endfor %}
+      </div>
+      {% else %}
+      <h2 id="{{ page.headings[1][2] }}" data-alt="{{ other.headings[1][2] }}" class="sr">App</h2>
+      <div class="cards">
+      {% for name, image, platform, desc, links in cards %}
+        <section>
+          <a class="cover" href="{{ name }}.html"><img alt="" src="img/{{ image }}"><h3>{{ name }}{{ icon('next') }}</h3></a>
+          <small>{{ platform|safe }}</small><p>{{ desc|safe }}</p><div>{{ links|safe }}</div>
+        </section>
+      {% endfor %}
+      </div>
+      {% endif %}
+    {% endif %}
+    {{ content|safe }}
+    </article>
+    {% if resources %}
+    <div class="related">{% for name, url in resources %}<a href="{{ url }}">{{ name }} ↗</a>{% endfor %}</div>
+    {% endif %}
+    <footer id="page-end" tabindex="-1">
+      {{ pager(false) }}
+    </footer>
+  </main>
+  <aside id="extk-ad-right" class="ad" aria-label="{{ '광고' if ko else 'Advertisement' }}"></aside>
+</div>
+</body>
+</html>

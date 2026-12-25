@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="506" viewBox="0 0 920 506" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">헤더 하나가 바뀌면 몇 개를 다시 컴파일할까요?</title>
+  <desc id="desc">X11 디버그 정적 코어에서 변경이 없을 때 0개, exwidget.h를 변경한 것으로 가정하면 11개, config.mk를 변경한 것으로 가정하면 전체 31개를 다시 컴파일합니다.</desc>
+  <defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+    <rect x="1" y="1" width="918" height="504" rx="15" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+    <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+    <text x="82" y="51" text-anchor="middle" font-size="14.4" font-weight="700" fill="#FFFFFF">07 · 02</text>
+    <text x="144" y="53" text-anchor="start" font-size="21.6" font-weight="700" fill="#172E48">헤더 하나가 바뀌면 몇 개를 다시 컴파일할까요?</text>
+    <path d="M38 88H882 M38 439H882" fill="none" stroke="#D6E2EB" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/>
+    <rect x="40" y="112" width="202" height="72" rx="9" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+    <text x="141.0" y="141.0" text-anchor="middle" font-size="16.8" font-weight="700" fill="#174998">C++ 컴파일</text>
+    <text x="141.0" y="167.0" text-anchor="middle" font-size="14.4" font-weight="400" fill="#172E48">-MMD · -MP · -MF</text>
+    <rect x="284" y="112" width="284" height="72" rx="9" fill="#F1ECFF" stroke="#B5A6EC" stroke-width="1.5"/>
+    <text x="426.0" y="141.0" text-anchor="middle" font-size="16.8" font-weight="700" fill="#573CA4">오브젝트별 .d 파일</text>
+    <text x="426.0" y="167.0" text-anchor="middle" font-size="14.4" font-weight="400" fill="#172E48">exwidget.o ← exwidget.h 등</text>
+    <rect x="610" y="112" width="270" height="72" rx="9" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+    <text x="745.0" y="141.0" text-anchor="middle" font-size="16.8" font-weight="700" fill="#006553">다음 make 실행</text>
+    <text x="745.0" y="167.0" text-anchor="middle" font-size="14.4" font-weight="400" fill="#172E48">변경된 선행 조건을 확인</text>
+    <path d="M244 148H280" fill="none" stroke="#647B92" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" marker-end="url(#arrow)"/>
+    <path d="M570 148H606" fill="none" stroke="#647B92" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" marker-end="url(#arrow)"/>
+    <text x="40" y="230" text-anchor="start" font-size="16.8" font-weight="700" fill="#172E48">다음 빌드의 컴파일 대상</text>
+    <text x="878" y="230" text-anchor="end" font-size="14.4" font-weight="400" fill="#445B72">libex2/target-ar  ·  X11 디버그  ·  x86-64</text>
+    <text x="40" y="278" text-anchor="start" font-size="16.8" font-weight="700" fill="#172E48">변경 없음</text>
+    <rect x="227" y="259" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="245" y="259" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="263" y="259" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="281" y="259" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="299" y="259" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="317" y="259" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="335" y="259" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="353" y="259" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="371" y="259" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="389" y="259" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="407" y="259" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="425" y="259" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="443" y="259" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="461" y="259" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="479" y="259" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="497" y="259" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="515" y="259" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="533" y="259" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="551" y="259" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="569" y="259" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="587" y="259" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="605" y="259" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="623" y="259" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="641" y="259" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="659" y="259" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="677" y="259" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="695" y="259" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="713" y="259" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="731" y="259" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="749" y="259" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="767" y="259" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <text x="877" y="278" text-anchor="end" font-size="16.8" font-weight="700" fill="#425C76">0 / 31</text>
+    <text x="40" y="338" text-anchor="start" font-size="16.8" font-weight="700" fill="#172E48">exwidget.h</text>
+    <rect x="227" y="319" width="14" height="26" rx="3" fill="#174998" stroke="none" stroke-width="1.5"/>
+    <rect x="245" y="319" width="14" height="26" rx="3" fill="#174998" stroke="none" stroke-width="1.5"/>
+    <rect x="263" y="319" width="14" height="26" rx="3" fill="#174998" stroke="none" stroke-width="1.5"/>
+    <rect x="281" y="319" width="14" height="26" rx="3" fill="#174998" stroke="none" stroke-width="1.5"/>
+    <rect x="299" y="319" width="14" height="26" rx="3" fill="#174998" stroke="none" stroke-width="1.5"/>
+    <rect x="317" y="319" width="14" height="26" rx="3" fill="#174998" stroke="none" stroke-width="1.5"/>
+    <rect x="335" y="319" width="14" height="26" rx="3" fill="#174998" stroke="none" stroke-width="1.5"/>
+    <rect x="353" y="319" width="14" height="26" rx="3" fill="#174998" stroke="none" stroke-width="1.5"/>
+    <rect x="371" y="319" width="14" height="26" rx="3" fill="#174998" stroke="none" stroke-width="1.5"/>
+    <rect x="389" y="319" width="14" height="26" rx="3" fill="#174998" stroke="none" stroke-width="1.5"/>
+    <rect x="407" y="319" width="14" height="26" rx="3" fill="#174998" stroke="none" stroke-width="1.5"/>
+    <rect x="425" y="319" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="443" y="319" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="461" y="319" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="479" y="319" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="497" y="319" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="515" y="319" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="533" y="319" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="551" y="319" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="569" y="319" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="587" y="319" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="605" y="319" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="623" y="319" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="641" y="319" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="659" y="319" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="677" y="319" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="695" y="319" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="713" y="319" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="731" y="319" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="749" y="319" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <rect x="767" y="319" width="14" height="26" rx="3" fill="#E3EBF2" stroke="none" stroke-width="1.5"/>
+    <text x="877" y="338" text-anchor="end" font-size="16.8" font-weight="700" fill="#174998">11 / 31</text>
+    <text x="40" y="398" text-anchor="start" font-size="16.8" font-weight="700" fill="#172E48">mkcore/config.mk</text>
+    <rect x="227" y="379" width="14" height="26" rx="3" fill="#006553" stroke="none" stroke-width="1.5"/>
+    <rect x="245" y="379" width="14" height="26" rx="3" fill="#006553" stroke="none" stroke-width="1.5"/>
+    <rect x="263" y="379" width="14" height="26" rx="3" fill="#006553" stroke="none" stroke-width="1.5"/>
+    <rect x="281" y="379" width="14" height="26" rx="3" fill="#006553" stroke="none" stroke-width="1.5"/>
+    <rect x="299" y="379" width="14" height="26" rx="3" fill="#006553" stroke="none" stroke-width="1.5"/>
+    <rect x="317" y="379" width="14" height="26" rx="3" fill="#006553" stroke="none" stroke-width="1.5"/>
+    <rect x="335" y="379" width="14" height="26" rx="3" fill="#006553" stroke="none" stroke-width="1.5"/>
+    <rect x="353" y="379" width="14" height="26" rx="3" fill="#006553" stroke="none" stroke-width="1.5"/>
+    <rect x="371" y="379" width="14" height="26" rx="3" fill="#006553" stroke="none" stroke-width="1.5"/>
+    <rect x="389" y="379" width="14" height="26" rx="3" fill="#006553" stroke="none" stroke-width="1.5"/>
+    <rect x="407" y="379" width="14" height="26" rx="3" fill="#006553" stroke="none" stroke-width="1.5"/>
+    <rect x="425" y="379" width="14" height="26" rx="3" fill="#006553" stroke="none" stroke-width="1.5"/>
+    <rect x="443" y="379" width="14" height="26" rx="3" fill="#006553" stroke="none" stroke-width="1.5"/>
+    <rect x="461" y="379" width="14" height="26" rx="3" fill="#006553" stroke="none" stroke-width="1.5"/>
+    <rect x="479" y="379" width="14" height="26" rx="3" fill="#006553" stroke="none" stroke-width="1.5"/>
+    <rect x="497" y="379" width="14" height="26" rx="3" fill="#006553" stroke="none" stroke-width="1.5"/>
+    <rect x="515" y="379" width="14" height="26" rx="3" fill="#006553" stroke="none" stroke-width="1.5"/>
+    <rect x="533" y="379" width="14" height="26" rx="3" fill="#006553" stroke="none" stroke-width="1.5"/>
+    <rect x="551" y="379" width="14" height="26" rx="3" fill="#006553" stroke="none" stroke-width="1.5"/>
+    <rect x="569" y="379" width="14" height="26" rx="3" fill="#006553" stroke="none" stroke-width="1.5"/>
+    <rect x="587" y="379" width="14" height="26" rx="3" fill="#006553" stroke="none" stroke-width="1.5"/>
+    <rect x="605" y="379" width="14" height="26" rx="3" fill="#006553" stroke="none" stroke-width="1.5"/>
+    <rect x="623" y="379" width="14" height="26" rx="3" fill="#006553" stroke="none" stroke-width="1.5"/>
+    <rect x="641" y="379" width="14" height="26" rx="3" fill="#006553" stroke="none" stroke-width="1.5"/>
+    <rect x="659" y="379" width="14" height="26" rx="3" fill="#006553" stroke="none" stroke-width="1.5"/>
+    <rect x="677" y="379" width="14" height="26" rx="3" fill="#006553" stroke="none" stroke-width="1.5"/>
+    <rect x="695" y="379" width="14" height="26" rx="3" fill="#006553" stroke="none" stroke-width="1.5"/>
+    <rect x="713" y="379" width="14" height="26" rx="3" fill="#006553" stroke="none" stroke-width="1.5"/>
+    <rect x="731" y="379" width="14" height="26" rx="3" fill="#006553" stroke="none" stroke-width="1.5"/>
+    <rect x="749" y="379" width="14" height="26" rx="3" fill="#006553" stroke="none" stroke-width="1.5"/>
+    <rect x="767" y="379" width="14" height="26" rx="3" fill="#006553" stroke="none" stroke-width="1.5"/>
+    <text x="877" y="398" text-anchor="end" font-size="16.8" font-weight="700" fill="#006553">31 / 31</text>
+    <text x="460" y="479" text-anchor="middle" font-size="15.2" font-weight="400" fill="#445B72">2026년 12월 21일에 make -n과 -W로 확인한 빌드 계획입니다. 색칠한 한 칸은 C++ 소스 한 개입니다.</text>
+  </g>
+</svg>

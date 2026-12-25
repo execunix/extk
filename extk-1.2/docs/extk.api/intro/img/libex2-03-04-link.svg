@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="479" viewBox="0 0 920 479" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">패널이 먼저 사라지면 버튼의 연결은 어떻게 될까요?</title>
+  <desc id="desc">버튼이 패널의 수명에 맞춰 리스너를 등록합니다. 패널 파괴 후에도 버튼은 있지만 등록이 해제되어 두 번째 호출은 전달되지 않습니다.</desc>
+  <defs><marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="1" y="1" width="918" height="477" rx="15" fill="#fff" stroke="#D2E0EC" stroke-width="2"/>
+  <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+  <text x="82" y="51.04" font-size="14.4" font-weight="700" fill="white" text-anchor="middle">03 · 04</text>
+  <text x="144" y="52.56" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">패널이 먼저 사라지면 버튼의 연결은 어떻게 될까요?</text>
+  <polyline points="38,88 882,88" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="40" y="118" width="200" height="72" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="140" y="146.88" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">button</text>
+  <text x="140" y="173.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">첫 번째 호출</text>
+  <polyline points="240,154 312,154" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="314" y="118" width="292" height="72" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="460" y="146.88" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">리스너 연결</text>
+  <text x="460" y="173.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">link.linked() == true</text>
+  <rect x="680" y="118" width="200" height="72" rx="10" fill="#F2EDFF" stroke="#B4A0DE" stroke-width="1.5"/>
+  <text x="780" y="146.88" font-size="16.8" font-weight="700" fill="#5D369B" text-anchor="middle">Panel::onButton()</text>
+  <text x="780" y="173.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">count  0 → 1</text>
+  <polyline points="606,154 678,154" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="40" y="318" width="200" height="72" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="140" y="346.88" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">button</text>
+  <text x="140" y="373.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">두 번째 호출</text>
+  <polyline points="240,354 312,354" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="314" y="318" width="292" height="72" rx="10" fill="#FFEEF0" stroke="#E2A1AA" stroke-width="1.5"/>
+  <text x="460" y="346.88" font-size="16.8" font-weight="700" fill="#9E2F38" text-anchor="middle">리스너 해제</text>
+  <text x="460" y="373.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">link.linked() == false</text>
+  <rect x="680" y="318" width="200" height="72" rx="10" fill="#F1F5F9" stroke="#B3C4D6" stroke-width="1.5"/>
+  <text x="780" y="346.88" font-size="16.8" font-weight="700" fill="#334D65" text-anchor="middle">호출 생략</text>
+  <text x="780" y="373.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">count  1 유지</text>
+  <polyline points="606,354 638,354" fill="none" stroke="#9E2F38" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 6"/>
+  <polyline points="643,342 643,366" fill="none" stroke="#9E2F38" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="780,190 780,253 608,253" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="314" y="222" width="292" height="62" rx="10" fill="#FFF1DA" stroke="#EDB56F" stroke-width="1.5"/>
+  <text x="460" y="245.88" font-size="16.8" font-weight="700" fill="#904207" text-anchor="middle">panel.destroy()</text>
+  <text x="460" y="272.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">수명 토큰 무효화</text>
+  <polyline points="460,284 460,316" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <polyline points="140,190 140,316" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)" stroke-dasharray="5 6"/>
+  <text x="157" y="258.04" font-size="14.4" font-weight="700" fill="#334D65" text-anchor="start">버튼은 유지</text>
+  <polyline points="38,413 882,413" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="460" y="448.32" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">ExLink를 복사하면 같은 등록을 가리킵니다. 연결 하나만 끊으려면 그 핸들에서 unlink()를 호출합니다.</text>
+  </g>
+</svg>

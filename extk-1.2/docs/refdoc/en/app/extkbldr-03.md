@@ -1,0 +1,65 @@
+# extkbldr 03 · Property validation and undo
+
+[extkbldr](extkbldr.md) · [App index](README.md) · [한국어](../../ko/app/extkbldr-03.md)
+
+## Overview
+
+Change the Apply button’s caption and then try an ID already used on the screen. The caption remains visible and the duplicate ID is rejected. See which value a single undo restores.
+
+**Key points**
+
+- Property input is collected in `applyAttr()` as a name and a string value, and `UiEditor::setAttr()` or `setAttrs()` validates it.
+- The XML before a change is kept, and the change enters the undo list only if the whole new document loads as an `EtModel`, so a rejected change uses no undo step.
+- Saving detects external changes against the last saved state and the original bytes on disk.
+
+## Compare an accepted edit with a rejected edit
+
+Run this from `extk-1.2/` on X11. You can finish the exercise without saving the sample.
+
+```sh
+bin=./out/dbg/extkbldr_x11_x64_a.bin
+"$bin" edit extkbldr/ui/demo.xml --select btnApply --tab props
+```
+
+1. Set `text` to `Apply` in the inspector and press `Enter`. The caption changes.
+2. Enter `btnReset`, the neighboring button’s name, as the `id` and commit it. Check the duplicate diagnostic in the status bar. The original `btnApply` ID and the new `Apply` caption both remain.
+3. Select the button again on the canvas and press `Ctrl+Z`. The caption returns to **적용**. Press `Ctrl+Y` to restore `Apply`. The rejected ID change consumes no undo step.
+
+## Follow a property row into the XML
+
+[EditorView::applyAttr()](../../../../extkbldr/src/editwin.cpp) receives a name and a string value from sources such as a field’s `onCommit` or a switch’s `Change`. It rejects edits in test mode. If a widget is the source of a project link, remove the link on the Callbacks tab before changing its ID or adding an `onClick` handler.
+
+A single selection goes to [UiEditor::setAttr()](../../../../extkbldr/src/editor.cpp). A multiple selection goes to `setAttrs()`. Follow these checks for a single widget.
+
+| Input | Check | What a failure means |
+| --- | --- | --- |
+| Node and class | `node()` and `classOf()` locate the target. An unchanged value returns immediately. | Select the widget again if its path is invalid. |
+| Event | `etEventFromAttr()` classifies it, then `hasEvent()` and `etIsIdentifier()` check support and syntax. | A hyphen in a handler name such as `apply-clicked` is invalid. |
+| Property | `findProp()` looks up its definition and `etParseValue()` checks the type. | The required root `w` and `h` cannot be cleared. |
+| ID | Check identifier syntax and search the document’s list of IDs. | Even children of different parents need unique IDs in one document. |
+
+An empty value removes an optional attribute so its default applies. On failure the view sets `needPanels` to show the document value again on the next frame.
+
+## Restore an entire document
+
+The editor captures `before = toXml()` immediately before mutating an attribute. If `commitOrRevert()` can read the entire new document as an `EtModel`, it pushes `before` onto `undoStack` and clears `redoStack`. Above 200 entries it drops the oldest one. If validation fails, it reports the first error and calls `restore(before)` to recover the tree.
+
+`undo()` puts the current XML on the redo stack and restores the previous XML. `redo()` reverses the roles of the stacks. For a project, `cmdUndo()` also checks project links against the restored screen. If the change would break a link, it reapplies the edit and reports why.
+
+## Distinguish a save conflict from a validation error
+
+[UiEditor::save()](../../../../extkbldr/src/editor.cpp) uses two baselines. `savedXml` is the editor’s serialization of the last saved state, used for detecting edits. `originalXml` holds the original bytes read from disk. When saving an existing standalone screen back to the same file, an external change or deletion stops the write. Use `Ctrl+Shift+S` to preserve the work under a different name.
+
+This [duplicate ID fixture](../../../../extkbldr/test/bad/duplicate_id.xml) fails even without external changes. The checker reports the second `a` at line 4 and exits with status 1.
+
+```sh
+./out/dbg/extkbldr_x11_x64_a.bin check extkbldr/test/bad/duplicate_id.xml
+```
+
+## Wrapping up
+
+Changes are accepted only after the whole document passes validation, so the XML stays loadable throughout editing. Detecting external changes on save also protects your work when other tools edit the same file.
+
+The next article covers text editing and Korean search. Thank you for reading.
+
+[Previous · 02](extkbldr-02.md) · [App contents](extkbldr.md) · [Next · 04](extkbldr-04.md)

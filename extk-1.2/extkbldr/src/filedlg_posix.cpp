@@ -1,0 +1,322 @@
+/*
+ * Copyright (C) 2007 C.H Park <execunix@gmail.com>
+ * SPDX-License-Identifier:     GPL-2.0+
+ */
+
+#include "filedlg.h"
+
+#ifndef WIN32
+
+#include "workfiles.h"
+#include "worklist.h"
+
+#include <algorithm>
+#include <chrono>
+#include <filesystem>
+#include <utility>
+
+namespace {
+
+namespace fs = std::filesystem;
+using Clock = std::chrono::steady_clock;
+
+using namespace EditorStyle;
+
+template <typename T>
+T* control(EtPanel* panel, const char* id) {
+    auto* widget = chrome(T::create(panel));
+    widget->setId(id);
+    widget->setFg(cText);
+    widget->setRadius(2);
+    return widget;
+}
+
+} // namespace
+
+struct FileDialog::Impl {
+    EtDialog* layer = nullptr;
+    EtPanel* panel = nullptr;
+    EtLabel* title = nullptr;
+    EtXmlButton* up = nullptr;
+    EtTextField* location = nullptr;
+    WorkList* files = nullptr;
+    EtLabel* caption = nullptr;
+    EtTextField* name = nullptr;
+    EtLabel* message = nullptr;
+    EtXmlButton* submit = nullptr;
+    EtXmlButton* cancel = nullptr;
+
+    std::vector<WorkEntry> entries;
+    std::string directory;
+    std::string extension;
+    std::string overwrite;
+    std::string chosen;
+    Clock::time_point lastClick;
+    bool saving = false;
+    int32 fontOffset = 0;
+    Done done;
+
+    void build(ExWindow* window);
+    void layout(int32 w, int32 h);
+    void notify(const std::string& text, bool error = false);
+    void browse(const std::string& path);
+    void select(int32 index);
+    void submitName();
+    void choose(std::string path);
+    void complete(bool accepted);
+};
+
+void FileDialog::Impl::build(ExWindow* window) {
+    layer = EtDialog::createBackdrop(window, 0x88000000U);
+    panel = EtPanel::create(layer);
+    panel->setBg(cPanel);
+    panel->setBorderWidth(1);
+    panel->setBorderColor(0xFF555555U);
+    title = control<EtLabel>(panel, "fileTitle");
+    title->setText(saving ? "다른 이름으로 저장" : "파일 열기");
+    title->setFontSize(16);
+    title->setFg(0xFFFFFFFFU);
+    up = control<EtXmlButton>(panel, "fileUp");
+    up->setBg(cButton);
+    up->setText("상위 폴더");
+    up->on(EtEvent::Click, [this](EtWidget&, int32) { browse(etDirName(directory)); });
+    location = control<EtTextField>(panel, "fileLocation");
+    location->setBg(cField);
+    files = control<WorkList>(panel, "fileList");
+    files->setBg(cDesign);
+    files->setItemHeight(26);
+    files->on(EtEvent::Change, [this](EtWidget&, int32 index) { select(index); });
+    files->on(EtEvent::Click, [this](EtWidget&, int32 index) {
+        if (index < 0 || static_cast<size_t>(index) >= entries.size()) return;
+        const auto& entry = entries[static_cast<size_t>(index)];
+        if (entry.directory) {
+            browse(entry.path);
+            return;
+        }
+        const auto now = Clock::now();
+        const bool activate = now - lastClick < std::chrono::milliseconds(450);
+        select(index);
+        lastClick = now;
+        if (activate) choose(entry.path);
+    });
+    caption = control<EtLabel>(panel, "fileCaption");
+    caption->setText("파일 이름");
+    name = control<EtTextField>(panel, "fileName");
+    name->setBg(cField);
+    name->setPlaceholder("이름 또는 전체 경로");
+    message = control<EtLabel>(panel, "fileMessage");
+    message->setFontSize(12);
+    submit = control<EtXmlButton>(panel, "fileSubmit");
+    submit->setBg(cAccent);
+    submit->setFg(0xFFFFFFFFU);
+    submit->on(EtEvent::Click, [this](EtWidget&, int32) { submitName(); });
+    cancel = control<EtXmlButton>(panel, "fileCancel");
+    cancel->setText("취소");
+    cancel->setBg(cButton);
+    cancel->on(EtEvent::Click, [this](EtWidget&, int32) { layer->reject(); });
+    shiftFonts(panel, fontOffset);
+    layout(window->area.w, window->area.h);
+}
+
+void FileDialog::Impl::layout(int32 w, int32 h) {
+    layer->setArea(ExRect(0, 0, w, h));
+    const int32 pw = std::min(680, std::max(220, w - 24));
+    const int32 ph = std::min(500, std::max(216, h - 24));
+    panel->setGeometry((w - pw) / 2, (h - ph) / 2, pw, ph);
+    title->setGeometry(12, 6, pw - 24, 32);
+    up->setGeometry(16, 44, 80, 28);
+    location->setGeometry(104, 44, pw - 120, 28);
+    files->setGeometry(16, 82, pw - 32, ph - 186);
+    caption->setGeometry(12, ph - 94, 74, 28);
+    name->setGeometry(88, ph - 94, pw - 104, 28);
+    message->setGeometry(12, ph - 62, pw - 24, 18);
+    submit->setGeometry(pw - 208, ph - 40, 92, 28);
+    cancel->setGeometry(pw - 108, ph - 40, 92, 28);
+}
+
+void FileDialog::Impl::notify(const std::string& text, bool error) {
+    overwrite.clear();
+    submit->setText(saving ? "저장" : "열기");
+    message->setText(text);
+    message->setFg(error ? cError : cDim);
+}
+
+void FileDialog::Impl::browse(const std::string& path) {
+    const std::string target = etAbsolutePath(path);
+    std::vector<WorkEntry> next;
+    std::string error;
+    if (!listWorkFiles(target, next, error)) {
+        notify(error, true);
+        return;
+    }
+    directory = target;
+    entries = std::move(next);
+    lastClick = {};
+    files->populateFiles(entries);
+    location->setValue(directory);
+    location->setPlaceholder(directory);
+    up->setEnabled(directory != "/");
+    if (!saving) name->setValue("");
+    if (!error.empty()) notify(error, true);
+    else notify(entries.empty() ? "빈 폴더입니다." : "Ctrl+L  경로 입력     Alt+↑  상위 폴더");
+}
+
+void FileDialog::Impl::select(int32 index) {
+    if (index < 0 || static_cast<size_t>(index) >= entries.size()) return;
+    const auto& entry = entries[static_cast<size_t>(index)];
+    lastClick = {};
+    if (!entry.directory) name->setValue(entry.name);
+    else if (!saving) name->setValue("");
+    notify(entry.directory ? "Enter 키로 폴더를 엽니다." : "");
+}
+
+void FileDialog::Impl::submitName() {
+    if (!location->getText().empty() && location->getText() != directory) {
+        choose(location->getText());
+    } else if (name->getText().empty() && files->getSelected() >= 0) {
+        choose(entries[static_cast<size_t>(files->getSelected())].path);
+    } else {
+        choose(name->getText());
+    }
+}
+
+void FileDialog::Impl::choose(std::string path) {
+    if (path.empty() || !isWorkText(path)) {
+        notify("파일 이름을 입력하거나 항목을 선택하세요.", true);
+        return;
+    }
+    path = etJoinPath(directory, path);
+    std::error_code ec;
+    if (fs::is_directory(path, ec)) {
+        browse(path);
+        return;
+    }
+    if (saving && !extension.empty() && etBaseName(path).find('.') == std::string::npos) {
+        path += "." + extension;
+    }
+    const auto type = fs::status(path, ec);
+    if (type.type() == fs::file_type::not_found) {
+        if (!saving) {
+            notify("파일을 찾을 수 없습니다.", true);
+            return;
+        }
+        if (!fs::is_directory(etDirName(path), ec) || fs::is_symlink(fs::symlink_status(path, ec))) {
+            notify("저장 경로를 확인하세요.", true);
+            return;
+        }
+    } else if (!fs::is_regular_file(type)) {
+        notify("일반 파일을 선택하세요.", true);
+        return;
+    } else if (saving && overwrite != path) {
+        notify("같은 이름의 파일이 있습니다. 덮어쓰려면 한 번 더 확인하세요.", true);
+        overwrite = path;
+        submit->setText("덮어쓰기");
+        return;
+    }
+    chosen = path;
+    layer->accept();
+}
+
+void FileDialog::Impl::complete(bool accepted) {
+    auto* dialog = std::exchange(layer, nullptr);
+    auto callback = std::move(done);
+    const std::string path = std::exchange(chosen, {});
+    entries.clear();
+    if (dialog->getFlags(Ex_Destroyed)) return; // the host is closing
+    dialog->destroy();
+    // A completion may reopen the dialog or destroy the editor.
+    if (callback) callback(accepted && !path.empty(), path);
+}
+
+FileDialog::FileDialog(EtHost& h) : host(h), impl(std::make_unique<Impl>()) {}
+
+FileDialog::~FileDialog() {
+    cancel();
+}
+
+bool FileDialog::available() const {
+    return host.window() != nullptr;
+}
+
+bool FileDialog::isOpen() const noexcept {
+    return impl->layer != nullptr;
+}
+
+void FileDialog::setFontOffset(int32 offset) {
+    if (isOpen()) shiftFonts(impl->panel, offset - impl->fontOffset);
+    impl->fontOffset = offset;
+}
+
+void FileDialog::cancel() {
+    if (!isOpen()) return;
+    impl->done = {};
+    impl->layer->setVisible(false);
+}
+
+bool FileDialog::start(bool save, const std::string& initial, Done done, const std::string& defaultExtension) {
+    if (!available() || isOpen() || !isWorkText(initial)) return false;
+    impl->saving = save;
+    impl->extension = defaultExtension;
+    impl->build(host.window());
+    std::error_code ec;
+    const bool dir = fs::is_directory(initial, ec);
+    // Keep the requested parent even if it cannot be listed. A failed lookup
+    // must never redirect a save to a file in the working directory.
+    impl->directory = etJoinPath(etCurrentDir(), dir ? initial : etDirName(initial));
+    impl->location->setValue(impl->directory);
+    impl->browse(impl->directory);
+    impl->name->setValue(dir ? "" : etBaseName(initial));
+    impl->done = std::move(done);
+    if (impl->layer->open(impl->name, [this](bool accepted) { impl->complete(accepted); })) return true;
+    impl->done = {};
+    impl->complete(false);
+    return false;
+}
+
+bool FileDialog::key(const EtKey& k) {
+    if (!isOpen() || !impl->layer->isActive()) return false;
+    auto* win = host.window();
+    auto* focus = win->getFocused();
+    if (!impl->overwrite.empty() &&
+        (k.code == EtKeyCode::Char || k.code == EtKeyCode::BackSpace || k.code == EtKeyCode::Delete)) {
+        impl->notify("");
+    }
+    if (k.code == EtKeyCode::Escape) {
+        impl->layer->reject();
+    } else if (k.code == EtKeyCode::Up && (k.mods & EtModAlt)) {
+        impl->browse(etDirName(impl->directory));
+    } else if (k.code == EtKeyCode::Char && (k.mods & EtModCtrl) && k.ch == U'l') {
+        impl->location->setValue("");
+        win->giveFocus(impl->location);
+    } else if (k.code == EtKeyCode::Char && (k.mods & EtModCtrl) && k.ch == U'u' &&
+               (focus == impl->location || focus == impl->name)) {
+        static_cast<EtTextField*>(focus)->setValue("");
+    } else if (k.code == EtKeyCode::Return) {
+        if (focus == impl->location) impl->choose(impl->location->getText());
+        else if (focus == impl->name) impl->submitName();
+        else if (focus == impl->files && impl->files->getSelected() >= 0) {
+            impl->choose(impl->entries[static_cast<size_t>(impl->files->getSelected())].path);
+        } else return false;
+    } else if (k.code == EtKeyCode::Down && (focus == impl->name || focus == impl->location)) {
+        win->giveFocus(impl->files);
+        return false; // let EtHost deliver the same Down key to the list
+    } else {
+        return false;
+    }
+    return true;
+}
+
+bool FileDialog::button(int b, int32 x, int32 y) {
+    if (!isOpen() || !impl->layer->isActive() || (b != 4 && b != 5)) return false;
+    if (impl->files->getRect().contain(x, y)) {
+        const int32 rows = b == 4 ? -3 : 3;
+        impl->files->scrollTo(impl->files->getScroll() + impl->files->getItemHeight() * rows);
+    }
+    return true;
+}
+
+void FileDialog::resize(int32 w, int32 h) {
+    if (isOpen()) impl->layout(w, h);
+}
+
+#endif // !WIN32

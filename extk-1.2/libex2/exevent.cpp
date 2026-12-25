@@ -6,6 +6,8 @@
 #include "exevent.h"
 #ifdef __linux__
 #include <sys/eventfd.h>
+#include <poll.h>
+#include <errno.h>
 #endif // __linux__
 
 #ifdef WIN32
@@ -18,27 +20,36 @@ void ExEvent::fini() noexcept {
 
 bool ExEvent::init() noexcept {
     exassert(hev == nullptr);
+    u64 = 0UL;
     hev = CreateEvent(nullptr, TRUE, FALSE, nullptr); // manual reset, non-signaled
     exassert(hev != nullptr);
     return (hev != nullptr);
 }
 
-bool ExEvent::getEvent(uint64* u64) const {
-    if (u64 != nullptr) {
-        *u64 = this->u64;
-    }
+bool ExEvent::getEvent(uint64* value) const {
+    // Consume the count and reset the manual event as one operation. A
+    // concurrent producer must either be counted here or leave the event set.
+    const std::lock_guard<std::mutex> guard(counterMutex);
     exassert(hev != nullptr);
-    BOOL r = ResetEvent(hev);
+    const BOOL r = ResetEvent(hev);
     exassert(r != FALSE);
-    this->u64 = 0UL; // reset
+    if (r != FALSE) {
+        if (value) {
+            *value = u64;
+        }
+        u64 = 0UL;
+    }
     return (r != FALSE);
 }
 
-bool ExEvent::setEvent(uint64 u64) const {
-    this->u64 += u64;
+bool ExEvent::setEvent(uint64 value) const {
+    const std::lock_guard<std::mutex> guard(counterMutex);
     exassert(hev != nullptr);
-    BOOL r = SetEvent(hev);
+    const BOOL r = SetEvent(hev);
     exassert(r != FALSE);
+    if (r != FALSE) {
+        u64 += value;
+    }
     return (r != FALSE);
 }
 
@@ -62,29 +73,35 @@ bool ExEvent::init() noexcept {
     return (efd != -1);
 }
 
-bool ExEvent::getEvent(uint64* u64) const {
-    ssize_t r = 0;
-    if (u64 == nullptr) {
-        u64 = &this->u64;
-    }
+bool ExEvent::getEvent(uint64* value) const {
     exassert(efd != -1);
-    r = read(efd, u64, sizeof(uint64));
-    exassert(r == ssizeof(*u64));
-    this->u64 = 0UL; // reset
-    return (r == ssizeof(*u64));
+    uint64 counter;
+    ssize_t result;
+    do {
+        result = read(efd, &counter, sizeof(counter));
+    } while (result < 0 && errno == EINTR);
+    if (result != ssizeof(counter)) {
+        return false;
+    }
+    if (value) {
+        *value = counter;
+    }
+    return true;
 }
 
-bool ExEvent::setEvent(uint64 u64) const {
-    ssize_t r = 0;
-    this->u64 += u64;
+bool ExEvent::setEvent(uint64 value) const {
+    // eventfd already maintains the counter atomically across producers.
     exassert(efd != -1);
-    r = write(efd, &u64, sizeof(uint64));
-    exassert(r == ssizeof(u64));
-    return (r == ssizeof(u64));
+    ssize_t result;
+    do {
+        result = write(efd, &value, sizeof(value));
+    } while (result < 0 && errno == EINTR);
+    return result == ssizeof(value);
 }
 
 bool ExEvent::isSignaled() const {
-    return (this->u64 != 0UL); // tbd - check eventfd state
+    pollfd fd{efd, POLLIN, 0};
+    return poll(&fd, 1, 0) > 0 && (fd.revents & POLLIN);
 }
 #endif // __linux__
 

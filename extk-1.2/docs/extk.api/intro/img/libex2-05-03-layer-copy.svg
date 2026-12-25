@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="463" viewBox="0 0 920 463" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">자체 캔버스에서 그릴 부분과 부모에 복사할 부분</title>
+  <desc id="desc">자체 캔버스에서 불투명 자식은 패널의 배경을 가립니다. 부모에 복사할 때는 자식을 포함하되 앞 형제가 가린 부분을 뺍니다.</desc>
+  <defs><marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="1" y="1" width="918" height="461" rx="15" fill="#fff" stroke="#D2E0EC" stroke-width="2"/>
+  <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+  <text x="82" y="51.04" font-size="14.4" font-weight="700" fill="white" text-anchor="middle">05 · 03</text>
+  <text x="144" y="52.56" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">자체 캔버스에서 그릴 부분과 부모에 복사할 부분</text>
+  <polyline points="38,88 882,88" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="234" y="135.88" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">① 레이어 안에서 그리기</text>
+  <rect x="48" y="163" width="372" height="151" rx="2" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <rect x="78" y="199" width="124" height="80" rx="5" fill="#FFF1DA" stroke="#EDB56F" stroke-width="1.5"/>
+  <text x="140" y="244.32" font-size="15.2" font-weight="700" fill="#904207" text-anchor="middle">불투명 자식</text>
+  <text x="234" y="346.32" font-size="15.2" font-weight="700" fill="#174998" text-anchor="middle">패널 배경의 visualRgn</text>
+  <text x="314" y="244.32" font-size="15.2" font-weight="700" fill="#174998" text-anchor="middle">패널 배경</text>
+  <text x="234" y="371.04" font-size="14.4" font-weight="400" fill="#445B72" text-anchor="middle">자식이 가린 자리는 배경을 그리지 않습니다.</text>
+  <text x="686" y="135.88" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">② 부모 캔버스에 합성하기</text>
+  <rect x="500" y="163" width="372" height="151" rx="2" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <rect x="530" y="199" width="124" height="80" rx="5" fill="#FFF1DA" stroke="#EDB56F" stroke-width="1.5"/>
+  <text x="592" y="244.32" font-size="15.2" font-weight="700" fill="#904207" text-anchor="middle">불투명 자식</text>
+  <text x="686" y="346.32" font-size="15.2" font-weight="700" fill="#006553" text-anchor="middle">레이어의 copyRgn</text>
+  <rect x="740" y="148" width="138" height="172" rx="4" fill="#F2ECFF" stroke="#BBA3E5" stroke-width="1.5"/>
+  <text x="809" y="231.32" font-size="15.2" font-weight="700" fill="#5D369B" text-anchor="middle">불투명한</text>
+  <text x="809" y="255.32" font-size="15.2" font-weight="700" fill="#5D369B" text-anchor="middle">앞 형제</text>
+  <text x="686" y="371.04" font-size="14.4" font-weight="400" fill="#445B72" text-anchor="middle">앞 형제가 가린 자리는 복사하지 않습니다.</text>
+  <polyline points="429,238 490,238" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <polyline points="38,395 882,395" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="460" y="432.32" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">자식까지 합성한 결과를 부모에 옮길 때는 copyRgn과 부모의 update가 겹치는 부분을 사용합니다.</text>
+  </g>
+</svg>

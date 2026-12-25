@@ -1,95 +1,118 @@
 {
+	/*
+	 * Press F5 and pick the program. mkcore/deploy.sh copies it to
+	 * EXTK.DEPLOY_DIR and starts gdbserver on EXTK.GDB_PORT, so several
+	 * VS Code windows can debug at once when each uses its own port.
+	 */
 	"version": "0.2.0",
+	"inputs": [
+		{
+			"id": "programX86",
+			"type": "pickString",
+			"description": "Program to debug (x86-64, out/dbg/)",
+			"options": [
+				"appdemo_x11_x64_a.bin",
+				"appdemo2_x11_x64_a.bin",
+				"appdemo2_x11_x64.bin",
+				"apptetris_x11_x64_a.bin",
+				"extkbldr_x11_x64_a.bin"
+			],
+			"default": "appdemo_x11_x64_a.bin"
+		},
+		{
+			"id": "programArm",
+			"type": "pickString",
+			"description": "Program to debug (AArch64, out/dbg/)",
+			"options": [
+				"appdemo_x11_a64_a.bin",
+				"appdemo_fb0_a64_a.bin",
+				"appdemo2_fb0_a64_a.bin"
+			],
+			"default": "appdemo_x11_a64_a.bin"
+		}
+	],
 	"configurations": [
 		{
-			"name": "ARM Remote GDB Debug",
+			"name": "X86 Local GDB Debug",
 			"type": "cppdbg",
 			"request": "launch",
-			"program": "out/${config:EXTK.PROGRAM}",
-			"args": [],
-			"stopAtEntry": false,
+			"program": "${workspaceFolder}/out/dbg/${input:programX86}",
 			"cwd": "${workspaceFolder}",
-			"environment": [],
-			"console": "integratedTerminal",
 			"MIMode": "gdb",
-			"targetArchitecture": "arm64",
-			"preLaunchTask": "deploy-remote-arm",
+			"miDebuggerPath": "/usr/bin/gdb",
+			"debugServerPath": "/usr/bin/env",
+			"debugServerArgs": "DEPLOY_DIR=${config:EXTK.DEPLOY_DIR} sh ${workspaceFolder}/mkcore/deploy.sh localhost ${input:programX86} ${config:EXTK.GDB_PORT}",
+			"serverStarted": "Listening on port",
+			"filterStdout": true,
+			"filterStderr": true,
+			"serverLaunchTimeout": 60000,
+			"miDebuggerServerAddress": "localhost:${config:EXTK.GDB_PORT}",
+			"preLaunchTask": "build debug",
 			"setupCommands": [
-				{
-					"description": "Enable pretty-printing for gdb",
-					"text": "-enable-pretty-printing",
-					"ignoreFailures": true
-				}
-			],
-			"miDebuggerPath": "/usr/bin/gdb-multiarch",
-			"miDebuggerServerAddress": "${config:EXTK.TARGET_IP}:2345",
+				{ "description": "Enable pretty-printing for gdb", "text": "-enable-pretty-printing", "ignoreFailures": true }
+			]
 		},
 		{
 			"name": "X86 Remote GDB Debug",
 			"type": "cppdbg",
 			"request": "launch",
-			"program": "out/${config:EXTK.PROGRAM}",
-			"args": [],
-			"stopAtEntry": false,
+			"program": "${workspaceFolder}/out/dbg/${input:programX86}",
 			"cwd": "${workspaceFolder}",
-			"environment": [],
-			"console": "integratedTerminal",
 			"MIMode": "gdb",
-			"preLaunchTask": "deploy-remote-x86",
-			"setupCommands": [
-				{
-					"description": "Enable pretty-printing for gdb",
-					"text": "-enable-pretty-printing",
-					"ignoreFailures": true
-				}
-			],
 			"miDebuggerPath": "/usr/bin/gdb",
-			"miDebuggerServerAddress": "${config:EXTK.TARGET_IP}:2345",
+			"debugServerPath": "/usr/bin/env",
+			"debugServerArgs": "DEPLOY_DIR=${config:EXTK.DEPLOY_DIR} DEPLOY_USER=${config:EXTK.SSH_USER} sh ${workspaceFolder}/mkcore/deploy.sh ${config:EXTK.TARGET_IP} ${input:programX86} ${config:EXTK.GDB_PORT}",
+			"serverStarted": "Listening on port",
+			"filterStdout": true,
+			"filterStderr": true,
+			"serverLaunchTimeout": 60000,
+			"miDebuggerServerAddress": "${config:EXTK.TARGET_IP}:${config:EXTK.GDB_PORT}",
+			"preLaunchTask": "build debug",
+			"setupCommands": [
+				{ "description": "Enable pretty-printing for gdb", "text": "-enable-pretty-printing", "ignoreFailures": true }
+			]
+		},
+		{
+			"name": "ARM Remote GDB Debug",
+			"type": "cppdbg",
+			"request": "launch",
+			"program": "${workspaceFolder}/out/dbg/${input:programArm}",
+			"cwd": "${workspaceFolder}",
+			"MIMode": "gdb",
+			"targetArchitecture": "arm64",
+			"miDebuggerPath": "/usr/bin/gdb-multiarch",
+			"debugServerPath": "/usr/bin/env",
+			"debugServerArgs": "DEPLOY_DIR=${config:EXTK.DEPLOY_DIR} DEPLOY_USER=${config:EXTK.SSH_USER} sh ${workspaceFolder}/mkcore/deploy.sh ${config:EXTK.TARGET_IP} ${input:programArm} ${config:EXTK.GDB_PORT}",
+			"serverStarted": "Listening on port",
+			"filterStdout": true,
+			"filterStderr": true,
+			"serverLaunchTimeout": 60000,
+			"miDebuggerServerAddress": "${config:EXTK.TARGET_IP}:${config:EXTK.GDB_PORT}",
+			"preLaunchTask": "build arm",
+			"setupCommands": [
+				{ "description": "Enable pretty-printing for gdb", "text": "-enable-pretty-printing", "ignoreFailures": true }
+			]
 		},
 		{
 			"name": "ARM Local GDB Debug",
 			"type": "cppdbg",
 			"request": "launch",
-			"program": "out/${config:EXTK.PROGRAM}",
-			"args": [],
-			"stopAtEntry": false,
+			"program": "${workspaceFolder}/out/dbg/${input:programArm}",
 			"cwd": "${workspaceFolder}",
-			"environment": [],
-			"console": "integratedTerminal",
 			"MIMode": "gdb",
-			"targetArchitecture": "arm",
-			"preLaunchTask": "deploy-local-arm",
-			"setupCommands": [
-				{
-					"description": "Enable pretty-printing for gdb",
-					"text": "-enable-pretty-printing",
-					"ignoreFailures": true
-				}
-			],
+			"targetArchitecture": "arm64",
 			"miDebuggerPath": "/usr/bin/gdb-multiarch",
-			"miDebuggerServerAddress": "localhost:2345",
-		},
-		{
-			"name": "X86 Local GDB Debug",
-			"type": "cppdbg",
-			"request": "launch",
-			"program": "out/${config:EXTK.PROGRAM}",
-			"args": [],
-			"stopAtEntry": false,
-			"cwd": "${workspaceFolder}",
-			"environment": [],
-			"console": "integratedTerminal",
-			"MIMode": "gdb",
-			"preLaunchTask": "deploy-local-x86",
+			"debugServerPath": "/usr/bin/env",
+			"debugServerArgs": "DEPLOY_DIR=${config:EXTK.DEPLOY_DIR} sh ${workspaceFolder}/mkcore/deploy.sh localhost ${input:programArm} ${config:EXTK.GDB_PORT}",
+			"serverStarted": "Listening on port",
+			"filterStdout": true,
+			"filterStderr": true,
+			"serverLaunchTimeout": 60000,
+			"miDebuggerServerAddress": "localhost:${config:EXTK.GDB_PORT}",
+			"preLaunchTask": "build arm",
 			"setupCommands": [
-				{
-					"description": "Enable pretty-printing for gdb",
-					"text": "-enable-pretty-printing",
-					"ignoreFailures": true
-				}
-			],
-			"miDebuggerPath": "/usr/bin/gdb",
-			"miDebuggerServerAddress": "localhost:2345",
-		},
+				{ "description": "Enable pretty-printing for gdb", "text": "-enable-pretty-printing", "ignoreFailures": true }
+			]
+		}
 	]
 }

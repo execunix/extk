@@ -1,7 +1,7 @@
-//
-// Copyright (C) 2020 C.H Park <execunix@gmail.com>
-// SPDX-License-Identifier:     GPL-2.0+
-//
+/*
+ * Copyright (C) 2007 C.H Park <execunix@gmail.com>
+ * SPDX-License-Identifier:     GPL-2.0+
+ */
 
 #include "osal/osal.h"
 #include "wgtmenu.h"
@@ -312,11 +312,11 @@ uint32 WgtMenu::onFilter(ExWidget* widget, ExCbInfo* cbinfo) {
             }
             case VK_TAB: {
                 #ifdef WIN32
-                SHORT ks = GetKeyState(VK_SHIFT);
-                #else // WIN32
-                int32 ks = 0; // tbd
-                #endif // WIN32
-                moveMenuFocus(ks & 0x100 ? Ex_DirTabPrev : Ex_DirTabNext);
+                const bool reverse = GetKeyState(VK_SHIFT) < 0;
+                #else
+                const bool reverse = (cbinfo->exmsg->lParam & Ex_KeyModShift) != 0;
+                #endif
+                moveMenuFocus(reverse ? Ex_DirTabPrev : Ex_DirTabNext);
                 break;
             }
         }
@@ -534,63 +534,58 @@ void WgtMenu::init(ExWindow* window) {
 }
 
 void WgtMenu::load() {
-    // sample
-    Menu* menu1 = NULL; // depth 1
-    Menu* menu2 = NULL; // depth 2
-    Menu* menu3 = NULL; // depth 3
+    Menu* const fileMenu = rootMenu.add("File", 1000);
+    fileMenu->add("New Project...", 1001);
+    fileMenu->add("New File...", 1002, Menu::Separator);
+    fileMenu->add("Open Project...", 1003);
+    fileMenu->add("Open File...", 1004);
+    fileMenu->add("Start Page", 1005, Menu::Separator);
+    fileMenu->add("Open from Source Control", 1006);
+    fileMenu->add("Exit", IDM_EXIT);
 
-    menu1 = rootMenu.add("File", 1000);
-    menu2 = menu1->add("New Project...", 1001);
-    menu2 = menu1->add("New File...", 1002, Menu::Separator);
-    menu2 = menu1->add("Open Project...", 1003);
-    menu2 = menu1->add("Open File...", 1004);
-    menu2 = menu1->add("Start Page", 1005, Menu::Separator);
-    menu2 = menu1->add("Open from Source Control", 1006);
-    menu2 = menu1->add("Exit", IDM_EXIT);
+    Menu* const editMenu = rootMenu.add("Edit", 2000);
+    Menu* const goTo = editMenu->add("Go To", 2001);
+    goTo->add("Go To Line...", 2002);
+    goTo->add("Go To All...", 2003);
+    goTo->add("Go To File...", 2004);
+    Menu* const find = editMenu->add("Find and Replace", 2005, Menu::Separator);
+    find->add("Quick Find", 2006);
+    find->add("Quick Replace", 2007);
+    find->add("Find In Files", 2008);
+    find->add("Replace In Files", 2009);
+    editMenu->add("Undo", 2010);
+    editMenu->add("Redo", 2011, Menu::Separator);
+    editMenu->add("Cut", 2012);
+    editMenu->add("Copy", 2013);
+    editMenu->add("Paste", 2014);
 
-    menu1 = rootMenu.add("Edit", 2000);
-    menu2 = menu1->add("Go To", 2001);
-    menu3 = menu2->add("Go To Line...", 2002);
-    menu3 = menu2->add("Go To All...", 2003);
-    menu3 = menu2->add("Go To File...", 2004);
-    menu2 = menu1->add("Find and Replace", 2005, Menu::Separator);
-    menu3 = menu2->add("Quick Find", 2006);
-    menu3 = menu2->add("Quick Replace", 2007);
-    menu3 = menu2->add("Find In Files", 2008);
-    menu3 = menu2->add("Replace In Files", 2009);
-    menu2 = menu1->add("Undo", 2010);
-    menu2 = menu1->add("Redo", 2011, Menu::Separator);
-    menu2 = menu1->add("Cut", 2012);
-    menu2 = menu1->add("Copy", 2013);
-    menu2 = menu1->add("Paste", 2014);
+    Menu* const viewMenu = rootMenu.add("View", 3000);
+    viewMenu->add("Code", 3001, Menu::Separator);
+    viewMenu->add("Start Page", 3002, Menu::Separator);
+    viewMenu->add("Solution Explorer", 3003);
+    viewMenu->add("Team Explorer", 3004);
+    viewMenu->add("Server Explorer", 3005);
+    viewMenu->add("SQL Server Object Explorer", 3006, Menu::Separator);
+    viewMenu->add("Call Hierarchy", 3007);
 
-    menu1 = rootMenu.add("View", 3000);
-    menu2 = menu1->add("Code", 3001, Menu::Separator);
-    menu2 = menu1->add("Start Page", 3002, Menu::Separator);
-    menu2 = menu1->add("Solution Explorer", 3003);
-    menu2 = menu1->add("Team Explorer", 3004);
-    menu2 = menu1->add("Server Explorer", 3005);
-    menu2 = menu1->add("SQL Server Object Explorer", 3006, Menu::Separator);
-    menu2 = menu1->add("Call Hierarchy", 3007);
+    Menu* const windowMenu = rootMenu.add("Window", 4000);
+    windowMenu->add("New Window", 4001);
+    windowMenu->add("Split", 4002, Menu::Separator);
+    windowMenu->add("Float", 4003);
+    windowMenu->add("Float All", 4004);
+    windowMenu->add("Dock", 4005, Menu::Disabled);
+    windowMenu->add("Auto Hide", 4006, Menu::Disabled);
+    windowMenu->add("Hide", 4007, Menu::Separator | Menu::Disabled);
+    windowMenu->add("Pin Tab", 4008, Menu::Separator);
 
-    menu1 = rootMenu.add("Window", 4000);
-    menu2 = menu1->add("New Window", 4001);
-    menu2 = menu1->add("Split", 4002, Menu::Separator);
-    menu2 = menu1->add("Float", 4003);
-    menu2 = menu1->add("Float All", 4004);
-    menu2 = menu1->add("Dock", 4005, Menu::Disabled);
-    menu2 = menu1->add("Auto Hide", 4006, Menu::Disabled);
-    menu2 = menu1->add("Hide", 4007, Menu::Separator | Menu::Disabled);
-    menu2 = menu1->add("Pin Tab", 4008, Menu::Separator);
-
-    menu1 = rootMenu.add("Help", 5000);
-    menu2 = menu1->add("View Help", 5001);
-    menu2 = menu1->add("Add and Remove Help Content", 5002);
-    menu2 = menu1->add("Set Help Preference", 5003, Menu::Separator);
-    menu2 = menu1->add("Send Feedback", 5004, Menu::Separator);
-    menu2 = menu1->add("Register Product", 5005);
-    menu2 = menu1->add("Technical Support", 5006);
-    menu2 = menu1->add("Online Privacy Statement...", 5007);
-    menu2 = menu1->add("Manage Visual Studio Performance", 5008);
-    menu2 = menu1->add("Check for Updates", 5009);
+    Menu* const helpMenu = rootMenu.add("Help", 5000);
+    helpMenu->add("View Help", 5001);
+    helpMenu->add("Add and Remove Help Content", 5002);
+    helpMenu->add("Set Help Preference", 5003, Menu::Separator);
+    helpMenu->add("Send Feedback", 5004, Menu::Separator);
+    helpMenu->add("Register Product", 5005);
+    helpMenu->add("Technical Support", 5006);
+    helpMenu->add("Online Privacy Statement...", 5007);
+    helpMenu->add("Manage Visual Studio Performance", 5008);
+    helpMenu->add("Check for Updates", 5009);
 }

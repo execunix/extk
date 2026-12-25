@@ -1,0 +1,23 @@
+{
+    "configurations": [
+        {
+            "name": "Linux",
+            "defines": [
+                "_DEBUG",
+                "DPRINT",
+                "CONF_X11",
+                "LOG_BACKTRACE=1",
+                "_GNU_SOURCE"
+            ],
+            "includePath": [
+                "${workspaceFolder}/extk-1.2/appdemo/**",
+                "${workspaceFolder}/extk-1.2/libex2/**",
+                "${workspaceFolder}/extk-1.2/libextk/**"
+            ],
+            "compilerPath": "/usr/bin/g++",
+            "cppStandard": "gnu++17",
+            "cStandard": "c17"
+        }
+    ],
+    "version": 4
+}

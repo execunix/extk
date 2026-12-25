@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="692" viewBox="0 0 920 692" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">appdemo의 세 패널과 버튼 위치</title>
+  <desc id="desc">800×480 윈도우에서 제목과 메뉴 아래에 왼쪽 pan1, 오른쪽 pan2, 아래쪽 pan0을 배치합니다. btns0-1로 오른쪽 패널을 표시한 뒤 btns0-2와 btns0-3으로 이동합니다.</desc>
+  <defs><marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="1" y="1" width="918" height="690" rx="15" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+  <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+  <text x="82" y="51" font-size="14.4" font-weight="700" fill="#FFFFFF" text-anchor="middle">02 · 01</text>
+  <text x="144" y="52" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">appdemo의 세 패널과 버튼 위치</text>
+  <polyline points="38,88 882,88" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="60" y="113" width="800" height="480" rx="5" fill="#F1F5F9" stroke="#B3C4D6" stroke-width="1.5"/>
+  <rect x="60" y="113" width="800" height="36" rx="4" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="460" y="137" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">WgtTitle  ·  높이 36</text>
+  <rect x="60" y="149" width="800" height="30" rx="4" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="460" y="170" font-size="15.2" font-weight="700" fill="#006553" text-anchor="middle">WgtMenu  ·  높이 30</text>
+  <rect x="76" y="195" width="138" height="320" rx="8" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <rect x="87" y="204" width="116" height="40" rx="7" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+  <text x="145" y="230" font-size="15.2" font-weight="700" fill="#174998" text-anchor="middle">btns1-0</text>
+  <rect x="87" y="256" width="116" height="40" rx="7" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+  <text x="145" y="282" font-size="15.2" font-weight="700" fill="#174998" text-anchor="middle">btns1-1</text>
+  <rect x="87" y="308" width="116" height="40" rx="7" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+  <text x="145" y="334" font-size="15.2" font-weight="700" fill="#174998" text-anchor="middle">btns1-2</text>
+  <rect x="87" y="360" width="116" height="40" rx="7" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+  <text x="145" y="386" font-size="15.2" font-weight="700" fill="#174998" text-anchor="middle">btns1-3</text>
+  <rect x="87" y="412" width="116" height="40" rx="7" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+  <text x="145" y="438" font-size="15.2" font-weight="700" fill="#174998" text-anchor="middle">btns1-4</text>
+  <rect x="87" y="464" width="116" height="40" rx="7" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+  <text x="145" y="490" font-size="15.2" font-weight="700" fill="#174998" text-anchor="middle">btns1-5</text>
+  <rect x="705" y="195" width="138" height="320" rx="8" fill="#F2EDFF" stroke="#B4A0DE" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <rect x="716" y="204" width="116" height="40" rx="7" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+  <text x="774" y="230" font-size="15.2" font-weight="700" fill="#5D369B" text-anchor="middle">btns2-0</text>
+  <rect x="716" y="256" width="116" height="40" rx="7" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+  <text x="774" y="282" font-size="15.2" font-weight="700" fill="#5D369B" text-anchor="middle">btns2-1</text>
+  <rect x="716" y="308" width="116" height="40" rx="7" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+  <text x="774" y="334" font-size="15.2" font-weight="700" fill="#5D369B" text-anchor="middle">btns2-2</text>
+  <rect x="716" y="360" width="116" height="40" rx="7" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+  <text x="774" y="386" font-size="15.2" font-weight="700" fill="#5D369B" text-anchor="middle">btns2-3</text>
+  <rect x="716" y="412" width="116" height="40" rx="7" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+  <text x="774" y="438" font-size="15.2" font-weight="700" fill="#5D369B" text-anchor="middle">btns2-4</text>
+  <rect x="716" y="464" width="116" height="40" rx="7" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+  <text x="774" y="490" font-size="15.2" font-weight="700" fill="#5D369B" text-anchor="middle">btns2-5</text>
+  <rect x="76" y="531" width="768" height="45" rx="7" fill="#FFF1DA" stroke="#EDB56F" stroke-width="1.5"/>
+  <rect x="91" y="534" width="129" height="39" rx="6" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+  <text x="155.5" y="559" font-size="15.2" font-weight="700" fill="#904207" text-anchor="middle">btns0-0</text>
+  <rect x="243" y="534" width="129" height="39" rx="6" fill="#F2EDFF" stroke="#B4A0DE" stroke-width="1.5"/>
+  <text x="307.5" y="559" font-size="15.2" font-weight="700" fill="#5D369B" text-anchor="middle">btns0-1</text>
+  <rect x="395" y="534" width="129" height="39" rx="6" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+  <text x="459.5" y="559" font-size="15.2" font-weight="700" fill="#904207" text-anchor="middle">btns0-2</text>
+  <rect x="547" y="534" width="129" height="39" rx="6" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+  <text x="611.5" y="559" font-size="15.2" font-weight="700" fill="#904207" text-anchor="middle">btns0-3</text>
+  <rect x="699" y="534" width="129" height="39" rx="6" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+  <text x="763.5" y="559" font-size="15.2" font-weight="700" fill="#904207" text-anchor="middle">btns0-4</text>
+  <text x="248" y="227" font-size="16.8" font-weight="700" fill="#174998" text-anchor="start">pan1  ·  왼쪽 패널</text>
+  <polyline points="239,221 217,221" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <text x="671" y="270" font-size="16.8" font-weight="700" fill="#5D369B" text-anchor="end">pan2  ·  처음에는 숨김</text>
+  <polyline points="680,264 702,264" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="269" y="312" width="382" height="71" rx="10" fill="#F2EDFF" stroke="#B4A0DE" stroke-width="1.5"/>
+  <text x="460" y="340.5" font-size="16.8" font-weight="700" fill="#5D369B" text-anchor="middle">btns0-1  ·  pan2 표시 전환</text>
+  <text x="460" y="366.5" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">setVisible()로 보이거나 숨기기</text>
+  <rect x="269" y="409" width="178" height="64" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="358" y="434" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">btns0-2</text>
+  <text x="358" y="460" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">← 10픽셀</text>
+  <rect x="473" y="409" width="178" height="64" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="562" y="434" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">btns0-3</text>
+  <text x="562" y="460" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">10픽셀 →</text>
+  <polyline points="460,386 460,397 358,397 358,406" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <polyline points="460,397 562,397 562,406" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <text x="460" y="512" font-size="16.8" font-weight="700" fill="#904207" text-anchor="middle">pan0  ·  아래쪽 패널</text>
+  <polyline points="38,625 882,625" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="460" y="662" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">800×480 윈도우의 배치입니다. 패널과 버튼의 위치를 보여 주기 위해 배경 이미지와 백버퍼 뷰어 등은 생략했습니다.</text>
+  </g>
+</svg>

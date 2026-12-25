@@ -19,7 +19,6 @@ include $(TOPDIR)/mkcore/config.mk
 LINK_LIBEX2_AR = y
 
 OBJDIR := $(OUTDIR)/$(TGTDIR)$(CONF)$(MACH)
-TARGET := $(OBJDIR).bin
 
 DFLAG += -Wall
 #DFLAG += -fshort-wchar
@@ -52,17 +51,20 @@ INCS += -I$(SDKTARGETSYSROOT)/usr/include/X11
 endif
 #INCS += -Itemplate/include # Keep the line.
 
-LIBS += -L../out
+LIBS += -L$(OUTDIR)
 ifeq ($(CONF_X11), y)
 LIBS += -lX11
 endif
 LIBS += -lpthread -lm
 ifeq ($(LINK_LIBEX2_AR), y)
+TARGET := $(OBJDIR)_a.bin
 LIBS += -lz -lpng16 -ljpeg -lcairo -lpixman-1 -lfreetype -lfontconfig
 LIBS += -lcairo-gobject -lgio-2.0 -lgdk_pixbuf-2.0 -lgobject-2.0 -lglib-2.0
 LIBS += -lgtk-3 -lgdk-3 -lpangocairo-1.0 -lpango-1.0 -lharfbuzz -latk-1.0
 ALIBS += $(OUTDIR)/libex2$(CONF)$(MACH).a
 else
+TARGET := $(OBJDIR).bin
+SHARED_LIBS := $(OUTDIR)/libex2$(CONF)$(MACH).so
 LIBS += -lex2$(CONF)$(MACH)
 endif
 #LIBS += -ltemplate # Keep the line.
@@ -95,8 +97,8 @@ $(OBJDIR)/%.o: %.cpp $(OBJDIR)/%.d
 	@mkdir -p $(dir $@)
 	$(CXX) $(DEPFLAGS) $(CXXFLAGS) -c $< -o $@
 
-$(TARGET): $(COBJS) $(CXXOBJS) $(ALIBS)
-	$(CXX) $^ $(LDFLAGS) -o $@
+$(TARGET): $(COBJS) $(CXXOBJS) $(ALIBS) $(SHARED_LIBS) Makefile
+	$(CXX) $(COBJS) $(CXXOBJS) $(ALIBS) $(LDFLAGS) -o $@
 
 strip: all
 	$(STRIP) -d $(TARGET)

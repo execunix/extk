@@ -1,10 +1,10 @@
-//
-// Copyright (C) 2020 C.H Park <execunix@gmail.com>
-// SPDX-License-Identifier:     GPL-2.0+
-//
+/*
+ * Copyright (C) 2007 C.H Park <execunix@gmail.com>
+ * SPDX-License-Identifier:     GPL-2.0+
+ */
 
-#ifndef _wdmgr_h_
-#define _wdmgr_h_
+#ifndef __wdmgr_h__
+#define __wdmgr_h__
 
 #include <exdebug.h>
 #include <extimer.h>
@@ -21,7 +21,7 @@ public:
     Watchdog() noexcept : fd(0), wdtimer(), callback_serial(0) {}
 public:
     bool fini() noexcept;
-    bool init() noexcept;
+    bool init();
     bool keep();
     uint32 on_alive(const ExTimer* const timer, const ExCbInfo* const cbinfo);
 };
@@ -30,4 +30,4 @@ extern Watchdog gWatchdog;
 
 #endif // __linux__
 
-#endif // _wdmgr_h_
+#endif//__wdmgr_h__

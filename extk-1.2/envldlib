@@ -2,7 +2,8 @@
 
 # usage: $ . envldlib
 
-#export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:.
 LIBDIR="$( cd "$( dirname "$BASH_SOURCE" )" && pwd -P )"
-echo "Add $LIBDIR/lib:$LIBDIR/out to LD_LIBRARY_PATH"
-export LD_LIBRARY_PATH=.:$LIBDIR/lib:$LIBDIR/out:$LD_LIBRARY_PATH
+build_dir=$(sh "$LIBDIR/mkcore/outdir.sh") || return 1
+echo "Add $LIBDIR/lib:$build_dir to LD_LIBRARY_PATH"
+export LD_LIBRARY_PATH=".:$LIBDIR/lib:$build_dir${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+unset build_dir

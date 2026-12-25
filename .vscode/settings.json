@@ -1,0 +1,18 @@
+{
+    "cmake.ignoreCMakeListsMissing": true,
+    "EXTK": {
+        /* Target Device Settings */
+        "TARGET_IP": "192.168.99.205",
+        /* Debug settings for this window. Give each VS Code window its own
+           GDB_PORT to debug in several windows at once. SSH_USER empty means
+           root for AArch64 and the local user for x86-64. */
+        "GDB_PORT": "2345",
+        "DEPLOY_DIR": "/mnt/work/tmp/pdu",
+        "SSH_USER": "",
+    },
+    "files.trimTrailingWhitespace": true,
+    "editor.insertSpaces": true,
+    "editor.detectIndentation": false,
+    "C_Cpp.clang_format_style": "WebKit",
+    "C_Cpp.clang_format_fallbackStyle": "WebKit"
+}

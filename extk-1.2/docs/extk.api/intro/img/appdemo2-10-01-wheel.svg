@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="669" viewBox="0 0 920 669" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">X11과 재생 파일의 휠 입력이 리스트뷰에 도착하는 경로</title>
+  <desc id="desc">리스트뷰에서 휠을 아래로 한 눈금 굴리면 오프셋이 3만큼 늘어납니다. 끝에서는 상한을 적용합니다.</desc>
+  <defs><marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="1" y="1" width="918" height="667" rx="15" fill="#fff" stroke="#D2E0EC" stroke-width="2"/>
+  <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+  <text x="82" y="51.04" font-size="14.4" font-weight="700" fill="white" text-anchor="middle">10 · 01</text>
+  <text x="144" y="52.61" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">X11과 재생 파일의 휠 입력이 리스트뷰에 도착하는 경로</text>
+  <polyline points="38,88 882,88" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="40" y="113" width="402" height="73" rx="10" fill="#FFF1DA" stroke="#EDB56F" stroke-width="1.5"/>
+  <text x="241.0" y="142.33" font-size="16.8" font-weight="700" fill="#904207" text-anchor="middle">Linux X11</text>
+  <text x="241.0" y="169.54" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">Button4 위로 · Button5 아래로</text>
+  <polyline points="241,186 241,216" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="40" y="218" width="402" height="73" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="241.0" y="247.33" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">WatchApp::on_x11()</text>
+  <text x="241.0" y="274.54" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">윈도우 좌표와 이동할 행 수를 메시지로 발행</text>
+  <polyline points="241,291 241,321" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="40" y="323" width="402" height="73" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="241.0" y="352.43" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">WndMain::onFilter()</text>
+  <text x="241.0" y="379.54" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">WM_APP_LIST_WHEEL · −3 또는 +3행</text>
+  <rect x="478" y="113" width="402" height="73" rx="10" fill="#FFF1DA" stroke="#EDB56F" stroke-width="1.5"/>
+  <text x="679.0" y="142.33" font-size="16.8" font-weight="700" fill="#904207" text-anchor="middle">녹화 파일 재생</text>
+  <text x="679.0" y="169.54" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">wheel 이벤트 · 윈도우 좌표</text>
+  <polyline points="679,186 679,216" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="478" y="218" width="402" height="73" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="679.0" y="247.33" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">InputRecording::onReplay()</text>
+  <text x="679.0" y="274.54" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">기록한 좌표와 행 수로 메시지 발행</text>
+  <polyline points="679,291 679,321" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="478" y="323" width="402" height="73" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="679.0" y="352.43" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">WndMain::onFilter()</text>
+  <text x="679.0" y="379.54" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">WM_APP_LIST_WHEEL · 녹화한 행 수</text>
+  <polyline points="241,396 241,417.0" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="679,396 679,417.0" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="241,417.0 679,417.0" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="460,417.0 460,436" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="40" y="438" width="840" height="61" rx="8" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="60" y="474.1" font-size="16" font-weight="700" fill="#006553" text-anchor="start">EtDialog::active()</text>
+  <polyline points="286,451 286,486" fill="none" stroke="#75BFAD" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="306" y="473.77" font-size="15.2" font-weight="400" fill="#172E48" text-anchor="start">현재 모달의 onWheel()에만 휠 입력을 전달합니다.</text>
+  <polyline points="460,499 460,530" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="40" y="532" width="840" height="55" rx="8" fill="#F2EDFF" stroke="#B4A0DE" stroke-width="1.5"/>
+  <text x="60" y="564.77" font-size="15.2" font-weight="700" fill="#5D369B" text-anchor="start">WgtList::onWheel()</text>
+  <polyline points="286,545 286,574" fill="none" stroke="#B4A0DE" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="306" y="564.77" font-size="15.2" font-weight="400" fill="#172E48" text-anchor="start">영역 안에서 EtListView::scrollBy()로 행을 옮깁니다.</text>
+  <polyline points="38,601 882,601" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="460" y="638.27" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">리스트뷰에서 휠을 아래로 한 눈금 굴리면 오프셋이 3만큼 늘어납니다. 끝에서는 상한을 적용합니다.</text>
+  </g>
+</svg>

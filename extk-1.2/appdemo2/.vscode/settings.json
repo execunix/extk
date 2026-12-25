@@ -1,0 +1,26 @@
+{
+    "EXTK": {
+        /* Yocto SDK Configuration - i.MX8 (64 bit ARM, Cortex-A53) */
+        "SDKTARGETSYSROOT": "/opt/fslc-xwayland/3.3/sysroots/cortexa53-crypto-fslc-linux",
+        /* Target Device Settings */
+        "TARGET_IP": "192.168.99.205",
+        /* Debug settings for this window. F5 asks for the program; give each
+           VS Code window its own GDB_PORT to debug on one board at once. */
+        "GDB_PORT": "2348",
+    },
+    "files.trimTrailingWhitespace": true,
+    "files.eol": "\n",
+    "editor.insertSpaces": true,
+    "editor.tabSize": 4,
+    "editor.detectIndentation": false,
+    "editor.renderWhitespace": "all",
+    "C_Cpp.clang_format_style": "WebKit",
+    "C_Cpp.clang_format_fallbackStyle": "WebKit",
+    "C_Cpp.vcFormat.indent.preserveComments": true,
+    "files.associations": {
+        "*.txt": "log",
+        "*.h*": "cpp",
+        "*.c*": "cpp",
+    },
+    "C_Cpp.errorSquiggles": "disabled",
+}

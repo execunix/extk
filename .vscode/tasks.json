@@ -1,0 +1,50 @@
+{
+	"version": "2.0.0",
+	/* Build from the source root (extk-1.2/) with X11. Pre-launch builds share
+	   out/.build.lock so several windows can start at once. */
+	"options": {
+		"cwd": "${workspaceFolder}/extk-1.2",
+		"env": {
+			"CONF_X11": "y", /* Used by Makefile */
+		}
+	},
+	"presentation": {
+		"echo": false,
+		"reveal": "always",
+		"focus": true,
+		"panel": "dedicated",
+		"showReuseMessage": true,
+	},
+	"tasks": [
+		{
+			"label": "build debug",
+			"type": "shell",
+			"command": "mkdir -p out && flock out/.build.lock make -j$(nproc)",
+			"problemMatcher": {
+				"base": "$gcc",
+				"fileLocation": ["autoDetect", "${workspaceFolder}/extk-1.2"]
+			},
+			"group": {
+				"kind": "build",
+				"isDefault": true
+			}
+		},
+		{
+			"label": "build arm",
+			"type": "shell",
+			"command": "mkdir -p out && flock out/.build.lock make CONF_SDK=MX8 -j$(nproc) appdemo appdemo2",
+			"problemMatcher": {
+				"base": "$gcc",
+				"fileLocation": ["autoDetect", "${workspaceFolder}/extk-1.2"]
+			},
+			"group": "build"
+		},
+		{
+			"label": "clean",
+			"type": "shell",
+			"command": "make clean",
+			"problemMatcher": [],
+			"group": "build"
+		},
+	]
+}

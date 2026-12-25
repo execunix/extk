@@ -12,15 +12,64 @@ enum CallbackFlags {
     fHoldOff = 1 << 1,
 };
 
+// Equal priorities retain the existing newest-first order. A registration
+// made during dispatch becomes eligible after the outermost call returns.
+template <typename List, typename Entry>
+static void insertCallback(List& callbacks, const Entry& cb, uint16 influx, uint16& change) {
+    auto pos = callbacks.begin();
+    while (pos != callbacks.end() && pos->prio < cb.prio) {
+        ++pos;
+    }
+    const auto inserted = callbacks.insert(pos, cb);
+    if (influx != 0U) {
+        inserted->flag |= fHoldOff;
+        change = 1U;
+    }
+}
+
+template <typename List>
+static void finishInvocation(List& callbacks, uint16& influx, uint16& change) {
+    if (--influx != 0U || !change) {
+        return;
+    }
+    for (auto it = callbacks.begin(); it != callbacks.end();) {
+        if (it->flag & fRemoved) {
+            it = callbacks.erase(it);
+        } else {
+            it->flag &= ~fHoldOff;
+            ++it;
+        }
+    }
+    change = 0U;
+}
+
+// Restore deferred registrations and removals even if a callback throws.
+template <typename List>
+class InvocationGuard {
+    List& callbacks;
+    uint16& influx;
+    uint16& change;
+public:
+    InvocationGuard(List& callbacks, uint16& influx, uint16& change) noexcept
+        : callbacks(callbacks), influx(influx), change(change) {
+        ++influx;
+    }
+    ~InvocationGuard() noexcept {
+        finishInvocation(callbacks, influx, change);
+    }
+    InvocationGuard(const InvocationGuard&) = delete;
+    InvocationGuard& operator=(const InvocationGuard&) = delete;
+};
+
 // class ExCallbackList
 //
 bool ExCallbackList::CallbackList::remove2(const ExCallback& cb) {
     for (iterator i = begin(); i != end(); ++i) {
         // Be careful not to remove items from this list within the callback.
-        if ((*i).func == cb.func &&
+        if ((i->flag & fRemoved) == 0U && (*i).func == cb.func &&
             (*i).data == cb.data) {
             if (influx > 0U) {
-                change++;
+                change = 1U;
                 (*i).flag |= fRemoved;
             } else {
                 erase(i);
@@ -32,131 +81,116 @@ bool ExCallbackList::CallbackList::remove2(const ExCallback& cb) {
 }
 
 void ExCallbackList::CallbackList::push(const Callback& cb) {
-#if 0 // remove duplicate callback
-    //remove(cb);
-    iterator di = std::find(begin(), end(), cb);
-    if (di != end()) {
-        exerror("%s - remove duplicate callback.\n", _func_);
-        erase(di);
-    }
-#endif
-    for (iterator i = begin(); i != end(); ++i) {
-        if (cb.prio <= (*i).prio) {
-            insert(i, cb);
-            if (influx > 0U) {
-                change++;
-                (*i).flag |= fHoldOff;
-            }
-            return;
-        }
-    }
-    push_back(cb);
+    insertCallback(*this, cb, influx, change);
 }
 
 uint32 ExCallbackList::CallbackList::invoke(const void* object, const void* cbinfo) {
     uint32 r = Ex_Continue;
-    influx++;
+    InvocationGuard guard(*this, influx, change);
     for (iterator i = begin(); i != end();) {
         iterator it = i++;
         Callback& cb = *it;
-        // Simple implementation to pursue efficiency.
-        #if 1 // tbd
-        // If a callback with a lower priority is added during callback execution,
-        // the callback is also called at the same time.
         if (cb.flag & (fRemoved | fHoldOff)) {
             continue;
         }
-        #endif
 
         r = cb(object, cbinfo);
 
         if (ExIsHalt(r)) {
-            return (r | Ex_End);
+            r |= Ex_End;
+            break;
         }
         // should remove by invoker ?
         if ((r & Ex_Remove) != 0U) {
-            change++;
+            change = 1U;
             cb.flag |= fRemoved;
         }
         // should skip remain callbacks ?
         if ((r & Ex_Break) != 0U) {
             break;
         }
-    }
-    influx--;
-    if ((influx == 0U) && (change > 0U)) {
-        for (iterator i = begin(); i != end();) {
-            uint8 flag = (*i).flag;
-            (*i).flag = 0U;
-            if ((flag & fRemoved) != 0U) {
-                i = erase(i);
-            } else {
-                ++i;
-            }
-        }
-        change = 0U;
     }
     return r;
 }
 
 // class ExListenerList
 //
-bool ExListenerList::ListenerList::remove2(uint32 type, uint8 prio) {
-    for (iterator i = begin(); i != end(); ++i) {
-        // Be careful not to remove items from this list within the callback.
-        if ((*i).type == type &&
-            (*i).prio == prio) {
-            if (influx > 0U) {
-                change++;
-                (*i).flag |= fRemoved;
-            } else {
-                erase(i);
-            }
-            return true; // tbd - all ?
+// Compare the receiver/context and the matching callable representation.
+static bool sameListenerCallback(const ExCallback& a, const ExCallback& b) noexcept {
+    if (a.data != b.data) return false;
+#if EX2CONF_DISABLE_STDCALL
+    if (a.invoker != b.invoker) return false;
+    if (a.invoker == &ExCallback::funcptr) return a.vfunc == b.vfunc;
+#endif
+    return a.func == b.func;
+}
+
+template <typename Match>
+size_t ExListenerList::ListenerList::removeMatching(Match matches, bool all) {
+    size_t count = 0;
+    for (auto it = begin(); it != end();) {
+        if ((it->flag & fRemoved) || !matches(*it)) {
+            ++it;
+            continue;
         }
+        if (influx != 0U) {
+            it->flag |= fRemoved;
+            change = 1U;
+            ++it;
+        } else {
+            it = erase(it);
+        }
+        ++count;
+        if (!all) break;
     }
-    return false;
+    return count;
+}
+
+bool ExListenerList::ListenerList::remove2(uint32 type, uint8 prio) {
+    return removeMatching([type, prio](const Listener& item) {
+        return item.type == type && item.prio == prio;
+    }, false) != 0U;
+}
+
+bool ExListenerList::ListenerList::removeCallback(uint32 type, const ExCallback& cb) {
+    return removeMatching([type, &cb](const Listener& item) {
+        return item.type == type && sameListenerCallback(item, cb);
+    }, false) != 0U;
+}
+
+size_t ExListenerList::ListenerList::removeAll() {
+    return removeMatching([](const Listener&) { return true; }, true);
+}
+
+size_t ExListenerList::ListenerList::removeAll(uint32 type) {
+    return removeMatching([type](const Listener& item) { return item.type == type; }, true);
 }
 
 void ExListenerList::ListenerList::push(const Listener& cb) {
-    for (iterator i = begin(); i != end(); ++i) {
-        if (cb.prio <= (*i).prio) {
-            insert(i, cb);
-            if (influx > 0U) {
-                change++;
-                (*i).flag |= fHoldOff;
-            }
-            return;
-        }
-    }
-    push_back(cb);
+    insertCallback(*this, cb, influx, change);
 }
 
 uint32 ExListenerList::ListenerList::invoke(uint32 type, const void* object, const void* cbinfo) {
     uint32 r = Ex_Continue;
-    influx++;
+    InvocationGuard guard(*this, influx, change);
     for (iterator i = begin(); i != end();) {
         iterator it = i++;
         Listener& cb = *it;
-        // Simple implementation to pursue efficiency.
-        #if 1 // tbd - featuring
-        // If a callback with a lower priority is added during callback execution,
-        // the callback is also called at the same time.
         if (cb.flag & (fRemoved | fHoldOff)) {
             continue;
         }
-        #endif
         if (cb.type != type) {
             continue;
         }
         r = cb(object, cbinfo);
 
         if (ExIsHalt(r)) {
-            return (r | Ex_End);
+            r |= Ex_End;
+            break;
         }
         // should remove by invoker ?
         if ((r & Ex_Remove) != 0U) {
-            change++;
+            change = 1U;
             cb.flag |= fRemoved;
         }
         // should skip remain callbacks ?
@@ -164,31 +198,42 @@ uint32 ExListenerList::ListenerList::invoke(uint32 type, const void* object, con
             break;
         }
     }
-    influx--;
-    if ((influx == 0U) && (change > 0U)) {
-        for (iterator i = begin(); i != end();) {
-            uint8 flag = (*i).flag;
-            (*i).flag = 0U;
-            if ((flag & fRemoved) != 0U) {
-                i = erase(i);
-            } else {
-                ++i;
-            }
-        }
-        change = 0U;
-    }
     return r;
 }
 
 // class ExWidget::ListenerList
 //
+void ExWidget::ListenerList::unlink(const ExLink::Node* node) noexcept {
+    // A null node unlinks every managed listener when the sender dies.
+    // Invocation saves an iterator to the next element, so defer erasure
+    // until the outermost dispatch has finished.
+    for (auto i = begin(); i != end();) {
+        if (!i->binding || (node && i->binding.get() != node)) {
+            ++i;
+            continue;
+        }
+        if (influx != 0U) {
+            i->binding.reset();
+            i->flag |= fRemoved;
+            change = 1U;
+            ++i;
+        } else {
+            i = erase(i);
+        }
+        if (node) {
+            break;
+        }
+    }
+}
+
 bool ExWidget::ListenerList::remove(const uint32 type, const uint8 prio) {
     for (iterator i = begin(); i != end(); ++i) {
         // Be careful not to remove items from this list within the callback.
-        if ((*i).type == type &&
+        if ((i->flag & fRemoved) == 0U && (*i).type == type &&
             (*i).prio == prio) {
             if (influx > 0U) {
-                change++;
+                i->binding.reset();
+                change = 1U;
                 (*i).flag |= fRemoved;
             } else {
                 erase(i);
@@ -200,33 +245,18 @@ bool ExWidget::ListenerList::remove(const uint32 type, const uint8 prio) {
 }
 
 void ExWidget::ListenerList::push(const Listener& cb) {
-    for (iterator i = begin(); i != end(); ++i) {
-        if (cb.prio <= (*i).prio) {
-            insert(i, cb);
-            if (influx > 0U) {
-                change++;
-                (*i).flag |= fHoldOff;
-            }
-            return;
-        }
-    }
-    push_back(cb);
+    insertCallback(*this, cb, influx, change);
 }
 
 uint32 ExWidget::ListenerList::invoke(ExWatch* watch, const uint32 type, const ExObject* object, const ExCbInfo* cbinfo) {
     uint32 r = Ex_Continue;
-    influx++;
+    InvocationGuard guard(*this, influx, change);
     for (iterator i = begin(); i != end();) {
         iterator it = i++;
         Listener& cb = *it;
-        // Simple implementation to pursue efficiency.
-        #if 1 // tbd
-        // If a callback with a lower priority is added during callback execution,
-        // the callback is also called at the same time.
         if (cb.flag & (fRemoved | fHoldOff)) {
             continue;
         }
-        #endif
         if (cb.type != type) {
             continue;
         }
@@ -235,35 +265,25 @@ uint32 ExWidget::ListenerList::invoke(ExWatch* watch, const uint32 type, const E
         if (watch != nullptr) {
             r |= watch->getHalt();
             if (ExIsHalt(r)) {
-                return watch->setHalt(r);
+                r = watch->setHalt(r);
+                break;
             }
         } else {
             if (ExIsHalt(r)) {
-                return (r | Ex_End);
+                r |= Ex_End;
+                break;
             }
         }
         // should remove by invoker ?
         if ((r & Ex_Remove) != 0U) {
-            change++;
+            cb.binding.reset();
+            change = 1U;
             cb.flag |= fRemoved;
         }
         // should skip remain callbacks ?
         if ((r & Ex_Break) != 0U) {
             break;
         }
-    }
-    influx--;
-    if ((influx == 0U) && (change > 0U)) {
-        for (iterator i = begin(); i != end();) {
-            uint8 flag = (*i).flag;
-            (*i).flag = 0U;
-            if ((flag & fRemoved) != 0U) {
-                i = erase(i);
-            } else {
-                ++i;
-            }
-        }
-        change = 0U;
     }
     return r;
 }
@@ -273,10 +293,10 @@ uint32 ExWidget::ListenerList::invoke(ExWatch* watch, const uint32 type, const E
 bool ExWindow::CallbackList::remove2(const ExCallback& cb) {
     for (iterator i = begin(); i != end(); ++i) {
         // Be careful not to remove items from this list within the callback.
-        if ((*i).func == cb.func &&
+        if ((i->flag & fRemoved) == 0U && (*i).func == cb.func &&
             (*i).data == cb.data) {
             if (influx > 0U) {
-                change++;
+                change = 1U;
                 (*i).flag |= fRemoved;
             } else {
                 erase(i);
@@ -288,76 +308,42 @@ bool ExWindow::CallbackList::remove2(const ExCallback& cb) {
 }
 
 void ExWindow::CallbackList::push(const Callback& cb) {
-#if 0 // remove duplicate callback
-    //remove(cb);
-    iterator di = std::find(begin(), end(), cb);
-    if (di != end()) {
-        exerror("%s - remove duplicate callback.\n", _func_);
-        erase(di);
-    }
-#endif
-    for (iterator i = begin(); i != end(); ++i) {
-        if (cb.prio <= (*i).prio) {
-            insert(i, cb);
-            if (influx > 0U) {
-                change++;
-                (*i).flag |= fHoldOff;
-            }
-            return;
-        }
-    }
-    push_back(cb);
+    insertCallback(*this, cb, influx, change);
 }
 
 uint32 ExWindow::CallbackList::invoke(ExWatch* watch, const ExObject* object, const ExCbInfo* cbinfo) {
     uint32 r = Ex_Continue;
-    influx++;
+    InvocationGuard guard(*this, influx, change);
     for (iterator i = begin(); i != end();) {
         iterator it = i++;
         Callback& cb = *it;
-        // Simple implementation to pursue efficiency.
-        #if 1 // tbd
-        // If a callback with a lower priority is added during callback execution,
-        // the callback is also called at the same time.
         if (cb.flag & (fRemoved | fHoldOff)) {
             continue;
         }
-        #endif
 
         r = cb(object, cbinfo);
 
         if (watch != nullptr) {
             r |= watch->getHalt();
             if (ExIsHalt(r)) {
-                return watch->setHalt(r);
+                r = watch->setHalt(r);
+                break;
             }
         } else {
             if (ExIsHalt(r)) {
-                return (r | Ex_End);
+                r |= Ex_End;
+                break;
             }
         }
         // should remove by invoker ?
         if ((r & Ex_Remove) != 0U) {
-            change++;
+            change = 1U;
             cb.flag |= fRemoved;
         }
         // should skip remain callbacks ?
         if ((r & Ex_Break) != 0U) {
             break;
         }
-    }
-    influx--;
-    if ((influx == 0U) && (change > 0U)) {
-        for (iterator i = begin(); i != end();) {
-            uint8 flag = (*i).flag;
-            (*i).flag = 0U;
-            if ((flag & fRemoved) != 0U) {
-                i = erase(i);
-            } else {
-                ++i;
-            }
-        }
-        change = 0U;
     }
     return r;
 }

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="260" viewBox="0 0 760 260" role="img" aria-labelledby="title desc">
+  <title id="title">Opening a dialog and receiving an answer</title>
+  <desc id="desc">After open() succeeds, Enter leads to done(true) and Esc to done(false). Handle an open failure separately.</desc>
+  <g font-family="Arial, Liberation Sans, Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif" text-anchor="middle">
+    <rect x="1" y="1" width="758" height="258" rx="13" fill="#fff" stroke="#d0dce5" stroke-width="1.4"/>
+    <text x="24" y="33.1" fill="#19324a" font-size="18" font-weight="bold" text-anchor="start">Opening a dialog and receiving an answer</text>
+    <text x="736" y="31.8" fill="#405368" font-size="14" font-weight="bold" text-anchor="end">EtDialog</text>
+    <path d="M 24 49 L 736 49" stroke="#d0dce5" stroke-width="1.5"/>
+    <rect x="26" y="96" width="182" height="74" rx="6" fill="#e4f1fc" stroke="#4d89ba" stroke-width="1.4"/>
+    <text x="117.0" y="127.4" fill="#144f82" font-size="16" font-weight="bold">open(…, done)</text>
+    <text x="117.0" y="150.8" fill="#144f82" font-size="14">true</text>
+    <path d="M 208 133 L 259 133" stroke="#4d89ba" stroke-width="2.2"/>
+    <path d="M 259 133 L 259 95" stroke="#339481" stroke-width="2.2"/>
+    <path d="M 259 95 L 307 95" stroke="#339481" stroke-width="2.2"/>
+    <path d="M 314 95 l -10 -5.5 v 11 Z" fill="#339481"/>
+    <path d="M 259 133 L 259 171" stroke="#cb8333" stroke-width="2.2"/>
+    <path d="M 259 171 L 307 171" stroke="#cb8333" stroke-width="2.2"/>
+    <path d="M 314 171 l -10 -5.5 v 11 Z" fill="#cb8333"/>
+    <rect x="316" y="66" width="180" height="58" rx="6" fill="#dcf5f0" stroke="#339481" stroke-width="1.4"/>
+    <text x="406.0" y="89.4" fill="#075e54" font-size="16" font-weight="bold">Enter  ·  Save</text>
+    <text x="406.0" y="112.8" fill="#075e54" font-size="14">accept()</text>
+    <path d="M 500 95 L 547 95" stroke="#339481" stroke-width="2.2"/>
+    <path d="M 554 95 l -10 -5.5 v 11 Z" fill="#339481"/>
+    <rect x="556" y="66" width="178" height="58" rx="6" fill="#dcf5f0" stroke="#339481" stroke-width="1.4"/>
+    <text x="645.0" y="89.4" fill="#075e54" font-size="16" font-weight="bold">done(true)</text>
+    <text x="645.0" y="112.8" fill="#075e54" font-size="14">Save</text>
+    <rect x="316" y="142" width="180" height="58" rx="6" fill="#fff2dc" stroke="#cb8333" stroke-width="1.4"/>
+    <text x="406.0" y="165.4" fill="#954a08" font-size="16" font-weight="bold">Esc  ·  Cancel</text>
+    <text x="406.0" y="188.8" fill="#954a08" font-size="14">reject()</text>
+    <path d="M 500 171 L 547 171" stroke="#cb8333" stroke-width="2.2"/>
+    <path d="M 554 171 l -10 -5.5 v 11 Z" fill="#cb8333"/>
+    <rect x="556" y="142" width="178" height="58" rx="6" fill="#fff2dc" stroke="#cb8333" stroke-width="1.4"/>
+    <text x="645.0" y="165.4" fill="#954a08" font-size="16" font-weight="bold">done(false)</text>
+    <text x="645.0" y="188.8" fill="#954a08" font-size="14">Canceled</text>
+    <path d="M 24 211 L 736 211" stroke="#d0dce5" stroke-width="1.5"/>
+    <text x="380" y="241.1" fill="#405368" font-size="15">If open() returns false, the new request failed. The example prints Cannot open.</text>
+  </g>
+</svg>

@@ -1,0 +1,125 @@
+ExCallback 위젯 리스너 비교 · 2026-12-24 최초 측정 기록
+커밋 534132cbfa736d1346d90ce6d7291ea0bc685aa4
+Linux x86-64, Intel Xeon Gold 5420+, CPU 14 고정, GCC 14.2.0, libstdc++, C++17, -O2
+libex2 정적 빌드, CONF_X11=n, RELEASE_BUILD=y
+같은 실행 파일로 5회 실행했습니다. 실행마다 50만 호출씩 2회 예열한 뒤 21회 측정했습니다.
+각 구간에서 두 등록 방식의 측정 순서를 번갈아 바꿨습니다.
+n은 리스너 수입니다. managed=0은 addListener(), managed=1은 connect()입니다.
+ns/dispatch는 리스너 n개를 모두 실행하는 invokeListener() 한 번당 시간입니다.
+
+다섯 번 모두 같았던 객체 크기(B)와 일반 operator new 요청 횟수 및 크기(B)
+ExCallback 32 Listener 56 ExConnection 16
+addListener new 1 bytes 72 [ 72 ]
+unmanaged dispatch 10000 times new 0 bytes 0 [ ]
+connect cold new 4 bytes 200 [ 40 56 32 72 ]
+connect warm new 3 bytes 160 [ 56 32 72 ]
+disconnect new 0 bytes 0 [ ]
+managed dispatch 10000 times new 0 bytes 0 [ ]
+
+batch 1
+n=1 managed=0 min 10.01 median 10.45 max 10.83 ns/dispatch
+n=1 managed=1 min 10.06 median 10.33 max 11.82 ns/dispatch
+n=8 managed=0 min 52.96 median 55.72 max 58.08 ns/dispatch
+n=8 managed=1 min 52.25 median 55.62 max 58.19 ns/dispatch
+
+batch 2
+n=1 managed=0 min 10.49 median 12.39 max 15.49 ns/dispatch
+n=1 managed=1 min 10.25 median 12.76 max 16.52 ns/dispatch
+n=8 managed=0 min 49.52 median 50.27 max 53.31 ns/dispatch
+n=8 managed=1 min 49.45 median 50.19 max 50.95 ns/dispatch
+
+batch 3
+n=1 managed=0 min 10.01 median 10.52 max 17.37 ns/dispatch
+n=1 managed=1 min 9.89 median 10.38 max 17.05 ns/dispatch
+n=8 managed=0 min 49.11 median 50.25 max 51.53 ns/dispatch
+n=8 managed=1 min 49.41 median 50.19 max 52.45 ns/dispatch
+
+batch 4
+n=1 managed=0 min 10.02 median 10.44 max 11.11 ns/dispatch
+n=1 managed=1 min 9.72 median 10.52 max 11.58 ns/dispatch
+n=8 managed=0 min 49.33 median 50.39 max 51.67 ns/dispatch
+n=8 managed=1 min 49.52 median 50.22 max 51.10 ns/dispatch
+
+batch 5
+n=1 managed=0 min 10.23 median 10.49 max 12.13 ns/dispatch
+n=1 managed=1 min 10.01 median 10.62 max 11.72 ns/dispatch
+n=8 managed=0 min 36.47 median 37.20 max 50.48 ns/dispatch
+n=8 managed=1 min 36.21 median 37.07 max 49.80 ns/dispatch
+
+실행별 중앙값 다섯 개의 중앙값
+n=1 managed=0 medians [10.45, 12.39, 10.52, 10.44, 10.49] median of medians 10.49 ns/dispatch
+n=1 managed=1 medians [10.33, 12.76, 10.38, 10.52, 10.62] median of medians 10.52 ns/dispatch
+n=8 managed=0 medians [55.72, 50.27, 50.25, 50.39, 37.2] median of medians 50.27 ns/dispatch
+n=8 managed=1 medians [55.62, 50.19, 50.19, 50.22, 37.07] median of medians 50.19 ns/dispatch
+
+2026-12-24 재검증 · 위와 같은 환경과 CPU에서 bash wip/callback/run.sh 14 실행
+측정 도구의 서식과 단언문을 정리하고 별도 실행 파일로 파괴와 중첩 호출을 검사했습니다.
+아래 기록은 본문의 최초 측정값과 분리해 보관합니다.
+
+destroy: self=0 observer=1 connected_after=0/0
+Ex_Remove on return: calls=2 later_calls=0 connected_after=0
+disconnect before nested: calls=1 later_calls=0 connected_after=0
+batch 1
+ExCallback 32 Listener 56 ExConnection 16
+addListener new 1 bytes 72 [ 72 ]
+unmanaged dispatch 10000 times new 0 bytes 0 [ ]
+connect cold new 4 bytes 200 [ 40 56 32 72 ]
+connect warm new 3 bytes 160 [ 56 32 72 ]
+disconnect new 0 bytes 0 [ ]
+managed dispatch 10000 times new 0 bytes 0 [ ]
+n=1 managed=0 min 10.34 median 17.23 max 19.07 ns/dispatch
+n=1 managed=1 min 10.84 median 17.26 max 19.27 ns/dispatch
+n=8 managed=0 min 49.78 median 72.52 max 74.68 ns/dispatch
+n=8 managed=1 min 61.56 median 72.08 max 74.96 ns/dispatch
+batch 2
+ExCallback 32 Listener 56 ExConnection 16
+addListener new 1 bytes 72 [ 72 ]
+unmanaged dispatch 10000 times new 0 bytes 0 [ ]
+connect cold new 4 bytes 200 [ 40 56 32 72 ]
+connect warm new 3 bytes 160 [ 56 32 72 ]
+disconnect new 0 bytes 0 [ ]
+managed dispatch 10000 times new 0 bytes 0 [ ]
+n=1 managed=0 min 10.61 median 17.64 max 18.96 ns/dispatch
+n=1 managed=1 min 10.71 median 16.91 max 19.10 ns/dispatch
+n=8 managed=0 min 65.62 median 72.45 max 73.70 ns/dispatch
+n=8 managed=1 min 55.31 median 71.83 max 74.58 ns/dispatch
+batch 3
+ExCallback 32 Listener 56 ExConnection 16
+addListener new 1 bytes 72 [ 72 ]
+unmanaged dispatch 10000 times new 0 bytes 0 [ ]
+connect cold new 4 bytes 200 [ 40 56 32 72 ]
+connect warm new 3 bytes 160 [ 56 32 72 ]
+disconnect new 0 bytes 0 [ ]
+managed dispatch 10000 times new 0 bytes 0 [ ]
+n=1 managed=0 min 9.82 median 10.44 max 18.46 ns/dispatch
+n=1 managed=1 min 9.87 median 10.44 max 14.18 ns/dispatch
+n=8 managed=0 min 36.50 median 50.33 max 53.70 ns/dispatch
+n=8 managed=1 min 36.69 median 50.51 max 52.30 ns/dispatch
+batch 4
+ExCallback 32 Listener 56 ExConnection 16
+addListener new 1 bytes 72 [ 72 ]
+unmanaged dispatch 10000 times new 0 bytes 0 [ ]
+connect cold new 4 bytes 200 [ 40 56 32 72 ]
+connect warm new 3 bytes 160 [ 56 32 72 ]
+disconnect new 0 bytes 0 [ ]
+managed dispatch 10000 times new 0 bytes 0 [ ]
+n=1 managed=0 min 7.53 median 8.14 max 8.60 ns/dispatch
+n=1 managed=1 min 7.66 median 8.21 max 9.26 ns/dispatch
+n=8 managed=0 min 36.75 median 37.38 max 39.49 ns/dispatch
+n=8 managed=1 min 36.91 median 37.49 max 39.39 ns/dispatch
+batch 5
+ExCallback 32 Listener 56 ExConnection 16
+addListener new 1 bytes 72 [ 72 ]
+unmanaged dispatch 10000 times new 0 bytes 0 [ ]
+connect cold new 4 bytes 200 [ 40 56 32 72 ]
+connect warm new 3 bytes 160 [ 56 32 72 ]
+disconnect new 0 bytes 0 [ ]
+managed dispatch 10000 times new 0 bytes 0 [ ]
+n=1 managed=0 min 7.98 median 8.22 max 8.55 ns/dispatch
+n=1 managed=1 min 7.83 median 8.26 max 8.97 ns/dispatch
+n=8 managed=0 min 37.24 median 37.92 max 38.07 ns/dispatch
+n=8 managed=1 min 37.63 median 37.96 max 39.29 ns/dispatch
+n=1 managed=0 median of medians 10.44 ns/dispatch
+n=1 managed=1 median of medians 10.44 ns/dispatch
+n=8 managed=0 median of medians 50.33 ns/dispatch
+n=8 managed=1 median of medians 50.51 ns/dispatch

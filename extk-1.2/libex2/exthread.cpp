@@ -11,6 +11,7 @@
 #endif // __linux__
 #include <algorithm>
 #include <assert.h>
+#include <string>
 
 #ifndef TLS_OUT_OF_INDEXES
 #define TLS_OUT_OF_INDEXES 0xFFFFFFFFU
@@ -367,21 +368,23 @@ void ExInitProcess(ExWatch* self, const char* pathname)
 
     assert(exModulePath == nullptr);
     assert(exModuleName == nullptr);
-    char buf[256];
 #ifdef WIN32
-    DWORD len = GetModuleFileName(nullptr, buf, 256);
-    while (len > 0U && buf[len] != '\\') {
-        len--;
+    std::string module(MAX_PATH, '\0');
+    for (;;) {
+        const DWORD length = GetModuleFileNameA(nullptr, module.data(), static_cast<DWORD>(module.size()));
+        if (length < module.size()) {
+            module.resize(length);
+            break;
+        }
+        module.resize(module.size() * 2);
     }
-#endif // WIN32
-#ifdef __linux__
-    int32 len = snprintf(buf, 256UL, "%s", pathname);
-    while (len > 0 && buf[len] != '/') {
-        len--;
-    }
-#endif // __linux__
-    buf[len] = '\0';
-    exModulePath = exstrdup(buf);
-    exModuleName = exstrdup(buf + len + 1);
+    const auto separator = module.find_last_of("/\\");
+#else
+    const std::string module(pathname ? pathname : "");
+    const auto separator = module.rfind('/');
+#endif
+    const bool hasDirectory = separator != std::string::npos;
+    exModulePath = exstrdup(hasDirectory ? module.substr(0, separator).c_str() : ".");
+    exModuleName = exstrdup(module.c_str() + (hasDirectory ? separator + 1 : 0));
     dprint1("%s(%s\\%s)\n", _func_, exModulePath, exModuleName);
 }

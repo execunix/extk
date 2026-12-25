@@ -1,0 +1,195 @@
+# ExSerial API
+
+[API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExSerial.md)
+
+직렬 포트를 raw 모드로 열고 `ExStream`처럼 바이트를 주고받습니다.
+
+[libex2/exserial.h](../../../../libex2/exserial.h) · [libex2/exserial.cpp](../../../../libex2/exserial.cpp)
+
+[`ExSerialConfig`](#exserialconfig) · [`open`](#open) · [`configure`](#configure)
+
+`ExSerial`은 [ExStream](ExStream.md)을 상속합니다. 읽기, 쓰기, 닫기는 그 클래스의 함수를 사용합니다. `ExStream`용 코드에서 직렬 포트를 그대로 사용할 수 있습니다.
+
+## ExSerialConfig
+
+직렬 포트의 회선 설정입니다.
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+struct ExSerialConfig {
+    uint32 baud = 115200U;
+    uint8 dataBits = 8U;
+    char parity = 'N';
+    uint8 stopBits = 1U;
+    bool hardwareFlow = false;
+};
+```
+
+**Library**
+
+`libex2`
+
+**Description**
+
+| 멤버 | 값 |
+| --- | --- |
+| `baud` | 1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200, 230400과 C 라이브러리가 정의한 460800~4000000. Windows에서는 드라이버가 받는 모든 속도입니다. |
+| `dataBits` | 5~8 |
+| `parity` | `'N'`(없음), `'E'`(짝수), `'O'`(홀수). 대소문자를 구분하지 않습니다. |
+| `stopBits` | 1 또는 2 |
+| `hardwareFlow` | `true`이면 RTS/CTS 흐름 제어를 사용합니다. |
+
+**Classification**
+
+입출력. 일반 값입니다.
+
+**See also**
+
+[`ExSerial::open`](#open) · [`ExSerial::configure`](#configure)
+
+## open
+
+직렬 포트를 열고 회선 설정을 적용합니다.
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+bool open(ExWatch* watch, const char* path, const ExSerialConfig& config = ExSerialConfig());
+```
+
+**Arguments**
+
+- `watch` — 이벤트를 전달할 워치입니다. `nullptr`이면 `exWatchLast`를 사용합니다.
+- `path` — `/dev/ttyUSB0`, `/dev/ttymxc1` 같은 장치 경로입니다. Windows에서는 `COM3` 같은 포트 이름이며, `\\`로 시작하지 않으면 앞에 `\\.\`를 붙입니다.
+- `config` — 회선 설정입니다.
+
+**Library**
+
+`libex2`
+
+**Description**
+
+[ExStream::open](ExStream.md#open)처럼 장치를 읽기·쓰기로 열고, `config`를 적용한 뒤 드라이버 버퍼에 남은 바이트를 버립니다. 포트는 raw 모드로 동작합니다. 줄 편집, 에코, CR·LF 변환 없이 바이트를 그대로 전달합니다. 설정이 거부되면 포트를 닫습니다.
+
+Windows에서는 포트가 overlapped I/O를 사용합니다. `config`로 `DCB`를 설정하고, 읽기가 첫 바이트를 기다린 뒤 도착한 바이트를 반환하도록 `COMMTIMEOUTS`를 설정합니다. 약 49일 동안 아무것도 받지 못한 읽기는 0바이트를 반환하며, 스트림을 닫지 않고 다시 읽기를 시작합니다.
+
+**Returns**
+
+성공하면 `true`입니다. 실패하면 `false`를 반환하고 `getError()`에 `errno` 값을 남깁니다. `EINVAL`은 지원하지 않는 설정, `ENOTTY`는 터미널이 아닌 경로를 뜻합니다.
+
+**Classification**
+
+입출력. 워치의 스레드에서 호출합니다.
+
+**See also**
+
+[`ExSerial::configure`](#configure) · [`ExStream::write`](ExStream.md#write) · [`ExIoHandle::link`](ExIoHandle.md#link) · [예제](#examples)
+
+## configure
+
+열려 있는 포트의 회선 설정을 바꿉니다.
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+bool configure(const ExSerialConfig& config);
+```
+
+**Library**
+
+`libex2`
+
+**Description**
+
+버퍼에 있는 바이트를 버리지 않고 설정을 즉시 적용합니다. 잘못된 설정은 현재 설정을 바꾸지 않으며 포트도 열린 상태로 둡니다.
+
+**Returns**
+
+성공하면 `true`입니다. 닫힌 포트는 `EBADF`, 지원하지 않는 설정은 `EINVAL`, 그 밖에는 드라이버의 오류와 함께 `false`를 반환합니다.
+
+**Classification**
+
+입출력. 포트가 속한 워치의 스레드에서 호출합니다.
+
+**See also**
+
+[`ExSerialConfig`](#exserialconfig) · [`ExSerial::open`](#open)
+
+## Examples
+
+`AT` 명령에 응답합니다. 하드웨어 없이 실행할 수 있도록 의사 터미널이 모뎀을 대신합니다. 장치에서는 `/dev/ttyUSB0` 같은 경로를 `open()`에 넘기면 됩니다.
+
+```cpp
+#include <ex.h>
+#include <cstdio>
+#include <fcntl.h>
+#include <stdlib.h>
+#include <string>
+#include <unistd.h>
+
+// 의사 터미널이 /dev/ttyUSB0의 모뎀을 대신합니다.
+struct Modem {
+    ExLife life;
+    std::string line;
+    ExWeakLife lifetime() const { return life.weak(); }
+
+    uint32 onSerial(ExStream* port, ExIoEvent* event) {
+        if (event->type != ExIoEvent::Readable) {
+            return Ex_Continue;
+        }
+        line += port->readAll();
+        if (line.find('\r') != std::string::npos) {
+            std::printf("command: %s\n", line.substr(0, line.size() - 1).c_str());
+            port->write("OK\r\n");
+            ExQuitMainLoop();
+        }
+        return Ex_Continue;
+    }
+};
+
+int main() {
+    const int master = posix_openpt(O_RDWR | O_NOCTTY);
+    if (master < 0 || grantpt(master) != 0 || unlockpt(master) != 0) {
+        return 1;
+    }
+    ExWatch loop("serial");
+    ExInitProcess(&loop, "./serial");
+    if (!loop.init(8, 0)) {
+        ExFiniProcess();
+        return 1;
+    }
+    loop.enter();
+    int result = 1;
+    {
+        ExSerial port;
+        ExSerialConfig config;
+        config.baud = 9600U;
+        Modem modem;
+        if (port.open(&loop, ptsname(master), config)) {
+            port.link(&modem, &Modem::onSerial);
+            (void)write(master, "AT\r", 3);
+            result = ExMainLoop();
+            char reply[8] = {};
+            if (read(master, reply, sizeof(reply) - 1) > 0) {
+                std::printf("reply: %s", reply);
+            }
+        }
+    }
+    loop.leave();
+    loop.fini();
+    ExFiniProcess();
+    close(master);
+    return result;
+}
+```
+
+`command: AT`와 `reply: OK`를 출력합니다. raw 모드이므로 명령 끝의 CR이 그대로 남습니다.
+
+[이 예제 빌드와 실행](README.md#독립-예제-실행) · [stream.cpp](../../../../libextk/tests/stream.cpp) · [페이지 처음](#exserial-api) · [API 색인](README.md)

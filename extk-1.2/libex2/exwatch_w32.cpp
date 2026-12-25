@@ -41,9 +41,7 @@ uint64 ExGetTickCount() {
     usec /= static_cast<double>(freq.QuadPart);
     return static_cast<uint64>(usec);
 #else // !USE_SLEEP_BUSYWAIT
-    uint32 msec;
-    msec = GetTickCount();
-    return static_cast<uint64>(msec) * 1000UL;
+    return GetTickCount64() * 1000ULL;
 #endif // USE_SLEEP_BUSYWAIT
 }
 
@@ -72,7 +70,7 @@ DWORD ExWatch::IomuxMap::setup() {
     return static_cast<DWORD>(ret);
 }
 
-const ExWatch::Iomux* ExWatch::IomuxMap::search(ExOsFd mux_fd) const {
+const ExWatch::Iomux* ExWatch::IomuxMap::search(ExIoFd mux_fd) const {
     const Iomux* iomux = nullptr;
     const_iterator i = find(mux_fd);
     if (i != end()) {
@@ -93,10 +91,10 @@ uint32 ExWatch::IomuxMap::probe(const ExCallback& callback, void* cbinfo) {
     return r;
 }
 
-bool ExWatch::IomuxMap::add(ExOsFd mux_fd, uint32 events, const ExNotify& notify) {
+bool ExWatch::IomuxMap::add(ExIoFd mux_fd, uint32 events, const ExNotify& notify) {
     int32 r = -1;
     (void)watch->enter();
-    if (size() < MAXIMUM_WAIT_OBJECTS) {
+    if (size() < MAXIMUM_WAIT_OBJECTS - 1 || search(mux_fd)) {
         Iomux* iomux = nullptr;
         std::pair<iterator, bool> pr;
         pr = insert(value_type(mux_fd, Iomux(mux_fd)));
@@ -115,7 +113,7 @@ bool ExWatch::IomuxMap::add(ExOsFd mux_fd, uint32 events, const ExNotify& notify
     return (r == 0);
 }
 
-bool ExWatch::IomuxMap::mod(ExOsFd mux_fd, uint32 events, const ExNotify& notify) {
+bool ExWatch::IomuxMap::mod(ExIoFd mux_fd, uint32 events, const ExNotify& notify) {
     int32 r = -1;
     (void)watch->enter();
     iterator i = find(mux_fd);
@@ -131,7 +129,7 @@ bool ExWatch::IomuxMap::mod(ExOsFd mux_fd, uint32 events, const ExNotify& notify
     return (r == 0);
 }
 
-bool ExWatch::IomuxMap::del(ExOsFd mux_fd) {
+bool ExWatch::IomuxMap::del(ExIoFd mux_fd) {
     int32 r = -1;
     (void)watch->enter();
     iterator i = find(mux_fd);
@@ -165,7 +163,7 @@ int64 ExWatch::IomuxMap::invoke(int64 waittick) {
 #if defined(IOMUX_WAIT_NO_GWES)
     dwWaitRet = WaitForMultipleObjects(nCount, pHandles, FALSE, dwMilliseconds);
 #else
-    DWORD dwWakeMask = QS_ALLEVENTS;//QS_ALLINPUT;
+    DWORD dwWakeMask = QS_ALLINPUT;
     DWORD dwFlags = MWMO_INPUTAVAILABLE;
     dwWaitRet = MsgWaitForMultipleObjectsEx(nCount, pHandles,
                                             dwMilliseconds, dwWakeMask, dwFlags);
@@ -182,12 +180,13 @@ int64 ExWatch::IomuxMap::invoke(int64 waittick) {
 #endif
     if ((dwWaitRet >= WAIT_OBJECT_0) &&
         (dwWaitRet < (WAIT_OBJECT_0 + nCount))) {
-        dprint("IomuxMap: dwWaitRet=%p nCount=%d\n", dwWaitRet, nCount);
+        dprint0("IomuxMap: dwWaitRet=%lu nCount=%lu\n", dwWaitRet, nCount);
         uint32 cnt = 0U;
         for (DWORD n = 0U; n < nCount; n++) {
-            const Iomux* iomux = search(pHandles[n]);
+            const HANDLE handle = pHandles[n];
+            const Iomux* iomux = search(handle);
             if (iomux == nullptr) { // is removed ?
-                dprint("IomuxMap: mux_fd:%p removed\n", iomux->mux_fd);
+                dprint("IomuxMap: mux_fd:%p removed\n", handle);
                 continue; // discard
             }
             // check mux_fd is signaled
@@ -200,21 +199,21 @@ int64 ExWatch::IomuxMap::invoke(int64 waittick) {
             ev.data = iomux->mux_fd;
             // proc iomux handler
             exassert(iomux->notify.func);
-            uint32 r = iomux->notify(&ev);
+            const ExNotify notify = iomux->notify;
+            uint32 r = notify(&ev);
             r |= watch->getHalt();
             if (ExIsHalt(r)) {
                 (void)watch->setHalt(r);
                 break; // stop iomux loop
             }
             if ((r & Ex_Remove) != 0U) {
-                del(iomux->mux_fd);
-                dirty++;
+                (void)del(handle);
             }
             cnt++;
         }
         dprint("IomuxMap: got input signal cnt=%d\n", cnt);
     } else {
-        exerror("IomuxMap: dwWaitRet:%p GetLastError:0x%p\n", dwWaitRet, GetLastError());
+        exerror("IomuxMap: dwWaitRet:%lu GetLastError:0x%lx\n", dwWaitRet, GetLastError());
     }
     watch->tickCount = ExGetTickCount(); // update tick
     return (watch->tickCount - tick0); // return elapsed tick
@@ -227,7 +226,7 @@ uint64 ExWatch::tickAppLaunch = ExGetTickCount();
 bool ExWatch::fini() {
     bool ret = true;
     idThread = 0U;
-    if (hThread != nullptr) {
+    if (hThread != nullptr && joinable) { // ExInitProcess borrows the main thread
         setHalt(Ex_Halt);
         //(void)leave();
         ret = join(INFINITE);

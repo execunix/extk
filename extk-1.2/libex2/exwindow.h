@@ -9,6 +9,7 @@
 #include "exwidget.h"
 #include "excanvas.h"
 #include "exthread.h"
+#include <string>
 
 // Window constants definition
 //
@@ -20,6 +21,12 @@ enum ExRenderFlags {
 // class ExWindow
 //
 class ExWindow : public ExWidget {
+private:
+    bool fullScreen = false;
+    void releaseHandle(HWND handle, bool nativeGone = false);
+#ifdef CONF_X11
+    friend int64 DefWndProc(ExMsg& em);
+#endif
 protected:
     HWND        hwnd;
 #ifdef WIN32
@@ -32,18 +39,19 @@ protected:
     ExWidget*   wgtPressed;
     ExWidget*   wgtFocused; // focused child
 public:
-    ExWidget* getCapture() const { return wgtCapture; }
-    ExWidget* getEntered() const { return wgtEntered; }
-    ExWidget* getPressed() const { return wgtPressed; }
-    ExWidget* getFocused() const { return wgtFocused; }
-    void setCapture(ExWidget* wgt) { wgtCapture = wgt; }
-    void setEntered(ExWidget* wgt) { wgtEntered = wgt; }
-    void setPressed(ExWidget* wgt) { wgtPressed = wgt; }
-    void setFocused(ExWidget* wgt) { wgtFocused = wgt; }
+    ExWidget* getCapture() const noexcept { return wgtCapture; }
+    ExWidget* getEntered() const noexcept { return wgtEntered; }
+    ExWidget* getPressed() const noexcept { return wgtPressed; }
+    ExWidget* getFocused() const noexcept { return wgtFocused; }
+    void setCapture(ExWidget* wgt) noexcept { wgtCapture = wgt; }
+    void setEntered(ExWidget* wgt) noexcept { wgtEntered = wgt; }
+    void setPressed(ExWidget* wgt) noexcept { wgtPressed = wgt; }
+    void setFocused(ExWidget* wgt) noexcept { wgtFocused = wgt; }
 public:
     ExFlushFunc flushFunc;
     ExFlushFunc paintFunc;
-    ExMsg*      exmsg;
+    ExMsg*      exmsg; // valid only during dispatch
+    ExMsg       repeatMsg{None}; // owned button press for deferred repeats
 #if 0 // Instance management will depend entirely on the programmer.
 protected: // now allow new & delete
     static void operator delete (void* ptr) { free(ptr); }
@@ -56,11 +64,18 @@ protected: // now allow new & delete
     static void* operator new[](std::size_t, void* placement) { return placement; }
 #endif
 public:
-    virtual ~ExWindow() noexcept;
+    ~ExWindow() noexcept override;
     explicit ExWindow() noexcept;
     uint32 init(const char* name, int32 w, int32 h);
     static ExWindow* create(const char* name, int32 w, int32 h);
-    virtual uint32 destroy();
+    uint32 destroy() override;
+    // Update a native window caption without changing the widget name.
+    bool setTitle(const std::string& title); // UTF-8
+    // Enter full screen or raise the existing window. Extra arguments are reserved.
+    bool showFullScreen(ulong type = 0UL, ...);
+    bool isFullScreen() const noexcept {
+        return fullScreen && hwnd != None && !getFlags(Ex_Destroyed);
+    }
 #ifdef WIN32
     bool showWindow(DWORD dwExStyle, DWORD dwStyle, int32 x = CW_USEDEFAULT, int32 y = CW_USEDEFAULT);
     bool showWindow(); // ShowWindow(hwnd, SW_SHOWNORMAL); flush();
@@ -68,14 +83,16 @@ public:
 #endif
 #ifdef __linux__
     bool showWindow(ulong type, int32 x = 0, int32 y = 0);
+    // A resizable X11 host handles ConfigureNotify and its own initial layout.
+    bool showWindow(ulong type, int32 x, int32 y, bool legacyResize);
     bool showWindow(); // XMapWindow(...)
     bool hideWindow(); // XUnmapWindow(...);
 #endif
 protected:
-    virtual uint32 getClassFlags(uint32 masks = Ex_BitTrue) const {
+    uint32 getClassFlags(uint32 masks = Ex_BitTrue) const override {
         return (masks & (Ex_RECTANGULAR | Ex_CONTAINER | Ex_DISJOINT));
     }
-    virtual void reconstruct() {
+    void reconstruct() override {
         this->~ExWindow(); // nonvirtual explicit destructor calls
         new (this) ExWindow(); // nonvirtual explicit constructor calls
     }
@@ -83,12 +100,13 @@ protected:
 public:
     //void enter() { mutex.lock(); }
     //void leave() { mutex.unlock(); }
-    HWND getHwnd() const { return (this != nullptr) ? hwnd : None; }
-    void setHwnd(HWND h) { hwnd = h; }
+    HWND getHwnd() const noexcept { return hwnd; }
+    void setHwnd(HWND h) noexcept { hwnd = h; }
     ExWidget* giveFocus(ExWidget* newFocus);
     ExWidget* moveFocus(uint32 dir); // sample
 public:
     uint32 render(); // call drawfunc for back buffer
+    uint32 render(ExRegion& painted);
     uint32 flush(); // App Callback: GetDC-render-ReleaseDC
     uint32 paint(); // WM_PAINT: BeginPaint-render-EndPaint
 protected: // window callback internal
@@ -99,7 +117,7 @@ protected: // window callback internal
         Callback(const ExCallback& cb, const uint8 prio) noexcept
             : ExCallback(cb), prio(prio), flag(0), mask(0) {
         }
-        bool operator == (const Callback& cb) const {
+        bool operator == (const Callback& cb) const noexcept {
             return (func == cb.func && data == cb.data && prio == cb.prio);
         }
     };
@@ -107,6 +125,8 @@ protected: // window callback internal
         uint16 influx, change; // for recurs
     public:
         CallbackList() noexcept : std::list<Callback>(), influx(0), change(0) {}
+        CallbackList(const CallbackList&) = delete;
+        CallbackList& operator=(const CallbackList&) = delete;
     public:
         // inherit size_type size();
         bool remove2(const ExCallback& cb);

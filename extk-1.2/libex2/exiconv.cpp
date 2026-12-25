@@ -4,173 +4,333 @@
  */
 
 #include "exiconv.h"
-#include <stdio.h>
-
-#if defined(__GNUC__)
-#define _strdup strdup
-#define _wcsdup wcsdup
+#ifdef __linux__
+#include <iconv.h>
 #endif
 
-// ExCPACP0
-//
-ExCPACP0::~ExCPACP0()
+namespace {
+
+bool isScalar(char32_t cp) noexcept
 {
-    if (wcs != nullptr) {
-        free(wcs);
-    }
+    return cp <= 0x10ffff && (cp < 0xd800 || cp > 0xdfff);
 }
 
-ExCPACP0::ExCPACP0(const char* src)
+// Decode one shortest-form UTF-8 sequence. The caller guarantees nonempty input.
+bool decode(std::string_view& src, char32_t& cp) noexcept
 {
-    int srclen = (int)strlen(src);
-    int wcslen = srclen * sizeof(wchar);
-    wcs = (wchar*)malloc((size_t)wcslen + sizeof(wchar));
-    if (wcs != nullptr) {
-        (void)mbs2wcs(wcs, wcslen, src, srclen, CP_ACP);
-    } else {
-        dprint1("ExCPACP0(%s): char emem\n", src);
+    const auto first = static_cast<unsigned char>(src.front());
+    if (first < 0x80) {
+        cp = first;
+        src.remove_prefix(1);
+        return true;
     }
+    if (first < 0xc2 || first > 0xf4)
+        return false;
+    const size_t count = first < 0xe0 ? 2 : first < 0xf0 ? 3 : 4;
+    if (src.size() < count)
+        return false;
+    cp = first & (0x7fU >> count);
+    for (size_t i = 1; i < count; ++i) {
+        const auto next = static_cast<unsigned char>(src[i]);
+        if ((next & 0xc0) != 0x80)
+            return false;
+        cp = (cp << 6) | (next & 0x3f);
+    }
+    if ((count == 3 && cp < 0x800) || (count == 4 && cp < 0x10000) || !isScalar(cp))
+        return false;
+    src.remove_prefix(count);
+    return true;
 }
 
-ExCPACP0::ExCPACP0(const wchar* src)
+template<typename Char>
+bool decodeUtf8(std::string_view src, std::basic_string<Char>& out)
 {
-    int srclen = (int)wcslen(src);
-    int mbslen = srclen * 4;
-    mbs = (char*)malloc((size_t)mbslen + 1U);
-    if (mbs != nullptr) {
-        (void)wcs2mbs(mbs, mbslen, src, srclen, CP_ACP);
-    } else {
-        dprint1(L"ExCPACP0(%s): wchar emem\n", src);
+    static_assert(sizeof(Char) == 4);
+    std::basic_string<Char> result;
+    while (!src.empty()) {
+        char32_t cp;
+        if (!decode(src, cp))
+            return false;
+        result.push_back(static_cast<Char>(cp));
     }
+    out.swap(result);
+    return true;
 }
 
-// ExCPUTF8
-//
-ExCPUTF8::~ExCPUTF8()
+template<typename Char>
+bool encodeUtf8(const Char* src, size_t count, std::string& out)
 {
-    if (wcs != nullptr) {
-        free(wcs);
+    std::string result;
+    for (size_t i = 0; i < count; ++i) {
+        char32_t cp = static_cast<char32_t>(src[i]);
+        if constexpr (sizeof(Char) == 2) {
+            if (cp >= 0xd800 && cp <= 0xdbff) {
+                if (++i == count || src[i] < 0xdc00 || src[i] > 0xdfff)
+                    return false;
+                cp = 0x10000 + ((cp - 0xd800) << 10) + (src[i] - 0xdc00);
+            }
+        }
+        if (!isScalar(cp))
+            return false;
+        if (cp < 0x80) {
+            result.push_back(static_cast<char>(cp));
+            continue;
+        }
+        if (cp < 0x800) {
+            result.push_back(static_cast<char>(0xc0 | (cp >> 6)));
+        } else {
+            if (cp < 0x10000) {
+                result.push_back(static_cast<char>(0xe0 | (cp >> 12)));
+            } else {
+                result.push_back(static_cast<char>(0xf0 | (cp >> 18)));
+                result.push_back(static_cast<char>(0x80 | ((cp >> 12) & 0x3f)));
+            }
+            result.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3f)));
+        }
+        result.push_back(static_cast<char>(0x80 | (cp & 0x3f)));
     }
+    out.swap(result);
+    return true;
 }
 
-ExCPUTF8::ExCPUTF8(const char* src)
+} // namespace
+
+bool exValidUtf8(std::string_view src) noexcept
 {
-    int srclen = (int)strlen(src);
-    int wcslen = srclen * sizeof(wchar);
-    wcs = (wchar*)malloc((size_t)wcslen + sizeof(wchar));
-    if (wcs != nullptr) {
-        (void)mbs2wcs(wcs, wcslen, src, srclen, CP_UTF8);
-    } else {
-        dprint1("ExCPUTF8(%s): char emem\n", src);
+    char32_t cp;
+    while (!src.empty()) {
+        if (!decode(src, cp))
+            return false;
     }
+    return true;
 }
 
-ExCPUTF8::ExCPUTF8(const wchar* src)
+bool exUtf8ToU32(std::string_view src, std::u32string& out)
 {
-    int srclen = (int)wcslen(src);
-    int mbslen = srclen * 4;
-    mbs = (char*)malloc((size_t)mbslen + 1U);
-    if (mbs != nullptr) {
-        (void)wcs2mbs(mbs, mbslen, src, srclen, CP_UTF8);
-    } else {
-        dprint1(L"ExCPUTF8(%s): wchar emem\n", src);
-    }
+    return decodeUtf8(src, out);
 }
 
-// funcs
-//
-int32 mbs2wcs(wchar* wcs, int wcslen, const char* src, int srclen, uint codepage) {
-    #ifdef WIN32
-    wcslen = MultiByteToWideChar(codepage, 0, src, srclen, wcs, wcslen);
-    #else // tbd: mbstowcs is locale dependent, so it may not work well
-    wcslen = (int)mbstowcs(wcs, src, (size_t)wcslen);
-    if (wcslen < 0) {
-        wcslen = 0;
-    }
-    #endif // WIN32
-    wcs[wcslen] = L'\0';
-    return wcslen;
+bool exU32ToUtf8(std::u32string_view src, std::string& out)
+{
+    return encodeUtf8(src.data(), src.size(), out);
 }
 
-int32 wcs2mbs(char* mbs, int mbslen, const wchar* src, int srclen, uint codepage) {
-    #ifdef WIN32
-    mbslen = WideCharToMultiByte(codepage, 0, src, srclen, mbs, mbslen, NULL, NULL);
-    #else // tbd: wcstombs is locale dependent, so it may not work well
-    mbslen = (int)wcstombs(mbs, src, (size_t)mbslen);
-    if (mbslen < 0) {
-        mbslen = 0;
+bool exUtf8ToWide(std::string_view src, std::wstring& out)
+{
+#ifdef WIN32
+    if (src.empty()) {
+        out.clear();
+        return true;
     }
-    #endif // WIN32
-    mbs[mbslen] = '\0';
-    return mbslen;
+    if (src.size() > INT_MAX)
+        return false;
+    const int len = static_cast<int>(src.size());
+    const int n = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, src.data(), len, nullptr, 0);
+    if (n <= 0)
+        return false;
+    std::wstring result(n, L'\0');
+    if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, src.data(), len, result.data(), n) != n)
+        return false;
+    out.swap(result);
+    return true;
+#else
+    return decodeUtf8(src, out);
+#endif
+}
+
+bool exWideToUtf8(std::wstring_view src, std::string& out)
+{
+#ifdef WIN32
+    if (src.empty()) {
+        out.clear();
+        return true;
+    }
+    if (src.size() > INT_MAX)
+        return false;
+    const int len = static_cast<int>(src.size());
+    const int n = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, src.data(), len,
+                                      nullptr, 0, nullptr, nullptr);
+    if (n <= 0)
+        return false;
+    std::string result(n, '\0');
+    if (WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, src.data(), len,
+                            result.data(), n, nullptr, nullptr) != n)
+        return false;
+    out.swap(result);
+    return true;
+#else
+    return encodeUtf8(src.data(), src.size(), out);
+#endif
+}
+
+#ifdef WIN32
+bool exWin32Path(std::string_view src, std::wstring& out)
+{
+    std::wstring path;
+    if (src.empty() || src.find('\0') != src.npos || !exUtf8ToWide(src, path))
+        return false;
+    std::replace(path.begin(), path.end(), L'/', L'\\');
+    if (path.compare(0, 4, L"\\\\?\\") != 0 && path.compare(0, 4, L"\\\\.\\") != 0) {
+        const DWORD size = GetFullPathNameW(path.c_str(), 0, nullptr, nullptr);
+        if (!size)
+            return false;
+        if (size > MAX_PATH) {
+            // Extended paths must be absolute and cannot contain "." or ".." components.
+            std::wstring full(size, L'\0');
+            const DWORD n = GetFullPathNameW(path.c_str(), size, full.data(), nullptr);
+            if (n == 0 || n >= size)
+                return false;
+            full.resize(n);
+            path = full.compare(0, 2, L"\\\\") == 0
+                 ? L"\\\\?\\UNC\\" + full.substr(2) : L"\\\\?\\" + full;
+        }
+    }
+    out.swap(path);
+    return true;
+}
+#endif
+
+namespace {
+
+#ifdef __linux__
+// Only explicitly requested code pages use iconv. CP_ACP on Linux is UTF-8.
+int convertCodepage(void* dst, size_t capacity, const void* src, size_t bytes,
+                    uint codepage, bool toWide)
+{
+    char encoding[24];
+    snprintf(encoding, sizeof(encoding), "CP%u", codepage);
+    const iconv_t cd = toWide ? iconv_open("WCHAR_T", encoding) : iconv_open(encoding, "WCHAR_T");
+    if (cd == (iconv_t)-1)
+        return 0;
+    char* in = const_cast<char*>(static_cast<const char*>(src));
+    char* out = static_cast<char*>(dst);
+    size_t left = capacity;
+    const size_t result = iconv(cd, &in, &bytes, &out, &left);
+    iconv_close(cd);
+    if (result != 0 || bytes != 0)
+        return 0;
+    return static_cast<int>((capacity - left) / (toWide ? sizeof(wchar) : 1));
+}
+#endif
+
+template<typename Char>
+int sourceLength(const Char* src, int length) noexcept
+{
+    if (!src || length < -1)
+        return 0;
+    if (length != -1)
+        return length;
+    const size_t size = std::char_traits<Char>::length(src);
+    return size <= INT_MAX ? static_cast<int>(size) : 0;
+}
+
+wchar* makeWide(const char* src, uint codepage)
+{
+    const int len = sourceLength(src, -1);
+    if (len >= INT_MAX || static_cast<size_t>(len) >= SIZE_MAX / sizeof(wchar))
+        return nullptr;
+    wchar* out = static_cast<wchar*>(malloc((len + 1) * sizeof(wchar)));
+    if (out)
+        mbs2wcs(out, len + 1, src, len, codepage);
+    return out;
+}
+
+char* makeNarrow(const wchar* src, uint codepage)
+{
+    const int len = sourceLength(src, -1);
+    if (len > (INT_MAX - 1) / 4)
+        return nullptr;
+    const int capacity = len * 4 + 1;
+    char* out = static_cast<char*>(malloc(capacity));
+    if (out)
+        wcs2mbs(out, capacity, src, len, codepage);
+    return out;
+}
+
+template<typename Char>
+const char* legacyUtf8(const Char* src)
+{
+    thread_local std::string result;
+    size_t count = 0;
+    if (src) {
+        while (src[count] != 0)
+            ++count;
+    }
+    if (!encodeUtf8(src, count, result))
+        result.clear();
+    return result.c_str();
+}
+
+} // namespace
+
+ExCPACP0::~ExCPACP0() { free(wcs); }
+ExCPACP0::ExCPACP0(const char* src) : wcs(makeWide(src, CP_ACP)) {}
+ExCPACP0::ExCPACP0(const wchar* src) : mbs(makeNarrow(src, CP_ACP)) {}
+
+ExCPUTF8::~ExCPUTF8() { free(wcs); }
+ExCPUTF8::ExCPUTF8(const char* src) : wcs(makeWide(src, CP_UTF8)) {}
+ExCPUTF8::ExCPUTF8(const wchar* src) : mbs(makeNarrow(src, CP_UTF8)) {}
+
+int32 mbs2wcs(wchar* wcs, int wcslen, const char* src, int srclen, uint codepage)
+{
+    if (!wcs || wcslen <= 0)
+        return 0;
+    const int len = sourceLength(src, srclen);
+    int n = 0;
+    if (len && wcslen > 1) {
+#ifdef WIN32
+        const DWORD flags = codepage == CP_UTF8 ? MB_ERR_INVALID_CHARS : 0;
+        n = MultiByteToWideChar(codepage, flags, src, len, wcs, wcslen - 1);
+#else
+        if (codepage == CP_UTF8 || codepage == CP_ACP) {
+            std::wstring result;
+            if (exUtf8ToWide({src, static_cast<size_t>(len)}, result) &&
+                result.size() < static_cast<size_t>(wcslen)) {
+                n = static_cast<int>(result.copy(wcs, result.size()));
+            }
+        } else {
+            n = convertCodepage(wcs, (wcslen - 1) * sizeof(wchar), src, len, codepage, true);
+        }
+#endif
+    }
+    wcs[n] = L'\0';
+    return n;
+}
+
+int32 wcs2mbs(char* mbs, int mbslen, const wchar* src, int srclen, uint codepage)
+{
+    if (!mbs || mbslen <= 0)
+        return 0;
+    const int len = sourceLength(src, srclen);
+    int n = 0;
+    if (len && mbslen > 1) {
+#ifdef WIN32
+        const DWORD flags = codepage == CP_UTF8 ? WC_ERR_INVALID_CHARS : 0;
+        n = WideCharToMultiByte(codepage, flags, src, len, mbs, mbslen - 1, nullptr, nullptr);
+#else
+        if (codepage == CP_UTF8 || codepage == CP_ACP) {
+            std::string result;
+            if (exWideToUtf8({src, static_cast<size_t>(len)}, result) &&
+                result.size() < static_cast<size_t>(mbslen)) {
+                n = static_cast<int>(result.copy(mbs, result.size()));
+            }
+        } else {
+            n = convertCodepage(mbs, mbslen - 1, src, len * sizeof(wchar), codepage, false);
+        }
+#endif
+    }
+    mbs[n] = '\0';
+    return n;
 }
 
 const char* wcs2utf8(const ucs2_t* wcs)
 {
-    static char buf[1024];
-    char* dp2 = buf + 1020;
-    char* dp = buf;
-
-    while ((*wcs != 0U) && (dp < dp2)) {
-        const ucs2_t ch = *wcs++;
-
-        if (ch < 0x80U) {
-            *dp++ = (static_cast<char>(ch));
-        } else if (ch < 0x800U) {
-            *dp++ = (static_cast<char>(192U + (ch / 64U)));
-            *dp++ = (static_cast<char>(128U + (ch % 64U)));
-        } else {
-            *dp++ = (static_cast<char>(224U + (ch / 4096U)));
-            *dp++ = (static_cast<char>(128U + ((ch / 64U) % 64U)));
-            *dp++ = (static_cast<char>(128U + (ch % 64U)));
-        }
-    }
-    *dp = '\0';
-    return buf;
+    return legacyUtf8(wcs);
 }
 
 const char* wcs2utf8(const ucs4_t* wcs)
 {
-    static char buf[1024];
-    char* dp2 = buf + 1016;
-    char* dp = buf;
-
-    while ((*wcs != 0) && (dp < dp2)) {
-        const ucs4_t ch = *wcs++;
-
-        if (ch < 0x80) { // 0XXX XXXX one byte
-            *dp++ = (static_cast<char>(ch));
-        } else if (ch < 0x800) { // 110X XXXX tow bytes
-            *dp++ = (static_cast<char>(0xC0 | (ch >> 6)));
-            *dp++ = (static_cast<char>(0x80 | (ch & 0x3F)));
-        } else if (ch < 0x10000) { // 1110 XXXX three bytes
-            *dp++ = (static_cast<char>(0xE0 | (ch >> 12)));
-            *dp++ = (static_cast<char>(0x80 | ((ch >> 6) & 0x3F)));
-            *dp++ = (static_cast<char>(0x80 | (ch & 0x3F)));
-        } else if (ch < 0x200000) { // 1111 0XXX four bytes
-            *dp++ = (static_cast<char>(0xF0 | (ch >> 18)));
-            *dp++ = (static_cast<char>(0x80 | ((ch >> 12) & 0x3F)));
-            *dp++ = (static_cast<char>(0x80 | ((ch >> 6) & 0x3F)));
-            *dp++ = (static_cast<char>(0x80 | (ch & 0x3F)));
-        } else if (ch < 0x4000000) { // 1111 10XX five bytes
-            *dp++ = (static_cast<char>(0xF8 | (ch >> 24)));
-            *dp++ = (static_cast<char>(0x80 | (ch >> 18)));
-            *dp++ = (static_cast<char>(0x80 | ((ch >> 12) & 0x3F)));
-            *dp++ = (static_cast<char>(0x80 | ((ch >> 6) & 0x3F)));
-            *dp++ = (static_cast<char>(0x80 | (ch & 0x3F)));
-        } else if (ch < 0x8000000) { // 1111 110X six bytes
-            *dp++ = (static_cast<char>(0xFC | (ch >> 30)));
-            *dp++ = (static_cast<char>(0x80 | ((ch >> 24) & 0x3F)));
-            *dp++ = (static_cast<char>(0x80 | ((ch >> 18) & 0x3F)));
-            *dp++ = (static_cast<char>(0x80 | ((ch >> 12) & 0x3F)));
-            *dp++ = (static_cast<char>(0x80 | ((ch >> 6) & 0x3F)));
-            *dp++ = (static_cast<char>(0x80 | (ch & 0x3F)));
-        } else {
-            ; // error
-        }
-    }
-    *dp = '\0';
-    return buf;
+    return legacyUtf8(wcs);
 }
 
 // split string

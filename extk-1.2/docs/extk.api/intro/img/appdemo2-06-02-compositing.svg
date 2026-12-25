@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="568" viewBox="0 0 920 568" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">불투명 영역과 반투명 레이어의 차이</title>
+  <desc id="desc">완전히 가린 영역을 컬링하려면 그 범위를 Ex_Opaque 또는 opaqueRgn으로 알려야 합니다.</desc>
+  <defs><marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="1" y="1" width="918" height="566" rx="15" fill="#fff" stroke="#D2E0EC" stroke-width="2"/>
+  <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+  <text x="82" y="51.04" font-size="14.4" font-weight="700" fill="white" text-anchor="middle">06 · 02</text>
+  <text x="144" y="52.61" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">불투명 영역과 반투명 레이어의 차이</text>
+  <polyline points="38,88 882,88" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="241" y="132.04" font-size="14.4" font-weight="700" fill="#174998" text-anchor="middle">불투명으로 등록한 위젯</text>
+  <rect x="40" y="164" width="402" height="202" rx="8" fill="#E9F2F9" stroke="#BCD1E5" stroke-width="1.5"/>
+  <polyline points="62,175 62,355" fill="none" stroke="#C7D8EA" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="106,175 106,355" fill="none" stroke="#C7D8EA" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="150,175 150,355" fill="none" stroke="#C7D8EA" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="194,175 194,355" fill="none" stroke="#C7D8EA" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="238,175 238,355" fill="none" stroke="#C7D8EA" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="282,175 282,355" fill="none" stroke="#C7D8EA" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="326,175 326,355" fill="none" stroke="#C7D8EA" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="370,175 370,355" fill="none" stroke="#C7D8EA" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="414,175 414,355" fill="none" stroke="#C7D8EA" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="50,198 432,198" fill="none" stroke="#C7D8EA" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="50,243 432,243" fill="none" stroke="#C7D8EA" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="50,288 432,288" fill="none" stroke="#C7D8EA" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="50,333 432,333" fill="none" stroke="#C7D8EA" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="80" y="214" width="218" height="106" rx="4" fill="#41B596" stroke="#00765F" stroke-width="1.5"/>
+  <rect x="195" y="187" width="210" height="151" rx="6" fill="#5687D4" stroke="none" stroke-width="1" opacity="1"/>
+  <text x="135" y="270.6" font-size="16" font-weight="700" fill="#0D352D" text-anchor="middle">배경</text>
+  <text x="335" y="267.6" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">앞 위젯</text>
+  <text x="241" y="407.6" font-size="16" font-weight="700" fill="#172E48" text-anchor="middle">가려진 아래쪽 영역 제외</text>
+  <text x="241" y="454.04" font-size="14.4" font-weight="400" fill="#445B72" text-anchor="middle">겹친 부분에서는 앞 위젯만 그립니다.</text>
+  <text x="679" y="132.04" font-size="14.4" font-weight="700" fill="#5D369B" text-anchor="middle">반투명 팝업</text>
+  <rect x="478" y="164" width="402" height="202" rx="8" fill="#E9F2F9" stroke="#BCD1E5" stroke-width="1.5"/>
+  <polyline points="500,175 500,355" fill="none" stroke="#C7D8EA" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="544,175 544,355" fill="none" stroke="#C7D8EA" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="588,175 588,355" fill="none" stroke="#C7D8EA" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="632,175 632,355" fill="none" stroke="#C7D8EA" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="676,175 676,355" fill="none" stroke="#C7D8EA" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="720,175 720,355" fill="none" stroke="#C7D8EA" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="764,175 764,355" fill="none" stroke="#C7D8EA" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="808,175 808,355" fill="none" stroke="#C7D8EA" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="852,175 852,355" fill="none" stroke="#C7D8EA" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="488,198 870,198" fill="none" stroke="#C7D8EA" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="488,243 870,243" fill="none" stroke="#C7D8EA" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="488,288 870,288" fill="none" stroke="#C7D8EA" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="488,333 870,333" fill="none" stroke="#C7D8EA" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="518" y="214" width="218" height="106" rx="4" fill="#41B596" stroke="#00765F" stroke-width="1.5"/>
+  <rect x="633" y="187" width="210" height="151" rx="6" fill="#7957CB" stroke="none" stroke-width="1" opacity=".58"/>
+  <rect x="633" y="214" width="103" height="106" rx="1" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="6 5"/>
+  <text x="573" y="270.6" font-size="16" font-weight="700" fill="#0D352D" text-anchor="middle">배경</text>
+  <text x="773" y="267.6" font-size="16" font-weight="700" fill="#251850" text-anchor="middle">앞 위젯</text>
+  <text x="679" y="407.6" font-size="16" font-weight="700" fill="#172E48" text-anchor="middle">겹친 배경을 그리고 다시 합성</text>
+  <text x="679" y="454.04" font-size="14.4" font-weight="400" fill="#445B72" text-anchor="middle">점선 안에서는 두 레이어가 모두 필요합니다.</text>
+  <polyline points="38,500 882,500" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="460" y="537.27" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">완전히 가린 영역을 컬링하려면 그 범위를 Ex_Opaque 또는 opaqueRgn으로 알려야 합니다.</text>
+  </g>
+</svg>

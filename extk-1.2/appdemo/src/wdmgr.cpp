@@ -1,7 +1,7 @@
-//
-// Copyright (C) 2020 C.H Park <execunix@gmail.com>
-// SPDX-License-Identifier:     GPL-2.0+
-//
+/*
+ * Copyright (C) 2007 C.H Park <execunix@gmail.com>
+ * SPDX-License-Identifier:     GPL-2.0+
+ */
 
 #include <exdebug.h>
 #ifdef __linux__
@@ -33,7 +33,7 @@ bool Watchdog::fini() noexcept
     return bRet;
 }
 
-bool Watchdog::init() noexcept
+bool Watchdog::init()
 {
     bool bRet = false;
     fd = open("/dev/watchdog", O_RDWR);

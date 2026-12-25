@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="567" viewBox="0 0 920 567" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">수신 위젯을 파괴하면 어떻게 될까요?</title>
+  <desc id="desc">위젯 수명에 연결한 리스너, 타이머, 대기 메시지는 위젯이 파괴되면 각각 등록이 해제되거나 취소되거나 전달에서 제외됩니다.</desc>
+  <defs><marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="1" y="1" width="918" height="565" rx="15" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+  <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+  <text x="82" y="51" font-size="14.4" font-weight="700" fill="#FFFFFF" text-anchor="middle">01 · 02</text>
+  <text x="144" y="52" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">수신 위젯을 파괴하면 어떻게 될까요?</text>
+  <polyline points="38,88 882,88" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="239" y="113" width="442" height="71" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="460" y="141.5" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">수신 위젯 · lifetime()</text>
+  <text x="460" y="167.5" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">소유권 없이 위젯의 수명을 확인하는 토큰</text>
+  <polyline points="460,186 460,205 167,205 167,228" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <polyline points="460,205 753,205 753,228" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <polyline points="460,206 460,228" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="40" y="231" width="254" height="72" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="167" y="260" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">link()</text>
+  <text x="167" y="286" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">수신자의 멤버 함수 등록</text>
+  <polyline points="167,305 167,324" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="167,371 167,397" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="40" y="400" width="254" height="72" rx="10" fill="#F1F5F9" stroke="#B3C4D6" stroke-width="1.5"/>
+  <text x="167" y="429" font-size="16.8" font-weight="700" fill="#334D65" text-anchor="middle">리스너 연결 해제</text>
+  <text x="167" y="455" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">linked()가 false</text>
+  <rect x="333" y="231" width="254" height="72" rx="10" fill="#F2EDFF" stroke="#B4A0DE" stroke-width="1.5"/>
+  <text x="460" y="260" font-size="16.8" font-weight="700" fill="#5D369B" text-anchor="middle">initBound()</text>
+  <text x="460" y="286" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">수신자에 연결한 타이머</text>
+  <polyline points="460,305 460,324" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="460,371 460,397" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="333" y="400" width="254" height="72" rx="10" fill="#F1F5F9" stroke="#B3C4D6" stroke-width="1.5"/>
+  <text x="460" y="429" font-size="16.8" font-weight="700" fill="#334D65" text-anchor="middle">예약과 자동 반복 취소</text>
+  <text x="460" y="455" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">isActive()가 false</text>
+  <rect x="626" y="231" width="254" height="72" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="753" y="260" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">ExPostMessage(msg, life)</text>
+  <text x="753" y="286" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">수신자 토큰과 메시지 등록</text>
+  <polyline points="753,305 753,324" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="753,371 753,397" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="626" y="400" width="254" height="72" rx="10" fill="#F1F5F9" stroke="#B3C4D6" stroke-width="1.5"/>
+  <text x="753" y="429" font-size="16.8" font-weight="700" fill="#334D65" text-anchor="middle">대기 메시지 전달 생략</text>
+  <text x="753" y="455" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">꺼낼 때 토큰 만료 확인</text>
+  <rect x="40" y="324" width="840" height="45" rx="10" fill="#FFF1DA" stroke="#EDB56F" stroke-width="1.5"/>
+  <text x="460" y="352.5" font-size="16.8" font-weight="700" fill="#904207" text-anchor="middle">destroy()  →  위젯 수명 무효화  →  기존 토큰의 expired()가 true</text>
+  <polyline points="38,500 882,500" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="460" y="537" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">일반 addListener()와 init()은 수신자 수명을 추적하지 않으므로 직접 정리하세요.</text>
+  </g>
+</svg>

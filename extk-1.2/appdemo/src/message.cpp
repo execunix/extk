@@ -1,7 +1,7 @@
-//
-// Copyright (C) 2020 C.H Park <execunix@gmail.com>
-// SPDX-License-Identifier:     GPL-2.0+
-//
+/*
+ * Copyright (C) 2007 C.H Park <execunix@gmail.com>
+ * SPDX-License-Identifier:     GPL-2.0+
+ */
 
 #include <exwindow.h>
 #include <exmessage.h>
@@ -70,32 +70,20 @@ bool TouchCalib(ExMsg& em)
     return true;
 }
 
-bool EmitPtrEvent(ExMsg& em)
+bool EmitPtrEvent(const ExMsg& em)
 {
-    ExMsg* emref = nullptr;
-    #if 1
-    //int32_t origin_x = pt_x, origin_y = pt_y;
-    //ExWindow* window = exWndProcMap.search(hwnd);
-    if ((exMsgList.size() > 2UL) && (em.message == WM_MOUSEMOVE)) {
-        dprint0("skip frequent move em\n");
-        goto done;
-    }
-    #endif
-    emref = exMsgList.emitMessage(nullptr);
-    if (emref != nullptr) {
-        (void)TouchCalib(em);
-        *emref = em;
-        emref->lParam = MAKELPARAM(em.pt.x, em.pt.y);
-        emref->time = exWatchDisp->getTickMs();
-    }
-    (void)exWatchDisp->wakeup();
-done:
-    return (emref != nullptr);
+    // The evdev reader keeps the last raw axes across SYN packets.
+    ExMsg sample = em;
+    (void)TouchCalib(sample);
+    sample.lParam = MAKELPARAM(sample.pt.x, sample.pt.y);
+    sample.time = static_cast<uint32>(ExGetTickCount() / 1000U);
+    return ExPostMessage(sample, true);
 }
 
-bool EmitPtrEvent(int32 message, int32 pt_x, int32 pt_y)
+bool EmitPtrEvent(const int32 message, const int32 pt_x, const int32 pt_y)
 {
-    ExMsg em(None, message, pt_x, pt_y);
+    ExMsg em(None, message);
+    em.pt.set(pt_x, pt_y);
     return EmitPtrEvent(em);
 }
 
@@ -104,10 +92,10 @@ bool EmitPtrEvent(int32 message, int32 pt_x, int32 pt_y)
 #ifdef WIN32
 bool EmitButPress(ExWidget* w, int32 x, int32 y) {
     bool r;
-    ExWindow* window = w->getWindow();
-    HWND hwnd = (window != nullptr) ? window->getHwnd() : None;
+    ExWindow* const window = w->getWindow();
+    const HWND hwnd = (window != nullptr) ? window->getHwnd() : None;
     if (hwnd != None) {
-        ExPoint pt(w->getRect().center());
+        const ExPoint pt(w->getRect().center());
         x += pt.x;
         y += pt.y;
         SetCursorPos(x, y);
@@ -121,10 +109,10 @@ bool EmitButPress(ExWidget* w, int32 x, int32 y) {
 
 bool EmitButRelease(ExWidget* w, int32 x, int32 y) {
     bool r;
-    ExWindow* window = w->getWindow();
-    HWND hwnd = (window != nullptr) ? window->getHwnd() : None;
+    ExWindow* const window = w->getWindow();
+    const HWND hwnd = (window != nullptr) ? window->getHwnd() : None;
     if (hwnd != None) {
-        ExPoint pt(w->getRect().center());
+        const ExPoint pt(w->getRect().center());
         x += pt.x;
         y += pt.y;
         SetCursorPos(x, y);

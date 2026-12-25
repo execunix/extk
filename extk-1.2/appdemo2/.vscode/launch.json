@@ -1,0 +1,94 @@
+{
+	// Use IntelliSense to learn about possible attributes.
+	// Hover to view descriptions of existing attributes.
+	// For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+	"version": "0.2.0",
+	/* F5 asks for the program. Each VS Code window needs its own EXTK.GDB_PORT
+	   (settings.json) when several windows debug on the same board. */
+	"inputs": [
+		{
+			"id": "programHost",
+			"type": "pickString",
+			"description": "Program to debug (x86-64, ../out/dbg/)",
+			"options": ["appdemo2_x11_x64_a.bin", "appdemo2_x11_x64.bin"],
+			"default": "appdemo2_x11_x64_a.bin"
+		},
+		{
+			"id": "programArm",
+			"type": "pickString",
+			"description": "Program to debug (AArch64, ../out/dbg/)",
+			"options": ["appdemo2_fb0_a64_a.bin", "appdemo2_fb0_a64.bin"],
+			"default": "appdemo2_fb0_a64_a.bin"
+		}
+	],
+	"configurations": [
+		{
+			"name": "ARM Remote GDB Debug",
+			"type": "cppdbg",
+			"request": "launch",
+			"program": "${workspaceFolder}/../out/dbg/${input:programArm}",
+			"args": [],
+			"stopAtEntry": true,
+			"cwd": "${workspaceFolder}",
+			"environment": [],
+			"console": "integratedTerminal",
+			"MIMode": "gdb",
+			"targetArchitecture": "arm64",
+			"preLaunchTask": "build arm",
+			"debugServerPath": "/bin/sh",
+			"debugServerArgs": "${workspaceFolder}/deploy-remote-arm.sh ${config:EXTK.TARGET_IP} ${input:programArm} ${config:EXTK.GDB_PORT}",
+			"serverStarted": "Starting GDB Server on Target",
+			"filterStdout": true,
+			"filterStderr": true,
+			"serverLaunchTimeout": 60000,
+			"setupCommands": [
+				{
+					"description": "Enable pretty-printing for gdb",
+					"text": "-enable-pretty-printing",
+					"ignoreFailures": true
+				}
+			],
+			"miDebuggerPath": "/usr/bin/gdb-multiarch",
+			"miDebuggerServerAddress": "${config:EXTK.TARGET_IP}:${config:EXTK.GDB_PORT}",
+		},
+		{
+			"name": "Host Launch (X11)",
+			"type": "cppdbg",
+			"request": "launch",
+			"program": "${workspaceFolder}/../out/dbg/${input:programHost}",
+			"args": [],
+			"stopAtEntry": false,
+			"cwd": "${workspaceFolder}",
+			"environment": [],
+			"externalConsole": false,
+			"MIMode": "gdb",
+			"preLaunchTask": "deploy-local",
+			"setupCommands": [
+				{
+					"description": "Enable pretty-printing for gdb",
+					"text": "-enable-pretty-printing",
+					"ignoreFailures": true
+				},
+				{
+					"description": "Set Disassembly Flavor to Intel",
+					"text": "-gdb-set disassembly-flavor intel",
+					"ignoreFailures": true
+				}
+			]
+		},
+		{
+			"name": "(gdb) Attach",
+			"type": "cppdbg",
+			"request": "attach",
+			"program": "${workspaceFolder}/../out/dbg/${input:programHost}",
+			"MIMode": "gdb",
+			"setupCommands": [
+				{
+					"description": "Enable pretty-printing for gdb",
+					"text": "-enable-pretty-printing",
+					"ignoreFailures": true
+				}
+			]
+		},
+	]
+}

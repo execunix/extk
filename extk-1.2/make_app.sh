@@ -1,44 +1,33 @@
 #!/bin/bash
 
-CORES=$(grep -c processor /proc/cpuinfo)
+cd "$(dirname "$0")" || exit 1
+CORES=$(nproc)
 
 ####
 echo "setup tool-chain"
 ####
 
-if [[ ! -v SDKTARGETSYSROOT ]]; then
-. /opt/fslc-xwayland/3.3/environment-setup-cortexa53-crypto-fslc-linux
+# Respect a preloaded SDK or a toolchain selected through CONF_SDK.
+if [[ -z "${SDKTARGETSYSROOT:-}" ]]; then
+    export CONF_SDK="${CONF_SDK:-MX8}"
+    if [[ "$CONF_SDK" == MX8 ]]; then
+        . /opt/fslc-xwayland/3.3/environment-setup-cortexa53-crypto-fslc-linux || exit 1
+    fi
 fi
+set -e
 
-MKAPP_ENV=`pwd`
 echo "     DEPLOY_PATH: $DEPLOY_PATH"
 echo "SDKTARGETSYSROOT: $SDKTARGETSYSROOT"
 
 ####
-echo "build pdu-app"
+echo "build extk"
 ####
-make -j$CORES clean
 if [ "$1" == "install" ]; then
-make RELEASE_BUILD=y -j$CORES install
+    export RELEASE_BUILD=y
+fi
+make -j"$CORES" clean
+if [ "$1" == "install" ]; then
+    make -j"$CORES" install
 else
-make -j$CORES
+    make -j"$CORES"
 fi
-
-####
-echo "build swwatchdog"
-####
-mkdir -p support/swwatchdog/build
-cd support/swwatchdog/build
-cmake ..
-make -j$CORES
-if [ "$1" == "install" ]; then
-cp -v swwatchdog $MKAPP_ENV/../pdu-deploy/mutables/usr/bin
-fi
-cd $MKAPP_ENV
-
-####
-# echo "build template"
-####
-
-# end
-cd $MKAPP_ENV

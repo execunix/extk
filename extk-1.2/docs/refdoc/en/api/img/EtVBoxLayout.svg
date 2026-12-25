@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="286" viewBox="0 0 760 286" role="img" aria-labelledby="title desc">
+  <title id="title">Fixed height and proportional shrinkage</title>
+  <desc id="desc">Title and body use 32 and 84 pixels at height 120, then 24 and 36 at height 64.</desc>
+  <g font-family="Arial, Liberation Sans, Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif" text-anchor="middle">
+    <rect x="1" y="1" width="758" height="284" rx="13" fill="#fff" stroke="#d0dce5" stroke-width="1.4"/>
+    <text x="24" y="33.1" fill="#19324a" font-size="18" font-weight="bold" text-anchor="start">Fixed height and proportional shrinkage</text>
+    <text x="736" y="31.8" fill="#405368" font-size="14" font-weight="bold" text-anchor="end">EtVBoxLayout</text>
+    <path d="M 24 49 L 736 49" stroke="#d0dce5" stroke-width="1.5"/>
+    <text x="198" y="76.4" fill="#405368" font-size="16" font-weight="bold">240 × 120</text>
+    <rect x="54" y="92" width="288" height="38" rx="6" fill="#e4f1fc" stroke="#4d89ba" stroke-width="1.4"/>
+    <text x="198.0" y="116.4" fill="#144f82" font-size="16" font-weight="bold">Title  ·  32</text>
+    <rect x="54" y="130" width="288" height="5" rx="0" fill="#fff2dc" stroke="#cb8333" stroke-width="1.4"/>
+    <rect x="54" y="135" width="288" height="101" rx="6" fill="#dcf5f0" stroke="#339481" stroke-width="1.4"/>
+    <text x="198.0" y="190.9" fill="#075e54" font-size="16" font-weight="bold">Body  ·  84</text>
+    <text x="561" y="76.4" fill="#405368" font-size="16" font-weight="bold">240 × 64</text>
+    <rect x="417" y="92" width="288" height="29" rx="6" fill="#e4f1fc" stroke="#4d89ba" stroke-width="1.4"/>
+    <text x="561.0" y="111.9" fill="#144f82" font-size="16" font-weight="bold">Title  ·  24</text>
+    <rect x="417" y="121" width="288" height="5" rx="0" fill="#fff2dc" stroke="#cb8333" stroke-width="1.4"/>
+    <rect x="417" y="126" width="288" height="43" rx="6" fill="#dcf5f0" stroke="#339481" stroke-width="1.4"/>
+    <text x="561.0" y="152.9" fill="#075e54" font-size="16" font-weight="bold">Body  ·  36</text>
+    <text x="561" y="219.1" fill="#405368" font-size="15">60 × 32 / 80 = 24</text>
+    <text x="380" y="267.1" fill="#405368" font-size="15">The gap stays at 4 pixels. The two minimum heights total 80 pixels.</text>
+  </g>
+</svg>

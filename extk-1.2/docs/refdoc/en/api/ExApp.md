@@ -1,0 +1,305 @@
+# ExApp API
+
+[API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExApp.md)
+
+Associate the GUI watch with the main thread, manage the X11 connection and window lifetime, and terminate the process.
+
+[libex2/exapp.h](../../../../libex2/exapp.h) · [libex2/exapp.cpp](../../../../libex2/exapp.cpp) · [libex2/exthread.cpp](../../../../libex2/exthread.cpp) · [libex2/exwatch.cpp](../../../../libex2/exwatch.cpp)
+
+[`init`](#init) · [`mainWnd`](#mainwnd) · [`initX11`](#initx11) · [`finiX11`](#finix11) · [`collect`](#collect) · [`fini`](#fini)
+
+## init
+
+Initialize the library and associate the main GUI watch with the calling thread.
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+#ifdef WIN32
+static void init(ExWatch* self, HINSTANCE hInstance, HINSTANCE hPrevInstance,
+                 LPSTR lpCmdLine, int32 nCmdShow);
+#endif
+#ifdef __linux__
+static void init(ExWatch* self, int argc, char* argv[]);
+#endif
+```
+
+**Arguments**
+
+- `self` — Main GUI watch to keep alive until process shutdown. Pass `nullptr` to use the default `exWatchMain`.
+- `argc`, `argv` — Arguments to `main()` on Linux. The function reads `argv[0]` and stores `ExApp::argc` and `ExApp::argv`. Keep the array and strings alive.
+- `hInstance`, `hPrevInstance`, `lpCmdLine`, `nCmdShow` — Arguments to `WinMain()` on Windows. Each is stored in the static member with the same name.
+
+**Library**
+
+`libex2`
+
+**Description**
+
+Call once on the main thread at startup. `ExInitProcess()` sets `exWatchMain`, `exWatchDisp`, and `exWatchLast` to the same watch and saves the executable path and name in `exModulePath` and `exModuleName`.
+
+On Windows, the function records the primary screen size in `smSize` and registers the window class. On Linux, it initializes `smSize` to `(0, 0)`. Query X11 or the framebuffer for the screen dimensions if needed.
+
+To process events, check that `exWatchDisp->init(16UL, 0UL)` succeeds, lock the watch with `enter()`, and call `ExMainLoop()`. A stack size of `0UL` runs the watch on the current main thread.
+
+**Returns**
+
+None. On Windows, failure to register the window class is logged.
+
+**Classification**
+
+Application startup and shutdown. Call from the main thread.
+
+**See also**
+
+[`ExApp::initX11`](ExApp.md#initx11) · [`ExApp::mainWnd`](ExApp.md#mainwnd) · [`ExMainLoop`](Global.md#exmainloop) · [`ExApp::fini`](ExApp.md#fini) · [Examples](#examples)
+
+## mainWnd
+
+Select the default message destination and the window to flush automatically.
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+static ExWindow* mainWnd;
+```
+
+**Library**
+
+`libex2`
+
+**Description**
+
+Ordinary messages with `hwnd` set to `None` use the main window handle at dispatch time. They have no recipient until a window is registered. When a main window exists, the GUI loop calls its `flush()` and then `ExApp::collect()` before waiting. Prepare the canvas and output callback before the first flush. Update other windows explicitly.
+
+Releasing the registered main window handle clears the pointer and requests termination of the loop. If window creation fails and leaves no handle, clear the pointer before destroying the window.
+
+**Value**
+
+A non-owning window pointer, initially `nullptr`.
+
+**Classification**
+
+Application state. Set on the GUI thread.
+
+**See also**
+
+[`ExWindow::showWindow`](ExWindow.md#showwindow) · [`ExWindow::flush`](ExWindow.md#flush) · [`ExWindow::destroy`](ExWindow.md#destroy) · [`ExPostMessage`](Global.md#expostmessage) · [Examples](#examples)
+
+## initX11
+
+Open the X server connection and query the default screen.
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+static bool initX11(ExWatch* watch);
+```
+
+**Arguments**
+
+- `watch` — GUI watch for this connection. Passed to `finiX11()` on failure.
+
+**Library**
+
+`libex2`
+
+**Description**
+
+In a `CONF_X11` build, call before creating the first window. The function uses `:0.0` when `DISPLAY` is unset. It records the display, screen number, depth, visual, root window, and window manager atoms in `ExApp::x11`.
+
+Register one event reader per connection with `ioAdd()`. The sample reader is `onXeventSample()`. If showing a window or another startup operation leaves buffered Xlib events, call `onXeventSample(watch, nullptr)` before waiting for input.
+
+**Returns**
+
+Returns `true` on success. Cleans up and returns `false` if the display cannot be opened, the default screen lacks a 24- or 32-bit TrueColor visual, or no root window is available. Without `CONF_X11`, returns `true` without opening a connection.
+
+**Classification**
+
+X11 connection management. Call from the GUI thread.
+
+**See also**
+
+[`ExApp::init`](ExApp.md#init) · [`onXeventSample`](Global.md#onxeventsample) · [`ExWindow::showWindow`](ExWindow.md#showwindow) · [`ExApp::finiX11`](ExApp.md#finix11) · [Examples](#examples)
+
+## finiX11
+
+Release X11 input resources and close the display connection.
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+static bool finiX11(ExWatch* watch);
+```
+
+**Arguments**
+
+- `watch` — GUI watch passed to `initX11()`. The current implementation leaves watch deregistration to the caller.
+
+**Library**
+
+`libex2`
+
+**Description**
+
+First remove the registered reader with `watch->ioDel(ConnectionNumber(ExApp::x11.display))` and release windows and graphics resources that use this connection. If the display is open, the function releases X11 input resources, calls `XCloseDisplay()`, and clears `display`, `visual`, and `root`. Discard all handles from the closed connection.
+
+**Returns**
+
+Returns `true` even if already closed or built without `CONF_X11`.
+
+**Classification**
+
+X11 connection management. Call from the GUI thread.
+
+**See also**
+
+[`ExApp::initX11`](ExApp.md#initx11) · [`onXeventSample`](Global.md#onxeventsample) · [`ExWindow::destroy`](ExWindow.md#destroy) · [`ExApp::fini`](ExApp.md#fini) · [Examples](#examples)
+
+## collect
+
+Destroy detached windows and reclaim widgets scheduled for deletion.
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+static void collect();
+```
+
+**Library**
+
+`libex2`
+
+**Description**
+
+First calls `destroy()` on pending detached windows, then deletes widgets on the deletion list. Objects allocated by `create()` have `Ex_FreeMemory` set and join this list when destroyed. The caller controls the lifetime of stack objects.
+
+With a main window, the GUI loop collects after `flush()`. Collection also runs on leaving a modal loop, so recheck widget lifetimes after nested loops. Calling this function directly inside a callback can delete the object executing it. Use it for final cleanup after the loop exits and you have destroyed the remaining windows.
+
+**Returns**
+
+None.
+
+**Classification**
+
+Object lifetime management. Call from the GUI thread.
+
+**See also**
+
+[`ExWindow::create`](ExWindow.md#create) · [`ExWindow::destroy`](ExWindow.md#destroy) · [`ExWidget::lifetime`](ExWidget.md#lifetime) · [`ExMainLoop`](Global.md#exmainloop) · [`ExModalBlock`](Global.md#exmodalblock) · [Examples](#examples)
+
+## fini
+
+Release process-wide resources and terminate the application.
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+static void fini(int32 retCode);
+```
+
+**Arguments**
+
+- `retCode` — Process exit status. Use `EXIT_SUCCESS` for success or `EXIT_FAILURE` for failure.
+
+**Library**
+
+`libex2`
+
+**Description**
+
+After the main loop exits, stop workers and close files and windows. Collect the remaining widgets, close X11, and finalize the watches. Call this function last on the main thread that initialized the application. Automatic objects in the calling scope do not have their destructors run.
+
+On Windows, a remaining `mainWnd` triggers destruction of that window and a call to `collect()` before `ExFiniProcess()` and `ExitProcess()`. Linux calls only `ExFiniProcess()` and `exit()`, so complete window destruction and collection first.
+
+**Returns**
+
+Does not return.
+
+**Classification**
+
+Application startup and shutdown. Call from the main thread.
+
+**See also**
+
+[`ExApp::init`](ExApp.md#init) · [`ExQuitMainLoop`](Global.md#exquitmainloop) · [`ExApp::collect`](ExApp.md#collect) · [`ExApp::finiX11`](ExApp.md#finix11) · [Examples](#examples)
+
+## Examples
+
+**Run the main loop without a window**
+
+Run a one-shot timer on the default watch on Linux. This example opens neither an X display nor a framebuffer.
+
+```cpp
+#include <ex.h>
+
+#include <cstdio>
+#include <cstdlib>
+
+uint32 stopLoop(void*, ExTimer*, ExCbInfo*) {
+    ExQuitMainLoop();
+    return Ex_Continue;
+}
+
+int main(int argc, char* argv[]) {
+    ExApp::init(nullptr, argc, argv);
+    ExWatch& gui = *exWatchDisp;
+    int32 status = EXIT_FAILURE;
+    if (gui.init(16UL, 0UL) && gui.enter()) {
+        ExTimer timer;
+        timer.init(&gui, stopLoop, nullptr);
+        timer.start(10U);
+        status = ExMainLoop();
+        timer.fini();
+        ExApp::collect();
+        (void)gui.leave();
+    }
+    (void)gui.fini();
+    std::printf("status=%d\n", status);
+    ExApp::fini(status);
+}
+```
+
+The timer requests termination after about 10 ms. A normal run prints `status=0`.
+
+[Build and run this example](README.md#run-standalone-examples)
+
+**Register and remove the X11 event reader**
+
+Call `openDisplay(gui)` once with the initialized GUI watch locked. A registration failure also closes the connection.
+
+```cpp
+#include <ex.h>
+
+#ifdef CONF_X11
+bool openDisplay(ExWatch& gui) {
+    if (!ExApp::initX11(&gui)) return false;
+    const int fd = ConnectionNumber(ExApp::x11.display);
+    if (gui.ioAdd(&onXeventSample, &gui, fd)) return true;
+    (void)ExApp::finiX11(&gui);
+    return false;
+}
+
+void closeDisplay(ExWatch& gui) {
+    if (!ExApp::x11.display) return;
+    (void)gui.ioDel(ConnectionNumber(ExApp::x11.display));
+    (void)ExApp::finiX11(&gui);
+}
+#endif
+```
+
+On success, show the window and call `onXeventSample(&gui, nullptr)` before entering the main loop. After the loop, release the windows and call `closeDisplay(gui)` before `gui.fini()`.
+
+[Back to top](#exapp-api) · [API index](README.md)

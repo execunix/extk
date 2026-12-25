@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="227" viewBox="0 0 760 227" role="img" aria-labelledby="title desc">
+  <title id="title">Entering 학교 with Dubeolsik</title>
+  <desc id="desc">The fourth key of gkrry commits 학. The final commit() completes 교.</desc>
+  <g font-family="Arial, Liberation Sans, Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+    <rect x="1" y="1" width="758" height="225" rx="13" fill="#fff" stroke="#d0dce5" stroke-width="1.4"/>
+    <text x="24" y="33" font-size="18" fill="#19324a" font-weight="bold" text-anchor="start">Entering 학교 with Dubeolsik</text>
+    <text x="736" y="32" font-size="14" fill="#405368" font-weight="bold" text-anchor="end">EtHangulInput</text>
+    <path d="M24 49H736" stroke="#d0dce5" stroke-width="1.4" fill="none"/>
+    <text x="26" y="84" font-size="15" fill="#19324a" font-weight="bold" text-anchor="start">Input</text>
+    <text x="26" y="138" font-size="15" fill="#19324a" font-weight="bold" text-anchor="start">preedit()</text>
+    <text x="26" y="192" font-size="15" fill="#19324a" font-weight="bold" text-anchor="start">Committed</text>
+    <rect x="126" y="61" width="92" height="34" rx="5" fill="#f1f5f9" stroke="#9bafc1" stroke-width="1.4"/>
+    <text x="172" y="84" font-size="16" fill="#405368" font-weight="bold" text-anchor="middle">g</text>
+    <rect x="126" y="110" width="92" height="40" rx="5" fill="#e4f1fc" stroke="#4d89ba" stroke-width="1.4"/>
+    <text x="172" y="137" font-size="19" fill="#144f82" font-weight="bold" text-anchor="middle">ㅎ</text>
+    <rect x="126" y="163" width="92" height="40" rx="5" fill="#dcf5ee" stroke="#339481" stroke-width="1.4"/>
+    <text x="172" y="190" font-size="19" fill="#075e54" font-weight="bold" text-anchor="middle">—</text>
+    <rect x="228" y="61" width="92" height="34" rx="5" fill="#f1f5f9" stroke="#9bafc1" stroke-width="1.4"/>
+    <text x="274" y="84" font-size="16" fill="#405368" font-weight="bold" text-anchor="middle">k</text>
+    <rect x="228" y="110" width="92" height="40" rx="5" fill="#e4f1fc" stroke="#4d89ba" stroke-width="1.4"/>
+    <text x="274" y="137" font-size="19" fill="#144f82" font-weight="bold" text-anchor="middle">하</text>
+    <rect x="228" y="163" width="92" height="40" rx="5" fill="#dcf5ee" stroke="#339481" stroke-width="1.4"/>
+    <text x="274" y="190" font-size="19" fill="#075e54" font-weight="bold" text-anchor="middle">—</text>
+    <rect x="330" y="61" width="92" height="34" rx="5" fill="#f1f5f9" stroke="#9bafc1" stroke-width="1.4"/>
+    <text x="376" y="84" font-size="16" fill="#405368" font-weight="bold" text-anchor="middle">r</text>
+    <rect x="330" y="110" width="92" height="40" rx="5" fill="#e4f1fc" stroke="#4d89ba" stroke-width="1.4"/>
+    <text x="376" y="137" font-size="19" fill="#144f82" font-weight="bold" text-anchor="middle">학</text>
+    <rect x="330" y="163" width="92" height="40" rx="5" fill="#dcf5ee" stroke="#339481" stroke-width="1.4"/>
+    <text x="376" y="190" font-size="19" fill="#075e54" font-weight="bold" text-anchor="middle">—</text>
+    <rect x="432" y="61" width="92" height="34" rx="5" fill="#f1f5f9" stroke="#9bafc1" stroke-width="1.4"/>
+    <text x="478" y="84" font-size="16" fill="#405368" font-weight="bold" text-anchor="middle">r</text>
+    <rect x="432" y="110" width="92" height="40" rx="5" fill="#e4f1fc" stroke="#4d89ba" stroke-width="1.4"/>
+    <text x="478" y="137" font-size="19" fill="#144f82" font-weight="bold" text-anchor="middle">ㄱ</text>
+    <rect x="432" y="163" width="92" height="40" rx="5" fill="#dcf5ee" stroke="#339481" stroke-width="1.4"/>
+    <text x="478" y="190" font-size="19" fill="#075e54" font-weight="bold" text-anchor="middle">학</text>
+    <rect x="534" y="61" width="92" height="34" rx="5" fill="#f1f5f9" stroke="#9bafc1" stroke-width="1.4"/>
+    <text x="580" y="84" font-size="16" fill="#405368" font-weight="bold" text-anchor="middle">y</text>
+    <rect x="534" y="110" width="92" height="40" rx="5" fill="#e4f1fc" stroke="#4d89ba" stroke-width="1.4"/>
+    <text x="580" y="137" font-size="19" fill="#144f82" font-weight="bold" text-anchor="middle">교</text>
+    <rect x="534" y="163" width="92" height="40" rx="5" fill="#dcf5ee" stroke="#339481" stroke-width="1.4"/>
+    <text x="580" y="190" font-size="19" fill="#075e54" font-weight="bold" text-anchor="middle">학</text>
+    <rect x="636" y="61" width="92" height="34" rx="5" fill="#f1f5f9" stroke="#9bafc1" stroke-width="1.4"/>
+    <text x="682" y="84" font-size="16" fill="#405368" font-weight="bold" text-anchor="middle">commit()</text>
+    <rect x="636" y="110" width="92" height="40" rx="5" fill="#e4f1fc" stroke="#4d89ba" stroke-width="1.4"/>
+    <text x="682" y="137" font-size="19" fill="#144f82" font-weight="bold" text-anchor="middle">—</text>
+    <rect x="636" y="163" width="92" height="40" rx="5" fill="#dcf5ee" stroke="#339481" stroke-width="1.4"/>
+    <text x="682" y="190" font-size="19" fill="#075e54" font-weight="bold" text-anchor="middle">학교</text>
+  </g>
+</svg>

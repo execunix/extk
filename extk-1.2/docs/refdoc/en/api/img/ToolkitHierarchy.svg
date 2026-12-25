@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="948" height="884" viewBox="0 0 948 884" role="img" aria-labelledby="title desc">
+<title id="title">Toolkit class hierarchy</title>
+<desc id="desc">EtButton, EtDialog, EtListView, EtSurface and EtWidget derive directly from ExWidget. EtContainer, EtXmlButton, EtXmlListView and EtXmlSurface derive from EtWidget. EtXmlDialog derives from EtContainer. EtLayout has a separate tree.</desc>
+<g font-family="Liberation Sans, Noto Sans CJK KR, Malgun Gothic, sans-serif">
+<rect x="1" y="1" width="946" height="882" rx="14" fill="#ffffff" stroke="#c9d9e4" stroke-width="1.3"/>
+<text x="28" y="39" font-size="23" font-weight="700" text-anchor="start" fill="#152f48">Toolkit class hierarchy</text>
+<text x="920" y="37" font-size="17" font-weight="700" text-anchor="end" fill="#075f58">libextk   /   et.h</text>
+<path d="M28 56H920" fill="none" stroke="#cfdee9" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="28" y="82" font-size="14" font-weight="700" text-anchor="start" fill="#466178">Base class</text>
+<path d="M116 77H147" fill="none" stroke="#66859d" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M144 72.5l8 4.5 -8 4.5Z" fill="#66859d"/>
+<text x="165" y="82" font-size="14" font-weight="700" text-anchor="start" fill="#466178">Direct subclass</text>
+<text x="920" y="82" font-size="14" font-weight="400" text-anchor="end" fill="#466178">Grouped types share a level.</text>
+<rect x="28" y="106.0" width="154" height="40" rx="7" fill="#154e79" stroke="#154e79" stroke-width="1.3"/>
+<text x="105" y="131.61" font-size="17" font-weight="700" text-anchor="middle" fill="#fff">ExWidget</text>
+<path d="M182 126H203V372" fill="none" stroke="#66859d" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M203 126H223" fill="none" stroke="#66859d" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M220 121.5l8 4.5 -8 4.5Z" fill="#66859d"/>
+<path d="M203 180H223" fill="none" stroke="#66859d" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M220 175.5l8 4.5 -8 4.5Z" fill="#66859d"/>
+<path d="M203 234H223" fill="none" stroke="#66859d" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M220 229.5l8 4.5 -8 4.5Z" fill="#66859d"/>
+<path d="M203 288H223" fill="none" stroke="#66859d" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M220 283.5l8 4.5 -8 4.5Z" fill="#66859d"/>
+<path d="M203 372H223" fill="none" stroke="#66859d" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M220 367.5l8 4.5 -8 4.5Z" fill="#66859d"/>
+<rect x="228" y="106.0" width="162" height="40" rx="7" fill="#e3f6f2" stroke="#73b8aa" stroke-width="1.3"/>
+<text x="309" y="131.61" font-size="17" font-weight="700" text-anchor="middle" fill="#075a53" data-base="ExWidget">EtButton</text>
+<text x="430" y="131" font-size="15" font-weight="400" text-anchor="start" fill="#466178">Text button for C++ code</text>
+<rect x="228" y="160.0" width="162" height="40" rx="7" fill="#e3f6f2" stroke="#73b8aa" stroke-width="1.3"/>
+<text x="309" y="185.61" font-size="17" font-weight="700" text-anchor="middle" fill="#075a53" data-base="ExWidget">EtDialog</text>
+<text x="430" y="185" font-size="15" font-weight="400" text-anchor="start" fill="#466178">Dialogs and focus restoration</text>
+<rect x="228" y="214.0" width="162" height="40" rx="7" fill="#e3f6f2" stroke="#73b8aa" stroke-width="1.3"/>
+<text x="309" y="239.61" font-size="17" font-weight="700" text-anchor="middle" fill="#075a53" data-base="ExWidget">EtListView</text>
+<text x="430" y="239" font-size="15" font-weight="400" text-anchor="start" fill="#466178">List view backed by a model</text>
+<rect x="228" y="268.0" width="162" height="40" rx="7" fill="#e3f6f2" stroke="#73b8aa" stroke-width="1.3"/>
+<text x="309" y="293.61" font-size="17" font-weight="700" text-anchor="middle" fill="#075a53" data-base="ExWidget">EtSurface</text>
+<text x="430" y="293" font-size="15" font-weight="400" text-anchor="start" fill="#466178">Displays frames published by a worker</text>
+<rect x="228" y="352.0" width="162" height="40" rx="7" fill="#0b645b" stroke="#0b645b" stroke-width="1.3"/>
+<text x="309" y="377.61" font-size="17" font-weight="700" text-anchor="middle" fill="#fff" data-base="ExWidget">EtWidget</text>
+<path d="M390 372H414V548" fill="none" stroke="#66859d" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M414 372H435" fill="none" stroke="#66859d" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M432 367.5l8 4.5 -8 4.5Z" fill="#66859d"/>
+<path d="M414 548H435" fill="none" stroke="#66859d" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M432 543.5l8 4.5 -8 4.5Z" fill="#66859d"/>
+<rect x="440" y="352.0" width="175" height="40" rx="7" fill="#e3f6f2" stroke="#73b8aa" stroke-width="1.3"/>
+<text x="527.5" y="377.61" font-size="17" font-weight="700" text-anchor="middle" fill="#075a53" data-base="EtWidget">EtContainer</text>
+<path d="M615 372H665" fill="none" stroke="#66859d" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M662 367.5l8 4.5 -8 4.5Z" fill="#66859d"/>
+<rect x="670" y="310.0" width="250" height="124" rx="7" fill="#e3f6f2" stroke="#73b8aa" stroke-width="1.3"/>
+<path d="M682 341.0h226" fill="none" stroke="#73b8aa" stroke-width="0.7" stroke-linejoin="round"/>
+<path d="M682 372.0h226" fill="none" stroke="#73b8aa" stroke-width="0.7" stroke-linejoin="round"/>
+<path d="M682 403.0h226" fill="none" stroke="#73b8aa" stroke-width="0.7" stroke-linejoin="round"/>
+<text x="795" y="330.78" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="EtContainer">EtPanel</text>
+<text x="795" y="361.78" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="EtContainer">EtGroup</text>
+<text x="795" y="392.78" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="EtContainer">EtScreen</text>
+<text x="795" y="423.78" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="EtContainer">EtXmlDialog</text>
+<rect x="440" y="449.0" width="480" height="198" rx="7" fill="#e3f6f2" stroke="#73b8aa" stroke-width="1.3"/>
+<path d="M452 482.0h456" fill="none" stroke="#73b8aa" stroke-width="0.7" stroke-linejoin="round"/>
+<path d="M452 515.0h456" fill="none" stroke="#73b8aa" stroke-width="0.7" stroke-linejoin="round"/>
+<path d="M452 548.0h456" fill="none" stroke="#73b8aa" stroke-width="0.7" stroke-linejoin="round"/>
+<path d="M452 581.0h456" fill="none" stroke="#73b8aa" stroke-width="0.7" stroke-linejoin="round"/>
+<path d="M452 614.0h456" fill="none" stroke="#73b8aa" stroke-width="0.7" stroke-linejoin="round"/>
+<text x="520" y="470.78" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="EtWidget">EtLabel</text>
+<text x="680" y="470.78" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="EtWidget">EtImage</text>
+<text x="840" y="470.78" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="EtWidget">EtXmlButton</text>
+<text x="520" y="503.78" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="EtWidget">EtCheckBox</text>
+<text x="680" y="503.78" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="EtWidget">EtSwitch</text>
+<text x="840" y="503.78" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="EtWidget">EtRadioButton</text>
+<text x="520" y="536.78" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="EtWidget">EtSlider</text>
+<text x="680" y="536.78" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="EtWidget">EtSpinBox</text>
+<text x="840" y="536.78" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="EtWidget">EtProgressBar</text>
+<text x="520" y="569.78" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="EtWidget">EtListBox</text>
+<text x="680" y="569.78" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="EtWidget">EtComboBox</text>
+<text x="840" y="569.78" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="EtWidget">EtComboPopup</text>
+<text x="520" y="602.78" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="EtWidget">EtTabBar</text>
+<text x="680" y="602.78" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="EtWidget">EtGauge</text>
+<text x="840" y="602.78" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="EtWidget">EtTextField</text>
+<text x="560" y="635.78" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="EtWidget">EtXmlListView</text>
+<text x="800" y="635.78" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="EtWidget">EtXmlSurface</text>
+<rect x="28" y="449" width="350" height="198" rx="7" fill="#f4f8fb" stroke="#dbe6ef" stroke-width="1.3"/>
+<text x="44" y="476" font-size="15" font-weight="700" text-anchor="start" fill="#152f48">XML tag</text>
+<text x="146" y="476" font-size="15" font-weight="700" text-anchor="start" fill="#152f48">XML class</text>
+<text x="273" y="476" font-size="15" font-weight="700" text-anchor="start" fill="#152f48">C++ widget</text>
+<path d="M43 489H363" fill="none" stroke="#c0d3e2" stroke-width="1.2" stroke-linejoin="round"/>
+<text x="44" y="514" font-size="15" font-weight="400" text-anchor="start" fill="#466178">&lt;Button&gt;</text>
+<text x="146" y="514" font-size="15" font-weight="700" text-anchor="start" fill="#075f58">EtXmlButton</text>
+<text x="273" y="514" font-size="15" font-weight="400" text-anchor="start" fill="#075f58">EtButton</text>
+<path d="M43 527H363" fill="none" stroke="#d1dfe8" stroke-width="1" stroke-linejoin="round"/>
+<text x="44" y="552" font-size="15" font-weight="400" text-anchor="start" fill="#466178">&lt;ListView&gt;</text>
+<text x="146" y="552" font-size="15" font-weight="700" text-anchor="start" fill="#075f58">EtXmlListView</text>
+<text x="273" y="552" font-size="15" font-weight="400" text-anchor="start" fill="#075f58">EtListView</text>
+<path d="M43 565H363" fill="none" stroke="#d1dfe8" stroke-width="1" stroke-linejoin="round"/>
+<text x="44" y="590" font-size="15" font-weight="400" text-anchor="start" fill="#466178">&lt;Surface&gt;</text>
+<text x="146" y="590" font-size="15" font-weight="700" text-anchor="start" fill="#075f58">EtXmlSurface</text>
+<text x="273" y="590" font-size="15" font-weight="400" text-anchor="start" fill="#075f58">EtSurface</text>
+<path d="M43 603H363" fill="none" stroke="#d1dfe8" stroke-width="1" stroke-linejoin="round"/>
+<text x="44" y="628" font-size="15" font-weight="400" text-anchor="start" fill="#466178">&lt;Dialog&gt;</text>
+<text x="146" y="628" font-size="15" font-weight="700" text-anchor="start" fill="#075f58">EtXmlDialog</text>
+<text x="273" y="628" font-size="15" font-weight="400" text-anchor="start" fill="#075f58">EtDialog</text>
+<text x="28" y="686" font-size="17" font-weight="700" text-anchor="start" fill="#152f48">Layouts</text>
+<path d="M300 680H920" fill="none" stroke="#d4e1eb" stroke-width="1.4" stroke-linejoin="round"/>
+<rect x="28" y="724.0" width="194" height="40" rx="7" fill="#0b645b" stroke="#0b645b" stroke-width="1.3"/>
+<text x="125" y="749.61" font-size="17" font-weight="700" text-anchor="middle" fill="#fff">EtLayout</text>
+<path d="M222 744H277" fill="none" stroke="#66859d" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M274 739.5l8 4.5 -8 4.5Z" fill="#66859d"/>
+<rect x="282" y="706.0" width="638" height="76" rx="7" fill="#e3f6f2" stroke="#73b8aa" stroke-width="1.3"/>
+<path d="M294 744.0h614" fill="none" stroke="#73b8aa" stroke-width="0.7" stroke-linejoin="round"/>
+<text x="441.5" y="730.28" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="EtLayout">EtHBoxLayout</text>
+<text x="760.5" y="730.28" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="EtLayout">EtVBoxLayout</text>
+<text x="441.5" y="768.28" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="EtLayout">EtGridLayout</text>
+<text x="760.5" y="768.28" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="EtLayout">EtStackLayout</text>
+<path d="M28 806H920" fill="none" stroke="#d4e1eb" stroke-width="1.4" stroke-linejoin="round"/>
+<rect x="28" y="823.0" width="194" height="40" rx="7" fill="#154e79" stroke="#154e79" stroke-width="1.3"/>
+<text x="125" y="848.61" font-size="17" font-weight="700" text-anchor="middle" fill="#fff">ExWindow</text>
+<path d="M222 843H277" fill="none" stroke="#66859d" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M274 838.5l8 4.5 -8 4.5Z" fill="#66859d"/>
+<rect x="282" y="823.0" width="210" height="40" rx="7" fill="#f3f6fa" stroke="#a8bacc" stroke-width="1.3"/>
+<text x="387" y="848.61" font-size="17" font-weight="700" text-anchor="middle" fill="#344e67" data-base="ExWindow">EtHostWindow</text>
+<text x="515" y="848" font-size="15" font-weight="400" text-anchor="start" fill="#466178">Internal window used by EtHost.</text>
+</g>
+</svg>

@@ -1,0 +1,55 @@
+# appdemo2 05 · Editing Korean names and handling save conflicts
+
+[appdemo2](appdemo2.md) · [App index](README.md) · [한국어](../../ko/app/appdemo2-05.md)
+
+## Overview
+
+**Two windows can edit different users and still encounter a conflict on the second save.** Trace three decisions in order: when a syllable becomes final, when a profile enters the list, and when the entire list reaches disk.
+
+**Key points**
+
+- `EtHangulInput` composes the jamo from the on-screen keyboard and keeps committed and preedit text separately.
+- Saving in the editor adds one entry to the draft; the settings change only when the user list is saved.
+- `saveEnv()` takes the lock file, rereads the latest settings, and returns `UserConflict` if another instance changed them first.
+
+## Open two windows with the same settings
+
+Prepare a debug build in a Linux x86-64 X11 session using the [launch instructions](appdemo2.md#examples) in `extk-1.2`. Open two terminals and label them A and B. Both instances must use the same `appdemo2.ini`.
+
+1. In terminal A, change to `extk-1.2` and run `realpath out/dbg/appdemo2_x11_x64_a.bin` to get the absolute executable path. Run `mktemp -d` once to create an empty directory.
+2. In both terminals, use `cd` to enter **the same new directory**, then run the executable by its absolute path. Enter `user` in each terminal. Both lists should contain only `Demo User`.
+3. In A, click **Add**. In B, select `Demo User`, click **Edit**, and press the role button once to change `Operator` to `Observer`. Leave B's editor open and return to A.
+
+## Delete a syllable in two different ways
+
+With focus in A's name field, press F6 once to select **Dubeolsik**. Press ㅎ, ㅏ, ㄴ, ㄱ, ㅡ, ㄹ on the on-screen keyboard, corresponding to `gksrmf` on an English keyboard. Press Backspace once while the last syllable is underlined. You should see `한그`. Enter ㄹ again, press End to commit the composition, then press Backspace. Only `한` remains. Enter ㄱ, ㅡ, ㄹ again.
+
+[`WgtUserEdit::inputCharacter()`](../../../../appdemo2/src/view/wgtuseredit.cpp) passes one jamo to [`EtHangulInput::inputJamo()`](../../../../libextk/ethangulinput.cpp). The composer's `dispatch()` sends finalized text as `Commit` and pending text as `Preedit`. `NameField::textInput()` inserts committed text into the UTF-8 string `draft_name` and keeps the composition in `preview` for display at the caret.
+
+`backspace()` first checks whether the composer can undo one step. After composition ends, [`etPrevGrapheme()`](../../../../libextk/ettextlayout.cpp) finds the preceding grapheme boundary so the editor can erase the intervening bytes. [Name validation](../../../../appdemo2/src/env.cpp) allows up to 32 code points drawn from printable ASCII, supported Hangul jamo, and precomposed syllables. A name containing only spaces cannot be saved.
+
+## Save in the editor and then in the list
+
+Click **Save** in A's editor. `save()` commits the remaining composition, and the editor stores the trimmed name and role in a [`UserProfile`](../../../../appdemo2/src/env.h). [`editProfile()`](../../../../appdemo2/src/view/wgtuserlistpopup.cpp) appends a record to `draft` and `refreshRows()` selects the new item. Canceling the list at this point would discard the addition.
+
+This time, **save A's list too**. `askModal()` returns the list via `profiles.swap(draft)`, and [`WndMain::showUserList()`](../../../../appdemo2/src/view/wndmain.cpp) swaps the edited list with `env.users`. Check that the status bar reports two saved users, then save B's editor followed by B's list.
+
+## Predict the result of the second save
+
+[`saveEnv()`](../../../../appdemo2/src/env.cpp) locks `appdemo2.ini.lock` and rereads the latest settings. Write down the three lists compared by `sameProfiles()` in B. Equality requires matching order, names, and roles.
+
+| List as seen by B | First user | Second user |
+| --- | --- | --- |
+| Initial `saved_local.users` | Demo User · Operator | None |
+| B's `current.users` | Demo User · Observer | None |
+| A's saved `latest.users` | Demo User · Operator | 한글 · Operator |
+
+B changed the list, and the latest version differs from both its baseline and its edit. The result is `UserConflict`. B adopts the latest list in memory, so reopening it shows `한글`. Reapply the role change there and save. For a file `Error`, B restores the previous list retained during the swap. Check whether the working directory allows creation of both the lock file and the temporary file.
+
+## Wrapping up
+
+Rereading the latest settings right before saving means two instances sharing a file never silently overwrite each other's changes. The library handles Hangul composition and character boundaries, so the application can focus on how the field behaves.
+
+The next article covers input recording and replay verification. Thank you for reading.
+
+[Previous · 04](appdemo2-04.md) · [App contents](appdemo2.md) · [Next · 06](appdemo2-06.md)

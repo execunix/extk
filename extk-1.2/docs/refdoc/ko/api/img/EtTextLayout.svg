@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="252" viewBox="0 0 760 252" role="img" aria-labelledby="title desc">
+  <title id="title">같은 글자 폭과 서로 다른 바이트 위치</title>
+  <desc id="desc">A한B의 한을 구성하는 UTF-8 바이트는 완성형에서 1부터 4까지, 분해형에서 1부터 10까지의 경계 안에 있습니다.</desc>
+  <g font-family="Arial, Liberation Sans, Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+    <rect x="1" y="1" width="758" height="250" rx="13" fill="#fff" stroke="#d0dce5" stroke-width="1.4"/>
+    <text x="24" y="33" font-size="18" fill="#19324a" font-weight="bold" text-anchor="start">같은 글자 폭과 서로 다른 바이트 위치</text>
+    <text x="736" y="32" font-size="14" fill="#405368" font-weight="bold" text-anchor="end">EtTextLayout</text>
+    <path d="M24 49H736" stroke="#d0dce5" stroke-width="1.4" fill="none"/>
+    <text x="25" y="87" font-size="16" fill="#19324a" font-weight="bold" text-anchor="start">완성형</text>
+    <text x="25" y="111" font-size="14" fill="#405368" font-weight="normal" text-anchor="start">U+D55C</text>
+    <rect x="270" y="67" width="110" height="46" rx="2" fill="#f1f5f9" stroke="#9bafc1" stroke-width="1.4"/>
+    <rect x="380" y="67" width="220" height="46" rx="2" fill="#e4f1fc" stroke="#4d89ba" stroke-width="1.4"/>
+    <rect x="600" y="67" width="110" height="46" rx="2" fill="#f1f5f9" stroke="#9bafc1" stroke-width="1.4"/>
+    <text x="325" y="98" font-size="22" fill="#405368" font-weight="normal" text-anchor="middle">A</text>
+    <text x="490" y="98" font-size="23" fill="#144f82" font-weight="bold" text-anchor="middle">한</text>
+    <text x="655" y="98" font-size="22" fill="#405368" font-weight="normal" text-anchor="middle">B</text>
+    <path d="M270 113v8" stroke="#607d93" stroke-width="1.4" fill="none"/>
+    <text x="270" y="139" font-size="15" fill="#144f82" font-weight="bold" text-anchor="middle">0</text>
+    <path d="M380 113v8" stroke="#607d93" stroke-width="1.4" fill="none"/>
+    <text x="380" y="139" font-size="15" fill="#144f82" font-weight="bold" text-anchor="middle">1</text>
+    <path d="M600 113v8" stroke="#607d93" stroke-width="1.4" fill="none"/>
+    <text x="600" y="139" font-size="15" fill="#144f82" font-weight="bold" text-anchor="middle">4</text>
+    <path d="M710 113v8" stroke="#607d93" stroke-width="1.4" fill="none"/>
+    <text x="710" y="139" font-size="15" fill="#144f82" font-weight="bold" text-anchor="middle">5</text>
+    <text x="250" y="139" font-size="14" fill="#405368" font-weight="normal" text-anchor="end">바이트</text>
+    <text x="25" y="177" font-size="16" fill="#19324a" font-weight="bold" text-anchor="start">분해형</text>
+    <text x="25" y="201" font-size="14" fill="#405368" font-weight="normal" text-anchor="start">U+1112 + U+1161 + U+11AB</text>
+    <rect x="270" y="157" width="110" height="46" rx="2" fill="#f1f5f9" stroke="#9bafc1" stroke-width="1.4"/>
+    <rect x="380" y="157" width="220" height="46" rx="2" fill="#dcf5ee" stroke="#339481" stroke-width="1.4"/>
+    <rect x="600" y="157" width="110" height="46" rx="2" fill="#f1f5f9" stroke="#9bafc1" stroke-width="1.4"/>
+    <text x="325" y="188" font-size="22" fill="#405368" font-weight="normal" text-anchor="middle">A</text>
+    <text x="490" y="188" font-size="23" fill="#075e54" font-weight="bold" text-anchor="middle">한</text>
+    <text x="655" y="188" font-size="22" fill="#405368" font-weight="normal" text-anchor="middle">B</text>
+    <path d="M270 203v8" stroke="#607d93" stroke-width="1.4" fill="none"/>
+    <text x="270" y="229" font-size="15" fill="#075e54" font-weight="bold" text-anchor="middle">0</text>
+    <path d="M380 203v8" stroke="#607d93" stroke-width="1.4" fill="none"/>
+    <text x="380" y="229" font-size="15" fill="#075e54" font-weight="bold" text-anchor="middle">1</text>
+    <path d="M600 203v8" stroke="#607d93" stroke-width="1.4" fill="none"/>
+    <text x="600" y="229" font-size="15" fill="#075e54" font-weight="bold" text-anchor="middle">10</text>
+    <path d="M710 203v8" stroke="#607d93" stroke-width="1.4" fill="none"/>
+    <text x="710" y="229" font-size="15" fill="#075e54" font-weight="bold" text-anchor="middle">11</text>
+    <text x="250" y="229" font-size="14" fill="#405368" font-weight="normal" text-anchor="end">바이트</text>
+  </g>
+</svg>

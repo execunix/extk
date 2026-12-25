@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="590" viewBox="0 0 920 590" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <!-- 게시판의 PNG 원본을 기준으로 재구성한 편집용 도식입니다. -->
+  <title id="title">시계와 상태 표시를 전송하는 두 가지 방법</title>
+  <desc id="desc">960×600 윈도우에서 시계와 상태 표시를 하나의 경계 사각형으로 전송하면 168,000픽셀을 복사합니다. 두 사각형을 따로 전송하면 17,200픽셀만 복사합니다.</desc>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="1" y="1" width="918" height="588" rx="15" fill="#fff" stroke="#D2E0EC" stroke-width="2"/>
+  <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+  <text x="82" y="51" font-size="14.4" font-weight="700" fill="white" text-anchor="middle">11 · 04</text>
+  <text x="144" y="52.6" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">시계와 상태 표시를 전송하는 두 가지 방법</text>
+  <polyline points="38,88 882,88" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="238" y="106" width="30" height="30" rx="5" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="253" y="127.4" font-size="18.4" font-weight="700" fill="#006553" text-anchor="middle">#</text>
+  <text x="280" y="126.6" font-size="16" font-weight="700" fill="#172E48" text-anchor="start">갱신한 픽셀</text>
+  <rect x="442" y="106" width="30" height="30" rx="5" fill="#FFF1DA" stroke="#EDB56F" stroke-width="1.5"/>
+  <text x="457" y="127.4" font-size="18.4" font-weight="700" fill="#904207" text-anchor="middle">+</text>
+  <text x="484" y="126.6" font-size="16" font-weight="700" fill="#172E48" text-anchor="start">함께 복사하는 기존 픽셀</text>
+  <rect x="40" y="159" width="404" height="341" rx="12" fill="#F8FBFE" stroke="#D7E1EC" stroke-width="1.5"/>
+  <text x="242" y="193.9" font-size="16.8" font-weight="700" fill="#172E48" text-anchor="middle">① 경계 사각형 한 개</text>
+  <rect x="102" y="220" width="280" height="202" rx="0" fill="#fff" stroke="#AFBFCE" stroke-width="1.2"/>
+  <rect x="102" y="220" width="280" height="202" rx="0" fill="#FFF1DA" stroke="#EDB56F" stroke-width="1.5"/>
+  <rect x="182" y="220" width="200" height="44" rx="0" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="282" y="247.6" font-size="16" font-weight="700" fill="#006553" text-anchor="middle"># 시계 200 × 44</text>
+  <text x="242" y="322.6" font-size="16" font-weight="700" fill="#904207" text-anchor="middle">+ 기존 픽셀도 복사</text>
+  <text x="242" y="354.3" font-size="15.2" font-weight="400" fill="#904207" text-anchor="middle">150,800픽셀</text>
+  <rect x="102" y="385" width="280" height="37" rx="0" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="242" y="408.6" font-size="16" font-weight="700" fill="#006553" text-anchor="middle"># 상태 표시 280 × 30</text>
+  <text x="242" y="467.9" font-size="16.8" font-weight="700" fill="#904207" text-anchor="middle">1회 전송 · 168,000픽셀</text>
+  <rect x="476" y="159" width="404" height="341" rx="12" fill="#F8FBFE" stroke="#D7E1EC" stroke-width="1.5"/>
+  <text x="678" y="193.9" font-size="16.8" font-weight="700" fill="#172E48" text-anchor="middle">② 개별 사각형 두 개</text>
+  <rect x="538" y="220" width="280" height="202" rx="0" fill="#fff" stroke="#AFBFCE" stroke-width="1.2"/>
+  <rect x="618" y="220" width="200" height="44" rx="0" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="718" y="247.6" font-size="16" font-weight="700" fill="#006553" text-anchor="middle"># 시계 200 × 44</text>
+  <text x="678" y="335.6" font-size="16" font-weight="400" fill="#445B72" text-anchor="middle">복사하지 않는 영역</text>
+  <rect x="538" y="385" width="280" height="37" rx="0" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="678" y="408.6" font-size="16" font-weight="700" fill="#006553" text-anchor="middle"># 상태 표시 280 × 30</text>
+  <text x="678" y="467.9" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">2회 전송 · 17,200픽셀</text>
+  <polyline points="38,522 882,522" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="460" y="559.3" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">960×600 윈도우에서 두 영역을 따로 보내면 전송 요청은 한 번 늘고, 복사하는 픽셀 수는 150,800개 줄어듭니다.</text>
+  </g>
+</svg>

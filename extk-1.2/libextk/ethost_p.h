@@ -1,0 +1,79 @@
+/*
+ * Copyright (C) 2007 C.H Park <execunix@gmail.com>
+ * SPDX-License-Identifier:     GPL-2.0+
+ */
+
+#ifndef __ethost_p_h__
+#define __ethost_p_h__
+
+// Private to the EtHost implementation (ethost*.cpp).
+
+#include "ethost.h"
+#include "etwidget.h"
+
+#include <memory>
+
+// The top level window: backdrop, canvas; presenting is done by the backend.
+//
+class EtHostWindow : public ExWindow {
+public:
+    explicit EtHostWindow(EtHost* h) noexcept : ExWindow(), host(h) {}
+
+    bool initCanvas(const char* name, int32 w, int32 h) {
+        (void)init(name, w, h);
+        canvas = new ExCanvas;
+        if (!canvas->init(w, h)) return false;
+        drawFunc = ExDrawFunc(this, &EtHostWindow::onDrawBackdrop);
+        flushFunc = ExFlushFunc(this, &EtHostWindow::onFlushHost);
+        setOpaque(true);
+        return true;
+    }
+
+    bool resizeCanvas(int32 w, int32 h) {
+        std::unique_ptr<ExCanvas> previous;
+        // Reuse the buffer only if the new area fits in both dimensions. Combining the
+        // largest width and height from different sizes wastes space on aspect changes.
+        if (w > canvas->gc.width || h > canvas->gc.height) {
+            auto next = std::make_unique<ExCanvas>();
+            if (!next->init(w, h)) return false;
+            next->origin = canvas->origin;
+            // Keep the existing pixels alive until the backend releases its reference.
+            previous.reset(canvas);
+            canvas = next.release();
+        }
+        setArea(ExRect(0, 0, w, h));
+        for (ExWidget* child = getChildHead(); child != nullptr; child = child->getBroNext()) {
+            if (ExIsBase<EtScreen>(child)) {
+                static_cast<EtScreen*>(child)->setGeometry(0, 0, w, h);
+            }
+        }
+        host->platResized();
+        return true;
+    }
+
+    int32 width() const noexcept { return area.w; }
+    int32 height() const noexcept { return area.h; }
+
+    void onDrawBackdrop(ExCanvas* cv, const ExWgtRes* wgtres, const ExRegion* damage) {
+        ExCairo cr(cv, damage);
+        const uint32 c = host->backdrop;
+        cr.fill_rect_rgba(ExCairo::Rect(wgtres->calcRect()),
+                          ExCairo::Color(FD8V((c >> 16) & 0xFFU), FD8V((c >> 8) & 0xFFU), FD8V(c & 0xFFU), 1.));
+    }
+
+    void onFlushHost(EtHostWindow* w, const ExRegion* updateRgn) {
+        if (host->onFrame.linked()) {
+            const auto alive = lifetime();
+            EtHostFrame frame;
+            if (!host->onFrame.invoke(host, &frame) || alive.expired()) return;
+        }
+        host->platPresent(updateRgn);
+    }
+
+    // backends call the default Win32 flush (render + SetDIBitsToDevice)
+    void defaultFlush(const ExRegion* updateRgn) { onExFlush(this, updateRgn); }
+
+    EtHost* host;
+};
+
+#endif//__ethost_p_h__

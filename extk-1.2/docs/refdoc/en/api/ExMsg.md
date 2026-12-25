@@ -1,0 +1,198 @@
+# ExMsg API
+
+[API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExMsg.md)
+
+Set the arguments and coordinates of a message for a window.
+
+[libex2/exmessage.h](../../../../libex2/exmessage.h) · [libex2/exmessage.cpp](../../../../libex2/exmessage.cpp)
+
+[`ExMsg`](#exmsg) · [`set`](#set) · [`clear`](#clear)
+
+## ExMsg
+
+Initialize a message or copy an existing one.
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+HWND hwnd;
+int32 message;
+uint32 wParam;
+int64 lParam, lResult;
+uint32 time, flag;
+ExPoint pt;
+ExSize sz;
+uint64 u64[8];
+ExObject* emitter;
+ExObject* collector;
+void* data;
+
+ExMsg() noexcept;
+
+ExMsg(HWND hwnd, int32 message = 0, uint32 wParam = 0U, int64 lParam = 0LL) noexcept;
+
+ExMsg(const ExMsg&) noexcept = default;
+```
+
+**Arguments**
+
+- `hwnd` — Target window handle. Use `None` for default window routing.
+- `message` — Message number, such as `WM_COMMAND`.
+- `wParam` — Unsigned 32-bit argument.
+- `lParam` — Signed 64-bit argument.
+
+**Library**
+
+`libex2`
+
+**Description**
+
+Default construction is equivalent to `ExMsg(None)`. The constructor that takes a target sets the remaining numeric fields, position, size, and `u64` array to zero and initializes pointers to `nullptr`. Copying a message does not extend the lifetime of the data its pointers reference.
+
+| Field | Meaning |
+| --- | --- |
+| `hwnd`, `message` | Use `None` for default window routing and a `WM_*` message number. |
+| `wParam`, `lParam` | Key messages carry a `VK_*` code in `wParam`. The default X11 handler puts `Ex_KeyModShift`, `Ex_KeyModCtrl`, and `Ex_KeyModAlt` in the key’s `lParam`, and `Ex_PtrModShift` and `Ex_PtrModCtrl` in the pointer’s `wParam`. |
+| `pt`, `sz` | Window-relative pointer position and window size for `WM_SIZE`. |
+| `lResult`, `time`, `flag` | Processing result, timestamp, and status bits. Test `Ex_PtrCancelled` for canceled input. |
+| `u64[8]`, `emitter`, `collector`, `data` | Extra values and object pointers supplied by the sender. The queue does not take ownership of the pointed-to objects. |
+
+The internal queue retains the entire `ExMsg` on Linux and Windows. Converting to a native Windows `MSG` with [ExPeekMessage](Global.md#expeekmessage) transfers only `hwnd`, `message`, `wParam`, `lParam`, `time`, and `pt`.
+
+**Returns**
+
+Constructors have no return value.
+
+**Classification**
+
+Message values. Finish constructing the message before passing it to another thread.
+
+**See also**
+
+[`ExMsg::set`](ExMsg.md#set) · [`ExMsg::clear`](ExMsg.md#clear) · [`ExPostMessage`](Global.md#expostmessage) · [Examples](#examples)
+
+## set
+
+Replace only the target, message number, and two arguments.
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+ExMsg& set(HWND wnd, int32 msg, int32 wpa, int64 lpa) noexcept;
+```
+
+**Arguments**
+
+- `wnd` — Target window handle.
+- `msg` — Message number.
+- `wpa` — Integer to assign to `wParam`.
+- `lpa` — Integer to assign to `lParam`.
+
+**Library**
+
+`libex2`
+
+**Description**
+
+The message retains its previous `flag`, coordinates, timestamp, data pointer, and user array. Call `clear()` first if the previous flags must be cleared before reuse.
+
+**Returns**
+
+A reference to this message.
+
+**Classification**
+
+Message values. Finish constructing the message before passing it to another thread.
+
+**See also**
+
+[`ExMsg::clear`](ExMsg.md#clear) · [`Ex_PtrCancelled`](Global.md#ex_ptrcancelled) · [Examples](#examples)
+
+## clear
+
+Reset all message fields to their defaults.
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+void clear() noexcept;
+```
+
+**Library**
+
+`libex2`
+
+**Description**
+
+Sets the target to `None`, clears the numeric fields and user array to zero, and sets pointers to `nullptr`. The function leaves the referenced data allocated.
+
+**Returns**
+
+None.
+
+**Classification**
+
+Message values. Finish constructing the message before passing it to another thread.
+
+**See also**
+
+[`ExMsg::ExMsg`](ExMsg.md#exmsg) · [`ExMsg::set`](ExMsg.md#set) · [Examples](#examples)
+
+## Examples
+
+![set() preserves the cancellation flag and point. Calling clear() first resets both.](img/ExMsg.svg)
+
+Create a message that cancels a pointer gesture. On the GUI thread, call `postCancel(window, ExPoint(12, 8))` to post `WM_LBUTTONUP` to the window. With `Ex_PtrCancelled` set, the pressed widget receives `Ex_CbButRelease` and the dispatcher skips the final `Ex_CbActivate` event.
+
+```cpp
+#include <ex.h>
+#include <cstdio>
+
+ExMsg cancelRelease(HWND hwnd, ExPoint logical) {
+    ExMsg up(hwnd, WM_LBUTTONUP, 0, MAKELPARAM(logical.x, logical.y));
+    up.pt = logical;
+    up.flag |= Ex_PtrCancelled;
+    return up;
+}
+
+bool postCancel(ExWindow& window, ExPoint logical) {
+    const HWND hwnd = window.getHwnd();
+    if (hwnd == None) return false;
+    return ExPostMessage(cancelRelease(hwnd, logical), window.lifetime());
+}
+
+int main() {
+    ExMsg msg = cancelRelease(None, ExPoint(12, 8));
+    msg.set(None, WM_LBUTTONUP, 0, 0);
+    std::printf("set: cancelled=%d x=%d\n",
+                (msg.flag & Ex_PtrCancelled) != 0, msg.pt.x);
+
+    msg.clear();
+    msg.set(None, WM_LBUTTONUP, 0, 0);
+    std::printf("clear + set: cancelled=%d x=%d\n",
+                (msg.flag & Ex_PtrCancelled) != 0, msg.pt.x);
+}
+```
+
+`main()` checks what survives message reuse without posting to a window. Calling `set()` alone prints `cancelled=1 x=12`. Calling `clear()` before `set()` gives `cancelled=0 x=0`. Supply fresh coordinates for the next input event.
+
+While the GUI watch is active, post a progress report by value using a job identifier and two counters.
+
+```cpp
+#include <ex.h>
+
+bool sendProgress(uint32 job, uint64 done, uint64 total) {
+    ExMsg progress(None, WM_APP + 20, job);
+    progress.u64[0] = done;
+    progress.u64[1] = total;
+    return ExPostMessage(progress);
+}
+```
+
+[Build and run this example](README.md#run-standalone-examples) · [test.cpp](../../../../libextk/tests/test.cpp) · [Back to top](#exmsg-api) · [API index](README.md)

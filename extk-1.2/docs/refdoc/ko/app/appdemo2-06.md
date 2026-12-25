@@ -1,0 +1,72 @@
+# appdemo2 06 · 입력 녹화와 재생 검증
+
+[appdemo2](appdemo2.md) · [앱 색인](README.md) · [English](../../en/app/appdemo2-06.md)
+
+## 개요
+
+**녹화할 때 카운터가 42였는데 재생하면 41이 됩니다.** 같은 버튼을 이름과 좌표로 한 번씩 누르고 원래 명령과 녹화 파일을 대조해 원인을 찾아보면 됩니다.
+
+**핵심 요약**
+
+- `InputRecording`은 우선순위 1의 윈도우 필터로 페이지나 대화상자보다 먼저 입력을 받아, 등록된 종류의 메시지만 기록합니다.
+- 위젯 명령은 활성화 리스너를 직접 호출하므로 기록되지 않습니다. `click`처럼 포인터 이벤트로 보낸 입력만 파일에 남아 재생됩니다.
+- 재생기는 단발 타이머로 한 건씩 게시하고, 파일 형식 오류는 윈도우를 열기 전에 검사합니다.
+
+## 버튼 두 번 누르고 재생하기
+
+Linux x86-64의 X11 세션에서 `extk-1.2`로 이동한 뒤 [디버그 빌드](appdemo2.md#examples)를 준비해주세요. 기본 윈도우 크기 800×480을 유지하고 마우스도 움직이지 말아주세요. 입력한 문자도 파일에 남으므로 실습용 데이터만 사용해주세요.
+
+```sh
+bin="$PWD/out/dbg/appdemo2_x11_x64_a.bin"
+work=$(mktemp -d) && (
+    cd "$work" || exit 1
+    printf '%s\n' 'key f1' 'widget PageWidgets/btn_inc' 'click 350 210' \
+        'capture both.png' 'quit' | "$bin" --record count.inputs || exit 1
+    cat count.inputs
+    "$bin" --replay count.inputs
+)
+printf '%s\n' "$work"
+```
+
+`replay finished`가 표시되면 카운터를 읽고 Esc로 종료해주세요. 출력된 경로의 `both.png`와 비교해주세요. `--record count.inputs`는 기존 파일을 덮어쓰지 않으므로 같은 경로에 다시 녹화하면 실패합니다.
+
+## 명령과 파일의 각 행 대응시키기
+
+[`InputRecording::start()`](../../../../appdemo2/src/inputrecording.cpp)는 헤더 `appdemo2-input-v1`을 쓴 뒤 우선순위 `1U`로 윈도우 필터를 등록합니다. `onInput()`은 페이지나 대화상자가 처리하기 전에 등록된 종류의 메시지만 기록합니다. `key f1`은 첫 페이지도 지정합니다.
+
+| 녹화할 때 보낸 명령 | 파일에 남는 이벤트 | 녹화 직후 값 | 재생 중 값 |
+| --- | --- | ---: | ---: |
+| `key f1` | `key_down`, [키 값 112](../../../../libex2/exmessage.h) | 40 | 40 |
+| `widget PageWidgets/btn_inc` | 없음 | 41 | 40 |
+| `click 350 210` | `down` 다음 `up` | 42 | 41 |
+| `capture both.png`와 `quit` | 없음 | 42 | 41 |
+
+[위젯 명령](../../../../appdemo2/src/widgetcommand.cpp)은 대상의 활성화 리스너를 직접 호출합니다. [`click` 처리기](../../../../appdemo2/src/appdemo2.cpp)는 `EmitPtrEvent()`로 누름과 뗌을 보냅니다. 재생할 때 이 좌표에서 버튼을 다시 찾으므로 윈도우 크기나 페이지가 달라지면 대상도 바뀔 수 있습니다. 두 번 모두 재현하려면 `widget` 줄도 `click`으로 바꿔 새 파일에 녹화해주세요.
+
+## 같은 시각의 두 입력 처리하기
+
+헤더 다음 각 행의 일곱 열은 경과 밀리초, 이벤트 이름, `wParam`, `lParam`, 윈도우 좌표 x와 y, 플래그입니다. 첫 입력이 시간의 원점입니다. 두 입력의 시간이 같아도 [`events` 벡터](../../../../appdemo2/src/inputrecording.h)에 들어간 순서대로 각각 처리합니다.
+
+`scheduleReplay()`는 목표 시각에서 재생 경과 시간을 빼고 1~60,000ms로 제한해 단발 타이머를 겁니다. `onReplay()`는 한 건씩 게시합니다. 앞선 입력이 모달을 열면서 대기 중인 포인터 입력을 비워도 다음 건은 남습니다. 아직 시각이 이르면 다시 예약합니다. `ExPostMessage()`가 실패하면 `next_event`를 그대로 두고 1ms 뒤 같은 건을 재시도합니다.
+
+## 재생 종료와 파일 오류 구분하기
+
+마지막 입력이 누름으로 끝나면 재생기가 `CancelPtrEvent()`로 누름을 취소합니다. 이 파일에는 종료 명령이 없어 윈도우가 남습니다. 자동 검사에서도 재생 완료 메시지를 확인한 뒤 별도로 `capture`와 `quit`을 보내주세요.
+
+같은 셸에서 아래 명령으로 파일 검사를 시험해주세요. `prepare()`는 윈도우를 열기 전에 파일 전체를 검사합니다. 취소 플래그 `1`은 `up`에서만 허용하므로 `invalid recording event in bad.inputs:2`가 출력되고 0이 아닌 상태로 종료해야 합니다.
+
+```sh
+(
+    cd "$work" || exit 1
+    printf '%s\n' 'appdemo2-input-v1' '0 down 0 0 350 210 1' > bad.inputs
+    "$bin" --replay bad.inputs
+)
+```
+
+## 마치며
+
+녹화 파일에는 시각과 좌표가 그대로 남으므로 같은 조작을 반복해 재현하고 회귀 검사에 활용할 수 있습니다. 기록 대상과 재생 규칙을 알면 녹화와 재생 결과가 다를 때 원인을 빠르게 찾을 수 있습니다.
+
+이것으로 appdemo2 코드 해설을 마칩니다. 게임 화면을 다루는 예제는 [apptetris 코드 해설](apptetris-01.md)에서 이어집니다. 끝까지 읽어 주셔서 감사합니다.
+
+[이전 · 05](appdemo2-05.md) · [앱 목차](appdemo2.md) · [앱 색인](README.md)

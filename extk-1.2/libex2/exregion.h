@@ -38,7 +38,7 @@ struct ExRegion {
      * ~ExRegion()
      * Destroys a #ExRegion.
      */
-    ~ExRegion() {
+    ~ExRegion() noexcept {
         if (boxes != &extent) {
             free(boxes);
         }
@@ -47,13 +47,13 @@ struct ExRegion {
      * ExRegion()
      * Creates a new empty #ExRegion.
      */
-    explicit ExRegion()
+    explicit ExRegion() noexcept
         : size(1), n_boxes(0), boxes(&extent), extent(0) {}
     /**
      * ExRegion(const ExBox& box)
      * Creates a new region containing the area @box.
      */
-    explicit ExRegion(const ExBox& box)
+    explicit ExRegion(const ExBox& box) noexcept
         : size(1), n_boxes(0), boxes(&extent), extent(box) {
         if (!box.empty()) {
             n_boxes = 1;
@@ -71,14 +71,14 @@ struct ExRegion {
     ExRegion& operator = (const ExRegion& srcrgn) { copy(srcrgn); return *this; }
     //operator int32 () const { return n_boxes; }
 
-    void clear();
+    void clear() noexcept;
     void copy(const ExRegion& srcrgn);
     /**
      * ExRegion::getClipRect(ExBox& box)
      * @box: return location for the clipbox
      * Obtains the smallest rectangle which includes the entire #ExRegion.
      */
-    void getClipRect(ExBox& box) const {
+    void getClipRect(ExBox& box) const noexcept {
         box = extent;
     }
     /**
@@ -89,8 +89,8 @@ struct ExRegion {
      * The array returned in @rectangles must be freed with free().
      */
     void getRects(ExBox** boxes, int32* n_boxes) const;
-    void setRect(const ExBox& box);
-    void setEmpty() {
+    void setRect(const ExBox& box) noexcept;
+    void setEmpty() noexcept {
         n_boxes = 0;
     }
     /**
@@ -99,8 +99,8 @@ struct ExRegion {
      * @dy: the distance to move the region vertically
      * Moves a region the specified distance.
      */
-    void move(int32 dx, int32 dy);
-    void move(const ExPoint& pt) {
+    void move(int32 dx, int32 dy) noexcept;
+    void move(const ExPoint& pt) noexcept {
         move(pt.x, pt.y);
     }
     /**
@@ -166,15 +166,15 @@ struct ExRegion {
      * Finds out if the #ExRegion is empty.
      * Returns: %TRUE if @region is empty.
      */
-    bool empty() const { return (n_boxes == 0); }
+    bool empty() const noexcept { return (n_boxes == 0); }
     /**
      * ExRegion::equal(const ExRegion& rgn)
      * Finds out if the two regions are the same.
      * Returns: %TRUE if @this and @rgn are equal.
      */
-    bool equal(const ExRegion& rgn) const;
-    bool operator == (const ExRegion& rgn) const { return equal(rgn); }
-    bool operator == (const ExBox& box) const { return (n_boxes == 1 && extent == box); }
+    bool equal(const ExRegion& rgn) const noexcept;
+    bool operator == (const ExRegion& rgn) const noexcept { return equal(rgn); }
+    bool operator == (const ExBox& box) const noexcept { return (n_boxes == 1 && extent == box); }
     /**
      * ExRegion::contain(int32 x, int32 y)
      * @x: the x coordinate of a point
@@ -182,7 +182,7 @@ struct ExRegion {
      * Finds out if a point is in a region.
      * Returns: %TRUE if the point is in @region.
      */
-    bool contain(int32 x, int32 y) const;
+    bool contain(int32 x, int32 y) const noexcept;
     /**
      * ExRegion::contain(const ExBox& box)
      * @box: a #ExBox.
@@ -191,7 +191,7 @@ struct ExRegion {
      *   depending on whether the rectangle is inside, outside,
      *   or partly inside the #ExRegion, respectively.
      */
-    ExOverlap contain(const ExBox& box) const;
+    ExOverlap contain(const ExBox& box) const noexcept;
     /**
      * ExRegion::enumSpansintersect()
      * @spans: an array of #ExSpan

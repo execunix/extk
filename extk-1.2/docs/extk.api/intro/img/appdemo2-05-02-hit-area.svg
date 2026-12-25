@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="521" viewBox="0 0 920 521" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">작은 버튼의 표시 영역과 터치 판정 영역</title>
+  <desc id="desc">예시 좌표 (400, 270)은 버튼 왼쪽 여백에 있습니다. 점선 안에서 누르고 놓으면 입력 횟수가 늘어납니다.</desc>
+  <defs><marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="1" y="1" width="918" height="519" rx="15" fill="#fff" stroke="#D2E0EC" stroke-width="2"/>
+  <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+  <text x="82" y="51.04" font-size="14.4" font-weight="700" fill="white" text-anchor="middle">05 · 02</text>
+  <text x="144" y="52.61" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">작은 버튼의 표시 영역과 터치 판정 영역</text>
+  <polyline points="38,88 882,88" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="59" y="151" width="432" height="252" rx="3" fill="#E2F6EF" stroke="#006553" stroke-width="2.4" stroke-dasharray="9 6"/>
+  <rect x="191" y="211" width="168" height="132" rx="8" fill="#EAF2FF" stroke="#174998" stroke-width="2"/>
+  <text x="275" y="267.49" font-size="18.4" font-weight="700" fill="#174998" text-anchor="middle">28 × 22</text>
+  <text x="275" y="300.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">보이는 버튼</text>
+  <text x="275" y="130.6" font-size="16" font-weight="700" fill="#006553" text-anchor="middle">72 × 42 px</text>
+  <polyline points="66,318 186,318" fill="none" stroke="#75BFAD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="66,312 66,324" fill="none" stroke="#006553" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="186,312 186,324" fill="none" stroke="#006553" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="126" y="351.04" font-size="14.4" font-weight="700" fill="#006553" text-anchor="middle">22</text>
+  <polyline points="365,318 485,318" fill="none" stroke="#75BFAD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="365,312 365,324" fill="none" stroke="#006553" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="485,312 485,324" fill="none" stroke="#006553" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="425" y="351.04" font-size="14.4" font-weight="700" fill="#006553" text-anchor="middle">22</text>
+  <text x="275" y="184.04" font-size="14.4" font-weight="700" fill="#006553" text-anchor="middle">10</text>
+  <text x="275" y="380.04" font-size="14.4" font-weight="700" fill="#006553" text-anchor="middle">10</text>
+  <circle cx="113" cy="271" r="15" fill="#FFF" stroke="#BA5706" stroke-width="3"/>
+  <circle cx="113" cy="271" r="6" fill="#BA5706" stroke="none" stroke-width="2"/>
+  <text x="542" y="151.37" font-size="15.2" font-weight="700" fill="#445B72" text-anchor="start">윈도우 기준 좌표  ·  800 × 480</text>
+  <circle cx="552" cy="203" r="7" fill="#174998" stroke="none" stroke-width="2"/>
+  <text x="572" y="208.37" font-size="15.2" font-weight="700" fill="#174998" text-anchor="start">버튼의 왼쪽 위</text>
+  <text x="572" y="239.6" font-size="16" font-weight="400" fill="#172E48" text-anchor="start">(413, 260)</text>
+  <circle cx="552" cy="284" r="7" fill="#006553" stroke="none" stroke-width="2"/>
+  <text x="572" y="289.27" font-size="15.2" font-weight="700" fill="#006553" text-anchor="start">판정 영역의 왼쪽 위</text>
+  <text x="572" y="320.6" font-size="16" font-weight="400" fill="#172E48" text-anchor="start">(391, 250)</text>
+  <circle cx="552" cy="365" r="7" fill="#904207" stroke="none" stroke-width="2"/>
+  <text x="572" y="370.27" font-size="15.2" font-weight="700" fill="#904207" text-anchor="start">누르고 놓은 지점</text>
+  <text x="572" y="401.6" font-size="16" font-weight="400" fill="#172E48" text-anchor="start">(400, 270)</text>
+  <polyline points="38,453 882,453" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="460" y="490.27" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">예시 좌표 (400, 270)은 버튼 왼쪽 여백에 있습니다. 점선 안에서 누르고 놓으면 입력 횟수가 늘어납니다.</text>
+  </g>
+</svg>

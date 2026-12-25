@@ -7,6 +7,9 @@
 #define __exevent_h__
 
 #include "excallback.h"
+#ifdef WIN32
+#include <mutex>
+#endif // WIN32
 #ifdef __linux__
 #include <pthread.h>
 #endif // __linux__
@@ -15,11 +18,12 @@ class ExEvent {
 protected:
     #ifdef WIN32
     HANDLE          hev;    // handle event
+    mutable uint64  u64;
+    mutable std::mutex counterMutex;
     #endif // WIN32
     #ifdef __linux__
     int32           efd;    // event fd
     #endif // __linux__
-    mutable uint64  u64;
 public:
     ~ExEvent() noexcept { fini(); }
     #ifdef WIN32
@@ -27,13 +31,13 @@ public:
     operator HANDLE () const { return hev; }
     #endif // WIN32
     #ifdef __linux__
-    explicit ExEvent() noexcept : efd(-1), u64(0UL) {}
+    explicit ExEvent() noexcept : efd(-1) {}
     operator int32 () const { return efd; }
     #endif // __linux__
 public:
     void fini() noexcept;
     bool init() noexcept;
-    bool reset() const { return getEvent(&u64); };
+    bool reset() const { return getEvent(); };
     bool signal() const { return setEvent(1UL); };
     bool getEvent(uint64* u64 = nullptr) const;
     bool setEvent(uint64 u64 = 1UL) const;
