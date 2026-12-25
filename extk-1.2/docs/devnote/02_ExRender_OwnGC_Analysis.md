@@ -1,6 +1,6 @@
 # ExRender의 전용 캔버스와 픽셀 재사용
 
-[작업 문서 목차](README.md) · [그림으로 보는 갱신 영역](04_ExRender_Visual_Analysis.md) · [표시와 가림 처리](07_ExRender_ShowHide_OpaqueCaching_Analysis.md) · [ExRender API](../refdoc/ko/api/ExRender.md)
+[개발 노트 목록](README.md) · [그림으로 보는 갱신 영역](04_ExRender_Visual_Analysis.md) · [표시와 가림 처리](07_ExRender_ShowHide_OpaqueCaching_Analysis.md) · [ExRender API](../refdoc/ko/api/ExRender.md)
 
 버튼 여러 개가 들어 있는 패널을 한 번 그린 뒤 옆으로 옮겨보면 됩니다. 패널 안의 그림이 그대로라면
 기존 이미지를 새 위치에 합성할 수 있습니다. 이때도 이전 위치에 드러난 배경은 복원해야 합니다.
@@ -144,7 +144,7 @@ int main() {
     make -j4 -C libex2/target-ar CONF_X11=n RELEASE_BUILD=n
     work=$(mktemp -d)
     awk '/^```cpp$/ {code=1; next} code && /^```$/ {exit} code {print}' \
-        docs/wip/02_ExRender_OwnGC_Analysis.md > "$work/own-gc.cpp"
+        docs/devnote/02_ExRender_OwnGC_Analysis.md > "$work/own-gc.cpp"
     g++ -std=c++17 -Ilibex2 "$work/own-gc.cpp" out/dbg/libex2_fb0_x64.a \
         $(pkg-config --cflags --libs cairo libpng freetype2 libjpeg fontconfig pixman-1) \
         -lz -lpthread -lm -o "$work/own-gc"

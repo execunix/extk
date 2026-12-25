@@ -1,6 +1,6 @@
 # 위젯 표시·숨김과 불투명 영역의 재사용
 
-[작업 문서 목차](README.md) · [전용 캔버스](02_ExRender_OwnGC_Analysis.md) · [그림으로 보는 갱신 영역](04_ExRender_Visual_Analysis.md) · [ExWidget API](../refdoc/ko/api/ExWidget.md)
+[개발 노트 목록](README.md) · [전용 캔버스](02_ExRender_OwnGC_Analysis.md) · [그림으로 보는 갱신 영역](04_ExRender_Visual_Analysis.md) · [ExWidget API](../refdoc/ko/api/ExWidget.md)
 
 앞쪽의 불투명한 덮개와 뒤쪽 패널의 위치와 크기를 같게 맞춰주세요. 첫 화면을 그린 뒤 패널만 숨기면
 `ExWindow`에 새로 그릴 픽셀은 0개입니다. 덮개를 약간 옆으로 옮기고 같은 동작을 해 보면 패널이 보이던 자리만 배경으로 바뀝니다.
@@ -148,7 +148,7 @@ int main() {
     make -j4 -C libex2/target-ar CONF_X11=n RELEASE_BUILD=n
     work=$(mktemp -d)
     awk '/^```cpp$/ {code=1; next} code && /^```$/ {exit} code {print}' \
-        docs/wip/07_ExRender_ShowHide_OpaqueCaching_Analysis.md > "$work/hide-pane.cpp"
+        docs/devnote/07_ExRender_ShowHide_OpaqueCaching_Analysis.md > "$work/hide-pane.cpp"
     g++ -std=c++17 -Ilibex2 "$work/hide-pane.cpp" out/dbg/libex2_fb0_x64.a \
         $(pkg-config --cflags --libs cairo libpng freetype2 libjpeg fontconfig pixman-1) \
         -lz -lpthread -lm -o "$work/hide-pane"

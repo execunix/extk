@@ -1,6 +1,6 @@
 # ExGate 설계: 약한 타입 검사 위의 람다 연결과 임베디드 성능
 
-[개발 문서 목록](README.md) · [ExGate API](../refdoc/ko/api/ExGate.md) · [EtHost 입력 게이트](../refdoc/ko/api/EtHost.md#입력-게이트) · [앞선 글: exstream 설계](15_ExStream_Design.md) · [측정 코드](gate/probe.cpp) · [측정 기록](gate/results.txt)
+[개발 노트 목록](README.md) · [ExGate API](../refdoc/ko/api/ExGate.md) · [EtHost 입력 게이트](../refdoc/ko/api/EtHost.md#입력-게이트) · [앞선 글: exstream 설계](15_ExStream_Design.md) · [측정 코드](gate/probe.cpp) · [측정 기록](gate/results.txt)
 
 2026-12-24 · `dev-test`의 `0767241`에 커밋하지 않은 작업 트리 기준 · Linux x86-64 호스트에서 측정했습니다.
 
@@ -247,7 +247,7 @@ host.onKey.link(view.lifetime(), [&view](EtHost*, EtHostKey* e) {
 | 컴파일러 | g++ 14.2.0, `-std=c++17 -O2 -pthread`. [probe.cpp](gate/probe.cpp)와 `libex2/exlink.cpp`를 함께 빌드합니다. |
 | 시간 | 같은 호출을 1,000만 번 반복한 묶음 7개 가운데 가장 빠른 값의 호출당 평균(ns)입니다. 스레드가 하나뿐일 때와 두 번째 스레드를 한 번 실행한 뒤를 각각 잽니다. 같은 실행 파일을 세 번 더 실행해 변동을 확인했습니다. |
 | 할당 | 전역 `operator new`를 바꿔 할당 횟수와 요청 바이트를 셉니다. 수신자 토큰은 미리 만들어 두었습니다. |
-| 실행 | `extk-1.2/`에서 `sh docs/wip/gate/run.sh`를 실행합니다. 결과는 [results.txt](gate/results.txt)에 있습니다. |
+| 실행 | `extk-1.2/`에서 `sh docs/devnote/gate/run.sh`를 실행합니다. 결과는 [results.txt](gate/results.txt)에 있습니다. |
 
 ### 4.2. 크기와 할당
 

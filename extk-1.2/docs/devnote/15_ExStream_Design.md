@@ -1,6 +1,6 @@
 # exstream 통신 계층의 설계와 추가 과정
 
-[개발 문서 목록](README.md) · [ExStream API](../refdoc/ko/api/ExStream.md) · [ExIoHandle API](../refdoc/ko/api/ExIoHandle.md) · [ExIoOverlap API](../refdoc/ko/api/ExIoOverlap.md) · [이어지는 글: ExGate 설계](16_ExGate_Design.md)
+[개발 노트 목록](README.md) · [ExStream API](../refdoc/ko/api/ExStream.md) · [ExIoHandle API](../refdoc/ko/api/ExIoHandle.md) · [ExIoOverlap API](../refdoc/ko/api/ExIoOverlap.md) · [이어지는 글: ExGate 설계](16_ExGate_Design.md)
 
 2026-12-24 · `dev-test`의 `0767241`에 커밋하지 않은 작업 트리 기준 · Linux x86-64 호스트에서 시험했습니다.
 

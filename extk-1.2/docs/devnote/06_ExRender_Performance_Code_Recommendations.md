@@ -1,6 +1,6 @@
 # ExRender 성능 개선 후보와 검증 기준
 
-[작업 문서 목차](README.md) · [성능 측정 가이드](03_ExRender_Performance_Guide.md) · [OwnGC 적용과 진단](05_ExRender_Advanced_Guide.md)
+[개발 노트 목록](README.md) · [성능 측정 가이드](03_ExRender_Performance_Guide.md) · [OwnGC 적용과 진단](05_ExRender_Advanced_Guide.md)
 
 서로 떨어진 두 표시등이 바뀌었을 때 배경까지 넓게 다시 그린다면, 먼저 갱신 영역이 어디에서 커졌는지 확인해주세요. 아래 예에서는 실제 갱신 영역이 24픽셀이고 두 영역을 감싼 사각형은 364픽셀입니다. 사각형을 하나로 줄이는 것만으로는 비용을 판단하기 어렵습니다.
 
@@ -65,7 +65,7 @@ Linux x86-64 호스트의 `extk-1.2/`에서 실행해주세요. [성능 측정 �
     make -C libex2/target-ar -j4 CONF_X11=y RELEASE_BUILD=y all
     work=$(mktemp -d)
     awk '/^```cpp$/ {code=1; next} code && /^```$/ {exit} code {print}' \
-        docs/wip/06_ExRender_Performance_Code_Recommendations.md > "$work/damage.cpp"
+        docs/devnote/06_ExRender_Performance_Code_Recommendations.md > "$work/damage.cpp"
     g++ -std=c++17 -O2 -Wall -DCONF_X11 -Ilibex2 $(pkg-config --cflags cairo) \
         "$work/damage.cpp" out/rel/libex2_x11_x64.a \
         $(pkg-config --libs cairo x11 libjpeg libpng freetype2) -pthread \
@@ -148,4 +148,4 @@ Linux x86-64 호스트의 `extk-1.2/`에서 실행해주세요. [성능 측정 �
 2. **한 번에 한 조건**을 바꿔주세요. 가림 계산에는 `startCull()`, 그리기에는 `Drawing4ST::startDraw()`를 기준으로 삼을 수 있습니다. 전용 레이어의 `startDraw()`는 상위 호출에 포함되므로 중첩 시간을 중복 합산하지 말아주세요. 프레임마다 로그를 출력하면 입출력 비용까지 측정됩니다.
 3. **같은 입력에서 비교**해주세요. [측정 예제](03_ExRender_Performance_Guide.md#4-측정-예제)의 호출당 p50·p95, 갱신 픽셀 수, 추가 메모리와 실제 앱의 출력 지연을 함께 기록해주세요. 성능 목표는 대상 기기와 앱의 프레임·메모리 예산에 맞춰 정해주세요.
 
-[검증 명령과 회귀 사례](05_ExRender_Advanced_Guide.md#5-적용-전후-회귀-검사) · [ExRender API](../refdoc/ko/api/ExRender.md) · [작업 문서 목차](README.md)
+[검증 명령과 회귀 사례](05_ExRender_Advanced_Guide.md#5-적용-전후-회귀-검사) · [ExRender API](../refdoc/ko/api/ExRender.md) · [개발 노트 목록](README.md)

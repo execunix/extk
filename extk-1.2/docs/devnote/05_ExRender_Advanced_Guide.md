@@ -1,6 +1,6 @@
 # 전용 캔버스(OwnGC) 적용과 문제 진단
 
-[작업 문서 목차](README.md) · [성능 측정 예제](03_ExRender_Performance_Guide.md) · [개선 후보와 검증 기준](06_ExRender_Performance_Code_Recommendations.md)
+[개발 노트 목록](README.md) · [성능 측정 예제](03_ExRender_Performance_Guide.md) · [개선 후보와 검증 기준](06_ExRender_Performance_Code_Recommendations.md)
 
 패널을 끌 때는 이전 자리에 배경이 복원되고 새 자리에는 자식까지 같은 모습으로 표시되어야 합니다. 패널을 잠깐 숨긴 사이에 자식의 색을 바꿨다면 다시 보일 때는 새 색이 나와야 합니다. 전용 캔버스(OwnGC)를 적용할 때 먼저 확인할 두 가지 동작입니다.
 

@@ -1,6 +1,6 @@
 # ExRender 품질 검증과 배포 준비
 
-[작업 문서 목차](README.md) · [성능 측정 예제](03_ExRender_Performance_Guide.md) · [검증 항목별 변경 기록](../../libextk/CHANGELOG.md)
+[개발 노트 목록](README.md) · [성능 측정 예제](03_ExRender_Performance_Guide.md) · [검증 항목별 변경 기록](../../libextk/CHANGELOG.md)
 
 패널을 옮긴 자리에 잔상이 남거나 가려진 위젯의 색이 다시 나타날 때는 **최종 이미지와 갱신 범위**를 함께 확인해주세요. 백 버퍼가 정확해도 출력 장치로 넘긴 영역이 작으면 화면에는 이전 픽셀이 남습니다. 반대로 색이 바뀐 픽셀이 없어도 갱신을 요청한 사각형이 남을 수 있습니다.
 

@@ -1,6 +1,6 @@
 # ExListenerList의 `influx`와 `flag` 정의 및 적합성 검토
 
-[개발 문서 목록](README.md) · [ExListenerList API](../refdoc/ko/api/ExCallback.md#exlistenerlist) · [콜백 목록 구현](../../libex2/excallback.cpp)
+[개발 노트 목록](README.md) · [ExListenerList API](../refdoc/ko/api/ExCallback.md#exlistenerlist) · [콜백 목록 구현](../../libex2/excallback.cpp)
 
 **검토 결론** — 중첩 호출 깊이는 목록별로 세고, 삭제 예정과 실행 보류는 등록별로 표시하는 현재 방식이 적합합니다. 실행 중인 목록을 복사하면 복사본의 보류 상태가 풀리지 않는 문제가 있어 **목록의 복사와 이동을 컴파일 단계에서 차단했습니다.**
 

@@ -1,6 +1,6 @@
 # 전용 캔버스의 성능 측정 가이드
 
-[작업 문서 목차](README.md) · [OwnGC 적용과 진단](05_ExRender_Advanced_Guide.md) · [개선 후보와 검증 기준](06_ExRender_Performance_Code_Recommendations.md)
+[개발 노트 목록](README.md) · [OwnGC 적용과 진단](05_ExRender_Advanced_Guide.md) · [개선 후보와 검증 기준](06_ExRender_Performance_Code_Recommendations.md)
 
 같은 패널을 옮겨도 전용 캔버스(OwnGC)를 사용하면 패널 내용을 다시 그리지 않고 저장된 픽셀을 부모에 합성할 수 있습니다. 그렇다면 화면도 더 빨리 그려질까요? 아래 실험은 **내용 그리기 횟수, 부모 합성 횟수, 렌더링 시간, 추가 픽셀 버퍼 크기**를 함께 측정합니다. 단색 채우기가 저렴한 패널에서는 합성 비용이 더 클 수도 있습니다.
 
@@ -38,7 +38,7 @@ Linux x86-64 호스트의 `extk-1.2/`에서 실행해주세요. SDK를 활성화
     make -C libex2/target-ar -j4 CONF_X11=y RELEASE_BUILD=y all
     work=$(mktemp -d)
     awk '/^```cpp$/ {code=1; next} code && /^```$/ {exit} code {print}' \
-        docs/wip/03_ExRender_Performance_Guide.md > "$work/bench.cpp"
+        docs/devnote/03_ExRender_Performance_Guide.md > "$work/bench.cpp"
     g++ -std=c++17 -Wall -O2 -DCONF_X11 -Ilibex2 $(pkg-config --cflags cairo) \
         "$work/bench.cpp" out/rel/libex2_x11_x64.a \
         $(pkg-config --libs cairo x11 libjpeg libpng freetype2) -pthread \

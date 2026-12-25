@@ -1,6 +1,6 @@
 # 윈도우 메시지 처리를 위한 스레드 설계
 
-[개발 문서 목록](README.md) · [12. 모달 대화상자의 중첩 루프 보강과 완료 처리](12_Sync_Popup_Nested_Loop_Design.md) · [ExWatch API](../refdoc/ko/api/ExWatch.md) · [ExThread API](../refdoc/ko/api/ExThread.md)
+[개발 노트 목록](README.md) · [12. 모달 대화상자의 중첩 루프 보강과 완료 처리](12_Sync_Popup_Nested_Loop_Design.md) · [ExWatch API](../refdoc/ko/api/ExWatch.md) · [ExThread API](../refdoc/ko/api/ExThread.md)
 
 2026-12-24 · `dev-test`의 `534132c` 기준 · **다음 버전 릴리스 때 반영 여부를 결정할 예정입니다.**
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Linux x86-64, from extk-1.2/ run bash docs/wip/callback/run.sh [CPU].
+# Linux x86-64, from extk-1.2/ run bash docs/devnote/callback/run.sh [CPU].
 set -euo pipefail
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 cd -- "$here/../../.."

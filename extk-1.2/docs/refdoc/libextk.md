@@ -72,7 +72,7 @@
 ## 2026-12-20 · 코어와 툴킷 클래스 계층도
 
 - [코어 계층도](ko/api/ClassHierarchy.md#libex2)와 [툴킷 계층도](ko/api/ClassHierarchy.md#libextk)를 [영문판](en/api/ClassHierarchy.md)과 함께 추가했습니다. [C++17 예제](ko/api/ClassHierarchy.md#examples)에서 같은 패널에 놓인 `EtButton`과 `EtXmlButton`의 기반 클래스를 비교할 수 있습니다.
-- [개발 문서](../wip/README.md)에 현재 API와 전용 캔버스의 갱신 과정, 성능 측정 예제와 회귀 검증 절차를 정리했습니다.
+- [개발 노트](../devnote/README.md)에 현재 API와 전용 캔버스의 갱신 과정, 성능 측정 예제와 회귀 검증 절차를 정리했습니다.
 
 ## 2026-12-20 · 연결과 수명 관리 파일명 변경
 

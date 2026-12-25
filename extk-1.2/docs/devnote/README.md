@@ -1,8 +1,8 @@
-# libex2와 libextk 개발 문서
+# libex2와 libextk 개발 노트
 
 [API 색인](../refdoc/ko/api/README.md) · [코어 계층도](../refdoc/ko/api/ClassHierarchy.md#libex2) · [툴킷 계층도](../refdoc/ko/api/ClassHierarchy.md#libextk) · [변경 이력](../refdoc/libextk.md)
 
-2026-12-24 기준으로 현재 소스의 동작과 실험 방법을 정리했습니다. 함수별 원형과 반환값은 [API 레퍼런스](../refdoc/ko/api/README.md)에서, 구현을 바꿀 때 함께 확인할 항목은 [작업 메모](../../libextk/workmemo.md)에서 찾아보면 됩니다.
+2026-12-24 기준으로 현재 소스의 동작과 실험 방법을 정리했습니다. 함수별 원형과 반환값은 [API 레퍼런스](../refdoc/ko/api/README.md)에서, 구현을 바꿀 때 함께 확인할 항목은 [작업 메모](../../libextk/workmemo.md)에서 찾아보면 됩니다. 새 노트의 구성과 이름 규칙은 [개발 노트 작성 안내](00_DevNote.md)에서 확인하면 됩니다.
 
 ## API와 예제
 
@@ -26,6 +26,10 @@
 - [3장 대안](12_Sync_Popup_Nested_Loop_Design.md#3-대안)에서는 [동기 `exec()`를 유지하는 방안](12_Sync_Popup_Nested_Loop_Design.md#344-권장안-동기-우선-필요한-곳만-비동기-완료)과 [중첩 대기를 줄이는 방법](12_Sync_Popup_Nested_Loop_Design.md#32-중첩-대기-없이-모달-처리하기), [완료 콜백의 가독성 개선 방안](12_Sync_Popup_Nested_Loop_Design.md#34-완료-콜백의-가독성-문제와-개선-방안)을 제안합니다. [침입형 `ExModalCtrl` 목록](12_Sync_Popup_Nested_Loop_Design.md#35-침입형-exmodalctrl-검토)은 다음 버전 릴리스 때 반영 여부를 결정할 예정입니다.
 
 [비동기 팝업의 완료 조건을 콜백 하나에서 처리하기](13_Async_Popup_Completion.md)는 호출자가 응답을 기다리지 않는 팝업의 완료를 `EtDialog::openNotify()`가 `ExCbInfo`로 알리고, 화면의 리스너 하나가 팝업 ID와 완료 사유로 다음 동작을 정하는 방법을 시험했습니다. [`appdemo2`의 `openPopup()`에 적용한 예제](13_Async_Popup_Completion.md#7-appdemo2에-적용한-예제-openpopup과-onpopupdone)와 [채택 전에 정할 사항](13_Async_Popup_Completion.md#9-완료-통지-검토-의견)도 함께 정리했습니다. 다음 버전 릴리스 때 반영 여부를 결정할 예정입니다.
+
+## 다른 임베디드 GUI 툴킷과 비교
+
+[임베디드 GUI 툴킷 비교](17_Embedded_GUI_Toolkit_Comparison.md)는 extk를 LVGL, MiniGUI, Qt for MCUs와 실행 환경, UI 작성과 배포, 렌더링 경계, 라이선스 기준으로 비교합니다. 2026-12-09 기준 조사이며, [우선순위](17_Embedded_GUI_Toolkit_Comparison.md#6-extk에-적용할-우선순위)에서 빌더의 검증·빌드 흐름을 먼저 연결하자는 결론을 확인하면 됩니다.
 
 ## 화면 갱신과 렌더링
 

@@ -1,6 +1,6 @@
 # ExListenerList 침입형 리스트 적용과 취소 결정
 
-[개발 문서 목록](README.md) · [현재 ExListenerList API](../refdoc/ko/api/ExCallback.md#exlistenerlist) · [중첩 호출과 지연 삭제](09_ExListenerList_Influx_Flag_Analysis.md)
+[개발 노트 목록](README.md) · [현재 ExListenerList API](../refdoc/ko/api/ExCallback.md#exlistenerlist) · [중첩 호출과 지연 삭제](09_ExListenerList_Influx_Flag_Analysis.md)
 
 **2026-12-21 결정** — `dev-test`에서 독립 `ExListenerList`에 적용했던 단방향 침입형 리스트와 호출자 소유 노드 API를 함께 취소하고 `std::list<Listener>`로 복원했습니다.
 

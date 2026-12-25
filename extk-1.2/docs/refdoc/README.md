@@ -39,4 +39,4 @@
 
 [그누보드용 한영 웹페이지 생성과 게시](web/README.md)
 
-[빌드와 사용법](../../libextk/README.md) · [변경 이력](libextk.md) · [작업 메모](../../libextk/workmemo.md) · [개발 문서와 렌더링 실험](../wip/README.md)
+[빌드와 사용법](../../libextk/README.md) · [변경 이력](libextk.md) · [작업 메모](../../libextk/workmemo.md) · [개발 노트와 렌더링 실험](../devnote/README.md)

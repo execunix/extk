@@ -1,6 +1,6 @@
 # 모달 대화상자의 중첩 루프 보강과 완료 처리
 
-[개발 문서 목록](README.md) · [11. 윈도우 메시지 처리를 위한 스레드 설계](11_Window_Message_Thread_Design.md) · [13. 비동기 팝업의 완료 조건을 콜백 하나에서 처리하기](13_Async_Popup_Completion.md) · [ExModalBlock API](../refdoc/ko/api/Global.md#exmodalblock) · [ExModalUnblock API](../refdoc/ko/api/Global.md#exmodalunblock) · [EtDialog API](../refdoc/ko/api/EtDialog.md#open)
+[개발 노트 목록](README.md) · [11. 윈도우 메시지 처리를 위한 스레드 설계](11_Window_Message_Thread_Design.md) · [13. 비동기 팝업의 완료 조건을 콜백 하나에서 처리하기](13_Async_Popup_Completion.md) · [ExModalBlock API](../refdoc/ko/api/Global.md#exmodalblock) · [ExModalUnblock API](../refdoc/ko/api/Global.md#exmodalunblock) · [EtDialog API](../refdoc/ko/api/EtDialog.md#open)
 
 2026-12-24 · `dev-test`의 `534132c` 기준 · **다음 버전 릴리스 때 반영 여부를 결정할 예정입니다.**
 

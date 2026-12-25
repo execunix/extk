@@ -1,6 +1,6 @@
 # 그림으로 보는 ExRender의 갱신 영역
 
-[작업 문서 목차](README.md) · [전용 캔버스](02_ExRender_OwnGC_Analysis.md) · [표시와 가림 처리](07_ExRender_ShowHide_OpaqueCaching_Analysis.md) · [ExRender API](../refdoc/ko/api/ExRender.md)
+[개발 노트 목록](README.md) · [전용 캔버스](02_ExRender_OwnGC_Analysis.md) · [표시와 가림 처리](07_ExRender_ShowHide_OpaqueCaching_Analysis.md) · [ExRender API](../refdoc/ko/api/ExRender.md)
 
 초록색 패널을 오른쪽 아래로 옮기면 `ExWindow`에서 **219픽셀을 갱신하고 그중 186픽셀의 색이 바뀝니다.**
 `ExWindow`에 직접 그릴 때와 전용 캔버스를 사용할 때의 갱신 영역은 같습니다. 패널 배경은 직접 그릴 때 한 번 다시 그리고,
@@ -189,7 +189,7 @@ SDK를 활성화하지 않은 셸과 [기본 디버그 출력 경로](../../mkco
     make -j4 -C libextk CONF_X11=y RELEASE_BUILD=n test
     work=$(mktemp -d)
     awk '/^```cpp$/ {code=1; next} code && /^```$/ {exit} code {print}' \
-        docs/wip/04_ExRender_Visual_Analysis.md > "$work/frame.cpp"
+        docs/devnote/04_ExRender_Visual_Analysis.md > "$work/frame.cpp"
     g++ -std=c++17 -I. -Ilibex2 "$work/frame.cpp" out/dbg/libex2_fb0_x64.a \
         $(pkg-config --cflags --libs cairo libpng freetype2 libjpeg fontconfig pixman-1) \
         -lz -lpthread -lm -o "$work/frame"

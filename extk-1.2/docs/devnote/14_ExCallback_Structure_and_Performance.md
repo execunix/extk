@@ -1,6 +1,6 @@
 # ExCallback 구조와 성능 평가
 
-[개발 문서 목록](README.md) · [ExCallback API](../refdoc/ko/api/ExCallback.md) · [ExConnection API](../refdoc/ko/api/ExConnection.md) · [측정 코드](callback/probe.cpp) · [측정 기록](callback/results.txt)
+[개발 노트 목록](README.md) · [ExCallback API](../refdoc/ko/api/ExCallback.md) · [ExConnection API](../refdoc/ko/api/ExConnection.md) · [측정 코드](callback/probe.cpp) · [측정 기록](callback/results.txt)
 
 2026-12-24 · `dev-test`의 `534132c` 기준 · Linux x86-64 호스트에서 측정했습니다.
 
@@ -358,10 +358,10 @@ Qt의 [QueuedConnection](https://doc.qt.io/qt-6/qt.html#ConnectionType-enum)은 
 Linux x86-64 호스트의 `extk-1.2/`에서 실행합니다. 프로젝트의 호스트 빌드 환경에 Bash, GNU Make, GCC, `pkg-config`, Python 3가 필요합니다. [스크립트](callback/run.sh)는 GTK 3, Cairo, FreeType, Pixman, libpng, libjpeg, Fontconfig 등의 개발 패키지를 사용합니다. CPU를 지정할 때는 `taskset`도 필요합니다.
 
 ```sh
-bash docs/wip/callback/run.sh 14
+bash docs/devnote/callback/run.sh 14
 ```
 
-14는 측정 호스트에서 사용한 논리 CPU 번호입니다. 다른 호스트에서는 허용된 CPU 번호를 사용하면 됩니다. `bash docs/wip/callback/run.sh`처럼 인자를 생략하면 CPU를 고정하지 않습니다. 스크립트는 임시 `OUTDIR`에 코어 정적 라이브러리를 한 번 빌드한 뒤 수명 시험과 측정 프로그램을 각각 컴파일합니다. 측정 결과를 표준 출력으로 보내고 임시 디렉터리를 정리합니다. 저장소의 [측정 기록](callback/results.txt)은 덮어쓰지 않습니다.
+14는 측정 호스트에서 사용한 논리 CPU 번호입니다. 다른 호스트에서는 허용된 CPU 번호를 사용하면 됩니다. `bash docs/devnote/callback/run.sh`처럼 인자를 생략하면 CPU를 고정하지 않습니다. 스크립트는 임시 `OUTDIR`에 코어 정적 라이브러리를 한 번 빌드한 뒤 수명 시험과 측정 프로그램을 각각 컴파일합니다. 측정 결과를 표준 출력으로 보내고 임시 디렉터리를 정리합니다. 저장소의 [측정 기록](callback/results.txt)은 덮어쓰지 않습니다.
 
 출력에서 `n`은 리스너 수, `managed=0`은 `addListener()`, `managed=1`은 `connect()`입니다. `min`, `median`, `max`는 한 프로세스에서 측정한 21개 구간의 최솟값, 중앙값, 최댓값입니다. 마지막 네 줄의 `median of medians`를 [6.2절](#62-호출-시간과-분포)의 마지막 행과 비교하면 됩니다.
 
@@ -436,4 +436,4 @@ bash docs/wip/callback/run.sh 14
 
 **현재 권장안은 위젯 사이의 연결에 `connect()`를 사용하고, 목록의 지연 정리와 수명 추적 방식을 유지하는 것입니다.** 입력을 자주 받는다는 이유만으로 일반 등록으로 바꿀 필요는 없습니다. 이식성 개선은 함수 호출 계층부터 검토하고, 목록 구조 변경은 대상 보드에서 등록·해제 비용과 호출 비용을 따로 측정한 뒤 판단합니다.
 
-[목차로 돌아가기](#목차) · [개발 문서 목록](README.md)
+[목차로 돌아가기](#목차) · [개발 노트 목록](README.md)

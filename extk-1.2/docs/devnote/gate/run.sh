@@ -1,5 +1,5 @@
 #!/bin/sh
-# Run from extk-1.2/:  sh docs/wip/gate/run.sh [OUTDIR]
+# Run from extk-1.2/:  sh docs/devnote/gate/run.sh [OUTDIR]
 # Builds the probe and libex2/exlink.cpp with -O2; OUTDIR defaults to /tmp.
 set -e
 here=$(cd -- "$(dirname -- "$0")" && pwd)

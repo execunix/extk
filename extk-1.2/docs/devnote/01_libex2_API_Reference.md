@@ -1,6 +1,6 @@
 # libex2 실습과 API 안내
 
-[작업 문서 목차](README.md) · [코어 계층도](../refdoc/ko/api/ClassHierarchy.md#libex2) · [툴킷 계층도](../refdoc/ko/api/ClassHierarchy.md#libextk) · [함수별 레퍼런스](../refdoc/ko/api/README.md) · [한영 API 색인](../refdoc/README.md)
+[개발 노트 목록](README.md) · [코어 계층도](../refdoc/ko/api/ClassHierarchy.md#libex2) · [툴킷 계층도](../refdoc/ko/api/ClassHierarchy.md#libextk) · [함수별 레퍼런스](../refdoc/ko/api/README.md) · [한영 API 색인](../refdoc/README.md)
 
 [libex2](../../libex2/)는 위젯 트리, `ExWindow`, 렌더링과 이벤트 루프를 제공합니다. 처음 사용한다면 메모리 캔버스에서 위젯을 활성화해보면 됩니다. 클래스의 선언이나 빌드 방법은 아래 표에서 바로 찾아볼 수 있습니다.
 
@@ -116,7 +116,7 @@ Linux x86-64 호스트의 `extk-1.2/`에서 다음 명령을 실행해주세요.
     make -C libex2/target-ar CONF_X11=n all
     work=$(mktemp -d)
     awk '/^```cpp$/ {code=1; next} code && /^```$/ {exit} code {print}' \
-        docs/wip/01_libex2_API_Reference.md > "$work/field.cpp"
+        docs/devnote/01_libex2_API_Reference.md > "$work/field.cpp"
     g++ -std=c++17 -Wall -Ilibex2 $(pkg-config --cflags cairo) \
         "$work/field.cpp" out/dbg/libex2_fb0_x64.a \
         $(pkg-config --libs cairo libjpeg libpng freetype2) -pthread \
@@ -2161,7 +2161,7 @@ awk -v dir="$demo" '
     /^```cpp$/ && file {code = 1; next}
     /^```$/ && code {close(file); file = ""; code = 0; next}
     code {print > file}
-' docs/wip/01_libex2_API_Reference.md
+' docs/devnote/01_libex2_API_Reference.md
 g++ -std=c++17 -DCONF_X11 -Ilibex2 "$demo/core.cpp" \
     out/dbg/libex2_x11_x64.a -lX11 -lcairo -lpthread -lm -lz -lpng16 -ljpeg \
     -lpixman-1 -lfreetype -lfontconfig -o "$demo/core"
