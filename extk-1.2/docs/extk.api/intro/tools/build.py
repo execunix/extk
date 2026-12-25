@@ -96,7 +96,7 @@ def resolve(href, mode, links, source):
                 fragment = "bo_v_con:~:text=" + quote(label, safe="").replace("-", "%2D")
     else:
         kind = "tree" if dest.is_dir() else "blob"
-        target = f"{GITHUB}/{kind}/develop/" + quote(dest.relative_to(ROOT).as_posix())
+        target = f"{GITHUB}/{kind}/main/" + quote(dest.relative_to(ROOT).as_posix())
     return target + ("#" + fragment if fragment else "")
 
 
