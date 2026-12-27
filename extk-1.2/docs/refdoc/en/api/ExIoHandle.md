@@ -6,7 +6,7 @@ Own one OS descriptor on an `ExWatch` and report its I/O events to one linked re
 
 [libex2/exstream.h](../../../../libex2/exstream.h) · [libex2/exstream.cpp](../../../../libex2/exstream.cpp)
 
-For a console app, link `libec2` and include `<excore.h>` before other EXTK headers. The examples using `ExMainLoop()` below use `<ex.h>` and `libex2`.
+For a console app, link `libec2` and include `<ec2.h>` before other EXTK headers. The examples using `ExMainLoop()` below use `<ex2.h>` and `libex2`.
 
 [`ExIoEvent`](#exioevent) · [`link`](#link) · [`close`](#close) · [`isOpen`](#isopen) · [`getError`](#geterror) · [`getHandle`](#gethandle) · [`getWatch`](#getwatch) · [`lifetime`](#lifetime) · [`setWaitTimeout`](#setwaittimeout) · [`getModel`](#getmodel) · [Derived handles](#derived-handles)
 
@@ -17,7 +17,7 @@ Describe an event reported to the receiver of a handle.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 struct ExIoEvent {
     enum : uint32 {
@@ -72,7 +72,7 @@ Link the receiver that handles the events of this handle.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 template <typename A, typename W, typename C>
 ExLink link(A* receiver, uint32 (A::*method)(W*, C*));
@@ -122,7 +122,7 @@ Release the descriptor at once.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 virtual void close() noexcept;
 ```
@@ -137,7 +137,7 @@ Removes the descriptor from the watch and closes it. No event is reported. The r
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
@@ -154,7 +154,7 @@ Check whether the handle owns a descriptor.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool isOpen() const noexcept;
 ```
@@ -186,7 +186,7 @@ Return the `errno` value of the last failure.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 int32 getError() const noexcept;
 ```
@@ -197,7 +197,7 @@ int32 getError() const noexcept;
 
 **Description**
 
-Read it after a call returns `false` or `-1`, or after a `Failed` event. A successful open clears it. Windows error codes are translated to the nearest `errno` value.
+Read the error code after a call returns `false` or `-1`, or after a `Failed` event. A successful open resets the code to `0`. Windows error codes are translated to the nearest `errno` value.
 
 **Returns**
 
@@ -218,7 +218,7 @@ Return the descriptor owned by the handle.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExIoFd getHandle() const noexcept;
 ```
@@ -250,7 +250,7 @@ Return the watch that dispatches the events of the handle.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExWatch* getWatch() const noexcept;
 ```
@@ -282,7 +282,7 @@ Return a token that expires when the handle is destroyed.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExWeakLife lifetime() const;
 ```
@@ -314,7 +314,7 @@ Run the wait procedure when the handle stays idle.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void setWaitTimeout(uint32 ms);
 uint32 getWaitTimeout() const noexcept;
@@ -353,7 +353,7 @@ Return how the watch reports the handle.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 enum Model : uint8 {
     Readiness,
@@ -390,7 +390,7 @@ A derived class installs the procedures the watch calls.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 protected:
     using IoProc = uint32 (ExIoHandle::*)(uint32 events);
@@ -434,7 +434,7 @@ I/O. Called on the thread of the handle's watch.
 Read from a pipe on the current thread. A plain object provides `lifetime()` with an `ExLife` member and receives `Readable` and then `Closed`.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 #include <fcntl.h>
 #include <unistd.h>

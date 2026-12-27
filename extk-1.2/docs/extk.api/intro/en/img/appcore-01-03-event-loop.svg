@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="580" viewBox="0 0 920 580" role="img" aria-labelledby="title desc" xml:lang="en">
+  <title id="title">How the Main Watch detects a missing reply</title>
+  <desc id="desc">After the third UDP request, the Main Watch processes timers and waits for I/O until the next timer expires. If no reply arrives, the watch wakes to check the deadline. After 500 ms it marks the test as failed and exits the loop.</desc>
+  <defs>
+    <marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0L10 5L0 10Z" fill="#5D7792"/>
+    </marker>
+  </defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+    <rect x="1" y="1" width="918" height="578" rx="15" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+    <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+    <text x="82" y="51" font-size="14.4" fill="#FFFFFF" font-weight="700" text-anchor="middle">01 · 03</text>
+    <text x="144" y="52" font-size="21.6" fill="#172E48" font-weight="700" text-anchor="start">How the Main Watch detects a missing reply</text>
+    <path d="M38 88H882" fill="none" stroke="#D7E1EC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="38" y="111" width="844" height="68" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+    <text x="460" y="139" font-size="16.8" fill="#174998" font-weight="700" text-anchor="middle">UDP client  ·  Send request 3</text>
+    <text x="460" y="163" font-size="14.4" fill="#415A71" text-anchor="middle">sendRequests() → armDeadline()  ·  Wait up to 500 ms from the send time</text>
+    <rect x="38" y="200" width="480" height="350" rx="10" fill="#F3F7FB" stroke="#CFDDE9" stroke-width="1.5"/>
+    <text x="291" y="228" font-size="16.8" fill="#172E48" font-weight="700" text-anchor="middle">Main Watch  ·  ExWatch::process()</text>
+    <path d="M120 179V251" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <rect x="90" y="255" width="402" height="68" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+    <text x="291" y="283" font-size="16.8" fill="#174998" font-weight="700" text-anchor="middle">timerset.invoke()</text>
+    <text x="291" y="307" font-size="14.4" fill="#415A71" text-anchor="middle">Run expired timer callbacks</text>
+    <path d="M291 323V359" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <rect x="90" y="363" width="402" height="74" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+    <text x="291" y="394" font-size="16.8" fill="#006553" font-weight="700" text-anchor="middle">timerset.waitAt() → iomuxmap.invoke()</text>
+    <text x="291" y="418" font-size="14.4" fill="#415A71" text-anchor="middle">Wait for I/O until the next timer</text>
+    <path d="M291 437V476" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <rect x="90" y="480" width="402" height="48" rx="10" fill="#FFFFFF" stroke="#CFDDE9" stroke-width="1.5"/>
+    <text x="291" y="510" font-size="16.8" fill="#172E48" font-weight="700" text-anchor="middle">Wait ends with no reply</text>
+    <path d="M90 504H62V289H86" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <text x="310" y="347" font-size="14.4" fill="#415A71" text-anchor="start">Continue</text>
+    <path d="M492 289H604" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <text x="563" y="276" font-size="14.4" fill="#874315" font-weight="700" text-anchor="middle">Deadline reached</text>
+    <rect x="608" y="255" width="274" height="68" rx="10" fill="#FFF2DE" stroke="#EBB771" stroke-width="1.5"/>
+    <text x="745" y="283" font-size="16.8" fill="#874315" font-weight="700" text-anchor="middle">checkDeadline()</text>
+    <text x="745" y="307" font-size="14.4" fill="#415A71" text-anchor="middle">Check for 500 ms elapsed</text>
+    <path d="M745 323V359" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <rect x="608" y="363" width="274" height="74" rx="10" fill="#FFF2DE" stroke="#EBB771" stroke-width="1.5"/>
+    <text x="745" y="394" font-size="16.8" fill="#874315" font-weight="700" text-anchor="middle">timeout() → Run::fail()</text>
+    <text x="745" y="418" font-size="14.4" fill="#415A71" text-anchor="middle">Increment timeout · setHalt()</text>
+    <path d="M745 437V476" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <rect x="608" y="480" width="274" height="48" rx="10" fill="#FFF2DE" stroke="#EBB771" stroke-width="1.5"/>
+    <text x="745" y="510" font-size="16.8" fill="#874315" font-weight="700" text-anchor="middle">FAIL udp  ·  tx=3  rx=2</text>
+  </g>
+</svg>

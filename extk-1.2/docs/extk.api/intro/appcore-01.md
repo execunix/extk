@@ -1,5 +1,7 @@
 # [appcore-01] libec2와 appcore 개발 개요
 
+[English](en/appcore-01.md)
+
 [전체 목록](README.md) · 게시글 05 · [이전 글](libec2-04.md) · [다음 글](appcore-02.md)
 
 ## 개요
@@ -44,37 +46,38 @@ PASS tcp tx=2 rx=2 tx_bytes=80 rx_bytes=80
 
 장치가 보낸 데이터를 해석하고 정해진 시간 안에 응답했는지 판단하는 작업은 화면을 그리지 않는 동안에도 계속됩니다. 예를 들어 개발 PC에서는 왕복 시간을 윈도우에 표시하고, 장치에서는 같은 데이터를 읽어 로그로 남길 수 있습니다. 이때 양쪽에서 공통으로 쓸 수 있는 부분이 이벤트 처리와 통신입니다.
 
-[libex2/core.mk](../../../libex2/core.mk)는 `libex2/`에서 워치, 타이머, 콜백, 스트림과 소켓 등에 필요한 소스를 골라 `libec2` 정적 라이브러리를 만듭니다. [excore.h](../../../libex2/excore.h)는 이 구성에서 사용하는 공개 헤더를 모아 둡니다. 위젯, 윈도우, 렌더러와 GUI 메시지 루프는 빌드에서 제외됩니다.
+[libex2/core.mk](../../../libex2/core.mk)는 `libex2/`에서 워치, 타이머, 콜백, 스트림과 소켓 등에 필요한 소스를 골라 `libec2` 정적 라이브러리를 만듭니다. [ec2.h](../../../libex2/ec2.h)는 이 구성에서 사용하는 공개 헤더를 모아 둡니다. 위젯, 윈도우, 렌더러와 GUI 메시지 루프는 빌드에서 제외됩니다.
 
 | 구분 | 담당하는 일 | 코드에서 확인할 위치 |
 | --- | --- | --- |
 | `libec2` | 이벤트가 도착하면 등록된 콜백을 호출하고 타이머와 입출력을 처리합니다. | [ExWatch](../../../libex2/exwatch.cpp) · [ExStream](../../../libex2/exstream.cpp) |
 | `appcore` | 시험 조건을 읽고 요청을 만들며 응답을 검증하고 결과를 출력합니다. | [명령 해석](../../../appcore/src/command.cpp) · [실행기](../../../appcore/src/runner.cpp) |
-| `appdemo` | UX 라이브러리 `libex2`로 메인 윈도우를 만들고 TCP 시험 중에는 제목 위젯에 통신 상태를 표시합니다. | [CoreClient](../../../appdemo/src/coreclient.h) · [WndMain](../../../appdemo/src/view/wndmain.cpp) |
+| `appdemo` | UX 라이브러리 `libex2`로 메인 윈도우를 만듭니다. `APPDEMO_CORE`로 지정한 서버와의 통신 상태는 제목 위젯에, `Connect 4`로 시작한 서버의 응답은 네 터미널에 표시합니다. | [CoreClient](../../../appdemo/src/coreclient.h) · [WndMain](../../../appdemo/src/view/wndmain.cpp) |
 
-예를 들어 수신 버퍼에서 몇 바이트를 읽을 수 있는지는 `ExStream`이 관리합니다. 그중 어디까지가 한 요청인지, 순번이 맞는지, 본문이 기대한 값인지는 `appcore`가 판단합니다. 이 구분을 알면 다른 장치의 프로토콜을 구현할 때 어느 코드를 바꿔야 할지 알 수 있습니다.
+예를 들어 수신 버퍼에서 몇 바이트를 읽을 수 있는지는 `ExStream`이 관리합니다. 그중 어디까지가 한 요청인지, 순번이 맞는지, 본문이 기대한 값인지는 `appcore`가 판단합니다. 다른 장치의 프로토콜을 구현할 때는 `appcore`의 요청 구분과 검증 로직부터 살펴보면 됩니다.
 
 ## 3. 상대편을 고르는 방법
 
-![자체 시험에서는 한 프로세스 안에서 요청과 응답을 확인합니다. 프로세스를 나누면 appcore 또는 appdemo가 appcore 서버에 연결합니다.](img/appcore-01-01-peers.svg)
+![자체 시험에서는 한 프로세스 안에서 요청과 응답을 확인합니다. 별도 서버에는 appcore 또는 appdemo가 연결합니다. Connect 4는 서버 하나를 파이프로 제어하고 네 TCP 연결로 데이터를 주고받습니다.](img/appcore-01-01-peers.svg)
 
-처음에는 `--selftest tcp`로 시작하면 됩니다. 루프백 주소의 빈 포트를 운영체제가 정하므로 서버를 미리 띄우거나 포트 번호를 정할 필요가 없습니다. 이 단계에서 요청과 응답이 맞으면 다음에는 프로세스를 나눠 같은 시험을 실행해봅니다.
+먼저 `--selftest tcp`를 실행하면 됩니다. 루프백 주소의 빈 포트를 운영체제가 정하므로 서버를 미리 띄우거나 포트 번호를 정할 필요가 없습니다. 이 단계에서 요청과 응답이 맞으면 다음에는 프로세스를 나눠 같은 시험을 실행해봅니다.
 
 | 확인하려는 동작 | 실행 구성 | 확인할 결과 |
 | --- | --- | --- |
 | 한 프로그램에서 송수신과 프레임 복원 | `appcore --selftest tcp` | 결과 한 줄에 클라이언트의 송수신 건수가 표시됩니다. |
 | 서로 다른 프로세스나 장치의 통신 | `appcore --server`와 `appcore --client` | 서버가 받은 요청과 클라이언트가 확인한 응답을 각각 볼 수 있습니다. |
 | 통신 중인 GUI의 상태 표시 | TCP 서버와 `APPDEMO_CORE`를 지정한 `appdemo` | 제목 위젯에 `TX`, `RX`, `RTT`와 `ERR`가 표시됩니다. |
+| 네 채널의 통신과 설정 변경 | `appdemo`에서 `Right Panel` → [Connect 4](../../refdoc/ko/app/appdemo.md#connect-4) | 서버 한 개에 표준 입력으로 설정을 보내고 같은 포트에 연결한 네 터미널에서 TCP 응답을 확인합니다. |
 
 서버와 클라이언트의 기본 주소는 `127.0.0.1`입니다. 다른 장치에서 접속하려면 서버에서 `--host`에 서버의 실제 IP 주소를, 클라이언트에서 `--client`에 같은 주소와 포트를 지정해주세요. 예를 들어 서버 주소가 `192.168.1.20`이면 클라이언트에서는 `--client 192.168.1.20:5000`으로 연결합니다. 한 세션의 결과를 양쪽에서 바로 확인하려면 `--count`에 같은 건수를 지정하면 됩니다.
 
-`appdemo`는 [일반 libex2](../../../libex2/ex.h)로 화면을 그립니다. `appcore`와 공유하는 것은 [프레임을 만들고 검사하는 코드](../../../appcore/src/protocol.h)입니다. 두 프로그램은 TCP로 통신하므로 한 실행 파일에 두 종류의 라이브러리를 함께 링크할 필요가 없습니다.
+`appdemo`는 [일반 libex2](../../../libex2/ex2.h)로 화면을 그립니다. `appcore`와 공유하는 것은 [프레임을 만들고 검사하는 코드](../../../appcore/src/protocol.h)입니다. 두 프로그램은 TCP로 시험 데이터를 주고받으므로 한 실행 파일에 두 종류의 라이브러리를 함께 링크할 필요가 없습니다.
 
 ## 4. 열두 가지 자체 시험
 
 ![command.cpp가 해석한 옵션을 runner.cpp가 받아 네 시험 모듈 중 하나를 실행합니다. 각 모듈은 libec2의 공개 API를 사용하고 시험 결과는 summary()가 정리합니다.](img/appcore-01-02-modules.svg)
 
-시험 이름을 알면 확인할 소스를 바로 찾을 수 있습니다. 예를 들어 `batch`는 [watch.cpp](../../../appcore/src/test/watch.cpp), `memory`는 [stream.cpp](../../../appcore/src/test/stream.cpp), `tcp`는 [network.cpp](../../../appcore/src/test/network.cpp), `serial`은 [device.cpp](../../../appcore/src/test/device.cpp)에서 시작합니다. [execute()](../../../appcore/src/runner.cpp)는 각 시험에 새 `Run`과 `Stats`를 전달하고 시험이 끝나면 `summary()`로 결과를 한 줄에 정리합니다.
+시험별로 실행을 시작하는 파일이 다릅니다. `batch`는 [watch.cpp](../../../appcore/src/test/watch.cpp), `memory`는 [stream.cpp](../../../appcore/src/test/stream.cpp), `tcp`는 [network.cpp](../../../appcore/src/test/network.cpp), `serial`은 [device.cpp](../../../appcore/src/test/device.cpp)에서 시작합니다. [execute()](../../../appcore/src/runner.cpp)는 각 시험에 새 `Run`과 `Stats`를 전달하고 시험이 끝나면 `summary()`로 결과를 한 줄에 정리합니다.
 
 Linux x86-64의 `extk-1.2/`에서 `out/dbg/appcore_linux_x64_a.bin --selftest`를 실행하면 각 항목의 판정과 마지막 `SUMMARY`가 나옵니다. 실패한 항목만 다시 실행하려면 `--selftest` 다음에 표의 이름을 하나 지정합니다.
 
@@ -126,7 +129,7 @@ out/dbg/appcore_linux_x64_a.bin --client 127.0.0.1:5101 --test udp --count 3 --t
 
 ## 마치며
 
-요청 수, 응답 수, 전송 바이트 수를 따로 읽으면 어느 단계까지 통신이 진행됐는지 알 수 있습니다. 이 세 값을 기준으로 자체 시험부터 장치 간 통신까지 같은 조건을 반복해볼 수 있습니다.
+TCP 시험의 전송 바이트 수에는 요청 헤더도 포함됩니다. 요청 수와 검증을 통과한 응답 수를 함께 보면 요청을 몇 건 보냈고 그중 몇 건이 왕복을 마쳤는지 알 수 있습니다. 자체 시험과 장치 간 통신 결과를 같은 기준으로 비교할 수 있습니다.
 
 다음 글에서는 Main Watch가 시험을 시작하고 80바이트에서 두 프레임을 구분하는 과정을 따라갑니다. 읽어 주셔서 감사합니다.
 

@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExServer.md)
 
-Listen on a TCP or local address and hand each incoming connection to an `ExSocket`.
+Listen on a TCP or local socket address. After accepting a connection, use an `ExSocket` to exchange data.
 
 [libex2/exsocket.h](../../../../libex2/exsocket.h) · [libex2/exsocket.cpp](../../../../libex2/exsocket.cpp)
 
@@ -17,7 +17,7 @@ Bind a listening socket to an address.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool listen(ExWatch* watch, const ExSockAddr& address, int32 backlog = 16);
 ```
@@ -55,7 +55,7 @@ Hand one waiting connection to a socket.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool accept(ExSocket& socket, ExWatch* watch = nullptr);
 ```
@@ -71,7 +71,7 @@ bool accept(ExSocket& socket, ExWatch* watch = nullptr);
 
 **Description**
 
-Call it in the receiver when `Readable` arrives. The socket is open on return, so it reports no `Opened` event. Link its receiver right after `accept()` so that the first data is reported. If the receiver returns without accepting, the server accepts the connection and closes it; otherwise the waiting connection would wake the watch again and again.
+Call `accept()` in the callback that receives `Readable`. On success the socket is already open, so no `Opened` event follows. Link the socket’s receiver immediately to catch the first data. If the callback returns without accepting the connection, the server accepts and closes it to prevent repeated wakeups.
 
 **Returns**
 
@@ -92,7 +92,7 @@ Return the address the server listens on.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExSockAddr localAddress() const;
 ```
@@ -122,7 +122,7 @@ I/O. Call on the thread of the server's watch.
 Greet each client and close its connection after the greeting is sent. The server keeps accepted sockets in a vector; `flushAndClose()` closes each one once its output is written.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 #include <memory>
 #include <string>

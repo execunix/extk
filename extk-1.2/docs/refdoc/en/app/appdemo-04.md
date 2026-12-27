@@ -4,12 +4,12 @@
 
 ## Overview
 
-Use the arrow keys to navigate an open popup, then drag a settings dialog by its title. Both interactions add widgets over the main window. They differ in how they intercept input and when control returns to the caller.
+Use the arrow keys to navigate the popup menu and drag the settings dialog by its title. Both are widgets displayed over the main window. Compare how each widget intercepts input and when it returns control to the caller.
 
 **Key points**
 
 - The `Menu` structure represents the menu tree with `parent`, `child`, `next`, and `prev`, and `popList` tracks open popups.
-- `Setup` registers a modal control with `gWatchGui.beginModal()` and waits in `gWatchGui.runModal()`. Both `close` and `Esc` call `gWatchGui.endModal()` with the handle returned by `beginModal()`.
+- `Setup` registers a modal control with `gWatchGui.beginModal()` and waits in `gWatchGui.runModal()`. Both the `×` button and `Esc` call `gWatchGui.endModal()` with the handle returned by `beginModal()`.
 - The filter is registered at startup, so `Esc` closes only the dialog even when you open it from the keyboard.
 
 ## Find a command ID in the Edit menu
@@ -41,11 +41,13 @@ Enter → showPopup(NULL) → PostMessage(WM_COMMAND) → onHandler()
 
 ## Open and close Setup
 
-1. Click the left part of `btns1-1`, the second button on the left. The translucent viewer can cover part of it. Drag the `Setup` title upward to reveal any content clipped by the bottom edge.
-2. Enter `enum` in the terminal. The default tree grows from 31 widgets to 46. `WgtPage1` is visible and the other two pages start hidden. The [tab widgets](../../../../appdemo/src/view/wgtsetup.cpp) draw their labels and have no page-switching listener.
-3. Click `close` and look for `runModal r:0x3f`. Run `enum` again to confirm that the count has returned to 31.
+1. Click `Setup`, the second button on the left. The dialog opens on the `TCP` tab the first time. Drag the title bar inside the teal border to move the dialog.
+2. Enter `enum` in the terminal. The default tree grows from 31 widgets to 48. Of the [11 controls in WgtPage1](../../../../appdemo/src/view/wgtsetup.cpp), `TCP` shows four and `Stress Test` shows seven. The `TCP` controls are `RateDown`, `RateUp`, `SizeDown`, and `SizeUp`.
+3. Click `−` or `+` next to `Target rate` and `Packet size` to change the packet rate and payload size for the [four channels](appdemo.md#connect-4).
+4. Select the `Stress Test` tab. With the switch set to `Off`, you can preset the number of outstanding requests (`In flight per channel`), the target frame rate (`Target FPS`), and the number of translucent layers (`Blend layers`). Switching to `On` applies the three settings and lets you select higher rates and larger packets on the `TCP` tab.
+5. Switch back to `Off` and check that both `TCP` settings have returned to their values before the stress test. Click `×` at the top right and look for `runModal r:0x3f`. Run `enum` again to confirm that the count has returned to 31.
 
-![The Setup dialog after dragging its title upward, with the close button at the top right](img/appdemo-setup.png)
+![The Setup dialog with a teal border and a close icon at the top right](img/appdemo-setup.png)
 
 [WndMain](../../../../appdemo/src/view/wndmain.cpp) initializes `WgtSetup` and its children and registers the window filter and handler at startup. Each [showModal()](../../../../appdemo/src/view/wgtsetup.cpp) call registers a local `ExModalCtrl`, attaches the existing widget, and filters pending mouse messages for this window.
 
@@ -53,11 +55,21 @@ Enter → showPopup(NULL) → PostMessage(WM_COMMAND) → onHandler()
 
 ## Open and close Setup from the keyboard
 
-Open the dialog with `Home → ↓ → Enter` and press `Esc`. The preregistered filter takes priority for key input only while the dialog is open. The dialog closes and the main window stays open.
+Open the dialog with `Home → ↓ → Enter`. Reopening it preserves the last tab and settings.
+
+| Keys | Action while the dialog is open |
+| --- | --- |
+| `F1`, `F2` | Select the first setting on `TCP` or `Stress Test`, respectively. |
+| `Tab`, `↑`, `↓` | Move between settings on the current tab. `Tab` wraps from the last setting to the first. |
+| `←`, `→`, `Home`, `End` | Adjust by one step or select the minimum or maximum. During a stress test, `F1 → End` removes the rate limit. |
+| `Space`, `Enter` | Toggle `On` and `Off` when the first setting on `Stress Test` is selected. |
+| `Esc` | Close the dialog and keep the settings. |
+
+Press `F2 → End` to enable the stress test, then press `Esc`. The preregistered filter takes priority for key input only while the dialog is open. The dialog closes and the main window stays open. To end the test, reopen `Setup` and press `F2 → Home`.
 
 ## Wrapping up
 
-The popup menu and the Setup dialog are widgets drawn in the main window. In the menu, `Esc` restores the previous focus. In Setup, `Esc` ends the modal loop and returns control to the caller.
+The popup menu and the Setup dialog are both widgets drawn in the main window. Pressing `Esc` in the menu restores the previous focus. In Setup, `Esc` ends the modal loop and returns control to the caller.
 
 The next article covers timers and screen updates. Thank you for reading.
 

@@ -13,7 +13,7 @@ Draw `한` and its decomposed form `한` at the same width while retaining
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 std::vector<size_t> etGraphemeBoundaries(std::string_view text);
 size_t etPrevGrapheme(std::string_view text, size_t pos) noexcept;
@@ -57,7 +57,7 @@ String processing. Keep the input valid throughout the call.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 bool etNormalizeNfc(std::string_view text, std::string& out);
 ```
@@ -78,7 +78,7 @@ Normalization continues past embedded NUL bytes. The output can be longer than t
 
 **Returns**
 
-Returns `true` on success. Invalid UTF-8, more than `INT32_MAX` bytes, or an ICU failure leaves `out` unchanged and returns `false`.
+Returns `true` on success. If the input is invalid UTF-8, exceeds `INT32_MAX` bytes, or triggers an ICU error, the function leaves `out` unchanged and returns `false`.
 
 **Classification**
 
@@ -93,7 +93,7 @@ String processing. Keep the input valid throughout the call.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 bool shape(cr_t* cr, std::string_view text, float64 tabWidth = 0., float64 cellWidth = 0.);
 ```
@@ -121,7 +121,7 @@ Missing glyphs do not trigger automatic font substitution. The caller handles bi
 
 **Returns**
 
-Returns `true` on success, including for an empty line. Invalid input or font processing failure returns `false`. Each call discards the previous layout.
+Returns `true` if layout succeeds, even for an empty line. Returns `false` if the input is invalid or font processing fails. Each call discards the previous layout.
 
 **Classification**
 
@@ -136,7 +136,7 @@ Call on the GUI thread.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 float64 width() const noexcept;
 float64 xAt(size_t byte) const noexcept;
@@ -172,7 +172,7 @@ Call on the GUI thread.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 ExCairo::Point align(cr_t* cr, const ExCairo::Rect& rc, uint32 flags = 0U) const;
 void draw(cr_t* cr, float64 x, float64 baseline) const;
@@ -254,7 +254,7 @@ Run from `extk-1.2/` on x86-64 Linux. The program prints `UTF-8 and NFC checks p
 Call from a widget paint callback after setting a font and color. The width comes from shaping all three decomposed jamo together.
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 float64 drawSyllable(cr_t* cr, const ExCairo::Rect& rc) {
     EtTextLayout line;

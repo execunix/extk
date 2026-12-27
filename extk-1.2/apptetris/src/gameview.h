@@ -7,7 +7,7 @@
 #define __gameview_h__
 
 #include "tetris.h"
-#include <et.h>
+#include <extk.h>
 #include <ethost.h>
 
 // The host owns the screen and its children. The game uses no native window handles.

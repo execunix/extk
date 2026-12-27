@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <OutDir>$(Platform)\$(Configuration)\</OutDir>
+    <IntDir>$(OutDir)obj\</IntDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalIncludeDirectories>..\..\libex2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>WIN32;EX_CORE_ONLY;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions Condition="'$(Configuration)'=='Debug'">_DEBUG;DPRINT;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions Condition="'$(Configuration)'=='Release'">NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <RuntimeLibrary Condition="'$(Configuration)'=='Debug'">MultiThreadedDebug</RuntimeLibrary>
+      <RuntimeLibrary Condition="'$(Configuration)'=='Release'">MultiThreaded</RuntimeLibrary>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+    </ClCompile>
+  </ItemDefinitionGroup>
+
+  <!-- Keep the console library in sync with the Windows source list in libex2/core.mk. -->
+  <ItemDefinitionGroup Condition="'$(MSBuildProjectName)'=='libec2'">
+    <ClCompile>
+      <PreprocessorDefinitions>LIBEX2;_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)'=='libec2'">
+    <ClCompile Include="..\..\libex2\excallback.cpp" />
+    <ClCompile Include="..\..\libex2\exdebug.cpp" />
+    <ClCompile Include="..\..\libex2\exevent.cpp" />
+    <ClCompile Include="..\..\libex2\exiconv.cpp" />
+    <ClCompile Include="..\..\libex2\exlink.cpp" />
+    <ClCompile Include="..\..\libex2\exmemory.cpp" />
+    <ClCompile Include="..\..\libex2\exobject.cpp" />
+    <ClCompile Include="..\..\libex2\exoverlap.cpp" />
+    <ClCompile Include="..\..\libex2\exserial.cpp" />
+    <ClCompile Include="..\..\libex2\exsocket.cpp" />
+    <ClCompile Include="..\..\libex2\exstream.cpp" />
+    <ClCompile Include="..\..\libex2\exthread.cpp" />
+    <ClCompile Include="..\..\libex2\extimer.cpp" />
+    <ClCompile Include="..\..\libex2\extools.cpp" />
+    <ClCompile Include="..\..\libex2\exwatch.cpp" />
+    <ClCompile Include="..\..\libex2\exwatch_w32.cpp" />
+    <ClInclude Include="..\..\libex2\ec2.h" />
+    <ClInclude Include="..\..\libex2\excallback.h" />
+    <ClInclude Include="..\..\libex2\exconfig.h" />
+    <ClInclude Include="..\..\libex2\exdebug.h" />
+    <ClInclude Include="..\..\libex2\exevent.h" />
+    <ClInclude Include="..\..\libex2\exiconv.h" />
+    <ClInclude Include="..\..\libex2\exlink.h" />
+    <ClInclude Include="..\..\libex2\exmemory.h" />
+    <ClInclude Include="..\..\libex2\exobject.h" />
+    <ClInclude Include="..\..\libex2\exoverlap.h" />
+    <ClInclude Include="..\..\libex2\exserial.h" />
+    <ClInclude Include="..\..\libex2\exsocket.h" />
+    <ClInclude Include="..\..\libex2\exstream.h" />
+    <ClInclude Include="..\..\libex2\exthread.h" />
+    <ClInclude Include="..\..\libex2\extimer.h" />
+    <ClInclude Include="..\..\libex2\extools.h" />
+    <ClInclude Include="..\..\libex2\extypes.h" />
+    <ClInclude Include="..\..\libex2\exwatch.h" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="'$(MSBuildProjectName)'=='appcore'">
+    <LocalDebuggerWorkingDirectory>$(ProjectDir)..\..\</LocalDebuggerWorkingDirectory>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(MSBuildProjectName)'=='appcore'">
+    <ClCompile>
+      <AdditionalIncludeDirectories>..\..\appcore\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <AdditionalDependencies>Ws2_32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)'=='appcore'">
+    <ClCompile Include="..\..\appcore\src\*.cpp" />
+    <ClCompile Include="..\..\appcore\src\test\*.cpp" />
+    <ClInclude Include="..\..\appcore\src\*.h" />
+    <None Include="..\..\appcore\appcore.ini" />
+  </ItemGroup>
+</Project>

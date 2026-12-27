@@ -1,16 +1,18 @@
 # [libex2-01] libex2 API 레퍼런스 (extk 1.2)
 
+[English](en/libex2-01.md)
+
 [전체 목록](README.md) · 게시글 09 · [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=1) · [이전 글](appcore-04.md) · [다음 글](libex2-02.md)
 
 ## 개요
 
 **libex2**는 임베디드 Linux와 Windows에서 사용자 경험(UX)을 구현하는 C++ 라이브러리입니다. 버튼을 누르면 어떤 위젯이 입력을 받을지, 포커스가 어디로 옮겨갈지, 화면의 어느 부분을 다시 그릴지 정합니다. 화면은 사각형 위젯의 트리로, 동작은 콜백으로 표현합니다.
 
-1절에서는 윈도우의 밝은 사각형을 클릭하면 앱이 종료되는 예제를 만듭니다. 렌더러는 EXGL과 Cairo 중에서 Cairo를 사용합니다. 이어서 [공개 헤더](../../../libex2/ex.h)를 기준으로 입력 처리와 위젯의 수명, 화면 갱신에 쓰는 API를 살펴봅니다. 콘솔 앱과 공유하는 콜백, 워치와 타이머는 [libec2 연재](libec2-01.md)에서, 각 클래스의 전체 원형과 예제는 [한국어 레퍼런스](../../refdoc/ko/api/README.md)에서 확인하면 됩니다.
+1절에서는 Cairo로 윈도우에 밝은 사각형을 그립니다. 사용자가 이 사각형을 클릭하면 앱이 종료됩니다. 이어서 [공개 헤더](../../../libex2/ex2.h)를 기준으로 입력 처리와 위젯의 수명, 화면 갱신에 쓰는 API를 살펴봅니다. 콘솔 앱과 공유하는 콜백, 워치와 타이머는 [libec2 연재](libec2-01.md)에서, 각 클래스의 전체 원형과 예제는 [한국어 레퍼런스](../../refdoc/ko/api/README.md)에서 확인하면 됩니다.
 
 **핵심 요약**
 
-- 주요 API는 `ex.h` 하나만 포함하면 쓸 수 있고, `ExApp`이 초기화와 메인 루프를, `ExWindow`가 위젯 트리의 루트와 캔버스를 맡습니다.
+- 주요 API는 `ex2.h` 하나만 포함하면 쓸 수 있고, `ExApp`이 초기화와 메인 루프를, `ExWindow`가 위젯 트리의 루트와 캔버스를 맡습니다.
 - 화면은 `ExWidget`의 트리로 구성하고, 입력과 그리기는 위젯에 등록한 리스너와 `ExDrawFunc`로 처리합니다.
 - 타이머는 `ExTimer`로 예약하고, 작업 스레드는 `ExWatch`, `ExMsg`와 동기화 객체로 GUI와 연결합니다.
 
@@ -33,10 +35,10 @@
 
 ## 1. 시작하기: 헤더와 앱 골격
 
-이 글에서 쓰는 libex2의 주요 API는 `ex.h`로 불러옵니다.
+이 글에서 쓰는 libex2의 주요 API는 `ex2.h`로 불러옵니다.
 
 ```cpp
-#include "ex.h"   // exapp.h, excairo.h, exwidget.h, exwindow.h, extimer.h, exwatch.h ...
+#include "ex2.h"   // exapp.h, excairo.h, exwidget.h, exwindow.h, extimer.h, exwatch.h ...
 ```
 
 앱의 기본 흐름은 **초기화 → 윈도우와 위젯 생성 → 메인 루프 → 정리**입니다.
@@ -46,7 +48,7 @@
 다음 Linux X11 예제는 24/32비트 TrueColor 화면과 호환되는 32비트 픽셀 배치를 가정합니다. 왼쪽 위의 밝은 사각형을 눌렀다 놓으면 종료합니다. 예제는 800×480 캔버스를 유지합니다. 화면을 회전할 때는 [출력 단계](appdemo-03.md#8-화면-출력-lcdout)에서 좌표를 변환합니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <X11/Xutil.h>
 
 static ExWatch gWatchGui("Gui");
@@ -153,7 +155,7 @@ c++ -std=c++17 -DCONF_X11 -Ilibex2 example.cpp -Lout/dbg -lex2_x11_x64 \
 ./example
 ```
 
-> 이 단일 스레드 예제에서 `init(16, 0)`은 현재 스레드에 감시 목록을 준비합니다. `enter()` 후 메인 루프를 실행합니다. `initX11()`은 X 서버에 연결만 하고, 연결의 파일 디스크립터 감시는 앱이 직접 등록합니다. 디스플레이마다 이벤트를 읽는 곳을 하나만 둬주세요. 예제에서는 [onXeventSample()](../../../libex2/exapp.cpp)을 Main Watch에 등록하고 출력할 때도 같은 스레드에서 Xlib 버퍼를 확인합니다.
+> 이 단일 스레드 예제에서 `init(16, 0)`은 현재 스레드에 감시 목록을 준비합니다. `enter()`로 잠금을 잡은 뒤 메인 루프를 실행합니다. `initX11()`은 X 서버에 연결합니다. 그 연결의 파일 디스크립터를 감시하려면 앱이 직접 등록해야 합니다. 디스플레이 하나의 이벤트는 한 곳에서만 읽어주세요. 예제에서는 [onXeventSample()](../../../libex2/exapp.cpp)을 Main Watch에 등록하고 출력할 때도 같은 스레드에서 Xlib 버퍼를 확인합니다.
 >
 > `ExApp::runGui()`로 메인 스레드와 GUI 스레드를 분리하는 경우에는 [두 스레드의 시작과 종료](appdemo-02.md#3-시작-순서)에서 초기화 순서를 확인하면 됩니다.
 
@@ -163,7 +165,7 @@ c++ -std=c++17 -DCONF_X11 -Ilibex2 example.cpp -Lout/dbg -lex2_x11_x64 \
 
 ### 콜백 반환 코드
 
-필터, 핸들러, 리스너, 타이머 등 모든 체인 콜백은 `uint32`를 반환합니다. `Ex_Continue`는 다음 콜백으로 넘기고 `Ex_Break`는 이벤트를 소비해 남은 호출을 멈춥니다. 전체 값과 조합 방법은 [libec2-02의 반환 코드](libec2-02.md#5-반환-코드)에서 확인하면 됩니다.
+`ExCallback`은 필터, 핸들러, 리스너와 타이머의 호출 결과를 `uint32`로 전달합니다. `bind()`로 연결한 람다는 `ExCallbackRet`이나 `void`도 반환할 수 있습니다. `void`는 `Ex_Continue`로 처리해 다음 콜백으로 넘어갑니다. `Ex_Break`는 이벤트를 소비해 남은 호출을 멈춥니다. 전체 값과 조합 방법은 [libec2-02의 반환 코드](libec2-02.md#5-반환-코드)에서 확인하면 됩니다.
 
 위젯 트리를 열거할 때 `Ex_CbEnumEnter`에서 `Ex_Discard`(0x01)를 반환하면 그 위젯의 자손과 `Ex_CbEnumLeave`를 건너뜁니다. 위젯이나 타이머 콜백에서 `Ex_Halt`(0x80)를 반환하면 담당 Watch에 종료를 요청합니다.
 
@@ -195,7 +197,7 @@ c++ -std=c++17 -DCONF_X11 -Ilibex2 example.cpp -Lout/dbg -lex2_x11_x64 \
 libex2의 [ExPolyFunc](../../../libex2/excallback.h)는 함수와 데이터, 또는 멤버 함수와 수신자를 함께 저장합니다. `ExCallback`과 `ExDrawFunc`는 고정 저장소에 들어가는 캡처 람다도 `bind()`로 등록할 수 있습니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 uint32 onClick(void*, ExWidget*, ExCbInfo*) { return Ex_Continue; }
 
@@ -215,7 +217,7 @@ public:
 
 ### 콜백 구조체 종류
 
-| 타입 | 시그니처 | 용도 |
+| 타입 | 일반 함수의 원형 | 용도 |
 | --- | --- | --- |
 | `ExCallback` | `uint32 (A*, B*, C*)` | 리스너, 필터, 핸들러, 타이머 |
 | `ExDrawFunc` | `void (A*, ExCanvas*, const ExWgtRes*, const ExRegion*)` | 위젯 그리기 |
@@ -317,7 +319,7 @@ struct ExCbInfo {
 | `getPointOwner(pt)`, `getSelectable(pt)` | 좌표 아래의 위젯 / 선택 가능한 위젯 |
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 void printChildren(ExWidget& parent) {
@@ -398,7 +400,7 @@ void printChildren(ExWidget& parent) {
 `ExWindow`는 원본 메시지(`ExMsg`)를 다루는 콜백 체인을 두 개 가집니다. 필터는 위젯 처리 **전**, 핸들러는 **후**에 호출됩니다. 원본 메시지는 `cbinfo->exmsg`로 받습니다. [윈도우 메시지 처리기](../../../libex2/exwproc.cpp)는 필터나 기본 처리기가 `Ex_Break`를 반환하면 이후 단계를 생략합니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void bindEscape(ExWindow& window) {
     window.addFilter([](void*, ExWindow* w, ExCbInfo* ci) -> uint32 {
@@ -437,7 +439,7 @@ void bindEscape(ExWindow& window) {
 ### ExDrawFunc 작성
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static void drawLabel(void*, ExCanvas* canvas, const ExWgtRes* wgt, const ExRegion* damage) {
     ExCairo cr(canvas, damage);                 // 생성 시 damage로 클리핑, 소멸 시 복원
@@ -477,7 +479,7 @@ Cairo를 감싼 RAII 헬퍼입니다. `cr_t*`로 암시적 변환되므로 `cr_*
 시계 위젯을 갱신하려면 GUI 스레드의 Watch인 `exWatchDisp`에 타이머를 등록해주세요. `ClockWidget::onTick()`은 호출될 때마다 카운터를 하나 늘리고 `damage()`로 위젯을 다시 그리도록 요청합니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 class ClockWidget : public ExWidget {
     ExTimer timer;
@@ -540,7 +542,7 @@ struct ExMsg {
 작업 스레드를 시작하기 전에 GUI 스레드에서 핸들과 `lifetime()`을 얻어 둬주세요. 메시지 안의 포인터는 주소만 복사하므로 가리키는 데이터의 수명은 따로 관리해야 합니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool postProgress(HWND target, const ExWeakLife& life, uint32 percent) {
     const ExMsg msg(target, WM_APP + 1, percent);
@@ -588,7 +590,7 @@ GUI 스레드의 데이터를 다른 스레드에서 읽거나 바꿀 때는 `Ex
 ![100×60 영역의 가운데 20픽셀을 뺀 뒤 왼쪽, 가운데, 두 부분에 걸친 상자를 검사한 세 가지 결과](img/libex2-01-03-region.svg)
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cassert>
 
 int main() {
@@ -618,7 +620,7 @@ JPEG는 현재 1/2 배율로 읽으며 정보 조회도 출력 크기를 돌려�
 아래 예제는 새 이미지의 픽셀 메모리를 먼저 0으로 지운 뒤 반투명 빨강을 채웁니다. `ExImage::init()`만 사용했으므로 `crs`가 없는 상태에서 메모리를 직접 다룹니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstring>
 
 int main() {
@@ -642,7 +644,7 @@ int main() {
 다음 예제는 `ExWindow`를 상속한 `Preview`에 패널과 자식을 붙입니다. [타입 정보](../../../libex2/exobject.h)를 선언해 두면 반환형이 `ExWindow*`여도 실제 객체가 `Preview`인지 확인할 수 있습니다. 여기서는 위젯 트리만 구성하며 운영체제에 윈도우를 만들지 않습니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 class Preview : public ExWindow {
@@ -683,7 +685,7 @@ c++ -std=c++17 -DCONF_X11 -Ilibex2 preview.cpp -Lout/dbg -lex2_x11_x64 \
 
 ## 마치며
 
-예제에서 `drawBkgd()`는 메인 윈도우와 버튼의 배경을 서로 다른 밝기로 그립니다. 버튼을 누르면 `onActivate()`가 메인 루프 종료를 요청합니다. 이렇게 그리기와 입력 처리를 분리하면 버튼의 모양과 동작을 따로 바꿀 수 있습니다.
+예제에서 `drawBkgd()`는 메인 윈도우와 버튼의 배경을 서로 다른 밝기로 그립니다. 버튼을 눌렀다 놓으면 `onActivate()`가 메인 루프 종료를 요청합니다. 이렇게 그리기와 입력 처리를 분리하면 버튼의 모양과 동작을 따로 바꿀 수 있습니다.
 
 다음 글에서는 버튼 동작을 처리하는 `ExCallback`의 설계를 살펴봅니다. 이 API로 만든 예제를 먼저 실행하려면 [appdemo 예제 사용법](appdemo-01.md)을 따라 해보면 됩니다. 긴 글을 끝까지 읽어 주셔서 감사합니다.
 

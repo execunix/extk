@@ -6,7 +6,7 @@
 
 [libex2/exstream.h](../../../../libex2/exstream.h) · [libex2/exstream.cpp](../../../../libex2/exstream.cpp)
 
-콘솔 앱은 `libec2`를 링크하고 다른 EXTK 헤더보다 `<excore.h>`를 먼저 포함합니다. 아래 `ExMainLoop()` 예제는 `<ex.h>`와 `libex2`를 사용합니다.
+콘솔 앱은 `libec2`를 링크하고 다른 EXTK 헤더보다 `<ec2.h>`를 먼저 포함합니다. 아래 `ExMainLoop()` 예제는 `<ex2.h>`와 `libex2`를 사용합니다.
 
 [`prepareBuffers`](#preparebuffers) · [`adopt`](#adopt) · [`open`](#open) · [`write`](#write) · [`linkFramer`](#linkframer) · [`read`](#read) · [`readAll`](#readall) · [`skip`](#skip) · [`peek`](#peek) · [`available`](#available) · [`pending`](#pending) · [`flushAndClose`](#flushandclose) · [`close`](#close) · [`getState`](#getstate) · [`isPacket`](#ispacket) · [`setBufferLimits`](#setbufferlimits) · [파생 스트림](#파생-스트림)
 
@@ -19,7 +19,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static constexpr size_t InputCapacity = 64U * 1024U;
 static constexpr size_t DefaultOutputCapacity = 64U * 1024U;
@@ -72,7 +72,7 @@ size_t recordCapacity() const noexcept;
 
 - `inputBytes`, `outputBytes` — 각 원형 버퍼의 바이트 수입니다. 입력은 최대 64 KiB입니다. 한 방향에 `0`을 지정하면 그 방향을 사용할 수 없습니다.
 - `recordCount` — 동시에 대기할 수 있는 데이터그램 수입니다. 데이터그램 송신을 사용하면 한 칸 이상이 필요합니다. 바이트 스트림에서는 무시합니다.
-- `buffers` — 소유자가 제공하는 쓰기 가능한 배열과 크기입니다. 각 배열은 원소 타입에 맞게 정렬하고 서로 겹치지 않게 둡니다. 쓰지 않는 배열은 포인터와 크기를 각각 `nullptr`와 `0`으로 둡니다.
+- `buffers` — 소유자가 제공하는 쓰기 가능한 배열과 크기입니다. 각 배열은 원소 타입에 맞게 정렬하고 서로 겹치지 않게 둡니다. 쓰지 않는 배열의 포인터는 `nullptr`로, 크기는 `0`으로 설정합니다.
 - `lengths`, `scratch` — 데이터그램 송신에 필요한 길이 배열 `recordCount`개와 임시 버퍼입니다. 링 끝에서 나뉜 데이터그램을 한 번에 전송하려면 `scratchBytes`가 `min(outputBytes, InputCapacity)` 이상이어야 합니다.
 - `destinations` — [ExDatagram](ExDatagram.md#open)은 송신할 데이터그램마다 목적지를 보관하므로 `destinationCount`가 `recordCount` 이상이어야 합니다. 두 값 모두 원소 수입니다.
 - `async` — Windows에서 외부 버퍼로 파일, 파이프 또는 직렬 포트를 열 때 핸들마다 별도의 `Async` 객체를 지정합니다. 소켓에는 필요 없습니다.
@@ -118,7 +118,7 @@ size_t recordCapacity() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 enum : uint32 {
     ReadOnly  = 0x1U,
@@ -166,7 +166,7 @@ Windows에서는 [`Overlapped` 모델](ExIoHandle.md#getmodel)을 사용합니�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool open(ExWatch* watch, const char* path, uint32 mode = ReadWrite);
 ```
@@ -204,7 +204,7 @@ Linux에서는 `O_CLOEXEC`와 `O_NOCTTY`를 지정해 비차단 모드로 열고
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool write(const void* data, size_t size);
 bool write(const std::string& data);
@@ -243,7 +243,7 @@ bool write(const std::string& data);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 struct ExIoPacket {
     size_t available;
@@ -305,7 +305,7 @@ framer가 없으면 바이트 스트림은 버퍼의 입력 전체를 `Readable`
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 size_t read(void* buffer, size_t size);
 ```
@@ -337,7 +337,7 @@ size_t read(void* buffer, size_t size);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 std::string readAll();
 ```
@@ -369,7 +369,7 @@ std::string readAll();
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 size_t skip(size_t size);
 ```
@@ -401,7 +401,7 @@ size_t skip(size_t size);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 size_t peek(void* buffer, size_t size, size_t offset = 0) const;
 ```
@@ -433,7 +433,7 @@ size_t peek(void* buffer, size_t size, size_t offset = 0) const;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 size_t available() const noexcept;
 ```
@@ -465,7 +465,7 @@ size_t available() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 size_t pending() const noexcept;
 size_t pendingRecords() const noexcept;
@@ -501,7 +501,7 @@ uint64 outputOverflows() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void flushAndClose();
 ```
@@ -533,7 +533,7 @@ void flushAndClose();
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void close() noexcept override;
 ```
@@ -565,7 +565,7 @@ void close() noexcept override;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 enum State : uint8 {
     Idle,
@@ -609,7 +609,7 @@ State getState() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool isPacket() const noexcept;
 ```
@@ -641,7 +641,7 @@ bool isPacket() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void setBufferLimits(size_t inputLimit, size_t outputLimit);
 ```
@@ -677,7 +677,7 @@ void setBufferLimits(size_t inputLimit, size_t outputLimit);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 protected:
     explicit ExStream(bool packets) noexcept;
@@ -730,7 +730,7 @@ protected:
 출력 한도를 256 KiB로 정한 소켓 쌍으로 1 MiB를 보냅니다. 큐가 가득 차면 `write()`가 데이터를 거부하고, `Drained`가 오면 전송을 이어 갑니다. 마지막 바이트를 쓴 뒤 `flushAndClose()`가 보내는 쪽을 닫고, 받는 쪽은 파일 끝에서 `Closed`를 받습니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <algorithm>
 #include <cstdio>
 #include <string>
@@ -805,7 +805,7 @@ int main() {
 다음은 `libec2`에서 입출력 버퍼를 각각 4 KiB와 8 KiB로 준비하는 독립 예제입니다. Windows에서 파일이나 파이프를 열 수 있도록 `Async`도 함께 둡니다. 준비에 성공하면 `0`을 반환합니다.
 
 ```cpp
-#include <excore.h>
+#include <ec2.h>
 
 int main() {
     ExStream::Storage<4096, 8192> storage;

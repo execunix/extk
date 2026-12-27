@@ -1,0 +1,50 @@
+<svg xml:lang="en" xmlns="http://www.w3.org/2000/svg" width="920" height="363" viewBox="0 0 920 363" role="img" aria-labelledby="title desc" lang="en">
+  <title id="title">Accepting outer dialog A while inner loop R is active</title>
+  <desc id="desc">Both implementations return from R before A. Just after A is accepted, the current code removes R and keeps A. The intrusive list patch removes A and keeps R.</desc>
+  <defs>
+    <style>
+      text { font-family:'Noto Sans CJK KR','Malgun Gothic',sans-serif; font-size:15px; fill:#183650 }
+      .title { font-size:21px; font-weight:700 }
+      .label { font-weight:700; font-size:16px }
+      .note { font-size:14px; fill:#48637a }
+      .warn { fill:#983900; font-weight:700 }
+      .good { fill:#00655b; font-weight:700 }
+      .code { font-family:'DejaVu Sans Mono',monospace; font-size:17px; font-weight:700 }
+      .line { stroke:#ccdae5; stroke-width:1 }
+    </style>
+    <marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+      <path d="M0 0L6 3L0 6Z" fill="#56758d"/>
+    </marker>
+  </defs>
+  <rect width="920" height="363" rx="14" fill="#f5f8fc"/>
+  <text x="28" y="39" class="title">What stays on the wait list when outer dialog A is accepted first?</text>
+  <text x="28" y="67" class="note">A is EtDialog::exec(). R is ExModalBlock() called inside A. The list head is on the left.</text>
+  <rect x="28" y="88" width="864" height="182" rx="10" fill="white" stroke="#ccdae5"/>
+  <path d="M28 146H892 M28 207H892 M177 88V270" class="line"/>
+  <g text-anchor="middle">
+    <text x="102" y="123" class="label">Version</text>
+    <text x="263" y="123" class="label">Enter R</text>
+    <text x="439" y="123" class="label">Accept A</text>
+    <text x="624" y="123" class="label">R returns</text>
+    <text x="805" y="123" class="label">A returns</text>
+    <g stroke="#56758d" stroke-width="1.8" marker-end="url(#arrow)">
+      <path d="M308 117H365"/><path d="M506 117H552"/><path d="M692 117H738"/>
+    </g>
+    <text x="102" y="182" class="label">Current</text>
+    <text x="102" y="243" class="label">Intrusive list</text>
+    <rect x="356" y="152" width="166" height="49" rx="8" fill="#fff0dd"/>
+    <rect x="356" y="213" width="166" height="49" rx="8" fill="#def4ef"/>
+    <g class="code">
+      <text x="263" y="182" class="code">[R, A]</text>
+      <text x="263" y="243" class="code">[R, A]</text>
+      <text x="439" y="182" class="code warn">[A]</text>
+      <text x="439" y="243" class="code good">[R]</text>
+      <text x="624" y="182" class="code">[]</text>
+      <text x="624" y="243" class="code">[]</text>
+      <text x="805" y="182" class="code">[]</text>
+      <text x="805" y="243" class="code">[]</text>
+    </g>
+  </g>
+  <text x="28" y="305" class="warn">Current code removes active R first. The intrusive list removes only accepted A and keeps R.</text>
+  <text x="28" y="332">Both return in the order R → A, so the final lists hide the difference.</text>
+</svg>

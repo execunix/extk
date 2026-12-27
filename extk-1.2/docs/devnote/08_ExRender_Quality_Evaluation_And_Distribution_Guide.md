@@ -1,5 +1,7 @@
 # ExRender 품질 검증과 배포 준비
 
+[English](en/08_ExRender_Quality_Evaluation_And_Distribution_Guide.md)
+
 [개발 노트 목록](README.md) · [성능 측정 예제](03_ExRender_Performance_Guide.md) · [검증 항목별 변경 기록](../../libextk/CHANGELOG.md) · [다음 글 · ExImage와 EXGL](09_ExRender_With_ExImage_And_EXGL.md)
 
 패널을 옮긴 자리에 잔상이 남거나 가려진 위젯의 색이 다시 나타날 때는 **최종 이미지와 갱신 범위**를 함께 확인해주세요. 백버퍼가 정확해도 출력 장치로 넘긴 영역이 작으면 화면에는 이전 픽셀이 남습니다. 반대로 색이 바뀐 픽셀이 없어도 갱신을 요청한 사각형이 남을 수 있습니다.
@@ -51,7 +53,7 @@ SDK를 설정하지 않은 Linux x86-64 호스트의 `extk-1.2/`에서 실행해
 )
 ```
 
-- [일반 테스트](../../libextk/Makefile)의 `test`가 성공하면 `libex2 + libextk tests passed`가 출력됩니다. fb0와 X11로 빌드한 메모리 렌더링을 모두 확인해주세요. 이 단계에서 실제 디스플레이로의 전송 시간은 측정하지 않습니다.
+- [일반 테스트](../../libextk/Makefile)의 `test`가 성공하면 `libex2 + libextk tests passed`가 출력됩니다. fb0·X11 두 구성에서 메모리 렌더링 결과를 각각 확인해주세요. 이 단계에서는 픽셀을 실제 디스플레이로 보내는 시간을 측정하지 않습니다.
 - [X11 윈도우 테스트](../../libextk/tests/x11/fullscreen.cpp)는 처음부터 전체 화면으로 여는 경우와 기존 윈도우를 전체 화면으로 전환하는 경우를 모두 검사합니다. 표시 크기, 윈도우 위치와 속성, 반복 요청 시 핸들과 생성 횟수를 확인합니다. [이벤트 검사](../../libextk/tests/x11/events.cpp#L130)에서는 다시 그리기·이동·크기 변경 통지가 대상 윈도우에 전달되는지도 확인합니다. 실제 데스크톱에서는 윈도우 관리자가 보낸 설정 변경도 확인해주세요.
 - 관련 코드를 바꿨다면 [연결과 수명](../../libextk/tests/connection.cpp), [포커스](../../libextk/tests/focus.cpp), [입력](../../libextk/tests/input.cpp), [화면 변환](../../libextk/tests/screen.cpp), [작업자와 프레임 전달](../../libextk/tests/surface.cpp)에서 같은 상황을 다루는 검사를 찾아보면 됩니다. `EtSurface`는 준비 중인 이미지가 노출되지 않는지, 파괴 전 핸들이 새 위젯에 영향을 주지 않는지도 검사합니다.
 
@@ -122,4 +124,4 @@ make -C appdemo2 -f win32.mk test
 - 공개 타입의 메모리 배치가 바뀌면 라이브러리와 앱을 같은 헤더로 다시 빌드해주세요. 정적 라이브러리는 `libextk`, `libex2`, 시스템 라이브러리 순으로 링크합니다. 공유 링크를 사용하면 실행 환경에서 그 라이브러리를 찾을 수 있는지 확인해주세요.
 - [앱 설명서](../refdoc/ko/app/README.md)에 적힌 리소스와 실행 경로를 실제 배치와 대조해주세요. 프로젝트에서 관리하는 C/C++ 소스와 헤더에는 공통 저작권 문구와 `SPDX-License-Identifier:     GPL-2.0+`를 유지하고 외부 패키지의 고지도 보존해주세요.
 - [공통 목차](../refdoc/README.md)에서 [한국어](../refdoc/ko/api/ClassHierarchy.md)와 [영어](../refdoc/en/api/ClassHierarchy.md) 페이지를 전환해보면 됩니다. 문서를 옮길 때는 각 문서 옆의 `img/`와 소스 링크의 상대 경로를 보존해주세요. 일부만 게시할 경우 빠진 파일을 가리키는 링크를 게시 위치에 맞춰 조정해주세요.
-- [변경 이력](../refdoc/libextk.md)에는 적용한 동작을, [작업 메모](../../libextk/workmemo.md)에는 다시 실행할 절차와 남은 확인 사항을 기록해주세요. 테스트를 건너뛴 환경은 미검증으로 표시해주세요.
+- [변경 이력](../refdoc/libextk.md)에는 적용한 동작을, [작업 메모](../../libextk/workmemo.md)에는 다시 실행할 절차와 남은 확인 사항을 기록해주세요. 시험하지 않은 환경에는 ‘미검증’이라고 표시해주세요.

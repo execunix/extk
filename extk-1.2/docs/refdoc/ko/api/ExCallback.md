@@ -2,7 +2,7 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExCallback.md)
 
-리스너 등록, 콜백 인자, 입력 순서와 반환 코드의 관계를 설명합니다.
+리스너를 등록하고 콜백 인자로 입력 정보를 확인합니다. 콜백의 반환 코드로 다음 리스너에게 입력을 전달할지 결정합니다.
 
 [libex2/excallback.h](../../../../libex2/excallback.h) · [libex2/extypes.h](../../../../libex2/extypes.h) · [libex2/excallback.cpp](../../../../libex2/excallback.cpp) · [libex2/exwproc.cpp](../../../../libex2/exwproc.cpp) · [libex2/exapp.h](../../../../libex2/exapp.h)
 
@@ -15,7 +15,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExCallback() noexcept;
 ExCallback(const ExCallback&) = delete;
@@ -85,7 +85,7 @@ Linux, Windows. 콜백의 호출 스레드와 수명은 등록 대상에 따릅�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 template <typename Signature, size_t Bytes = 0>
 class ExPolyFunc;
@@ -125,7 +125,7 @@ Linux, Windows. C++17.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 template <typename T, size_t Capacity = 256> class ExCallbackPool;
 template <size_t Capacity> class ExCallbackBatch;
@@ -161,7 +161,7 @@ bool unbind() const noexcept;
 
 풀과 등록 목록은 한 스레드에서 관리합니다. 워치를 시작하기 전이나 소유 스레드에서 풀을 연결합니다. 핸들은 복사할 수 있으며 같은 등록을 가리킵니다. 모든 핸들 사용과 진행 중인 호출이 끝날 때까지 풀을 유지합니다. 해제 대기 중인 슬롯이 남은 상태로 풀을 파괴하면 프로그램이 중단됩니다.
 
-`tryCopyFrom(src)`는 비어 있는 객체에 호출 대상만 복사합니다. 일반 함수, 멤버 함수와 예외 없이 단순 복사 생성하고 단순 소멸할 수 있는 캡처를 지원합니다. 이동 전용 캡처를 복사하거나 목록 연결 정보를 복제할 수 없습니다. 캡처한 포인터와 참조가 가리키는 객체의 수명은 소유자가 관리합니다.
+`tryCopyFrom(src)`는 비어 있는 객체에 호출 대상만 복사합니다. 일반 함수, 멤버 함수와 예외 없이 단순 복사 생성하고 단순 소멸할 수 있는 캡처를 지원합니다. 일반 함수와 멤버 함수의 호출 대상은 실행 중에도 복사할 수 있습니다. 실행 중인 캡처와 이동 전용 캡처는 복사할 수 없습니다. 목록 연결 정보는 복제하지 않습니다. 캡처한 포인터와 참조가 가리키는 객체의 수명은 소유자가 관리합니다.
 
 `tryAddCopy()`와 위젯 및 윈도우의 복사 등록 함수는 등록마다 독립된 슬롯을 사용합니다. 개별 해제, 전체 삭제, `Ex_Remove`와 목록 소멸 시 슬롯을 반환합니다. 호출 중 해제한 핸들은 즉시 무효가 되며 슬롯은 가장 바깥 호출이 끝날 때 반환합니다. 슬롯을 재사용해도 이전 세대의 핸들은 무효입니다.
 
@@ -188,7 +188,7 @@ Linux, Windows. C++17.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static constexpr size_t capacity = 4 * sizeof(void*);
 template <typename S, typename C, typename F>
@@ -235,7 +235,7 @@ Linux, Windows. 한 객체의 등록, 호출, 해제와 소멸은 같은 스레�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 // ExCallback
 template <typename A, typename B, typename C>
@@ -290,7 +290,7 @@ Linux와 Windows. 소유 스레드에서 호출합니다.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExCallbackList() noexcept;
 ExCallbackList(const ExCallbackList&) = delete;
@@ -347,7 +347,7 @@ Linux, Windows. 같은 목록의 등록·호출·제거는 한 스레드에서 �
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExListenerList() noexcept;
 ExListenerList(const ExListenerList&) = delete;
@@ -426,7 +426,7 @@ Linux, Windows. 같은 목록의 등록·호출·제거는 한 스레드에서 �
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExDrawFunc() noexcept;
 ExDrawFunc(ExDrawFunc&& src) noexcept;
@@ -479,7 +479,7 @@ Linux, Windows. 콜백의 호출 스레드와 수명은 등록 대상에 따릅�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExFlushFunc() noexcept;
 template <typename A, typename W>
@@ -520,7 +520,7 @@ Linux, Windows. 콜백의 호출 스레드와 수명은 등록 대상에 따릅�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 uint32 type;
 uint32 subtype;
@@ -555,7 +555,7 @@ ExTimer* timer() const noexcept;
 
 생성자이므로 반환값이 없습니다.
 
-`timer()`는 `type`이 `Ex_CbTimer`이면 `data`에 담긴 `ExTimer*`를 반환합니다. 다른 이벤트이거나 `data`가 비어 있으면 `nullptr`를 반환합니다. 직접 `Ex_CbTimer`를 만들 때도 `data`에는 유효한 타이머 주소 또는 `nullptr`만 지정합니다. 타이머의 수명은 소유자가 관리합니다.
+`timer()`는 `type`이 `Ex_CbTimer`이면 `data`에 담긴 `ExTimer*`를 반환합니다. 다른 이벤트이거나 `data`가 비어 있으면 `nullptr`을 반환합니다. 직접 `Ex_CbTimer`를 만들 때도 `data`에는 유효한 타이머 주소 또는 `nullptr`만 지정합니다. 타이머의 수명은 소유자가 관리합니다.
 
 **Classification**
 
@@ -572,7 +572,7 @@ Linux, Windows. 콜백의 호출 스레드와 수명은 등록 대상에 따릅�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 enum class ExCallbackType : uint32;
 const uint32 Ex_CbActivate = static_cast<uint32>(ExCallbackType::Ex_CbActivate);
@@ -616,7 +616,7 @@ Linux, Windows. 콜백의 호출 스레드와 수명은 등록 대상에 따릅�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 enum class ExCallbackRet : uint32;
 inline bool ExIsHalt(const uint32 r);
@@ -644,7 +644,7 @@ inline bool ExIsHalt(const uint32 r);
 
 **Returns**
 
-`ExIsHalt(r)`은 `Ex_Halt` 비트가 켜져 있으면 `true`입니다. 중단 여부는 `(r & Ex_Break) != 0U`로 검사합니다.
+`Ex_Halt` 비트가 켜져 있으면 `ExIsHalt(r)`은 `true`를 반환합니다. 중단 여부는 `(r & Ex_Break) != 0U`로 검사합니다.
 
 **Classification**
 
@@ -661,7 +661,7 @@ Linux, Windows. 콜백의 호출 스레드와 수명은 등록 대상에 따릅�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 // ExApp
 static uint32 double_click_time;
@@ -706,7 +706,7 @@ Linux, Windows. GUI 스레드에서 입력을 처리합니다.
 한 번 등록한 리스너를 `header()`에서 `body()`로 교체합니다. 중첩 호출과 다음 이벤트를 처리한 결과는 `1232`입니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 struct Reader {
     ExCallback receive{this, &Reader::header};
@@ -737,17 +737,19 @@ bool checkRebind() {
 }
 ```
 
-같은 콜백을 두 목록에 등록합니다. 원본을 초기화한 뒤에도 복사본을 호출할 수 있습니다.
+`fits()`로 저장 조건을 확인한 뒤 같은 콜백을 두 목록에 복사해 등록합니다. 원본을 초기화한 뒤에도 두 복사본은 같은 `calls`를 참조합니다. 두 목록에서 마지막 호출이 끝날 때까지 `calls`를 유지해주세요.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool checkPool() {
     ExCallbackPool<ExCallback, 4> pool("events");
     ExCallbackList first, second;
     unsigned calls = 0;
     ExCallback src;
-    if (!src.bind<void, void>([&calls](void*, void*) { ++calls; })) return false;
+    const auto fn = [&calls](void*, void*) { ++calls; };
+    static_assert(ExCallback::fits<void, void, decltype(fn)&>());
+    if (!src.bind<void, void>(fn)) return false;
     ExCallbackBatch<2> batch;
     const auto one = first.tryAddCopy(pool, src);
     if (!batch.add(one) || !batch.add(second.tryAddCopy(pool, src)) ||
@@ -761,7 +763,7 @@ bool checkPool() {
 호출 형식을 지정하고 포인터 한 개 크기 안에 증가량을 저장합니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool checkIncrement() {
     ExPolyFunc<uint32(uint32), sizeof(void*)> add;
@@ -778,7 +780,7 @@ bool checkIncrement() {
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
  * SPDX-License-Identifier:     GPL-2.0+
  */
-#include <ex.h>
+#include <ex2.h>
 
 int main() {
     uint32 total = 0U;
@@ -811,7 +813,7 @@ int main() {
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
  * SPDX-License-Identifier:     GPL-2.0+
  */
-#include <ex.h>
+#include <ex2.h>
 
 struct Observer {
     int calls = 0;
@@ -848,7 +850,7 @@ int main() {
 첫 클릭에서만 위젯 상태를 바꿉니다. 다음 예제는 `Ex_CbActivate`를 두 번 전달하고 실제로 등록이 해제되는지 확인합니다. `first=1 second=0`이 출력됩니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 static uint32 onFirstClick(void*, ExWidget* wgt, ExCbInfo* cbinfo) {
@@ -883,7 +885,7 @@ int main() {
 다음 조각은 GUI 스레드에서 사용합니다. `trackFocus()`는 자식이 없는 입력 위젯에 연결해주세요. 부모에서 자식으로 포커스를 옮기면 부모는 경로에 남아 `Ex_CbLostFocus`를 받지 않을 수 있습니다. 직접 포커스 대상은 `window->getFocused()`로 확인해주세요. `notifySelection()`은 앱이 정한 항목 번호를 동기적으로 전달합니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static uint32 onFocus(void*, ExWidget* wgt, ExCbInfo* cbinfo) {
     if (cbinfo->subtype == 1U) {
@@ -910,7 +912,7 @@ void notifySelection(ExWidget* list, int32* index) {
 `Draggable::attach()`로 한 위젯에 리스너를 연결해주세요. 누른 위치와 위젯 원점의 차이를 유지하면 끌기 시작할 때 위젯이 튀지 않습니다. 수신자가 먼저 소멸하면 리스너도 해제되도록 `link()`를 사용합니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 struct Draggable {
     ExLife life;
@@ -940,7 +942,7 @@ struct Draggable {
 `Chart`를 그리기 객체로 연결합니다. `drawFunc`는 수신자의 수명을 추적하지 않으므로 `Chart`를 없애기 전에 `detach()`를 호출해주세요.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 class Chart {
     void onDraw(ExCanvas* canvas, const ExWgtRes* wgt, const ExRegion* damage) {
@@ -960,7 +962,7 @@ public:
 색상 값을 캡처하고 그리기 함수를 위젯에 이동합니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <utility>
 
 bool setShade(ExWidget& widget, double shade) {

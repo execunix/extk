@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="606" viewBox="0 0 920 606" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">appdemo에서 appcore를 실행하는 두 버튼</title>
+  <desc id="desc">Right Panel에서 Run appcore를 누르면 별도 프로세스 하나의 자체 시험 결과가 표시됩니다. Connect 4를 누르면 로컬 서버 하나와 네 채널로 통신하고 Setup의 TCP 탭에서 설정을 바꿀 수 있습니다.</desc>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, Segoe UI, sans-serif">
+    <rect x="1" y="1" width="918" height="604" rx="15" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+    <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48"/>
+    <text x="82" y="51" font-size="14.4" font-weight="700" fill="#FFFFFF" text-anchor="middle">01 · 04</text>
+    <text x="144" y="52" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">appdemo에서 appcore를 실행하는 두 버튼</text>
+    <path d="M38 85L882 85" fill="none" stroke="#D2E0EC" stroke-width="1.5"/>
+    <rect x="38" y="109" width="844" height="70" rx="9" fill="#F4F8FC" stroke="#D2E0EC" stroke-width="1.5"/>
+    <rect x="58" y="125" width="138" height="38" rx="6" fill="#172E48"/>
+    <text x="127" y="150" font-size="16.8" font-weight="700" fill="#FFFFFF" text-anchor="middle">Right Panel</text>
+    <text x="218" y="139" font-size="16.8" font-weight="700" fill="#172E48" text-anchor="start">하단에서 오른쪽 패널을 엽니다.</text>
+    <text x="218" y="163" font-size="14.4" fill="#49627A" text-anchor="start">appcore가 기본 위치에 없으면 APPDEMO_APPCORE에 실행 파일 경로를 지정합니다.</text>
+    <path d="M244 179L244 198" fill="none" stroke="#49627A" stroke-width="2"/>
+    <path d="M244 207l-5 -10h10Z" fill="#49627A"/>
+    <rect x="38" y="208" width="412" height="288" rx="11" fill="#ECF3FF" stroke="#97B8E7" stroke-width="1.5"/>
+    <text x="244" y="240" font-size="19" font-weight="700" fill="#2055AB" text-anchor="middle">Run appcore</text>
+    <text x="244" y="265" font-size="14.4" fill="#172E48" text-anchor="middle">첫 번째 버튼  ·  자체 시험</text>
+    <rect x="55" y="284" width="378" height="119" rx="8" fill="#FFFFFF" stroke="#97B8E7" stroke-width="1.5"/>
+    <path d="M676 179L676 198" fill="none" stroke="#49627A" stroke-width="2"/>
+    <path d="M676 207l-5 -10h10Z" fill="#49627A"/>
+    <rect x="470" y="208" width="412" height="288" rx="11" fill="#E4F7F1" stroke="#7ABDAA" stroke-width="1.5"/>
+    <text x="676" y="240" font-size="19" font-weight="700" fill="#00695A" text-anchor="middle">Connect 4</text>
+    <text x="676" y="265" font-size="14.4" fill="#172E48" text-anchor="middle">두 번째 버튼  ·  4채널 통신</text>
+    <rect x="487" y="284" width="378" height="119" rx="8" fill="#FFFFFF" stroke="#7ABDAA" stroke-width="1.5"/>
+    <text x="244" y="312" font-size="16.8" font-weight="700" fill="#2055AB" text-anchor="middle">appcore 프로세스 1개</text>
+    <text x="244" y="340" font-size="14.4" fill="#172E48" text-anchor="middle">표준 입력에 selftest 한 줄을 쓰고 닫습니다.</text>
+    <path d="M78 356L410 356" fill="none" stroke="#D2E0EC" stroke-width="1.5"/>
+    <text x="244" y="384" font-size="15.5" font-weight="700" fill="#2055AB" text-anchor="middle">판정 12개와 SUMMARY 확인</text>
+    <text x="676" y="312" font-size="16.8" font-weight="700" fill="#00695A" text-anchor="middle">appcore 1개  ·  TCP 연결 4개</text>
+    <text x="676" y="340" font-size="14.4" fill="#172E48" text-anchor="middle">Setup의 TCP 탭에서 네 채널을 함께 설정합니다.</text>
+    <rect x="510" y="358" width="77" height="29" rx="5" fill="#E4F7F1"/>
+    <text x="548.5" y="378" font-size="14.4" font-weight="700" fill="#00695A" text-anchor="middle">CH 01</text>
+    <rect x="595" y="358" width="77" height="29" rx="5" fill="#E4F7F1"/>
+    <text x="633.5" y="378" font-size="14.4" font-weight="700" fill="#00695A" text-anchor="middle">CH 02</text>
+    <rect x="680" y="358" width="77" height="29" rx="5" fill="#E4F7F1"/>
+    <text x="718.5" y="378" font-size="14.4" font-weight="700" fill="#00695A" text-anchor="middle">CH 03</text>
+    <rect x="765" y="358" width="77" height="29" rx="5" fill="#E4F7F1"/>
+    <text x="803.5" y="378" font-size="14.4" font-weight="700" fill="#00695A" text-anchor="middle">CH 04</text>
+    <text x="244" y="438" font-size="16.8" font-weight="700" fill="#2055AB" text-anchor="middle">가운데 결과 위젯</text>
+    <text x="244" y="467" font-size="14.4" fill="#172E48" text-anchor="middle">Stop으로 시험을 중지하거나 Close로 닫습니다.</text>
+    <text x="676" y="438" font-size="16.8" font-weight="700" fill="#00695A" text-anchor="middle">오른쪽 터미널 4개</text>
+    <text x="676" y="467" font-size="14.4" fill="#172E48" text-anchor="middle">Disconnect로 네 연결을 닫고 서버를 종료합니다.</text>
+    <rect x="38" y="519" width="844" height="65" rx="9" fill="#F2EDFD" stroke="#BDA5EB" stroke-width="1.5"/>
+    <text x="60" y="546" font-size="16.8" font-weight="700" fill="#6942A8" text-anchor="start">제목 위젯</text>
+    <text x="60" y="570" font-size="14.4" fill="#6942A8" text-anchor="start">별도 연결</text>
+    <path d="M166 531L166 572" fill="none" stroke="#BDA5EB" stroke-width="1.5"/>
+    <text x="190" y="546" font-size="14.4" fill="#172E48" text-anchor="start">이미 실행 중인 서버를 확인하려면 APPDEMO_CORE에 주소와 포트를 지정합니다.</text>
+    <text x="190" y="570" font-size="14.4" fill="#49627A" text-anchor="start">두 버튼과 독립적으로 동작하며 제목 위젯에 TX, RX, RTT, ERR가 표시됩니다.</text>
+  </g>
+</svg>

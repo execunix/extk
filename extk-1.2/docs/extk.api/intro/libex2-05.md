@@ -1,5 +1,7 @@
 # [libex2-05] ExWidget 계층 트리 구조와 STL 컨테이너 성능 비교
 
+[English](en/libex2-05.md)
+
 [전체 목록](README.md) · 게시글 13 · [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=6) · [이전 글](libex2-04.md) · [다음 글](libex2-06.md)
 
 ## 개요
@@ -38,7 +40,7 @@ libex2는 각 위젯에 포인터를 두고 형제들을 **침입형(intrusive) 
 [공개 접근자](../../../libex2/exwidget.h)로 읽을 때는 목록의 경계에서 멈춥니다. 그림의 부모 P를 `parent`에 넘겨보면 됩니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cassert>
 
 void checkSiblings(ExWidget& parent) {
@@ -64,10 +66,10 @@ void checkSiblings(ExWidget& parent) {
 
 ![panel을 분리할 때와 파기할 때 item의 부모와 수명에 생기는 차이](img/libex2-05-02-detach.svg)
 
-`detachParent()`는 자손의 연결을 유지합니다. `detachAll()`은 자신과 부모의 연결을 포함해 하위 트리의 연결을 모두 끊습니다. 어느 쪽도 위젯의 수명을 끝내지 않습니다. 다음 예제는 분리한 패널을 파기할 때 자식의 수명도 끝나는지 확인합니다. `panel.detachAll()`을 먼저 호출하면 `item`은 더 이상 패널의 자손이 아니므로 따로 파기해야 합니다.
+`detachParent()`는 자손의 연결을 유지합니다. `detachAll()`은 자신과 부모의 연결을 포함해 하위 트리의 연결을 모두 끊습니다. 두 함수 모두 위젯을 파기하지 않습니다. 다음 예제에서는 분리한 패널을 나중에 파기하면 자식도 함께 파기되는지 확인합니다. `panel.detachAll()`을 먼저 호출하면 `item`은 더 이상 패널의 자손이 아니므로 따로 파기해야 합니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cassert>
 
 int main() {
@@ -107,7 +109,7 @@ int main() {
 다음 함수는 가지를 건너뛰지 않을 때의 순서를 보여 줍니다. 그리기 순서에서는 자식보다 먼저, 불투명 영역을 합치는 순서에서는 자식 처리를 마치고 나서 현재 위젯을 방문합니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void walk(ExWidget& w, bool frontFirst, void (*visit)(ExWidget&)) {
     if (frontFirst) {
@@ -131,7 +133,7 @@ void walk(ExWidget& w, bool frontFirst, void (*visit)(ExWidget&)) {
 그림에서 A의 하위 트리만 순회한다면 `A.last()`인 Y까지 방문합니다. `Y.next()`는 B이므로 부분 트리를 순회할 때는 마지막 위젯을 정해야 합니다. 이 경계를 넘으면 `next()`나 `prev()`는 다른 가지로 이동할 수 있습니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 int countSubtree(ExWidget& root, bool reverse) {
     ExWidget* const last = root.last();
@@ -159,7 +161,7 @@ int countSubtree(ExWidget& root, bool reverse) {
 진입 콜백에서 `subtype`을 한 번씩 늘리면 루트를 포함한 하위 트리의 위젯 수를 구할 수 있습니다. [콘솔 명령으로 위젯 수를 확인하는 예](appdemo-03.md#위젯-수-확인하기)에도 같은 방식이 쓰입니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static uint32 onEnter(void*, const ExWidget*, ExCbInfo* info) {
     if (info->type == Ex_CbEnumEnter) ++info->subtype;
@@ -232,7 +234,7 @@ set/map은 형제 순서를 정렬 키(Z 값)로 표현해야 합니다. 맨 앞
 
 ### 방향에 따른 차이
 
-- **ExWidget 재귀 순회**는 GUI 규모에서 뒤→앞 2.44ns, 앞→뒤 2.59ns였습니다. 첫 자식과 마지막 자식을 모두 O(1)에 찾고 각 방향의 형제 링크를 따라갑니다.
+- GUI 규모에서 **ExWidget 재귀 순회**는 노드당 뒤에서 앞으로 2.44ns, 앞에서 뒤로 2.59ns가 걸렸습니다. 첫 자식과 마지막 자식을 모두 O(1)에 찾고 각 방향의 형제 링크를 따라갑니다.
 - `std::list`와 `std::vector`도 두 방향의 시간이 비슷했습니다.
 - `std::set`은 4.06ns에서 8.47ns로, `std::map`은 4.70ns에서 8.21ns로 늘었습니다. 역방향 반복자가 원소를 참조할 때 기반 반복자의 복사본을 한 칸 뒤로 옮기는 동작이 비용에 영향을 줄 수 있습니다.
 
@@ -297,7 +299,7 @@ set/map은 형제 순서를 정렬 키(Z 값)로 표현해야 합니다. 맨 앞
 
 ## 마치며
 
-형제를 원형 이중 연결 리스트로 묶으면 Z 순서나 부모를 바꿔도 살아 있는 위젯의 주소가 유지됩니다. 이번 시험에서 큰 트리의 순회 시간은 `std::vector`가 가장 짧았습니다. 실제 화면에서는 순회와 영역 계산, 그리기에 걸리는 시간을 나눠 비교하면 됩니다.
+형제를 원형 이중 연결 리스트로 묶으면 Z 순서나 부모를 바꿔도 살아 있는 위젯의 주소가 유지됩니다. 이번 시험에서 노드 127,551개를 순회하는 데 걸린 시간은 `std::vector`가 가장 짧았습니다. 실제 화면에서는 순회와 영역 계산, 그리기에 걸리는 시간을 나눠 비교하면 됩니다.
 
 다음 글에서는 이 라이브러리와 예제를 만드는 mkcore 빌드 시스템을 살펴봅니다. 읽어 주셔서 감사합니다.
 

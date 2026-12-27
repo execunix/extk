@@ -1,5 +1,7 @@
 # libextk 변경 내역
 
+[English](CHANGELOG.en.md)
+
 [프로젝트 변경 이력](../docs/refdoc/libextk.md) · [작업 메모](workmemo.md) ·
 [API 색인](../docs/refdoc/ko/api/README.md) · [App 색인](../docs/refdoc/ko/app/README.md)
 
@@ -12,14 +14,14 @@
   `WM_QUIT`의 종료 코드도 검사합니다.
 - [Windows 앱 시험](tests/appdemo2/win32.cpp)에서 `--move-size`를 지정하면 이동과 크기 조절 중에
   Main Watch가 계산한 시각을 GUI 스레드에서 계속 표시하는지 확인합니다.
-  [개발 노트 11편](../docs/devnote/11_Window_Message_Thread_Design.md#6-두-데모의-실행-순서와-잠금)에서
+  [11편](../docs/devnote/11_Window_Message_Thread_Design.md#6-두-데모의-실행-순서와-잠금)에서
   두 데모의 시작과 종료 순서, 잠금 범위와 시험 결과를 확인하면 됩니다.
 
 ## 2026-12-27 · 타이머 예약에 침입형 레드블랙 트리 사용
 
 - [타이머 시험](../appdemo/tests/watch_timer.cpp)은 같은 시각에 만료되는 타이머의 예약 순서,
-  재예약한 타이머의 위치, 한 번에 처리할 콜백 수의 제한과 반복 주기를 놓쳤을 때의 동작을
-  확인합니다.
+  재예약한 타이머의 위치와 한 번에 처리할 콜백 수의 상한을 확인합니다.
+  반복 주기를 놓친 타이머가 어떻게 동작하는지도 확인합니다.
   시각 카운터가 최댓값에서 0으로 넘어갈 때의 만료 순서와 반복 예약도 검사합니다.
   타이머 96개에 예약·취소·만료 처리를 섞어 4,096회 실행하면서 순서와 대기 시간을 배열로
   계산한 결과와 비교합니다.
@@ -187,7 +189,7 @@
 - [연결과 수명 관리](../libex2/exlink.h), [포커스 탐색](../libex2/exfocus.h),
   [화면 좌표 변환](../libex2/exscreen.h)의 소스와 헤더를 `libex2/`로 옮기고 `Ex`와 `ex` 접두어를
   적용했습니다.
-- [기본 헤더](../libex2/ex.h)에서 다섯 타입 `ExConnection`, `ExLifetime`, `ExWeakLifetime`,
+- [기본 헤더](../libex2/ex2.h)에서 다섯 타입 `ExConnection`, `ExLifetime`, `ExWeakLifetime`,
   `ExFocusScope`, `ExScreenTransform`을 제공합니다.
   API 이름이 바뀌었으므로 사용하는 앱과 라이브러리를 함께 다시 빌드해주세요.
 - [EtButton](etbutton.h)의 빌드 대상을 `libextk`로 옮겼습니다.
@@ -206,7 +208,7 @@
 
 - 초기 구성에서는 기본 버튼, 연결과 수명 관리, 포커스 탐색, 화면 좌표 변환을 `libex2`에서 함께
   빌드했습니다.
-- [et.h](et.h)는 공용 위젯과 레이아웃을 공개합니다.
+- [extk.h](extk.h)는 공용 위젯과 레이아웃을 공개합니다.
   [etbuilder.h](etbuilder.h)는 XML 문서와 프로젝트, 코드 생성, 윈도우 관리 API를 함께 제공합니다.
 - [extkbldr](../extkbldr/README.md)는 `make extkbldr`로 별도 빌드합니다.
 

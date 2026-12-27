@@ -1,0 +1,61 @@
+<svg xml:lang="en" xmlns="http://www.w3.org/2000/svg" width="920" height="514" viewBox="0 0 920 514" role="img" aria-labelledby="title desc" lang="en">
+  <title id="title">Rebinding from header to body during a callback</title>
+  <desc id="desc">The outer call enters header, logs 1, and rebinds the same node to body. A nested call logs 2 in body. Control returns to header, which logs 3. The next event logs 2 in body.</desc>
+  <defs>
+    <style>
+      text{font-family:"Noto Sans CJK KR","Malgun Gothic",sans-serif;fill:#12314b;font-size:16px}
+      .title{font-size:22px;font-weight:700}
+      .head{font-size:16px;font-weight:700;fill:#fff}
+      .mono{font-family:"DejaVu Sans Mono",monospace;font-size:15px}
+      .blue{fill:#205889;font-weight:700}
+      .green{fill:#006753;font-weight:700}
+      .muted{fill:#516a80;font-size:15px}
+      .arrow{fill:none;stroke:#496884;stroke-width:2;marker-end:url(#tip)}
+    </style>
+    <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#496884"/></marker>
+  </defs>
+  <rect width="920" height="514" rx="12" fill="#f5f8fc"/>
+  <text x="24" y="36" class="title">Change the next call target while keeping one registration</text>
+  <text x="24" y="66" class="muted">Read from top to bottom. Colors identify functions. The rightmost column shows the cumulative trace.</text>
+  <rect x="24" y="86" width="872" height="40" rx="6" fill="#234869"/>
+  <g text-anchor="middle">
+    <text x="129" y="112" class="head">Sequence</text>
+    <text x="325" y="112" class="head">Outer call</text>
+    <text x="515" y="112" class="head">Nested call</text>
+    <text x="708" y="112" class="head">Node target</text>
+    <text x="848" y="112" class="head">trace</text>
+  </g>
+  <rect x="24" y="129" width="872" height="316" fill="#fff"/>
+  <path d="M24 190H896M24 253H896M24 316H896M24 379H896M797 129V445M615 129V445M224 129V445" stroke="#d6e2ec" fill="none"/>
+  <text x="40" y="165">First event</text>
+  <text x="40" y="228" class="mono">rebind(...body)</text>
+  <text x="40" y="291">Repeat event</text>
+  <text x="40" y="354">Return to caller</text>
+  <text x="40" y="417">Next event</text>
+  <rect x="241" y="140" width="168" height="225" rx="8" fill="#e4effe" stroke="#5987b6"/>
+  <rect x="438" y="265" width="154" height="39" rx="7" fill="#dcf6ef" stroke="#419785"/>
+  <rect x="241" y="392" width="168" height="39" rx="7" fill="#dcf6ef" stroke="#419785"/>
+  <path class="arrow" d="M409 222H515V261"/>
+  <path class="arrow" d="M515 304V347H412"/>
+  <g text-anchor="middle">
+    <text x="325" y="165" class="blue">Enter header()</text>
+    <text x="325" y="228" class="blue">Rebind</text>
+    <text x="325" y="291" class="muted">Suspended</text>
+    <text x="515" y="291" class="green">Run body()</text>
+    <text x="325" y="354" class="blue">Exit header()</text>
+    <text x="325" y="417" class="green">Run body()</text>
+    <rect x="636" y="140" width="142" height="39" rx="6" fill="#e4effe"/>
+    <text x="707" y="165" class="mono blue">header</text>
+    <rect x="636" y="203" width="142" height="228" rx="6" fill="#dcf6ef"/>
+    <text x="707" y="228" class="mono green">body</text>
+    <text x="707" y="291" class="mono green">body</text>
+    <text x="707" y="354" class="mono green">body</text>
+    <text x="707" y="417" class="mono green">body</text>
+    <text x="848" y="165" class="mono">1</text>
+    <text x="848" y="228" class="mono">1</text>
+    <text x="848" y="291" class="mono">12</text>
+    <text x="848" y="354" class="mono">123</text>
+    <text x="848" y="417" class="mono green">1232</text>
+    <text x="460" y="485" class="blue">List position, event type, priority, and the pool handle’s generation number stay unchanged.</text>
+  </g>
+</svg>

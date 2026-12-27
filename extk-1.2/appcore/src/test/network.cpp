@@ -10,6 +10,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <vector>
 #ifndef WIN32
 #include <sys/stat.h>
 #include <unistd.h>
@@ -49,22 +50,54 @@ class Network {
 #endif
     ExSockAddr target;
     ExServer listener;
-    ExSocket incoming, outgoing;
+    ExSocket outgoing;
     ExDatagram responder, initiator;
-    ExStream& server;
     ExStream& client;
-    ExTimer sendTimer, deadline, replyTimer, reconnectTimer;
+    ExTimer sendTimer, deadline, reconnectTimer;
+    std::vector<uint8_t> frameBytes;
 
     struct Pending {
         Header header;
         ExSockAddr to;
         uint64 ready;
     };
-    std::array<Pending, 64> replies{};
-    size_t head = 0, waiting = 0;
+    // Size the pool before measuring. All callbacks run on one watch, so only
+    // the scratch frame can be shared; partial input and replies are per peer.
+    struct Peer : ExSocket {
+        Network* owner = nullptr;
+        ExTimer replyTimer;
+        Header pendingHeader{};
+        std::array<Pending, StressMaxWindow> replies{};
+        size_t head = 0, waiting = 0;
+        uint32 session = 0, seq = 0;
+        bool blocked = false, used = false;
+
+        uint32 onReply(ExTimer*, ExCbInfo*) {
+            if (!owner->run.done()) owner->drainReplies(*this);
+            return Ex_Continue;
+        }
+
+        void resetSession() {
+            replyTimer.stop();
+            pendingHeader = {};
+            head = waiting = 0;
+            session = seq = 0;
+            blocked = false;
+        }
+    };
+    std::vector<Peer> peers;
     uint64 requests = 0;
-    uint32 peerSession = 0, peerSeq = 0;
-    bool clientBlocked = false, serverBlocked = false;
+    bool clientBlocked = false;
+
+    // prepare() binds only the client, the UDP responder or a Peer socket.
+    Peer* peerFor(ExStream* stream) {
+        if (stream == &client) return nullptr;
+        return datagram ? &peers.front() : static_cast<Peer*>(stream);
+    }
+
+    ExStream& serverStream(Peer& peer) {
+        return datagram ? static_cast<ExStream&>(responder) : peer;
+    }
 
     struct Ticket {
         uint64 stamp;
@@ -79,7 +112,8 @@ class Network {
     Header first{};
 
     bool prepare(ExStream& stream) {
-        return stream.prepareBuffers(ExStream::InputCapacity, ExStream::InputCapacity) &&
+        const size_t capacity = opt.consoleTcp ? 2 * StressMaxFrame : ExStream::InputCapacity;
+        return stream.prepareBuffers(ExStream::InputCapacity, capacity) &&
                stream.linkFramerDirect(this, &Network::frame) &&
                stream.linkDirect(this, &Network::onIo);
     }
@@ -108,9 +142,14 @@ class Network {
     }
 
     bool listen() {
-        if (!prepare(server)) {
-            run.fail("server buffers or callbacks", server.getError());
-            return false;
+        for (auto& peer : peers) {
+            auto& stream = serverStream(peer);
+            if (!prepare(stream)) {
+                run.fail("server buffers or callbacks", stream.getError());
+                return false;
+            }
+            peer.owner = this;
+            peer.replyTimer.init(&run.watch, &peer, &Peer::onReply);
         }
         if (datagram) {
             if (!responder.open(&run.watch, target)) {
@@ -145,15 +184,20 @@ class Network {
 
     uint32 accept(ExServer*, const ExIoEvent* event) {
         if (event->type == ExIoEvent::Failed) run.fail("listener", event->error);
-        // ExServer rejects unclaimed connections. Do not replace a live peer.
-        if (run.done() || incoming.isOpen()) return Ex_Continue;
-        if (!listener.accept(incoming)) {
-            if (listener.getError() != EAGAIN) run.fail("accept", listener.getError());
-        } else {
-            if (!local) (void)incoming.setNoDelay(true);
-            if (!self && requests) ++stats.reconnects;
-            serverBlocked = false;
-            peerSeq = 0;
+        // ExServer closes an unclaimed connection if the pool is full.
+        // accept() adopts the socket into the listener's own watch and IoMux.
+        if (run.done() || atLimit()) return Ex_Continue;
+        for (auto& peer : peers) {
+            if (peer.isOpen()) continue;
+            if (!listener.accept(peer, &run.watch)) {
+                if (listener.getError() != EAGAIN) run.fail("accept", listener.getError());
+                break;
+            }
+            if (!local) (void)peer.setNoDelay(true);
+            if (!self && peer.used) ++stats.reconnects;
+            peer.used = true;
+            peer.resetSession();
+            break;
         }
         return Ex_Continue;
     }
@@ -179,10 +223,15 @@ class Network {
 
     uint32 frame(ExStream* stream, ExIoPacket* packet) {
         if (run.done()) return Ex_Continue;
+        Peer* const peer = peerFor(stream);
+        if (peer && peer->pendingHeader.size) {
+            packet->length = peer->pendingHeader.size;
+            return Ex_Continue;
+        }
         if (packet->available < HeaderSize) {
             // Wait for the framer to see a real incomplete header before
             // sending its tail. Two consecutive writes could be coalesced.
-            if (stream == &server && split == Split::Prefix) {
+            if (peer && split == Split::Prefix) {
                 split = Split::Tail;
                 sendTimer.start(0);
             }
@@ -191,8 +240,16 @@ class Network {
         uint8_t bytes[HeaderSize];
         Header header{};
         const size_t size = stream->peek(bytes, sizeof bytes);
-        if (!decode(bytes, size, header)) {
-            run.fail("invalid frame header");
+        if (!decode(bytes, size, header, run.trafficWindow ? StressMaxPayload : MaxPayload)) {
+            reject(peer, "invalid frame header");
+            return Ex_Continue;
+        }
+        // A 64 KiB body fills the input ring on its own. Consume the header
+        // first and retain it across callbacks until the entire body arrives.
+        if (peer && run.trafficWindow) {
+            peer->pendingHeader = header;
+            packet->skip = HeaderSize;
+            packet->length = header.size;
             return Ex_Continue;
         }
         packet->length = HeaderSize + header.size;
@@ -200,22 +257,18 @@ class Network {
         return Ex_Continue;
     }
 
-    void closePeer() {
-        replyTimer.stop();
-        waiting = 0;
-        serverBlocked = false;
-        server.close();
-    }
-
-    // An unbounded stream server keeps listening when the peer gives up
-    // before a delayed reply. Never send that reply on the next connection.
-    bool recoverPeer(ExStream& stream, int error) {
-        if (self || datagram || opt.count || &stream != &server) return false;
-        if (error && error != ECONNRESET && error != ECONNABORTED &&
-            error != EPIPE && error != ENOTCONN && error != ETIMEDOUT) return false;
-        ++stats.errors;
-        closePeer();
-        return true;
+    // A bad connection must not stop a continuous TCP listener or leave
+    // a delayed reply for the next occupant. Finite tests retain their verdict.
+    void reject(Peer* peer, const char* why, int error = 0) {
+        if (peer && !self && !datagram && !opt.count &&
+            (!local || !error || error == ECONNRESET || error == ECONNABORTED ||
+             error == EPIPE || error == ENOTCONN || error == ETIMEDOUT)) {
+            ++stats.errors;
+            peer->resetSession();
+            peer->close();
+        } else {
+            run.fail(why, error);
+        }
     }
 
     bool write(ExStream& stream, const uint8_t* data, size_t bytes) {
@@ -227,10 +280,10 @@ class Network {
         if (error == ENOBUFS && stream.pending()) {
             ++stats.overflows;
             if (&stream == &client) clientBlocked = true;
-            else serverBlocked = true;
+            else peerFor(&stream)->blocked = true;
             return false; // Drained resumes from the same request or reply.
         }
-        if (!recoverPeer(stream, error)) run.fail("socket write", error);
+        reject(peerFor(&stream), "socket write", error);
         return false;
     }
 
@@ -350,68 +403,96 @@ class Network {
         return !self && opt.count && requests >= opt.count;
     }
 
-    void drainReplies() {
-        while (waiting && !run.done()) {
-            const Pending& p = replies[head];
+    void finishIfDrained() {
+        if (!atLimit()) return;
+        for (auto& peer : peers)
+            if (peer.waiting || serverStream(peer).pending()) return;
+        run.pass();
+    }
+
+    void drainReplies(Peer& peer, bool reuseBody = false) {
+        auto& server = serverStream(peer);
+        while (peer.waiting && !run.done()) {
+            const Pending& p = peer.replies[peer.head];
             const uint64 now = measurementTick();
             if (p.ready > now) {
-                replyTimer.start(remainingMs(p.ready, now));
+                peer.replyTimer.start(remainingMs(p.ready, now));
                 return;
             }
-            uint8_t bytes[MaxFrame];
-            const size_t n = encode(bytes, p.header);
+            const size_t n = HeaderSize + p.header.size;
+            if (opt.consoleTcp && n > server.outputCapacity() - server.pending()) {
+                peer.blocked = true; // Keep only the ticket until Drained.
+                return;
+            }
+            uint8_t* const bytes = frameBytes.data();
+            if (reuseBody) {
+                // The just-verified payload is also the reply's payload.
+                encodeHeader(bytes, p.header);
+                reuseBody = false;
+            } else {
+                encode(bytes, p.header, frameBytes.size() - HeaderSize);
+            }
             if (datagram) responder.setPeer(p.to);
-            if (!write(server, bytes, n)) return;
+            // Keep each immediate TCP write within the stream's flush budget.
+            const size_t prefix = n > ExStream::FlushBytes ? HeaderSize : 0;
+            if (prefix && !write(server, bytes, prefix)) return;
+            if (!write(server, bytes + prefix, n - prefix)) return;
             if (!self) {
                 ++stats.tx;
                 stats.txBytes += n;
             }
-            head = (head + 1) % replies.size();
-            --waiting;
+            peer.head = (peer.head + 1) % peer.replies.size();
+            --peer.waiting;
         }
-        if (atLimit() && !server.pending()) run.pass();
+        finishIfDrained();
     }
 
-    void request(Header h, size_t bytes) {
+    void request(Peer& peer, Header h, size_t bytes) {
         if (atLimit()) return;
+        if (run.expectedSize && h.size != run.expectedSize) {
+            reject(&peer, "unexpected TCP request size");
+            return;
+        }
         if (!datagram) {
-            if (!peerSeq) peerSession = h.session;
-            if (h.session != peerSession || h.seq != peerSeq + 1) {
-                if (h.seq <= peerSeq) ++stats.duplicates;
+            if (!peer.seq) peer.session = h.session;
+            if (h.session != peer.session || h.seq != peer.seq + 1) {
+                if (h.seq <= peer.seq) ++stats.duplicates;
                 else ++stats.gaps;
-                run.fail("invalid stream request sequence");
+                reject(&peer, "invalid stream request sequence");
                 return;
             }
-            peerSeq = h.seq;
+            peer.seq = h.seq;
         }
         ++requests;
         if (!self) {
             ++stats.rx;
             stats.rxBytes += bytes;
         }
-        if (opt.disconnect && peerSeq == opt.disconnect) {
-            closePeer();
-            if (atLimit()) run.pass();
+        if (opt.disconnect && peer.seq == opt.disconnect) {
+            peer.resetSession();
+            peer.close();
+            finishIfDrained();
             return;
         }
         if (!opt.skipEvery || requests % opt.skipEvery) {
-            if (waiting == replies.size()) {
+            if (peer.waiting == peer.replies.size()) {
                 ++stats.overflows;
-                run.fail("reply queue full", ENOBUFS);
+                reject(&peer, "reply queue full", ENOBUFS);
                 return;
             }
             h.kind = Kind::Reply;
-            Pending& p = replies[(head + waiting) % replies.size()];
+            Pending& p = peer.replies[(peer.head + peer.waiting) % peer.replies.size()];
             p.header = h;
             p.ready = measurementTick() + uint64(opt.delay) * 1000U;
             if (datagram) p.to = responder.getSender();
-            ++waiting;
+            ++peer.waiting;
         }
-        if (!serverBlocked && !replyTimer.isActive()) drainReplies();
+        if (!peer.blocked && !peer.replyTimer.isActive())
+            drainReplies(peer, run.trafficWindow && peer.waiting == 1);
     }
 
-    void read(ExStream* stream, size_t size) {
-        const bool reply = stream == &client;
+    void read(ExStream* stream, Peer* peer, size_t size) {
+        const bool reply = !peer;
         if (reply && datagram) {
             const ExSockAddr& from = initiator.getSender();
             if (from.size() != target.size() || std::memcmp(from.data(), target.data(), target.size())) {
@@ -419,19 +500,28 @@ class Network {
                 return;
             }
         }
-        uint8_t bytes[MaxFrame];
+        uint8_t* const bytes = frameBytes.data();
         Header h{};
-        if (size > sizeof bytes || stream->read(bytes, size) != size || !decode(bytes, size, h) ||
-            !verify(bytes, size, h) || h.kind != (reply ? Kind::Reply : Kind::Request)) {
-            run.fail("invalid frame data");
+        if (peer) {
+            h = peer->pendingHeader;
+            peer->pendingHeader = {};
+        }
+        const size_t offset = h.size ? HeaderSize : 0;
+        const size_t length = size + offset;
+        if (size > frameBytes.size() - offset || stream->read(bytes + offset, size) != size ||
+            (!offset && !decode(bytes, size, h)) ||
+            !verify(bytes, length, h, run.trafficWindow ? StressMaxPayload : MaxPayload) ||
+            h.kind != (reply ? Kind::Reply : Kind::Request)) {
+            reject(peer, "invalid frame data");
             return;
         }
-        if (reply) receiveReply(h, size);
-        else request(h, size);
+        if (reply) receiveReply(h, length);
+        else request(*peer, h, length);
     }
 
     uint32 onIo(ExStream* stream, const ExIoEvent* event) {
         if (run.done()) return Ex_Continue;
+        Peer* const peer = peerFor(stream);
         switch (event->type) {
             case ExIoEvent::Opened:
                 if (measurementTick() >= expires) {
@@ -443,27 +533,26 @@ class Network {
                 sendRequests();
                 break;
             case ExIoEvent::Readable:
-                read(stream, event->size);
+                read(stream, peer, event->size);
                 break;
             case ExIoEvent::Drained:
-                if (stream == &server) {
-                    serverBlocked = false;
-                    drainReplies();
+                if (peer) {
+                    peer->blocked = false;
+                    drainReplies(*peer);
                 } else {
                     clientBlocked = false;
                     sendRequests();
                 }
                 break;
             case ExIoEvent::Closed:
-                if (stream == &client || (self && !awaitClose)) run.fail("peer disconnected");
-                else if (stream->available() || waiting) {
-                    if (!recoverPeer(*stream, 0)) run.fail("peer left unfinished frames");
-                } else if (self) nextSession();
-                else if (atLimit()) run.pass();
+                if (!peer || (self && !awaitClose)) run.fail("peer disconnected");
+                else if (stream->available() || peer->pendingHeader.size || peer->waiting)
+                    reject(peer, "peer left unfinished frames");
+                else if (self) nextSession();
+                else finishIfDrained();
                 break;
             default:
-                if (event->type == ExIoEvent::Failed && recoverPeer(*stream, event->error)) break;
-                run.fail("socket I/O", event->error);
+                reject(peer, "socket I/O", event->error);
                 break;
         }
         return Ex_Continue;
@@ -472,7 +561,6 @@ class Network {
     uint32 onTimer(ExTimer* timer, ExCbInfo*) {
         if (!run.done()) {
             if (timer == &deadline) checkDeadline();
-            else if (timer == &replyTimer) drainReplies();
             else if (timer == &reconnectTimer) connect();
             else sendRequests();
         }
@@ -483,8 +571,10 @@ public:
     explicit Network(Run& r)
         : run(r), opt(r.opt), stats(r.stats), self(opt.role == Role::Self),
           datagram(opt.test == "udp"), local(opt.test == "local"),
-          server(datagram ? static_cast<ExStream&>(responder) : incoming),
-          client(datagram ? static_cast<ExStream&>(initiator) : outgoing) {}
+          client(datagram ? static_cast<ExStream&>(initiator) : outgoing),
+          frameBytes(opt.consoleTcp ? StressMaxFrame : MaxFrame),
+          peers(opt.role == Role::Client ? 0 :
+                opt.role == Role::Server && opt.test == "tcp" ? WatchNet::MaxTcpPeers : 1) {}
 
     void execute() {
 #ifdef WIN32
@@ -498,7 +588,7 @@ public:
             return;
         }
         if (!address()) return;
-        for (auto* timer : {&sendTimer, &deadline, &replyTimer, &reconnectTimer})
+        for (auto* timer : {&sendTimer, &deadline, &reconnectTimer})
             timer->init(&run.watch, this, &Network::onTimer);
         if (opt.role != Role::Client && !listen()) return;
         if (opt.role != Role::Server) {

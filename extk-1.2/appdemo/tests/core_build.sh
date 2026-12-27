@@ -30,11 +30,11 @@ for file in out/rel/libec2_linux_*.a out/rel/libex2/target-core_linux_*/*-count;
 done
 
 # Only the consumers of the public umbrella header need to be rebuilt.
-touch libex2/excore.h
+touch libex2/ec2.h
 build
 for name in core_runtime stream_fixed stream_storage; do
     for file in out/rel/libex2/target-core_linux_*/"$name-count"; do
-        [[ $file -nt libex2/excore.h ]] || { echo "Stale $name after excore.h changed" >&2; exit 1; }
+        [[ $file -nt libex2/ec2.h ]] || { echo "Stale $name after ec2.h changed" >&2; exit 1; }
     done
 done
 

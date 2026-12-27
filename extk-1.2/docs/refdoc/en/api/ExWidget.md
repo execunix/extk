@@ -27,7 +27,7 @@ Set the widget's name, parent, and initial bounds.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 uint32 init(ExWidget* parent, const char* name = nullptr, const ExRect* area = nullptr);
 ```
@@ -54,7 +54,7 @@ The current implementation returns `0`.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -67,7 +67,7 @@ Allocate a widget and append it to the parent’s child list.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static ExWidget* create(ExWidget* parent, const char* name = nullptr, const ExRect* area = nullptr);
 ```
@@ -90,11 +90,11 @@ Calling `destroy()` on the widget or an ancestor schedules the widget for deleti
 
 **Returns**
 
-A pointer to the new widget, or `nullptr` if object allocation fails.
+A pointer to the new widget, or `nullptr` if allocation fails.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -107,7 +107,7 @@ Find the immediate parent.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExWidget* getParent() const noexcept;
 ```
@@ -126,7 +126,7 @@ The parent widget, or `nullptr` if the widget has no parent.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -139,7 +139,7 @@ Find the window that contains the widget.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExWindow* getWindow() const;
 ```
@@ -158,7 +158,7 @@ A pointer to the containing window, or `nullptr` if the tree has no window.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -171,7 +171,7 @@ Find the backmost direct child.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExWidget* getChildHead() noexcept;
 
@@ -192,7 +192,7 @@ A pointer to the first child, or `nullptr` if there are no children.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -205,7 +205,7 @@ Find the frontmost direct child.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExWidget* getChildTail() noexcept;
 
@@ -226,7 +226,7 @@ A pointer to the last child, or `nullptr` if there are no children.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -239,7 +239,7 @@ Find the sibling immediately behind this widget.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExWidget* getBroPrev() noexcept;
 
@@ -260,7 +260,7 @@ A pointer to the sibling immediately behind, or `nullptr` if this widget has no 
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -273,7 +273,7 @@ Find the sibling immediately in front of this widget.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExWidget* getBroNext() noexcept;
 
@@ -294,7 +294,7 @@ A pointer to the sibling immediately in front, or `nullptr` if this widget has n
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -307,7 +307,7 @@ Attach a child at the back of the sibling order.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void attachHead(ExWidget* child);
 ```
@@ -330,7 +330,7 @@ No return value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -343,7 +343,7 @@ Attach a child at the front of the sibling order.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void attachTail(ExWidget* child);
 ```
@@ -366,7 +366,7 @@ No return value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -379,7 +379,7 @@ Detach this widget from its parent while keeping its subtree intact.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void detachParent();
 ```
@@ -400,7 +400,7 @@ No return value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -413,7 +413,7 @@ Separate this widget and every descendant into individual widgets.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void detachAll();
 ```
@@ -432,7 +432,7 @@ No return value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -445,7 +445,7 @@ Move this subtree to the front of its siblings.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void toFront();
 ```
@@ -464,7 +464,7 @@ No return value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -477,7 +477,7 @@ Move this subtree to the back of its siblings.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void toBack();
 ```
@@ -496,7 +496,7 @@ No return value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -509,7 +509,7 @@ Find the next widget in depth-first order.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExWidget* next() noexcept;
 ```
@@ -528,7 +528,7 @@ The next widget, or `nullptr` at the end of the tree.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -541,7 +541,7 @@ Find the preceding widget in depth-first order.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExWidget* prev() noexcept;
 ```
@@ -560,7 +560,7 @@ The preceding widget, or `nullptr` at the root.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -573,7 +573,7 @@ Find the last widget in a depth-first traversal of the subtree.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExWidget* last() noexcept;
 ```
@@ -592,7 +592,7 @@ The last descendant, or this widget if it has no children.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -605,14 +605,14 @@ Find the next widget in depth-first order relative to a supplied widget.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static ExWidget* seekNext(ExWidget* seek) noexcept;
 ```
 
 **Arguments**
 
-- `seek` — Starting widget. Supply a non-null pointer.
+- `seek` — Widget where the search starts. Do not pass `nullptr`.
 
 **Library**
 
@@ -620,7 +620,7 @@ static ExWidget* seekNext(ExWidget* seek) noexcept;
 
 **Description**
 
-Equivalent to `seek->next()`. The caller’s pointer remains unchanged.
+Equivalent to `seek->next()`. The caller’s `seek` pointer remains unchanged.
 
 **Returns**
 
@@ -628,7 +628,7 @@ The next widget, or `nullptr` at the end of the tree.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -641,14 +641,14 @@ Find the preceding widget in depth-first order relative to a supplied widget.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static ExWidget* seekPrev(ExWidget* seek) noexcept;
 ```
 
 **Arguments**
 
-- `seek` — Starting widget. Supply a non-null pointer.
+- `seek` — Widget where the search starts. Do not pass `nullptr`.
 
 **Library**
 
@@ -656,7 +656,7 @@ static ExWidget* seekPrev(ExWidget* seek) noexcept;
 
 **Description**
 
-Equivalent to `seek->prev()`. The caller’s pointer remains unchanged.
+Equivalent to `seek->prev()`. The caller’s `seek` pointer remains unchanged.
 
 **Returns**
 
@@ -664,7 +664,7 @@ The preceding widget, or `nullptr` at the root.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -677,14 +677,14 @@ Find the last widget in a depth-first traversal of the subtree relative to a sup
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static ExWidget* seekLast(ExWidget* seek) noexcept;
 ```
 
 **Arguments**
 
-- `seek` — Starting widget. Supply a non-null pointer.
+- `seek` — Widget where the search starts. Do not pass `nullptr`.
 
 **Library**
 
@@ -692,7 +692,7 @@ static ExWidget* seekLast(ExWidget* seek) noexcept;
 
 **Description**
 
-Equivalent to `seek->last()`. The caller’s pointer remains unchanged.
+Equivalent to `seek->last()`. The caller’s `seek` pointer remains unchanged.
 
 **Returns**
 
@@ -700,7 +700,7 @@ The last descendant, or `seek` if it has no children.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -713,7 +713,7 @@ Visit siblings from back to front, calling a function on entry and exit.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static ExWidget* enumBackToFront(ExWidget* begin, ExWidget* end,
                                   const ExCallback& cb, ExCbInfo* cbinfo);
@@ -742,7 +742,7 @@ The widget where traversal stopped, or the final widget on normal completion (us
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -755,7 +755,7 @@ Visit siblings from front to back, calling a function on entry and exit.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static ExWidget* enumFrontToBack(ExWidget* begin, ExWidget* end,
                                   const ExCallback& cb, ExCbInfo* cbinfo);
@@ -782,7 +782,7 @@ The widget where traversal stopped, or the final widget on normal completion (us
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -795,7 +795,7 @@ Apply bounds relative to the parent and invoke the layout callback.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 uint32 layout(ExRect& ar);
 ```
@@ -820,7 +820,7 @@ The current implementation returns `0`.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -833,7 +833,7 @@ Change the position and size relative to the parent.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void setArea(const ExRect& area);
 ```
@@ -856,7 +856,7 @@ No return value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -869,7 +869,7 @@ Change the top-left position relative to the parent.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void setPos(const ExPoint& pos);
 ```
@@ -892,7 +892,7 @@ No return value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -905,7 +905,7 @@ Change the width and height.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void setSize(const ExSize& size);
 ```
@@ -928,7 +928,7 @@ No return value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -941,7 +941,7 @@ Get the widget's bounds as left, top, right, and bottom edges.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExBox& getBox(ExBox& bx) const;
 
@@ -960,7 +960,7 @@ ExBox getBox() const;
 
 Computes the current position as in `getRect()` and converts the rectangle to `(l, t, r, b)` with exclusive right and bottom edges. The coordinates reflect a move immediately.
 
-Place a panel at `(10, 20)` in a window and an 80 × 30 button at `(3, 4)` inside that panel. The button’s offset is added once. Its `getRect()` is `(13, 24, 80, 30)` and its `getBox()` is `(13, 24, 93, 54)`. Try moving the parent in the [widget tree tutorial (Korean)](../../../extk.api/intro/appdemo2-04.md).
+Place a panel at `(10, 20)` in a window and an 80 × 30 button at `(3, 4)` inside that panel. The button’s offset is added once. Its `getRect()` is `(13, 24, 80, 30)` and its `getBox()` is `(13, 24, 93, 54)`. Try moving the parent in the [widget tree tutorial](../../../extk.api/intro/en/appdemo2-04.md).
 
 **Returns**
 
@@ -968,7 +968,7 @@ A reference to the output object if supplied, otherwise an `ExBox` value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -981,7 +981,7 @@ Get the widget's top-left position, width, and height.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExRect& getRect(ExRect& rc) const;
 
@@ -1008,7 +1008,7 @@ A reference to the output object if supplied, otherwise an `ExRect` value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -1021,7 +1021,7 @@ Get the drawing position and size.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExRect& calcRect(ExRect& rc) const noexcept;
 
@@ -1046,7 +1046,7 @@ A reference to `rc` if provided, otherwise an `ExRect` value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -1059,7 +1059,7 @@ Get the four edges of the drawing rectangle.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExBox& calcBox(ExBox& bx) const noexcept;
 
@@ -1084,7 +1084,7 @@ A reference to `bx` if provided, otherwise an `ExBox` value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -1097,7 +1097,7 @@ Draw a widget and its visible children on a temporary canvas.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void dumpImage(ExCanvas* canvas);
 ```
@@ -1133,7 +1133,7 @@ Request a redraw of the entire widget or a specified region.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 uint32 damage();
 
@@ -1162,7 +1162,7 @@ The no-argument overload returns `uint32(-1)` if the widget's own visibility fla
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -1175,7 +1175,7 @@ Declare whether the widget paints its entire area opaquely.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void setOpaque(bool set);
 ```
@@ -1198,7 +1198,7 @@ No return value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -1211,7 +1211,7 @@ Declare the part of a widget that is always painted opaquely.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void setOpaqueRegion(const ExRegion& op);
 ```
@@ -1234,7 +1234,7 @@ No return value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -1247,7 +1247,7 @@ Change only the selected widget flags.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 uint32 setFlags(uint32 masks, uint32 value = Ex_BitTrue) noexcept;
 ```
@@ -1279,7 +1279,7 @@ The complete set of flags after the change.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -1292,7 +1292,7 @@ Read selected state bits.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 uint32 getFlags(uint32 masks) const noexcept;
 ```
@@ -1317,7 +1317,7 @@ The bitwise AND of the flags and `masks`.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -1330,7 +1330,7 @@ Set margins on the four sides of the default hit area.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void setSelect(const ExBox& box) noexcept;
 ```
@@ -1353,7 +1353,7 @@ No return value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -1366,7 +1366,7 @@ Test a point against one widget’s hit area.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 virtual bool isSelectable(const ExPoint& pt);
 ```
@@ -1389,7 +1389,7 @@ The default implementation calls `isSelectContainPoint(pt)`. It applies the `set
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -1402,7 +1402,7 @@ Find the frontmost widget at a point.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExWidget* getPointOwner(const ExPoint& pt);
 ```
@@ -1425,7 +1425,7 @@ The first match, or `nullptr` if none was found.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -1438,7 +1438,7 @@ Find the frontmost input target at the pointer position.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExWidget* getSelectable(const ExPoint& pt);
 ```
@@ -1463,7 +1463,7 @@ The selectable widget, or `nullptr` if there is no candidate or the frontmost ca
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -1476,7 +1476,7 @@ Notify visible widgets that realization is complete.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 virtual uint32 realize();
 ```
@@ -1497,7 +1497,7 @@ Returns `1` without visiting descendants if this widget is already realized, or 
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -1510,7 +1510,7 @@ Unrealize descendants before their parent.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 virtual uint32 unrealize();
 ```
@@ -1531,7 +1531,7 @@ Returns `1` without traversal if this widget is already unrealized, or `0` after
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -1544,7 +1544,7 @@ Change the widget's own visibility flag and request a display update.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 virtual void setVisible(bool show);
 ```
@@ -1563,11 +1563,11 @@ If the flag already has the requested value, the call has no effect. Hiding the 
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -1580,7 +1580,7 @@ Check the widget's visibility, taking its ancestors into account.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool isVisible() const;
 ```
@@ -1599,7 +1599,7 @@ Returns `true` if all widgets up to and including the window have their visibili
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -1612,7 +1612,7 @@ Read the widget's own visibility flag.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool isFlagVisible() const noexcept;
 ```
@@ -1631,7 +1631,7 @@ Returns `true` if `Ex_Visible` is set or `false` if it is clear.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -1644,7 +1644,7 @@ Detach the widget and its descendants from the tree and send destruction notific
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 virtual uint32 destroy();
 ```
@@ -1667,7 +1667,7 @@ The default implementation returns `0` after completing destruction or `1` if `E
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -1680,7 +1680,7 @@ Get a token that tracks the widget's current lifetime.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExWeakLife lifetime() const;
 ```
@@ -1699,7 +1699,7 @@ An `ExWeakLife` for the current lifetime. Before initialization or while `Ex_Des
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -1712,7 +1712,7 @@ Register an event listener that is unlinked automatically when the receiver's li
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 template <typename A, typename W, typename C>
 ExLink link(A* receiver, uint32(A::*method)(W*, C*), uint32 type, uint8 prio = 5U);
@@ -1745,7 +1745,7 @@ An `ExLink` for the registered listener. The handle is empty if the sender is ma
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -1758,7 +1758,7 @@ Register a function or member function as a listener for a specified event.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool addListener(ExCallback& cb, uint32 type, uint8 prio = 5U) noexcept;
 [[nodiscard]] ExCallbackHandle tryAddListenerCopy(ExCallbackPoolBase& pool, const ExCallback& src,
@@ -1801,7 +1801,7 @@ The `ExCallback&` overload returns `true` on success and `false` if the callback
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -1814,7 +1814,7 @@ Remove the first listener matching the event type and priority.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void removeListener(const uint32 type, const uint8 prio = 5U);
 ```
@@ -1836,11 +1836,11 @@ Function and data pointers are ignored. Reserve a distinct priority to avoid rem
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -1853,7 +1853,7 @@ Invoke listeners of the specified type synchronously in priority order.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 uint32 invokeListener(const uint32 type);
 
@@ -1875,7 +1875,7 @@ The `type` argument selects the [listener bucket](ExCallback.md#exlistenerlist) 
 
 Runs on the GUI thread with this widget as the sender. Smaller priority values run first. Within a priority, the newest registration runs first. `Ex_Continue` advances to the next listener. `Ex_Remove` removes the current listener and continues. `Ex_Break` stops traversal. `Ex_End` removes the current listener and stops traversal. `Ex_Halt` stops traversal and sets the termination status on the dispatching `ExWatch`, if present.
 
-Use a unique event value starting at `Ex_CbUser` for application events. The automatically created `ExCbInfo` has a null `exmsg`. Earlier listeners’ return codes are not accumulated.
+Use a unique event value starting at `Ex_CbUser` for application events. If you omit the argument, the automatically created `ExCbInfo` has `exmsg` set to `nullptr`. Earlier listeners’ return codes are not accumulated.
 
 **Returns**
 
@@ -1883,7 +1883,7 @@ Returns `Ex_Continue` if no listener ran. Otherwise, the result combines the las
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -1896,7 +1896,7 @@ Widgets and display. Call from the GUI thread.
 Lay out a field inside a panel and toggle the field's visibility while its parent is hidden. `layout()` takes a position relative to the parent. `getBox()` reports coordinates relative to the window.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <algorithm>
 #include <cstdio>
 
@@ -1935,7 +1935,7 @@ While the panel is hidden, enabling the field's own visibility gives `flag=1 vis
 Place `popup`, a direct child of the window, just below a button. `switchPage()` keeps the old page’s descendants attached to it. Retain that page so you can reattach or destroy it.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void switchPage(ExWidget& frame, ExWidget*& current, ExWidget& page) {
     if (current == &page) return;
@@ -1957,7 +1957,7 @@ void showBelow(ExWidget& popup, const ExWidget& button) {
 `countWidgets()` includes the root and hidden widgets. Start `findVisible()` at the tree root to skip hidden branches. If an ID occurs more than once, the first match wins, with frontmost siblings visited first. The match is stored separately from the return value of `enumFrontToBack()`.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 int32 countWidgets(ExWidget& root) {
     int32 count = 0;
@@ -1994,7 +1994,7 @@ ExWidget* findVisible(ExWidget& root, int32 id) {
 Give each direct child a 40-pixel row. Call `installColumn()` once. To remove the listener, call `panel.removeListener(Ex_CbLayout, columnPriority)`. Reserve priority 20 for this listener.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 constexpr uint8 columnPriority = 20U;
 
@@ -2021,7 +2021,7 @@ void installColumn(ExWidget& panel) {
 `makeButton()` creates a button whose color changes while pressed. The drawing callback fills the entire widget, so the button declares full opaque coverage. After rendering, its hit area extends eight pixels beyond each edge. Where targets overlap, the frontmost candidate is tested first.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void drawButton(void*, ExCanvas* canvas, const ExWgtRes* w, const ExRegion* damage) {
     ExCairo cr(canvas, damage);
@@ -2045,7 +2045,7 @@ ExWidget* makeButton(ExWidget& parent, const ExRect& bounds) {
 Recompute the fully filled center strip of a rounded panel after each layout. `redrawTail()` requests an update at the right edge of a rendered graph, limiting the strip to the graph width.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <algorithm>
 
 void updateCoverage(ExWidget& panel, int32 radius) {
@@ -2071,7 +2071,7 @@ void redrawTail(ExWidget& graph, int32 width) {
 Initialize a `Counter` and call `counter.listen(button)`. Intermediate press and release notifications are ignored. Each completed activation increments the value once. A `valueChanged` listener can read `info->data` as a `const int32*` during the call. Calling `counter.destroy()` unlinks the listener.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <limits>
 
 constexpr uint32 valueChanged = Ex_CbUser + 1U;

@@ -39,6 +39,7 @@ APPS = {
     "appcore": "appcore.svg",
     "appdemo": "appdemo-panels.png",
     "appdemo2": "appdemo2-list.png",
+    "appcai": "appcai.svg",
     "apptetris": "apptetris-seed7.png",
     "extkbldr": "extkbldr-editor.png",
 }
@@ -112,17 +113,17 @@ def parse(path):
 
 
 @cache
-def intro_posts():
+def intro_posts(intro):
     """Use the board column, independently of reading order and blog publication."""
     posts = {}
-    for row in (INTRO / "README.md").read_text(encoding="utf-8").splitlines():
+    for row in (intro / "README.md").read_text(encoding="utf-8").splitlines():
         if not re.match(r"\| \d{2} \|", row):
             continue
         _, article, board, _ = row.strip("|").split("|")
         source = re.search(r"\]\(([\w-]+\.md)\)", article)
         if not source:
             raise ValueError(f"Missing intro article in {row}")
-        if board.strip() == "게시 전":
+        if board.strip() in {"게시 전", "Unpublished"}:
             continue
         name = source[1]
         link = re.search(r"\]\((https://api\.execunix\.net/board/[^)]+)\)", board)
@@ -130,8 +131,9 @@ def intro_posts():
             raise ValueError(f"Check board link in {row}")
         # The two reference lists contain only links to the manuals.
         if name not in ("ref-api.md", "ref-app.md"):
-            lines = (INTRO / name).read_text(encoding="utf-8").splitlines()
-            if len(lines) < 3 or f"]({link[1]})" not in lines[2]:
+            lines = (intro / name).read_text(encoding="utf-8").splitlines()
+            navigation = next((line for line in lines if "](README.md) · " in line), "")
+            if f"]({link[1]})" not in navigation:
                 raise ValueError(f"Board link differs from the intro index in {name}")
         posts[name] = link[1]
     return posts
@@ -154,11 +156,11 @@ def resolve_link(page, href, pages, revision):
         link = os.path.relpath(target.path, page.path.parent) if url.path else ""
     elif dest.suffix in (".svg", ".png") and dest.is_relative_to(page.source.parent / "img"):
         link = dest.relative_to(page.source.parent).as_posix()
-    elif dest.parent == INTRO and not anchor and dest.name in intro_posts():
-        link = intro_posts()[dest.name]
+    elif dest.parent in (INTRO, INTRO / "en") and not anchor and dest.name in intro_posts(dest.parent):
+        link = intro_posts(dest.parent)[dest.name]
     else:
         kind = "tree" if dest.is_dir() else "blob"
-        ref = "main" if dest.parent == INTRO else revision
+        ref = "main" if dest.parent in (INTRO, INTRO / "en") else revision
         link = f"{GITHUB}/{kind}/{ref}/" + quote(dest.relative_to(REPO).as_posix())
     return link.replace(os.sep, "/") + ("#" + anchor if anchor else "")
 
@@ -336,7 +338,7 @@ def package(target):
         for path in sorted(target.rglob('*')):
             if path.is_file():
                 bundle.write(path, path.relative_to(target.parent))
-        for name in ('README.md', 'theme/refdoc-links.patch'):
+        for name in ('README.md', 'README.en.md', 'theme/refdoc-links.patch'):
             bundle.write(HERE/name, name)
     print(archive)
 

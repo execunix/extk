@@ -4,7 +4,7 @@
 
 ## Overview
 
-The same opening piece can earn different scores depending on when you press `Space`. Capture the screen before the first gravity step. Comparing the piece, its landing outline, and `NEXT` separates the random sequence from input timing.
+The same opening piece can earn different scores depending on when you press `Space`. Capture the screen before the first automatic drop. Compare the piece, its landing outline, and `NEXT` to distinguish the effects of the random sequence and input timing.
 
 **Key points**
 
@@ -54,7 +54,7 @@ Pressing `R` draws the next two piece numbers from the existing generator. Relau
 
 ## Wrapping up
 
-With the same executable, fonts, and seed, you can compare two PNG files to check the first frame without an X server. To reproduce the piece sequence, relaunch the app with that seed. Pressing `R` continues the existing random sequence.
+Compare two PNG files generated with the same executable, fonts, and seed to check the first frame without an X server. Pressing `R` continues the current random sequence. To reproduce the original piece sequence, relaunch the app with the same seed.
 
 The next article covers the keyboard and button input paths. Thank you for reading.
 

@@ -15,7 +15,7 @@ Specify the callback to run when the group selection changes.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 std::function<void(int32 id, bool checked)> changed;
 ```
@@ -35,7 +35,7 @@ If `setCheckedId()` changes one or more buttons, it calls the registered callbac
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
@@ -52,7 +52,7 @@ Register a button with the group and let activation control its selection.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 bool addButton(EtButton* button, int32 id);
 ```
@@ -72,11 +72,11 @@ A button can belong to only one group in either selection mode. If a single-sele
 
 **Returns**
 
-`true` on successful registration. Returns `false` if the button is `nullptr`, has been destroyed, or already belongs to a group, or if the ID is negative or already in use in the group.
+Returns `true` on successful registration. Returns `false` if the button is `nullptr`, has been destroyed, or already belongs to any group. A negative ID or an ID already in use in this group also causes the call to return `false`.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -89,7 +89,7 @@ Switch between single and multiple selection.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void setExclusive(bool enabled);
 ```
@@ -108,11 +108,11 @@ Enabling single selection keeps only the first selected button in registration o
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -125,7 +125,7 @@ Select or deselect a button by group ID.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 bool setCheckedId(int32 id, bool checked = true);
 ```
@@ -149,7 +149,7 @@ In single-selection mode, `true` also deselects the other buttons. Passing `fals
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -162,7 +162,7 @@ Find the group ID of the first selected button in registration order.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 int32 checkedId() const noexcept;
 ```
@@ -181,7 +181,7 @@ The selected button's group ID, or `-1` if no valid button is selected.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -194,7 +194,7 @@ Check a button's selection state by group ID.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 bool isChecked(int32 id) const noexcept;
 ```
@@ -217,7 +217,7 @@ Checks `Ex_Set` if the button is alive and its link to the group remains valid. 
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -230,7 +230,7 @@ Widgets and display. Call from the GUI thread.
 Create a temperature unit selector. Start with two unselected buttons that do not belong to any group.
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 #include <cstdio>
 
 // Pass two initialized buttons and an empty group. Keep the group alive while selection is needed.

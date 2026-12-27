@@ -1,0 +1,61 @@
+<svg xml:lang="en" xmlns="http://www.w3.org/2000/svg" width="920" height="429" viewBox="0 0 920 429" role="img" aria-labelledby="title desc" lang="en">
+  <title id="title">Three clips for a 20 × 15 panel</title>
+  <desc id="desc">Direct drawing excludes the child and overlay, leaving 164 pixels. The private canvas background excludes only the child, leaving 264. The parent composite includes the child and excludes the overlay, leaving 200.</desc>
+  <defs>
+    <style>
+      text{font-family:"Noto Sans CJK KR","Malgun Gothic",sans-serif;fill:#152f45;font-size:15px}
+      .title{font-size:22px;font-weight:700}.head{font-weight:700;font-size:17px}
+      .code{font-family:"DejaVu Sans Mono",monospace;font-size:14px;fill:#476075}
+      .math{font-size:18px;font-weight:700;fill:#005b4a}.note{font-size:14px;fill:#38546b}
+      .frame{fill:#fff;stroke:#cbdce6}.size{font-size:14px;font-weight:700;fill:#223c53}
+    </style>
+    <pattern id="omit" width="8" height="8" patternUnits="userSpaceOnUse">
+      <rect width="8" height="8" fill="#e2eaf0"/>
+      <path d="M-2 2 2 -2M0 8 8 0M6 10 10 6" stroke="#c0d0dc" stroke-width="1.5"/>
+    </pattern>
+    <pattern id="grid" width="12" height="12" patternUnits="userSpaceOnUse">
+      <path d="M12 0H0V12" fill="none" stroke="#fff" stroke-opacity=".46" stroke-width="1"/>
+    </pattern>
+    <g id="surface">
+      <rect width="240" height="180" fill="#188269"/>
+      <rect width="240" height="180" fill="url(#grid)"/>
+    </g>
+    <g id="child">
+      <rect x="24" y="24" width="72" height="72" fill="url(#omit)"/>
+      <text x="60" y="65" text-anchor="middle" class="size">6 × 6</text>
+    </g>
+    <g id="cover">
+      <rect x="120" y="60" width="120" height="120" fill="url(#omit)"/>
+      <text x="180" y="125" text-anchor="middle" class="size">10 × 10</text>
+    </g>
+  </defs>
+  <rect width="920" height="429" rx="18" fill="#f1f6fa"/>
+  <text x="26" y="39" class="title">Which pixels each clip includes</text>
+  <rect x="501" y="24" width="16" height="16" rx="3" fill="#188269"/><text x="525" y="38" class="note">Background</text>
+  <rect x="624" y="24" width="16" height="16" rx="3" fill="#4874e2"/><text x="648" y="38" class="note">Include child</text>
+  <rect x="754" y="24" width="16" height="16" rx="3" fill="url(#omit)"/><text x="778" y="38" class="note">Clipped out</text>
+  <g text-anchor="middle">
+    <rect x="20" y="65" width="284" height="341" rx="13" class="frame"/>
+    <rect x="318" y="65" width="284" height="341" rx="13" class="frame"/>
+    <rect x="616" y="65" width="284" height="341" rx="13" class="frame"/>
+    <text x="162" y="96" class="head">Background on ExWindow</text>
+    <text x="460" y="96" class="head">Private canvas background</text>
+    <text x="758" y="96" class="head">Panel for ExWindow</text>
+    <text x="162" y="121" class="code">pane.visualRgn</text>
+    <text x="460" y="121" class="code">pane.visualRgn</text>
+    <text x="758" y="121" class="code">pane.canvas-&gt;copyRgn</text>
+    <g transform="translate(42 142)"><use href="#surface"/><use href="#child"/><use href="#cover"/></g>
+    <g transform="translate(340 142)"><use href="#surface"/><use href="#child"/></g>
+    <g transform="translate(638 142)">
+      <use href="#surface"/><use href="#cover"/>
+      <rect x="24" y="24" width="72" height="72" fill="#4874e2"/>
+      <text x="60" y="65" style="fill:#fff;font-size:14px;font-weight:700">6 × 6</text>
+    </g>
+    <text x="162" y="356" class="math">300 − 36 − 100 = 164</text>
+    <text x="460" y="356" class="math">300 − 36 = 264</text>
+    <text x="758" y="356" class="math">300 − 100 = 200</text>
+    <text x="162" y="384" class="note">Exclude child and front overlay.</text>
+    <text x="460" y="384" class="note">Exclude only the panel’s child.</text>
+    <text x="758" y="384" class="note">Include pixels drawn by the child.</text>
+  </g>
+</svg>

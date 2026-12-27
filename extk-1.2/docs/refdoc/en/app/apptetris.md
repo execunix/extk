@@ -2,7 +2,7 @@
 
 [App index](README.md) · [API index](../api/README.md) · [Examples](#examples) · [Implementation walkthrough](#implementation-walkthrough) · [한국어](../../ko/app/apptetris.md)
 
-Move falling pieces to complete rows on X11 or Windows, or save the initial screen as a PNG without opening a window.
+On X11 or Windows, move the falling pieces to fill rows. You can also save the opening screen as a PNG without opening a window.
 
 ## Implementation walkthrough
 
@@ -58,7 +58,7 @@ Give the game window keyboard focus before using these controls.
 | `↓` | Move the piece down one cell. If it cannot move farther down, lock it in place. |
 | `Space` | Drop the piece immediately to the outline and lock it in place. Each cell dropped earns 2 points. |
 | `P` | Pause or resume play. In the `PAUSED` state, the game ignores movement, rotation, and drop commands. |
-| `R` | Clear the board, reset the score and line count, and restart at level 1. This takes effect without confirmation even during play. |
+| `R` | Clear the board, reset the score and line count, and restart at level 1. The game restarts without asking for confirmation, even during play. |
 | Left mouse button | Select **Pause**, **Resume**, or **Restart**. The pause button is disabled when the game ends. |
 | `Tab`, `Shift+Tab`, `Enter` | Move between enabled buttons and activate the selected one. `Space` drops the piece even when a button has focus. |
 | `Esc` | Exit the game. You can also close the window with the window manager. |
@@ -79,7 +79,7 @@ The build requires a C++17 compiler, Cairo, FreeType, and other libraries. The L
 
 | Path | Purpose |
 | --- | --- |
-| [`apptetris/README.md` (Korean)](../../../../apptetris/README.md) | Describes the build and basic controls. |
+| [`apptetris/README.md`](../../../../apptetris/README.en.md) | Describes the build and basic controls. |
 | [`apptetris/src/main.cpp`](../../../../apptetris/src/main.cpp) | Parses command-line arguments. On X11 and Windows, [`EtHost::runGui()`](../api/EtHost.md#rungui) opens the window on the GUI thread. With `--snapshot`, the main thread writes the PNG. |
 | [VS2022 project](../../../../build-vs2022/apptetris/apptetris.vcxproj) · [VS2026 project](../../../../build-vs2026/apptetris/apptetris.vcxproj) | Build `apptetris.exe` for x64. |
 | [`apptetris/src/gameview.cpp`](../../../../apptetris/src/gameview.cpp) | Lays out the score, progress bar, and buttons as child widgets of [EtScreen](../../../../libextk/etwidget.h). Calls [ExTimer::initBound()](../api/ExTimer.md#initbound) to bind the timer to the screen's lifetime and [damage()](../api/ExWidget.md#damage) to mark areas for repainting. |
@@ -155,7 +155,7 @@ make -C apptetris CONF_X11=y test-ui
 make -C apptetris CONF_X11=n test-ui
 ```
 
-The `test` target builds only the game model and requires no GUI libraries. The `test-ui` target runs in a [headless `ExWindow` (Korean)](../../../../libextk/README.md#디스플레이-없이-png-저장).
+The `test` target builds only the game model and requires no GUI libraries. The `test-ui` target runs in a [headless `ExWindow`](../../../../libextk/README.en.md#saving-a-png-without-a-display).
 
 ## Classification
 

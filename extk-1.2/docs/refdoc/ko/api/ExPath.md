@@ -2,7 +2,7 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExPath.md)
 
-경로를 분리하고 결합하며 실행 파일과 현재 작업 디렉터리의 경로를 조회합니다.
+경로를 분리하거나 결합합니다. 실행 파일의 경로와 현재 작업 디렉터리도 조회할 수 있습니다.
 
 [libex2/extools.h](../../../../libex2/extools.h) · [libex2/extools.cpp](../../../../libex2/extools.cpp)
 
@@ -13,7 +13,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 namespace ExPath {
 constexpr bool isSeparator(char ch) noexcept;
@@ -54,7 +54,7 @@ const char* joinSeparator(std::string_view dir) noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 namespace ExPath {
 std::string_view dirName(std::string_view path) noexcept;
@@ -93,7 +93,7 @@ std::string_view extension(std::string_view path) noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 namespace ExPath {
 bool join(char* dst, size_t capacity, std::string_view dir, std::string_view file) noexcept;
@@ -130,7 +130,7 @@ std::string join(std::string_view dir, std::string_view file);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 namespace ExPath {
 bool executablePath(std::string& result);
@@ -165,7 +165,7 @@ bool currentDirectory(std::string& result);
 ## Examples
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 int main()

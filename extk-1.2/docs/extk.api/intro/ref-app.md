@@ -1,5 +1,7 @@
 # [EXTK 1.2] APP 예제
 
+[English](en/ref-app.md)
+
 - [APP 예제](../../refdoc/ko/app/README.md) [[EN]](../../refdoc/en/app/README.md)
 - [appcore](../../refdoc/ko/app/appcore.md) [[EN]](../../refdoc/en/app/appcore.md)
   - [appcore 01 · TCP 요청 한 건의 왕복](../../refdoc/ko/app/appcore-01.md) [[EN]](../../refdoc/en/app/appcore-01.md)
@@ -17,6 +19,8 @@
   - [appdemo2 04 · 로봇 애니메이션과 프레임 교체](../../refdoc/ko/app/appdemo2-04.md) [[EN]](../../refdoc/en/app/appdemo2-04.md)
   - [appdemo2 05 · 한글 이름 편집과 저장 충돌](../../refdoc/ko/app/appdemo2-05.md) [[EN]](../../refdoc/en/app/appdemo2-05.md)
   - [appdemo2 06 · 입력 녹화와 재생 검증](../../refdoc/ko/app/appdemo2-06.md) [[EN]](../../refdoc/en/app/appdemo2-06.md)
+- [appcai](../../refdoc/ko/app/appcai.md) [[EN]](../../refdoc/en/app/appcai.md)
+  - [appcai 01 · 격자 배치와 오디오 채널 선택](../../refdoc/ko/app/appcai-01.md) [[EN]](../../refdoc/en/app/appcai-01.md)
 - [apptetris](../../refdoc/ko/app/apptetris.md) [[EN]](../../refdoc/en/app/apptetris.md)
   - [apptetris 01 · 시드로 첫 화면 재현하기](../../refdoc/ko/app/apptetris-01.md) [[EN]](../../refdoc/en/app/apptetris-01.md)
   - [apptetris 02 · 키보드와 버튼의 입력 경로](../../refdoc/ko/app/apptetris-02.md) [[EN]](../../refdoc/en/app/apptetris-02.md)

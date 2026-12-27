@@ -68,10 +68,13 @@ LIBS += -lpthread -lm
 ifeq ($(LINK_LIBEX2_AR), y)
 TARGET := $(OBJDIR)_a.bin
 LIBS += $(RENDER_LIBS)
-ALIBS += $(OUTDIR)/libex2$(CONF)$(MACH)$(RENDER_SUFFIX).a
+EX2_TARGET := target-ar
+EX2_FILE := $(OUTDIR)/libex2$(CONF)$(MACH)$(RENDER_SUFFIX).a
+ALIBS += $(EX2_FILE)
 else
 TARGET := $(OBJDIR).bin
-SHARED_LIBS := $(OUTDIR)/libex2$(CONF)$(MACH)$(RENDER_SUFFIX).so
+EX2_TARGET := target-so
+EX2_FILE := $(OUTDIR)/libex2$(CONF)$(MACH)$(RENDER_SUFFIX).so
 LIBS += -lex2$(CONF)$(MACH)$(RENDER_SUFFIX)
 endif
 #LIBS += -ltemplate # Keep the line.
@@ -136,7 +139,13 @@ $(OBJDIR)/%.o: %.cpp $(OBJDIR)/%.d
 	@mkdir -p $(dir $@)
 	$(CXX) $(DEPFLAGS) $(CXXFLAGS) -c $< -o $@
 
-$(TARGET): $(COBJS) $(CXXOBJS) $(ALIBS) $(SHARED_LIBS) Makefile
+# Also support standalone builds in a fresh OUTDIR. Request only the library
+# that matches the selected renderer and link mode.
+.PHONY: force-libex2
+$(EX2_FILE): force-libex2
+	$(MAKE) -C $(TOPDIR)/libex2/$(EX2_TARGET) all RENDERER=$(RENDERER) OUTDIR="$(OUTDIR)"
+
+$(TARGET): $(COBJS) $(CXXOBJS) $(EX2_FILE) Makefile
 	$(CXX) $(COBJS) $(CXXOBJS) $(ALIBS) $(LDFLAGS) -o $@
 
 strip: all

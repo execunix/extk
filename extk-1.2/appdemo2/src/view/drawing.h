@@ -6,7 +6,7 @@
 #ifndef __drawing_h__
 #define __drawing_h__
 
-#include <ex.h>
+#include <ex2.h>
 #include "../res.h"
 
 namespace demo2 {

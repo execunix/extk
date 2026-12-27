@@ -35,12 +35,30 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "libextk_exgl", "libextk_exg
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "exgl_bake", "exgl_bake\exgl_bake.vcxproj", "{82D167AA-3EAB-44BC-ACFC-2DC0A65CC14F}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "libec2", "libec2\libec2.vcxproj", "{B31D7B56-76F9-4871-9BB7-8B0BE570DB27}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "appcore", "appcore\appcore.vcxproj", "{1C9D874B-65B2-4840-BE50-FB80C26B453E}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "appcai", "appcai\appcai.vcxproj", "{F6EDF5E5-F8EC-4441-8CD6-7379911BEEE3}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
 		Release|x64 = Release|x64
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{F6EDF5E5-F8EC-4441-8CD6-7379911BEEE3}.Debug|x64.ActiveCfg = Debug|x64
+		{F6EDF5E5-F8EC-4441-8CD6-7379911BEEE3}.Debug|x64.Build.0 = Debug|x64
+		{F6EDF5E5-F8EC-4441-8CD6-7379911BEEE3}.Release|x64.ActiveCfg = Release|x64
+		{F6EDF5E5-F8EC-4441-8CD6-7379911BEEE3}.Release|x64.Build.0 = Release|x64
+		{B31D7B56-76F9-4871-9BB7-8B0BE570DB27}.Debug|x64.ActiveCfg = Debug|x64
+		{B31D7B56-76F9-4871-9BB7-8B0BE570DB27}.Debug|x64.Build.0 = Debug|x64
+		{B31D7B56-76F9-4871-9BB7-8B0BE570DB27}.Release|x64.ActiveCfg = Release|x64
+		{B31D7B56-76F9-4871-9BB7-8B0BE570DB27}.Release|x64.Build.0 = Release|x64
+		{1C9D874B-65B2-4840-BE50-FB80C26B453E}.Debug|x64.ActiveCfg = Debug|x64
+		{1C9D874B-65B2-4840-BE50-FB80C26B453E}.Debug|x64.Build.0 = Debug|x64
+		{1C9D874B-65B2-4840-BE50-FB80C26B453E}.Release|x64.ActiveCfg = Release|x64
+		{1C9D874B-65B2-4840-BE50-FB80C26B453E}.Release|x64.Build.0 = Release|x64
 		{00646F3B-E154-46F6-9943-16BE36EFF372}.Debug|x64.ActiveCfg = Debug|x64
 		{00646F3B-E154-46F6-9943-16BE36EFF372}.Debug|x64.Build.0 = Debug|x64
 		{00646F3B-E154-46F6-9943-16BE36EFF372}.Release|x64.ActiveCfg = Release|x64

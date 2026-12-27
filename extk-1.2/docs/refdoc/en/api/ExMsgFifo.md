@@ -15,7 +15,7 @@ Copy a message into the specified queue or update the last pointer movement.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool post(const ExMsg& em, bool mergeMoves = false, const ExWeakLife* context = nullptr);
 ```
@@ -53,7 +53,7 @@ Look up a message by position without removing it from the queue.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExMsg* seekMessage(const size_t seek = 0UL);
 ```
@@ -72,7 +72,7 @@ Expired entries still occupy slots, so fewer messages may be visible than the qu
 
 **Returns**
 
-A non-owning pointer to the message in the queue, or `nullptr` if there is no valid message at that index.
+A non-owning pointer to the message in the queue, or `nullptr` if there is no valid message at index `seek`.
 
 **Classification**
 
@@ -89,7 +89,7 @@ Discard expired entries at the front of the queue and retrieve the next message.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExMsg* getMessage(ExMsg* const em = nullptr);
 ```
@@ -125,7 +125,7 @@ Invalidate pending messages in a specified range of message numbers.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 uint32 filter(const int32 msg_min, const int32 msg_max);
 
@@ -167,7 +167,7 @@ Message queue. The internal lock is held only during queue access.
 Post two pointer moves, a button release, and one more move to a local queue. Enable merging only for moves and read each message into the caller's own `copy`.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 int main() {

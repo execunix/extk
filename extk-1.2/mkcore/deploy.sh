@@ -39,7 +39,7 @@ esac
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)
 outdir=$(sh "$root/mkcore/outdir.sh")
 
-# Program names follow <app>_<conf>_<arch>[_a].bin; _a links libex2 statically.
+# The _a suffix denotes a static link to libec2 (appcore) or libex2 (GUI).
 case $program in
     *_a64*) arch=a64; user=${DEPLOY_USER:-root} ;;
     *) arch=x64; user=${DEPLOY_USER:-${USER:-root}} ;;

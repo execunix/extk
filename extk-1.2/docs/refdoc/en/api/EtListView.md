@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/EtListView.md)
 
-Reuse visible row widgets to handle selection and scrolling.
+Handle row selection and scrolling in a list view. The list view reuses the visible row widgets as it scrolls.
 
 [libextk/etlistview.h](../../../../libextk/etlistview.h) · [libextk/etlistview.cpp](../../../../libextk/etlistview.cpp)
 
@@ -19,7 +19,7 @@ Define the callback type for selection changes in the list view.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 static constexpr uint32 CbSelect = Ex_CbUser + 0x21U;
 ```
@@ -51,7 +51,7 @@ Initialize the list view, reusable rows, and scrollbar.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void init(ExWidget* parent, const char* name = "EtListView", int32 visibleRows = 7);
 ```
@@ -74,11 +74,11 @@ The XML tag `<ListView>` creates an `EtXmlListView`. It owns the items and provi
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -91,7 +91,7 @@ Attach a model that supplies the row count and text to the list view.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void setModel(const EtListModel* model);
 ```
@@ -110,11 +110,11 @@ Replaces the current model or string array, resets the offset to `0` and the sel
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -127,7 +127,7 @@ Use an array of string pointers as the data source for the list view.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void setItems(const char* const* items, int32 count);
 ```
@@ -147,11 +147,11 @@ Detaches the current model and stores the array pointer and count without copyin
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -164,7 +164,7 @@ Update the rows and scrollbar of the list view when the data changes.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void refresh();
 ```
@@ -179,11 +179,11 @@ Reads `rowCount()` again when using a model, or retains the count passed to `set
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -196,7 +196,7 @@ Get the total item count cached by the list view.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 int32 getCount() const noexcept;
 ```
@@ -215,7 +215,7 @@ The most recently recorded item count, or `0` for an empty list.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -228,7 +228,7 @@ Get the text of an item in the full list.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 const char* getItemText(int32 index) const;
 ```
@@ -251,7 +251,7 @@ A pointer to the string for item `index`, or `nullptr` if the index is out of ra
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -264,7 +264,7 @@ Get the maximum scroll offset.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 int32 maxOffset() const noexcept;
 ```
@@ -283,7 +283,7 @@ The total item count minus the visible row count, in rows, with a lower bound of
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -296,7 +296,7 @@ Get the index of the topmost visible item.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 int32 getOffset() const noexcept;
 ```
@@ -315,7 +315,7 @@ The current offset from `0` through `maxOffset()`, or `0` for an empty list.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -328,7 +328,7 @@ Specify the item to display at the top of the list view.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void setOffset(int32 off);
 ```
@@ -347,11 +347,11 @@ If the offset changes, the list requests an update for every row and the scrollb
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -364,7 +364,7 @@ Scroll by the specified number of rows from the current position.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void scrollBy(int32 delta);
 ```
@@ -383,11 +383,11 @@ Adds the displacement to the current offset, clamps the result to the range from
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -400,7 +400,7 @@ Get the index of the selected item.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 int32 getSelect() const noexcept;
 ```
@@ -419,7 +419,7 @@ The selected item's index, starting at `0`, or `-1` if no item is selected.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -432,7 +432,7 @@ Select an item and scroll its row into view.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void setSelect(int32 index);
 ```
@@ -451,11 +451,11 @@ Passing `-1` selects the first item in a nonempty list. An empty list keeps a se
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -468,7 +468,7 @@ Move the selection by the specified number of rows.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void moveSelect(int32 delta);
 ```
@@ -487,11 +487,11 @@ Does nothing for an empty list. If there is no selection, selects the topmost vi
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -504,7 +504,7 @@ Move the selection in the list view with a navigation key.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 uint32 onKeyDown(uint32 key);
 ```
@@ -527,7 +527,7 @@ Call from the key handler of a window or popup. `VK_UP` and `VK_DOWN` call `move
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -540,7 +540,7 @@ Widgets and display. Call from the GUI thread.
 Display five cities with three reusable row widgets. `setup()` prints the initial selection. While the list view is active, forward navigation keys from the `ExWindow` key handler to `onKeyDown()`.
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 #include <cassert>
 #include <cstdio>
 #include <iterator>

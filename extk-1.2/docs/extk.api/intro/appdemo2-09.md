@@ -1,5 +1,7 @@
 # [appdemo2-09] 명령과 입력 자동화
 
+[English](en/appdemo2-09.md)
+
 [전체 목록](README.md) · 게시글 26 · [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=16)
 
 ## 개요
@@ -115,7 +117,7 @@ printf '%s\n' 'page 1' 'widget PageAnim/btn_run' 'capture robot.png' 'quit' |
 
 1. 메인 스레드에서 [WatchApp::read_commands()](../../../appdemo2/src/watch.cpp)가 입력원별 버퍼에 바이트를 모읍니다. 한 번 읽은 데이터에서 완성된 줄을 순서대로 보관합니다.
 2. [CommandInput::line](../../../appdemo2/src/watch.h)은 512바이트입니다. `\n` 앞까지 최대 511바이트를 받습니다. 이를 넘으면 `command line too long`을 출력하고 그 줄의 나머지를 버립니다.
-3. Main Watch가 `gWatchGui.postCommands()`로 명령이 준비됐다고 알립니다. 워치의 64칸이 모두 찼으면 1ms 주기로 전송을 재시도합니다. 알림을 받은 GUI 스레드는 `command_timer.start(1U, 1U)`로 1ms 후부터 1ms 주기의 타이머를 예약합니다.
+3. Main Watch가 `gWatchGui.postCommands()`로 명령이 준비됐다고 알립니다. GUI 스레드의 게시 큐 64칸이 모두 찼으면 Main Watch가 1ms마다 알림 전송을 다시 시도합니다. 알림을 받은 GUI 스레드는 `command_timer.start(1U, 1U)`로 1ms 뒤에 처음 실행되고 이후 1ms마다 반복되는 타이머를 예약합니다.
 4. [run_cmdline()](../../../appdemo2/src/watch.cpp)은 앞뒤 공백과 빈 줄을 정리합니다. 일반 명령은 공백으로 나누고 `capture`는 뒤에 남은 문자열 전체를 경로로 받습니다.
 
 ### GUI 메시지 사이에 명령을 한 줄씩 실행하기
@@ -138,7 +140,7 @@ return post(completeHandler) ? Ex_Break : Ex_Continue;
 타이머는 한 번에 한 줄만 실행합니다. 다음 주기의 메시지 배달 단계에서 앞선 클릭과 그에 따른 메뉴 동작을 처리한 뒤
 다음 명령을 꺼냅니다. 이 순서 덕분에 팝업을 여는 `click` 다음 줄에 `capture`를 적을 수 있습니다.
 
-GUI 스레드는 마지막 줄을 실행하면 `post(completeHandler)`로 Main Watch에 완료를 알립니다. 큐가 가득 차면 알림만 다시 보냅니다. 입력원마다 한 묶음만 보관하며, 다른 입력원의 명령도 대기 중이면 그 묶음을 다음에 실행합니다.
+GUI 스레드는 마지막 줄을 실행하면 `post(completeHandler)`로 Main Watch에 완료를 알립니다. 큐가 가득 차면 이미 처리한 명령을 다시 실행하지 않고 완료 알림만 다시 보냅니다. 입력원마다 한 묶음만 보관하며, 다른 입력원의 명령도 대기 중이면 그 묶음을 다음에 실행합니다.
 완료 알림을 받은 Main Watch는 Linux에서 잠시 감시를 멈춘 FIFO나 표준 입력을 `epoll`에 다시 등록합니다.
 Windows에서는 [명령 파이프](../../../appdemo2/src/watch.cpp)에 다음 비동기 연결이나 읽기를 요청합니다. 타이머로 읽는 표준 입력도 완료 알림을 받은 뒤 다음 묶음을 읽습니다.
 
@@ -305,7 +307,7 @@ appdemo2-input-v1
 | 5~6 | 윈도우 기준 `pt.x`와 `pt.y` | 위 키 입력에서는 `0 0` |
 | 7 | `flag` | 일반 입력은 `0`, 취소된 `up`은 `1` |
 
-[파일 검사](../../../appdemo2/src/inputrecording.cpp)에서는 버전, 열 개수, 이벤트 종류, 시간의 역행 여부와 플래그를 확인합니다.
+[파일 검사](../../../appdemo2/src/inputrecording.cpp)에서는 버전, 열 수, 이벤트 종류와 플래그를 확인하고 기록 시각이 이전보다 빨라진 곳이 있는지 검사합니다.
 [재생 타이머](../../../appdemo2/src/inputrecording.cpp)는 다음 입력까지 남은 시간을 1~60,000ms로 제한해 예약합니다.
 같은 시각에 기록된 입력도 한 건씩 나누어 보냅니다. 이렇게 하면 팝업이 열릴 때 [EtDialog::begin()이 대기 중인 포인터 메시지를 정리](../../../libextk/etdialog.cpp)하는 과정에서
 다음 클릭까지 사라지는 일을 피할 수 있습니다.
@@ -390,7 +392,7 @@ ACTIONS
 ## 마치며
 
 같은 36번을 선택한 두 화면에서 카운터가 달랐던 이유는 녹화 파일에 초기화 명령이 없었기 때문입니다.
-입력 순서와 시간 간격은 녹화 파일에, 초기 상태를 만드는 명령과 결과 캡처는 스크립트에 남기면 다시 시험할 때 두 조건을 따로 확인할 수 있습니다.
+입력 순서와 시간 간격은 녹화 파일에 남습니다. 초기 상태를 만드는 명령과 결과를 캡처하는 명령은 스크립트에 따로 저장해 두면 재시험할 때 같은 조건을 갖추기 쉽습니다.
 다음 글에서는 휠과 터치처럼 특수한 입력을 처리하는 이벤트 처리기를 살펴봅니다.
 읽어 주셔서 감사합니다.
 

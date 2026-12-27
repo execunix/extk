@@ -13,7 +13,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExPoint() noexcept;
 ExPoint(int32 i) noexcept;
@@ -39,7 +39,7 @@ ExPoint(int32 x, int32 y) noexcept;
 
 **Classification**
 
-Linux와 Windows의 정수 좌표 연산. 모든 스레드에서 사용합니다.
+Linux와 Windows의 정수 좌표 연산. 어느 스레드에서나 사용할 수 있습니다.
 
 **See also**
 
@@ -50,7 +50,7 @@ Linux와 Windows의 정수 좌표 연산. 모든 스레드에서 사용합니다
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExSize() noexcept;
 ExSize(int32 i) noexcept;
@@ -76,7 +76,7 @@ ExSize(int32 w, int32 h) noexcept;
 
 **Classification**
 
-Linux와 Windows의 정수 좌표 연산. 모든 스레드에서 사용합니다.
+Linux와 Windows의 정수 좌표 연산. 어느 스레드에서나 사용할 수 있습니다.
 
 **See also**
 
@@ -87,7 +87,7 @@ Linux와 Windows의 정수 좌표 연산. 모든 스레드에서 사용합니다
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExRect() noexcept;
 ExRect(int32 i) noexcept;
@@ -118,7 +118,7 @@ ExRect& operator=(const ExBox& bx) noexcept;
 
 **Classification**
 
-Linux와 Windows의 정수 좌표 연산. 모든 스레드에서 사용합니다.
+Linux와 Windows의 정수 좌표 연산. 어느 스레드에서나 사용할 수 있습니다.
 
 **See also**
 
@@ -129,7 +129,7 @@ Linux와 Windows의 정수 좌표 연산. 모든 스레드에서 사용합니다
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExBox() noexcept;
 ExBox(int32 i) noexcept;
@@ -160,7 +160,7 @@ ExBox& operator=(const ExRect& rc) noexcept;
 
 **Classification**
 
-Linux와 Windows의 정수 좌표 연산. 모든 스레드에서 사용합니다.
+Linux와 Windows의 정수 좌표 연산. 어느 스레드에서나 사용할 수 있습니다.
 
 **See also**
 
@@ -171,7 +171,7 @@ Linux와 Windows의 정수 좌표 연산. 모든 스레드에서 사용합니다
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 // ExPoint
 ExPoint& set(int32 x, int32 y) noexcept;
@@ -207,7 +207,7 @@ void init0() noexcept;
 
 **Classification**
 
-Linux와 Windows의 정수 좌표 연산. 모든 스레드에서 사용합니다.
+Linux와 Windows의 정수 좌표 연산. 어느 스레드에서나 사용할 수 있습니다.
 
 **See also**
 
@@ -218,7 +218,7 @@ Linux와 Windows의 정수 좌표 연산. 모든 스레드에서 사용합니다
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 // ExRect, ExBox
 void move(int32 dx, int32 dy) noexcept;
@@ -243,7 +243,7 @@ void move(const ExPoint& pt) noexcept;
 
 **Classification**
 
-Linux와 Windows의 정수 좌표 연산. 모든 스레드에서 사용합니다.
+Linux와 Windows의 정수 좌표 연산. 어느 스레드에서나 사용할 수 있습니다.
 
 **See also**
 
@@ -254,7 +254,7 @@ Linux와 Windows의 정수 좌표 연산. 모든 스레드에서 사용합니다
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 // ExRect, ExBox
 void inset(int32 dx, int32 dy) noexcept;
@@ -279,7 +279,7 @@ void inset(const ExPoint& pt) noexcept;
 
 **Classification**
 
-Linux와 Windows의 정수 좌표 연산. 모든 스레드에서 사용합니다.
+Linux와 Windows의 정수 좌표 연산. 어느 스레드에서나 사용할 수 있습니다.
 
 **See also**
 
@@ -290,7 +290,7 @@ Linux와 Windows의 정수 좌표 연산. 모든 스레드에서 사용합니다
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 // ExRect, ExBox
 void offset(int32 l, int32 t, int32 r, int32 b) noexcept;
@@ -314,7 +314,7 @@ void offset(int32 l, int32 t, int32 r, int32 b) noexcept;
 
 **Classification**
 
-Linux와 Windows의 정수 좌표 연산. 모든 스레드에서 사용합니다.
+Linux와 Windows의 정수 좌표 연산. 어느 스레드에서나 사용할 수 있습니다.
 
 **See also**
 
@@ -325,7 +325,7 @@ Linux와 Windows의 정수 좌표 연산. 모든 스레드에서 사용합니다
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 // ExRect, ExBox
 ExPoint center() const noexcept;
@@ -343,7 +343,7 @@ void center(ExPoint& pt) const noexcept;
 
 **Description**
 
-정수 나눗셈을 사용합니다. 가로 중심은 `ExRect`에서 `x + w / 2`, `ExBox`에서 `(l + r) / 2`입니다. 음수 좌표에서는 두 결과가 1픽셀 차이 날 수 있습니다.
+정수 나눗셈을 사용합니다. 가로 중심은 `ExRect`에서 `x + w / 2`, `ExBox`에서 `(l + r) / 2`입니다. 좌표가 음수이면 두 결과가 1픽셀만큼 다를 수 있습니다.
 
 **Returns**
 
@@ -351,7 +351,7 @@ void center(ExPoint& pt) const noexcept;
 
 **Classification**
 
-Linux와 Windows의 정수 좌표 연산. 모든 스레드에서 사용합니다.
+Linux와 Windows의 정수 좌표 연산. 어느 스레드에서나 사용할 수 있습니다.
 
 **See also**
 
@@ -362,7 +362,7 @@ Linux와 Windows의 정수 좌표 연산. 모든 스레드에서 사용합니다
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 // ExRect, ExBox
 bool contain(const ExPoint& pt) const noexcept;
@@ -395,7 +395,7 @@ bool contain(int32 l, int32 t, int32 r, int32 b) const noexcept;
 
 **Classification**
 
-Linux와 Windows의 정수 좌표 연산. 모든 스레드에서 사용합니다.
+Linux와 Windows의 정수 좌표 연산. 어느 스레드에서나 사용할 수 있습니다.
 
 **See also**
 
@@ -406,7 +406,7 @@ Linux와 Windows의 정수 좌표 연산. 모든 스레드에서 사용합니다
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 // ExRect, ExBox
 bool valid() const noexcept;
@@ -426,7 +426,7 @@ bool valid() const noexcept;
 
 **Classification**
 
-Linux와 Windows의 정수 좌표 연산. 모든 스레드에서 사용합니다.
+Linux와 Windows의 정수 좌표 연산. 어느 스레드에서나 사용할 수 있습니다.
 
 **See also**
 
@@ -437,7 +437,7 @@ Linux와 Windows의 정수 좌표 연산. 모든 스레드에서 사용합니다
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 // ExSize, ExRect, ExBox
 bool empty() const noexcept;
@@ -457,7 +457,7 @@ bool empty() const noexcept;
 
 **Classification**
 
-Linux와 Windows의 정수 좌표 연산. 모든 스레드에서 사용합니다.
+Linux와 Windows의 정수 좌표 연산. 어느 스레드에서나 사용할 수 있습니다.
 
 **See also**
 
@@ -468,7 +468,7 @@ Linux와 Windows의 정수 좌표 연산. 모든 스레드에서 사용합니다
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool intersect(const ExBox& bx) noexcept;
 bool intersect(int32 l, int32 t, int32 r, int32 b) noexcept;
@@ -494,7 +494,7 @@ bool intersect(const ExBox& b1, const ExBox& b2) noexcept;
 
 **Classification**
 
-Linux와 Windows의 정수 좌표 연산. 모든 스레드에서 사용합니다.
+Linux와 Windows의 정수 좌표 연산. 어느 스레드에서나 사용할 수 있습니다.
 
 **See also**
 
@@ -505,7 +505,7 @@ Linux와 Windows의 정수 좌표 연산. 모든 스레드에서 사용합니다
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static bool isIntersect(const ExBox& b1, const ExBox& b2) noexcept;
 ```
@@ -528,7 +528,7 @@ static bool isIntersect(const ExBox& b1, const ExBox& b2) noexcept;
 
 **Classification**
 
-Linux와 Windows의 정수 좌표 연산. 모든 스레드에서 사용합니다.
+Linux와 Windows의 정수 좌표 연산. 어느 스레드에서나 사용할 수 있습니다.
 
 **See also**
 
@@ -539,7 +539,7 @@ Linux와 Windows의 정수 좌표 연산. 모든 스레드에서 사용합니다
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void join(const ExBox& bx) noexcept;
 void join(int32 l, int32 t, int32 r, int32 b) noexcept;
@@ -563,7 +563,7 @@ void join(int32 l, int32 t, int32 r, int32 b) noexcept;
 
 **Classification**
 
-Linux와 Windows의 정수 좌표 연산. 모든 스레드에서 사용합니다.
+Linux와 Windows의 정수 좌표 연산. 어느 스레드에서나 사용할 수 있습니다.
 
 **See also**
 
@@ -574,7 +574,7 @@ Linux와 Windows의 정수 좌표 연산. 모든 스레드에서 사용합니다
 너비 80, 높이 24인 제목 표시줄에서 네 변에 4픽셀씩 여백을 두고 오른쪽을 64픽셀 경계에서 자릅니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 int main() {

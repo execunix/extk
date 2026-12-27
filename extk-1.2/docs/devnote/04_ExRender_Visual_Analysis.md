@@ -1,8 +1,10 @@
 # 그림으로 보는 ExRender의 갱신 영역
 
+[English](en/04_ExRender_Visual_Analysis.md)
+
 [개발 노트 목록](README.md) · [전용 캔버스](02_ExRender_OwnGC_Analysis.md) · [표시와 가림 처리](07_ExRender_ShowHide_OpaqueCaching_Analysis.md) · [ExRender API](../refdoc/ko/api/ExRender.md)
 
-초록색 패널을 오른쪽 아래로 옮기면 `ExWindow`에서 **219픽셀을 갱신하고 그중 186픽셀의 색이 바뀝니다.**
+초록색 패널을 오른쪽 아래로 옮기면 `ExWindow`는 **219픽셀을 갱신합니다. 이 중 색이 바뀌는 픽셀은 186개입니다.**
 `ExWindow`에 직접 그려도 전용 캔버스를 사용해도 갱신 영역은 같습니다. 차이는 패널 배경을 그리는 횟수입니다.
 직접 그리면 한 번 더 그리지만, 전용 캔버스에 남아 있는 그림을 재사용하면 이 작업을 건너뜁니다.
 [회귀 테스트의 Scene](../../libextk/tests/render.cpp)을 따라가며 그 이유를 살펴보겠습니다.
@@ -122,7 +124,7 @@ Linux x86-64, GCC 14.2.0, fb0 디버그 구성의 메모리 캔버스에서 두 
 
 아래 코드는 테스트 안의 `Scene`을 그대로 사용하기 위해 [render.cpp](../../libextk/tests/render.cpp)를
 한 번 포함하는 별도 진단 프로그램입니다. `Scene`은 테스트 파일 내부에만 정의되어 있습니다.
-앱에서는 [전용 캔버스의 독립 예제](02_ExRender_OwnGC_Analysis.md#3-독립-예제)처럼 `<ex.h>`를 사용해주세요.
+앱에서는 [전용 캔버스의 독립 예제](02_ExRender_OwnGC_Analysis.md#3-독립-예제)처럼 `<ex2.h>`를 사용해주세요.
 
 ```cpp
 /*
@@ -239,7 +241,7 @@ own=1 pixels=219 changed=186 paints=0
   [exercise()](../../libextk/tests/render.cpp)의 난수 시드 42, 프레임마다 세 조작씩 300회 반복하는 구간은
   같은 컴파일 환경에서 두 경로에 같은 입력을 주는 예입니다.
 - 콜백별 클립 면적과 호출 횟수, `painted.n_boxes`, 사각형 면적 합을 기록해주세요.
-  [ExWindow::render(painted)](../refdoc/ko/api/ExWindow.md#render)의 실행 시간은 첫 할당과 예열 이후를 구분하고
+  [ExWindow::render(painted)](../refdoc/ko/api/ExWindow.md#render)의 실행 시간은 메모리를 처음 할당할 때와 예열이 끝난 뒤에 각각 측정하고
   표본 수, 중앙값과 95백분위수, 시간 단위를 명시해주세요. 픽셀 검증을 포함한 `Scene::check()` 시간은 별도로 측정해주세요.
 - [appdemo2의 LcdOut::onFlush()](../../appdemo2/src/lcdout.cpp)는 `render(painted)` 이후에 출력 영역을 제한하고
   장치에 맞춰 복사합니다. fb0에서는 클립과 이미지를 함께 회전합니다. [출력 과정](../extk.api/intro/appdemo2-06.md)까지

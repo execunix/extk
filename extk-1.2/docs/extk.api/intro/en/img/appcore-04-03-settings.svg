@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="602" viewBox="0 0 920 602" role="img" aria-labelledby="title desc" xml:lang="en">
+  <title id="title">Changing packet size on live TCP connections</title>
+  <desc id="desc">The four channels pause new requests to change the payload from 256 to 512 bytes. They resume on the same connections if both values match the acknowledgment. Otherwise, all four channels stop.</desc>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, Segoe UI, sans-serif">
+    <rect x="1" y="1" width="918" height="600" rx="15" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+    <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48"/>
+    <text x="82" y="51" font-size="14.4" font-weight="700" fill="#FFFFFF" text-anchor="middle">04 · 03</text>
+    <text x="144" y="52" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">Changing packet size on live TCP connections</text>
+    <path d="M38 85L882 85" fill="none" stroke="#D2E0EC" stroke-width="1.5"/>
+    <rect x="38" y="110" width="844" height="73" rx="9" fill="#F3F7FC" stroke="#D2E0EC" stroke-width="1.5"/>
+    <text x="57" y="139" font-size="16.8" font-weight="700" fill="#172E48" text-anchor="start">Setup  →  TCP  →  Packet size  +</text>
+    <text x="57" y="164" font-size="14.4" fill="#49627A" text-anchor="start">Keep the rate at 10 pps per channel and change the payload size.</text>
+    <rect x="569" y="125" width="110" height="43" rx="9" fill="#ECF3FF" stroke="#97B8E7" stroke-width="1.5"/>
+    <text x="624" y="153" font-size="18" font-weight="700" fill="#2055AB" text-anchor="middle">256 B</text>
+    <rect x="750" y="125" width="110" height="43" rx="9" fill="#E4F7F1" stroke="#7ABDAA" stroke-width="1.5"/>
+    <text x="805" y="153" font-size="18" font-weight="700" fill="#00695A" text-anchor="middle">512 B</text>
+    <path d="M690 147L730 147" fill="none" stroke="#49627A" stroke-width="2"/>
+    <path d="M739 147l-10 -5v10Z" fill="#49627A"/>
+    <path d="M460 183L460 198" fill="none" stroke="#49627A" stroke-width="2"/>
+    <path d="M460 207l-5 -10h10Z" fill="#49627A"/>
+    <rect x="203" y="208" width="514" height="61" rx="9" fill="#F2EDFD" stroke="#BDA5EB" stroke-width="1.5"/>
+    <text x="460" y="233" font-size="16.8" font-weight="700" fill="#6942A8" text-anchor="middle">Pause all four channels</text>
+    <text x="460" y="255" font-size="14.4" fill="#172E48" text-anchor="middle">Verify pending 256 B replies on every socket, then send one update.</text>
+    <path d="M460 269L460 284" fill="none" stroke="#49627A" stroke-width="2"/>
+    <path d="M460 293l-5 -10h10Z" fill="#49627A"/>
+    <rect x="38" y="294" width="243" height="100" rx="9" fill="#ECF3FF" stroke="#97B8E7" stroke-width="1.5"/>
+    <text x="159.5" y="326" font-size="16.8" font-weight="700" fill="#2055AB" text-anchor="middle">appdemo</text>
+    <text x="159.5" y="352" font-size="15.5" fill="#172E48" text-anchor="middle">CoreTest</text>
+    <text x="159.5" y="375" font-size="14.4" fill="#49627A" text-anchor="middle">Compare both values</text>
+    <rect x="639" y="294" width="243" height="100" rx="9" fill="#E4F7F1" stroke="#7ABDAA" stroke-width="1.5"/>
+    <text x="760.5" y="326" font-size="16.8" font-weight="700" fill="#00695A" text-anchor="middle">appcore</text>
+    <text x="760.5" y="352" font-size="15.5" fill="#172E48" text-anchor="middle">setTraffic()</text>
+    <text x="760.5" y="375" font-size="14.4" fill="#49627A" text-anchor="middle">Check limits and save</text>
+    <rect x="298" y="294" width="324" height="100" rx="5" fill="#F5F8FC"/>
+    <text x="460" y="321" font-size="15.5" font-weight="700" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#2055AB" text-anchor="middle">stdin  ·  set 10 512</text>
+    <path d="M282 332L629 332" fill="none" stroke="#2055AB" stroke-width="2"/>
+    <path d="M638 332l-10 -5v10Z" fill="#2055AB"/>
+    <text x="460" y="365" font-size="15.5" font-weight="700" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#2055AB" text-anchor="middle">stdout  ·  SET tcp 10 512</text>
+    <path d="M638 376L291 376" fill="none" stroke="#2055AB" stroke-width="2"/>
+    <path d="M282 376l10 -5v10Z" fill="#2055AB"/>
+    <path d="M160 395L160 421" fill="none" stroke="#49627A" stroke-width="2"/>
+    <path d="M160 421L676 421" fill="none" stroke="#49627A" stroke-width="2"/>
+    <path d="M244 421L244 436" fill="none" stroke="#49627A" stroke-width="2"/>
+    <path d="M244 445l-5 -10h10Z" fill="#49627A"/>
+    <path d="M676 421L676 436" fill="none" stroke="#49627A" stroke-width="2"/>
+    <path d="M676 445l-5 -10h10Z" fill="#49627A"/>
+    <rect x="38" y="446" width="412" height="111" rx="9" fill="#E4F7F1" stroke="#7ABDAA" stroke-width="1.5"/>
+    <text x="244" y="477" font-size="16.8" font-weight="700" fill="#00695A" text-anchor="middle">Both values match</text>
+    <text x="244" y="506" font-size="14.4" fill="#172E48" text-anchor="middle">Send 512 B payloads on all four sockets.</text>
+    <text x="244" y="530" font-size="14.4" fill="#49627A" text-anchor="middle">The 24 B header brings the frame to 536 B.</text>
+    <rect x="470" y="446" width="412" height="111" rx="9" fill="#FFF3EB" stroke="#DFAB96" stroke-width="1.5"/>
+    <text x="676" y="477" font-size="16.8" font-weight="700" fill="#9F391E" text-anchor="middle">Rejection, mismatch, or 3 s timeout</text>
+    <text x="676" y="506" font-size="14.4" fill="#172E48" text-anchor="middle">All four terminals show Stopped.</text>
+    <text x="676" y="530" font-size="14.4" fill="#49627A" text-anchor="middle">Check the server response and error message.</text>
+    <text x="460" y="585" font-size="14.4" fill="#49627A" text-anchor="middle">One server confirms the settings for all four channels. A successful update preserves the port and sockets.</text>
+  </g>
+</svg>

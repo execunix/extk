@@ -6,7 +6,7 @@
 #ifndef __wgtlistpopup_h__
 #define __wgtlistpopup_h__
 
-#include <ex.h>
+#include <ex2.h>
 #include <etdialog.h>
 #include "popupdrag.h"
 #include "wgtbutton.h"

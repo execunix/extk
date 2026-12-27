@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/EtVBoxLayout.md)
 
-Arrange widgets vertically using minimum heights and weights.
+Arrange widgets in a column. Each widget’s minimum height and weight determine its share of the available height.
 
 [libextk/etlayout.h](../../../../libextk/etlayout.h) · [libextk/etlayout.cpp](../../../../libextk/etlayout.cpp)
 
@@ -17,7 +17,7 @@ Place items from top to bottom in registration order.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void apply(ExRect bounds) const;
 ```
@@ -32,11 +32,11 @@ void apply(ExRect bounds) const;
 
 **Description**
 
-After subtracting margins and spacing, the layout allocates the minimum heights first, then divides the remaining pixels in proportion to the weights. If all weights are zero, the extra space stays empty. If the minimum heights exceed the available height, the layout shrinks them proportionally. Each item fills the inner width. The layout calls `layout()` on each widget. Do not change the item list in that callback.
+After subtracting margins and spacing, the layout reserves the minimum height of each item. It divides the remaining space in proportion to the weights, leaving it unused if all weights are zero. If the minimum heights exceed the available height, the layout reduces them proportionally. Each item fills the inner width. Do not change the item list in a widget’s `layout()` callback.
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
@@ -53,7 +53,7 @@ Layout. Call from the GUI thread when positioning or showing widgets.
 Reserve 32 pixels for the title and give the remaining height to the body. In the layout callback, pass `content` in the coordinate system of the widgets’ parent.
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void arrangePage(ExWidget& title, ExWidget& body, ExRect content) {
     EtVBoxLayout page;

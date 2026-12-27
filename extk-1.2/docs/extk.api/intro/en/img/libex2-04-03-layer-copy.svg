@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="463" viewBox="0 0 920 463" role="img" aria-labelledby="title desc" xml:lang="en">
+  <title id="title">What to draw on a private canvas and copy to its parent</title>
+  <desc id="desc">On a private canvas, an opaque child hides the panel background. The copy to the parent includes the child but excludes areas covered by a sibling in front.</desc>
+  <defs><marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="1" y="1" width="918" height="461" rx="15" fill="#fff" stroke="#D2E0EC" stroke-width="2"/>
+  <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+  <text x="82" y="51.04" font-size="14.4" font-weight="700" fill="white" text-anchor="middle">04 · 03</text>
+  <text x="144" y="52.56" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">What to draw on a private canvas and copy to its parent</text>
+  <polyline points="38,88 882,88" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="234" y="135.88" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">① Draw within the layer</text>
+  <rect x="48" y="163" width="372" height="151" rx="2" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <rect x="78" y="199" width="124" height="80" rx="5" fill="#FFF1DA" stroke="#EDB56F" stroke-width="1.5"/>
+  <text x="140" y="244.32" font-size="15.2" font-weight="700" fill="#904207" text-anchor="middle">Opaque child</text>
+  <text x="234" y="346.32" font-size="15.2" font-weight="700" fill="#174998" text-anchor="middle">Panel background visualRgn</text>
+  <text x="314" y="244.32" font-size="15.2" font-weight="700" fill="#174998" text-anchor="middle">Panel background</text>
+  <text x="234" y="371.04" font-size="14.4" font-weight="400" fill="#445B72" text-anchor="middle">Skip the background under the child.</text>
+  <text x="686" y="135.88" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">② Composite onto parent canvas</text>
+  <rect x="500" y="163" width="372" height="151" rx="2" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <rect x="530" y="199" width="124" height="80" rx="5" fill="#FFF1DA" stroke="#EDB56F" stroke-width="1.5"/>
+  <text x="592" y="244.32" font-size="15.2" font-weight="700" fill="#904207" text-anchor="middle">Opaque child</text>
+  <text x="686" y="346.32" font-size="15.2" font-weight="700" fill="#006553" text-anchor="middle">Layer copyRgn</text>
+  <rect x="740" y="148" width="138" height="172" rx="4" fill="#F2ECFF" stroke="#BBA3E5" stroke-width="1.5"/>
+  <text x="809" y="231.32" font-size="15.2" font-weight="700" fill="#5D369B" text-anchor="middle">Opaque</text>
+  <text x="809" y="255.32" font-size="15.2" font-weight="700" fill="#5D369B" text-anchor="middle">front sibling</text>
+  <text x="686" y="371.04" font-size="14.4" font-weight="400" fill="#445B72" text-anchor="middle">Skip areas hidden by the front sibling.</text>
+  <polyline points="429,238 490,238" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <polyline points="38,395 882,395" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="460" y="432.32" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">To transfer the layer with its children, intersect copyRgn with the parent’s update region.</text>
+  </g>
+</svg>

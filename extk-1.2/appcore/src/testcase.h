@@ -6,7 +6,7 @@
 #ifndef __testcase_h__
 #define __testcase_h__
 
-#include <excore.h>
+#include <ec2.h>
 #include <array>
 #include <atomic>
 #include <string>
@@ -25,6 +25,17 @@ struct Options {
     uint32 window = 1, reconnect = 0, delay = 0, skipEvery = 0, disconnect = 0;
     uint32 workers = 0, timers = 1;
     uint64 deadline = 0;
+    bool consoleTcp = false;
+};
+
+// Count only connected sockets. Reserve separate IoMux slots for the
+// listener, the wake event and Linux epoll's fallback timerfd.
+struct WatchNet final : ExWatch {
+    static constexpr size_t MaxTcpPeers = 16;
+    static constexpr size_t IoCapacity = 64;
+    static_assert(MaxTcpPeers + 3 <= IoCapacity);
+
+    WatchNet() noexcept : ExWatch("Net", 0) {}
 };
 
 struct Stats {
@@ -54,6 +65,9 @@ struct Run {
     std::string detail;
     Result result = Result::Running;
     int error = 0;
+    // Only the owning watch updates these. Zero size means no settings.
+    // A nonzero window enables stress mode, where zero rate means unlimited.
+    uint32 targetPps = 0, expectedSize = 0, trafficWindow = 0;
 
     Run(ExWatch& owner, const Options& options, Stats& counters)
         : watch(owner), opt(options), stats(counters) {}

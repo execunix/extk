@@ -1,10 +1,12 @@
 # [libex2-02] ExCallback 설계와 Photon 콜백, Qt Signal/Slot 비교
 
+[English](en/libex2-02.md)
+
 [전체 목록](README.md) · 게시글 10 · [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=3) · [이전 글](libex2-01.md) · [다음 글](libex2-03.md)
 
 ## 개요
 
-`libex2`에서 버튼을 눌렀다 놓으면 위젯에 연결한 콜백이 실행됩니다. 이 글은 [`ExCallback`](../../../libex2/excallback.h)의 설계 배경과 위젯에서 쓰는 방법을 다룹니다. ExCallback은 **QNX Photon 위젯 라이브러리의 콜백 모델**과 **Qt의 Signal/Slot**을 참고해, 두 방식의 장점을 임베디드 환경에 맞게 가볍게 옮긴 것입니다.
+`libex2`에서 버튼을 눌렀다 놓으면 위젯에 연결한 콜백이 실행됩니다. 이 글은 [`ExCallback`](../../../libex2/excallback.h)의 설계 배경과 위젯에서 쓰는 방법을 다룹니다. ExCallback을 설계할 때는 **QNX Photon 위젯 라이브러리의 콜백 모델**과 **Qt의 Signal/Slot**을 참고해 임베디드 환경에 맞게 호출 방식을 정했습니다.
 
 버튼을 눌렀을 때 포커스를 옮기고, 같은 버튼 위에서 놓았을 때만 동작을 실행하려면 두 시점을 구분해야 합니다. 앞부분에서 Photon, Qt와 설계를 비교하고 뒷부분에서 한 리스너가 누름과 활성화를 어떻게 구분하는지 살펴봅니다.
 
@@ -79,7 +81,7 @@ libex2는 Qt의 메타 오브젝트 컴파일러(moc) 없이 템플릿으로 함
 
 `Counter::change(ExWidget*, ExCbInfo*)`는 버튼과 동작 정보를 받습니다. 그리기 함수는 그릴 대상과 영역을 받고 출력 함수는 완성된 화면을 윈도우에 반영합니다. [위젯과 윈도우의 콜백 원형](libex2-01.md#콜백-구조체-종류)에서 세 가지를 비교할 수 있습니다.
 
-데이터와 함수 포인터의 저장 방식은 [ExPolyFunc](libec2-02.md#1-expolyfunc-데이터와-함수-포인터)에서, 입출력 알림과 스레드 훅의 원형은 [코어에서 쓰는 콜백 타입](libec2-02.md#4-코어에서-쓰는-콜백-타입)에서 확인하면 됩니다.
+일반 함수와 멤버 함수, 캡처 람다의 저장 방식은 [ExPolyFunc](libec2-02.md#1-expolyfunc에-함수와-캡처를-저장하는-방법)에서, 입출력 알림과 스레드 훅의 원형은 [코어에서 쓰는 콜백 타입](libec2-02.md#4-코어에서-쓰는-콜백-타입)에서 확인하면 됩니다.
 
 ## 4. 반환 코드로 체인 제어
 
@@ -136,7 +138,7 @@ cb(obj, ci.set(Ex_CbUser + 1));                                      // set()은
 
 ## 7. 호출 순서와 우선순위
 
-[appdemo](appdemo-01.md)의 `btns1-1`을 눌러 설정 대화상자를 열고 Enter 키를 눌러보면 됩니다. 메인 윈도우에서 포커스를 받은 버튼은 실행되지 않습니다. 설정 대화상자의 필터가 키 입력을 먼저 처리하기 때문입니다.
+[appdemo](appdemo-01.md)의 `Setup`을 눌러 설정 대화상자를 열고 Enter 키를 눌러보면 됩니다. 메인 윈도우에서 포커스를 받은 버튼은 실행되지 않습니다. 설정 대화상자의 필터가 키 입력을 먼저 처리하기 때문입니다.
 
 ![설정 필터가 Enter 키를 받아 명령 12345를 게시하고 Ex_Break를 반환하면 메인 필터는 같은 키를 받지 않습니다. 게시에 성공한 명령은 별도 메시지로 필터와 기본 처리를 거쳐 설정 핸들러에 전달됩니다.](img/libex2-02-01-enter-command.svg)
 
@@ -156,10 +158,10 @@ cb(obj, ci.set(Ex_CbUser + 1));                                      // set()은
 
 ### 8.2 람다
 
-버튼이 활성화될 때 위젯의 이름과 콜백 종류를 기록하려면 `addListener()`에 람다를 넘기고 `Ex_CbActivate`를 지정해주세요. 이 예제에서는 첫 인자로 받을 별도 데이터가 없어 `nullptr`를 넘깁니다.
+버튼이 활성화될 때 위젯의 이름과 콜백 종류를 기록하려면 `addListener()`에 캡처 없는 람다를 넘기고 `Ex_CbActivate`를 지정해주세요. 이 예제에서는 첫 인자로 받을 별도 데이터가 없어 `nullptr`를 넘깁니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 void traceButton(ExWidget& button) {
@@ -170,7 +172,7 @@ void traceButton(ExWidget& button) {
 }
 ```
 
-캡처 유무에 따라 람다를 등록하는 방법은 [libec2-02의 람다](libec2-02.md#람다)에서 확인하면 됩니다.
+위 예제의 람다는 함수 포인터로 변환됩니다. 상태를 캡처하려면 `cb.bind<ExWidget, ExCbInfo>(fn)`으로 람다를 저장한 뒤 `button.addListener(cb, Ex_CbActivate)`로 등록합니다. 두 방법은 libec2-02의 [캡처 없는 람다](libec2-02.md#캡처-없는-람다)와 [값과 참조를 캡처하는 람다](libec2-02.md#값과-참조를-캡처하는-람다)에서 비교할 수 있습니다.
 
 ### 8.3 위젯 리스너: 한 함수로 여러 위젯 처리
 
@@ -179,7 +181,7 @@ void traceButton(ExWidget& button) {
 아래 리스너는 두 버튼 중 어느 쪽을 눌러도 그 버튼으로 포커스를 옮깁니다. 버튼을 활성화했을 때만 값을 바꿉니다. `bind()`는 두 버튼을 초기화한 뒤 한 번 호출합니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 struct Counter : ExWindow {
     ExWidget plus, minus;
@@ -202,14 +204,14 @@ struct Counter : ExWindow {
 };
 ```
 
-`Ex_CbActivate`에 등록한 리스너에는 누름, 이동, 해제, 활성화 등이 들어옵니다. 실제 동작은 `cbinfo->type`으로 구분합니다. 해제 시 `cbinfo->exmsg`가 있으면 `cbinfo->exmsg->flag`의 `Ex_PtrCancelled`로 취소 여부도 확인해주세요. 첫 인자로 파생 위젯 타입을 쓸 때는 등록 대상이 실제로 그 타입인지 확인해야 합니다. 템플릿 검사는 `ExWidget`을 상속했는지까지 확인합니다.
+`Ex_CbActivate`에 등록한 리스너에는 누름, 이동, 해제, 활성화 등이 들어옵니다. 실제 동작은 `cbinfo->type`으로 구분합니다. 해제 시 `cbinfo->exmsg`가 있으면 `cbinfo->exmsg->flag`의 `Ex_PtrCancelled`로 취소 여부도 확인해주세요. 템플릿은 첫 인자의 타입이 `ExWidget`을 상속했는지만 검사합니다. 파생 타입을 첫 인자로 쓸 때는 리스너를 등록할 위젯이 실제로 그 타입인지 확인해주세요.
 
 ### 8.4 윈도우 필터: 키보드 가로채기
 
 필터는 위젯보다 먼저 원본 메시지를 받습니다. Qt의 `eventFilter()`가 `true`를 반환해 이벤트를 막는 것처럼, `Ex_Break`를 반환하면 위젯까지 가지 않습니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void blockEscape(ExWindow& window) {
     window.addFilter([](void*, ExWindow*, ExCbInfo* info) -> uint32 {
@@ -231,7 +233,7 @@ void blockEscape(ExWindow& window) {
 버튼보다 먼저 사라질 수 있는 패널은 `link()`로 연결해주세요. 아래 예제는 버튼과 패널이 서로 독립적인 경우를 보여 줍니다. 패널을 파기하면 그 패널의 리스너를 더 이상 호출하지 않습니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cassert>
 
 struct Panel : ExWidget {
@@ -270,7 +272,7 @@ int main() {
 다음 예제는 Main Watch에서 호출 순서만 검사합니다. 윈도우를 만들거나 위젯을 실제로 표시하고 숨기지는 않습니다. `show`와 `hide`는 각각 한 번만 실행됩니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 static ExWatch mainWatch("Main");
@@ -345,7 +347,7 @@ c++ -std=c++17 -DCONF_X11 -Ilibex2 feedback.cpp -Lout/dbg -lex2_x11_x64 \
 | 첫 `getMessage(&msg)` | 만료된 항목을 건너뜁니다. | 명령 2를 꺼냅니다. |
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 static bool checkMessages()
@@ -413,7 +415,7 @@ c++ -std=c++17 -DCONF_X11 -Ilibex2 commands.cpp -Lout/dbg -lex2_x11_x64 \
 
 ## 마치며
 
-버튼을 누르면 포커스가 이동하고, 버튼을 놓아 활성화하면 카운터의 값이 바뀝니다. 한 리스너 안에서 `cbinfo->type`으로 두 동작을 나누고, 반환 코드로 다음 리스너에 입력을 넘길지 정할 수 있습니다.
+버튼을 누르면 포커스가 이동합니다. 버튼을 놓을 때 활성화 조건을 만족하면 카운터 값이 바뀝니다. 한 리스너 안에서 `cbinfo->type`으로 두 동작을 나누고, 반환 코드로 다음 리스너에 입력을 넘길지 정할 수 있습니다.
 
 다음 글에서는 콜백을 실행하는 이벤트 루프와 스레드 동기화를 담당하는 `ExWatch`를 살펴봅니다. 끝까지 읽어 주셔서 감사합니다.
 

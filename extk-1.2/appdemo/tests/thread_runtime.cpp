@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     GPL-2.0+
  */
 
-#include <ex.h>
+#include <ex2.h>
 #include <extools.h>
 #ifdef NDEBUG
 #error Thread tests require assertions

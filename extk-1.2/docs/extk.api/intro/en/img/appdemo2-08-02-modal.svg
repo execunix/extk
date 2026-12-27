@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="620" viewBox="0 0 920 620" role="img" aria-labelledby="title desc" xml:lang="en">
+  <title id="title">Modal stack with an editor above the user list view</title>
+  <desc id="desc">When EtDialog::exec() returns, the app restores the previous focus if valid and resumes the user list view.</desc>
+  <defs><marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="1" y="1" width="918" height="618" rx="15" fill="#fff" stroke="#D2E0EC" stroke-width="2"/>
+  <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+  <text x="82" y="51.04" font-size="14.4" font-weight="700" fill="white" text-anchor="middle">08 · 02</text>
+  <text x="144" y="52.61" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">Modal stack with an editor above the user list view</text>
+  <polyline points="38,88 882,88" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="167" y="135.83" font-size="16.8" font-weight="700" fill="#172E48" text-anchor="middle">Open list view</text>
+  <text x="167" y="172.04" font-size="14.4" font-weight="400" fill="#445B72" text-anchor="middle">List view frame or Add button</text>
+  <rect x="41" y="391" width="252" height="74" rx="10" fill="#F1F5F9" stroke="#B3C4D6" stroke-width="1.5"/>
+  <text x="167.0" y="420.93" font-size="16.8" font-weight="700" fill="#334D65" text-anchor="middle">Main loop</text>
+  <text x="167.0" y="448.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">Waiting for result</text>
+  <rect x="41" y="300" width="252" height="74" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="167.0" y="329.93" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">User list view</text>
+  <text x="167.0" y="357.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">Input target</text>
+  <polyline points="296,337 329,337" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <text x="459" y="135.83" font-size="16.8" font-weight="700" fill="#172E48" text-anchor="middle">Add or edit</text>
+  <text x="459" y="172.04" font-size="14.4" font-weight="400" fill="#445B72" text-anchor="middle">Focus name field</text>
+  <rect x="333" y="391" width="252" height="74" rx="10" fill="#F1F5F9" stroke="#B3C4D6" stroke-width="1.5"/>
+  <text x="459.0" y="420.93" font-size="16.8" font-weight="700" fill="#334D65" text-anchor="middle">Main loop</text>
+  <text x="459.0" y="448.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">Waiting for result</text>
+  <rect x="333" y="300" width="252" height="74" rx="10" fill="#F1F5F9" stroke="#B3C4D6" stroke-width="1.5"/>
+  <text x="459.0" y="329.93" font-size="16.8" font-weight="700" fill="#334D65" text-anchor="middle">User list view</text>
+  <text x="459.0" y="357.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">Waiting for result</text>
+  <rect x="333" y="209" width="252" height="74" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="459.0" y="238.83" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">User editor</text>
+  <text x="459.0" y="266.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">Input target</text>
+  <polyline points="588,337 621,337" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <text x="751" y="135.83" font-size="16.8" font-weight="700" fill="#172E48" text-anchor="middle">Close editor</text>
+  <text x="751" y="172.04" font-size="14.4" font-weight="400" fill="#445B72" text-anchor="middle">Back to list view</text>
+  <rect x="625" y="391" width="252" height="74" rx="10" fill="#F1F5F9" stroke="#B3C4D6" stroke-width="1.5"/>
+  <text x="751.0" y="420.93" font-size="16.8" font-weight="700" fill="#334D65" text-anchor="middle">Main loop</text>
+  <text x="751.0" y="448.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">Waiting for result</text>
+  <rect x="625" y="300" width="252" height="74" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="751.0" y="329.93" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">User list view</text>
+  <text x="751.0" y="357.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">Input target</text>
+  <rect x="40" y="486" width="840" height="45" rx="8" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="60" y="514.1" font-size="16" font-weight="700" fill="#174998" text-anchor="start">Same GUI thread</text>
+  <polyline points="260,499 260,518" fill="none" stroke="#8DB2EB" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="280" y="513.77" font-size="15.2" font-weight="400" fill="#172E48" text-anchor="start">Nested loops continue to process timers, drawing, and commands.</text>
+  <polyline points="38,552 882,552" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="460" y="589.27" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">When EtDialog::exec() returns, the app restores the previous focus if valid and resumes the user list view.</text>
+  </g>
+</svg>

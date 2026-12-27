@@ -2,7 +2,7 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExMutex.md)
 
-공유 데이터를 보호하고 함수에서 돌아갈 때 잠금을 해제합니다.
+뮤텍스로 공유 데이터를 보호합니다. `ExAutoLock`을 사용하면 범위를 벗어날 때 자동으로 잠금이 풀립니다.
 
 [libex2/exevent.h](../../../../libex2/exevent.h) · [libex2/exevent.cpp](../../../../libex2/exevent.cpp)
 
@@ -15,7 +15,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 explicit ExMutex() noexcept;
 ~ExMutex() noexcept;
@@ -35,7 +35,7 @@ bool unlock() const noexcept;
 
 **Description**
 
-생성 직후부터 사용할 수 있습니다. 소유 스레드는 여러 번 잠글 수 있습니다. 같은 횟수만큼 `unlock()`을 호출해야 다른 스레드가 잠금을 얻을 수 있습니다. 분기나 예외가 있는 함수에서는 `ExAutoLock`을 사용해주세요.
+뮤텍스는 생성 직후부터 사용할 수 있습니다. 같은 스레드가 여러 번 잠그면 그 횟수만큼 `unlock()`을 호출해야 다른 스레드가 잠금을 얻을 수 있습니다. 분기가 있거나 예외가 발생할 수 있는 함수에서는 `ExAutoLock`을 사용해주세요.
 
 `lock()`은 다른 스레드가 소유한 동안 기다립니다. `trylock()`은 기다리지 않고 획득을 시도합니다. 두 함수 모두 현재 소유자가 다시 호출하면 잠금 횟수를 늘립니다. `ExThread::Mutex`와 `ExThreadMutex`는 `ExMutex`의 별칭입니다.
 
@@ -62,7 +62,7 @@ Linux, Windows. 어느 스레드에서나 호출할 수 있습니다.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 explicit ExAutoLock(const ExMutex& mutex) noexcept;
 ~ExAutoLock() noexcept;
@@ -101,7 +101,7 @@ Linux, Windows. 같은 스레드에서 생성하고 소멸합니다.
 비어 있는 큐의 `pop()`이 일찍 반환해도 가드가 잠금을 풉니다. 이어서 값을 넣고 읽으면 `value=42`가 출력됩니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 #include <list>
 
@@ -136,7 +136,7 @@ int main() {
 기다리지 않고 잠금을 시도할 때는 획득에 성공한 경로에서만 값을 변경하고 해제해주세요.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool setValue(ExMutex& mutex, int32& shared, int32 value) {
     if (!mutex.trylock()) return false;

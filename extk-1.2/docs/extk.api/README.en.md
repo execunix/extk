@@ -1,0 +1,102 @@
+# EXTK.API documentation
+
+[한국어](README.md)
+
+Read the [API reference](../refdoc/en/api/README.md) and the [30 articles introducing the embedded GUI toolkit](intro/en/README.md) in Markdown. Articles [29, API reference](intro/en/ref-api.md), and [30, Application examples](intro/en/ref-app.md), link to the English and Korean versions of each manual.
+
+For **console** communication with a device, start with [libec2](intro/en/libec2-01.md) and [appcore](intro/en/appcore-01.md) to see how to exchange data and check the results. For **user experience (UX)**, follow a button press from input to screen update in [libex2](intro/en/libex2-01.md) and [appdemo](intro/en/appdemo-01.md). [appdemo2](intro/en/appdemo2-01.md) also uses buttons, list views, and layouts from [libextk](../../libextk/extk.h).
+
+| Topic | English | Korean |
+|---|---|---|
+| APIs and examples | [API index](../refdoc/en/api/README.md) · [Class hierarchy](../refdoc/en/api/ClassHierarchy.md) | [API index](../refdoc/ko/api/README.md) · [Class hierarchy](../refdoc/ko/api/ClassHierarchy.md) |
+| Buttons and groups | [EtButton](../refdoc/en/api/EtButton.md) · [EtButtonGroup](../refdoc/en/api/EtButtonGroup.md) | [EtButton](../refdoc/ko/api/EtButton.md) · [EtButtonGroup](../refdoc/ko/api/EtButtonGroup.md) |
+| Console communication tests | [appcore](../refdoc/en/app/appcore.md) · [Development overview](intro/en/appcore-01.md) | [appcore](../refdoc/ko/app/appcore.md) · [Development overview](intro/appcore-01.md) |
+| UX examples and games | [appdemo](../refdoc/en/app/appdemo.md) · [appdemo2](../refdoc/en/app/appdemo2.md) · [apptetris](../refdoc/en/app/apptetris.md) | [appdemo](../refdoc/ko/app/appdemo.md) · [appdemo2](../refdoc/ko/app/appdemo2.md) · [apptetris](../refdoc/ko/app/apptetris.md) |
+| XML screen editor | [extkbldr](../refdoc/en/app/extkbldr.md) | [extkbldr](../refdoc/ko/app/extkbldr.md) |
+
+[Building and using libextk](../../libextk/README.en.md) · [Change log](../refdoc/libextk.en.md) · [Builder widgets](../../extkbldr/WIDGETS.md)
+
+## Read the code alongside the examples
+
+| Behavior to check | Tutorial | Related API |
+| --- | --- | --- |
+| Position and stacking order of a button inside its parent | [Widget tree and layout](intro/en/appdemo2-04.md) | [getRect](../refdoc/en/api/ExWidget.md#getrect) · [getBox](../refdoc/en/api/ExWidget.md#getbox) · [destroy](../refdoc/en/api/ExWidget.md#destroy) |
+| Reading image dimensions before drawing | [Resources and timers](intro/en/appdemo2-07.md) | [ExImage::load](../refdoc/en/api/ExImage.md#load) · [ExTimer::start](../refdoc/en/api/ExTimer.md#start) |
+| Entering a Korean name, then saving or canceling | [Modal popups](intro/en/appdemo2-08.md) | [Field validation](../refdoc/en/api/EtTextField.md#commit) · [Hangul and NFC](../refdoc/en/api/EtTextLayout.md#check-hangul-and-nfc) |
+| Replaying input and checking screen updates | [Commands and input automation](intro/en/appdemo2-09.md) · [Testing behavior](intro/en/appdemo2-11.md) | [appdemo2 commands](../refdoc/en/app/appdemo2.md#controls) · [Rendering](../refdoc/en/api/ExWindow.md#render) |
+
+See [Text layout by build environment](../refdoc/en/app/README.md#text-layout-by-build-environment) for the ICU and HarfBuzz settings. Linux, i.MX8, and MSYS2 use HarfBuzz with FreeType fonts by default. The Visual Studio 2022 and 2026 projects use the ICU library included with Windows and Cairo by default. See [Build and run on Windows](../refdoc/en/app/appdemo2.md#build-and-run-on-windows) to enable HarfBuzz.
+
+## Build and run on Linux
+
+On x86-64 Linux, install a C++17 compiler, GNU Make, `pkg-config`, and the development packages for X11, GTK 3, Cairo, FreeType, libpng, libjpeg, HarfBuzz, and ICU. Run these commands from `extk-1.2/` in an X11 session.
+
+```sh
+make CONF_X11=y -j"$(nproc)" appdemo appdemo2 apptetris
+make CONF_X11=y -j"$(nproc)" extkbldr
+(cd appdemo2 && ../out/dbg/appdemo2_x11_x64_a.bin)
+```
+
+`appdemo` uses EXGL by default. Run `make CONF_X11=y RENDERER=cairo appdemo` to build the Cairo version. Builds write to `out/dbg/` by default. Set `RELEASE_BUILD=y` to write the same filenames to `out/rel/`. Statically linked executables end in `_a.bin`. Dynamically linked executables end in `.bin` without the `_a` suffix. See the [appdemo design](../../appdemo/SDD.en.md) and the [appdemo2 build guide](../../appdemo2/README.en.md) for platform-specific options.
+
+## Publications
+
+| Directory | Contents | Destination |
+|---|---|---|
+| [../refdoc/](../refdoc/README.en.md) | English and Korean API and application manuals, with [web publishing instructions](../refdoc/web/README.en.md) | `board/refdoc/` on api.execunix.net |
+| [intro/](intro/en/README.md) | Console programming with libec2 and appcore, UX development with libex2, appdemo, and appdemo2, and bilingual reference lists | [Discussion board (Korean)](https://api.execunix.net/board/bbs/board.php?bo_table=free) and [ExeCUnix blog (Korean)](https://www.execunix.net/) |
+
+## libec2 and libex2 API reference
+
+The [API reference (English)](../refdoc/en/api/README.md) and [API reference (Korean)](../refdoc/ko/api/README.md) include the individual function pages originally published on api.execunix.net. [Getting started with libec2](intro/en/libec2-01.md) prints timer results to the console. [Getting started with libex2](../refdoc/en/api/README.md#getting-started-with-libex2) creates a window and connects input handlers. The [standalone examples](../refdoc/en/api/README.md#run-standalone-examples) run without opening a window.
+
+## Introduction to the embedded GUI toolkit
+
+The [article index](intro/en/README.md) covers `libec2`, `appcore`, `libex2`, `appdemo`, and `appdemo2` in order, followed by the bilingual reference lists. Article numbers run from 01 to 30 across the entire collection. Part numbers in titles and filenames start at 01 for each series. The board assigns a separate `wr_id` when it publishes a post.
+
+| Articles | Topics |
+|---|---|
+| 01–04 | [Getting started with libec2](intro/en/libec2-01.md), [callbacks](intro/en/libec2-02.md), [the event loop](intro/en/libec2-03.md), and [timers and worker threads](intro/en/libec2-04.md) |
+| 05–08 | [Developing libec2 and appcore](intro/en/appcore-01.md), [communication tests](intro/en/appcore-02.md), [building a UDP client](intro/en/appcore-03.md), and [build instructions](intro/en/appcore-04.md) |
+| 09–14 | [libex2 API overview](intro/en/libex2-01.md), [widget callbacks](intro/en/libex2-02.md), [the GUI event loop](intro/en/libex2-03.md), [rendering](intro/en/libex2-04.md), [the widget tree](intro/en/libex2-05.md), and [build settings](intro/en/libex2-06.md) |
+| 15–17 | [Building and operating appdemo](intro/en/appdemo-01.md), [starting and stopping two threads](intro/en/appdemo-02.md), and [building your own app](intro/en/appdemo-03.md) |
+| 18–19 | appdemo2 [part 01, Introduction and usage](intro/en/appdemo2-01.md), and [part 02, Working with the libex2 API](intro/en/appdemo2-02.md), including the tutorial contents |
+| 20–28 | appdemo2 [part 03, Program startup and input messages](intro/en/appdemo2-03.md), through [part 11, Testing behavior and analyzing performance](intro/en/appdemo2-11.md) |
+| 29 | [[EXTK 1.2] API reference](intro/en/ref-api.md) · [Board (Korean)](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=19) · [Blog (Korean)](https://www.execunix.net/2026/12/extk-12-api-reference.html) |
+| 30 | [[EXTK 1.2] Application examples](intro/en/ref-app.md) · [Board (Korean)](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=20) · [Blog (Korean)](https://www.execunix.net/2026/12/extk-12-app-examples.html) |
+
+Edit the Markdown sources for the [English articles](intro/en/README.md) and the [Korean articles](intro/README.md) under `extk-1.2/docs/extk.api/intro/`. The English edition uses the same filenames and article numbers under `en/`. The link below each title opens the same article in the other language.
+
+Keep SVG diagrams in [intro/img/](intro/img/) for Korean and [intro/en/img/](intro/en/img/) for English. From an English article, link to shared PNG screenshots in `../img/` and English-only screenshots in `img/`. When renaming an image, update any links in both README files at the repository root.
+
+### Build publication files
+
+On Linux, install Python 3.9 or later, `markdown-it-py` 3.x or 4.x, PyGObject, and the GdkPixbuf SVG loader. On Ubuntu, use `python3-markdown-it`, `python3-gi`, `gir1.2-gdkpixbuf-2.0`, and `librsvg2-common`. Install a Korean font, then run one of the following commands from `extk-1.2/`.
+
+```sh
+python3 -B docs/extk.api/intro/tools/build.py --zip
+python3 -B docs/extk.api/intro/tools/build.py --lang en --zip
+python3 -B docs/extk.api/intro/tools/build.py --lang both --zip
+```
+
+The first command builds the Korean edition, the default for `--lang ko`. The second builds the English edition under `out/extk.api/en/`. The third builds both editions with links between corresponding preview pages.
+
+| Path under `out/extk.api/` | Purpose |
+|---|---|
+| `preview/index.html` | Index of all 30 articles in reading order and links to the local previews |
+| `intro/libex2-01-제목.txt`, `intro/libex2-01.html` | Korean board title and article body |
+| `intro/libex2-01/` | Full-size PNGs of the diagrams and original screenshots |
+| `app/libex2-api.html` | Blogger HTML for the first 17 articles covering libec2, appcore, libex2, and appdemo |
+| `en/preview/index.html`, `en/intro/libex2-01-title.txt` | English previews and board titles. The English HTML and images use the same directory structure under `en/`. |
+| `libex2-appdemo.zip` | Korean package by default. Running `--lang both --zip` writes the bilingual package to this same path. |
+| `en/libex2-appdemo.zip` | English package from `--lang en --zip` |
+
+The build creates local files. To publish an article, copy its title and HTML into the corresponding editor fields. Image links are relative by default. After uploading each PNG, use the same public URL for the image and its original-size link. If you keep the per-article directories, `--image-base` sets both URLs at once. Replace the sample URL below with the public directory and run the command from `extk-1.2/` on Linux.
+
+```sh
+python3 -B docs/extk.api/intro/tools/build.py --lang both --zip --image-base https://example.org/intro
+```
+
+With `--lang both`, the Korean images use the supplied URL and the English images use its `/en` subdirectory. For a single language, pass its public directory directly to `--image-base`. Local previews always use the images in the package.
+
+To check language switching and relative links, run `python3 -B docs/extk.api/intro/tools/test_build.py` from `extk-1.2/` on Linux. The tests build the bilingual and English packages in a temporary directory.

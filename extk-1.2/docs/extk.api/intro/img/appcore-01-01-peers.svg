@@ -1,16 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="920" height="530" viewBox="0 0 920 530" role="img" aria-labelledby="title desc" xml:lang="ko">
-  <title id="title">통신 상대를 바꾸는 세 가지 방법</title>
-  <desc id="desc">자체 시험은 같은 프로세스 안의 두 소켓을 사용합니다. 별도 프로세스의 appcore 또는 appdemo에서 같은 형식의 요청을 서버에 보낼 수도 있습니다.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="714" viewBox="0 0 920 714" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">appcore 통신을 시험하는 네 가지 방법</title>
+  <desc id="desc">자체 시험은 같은 프로세스 안의 두 소켓을 사용합니다. 별도 프로세스의 appcore 또는 appdemo에서 같은 형식의 요청을 서버에 보낼 수도 있습니다. Connect 4는 서버 하나를 파이프로 제어하고, 같은 포트에 연결한 TCP 소켓 네 개로 시험 데이터를 주고받습니다.</desc>
   <defs>
     <marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
       <path d="M0 0L10 5L0 10Z" fill="#5D7792"/>
     </marker>
   </defs>
   <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
-    <rect x="1" y="1" width="918" height="528" rx="15" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+    <rect x="1" y="1" width="918" height="712" rx="15" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
     <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
     <text x="82" y="51" font-size="14.4" fill="#FFFFFF" font-weight="700" text-anchor="middle">01 · 01</text>
-    <text x="144" y="52" font-size="21.6" fill="#172E48" font-weight="700" text-anchor="start">통신 상대를 바꾸는 세 가지 방법</text>
+    <text x="144" y="52" font-size="21.6" fill="#172E48" font-weight="700" text-anchor="start">appcore 통신을 시험하는 네 가지 방법</text>
     <path d="M38 88H882" fill="none" stroke="#D7E1EC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
     <rect x="38" y="109" width="844" height="126" rx="12" fill="#F4F8FD" stroke="#CFDDE9" stroke-width="1.5"/>
     <text x="58" y="137" font-size="16.8" fill="#174998" font-weight="700" text-anchor="start">1. appcore 자체 시험    ·    한 프로세스</text>
@@ -46,5 +46,25 @@
     <text x="731" y="476" font-size="14.4" fill="#415A71" text-anchor="middle">TCP 요청의 순번과 본문 확인</text>
     <text x="460" y="439" font-size="14.4" fill="#415A71" text-anchor="middle">TCP 요청</text>
     <text x="460" y="488" font-size="14.4" fill="#415A71" text-anchor="middle">응답</text>
+    <text x="40" y="536" font-size="16.8" fill="#174998" font-weight="700" text-anchor="start">4. Connect 4    ·    서버 한 개를 전용 파이프로 제어, 같은 포트에 TCP 연결 네 개</text>
+    <rect x="40" y="553" width="298" height="128" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+    <text x="189" y="582" font-size="16.8" fill="#174998" font-weight="700" text-anchor="middle">appdemo  ·  채널 4개</text>
+    <text x="189" y="609" font-size="14.4" fill="#415A71" text-anchor="middle">서버 포트와 설정값 확인</text>
+    <path d="M56 630H322" fill="none" stroke="#B6CEEE" stroke-width="1.5"/>
+    <text x="189" y="660" font-size="14.4" fill="#415A71" text-anchor="middle">WatchNet  ·  클라이언트 소켓 4개</text>
+    <rect x="582" y="553" width="298" height="128" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+    <text x="731" y="582" font-size="16.8" fill="#006553" font-weight="700" text-anchor="middle">appcore  ·  서버 프로세스 1개</text>
+    <text x="731" y="609" font-size="14.4" fill="#415A71" text-anchor="middle">인자 없이 실행, 표준 입력으로 명령 수신</text>
+    <path d="M598 630H864" fill="none" stroke="#A1D9C6" stroke-width="1.5"/>
+    <text x="731" y="660" font-size="14.4" fill="#415A71" text-anchor="middle">WatchNet  ·  최대 16개 연결 감시</text>
+    <g fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" marker-end="url(#tip)">
+      <path d="M348 581H572"/>
+      <path d="M572 600H348"/>
+      <path d="M348 641H572"/>
+      <path d="M572 654H348"/>
+    </g>
+    <text x="460" y="573" font-size="14.4" fill="#415A71" text-anchor="middle">stdin  ·  tcp listen 0, set, halt</text>
+    <text x="460" y="620" font-size="14.4" fill="#415A71" text-anchor="middle">stdout  ·  READY, SET</text>
+    <text x="460" y="675" font-size="14.4" fill="#415A71" text-anchor="middle">TCP 요청과 응답  ×  4</text>
   </g>
 </svg>

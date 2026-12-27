@@ -2,22 +2,22 @@
 
 [API 색인](README.md) · [libex2](#libex2) · [툴킷](#libextk) · [사용 예제](#examples) · [English](../../en/api/ClassHierarchy.md)
 
-`ExWindow`와 버튼은 모두 `ExWidget`에서 파생되어 같은 이벤트 처리 코드를 쓸 수 있습니다. XML 속성을 다루려면 `EtWidget`으로 이어지는 경로를 확인해주세요.
+`ExWindow`와 버튼은 모두 `ExWidget`에서 파생되므로 이벤트 처리 코드를 공유할 수 있습니다. 위젯이 XML 속성을 지원하는지 확인하려면 상속 경로에 `EtWidget`이 있는지 살펴보면 됩니다.
 
 ## Synopsis
 
 | 사용 범위 | 포함할 헤더 | 프로젝트 정적 라이브러리의 링크 순서 |
 | --- | --- | --- |
-| 콘솔 · 이벤트 루프, 타이머와 통신 | [`<excore.h>`](../../../../libex2/excore.h) | `libec2` |
-| UX · 공통 기능과 `ExWindow`, 위젯 트리, 입력 처리, 렌더링 | [`<ex.h>`](../../../../libex2/ex.h) | `libex2` |
-| 버튼, 리스트뷰, 표준 위젯, 레이아웃 | [`<et.h>`](../../../../libextk/et.h) | `libextk` → `libex2` |
+| 콘솔 · 이벤트 루프, 타이머와 통신 | [`<ec2.h>`](../../../../libex2/ec2.h) | `libec2` |
+| UX · 공통 기능과 `ExWindow`, 위젯 트리, 입력 처리, 렌더링 | [`<ex2.h>`](../../../../libex2/ex2.h) | `libex2` |
+| 버튼, 리스트뷰, 표준 위젯, 레이아웃 | [`<extk.h>`](../../../../libextk/extk.h) | `libextk` → `libex2` |
 | XML, 프로젝트, 코드 생성, 윈도우 호스트 | [`<etbuilder.h>`](../../../../libextk/etbuilder.h) | `libextk` → `libex2` |
 
 ## Description
 
 화살표는 C++ 기반 클래스에서 직접 파생된 클래스로 향합니다. 한 상자에 나란히 적힌 이름은 같은 단계의 타입입니다. 실행 중 부모 위젯을 바꾸면 위젯 트리가 달라지지만 상속 관계는 그대로입니다.
 
-두 그림은 공개 헤더의 상속 관계를 중심으로 구성했습니다. 빌더 내부 윈도우는 별도로 표시했습니다. [윈도우 핸들 표](../../../../libex2/exwproc.h)인 `ExWindowMap`은 `std::map`을 상속하며 `<ex.h>`에 포함되지 않습니다.
+두 그림은 공개 헤더의 상속 관계를 중심으로 구성했습니다. 빌더 내부 윈도우는 별도로 표시했습니다. [윈도우 핸들 표](../../../../libex2/exwproc.h)인 `ExWindowMap`은 `std::map`을 상속하며 `<ex2.h>`에 포함되지 않습니다.
 
 ## libex2
 
@@ -55,7 +55,7 @@
 
 ### Palette and XML tags
 
-팔레트에서 추가한 위젯은 XML 화면을 구성할 때 [태그에 등록된 클래스](../../../../libextk/etwidget.cpp)의 객체로 생성됩니다. 아래 클래스는 모두 [`<et.h>`](../../../../libextk/et.h)에서 제공합니다. 그림의 화살표는 상속 관계를, 왼쪽 표는 XML 태그와 C++ 위젯의 대응을 보여 줍니다.
+팔레트에서 추가한 위젯은 XML 화면을 구성할 때 [태그에 등록된 클래스](../../../../libextk/etwidget.cpp)의 객체로 생성됩니다. 아래 클래스는 모두 [`<extk.h>`](../../../../libextk/extk.h)에서 제공합니다. 그림의 화살표는 상속 관계를, 왼쪽 표는 XML 태그와 C++ 위젯의 대응을 보여 줍니다.
 
 | XML 태그 | 생성 클래스 | 직접 기반 클래스 | C++ 위젯과의 관계 |
 | --- | --- | --- | --- |
@@ -73,7 +73,7 @@
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
  * SPDX-License-Identifier:     GPL-2.0+
  */
-#include <et.h>
+#include <extk.h>
 #include <cassert>
 #include <type_traits>
 

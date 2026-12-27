@@ -1,5 +1,7 @@
 # 비동기 팝업의 완료 조건을 콜백 하나에서 처리하기
 
+[English](en/13_Async_Popup_Completion.md)
+
 [개발 노트 목록](README.md) · [12. 모달 대화상자의 중첩 루프 보강과 완료 처리](12_Sync_Popup_Nested_Loop_Design.md) · [EtDialog API](../refdoc/ko/api/EtDialog.md#open) · [ExCbInfo](../refdoc/ko/api/ExCallback.md#excbinfo)
 
 2026-12-24 · `dev-test`의 `534132c` 기준 · **다음 버전 릴리스 때 반영 여부를 결정할 예정입니다.**
@@ -27,7 +29,7 @@
 
 **완료 통지를 한곳에 모으는 이유** — `openNotify()`에서는 `EtDialog`가 팝업을 열 때 받은 ID와 요청 번호를 직접 알립니다. 따라서 앱이 `open()`을 호출할 때마다 람다를 작성해 수신자 수명을 확인하고 앱의 [`Ex_CbPopupClose`](../../appdemo2/src/message.h#L43-L46) 같은 통지로 변환할 필요가 없습니다. `Completion(bool)`의 `false`와 달리 `Result`가 사용자의 거절과 팝업이 사라진 경우를 구분합니다.
 
-시험 패치가 `EtDialog`에 추가하는 공개 선언은 다음과 같습니다.
+시험 패치는 `EtDialog`에 다음 공개 API를 추가합니다.
 
 ```cpp
 static constexpr uint32 CbCompleted = Ex_CbUser + 0x22U;
@@ -304,7 +306,7 @@ if (em->message == WM_APP_POPUP_DONE) {
 ---
 ## 8. 완료 통지 시험 결과
 
-Linux x86-64의 fb0와 X11 구성에서 각각 `libextk` 테스트와, `EtDialog`가 직접 알리는 제안을 확인하는 C++17 시험 `dialog_notify`를 실행했습니다. 두 구성 모두 통과했습니다.
+Linux x86-64에서 fb0·X11 두 구성으로 `libextk` 테스트와 C++17 시험 `dialog_notify`를 실행했습니다. `dialog_notify`는 `EtDialog`가 결과를 직접 알리는 방식을 검증합니다. 두 구성 모두 시험을 통과했습니다.
 
 | 직접 통지 예제의 시험 | 확인한 결과 |
 | --- | --- |

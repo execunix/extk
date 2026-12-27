@@ -6,7 +6,7 @@
 #ifndef __res_h__
 #define __res_h__
 
-#include <ex.h>
+#include <ex2.h>
 
 namespace demo2 {
 

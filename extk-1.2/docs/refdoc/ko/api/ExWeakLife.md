@@ -2,7 +2,7 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExWeakLife.md)
 
-수신자의 수명을 늘리지 않고 이전 토큰의 만료를 확인합니다.
+수신자의 수명을 연장하지 않고도 토큰이 만료됐는지 확인할 수 있습니다.
 
 [libex2/exlink.h](../../../../libex2/exlink.h) · [libex2/exlink.cpp](../../../../libex2/exlink.cpp)
 
@@ -15,7 +15,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExWeakLife() noexcept;
 ExWeakLife(const ExLife& life);
@@ -52,7 +52,7 @@ ExWeakLife(const ExLife& life);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool expired() const noexcept;
 ```
@@ -84,7 +84,7 @@ bool expired() const noexcept;
 나중에 다시 그릴 위젯과 수명 토큰을 같은 시점에 저장합니다. GUI 스레드에서 `run()`을 실행하기 전에 위젯을 파괴해도 만료된 토큰을 확인하고 요청을 건너뜁니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 // 생성과 실행은 모두 GUI 스레드에서 합니다.
 struct DeferredRedraw {
@@ -107,7 +107,7 @@ struct DeferredRedraw {
 게시 실패 시 `send()`는 `false`를 반환합니다. 게시가 끝나도 윈도우가 파괴되면 큐에서 그 메시지를 건너뜁니다. GUI 루프가 종료되기 전에 작업 스레드의 게시를 마칩니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 auto makeResultPoster(ExWindow& window) {
     return [handle = window.getHwnd(), life = window.lifetime()](int32 result) {

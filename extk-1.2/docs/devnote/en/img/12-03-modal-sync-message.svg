@@ -1,0 +1,78 @@
+<svg xml:lang="en" xmlns="http://www.w3.org/2000/svg" width="920" height="452" viewBox="0 0 920 452" role="img" aria-labelledby="title desc" lang="en">
+  <title id="title">Synchronous exec() and message-based completion</title>
+  <desc id="desc">Synchronous exec() keeps the caller’s frame while the nested loop handles events. In message mode the opening function returns immediately. OK posts a completion message, and the main loop retrieves it and applies the result.</desc>
+  <defs>
+    <style>
+      text {font-family:'Noto Sans CJK KR','Malgun Gothic',sans-serif;fill:#142F47;font-size:14.4px}
+      .head {font-size:21.6px;font-weight:700}
+      .name {font-size:16.8px;font-weight:700}
+      .bold {font-weight:700}
+      .blue {fill:#1559A0}
+      .teal {fill:#04685D}
+      .warn {fill:#A3480A}
+      .note {fill:#435E73}
+    </style>
+    <marker id="a" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#1559A0"/></marker>
+    <marker id="b" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#04685D"/></marker>
+  </defs>
+  <rect width="920" height="452" rx="14" fill="#F6F9FC"/>
+  <text x="30" y="44" class="head">When and where does the response handler run?</text>
+  <text x="30" y="86" class="name blue">A. Synchronous exec() · Recommended default</text>
+  <rect x="24" y="100" width="160" height="64" rx="9" fill="#FFF" stroke="#B9CEE6"/>
+  <rect x="24" y="100" width="160" height="6" rx="3" fill="#E1EDFC"/>
+  <text x="104" y="129" class="bold" text-anchor="middle">① Select menu</text>
+  <text x="104" y="151" class="note" text-anchor="middle">showUserList()</text>
+  <path d="M185 132H200" stroke="#1559A0" stroke-width="2" marker-end="url(#a)"/>
+  <rect x="202" y="100" width="160" height="64" rx="9" fill="#FFF" stroke="#B9CEE6"/>
+  <rect x="202" y="100" width="160" height="6" rx="3" fill="#E1EDFC"/>
+  <text x="282" y="129" class="bold" text-anchor="middle">② Open dialog</text>
+  <text x="282" y="151" class="note" text-anchor="middle">askModal() → exec()</text>
+  <path d="M363 132H378" stroke="#1559A0" stroke-width="2" marker-end="url(#a)"/>
+  <rect x="380" y="100" width="160" height="64" rx="9" fill="#FFF" stroke="#B9CEE6"/>
+  <rect x="380" y="100" width="160" height="6" rx="3" fill="#E1EDFC"/>
+  <text x="460" y="129" class="bold" text-anchor="middle">③ Inner loop</text>
+  <text x="460" y="151" class="note" text-anchor="middle">Input · timers · I/O</text>
+  <path d="M541 132H556" stroke="#1559A0" stroke-width="2" marker-end="url(#a)"/>
+  <rect x="558" y="100" width="160" height="64" rx="9" fill="#FFF" stroke="#B9CEE6"/>
+  <rect x="558" y="100" width="160" height="6" rx="3" fill="#E1EDFC"/>
+  <text x="638" y="129" class="bold" text-anchor="middle">④ OK button</text>
+  <text x="638" y="151" class="note" text-anchor="middle">ExModalUnblock()</text>
+  <path d="M719 132H734" stroke="#1559A0" stroke-width="2" marker-end="url(#a)"/>
+  <rect x="736" y="100" width="160" height="64" rx="9" fill="#FFF" stroke="#B9CEE6"/>
+  <rect x="736" y="100" width="160" height="6" rx="3" fill="#E1EDFC"/>
+  <text x="816" y="129" class="bold" text-anchor="middle">⑤ exec() returns</text>
+  <text x="816" y="151" class="note" text-anchor="middle">Save on next line</text>
+  <path d="M208 174V182H890V174" fill="none" stroke="#1559A0"/>
+  <text x="549" y="204" class="blue" text-anchor="middle">The showUserList() frame stays active through ⑤ while the inner loop handles events</text>
+  <text x="30" y="266" class="name teal">B. Message completion · Nonblocking dialog</text>
+  <rect x="24" y="280" width="160" height="64" rx="9" fill="#FFF" stroke="#A7D5CE"/>
+  <rect x="24" y="280" width="160" height="6" rx="3" fill="#DCF2ED"/>
+  <text x="104" y="309" class="bold" text-anchor="middle">① Select menu</text>
+  <text x="104" y="331" class="note" text-anchor="middle">showUserList()</text>
+  <path d="M185 312H200" stroke="#04685D" stroke-width="2" marker-end="url(#b)"/>
+  <rect x="202" y="280" width="160" height="64" rx="9" fill="#FFF" stroke="#A7D5CE"/>
+  <rect x="202" y="280" width="160" height="6" rx="3" fill="#DCF2ED"/>
+  <text x="282" y="309" class="bold" text-anchor="middle">② Open dialog</text>
+  <text x="282" y="331" class="note" text-anchor="middle">open(…, id) returns</text>
+  <path d="M363 312H378" stroke="#04685D" stroke-width="2" marker-end="url(#b)"/>
+  <rect x="380" y="280" width="160" height="64" rx="9" fill="#FFF" stroke="#A7D5CE"/>
+  <rect x="380" y="280" width="160" height="6" rx="3" fill="#DCF2ED"/>
+  <text x="460" y="309" class="bold" text-anchor="middle">③ Main loop</text>
+  <text x="460" y="331" class="note" text-anchor="middle">Input · timers · I/O</text>
+  <path d="M541 312H556" stroke="#04685D" stroke-width="2" marker-end="url(#b)"/>
+  <rect x="558" y="280" width="160" height="64" rx="9" fill="#FFF" stroke="#A7D5CE"/>
+  <rect x="558" y="280" width="160" height="6" rx="3" fill="#DCF2ED"/>
+  <text x="638" y="309" class="bold" text-anchor="middle">④ OK button</text>
+  <text x="638" y="331" class="note" text-anchor="middle">Post completion</text>
+  <path d="M719 312H734" stroke="#04685D" stroke-width="2" marker-end="url(#b)"/>
+  <rect x="736" y="280" width="160" height="64" rx="9" fill="#FFF" stroke="#A7D5CE"/>
+  <rect x="736" y="280" width="160" height="6" rx="3" fill="#DCF2ED"/>
+  <text x="816" y="309" class="bold" text-anchor="middle">⑤ Handle message</text>
+  <text x="816" y="331" class="note" text-anchor="middle">onDialogDone()</text>
+  <path d="M30 354V362H356V354" fill="none" stroke="#04685D"/>
+  <text x="193" y="384" class="teal" text-anchor="middle">Caller returns at ②</text>
+  <path d="M564 354V362H890V354" fill="none" stroke="#04685D"/>
+  <text x="727" y="384" class="teal" text-anchor="middle">Via ExMsg FIFO</text>
+  <path d="M24 400H896" stroke="#DDE6EF"/>
+  <text x="30" y="428" class="note">Both run on the Main Watch thread. In B, steps ② and ⑤ occur in separate main loop iterations.</text>
+</svg>

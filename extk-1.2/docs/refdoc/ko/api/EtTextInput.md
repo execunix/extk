@@ -13,7 +13,7 @@
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 struct EtTextInput {
     enum Type { Preedit, Commit, Cancel };
@@ -52,7 +52,7 @@ GUI 스레드에서 호출해주세요.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 virtual bool acceptsHostInput() const;
 virtual bool textInput(const EtTextInput& input) = 0;
@@ -89,7 +89,7 @@ GUI 스레드에서 호출해주세요.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 EtInputMethod();
 void open(ExWindow& window);
@@ -100,7 +100,7 @@ std::function<EtTextInputTarget*()> target;
 
 **Arguments**
 
-`window`는 네이티브 윈도우입니다. 선택 함수 `target`이 없거나 `nullptr`을 반환하면 `EtTextInputTarget::focused()`로 찾습니다.
+`window`는 네이티브 윈도우입니다. 대상을 선택하는 `target` 함수가 없거나 이 함수가 `nullptr`을 반환하면 `EtTextInputTarget::focused()`로 입력 대상을 찾습니다.
 
 **Library**
 
@@ -127,7 +127,7 @@ GUI 스레드에서 호출해주세요.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 std::string character(uint32 value);
 #ifdef WIN32
@@ -170,7 +170,7 @@ GUI 스레드에서 호출해주세요.
 입력란에 임시로 “하”를 표시한 뒤 “한”을 확정합니다. 조합 도중에는 `getText()`가 원문을 반환합니다.
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 bool compose(EtTextField& field) {
     const std::string before = field.getText();

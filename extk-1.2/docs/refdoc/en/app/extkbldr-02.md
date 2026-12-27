@@ -4,11 +4,11 @@
 
 ## Overview
 
-Open the [first chapter’s demo](extkbldr-01.md) interactively, enable **격자/스냅** (Grid/Snap), and set the preview to 100%. Drag from the center of the **적용** (Apply) button. The selection follows it. Release the pointer and press `Ctrl+Z` once to return to the original position.
+Open the [demo from chapter 01](extkbldr-01.md) interactively, enable **격자/스냅** (Grid/Snap), and set the preview to 100%. Drag the **적용** (Apply) button slightly to the right from its center. The selection follows the button. Release the mouse button and press `Ctrl+Z` once to restore the original position.
 
 **Key points**
 
-- `hitTest()` scans the parent-first item list from the end and returns the first widget whose `clip` contains the point.
+- To select a widget, `hitTest()` scans the parent-first array in reverse. It returns the index of the first widget whose `clip` contains the click.
 - `canvasMove()` computes the offset from the start point every time, so rounding errors do not accumulate.
 - `canvasRelease()` finds the new parent under the drop point but excludes the selection and its descendants to prevent cycles.
 
@@ -16,7 +16,7 @@ Open the [first chapter’s demo](extkbldr-01.md) interactively, enable **격자
 
 Use the top-left corner of the design screen as `(0, 0)`, excluding the toolbar and canvas margins. In [demo.xml](../../../../extkbldr/ui/demo.xml), `controls` starts at `(20, 76)` and `btnApply` starts at `(20, 312)` inside it. Adding these origins gives `(40, 388)` on the design screen. The button measures 160 × 48, so `(120, 412)` hits the center.
 
-[EditorView::rebuildItems()](../../../../extkbldr/src/editwin.cpp) visits parents first. Each `EditorItem` stores the absolute rectangle `rc` and its intersection with the parent’s visible region, `clip`. `hitTest()` scans the array backwards and returns the first item whose `clip` contains the point. A child wins over its containing panel. A portion clipped by a parent cannot receive a hit on that child.
+[EditorView::rebuildItems()](../../../../extkbldr/src/editwin.cpp) visits parents first. Each `EditorItem` stores the rectangle `rc` in absolute coordinates. The intersection of `rc` and the parent’s visible region defines `clip`. In `HitMode::Widget`, `hitTest()` scans the array in reverse and returns the index of the first item whose `clip` contains the click, or `-1` if none matches. A click inside both a child and its parent panel selects the child. The child receives no clicks outside the parent’s visible region.
 
 ## Distinguish a press from a drag
 
@@ -43,7 +43,7 @@ If the editor is in test mode, press `Ctrl+T` to return to design mode. Reduced 
 
 ## Wrapping up
 
-When you drag a button to another panel, the editor saves its position relative to the new parent. Check the parent in the tree and press `Ctrl+Z` once to restore the previous parent and position.
+When you drag a button to another panel, the editor converts the screen coordinates to coordinates relative to the new parent. Check the new parent in the tree and press `Ctrl+Z` once to restore the previous parent and position.
 
 The next article covers property validation and undo. Thank you for reading.
 

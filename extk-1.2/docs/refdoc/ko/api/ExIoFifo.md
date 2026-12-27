@@ -2,11 +2,11 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExIoFifo.md)
 
-이름 있는 FIFO로 두 프로세스를 연결합니다. Linux에서는 POSIX FIFO, Windows에서는 명명된 파이프를 사용합니다.
+Linux에서는 POSIX FIFO로, Windows에서는 명명된 파이프로 두 프로세스를 연결합니다.
 
 [libex2/exstream.h](../../../../libex2/exstream.h) · [libex2/exstream.cpp](../../../../libex2/exstream.cpp)
 
-콘솔 앱은 `libec2`를 링크하고 다른 EXTK 헤더보다 `<excore.h>`를 먼저 포함합니다. 아래 `ExMainLoop()` 예제는 `<ex.h>`와 `libex2`를 사용합니다.
+콘솔 앱은 `libec2`를 링크하고 다른 EXTK 헤더보다 `<ec2.h>`를 먼저 포함합니다. 아래 `ExMainLoop()` 예제는 `<ex2.h>`와 `libex2`를 사용합니다.
 
 [`create`](#create) · [`open`](#open) · [`close`](#close) · [`path`](#path) · [파생 스트림 참고](#파생-스트림-참고)
 
@@ -21,7 +21,7 @@ FIFO를 만들고 서버 쪽 끝을 엽니다.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool create(ExWatch* watch, const char* name, uint32 mode = ReadOnly);
 ```
@@ -61,7 +61,7 @@ Windows에서는 명명된 파이프의 인스턴스 하나를 만들고 클라�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool open(ExWatch* watch, const char* name, uint32 mode = WriteOnly);
 ```
@@ -99,7 +99,7 @@ bool open(ExWatch* watch, const char* name, uint32 mode = WriteOnly);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void close() noexcept override;
 ```
@@ -110,7 +110,7 @@ void close() noexcept override;
 
 **Description**
 
-[ExStream::close](ExStream.md#close)와 같은 방식으로 닫습니다. Windows에서 클라이언트를 기다리던 서버는 먼저 대기를 멈춥니다. Linux에서는 이 스트림이 `create()`로 만든 FIFO 파일을 삭제하며, 클라이언트 쪽 끝은 파일을 남깁니다. 소멸자도 같은 일을 합니다.
+[ExStream::close](ExStream.md#close)와 같은 방식으로 닫습니다. Windows에서 서버가 클라이언트를 기다리고 있으면 먼저 대기를 중단합니다. Linux에서는 이 스트림이 `create()`로 만든 FIFO 파일만 삭제합니다. 클라이언트가 연결을 닫아도 FIFO 파일은 남습니다. 소멸자도 같은 방식으로 정리합니다.
 
 **Returns**
 
@@ -131,7 +131,7 @@ FIFO 이름의 OS 경로를 반환합니다.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static std::string path(const char* name);
 const std::string& getPath() const noexcept;
@@ -168,7 +168,7 @@ const std::string& getPath() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 protected:
     int32 completeOpen() override;
@@ -205,7 +205,7 @@ private:
 이 예제에서는 양 끝에 별도 저장소를 제공합니다. `link()`와 `readAll()` 및 문자열 누적에는 동적 할당이 발생할 수 있습니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 #include <string>
 

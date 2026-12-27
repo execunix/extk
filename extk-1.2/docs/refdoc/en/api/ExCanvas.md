@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExCanvas.md)
 
-Manages a drawing buffer and a Cairo or EXGL context for a window or an offscreen image.
+Manage the drawing buffer and the Cairo or EXGL context used to draw in a window or an offscreen image.
 
 [libex2/excanvas.h](../../../../libex2/excanvas.h) · [libex2/excanvas.cpp](../../../../libex2/excanvas.cpp) · [libex2/exwidget.cpp](../../../../libex2/exwidget.cpp)
 
@@ -13,7 +13,7 @@ Manages a drawing buffer and a Cairo or EXGL context for a window or an offscree
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool init(ExWidget* widget);
 bool init(int32 w, int32 h);
@@ -51,7 +51,7 @@ Window canvases on Linux and Windows. Use the GUI thread or serialize access wit
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool resize(int32 w, int32 h);
 ```
@@ -87,7 +87,7 @@ Window canvases on Linux and Windows. Use the GUI thread or serialize access wit
 In a Cairo build, grow an offscreen canvas from 32 × 16 to 64 × 32 and repaint its entire background. To test the same size change with EXGL, reserve space with `init(64, 32)`, shrink the canvas with `resize(32, 16)`, and then enlarge it again.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 int main() {
@@ -108,7 +108,7 @@ Set `example=ExCanvas` in [Run standalone examples](README.md#run-standalone-exa
 Attach a canvas once to a window that has none. After resizing, use `layout()` to reposition the children.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <memory>
 
 bool attachCanvas(ExWindow& window) {

@@ -1,0 +1,67 @@
+<svg xml:lang="en" xmlns="http://www.w3.org/2000/svg" width="920" height="568" viewBox="0 0 920 568" role="img" aria-labelledby="title desc" lang="en">
+  <title id="title">Main Watch with callbacks in the innermost main-thread loop and a helper for waits</title>
+  <desc id="desc">On the left, callback A runs in the Main Watch loop and opens a nested loop through ExModalBlock(), MessageBox, or a move or resize. The nested loop dispatches wake messages. The inbox onWake() runs expired timers and ready I/O callbacks, skipping A while it is active. On the right, the helper waits on control and I/O handles until the next deadline, records readiness, and posts one wake message. Only the main thread runs callbacks. SetEvent(ctrl) signals the next deadline and completion.</desc>
+  <defs>
+    <style>
+      text {font-family:'Noto Sans CJK KR','Malgun Gothic',sans-serif;fill:#142F47;font-size:14.4px}
+      .head {font-size:21.6px;font-weight:700}
+      .name {font-size:16.8px;font-weight:700}
+      .blue {fill:#1559A0}
+      .teal {fill:#04685D}
+      .note {fill:#435E73}
+      .mono {font-family:Consolas,'Liberation Mono',monospace;font-size:15.6px;font-weight:700}
+    </style>
+    <marker id="a" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#1559A0"/></marker>
+    <marker id="b" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#04685D"/></marker>
+  </defs>
+  <rect width="920" height="568" rx="14" fill="#F6F9FC"/>
+  <text x="30" y="44" class="head">The innermost main loop runs callbacks while the helper waits</text>
+
+  <rect x="28" y="70" width="470" height="446" rx="11" fill="#FFF" stroke="#B9CEE6"/>
+  <rect x="28" y="70" width="470" height="50" rx="11" fill="#E1EDFC"/>
+  <text x="48" y="102" class="name blue">Main thread · Window and callbacks</text>
+
+  <rect x="44" y="134" width="438" height="366" rx="9" fill="#F6F9FC" stroke="#B9CEE6"/>
+  <text x="60" y="160" class="name">Main Watch loop · GetMessageW</text>
+  <text x="60" y="184" class="note">DispatchMessageW → onWake() → run callback A</text>
+
+  <rect x="60" y="198" width="406" height="288" rx="9" fill="#FFF" stroke="#B9CEE6" stroke-dasharray="6 4"/>
+  <text x="76" y="224" class="name">Nested loop inside callback A</text>
+  <text x="76" y="248" class="note">ExModalBlock() · MessageBox · move/resize loop</text>
+  <text x="76" y="272" class="note">GetMessageW → DispatchMessageW(WM_APP_WAKE)</text>
+
+  <rect x="76" y="286" width="374" height="186" rx="9" fill="#E1EDFC"/>
+  <text x="92" y="314" class="mono blue">Inbox · onWake() · Run callbacks</text>
+  <text x="92" y="342">① Rearm timer → signal deadline → run</text>
+  <text x="92" y="368">② Mark ready I/O active one by one</text>
+  <text x="92" y="394">③ Redraw and reclaim resources if integrated</text>
+  <text x="92" y="424" class="note">Callback A stays excluded while active</text>
+  <text x="92" y="448" class="note">to prevent a recursive call.</text>
+
+  <rect x="640" y="70" width="252" height="446" rx="11" fill="#FFF" stroke="#A7D5CE"/>
+  <rect x="640" y="70" width="252" height="50" rx="11" fill="#DCF2ED"/>
+  <text x="660" y="102" class="name teal">Helper · Waits only</text>
+  <text x="660" y="160" class="name">1   Wait</text>
+  <text x="660" y="186" class="mono teal">WaitForMultipleObjects</text>
+  <text x="660" y="210" class="note">ctrl · evWake · I/O handles</text>
+  <text x="660" y="232" class="note">Until next timer deadline</text>
+  <path d="M766 246V274" stroke="#04685D" stroke-width="2" marker-end="url(#b)"/>
+  <text x="660" y="300" class="name">2   Record readiness</text>
+  <text x="660" y="324" class="note">Set ready under a brief lock</text>
+  <path d="M766 338V366" stroke="#04685D" stroke-width="2" marker-end="url(#b)"/>
+  <text x="660" y="392" class="name">3   Post one wake message</text>
+  <text x="660" y="416" class="note">No repost until handled</text>
+  <path d="M656 434H876" stroke="#D5E3DF"/>
+  <text x="660" y="458" class="name">Excluded tasks</text>
+  <text x="660" y="482" class="note">Run callbacks · lock Main Watch</text>
+  <text x="660" y="504" class="note">SendMessageW</text>
+
+  <path d="M499 210H636" stroke="#1559A0" stroke-width="2" marker-end="url(#a)"/>
+  <text x="569" y="198" class="mono blue" text-anchor="middle">SetEvent(ctrl)</text>
+  <text x="569" y="232" class="blue" text-anchor="middle">Deadline · done</text>
+  <path d="M639 392H454" stroke="#04685D" stroke-width="2" marker-end="url(#b)"/>
+  <text x="569" y="380" class="mono teal" text-anchor="middle">PostMessageW</text>
+  <text x="569" y="414" class="teal" text-anchor="middle">WM_APP_WAKE</text>
+
+  <text x="30" y="546" class="note">The outer loop uses the same onWake() handler. With nested loops, the innermost loop dispatches the wake message.</text>
+</svg>

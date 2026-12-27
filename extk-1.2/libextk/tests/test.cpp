@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     GPL-2.0+
  */
 
-#include <et.h>
+#include <extk.h>
 #include <etdoc.h>
 #include <ethost.h>
 #include <etplat.h>
@@ -509,7 +509,7 @@ struct Model : EtListModel {
     const char* text(int32 row) const override { return row == 9999 ? "last" : "item"; }
 };
 
-// Reflected controls are available through <et.h> without the builder or an XML document.
+// Reflected controls are available through <extk.h> without the builder or an XML document.
 void testWidgets()
 {
     ExWindow window;

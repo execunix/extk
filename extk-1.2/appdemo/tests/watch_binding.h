@@ -6,7 +6,8 @@
 #ifndef __watch_binding_h__
 #define __watch_binding_h__
 
-#include "ex.h"
+#include "exwatch.h"
+#include "extimer.h"
 
 // Compile the same workload against historical headers for comparisons.
 // In the current build each binding lives with its receiver through fini().

@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/EtStackLayout.md)
 
-Give multiple pages the same area and select the page to display.
+Arrange multiple pages in the same area. To show just one page, select it with `setCurrentIndex()`.
 
 [libextk/etlayout.h](../../../../libextk/etlayout.h) · [libextk/etlayout.cpp](../../../../libextk/etlayout.cpp)
 
@@ -17,7 +17,7 @@ Lay out all pages in the same area.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void apply(ExRect bounds) const;
 ```
@@ -32,11 +32,11 @@ void apply(ExRect bounds) const;
 
 **Description**
 
-Calls `layout()` on every widget, including hidden ones, with the same rectangle inside the margins. Preserves each page's visibility flags. Call `setCurrentIndex()` separately to show only one page.
+Calls `layout()` on every widget, including hidden widgets, and passes the same rectangle inside the margins to each one. Preserves each page’s visibility flags. Call `setCurrentIndex()` separately to show a single page.
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
@@ -53,7 +53,7 @@ Show the selected page and hide all other pages.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 bool setCurrentIndex(int32 index) const;
 ```
@@ -89,7 +89,7 @@ Layout. Call from the GUI thread when positioning or showing widgets.
 Switch between list and detail pages attached to the same parent. Both occupy the same rectangle. When the window changes size, pass the new `bounds` with the current index.
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 bool switchPage(ExWidget& list, ExWidget& detail, ExRect bounds, int32 index) {
     EtStackLayout stack;

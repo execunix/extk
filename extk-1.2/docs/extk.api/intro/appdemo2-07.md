@@ -1,5 +1,7 @@
 # [appdemo2-07] 리소스와 타이머
 
+[English](en/appdemo2-07.md)
+
 [전체 목록](README.md) · 게시글 24 · [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=14)
 
 ## 개요
@@ -71,9 +73,9 @@ GUI 스레드의 [`WatchGui::runGui()`](../../../appdemo2/src/appdemo2.cpp)에�
 [사용자 이름 입력란](../../../appdemo2/src/view/wgtuseredit.cpp)에서도 같은 배치 결과를 사용해 커서 위치를 계산합니다.
 
 - **배포판의 Visual Studio 기본 구성**은 Windows 내장 ICU로 글자 경계를 구하고 글자마다 NFC 정규화를 적용한 뒤 Cairo로 배치합니다.
-- **Linux·i.MX8·MSYS2 MINGW64**와 **HarfBuzz를 켠 Visual Studio 구성**은 FreeType 글꼴을 선택하면 HarfBuzz로 배치합니다. FreeType 이외의 글꼴에는 Cairo를 사용합니다.
+- **Linux·i.MX8·MSYS2 MINGW64**와 **HarfBuzz를 켠 Visual Studio 구성**에서는 FreeType 글꼴을 HarfBuzz로 배치합니다. 다른 글꼴에는 Cairo를 사용합니다.
 
-같은 글꼴이라도 커닝이나 결합 부호의 위치가 달라질 수 있습니다. 두 환경에서 화면을 비교할 때는 [빌드 설정](appdemo2-01.md#windows에서-시작하기)과 실제로 읽은 글꼴을 함께 확인해주세요.
+같은 글꼴이라도 배치 방식에 따라 글자 사이의 간격이나 결합 부호의 위치가 달라질 수 있습니다. 두 환경에서 화면을 비교할 때는 [빌드 설정](appdemo2-01.md#windows에서-시작하기)과 실제로 읽은 글꼴을 함께 확인해주세요.
 
 ## 2. 설정을 저장하고 화면에 반영하기
 
@@ -157,7 +159,7 @@ Linux에서는 `gWatchGui.postFrame()`으로, Windows에서는 `PostMessageW()`�
 
 | API 또는 반환값 | 의미 | appdemo2에서의 사용 |
 | --- | --- | --- |
-| `init(watch, receiver, callback)` | 타이머를 호출할 워치와 콜백을 지정합니다. | `WndMain`의 표시 타이머를 `gWatchApp`에 등록해 메인 스레드에서 `WndMain::onDisplay()`를 호출합니다. |
+| `init(watch, receiver, callback)` | 타이머를 등록할 워치와 콜백을 받을 객체, 호출할 함수를 지정합니다. | `WndMain`의 표시 타이머를 `gWatchApp`에 등록해 메인 스레드에서 `WndMain::onDisplay()`를 호출합니다. |
 | `initBound(watch, life, receiver, callback)` | 콜백을 받는 객체와 타이머의 수명을 결정하는 객체를 따로 지정합니다. | [입력 재생](../../../appdemo2/src/inputrecording.cpp)은 `exWatchDisp`에서 실행하고 `window.lifetime()`에 맞춰 멈춥니다. |
 | `start(initial)` | 일정 시간 뒤 한 번 호출합니다. | 표시 타이머는 다음 시계·로봇·커서 갱신 중 가장 이른 시각에 맞춰 다시 예약합니다. |
 | [`start(initial, repeat)`](../../../libex2/extimer.cpp) | 처음 기다릴 시간과 이후 주기를 밀리초로 받습니다. 기존 예약이 있으면 교체합니다. | [대기 명령 타이머](../../../appdemo2/src/watch.cpp)는 `gWatchGui`에서 `start(1U, 1U)`로 예약합니다. |
@@ -173,7 +175,7 @@ Linux에서는 `gWatchGui.postFrame()`으로, Windows에서는 `PostMessageW()`�
 
 ## 4. 같은 1초를 세 가지 방식으로 사용하기
 
-![시계는 1초마다 숫자를 바꾸고 로봇은 50ms 간격으로 움직이며, 커서는 마지막 입력 후 650ms를 유지하고 약 350ms 동안 사라지는 시간축](img/appdemo2-07-03-timers.svg)
+![시계는 1초마다 숫자를 바꾸고 로봇은 50ms 간격으로 움직이며, 커서는 마지막 입력 후 650ms 동안 불투명도를 유지한 뒤 약 350ms에 걸쳐 사라지는 시간축](img/appdemo2-07-03-timers.svg)
 
 시계와 로봇은 일정한 간격으로 값을 계산합니다. 커서는 입력이 들어올 때마다 기준 시각을 바꾸고,
 표시를 끝내면 다음 입력까지 계산을 쉽니다.
@@ -220,7 +222,7 @@ F2를 누른 뒤 `enum` 명령으로 `PageAnim/stage/robot`을 찾아보면 됩�
 
 1. [포인터 필터](../../../appdemo2/src/view/cursorfeedback.cpp)가 윈도우 안의 이동·누름·놓기를 관찰합니다.
    좌표는 GUI 스레드에서 보관하고 [`WndMain::setPointer()`](../../../appdemo2/src/view/wndmain.cpp)로 마지막 입력 시각을 갱신합니다.
-2. 첫 입력 후 1ms 뒤부터 메인 스레드가 불투명도를 계산합니다. [`applyOpacity()`](../../../appdemo2/src/view/cursorfeedback.cpp)는 32×32 마커를 맨 앞으로 올리고 최근 좌표에 배치합니다.
+2. 첫 입력이 들어온 지 1ms 뒤부터 메인 스레드가 불투명도를 계산합니다. [`applyOpacity()`](../../../appdemo2/src/view/cursorfeedback.cpp)는 32×32 마커를 맨 앞으로 올리고 최근 좌표에 배치합니다.
    입력 처리 도중에 팝업이 열려도 마커가 그 위에 표시됩니다.
 3. 메인 스레드는 약 33ms마다 마지막 입력 이후의 경과 시간을 확인합니다. 처음 650ms 동안은 불투명도를 유지하고 이후 약 350ms 동안
    남은 시간의 비율에 맞춰 불투명도를 낮춥니다. 새 입력이 들어오면 표시 대기 중인 값도 1로 바꿔 이전 결과가 새 마커를 숨기지 않게 합니다.
@@ -289,7 +291,7 @@ F2로 돌아가면 애니메이션은 초기 속도로 다시 재생됩니다. `
 ## 마치며
 
 설정(`Env`)과 그리기 자원(`Res`)을 나누어 두면 언어나 스킨을 바꿀 때 설정값에 맞춰 색상표와 문구만 다시 만들면 됩니다.
-표시 타이머 하나로 세 항목의 갱신 시각을 관리하고 최신 값만 전달하면 GUI가 늦어져도 지난 자세를 차례로 그릴 필요가 없습니다.
+표시 타이머 하나가 시계와 로봇, 커서의 갱신 시각을 관리합니다. GUI 스레드가 최신 값만 받아 그리므로 화면 갱신이 늦어져도 로봇의 이전 자세를 차례로 그릴 필요가 없습니다.
 다음 글에서는 입력을 먼저 가로채는 메시지 필터와 모달 팝업을 살펴봅니다.
 읽어 주셔서 감사합니다.
 

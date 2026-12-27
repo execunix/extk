@@ -17,7 +17,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static ExWindow* create(const char* name, int32 w, int32 h);
 ```
@@ -39,11 +39,11 @@ static ExWindow* create(const char* name, int32 w, int32 h);
 
 **Returns**
 
-새로 초기화된 `ExWindow`의 포인터입니다. 객체 메모리를 확보하지 못하면 `nullptr`를 반환합니다.
+새로 초기화한 `ExWindow`를 가리키는 포인터입니다. 객체 메모리를 확보하지 못하면 `nullptr`을 반환합니다.
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 호출해주세요.
+위젯과 화면 처리. GUI 스레드에서 호출합니다.
 
 **See also**
 
@@ -56,7 +56,7 @@ static ExWindow* create(const char* name, int32 w, int32 h);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 uint32 init(const char* name, int32 w, int32 h);
 ```
@@ -81,7 +81,7 @@ uint32 init(const char* name, int32 w, int32 h);
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 호출해주세요.
+위젯과 화면 처리. GUI 스레드에서 호출합니다.
 
 **See also**
 
@@ -94,7 +94,7 @@ uint32 init(const char* name, int32 w, int32 h);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 #ifdef WIN32
 bool showWindow(DWORD dwExStyle, DWORD dwStyle,
@@ -136,7 +136,7 @@ Windows에서는 윈도우 크기 계산, 생성, 핸들 연결 또는 화면 �
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -149,7 +149,7 @@ Windows에서는 윈도우 크기 계산, 생성, 핸들 연결 또는 화면 �
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool hideWindow();
 ```
@@ -168,7 +168,7 @@ Windows에서는 윈도우가 이전에 보였을 때만 `true`입니다. 숨겨
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 호출해주세요.
+위젯과 화면 처리. GUI 스레드에서 호출합니다.
 
 **See also**
 
@@ -181,7 +181,7 @@ Windows에서는 윈도우가 이전에 보였을 때만 `true`입니다. 숨겨
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool setTitle(const std::string& title);
 ```
@@ -210,7 +210,7 @@ Windows에서는 제목을 설정하면 `true`를 반환합니다. X11에서는 
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 호출해주세요.
+위젯과 화면 처리. GUI 스레드에서 호출합니다.
 
 **See also**
 
@@ -223,7 +223,7 @@ Windows에서는 제목을 설정하면 `true`를 반환합니다. X11에서는 
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool showFullScreen(ulong type = 0UL, ...);
 ```
@@ -255,7 +255,7 @@ Linux에서 윈도우를 처음 만들 때는 `WM_CREATE`를 처리한 다음 �
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 호출해주세요.
+위젯과 화면 처리. GUI 스레드에서 호출합니다.
 
 **See also**
 
@@ -268,7 +268,7 @@ Linux에서 윈도우를 처음 만들 때는 `WM_CREATE`를 처리한 다음 �
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool isFullScreen() const noexcept;
 ```
@@ -287,7 +287,7 @@ bool isFullScreen() const noexcept;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 호출해주세요.
+위젯과 화면 처리. GUI 스레드에서 호출합니다.
 
 **See also**
 
@@ -300,7 +300,7 @@ bool isFullScreen() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 HWND getHwnd() const noexcept;
 ```
@@ -319,7 +319,7 @@ Windows에서는 등록한 `HWND`를, X11에서는 생성한 윈도우 ID를 사
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -332,7 +332,7 @@ Windows에서는 등록한 `HWND`를, X11에서는 생성한 윈도우 ID를 사
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 uint32 destroy() override;
 ```
@@ -355,7 +355,7 @@ Linux에서는 핸들을 분리할 때 `WM_DESTROY`를 필터에 보내며 필�
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -368,7 +368,7 @@ Linux에서는 핸들을 분리할 때 `WM_DESTROY`를 필터에 보내며 필�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExWidget* getCapture() const noexcept;
 ```
@@ -387,7 +387,7 @@ ExWidget* getCapture() const noexcept;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -400,7 +400,7 @@ ExWidget* getCapture() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void setCapture(ExWidget* wgt) noexcept;
 ```
@@ -425,7 +425,7 @@ void setCapture(ExWidget* wgt) noexcept;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -438,7 +438,7 @@ void setCapture(ExWidget* wgt) noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 uint32 render();
 
@@ -465,7 +465,7 @@ uint32 render(ExRegion& painted);
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -478,7 +478,7 @@ uint32 render(ExRegion& painted);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 uint32 flush();
 ```
@@ -499,7 +499,7 @@ uint32 flush();
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -512,7 +512,7 @@ uint32 flush();
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 uint32 paint();
 ```
@@ -533,7 +533,7 @@ Windows의 기본 `onWmPaint()`는 `render()` 후 `BeginPaint()`와 `EndPaint()`
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 호출해주세요.
+위젯과 화면 처리. GUI 스레드에서 호출합니다.
 
 **See also**
 
@@ -546,7 +546,7 @@ Windows의 기본 `onWmPaint()`는 `render()` 후 `BeginPaint()`와 `EndPaint()`
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void addFilter(uint32 (*f)(void*, ExWindow*, ExCbInfo*), void* d,
                 const uint8 prio = 5U);
@@ -590,7 +590,7 @@ bool addFilter(ExCallback&&, uint8 prio = 5U) = delete;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 호출해주세요.
+위젯과 화면 처리. GUI 스레드에서 호출합니다.
 
 **See also**
 
@@ -603,7 +603,7 @@ bool addFilter(ExCallback&&, uint8 prio = 5U) = delete;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void removeFilter(const ExCallback& cb);
 ```
@@ -626,7 +626,7 @@ void removeFilter(const ExCallback& cb);
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 호출해주세요.
+위젯과 화면 처리. GUI 스레드에서 호출합니다.
 
 **See also**
 
@@ -639,7 +639,7 @@ void removeFilter(const ExCallback& cb);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void addHandler(uint32 (*f)(void*, ExWindow*, ExCbInfo*), void* d,
                 const uint8 prio = 5U);
@@ -685,7 +685,7 @@ bool addHandler(ExCallback&&, uint8 prio = 5U) = delete;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 호출해주세요.
+위젯과 화면 처리. GUI 스레드에서 호출합니다.
 
 **See also**
 
@@ -698,7 +698,7 @@ bool addHandler(ExCallback&&, uint8 prio = 5U) = delete;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void removeHandler(const ExCallback& cb);
 ```
@@ -721,7 +721,7 @@ void removeHandler(const ExCallback& cb);
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 호출해주세요.
+위젯과 화면 처리. GUI 스레드에서 호출합니다.
 
 **See also**
 
@@ -734,7 +734,7 @@ void removeHandler(const ExCallback& cb);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExMsg* exmsg;
 ```
@@ -753,7 +753,7 @@ ExMsg* exmsg;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -766,7 +766,7 @@ ExMsg* exmsg;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExMsg repeatMsg{None};
 ```
@@ -785,7 +785,7 @@ ExMsg repeatMsg{None};
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -798,7 +798,7 @@ ExMsg repeatMsg{None};
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 uint32 onRepeatBut(ExTimer* timer, ExCbInfo* cbinfo);
 ```
@@ -822,7 +822,7 @@ uint32 onRepeatBut(ExTimer* timer, ExCbInfo* cbinfo);
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -835,7 +835,7 @@ uint32 onRepeatBut(ExTimer* timer, ExCbInfo* cbinfo);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExWidget* giveFocus(ExWidget* newFocus);
 ```
@@ -862,7 +862,7 @@ ExWidget* giveFocus(ExWidget* newFocus);
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -875,7 +875,7 @@ ExWidget* giveFocus(ExWidget* newFocus);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExWidget* moveFocus(uint32 dir);
 ```
@@ -898,7 +898,7 @@ ExWidget* moveFocus(uint32 dir);
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 호출해주세요.
+위젯과 화면 처리. GUI 스레드에서 호출합니다.
 
 **See also**
 
@@ -911,7 +911,7 @@ ExWidget* moveFocus(uint32 dir);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExWidget* getFocused() const noexcept;
 ```
@@ -930,7 +930,7 @@ ExWidget* getFocused() const noexcept;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -943,7 +943,7 @@ ExWidget* getFocused() const noexcept;
 검색 필드가 포커스를 받을 수 있는지 검사한 뒤 `ExWindow`의 포커스를 옮깁니다. 메모리 캔버스에 두 번 렌더링하고 화면에 전달할 영역이 있을 때만 `present`를 호출합니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 bool focusSearchField(ExWindow& window, ExWidget& field) {
@@ -993,7 +993,7 @@ int main() {
 다음 함수는 GUI 실행 환경에서 `init()`을 마친 `ExWindow`에 사용해주세요. 처음 호출하면 전체 화면으로 윈도우를 만들고, 기존 윈도우에 호출하면 같은 핸들이 유지되는지 확인합니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool requestFullScreen(ExWindow& window) {
     const auto previous = window.getHwnd();
@@ -1009,7 +1009,7 @@ bool requestFullScreen(ExWindow& window) {
 X11 또는 Windows에서 이미 표시한 윈도우에 `showFileTitle(window)`를 호출해주세요. 제목 표시줄에는 `한글 문서.xml`이 표시되며, 위젯 이름으로 `ExWindow`를 찾는 기존 코드도 계속 사용할 수 있습니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool showFileTitle(ExWindow& window) {
     return window.setTitle(u8"한글 문서.xml");
@@ -1021,7 +1021,7 @@ bool showFileTitle(ExWindow& window) {
 윈도우를 표시하지 않고 두 형제 위젯과 `ExWindow`의 수명을 확인합니다. 콜백 밖에서 실행해주세요.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool testSiblingFocus() {
     ExWindow* window = ExWindow::create("settings", 800, 480);
@@ -1043,7 +1043,7 @@ bool testSiblingFocus() {
 윈도우를 표시하기 전에 `attach()`를 한 번 호출해주세요. 필터는 마우스 메시지를 막고 핸들러는 애플리케이션의 갱신 요청을 처리합니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 constexpr int32 refreshMessage = WM_APP + 1;
 
@@ -1078,7 +1078,7 @@ struct WindowActions {
 초기화한 윈도우 캔버스와 같은 논리 크기의 출력용 Cairo 컨텍스트를 준비해주세요.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 struct ScreenOutput {
     cr_t* out;

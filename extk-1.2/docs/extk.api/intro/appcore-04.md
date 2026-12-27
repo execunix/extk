@@ -1,17 +1,19 @@
 # [appcore-04] Linux와 Windows에서 libec2와 appcore 빌드하기
 
+[English](en/appcore-04.md)
+
 [전체 목록](README.md) · 게시글 08 · [이전 글](appcore-03.md) · [다음 글](libex2-01.md)
 
 ## 개요
 
-Linux에서는 `appcore_linux_x64_a.bin`, Windows에서는 `appcore_win32_x64_a.exe`를 실행합니다. 두 실행 파일은 각각 같은 환경에서 빌드한 `libec2` 정적 라이브러리를 사용합니다. 자체 시험은 X11 세션이나 화면 장치가 없어도 실행할 수 있습니다.
+Linux에서는 `appcore_linux_x64_a.bin`을 실행합니다. Windows 콘솔에서는 Visual Studio로 빌드한 `appcore.exe` 또는 MSYS2로 빌드한 `appcore_win32_x64_a.exe`를 실행합니다. 모두 대상 운영체제에 맞는 `libec2`를 정적으로 링크하므로 화면 장치 없이 자체 시험을 실행할 수 있습니다.
 
 이 글에서는 코어와 시험 프로그램을 빌드하고 [03편의 UDP 클라이언트](appcore-03.md#2-요청-한-건을-보내는-전체-코드)를 직접 링크합니다. 마지막에는 두 프로세스의 통신을 점검하고 `appdemo`의 제목 위젯에서 왕복 시간을 확인합니다.
 
 **핵심 요약**
 
 - `make appcore`를 실행하면 [상위 Makefile](../../../Makefile)이 코어 정적 라이브러리부터 빌드합니다.
-- Windows에서는 `CONF_SDK=MSYS64`로 MinGW-w64의 64비트 GCC를 선택합니다. MSYS2의 `make.exe`를 PowerShell에서 직접 호출할 수도 있습니다.
+- Windows에서는 Visual Studio의 `appcore` 프로젝트를 빌드하거나 MSYS2에서 `CONF_SDK=MSYS64`로 MinGW-w64의 64비트 GCC를 선택합니다.
 - `test-core`는 라이브러리의 회귀 시험을 실행합니다. `test-appcore-full`은 앱의 자체 시험에 이어 운영체제별 통신 시험을 실행합니다.
 
 **목차**
@@ -82,6 +84,18 @@ $make = 'C:\home\bin\msys64\usr\bin\make.exe'
 
 설치 위치가 다르면 첫 줄의 경로를 바꿔주세요. [빌드 설정](../../../mkcore/config.mk)은 빌드와 시험 명령에서 `/mingw64/bin`과 `/usr/bin`을 먼저 찾습니다. PowerShell 세션의 `PATH`는 그대로 유지됩니다.
 
+### 2.3. Visual Studio 2022·2026
+
+`extk-1.2/`에서 [VS2022 솔루션](../../../build-vs2022/extk-1.2-x64.sln) 또는 [VS2026 솔루션](../../../build-vs2026/extk-1.2-vs2026.sln)을 열어주세요. `appcore`를 시작 프로젝트로 지정하고 `Release | x64`에서 Ctrl+F5를 누르면 `libec2.lib`와 `appcore.exe`를 빌드한 뒤 콘솔을 엽니다.
+
+`appcore>`에서 `selftest tcp`를 입력하면 TCP 시험을 실행합니다. `stats`로 결과를 다시 보고 `halt`로 종료하면 됩니다. VS2026에서 빌드한 뒤 PowerShell의 `extk-1.2/`에서 전체 자체 시험을 실행하는 명령입니다.
+
+```powershell
+.\build-vs2026\appcore\x64\Release\appcore.exe --selftest
+```
+
+VS2022의 출력 경로는 `build-vs2022/appcore/x64/Release/appcore.exe`입니다. 두 프로젝트 모두 GNU 링커의 할당 계측 기능을 사용하지 않아 `alloc=unmeasured`로 표시합니다.
+
 ## 3. UDP 예제 컴파일과 링크
 
 [03편의 전체 코드](appcore-03.md#2-요청-한-건을-보내는-전체-코드)를 `extk-1.2/out/udp_once.cpp`에 저장합니다. 아래 명령은 기본 디버그 구성의 정적 라이브러리를 사용합니다.
@@ -104,7 +118,7 @@ g++ -std=c++17 -Wall -Wextra -DWIN32 -DEX_CORE_ONLY -Ilibex2 -Iappcore/src \
     out/udp_once.cpp out/dbg/libec2_win32_x64.a -pthread -lws2_32 -o out/udp_once.exe
 ```
 
-`-Ilibex2`는 `<excore.h>`를 찾고, `-Iappcore/src`는 시험용 `protocol.h`를 찾습니다. 정적 라이브러리는 이를 참조하는 예제 소스 뒤에 둡니다. Windows에서는 그 뒤에 Winsock 라이브러리 `-lws2_32`를 추가합니다.
+`-Ilibex2`는 `<ec2.h>`를 찾고, `-Iappcore/src`는 시험용 `protocol.h`를 찾습니다. 정적 라이브러리는 이를 참조하는 예제 소스 뒤에 둡니다. Windows에서는 그 뒤에 Winsock 라이브러리 `-lws2_32`를 추가합니다.
 
 ### 3.3. 두 터미널에서 실행
 
@@ -144,7 +158,9 @@ make -j4 CONF_SDK=MSYS64 test-core test-appcore-full
 | Linux | `SUMMARY pass=12 fail=0 skip=0` | [연결 종료와 응답 누락](../../../appcore/tests/network.sh), [FIFO와 가상 직렬 포트](../../../appcore/tests/device.sh), [부하와 명령 처리](../../../appcore/tests/stress.sh) |
 | Windows | `SUMMARY pass=10 fail=0 skip=2` | [TCP, UDP와 명명된 파이프](../../../appcore/tests/win32.sh)로 클라이언트 두 개를 차례로 연결합니다. |
 
-`SUMMARY`는 자체 시험의 합계입니다. 뒤이어 실행하는 셸 스크립트의 결과는 `make`가 끝날 때까지 확인해주세요. Linux에서는 Bash와 GNU coreutils가 필요합니다. `socat`이 없으면 가상 직렬 포트 두 개를 연결하는 통합 시험을 건너뜁니다. 이때도 한 프로세스 안에서 가상 터미널 쌍을 사용하는 `serial` 자체 시험은 실행됩니다.
+`SUMMARY`는 자체 시험만 집계합니다. 통합 시험은 그 뒤에 실행하므로 `make`가 끝날 때까지 출력을 확인해주세요. 두 플랫폼에서 [TCP 동시 접속 시험](../../../appcore/tests/tcp_peers.py)을 실행하려면 Python 3이 필요합니다. 이 시험에서는 서버 한 개에 클라이언트 16개가 동시에 접속하고, 부하 시험에서는 네 연결로 64 KiB씩 송수신합니다.
+
+Linux에서는 Bash와 GNU coreutils가 필요합니다. `socat`이 없으면 가상 직렬 포트 두 개를 연결하는 통합 시험을 건너뜁니다. 이때도 한 프로세스 안에서 가상 터미널 쌍을 사용하는 `serial` 자체 시험은 실행됩니다.
 
 Windows에서 건너뛴 두 항목은 `local`과 `serial` 자체 시험입니다. 실제 장치에서 연결된 포트를 사용할 때는 [직렬 포트의 경로와 속도 옵션](../../refdoc/ko/app/appcore.md#options)을 확인하면 됩니다.
 
@@ -197,7 +213,7 @@ make -j4 CONF_X11=y appdemo
 
 ### 6.1. 통신 상태가 제목 위젯에 표시되기까지
 
-`appdemo`의 Main Watch에서 `CoreClient::describe()`가 최신 상태를 문자열로 저장합니다. [WndMain::updateFrame()](../../../appdemo/src/view/wndmain.cpp)이 애니메이션을 갱신하면 `postFrame()`이 GUI 스레드에 표시를 요청합니다. 이미 알림이 대기 중이거나 화면을 갱신 중이면 추가 알림을 보류합니다. 그래서 한 번의 화면 갱신에 여러 응답의 결과가 함께 반영될 수 있습니다.
+`appdemo`의 Main Watch에서 `CoreClient::describe()`가 최신 상태를 문자열로 저장합니다. [WndMain::updateFrame()](../../../appdemo/src/view/wndmain.cpp)이 애니메이션을 갱신하면 `postFrame()`이 GUI 스레드에 표시를 요청합니다. 이미 알림이 대기 중이거나 화면을 갱신 중이면 새 알림을 보류합니다. 이때는 여러 응답의 결과가 한꺼번에 화면에 나타날 수 있습니다.
 
 ![Main Watch는 GUI 잠금을 잡지 않고 프레임 알림을 보냅니다. GUI 스레드는 GUI 잠금을 유지한 채 Main Watch를 잠시 잠가 상태를 복사하고, 그 잠금을 푼 뒤 제목 위젯을 갱신합니다.](img/appcore-04-02-gui-locks.svg)
 
@@ -209,11 +225,23 @@ make -j4 CONF_X11=y appdemo
 
 종료할 때도 같은 잠금 순서를 고려합니다. GUI 스레드가 표시를 마치려면 Main Watch의 잠금을 다시 잡아야 할 수 있습니다. [ExApp::runGui()](../../../libex2/exapp.cpp)는 Main Watch의 잠금을 먼저 풀고 `gui.fini()`에서 GUI 스레드가 끝나기를 기다립니다.
 
-`APPDEMO_CORE`를 지정하지 않으면 `appdemo`는 통신을 시작하지 않습니다. 자동 시험에서는 `appcore`만 실행해도 됩니다.
+### 6.2. 4채널 연결과 설정 변경
+
+두 앱을 [같은 구성으로 빌드](../../refdoc/ko/app/appdemo.md#appcore-연동-방법)한 뒤 `appdemo`에서 `Right Panel` → `Connect 4`를 눌러주세요. 이때는 `APPDEMO_CORE` 지정이나 별도의 서버 실행이 필요하지 않습니다. 오른쪽의 반투명 터미널 네 개에 같은 서버 포트가 표시되고 각 채널의 `RX`가 증가합니다.
+
+`appdemo`는 `appcore` 프로세스 하나를 인자 없이 실행합니다. 표준 입력에 `tcp listen 0`을 보내고 표준 출력의 `READY tcp <port>`에서 포트를 읽습니다. 기본 설정이면 `set 10 256`을 한 번 보낸 뒤 `SET tcp 10 256`을 확인합니다. 이어서 `appdemo`의 `WatchNet`이 소켓 네 개를 같은 포트에 연결합니다. `appcore`의 `WatchNet`은 수락한 소켓 네 개를 `IoMux`에 등록합니다. [4채널 구조도](../../refdoc/ko/app/appdemo.md#4채널-연동-구조)에서 제어 명령을 전달하는 파이프와 시험 데이터를 주고받는 TCP 연결을 확인하면 됩니다.
+
+`Setup`의 첫 탭 `TCP`에서 `Packet size`의 `+`를 한 번 눌러주세요. `appdemo`는 네 채널에서 새 요청을 멈추고 이전 요청의 응답을 모두 검증한 뒤 서버에 `set 10 512` 한 줄을 보냅니다. `SET tcp 10 512`를 확인하면 네 연결 모두 본문 크기를 바꿔 전송을 재개합니다.
+
+![네 채널이 기존 TCP 연결을 유지하고 설정을 한 번만 확인합니다. 설정이 일치하면 네 채널에서 512바이트로 전송을 재개하고, 확인에 실패하면 모두 멈춥니다.](img/appcore-04-03-settings.svg)
+
+[그림 04-03 원본 보기](img/appcore-04-03-settings.svg)
+
+각 터미널에 표시되는 `512 B`는 패킷 본문 크기입니다. TCP로 주고받는 시험 프레임은 [헤더](../../../appcore/src/protocol.h) 24바이트를 합쳐 536바이트입니다. `Target rate`는 채널당 초당 10개로 유지되고 터미널 하단의 `pps`는 실제로 받은 초당 응답 수를 나타냅니다. 연결부터 `Disconnect`를 누른 뒤의 종료 처리까지는 [4채널 처리 순서](../../refdoc/ko/app/appcore.md#4채널-처리-순서)에서 확인하면 됩니다.
 
 ## 마치며
 
-같은 프레임을 사용하면 한 프로세스의 자체 시험, 직접 만든 UDP 클라이언트, GUI에서의 TCP 상태 표시를 차례로 확인할 수 있습니다. 새로운 장치를 연결할 때도 이미 검증한 쪽을 그대로 두고 상대편만 바꾸면 문제가 생긴 범위를 좁힐 수 있습니다.
+자체 시험과 직접 만든 UDP 클라이언트, TCP 상태를 표시하는 GUI 앱이 같은 프레임 형식을 사용합니다. 새 장치를 연결할 때 한쪽은 검증을 마친 서버나 클라이언트로 유지하면 문제가 생긴 범위를 좁힐 수 있습니다.
 
 이것으로 콘솔 앱 appcore 연재를 마칩니다. 다음 글부터는 [libex2](libex2-01.md)로 사용자 경험(UX)을 구현하는 과정을 살펴봅니다. 첫 예제에서는 윈도우에 사각형을 그리고 클릭에 반응하도록 콜백을 연결합니다. 읽어 주셔서 감사합니다.
 
@@ -221,4 +249,4 @@ make -j4 CONF_X11=y appdemo
 
 - [mkcore 빌드 시스템과 설정](libex2-06.md)
 - [appcore 실행 안내](../../../appcore/README.md) · [appcore 상세 설계서](../../../appcore/SDD.md)
-- [appdemo와 appcore 연동](../../refdoc/ko/app/appdemo.md#appcore)
+- [제목 위젯의 TCP 연결](../../refdoc/ko/app/appdemo.md#appcore) · [4채널 통신](../../refdoc/ko/app/appdemo.md#connect-4)

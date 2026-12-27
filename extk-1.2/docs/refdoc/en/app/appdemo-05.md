@@ -4,11 +4,11 @@
 
 ## Overview
 
-Click `btns1-5` at the bottom left to display colored outlines. They show where widgets redraw. To determine which pixels reach the display in one transfer, also inspect the region collected during rendering.
+Click `Draw Trace` at the bottom left. Colored outlines show where widgets redraw. To identify the pixels sent to the display in one transfer, inspect the region collected by the end of rendering.
 
 **Key points**
 
-- The outlines enabled by `btns1-5` mark the repainted areas. On X11, transferring the bounding rectangle of `painted` can also send pixels between those areas.
+- The outlines enabled by `Draw Trace` mark the repainted areas. On X11, transferring the bounding rectangle of `painted` can also send pixels between those areas.
 - Glyph positions and opacity depend on elapsed time. Even if drawing falls behind, the main thread computes the current step and sends it to the GUI thread.
 - The main window's viewer composites the 360 × 240 back-buffer widget (`ExWindow`) at 75% opacity.
 
@@ -18,7 +18,7 @@ On Linux with X11, follow the [launch instructions](appdemo-01.md) from `extk-1.
 
 1. Hold the pointer still and watch the center text and translucent viewer. The button in the viewer continues moving while the text pauses.
 2. Drag the viewer to the right. The background at the old position becomes visible again and the animation continues at the new position.
-3. Click `btns1-0` at the upper left to move the left panel. Press `Home` to focus the same button and `Space` to stop the panel without chasing the moving button.
+3. Click `Animate` at the upper left to move the left panel. Press `Home` to focus the same button and `Space` to stop the panel without chasing the moving button.
 
 [WndMain](../../../../appdemo/src/view/wndmain.h) owns the animation timers and stores the latest values. It passes `gWatchApp`, an instance of [WatchApp](../../../../appdemo/src/watch.h), to each timer’s `init()` so that the main thread computes those values. The GUI thread moves and draws the widgets. The table shows the settings in [startFrames() and setPanelMotion()](../../../../appdemo/src/view/wndmain.cpp). The actual display update rate depends on system load.
 
@@ -51,11 +51,11 @@ updateFrame() → postFrame() → presentFrame() → wgtBackBtn.setArea()
 
 `onDrawTrap()` iterates over `damage->boxes` and subtracts the canvas origin to draw each outline. [ExRender::render()](../../../../libex2/exrender.cpp) recalculates visibility when needed and copies the final region into `painted` before drawing consumes `canvas->update`.
 
-[LcdOut::onFlush()](../../../../appdemo/src/lcdout.cpp) skips copying when `painted` is empty. In the default EXGL build, [ExGlPresenter::present()](../../../../libex2/exglpresent.cpp) clips `painted.extent` to the canvas and output bounds and applies the rotation. On X11, `XPutImage()` transfers the resulting rectangle if it is nonempty. The Cairo build transfers only the bounding rectangle when there is no rotation and the rectangle fits inside the image. Otherwise, Cairo transfers the full image. Click `btns1-5` again to remove the tracing function and request `damage()` on the window to clear the outlines.
+[LcdOut::onFlush()](../../../../appdemo/src/lcdout.cpp) skips copying when `painted` is empty. In the default EXGL build, [ExGlPresenter::present()](../../../../libex2/exglpresent.cpp) clips `painted.extent` to the canvas and output bounds and applies the rotation. On X11, `XPutImage()` transfers the resulting rectangle if it is nonempty. The Cairo build transfers only the bounding rectangle when there is no rotation and the rectangle fits inside the image. Otherwise, Cairo transfers the full image. Click `Draw Trace` again to remove the tracing function and request `damage()` on the window to clear the outlines.
 
 ## Wrapping up
 
-When two repainted areas are far apart, the rectangle sent to X11 can include the gap between them. To check how much of the screen the app updates, compare the outlines with `painted.extent`.
+When the app redraws two separate areas, the rectangle sent to X11 can include the gap between them. Compare the colored outlines with `painted.extent` to see how much of the display the app updates.
 
 The next article covers console commands and shutdown. Thank you for reading.
 

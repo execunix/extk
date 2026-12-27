@@ -15,7 +15,7 @@ The default EXGL build reads BMP. Set `CONF_IMAGE_PNG=y` for PNG input and outpu
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static ExImage* create(int32 width, int32 height, uint32 type);
 ```
@@ -39,7 +39,7 @@ Returns a new object, or `nullptr` if object allocation or `init()` fails.
 
 **Classification**
 
-Image processing on Linux and Windows. Access a given image from one thread at a time.
+Image processing on Linux and Windows. Only one thread may access the same image at a time.
 
 **See also**
 
@@ -50,7 +50,7 @@ Image processing on Linux and Windows. Access a given image from one thread at a
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool init(int32 width, int32 height, uint32 type);
 ```
@@ -74,7 +74,7 @@ Returns `true` on success. An existing buffer or surface, an invalid size or for
 
 **Classification**
 
-Image processing on Linux and Windows. Access a given image from one thread at a time.
+Image processing on Linux and Windows. Only one thread may access the same image at a time.
 
 **See also**
 
@@ -85,7 +85,7 @@ Image processing on Linux and Windows. Access a given image from one thread at a
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void clear();
 ```
@@ -96,7 +96,7 @@ void clear();
 
 **Description**
 
-Releases the surface and then the pixels, nulls `crs` and `bits`, and resets dimensions and format to zero. The object remains. Finish using borrowed addresses and contexts that reference the old surface first.
+Releases the surface and then the pixels, sets `crs` and `bits` to `nullptr`, and resets dimensions and format to zero. The object remains. Finish using borrowed addresses and contexts that reference the old surface first.
 
 **Returns**
 
@@ -104,7 +104,7 @@ No return value.
 
 **Classification**
 
-Image processing on Linux and Windows. Access a given image from one thread at a time.
+Image processing on Linux and Windows. Only one thread may access the same image at a time.
 
 **See also**
 
@@ -115,7 +115,7 @@ Image processing on Linux and Windows. Access a given image from one thread at a
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool load(const char* fname, bool query = false);
 ```
@@ -133,7 +133,7 @@ bool load(const char* fname, bool query = false);
 
 Releases existing pixels and the surface first. The extension selects the decoder, so match it to the file contents. Enabled decoders recognize `.png`, `.bmp`, `.jpg`, `.jpeg`, and `.jpe` regardless of case. GIF is unsupported. For sequential JPEG, the decoder requests half scale on each axis, including queries. Progressive JPEG is rejected. Use PNG to retain original dimensions. Uncompressed BMP supports 8, 16, 24, and 32 bits per pixel and either row order.
 
-After a query, `width` and `height` are available while `bits` and `crs` are null. Call `load(fname)` on the same object to prepare 32-bit ARGB pixels and the renderer surface. PNG decoding preserves transparency, skips gamma correction and background blending, and premultiplies color components once.
+After a query, `width` and `height` are available while `bits` and `crs` are `nullptr`. Call `load(fname)` on the same object to prepare 32-bit ARGB pixels and the renderer surface. PNG decoding preserves transparency, skips gamma correction and background blending, and premultiplies color components once.
 
 `load(path, true)` returns as soon as the decoder has read the metadata. It skips PNG alpha premultiplication and surface creation. A successful query does not guarantee that all pixels can be decoded. Check the result of `load(path)` before drawing.
 
@@ -143,7 +143,7 @@ Returns `true` for a successful query or load. An empty path, missing extension,
 
 **Classification**
 
-Image processing on Linux and Windows. Access a given image from one thread at a time.
+Image processing on Linux and Windows. Only one thread may access the same image at a time.
 
 **See also**
 
@@ -154,7 +154,7 @@ Image processing on Linux and Windows. Access a given image from one thread at a
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool loadFd(ExIoFd file, uint32 imageFormat, bool query = false);
 ```
@@ -190,7 +190,7 @@ Image processing on Linux and Windows. Keep exclusive access to the image and fi
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool savePng(const char* fname) const;
 ```
@@ -224,7 +224,7 @@ File output on Linux and Windows. Run outside the real-time loop because libpng 
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool savePngFd(ExIoFd file) const;
 ```
@@ -258,7 +258,7 @@ File output on Linux and Windows. Run outside the real-time loop because libpng 
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool getPixel(int32 x, int32 y, uint32& argb) const noexcept;
 ```
@@ -293,7 +293,7 @@ Linux and Windows. No additional heap allocation. The caller synchronizes access
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool setPixel(int32 x, int32 y, uint32 argb) noexcept;
 ```
@@ -328,7 +328,7 @@ Linux and Windows. No additional heap allocation. The caller synchronizes access
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool fill(uint32 argb) noexcept;
 ```
@@ -362,7 +362,7 @@ Linux and Windows. No additional heap allocation. The caller synchronizes access
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool makeTrans(uint32 transColor) noexcept;
 ```
@@ -396,7 +396,7 @@ Linux and Windows. No additional heap allocation. The caller synchronizes access
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool makeGhost() noexcept;
 ```
@@ -430,7 +430,7 @@ Linux and Windows. No additional heap allocation. The caller synchronizes access
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool applyOpacity(uint8 opacity) noexcept;
 ```
@@ -464,7 +464,7 @@ Linux and Windows. No additional heap allocation. The caller synchronizes access
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool grayscale() noexcept;
 ```
@@ -498,7 +498,7 @@ Linux and Windows. No additional heap allocation. The caller synchronizes access
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool invert() noexcept;
 ```
@@ -532,7 +532,7 @@ Linux and Windows. No additional heap allocation. The caller synchronizes access
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool flip(bool horizontal, bool vertical) noexcept;
 ```
@@ -567,7 +567,7 @@ Linux and Windows. No additional heap allocation. The caller synchronizes access
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool scaleFrom(const ExImage& src, const ExBox* area = nullptr) noexcept;
 ```
@@ -575,7 +575,7 @@ bool scaleFrom(const ExImage& src, const ExBox* area = nullptr) noexcept;
 **Arguments**
 
 - `src` — 32-bit source with storage disjoint from the destination.
-- `area` — Nonempty box inside the source with exclusive right and bottom edges. Null selects the full source.
+- `area` — Nonempty box inside the source with exclusive right and bottom edges. Pass `nullptr` to select the entire source.
 
 **Library**
 
@@ -602,7 +602,7 @@ Linux and Windows. No additional heap allocation. The caller synchronizes access
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool rotateFrom(const ExImage& src, int32 degrees) noexcept;
 ```
@@ -637,7 +637,7 @@ Linux and Windows. No additional heap allocation. The caller synchronizes access
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void exglMarkReadOnly(ExImage& src) noexcept;
 ```
@@ -656,11 +656,11 @@ Call once during initialization. The function checks for transparent, opaque, or
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
-Image processing on Linux and Windows. Access each image from one thread at a time.
+Image processing on Linux and Windows. Only one thread may access the same image at a time.
 
 **See also**
 
@@ -671,14 +671,14 @@ Image processing on Linux and Windows. Access each image from one thread at a ti
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void fillBox(const ExBox* box, uint32 color);
 ```
 
 **Arguments**
 
-- `box` — Destination box. A null pointer or empty box selects the whole image.
+- `box` — Destination box. Pass `nullptr` or an empty box to select the whole image.
 - `color` — Color in `0xAARRGGBB` format.
 
 **Library**
@@ -697,7 +697,7 @@ No return value.
 
 **Classification**
 
-Image processing on Linux and Windows. Access a given image from one thread at a time.
+Image processing on Linux and Windows. Only one thread may access the same image at a time.
 
 **See also**
 
@@ -708,14 +708,14 @@ Image processing on Linux and Windows. Access a given image from one thread at a
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void fillBoxRgb(const ExBox* box, uint32 rgb);
 ```
 
 **Arguments**
 
-- `box` — Destination box. A null pointer or empty box selects the whole image.
+- `box` — Destination box. Pass `nullptr` or an empty box to select the whole image.
 - `rgb` — A `0xRRGGBB` value with the high byte clear.
 
 **Library**
@@ -732,7 +732,7 @@ No return value.
 
 **Classification**
 
-Image processing on Linux and Windows. Access a given image from one thread at a time.
+Image processing on Linux and Windows. Only one thread may access the same image at a time.
 
 **See also**
 
@@ -743,14 +743,14 @@ Image processing on Linux and Windows. Access a given image from one thread at a
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void fillBoxAlpha(const ExBox* box, uint8 alpha);
 ```
 
 **Arguments**
 
-- `box` — Destination box. A null pointer or empty box selects the whole image.
+- `box` — Destination box. Pass `nullptr` or an empty box to select the whole image.
 - `alpha` — Zero is transparent and 255 is opaque.
 
 **Library**
@@ -767,7 +767,7 @@ No return value.
 
 **Classification**
 
-Image processing on Linux and Windows. Access a given image from one thread at a time.
+Image processing on Linux and Windows. Only one thread may access the same image at a time.
 
 **See also**
 
@@ -778,14 +778,14 @@ Image processing on Linux and Windows. Access a given image from one thread at a
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void drawBox(const ExBox* box, uint32 color);
 ```
 
 **Arguments**
 
-- `box` — Destination box. A null pointer or empty box selects the whole image.
+- `box` — Destination box. Pass `nullptr` or an empty box to select the whole image.
 - `color` — Color in `0xAARRGGBB` format.
 
 **Library**
@@ -802,7 +802,7 @@ No return value.
 
 **Classification**
 
-Image processing on Linux and Windows. Access a given image from one thread at a time.
+Image processing on Linux and Windows. Only one thread may access the same image at a time.
 
 **See also**
 
@@ -813,7 +813,7 @@ Image processing on Linux and Windows. Access a given image from one thread at a
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void blit(int32 dx, int32 dy, int32 w, int32 h,
           const ExImage* srcimg, int32 sx, int32 sy);
@@ -840,7 +840,7 @@ No return value.
 
 **Classification**
 
-Image processing on Linux and Windows. Access a given image from one thread at a time.
+Image processing on Linux and Windows. Only one thread may access the same image at a time.
 
 **See also**
 
@@ -851,7 +851,7 @@ Image processing on Linux and Windows. Access a given image from one thread at a
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void blitRgb(int32 dx, int32 dy, int32 w, int32 h,
              const ExImage* srcimg, int32 sx, int32 sy);
@@ -878,7 +878,7 @@ No return value.
 
 **Classification**
 
-Image processing on Linux and Windows. Access a given image from one thread at a time.
+Image processing on Linux and Windows. Only one thread may access the same image at a time.
 
 **See also**
 
@@ -889,7 +889,7 @@ Image processing on Linux and Windows. Access a given image from one thread at a
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void blitAlpha(int32 dx, int32 dy, int32 w, int32 h,
                const ExImage* srcimg, int32 sx, int32 sy);
@@ -916,7 +916,7 @@ No return value.
 
 **Classification**
 
-Image processing on Linux and Windows. Access a given image from one thread at a time.
+Image processing on Linux and Windows. Only one thread may access the same image at a time.
 
 **See also**
 
@@ -927,7 +927,7 @@ Image processing on Linux and Windows. Access a given image from one thread at a
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void blitAlphaOver(int32 dx, int32 dy, int32 w, int32 h,
                    const ExImage* srcimg, int32 sx, int32 sy);
@@ -954,7 +954,7 @@ No return value.
 
 **Classification**
 
-Image processing on Linux and Windows. Access a given image from one thread at a time.
+Image processing on Linux and Windows. Only one thread may access the same image at a time.
 
 **See also**
 
@@ -965,7 +965,7 @@ Image processing on Linux and Windows. Access a given image from one thread at a
 Create a transparent 32 × 32 icon with an orange square and composite it over a checkerboard. Check the upper-left background pixel and the center.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 int main() {
@@ -997,7 +997,7 @@ Set `example=ExImage` in [Run standalone examples](README.md#run-standalone-exam
 Create a disabled icon from the top-left 32×32 pixels. Prepare a separate destination at the desired size before calling this function.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool prepareIcon(ExImage& dst, const ExImage& src) {
     const ExBox crop(0, 0, 32, 32);
@@ -1017,7 +1017,7 @@ bool prepareIcon(ExImage& dst, const ExImage& src) {
 Draw a single square icon from a horizontal strip at the widget position. Create `Icon icon;` and select the second icon with `icon.load("strip.png", 1)`. On success, use `widget.drawFunc = icon.callback();` and `widget.setSize(ExSize(icon.image.height));` to set the callback and size. Keep the registered `Icon` and its image alive while the callback is in use.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 struct Icon {
     ExImage image;

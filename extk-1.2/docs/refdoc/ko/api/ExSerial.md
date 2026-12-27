@@ -2,15 +2,15 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExSerial.md)
 
-직렬 포트를 raw 모드로 열고 `ExStream`처럼 바이트를 주고받습니다.
+직렬 포트를 raw 모드로 엽니다. 포트를 연 뒤에는 `ExStream`의 읽기와 쓰기 함수로 바이트를 주고받습니다.
 
 [libex2/exserial.h](../../../../libex2/exserial.h) · [libex2/exserial.cpp](../../../../libex2/exserial.cpp)
 
-콘솔 앱은 `libec2`를 링크하고 다른 EXTK 헤더보다 `<excore.h>`를 먼저 포함합니다. 아래 `ExMainLoop()` 예제는 `<ex.h>`와 `libex2`를 사용합니다.
+콘솔 앱은 `libec2`를 링크하고 다른 EXTK 헤더보다 `<ec2.h>`를 먼저 포함합니다. 아래 `ExMainLoop()` 예제는 `<ex2.h>`와 `libex2`를 사용합니다.
 
 [`ExSerialConfig`](#exserialconfig) · [`open`](#open) · [`configure`](#configure)
 
-`ExSerial`은 [ExStream](ExStream.md)을 상속합니다. 읽기, 쓰기, 닫기는 그 클래스의 함수를 사용합니다. `ExStream`용 코드에서 직렬 포트를 그대로 사용할 수 있습니다.
+`ExSerial`은 [ExStream](ExStream.md)을 상속합니다. 읽기, 쓰기, 닫기에 `ExStream`의 함수를 사용하므로 기존 스트림 코드를 직렬 포트에도 그대로 쓸 수 있습니다.
 
 ## ExSerialConfig
 
@@ -19,7 +19,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 struct ExSerialConfig {
     uint32 baud = 115200U;
@@ -63,7 +63,7 @@ struct ExSerialConfig {
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool open(ExWatch* watch, const char* path, const ExSerialConfig& config = ExSerialConfig());
 ```
@@ -105,7 +105,7 @@ Windows에서는 포트가 overlapped I/O를 사용합니다. `config`로 `DCB`�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool configure(const ExSerialConfig& config);
 ```
@@ -137,7 +137,7 @@ bool configure(const ExSerialConfig& config);
 Linux 예제는 방향마다 4 KiB를 제공합니다. `link()`, `readAll()`과 문자열 처리에는 동적 할당이 발생할 수 있습니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 #include <fcntl.h>
 #include <stdlib.h>

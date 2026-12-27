@@ -15,7 +15,7 @@ Deleting a model using a base class pointer also calls the derived class destruc
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 virtual ~EtListModel() = default;
 ```
@@ -30,11 +30,11 @@ The default destructor leaves list views attached. Before destroying the model, 
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -47,7 +47,7 @@ Get the total number of rows in the model.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 virtual int32 rowCount() const = 0;
 ```
@@ -66,7 +66,7 @@ The total row count as a nonnegative integer. The list view treats a negative re
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -79,7 +79,7 @@ Supply the text to display for a specified model row.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 virtual const char* text(int32 row) const = 0;
 ```
@@ -102,7 +102,7 @@ A pointer to a read-only, null-terminated string. You may return `nullptr` if th
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -115,7 +115,7 @@ Widgets and display. Call from the GUI thread.
 Always show temperature and add air pressure as a second row only when enabled. Call `setup()` once and refresh the same model when the data changes.
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 struct SensorModel : EtListModel {
     bool showPressure = false;

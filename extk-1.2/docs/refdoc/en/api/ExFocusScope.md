@@ -15,7 +15,7 @@ Use a widget's subtree as the scope for focus traversal and input dispatch.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 explicit ExFocusScope(ExWidget& root) noexcept;
 ```
@@ -30,7 +30,7 @@ explicit ExFocusScope(ExWidget& root) noexcept;
 
 **Description**
 
-Focus traversal excludes the root itself, but key events can reach it. The scope does not cache descendants, so traversal uses the current widget tree and visibility state.
+Focus traversal excludes the root widget, but key events can reach it. The scope checks the current widget tree and visibility on each move because it does not cache descendants.
 
 **Returns**
 
@@ -38,7 +38,7 @@ Constructors have no return value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -51,7 +51,7 @@ Check whether a widget belongs to the scope and meets the input requirements.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static bool available(const ExWidget& root, const ExWidget* widget, uint32 required = Ex_Selectable);
 ```
@@ -76,7 +76,7 @@ Walks from the target to the window and checks that the path passes through `roo
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -89,7 +89,7 @@ Move focus by the specified number of positions, wrapping at each end.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExWidget* move(int32 steps, std::initializer_list<ExWidget*> order = {}) const;
 ```
@@ -113,7 +113,7 @@ A non-owning pointer to the current focus returned by the window's `giveFocus()`
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -126,7 +126,7 @@ Dispatch a key event from the current focus up to the root widget.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool dispatchKey(ExMsg& message) const;
 ```
@@ -149,7 +149,7 @@ Dispatches `WM_KEYUP` as `Ex_CbKeyRelease`. For `WM_KEYDOWN`, bit `0x40000000` o
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -162,7 +162,7 @@ Send an activation event to the focused selectable descendant.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool activate(ExMsg& message) const;
 ```
@@ -185,7 +185,7 @@ Checks the target against the default conditions of `available()`, then invokes 
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -198,7 +198,7 @@ Widgets and display. Call from the GUI thread.
 In the window filter, offer each key to the focused widget first. If the widget consumes it, stop before applying the form shortcut.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 // Forward key messages for the current form from the window filter.
 uint32 handleFormKey(ExWidget& form, ExMsg& message, bool shift) {

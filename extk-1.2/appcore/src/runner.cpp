@@ -8,6 +8,7 @@
 #include <cinttypes>
 #include <cstdio>
 #include <iomanip>
+#include <memory>
 #include <sstream>
 
 namespace core {
@@ -53,6 +54,8 @@ std::string summary(const Run& run, uint64 elapsed) {
         << " overflows=" << s.overflows << " post_failures=" << s.postFailures;
     if (s.measured) out << " alloc=" << s.allocations << " free=" << s.frees;
     else out << " alloc=unmeasured";
+    if (run.expectedSize) out << " pps=" << run.targetPps << " size=" << run.expectedSize;
+    if (run.trafficWindow) out << " window=" << run.trafficWindow;
     if (run.error) out << " errno=" << run.error;
     if (!run.detail.empty()) out << " (" << run.detail << ")";
     return out.str();
@@ -138,15 +141,19 @@ void Run::process() {
 
 void reportLive(const Run& run) {
     // Do not allocate formatting buffers inside a measured interval.
-    std::printf("RUNNING %s tx=%" PRIu64 " rx=%" PRIu64 " errors=%" PRIu64 " elapsed_us=%" PRIu64 "\n",
+    std::printf("RUNNING %s tx=%" PRIu64 " rx=%" PRIu64 " errors=%" PRIu64 " elapsed_us=%" PRIu64,
                 run.opt.test.c_str(), uint64_t(run.stats.tx), uint64_t(run.stats.rx),
                 uint64_t(run.stats.errors), uint64_t(measurementTick() - run.started));
+    if (run.expectedSize) std::printf(" pps=%u size=%u", unsigned(run.targetPps), unsigned(run.expectedSize));
+    if (run.trafficWindow) std::printf(" window=%u", unsigned(run.trafficWindow));
+    std::putchar('\n');
     std::fflush(stdout);
 }
 
 int execute(ExWatch& main, const Options& options, std::string& last) {
     stop.store(false, std::memory_order_relaxed);
-    if (!main.init(32, 0) || !main.enter()) {
+    // Main Watch also owns the listener when --workers 0 is selected.
+    if (!main.init(WatchNet::IoCapacity, 0) || !main.enter()) {
         (void)main.fini();
         std::fputs("Cannot initialize Main Watch\n", stderr);
         return 1;
@@ -155,15 +162,20 @@ int execute(ExWatch& main, const Options& options, std::string& last) {
     const bool device = isDevice(options.test);
     const bool threaded = (network || device) && options.workers;
     Stats stats;
-    ExWatch worker(network ? "Net" : "Dev");
-    Run run(threaded ? worker : main, options, stats);
+    std::unique_ptr<ExWatch> worker;
     if (threaded) {
+        if (network) worker = std::make_unique<WatchNet>();
+        else worker = std::make_unique<ExWatch>("Dev");
+    }
+    Run run(worker ? *worker : main, options, stats);
+    if (worker) {
         IoWorker task{run, main};
-        worker.hookProcess = ExHookProc(&task, &IoWorker::process);
-        if (!worker.init(32, 4U * 1024U * 1024U)) run.fail("worker startup");
+        worker->hookProcess = ExHookProc(&task, &IoWorker::process);
+        const size_t capacity = network ? WatchNet::IoCapacity : 32;
+        if (!worker->init(capacity, 4U * 1024U * 1024U)) run.fail("worker startup");
         else {
             (void)main.process();
-            if (!worker.fini()) run.fail("worker shutdown");
+            if (!worker->fini()) run.fail("worker shutdown");
         }
     } else if (network) runNetwork(run);
     else if (device) runDevice(run);

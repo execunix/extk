@@ -1,5 +1,7 @@
 # 윈도우 메시지 처리를 위한 스레드 설계
 
+[English](en/11_Window_Message_Thread_Design.md)
+
 [개발 노트 목록](README.md) · [12. 모달 대화상자의 중첩 루프 보강과 완료 처리](12_Sync_Popup_Nested_Loop_Design.md) · [ExWatch API](../refdoc/ko/api/ExWatch.md) · [ExThread API](../refdoc/ko/api/ExThread.md)
 
 2026-12-24 설계 검토 · 2026-12-27 구현 반영 · [현재 구조와 시험 결과](#4-적용한-구조) · [애니메이션 갱신](#5-애니메이션-갱신) · [실행 구조 도식](#61-시작부터-종료까지) · [두 데모의 실행 순서와 잠금](#6-두-데모의-실행-순서와-잠금)
@@ -154,7 +156,7 @@
 
 [도식 원본](img/11-01-shared-events.svg)
 
-이동·크기 조절 중의 처리 순서는 다음과 같습니다.
+아래 도식은 윈도우를 옮기거나 크기를 조절하는 동안 Main Watch와 대기 스레드가 작업을 주고받는 순서를 보여 줍니다.
 
 ![이동·크기 조절 중 Main Watch와 대기 스레드의 처리 순서](img/11-02-main-watch.svg)
 
@@ -182,7 +184,7 @@
 
 Windows의 [이동·크기 조절 루프](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-entersizemove), `ExModalBlock()`의 중첩 루프, `MessageBox()` 같은 OS 모달 루프는 모두 게시 메시지를 디스패치합니다. 그래서 깨우기 메시지를 받는 메시지 전용 윈도우(이하 inbox)만 있으면 **메인 스레드가 어느 루프에 들어가 있든 같은 경로로 타이머와 I/O를 처리합니다.** 현재 구조에서 이동·크기 조절 중 Main Watch가 멈추는 원인은 [1장](#1-원인)에 정리돼 있습니다.
 
-앞에서 검토한 두 안과 비교하면 다음과 같습니다.
+세 방안을 비교할 때는 어느 스레드가 윈도우를 소유하고 어느 스레드가 콜백을 실행하는지 먼저 확인하면 됩니다.
 
 | 방안 | 윈도우 소유 | 콜백 실행 | 대기 주체 | 조작 시작·끝의 인계 | 스레드 친화성 |
 | --- | --- | --- | --- | --- | --- |
@@ -399,9 +401,9 @@ Window Thread가 메시지를 처리하지 못하면 새 윈도우 입력과 화
 1. 메인 스레드가 `ExApp::init()`으로 프로세스를 한 번만 등록하고 `exWatchMain->init(max, 0)`으로 Main Watch를 준비합니다. 공통 I/O와 타이머에는 `exWatchMain`을 명시합니다.
 2. 윈도우를 만들기 전에 Main Watch 잠금을 풀어 둔 상태로 [`ExApp::runGui()`](../refdoc/ko/api/ExApp.md#rungui)를 호출합니다. GUI 스레드는 자신의 워치를 잠그고 진입 함수를 호출합니다. [`EtHost::runGui()`](../refdoc/ko/api/EtHost.md#rungui)를 사용하는 앱은 콜백 안에서 기본 생성자로 호스트를 만듭니다.
 3. GUI 진입 함수는 윈도우와 위젯을 만들고 `ExMainLoop()`를 실행합니다. 루프가 끝나면 같은 스레드에서 위젯과 표시 장치를 정리하고 종료 코드를 반환합니다.
-4. GUI 진입 함수가 반환하면 Main Watch의 `setHalt()`가 대기를 깨웁니다. Main Watch가 먼저 멈추면 GUI 워치의 `fini()`가 정지를 요청합니다. 메인 스레드는 잠금을 풀고 GUI 스레드가 끝날 때까지 기다린 뒤 공통 I/O와 프로세스를 정리합니다.
+4. GUI 진입 함수가 반환하면 Main Watch의 `setHalt()`가 대기를 깨웁니다. Main Watch가 먼저 멈추면 GUI 스레드의 `ExWatch`에 `fini()`를 호출해 정지를 요청합니다. 메인 스레드는 잠금을 풀고 GUI 스레드가 끝날 때까지 기다린 뒤 공통 I/O와 프로세스를 정리합니다.
 
-`ExQuitMainLoop()`는 두 스레드 구성에서 GUI 워치에 직접 정지를 요청합니다. 종료는 일반 큐의 빈자리에 의존하지 않습니다. 실행 중인 콜백이나 OS 기본 처리가 반환해야 GUI 정리도 진행됩니다. 기존에 하나의 스레드에서 윈도우를 먼저 만들고 직접 `ExMainLoop()`를 호출하는 방식은 호환 경로로 남아 있습니다. 두 데모의 초기화와 종료 순서는 [6.1절](#61-시작부터-종료까지)에서 확인하면 됩니다.
+두 스레드 구성에서 `ExQuitMainLoop()`는 GUI 스레드의 `ExWatch`(`exWatchDisp`)에 직접 정지를 요청합니다. 종료는 일반 큐의 빈자리에 의존하지 않습니다. 실행 중인 콜백이나 OS 기본 처리가 반환해야 GUI 정리도 진행됩니다. 기존에 하나의 스레드에서 윈도우를 먼저 만들고 직접 `ExMainLoop()`를 호출하는 방식은 호환 경로로 남아 있습니다. 두 데모의 초기화와 종료 순서는 [6.1절](#61-시작부터-종료까지)에서 확인하면 됩니다.
 
 ### 4.3. 명령 순서와 큐 포화
 
@@ -427,7 +429,7 @@ Windows의 이동·크기 조절 루프에서는 공통 입출력이 진행되�
 
 Windows에서 `appdemo2`의 제목 표시줄을 끌거나 테두리를 잡고 있으면 시계의 초가 계속 바뀝니다. 로봇을 재생 중이면 로봇도 계속 움직입니다. 이때 Windows의 이동·크기 조절 루프는 메시지를 받지만, [바깥 루프](../../libex2/exwatch.cpp#L802-L818)는 `DispatchMessageW()`가 반환할 때까지 다음 GUI 타이머를 실행하지 못합니다.
 
-이전 두 스레드 구현인 `166fcba`에서는 메시지를 디스패치하고 기본 처리를 호출하기 전에 워치 잠금을 풀었습니다. 그동안 타이머를 처리하는 스레드가 `hookTimer`에서 `flushMainWnd()`를 호출해 직접 화면을 갱신했습니다. 현재 [윈도우 프로시저](../../libex2/exwproc.cpp#L377-L386)는 GUI 워치의 잠금을 유지한 채 `DefWindowProcW()`를 호출합니다. 또 [appdemo2의 크기 변경 처리](../../appdemo2/src/lcdout.cpp)는 캔버스를 교체합니다. 따라서 두 데모는 MainThread에서 표시할 값만 계산하고 GUI Thread에서 위젯과 캔버스를 다룹니다.
+이전 두 스레드 구현인 `166fcba`에서는 메시지를 디스패치하고 기본 처리를 호출하기 전에 워치 잠금을 풀었습니다. 그동안 타이머를 처리하는 스레드가 `hookTimer`에서 `flushMainWnd()`를 호출해 직접 화면을 갱신했습니다. 현재 [윈도우 프로시저](../../libex2/exwproc.cpp#L377-L386)는 GUI 스레드의 `ExWatch` 잠금을 유지한 채 `DefWindowProcW()`를 호출합니다. 또 [appdemo2의 크기 변경 처리](../../appdemo2/src/lcdout.cpp)는 캔버스를 교체합니다. 따라서 두 데모는 MainThread에서 표시할 값만 계산하고 GUI Thread에서 위젯과 캔버스를 다룹니다.
 
 ### 5.1. 권장 구조
 
@@ -526,16 +528,16 @@ make -C appdemo2 -f win32.mk test WIN32_TEST_ARGS=--move-size
 
 ### 6.2. Win32 메시지 처리와 잠금
 
-**메시지를 꺼내고 처리하는 동안 GUI 워치 잠금을 유지하고, 입출력과 메시지를 기다리는 동안 잠금을 풉니다.** [`PeekMessageW()`](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-peekmessagew)는 큐를 조회하는 도중에도 다른 스레드가 윈도우에 보낸 메시지를 처리할 수 있습니다. 이때 재진입한 윈도우 프로시저와 위젯 콜백에도 같은 잠금 조건이 필요합니다.
+**메시지를 꺼내고 처리하는 동안 GUI 스레드의 `ExWatch` 잠금을 유지하고, 입출력과 메시지를 기다리는 동안 잠금을 풉니다.** [`PeekMessageW()`](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-peekmessagew)는 큐를 조회하는 도중에도 다른 스레드가 윈도우에 보낸 메시지를 처리할 수 있습니다. 이때 재진입한 윈도우 프로시저와 위젯 콜백에도 같은 잠금 조건이 필요합니다.
 
 | 실행 구간 | 잠금과 재진입 처리 |
 | --- | --- |
-| [`ExMsgFifo::filterImpl()`](../../libex2/exmessage.cpp#L114-L147) | 내부 메시지 검사 후 FIFO 뮤텍스를 먼저 풉니다. GUI 워치 잠금을 유지한 채 네이티브 큐를 필터링하고 범위 밖의 `WM_QUIT`은 종료 코드와 함께 다시 게시합니다. |
+| [`ExMsgFifo::filterImpl()`](../../libex2/exmessage.cpp#L114-L147) | 내부 메시지 검사 후 FIFO 뮤텍스를 먼저 풉니다. GUI 스레드의 `ExWatch` 잠금을 유지한 채 네이티브 큐를 필터링하고 범위 밖의 `WM_QUIT`은 종료 코드와 함께 다시 게시합니다. |
 | [`ExPeekMessage()`](../../libex2/exmessage.cpp#L207-L232)와 [`dispatch()`](../../libex2/exwatch.cpp#L651-L702) | 단일 스레드 호환 루프와 두 스레드의 GUI 루프에서 모두 호출자가 소유한 워치 잠금을 유지합니다. 메시지 조회, 변환, 디스패치와 [기본 처리](../../libex2/exwproc.cpp#L377-L386) 앞뒤에서 `leave()`와 `enter()`를 호출하지 않습니다. |
 | [`EtDialog::begin()`](../../libextk/etdialog.cpp#L247-L288) | 마우스 메시지를 걸러낸 뒤 대화상자와 윈도우의 수명, 연결 관계, 표시 상태, 세션 중복과 핸들 변경을 다시 검사합니다. 콜백에서 대화상자를 숨기거나 파괴하면 새 세션을 연결하지 않습니다. |
 | [워치의 대기 구간](../../libex2/exwatch_w32.cpp#L145-L169) | Main Watch는 `WaitForMultipleObjects()`, GUI 루프는 `MsgWaitForMultipleObjectsEx()`로 대기합니다. 각 워치는 대기 전에 `leave()`로 잠금을 풀고 대기가 끝나면 `enter()`로 다시 획득합니다. |
 
-다른 워치는 대상 워치의 잠금을 획득해 수명이 보장된 공유 상태를 바꿀 수 있습니다. [모달 루프의 시작과 실행](../../libex2/exwatch.cpp#L708-L721)은 GUI Thread가 맡고 다른 스레드는 핸들로 [응답하거나 취소](../../libex2/exwatch.cpp#L761-L788)할 수 있습니다. 두 데모에서 GUI Thread는 애니메이션 값을 복사할 때 Main Watch를 잠급니다. MainThread가 반대 순서로 GUI 워치 잠금을 기다리면 교착 상태가 될 수 있으므로 [5.1절](#51-권장-구조)의 비동기 알림을 사용합니다.
+다른 워치는 대상 워치의 잠금을 획득해 수명이 보장된 공유 상태를 바꿀 수 있습니다. [모달 루프의 시작과 실행](../../libex2/exwatch.cpp#L708-L721)은 GUI 스레드가 맡고 다른 스레드는 핸들로 [응답하거나 취소](../../libex2/exwatch.cpp#L761-L788)할 수 있습니다. 두 데모에서 GUI 스레드는 애니메이션 값을 복사할 때 Main Watch를 잠급니다. 이때 메인 스레드가 Main Watch를 잠근 채 GUI 스레드의 `ExWatch` 잠금을 기다리면 교착 상태에 빠질 수 있습니다. 이를 피하려고 [5.1절](#51-권장-구조)의 비동기 알림을 사용합니다.
 
 ### 6.3. 회귀 시험
 

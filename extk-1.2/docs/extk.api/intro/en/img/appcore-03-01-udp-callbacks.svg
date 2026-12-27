@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="552" viewBox="0 0 920 552" role="img" aria-labelledby="title desc" xml:lang="en">
+  <title id="title">Handling UDP replies and timer events</title>
+  <desc id="desc">The watch waits for a reply or a timer. It validates replies that arrive on time and reschedules an early timer for the time remaining.</desc>
+  <defs>
+    <marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0L10 5L0 10Z" fill="#5D7792"/>
+    </marker>
+  </defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+    <rect x="1" y="1" width="918" height="550" rx="15" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+    <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+    <text x="82" y="51" font-size="14.4" fill="#FFFFFF" font-weight="700" text-anchor="middle">03 · 01</text>
+    <text x="144" y="52" font-size="21.6" fill="#172E48" font-weight="700" text-anchor="start">Handling UDP replies and timer events</text>
+    <path d="M38 88H882" fill="none" stroke="#D7E1EC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="40" y="111" width="370" height="68" rx="10" fill="#F3F7FB" stroke="#CFDDE9" stroke-width="1.5"/>
+    <text x="225" y="139" font-size="16.8" fill="#172E48" font-weight="700" text-anchor="middle">Send request  ·  sendTo()</text>
+    <text x="225" y="163" font-size="14.4" fill="#415A71" text-anchor="middle">Deadline one second after send</text>
+    <rect x="510" y="111" width="370" height="68" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+    <text x="695" y="139" font-size="16.8" fill="#174998" font-weight="700" text-anchor="middle">watch.process()</text>
+    <text x="695" y="163" font-size="14.4" fill="#415A71" text-anchor="middle">Wait for UDP input or timer</text>
+    <path d="M410 145H510" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <path d="M695 179V201H225V231" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <path d="M695 201V231" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <rect x="40" y="231" width="370" height="68" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+    <text x="225" y="259" font-size="16.8" fill="#174998" font-weight="700" text-anchor="middle">onIo()  ·  Readable</text>
+    <text x="225" y="283" font-size="14.4" fill="#415A71" text-anchor="middle">Check deadline on reply</text>
+    <rect x="510" y="231" width="370" height="68" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+    <text x="695" y="259" font-size="16.8" fill="#174998" font-weight="700" text-anchor="middle">onTimer()</text>
+    <text x="695" y="283" font-size="14.4" fill="#415A71" text-anchor="middle">Compute time left in ms</text>
+    <path d="M225 299V364" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <path d="M695 299V364" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <text x="234" y="329" font-size="14.4" fill="#415A71" text-anchor="start">Time left</text>
+    <text x="706" y="329" font-size="14.4" fill="#415A71" text-anchor="start">Time left</text>
+    <rect x="40" y="364" width="370" height="64" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+    <text x="225" y="390" font-size="16.8" fill="#006553" font-weight="700" text-anchor="middle">Validate reply</text>
+    <text x="225" y="414" font-size="14.4" fill="#415A71" text-anchor="middle">Check source, length, data, and request</text>
+    <rect x="510" y="364" width="370" height="64" rx="10" fill="#F3F7FB" stroke="#CFDDE9" stroke-width="1.5"/>
+    <text x="695" y="390" font-size="16.8" fill="#172E48" font-weight="700" text-anchor="middle">timer.start(left)</text>
+    <text x="695" y="414" font-size="14.4" fill="#415A71" text-anchor="middle">Rearm for time left</text>
+    <path d="M880 396H899V145H880" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5" marker-end="url(#tip)"/>
+    <path d="M410 265H460V454H659V470" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <path d="M510 265H460" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="422" y="314" width="76" height="29" rx="6" fill="#fff2de" stroke="none" stroke-width="1.5"/>
+    <text x="460" y="334" font-size="14.4" fill="#874315" font-weight="700" text-anchor="middle">Expired</text>
+    <path d="M225 428V448H124V470" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <path d="M225 448H325V470" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <rect x="40" y="470" width="168" height="54" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+    <text x="124" y="503" font-size="16.8" fill="#006553" font-weight="700" text-anchor="middle">Valid reply  ·  0</text>
+    <rect x="224" y="470" width="202" height="54" rx="10" fill="#FFF2DE" stroke="#EBB771" stroke-width="1.5"/>
+    <text x="325" y="503" font-size="16.8" fill="#874315" font-weight="700" text-anchor="middle">Invalid reply  ·  1</text>
+    <rect x="510" y="470" width="370" height="54" rx="10" fill="#FFF2DE" stroke="#EBB771" stroke-width="1.5"/>
+    <text x="695" y="503" font-size="16.8" fill="#874315" font-weight="700" text-anchor="middle">Timeout  ·  2</text>
+  </g>
+</svg>

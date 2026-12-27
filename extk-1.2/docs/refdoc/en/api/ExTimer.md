@@ -15,7 +15,7 @@ Construct a timer with no pending expiry or callback.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 explicit ExTimer() noexcept;
 ```
@@ -30,7 +30,7 @@ The event loop and lifetime binding use the timer's address, so the timer cannot
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
@@ -47,7 +47,7 @@ Configure the timer with an existing `ExCallback` and event loop.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void setup(ExWatch* watch, const ExCallback& callback, const void* object = nullptr);
 ```
@@ -70,7 +70,7 @@ The timer stores only the call information for free and member functions. For [i
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
@@ -87,7 +87,7 @@ Set a function or member function as the timer callback.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void init(ExWatch* watch, uint32(*f)(void*, ExWidget*, ExCbInfo*), void* d, ExWidget* widget);
 
@@ -116,7 +116,7 @@ void init(ExWatch* watch, A* d, uint32 (A::*f)(B*, C*), B* obj);
 
 Omitting the object passes the timer itself. Only `ExTimer` and `ExObject` qualify as `B` in this case. A callback taking `ExWidget*` requires a widget argument at compile time. All overloads use `ExCbInfo` for `C`. Both `B` and `C` may be `const`.
 
-Passing an explicit null `widget` or `obj` calls `fini()` to clear the previous schedule and binding. Calls to `start()` have no effect until reinitialization. Even when the callback receives a widget, [`ExCbInfo::timer()`](ExCallback.md#excbinfo) returns the firing timer. [appdemo part 05](../app/appdemo-05.md) shows a widget and a timer sharing one function.
+Passing `nullptr` explicitly for `widget` or `obj` calls `fini()` to clear the previous schedule and binding. Calls to `start()` have no effect until reinitialization. Even when the callback receives a widget, [`ExCbInfo::timer()`](ExCallback.md#excbinfo) returns the firing timer. [appdemo part 05](../app/appdemo-05.md) shows a widget and a timer sharing one function.
 
 **Library**
 
@@ -130,7 +130,7 @@ Each timer provides 32 bytes of user storage. `u64[4]`, `u32[8]`, and `ptr[4]` s
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
@@ -147,7 +147,7 @@ Configure a timer that stops automatically when its receiver's lifetime ends.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 template <typename A, typename B, typename C>
 void initBound(ExWatch* watch, A* receiver, uint32(A::*method)(B*, C*));
@@ -173,7 +173,7 @@ Initialize the timer and invalidate the receiver's lifetime on the same event lo
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
@@ -190,7 +190,7 @@ Cancel the schedule, release the lifetime binding, and clear the timer's referen
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void fini();
 ```
@@ -205,7 +205,7 @@ Removes the pending timer and cancels any automatic repetition of the current ca
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
@@ -222,7 +222,7 @@ Schedule a timer with an initial delay and repeat interval.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void start(uint32 initial, uint32 repeat = 0U);
 ```
@@ -240,7 +240,7 @@ void start(uint32 initial, uint32 repeat = 0U);
 
 At scheduling time, the timer reads the current monotonic time with `ExGetTickCount()`, rounds it down to a whole millisecond, and adds `initial` to determine the first expiry. Time spent waiting for I/O leaves the delay intact even when `tick()` in an I/O callback still reflects the time before the wait. Rounding may place the expiry less than one millisecond before the requested time. Long-running callbacks can delay actual execution.
 
-If `start(20)` reads 12,345,678 µs, the first expiry is `(12345 + 20) × 1000 = 12365000 µs`. Counting 20 ms from the previous [tick()](#tick) could include time already spent waiting for I/O. See the [timer tutorial (Korean)](../../../extk.api/intro/appdemo2-07.md) for periodic updates.
+If `start(20)` reads 12,345,678 µs, the first expiry is `(12345 + 20) × 1000 = 12365000 µs`. Counting 20 ms from the previous [tick()](#tick) could include time already spent waiting for I/O. The [timer tutorial](../../../extk.api/intro/en/appdemo2-07.md) shows how to schedule repeated callbacks and update the display.
 
 The new schedule replaces any existing one and remains in effect when set from a callback. Scheduling has no effect before initialization or after the timer releases its event loop because the bound lifetime expired. Returning `Ex_Break`, `Ex_Remove`, or `Ex_Halt` from the callback stops automatic repetition for that invocation.
 
@@ -252,7 +252,7 @@ When a repeating timer’s callback returns `Ex_Continue`, the watch calculates 
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
@@ -269,7 +269,7 @@ Cancel a pending timer and stop automatic repetition.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void stop();
 ```
@@ -286,7 +286,7 @@ A callback already running continues to completion. Calling this function inside
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
@@ -303,7 +303,7 @@ Check whether the event loop has a pending entry for the timer.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool isActive() const noexcept;
 ```
@@ -335,7 +335,7 @@ Read the last timestamp recorded by the associated event loop.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 uint64 tick() const;
 ```
@@ -367,7 +367,7 @@ Read the timer's stored absolute expiry time as an integer.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 operator uint64 () const;
 ```
@@ -399,7 +399,7 @@ Timers. Operations bound to a receiver run on the associated watch's event loop.
 Run the event loop on the current thread and count down three ticks with a timer bound to a widget. In `start(100, 100)`, the first argument sets the initial delay and the second sets the repeat interval. Both values are in milliseconds.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 struct Countdown : ExWidget {
@@ -444,7 +444,7 @@ This program calls `ExQuitMainLoop()` to exit its own event loop. In a running G
 In a running GUI, initialize the following widget and call `begin()` to toggle visibility every 500 ms. Use `pause()` and `resume()` to suspend and restart it. The tenth callback returns `Ex_Remove` to end the sequence.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 struct Blinker : ExWidget {
     ExTimer timer;

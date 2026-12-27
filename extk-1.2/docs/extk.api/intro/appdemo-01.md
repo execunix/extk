@@ -1,10 +1,12 @@
 # [appdemo-01] extk appdemo 예제 사용법 (extk 1.2)
 
+[English](en/appdemo-01.md)
+
 [전체 목록](README.md) · 게시글 15 · [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=2) · [이전 글](libex2-06.md) · [다음 글](appdemo-02.md)
 
 ## 개요
 
-**appdemo**는 `libex2`만으로 윈도우와 위젯을 구성해 사용자 경험(UX)을 구현한 예제입니다. 아래쪽 `btns0-1`을 눌러 오른쪽 패널을 표시한 뒤 `btns0-2`나 `btns0-3`을 길게 눌러보면 됩니다. 버튼 입력이 반복될 때마다 패널이 10픽셀씩 움직입니다. 이 동작을 콜백에서 처리하는 방법은 [예제 패턴과 내 앱 만들기](appdemo-03.md#1-멤버-위젯과-버튼-만들기)에서 확인하면 됩니다.
+**appdemo**는 `libex2`만으로 윈도우와 위젯을 구성해 사용자 경험(UX)을 구현한 예제입니다. 아래쪽 `Right Panel`을 눌러 오른쪽 패널을 표시한 뒤 `Move Left`나 `Move Right`를 길게 눌러보면 됩니다. 버튼 입력이 반복될 때마다 패널이 10픽셀씩 움직입니다. 이 동작을 콜백에서 처리하는 방법은 [예제 패턴과 내 앱 만들기](appdemo-03.md#1-멤버-위젯과-버튼-만들기)에서 확인하면 됩니다.
 
 `EtButton` 같은 `libextk` 위젯의 사용법은 [appdemo2](appdemo2-01.md)에서 확인하면 됩니다. 두 앱은 빌드 대상과 명령이 다릅니다. 이 글의 `appdemo`는 `ex2demo.ini`와 `/tmp/appdemo.fifo`를 사용합니다.
 
@@ -12,9 +14,9 @@
 
 **핵심 요약**
 
-- `appdemo`의 기본 렌더러는 EXGL입니다. 이 글의 예제처럼 `RENDERER=cairo`를 지정하면 코어와 앱을 모두 Cairo로 빌드합니다.
+- `appdemo`의 기본 렌더러는 EXGL입니다. 이 글의 예제처럼 `RENDERER=cairo`를 지정하면 `libex2`와 `appdemo`를 모두 Cairo로 빌드합니다.
 - Linux에서는 실행한 터미널이나 `/tmp/appdemo.fifo`로 `enum`, `dp`, `halt` 명령을 보내 실행 중인 앱을 조회하고 종료할 수 있습니다.
-- 오른쪽 패널을 움직이는 버튼은 누른 채로 있으면 반복 입력을 받아 패널을 한 번에 10픽셀씩 옮깁니다.
+- 이동 버튼을 길게 누르면 반복 입력이 들어올 때마다 오른쪽 패널이 10픽셀씩 움직입니다.
 
 **목차**
 
@@ -29,7 +31,7 @@
 
 x86-64 Linux의 X11 환경에서 Cairo로 빌드해 실행해보겠습니다. Debian과 Ubuntu에서는 [libex2 빌드에 필요한 개발 패키지](libex2-06.md#2-기본-빌드-설정)를 준비해주세요. [기본 EXGL 구성](../../../appdemo/EXGL.md)은 `make CONF_X11=y appdemo`로 빌드하며, 실행 파일은 `out/dbg/appdemo_x11_x64_exgl_a.bin`입니다.
 
-이 글의 빌드 명령은 배포판의 `extk-1.2/`에서 실행합니다. [최상위 Makefile](../../../Makefile)에서 `appdemo`를 지정하면 [libex2의 정적·공유 라이브러리](../../../libex2/Makefile)를 모두 만든 뒤 [앱을 C++17로 빌드](../../../appdemo/Makefile)합니다. `-j`를 지정해도 이 순서를 지키며 `libextk`는 링크하지 않습니다. 처음부터 `make -C appdemo`만 실행하면 필요한 라이브러리가 없을 수 있습니다.
+이 글의 빌드 명령은 배포판의 `extk-1.2/`에서 실행합니다. [최상위 Makefile](../../../Makefile)에서 `appdemo`만 지정하거나 `make -C appdemo`로 직접 빌드하면 [앱의 Makefile](../../../appdemo/Makefile)이 선택한 링크 방식에 맞춰 [libex2](../../../libex2/Makefile)를 준비합니다. 출력 디렉터리가 비어 있어도 `-j`로 앱과 라이브러리를 병렬 컴파일하고, 두 작업이 끝나면 실행 파일을 만듭니다. 이 앱은 `libec2`와 `libextk`를 링크하지 않습니다.
 
 ```sh
 make -j"$(nproc)" CONF_X11=y RENDERER=cairo appdemo
@@ -37,7 +39,7 @@ make -j"$(nproc)" CONF_X11=y RENDERER=cairo appdemo
 
 | `RENDERER=cairo`와 함께 지정할 옵션 | 실행 파일과 연결 방식 |
 | --- | --- |
-| `CONF_X11=y` | `out/dbg/appdemo_x11_x64_a.bin`에 `libex2_x11_x64.a`를 정적 링크합니다. |
+| `CONF_X11=y` | `out/dbg/appdemo_x11_x64_a.bin`에 `libex2_x11_x64.a`를 정적으로 링크합니다. |
 | `CONF_X11=y LINK_LIBEX2_AR=n` | `out/dbg/appdemo_x11_x64.bin`이 실행할 때 `libex2_x11_x64.so`를 불러옵니다. |
 | `CONF_X11=y RELEASE_BUILD=y` | `out/rel/appdemo_x11_x64_a.bin`을 `-O2`로 빌드합니다. |
 | `CONF_X11=n` | 호스트에서 빌드하면 `out/dbg/appdemo_fb0_x64_a.bin`이 생깁니다. |
@@ -46,21 +48,21 @@ make -j"$(nproc)" CONF_X11=y RENDERER=cairo appdemo
 
 ![Cairo로 빌드한 X11 디버그 실행 파일과 i.MX8 프레임버퍼 릴리스 실행 파일의 경로를 빌드 구성, 대상, 출력 방식, 아키텍처와 링크 방식으로 나눠 비교합니다.](img/appdemo-01-01-build-paths.svg)
 
-앱의 Makefile은 [공통 오브젝트 경로](libex2-06.md#33-출력-이름과-경로)에 `$(RENDER_SUFFIX)`를 붙입니다. X11 디버그 오브젝트와 헤더 의존성 파일은 Cairo 구성에서 `out/dbg/appdemo_x11_x64/`에, EXGL 구성에서 `out/dbg/appdemo_x11_x64_exgl/`에 생깁니다.
+앱의 Makefile은 [공통 오브젝트 경로](libex2-06.md#33-출력-이름과-경로)에 `$(RENDER_SUFFIX)`를 붙입니다. X11 디버그 빌드에서 오브젝트와 헤더 의존성 파일은 Cairo를 쓰면 `out/dbg/appdemo_x11_x64/`에, EXGL을 쓰면 `out/dbg/appdemo_x11_x64_exgl/`에 생깁니다.
 
 기본 빌드와 결과물을 분리하려면 [공통 빌드 설정](../../../mkcore/config.mk)의 `OUTDIR`를 지정해주세요. 예를 들어 `make CONF_X11=y OUTDIR=out/demo RENDERER=cairo appdemo`를 실행하면 라이브러리와 실행 파일이 모두 `out/demo/`에 생깁니다. 이때는 디버그용과 릴리스용 경로를 따로 지정해주세요.
 
 ### 정적 링크와 공유 링크
 
-[appdemo/Makefile](../../../appdemo/Makefile)은 `appdemo/src/*.cpp` 8개와 `appdemo/src/view/*.cpp` 4개를 C++17로 컴파일합니다. `-I../libex2 -Isrc`로 헤더를 찾고 `-DEX2DEMO -DLOG_BACKTRACE=1`을 정의합니다. 소스의 하위 디렉터리 구조를 유지하므로 `wndmain.o`의 위치는 `out/dbg/appdemo_x11_x64/src/view/wndmain.o`입니다.
+[appdemo/Makefile](../../../appdemo/Makefile)은 `appdemo/src/*.cpp` 9개와 `appdemo/src/view/*.cpp` 6개를 C++17로 컴파일합니다. `-I../libex2 -Isrc`로 헤더를 찾고 `-DEX2DEMO -DLOG_BACKTRACE=1`을 정의합니다. 소스의 하위 디렉터리 구조를 유지하므로 `wndmain.o`의 위치는 `out/dbg/appdemo_x11_x64/src/view/wndmain.o`입니다.
 
 ```makefile
-$(TARGET): $(COBJS) $(CXXOBJS) $(ALIBS) $(SHARED_LIBS) Makefile
+$(TARGET): $(COBJS) $(CXXOBJS) $(EX2_FILE) Makefile
 	$(CXX) $(COBJS) $(CXXOBJS) $(ALIBS) $(LDFLAGS) -o $@
 ```
 
 - `LINK_LIBEX2_AR=y`이면 `ALIBS`로 정적 코어를 지정하고 앱이 Cairo, FreeType, Fontconfig, GTK 3, HarfBuzz 등 필요한 시스템 라이브러리를 링크합니다. `_a.bin`은 `libex2`를 정적으로 포함한다는 뜻입니다.
-- `LINK_LIBEX2_AR=n`이면 `SHARED_LIBS`에 공유 코어를 선행 조건으로 두고 `-L$(OUTDIR) -lex2_x11_x64`로 연결합니다. 실행할 때도 동적 로더가 `.so`를 찾도록 경로를 지정해주세요.
+- `LINK_LIBEX2_AR=n`이면 `EX2_FILE`에 공유 라이브러리 경로를 지정하고 `-L$(OUTDIR) -lex2_x11_x64`로 연결합니다. 실행할 때도 동적 로더가 `.so`를 찾도록 경로를 지정해주세요.
 
 ![정적 링크는 필요한 오브젝트를 실행 파일에 넣고 공유 링크는 실행할 때 로더가 libex2_x11_x64.so를 찾습니다.](img/appdemo-01-02-linkage.svg)
 
@@ -110,7 +112,7 @@ make -C appdemo CONF_X11=y RELEASE_BUILD=y RENDERER=cairo install
 (cd appdemo && ../pkg/bin_x11_x64/appdemo_x11_x64_a.bin)
 ```
 
-Cairo 구성은 앱의 `install`이 실행 파일만 복사하므로 배포할 작업 디렉터리에 [appdemo/res/](../../../appdemo/res/)도 `res/`라는 이름으로 따로 복사해주세요. 전체 설치에서 `appdemo2`가 복사하는 글꼴 두 개와 PNG 한 개는 `appdemo`가 읽는 리소스의 일부입니다. 기본 EXGL 구성에서는 `install`이 실행 파일과 함께 `.fonts`와 `.images`도 복사합니다.
+Cairo 구성에서 앱의 `install`은 실행 파일만 복사합니다. 앱을 실행할 작업 디렉터리에 [appdemo/res/](../../../appdemo/res/)도 `res/`라는 이름으로 따로 복사해주세요. 전체 설치에서 `appdemo2`가 복사하는 글꼴 두 개와 PNG 한 개는 `appdemo`가 읽는 리소스의 일부입니다. 기본 EXGL 구성에서는 `install`이 실행 파일과 함께 `.fonts`와 `.images`도 복사합니다.
 
 공유 링크를 선택했다면 실행할 때 같은 설정의 `.so`도 필요합니다. 공유 링크 실행 파일을 설치하거나 정리할 때는 빌드할 때처럼 `LINK_LIBEX2_AR=n`을 지정해주세요.
 
@@ -165,11 +167,11 @@ wnd.h=480
 
 ![800×480 윈도우의 아래쪽 pan0에는 버튼 5개, 왼쪽 pan1과 오른쪽 pan2에는 버튼이 각각 6개 있습니다. 점선은 처음에 숨겨진 pan2입니다.](img/appdemo-01-03-panels.svg)
 
-[WndMain::onLayout()](../../../appdemo/src/view/wndmain.cpp)은 제목과 메뉴를 뺀 뒤 네 변에 16픽셀씩 여백을 둡니다. 남은 768×382 영역에서 왼쪽 패널은 (16, 82), 오른쪽 패널은 (645, 82), 아래 패널은 (16, 418)에서 시작합니다. 오른쪽 패널을 표시하고 `btns0-2`를 한 번 짧게 누르면 x가 645에서 635로 바뀝니다.
+[WndMain::onLayout()](../../../appdemo/src/view/wndmain.cpp)은 제목과 메뉴를 뺀 뒤 네 변에 16픽셀씩 여백을 둡니다. 남은 768×382 영역에서 왼쪽 패널은 (16, 82), 오른쪽 패널은 (645, 82), 아래 패널은 (16, 418)에서 시작합니다. 오른쪽 패널을 표시하고 `Move Left`를 한 번 짧게 누르면 x가 645에서 635로 바뀝니다.
 
 | 요소 | 위치 | 보여 주는 기능 |
 | --- | --- | --- |
-| 제목 표시줄 (`WgtTitle`) | 맨 위, 높이 36 | 사용자 위젯 클래스, 텍스트 그리기 |
+| 제목 위젯 (`WgtTitle`) | 맨 위, 높이 36 | 텍스트 그리기, Windows와 X11에서 메인 윈도우 이동과 테두리 전환 |
 | 메뉴 (`WgtMenu`) | 제목 아래, 높이 30 | 메뉴바, 다단계 팝업, 키보드 탐색, 팝업 애니메이션 |
 | 아래 패널 `pan0` | 아래쪽 | 버튼 5개 가로 배치, 드래그 이동, 부분 불투명 영역 |
 | 왼쪽 패널 `pan1` | 왼쪽 | 버튼 6개 세로 배치 |
@@ -178,31 +180,51 @@ wnd.h=480
 | 배경 이미지 `res.i.bg1` | (300, 300) | 이미지 위젯 드래그 |
 | 백버퍼 뷰어 `wgtBackViewer` | (80, 40), 360×240 | 백버퍼 위젯을 반투명으로 합성, 드래그 이동 |
 
+Windows와 X11에서 메뉴 바로 위의 제목 위젯을 마우스 왼쪽 버튼으로 끌면 메인 윈도우가 따라 움직입니다. 같은 위젯을 더블클릭하면 운영체제의 제목 표시줄과 테두리를 표시하거나 숨길 수 있습니다. 제목 위젯은 계속 보이므로 다시 더블클릭하면 원래 상태로 돌아갑니다. X11에서는 윈도우 관리자에 따라 표시 상태가 바뀌지 않을 수도 있습니다. fb0에서는 두 동작을 지원하지 않습니다.
+
 ### 버튼 동작
+
+화면에는 버튼의 동작을 표시합니다. `enum`으로 위젯 트리를 출력하면 `Right Panel`은 `btns0-1`, `Run appcore`는 `btns2-0`, `Connect 4`는 `btns2-1`로 표시됩니다.
 
 | 버튼 | 동작 |
 | --- | --- |
-| `btns0-0` | 위젯 트리를 뒤→앞, 앞→뒤 순서로 열거해 로그에 출력 |
-| `btns0-1` | 오른쪽 패널 표시 / 숨김 |
-| `btns0-2` / `btns0-3` | 오른쪽 패널을 왼쪽 / 오른쪽으로 10px 이동. 누르고 있으면 반복(`Ex_CbButRepeat`) |
-| `btns0-4` | `Ex_Halt`를 반환해 프로그램 종료 |
-| `btns1-0` | 왼쪽 패널을 움직이는 타이머를 시작하거나 멈춥니다. 첫 지연은 100ms, 반복 간격은 25ms입니다. |
-| `btns1-1` | 설정 대화상자(`WgtSetup`)를 모달로 열기 |
-| `btns1-2` | Windows에서 GUI 스레드의 타이머로 마우스 포인터를 1초 간격으로 앞뒤로 이동 |
-| `btns1-3` | `WndTest`를 초기화합니다. 별도 윈도우를 표시하는 `showWindow()` 호출은 Windows에서만 실행됩니다. |
-| `btns1-4` | 버튼 반복 이벤트 확인 (로그 출력) |
-| `btns1-5` | 그리기 추적(`exDrawFuncTrap`) 켜기 / 끄기 |
+| `List Widgets` | 위젯 트리를 뒤→앞, 앞→뒤 순서로 열거해 로그에 출력 |
+| `Right Panel` | 오른쪽 패널 표시 / 숨김 |
+| `Move Left` / `Move Right` | 오른쪽 패널을 왼쪽 / 오른쪽으로 10px 이동. 누르고 있으면 반복(`Ex_CbButRepeat`) |
+| `Exit` | `Ex_Halt`를 반환해 프로그램 종료 |
+| `Animate` | 왼쪽 패널을 움직이는 타이머를 시작하거나 멈춥니다. 첫 지연은 100ms, 반복 간격은 25ms입니다. |
+| `Setup` | 모달 설정 대화상자(`WgtSetup`)를 엽니다. 첫 탭 `TCP`에서 4채널 통신 설정을 바꿉니다. |
+| `Cursor` | Windows에서 GUI 스레드의 타이머로 마우스 포인터를 1초 간격으로 앞뒤로 이동 |
+| `Test Window` | `WndTest`를 초기화합니다. 별도 윈도우를 표시하는 `showWindow()` 호출은 Windows에서만 실행됩니다. 하단의 `Close`로 이 윈도우를 닫습니다. |
+| `Hold to Log` | 버튼 반복 이벤트 확인 (로그 출력) |
+| `Draw Trace` | 그리기 추적(`exDrawFuncTrap`) 켜기 / 끄기 |
+| `Run appcore` | 외부 `appcore`를 실행해 자체 시험 결과를 메인 윈도우 가운데에 표시합니다. |
+| `Connect 4` / `Disconnect` | 로컬 서버 하나에 TCP 연결 네 개를 열거나 닫습니다. |
+
+### appcore 연동
+
+Linux에서는 `extk-1.2/`에서 `make appcore`로 콘솔 앱을 따로 빌드해주세요. Visual Studio에서는 `appdemo`와 같은 구성으로 `appcore` 프로젝트를 빌드하면 됩니다. `Right Panel`로 오른쪽 패널을 열고 맨 위의 `Run appcore`를 누르면 [자체 시험 12개](../../refdoc/ko/app/appcore.md#description)의 판정과 합계가 표시됩니다. 실행 파일의 위치와 조작법은 [appcore 연동 방법](../../refdoc/ko/app/appdemo.md#appcore-연동-방법)에서 확인하면 됩니다.
+
+![오른쪽 패널의 Run appcore는 자체 시험 결과를 가운데에, Connect 4는 네 채널의 응답을 오른쪽에 표시합니다. 별도로 지정한 서버와의 통신 상태는 제목 위젯에 표시됩니다.](img/appdemo-01-04-appcore.svg)
+
+[그림 01-04 원본 보기](img/appdemo-01-04-appcore.svg)
+
+오른쪽 두 번째 버튼 [Connect 4](../../refdoc/ko/app/appdemo.md#connect-4)를 누르면 기존 애니메이션 위에 반투명 터미널 네 개가 2행 2열로 나타납니다. `appdemo`가 로컬 `appcore` 서버 하나를 시작하고 같은 포트에 소켓 네 개를 연결합니다. 네 터미널에서 같은 서버 포트와 채널별 응답 순번, 데이터 크기와 왕복 시간을 확인할 수 있습니다.
+
+왼쪽 `Setup`의 첫 탭 `TCP`에서 채널당 목표 전송률과 패킷 본문 크기를 바꿔보면 됩니다. 기본값은 채널당 초당 10개, 패킷당 256바이트입니다. `Packet size`의 `+`를 한 번 누르면 [서버가 설정을 확인한 뒤](appcore-04.md#62-4채널-연결과-설정-변경) 네 터미널의 본문 크기가 `512 B`로 바뀝니다.
+
+터미널 왼쪽으로 이동한 패널에서 `Disconnect`를 누르면 종료 요청과 함께 패널이 제자리로 돌아갑니다. GUI 타이머가 서버 프로세스의 종료를 확인합니다. [`APPDEMO_CORE`](../../refdoc/ko/app/appdemo.md#appcore)로 별도 서버에 연결했다면 제목 위젯의 통신 상태는 계속 갱신됩니다.
 
 ### 키보드
 
 | 키 | 동작 |
 | --- | --- |
 | 방향키, Tab, Shift+Tab | [moveFocus()](../../../appdemo/src/view/wndmain.cpp)의 이동 표를 따라 포커스를 옮깁니다. Shift+Tab은 Tab의 반대 방향으로 이동합니다. |
-| Home, Backspace | 왼쪽 패널의 첫 번째 버튼 `btns1-0`으로 이동합니다. |
+| Home, Backspace | 왼쪽 패널의 첫 번째 버튼 `Animate`로 이동합니다. |
 | Enter, Space | 포커스된 위젯에 `Ex_CbActivate` 전달 |
-| Esc | 프로그램 종료 (설정 대화상자가 열려 있으면 대화상자 닫기) |
+| Esc | 설정 대화상자나 appcore 결과 위젯을 닫습니다. 시험이 진행 중이면 중지합니다. 메인 화면에서는 프로그램을 종료합니다. |
 
-윈도우의 빈 곳을 드래그하면 윈도우 배경 이미지(`bg0`)가 따라 움직입니다. X11에서 백버퍼 뷰어나 `res.i.bg1` 이미지가 버튼을 가리면 오른쪽 버튼으로 가린 위젯을 눌러보면 됩니다. [onRbtnDown()](../../../appdemo/src/view/wndmain.cpp)이 `toBack()`으로 위젯을 형제 중 맨 뒤로 보냅니다.
+윈도우의 빈 곳을 드래그하면 윈도우 배경 이미지(`bg0`)가 따라 움직입니다. 처음에는 양쪽 패널이 백버퍼 뷰어 앞에 있습니다. 뷰어를 누르면 맨 앞으로 올라옵니다. X11에서 뷰어나 `res.i.bg1` 이미지가 버튼을 가리면 뷰어나 이미지를 마우스 오른쪽 버튼으로 눌러보면 됩니다. [onRbtnDown()](../../../appdemo/src/view/wndmain.cpp)이 `toBack()`으로 위젯을 형제 중 맨 뒤로 보냅니다.
 
 ## 4. 런타임 명령 (stdin, FIFO)
 
@@ -215,6 +237,8 @@ wnd.h=480
 | `dp gps n`, `dp pkt n` | `gps`, `pkt` 모듈의 로그 수준을 지정합니다. 숫자를 생략하면 9로 설정합니다. |
 | `scrcap` | `WM_COMMAND`로 `CMD_SCREEN_CAPTURE`를 보냅니다. 이 예제에는 이미지를 저장하는 처리기가 없습니다. |
 | `halt` | `gWatchGui.setHalt()`로 종료를 요청합니다. |
+
+`/tmp/appdemo.fifo`는 외부에서 `appdemo`를 조작하는 경로입니다. 두 버튼이 `appcore`에 보내는 [제어 명령](../../refdoc/ko/app/appcore.md#controls)은 각 자식 프로세스의 표준 입력에 연결한 전용 파이프를 사용합니다.
 
 다른 터미널에서는 이 인스턴스가 `/tmp/appdemo.fifo`를 만들었는지 확인한 뒤 다음 명령을 사용할 수 있습니다. FIFO는 한 번에 최대 511바이트를 읽고 하나의 명령으로 처리하므로 짧은 명령을 한 번에 하나씩 보내주세요.
 

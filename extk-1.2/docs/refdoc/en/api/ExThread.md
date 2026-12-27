@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExThread.md)
 
-Run computation or file access on a worker thread.
+Run computations or read files on a worker thread.
 
 [libex2/exthread.h](../../../../libex2/exthread.h) · [libex2/exthread.cpp](../../../../libex2/exthread.cpp)
 
@@ -15,7 +15,7 @@ Run a procedure on a new thread.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 explicit ExThread(const char* name) noexcept;
 bool create(const Proc& proc, size_t stacksize = 1048576UL, bool joinable = true);
@@ -57,7 +57,7 @@ Wait for a started thread to finish.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool join(uint wait = 4000U);
 ```
@@ -93,7 +93,7 @@ Find the object registered for the calling thread.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static ExThread* self() noexcept;
 ```
@@ -123,7 +123,7 @@ Linux and Windows. Callable from any thread.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 enum class State : uint8 { Idle, Borrowed, Joinable, Detached };
 State getState() const noexcept;
@@ -154,7 +154,7 @@ Linux, Windows.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool ExInitProcess(ExWatch* self, const char* pathname = nullptr);
 ```
@@ -189,7 +189,7 @@ Linux, Windows.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void ExFiniProcess();
 ```
@@ -204,7 +204,7 @@ Call on the registered main thread after stopping the workers. Releases the path
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
@@ -219,7 +219,7 @@ Linux, Windows.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void ExGetCurrentTime(ExTimeVal* result) noexcept;
 ```
@@ -238,7 +238,7 @@ Writes seconds since the Unix epoch to `int64 tv_sec` and the remaining microsec
 
 **Returns**
 
-None. A clock error sets both fields to zero.
+No return value. A clock error sets both fields to zero.
 
 **Classification**
 
@@ -253,7 +253,7 @@ Linux, Windows.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 uint64 ExThreadGetTime() noexcept;
 ```
@@ -283,7 +283,7 @@ Linux, Windows.
 The worker compares its argument with the current thread. After `join()`, the program prints `same=1`.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 struct Loader : ExThread {

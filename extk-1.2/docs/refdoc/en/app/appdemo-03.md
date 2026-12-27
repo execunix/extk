@@ -4,24 +4,24 @@
 
 ## Overview
 
-Compare a quick click with a sustained press on the same button. The number in each movement log is the repeat count for the current press. Each movement covers ten pixels.
+Compare how far the panel moves when you click a button briefly and when you hold it down. Each step moves the panel ten pixels. The number in each log entry counts repeats since you pressed the button.
 
 **Key points**
 
 - Press, repeat, release, and keyboard activation all reach `onActBtns()` registered for `Ex_CbActivate`, and `ExCbInfo::type` tells them apart.
-- The first repeat comes after 250 ms and later ones every 100 ms. The final activation is delivered only when the release happens over the same widget without a cancel flag.
+- The first repeat occurs 250 ms after the press. Further repeats occur every 100 ms. The widget receives a final activation only if you release over the same widget and the cancel flag is clear.
 - Arrow-key and `Tab` focus movement uses `focusmap` and the last focused button recorded for each panel.
 
 ## Check the step size and repeat count
 
-On Linux with X11, follow the [launch instructions](appdemo-01.md) from `extk-1.2/` and show the right panel with `btns0-1`. The bottom buttons are numbered from zero on the left.
+On Linux with X11, follow the [launch instructions](appdemo-01.md) from `extk-1.2/` and show the right panel with `Right Panel`. In the source, `btns0[0]` is the leftmost button on the bottom row.
 
 | Action | Expected result |
 | --- | --- |
-| Click `btns0-2` briefly. | The log shows `repeat left 0` and the panel moves ten pixels left. |
-| Press the same button and keep the pointer over it. | The log advances through `repeat left 1`, `repeat left 2`, and so on. Each entry moves the panel ten pixels. |
+| Click `Move Left` briefly. | The log shows `repeat left 0` and the panel moves ten pixels left. |
+| Hold the button down and keep the pointer over it. | The log shows `repeat left 1`, then `repeat left 2`. Each repeat moves the panel ten pixels left. |
 | Release just after 3 appears and before the next repeat. | This press has moved the panel 30 pixels. Release adds no extra step. |
-| Click `btns0-3` briefly. | The log shows `repeat right 0` and the panel moves ten pixels in the opposite direction. |
+| Click `Move Right` briefly. | The log shows `repeat right 0` and the panel moves ten pixels in the opposite direction. |
 
 ## Trace four input stages through one listener
 
@@ -40,7 +40,7 @@ WM_LBUTTONUP   → Ex_CbButRelease
 
 ## Reproduce the movement from the keyboard
 
-Immediately after revealing the panel with `btns0-1`, press Right once and then `Space`. Focus moves to `btns0-2` and the panel moves one step left. On `WM_KEYDOWN`, `onFilter()` sends `Ex_CbActivate` with `subtype = 0` directly to the focused widget.
+Immediately after revealing the panel with `Right Panel`, press Right once and then `Space`. Focus moves to `Move Left` and the panel moves one step left. On `WM_KEYDOWN`, `onFilter()` sends `Ex_CbActivate` with `subtype = 0` directly to the focused widget.
 
 `moveFocus()` locates the current button’s row and the direction’s column in `focusmap`. `Home` and `Backspace` jump to the first left button. Pressing Up there wraps to the last button. When `Tab` or `Shift+Tab` switches panels, `onFocused()` restores the last focused button in the destination panel. If the panel has no focus history, `onFocused()` selects the first button.
 
@@ -50,7 +50,7 @@ Move the pointer off the button and release before the first repeat. The release
 
 ## Wrapping up
 
-Hold a movement button and the panel moves one step per repeat. Releasing the button adds no extra step because `onActBtns()` checks the repeat count in `subtype` on the final activation.
+Hold a movement button down and the panel moves ten pixels per repeat. On the final activation, `onActBtns()` checks the repeat count in `subtype`. If the button has already repeated, releasing it adds no extra step.
 
 The next article covers popup menus and modal dialogs. Thank you for reading.
 

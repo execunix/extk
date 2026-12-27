@@ -15,7 +15,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool post(const ExMsg& em, bool mergeMoves = false, const ExWeakLife* context = nullptr);
 ```
@@ -53,7 +53,7 @@ bool post(const ExMsg& em, bool mergeMoves = false, const ExWeakLife* context = 
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExMsg* seekMessage(const size_t seek = 0UL);
 ```
@@ -72,7 +72,7 @@ ExMsg* seekMessage(const size_t seek = 0UL);
 
 **Returns**
 
-큐 내부 메시지를 가리키는 비소유 포인터입니다. `seek` 순번에 유효한 메시지가 없으면 `nullptr`입니다.
+큐 내부 메시지를 가리키는 비소유 포인터입니다. `seek`가 가리키는 위치에 유효한 메시지가 없으면 `nullptr`을 반환합니다.
 
 **Classification**
 
@@ -89,7 +89,7 @@ ExMsg* seekMessage(const size_t seek = 0UL);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExMsg* getMessage(ExMsg* const em = nullptr);
 ```
@@ -125,7 +125,7 @@ ExMsg* getMessage(ExMsg* const em = nullptr);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 uint32 filter(const int32 msg_min, const int32 msg_max);
 
@@ -167,7 +167,7 @@ Windows에서는 내부 큐의 잠금을 푼 뒤 `exWatchDisp`의 잠금을 유�
 지역 큐에 포인터 이동 두 건, 버튼 뗌 한 건, 이동 한 건을 차례로 넣습니다. 이동 메시지에만 병합을 허용하고 수신할 때는 호출자가 소유한 `copy`에 메시지를 복사합니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 int main() {

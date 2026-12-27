@@ -1,11 +1,13 @@
 # libextk 변경 이력
 
+[English](libextk.en.md)
+
 [API 레퍼런스](ko/api/README.md) · [App 색인](ko/app/README.md) · [작업 메모](../../libextk/workmemo.md)
 
 ## 2026-12-27 · Win32 메시지 처리와 두 데모의 실행 순서
 
-- [ExMsgFifo](ko/api/ExMsgFifo.md#filter)와 `ExPeekMessage()`는 Windows에서 메시지를 꺼낼 때 호출자가 보유한 GUI 워치 잠금을 유지합니다. [EtDialog](ko/api/EtDialog.md)는 윈도우 프로시저가 다시 호출될 수 있는 입력 필터링을 마친 뒤 대화상자와 윈도우의 상태를 다시 확인합니다.
-- [appdemo](ko/app/appdemo-01.md)와 [appdemo2](ko/app/appdemo2-01.md)는 `WatchApp::runApp()`에서 환경과 리소스를 준비합니다. `WatchGui::runGui()`에서 윈도우를 생성하고 파괴하며, 두 스레드가 합류한 뒤 Main Watch에서 공용 리소스를 해제합니다.
+- [ExMsgFifo](ko/api/ExMsgFifo.md#filter)와 `ExPeekMessage()`는 Windows에서 메시지를 꺼낼 때 호출자가 획득한 GUI 스레드의 `ExWatch` 잠금을 유지합니다. [EtDialog](ko/api/EtDialog.md)는 윈도우 프로시저가 다시 호출될 수 있는 입력 필터링을 마친 뒤 대화상자와 윈도우의 상태를 다시 확인합니다.
+- [appdemo](ko/app/appdemo-01.md)와 [appdemo2](ko/app/appdemo2-01.md)는 `WatchApp::runApp()`에서 환경과 리소스를 준비합니다. `WatchGui::runGui()`에서 윈도우를 생성하고 파괴합니다. 메인 스레드는 GUI 스레드가 끝날 때까지 기다린 뒤 Main Watch에서 공용 리소스를 해제합니다.
 
 ## 2026-12-27 · 타이머 예약에 침입형 레드블랙 트리 사용
 
@@ -92,7 +94,7 @@
 
 ## 2026-12-20 · 연결과 수명 관리 파일명 변경
 
-- 연결과 수명 관리 파일의 이름을 `exbind.h`와 `exbind.cpp`로 바꿨습니다. 개별 헤더를 직접 포함하는 코드는 `#include <exbind.h>`로 변경해주세요. `<ex.h>`를 사용하는 코드와 `ExConnection`, `ExLifetime`, `ExWeakLifetime`의 공개 API는 그대로 유지됩니다.
+- 연결과 수명 관리 파일의 이름을 `exbind.h`와 `exbind.cpp`로 바꿨습니다. 개별 헤더를 직접 포함하는 코드는 `#include <exbind.h>`로 변경해주세요. `<ex2.h>`를 사용하는 코드와 `ExConnection`, `ExLifetime`, `ExWeakLifetime`의 공개 API는 그대로 유지됩니다.
 
 ## 2026-12-20 · ExWindow 전체 화면 표시
 
@@ -102,16 +104,16 @@
 
 ## 2026-12-20 · 버튼과 버튼 그룹을 libextk에서 제공
 
-- [EtButton](ko/api/EtButton.md)을 [etbutton.h](../../libextk/etbutton.h)와 [etbutton.cpp](../../libextk/etbutton.cpp)로 옮겼습니다. 버튼을 사용하는 앱은 [et.h](../../libextk/et.h)를 포함하고 라이브러리와 앱을 함께 다시 빌드해주세요. 정적 링크 순서는 `libextk`, `libex2`입니다.
+- [EtButton](ko/api/EtButton.md)을 [etbutton.h](../../libextk/etbutton.h)와 [etbutton.cpp](../../libextk/etbutton.cpp)로 옮겼습니다. 버튼을 사용하는 앱은 [extk.h](../../libextk/extk.h)를 포함하고 라이브러리와 앱을 함께 다시 빌드해주세요. 정적 링크 순서는 `libextk`, `libex2`입니다.
 - [EtButtonGroup::addButton()](ko/api/EtButtonGroup.md#addbutton)은 `EtButton*`을 받습니다. [EtButton::connectGroup()](ko/api/EtButton.md#linkgroup)은 버튼 하나에 한 그룹만 연결하는 기존 동작을 유지합니다.
-- [리스너 연결 예제](ko/api/ExLink.md#examples)와 [포커스 이동 예제](ko/api/ExFocusScope.md#examples)는 `ExWidget`을 사용합니다. 두 예제 모두 [ex.h](../../libex2/ex.h)와 `libex2`만으로 사용할 수 있습니다.
+- [리스너 연결 예제](ko/api/ExLink.md#examples)와 [포커스 이동 예제](ko/api/ExFocusScope.md#examples)는 `ExWidget`을 사용합니다. 두 예제 모두 [ex2.h](../../libex2/ex2.h)와 `libex2`만으로 사용할 수 있습니다.
 
 ## 2026-12-20 · libex2 코어 API와 소스 위치 통일
 
 - [포커스 이동](ko/api/ExFocusScope.md), [화면 좌표 변환](ko/api/ExScreenTransform.md), [리스너 연결](ko/api/ExLink.md)과 [수명 관리](ko/api/ExLife.md)를 `libex2/`로 옮겼습니다. 구현 파일과 헤더에는 `ex`, 공개 클래스에는 `Ex` 접두어를 사용합니다.
 - [ExWidget::connect()](ko/api/ExWidget.md#link)는 `ExConnection`을 반환합니다. 일반 수신자는 `ExLifetime`을 소유하고 [ExWeakLifetime](ko/api/ExWeakLife.md) 토큰을 리스너, 타이머, 메시지에 전달합니다.
 - 당시 코어로 옮긴 버튼에 [connectGroup()](ko/api/EtButton.md#linkgroup)을 추가해 버튼이 그룹 구현에 직접 의존하지 않도록 했습니다. 앱에서 버튼을 그룹에 등록할 때는 기존 [EtButtonGroup::addButton()](ko/api/EtButtonGroup.md#addbutton)을 사용해주세요.
-- 코어만 사용하는 앱은 [ex.h](../../libex2/ex.h)와 `libex2`로 빌드할 수 있습니다. [EtButtonGroup](ko/api/EtButtonGroup.md)과 [EtDialog](ko/api/EtDialog.md) 등 확장 기능은 `libextk`에서 제공합니다. 클래스 이름과 함수 원형이 변경되었으므로 라이브러리와 앱을 함께 다시 빌드해주세요.
+- 기본 위젯만 사용하는 앱은 [ex2.h](../../libex2/ex2.h)와 `libex2`로 빌드할 수 있습니다. [EtButtonGroup](ko/api/EtButtonGroup.md)과 [EtDialog](ko/api/EtDialog.md) 등 확장 기능은 `libextk`에서 제공합니다. 클래스 이름과 함수 원형이 변경되었으므로 라이브러리와 앱을 함께 다시 빌드해주세요.
 
 ## 2026-12-20 · appdemo2 애니메이션과 Windows 지원
 
@@ -162,8 +164,8 @@
 
 | 구성 | 제공 기능 | 공개 헤더 |
 | --- | --- | --- |
-| [libex2](../../libex2/) | 기본 위젯, 윈도우, 이벤트, 타이머, 포커스와 화면 좌표 변환 | [ex.h](../../libex2/ex.h) |
-| [libextk](../../libextk/README.md) | 버튼과 버튼 그룹, 레이아웃, 리스트뷰, 대화상자, 텍스트 입력과 리소스 관리 | [et.h](../../libextk/et.h) |
+| [libex2](../../libex2/) | 기본 위젯, 윈도우, 이벤트, 타이머, 포커스와 화면 좌표 변환 | [ex2.h](../../libex2/ex2.h) |
+| [libextk](../../libextk/README.md) | 버튼과 버튼 그룹, 레이아웃, 리스트뷰, 대화상자, 텍스트 입력과 리소스 관리 | [extk.h](../../libextk/extk.h) |
 | 빌더 런타임 | XML 화면과 프로젝트 로드, C++ 코드 생성, 윈도우 관리와 PNG 출력 | [etbuilder.h](../../libextk/etbuilder.h) |
 
 개발을 시작할 때 [extkbldr](ko/app/extkbldr.md)는 표준 위젯 17종으로 화면 편집, 미리보기와 코드 생성을 지원했습니다.

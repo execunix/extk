@@ -1,5 +1,7 @@
 # ExImage와 EXGL의 비트맵 설계와 렌더링 성능 비교
 
+[English](en/09_ExRender_With_ExImage_And_EXGL.md)
+
 [개발 노트 목록](README.md) · [앞 글 · 품질 검증과 배포 준비](08_ExRender_Quality_Evaluation_And_Distribution_Guide.md) · [다음 글 · ExCallback의 침입형 리스트와 고정 풀 설계](10_ExListenerList_Intrusive_List_Review.md) · [ExImage API](../refdoc/ko/api/ExImage.md) · [측정 코드](../../appdemo/tests/render_bench.cpp) · [측정 결과](image/summary.csv)
 
 2026-12-26 12:02 재측정 · `a4417c7`에 `extk-1.2/libex2/`와 `extk-1.2/appdemo/`의 작업 트리 변경을 더한 11:58 소스 · WSL Linux x86-64 · GCC 13.3 · 800×480 메모리 캔버스
@@ -93,7 +95,7 @@ Cairo 빌드에서는 `crs`가 같은 메모리를 참조하는 Cairo 이미지 
 다음은 두 빌드에서 같은 코드로 아이콘을 캔버스에 합성하는 예입니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool drawIcon(ExCanvas& canvas, const ExImage& icon, int32 x, int32 y) {
     if (!canvas.gc.bits || !icon.bits) return false;
@@ -269,7 +271,7 @@ EXGL 빌드에서 직접 합성은 표면 합성보다 중앙값이 25.7µs 짧�
 | 제목 | 51.9 / 70.8 | 30.1 / 35.9 | 1.72 |
 | 배경 복사와 이미지 합성 | 308.4 / 406.1 | 113.0 / 174.8 | 2.73 |
 
-EXGL에서 전체 장면 대신 버튼 하나만 다시 그리면 중앙값이 735.8µs에서 23.9µs로 줄었습니다. 전체 장면을 매번 그려야 하는지 먼저 확인하는 것이 좋습니다. 배경 복사 단독 시간은 두 빌드가 거의 같아 복사만 빠르게 바꿔서는 전체 차이를 설명하기 어렵습니다.
+EXGL에서 전체 장면 대신 버튼 하나만 다시 그리면 중앙값이 735.8µs에서 23.9µs로 줄었습니다. 먼저 프레임마다 전체 장면을 그릴 필요가 있는지 확인해주세요. 배경만 복사하는 시간은 두 빌드에서 거의 같았으므로 복사 속도만으로는 전체 시간 차이를 설명하기 어렵습니다.
 
 ### 6.4. 픽셀 검증과 메모리
 

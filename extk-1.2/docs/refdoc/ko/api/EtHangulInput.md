@@ -2,7 +2,7 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/EtHangulInput.md)
 
-두벌식 키와 천지인 버튼으로 현대 한글을 조합합니다. 운영체제 입력기가 없는 장치에서도 입력 중인 음절과 확정한 문자열을 구분할 수 있습니다.
+두벌식 키나 천지인 버튼으로 현대 한글을 조합합니다. 운영체제 입력기가 없는 장치에서도 조합 중인 음절과 확정한 문자열을 구분합니다.
 
 [libextk/ethangulinput.h](../../../../libextk/ethangulinput.h) · [libextk/ethangulinput.cpp](../../../../libextk/ethangulinput.cpp)
 
@@ -13,7 +13,7 @@
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 static char32_t dubeolsikJamo(char32_t key) noexcept;
 std::u32string inputJamo(char32_t jamo);
@@ -48,7 +48,7 @@ std::u32string inputJamo(char32_t jamo);
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 enum class CheonjiinKey {
     Vertical, Dot, Horizontal,
@@ -86,7 +86,7 @@ std::u32string inputCheonjiin(CheonjiinKey key, bool cycle = false);
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 std::u32string preedit() const;
 bool backspace();
@@ -119,7 +119,7 @@ void reset() noexcept;
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 bool dispatch(EtTextInputTarget& target, std::u32string_view committed = {}) const;
 ```
@@ -155,7 +155,7 @@ GUI 스레드에서 호출해주세요.
 빈 입력란에 두벌식 키를 전달하면 “학교”가 입력됩니다. 마지막 `commit()`은 조합기의 남은 음절을 확정합니다. 입력란 자체의 검증은 [EtTextField::commit()](EtTextField.md#commit)이 맡습니다.
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 bool enterSchool(EtTextField& field) {
     EtHangulInput input;

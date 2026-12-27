@@ -1,13 +1,16 @@
 # extkbldr 화면·텍스트 편집기
 
+[English](README.en.md)
+
 [명령과 실행 예제](../docs/refdoc/ko/app/extkbldr.md) · [위젯 레퍼런스](WIDGETS.md) ·
 [작업 메모](../libextk/workmemo.md)
 
 ![빨강 E, 초록 x, 파랑 T, 빨강 k를 겹쳐 그린 ExTk 윈도우 아이콘](img/extk.png)
 
-VS Code의 다크 스타일을 적용한 편집기에서 XML 화면을 설계하고 소스 파일을 편집할 수 있습니다.
-왼쪽 세로 도구 모음에서 **파일**, **검색**, **위젯**, **설정**, **미리보기**를 선택하면 바로 옆에
-그 뷰가 열립니다.
+extkbldr에서 XML 화면을 설계하고 소스 파일을 편집할 수 있습니다.
+편집기에는 VS Code와 비슷한 어두운 테마를 적용했습니다.
+왼쪽 도구 모음에서 **파일**, **검색**, **위젯**, **설정**, **미리보기** 중 하나를 선택하면
+도구 모음 옆에 선택한 뷰가 열립니다.
 화면에 위젯을 배치하고 콜백을 연결한 뒤 C++ 코드를 생성하면 됩니다.
 같은 XML을 명령줄에서 검증하고 PNG로 만들 수도 있습니다.
 한 프로젝트에서 시작 화면과 그 안에 표시할 대화상자를 함께 편집할 수 있습니다.
@@ -96,13 +99,13 @@ Visual Studio 2026은 `build-vs2026`, 릴리스 구성은 `Release` 폴더를 �
 
 ## 런타임 API
 
-[et.h](../libextk/et.h)는 `libextk/` 최상위의 [etcore.h](../libextk/etcore.h)와
+[extk.h](../libextk/extk.h)는 `libextk/` 최상위의 [etcore.h](../libextk/etcore.h)와
 [etwidget.h](../libextk/etwidget.h)를 포함합니다.
-C++에서 `<et.h>`만 포함해도 `EtWidget`, `EtLabel`, `EtSlider` 등 표준 위젯을 만들 수 있습니다.
+C++에서 `<extk.h>`만 포함해도 `EtWidget`, `EtLabel`, `EtSlider` 등 표준 위젯을 만들 수 있습니다.
 XML의 `<Button>`은 `EtXmlButton`으로 생성됩니다.
 같은 프로그램의 C++ 코드에서 [EtButton](../libextk/etbutton.h)도 사용할 수 있습니다.
 
-[etbuilder.h](../libextk/etbuilder.h)는 `et.h`를 포함하고 `libextk/` 최상위의
+[etbuilder.h](../libextk/etbuilder.h)는 `extk.h`를 포함하고 `libextk/` 최상위의
 [XML 문서 모델](../libextk/etdoc.h), [화면 프로젝트](../libextk/etproject.h),
 [코드 생성](../libextk/etcodegen.h)과 [윈도우 관리](../libextk/ethost.h)를 제공합니다.
 경로·파일·프로세스 함수는 [etplat.h](../libextk/etplat.h)를 직접 포함하거나 `<etbuilder.h>`를 거쳐
@@ -622,7 +625,7 @@ void Demo::applyClicked(EtWidget&, int32) {
 ```
 
 `--main`을 지정하면 Linux용 진입점과 Makefile도 생성됩니다.
-빌더는 실행 파일의 상위 디렉터리에서 `libextk/etbuilder.h`와 `libex2/ex.h`가 함께 있는 소스 트리를
+빌더는 실행 파일의 상위 디렉터리에서 `libextk/etbuilder.h`와 `libex2/ex2.h`가 함께 있는 소스 트리를
 찾습니다.
 외부 `OUTDIR`에서는 컴파일할 때 지정한 소스 트리를 사용합니다.
 생성된 Makefile을 다른 위치에서 사용할 때는 `EXTK`에 `extk-1.2/`의 절대 경로를 지정해주세요.
@@ -658,7 +661,7 @@ bool loadDemo(EtDoc& doc, ExWidget* parent) {
 
 ## 위젯 추가
 
-1. `<et.h>`를 포함하고 [EtWidget](../libextk/etwidget.h)을 상속한 클래스에
+1. `<extk.h>`를 포함하고 [EtWidget](../libextk/etwidget.h)을 상속한 클래스에
    `ET_DECLARE_CLASS(MyWidget)`를 선언합니다.
 2. `paint()`를 구현하고, 입력이 필요하면 `onInput()`도 구현합니다.
 3. `EtProp` 테이블을 만듭니다.

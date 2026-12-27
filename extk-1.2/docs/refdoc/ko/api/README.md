@@ -2,13 +2,13 @@
 
 [문서 첫 화면](../../README.md) · [클래스와 멤버 색인](#api-색인) · [PNG 예제](#examples) · [독립 예제 실행](#독립-예제-실행) · [App 색인](../app/README.md) · [빌드와 사용법](../../../../libextk/README.md) · [변경 이력](../../libextk.md) · [English](../../en/api/README.md)
 
-콘솔 앱과 UX 앱은 콜백, 이벤트 루프, 타이머와 통신 API를 공유합니다. 실행 파일 하나에는 `libec2`와 `libex2` 중 하나만 링크합니다.
+콘솔 앱과 UX 앱은 콜백, 이벤트 루프, 타이머와 통신 API를 공유합니다. 콘솔 앱에는 `libec2`를, UX 앱에는 `libex2`를 링크합니다. 실행 파일 하나에는 두 라이브러리 중 하나만 링크합니다.
 
 | 앱 | 공개 헤더 | 정적 링크 순서 | 제공 기능 |
 | --- | --- | --- | --- |
-| 콘솔 앱 | [`<excore.h>`](../../../../libex2/excore.h) | `libec2` | GUI 없이 공통 API를 사용합니다. |
-| UX 앱 | [`<ex.h>`](../../../../libex2/ex.h) | `libex2` | 공통 API에 더해 윈도우, 위젯, 입력 처리와 렌더링을 사용합니다. |
-| 툴킷을 사용하는 UX 앱 | [`<et.h>`](../../../../libextk/et.h) | `libextk` → `libex2` | 버튼, 리스트뷰, 레이아웃과 대화상자를 추가합니다. |
+| 콘솔 앱 | [`<ec2.h>`](../../../../libex2/ec2.h) | `libec2` | GUI 없이 공통 API를 사용합니다. |
+| UX 앱 | [`<ex2.h>`](../../../../libex2/ex2.h) | `libex2` | 공통 API에 더해 윈도우, 위젯, 입력 처리와 렌더링을 사용합니다. |
+| 툴킷을 사용하는 UX 앱 | [`<extk.h>`](../../../../libextk/extk.h) | `libextk` → `libex2` | 버튼, 리스트뷰, 레이아웃과 대화상자를 추가합니다. |
 
 콘솔 앱은 [ExInitProcess](ExThread.md#exinitprocess)로 메인 스레드를 등록하고 [ExWatch::init](ExWatch.md#init)으로 Main Watch를 준비합니다. [appcore](../app/appcore.md)에서 통신 시험 예제를 확인하면 됩니다.
 
@@ -42,11 +42,11 @@ UX 앱은 Linux의 fb0와 X11을 기준으로 설명하며, Windows에서 윈도
 
 ## 공개 헤더
 
-- [`<excore.h>`](../../../../libex2/excore.h)는 이벤트 루프, [리스너 연결](ExLink.md)과 [수명 관리](ExLife.md), 비차단 [스트림](ExStream.md)과 [직렬 포트](ExSerial.md), [소켓](ExSocket.md)을 제공합니다. 콘솔 앱에서는 다른 EXTK 헤더보다 먼저 포함하거나 모든 번역 단위에 `EX_CORE_ONLY`를 정의합니다.
-- [`<ex.h>`](../../../../libex2/ex.h)는 공통 API와 함께 [ExWindow](ExWindow.md), [ExWidget](ExWidget.md), [포커스 이동](ExFocusScope.md), [화면 좌표 변환](ExScreenTransform.md)과 [렌더링](ExRender.md)을 제공합니다.
-- [`<et.h>`](../../../../libextk/et.h)는 [버튼](EtButton.md)과 [버튼 그룹](EtButtonGroup.md), [공용 위젯](../../../../libextk/etwidget.h), 레이아웃, 대화상자, [리스트뷰](EtListView.md)와 한 줄 UTF-8 입력란 [EtTextField](EtTextField.md)를 제공합니다. C++에서 XML 문서 없이 사용할 수 있습니다.
-- [EXGL 구성](../../../../libextk/README.md#버튼과-리스트뷰의-렌더러-선택)의 `<et.h>`는 [버튼](EtButton.md), [버튼 그룹](EtButtonGroup.md), 레이아웃과 [리스트뷰](EtListView.md)를 제공합니다. 입력과 XML을 사용하는 앱은 기본 Cairo 구성을 선택합니다.
-- [`<etbuilder.h>`](../../../../libextk/etbuilder.h)는 `<et.h>`를 포함하고 [XML 화면 로드](../../../../libextk/etdoc.h), 프로젝트 관리, 코드 생성과 [윈도우 호스트](EtHost.md)를 제공합니다. XML 태그별 속성과 이벤트는 [위젯 레퍼런스](../../../../extkbldr/WIDGETS.md)에서 확인해주세요.
+- [`<ec2.h>`](../../../../libex2/ec2.h)는 이벤트 루프, [리스너 연결](ExLink.md)과 [수명 관리](ExLife.md), 비차단 [스트림](ExStream.md)과 [직렬 포트](ExSerial.md), [소켓](ExSocket.md)을 제공합니다. 콘솔 앱에서는 다른 EXTK 헤더보다 먼저 포함하거나 모든 번역 단위에 `EX_CORE_ONLY`를 정의합니다.
+- [`<ex2.h>`](../../../../libex2/ex2.h)는 공통 API와 함께 [ExWindow](ExWindow.md), [ExWidget](ExWidget.md), [포커스 이동](ExFocusScope.md), [화면 좌표 변환](ExScreenTransform.md)과 [렌더링](ExRender.md)을 제공합니다.
+- [`<extk.h>`](../../../../libextk/extk.h)는 [버튼](EtButton.md)과 [버튼 그룹](EtButtonGroup.md), [공용 위젯](../../../../libextk/etwidget.h), 레이아웃, 대화상자, [리스트뷰](EtListView.md)와 한 줄 UTF-8 입력란 [EtTextField](EtTextField.md)를 제공합니다. C++에서 XML 문서 없이 사용할 수 있습니다.
+- [EXGL 구성](../../../../libextk/README.md#버튼과-리스트뷰의-렌더러-선택)의 `<extk.h>`는 [버튼](EtButton.md), [버튼 그룹](EtButtonGroup.md), 레이아웃과 [리스트뷰](EtListView.md)를 제공합니다. 입력과 XML을 사용하는 앱은 기본 Cairo 구성을 선택합니다.
+- [`<etbuilder.h>`](../../../../libextk/etbuilder.h)는 `<extk.h>`를 포함하고 [XML 화면 로드](../../../../libextk/etdoc.h), 프로젝트 관리, 코드 생성과 [윈도우 호스트](EtHost.md)를 제공합니다. XML 태그별 속성과 이벤트는 [위젯 레퍼런스](../../../../extkbldr/WIDGETS.md)에서 확인해주세요.
 
 ## 작업별 시작점
 
@@ -72,7 +72,7 @@ UX 앱은 Linux의 fb0와 X11을 기준으로 설명하며, Windows에서 윈도
 - **Synopsis**에는 그 클래스 안의 원형을 싣습니다. 같은 이름의 오버로드를 함께 표시합니다. 메인 루프와 메시지 관련 전역 함수는 [Global](Global.md)에 모았습니다.
 - **Synopsis**에서 멤버 함수의 `const`는 읽기 전용 객체에서도 호출할 수 있음을 뜻합니다. `noexcept`가 붙은 함수에서는 예외가 호출자에게 전달되지 않습니다.
 - **Arguments**, **Description**, **Returns**에서 인자의 수명, 호출 순서와 실패 결과를 확인합니다. 상수의 값은 **Value**에 표시합니다.
-- **Library**의 `libec2` / `libex2`는 두 라이브러리에서 모두 제공하는 API입니다. 공통 API의 **Synopsis**에 `<ex.h>`가 표시되어도 콘솔 앱에서는 `<excore.h>`를 사용합니다. 두 헤더의 검색 경로는 `-Ilibex2`입니다. 화살표는 정적 링크 순서입니다.
+- **Library**의 `libec2` / `libex2`는 두 라이브러리에서 모두 제공하는 API입니다. 공통 API의 **Synopsis**에 `<ex2.h>`가 표시되어도 콘솔 앱에서는 `<ec2.h>`를 사용합니다. 두 헤더의 검색 경로는 `-Ilibex2`입니다. 화살표는 정적 링크 순서입니다.
 - **Classification**에는 실행 환경과 호출 조건을 적었습니다. 여러 스레드의 동시 접근을 별도로 보장하지 않습니다.
 - **See also**에는 관련 항목과 같은 페이지의 **Examples**로 가는 링크가 있습니다. C++17 예제 중 `main()`이 있는 코드는 독립 실행할 수 있습니다. 나머지는 본문에 명시한 시점에 앱에서 호출합니다.
 
@@ -103,7 +103,7 @@ UX 앱은 Linux의 fb0와 X11을 기준으로 설명하며, Windows에서 윈도
 양쪽 여백과 버튼 간격, 두 버튼의 최소 폭 40픽셀씩을 먼저 뺍니다. 남은 폭은 `1` 대 `2`로 나눕니다. 처음에는 배치를 직접 실행합니다. 이후 `resizeHeadless()`로 크기가 바뀌면 호스트가 `onResize`에 연결한 수신자를 호출합니다.
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 #include <ethost.h>
 
 int main(int argc, char* argv[]) {

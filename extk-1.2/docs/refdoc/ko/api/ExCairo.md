@@ -17,7 +17,7 @@ EXGL의 이미지 알파 합성은 미리 준비한 버퍼를 사용하며 그�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExCairo(const ExCanvas* const canvas, const ExRegion* const damage) noexcept;
 ~ExCairo() noexcept;
@@ -71,7 +71,7 @@ GUI 스레드에서 위젯을 그릴 때 사용합니다. 작업 스레드에서
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void fill_rect_rgba(const Rect& r, const Color& c);
 void fill_rect_rgba(float64 x, float64 y, float64 w, float64 h, const Color& c);
@@ -108,7 +108,7 @@ Linux와 Windows의 위젯 그리기. GUI 스레드에서 사용해주세요.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 struct Face {
     cr_font_face_t* crf;
@@ -131,7 +131,7 @@ struct Face {
 
 **Description**
 
-소유자마다 `initFtLib()`과 `finiFtLib()`을 한 쌍으로 호출합니다. 마지막 사용자가 해제하면 FreeType이 종료됩니다. `Face face{};`로 두 포인터를 0으로 초기화하고 `load()`로 첫 번째 서체를 엽니다. 성공하면 `crf`가 Cairo 글꼴, `ftFace`가 FreeType 핸들입니다.
+각 소유자는 `initFtLib()`과 `finiFtLib()`을 한 쌍으로 호출합니다. 마지막 소유자가 `finiFtLib()`을 호출하면 FreeType이 종료됩니다. `Face face{};`로 두 포인터를 0으로 초기화하고 `load()`로 첫 번째 서체를 엽니다. 성공하면 `crf`가 Cairo 글꼴, `ftFace`가 FreeType 핸들입니다.
 
 앱이 공용 글꼴을 관리하면 메인 스레드에서 [`ExApp::runGui()`](ExApp.md#rungui)를 호출하기 전에 FreeType을 초기화하고 글꼴을 읽을 수 있습니다. GUI 스레드가 실행되는 동안에는 GUI 스레드에서만 이 글꼴과 공유 FreeType 라이브러리를 사용합니다. 메인 스레드는 GUI 스레드가 종료되어 `runGui()`가 반환한 뒤에 글꼴과 FreeType을 정리합니다.
 
@@ -154,7 +154,7 @@ Linux와 Windows의 위젯 그리기. GUI 실행 중에는 GUI 스레드에서 �
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void set_font(cr_font_face_t* font, float64 size);
 ```
@@ -189,7 +189,7 @@ Linux와 Windows의 위젯 그리기. GUI 스레드에서 사용해주세요.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void show_text(const char* utf8, const Color& c, const Rect& r, uint32 align = 0U);
 void show_text(const char* utf8, const Color& c, const Point& p);
@@ -229,7 +229,7 @@ Linux와 Windows의 위젯 그리기. GUI 스레드에서 사용해주세요.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 Point text_align(const char* utf8, const Rect& r, uint32 align = 0U);
 static Point text_align(const cr_font_extents_t& fe, const cr_text_extents_t& te,
@@ -268,7 +268,7 @@ Linux와 Windows의 위젯 그리기. GUI 스레드에서 사용해주세요.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static void text_extent(cr_t* cr, cr_font_face_t* crf, float64 size,
                         const char* utf8, cr_text_extents_t* te);
@@ -306,7 +306,7 @@ Linux와 Windows의 위젯 그리기. GUI 스레드에서 사용해주세요.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void cr_surface_flush(cr_surface_t* surface);
 void cr_surface_mark_dirty(cr_surface_t* surface);
@@ -346,7 +346,7 @@ void cr_surface_mark_dirty_rectangle(cr_surface_t* surface, int32 x, int32 y,
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 cr_status_t cr_surface_write_to_png(cr_surface_t* surface, const char* filename);
 cr_status_t cr_surface_write_to_png_stream(cr_surface_t* surface, cr_write_func_t write_func, void* closure);
@@ -386,7 +386,7 @@ cr_surface_t* cr_image_surface_create_from_png_stream(cr_read_func_t read_func, 
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 cr_status_t cr_scaled_font_text_to_glyphs(cr_scaled_font_t* scaled_font, float64 x, float64 y,
         const char* utf8, int32 utf8_len, cr_glyph_t** glyphs, int32* num_glyphs);
@@ -429,7 +429,7 @@ cr_status_t cr_scaled_font_text_to_glyphs(cr_scaled_font_t* scaled_font, float64
 [ExRender 예제](ExRender.md#examples)의 두 사각형을 변경 영역으로 지정합니다. 흰색으로 덮어 이전 표시를 지우고 새 위치에 청록색 사각형을 그립니다. 마지막으로 왼쪽 위 한 픽셀을 검은색으로 직접 바꿉니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstring>
 
 int main() {
@@ -472,7 +472,7 @@ int main() {
 글꼴을 쓰는 `ExWindow`를 정리한 뒤에는 `face.destroy()`를 호출해주세요. 불러오기에 실패한 경우에도 `Face::finiFtLib()`으로 초기화 호출과 짝을 맞춥니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>

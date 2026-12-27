@@ -15,7 +15,7 @@ Initialize the widget and prepare to receive frames.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 uint32 init(ExWidget* parent, const char* name = "EtSurface", const ExRect* area = nullptr);
 ```
@@ -42,7 +42,7 @@ Returns `0`, the result of [ExWidget::init](ExWidget.md#init) in the current imp
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -55,7 +55,7 @@ Get a handle to pass to a worker.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 EtSurface::Producer producer() const noexcept;
 ```
@@ -74,7 +74,7 @@ Returns a copyable `EtSurface::Producer`. A handle obtained before initializatio
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -87,7 +87,7 @@ Paint one image and make it the latest pending frame on success.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 using Paint = std::function<bool(cr_surface_t*)>;
 bool publish(int32 width, int32 height, const Paint& paint) const;
@@ -129,7 +129,7 @@ Select the latest completed frame and request a widget redraw.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 bool present();
 ```
@@ -150,7 +150,7 @@ Returns `true` if a new frame was selected. Display output happens later. Return
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -163,7 +163,7 @@ Destroy the widget and invalidate its handles.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 ~EtSurface() noexcept override;
 ```
@@ -178,11 +178,11 @@ Calling [destroy()](ExWidget.md#destroy) on the widget or its parent also retire
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -195,7 +195,7 @@ Widgets and display. Call from the GUI thread.
 Use an existing worker and GUI timer to display a reading as a bar. Keep a `LevelMeter` in the GUI and pass a copy of the handle returned by `setup(parent)` to the worker.
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 struct LevelMeter {
     EtSurface view;

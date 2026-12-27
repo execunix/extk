@@ -4,17 +4,19 @@
 
 ## Overview
 
-Read the widget list in the launching terminal, then send the same command from a second terminal without touching the window. Trace how the two input sources reach the same handler and how `halt` closes the window and saves settings.
+Read the widget list in the terminal where you started the app. Without interacting with the window, send the same command from a second terminal. Trace how commands from both terminals reach the same handler and how `halt` closes the window and saves settings.
 
 **Key points**
 
-- The Main Watch reads standard input and the FIFO. The GUI thread keeps one command history for both sources.
+- The Main Watch reads standard input and the FIFO. The GUI thread keeps a single command history for both input sources.
 - Command callbacks with equal priority run from the most recently added, and returning `Ex_Break` ends the traversal.
 - After `halt` stops the GUI loop, the GUI thread destroys the window and releases the display devices. Once the GUI thread exits, the main thread cleans up the FIFO, watchdog, and resources and saves settings to `ex2demo.ini`.
 
 ## Query state from two terminals
 
 After [building the application](appdemo-01.md) on Linux with X11, start it in the first terminal from `extk-1.2/`. If `/tmp/appdemo.fifo` already exists, use standard input alone for this exercise.
+
+This FIFO and standard input deliver commands to `appdemo`. [Run appcore](appdemo.md#run-appcore) and [Connect 4](appdemo.md#connect-4) send commands to `appcore` through private pipes for each child process.
 
 ```sh
 (cd appdemo && ../out/dbg/appdemo_x11_x64_exgl_a.bin)
@@ -26,7 +28,7 @@ When the window opens, enter `enum` and `dp` on separate lines in the first term
 test -p /tmp/appdemo.fifo && printf 'enum\n' > /tmp/appdemo.fifo
 ```
 
-Show the right panel with `btns0-1` along the bottom, then enter a blank line in the first terminal. The previous command runs again and `[*]` appears beside `pan2`. Both inputs share the same command history, so a blank line can repeat a command sent from the other terminal.
+Show the right panel with `Right Panel` along the bottom, then enter a blank line in the first terminal. The previous command runs again and `[*]` appears beside `pan2`. Both inputs share the same command history, so a blank line can repeat a command sent from the other terminal.
 
 ## Follow the input buffer into the callbacks
 

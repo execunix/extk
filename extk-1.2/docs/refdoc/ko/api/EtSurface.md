@@ -15,7 +15,7 @@
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 uint32 init(ExWidget* parent, const char* name = "EtSurface", const ExRect* area = nullptr);
 ```
@@ -42,7 +42,7 @@ XML의 `<Surface>`는 `EtXmlSurface`로 생성됩니다. `producer()`로 얻은 
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 호출합니다.
+위젯과 화면 처리. GUI 스레드에서 호출합니다.
 
 **See also**
 
@@ -55,7 +55,7 @@ XML의 `<Surface>`는 `EtXmlSurface`로 생성됩니다. `producer()`로 얻은 
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 EtSurface::Producer producer() const noexcept;
 ```
@@ -74,7 +74,7 @@ GUI 스레드에서 `init()`을 호출한 뒤 핸들을 값으로 복사해 전�
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 호출합니다.
+위젯과 화면 처리. GUI 스레드에서 호출합니다.
 
 **See also**
 
@@ -87,7 +87,7 @@ GUI 스레드에서 `init()`을 호출한 뒤 핸들을 값으로 복사해 전�
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 using Paint = std::function<bool(cr_surface_t*)>;
 bool publish(int32 width, int32 height, const Paint& paint) const;
@@ -129,7 +129,7 @@ GUI가 가져가기 전에 다음 프레임을 완성하면 대기 중이던 프
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 bool present();
 ```
@@ -150,7 +150,7 @@ GUI 타이머 등에서 주기적으로 호출해주세요. 새 프레임이 있
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 호출합니다.
+위젯과 화면 처리. GUI 스레드에서 호출합니다.
 
 **See also**
 
@@ -163,7 +163,7 @@ GUI 타이머 등에서 주기적으로 호출해주세요. 새 프레임이 있
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 ~EtSurface() noexcept override;
 ```
@@ -182,7 +182,7 @@ GUI 타이머 등에서 주기적으로 호출해주세요. 새 프레임이 있
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 호출합니다.
+위젯과 화면 처리. GUI 스레드에서 호출합니다.
 
 **See also**
 
@@ -195,7 +195,7 @@ GUI 타이머 등에서 주기적으로 호출해주세요. 새 프레임이 있
 앱에 이미 있는 작업 스레드와 GUI 타이머를 사용해 측정값을 막대로 표시합니다. GUI에서 `LevelMeter` 객체를 유지하고 `setup(parent)`가 반환한 핸들을 작업 스레드에 복사해 전달해주세요.
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 struct LevelMeter {
     EtSurface view;

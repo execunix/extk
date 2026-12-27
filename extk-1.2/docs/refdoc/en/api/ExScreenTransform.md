@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExScreenTransform.md)
 
-Apply screen rotation and flips and map touch input back to logical coordinates.
+Map drawing coordinates to a rotated or flipped display and touch positions back to logical coordinates.
 
 [libex2/exscreen.h](../../../../libex2/exscreen.h) · [libex2/exscreen.cpp](../../../../libex2/exscreen.cpp)
 
@@ -15,7 +15,7 @@ Create a transform between logical and physical screen coordinates.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExScreenTransform() noexcept = default;
 
@@ -55,7 +55,7 @@ Set the actual size of the output device.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void setPhysicalSize(int32 width, int32 height) noexcept;
 ```
@@ -75,7 +75,7 @@ Replaces each negative dimension with zero. Preserves the rotation and flip sett
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
@@ -92,7 +92,7 @@ Change the rotation used to display the logical screen.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool setRotation(int32 degrees) noexcept;
 ```
@@ -128,7 +128,7 @@ Flip the rotated output along the physical screen axes.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void setFlip(bool horizontal, bool vertical) noexcept;
 ```
@@ -148,7 +148,7 @@ Replaces both settings together. Call `setFlip(false, false)` to disable both fl
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
@@ -165,7 +165,7 @@ Get the actual size of the output device.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExSize physicalSize() const noexcept;
 ```
@@ -197,7 +197,7 @@ Get the logical screen size for widget layout.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExSize logicalSize() const noexcept;
 ```
@@ -229,7 +229,7 @@ Convert logical coordinates to physical coordinates.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExPoint toPhysical(const ExPoint& pixel) const noexcept;
 
@@ -268,7 +268,7 @@ Convert physical coordinates to logical coordinates.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExPoint toLogical(const ExPoint& pixel) const noexcept;
 
@@ -307,7 +307,7 @@ Create a Cairo matrix that maps logical boundaries to physical boundaries.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 cr_matrix_t matrix() const noexcept;
 ```
@@ -339,7 +339,7 @@ Coordinate conversion. No display device or event loop is required.
 Rotate an 800 × 480 panel 90° clockwise. Check where the first pixel appears and which logical coordinates a touch at that position returns.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cassert>
 
 void checkRotation() {

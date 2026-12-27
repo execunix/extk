@@ -1,0 +1,66 @@
+<svg xml:lang="en" xmlns="http://www.w3.org/2000/svg" width="920" height="548" viewBox="0 0 920 548" role="img" aria-labelledby="title desc" lang="en">
+  <title id="title">Call frames while the inner dialog is open</title>
+  <desc id="desc">Nested loops share one stack, leaving the outer I/O traversal suspended. With a completion callback, only the main loop remains on the stack. A heap session preserves the caller’s state.</desc>
+  <defs>
+    <style>
+      text {font-family:'Noto Sans CJK KR','Malgun Gothic',sans-serif;fill:#142F47;font-size:14.4px}
+      .head {font-size:21.6px;font-weight:700}
+      .name {font-size:16.8px;font-weight:700}
+      .bold {font-weight:700}
+      .blue {fill:#1559A0}
+      .teal {fill:#04685D}
+      .warn {fill:#A3480A}
+      .note {fill:#435E73}
+    </style>
+    <marker id="a" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#1559A0"/></marker>
+    <marker id="b" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#04685D"/></marker>
+  </defs>
+  <rect width="920" height="548" rx="14" fill="#F6F9FC"/>
+  <text x="30" y="44" class="head">What remains active while the inner dialog is open?</text>
+  <rect x="200" y="70" width="200" height="412" rx="11" fill="#FFF" stroke="#B9CEE6"/>
+  <rect x="200" y="70" width="200" height="58" rx="11" fill="#E1EDFC"/>
+  <text x="300" y="96" class="name blue" text-anchor="middle">Nested loop (current)</text>
+  <text x="300" y="118" class="note" text-anchor="middle">Two loops on one stack</text>
+  <rect x="212" y="378" width="176" height="30" rx="6" fill="#FFFFFF" stroke="#B9CEE6"/>
+  <text x="300" y="398" text-anchor="middle">ExMainLoop</text>
+  <rect x="212" y="342" width="176" height="30" rx="6" fill="#FFFFFF" stroke="#B9CEE6"/>
+  <text x="300" y="362" text-anchor="middle">modalBlock · outer</text>
+  <rect x="212" y="306" width="176" height="30" rx="6" fill="#FDEBD7" stroke="#E5A15E"/>
+  <text x="300" y="326" class="warn" text-anchor="middle">invoke · in progress</text>
+  <rect x="212" y="270" width="176" height="30" rx="6" fill="#FFFFFF" stroke="#B9CEE6"/>
+  <text x="300" y="290" text-anchor="middle">onReady callback</text>
+  <rect x="212" y="234" width="176" height="30" rx="6" fill="#FFFFFF" stroke="#B9CEE6"/>
+  <text x="300" y="254" text-anchor="middle">askModal · exec</text>
+  <rect x="212" y="198" width="176" height="30" rx="6" fill="#FFFFFF" stroke="#B9CEE6"/>
+  <text x="300" y="218" text-anchor="middle">modalBlock · inner</text>
+  <rect x="212" y="162" width="176" height="30" rx="6" fill="#FDEBD7" stroke="#E5A15E"/>
+  <text x="300" y="182" class="warn" text-anchor="middle">invoke · same array</text>
+  <path d="M212 420H388" stroke="#DDE6EF"/>
+  <text x="300" y="444" class="warn" text-anchor="middle">Inner invoke overwrites</text>
+  <text x="300" y="466" class="warn" text-anchor="middle">pending outer results</text>
+  <rect x="520" y="70" width="200" height="412" rx="11" fill="#FFF" stroke="#A7D5CE"/>
+  <rect x="520" y="70" width="200" height="58" rx="11" fill="#DCF2ED"/>
+  <text x="620" y="96" class="name teal" text-anchor="middle">Completion callback</text>
+  <text x="620" y="118" class="note" text-anchor="middle">Return after opening</text>
+  <rect x="532" y="378" width="176" height="30" rx="6" fill="#FFFFFF" stroke="#B9CEE6"/>
+  <text x="620" y="398" text-anchor="middle">ExMainLoop</text>
+  <rect x="532" y="342" width="176" height="30" rx="6" fill="#FFFFFF" stroke="#B9CEE6"/>
+  <text x="620" y="362" text-anchor="middle">modalBlock</text>
+  <rect x="532" y="306" width="176" height="30" rx="6" fill="#E3F4EF" stroke="#7FC4B8"/>
+  <text x="620" y="326" class="teal" text-anchor="middle">invoke · next wait</text>
+  <rect x="532" y="170" width="176" height="96" rx="8" fill="#FFF" stroke="#04685D" stroke-dasharray="6 4"/>
+  <text x="620" y="206" class="bold teal" text-anchor="middle">Heap session</text>
+  <text x="620" y="232" class="note" text-anchor="middle">Draft · callback</text>
+  <path d="M620 270V300" stroke="#04685D" stroke-dasharray="3 3" marker-end="url(#b)"/>
+  <text x="630" y="294" class="note">On reply</text>
+  <path d="M532 420H708" stroke="#DDE6EF"/>
+  <text x="620" y="444" class="teal" text-anchor="middle">One loop</text>
+  <text x="620" y="466" class="teal" text-anchor="middle">Caller uses callback</text>
+  <text x="30" y="514" class="note">Call stack grows upward · </text>
+  <rect x="250" y="500" width="22" height="18" rx="4" fill="#FDEBD7" stroke="#E5A15E"/>
+  <text x="280" y="514" class="note">Paused I/O scan (evrepo)</text>
+  <rect x="450" y="500" width="22" height="18" rx="4" fill="#E3F4EF" stroke="#7FC4B8"/>
+  <text x="480" y="514" class="note">Wait after scan</text>
+  <rect x="610" y="500" width="22" height="18" rx="4" fill="#FFF" stroke="#04685D" stroke-dasharray="6 4"/>
+  <text x="640" y="514" class="note">Heap object</text>
+</svg>

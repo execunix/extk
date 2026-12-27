@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     GPL-2.0+
  */
 
-#include <et.h>
+#include <extk.h>
 #include <exglblend.h>
 #undef NDEBUG
 #include <array>

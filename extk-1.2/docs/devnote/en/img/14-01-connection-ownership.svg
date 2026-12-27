@@ -1,0 +1,59 @@
+<svg xml:lang="en" xmlns="http://www.w3.org/2000/svg" width="920" height="468" viewBox="0 0 920 468" role="img" aria-labelledby="title desc" lang="en">
+  <title id="title">How the sender’s Listener and receiver’s State manage a connection</title>
+  <desc id="desc">The button’s Listener owns Link and the panel’s ExLifetime owns State. The handles in State and in the caller weakly reference the same Link. Link also holds a weak reference to the receiver’s State.</desc>
+  <defs>
+    <style>
+      text {font:14.4px 'Noto Sans CJK KR','Malgun Gothic',sans-serif;fill:#17334C}
+      .title {font-size:21.6px;font-weight:700}
+      .heading {font-size:16.8px;font-weight:700}
+      .code {font:bold 14.4px 'Liberation Mono',Consolas,monospace}
+      .blue {fill:#195995}
+      .green {fill:#076B5B}
+      .dim {fill:#476379}
+      .strong {stroke:#26659C;stroke-width:2;fill:none;marker-end:url(#blue)}
+      .weak {stroke:#08816C;stroke-width:2;stroke-dasharray:6 4;fill:none;marker-end:url(#green)}
+    </style>
+    <marker id="blue" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#26659C"/></marker>
+    <marker id="green" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#08816C"/></marker>
+  </defs>
+  <rect width="920" height="468" rx="14" fill="#F5F8FB"/>
+  <text x="28" y="41" class="title">The sender holds the link and the receiver manages its lifetime</text>
+  <path d="M30 71H81" class="strong"/>
+  <text x="96" y="76" class="dim">Strong reference · shared_ptr</text>
+  <path d="M306 71H357" class="weak"/>
+  <text x="372" y="76" class="dim">Weak reference · weak_ptr</text>
+  <g fill="#E9F3FF" stroke="#B2CEE8">
+    <rect x="28" y="102" width="280" height="84" rx="10"/>
+    <rect x="612" y="102" width="280" height="84" rx="10"/>
+  </g>
+  <text x="47" y="133" class="heading blue">Button · Sender</text>
+  <text x="47" y="162" class="code blue">Listener::binding</text>
+  <text x="631" y="133" class="heading blue">Panel · Receiver</text>
+  <text x="631" y="162" class="code blue">ExLifetime::state</text>
+  <path d="M168 186V235" class="strong"/>
+  <path d="M752 186V235" class="strong"/>
+  <rect x="356" y="102" width="208" height="84" rx="10" fill="#E2F6EF" stroke="#A4D8CA"/>
+  <text x="460" y="133" text-anchor="middle" class="heading green">Caller’s handle</text>
+  <text x="460" y="162" text-anchor="middle" class="code green">ExConnection</text>
+  <path d="M391 186V215H265V235" class="weak"/>
+  <g fill="#FFF" stroke="#B4CADA">
+    <rect x="28" y="240" width="280" height="152" rx="10"/>
+    <rect x="612" y="240" width="280" height="152" rx="10"/>
+  </g>
+  <text x="47" y="272" class="heading">Link · One registration</text>
+  <text x="47" y="302" class="dim">Stores sender list and unlink function</text>
+  <text x="47" y="327" class="dim">Keeps receiver list position</text>
+  <text x="47" y="368" class="code green">receiver</text>
+  <text x="631" y="272" class="heading">State · Receiver lifetime</text>
+  <rect x="630" y="290" width="244" height="44" rx="7" fill="#E2F6EF" stroke="#A4D8CA"/>
+  <text x="752" y="317" text-anchor="middle" class="code green">ExConnection</text>
+  <text x="631" y="368" class="dim">connections · One handle per link</text>
+  <path d="M630 312H313" class="weak"/>
+  <path d="M308 363H607" class="weak"/>
+  <g text-anchor="middle">
+    <text x="460" y="300" class="green">Receiver handle points to the same link</text>
+    <text x="460" y="351" class="green">Link refers to receiver lifetime</text>
+  </g>
+  <path d="M28 414H892" stroke="#D3E0EB"/>
+  <text x="28" y="446" class="dim">Dropping a handle leaves the link active. Disconnecting through one copy updates all copies.</text>
+</svg>

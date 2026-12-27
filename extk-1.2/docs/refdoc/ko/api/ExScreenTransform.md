@@ -2,7 +2,7 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExScreenTransform.md)
 
-화면 회전과 반전을 적용하고 터치 입력을 논리 좌표로 되돌립니다.
+화면을 회전하거나 반전할 때 그리기 좌표를 변환하고 터치 위치를 논리 좌표로 되돌립니다.
 
 [libex2/exscreen.h](../../../../libex2/exscreen.h) · [libex2/exscreen.cpp](../../../../libex2/exscreen.cpp)
 
@@ -15,7 +15,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExScreenTransform() noexcept = default;
 
@@ -55,7 +55,7 @@ ExScreenTransform(int32 width, int32 height, int32 degrees = 0) noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void setPhysicalSize(int32 width, int32 height) noexcept;
 ```
@@ -92,7 +92,7 @@ void setPhysicalSize(int32 width, int32 height) noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool setRotation(int32 degrees) noexcept;
 ```
@@ -128,7 +128,7 @@ bool setRotation(int32 degrees) noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void setFlip(bool horizontal, bool vertical) noexcept;
 ```
@@ -165,7 +165,7 @@ void setFlip(bool horizontal, bool vertical) noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExSize physicalSize() const noexcept;
 ```
@@ -197,7 +197,7 @@ ExSize physicalSize() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExSize logicalSize() const noexcept;
 ```
@@ -229,7 +229,7 @@ ExSize logicalSize() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExPoint toPhysical(const ExPoint& pixel) const noexcept;
 
@@ -268,7 +268,7 @@ ExBox toPhysical(const ExBox& box) const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExPoint toLogical(const ExPoint& pixel) const noexcept;
 
@@ -307,7 +307,7 @@ ExBox toLogical(const ExBox& box) const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 cr_matrix_t matrix() const noexcept;
 ```
@@ -339,7 +339,7 @@ cr_matrix_t matrix() const noexcept;
 800×480 패널을 시계 방향으로 90도 회전합니다. 첫 픽셀의 출력 위치와 그 자리를 터치했을 때 돌아오는 논리 좌표를 확인합니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cassert>
 
 void checkRotation() {

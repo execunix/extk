@@ -2,7 +2,7 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExApp.md)
 
-메인 스레드와 Main Watch를 연결하고, X11 연결과 `ExWindow`의 수명 및 프로세스 종료를 관리합니다.
+Main Watch를 메인 스레드에 연결합니다. X11 연결과 `ExWindow`의 수명을 관리하고 프로세스를 종료합니다.
 
 [libex2/exapp.h](../../../../libex2/exapp.h) · [libex2/exapp.cpp](../../../../libex2/exapp.cpp) · [libex2/exthread.cpp](../../../../libex2/exthread.cpp) · [libex2/exwatch.cpp](../../../../libex2/exwatch.cpp)
 
@@ -15,7 +15,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 #ifdef WIN32
 static void init(ExWatch* self, HINSTANCE hInstance, HINSTANCE hPrevInstance,
@@ -46,7 +46,7 @@ GUI 앱은 `exWatchMain->init(16U, 0U)`으로 최초 스레드에 Main Watch를 
 
 **Returns**
 
-반환값이 없습니다. Windows에서 윈도우 클래스 등록 실패는 로그로만 알립니다.
+반환값이 없습니다. Windows에서 윈도우 클래스 등록에 실패하면 로그만 남깁니다.
 
 **Classification**
 
@@ -63,7 +63,7 @@ GUI 앱은 `exWatchMain->init(16U, 0U)`으로 최초 스레드에 Main Watch를 
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static int32 runGui(ExWatch& gui, int32 (*entry)(void*), void* data = nullptr,
                     size_t maxIomux = 256U);
@@ -74,7 +74,7 @@ static int32 runGui(ExWatch& gui, int32 (*entry)(void*), void* data = nullptr,
 - `gui` — 초기화하지 않은 별도 워치입니다. 함수가 반환할 때까지 유지해주세요.
 - `entry` — GUI 스레드에서 호출할 함수입니다. 윈도우를 생성하고 [`ExMainLoop()`](Global.md#exmainloop)를 실행한 뒤 위젯과 윈도우를 정리하고 종료 코드를 반환합니다.
 - `data` — `entry`에 전달할 포인터입니다. 가리키는 객체는 호출이 끝날 때까지 유지해주세요.
-- `maxIomux` — 깨우기 이벤트를 포함한 GUI 워치의 I/O 등록 한도입니다. 플랫폼별 제한은 [`ExWatch::init()`](ExWatch.md#init)에서 확인하면 됩니다.
+- `maxIomux` — `gui`에 등록할 수 있는 입출력 이벤트 수의 상한입니다. 워치를 깨우는 이벤트도 이 한도에 포함됩니다. 플랫폼별 제한은 [`ExWatch::init()`](ExWatch.md#init)에서 확인하면 됩니다.
 
 **Library**
 
@@ -86,11 +86,11 @@ static int32 runGui(ExWatch& gui, int32 (*entry)(void*), void* data = nullptr,
 
 실행 중 `exWatchMain`은 콘솔·파이프·소켓과 통신 타이머를 처리합니다. `exWatchDisp`와 기본 대상인 `exWatchLast`는 `gui`를 가리킵니다. GUI 스레드가 네이티브 이벤트, 모달, 위젯, 그리기와 GUI 타이머를 처리합니다. 공통 입출력에는 `exWatchMain`을 명시합니다. 다른 워치가 보호하는 값에 직접 접근할 때는 [`enter()`](ExWatch.md#enter)와 [`leave()`](ExWatch.md#leave)를 사용하고, 그 워치의 스레드에서 실행할 작업은 [`post()`](ExWatch.md#post)로 전달합니다.
 
-`entry`가 반환하면 Main Watch를 깨워 정지합니다. Main Watch가 먼저 멈추면 GUI 워치에 정지를 요청합니다. GUI 스레드가 끝날 때까지 기다린 뒤 워치 포인터와 처리 훅을 복원합니다. 메인 스레드에서 Main Watch의 장치 등록을 해제하고 `fini()`를 호출한 뒤 [`ExApp::fini()`](#fini)로 종료합니다.
+`entry`가 반환하면 Main Watch를 깨워 정지합니다. Main Watch가 먼저 멈추면 `gui`에 정지를 요청합니다. GUI 스레드가 끝날 때까지 기다린 뒤 워치 포인터와 처리 훅을 복원합니다. 메인 스레드에서 Main Watch의 장치 등록을 해제하고 `fini()`를 호출한 뒤 [`ExApp::fini()`](#fini)로 종료합니다.
 
 **Returns**
 
-`entry`의 종료 코드입니다. 인자가 잘못됐거나 워치를 시작하지 못하면 `EXIT_FAILURE`입니다. 예외를 지원하는 빌드에서는 `entry`에서 전달한 예외를 합류 후 메인 스레드에서 다시 던집니다.
+`entry`의 종료 코드를 반환합니다. 인자나 호출 조건이 잘못됐거나 `gui`를 시작하지 못하면 `EXIT_FAILURE`를 반환합니다. 예외를 지원하는 빌드에서는 메인 스레드가 GUI 스레드의 종료를 기다린 뒤 `entry`에서 발생한 예외를 다시 던집니다.
 
 **Classification**
 
@@ -107,7 +107,7 @@ Linux, Windows. 초기화한 메인 스레드에서 호출합니다.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static ExWindow* mainWnd;
 ```
@@ -141,7 +141,7 @@ X 서버에 연결하고 기본 화면 정보를 읽습니다.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static bool initX11(ExWatch* watch);
 ```
@@ -179,7 +179,7 @@ X11 입력을 정리하고 디스플레이 연결을 닫습니다.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static bool finiX11(ExWatch* watch);
 ```
@@ -215,7 +215,7 @@ X11 연결 관리. GUI 스레드에서 호출해주세요.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static void collect();
 ```
@@ -226,7 +226,7 @@ static void collect();
 
 **Description**
 
-먼저 분리 대기 목록의 `ExWindow`에 `destroy()`를 호출한 뒤 삭제 목록의 위젯을 `delete`합니다. `create()`로 만든 객체에는 `Ex_FreeMemory`가 설정되어 있어 파괴 시 삭제 목록에 들어갑니다. 스택에 만든 객체는 호출자가 수명을 관리합니다.
+분리 대기 목록의 각 `ExWindow`에 `destroy()`를 호출한 뒤 `delete`로 삭제 목록의 위젯을 해제합니다. `create()`로 만든 객체에는 `Ex_FreeMemory`가 설정되어 있어 파괴 시 삭제 목록에 들어갑니다. 스택에 만든 객체는 호출자가 수명을 관리합니다.
 
 메인 윈도우가 있으면 GUI 루프가 `flush()` 뒤에 회수합니다. 모달 루프를 빠져나올 때도 회수하므로 중첩 루프를 호출한 뒤에는 위젯의 수명을 다시 확인해주세요. 콜백 안에서 직접 호출하면 실행 중인 객체가 해제될 수 있습니다. 루프 종료 후 남은 `ExWindow`를 파괴한 다음 최종 정리에 사용해주세요.
 
@@ -249,7 +249,7 @@ static void collect();
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static void fini(int32 retCode);
 ```
@@ -287,7 +287,7 @@ Windows에서는 `mainWnd`가 남아 있으면 그 윈도우를 파괴하고 `co
 Linux에서 Main Watch는 공통 입출력을 기다리고 GUI 스레드의 일회성 타이머가 종료를 요청합니다. X 서버나 프레임버퍼 없이 실행할 수 있습니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 #include <cstdio>
 #include <cstdlib>
@@ -327,7 +327,7 @@ int main(int argc, char* argv[]) {
 초기화하고 잠근 `exWatchDisp`로 `openDisplay(gui)`를 한 번 호출해주세요. 등록에 실패하면 연결도 닫습니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 #ifdef CONF_X11
 bool openDisplay(ExWatch& gui) {

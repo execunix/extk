@@ -4,7 +4,7 @@
 
 ## Overview
 
-Place five yellow squares side by side to clear the bottom two rows together. `LINES` changes to 02, while `SCORE` depends on how quickly you place the pieces. Calculate the drop points separately from the line bonus.
+Place five yellow squares side by side to clear the bottom two rows at once. `LINES` changes to 02, while `SCORE` can vary with how quickly you place the pieces. Calculate the drop points and line bonus separately to see why.
 
 **Key points**
 
@@ -56,7 +56,7 @@ The game can end at the top in two ways. If any of the four cells has negative y
 
 ## Wrapping up
 
-The landing outline predicts where the piece will lock because it uses the same distance calculation as a hard drop. The two-line test also shows why the game checks the same row again after each clear.
+The landing outline predicts where the piece will lock because the outline and a hard drop use the same distance calculation. The two-line test shows why the game checks the same row again after each clear.
 
 The next article covers the gravity timer and view lifetime. Thank you for reading.
 

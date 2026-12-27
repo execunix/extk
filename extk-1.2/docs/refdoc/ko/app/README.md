@@ -6,9 +6,10 @@
 
 | 프로그램 | 실행 환경 | 주요 기능 | 바로 가기 |
 | --- | --- | --- | --- |
-| [appcore](appcore.md) | Linux, Windows, 콘솔 | `libec2` 자체 시험, 프로세스 간 통신, 응답 지연과 연결 종료 시험 | [01편](appcore-01.md) · [시험 종류](appcore.md#description) · [옵션](appcore.md#options) · [실행 예제](appcore.md#examples) · [appdemo 연동](appdemo.md#appcore) |
-| [appdemo](appdemo.md) | X11, fb0, Windows | `libex2` UX 예제 · 위젯 입력, 메뉴와 팝업, 위젯 트리 조회 | [상세 목차](appdemo.md#구현-따라가기) · [01편](appdemo-01.md) · [스레드 시작 순서](appdemo-01.md#실행-파일에서-첫-화면까지) · [화면](appdemo.md#description) · [RTTI와 예외](appdemo.md#rtti와-예외) · [EXGL / Cairo](appdemo.md#exgl) · [합성 성능 비교](appdemo.md#exgl-합성-성능-비교하기) · [조작법](appdemo.md#controls) · [워치 시험](appdemo.md#watch-pilot) · [X11 입력](../api/Global.md#onxeventsample) · [예제](appdemo.md#examples) |
+| [appcore](appcore.md) | Linux, Windows, 콘솔 | `libec2` 자체 시험, 프로세스 간 통신, 응답 지연과 연결 종료 시험 | [01편](appcore-01.md) · [시험 종류](appcore.md#description) · [TCP 동시 접속](appcore.md#tcp-동시-접속) · [옵션](appcore.md#options) · [표준 입력 명령](appcore.md#controls) · [4채널 처리 순서](appcore.md#4채널-처리-순서) · [실행 예제](appcore.md#examples) · [appdemo 연동](appdemo.md#appcore-연동-방법) |
+| [appdemo](appdemo.md) | X11, fb0, Windows | `libex2` UX 예제 · 위젯 입력, 메뉴와 팝업, 위젯 트리 조회 | [상세 목차](appdemo.md#구현-따라가기) · [01편](appdemo-01.md) · [스레드 시작 순서](appdemo-01.md#실행-파일에서-첫-화면까지) · [화면](appdemo.md#description) · [RTTI와 예외](appdemo.md#rtti와-예외) · [EXGL / Cairo](appdemo.md#exgl) · [합성 성능 비교](appdemo.md#exgl-합성-성능-비교하기) · [조작법](appdemo.md#controls) · [연동 방법](appdemo.md#appcore-연동-방법) · [Run appcore](appdemo.md#run-appcore) · [Connect 4](appdemo.md#connect-4) · [부하 시험](appdemo.md#stress-test) · [4채널 구조도](appdemo.md#4채널-연동-구조) · [워치 시험](appdemo.md#watch-pilot) · [X11 입력](../api/Global.md#onxeventsample) · [예제](appdemo.md#examples) |
 | [appdemo2](appdemo2.md) | X11, fb0, Windows | `libex2`와 `libextk`를 함께 사용하는 UX 예제 · 공용 위젯, 한글 자판과 사용자 편집, 입력 자동화, 메시지·콜백 추적과 화면 캡처 | [상세 목차](appdemo2.md#구현-따라가기) · [01편](appdemo2-01.md) · [스레드 시작과 종료](appdemo2-01.md#첫-명령보다-먼저-준비되는-상태) · [화면](appdemo2.md#description) · [옵션](appdemo2.md#options) · [예제](appdemo2.md#examples) · [Windows 빌드](appdemo2.md#windows에서-빌드하고-실행하기) |
+| [appcai](appcai.md) | X11, Windows, 헤드리스 | 최대 25개 영상 표시, 선택 채널의 오디오 재생과 PNG 저장 | [01편](appcai-01.md) · [채널 설정](appcai.md#files) · [조작법](appcai.md#controls) · [예제](appcai.md#examples) |
 | [apptetris](apptetris.md) | X11, Windows, 헤드리스 | 키보드와 버튼으로 조작하는 게임, 시드 지정과 PNG 출력 | [상세 목차](apptetris.md#구현-따라가기) · [01편](apptetris-01.md) · [화면](apptetris.md#description) · [조작법](apptetris.md#controls) · [예제](apptetris.md#examples) · [Windows 빌드](apptetris.md#windows에서-빌드하고-실행하기) |
 | [extkbldr](extkbldr.md) | X11, Windows, 헤드리스 | XML 화면 설계, 파일 탐색과 검색, UTF-8 편집, PNG 출력, C++ 생성과 프로젝트 실행 | [상세 목차](extkbldr.md#구현-따라가기) · [01편](extkbldr-01.md) · [화면](extkbldr.md#description) · [파일 편집](extkbldr.md#텍스트-파일-열기와-검색) · [글자 크기와 조작법](extkbldr.md#controls) · [옵션](extkbldr.md#options) · [예제](extkbldr.md#examples) · [Windows 빌드](extkbldr.md#windows에서-빌드하고-실행하기) |
 
@@ -43,19 +44,20 @@ Linux x86-64에서 X11용 프로그램을 빌드합니다. 필요한 앱의 명�
 ```sh
 make CONF_X11=y appdemo
 make CONF_X11=y appdemo2
+make CONF_X11=y appcai
 make CONF_X11=y apptetris
 make CONF_X11=y extkbldr
 ```
 
 예제는 디버그 빌드의 기본 경로인 `out/dbg/`를 사용합니다. `release` 대상은 `out/rel/`에 빌드합니다.
-환경 변수나 `make` 명령줄에 `RELEASE_BUILD=y`, `BUILD_VARIANT=release`, `VARIANT=release` 중 하나를 지정해도 릴리스 구성을 사용합니다.
+환경 변수나 `make` 명령줄에서 `RELEASE_BUILD=y`, `BUILD_VARIANT=release`, `VARIANT=release` 중 하나를 지정해도 릴리스 구성으로 빌드합니다.
 디버그와 릴리스의 파일명은 같습니다. `libex2`를 정적으로 링크하면 `.bin` 앞에 `_a`가 붙습니다. X11에서 기본 렌더러인 EXGL로 `appdemo`를 빌드하면 `appdemo_x11_x64_exgl_a.bin`이 생깁니다.
 예를 들어 `appdemo2`의 기본 빌드는 `appdemo2_x11_x64_a.bin`을 만들고, 공유 링크(`LINK_LIBEX2_AR=n`)는 `appdemo2_x11_x64.bin`을 만듭니다.
-`make OUTDIR=경로`는 지정한 디렉터리에 바로 빌드하므로 구성별로 서로 다른 경로를 지정합니다.
+`make OUTDIR=경로`로 빌드하면 산출물이 지정한 디렉터리에 바로 저장됩니다. 구성별로 서로 다른 경로를 지정해주세요.
 `-o`나 `--snapshot`으로 지정한 출력 경로는 그대로 사용합니다.
 
 `CONF_X11=y`는 빌드 설정이고 `DISPLAY`는 실행 시 사용할 X 서버를 지정합니다.
-X11 윈도우를 열려면 X 서버가 필요합니다. 화면 없이도 [게임 모델과 UI 검사](apptetris.md#examples)와
+X11 윈도우를 열려면 X 서버가 필요합니다. 화면 없이도 [영상 격자 캡처](appcai.md#examples), [게임 모델과 UI 검사](apptetris.md#examples)와
 [XML 검증·PNG 저장·코드 생성](extkbldr.md#examples)을 할 수 있습니다.
 
 ### i.MX8 교차 빌드

@@ -6,7 +6,7 @@
 #ifndef __wgtlist_h__
 #define __wgtlist_h__
 
-#include <ex.h>
+#include <ex2.h>
 #include <etlistview.h>
 #include "wgtbutton.h"
 

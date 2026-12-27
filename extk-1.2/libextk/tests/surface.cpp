@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     GPL-2.0+
  */
 
-#include <et.h>
+#include <extk.h>
 // Worker synchronization depends on the publish() calls inside assertions.
 #undef NDEBUG
 #include <cassert>

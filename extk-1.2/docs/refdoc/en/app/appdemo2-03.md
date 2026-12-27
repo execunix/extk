@@ -4,7 +4,7 @@
 
 ## Overview
 
-**You can confirm an item after it scrolls out of sight.** Track three things separately in this popup: which rows are visible, which data item is selected, and which button has keyboard focus.
+**The confirmation button accepts the selected item even after it scrolls out of sight.** In the same popup, check which rows are visible, which item is selected, and which button has keyboard focus.
 
 **Key points**
 
@@ -52,7 +52,7 @@ Canceling with Esc makes `askModal()` return `-1`. If you confirm immediately af
 
 ## Wrapping up
 
-Scrolling changes which rows the list view displays and preserves the selected index. Even after you scroll item 36 out of sight, pressing Enter confirms item 36 if the confirmation button still has focus.
+Scrolling changes the visible rows in the list view and leaves the selected index intact. Select item 36 and scroll it out of sight with the wheel. If the confirmation button still has focus, pressing Enter confirms item 36.
 
 The next article covers the robot animation and frame swapping. Thank you for reading.
 

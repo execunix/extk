@@ -1,10 +1,12 @@
 # ExCallback의 침입형 리스트와 고정 풀 설계
 
+[English](en/10_ExListenerList_Intrusive_List_Review.md)
+
 [개발 노트 목록](README.md) · [ExCallback API](../refdoc/ko/api/ExCallback.md) · [고정 풀 API](../refdoc/ko/api/ExCallback.md#excallbackpool) · [앞 글 · ExImage와 EXGL](09_ExRender_With_ExImage_And_EXGL.md) · [다음 글 · 윈도우 메시지 스레드 설계](11_Window_Message_Thread_Design.md)
 
 2026-12-26 · [excallback.h](../../libex2/excallback.h)와 [excallback.cpp](../../libex2/excallback.cpp) 기준 · WSL Linux x86-64에서 측정했습니다.
 
-`appdemo`에서 **Edit** 메뉴를 연 뒤 **Find and Replace** 하위 메뉴까지 펼치면 항목 11개가 함께 표시됩니다. 항목마다 배치, 활성화, 포커스 획득 리스너가 하나씩 필요하므로 같은 세 함수를 11개 항목에 총 33번 등록합니다. 메뉴를 닫으면 등록에 썼던 공간을 다시 사용할 수 있습니다. 이때 함수 세 개를 어디에 보관할지와 등록 33건을 어떻게 구별할지가 설계의 출발점입니다.
+`appdemo`에서 **Edit** 메뉴를 연 뒤 **Find and Replace** 하위 메뉴까지 펼치면 항목 11개가 함께 표시됩니다. 각 항목에는 배치, 활성화, 포커스 획득을 처리하는 리스너가 하나씩 필요합니다. 세 함수를 11개 항목에 등록하므로 등록 건수는 총 33건입니다. 메뉴를 닫으면 등록에 썼던 공간을 다시 사용할 수 있습니다. 이때 함수 세 개를 어디에 보관할지와 등록 33건을 어떻게 구별할지가 설계의 출발점입니다.
 
 **설계 결론**
 
@@ -57,7 +59,7 @@ Linux에서 [워치 큐](../refdoc/ko/api/ExWatch.md#post)는 콜백과 데이�
 목록에 등록한 A가 B를 직접 호출하면 A를 다시 등록하지 않고 B의 함수만 바꿀 수 있습니다. 같은 입력 형식에 여러 구현을 연결하는 방식입니다. 아래 예제에서 첫 호출은 `subtype`을 1만큼 늘리고, 두 번째 호출은 2만큼 늘립니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 struct Controller {
     ExCallback action{this, &Controller::step};
@@ -169,7 +171,7 @@ struct Controller {
 아래 예제는 입력이 이어서 도착하는 상황을 `Ex_CbUser`의 중첩 호출로 재현합니다. 그림의 `trace`에서 1은 헤더 처리 시작, 2는 본문 처리, 3은 헤더 함수로 복귀한 시점입니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 struct Reader {
     ExCallback receive{this, &Reader::header};
@@ -242,7 +244,7 @@ bool checkRebind() {
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
  * SPDX-License-Identifier:     GPL-2.0+
  */
-#include <ex.h>
+#include <ex2.h>
 
 int main() {
     struct Sender : ExObject {} sender;
@@ -468,7 +470,7 @@ Linux x86-64, GCC 14.2.0, C++17, X11 `-O2`에서 `81fe94e`와 `4dd2e4c`를 비�
 
 `36224a9`에서 복원한 목록은 호출 깊이와 정리 여부를 각각 `influx`와 `change`로 관리했습니다. 이 구조는 `a4417c7`에서도 확인할 수 있습니다.
 
-호출 중인 목록을 복사하면 정리 시점을 놓치는 문제를 다음과 같이 확인하고 목록 복사와 이동을 금지했습니다.
+호출 중인 목록을 복사하면 복사본에서 제거한 항목이 제때 정리되지 않았습니다. 이 문제를 재현한 뒤 목록의 복사와 이동을 금지했습니다.
 
 #### 7.6.1. 변경 전 재현 결과
 
@@ -488,7 +490,8 @@ Linux x86-64, GCC 14.2, C++17에서 기준 커밋 `36224a9`와 `remove()`만 변
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
  * SPDX-License-Identifier:     GPL-2.0+
  */
-#include <ex.h>
+#include <excallback.h>
+#include <exobject.h>
 #include <cstdio>
 
 struct Sender : ExObject {};

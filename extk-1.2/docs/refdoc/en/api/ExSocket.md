@@ -2,11 +2,11 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExSocket.md)
 
-Connect a nonblocking TCP or local stream socket and exchange data as an `ExStream`.
+Connect a nonblocking TCP or local stream socket, then exchange data with the `ExStream` read and write functions.
 
 [libex2/exsocket.h](../../../../libex2/exsocket.h) · [libex2/exsocket.cpp](../../../../libex2/exsocket.cpp)
 
-For a console app, link `libec2` and include `<excore.h>` before other EXTK headers. The example using `ExMainLoop()` below uses `<ex.h>` and `libex2`.
+For a console app, link `libec2` and include `<ec2.h>` before other EXTK headers. The example using `ExMainLoop()` below uses `<ex2.h>` and `libex2`.
 
 [`connect`](#connect) · [`adopt`](#adopt) · [`localAddress`](#localaddress) · [`peerAddress`](#peeraddress) · [`setNoDelay`](#setnodelay) · [`setKeepAlive`](#setkeepalive)
 
@@ -19,7 +19,7 @@ Start connecting to an address.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static constexpr size_t DefaultSocketOutputCapacity = 256U * 1024U;
 
@@ -43,7 +43,7 @@ The default input and output rings share one 320 KiB allocation, with 64 KiB for
 
 **Returns**
 
-Returns `true` when the connection attempt starts. An invalid address or immediate rejection by the OS returns `false`. In that case, check `getError()` for the `errno` value because no `Failed` event follows.
+Returns `true` when the connection attempt starts. Returns `false` if the address is invalid or the OS immediately rejects the connection. In that case, no `Failed` event follows, so check `getError()` for the `errno` value.
 
 **Classification**
 
@@ -60,7 +60,7 @@ Take ownership of a connected socket.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool adopt(ExWatch* watch, ExIoFd socket);
 ```
@@ -97,7 +97,7 @@ Return the local address of the socket.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExSockAddr localAddress() const;
 ```
@@ -129,7 +129,7 @@ Return the address of the connected peer.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExSockAddr peerAddress() const;
 ```
@@ -161,7 +161,7 @@ Turn off Nagle's algorithm for a TCP socket.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool setNoDelay(bool enable);
 ```
@@ -193,7 +193,7 @@ Send TCP keepalive probes on an idle connection.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool setKeepAlive(bool enable);
 ```
@@ -225,7 +225,7 @@ Run a loopback echo server and a client on the same watch. The client writes `pi
 Each socket has 4 KiB of caller storage in each direction. The example uses `link()`, `readAll()`, and `toString()`, which can allocate.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 // Connect to a loopback echo server and print the reply.

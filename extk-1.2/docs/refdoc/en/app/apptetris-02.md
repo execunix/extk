@@ -4,7 +4,7 @@
 
 ## Overview
 
-Give the `Pause` button focus and press `Space`. The piece drops immediately. Press `Enter` with focus on the same button and the game pauses. Follow the input order to see how the app and the button avoid acting on the same key.
+With focus on the `Pause` button, press `Space`. The piece drops immediately. Leave focus there and press `Enter` to pause the game. Follow the input handling order to see how the app and the button avoid responding to the same key press.
 
 **Key points**
 

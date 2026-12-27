@@ -13,7 +13,7 @@ Represents a damaged area as nonoverlapping rectangles. Set operations modify th
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 explicit ExRegion() noexcept;
 explicit ExRegion(const ExBox& box) noexcept;
@@ -40,7 +40,7 @@ Constructors have no return value.
 
 **Classification**
 
-Region operations on Linux and Windows. Synchronize access when a thread modifies a shared region.
+Region operations on Linux and Windows. Synchronize access so that no other thread accesses the region while a thread modifies it.
 
 **See also**
 
@@ -51,7 +51,7 @@ Region operations on Linux and Windows. Synchronize access when a thread modifie
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void combine(const ExRegion& srcrgn);
 void combine(const ExBox& box);
@@ -76,7 +76,7 @@ No return value.
 
 **Classification**
 
-Region operations on Linux and Windows. Synchronize access when a thread modifies a shared region.
+Region operations on Linux and Windows. Synchronize access so that no other thread accesses the region while a thread modifies it.
 
 **See also**
 
@@ -87,7 +87,7 @@ Region operations on Linux and Windows. Synchronize access when a thread modifie
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void intersect(const ExRegion& srcrgn);
 void intersect(const ExBox& box);
@@ -112,7 +112,7 @@ No return value.
 
 **Classification**
 
-Region operations on Linux and Windows. Synchronize access when a thread modifies a shared region.
+Region operations on Linux and Windows. Synchronize access so that no other thread accesses the region while a thread modifies it.
 
 **See also**
 
@@ -123,7 +123,7 @@ Region operations on Linux and Windows. Synchronize access when a thread modifie
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void subtract(const ExRegion& srcrgn);
 void subtract(const ExBox& box);
@@ -148,7 +148,7 @@ No return value.
 
 **Classification**
 
-Region operations on Linux and Windows. Synchronize access when a thread modifies a shared region.
+Region operations on Linux and Windows. Synchronize access so that no other thread accesses the region while a thread modifies it.
 
 **See also**
 
@@ -159,7 +159,7 @@ Region operations on Linux and Windows. Synchronize access when a thread modifie
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void x_or(const ExRegion& srcrgn);
 ```
@@ -182,7 +182,7 @@ No return value.
 
 **Classification**
 
-Region operations on Linux and Windows. Synchronize access when a thread modifies a shared region.
+Region operations on Linux and Windows. Synchronize access so that no other thread accesses the region while a thread modifies it.
 
 **See also**
 
@@ -193,7 +193,7 @@ Region operations on Linux and Windows. Synchronize access when a thread modifie
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool contain(int32 x, int32 y) const noexcept;
 ExOverlap contain(const ExBox& box) const noexcept;
@@ -218,7 +218,7 @@ A point inside returns `true`. The box result is `Ex_OverlapIn` (0) for full cov
 
 **Classification**
 
-Region operations on Linux and Windows. Synchronize access when a thread modifies a shared region.
+Region operations on Linux and Windows. Synchronize access so that no other thread accesses the region while a thread modifies it.
 
 **See also**
 
@@ -229,7 +229,7 @@ Region operations on Linux and Windows. Synchronize access when a thread modifie
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool empty() const noexcept;
 ```
@@ -248,7 +248,7 @@ Returns `true` if `n_boxes == 0`.
 
 **Classification**
 
-Region operations on Linux and Windows. Synchronize access when a thread modifies a shared region.
+Region operations on Linux and Windows. Synchronize access so that no other thread accesses the region while a thread modifies it.
 
 **See also**
 
@@ -259,7 +259,7 @@ Region operations on Linux and Windows. Synchronize access when a thread modifie
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool equal(const ExRegion& rgn) const noexcept;
 bool operator==(const ExRegion& rgn) const noexcept;
@@ -285,7 +285,7 @@ Returns `true` for a match.
 
 **Classification**
 
-Region operations on Linux and Windows. Synchronize access when a thread modifies a shared region.
+Region operations on Linux and Windows. Synchronize access so that no other thread accesses the region while a thread modifies it.
 
 **See also**
 
@@ -296,7 +296,7 @@ Region operations on Linux and Windows. Synchronize access when a thread modifie
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void getClipRect(ExBox& box) const noexcept;
 ```
@@ -319,7 +319,7 @@ No return value.
 
 **Classification**
 
-Region operations on Linux and Windows. Synchronize access when a thread modifies a shared region.
+Region operations on Linux and Windows. Synchronize access so that no other thread accesses the region while a thread modifies it.
 
 **See also**
 
@@ -330,7 +330,7 @@ Region operations on Linux and Windows. Synchronize access when a thread modifie
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void getRects(ExBox** boxes, int32* n_boxes) const;
 ```
@@ -354,7 +354,7 @@ No return value.
 
 **Classification**
 
-Region operations on Linux and Windows. Synchronize access when a thread modifies a shared region.
+Region operations on Linux and Windows. Synchronize access so that no other thread accesses the region while a thread modifies it.
 
 **See also**
 
@@ -365,7 +365,7 @@ Region operations on Linux and Windows. Synchronize access when a thread modifie
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void move(int32 dx, int32 dy) noexcept;
 void move(const ExPoint& pt) noexcept;
@@ -389,7 +389,7 @@ No return value.
 
 **Classification**
 
-Region operations on Linux and Windows. Synchronize access when a thread modifies a shared region.
+Region operations on Linux and Windows. Synchronize access so that no other thread accesses the region while a thread modifies it.
 
 **See also**
 
@@ -400,7 +400,7 @@ Region operations on Linux and Windows. Synchronize access when a thread modifie
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void shrink(int32 dx, int32 dy);
 void shrink(const ExPoint& pt);
@@ -424,7 +424,7 @@ No return value.
 
 **Classification**
 
-Region operations on Linux and Windows. Synchronize access when a thread modifies a shared region.
+Region operations on Linux and Windows. Synchronize access so that no other thread accesses the region while a thread modifies it.
 
 **See also**
 
@@ -435,7 +435,7 @@ Region operations on Linux and Windows. Synchronize access when a thread modifie
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void setRect(const ExBox& box) noexcept;
 ```
@@ -458,7 +458,7 @@ No return value.
 
 **Classification**
 
-Region operations on Linux and Windows. Synchronize access when a thread modifies a shared region.
+Region operations on Linux and Windows. Synchronize access so that no other thread accesses the region while a thread modifies it.
 
 **See also**
 
@@ -469,7 +469,7 @@ Region operations on Linux and Windows. Synchronize access when a thread modifie
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void setEmpty() noexcept;
 ```
@@ -488,7 +488,7 @@ No return value.
 
 **Classification**
 
-Region operations on Linux and Windows. Synchronize access when a thread modifies a shared region.
+Region operations on Linux and Windows. Synchronize access so that no other thread accesses the region while a thread modifies it.
 
 **See also**
 
@@ -499,7 +499,7 @@ Region operations on Linux and Windows. Synchronize access when a thread modifie
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void copy(const ExRegion& srcrgn);
 ExRegion& operator=(const ExRegion& srcrgn);
@@ -523,7 +523,7 @@ Copies rectangles and bounds. Changes to the copy leave the source intact. Self-
 
 **Classification**
 
-Region operations on Linux and Windows. Synchronize access when a thread modifies a shared region.
+Region operations on Linux and Windows. Synchronize access so that no other thread accesses the region while a thread modifies it.
 
 **See also**
 
@@ -534,7 +534,7 @@ Region operations on Linux and Windows. Synchronize access when a thread modifie
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void clear() noexcept;
 ```
@@ -553,7 +553,7 @@ No return value.
 
 **Classification**
 
-Region operations on Linux and Windows. Synchronize access when a thread modifies a shared region.
+Region operations on Linux and Windows. Synchronize access so that no other thread accesses the region while a thread modifies it.
 
 **See also**
 
@@ -564,7 +564,7 @@ Region operations on Linux and Windows. Synchronize access when a thread modifie
 Subtract the interior of a 20 × 12 box and count pixels in the two-pixel border. Copy the rectangles before emptying the original region.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 #include <cstdlib>
 

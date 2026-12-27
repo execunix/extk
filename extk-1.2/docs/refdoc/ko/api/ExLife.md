@@ -2,7 +2,7 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExLife.md)
 
-수신자가 소유하는 수명 토큰을 발급하고 한 번에 무효화합니다.
+수신자의 수명 토큰을 발급합니다. `invalidate()`를 호출하면 발급한 토큰이 한꺼번에 만료됩니다.
 
 [libex2/exlink.h](../../../../libex2/exlink.h) · [libex2/exlink.cpp](../../../../libex2/exlink.cpp)
 
@@ -10,12 +10,12 @@
 
 ## ExLife
 
-일반 객체의 수명을 콜백이나 타이머에 연결할 수 있는 소유자를 만듭니다.
+일반 객체의 수명에 콜백이나 타이머를 연결할 수 있도록 수명 토큰의 소유자를 만듭니다.
 
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExLife() noexcept = default;
 ```
@@ -47,7 +47,7 @@ ExLife() noexcept = default;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExWeakLife weak() const;
 ```
@@ -79,7 +79,7 @@ ExWeakLife weak() const;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void invalidate() noexcept;
 ```
@@ -90,7 +90,7 @@ void invalidate() noexcept;
 
 **Description**
 
-소유자의 이벤트 루프에서 호출합니다. 이 수명에 등록한 리스너의 연결을 끊고 연결된 타이머의 예약과 반복을 취소합니다. 이미 실행 중인 콜백은 계속 실행됩니다. 큐에 남아 있는 메시지는 토큰을 검사할 때 건너뜁니다. 새 토큰을 발급하기 전에 다시 호출해도 동작은 같습니다.
+소유자의 이벤트 루프에서 호출합니다. 이 수명에 등록한 리스너의 연결을 끊고 연결된 타이머의 예약과 반복을 취소합니다. 이미 실행 중인 콜백은 끝까지 실행합니다. 큐에 남은 메시지는 토큰을 검사할 때 건너뜁니다. 새 토큰을 발급하기 전에 다시 호출해도 추가로 바뀌는 상태는 없습니다.
 
 **Returns**
 
@@ -111,7 +111,7 @@ void invalidate() noexcept;
 두 위젯의 배치 변화를 같은 수명 토큰으로 관찰합니다. `watchPair()`는 등록을 새로 시작하고 두 번째 연결이 실패하면 첫 번째 연결까지 해제합니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 struct LayoutObserver {
     ExLife session;

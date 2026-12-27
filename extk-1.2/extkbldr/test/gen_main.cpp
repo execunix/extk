@@ -8,7 +8,7 @@
 // usage: gen_test <resource dir> <out.png>
 //
 
-#include <et.h>
+#include <extk.h>
 #include "demo.h" // generated stub, includes demo_ui.h and etbuilder.h
 
 #include <cstdio>

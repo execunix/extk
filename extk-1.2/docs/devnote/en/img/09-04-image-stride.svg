@@ -1,0 +1,61 @@
+<svg xml:lang="en" xmlns="http://www.w3.org/2000/svg" width="920" height="433" viewBox="0 0 920 433" role="img" aria-labelledby="title desc" lang="en">
+  <title id="title">Row stride and clockwise rotation</title>
+  <desc id="desc">Compare a 3 × 2 source with a 2 × 3 destination. The transfer skips the padding at the end of each row.</desc>
+  <defs>
+    <style>
+      text{font-family:"Noto Sans CJK KR","Malgun Gothic",sans-serif;fill:#12314b;font-size:15px}
+      .h{font-size:22px;font-weight:700} .b{font-size:17px;font-weight:700}
+      .label{font-size:14px;fill:#486078} .light{font-size:15px;font-weight:700;fill:white}
+      .number{font-family:"DejaVu Sans Mono",monospace;font-size:14px;font-weight:700}
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#4b677f"/></marker>
+    <pattern id="pad" patternUnits="userSpaceOnUse" width="8" height="8"><rect width="8" height="8" fill="#f1f4f8"/><path d="M0 8L8 0" stroke="#c6d2de"/></pattern>
+  </defs>
+  <rect width="920" height="433" rx="16" fill="#f6f9fc"/>
+  <text x="30" y="39" text-anchor="start" class="h">04    Rotating 90° with independent width and stride</text>
+  <text x="30" y="73" text-anchor="start" class="label">Each cell holds 4 bytes. Hatched cells are off screen.</text>
+  <text x="47" y="115" text-anchor="start" class="b">Source    3 × 2</text>
+  <text x="584" y="115" text-anchor="start" class="b">Destination    2 × 3</text>
+  <rect x="47" y="136" width="65" height="52" rx="5" fill="#186a8c" stroke="none"/>
+  <text x="79" y="168" text-anchor="middle" class="light">1</text>
+  <rect x="116" y="136" width="65" height="52" rx="5" fill="#276098" stroke="none"/>
+  <text x="148" y="168" text-anchor="middle" class="light">2</text>
+  <rect x="185" y="136" width="65" height="52" rx="5" fill="#454d92" stroke="none"/>
+  <text x="217" y="168" text-anchor="middle" class="light">3</text>
+  <rect x="254" y="136" width="65" height="52" rx="5" fill="url(#pad)" stroke="none"/>
+  <rect x="323" y="136" width="65" height="52" rx="5" fill="url(#pad)" stroke="none"/>
+  <rect x="47" y="192" width="65" height="52" rx="5" fill="#007e72" stroke="none"/>
+  <text x="79" y="224" text-anchor="middle" class="light">4</text>
+  <rect x="116" y="192" width="65" height="52" rx="5" fill="#097573" stroke="none"/>
+  <text x="148" y="224" text-anchor="middle" class="light">5</text>
+  <rect x="185" y="192" width="65" height="52" rx="5" fill="#136461" stroke="none"/>
+  <text x="217" y="224" text-anchor="middle" class="light">6</text>
+  <rect x="254" y="192" width="65" height="52" rx="5" fill="url(#pad)" stroke="none"/>
+  <rect x="323" y="192" width="65" height="52" rx="5" fill="url(#pad)" stroke="none"/>
+  <rect x="584" y="136" width="65" height="52" rx="5" fill="#007e72" stroke="none"/>
+  <text x="616" y="168" text-anchor="middle" class="light">4</text>
+  <rect x="653" y="136" width="65" height="52" rx="5" fill="#186a8c" stroke="none"/>
+  <text x="685" y="168" text-anchor="middle" class="light">1</text>
+  <rect x="722" y="136" width="65" height="52" rx="5" fill="url(#pad)" stroke="none"/>
+  <rect x="791" y="136" width="65" height="52" rx="5" fill="url(#pad)" stroke="none"/>
+  <rect x="584" y="192" width="65" height="52" rx="5" fill="#097573" stroke="none"/>
+  <text x="616" y="224" text-anchor="middle" class="light">5</text>
+  <rect x="653" y="192" width="65" height="52" rx="5" fill="#276098" stroke="none"/>
+  <text x="685" y="224" text-anchor="middle" class="light">2</text>
+  <rect x="722" y="192" width="65" height="52" rx="5" fill="url(#pad)" stroke="none"/>
+  <rect x="791" y="192" width="65" height="52" rx="5" fill="url(#pad)" stroke="none"/>
+  <rect x="584" y="248" width="65" height="52" rx="5" fill="#136461" stroke="none"/>
+  <text x="616" y="280" text-anchor="middle" class="light">6</text>
+  <rect x="653" y="248" width="65" height="52" rx="5" fill="#454d92" stroke="none"/>
+  <text x="685" y="280" text-anchor="middle" class="light">3</text>
+  <rect x="722" y="248" width="65" height="52" rx="5" fill="url(#pad)" stroke="none"/>
+  <rect x="791" y="248" width="65" height="52" rx="5" fill="url(#pad)" stroke="none"/>
+  <text x="47" y="276" text-anchor="start" class="">bpl = 20 B  ·  12 B visible</text>
+  <text x="47" y="306" text-anchor="start" class="label">Row 2 starts at bits + 20.</text>
+  <path d="M419 214H549" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="485" y="194" text-anchor="middle" class="b">rotateFrom</text>
+  <text x="485" y="247" text-anchor="middle" class="b">+90°</text>
+  <text x="584" y="326" text-anchor="start" class="">bpl = 16 B  ·  8 B visible</text>
+  <rect x="30" y="354" width="860" height="53" rx="9" fill="#dce9f4" stroke="none"/>
+  <text x="460" y="386" text-anchor="middle" class="">Source (x, y) → destination (height − 1 − y, x)  ·  The 4 at (0, 1) moves to (0, 0).</text>
+</svg>

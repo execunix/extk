@@ -2,7 +2,7 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/EtHBoxLayout.md)
 
-가로로 배치하며 최소 폭과 가중치로 각 항목의 폭을 정합니다.
+위젯을 한 줄에 가로로 배치합니다. 각 위젯의 최소 폭과 가중치에 따라 가로 공간을 나눕니다.
 
 [libextk/etlayout.h](../../../../libextk/etlayout.h) · [libextk/etlayout.cpp](../../../../libextk/etlayout.cpp)
 
@@ -17,7 +17,7 @@
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void apply(ExRect bounds) const;
 ```
@@ -32,7 +32,7 @@ void apply(ExRect bounds) const;
 
 **Description**
 
-여백과 간격을 뺀 폭에서 최소 길이를 먼저 배정한 다음, 남은 픽셀을 가중치 비율로 나눕니다. 가중치가 모두 0이면 여분을 비워 둡니다. 최소 길이의 합조차 들어가지 않으면 최소 길이에 비례해 줄입니다. 각 항목은 안쪽 영역의 높이 전체를 사용합니다. 각 위젯의 `layout()`을 호출하므로 그 콜백에서 등록 목록을 바꾸지 않습니다.
+여백과 간격을 뺀 폭에서 각 항목의 최소 폭을 먼저 배정합니다. 남은 공간은 가중치에 비례해 나누고, 가중치가 모두 0이면 비워 둡니다. 최소 폭의 합이 가용 폭을 넘으면 각 항목의 최소 폭에 비례해 줄입니다. 각 항목은 안쪽 영역의 높이 전체를 사용합니다. 각 위젯의 `layout()` 콜백에서는 등록 목록을 바꾸지 않습니다.
 
 **Returns**
 
@@ -50,10 +50,10 @@ void apply(ExRect bounds) const;
 
 ![208픽셀 안에서 Back은 80픽셀, 간격은 8픽셀, Next는 120픽셀을 차지합니다.](img/EtHBoxLayout.svg)
 
-뒤로 버튼과 다음 버튼에 각각 40픽셀을 먼저 확보하고, 남는 폭을 다음 버튼에 두 배로 배분합니다.
+뒤로 버튼과 다음 버튼에 각각 40픽셀을 먼저 배정합니다. 남은 폭은 뒤로 버튼과 다음 버튼에 1대 2의 비율로 나눠 줍니다.
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void arrangeActions(EtButton& back, EtButton& next) {
     EtHBoxLayout row;
@@ -65,6 +65,6 @@ void arrangeActions(EtButton& back, EtButton& next) {
 }
 ```
 
-`back`은 `x = 0`에서 시작해 80픽셀을 차지합니다. 8픽셀을 띄운 뒤 `next`는 `x = 88`에서 시작해 120픽셀을 차지합니다. 두 버튼의 높이는 모두 40픽셀입니다.
+`back`은 `x = 0`에서 시작하고 폭은 80픽셀입니다. 8픽셀 간격을 두고 `next`는 `x = 88`에서 시작하며 폭은 120픽셀입니다. 두 버튼의 높이는 모두 40픽셀입니다.
 
 [윈도우 크기별 PNG 저장 예제](README.md#examples) · [test.cpp](../../../../libextk/tests/test.cpp) · [페이지 처음](#ethboxlayout-api) · [API 색인](README.md)

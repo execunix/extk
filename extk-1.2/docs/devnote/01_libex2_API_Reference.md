@@ -1,23 +1,25 @@
 # libex2 실습과 API 안내
 
-[개발 노트 목록](README.md) · [코어 계층도](../refdoc/ko/api/ClassHierarchy.md#libex2) · [툴킷 계층도](../refdoc/ko/api/ClassHierarchy.md#libextk) · [함수별 레퍼런스](../refdoc/ko/api/README.md) · [한영 API 색인](../refdoc/README.md)
+[English](en/01_libex2_API_Reference.md)
 
-[libex2](../../libex2/)는 위젯 트리, `ExWindow`, 렌더링과 이벤트 루프를 제공합니다. 처음 사용한다면 메모리 캔버스에서 위젯을 활성화해보면 됩니다. 클래스 선언과 빌드 방법은 아래 표에서 찾을 수 있습니다.
+[개발 노트 목록](README.md) · [libex2 계층도](../refdoc/ko/api/ClassHierarchy.md#libex2) · [툴킷 계층도](../refdoc/ko/api/ClassHierarchy.md#libextk) · [함수별 레퍼런스](../refdoc/ko/api/README.md) · [한영 API 색인](../refdoc/README.md)
+
+[libex2](../../libex2/)는 위젯 트리, `ExWindow`, 렌더링과 이벤트 루프를 제공합니다. 첫 예제에서는 위젯을 활성화한 뒤 메모리 캔버스의 색이 바뀌는지 확인합니다. 아래 표에서 실습, 클래스 선언, 빌드 방법으로 바로 이동할 수 있습니다.
 
 | 목적 | 바로 가기 |
 | --- | --- |
-| 화면 없이 코어 동작을 확인합니다. | [코어만으로 실행하기](#1-코어만으로-실행하기) · [위젯의 생성과 파괴](#2-위젯의-생성과-파괴) · [콜백과 수명](#6-콜백과-수명) |
+| 윈도우를 열지 않고 위젯 동작을 확인합니다. | [메모리 캔버스에서 실행하기](#1-메모리-캔버스에서-실행하기) · [위젯의 생성과 파괴](#2-위젯의-생성과-파괴) · [콜백과 수명](#6-콜백과-수명) |
 | 그리기와 입력 처리를 살펴봅니다. | [좌표와 영역](#3-좌표와-영역) · [렌더링과 화면 표시](#4-렌더링과-화면-표시) · [색상과 이미지](#5-색상과-이미지) · [메시지, 타이머와 작업 스레드](#7-메시지-타이머와-작업-스레드) |
 | 공개 헤더와 선언을 찾습니다. | [API 상세 참조](#9-api-상세-참조) · [절별 목차](#목차) · [헤더 구성](#91-헤더-구성) |
-| 예제 앱을 빌드합니다. | [코어 앱](#9231-코어만-사용하는-앱) · [툴킷 앱과 PNG 저장](#9232-툴킷으로-x11-윈도우-표시와-png-저장) · [빌드와 실행](#9233-빌드와-실행) |
+| 예제 앱을 빌드합니다. | [libex2만 사용하는 앱](#9231-libex2만-사용하는-앱) · [툴킷 앱과 PNG 저장](#9232-툴킷으로-x11-윈도우-표시와-png-저장) · [빌드와 실행](#9233-빌드와-실행) |
 | 실행 중 문제를 진단합니다. | [문제를 좁히는 순서](#8-문제를-좁히는-순서) · [주의 사항](#924-주의-사항) |
 
 ---
-## 1. 코어만으로 실행하기
+## 1. 메모리 캔버스에서 실행하기
 
 초록색 영역에 포커스를 주고 활성화하면 빨간색으로 바뀝니다. 수신자를 파괴한 뒤 같은 입력을 보내면 빨간색이 유지되고 다시 그릴 영역도 생기지 않습니다. 이 동작을 메모리에서 재현하면서 **위젯 트리, 리스너 수명, 갱신 영역**이 어떻게 연결되는지 살펴보겠습니다.
 
-프로젝트 헤더는 [ex.h](../../libex2/ex.h) 하나만 포함합니다. [ExFocusScope](../../libex2/exfocus.h)로 선택 가능한 위젯에 포커스를 주고 [ExLink](../../libex2/exlink.h)로 연결 상태를 확인합니다. [회귀 테스트](../../libextk/tests/render.cpp)와 같이 화면에 윈도우를 띄우지 않고 Cairo 이미지에서 색상과 좌표를 검사합니다.
+프로젝트 헤더는 [ex2.h](../../libex2/ex2.h) 하나만 포함합니다. [ExFocusScope](../../libex2/exfocus.h)로 선택 가능한 위젯에 포커스를 주고 [ExLink](../../libex2/exlink.h)로 연결 상태를 확인합니다. [회귀 테스트](../../libextk/tests/render.cpp)와 같이 화면에 윈도우를 띄우지 않고 Cairo 이미지에서 색상과 좌표를 검사합니다.
 
 | 순서 | 조작 | 확인할 결과 |
 | --- | --- | --- |
@@ -31,7 +33,7 @@
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
  * SPDX-License-Identifier:     GPL-2.0+
  */
-#include <ex.h>
+#include <ex2.h>
 #include <cairo/cairo.h>
 #include <cassert>
 #include <cstdio>
@@ -174,7 +176,7 @@ Linux x86-64 호스트의 `extk-1.2/`에서 다음 명령을 실행해주세요.
 | 그리기 | `Drawing4ST`가 뒤에서 앞으로 `drawFunc`를 호출합니다. `ExCairo cr(target, clip)`로 콜백의 클립을 적용하면 `cr_paint()`도 그 영역 안에만 그립니다. |
 | 결과 전달 | `window.render(painted)`는 백버퍼를 갱신하고 최종 영역을 `painted`에 기록합니다. [캔버스](../../libex2/excanvas.h)의 `update`와 별개인 `ExRegion`을 넘겨주세요. 실제 표시 경로는 [flush()](../refdoc/ko/api/ExWindow.md#flush)와 앱의 `flushFunc`를 확인해주세요. |
 
-[ExRender](../refdoc/ko/api/ExRender.md)의 `render4MT()`는 `render()`로 연결되는 호환 함수입니다. 위젯 콜백은 GUI 스레드에서 실행합니다. 내용이 고정된 패널을 이동할 때는 [OwnGC](02_ExRender_OwnGC_Analysis.md)의 `copyRgn`으로 부모에 합성할 픽셀을 확인해주세요. 작업 스레드에서 다음 이미지를 만드는 경우에는 [EtSurface](../refdoc/ko/api/EtSurface.md)를 사용할 수 있습니다.
+[ExRender](../refdoc/ko/api/ExRender.md)의 `render4MT()`는 `render()`로 연결되는 호환 함수입니다. 위젯 콜백은 GUI 스레드에서 실행합니다. 내용이 고정된 패널을 이동할 때는 [OwnGC](02_ExRender_OwnGC_Analysis.md)의 `copyRgn`으로 부모에 합성할 픽셀을 확인해주세요. 작업 스레드에서 다음 이미지를 만들 때는 [EtSurface](../refdoc/ko/api/EtSurface.md)를 사용할 수 있습니다.
 
 ### 4.1. 전체 화면을 요청할 때
 
@@ -232,14 +234,14 @@ Linux x86-64 호스트의 `extk-1.2/`에서 다음 명령을 실행해주세요.
 | 콜백이 줄었는데도 느립니다. | [성능 측정 예제](03_ExRender_Performance_Guide.md)로 내용 그리기, 부모 합성, 추가 메모리와 경과 시간을 따로 측정해주세요. |
 | 종료할 때 접근 오류가 납니다. | 위젯의 파괴 순서, `Ex_FreeMemory`, 예약된 타이머와 메시지, 작업자 종료 여부를 [수명 테스트](../../libextk/tests/connection.cpp)와 비교해주세요. |
 
-버튼, 레이아웃, XML 위젯을 사용할 때는 [툴킷 계층도](../refdoc/ko/api/ClassHierarchy.md#libextk)에서 필요한 헤더를 확인해주세요. [툴킷과 빌더](#922-툴킷과-빌더-eth-etbuilderh)에서 선언을, [빌드와 실행](#9233-빌드와-실행)에서 정적 링크 순서를 확인할 수 있습니다.
+버튼, 레이아웃, XML 위젯을 사용할 때는 [툴킷 계층도](../refdoc/ko/api/ClassHierarchy.md#libextk)에서 필요한 헤더를 확인해주세요. [툴킷과 빌더](#922-툴킷과-빌더-extkh-etbuilderh)에서 선언을, [빌드와 실행](#9233-빌드와-실행)에서 정적 링크 순서를 확인할 수 있습니다.
 
 ---
 ## 9. API 상세 참조
 
 - 9.1~9.22절의 선언은 공개 헤더에서 필요한 멤버와 오버로드를 발췌한 참조용 표기입니다. 인라인 구현, 일부 필드와 플랫폼별 분기를 생략했습니다. 클래스의 실제 메모리 배치와 빌드 조건은 연결된 헤더를 확인해주세요.
-- [9.23절](#923-사용-예와-최소-앱-골격)의 두 예제는 각각 별도의 C++17 소스 파일로 빌드합니다. 코어 앱에서 `ExWindow`와 타이머의 초기화, 갱신 영역과 종료 처리를 확인하고, 툴킷 앱에서 버튼을 표시하거나 PNG로 저장합니다. 테스트할 구성과 같은 헤더, 전처리 옵션과 라이브러리를 사용해주세요.
-- [ex.h](../../libex2/ex.h)의 `EXTK2LIBNAME`과 `EXTK2LIBVER`는 각각 `"libextk2"`와 `0x20050101`입니다. 링크할 파일 이름은 [빌드 설정](../../mkcore/config.mk)과 [라이브러리 Makefile](../../libex2/Makefile)에서 확인해주세요. 소스의 SPDX 식별자는 `GPL-2.0+`입니다.
+- [9.23절](#923-사용-예와-최소-앱-골격)의 두 예제는 각각 별도의 C++17 소스 파일로 빌드합니다. `libex2` 예제에서 `ExWindow`와 타이머의 초기화, 갱신 영역과 종료 처리를 확인하고, 툴킷 앱에서 버튼을 표시하거나 PNG로 저장합니다. 테스트할 구성과 같은 헤더, 전처리 옵션과 라이브러리를 사용해주세요.
+- [ex2.h](../../libex2/ex2.h)의 `EXTK2LIBNAME`과 `EXTK2LIBVER`는 각각 `"libextk2"`와 `0x20050101`입니다. 링크할 파일 이름은 [빌드 설정](../../mkcore/config.mk)과 [라이브러리 Makefile](../../libex2/Makefile)에서 확인해주세요. 소스의 SPDX 식별자는 `GPL-2.0+`입니다.
 
 ### 목차
 
@@ -264,20 +266,20 @@ Linux x86-64 호스트의 `extk-1.2/`에서 다음 명령을 실행해주세요.
 - [9.19. 문자열/인코딩/도구](#919-문자열인코딩도구-exiconvh-extoolsh)
 - [9.20. 디버그](#920-디버그-exdebugh)
 - [9.21. 기타 (윈도우 프로시저, Win32 GDI)](#921-기타)
-- [9.22. 툴킷과 빌더](#922-툴킷과-빌더-eth-etbuilderh)
+- [9.22. 툴킷과 빌더](#922-툴킷과-빌더-extkh-etbuilderh)
 - [9.23. 사용 예와 최소 앱 골격](#923-사용-예와-최소-앱-골격)
 - [9.24. 주의 사항](#924-주의-사항)
 
 ---
 ### 9.1. 헤더 구성
 
-코어 앱은 `#include <ex.h>`와 `libex2`를 사용합니다. [ex.h](../../libex2/ex.h)는 주요 헤더를 모아 제공합니다. [extools.h](../../libex2/extools.h), [exwproc.h](../../libex2/exwproc.h)처럼 별도 인터페이스가 필요하면 그 헤더를 직접 포함해주세요.
+기본 위젯만 쓰는 앱은 `#include <ex2.h>`와 `libex2`를 사용합니다. [ex2.h](../../libex2/ex2.h)는 [extools.h](../../libex2/extools.h)를 비롯한 주요 헤더를 모아 제공합니다. [exwproc.h](../../libex2/exwproc.h)처럼 별도 인터페이스가 필요하면 그 헤더를 직접 포함해주세요.
 
-버튼과 버튼 그룹, 대화상자, 레이아웃, 리스트뷰, 텍스트 입력은 [et.h](../../libextk/et.h)로 사용합니다. 예를 들어 [EtButton](../refdoc/ko/api/EtButton.md)은 [ExWidget](../refdoc/ko/api/ExWidget.md)을 상속합니다. [EtHost](../../libextk/ethost.h)는 플랫폼별 표시와 입력을 관리합니다. XML 프로젝트와 빌더 API에는 [etbuilder.h](../../libextk/etbuilder.h)를 포함해주세요. 정적 링크 순서는 `libextk`, `libex2`, 시스템 라이브러리입니다.
+버튼과 버튼 그룹, 대화상자, 레이아웃, 리스트뷰, 텍스트 입력은 [extk.h](../../libextk/extk.h)로 사용합니다. 예를 들어 [EtButton](../refdoc/ko/api/EtButton.md)은 [ExWidget](../refdoc/ko/api/ExWidget.md)을 상속합니다. [EtHost](../../libextk/ethost.h)는 플랫폼별 표시와 입력을 관리합니다. XML 프로젝트와 빌더 API에는 [etbuilder.h](../../libextk/etbuilder.h)를 포함해주세요. 정적 링크 순서는 `libextk`, `libex2`, 시스템 라이브러리입니다.
 
 | 헤더 | 내용 |
 |---|---|
-| [`ex.h`](../../libex2/ex.h) | 코어 통합 헤더 |
+| [`ex2.h`](../../libex2/ex2.h) | `libex2` 통합 헤더 |
 | [`exconfig.h`](../../libex2/exconfig.h) | 플랫폼 설정, 정수/실수 typedef |
 | [`extypes.h`](../../libex2/extypes.h) | 전방 선언, 콜백 반환값/타입 상수, 방향·스크롤 enum, 시간 함수 |
 | [`excompat.h`](../../libex2/excompat.h) | Linux용 Win32 호환 typedef(`HWND`, `DWORD` …), `ExOsFd` |
@@ -766,7 +768,7 @@ public:
 };
 ```
 
-`ExListenerList::remove()`는 전체 등록을, `remove(type)`은 `type`의 등록을 모두 제거하고 건수를 반환합니다. 인자가 두 개인 경우에는 호출 순서에서 처음 일치하는 한 건을 제거하고 성공 여부를 반환합니다. 이전의 `remove(type)`처럼 우선순위 5인 한 건만 제거하려면 `remove(type, 5U)`를 사용해주세요.
+`ExListenerList::remove()`는 전체 등록을, `remove(type)`은 `type`의 등록을 모두 제거하고 건수를 반환합니다. 인자를 두 개 넘기면 호출 순서상 처음 일치하는 한 건을 제거하고 성공 여부를 반환합니다. 이전의 `remove(type)`처럼 우선순위 5인 한 건만 제거하려면 `remove(type, 5U)`를 사용해주세요.
 
 #### 9.6.4. 수명과 연결 (exlink.h)
 
@@ -1982,7 +1984,7 @@ LRESULT CALLBACK DefWndProc(HWND, UINT, WPARAM, LPARAM);
 `ExGdiObj`, `ExGdiBmp`, `ExGdiBrush`, `ExGdiFont`, `ExGdiPen`, `ExGdiDC`, `ExWndDC`와 `ExMemDC`가 있습니다. 핸들 연결과 분리, 객체 생성과 해제, 비트맵 복사 함수 `ExBmpBlt()`의 오버로드는 [exgdiobj.h](../../libex2/exgdiobj.h)에서 확인해주세요.
 
 ---
-### 9.22. 툴킷과 빌더 (et.h, etbuilder.h)
+### 9.22. 툴킷과 빌더 (extk.h, etbuilder.h)
 
 [libextk의 클래스 계층](../refdoc/ko/api/ClassHierarchy.md#libextk)에서 적용할 위젯을 선택해주세요. [EtButton](../refdoc/ko/api/EtButton.md)과 XML의 `<Button>`에 해당하는 `EtXmlButton`은 별도 타입입니다. 기본 C++ 버튼은 `ExWidget`을 직접 상속하고 XML 버튼은 [EtWidget](../../libextk/etwidget.h)의 속성과 이벤트를 사용합니다.
 
@@ -1995,7 +1997,7 @@ LRESULT CALLBACK DefWndProc(HWND, UINT, WPARAM, LPARAM);
 | XML 검증과 위젯 생성 | [etdoc.h](../../libextk/etdoc.h)의 `EtModel`이 문서를 검사하고 `EtDoc`이 부모 위젯 아래에 화면을 만듭니다. |
 | 프로젝트 표시와 코드 생성 | [EtProject](../../libextk/etproject.h)가 프로젝트를 읽고 [EtProjectView](../../libextk/etprojectview.h)가 화면을 구성합니다. [EtCodegen](../../libextk/etcodegen.h)으로 C++ 출력 파일을 생성합니다. |
 
-다음은 [et.h](../../libextk/et.h)에서 제공하는 버튼 API와 [ethost.h](../../libextk/ethost.h)의 호스트 API입니다.
+다음은 [extk.h](../../libextk/extk.h)에서 제공하는 버튼 API와 [ethost.h](../../libextk/ethost.h)의 호스트 API입니다.
 
 ```text
 // EtButton
@@ -2027,7 +2029,7 @@ int finish(int rc);
 
 일반 앱은 [addButton()](../refdoc/ko/api/EtButtonGroup.md#addbutton)으로 그룹에 등록합니다. 사용자 정의 그룹은 [linkGroup()](../refdoc/ko/api/EtButton.md#linkgroup)을 사용할 수 있습니다. 한 버튼에 유효한 그룹 연결이 있으면 두 번째 등록은 빈 핸들을 반환합니다.
 
-[etbuilder.h](../../libextk/etbuilder.h)는 `et.h`와 호스트, XML, 프로젝트, 코드 생성 헤더를 포함합니다. 아래는 화면 로드와 프로젝트 구성에 사용하는 선언입니다.
+[etbuilder.h](../../libextk/etbuilder.h)는 `extk.h`와 호스트, XML, 프로젝트, 코드 생성 헤더를 포함합니다. 아래는 화면 로드와 프로젝트 구성에 사용하는 선언입니다.
 
 ```text
 // EtModel
@@ -2064,7 +2066,7 @@ static bool generate(const EtModel& model, const EtCodegenOptions& opt,
 ---
 ### 9.23. 사용 예와 최소 앱 골격
 
-#### 9.23.1. 코어만 사용하는 앱
+#### 9.23.1. libex2만 사용하는 앱
 
 이 예제는 메모리 캔버스에서 세 프레임을 그린 뒤 종료합니다. 별도의 X 서버나 프레임버퍼 장치는 필요하지 않습니다. `ExTimer::initBound()`로 `ExWindow`와 타이머를 연결하고 `render(painted)`로 실제 변경 영역이 있는지 확인합니다. 처리 결과를 터미널에 출력하므로 네이티브 윈도우를 생성하거나 `ExApp::mainWnd`를 지정하지 않습니다.
 
@@ -2073,7 +2075,7 @@ static bool generate(const EtModel& model, const EtCodegenOptions& opt,
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
  * SPDX-License-Identifier:     GPL-2.0+
  */
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 struct Demo : ExWindow {
@@ -2145,7 +2147,7 @@ frame=3 painted=1
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
  * SPDX-License-Identifier:     GPL-2.0+
  */
-#include <et.h>
+#include <extk.h>
 #include <ethost.h>
 #include <cstring>
 
@@ -2206,7 +2208,7 @@ X 서버가 연결된 환경에서 같은 셸로 `"$demo/button"`을 실행하�
 
 | 구성 | 선택 방법과 출력 |
 |---|---|
-| 코어만 빌드 | `make CONF_X11=y RENDERER=cairo libex2`로 9.23.1절의 코어 앱에 필요한 라이브러리를 준비합니다. |
+| `libex2`만 빌드 | `make CONF_X11=y RENDERER=cairo libex2`로 9.23.1절의 메모리 캔버스 예제에 필요한 라이브러리를 빌드합니다. |
 | 디버그·릴리스 | 기본은 `out/dbg/`입니다. `make release`, `RELEASE_BUILD=y`, `BUILD_VARIANT=release` 또는 `VARIANT=release`를 선택하면 `out/rel/`을 사용합니다. `OUTDIR`을 지정하면 그 경로가 우선합니다. |
 | i.MX8 | 별도 셸에서 `. /opt/fslc-xwayland/3.3/environment-setup-cortexa53-crypto-fslc-linux`로 SDK를 설정한 뒤 `make CONF_SDK=MX8 CONF_X11=n RENDERER=cairo libextk`를 실행해주세요. 아키텍처 접미사는 `_a64`입니다. |
 | 앱 링크 | `LINK_LIBEX2_AR`은 대상 Makefile의 설정이나 명시한 값으로 한 가지 방식을 선택합니다. 정적 링크 앱은 `_a.bin`, 공유 링크 앱은 아키텍처 뒤에 `.bin`을 붙입니다. 라이브러리 파일명에는 앱의 `_a` 접미사를 붙이지 않습니다. |

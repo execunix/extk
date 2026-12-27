@@ -1,14 +1,16 @@
 # EXTK.API 게시 문서
 
-[API 레퍼런스](../refdoc/ko/api/README.md)와 [Embedded GUI 툴킷 소개 30편](intro/README.md)의 원고를 Markdown으로 읽을 수 있습니다. [29번 API 레퍼런스](intro/ref-api.md)와 [30번 APP 예제](intro/ref-app.md)에는 각 문서의 한국어판과 영어판 링크가 있습니다.
+[English](README.en.md)
 
-**콘솔**에서 장치와 통신하고 처리 결과를 확인하려면 [libec2](intro/libec2-01.md)와 [appcore](intro/appcore-01.md)부터 읽으면 됩니다. **사용자 경험(UX)**에 관심이 있다면 [libex2](intro/libex2-01.md)와 [appdemo](intro/appdemo-01.md)에서 버튼 입력이 화면 변화로 이어지는 과정을 따라가면 됩니다. [appdemo2](intro/appdemo2-01.md)는 [libextk](../../libextk/et.h)의 버튼, 리스트뷰와 레이아웃을 함께 사용합니다.
+[API 레퍼런스](../refdoc/ko/api/README.md)와 [Embedded GUI 툴킷 소개 30편](intro/README.md)의 원고를 Markdown으로 읽을 수 있습니다. [29번 API 레퍼런스](intro/ref-api.md)와 [30번 APP 예제](intro/ref-app.md)에는 각 문서의 한국어판과 영어판 링크를 나란히 실었습니다.
+
+**콘솔**에서 장치와 통신하고 처리 결과를 확인하려면 [libec2](intro/libec2-01.md)와 [appcore](intro/appcore-01.md)부터 읽으면 됩니다. **사용자 경험(UX)**에 관심이 있다면 [libex2](intro/libex2-01.md)와 [appdemo](intro/appdemo-01.md)에서 버튼 입력이 화면 변화로 이어지는 과정을 따라가면 됩니다. [appdemo2](intro/appdemo2-01.md)는 [libextk](../../libextk/extk.h)의 버튼, 리스트뷰와 레이아웃을 함께 사용합니다.
 
 | 주제 | 한국어 | English |
 |---|---|---|
 | API와 예제 | [API 색인](../refdoc/ko/api/README.md) · [클래스 계층도](../refdoc/ko/api/ClassHierarchy.md) | [API index](../refdoc/en/api/README.md) · [Class hierarchy](../refdoc/en/api/ClassHierarchy.md) |
 | 버튼과 그룹 | [EtButton](../refdoc/ko/api/EtButton.md) · [EtButtonGroup](../refdoc/ko/api/EtButtonGroup.md) | [EtButton](../refdoc/en/api/EtButton.md) · [EtButtonGroup](../refdoc/en/api/EtButtonGroup.md) |
-| 콘솔 통신 시험 | [appcore](../refdoc/ko/app/appcore.md) · [개발 개요](intro/appcore-01.md) | [appcore](../refdoc/en/app/appcore.md) |
+| 콘솔 통신 시험 | [appcore](../refdoc/ko/app/appcore.md) · [개발 개요](intro/appcore-01.md) | [appcore](../refdoc/en/app/appcore.md) · [Development overview](intro/en/appcore-01.md) |
 | UX 예제와 게임 | [appdemo](../refdoc/ko/app/appdemo.md) · [appdemo2](../refdoc/ko/app/appdemo2.md) · [apptetris](../refdoc/ko/app/apptetris.md) | [appdemo](../refdoc/en/app/appdemo.md) · [appdemo2](../refdoc/en/app/appdemo2.md) · [apptetris](../refdoc/en/app/apptetris.md) |
 | XML 화면 편집기 | [extkbldr](../refdoc/ko/app/extkbldr.md) | [extkbldr](../refdoc/en/app/extkbldr.md) |
 
@@ -50,7 +52,7 @@ api.execunix.net에 게시했던 함수별 레퍼런스를 [한국어](../refdoc
 
 ## Embedded GUI 툴킷 소개
 
-[게시글 전체 목록](intro/README.md)은 `libec2`, `appcore`, `libex2`, `appdemo`, `appdemo2`, 한영 레퍼런스 목록 순서입니다. 게시글 번호는 전체 30편의 게시 순서이고, 제목과 파일명에 붙인 편 번호는 연재 안에서 사용하는 번호입니다. 게시판 주소의 `wr_id`는 게시판이 글을 등록할 때 부여합니다.
+[게시글 전체 목록](intro/README.md)에서는 `libec2`, `appcore`, `libex2`, `appdemo`, `appdemo2` 순으로 소개 글을 정리하고 끝에 한영 레퍼런스 목록을 두었습니다. 게시글 번호는 30편 전체의 순서를 나타냅니다. 제목과 파일명에 붙인 편 번호는 연재마다 01부터 다시 매깁니다. 게시판 주소의 `wr_id`는 글을 등록할 때 게시판에서 부여하는 별도 번호입니다.
 
 | 게시글 번호 | 내용 |
 |---|---|
@@ -58,20 +60,26 @@ api.execunix.net에 게시했던 함수별 레퍼런스를 [한국어](../refdoc
 | 05~08 | [libec2와 appcore 개발 개요](intro/appcore-01.md), [통신 시험의 구조](intro/appcore-02.md), [UDP 클라이언트 만들기](intro/appcore-03.md), [빌드 방법](intro/appcore-04.md) |
 | 09~14 | [libex2 API 개요](intro/libex2-01.md), [위젯 콜백](intro/libex2-02.md), [GUI 이벤트 루프](intro/libex2-03.md), [렌더링](intro/libex2-04.md), [위젯 트리](intro/libex2-05.md), [빌드 안내](intro/libex2-06.md) |
 | 15~17 | [appdemo 빌드와 조작](intro/appdemo-01.md), [두 스레드의 시작과 종료](intro/appdemo-02.md), [예제 패턴과 내 앱 만들기](intro/appdemo-03.md) |
-| 18~19 | [01편 소개와 사용법](intro/appdemo2-01.md), [02편 libex2 API 사용 패턴](intro/appdemo2-02.md)과 실습 목차 |
-| 20~28 | [03편 프로그램 시작과 입력 메시지](intro/appdemo2-03.md)부터 [11편 동작 검증과 성능 분석](intro/appdemo2-11.md)까지 |
+| 18~19 | appdemo2 [01편 소개와 사용법](intro/appdemo2-01.md), [02편 libex2 API 사용 패턴](intro/appdemo2-02.md)과 실습 목차 |
+| 20~28 | appdemo2 [03편 프로그램 시작과 입력 메시지](intro/appdemo2-03.md)부터 [11편 동작 검증과 성능 분석](intro/appdemo2-11.md)까지 |
 | 29 | [[EXTK 1.2] API 레퍼런스](intro/ref-api.md) · [게시판](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=19) · [블로그](https://www.execunix.net/2026/12/extk-12-api-reference.html) |
 | 30 | [[EXTK 1.2] APP 예제](intro/ref-app.md) · [게시판](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=20) · [블로그](https://www.execunix.net/2026/12/extk-12-app-examples.html) |
 
-안내 글은 `intro/`의 Markdown 파일에서 직접 편집합니다. [intro/img/](intro/img/)에서 도식은 SVG로, 화면 캡처는 PNG로 관리합니다. 저장소 첫 화면의 README도 이 그림을 사용하므로 이름을 바꿀 때 함께 고칩니다.
+소개 글은 `extk-1.2/docs/extk.api/intro/`에서 [한국어판](intro/README.md)과 [영어판](intro/en/README.md)의 Markdown 원고를 직접 편집합니다. 영어판은 `en/` 아래에 한국어판과 같은 파일명과 게시글 번호를 사용합니다. 각 원고의 제목 아래에서 같은 글의 다른 언어판으로 이동할 수 있습니다.
+
+도식은 [intro/img/](intro/img/)와 [intro/en/img/](intro/en/img/)에서 언어별 SVG로 관리합니다. 영어판에서 공용 화면 캡처는 `../img/`의 PNG를, 영어판 전용 화면 캡처는 `img/`의 PNG를 연결합니다. 그림 이름을 바꾸면 저장소 루트의 한국어판과 영어판 README에서도 그림 링크를 고칩니다.
 
 ### 게시용 파일 만들기
 
-Linux에서 Python 3.9 이상과 `markdown-it-py` 3.x 또는 4.x, PyGObject, GdkPixbuf의 SVG 로더를 준비해주세요. Ubuntu에서는 `python3-markdown-it`, `python3-gi`, `gir1.2-gdkpixbuf-2.0`, `librsvg2-common` 패키지를 사용합니다. 한글 글꼴을 설치한 뒤 `extk-1.2/`에서 실행해주세요.
+Linux에서 Python 3.9 이상과 `markdown-it-py` 3.x 또는 4.x, PyGObject, GdkPixbuf의 SVG 로더를 준비해주세요. Ubuntu에서는 `python3-markdown-it`, `python3-gi`, `gir1.2-gdkpixbuf-2.0`, `librsvg2-common` 패키지를 사용합니다. 한글 글꼴을 설치한 뒤 `extk-1.2/`에서 만들려는 언어에 맞춰 아래 명령 중 하나를 실행해주세요.
 
 ```sh
 python3 -B docs/extk.api/intro/tools/build.py --zip
+python3 -B docs/extk.api/intro/tools/build.py --lang en --zip
+python3 -B docs/extk.api/intro/tools/build.py --lang both --zip
 ```
+
+첫 줄은 한국어판을 만듭니다. `--lang ko`를 지정해도 같습니다. 둘째 줄은 영어판을 `out/extk.api/en/`에 만듭니다. 셋째 줄은 두 언어판을 함께 만들어 각 글의 미리보기에서 언어를 전환할 수 있습니다.
 
 | `out/extk.api/` 아래 경로 | 용도 |
 |---|---|
@@ -79,10 +87,16 @@ python3 -B docs/extk.api/intro/tools/build.py --zip
 | `intro/libex2-01-제목.txt`, `intro/libex2-01.html` 등 | 게시판 제목과 본문 |
 | `intro/libex2-01/` 등 | 원본 크기 그대로 변환한 도식과 화면 캡처 PNG |
 | `app/libex2-api.html` 등 | libec2, appcore, libex2, appdemo 17편의 Blogger 본문 |
-| `libex2-appdemo.zip` | `--zip`을 지정할 때 생성하는 30편의 게시용 파일과 미리보기 묶음 |
+| `en/preview/index.html`, `en/intro/libex2-01-title.txt` 등 | 영어판 미리보기와 게시판 제목입니다. 본문과 그림도 `en/` 아래에 같은 구조로 저장합니다. |
+| `libex2-appdemo.zip` | 기본 명령으로 만든 한국어판 묶음입니다. `--lang both --zip`은 같은 경로에 한영 통합 묶음을 만듭니다. |
+| `en/libex2-appdemo.zip` | `--lang en --zip`으로 만든 영어판 묶음 |
 
-이 명령은 로컬 파일만 만듭니다. 게시할 때 제목 칸과 HTML 본문 칸에 각각 맞는 파일을 사용해주세요. 기본 그림 주소는 상대 경로입니다. PNG를 올린 뒤 본문의 그림과 원본 보기 링크를 같은 공개 주소로 바꿔주세요. 편별 폴더 구조를 유지하면 `--image-base`로 상위 디렉터리 주소를 지정해 두 링크를 함께 생성할 수 있습니다. 아래 예시의 주소를 실제 공개 주소로 바꿔 실행해주세요.
+이 명령은 로컬에 게시용 파일을 생성합니다. 게시할 때는 제목 파일과 HTML 본문 파일의 내용을 각각 제목 칸과 본문 칸에 넣어주세요. 기본 그림 주소는 상대 경로입니다. PNG를 올린 뒤 본문의 그림과 원본 보기 링크를 같은 공개 주소로 바꿔주세요. 편별 폴더 구조를 유지하면 `--image-base`로 상위 디렉터리 주소를 지정해 두 링크를 함께 생성할 수 있습니다. 아래 예시의 주소를 실제 공개 주소로 바꿔 실행해주세요.
 
 ```sh
-python3 -B docs/extk.api/intro/tools/build.py --zip --image-base https://example.org/intro
+python3 -B docs/extk.api/intro/tools/build.py --lang both --zip --image-base https://example.org/intro
 ```
+
+`--lang both`는 한국어판 그림 주소에 지정한 경로를 사용하고 영어판 그림 주소에는 `/en`을 덧붙입니다. 한 언어만 만들 때는 `--image-base`에 그 언어의 공개 주소를 직접 지정합니다. 로컬 미리보기는 두 경우 모두 묶음 안의 그림을 사용합니다.
+
+Linux의 `extk-1.2/`에서 `python3 -B docs/extk.api/intro/tools/test_build.py`를 실행하면 임시 폴더에 한영 통합 묶음과 영어판 묶음을 만들고 미리보기의 언어 전환과 상대 링크를 검사합니다.

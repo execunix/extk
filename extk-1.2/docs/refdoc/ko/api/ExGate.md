@@ -2,7 +2,7 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExGate.md)
 
-송신자의 호출을 하나뿐인 리스너에게 전달합니다. 수신자의 수명에 묶인 콜백 하나를 보관합니다.
+송신자가 `invoke()`를 호출하면 게이트는 연결된 리스너에게 이벤트를 전달합니다. 게이트는 수신자의 수명에 연결된 콜백 하나를 보관합니다.
 
 [libex2/exlink.h](../../../../libex2/exlink.h) · [libex2/exlink.cpp](../../../../libex2/exlink.cpp)
 
@@ -15,7 +15,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExGate() noexcept;
 ~ExGate() noexcept;
@@ -50,7 +50,7 @@ ExGate& operator=(const ExGate&) = delete;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 template <typename A, typename B, typename C>
 ExLink link(A* receiver, uint32 (A::*method)(B*, C*));
@@ -80,7 +80,7 @@ ExLink link(const ExWeakLife& life, const ExCallback& callback);
 
 **Returns**
 
-새 연결의 `ExLink`입니다. `receiver`, `method`, `callback`이 null이거나 토큰이 이미 만료됐으면 빈 핸들을 반환하며, 이때 이전 연결은 그대로 남습니다.
+새 연결의 `ExLink`를 반환합니다. `receiver`, `method`, `callback` 중 하나가 null이거나 토큰이 이미 만료됐으면 이전 연결을 유지하고 빈 핸들을 반환합니다.
 
 **Classification**
 
@@ -97,7 +97,7 @@ ExLink link(const ExWeakLife& life, const ExCallback& callback);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool linked() const noexcept;
 ```
@@ -129,7 +129,7 @@ bool linked() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void unlink() noexcept;
 ```
@@ -161,7 +161,7 @@ void unlink() noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool block() noexcept;
 void unblock() noexcept;
@@ -174,7 +174,7 @@ bool blocked() const noexcept;
 
 **Description**
 
-게이트가 막혀 있는 동안 `invoke()`는 아무것도 호출하지 않고 `true`를 반환합니다. 그동안 들어온 호출은 보관하지 않습니다. 연결은 그대로 남으므로 `linked()`는 계속 `true`를 반환하고, 수신자의 수명이 끝나면 연결은 여전히 해제됩니다. 막힘은 연결이 아니라 게이트의 상태이므로 `unlink()`와 새 `link()` 뒤에도 유지됩니다. 콜백이 자신의 게이트를 막아도 됩니다. 막힘은 횟수가 아닌 플래그입니다. 중첩해서 쓰려면 `block()`의 반환값을 보관했다가, 그 전에 막혀 있지 않았을 때만 `unblock()`을 호출해주세요.
+게이트가 차단된 동안 `invoke()`는 콜백을 실행하지 않고 `true`를 반환합니다. 이때 들어온 호출은 저장하지 않습니다. 차단해도 연결은 유지되므로 `linked()`는 계속 `true`를 반환합니다. 수신자의 수명이 끝나면 연결은 해제됩니다. 차단 상태는 게이트에 저장되므로 `unlink()`로 연결을 끊고 `link()`로 다시 연결해도 유지됩니다. 콜백이 자신의 게이트를 차단할 수도 있습니다. 게이트는 차단 여부만 기록하므로 중첩해서 사용할 때는 `block()`의 반환값을 저장하고, 이전에 차단되지 않았을 때만 `unblock()`을 호출해주세요.
 
 **Returns**
 
@@ -195,7 +195,7 @@ bool blocked() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool invoke(const void* source, const void* argument);
 ```
@@ -232,7 +232,7 @@ bool invoke(const void* source, const void* argument);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 template <typename S, typename C>
 class ExGateOf : public ExGate {
@@ -260,7 +260,7 @@ public:
 
 **Description**
 
-`S*`(또는 `S`의 기반 클래스)와 `C*`(`const` 여부는 무관)를 받지 않는 멤버 함수는 컴파일되지 않습니다. 함수 객체는 `life`에 묶입니다. 함수 객체가 캡처한 대상의 수명을 사용해야, 그 대상이 사라진 뒤 게이트가 함수 객체를 호출하지 않습니다. 함수 객체는 `Ex_Remove` 같은 `Ex_` 코드를 반환하거나 아무것도 반환하지 않을 수 있으며, 반환값이 없으면 `Ex_Continue`로 처리합니다. `true`가 `Ex_Remove`로 해석되므로 `bool`을 반환하는 함수 객체는 컴파일되지 않습니다. 결과는 [`EtHostKey::consumed`](EtHost.md#입력-게이트)처럼 인자의 필드로 전달합니다. 널 함수 포인터는 연결하지 않으며 현재 콜백이 유지됩니다. 실행 중인 람다가 다른 콜백을 연결해도 그 람다는 반환할 때까지 유지됩니다. 람다를 연결하면 저장 공간을 힙에 한 번 할당하며, 연결이 해제되면 게이트가 람다를 소멸시킵니다. 막기, `linked()`, `unlink()`는 [ExGate](#exgate)와 같습니다. [EtHost의 입력 게이트](EtHost.md#입력-게이트)가 이 클래스를 사용합니다.
+`S*`(또는 `S`의 기반 클래스)와 `C*`(`const` 여부는 무관)를 받지 않는 멤버 함수는 컴파일되지 않습니다. 함수 객체는 `life`에 연결됩니다. 캡처한 객체의 수명을 `life`로 지정하면 그 객체가 사라진 뒤에는 게이트가 함수 객체를 호출하지 않습니다. 함수 객체는 `Ex_Remove` 같은 `Ex_` 코드를 반환하거나 아무것도 반환하지 않을 수 있으며, 반환값이 없으면 `Ex_Continue`로 처리합니다. `true`가 `Ex_Remove`로 해석되므로 `bool`을 반환하는 함수 객체는 컴파일되지 않습니다. 결과는 [`EtHostKey::consumed`](EtHost.md#입력-게이트)처럼 인자의 필드로 전달합니다. 널 함수 포인터는 연결하지 않으며 현재 콜백이 유지됩니다. 실행 중인 람다가 다른 콜백을 연결해도 그 람다는 반환할 때까지 유지됩니다. 람다를 연결하면 저장 공간을 힙에 한 번 할당하며, 연결이 해제되면 게이트가 람다를 소멸시킵니다. 막기, `linked()`, `unlink()`는 [ExGate](#exgate)와 같습니다. [EtHost의 입력 게이트](EtHost.md#입력-게이트)가 이 클래스를 사용합니다.
 
 **Returns**
 
@@ -279,7 +279,7 @@ public:
 센서가 변경을 계기 하나에 알립니다. 계기는 `Ex_Remove`로 스스로 연결을 해제하며, 다시 연결한 뒤 계기가 소멸하면 게이트는 비게 됩니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 // 리스너가 하나인 송신자

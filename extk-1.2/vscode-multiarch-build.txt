@@ -2,12 +2,13 @@
 Open extk-1.2/ in VS Code on Linux.
 The workspace tasks use X11 (CONF_X11=y).
 Run the equivalent shell commands below from the same directory.
-The appdemo build defaults to EXGL. Select the executable ending in _exgl_a.bin
-for the default static build. The launch settings in appdemo/.vscode/ list Cairo executables.
+appdemo uses EXGL by default.
+For a static EXGL build, select the executable ending in _exgl_a.bin.
+The launch settings in appdemo/.vscode/ list Cairo executables.
 
 [ Debugging with F5 ]
 * Press F5 and select the program.
-  mkcore/deploy.sh copies it to EXTK.DEPLOY_DIR and starts gdbserver on EXTK.GDB_PORT.
+  mkcore/deploy.sh copies the program to EXTK.DEPLOY_DIR and starts gdbserver on EXTK.GDB_PORT.
 * To debug in several VS Code windows at once, open a different folder
   in each window and give each one its own EXTK.GDB_PORT in
   .vscode/settings.json.

@@ -1,0 +1,52 @@
+<svg xml:lang="en" xmlns="http://www.w3.org/2000/svg" width="920" height="490" viewBox="0 0 920 490" role="img" aria-labelledby="title desc" lang="en">
+  <title id="title">MainThread and GUI Thread responsibilities</title>
+  <desc id="desc">The common I/O and GUI loops each have timers and a receive queue. MainThread sends commands, and the GUI Thread runs one line at a time and signals completion. A stop request wakes the watch even with a full queue.</desc>
+  <defs>
+    <style>
+      text {font-family:'Noto Sans CJK KR','Malgun Gothic',sans-serif;fill:#142F47;font-size:14.4px}
+      .title {font-size:21.6px;font-weight:700}
+      .name {font-size:17px;font-weight:700}
+      .left {fill:#1559A0}
+      .right {fill:#04685D}
+      .note {fill:#435E73}
+      .tag {font-weight:700;text-anchor:middle}
+    </style>
+    <marker id="send" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#1559A0"/></marker>
+    <marker id="reply" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#04685D"/></marker>
+  </defs>
+  <rect width="920" height="490" rx="14" fill="#F6F9FC"/>
+  <text x="28" y="39" class="title">Common I/O and GUI work on separate threads</text>
+  <text x="28" y="67" class="note">Roles during ExApp::runGui() and command routing in appdemo2</text>
+  <rect x="28" y="91" width="335" height="292" rx="10" fill="white" stroke="#B9CEE6"/>
+  <rect x="557" y="91" width="335" height="292" rx="10" fill="white" stroke="#9DCFC2"/>
+  <path d="M48 164H343 M48 291H343" stroke="#D6E4F0"/>
+  <path d="M577 164H872 M577 291H872" stroke="#CCE8E1"/>
+  <g transform="translate(48 0)">
+    <text y="122" class="name left">MainThread · exWatchMain</text>
+    <text y="147" class="note">WatchApp · ExWatch::process()</text>
+    <text y="192">Console · FIFO · pipes · sockets</text>
+    <text y="217">Assemble commands and pause reads</text>
+    <text y="242">Resume on completion</text>
+    <text y="274" class="left">I/O timers · 64-slot inbox</text>
+    <text y="322">Windows　WaitForMultipleObjects</text>
+    <text y="351">Linux　　 epoll / ppoll</text>
+  </g>
+  <g transform="translate(577 0)">
+    <text y="122" class="name right">GUI Thread · exWatchDisp</text>
+    <text y="147" class="note">WatchGui · ExMainLoop() → runModal()</text>
+    <text y="192">Win32 · X11 · fb0 input and display</text>
+    <text y="217">Execute one line per cycle</text>
+    <text y="242">Widgets · modals · drawing · cleanup</text>
+    <text y="274" class="right">GUI timers · 64-slot inbox</text>
+    <text y="322">Windows　MsgWaitForMultipleObjectsEx</text>
+    <text y="351">Linux　　 epoll / ppoll</text>
+  </g>
+  <text x="460" y="177" class="tag left">Commands</text>
+  <path d="M375 192H545" stroke="#1559A0" stroke-width="2.4" marker-end="url(#send)"/>
+  <text x="460" y="228" class="tag note">post() + evWake</text>
+  <text x="460" y="268" class="tag right">Complete</text>
+  <path d="M545 283H375" stroke="#04685D" stroke-width="2.4" marker-end="url(#reply)"/>
+  <rect x="28" y="402" width="864" height="67" rx="9" fill="#E7EFF7"/>
+  <text x="48" y="430">Queue full  Retry only the command or completion notice. Never repeat an executed command.</text>
+  <text x="48" y="455">Shutdown  setHalt() wakes the watch. The main thread unlocks and waits for the GUI thread to exit.</text>
+</svg>

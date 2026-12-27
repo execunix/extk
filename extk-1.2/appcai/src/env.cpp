@@ -1,110 +1,117 @@
 /*
- * Copyright (C) 2021 C.H Park <execunix@gmail.com>
- * THIS SOURCE CODE, AND ITS USE AND DISTRIBUTION, IS SUBJECT TO THE TERMS
- * AND CONDITIONS OF THE APPLICABLE LICENSE AGREEMENT.
+ * Copyright (C) 2007 C.H Park <execunix@gmail.com>
+ * SPDX-License-Identifier:     GPL-2.0+
  */
 
-#include "framework.h"
-#include <stdio.h>
 #include "env.h"
 
-#if 1
-static const char* dflt_url[MAXCAM] = {
-    NULL,
-};
-#else
-static const char* dflt_url[MAXCAM] = {
-    "rtsp://183.96.28.98:30003/profile3/media.smp",
-    "D:/media/movie/The QueensGambit 2020/1.mkv",
-    "rtsp://183.96.28.98:30003/profile3/media.smp",
-    "D:/media/movie/The QueensGambit 2020/2.mkv",
-    "rtsp://183.96.28.98:30003/profile3/media.smp",
-    "D:/media/movie/The QueensGambit 2020/3.mkv",
-    "D:/media/movie/The QueensGambit 2020/4.mkv",
-    "D:/media/movie/The QueensGambit 2020/5.mkv",
-    "D:/media/movie/The QueensGambit 2020/6.mkv",
-    "D:/media/movie/The QueensGambit 2020/7.mkv",
-    "D:/media/movie/Lucifer/Lucifer.S01E08.Korsub.720p.H264.mp4",
-    "D:/media/movie/Lucifer/Lucifer.S01E09.Korsub.720p.H264.mp4",
-    "D:/media/movie/Lucifer/Lucifer.S01E10.Korsub.720p.H264.mp4",
-    "D:/media/movie/Lucifer/Lucifer.S01E11.Korsub.720p.H264.mp4",
-    "D:/media/movie/Lucifer/Lucifer.S01E12.Korsub.720p.H264.mp4",
-    "D:/media/movie/Lucifer/Lucifer.S01E13.Korsub.720p.H264.mp4",
-    "D:/media/movie/penthouse/PH.E16.720p.mp4",
-    "D:/media/movie/Lucifer/Lucifer.S02E07.Korsub.720p.H264.mp4",
-    "D:/media/movie/Lucifer/Lucifer.S02E08.Korsub.720p.H264.mp4",
-    "D:/media/movie/Lucifer/Lucifer.S02E09.Korsub.720p.H264.mp4",
-    "D:/media/movie/Lucifer/Lucifer.S02E10.Korsub.720p.H264.mp4",
-    "D:/media/movie/Lucifer/Lucifer.S02E11.Korsub.720p.H264.mp4",
-    "D:/media/movie/Lucifer/Lucifer.S02E12.Korsub.720p.H264.mp4",
-    "D:/media/movie/Lucifer/Lucifer.S02E13.Korsub.720p.H264.mp4",
-    "D:/media/movie/Lucifer/Lucifer.S02E14.Korsub.720p.H264.mp4",
-};
-#endif
+#include <charconv>
+#include <filesystem>
+#include <fstream>
+#include <string_view>
+#include <utility>
 
-Env env;
+namespace cai {
+namespace {
 
-int initEnv()
+std::string_view trim(std::string_view text) noexcept
 {
-    env.mv.col = 5;
-    env.mv.row = 5;
-    env.mv.fps = 50;
-
-    for (int i = 0; i < MAXCAM; i++) {
-        strcpy(env.ci[i].url, dflt_url[i] ? dflt_url[i] : "");
-    }
-
-    loadEnv();
-
-    return 0;
+    const auto first = text.find_first_not_of(" \t\r");
+    if (first == std::string_view::npos)
+        return {};
+    return text.substr(first, text.find_last_not_of(" \t\r") - first + 1);
 }
 
-static const char* caminfo = ".\\caminfo.ini";
-
-int loadEnv()
+std::string upperName(std::string_view text)
 {
-    char app[32];
-    char val[256];
+    std::string name(trim(text));
+    for (char& ch : name) {
+        if (ch >= 'a' && ch <= 'z')
+            ch -= 'a' - 'A';
+    }
+    return name;
+}
 
-    env.mv.col = GetPrivateProfileIntA("VIEW", "COL", env.mv.col, caminfo);
-    env.mv.row = GetPrivateProfileIntA("VIEW", "ROW", env.mv.row, caminfo);
-    env.mv.fps = GetPrivateProfileIntA("VIEW", "FPS", env.mv.fps, caminfo);
+bool readNumber(std::string_view text, int low, int high, int& value) noexcept
+{
+    if (text.empty())
+        return false;
+    const char* end = text.data() + text.size();
+    const auto result = std::from_chars(text.data(), end, value);
+    return result.ec == std::errc{} && result.ptr == end && value >= low && value <= high;
+}
 
-    if (env.mv.col > 5) env.mv.col = 5;
-    if (env.mv.row > 5) env.mv.row = 5;
-    if (env.mv.fps > 60) env.mv.fps = 60;
+} // namespace
 
-    for (int i = 0; i < MAXCAM; i++) {
-        snprintf(app, 32, "CAM-%d", i);
-        if (GetPrivateProfileStringA(app, "URL", nullptr, val, 256, caminfo) > 0) {
-            strcpy(env.ci[i].url, val);
-        } else {
-            //env.ci[i].url[0] = 0;
+bool loadConfig(const std::string& path, Config& config, std::string& error)
+{
+    std::ifstream input(std::filesystem::u8path(path), std::ios::binary);
+    if (!input) {
+        error = "Cannot open configuration file";
+        return false;
+    }
+
+    Config next;
+    bool inView = false;
+    int camera = -1;
+    size_t lineNumber = 0;
+    const auto invalid = [&](const char* reason) {
+        error = "Configuration line " + std::to_string(lineNumber) + ": " + reason;
+        return false;
+    };
+
+    std::string line;
+    while (std::getline(input, line)) {
+        ++lineNumber;
+        std::string_view text(line);
+        if (lineNumber == 1 && text.substr(0, 3) == "\xef\xbb\xbf")
+            text.remove_prefix(3);
+        text = trim(text);
+        if (text.empty() || text.front() == ';' || text.front() == '#')
+            continue;
+        if (text.find('\0') != std::string_view::npos)
+            return invalid("unexpected null character");
+
+        if (text.front() == '[') {
+            if (text.back() != ']')
+                return invalid("invalid section header");
+            const auto name = upperName(text.substr(1, text.size() - 2));
+            inView = name == "VIEW";
+            camera = -1;
+            if (name.compare(0, 4, "CAM-") == 0
+                && !readNumber(std::string_view(name).substr(4), 0, 24, camera))
+                return invalid("camera index must be 0 to 24");
+            continue;
+        }
+
+        const auto equals = text.find('=');
+        if (equals == std::string_view::npos)
+            return invalid("expected key=value");
+        const auto key = upperName(text.substr(0, equals));
+        auto value = trim(text.substr(equals + 1));
+        if (value.size() >= 2 && (value.front() == '"' || value.front() == '\'')
+            && value.front() == value.back())
+            value = value.substr(1, value.size() - 2);
+
+        if (inView) {
+            if (key == "COL" && !readNumber(value, 1, 5, next.columns))
+                return invalid("COL must be 1 to 5");
+            if (key == "ROW" && !readNumber(value, 1, 5, next.rows))
+                return invalid("ROW must be 1 to 5");
+            if (key == "FPS" && !readNumber(value, 1, 60, next.fps))
+                return invalid("FPS must be 1 to 60");
+        } else if (camera >= 0 && key == "URL") {
+            next.urls[camera] = value;
         }
     }
-
-    return 0;
-}
-
-int saveEnv()
-{
-    char app[32];
-    char val[256];
-
-    snprintf(val, 32, "%d", env.mv.col);
-    WritePrivateProfileStringA("VIEW", "COL", val, caminfo);
-
-    snprintf(val, 32, "%d", env.mv.row);
-    WritePrivateProfileStringA("VIEW", "ROW", val, caminfo);
-
-    snprintf(val, 32, "%d", env.mv.fps);
-    WritePrivateProfileStringA("VIEW", "FPS", val, caminfo);
-
-    for (int i = 0; i < MAXCAM; i++) {
-        snprintf(app, 32, "CAM-%d", i);
-        const char* p = *env.ci[i].url ? env.ci[i].url : nullptr;
-        WritePrivateProfileStringA(app, "URL", p, caminfo);
+    if (input.bad() || !input.eof()) {
+        error = "Cannot read configuration file";
+        return false;
     }
-    return 0;
+
+    config = std::move(next);
+    error.clear();
+    return true;
 }
 
+} // namespace cai

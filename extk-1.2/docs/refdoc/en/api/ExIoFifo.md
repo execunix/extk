@@ -2,11 +2,11 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExIoFifo.md)
 
-Connect two processes with a named FIFO: a POSIX FIFO on Linux and a named pipe on Windows.
+Connect two processes with a POSIX FIFO on Linux or a named pipe on Windows.
 
 [libex2/exstream.h](../../../../libex2/exstream.h) · [libex2/exstream.cpp](../../../../libex2/exstream.cpp)
 
-For a console app, link `libec2` and include `<excore.h>` before other EXTK headers. The example using `ExMainLoop()` below uses `<ex.h>` and `libex2`.
+For a console app, link `libec2` and include `<ec2.h>` before other EXTK headers. The example using `ExMainLoop()` below uses `<ex2.h>` and `libex2`.
 
 [`create`](#create) · [`open`](#open) · [`close`](#close) · [`path`](#path) · [Reference for derived streams](#reference-for-derived-streams)
 
@@ -21,7 +21,7 @@ Create the FIFO and open its server end.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool create(ExWatch* watch, const char* name, uint32 mode = ReadOnly);
 ```
@@ -61,7 +61,7 @@ Open the client end of a FIFO that `create()` made.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool open(ExWatch* watch, const char* name, uint32 mode = WriteOnly);
 ```
@@ -99,7 +99,7 @@ Close the stream and remove the FIFO file it created.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void close() noexcept override;
 ```
@@ -110,11 +110,11 @@ void close() noexcept override;
 
 **Description**
 
-Closes as [ExStream::close](ExStream.md#close) does. On Windows a server still waiting for its client stops waiting first. On Linux the FIFO file is removed if this stream made it with `create()`; a client end leaves the file. The destructor does the same.
+Closes the stream as [ExStream::close](ExStream.md#close) does. On Windows, a server waiting for a client stops waiting first. On Linux, the stream removes only a FIFO file it created with `create()`. Closing the client end leaves the FIFO file in place. The destructor performs the same cleanup.
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
@@ -131,7 +131,7 @@ Return the OS path for a FIFO name.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static std::string path(const char* name);
 const std::string& getPath() const noexcept;
@@ -168,7 +168,7 @@ How `ExIoFifo` uses the [hooks of ExStream](ExStream.md#derived-streams).
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 protected:
     int32 completeOpen() override;
@@ -205,7 +205,7 @@ One process creates a FIFO, opens it as a client, and reads what the client writ
 The example gives each end separate storage. Calling `link()`, calling `readAll()`, and appending to a string can allocate.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 #include <string>
 

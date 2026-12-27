@@ -2,7 +2,7 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/Global.md)
 
-메시지를 게시하고 메인 루프를 제어합니다.
+메시지를 게시하고 메인 이벤트 루프를 시작하거나 종료를 요청합니다.
 
 [libex2/exmessage.h](../../../../libex2/exmessage.h) · [libex2/exapp.h](../../../../libex2/exapp.h) · [libex2/exmessage.cpp](../../../../libex2/exmessage.cpp) · [libex2/exapp.cpp](../../../../libex2/exapp.cpp) · [libex2/exwatch.cpp](../../../../libex2/exwatch.cpp)
 
@@ -15,7 +15,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #ifdef CONF_X11
 uint32 onXeventSample(void* data, const epoll_event* ev);
 #endif
@@ -62,7 +62,7 @@ Linux X11의 단일 이벤트 리더에서 사용합니다. 윈도우 필터와 
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 constexpr uint32 Ex_PtrCancelled = 1U;
 ```
@@ -94,7 +94,7 @@ constexpr uint32 Ex_PtrCancelled = 1U;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 int32 ExMainLoop();
 ```
@@ -135,7 +135,7 @@ Windows에서 GUI 루프는 `PeekMessageW()`로 메시지를 확인하고 `Dispa
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void ExQuitMainLoop();
 ```
@@ -169,7 +169,7 @@ void ExQuitMainLoop();
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool ExPostMessage(const ExMsg& em, bool mergeMoves = false);
 
@@ -215,7 +215,7 @@ Windows의 네이티브 `WM_CHAR`에서 UTF-16 서로게이트 쌍은 윈도우�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExMsg* ExEmitMessage(const ExMsg* const em = nullptr);
 
@@ -258,7 +258,7 @@ ExMsg* ExEmitMessage(int32 message, uint32 wParam, int64 lParam = 0LL);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExMsg* ExEmitPtrMsg(int32 message, int32 pt_x, int32 pt_y);
 
@@ -301,7 +301,7 @@ Linux에서 지정한 윈도우로 보낼 메시지를 비동기로 게시합니
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 #ifdef __linux__
 bool PostMessage(HWND hwnd, int32 message, uint32 wparam = 0U, int64 lparam = 0LL);
@@ -343,7 +343,7 @@ Linux에서 큐에 넣으면 `true`입니다. `exWatchDisp`가 없거나 큐가 
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 #ifdef WIN32
 MSG* ExPeekMessage(MSG* msg = nullptr);
@@ -385,7 +385,7 @@ Windows에서는 내부 메시지의 `hwnd`, `message`, `wParam`, `lParam`, `tim
 `ExApp::initX11()`과 `exWatchDisp` 초기화 후 한 번 호출해주세요.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 #ifdef CONF_X11
 bool registerReader(ExWatch& gui)
@@ -407,7 +407,7 @@ bool registerReader(ExWatch& gui)
 작업 스레드가 진행률을 보내고 GUI 스레드가 `ExWindow`를 갱신합니다. `ProgressWindow`를 초기화하고 `showWindow()`가 성공한 뒤 GUI 스레드에서 `auto target = window.connectProgress()`를 한 번 호출합니다. 작업 스레드에는 `target`을 값으로 복사해 전달합니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 constexpr uint32 progressCommand = 1001U;
@@ -454,7 +454,7 @@ struct ProgressWindow : ExWindow {
 다른 생산자가 없고 큐가 비어 있는 테스트에서만 실행해주세요. `exWatchDisp`를 초기화하고 잠근 뒤 메인 루프에 들어가기 전에 호출합니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 #ifdef __linux__
 bool testQueueCopy() {
@@ -475,7 +475,7 @@ bool testQueueCopy() {
 메인 윈도우를 등록한 뒤 입력 장치에서 얻은 좌표를 보냅니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool postSample(int32 x, int32 y, uint32 sequence) {
     if (!ExEmitPtrMsg(WM_MOUSEMOVE, x, y, Ex_PtrModShift)) return false;

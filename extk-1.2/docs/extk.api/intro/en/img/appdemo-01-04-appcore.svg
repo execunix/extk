@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="606" viewBox="0 0 920 606" role="img" aria-labelledby="title desc" xml:lang="en">
+  <title id="title">Two ways to start appcore from appdemo</title>
+  <desc id="desc">In Right Panel, Run appcore shows self-test results from a separate process. Connect 4 opens four channels to one local server. Use the TCP tab in Setup to adjust the settings.</desc>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, Segoe UI, sans-serif">
+    <rect x="1" y="1" width="918" height="604" rx="15" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+    <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48"/>
+    <text x="82" y="51" font-size="14.4" font-weight="700" fill="#FFFFFF" text-anchor="middle">01 · 04</text>
+    <text x="144" y="52" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">Two ways to start appcore from appdemo</text>
+    <path d="M38 85L882 85" fill="none" stroke="#D2E0EC" stroke-width="1.5"/>
+    <rect x="38" y="109" width="844" height="70" rx="9" fill="#F4F8FC" stroke="#D2E0EC" stroke-width="1.5"/>
+    <rect x="58" y="125" width="138" height="38" rx="6" fill="#172E48"/>
+    <text x="127" y="150" font-size="16.8" font-weight="700" fill="#FFFFFF" text-anchor="middle">Right Panel</text>
+    <text x="218" y="139" font-size="16.8" font-weight="700" fill="#172E48" text-anchor="start">Open the right panel at the bottom.</text>
+    <text x="218" y="163" font-size="14.4" fill="#49627A" text-anchor="start">If appcore is elsewhere, set APPDEMO_APPCORE to the executable path.</text>
+    <path d="M244 179L244 198" fill="none" stroke="#49627A" stroke-width="2"/>
+    <path d="M244 207l-5 -10h10Z" fill="#49627A"/>
+    <rect x="38" y="208" width="412" height="288" rx="11" fill="#ECF3FF" stroke="#97B8E7" stroke-width="1.5"/>
+    <text x="244" y="240" font-size="19" font-weight="700" fill="#2055AB" text-anchor="middle">Run appcore</text>
+    <text x="244" y="265" font-size="14.4" fill="#172E48" text-anchor="middle">First button  ·  Self-tests</text>
+    <rect x="55" y="284" width="378" height="119" rx="8" fill="#FFFFFF" stroke="#97B8E7" stroke-width="1.5"/>
+    <path d="M676 179L676 198" fill="none" stroke="#49627A" stroke-width="2"/>
+    <path d="M676 207l-5 -10h10Z" fill="#49627A"/>
+    <rect x="470" y="208" width="412" height="288" rx="11" fill="#E4F7F1" stroke="#7ABDAA" stroke-width="1.5"/>
+    <text x="676" y="240" font-size="19" font-weight="700" fill="#00695A" text-anchor="middle">Connect 4</text>
+    <text x="676" y="265" font-size="14.4" fill="#172E48" text-anchor="middle">Second button  ·  Four channels</text>
+    <rect x="487" y="284" width="378" height="119" rx="8" fill="#FFFFFF" stroke="#7ABDAA" stroke-width="1.5"/>
+    <text x="244" y="312" font-size="16.8" font-weight="700" fill="#2055AB" text-anchor="middle">One appcore process</text>
+    <text x="244" y="340" font-size="14.4" fill="#172E48" text-anchor="middle">Write selftest to stdin and close it.</text>
+    <path d="M78 356L410 356" fill="none" stroke="#D2E0EC" stroke-width="1.5"/>
+    <text x="244" y="384" font-size="15.5" font-weight="700" fill="#2055AB" text-anchor="middle">Check 12 verdicts and SUMMARY</text>
+    <text x="676" y="312" font-size="16.8" font-weight="700" fill="#00695A" text-anchor="middle">One appcore  ·  Four TCP connections</text>
+    <text x="676" y="340" font-size="14.4" fill="#172E48" text-anchor="middle">Use Setup → TCP to configure all four channels.</text>
+    <rect x="510" y="358" width="77" height="29" rx="5" fill="#E4F7F1"/>
+    <text x="548.5" y="378" font-size="14.4" font-weight="700" fill="#00695A" text-anchor="middle">CH 01</text>
+    <rect x="595" y="358" width="77" height="29" rx="5" fill="#E4F7F1"/>
+    <text x="633.5" y="378" font-size="14.4" font-weight="700" fill="#00695A" text-anchor="middle">CH 02</text>
+    <rect x="680" y="358" width="77" height="29" rx="5" fill="#E4F7F1"/>
+    <text x="718.5" y="378" font-size="14.4" font-weight="700" fill="#00695A" text-anchor="middle">CH 03</text>
+    <rect x="765" y="358" width="77" height="29" rx="5" fill="#E4F7F1"/>
+    <text x="803.5" y="378" font-size="14.4" font-weight="700" fill="#00695A" text-anchor="middle">CH 04</text>
+    <text x="244" y="438" font-size="16.8" font-weight="700" fill="#2055AB" text-anchor="middle">Center results widget</text>
+    <text x="244" y="467" font-size="14.4" fill="#172E48" text-anchor="middle">Stop ends the test. Close dismisses the widget.</text>
+    <text x="676" y="438" font-size="16.8" font-weight="700" fill="#00695A" text-anchor="middle">Four terminals on the right</text>
+    <text x="676" y="467" font-size="14.4" fill="#172E48" text-anchor="middle">Disconnect closes all four links and stops the server.</text>
+    <rect x="38" y="519" width="844" height="65" rx="9" fill="#F2EDFD" stroke="#BDA5EB" stroke-width="1.5"/>
+    <text x="60" y="546" font-size="16.8" font-weight="700" fill="#6942A8" text-anchor="start">Title widget</text>
+    <text x="60" y="570" font-size="14.4" fill="#6942A8" text-anchor="start">Separate link</text>
+    <path d="M166 531L166 572" fill="none" stroke="#BDA5EB" stroke-width="1.5"/>
+    <text x="190" y="546" font-size="14.4" fill="#172E48" text-anchor="start">To use a running server, set APPDEMO_CORE to its address and port.</text>
+    <text x="190" y="570" font-size="14.4" fill="#49627A" text-anchor="start">The title shows TX, RX, RTT, and ERR independently of the two buttons.</text>
+  </g>
+</svg>

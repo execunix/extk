@@ -4,13 +4,13 @@
 
 ## Overview
 
-**The counter reaches 42 while recording and 41 on replay.** Activate the same button once by name and once by coordinates. Compare the original commands with the recording to find which operation accounts for the difference.
+**The counter reaches 42 during recording but stops at 41 on replay.** Activate the same button once by name and once by coordinates. Compare the original commands with the recording to identify the missing input.
 
 **Key points**
 
 - `InputRecording` receives input with a priority-1 window filter ahead of pages and dialogs and records only registered message types.
 - The `widget` command calls the activation listener directly, so the recorder skips it. The recorder captures `key f1` and `click` as key and pointer messages, respectively.
-- The player posts one event at a time with a one-shot timer, and file format errors are checked before the window opens.
+- The app checks the recording format before opening the window. During playback, a one-shot timer posts one event at a time.
 
 ## Activate a button twice and replay
 
@@ -65,7 +65,7 @@ Run this check in the same shell. `prepare()` validates the entire file before o
 
 ## Wrapping up
 
-The recorder treats `widget` and `click` differently even when both target the same button. To reach 42 on replay, make a new recording with two `click` commands. Replay it with the same window size and starting page.
+Even when both commands target the same button, the recorder skips `widget` and records `click`. To reach 42 on replay, record two `click` commands. Replay them with the same window size and starting page you used for recording.
 
 This concludes the appdemo2 commentary. The game example continues in the [apptetris commentary](apptetris-01.md). Thank you for reading to the end.
 

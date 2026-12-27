@@ -17,7 +17,7 @@ Allocate and initialize a top-level window object.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static ExWindow* create(const char* name, int32 w, int32 h);
 ```
@@ -39,11 +39,11 @@ The native window does not yet exist. For a regular window, attach and initializ
 
 **Returns**
 
-A pointer to the newly initialized window, or `nullptr` if object allocation fails.
+A pointer to the newly initialized `ExWindow`, or `nullptr` if allocation fails.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -56,7 +56,7 @@ Initialize a top-level widget at the origin with the specified size.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 uint32 init(const char* name, int32 w, int32 h);
 ```
@@ -81,7 +81,7 @@ The current implementation returns `0`.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -94,7 +94,7 @@ Create a window or show a previously registered window.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 #ifdef WIN32
 bool showWindow(DWORD dwExStyle, DWORD dwStyle,
@@ -136,7 +136,7 @@ On Windows, returns `false` if sizing, creation, handle registration, or updatin
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -149,7 +149,7 @@ Hide an existing window and keep its handle.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool hideWindow();
 ```
@@ -168,7 +168,7 @@ On Windows, returns `true` only if the window was previously visible. Returns `f
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -181,7 +181,7 @@ Update the title of an existing window using UTF-8 text.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool setTitle(const std::string& title);
 ```
@@ -210,7 +210,7 @@ On Windows, returns `true` after successfully setting the title. On X11, returns
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -223,7 +223,7 @@ Create a full-screen window or switch an existing window to full screen.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool showFullScreen(ulong type = 0UL, ...);
 ```
@@ -255,7 +255,7 @@ Returns `true` if the library processes the full-screen request. Returns `false`
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -268,7 +268,7 @@ Check whether full-screen mode has been requested for the current window.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool isFullScreen() const noexcept;
 ```
@@ -287,7 +287,7 @@ Returns `true` if the window is alive, has a handle, and has a full-screen reque
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -300,7 +300,7 @@ Get the window handle used to address messages.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 HWND getHwnd() const noexcept;
 ```
@@ -319,7 +319,7 @@ The stored `HWND` value. The handle alone cannot establish whether the object is
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -332,7 +332,7 @@ Destroy the window and its descendants.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 uint32 destroy() override;
 ```
@@ -355,7 +355,7 @@ Returns `0` for a newly destroyed window or `1` if its memory is still valid and
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -368,7 +368,7 @@ Get the widget that holds pointer capture in this window.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExWidget* getCapture() const noexcept;
 ```
@@ -387,7 +387,7 @@ The widget holding capture, or `nullptr` if none.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -400,7 +400,7 @@ Specify the widget that receives captured pointer movements within the window.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void setCapture(ExWidget* wgt) noexcept;
 ```
@@ -421,11 +421,11 @@ Independently, the Windows procedure requests native capture on a left button pr
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -438,7 +438,7 @@ Draw the damaged parts of the window into the back buffer.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 uint32 render();
 
@@ -465,7 +465,7 @@ Both overloads return `0`. Check `painted.empty()` to determine whether there wa
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -478,7 +478,7 @@ Run the display update function registered with the window.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 uint32 flush();
 ```
@@ -499,7 +499,7 @@ The current implementation returns `0`.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -512,7 +512,7 @@ Run the presentation callback for `WM_PAINT`.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 uint32 paint();
 ```
@@ -533,7 +533,7 @@ The current implementation returns `0`.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -546,7 +546,7 @@ Register a filter to receive window messages before default processing.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void addFilter(uint32 (*f)(void*, ExWindow*, ExCbInfo*), void* d,
                 const uint8 prio = 5U);
@@ -590,7 +590,7 @@ The `ExCallback&` overload returns `true` on success and `false` if the callback
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -603,7 +603,7 @@ Remove one registered window filter.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void removeFilter(const ExCallback& cb);
 ```
@@ -622,11 +622,11 @@ Removes the first matching entry and does nothing if there is no match. For dupl
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -639,7 +639,7 @@ Register a handler to receive window messages after default processing.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void addHandler(uint32 (*f)(void*, ExWindow*, ExCbInfo*), void* d,
                 const uint8 prio = 5U);
@@ -685,7 +685,7 @@ The `ExCallback&` overload returns `true` on success and `false` if the callback
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -698,7 +698,7 @@ Remove one registered window handler.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void removeHandler(const ExCallback& cb);
 ```
@@ -717,11 +717,11 @@ Removes the first matching entry and does nothing if there is no match. For dupl
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -734,7 +734,7 @@ Point to the message currently being dispatched.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExMsg* exmsg;
 ```
@@ -753,7 +753,7 @@ A message pointer, which may be `nullptr` when no message is being dispatched.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -766,7 +766,7 @@ Store the button press message in the window.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExMsg repeatMsg{None};
 ```
@@ -785,7 +785,7 @@ An `ExMsg` value owned by the window.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -798,7 +798,7 @@ Deliver repeated input from the button auto-repeat timer.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 uint32 onRepeatBut(ExTimer* timer, ExCbInfo* cbinfo);
 ```
@@ -822,7 +822,7 @@ The result of listener dispatch, or `Ex_Continue` if no listener ran.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -835,7 +835,7 @@ Move keyboard focus to a widget in the window or clear focus.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExWidget* giveFocus(ExWidget* newFocus);
 ```
@@ -862,7 +862,7 @@ A non-owning pointer to the widget that has focus when processing finishes, or `
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -875,7 +875,7 @@ Request focus one step away in the widget tree.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExWidget* moveFocus(uint32 dir);
 ```
@@ -898,7 +898,7 @@ The widget with focus after the request. If no move is possible, the previous fo
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -911,7 +911,7 @@ Get the widget recorded as the window's current focus target.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExWidget* getFocused() const noexcept;
 ```
@@ -930,7 +930,7 @@ A non-owning pointer to the currently focused widget, or `nullptr` if none.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -943,7 +943,7 @@ Widgets and display. Call from the GUI thread.
 Check whether a search field can take focus before asking the window to move focus. Render twice to an in-memory canvas and call `present` only when there is a region to display.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 bool focusSearchField(ExWindow& window, ExWidget& field) {
@@ -993,7 +993,7 @@ The first frame updates the entire window and prints `present=1` once. The secon
 Use this function in a GUI application after calling `init()`. It creates a full-screen window on the first display request. For an existing window, it checks that the handle is preserved.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool requestFullScreen(ExWindow& window) {
     const auto previous = window.getHwnd();
@@ -1009,7 +1009,7 @@ Call `requestFullScreen(window)` twice. If both requests succeed, both calls ret
 Call `showFileTitle(window)` on a window that already exists on X11 or Windows. The caption shows `한글 문서.xml`. Code that looks up the widget by name can keep using its original name.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool showFileTitle(ExWindow& window) {
     return window.setTitle(u8"한글 문서.xml");
@@ -1021,7 +1021,7 @@ bool showFileTitle(ExWindow& window) {
 Check the lifetime of a window and two siblings without opening a native window. Run outside callbacks.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool testSiblingFocus() {
     ExWindow* window = ExWindow::create("settings", 800, 480);
@@ -1043,7 +1043,7 @@ A `true` result confirms that focus reached the second widget. `collect()` delet
 Call `attach()` once before showing the window. The filter blocks mouse messages, and the handler accepts a refresh request from the application.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 constexpr int32 refreshMessage = WM_APP + 1;
 
@@ -1078,7 +1078,7 @@ After showing the window, call `ExPostMessage(ExMsg(window.getHwnd(), refreshMes
 Prepare a Cairo output context with the same logical dimensions as the initialized window canvas.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 struct ScreenOutput {
     cr_t* out;

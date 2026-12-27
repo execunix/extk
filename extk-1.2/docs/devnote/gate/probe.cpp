@@ -1,6 +1,6 @@
 // ExGate size, allocation, and call-cost probe.
 // Build and run with run.sh in this directory.
-#include <ex.h>
+#include <exlink.h>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>

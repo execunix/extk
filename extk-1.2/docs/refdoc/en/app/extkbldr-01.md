@@ -4,7 +4,7 @@
 
 ## Overview
 
-Select **적용** (Apply) in the [demo screen](../../../../extkbldr/ui/demo.xml). The tree highlights `Button btnApply`, the canvas draws eight handles, and the **콜백** (Callbacks) tab shows `applyClicked` beside `onClick`. Follow how all three views locate the same button.
+Select **적용** (Apply) on the [demo screen](../../../../extkbldr/ui/demo.xml). The tree highlights the `Button btnApply` row in blue, and eight resize handles appear on the canvas. The **콜백** (Callbacks) tab on the right shows `applyClicked` beside `onClick`. Follow how all three views locate the same button.
 
 **Key points**
 
@@ -56,7 +56,7 @@ Repeat the capture with `--select badID`. The editor prints `no widget with id` 
 
 ## Wrapping up
 
-In the PNG saved by `--snapshot`, you can compare the selected tree row, the resize handles on the canvas, and the callback name. The editor can save a PNG even if the ID is invalid, so automated checks should also inspect standard error.
+The PNG saved by `--snapshot` shows the selected tree row, resize handles on the canvas, and callback name together. An invalid ID may still produce a PNG, so check standard error in automated tests as well.
 
 The next article covers hit testing and drag placement. Thank you for reading.
 

@@ -34,6 +34,11 @@ inline uint32_t remainingMs(uint64_t deadline, uint64_t now) noexcept {
 constexpr size_t HeaderSize = 24;
 constexpr size_t MaxPayload = 4096;
 constexpr size_t MaxFrame = HeaderSize + MaxPayload;
+// Only an explicitly negotiated TCP stress session accepts larger frames.
+constexpr size_t StressMaxPayload = 65536;
+constexpr size_t StressMaxFrame = HeaderSize + StressMaxPayload;
+constexpr uint32_t StressMaxRate = 10000;
+constexpr uint32_t StressMaxWindow = 64;
 
 enum class Kind : uint8_t { Request = 1, Reply = 2 };
 
@@ -44,7 +49,7 @@ struct Header {
 };
 
 // Wire layout: 'E','X',version,kind,size,seq,session,stamp. Big endian.
-// encode() needs MaxFrame bytes. decode() only requires the fixed header.
+// encode() needs HeaderSize + h.size bytes. decode() only needs the header.
 inline void writeNumber(uint8_t* p, uint64_t value, size_t n) noexcept {
     while (n) {
         p[--n] = static_cast<uint8_t>(value);
@@ -63,8 +68,7 @@ inline uint8_t pattern(const Header& h, size_t offset) noexcept {
     return static_cast<uint8_t>(h.session + h.seq * 31U + offset * 17U + (offset >> 8));
 }
 
-inline size_t encode(uint8_t* out, const Header& h) noexcept {
-    if (!h.size || h.size > MaxPayload) return 0;
+inline void encodeHeader(uint8_t* out, const Header& h) noexcept {
     out[0] = 'E';
     out[1] = 'X';
     out[2] = 1;
@@ -73,26 +77,35 @@ inline size_t encode(uint8_t* out, const Header& h) noexcept {
     writeNumber(out + 8, h.seq, 4);
     writeNumber(out + 12, h.session, 4);
     writeNumber(out + 16, h.stamp, 8);
+}
+
+inline size_t encode(uint8_t* out, const Header& h, size_t limit = MaxPayload) noexcept {
+    if (!h.size || h.size > limit) return 0;
+    encodeHeader(out, h);
     for (size_t i = 0; i < h.size; ++i)
         out[HeaderSize + i] = pattern(h, i);
     return HeaderSize + h.size;
 }
 
-inline bool decode(const uint8_t* data, size_t length, Header& h) noexcept {
+inline bool decode(const uint8_t* data, size_t length, Header& h, size_t limit = MaxPayload) noexcept {
     if (length < HeaderSize || data[0] != 'E' || data[1] != 'X' || data[2] != 1 ||
         (data[3] != static_cast<uint8_t>(Kind::Request) && data[3] != static_cast<uint8_t>(Kind::Reply)))
         return false;
     h = {static_cast<Kind>(data[3]), static_cast<uint32_t>(readNumber(data + 4, 4)),
          static_cast<uint32_t>(readNumber(data + 8, 4)),
          static_cast<uint32_t>(readNumber(data + 12, 4)), readNumber(data + 16, 8)};
-    return h.size && h.size <= MaxPayload;
+    return h.size && h.size <= limit;
 }
 
-inline bool verify(const uint8_t* data, size_t length, const Header& h) noexcept {
-    if (!h.size || h.size > MaxPayload || length != HeaderSize + h.size) return false;
+inline bool verifyPayload(const uint8_t* data, size_t length, const Header& h, size_t limit = MaxPayload) noexcept {
+    if (!h.size || h.size > limit || length != h.size) return false;
     for (size_t i = 0; i < h.size; ++i)
-        if (data[HeaderSize + i] != pattern(h, i)) return false;
+        if (data[i] != pattern(h, i)) return false;
     return true;
+}
+
+inline bool verify(const uint8_t* data, size_t length, const Header& h, size_t limit = MaxPayload) noexcept {
+    return length >= HeaderSize && verifyPayload(data + HeaderSize, length - HeaderSize, h, limit);
 }
 
 } // namespace core

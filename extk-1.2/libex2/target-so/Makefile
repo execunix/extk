@@ -119,7 +119,7 @@ $(OBJDIR)/%.o: %.cpp $(OBJDIR)/%.d
 	@mkdir -p $(dir $@)
 	$(CXX) $(DEPFLAGS) $(CXXFLAGS) -c $< -o $@
 
-$(TARGET): $(COBJS) $(CXXOBJS) ../ex.h Makefile
+$(TARGET): $(COBJS) $(CXXOBJS) ../ex2.h Makefile
 	$(CXX) $(filter %.o,$^) $(SDFLAGS) -o $@
 
 strip: all

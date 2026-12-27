@@ -1,11 +1,13 @@
 # [appdemo2-04] 위젯 트리와 레이아웃
 
+[English](en/appdemo2-04.md)
+
 [전체 목록](README.md) · 게시글 21 · [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=11)
 
 ## 개요
 
 왼쪽 메뉴의 첫 행을 `enum`으로 확인하면 위치가 `(8, 8)`로 나옵니다.
-그런데 윈도우 좌표 `(8, 8)`에 포인터를 놓으면 첫 메뉴 행 위에 있는 제목 표시줄을 가리킵니다.
+그런데 윈도우 좌표 `(8, 8)`에 포인터를 놓으면 첫 메뉴 행 위에 있는 제목 바를 가리킵니다.
 첫 행의 위치는 **메뉴 안에서** 잰 값이고, 포인터 좌표는 **윈도우 안에서** 잰 값이기 때문입니다.
 
 800×480 화면에서 위젯을 소유하는 객체와 배치를 정하는 콜백을 찾고, 위젯이 그려지는 윈도우 좌표를 계산해보겠습니다.
@@ -130,7 +132,7 @@ if (!tryAddListenerCopy(gWatchGui.cbpool,
 
 [좌표 계산](../../../libex2/exwidget.cpp) · [부모 영역과 교차](../../../libex2/exwidget.cpp) · [불투명 영역 제외](../../../libex2/exwidget.cpp) · [입력 범위 판정](../../../libex2/exwidget.h) · [포인터 비교 사례](../../../appdemo2/src/view/wgtpages.cpp)
 
-**배치 콜백 안에서는 새로 받은 `area`로 자식 위치를 계산해주세요.** `calcRect()`는 저장된 원점을 사용합니다.
+**배치 콜백 안에서는 새로 받은 `area`를 기준으로 자식 위젯의 위치를 계산해주세요.** `calcRect()`는 저장된 원점을 사용합니다.
 부모를 옮긴 직후 다음 컬링이 실행되기 전까지는 이전 원점이 남아 있을 수 있습니다.
 그리기 콜백에서 윈도우 기준 위치를 구할 때는 `calcRect()`가 적합합니다.
 
@@ -145,7 +147,7 @@ if (!tryAddListenerCopy(gWatchGui.cbpool,
 1. `ExWindow::init()`이 [윈도우의 초기 크기](../../../libex2/exwindow.cpp)를 `area`에 저장합니다.
 2. [일회성 필터](../../../appdemo2/src/view/wndmain.cpp)가 `WM_CREATE`에서 `self->area.w`와 `self->area.h`를 읽고 `window->layout(ar)`를 호출합니다. 반환값 `Ex_Break | Ex_Remove`는 현재 메시지 처리를 끝내고 이 필터를 제거합니다.
 3. [ExWidget::layout()](../../../libex2/exwidget.cpp)이 새 `area`를 저장한 뒤 `Ex_CbLayout` 리스너를 `Ex_LayoutInit` 상태로 호출합니다. 윈도우에서 메뉴로, 메뉴에서 각 행으로 배치 요청이 이어집니다.
-4. 컨테이너는 자식 배치를 마치면 `cbinfo->subtype = Ex_LayoutDone`으로 표시합니다. 현재 `layout()` 구현은 이 값을 검사하지 않고 리스너 호출 후 `Ex_Exposed`를 설정합니다. 가시 트리에서는 [setRebuildFlag()](../../../libex2/exwidget.cpp)가 캔버스를 가진 조상에 재계산을 요청합니다.
+4. 컨테이너는 자식 위젯을 모두 배치하면 `cbinfo->subtype = Ex_LayoutDone`으로 표시합니다. 현재 `layout()`은 이 값을 검사하지 않고 리스너를 호출한 뒤 `Ex_Exposed`를 설정합니다. 가시 트리에서는 [setRebuildFlag()](../../../libex2/exwidget.cpp)가 캔버스를 가진 조상에 재계산을 요청합니다.
 5. [다음 렌더의 컬링 단계](../../../libex2/exrender.cpp)에서 이동 전후 영역을 모으고 새 원점과 가시 영역을 계산합니다.
 
 [메인 윈도우](../../../appdemo2/src/view/wndmain.cpp)는 `EtStackLayout`을 사용해 숨겨진 페이지까지 같은 사각형으로 배치합니다.
@@ -241,7 +243,7 @@ EOF
 
 ## 마치며
 
-레이아웃 콜백은 자식 위젯을 부모 기준 좌표로 배치합니다. 윈도우 크기가 바뀌어도 각 부모는 자기 안에 있는 자식의 배치만 다시 계산하면 됩니다.
+레이아웃 콜백은 자식 위젯을 부모 기준 좌표로 배치합니다. 윈도우 크기가 바뀌어도 각 부모는 직계 자식의 배치만 다시 계산하면 됩니다.
 fb0처럼 시작할 때 물리 해상도와 회전에 맞춰 윈도우 크기가 정해지는 보드에서도 같은 배치 코드를 그대로 쓸 수 있습니다.
 다음 글에서는 위젯이 입력 이벤트와 포커스를 처리하는 방법을 살펴봅니다.
 읽어 주셔서 감사합니다.

@@ -6,7 +6,7 @@
 #ifndef __lcdout_h__
 #define __lcdout_h__
 
-#include <ex.h>
+#include <ex2.h>
 
 namespace demo2 {
 

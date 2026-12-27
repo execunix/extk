@@ -2,7 +2,7 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/EtLayout.md)
 
-레이아웃이 공유하는 여백, 간격과 위젯 목록을 관리합니다.
+여러 레이아웃에서 공통으로 사용하는 여백과 간격을 설정하고 배치할 위젯을 등록합니다.
 
 [libextk/etlayout.h](../../../../libextk/etlayout.h) · [libextk/etlayout.cpp](../../../../libextk/etlayout.cpp)
 
@@ -15,7 +15,7 @@
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void setMargin(int32 value) noexcept;
 ```
@@ -51,7 +51,7 @@ void setMargin(int32 value) noexcept;
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void setSpacing(int32 value) noexcept;
 ```
@@ -87,7 +87,7 @@ void setSpacing(int32 value) noexcept;
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void addWidget(ExWidget* widget, int32 stretch = 1, int32 minimum = 0);
 ```
@@ -104,7 +104,7 @@ void addWidget(ExWidget* widget, int32 stretch = 1, int32 minimum = 0);
 
 **Description**
 
-위젯 포인터만 저장하므로 배치 객체를 사용하는 동안 위젯이 살아 있어야 합니다. 부모를 연결하거나 즉시 배치하지 않습니다. 가중치와 최소 길이는 음수일 때 0으로 보정합니다. 격자와 스택은 이 두 값을 사용하지 않습니다.
+레이아웃은 위젯 포인터만 저장합니다. 레이아웃을 사용하는 동안 위젯의 수명을 유지해주세요. 위젯을 등록해도 부모에 연결하거나 즉시 배치하지 않습니다. 가중치나 최소 길이가 음수이면 0으로 보정합니다. 격자와 스택은 두 값을 모두 무시합니다.
 
 **Returns**
 
@@ -125,7 +125,7 @@ void addWidget(ExWidget* widget, int32 stretch = 1, int32 minimum = 0);
 설정 행의 제목은 64픽셀로 유지하고 값 표시 영역에 남는 폭을 모두 줍니다. 두 최소 폭을 확보할 수 없으면 제목과 값이 함께 줄어듭니다.
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 // 부모의 Ex_CbLayout에서 호출합니다. 좌우 여백 8, 간격 6을 뺀 폭을 씁니다.
 void arrangeRow(ExWidget& label, ExWidget& value, int32 width) {

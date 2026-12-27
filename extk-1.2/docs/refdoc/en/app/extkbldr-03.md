@@ -4,7 +4,7 @@
 
 ## Overview
 
-Change the Apply button’s caption and then try an ID already used on the screen. The caption remains visible and the duplicate ID is rejected. See which value a single undo restores.
+Change the caption of **적용** (Apply), then enter an ID already in use on the same screen. The new caption remains visible and the editor rejects the duplicate ID. Check which value a single undo restores.
 
 **Key points**
 
@@ -58,7 +58,7 @@ This [duplicate ID fixture](../../../../extkbldr/test/bad/duplicate_id.xml) fail
 
 ## Wrapping up
 
-After the editor rejects a duplicate ID, `Ctrl+Z` restores the previous button caption. If the file changes on disk, use `Ctrl+Shift+S` to save under a different name and keep both versions.
+If the editor rejects a duplicate ID, pressing `Ctrl+Z` restores the button caption you just changed. If the editor detects an external change when you save, use `Ctrl+Shift+S` to save under a different name and keep both versions.
 
 The next article covers text editing and Korean search. Thank you for reading.
 

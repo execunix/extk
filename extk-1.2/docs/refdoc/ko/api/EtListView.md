@@ -2,7 +2,7 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/EtListView.md)
 
-화면에 보이는 행을 재사용하며 선택과 스크롤을 처리합니다.
+리스트뷰에서 행 선택과 스크롤을 처리합니다. 스크롤할 때 화면에 보이는 행의 위젯을 재사용합니다.
 
 [libextk/etlistview.h](../../../../libextk/etlistview.h) · [libextk/etlistview.cpp](../../../../libextk/etlistview.cpp)
 
@@ -19,7 +19,7 @@ Cairo 기본 스킨은 화면에 표시하는 행 수만큼 글리프 배치를 
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 static constexpr uint32 CbSelect = Ex_CbUser + 0x21U;
 ```
@@ -51,7 +51,7 @@ static constexpr uint32 CbSelect = Ex_CbUser + 0x21U;
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void init(ExWidget* parent, const char* name = "EtListView", int32 visibleRows = 7);
 ```
@@ -78,7 +78,7 @@ XML의 `<ListView>`는 `EtXmlListView`로 생성됩니다. 이 클래스가 항�
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -91,7 +91,7 @@ XML의 `<ListView>`는 `EtXmlListView`로 생성됩니다. 이 클래스가 항�
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void setModel(const EtListModel* model);
 ```
@@ -114,7 +114,7 @@ void setModel(const EtListModel* model);
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -127,7 +127,7 @@ void setModel(const EtListModel* model);
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void setItems(const char* const* items, int32 count);
 ```
@@ -151,7 +151,7 @@ void setItems(const char* const* items, int32 count);
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -164,7 +164,7 @@ void setItems(const char* const* items, int32 count);
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void refresh();
 ```
@@ -183,7 +183,7 @@ void refresh();
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -196,7 +196,7 @@ void refresh();
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 int32 getCount() const noexcept;
 ```
@@ -215,7 +215,7 @@ int32 getCount() const noexcept;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -228,7 +228,7 @@ int32 getCount() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 const char* getItemText(int32 index) const;
 ```
@@ -251,7 +251,7 @@ const char* getItemText(int32 index) const;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -264,7 +264,7 @@ const char* getItemText(int32 index) const;
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 int32 maxOffset() const noexcept;
 ```
@@ -283,7 +283,7 @@ int32 maxOffset() const noexcept;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -296,7 +296,7 @@ int32 maxOffset() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 int32 getOffset() const noexcept;
 ```
@@ -315,7 +315,7 @@ int32 getOffset() const noexcept;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -328,7 +328,7 @@ int32 getOffset() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void setOffset(int32 off);
 ```
@@ -351,7 +351,7 @@ void setOffset(int32 off);
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -364,7 +364,7 @@ void setOffset(int32 off);
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void scrollBy(int32 delta);
 ```
@@ -387,7 +387,7 @@ void scrollBy(int32 delta);
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -400,7 +400,7 @@ void scrollBy(int32 delta);
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 int32 getSelect() const noexcept;
 ```
@@ -419,7 +419,7 @@ int32 getSelect() const noexcept;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -432,7 +432,7 @@ int32 getSelect() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void setSelect(int32 index);
 ```
@@ -455,7 +455,7 @@ void setSelect(int32 index);
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -468,7 +468,7 @@ void setSelect(int32 index);
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void moveSelect(int32 delta);
 ```
@@ -491,7 +491,7 @@ void moveSelect(int32 delta);
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -504,7 +504,7 @@ void moveSelect(int32 delta);
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 uint32 onKeyDown(uint32 key);
 ```
@@ -527,7 +527,7 @@ uint32 onKeyDown(uint32 key);
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -540,7 +540,7 @@ uint32 onKeyDown(uint32 key);
 도시 5개를 행 위젯 3개로 표시합니다. `setup()`이 처음 선택한 도시를 출력합니다. 리스트뷰가 활성화된 동안 `ExWindow`의 키 처리기에서 `onKeyDown()`으로 탐색 키를 전달합니다.
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 #include <cassert>
 #include <cstdio>
 #include <iterator>

@@ -2,7 +2,7 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/EtDialog.md)
 
-하나의 `ExWindow` 위에 대화상자를 열고 승인 또는 거절 결과를 돌려줍니다.
+`ExWindow` 안에 대화상자를 표시하고 사용자가 승인했는지 거절했는지 알립니다.
 
 [libextk/etdialog.h](../../../../libextk/etdialog.h) · [libextk/etdialog.cpp](../../../../libextk/etdialog.cpp)
 
@@ -17,7 +17,7 @@
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 using Completion = std::function<void(bool)>;
 ```
@@ -32,7 +32,7 @@ using Completion = std::function<void(bool)>;
 
 **Description**
 
-`open()`이 성공하면 세션 종료 시 포커스 복원을 시도한 뒤 호출합니다. 콜백이 필요 없으면 빈 함수 객체를 넘깁니다. 참조로 캡처하는 객체의 수명은 직접 보장하거나 만료 여부를 확인합니다.
+`open()`이 성공하면 대화상자는 세션이 끝날 때 포커스 복원을 시도한 뒤 이 함수를 호출합니다. 콜백이 필요 없으면 빈 함수 객체를 넘깁니다. 참조로 캡처하는 객체의 수명은 직접 보장하거나 만료 여부를 확인합니다.
 
 **Returns**
 
@@ -53,7 +53,7 @@ using Completion = std::function<void(bool)>;
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void initDialog(ExWidget* parent, const char* name);
 ```
@@ -79,7 +79,7 @@ XML의 `<Dialog>`는 자식 위젯을 담는 `EtXmlDialog`로 생성됩니다. `
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -92,7 +92,7 @@ XML의 `<Dialog>`는 자식 위젯을 담는 `EtXmlDialog`로 생성됩니다. `
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 static EtDialog* createBackdrop(ExWidget* parent, uint32 argb = 0x99000000U);
 ```
@@ -121,7 +121,7 @@ static EtDialog* createBackdrop(ExWidget* parent, uint32 argb = 0x99000000U);
 
 **Classification**
 
-정적 멤버 함수. 위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+정적 멤버 함수. 위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -134,7 +134,7 @@ static EtDialog* createBackdrop(ExWidget* parent, uint32 argb = 0x99000000U);
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void setVisible(bool show) override;
 ```
@@ -157,7 +157,7 @@ void setVisible(bool show) override;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -170,7 +170,7 @@ void setVisible(bool show) override;
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 static constexpr size_t AsyncCapacity = 8U;
 bool open(ExWidget* initialFocus = nullptr, Completion completed = {});
@@ -197,11 +197,11 @@ Windows에서는 [`filter()`](ExMsgFifo.md#filter)로 남은 마우스 메시지
 
 **Returns**
 
-대화상자를 열면 `true`를 반환합니다. 빈 슬롯이 없거나 대화상자가 이미 표시되었거나 열려 있으면 `false`를 반환합니다. 대화상자나 `ExWindow`, 부모를 사용할 수 없거나 배치 또는 메시지 필터링 후 재검사에 실패한 경우에도 `false`입니다. 실패한 요청의 완료 함수는 호출하지 않습니다.
+대화상자를 열면 `true`를 반환합니다. 빈 슬롯이 없거나 대화상자가 이미 표시 중이거나 열려 있으면 `false`를 반환합니다. 대화상자, `ExWindow`, 부모 중 하나라도 사용할 수 없거나 배치 또는 메시지 필터링 후 재검사에 실패해도 `false`를 반환합니다. 실패한 요청의 완료 함수는 호출하지 않습니다.
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -214,7 +214,7 @@ GUI 스레드에서 중첩 이벤트 루프를 실행하고 대화상자의 승�
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 bool exec(ExWatch& watch, ExWidget* initialFocus = nullptr);
 ```
@@ -240,7 +240,7 @@ bool exec(ExWatch& watch, ExWidget* initialFocus = nullptr);
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -253,7 +253,7 @@ bool exec(ExWatch& watch, ExWidget* initialFocus = nullptr);
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void accept();
 ```
@@ -272,7 +272,7 @@ void accept();
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -285,7 +285,7 @@ void accept();
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void reject();
 ```
@@ -304,7 +304,7 @@ void reject();
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -317,7 +317,7 @@ void reject();
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 bool isActive() const;
 ```
@@ -332,11 +332,11 @@ bool isActive() const;
 
 **Returns**
 
-이 `ExWindow`의 최상위 모달 대화상자가 자신이고 종료 요청을 받지 않았으면 `true`입니다. `ExWindow`에서 분리되었거나 취소되었거나 다른 대화상자가 그 위에 열려 있으면 `false`입니다.
+이 대화상자가 `ExWindow`의 최상위 모달 대화상자이고 종료 요청을 받지 않았으면 `true`를 반환합니다. `ExWindow`에서 분리됐거나 취소됐거나 다른 대화상자가 그 위에 열려 있으면 `false`를 반환합니다.
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -349,7 +349,7 @@ bool isActive() const;
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 static EtDialog* active(const ExWindow& window);
 ```
@@ -372,7 +372,7 @@ static EtDialog* active(const ExWindow& window);
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -385,7 +385,7 @@ Enter 키의 기본 동작을 처리할 위젯을 지정합니다.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void setDefaultButton(ExWidget* widget);
 ```
@@ -408,7 +408,7 @@ Enter 키를 누르면 현재 포커스를 받은 위젯에 먼저 활성화를 
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -421,7 +421,7 @@ Esc 키의 취소 동작을 처리할 위젯을 지정합니다.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void setCancelButton(ExWidget* widget);
 ```
@@ -444,7 +444,7 @@ Esc 키를 누르면 지정한 위젯의 수명과 선택 가능 여부를 확�
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -457,7 +457,7 @@ Esc 키를 누르면 지정한 위젯의 수명과 선택 가능 여부를 확�
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 virtual uint32 onKeyDown(ExMsg& message, bool shift);
 ```
@@ -481,7 +481,7 @@ virtual uint32 onKeyDown(ExMsg& message, bool shift);
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -494,7 +494,7 @@ virtual uint32 onKeyDown(ExMsg& message, bool shift);
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 virtual uint32 onChar(uint32);
 ```
@@ -517,7 +517,7 @@ virtual uint32 onChar(uint32);
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -530,7 +530,7 @@ virtual uint32 onChar(uint32);
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 virtual bool onWheel(const ExMsg&);
 ```
@@ -553,7 +553,7 @@ virtual bool onWheel(const ExMsg&);
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -562,7 +562,7 @@ virtual bool onWheel(const ExMsg&);
 ## Examples
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 bool showChoice(EtDialog& dialog, bool& result) {
     return dialog.openInline(nullptr, [&result](bool accepted) {
@@ -578,7 +578,7 @@ bool showChoice(EtDialog& dialog, bool& result) {
 저장 여부를 동기식 `ask(watch)` 또는 비동기식 `askLater()`로 묻습니다. 윈도우를 표시한 뒤 둘 중 하나를 호출합니다. `reportChoice()`는 열기 실패와 사용자의 취소를 따로 처리합니다.
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 #include <cstdio>
 
 // ExWindow 파생 클래스의 멤버로 두고, 그 객체를 초기화한 뒤 setup()을 한 번 호출합니다.

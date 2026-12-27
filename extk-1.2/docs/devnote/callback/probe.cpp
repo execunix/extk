@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     GPL-2.0+
  */
 
-#include <ex.h>
+#include <exwidget.h>
 #include <algorithm>
 #include <array>
 #include <cassert>

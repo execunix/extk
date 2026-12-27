@@ -6,7 +6,7 @@
 #ifndef __etcore_h__
 #define __etcore_h__
 
-#include <ex.h>
+#include <ex2.h>
 
 #include <map>
 #include <memory>

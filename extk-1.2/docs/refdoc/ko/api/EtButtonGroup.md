@@ -15,7 +15,7 @@
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 std::function<void(int32 id, bool checked)> changed;
 ```
@@ -52,7 +52,7 @@ std::function<void(int32 id, bool checked)> changed;
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 bool addButton(EtButton* button, int32 id);
 ```
@@ -72,11 +72,11 @@ bool addButton(EtButton* button, int32 id);
 
 **Returns**
 
-등록하면 `true`를 반환합니다. 버튼이 `nullptr`이거나 파괴됐거나 이미 그룹에 속한 경우, ID가 음수이거나 그룹 내에서 중복되는 경우에는 `false`를 반환합니다.
+버튼을 등록하면 `true`를 반환합니다. 버튼이 `nullptr`이거나 파괴됐거나 이미 그룹에 속해 있으면 `false`를 반환합니다. ID가 음수이거나 같은 그룹에서 이미 쓰는 ID여도 `false`를 반환합니다.
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -89,7 +89,7 @@ bool addButton(EtButton* button, int32 id);
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void setExclusive(bool enabled);
 ```
@@ -112,7 +112,7 @@ void setExclusive(bool enabled);
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -125,7 +125,7 @@ void setExclusive(bool enabled);
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 bool setCheckedId(int32 id, bool checked = true);
 ```
@@ -149,7 +149,7 @@ bool setCheckedId(int32 id, bool checked = true);
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -162,7 +162,7 @@ bool setCheckedId(int32 id, bool checked = true);
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 int32 checkedId() const noexcept;
 ```
@@ -181,7 +181,7 @@ int32 checkedId() const noexcept;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -194,7 +194,7 @@ int32 checkedId() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 bool isChecked(int32 id) const noexcept;
 ```
@@ -217,7 +217,7 @@ bool isChecked(int32 id) const noexcept;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -230,7 +230,7 @@ bool isChecked(int32 id) const noexcept;
 온도 단위 선택기를 만듭니다. 두 버튼은 다른 그룹에 속하지 않고 둘 다 선택이 해제된 상태에서 시작합니다.
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 #include <cstdio>
 
 // 초기화한 두 버튼과 빈 그룹을 넘깁니다. 그룹은 선택 기능이 필요한 동안 유지합니다.

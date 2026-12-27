@@ -1,18 +1,20 @@
 # [libec2-01] libec2 시작하기와 기본 API
 
+[English](en/libec2-01.md)
+
 [전체 목록](README.md) · 게시글 01 · [다음 글](libec2-02.md)
 
 ## 개요
 
 **libec2**는 Linux와 Windows에서 콘솔 앱을 만드는 정적 라이브러리입니다. 장치에서 데이터를 읽고 정해진 시간 안에 응답했는지 확인하거나, 시험 결과를 한 줄씩 출력하는 프로그램에 사용할 수 있습니다. 화면 장치가 없는 환경에서도 동작합니다.
 
-이 글에서는 100 ms마다 콘솔에 `tick 1`부터 `tick 3`까지 출력하고 끝나는 프로그램을 만듭니다. 이때 사용하는 콜백, 이벤트 루프와 타이머는 [libex2](libex2-01.md)에서 위젯의 동작을 구현할 때도 같은 방식으로 사용합니다.
+이 글에서는 100ms마다 콘솔에 `tick 1`부터 `tick 3`까지 출력하고 끝나는 프로그램을 만듭니다. 이때 사용하는 콜백, 이벤트 루프와 타이머는 [libex2](libex2-01.md)에서 위젯의 동작을 구현할 때도 같은 방식으로 사용합니다.
 
 **핵심 요약**
 
-- `excore.h` 하나로 코어의 공개 API를 모두 쓸 수 있습니다. X11, Cairo와 글꼴 라이브러리는 필요하지 않습니다.
+- `ec2.h` 하나로 코어의 공개 API를 모두 쓸 수 있습니다. X11, Cairo와 글꼴 라이브러리는 필요하지 않습니다.
 - `ExInitProcess()`로 등록한 Main Watch를 `init(n, 0)`으로 준비하면 새 스레드를 만들지 않고 현재 스레드에서 루프를 실행합니다.
-- `ExMsg`, 위젯, 윈도우와 모달 루프는 코어에 없습니다. 다른 워치에는 `post()`나 `ExEvent`로 일을 알립니다.
+- `ExMsg`, 위젯, 윈도우와 모달 루프는 콘솔용 `libec2`에 없습니다. 다른 워치에는 `post()`나 `ExEvent`로 일을 알립니다.
 
 **목차**
 
@@ -24,7 +26,7 @@
 
 ## 1. 코어에 들어 있는 기능
 
-[appcore](appcore-01.md)는 통신 시험 결과를 콘솔에 출력합니다. [appdemo](appcore-04.md#6-appdemo에서-왕복-시간-확인하기)를 appcore 서버에 연결하면 송수신 건수와 왕복 시간을 제목 위젯에서도 볼 수 있습니다. 두 앱 모두 소켓으로 통신하며, 입력에 따라 위젯과 화면을 갱신하는 사용자 경험(UX)은 `libex2`로 구현합니다.
+[appcore](appcore-01.md)는 통신 시험 결과를 콘솔에 출력합니다. [appdemo](appcore-04.md#6-appdemo에서-왕복-시간-확인하기)를 appcore 서버에 연결하면 송수신 건수와 왕복 시간을 제목 위젯에서도 볼 수 있습니다. 두 앱 모두 소켓으로 통신합니다. `appdemo`는 `libex2`로 입력을 처리하고 위젯을 다시 그립니다.
 
 ![공통 소스에서 콘솔용 libec2와 UX용 libex2를 별도로 빌드합니다. appcore는 시험 결과를 출력하고 appdemo는 서버와 통신하며 제목 위젯을 갱신합니다.](img/libec2-01-01-console-ux.svg)
 
@@ -48,10 +50,10 @@
 
 ## 2. 첫 프로그램 빌드하고 실행하기
 
-다음 프로그램은 100ms마다 한 줄을 출력하고 세 번째에 끝납니다.
+다음 프로그램은 100ms 간격으로 세 줄을 출력한 뒤 종료합니다.
 
 ```cpp
-#include <excore.h>
+#include <ec2.h>
 #include <cstdio>
 
 static ExWatch gMain("Main");
@@ -95,7 +97,7 @@ tick 2
 tick 3
 ```
 
-[excore.h](../../../libex2/excore.h)는 `EX_CORE_ONLY`가 정의되어 있지 않으면 직접 정의합니다. 여러 소스로 나눈 프로그램에서는 예제처럼 `-DEX_CORE_ONLY`를 모든 파일에 지정해주세요. 그러면 GUI 앱과 함께 쓰는 소스에서 `#include <ex.h>`를 그대로 둘 수 있습니다. 실행 파일 하나에 `libex2`와 `libec2`를 함께 링크하지는 않습니다.
+[ec2.h](../../../libex2/ec2.h)를 첫 EXTK 헤더로 포함하면 `EX_CORE_ONLY`가 자동으로 정의됩니다. 코어 프로그램이 여러 소스 파일로 나뉘어 있다면 예제처럼 모든 파일을 `-DEX_CORE_ONLY`로 컴파일해주세요. 그러면 GUI 앱과 공유하는 소스에서 `#include <ex2.h>`를 사용해도 코어 API만 포함됩니다. 실행 파일 하나에는 `libex2`와 `libec2` 중 하나만 링크해주세요.
 
 ## 3. 프로세스의 시작과 종료
 
@@ -136,7 +138,7 @@ ExFiniProcess()                  // 프로세스 등록 해제
 RTTI를 끈 환경에서도 타입을 확인할 수 있도록 [ExObject](../../../libex2/exobject.h)에서 자체 타입 정보를 제공합니다. `ExWatch`와 `ExThread`도 이 타입 정보를 사용합니다.
 
 ```cpp
-#include <excore.h>
+#include <ec2.h>
 #include <cassert>
 
 class Sensor : public ExWatch {
@@ -158,13 +160,13 @@ int main() {
 
 ## 마치며
 
-`first.cpp`는 화면 라이브러리 없이 링크되고, 타이머와 루프의 코드는 GUI 앱에서 쓰는 것과 같습니다. 통신이나 제어 코드를 코어 기준으로 작성하면 장치용 프로그램과 관제 화면에서 같은 소스를 사용할 수 있습니다.
+`first.cpp`에서 사용한 타이머와 이벤트 루프는 화면 라이브러리 없이도 동작합니다. `libec2`와 `libex2`가 공유하는 API로 통신이나 제어 코드를 작성하면 장치용 프로그램과 관제 화면에서 같은 소스를 쓸 수 있습니다.
 
 다음 글에서는 타이머와 I/O가 공통으로 사용하는 `ExCallback`의 구조를 살펴봅니다. 읽어 주셔서 감사합니다.
 
 ## 참고
 
-- 소스: [github.com/execunix/extk](https://github.com/execunix/extk) (`extk-1.2/libex2/core.mk`, `excore.h`, `exthread.cpp`, `exobject.h`)
+- 소스: [github.com/execunix/extk](https://github.com/execunix/extk) (`extk-1.2/libex2/core.mk`, `ec2.h`, `exthread.cpp`, `exobject.h`)
 - [콘솔 앱에서 libec2 사용하기](../../../libex2/CORE.md)
 - [한국어 API 레퍼런스](../../refdoc/ko/api/README.md)
 - 라이선스: GPL-2.0+

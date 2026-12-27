@@ -2,7 +2,7 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/EtHost.md)
 
-데스크톱 윈도우를 열고 키와 조합 이벤트를 편집기에 전달합니다. 화면 없이 렌더링할 때는 `Headless`를 선택해주세요.
+데스크톱 윈도우를 열고 편집기에 키 입력과 조합 이벤트를 전달합니다. 디스플레이 없이 렌더링하려면 `Headless`를 선택해주세요.
 
 [libextk/ethost.h](../../../../libextk/ethost.h) · [libextk/ethost.cpp](../../../../libextk/ethost.cpp)
 
@@ -75,7 +75,7 @@ ExGateOf<EtHost, EtHostSize> onResize;
 
 `Headless`로 열고 위젯을 배치한 뒤 `renderPng()`를 호출해주세요. 실제 크기가 바뀌면 [`onResize`](#입력-게이트)에 연결한 수신자를 새 크기와 함께 호출합니다. 그림은 현재 윈도우 크기로 저장합니다.
 
-같은 크기로 `resizeHeadless()`를 다시 호출하면 `true`를 반환하고 이 수신자는 호출하지 않습니다. `renderPng()`는 현재 변경 영역을 그린 다음 윈도우 크기만큼 잘라 저장합니다. 빈 경로, 잘못된 UTF-8이나 NUL이 포함된 경로는 거부합니다. 저장하기 전에 상위 디렉터리를 만들어주세요. [게임 초기 화면 저장](../app/apptetris.md#x-서버-없이-초기-화면-저장하기)에서 실제 사용 예를 확인할 수 있습니다.
+현재 크기로 `resizeHeadless()`를 호출하면 이 수신자를 호출하지 않고 `true`를 반환합니다. `renderPng()`는 현재 변경 영역을 그린 다음 윈도우 크기만큼 잘라 저장합니다. 빈 경로, 잘못된 UTF-8이나 NUL이 포함된 경로는 거부합니다. 저장하기 전에 상위 디렉터리를 만들어주세요. [게임 초기 화면 저장](../app/apptetris.md#x-서버-없이-초기-화면-저장하기)에서 실제 사용 예를 확인할 수 있습니다.
 
 **Returns**
 
@@ -241,13 +241,13 @@ static int runGui(std::function<int()> entry);
 
 **Description**
 
-메인 스레드에서 `EtHost app(argc, argv)`로 초기화하고 `EtHost::runGui(entry)`를 호출합니다. Main Watch는 공통 입출력을 처리하고, [`ExApp::runGui()`](ExApp.md#rungui)는 별도 GUI 스레드에서 GUI 워치를 잠근 상태로 `entry`를 호출합니다.
+메인 스레드에서 `EtHost app(argc, argv)`로 초기화하고 `EtHost::runGui(entry)`를 호출합니다. Main Watch는 공통 입출력을 처리합니다. [`ExApp::runGui()`](ExApp.md#rungui)는 별도 GUI 스레드에서 그 스레드의 `ExWatch`를 잠근 상태로 `entry`를 호출합니다.
 
 `entry` 안에서 `EtHost host;`로 호스트를 만들고 `open()`과 [`run()`](#run)을 호출해주세요. 윈도우의 입력, 그리기와 타이머는 GUI 스레드에서 처리합니다. `entry`가 끝나기 전에 윈도우와 위젯을 정리해주세요. 이어서 `runGui()`가 GUI 스레드에서 공유 리소스를 해제합니다. 메인 스레드는 GUI 스레드가 끝난 뒤 `app.finish(rc)`로 프로세스를 종료합니다.
 
 **Returns**
 
-GUI 스레드가 끝나면 `entry`의 반환값을 돌려줍니다. `entry`가 비어 있거나 호출 조건을 충족하지 못하거나 GUI 워치를 시작할 수 없으면 `EXIT_FAILURE`를 반환합니다. `entry`에서 발생한 예외는 GUI 스레드가 끝난 뒤 메인 스레드에서 다시 던집니다.
+GUI 스레드가 끝나면 `entry`의 반환값을 돌려줍니다. `entry`가 비어 있거나 호출 조건을 충족하지 못하거나 GUI 스레드의 `ExWatch`를 시작할 수 없으면 `EXIT_FAILURE`를 반환합니다. `entry`에서 발생한 예외는 GUI 스레드가 끝난 뒤 메인 스레드에서 다시 던집니다.
 
 **Classification**
 
@@ -281,7 +281,7 @@ int finish(int rc);
 
 **Description**
 
-윈도우를 연 뒤 `run()`으로 이벤트 루프를 실행하고 `quit()`으로 종료를 요청해주세요. `run()`은 루프가 끝나면 `close()`로 입력기와 윈도우를 해제합니다. `mainLoop()`만 사용하는 앱에서는 호출자가 정리합니다. [`runGui()`](#rungui)의 콜백에서 호출하면 `mainLoop()`는 이미 잠근 GUI 워치를 사용합니다. 헤드리스 작업이나 초기화 실패 시에는 `finish()`를 호출해주세요.
+윈도우를 연 뒤 `run()`으로 이벤트 루프를 실행하고 `quit()`으로 종료를 요청해주세요. `run()`은 루프가 끝나면 `close()`로 입력기와 윈도우를 해제합니다. `mainLoop()`만 사용하는 앱에서는 호출자가 정리합니다. [`runGui()`](#rungui)의 콜백에서 호출하면 `mainLoop()`는 GUI 스레드가 이미 잠근 `ExWatch`를 사용합니다. 헤드리스 작업을 마쳤거나 초기화에 실패하면 `finish()`를 호출해주세요.
 
 **Returns**
 

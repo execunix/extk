@@ -2,7 +2,7 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExEvent.md)
 
-Linux와 Windows에서 신호 횟수를 누적하고 읽습니다.
+Linux와 Windows에서 신호를 보낼 때마다 지정한 값을 카운터에 더하고 누적값을 읽습니다.
 
 아래 함수별 대기 동작과 파일 디스크립터 변환은 Linux 기준입니다. Windows에서는 수동 재설정 이벤트와 카운터를 사용합니다. `getEvent()`는 대기하지 않고 누적값을 읽은 뒤 신호를 해제합니다. `setEvent()`와 같은 잠금을 사용하므로 다른 스레드가 동시에 보낸 신호는 이번 읽기에 포함되거나 다음 읽기까지 남습니다. 이벤트를 사용하는 스레드가 모두 종료된 뒤 `fini()`를 호출해주세요.
 
@@ -17,7 +17,7 @@ Linux와 Windows에서 신호 횟수를 누적하고 읽습니다.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 explicit ExEvent() noexcept;
 ```
@@ -49,7 +49,7 @@ Linux 이벤트. 읽기와 쓰기는 대기할 수 있습니다.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool init() noexcept;
 ```
@@ -81,7 +81,7 @@ Linux 이벤트. 읽기와 쓰기는 대기할 수 있습니다.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool signal() const;
 ```
@@ -92,7 +92,7 @@ bool signal() const;
 
 **Description**
 
-초기화된 객체에서 `setEvent(1UL)`을 호출합니다. 여러 번 알리면 다음 읽기까지 카운터가 누적됩니다.
+초기화한 객체에서 `setEvent(1UL)`을 호출합니다. 다음에 카운터를 읽을 때까지 신호를 보낼 때마다 값이 1씩 늘어납니다.
 
 **Returns**
 
@@ -113,7 +113,7 @@ Linux 이벤트. 읽기와 쓰기는 대기할 수 있습니다.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool setEvent(uint64 u64 = 1UL) const;
 ```
@@ -149,7 +149,7 @@ Linux 이벤트. 읽기와 쓰기는 대기할 수 있습니다.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool isSignaled() const;
 ```
@@ -181,7 +181,7 @@ Linux 이벤트. 읽기와 쓰기는 대기할 수 있습니다.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool getEvent(uint64* u64 = nullptr) const;
 ```
@@ -217,7 +217,7 @@ Linux 이벤트. 읽기와 쓰기는 대기할 수 있습니다.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool reset() const;
 ```
@@ -249,7 +249,7 @@ Linux 이벤트. 읽기와 쓰기는 대기할 수 있습니다.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void fini() noexcept;
 ```
@@ -281,7 +281,7 @@ Linux 이벤트의 파일 디스크립터를 읽습니다.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 operator int32 () const;
 ```
@@ -315,7 +315,7 @@ Linux 이벤트. 읽기와 쓰기는 대기할 수 있습니다.
 한 스레드에서 알림을 두 번 보내고 누적된 값을 한 번에 읽습니다. `isSignaled()`로 읽기 전에 알림이 있는지 확인합니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 int main() {
@@ -336,7 +336,7 @@ Linux에서는 카운터가 0일 때 `getEvent()`나 `reset()`을 호출하면 �
 작업 스레드의 `post()`가 보낸 알림을 워치에서 받습니다. `ready`는 이 콜백 한 곳에서만 읽어주세요. `consume()`은 누적된 작업 수를 처리하는 앱 함수입니다. 생산자를 멈춘 뒤 `detach()`로 감시를 해제해주세요. 워치에서 알림을 받는 방법은 [실행 예제](ExWatch.md#examples)에서 확인하면 됩니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 struct Job {
     ExEvent ready;

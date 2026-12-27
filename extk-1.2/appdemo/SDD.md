@@ -1,6 +1,9 @@
 # appdemo 소프트웨어 상세 설계서
 
+[English](SDD.en.md)
+
 [실행 안내](../docs/refdoc/ko/app/appdemo.md) ·
+[appcore 연동 구조](#56-appcore-4채널-통신) ·
 [메시지 API](../docs/refdoc/ko/api/Global.md#onxeventsample) ·
 [Cairo API](../docs/refdoc/ko/api/ExCairo.md) · [검증 절차](#11-검증-절차)
 
@@ -8,9 +11,11 @@
 
 appdemo는 `libex2`로 구현한 사용자 경험(UX) 예제입니다.
 위젯과 메뉴를 조작하며 포커스 이동, 모달 대화상자와 화면의 부분 갱신을 확인합니다.
-기본 윈도우에서 하단의 두 번째 버튼 `btns0-1`을 누르면 오른쪽 패널이 나타납니다.
-`btns0-2` 또는 `btns0-3`을 길게 눌러 패널을 옮겨보면 됩니다.
-왼쪽 패널의 `btns1-5`로 그리기 영역을 표시할 수 있습니다.
+기본 윈도우에서 하단의 두 번째 버튼 `Right Panel`을 누르면 오른쪽 패널이 나타납니다.
+`Move Left` 또는 `Move Right`를 길게 눌러 패널을 옮겨보면 됩니다.
+왼쪽 패널의 `Draw Trace`로 그리기 영역을 표시할 수 있습니다.
+오른쪽 맨 위의 `Run appcore`를 누르면 자체 시험 결과가 메인 윈도우 가운데에 나타납니다.
+바로 아래의 `Connect 4`를 누르면 오른쪽 절반에서 네 채널의 TCP 응답이 스크롤됩니다.
 
 이 문서는 [appdemo 소스](src/)와 [libex2 코어](../libex2/)에서 확인한 동작과 제약을 기록합니다.
 Linux X11과 프레임버퍼(fb0) 경로를 구분합니다.
@@ -61,7 +66,9 @@ fb0에서는 드라이버가 보고한 해상도와 한 줄의 바이트 수를 
 설정 파일의 `wnd.x=5`, `wnd.y=5`와 별도로 X11의 [윈도우 생성 코드](src/view/wndmain.cpp)는 초기
 위치를 (0, 100)으로 요청합니다.
 윈도우 관리자가 실제 위치를 정할 수 있습니다.
-Windows에서는 위치와 표시 상태를 프로필에서 읽습니다.
+Windows에서는 프로필에서 클라이언트 영역의 위치와 크기, 최대화 여부를 읽습니다.
+일반 크기로 시작하면 운영체제의 제목 표시줄과 테두리를 숨깁니다.
+최대화 상태로 다시 시작할 때는 복원 버튼을 사용할 수 있도록 제목 표시줄을 표시합니다.
 
 ## 3. 모듈과 스레드
 
@@ -72,10 +79,14 @@ Windows에서는 위치와 표시 상태를 프로필에서 읽습니다.
 | [WatchApp::runApp()과 WatchGui::runGui()](src/appdemo.cpp) | 메인 스레드에서 환경·리소스와 공통 I/O를, GUI 스레드에서 화면 장치와 윈도우·위젯을 초기화하고 정리합니다. |
 | [WatchGui gWatchGui](src/watch.cpp) | GUI 스레드에서 윈도우 메시지, 위젯 타이머와 명령 콜백을 처리하고 애니메이션 값을 위젯에 반영합니다. X11 연결 또는 fb0 터치 장치를 감시합니다. |
 | [WatchApp gWatchApp](src/watch.h) · [gWatchdog](src/wdmgr.cpp) | 메인 스레드에서 시험 타이머와 `WndMain`이 등록한 애니메이션 타이머를 실행합니다. Linux에서는 표준 입력·FIFO·워치독을, Windows에서는 이벤트와 디렉터리 변경 알림을 처리합니다. |
-| [CoreClient](src/coreclient.h) | `APPDEMO_CORE`를 지정하면 Main Watch에서 [appcore 서버](../appcore/SDD.md#5-appdemo-연동)와 TCP로 통신합니다. GUI 스레드가 최신 통신 상태를 제목 위젯에 표시합니다. |
-| [gWatchDev, gWatchMap](src/watch.h) | Linux의 `--watch-pilot`과 `--watch-pilot-batch` 시험에서만 두 작업 스레드를 시작합니다. `gWatchNet`은 실행하지 않습니다. |
+| [CoreClient](src/coreclient.h) | `APPDEMO_CORE`로 지정한 [appcore 서버](../appcore/SDD.md#5-appdemo-연동)와는 Main Watch에서 통신합니다. `Connect 4`는 `WatchNet`에서 채널마다 별도의 객체를 사용합니다. |
+| [WatchNet gWatchNet](src/watchnet.h) | `Connect 4`로 작업 스레드 하나를 시작합니다. `IoMux`에 TCP 소켓 네 개를 등록하고 채널별 송수신과 시간 초과를 처리합니다. |
+| [gWatchDev, gWatchMap](src/watch.h) | Linux의 `--watch-pilot`과 `--watch-pilot-batch` 시험에서만 두 작업 스레드를 시작합니다. |
+| [CoreTest](src/coretest.cpp) | `appcore`를 인자 없이 실행합니다. 자식별 전용 파이프로 명령을 보내고 표준 출력에서 시험 결과, 서버 포트와 설정 확인을 읽습니다. |
+| [WgtCoreTest](src/view/wgtcoretest.cpp) | 메인 윈도우에서 자체 시험을 시작하고 항목별 판정과 합계를 표시합니다. |
+| [WgtChannels](src/view/wgtchannels.cpp) | GUI 스레드에서 서버 프로세스 하나를 관리하고 네 채널의 응답과 상태를 반투명 터미널에 표시합니다. |
 | [gWndMain](src/view/wndmain.cpp) | `ExApp::mainWnd`로 등록됩니다. 위젯 트리와 메뉴, 키 탐색, 백버퍼와 뷰어를 관리하며 애니메이션 타이머와 최신 값을 보관합니다. |
-| [gLcdOut](src/lcdout.cpp) | 윈도우의 캔버스에서 출력 표면으로 픽셀을 복사하고 X11 또는 fb0로 표시합니다. |
+| [gLcdOut](src/lcdout.cpp) | 윈도우 캔버스의 픽셀을 출력 표면으로 복사해 X11 또는 fb0에 표시합니다. |
 | [env](src/env.h) · [res](src/res.cpp) | 표시 장치, 터치 보정과 로그 설정 및 글꼴·이미지·색상 리소스를 관리합니다. |
 
 ## 4. 시작과 종료
@@ -125,20 +136,32 @@ GUI 스레드에서 윈도우와 등록한 콜백, 장치를 정리하고 `EXIT_
 배경과 하단 패널, 백버퍼 뷰어는 드래그할 수 있습니다.
 하단 패널은 별도 캔버스를 사용합니다.
 
+Windows와 X11에서 제목 위젯을 마우스 왼쪽 버튼으로 끌면 메인 윈도우가 이동합니다.
+더블클릭하면 운영체제의 제목 표시줄과 테두리를 표시하거나 숨깁니다.
+두 동작은 [WndMain::onTitle()](src/view/wndtitle.cpp)에서 구분합니다.
+X11에서는 윈도우 관리자가 표시 상태 변경 요청을 무시할 수 있습니다.
+fb0에서는 두 동작을 지원하지 않습니다.
+
 ### 5.2 버튼과 동작
 
-| 대상 | 동작 |
-| --- | --- |
-| 하단 `btns0-0` | 위젯을 앞뒤 양방향으로 열거하고 로그를 출력합니다. |
-| 하단 `btns0-1` | 오른쪽 `panes[2]`의 표시 상태를 전환합니다. |
-| 하단 `btns0-2`, `btns0-3` | 오른쪽 패널을 각각 왼쪽과 오른쪽으로 10픽셀씩 옮깁니다. 누르고 있으면 반복합니다. |
-| 하단 `btns0-4` | `Ex_Halt`를 반환해 종료를 요청합니다. |
-| 왼쪽 `btns1-0` | 왼쪽 패널의 25ms 이동 타이머를 켜거나 끕니다. |
-| 왼쪽 `btns1-1` | 450×300 크기의 [WgtSetup](src/view/wgtsetup.cpp)을 엽니다. |
-| 왼쪽 `btns1-2` | Windows에서 실제 포인터를 1초 간격으로 앞뒤로 움직입니다. `WndMain`의 `setCursor` 타이머는 GUI 스레드에서 실행합니다. |
-| 왼쪽 `btns1-3` | [WndTest](src/view/wndtest.cpp) 객체를 생성합니다. 별도 네이티브 윈도우를 표시하는 호출은 Windows 분기에 있습니다. |
-| 왼쪽 `btns1-4`, `btns1-5` | 각각 반복 입력 로그를 출력하거나 다시 그린 영역의 경계 표시를 전환합니다. |
-| 오른쪽 `btns2-0`∼`btns2-5` | 버튼 그리기와 포커스를 시연합니다. 별도의 명령 처리는 연결되어 있지 않습니다. |
+[WndMain::onDrawBtns()](src/view/wndmain.cpp)는 연결된 기능에 맞춰 버튼의 문구를 그립니다.
+`enum` 명령과 콜백 로그에서는 위젯 이름으로 구분합니다.
+
+| 패널 | 버튼 문구 | 위젯 이름 | 동작 |
+| --- | --- | --- | --- |
+| 하단 | `List Widgets` | `btns0-0` | 위젯을 앞뒤 양방향으로 열거하고 로그를 출력합니다. |
+| 하단 | `Right Panel` | `btns0-1` | 오른쪽 `panes[2]`의 표시 상태를 전환합니다. |
+| 하단 | `Move Left`, `Move Right` | `btns0-2`, `btns0-3` | 오른쪽 패널을 왼쪽이나 오른쪽으로 10픽셀씩 옮깁니다. 누르고 있으면 반복합니다. |
+| 하단 | `Exit` | `btns0-4` | `Ex_Halt`를 반환해 종료를 요청합니다. |
+| 왼쪽 | `Animate` | `btns1-0` | 왼쪽 패널의 25ms 이동 타이머를 켜거나 끕니다. |
+| 왼쪽 | `Setup` | `btns1-1` | 450×300 크기의 [WgtSetup](src/view/wgtsetup.cpp)을 엽니다. |
+| 왼쪽 | `Cursor` | `btns1-2` | Windows에서 실제 포인터를 1초 간격으로 앞뒤로 움직입니다. `WndMain`의 `setCursor` 타이머는 GUI 스레드에서 실행합니다. |
+| 왼쪽 | `Test Window` | `btns1-3` | [WndTest](src/view/wndtest.cpp) 객체를 생성합니다. Windows에서만 보조 윈도우를 표시하며 하단의 `Close`로 닫습니다. |
+| 왼쪽 | `Hold to Log` | `btns1-4` | 누르고 있으면 반복 입력 횟수를 로그에 출력합니다. |
+| 왼쪽 | `Draw Trace` | `btns1-5` | 다시 그린 영역의 경계 표시를 전환합니다. |
+| 오른쪽 | `Run appcore` | `btns2-0` | 외부 `appcore`의 자체 시험을 실행합니다. |
+| 오른쪽 | `Connect 4` / `Disconnect` | `btns2-1` | 로컬 서버 하나에 TCP 연결 네 개를 열거나 닫습니다. |
+| 오른쪽 | `btns2-2`∼`btns2-5` | 버튼 문구와 같음 | 버튼 그리기와 포커스를 시연합니다. |
 
 ### 5.3 키보드와 메뉴
 
@@ -146,7 +169,8 @@ GUI 스레드에서 윈도우와 등록한 콜백, 장치를 정리하고 `EXIT_
 `Shift+Tab`은 역방향입니다.
 `Home`과 `Backspace`는 왼쪽 패널의 첫 버튼으로 이동합니다.
 일반 `Space`, `Enter` 및 숫자 키패드의 대응 키로 선택한 위젯을 활성화합니다.
-메인 윈도우에서 `Esc`를 누르면 앱 종료를 요청합니다.
+메인 화면에서 `Esc`를 누르면 앱 종료를 요청합니다.
+appcore 결과 위젯이 열려 있으면 진행 중인 시험을 중지하고 위젯을 닫습니다.
 
 [WgtMenu](src/view/wgtmenu.cpp)는 File, Edit, View, Window, Help와 하위 항목을 관리합니다.
 포인터와 방향키, `Home`, `End`, `Tab`, `Shift+Tab`으로 탐색할 수 있습니다.
@@ -162,14 +186,197 @@ GUI 스레드는 660ms 뒤에 불투명도가 75%에 이르거나 팝업을 닫�
 
 ### 5.4 모달과 보조 윈도우
 
-[WgtSetup](src/view/wgtsetup.cpp)은 반투명 배경, 드래그 가능한 제목, 닫기 버튼과 세 개의 탭·페이지를
-표시합니다.
-초기화할 때 필터와 핸들러를 등록합니다.
+[WgtSetup](src/view/wgtsetup.cpp)은 반투명 배경 위에 청록색 테두리와 두 탭을 그립니다.
+제목 표시줄에는 설정 아이콘과 드래그 영역을 나타내는 점무늬를 표시합니다.
+오른쪽 위 닫기 버튼은 두 선을 교차해 `×`를 그리며 포인터를 올리면 붉게 강조합니다.
+`TCP`와 `Stress Test`는 `WgtPage1`을 공유합니다.
+`selectTab()`은 선택한 탭에 따라 조절 버튼 11개 중 4개 또는 7개를 표시합니다.
+탭을 바꿔도 설정 위젯과 자식 위젯은 모두 17개입니다.
+`F1`과 `F2`는 각각 `TCP`와 `Stress Test`의 첫 항목을 선택합니다.
+`F2 → End`는 부하 시험을 켜고 `F2 → Home`은 시험 전의 `TCP` 설정을 복원합니다.
+`Esc`는 현재 탭과 설정을 유지한 채 대화상자를 닫습니다.
+
+초기화할 때 필터, 핸들러와 부모의 레이아웃 리스너를 등록합니다.
+대화상자 시작 위치는 (300, 200)입니다.
+열 때와 제목을 끌 때, 메인 윈도우 크기가 바뀔 때 8픽셀 여백을 두고 위치를 조정합니다.
 설정 대화상자를 열 때마다 `gWatchGui.beginModal()`로 새 핸들을 받습니다.
-`close` 또는 `Esc`를 누르면 `gWatchGui.endModal()`로 응답합니다.
+`×` 또는 `Esc`를 누르면 `gWatchGui.endModal()`로 응답합니다.
 `gWatchGui.runModal()`에서 돌아왔을 때 위젯이 살아 있으면 숨긴 뒤 부모에서 분리합니다.
 다음에 열 때 같은 위젯을 다시 사용합니다.
 대기 중 위젯이 파괴되면 `gWatchGui.cancelModal()`로 취소합니다.
+
+### 5.5 appcore 자체 시험
+
+Linux x86-64의 X11 환경에서는 [호스트 빌드](#21-호스트-빌드)에 앞서 `extk-1.2/`에서
+`make appcore`를 실행해주세요.
+Visual Studio에서는 두 프로젝트를 같은 x64 구성으로 빌드해주세요.
+하단의 `Right Panel`을 누르면 오른쪽 패널의 첫 두 버튼으로 시험할 수 있습니다.
+
+| 연동 방법 | 실행 주체와 결과 |
+| --- | --- |
+| [Run appcore](../docs/refdoc/ko/app/appdemo.md#run-appcore) | `appdemo`가 자식 프로세스 하나를 실행하고 자체 시험 12개 판정과 합계를 표시합니다. |
+| [Connect 4](#56-appcore-4채널-통신) | `appdemo`가 로컬 서버 하나를 실행하고 채널별 TCP 응답을 표시합니다. |
+| [APPDEMO_CORE](../appcore/SDD.md#51-제목-위젯의-tcp-연결) | 사용자가 따로 시작한 서버의 주소와 포트를 지정하면 제목 위젯에 통계가 표시됩니다. 두 버튼과 독립적으로 동작합니다. |
+
+[findAppcore()](src/coretest.cpp)는 `APPDEMO_APPCORE`에 경로가 있으면 그 파일을 사용합니다.
+경로를 생략하면 `appdemo` 실행 파일과 같은 디렉터리에서 플랫폼에 맞는 파일을 찾습니다.
+Visual Studio에서는 같은 구성의 `appcore` 프로젝트 출력 디렉터리도 확인합니다.
+
+`Run appcore`와 `Connect 4`는 모두 [CoreTest](src/coretest.cpp)로 `appcore`를 인자 없이 실행합니다.
+Linux에서는 `posix_spawn()`을, Windows에서는 `CreateProcessW()`를 사용합니다.
+자식 프로세스의 표준 입력과 표준 출력에 각각 전용 익명 파이프를 연결합니다.
+Linux에서는 `pipe2(O_CLOEXEC)`로 만들고 부모의 명령 쓰기와 결과 읽기를 비차단으로
+설정합니다.
+Windows에서는 `CreatePipe()`를 사용합니다.
+Linux의 `/tmp/appdemo.fifo`는 외부에서 `appdemo`에 명령을 보낼 때 쓰는 별도의 FIFO입니다.
+
+`Run appcore`는 자식의 표준 입력에 `selftest` 한 줄을 쓰고 쓰기 쪽을 닫아 EOF를 전달합니다.
+[반투명 결과 위젯](src/view/wgtcoretest.cpp)은 실행할 때만 메인 윈도우에 붙입니다.
+GUI 스레드의 타이머가 표준 출력을 읽고 자식 프로세스가 종료됐는지 확인합니다.
+시험 중에도 입력과 화면 갱신을 처리하며 같은 버튼을 한 번 더 눌러도 새 프로세스를
+시작하지 않습니다.
+시험이 60초를 넘기면 프로세스를 중지하고 시간 초과를 알립니다.
+
+[CoreReport](src/corereport.h)는 12개 항목의 판정과 `SUMMARY`의 합계, 종료 코드가
+일치하는지 확인합니다.
+위젯 상단에 판정별 합계를 표시하고 그 아래에 항목별 결과를 두 열로 배치합니다.
+시험 중 `Stop` 또는 `Esc`를 누르면 시험을 중지하고 위젯을 닫습니다.
+시험이 끝난 뒤에는 `Close` 또는 `Esc`로 닫습니다.
+
+### 5.6 appcore 4채널 통신
+
+오른쪽 두 번째 버튼 [Connect 4](../docs/refdoc/ko/app/appdemo.md#connect-4)를 누르면
+버튼 패널의 가로 위치를 저장하고 패널을 터미널 왼쪽으로 옮깁니다.
+[WgtChannels](src/view/wgtchannels.cpp)는 메인 윈도우 오른쪽 절반에 반투명 터미널 네 개를
+2행 2열로 배치합니다.
+터미널 뒤의 애니메이션과 `APPDEMO_CORE`로 지정한 제목 위젯의 TCP 연결은 계속 동작합니다.
+
+![GUI 스레드의 제어 파이프와 두 앱의 WatchNet이 처리하는 네 TCP 연결](../docs/refdoc/ko/app/img/appdemo-appcore.svg)
+
+[연동 구조 원본 보기](../docs/refdoc/ko/app/img/appdemo-appcore.svg)
+
+각 터미널은 같은 서버 포트에 연결한 TCP 소켓 하나에 대응합니다.
+GUI 스레드는 전용 파이프로 서버의 시작과 설정을 확인합니다.
+[appdemo의 WatchNet](src/watchnet.h)과 [appcore의 WatchNet](../appcore/src/testcase.h)은
+각자 한 스레드에서 통신을 담당합니다.
+`appdemo`는 클라이언트 소켓 네 개를, `appcore`는 수락한 소켓 네 개를
+각자 64칸으로 초기화한 `IoMux`에 등록합니다.
+[서버](../appcore/src/test/network.cpp)는 동시에 최대 16개 연결을 처리합니다.
+
+![서버 하나와 네 채널의 연결 및 설정 변경 순서](../docs/refdoc/ko/app/img/appdemo-appcore-sequence.svg)
+
+[4채널 처리 순서 원본 보기](../docs/refdoc/ko/app/img/appdemo-appcore-sequence.svg)
+
+1. GUI 스레드는 `Run appcore`와 같은 경로에서 실행 파일을 찾습니다.
+   [CoreTest](src/coretest.cpp)는 `appcore` 하나를 인자 없이 실행한 뒤 전용 파이프로
+   `tcp listen 0`을 보냅니다.
+   서버는 `127.0.0.1`에서 연결을 기다립니다.
+   운영체제가 배정한 포트는 표준 출력 `READY tcp <port>`에서 읽습니다.
+   10초 안에 준비되지 않으면 서버를 중지하고 네 터미널에 오류를 표시합니다.
+2. 일반 모드에서는 `set <pps> <payload_bytes>`를 한 번 보내고
+   `SET tcp <pps> <payload_bytes>` 응답에서 두 값을 확인합니다.
+   기본 설정에서는 `set 10 256`을 보내고 `SET tcp 10 256`을 확인합니다.
+   설정값이 다르거나 `ERROR`를 받으면 네 채널을 모두 중지합니다.
+   설정 확인 응답이 3초 안에 오지 않을 때도 같은 방식으로 처리합니다.
+3. 첫 설정을 확인하면 `WatchNet`에서 [CoreClient](src/coreclient.h) 네 개가
+   앞서 받은 포트에 각각 연결합니다.
+   요청을 보내고 응답의 세션, 순번, 시각, 본문 크기와 내용을 검증합니다.
+   일반 모드에서는 한 채널에서 앞선 응답을 받은 뒤 다음 요청을 보냅니다.
+   최근 응답 64개의 순번, 데이터 크기와 왕복 시간(µs)을 채널별로 보관합니다.
+4. 일반 모드에서 GUI 스레드는 33ms 간격으로 통신 상태를 읽고 변경된 터미널을 갱신합니다.
+   [터미널](src/view/wgtchannels.h)은 약 1초마다 수신한 응답 수와 경과 시간으로 초당 수신량을
+   계산합니다.
+   [WatchNet::syncChannels()](src/watchnet.h)는 한 번의 잠금으로 네 채널에 공통 설정을
+   전달하고 최신 통신 상태를 복사합니다.
+   `WatchNet::applyChannels()`가 작업 스레드에서 클라이언트 생성과 설정 변경을 처리합니다.
+   자식 프로세스 입출력과 그리기 중에는 이 잠금을 잡지 않습니다.
+5. `Disconnect`를 누르면 `WatchNet`이 소켓 네 개를 정리하고 작업 스레드를 종료합니다.
+   `CoreTest::requestStop()`은 서버에 `halt`를 보내고 명령 파이프의 쓰기 쪽을 닫습니다.
+   터미널을 위젯 트리에서 분리하고 패널을 저장한 위치로 돌려놓습니다.
+   GUI 타이머가 서버 종료를 확인하므로 버튼 콜백은 서버 종료를 기다리지 않습니다.
+
+### 5.7 설정 변경과 채널 상태 확인
+
+[Setup의 첫 탭 TCP](src/view/wgtsetup.cpp)에서 네 채널에 공통으로 적용할 값을 선택합니다.
+설정을 바꾸면 `WatchNet::pauseChannels()`로 네 채널의 새 요청을 보류합니다.
+이미 보낸 요청의 응답을 네 채널 모두 검증한 뒤 `set`을 한 번 보냅니다.
+확인 응답 `SET tcp`가 요청과 일치하면 네 채널에서 전송을 재개합니다.
+목표 전송률은 `appdemo`가 요청 간격에 적용합니다.
+[appcore](../docs/refdoc/ko/app/appcore.md#controls)는 요청의 데이터 크기를 검사하고
+`status`와 `stats`에 두 설정값을 표시합니다.
+서버 통계의 `pps`는 설정한 목표값이고 터미널의 `pps`는 실제 수신량입니다.
+
+| 항목 | 선택 범위 | 기본값 |
+| --- | --- | --- |
+| `Target rate` | 채널당 초당 1∼1,000개 중 10단계 | 초당 10개 |
+| `Packet size` | [헤더 24바이트](../appcore/src/protocol.h)를 제외한 1∼4,096바이트 중 10단계 | 256바이트 |
+
+`−`와 `+`로 값을 바꿉니다.
+키보드에서는 `Tab`, `↑`, `↓`로 항목을 선택하고 `←`, `→`로 한 단계씩 조절합니다.
+`Home`과 `End`로 각각 최솟값과 최댓값을 선택합니다.
+
+순서도에 나온 값을 확인하려면 기본값으로 연결한 뒤 `Setup`의 `TCP` 탭을 열어주세요.
+`Packet size`의 `+`를 한 번 눌러주세요.
+`SET tcp 10 512`를 확인하면 같은 연결에서 초당 10개를 목표로 본문 512바이트를 전송합니다.
+네 터미널에서 `512 B`와 하단의 실측 `pps`를 확인해주세요.
+터미널이 좁아지면 본문 크기는 터미널 하단에 표시됩니다.
+
+| 터미널 표시 | 의미와 확인할 항목 |
+| --- | --- |
+| `Connecting` | 서버의 시작, 초기 설정 또는 TCP 연결을 기다리는 중입니다. |
+| `TCP`와 포트 번호 | 네 터미널에서 같은 서버 포트가 표시되고 채널별로 응답 순번 `RX`가 늘어나는지 확인합니다. |
+| `Retrying` | 연결이나 응답 대기 시간 초과, 송수신 오류 또는 검증 실패로 `ERR`가 증가합니다. 클라이언트가 1초 후 다시 연결합니다. |
+| `Stopped` | 터미널의 오류 문구를 확인합니다. 실행 파일이 없으면 `APPDEMO_APPCORE` 경로를, 준비나 설정이 실패하면 [서버 응답](../appcore/SDD.md#52-표준-입력-명령과-4채널-통신)을 확인합니다. |
+
+한 TCP 연결에서 통신 오류가 발생하면 그 채널만 재접속합니다.
+서버가 종료되거나 공통 설정 확인에 실패하면 네 터미널에 모두 `Stopped`가 표시됩니다.
+원인을 해결한 뒤 `Disconnect`와 `Connect 4`를 차례로 누르면 서버를 다시 시작합니다.
+
+### 5.8 통신과 렌더링 부하 시험
+
+`Setup`에서 [Stress Test](../docs/refdoc/ko/app/appdemo.md#stress-test)를 켜면 제목 위젯에
+`appdemo`의 CPU 사용률과 실측 FPS, 네 채널의 수신량, 평균 왕복 시간과 오류 수가 표시됩니다.
+네 채널이 연결되지 않은 상태에서도 화면 부하를 시험할 수 있습니다.
+`Esc`는 설정 팝업을 닫고 `F2` → `Home`은 설정 팝업에서 부하 시험을 끕니다.
+
+| 적용 대상 | 조절 항목 | 처음 켰을 때 |
+| --- | --- | --- |
+| 공통 제어 파이프 | `set <pps> <payload_bytes> <window>` | 기존 전송률과 크기, 채널당 동시 요청 8개 |
+| `TCP` 탭 | 초당 최대 10,000개 또는 무제한, 본문 최대 65,536바이트 | 켜기 전 값 |
+| `Stress Test` 탭 | 채널당 동시 요청 1∼64개, 목표 30·60·120 FPS, 반투명 레이어 0∼32개 | 8개, 60 FPS, 레이어 4개 |
+
+[CoreTest](src/coretest.cpp)는 `SET tcp`의 세 값이 요청과 일치하는지 확인합니다.
+`pps`가 0이면 전송률 제한을 해제합니다.
+[CoreClient](src/coreclient.h)는 최대 64개의 요청 헤더를 순서대로 보관합니다.
+응답을 기다릴 때는 가장 오래된 요청의 전송 시각부터 3초를 셉니다.
+전송률이 무제한이어도 소켓의 남은 출력 공간과 동시 요청 수를 지킵니다.
+요청의 본문이 64 KiB이면 24바이트 헤더와 본문을 나눠 보내고 수신 쪽도 헤더를 먼저
+읽어 입력 버퍼에 본문이 들어갈 공간을 확보합니다.
+설정을 바꾸거나 일반 모드로 돌아가면 이미 보낸 요청의 응답을 모두 검증한 뒤
+[새 명령](../appcore/SDD.md#53-설정-검증)을 보냅니다.
+
+[WgtChannels](src/view/wgtchannels.cpp)는 파이프를 읽은 뒤 `WatchNet`의 잠금을 잡고
+네 채널의 상태를 함께 복사합니다.
+그리기와 프로세스 입출력은 잠금을 풀고 처리합니다.
+[Main Watch](src/watch.h)는 애니메이션 계산과 `APPDEMO_CORE`로 지정한 연결을
+계속 처리합니다.
+
+연속 통신 중에는 `WatchNet`이 입출력 대기에서 바로 돌아와 잠금을 먼저 잡을 수 있습니다.
+GUI 스레드가 즉시 잠금을 얻지 못하면 [WatchNet::Guard](src/watchnet.h)가 `readerTurn`을
+잡고 `WatchNet`에 `yieldToReader()` 실행을 요청합니다.
+`WatchNet`은 자기 잠금을 푼 뒤에만 `readerTurn`을 기다립니다.
+GUI 스레드는 `WatchNet`을 잠그는 즉시 `readerTurn`을 풀고, `WatchNet`도 `readerTurn`을
+먼저 푼 뒤 자기 잠금을 다시 잡습니다.
+
+[StressMeter](src/view/stressmeter.cpp)는 배경 위에 움직이는 반투명 레이어를 합성합니다.
+Windows에서는 고해상도 타이머를 GUI 스레드의 입출력 감시에 등록합니다.
+등록하거나 예약할 수 없으면 일반 타이머로 갱신합니다.
+`FPS`는 예약한 갱신 중 제목 위젯을 실제로 그린 횟수로 계산합니다.
+`APP CPU`는 `appdemo` 프로세스의 CPU 시간을 경과 시간과 논리 프로세서 수로 나눈
+백분율입니다.
+`RX MiB/s`는 초당 수신한 본문만 집계하고 `RTT ms`는 검증한 응답의 평균 왕복 시간입니다.
+`ERR`는 채널별 통신 오류와 클라이언트 초기화 실패 건수의 합계입니다.
+공유 서버가 중지되면 1을 더합니다.
 
 ## 6. 입력과 이벤트 전달
 
@@ -191,7 +398,7 @@ X11 연결 하나에는 이벤트를 읽는 콜백을 하나만 등록해주세�
 | `MotionNotify`, `EnterNotify`, `LeaveNotify` | 이동과 진입은 `WM_MOUSEMOVE`, 이탈은 `WM_MOUSELEAVE`입니다. 연속된 이동은 윈도우, 버튼, 수정 키 상태가 같을 때만 합칩니다. |
 | `FocusIn`, `FocusOut` | `WM_SETFOCUS`와 `WM_KILLFOCUS`를 전달합니다. 포커스를 잃거나 윈도우가 숨겨지면 캡처를 풀고 눌린 버튼에 `Ex_PtrCancelled`가 설정된 뗌을 전달해 오작동을 막습니다. |
 | `Expose`, `GraphicsExpose` | 마지막 통지에서 `WM_PAINT`를 한 번 게시합니다. 윈도우를 다시 그려 노출된 부분을 복원합니다. |
-| `ResizeRequest`, `ConfigureNotify` | 서버가 실제로 적용한 위치와 크기를 각각 `WM_MOVE`의 `pt`와 `WM_SIZE`의 `sz`로 보냅니다. 첫 통지 후에는 바뀐 값만 보냅니다. 같은 윈도우에서 연속으로 받은 구성 통지는 마지막 값으로 합칩니다. |
+| `ConfigureNotify` | 메인 윈도우는 크기 변경 요청을 가로채지 않고 서버가 적용한 위치와 크기를 각각 `WM_MOVE`의 `pt`와 `WM_SIZE`의 `sz`로 받습니다. 첫 통지 후에는 바뀐 값만 받습니다. 같은 윈도우에서 연속으로 받은 구성 통지는 마지막 값으로 합칩니다. |
 | `MapNotify`, `UnmapNotify` | `WM_SHOWWINDOW`로 표시 상태를 갱신합니다. 숨겨진 동안에는 이미지 전송을 건너뜁니다. |
 | `ClientMessage` | `WM_PROTOCOLS`와 32비트 형식을 확인합니다. `WM_TAKE_FOCUS`는 표시 가능한 윈도우에 포커스를 요청하고 `WM_DELETE_WINDOW`는 그 윈도우에 `WM_CLOSE`를 보냅니다. |
 | `DestroyNotify` | 서버가 이미 제거한 윈도우를 GUI 스레드에서 분리합니다. 같은 윈도우에 파괴 요청을 다시 보내지 않습니다. |
@@ -298,7 +505,7 @@ Cairo 1.18 전용 API는 `CR_VERSION`으로 구분합니다.
 
 | 자원 | 사용과 정리 |
 | --- | --- |
-| `ex2demo.ini` | 메인 스레드가 작업 디렉터리에서 읽습니다. GUI 장치와 출력 준비를 마친 경우에만 GUI 스레드 종료 후 설정을 저장합니다. |
+| `ex2demo.ini` | 메인 스레드가 작업 디렉터리에서 읽습니다. GUI 장치와 화면 출력을 준비한 경우에만 GUI 스레드가 끝난 뒤 설정을 저장합니다. |
 | `.fonts`와 `.images` | 기본 EXGL 구성은 실행 파일 옆에서 두 팩을 읽습니다. [빌드와 배포](EXGL.md)에서 파일명을 확인하면 됩니다. |
 | [res/font](res/font/) | Cairo 구성은 NanumGothic, NanumGothicBold, NanumSquareB, NanumSquareEB를 읽습니다. |
 | [res/img](res/img/) | 이미지 팩을 쓰지 않으면 `S01090.bmp`와 `S01051.PNG`를 읽습니다. Linux에서는 `../../res`, `../res`, `res` 순으로 찾습니다. |
@@ -325,6 +532,8 @@ Cairo 1.18 전용 API는 `CR_VERSION`으로 구분합니다.
 | FR-05 | 터치 장치와 FIFO 명령 | VT-02, VT-08 |
 | FR-06 | 워치독 갱신 | VT-10 |
 | FR-07 | 종료 시 윈도우·장치 정리와 환경 저장 | VT-09, VT-11 |
+| FR-08 | 외부 `appcore` 자체 시험 실행과 결과 표시 | VT-14 |
+| FR-09 | 로컬 서버 하나와 4채널 TCP 통신, 채널별 응답 표시와 실행 중 설정 변경 | VT-15 |
 
 제품 적용 시에는 메뉴별 명령과 설정 적용 범위, 지원 장치와 화면 회전, FIFO 운영 정책과 복수 인스턴스
 지원 여부를 결정해야 합니다.
@@ -341,13 +550,26 @@ make -C libextk CONF_X11=y test
 xvfb-run -a -s '-screen 0 1680x1050x24' make -C libextk CONF_X11=y test-x11
 make CONF_X11=n RENDERER=exgl RELEASE_BUILD=y appdemo
 bash appdemo/tests/render_test.sh out/rel
+make RELEASE_BUILD=y appcore
+g++ -std=c++17 -Iappdemo/src -Ilibex2 appdemo/tests/coretest.cpp appdemo/src/coretest.cpp \
+    out/rel/libex2_fb0_x64_exgl.a -pthread -o out/rel/appdemo_coretest
+out/rel/appdemo_coretest
 ```
+
+[appcore 연동 시험](tests/coretest.cpp)은 위에서 빌드한 fb0용 EXGL 정적 라이브러리를 사용합니다.
+먼저 외부 `appcore` 서버 한 개가 같은 포트에서 네 연결의 요청에 응답하는지,
+통신 중에 초당 패킷 수와 데이터 크기를 바꿀 수 있는지 확인합니다.
+같은 연결에서 초당 10,000개, 무제한·64 KiB·동시 요청 64개와 일반 모드를 차례로 시험하고
+각 단계에서 순번과 누적 본문 크기를 대조합니다.
+이어서 자체 시험 12개 판정과 합계, 잘못된 실행 파일 경로와 포트 처리도 검사합니다.
+`READY`와 `SET` 응답이 여러 번에 나뉘어 도착하는 경우와 설정 거절, 응답 불일치도 검사합니다.
+화면에서 확인할 항목은 아래의 VT-14와 VT-15에 정리했습니다.
 
 | 식별자 | 조작과 예상 결과 |
 | --- | --- |
 | VT-01 | 기본 설정으로 실행하고 제목·메뉴·두 패널·배경을 확인해주세요. |
 | VT-02 | 설정 파일 복사본에서 윈도우 크기와 로캘을 바꾸고 재실행해주세요. 회전과 터치 보정은 보드에서 확인해주세요. |
-| VT-03 | 배경, 하단 패널, 백버퍼 뷰어를 끌어 이동해주세요. |
+| VT-03 | 배경, 하단 패널, 백버퍼 뷰어를 끌어 이동해주세요. Windows와 X11에서는 제목 위젯을 끌어 윈도우를 옮긴 뒤 더블클릭으로 테두리를 전환하고 다시 더블클릭해 원래 상태로 돌아오는지 확인해주세요. |
 | VT-04 | 방향키와 양방향 Tab, Space, Enter를 눌러 포커스와 활성화를 확인해주세요. |
 | VT-05 | 오른쪽 패널의 표시·이동과 왼쪽 패널의 타이머 시작·중지를 확인해주세요. |
 | VT-06 | 메뉴를 열면 배경이 점점 짙어집니다. 키 탐색과 Esc 닫기, File → Exit 종료를 확인해주세요. |
@@ -358,8 +580,21 @@ bash appdemo/tests/render_test.sh out/rel
 | VT-11 | [X11 시험](../libextk/tests/x11/events.cpp)으로 두 윈도우의 입력 대상, 휠 방향, 포커스 취소, 큐 포화, 닫기 거부와 외부 파괴를 검사합니다. |
 | VT-12 | [Cairo 시험](../libextk/tests/cairo.cpp)과 [문자·경로 시험](../libextk/tests/utf8.cpp)으로 픽셀, PNG 스트림 오류, 행렬·패턴, 글리프와 한글 파일 경로를 확인합니다. |
 | VT-13 | [애니메이션 시험](tests/animation.cpp)으로 글자의 정지 구간, 문자열 교체, 팝업의 최종 불투명도, 백버퍼와 패널의 이동 경계를 확인합니다. |
+| VT-14 | `Right Panel`과 `Run appcore`를 차례로 눌러 12개 판정과 합계를 확인해주세요. 시험 중 다시 누르기, 중지와 재실행, 실행 파일이 없을 때의 안내를 확인해주세요. |
+| VT-15 | `Connect 4`를 누르고 네 터미널에 같은 서버 포트와 채널별 응답이 표시되는지 확인해주세요. `Setup`의 `TCP` 탭에서 전송률과 크기를 바꾸고 `pps`와 `B` 표시를 확인해주세요. `Disconnect`를 누르면 서버가 종료되고 패널 위치가 복원되는지 확인해주세요. |
+| VT-16 | `Setup`에서 `F2` → `End`로 부하 시험을 켜고 동시 요청을 64개, 목표를 120 FPS, 레이어를 32개로 설정해주세요. `F1`로 돌아가 무제한 전송과 65,536바이트를 선택한 뒤 `RX MiB/s`와 `ERR`를 확인해주세요. `F2` → `Home`으로 껐을 때 포트와 응답 순번은 유지되고 전송 설정은 복원되는지 확인해주세요. |
 
-호스트에서는 Xvfb에서 윈도우 크기 변경, 숨김·복원과 종료를 확인했습니다.
+Linux 호스트에서는 Xvfb로 윈도우 크기 변경, 숨김·복원과 종료를 확인했습니다.
+EXGL 구성의 800×480 윈도우에서 채널당 초당 10개·256바이트와 초당 1,000개·4,096바이트로
+설정해 시험했습니다.
+두 조건에서 네 채널 모두 `ERR 0`을 표시했고 연결 종료 후 재시작과 앱 종료도 확인했습니다.
+
+Windows에서는 Visual Studio 2026으로 EXGL 구성의 x64 Debug와 Release를 빌드했습니다.
+실제 Windows에서 `appdemo`의 `Run appcore`를 실행해 10개 통과, 2개 건너뜀을 확인했습니다.
+건너뛴 항목은 `local`과 `serial`입니다.
+네 채널을 연결한 상태에서 전송률과 크기 변경, 윈도우 크기 조절과 자체 시험을 확인했습니다.
+연결 해제나 앱 종료 시에는 서버 프로세스 하나와 `WatchNet` 스레드 종료를 확인합니다.
+
 i.MX8용 X11과 fb0 실행 파일은 교차 빌드했으며 AArch64 QEMU에서 Cairo와 X11 이벤트 시험을
 통과했습니다.
-실제 보드의 화면·터치·워치독과 Windows의 appdemo 실행은 별도 확인 대상입니다.
+실제 보드의 화면·터치·워치독은 별도 확인 대상입니다.

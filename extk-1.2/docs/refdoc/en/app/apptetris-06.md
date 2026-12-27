@@ -4,7 +4,7 @@
 
 ## Overview
 
-Press `P` and widen the window. The side margins grow while the board cells stay square. Click `Resume` and move the piece. Its previous position and landing outline should leave no traces. Verify this behavior with coordinate calculations and a pixel comparison.
+Press `P` to pause and widen the window. The side margins grow while the board cells stay square. Click `Resume` and move the piece. The piece and its landing outline should leave no traces at their old positions. Check both behaviors by calculating coordinates and comparing pixels.
 
 **Key points**
 
@@ -63,7 +63,7 @@ make -C apptetris CONF_X11=n test-ui
 
 ## Wrapping up
 
-Applying the same scale on both axes keeps the cells square as the window changes size. Comparing pixels from a partial update and a full redraw reveals any traces left when the update area is too small.
+Scaling both axes equally keeps the board cells square as the window changes size. Compare pixels from a partial update and a full redraw to find any traces of the previous piece left by an update area that was too small.
 
 This concludes the apptetris commentary. The screen editor example continues in the [extkbldr commentary](extkbldr-01.md). Thank you for reading to the end.
 

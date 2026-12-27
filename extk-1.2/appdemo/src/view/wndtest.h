@@ -6,7 +6,7 @@
 #ifndef __wndtest_h__
 #define __wndtest_h__
 
-#include <ex.h>
+#include <ex2.h>
 
 class WndTest : public ExWindow {
 public:

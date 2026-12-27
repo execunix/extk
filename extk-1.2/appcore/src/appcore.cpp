@@ -10,7 +10,6 @@
 #include <fstream>
 #include <iostream>
 #include <sstream>
-#include <string_view>
 #ifdef WIN32
 #include <conio.h>
 #include <io.h>
@@ -32,8 +31,10 @@ struct Console {
     char text[1024]{};
     size_t used = 0;
     bool overflow = false;
+    bool eof = false;
 
     bool readLine(bool wait) {
+        eof = false;
         for (;;) {
             int c;
 #ifdef WIN32
@@ -52,26 +53,33 @@ struct Console {
             } else {
                 const HANDLE input = GetStdHandle(STD_INPUT_HANDLE);
                 DWORD size = 0;
-                if (!wait && (!PeekNamedPipe(input, nullptr, 0, nullptr, &size, nullptr) || !size))
-                    return false;
+                // Redirected files can be read to EOF. Only pipes need a readiness check.
+                if (!wait && GetFileType(input) != FILE_TYPE_DISK) {
+                    if (PeekNamedPipe(input, nullptr, 0, nullptr, &size, nullptr)) {
+                        if (!size) return false;
+                    } else if (GetLastError() != ERROR_BROKEN_PIPE) return false;
+                }
                 char ch;
                 c = ReadFile(input, &ch, 1, &size, nullptr) && size ? static_cast<unsigned char>(ch) : EOF;
             }
 #else
             pollfd input{STDIN_FILENO, POLLIN, 0};
-            if (!wait && (::poll(&input, 1, 0) != 1 || !(input.revents & POLLIN))) return false;
+            if (!wait && (::poll(&input, 1, 0) != 1 || !(input.revents & (POLLIN | POLLHUP)))) return false;
             unsigned char ch;
             c = ::read(STDIN_FILENO, &ch, 1) == 1 ? ch : EOF;
 #endif
-            if (c == EOF && !used) return false;
+            if (c == EOF && !used && !overflow) {
+                eof = true;
+                return false;
+            }
             if (c == '\n' || c == EOF) {
+                if (used && text[used - 1] == '\r') --used;
                 text[used] = 0;
                 if (overflow) std::strcpy(text, "command-too-long");
                 used = 0;
                 overflow = false;
                 return true;
             }
-            if (c == '\r') continue;
             if (!c || used == sizeof(text) - 1) overflow = true;
             else text[used++] = static_cast<char>(c);
             if (overflow && !wait) return false;
@@ -85,6 +93,8 @@ int runTests(ExWatch& main, const Args& args, std::string& last) {
         std::fputs("Invalid appcore command or options. Use --help.\n", stderr);
         return 2;
     }
+    if (console && args.size() == 3 && args[0] == "tcp" && args[1] == "listen")
+        tests.front().consoleTcp = true;
     size_t failures = 0, skipped = 0;
     for (const auto& options : tests) {
         const int status = execute(main, options, last);
@@ -130,14 +140,32 @@ int shell(ExWatch& main, std::istream& input, bool batch) {
 
 // Only the test owner polls an interactive console. Redirected input remains
 // sequential so a queued command cannot interrupt a preceding finite test.
-void checkConsole(const Run& run) {
+void checkConsole(Run& run) {
     if (!console || (!tty && (run.opt.role != Role::Server || run.opt.count))) return;
-    if (!terminal.readLine(false)) return;
+    if (!terminal.readLine(false)) {
+        // A parent controlling an ephemeral listener can close its pipe
+        // without a final halt. Fixed-port servers keep their old lifetime.
+        if (terminal.eof && run.opt.consoleTcp && !run.opt.port) {
+            halt = true;
+            handleInterrupt(0);
+        }
+        return;
+    }
     const std::string_view command(terminal.text);
     if (command == "stats" || command == "status") reportLive(run);
     else if (command == "stop" || command == "halt" || command == "quit") {
         halt = command != "stop";
         handleInterrupt(0);
+    } else if (run.opt.consoleTcp || command.substr(0, 3) == "set") {
+        if (setTraffic(run, command)) {
+            std::printf("SET tcp %u %u", unsigned(run.targetPps), unsigned(run.expectedSize));
+            if (run.trafficWindow) std::printf(" %u", unsigned(run.trafficWindow));
+            std::putchar('\n');
+        } else if (run.opt.consoleTcp) {
+            std::puts("ERROR expected set PPS BYTES (1..1000, 1..4096), "
+                      "set PPS BYTES WINDOW (0..10000, 1..65536, 1..64), status, stats, stop or halt");
+        } else std::puts("ERROR set requires tcp listen");
+        std::fflush(stdout);
     } else std::puts("Running: status, stats, stop, halt");
 }
 

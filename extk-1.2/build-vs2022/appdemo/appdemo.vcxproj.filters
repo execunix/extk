@@ -24,11 +24,23 @@
     <ClCompile Include="../../appdemo/src/appdemo.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="../../appdemo/src/coretest.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="../../appdemo/src/env.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="../../appdemo/src/res.cpp">
       <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../appdemo/src/view/stressmeter.cpp">
+      <Filter>Source Files\view</Filter>
+    </ClCompile>
+    <ClCompile Include="../../appdemo/src/view/wgtchannels.cpp">
+      <Filter>Source Files\view</Filter>
+    </ClCompile>
+    <ClCompile Include="../../appdemo/src/view/wgtcoretest.cpp">
+      <Filter>Source Files\view</Filter>
     </ClCompile>
     <ClCompile Include="../../appdemo/src/view/wgtmenu.cpp">
       <Filter>Source Files\view</Filter>
@@ -37,6 +49,9 @@
       <Filter>Source Files\view</Filter>
     </ClCompile>
     <ClCompile Include="../../appdemo/src/view/wndmain.cpp">
+      <Filter>Source Files\view</Filter>
+    </ClCompile>
+    <ClCompile Include="../../appdemo/src/view/wndtitle.cpp">
       <Filter>Source Files\view</Filter>
     </ClCompile>
     <ClCompile Include="../../appdemo/src/view/wndtest.cpp">
@@ -71,11 +86,29 @@
     <ClInclude Include="../../appdemo/src/appdemo.h">
       <Filter>Source Files</Filter>
     </ClInclude>
+    <ClInclude Include="../../appdemo/src/corereport.h">
+      <Filter>Source Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../appdemo/src/coreclient.h">
+      <Filter>Source Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../appdemo/src/coretest.h">
+      <Filter>Source Files</Filter>
+    </ClInclude>
     <ClInclude Include="../../appdemo/src/env.h">
       <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="../../appdemo/src/res.h">
       <Filter>Source Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../appdemo/src/view/stressmeter.h">
+      <Filter>Source Files\view</Filter>
+    </ClInclude>
+    <ClInclude Include="../../appdemo/src/view/wgtchannels.h">
+      <Filter>Source Files\view</Filter>
+    </ClInclude>
+    <ClInclude Include="../../appdemo/src/view/wgtcoretest.h">
+      <Filter>Source Files\view</Filter>
     </ClInclude>
     <ClInclude Include="../../appdemo/src/view/wgtmenu.h">
       <Filter>Source Files\view</Filter>
@@ -96,6 +129,9 @@
       <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="../../appdemo/src/watch.h">
+      <Filter>Source Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../appdemo/src/watchnet.h">
       <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="../../appdemo/src/wdmgr.h">

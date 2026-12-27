@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/EtGridLayout.md)
 
-Arrange widgets in sequence in a grid with a specified number of columns.
+Specify the column count. The grid places widgets in order and calculates how many rows it needs.
 
 [libextk/etlayout.h](../../../../libextk/etlayout.h) · [libextk/etlayout.cpp](../../../../libextk/etlayout.cpp)
 
@@ -17,7 +17,7 @@ Create a grid with a fixed column count.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 explicit EtGridLayout(int32 columns) noexcept;
 ```
@@ -53,7 +53,7 @@ Set the vertical spacing between rows independently.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void setRowSpacing(int32 value) noexcept;
 ```
@@ -72,7 +72,7 @@ Initially, `setSpacing()` applies to both axes. Once you specify row spacing, `s
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
@@ -89,7 +89,7 @@ Lay out widgets in evenly sized cells, row by row from the upper left.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void apply(ExRect bounds) const;
 ```
@@ -108,7 +108,7 @@ Divides the space left after margins and gaps by the column and row counts. The 
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
@@ -125,7 +125,7 @@ Layout. Call from the GUI thread when positioning or showing widgets.
 Arrange ten initialized keys with the same parent in three columns. The last row leaves two cells empty so its only key aligns with the first column above it.
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void arrangeKeypad(EtButton (&keys)[10], ExRect bounds) {
     EtGridLayout grid(3);

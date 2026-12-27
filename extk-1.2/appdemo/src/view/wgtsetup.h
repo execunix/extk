@@ -6,39 +6,30 @@
 #ifndef __wgtsetup_h__
 #define __wgtsetup_h__
 
-#include <ex.h>
+#include <ex2.h>
 
 class WgtPage1 : public ExWidget {
-    ExWidget label1;
-    ExWidget button1;
+    ExWidget buttons[11];
+    int selected = 0;
+    // TCP rate and size, stress mode, requests in flight, FPS and blend layers.
+    int steps[6] = {3, 5, 0, 3, 1, 3};
+    int savedRate = 0, savedSize = 0;
+    void onDraw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* damage);
+    uint32 onAdjust(ExWidget* widget, ExCbInfo* cbinfo);
+    void adjust(int field, int delta);
+    int lastStep(int field) const noexcept;
 public:
-    ~WgtPage1() noexcept override { fini(); }
-    WgtPage1() : ExWidget() {}
-public:
-    void fini();
-    void init(ExWidget* parent, ExRect& rc);
-};
-
-class WgtPage2 : public ExWidget {
-    ExWidget label1;
-    ExWidget button1;
-public:
-    ~WgtPage2() noexcept override { fini(); }
-    WgtPage2() : ExWidget() {}
-public:
-    void fini();
-    void init(ExWidget* parent, ExRect& rc);
-};
-
-class WgtPage3 : public ExWidget {
-    ExWidget label1;
-    ExWidget button1;
-public:
-    ~WgtPage3() noexcept override { fini(); }
-    WgtPage3() : ExWidget() {}
-public:
-    void fini();
-    void init(ExWidget* parent, ExRect& rc);
+    ExTimer* stressTimer = nullptr;
+    bool init(ExWidget* parent, const ExRect& rc);
+    void onKey(unsigned key);
+    void selectTab(bool stressPage);
+    bool stressPage() const noexcept;
+    unsigned rate() const noexcept;
+    unsigned packetSize() const noexcept;
+    bool stress() const noexcept;
+    unsigned inFlight() const noexcept;
+    unsigned fps() const noexcept;
+    unsigned layers() const noexcept;
 };
 
 class WgtSetup : public ExWidget {
@@ -46,6 +37,9 @@ class WgtSetup : public ExWidget {
     void onWidgetDestroyed() override;
     ExCallbackHandle filter;
     ExCallbackHandle handler;
+    ExCallbackHandle parentLayout;
+    ExPoint dragOffset{0};
+    void moveWithin(const ExWidget& parent, ExPoint pos);
     const uint32 WM_APP_SETUP = ExRegAppMessage();
 public:
     ExWidget title;
@@ -53,9 +47,6 @@ public:
     ExWidget tab1;
     WgtPage1 page1;
     ExWidget tab2;
-    WgtPage2 page2;
-    ExWidget tab3;
-    WgtPage3 page3;
 public:
     ~WgtSetup() noexcept override { fini(); }
     WgtSetup() : ExWidget() {}

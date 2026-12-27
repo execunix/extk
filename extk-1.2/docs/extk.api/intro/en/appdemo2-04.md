@@ -1,0 +1,251 @@
+# [appdemo2-04] Widget tree and layout
+
+[한국어](../appdemo2-04.md)
+
+[All articles](README.md) · Article 21 · [Original post (Korean)](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=11)
+
+## Overview
+
+Run `enum` to inspect the first row of the menu on the left. Its position is `(8, 8)`.
+Move the pointer to window coordinates `(8, 8)` and it lands on the title bar, above the first menu row.
+The row position is relative to the **menu**. The pointer coordinates are relative to the **window**.
+
+On an 800×480 screen, find the object that owns each widget and the callback that positions it. Then calculate where the widget appears in window coordinates.
+Expand the menu and switch pages to see how the same objects change position and visibility.
+
+**Key points**
+
+- A widget’s `area` is relative to its parent. Add the positions of its ancestors to get window coordinates. For the first menu row, `(8, 8)` becomes `(16, 60)`.
+- Each page or button joins its parent through `init()`. The parent’s `Ex_CbLayout` listener positions the children.
+- A one-time `WM_CREATE` filter sets the initial layout. On resize, the app prepares a new buffer and each parent passes updated rectangles to its children.
+
+## 1. Identify parents and children on screen
+
+![The 800×480 Widgets page in Korean with the Night skin. The title bar is at the top, the menu on the left, the counter and touch area on the right, and the status bar at the bottom.](../img/appdemo2-04-01-main.png)
+
+The image is the screen that selected Korean in the settings.
+When you start with a new setting, the Night skin displays English.
+Even if you change the language, the names of the code are the same as `menu_0` and `PageWidgets`.
+
+[WndMain::onLayout()](../../../../appdemo2/src/view/wndmain.cpp) sets the window width to `W` and the height to `H`, and divides the area as follows.
+In the table, the position is a pixel coordinate based on the upper left of the window.
+
+| Area and widget name | Starting point (x, y) | Width × Height | Size from 800×480 |
+| --- | --- | --- | --- |
+| Title Bar `title` | (0, 0) | W × 44 | 800×44 |
+| Left menu `menu` | (8, 52) | 150 × (H − 90) | 150×390 |
+| 3 body pages | (166, 52) | (W − 174) × (H − 90) | 626×390 |
+| Status Bar `status` | (0, H − 30) | W × 30 | 800×30 |
+| 5 popup overlays | (0, 0) | W × H | 800×480 |
+
+The top of the menu and the body is 52, with a height of 44 plus an interval of 8.
+The text begins at x=166, passing the left margin of 8, menu width of 150, and interval between 8.
+Subtract to the right margin of 8 and you get 626.
+See the [frame constants](../../../../appdemo2/src/view/wndmain.cpp) and the [body rectangle calculation](../../../../appdemo2/src/view/wndmain.cpp).
+
+### How the widget tree determines stacking order
+
+![The WndMain tree includes the title, menu and its rows, status bar, three pages, five popups, and pointer marker. The user list view and the editor are sibling widgets.](img/appdemo2-04-02-widget-tree.svg)
+
+Two widgets that overlap on the screen can have the same parent.
+Pressing **Add** in the user list view opens the editor on top of the list view popup.
+In [Member declaration of the window](../../../../appdemo2/src/view/wndmain.h) and [Reset child](../../../../appdemo2/src/view/wndmain.cpp), both `userList` and `userEdit` receive `WndMain` as parents.
+The order to open the two modals is covered in [Part 08](appdemo2-08.md).
+
+| What to look for on screen | Path in the tree Yes | Checkpoint |
+| --- | --- | --- |
+| First Menu Row | `menu/menu_0` | All 8 rows are direct children of `menu`. |
+| Counter Increase Button | `PageWidgets/btn_inc` | The page takes care of the placement and input of buttons. |
+| Animation stage and robots | `PageAnim/stage/robot` | [The robot widget](../../../../appdemo2/src/view/wgtpages.cpp) displays the finished frame in `EtSurface`. If the frame is not ready, the parent `stage` will draw it. |
+| Info Page Images | `PageAbout/about_image` | You can drag in the text. |
+| First row of user list view | `WgtUserListPopup/user_profiles_list/WgtList/row_0` | In frame(`user_profiles_list`), there is a list view(`WgtList`). |
+| Name field | `WgtUserEdit/user_name` | Since the editor is a direct child of the window, the path starts here. |
+
+The clock in the title bar prints together when you draw `title`.
+The circle following the pointer is an independent widget called `cursor_feedback`.
+The elements on the screen and the tree nodes do not always correspond one-to-one.
+
+[Title·Status bar drawing](../../../../appdemo2/src/view/wndmain.cpp) · [User list view and frame](../../../../appdemo2/src/view/wgtuserlistpopup.cpp) · [Name field](../../../../appdemo2/src/view/wgtuseredit.cpp) · [Pointer Display](../../../../appdemo2/src/view/cursorfeedback.cpp)
+
+## 2. Create widgets and assign layout responsibilities
+
+[WndMain::start()](../../../../appdemo2/src/view/wndmain.cpp) sets the name and initial size of the root with `ExWindow::init()` and creates `ExCanvas`.
+Next, connect the three pages to the window and fill in the pointer array for the page transition. `pageAnim` already receives a window reference when it is created as [Member of `WndMain`](../../../../appdemo2/src/view/wndmain.h).
+
+```cpp
+if (!pageWidgets.init(this)) return -1;
+if (!pageAnim.init()) return -1;
+if (!pageAbout.init(this)) return -1;
+pages[0] = &pageWidgets;
+pages[1] = &pageAnim;
+pages[2] = &pageAbout;
+```
+
+`pages[]` is an array that finds three pages that have already been created by number.
+The connection to the tree is made when each page of [ExWidget::init()](../../../../libex2/exwidget.cpp) calls its parent `attachTail(this)`.
+Pass `nullptr` as the last argument to defer the initial rectangle until `layout()`.
+
+### Trace the increment button
+
+[WgtPageWidgets::init()](../../../../appdemo2/src/view/wgtpages.cpp) connects the page itself to the window and registers the drawing function and the layout listener.
+
+```cpp
+(void)ExWidget::init(parent, "PageWidgets", nullptr);
+
+drawFunc = ExDrawFunc(this, &WgtPageWidgets::onDraw);
+if (!tryAddListenerCopy(gWatchGui.cbpool,
+        ExCallback(this, &WgtPageWidgets::onLayout), Ex_CbLayout)) return false;
+```
+
+Within this function, `btn_inc.init(this, ...)`'s `this` is a widget page.
+The same `this` is different from the `WndMain::start()` we saw earlier.
+When you add a new button, look for the code on the page to put the button in the order below.
+
+| Tasks | Implementation of increasing buttons | Result |
+| --- | --- | --- |
+| Set lifetime | [Member declarations](../../../../appdemo2/src/view/wgtpages.h) | Page holds `WgtButton btn_inc`. |
+| Name with parents | [Reset button](../../../../appdemo2/src/view/wgtpages.cpp) | I can find `PageWidgets/btn_inc`. |
+| Calculate size and location | [Page Layout](../../../../appdemo2/src/view/wgtpages.cpp) | The four buttons will share the same width for the page width. |
+| Action Connection | [Register a listener](../../../../appdemo2/src/view/wgtpages.cpp) · [Activation Processing](../../../../appdemo2/src/view/wgtpages.cpp) | Raise the counter if `widget == &btn_inc`. |
+| Show changes | [Update the counter](../../../../appdemo2/src/view/wgtpages.cpp) | Request `damage()` on the page that draws the gauge and counter. |
+
+If you separate the button name from the label on the screen, you can use the same automated commands even if you change the display language.
+[WgtButton::init()](../../../../appdemo2/src/view/wgtbutton.cpp) sets the default flag in [EtButton](../../../../libextk/etbutton.cpp) and then connects the app's drawing function.
+
+## 3. Convert parent coordinates to window coordinates
+
+![Add the first row’s position within the menu, (8, 8), to the menu origin, (8, 52), to get (16, 60) in window coordinates.](img/appdemo2-04-03-coordinates.svg)
+
+The first line of the menu is in [Menu Inside Margin](../../../../appdemo2/src/view/wgtmenu.cpp).
+At the default window size, the first row has an `area` of `(8, 8, 134, 39)`. Its rectangle in window coordinates is `(16, 60, 134, 39)`.
+When the coordinates change, the width and height are the same.
+
+| Value or API | Criteria and calculation point | Purpose |
+| --- | --- | --- |
+| `area` | Based on the parents received by `layout()` `ExRect(x, y, w, h)` | Place children in a container |
+| `getRect()`, `getBox()` | Adds the current `area` position of yourself and your parents right before the window | Check the location of the child's window before the next curl |
+| `origin` | When curling, add your own `area.x, area.y` to the parent's origin | window canvas drawing origin |
+| `calcRect()` | Calculated `origin` and `area.w, area.h` | Compare drawing, window reference pointer |
+| `extent` | Intersection of the window-relative rectangle and the parent’s `extent` | Clips anything outside the parent. |
+| `visualRgn` | Subtract the front opaque area from `extent` | Areas that can actually be drawn |
+| `setSelect(ExBox)` | Four-way margin to apply to non-empty `extent` | Set display size and other input areas |
+
+[Coordinate Calculation](../../../../libex2/exwidget.cpp) · [Crossing the Parent Area](../../../../libex2/exwidget.cpp) · [Opaque area excluded](../../../../libex2/exwidget.cpp) · [Determining input range](../../../../libex2/exwidget.h) · [Pointer Comparison](../../../../appdemo2/src/view/wgtpages.cpp)
+
+**In the layout callback, calculate each child’s position from the new `area`.** The `calcRect()` method uses the stored origin.
+The previous point may remain until the next curling is performed immediately after the parent is moved.
+The `calcRect()` is suitable for finding window reference locations in drawing callback.
+
+## 4. Handle the initial layout and window resizing
+
+![Initial layout at WM_CREATE and resizing on X11 both trigger child layout and a full redraw.](img/appdemo2-04-04-layout.svg)
+
+At startup and on resize, each parent passes a new rectangle to its children. On resize, the app prepares the new drawing buffer before laying out the widgets.
+
+### Lay out the tree on the first WM_CREATE
+
+1. `ExWindow::init()` stores [Initial size of window](../../../../libex2/exwindow.cpp) in `area`.
+2. [One-time filter](../../../../appdemo2/src/view/wndmain.cpp) reads `self->area.w` and `self->area.h` in `WM_CREATE` and calls `window->layout(ar)`. return value `Ex_Break | Ex_Remove` terminates the current message process and removes this filter.
+3. [ExWidget::layout()](../../../../libex2/exwidget.cpp) saves the new `area` and calls the `Ex_CbLayout` listener to `Ex_LayoutInit` status. In the window, you can place a request from the menu to each row.
+4. The container displays `cbinfo->subtype = Ex_LayoutDone` when all child widgets are placed. Currently, `layout()` calls the listener without checking this value, and then sets `Ex_Exposed`. In the visible tree, [setRebuildFlag()](../../../../libex2/exwidget.cpp) requests a recalculation on ancestors with canvas.
+5. Collect areas before and after movement in [Curling steps of the next render](../../../../libex2/exrender.cpp) and calculate new origin and visible areas.
+
+The [main window](../../../../appdemo2/src/view/wndmain.cpp) uses `EtStackLayout` to position hidden pages in the same rectangle.
+So when you switch pages, you don't need to create a new window or re-calculate the payload size.
+
+```cpp
+ExRect content((gap + nav_w) + gap, body_y,
+               ((area.w - nav_w) - (gap * 3)), body_h);
+EtStackLayout stack;
+for (auto* page : pages) {
+    stack.addWidget(page);
+}
+stack.apply(content);
+```
+
+### Resizing on each platform
+
+| Environment | Enter to determine size | Batch and buffer handling |
+| --- | --- | --- |
+| Linux X11 | [X11 Notification Handler](appdemo2-10.md#6-handle-window-resizing-and-exposure) sends a new width and height to the `WM_SIZE`. | Get all the new canvas and X11 output images and replace them. |
+| Windows | `WM_SIZE` takes the size of the client area. | [Resize Filter](../../../../appdemo2/src/lcdout.cpp) replaces canvas. During minimization, it retains the existing canvas. |
+| Linux fb0 | Read the physical resolution in `/dev/fb0` at startup. | If the rotation is 90 or 270 degrees, create a window and canvas with a logical size that matches the width and height. |
+
+For example, if you change the size of the window from 800×480 to 960×600, the upper left-hand corner of the body remains in `(166, 52)`.
+Depending on the [Section 1 Batch](#1-identify-parents-and-children-on-screen), the body width is increased from 626 to 786 pixels and the height from 390 to 510 pixels.
+The top of the status bar goes down from y=450 to y=570.
+
+X11 and Windows return `Ex_Break` after [LcdOut::onSize()](../../../../appdemo2/src/lcdout.cpp) processes `WM_SIZE`. Therefore, the core's default size handler does not reprocess the same message.
+[resizeCanvas()](../../../../appdemo2/src/lcdout.cpp) keeps the current buffer and layout if the window and canvas already match the requested size. If allocation fails, it keeps the existing canvas.
+If the replacement is successful, update the screen size and the upper limit of the input coordinates, call `window->layout()`, and specify the entire window as the update region.
+Popup restricts panel size and drag position within an overlay that covers the entire window.
+
+[X11 buffer replacement](../../../../appdemo2/src/lcdout.cpp) · [fb0 Initial Size](../../../../appdemo2/src/watch.cpp) · [Rotate Conversion](../../../../libex2/exscreen.cpp) · [Popup Location Limitation](../../../../appdemo2/src/view/popupdrag.cpp)
+
+## 5. Show and hide menus and pages
+
+[WgtMenu::entries[]](../../../../appdemo2/src/view/wgtmenu.cpp) specifies depth, action, argument, and label per row.
+[Reset Loop](../../../../appdemo2/src/view/wgtmenu.cpp) sets the name of the array index and `id`, and [Activation callback](../../../../appdemo2/src/view/wgtmenu.cpp) finds the action at the same index.
+
+| Rows | Behavior | Results |
+| --- | --- | --- |
+| `menu_0` ~ `menu_2` | `NavPage` | Pass `WM_COMMAND`'s `CMD_PAGE_SHOW` and page number 0~2. |
+| `menu_3` | `NavGroup` | Expand or fold a demo group. |
+| `menu_4` | `NavPopup`, Depth 1 | Only when it opens. Open the list view demo with `WM_APP_SHOW`. |
+| `menu_5` ~ `menu_7` | `NavPopup`, Depth 0 | Open the user list view, settings, and exit checks respectively. |
+
+When you expand a group, [applyExpand()](../../../../appdemo2/src/view/wgtmenu.cpp) changes the visibility of the subrows and re-places the menu.
+[Menu Layout Loop](../../../../appdemo2/src/view/wgtmenu.cpp) counts only the visible rows and first secures the spacing and the lower row height.
+At 800×480, the height of the existing row is maintained at 39, so the y of `menu_5` goes down by the lower row height 34 and the interval 4.
+
+[showPage()](../../../../appdemo2/src/view/wndmain.cpp) displays only one page in the 0~2 range and updates [Show selection of menus](../../../../appdemo2/src/view/wgtmenu.cpp) and status text.
+Keep existing focus if you can keep it.
+The current page and keyboard focus displayed in `Ex_Set` may differ.
+[Robot Page](../../../../appdemo2/src/view/wgtpages.cpp) asks for phase calculations on the main thread only when it appears on the screen and the user has not paused.
+
+## 6. Exercise · Verify the layout calculations
+
+Open the terminal connected to the X11 screen on Linux x86-64 and run it on `extk-1.2/appdemo2/`.
+The environment required for [Build to go.](../../../../appdemo2/README.en.md#build) is clear.
+Running in a new practice directory starts with the default size separated from the existing `appdemo2.ini`.
+
+```sh
+make CONF_X11=y -j"$(nproc)"
+lab=$(mktemp -d ../out/layout.XXXXXX) && (
+    cd "$lab" && ../dbg/appdemo2_x11_x64_a.bin <<'EOF'
+enum
+widget menu/menu_3
+enum
+widget menu/menu_1
+enum
+quit
+EOF
+)
+```
+
+1. In the first output, look for `8,52-150x390` in `menu` and `8,8-134x39` in `menu_0`. Point indentation shows the depth of the parent and child.
+2. On the second output, `menu_4` changes to `[*]` and `menu_5`'s parent base y changes from 180 to 218. The total number of widgets is the same.
+3. On the third output, the `PageWidgets` is hidden and the `PageAnim` is displayed. Both pages are placed in `166,52-626x390`.
+
+**note the output interpretation.** [enum output function](../../../../appdemo2/src/appdemo2.cpp) will only display each widget's own `isFlagVisible()`.
+The button's display flag may be on, even within a hidden page.
+Visibility considered even by ancestors is checked with [isVisible()](../../../../libex2/exwidget.cpp).
+If the window manager changed the initial size, substitute the actual root dimensions into the formula in Section 1.
+
+### What to check when closing the window
+
+When you hide a page, you keep the object for the next display.
+When you exit the app, [Deleting objects with destroy() in the window](../../../../appdemo2/src/appdemo2.cpp) follows.
+[ExWidget::destroy()](../../../../libex2/exwidget.cpp) terminates the widget's lifetime, disconnects the tree, and passes `Ex_CbDestroyed`.
+[`WndMain::stopDisplay()`](../../../../appdemo2/src/view/wndmain.cpp) grabs Main Watch's lock and cleans up the display timer and pending values until the callback is finished.
+[`WndMain::onDestroyed()`](../../../../appdemo2/src/view/wndmain.cpp) calls `stopDisplay()`, closes the input method, cleans up pointer marks and temporary input filters, and stops playing the robot. If you've already turned off the display timer while exiting `run_window()`, `stopDisplay()` will return immediately.
+If the new widget registers a timer or window filter, also specify where to turn it off.
+
+## Wrapping up
+
+Each layout callback positions a child widget relative to its parent. After a resize, each parent only needs to recompute the layout of its immediate children.
+The same layout code works on fb0 boards where the physical display resolution and rotation determine the window size at startup.
+In the next article, we’ll look at how widgets handle input events and focus.
+Thank you for reading.
+
+[Previous · Program startup and input messages](appdemo2-03.md) · [Contents](appdemo2-02.md#contents) · [Next · Widget events and focus](appdemo2-05.md)

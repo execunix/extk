@@ -6,6 +6,7 @@
 #include "osal/osal.h"
 #include <algorithm>
 #include <cstring>
+#include <iterator>
 #include "wgtsetup.h"
 #include "wndmain.h"
 #include "wndtest.h"
@@ -37,6 +38,10 @@ void WgtTitle::onDrawTitle(ExCanvas* canvas, const ExWgtRes* wgtres, const ExReg
     ExCairo cr(canvas, damage);
     ExCairo::Rect rc(wgtres->calcRect());
 
+    if (meter && meter->active()) {
+        meter->drawTitle(cr, rc);
+        return;
+    }
     cr.fill_rect_rgba(rc, ExCairo::Color(.2f, .2f, .2f, .5f));
 
     rc.w -= 48.f;
@@ -91,6 +96,7 @@ void WndMain::onDrawBkgd(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
             }
         }
 #endif
+        channels.meter.drawLayers(canvas, damage, wgtres->calcRect());
     } else if (wgtres == &wgtBkgd) {
         if (!res.i.bg1.bits) return;
         if (wgtres->isOpaque()) {
@@ -187,9 +193,20 @@ void WndMain::onDrawBtns(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
 #endif
     cr_stroke(cr);
 
+    // Keep the widget names stable for enum output and callback tracing.
+    static constexpr const char* bottom[] = {"List Widgets", "Right Panel", "Move Left", "Move Right", "Exit"};
+    static constexpr const char* left[] = {"Animate", "Setup", "Cursor", "Test Window", "Hold to Log", "Draw Trace"};
     const char* text = wgtres->getName();
+    for (size_t i = 0; i < std::size(bottom); ++i)
+        if (wgtres == &btns0[i]) text = bottom[i];
+    for (size_t i = 0; i < std::size(left); ++i)
+        if (wgtres == &btns1[i]) text = left[i];
+    if (wgtres == &btns2[0]) text = "Run appcore";
+    if (wgtres == &btns2[1]) text = channels.active() ? "Disconnect" : "Connect 4";
     cr.set_font(res.f.gothic.crf, 12.f);
-    cr.show_text(text, ExCairo::Color(0.f), rc);
+    const auto pt = cr.text_align(text, rc);
+    cr.show_text(text, ExCairo::Color(0.f), ExCairo::Point(pt.x + 1, pt.y + 1));
+    cr.show_text(text, ExCairo::Color(1.f), pt);
 
 #if USE_PATTERN_BTN
     cr_pattern_destroy(crp);
@@ -603,7 +620,11 @@ uint32 WndMain::onLayout(WndMain* widget, ExCbInfo* cbinfo) {
         panes[0].layout(a0); // do recurs here
         panes[1].layout(a1); // do recurs here
         if (panelMoving) setPanelMotion(true);
+        coreTest.arrange(ExRect(a1.x + a1.w, a1.y, a2.x - a1.x - a1.w, a1.h));
+        savedPanelX = a2.x;
+        if (channels.active()) a2.x = area.w / 2 - a2.w - 8;
         panes[2].layout(a2); // do recurs here
+        channels.arrange(ExRect(area.w / 2, 70, area.w - area.w / 2 - 4, a0.y - 74));
         toy.setPos(ExPoint(ar.center().x - toy.area.w / 2,
                            ar.center().y - toy.area.h / 2));
 #if 1 // test opaque
@@ -742,21 +763,13 @@ uint32 WndMain::onActBtns(ExWidget* widget, ExCbInfo* cbinfo) {
             return Ex_Continue;
         }
     }
-    if (widget == &btns0[2]) {
+    if (widget == &btns0[2] || widget == &btns0[3]) {
         if ((cbinfo->type == Ex_CbActivate && cbinfo->subtype == 0) ||
             cbinfo->type == Ex_CbButRepeat) {
-            panes[2].area.x -= 10;
-            panes[2].setPos(panes[2].area.u.pt);
-            dprint("repeat left %d\n", cbinfo->subtype);
-            return Ex_Continue;
-        }
-    }
-    if (widget == &btns0[3]) {
-        if ((cbinfo->type == Ex_CbActivate && cbinfo->subtype == 0) ||
-            cbinfo->type == Ex_CbButRepeat) {
-            panes[2].area.x += 10;
-            panes[2].setPos(panes[2].area.u.pt);
-            dprint("repeat right %d\n", cbinfo->subtype);
+            const auto& panel = panes[2].area;
+            int x = panel.x + (widget == &btns0[2] ? -10 : 10);
+            if (channels.active()) x = std::clamp(x, 0, std::max(0, area.w / 2 - panel.w - 8));
+            panes[2].setPos(ExPoint(x, panel.y));
             return Ex_Continue;
         }
     }
@@ -814,6 +827,21 @@ uint32 WndMain::onActBtns(ExWidget* widget, ExCbInfo* cbinfo) {
             return Ex_Continue;
         }
     }
+    if (widget == &btns2[0] && cbinfo->type == Ex_CbActivate && !wgtSetup.isFlagVisible())
+        coreTest.run(*this);
+    if (widget == &btns2[1] && cbinfo->type == Ex_CbActivate && !wgtSetup.isFlagVisible() && frameWatch) {
+        const auto& panel = panes[2].area;
+        if (channels.active()) {
+            channels.close();
+            panes[2].setPos(ExPoint(savedPanelX, panel.y));
+        } else {
+            savedPanelX = panel.x;
+            panes[2].setPos(ExPoint(area.w / 2 - panel.w - 8, panel.y));
+            channels.open(gWatchNet);
+            if (coreTest.isFlagVisible()) coreTest.toFront();
+        }
+        widget->damage();
+    }
     return Ex_Continue;
 }
 
@@ -867,6 +895,13 @@ uint32 WndMain::onFilter(WndMain* w, ExCbInfo* cbinfo) {
         i = 0;
     }
     #endif
+    #if defined(WIN32) || defined(CONF_X11)
+    if (cbinfo->exmsg->message == WM_KILLFOCUS ||
+        (cbinfo->exmsg->message == WM_SHOWWINDOW && !cbinfo->exmsg->wParam)) {
+        titleClicked = false;
+        if (getCapture() == &wgtTitle) setCapture(nullptr);
+    }
+    #endif
     #ifdef CONF_X11
     if (cbinfo->exmsg->message == WM_SHOWWINDOW) {
         x11Mapped = cbinfo->exmsg->wParam != 0;
@@ -885,25 +920,18 @@ uint32 WndMain::onFilter(WndMain* w, ExCbInfo* cbinfo) {
         }
     }
     #endif
-    #ifdef WIN32 // test window state change
-    if (cbinfo->exmsg->message == WM_SYSCOMMAND) {
-        if (cbinfo->exmsg->wParam == SC_MAXIMIZE) {
-            env.wnd.show = SW_SHOWMAXIMIZED;
-            return Ex_Continue;
-        }
-        if (cbinfo->exmsg->wParam == SC_RESTORE) {
-            env.wnd.show = SW_SHOWNORMAL;
-            return Ex_Continue;
-        }
-        return Ex_Continue;
-    }
-    if (cbinfo->exmsg->message == WM_WINDOWPOSCHANGED) {
-        WINDOWPOS* wndpos = (WINDOWPOS*)cbinfo->exmsg->lParam;
-        if (env.wnd.show == SW_SHOWNORMAL) {
-            env.wnd.w = wndpos->cx;
-            env.wnd.h = wndpos->cy;
-            env.wnd.x = wndpos->x;
-            env.wnd.y = wndpos->y;
+    #ifdef WIN32
+    if (cbinfo->exmsg->message == WM_WINDOWPOSCHANGED && !IsIconic(hwnd)) {
+        // Startup uses the client dimensions and a borderless window.
+        env.wnd.show = IsZoomed(hwnd) ? SW_SHOWMAXIMIZED : SW_SHOWNORMAL;
+        RECT client{};
+        POINT origin{};
+        if (env.wnd.show == SW_SHOWNORMAL && GetClientRect(hwnd, &client) &&
+            ClientToScreen(hwnd, &origin)) {
+            env.wnd.w = client.right;
+            env.wnd.h = client.bottom;
+            env.wnd.x = origin.x;
+            env.wnd.y = origin.y;
         }
         return Ex_Continue;
     }
@@ -951,6 +979,10 @@ uint32 WndMain::onFilter(WndMain* w, ExCbInfo* cbinfo) {
                 }
                 break;
             case VK_ESCAPE:
+                if (coreTest.getParent()) {
+                    coreTest.close();
+                    return Ex_Break;
+                }
                 dprint("0x%04x %s\n", cbinfo->exmsg->message, "VK_ESCAPE");
                 ExQuitMainLoop();
                 return Ex_Halt;
@@ -1084,6 +1116,11 @@ uint32 WndMain::onBackViewMove(WndMain* widget, ExCbInfo* cbinfo) {
     if (cbinfo->type == Ex_CbButPress) {
         but_pt = cbinfo->exmsg->pt; // memory press point
         widget->toFront();
+        if (channels.active()) {
+            panes[2].toFront();
+            channels.toFront();
+            if (coreTest.isFlagVisible()) coreTest.toFront();
+        }
         setCapture(widget);
     } else if (cbinfo->type == Ex_CbPtrMove &&
                widget->getFlags(Ex_ButPressed)) {
@@ -1251,8 +1288,17 @@ int WndMain::start(WatchApp& app) {
     if (!wgtBackViewer.tryAddListenerCopy(gWatchGui.cbpool, ExCallback(this, &WndMain::onBackViewMove), Ex_CbActivate)) return -1;
     wgtBackViewer.drawFunc = ExDrawFunc(this, &WndMain::onDrawBackBuf);
     wgtBackViewer.setFlags(Ex_Selectable);
+    // Keep the button labels and hit targets above the initial backbuffer view.
+    panes[1].toFront();
+    panes[2].toFront();
 
-    if (!wgtSetup.init(*this) || !wgtMenu.init(this) || !wgtTitle.init(this)) return -1;
+    if (!wgtSetup.init(*this) || !wgtMenu.init(this) || !wgtTitle.init(this) || !coreTest.init()) return -1;
+    channels.init(*this, wgtSetup.page1);
+    wgtTitle.meter = &channels.meter;
+#if defined(WIN32) || defined(CONF_X11)
+    if (!wgtTitle.tryAddListenerCopy(gWatchGui.cbpool, ExCallback(this, &WndMain::onTitle),
+                                     Ex_CbActivate)) return -1;
+#endif
 
 #if DISP_AT_ONCE
     if (!tryAddFilterCopy(gWatchGui.cbpool, ExCallback(+[](void* data, ExWindow* window, ExCbInfo* cbinfo)->uint32 {
@@ -1290,9 +1336,8 @@ int WndMain::start(WatchApp& app) {
 #endif
         return Ex_Continue; }, static_cast<void*>(this)))) return -1;
     #ifdef WIN32
-    //showWindow(0, WS_POPUP | WS_VISIBLE);
+    const bool maximize = env.wnd.show == SW_SHOWMAXIMIZED;
     if (!showWindow(0, WS_POPUP | WS_VISIBLE, env.wnd.x, env.wnd.y)) return -1;
-    //showWindow(0, WS_OVERLAPPEDWINDOW | WS_VISIBLE, env.wnd.x, env.wnd.y);
     #if 1
     // 윈도우를 Layered Window로 변경.
     LONG lStyle = GetWindowLong(hwnd, GWL_EXSTYLE);
@@ -1302,13 +1347,16 @@ int WndMain::start(WatchApp& app) {
     #endif
     if (!setTitle(res.s.title))
         return -1;
-    if (env.wnd.show == SW_SHOWMAXIMIZED) {
+    if (maximize) {
+        // Keep the system restore button accessible after a maximized restart.
+        toggleBorder();
         ShowWindow(hwnd, SW_SHOWMAXIMIZED);
     }
     #else
     exassert2(gWndMain == this, _fileline_);
-    if (!showWindow(0UL, 0, 100)) return -1;
     #ifdef CONF_X11
+    // Let the manager resize the frame and use the confirmed client geometry.
+    if (!showWindow(0UL, 0, 100, false)) return -1;
     XSizeHints hints{};
     hints.flags = PMinSize | PMaxSize;
     hints.min_width = 640;
@@ -1316,6 +1364,8 @@ int WndMain::start(WatchApp& app) {
     hints.max_width = env.fb0_w;
     hints.max_height = env.fb0_h;
     XSetWMNormalHints(ExApp::x11.display, getHwnd(), &hints);
+    #else
+    if (!showWindow(0UL, 0, 100)) return -1;
     #endif
     //this->setVisible(true);
     //(void)this->damage();

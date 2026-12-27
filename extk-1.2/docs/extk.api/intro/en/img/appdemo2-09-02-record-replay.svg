@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="645" viewBox="0 0 920 645" role="img" aria-labelledby="title desc" xml:lang="en">
+  <title id="title">Recording and replaying input on Linux and Windows</title>
+  <desc id="desc">Recording captures input that reaches the window filter. Commands such as widget and page that request actions are excluded.</desc>
+  <defs><marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="1" y="1" width="918" height="643" rx="15" fill="#fff" stroke="#D2E0EC" stroke-width="2"/>
+  <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+  <text x="82" y="51.04" font-size="14.4" font-weight="700" fill="white" text-anchor="middle">09 · 02</text>
+  <text x="144" y="52.61" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">Recording and replaying input on Linux and Windows</text>
+  <polyline points="38,88 882,88" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="40" y="113" width="402" height="436" rx="12" fill="#F9FBFE" stroke="#D7E1EC" stroke-width="1.5"/>
+  <text x="241.0" y="145.04" font-size="14.4" font-weight="700" fill="#006553" text-anchor="middle">Record  ·  --record</text>
+  <rect x="478" y="113" width="402" height="436" rx="12" fill="#F9FBFE" stroke="#D7E1EC" stroke-width="1.5"/>
+  <text x="679.0" y="145.04" font-size="14.4" font-weight="700" fill="#174998" text-anchor="middle">Replay  ·  --replay</text>
+  <rect x="62" y="169" width="358" height="72" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="241.0" y="197.83" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">Input arrives</text>
+  <text x="241.0" y="225.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">X11 · touch · Windows · synthetic</text>
+  <rect x="500" y="169" width="358" height="72" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="679.0" y="197.83" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">Read file</text>
+  <text x="679.0" y="225.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">Check header, fields, and time order</text>
+  <polyline points="241,241 241,262" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <polyline points="679,241 679,262" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="62" y="264" width="358" height="72" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="241.0" y="292.93" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">Input filter  ·  Priority 1</text>
+  <text x="241.0" y="320.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">Select seven message types</text>
+  <rect x="500" y="264" width="358" height="72" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="679.0" y="292.93" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">Set one-shot timer</text>
+  <text x="679.0" y="320.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">Compare elapsed time from start</text>
+  <polyline points="241,336 241,357" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <polyline points="679,336 679,357" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="62" y="359" width="358" height="72" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="241.0" y="387.93" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">Record time and event</text>
+  <text x="241.0" y="415.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">First input at 0 ms</text>
+  <rect x="500" y="359" width="358" height="72" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="679.0" y="387.93" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">ExPostMessage()</text>
+  <text x="679.0" y="415.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">Queue one input when due</text>
+  <polyline points="241,431 241,452" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <polyline points="679,431 679,452" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="62" y="454" width="358" height="72" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="241.0" y="482.93" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">Append one record</text>
+  <text x="241.0" y="510.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">appdemo2-input-v1 format</text>
+  <rect x="500" y="454" width="358" height="72" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="679.0" y="482.93" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">Schedule next input or finish</text>
+  <text x="679.0" y="510.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">Cancel any remaining presses</text>
+  <polyline points="420,490 460,490 460,206 498,206" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <polyline points="38,577 882,577" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="460" y="614.04" font-size="14.4" font-weight="400" fill="#445B72" text-anchor="middle">Recording captures input that reaches the window filter. Commands such as widget and page that request actions are excluded.</text>
+  </g>
+</svg>

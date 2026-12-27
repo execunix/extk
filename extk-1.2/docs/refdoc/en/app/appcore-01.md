@@ -4,11 +4,11 @@
 
 ## Overview
 
-Send one TCP request with `appcore` and trace the reported `tx=1 rx=1` and `samples=1` values in the source. The server and client run in one process, so the test requires no separate device or GUI.
+Send a single TCP request with `appcore`. The results show `tx=1 rx=1` and `samples=1`. Follow the code to see when each counter increments. The server and client run in one process, so the test requires no separate device or GUI.
 
 **Key points**
 
-- The self-test uses one Main Watch for both endpoints of the TCP connection. The counters include only the client side.
+- In the self-test, one Main Watch handles both endpoints of the TCP connection. Only the client counts sent and received messages.
 - The receiver reads the payload length from the 24-byte header and waits for the entire frame. The number of writes can differ from the number of frames received.
 - The client records a round-trip sample only after validating the session, sequence number, timestamp, and payload of the reply.
 
@@ -37,9 +37,11 @@ The [entry point](../../../../appcore/src/appcore.cpp) registers the Main Watch 
 
 After validating the last reply, the client closes its socket. When the server receives `Closed`, `nextSession()` completes the self-test. The runner cleans up the watch and prints the result.
 
+In [appdemo’s four-channel test](appdemo.md#connect-4), one server process accepts four connections on the same port. Its [WatchNet](appcore.md#concurrent-tcp-connections) registers all four sockets with its `IoMux` and applies the payload size from the [`set` command](appcore.md#controls) to every connection. For example, after the server prints `SET tcp 10 256`, [`request()`](../../../../appcore/src/test/network.cpp) checks for a 256-byte payload before checking the sequence number. Including the header, the frame is 280 bytes, as in the self-test above.
+
 ## Send two requests together
 
-From `extk-1.2/` on the same x86-64 Linux host, increase the outstanding request limit to 2.
+On the same x86-64 Linux host, go to `extk-1.2/` and raise the limit to two outstanding requests.
 
 ```sh
 out/dbg/appcore_linux_x64_a.bin --selftest tcp --count 2 --size 256 --window 2
@@ -49,6 +51,6 @@ One `write()` sends the remaining 268 bytes of the first request and all 280 byt
 
 ## Wrapping up
 
-This small self-test repeats frame splitting, coalescing, and reply validation under the same conditions. Next, use the [two-process example](appcore.md#examples) to see how a delayed reply affects round-trip time. Thank you for reading.
+Repeat requests under the same conditions in the self-test to examine frame splitting, coalescing, and reply validation. In the [two-process example](appcore.md#examples), see how delaying the server’s reply affects round-trip time. Thank you for reading.
 
 [App index](README.md) · [App contents](appcore.md) · [App index](README.md)

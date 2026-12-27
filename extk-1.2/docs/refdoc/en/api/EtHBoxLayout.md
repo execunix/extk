@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/EtHBoxLayout.md)
 
-Arrange widgets horizontally using minimum widths and weights.
+Arrange widgets in a row. Each widget’s minimum width and weight determine its share of the available width.
 
 [libextk/etlayout.h](../../../../libextk/etlayout.h) · [libextk/etlayout.cpp](../../../../libextk/etlayout.cpp)
 
@@ -17,7 +17,7 @@ Place items from left to right in registration order.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void apply(ExRect bounds) const;
 ```
@@ -32,11 +32,11 @@ void apply(ExRect bounds) const;
 
 **Description**
 
-After subtracting margins and spacing, the layout allocates the minimum widths first, then divides the remaining pixels in proportion to the weights. If all weights are zero, the extra space stays empty. If the minimum widths exceed the available width, the layout shrinks them proportionally. Each item fills the inner height. The layout calls `layout()` on each widget. Do not change the item list in that callback.
+After subtracting margins and spacing, the layout reserves the minimum width of each item. It divides the remaining space in proportion to the weights, leaving it unused if all weights are zero. If the minimum widths exceed the available width, the layout reduces them proportionally. Each item fills the inner height. Do not change the item list in a widget’s `layout()` callback.
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
@@ -50,10 +50,10 @@ Layout. Call from the GUI thread when positioning or showing widgets.
 
 ![Back takes 80 pixels, the gap takes 8, and Next takes 120 of the 208 pixels.](img/EtHBoxLayout.svg)
 
-Reserve 40 pixels for each navigation button. Give the next button twice as much of the remaining width as the back button.
+Reserve 40 pixels for each button. Divide the remaining width between the Back and Next buttons in a ratio of 1 to 2.
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void arrangeActions(EtButton& back, EtButton& next) {
     EtHBoxLayout row;
@@ -65,6 +65,6 @@ void arrangeActions(EtButton& back, EtButton& next) {
 }
 ```
 
-The back button starts at `x = 0` and occupies 80 pixels. After an 8-pixel gap, the next button starts at `x = 88` and occupies 120 pixels. Both buttons are 40 pixels high.
+The `back` button starts at `x = 0` and is 80 pixels wide. After an 8-pixel gap, the `next` button starts at `x = 88` and is 120 pixels wide. Both buttons are 40 pixels high.
 
 [Render this layout at two window sizes](README.md#examples) · [test.cpp](../../../../libextk/tests/test.cpp) · [Back to top](#ethboxlayout-api) · [API index](README.md)

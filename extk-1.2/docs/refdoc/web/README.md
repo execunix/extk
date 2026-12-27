@@ -1,6 +1,8 @@
 # 그누보드용 EXTK 한영 레퍼런스
 
-`extk-refdoc-web.zip`을 풀고 `refdoc/index.html`을 브라우저에서 열어보면 됩니다. 웹 서버 없이도 두 언어의 API와 앱 설명서, 코드, 그림을 볼 수 있습니다. 게시판과 GitHub 소스 링크는 인터넷에 연결되어 있을 때 열립니다.
+[English](README.en.md)
+
+`extk-refdoc-web.zip`을 풀고 `refdoc/index.html`을 브라우저에서 열어보면 됩니다. 웹 서버 없이도 한영 API 레퍼런스와 앱 설명서, 코드, 그림을 볼 수 있습니다. 게시판이나 GitHub 소스 링크를 열려면 인터넷 연결이 필요합니다.
 
 | 항목 | 한국어 시작 파일 | 영어 시작 파일 |
 | --- | --- | --- |
@@ -62,8 +64,9 @@ out/refdoc-venv/bin/python docs/refdoc/web/build.py --zip
 
 `docs/refdoc/ko/`와 `docs/refdoc/en/` 아래의 `api/`, `app/` 원고와 이미지를 읽고 한영 파일과 제목 구조, 내부 링크, 그림, 번역된 절의 위치를 검사합니다. 검사에 성공하면 `out/refdoc/`을 교체합니다. `--zip`을 지정하면 `out/extk-refdoc-web.zip`도 만듭니다. 별도 검사는 `python3 docs/refdoc/web/check.py`로 실행합니다.
 
-한영 레퍼런스에서 소개 글을 누르면 [게시글 목록](../../extk.api/intro/README.md)에
-기록한 게시판 주소가 열립니다.
+레퍼런스에서 소개 글을 누르면 같은 언어의 게시글 목록에 기록한 게시판 주소가 열립니다.
+[한국어 목록](../../extk.api/intro/README.md)과 [영어 목록](../../extk.api/intro/en/README.md)은
+게시 상태를 따로 관리합니다.
 목록의 01~30번은 게시 순서이며, 생성기는 파일명으로 글을 찾아 게시판 주소를 읽습니다.
 01~28번은 게시판 주소가 원고의 탐색 링크와 일치하는지 확인합니다.
 29번 `ref-api.md`와 30번 `ref-app.md`는 목록에만 게시판 주소를 기록합니다.

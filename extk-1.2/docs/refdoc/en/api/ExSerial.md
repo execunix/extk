@@ -2,15 +2,15 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExSerial.md)
 
-Open a serial port in raw mode and exchange bytes as an `ExStream`.
+Open a serial port in raw mode, then use the `ExStream` read and write functions to exchange bytes.
 
 [libex2/exserial.h](../../../../libex2/exserial.h) · [libex2/exserial.cpp](../../../../libex2/exserial.cpp)
 
-For a console app, link `libec2` and include `<excore.h>` before other EXTK headers. The example using `ExMainLoop()` below uses `<ex.h>` and `libex2`.
+For a console app, link `libec2` and include `<ec2.h>` before other EXTK headers. The example using `ExMainLoop()` below uses `<ex2.h>` and `libex2`.
 
 [`ExSerialConfig`](#exserialconfig) · [`open`](#open) · [`configure`](#configure)
 
-`ExSerial` derives from [ExStream](ExStream.md). Read, write, and close it with the functions of that class. Code written for `ExStream` can use a serial port unchanged.
+`ExSerial` inherits the read, write, and close functions from [ExStream](ExStream.md). Existing `ExStream` code can use a serial port without changes.
 
 ## ExSerialConfig
 
@@ -19,7 +19,7 @@ Describe the line settings of a serial port.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 struct ExSerialConfig {
     uint32 baud = 115200U;
@@ -63,7 +63,7 @@ Open a serial port and apply the line settings.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool open(ExWatch* watch, const char* path, const ExSerialConfig& config = ExSerialConfig());
 ```
@@ -105,7 +105,7 @@ Change the line settings of an open port.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool configure(const ExSerialConfig& config);
 ```
@@ -137,7 +137,7 @@ Answer an `AT` command. A pseudo terminal stands in for the modem so that the pr
 This Linux example supplies 4 KiB in each direction. Calls to `link()`, `readAll()`, and string operations can allocate.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 #include <fcntl.h>
 #include <stdlib.h>

@@ -2,7 +2,7 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/EtTextField.md)
 
-한 줄 입력란에서 한글을 조합하고 선택한 글자를 바꿀 수 있습니다. [EtWidget](../../../../libextk/etwidget.h)을 상속하고 [EtTextInputTarget](EtTextInput.md#ettextinputtarget)을 구현합니다.
+한 줄 입력란에서 한글을 조합하거나 선택한 글자를 바꿉니다. `EtTextField`는 [EtWidget](../../../../libextk/etwidget.h)을 상속하고 [EtTextInputTarget](EtTextInput.md#ettextinputtarget)을 구현합니다.
 
 [libextk/ettextfield.h](../../../../libextk/ettextfield.h) · [libextk/ettextfield.cpp](../../../../libextk/ettextfield.cpp)
 
@@ -13,7 +13,7 @@
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 EtTextField() noexcept;
 static EtTextField* create(ExWidget* parent);
@@ -50,7 +50,7 @@ GUI 스레드에서 호출해주세요.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void setValue(const std::string& v);
 void setText(const std::string& v);
@@ -88,7 +88,7 @@ GUI 스레드에서 호출해주세요.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void moveCaret(int dir, bool extend = false);
 void home(bool extend = false);
@@ -131,7 +131,7 @@ GUI 스레드에서 호출해주세요.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 bool acceptsHostInput() const override;
 bool textInput(const EtTextInput& input) override;
@@ -167,7 +167,7 @@ GUI 스레드에서 호출해주세요.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 bool commit();
 void revert();
@@ -207,7 +207,7 @@ GUI 스레드에서 호출해주세요.
 부모 위젯을 초기화한 뒤 호출해주세요. “홍길동”을 지우고 비어 있는 상태에서 Enter를 누르면 이전 값이 복원됩니다.
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 EtTextField* addName(ExWidget& parent) {
     auto* field = EtTextField::create(&parent);

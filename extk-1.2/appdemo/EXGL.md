@@ -1,7 +1,9 @@
 # appdemo CPU 렌더러 선택
 
+[English](EXGL.en.md)
+
 Linux의 `make appdemo`와 Visual Studio의 appdemo 프로젝트는 EXGL을 기본으로 사용합니다.
-Linux에서 `RENDERER=cairo`는 Cairo만, `RENDERER=both`는 두 구성을 빌드합니다.
+Linux에서는 `RENDERER=cairo`로 Cairo만 빌드하거나 `RENDERER=both`로 두 렌더러를 모두 빌드합니다.
 Visual Studio 2022·2026에서는 MSBuild에 `/p:RENDERER=cairo`를 전달하면 Cairo로 바뀝니다.
 EXGL은 CPU로 ARGB32 픽셀을 직접 그리며 OpenGL 컨텍스트가 필요하지 않습니다.
 두 구성은 [비트맵 연산](../libex2/exglbitmap.cpp)을 공유합니다.
@@ -117,8 +119,7 @@ Linux에서 앱을 시작할 때 `APPDEMO_BG_ALPHA=173`을 지정하면 기본 �
   기본 문자는 인쇄 가능 ASCII 95자와 ‘세계로한글콜백’ 7자입니다.
   다른 글자는 물음표로 대체하고 글꼴별로 준비된 가장 가까운 크기를 사용합니다.
 - 배포 시 글꼴과 이미지의 권리·고지 조건을 별도로 확인합니다.
-- 빌드할 때 아래와 같이 문자를 추가할 수 있습니다.
-  앞서 X11용으로 빌드한 생성기를 사용합니다.
+- 글꼴에 문자를 추가하려면 앞서 X11용으로 빌드한 생성기를 사용합니다.
 
 ```bash
 "$out/appdemo_x11_x64_exgl/tools/exgl_bake" appdemo/res "$out/custom.fonts" "설정 화면 확인 취소"
@@ -170,7 +171,7 @@ bash appdemo/tests/render_audit.sh "$out"
 ```
 
 특정 CPU에서 시험하려면 `CPU`에 그 번호를 지정합니다.
-비교 시험은 Linux x86-64, glibc, Python 3와 GNU binutils를 사용합니다.
+비교 시험에는 Linux x86-64 환경과 glibc, Python 3, GNU binutils가 필요합니다.
 화면 출력 참조 시험은 호스트 Cairo가 필요합니다.
 `render_audit.sh`는 X11 실행 파일을 다시 링크합니다.
 실행 후 표준 입력으로 `halt`를 주면 `ExRender::render` 구간의 할당 집계가 출력됩니다.

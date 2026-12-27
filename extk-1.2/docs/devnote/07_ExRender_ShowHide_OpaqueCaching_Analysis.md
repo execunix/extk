@@ -1,5 +1,7 @@
 # 위젯 표시·숨김과 불투명 영역의 재사용
 
+[English](en/07_ExRender_ShowHide_OpaqueCaching_Analysis.md)
+
 [개발 노트 목록](README.md) · [전용 캔버스](02_ExRender_OwnGC_Analysis.md) · [그림으로 보는 갱신 영역](04_ExRender_Visual_Analysis.md) · [ExWidget API](../refdoc/ko/api/ExWidget.md)
 
 앞쪽의 불투명한 덮개와 뒤쪽 패널의 위치와 크기를 같게 맞춰주세요. 첫 화면을 그린 뒤 패널만 숨기면
@@ -93,7 +95,7 @@
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
  * SPDX-License-Identifier:     GPL-2.0+
  */
-#include <ex.h>
+#include <ex2.h>
 #include <cassert>
 
 void fill(void*, ExCanvas* canvas, const ExWgtRes* w, const ExRegion* damage) {
@@ -160,7 +162,7 @@ int main() {
 
 `assert`를 활성화한 상태에서 모든 검사를 통과하면 출력 없이 종료합니다.
 두 번째 숨김에서는 패널 300픽셀 중 100픽셀이 덮개에 가려져 있습니다.
-`ExBox`가 오른쪽과 아래쪽 경계를 제외하므로 복원할 200픽셀은 다음 두 사각형에 해당합니다.
+`ExBox`는 오른쪽과 아래쪽 경계를 포함하지 않습니다. 따라서 다음 두 사각형에서 복원할 픽셀은 모두 200개입니다.
 
 | 윈도우 좌표 | 면적 | 확인할 경계 |
 | --- | ---: | --- |
@@ -206,6 +208,6 @@ int main() {
 3. 표시·숨김, 크기, 부모, 그리기 함수, 알파와 불투명 영역을 번갈아 바꿔주세요. 같은 프레임에 변경을 모은 경우와
    매번 렌더링한 경우를 구분해주세요. 숨겨진 동안 바뀐 자식과 조상 클립, 파괴 후 같은 주소를 재사용하는 객체도 포함해주세요.
 
-기준 구현과 실험 구현에서 렌더링한 전체 픽셀과 부분 전송으로 갱신한 모의 화면을 각각 비교해주세요.
-일치한 경우에만 가림 계산 호출 수, 캐시 재사용·폐기 횟수, 영역별 사각형 수와 프레임 시간 분포를 비교할 수 있습니다.
+기준 구현과 실험 구현이 그린 전체 픽셀을 비교한 뒤, 부분 전송으로 갱신한 모의 화면도 서로 대조해주세요.
+두 결과가 모두 일치하면 가림 계산 호출 수, 캐시 재사용·폐기 횟수, 영역별 사각형 수와 프레임 시간 분포를 비교합니다.
 [장면별 검증 방법](04_ExRender_Visual_Analysis.md#5-버퍼-크기와-측정-범위)에 기록 항목을 정리했습니다.

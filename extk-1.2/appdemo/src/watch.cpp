@@ -58,10 +58,6 @@ WatchDev gWatchDev;
 
 WatchMap gWatchMap;
 
-// WatchNet
-//
-
-WatchNet gWatchNet;
 #else // WIN32
 uint32 WatchDev::cleanup(uint32 hook)
 {
@@ -81,6 +77,8 @@ uint32 WatchDev::startup(uint32 hook)
 WatchDev gWatchDev;
 WatchMap gWatchMap;
 #endif // __linux__
+
+WatchNet gWatchNet;
 
 // WatchGui
 //

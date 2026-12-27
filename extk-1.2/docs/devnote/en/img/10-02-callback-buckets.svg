@@ -1,0 +1,49 @@
+<svg xml:lang="en" xmlns="http://www.w3.org/2000/svg" width="920" height="408" viewBox="0 0 920 408" role="img" aria-labelledby="title desc" lang="en">
+  <title id="title">How ExListenerList dispatches type 5</title>
+  <desc id="desc">The low two bits of the type select bucket 1. The list skips type 1 and runs the two type 5 nodes in priority order, 3 then 7. All four buckets belong to one list.</desc>
+  <defs>
+    <style>
+      text{font-family:"Noto Sans CJK KR","Malgun Gothic",sans-serif;fill:#12314b;font-size:16px}
+      .title{font-size:22px;font-weight:700}
+      .body{font-weight:700}
+      .code{font-family:"DejaVu Sans Mono",monospace;font-size:15px}
+      .muted{fill:#516a80;font-size:15px}
+      .on{fill:#fff;font-weight:700}
+      .run{fill:#006753;font-weight:700}
+      .line{fill:none;stroke:#4b677f;stroke-width:2;marker-end:url(#arrow)}
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#4b677f"/></marker>
+  </defs>
+  <rect width="920" height="408" rx="12" fill="#f5f8fc"/>
+  <text x="26" y="38" class="title">Nodes checked for type 5</text>
+  <text x="26" y="69" class="muted">After selecting a bucket, compare the full type. Matching nodes with lower priority numbers run first.</text>
+  <g text-anchor="middle">
+    <rect x="26" y="103" width="164" height="216" rx="8" fill="#fff" stroke="#b2c4d5"/>
+    <rect x="26" y="157" width="164" height="54" fill="#215e91"/>
+    <path d="M26 265H190" stroke="#b2c4d5"/>
+    <text x="108" y="136" class="code">heads[0]</text>
+    <text x="108" y="190" class="code on">heads[1]</text>
+    <text x="108" y="244" class="code">heads[2]</text>
+    <text x="108" y="298" class="code">heads[3]</text>
+    <text x="258" y="136" class="code muted">nullptr</text>
+    <text x="258" y="244" class="code muted">nullptr</text>
+    <text x="258" y="298" class="code muted">nullptr</text>
+    <path d="M190 184H319" class="line"/>
+    <text x="254" y="174" class="code">5 &amp; 3 = 1</text>
+    <rect x="322" y="147" width="162" height="74" rx="8" fill="#e8eef5" stroke="#a5bbcf"/>
+    <text x="403" y="176" class="body">Type 1 · prio 1</text>
+    <text x="403" y="203" class="muted">Skip</text>
+    <path d="M484 184H522" class="line"/>
+    <path d="M687 184H725" class="line"/>
+    <rect x="525" y="147" width="162" height="74" rx="8" fill="#dcf6ef" stroke="#419785"/>
+    <text x="606" y="176" class="body">Type 5 · prio 3</text>
+    <text x="606" y="203" class="run">Run first</text>
+    <rect x="728" y="147" width="162" height="74" rx="8" fill="#dcf6ef" stroke="#419785"/>
+    <text x="809" y="176" class="body">Type 5 · prio 7</text>
+    <text x="809" y="203" class="run">Run second</text>
+    <path d="M322 246v10h568v-10" fill="none" stroke="#8ea6ba" stroke-width="1.5"/>
+    <text x="606" y="287" class="muted">next links the three nodes in bucket 1.</text>
+    <rect x="26" y="341" width="864" height="46" rx="7" fill="#e3edf8"/>
+    <text x="458" y="370" class="body">The whole list shares nesting state (active), the change flag (changed), and registration count (count).</text>
+  </g>
+</svg>

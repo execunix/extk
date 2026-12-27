@@ -13,7 +13,7 @@ System input methods and the built-in keyboard use the same events to show compo
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 struct EtTextInput {
     enum Type { Preedit, Commit, Cancel };
@@ -52,7 +52,7 @@ Call on the GUI thread.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 virtual bool acceptsHostInput() const;
 virtual bool textInput(const EtTextInput& input) = 0;
@@ -89,7 +89,7 @@ Call on the GUI thread.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 EtInputMethod();
 void open(ExWindow& window);
@@ -100,7 +100,7 @@ std::function<EtTextInputTarget*()> target;
 
 **Arguments**
 
-`window` is a native window. A missing `target` function or a null result falls back to `EtTextInputTarget::focused()`.
+`window` is a native window. If the `target` function is missing or returns `nullptr`, `EtTextInputTarget::focused()` locates the input target.
 
 **Library**
 
@@ -127,7 +127,7 @@ Call on the GUI thread.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 std::string character(uint32 value);
 #ifdef WIN32
@@ -170,7 +170,7 @@ Call on the GUI thread.
 Show “하” provisionally and then commit “한”. During composition, `getText()` still returns the original value.
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 bool compose(EtTextField& field) {
     const std::string before = field.getText();

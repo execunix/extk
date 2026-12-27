@@ -1,9 +1,11 @@
 # ExRender의 전용 캔버스와 픽셀 재사용
 
+[English](en/02_ExRender_OwnGC_Analysis.md)
+
 [개발 노트 목록](README.md) · [그림으로 보는 갱신 영역](04_ExRender_Visual_Analysis.md) · [표시와 가림 처리](07_ExRender_ShowHide_OpaqueCaching_Analysis.md) · [ExRender API](../refdoc/ko/api/ExRender.md)
 
-버튼이 여러 개인 패널을 한 번 그린 뒤 옆으로 옮겨보면 됩니다. 패널 안의 그림이 그대로라면
-기존 이미지를 새 위치에 합성할 수 있습니다. 이때도 이전 위치에 드러난 배경은 복원해야 합니다.
+버튼이 여러 개 있는 패널을 한 번 그린 뒤 옆으로 옮겨보면 됩니다. 패널 내용이 바뀌지 않았다면
+저장한 이미지를 새 위치에 합성할 수 있습니다. 패널이 떠난 자리의 배경은 복원해야 합니다.
 `Ex_HasOwnGC`를 적용할 때는 **패널 내부를 그린 횟수와 부모에 합성한 횟수**를 따로 세면 됩니다.
 
 ![ExWindow에 직접 그리는 경로와 패널 전용 캔버스에 그린 뒤 합성하는 경로의 최종 화면이 같습니다.](img/04-01-render-canvas-path.svg)
@@ -82,7 +84,7 @@ Linux x86-64 호스트에서 SDK를 활성화하지 않은 셸을 열고 `extk-1
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
  * SPDX-License-Identifier:     GPL-2.0+
  */
-#include <ex.h>
+#include <ex2.h>
 #include <cassert>
 
 struct Panel : ExWidget {

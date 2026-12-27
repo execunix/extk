@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="985" viewBox="0 0 920 985" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">한 서버와 네 채널의 연결 및 설정 변경 순서</title>
+  <desc id="desc">GUI 스레드는 READY와 SET을 확인하고 WatchNet에 연결을 요청합니다. 네 채널의 이전 응답을 모두 확인한 뒤 설정을 한 번 변경하고 기존 연결을 유지합니다.</desc>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, Segoe UI, sans-serif">
+    <rect x="1" y="1" width="918" height="983" rx="15" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+    <text x="34" y="52" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">한 서버와 네 채널의 연결 및 설정 변경 순서</text>
+    <path d="M34 85L886 85" fill="none" stroke="#D2E0EC" stroke-width="1.5"/>
+    <rect x="38" y="104" width="232" height="67" rx="9" fill="#ECF3FF" stroke="#97B8E7" stroke-width="1.5"/>
+    <text x="154" y="132" font-size="16.8" font-weight="700" fill="#2055AB" text-anchor="middle">appdemo GUI 스레드</text>
+    <text x="154" y="155" font-size="14.4" fill="#49627A" text-anchor="middle">WgtChannels  ·  CoreTest</text>
+    <path d="M154 172L154 940" fill="none" stroke="#BACBDA" stroke-width="1.5" stroke-dasharray="5 5"/>
+    <rect x="344" y="104" width="232" height="67" rx="9" fill="#F2EDFD" stroke="#BDA5EB" stroke-width="1.5"/>
+    <text x="460" y="132" font-size="16.8" font-weight="700" fill="#6942A8" text-anchor="middle">appdemo WatchNet</text>
+    <text x="460" y="155" font-size="14.4" fill="#49627A" text-anchor="middle">IoMux  ·  CoreClient × 4</text>
+    <path d="M460 172L460 940" fill="none" stroke="#BACBDA" stroke-width="1.5" stroke-dasharray="5 5"/>
+    <rect x="650" y="104" width="232" height="67" rx="9" fill="#E4F7F1" stroke="#7ABDAA" stroke-width="1.5"/>
+    <text x="766" y="132" font-size="16.8" font-weight="700" fill="#00695A" text-anchor="middle">appcore 프로세스</text>
+    <text x="766" y="155" font-size="14.4" fill="#49627A" text-anchor="middle">WatchNet  ·  IoMux</text>
+    <path d="M766 172L766 940" fill="none" stroke="#BACBDA" stroke-width="1.5" stroke-dasharray="5 5"/>
+    <rect x="38" y="191" width="844" height="30" rx="5" fill="#F0F4F8"/>
+    <text x="52" y="212" font-size="14.4" font-weight="700" fill="#49627A" text-anchor="start">01</text>
+    <text x="92" y="212" font-size="15.5" font-weight="700" fill="#172E48" text-anchor="start">인자 없이 시작한 서버의 포트를 확인하고 초기 설정을 보냅니다.</text>
+    <rect x="303" y="233" width="314" height="22" rx="0" fill="#FFFFFF"/>
+    <text x="460" y="249" font-size="14.4" font-weight="700" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#2055AB" text-anchor="middle">stdin  ·  tcp listen 0</text>
+    <path d="M154 256L757 256" fill="none" stroke="#2055AB" stroke-width="2"/>
+    <path d="M766 256l-10 -5v10Z" fill="#2055AB"/>
+    <rect x="303" y="267" width="314" height="22" rx="0" fill="#FFFFFF"/>
+    <text x="460" y="283" font-size="14.4" font-weight="700" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#2055AB" text-anchor="middle">stdout  ·  READY tcp 45659</text>
+    <path d="M766 290L163 290" fill="none" stroke="#2055AB" stroke-width="2"/>
+    <path d="M154 290l10 -5v10Z" fill="#2055AB"/>
+    <rect x="303" y="301" width="314" height="22" rx="0" fill="#FFFFFF"/>
+    <text x="460" y="317" font-size="14.4" font-weight="700" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#2055AB" text-anchor="middle">stdin  ·  set 10 256</text>
+    <path d="M154 324L757 324" fill="none" stroke="#2055AB" stroke-width="2"/>
+    <path d="M766 324l-10 -5v10Z" fill="#2055AB"/>
+    <rect x="303" y="335" width="314" height="22" rx="0" fill="#FFFFFF"/>
+    <text x="460" y="351" font-size="14.4" font-weight="700" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#2055AB" text-anchor="middle">stdout  ·  SET tcp 10 256</text>
+    <path d="M766 358L163 358" fill="none" stroke="#2055AB" stroke-width="2"/>
+    <path d="M154 358l10 -5v10Z" fill="#2055AB"/>
+    <rect x="38" y="378" width="844" height="30" rx="5" fill="#F0F4F8"/>
+    <text x="52" y="399" font-size="14.4" font-weight="700" fill="#49627A" text-anchor="start">02</text>
+    <text x="92" y="399" font-size="15.5" font-weight="700" fill="#172E48" text-anchor="start">두 값이 일치하면 같은 포트에 소켓 네 개를 연결하고 요청과 응답을 주고받습니다.</text>
+    <text x="307" y="436" font-size="14.4" font-weight="700" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#6942A8" text-anchor="middle">syncChannels()</text>
+    <path d="M154 443L451 443" fill="none" stroke="#6942A8" stroke-width="2"/>
+    <path d="M460 443l-10 -5v10Z" fill="#6942A8"/>
+    <text x="613" y="470" font-size="14.4" font-weight="700" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#00695A" text-anchor="middle">TCP × 4   127.0.0.1:45659</text>
+    <path d="M460 477L757 477" fill="none" stroke="#00695A" stroke-width="2"/>
+    <path d="M766 477l-10 -5v10Z" fill="#00695A"/>
+    <text x="613" y="504" font-size="14.4" font-weight="700" fill="#00695A" text-anchor="middle">요청  ·  본문 256 B</text>
+    <path d="M460 511L757 511" fill="none" stroke="#00695A" stroke-width="2"/>
+    <path d="M766 511l-10 -5v10Z" fill="#00695A"/>
+    <text x="613" y="538" font-size="14.4" font-weight="700" fill="#00695A" text-anchor="middle">응답  ·  순번과 본문 검증</text>
+    <path d="M766 545L469 545" fill="none" stroke="#00695A" stroke-width="2"/>
+    <path d="M460 545l10 -5v10Z" fill="#00695A"/>
+    <text x="307" y="572" font-size="14.4" font-weight="700" fill="#6942A8" text-anchor="middle">최근 응답 복사  ·  33 ms 주기</text>
+    <path d="M460 579L163 579" fill="none" stroke="#6942A8" stroke-width="2"/>
+    <path d="M154 579l10 -5v10Z" fill="#6942A8"/>
+    <rect x="38" y="598" width="844" height="30" rx="5" fill="#F0F4F8"/>
+    <text x="52" y="619" font-size="14.4" font-weight="700" fill="#49627A" text-anchor="start">03</text>
+    <text x="92" y="619" font-size="15.5" font-weight="700" fill="#172E48" text-anchor="start">네 채널의 이전 응답을 모두 검증한 뒤 설정을 한 번 변경합니다.</text>
+    <text x="307" y="656" font-size="14.4" font-weight="700" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#6942A8" text-anchor="middle">pauseChannels()</text>
+    <path d="M154 663L451 663" fill="none" stroke="#6942A8" stroke-width="2"/>
+    <path d="M460 663l-10 -5v10Z" fill="#6942A8"/>
+    <rect x="303" y="674" width="314" height="22" rx="0" fill="#FFFFFF"/>
+    <text x="460" y="690" font-size="14.4" font-weight="700" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#2055AB" text-anchor="middle">stdin  ·  set 10 512</text>
+    <path d="M154 697L757 697" fill="none" stroke="#2055AB" stroke-width="2"/>
+    <path d="M766 697l-10 -5v10Z" fill="#2055AB"/>
+    <rect x="303" y="708" width="314" height="22" rx="0" fill="#FFFFFF"/>
+    <text x="460" y="724" font-size="14.4" font-weight="700" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#2055AB" text-anchor="middle">stdout  ·  SET tcp 10 512</text>
+    <path d="M766 731L163 731" fill="none" stroke="#2055AB" stroke-width="2"/>
+    <path d="M154 731l10 -5v10Z" fill="#2055AB"/>
+    <text x="307" y="758" font-size="14.4" font-weight="700" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#6942A8" text-anchor="middle">syncChannels()</text>
+    <path d="M154 765L451 765" fill="none" stroke="#6942A8" stroke-width="2"/>
+    <path d="M460 765l-10 -5v10Z" fill="#6942A8"/>
+    <text x="613" y="792" font-size="14.4" font-weight="700" fill="#00695A" text-anchor="middle">채널당 10 pps  ·  512 B</text>
+    <path d="M460 799L757 799" fill="none" stroke="#00695A" stroke-width="2"/>
+    <path d="M766 799l-10 -5v10Z" fill="#00695A"/>
+    <rect x="38" y="819" width="844" height="30" rx="5" fill="#F0F4F8"/>
+    <text x="52" y="840" font-size="14.4" font-weight="700" fill="#49627A" text-anchor="start">04</text>
+    <text x="92" y="840" font-size="15.5" font-weight="700" fill="#172E48" text-anchor="start">Disconnect를 누르면 네 소켓을 정리하고 서버에 종료를 요청합니다.</text>
+    <text x="307" y="877" font-size="14.4" font-weight="700" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#6942A8" text-anchor="middle">gWatchNet.fini()</text>
+    <path d="M154 884L451 884" fill="none" stroke="#6942A8" stroke-width="2"/>
+    <path d="M460 884l-10 -5v10Z" fill="#6942A8"/>
+    <rect x="303" y="895" width="314" height="22" rx="0" fill="#FFFFFF"/>
+    <text x="460" y="911" font-size="14.4" font-weight="700" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#2055AB" text-anchor="middle">stdin  ·  halt</text>
+    <path d="M154 918L757 918" fill="none" stroke="#2055AB" stroke-width="2"/>
+    <path d="M766 918l-10 -5v10Z" fill="#2055AB"/>
+    <text x="460" y="957" font-size="14.4" fill="#49627A" text-anchor="middle">버튼 패널은 즉시 돌아옵니다. GUI 타이머는 서버 프로세스의 종료를 따로 확인합니다.</text>
+  </g>
+</svg>

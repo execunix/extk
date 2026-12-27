@@ -1,43 +1,27 @@
 /*
- * Copyright (C) 2021 C.H Park <execunix@gmail.com>
- * THIS SOURCE CODE, AND ITS USE AND DISTRIBUTION, IS SUBJECT TO THE TERMS
- * AND CONDITIONS OF THE APPLICABLE LICENSE AGREEMENT.
+ * Copyright (C) 2007 C.H Park <execunix@gmail.com>
+ * SPDX-License-Identifier:     GPL-2.0+
  */
 
-#pragma once
+#ifndef __env_h__
+#define __env_h__
 
-#define MAX_W   1920
-#define MAX_H   1080
+#include <array>
+#include <string>
 
-#define CAP_W   1280
-#define CAP_H   720
+namespace cai {
 
-#define MAXCAM  25
+struct Config {
+    int columns = 5;
+    int rows = 5;
+    int fps = 50;
+    std::array<std::string, 25> urls{};
 
-enum {
-    RENDERER_GDI,
-    RENDERER_D2D,
-    RENDERER_D3D,
+    int count() const noexcept { return columns * rows; }
 };
 
-struct Env {
-    int sm_w;
-    int sm_h;
-    int renderer;
-    struct MonitorView {
-        int col;
-        int row;
-        int fps;
-    } mv;
-    struct CamInfo {
-        char url[256];
-        int flags; // tbd
-    } ci[MAXCAM];
-};
+bool loadConfig(const std::string& path, Config& config, std::string& error);
 
-int initEnv();
-int loadEnv();
-int saveEnv();
+} // namespace cai
 
-extern Env env;
-
+#endif//__env_h__

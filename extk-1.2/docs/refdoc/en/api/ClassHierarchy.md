@@ -2,22 +2,22 @@
 
 [API index](README.md) · [libex2](#libex2) · [Toolkit](#libextk) · [Examples](#examples) · [한국어](../../ko/api/ClassHierarchy.md)
 
-A window and a button can share event handlers with `ExWidget`. To find out whether a widget also supports XML properties, follow its path back to `EtWidget`.
+`ExWindow` and buttons both derive from `ExWidget`, so they can share event handlers. To check whether a widget supports XML properties, look for `EtWidget` in its inheritance chain.
 
 ## Synopsis
 
 | Task | Header | Project libraries in static link order |
 | --- | --- | --- |
-| Console · Event loop, timers, and communication | [`<excore.h>`](../../../../libex2/excore.h) | `libec2` |
-| UX · Shared features plus `ExWindow`, widget trees, input handling, and rendering | [`<ex.h>`](../../../../libex2/ex.h) | `libex2` |
-| Buttons, list views, standard widgets, and layouts | [`<et.h>`](../../../../libextk/et.h) | `libextk` → `libex2` |
+| Console · Event loop, timers, and communication | [`<ec2.h>`](../../../../libex2/ec2.h) | `libec2` |
+| UX · Shared features plus `ExWindow`, widget trees, input handling, and rendering | [`<ex2.h>`](../../../../libex2/ex2.h) | `libex2` |
+| Buttons, list views, standard widgets, and layouts | [`<extk.h>`](../../../../libextk/extk.h) | `libextk` → `libex2` |
 | XML, projects, code generation, and window hosting | [`<etbuilder.h>`](../../../../libextk/etbuilder.h) | `libextk` → `libex2` |
 
 ## Description
 
 Arrows point from a C++ base class to its direct subclasses. A box can group several types at the same level. Reparenting a widget changes the widget tree while its inheritance stays the same.
 
-The diagrams focus on inheritance in the public headers. The builder’s internal window is marked separately. The [window handle map](../../../../libex2/exwproc.h), `ExWindowMap`, derives from `std::map` and is declared outside `<ex.h>`.
+The diagrams focus on inheritance in the public headers. The builder’s internal window is marked separately. The [window handle map](../../../../libex2/exwproc.h), `ExWindowMap`, derives from `std::map` and is declared outside `<ex2.h>`.
 
 ## libex2
 
@@ -55,7 +55,7 @@ The I/O handles form their own tree outside `ExObject`, which the diagram does n
 
 ### Palette and XML tags
 
-When the XML screen is built, each widget added from the palette becomes an instance of the [class registered for its tag](../../../../libextk/etwidget.cpp). [`<et.h>`](../../../../libextk/et.h) provides all the classes below. The arrows in the diagram show inheritance. The table on the left pairs XML tags with their C++ counterparts.
+When the XML screen is built, each widget added from the palette becomes an instance of the [class registered for its tag](../../../../libextk/etwidget.cpp). [`<extk.h>`](../../../../libextk/extk.h) provides all the classes below. The arrows in the diagram show inheritance. The table on the left pairs XML tags with their C++ counterparts.
 
 | XML tag | Class created | Direct base | Relationship to the C++ widget |
 | --- | --- | --- | --- |
@@ -73,7 +73,7 @@ The example checks inheritance at compile time. At runtime it verifies that two 
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
  * SPDX-License-Identifier:     GPL-2.0+
  */
-#include <et.h>
+#include <extk.h>
 #include <cassert>
 #include <type_traits>
 

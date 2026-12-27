@@ -4,7 +4,7 @@
 
 ## Overview
 
-In the [previous project](extkbldr-05.md), Open settings runs from its XML link. Now add a handler to the generated application so that **일반 콜백 예제** (Callback example) prints a message in the terminal. Verify that regenerating the project preserves the handler.
+In the [project from chapter 05](extkbldr-05.md), an XML link handles **설정 열기** (Open settings). Add a handler to the generated app so that clicking **일반 콜백 예제** (Callback example) prints a message in the terminal. Regenerate the project and check that the handler remains intact.
 
 **Key points**
 
@@ -65,7 +65,7 @@ Launch the executable directly in an X11 session. Click **일반 콜백 예제**
 "$work/settings-demo"
 ```
 
-In the editor, **빌드 → 빌드 및 실행** (Build → Build and Run) calls [cmdBuildRun()](../../../../extkbldr/src/editwin.cpp). The command commits the active field, saves a changed project, and starts the build. A timer on the GUI watch (`exWatchDisp`) calls `pollProjectBuild()` every 100 ms to check progress.
+In the editor, **빌드 → 빌드 및 실행** (Build → Build and Run) calls [cmdBuildRun()](../../../../extkbldr/src/editwin.cpp). The command commits the active field, saves a changed project, and starts the build. A timer registered with `exWatchDisp` on the GUI thread calls `pollProjectBuild()` every 100 ms to check progress.
 
 1. [ProjectBuildJob::start()](../../../../extkbldr/src/projectbuild.cpp) validates the file again and locks the output directory. It creates a separate log, generates code, and enters `Build` after starting `make`.
 2. `poll()` calls `waitpid()` with `WNOHANG` to return immediately while the child is running. After successful compilation it checks for an executable regular file. With `--build-only`, the job finishes here in `Done`.
@@ -77,7 +77,7 @@ For validation errors, run `check` first to identify the file and line. If the o
 
 ## Wrapping up
 
-After running `gen` again, use `cmp` to check that the entry point still contains your callback. Use the default options to keep your edits. `gen --force` overwrites user files too.
+After regenerating the project with `gen`, compare the entry point files with `cmp` to check that your callback is intact. Use the default options to keep your edits. `gen --force` overwrites user files too.
 
 This concludes the extkbldr commentary and the whole commentary series. See the [app index](README.md) for usage of each application and the [API reference](../api/README.md) for individual functions. Thank you for reading to the end.
 

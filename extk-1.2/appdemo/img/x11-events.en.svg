@@ -1,0 +1,42 @@
+<svg xml:lang="en" xmlns="http://www.w3.org/2000/svg" width="960" height="306" viewBox="0 0 960 306" role="img" aria-labelledby="title desc">
+  <title id="title">AppDemo input and screen updates on X11</title>
+  <desc id="desc">WatchGui reads the X11 socket and the Xlib queue, then dispatches ExMsg events. The GUI processes the messages, renders with Cairo, and checks Xlib for pending input after presenting the frame.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0L10 5 0 10z" fill="#385e79"/>
+    </marker>
+    <style>
+      text{font-family:"Noto Sans CJK KR","Malgun Gothic",sans-serif;font-size:14px;fill:#28445f;text-anchor:middle}
+      .label{font-size:17px;font-weight:bold;fill:#122f46}
+      .step{fill:#e8f2fa;stroke:#a3c3da}
+      .draw{fill:#e2f5ee;stroke:#87c2ad}
+      .flow{stroke:#385e79;stroke-width:2;fill:none;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="960" height="306" fill="#f9fcff" rx="12"/>
+  <text class="label" x="480" y="31">AppDemo · Displaying a frame on X11</text>
+  <g transform="translate(22,52)">
+    <rect class="step" width="188" height="72" rx="9"/>
+    <text class="label" x="94" y="29">WatchGui</text><text x="94" y="53">X11 socket · epoll</text>
+    <path class="flow" d="M188 36h40"/>
+    <rect class="step" x="232" width="226" height="72" rx="9"/>
+    <text class="label" x="345" y="29">onXeventSample()</text><text x="345" y="53">ID · coordinates · key · text</text>
+    <path class="flow" d="M458 36h36"/>
+    <rect class="step" x="498" width="161" height="72" rx="9"/>
+    <text class="label" x="578" y="29">ExMsgFifo</text><text x="578" y="53">FIFO order</text>
+    <path class="flow" d="M659 36h36"/>
+    <rect class="step" x="699" width="217" height="72" rx="9"/>
+    <text class="label" x="807" y="29">DefWndProc()</text><text x="807" y="53">Filters · default · handler</text>
+    <path class="flow" d="M807 72v54"/>
+    <text x="706" y="104">Timers and damage</text>
+    <rect class="draw" x="699" y="130" width="217" height="72" rx="9"/>
+    <text class="label" x="807" y="159">LcdOut::onFlush()</text><text x="807" y="183">ExCanvas · Cairo</text>
+    <path class="flow" d="M699 166h-36"/>
+    <rect class="draw" x="498" y="130" width="161" height="72" rx="9"/>
+    <text class="label" x="578" y="159">XPutImage()</text><text x="578" y="183">XFlush()</text>
+    <path class="flow" d="M498 166H345V76"/>
+    <text x="183" y="160">Check Xlib for pending input.</text>
+    <text x="183" y="184">No new socket notification is needed.</text>
+  </g>
+  <text x="480" y="284">The GUI thread handles X11 input and drawing. Main Watch runs the watchdog timer.</text>
+</svg>

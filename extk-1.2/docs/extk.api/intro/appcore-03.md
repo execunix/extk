@@ -1,17 +1,19 @@
 # [appcore-03] libec2 API로 UDP 클라이언트 만들기
 
+[English](en/appcore-03.md)
+
 [전체 목록](README.md) · 게시글 07 · [이전 글](appcore-02.md) · [다음 글](appcore-04.md)
 
 ## 개요
 
 이번에는 `appcore`를 서버로 쓰고 클라이언트를 직접 만들어봅니다. 프로그램은 본문 16바이트짜리 요청을 한 번 보냅니다. 1초 안에 올바른 응답이 오면 `PASS UDP reply (16-byte payload)`, 응답이 없으면 `UDP timeout`을 출력하고 종료합니다.
 
-예제의 통신과 시간 처리는 [libec2](../../../libex2/CORE.md)가 맡습니다. 서버가 알아볼 수 있는 요청을 만들기 위해 `appcore`의 [protocol.h](../../../appcore/src/protocol.h)를 함께 사용합니다. 이 헤더의 `core::Header`와 `core::encode()`는 시험 프로그램에서 정한 프레임 형식입니다.
+예제의 통신과 시간 처리는 [libec2](../../../libex2/CORE.md)가 맡습니다. 서버가 알아볼 수 있는 요청을 만들기 위해 `appcore`의 [protocol.h](../../../appcore/src/protocol.h)를 함께 사용합니다. `core::Header`에 시험용 헤더 값을 담고 `core::encode()`로 전송할 프레임을 만듭니다.
 
 **핵심 요약**
 
 - `ExWatch::init(8, 0)`으로 현재 스레드에서 UDP 입력과 타이머 만료를 함께 처리할 수 있습니다.
-- `sendTo()`가 반환한 길이로 송신 성공을 확인하고, `Readable` 콜백에서 `receiveFrom()`으로 보낸 주소와 응답 내용을 확인합니다.
+- `sendTo()`가 반환한 길이로 송신 성공 여부를 판단합니다. `Readable` 콜백에서는 `receiveFrom()`으로 받은 응답의 출발지 주소와 내용을 확인합니다.
 - 응답과 타이머 콜백이 같은 만료 시각을 기준으로 판단하므로 뒤늦게 도착한 응답을 성공으로 집계하지 않습니다.
 
 **목차**
@@ -24,20 +26,20 @@
 
 ## 1. API 호출 순서
 
-응답을 받을 객체와 타이머를 먼저 준비한 뒤 요청을 보냅니다. `watch.process()`를 호출하면 운영체제가 알린 입력과 만료된 타이머를 워치가 처리합니다. 응답을 기다리는 동안 앱 코드에서 소켓을 반복해서 읽을 필요가 없습니다.
+응답을 받을 객체와 타이머를 먼저 준비한 뒤 요청을 보냅니다. `watch.process()`를 호출하면 Main Watch가 운영체제에서 통지한 입력과 만료된 타이머를 처리합니다. 응답을 기다리는 동안 앱 코드에서 소켓을 반복해서 읽을 필요가 없습니다.
 
 | 단계 | 호출 | 확인할 사항 |
 | --- | --- | --- |
 | 프로세스 등록 | `ExInitProcess()` | `main()`에서 만든 `ExWatch`를 Main Watch로 등록합니다. |
-| 워치 준비 | [init()](../../refdoc/ko/api/ExWatch.md#init) · [enter()](../../refdoc/ko/api/ExWatch.md#enter) | 첫 인자 8은 내부 감시 항목을 포함한 입출력 감시 용량입니다. 두 번째 인자가 0이면 현재 스레드를 사용합니다. |
+| Main Watch 준비 | [init()](../../refdoc/ko/api/ExWatch.md#init) · [enter()](../../refdoc/ko/api/ExWatch.md#enter) | 첫 인자 8은 내부 감시 항목을 포함한 입출력 감시 용량입니다. 두 번째 인자가 0이면 현재 스레드를 사용합니다. |
 | 수신 준비 | [linkFramerDirect()](../../refdoc/ko/api/ExStream.md#linkframer) · [linkDirect()](../../refdoc/ko/api/ExIoHandle.md#link) · [open()](../../refdoc/ko/api/ExDatagram.md#open) | 데이터그램을 구분할 함수와 이벤트를 받을 함수를 연결한 다음 로컬 주소에 바인드합니다. |
 | 송신 | [ExTimer::start()](../../refdoc/ko/api/ExTimer.md#start) · [sendTo()](../../refdoc/ko/api/ExDatagram.md#sendto) | 만료 시각을 기록하고 타이머를 시작합니다. 보낸 길이는 헤더를 포함해 40바이트여야 합니다. |
 | 완료 | [receiveFrom()](../../refdoc/ko/api/ExDatagram.md#receivefrom) · [setHalt()](../../refdoc/ko/api/ExWatch.md#sethalt) | 응답이나 시간 초과로 결과를 정하면 소켓을 닫고 루프 종료를 요청합니다. |
-| 정리 | [leave()](../../refdoc/ko/api/ExWatch.md#leave) · [fini()](../../refdoc/ko/api/ExWatch.md#fini) · `ExFiniProcess()` | 워치에 등록한 객체부터 정리하고 마지막에 프로세스 등록을 해제합니다. |
+| 정리 | [leave()](../../refdoc/ko/api/ExWatch.md#leave) · [fini()](../../refdoc/ko/api/ExWatch.md#fini) · `ExFiniProcess()` | Main Watch에 등록한 객체부터 정리하고 마지막에 프로세스 등록을 해제합니다. |
 
 ## 2. 요청 한 건을 보내는 전체 코드
 
-[04편](appcore-04.md)에서 `appcore`를 빌드한 뒤 다음 코드를 `extk-1.2/out/udp_once.cpp`에 저장해주세요. `<excore.h>`를 첫 EXTK 헤더로 포함합니다. `protocol.h`는 컴파일할 때 `-Iappcore/src`로 찾습니다.
+[04편](appcore-04.md)에서 `appcore`를 빌드한 뒤 다음 코드를 `extk-1.2/out/udp_once.cpp`에 저장해주세요. `<ec2.h>`를 첫 EXTK 헤더로 포함합니다. `protocol.h`는 컴파일할 때 `-Iappcore/src`로 찾습니다.
 
 ```cpp
 /*
@@ -45,7 +47,7 @@
  * SPDX-License-Identifier:     GPL-2.0+
  */
 
-#include <excore.h>
+#include <ec2.h>
 #include "protocol.h"
 #include <cstdio>
 #include <cstring>
@@ -153,19 +155,19 @@ UDP에서는 데이터그램 경계가 유지됩니다. `frame()`은 이번 데�
 
 `core::measurementTick()`의 단위는 µs이고 `timer.start()`의 인자는 ms입니다. 그래서 `deadline`에는 요청 시각에 1,000,000을 더하고 타이머에는 1,000을 전달합니다.
 
-타이머가 목표 시각보다 조금 일찍 호출되면 `remainingMs()`가 남은 시간을 ms 단위로 올림합니다. `onTimer()`는 그만큼 더 기다립니다. 반대로 만료 시각이 지난 뒤 소켓 콜백이 먼저 호출될 수도 있습니다. `onIo()`도 같은 `deadline`을 확인하므로 이 경우에는 `UDP timeout`을 출력하고 종료 상태를 2로 기록합니다.
+타이머가 목표 시각보다 조금 일찍 호출되면 `remainingMs()`가 남은 시간을 밀리초 단위로 올립니다. `onTimer()`는 그만큼 더 기다립니다. 반대로 만료 시각이 지난 뒤 소켓 콜백이 먼저 호출될 수도 있습니다. `onIo()`도 같은 `deadline`을 확인하므로 이 경우에는 `UDP timeout`을 출력하고 종료 상태를 2로 기록합니다.
 
-`finish()`의 `Ex_Continue`는 콜백이 워치에 돌려주는 값입니다. 프로세스의 종료 상태는 `status`에 기록하고 `run()`을 거쳐 `main()`에서 반환합니다.
+`finish()`의 `Ex_Continue`는 콜백이 Main Watch에 돌려주는 값입니다. 프로세스의 종료 상태는 `status`에 기록하고 `run()`을 거쳐 `main()`에서 반환합니다.
 
 ### 3.3. 입출력을 기다리는 동안의 잠금 순서
 
-`main()`에서 `watch.enter()`를 한 번 호출한 상태로 `watch.process()`에 들어갑니다. 바로 전달할 입출력 이벤트가 없으면 워치는 운영체제의 대기 함수에 들어가기 전에 자기 뮤텍스를 풉니다. 대기에서 돌아오면 뮤텍스를 다시 잡고 콜백을 실행합니다.
+`main()`에서 `watch.enter()`를 한 번 호출해 잠금을 잡고 `watch.process()`를 실행합니다. 바로 전달할 입출력 이벤트가 없으면 Main Watch는 뮤텍스를 풀고 운영체제의 대기 함수를 호출합니다. 대기에서 돌아오면 뮤텍스를 다시 잡고 콜백을 실행합니다.
 
-![Linux에서는 워치 잠금을 풀고 대기한 뒤 다시 잡습니다. Windows에서는 snapshot을 먼저 잠그고 워치 잠금을 풉니다. 대기 후에는 snapshot을 풀고 워치를 다시 잠급니다.](img/appcore-03-02-io-locks.svg)
+![Linux에서는 Main Watch의 잠금을 풀고 대기한 뒤 다시 잡습니다. Windows에서는 snapshot을 먼저 잠그고 Main Watch의 잠금을 풉니다. 대기 후에는 snapshot을 풀고 Main Watch를 다시 잠급니다.](img/appcore-03-02-io-locks.svg)
 
 [Linux의 invoke()](../../../libex2/exwatch.cpp)는 대기에서 돌아와 지금도 유효한 등록인지 확인합니다. [Windows의 waitReady()](../../../libex2/exwatch_w32.cpp)는 대기 중인 핸들 목록을 보호하기 위해 `snapshot`이라는 별도 잠금(`SRWLOCK`)을 사용합니다.
 
-Windows에서 다른 스레드가 `ioDel()`로 등록을 지우는 경우를 보면 잠금을 푸는 순서가 중요합니다. 그 스레드는 워치 뮤텍스를 잡고 대기 스레드를 깨운 뒤 `snapshot`이 풀리기를 기다립니다. 대기 스레드가 **`snapshot`을 먼저 풀고 워치 뮤텍스를 다시 잡아야** 두 스레드가 서로 기다리지 않습니다. 그 사이에 같은 칸을 다른 핸들이 사용하면 등록 세대 번호가 달라져 이전 이벤트를 건너뜁니다.
+Windows에서 한 스레드가 대기하는 동안 다른 스레드가 `ioDel()`로 등록을 지울 때는 잠금을 푸는 순서가 중요합니다. `ioDel()`을 호출한 스레드는 Main Watch의 뮤텍스를 잡고 대기 스레드를 깨운 뒤 `snapshot`이 풀리기를 기다립니다. 대기 스레드가 **`snapshot`을 먼저 풀고 Main Watch의 뮤텍스를 다시 잡아야** 두 스레드가 서로 기다리지 않습니다. 그 사이에 같은 칸을 다른 핸들이 사용하면 등록 세대 번호가 달라져 이전 이벤트를 건너뜁니다.
 
 이 예제의 `onIo()`와 `onTimer()`는 모두 Main Watch의 뮤텍스를 잡은 상태에서 실행됩니다. 콜백 안에서 다른 콜백이 끝날 때까지 기다리면 같은 스레드가 후속 이벤트를 처리할 수 없습니다.
 
@@ -207,7 +209,7 @@ TCP나 직렬 포트에서는 수신한 바이트 수만으로 메시지 경계�
 
 ## 마치며
 
-짧은 UDP 클라이언트를 직접 작성해보면 송신 성공, 응답 검증, 시간 초과가 서로 다른 지점에서 결정되는 것을 확인할 수 있습니다. 요청마다 제한 시간이 있는 장치 프로그램에도 이 순서를 적용할 수 있습니다.
+UDP 요청을 보낸 뒤에는 응답을 검증하고 기한 안에 도착했는지 확인해야 합니다. 소켓과 타이머 콜백이 같은 만료 시각을 확인하면 어느 콜백이 먼저 실행되더라도 늦은 응답을 구별할 수 있습니다. 요청마다 제한 시간이 있는 장치 프로그램에도 이 방식을 적용할 수 있습니다.
 
 다음 글에서는 Linux와 Windows에서 코어와 시험 프로그램을 빌드하고, 방금 작성한 예제를 같은 정적 라이브러리와 링크합니다. 읽어 주셔서 감사합니다.
 
@@ -215,5 +217,5 @@ TCP나 직렬 포트에서는 수신한 바이트 수만으로 메시지 경계�
 
 - [ExDatagram](../../refdoc/ko/api/ExDatagram.md) · [ExStream](../../refdoc/ko/api/ExStream.md) · [ExTimer](../../refdoc/ko/api/ExTimer.md)
 - [ExCallback의 구조와 호출 순서](libec2-02.md)
-- [워치 초기화와 실행 구간](../../../libex2/CORE.md#초기화와-실행-구간-분리)
+- [Main Watch 초기화와 실행 구간](../../../libex2/CORE.md#초기화와-실행-구간-분리)
 - [appcore의 통신 프레임](../../../appcore/src/protocol.h)

@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="574" viewBox="0 0 920 574" role="img" aria-labelledby="title desc" xml:lang="en">
+  <title id="title">appcore test modules and libec2</title>
+  <desc id="desc">After parsing the command, execute() selects a test module. The four modules call the core API and collect statistics for each test. summary() reports the results on one line.</desc>
+  <defs>
+    <marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0L10 5L0 10Z" fill="#5D7792"/>
+    </marker>
+  </defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+    <rect x="1" y="1" width="918" height="572" rx="15" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+    <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+    <text x="82" y="51" font-size="14.4" fill="#FFFFFF" font-weight="700" text-anchor="middle">01 · 02</text>
+    <text x="144" y="52" font-size="21.6" fill="#172E48" font-weight="700" text-anchor="start">appcore test modules and libec2</text>
+    <path d="M38 88H882" fill="none" stroke="#D7E1EC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="38" y="112" width="222" height="74" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+    <text x="149" y="143" font-size="16.8" fill="#174998" font-weight="700" text-anchor="middle">command.cpp</text>
+    <text x="149" y="167" font-size="14.4" fill="#415A71" text-anchor="middle">Parse commands · Options</text>
+    <rect x="320" y="112" width="280" height="74" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+    <text x="460" y="143" font-size="16.8" fill="#174998" font-weight="700" text-anchor="middle">runner.cpp</text>
+    <text x="460" y="167" font-size="14.4" fill="#415A71" text-anchor="middle">execute() · Create Run and Stats</text>
+    <rect x="660" y="112" width="222" height="74" rx="10" fill="#FFF2DE" stroke="#EBB771" stroke-width="1.5"/>
+    <text x="771" y="143" font-size="16.8" fill="#874315" font-weight="700" text-anchor="middle">summary()</text>
+    <text x="771" y="167" font-size="14.4" fill="#415A71" text-anchor="middle">Verdict and statistics per test</text>
+    <path d="M260 149H316" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <path d="M600 149H656" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <path d="M460 186V211" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M139 211H781" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M139 211V231" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <path d="M353 211V231" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <path d="M567 211V231" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <path d="M781 211V231" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <rect x="38" y="235" width="202" height="102" rx="10" fill="#F3F7FB" stroke="#CFDDE9" stroke-width="1.5"/>
+    <text x="139" y="266" font-size="16.8" fill="#172E48" font-weight="700" text-anchor="middle">watch.cpp</text>
+    <text x="139" y="294" font-size="14.4" fill="#415A71" text-anchor="middle">watch · callback</text>
+    <text x="139" y="316" font-size="14.4" fill="#415A71" text-anchor="middle">timer · post · batch</text>
+    <path d="M139 337V368" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <rect x="252" y="235" width="202" height="102" rx="10" fill="#F3F7FB" stroke="#CFDDE9" stroke-width="1.5"/>
+    <text x="353" y="266" font-size="16.8" fill="#172E48" font-weight="700" text-anchor="middle">stream.cpp</text>
+    <text x="353" y="305" font-size="14.4" fill="#415A71" text-anchor="middle">stream · memory</text>
+    <path d="M353 337V368" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <rect x="466" y="235" width="202" height="102" rx="10" fill="#F3F7FB" stroke="#CFDDE9" stroke-width="1.5"/>
+    <text x="567" y="266" font-size="16.8" fill="#172E48" font-weight="700" text-anchor="middle">network.cpp</text>
+    <text x="567" y="305" font-size="14.4" fill="#415A71" text-anchor="middle">tcp · udp · local</text>
+    <path d="M567 337V368" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <rect x="680" y="235" width="202" height="102" rx="10" fill="#F3F7FB" stroke="#CFDDE9" stroke-width="1.5"/>
+    <text x="781" y="266" font-size="16.8" fill="#172E48" font-weight="700" text-anchor="middle">device.cpp</text>
+    <text x="781" y="305" font-size="14.4" fill="#415A71" text-anchor="middle">fifo · serial</text>
+    <path d="M781 337V368" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <rect x="38" y="372" width="844" height="106" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+    <text x="460" y="404" font-size="16.8" fill="#006553" font-weight="700" text-anchor="middle">libec2   ·   &lt;ec2.h&gt;</text>
+    <text x="460" y="433" font-size="14.4" fill="#172E48" text-anchor="middle">ExWatch   ·   ExTimer   ·   ExCallback   ·   ExStream   ·   ExSocket   ·   ExDatagram   ·   ExSerial</text>
+    <text x="460" y="459" font-size="14.4" fill="#415A71" text-anchor="middle">Events, timers, streams, and device I/O</text>
+    <path d="M460 478V499" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <rect x="38" y="503" width="844" height="46" rx="10" fill="#F3F7FB" stroke="#CFDDE9" stroke-width="1.5"/>
+    <text x="460" y="532" font-size="16.8" fill="#172E48" font-weight="700" text-anchor="middle">OS threading and I/O APIs  ·  Linux / Windows</text>
+  </g>
+</svg>

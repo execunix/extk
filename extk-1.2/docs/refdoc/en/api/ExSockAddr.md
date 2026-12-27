@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExSockAddr.md)
 
-Hold an IPv4, IPv6, or local (Unix domain) socket address.
+Store one IPv4, IPv6, or local (Unix domain) socket address.
 
 [libex2/exsocket.h](../../../../libex2/exsocket.h) · [libex2/exsocket.cpp](../../../../libex2/exsocket.cpp)
 
@@ -15,7 +15,7 @@ Create an address from a numeric host and a port.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static ExSockAddr parse(const char* host, uint16 port);
 ```
@@ -26,11 +26,11 @@ static ExSockAddr parse(const char* host, uint16 port);
 
 **Description**
 
-Accepts dotted IPv4 notation such as `"10.0.0.1"` and IPv6 notation such as `"::1"`. Host names are not looked up; use `resolve()` for them.
+Accepts IPv4 addresses such as `"10.0.0.1"` and IPv6 addresses such as `"::1"`. Use `resolve()` to look up a host name.
 
 **Returns**
 
-The address, or an invalid address if `host` is null or not numeric.
+Returns the parsed address. Returns an invalid address if `host` is `nullptr` or is not a numeric address.
 
 **Classification**
 
@@ -47,7 +47,7 @@ Look up a host name and create an address.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static ExSockAddr resolve(const char* host, uint16 port);
 ```
@@ -79,7 +79,7 @@ Create a local (Unix domain) socket address.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static ExSockAddr local(const char* path);
 ```
@@ -111,7 +111,7 @@ Create the IPv4 loopback address `127.0.0.1` with a port.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static ExSockAddr loopback(uint16 port);
 ```
@@ -143,7 +143,7 @@ Create the IPv4 wildcard address `0.0.0.0` with a port.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static ExSockAddr anyIPv4(uint16 port);
 ```
@@ -175,7 +175,7 @@ Check whether the object holds an address.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool isValid() const noexcept;
 ```
@@ -207,7 +207,7 @@ Return the address family.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 enum Family : int32 {
     Invalid,
@@ -225,7 +225,7 @@ Family getFamily() const noexcept;
 
 **Description**
 
-The enumeration keeps the OS socket headers out of `<ex.h>`.
+The enumeration keeps the OS socket headers out of `<ex2.h>`.
 
 **Returns**
 
@@ -246,7 +246,7 @@ Return the port number.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 uint16 getPort() const noexcept;
 ```
@@ -278,7 +278,7 @@ Format the address for logs and messages.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 std::string toString() const;
 ```
@@ -310,7 +310,7 @@ Access the raw socket address for OS calls.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static constexpr uint32 Capacity = 128U;
 
@@ -345,7 +345,7 @@ Value. Safe on any thread.
 Create and print addresses without opening a socket.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 int main() {

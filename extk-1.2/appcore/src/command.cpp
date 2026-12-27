@@ -19,7 +19,7 @@ constexpr const char* names[] = {
     "tcp", "udp", "local", "fifo", "serial"
 };
 
-bool number(const std::string& arg, uint32& value, uint32 lo, uint32 hi) {
+bool number(std::string_view arg, uint32& value, uint32 lo, uint32 hi) {
     const auto end = arg.data() + arg.size();
     const auto parsed = std::from_chars(arg.data(), end, value);
     return parsed.ec == std::errc() && parsed.ptr == end && value >= lo && value <= hi;
@@ -90,6 +90,27 @@ bool shorthand(Args& args) {
 
 } // namespace
 
+bool setTraffic(Run& run, std::string_view command) {
+    if (!run.opt.consoleTcp || command.substr(0, 4) != "set ") return false;
+    command.remove_prefix(4);
+    const auto split = command.find(' ');
+    if (split == command.npos) return false;
+    const auto rate = command.substr(0, split);
+    command.remove_prefix(split + 1);
+    const auto next = command.find(' ');
+    const bool stress = next != command.npos;
+    uint32 pps, size, window = 0;
+    if (!number(rate, pps, stress ? 0 : 1, stress ? StressMaxRate : 1000) ||
+        !number(command.substr(0, next), size, 1, stress ? StressMaxPayload : MaxPayload) ||
+        (stress && !number(command.substr(next + 1), window, 1, StressMaxWindow))) return false;
+    // The client controls the rate and window. Publish all values together
+    // before acknowledging the change and accepting the next frame.
+    run.targetPps = pps;
+    run.expectedSize = size;
+    run.trafficWindow = window;
+    return true;
+}
+
 void help() {
     std::puts(
         "appcore [--selftest [all|TEST] | --server | --client [HOST:PORT]] [OPTIONS]\n"
@@ -103,7 +124,10 @@ void help() {
         "  post batch SIZE COUNT, tcp listen PORT, tcp connect HOST PORT,\n"
         "  tcp echo SIZE COUNT, udp bind PORT, udp send HOST PORT SIZE COUNT,\n"
         "  serial open DEVICE BAUD, status, stats, stop, halt, help.\n"
-        "While running use status, stats, stop or halt. Servers default to loopback.");
+        "While running use status, stats, stop or halt. Servers default to loopback.\n"
+        "TCP servers use one network worker by default. --workers 0 uses Main Watch.\n"
+        "During tcp listen PORT use set PPS BYTES (1..1000, 1..4096) or\n"
+        "  set PPS BYTES WINDOW for stress (0..10000, 1..65536, 1..64, 0 PPS = unlimited).");
 }
 
 bool parse(Args args, std::vector<Options>& tests) {
@@ -201,7 +225,10 @@ bool parse(Args args, std::vector<Options>& tests) {
             if (!haveInterval) t.interval = 10;
             if (!t.interval) return false;
         }
-        if (!haveWorkers) t.workers = posts ? 2 : 0;
+        if (!haveWorkers) {
+            const bool tcpServer = name == "tcp" && t.role == Role::Server;
+            t.workers = posts ? 2 : tcpServer ? 1 : 0;
+        }
         if ((network || device) && t.workers > 1) {
             if (o.test != "all") return false;
             t.workers = 1;

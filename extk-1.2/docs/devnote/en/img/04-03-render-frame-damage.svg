@@ -1,0 +1,61 @@
+<svg xml:lang="en" xmlns="http://www.w3.org/2000/svg" width="920" height="425" viewBox="0 0 920 425" role="img" aria-labelledby="title desc" lang="en">
+  <title id="title">Damage after reordering, hiding, or moving a panel</title>
+  <desc id="desc">Bringing the panel to the front updates the 100 pixels that overlap the cover. Hiding it updates 200 pixels outside the cover. Moving it down and right updates 219 pixels in the union of the two positions, excluding the cover.</desc>
+  <defs>
+    <style>
+      text{font-family:"Noto Sans CJK KR","Malgun Gothic",sans-serif;fill:#152f45;font-size:15px}
+      .title{font-size:22px;font-weight:700}.head{font-size:17px;font-weight:700}
+      .note{fill:#435e72;font-size:14px}.count{font-size:18px;font-weight:700;fill:#005b4a}
+      .frame{fill:#fff;stroke:#cbdce6}
+    </style>
+    <pattern id="grid" width="8" height="8" patternUnits="userSpaceOnUse">
+      <path d="M8 0H0V8" fill="none" stroke="#ffffff" stroke-opacity=".34" stroke-width="1"/>
+    </pattern>
+    <pattern id="repair" width="8" height="8" patternUnits="userSpaceOnUse">
+      <rect width="8" height="8" fill="#ffd377"/>
+      <path d="M8 0H0V8" fill="none" stroke="#83612b" stroke-opacity=".56" stroke-width="1"/>
+    </pattern>
+    <g id="base">
+      <rect width="256" height="176" rx="3" fill="#172a40"/>
+      <rect x="8" y="8" width="160" height="120" fill="#188269"/>
+      <rect x="24" y="24" width="48" height="48" fill="#4874e2"/>
+      <rect x="88" y="48" width="160" height="120" fill="#bb4934"/>
+      <rect width="256" height="176" fill="url(#grid)"/>
+    </g>
+  </defs>
+  <rect width="920" height="425" rx="18" fill="#f1f6fa"/>
+  <text x="26" y="40" class="title">Final damage region by action</text>
+  <rect x="535" y="25" width="22" height="15" fill="url(#repair)" stroke="#bf9138"/>
+  <text x="566" y="38" class="note">painted</text>
+  <rect x="667" y="25" width="22" height="15" fill="none" stroke="#513fa6" stroke-dasharray="4 2" stroke-width="2"/>
+  <text x="698" y="38" class="note">New panel position</text>
+  <g text-anchor="middle">
+    <rect x="20" y="65" width="284" height="306" rx="13" class="frame"/>
+    <rect x="318" y="65" width="284" height="306" rx="13" class="frame"/>
+    <rect x="616" y="65" width="284" height="306" rx="13" class="frame"/>
+    <text x="162" y="99" class="head">Bring panel to front</text>
+    <text x="460" y="99" class="head">Hide panel</text>
+    <text x="758" y="99" class="head">Move panel to (8, 5)</text>
+    <g transform="translate(34 116)">
+      <use href="#base"/>
+      <rect x="88" y="48" width="80" height="80" fill="url(#repair)"/>
+    </g>
+    <g transform="translate(332 116)">
+      <use href="#base"/>
+      <path d="M8 8H168V48H88V128H8Z" fill="url(#repair)"/>
+    </g>
+    <g transform="translate(630 116)">
+      <use href="#base"/>
+      <path d="M8 8H168V40H224V48H88V160H64V128H8Z" fill="url(#repair)"/>
+      <rect x="64" y="40" width="160" height="120" fill="none" stroke="#ffffff" stroke-width="2.8"/>
+      <rect x="64" y="40" width="160" height="120" fill="none" stroke="#513fa6" stroke-width="2.4" stroke-dasharray="6 4"/>
+    </g>
+    <text x="162" y="322" class="count">100 pixels</text>
+    <text x="460" y="322" class="count">200 pixels</text>
+    <text x="758" y="322" class="count">219 pixels</text>
+    <text x="162" y="348" class="note">Sibling overlap</text>
+    <text x="460" y="348" class="note">Exposed background outside cover</text>
+    <text x="758" y="348" class="note">Union minus cover</text>
+    <text x="460" y="404" class="note">Each action starts from the original scene. The top-left 32 × 22 area is enlarged. Each cell is one pixel.</text>
+  </g>
+</svg>

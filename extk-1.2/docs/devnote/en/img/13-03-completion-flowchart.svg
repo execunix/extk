@@ -1,0 +1,71 @@
+<svg xml:lang="en" xmlns="http://www.w3.org/2000/svg" width="920" height="704" viewBox="0 0 920 704" role="img" aria-labelledby="title desc" lang="en">
+  <title id="title">Completion callback flow</title>
+  <desc id="desc">After cleaning up the session, EtDialog calls the listener only if the owning ExWindow still exists. onPopupDone logs every reply. For accepted replies, it uses the popup ID to increment the exit or settings-save count.</desc>
+  <defs>
+    <style>
+      text {font:14.4px 'Noto Sans CJK KR','Malgun Gothic',sans-serif;fill:#17334C}
+      .title {font-size:21.6px;font-weight:700}
+      .name {font-size:16.8px;font-weight:700}
+      .code {font:bold 14.4px 'Liberation Mono',Consolas,monospace}
+      .dim {fill:#476379}
+      .green {fill:#076B5B}
+      .orange {fill:#87480E}
+      .white {fill:#FFF;font-weight:700}
+      .decision {stroke:#83ADD5;stroke-width:1.5;fill:#E4F1FF}
+      .path {fill:none;stroke:#49687E;stroke-width:2;stroke-linejoin:round;marker-end:url(#tip)}
+    </style>
+    <marker id="tip" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#49687E"/></marker>
+  </defs>
+  <rect width="920" height="704" rx="14" fill="#F5F8FB"/>
+  <text x="28" y="41" class="title">How does the completion callback evaluate a result?</text>
+  <text x="892" y="40" text-anchor="end" class="code dim">EtDialog::CbCompleted · ExCbInfo</text>
+  <g text-anchor="middle">
+    <rect x="32" y="97" width="209" height="46" rx="23" fill="#234967"/>
+    <text x="136" y="126" class="name white">After session cleanup</text>
+    <path class="path" d="M241 120H315"/>
+    <path class="decision" d="M460 63L602 120L460 177L318 120Z"/>
+    <text x="460" y="116" class="name">Is the owning</text>
+    <text x="460" y="138" class="name">ExWindow alive?</text>
+    <path class="path" d="M602 120H711"/>
+    <text x="654" y="108" class="orange">No</text>
+    <rect x="714" y="97" width="174" height="46" rx="23" fill="#E2EAF1" stroke="#B0C5D5"/>
+    <text x="801" y="126" class="name">Skip listener</text>
+    <text x="801" y="168" class="dim">Owner destroyed</text>
+    <path class="path" d="M460 177V214"/>
+    <text x="480" y="200" class="green">Yes</text>
+    <text x="346" y="200" class="code dim">invokeListener</text>
+    <rect x="312" y="217" width="296" height="68" rx="4" fill="white" stroke="#9AB6CF"/>
+    <text x="460" y="245" class="code">onPopupDone(sender, info)</text>
+    <text x="460" y="268" class="code dim">answers.push_back(...)</text>
+    <path class="path" d="M460 285V315"/>
+    <path class="decision" d="M460 318L596 371L460 424L324 371Z"/>
+    <text x="460" y="367" class="name">Accepted?</text>
+    <text x="460" y="389" class="code dim">reply.result</text>
+    <path class="path" d="M324 371H244"/>
+    <text x="284" y="360" class="code orange">Other</text>
+    <rect x="32" y="337" width="209" height="68" rx="4" fill="#FFF1DB" stroke="#D6A463"/>
+    <text x="136" y="365" class="name orange">Skip exit/save</text>
+    <text x="136" y="389" class="code orange">Rejected / Cancelled</text>
+    <path class="path" d="M136 405V437"/>
+    <rect x="61" y="440" width="150" height="46" rx="23" fill="#234967"/>
+    <text x="136" y="469" class="name white">Return</text>
+    <path class="path" d="M460 424V463"/>
+    <text x="510" y="449" class="code green">Accepted</text>
+    <path class="decision" d="M460 466L575 510L460 554L345 510Z"/>
+    <text x="460" y="515" class="code">info-&gt;subtype</text>
+    <path class="path" d="M575 510H675V557"/>
+    <text x="653" y="495" class="code green">POPUP_SETTINGS</text>
+    <path class="path" d="M345 510H245V557"/>
+    <text x="277" y="495" class="code green">POPUP_QUIT_ASK</text>
+    <rect x="136" y="560" width="218" height="62" rx="4" fill="#E2F5EE" stroke="#91CBBC"/>
+    <text x="245" y="586" class="name green">Log exit</text>
+    <text x="245" y="609" class="code green">++exits</text>
+    <rect x="566" y="560" width="218" height="62" rx="4" fill="#E2F5EE" stroke="#91CBBC"/>
+    <text x="675" y="586" class="name green">Log settings save</text>
+    <text x="675" y="609" class="code green">++saves</text>
+    <path class="path" d="M245 622V659H373"/>
+    <path class="path" d="M675 622V659H547"/>
+    <rect x="376" y="636" width="168" height="46" rx="23" fill="#234967"/>
+    <text x="460" y="665" class="name white">Return</text>
+  </g>
+</svg>

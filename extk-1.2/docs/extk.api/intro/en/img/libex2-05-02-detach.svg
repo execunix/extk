@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="501" viewBox="0 0 920 501" role="img" aria-labelledby="title desc" xml:lang="en">
+  <title id="title">What happens to item when panel detaches or is destroyed?</title>
+  <desc id="desc">Detaching only panel preserves its child. detachAll also unlinks the child. destroy ends the lifetimes of both widgets.</desc>
+  <defs><marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="1" y="1" width="918" height="499" rx="15" fill="#fff" stroke="#D2E0EC" stroke-width="2"/>
+  <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+  <text x="82" y="51.04" font-size="14.4" font-weight="700" fill="white" text-anchor="middle">05 · 02</text>
+  <text x="144" y="52.56" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">What happens to item when panel detaches or is destroyed?</text>
+  <polyline points="38,88 882,88" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="460" y="128.16" font-size="17.6" font-weight="700" fill="#172E48" text-anchor="middle">Before  ·  first → panel → item</text>
+  <rect x="42" y="154" width="256" height="251" rx="11" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+  <text x="170" y="187.88" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">panel.detachParent()</text>
+  <rect x="92" y="211" width="156" height="43" rx="9" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="170.0" y="238.38" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">panel</text>
+  <polyline points="170,254 170,278" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="92" y="280" width="156" height="43" rx="9" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="170.0" y="307.38" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">item</text>
+  <text x="170" y="354.32" font-size="15.2" font-weight="400" fill="#172E48" text-anchor="middle">Parent of item is panel</text>
+  <text x="170" y="383.32" font-size="15.2" font-weight="700" fill="#174998" text-anchor="middle">Both stay alive</text>
+  <rect x="332" y="154" width="256" height="251" rx="11" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+  <text x="460" y="187.88" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">panel.detachAll()</text>
+  <rect x="349" y="242" width="102" height="49" rx="9" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="400.0" y="272.38" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">panel</text>
+  <rect x="469" y="242" width="102" height="49" rx="9" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="520.0" y="272.38" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">item</text>
+  <text x="460" y="354.32" font-size="15.2" font-weight="400" fill="#172E48" text-anchor="middle">item has no parent</text>
+  <text x="460" y="383.32" font-size="15.2" font-weight="700" fill="#006553" text-anchor="middle">Both stay alive</text>
+  <rect x="622" y="154" width="256" height="251" rx="11" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+  <text x="750" y="187.88" font-size="16.8" font-weight="700" fill="#9E2F38" text-anchor="middle">panel.destroy()</text>
+  <rect x="639" y="242" width="102" height="49" rx="9" fill="#FFEEF0" stroke="#E2A1AA" stroke-width="1.5"/>
+  <text x="690.0" y="272.38" font-size="16.8" font-weight="700" fill="#9E2F38" text-anchor="middle">panel</text>
+  <rect x="759" y="242" width="102" height="49" rx="9" fill="#FFEEF0" stroke="#E2A1AA" stroke-width="1.5"/>
+  <text x="810.0" y="272.38" font-size="16.8" font-weight="700" fill="#9E2F38" text-anchor="middle">item</text>
+  <polyline points="643,237 737,237" fill="none" stroke="#9E2F38" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="763,237 857,237" fill="none" stroke="#9E2F38" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="750" y="354.32" font-size="15.2" font-weight="400" fill="#172E48" text-anchor="middle">item has no parent</text>
+  <text x="750" y="383.32" font-size="15.2" font-weight="700" fill="#9E2F38" text-anchor="middle">Both lifetimes end</text>
+  <polyline points="38,433 882,433" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="460" y="470.32" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">All three calls detach panel from first. Only destroy() ends item’s lifetime.</text>
+  </g>
+</svg>

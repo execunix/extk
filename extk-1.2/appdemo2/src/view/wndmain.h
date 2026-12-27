@@ -6,7 +6,7 @@
 #ifndef __wndmain_h__
 #define __wndmain_h__
 
-#include <ex.h>
+#include <ex2.h>
 #include <array>
 #include <map>
 #include <string>

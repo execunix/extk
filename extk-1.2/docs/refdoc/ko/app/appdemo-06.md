@@ -4,17 +4,19 @@
 
 ## 개요
 
-실행한 터미널에서는 위젯 목록을 읽고, 두 번째 터미널에서는 화면을 건드리지 않고 같은 명령을 보내보면 됩니다. 두 입력이 같은 처리기에 도착하는 과정과 `halt`가 윈도우를 닫고 설정을 저장하는 과정을 추적합니다.
+앱을 실행한 터미널에서 위젯 목록을 확인한 뒤, 윈도우를 조작하지 않고 두 번째 터미널에서 같은 명령을 보내봅니다. 두 터미널의 명령이 같은 처리기에 도착하는 경로와 `halt`가 윈도우를 닫고 설정을 저장하는 순서를 살펴봅니다.
 
 **핵심 요약**
 
-- Main Watch가 표준 입력과 FIFO를 읽고 GUI 스레드가 두 입력의 명령 기록을 함께 관리합니다.
+- Main Watch가 표준 입력과 FIFO를 읽습니다. GUI 스레드는 두 경로로 받은 명령을 하나의 기록에 모아 관리합니다.
 - 명령 콜백은 같은 우선순위에서 나중에 추가한 항목부터 실행되고, `Ex_Break`를 반환하면 순회가 끝납니다.
 - `halt`로 GUI 루프를 끝내면 GUI 스레드가 윈도우와 화면 장치를 정리합니다. 메인 스레드는 GUI 스레드가 끝난 뒤 FIFO와 워치독, 리소스를 정리하고 `ex2demo.ini`에 설정을 저장합니다.
 
 ## 두 터미널에서 상태 조회하기
 
 Linux X11에서 [빌드](appdemo-01.md)를 마친 뒤 첫 번째 터미널의 `extk-1.2/`에서 실행해주세요. 기존 `/tmp/appdemo.fifo`가 있으면 이 실습에서는 표준 입력만 사용해주세요.
+
+이 FIFO와 표준 입력은 `appdemo`에 명령을 전달합니다. [Run appcore](appdemo.md#run-appcore)와 [Connect 4](appdemo.md#connect-4)가 `appcore`에 보내는 명령은 자식 프로세스별 전용 파이프를 거칩니다.
 
 ```sh
 (cd appdemo && ../out/dbg/appdemo_x11_x64_exgl_a.bin)
@@ -26,11 +28,11 @@ Linux X11에서 [빌드](appdemo-01.md)를 마친 뒤 첫 번째 터미널의 `e
 test -p /tmp/appdemo.fifo && printf 'enum\n' > /tmp/appdemo.fifo
 ```
 
-하단 `btns0-1`로 오른쪽 패널을 표시한 뒤 첫 번째 터미널에서 빈 줄을 입력해보면 됩니다. 직전 명령이 반복되고 `pan2` 옆에 `[*]`가 나타납니다. 두 입력이 하나의 명령 기록을 공유하므로 다른 터미널에서 마지막에 보낸 명령도 반복됩니다.
+하단 `Right Panel`로 오른쪽 패널을 표시한 뒤 첫 번째 터미널에서 빈 줄을 입력해보면 됩니다. 직전 명령이 반복되고 `pan2` 옆에 `[*]`가 나타납니다. 두 입력이 하나의 명령 기록을 공유하므로 다른 터미널에서 마지막에 보낸 명령도 반복됩니다.
 
 ## 입력 버퍼에서 콜백까지
 
-[WatchApp::startup()](../../../../appdemo/src/watch.cpp)은 `open_fifo()`를 호출한 뒤 `startCommands()`에서 표준 입력과 열린 FIFO를 등록합니다. `WatchApp::on_cmdline()`은 GUI 스레드에 버퍼 주소를 전달하고 `Ex_Remove`로 그 입력의 감시를 잠시 해제합니다. GUI 스레드가 버퍼를 다 썼다고 알리면 메인 스레드가 감시를 재개합니다. 어느 쪽이든 수신 큐가 가득 차면 보낸 쪽에서 1ms 주기의 타이머로 `post()`를 순서대로 재시도합니다.
+[WatchApp::startup()](../../../../appdemo/src/watch.cpp)은 `open_fifo()`를 호출한 뒤 `startCommands()`에서 표준 입력과 열린 FIFO를 등록합니다. `WatchApp::on_cmdline()`은 GUI 스레드에 버퍼 주소를 전달하고 `Ex_Remove`로 그 입력의 감시를 잠시 해제합니다. GUI 스레드가 버퍼를 다 썼다고 알리면 메인 스레드가 감시를 재개합니다. 어느 쪽이든 수신 큐가 가득 차면 보낸 쪽에서 1 ms 주기의 타이머로 `post()`를 순서대로 재시도합니다.
 
 ```text
 Main  on_cmdline() → read() → deliveries.send(input) → post()

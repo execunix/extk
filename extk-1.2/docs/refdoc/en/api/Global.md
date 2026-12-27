@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/Global.md)
 
-Post messages and control the main event loop.
+Post messages, start the main event loop, and request that the loop exit.
 
 [libex2/exmessage.h](../../../../libex2/exmessage.h) · [libex2/exapp.h](../../../../libex2/exapp.h) · [libex2/exmessage.cpp](../../../../libex2/exmessage.cpp) · [libex2/exapp.cpp](../../../../libex2/exapp.cpp) · [libex2/exwatch.cpp](../../../../libex2/exwatch.cpp)
 
@@ -15,7 +15,7 @@ Read the monotonic clock with [`ExGetTickCount()`](ExWatch.md#gettick) and test 
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #ifdef CONF_X11
 uint32 onXeventSample(void* data, const epoll_event* ev);
 #endif
@@ -53,7 +53,7 @@ Use a single X11 event reader on Linux. Window filters and widget callbacks run 
 
 **See also**
 
-[`ExApp::initX11`](ExApp.md#initx11) · [`ExApp::finiX11`](ExApp.md#finix11) · [ExPostMessage](#expostmessage) · [ExWindow::showWindow](ExWindow.md#showwindow) · [AppDemo design document (Korean)](../../../../appdemo/SDD.md) · [Examples](#examples)
+[`ExApp::initX11`](ExApp.md#initx11) · [`ExApp::finiX11`](ExApp.md#finix11) · [ExPostMessage](#expostmessage) · [ExWindow::showWindow](ExWindow.md#showwindow) · [AppDemo design document](../../../../appdemo/SDD.en.md) · [Examples](#examples)
 
 ## Ex_PtrCancelled
 
@@ -62,7 +62,7 @@ Marks a release message as part of a canceled pointer gesture.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 constexpr uint32 Ex_PtrCancelled = 1U;
 ```
@@ -94,7 +94,7 @@ Run the display event loop.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 int32 ExMainLoop();
 ```
@@ -135,7 +135,7 @@ Request termination of the main event loop.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void ExQuitMainLoop();
 ```
@@ -152,7 +152,7 @@ In a single-threaded GUI, call from the GUI thread. The function posts `WM_QUIT`
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
@@ -169,7 +169,7 @@ Copy a complete message into the GUI queue and wake the event loop that dispatch
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool ExPostMessage(const ExMsg& em, bool mergeMoves = false);
 
@@ -215,7 +215,7 @@ Post a message to the global GUI queue using the legacy pointer-returning interf
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExMsg* ExEmitMessage(const ExMsg* const em = nullptr);
 
@@ -258,7 +258,7 @@ Send pointer coordinates and the modifier keys active at the time of the event t
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExMsg* ExEmitPtrMsg(int32 message, int32 pt_x, int32 pt_y);
 
@@ -301,7 +301,7 @@ Post an asynchronous message to a specified window on Linux.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 #ifdef __linux__
 bool PostMessage(HWND hwnd, int32 message, uint32 wparam = 0U, int64 lparam = 0LL);
@@ -343,7 +343,7 @@ Remove the next queued message without waiting.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 #ifdef WIN32
 MSG* ExPeekMessage(MSG* msg = nullptr);
@@ -385,7 +385,7 @@ Message retrieval. Call on the GUI thread while holding `exWatchDisp` lock.
 Call this once after initializing `exWatchDisp` and calling `ExApp::initX11()`.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 #ifdef CONF_X11
 bool registerReader(ExWatch& gui)
@@ -407,7 +407,7 @@ bool registerReader(ExWatch& gui)
 Send progress from a worker thread and update the window on the GUI thread. After initializing a `ProgressWindow` and successfully calling `showWindow()`, call `auto target = window.connectProgress()` once on the GUI thread. Pass `target` to the worker by value.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 constexpr uint32 progressCommand = 1001U;
@@ -454,7 +454,7 @@ Even if `post()` returns `true`, the queue skips the message if the window is de
 Run only in an isolated test with an empty queue and no other producers. Initialize and lock `exWatchDisp`, then call before entering the main loop.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 #ifdef __linux__
 bool testQueueCopy() {
@@ -475,7 +475,7 @@ Returns `true` if the first retrieval copied the arguments and the second found 
 After registering the main window, forward coordinates from an input device.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool postSample(int32 x, int32 y, uint32 sequence) {
     if (!ExEmitPtrMsg(WM_MOUSEMOVE, x, y, Ex_PtrModShift)) return false;

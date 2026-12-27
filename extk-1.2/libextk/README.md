@@ -1,11 +1,13 @@
 # libex2와 libextk 사용법
 
+[English](README.en.md)
+
 [QNX 형식 API 레퍼런스](../docs/refdoc/ko/api/README.md) ·
 [App 색인](../docs/refdoc/ko/app/README.md) · [작업 메모](workmemo.md) ·
 [변경 이력](../docs/refdoc/libextk.md)
 
-`libex2`는 사용자 경험(UX)을 구현하는 데 필요한 위젯 트리, 입력 처리와 렌더링을 제공합니다.
-`libextk`는 그 위에 버튼, 리스트뷰와 대화상자 등 공용 위젯을 제공합니다.
+`libex2`는 위젯 트리를 관리하고 사용자 입력과 화면 갱신을 처리합니다.
+`libextk`는 이 기능을 바탕으로 버튼, 리스트뷰, 대화상자 등 공용 위젯을 제공합니다.
 콘솔 앱의 이벤트 처리와 통신은 [libec2 사용법](../libex2/CORE.md)에서 확인하면 됩니다.
 
 `libex2`와 `libextk`는 모두 C++17을 사용합니다.
@@ -15,8 +17,8 @@ Qt와 QNX Photon에서 참고한 기능을 기존 이벤트 루프와 위젯 트
 
 연결과 수명 관리, 포커스 탐색, 화면 좌표 변환, 스트림과 소켓 입출력은 [libex2](../libex2/)에
 있습니다.
-기본 위젯만 사용하는 앱에서는 [`<ex.h>`](../libex2/ex.h)를 포함하고 `libex2`를 링크합니다.
-버튼, 버튼 그룹, 레이아웃 등 확장 기능은 [et.h](et.h)로, XML 화면과 코드 생성은
+기본 위젯만 사용하는 앱에서는 [`<ex2.h>`](../libex2/ex2.h)를 포함하고 `libex2`를 링크합니다.
+버튼, 버튼 그룹, 레이아웃 등 확장 기능은 [extk.h](extk.h)로, XML 화면과 코드 생성은
 [etbuilder.h](etbuilder.h)로 불러옵니다.
 
 기본 API는 `ExLink`처럼 `Ex`를, 툴킷 API는 `EtButton`처럼 `Et`를 클래스 이름 앞에 붙입니다.
@@ -27,12 +29,12 @@ Qt와 QNX Photon에서 참고한 기능을 기존 이벤트 루프와 위젯 트
 
 | 빌드 대상 | 공개 API | 용도 |
 | --- | --- | --- |
-| [libex2](../libex2/ex.h) | [ExLink, ExLife, ExWeakLife, ExGate](../libex2/exlink.h), [ExTimer](../libex2/extimer.h) | 콜백 해제와 수신자 수명에 맞춘 타이머 중단 |
+| [libex2](../libex2/ex2.h) | [ExLink, ExLife, ExWeakLife, ExGate](../libex2/exlink.h), [ExTimer](../libex2/extimer.h) | 콜백 해제와 수신자 수명에 맞춘 타이머 중단 |
 | libex2 | [ExPostMessage](../libex2/exmessage.h) | 메시지 복사, 수신자 소멸 시 폐기, 선택적 포인터 이동 병합 |
 | libex2 | [ExFocusScope](../libex2/exfocus.h) | 포커스 순회, 키 이벤트 전달과 활성화 |
 | libex2 | [ExScreenTransform](../libex2/exscreen.h), [ExWindow](../libex2/exwindow.h) | 좌표 변환과 변경 영역별 출력 |
 | libex2 | [ExStream, ExIoFifo](../libex2/exstream.h), [ExSerial](../libex2/exserial.h), [ExSocket, ExServer, ExDatagram](../libex2/exsocket.h) | 파이프·직렬 포트·소켓의 비차단 입출력, 버퍼 한도와 대기 시간 |
-| [libextk](et.h) | [EtButton](etbutton.h) | 텍스트 버튼과 상태 표시 |
+| [libextk](extk.h) | [EtButton](etbutton.h) | 텍스트 버튼과 상태 표시 |
 | libextk | [EtButtonGroup](etbuttongroup.h) | 단일·다중 선택과 변경 알림 |
 | libextk | [EtHBoxLayout, EtVBoxLayout, EtGridLayout, EtStackLayout](etlayout.h) | 여백, 간격, 최소 크기와 가중치에 따른 배치 |
 | libextk | [EtDialog](etdialog.h) | 비동기 또는 동기 팝업, 중첩 실행과 포커스 복원 |
@@ -46,11 +48,11 @@ Qt와 QNX Photon에서 참고한 기능을 기존 이벤트 루프와 위젯 트
 
 ## C++에서 공용 위젯 사용
 
-기본 Cairo 구성의 `<et.h>`는 [etcore.h](etcore.h)와 [etwidget.h](etwidget.h)를 포함합니다.
+기본 Cairo 구성의 `<extk.h>`는 [etcore.h](etcore.h)와 [etwidget.h](etwidget.h)를 포함합니다.
 XML 문서 없이도 기존 `ExWidget` 아래에 위젯을 만들 수 있습니다.
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 EtLabel* addTitle(ExWidget* parent) {
     auto* title = EtLabel::create(parent);
@@ -87,7 +89,7 @@ EtLabel* addTitle(ExWidget* parent) {
 문구나 글꼴 설정이 달라지면 다시 배치합니다.
 UTF-8로 256바이트가 넘는 문구는 표시할 때마다 다시 배치합니다.
 
-고정 문구를 표시하는 제품에서는 [EXGL 구성](et.h)으로 `EtButton`, `EtButtonGroup`,
+고정 문구를 표시하는 제품에서는 [EXGL 구성](extk.h)으로 `EtButton`, `EtButtonGroup`,
 `EtLayout` 계열과 `EtListView`를 사용할 수 있습니다.
 입력, XML, 표면과 대화상자를 쓰는 앱은 기본 구성을 유지합니다.
 Linux에서 `extk-1.2/`를 기준으로 다음 명령을 실행합니다.
@@ -103,8 +105,8 @@ out/dbg/libextk_fb0_x64_exgl/tools/exgl_bake --widgets appdemo/res out/dbg/menu.
 ASCII 외에 화면에서 사용할 문구를 UTF-8로 전달합니다.
 등록하지 않은 문자는 `?`로 표시하며 글자 조합과 복잡한 문자 배치는 지원하지 않습니다.
 
-앱과 코어, 툴킷의 렌더러, RTTI, 예외, 이미지 설정을 맞춥니다.
-EXGL 앱은 `EX_RENDER_EXGL`을 정의하고 [et.h](et.h)를 포함합니다.
+앱과 `libex2`, `libextk`의 렌더러, RTTI, 예외, 이미지 설정을 맞춥니다.
+EXGL 앱은 `EX_RENDER_EXGL`을 정의하고 [extk.h](extk.h)를 포함합니다.
 메인 루프 전에 `exglLoadFonts("out/dbg/menu.fonts")`의 성공 여부를 확인하고
 모든 그리기를 마친 뒤에 `exglFreeFonts()`를 호출합니다.
 위젯 생성, 문구 변경과 모델의 자원 준비도 반복 그리기와 분리합니다.
@@ -117,9 +119,9 @@ Visual Studio 2022·2026 솔루션에서는 `libextk_exgl`과 `libex2_exgl`을 �
 
 ## 작업 스레드의 영상 표시
 
-[EtSurface](../docs/refdoc/ko/api/EtSurface.md#examples)를 부모 위젯에 붙이고 GUI에서 `producer()`를
-호출합니다.
-작업자는 핸들 사본으로 `publish()`를 호출해 ARGB32 이미지 전체를 채웁니다.
+[EtSurface](../docs/refdoc/ko/api/EtSurface.md#examples)를 부모 위젯에 붙이고 GUI 스레드에서
+`producer()`를 호출합니다.
+작업 스레드는 핸들 사본으로 `publish()`를 호출해 ARGB32 이미지 전체를 채웁니다.
 GUI 타이머에서 `present()`를 호출하면 가장 최근에 완성된 프레임을 채택하고 위젯 갱신을 요청합니다.
 중간 프레임을 생략할 수 있는 영상이나 지도 미리보기에 적합합니다.
 각 입력을 모두 처리해야 하는 이벤트에는 [메시지 큐](../docs/refdoc/ko/api/Global.md#expostmessage)를
@@ -145,8 +147,8 @@ MX8 SDK 셸에서는 `make -C libextk CONF_SDK=MX8 CONF_X11=n gles-probe`로 시
 x86-64에서는 `out/dbg/extkbldr_x11_x64_a.bin edit extkbldr/ui/widgets.xml`로 갤러리를 엽니다.
 기본 장치 빌드에 편집기 실행 파일은 포함하지 않습니다.
 
-- [etbuilder.h](etbuilder.h)는 [et.h](et.h)를 포함하고 XML 문서, 화면 프로젝트, 코드 생성, 윈도우
-  호스트를 제공합니다.
+- [etbuilder.h](etbuilder.h)는 [extk.h](extk.h)를 포함하고 XML 문서, 화면 프로젝트, 코드 생성,
+  윈도우 호스트를 제공합니다.
 - 경로·파일·프로세스 함수는 `libextk/` 최상위의 [etplat.h](etplat.h)를 직접 포함하거나
   `<etbuilder.h>`를 거쳐 사용합니다.
 - [입력과 포커스](../extkbldr/README.md#입력과-포커스)는 `ExFocusScope`를 사용합니다.
@@ -263,8 +265,8 @@ xvfb-run -a make -C appdemo2 CONF_X11=y test
   `make CONF_SDK=MX8 CONF_X11=n libextk`를 실행합니다.
   fb0용 라이브러리 이름에는 `_fb0_a64`가 붙습니다.
   기존 libex2의 JPEG와 GTK3 등 개발 패키지도 SDK에 필요합니다.
-- 코어만 쓰는 앱은 `<ex.h>`와 libex2를 사용합니다.
-  확장을 쓰려면 두 경로를 헤더 검색 경로에 추가하고 `<et.h>`를 포함합니다.
+- 기본 위젯만 쓰는 앱은 `<ex2.h>`와 libex2를 사용합니다.
+  확장을 쓰려면 두 경로를 헤더 검색 경로에 추가하고 `<extk.h>`를 포함합니다.
   정적 링크 순서는 libextk, libex2, 시스템 라이브러리 순입니다.
 - 기본 산출물은 `out/dbg/`에 둡니다.
   `make -C libextk release` 또는 환경 변수·명령줄의 `RELEASE_BUILD=y`는 `out/rel/`을 사용합니다.
@@ -285,7 +287,7 @@ xvfb-run -a make -C appdemo2 CONF_X11=y test
 호출해주세요.
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 struct Options : ExWidget {
     EtButton day, night;
@@ -326,11 +328,11 @@ struct Options : ExWidget {
 ## 이벤트와 수명
 
 `ExWidget::link()`는 리스너 한 건을 가리키는 [ExLink](../libex2/exlink.h)를 반환합니다.
-아래 코드는 [기본 헤더](../libex2/ex.h)만 사용해 위젯의 활성화 횟수를 집계합니다.
+아래 코드는 [기본 헤더](../libex2/ex2.h)만 사용해 위젯의 활성화 횟수를 집계합니다.
 초기화한 위젯과 수신자를 GUI 스레드에서 `countActivations()`로 연결해주세요.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 struct Counter : ExWidget {
     int activations = 0;

@@ -6,7 +6,9 @@
 #ifndef __wndmain_h__
 #define __wndmain_h__
 
-#include <ex.h>
+#include <ex2.h>
+#include "wgtchannels.h"
+#include "wgtcoretest.h"
 #include "wgtmenu.h"
 #include "wgtsetup.h"
 
@@ -99,6 +101,7 @@ class WatchApp;
 class WgtTitle : public ExWidget {
 public:
     char title[256];
+    StressMeter* meter = nullptr;
 public:
     ~WgtTitle() noexcept override = default;
     WgtTitle() : ExWidget() {}
@@ -130,6 +133,8 @@ class WndMain : public ExWindow {
     uint64 frameStartMs = 0, panelStartMs = 0, panelSteps = 0, nextFade = 0;
     int backStartX = 0;
     bool panelMoving = false, panelReverse = false; // GUI thread only
+    int savedPanelX = 0;
+    WgtChannels channels;
     uint32 frameSession = 0;
     WatchApp* frameWatch = nullptr;
     bool framePending = false, presenting = false, frameChanged = false;
@@ -144,6 +149,19 @@ class WndMain : public ExWindow {
     void presentFrame(uint32 session);
     uint32 onToyDestroyed(ExWidget*, ExCbInfo*);
     bool startFrames(WatchApp& app);
+#if defined(WIN32) || defined(CONF_X11)
+    ExPoint titlePress{0};
+    uint32 titlePressTime = 0;
+    bool titleClicked = false;
+    bool titleDragging = false;
+    uint32 onTitle(ExWidget* widget, ExCbInfo* cbinfo);
+    void toggleBorder();
+#endif
+#ifdef CONF_X11
+    ExPoint titleOffset{0};
+    unsigned int savedBorder = 0;
+    bool borderHidden = false;
+#endif
 public:
     void stopFrames();
     uint64 startFade();
@@ -165,6 +183,7 @@ public:
     WgtSetup wgtSetup;
     WgtMenu wgtMenu;
     WgtTitle wgtTitle;
+    WgtCoreTest coreTest;
     const uint32 WM_APP_TEST = ExRegAppMessage();
 public:
     ~WndMain() noexcept override { stopFrames(); }

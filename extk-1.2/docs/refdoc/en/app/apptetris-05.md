@@ -4,7 +4,7 @@
 
 ## Overview
 
-Pressing `↓` just before a gravity step can move the piece two rows in quick succession. Resuming after a pause gives you a full interval before the next automatic step. Trace when the game replaces the timer deadline.
+Press `↓` just before an automatic drop and the piece can move down two rows in quick succession. When you resume after a pause, a full interval elapses before the next drop. Compare when the game reschedules the timer in each case.
 
 **Key points**
 
@@ -40,7 +40,7 @@ Expiry → TimerSet::invoke() → GameView::tick()
 
 | Event | Decision in `descend()` or `updateState()` |
 | --- | --- |
-| Automatic one-row step | `gravity.isActive()` is `false`, so schedule one more step. |
+| Automatic one-row step | `gravity.isActive()` returns `false`, so the game schedules the next drop. |
 | One row with `↓` | Keep the existing deadline if the timer is active. |
 | Lock, restart, or resume | Synchronize the display and schedule a fresh interval for the current level. |
 | Pause or game over | Cancel the pending expiration with `gravity.stop()`. |
@@ -53,7 +53,7 @@ Expiry → TimerSet::invoke() → GameView::tick()
 
 Pressing `Esc` calls `EtHost::quit()` to stop the GUI loop. [EtHost::close()](../../../../libextk/ethost.cpp) prevents reentry while destroying the window and its children. When the view’s lifetime ends, the bound timer stops and the connection to `GameView::onKey()` closes. After the GUI thread exits, the [main thread](../../../../apptetris/src/main.cpp) passes the result of `EtHost::runGui()` to `app.finish(rc)`.
 
-The [view test](../../../../apptetris/tests/view_test.cpp) verifies that `close()` expires the lifetime token and that `dispatchKey(Down)` then returns false. Use the earlier window exercise to observe actual gravity intervals.
+The [view test](../../../../apptetris/tests/view_test.cpp) checks that the lifetime token expires after `close()` and that `dispatchKey(Down)` then returns `false`. Use the earlier window exercise to observe actual gravity intervals.
 
 ## Wrapping up
 

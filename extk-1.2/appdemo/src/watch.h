@@ -13,7 +13,7 @@
 #include <exwatch.h>
 #include "message.h"
 #include "tools.h"
-#include "coreclient.h"
+#include "watchnet.h"
 #include <memory>
 
 // WatchDev
@@ -49,17 +49,6 @@ public:
 };
 
 extern WatchMap gWatchMap;
-
-// WatchNet
-//
-class WatchNet : public ExWatch { // run in watch thread
-private:
-    // inherit
-public:
-    // inherit bool init();
-public:
-    WatchNet() noexcept : ExWatch("Net") {}
-};
 
 extern WatchNet gWatchNet;
 
@@ -113,7 +102,7 @@ public:
 
 extern WatchGui gWatchGui;
 
-// Common I/O on the initial thread. Both watches outlive all posted work.
+// Common I/O and the optional APPDEMO_CORE connection on the initial thread.
 class WatchApp : public ExWatch {
     ExTimer timerTest;
     std::unique_ptr<CoreClient> coreClient;

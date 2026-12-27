@@ -15,7 +15,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static ExImage* create(int32 width, int32 height, uint32 type);
 ```
@@ -35,11 +35,11 @@ static ExImage* create(int32 width, int32 height, uint32 type);
 
 **Returns**
 
-성공하면 새 객체를 반환합니다. 객체 메모리를 확보하지 못하거나 `init()`이 실패하면 `nullptr`를 반환합니다.
+성공하면 새 객체를 반환합니다. 객체 메모리를 확보하지 못하거나 `init()`이 실패하면 `nullptr`을 반환합니다.
 
 **Classification**
 
-Linux와 Windows의 이미지 처리. 한 번에 한 스레드만 같은 이미지에 접근해주세요.
+Linux와 Windows의 이미지 처리. 같은 이미지에는 한 번에 한 스레드만 접근해야 합니다.
 
 **See also**
 
@@ -50,7 +50,7 @@ Linux와 Windows의 이미지 처리. 한 번에 한 스레드만 같은 이미�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool init(int32 width, int32 height, uint32 type);
 ```
@@ -74,7 +74,7 @@ bool init(int32 width, int32 height, uint32 type);
 
 **Classification**
 
-Linux와 Windows의 이미지 처리. 한 번에 한 스레드만 같은 이미지에 접근해주세요.
+Linux와 Windows의 이미지 처리. 같은 이미지에는 한 번에 한 스레드만 접근해야 합니다.
 
 **See also**
 
@@ -85,7 +85,7 @@ Linux와 Windows의 이미지 처리. 한 번에 한 스레드만 같은 이미�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void clear();
 ```
@@ -96,7 +96,7 @@ void clear();
 
 **Description**
 
-표면을 해제한 뒤 픽셀을 반환하고 `crs`와 `bits`를 `nullptr`로, 크기와 형식을 0으로 초기화합니다. 객체 자체는 남습니다. 빌려 둔 주소나 이전 표면을 참조하는 그리기 컨텍스트를 먼저 정리해주세요.
+표면과 픽셀 버퍼를 차례로 해제하고 `crs`와 `bits`를 `nullptr`로, 크기와 형식을 0으로 초기화합니다. 객체 자체는 남습니다. 빌려 둔 주소나 이전 표면을 참조하는 그리기 컨텍스트를 먼저 정리해주세요.
 
 **Returns**
 
@@ -104,7 +104,7 @@ void clear();
 
 **Classification**
 
-Linux와 Windows의 이미지 처리. 한 번에 한 스레드만 같은 이미지에 접근해주세요.
+Linux와 Windows의 이미지 처리. 같은 이미지에는 한 번에 한 스레드만 접근해야 합니다.
 
 **See also**
 
@@ -115,7 +115,7 @@ Linux와 Windows의 이미지 처리. 한 번에 한 스레드만 같은 이미�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool load(const char* fname, bool query = false);
 ```
@@ -143,7 +143,7 @@ bool load(const char* fname, bool query = false);
 
 **Classification**
 
-Linux와 Windows의 이미지 처리. 한 번에 한 스레드만 같은 이미지에 접근해주세요.
+Linux와 Windows의 이미지 처리. 같은 이미지에는 한 번에 한 스레드만 접근해야 합니다.
 
 **See also**
 
@@ -154,7 +154,7 @@ Linux와 Windows의 이미지 처리. 한 번에 한 스레드만 같은 이미�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool loadFd(ExIoFd file, uint32 imageFormat, bool query = false);
 ```
@@ -190,7 +190,7 @@ Linux와 Windows의 이미지 처리. 호출하는 동안 이미지와 파일 �
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool savePng(const char* fname) const;
 ```
@@ -224,7 +224,7 @@ Linux와 Windows의 파일 출력. libpng와 변환 행에 메모리를 할당�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool savePngFd(ExIoFd file) const;
 ```
@@ -258,7 +258,7 @@ Linux와 Windows의 파일 출력. libpng와 변환 행에 메모리를 할당�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool getPixel(int32 x, int32 y, uint32& argb) const noexcept;
 ```
@@ -293,7 +293,7 @@ Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool setPixel(int32 x, int32 y, uint32 argb) noexcept;
 ```
@@ -328,7 +328,7 @@ Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool fill(uint32 argb) noexcept;
 ```
@@ -362,7 +362,7 @@ Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool makeTrans(uint32 transColor) noexcept;
 ```
@@ -396,7 +396,7 @@ Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool makeGhost() noexcept;
 ```
@@ -430,7 +430,7 @@ Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool applyOpacity(uint8 opacity) noexcept;
 ```
@@ -464,7 +464,7 @@ Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool grayscale() noexcept;
 ```
@@ -498,7 +498,7 @@ Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool invert() noexcept;
 ```
@@ -532,7 +532,7 @@ Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool flip(bool horizontal, bool vertical) noexcept;
 ```
@@ -567,7 +567,7 @@ Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool scaleFrom(const ExImage& src, const ExBox* area = nullptr) noexcept;
 ```
@@ -602,7 +602,7 @@ Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool rotateFrom(const ExImage& src, int32 degrees) noexcept;
 ```
@@ -637,7 +637,7 @@ Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void exglMarkReadOnly(ExImage& src) noexcept;
 ```
@@ -660,7 +660,7 @@ void exglMarkReadOnly(ExImage& src) noexcept;
 
 **Classification**
 
-Linux와 Windows의 이미지 처리. 한 번에 한 스레드만 같은 이미지에 접근해주세요.
+Linux와 Windows의 이미지 처리. 같은 이미지에는 한 번에 한 스레드만 접근해야 합니다.
 
 **See also**
 
@@ -671,14 +671,14 @@ Linux와 Windows의 이미지 처리. 한 번에 한 스레드만 같은 이미�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void fillBox(const ExBox* box, uint32 color);
 ```
 
 **Arguments**
 
-- `box` — 대상 상자입니다. `nullptr` 또는 빈 상자는 이미지 전체를 선택합니다.
+- `box` — 대상 상자입니다. `nullptr`이나 빈 상자를 전달하면 이미지 전체를 선택합니다.
 - `color` — `0xAARRGGBB` 형식의 색입니다.
 
 **Library**
@@ -697,7 +697,7 @@ void fillBox(const ExBox* box, uint32 color);
 
 **Classification**
 
-Linux와 Windows의 이미지 처리. 한 번에 한 스레드만 같은 이미지에 접근해주세요.
+Linux와 Windows의 이미지 처리. 같은 이미지에는 한 번에 한 스레드만 접근해야 합니다.
 
 **See also**
 
@@ -708,14 +708,14 @@ Linux와 Windows의 이미지 처리. 한 번에 한 스레드만 같은 이미�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void fillBoxRgb(const ExBox* box, uint32 rgb);
 ```
 
 **Arguments**
 
-- `box` — 대상 상자입니다. `nullptr` 또는 빈 상자는 이미지 전체를 선택합니다.
+- `box` — 대상 상자입니다. `nullptr`이나 빈 상자를 전달하면 이미지 전체를 선택합니다.
 - `rgb` — 상위 바이트가 0인 `0xRRGGBB` 값입니다.
 
 **Library**
@@ -732,7 +732,7 @@ void fillBoxRgb(const ExBox* box, uint32 rgb);
 
 **Classification**
 
-Linux와 Windows의 이미지 처리. 한 번에 한 스레드만 같은 이미지에 접근해주세요.
+Linux와 Windows의 이미지 처리. 같은 이미지에는 한 번에 한 스레드만 접근해야 합니다.
 
 **See also**
 
@@ -743,14 +743,14 @@ Linux와 Windows의 이미지 처리. 한 번에 한 스레드만 같은 이미�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void fillBoxAlpha(const ExBox* box, uint8 alpha);
 ```
 
 **Arguments**
 
-- `box` — 대상 상자입니다. `nullptr` 또는 빈 상자는 이미지 전체를 선택합니다.
+- `box` — 대상 상자입니다. `nullptr`이나 빈 상자를 전달하면 이미지 전체를 선택합니다.
 - `alpha` — 0은 완전 투명, 255는 불투명입니다.
 
 **Library**
@@ -767,7 +767,7 @@ void fillBoxAlpha(const ExBox* box, uint8 alpha);
 
 **Classification**
 
-Linux와 Windows의 이미지 처리. 한 번에 한 스레드만 같은 이미지에 접근해주세요.
+Linux와 Windows의 이미지 처리. 같은 이미지에는 한 번에 한 스레드만 접근해야 합니다.
 
 **See also**
 
@@ -778,14 +778,14 @@ Linux와 Windows의 이미지 처리. 한 번에 한 스레드만 같은 이미�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void drawBox(const ExBox* box, uint32 color);
 ```
 
 **Arguments**
 
-- `box` — 대상 상자입니다. `nullptr` 또는 빈 상자는 이미지 전체를 선택합니다.
+- `box` — 대상 상자입니다. `nullptr`이나 빈 상자를 전달하면 이미지 전체를 선택합니다.
 - `color` — `0xAARRGGBB` 형식의 색입니다.
 
 **Library**
@@ -802,7 +802,7 @@ void drawBox(const ExBox* box, uint32 color);
 
 **Classification**
 
-Linux와 Windows의 이미지 처리. 한 번에 한 스레드만 같은 이미지에 접근해주세요.
+Linux와 Windows의 이미지 처리. 같은 이미지에는 한 번에 한 스레드만 접근해야 합니다.
 
 **See also**
 
@@ -813,7 +813,7 @@ Linux와 Windows의 이미지 처리. 한 번에 한 스레드만 같은 이미�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void blit(int32 dx, int32 dy, int32 w, int32 h,
           const ExImage* srcimg, int32 sx, int32 sy);
@@ -840,7 +840,7 @@ void blit(int32 dx, int32 dy, int32 w, int32 h,
 
 **Classification**
 
-Linux와 Windows의 이미지 처리. 한 번에 한 스레드만 같은 이미지에 접근해주세요.
+Linux와 Windows의 이미지 처리. 같은 이미지에는 한 번에 한 스레드만 접근해야 합니다.
 
 **See also**
 
@@ -851,7 +851,7 @@ Linux와 Windows의 이미지 처리. 한 번에 한 스레드만 같은 이미�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void blitRgb(int32 dx, int32 dy, int32 w, int32 h,
              const ExImage* srcimg, int32 sx, int32 sy);
@@ -878,7 +878,7 @@ void blitRgb(int32 dx, int32 dy, int32 w, int32 h,
 
 **Classification**
 
-Linux와 Windows의 이미지 처리. 한 번에 한 스레드만 같은 이미지에 접근해주세요.
+Linux와 Windows의 이미지 처리. 같은 이미지에는 한 번에 한 스레드만 접근해야 합니다.
 
 **See also**
 
@@ -889,7 +889,7 @@ Linux와 Windows의 이미지 처리. 한 번에 한 스레드만 같은 이미�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void blitAlpha(int32 dx, int32 dy, int32 w, int32 h,
                const ExImage* srcimg, int32 sx, int32 sy);
@@ -916,7 +916,7 @@ void blitAlpha(int32 dx, int32 dy, int32 w, int32 h,
 
 **Classification**
 
-Linux와 Windows의 이미지 처리. 한 번에 한 스레드만 같은 이미지에 접근해주세요.
+Linux와 Windows의 이미지 처리. 같은 이미지에는 한 번에 한 스레드만 접근해야 합니다.
 
 **See also**
 
@@ -927,7 +927,7 @@ Linux와 Windows의 이미지 처리. 한 번에 한 스레드만 같은 이미�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void blitAlphaOver(int32 dx, int32 dy, int32 w, int32 h,
                    const ExImage* srcimg, int32 sx, int32 sy);
@@ -954,7 +954,7 @@ void blitAlphaOver(int32 dx, int32 dy, int32 w, int32 h,
 
 **Classification**
 
-Linux와 Windows의 이미지 처리. 한 번에 한 스레드만 같은 이미지에 접근해주세요.
+Linux와 Windows의 이미지 처리. 같은 이미지에는 한 번에 한 스레드만 접근해야 합니다.
 
 **See also**
 
@@ -965,7 +965,7 @@ Linux와 Windows의 이미지 처리. 한 번에 한 스레드만 같은 이미�
 투명한 32 × 32 아이콘에 주황색 사각형을 넣고 바둑판 위에 합성합니다. 왼쪽 위의 배경색과 중앙 색을 확인합니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 int main() {
@@ -997,7 +997,7 @@ int main() {
 원본의 왼쪽 위 32×32 영역을 미리 준비한 대상 크기에 맞춰 비활성 아이콘으로 만듭니다. 원본과 대상의 버퍼는 달라야 합니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool prepareIcon(ExImage& dst, const ExImage& src) {
     const ExBox crop(0, 0, 32, 32);
@@ -1017,7 +1017,7 @@ bool prepareIcon(ExImage& dst, const ExImage& src) {
 한 줄에 정사각형 아이콘이 나열된 파일에서 하나를 골라 위젯 위치에 그립니다. 먼저 `Icon icon;`을 만들고 `icon.load("strip.png", 1)`로 두 번째 아이콘을 선택해주세요. 성공하면 `widget.drawFunc = icon.callback();`과 `widget.setSize(ExSize(icon.image.height));`로 그리기와 크기를 설정합니다. 등록한 `Icon` 객체와 이미지는 콜백을 사용하는 동안 유지합니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 struct Icon {
     ExImage image;

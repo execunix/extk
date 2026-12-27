@@ -7,7 +7,7 @@
 #define __res_h__
 
 #include <string>
-#include <ex.h>
+#include <ex2.h>
 
 struct Res {
     std::string path;

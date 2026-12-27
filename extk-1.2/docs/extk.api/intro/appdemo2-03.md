@@ -1,10 +1,12 @@
 # [appdemo2-03] 프로그램 시작과 입력 메시지
 
+[English](en/appdemo2-03.md)
+
 [전체 목록](README.md) · 게시글 20 · [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=10)
 
 ## 개요
 
-앱에서 **F4**를 누르면 리스트뷰 데모가 열립니다. 팝업을 띄워 둔 동안에도 제목 표시줄의 시계는 계속 움직입니다.
+앱에서 **F4**를 누르면 리스트뷰 데모가 열립니다. 팝업을 띄워 둔 동안에도 제목 바의 시계는 계속 움직입니다.
 **Esc**를 한 번 누르면 리스트뷰 팝업만 닫히고, 한 번 더 누르면 앱이 종료됩니다.
 이 세 가지 동작을 따라가며 메인 스레드에서 읽은 명령과 GUI 스레드에서 받은 키 입력이 같은 팝업을 여는 과정을 살펴보겠습니다.
 
@@ -129,7 +131,7 @@ Esc를 누르면 [EtDialog::onKeyDown()](../../../libextk/etdialog.cpp)이 [취�
 
 두 스레드가 입력을 기다리는 방법은 운영체제에 따라 다릅니다.
 Linux에서는 [파일 디스크립터](../../../libex2/exwatch.cpp)를 기다립니다. [Windows](../../../libex2/exwatch_w32.cpp)에서 Main Watch는 `WaitForMultipleObjects()`로 이벤트 핸들을 기다리고, GUI 스레드는 `MsgWaitForMultipleObjectsEx()`로 핸들과 윈도우 메시지를 함께 기다립니다.
-Windows에서 윈도우 이동이나 크기 조절로 GUI 루프가 지연돼도 Main Watch는 명령을 읽고 표시할 값을 계산합니다. 명령은 GUI 루프가 다시 진행될 때 실행합니다. 이동·크기 조절 중에도 Windows가 `WM_APP_FRAME`을 배달하면 GUI 스레드가 시계와 로봇, 커서 표시를 갱신합니다.
+Windows에서 윈도우를 옮기거나 크기를 조절하는 동안 GUI 루프가 지연돼도 Main Watch는 명령을 읽고 표시할 값을 계산합니다. GUI 스레드는 루프가 다시 진행될 때 그 명령을 실행합니다. 이동·크기 조절 중에도 Windows가 `WM_APP_FRAME`을 배달하면 GUI 스레드가 시계와 로봇, 커서 표시를 갱신합니다.
 
 ## 4. 장치 입력이 윈도우에 도착하는 경로
 
@@ -180,7 +182,7 @@ X11에서 F4를 누르거나 표준 입력으로 `key f4` 명령을 보내보면
 1. `run_window()`를 벗어날 때 [`WndMain::stopDisplay()`](../../../appdemo2/src/view/wndmain.cpp)가 Main Watch의 잠금을 잡고 표시 타이머를 해제합니다. 이어 [InputRecording::finish()](../../../appdemo2/src/inputrecording.cpp)에서 녹화 스트림을 닫고 재생 타이머를 해제합니다.
 2. 출력 장치와 `gWatchGui`가 유효한 동안 `window->destroy()`와 `ExApp::collect()`를 호출하고 윈도우 객체를 해제합니다. 이때 [로봇 페이지](../../../appdemo2/src/view/wgtpages.cpp)의 작업 스레드도 종료합니다.
 3. 고정 풀과 명령 목록에 등록이 남아 있으면 종료 코드를 `EXIT_FAILURE`로 설정합니다. GUI 스레드에서 `gLcdOut.fini()`와 [`WatchGui::cleanup()`](../../../appdemo2/src/watch.cpp)을 호출합니다. fb0에서는 Cairo 표면을 먼저 해제한 뒤 프레임버퍼 매핑을 해제합니다.
-4. `WatchGui::runGui()`가 반환하면 Main Watch가 멈춥니다. 메인 스레드는 `ExApp::runGui()`에서 GUI 스레드와 합류한 뒤 [`WatchApp::cleanup()`](../../../appdemo2/src/watch.cpp)과 [`finiRes()`](../../../appdemo2/src/res.cpp)로 명령 입력과 리소스를 정리합니다. 정상 종료 시에만 `saveEnv()`로 변경된 항목을 최신 INI에 합칩니다. 이어서 `gWatchApp.fini()`로 Main Watch를 정리하고 [ExApp::fini()](../../../libex2/exapp.cpp)로 프로세스 정리를 마칩니다.
+4. `WatchGui::runGui()`가 반환하면 Main Watch가 멈춥니다. 메인 스레드는 `ExApp::runGui()`에서 GUI 스레드와 합류한 뒤 [`WatchApp::cleanup()`](../../../appdemo2/src/watch.cpp)과 [`finiRes()`](../../../appdemo2/src/res.cpp)로 명령 입력과 리소스를 정리합니다. 앱이 정상적으로 종료될 때만 `saveEnv()`로 변경한 항목을 최신 INI 파일에 반영합니다. 이어서 `gWatchApp.fini()`로 Main Watch를 정리하고 [ExApp::fini()](../../../libex2/exapp.cpp)로 프로세스 정리를 마칩니다.
 
 ## 6. 실습으로 메시지 경로 비교하기
 
@@ -206,7 +208,7 @@ printf '%s\n' 'key f4' 'enum' 'key esc' 'enum' 'list' 'enum' 'key esc' 'quit' |
 ## 마치며
 
 Main Watch가 명령을 읽는 동안 GUI 스레드는 입력, 타이머, 그리기를 차례로 처리합니다. 팝업의 응답을 기다리는 동안에도 GUI 루프의 처리 순서는 유지됩니다.
-입력이 예상대로 동작하지 않을 때도 메시지 큐, 윈도우 필터, 위젯 순으로 확인하면 입력이 어느 단계에서 멈췄는지 좁혀 갈 수 있습니다.
+입력에 반응이 없다면 메시지 큐, 윈도우 필터, 위젯 순으로 확인해 어느 단계에서 전달이 멈췄는지 찾을 수 있습니다.
 다음 글에서는 입력을 받는 위젯 트리와 레이아웃을 살펴봅니다.
 읽어 주셔서 감사합니다.
 

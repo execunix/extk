@@ -1,5 +1,7 @@
 # libextk 작업 메모
 
+[English](workmemo.en.md)
+
 [변경 이력](../docs/refdoc/libextk.md) · [API 색인](../docs/refdoc/ko/api/README.md) ·
 [App 색인](../docs/refdoc/ko/app/README.md) · [빌드와 검증](README.md#빌드와-검증)
 
@@ -10,11 +12,11 @@
 - 기본 API는 `Ex`와 `ex`, 툴킷 API는 `Et`와 `et` 접두어를 씁니다.
   [연결과 수명](../libex2/exlink.h), [포커스](../libex2/exfocus.h),
   [화면 변환](../libex2/exscreen.h)의 소스와 헤더는 모두 `libex2/`에 둡니다.
-- [ex.h](../libex2/ex.h)를 사용하는 코어 앱은 프로젝트 헤더 검색 경로에 `libex2/`만 지정해 빌드할 수
-  있어야 합니다.
+- [ex2.h](../libex2/ex2.h)를 사용하는 GUI 앱은 프로젝트 헤더 검색 경로에 `libex2/`만 지정해 빌드할
+  수 있어야 합니다.
   [EtButton](etbutton.h)과 [EtButtonGroup](etbuttongroup.h)처럼 기본 위젯을 확장하는 기능은
   `libextk/`에 둡니다.
-- 기본 Cairo 구성에서 공용 위젯은 [et.h](et.h),
+- 기본 Cairo 구성에서 공용 위젯은 [extk.h](extk.h),
   XML 화면과 프로젝트는 [etbuilder.h](etbuilder.h)를 포함합니다.
   [EXGL 구성](README.md#버튼과-리스트뷰의-렌더러-선택)은 XML 런타임을 포함하지 않습니다.
   정적 링크 순서는 `libextk`, `libex2`, 시스템 라이브러리 순입니다.
@@ -131,7 +133,7 @@ extkbldr/test/x11_ibus.sh out/dbg/extkbldr_x11_x64_a.bin
 
 - [렌더러](../libex2/exrender.cpp)는 윈도우 좌표로 클립을 관리합니다.
   `OwnGC`의 배경은 자식이 가린 영역을 빼고 그립니다.
-  부모에는 자식의 결과까지 포함한 `copyRgn`을 복사합니다.
+  자식까지 그린 뒤 `copyRgn`에 포함된 픽셀을 부모 캔버스에 복사합니다.
   위치만 바뀌고 기존 픽셀로 새 영역을 덮을 수 있으면 이미지를 재사용합니다.
 - `damage(clip)`은 캔버스마다 중복을 판단합니다.
   갱신 사각형이 하나면 `combine()`의 빠른 경로를 유지합니다.
@@ -185,7 +187,7 @@ extkbldr/test/x11_ibus.sh out/dbg/extkbldr_x11_x64_a.bin
 
 ## 검증 방법
 
-`extk-1.2/`에서 다음 명령으로 fb0와 X11 구성을 확인합니다.
+`extk-1.2/`에서 다음 명령으로 fb0·X11 두 구성을 확인합니다.
 
 ```sh
 for mode in n y; do

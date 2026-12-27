@@ -13,7 +13,7 @@
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 std::vector<size_t> etGraphemeBoundaries(std::string_view text);
 size_t etPrevGrapheme(std::string_view text, size_t pos) noexcept;
@@ -57,7 +57,7 @@ ICU의 글자 경계를 사용합니다. 예를 들어 `한`과 `한`은 �
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 bool etNormalizeNfc(std::string_view text, std::string& out);
 ```
@@ -78,7 +78,7 @@ bool etNormalizeNfc(std::string_view text, std::string& out);
 
 **Returns**
 
-성공하면 `true`를 반환합니다. 잘못된 UTF-8, `INT32_MAX` 바이트 초과 또는 ICU 오류가 발생하면 `out`을 유지하고 `false`를 반환합니다.
+성공하면 `true`를 반환합니다. 입력이 올바른 UTF-8이 아니거나 입력 길이가 `INT32_MAX`바이트를 넘거나 ICU 오류가 발생하면 `out`을 그대로 두고 `false`를 반환합니다.
 
 **Classification**
 
@@ -93,7 +93,7 @@ bool etNormalizeNfc(std::string_view text, std::string& out);
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 bool shape(cr_t* cr, std::string_view text, float64 tabWidth = 0., float64 cellWidth = 0.);
 ```
@@ -121,7 +121,7 @@ bool shape(cr_t* cr, std::string_view text, float64 tabWidth = 0., float64 cellW
 
 **Returns**
 
-빈 줄을 포함해 배치에 성공하면 `true`를 반환합니다. 잘못된 입력이나 글꼴 처리 오류가 발생하면 `false`를 반환합니다. 이전 배치 결과는 호출할 때마다 지웁니다.
+배치에 성공하면 빈 줄이라도 `true`를 반환합니다. 입력이 잘못됐거나 글꼴을 처리하다가 오류가 발생하면 `false`를 반환합니다. 이전 배치 결과는 호출할 때마다 지웁니다.
 
 **Classification**
 
@@ -136,7 +136,7 @@ GUI 스레드에서 호출해주세요.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 float64 width() const noexcept;
 float64 xAt(size_t byte) const noexcept;
@@ -172,7 +172,7 @@ GUI 스레드에서 호출해주세요.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 ExCairo::Point align(cr_t* cr, const ExCairo::Rect& rc, uint32 flags = 0U) const;
 void draw(cr_t* cr, float64 x, float64 baseline) const;
@@ -254,7 +254,7 @@ Linux x86-64의 `extk-1.2/`에서 실행해주세요. X 서버 없이도 성공�
 위젯 그리기 콜백에서 글꼴과 색상을 지정한 뒤 호출해주세요. 글자 폭은 분해된 자모 세 개를 한 번에 배치한 결과입니다.
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 float64 drawSyllable(cr_t* cr, const ExCairo::Rect& rc) {
     EtTextLayout line;

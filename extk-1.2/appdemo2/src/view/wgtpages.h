@@ -6,7 +6,7 @@
 #ifndef __wgtpages_h__
 #define __wgtpages_h__
 
-#include <ex.h>
+#include <ex2.h>
 #include <etsurface.h>
 #include <memory>
 #include "wgtbutton.h"

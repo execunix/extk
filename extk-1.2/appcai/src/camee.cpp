@@ -1,237 +1,129 @@
-// camee.cpp : Defines the entry point for the application.
-//
+/*
+ * Copyright (C) 2007 C.H Park <execunix@gmail.com>
+ * SPDX-License-Identifier:     GPL-2.0+
+ */
 
-#include "framework.h"
-#include <objbase.h>
-#include "camee.h"
-#include "wndmain.h"
-#include "ffctx.h"
+#include "view/wndmain.h"
 
-#define MAX_LOADSTRING 100
+#include <etplat.h>
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <string_view>
+#include <thread>
 
-// Global Variables:
-HINSTANCE hInst;                                // current instance
-WCHAR szTitle[MAX_LOADSTRING];                  // The title bar text
-WCHAR szWindowClass[MAX_LOADSTRING];            // the main window class name
+namespace {
 
-// Forward declarations of functions included in this code module:
-ATOM                MyRegisterClass(HINSTANCE hInstance);
-BOOL                InitInstance(HINSTANCE, int);
-LRESULT CALLBACK    WndProc(HWND, UINT, WPARAM, LPARAM);
-INT_PTR CALLBACK    About(HWND, UINT, WPARAM, LPARAM);
-
-int APIENTRY wWinMain(_In_      HINSTANCE hInstance,
-                      _In_opt_  HINSTANCE hPrevInstance,
-                      _In_      LPWSTR    lpCmdLine,
-                      _In_      int       nCmdShow)
+void usage(FILE* out)
 {
-    int ret = EXIT_FAILURE;
-
-    // Use HeapSetInformation to specify that the process should
-    // terminate if the heap manager detects an error in any heap used
-    // by the process.
-    // The return value is ignored, because we want to continue running in the
-    // unlikely event that HeapSetInformation fails.
-    HeapSetInformation(NULL, HeapEnableTerminationOnCorruption, NULL, 0);
-
-    if (!SUCCEEDED(CoInitialize(NULL))) {
-        MessageBox(NULL,
-                   L"CoInitialize fail.",
-                   L"Notice", MB_OK);
-        return ret;
-    }
-
-    env.sm_w = GetSystemMetrics(SM_CXSCREEN);
-    env.sm_h = GetSystemMetrics(SM_CYSCREEN);
-    dprintf(L"%s() width=%d height=%d\n", _funcw_, env.sm_w, env.sm_h);
-    if (env.sm_w < 1920 ||
-        env.sm_h < 1080) {
-        MessageBox(NULL,
-                   L"Set the display resolution to Full-HD(1920x1080) or higher.",
-                   L"Notice", MB_OK);
-        goto fail;
-    }
-
-    // init lib
-    ExInitProcess();
-
-    init_ffctx();
-
-    // init args
-    ExApp::hInstance = hInstance;
-    ExApp::hPrevInstance = hPrevInstance;
-    ExApp::lpCmdLine = lpCmdLine;
-    ExApp::nCmdShow = nCmdShow;
-
-    // init vars
-    exTickCount = GetTickCount();
-    memset(&ExApp::event, 0, sizeof(ExEvent));
-
-    // Initialize global strings
-    LoadStringW(hInstance, IDS_APP_TITLE, szTitle, MAX_LOADSTRING);
-    LoadStringW(hInstance, IDC_CAMEE, szWindowClass, MAX_LOADSTRING);
-    MyRegisterClass(hInstance);
-
-    // Perform application initialization:
-    WndMain* wndMain = new WndMain;
-    wndMain->setFlags(Ex_FreeMemory);
-    if (wndMain->InitInstance() != 0)
-        goto fail;
-
-    assert(ExApp::mainWnd == wndMain);
-
-    // Use the virtual-key messages directly,
-    // so LoadAccelerators are unnecessary.
-
-    // Main message loop:
-    ExInitTimer();
-    ExMainLoop();
-    ExFiniTimer();
-
-    // cleanup
-    fini_ffctx();
-
-    if (ExApp::mainWnd != NULL) { // When the halt flag is set inside the app.
-        ExApp::mainWnd->destroy();
-        ExApp::collect();
-    }
-    ExFiniProcess();
-    ret = EXIT_SUCCESS;
-
-fail:
-    CoUninitialize();
-    return ret;
+    std::fputs("Usage: appcai [--config FILE] [--snapshot FILE.png]\n"
+               "       appcai --help\n"
+               "Default configuration: caminfo.ini in the working directory.\n", out);
 }
 
-
-
-//
-//  FUNCTION: MyRegisterClass()
-//
-//  PURPOSE: Registers the window class.
-//
-ATOM MyRegisterClass(HINSTANCE hInstance)
+bool snapshot(EtHost& host, cai::CameraView& view, const cai::Config& config,
+              const cai::Monitor& monitor, const std::string& path)
 {
-    WNDCLASSEXW wcex;
-
-    wcex.cbSize = sizeof(WNDCLASSEX);
-
-    wcex.style          = CS_HREDRAW | CS_VREDRAW;
-    wcex.lpfnWndProc    = WndMain::WndProc;
-    wcex.cbClsExtra     = 0;
-    wcex.cbWndExtra     = 0;
-    wcex.hInstance      = hInstance;
-    wcex.hIcon          = LoadIcon(hInstance, MAKEINTRESOURCE(IDI_CAMEE));
-    wcex.hCursor        = LoadCursor(nullptr, IDC_ARROW);
-    wcex.hbrBackground  = 0; // (HBRUSH)(COLOR_WINDOW + 1);
-    wcex.lpszMenuName   = 0; // MAKEINTRESOURCEW(IDC_CAMEE);
-    wcex.lpszClassName  = szWindowClass;
-    wcex.hIconSm        = LoadIcon(wcex.hInstance, MAKEINTRESOURCE(IDI_SMALL));
-
-    return RegisterClassExW(&wcex);
+    using namespace std::chrono_literals;
+    const auto limit = std::chrono::steady_clock::now() + 5s;
+    for (int id = 0; id < config.count(); ++id) {
+        if (config.urls[id].empty()) continue;
+        while (!monitor.frame(id)) {
+            if (monitor.state(id) == cai::State::Error || std::chrono::steady_clock::now() >= limit) {
+                std::fprintf(stderr, "appcai: no video frame from CAM-%d\n", id);
+                return false;
+            }
+            std::this_thread::sleep_for(10ms);
+        }
+    }
+    view.refresh();
+    if (host.renderPng(path)) return true;
+    std::fputs("appcai: cannot write PNG\n", stderr);
+    return false;
 }
 
-//
-//   FUNCTION: InitInstance(HINSTANCE, int)
-//
-//   PURPOSE: Saves instance handle and creates main window
-//
-//   COMMENTS:
-//
-//        In this function, we save the instance handle in a global variable and
-//        create and display the main program window.
-//
-int WndMain::InitInstance()
+int runViewer(EtHost& host, const cai::Config& config, const char* output)
 {
-    //this->init(L"WndMain", 1880, 1020);
-    this->init(L"WndMain", 1280, 720);
-    ExApp::mainWnd = this;
-
-    if (build() != 0)
-        return -1;
-
-    this->dwExStyle = 0;
-    //this->dwStyle = WS_THICKFRAME | WS_POPUP;
-    this->dwStyle = WS_OVERLAPPEDWINDOW;
-
-    HWND hwnd = NULL;
-    HWND hwndParent = parent ? parent->getWindow()->getHwnd() : NULL;
-    hwnd = CreateWindowEx(dwExStyle, szWindowClass, szTitle, dwStyle,
-                          20/*CW_USEDEFAULT*/, 10/*CW_USEDEFAULT*/, this->area.w, this->area.h,
-                          hwndParent, NULL, ExApp::hInstance, (PVOID)this);
-    assert(this->hwnd && this->hwnd == hwnd);
-    if (hwnd == NULL)
-        return -1;
-
-    SetWindowText(hwnd, wgtTitle.title);
-
-    ShowWindow(hwnd, ExApp::nCmdShow);
-    // send WM_PAINT if the window's update region is not empty
-    UpdateWindow(hwnd);
-
-#if 0
-    //test_d3d11(hwnd);
-    if (disp_init(hwnd)) {
-        MessageBox(NULL,
-                   L"DirectDraw initialization fail.",
-                   L"Notice", MB_OK);
-        return -1;
+    if (!host.open("appcai - CamEE", 1280, 720, output ? EtHost::Headless : EtHost::Resizable)) {
+        std::fputs("appcai: cannot open the window or canvas. For headless use try --snapshot.\n", stderr);
+        return EXIT_FAILURE;
     }
+
+    cai::Monitor monitor(!output);
+    auto* view = cai::CameraView::create(host, config, monitor);
+    if (!view) {
+        std::fputs("appcai: cannot create the screen. Check the ET_FONT setting.\n", stderr);
+        host.close();
+        return EXIT_FAILURE;
+    }
+    for (int id = 0; id < config.count(); ++id) {
+        if (!config.urls[id].empty() && !monitor.start(id, config.urls[id])) {
+            std::fprintf(stderr, "appcai: cannot start CAM-%d. Check that playback is enabled in this build.\n", id);
+            host.close();
+            return EXIT_FAILURE;
+        }
+    }
+    // Close the screen and its timer before the monitor joins decoder threads.
+    if (!output) return host.run();
+    const bool ok = snapshot(host, *view, config, monitor, output);
+    host.close();
+    return ok ? EXIT_SUCCESS : EXIT_FAILURE;
+}
+
+} // namespace
+
+#ifdef WIN32
+int wmain(int argc, wchar_t* wide[])
+{
+    etConsoleUtf8();
+    std::vector<std::string> args(argc);
+    std::vector<char*> pointers(args.size() + 1, nullptr);
+    for (int i = 0; i < argc; ++i) {
+        if (!exWideToUtf8(wide[i], args[i])) return EXIT_FAILURE;
+        pointers[i] = args[i].data();
+    }
+    char** const argv = pointers.data();
+#else
+int main(int argc, char* argv[])
+{
 #endif
-
-    return 0;
-}
-
-//
-//  FUNCTION: WndProc(HWND, UINT, WPARAM, LPARAM)
-//
-//  PURPOSE: Processes messages for the main window.
-//
-//  WM_COMMAND  - process the application menu
-//  WM_PAINT    - Paint the main window
-//  WM_DESTROY  - post a quit message and return
-//
-//
-LRESULT CALLBACK // static
-WndMain::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
-{
-#if 1
-    switch (message) {
-        case WM_COMMAND:
-        {
-            int wmId = LOWORD(wParam);
-            // Parse the menu selections:
-            switch (wmId) {
-                case IDM_ABOUT:
-                    DialogBox(hInst, MAKEINTRESOURCE(IDD_ABOUTBOX), hWnd, About);
-                    return 0;
-                case IDM_EXIT:
-                    DestroyWindow(hWnd);
-                    return 0;
-                default:
-                    return DefWindowProc(hWnd, message, wParam, lParam);
+    const char* file = nullptr;
+    const char* output = nullptr;
+    for (int i = 1; i < argc; ++i) {
+        const std::string_view arg(argv[i]);
+        if (arg == "--help" || arg == "-h") {
+            usage(stdout);
+            return EXIT_SUCCESS;
+        }
+        if (i + 1 < argc && argv[i + 1][0] && argv[i + 1][0] != '-') {
+            if (arg == "--config" && !file) {
+                file = argv[++i];
+                continue;
+            }
+            if (arg == "--snapshot" && !output) {
+                output = argv[++i];
+                continue;
             }
         }
-        break;
+        usage(stderr);
+        return EXIT_FAILURE;
     }
-#endif
-    return ExWindow::sysWndProc(hWnd, message, wParam, lParam);
-}
 
-// Message handler for about box.
-INT_PTR CALLBACK About(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam)
-{
-    UNREFERENCED_PARAMETER(lParam);
-    switch (message) {
-        case WM_INITDIALOG:
-            return (INT_PTR)TRUE;
-
-        case WM_COMMAND:
-            if (LOWORD(wParam) == IDOK || LOWORD(wParam) == IDCANCEL) {
-                EndDialog(hDlg, LOWORD(wParam));
-                return (INT_PTR)TRUE;
-            }
-            break;
+    cai::Config config;
+    std::string error;
+    std::error_code ec;
+    if (file || std::filesystem::exists("caminfo.ini", ec) || ec) {
+        if (!cai::loadConfig(file ? file : "caminfo.ini", config, error)) {
+            std::fprintf(stderr, "appcai: %s\n", error.c_str());
+            return EXIT_FAILURE;
+        }
     }
-    return (INT_PTR)FALSE;
+
+    EtHost app(argc, argv);
+    if (output) return app.finish(runViewer(app, config, output));
+    return app.finish(EtHost::runGui([&config] {
+        EtHost host;
+        return runViewer(host, config, nullptr);
+    }));
 }

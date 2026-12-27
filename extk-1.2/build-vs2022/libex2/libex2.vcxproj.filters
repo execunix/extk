@@ -15,7 +15,10 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="..\..\libex2\ex.h">
+    <ClInclude Include="..\..\libex2\ec2.h">
+      <Filter>Source Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libex2\ex2.h">
       <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="..\..\libex2\exapp.h">

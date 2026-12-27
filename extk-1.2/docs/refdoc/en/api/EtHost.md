@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/EtHost.md)
 
-Open a desktop window and deliver keys and composition events to an editor. Select `Headless` to render without a display.
+Open a desktop window and forward key and composition events to the editor. Select `Headless` to render without a display.
 
 [libextk/ethost.h](../../../../libextk/ethost.h) · [libextk/ethost.cpp](../../../../libextk/ethost.cpp)
 
@@ -75,7 +75,7 @@ ExGateOf<EtHost, EtHostSize> onResize;
 
 Open with `Headless`, arrange the widgets, and call `renderPng()`. A size change calls the receiver linked to [`onResize`](#input-gates) with the new size. The image uses the current viewport size.
 
-Calling `resizeHeadless()` with the current size succeeds without calling that receiver. `renderPng()` renders pending changes and writes the current viewport. It rejects empty paths, invalid UTF-8, and embedded NULs. Create the parent directory before saving the image. See the [game snapshot example](../app/apptetris.md#examples).
+Calling `resizeHeadless()` with the current size returns `true` without calling that receiver. `renderPng()` renders pending changes and writes the current viewport. It rejects empty paths, invalid UTF-8, and embedded NULs. Create the parent directory before saving the image. See the [game snapshot example](../app/apptetris.md#examples).
 
 **Returns**
 
@@ -241,13 +241,13 @@ static int runGui(std::function<int()> entry);
 
 **Description**
 
-Initialize the application on the main thread with `EtHost app(argc, argv)`, then call `EtHost::runGui(entry)`. The Main Watch handles common I/O while [`ExApp::runGui()`](ExApp.md#rungui) calls `entry` on a separate GUI thread with the GUI watch locked.
+Initialize the application on the main thread with `EtHost app(argc, argv)`, then call `EtHost::runGui(entry)`. The Main Watch handles common I/O. On a separate GUI thread, [`ExApp::runGui()`](ExApp.md#rungui) calls `entry` while holding that thread’s `ExWatch` lock.
 
 Inside `entry`, create the host with `EtHost host;` and call `open()` and [`run()`](#run). The GUI thread handles window input, drawing, and timers. Release the window and widgets before `entry` returns. Then `runGui()` releases shared resources on the GUI thread. After the GUI thread exits, the main thread ends the process with `app.finish(rc)`.
 
 **Returns**
 
-Returns the result of `entry` after the GUI thread exits. Returns `EXIT_FAILURE` if `entry` is empty, the calling conditions are unmet, or the GUI watch fails to start. If `entry` throws an exception, `runGui()` rethrows it on the main thread after the GUI thread exits.
+Returns the result of `entry` after the GUI thread exits. Returns `EXIT_FAILURE` if `entry` is empty, a precondition is unmet, or the GUI thread’s `ExWatch` fails to start. If `entry` throws an exception, `runGui()` rethrows it on the main thread after the GUI thread exits.
 
 **Classification**
 
@@ -281,7 +281,7 @@ int finish(int rc);
 
 **Description**
 
-After opening the window, start the event loop with `run()` and request loop exit with `quit()`. When the loop ends, `run()` calls `close()` to release the input method and window. Callers using `mainLoop()` directly handle cleanup. Inside the [`runGui()`](#rungui) callback, `mainLoop()` uses the GUI watch with its lock already held. Call `finish()` after headless work or initialization failure.
+After opening the window, start the event loop with `run()` and request loop exit with `quit()`. When the loop ends, `run()` calls `close()` to release the input method and window. Callers using `mainLoop()` directly handle cleanup. Inside the [`runGui()`](#rungui) callback, `mainLoop()` uses the `ExWatch` that the GUI thread has already locked. Call `finish()` after headless work or initialization failure.
 
 **Returns**
 

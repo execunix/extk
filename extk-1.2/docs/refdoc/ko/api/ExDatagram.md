@@ -6,7 +6,7 @@
 
 [libex2/exsocket.h](../../../../libex2/exsocket.h) · [libex2/exsocket.cpp](../../../../libex2/exsocket.cpp)
 
-콘솔 앱은 `libec2`를 링크하고 다른 EXTK 헤더보다 `<excore.h>`를 먼저 포함합니다. 아래 `ExMainLoop()` 예제는 `<ex.h>`와 `libex2`를 사용합니다.
+콘솔 앱은 `libec2`를 링크하고 다른 EXTK 헤더보다 `<ec2.h>`를 먼저 포함합니다. 아래 `ExMainLoop()` 예제는 `<ex2.h>`와 `libex2`를 사용합니다.
 
 [`open`](#open) · [`setPeer`](#setpeer) · [`sendTo`](#sendto) · [`receiveFrom`](#receivefrom) · [`localAddress`](#localaddress)
 
@@ -19,7 +19,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 template <size_t In, size_t Out, size_t Records = DefaultRecordCapacity>
 struct Storage {
@@ -73,7 +73,7 @@ bool open(ExWatch* watch, const ExSockAddr& address);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void setPeer(const ExSockAddr& address) noexcept;
 const ExSockAddr& getPeer() const noexcept;
@@ -86,9 +86,9 @@ const ExSockAddr& getSender() const noexcept;
 
 **Description**
 
-[ExStream::write](ExStream.md#write)는 호출마다 이 주소로 데이터그램 하나를 보내며, 빈 데이터그램도 보냅니다. 받는 쪽은 거르지 않으므로 어느 상대가 보낸 데이터그램이든 전달하며, `getSender()`는 전달 중인 데이터그램의 보낸 쪽 주소를 반환합니다. 상대를 정하지 않으면 이미 연결된 소켓을 `adopt()`한 경우에만 `write()`가 동작하고, 그 밖에는 `EDESTADDRREQ`로 실패합니다. 프로토콜이 허용하는 크기를 넘는 데이터그램(`EMSGSIZE`)처럼 OS가 거부한 데이터그램은 버리고 `getError()`에 오류를 남기며, 소켓은 열린 상태로 남습니다. 큐에 있다가 나중에 거부된 데이터그램은 `size`가 데이터그램 크기인 `Dropped`로 알립니다.
+[ExStream::write](ExStream.md#write)는 호출마다 이 주소로 데이터그램 하나를 보내며, 빈 데이터그램도 보냅니다. 수신할 때는 송신자에 관계없이 모든 데이터그램을 전달합니다. `getSender()`는 전달 중인 데이터그램의 송신자 주소를 반환합니다. 상대 주소를 지정하지 않으면 이미 연결된 소켓을 `adopt()`로 넘긴 경우에만 `write()`가 동작합니다. 그 밖에는 `EDESTADDRREQ`로 실패합니다. 프로토콜이 허용하는 크기를 넘는 데이터그램(`EMSGSIZE`)처럼 OS가 거부한 데이터그램은 버리고 `getError()`에 오류를 남기며, 소켓은 열린 상태로 남습니다. 큐에 있다가 나중에 거부된 데이터그램은 `size`가 데이터그램 크기인 `Dropped`로 알립니다.
 
-송신이 보류되면 `write()`가 호출 당시의 목적지를 레코드에 복사합니다. `setPeer()`로 A에서 B로 변경해도 이미 대기 중인 A의 데이터그램은 A로 보냅니다. 빈 데이터그램도 한 칸을 쓰므로 [pendingRecords](ExStream.md#pending)로 대기 개수를 확인합니다. [sendTo](#sendto)는 대기열과 별개로 즉시 전송을 시도합니다.
+송신이 보류되면 `write()`가 호출 당시의 목적지를 레코드에 복사합니다. `setPeer()`로 목적지를 A에서 B로 바꿔도 A로 보내려고 대기열에 넣은 데이터그램은 그대로 A로 전송합니다. 빈 데이터그램도 한 칸을 쓰므로 [pendingRecords](ExStream.md#pending)로 대기 개수를 확인합니다. [sendTo](#sendto)는 대기열과 별개로 즉시 전송을 시도합니다.
 
 기본값을 그대로 사용하고 송신 대기열이 비어 있으면 `write()`는 8 KiB를 초과하고 64 KiB 이하인 데이터그램도 즉시 송신을 시도합니다. OS가 `EAGAIN`을 반환하면 큐에 들어가지 않아 `ENOBUFS`로 실패합니다. `prepareBuffers()` 또는 `setBufferLimits()`로 정한 출력 한도는 즉시 송신에도 적용합니다.
 
@@ -111,7 +111,7 @@ const ExSockAddr& getSender() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 int64 sendTo(const void* data, size_t size, const ExSockAddr& to);
 ```
@@ -122,7 +122,7 @@ int64 sendTo(const void* data, size_t size, const ExSockAddr& to);
 
 **Description**
 
-데이터그램은 바로 보내거나 보내지 않으며, `write()`의 출력 큐를 거치지 않습니다. 송신 버퍼가 가득 차면 `EAGAIN`으로 실패합니다. 도달할 수 없는 포트처럼 앞서 보낸 데이터그램 때문에 생긴 ICMP 오류는 이후 이벤트 뒤에 `getError()`에 나타날 수 있으며, 소켓은 열린 상태로 남습니다.
+데이터그램 전체를 즉시 보내지 못하면 전송에 실패합니다. `write()`의 출력 큐를 사용하지 않으므로 송신 버퍼가 가득 차면 `EAGAIN`으로 실패합니다. 앞서 보낸 데이터그램에서 포트에 도달할 수 없다는 등의 ICMP 오류가 발생하면 이후 이벤트를 처리한 뒤 `getError()`에서 확인할 수 있습니다. 소켓은 열린 상태를 유지합니다.
 
 **Returns**
 
@@ -143,7 +143,7 @@ int64 sendTo(const void* data, size_t size, const ExSockAddr& to);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 int64 receiveFrom(void* buffer, size_t size, ExSockAddr* from = nullptr);
 ```
@@ -180,7 +180,7 @@ int64 receiveFrom(void* buffer, size_t size, ExSockAddr* from = nullptr);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExSockAddr localAddress() const;
 ```
@@ -210,7 +210,7 @@ ExSockAddr localAddress() const;
 루프백 소켓 두 개가 데이터그램 하나를 주고받고, 보낸 쪽의 주소를 출력합니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 // 루프백 소켓 두 개가 UDP 데이터그램 하나를 주고받습니다.
@@ -275,7 +275,7 @@ int main() {
 이 예제의 `link()`와 `linkFramer()`는 관리형 연결을 만들고 `readAll()`은 문자열을 반환합니다. 이 과정에서 동적 할당이 발생할 수 있습니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 #include <string>
 

@@ -4,7 +4,7 @@
  */
 
 // Deferred packet delivery, fixed storage and fairness. No display required.
-#include <excore.h>
+#include <ec2.h>
 #include "watch_alloc.h"
 #include <cassert>
 #include <cerrno>

@@ -1,0 +1,78 @@
+<svg xml:lang="en" xmlns="http://www.w3.org/2000/svg" width="920" height="568" viewBox="0 0 920 568" role="img" aria-labelledby="title desc" lang="en">
+  <title id="title">Call and return paths when callback A delegates to B</title>
+  <desc id="desc">The list calls entry, whose run function directly invokes action. Initially step increments subtype by 1. After changeStep succeeds, a lambda increments it by 2. In a separate test, A forwards B’s Ex_Remove. The outer list removes A and the inner list retains B.</desc>
+  <defs>
+    <style>
+      text{font:16px "Noto Sans CJK KR","Malgun Gothic",sans-serif;fill:#12314b}
+      .title{font-size:22px;font-weight:700}
+      .label{font-size:15px;fill:#49647c}
+      .code{font-family:"DejaVu Sans Mono",monospace;font-size:16px}
+      .blue{fill:#205889;font-weight:700}
+      .green{fill:#006753;font-weight:700}
+      .amber{fill:#924708;font-weight:700}
+      .list{fill:#eef3f8;stroke:#a4b9ca}
+      .a{fill:#e4effe;stroke:#5987b6}
+      .b{fill:#dcf6ef;stroke:#419785}
+      .call{fill:none;stroke:#355e82;stroke-width:2;marker-end:url(#forward)}
+      .ret{fill:none;stroke:#ae580f;stroke-width:2;stroke-dasharray:6 4;marker-end:url(#back)}
+    </style>
+    <marker id="forward" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#355e82"/>
+    </marker>
+    <marker id="back" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#ae580f"/>
+    </marker>
+  </defs>
+  <rect width="920" height="568" rx="12" fill="#f5f8fc"/>
+  <text x="24" y="36" class="title">Keep A registered and change the function B calls</text>
+  <rect x="24" y="54" width="872" height="220" rx="10" fill="#fff" stroke="#d6e2ec"/>
+  <g text-anchor="middle">
+    <rect x="44" y="117" width="106" height="76" rx="8" class="list"/>
+    <text x="97" y="161" class="blue">Callbacks</text>
+    <rect x="206" y="117" width="144" height="76" rx="8" class="a"/>
+    <text x="278" y="148" class="code blue">A · entry</text>
+    <text x="278" y="174" class="code">run()</text>
+    <rect x="454" y="117" width="146" height="76" rx="8" class="b"/>
+    <text x="527" y="148" class="code green">B · action</text>
+    <text x="527" y="174">Current target</text>
+    <path class="call" d="M150 155H202"/>
+    <path class="call" d="M350 155H450"/>
+    <text x="402" y="141" class="label">Direct call</text>
+    <path class="call" d="M600 155H628V109H654"/>
+    <path class="call" d="M628 155V201H654"/>
+    <rect x="658" y="72" width="218" height="74" rx="8" class="list"/>
+    <text x="767" y="101" class="blue">First call · step()</text>
+    <text x="767" y="128" class="code">subtype += 1</text>
+    <rect x="658" y="164" width="218" height="74" rx="8" class="b"/>
+    <text x="767" y="193" class="green">After rebind · lambda</text>
+    <text x="767" y="220" class="code">subtype += 2</text>
+    <text x="316" y="238" class="label">After action.rebind() succeeds in changeStep(), the next call runs the lambda.</text>
+  </g>
+  <text x="24" y="314" class="title">What if A forwards Ex_Remove from B?</text>
+  <rect x="24" y="332" width="872" height="214" rx="10" fill="#fff" stroke="#d6e2ec"/>
+  <g text-anchor="middle">
+    <rect x="44" y="362" width="132" height="88" rx="8" class="list"/>
+    <text x="110" y="400" class="code blue">outer</text>
+    <text x="110" y="426">A’s list</text>
+    <rect x="310" y="362" width="118" height="88" rx="8" class="a"/>
+    <text x="369" y="412" class="code blue">A · entry</text>
+    <rect x="564" y="362" width="126" height="88" rx="8" class="b"/>
+    <text x="627" y="412" class="code green">B · action</text>
+    <rect x="744" y="362" width="132" height="88" rx="8" class="list"/>
+    <text x="810" y="400" class="code blue">inner</text>
+    <text x="810" y="426">B’s list</text>
+    <path class="call" d="M176 388H306"/>
+    <path class="call" d="M428 388H560"/>
+    <text x="243" y="378" class="label">Call A</text>
+    <text x="496" y="378" class="label">Call B directly</text>
+    <path class="ret" d="M564 422H432"/>
+    <path class="ret" d="M310 422H180"/>
+    <text x="496" y="444" class="code amber">Ex_Remove</text>
+    <text x="243" y="444" class="code amber">Ex_Remove</text>
+    <path d="M690 406H744" stroke="#419785" stroke-width="2"/>
+    <rect x="44" y="474" width="384" height="50" rx="7" fill="#fff1e1"/>
+    <text x="236" y="505" class="amber">outer removes A, the callback it called.</text>
+    <rect x="450" y="474" width="426" height="50" rx="7" fill="#e2f7f0"/>
+    <text x="663" y="505" class="green">inner keeps B because it never ran.</text>
+  </g>
+</svg>

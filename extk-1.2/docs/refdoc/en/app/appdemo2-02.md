@@ -4,12 +4,12 @@
 
 ## Overview
 
-**Two presses of equal duration can differ by one increment depending on where you release the button.** Count the timer notifications separately from the last click to explain the value on screen.
+**Two equally long presses of the + button can produce different counts.** Where you release the button can change the result by one. Count the timer notifications separately from the final click to see when the counter changes.
 
 **Key points**
 
-- Starting at 40, three repeats bring the counter to 43. Releasing inside the button raises it to 44. Releasing outside leaves it at 43. Both the last repeat and the click have `subtype` 3.
-- The repeat timer fires first after 250 ms and then every 100 ms. The final `Ex_CbActivate` is added only when the release happens over the same widget without cancellation.
+- Starting at 40, three repeats raise the counter to 43. Releasing inside the button raises it to 44. Releasing outside leaves it at 43. Both the last repeat and the click have `subtype` 3.
+- The repeat timer first fires after 250 ms and then every 100 ms. The widget receives a final `Ex_CbActivate` only if you release the pointer over the same widget without canceling the press.
 - A name command skips press and repeat and requests only the final activation, so the value increases once.
 
 ## Compare three gestures on the same button
@@ -28,15 +28,15 @@ The [`WM_LBUTTONDOWN` handler](../../../../libex2/exwproc.cpp) finds a widget by
 | --- | --- |
 | `getPressed()` | Is the widget that received the original press still the target? |
 | `getEntered()` | Is the pointer over that widget now? [`onRepeatBut()`](../../../../libex2/exwindow.cpp) increments the repeat count only when the targets match. |
-| `repeatMsg` | What input can a repeat callback use once the original handler has returned? It uses a copy of the press message saved by the window. |
+| `repeatMsg` | What input does the repeat callback receive after the press handler returns? The window passes the copy of the press message it saved. |
 
-The [default timer](../../../../libex2/exapp.cpp) fires after 250 ms and repeats at 100 ms intervals. Other GUI work can delay a callback. Read the actual count from `subtype` in the trace.
+The [default timer](../../../../libex2/exapp.cpp) fires after 250 ms and repeats at 100 ms intervals. Other work on the GUI thread can delay a callback, so elapsed time alone may give an inaccurate count. Read the actual repeat count from `subtype` in the trace.
 
 ## Determine whether the last click counts
 
 The release handler stops the timer and sends `Ex_CbButRelease` to the pressed widget. It invokes `Ex_CbActivate` if the listener kept the original target, another hit test at the release point finds the same widget, and `Ex_PtrCancelled` is clear.
 
-[`WgtPageWidgets::onActivate()`](../../../../appdemo2/src/view/wgtpages.cpp) handles repeats and final clicks for both increment and decrement. After three repeats, both the last repeat and the final click have `subtype` 3. Starting at 40, this gives `40 + 3 + 1 = 44`. Releasing outside gives 43. `addCounter()` clamps the value to 0–100 and disables Reset at zero. Callbacks can continue arriving at the upper limit even when the displayed value stays at 100.
+[`WgtPageWidgets::onActivate()`](../../../../appdemo2/src/view/wgtpages.cpp) handles both repeats and final clicks when increasing or decreasing the counter. After three repeats, both the last repeat and the final click have `subtype` 3. A press starting at 40 therefore gives `40 + 3 + 1 = 44`. Releasing outside gives 43. `addCounter()` clamps the value to 0–100 and disables Reset at zero. Callbacks can continue arriving at the upper limit even when the displayed value stays at 100.
 
 ## Compare activation by name
 

@@ -2,7 +2,7 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExIoOverlap.md)
 
-완료 기반 I/O 위에서 읽기와 쓰기를 하나씩 진행시키며 블로킹 없이 읽고 씁니다.
+완료 기반 입출력으로 읽기와 쓰기를 각각 한 건씩 진행합니다. 작업이 끝날 때까지 호출 스레드를 차단하지 않습니다.
 
 [libex2/exoverlap.h](../../../../libex2/exoverlap.h) · [libex2/exoverlap.cpp](../../../../libex2/exoverlap.cpp)
 
@@ -15,7 +15,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 explicit ExIoOverlap(Port& port) noexcept;
 ~ExIoOverlap() noexcept;
@@ -43,7 +43,7 @@ enum Op : uint8 { Read = 0, Write = 1 };
 
 **Returns**
 
-없습니다.
+반환값이 없습니다.
 
 **Classification**
 
@@ -55,12 +55,12 @@ enum Op : uint8 { Read = 0, Write = 1 };
 
 ## Port
 
-엔진의 OS 쪽을 구현합니다.
+운영체제별 입출력 작업을 구현하는 인터페이스입니다.
 
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 class ExIoOverlap::Port {
 public:
@@ -81,9 +81,9 @@ public:
 
 **Description**
 
-결과는 `0`, `EndOfStream`, 또는 `errno` 값입니다. `EndOfStream`은 닫힌 파이프나 파일의 끝을 뜻하며 읽기에서만 의미가 있습니다. 엔진은 쓰기에서 받은 `EndOfStream`을 `EPIPE`로 처리합니다.
+작업 결과는 `0`, `EndOfStream` 또는 `errno` 값입니다. 읽기에서 `EndOfStream`은 파이프가 닫혔거나 파일 끝에 도달했다는 뜻입니다. 쓰기에서 `EndOfStream`을 받으면 엔진은 `EPIPE`로 처리합니다.
 
-- `start()`는 `buffer`에 `op` 작업을 시작합니다. 작업이 진행 중이거나 이미 끝났으면 `0`을 반환하고, 어느 쪽인지는 `finished()`가 알려줍니다. 바로 실패하면 그 결과를 반환합니다. `ReadFile()`과 `WriteFile()`처럼 작업을 시작하면서 공유 이벤트를 리셋해도 됩니다.
+- `start()`는 `buffer`에서 `op` 작업을 시작합니다. 작업이 진행 중이거나 이미 끝났으면 `0`을 반환합니다. 두 상태는 `finished()`로 구분합니다. 시작과 동시에 실패하면 실패 결과를 반환합니다. `ReadFile()`이나 `WriteFile()`처럼 작업을 시작할 때 공유 이벤트를 재설정할 수 있습니다.
 - `finished()`는 시작한 작업이 끝나면 `true`입니다.
 - `result()`는 끝난 작업의 결과를 반환하고, 옮긴 바이트 수를 `count`에 넣습니다.
 - `cancel()`은 진행 중인 모든 작업을 멈추도록 OS에 요청합니다. 엔진은 두 작업이 모두 끝날 때까지 `unsignal()`과 `wait()`를 호출합니다.
@@ -91,7 +91,7 @@ public:
 
 **Returns**
 
-설명을 확인해주세요.
+`start()`와 `result()`는 작업 결과를 반환합니다. `finished()`는 작업이 끝났으면 `true`, 진행 중이면 `false`를 반환합니다. 나머지 함수는 반환값이 없습니다.
 
 **Classification**
 
@@ -108,7 +108,7 @@ public:
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 int32 wake() noexcept;
 void collect() noexcept;
@@ -143,7 +143,7 @@ void collect() noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 int64 read(void* buffer, size_t size) noexcept;
 void setZeroReadEof(bool on) noexcept;
@@ -181,7 +181,7 @@ void setZeroReadEof(bool on) noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 int64 write(const void* data, size_t size) noexcept;
 ```
@@ -218,7 +218,7 @@ int64 write(const void* data, size_t size) noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void cancel() noexcept;
 void reset() noexcept;
@@ -236,7 +236,7 @@ void reset() noexcept;
 
 **Returns**
 
-없습니다.
+반환값이 없습니다.
 
 **Classification**
 
@@ -253,7 +253,7 @@ void reset() noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool isReading() const noexcept;
 bool isWriting() const noexcept;
@@ -288,7 +288,7 @@ Windows 핸들 위에서 엔진을 실행합니다.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 #ifdef WIN32
 class ExIoOverlapWin32 final : public ExIoOverlap::Port {
@@ -314,7 +314,7 @@ public:
 
 **Returns**
 
-없습니다.
+반환값이 없습니다.
 
 **Classification**
 
@@ -329,7 +329,7 @@ public:
 메모리 위의 포트가 모든 작업을 시작하자마자 끝냅니다. 엔진은 이 포트로 문자열을 8바이트씩 읽은 뒤 다시 씁니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <algorithm>
 #include <cerrno>
 #include <cstdio>

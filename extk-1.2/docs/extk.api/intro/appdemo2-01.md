@@ -1,5 +1,7 @@
 # [appdemo2-01] 소개와 사용법
 
+[English](en/appdemo2-01.md)
+
 [전체 목록](README.md) · 게시글 18 · [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=8) · [이전 글](appdemo-03.md)
 
 ## 개요
@@ -53,7 +55,7 @@ make CONF_X11=y -j"$(nproc)"
 
 ### Windows에서 시작하기
 
-배포판에는 **Visual Studio 2022·2026** 솔루션이 있습니다. 솔루션이 없는 환경에서는 아래 **MSYS2 MINGW64** 명령으로 빌드해주세요.
+배포판에는 **Visual Studio 2022·2026** 솔루션이 있습니다. Visual Studio를 사용하지 않는다면 아래 **MSYS2 MINGW64** 명령으로 빌드하면 됩니다.
 
 #### Visual Studio로 배포판 실행하기
 
@@ -61,7 +63,7 @@ make CONF_X11=y -j"$(nproc)"
 `appdemo2`를 시작 프로젝트로 지정하고 `Debug | x64`를 선택한 뒤 F5를 눌러주세요.
 
 기본 설정인 `ExtkUseHarfBuzz=false`에서는 Windows 10 버전 1903 이상의 내장 ICU로 글자 경계와 NFC 정규화를 처리하고 Cairo로 글자를 배치합니다.
-Windows SDK의 `icu.h`와 `icu.lib`가 필요합니다. FreeType 글꼴에 HarfBuzz를 사용하려면 FreeType을 지원하는 HarfBuzz와 ICU의 x64 설치 경로를 `EXTK_TEXT_ROOT`로 지정하고 MSBuild에 `/p:ExtkUseHarfBuzz=true`를 추가해주세요.
+Windows SDK의 `icu.h`와 `icu.lib`가 필요합니다. FreeType 글꼴을 HarfBuzz로 배치하려면 FreeType을 지원하는 HarfBuzz와 ICU의 x64 설치 경로를 `EXTK_TEXT_ROOT`로 지정하고 MSBuild에 `/p:ExtkUseHarfBuzz=true`를 추가해주세요.
 
 #### MSYS2 MINGW64에서 빌드하기
 
@@ -92,7 +94,7 @@ make -C appdemo2 -f win32.mk
 | i.MX8 fb0 | `make CONF_SDK=MX8 CONF_X11=n` | `appdemo2_fb0_a64_a.bin` |
 | 공유 X11 | `make CONF_X11=y LINK_LIBEX2_AR=n` | `appdemo2_x11_x64.bin` |
 
-기본값인 `LINK_LIBEX2_AR=y`로 빌드하면 libextk와 libex2를 정적으로 연결하고 실행 파일 이름에 `_a`를 붙입니다. Linux와 i.MX8에서는 이 경우에도 ICU와 HarfBuzz가 필요합니다.
+기본값인 `LINK_LIBEX2_AR=y`로 빌드하면 libextk와 libex2를 정적으로 링크하고 실행 파일의 확장자 앞에 `_a`를 붙입니다. Linux와 i.MX8에서는 이 경우에도 ICU와 HarfBuzz가 필요합니다.
 공유 빌드는 실행 파일 옆의 `libextk_x11_x64.so`와 `libex2_x11_x64.so`를 사용합니다.
 X11은 키보드와 마우스 입력을, fb0는 evdev 터치 입력을 받습니다.
 
@@ -235,7 +237,7 @@ Enter를 누르면 **OK**가 동작해 팝업이 닫히고 상태 바에 **List:
 [1절의 화면](#1-첫-화면에서-카운터-확인하기)과 같이 **Counter: 0 / 100**, **Toggle on**, 비활성화된 **Reset**이 보입니다.
 
 명령을 여러 줄 보내면 [명령 대기열](appdemo2-09.md#3-명령-대기열과-gui-메시지-큐)에서 한 줄씩 실행합니다.
-실행 중인 앱에 연결하는 [Linux FIFO와 Windows 명명된 파이프](appdemo2-09.md#2-실행-중인-앱에-명령-보내기), [명령 목록과 로그 설정](appdemo2-09.md#4-명령과-처리-함수-찾아보기)은 09편에서 확인하면 됩니다.
+실행 중인 앱에 명령을 보내는 [Linux FIFO와 Windows 명명된 파이프](appdemo2-09.md#2-실행-중인-앱에-명령-보내기)와 [명령 목록과 로그 설정](appdemo2-09.md#4-명령과-처리-함수-찾아보기)은 09편에서 확인하면 됩니다.
 
 ## 7. 입력 녹화와 재생
 
@@ -326,7 +328,7 @@ extk-1.2/appdemo2/
 ## 마치며
 
 카운터가 0일 때의 버튼 상태는 PNG에 남기고, 리스트뷰에서 02번을 고르는 순서는 입력 파일로 재현했습니다. 화면과 조작 과정을 따로 남기면 앱을 바꾼 뒤에도 같은 조건에서 결과를 비교할 수 있습니다.
-같은 소스를 개발 PC의 X11이나 Windows에서 먼저 실행하고 대상 보드의 fb0로 옮길 수 있어, 장비가 없을 때도 화면과 동작을 미리 검증하기 좋습니다.
+대상 보드가 없어도 개발 PC의 X11 환경이나 Windows에서 화면과 동작을 미리 확인할 수 있습니다. 보드에서는 같은 소스를 fb0용으로 빌드해 실행하면 됩니다.
 다음 글에서는 연재의 목차와 함께 입력이 화면 출력으로 이어지는 전체 흐름을 살펴봅니다.
 읽어 주셔서 감사합니다.
 

@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExCallback.md)
 
-Connect callbacks, interpret their arguments, and control input dispatch.
+Register listeners and inspect input data in the callback arguments. The callback’s return code determines whether the next listener receives the input.
 
 [libex2/excallback.h](../../../../libex2/excallback.h) · [libex2/extypes.h](../../../../libex2/extypes.h) · [libex2/excallback.cpp](../../../../libex2/excallback.cpp) · [libex2/exwproc.cpp](../../../../libex2/exwproc.cpp) · [libex2/exapp.h](../../../../libex2/exapp.h)
 
@@ -15,7 +15,7 @@ Wrap a filter, handler, timer, or tree traversal callback.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExCallback() noexcept;
 ExCallback(const ExCallback&) = delete;
@@ -85,7 +85,7 @@ Select the call signature and capture capacity at compile time.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 template <typename Signature, size_t Bytes = 0>
 class ExPolyFunc;
@@ -125,7 +125,7 @@ Reserve a fixed number of slots and copy a target into multiple lists.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 template <typename T, size_t Capacity = 256> class ExCallbackPool;
 template <size_t Capacity> class ExCallbackBatch;
@@ -161,7 +161,7 @@ bool unbind() const noexcept;
 
 Manage a pool and its lists on one thread. Attach it before starting the watch or on the owning thread. Handle copies refer to the same registration. Keep the pool alive until all handle uses and invocations finish. Destroying a pool with deferred removals still pending terminates the program.
 
-`tryCopyFrom(src)` copies only the target into an empty object. It accepts free functions, member functions, and captures with trivial, nonthrowing copy construction and trivial destruction. It cannot copy a move-only capture or duplicate list links. The owner manages the lifetime of objects that captured pointers and references refer to.
+`tryCopyFrom(src)` copies only the target into an empty object. It accepts free functions, member functions, and captures with trivial, nonthrowing copy construction and trivial destruction. Free and member function targets can be copied during invocation. Running closures and move-only closures cannot be copied. List links are never copied. The owner manages the lifetime of objects that captured pointers and references refer to.
 
 `tryAddCopy()` and the widget and window copy functions use a separate slot for each registration. Individual removal, bulk removal, `Ex_Remove`, and list destruction return slots. Removing a registration during dispatch invalidates its handle immediately and returns the slot after the outermost call. Reuse never revives handles from a previous generation.
 
@@ -188,7 +188,7 @@ Construct a capturing lambda directly in an `ExCallback`.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static constexpr size_t capacity = 4 * sizeof(void*);
 template <typename S, typename C, typename F>
@@ -235,7 +235,7 @@ Replace an existing target while keeping its position in the list.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 // ExCallback
 template <typename A, typename B, typename C>
@@ -290,7 +290,7 @@ Invoke callbacks in priority order without filtering by event type.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExCallbackList() noexcept;
 ExCallbackList(const ExCallbackList&) = delete;
@@ -347,7 +347,7 @@ Register and invoke callbacks by event type. Remove one registration, all regist
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExListenerList() noexcept;
 ExListenerList(const ExListenerList&) = delete;
@@ -426,7 +426,7 @@ Bind a drawing function to a widget’s `drawFunc`.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExDrawFunc() noexcept;
 ExDrawFunc(ExDrawFunc&& src) noexcept;
@@ -479,7 +479,7 @@ Bind the window’s `flushFunc` and `paintFunc`.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExFlushFunc() noexcept;
 template <typename A, typename W>
@@ -520,7 +520,7 @@ Describe the event that triggered a callback.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 uint32 type;
 uint32 subtype;
@@ -572,7 +572,7 @@ Select the listener category and identify the delivered event.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 enum class ExCallbackType : uint32;
 const uint32 Ex_CbActivate = static_cast<uint32>(ExCallbackType::Ex_CbActivate);
@@ -616,7 +616,7 @@ Use return flags to control further processing.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 enum class ExCallbackRet : uint32;
 inline bool ExIsHalt(const uint32 r);
@@ -644,7 +644,7 @@ A filter returning the `Ex_Break` bit also skips default processing and handlers
 
 **Returns**
 
-`ExIsHalt(r)` returns `true` if the halt bit is set. Test for a break with `(r & Ex_Break) != 0U`.
+`ExIsHalt(r)` returns `true` if the `Ex_Halt` bit is set. Test for a break with `(r & Ex_Break) != 0U`.
 
 **Classification**
 
@@ -661,7 +661,7 @@ Track input from pointer press through release.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 // ExApp
 static uint32 double_click_time;
@@ -706,7 +706,7 @@ Linux and Windows. Dispatch input on the GUI thread.
 Switch a registered listener from `header()` to `body()`. The nested call and the next event produce the trace `1232`.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 struct Reader {
     ExCallback receive{this, &Reader::header};
@@ -737,17 +737,19 @@ bool checkRebind() {
 }
 ```
 
-Register the same callback in two lists. Both copies remain callable after the source is reset.
+Check the closure with `fits()` before registering copies of the callback in two lists. After resetting the original, both copies still refer to the same `calls` variable. Keep it alive through the last invocation in either list.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool checkPool() {
     ExCallbackPool<ExCallback, 4> pool("events");
     ExCallbackList first, second;
     unsigned calls = 0;
     ExCallback src;
-    if (!src.bind<void, void>([&calls](void*, void*) { ++calls; })) return false;
+    const auto fn = [&calls](void*, void*) { ++calls; };
+    static_assert(ExCallback::fits<void, void, decltype(fn)&>());
+    if (!src.bind<void, void>(fn)) return false;
     ExCallbackBatch<2> batch;
     const auto one = first.tryAddCopy(pool, src);
     if (!batch.add(one) || !batch.add(second.tryAddCopy(pool, src)) ||
@@ -761,7 +763,7 @@ bool checkPool() {
 Specify the call signature and store the increment in one pointer width.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool checkIncrement() {
     ExPolyFunc<uint32(uint32), sizeof(void*)> add;
@@ -778,7 +780,7 @@ After removing the registration, reset both owners. The program returns 0 if the
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
  * SPDX-License-Identifier:     GPL-2.0+
  */
-#include <ex.h>
+#include <ex2.h>
 
 int main() {
     uint32 total = 0U;
@@ -811,7 +813,7 @@ First remove the priority 1 registration for `a`. At priority 5, the more recent
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
  * SPDX-License-Identifier:     GPL-2.0+
  */
-#include <ex.h>
+#include <ex2.h>
 
 struct Observer {
     int calls = 0;
@@ -848,7 +850,7 @@ int main() {
 Change the widget state only on the first click. Dispatch `Ex_CbActivate` twice to verify that the listener unregisters itself. Expect `first=1 second=0`.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 static uint32 onFirstClick(void*, ExWidget* wgt, ExCbInfo* cbinfo) {
@@ -883,7 +885,7 @@ int main() {
 Use these fragments on the GUI thread. Attach `trackFocus()` to a leaf input widget. When focus moves to a child, the parent can stay on the focus path without receiving `Ex_CbLostFocus`. Check `window->getFocused()` for the direct target. `notifySelection()` synchronously passes an application-defined selection index.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static uint32 onFocus(void*, ExWidget* wgt, ExCbInfo* cbinfo) {
     if (cbinfo->subtype == 1U) {
@@ -910,7 +912,7 @@ void notifySelection(ExWidget* list, int32* index) {
 Call `Draggable::attach()` on one widget. Keeping the offset from the widget origin prevents a jump at the start of a drag. `link()` removes the listener if the receiver expires first.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 struct Draggable {
     ExLife life;
@@ -940,7 +942,7 @@ struct Draggable {
 Attach a `Chart` as a drawing callback. Call `detach()` before destroying it because `drawFunc` does not track its receiver.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 class Chart {
     void onDraw(ExCanvas* canvas, const ExWgtRes* wgt, const ExRegion* damage) {
@@ -960,7 +962,7 @@ public:
 Capture the shade by value and move the drawing function into the widget.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <utility>
 
 bool setShade(ExWidget& widget, double shade) {

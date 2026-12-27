@@ -4,7 +4,7 @@
  */
 
 // One outstanding sequence number. No GUI, application resources or remote peers.
-#include <excore.h>
+#include <ec2.h>
 #include "watch_alloc.h"
 #include <cassert>
 #include <cerrno>

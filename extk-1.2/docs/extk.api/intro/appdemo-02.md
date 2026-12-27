@@ -1,17 +1,19 @@
 # [appdemo-02] 두 스레드의 시작과 종료
 
+[English](en/appdemo-02.md)
+
 [전체 목록](README.md) · 게시글 16 · [이전 글](appdemo-01.md) · [다음 글](appdemo-03.md)
 
 ## 개요
 
-Linux 터미널에서 `enum`을 입력하면 메인 스레드가 읽은 명령을 GUI 스레드가 실행해 위젯 트리를 출력합니다. `halt`를 입력하면 GUI 스레드가 윈도우를 정리한 뒤 메인 스레드가 설정을 저장하고 종료합니다. 이 글에서는 두 스레드가 일을 나누는 방법과 시작부터 종료까지의 순서를 살펴봅니다.
+Linux 터미널에서 `enum`을 입력하면 메인 스레드가 읽은 명령을 GUI 스레드가 실행해 위젯 트리를 출력합니다. `halt`를 입력하면 GUI 스레드가 윈도우를 정리한 뒤 메인 스레드가 설정을 저장하고 종료합니다. 이 글에서는 두 스레드가 일을 나누는 방법과 시작부터 종료까지의 순서를 살펴봅니다. `Connect 4`를 누르면 통신용 작업 스레드가 하나 더 시작됩니다.
 
 빌드와 조작 방법은 앞 글 [extk appdemo 예제 사용법](appdemo-01.md)에서, `ExWatch`의 루프와 잠금은 [ExWatch의 Windows와 Linux 이벤트 루프 및 동기화](libex2-03.md)에서 확인하면 됩니다.
 
 **핵심 요약**
 
 - 메인 스레드는 공통 I/O와 애니메이션 계산을 맡고 GUI 스레드는 윈도우 입력과 그리기를 처리합니다.
-- 메인 스레드는 읽은 명령의 버퍼를 `gWatchGui.post()`로 넘기고, GUI 스레드가 처리를 마칠 때까지 그 입력의 감시를 멈춥니다.
+- 메인 스레드는 명령이 담긴 버퍼를 `gWatchGui.post()`로 넘깁니다. GUI 스레드가 처리를 마칠 때까지 같은 입력원에서 새 명령을 읽지 않습니다.
 - GUI 스레드가 윈도우와 화면 장치를 정리하고 끝난 뒤에 메인 스레드가 공통 I/O와 리소스를 정리합니다.
 
 **목차**
@@ -35,24 +37,38 @@ Linux 터미널에서 `enum`을 입력하면 메인 스레드가 읽은 명령�
 | `src/wdmgr.cpp` | `/dev/watchdog`를 1초마다 갱신하는 타이머 |
 | `src/message.h` | 앱 전용 `WM_COMMAND` 명령 번호 |
 | `src/tools.cpp` | 보조 함수 |
+| [`src/coretest.cpp`](../../../appdemo/src/coretest.cpp) | `appcore` 실행, 표준 입력으로 명령 전달, 표준 출력에서 시험 결과·포트·설정 확인, 자식 프로세스 종료 확인 |
+| [`src/coreclient.h`](../../../appdemo/src/coreclient.h) | TCP 요청 전송과 응답 검증, 최근 응답 기록 |
+| [`src/watchnet.h`](../../../appdemo/src/watchnet.h) | `Connect 4`로 시작하는 작업 스레드에서 네 TCP 소켓 감시와 전송 설정 변경 |
 | `src/view/wndmain.cpp` | 메인 윈도우의 위젯 배치, 버튼, 드래그, 애니메이션, 백버퍼, 키보드 필터 |
+| [`src/view/wndtitle.cpp`](../../../appdemo/src/view/wndtitle.cpp) | Windows와 X11에서 제목 위젯을 끌어 메인 윈도우 이동, 더블클릭으로 제목 표시줄과 테두리 전환 |
 | `src/view/wgtmenu.cpp` | 메뉴바와 팝업 메뉴 위젯 |
-| `src/view/wgtsetup.cpp` | 탭 3개짜리 모달 설정 대화상자 |
+| [`src/view/wgtsetup.cpp`](../../../appdemo/src/view/wgtsetup.cpp) | 모달 설정 대화상자, 첫 탭 `TCP`의 목표 전송률과 데이터 크기 조절 |
+| [`src/view/wgtcoretest.cpp`](../../../appdemo/src/view/wgtcoretest.cpp) | appcore의 항목별 시험 결과와 합계를 보여 주는 비모달 위젯 |
+| [`src/view/wgtchannels.cpp`](../../../appdemo/src/view/wgtchannels.cpp) | 서버 하나와 `WatchNet`의 시작과 종료, 채널별 터미널 배치와 갱신 |
 | `src/view/wndtest.cpp` | 두 번째 윈도우 예제 |
 | `res/` | 나눔 글꼴, 이미지 |
 
 ## 2. 스레드별 역할
 
-![메인 스레드가 표준 입력과 FIFO에서 읽은 명령, 경과 시간에 따라 계산한 애니메이션 값을 GUI 스레드에 전달합니다. GUI 스레드는 명령을 실행하고 위젯을 갱신합니다.](img/appdemo-02-01-watch-threads.svg)
+![메인 스레드는 명령 입력과 애니메이션 계산을, GUI 스레드는 명령 실행과 그리기를 맡습니다. Connect 4를 누르면 WatchNet이 TCP 소켓 네 개를 감시하고 GUI 스레드가 터미널을 갱신합니다.](img/appdemo-02-01-watch-threads.svg)
 
 GUI 모드에서는 [WatchApp과 WatchGui](../../../appdemo/src/watch.h)가 각각 메인 스레드와 GUI 스레드에서 실행됩니다. 메인 스레드의 Main Watch는 `gWatchApp`입니다. `ExApp::runGui()`가 시작한 GUI 스레드에서는 `gWatchGui`가 위젯 콜백과 그리기를 처리합니다.
 
 | Watch | 실행 위치 | 역할 |
 | --- | --- | --- |
-| `gWatchApp` (Main) | 메인 스레드 | `timerTest`, 글자, 메뉴 배경, 백버퍼와 왼쪽 패널의 애니메이션 계산, Linux의 표준 입력·FIFO·워치독, Windows의 이벤트와 디렉터리 변경 알림 |
-| `gWatchGui` (Gui) | GUI 스레드 | 윈도우 메시지, X11 또는 터치 입력, 명령 처리, 위젯 콜백, 애니메이션 반영과 그리기 |
+| `gWatchApp` (Main) | 메인 스레드 | `APPDEMO_CORE`로 지정한 제목 위젯의 TCP 통신, `timerTest`, 글자, 메뉴 배경, 백버퍼와 왼쪽 패널의 애니메이션 계산, Linux의 표준 입력·FIFO·워치독, Windows의 이벤트와 디렉터리 변경 알림 |
+| `gWatchGui` (Gui) | GUI 스레드 | 윈도우 메시지, X11 또는 터치 입력, 명령 처리, 위젯 콜백, 애니메이션 반영과 그리기, `appcore` 프로세스 관리와 터미널 갱신 |
 | `gWatchDev`, `gWatchMap` (Dev, Map) | Linux의 [워치 시험](../../refdoc/ko/app/appdemo.md#watch-pilot)에서만 두 작업 스레드 시작 | 입력 8개의 처리를 두 작업 스레드에 나눠 응답 전달 시험 |
-| `gWatchNet` (Net) | 실행 안 함 | Linux에서 객체만 준비합니다. `init()`을 호출하지 않아 스레드가 시작되지 않습니다. |
+| `gWatchNet` (Net) | `Connect 4`를 눌렀을 때 시작하는 작업 스레드 하나 | `IoMux`에 소켓 네 개를 등록하고 채널마다 요청을 전송하고 응답을 검증합니다. |
+
+GUI 스레드는 [CoreTest](../../../appdemo/src/coretest.cpp)로 `appcore`를 인자 없이 실행합니다. 자식마다 표준 입력과 표준 출력에 전용 파이프를 연결합니다. [Run appcore](../../refdoc/ko/app/appdemo.md#run-appcore)를 누르면 `selftest` 한 줄을 쓰고 쓰기 쪽을 닫습니다. GUI 스레드는 표준 출력에서 시험 결과를 읽습니다.
+
+[Connect 4](../../refdoc/ko/app/appdemo.md#connect-4)를 누르면 GUI 스레드가 `appcore` 하나를 실행하고 `tcp listen 0`을 보냅니다. `READY tcp <port>`로 포트 번호를 받고 `set`으로 보낸 설정을 `SET tcp`로 확인합니다. 이어서 `appdemo`의 [WatchNet](../../../appdemo/src/watchnet.h)에서 [CoreClient](../../../appdemo/src/coreclient.h) 네 개가 한 서버 포트에 연결합니다. 서버인 `appcore`에서도 `WatchNet` 하나가 수락한 네 소켓을 처리합니다.
+
+GUI 스레드는 일반 모드에서는 [33밀리초 간격의 타이머](../../../appdemo/src/view/wgtchannels.cpp)로, [부하 시험](../../refdoc/ko/app/appdemo.md#stress-test)에서는 목표 FPS에 맞춰 터미널을 갱신합니다. [WatchNet::syncChannels()](../../../appdemo/src/watchnet.h)는 한 번의 잠금으로 네 채널에 공통 설정을 전달하고 응답 기록을 복사합니다. 작업 스레드에서 `applyChannels()`가 TCP 클라이언트에 설정을 적용합니다. GUI 스레드는 잠금을 풀고 파이프 입출력과 그리기를 처리합니다.
+
+`Disconnect`를 누르면 `WatchNet`이 네 소켓을 정리하고 작업 스레드를 종료합니다. 메인 스레드와 GUI 스레드는 계속 동작합니다. [4채널 구조도](../../refdoc/ko/app/appdemo.md#4채널-연동-구조)와 [설정 변경 예제](appcore-04.md#62-4채널-연결과-설정-변경)에서 제어 명령과 응답을 확인하면 됩니다.
 
 ### 2.1. 워치 시험의 시작과 종료 훅
 
@@ -238,7 +254,7 @@ uint32 WatchApp::on_cmdline(ExWatch*, const epoll_event* ev)
 
 ## 6. 종료 순서
 
-GUI 루프가 끝나면 GUI 스레드는 `gWndMain->stopFrames()`로 애니메이션 타이머를 해제합니다. 이어서 메인 윈도우에 `destroy()`를 호출한 뒤 `ExApp::collect()`로 지연 해제 대상을 정리하고 `gWndMain`을 해제합니다. 명령 콜백과 터치 기록, 출력 표면과 화면 장치까지 정리하면 `gWatchGui.runGui()`가 반환됩니다. GUI 스레드가 종료된 뒤 메인 스레드는 `gWatchApp.cleanup()`으로 공통 I/O와 타이머를 정리하고 `finiRes()`로 리소스를 해제합니다. `gWatchGui.ready`가 `true`일 때만 `saveEnv()`와 `sync()`를 호출합니다. 마지막으로 `gWatchApp.fini()`와 `ExApp::fini(retCode)`를 차례로 호출합니다.
+GUI 루프가 끝나면 GUI 스레드는 `gWndMain->stopFrames()`로 애니메이션 타이머를 해제합니다. 메인 윈도우의 `destroy()`를 호출한 뒤 `ExApp::collect()`로 지연 해제 대상을 정리하고 `gWndMain`을 해제합니다. 명령 콜백과 터치 기록, 출력 표면과 화면 장치까지 정리하면 `gWatchGui.runGui()`가 반환됩니다. GUI 스레드가 종료된 뒤 메인 스레드는 `gWatchApp.cleanup()`으로 공통 I/O와 타이머를 정리하고 `finiRes()`로 리소스를 해제합니다. `gWatchGui.ready`가 `true`일 때만 `saveEnv()`와 `sync()`를 호출합니다. 마지막으로 `gWatchApp.fini()`와 `ExApp::fini(retCode)`를 차례로 호출합니다.
 
 ```text
 Gui   ExMainLoop() 반환

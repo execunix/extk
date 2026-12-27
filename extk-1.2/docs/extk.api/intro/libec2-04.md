@@ -1,5 +1,7 @@
 # [libec2-04] ExTimer와 ExEvent로 작업 스레드 연결하기
 
+[English](en/libec2-04.md)
+
 [전체 목록](README.md) · 게시글 04 · [이전 글](libec2-03.md) · [다음 글](appcore-01.md)
 
 ## 개요
@@ -54,7 +56,7 @@
 타이머보다 먼저 사라질 수 있는 객체에는 `ExLife`를 멤버로 두고 `initBound()`에 수명 토큰을 넘깁니다. 다음 예제는 20ms 간격으로 `onTick()`을 호출하다가 110ms 뒤에 수신자를 파기합니다. 그 뒤로는 호출 횟수가 늘지 않습니다.
 
 ```cpp
-#include <excore.h>
+#include <ec2.h>
 #include <cassert>
 #include <memory>
 
@@ -114,7 +116,7 @@ int main(int argc, char* argv[]) {
 `getEvent(&count)`는 누적 신호 횟수를 `uint64`로 읽고 비웁니다. `reset()`은 횟수를 버립니다. 신호가 없을 때 Linux는 읽기에서 대기할 수 있고 Windows는 기다리지 않습니다. [작업 스레드 예제](#6-예제-작업-스레드)에서는 신호와 실제 작업 큐를 함께 사용합니다.
 
 ```cpp
-#include <excore.h>
+#include <ec2.h>
 
 void increment(ExMutex& sharedMutex, uint32& value) {
     ExAutoLock lock(sharedMutex);
@@ -145,14 +147,14 @@ void increment(ExMutex& sharedMutex, uint32& value) {
 | `watch.wakeup()` | 콜백을 따로 등록하지 않고 대기 중인 루프를 깨울 때 |
 | `setHalt()` | 그 Watch의 루프를 끝낼 때 |
 
-`signal()`을 여러 번 호출해도 콜백 한 번에 신호가 합쳐질 수 있습니다. 신호를 받은 쪽에서 `uint64 count = 0;`을 준비하고 `getEvent(&count)`로 누적 횟수를 읽거나, 작업 큐를 따로 관리하면 `reset()`으로 신호만 비워주세요. Linux에서 아직 신호가 없을 때 `reset()`을 호출하면 대기할 수 있습니다.
+`signal()`을 여러 번 호출해도 여러 신호가 합쳐져 콜백이 한 번만 실행될 수 있습니다. 신호를 받은 쪽에서 `uint64 count = 0;`을 준비하고 `getEvent(&count)`로 누적 횟수를 읽거나, 작업 큐를 따로 관리하면 `reset()`으로 신호만 비워주세요. Linux에서 아직 신호가 없을 때 `reset()`을 호출하면 대기할 수 있습니다.
 
 ### 작업 게시하기: post
 
-`post()`는 잠금과 큐를 직접 만들지 않고 작업을 넘기는 방법입니다. 콜백과 데이터의 **주소**만 전달하므로 처리가 끝날 때까지 둘 다 유지해주세요. 큐가 가득 찼거나 워치가 종료 중이면 `false`를 반환합니다.
+`post()`로 다른 워치에 작업을 맡기면 잠금과 큐를 직접 구현할 필요가 없습니다. 콜백과 데이터의 **주소**만 전달하므로 처리가 끝날 때까지 둘 다 유지해주세요. 큐가 가득 찼거나 워치가 종료 중이면 `false`를 반환합니다.
 
 ```cpp
-#include <excore.h>
+#include <ec2.h>
 #include <cstdio>
 
 static ExWatch gMain("Main");
@@ -200,12 +202,12 @@ A Watch의 콜백 안에서 `B.enter()`를 하고, 동시에 B Watch의 콜백 �
 
 ## 6. 예제: 작업 스레드
 
-메인 스레드가 100ms마다 작업을 보내고, 작업 스레드가 처리한 뒤 결과를 알리는 예제입니다. 타이머는 **Main Watch**에 등록합니다. Worker는 `evJob` 신호를 받아 자기 큐를 비우고 `evDone`을 보냅니다. 예제의 `Worker::post()`는 작업 값을 직접 보관하려고 따로 만든 함수이며 [앞에서 살펴본 `ExWatch::post()`](#작업-게시하기-post)와 다릅니다.
+메인 스레드는 **Main Watch**에 등록한 타이머로 100ms마다 작업을 보냅니다. 작업 스레드인 Worker는 `evJob` 신호를 받으면 큐에 쌓인 작업을 처리하고 `evDone`으로 완료를 알립니다. 예제의 `Worker::post()`는 작업 값을 직접 보관하려고 따로 만든 함수이며 [앞에서 살펴본 `ExWatch::post()`](#작업-게시하기-post)와 다릅니다.
 
 ![Main이 Worker 큐에 작업을 넣고 evJob으로 깨우면 Worker가 제곱을 계산하고 evDone을 보냅니다. Main은 완료 횟수가 3 이상이면 종료합니다.](img/libec2-04-02-worker.svg)
 
 ```cpp
-#include <excore.h>
+#include <ec2.h>
 #include <deque>
 #include <cstdio>
 
@@ -315,7 +317,7 @@ g++ -std=c++17 -DEX_CORE_ONLY -Ilibex2 /tmp/worker.cpp \
 > - `ExInitProcess()`로 등록한 메인 스레드의 상태는 `Borrowed`입니다. `leave()`와 `fini()`를 차례로 호출하면 됩니다. `tid`나 `hThread`를 직접 수정할 필요가 없습니다.
 > - 종료 표시가 설정된 뒤에는 Watch의 소유 스레드만 [`ioDel()`](../../../libex2/exwatch.h)로 감시를 해제할 수 있습니다. 예제에서는 두 Watch의 `fini()`가 감시 목록을 정리한 뒤 이벤트를 닫습니다.
 > - 실행 결과는 Linux에서 확인했습니다. Windows에서도 같은 공개 API를 사용하며, HANDLE 대기는 [`exwatch_w32.cpp`](../../../libex2/exwatch_w32.cpp)에서 처리합니다.
-> - `evJob`은 Worker 스레드를 시작하기 **전에** 만들어 둡니다. 그래야 Worker가 시작되기 전에 `post()`가 불려도 신호가 사라지지 않습니다.
+> - `evJob`은 Worker 스레드를 시작하기 **전에** 만들어 둡니다. 그래야 Worker가 시작되기 전에 `post()`를 호출해도 신호가 사라지지 않습니다.
 
 ## 7. ExThread
 
@@ -323,7 +325,7 @@ g++ -std=c++17 -DEX_CORE_ONLY -Ilibex2 /tmp/worker.cpp \
 
 ## 마치며
 
-작업 스레드 예제의 `Worker::post()`는 작업을 큐에 넣은 뒤 잠금을 풀고 `evJob`으로 작업 스레드를 깨웁니다. 작업 스레드는 큐를 비운 뒤 `evDone`으로 Main Watch에 완료를 알립니다. Windows와 Linux에서 같은 흐름으로 요청과 완료를 처리할 수 있습니다.
+예제의 `Worker::post()`는 작업을 큐에 넣은 뒤 잠금을 풀고 `evJob`으로 작업 스레드를 깨웁니다. 큐를 비운 작업 스레드는 `evDone`으로 Main Watch에 완료를 알립니다. Windows와 Linux에서 같은 흐름으로 요청과 완료를 처리할 수 있습니다.
 
 이것으로 libec2 편을 마칩니다. 다음 글부터는 콘솔 앱 [appcore](appcore-01.md)로 `libec2`의 통신 기능을 시험하는 방법을 살펴봅니다. 읽어 주셔서 감사합니다.
 

@@ -1,17 +1,19 @@
 # Embedded GUI 툴킷 소개
 
+[English](en/README.md)
+
 [EXTK.API 문서](../README.md) · [게시판](https://api.execunix.net/board/bbs/board.php?bo_table=free) · [API 색인](../../refdoc/ko/api/README.md) · [API index](../../refdoc/en/api/README.md)
 
 [libec2](#libec2) → [appcore](#appcore) → [libex2](#libex2) → [appdemo](#appdemo) → [appdemo2](#appdemo2-실습) 순서로 읽은 뒤 [한영 레퍼런스 목록](#한영-레퍼런스-목록)에서 필요한 문서를 찾으면 됩니다.
 
-표의 번호는 30편의 게시 순서입니다. 연재별 편 번호는 01부터 시작합니다. 제목을 누르면 최신 원고가 열립니다. 게시판과 블로그의 원문은 연재를 재구성하기 전의 번호나 제목으로 표시될 수 있습니다.
+표의 번호는 30편 전체의 게시 순서입니다. 연재별 편 번호는 01부터 시작합니다. 예를 들어 게시글 15번은 `appdemo` 연재의 01편입니다. 제목을 누르면 최신 원고가 열립니다. 게시판과 블로그의 원문은 연재를 재구성하기 전의 번호나 제목으로 표시될 수 있습니다.
 
 | 관심 주제 | 라이브러리 | 첫 실습 |
 | --- | --- | --- |
-| 콘솔 · 01~08번 | [libec2](libec2-01.md) · `<excore.h>` | [appcore](appcore-04.md)를 빌드하고 TCP 요청 두 건의 송수신 결과를 확인합니다. |
-| 사용자 경험(UX) · 09~28번 | [libex2](libex2-01.md) · `<ex.h>` | [appdemo](appdemo-01.md)에서 버튼을 길게 눌러 패널을 움직이고, [appdemo2](appdemo2-01.md)에서 리스트뷰 항목을 선택합니다. |
+| 콘솔 · 01~08번 | [libec2](libec2-01.md) · `<ec2.h>` | [appcore](appcore-04.md)를 빌드하고 TCP 요청 두 건의 송수신 결과를 확인합니다. |
+| 사용자 경험(UX) · 09~28번 | [libex2](libex2-01.md) · `<ex2.h>` | [appdemo](appdemo-01.md)에서 버튼을 길게 눌러 패널을 움직이고, [appdemo2](appdemo2-01.md)에서 리스트뷰 항목을 선택합니다. |
 
-두 라이브러리는 이벤트 루프, 콜백, 타이머와 통신 API를 공유합니다. [appcore와 appdemo를 연결](../../refdoc/ko/app/appdemo.md#appcore)하면 콘솔에서 실행한 서버와 통신하는 동안 클라이언트의 송수신 건수와 왕복 시간을 화면에서 볼 수 있습니다.
+`libec2`와 `libex2`는 이벤트 루프, 콜백, 타이머와 통신 API를 공유합니다. [appcore와 appdemo를 연결](../../refdoc/ko/app/appdemo.md#appcore)하면 콘솔 서버와 통신하는 동안 `appdemo` 화면에서 송수신 건수와 왕복 시간을 확인할 수 있습니다.
 
 ## libec2
 
@@ -37,7 +39,7 @@
 
 ## libex2
 
-게시글 09~14번에서는 UX 라이브러리 `libex2`로 사용자 입력을 위젯에 전달하고, 포커스와 위젯 상태가 바뀌면 필요한 영역을 다시 그리는 과정을 살펴봅니다. 원고는 `libex2-01.md`부터 `libex2-06.md`까지입니다. 각 편의 도식은 [img/](img/)에 `libex2-01-01-x11-loop.svg`처럼 편 번호와 그림 번호를 붙여 저장합니다. [게시용 파일 만들기](../README.md#게시용-파일-만들기)에서 로컬 미리보기와 1배 크기의 PNG를 함께 만드는 방법을 확인하면 됩니다.
+게시글 09~14번에서는 UX 라이브러리 `libex2`가 사용자 입력을 위젯에 전달하는 과정을 살펴봅니다. 포커스나 위젯 상태가 바뀌면 어느 영역을 다시 그리는지도 확인합니다. 원고는 `libex2-01.md`부터 `libex2-06.md`까지입니다. 각 편의 도식은 [img/](img/)에 `libex2-01-01-x11-loop.svg`처럼 편 번호와 그림 번호를 붙여 저장합니다. [게시용 파일 만들기](../README.md#게시용-파일-만들기)에서 로컬 미리보기와 1배 크기의 PNG를 함께 만드는 방법을 확인하면 됩니다.
 
 | 번호 | 문서 | 게시판 | 블로그 |
 |---|---|---|---|
@@ -63,7 +65,7 @@
 [빌드와 출력 경로](libex2-06.md)와 [appdemo2 빌드와 실행](../../../appdemo2/README.md)을 확인하고 [01편 소개와 사용법](appdemo2-01.md)부터 실습해보면 됩니다.
 한글 편집을 시험하려면 [글자 배치 설정](../../refdoc/ko/app/README.md#글자-배치와-빌드-환경)을 확인하고 [한글 자모와 NFC 예제](../../refdoc/ko/api/EtTextLayout.md#한글-자모와-nfc-확인하기)를 실행해보면 됩니다.
 [02편 목차](appdemo2-02.md#목차)에서 전체 11편의 주제와 예제를 확인할 수 있습니다.
-게시글 18~28번의 원고는 연재 순서에 따라 `appdemo2-01.md`부터 `appdemo2-11.md`까지 사용합니다.
+게시글 18~28번의 원고 파일명은 `appdemo2-01.md`부터 `appdemo2-11.md`까지입니다.
 
 | 번호 | 문서 | 게시판 | 블로그 |
 |---|---|---|---|
@@ -81,7 +83,9 @@
 
 [img/](img/)에서 실습 도식은 SVG로, 화면 캡처는 PNG로 관리합니다. 예를 들어 [appdemo2-02-01-architecture.svg](img/appdemo2-02-01-architecture.svg)는 02편의 첫 그림입니다. 01편의 [초기화 화면](img/appdemo2-01-01-reset.png)은 카운터가 0일 때의 버튼 상태를, 02편의 [증가 결과](img/appdemo2-02-02-counter.png)는 카운터가 41일 때의 게이지를 보여 줍니다.
 
-게시판용 도식은 SVG에 지정된 크기 그대로 PNG로 변환합니다. Linux에서 PyGObject와 GdkPixbuf의 SVG 로더를 설치한 뒤 `extk-1.2/`에서 `python3 docs/extk.api/intro/tools/render_diagrams.py`를 실행해주세요. 변환한 파일은 `out/extk.api/intro/appdemo2-02/`처럼 편별 폴더에 저장됩니다. 화면 캡처는 원본 PNG를 그대로 사용합니다.
+게시판에 올릴 도식은 SVG에서 지정한 크기를 유지해 PNG로 변환합니다. Linux에서 PyGObject와 GdkPixbuf의 SVG 로더를 설치한 뒤 `extk-1.2/`에서 `python3 docs/extk.api/intro/tools/render_diagrams.py`를 실행해주세요. 변환한 파일은 `out/extk.api/intro/appdemo2-02/`처럼 편별 폴더에 저장됩니다. 화면 캡처는 원본 PNG를 그대로 사용합니다.
+
+영어판 도식만 변환하려면 `--lang en`을, 두 언어의 도식을 함께 변환하려면 `--lang both`를 덧붙입니다. 영어판 PNG는 `out/extk.api/en/intro/` 아래에 편별로 저장합니다. [게시용 파일 만들기](../README.md#게시용-파일-만들기)에서 한영 미리보기와 압축 파일을 만드는 방법을 확인하면 됩니다.
 
 ## 한영 레퍼런스 목록
 

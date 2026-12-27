@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExPath.md)
 
-Split and join paths and query the executable and current working directory.
+Split or join paths, find the executable’s path, and get the current working directory.
 
 [libex2/extools.h](../../../../libex2/extools.h) · [libex2/extools.cpp](../../../../libex2/extools.cpp)
 
@@ -13,7 +13,7 @@ Split and join paths and query the executable and current working directory.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 namespace ExPath {
 constexpr bool isSeparator(char ch) noexcept;
@@ -54,7 +54,7 @@ No filesystem access or dynamic allocation.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 namespace ExPath {
 std::string_view dirName(std::string_view path) noexcept;
@@ -93,7 +93,7 @@ No filesystem access or dynamic allocation.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 namespace ExPath {
 bool join(char* dst, size_t capacity, std::string_view dir, std::string_view file) noexcept;
@@ -130,7 +130,7 @@ The buffer overload does not allocate. The string overload may allocate.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 namespace ExPath {
 bool executablePath(std::string& result);
@@ -165,7 +165,7 @@ These OS queries may allocate. Call them during initialization in applications w
 ## Examples
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 int main()

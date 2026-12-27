@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExMsg.md)
 
-Set the arguments and coordinates of a message for a window.
+Set the arguments and coordinates for a window message. Use `clear()` to reset the fields before reusing the message.
 
 [libex2/exmessage.h](../../../../libex2/exmessage.h) · [libex2/exmessage.cpp](../../../../libex2/exmessage.cpp)
 
@@ -15,7 +15,7 @@ Initialize a message or copy an existing one.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 HWND hwnd;
 int32 message;
@@ -80,7 +80,7 @@ Replace only the target, message number, and two arguments.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExMsg& set(HWND wnd, int32 msg, int32 wpa, int64 lpa) noexcept;
 ```
@@ -119,7 +119,7 @@ Reset all message fields to their defaults.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void clear() noexcept;
 ```
@@ -130,11 +130,11 @@ void clear() noexcept;
 
 **Description**
 
-Sets the target to `None`, clears the numeric fields and user array to zero, and sets pointers to `nullptr`. The function leaves the referenced data allocated.
+Sets the target to `None` and zeros the numeric fields and user array. Sets pointers to `nullptr` without freeing the data they referenced.
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
@@ -151,7 +151,7 @@ Message values. Finish constructing the message before passing it to another thr
 Create a message that cancels a pointer gesture. On the GUI thread, call `postCancel(window, ExPoint(12, 8))` to post `WM_LBUTTONUP` to the window. With `Ex_PtrCancelled` set, the pressed widget receives `Ex_CbButRelease` and the dispatcher skips the final `Ex_CbActivate` event.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 ExMsg cancelRelease(HWND hwnd, ExPoint logical) {
@@ -185,7 +185,7 @@ int main() {
 While `exWatchDisp` is active, post a progress report by value using a job identifier and two counters.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool sendProgress(uint32 job, uint64 done, uint64 total) {
     ExMsg progress(None, WM_APP + 20, job);

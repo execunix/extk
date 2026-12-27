@@ -2,7 +2,7 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExCanvas.md)
 
-윈도우나 메모리에서 그림을 그릴 버퍼와 Cairo 또는 EXGL 컨텍스트를 관리합니다.
+윈도우나 메모리 이미지에 그릴 때 사용하는 버퍼와 그리기 컨텍스트를 관리합니다. 컨텍스트는 Cairo 또는 EXGL을 사용합니다.
 
 [libex2/excanvas.h](../../../../libex2/excanvas.h) · [libex2/excanvas.cpp](../../../../libex2/excanvas.cpp) · [libex2/exwidget.cpp](../../../../libex2/exwidget.cpp)
 
@@ -13,7 +13,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool init(ExWidget* widget);
 bool init(int32 w, int32 h);
@@ -51,7 +51,7 @@ Linux와 Windows에서 쓰는 윈도우 캔버스. GUI 스레드에서 다루고
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool resize(int32 w, int32 h);
 ```
@@ -87,7 +87,7 @@ Linux와 Windows에서 쓰는 윈도우 캔버스. GUI 스레드에서 다루고
 Cairo 구성에서 메모리 캔버스를 32 × 16에서 64 × 32로 키운 다음 배경 전체를 칠합니다. EXGL에서 같은 크기 변화를 시험하려면 먼저 `init(64, 32)`로 버퍼를 확보하고 `resize(32, 16)`으로 줄인 뒤 다시 키워주세요.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 int main() {
@@ -108,7 +108,7 @@ int main() {
 `ExWindow`에 캔버스가 없을 때 한 번 연결해주세요. 크기를 바꾼 뒤에는 `layout()`으로 하위 위젯을 다시 배치합니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <memory>
 
 bool attachCanvas(ExWindow& window) {

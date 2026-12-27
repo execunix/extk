@@ -1,0 +1,79 @@
+<svg xml:lang="en" xmlns="http://www.w3.org/2000/svg" width="920" height="722" viewBox="0 0 920 722" role="img" aria-labelledby="title desc" lang="en">
+  <title id="title">WatchApp and WatchGui lifecycles</title>
+  <desc id="desc">WatchApp prepares settings and resources on MainThread. WatchGui creates the window on the GUI Thread. Both loops run concurrently. MainThread frees resources after GUI cleanup and the thread join.</desc>
+  <defs>
+    <style>
+      text {font-family:'Noto Sans CJK KR','Malgun Gothic',sans-serif;fill:#142F47;font-size:14.4px}
+      .title {font-size:21.6px;font-weight:700}
+      .name {font-size:16.8px;font-weight:700}
+      .main {fill:#1559A0}
+      .gui {fill:#04685D}
+      .note {fill:#435E73}
+      .label {text-anchor:middle;font-weight:700}
+      .line {fill:none;stroke-width:2}
+    </style>
+    <marker id="blue" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#1559A0"/></marker>
+    <marker id="green" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#04685D"/></marker>
+  </defs>
+  <rect width="920" height="722" rx="14" fill="#F6F9FC"/>
+  <text x="28" y="39" class="title">WatchApp and WatchGui lifecycles</text>
+  <text x="28" y="67" class="note">appdemo and appdemo2 prepare shared resources before starting the GUI thread and release them after joining it.</text>
+  <rect x="28" y="89" width="360" height="48" rx="9" fill="#DBEBFC"/>
+  <rect x="532" y="89" width="360" height="48" rx="9" fill="#D6F2EC"/>
+  <text x="48" y="120" class="name main">Main Thread · WatchApp</text>
+  <text x="552" y="120" class="name gui">GUI Thread · WatchGui</text>
+  <g stroke="#B9CEE6" fill="white">
+    <rect x="28" y="150" width="360" height="164" rx="9"/>
+    <rect x="28" y="340" width="360" height="98" rx="9" fill="#E7F2FF"/>
+    <rect x="28" y="467" width="360" height="74" rx="9"/>
+    <rect x="28" y="570" width="360" height="126" rx="9"/>
+  </g>
+  <g stroke="#9DCFC2" fill="white">
+    <rect x="532" y="150" width="360" height="164" rx="9"/>
+    <rect x="532" y="340" width="360" height="98" rx="9" fill="#E3F7F2"/>
+    <rect x="532" y="467" width="360" height="74" rx="9"/>
+  </g>
+  <g transform="translate(48 0)">
+    <text y="176">main() / WinMain() / wWinMain() → ExApp::init()</text>
+    <text y="204" class="name main">WatchApp::runApp()</text>
+    <text y="231">init(16, 0) → initEnv() → initRes()</text>
+    <text y="258">startup() · Register I/O and timers</text>
+    <text y="293" class="name main">ExApp::runGui()</text>
+    <text y="369" class="name main">process()</text>
+    <text y="397">Common I/O · console, FIFO, sockets, pipes</text>
+    <text y="421">Timers · animation · posted work</text>
+    <text y="496" class="name main">Wake Main Watch</text>
+    <text y="522">gui.fini() joins → ExApp::runGui() returns</text>
+    <text y="599" class="name main">Clean up WatchApp</text>
+    <text y="626">cleanup() → finiRes()</text>
+    <text y="651">Optional saveEnv() → fini()</text>
+    <text y="676">Back to entry point → ExApp::fini()</text>
+  </g>
+  <g transform="translate(552 0)">
+    <text y="179" class="name gui">WatchGui::runGui()</text>
+    <text y="208">startup() · Prepare LCD, X11, or Win32</text>
+    <text y="235">Create WndMain</text>
+    <text y="262">start(gWatchApp) · Bind timers</text>
+    <text y="289">flush() · Request first frame</text>
+    <text y="369" class="name gui">ExMainLoop()</text>
+    <text y="397">GUI events · GUI timers · modal loop</text>
+    <text y="421">Update widgets · present</text>
+    <text y="496" class="name gui">Stop view timers → destroy WndMain</text>
+    <text y="522">Release display → cleanup() → return</text>
+  </g>
+  <g class="line" stroke="#1559A0" marker-end="url(#blue)">
+    <path d="M388 287H428V173H530"/>
+    <path d="M208 314V338"/><path d="M208 438V465"/><path d="M208 541V568"/>
+  </g>
+  <g class="line" stroke="#04685D" marker-end="url(#green)">
+    <path d="M712 314V338"/><path d="M712 438V465"/><path d="M532 508H390"/>
+  </g>
+  <text x="479" y="162" class="label main">Start thread</text>
+  <text x="460" y="393" class="label note">Run in parallel</text>
+  <text x="460" y="496" class="label gui">Signal exit</text>
+  <text x="460" y="532" class="label note">setHalt()</text>
+  <path d="M532 600H892" stroke="#B7CBCF"/>
+  <text x="532" y="628" class="name gui">After GUI Thread exit</text>
+  <text x="532" y="655" class="note">MainThread frees the fonts and images</text>
+  <text x="532" y="677" class="note">used by the window and widgets.</text>
+</svg>

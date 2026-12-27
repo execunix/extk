@@ -4,7 +4,7 @@
 
 ## Overview
 
-**Two windows can edit different users and still encounter a conflict on the second save.** Type a Korean name, add a user, and check when the app writes the edited list to disk.
+**The second save can cause a conflict even if you edit different users in the two windows.** Enter a Korean name to add a user, then check when the app writes the edited list to disk.
 
 **Key points**
 
@@ -48,7 +48,7 @@ B changed the list, and the latest version differs from both its baseline and it
 
 ## Wrapping up
 
-Even when you edit a single user, the app compares the entire list before saving. After a conflict, reopen the user list view, check the user added by the other instance, and reapply your edit.
+Even if you edit just one user, the app compares the entire list before saving. After a conflict, reopen the user list view, check the user added by the other instance, and reapply your changes.
 
 The next article covers input recording and replay verification. Thank you for reading.
 

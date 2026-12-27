@@ -11,7 +11,7 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="../../libextk/et.h">
+    <ClInclude Include="../../libextk/extk.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="../../libextk/etbuilder.h">

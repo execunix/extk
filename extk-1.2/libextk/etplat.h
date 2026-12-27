@@ -6,7 +6,7 @@
 #ifndef __etplat_h__
 #define __etplat_h__
 
-#include <ex.h>
+#include <ex2.h>
 
 #include <string>
 

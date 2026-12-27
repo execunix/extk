@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/EtHangulInput.md)
 
-Compose modern Hangul from Dubeolsik keys or Cheonjiin buttons. Keep the syllable in progress separate from completed text on devices without a system input method.
+Compose modern Hangul with Dubeolsik keys or Cheonjiin buttons. The input method keeps the syllable being composed separate from committed text, even on devices without a system input method.
 
 [libextk/ethangulinput.h](../../../../libextk/ethangulinput.h) · [libextk/ethangulinput.cpp](../../../../libextk/ethangulinput.cpp)
 
@@ -13,7 +13,7 @@ Compose modern Hangul from Dubeolsik keys or Cheonjiin buttons. Keep the syllabl
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 static char32_t dubeolsikJamo(char32_t key) noexcept;
 std::u32string inputJamo(char32_t jamo);
@@ -48,7 +48,7 @@ Use one composer per editing target to keep input states separate.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 enum class CheonjiinKey {
     Vertical, Dot, Horizontal,
@@ -86,7 +86,7 @@ Use one composer per editing target to keep input states separate.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 std::u32string preedit() const;
 bool backspace();
@@ -119,7 +119,7 @@ Use one composer per editing target to keep input states separate.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 bool dispatch(EtTextInputTarget& target, std::u32string_view committed = {}) const;
 ```
@@ -155,7 +155,7 @@ Call on the GUI thread.
 Pass an empty field to enter “학교”. The final `commit()` completes the remaining syllable. [EtTextField::commit()](EtTextField.md#commit) handles field validation separately.
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 bool enterSchool(EtTextField& field) {
     EtHangulInput input;

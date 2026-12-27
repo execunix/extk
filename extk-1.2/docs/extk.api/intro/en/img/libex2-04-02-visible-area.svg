@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="487" viewBox="0 0 920 487" role="img" aria-labelledby="title desc" xml:lang="en">
+  <title id="title">Area redrawn by the same back.damage() request</title>
+  <desc id="desc">A transparent front widget leaves all 8,000 pixels of the back widget visible. Full opacity hides them all. With only the upper half opaque, 3,000 pixels remain visible.</desc>
+  <defs><marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="1" y="1" width="918" height="485" rx="15" fill="#fff" stroke="#D2E0EC" stroke-width="2"/>
+  <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+  <text x="82" y="51.04" font-size="14.4" font-weight="700" fill="white" text-anchor="middle">04 · 02</text>
+  <text x="144" y="52.56" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">Area redrawn by the same back.damage() request</text>
+  <polyline points="38,88 882,88" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="132" y="115" width="22" height="16" rx="3" fill="#8CE0C6" stroke="#006553" stroke-width="1.5"/>
+  <text x="165" y="128.04" font-size="14.4" font-weight="700" fill="#006553" text-anchor="start">Visible area of back</text>
+  <rect x="390" y="115" width="22" height="16" rx="3" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="423" y="128.04" font-size="14.4" font-weight="700" fill="#174998" text-anchor="start">Opaque area of front</text>
+  <rect x="669" y="115" width="22" height="16" rx="3" fill="none" stroke="#5D369B" stroke-width="1.5"/>
+  <text x="702" y="128.04" font-size="14.4" font-weight="700" fill="#5D369B" text-anchor="start">Transparent glass</text>
+  <text x="170" y="169.6" font-size="16" font-weight="700" fill="#172E48" text-anchor="middle">Step 2 · Transparent front</text>
+  <rect x="50" y="194" width="240" height="160" rx="0" fill="#fff" stroke="#B3C4D6" stroke-width="1.5"/>
+  <rect x="82" y="226" width="160" height="96" rx="0" fill="#F7FAFE" stroke="#8DB2EB" stroke-width="1.5"/>
+  <rect x="90" y="234.0" width="80" height="64.0" rx="0" fill="#8CE0C6" stroke="none" stroke-width="1.5"/>
+  <rect x="90" y="234" width="80" height="64" rx="0" fill="none" stroke="#006553" stroke-width="1.7" stroke-dasharray="6 4"/>
+  <rect x="210" y="210" width="48" height="48" rx="0" fill="none" stroke="#5D369B" stroke-width="1.7"/>
+  <text x="170" y="378.88" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">8,000 pixels</text>
+  <text x="170" y="402.04" font-size="14.4" font-weight="400" fill="#445B72" text-anchor="middle">100 × 80 · 3 draws</text>
+  <text x="460" y="169.6" font-size="16" font-weight="700" fill="#172E48" text-anchor="middle">Step 4 · Fully opaque</text>
+  <rect x="340" y="194" width="240" height="160" rx="0" fill="#fff" stroke="#B3C4D6" stroke-width="1.5"/>
+  <rect x="372" y="226" width="160" height="96" rx="0" fill="#F7FAFE" stroke="#8DB2EB" stroke-width="1.5"/>
+  <rect x="372" y="226" width="160" height="96.0" rx="0" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <rect x="380" y="234" width="80" height="64" rx="0" fill="none" stroke="#006553" stroke-width="1.7" stroke-dasharray="6 4"/>
+  <rect x="500" y="210" width="48" height="48" rx="0" fill="none" stroke="#5D369B" stroke-width="1.7"/>
+  <text x="460" y="378.88" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">0 pixels</text>
+  <text x="460" y="402.04" font-size="14.4" font-weight="400" fill="#445B72" text-anchor="middle">Skip drawing</text>
+  <text x="750" y="169.6" font-size="16" font-weight="700" fill="#172E48" text-anchor="middle">Step 8 · Top half opaque</text>
+  <rect x="630" y="194" width="240" height="160" rx="0" fill="#fff" stroke="#B3C4D6" stroke-width="1.5"/>
+  <rect x="662" y="226" width="160" height="96" rx="0" fill="#F7FAFE" stroke="#8DB2EB" stroke-width="1.5"/>
+  <rect x="662" y="226" width="160" height="48.0" rx="0" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <rect x="670" y="274.0" width="80" height="24.0" rx="0" fill="#8CE0C6" stroke="none" stroke-width="1.5"/>
+  <rect x="670" y="234" width="80" height="64" rx="0" fill="none" stroke="#006553" stroke-width="1.7" stroke-dasharray="6 4"/>
+  <rect x="830" y="314" width="40" height="40" rx="0" fill="none" stroke="#5D369B" stroke-width="1.7"/>
+  <text x="750" y="378.88" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">3,000 pixels</text>
+  <text x="750" y="402.04" font-size="14.4" font-weight="400" fill="#445B72" text-anchor="middle">100 × 30 · 3 draws</text>
+  <polyline points="38,419 882,419" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="460" y="456.32" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">Dashes outline back. Only the green area is redrawn, in the order wnd, back, front.</text>
+  </g>
+</svg>

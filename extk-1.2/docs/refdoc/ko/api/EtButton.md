@@ -2,7 +2,7 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/EtButton.md)
 
-텍스트와 활성 상태를 가진 기본 버튼을 제공합니다.
+버튼에 표시할 텍스트를 바꾸고 버튼을 활성화하거나 비활성화합니다.
 
 [libextk/etbutton.h](../../../../libextk/etbutton.h) · [libextk/etbutton.cpp](../../../../libextk/etbutton.cpp)
 
@@ -19,7 +19,7 @@ Cairo 기본 스킨은 버튼마다 최근 한 문구의 글리프 배치를 보
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 uint32 init(ExWidget* parent, const char* name, const char* text, int32 id = 0);
 ```
@@ -45,7 +45,7 @@ uint32 init(ExWidget* parent, const char* name, const char* text, int32 id = 0);
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용해주세요.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -58,7 +58,7 @@ uint32 init(ExWidget* parent, const char* name, const char* text, int32 id = 0);
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 const char* getText() const noexcept;
 ```
@@ -77,7 +77,7 @@ const char* getText() const noexcept;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용해주세요.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -90,7 +90,7 @@ const char* getText() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void setText(const char* text);
 ```
@@ -113,7 +113,7 @@ void setText(const char* text);
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용해주세요.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -126,7 +126,7 @@ void setText(const char* text);
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void setEnabled(bool enable);
 ```
@@ -149,7 +149,7 @@ void setEnabled(bool enable);
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용해주세요.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -162,7 +162,7 @@ void setEnabled(bool enable);
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 bool isEnabled() const noexcept;
 ```
@@ -181,7 +181,7 @@ bool isEnabled() const noexcept;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용해주세요.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -194,7 +194,7 @@ bool isEnabled() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 template <typename A>
 ExLink linkGroup(const ExWeakLife& life, A* receiver,
@@ -223,7 +223,7 @@ ExLink linkGroup(const ExWeakLife& life, A* receiver,
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용해주세요.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -236,7 +236,7 @@ ExLink linkGroup(const ExWeakLife& life, A* receiver,
 부모 위젯을 초기화한 뒤 `setup()`을 한 번 호출해주세요. 확인을 마칠 때마다 문구와 활성 상태만 바꾸므로 리스너를 다시 등록할 필요가 없습니다.
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 // 부모의 멤버로 두고 초기화한 뒤 한 번만 확인할 수 있게 합니다.
 struct ConfirmButton : EtButton {
@@ -266,7 +266,7 @@ struct ConfirmButton : EtButton {
 그룹을 직접 구현하려면 다음 예제처럼 수신자가 수명 토큰을 관리해주세요. 그룹에 속하지 않은 버튼에 `observer.attach(button)`을 두 번 호출하면 첫 번째 핸들만 연결됩니다. 버튼을 활성화하면 `lastId`에 버튼 ID가 기록됩니다. `observer.life.invalidate()`를 호출하면 같은 수명으로 등록한 버튼의 그룹 연결이 모두 해제됩니다.
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 struct ButtonObserver {
     ExLife life;

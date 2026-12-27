@@ -53,7 +53,13 @@ void ExWatch::IomuxMap::fini() {
 
 bool ExWatch::IomuxMap::init(size_t max) {
     if (!max || slots) return false;
-    const DWORD count = max < Limit ? static_cast<DWORD>(max) : Limit;
+    // MsgWaitForMultipleObjectsEx needs one slot for the message queue.
+    // Core builds and watches with modal entry disabled only wait on handles.
+    DWORD limit = Limit;
+#ifndef EX_CORE_ONLY
+    if (watch->modalLimit()) --limit;
+#endif
+    const DWORD count = max < limit ? static_cast<DWORD>(max) : limit;
     slots.reset(new (std::nothrow) Slot[count]);
     if (!slots) return false;
     capacity = count;

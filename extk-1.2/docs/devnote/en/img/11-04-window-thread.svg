@@ -1,0 +1,49 @@
+<svg xml:lang="en" xmlns="http://www.w3.org/2000/svg" width="920" height="490" viewBox="0 0 920 490" role="img" aria-labelledby="title desc" lang="en">
+  <title id="title">Window Thread and Main Watch processing order</title>
+  <desc id="desc">The Main Watch handles timers and I/O during moves and resizes. The Window Thread answers synchronous queries in the window procedure, forwards input and size changes, and presents frames completed by the Main Watch.</desc>
+  <defs>
+    <style>
+      text {font-family:'Noto Sans CJK KR','Malgun Gothic',sans-serif;fill:#142F47;font-size:14.4px}
+      .title {font-size:21.6px;font-weight:700}
+      .name {font-size:16.8px;font-weight:700}
+      .blue {fill:#1559A0}
+      .teal {fill:#04685D}
+      .note {fill:#435E73}
+      .tag {font-weight:700;text-anchor:middle}
+    </style>
+    <marker id="left" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#04685D"/></marker>
+    <marker id="right" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#1559A0"/></marker>
+  </defs>
+  <rect width="920" height="490" rx="14" fill="#F6F9FC"/>
+  <text x="28" y="42" class="title">Keeping the Main Watch active during moves and resizes</text>
+  <rect x="28" y="68" width="338" height="325" rx="11" fill="#FFF" stroke="#B9CEE6"/>
+  <rect x="554" y="68" width="338" height="325" rx="11" fill="#FFF" stroke="#A7D5CE"/>
+  <rect x="28" y="68" width="338" height="48" rx="11" fill="#E1EDFC"/>
+  <rect x="554" y="68" width="338" height="48" rx="11" fill="#DCF2ED"/>
+  <text x="48" y="99" class="name blue">Main Watch · Main thread</text>
+  <text x="574" y="99" class="name teal">Window Thread · Owns window</text>
+  <g stroke="#DFE9F1">
+    <path d="M48 206H346M48 299H346"/>
+    <path d="M574 206H872M574 299H872"/>
+  </g>
+  <text x="48" y="148" class="name">Wait for I/O until timer is due</text>
+  <text x="48" y="174" class="note">Run callback on signal or deadline</text>
+  <text x="574" y="148" class="name">Default procedure tracks drag</text>
+  <text x="574" y="174" class="note">Outer DispatchMessageW still active</text>
+  <text x="48" y="240" class="name">Process messages and widget events</text>
+  <text x="48" y="267" class="note">Check modal state and update layout</text>
+  <text x="574" y="240" class="name">Reenter window procedure</text>
+  <text x="574" y="267" class="note">Answer size constraints immediately</text>
+  <path d="M544 254H377" fill="none" stroke="#04685D" stroke-width="2.3" marker-end="url(#left)"/>
+  <text x="460" y="239" class="tag teal">Copy input/size</text>
+  <text x="460" y="278" class="note" text-anchor="middle">ExPostMessage</text>
+  <text x="48" y="333" class="name">Draw widgets</text>
+  <text x="48" y="360" class="note">Preserve the frame on display</text>
+  <text x="574" y="333" class="name">Handle WM_PAINT</text>
+  <text x="574" y="360" class="note">Present latest complete frame</text>
+  <path d="M376 347H543" fill="none" stroke="#1559A0" stroke-width="2.3" marker-end="url(#right)"/>
+  <text x="460" y="332" class="tag blue">Ready frame</text>
+  <text x="460" y="371" class="note" text-anchor="middle">Async notice</text>
+  <rect x="28" y="412" width="864" height="56" rx="10" fill="#FFF2DC"/>
+  <text x="48" y="446" style="font-weight:700;fill:#814409">Unlock after copying shared values. Holding the lock during DefWindowProcW stalls the Main Watch.</text>
+</svg>

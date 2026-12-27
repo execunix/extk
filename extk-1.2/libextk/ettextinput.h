@@ -6,7 +6,7 @@
 #ifndef __ettextinput_h__
 #define __ettextinput_h__
 
-#include <ex.h>
+#include <ex2.h>
 
 #include <functional>
 #include <memory>

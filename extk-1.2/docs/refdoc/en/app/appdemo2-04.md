@@ -4,7 +4,7 @@
 
 ## Overview
 
-Press **Faster** three times to halve the robot’s round-trip time while keeping the 50 ms interval. See how the GUI thread chooses a frame to match the phase calculated on the main thread.
+Press **Faster** three times. The robot takes half as long to complete a round trip, and the update interval stays at 50 ms. Follow how the GUI thread selects a frame to match the phase calculated on the main thread.
 
 **Key points**
 
@@ -48,7 +48,7 @@ Enter `dp fps 0` in the app terminal and compare [`LcdOut::onFlush()`](../../../
 
 ## Wrapping up
 
-Doubling the angle per tick halves the number of ticks per round trip. If the GUI falls behind, it skips to the latest phase calculated by the main thread. The stage draws the robot directly if the prepared pose no longer matches.
+Doubling the angle per tick halves the number of ticks the robot needs for a round trip. If the GUI thread falls behind, it skips to the latest phase calculated by the main thread. If the prepared pose does not match that phase, the GUI thread draws the robot directly on the stage.
 
 The next article covers Korean name editing and save conflicts. Thank you for reading.
 

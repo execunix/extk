@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="639" viewBox="0 0 920 639" role="img" aria-labelledby="title desc" xml:lang="en">
+  <title id="title">Two ways to collect regions for redraw</title>
+  <desc id="desc">When copying a separate canvas to its parent, use the intersection of gc-&gt;copyRgn and the parent’s damage region.</desc>
+  <defs><marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="1" y="1" width="918" height="637" rx="15" fill="#fff" stroke="#D2E0EC" stroke-width="2"/>
+  <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+  <text x="82" y="51.04" font-size="14.4" font-weight="700" fill="white" text-anchor="middle">06 · 01</text>
+  <text x="144" y="52.61" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">Two ways to collect regions for redraw</text>
+  <polyline points="38,88 882,88" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="40" y="115" width="402" height="75" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="241.0" y="145.33" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">Content changes</text>
+  <text x="241.0" y="172.54" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">Clock tick · next robot frame</text>
+  <polyline points="241,190 241,224" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="478" y="115" width="402" height="75" rx="10" fill="#FFF1DA" stroke="#EDB56F" stroke-width="1.5"/>
+  <text x="679.0" y="145.33" font-size="16.8" font-weight="700" fill="#904207" text-anchor="middle">Geometry or visibility changes</text>
+  <text x="679.0" y="172.54" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">Move · resize · show or hide</text>
+  <polyline points="679,190 679,224" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="40" y="226" width="402" height="84" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="241.0" y="260.93" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">damage() or damage(box)</text>
+  <text x="241.0" y="288.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">Add visible area or specified rectangle</text>
+  <rect x="478" y="226" width="402" height="84" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="679.0" y="260.93" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">Ex_Rebuild and culling</text>
+  <text x="679.0" y="288.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">visit() → contents() or layer()</text>
+  <polyline points="241,310 241,333.0" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="679,310 679,333.0" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="241,333.0 679,333.0" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="460,333.0 460,354" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="40" y="356" width="840" height="68" rx="8" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="60" y="395.6" font-size="16" font-weight="700" fill="#174998" text-anchor="start">canvas → update</text>
+  <polyline points="280,369 280,411" fill="none" stroke="#8DB2EB" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="300" y="395.27" font-size="15.2" font-weight="400" fill="#172E48" text-anchor="start">Copy the accumulated damage to painted before drawing.</text>
+  <polyline points="460,424 460,446 167,446 167,471" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="40.0" y="473" width="253.33" height="78" rx="10" fill="#F2EDFF" stroke="#B4A0DE" stroke-width="1.5"/>
+  <text x="166.67" y="504.93" font-size="16.8" font-weight="700" fill="#5D369B" text-anchor="middle">Widget draw region</text>
+  <text x="166.67" y="532.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">Visible area ∩ damage</text>
+  <polyline points="296.33,512.0 330.33,512.0" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="333.33" y="473" width="253.33" height="78" rx="10" fill="#F2EDFF" stroke="#B4A0DE" stroke-width="1.5"/>
+  <text x="460.0" y="504.93" font-size="16.8" font-weight="700" fill="#5D369B" text-anchor="middle">ExCairo</text>
+  <text x="460.0" y="532.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">Clip and draw</text>
+  <polyline points="589.67,512.0 623.67,512.0" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect x="626.67" y="473" width="253.33" height="78" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="753.33" y="504.93" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">Present</text>
+  <text x="753.33" y="532.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">Platform output</text>
+  <polyline points="38,571 882,571" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="460" y="608.27" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">When copying a separate canvas to its parent, use the intersection of gc-&gt;copyRgn and the parent’s damage region.</text>
+  </g>
+</svg>

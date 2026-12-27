@@ -1,0 +1,58 @@
+<svg xml:lang="en" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 540" role="img" aria-labelledby="shared-title shared-desc">
+  <title id="shared-title">Shared event processing on Windows and Linux</title>
+  <desc id="shared-desc">Platform code interprets input and waits. The Main Watch runs message, timer, and I/O callbacks. Applications share commands and widget behavior through the existing API. Windows skips waiting and cleanup during interactive moves and resizes.</desc>
+  <defs>
+    <marker id="shared-tip" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+      <path d="M0 0L7 4L0 8Z" fill="#357877"/>
+    </marker>
+    <style>
+      #shared-map text{font-family:"Noto Sans CJK KR","Malgun Gothic",sans-serif;fill:#213e54;font-size:17px}
+      #shared-map .title{font-size:23px;font-weight:700}
+      #shared-map .topic{font-size:19px;font-weight:700;fill:#09655e}
+      #shared-map .note{fill:#93501e;font-weight:500}
+      #shared-map .light{fill:#fff}
+      #shared-map .sub{fill:#ceeeec}
+    </style>
+  </defs>
+  <g id="shared-map">
+    <rect width="1120" height="540" rx="16" fill="#f4f7f9"/>
+    <text x="24" y="38" class="title">Platform input and waits</text>
+    <g fill="#fff" stroke="#b6cbd7" stroke-width="1.5">
+      <rect x="24" y="57" width="344" height="130" rx="12"/>
+      <rect x="388" y="57" width="344" height="130" rx="12"/>
+      <rect x="752" y="57" width="344" height="130" rx="12"/>
+    </g>
+    <g text-anchor="middle">
+      <text x="196" y="91" class="topic">Windows</text>
+      <text x="196" y="124">Native messages and HANDLEs</text>
+      <text x="196" y="155">Sync results and async I/O completion</text>
+      <text x="560" y="91" class="topic">Linux · X11</text>
+      <text x="560" y="124">Xlib queue and connection fd</text>
+      <text x="560" y="155">Input method and resize events</text>
+      <text x="924" y="91" class="topic">Linux · fb0</text>
+      <text x="924" y="124">Touch and command fds</text>
+      <text x="924" y="155">Full screen and initial size event</text>
+    </g>
+    <g stroke="#357877" stroke-width="2.5" marker-end="url(#shared-tip)">
+      <path d="M196 187V218"/>
+      <path d="M560 187V218"/>
+      <path d="M924 187V218"/>
+      <path d="M560 391V420"/>
+    </g>
+    <rect x="24" y="223" width="1072" height="168" rx="12" fill="#e1f3ef" stroke="#9bcfc3"/>
+    <text x="46" y="259" class="title">Main Watch</text>
+    <text x="218" y="258">Check the current modal call and object lifetime, then run callbacks on the main thread.</text>
+    <g text-anchor="middle">
+      <text x="196" y="303" class="topic">ExMsg · widget events</text>
+      <text x="560" y="303" class="topic">ExTimer · due work</text>
+      <text x="924" y="303" class="topic">ioAdd · ready I/O</text>
+    </g>
+    <rect x="41" y="325" width="1038" height="48" rx="8" fill="#fff6e8"/>
+    <text x="560" y="356" text-anchor="middle" class="note">During moves and resizes, Windows briefly handles ready work and skips waits and cleanup.</text>
+    <rect x="24" y="425" width="1072" height="94" rx="12" fill="#183a52"/>
+    <text x="46" y="463" class="title light">Shared application behavior</text>
+    <text x="46" y="496" class="sub">Command order and replies</text>
+    <text x="412" y="496" class="sub">Pointer cancellation and widget state</text>
+    <text x="774" y="496" class="sub">Modal results and shutdown</text>
+  </g>
+</svg>

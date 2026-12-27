@@ -1,5 +1,7 @@
 # [libex2-06] mkcore 빌드 시스템과 CONF_SDK, CONF_X11 설정
 
+[English](en/libex2-06.md)
+
 [전체 목록](README.md) · 게시글 14 · [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=7) · [이전 글](libex2-05.md) · [다음 글](appdemo-01.md)
 
 ## 개요
@@ -9,7 +11,7 @@ Linux에서 `make CONF_X11=y RENDERER=cairo libex2`를 실행하면 GNU make는 
 **핵심 요약**
 
 - `mkcore/config.mk`는 빌드 설정에 따라 도구와 출력 경로를 정하고, `mkcore/depend.mk`는 헤더가 바뀌면 영향을 받는 소스를 다시 컴파일하도록 합니다.
-- 최상위에서 `libex2`를 요청하면 `target-ar`와 `target-so`가 같은 소스를 별도 디렉터리에 컴파일해 정적·공유 라이브러리를 만듭니다.
+- Linux에서 `extk-1.2/`로 이동해 `make libex2`를 실행하면 `target-ar`와 `target-so`가 같은 소스를 별도 디렉터리에 컴파일해 정적·공유 라이브러리를 만듭니다.
 - `CONF_X11=n`은 X11 헤더와 `-lX11`을 빼고, `CONF_SDK=MX8`은 aarch64 교차 툴체인과 SDK의 sysroot를 선택합니다.
 
 **목차**
@@ -29,6 +31,8 @@ Linux에서 `make CONF_X11=y RENDERER=cairo libex2`를 실행하면 GNU make는 
 
 `make libex2`는 위젯과 렌더러를 포함한 UX 라이브러리를 빌드합니다. 콘솔 앱에 쓰는 `make libec2`는 같은 소스 디렉터리에서 [core.mk](../../../libex2/core.mk)를 사용합니다. 콘솔 빌드와 링크 방법은 [appcore 04편](appcore-04.md)에서 확인하면 됩니다.
 
+`extk-1.2/`에서 `make -C libex2`를 실행하면 두 라이브러리를 함께 빌드합니다. `appcore`는 `libec2`만 링크하고 GUI 앱은 `libex2`를 링크합니다. 공용 위젯을 쓰는 `appdemo2`와 `appcai` 등은 정적 링크할 때 `libextk`를 `libex2` 앞에 둡니다.
+
 ```text
 extk-1.2/
 ├── Makefile                 전체 빌드와 모듈 간 순서
@@ -36,7 +40,7 @@ extk-1.2/
 │   ├── config.mk            툴체인, 빌드 구성, 출력 경로
 │   └── depend.mk            .o와 .d의 의존 관계
 ├── libex2/
-│   ├── Makefile             target-ar와 target-so 호출
+│   ├── Makefile             콘솔과 UX 빌드 대상 선택
 │   ├── core.mk              콘솔용 libec2 정적 라이브러리
 │   ├── target-ar/Makefile   UX용 libex2 정적 라이브러리
 │   └── target-so/Makefile   UX용 libex2 공유 라이브러리
@@ -98,7 +102,7 @@ CC = $(CCPREFIX)gcc $(SDKFLAGS) --sysroot=$(SDKTARGETSYSROOT)
 ARCH = aarch64
 ```
 
-Windows에서는 `CONF_SDK=MSYS64`로 MSYS2 MINGW64 도구를 선택할 수 있습니다. 이 구성의 기본 빌드 대상과 명령은 [appcore의 Windows 빌드](appcore-04.md#2-windows에서-빌드하기)에서 확인하면 됩니다.
+Windows의 MSYS2 MINGW64 셸에서 `make -C libex2 CONF_SDK=MSYS64`를 실행하면 `out/dbg/`에 `libec2_win32_x64.a`와 `libex2_win32_x64_exgl.a`를 만듭니다. 이 구성에서는 정적 라이브러리만 빌드합니다. 최상위 `make CONF_SDK=MSYS64`의 기본 대상과 명령은 [appcore의 Windows 빌드](appcore-04.md#2-windows에서-빌드하기)에서 확인하면 됩니다.
 
 `CCPREFIX`가 있으면 정적 라이브러리 도구도 `AR := $(CCPREFIX)ar`로 맞춥니다. `CONF_SDK`가 비어 있고 환경에서도 컴파일러를 지정하지 않으면 GNU make 기본값인 `cc`와 `g++`를 사용합니다.
 
@@ -186,7 +190,7 @@ head -n 8 out/dbg/libex2/target-ar_x11_x64/exwidget.d
 make -n CONF_X11=y RENDERER=cairo libex2
 ```
 
-어떤 헤더가 어느 소스에 영향을 줄지 알아보려면 `-n`과 `-W`를 함께 사용해주세요. `-W`는 지정한 파일이 방금 바뀌었다고 가정합니다. 실제 파일의 수정 시각은 바뀌지 않습니다. 먼저 위의 X11 디버그 빌드를 마친 뒤 같은 출력 폴더를 사용해주세요.
+앞에서 실행한 X11 디버그 빌드의 출력 폴더를 유지한 채 `-n`과 `-W`를 함께 사용해주세요. `-W`는 파일의 수정 시각을 바꾸지 않고도 지정한 헤더가 방금 바뀌었다고 가정합니다. `-n`을 함께 쓰면 어떤 소스를 다시 컴파일할지 명령 목록으로 확인할 수 있습니다.
 
 ```sh
 make -C libex2/target-ar CONF_X11=y RENDERER=cairo -n \
@@ -199,7 +203,7 @@ make -C libex2/target-ar CONF_X11=y RENDERER=cairo -n \
 
 ![변경이 없을 때 0개, exwidget.h 변경을 가정하면 11개, config.mk 변경을 가정하면 31개를 다시 컴파일합니다.](img/libex2-06-01-dependencies.svg)
 
-2026년 12월 21일에 x86-64 호스트에서 확인한 결과입니다. 당시 `exwidget.h`를 직접 또는 간접으로 읽는 소스는 11개였습니다. 현재 소스에서 다시 컴파일하는 파일 수는 달라질 수 있습니다. 반면 [depend.mk](../../../mkcore/depend.mk)는 `config.mk`를 모든 C++ 오브젝트의 선행 조건으로 지정합니다. 위 수치는 컴파일 명령만 센 값으로, 뒤이어 실행할 아카이브 갱신은 제외했습니다.
+2026년 12월 21일에 x86-64 호스트에서 확인한 결과입니다. 당시 `exwidget.h`를 직접 또는 간접으로 읽는 소스는 11개였습니다. 소스의 헤더 의존성이 바뀌면 다시 컴파일할 파일 수도 달라집니다. 반면 [depend.mk](../../../mkcore/depend.mk)는 `config.mk`를 모든 C++ 오브젝트의 선행 조건으로 지정합니다. 위 수치는 컴파일 명령만 센 값으로, 뒤이어 실행할 아카이브 갱신은 제외했습니다.
 
 > `libextk` 통합 전의 기록에는 코어 소스가 28개였고, FreeType 헤더 갱신 뒤 `make -n`이 5개 파일의 재컴파일을 예고했다고 적혀 있습니다. 당시 측정 날짜는 기록되어 있지 않습니다. 재컴파일 대상은 실제로 바뀐 헤더와 빌드 환경에 따라 달라집니다.
 
@@ -212,15 +216,18 @@ make -C libex2/target-ar CONF_X11=y RENDERER=cairo -n \
 ```makefile
 SUBDIRS := libex2 libextk appdemo appdemo2
 all clean release install: $(SUBDIRS) $(if $(filter y,$(CONF_X11)),apptetris)
-appdemo: libex2
+libex2: private LIB_OPTIONS := LIB_TARGETS=libex2
 libextk: libex2
 ```
 
-[libex2/Makefile](../../../libex2/Makefile)은 `target-ar`와 `target-so`를 호출합니다. `-j`를 지정하면 두 라이브러리를 병렬로 만들 수 있습니다. `libex2`를 선행 조건으로 둔 타깃은 두 라이브러리가 모두 완성된 뒤에 시작합니다.
+최상위 `libex2` 타깃은 [libex2/Makefile](../../../libex2/Makefile)에 `LIB_TARGETS=libex2`를 전달해 UX 구성만 선택합니다. Linux에서는 `target-ar`와 `target-so`가 정적·공유 라이브러리를 만듭니다. `-j`를 지정하면 두 빌드가 병렬로 진행됩니다. 전체 빌드에서 `appdemo`와 `libextk`는 두 파일이 모두 완성된 뒤에 시작합니다. 앱만 요청하면 앱의 Makefile이 링크에 필요한 파일을 준비합니다.
 
 | 최상위 명령 | 빌드 범위 |
 | --- | --- |
+| `make -C libex2 CONF_X11=y` | 콘솔용 `libec2`와 X11용 `libex2`를 함께 빌드합니다. `RENDERER=both`로 지정해도 `libec2`는 한 번만 만듭니다. |
+| `make libec2` | 렌더러 없이 콘솔용 정적 라이브러리만 만듭니다. |
 | `make CONF_X11=y libex2` | 선택한 렌더러의 정적·공유 라이브러리를 모두 빌드합니다. |
+| `make CONF_X11=y appdemo` | 앱이 링크할 `libex2`만 준비합니다. 기본값은 정적 링크이며 `LINK_LIBEX2_AR=n`이면 공유 링크입니다. |
 | `make CONF_X11=y` | `libex2`, `libextk`, `appdemo`, `appdemo2`와 `apptetris`를 빌드합니다. |
 | `make CONF_X11=n` | 프레임버퍼용 두 라이브러리와 두 데모를 빌드합니다. |
 | `make CONF_X11=y appdemo2` | 단독으로 요청하면 정적 또는 공유 중 선택한 `libextk`와 `libex2` 한 쌍을 준비합니다. |
@@ -260,7 +267,7 @@ make -C libex2/target-ar -pn CONF_X11=y RENDERER=cairo |
 2026년 12월 21일 배포판의 Linux 빌드에서 `libex2`는 C++ 소스 31개를 컴파일했습니다. 다음 규칙은 현재 오브젝트 전체를 임시 파일에 묶은 뒤 `libex2_x11_x64.a`로 교체합니다.
 
 ```makefile
-$(TARGET): $(COBJS) $(CXXOBJS) ../ex.h Makefile
+$(TARGET): $(COBJS) $(CXXOBJS) ../ex2.h Makefile
 	$(RM) $@.tmp
 	$(AR) rcs $@.tmp $(filter %.o,$^)
 	mv -f $@.tmp $@
@@ -277,7 +284,7 @@ CFLAGS = $(DFLAG) $(INCS) -fPIC
 SDFLAGS = $(LIBS) -shared
 CXXFLAGS = $(CFLAGS) -std=c++17
 
-$(TARGET): $(COBJS) $(CXXOBJS) ../ex.h Makefile
+$(TARGET): $(COBJS) $(CXXOBJS) ../ex2.h Makefile
 	$(CXX) $(filter %.o,$^) $(SDFLAGS) -o $@
 ```
 
@@ -292,13 +299,13 @@ $(TARGET): $(COBJS) $(CXXOBJS) ../ex.h Makefile
 | 정적 빌드의 `.o`와 `.d` | `out/dbg/libex2/target-ar_x11_x64/` |
 | 공유 빌드의 `.o`와 `.d` | `out/dbg/libex2/target-so_x11_x64/` |
 
-두 라이브러리만 릴리스 구성으로 설치하려면 Linux의 `extk-1.2/`에서 다음 명령을 실행합니다.
+콘솔용 `libec2`와 UX용 `libex2`를 릴리스 구성으로 함께 설치하려면 Linux의 `extk-1.2/`에서 다음 명령을 실행합니다.
 
 ```sh
 make -C libex2 CONF_X11=y RELEASE_BUILD=y RENDERER=cairo install
 ```
 
-`target-ar`와 `target-so`가 `out/rel/`의 라이브러리에서 `strip -d`로 디버그 정보를 제거한 뒤 `pkg/bin_x11_x64/`에 복사합니다.
+`core.mk`는 `libec2_linux_x64.a`를 복사합니다. `target-ar`와 `target-so`는 `out/rel/`의 UX 라이브러리에서 `strip -d`로 디버그 정보를 제거한 뒤 복사합니다. 세 파일의 설치 경로는 `pkg/bin_x11_x64/`입니다. 위 명령에 `LIB_TARGETS=libex2`를 추가하면 UX 라이브러리 두 개만 설치합니다.
 
 | 명령 | 적용 범위 |
 | --- | --- |
@@ -334,7 +341,7 @@ file out/dbg/libex2_fb0_a64.so
 
 ## 마치며
 
-`make -nB`로 컴파일러와 출력 경로를 확인하고, `make -n -W`로 헤더를 바꿨을 때 어떤 소스를 다시 컴파일할지 미리 확인할 수 있습니다. 새 앱을 추가하거나 대상 보드를 바꿀 때도 같은 방법으로 빌드 설정을 점검하면 됩니다.
+`make -nB`로 컴파일러와 출력 경로를 확인할 수 있습니다. 헤더를 바꿀 때 어떤 소스를 다시 컴파일하는지는 `make -n -W`로 미리 알 수 있습니다. 새 앱을 추가하거나 대상 보드를 바꿀 때도 같은 방법으로 빌드 설정을 점검하면 됩니다.
 
 이것으로 libex2 편을 마칩니다. 다음 글부터는 `libex2`만으로 만든 appdemo 예제를 3편에 걸쳐 살펴봅니다. 지금까지 읽어 주셔서 감사합니다.
 

@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExLink.md)
 
-Check or unlink a single listener registration.
+Check whether a listener is still connected or disconnect that listener.
 
 [libex2/exlink.h](../../../../libex2/exlink.h) · [libex2/exlink.cpp](../../../../libex2/exlink.cpp)
 
@@ -15,7 +15,7 @@ Create an empty handle with no listener.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExLink() noexcept = default;
 ```
@@ -30,7 +30,7 @@ You can assign the result of `link()` later. The handle is copyable, and all cop
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
@@ -47,7 +47,7 @@ Check whether the listener associated with this handle is still linked.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool linked() const noexcept;
 ```
@@ -79,7 +79,7 @@ Unlink the listener associated with this handle.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool unlink() const noexcept;
 ```
@@ -111,7 +111,7 @@ Lifetime management. Use in the owner's event loop.
 This counter tracks activations of one `ExWidget` at a time. `observe()` unlinks the previous listener before linking the next one, so observing the same widget twice never counts a single activation twice.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 struct ClickCounter {
     uint32 clicks = 0;

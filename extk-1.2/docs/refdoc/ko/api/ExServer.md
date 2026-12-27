@@ -2,7 +2,7 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExServer.md)
 
-TCP·로컬 주소에서 연결을 기다리고, 들어온 연결을 `ExSocket`에 넘깁니다.
+TCP 주소나 로컬 소켓 주소에서 연결을 기다립니다. 새 연결을 수락하면 `ExSocket`으로 데이터를 주고받습니다.
 
 [libex2/exsocket.h](../../../../libex2/exsocket.h) · [libex2/exsocket.cpp](../../../../libex2/exsocket.cpp)
 
@@ -17,7 +17,7 @@ TCP·로컬 주소에서 연결을 기다리고, 들어온 연결을 `ExSocket`�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool listen(ExWatch* watch, const ExSockAddr& address, int32 backlog = 16);
 ```
@@ -55,7 +55,7 @@ bool listen(ExWatch* watch, const ExSockAddr& address, int32 backlog = 16);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool accept(ExSocket& socket, ExWatch* watch = nullptr);
 ```
@@ -71,7 +71,7 @@ bool accept(ExSocket& socket, ExWatch* watch = nullptr);
 
 **Description**
 
-`Readable`을 받은 수신자 안에서 호출합니다. 반환 시점에 소켓은 이미 열려 있으므로 `Opened` 이벤트가 없습니다. 첫 데이터를 놓치지 않도록 `accept()` 직후 소켓의 수신자를 연결합니다. 수신자가 연결을 받지 않고 반환하면 서버가 대신 받아서 닫습니다. 그대로 두면 대기 중인 연결이 워치를 계속 깨우기 때문입니다.
+`Readable` 이벤트를 받은 콜백에서 호출합니다. `accept()`가 성공하면 소켓은 이미 열려 있어 `Opened` 이벤트가 발생하지 않습니다. 첫 데이터를 놓치지 않도록 소켓에 수신자를 바로 연결해주세요. 콜백이 연결을 수락하지 않고 반환하면 서버가 대신 수락한 뒤 닫습니다. 대기 중인 연결이 워치를 계속 깨우지 않도록 하기 위해서입니다.
 
 **Returns**
 
@@ -92,7 +92,7 @@ bool accept(ExSocket& socket, ExWatch* watch = nullptr);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExSockAddr localAddress() const;
 ```
@@ -122,7 +122,7 @@ ExSockAddr localAddress() const;
 클라이언트마다 인사말을 보내고, 다 보낸 뒤 연결을 닫습니다. 서버는 받은 소켓을 벡터에 보관하고, `flushAndClose()`가 출력을 다 쓴 소켓을 닫습니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 #include <memory>
 #include <string>

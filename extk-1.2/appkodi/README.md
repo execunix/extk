@@ -1,8 +1,10 @@
 # appkodi · extk 미디어 센터
 
-`libex2`와 `libextk`로 만든 Linux 미디어 플레이어입니다.
+[English](README.en.md)
+
+appkodi는 `libex2`와 `libextk`로 만든 Linux 미디어 플레이어입니다.
 화면 전환과 미디어 탐색은 Kodi 방식을 따르고, 기본 XML 스킨은 Winamp 클래식풍으로 꾸몄습니다.
-어두운 금속 패널, 녹색 LCD, 물리 버튼처럼 보이는 재생 조작부와 별도 재생 목록을 1280×720 한 화면에
+1280×720 화면에 어두운 금속 패널, 녹색 LCD, 물리 버튼을 닮은 재생 조작부와 재생 목록을
 배치했습니다.
 키보드와 마우스를 모두 지원하며 Winamp 리소스나 `.wsz` 파일을 사용하지 않습니다.
 [Kodi](https://kodi.tv) ·
@@ -237,7 +239,8 @@ Linux X11에서는 libextk가 갱신 영역을 화면 밖 Pixmap에 먼저 전�
 라이브러리의 실제 윈도우 전송 검증은 [libextk 테스트 안내](../libextk/README.md#빌드와-검증)를
 확인하면 됩니다.
 
-`test`는 두 빌드 모두 디스플레이 없이 실행되며 샘플 생성과 CLI 검사에 Python 3를 사용합니다.
+두 빌드에서 모두 디스플레이 없이 `test`를 실행할 수 있습니다.
+샘플 생성과 CLI 검사에는 Python 3가 필요합니다.
 잘못된 스킨, 저장된 테마, 탐색 중 유지되는 재생 상태, 스냅샷 실패를 검사합니다.
 Linux X11 윈도우에서는 GStreamer `fakesink`로 WAV를 재생하면서 키보드 탐색과 마우스 버튼을
 확인했습니다.

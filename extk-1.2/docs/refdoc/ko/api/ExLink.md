@@ -2,7 +2,7 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExLink.md)
 
-등록한 리스너 하나의 연결 상태를 확인하거나 해제합니다.
+리스너 하나가 아직 연결되어 있는지 확인하거나 그 연결을 해제합니다.
 
 [libex2/exlink.h](../../../../libex2/exlink.h) · [libex2/exlink.cpp](../../../../libex2/exlink.cpp)
 
@@ -15,7 +15,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExLink() noexcept = default;
 ```
@@ -47,7 +47,7 @@ ExLink() noexcept = default;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool linked() const noexcept;
 ```
@@ -79,7 +79,7 @@ bool linked() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool unlink() const noexcept;
 ```
@@ -111,7 +111,7 @@ bool unlink() const noexcept;
 이 카운터는 `ExWidget` 하나의 활성화 횟수를 셉니다. `observe()`는 새 위젯에 연결하기 전에 이전 연결을 해제하므로 같은 위젯을 두 번 지정해도 중복 집계하지 않습니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 struct ClickCounter {
     uint32 clicks = 0;

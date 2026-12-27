@@ -4,7 +4,7 @@
 
 ## Overview
 
-Stand the horizontal bar upright and move it to the left wall. Rotate again and the four cells lie flat inside the board. The model shifts the piece origin two columns to the right. Work through the coordinates to see how the visible cells relate to that origin.
+Rotate the horizontal bar upright and move it to the left wall. Rotate it again. The four cells now lie flat inside the board, and the model moves the origin two columns to the right. Calculate the cell coordinates to see how the visible piece relates to its origin.
 
 **Key points**
 

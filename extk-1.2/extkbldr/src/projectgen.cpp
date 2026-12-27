@@ -13,7 +13,7 @@ std::string etBuilderSourceDir() {
     // Prefer the tree containing this binary when a whole checkout was moved or copied.
     const auto hasToolkit = [](const std::string& dir) {
         return etFileExists(etJoinPath(dir, "libextk/etbuilder.h")) &&
-               etFileExists(etJoinPath(dir, "libex2/ex.h"));
+               etFileExists(etJoinPath(dir, "libex2/ex2.h"));
     };
     for (std::string dir = etExeDir(); !dir.empty();) {
         if (hasToolkit(dir)) return dir;

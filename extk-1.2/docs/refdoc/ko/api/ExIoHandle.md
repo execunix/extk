@@ -6,7 +6,7 @@
 
 [libex2/exstream.h](../../../../libex2/exstream.h) · [libex2/exstream.cpp](../../../../libex2/exstream.cpp)
 
-콘솔 앱은 `libec2`를 링크하고 다른 EXTK 헤더보다 `<excore.h>`를 먼저 포함합니다. 아래 `ExMainLoop()` 예제는 `<ex.h>`와 `libex2`를 사용합니다.
+콘솔 앱은 `libec2`를 링크하고 다른 EXTK 헤더보다 `<ec2.h>`를 먼저 포함합니다. 아래 `ExMainLoop()` 예제는 `<ex2.h>`와 `libex2`를 사용합니다.
 
 [`ExIoEvent`](#exioevent) · [`link`](#link) · [`close`](#close) · [`isOpen`](#isopen) · [`getError`](#geterror) · [`getHandle`](#gethandle) · [`getWatch`](#getwatch) · [`lifetime`](#lifetime) · [`setWaitTimeout`](#setwaittimeout) · [`getModel`](#getmodel) · [파생 핸들](#파생-핸들)
 
@@ -17,7 +17,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 struct ExIoEvent {
     enum : uint32 {
@@ -72,7 +72,7 @@ struct ExIoEvent {
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 template <typename A, typename W, typename C>
 ExLink link(A* receiver, uint32 (A::*method)(W*, C*));
@@ -122,7 +122,7 @@ void unlinkReceiver() noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 virtual void close() noexcept;
 ```
@@ -154,7 +154,7 @@ virtual void close() noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool isOpen() const noexcept;
 ```
@@ -186,7 +186,7 @@ bool isOpen() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 int32 getError() const noexcept;
 ```
@@ -197,7 +197,7 @@ int32 getError() const noexcept;
 
 **Description**
 
-호출이 `false`나 `-1`을 반환했을 때, 또는 `Failed` 이벤트를 받았을 때 읽습니다. 열기에 성공하면 `0`으로 초기화됩니다. Windows 오류 코드는 가장 가까운 `errno` 값으로 바꿉니다.
+함수가 `false`나 `-1`을 반환하거나 `Failed` 이벤트를 받으면 오류 코드를 읽습니다. 열기에 성공하면 `0`으로 초기화됩니다. Windows 오류 코드는 가장 가까운 `errno` 값으로 바꿉니다.
 
 **Returns**
 
@@ -218,7 +218,7 @@ int32 getError() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExIoFd getHandle() const noexcept;
 ```
@@ -250,7 +250,7 @@ ExIoFd getHandle() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExWatch* getWatch() const noexcept;
 ```
@@ -282,7 +282,7 @@ ExWatch* getWatch() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExWeakLife lifetime() const;
 ```
@@ -314,7 +314,7 @@ ExWeakLife lifetime() const;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void setWaitTimeout(uint32 ms);
 uint32 getWaitTimeout() const noexcept;
@@ -353,7 +353,7 @@ uint32 getWaitTimeout() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 enum Model : uint8 {
     Readiness,
@@ -390,7 +390,7 @@ Model getModel() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 protected:
     using IoProc = uint32 (ExIoHandle::*)(uint32 events);
@@ -434,7 +434,7 @@ protected:
 현재 스레드에서 파이프를 읽습니다. 일반 객체가 `ExLife` 멤버로 `lifetime()`을 제공하고 `Readable`과 `Closed`를 차례로 받습니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 #include <fcntl.h>
 #include <unistd.h>

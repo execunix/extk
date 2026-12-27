@@ -8,7 +8,7 @@
 
 #include "settings.h"
 
-#include <ex.h>
+#include <ex2.h>
 
 #include <deque>
 #include <random>

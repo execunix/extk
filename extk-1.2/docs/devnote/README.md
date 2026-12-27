@@ -1,15 +1,17 @@
 # libex2와 libextk 개발 노트
 
-[API 색인](../refdoc/ko/api/README.md) · [코어 계층도](../refdoc/ko/api/ClassHierarchy.md#libex2) · [툴킷 계층도](../refdoc/ko/api/ClassHierarchy.md#libextk) · [변경 이력](../refdoc/libextk.md)
+[English](en/README.md)
 
-각 개발 노트에는 검토 당시의 소스와 실험 조건을 기록했습니다. 현재 함수 원형과 반환값은 [API 레퍼런스](../refdoc/ko/api/README.md)에서, 구현을 바꿀 때 함께 확인할 항목은 [작업 메모](../../libextk/workmemo.md)에서 찾아보면 됩니다. 새 노트의 구성과 이름 규칙은 [개발 노트 작성 안내](00_DevNote.md)에서 확인하면 됩니다.
+[API 색인](../refdoc/ko/api/README.md) · [libex2 계층도](../refdoc/ko/api/ClassHierarchy.md#libex2) · [툴킷 계층도](../refdoc/ko/api/ClassHierarchy.md#libextk) · [변경 이력](../refdoc/libextk.md)
+
+개발 노트의 코드와 측정값은 각 글에 명시한 소스 버전과 실험 조건을 기준으로 합니다. 현재 함수 원형과 반환값은 [API 레퍼런스](../refdoc/ko/api/README.md)에서, 구현을 바꿀 때 함께 확인할 항목은 [작업 메모](../../libextk/workmemo.md)에서 찾아보면 됩니다. 새 노트의 구성과 이름 규칙은 [개발 노트 작성 안내](00_DevNote.md)에서 확인하면 됩니다.
 
 ## API와 예제
 
 | 확인하려는 내용 | 문서 |
 | --- | --- |
-| `<ex.h>`만 사용해 위젯을 그리고 수신자를 파괴한 뒤 연결 상태를 확인합니다. | [libex2 실습과 API 안내](01_libex2_API_Reference.md) |
-| `ExWindow`, 메시지, 타이머, 툴킷과 빌더의 선언을 찾고 코어 및 툴킷 예제를 실행합니다. | [API 상세 참조](01_libex2_API_Reference.md#9-api-상세-참조) · [앱 예제](01_libex2_API_Reference.md#923-사용-예와-최소-앱-골격) |
+| `<ex2.h>`만 사용해 위젯을 그리고 수신자를 파괴한 뒤 연결 상태를 확인합니다. | [libex2 실습과 API 안내](01_libex2_API_Reference.md) |
+| `ExWindow`, 메시지, 타이머, 툴킷과 빌더의 선언을 찾고 `libex2`와 `libextk` 예제를 실행합니다. | [API 상세 참조](01_libex2_API_Reference.md#9-api-상세-참조) · [앱 예제](01_libex2_API_Reference.md#923-사용-예와-최소-앱-골격) |
 | 직접 등록과 풀 복사를 선택하는 기준, 네 버킷의 중첩 호출과 팝업 등록 실패 시 슬롯 회수 과정을 살펴봅니다. | [ExCallback의 침입형 리스트와 고정 풀 설계](10_ExListenerList_Intrusive_List_Review.md) · [실행 중 함수 교체](10_ExListenerList_Intrusive_List_Review.md#34-실행-중-호출-대상-교체) · [용량과 경고](10_ExListenerList_Intrusive_List_Review.md#42-main-watch의-용량과-경고) · [비용 비교](10_ExListenerList_Intrusive_List_Review.md#6-등록과-호출-비용) · [초기 실험](10_ExListenerList_Intrusive_List_Review.md#7-초기-실험과-복원-기록) |
 | 설정 버튼의 콜백 호출과 자동 해제를 따라가며 변경 전 `addListener()`와 `connect()`의 호출 시간과 할당량을 비교합니다. | [ExCallback 구조와 성능 평가](14_ExCallback_Structure_and_Performance.md) · [측정 결과](14_ExCallback_Structure_and_Performance.md#6-호출-시간과-메모리-측정) · [재현 방법](14_ExCallback_Structure_and_Performance.md#71-호스트에서-측정하기) |
 | Linux와 Windows에서 `exstream`의 공통 인터페이스를 설계하고 원형 버퍼, framer, 유실 알림과 대기 타이머를 구현한 뒤 Overlapped 엔진을 분리한 과정을 살펴봅니다. | [exstream 통신 계층의 설계와 추가 과정](15_ExStream_Design.md) · [구현 과정](15_ExStream_Design.md#2-구현-과정) · [남은 과제](15_ExStream_Design.md#4-남은-과제) |

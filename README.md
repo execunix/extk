@@ -12,11 +12,13 @@ extk는 임베디드 Linux와 Windows에서 콘솔 앱과 그래픽 앱을 만�
 
 | 용도 | 라이브러리와 공개 헤더 | 예제에서 확인할 동작 |
 | --- | --- | --- |
-| 콘솔 | **libec2** · [`<excore.h>`](extk-1.2/libex2/excore.h) | [appcore](extk-1.2/appcore/README.md)로 통신을 시험하고 송수신 건수와 왕복 시간을 확인합니다. |
-| 사용자 경험(UX) | **libex2** · [`<ex.h>`](extk-1.2/libex2/ex.h) | [appdemo](extk-1.2/docs/refdoc/ko/app/appdemo.md)에서 버튼을 길게 눌러 패널을 움직입니다. [appdemo2](extk-1.2/docs/refdoc/ko/app/appdemo2.md)는 libextk를 함께 사용해 리스트뷰와 한글 입력을 제공합니다. |
+| 콘솔 | **libec2** · [`<ec2.h>`](extk-1.2/libex2/ec2.h) | [appcore](extk-1.2/docs/refdoc/ko/app/appcore.md)로 통신을 시험하고 송수신 건수와 왕복 시간을 확인합니다. |
+| 사용자 경험(UX) | **libex2** · [`<ex2.h>`](extk-1.2/libex2/ex2.h) | [appdemo](extk-1.2/docs/refdoc/ko/app/appdemo.md)에서 버튼을 길게 눌러 패널을 움직입니다. [appdemo2](extk-1.2/docs/refdoc/ko/app/appdemo2.md)는 libextk를 함께 사용해 리스트뷰와 한글 입력을 제공합니다. |
 
 두 라이브러리는 콜백, 이벤트 루프, 타이머와 통신 API를 공유합니다.
 실행 파일마다 `libec2`와 `libex2` 중 하나를 선택해 링크합니다.
+`appcore`는 `libec2`를, 나머지 앱은 `libex2`를 링크합니다.
+`appdemo2`와 `appcai`처럼 공용 위젯을 쓰는 앱은 `libextk`도 링크합니다.
 
 ![appdemo 메인 화면](extk-1.2/docs/extk.api/intro/img/appdemo-01-main.png)
 
@@ -32,13 +34,14 @@ extk는 임베디드 Linux와 Windows에서 콘솔 앱과 그래픽 앱을 만�
 - **스레드별 이벤트 루프(`ExWatch`)**는 타이머와 메시지를 처리하고 파일 디스크립터나 핸들을
   감시합니다.
   Windows와 Linux에서 `post()`와 `postBatch()`로 다른 워치의 64칸 큐에 작업을 보냅니다.
-  GUI 앱에서는 메인 스레드가 공통 입출력을 처리합니다.
-  별도 GUI 스레드가 윈도우, 위젯, 모달 루프와 화면 출력을 맡습니다.
+  `runGui()`로 GUI 스레드를 분리하면 메인 스레드가 공통 입출력을 처리합니다.
+  GUI 스레드는 윈도우, 위젯, 모달 루프와 화면 출력을 맡습니다.
   `appdemo`와 `appdemo2`에서 `WndMain`은 애니메이션 타이머를 `WatchApp`에 등록합니다.
   `WatchGui`는 GUI 스레드에서 최신 값을 위젯에 반영합니다.
 - **[콘솔 라이브러리 libec2](extk-1.2/libex2/CORE.md)**는 화면 장치 없이도 동작합니다.
   `extk-1.2/`에서 `make libec2`로 빌드하고 `make test-core`로 시험합니다.
-  [appcore](extk-1.2/appcore/README.md)로 장치와 프로세스 사이의 통신도 시험할 수 있습니다.
+  [appcore](extk-1.2/docs/refdoc/ko/app/appcore.md)로 프로세스 간 통신과 장치 간 통신도
+  시험할 수 있습니다.
 - **출력 대상**으로 X11 윈도우, Linux 프레임버퍼(`/dev/fb0`), Win32 윈도우를 지원합니다.
 - **교차 컴파일**에 필요한 i.MX6/8/9(Yocto), Zynq(PetaLinux), Raspberry Pi 4/5 툴체인 설정을
   제공합니다.
@@ -50,7 +53,7 @@ x86-64 Linux의 X11 환경에서 appdemo를 실행해 찍은 화면입니다.
 | | |
 |---|---|
 | ![메뉴와 오른쪽 패널](extk-1.2/docs/extk.api/intro/img/appdemo-02-menu.png) | ![모달 설정 대화상자](extk-1.2/docs/extk.api/intro/img/appdemo-03-setup.png) |
-| 메뉴 바에서 **팝업 메뉴**를 열고 `btns0-1`로 **오른쪽 패널**을 표시한 모습입니다. | `btns1-1`을 누르면 반투명한 **설정 대화상자**가 모달로 열립니다. |
+| 메뉴 바에서 **팝업 메뉴**를 열고 `Right Panel`(`btns0-1`)로 **오른쪽 패널**을 표시한 모습입니다. | `Setup`(`btns1-1`)을 누르면 반투명한 **설정 대화상자**가 모달로 열립니다. |
 | ![다시 그리는 영역 표시](extk-1.2/docs/extk.api/intro/img/appdemo-04-drawtrap.png) | ![appdemo의 제목 위젯에 표시된 appcore TCP 통신 상태](extk-1.2/docs/extk.api/intro/img/appdemo-05-appcore.png) |
 | `exDrawFuncTrap`이 **다시 그린 영역**에 테두리를 표시합니다. 이 프레임에서는 애니메이션이 있는 부분만 다시 그립니다. | [appcore 서버에 연결](extk-1.2/docs/refdoc/ko/app/appdemo.md#appcore)하면 제목 위젯에 송수신 건수, 왕복 시간과 오류 수가 표시됩니다. WSL의 Linux에서 Xvfb와 TCP 루프백으로 시험한 화면입니다. |
 
@@ -63,6 +66,7 @@ x86-64 Linux의 X11 환경에서 appdemo를 실행해 찍은 화면입니다.
 ├── .vscode/         # 저장소 루트를 연 VS Code의 빌드·디버그 설정
 └── extk-1.2/
     ├── libex2/          # libec2와 libex2의 공통 소스와 UX 전용 소스
+    │   ├── Makefile     #   두 라이브러리를 함께 또는 따로 빌드
     │   ├── core.mk      #   콘솔용 libec2 정적 라이브러리 빌드
     │   ├── target-ar/   #   UX용 libex2 정적 라이브러리 빌드
     │   └── target-so/   #   UX용 libex2 공유 라이브러리 빌드
@@ -71,6 +75,7 @@ x86-64 Linux의 X11 환경에서 appdemo를 실행해 찍은 화면입니다.
     ├── appcore/         # libec2의 이벤트 처리와 통신을 시험하는 콘솔 앱
     ├── appdemo/         # libex2로 만든 UX 예제와 공용 글꼴·이미지 (res/)
     ├── appdemo2/        # 카운터, 애니메이션, 리스트뷰와 대화상자 예제
+    ├── appcai/          # 다채널 영상 모니터 (make appcai로 별도 빌드)
     ├── apptetris/       # 게임 예제
     ├── appkodi/         # 미디어 센터 예제 (make appkodi로 별도 빌드)
     ├── docs/
@@ -82,7 +87,6 @@ x86-64 Linux의 X11 환경에서 appdemo를 실행해 찍은 화면입니다.
     ├── build-vs2026/    # Windows용 Visual Studio 2026 솔루션
     ├── cairo-*/ pixman-*/ freetype-*/ libpng-*/ zlib-*/ jpeg-7/ tiff-3.8.2/ ffmpeg-110526/
     │                    # 외부 라이브러리 소스 (Visual Studio 빌드는 각 라이브러리의 최신 버전과 jpeg-7, tiff-3.8.2를 사용)
-    ├── libex/ appcai/   # 이전 세대 라이브러리와 앱 소스 (현재 빌드 대상 아님)
     ├── pkg/             # make install 결과 (bin_x11_x64/ 등)
     ├── make_app.sh      # i.MX8 교차 빌드와 설치 스크립트
     ├── envldlib         # 공유 라이브러리 실행용 LD_LIBRARY_PATH 설정 (. envldlib)
@@ -111,8 +115,21 @@ make CONF_X11=y RELEASE_BUILD=y -j$(nproc)  # -O2 빌드
 두 구성의 파일명은 같습니다.
 `extk-1.2/`에서 `make CONF_X11=y clean`을 실행하면 X11 디버그 빌드의 산출물을 정리합니다.
 
+Linux에서 앱을 제외하고 라이브러리만 빌드하려면 `extk-1.2/`에서 다음 명령을 사용합니다.
+
+| 빌드 범위 | 명령 | 같은 결과를 내는 명령 |
+| --- | --- | --- |
+| 콘솔과 UX | `make -C libex2` | `make libec2 libex2` |
+| 콘솔 | `make libec2` | `make -C libex2 libec2` |
+| UX | `make libex2` | `make -C libex2 libex2` |
+
+`make -C libex2`에서 `all`, `release`, `install`, `clean`은 두 라이브러리에 적용됩니다.
+`CONF_X11=y`를 추가하면 UX 라이브러리를 X11용으로 빌드합니다.
+콘솔 라이브러리는 화면 설정과 무관합니다.
+
 | 파일 | 내용 |
 |---|---|
+| `out/dbg/libec2_linux_x64.a` | 콘솔용 libec2 정적 라이브러리 |
 | `out/dbg/libex2_x11_x64.a` | Cairo용 libex2 정적 라이브러리 |
 | `out/dbg/libex2_x11_x64.so` | Cairo용 libex2 공유 라이브러리 |
 | `out/dbg/appcore_linux_x64_a.bin` | 선택 대상 appcore 실행 파일 (libec2 정적 링크) |
@@ -121,11 +138,15 @@ make CONF_X11=y RELEASE_BUILD=y -j$(nproc)  # -O2 빌드
 | `out/dbg/appdemo_x11_x64_exgl_a.bin`, `out/dbg/appdemo_x11_x64_exgl.fonts`, `out/dbg/appdemo_x11_x64_exgl.images` | 기본 EXGL 실행 파일과 글꼴·이미지 팩 |
 | `out/dbg/libextk_x11_x64_exgl.a`, `out/dbg/libextk_x11_x64_exgl.so` | 선택형 EXGL 버튼·레이아웃·리스트뷰 라이브러리 |
 | `out/dbg/appdemo2_x11_x64_a.bin` | appdemo2 실행 파일 (정적 링크) |
+| `out/dbg/appcai_x11_x64_a.bin` | 선택 대상 appcai 실행 파일 (libextk·libex2 정적 링크) |
 
-- `CONF_X11`을 빼면 프레임버퍼(`_fb0`) 빌드가 됩니다.
+- 기본 빌드에서 `CONF_X11`을 빼면 프레임버퍼(`_fb0`) 빌드가 됩니다.
 - `CONF_SDK=MX6|MX8|MX9|ZYNQ|RPI4|RPI5`로 교차 컴파일합니다.
 - Windows의 MSYS2 셸에서 `make CONF_SDK=MSYS64`는 MinGW-w64의 64비트 GCC를 선택해
   `libec2`와 `out/dbg/appcore_win32_x64_a.exe`를 빌드합니다.
+  같은 `extk-1.2/`에서 `make -C libex2 CONF_SDK=MSYS64`를 실행하면
+  `out/dbg/libec2_win32_x64.a`와 `out/dbg/libex2_win32_x64_exgl.a`를 만듭니다.
+  MSYS64에서는 정적 라이브러리만 만들며 `RENDERER=cairo`로 Cairo를 선택할 수 있습니다.
 - Linux와 Visual Studio에서 appdemo는 기본으로 EXGL을 사용합니다.
   Linux에서 `make appdemo RENDERER=cairo`로 Cairo를, `RENDERER=both`로 둘 다 빌드합니다.
   Visual Studio에서는 MSBuild에 `/p:RENDERER=cairo`를 전달하면 Cairo를 선택합니다.
@@ -147,7 +168,8 @@ make CONF_X11=y RELEASE_BUILD=y -j$(nproc)  # -O2 빌드
 
 Windows에서 빌드하려면 `extk-1.2/build-vs2026/extk-1.2-vs2026.sln`(Visual Studio 2026) 또는
 `extk-1.2/build-vs2022/extk-1.2-x64.sln`(Visual Studio 2022)을 엽니다.
-두 솔루션 모두 `appdemo`와 `appdemo2` 프로젝트를 포함합니다.
+두 솔루션 모두 `appcore`, `appdemo`, `appdemo2`, `appcai` 프로젝트를 포함합니다.
+`appcore`를 선택해 빌드하면 `libec2` 정적 라이브러리와 Windows 콘솔 앱을 만듭니다.
 
 ## 실행
 
@@ -162,17 +184,50 @@ cd extk-1.2/appdemo
 | 조작 | 동작 |
 |---|---|
 | 방향키, Tab, Enter | 포커스 이동, 버튼 실행 |
-| Esc | 종료 (대화상자가 열려 있으면 대화상자 닫기) |
-| `btns0-1` | 오른쪽 패널 표시 또는 숨기기 |
-| `btns1-1` | 모달 설정 대화상자 열기 |
-| `btns1-5` | 다시 그리는 영역 표시 켜기/끄기 |
+| Esc | 대화상자나 시험 결과를 닫습니다. 열린 위젯이 없으면 앱을 종료합니다. |
+| `Right Panel` | 오른쪽 패널 표시 또는 숨기기 |
+| `Run appcore` | 외부 appcore의 자체 시험 12개를 실행하고 항목별 결과와 합계 표시 |
+| `Connect 4` / `Disconnect` | 로컬 `appcore` 서버 한 개와 TCP 연결 네 개를 열거나 닫기 |
+| `Setup` → `TCP` | 채널당 목표 전송률과 패킷 본문 크기 선택 |
+| `Setup` → [Stress Test](extk-1.2/docs/refdoc/ko/app/appdemo.md#stress-test) | 동시 요청 수, 목표 FPS와 반투명 레이어 수 조절 |
+| `Draw Trace` | 다시 그리는 영역 표시 켜기/끄기 |
 | 터미널 입력 또는 `echo halt > /tmp/appdemo.fifo` | 실행 중 명령 (`halt`, `enum`, `dp <n>`) |
+
+`appcore`를 별도로 빌드한 뒤 하단의 `Right Panel`을 눌러주세요.
+오른쪽 첫 번째 버튼은 `Run appcore`이고 두 번째 버튼은
+[`Connect 4`](extk-1.2/docs/refdoc/ko/app/appdemo.md#connect-4)입니다.
+실행 파일이 다른 위치에 있으면
+[`APPDEMO_APPCORE`](extk-1.2/docs/refdoc/ko/app/appdemo.md#appcore-연동-방법)에 경로를 지정합니다.
+
+두 버튼은 각각 `appcore`를 인자 없이 실행하고 전용 파이프로
+[표준 입력 명령](extk-1.2/docs/refdoc/ko/app/appcore.md#controls)을 보냅니다.
+`Run appcore`는 `selftest`를, `Connect 4`는 `tcp listen 0`과 `set`을 보냅니다.
+설정을 확인하면 네 채널이 같은 서버 포트에 각각 연결합니다.
+`appcore`의 `WatchNet`은 `IoMux`에 연결 소켓을 최대 16개까지 등록합니다.
+[4채널 구조도](extk-1.2/docs/refdoc/ko/app/appdemo.md#4채널-연동-구조)에서 통신 경로를,
+[순서도](extk-1.2/docs/refdoc/ko/app/appcore.md#4채널-처리-순서)에서 설정 변경 과정을
+확인하면 됩니다.
+
+`Setup`에서 `F2` → `End`를 누르면 부하 시험을 켭니다.
+상단에 `appdemo`의 CPU 사용률, FPS, 수신량, 평균 왕복 시간과 오류 수가 표시됩니다.
+`F1`로 돌아가면 무제한 전송과 최대 64 KiB의 본문을 선택할 수 있습니다.
+`F2` → `Home`을 누르면 이전 TCP 설정으로 돌아갑니다.
 
 ### appcore
 
-Linux x86-64의 `extk-1.2/`에서 `make test-appcore`로 빌드와 자체 시험을 실행합니다.
-Windows의 MSYS2 셸에서는 `make CONF_SDK=MSYS64 test-appcore`를 실행합니다.
 `appcore`는 화면 장치나 렌더러 없이 독립적으로 실행합니다.
+
+Visual Studio에서는 `appcore`를 시작 프로젝트로 지정하고 x64로 실행합니다.
+인자 없이 실행하면 `appcore>`에서 명령을 입력할 수 있습니다.
+Windows PowerShell에서 `extk-1.2/`로 이동해 VS2026 Release 빌드를 시험하는 예입니다.
+VS2022에서는 경로의 `build-vs2026`을 `build-vs2022`로 바꾸면 됩니다.
+
+```powershell
+.\build-vs2026\appcore\x64\Release\appcore.exe --selftest
+```
+
+Windows의 MSYS2 셸에서는 `extk-1.2/`에서 `make CONF_SDK=MSYS64 test-appcore`를 실행합니다.
+Linux x86-64에서는 같은 디렉터리에서 다음 명령으로 빌드와 자체 시험, TCP 재접속 시험을 실행합니다.
 
 ```sh
 make test-appcore
@@ -181,6 +236,32 @@ out/dbg/appcore_linux_x64_a.bin --selftest tcp --count 1000 --reconnect 2
 
 Linux에서 TCP 서버와 appdemo를 연결하는 방법은
 [appcore 설명서](extk-1.2/docs/refdoc/ko/app/appcore.md)에서 확인하면 됩니다.
+
+### appcai
+
+[appcai](extk-1.2/appcai/README.md)는 최대 25개 영상을 격자에 표시하고 선택한 채널의 소리를
+재생합니다.
+현재 디렉터리에 `caminfo.ini`가 없으면 빈 5×5 격자로 시작합니다.
+
+Linux x86-64의 `extk-1.2/`에서 X11용으로 빌드하고 실행합니다.
+
+```sh
+make -j8 appcai
+out/dbg/appcai_x11_x64_a.bin
+```
+
+Windows의 MSYS2 MINGW64에서는 같은 경로에서 `make CONF_SDK=MSYS64 -j8 appcai`를 실행한 뒤
+`out/dbg/appcai_win32_x64_a.exe`를 실행합니다.
+Linux와 MSYS2의 GNU Make 빌드에서 재생하려면 FFmpeg 5.1 이상과 SDL2 2.0.16 이상이 필요합니다.
+
+Visual Studio 2022·2026 솔루션에서는 `appcai` 프로젝트를 x64로 빌드합니다.
+MSVC 빌드는 저장소 옆의 `external/`에서 Debug용 `ffmpeg-d`와 Release용 `ffmpeg`를 찾습니다.
+`ffmpeg`가 없으면 Release 빌드에 `ffmpeg-r`을 사용합니다.
+오디오 출력은 Windows의 WinMM을 사용합니다.
+VS2026 Debug 실행 파일은 `extk-1.2/build-vs2026/appcai/x64/Debug/appcai.exe`입니다.
+
+채널 설정과 화면 없이 PNG를 저장하는 방법은
+[appcai 설명서](extk-1.2/docs/refdoc/ko/app/appcai.md)에서 확인하면 됩니다.
 
 ### appdemo2
 
@@ -203,8 +284,8 @@ cd extk-1.2/appdemo2
 ../out/dbg/appdemo2_x11_x64_a.bin
 ```
 
-`extk-1.2/`에서 아래 명령을 실행하면 `pkg/bin_x11_x64/`에 appdemo2와 글꼴 두 개, About 이미지를
-설치한 뒤 그곳에서 앱을 실행합니다.
+`extk-1.2/`에서 아래 명령을 실행하면 appdemo2와 글꼴 두 개, About 이미지를
+`pkg/bin_x11_x64/`에 설치한 뒤 그 디렉터리에서 앱을 실행합니다.
 전체 패키지를 만들려면 `make install CONF_X11=y`를 사용합니다.
 
 ```sh
@@ -227,6 +308,12 @@ cd pkg/bin_x11_x64
 
 ## 문서
 
+[개발 노트](extk-1.2/docs/devnote/README.md)와 [설계 변경 기록](DESIGN.md)에서 설계 근거와
+측정 결과를 확인할 수 있습니다.
+[appcore 설계서](extk-1.2/appcore/SDD.md)와 [appdemo 설계서](extk-1.2/appdemo/SDD.md)는
+각 앱의 구조와 데이터 흐름을 설명합니다.
+문서 상단의 **English** 링크를 누르면 같은 문서의 영어판이 열립니다.
+
 [한영 레퍼런스](extk-1.2/docs/refdoc/README.md)에서
 [API 색인](extk-1.2/docs/refdoc/ko/api/README.md)과
 [앱 설명서](extk-1.2/docs/refdoc/ko/app/README.md)를 확인하면 됩니다.
@@ -244,8 +331,8 @@ appdemo2(18~28번), 한영 레퍼런스 목록(29~30번)입니다.
 
 | 문서 | 내용 |
 |---|---|
-| [libex2 API 레퍼런스](https://www.execunix.net/2026/12/libex2-api-extk-12.html) | 앱 골격, 위젯, 윈도우, 콜백, 메시지, 그리기 API |
-| [ExCallback 설계](https://www.execunix.net/2026/12/excallback-photon-qt-signalslot-extk-12.html) | Photon 콜백, Qt Signal/Slot과의 비교와 사용법 |
+| [libex2 API 레퍼런스](https://www.execunix.net/2026/12/libex2-api-extk-12.html) | 앱 구조, 위젯, 윈도우, 콜백, 메시지, 그리기 API |
+| [ExCallback 설계](https://www.execunix.net/2026/12/excallback-photon-qt-signalslot-extk-12.html) | ExCallback 사용법과 Photon 콜백, Qt 시그널·슬롯과의 차이 |
 | [ExWatch](https://www.execunix.net/2026/12/exwatch-windows-linux-extk-12.html) | Windows와 Linux의 GUI 이벤트 루프와 스레드 간 알림 |
 | [ExRender](https://www.execunix.net/2026/12/exrender-opaquetransparent-extk-12.html) | 영역 기반 컬링과 Opaque/Transparent 그리기 최적화 |
 | [ExWidget 계층 트리](https://www.execunix.net/2026/12/exwidget-stl-extk-12.html) | 침입형 원형 리스트와 STL 컨테이너 성능 비교 |

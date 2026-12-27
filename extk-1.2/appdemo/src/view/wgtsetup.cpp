@@ -8,97 +8,372 @@
 #include "message.h"
 #include "watch.h"
 #include "res.h"
+#include <algorithm>
+#include <cstdio>
+#include <iterator>
 
-static void
-fillRect(void* data, ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
-    ExCairo cr(canvas, damage);
-    ExCairo::Rect rc(wgtres->calcRect());
-    ExCairo::Color fc; // fill color
-    double alpha = (uint64)data / 100.f;
-    fc.set(.8f, .8f, .8f, alpha);
-    cr.fill_rect_rgba(rc, fc);
+namespace {
+using Color = ExCairo::Color;
+using Rect = ExCairo::Rect;
+
+enum Field { TargetRate, PacketSize, StressMode, InFlight, TargetFps, BlendLayers };
+constexpr unsigned rates[] = {1, 2, 5, 10, 20, 50, 100, 250, 500, 1000, 2000, 5000, 10000, 0};
+constexpr unsigned sizes[] = {1, 8, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536};
+constexpr unsigned modes[] = {0, 1};
+constexpr unsigned depths[] = {1, 2, 4, 8, 16, 32, 64};
+constexpr unsigned frames[] = {30, 60, 120};
+constexpr unsigned blends[] = {0, 1, 2, 4, 8, 16, 32};
+
+struct Preset {
+    const char* label;
+    const unsigned* values;
+    int last;
+    template<size_t N>
+    constexpr Preset(const char* text, const unsigned (&options)[N])
+        : label(text), values(options), last(static_cast<int>(N) - 1) {}
+};
+constexpr Preset presets[] = {
+    {"Target rate", rates}, {"Packet size", sizes}, {"Stress Test", modes},
+    {"In flight per channel", depths}, {"Target FPS", frames}, {"Blend layers", blends}
+};
+
+struct Action {
+    const char* name;
+    Field field;
+    int delta;
+};
+constexpr Action actions[] = {
+    {"RateDown", TargetRate, -1}, {"RateUp", TargetRate, 1},
+    {"SizeDown", PacketSize, -1}, {"SizeUp", PacketSize, 1},
+    {"StressToggle", StressMode, 0},
+    {"FlightDown", InFlight, -1}, {"FlightUp", InFlight, 1},
+    {"FpsDown", TargetFps, -1}, {"FpsUp", TargetFps, 1},
+    {"LayersDown", BlendLayers, -1}, {"LayersUp", BlendLayers, 1}
+};
+constexpr int tcpPitch = 74, stressPitch = 48;
+const Color white(.96, .99, 1.);
+const Color muted(.78, .87, .91);
+const Color accent(.39, .96, .81);
+const Color edge(.59, .83, .89, .34);
+
+void outline(ExCairo& cr, const Rect& r, const Color& color) {
+    cr.fill_rect_rgba(r.x, r.y, r.w, 1., color);
+    cr.fill_rect_rgba(r.x, r.y + r.h - 1, r.w, 1., color);
+    cr.fill_rect_rgba(r.x, r.y + 1, 1., r.h - 2, color);
+    cr.fill_rect_rgba(r.x + r.w - 1, r.y + 1, 1., r.h - 2, color);
 }
 
-static void
-drawName(void* data, ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
-    ExCairo cr(canvas, damage);
-    ExCairo::Rect rc(wgtres->calcRect());
-    ExCairo::Color fc; // fill color
-    fc.set(.5f, .5f, .5f, .8f);
-    cr.fill_rect_rgba(rc, fc);
-    const char* text = wgtres->getName();
-    cr.set_font(res.f.gothic.crf, 12.f);
-    cr.show_text(text, ExCairo::Color(1.f), rc);
+void stroke(ExCairo& cr, double x, double y, double x2, double y2, const Color& ink) {
+    cr_set_source_rgba(cr, ink.r, ink.g, ink.b, ink.a);
+    cr_set_line_width(cr, 2.);
+    cr_move_to(cr, x, y);
+    cr_line_to(cr, x2, y2);
+    cr_stroke(cr);
 }
 
-void WgtPage1::fini() {
-
+void keycap(ExCairo& cr, const Rect& box, const char* text, const Color& ink) {
+    cr.fill_rect_rgba(box, Color(.01, .06, .10, .55));
+    outline(cr, box, edge);
+    cr.set_font(res.f.gothic_B.crf, 12.);
+    cr.show_text(text, ink, box);
 }
 
-void WgtPage1::init(ExWidget* parent, ExRect& rc) {
+void drawFrame(ExCairo& cr, const Rect& box) {
+    const double x = box.x, y = box.y, w = box.w, h = box.h;
+    cr.fill_rect_rgba(box, Color(.018, .064, .11, .84));
+    auto* const gradient = cr.linear(x, y, x + w, y);
+    cr_pattern_add_color_stop_rgba(gradient, 0., .04, .40, .42, .84);
+    cr_pattern_add_color_stop_rgba(gradient, 1., .09, .20, .33, .68);
+    cr_set_source(cr, gradient);
+    cr_move_to(cr, x + 2, y + 2);
+    cr_line_to(cr, x + w - 2, y + 2);
+    cr_line_to(cr, x + w - 2, y + 46);
+    cr_line_to(cr, x + 2, y + 46);
+    cr_close_path(cr);
+    cr_fill_preserve(cr);
+    cr_new_path(cr);
+    cr_pattern_destroy(gradient);
+    cr.fill_rect_rgba(x + 2, y + 46, w - 4, 1., edge);
+    outline(cr, box, Color(.02, .07, .12, .98));
+    outline(cr, Rect(x + 1, y + 1, w - 2, h - 2), Color(.46, .89, .89, .79));
+    // Highlight the four corners without masking the moving background.
+    for (const int side : {0, 1}) {
+        const double left = x + 1 + side * (w - 20);
+        const double end = left + side * 16;
+        cr.fill_rect_rgba(left, y + 1, 18., 2., accent);
+        cr.fill_rect_rgba(left, y + h - 3, 18., 2., accent);
+        cr.fill_rect_rgba(end, y + 3, 2., 12., accent);
+        cr.fill_rect_rgba(end, y + h - 15, 2., 12., accent);
+    }
+}
+} // namespace
+
+bool WgtPage1::stressPage() const noexcept {
+    return selected >= StressMode;
+}
+
+bool WgtPage1::stress() const noexcept {
+    return steps[StressMode] != 0;
+}
+
+unsigned WgtPage1::rate() const noexcept {
+    return rates[steps[TargetRate]]; // 0 means unlimited.
+}
+
+unsigned WgtPage1::packetSize() const noexcept {
+    return sizes[steps[PacketSize]];
+}
+
+unsigned WgtPage1::inFlight() const noexcept {
+    return stress() ? depths[steps[InFlight]] : 1U;
+}
+
+unsigned WgtPage1::fps() const noexcept {
+    return stress() ? frames[steps[TargetFps]] : 30U;
+}
+
+unsigned WgtPage1::layers() const noexcept {
+    return stress() ? blends[steps[BlendLayers]] : 0U;
+}
+
+int WgtPage1::lastStep(int field) const noexcept {
+    // The first ten rate and size presets are the normal TCP range.
+    return field < StressMode && !stress() ? 9 : presets[field].last;
+}
+
+bool WgtPage1::init(ExWidget* parent, const ExRect& rc) {
+    static_assert(sizeof(buttons) / sizeof(buttons[0]) == std::size(actions));
+    static_assert(sizeof(steps) / sizeof(steps[0]) == std::size(presets));
     ExWidget::init(parent, "WgtPage1", &rc);
-    //setFlags(Ex_Visible, Ex_BitTrue); // default
-    drawFunc = ExDrawFunc(fillRect, (void*)30);
-    label1.init(this, "label1", &rc.set(10, 10, 100, 30));
-    label1.drawFunc = ExDrawFunc(drawName, (void*)30);
-    button1.init(this, "button1", &rc.set(10, 50, 100, 30));
-    button1.drawFunc = ExDrawFunc(drawName, (void*)30);
+    drawFunc = ExDrawFunc(this, &WgtPage1::onDraw);
+    ExCallbackBatch<std::size(actions)> batch;
+    for (size_t i = 0; i < std::size(actions); ++i) {
+        const auto& action = actions[i];
+        const bool compact = action.field >= StressMode;
+        const int top = compact ? (action.field - StressMode) * stressPitch + 2 : action.field * tcpPitch + 11;
+        const ExRect box(action.delta > 0 ? 366 : 222, top, action.delta ? 44 : 188, compact ? 40 : 44);
+        auto& button = buttons[i];
+        button.init(this, action.name, &box);
+        button.setFlags(Ex_Selectable | Ex_AutoHighlight);
+        if (compact) button.setFlags(Ex_Visible, Ex_BitFalse);
+        button.drawFunc = ExDrawFunc(this, &WgtPage1::onDraw);
+        if (!batch.add(button.tryAddListenerCopy(gWatchGui.cbpool,
+                ExCallback(this, &WgtPage1::onAdjust), Ex_CbActivate))) return false;
+    }
+    return batch.commit();
 }
 
-void WgtPage2::fini() {
-
+void WgtPage1::selectTab(bool showStress) {
+    selected = showStress ? StressMode : TargetRate;
+    for (size_t i = 0; i < std::size(actions); ++i)
+        buttons[i].setVisible((actions[i].field >= StressMode) == showStress);
+    if (auto* parent = getParent()) parent->damage();
 }
 
-void WgtPage2::init(ExWidget* parent, ExRect& rc) {
-    ExWidget::init(parent, "WgtPage2", &rc);
-    setFlags(Ex_Visible, Ex_BitFalse); // delay realize
-    drawFunc = ExDrawFunc(fillRect, (void*)50);
-    label1.init(this, "label1", &rc.set(10, 10, 100, 30));
-    label1.drawFunc = ExDrawFunc(drawName, (void*)50);
-    button1.init(this, "button1", &rc.set(10, 50, 100, 30));
-    button1.drawFunc = ExDrawFunc(drawName, (void*)50);
+void WgtPage1::adjust(int field, int delta) {
+    const int next = std::clamp(steps[field] + delta, 0, lastStep(field));
+    const bool changed = steps[field] != next;
+    if (selected == field && !changed) return;
+    selected = field;
+    steps[field] = next;
+    if (changed && field == StressMode) {
+        // Keep the normal TCP values intact while the extended ranges are in use.
+        if (stress()) {
+            savedRate = steps[TargetRate];
+            savedSize = steps[PacketSize];
+        } else {
+            steps[TargetRate] = savedRate;
+            steps[PacketSize] = savedSize;
+        }
+        if (auto* parent = getParent()) parent->damage();
+    } else {
+        damage();
+    }
+    if (changed && stressTimer && (field == StressMode || field == TargetFps || field == BlendLayers))
+        stressTimer->start(1);
 }
 
-void WgtPage3::fini() {
-
+uint32 WgtPage1::onAdjust(ExWidget* widget, ExCbInfo* cbinfo) {
+    if (cbinfo->type != Ex_CbButRepeat && cbinfo->type != Ex_CbActivate) return Ex_Continue;
+    for (size_t i = 0; i < std::size(actions); ++i) {
+        if (widget != &buttons[i] || !widget->isFlagVisible()) continue;
+        const auto& action = actions[i];
+        if (action.field == StressMode) {
+            if (cbinfo->type == Ex_CbActivate) adjust(StressMode, stress() ? -1 : 1);
+        } else if (cbinfo->type == Ex_CbButRepeat || cbinfo->subtype == 0) {
+            adjust(action.field, action.delta);
+        }
+        break;
+    }
+    return Ex_Continue;
 }
 
-void WgtPage3::init(ExWidget* parent, ExRect& rc) {
-    ExWidget::init(parent, "WgtPage3", &rc);
-    setFlags(Ex_Visible, Ex_BitFalse); // delay realize
-    drawFunc = ExDrawFunc(fillRect, (void*)50);
-    label1.init(this, "label1", &rc.set(10, 10, 100, 30));
-    label1.drawFunc = ExDrawFunc(drawName, (void*)50);
-    button1.init(this, "button1", &rc.set(10, 50, 100, 30));
-    button1.drawFunc = ExDrawFunc(drawName, (void*)50);
+void WgtPage1::onKey(unsigned key) {
+    const int first = stressPage() ? StressMode : TargetRate;
+    const int last = stressPage() ? BlendLayers : PacketSize;
+    switch (key) {
+    case VK_F1:    selectTab(false); break;
+    case VK_F2:    selectTab(true); break;
+    case VK_TAB:   adjust(selected == last ? first : selected + 1, 0); break;
+    case VK_UP:    adjust(std::max(first, selected - 1), 0); break;
+    case VK_DOWN:  adjust(std::min(last, selected + 1), 0); break;
+    case VK_LEFT:  adjust(selected, -1); break;
+    case VK_RIGHT: adjust(selected, 1); break;
+    case VK_HOME:  adjust(selected, -lastStep(selected)); break;
+    case VK_END:   adjust(selected, lastStep(selected)); break;
+    case VK_SPACE:
+    case VK_RETURN:
+        if (selected == StressMode) adjust(StressMode, stress() ? -1 : 1);
+        break;
+    }
+}
+
+void WgtPage1::onDraw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* damage) {
+    ExCairo cr(canvas, damage);
+    const Rect box(widget->calcRect());
+    if (widget != this) {
+        for (size_t i = 0; i < std::size(actions); ++i) {
+            if (widget != &buttons[i]) continue;
+            const auto& action = actions[i];
+            const bool hover = widget->getFlags(Ex_PtrEntered);
+            if (action.field == StressMode) {
+                cr.fill_rect_rgba(box, stress() ? Color(.03, .36, .33, .80) : Color(.13, .24, .32, .80));
+                outline(cr, box, hover || stress() ? accent : edge);
+                cr.set_font(res.f.gothic_B.crf, 15.);
+                cr.show_text(stress() ? "On" : "Off", white, Rect(box.x + 24, box.y, 88., box.h));
+                cr.fill_rect_rgba(box.x + 111, box.y + 10, 44., 20., Color(.02, .07, .12, .7));
+                cr.fill_rect_rgba(box.x + (stress() ? 134 : 114), box.y + 13, 18., 14.,
+                                  hover ? white : (stress() ? accent : muted));
+                return;
+            }
+            const bool plus = action.delta > 0;
+            const bool limit = steps[action.field] == (plus ? lastStep(action.field) : 0);
+            const bool pressed = !limit && widget->getFlags(Ex_ButPressed);
+            const Color ink = limit ? Color(.47, .56, .60) : pressed ? Color(.02, .12, .16) : white;
+            cr.fill_rect_rgba(box, pressed ? accent : hover && !limit
+                ? Color(.07, .43, .43, .93) : Color(.13, .26, .34, limit ? .36 : .83));
+            outline(cr, box, hover && !limit ? accent : edge);
+            cr.fill_rect_rgba(box.x + 13, box.y + box.h / 2 - 1, 18., 2., ink);
+            if (plus) cr.fill_rect_rgba(box.x + 21, box.y + box.h / 2 - 9, 2., 18., ink);
+            return;
+        }
+        return;
+    }
+
+    const double x = box.x;
+    const bool compact = stressPage();
+    const int first = compact ? StressMode : TargetRate;
+    const int last = compact ? BlendLayers : PacketSize;
+    const double height = compact ? 44. : 66.;
+    for (int i = first; i <= last; ++i) {
+        const double y = box.y + (i - first) * (compact ? stressPitch : tcpPitch);
+        const Rect row(x, y, box.w, height);
+        cr.fill_rect_rgba(row, i == selected ? Color(.05, .27, .31, .68) : Color(.04, .12, .18, .68));
+        outline(cr, row, i == selected ? Color(.37, .92, .81, .47) : Color(.58, .79, .92, .13));
+        if (i == selected) cr.fill_rect_rgba(x, y, 3., height, accent);
+        cr.set_font(res.f.gothic_B.crf, 16.);
+        cr.show_text(presets[i].label, white, Rect(x + 16, y + (compact ? 0 : 8), 200., compact ? height : 26),
+                     ExCairo::Left);
+        if (i == StressMode) continue;
+        if (!compact) {
+            cr.set_font(res.f.gothic.crf, 13.);
+            cr.show_text(i == PacketSize ? "payload bytes" : "packets/s per channel", muted,
+                         Rect(x + 16, y + 32, 200., 24.), ExCairo::Left);
+        }
+        const unsigned v = presets[i].values[steps[i]];
+        char value[16];
+        std::snprintf(value, sizeof(value), "%u", v);
+        const bool unlimited = i == TargetRate && v == 0;
+        cr.set_font(res.f.gothic_B.crf, unlimited ? 15. : 20.);
+        cr.show_text(unlimited ? "Unlimited" : value, i == selected ? accent : white,
+                     Rect(x + 266, y, 100., height));
+    }
+    if (compact) return;
+    const double y = box.y + 148;
+    cr.fill_rect_rgba(x, y, box.w, 40., Color(.035, .095, .15, .87));
+    cr.fill_rect_rgba(x, y, box.w, 1., edge);
+    keycap(cr, Rect(x + 12, y + 10, 38., 22.), "Tab", white);
+    keycap(cr, Rect(x + 309, y + 10, 38., 22.), "Esc", white);
+    for (int direction : {-1, 1}) {
+        const double mid = x + (direction < 0 ? 147 : 177);
+        outline(cr, Rect(mid - 13, y + 10, 26., 22.), edge);
+        cr.fill_rect_rgba(mid - 6, y + 20, 12., 2., white);
+        for (int sign : {-1, 1})
+            stroke(cr, mid + direction, y + 21 + sign * 5, mid + direction * 6, y + 21, white);
+    }
+    cr.set_font(res.f.gothic.crf, 13.);
+    cr.show_text("Select", muted, Rect(x + 58, y, 70., 42.), ExCairo::Left);
+    cr.show_text("Adjust", muted, Rect(x + 198, y, 84., 42.), ExCairo::Left);
+    cr.show_text("Close", muted, Rect(x + 355, y, 62., 42.), ExCairo::Left);
 }
 
 void WgtSetup::onDrawSetup(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
     ExCairo cr(canvas, damage);
-    ExCairo::Rect rc(wgtres->calcRect());
-    ExCairo::Color fc; // fill color
-    fc.set(0.f, 0.f, 0.f, .75f);
-    cr.fill_rect_rgba(rc, fc);
+    const Rect box(wgtres->calcRect());
+    if (wgtres == this) {
+        drawFrame(cr, box);
+        cr.fill_rect_rgba(box.x + 14, box.y + 52, box.w - 28, 36., Color(.02, .07, .12, .61));
+        cr.fill_rect_rgba(box.x + 14, box.y + 87, box.w - 28, 1., edge);
+        cr.set_font(res.f.gothic_B.crf, 13.);
+        const char* status = page1.stress() ? "Stress active" :
+            (page1.stressPage() ? "Edit presets" : "All 4 channels");
+        cr.show_text(status, page1.stress() ? accent : muted,
+                     Rect(box.x + 282, box.y + 52, 142., 36.), ExCairo::Right);
+    } else if (wgtres == &title) {
+        // Slider emblem and a two-row grip mark the draggable title.
+        for (int i = 0; i < 3; ++i) {
+            const double y = box.y + 16 + 7 * i;
+            cr.fill_rect_rgba(box.x + 4, y, 20., 2., accent);
+            cr.fill_rect_rgba(box.x + (i == 1 ? 16 : 7), y - 2, 5., 6., white);
+        }
+        cr.set_font(res.f.gothic_B.crf, 19.);
+        cr.show_text("Setup", white, Rect(box.x + 36, box.y, 122., box.h), ExCairo::Left);
+        for (int i = 0; i < 9; ++i) {
+            for (int j = 0; j < 2; ++j)
+                cr.fill_rect_rgba(box.x + 186 + i * 6, box.y + 20 + j * 6, 2., 2.,
+                                  Color(.75, .94, 1., .55));
+        }
+    } else if (wgtres == &close) {
+        const bool hover = close.getFlags(Ex_PtrEntered);
+        const bool pressed = close.getFlags(Ex_ButPressed);
+        const double x = box.x + box.w / 2, y = box.y + box.h / 2;
+        cr.fill_rect_rgba(box, pressed ? Color(.64, .17, .21) :
+                          hover ? Color(.84, .29, .32, .95) : Color(.03, .10, .16, .64));
+        outline(cr, box, hover ? Color(1., .72, .71) : Color(.68, .89, .94, .64));
+        stroke(cr, x - 7, y - 7, x + 7, y + 7, white);
+        stroke(cr, x - 7, y + 7, x + 7, y - 7, white);
+    } else {
+        const bool active = page1.stressPage() ? wgtres == &tab2 : wgtres == &tab1;
+        if (active) {
+            cr.fill_rect_rgba(box, Color(.06, .32, .34, .64));
+            cr.fill_rect_rgba(box.x, box.y + box.h - 2, box.w, 2., accent);
+        } else if (wgtres->getFlags(Ex_PtrEntered)) {
+            cr.fill_rect_rgba(box, Color(.18, .34, .39, .60));
+        }
+        const bool tcp = wgtres == &tab1;
+        keycap(cr, Rect(box.x + 7, box.y + 6, 29., 22.), tcp ? "F1" : "F2", active ? accent : muted);
+        cr.set_font(res.f.gothic_B.crf, 14.);
+        cr.show_text(tcp ? "TCP" : "Stress Test", active ? white : muted,
+                     Rect(box.x + 43, box.y, box.w - 44, box.h), ExCairo::Left);
+    }
+}
 
-    // tbd - border
+void WgtSetup::moveWithin(const ExWidget& parent, ExPoint pos) {
+    pos.x = std::clamp(pos.x, 8, std::max(8, parent.area.w - area.w - 8));
+    pos.y = std::clamp(pos.y, 8, std::max(8, parent.area.h - area.h - 8));
+    setPos(pos);
 }
 
 uint32 WgtSetup::onTitleMove(ExWidget* widget, ExCbInfo* cbinfo) {
     ExWindow* window = getWindow();
     if (widget == &title && window) {
-        static ExPoint but_pt(0);
-        ExPoint msg_pt(cbinfo->exmsg->pt);
+        const ExPoint point(cbinfo->exmsg->pt);
         if (cbinfo->type == Ex_CbButPress) {
-            but_pt = msg_pt; // memory press point
+            dragOffset = point - area.u.pt;
             toFront();
             window->setCapture(widget);
-        }
-        else if (cbinfo->type == Ex_CbPtrMove &&
-            widget->getFlags(Ex_ButPressed)) {
-            ExPoint pt(this->area.u.pt);
-            pt += (msg_pt - but_pt);
-            but_pt = msg_pt;
-            this->setPos(pt);
+        } else if (cbinfo->type == Ex_CbPtrMove && widget->getFlags(Ex_ButPressed)) {
+            moveWithin(*window, point - dragOffset);
         }
         return Ex_Continue;
     }
@@ -106,6 +381,10 @@ uint32 WgtSetup::onTitleMove(ExWidget* widget, ExCbInfo* cbinfo) {
 }
 
 uint32 WgtSetup::onActivate(ExWidget* widget, ExCbInfo* cbinfo) {
+    if (widget == &tab1 || widget == &tab2) {
+        if (cbinfo->type == Ex_CbActivate) page1.selectTab(widget == &tab2);
+        return Ex_Continue;
+    }
     if (widget == &close) {
         if (cbinfo == nullptr ||
             cbinfo->type == Ex_CbActivate) {
@@ -131,50 +410,34 @@ uint32 WgtSetup::onHandler(ExWidget* widget, ExCbInfo* cbinfo) {
 
 uint32 WgtSetup::onFilter(ExWidget* widget, ExCbInfo* cbinfo) {
     if (!modal) return Ex_Continue;
-    if (cbinfo->exmsg->message == WM_MOUSEMOVE) {
-        return Ex_Continue;
-    }
-    if (cbinfo->exmsg->message == WM_LBUTTONDOWN) {
-        return Ex_Continue;
-    }
     if (cbinfo->exmsg->message == WM_KEYDOWN) {
         switch (cbinfo->exmsg->wParam) {
-        case VK_UP:
-            break;
-        case VK_DOWN:
-            break;
-        case VK_LEFT:
-            break;
-        case VK_RIGHT:
-            break;
-        case VK_HOME:
-            break;
-        case VK_END:
-            break;
         case VK_SPACE:
         case VK_RETURN: {
-            (void)PostMessage(getWindow()->getHwnd(), WM_COMMAND, 12345, 0);
+            if (page1.stressPage()) page1.onKey(static_cast<unsigned>(cbinfo->exmsg->wParam));
+            else (void)PostMessage(getWindow()->getHwnd(), WM_COMMAND, 12345, 0);
             break;
         }
         case VK_ESCAPE: {
             (void)onActivate(&close, nullptr);
             break;
         }
-        case VK_TAB: {
+        default:
+            if (page1.isFlagVisible()) page1.onKey(static_cast<unsigned>(cbinfo->exmsg->wParam));
             break;
-        }
         }
         return Ex_Break;
     }
     return Ex_Continue;
 }
 
-uint32 WgtSetup::onLayout(ExWidget* /*widget*/, ExCbInfo* cbinfo) {
-    cbinfo->subtype = Ex_LayoutDone;
+uint32 WgtSetup::onLayout(ExWidget* widget, ExCbInfo* /*cbinfo*/) {
+    if (getParent() == widget) moveWithin(*widget, area.u.pt);
     return Ex_Continue;
 }
 
 void WgtSetup::fini() {
+    parentLayout.unbind();
     filter.unbind();
     handler.unbind();
     dprint("WgtSetup::%s\n", _func_);
@@ -194,7 +457,7 @@ void WgtSetup::showModal(ExWindow& window, int x, int y) {
 
     const auto alive = lifetime();
     modal = handle;
-    setPos(ExPoint(x, y));
+    moveWithin(window, ExPoint(x, y));
     window.attachTail(this);
     setVisible(true);
     exMsgList.filter(WM_MOUSEFIRST, WM_MOUSELAST, window.getHwnd());
@@ -215,38 +478,38 @@ bool WgtSetup::init(ExWindow& window) {
     (void)lifetime();
     // Register before entering the main loop. Adding a filter from the
     // keyboard activation callback would defer it until that callback returns.
-    ExCallbackBatch<5> batch;
+    ExCallbackBatch<7> batch;
     filter = window.tryAddFilterCopy(gWatchGui.cbpool, ExCallback(this, &WgtSetup::onFilter), 4U);
     if (!batch.add(filter)) return false;
     handler = window.tryAddHandlerCopy(gWatchGui.cbpool, ExCallback(this, &WgtSetup::onHandler));
     if (!batch.add(handler)) return false;
-    if (!batch.add(tryAddListenerCopy(gWatchGui.cbpool, ExCallback(this, &WgtSetup::onLayout),
-                                      Ex_CbLayout))) return false;
-    drawFunc = ExDrawFunc(fillRect, (void*)20);
+    parentLayout = window.tryAddListenerCopy(gWatchGui.cbpool, ExCallback(this, &WgtSetup::onLayout),
+                                             Ex_CbLayout);
+    if (!batch.add(parentLayout)) return false;
+    drawFunc = ExDrawFunc(this, &WgtSetup::onDrawSetup);
     setFlags(Ex_Selectable);
     select = ExBox(9999);
 
-    title.init(this, "Setup", &rc.set(2, 2, 386, 40));
-    title.drawFunc = ExDrawFunc(drawName, (void*)NULL);
+    title.init(this, "Setup", &rc.set(14, 0, 376, 46));
+    title.drawFunc = ExDrawFunc(this, &WgtSetup::onDrawSetup);
     title.setFlags(Ex_Selectable);
     if (!batch.add(title.tryAddListenerCopy(gWatchGui.cbpool,
             ExCallback(this, &WgtSetup::onTitleMove), Ex_CbActivate))) return false;
-    close.init(this, "close", &rc.set(400, 2, 46, 40));
-    close.drawFunc = ExDrawFunc(drawName, (void*)NULL);
-    close.setFlags(Ex_Selectable);
+    close.init(this, "close", &rc.set(398, 7, 38, 34));
+    close.drawFunc = ExDrawFunc(this, &WgtSetup::onDrawSetup);
+    close.setFlags(Ex_Selectable | Ex_AutoHighlight);
     if (!batch.add(close.tryAddListenerCopy(gWatchGui.cbpool,
             ExCallback(this, &WgtSetup::onActivate), Ex_CbActivate))) return false;
 
-    tab1.init(this, "tab1", &rc.set(10, 60, 80, 40));
-    tab1.drawFunc = ExDrawFunc(drawName, (void*)NULL);
-    tab2.init(this, "tab2", &rc.set(110, 60, 80, 40));
-    tab2.drawFunc = ExDrawFunc(drawName, (void*)NULL);
-    tab3.init(this, "tab3", &rc.set(210, 60, 80, 40));
-    tab3.drawFunc = ExDrawFunc(drawName, (void*)NULL);
+    tab1.init(this, "tab1", &rc.set(14, 52, 92, 36));
+    tab2.init(this, "tab2", &rc.set(112, 52, 146, 36));
+    for (auto* tab : {&tab1, &tab2}) {
+        tab->drawFunc = ExDrawFunc(this, &WgtSetup::onDrawSetup);
+        tab->setFlags(Ex_Selectable | Ex_AutoHighlight);
+        if (!batch.add(tab->tryAddListenerCopy(gWatchGui.cbpool,
+                ExCallback(this, &WgtSetup::onActivate), Ex_CbActivate))) return false;
+    }
 
-    rc.set(10, 100, 360, 180);
-    page1.init(this, rc);
-    page2.init(this, rc);
-    page3.init(this, rc);
+    if (!page1.init(this, rc.set(14, 98, 422, 188))) return false;
     return batch.commit();
 }

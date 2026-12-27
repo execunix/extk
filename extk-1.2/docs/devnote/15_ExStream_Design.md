@@ -1,14 +1,16 @@
 # exstream 통신 계층의 설계와 추가 과정
 
+[English](en/15_ExStream_Design.md)
+
 [개발 노트 목록](README.md) · [ExStream API](../refdoc/ko/api/ExStream.md) · [ExIoHandle API](../refdoc/ko/api/ExIoHandle.md) · [ExIoOverlap API](../refdoc/ko/api/ExIoOverlap.md) · [이어지는 글: ExGate 설계](16_ExGate_Design.md)
 
 2026-12-24 · `dev-test`의 `0767241`에 커밋하지 않은 작업 트리 기준 · Linux x86-64 호스트에서 시험했습니다.
 
 > **현재 API와의 차이** · 본문은 기능을 추가한 순서대로 당시의 구현과 제약을 설명합니다. 현재는 [prepareBuffers()](../refdoc/ko/api/ExStream.md#preparebuffers)로 입출력 원형 버퍼의 용량을 정하거나 호출자가 준비한 배열을 연결할 수 있습니다. 호출 형식과 오류 처리는 [ExStream API](../refdoc/ko/api/ExStream.md)에서 확인하면 됩니다.
 
-libex2에 통신 계층 `exstream`, `exsocket`, `exserial`, `exoverlap`을 추가한 과정을 기록합니다. 검토에서 시작해 Linux 구현, 이름 정리, 공통 인터페이스, 고정 원형 버퍼와 framer, Windows 구현, 유실 알림과 재진입 방어, 대기 타이머, Overlapped 엔진 분리까지 같은 날 차례로 진행했습니다. 이 과정에서 만든 단일 수신자 구조는 [ExGate 설계](16_ExGate_Design.md)로 이어집니다.
+libex2에 통신 계층 `exstream`, `exsocket`, `exserial`, `exoverlap`을 추가한 과정을 기록합니다. 먼저 Linux에서 구현한 뒤 이름과 공통 인터페이스를 정리하고 고정 원형 버퍼와 framer를 추가했습니다. 같은 날 Windows 구현을 마치고 유실 알림, 재진입 방어, 대기 타이머를 추가한 뒤 Overlapped 엔진을 분리했습니다. 이 과정에서 만든 단일 수신자 구조는 [ExGate 설계](16_ExGate_Design.md)로 이어집니다.
 
-**설계 결론** — 통신 계층은 기존 `ExWatch`와 수명 관리 기능(`ExLife`, `ExLink`)을 사용합니다. 입력은 처음 열 때 한 번 할당한 64 KiB 원형 버퍼에 OS가 직접 쓰고, 패킷 경계는 framer 콜백이 정합니다. 버린 데이터는 `Dropped`로 알리고, 대기 시간은 실제 전송이 있을 때 마감 시각만 기록하는 지연 방식으로 셉니다. Windows 코드는 `#ifdef WIN32`로 넣고, overlapped 상태 머신은 OS 호출과 분리해 Linux에서 가짜 포트로 시험합니다.
+**설계 결론** — 통신 계층은 기존 `ExWatch`와 수명 관리 기능(`ExLife`, `ExLink`)을 사용합니다. 스트림을 처음 열 때 64 KiB 원형 버퍼를 한 번 할당합니다. OS가 이 버퍼에 입력 데이터를 직접 쓰고 framer 콜백이 패킷 경계를 정합니다. 버린 데이터는 `Dropped`로 알리고, 대기 시간은 실제 전송이 있을 때 마감 시각만 기록하는 지연 방식으로 셉니다. Windows 코드는 `#ifdef WIN32`로 넣고, overlapped 상태 머신은 OS 호출과 분리해 Linux에서 가짜 포트로 시험합니다.
 
 ---
 ## 목차
@@ -158,4 +160,4 @@ Windows 코드가 `ExStream`에 섞여 있어 Linux에서는 시험할 방법이
 | 스트림 기능 | `shutdownWrite()`(반쪽 닫기), `pauseInput()`/`resumeInput()`, 복사 없는 읽기 span이 후보입니다. |
 | 데이터그램 송신 | `setPeer()`가 받는 쪽을 거르지 않고, 큐에 넣은 데이터그램의 목적지를 전송 시점에 정합니다. `setPeer()`가 UDP `connect()`를 호출하면 둘 다 해결됩니다. |
 | 상위 기능 | 요청·응답 대응, 자동 재연결, 비동기 이름 조회, 다른 스레드에서 쓰기가 후보입니다. |
-| Windows 실기 검증 | 당시 Windows 코드는 MinGW로 교차 컴파일만 확인했습니다. `WSAEventSelect`를 다시 등록해 레벨 트리거처럼 동작하는지 실제 Windows에서 확인해야 합니다. `ExIoFifo`의 명명된 파이프 동작과 워치당 핸들 수 제한도 확인 대상입니다. [현재 구현](../refdoc/ko/api/ExWatch.md#init)은 `MAXIMUM_WAIT_OBJECTS - 1`칸 중 한 칸을 깨우기에 씁니다. 스트림이 많아지면 IOCP 백엔드를 검토합니다. |
+| Windows 실기 검증 | 당시 Windows 코드는 MinGW로 교차 컴파일만 확인했습니다. `WSAEventSelect`를 다시 등록해 레벨 트리거처럼 동작하는지 실제 Windows에서 확인해야 합니다. `ExIoFifo`의 명명된 파이프 동작과 워치당 핸들 수 제한도 확인 대상입니다. [현재 구현](../refdoc/ko/api/ExWatch.md#init)은 코어에서 최대 64칸, 모달 루프를 허용한 워치에서 최대 63칸을 확보하고 각각 한 칸을 깨우기에 씁니다. 스트림이 많아지면 IOCP 백엔드를 검토합니다. |

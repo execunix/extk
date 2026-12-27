@@ -2,7 +2,7 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExSockAddr.md)
 
-IPv4, IPv6, 로컬(Unix 도메인) 소켓 주소를 담습니다.
+IPv4 주소, IPv6 주소 또는 로컬 소켓 주소(Unix 도메인) 하나를 저장합니다.
 
 [libex2/exsocket.h](../../../../libex2/exsocket.h) · [libex2/exsocket.cpp](../../../../libex2/exsocket.cpp)
 
@@ -15,7 +15,7 @@ IPv4, IPv6, 로컬(Unix 도메인) 소켓 주소를 담습니다.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static ExSockAddr parse(const char* host, uint16 port);
 ```
@@ -26,11 +26,11 @@ static ExSockAddr parse(const char* host, uint16 port);
 
 **Description**
 
-`"10.0.0.1"` 같은 IPv4 표기와 `"::1"` 같은 IPv6 표기를 받습니다. 호스트 이름은 조회하지 않으므로 `resolve()`를 사용합니다.
+`"10.0.0.1"` 같은 IPv4 주소와 `"::1"` 같은 IPv6 주소를 받습니다. 호스트 이름으로 주소를 찾으려면 `resolve()`를 사용합니다.
 
 **Returns**
 
-주소를 반환합니다. `host`가 null이거나 숫자 형식이 아니면 유효하지 않은 주소를 반환합니다.
+변환한 주소를 반환합니다. `host`가 `nullptr`이거나 숫자로 표기한 주소가 아니면 유효하지 않은 주소를 반환합니다.
 
 **Classification**
 
@@ -47,7 +47,7 @@ static ExSockAddr parse(const char* host, uint16 port);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static ExSockAddr resolve(const char* host, uint16 port);
 ```
@@ -79,7 +79,7 @@ static ExSockAddr resolve(const char* host, uint16 port);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static ExSockAddr local(const char* path);
 ```
@@ -111,7 +111,7 @@ IPv4 루프백 주소 `127.0.0.1`과 포트로 주소를 만듭니다.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static ExSockAddr loopback(uint16 port);
 ```
@@ -143,7 +143,7 @@ IPv4 와일드카드 주소 `0.0.0.0`과 포트로 주소를 만듭니다.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static ExSockAddr anyIPv4(uint16 port);
 ```
@@ -175,7 +175,7 @@ static ExSockAddr anyIPv4(uint16 port);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool isValid() const noexcept;
 ```
@@ -207,7 +207,7 @@ bool isValid() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 enum Family : int32 {
     Invalid,
@@ -225,7 +225,7 @@ Family getFamily() const noexcept;
 
 **Description**
 
-열거형을 사용해 OS 소켓 헤더가 `<ex.h>`에 노출되지 않게 합니다.
+열거형을 사용해 OS 소켓 헤더가 `<ex2.h>`에 노출되지 않게 합니다.
 
 **Returns**
 
@@ -246,7 +246,7 @@ Family getFamily() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 uint16 getPort() const noexcept;
 ```
@@ -278,7 +278,7 @@ uint16 getPort() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 std::string toString() const;
 ```
@@ -310,7 +310,7 @@ OS 호출에 넘길 원래의 소켓 주소에 접근합니다.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static constexpr uint32 Capacity = 128U;
 
@@ -345,7 +345,7 @@ void setSize(uint32 size) noexcept;
 소켓을 열지 않고 주소를 만들어 출력합니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 int main() {

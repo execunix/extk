@@ -2,7 +2,7 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExThread.md)
 
-계산이나 파일 읽기를 별도 스레드로 분리합니다.
+계산이나 파일 읽기 작업을 별도 스레드에서 실행합니다.
 
 [libex2/exthread.h](../../../../libex2/exthread.h) · [libex2/exthread.cpp](../../../../libex2/exthread.cpp)
 
@@ -15,7 +15,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 explicit ExThread(const char* name) noexcept;
 bool create(const Proc& proc, size_t stacksize = 1048576UL, bool joinable = true);
@@ -57,7 +57,7 @@ Linux, Windows. 실행 중인 객체를 다시 시작하지 말아주세요.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool join(uint wait = 4000U);
 ```
@@ -93,7 +93,7 @@ Linux, Windows. 대상과 다른 스레드에서 호출합니다.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static ExThread* self() noexcept;
 ```
@@ -123,7 +123,7 @@ Linux, Windows. 어느 스레드에서나 호출할 수 있습니다.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 enum class State : uint8 { Idle, Borrowed, Joinable, Detached };
 State getState() const noexcept;
@@ -154,7 +154,7 @@ Linux, Windows.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool ExInitProcess(ExWatch* self, const char* pathname = nullptr);
 ```
@@ -189,7 +189,7 @@ Linux, Windows.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void ExFiniProcess();
 ```
@@ -219,7 +219,7 @@ Linux, Windows.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void ExGetCurrentTime(ExTimeVal* result) noexcept;
 ```
@@ -253,7 +253,7 @@ Linux, Windows.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 uint64 ExThreadGetTime() noexcept;
 ```
@@ -283,7 +283,7 @@ Linux, Windows.
 작업 함수에서 현재 스레드가 인자로 받은 객체와 같은지 확인합니다. `join()` 후 `same=1`이 출력됩니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 struct Loader : ExThread {

@@ -1,0 +1,121 @@
+<svg xml:lang="en" xmlns="http://www.w3.org/2000/svg" width="920" height="738" viewBox="0 0 920 738" role="img" aria-labelledby="title desc" lang="en">
+  <title id="title">Reinserting a repeating timer with one distant deadline</title>
+  <desc id="desc">Timer B expires at 0 ms and is rescheduled for 30 ms. In the circular list, 30 ms is nearer the first deadline at 10 ms than the last at 1000 ms. Scan from the front to A at 30 ms. In the example red-black tree, go right from root 22 to A, right to 1000, then insert B on the left. Expiry order is 10, 14, 18, 22, 26, A, B, 1000.</desc>
+  <defs>
+    <style>
+      text {font:14.4px 'Noto Sans CJK KR','Malgun Gothic',sans-serif;fill:#17334C}
+      .title {font-size:21.6px;font-weight:700}
+      .heading {font-size:16.8px;font-weight:700}
+      .code {font:bold 14.4px 'Liberation Mono',Consolas,monospace}
+      .dim {fill:#476379}
+      .teal {fill:#076B5B}
+      .amber {fill:#8C4C12}
+      .white {fill:#FFF}
+      .list {stroke:#A6601E;stroke-width:1.8;fill:none;marker-end:url(#step)}
+      .branch {stroke:#A1B6C6;stroke-width:2;fill:none}
+      .route {stroke:#08816C;stroke-width:3;fill:none;marker-end:url(#next)}
+    </style>
+    <marker id="step" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#A6601E"/></marker>
+    <marker id="next" markerWidth="6" markerHeight="6" refX="5" refY="2.5" orient="auto"><path d="M0 0L5 2.5L0 5Z" fill="#08816C"/></marker>
+  </defs>
+  <rect width="920" height="738" rx="14" fill="#F5F8FB"/>
+  <text x="28" y="41" class="title">Reinserting a repeating timer with one distant deadline</text>
+  <text x="892" y="40" text-anchor="end" class="code dim">ExWatch::TimerSet</text>
+  <text x="28" y="70" class="dim">B expires at 0 ms and repeats every 30 ms. A is already scheduled for 30 ms.</text>
+
+  <rect x="28" y="94" width="864" height="177" rx="12" fill="#FFF" stroke="#B4CADA"/>
+  <text x="50" y="128" class="heading amber">Before · Intrusive circular list</text>
+  <text x="870" y="127" text-anchor="end" class="amber">Middle insertion search · worst case <tspan class="code amber">O(n)</tspan></text>
+  <g fill="#FFF1DB" stroke="#E9C591">
+    <rect x="50" y="153" width="78" height="42" rx="7"/>
+    <rect x="156" y="153" width="78" height="42" rx="7"/>
+    <rect x="262" y="153" width="78" height="42" rx="7"/>
+    <rect x="368" y="153" width="78" height="42" rx="7"/>
+    <rect x="474" y="153" width="78" height="42" rx="7"/>
+    <rect x="580" y="153" width="78" height="42" rx="7"/>
+  </g>
+  <rect x="686" y="153" width="78" height="42" rx="7" fill="#E2F6EF" stroke="#08816C" stroke-dasharray="5 3" stroke-width="1.6"/>
+  <rect x="792" y="153" width="78" height="42" rx="7" fill="#E8EFF5" stroke="#B4CADA"/>
+  <g text-anchor="middle">
+    <text x="89" y="179" class="code amber">10</text>
+    <text x="195" y="179" class="code amber">14</text>
+    <text x="301" y="179" class="code amber">18</text>
+    <text x="407" y="179" class="code amber">22</text>
+    <text x="513" y="179" class="code amber">26</text>
+    <text x="619" y="179" class="code amber">A · 30</text>
+    <text x="725" y="179" class="code teal">B · 30</text>
+    <text x="831" y="179" class="code">1000</text>
+  </g>
+  <g class="list">
+    <path d="M128 174H153"/>
+    <path d="M234 174H259"/>
+    <path d="M340 174H365"/>
+    <path d="M446 174H471"/>
+    <path d="M552 174H577"/>
+  </g>
+  <path d="M658 174H686M764 174H792" fill="none" stroke="#08816C" stroke-width="2" stroke-dasharray="5 3"/>
+  <path d="M831 195V204Q831 214 821 214H99Q89 214 89 204V195" fill="none" stroke="#B4CADA" stroke-width="1.5"/>
+  <text x="50" y="248">30 ms is closer to 10 than to 1000. Scan from the first timer to A, then insert B between A and the last timer.</text>
+
+  <rect x="28" y="291" width="864" height="354" rx="12" fill="#FFF" stroke="#B4CADA"/>
+  <text x="50" y="325" class="heading teal">After · Intrusive red-black tree</text>
+  <text x="870" y="324" text-anchor="end" class="teal">Insert and remove · worst case <tspan class="code teal">O(log n)</tspan></text>
+  <path d="M488 352V620" stroke="#D4E2EB"/>
+
+  <g class="branch">
+    <path d="M250 379L144 450L91 521"/>
+    <path d="M144 450L197 521"/>
+    <path d="M356 450L303 521"/>
+  </g>
+  <g class="route">
+    <path d="M275 396L328 431"/>
+    <path d="M369 467L394 500"/>
+    <path d="M396 538L371 571"/>
+  </g>
+  <g fill="#203346">
+    <rect x="213" y="361" width="74" height="36" rx="18"/>
+    <rect x="107" y="432" width="74" height="36" rx="18"/>
+    <rect x="319" y="432" width="74" height="36" rx="18"/>
+    <rect x="54" y="503" width="74" height="36" rx="18"/>
+    <rect x="160" y="503" width="74" height="36" rx="18"/>
+    <rect x="266" y="503" width="74" height="36" rx="18"/>
+    <rect x="372" y="503" width="74" height="36" rx="18"/>
+  </g>
+  <rect x="319" y="574" width="74" height="36" rx="18" fill="#B52D42"/>
+  <g text-anchor="middle">
+    <text x="250" y="384" class="code white">22</text>
+    <text x="144" y="455" class="code white">14</text>
+    <text x="356" y="455" class="code white">A · 30</text>
+    <text x="91" y="526" class="code white">10</text>
+    <text x="197" y="526" class="code white">18</text>
+    <text x="303" y="526" class="code white">26</text>
+    <text x="409" y="526" class="code white">1000</text>
+    <text x="356" y="597" class="code white">B · 30</text>
+    <text x="181" y="384" class="code dim">root</text>
+    <text x="91" y="564" class="code dim">head</text>
+    <text x="444" y="564" class="code dim">tail</text>
+  </g>
+  <text x="53" y="597" class="dim">Node values are deadlines in ms.</text>
+
+  <text x="512" y="371" class="heading">For a middle insertion, start at the root.</text>
+  <g fill="#E2F6EF">
+    <circle cx="525" cy="407" r="13"/>
+    <circle cx="525" cy="445" r="13"/>
+    <circle cx="525" cy="483" r="13"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="525" y="412" class="code teal">1</text>
+    <text x="525" y="450" class="code teal">2</text>
+    <text x="525" y="488" class="code teal">3</text>
+  </g>
+  <text x="550" y="412">30 exceeds 22, so go right.</text>
+  <text x="550" y="450">A has the same deadline. Go right again.</text>
+  <text x="550" y="488">30 is below 1000. Insert B on the left.</text>
+  <path d="M512 514H870" stroke="#D4E2EB"/>
+  <text x="512" y="545" class="heading teal">Equal deadlines follow scheduling order.</text>
+  <text x="512" y="575">A runs before B. Tree rotations preserve</text>
+  <text x="512" y="598">this first-in, first-out order.</text>
+
+  <text x="28" y="676" class="dim"><tspan class="code">head</tspan> and <tspan class="code">tail</tspan> cache the minimum and maximum. Each timer holds three tree pointers, link state, and color.</text>
+  <text x="28" y="704" class="dim">Compare times less than 2⁶³ µs apart. For <tspan class="code">uint64</tspan> values <tspan class="code">a</tspan> and <tspan class="code">b</tspan>, <tspan class="code">a</tspan> comes first if the high bit of <tspan class="code">a - b</tspan> is set.</text>
+</svg>

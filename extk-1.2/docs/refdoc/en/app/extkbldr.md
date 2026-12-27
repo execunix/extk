@@ -2,7 +2,7 @@
 
 [App index](README.md) · [API index](../api/README.md) · [Examples](#examples) · [Implementation walkthrough](#implementation-walkthrough) · [한국어](../../ko/app/extkbldr.md)
 
-Design XML screens and dialogs, search folders, and edit UTF-8 source files. Validate documents, render PNG images, and generate C++ code.
+Design screens and dialogs in XML, search folders for UTF-8 source files, and edit them. Validate the documents, save screens as PNG images, or generate C++ code.
 
 ## Implementation walkthrough
 
@@ -95,20 +95,20 @@ Press `Ctrl+T` to enter test mode and select `Camera 03` in the list view. The s
 | `Surface previewSurface` | The `placeholder` caption remains visible until the first frame is displayed. Obtain a handle with [EtXmlSurface](../../../../libextk/etxmlsurface.h) `producer()` on the GUI thread. The worker fills an image with `publish()` and the GUI displays the latest frame with `present()`. See the [frame handoff example](../api/EtSurface.md#examples). |
 | `Dialog sampleDialog` | The `title` and child widgets initially appear inline. Calling `open()` on [EtXmlDialog](../../../../libextk/etxmldialog.h) starts a modal session. Call `accept()` in the `applyClicked` handler for `btnApply` to pass 1 to the `onChange` handler `dialogFinished`. Calling `reject()` passes 0. |
 
-The [camera selection example (Korean)](../../../../extkbldr/README.md#카메라-선택-예제) connects these three widgets in C++.
+The [camera selection example](../../../../extkbldr/README.en.md#camera-selection-example) connects these three widgets in C++.
 In a `<Project>`, `<Dialog file="…">` defines a module that references a separate screen file.
 The [settings project](../../../../extkbldr/ui/settings-project/settings-demo.xml) links the startup module `main` to the `settings` dialog module.
 The `onClick` event of `btnSettings` opens the dialog, and the `onClick` event of `btnClose` closes it. Both screens share one window. While open, the dialog handles keyboard and pointer input.
 
 ## Controls
 
-Use **View** (보기) to adjust the base font size for the designer controls and Linux file picker (10–16px) or the text and line numbers in the source tab (9–32px).
+Use **View** (보기) to adjust the base font size for the designer controls and Linux file picker (10–16 px) or the text and line numbers in the source tab (9–32 px).
 The two settings are independent and last until the editor exits. They leave the widgets on the canvas unchanged.
 
 | Input | Action |
 | --- | --- |
-| `Ctrl++`, `Ctrl+-` | Increase or decrease the current font size by 1px. You can also use `Ctrl+=` to increase it. The numeric keypad supports both `+` and `-`. |
-| `Ctrl+0` | Reset the current font size to 13px. |
+| `Ctrl++`, `Ctrl+-` | Increase or decrease the font size by 1 px. Pressing `Ctrl+=` also increases the size. The editor accepts `+` and `-` on the numeric keypad. |
+| `Ctrl+0` | Reset the current font size to 13 px. |
 | `Ctrl+O` | Open the file picker. If you changed the path in the designer, open that file directly. On Linux, press `Ctrl+L` to enter a path and `Enter` to follow it. Use `Alt+↑` to go to the parent folder or `Esc` to close the dialog. |
 | `Ctrl+U` in the Linux file picker | Clear the current path or filename field. When saving a new text file, clear the default `untitled.txt` before typing a new name. |
 | `Ctrl+F` | Open folder search. Enter a string and press `Enter` or click **Search** (검색). |
@@ -182,7 +182,7 @@ When the text editor loses focus, the [focus handler](../../../../extkbldr/src/t
 
 The source editor uses [NanumGothicCoding](../../../../appdemo/res/font/NanumGothicCoding.ttf) for ASCII when available and falls back to the toolkit default font. Try searching for precomposed `한` in a file containing decomposed `한`. Search compares text after [NFC normalization](../api/EtTextLayout.md#etnormalizenfc) and navigates to the matching grapheme in the original text. Filenames and contents retain their original encoding. Compatibility letters such as `ㅎㅏㄴ` remain separate.
 
-- The [text editor](../../../../extkbldr/src/texteditor.h) opens UTF-8 files up to 2 MiB. It accepts tabs and line endings and rejects other control characters. It preserves the UTF-8 BOM and existing line endings. If the file changes on disk, the editor prompts you to save under another name.
+- The [text editor](../../../../extkbldr/src/texteditor.h) opens UTF-8 files up to 2 MiB. It accepts only tabs and line endings as control characters and preserves the original BOM and line endings. If the file changes on disk before you save, the editor prompts you to save under a different name.
 - Save the design, then choose **File → Edit XML source** (파일 → XML 소스 편집). Saving the source validates the document and refreshes the design. Save pending edits to the same file before switching tabs.
 - [Folder search](../../../../extkbldr/src/workfiles.cpp) reads files on disk, ignores ASCII case, and lists the first match on each line. Lines and columns start at 1. A tab or a grapheme cluster counts as one column.
 - Search skips symbolic links and subfolders named `.git`, `.svn`, `.hg`, `build`, `out`, or `node_modules`. Each search examines up to 4,096 entries, reads up to 8 MiB in total, and displays up to 500 matching lines. To narrow the search, select a subfolder and try again.
@@ -300,4 +300,4 @@ Only Linux X11 builds support `build-run` for generated projects. The `out/dbg/e
 
 ## See also
 
-[Editor guide (Korean)](../../../../extkbldr/README.md) · [Command handling](../../../../extkbldr/src/main.cpp) · [Project build](../../../../extkbldr/src/projectbuild.cpp) · [PNG export API example (Korean)](../../../../libextk/README.md#디스플레이-없이-png-저장) · [ExFocusScope](../api/ExFocusScope.md) · [EtDialog](../api/EtDialog.md) · [Development notes (Korean)](../../../../libextk/workmemo.md)
+[Editor guide](../../../../extkbldr/README.en.md) · [Command handling](../../../../extkbldr/src/main.cpp) · [Project build](../../../../extkbldr/src/projectbuild.cpp) · [PNG export API example](../../../../libextk/README.en.md#saving-a-png-without-a-display) · [ExFocusScope](../api/ExFocusScope.md) · [EtDialog](../api/EtDialog.md) · [Development notes](../../../../libextk/workmemo.en.md)

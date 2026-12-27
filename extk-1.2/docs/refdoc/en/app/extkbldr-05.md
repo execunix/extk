@@ -4,7 +4,7 @@
 
 ## Overview
 
-In the [settings example](../../../../extkbldr/ui/settings-project/settings-demo.xml), click **설정 열기** (Open settings) at the top right. The background dims and focus moves into the centered dialog. Clear **알림 받기** (Notifications), click **일반 콜백 예제** (Callback example) in the background, press **닫기** (Close), then open the dialog again.
+In the [settings example](../../../../extkbldr/ui/settings-project/settings-demo.xml), click **설정 열기** (Open settings) at the top right. The background dims and focus moves to the centered settings dialog. Clear **알림 받기** (Notifications) and click **일반 콜백 예제** (Callback example) in the background. Press **닫기** (Close), then reopen the settings dialog.
 
 **Key points**
 
@@ -52,7 +52,7 @@ Open the project in the editor and press `Ctrl+T`. [buildProjectTest()](../../..
 
 ## Wrapping up
 
-XML links specify how to open and close the settings dialog. Each time the dialog opens, the module creates a new view. To keep earlier selections, the app must save and restore them.
+XML links open and close the settings dialog. Each time the dialog opens, the module creates a new view. To retain previous selections, the app must save and restore them.
 
 The next article covers generating, building, and running code from a project. Thank you for reading.
 

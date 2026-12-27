@@ -6,7 +6,7 @@ Read and write a nonblocking byte stream with bounded input and output buffers, 
 
 [libex2/exstream.h](../../../../libex2/exstream.h) · [libex2/exstream.cpp](../../../../libex2/exstream.cpp)
 
-For a console app, link `libec2` and include `<excore.h>` before other EXTK headers. The examples using `ExMainLoop()` below use `<ex.h>` and `libex2`.
+For a console app, link `libec2` and include `<ec2.h>` before other EXTK headers. The examples using `ExMainLoop()` below use `<ex2.h>` and `libex2`.
 
 [`prepareBuffers`](#preparebuffers) · [`adopt`](#adopt) · [`open`](#open) · [`write`](#write) · [`linkFramer`](#linkframer) · [`read`](#read) · [`readAll`](#readall) · [`skip`](#skip) · [`peek`](#peek) · [`available`](#available) · [`pending`](#pending) · [`flushAndClose`](#flushandclose) · [`close`](#close) · [`getState`](#getstate) · [`isPacket`](#ispacket) · [`setBufferLimits`](#setbufferlimits) · [Derived streams](#derived-streams)
 
@@ -19,7 +19,7 @@ Prepare the I/O rings and datagram queue in advance. The stream can allocate sto
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static constexpr size_t InputCapacity = 64U * 1024U;
 static constexpr size_t DefaultOutputCapacity = 64U * 1024U;
@@ -72,7 +72,7 @@ size_t recordCapacity() const noexcept;
 
 - `inputBytes`, `outputBytes` — Sizes of the two rings in bytes. Input is limited to 64 KiB. Zero disables that direction.
 - `recordCount` — Maximum number of queued datagrams. Datagram output needs at least one slot. Byte streams ignore this argument.
-- `buffers` — Writable arrays supplied by the owner, with their sizes. Align each array for its element type and keep the arrays disjoint. Use `nullptr` and `0` for an unused array.
+- `buffers` — Writable arrays supplied by the owner, with their sizes. Align each array for its element type and keep the arrays disjoint. For an unused array, set the pointer to `nullptr` and the size to `0`.
 - `lengths`, `scratch` — Datagram output needs `recordCount` length entries and a scratch buffer. To send a datagram split at the end of the ring in one operation, `scratchBytes` must be at least `min(outputBytes, InputCapacity)`.
 - `destinations` — [ExDatagram](ExDatagram.md#open) saves a destination per queued datagram, so `destinationCount` must be at least `recordCount`. Both count elements.
 - `async` — On Windows, supply a separate `Async` object for each file, pipe, or serial handle using external buffers. Sockets do not need one.
@@ -118,7 +118,7 @@ Take ownership of an open descriptor.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 enum : uint32 {
     ReadOnly  = 0x1U,
@@ -166,7 +166,7 @@ Open a device node or FIFO.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool open(ExWatch* watch, const char* path, uint32 mode = ReadWrite);
 ```
@@ -204,7 +204,7 @@ Write data, queuing what the OS does not accept at once.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool write(const void* data, size_t size);
 bool write(const std::string& data);
@@ -243,7 +243,7 @@ Link the callback that finds where packets end.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 struct ExIoPacket {
     size_t available;
@@ -305,7 +305,7 @@ Copy buffered input.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 size_t read(void* buffer, size_t size);
 ```
@@ -337,7 +337,7 @@ Take all readable input.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 std::string readAll();
 ```
@@ -369,7 +369,7 @@ Discard readable input.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 size_t skip(size_t size);
 ```
@@ -401,7 +401,7 @@ Copy readable input without taking it.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 size_t peek(void* buffer, size_t size, size_t offset = 0) const;
 ```
@@ -433,7 +433,7 @@ Return the number of bytes `read()` can return now.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 size_t available() const noexcept;
 ```
@@ -465,7 +465,7 @@ Return the number of queued output bytes.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 size_t pending() const noexcept;
 size_t pendingRecords() const noexcept;
@@ -501,7 +501,7 @@ Close after the queued output has been written.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void flushAndClose();
 ```
@@ -516,7 +516,7 @@ Stops reading, enters `Closing`, and rejects further writes. If the peer has shu
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
@@ -533,7 +533,7 @@ Drop the queued output and close at once.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void close() noexcept override;
 ```
@@ -548,7 +548,7 @@ Releases the descriptor as [ExIoHandle::close](ExIoHandle.md#close) does and ret
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
@@ -565,7 +565,7 @@ Return the state of the stream.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 enum State : uint8 {
     Idle,
@@ -609,7 +609,7 @@ Check whether the stream carries datagrams.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool isPacket() const noexcept;
 ```
@@ -641,7 +641,7 @@ Set the logical input and output limits.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void setBufferLimits(size_t inputLimit, size_t outputLimit);
 ```
@@ -660,7 +660,7 @@ The output limit bounds the number of bytes [write()](#write) can queue. After t
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
@@ -677,7 +677,7 @@ A derived class can replace the OS calls and the I/O procedure of the stream.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 protected:
     explicit ExStream(bool packets) noexcept;
@@ -730,7 +730,7 @@ I/O. Called on the thread of the stream's watch.
 Send 1 MiB through a socket pair with a 256 KiB output limit. `write()` refuses data when the queue is full, and `Drained` resumes the transfer. `flushAndClose()` reports `Closed` to the sender after the last byte, and the receiver sees `Closed` at end of file.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <algorithm>
 #include <cstdio>
 #include <string>
@@ -805,7 +805,7 @@ The program prints `received 1048576 bytes`. The socket pair uses `ExSocket` so 
 This standalone `libec2` example supplies 4 KiB of input and 8 KiB of output storage. On Windows it also supplies `Async` for a file or pipe. The program returns `0` on success.
 
 ```cpp
-#include <excore.h>
+#include <ec2.h>
 
 int main() {
     ExStream::Storage<4096, 8192> storage;

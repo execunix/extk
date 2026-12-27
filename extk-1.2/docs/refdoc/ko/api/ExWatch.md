@@ -2,11 +2,11 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExWatch.md)
 
-Linux와 Windows 모두 워치 하나가 한 스레드에서 타이머와 입출력 이벤트를 차례로 처리합니다. 다른 스레드가 [게시한 작업](#post)도 같은 워치가 실행합니다.
+Linux와 Windows에서 각 워치는 한 스레드에서 타이머와 입출력 이벤트를 차례로 처리합니다. 다른 스레드가 [게시한 작업](#post)도 같은 워치가 실행합니다.
 
 [libex2/exwatch.h](../../../../libex2/exwatch.h) · [libex2/exwatch.cpp](../../../../libex2/exwatch.cpp) · [libex2/exwatch_w32.cpp](../../../../libex2/exwatch_w32.cpp) · [libex2/extypes.h](../../../../libex2/extypes.h)
 
-콘솔 앱은 `libec2`를 링크하고 다른 EXTK 헤더보다 `<excore.h>`를 먼저 포함합니다. 아래 선언은 UX 라이브러리 `libex2`의 `<ex.h>`를 사용합니다. [모달 루프 API](#beginmodal)는 `libex2`에서만 제공합니다.
+콘솔 앱은 `libec2`를 링크하고 다른 EXTK 헤더보다 `<ec2.h>`를 먼저 포함합니다. 아래 선언은 UX 라이브러리 `libex2`의 `<ex2.h>`를 사용합니다. [모달 루프 API](#beginmodal)는 `libex2`에서만 제공합니다.
 
 [`init`](#init) · [`fini`](#fini) · [`ioAdd`](#ioadd) · [`ioMod`](#iomod) · [`ioDel`](#iodel) · [`post`](#post) · [`postBatch`](#post) · [`beginModal`](#beginmodal) · [`runModal`](#beginmodal) · [`endModal`](#beginmodal) · [`cancelModal`](#beginmodal) · [`modalDepth`](#beginmodal) · [`modalLimit`](#beginmodal) · [`modalPeak`](#beginmodal) · [`ExWatchGroup`](#exwatchgroup) · [`enter`](#enter) · [`leave`](#leave) · [`isOwner`](#isowner) · [`wakeup`](#wakeup) · [`setHalt`](#sethalt) · [`getTick`](#gettick)
 
@@ -17,7 +17,7 @@ Linux와 Windows 모두 워치 하나가 한 스레드에서 타이머와 입출
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static constexpr size_t DefaultModalLimit = 8U;
 explicit ExWatch(const char* name, size_t modalLimit = DefaultModalLimit) noexcept;
@@ -33,7 +33,7 @@ void flushCallbackWarnings() noexcept;
 
 - `modalLimit` — GUI 빌드에서 메인 루프를 포함한 모달 등록의 최대 깊이입니다. 기본값은 8이며 0이면 등록을 거부합니다. GUI가 없는 빌드에서는 이 인자를 무시합니다.
 - `name` — 디버그 로그에 쓰는 이름입니다. 포인터를 보관하므로 문자열 리터럴처럼 오래 유지되는 값을 넘겨주세요.
-- `max_iomux` — 내부 감시 항목을 포함한 입출력 감시 항목의 최대 개수입니다. Linux 기본 epoll 구성에서는 타이머와 깨우기에 각각 한 칸씩 쓰므로 최소 두 칸이 필요합니다. 예를 들어 16을 지정하면 앱에서 14개를 등록할 수 있습니다. Windows에서는 최대 `MAXIMUM_WAIT_OBJECTS - 1`칸 중 한 칸을 깨우기에 씁니다. 두 운영체제 모두 등록을 해제한 칸은 다시 사용합니다.
+- `max_iomux` — 내부 감시 항목을 포함한 입출력 감시 항목의 최대 개수입니다. Linux 기본 epoll 구성에서는 타이머와 깨우기에 각각 한 칸씩 쓰므로 최소 두 칸이 필요합니다. 예를 들어 16을 지정하면 앱에서 14개를 등록할 수 있습니다. Windows에서 `libec2`와 `modalLimit`이 0인 `libex2` 워치는 최대 `MAXIMUM_WAIT_OBJECTS`칸(64칸)을 사용합니다. 모달 루프를 허용한 `libex2` 워치는 메시지 큐에 한 칸을 남기므로 최대 63칸입니다. 두 경우 모두 등록 공간 중 한 칸을 깨우기에 씁니다. 두 운영체제 모두 등록을 해제한 칸은 다시 사용합니다.
 - `stacksize` — 스레드 스택 크기(바이트)입니다. `0`은 이미 등록된 현재 스레드를 사용합니다.
 
 **Library**
@@ -52,7 +52,7 @@ GUI 프로그램은 `ExApp::init()`으로 최초 스레드를 등록하고 Main 
 
 GUI 없이 Main Watch를 실행할 때는 `ExInitProcess()`로 현재 스레드를 등록한 뒤 `init(16UL, 0UL)`, `enter()`, `process()`를 차례로 호출합니다. 정지 요청으로 `process()`가 반환하면 `leave()`, `fini()`, `ExFiniProcess()` 순으로 정리합니다. 전체 예제는 [core_runtime.cpp](../../../../appdemo/tests/core_runtime.cpp)에서 확인하면 됩니다.
 
-별도 워치에 기본 인자를 사용하면 새 스레드가 잠금을 잡고 `hookStartup`, `hookProcess`, `hookCleanup`을 차례로 실행합니다. 기본 `hookProcess`는 `ExWatch::process`입니다. `hookProcess`가 반환하면 새 게시와 워치 그룹의 배정을 중단합니다. 보조 워치는 `hookCleanup`에서 [ioDel()](#iodel)로 등록을 해제할 수 있습니다. 장치 열기와 정리 등 필요한 훅은 `init()` 전에 지정해주세요. 같은 객체를 다시 초기화하려면 먼저 `fini()`로 정리해주세요.
+별도 워치에 기본 인자를 사용하면 새 스레드가 잠금을 잡고 `hookStartup`, `hookProcess`, `hookCleanup`을 차례로 실행합니다. `hookProcess`의 기본값은 `ExWatch::process`입니다. `hookProcess`가 반환하면 새 게시와 워치 그룹의 배정을 중단합니다. 보조 워치는 `hookCleanup`에서 [ioDel()](#iodel)로 등록을 해제할 수 있습니다. 장치 열기와 정리 등 필요한 훅은 `init()` 전에 지정해주세요. 같은 객체를 다시 초기화하려면 먼저 `fini()`로 정리해주세요.
 
 **Returns**
 
@@ -73,7 +73,7 @@ Linux, Windows. 워치를 구성하는 스레드에서 호출합니다.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool fini();
 ```
@@ -107,7 +107,7 @@ Linux, Windows. 워치를 구성하는 스레드에서 호출합니다.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool ioAdd(ExCallback& callback, ExIoFd mux_fd, uint32 events = EPOLLIN | EPOLLERR);
 ```
@@ -149,7 +149,7 @@ Linux, Windows. 등록 변경은 워치 잠금을 획득하므로 다른 스레�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool ioMod(ExCallback& callback, ExIoFd mux_fd, uint32 events = EPOLLIN | EPOLLERR);
 ```
@@ -189,7 +189,7 @@ Linux, Windows. 등록 변경은 워치 잠금을 획득하므로 다른 스레�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool ioDel(const ExIoFd mux_fd);
 ```
@@ -225,7 +225,7 @@ Linux, Windows. 등록 변경은 워치 잠금을 획득하므로 다른 스레�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static constexpr size_t PostCapacity = 64U;
 bool post(ExCallback& callback, const void* payload = nullptr);
@@ -277,7 +277,7 @@ Linux, Windows. 초기화한 워치에 여러 스레드에서 게시할 수 있�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 enum class ExModalEnd : uint8 {
     Pending, Answered, Cancelled, Halted, Invalid, DepthLimit
@@ -332,7 +332,7 @@ Linux, Windows의 GUI 빌드에서만 지원합니다. 등록·실행·깊이 �
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 struct Worker { ExWatch* watch; uint64 load = 0U; };
 ExWatchGroup(Worker* workers, size_t count) noexcept;
@@ -356,7 +356,7 @@ bool release(ExWatch* watch, uint32 cost) noexcept;
 
 **Returns**
 
-`acquire()`는 선택한 워치의 포인터를 반환합니다. 정지한 워치와 비용을 더하면 합계가 `UINT64_MAX`를 넘는 워치는 건너뜁니다. `cost`가 0이거나 선택할 워치가 없으면 `nullptr`를 반환합니다. `release()`는 지정한 워치의 합계에서 양수인 `cost`를 뺄 수 있으면 차감한 뒤 `true`를 반환합니다. 그 밖에는 합계를 유지하고 `false`를 반환합니다.
+`acquire()`는 선택한 워치의 포인터를 반환합니다. 정지한 워치와 비용을 더하면 합계가 `UINT64_MAX`를 넘는 워치는 건너뜁니다. `cost`가 0이거나 선택할 워치가 없으면 `nullptr`을 반환합니다. `release()`는 지정한 워치의 합계에서 양수인 `cost`를 뺄 수 있으면 차감한 뒤 `true`를 반환합니다. 그 밖에는 합계를 유지하고 `false`를 반환합니다.
 
 **Classification**
 
@@ -373,7 +373,7 @@ Linux, Windows. 한 스레드에서 관리합니다.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool enter() const;
 ```
@@ -409,7 +409,7 @@ Linux, Windows. 어느 스레드에서나 호출할 수 있습니다.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool leave() const;
 ```
@@ -441,7 +441,7 @@ Linux, Windows. 잠금 소유 스레드에서 호출합니다.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool isOwner() const noexcept;
 ```
@@ -473,7 +473,7 @@ Linux, Windows. 어느 스레드에서나 호출할 수 있습니다.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool wakeup() const;
 ```
@@ -505,7 +505,7 @@ Linux, Windows. 어느 스레드에서나 호출할 수 있습니다.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 uint32 setHalt(uint32 r = Ex_Halt);
 uint32 getHalt() const;
@@ -542,7 +542,7 @@ Linux, Windows. 초기화된 워치의 종료 플래그를 여러 스레드에�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 uint64 getTick() const;
 uint32 getTickMs() const;
@@ -578,7 +578,7 @@ Linux, Windows. 저장된 시각은 그 워치의 루프에서 읽어주세요.
 `exWatchDisp`를 잠근 GUI 스레드에서 호출합니다. 타이머는 등록한 워치와 핸들로 응답합니다. `timer.fini()`로 바인딩을 해제한 뒤 지역 객체의 수명이 끝납니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 struct TimedReply {
     ExWatch& watch;
@@ -608,7 +608,7 @@ bool waitForTimer(ExWatch& watch) {
 `Reply`를 송신 스레드보다 먼저 준비합니다. Main Watch가 두 항목을 처리하거나 종료할 때까지 `Reply`와 배열을 유지합니다. `total`은 Main Watch에서만 변경합니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 struct Reply {
     unsigned total = 0;
@@ -629,7 +629,7 @@ struct Reply {
 보조 워치가 시작할 때 미리 신호를 보낸 이벤트를 등록합니다. 콜백이 누적값을 읽고 `Ex_Halt`를 반환합니다. 스레드 종료를 기다린 뒤 `count=3`을 확인해주세요.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 struct DeviceWatch : ExWatch {
@@ -675,7 +675,7 @@ int main() {
 Linux에서 다음 코드는 비차단 디스크립터를 감시합니다. `writePending()`으로 쓰기 알림을 켜고, 보낼 데이터를 처리하면 다시 끕니다. `detach()`는 감시를 해제한 뒤 디스크립터를 닫습니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <unistd.h>
 #include <cerrno>
 
@@ -720,7 +720,7 @@ struct SerialPort {
 다음 두 함수는 각각 위젯 수명이 보장된 작업 스레드와 GUI 스레드에서 호출합니다. 첫 함수는 화면 갱신을 요청하고 두 번째 함수는 그리기에 걸린 시간을 마이크로초 단위로 측정합니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void requestRedraw(ExWidget& gauge, int32 value) {
     if (!exWatchDisp->enter()) return;

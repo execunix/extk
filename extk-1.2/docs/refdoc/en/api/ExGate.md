@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExGate.md)
 
-Pass a sender's calls to its single listener with one callback bound to the receiver's lifetime.
+When the sender calls `invoke()`, the gate delivers the event to the connected listener. The gate holds one callback bound to the receiver’s lifetime.
 
 [libex2/exlink.h](../../../../libex2/exlink.h) · [libex2/exlink.cpp](../../../../libex2/exlink.cpp)
 
@@ -15,7 +15,7 @@ Create an empty gate.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExGate() noexcept;
 ~ExGate() noexcept;
@@ -33,7 +33,7 @@ A gate is the single-listener counterpart of a listener list. The sender owns it
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
@@ -50,7 +50,7 @@ Link the callback, replacing the previous one.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 template <typename A, typename B, typename C>
 ExLink link(A* receiver, uint32 (A::*method)(B*, C*));
@@ -80,7 +80,7 @@ The gate stores only the call information for free and member functions. For [in
 
 **Returns**
 
-An `ExLink` for the new link. Returns an empty handle if `receiver`, `method`, or `callback` is null or the token has already expired; the previous link remains in that case.
+Returns an `ExLink` for the new connection. If `receiver`, `method`, or `callback` is null or the token has expired, the gate keeps the previous connection and returns an empty handle.
 
 **Classification**
 
@@ -97,7 +97,7 @@ Check whether the gate holds a callback.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool linked() const noexcept;
 ```
@@ -129,7 +129,7 @@ Drop the callback.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void unlink() noexcept;
 ```
@@ -144,7 +144,7 @@ Handles returned by `link()` report `false` from `linked()` afterwards. Calling 
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
@@ -161,7 +161,7 @@ Stop calls without dropping the link.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool block() noexcept;
 void unblock() noexcept;
@@ -174,7 +174,7 @@ bool blocked() const noexcept;
 
 **Description**
 
-While the gate is blocked, `invoke()` calls nothing and returns `true`; calls that arrive meanwhile are not kept. The link stays, so `linked()` still reports `true`, and the receiver's lifetime still ends it. The block belongs to the gate, not to the link: it outlasts `unlink()` and a new `link()`. The callback may block its own gate. Blocking is a flag, not a count. To nest, keep what `block()` returns and call `unblock()` only if the gate was not blocked before.
+While the gate is blocked, `invoke()` returns `true` without running the callback. The gate discards calls that arrive during this time. Blocking preserves the connection, so `linked()` continues to return `true`. The connection ends when the receiver’s lifetime expires. The gate stores the blocked state, which persists across `unlink()` and a subsequent `link()`. A callback can block its own gate. The gate records only whether it is blocked. For nested calls, save the return value of `block()` and call `unblock()` only if the gate was previously unblocked.
 
 **Returns**
 
@@ -195,7 +195,7 @@ Call the callback.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool invoke(const void* source, const void* argument);
 ```
@@ -232,7 +232,7 @@ Check the types of a gate's callbacks, and link lambdas.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 template <typename S, typename C>
 class ExGateOf : public ExGate {
@@ -260,7 +260,7 @@ public:
 
 **Description**
 
-A member function that does not take `S*` (or a base of `S`) and `C*` (with or without `const`) fails to compile. A function object is bound to `life`: use the lifetime of what it captures, so that the gate never calls it after that is gone. It may return an `Ex_` code such as `Ex_Remove`, or nothing, which counts as `Ex_Continue`. A function object that returns `bool` fails to compile, because `true` would mean `Ex_Remove`: report a result in a field of the argument, such as [`EtHostKey::consumed`](EtHost.md#input-gates). A null function pointer is not linked, and the current callback stays. A running lambda that links another one stays alive until it returns. Linking a lambda allocates its storage on the heap once; the gate destroys the lambda when it is unlinked. Blocking, `linked()`, and `unlink()` work as in [ExGate](#exgate). The [input gates of EtHost](EtHost.md#input-gates) use this class.
+A member function that does not take `S*` (or a base of `S`) and `C*` (with or without `const`) fails to compile. The gate binds a function object to `life`. Pass the captured object’s lifetime as `life` to prevent calls after that object is gone. It may return an `Ex_` code such as `Ex_Remove`, or nothing, which counts as `Ex_Continue`. A function object that returns `bool` fails to compile, because `true` would mean `Ex_Remove`: report a result in a field of the argument, such as [`EtHostKey::consumed`](EtHost.md#input-gates). A null function pointer is not linked, and the current callback stays. A running lambda that links another one stays alive until it returns. Linking a lambda allocates its storage on the heap once. The gate destroys the lambda when it is unlinked. Blocking, `linked()`, and `unlink()` work as in [ExGate](#exgate). The [input gates of EtHost](EtHost.md#input-gates) use this class.
 
 **Returns**
 
@@ -279,7 +279,7 @@ Lifetime management. Use in the owner's event loop.
 A sensor reports changes to one gauge. The gauge unlinks itself with `Ex_Remove`, and destroying the gauge after it links again leaves the gate empty.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 // A sender with one listener.

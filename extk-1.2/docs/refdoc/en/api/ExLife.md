@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExLife.md)
 
-Issue lifetime tokens owned by the receiver and invalidate them together.
+Issue tokens that track the receiver’s lifetime. Calling `invalidate()` expires all tokens issued so far.
 
 [libex2/exlink.h](../../../../libex2/exlink.h) · [libex2/exlink.cpp](../../../../libex2/exlink.cpp)
 
@@ -10,12 +10,12 @@ Issue lifetime tokens owned by the receiver and invalidate them together.
 
 ## ExLife
 
-Create an owner that binds callbacks and timers to the lifetime of an ordinary object.
+Create a token owner to bind callbacks or timers to the lifetime of an ordinary object.
 
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExLife() noexcept = default;
 ```
@@ -30,7 +30,7 @@ Store this object as a member of the receiver. It creates its lifetime state on 
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
@@ -47,7 +47,7 @@ Issue a token that observes the current lifetime.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExWeakLife weak() const;
 ```
@@ -79,7 +79,7 @@ Expire all outstanding tokens.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void invalidate() noexcept;
 ```
@@ -90,11 +90,11 @@ void invalidate() noexcept;
 
 **Description**
 
-Call in the owner's event loop. This unlinks listeners registered against the lifetime and cancels pending and repeating timers bound to it. Callbacks already running continue to completion. Queued messages are skipped when their tokens are checked. Repeating the call before issuing a new token has no further effect.
+Call in the owner’s event loop. The call disconnects listeners and cancels scheduled and repeating timers bound to this lifetime. Callbacks already running continue to completion. The queue skips pending messages when it checks their tokens. Calling again before issuing a new token has no further effect.
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
@@ -111,7 +111,7 @@ Lifetime management. Use in the owner's event loop.
 Observe layout changes on two widgets with one lifetime token. `watchPair()` starts a fresh session and removes the first registration if the second one fails.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 struct LayoutObserver {
     ExLife session;

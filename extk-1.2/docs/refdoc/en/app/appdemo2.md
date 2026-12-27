@@ -2,7 +2,7 @@
 
 [App index](README.md) · [API index](../api/README.md) · [Examples](#examples) · [Implementation walkthrough](#implementation-walkthrough) · [한국어](../../ko/app/appdemo2.md)
 
-`appdemo2` is a UX example that combines `libex2` with shared widgets from `libextk`. Interact with widgets and dialogs, record and replay input, or send a command to save the screen as a PNG image.
+`appdemo2` is a UX example that combines `libex2` with shared widgets from `libextk`. Record and replay input as you interact with widgets and dialogs. You can also send a command to save the screen as a PNG.
 
 ## Implementation walkthrough
 
@@ -38,7 +38,7 @@ Use sample data because the recording includes typed text such as names.
 ## Description
 
 Use the menu on the left to switch between the widgets, animation, and information pages. In **Demos → List demo**,
-scroll the list and select an item. The status bar shows the result when you confirm the selection.
+scroll the list view, select an item, and press the confirmation button. The result appears in the status bar.
 
 ![List demo with row 36 (Developer options) highlighted and the scrollbar at the bottom](img/appdemo2-list.png)
 
@@ -47,12 +47,12 @@ Press `F4` to open the list and `End` to move to the last row. The `36 / 36` ind
 Under **Settings**, select a theme and display language, then press **Save** to save and apply the changes immediately.
 The defaults are Night and English.
 
-Use **Edit users** to manage up to 100 profiles. In the name editor, **Save** updates only the selected row.
-To write the changes to disk, press **Save** in the user list as well. In the list, press **Cancel** or
+Use **Edit users** to manage up to 100 profiles. In the user editor, **Save** updates only the row you edited.
+To write the changes to disk, press **Save** in the user list view as well. In that view, press **Cancel** or
 `Esc` to discard changes made since you opened it. If another instance has already updated the profiles
 and a save conflict occurs, reopen the list to see the latest data.
 
-The [user list](../../../../appdemo2/src/view/wgtuserlistpopup.cpp) keeps a working copy in `draft`. [EtListView](../api/EtListView.md#setmodel) reads names from a model. When the list closes, it detaches the model with `setModel(nullptr)` before clearing the draft. Try saving and canceling in the [modal dialog tutorial (Korean)](../../../extk.api/intro/appdemo2-08.md).
+The [user list view](../../../../appdemo2/src/view/wgtuserlistpopup.cpp) keeps a working copy in `draft`. [EtListView](../api/EtListView.md#setmodel) reads the names being edited from the model. When the list view closes, it detaches the model with `setModel(nullptr)` before clearing the draft. Try saving and canceling in the [modal dialog tutorial](../../../extk.api/intro/en/appdemo2-08.md).
 
 Press `F2` to watch the robot, then pause it or change the speed. The [animation page](../../../../appdemo2/src/view/wgtpages.cpp) uses `ExTimer` to calculate the phase on the main thread from elapsed time in 50 ms ticks. A worker draws the robot into an [EtSurface](../api/EtSurface.md) using a copy of the next pose and colors. The GUI thread presents only frames that match the current phase. If no frame is ready, as at startup or after a resize, or if the GUI skips a tick, the stage draws the current pose directly.
 
@@ -63,14 +63,14 @@ In the name editor, select the [built-in Dubeolsik keyboard](../api/EtHangulInpu
 | Input | Action |
 | --- | --- |
 | `F1`, `F2`, `F3` | Open the widgets, animation, or information page, respectively. |
-| `F4` | Open the list dialog. Use `↑`, `↓`, `Page Up`, `Page Down`, `Home`, and `End` to move the selection. |
-| `Tab`, `Shift+Tab` | Move focus to the next or previous widget. In the list dialog, move between the confirm and cancel buttons. |
+| `F4` | Open the list view dialog. Use `↑`, `↓`, `Page Up`, `Page Down`, `Home`, and `End` to move the selection. |
+| `Tab`, `Shift+Tab` | Move focus to the next or previous widget. In the list view dialog, move between the confirm and cancel buttons. |
 | `Enter`, `Space` | Activate the focused button. |
 | `F6` | Cycle through English, Dubeolsik, and Cheonjiin input modes in the name editor. |
 | `Esc` | Cancel the open dialog or clear the temporary input filter on the widgets page. On a normal screen, exit without confirmation. |
 
 Send one command per line to standard input or a FIFO on Linux. Windows accepts redirected standard input and a local named pipe. Interactive console input is disabled on Windows. The main thread reads the commands, and the GUI thread runs one line at a time.
-When a dialog is open, you can interact only with widgets in the frontmost dialog.
+When a dialog is open, only widgets in the frontmost dialog accept input.
 
 | Command | Action |
 | --- | --- |
@@ -85,7 +85,7 @@ When a dialog is open, you can interact only with widgets in the frontmost dialo
 | `capture FILE` | Apply pending drawing operations and save the window canvas to a new PNG file. If the path contains spaces, type it unchanged after the command. |
 | `quit`, `halt` | Request a normal exit. When supplying input from a file or pipe, put either command on the last line to exit automatically. |
 
-In a debug build, `dp fps 0` makes the [output handler](../../../../appdemo2/src/lcdout.cpp) log the position and size of each `clip` rectangle. One frame can produce several lines. Windows invalidates the rectangles and paints them in `WM_PAINT`. Compare the regions in the tutorials on [partial updates (Korean)](../../../extk.api/intro/appdemo2-06.md) and [performance checks (Korean)](../../../extk.api/intro/appdemo2-11.md).
+In a debug build, `dp fps 0` makes the [output handler](../../../../appdemo2/src/lcdout.cpp) log the position and size of each `clip` rectangle. One frame can produce several lines. Windows invalidates the rectangles and paints them in `WM_PAINT`. Compare the regions in the tutorials on [partial updates](../../../extk.api/intro/en/appdemo2-06.md) and [performance checks](../../../extk.api/intro/en/appdemo2-11.md).
 
 ## Environment
 
@@ -109,7 +109,7 @@ In a debug build, `dp fps 0` makes the [output handler](../../../../appdemo2/src
 2. Check `appdemo/res` there and in each parent directory, up to three levels above on Linux or five on Windows.
 3. If the search fails, start from the executable directory. Linux checks `res` and `../../appdemo/res` in that order. Windows repeats steps 1 and 2 and checks Unicode paths using the wide-character API.
 
-See the [resource and timer tutorial (Korean)](../../../extk.api/intro/appdemo2-07.md) for examples of how the launch directory affects font and image selection.
+See the [resource and timer tutorial](../../../extk.api/intro/en/appdemo2-07.md) for examples of how the launch directory affects font and image selection.
 
 ## Exit status
 
@@ -177,7 +177,7 @@ printf 'key f4\nkey end\nkey enter\nquit\n' |
 
 ### Build and run on Windows
 
-Both Windows builds accept `--record FILE` and `--replay FILE`. See the [automation tutorial (Korean)](../../../extk.api/intro/appdemo2-09.md) for named-pipe and standard-input examples.
+Both Windows builds accept `--record FILE` and `--replay FILE`. See the [automation tutorial](../../../extk.api/intro/en/appdemo2-09.md) for named-pipe and standard-input examples.
 
 #### Visual Studio 2022 and 2026
 
@@ -206,6 +206,6 @@ GUI demo and input automation tool. Select X11 or fb0 in the Linux [Makefile](..
 
 [appdemo](appdemo.md) · [apptetris](apptetris.md) · [extkbldr](extkbldr.md)
 
-[Options and commands](../../../../appdemo2/src/appdemo2.cpp) · [Input recording and playback](../../../../appdemo2/src/inputrecording.cpp) · [Screen capture](../../../../appdemo2/src/lcdout.cpp) · [Developer guide (Korean)](../../../../appdemo2/README.md) · [Tutorials (Korean)](../../../extk.api/intro/appdemo2-02.md)
+[Options and commands](../../../../appdemo2/src/appdemo2.cpp) · [Input recording and playback](../../../../appdemo2/src/inputrecording.cpp) · [Screen capture](../../../../appdemo2/src/lcdout.cpp) · [Developer guide](../../../../appdemo2/README.en.md) · [Tutorials](../../../extk.api/intro/en/appdemo2-02.md)
 
 [EtSurface](../api/EtSurface.md) · [ExFocusScope](../api/ExFocusScope.md) · [EtDialog](../api/EtDialog.md) · [EtListView](../api/EtListView.md) · [ExScreenTransform](../api/ExScreenTransform.md)

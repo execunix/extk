@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/EtButton.md)
 
-A basic button with a text label and an enabled state.
+Change a button’s text and enable or disable the button.
 
 [libextk/etbutton.h](../../../../libextk/etbutton.h) · [libextk/etbutton.cpp](../../../../libextk/etbutton.cpp)
 
@@ -19,7 +19,7 @@ Initialize a text button and register its default drawing function.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 uint32 init(ExWidget* parent, const char* name, const char* text, int32 id = 0);
 ```
@@ -45,7 +45,7 @@ The result of `ExWidget::init()`, currently `0`.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -58,7 +58,7 @@ Get the button label.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 const char* getText() const noexcept;
 ```
@@ -77,7 +77,7 @@ A read-only, null-terminated string, or an empty string if the button has no lab
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -90,7 +90,7 @@ Change the button label.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void setText(const char* text);
 ```
@@ -109,11 +109,11 @@ Replaces the internal string and requests a redraw with `damage()` only if the t
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -126,7 +126,7 @@ Enable or disable the button.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void setEnabled(bool enable);
 ```
@@ -145,11 +145,11 @@ Calls `damage()` after setting the state. This function leaves `Ex_Blocked` unch
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -162,7 +162,7 @@ Determine whether the button is enabled from its own flags.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 bool isEnabled() const noexcept;
 ```
@@ -181,7 +181,7 @@ Checks only `Ex_Ghost` and `Ex_Blocked` on the button. To check ancestor state, 
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -194,7 +194,7 @@ Register the activation listener that manages this button’s group membership.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 template <typename A>
 ExLink linkGroup(const ExWeakLife& life, A* receiver,
@@ -223,7 +223,7 @@ An `ExLink` handle for the registered listener on success. Returns an empty hand
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -236,7 +236,7 @@ Widgets and display. Call from the GUI thread.
 Call `setup()` once after initializing the parent. Each confirmation changes only the label and enabled state, so the listener stays registered.
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 // Store this button as a member of its parent and allow a single confirmation.
 struct ConfirmButton : EtButton {
@@ -266,7 +266,7 @@ The label stays `Confirm` while the button is pressed. Completing the click chan
 For a custom group, let the receiver manage the lifetime token. Call `observer.attach(button)` twice on a button with no group. Only the first handle is linked. Activating the button records its ID in `lastId`. Calling `observer.life.invalidate()` unlinks every group listener registered with that lifetime.
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 struct ButtonObserver {
     ExLife life;

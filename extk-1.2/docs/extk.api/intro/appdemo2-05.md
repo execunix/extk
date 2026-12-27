@@ -1,5 +1,7 @@
 # [appdemo2-05] 위젯 이벤트와 포커스
 
+[English](en/appdemo2-05.md)
+
 [전체 목록](README.md) · 게시글 22 · [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=12)
 
 ## 개요
@@ -35,7 +37,7 @@ for (WgtButton* button : { &btn_dec, &btn_inc, &btn_reset, &btn_toggle, &hit_tar
 호출된 함수 안에서는 `widget`이 **어느 버튼인지**, `cbinfo->type`이 **어떤 단계인지** 알려 줍니다.
 같은 이름인 `Ex_CbActivate`가 `type`에 들어오면 그때가 최종 활성화입니다.
 
-![버튼 안에서 누르고 유지한 뒤 놓는 시간축. 누름 후 기본 250ms에 첫 반복이 시작되고 100ms 간격으로 반복되며 놓기 뒤 조건에 따라 활성화됩니다.](img/appdemo2-05-01-button.svg)
+![버튼을 길게 누른 뒤 놓을 때까지의 시간축. 기본 설정에서는 누른 뒤 250ms가 지나면 첫 반복이 시작됩니다. 이후 100ms마다 반복되고, 버튼을 놓을 때 조건에 따라 활성화됩니다.](img/appdemo2-05-01-button.svg)
 
 그림처럼 480ms 동안 누르면 기본 주기에서 250ms, 350ms, 450ms에 세 번 반복됩니다.
 같은 버튼 위에서 놓으면 놓기와 최종 활성화가 이어집니다.
@@ -155,7 +157,7 @@ drag_moved = false;
 예를 들어 evdev 입력에서 `SYN_DROPPED`를 받으면 [WatchGui::cancel_touch()](../../../appdemo2/src/watch.cpp)가 터치 상태를 초기화합니다.
 이미 누름을 전달한 경우에만 [CancelPtrEvent()](../../../appdemo2/src/message.cpp)를 호출해 좌표 `(-1, -1)`과 [`PTR_CANCELLED`](../../../appdemo2/src/message.h)(`Ex_PtrCancelled`)가 든 놓기 메시지를 보냅니다.
 각 드래그 처리기는 취소 좌표로 이동하는 일을 건너뛰고 캡처를 정리합니다.
-X11에서 포커스를 옮기는 동작만으로는 이 취소 경로를 시험할 수 없습니다. [appdemo2의 입력 처리기](../../../appdemo2/src/watch.cpp)는 [libex2의 X11 예제](../../../libex2/exapp.cpp)와 달리 `FocusOut`을 `WM_KILLFOCUS`로, `UnmapNotify`를 `WM_SHOWWINDOW`로 변환하지 않습니다.
+X11에서 포커스 이동만으로 이 취소 경로를 시험할 수는 없습니다. [appdemo2의 입력 처리기](../../../appdemo2/src/watch.cpp)는 [libex2의 X11 예제](../../../libex2/exapp.cpp)와 달리 `FocusOut`을 `WM_KILLFOCUS`로, `UnmapNotify`를 `WM_SHOWWINDOW`로 변환하지 않습니다.
 [ExWindow::setCapture()](../../../libex2/exwindow.h)는 libex2 윈도우 내부의 대상 포인터를 지정합니다.
 운영체제가 윈도우 바깥의 입력도 이 윈도우에 전달한다는 보장은 없습니다.
 
@@ -223,7 +225,7 @@ EOF
 printf '%s\n' "$lab"
 ```
 
-1. `hit-once.png`에서 터치 영역의 횟수가 1이고 카운터가 40인지 확인해주세요. 윈도우 크기가 다르다면 `enum`으로 `PageWidgets`와 `hit_target`의 위치를 확인해 좌표를 다시 계산해주세요.
+1. `hit-once.png`에서 터치 영역의 횟수가 1이고 카운터가 40인지 확인해주세요. 윈도우 크기가 예제와 다르면 `enum`으로 `PageWidgets`와 `hit_target`의 위치를 확인한 뒤 터치 좌표를 다시 계산해주세요.
 2. `hit-twice.png`에서는 터치 횟수가 2이고 카운터가 41입니다. 이름으로 버튼을 활성화할 때는 중앙 좌표를 채워 최종 활성화만 전달합니다. 이 명령으로는 점선 여백의 좌표 판정을 시험할 수 없습니다.
 3. `key enter`를 빼고 새 실습 디렉터리에서 다시 실행해주세요. `widget focus`만으로는 카운터가 변하지 않습니다.
 
@@ -239,7 +241,7 @@ printf '%s\n' "$lab"
 ## 마치며
 
 포인터와 키보드, 위젯 명령이 모두 같은 활성화 리스너를 호출하므로 카운터를 바꾸는 코드는 한 곳에만 작성하면 됩니다.
-넓은 입력 영역 덕분에 터치 화면에서도 작은 버튼을 누르기 쉽고, 캡처 덕분에 드래그 중 포인터가 위젯 밖으로 나가도 이동이 끊기지 않습니다.
+입력 영역을 넓히면 터치 화면에서도 작은 버튼을 누르기 쉽습니다. 포인터를 캡처하면 드래그 중에 포인터가 위젯 밖으로 나가도 이동이 끊기지 않습니다.
 다음 글에서는 리스너가 바꾼 값이 화면에 그려지는 과정과 부분 갱신을 살펴봅니다.
 읽어 주셔서 감사합니다.
 

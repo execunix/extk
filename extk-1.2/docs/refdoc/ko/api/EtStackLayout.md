@@ -2,7 +2,7 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/EtStackLayout.md)
 
-여러 페이지에 같은 영역을 지정하고 표시할 페이지를 고릅니다.
+여러 페이지를 같은 영역에 배치합니다. 한 페이지만 표시하려면 `setCurrentIndex()`로 페이지를 선택합니다.
 
 [libextk/etlayout.h](../../../../libextk/etlayout.h) · [libextk/etlayout.cpp](../../../../libextk/etlayout.cpp)
 
@@ -17,7 +17,7 @@
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void apply(ExRect bounds) const;
 ```
@@ -32,7 +32,7 @@ void apply(ExRect bounds) const;
 
 **Description**
 
-숨겨진 위젯까지 여백 안쪽의 같은 사각형으로 `layout()`을 호출합니다. 각 페이지의 표시 플래그를 유지합니다. 한 페이지만 보이게 하려면 별도로 `setCurrentIndex()`를 호출합니다.
+숨겨진 위젯을 포함한 모든 위젯에 `layout()`을 호출하고 여백 안쪽의 같은 사각형을 전달합니다. 각 페이지의 표시 플래그는 그대로 유지합니다. 한 페이지만 표시하려면 `setCurrentIndex()`를 따로 호출합니다.
 
 **Returns**
 
@@ -53,7 +53,7 @@ void apply(ExRect bounds) const;
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 bool setCurrentIndex(int32 index) const;
 ```
@@ -89,7 +89,7 @@ bool setCurrentIndex(int32 index) const;
 같은 부모에 연결된 목록과 상세 화면을 전환합니다. 두 페이지가 같은 영역에 배치되므로 윈도우 크기가 바뀌면 새 `bounds`와 현재 인덱스를 함께 전달합니다.
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 bool switchPage(ExWidget& list, ExWidget& detail, ExRect bounds, int32 index) {
     EtStackLayout stack;

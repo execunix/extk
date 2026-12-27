@@ -4,7 +4,7 @@
 
 ## Overview
 
-In `A한B`, the letter `B` is the third visible character. In the original UTF-8 buffer, it comes only after ten bytes. Follow how search and cursor movement handle the difference.
+In `A한B`, the letter `B` is the third visible character, and its byte offset in the original UTF-8 buffer is 10. See how the editor distinguishes character positions from byte offsets when searching Korean text and moving the cursor to a match.
 
 **Key points**
 
@@ -52,7 +52,7 @@ Select `B` and compose a syllable with a Korean input method. On a [`Preedit` ev
 
 ## Wrapping up
 
-The byte offset of `B` differs between the first line, which uses separate jamo, and the second, which uses a precomposed syllable. Search records a character position and maps it back to the original text, so the caret lands before the third character on both lines.
+The byte offset of `B` differs between the two lines because the first uses separate jamo and the second uses a precomposed syllable. The editor records the character position of each match and maps it back to the original text. The caret lands before the third character on both lines.
 
 The next article covers project links and modal dialogs. Thank you for reading.
 

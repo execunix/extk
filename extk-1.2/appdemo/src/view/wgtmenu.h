@@ -6,7 +6,7 @@
 #ifndef __wgtmenu_h__
 #define __wgtmenu_h__
 
-#include <ex.h>
+#include <ex2.h>
 #include <list>
 
 class WndMain;

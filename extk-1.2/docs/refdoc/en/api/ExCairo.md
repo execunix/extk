@@ -17,7 +17,7 @@ EXGL blends images in preallocated buffers without allocating memory while drawi
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExCairo(const ExCanvas* const canvas, const ExRegion* const damage) noexcept;
 ~ExCairo() noexcept;
@@ -71,7 +71,7 @@ Widget drawing on the GUI thread. For worker threads, use an independent buffer 
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void fill_rect_rgba(const Rect& r, const Color& c);
 void fill_rect_rgba(float64 x, float64 y, float64 w, float64 h, const Color& c);
@@ -108,7 +108,7 @@ Widget drawing on Linux and Windows. Use the GUI thread.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 struct Face {
     cr_font_face_t* crf;
@@ -131,7 +131,7 @@ struct Face {
 
 **Description**
 
-Balance one `initFtLib()` and `finiFtLib()` pair per owner. The last owner releases FreeType. Zero both pointers with `Face face{};` and open the first face in the file with `load()`. On success, `crf` is the Cairo face and `ftFace` is the FreeType handle.
+Each owner pairs a call to `initFtLib()` with a call to `finiFtLib()`. The last owner to call `finiFtLib()` releases FreeType. Zero both pointers with `Face face{};` and open the first face in the file with `load()`. On success, `crf` is the Cairo face and `ftFace` is the FreeType handle.
 
 An application that owns shared fonts can initialize FreeType and load the fonts on the main thread before calling [`ExApp::runGui()`](ExApp.md#rungui). While the GUI thread runs, only that thread may use these fonts and the shared FreeType library. The main thread releases the fonts and FreeType after `runGui()` joins the GUI thread and returns.
 
@@ -154,7 +154,7 @@ Widget drawing on Linux and Windows. Use the GUI thread while it is running.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void set_font(cr_font_face_t* font, float64 size);
 ```
@@ -189,7 +189,7 @@ Widget drawing on Linux and Windows. Use the GUI thread.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void show_text(const char* utf8, const Color& c, const Rect& r, uint32 align = 0U);
 void show_text(const char* utf8, const Color& c, const Point& p);
@@ -229,7 +229,7 @@ Widget drawing on Linux and Windows. Use the GUI thread.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 Point text_align(const char* utf8, const Rect& r, uint32 align = 0U);
 static Point text_align(const cr_font_extents_t& fe, const cr_text_extents_t& te,
@@ -268,7 +268,7 @@ Widget drawing on Linux and Windows. Use the GUI thread.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static void text_extent(cr_t* cr, cr_font_face_t* crf, float64 size,
                         const char* utf8, cr_text_extents_t* te);
@@ -306,7 +306,7 @@ Widget drawing on Linux and Windows. Use the GUI thread.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void cr_surface_flush(cr_surface_t* surface);
 void cr_surface_mark_dirty(cr_surface_t* surface);
@@ -346,7 +346,7 @@ Image buffer access. The caller must synchronize concurrent access to the same b
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 cr_status_t cr_surface_write_to_png(cr_surface_t* surface, const char* filename);
 cr_status_t cr_surface_write_to_png_stream(cr_surface_t* surface, cr_write_func_t write_func, void* closure);
@@ -386,7 +386,7 @@ Synchronous PNG I/O.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 cr_status_t cr_scaled_font_text_to_glyphs(cr_scaled_font_t* scaled_font, float64 x, float64 y,
         const char* utf8, int32 utf8_len, cr_glyph_t** glyphs, int32* num_glyphs);
@@ -429,7 +429,7 @@ Glyph conversion. Use [EtTextLayout](EtTextLayout.md) for cursor boundaries in a
 Use the two rectangles from the [ExRender example](ExRender.md#examples) as the damaged region. Paint it white to erase the old marker, then draw a teal rectangle at the new position. Finally, change its top-left pixel to black by writing directly to the buffer.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstring>
 
 int main() {
@@ -472,7 +472,7 @@ This callback draws an orange arc and percentage on a dark panel. The minimum wi
 After disposing of windows that use the face, call `face.destroy()`. Balance initialization with `Face::finiFtLib()` even if loading fails.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>

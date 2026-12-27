@@ -1,15 +1,19 @@
 # appcore 소프트웨어 상세 설계서
 
+[English](SDD.en.md)
+
 ## 1. 목적과 구성
 
 appcore는 [libec2](../libex2/CORE.md)의 이벤트 처리와 통신 동작을 시험하는 콘솔 앱입니다.
-자체 시험에서는 한 프로세스에서 양쪽을 구동합니다.
-서버와 클라이언트를 따로 실행하면 프로세스 경계를 넘어 같은 프레임을 검증합니다.
-시험 결과는 각 항목의 판정과 송수신 수, 지연 시간, 오류 수로 확인합니다.
+자체 시험에서는 서버와 클라이언트를 한 프로세스에서 실행합니다.
+서버와 클라이언트를 따로 실행하면 두 프로세스가 주고받는 프레임을 같은 방식으로 검증합니다.
+시험 결과에는 항목별 판정, 송수신 건수, 지연 시간, 오류 건수가 표시됩니다.
 
 [앱 Makefile](Makefile)은 [코어 빌드 규칙](../libex2/core.mk)으로 만든 정적 라이브러리를
 연결합니다.
-모든 모듈은 `EX_CORE_ONLY`를 정의하고 [excore.h](../libex2/excore.h)를 사용합니다.
+Visual Studio 2022·2026에서도 [공통 빌드 설정](../mkcore/core-project.props)을 사용해
+`appcore.exe`를 콘솔 앱으로 만들고 `libec2.lib`와 Winsock을 링크합니다.
+모든 모듈은 `EX_CORE_ONLY`를 정의하고 [ec2.h](../libex2/ec2.h)를 사용합니다.
 앱과 라이브러리의 `ExWatch` 메모리 배치에 영향을 주는 빌드 옵션은 같아야 합니다.
 
 ## 2. 실행과 소유권
@@ -25,11 +29,13 @@ appcore는 [libec2](../libex2/CORE.md)의 이벤트 처리와 통신 동작을 �
 | `watch` | 별도 `ExThread`가 게시를 마친 뒤 Main Watch가 큐와 이벤트를 처리합니다. |
 | `callback`, `timer`, `stream`, `memory` | Main Watch에서 실행합니다. |
 | `post`, `batch` | Main Watch가 워커 1~8개에 작업을 배정합니다. 기본값은 2개이며 0이면 자신에게 게시합니다. |
-| `tcp`, `udp`, `local`, `fifo`, `serial` | 기본값은 Main Watch입니다. `--workers 1`이면 하나의 워커가 시험의 모든 입출력을 담당합니다. |
+| TCP 서버 | [WatchNet](src/testcase.h)이 한 스레드에서 수신 대기 소켓과 연결 소켓을 감시합니다. 명령줄에서 `--workers 0`을 지정하면 Main Watch가 입출력을 처리합니다. |
+| TCP 자체 시험·클라이언트, `udp`, `local`, `fifo`, `serial` | 기본값은 Main Watch입니다. `--workers 1`이면 워커 하나가 시험의 모든 입출력을 담당합니다. |
 
 입출력 핸들과 타이머는 소유 워치에서 사용하고 그 워치를 정리하기 전에 해제합니다.
 `post()`와 `postBatch()`는 콜백과 데이터의 주소만 복사합니다.
-송신자는 수신자가 확인한 뒤에만 데이터를 재사용하며 종료 중에는 워커의 합류를 기다립니다.
+송신자는 수신자가 처리를 마쳤는지 확인한 뒤에만 데이터를 재사용합니다.
+종료할 때는 작업 스레드가 끝날 때까지 기다립니다.
 통계는 시험을 담당하는 스레드에서만 갱신합니다.
 
 ## 3. 코어와 저장소 시험
@@ -55,7 +61,9 @@ appcore는 [libec2](../libex2/CORE.md)의 이벤트 처리와 통신 동작을 �
 
 ## 4. 통신 프레임과 시험 범위
 
-[프레임 형식](src/protocol.h)은 24바이트 헤더와 1~4,096바이트 본문으로 구성합니다.
+[프레임](src/protocol.h)은 24바이트 헤더와 본문으로 구성합니다.
+본문은 기본적으로 1∼4,096바이트이며 [TCP 부하 시험](#54-tcp-부하-시험)에서는
+65,536바이트까지 허용합니다.
 여러 바이트를 차지하는 정수는 상위 바이트부터 전송합니다.
 
 | 오프셋 | 길이 | 값 |
@@ -76,8 +84,20 @@ UDP는 데이터그램 하나에 프레임 하나가 들어 있어야 합니다.
 
 | 모듈 | 시험 범위와 제한 |
 | --- | --- |
-| [network.cpp](src/test/network.cpp) | TCP와 Linux 로컬 소켓은 한 번에 연결 하나를 처리합니다. UDP는 응답 순서가 바뀌어도 연속으로 확인한 순번까지 추적합니다. |
+| [network.cpp](src/test/network.cpp) | TCP 서버는 한 포트에서 연결을 최대 16개까지, Linux 로컬 소켓 서버는 한 번에 하나씩 처리합니다. UDP는 응답 순서가 바뀌어도 연속으로 확인한 순번까지 추적합니다. |
 | [device.cpp](src/test/device.cpp) | FIFO는 요청과 응답에 서로 다른 경로를 사용합니다. FIFO와 직렬 포트는 한 번에 요청 하나만 보냅니다. |
+
+[TCP 서버](src/test/network.cpp)는 `ExServer`로 수신을 대기합니다.
+`accept()`로 받은 연결마다 `ExSocket` 하나를 같은 `WatchNet`의 `IoMux`에 등록합니다.
+[WatchNet::IoCapacity](src/testcase.h)는 내부 이벤트와 수신 대기 소켓을 포함한 64칸입니다.
+`WatchNet::MaxTcpPeers`는 수락한 연결 수만 제한하며 현재 값은 16개입니다.
+모든 자리를 사용 중이면 새 연결만 닫습니다.
+기존 소켓을 닫으면 그 자리에 새 소켓을 등록할 수 있습니다.
+서버에서 `reconnects`는 이미 사용했던 자리에 새 연결을 받은 횟수입니다.
+
+프레임 복원 상태, 세션, 순번과 응답 대기열은 소켓별로 관리합니다.
+서버의 `--count`는 모든 연결에서 받은 요청 수를 합산합니다.
+건수 제한이 없는 TCP 서버는 잘못된 프레임을 보낸 연결만 닫고 다른 연결을 유지합니다.
 
 네트워크 서버는 응답 지연과 주기적 응답 생략을 시험할 수 있습니다.
 TCP와 로컬 소켓에서는 지정한 순번에서 연결을 끊을 수도 있습니다.
@@ -91,9 +111,16 @@ Windows에서는 로컬 소켓 시험과 직렬 포트 자체 시험을 건너�
 
 ## 5. appdemo 연동
 
+직접 시작한 서버의 상태는 [제목 위젯](#51-제목-위젯의-tcp-연결)에서 확인합니다.
+`appdemo`가 서버를 시작하고 종료하는 방식은 [4채널 통신](#52-표준-입력-명령과-4채널-통신)에,
+실행 중 설정을 바꾸고 오류를 확인하는 방법은 [설정 검증](#53-설정-검증)에 정리했습니다.
+
+### 5.1 제목 위젯의 TCP 연결
+
 appcore를 TCP 서버로 실행하고 appdemo의 `APPDEMO_CORE`에 서버 주소와 포트를 지정하면
 메인 윈도우의 제목 위젯에 연결 상태, 송수신 건수, 왕복 시간과 오류 수가 표시됩니다.
-환경 변수를 지정하지 않으면 appdemo는 통신을 시작하지 않습니다.
+환경 변수를 지정하지 않으면 제목 위젯에 표시할 연결만 생략합니다.
+[통신 시험](README.md#통신-시험)에서 서버와 `appdemo`를 따로 실행하는 순서를 확인하면 됩니다.
 
 [WatchApp](../appdemo/src/watch.cpp)은 Main Watch에서
 [CoreClient](../appdemo/src/coreclient.h)의 소켓과 타이머를 관리합니다.
@@ -106,6 +133,105 @@ appcore를 TCP 서버로 실행하고 appdemo의 `APPDEMO_CORE`에 서버 주소
 GUI 스레드의 [WndMain::presentFrame()](../appdemo/src/view/wndmain.cpp)은
 애니메이션 상태와 최신 통신 상태 문자열을 같은 잠금 안에서 복사합니다.
 잠금을 해제한 뒤 문자열이 바뀌었을 때 제목 위젯에 다시 그리기를 요청합니다.
+
+### 5.2 표준 입력 명령과 4채널 통신
+
+[appdemo의 두 버튼](../appdemo/SDD.md#55-appcore-자체-시험)은 `appcore`를 인자 없이 실행합니다.
+[CoreTest](../appdemo/src/coretest.cpp)는 자식 프로세스마다 전용 파이프를 연결해
+표준 입력으로 한 줄씩 명령을 보내고 표준 출력에서 결과를 읽습니다.
+`Run appcore`는 `selftest`를 보내고 쓰기 쪽을 닫습니다.
+`appcore`는 항목별 판정과 `SUMMARY`를 출력하고 입력이 끝나면 종료합니다.
+
+[Connect 4](../docs/refdoc/ko/app/appdemo.md#connect-4)는 서버 프로세스 하나를 시작합니다.
+`appdemo`의 [WatchNet](../appdemo/src/watchnet.h)은 TCP 소켓 네 개를 같은 포트에 연결합니다.
+`appcore`의 [WatchNet](src/testcase.h)은 수락한 소켓 네 개를 한 스레드에서 처리합니다.
+각 앱은 자기 프로세스의 `IoMux`에 소켓을 등록합니다.
+
+![공통 제어 파이프와 두 앱의 WatchNet이 처리하는 네 TCP 연결](../docs/refdoc/ko/app/img/appdemo-appcore.svg)
+
+[연동 구조 원본 보기](../docs/refdoc/ko/app/img/appdemo-appcore.svg)
+
+서버는 표준 입력의 명령을 한 줄씩 처리하고 표준 출력에 처리 결과를 기록합니다.
+TCP 소켓으로는 [24바이트 헤더와 본문](#4-통신-프레임과-시험-범위)으로 구성한 프레임을
+주고받습니다.
+다음 표에서 `status`와 `stats`는 서버를 직접 제어할 때 설정을 조회하는 명령입니다.
+
+| 단계 | 표준 입력 | 표준 출력과 동작 |
+| --- | --- | --- |
+| 수신 대기 | `tcp listen 0` | `127.0.0.1`에서 운영체제가 배정한 포트를 `READY tcp <port>`로 알립니다. |
+| 일반 모드 | `set <pps> <payload_bytes>` | 목표 전송률과 본문 크기를 저장한 뒤 `SET tcp <pps> <payload_bytes>`를 출력합니다. |
+| 부하 시험 | `set <pps> <payload_bytes> <window>` | 동시에 응답을 기다릴 요청 수도 저장하고 `SET tcp <pps> <payload_bytes> <window>`를 출력합니다. |
+| 통계 조회 | `status` 또는 `stats` | 설정 후에는 `pps`와 `size`를 표시합니다. 부하 시험에서는 `window`도 표시합니다. |
+| 종료 | `halt` | 서버를 중지하고 프로세스를 종료합니다. |
+
+![서버 하나와 네 채널의 설정 변경 순서](../docs/refdoc/ko/app/img/appdemo-appcore-sequence.svg)
+
+[4채널 처리 순서 원본 보기](../docs/refdoc/ko/app/img/appdemo-appcore-sequence.svg)
+
+`READY tcp <port>`는 서버가 연결을 받을 준비가 됐다는 뜻입니다.
+`appdemo`는 `set`으로 보낸 모든 값이 `SET tcp`와 일치하면 그 포트로 네 연결을 엽니다.
+전송 중 설정을 바꿀 때는 기존 연결을 유지하고 네 채널에서 새 요청을 잠시 보류합니다.
+네 [CoreClient](../appdemo/src/coreclient.h)가 이미 보낸 요청의 응답을 모두 검증한 뒤
+[WgtChannels](../appdemo/src/view/wgtchannels.cpp)가 `CoreTest`로 `set`을 한 번 보냅니다.
+확인 응답이 일치하면 네 채널이 새 전송 간격과 크기로 요청을 보냅니다.
+`tcp listen 0`으로 시작한 서버는 제어 파이프가 EOF에 도달하면 `halt` 없이도 종료합니다.
+고정 포트의 서버는 표준 입력이 닫혀도 계속 실행합니다.
+
+### 5.3 설정 검증
+
+[checkConsole()](src/appcore.cpp)은 대화 모드에서 `tcp listen <port>`로 시작한
+건수 제한 없는 TCP 서버에만 설정 변경을 허용합니다.
+[setTraffic()](src/command.cpp)은 일반 모드에서 초당 목표 패킷 수(1∼1,000)와
+본문 크기(1∼4,096바이트)를 검사합니다.
+셋째 인자를 지정하면 부하 시험의 범위를 적용합니다.
+모든 값이 유효할 때만 `Run::targetPps`, `Run::expectedSize`와 `Run::trafficWindow`를
+함께 갱신합니다.
+서버의 `pps`는 목표 전송률이고 [appdemo 터미널](../appdemo/SDD.md#57-설정-변경과-채널-상태-확인)의
+`pps`는 실제 수신량입니다.
+
+Linux x86-64의 `extk-1.2/`에서 `make appcore`로 빌드한 뒤 다음 명령을 실행해주세요.
+정상 설정에 이어 본문 크기가 0인 명령을 보내 거절 응답과 기존 설정을 확인합니다.
+
+```sh
+printf '%s\n' 'tcp listen 0' 'set 10 256' 'set 50 512' 'set 20 0' status halt |
+    out/dbg/appcore_linux_x64_a.bin
+```
+
+| 확인할 상황 | 서버의 출력과 동작 |
+| --- | --- |
+| 정상 설정 | `SET tcp 10 256`에 이어 `SET tcp 50 512`를 출력합니다. 이후 요청의 본문은 512바이트여야 합니다. |
+| 잘못된 설정 | `set 20 0`에 `ERROR`를 출력합니다. 이어지는 `status` 결과에서 이전 값 `pps=50 size=512`를 확인합니다. |
+| TCP 요청의 크기 불일치 | [서버](src/test/network.cpp)가 본문 크기를 확인하고 설정과 다르면 요청을 보낸 소켓만 닫습니다. 나머지 연결은 유지합니다. |
+
+위 명령은 제어 응답을 확인합니다.
+TCP 요청 크기 불일치는 아래의 통신 시험에서 별도 클라이언트로 재현합니다.
+
+Linux용 [통신 시험](tests/network.sh)은 `mkfifo`로 만든 FIFO를 서버의 표준 입력에 연결합니다.
+쓰기 쪽을 열어 둔 채로 설정의 경곗값과 잘못된 입력, 설정 확인 후 본문 크기 불일치를
+검사합니다.
+[Windows 시험](tests/win32.sh)은 파일과 파이프로 전달한 제어 명령을 확인합니다.
+두 플랫폼의 [TCP 동시 접속 시험](tests/tcp_peers.py)은 서버 한 개에 연결 16개를 열고
+연결마다 세션과 순번, 지연 응답을 확인합니다.
+이어서 네 연결에 나눠 보낸 64 KiB 본문, 오류가 난 연결의 분리와 재접속을 확인합니다.
+
+### 5.4 TCP 부하 시험
+
+`appdemo`의 [Stress Test](../docs/refdoc/ko/app/appdemo.md#stress-test)를 켜면 채널당
+목표 전송률을 초당 10,000개까지 높이거나 제한을 해제할 수 있습니다.
+`set 0 65536 64`에서 `0`은 전송률 제한 해제, `65536`은 본문 크기(바이트),
+`64`는 채널마다 동시에 응답을 기다릴 요청 수의 상한입니다.
+요청 수는 1∼64개로 지정하며 클라이언트가 제한합니다.
+일반 모드로 돌아가면 `appdemo`는 이전에 사용한 두 설정값을 보내고,
+서버는 `Run::trafficWindow`를 0으로 되돌립니다.
+
+최대 프레임은 헤더를 더한 65,560바이트로 [ExStream](../libex2/exstream.h)의
+입력 버퍼 65,536바이트보다 큽니다.
+[Network::frame()](src/test/network.cpp)은 헤더를 따로 보관하고 `packet->skip`으로
+헤더를 소비해 본문 전체가 입력 버퍼에 들어갈 수 있게 합니다.
+서버는 본문을 검증한 뒤 바로 응답할 수 있으면 같은 본문에 응답 헤더만 씁니다.
+출력 버퍼가 부족하면 연결마다 요청 순서대로 헤더를 최대 64개까지 보관합니다.
+`Drained`를 받으면 `drainReplies()`가 헤더의 세션과 순번으로 본문을 복원해 전송합니다.
+프레임이 한 번에 쓸 수 있는 크기를 넘으면 헤더와 본문을 나눠 씁니다.
 
 ## 6. 결과 해석
 
@@ -121,12 +247,14 @@ Windows에서 이 시계의 해상도는 ms 단위입니다.
 - 통신 시험의 `tx_bytes`와 `rx_bytes`는 헤더를 포함합니다.
   자체 왕복 시험은 요청자 쪽에서만 집계합니다.
   `rx_per_s`와 `rx_MiB_s`는 시험 경과 시간으로 계산한 초당 수신 건수와 수신량입니다.
+  부하 시험에서 서버의 `rx_MiB_s`는 헤더를 포함한 요청의 평균 수신량입니다.
+  `appdemo`의 `RX MiB/s`는 최근 측정 구간에 네 채널이 검증한 응답 본문만 합산합니다.
 - `min_us`, `avg_us`, `max_us`는 표본의 최솟값, 평균과 최댓값입니다.
   `p99_upper_us`는 99백분위 표본이 속한 구간의 상한을 관측 최댓값으로 제한한 값입니다.
 - `peak_pending`은 게시 시험에서 아직 확인하지 않은 항목 수의 최댓값입니다.
   스트림과 소켓 시험에서는 출력 큐에 쌓인 바이트 수의 최댓값입니다.
 - `alloc`과 `free`는 계측 구간에서 실행 파일과 정적 라이브러리가 호출한 할당과 해제 횟수입니다.
   연결 수명 객체나 타이머 배열을 준비하는 단계처럼 계측 밖의 작업은 포함하지 않습니다.
-  `CHECK_ALLOC=n`이면 `alloc=unmeasured`로 표시합니다.
+  MSVC로 빌드하거나 GNU Make에서 `CHECK_ALLOC=n`을 지정하면 `alloc=unmeasured`로 표시합니다.
 - `memory`는 콜백 풀 두 칸을 모두 채워 세 번째 등록이 실패하는지 확인합니다.
   이때 출력되는 `WARN ExCallbackPool appcore-memory`는 고갈 시험에서 예상한 경고입니다.

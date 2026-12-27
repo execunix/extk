@@ -2,7 +2,7 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/EtGridLayout.md)
 
-열 수를 지정한 격자에 위젯을 순서대로 배치합니다.
+열 수를 지정하면 위젯을 순서대로 배치하고 필요한 행 수를 계산합니다.
 
 [libextk/etlayout.h](../../../../libextk/etlayout.h) · [libextk/etlayout.cpp](../../../../libextk/etlayout.cpp)
 
@@ -17,7 +17,7 @@
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 explicit EtGridLayout(int32 columns) noexcept;
 ```
@@ -53,7 +53,7 @@ explicit EtGridLayout(int32 columns) noexcept;
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void setRowSpacing(int32 value) noexcept;
 ```
@@ -89,7 +89,7 @@ void setRowSpacing(int32 value) noexcept;
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void apply(ExRect bounds) const;
 ```
@@ -125,7 +125,7 @@ void apply(ExRect bounds) const;
 같은 부모에 초기화한 키 10개를 3열로 배치합니다. 마지막 행에서 빈 두 칸을 남겨 첫 번째 열의 키가 위쪽 행과 정렬되도록 합니다.
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void arrangeKeypad(EtButton (&keys)[10], ExRect bounds) {
     EtGridLayout grid(3);

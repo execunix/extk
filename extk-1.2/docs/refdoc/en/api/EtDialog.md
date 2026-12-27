@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/EtDialog.md)
 
-Display a dialog in a window and report whether the user accepted it.
+Show a dialog inside an `ExWindow` and report whether the user accepted or rejected it.
 
 [libextk/etdialog.h](../../../../libextk/etdialog.h) · [libextk/etdialog.cpp](../../../../libextk/etdialog.cpp)
 
@@ -17,7 +17,7 @@ The function type for receiving the result of an asynchronous dialog.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 using Completion = std::function<void(bool)>;
 ```
@@ -32,7 +32,7 @@ using Completion = std::function<void(bool)>;
 
 **Description**
 
-If `open()` succeeds, the dialog calls this function when the session ends, after attempting to restore focus. Pass an empty function object if no callback is needed. Keep objects captured by reference alive or check their lifetimes before using them.
+If `open()` succeeds, the dialog tries to restore focus at the end of the session and then calls this function. Pass an empty function object if no callback is needed. Keep objects captured by reference alive or check their lifetimes before using them.
 
 **Returns**
 
@@ -53,7 +53,7 @@ Attach the dialog to its parent and initialize it in the hidden state.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void initDialog(ExWidget* parent, const char* name);
 ```
@@ -75,11 +75,11 @@ The XML tag `<Dialog>` creates an `EtXmlDialog` that contains the child widgets.
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -92,7 +92,7 @@ Create a hidden modal dialog that draws a backdrop over its parent in the specif
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 static EtDialog* createBackdrop(ExWidget* parent, uint32 argb = 0x99000000U);
 ```
@@ -121,7 +121,7 @@ A pointer to the new dialog. Do not use this pointer after destruction.
 
 **Classification**
 
-Static member function. Widgets and display. Call from the GUI thread.
+Static member function. Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -134,7 +134,7 @@ Change dialog visibility and cancel an open dialog when hiding it.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void setVisible(bool show) override;
 ```
@@ -153,11 +153,11 @@ Passing `true` alone displays the widget without starting a modal session. Hidin
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -170,7 +170,7 @@ Open the dialog and return control to the caller without waiting for a response.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 static constexpr size_t AsyncCapacity = 8U;
 bool open(ExWidget* initialFocus = nullptr, Completion completed = {});
@@ -197,11 +197,11 @@ On Windows, the window procedure can run again while [`filter()`](ExMsgFifo.md#f
 
 **Returns**
 
-Returns `true` if the dialog opens. Returns `false` if no slot is free, the dialog is already visible or open, the dialog, window, or parent is unavailable, or a check fails after layout or message filtering. A failed request never invokes its completion callback.
+Returns `true` if the dialog opens. Returns `false` if no slot is free or the dialog is already visible or open. The call also returns `false` if the dialog, `ExWindow`, or parent is unavailable or if a check fails after layout or message filtering. A failed request never invokes its completion callback.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -214,7 +214,7 @@ Run a nested event loop on the GUI thread and report whether the dialog was acce
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 bool exec(ExWatch& watch, ExWidget* initialFocus = nullptr);
 ```
@@ -240,7 +240,7 @@ Only the most recent active dialog in each `ExWindow` accepts a response. If a n
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -253,7 +253,7 @@ Send an acceptance response to the active dialog.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void accept();
 ```
@@ -268,11 +268,11 @@ For `open()` and `openInline()`, the dialog hides, attempts to restore focus, an
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -285,7 +285,7 @@ Send a rejection response to the active dialog.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void reject();
 ```
@@ -300,11 +300,11 @@ For `open()` and `openInline()`, the dialog hides, attempts to restore focus, an
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -317,7 +317,7 @@ Check whether this dialog can receive a response in the current window.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 bool isActive() const;
 ```
@@ -332,11 +332,11 @@ Checks whether this is the most recently opened dialog for this `ExWindow` on th
 
 **Returns**
 
-`true` if this is the window's topmost modal dialog and no exit request is pending. Returns `false` if it is detached from the window, has been canceled, or has another dialog above it.
+Returns `true` if the dialog is the topmost modal dialog in its `ExWindow` and no exit request is pending. Returns `false` if the dialog has detached from the `ExWindow`, has been canceled, or has another dialog above it.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -349,7 +349,7 @@ Find the topmost modal dialog that should receive input in the specified window.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 static EtDialog* active(const ExWindow& window);
 ```
@@ -372,7 +372,7 @@ A non-owning pointer to the dialog found for `window`, or `nullptr` if none is f
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -385,7 +385,7 @@ Set the widget responsible for the default Enter action.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void setDefaultButton(ExWidget* widget);
 ```
@@ -404,11 +404,11 @@ Enter first attempts to activate the focused widget. Only if delivery fails does
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -421,7 +421,7 @@ Set the widget responsible for the Esc cancellation action.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void setCancelButton(ExWidget* widget);
 ```
@@ -440,11 +440,11 @@ Esc checks the lifetime and selectability of the assigned widget. If delivery is
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -457,7 +457,7 @@ Handle focus navigation and button activation keys in the active dialog.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 virtual uint32 onKeyDown(ExMsg& message, bool shift);
 ```
@@ -481,7 +481,7 @@ The default implementation returns `Ex_Break` even when the dialog is inactive o
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -494,7 +494,7 @@ Handle character input sent to the dialog.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 virtual uint32 onChar(uint32);
 ```
@@ -517,7 +517,7 @@ The default implementation returns `Ex_Break`.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -530,7 +530,7 @@ Handle pointer wheel input sent to the dialog.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 virtual bool onWheel(const ExMsg&);
 ```
@@ -553,7 +553,7 @@ The default implementation returns `false`. A derived class can return `true` wh
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -562,7 +562,7 @@ Widgets and display. Call from the GUI thread.
 ## Examples
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 bool showChoice(EtDialog& dialog, bool& result) {
     return dialog.openInline(nullptr, [&result](bool accepted) {
@@ -578,7 +578,7 @@ Keep `result` alive until completion. The return value indicates whether the dia
 Ask whether to save with synchronous `ask(watch)` or asynchronous `askLater()`. Call one of them once the window is visible. `reportChoice()` distinguishes an unsuccessful open from a canceled request.
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 #include <cstdio>
 
 // Store this as a window member and call setup() once after initializing the window.

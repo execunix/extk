@@ -13,7 +13,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 explicit ExRegion() noexcept;
 explicit ExRegion(const ExBox& box) noexcept;
@@ -40,7 +40,7 @@ explicit ExRegion(const ExRegion& srcrgn);
 
 **Classification**
 
-Linux와 Windows의 영역 연산. 같은 객체를 여러 스레드에서 사용할 때는 변경 중 접근을 막아주세요.
+Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화해주세요.
 
 **See also**
 
@@ -51,7 +51,7 @@ Linux와 Windows의 영역 연산. 같은 객체를 여러 스레드에서 사�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void combine(const ExRegion& srcrgn);
 void combine(const ExBox& box);
@@ -76,7 +76,7 @@ void combine(const ExBox& box);
 
 **Classification**
 
-Linux와 Windows의 영역 연산. 같은 객체를 여러 스레드에서 사용할 때는 변경 중 접근을 막아주세요.
+Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화해주세요.
 
 **See also**
 
@@ -87,7 +87,7 @@ Linux와 Windows의 영역 연산. 같은 객체를 여러 스레드에서 사�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void intersect(const ExRegion& srcrgn);
 void intersect(const ExBox& box);
@@ -112,7 +112,7 @@ void intersect(const ExBox& box);
 
 **Classification**
 
-Linux와 Windows의 영역 연산. 같은 객체를 여러 스레드에서 사용할 때는 변경 중 접근을 막아주세요.
+Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화해주세요.
 
 **See also**
 
@@ -123,7 +123,7 @@ Linux와 Windows의 영역 연산. 같은 객체를 여러 스레드에서 사�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void subtract(const ExRegion& srcrgn);
 void subtract(const ExBox& box);
@@ -148,7 +148,7 @@ void subtract(const ExBox& box);
 
 **Classification**
 
-Linux와 Windows의 영역 연산. 같은 객체를 여러 스레드에서 사용할 때는 변경 중 접근을 막아주세요.
+Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화해주세요.
 
 **See also**
 
@@ -159,7 +159,7 @@ Linux와 Windows의 영역 연산. 같은 객체를 여러 스레드에서 사�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void x_or(const ExRegion& srcrgn);
 ```
@@ -182,7 +182,7 @@ void x_or(const ExRegion& srcrgn);
 
 **Classification**
 
-Linux와 Windows의 영역 연산. 같은 객체를 여러 스레드에서 사용할 때는 변경 중 접근을 막아주세요.
+Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화해주세요.
 
 **See also**
 
@@ -193,7 +193,7 @@ Linux와 Windows의 영역 연산. 같은 객체를 여러 스레드에서 사�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool contain(int32 x, int32 y) const noexcept;
 ExOverlap contain(const ExBox& box) const noexcept;
@@ -218,7 +218,7 @@ ExOverlap contain(const ExBox& box) const noexcept;
 
 **Classification**
 
-Linux와 Windows의 영역 연산. 같은 객체를 여러 스레드에서 사용할 때는 변경 중 접근을 막아주세요.
+Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화해주세요.
 
 **See also**
 
@@ -229,7 +229,7 @@ Linux와 Windows의 영역 연산. 같은 객체를 여러 스레드에서 사�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool empty() const noexcept;
 ```
@@ -248,7 +248,7 @@ bool empty() const noexcept;
 
 **Classification**
 
-Linux와 Windows의 영역 연산. 같은 객체를 여러 스레드에서 사용할 때는 변경 중 접근을 막아주세요.
+Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화해주세요.
 
 **See also**
 
@@ -259,7 +259,7 @@ Linux와 Windows의 영역 연산. 같은 객체를 여러 스레드에서 사�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool equal(const ExRegion& rgn) const noexcept;
 bool operator==(const ExRegion& rgn) const noexcept;
@@ -285,7 +285,7 @@ bool operator==(const ExBox& box) const noexcept;
 
 **Classification**
 
-Linux와 Windows의 영역 연산. 같은 객체를 여러 스레드에서 사용할 때는 변경 중 접근을 막아주세요.
+Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화해주세요.
 
 **See also**
 
@@ -296,7 +296,7 @@ Linux와 Windows의 영역 연산. 같은 객체를 여러 스레드에서 사�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void getClipRect(ExBox& box) const noexcept;
 ```
@@ -319,7 +319,7 @@ void getClipRect(ExBox& box) const noexcept;
 
 **Classification**
 
-Linux와 Windows의 영역 연산. 같은 객체를 여러 스레드에서 사용할 때는 변경 중 접근을 막아주세요.
+Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화해주세요.
 
 **See also**
 
@@ -330,7 +330,7 @@ Linux와 Windows의 영역 연산. 같은 객체를 여러 스레드에서 사�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void getRects(ExBox** boxes, int32* n_boxes) const;
 ```
@@ -354,7 +354,7 @@ void getRects(ExBox** boxes, int32* n_boxes) const;
 
 **Classification**
 
-Linux와 Windows의 영역 연산. 같은 객체를 여러 스레드에서 사용할 때는 변경 중 접근을 막아주세요.
+Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화해주세요.
 
 **See also**
 
@@ -365,7 +365,7 @@ Linux와 Windows의 영역 연산. 같은 객체를 여러 스레드에서 사�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void move(int32 dx, int32 dy) noexcept;
 void move(const ExPoint& pt) noexcept;
@@ -389,7 +389,7 @@ void move(const ExPoint& pt) noexcept;
 
 **Classification**
 
-Linux와 Windows의 영역 연산. 같은 객체를 여러 스레드에서 사용할 때는 변경 중 접근을 막아주세요.
+Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화해주세요.
 
 **See also**
 
@@ -400,7 +400,7 @@ Linux와 Windows의 영역 연산. 같은 객체를 여러 스레드에서 사�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void shrink(int32 dx, int32 dy);
 void shrink(const ExPoint& pt);
@@ -424,7 +424,7 @@ void shrink(const ExPoint& pt);
 
 **Classification**
 
-Linux와 Windows의 영역 연산. 같은 객체를 여러 스레드에서 사용할 때는 변경 중 접근을 막아주세요.
+Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화해주세요.
 
 **See also**
 
@@ -435,7 +435,7 @@ Linux와 Windows의 영역 연산. 같은 객체를 여러 스레드에서 사�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void setRect(const ExBox& box) noexcept;
 ```
@@ -458,7 +458,7 @@ void setRect(const ExBox& box) noexcept;
 
 **Classification**
 
-Linux와 Windows의 영역 연산. 같은 객체를 여러 스레드에서 사용할 때는 변경 중 접근을 막아주세요.
+Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화해주세요.
 
 **See also**
 
@@ -469,7 +469,7 @@ Linux와 Windows의 영역 연산. 같은 객체를 여러 스레드에서 사�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void setEmpty() noexcept;
 ```
@@ -488,7 +488,7 @@ void setEmpty() noexcept;
 
 **Classification**
 
-Linux와 Windows의 영역 연산. 같은 객체를 여러 스레드에서 사용할 때는 변경 중 접근을 막아주세요.
+Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화해주세요.
 
 **See also**
 
@@ -499,7 +499,7 @@ Linux와 Windows의 영역 연산. 같은 객체를 여러 스레드에서 사�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void copy(const ExRegion& srcrgn);
 ExRegion& operator=(const ExRegion& srcrgn);
@@ -523,7 +523,7 @@ ExRegion& operator=(const ExRegion& srcrgn);
 
 **Classification**
 
-Linux와 Windows의 영역 연산. 같은 객체를 여러 스레드에서 사용할 때는 변경 중 접근을 막아주세요.
+Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화해주세요.
 
 **See also**
 
@@ -534,7 +534,7 @@ Linux와 Windows의 영역 연산. 같은 객체를 여러 스레드에서 사�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void clear() noexcept;
 ```
@@ -553,7 +553,7 @@ void clear() noexcept;
 
 **Classification**
 
-Linux와 Windows의 영역 연산. 같은 객체를 여러 스레드에서 사용할 때는 변경 중 접근을 막아주세요.
+Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화해주세요.
 
 **See also**
 
@@ -564,7 +564,7 @@ Linux와 Windows의 영역 연산. 같은 객체를 여러 스레드에서 사�
 20 × 12 상자에서 안쪽을 빼고 두께 2인 테두리의 픽셀 수를 계산합니다. 배열을 복사한 다음 원래 영역을 비웁니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 #include <cstdlib>
 

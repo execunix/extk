@@ -4,7 +4,7 @@
  */
 
 #undef NDEBUG
-#include <ex.h>
+#include <ex2.h>
 #include <etdialog.h>
 #include <cassert>
 #include <cstdio>

@@ -63,7 +63,7 @@ grep -q "// user edit" "$WORK/demo.cpp" || fail "user edit lost"
 # A copied tool should use its adjacent public headers, even with the original tree present.
 copy_root="$(cd "$WORK" && pwd)/copy tree"
 mkdir -p "$copy_root/out/dbg" "$copy_root/out/rel" "$copy_root/libex2" "$copy_root/libextk"
-touch "$copy_root/libex2/ex.h" "$copy_root/libextk/etbuilder.h"
+touch "$copy_root/libex2/ex2.h" "$copy_root/libextk/etbuilder.h"
 for variant in dbg rel; do
     tool="$copy_root/out/$variant/extkbldr"
     cp "$BIN" "$tool"

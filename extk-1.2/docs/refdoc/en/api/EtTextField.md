@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/EtTextField.md)
 
-Compose Hangul and replace selected graphemes in a single-line field. This class derives from [EtWidget](../../../../libextk/etwidget.h) and implements [EtTextInputTarget](EtTextInput.md#ettextinputtarget).
+Compose Hangul or replace selected graphemes in a single-line text field. `EtTextField` derives from [EtWidget](../../../../libextk/etwidget.h) and implements [EtTextInputTarget](EtTextInput.md#ettextinputtarget).
 
 [libextk/ettextfield.h](../../../../libextk/ettextfield.h) · [libextk/ettextfield.cpp](../../../../libextk/ettextfield.cpp)
 
@@ -13,7 +13,7 @@ Compose Hangul and replace selected graphemes in a single-line field. This class
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 EtTextField() noexcept;
 static EtTextField* create(ExWidget* parent);
@@ -50,7 +50,7 @@ Call on the GUI thread.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void setValue(const std::string& v);
 void setText(const std::string& v);
@@ -88,7 +88,7 @@ Call on the GUI thread.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void moveCaret(int dir, bool extend = false);
 void home(bool extend = false);
@@ -131,7 +131,7 @@ Call on the GUI thread.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 bool acceptsHostInput() const override;
 bool textInput(const EtTextInput& input) override;
@@ -167,7 +167,7 @@ Call on the GUI thread.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 bool commit();
 void revert();
@@ -207,7 +207,7 @@ Call on the GUI thread.
 Call after initializing the parent. Delete “홍길동” and press Enter with an empty field to restore the previous value.
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 EtTextField* addName(ExWidget& parent) {
     auto* field = EtTextField::create(&parent);

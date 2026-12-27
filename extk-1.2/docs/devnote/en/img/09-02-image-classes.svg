@@ -1,0 +1,80 @@
+<svg xml:lang="en" xmlns="http://www.w3.org/2000/svg" width="920" height="778" viewBox="0 0 920 778" role="img" aria-labelledby="title desc" lang="en">
+  <title id="title">How ExImage, ExCanvas, ExCairo, and EXGL fit together</title>
+  <desc id="desc">ExCanvas owns ExImage. ExCairo references the canvas. EXGL drawing and direct ExImage operations use the same row functions.</desc>
+  <defs>
+    <style>
+      text{font-family:"Noto Sans CJK KR","Malgun Gothic",sans-serif;fill:#12314b;font-size:15px}
+      .h{font-size:22px;font-weight:700} .b{font-size:17px;font-weight:700}
+      .label{font-size:14px;fill:#486078} .light{font-size:15px;font-weight:700;fill:white}
+      .number{font-family:"DejaVu Sans Mono",monospace;font-size:14px;font-weight:700}
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#4b677f"/></marker>
+    <pattern id="pad" patternUnits="userSpaceOnUse" width="8" height="8"><rect width="8" height="8" fill="#f1f4f8"/><path d="M0 8L8 0" stroke="#c6d2de"/></pattern>
+    <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1L11 6L1 11Z" fill="#fff" stroke="#4b677f"/></marker>
+    <marker id="dia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="9" markerHeight="7" orient="auto"><path d="M0 5L8 0L16 5L8 10Z" fill="#4b677f"/></marker>
+  </defs>
+  <rect width="920" height="778" rx="16" fill="#f6f9fc"/>
+  <text x="30" y="39" text-anchor="start" class="h">02    Images, canvases, and EXGL</text>
+  <rect x="30" y="58" width="16" height="16" rx="4" fill="#d8efec" stroke="#b6cbd9"/>
+  <text x="54" y="71" text-anchor="start" class="label">Cairo and EXGL builds</text>
+  <rect x="30" y="84" width="16" height="16" rx="4" fill="#eaf0fa" stroke="#b6cbd9"/>
+  <text x="54" y="97" text-anchor="start" class="label">EXGL only</text>
+  <rect x="515" y="64" width="200" height="44" rx="10" fill="#fff" stroke="#b6cbd9"/>
+  <text x="615" y="92" text-anchor="middle" class="b">ExObject</text>
+  <path d="M460 206V160H615" fill="none" stroke="#4b677f" stroke-width="2"/>
+  <path d="M770 206V160H615" fill="none" stroke="#4b677f" stroke-width="2"/>
+  <path d="M615 160V113" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#tri)"/>
+  <text x="630" y="146" text-anchor="start" class="label">Inherits</text>
+  <rect x="30" y="206" width="240" height="125" rx="10" fill="#d8efec" stroke="#b6cbd9"/>
+  <text x="150" y="234" text-anchor="middle" class="b">ExCairo</text>
+  <text x="150" y="257" text-anchor="middle" class="label">canvas : const ExCanvas*</text>
+  <text x="150" y="278" text-anchor="middle" class="label">local : ExGlContext (EXGL)</text>
+  <text x="150" y="299" text-anchor="middle" class="label">fill_rect_rgba · show_text</text>
+  <rect x="340" y="206" width="240" height="125" rx="10" fill="#d8efec" stroke="#b6cbd9"/>
+  <text x="460" y="234" text-anchor="middle" class="b">ExCanvas</text>
+  <text x="460" y="257" text-anchor="middle" class="label">gc : ExImage</text>
+  <text x="460" y="278" text-anchor="middle" class="label">cr : cr_t*</text>
+  <text x="460" y="299" text-anchor="middle" class="label">origin · update · resize()</text>
+  <rect x="650" y="206" width="240" height="125" rx="10" fill="#d8efec" stroke="#b6cbd9"/>
+  <text x="770" y="234" text-anchor="middle" class="b">ExImage</text>
+  <text x="770" y="257" text-anchor="middle" class="label">bits · width · height · bpl</text>
+  <text x="770" y="278" text-anchor="middle" class="label">crs : cr_surface_t*</text>
+  <text x="770" y="299" text-anchor="middle" class="label">Owns pixel buffer</text>
+  <path d="M270 262H334" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="302" y="251" text-anchor="middle" class="label">Refers to</text>
+  <path d="M580 262H644" fill="none" stroke="#4b677f" stroke-width="2" marker-start="url(#dia)" marker-end="url(#arrow)"/>
+  <text x="616" y="251" text-anchor="middle" class="label">Owns</text>
+  <rect x="30" y="406" width="240" height="125" rx="10" fill="#eaf0fa" stroke="#b6cbd9"/>
+  <text x="150" y="434" text-anchor="middle" class="b">ExGlContext</text>
+  <text x="150" y="457" text-anchor="middle" class="label">= cr_t</text>
+  <text x="150" y="478" text-anchor="middle" class="label">target · damage · origin</text>
+  <text x="150" y="499" text-anchor="middle" class="label">Color · image · path · font</text>
+  <path d="M150 331V400" fill="none" stroke="#4b677f" stroke-width="2" marker-start="url(#dia)" marker-end="url(#arrow)"/>
+  <text x="162" y="372" text-anchor="start" class="label">Owns local</text>
+  <path d="M270 440H615V368H700V337" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="290" y="430" text-anchor="start" class="label">Read-only pointers to target and image</text>
+  <rect x="650" y="406" width="240" height="104" rx="10" fill="#d8efec" stroke="#b6cbd9"/>
+  <text x="770" y="434" text-anchor="middle" class="b">ExGlBitmap · ExGlSource</text>
+  <text x="770" y="457" text-anchor="middle" class="label">Address · size · stride</text>
+  <text x="770" y="478" text-anchor="middle" class="label">View borrowed for this call</text>
+  <path d="M810 331V400" fill="none" stroke="#4b677f" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+  <text x="822" y="372" text-anchor="start" class="label">Borrows</text>
+  <rect x="30" y="590" width="240" height="104" rx="10" fill="#eaf0fa" stroke="#b6cbd9"/>
+  <text x="150" y="618" text-anchor="middle" class="b">exgl.cpp</text>
+  <text x="150" y="641" text-anchor="middle" class="label">cr_* functions and ExCairo</text>
+  <text x="150" y="662" text-anchor="middle" class="label">Clip to damage</text>
+  <rect x="340" y="590" width="240" height="104" rx="10" fill="#d8efec" stroke="#b6cbd9"/>
+  <text x="460" y="618" text-anchor="middle" class="b">ExGlBlend</text>
+  <text x="460" y="641" text-anchor="middle" class="label">exglblend.h row operations</text>
+  <text x="460" y="662" text-anchor="middle" class="label">NEON · SSE2 · portable C++</text>
+  <rect x="650" y="590" width="240" height="104" rx="10" fill="#d8efec" stroke="#b6cbd9"/>
+  <text x="770" y="618" text-anchor="middle" class="b">ExGlBitmapOp</text>
+  <text x="770" y="641" text-anchor="middle" class="label">exglbitmap.cpp</text>
+  <text x="770" y="662" text-anchor="middle" class="label">Fill · copy · blend · convert</text>
+  <path d="M150 531V584" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M770 510V584" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M270 642H334" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M650 642H586" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="460" y="730" text-anchor="middle" class="label">Arrows point from the user to the object it uses. A diamond marks direct ownership as a member.</text>
+  <text x="460" y="754" text-anchor="middle" class="label">crs points to the image itself in EXGL and to a surface sharing bits in Cairo.</text>
+</svg>

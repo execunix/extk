@@ -2,7 +2,7 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExMsg.md)
 
-윈도우에 전달할 메시지의 인자와 좌표를 구성합니다.
+윈도우에 전달할 메시지에 인자와 좌표를 설정합니다. 같은 객체를 다시 쓸 때는 `clear()`로 이전 값을 지울 수 있습니다.
 
 [libex2/exmessage.h](../../../../libex2/exmessage.h) · [libex2/exmessage.cpp](../../../../libex2/exmessage.cpp)
 
@@ -15,7 +15,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 HWND hwnd;
 int32 message;
@@ -80,7 +80,7 @@ Linux와 Windows의 내부 큐는 `ExMsg` 전체를 보관합니다. Windows에�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExMsg& set(HWND wnd, int32 msg, int32 wpa, int64 lpa) noexcept;
 ```
@@ -119,7 +119,7 @@ ExMsg& set(HWND wnd, int32 msg, int32 wpa, int64 lpa) noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void clear() noexcept;
 ```
@@ -130,7 +130,7 @@ void clear() noexcept;
 
 **Description**
 
-대상을 `None`으로 설정하고 숫자와 사용자 배열을 0으로, 포인터를 `nullptr`로 바꿉니다. 포인터가 가리키던 데이터는 해제하지 않습니다.
+대상을 `None`으로 설정하고 숫자 필드와 사용자 배열을 0으로 채웁니다. 포인터는 `nullptr`로 바꾸되 포인터가 가리키던 데이터는 해제하지 않습니다.
 
 **Returns**
 
@@ -151,7 +151,7 @@ void clear() noexcept;
 포인터 입력을 취소하는 메시지를 만듭니다. GUI 스레드에서 `postCancel(window, ExPoint(12, 8))`을 호출하면 대상 윈도우에 버튼을 뗐다는 `WM_LBUTTONUP` 메시지를 보냅니다. `Ex_PtrCancelled`를 지정하면 누른 위젯에 `Ex_CbButRelease`를 전달하지만 최종 클릭 이벤트인 `Ex_CbActivate`는 생략합니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 ExMsg cancelRelease(HWND hwnd, ExPoint logical) {
@@ -185,7 +185,7 @@ int main() {
 진행률을 알릴 때는 `exWatchDisp`가 유효한 동안 작업 번호와 두 카운터를 값으로 게시할 수 있습니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool sendProgress(uint32 job, uint64 done, uint64 total) {
     ExMsg progress(None, WM_APP + 20, job);

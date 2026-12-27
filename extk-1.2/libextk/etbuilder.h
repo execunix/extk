@@ -18,7 +18,7 @@
 //   ethost.h     desktop window host (X11 or Win32): display, input, main loop
 //   etplat.h     platform services (paths, files, process, app init)
 
-#include "et.h"
+#include "extk.h"
 #include "etxml.h"
 #include "etdoc.h"
 #include "etproject.h"

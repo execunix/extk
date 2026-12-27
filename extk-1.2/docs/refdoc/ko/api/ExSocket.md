@@ -2,11 +2,11 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExSocket.md)
 
-비차단 TCP·로컬 스트림 소켓으로 연결하고 `ExStream`처럼 데이터를 주고받습니다.
+비차단 TCP 소켓이나 로컬 스트림 소켓을 연결합니다. 연결한 뒤에는 `ExStream`의 읽기와 쓰기 함수로 데이터를 주고받습니다.
 
 [libex2/exsocket.h](../../../../libex2/exsocket.h) · [libex2/exsocket.cpp](../../../../libex2/exsocket.cpp)
 
-콘솔 앱은 `libec2`를 링크하고 다른 EXTK 헤더보다 `<excore.h>`를 먼저 포함합니다. 아래 `ExMainLoop()` 예제는 `<ex.h>`와 `libex2`를 사용합니다.
+콘솔 앱은 `libec2`를 링크하고 다른 EXTK 헤더보다 `<ec2.h>`를 먼저 포함합니다. 아래 `ExMainLoop()` 예제는 `<ex2.h>`와 `libex2`를 사용합니다.
 
 [`connect`](#connect) · [`adopt`](#adopt) · [`localAddress`](#localaddress) · [`peerAddress`](#peeraddress) · [`setNoDelay`](#setnodelay) · [`setKeepAlive`](#setkeepalive)
 
@@ -19,7 +19,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static constexpr size_t DefaultSocketOutputCapacity = 256U * 1024U;
 
@@ -43,7 +43,7 @@ bool connect(ExWatch* watch, const ExSockAddr& address);
 
 **Returns**
 
-연결을 시작하면 `true`를 반환합니다. 주소가 유효하지 않거나 운영체제가 즉시 연결을 거부하면 `false`를 반환합니다. 이때는 `Failed` 이벤트가 발생하지 않으므로 `getError()`로 `errno` 값을 확인하면 됩니다.
+연결 시도를 시작하면 `true`를 반환합니다. 주소가 유효하지 않거나 운영체제가 즉시 연결을 거부하면 `false`를 반환합니다. 이때는 `Failed` 이벤트가 발생하지 않으므로 `getError()`로 `errno` 값을 확인하면 됩니다.
 
 **Classification**
 
@@ -60,7 +60,7 @@ bool connect(ExWatch* watch, const ExSockAddr& address);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool adopt(ExWatch* watch, ExIoFd socket);
 ```
@@ -97,7 +97,7 @@ bool adopt(ExWatch* watch, ExIoFd socket);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExSockAddr localAddress() const;
 ```
@@ -129,7 +129,7 @@ ExSockAddr localAddress() const;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExSockAddr peerAddress() const;
 ```
@@ -161,7 +161,7 @@ TCP 소켓의 Nagle 알고리즘을 끕니다.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool setNoDelay(bool enable);
 ```
@@ -193,7 +193,7 @@ bool setNoDelay(bool enable);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool setKeepAlive(bool enable);
 ```
@@ -225,7 +225,7 @@ bool setKeepAlive(bool enable);
 각 소켓에 입출력 버퍼를 4 KiB씩 제공합니다. 이 예제의 `link()`, `readAll()`, `toString()`은 동적 할당을 할 수 있습니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 // 루프백 에코 서버에 연결하고 응답을 출력합니다.

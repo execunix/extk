@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="658" viewBox="0 0 920 658" role="img" aria-labelledby="title desc" xml:lang="en">
+  <title id="title">How one TCP request yields a round-trip time sample</title>
+  <desc id="desc">The client timestamps and sends a 40-byte request. The server reconstructs and validates the frame, then echoes the timestamp in its reply. The client verifies the reply and records elapsed time.</desc>
+  <defs>
+    <marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0L10 5L0 10Z" fill="#5D7792"/>
+    </marker>
+  </defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+    <rect x="1" y="1" width="918" height="656" rx="15" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+    <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+    <text x="82" y="51" font-size="14.4" fill="#FFFFFF" font-weight="700" text-anchor="middle">02 · 02</text>
+    <text x="144" y="52" font-size="21.6" fill="#172E48" font-weight="700" text-anchor="start">How one TCP request yields a round-trip time sample</text>
+    <path d="M38 88H882" fill="none" stroke="#D7E1EC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="38" y="110" width="300" height="46" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+    <text x="188" y="139" font-size="16.8" fill="#174998" font-weight="700" text-anchor="middle">Client</text>
+    <rect x="582" y="110" width="300" height="46" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+    <text x="732" y="139" font-size="16.8" fill="#006553" font-weight="700" text-anchor="middle">Server</text>
+    <text x="460" y="139" font-size="14.4" fill="#172E48" font-weight="700" text-anchor="middle">Default self-test · Main Watch</text>
+    <path d="M188 156V180" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <path d="M732 156V180" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <rect x="38" y="184" width="300" height="76" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+    <text x="188" y="216" font-size="16.8" fill="#174998" font-weight="700" text-anchor="middle">sendRequests()</text>
+    <text x="188" y="240" font-size="14.4" fill="#415A71" text-anchor="middle">Save send time · encode()</text>
+    <rect x="582" y="184" width="300" height="76" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+    <text x="732" y="216" font-size="16.8" fill="#006553" font-weight="700" text-anchor="middle">frame() → Readable</text>
+    <text x="732" y="240" font-size="14.4" fill="#415A71" text-anchor="middle">Read 24 B header and 16 B payload</text>
+    <text x="460" y="209" font-size="14.4" fill="#174998" font-weight="700" text-anchor="middle">Request  ·  40 bytes</text>
+    <path d="M338 222H578" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <text x="460" y="246" font-size="14.4" fill="#415A71" text-anchor="middle">Session · sequence · time</text>
+    <path d="M732 260V290" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <rect x="582" y="294" width="300" height="76" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+    <text x="732" y="326" font-size="16.8" fill="#006553" font-weight="700" text-anchor="middle">verify() → request()</text>
+    <text x="732" y="350" font-size="14.4" fill="#415A71" text-anchor="middle">Check payload · queue reply</text>
+    <path d="M732 370V400" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <rect x="582" y="404" width="300" height="76" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+    <text x="732" y="436" font-size="16.8" fill="#006553" font-weight="700" text-anchor="middle">drainReplies()</text>
+    <text x="732" y="460" font-size="14.4" fill="#415A71" text-anchor="middle">encode() with original time</text>
+    <rect x="38" y="404" width="300" height="76" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+    <text x="188" y="436" font-size="16.8" fill="#174998" font-weight="700" text-anchor="middle">frame() → Readable</text>
+    <text x="188" y="460" font-size="14.4" fill="#415A71" text-anchor="middle">Read reply · verify() payload</text>
+    <text x="460" y="429" font-size="14.4" fill="#006553" font-weight="700" text-anchor="middle">Reply  ·  40 bytes</text>
+    <path d="M582 442H342" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <text x="460" y="466" font-size="14.4" fill="#415A71" text-anchor="middle">Same session · sequence · time</text>
+    <path d="M188 480V515" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <rect x="38" y="519" width="300" height="76" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+    <text x="188" y="551" font-size="16.8" fill="#174998" font-weight="700" text-anchor="middle">receiveReply()</text>
+    <text x="188" y="575" font-size="14.4" fill="#415A71" text-anchor="middle">Check ID, order, size, time, deadline</text>
+    <path d="M338 557H578" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <rect x="582" y="519" width="300" height="76" rx="10" fill="#FFF2DE" stroke="#EBB771" stroke-width="1.5"/>
+    <text x="732" y="551" font-size="16.8" fill="#874315" font-weight="700" text-anchor="middle">Stats::sample()</text>
+    <text x="732" y="575" font-size="14.4" fill="#415A71" text-anchor="middle">Check time − send time</text>
+    <text x="460" y="545" font-size="14.4" fill="#874315" font-weight="700" text-anchor="middle">Verified in time</text>
+    <path d="M188 260V290" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5"/>
+    <rect x="38" y="294" width="300" height="76" rx="10" fill="#F3F7FB" stroke="#CFDDE9" stroke-width="1.5"/>
+    <text x="188" y="326" font-size="16.8" fill="#172E48" font-weight="700" text-anchor="middle">Ticket</text>
+    <text x="188" y="350" font-size="14.4" fill="#415A71" text-anchor="middle">Store send time by sequence</text>
+    <path d="M38 332H20V557H34" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5" marker-end="url(#tip)"/>
+    <text x="460" y="627" font-size="14.4" fill="#415A71" text-anchor="middle">The client measures both timestamps with the same clock and records the difference.</text>
+  </g>
+</svg>

@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExRender.md)
 
-Compute the window's occluded and damaged regions and draw to the canvas.
+Compute the occluded and damaged regions of an `ExWindow` and repaint the affected areas on the canvas.
 
 [libex2/exrender.h](../../../../libex2/exrender.h) · [libex2/exrender.cpp](../../../../libex2/exrender.cpp)
 
@@ -15,7 +15,7 @@ Determine the final update region for the widget tree and draw it to the canvas.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static void render(ExCanvas* canvas, ExWidget* widget);
 
@@ -40,11 +40,11 @@ For a private canvas (`Ex_HasOwnGC`), the renderer draws the owner's background 
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
-Widgets and display. Call from the GUI thread.
+Widgets and display. Use on the GUI thread.
 
 **See also**
 
@@ -57,7 +57,7 @@ Widgets and display. Call from the GUI thread.
 Render the first frame to an in-memory canvas, then move an 8 × 6 widget. Print the rectangles updated in the second frame and render again without changing the tree.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 int main() {

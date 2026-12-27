@@ -1,0 +1,87 @@
+<svg xml:lang="en" xmlns="http://www.w3.org/2000/svg" width="920" height="630" viewBox="0 0 920 630" role="img" aria-labelledby="title desc" lang="en">
+  <title id="title">ExTimer scheduling and expiration</title>
+  <desc id="desc">Use init or initBound to select the watch and callback, then start to schedule the timer. The watch removes the earliest timer, marks it inactive, and invokes its callback. Restarting inside the callback replaces the schedule. Stopping or destroying the timer cancels repetition. Automatic repeats add the interval to the previous deadline. The default loop runs up to 64 callbacks before checking I/O.</desc>
+  <defs>
+    <style>
+      text {font:14.4px 'Noto Sans CJK KR','Malgun Gothic',sans-serif;fill:#17334C}
+      .title {font-size:21.6px;font-weight:700}
+      .heading {font-size:16.8px;font-weight:700}
+      .code {font:bold 14.4px 'Liberation Mono',Consolas,monospace}
+      .dim {fill:#476379}
+      .blue {fill:#195995}
+      .teal {fill:#076B5B}
+      .amber {fill:#8C4C12}
+      .white {fill:#FFF}
+      .flow {stroke:#26659C;stroke-width:2;fill:none;stroke-linejoin:round;marker-end:url(#next)}
+      .result {stroke:#08816C;stroke-width:2;fill:none;stroke-linejoin:round;marker-end:url(#branch)}
+    </style>
+    <marker id="next" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#26659C"/></marker>
+    <marker id="branch" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#08816C"/></marker>
+    <marker id="cancel" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#AA641F"/></marker>
+  </defs>
+  <rect width="920" height="630" rx="14" fill="#F5F8FB"/>
+  <text x="28" y="41" class="title">Dispatch expired timers one at a time</text>
+  <text x="892" y="40" text-anchor="end" class="code dim">ExTimer · ExWatch::TimerSet</text>
+
+  <g fill="#E9F3FF" stroke="#B2CEE8">
+    <rect x="28" y="72" width="248" height="108" rx="10"/>
+    <rect x="328" y="72" width="264" height="108" rx="10"/>
+  </g>
+  <path d="M276 126H324" class="flow"/>
+  <text x="48" y="103" class="code blue">init() · initBound()</text>
+  <text x="48" y="132">Set watch and callback.</text>
+  <text x="48" y="156">initBound() tracks lifetime.</text>
+  <text x="348" y="103" class="code blue">start(initial, repeat)</text>
+  <text x="348" y="132">Replace the previous schedule</text>
+  <text x="348" y="156">with a deadline and interval.</text>
+  <path d="M460 180V228" class="flow"/>
+  <text x="476" y="211" class="blue">Arm</text>
+  <rect x="644" y="72" width="248" height="108" rx="10" fill="#FFF1DB" stroke="#E9C591"/>
+  <text x="664" y="103" class="code amber">stop()</text>
+  <text x="664" y="132">Cancel expiry and repeats.</text>
+  <text x="664" y="156">Keep callback bound.</text>
+  <path d="M768 180V205H559V228" fill="none" stroke="#AA641F" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#cancel)"/>
+  <text x="665" y="199" text-anchor="middle" class="amber">Cancel</text>
+
+  <rect x="328" y="232" width="264" height="112" rx="10" fill="#234967"/>
+  <g text-anchor="middle">
+    <text x="460" y="265" class="heading white">Watch timer queue</text>
+    <text x="460" y="294" class="white">Check the earliest deadline at</text>
+    <text x="460" y="318" class="white"><tspan class="code white">head</tspan> on each pass.</text>
+  </g>
+  <path d="M328 288H280" class="flow"/>
+  <path d="M592 288H640" class="flow"/>
+  <text x="302" y="274" class="blue" text-anchor="middle">Wait</text>
+  <text x="618" y="274" class="blue" text-anchor="middle">Due</text>
+  <rect x="28" y="232" width="248" height="112" rx="10" fill="#FFF" stroke="#B4CADA"/>
+  <text x="48" y="265" class="code blue">waitAt(now)</text>
+  <text x="48" y="294">I/O wait is capped at 60 s.</text>
+  <text x="48" y="318">An empty queue returns 60 s.</text>
+  <rect x="644" y="232" width="248" height="112" rx="10" fill="#E2F6EF" stroke="#A4D8CA"/>
+  <text x="664" y="265" class="heading teal">Dequeue and invoke</text>
+  <text x="664" y="294">Mark timer inactive.</text>
+  <text x="664" y="318"><tspan class="code teal">ExGate</tspan> invokes callback.</text>
+
+  <text x="28" y="378" class="heading">After the callback</text>
+  <path d="M768 344V388H152V416" class="result"/>
+  <path d="M460 388V416" class="result"/>
+  <path d="M768 388V416" class="result"/>
+  <circle cx="460" cy="388" r="4" fill="#08816C"/>
+  <circle cx="768" cy="388" r="4" fill="#08816C"/>
+  <rect x="28" y="420" width="248" height="108" rx="10" fill="#E9F3FF" stroke="#B2CEE8"/>
+  <text x="48" y="451" class="heading blue">Explicit restart</text>
+  <text x="48" y="480">Calling <tspan class="code blue">start()</tspan> in the callback</text>
+  <text x="48" y="504">keeps only the new schedule.</text>
+  <rect x="328" y="420" width="264" height="108" rx="10" fill="#FFF1DB" stroke="#E9C591"/>
+  <text x="348" y="451" class="heading amber">Cancel repeats</text>
+  <text x="348" y="480">Stop, destroy, or use <tspan class="code amber">Ex_Break</tspan> or</text>
+  <text x="348" y="504"><tspan class="code amber">Ex_Remove</tspan> to stop repeating.</text>
+  <rect x="644" y="420" width="248" height="108" rx="10" fill="#E2F6EF" stroke="#A4D8CA"/>
+  <text x="664" y="451" class="heading teal">Auto-repeat</text>
+  <text x="664" y="480">Add the interval to the</text>
+  <text x="664" y="504">previous deadline.</text>
+
+  <path d="M28 552H892" stroke="#CCDCE8"/>
+  <text x="28" y="582" class="dim">The default loop runs up to <tspan class="code blue">64</tspan> callbacks, then checks I/O without waiting if more timers are due. It resumes on the next pass.</text>
+  <text x="28" y="606" class="dim">If the next repeat is overdue, defer it to 1 µs after the reference time. <tspan class="code">Ex_Halt</tspan> requests watch shutdown.</text>
+</svg>

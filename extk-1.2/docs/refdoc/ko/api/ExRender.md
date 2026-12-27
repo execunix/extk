@@ -2,7 +2,7 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExRender.md)
 
-`ExWindow`의 가림 영역과 변경 영역을 계산해 캔버스에 그립니다.
+`ExWindow`에서 가려진 영역과 바뀐 영역을 계산하고 다시 그릴 부분을 캔버스에 그립니다.
 
 [libex2/exrender.h](../../../../libex2/exrender.h) · [libex2/exrender.cpp](../../../../libex2/exrender.cpp)
 
@@ -15,7 +15,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static void render(ExCanvas* canvas, ExWidget* widget);
 
@@ -44,7 +44,7 @@ static void render(ExCanvas* canvas, ExWidget* widget, ExRegion* painted);
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -57,7 +57,7 @@ static void render(ExCanvas* canvas, ExWidget* widget, ExRegion* painted);
 메모리 캔버스에 첫 프레임을 렌더링한 뒤 8 × 6 크기의 위젯을 이동합니다. 두 번째 프레임에서 갱신할 사각형을 출력하고 변경 없이 한 번 더 렌더링합니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 int main() {

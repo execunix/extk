@@ -1,11 +1,13 @@
 # apptetris
 
+[English](README.en.md)
+
 [앱 설명서](../docs/refdoc/ko/app/apptetris.md) · [API 색인](../docs/refdoc/ko/api/README.md)
 
 apptetris는 `libextk`로 윈도우와 위젯을 만들고 키 입력을 처리합니다.
-`libex2`의 부분 갱신 기능으로 화면에서 바뀐 영역만 다시 그립니다.
-게임 규칙은 [TetrisGame](src/tetris.h)에 있고, [GameView](src/gameview.cpp)는 모델이 제공하는 현재
-블록과 착지 위치를 그립니다.
+`libex2`의 부분 갱신 기능으로 화면에서 달라진 영역만 다시 그립니다.
+게임 규칙은 [TetrisGame](src/tetris.h)이 처리하고, [GameView](src/gameview.cpp)는 현재 블록과
+모델이 계산한 착지 위치를 그립니다.
 [일반 실행](src/main.cpp)에서는 [EtHost::runGui()](../docs/refdoc/ko/api/EtHost.md#rungui)가
 시작한 GUI 스레드에서 키 입력과 낙하 타이머를 처리합니다.
 `--snapshot`을 지정하면 메인 스레드에서 초기 화면을 그려 PNG로 저장합니다.

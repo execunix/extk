@@ -15,7 +15,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 explicit ExTimer() noexcept;
 ```
@@ -47,7 +47,7 @@ explicit ExTimer() noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void setup(ExWatch* watch, const ExCallback& callback, const void* object = nullptr);
 ```
@@ -87,7 +87,7 @@ void setup(ExWatch* watch, const ExCallback& callback, const void* object = null
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void init(ExWatch* watch, uint32(*f)(void*, ExWidget*, ExCbInfo*), void* d, ExWidget* widget);
 
@@ -116,7 +116,7 @@ void init(ExWatch* watch, A* d, uint32 (A::*f)(B*, C*), B* obj);
 
 객체를 생략하면 타이머 자신을 전달합니다. 이때 `B`에는 `ExTimer`와 `ExObject`만 허용합니다. `ExWidget*`을 받는 콜백에는 위젯을 지정해야 컴파일됩니다. 모든 형식에서 `C`는 `ExCbInfo`입니다. `B`와 `C`에 `const`를 붙일 수 있습니다.
 
-`widget`이나 `obj`에 명시적으로 `nullptr`을 전달하면 `fini()`로 이전 예약과 연결을 해제합니다. 다시 초기화할 때까지 `start()`는 동작하지 않습니다. 위젯을 전달해도 [`ExCbInfo::timer()`](ExCallback.md#excbinfo)는 만료된 타이머를 반환합니다. [appdemo 05편](../app/appdemo-05.md)에서 위젯과 타이머가 같은 함수를 호출하는 예를 확인할 수 있습니다.
+`widget`이나 `obj`에 `nullptr`을 명시하면 `fini()`로 이전 예약과 연결을 해제합니다. 다시 초기화할 때까지 `start()`는 동작하지 않습니다. 위젯을 전달해도 [`ExCbInfo::timer()`](ExCallback.md#excbinfo)는 만료된 타이머를 반환합니다. [appdemo 05편](../app/appdemo-05.md)에서 위젯과 타이머가 같은 함수를 호출하는 예를 확인할 수 있습니다.
 
 **Library**
 
@@ -147,7 +147,7 @@ void init(ExWatch* watch, A* d, uint32 (A::*f)(B*, C*), B* obj);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 template <typename A, typename B, typename C>
 void initBound(ExWatch* watch, A* receiver, uint32(A::*method)(B*, C*));
@@ -190,7 +190,7 @@ void initBound(ExWatch* watch, const ExWeakLife& life, A* receiver, uint32(A::*m
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void fini();
 ```
@@ -222,7 +222,7 @@ void fini();
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void start(uint32 initial, uint32 repeat = 0U);
 ```
@@ -240,7 +240,7 @@ void start(uint32 initial, uint32 repeat = 0U);
 
 예약할 때 `ExGetTickCount()`로 읽은 현재 단조 시각을 밀리초 단위로 내림한 후 `initial`을 더해 첫 만료 시각을 정합니다. I/O 콜백에서 `tick()`이 대기 전의 시각을 가리켜도 대기 시간만큼 지연 시간이 줄어들지 않습니다. 밀리초 단위로 내리므로 만료 시각은 요청한 시점보다 1밀리초 미만 앞설 수 있습니다. 앞선 콜백이 길어지면 실제 실행은 늦어질 수 있습니다.
 
-예를 들어 `start(20)`이 읽은 시각이 12,345,678 µs이면 첫 만료 시각은 `(12345 + 20) × 1000 = 12365000µs`입니다. 이전 [tick()](#tick) 값으로부터 20 ms를 세면 I/O 대기 시간만큼 어긋날 수 있습니다. [타이머 실습](../../../extk.api/intro/appdemo2-07.md)에서 반복 예약과 화면 갱신을 함께 확인해주세요.
+예를 들어 `start(20)`이 읽은 시각이 12,345,678 µs이면 첫 만료 시각은 `(12345 + 20) × 1000 = 12365000 µs`입니다. 이전 [tick()](#tick) 값부터 20 ms를 세면 입출력 대기 시간만큼 어긋날 수 있습니다. 반복 예약과 화면 갱신은 [타이머 실습](../../../extk.api/intro/appdemo2-07.md)에서 확인하면 됩니다.
 
 기존 예약은 교체하며 콜백 안에서 다시 호출하면 새 예약을 유지합니다. 초기화 전이거나 수명 연결이 만료되어 이벤트 루프가 해제된 경우 예약하지 않습니다. 콜백이 `Ex_Break`, `Ex_Remove` 또는 `Ex_Halt`를 반환하면 그 호출에 따른 자동 반복을 중단합니다.
 
@@ -269,7 +269,7 @@ Linux와 Windows의 기본 워치 루프는 한 번에 만료된 타이머 콜�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void stop();
 ```
@@ -303,7 +303,7 @@ void stop();
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool isActive() const noexcept;
 ```
@@ -335,7 +335,7 @@ bool isActive() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 uint64 tick() const;
 ```
@@ -367,7 +367,7 @@ uint64 tick() const;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 operator uint64 () const;
 ```
@@ -399,7 +399,7 @@ operator uint64 () const;
 현재 스레드에서 이벤트 루프를 실행하고 수신 위젯에 연결된 타이머로 세 번 카운트합니다. `start(100, 100)`의 첫 번째 인자는 첫 호출까지의 지연 시간이고 두 번째는 반복 간격입니다. 단위는 모두 밀리초입니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 struct Countdown : ExWidget {
@@ -444,7 +444,7 @@ int main() {
 실행 중인 GUI에서 다음 위젯을 초기화하고 `begin()`을 호출하면 500밀리초마다 표시 상태를 바꿉니다. `pause()` 후 `resume()`으로 재개해주세요. 열 번째 호출에서 `Ex_Remove`를 반환해 반복을 끝냅니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 struct Blinker : ExWidget {
     ExTimer timer;

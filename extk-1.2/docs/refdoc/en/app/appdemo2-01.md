@@ -4,7 +4,7 @@
 
 ## Overview
 
-What does `capture` save if you send the command as soon as the app starts? Capture the Widgets page, then request a capture of the About page with the same filename. Compare when the app reads each command with when it finishes drawing.
+What does `capture` save if you send it as soon as the app starts? Capture the Widgets page, then request another capture on the About page with the same filename. Compare when the app reads each command with when it finishes drawing.
 
 **Key points**
 

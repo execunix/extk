@@ -23,6 +23,14 @@ TARGET := $(OUTDIR)/libex2$(CONF)$(MACH)$(RENDER_SUFFIX).a
 
 DFLAG += -Wall
 #DFLAG += -fshort-wchar
+ifeq ($(CONF),_win32)
+DFLAG += -DWIN32 -DLIBEX2 -finput-charset=UTF-8 -fexec-charset=UTF-8
+ifeq ($(RELEASE_BUILD), y)
+DFLAG += -O2
+else
+DFLAG += -O0 -g -D_DEBUG -DDPRINT
+endif
+else
 ifeq ($(RELEASE_BUILD), y)
 DFLAG += -O2 -D_FORTIFY_SOURCE=2 -D_DEBUG -DDPRINT
 else
@@ -34,6 +42,7 @@ DFLAG += -DCONF_X11
 endif
 DFLAG += -DLIBEX2
 DFLAG += -DGTK3_CFLAGS -DLINUX -DWL_EGL_PLATFORM
+endif
 #DFLAG += -D_ADD_DEF_TEMPLATE_ # Keep the line.
 
 CSRCS += $(sort $(wildcard ../*.c))
@@ -51,6 +60,19 @@ CXXOBJS = $(addprefix $(OBJDIR)/, $(addsuffix .o, $(basename $(CCSRCS))))
 CXXOBJS += $(addprefix $(OBJDIR)/, $(addsuffix .o, $(basename $(CXXSRCS))))
 
 INCS += -I..
+ifeq ($(CONF),_win32)
+# Packed EXGL does not need Cairo or the image codec development packages.
+PKG_CONFIG ?= pkg-config
+WIN_PKGS := $(if $(filter cairo,$(RENDERER)),cairo freetype2)
+WIN_PKGS += $(if $(filter y,$(CONF_IMAGE_PNG)),libpng)
+WIN_PKGS += $(if $(filter y,$(CONF_IMAGE_JPEG)),libjpeg)
+ifneq ($(strip $(WIN_PKGS)),)
+ifneq ($(MAKECMDGOALS),clean)
+WIN_INCS := $(shell $(PKG_CONFIG) --cflags $(WIN_PKGS))
+INCS += $(WIN_INCS)
+endif
+endif
+else
 ifeq ($(CONF_X11), y)
 INCS += -I$(SDKTARGETSYSROOT)/usr/include/X11
 endif
@@ -83,6 +105,7 @@ INCS += -I../pdupdfr-24.03.0
 INCS += -I../pdupdfr-24.03.0/fofi -I../pdupdfr-24.03.0/goo
 INCS += -I../pdupdfr-24.03.0/pdupdfr -I../pdupdfr-24.03.0/spladt
 endif
+endif
 #INCS += -Itemplate/include # Keep the line.
 
 LIBS += -L..
@@ -103,6 +126,10 @@ include $(TOPDIR)/libex2/profile.mk
 
 all: $(TARGET)
 
+ifeq ($(CONF),_win32)
+$(CXXOBJS): Makefile
+endif
+
 $(OBJDIR)/%.o: %.c
 $(OBJDIR)/%.o: %.c $(OBJDIR)/%.d
 	@mkdir -p $(dir $@)
@@ -119,7 +146,7 @@ $(OBJDIR)/%.o: %.cpp $(OBJDIR)/%.d
 	$(CXX) $(DEPFLAGS) $(CXXFLAGS) -c $< -o $@
 
 # Start fresh so renamed or removed objects cannot survive in the archive.
-$(TARGET): $(COBJS) $(CXXOBJS) ../ex.h Makefile
+$(TARGET): $(COBJS) $(CXXOBJS) ../ex2.h Makefile
 	$(RM) $@.tmp
 	$(AR) rcs $@.tmp $(filter %.o,$^)
 	mv -f $@.tmp $@

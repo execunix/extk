@@ -15,7 +15,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 explicit ExFocusScope(ExWidget& root) noexcept;
 ```
@@ -30,7 +30,7 @@ explicit ExFocusScope(ExWidget& root) noexcept;
 
 **Description**
 
-기준 위젯 자체는 포커스 이동 후보에서 제외합니다. 키 이벤트는 기준 위젯까지 전달할 수 있습니다. 하위 위젯 목록을 저장하지 않으므로 이동 시점의 위젯 트리와 표시 상태가 반영됩니다.
+포커스를 이동할 때는 기준 위젯을 후보에서 제외합니다. 키 이벤트는 기준 위젯까지 전달할 수 있습니다. 하위 위젯 목록을 저장하지 않으므로 이동할 때마다 현재 위젯 트리와 표시 상태를 확인합니다.
 
 **Returns**
 
@@ -38,7 +38,7 @@ explicit ExFocusScope(ExWidget& root) noexcept;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -51,7 +51,7 @@ explicit ExFocusScope(ExWidget& root) noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static bool available(const ExWidget& root, const ExWidget* widget, uint32 required = Ex_Selectable);
 ```
@@ -76,7 +76,7 @@ static bool available(const ExWidget& root, const ExWidget* widget, uint32 requi
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -89,7 +89,7 @@ static bool available(const ExWidget& root, const ExWidget* widget, uint32 requi
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExWidget* move(int32 steps, std::initializer_list<ExWidget*> order = {}) const;
 ```
@@ -113,7 +113,7 @@ ExWidget* move(int32 steps, std::initializer_list<ExWidget*> order = {}) const;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -126,7 +126,7 @@ ExWidget* move(int32 steps, std::initializer_list<ExWidget*> order = {}) const;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool dispatchKey(ExMsg& message) const;
 ```
@@ -149,7 +149,7 @@ bool dispatchKey(ExMsg& message) const;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -162,7 +162,7 @@ bool dispatchKey(ExMsg& message) const;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool activate(ExMsg& message) const;
 ```
@@ -185,7 +185,7 @@ bool activate(ExMsg& message) const;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -198,7 +198,7 @@ bool activate(ExMsg& message) const;
 폼의 윈도우 필터에서 포커스를 받은 위젯에 먼저 키를 보냅니다. 위젯이 키를 소비하면 폼에서 같은 입력을 다시 처리하지 않습니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 // 윈도우 필터에서 현재 폼의 키 메시지를 전달합니다.
 uint32 handleFormKey(ExWidget& form, ExMsg& message, bool shift) {

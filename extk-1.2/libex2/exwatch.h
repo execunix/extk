@@ -137,7 +137,7 @@ protected:
         ExWatch*        watch;
         bool install(ExIoFd fd, uint32 events, const ExCallback* notify, bool replace);
 #ifdef WIN32
-        static constexpr DWORD Limit = MAXIMUM_WAIT_OBJECTS - 1;
+        static constexpr DWORD Limit = MAXIMUM_WAIT_OBJECTS;
         struct Slot : Iomux {
             uint64 generation = 0;
             bool ready = false;

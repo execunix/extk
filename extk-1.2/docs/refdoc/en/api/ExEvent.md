@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExEvent.md)
 
-Accumulate and read signals on Linux and Windows.
+On Linux and Windows, each signal adds a specified value to the event counter. Read the counter to obtain the accumulated value.
 
 The blocking behavior and descriptor conversion below describe Linux. On Windows, the object uses a manual-reset event and a counter. `getEvent()` reads the counter and resets the event without waiting for a signal. It uses the same lock as `setEvent()`, so a concurrent signal is either included in this read or remains pending for the next one. Call `fini()` after all threads using the event have stopped.
 
@@ -17,7 +17,7 @@ Construct an uninitialized event object.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 explicit ExEvent() noexcept;
 ```
@@ -49,7 +49,7 @@ Create a Linux event with an initial counter value of zero.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool init() noexcept;
 ```
@@ -81,7 +81,7 @@ Increment the event counter by one.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool signal() const;
 ```
@@ -92,7 +92,7 @@ bool signal() const;
 
 **Description**
 
-Calls `setEvent(1UL)` on an initialized object. Repeated signals accumulate until the next read.
+Calls `setEvent(1UL)` on an initialized object. Each signal adds one to the counter until the next read.
 
 **Returns**
 
@@ -113,7 +113,7 @@ Add a specified value to the event counter.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool setEvent(uint64 u64 = 1UL) const;
 ```
@@ -149,7 +149,7 @@ Check whether the event is readable without blocking.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool isSignaled() const;
 ```
@@ -181,7 +181,7 @@ Read and clear the accumulated counter in one operation.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool getEvent(uint64* u64 = nullptr) const;
 ```
@@ -217,7 +217,7 @@ Consume a pending event and discard the accumulated value.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool reset() const;
 ```
@@ -249,7 +249,7 @@ Close the event file descriptor.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void fini() noexcept;
 ```
@@ -264,7 +264,7 @@ First ensure that producers and consumers have stopped accessing this event. If 
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
@@ -281,7 +281,7 @@ Get the file descriptor for a Linux event.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 operator int32 () const;
 ```
@@ -315,7 +315,7 @@ Linux events. Reads and writes can block.
 Send two notifications on one thread and read the accumulated value once. Call `isSignaled()` to check for a pending notification before reading.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 int main() {
@@ -336,7 +336,7 @@ On Linux, `getEvent()` and `reset()` block when the counter is zero. If several 
 A worker calls `post()` to signal the watch. Keep this callback as the sole reader of `ready`. Provide `consume()` to process the accumulated work. Stop producers before calling `detach()`. The [runnable example](ExWatch.md#examples) shows how the watch receives the signal.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 struct Job {
     ExEvent ready;

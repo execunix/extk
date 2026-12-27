@@ -1,0 +1,47 @@
+<svg xml:lang="en" xmlns="http://www.w3.org/2000/svg" width="920" height="496" viewBox="0 0 920 496" role="img" aria-labelledby="title desc" lang="en">
+  <title id="title">Main Watch and wait thread on Windows</title>
+  <desc id="desc">The main thread supplies the next deadline and watch list. The helper records readiness and wakes a message-only window during resizing. The main thread runs callbacks and refreshes the display.</desc>
+  <defs>
+    <style>
+      text {font-family:'Noto Sans CJK KR','Malgun Gothic',sans-serif;fill:#142F47;font-size:14.4px}
+      .head {font-size:21.6px;font-weight:700}
+      .name {font-size:16.8px;font-weight:700}
+      .blue {fill:#1559A0}
+      .teal {fill:#04685D}
+      .note {fill:#435E73}
+      .mono {font-family:Consolas,'Liberation Mono',monospace;font-size:15.6px;font-weight:700}
+    </style>
+    <marker id="a" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#1559A0"/></marker>
+    <marker id="b" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#04685D"/></marker>
+  </defs>
+  <rect width="920" height="496" rx="14" fill="#F6F9FC"/>
+  <text x="30" y="44" class="head">Which thread waits and which runs during resizing?</text>
+  <rect x="28" y="70" width="338" height="350" rx="11" fill="#FFF" stroke="#B9CEE6"/>
+  <rect x="554" y="70" width="338" height="350" rx="11" fill="#FFF" stroke="#A7D5CE"/>
+  <rect x="28" y="70" width="338" height="50" rx="11" fill="#E1EDFC"/>
+  <rect x="554" y="70" width="338" height="50" rx="11" fill="#DCF2ED"/>
+  <text x="48" y="102" class="name blue">Main thread · Main Watch</text>
+  <text x="574" y="102" class="name teal">Helper thread · Win32 wait</text>
+  <text x="48" y="157" class="name">1   Calculate next deadline</text>
+  <text x="48" y="184" class="note">Maintain timers and I/O registrations</text>
+  <path d="M366 172H553" stroke="#1559A0" stroke-width="2" marker-end="url(#a)"/>
+  <text x="460" y="160" class="blue" text-anchor="middle">Deadline · changes</text>
+  <text x="574" y="157" class="mono teal">2  WaitForMultipleObjects</text>
+  <text x="574" y="184" class="note">Stop · control · delegated I/O events</text>
+  <path d="M723 199V230" stroke="#04685D" stroke-width="2" marker-end="url(#b)"/>
+  <text x="574" y="261" class="name">3   Record readiness</text>
+  <text x="574" y="288" class="note">Check ID and generation · deduplicate</text>
+  <path d="M554 275H367" stroke="#04685D" stroke-width="2" marker-end="url(#b)"/>
+  <text x="460" y="260" class="mono teal" text-anchor="middle">PostMessageW</text>
+  <text x="460" y="298" class="teal" text-anchor="middle">WM_ExEvWake</text>
+  <text x="48" y="261" class="name">4   Message-only window wakes</text>
+  <text x="48" y="288" class="note">Messages · due timers · ready I/O</text>
+  <path d="M195 301V334" stroke="#1559A0" stroke-width="2" marker-end="url(#a)"/>
+  <text x="48" y="364" class="name">5   Run UI callbacks and redraw</text>
+  <text x="48" y="391" class="note">Check lifetime · flush() · next deadline</text>
+  <path d="M366 372H553" stroke="#1559A0" stroke-width="2" marker-end="url(#a)"/>
+  <text x="460" y="360" class="blue" text-anchor="middle">Done · resume</text>
+  <text x="574" y="364" class="name">6   Resume acknowledged waits</text>
+  <text x="574" y="391" class="note">Avoid repeated manual-reset signals</text>
+  <text x="30" y="462" class="note">Normal operation uses evWake. The main wait list excludes handles delegated to the helper.</text>
+</svg>

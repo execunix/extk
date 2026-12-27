@@ -1,0 +1,72 @@
+<svg xml:lang="en" xmlns="http://www.w3.org/2000/svg" width="920" height="676" viewBox="0 0 920 676" role="img" aria-labelledby="title desc" lang="en">
+  <title id="title">EXGL setup, drawing, and output</title>
+  <desc id="desc">Setup prepares fonts, images, and the canvas. The draw callback composites each damaged area and transfers the result to the output buffer.</desc>
+  <defs>
+    <style>
+      text{font-family:"Noto Sans CJK KR","Malgun Gothic",sans-serif;fill:#12314b;font-size:15px}
+      .h{font-size:22px;font-weight:700} .b{font-size:17px;font-weight:700}
+      .label{font-size:14px;fill:#486078} .light{font-size:15px;font-weight:700;fill:white}
+      .number{font-family:"DejaVu Sans Mono",monospace;font-size:14px;font-weight:700}
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#4b677f"/></marker>
+    <pattern id="pad" patternUnits="userSpaceOnUse" width="8" height="8"><rect width="8" height="8" fill="#f1f4f8"/><path d="M0 8L8 0" stroke="#c6d2de"/></pattern>
+    <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1L11 6L1 11Z" fill="#fff" stroke="#4b677f"/></marker>
+    <marker id="dia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="9" markerHeight="7" orient="auto"><path d="M0 5L8 0L16 5L8 10Z" fill="#4b677f"/></marker>
+  </defs>
+  <rect width="920" height="676" rx="16" fill="#f6f9fc"/>
+  <text x="30" y="39" text-anchor="start" class="h">03    Drawing one widget with EXGL</text>
+  <text x="30" y="72" text-anchor="start" class="label">Setup  /  Read files and allocate buffers before drawing.</text>
+  <rect x="30" y="88" width="270" height="76" rx="10" fill="#eaf0fa" stroke="#b6cbd9"/>
+  <text x="165" y="116" text-anchor="middle" class="b">exglLoadFonts()</text>
+  <text x="165" y="139" text-anchor="middle" class="label">Validate cached glyph pack</text>
+  <rect x="325" y="88" width="270" height="76" rx="10" fill="#d8efec" stroke="#b6cbd9"/>
+  <text x="460" y="116" text-anchor="middle" class="b">ExImage::load()</text>
+  <text x="460" y="139" text-anchor="middle" class="label">Decode → exglMarkReadOnly()</text>
+  <rect x="620" y="88" width="270" height="76" rx="10" fill="#d8efec" stroke="#b6cbd9"/>
+  <text x="755" y="116" text-anchor="middle" class="b">ExCanvas::init()</text>
+  <text x="755" y="139" text-anchor="middle" class="label">Size gc buffer for maximum</text>
+  <path d="M460 164V206" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="30" y="196" text-anchor="start" class="label">Draw callback  /  No heap allocation</text>
+  <rect x="30" y="212" width="860" height="76" rx="10" fill="#eaf0fa" stroke="#b6cbd9"/>
+  <text x="460" y="240" text-anchor="middle" class="b">ExCairo cr(canvas, damage)</text>
+  <text x="460" y="263" text-anchor="middle" class="label">Create ExGlContext on the stack. Use cr_* calls to set color, image, path, and font state.</text>
+  <path d="M460 288V318" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="30" y="324" width="860" height="76" rx="10" fill="#eaf0fa" stroke="#b6cbd9"/>
+  <text x="460" y="352" text-anchor="middle" class="b">clipped()</text>
+  <text x="460" y="375" text-anchor="middle" class="label">Clip drawing to the canvas and each damage box, then run these operations per box.</text>
+  <rect x="30" y="436" width="200" height="97" rx="10" fill="#fff" stroke="#b6cbd9"/>
+  <text x="130" y="464" text-anchor="middle" class="b">Image</text>
+  <text x="130" y="487" text-anchor="middle" class="label">imageOver()</text>
+  <text x="130" y="508" text-anchor="middle" class="label">Blend with ExGlBlend</text>
+  <path d="M130 400V430" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M130 533V552" fill="none" stroke="#4b677f" stroke-width="2"/>
+  <rect x="250" y="436" width="200" height="97" rx="10" fill="#fff" stroke="#b6cbd9"/>
+  <text x="350" y="464" text-anchor="middle" class="b">Solid fill</text>
+  <text x="350" y="487" text-anchor="middle" class="label">ExGlBlend::solid()</text>
+  <text x="350" y="508" text-anchor="middle" class="label">Rect · polygon · line</text>
+  <path d="M350 400V430" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M350 533V552" fill="none" stroke="#4b677f" stroke-width="2"/>
+  <rect x="470" y="436" width="200" height="97" rx="10" fill="#fff" stroke="#b6cbd9"/>
+  <text x="570" y="464" text-anchor="middle" class="b">Gradient</text>
+  <text x="570" y="487" text-anchor="middle" class="label">Ramp</text>
+  <text x="570" y="508" text-anchor="middle" class="label">256-color table</text>
+  <path d="M570 400V430" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M570 533V552" fill="none" stroke="#4b677f" stroke-width="2"/>
+  <rect x="690" y="436" width="200" height="97" rx="10" fill="#fff" stroke="#b6cbd9"/>
+  <text x="790" y="464" text-anchor="middle" class="b">Text</text>
+  <text x="790" y="487" text-anchor="middle" class="label">mask()</text>
+  <text x="790" y="508" text-anchor="middle" class="label">Blend 8-bit glyphs</text>
+  <path d="M790 400V430" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M790 533V552H130V566" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="30" y="572" width="250" height="76" rx="10" fill="#d8efec" stroke="#b6cbd9"/>
+  <text x="155" y="600" text-anchor="middle" class="b">ExCanvas::gc</text>
+  <text x="155" y="623" text-anchor="middle" class="label">Final ARGB32 pixels</text>
+  <rect x="335" y="572" width="250" height="76" rx="10" fill="#eaf0fa" stroke="#b6cbd9"/>
+  <text x="460" y="600" text-anchor="middle" class="b">ExGlPresenter::present()</text>
+  <text x="460" y="623" text-anchor="middle" class="label">Rotate and blend changes</text>
+  <rect x="640" y="572" width="250" height="76" rx="10" fill="#fff" stroke="#b6cbd9"/>
+  <text x="765" y="600" text-anchor="middle" class="b">Output buffer</text>
+  <text x="765" y="623" text-anchor="middle" class="label">fb0 or XImage</text>
+  <path d="M280 610H329" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M585 610H634" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
+</svg>

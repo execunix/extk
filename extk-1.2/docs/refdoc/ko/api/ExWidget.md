@@ -27,7 +27,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 uint32 init(ExWidget* parent, const char* name = nullptr, const ExRect* area = nullptr);
 ```
@@ -54,7 +54,7 @@ uint32 init(ExWidget* parent, const char* name = nullptr, const ExRect* area = n
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -67,7 +67,7 @@ uint32 init(ExWidget* parent, const char* name = nullptr, const ExRect* area = n
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static ExWidget* create(ExWidget* parent, const char* name = nullptr, const ExRect* area = nullptr);
 ```
@@ -90,11 +90,11 @@ static ExWidget* create(ExWidget* parent, const char* name = nullptr, const ExRe
 
 **Returns**
 
-새 위젯의 포인터입니다. 객체 메모리를 확보하지 못하면 `nullptr`를 반환합니다.
+새 위젯을 가리키는 포인터입니다. 객체 메모리를 확보하지 못하면 `nullptr`을 반환합니다.
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -107,7 +107,7 @@ static ExWidget* create(ExWidget* parent, const char* name = nullptr, const ExRe
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExWidget* getParent() const noexcept;
 ```
@@ -126,7 +126,7 @@ ExWidget* getParent() const noexcept;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -139,7 +139,7 @@ ExWidget* getParent() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExWindow* getWindow() const;
 ```
@@ -158,7 +158,7 @@ ExWindow* getWindow() const;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -171,7 +171,7 @@ ExWindow* getWindow() const;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExWidget* getChildHead() noexcept;
 
@@ -192,7 +192,7 @@ const ExWidget* getChildHead() const noexcept;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -205,7 +205,7 @@ const ExWidget* getChildHead() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExWidget* getChildTail() noexcept;
 
@@ -226,7 +226,7 @@ const ExWidget* getChildTail() const noexcept;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -239,7 +239,7 @@ const ExWidget* getChildTail() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExWidget* getBroPrev() noexcept;
 
@@ -260,7 +260,7 @@ const ExWidget* getBroPrev() const noexcept;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -273,7 +273,7 @@ const ExWidget* getBroPrev() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExWidget* getBroNext() noexcept;
 
@@ -294,7 +294,7 @@ const ExWidget* getBroNext() const noexcept;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -307,7 +307,7 @@ const ExWidget* getBroNext() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void attachHead(ExWidget* child);
 ```
@@ -330,7 +330,7 @@ void attachHead(ExWidget* child);
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -343,7 +343,7 @@ void attachHead(ExWidget* child);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void attachTail(ExWidget* child);
 ```
@@ -366,7 +366,7 @@ void attachTail(ExWidget* child);
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -379,7 +379,7 @@ void attachTail(ExWidget* child);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void detachParent();
 ```
@@ -400,7 +400,7 @@ void detachParent();
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -413,7 +413,7 @@ void detachParent();
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void detachAll();
 ```
@@ -432,7 +432,7 @@ void detachAll();
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -445,7 +445,7 @@ void detachAll();
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void toFront();
 ```
@@ -464,7 +464,7 @@ void toFront();
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -477,7 +477,7 @@ void toFront();
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void toBack();
 ```
@@ -496,7 +496,7 @@ void toBack();
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -509,7 +509,7 @@ void toBack();
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExWidget* next() noexcept;
 ```
@@ -528,7 +528,7 @@ ExWidget* next() noexcept;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -541,7 +541,7 @@ ExWidget* next() noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExWidget* prev() noexcept;
 ```
@@ -560,7 +560,7 @@ ExWidget* prev() noexcept;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -573,7 +573,7 @@ ExWidget* prev() noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExWidget* last() noexcept;
 ```
@@ -592,7 +592,7 @@ ExWidget* last() noexcept;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -605,14 +605,14 @@ ExWidget* last() noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static ExWidget* seekNext(ExWidget* seek) noexcept;
 ```
 
 **Arguments**
 
-- `seek` — 기준 위젯입니다. `nullptr`은 허용되지 않습니다.
+- `seek` — 탐색을 시작할 위젯입니다. `nullptr`은 전달할 수 없습니다.
 
 **Library**
 
@@ -620,7 +620,7 @@ static ExWidget* seekNext(ExWidget* seek) noexcept;
 
 **Description**
 
-`seek->next()`와 같은 순서로 탐색합니다. `seek` 포인터 자체는 바꾸지 않습니다.
+`seek->next()`와 같은 순서로 탐색합니다. 호출자가 전달한 `seek` 포인터는 바뀌지 않습니다.
 
 **Returns**
 
@@ -628,7 +628,7 @@ static ExWidget* seekNext(ExWidget* seek) noexcept;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -641,14 +641,14 @@ static ExWidget* seekNext(ExWidget* seek) noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static ExWidget* seekPrev(ExWidget* seek) noexcept;
 ```
 
 **Arguments**
 
-- `seek` — 기준 위젯입니다. `nullptr`은 허용되지 않습니다.
+- `seek` — 탐색을 시작할 위젯입니다. `nullptr`은 전달할 수 없습니다.
 
 **Library**
 
@@ -656,7 +656,7 @@ static ExWidget* seekPrev(ExWidget* seek) noexcept;
 
 **Description**
 
-`seek->prev()`와 같은 순서로 탐색합니다. `seek` 포인터 자체는 바꾸지 않습니다.
+`seek->prev()`와 같은 순서로 탐색합니다. 호출자가 전달한 `seek` 포인터는 바뀌지 않습니다.
 
 **Returns**
 
@@ -664,7 +664,7 @@ static ExWidget* seekPrev(ExWidget* seek) noexcept;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -677,14 +677,14 @@ static ExWidget* seekPrev(ExWidget* seek) noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static ExWidget* seekLast(ExWidget* seek) noexcept;
 ```
 
 **Arguments**
 
-- `seek` — 기준 위젯입니다. `nullptr`은 허용되지 않습니다.
+- `seek` — 탐색을 시작할 위젯입니다. `nullptr`은 전달할 수 없습니다.
 
 **Library**
 
@@ -692,7 +692,7 @@ static ExWidget* seekLast(ExWidget* seek) noexcept;
 
 **Description**
 
-`seek->last()`와 같은 순서로 탐색합니다. `seek` 포인터 자체는 바꾸지 않습니다.
+`seek->last()`와 같은 순서로 탐색합니다. 호출자가 전달한 `seek` 포인터는 바뀌지 않습니다.
 
 **Returns**
 
@@ -700,7 +700,7 @@ static ExWidget* seekLast(ExWidget* seek) noexcept;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -713,7 +713,7 @@ static ExWidget* seekLast(ExWidget* seek) noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static ExWidget* enumBackToFront(ExWidget* begin, ExWidget* end,
                                   const ExCallback& cb, ExCbInfo* cbinfo);
@@ -742,7 +742,7 @@ static ExWidget* enumBackToFront(ExWidget* begin, ExWidget* end,
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -755,7 +755,7 @@ static ExWidget* enumBackToFront(ExWidget* begin, ExWidget* end,
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static ExWidget* enumFrontToBack(ExWidget* begin, ExWidget* end,
                                   const ExCallback& cb, ExCbInfo* cbinfo);
@@ -782,7 +782,7 @@ static ExWidget* enumFrontToBack(ExWidget* begin, ExWidget* end,
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -795,7 +795,7 @@ static ExWidget* enumFrontToBack(ExWidget* begin, ExWidget* end,
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 uint32 layout(ExRect& ar);
 ```
@@ -820,7 +820,7 @@ uint32 layout(ExRect& ar);
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -833,7 +833,7 @@ uint32 layout(ExRect& ar);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void setArea(const ExRect& area);
 ```
@@ -856,7 +856,7 @@ void setArea(const ExRect& area);
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -869,7 +869,7 @@ void setArea(const ExRect& area);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void setPos(const ExPoint& pos);
 ```
@@ -892,7 +892,7 @@ void setPos(const ExPoint& pos);
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -905,7 +905,7 @@ void setPos(const ExPoint& pos);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void setSize(const ExSize& size);
 ```
@@ -928,7 +928,7 @@ void setSize(const ExSize& size);
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -941,7 +941,7 @@ void setSize(const ExSize& size);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExBox& getBox(ExBox& bx) const;
 
@@ -968,7 +968,7 @@ ExBox getBox() const;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -981,7 +981,7 @@ ExBox getBox() const;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExRect& getRect(ExRect& rc) const;
 
@@ -1008,7 +1008,7 @@ ExRect getRect() const;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -1021,7 +1021,7 @@ ExRect getRect() const;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExRect& calcRect(ExRect& rc) const noexcept;
 
@@ -1046,7 +1046,7 @@ ExRect calcRect() const noexcept;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -1059,7 +1059,7 @@ ExRect calcRect() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExBox& calcBox(ExBox& bx) const noexcept;
 
@@ -1084,7 +1084,7 @@ ExBox calcBox() const noexcept;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -1097,7 +1097,7 @@ ExBox calcBox() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void dumpImage(ExCanvas* canvas);
 ```
@@ -1133,7 +1133,7 @@ Linux, Windows. `exWatchDisp`.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 uint32 damage();
 
@@ -1162,7 +1162,7 @@ uint32 damage(const ExBox& clip);
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -1175,7 +1175,7 @@ uint32 damage(const ExBox& clip);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void setOpaque(bool set);
 ```
@@ -1198,7 +1198,7 @@ void setOpaque(bool set);
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -1211,7 +1211,7 @@ void setOpaque(bool set);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void setOpaqueRegion(const ExRegion& op);
 ```
@@ -1234,7 +1234,7 @@ void setOpaqueRegion(const ExRegion& op);
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -1247,7 +1247,7 @@ void setOpaqueRegion(const ExRegion& op);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 uint32 setFlags(uint32 masks, uint32 value = Ex_BitTrue) noexcept;
 ```
@@ -1279,7 +1279,7 @@ uint32 setFlags(uint32 masks, uint32 value = Ex_BitTrue) noexcept;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -1292,7 +1292,7 @@ uint32 setFlags(uint32 masks, uint32 value = Ex_BitTrue) noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 uint32 getFlags(uint32 masks) const noexcept;
 ```
@@ -1317,7 +1317,7 @@ uint32 getFlags(uint32 masks) const noexcept;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -1330,7 +1330,7 @@ uint32 getFlags(uint32 masks) const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void setSelect(const ExBox& box) noexcept;
 ```
@@ -1353,7 +1353,7 @@ void setSelect(const ExBox& box) noexcept;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -1366,7 +1366,7 @@ void setSelect(const ExBox& box) noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 virtual bool isSelectable(const ExPoint& pt);
 ```
@@ -1389,7 +1389,7 @@ virtual bool isSelectable(const ExPoint& pt);
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -1402,7 +1402,7 @@ virtual bool isSelectable(const ExPoint& pt);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExWidget* getPointOwner(const ExPoint& pt);
 ```
@@ -1425,7 +1425,7 @@ ExWidget* getPointOwner(const ExPoint& pt);
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -1438,7 +1438,7 @@ ExWidget* getPointOwner(const ExPoint& pt);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExWidget* getSelectable(const ExPoint& pt);
 ```
@@ -1463,7 +1463,7 @@ ExWidget* getSelectable(const ExPoint& pt);
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -1476,7 +1476,7 @@ ExWidget* getSelectable(const ExPoint& pt);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 virtual uint32 realize();
 ```
@@ -1497,7 +1497,7 @@ virtual uint32 realize();
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -1510,7 +1510,7 @@ virtual uint32 realize();
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 virtual uint32 unrealize();
 ```
@@ -1531,7 +1531,7 @@ virtual uint32 unrealize();
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -1544,7 +1544,7 @@ virtual uint32 unrealize();
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 virtual void setVisible(bool show);
 ```
@@ -1567,7 +1567,7 @@ virtual void setVisible(bool show);
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -1580,7 +1580,7 @@ virtual void setVisible(bool show);
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool isVisible() const;
 ```
@@ -1599,7 +1599,7 @@ bool isVisible() const;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -1612,7 +1612,7 @@ bool isVisible() const;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool isFlagVisible() const noexcept;
 ```
@@ -1631,7 +1631,7 @@ bool isFlagVisible() const noexcept;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -1644,7 +1644,7 @@ bool isFlagVisible() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 virtual uint32 destroy();
 ```
@@ -1667,7 +1667,7 @@ virtual uint32 destroy();
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -1680,7 +1680,7 @@ virtual uint32 destroy();
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExWeakLife lifetime() const;
 ```
@@ -1699,7 +1699,7 @@ GUI 스레드에서 초기화된 위젯에 호출합니다. 위젯 자신이나 
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -1712,7 +1712,7 @@ GUI 스레드에서 초기화된 위젯에 호출합니다. 위젯 자신이나 
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 template <typename A, typename W, typename C>
 ExLink link(A* receiver, uint32(A::*method)(W*, C*), uint32 type, uint8 prio = 5U);
@@ -1745,7 +1745,7 @@ GUI 스레드에서 호출합니다. 수신자의 토큰이 만료되거나 송�
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -1758,7 +1758,7 @@ GUI 스레드에서 호출합니다. 수신자의 토큰이 만료되거나 송�
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool addListener(ExCallback& cb, uint32 type, uint8 prio = 5U) noexcept;
 [[nodiscard]] ExCallbackHandle tryAddListenerCopy(ExCallbackPoolBase& pool, const ExCallback& src,
@@ -1801,7 +1801,7 @@ GUI 스레드에서 등록합니다. `d`의 소멸을 감지하지 않으므로 
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -1814,7 +1814,7 @@ GUI 스레드에서 등록합니다. `d`의 소멸을 감지하지 않으므로 
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void removeListener(const uint32 type, const uint8 prio = 5U);
 ```
@@ -1840,7 +1840,7 @@ GUI 스레드에서 호출합니다. `addListener()`와 `link()`로 등록한 �
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -1853,7 +1853,7 @@ GUI 스레드에서 호출합니다. `addListener()`와 `link()`로 등록한 �
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 uint32 invokeListener(const uint32 type);
 
@@ -1875,7 +1875,7 @@ uint32 invokeListener(const uint32 type, const ExCbInfo* cbinfo);
 
 GUI 스레드에서 실행하며 현재 위젯을 송신자로 전달합니다. 우선순위 값이 작은 순서로 호출하고 동순위에서는 최근 등록한 리스너를 먼저 호출합니다. `Ex_Continue`는 다음 리스너로 진행합니다. `Ex_Remove`는 현재 리스너를 제거한 뒤 계속 진행하고 `Ex_Break`는 순회를 끝냅니다. `Ex_End`는 두 동작을 함께 합니다. `Ex_Halt`는 순회를 중단하고 디스패치 담당 `ExWatch`가 있으면 종료 상태를 설정합니다.
 
-앱 전용 이벤트에는 `Ex_CbUser` 이상의 고유한 값을 사용해주세요. 인자를 생략해 만든 `ExCbInfo`의 `exmsg`는 `nullptr`입니다. 앞선 리스너들의 반환 코드를 합산하지 않습니다.
+앱 전용 이벤트에는 `Ex_CbUser` 이상의 고유한 값을 사용해주세요. 인자를 생략하면 자동으로 생성되는 `ExCbInfo`의 `exmsg`는 `nullptr`입니다. 앞선 리스너들의 반환 코드를 합산하지 않습니다.
 
 **Returns**
 
@@ -1883,7 +1883,7 @@ GUI 스레드에서 실행하며 현재 위젯을 송신자로 전달합니다. 
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -1896,7 +1896,7 @@ GUI 스레드에서 실행하며 현재 위젯을 송신자로 전달합니다. 
 패널 안에 입력 필드를 배치하고 부모가 숨겨진 동안 필드의 표시 설정을 바꿉니다. `layout()`에 넘기는 위치는 부모 기준이고 `getBox()`가 돌려주는 위치는 윈도우 기준입니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <algorithm>
 #include <cstdio>
 
@@ -1935,7 +1935,7 @@ int main() {
 `ExWindow`의 자식인 `popup`을 버튼 바로 아래에 표시합니다. `switchPage()`는 이전 페이지의 자식 연결을 유지합니다. 분리한 페이지는 호출자가 보관했다가 다시 붙이거나 파괴합니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void switchPage(ExWidget& frame, ExWidget*& current, ExWidget& page) {
     if (current == &page) return;
@@ -1957,7 +1957,7 @@ void showBelow(ExWidget& popup, const ExWidget& button) {
 `countWidgets()`는 루트와 숨긴 위젯도 셉니다. `findVisible()`은 트리의 루트에서 시작해 숨긴 가지를 건너뜁니다. 일치하는 ID가 여러 개면 앞쪽 형제부터 방문해 처음 만난 항목을 반환합니다. `enumFrontToBack()`의 반환값과 검색 결과를 구분합니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 int32 countWidgets(ExWidget& root) {
     int32 count = 0;
@@ -1994,7 +1994,7 @@ ExWidget* findVisible(ExWidget& root, int32 id) {
 패널의 자식을 높이 40픽셀로 배치합니다. `installColumn()`을 한 번 호출하고 해제할 때는 `panel.removeListener(Ex_CbLayout, columnPriority)`를 호출해주세요. 우선순위 20은 이 리스너 전용으로 둡니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 constexpr uint8 columnPriority = 20U;
 
@@ -2021,7 +2021,7 @@ void installColumn(ExWidget& panel) {
 `makeButton()`은 누른 동안 색이 바뀌는 버튼을 만듭니다. 그리기 함수가 전체를 채우므로 전체 영역을 불투명하게 지정합니다. 첫 렌더링 후에는 버튼 경계 밖 8픽셀까지 입력을 받습니다. 다른 위젯과 겹치면 앞쪽 후보를 먼저 검사합니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void drawButton(void*, ExCanvas* canvas, const ExWgtRes* w, const ExRegion* damage) {
     ExCairo cr(canvas, damage);
@@ -2045,7 +2045,7 @@ ExWidget* makeButton(ExWidget& parent, const ExRect& bounds) {
 둥근 패널은 배치할 때마다 완전히 채우는 가운데 띠를 다시 계산합니다. `redrawTail()`은 렌더링된 그래프의 오른쪽 끝만 갱신합니다. 폭을 전체 너비 이내로 제한합니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <algorithm>
 
 void updateCoverage(ExWidget& panel, int32 radius) {
@@ -2071,7 +2071,7 @@ void redrawTail(ExWidget& graph, int32 width) {
 `Counter`를 초기화한 뒤 `counter.listen(button)`으로 연결합니다. 누름·해제 중간 통지는 건너뛰고 활성화가 완료되면 값을 한 번 올립니다. `valueChanged` 리스너는 콜백 안에서 `info->data`를 `const int32*`로 읽을 수 있습니다. `counter.destroy()`를 호출하면 연결이 해제됩니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <limits>
 
 constexpr uint32 valueChanged = Ex_CbUser + 1U;

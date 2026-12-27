@@ -65,7 +65,7 @@ void WndTest::onDrawBtns(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
     cr_set_source_rgba(cr, lc.r, lc.g, lc.b, lc.a);
     cr_stroke(cr);
 
-    const char* text = wgtres->getName();
+    const char* text = wgtres == &btns0[4] ? "Close" : wgtres->getName();
     cr.set_font(res.f.gothic.crf, 12.f);
     cr.show_text(text, ExCairo::Color(0.f), rc);
 

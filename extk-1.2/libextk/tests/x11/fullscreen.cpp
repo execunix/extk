@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     GPL-2.0+
  */
 
-#include <ex.h>
+#include <ex2.h>
 #include <exwproc.h>
 #include <X11/Xatom.h>
 #include <algorithm>

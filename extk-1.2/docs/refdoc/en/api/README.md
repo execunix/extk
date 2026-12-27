@@ -1,14 +1,14 @@
 # libec2 · libex2 · libextk API Reference
 
-[Reference home](../../README.md) · [Class and member index](#api-index) · [PNG example](#examples) · [Run standalone examples](#run-standalone-examples) · [App index](../app/README.md) · [Building and using the libraries (Korean)](../../../../libextk/README.md) · [Change log (Korean)](../../libextk.md) · [한국어](../../ko/api/README.md)
+[Reference home](../../README.en.md) · [Class and member index](#api-index) · [PNG example](#examples) · [Run standalone examples](#run-standalone-examples) · [App index](../app/README.md) · [Building and using the libraries](../../../../libextk/README.en.md) · [Change log](../../libextk.en.md) · [한국어](../../ko/api/README.md)
 
-Console and UX apps share APIs for callbacks, the event loop, timers, and communication. Link each executable with either `libec2` or `libex2`.
+Console and UX apps share the callback, event loop, timer, and communication APIs. Link console apps with `libec2` and UX apps with `libex2`. Each executable links only one of these libraries.
 
 | App | Public header | Static link order | Features |
 | --- | --- | --- | --- |
-| Console app | [`<excore.h>`](../../../../libex2/excore.h) | `libec2` | Shared APIs without a GUI |
-| UX app | [`<ex.h>`](../../../../libex2/ex.h) | `libex2` | Shared APIs plus windows, widgets, input handling, and rendering |
-| UX app with the toolkit | [`<et.h>`](../../../../libextk/et.h) | `libextk` → `libex2` | Additional buttons, list views, layouts, and dialogs |
+| Console app | [`<ec2.h>`](../../../../libex2/ec2.h) | `libec2` | Shared APIs without a GUI |
+| UX app | [`<ex2.h>`](../../../../libex2/ex2.h) | `libex2` | Shared APIs plus windows, widgets, input handling, and rendering |
+| UX app with the toolkit | [`<extk.h>`](../../../../libextk/extk.h) | `libextk` → `libex2` | Additional buttons, list views, layouts, and dialogs |
 
 In a console app, register the main thread with [ExInitProcess](ExThread.md#exinitprocess) and initialize the Main Watch with [ExWatch::init](ExWatch.md#init). See [appcore](../app/appcore.md) for communication test examples.
 
@@ -42,11 +42,11 @@ See the [application reference](../app/README.md) for command-line arguments, co
 
 ## Public headers
 
-- [`<excore.h>`](../../../../libex2/excore.h) provides the event loop, [listener links](ExLink.md), [lifetime management](ExLife.md), and nonblocking [streams](ExStream.md), [serial ports](ExSerial.md), and [sockets](ExSocket.md). In a console app, include this header before other EXTK headers or define `EX_CORE_ONLY` in every translation unit.
-- [`<ex.h>`](../../../../libex2/ex.h) provides the shared APIs plus [ExWindow](ExWindow.md), [ExWidget](ExWidget.md), [focus navigation](ExFocusScope.md), [screen coordinate transforms](ExScreenTransform.md), and [rendering](ExRender.md).
-- [`<et.h>`](../../../../libextk/et.h) provides [buttons](EtButton.md), [button groups](EtButtonGroup.md), [standard widgets](../../../../libextk/etwidget.h), layouts, dialogs, [list views](EtListView.md), and the single-line UTF-8 input field [EtTextField](EtTextField.md). You can use these directly in C++ without an XML document.
-- The [EXGL build (Korean)](../../../../libextk/README.md#버튼과-리스트뷰의-렌더러-선택) exposes [buttons](EtButton.md), [button groups](EtButtonGroup.md), layouts, and [list views](EtListView.md) in `<et.h>`. Use the default Cairo build for text input and XML.
-- [`<etbuilder.h>`](../../../../libextk/etbuilder.h) includes `<et.h>` and provides [XML screen loading](../../../../libextk/etdoc.h), project management, code generation, and a [window host](EtHost.md). See the [widget reference](../../../../extkbldr/WIDGETS.md) for the properties and events of each XML tag.
+- [`<ec2.h>`](../../../../libex2/ec2.h) provides the event loop, [listener links](ExLink.md), [lifetime management](ExLife.md), and nonblocking [streams](ExStream.md), [serial ports](ExSerial.md), and [sockets](ExSocket.md). In a console app, include this header before other EXTK headers or define `EX_CORE_ONLY` in every translation unit.
+- [`<ex2.h>`](../../../../libex2/ex2.h) provides the shared APIs plus [ExWindow](ExWindow.md), [ExWidget](ExWidget.md), [focus navigation](ExFocusScope.md), [screen coordinate transforms](ExScreenTransform.md), and [rendering](ExRender.md).
+- [`<extk.h>`](../../../../libextk/extk.h) provides [buttons](EtButton.md), [button groups](EtButtonGroup.md), [standard widgets](../../../../libextk/etwidget.h), layouts, dialogs, [list views](EtListView.md), and the single-line UTF-8 input field [EtTextField](EtTextField.md). You can use these directly in C++ without an XML document.
+- The [EXGL build](../../../../libextk/README.en.md#choosing-a-renderer-for-buttons-and-list-views) exposes [buttons](EtButton.md), [button groups](EtButtonGroup.md), layouts, and [list views](EtListView.md) in `<extk.h>`. Use the default Cairo build for text input and XML.
+- [`<etbuilder.h>`](../../../../libextk/etbuilder.h) includes `<extk.h>` and provides [XML screen loading](../../../../libextk/etdoc.h), project management, code generation, and a [window host](EtHost.md). See the [widget reference](../../../../extkbldr/WIDGETS.md) for the properties and events of each XML tag.
 
 ## Common tasks
 
@@ -55,7 +55,7 @@ See the [application reference](../app/README.md) for command-line arguments, co
 | Show a full-screen window | Call [showFullScreen](ExWindow.md#showfullscreen) after [init](ExWindow.md#init). [isFullScreen](ExWindow.md#isfullscreen) returns the request state stored in the window. |
 | Handle button clicks | [init](EtButton.md#init) → [link](ExWidget.md#link) → [unlink](ExLink.md#unlink). Discarding the handle leaves the listener registered. |
 | Get a dialog result | Initialize the dialog with [initDialog](EtDialog.md#initdialog) or use [createBackdrop](EtDialog.md#createbackdrop) to create a dialog with a backdrop. After laying out the children, call [open](EtDialog.md#open) with a completion callback or [exec](EtDialog.md#exec) to wait for the result. |
-| Save a screen without a display | Pass `Headless` to [EtHost](EtHost.md) when calling `open()`. Resize with `resizeHeadless()` if needed, then call `renderPng()`. [Example (Korean)](../../../../libextk/README.md#디스플레이-없이-png-저장) |
+| Save a screen without a display | Pass `Headless` to [EtHost](EtHost.md) when calling `open()`. Resize with `resizeHeadless()` if needed, then call `renderPng()`. [Example](../../../../libextk/README.en.md#saving-a-png-without-a-display) |
 | Edit a line of text | Call `setValue()` on [EtTextField](EtTextField.md) to set the initial value. Press Enter or move focus away to commit changes. Press Esc to restore the previous value. |
 | Talk to a device or a network peer | Open an [ExSerial](ExSerial.md#open) or [connect](ExSocket.md#connect) an [ExSocket](ExSocket.md), [link](ExIoHandle.md#link) a receiver, then [write](ExStream.md#write) and read on `Readable`. Close handles before the watch. [ExServer](ExServer.md) accepts connections and [ExDatagram](ExDatagram.md) sends datagrams. |
 | Search and display Hangul | Compare [NFC-normalized strings](EtTextLayout.md#etnormalizenfc) and navigate the original text by [grapheme byte boundaries](EtTextLayout.md#etgraphemeboundaries). [Cairo and HarfBuzz settings](EtTextLayout.md#shape) · [Hangul and NFC example](EtTextLayout.md#check-hangul-and-nfc) |
@@ -72,7 +72,7 @@ See the [application reference](../app/README.md) for command-line arguments, co
 - **Synopsis** lists the declarations within a class, grouping overloads by name. See [Global](Global.md) for event loop and messaging functions.
 - In **Synopsis**, a trailing `const` means you can call the member on a read-only object. A function marked `noexcept` cannot propagate an exception to its caller.
 - **Arguments**, **Description**, and **Returns** describe argument lifetimes, call order, and failure conditions. **Value** gives the value of a constant.
-- In **Library**, `libec2` / `libex2` means that both libraries provide the API. For shared APIs, include `<excore.h>` in a console app even when **Synopsis** shows `<ex.h>`. Use `-Ilibex2` for either header. Arrows indicate static link order.
+- In **Library**, `libec2` / `libex2` means that both libraries provide the API. For shared APIs, include `<ec2.h>` in a console app even when **Synopsis** shows `<ex2.h>`. Use `-Ilibex2` for either header. Arrows indicate static link order.
 - **Classification** identifies the execution environment and calling requirements. Assume concurrent access is unsafe unless the entry explicitly permits it.
 - **See also** links to related entries and the **Examples** section of the page. C++17 examples with `main()` run independently. Call the other examples from an application at the point indicated.
 
@@ -103,7 +103,7 @@ Copy any values you need after the callback returns. Widget listeners use the fo
 After reserving the margins, the gap, and a minimum width of 40 pixels per button, the layout divides the remaining space in a 1-to-2 ratio. Apply the initial layout explicitly. When `resizeHeadless()` changes the size, the host calls the receiver linked to `onResize`.
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 #include <ethost.h>
 
 int main(int argc, char* argv[]) {

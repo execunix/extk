@@ -1,0 +1,298 @@
+# [appdemo2-07] Resources and timers
+
+[한국어](../appdemo2-07.md)
+
+[All articles](README.md) · Article 24 · [Original post (Korean)](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=14)
+
+## Overview
+
+In Settings, select **Korean** and save. The menu labels on the left and the button text change together.
+Press **F2** to start the wind-up robot. Move the mouse, then stop for a moment.
+The circle that followed the pointer gradually fades away.
+We’ll look at when the app switches drawing resources and how the GUI thread displays the values calculated by the timer on the main thread.
+
+**Key points**
+
+- `Env` holds user settings and device values. `Res` holds the colors, strings, fonts, and images used for drawing.
+- Changes in Settings take effect when you save. After locking the file, `saveEnv()` reads the latest settings and merges only the fields you changed.
+- The clock, robot, and cursor share one timer on the main thread. A single pending notification lets the GUI thread retrieve the latest values for all three.
+
+## 1. Runtime settings and drawing resources
+
+[`Env`](../../../../appdemo2/src/env.h) contains user-selected settings and read values from the device.
+[`Res`](../../../../appdemo2/src/res.h) contains the color, string, font, and image used by the widget's drawing function.
+For example, if you read `env.ui.language`, you will know the language you chose.
+When you read `res.s.menu_animation`, you get a menu phrase for that language.
+
+![Startup loads settings from the INI file, then fonts and images. Widgets share the resources until shutdown, when the app releases widgets, canvases, fonts, and images.](img/appdemo2-07-01-resources.svg)
+
+Before starting the GUI thread, [`WatchApp::runApp()`](../../../../appdemo2/src/appdemo2.cpp) calls [`initEnv()`](../../../../appdemo2/src/env.cpp) to read settings and [`initRes()`](../../../../appdemo2/src/res.cpp) to prepare drawing resources on the main thread.
+On the GUI thread, [`WatchGui::runGui()`](../../../../appdemo2/src/appdemo2.cpp) initializes the devices and output. Then [`beginEnvSession()`](../../../../appdemo2/src/env.cpp)
+records a new baseline for the settings the app can save.
+The app can now distinguish the original device dimensions from a size the user chose later.
+
+| Archive Location | Example | When to Read or Replace |
+| --- | --- | --- |
+| `env.ui` | `theme`, `language` | [Default](../../../../appdemo2/src/env.h) is English. Changes when saving [Read INI](../../../../appdemo2/src/env.cpp) settings. |
+| `env.users` | User profile with name and role | When you press Save in [User list view](../../../../appdemo2/src/view/wndmain.cpp), it will reflect in the file. |
+| `env.flush_count`, `env.gui_tick` | Update count, run time until last update | Update when output and read in [Status Bar](../../../../appdemo2/src/view/wndmain.cpp). I do not write to INI. |
+| `res.c`, `res.s` | Highlight color, menu phrase, status display format | [Replace color tables and string tables](../../../../appdemo2/src/res.cpp) when applying the settings. |
+| `res.f`, `res.i` | - Logo on the Information Screen | [Load at startup](../../../../appdemo2/src/res.cpp) and multiple widgets are reused. |
+
+### Where the app looks for fonts and images
+
+the [working directory](../../../../appdemo2/src/env.cpp)
+[`find_res_path()`](../../../../appdemo2/src/res.cpp) examines the candidate in turn below.
+
+| Step | Path Candidate |
+| --- | --- |
+| 1. Packages and Parent Directory | `res` → `../res` → `../../res` |
+| 2. Resources from existing examples | `appdemo/res` → `../appdemo/res` → `../../appdemo/res` → `../../../appdemo/res` |
+
+- **Linux** checks `res` and `../../appdemo/res` based on the executable directory retrieved from `/proc/self/exe` if there are no resources in the path above.
+- **Windows** also checks `../../../../appdemo/res` and `../../../../../appdemo/res` after the last candidate in the table above. If you don't find it in the working directory, get the executable directory with `ExPath::executablePath()` and `ExPath::dirName()` and search again in the same order.
+
+Stores the first discovered directory in `res.path`. Even if the individual files are missing,
+Not going to the next candidate. `initRes()`'s return value tells us if we have found the directory,
+Fonts and images must check the load status of each object.
+[`initRes()`](../../../../appdemo2/src/res.cpp) calls `applyUiSettings(env.ui)` to prepare the color palette and strings even if it cannot find the directory. It returns `false` in that case, but `WatchApp::runApp()` continues.
+
+- **font** calls `ExCairo::Face::initFtLib()` then `font/NanumGothic.ttf`
+  Read on `font/NanumGothicBold.ttf`. [`drawText()`](../../../../appdemo2/src/view/drawing.cpp)
+  Choose between general and bold. If `crf` of the font object is empty, Cairo uses the default font.
+  If Hangul characters appear as boxes, check the resource path on the About page and verify that both files exist.
+- **Image** reads `ExImage::load()` to `img/S01051.PNG`.
+  [Information page](../../../../appdemo2/src/view/wgtpages.cpp) shows the image widget and when `res.i.logo.crs` is available
+  The app scales the surface to fit its layout rectangle.
+
+The configuration file `./appdemo2.ini` is placed in **working directory**.
+
+### Settings that determine Hangul glyph widths and positions
+
+[`drawText()`](../../../../appdemo2/src/view/drawing.cpp) selects the font, places it in [`EtTextLayout::shape()`](../../../refdoc/en/api/EtTextLayout.md#shape), finds the starting position in `align()`, and draws it in `draw()`.
+Use the same placement results in [User Name field](../../../../appdemo2/src/view/wgtuseredit.cpp) to calculate the cursor position.
+
+- **Visual Studio Basic Configuration of Distributions** uses Windows built-in ICU to find the letter boundary, apply NFC normalization for each letter, and place it in Cairo.
+- In **Linux·i.MX8·MSYS2 MINGW64** and **Visual Studio configuration with HarfBuzz enabled**, place the FreeType font in HarfBuzz. Other fonts use Cairo.
+
+Depending on the placement method, even the same font may vary the spacing between letters or the location of the join sign. When comparing screens in both environments, check the [Build settings](appdemo2-01.md#get-started-on-windows) and the font you actually read.
+
+## 2. Save settings and update the screen
+
+### When changes in the popup take effect
+
+[`WndMain::showSettings()`](../../../../appdemo2/src/view/wndmain.cpp) copies `env.ui` to local variable `edited`
+Passed [`WgtSettings::askModal()`](../../../../appdemo2/src/view/wgtsettings.cpp).
+Selecting a skin or language changes the selection in popup. When you press **Save**, the two selected values are reflected in `edited`.
+When you close with **Cancel** or Esc, the `env.ui` and the screen remain the same.
+
+`showSettings()` stores the previous settings in `previous`, puts `edited` in `env.ui`, and calls `saveEnv()`.
+If the save fails, it will recover to its previous settings and display a failure in the status bar.
+If successful, the following code will be executed. If the skin changes, re-calculate the placement and opaque area to the new palette.
+
+```cpp
+applyUiSettings(env.ui);
+(void)setTitle(res.s.title);
+if (env.ui.theme != previous.theme) {
+    ExRect bounds(area);
+    (void)layout(bounds);
+}
+pageWidgets.refreshStrings();
+pageAnim.refreshStrings();
+pageAbout.refreshStrings();
+setStatus(res.s.settings_saved);
+(void)damage();
+```
+
+When `applyUiSettings()` rebuilds [Color palette](../../../../appdemo2/src/res.cpp) and [Text by Language](../../../../appdemo2/src/res.cpp),
+`setTitle()` updates the window title to the language of your choice. [Menu](../../../../appdemo2/src/view/wgtmenu.cpp) reads a new string with `res.s.*e.label` the next time you draw it.
+[`EtButton::setText()`](../../../../libextk/etbutton.cpp) copies the phrase to the `label` on the button.
+So you have to put a new phrase in the button that `refreshStrings()` has already created on each page.
+[Robot Page](../../../../appdemo2/src/view/wgtpages.cpp) checks the playback status and displays either ‘Start’ or ‘Stop’.
+
+### When two instances edit the same INI file
+
+Run `appdemo2` twice from the same working directory without `appdemo2.ini`.
+**Keep both apps open before the first save** is important.
+Both apps start with night skins and English.
+
+1. Select only **Day** from **Settings** in App A and press **Save**.
+2. In App B, select only **Korean** from **Settings** and press **Save**
+3. Compare the two apps and close them and run them again in the same directory.
+
+![Instance A saves the Day skin and B saves Korean. The two screens differ until restart, when both use the Day skin with Korean text.](img/appdemo2-07-02-settings.svg)
+
+[Figure 07-02 · View original](img/appdemo2-07-02-settings.svg)
+
+Xvfb on Linux reproduced this sequence with the app command. Immediately after the second storage, A is labeled **Weekly English** and B is labeled **Nighttime·English**.
+The files were written together with `ui.theme=day` and `ui.language=ko`, and the configuration popup for the relaunched app selected **Weekly** and **Korean**.
+
+[`saveEnv()`](../../../../appdemo2/src/env.cpp) compares the current value `current` to the baseline `saved_local` when the app starts or last saves by item.
+The only thing changed in App B is the language. After locking the file and re-reading it, leave the skin `day` stored by App A on the `latest` and change the language to `ko` only.
+Two apps that are already open display the screen with `env.ui` in their respective memory.
+
+If there are no changes in General Save (`ChangesOnly`), `Saved` is returned without locking or writing the file.
+If anything has changed, [EnvFileLock](../../../../appdemo2/src/env.cpp) locks `appdemo2.ini.lock` with `flock()` on Linux or `LockFileEx()` on Windows.
+`writeEnv()` creates and closes temporary files with process ID and replaces them with `rename()` and `MoveFileExW()`, respectively.
+If the file lock, read, write, or replace fails, it returns `Error`.
+When you edit the INI yourself, you can only re-record what the app manages when you save, so comments or separate keys can disappear.
+
+Skins and languages check for changes, respectively. [When saving in user list view](appdemo2-08.md#6-what-the-two-save-buttons-do) compares the entire user list.
+
+## 3. Read the time in the main thread and display it in the GUI thread
+
+[`run_window()`](../../../../appdemo2/src/appdemo2.cpp) calls `window.start(gWatchApp)`. [`WndMain::start(WatchApp& app)`](../../../../appdemo2/src/view/wndmain.cpp) displays the window and registers the timer.
+
+```cpp
+clockDue = ExGetTickCount() / 1000U + 1000U;
+displayTimer.init(&app, this, &WndMain::onDisplay);
+displayTimer.start(1000U);
+```
+
+The GUI thread draws the first frame with `onClock(readClock())`. It then attaches the `displayTimer` of `WndMain` to the Main Watch passed as an argument and schedules the first callback one second later.
+After that, `WndMain::onDisplay()` runs on the main thread. `readClock()` finds the local time in a separate `tm` for each call and writes it in `HH:MM:SS` in a 9-byte array.
+
+[`WndMain`](../../../../appdemo2/src/view/wndmain.h) stores the visual and tic number and phase of the robot, as well as the opaque drawing of the cursor in one `DisplayFrame`. The main thread calculates these values, and the widget only changes to the GUI thread.
+If you've already sent a notification, change only the latest value. If you don't send a notification, try again after 1 ms.
+On Linux, `gWatchGui.postFrame()` notifies the GUI thread. On Windows, `PostMessageW()` sends `WM_APP_FRAME`. Both paths pass a session number so the GUI thread can ignore notifications from previous windows.
+[`WndMain::presentFrame()`](../../../../appdemo2/src/view/wndmain.cpp) pulls out the value, unlocks the lock, and updates the widget. On Linux, the GUI loop prints the screen. On Windows, when you receive a message while moving or adjusting the size, you call `flush()` immediately.
+
+| API or return value | Meaning | Use in appdemo2 |
+| --- | --- | --- |
+| `init(watch, receiver, callback)` | Set the watch, callback receiver, and function to call. | Register the display timer for `WndMain` with `gWatchApp` so the main thread calls `WndMain::onDisplay()`. |
+| `initBound(watch, life, receiver, callback)` | Specify the callback receiver and the object that determines the timer’s lifetime separately. | [Input replay](../../../../appdemo2/src/inputrecording.cpp) runs on `exWatchDisp` and stops when `window.lifetime()` ends. |
+| `start(initial)` | Run once after the specified delay. | Reschedule the display timer for the earliest clock, robot, or cursor update. |
+| [`start(initial, repeat)`](../../../../libex2/extimer.cpp) | Set the initial delay and repeat interval in milliseconds, replacing any existing schedule. | The [pending command timer](../../../../appdemo2/src/watch.cpp) runs on `gWatchGui` with `start(1U, 1U)`. |
+| `stop()` | Clears pending bookings. | If you read the normal file that you connected to with standard input on Linux to the end, the read timer stops. |
+| `Ex_Continue` | If you have an iteration period and you haven't stopped or rescheduled the callback, schedule the next call. | If there are any pending commands or completion notifications left, the next call continues. |
+| `Ex_Break`, `Ex_Remove` | [Timer Launcher](../../../../libex2/extimer.cpp) omits auto-repeat. | When you complete all the wait commands and send a completion notification, you return `Ex_Break`. |
+| [`fini()`](../../../../libex2/extimer.cpp) | Detach the timer from its watch. | `WndMain::stopDisplay()` holds the Main Watch lock while detaching the display timer. |
+
+The [GUI loop](../../../../libex2/exwatch.cpp) handles messages, runs expired GUI timers, and updates the display in that order.
+If callback takes a long time, the next input and output may be delayed. The period of the display timer is the basis of the calculation and the actual display interval may vary.
+You can return `Ex_Break` when you finish auto-rebooking in a repeat callback.
+If you call `stop()` from within callback, [Timer Launcher](../../../../libex2/extimer.cpp) will cancel the automatic rebooking. If you return the `Ex_Continue`, the reservation will not be returned.
+
+## 4. Three ways to use the same second
+
+![The clock changes once a second and the robot moves every 50 ms. The cursor remains opaque for 650 ms after the last input, then fades over about 350 ms.](img/appdemo2-07-03-timers.svg)
+
+The clock and robot update at regular intervals. Each input event resets the cursor’s time reference.
+Once the cursor fades, its calculations stop until the next input event.
+
+| Target | Calculation of main thread | GUI thread processing |
+| --- | --- | --- |
+| [Clock](../../../../appdemo2/src/view/wndmain.cpp) | Read `time()` at 1000 ms. | Display the current time and update to `damage(ExBox)` only on the right side of the title bar and status bar. |
+| [The Robots](../../../../appdemo2/src/view/wgtpages.cpp) | Calculate phase by dividing the elapsed time during playback by 50 ms. | If the current tic frame is correct, it will be marked as `robot.present()`, otherwise it will be drawn directly. |
+| [Show Cursor](../../../../appdemo2/src/view/cursorfeedback.cpp) | Calculate opaque degrees based on the last input time. | `setPos()` when moving, `damage()` when changing opaque, and `setVisible(false)` when expiration. |
+
+### What changes when you adjust the robot’s speed?
+
+![Korean animation page with the Night skin. The wind-up robot moves 6 degrees per tick at 20 Hz. Stop, Slower, and Faster buttons appear below the stage.](../img/appdemo2-07-04-animation.png)
+
+On the stage, “6 degrees per tick at 20 Hz while playing” means that we use 50 ms as a tick and proceed 6 degrees per tick.
+[`WgtPageAnim::updateMotion()`](../../../../appdemo2/src/view/wgtpages.cpp) starts playing or changes the speed of the current phase and angle per tick
+Transfer to [`WndMain::setMotion()`](../../../../appdemo2/src/view/wndmain.cpp). When you stop, you send an angle to zero to clear the previous calculation.
+
+The main thread divides the elapsed time (ms) by 50, finds `tick`, and calculates the phase with `(robotOrigin + (tick % 360) × robotStep) % 360`.
+In `step = 6`, [Super-Value](../../../../appdemo2/src/view/wgtpages.cpp), the phase returns to 60 ticks, or 3 seconds.
+For example, if the GUI is updated in only 3 ticks, it will display an 18-degree position. [Fast and slow button](../../../../appdemo2/src/view/wgtpages.cpp)
+Change the `step` in the 1-30 degree range. The length of one tic is maintained at 50 ms.
+
+### Which thread draws the robot and which one displays it?
+
+Press F2 and look for `PageAnim/stage/robot` with the `enum` command.
+The stage, `stage`, draws the background and floor line. The [EtSurface](../../../../libextk/etsurface.h)
+We synthesize the green robot and the shadow on the transparent image.
+
+1. In the GUI thread, [prepareFrame()](../../../../appdemo2/src/view/wgtpages.cpp) copies the position, magnification, and color values for the next phase.
+   If the playback speed, skin, or window size changes or stops playing, the request number `revision` changes. Discard the results of previous requests that were being processed.
+2. On the worker thread, [RobotWorker](../../../../appdemo2/src/view/wgtpages.cpp) uses `EtSurface::Producer` to
+   call [publish()](../../../../libextk/etsurface.cpp). It draws on the borrowed image only inside the callback and never accesses widgets or global resources.
+3. On the GUI thread, `applyMotion()` presents the prepared frame with `robot.present()` and updates the position only when the tick number advances by one.
+   Updating the [old and new positions](appdemo2-06.md) together keeps the robot from leaving a trail.
+4. On the first frame or immediately after a skin or size change, draw directly on the stage. If a tick is skipped or a frame is late,
+   draw the current pose directly without waiting for the worker. [PNG captures](appdemo2-09.md) still show the current pose.
+
+[Toggle Page](../../../../appdemo2/src/view/wndmain.cpp) passes the display of an animated page to `setRunning(index == 1)`.
+[`setRunning()`](../../../../appdemo2/src/view/wgtpages.cpp) only shows the page and the user has not paused
+Request a phase calculation on the main thread. That's why you'll still be on the other page after you stop.
+
+### How the cursor fades at its last position
+
+1. [Pointer Filter](../../../../appdemo2/src/view/cursorfeedback.cpp) observes the movement, pressing, and leaving of the window.
+   The coordinates are stored in the GUI thread and the last input time is updated with [`WndMain::setPointer()`](../../../../appdemo2/src/view/wndmain.cpp).
+2. 1 ms after the first input, the main thread calculates the opaque diagram. [`applyOpacity()`](../../../../appdemo2/src/view/cursorfeedback.cpp) places the 32×32 marker in front of the front and places it in the most recent coordinates.
+   If popup is opened during the input process, the marker is displayed on top of it.
+3. The main thread checks the elapsed time after the last input approximately every 33 ms. Maintain opaqueness for the first 650 ms and for about 350 ms thereafter
+   Lower the opaque to the percentage of time left. When a new input comes in, the display wait value is also changed to 1, so that the previous result does not hide the new marker.
+4. After the display time, hide the marker and end the cursor update.
+   Upon receiving `PTR_CANCELLED`, the marker is immediately hidden and the pending opaque is also cleared.
+
+The return value of [`ExGetTickCount()`](../../../../libex2/exwatch.cpp) is in microseconds.
+[`WndMain::onDisplay()`](../../../../appdemo2/src/view/wndmain.cpp) divides this value by 1000 and calculates it in milliseconds.
+`start()` also passes the remaining time to the next update in milliseconds.
+
+### Timers for commands and input replay
+
+| Purpose | Reservation | Suspended Retry Conditions |
+| --- | --- | --- |
+| [Run pending commands](../../../../appdemo2/src/watch.cpp) | Run one line at a time with `start(1, 1)`. | Wait for space in the GUI message queue. If the completion notification fails after the last command, retry only the notification. |
+| [Read redirected input from a regular file](../../../../appdemo2/src/watch.cpp) | The Main Watch checks the file at 1 ms intervals. | Read the next batch after handling the current commands. Stop at EOF. |
+| [Windows standard input pipe](../../../../appdemo2/src/watch.cpp) | The Main Watch checks after 1 ms and every 16 ms thereafter. | Check for available data with `PeekNamedPipe()` and stop when the pipe closes. |
+| [Play input for Linux and Windows](../../../../appdemo2/src/inputrecording.cpp) | Limit the remaining time to the next event to 1 to 60,000 ms for a short reservation. | Early calls are rescheduled, and if the queue is full, retry the same event after 1 ms. |
+
+## 5. Exercise · Verify saved settings and timer behavior
+
+### Step 1. Run in a separate working directory
+
+From the Linux x86-64 terminal connected to the X11 screen, go to `extk-1.2/appdemo2/`.
+Create a resource link in the temporary directory to leave the existing settings intact and run the app in it.
+
+```sh
+make CONF_X11=y -j"$(nproc)"
+demo="$PWD/../out/dbg/appdemo2_x11_x64_a.bin"
+work=$(mktemp -d) &&
+ln -s "$PWD/../appdemo/res" "$work/res" &&
+(cd "$work" && "$demo")
+```
+
+### Step 2. Watch the changes on screen
+
+| Step | Controls | Expected result |
+| --- | --- | --- |
+| 1 | In Settings, select Day and Korean and tap Cancel. | Night English screen is maintained. |
+| 2 | In Settings, select Night and Korean and tap Save. | Menus and buttons change to Korean. |
+| 3 | Press F2 and then press “Quickly”. | The status phrase changes from 6 to 8 degrees per tick. |
+| 4 | Press “Stop” and then F1 and F2. | The robot returns to a standstill and you see the “Start” button. |
+| 5 | Move the mouse and stop. | Even if the robot stops, the cursor will disappear after about a second, and the clock will continue to move. |
+
+### Step 3. Check the saved settings and shutdown order
+
+Press Esc to exit while popup is closed, then run it from the same terminal.
+
+```sh
+grep '^ui\.' "$work/appdemo2.ini"
+(cd "$work" && "$demo")
+```
+
+`ui.theme=night` and `ui.language=ko` are printed, and the reopening app starts at night and in Korean.
+Returning to F2, the animation replays at an initial speed. `paused` and `step`
+The value that the running page holds. How to capture the same screen with the command
+Check with [Part 09](appdemo2-09.md).
+
+[`WndMain::stopDisplay()`](../../../../appdemo2/src/view/wndmain.cpp) disables the display timer and clears the pending value when the window destroy callback runs or leaves `run_window()`. The callback closes the input method.
+[Cursor Filter](../../../../appdemo2/src/view/cursorfeedback.cpp) and the temporary input filter are cleaned up and the robot stops playing.
+[Robot worker thread](../../../../appdemo2/src/view/wgtpages.cpp) also terminates when the page expires.
+[When the GUI thread cleans up and exits the widget, canvas, and output devices](../../../../appdemo2/src/appdemo2.cpp) main thread joins GUI thread.
+Clean up command input in the main thread, then [`finiRes()`](../../../../appdemo2/src/res.cpp) releases the font object and closes the FreeType library. When the lifespan of the global `Res` is over
+[The `ExImage` Destroyer](../../../../libex2/eximage.cpp) frees the image surface and pixel storage.
+
+## Wrapping up
+
+Keeping settings (`Env`) separate from drawing resources (`Res`) means a language or skin change only requires the app to rebuild its text and color palette.
+One timer schedules updates for the clock, robot, and cursor. The GUI thread draws the latest values, so it can skip intermediate robot poses after a delay.
+The next article shows how message filters intercept input and how modal popups handle it.
+Thank you for reading.
+
+[Previous · Drawing and partial updates](appdemo2-06.md) · [Contents](appdemo2-02.md#contents) · [Next · Message filters and modal popups](appdemo2-08.md)

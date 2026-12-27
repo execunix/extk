@@ -15,7 +15,7 @@
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 virtual ~EtListModel() = default;
 ```
@@ -34,7 +34,7 @@ virtual ~EtListModel() = default;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -47,7 +47,7 @@ virtual ~EtListModel() = default;
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 virtual int32 rowCount() const = 0;
 ```
@@ -66,7 +66,7 @@ virtual int32 rowCount() const = 0;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -79,7 +79,7 @@ virtual int32 rowCount() const = 0;
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 virtual const char* text(int32 row) const = 0;
 ```
@@ -102,7 +102,7 @@ virtual const char* text(int32 row) const = 0;
 
 **Classification**
 
-위젯 및 화면 처리. GUI 스레드에서 사용합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -115,7 +115,7 @@ virtual const char* text(int32 row) const = 0;
 온도는 항상 표시하고 기압은 사용자가 켰을 때만 두 번째 행에 표시합니다. `setup()`을 한 번 호출한 뒤 데이터가 바뀔 때마다 같은 모델을 갱신합니다.
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 struct SensorModel : EtListModel {
     bool showPressure = false;

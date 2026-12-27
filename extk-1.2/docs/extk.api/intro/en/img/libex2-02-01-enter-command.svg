@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="498" viewBox="0 0 920 498" role="img" aria-labelledby="title desc" xml:lang="en">
+  <title id="title">Enter in the settings dialog posts a separate command</title>
+  <desc id="desc">The settings filter posts a command from the key message and returns Ex_Break. The key never reaches the main filter. The posted command runs as a new message.</desc>
+  <defs><marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="1" y="1" width="918" height="496" rx="15" fill="#fff" stroke="#D2E0EC" stroke-width="2"/>
+  <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+  <text x="82" y="51.04" font-size="14.4" font-weight="700" fill="white" text-anchor="middle">02 · 01</text>
+  <text x="144" y="53" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">Enter in the settings dialog posts a separate command</text>
+  <polyline points="38,88 882,88" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="40" y="122" font-size="16.8" font-weight="700" fill="#174F9A" text-anchor="start">① Key input</text>
+  <rect x="40" y="140" width="222" height="86" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="151" y="176" font-size="16.8" font-weight="700" fill="#174F9A" text-anchor="middle">WM_KEYDOWN</text>
+  <text x="151" y="201" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">wParam = VK_RETURN</text>
+  <rect x="303" y="140" width="314" height="86" rx="10" fill="#F2EDFF" stroke="#B4A0DE" stroke-width="1.5"/>
+  <text x="460" y="176" font-size="16.8" font-weight="700" fill="#5D369B" text-anchor="middle">WgtSetup::onFilter()  ·  4</text>
+  <text x="460" y="201" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">PostMessage(), then return Ex_Break</text>
+  <rect x="658" y="140" width="222" height="86" rx="10" fill="#FFEEF0" stroke="#E2A1AA" stroke-width="1.5"/>
+  <text x="769" y="176" font-size="16.8" font-weight="700" fill="#9E2F38" text-anchor="middle">Stop key routing</text>
+  <text x="769" y="201" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">Skip main filter (5)</text>
+  <polyline points="264,183 300,183" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <polyline points="619,183 655,183" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <polyline points="460,228 460,255 151,255 151,306" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <text x="475" y="260" font-size="14.4" font-weight="700" fill="#006553" text-anchor="start">WM_COMMAND posted</text>
+  <text x="40" y="292" font-size="16.8" font-weight="700" fill="#006553" text-anchor="start">② New command</text>
+  <rect x="40" y="309" width="222" height="86" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="151" y="345" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">WM_COMMAND</text>
+  <text x="151" y="370" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">wParam = 12345</text>
+  <rect x="303" y="309" width="314" height="86" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="460" y="345" font-size="16.8" font-weight="700" fill="#174F9A" text-anchor="middle">Start with filters again</text>
+  <text x="460" y="370" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">Settings → main filter → default</text>
+  <rect x="658" y="309" width="222" height="86" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="769" y="345" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">WgtSetup::onHandler()</text>
+  <text x="769" y="370" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">Log command 12345</text>
+  <polyline points="264,352 300,352" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <polyline points="619,352 655,352" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <polyline points="38,432 882,432" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="460" y="470" font-size="14.4" font-weight="400" fill="#334D65" text-anchor="middle">Ex_Break applies to this key message only. The lower path assumes a successful post with the dialog still open.</text>
+  </g>
+</svg>

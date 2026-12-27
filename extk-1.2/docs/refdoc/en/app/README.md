@@ -1,14 +1,15 @@
 # App Reference
 
-[Reference home](../../README.md) · [API index](../api/README.md) · [Change log (Korean)](../../libextk.md) · [한국어](../../ko/app/README.md)
+[Reference home](../../README.en.md) · [API index](../api/README.md) · [Change log](../../libextk.en.md) · [한국어](../../ko/app/README.md)
 
 ## Applications
 
 | Application | Environment | Features | Quick links |
 | --- | --- | --- | --- |
-| [appcore](appcore.md) | Linux, Windows, console | Test `libec2`, exchange frames between processes, delay replies, and close connections. | [Chapter 01](appcore-01.md) · [Tests](appcore.md#description) · [Options](appcore.md#options) · [Examples](appcore.md#examples) · [Connect appdemo](appdemo.md#appcore) |
-| [appdemo](appdemo.md) | X11, fb0, Windows | Explore the `libex2` UX example with widget input, menus, popups, and the widget tree. | [Chapters](appdemo.md#implementation-walkthrough) · [Start here](appdemo-01.md) · [Thread startup](appdemo-01.md#trace-the-first-frame) · [Screen](appdemo.md#description) · [RTTI and exceptions](appdemo.md#rtti-and-exceptions) · [EXGL / Cairo](appdemo.md#exgl) · [Blending benchmark](appdemo.md#compare-exgl-blending-performance) · [Controls](appdemo.md#controls) · [Watch pilot](appdemo.md#watch-pilot) · [X11 input](../api/Global.md#onxeventsample) · [Examples](appdemo.md#examples) |
+| [appcore](appcore.md) | Linux, Windows, console | Test `libec2`, exchange frames between processes, delay replies, and close connections. | [Chapter 01](appcore-01.md) · [Tests](appcore.md#description) · [Concurrent TCP connections](appcore.md#concurrent-tcp-connections) · [Options](appcore.md#options) · [Standard input commands](appcore.md#controls) · [Four-channel sequence](appcore.md#four-channel-sequence) · [Examples](appcore.md#examples) · [Connect appdemo](appdemo.md#connecting-to-appcore) |
+| [appdemo](appdemo.md) | X11, fb0, Windows | Explore the `libex2` UX example with widget input, menus, popups, and the widget tree. | [Chapters](appdemo.md#implementation-walkthrough) · [Start here](appdemo-01.md) · [Thread startup](appdemo-01.md#trace-the-first-frame) · [Screen](appdemo.md#description) · [RTTI and exceptions](appdemo.md#rtti-and-exceptions) · [EXGL / Cairo](appdemo.md#exgl) · [Blending benchmark](appdemo.md#compare-exgl-blending-performance) · [Controls](appdemo.md#controls) · [Connecting to appcore](appdemo.md#connecting-to-appcore) · [Run appcore](appdemo.md#run-appcore) · [Connect 4](appdemo.md#connect-4) · [Stress Test](appdemo.md#stress-test) · [Four-channel architecture](appdemo.md#four-channel-architecture) · [Watch pilot](appdemo.md#watch-pilot) · [X11 input](../api/Global.md#onxeventsample) · [Examples](appdemo.md#examples) |
 | [appdemo2](appdemo2.md) | X11, fb0, Windows | Explore UX with `libex2` and `libextk`. Use shared widgets and Korean keyboards, edit user profiles, automate input, trace messages and callbacks, and capture the screen. | [Chapters](appdemo2.md#implementation-walkthrough) · [Start here](appdemo2-01.md) · [Thread startup and shutdown](appdemo2-01.md#state-established-before-the-first-command) · [Screen](appdemo2.md#description) · [Options](appdemo2.md#options) · [Examples](appdemo2.md#examples) · [Windows build](appdemo2.md#build-and-run-on-windows) |
+| [appcai](appcai.md) | X11, Windows, headless | Display up to 25 videos, play audio from the selected channel, and save a PNG. | [Chapter 01](appcai-01.md) · [Channels](appcai.md#files) · [Controls](appcai.md#controls) · [Examples](appcai.md#examples) |
 | [apptetris](apptetris.md) | X11, Windows, headless | Play with the keyboard and buttons, set a random seed, and save a PNG image. | [Chapters](apptetris.md#implementation-walkthrough) · [Start here](apptetris-01.md) · [Screen](apptetris.md#description) · [Controls](apptetris.md#controls) · [Examples](apptetris.md#examples) · [Windows build](apptetris.md#build-and-run-on-windows) |
 | [extkbldr](extkbldr.md) | X11, Windows, headless | Design XML screens, browse and search files, edit UTF-8 text, render PNG images, generate C++ code, and run projects. | [Chapters](extkbldr.md#implementation-walkthrough) · [Start here](extkbldr-01.md) · [Workspace](extkbldr.md#description) · [File editing](extkbldr.md#open-and-search-text-files) · [Font size and controls](extkbldr.md#controls) · [Options](extkbldr.md#options) · [Examples](extkbldr.md#examples) · [Windows build](extkbldr.md#build-and-run-on-windows) |
 
@@ -43,19 +44,20 @@ To build the X11 applications on x86-64 Linux, run the commands for the applicat
 ```sh
 make CONF_X11=y appdemo
 make CONF_X11=y appdemo2
+make CONF_X11=y appcai
 make CONF_X11=y apptetris
 make CONF_X11=y extkbldr
 ```
 
 The examples use the default debug directory, `out/dbg/`. The `release` target writes to `out/rel/`.
-You can also select the release build by setting `RELEASE_BUILD=y`, `BUILD_VARIANT=release`, or `VARIANT=release` in the environment or on the `make` command line.
+To select a release build, you can also set `RELEASE_BUILD=y`, `BUILD_VARIANT=release`, or `VARIANT=release` in the environment or on the `make` command line.
 Debug and release builds use the same filenames. Executables linked statically against `libex2` have `_a` before `.bin`. The default X11 build of `appdemo` uses EXGL and produces `appdemo_x11_x64_exgl_a.bin`.
 For example, the default `appdemo2` build produces `appdemo2_x11_x64_a.bin`. Linking against shared libraries (`LINK_LIBEX2_AR=n`) produces `appdemo2_x11_x64.bin`.
-Passing `OUTDIR=path` to `make` writes build artifacts directly to that directory. Use a separate path for each configuration.
+`make OUTDIR=path` writes the build artifacts directly to the specified directory. Use a separate path for each configuration.
 The applications use the paths supplied to `-o` and `--snapshot` as given.
 
 Set `CONF_X11=y` at build time and use `DISPLAY` to select an X server at runtime.
-Opening an X11 window requires an X server. Without a display, you can still [test the game model and UI](apptetris.md#examples) and
+Opening an X11 window requires an X server. Without a display, you can still [capture the video grid](appcai.md#examples), [test the game model and UI](apptetris.md#examples), and
 [validate XML, save PNG images, and generate code](extkbldr.md#examples).
 
 ### Cross-compile for i.MX8
@@ -70,4 +72,4 @@ make CONF_SDK=MX8 CONF_X11=n appdemo2
 
 ## See also
 
-[Top-level Makefile](../../../../Makefile) · [Build settings](../../../../mkcore/config.mk) · [Public headers](../api/README.md#public-headers) · [Widget properties](../../../../extkbldr/WIDGETS.md) · [Implementation notes (Korean)](../../../../libextk/workmemo.md)
+[Top-level Makefile](../../../../Makefile) · [Build settings](../../../../mkcore/config.mk) · [Public headers](../api/README.md#public-headers) · [Widget properties](../../../../extkbldr/WIDGETS.md) · [Implementation notes](../../../../libextk/workmemo.en.md)

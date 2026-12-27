@@ -1,8 +1,10 @@
 # 전용 캔버스(OwnGC) 적용과 문제 진단
 
+[English](en/05_ExRender_Advanced_Guide.md)
+
 [개발 노트 목록](README.md) · [성능 측정 예제](03_ExRender_Performance_Guide.md) · [개선 후보와 검증 기준](06_ExRender_Performance_Code_Recommendations.md)
 
-패널을 끌면 원래 자리에는 배경이 다시 나타나고 새 자리에는 패널과 자식 위젯이 함께 보여야 합니다. 패널을 잠깐 숨긴 사이에 자식의 색을 바꿨다면 다시 보일 때는 새 색이 나와야 합니다. 전용 캔버스(OwnGC)를 적용할 때 먼저 확인할 두 가지 동작입니다.
+패널을 끌면 원래 자리에는 배경이 다시 나타나고 새 자리에는 패널과 자식 위젯이 함께 보여야 합니다. 패널을 숨긴 사이에 자식 위젯의 색을 바꿨다면 패널을 다시 표시할 때 새 색이 보여야 합니다. 전용 캔버스(OwnGC)를 적용할 때 먼저 확인할 두 가지 동작입니다.
 
 여기서는 [`appdemo`의 `panes[0]`](../../appdemo/src/view/wndmain.cpp)과 [렌더링 회귀 테스트의 `Panel`](../../libextk/tests/render.cpp)을 기준으로 일반 패널 하나에 전용 캔버스를 적용하고 오류의 원인을 찾습니다. [`ExRender`](../refdoc/ko/api/ExRender.md)와 [`ExWidget`](../refdoc/ko/api/ExWidget.md)은 `libex2`에 있습니다.
 
@@ -21,7 +23,7 @@
 ---
 ## 2. 캔버스의 소유권과 그리기 콜백
 
-[`ExWindow` 생성자](../../libex2/exwindow.cpp)는 `Ex_HasOwnGC`를 설정합니다. 메모리에서 `window.render()`를 직접 실행하는 경우에는 윈도우 캔버스도 초기화해주세요. 자식 패널을 별도 레이어로 다루려면 **전용 캔버스, `Ex_HasOwnGC`, 합성을 처리하는 `drawFunc`**가 함께 필요합니다.
+[`ExWindow` 생성자](../../libex2/exwindow.cpp)는 `Ex_HasOwnGC`를 설정합니다. 메모리에서 `window.render()`를 직접 호출할 때는 윈도우 캔버스도 초기화해주세요. 자식 패널을 별도 레이어로 다루려면 **전용 캔버스, `Ex_HasOwnGC`, 합성을 처리하는 `drawFunc`**가 함께 필요합니다.
 
 [`appdemo`](../../appdemo/src/view/wndmain.cpp)에서 화면 아래쪽 패널의 버튼 사이를 누른 채 끌어보면 됩니다. 버튼 다섯 개가 패널과 함께 움직입니다. `WndMain::onLayout()`이 `panes[0]`에 캔버스를 마련하고 버튼을 배치합니다. `onActMain()`은 포인터의 이동량만큼 `setPos()`로 패널을 옮깁니다. `onDrawPane()`은 대상에 따라 패널을 그리거나 완성된 이미지를 부모에 합성합니다.
 
@@ -32,7 +34,7 @@
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
  * SPDX-License-Identifier:     GPL-2.0+
  */
-#include <ex.h>
+#include <ex2.h>
 #include <memory>
 
 bool preparePanel(ExWidget& panel) {

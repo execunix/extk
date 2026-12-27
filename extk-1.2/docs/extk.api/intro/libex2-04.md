@@ -1,5 +1,7 @@
 # [libex2-04] ExRender의 영역 기반 컬링과 Opaque/Transparent 그리기 최적화
 
+[English](en/libex2-04.md)
+
 [전체 목록](README.md) · 게시글 12 · [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=5) · [이전 글](libex2-03.md) · [다음 글](libex2-05.md)
 
 ## 개요
@@ -34,7 +36,7 @@ libex2의 [ExRender](../../../libex2/exrender.cpp)는 바뀐 영역(**damage**)�
 출력 함수는 [`render(painted)`](../../../libex2/exwindow.cpp)에 **별도의 영역 객체**를 넘겨 이번에 갱신한 부분을 받습니다. 아래 예제의 `send`는 캔버스에서 그 사각형을 출력 장치로 보내는 앱 함수입니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void present(ExWindow& window, void (*send)(ExCanvas*, const ExBox&)) {
     ExRegion painted;
@@ -77,7 +79,7 @@ void present(ExWindow& window, void (*send)(ExCanvas*, const ExBox&)) {
 | --- | --- |
 | `update` | 이번에 다시 그릴 영역. 그리기 전에 `painted`에 복사하고 그린 뒤 비웁니다. |
 | `opaque` | 마지막 컬링에서 누적된 불투명 영역 |
-| `copyRgn` | 자체 캔버스를 가진 레이어에서 부모로 복사할 수 있는 영역 |
+| `copyRgn` | 자체 캔버스가 있는 레이어에서 부모 캔버스로 복사할 수 있는 영역 |
 
 ## 3. 변경에서 화면까지
 
@@ -130,7 +132,7 @@ void present(ExWindow& window, void (*send)(ExCanvas*, const ExBox&)) {
 아래 예제를 libex2에 연결해 실행해보면 됩니다. 화면에 윈도우를 띄우지 않고 그리기 콜백에 전달되는 이름과 사각형만 기록합니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 void initLayers(ExWindow& wnd, ExWidget& back, ExWidget& front, ExWidget& glass) {
@@ -222,7 +224,7 @@ int main() {
 배경 이미지가 완전히 불투명하고 크기와 형식이 일치하면 픽셀을 복사할 수 있습니다. `blitRgb()`는 알파 바이트도 복사하므로, 부분 불투명 상태나 반투명 이미지라면 알파 합성이 필요한지 먼저 판단해주세요. 아래는 이미지 왼쪽 위가 `origin`에 놓이고 손상 영역 전체가 이미지 범위 안에 있는 경우입니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void copyBackground(ExCanvas& canvas, const ExRegion& damage,
                     const ExImage& image, ExPoint origin) {
@@ -259,12 +261,12 @@ Cairo와 직접 픽셀 접근을 섞을 때는 읽거나 쓰기 전에 `cr_surfa
 투명 위젯을 다시 그리면 아래에 겹쳐 보이는 위젯도 그 영역을 다시 그립니다(실험 2단계). 자주 바뀌는 투명 위젯은 다음처럼 비용을 줄입니다.
 
 - 위젯 크기를 실제 그리는 범위에 맞게 작게 잡기
-- 바로 아래 배경을 불투명 위젯으로 만들어, 다시 그려지는 층을 하나로 줄이기
+- 바로 아래 배경을 불투명 위젯으로 만들어 다시 그려지는 층을 하나로 줄이기
 - 아래가 복잡하면 9절의 OwnGC 레이어로 캐시하기
 
 ### 8.7 그리지 않는 컨테이너는 drawFunc 없이
 
-자식을 묶기만 하는 컨테이너는 처음 그리기 전에 `container.drawFunc = ExDrawFunc();`로 [기본 시험용 그리기 함수](../../../libex2/exwidget.cpp)를 해제해주세요. 자신의 그리기 콜백 호출을 생략하고, 컬링할 때 자신이 가리는 영역을 추가하지 않습니다. 보이지 않는 위젯(`setVisible(false)`)과 부모 밖으로 완전히 나간 위젯도 그리기 단계에서 건너뜁니다. 숨기거나 이동한 직후에는 컬링과 이전 자리 복구가 필요할 수 있습니다.
+자식을 묶기만 하는 컨테이너는 처음 그리기 전에 `container.drawFunc = ExDrawFunc();`로 [기본 시험용 그리기 함수](../../../libex2/exwidget.cpp)를 해제해주세요. 그러면 렌더러가 컨테이너의 그리기 콜백을 건너뛰고, 컬링할 때도 컨테이너가 가리는 영역을 추가하지 않습니다. 보이지 않는 위젯(`setVisible(false)`)과 부모 밖으로 완전히 나간 위젯도 그리기 단계에서 건너뜁니다. 숨기거나 이동한 직후에는 컬링과 이전 자리 복구가 필요할 수 있습니다.
 
 ### 8.8 불투명 위젯은 앞쪽에
 
@@ -285,7 +287,7 @@ Cairo와 직접 픽셀 접근을 섞을 때는 읽거나 쓰기 전에 `cr_surfa
 레이어에 갱신할 부분이 있으면 `CR_OPERATOR_CLEAR`로 그 부분을 지우고 자손까지 다시 그립니다. 이어서 부모 캔버스에서 레이어의 그리기 함수를 호출합니다. 다음 함수는 이때 복사를 마치면 참을 돌려줍니다. 거짓이면 호출한 쪽에서 레이어 내용을 그립니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool copyLayer(ExCanvas* target, const ExWgtRes* w, const ExRegion* damage) {
     if (!w->canvas || w->canvas == target) return false;
@@ -315,7 +317,7 @@ bool copyLayer(ExCanvas* target, const ExWgtRes* w, const ExRegion* damage) {
 
 ## 마치며
 
-예제에서 앞 위젯 전체를 불투명하게 표시하면 뒤 위젯을 갱신해도 그리기 콜백이 실행되지 않습니다. 위쪽 절반만 불투명하게 표시하면 아래쪽에 드러난 3,000픽셀을 다시 그립니다. 화면 갱신 범위가 예상과 다르면 실제로 칠한 영역과 불투명 영역이 일치하는지 확인하면 됩니다.
+예제에서 앞쪽 위젯 전체를 불투명하게 표시하면 그 뒤에 가려진 위젯에 갱신을 요청해도 뒤쪽 위젯의 그리기 콜백은 실행되지 않습니다. 위쪽 절반만 불투명하게 표시하면 아래쪽에 드러난 3,000픽셀을 다시 그립니다. 화면 갱신 범위가 예상과 다르면 실제로 칠한 영역과 불투명 영역이 일치하는지 확인하면 됩니다.
 
 다음 글에서는 렌더러가 순회하는 위젯 트리의 구조를 STL 컨테이너와 비교해 살펴봅니다. 끝까지 읽어 주셔서 감사합니다.
 

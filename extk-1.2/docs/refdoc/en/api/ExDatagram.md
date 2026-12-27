@@ -6,7 +6,7 @@ Send and receive UDP or local datagrams without a connection.
 
 [libex2/exsocket.h](../../../../libex2/exsocket.h) · [libex2/exsocket.cpp](../../../../libex2/exsocket.cpp)
 
-For a console app, link `libec2` and include `<excore.h>` before other EXTK headers. The examples using `ExMainLoop()` below use `<ex.h>` and `libex2`.
+For a console app, link `libec2` and include `<ec2.h>` before other EXTK headers. The examples using `ExMainLoop()` below use `<ex2.h>` and `libex2`.
 
 [`open`](#open) · [`setPeer`](#setpeer) · [`sendTo`](#sendto) · [`receiveFrom`](#receivefrom) · [`localAddress`](#localaddress)
 
@@ -19,7 +19,7 @@ Bind a datagram socket to a local address.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 template <size_t In, size_t Out, size_t Records = DefaultRecordCapacity>
 struct Storage {
@@ -73,7 +73,7 @@ Set the destination of `write()`.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void setPeer(const ExSockAddr& address) noexcept;
 const ExSockAddr& getPeer() const noexcept;
@@ -86,9 +86,9 @@ const ExSockAddr& getSender() const noexcept;
 
 **Description**
 
-[ExStream::write](ExStream.md#write) sends each call as one datagram to this address, an empty datagram included. Incoming datagrams are not filtered: any sender's datagram is delivered, and `getSender()` returns the sender of the datagram being delivered. Without a peer, `write()` works only on an adopted socket that is already connected and otherwise fails with `EDESTADDRREQ`. A datagram the OS refuses, such as one larger than the protocol allows (`EMSGSIZE`), is dropped with its error in `getError()`, and the socket stays open. A queued datagram refused later is reported with `Dropped`, whose `size` is the datagram size.
+[ExStream::write](ExStream.md#write) sends each call as one datagram to this address, an empty datagram included. The socket delivers incoming datagrams from all senders. `getSender()` returns the sender’s address for the datagram being delivered. Without a peer address, `write()` works only if `adopt()` received an already connected socket. Otherwise, `write()` fails with `EDESTADDRREQ`. A datagram the OS refuses, such as one larger than the protocol allows (`EMSGSIZE`), is dropped with its error in `getError()`, and the socket stays open. A queued datagram refused later is reported with `Dropped`, whose `size` is the datagram size.
 
-When a send is deferred, `write()` copies the destination into the record. Changing `setPeer()` from A to B leaves datagrams already queued for A addressed to A. Even an empty datagram occupies a slot. Check [pendingRecords](ExStream.md#pending) for the queued count. [sendTo](#sendto) attempts immediate delivery independently of the queue.
+When a send is deferred, `write()` copies the destination into the record. After `setPeer()` changes the destination from A to B, datagrams already queued for A still go to A. Even an empty datagram occupies a slot. Check [pendingRecords](ExStream.md#pending) for the queued count. [sendTo](#sendto) attempts immediate delivery independently of the queue.
 
 With the implicit defaults and an empty queue, `write()` also tries to send datagrams larger than 8 KiB and at most 64 KiB immediately. If the OS returns `EAGAIN`, the datagram cannot fit in the queue and the call fails with `ENOBUFS`. An output limit set with `prepareBuffers()` or `setBufferLimits()` applies even to an immediate send.
 
@@ -111,7 +111,7 @@ Send one datagram.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 int64 sendTo(const void* data, size_t size, const ExSockAddr& to);
 ```
@@ -122,7 +122,7 @@ int64 sendTo(const void* data, size_t size, const ExSockAddr& to);
 
 **Description**
 
-The datagram is sent at once or not at all; it bypasses the output queue of `write()`. A full send buffer fails with `EAGAIN`. An ICMP error caused by an earlier datagram, such as an unreachable port, can appear in `getError()` after a later event; the socket stays open.
+Sends the entire datagram immediately or fails. The call bypasses the output queue of `write()`, so a full send buffer causes an `EAGAIN` error. An ICMP error from an earlier datagram, such as an unreachable port, may appear in `getError()` after a later event. The socket stays open.
 
 **Returns**
 
@@ -143,7 +143,7 @@ Take the packet being delivered.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 int64 receiveFrom(void* buffer, size_t size, ExSockAddr* from = nullptr);
 ```
@@ -180,7 +180,7 @@ Return the address the socket is bound to.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExSockAddr localAddress() const;
 ```
@@ -210,7 +210,7 @@ I/O. Call on the thread of the socket's watch.
 Exchange one datagram between two loopback sockets and print the sender's address.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 // Exchange one UDP datagram between two loopback sockets.
@@ -275,7 +275,7 @@ The framer and receiver below take `ExStream*`, so they would serve an `ExSerial
 The following example uses managed links from `link()` and `linkFramer()` and a string returned by `readAll()`. These operations can allocate.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 #include <string>
 

@@ -13,7 +13,7 @@ Position a widget with a point and size, then clip the drawing area by its four 
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExPoint() noexcept;
 ExPoint(int32 i) noexcept;
@@ -39,7 +39,7 @@ Constructors have no return value.
 
 **Classification**
 
-Integer geometry on Linux and Windows. Usable from any thread.
+Integer geometry on Linux and Windows. Call from any thread.
 
 **See also**
 
@@ -50,7 +50,7 @@ Integer geometry on Linux and Windows. Usable from any thread.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExSize() noexcept;
 ExSize(int32 i) noexcept;
@@ -76,7 +76,7 @@ Constructors have no return value.
 
 **Classification**
 
-Integer geometry on Linux and Windows. Usable from any thread.
+Integer geometry on Linux and Windows. Call from any thread.
 
 **See also**
 
@@ -87,7 +87,7 @@ Integer geometry on Linux and Windows. Usable from any thread.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExRect() noexcept;
 ExRect(int32 i) noexcept;
@@ -118,7 +118,7 @@ Assignment returns a reference to the destination. Constructors have no return v
 
 **Classification**
 
-Integer geometry on Linux and Windows. Usable from any thread.
+Integer geometry on Linux and Windows. Call from any thread.
 
 **See also**
 
@@ -129,7 +129,7 @@ Integer geometry on Linux and Windows. Usable from any thread.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 ExBox() noexcept;
 ExBox(int32 i) noexcept;
@@ -160,7 +160,7 @@ Assignment returns a reference to the destination. Constructors have no return v
 
 **Classification**
 
-Integer geometry on Linux and Windows. Usable from any thread.
+Integer geometry on Linux and Windows. Call from any thread.
 
 **See also**
 
@@ -171,7 +171,7 @@ Integer geometry on Linux and Windows. Usable from any thread.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 // ExPoint
 ExPoint& set(int32 x, int32 y) noexcept;
@@ -207,7 +207,7 @@ void init0() noexcept;
 
 **Classification**
 
-Integer geometry on Linux and Windows. Usable from any thread.
+Integer geometry on Linux and Windows. Call from any thread.
 
 **See also**
 
@@ -218,7 +218,7 @@ Integer geometry on Linux and Windows. Usable from any thread.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 // ExRect, ExBox
 void move(int32 dx, int32 dy) noexcept;
@@ -243,7 +243,7 @@ No return value.
 
 **Classification**
 
-Integer geometry on Linux and Windows. Usable from any thread.
+Integer geometry on Linux and Windows. Call from any thread.
 
 **See also**
 
@@ -254,7 +254,7 @@ Integer geometry on Linux and Windows. Usable from any thread.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 // ExRect, ExBox
 void inset(int32 dx, int32 dy) noexcept;
@@ -279,7 +279,7 @@ No return value.
 
 **Classification**
 
-Integer geometry on Linux and Windows. Usable from any thread.
+Integer geometry on Linux and Windows. Call from any thread.
 
 **See also**
 
@@ -290,7 +290,7 @@ Integer geometry on Linux and Windows. Usable from any thread.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 // ExRect, ExBox
 void offset(int32 l, int32 t, int32 r, int32 b) noexcept;
@@ -314,7 +314,7 @@ No return value.
 
 **Classification**
 
-Integer geometry on Linux and Windows. Usable from any thread.
+Integer geometry on Linux and Windows. Call from any thread.
 
 **See also**
 
@@ -325,7 +325,7 @@ Integer geometry on Linux and Windows. Usable from any thread.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 // ExRect, ExBox
 ExPoint center() const noexcept;
@@ -343,7 +343,7 @@ void center(ExPoint& pt) const noexcept;
 
 **Description**
 
-Uses integer division. The horizontal center is `x + w / 2` for `ExRect` and `(l + r) / 2` for `ExBox`. Negative coordinates can give a one-pixel difference.
+Uses integer division. The horizontal center is `x + w / 2` for `ExRect` and `(l + r) / 2` for `ExBox`. For negative coordinates, the two results can differ by one pixel.
 
 **Returns**
 
@@ -351,7 +351,7 @@ The no-argument overload returns the center. The others write it to the outputs.
 
 **Classification**
 
-Integer geometry on Linux and Windows. Usable from any thread.
+Integer geometry on Linux and Windows. Call from any thread.
 
 **See also**
 
@@ -362,7 +362,7 @@ Integer geometry on Linux and Windows. Usable from any thread.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 // ExRect, ExBox
 bool contain(const ExPoint& pt) const noexcept;
@@ -395,7 +395,7 @@ Returns `true` if the point or the entire nonempty rectangle lies inside.
 
 **Classification**
 
-Integer geometry on Linux and Windows. Usable from any thread.
+Integer geometry on Linux and Windows. Call from any thread.
 
 **See also**
 
@@ -406,7 +406,7 @@ Integer geometry on Linux and Windows. Usable from any thread.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 // ExRect, ExBox
 bool valid() const noexcept;
@@ -426,7 +426,7 @@ Returns `true` when both dimensions are positive.
 
 **Classification**
 
-Integer geometry on Linux and Windows. Usable from any thread.
+Integer geometry on Linux and Windows. Call from any thread.
 
 **See also**
 
@@ -437,7 +437,7 @@ Integer geometry on Linux and Windows. Usable from any thread.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 // ExSize, ExRect, ExBox
 bool empty() const noexcept;
@@ -457,7 +457,7 @@ Returns `true` if either dimension is zero or negative.
 
 **Classification**
 
-Integer geometry on Linux and Windows. Usable from any thread.
+Integer geometry on Linux and Windows. Call from any thread.
 
 **See also**
 
@@ -468,7 +468,7 @@ Integer geometry on Linux and Windows. Usable from any thread.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool intersect(const ExBox& bx) noexcept;
 bool intersect(int32 l, int32 t, int32 r, int32 b) noexcept;
@@ -494,7 +494,7 @@ Returns `true` if the boxes share pixels, otherwise `false`.
 
 **Classification**
 
-Integer geometry on Linux and Windows. Usable from any thread.
+Integer geometry on Linux and Windows. Call from any thread.
 
 **See also**
 
@@ -505,7 +505,7 @@ Integer geometry on Linux and Windows. Usable from any thread.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 static bool isIntersect(const ExBox& b1, const ExBox& b2) noexcept;
 ```
@@ -528,7 +528,7 @@ Returns `true` if both boxes are nonempty and overlap.
 
 **Classification**
 
-Integer geometry on Linux and Windows. Usable from any thread.
+Integer geometry on Linux and Windows. Call from any thread.
 
 **See also**
 
@@ -539,7 +539,7 @@ Integer geometry on Linux and Windows. Usable from any thread.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void join(const ExBox& bx) noexcept;
 void join(int32 l, int32 t, int32 r, int32 b) noexcept;
@@ -563,7 +563,7 @@ No return value.
 
 **Classification**
 
-Integer geometry on Linux and Windows. Usable from any thread.
+Integer geometry on Linux and Windows. Call from any thread.
 
 **See also**
 
@@ -574,7 +574,7 @@ Integer geometry on Linux and Windows. Usable from any thread.
 Inset an 80 × 24 title bar by four pixels on each side, then clip its right edge at x = 64.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cstdio>
 
 int main() {

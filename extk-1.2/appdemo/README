@@ -1,7 +1,7 @@
 appdemo
 
-appdemo uses libex2 to demonstrate how input, focus, and screen updates shape the user
-experience (UX). Connect it to the appcore console server to display communication statistics.
+appdemo demonstrates how libex2 handles input, moves focus, and updates the screen.
+Connect appdemo to the appcore console server to view communication statistics.
 
 Run the commands for your platform from extk-1.2/.
 
@@ -9,13 +9,71 @@ X11 on x86-64 Linux
     make CONF_X11=y appdemo
     (cd appdemo && ../out/dbg/appdemo_x11_x64_exgl_a.bin)
 
+Moving the window on Windows and X11
+    Drag the title widget above the menu with the left mouse button to move the main window.
+    Double-click the same widget to show or hide the system title bar and window border.
+    On X11, the window manager controls which decorations change.
+    Both actions are unavailable on fb0.
+
 Threads and command input
     WndMain owns the animation timers and registers them with WatchApp (gWatchApp).
     The main thread handles common I/O and computes animation frames.
     WatchGui (gWatchGui) applies the latest frame and runs widget callbacks on the GUI thread.
     On Linux, the main thread forwards commands from standard input and /tmp/appdemo.fifo
-    to the GUI thread. Enter halt to save settings and exit.
-    On Linux, use --watch-pilot or --watch-pilot-batch to test two workers without a display.
+    to the GUI thread.
+    Enter halt to save settings and exit.
+    To test two workers without a display on Linux, use --watch-pilot or --watch-pilot-batch.
+
+Running the appcore self-tests from appdemo
+    Build appcore separately with make appcore on Linux or in the same Visual Studio configuration
+    as appdemo on Windows.
+    Select Right Panel at the bottom, then Run appcore at the top right.
+    appdemo starts appcore without arguments and writes selftest and a newline to its stdin.
+    It closes the write end of the pipe to signal EOF and reads the results from stdout.
+    The results widget shows the verdict for each of the 12 tests and the totals.
+    Select Stop or press Esc to cancel a run and close the widget.
+    After the run, select Close or press Esc to dismiss the results.
+    Set APPDEMO_APPCORE to the executable path if appcore is in another location.
+    The self-tests run independently of the optional TCP connection.
+
+Four local TCP channels with appcore
+    Select Right Panel, then Connect 4 below Run appcore.
+    The same executable path is used for both buttons.
+    One appcore process listens on 127.0.0.1 at a port assigned by the operating system.
+    The appdemo WatchNet worker connects four sockets to that port.
+    In appcore, one WatchNet worker monitors up to 16 connected sockets with its IoMux.
+    Four translucent terminals show the replies over the animation.
+    In normal mode, use Setup > TCP to choose a rate per channel (1 to 1000 packets/s, default 10)
+    and a payload size (1 to 4096 bytes, default 256, excluding the 24-byte header).
+    Check the payload size in bytes and the measured reply rate in pps on each terminal.
+    If a channel shows Stopped, read the error in that terminal before reconnecting.
+    Select Disconnect to close all four connections and stop the server.
+    APPDEMO_CORE controls the independent connection shown in the title widget.
+
+Controlling the local server
+    appcore starts without arguments and has private pipes for stdin and stdout.
+    These pipes are separate from /tmp/appdemo.fifo, which accepts commands for appdemo on Linux.
+    appdemo sends tcp listen 0 once and reads READY tcp <port> from the server's stdout.
+    Before a change, appdemo pauses new requests and checks pending replies on all four channels.
+    In normal mode, it sends one set <pps> <payload_bytes> command and waits for
+    SET tcp <pps> <payload_bytes> before applying the rate and payload size to all four channels.
+    The data travels over TCP. Each client sets its pace, and the server checks payload sizes.
+    Disconnect sends halt to the server.
+    See appdemo/SDD.md, sections 5.6 and 5.7 (Korean), for diagrams and channel states.
+
+Stress testing
+    Build appdemo and appcore from the same revision.
+    Open Setup and press F2, then End to enable Stress Test.
+    Choose 1 to 64 outstanding requests per channel, 30/60/120 FPS, and 0 to 32 blend layers.
+    Leave the channels disconnected to test rendering alone.
+    For traffic, select Right Panel > Connect 4 and use F1 in Setup to change TCP settings.
+    Target rate adds 2000, 5000, 10000 packets/s and Unlimited.
+    Packet size extends to 65536 payload bytes.
+    The stress command is set <pps> <payload_bytes> <window>, with 0 pps for Unlimited.
+    The server confirms all three values before the four clients resume.
+    The title shows appdemo CPU, actual/target FPS, receive rates, mean RTT and errors.
+    Press F2 and then Home in Setup to restore the normal TCP settings.
+    Esc closes Setup and leaves the test running.
 
 Optional TCP test with appcore on x86-64 Linux
     Run make appcore and start out/dbg/appcore_linux_x64_a.bin --server in another terminal.

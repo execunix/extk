@@ -20,7 +20,7 @@
   <Import Project="exgl.props" Condition="'$(ConfigurationType)'=='StaticLibrary'" />
   <ItemGroup Condition="'$(MSBuildProjectName)'=='libextk_exgl'">
     <ClCompile Include="..\..\libextk\etbutton.cpp;..\..\libextk\etbuttongroup.cpp;..\..\libextk\etlayout.cpp;..\..\libextk\etlistview.cpp" />
-    <ClInclude Include="..\..\libextk\et.h;..\..\libextk\etbutton.h;..\..\libextk\etbuttongroup.h;..\..\libextk\etlayout.h;..\..\libextk\etlistview.h;..\..\libextk\etlabel_p.h;..\..\libextk\etlist_p.h" />
+    <ClInclude Include="..\..\libextk\extk.h;..\..\libextk\etbutton.h;..\..\libextk\etbuttongroup.h;..\..\libextk\etlayout.h;..\..\libextk\etlistview.h;..\..\libextk\etlabel_p.h;..\..\libextk\etlist_p.h" />
     <ProjectReference Include="..\libex2_exgl\libex2_exgl.vcxproj">
       <Project>{7B20A076-DB87-4823-AA85-0114C96C9BB1}</Project>
       <LinkLibraryDependencies>false</LinkLibraryDependencies>

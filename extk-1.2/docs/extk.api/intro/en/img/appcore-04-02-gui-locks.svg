@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="640" viewBox="0 0 920 640" role="img" aria-labelledby="title desc" xml:lang="en">
+  <title id="title">How appdemo displays TCP status in the title widget</title>
+  <desc id="desc">The Main Watch stores TCP status and posts a frame notification. While holding the GUI lock, the GUI thread locks the Main Watch, copies the status, and unlocks the watch. It updates the widget and briefly locks the Main Watch again to finish the frame.</desc>
+  <defs>
+    <marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0L10 5L0 10Z" fill="#5D7792"/>
+    </marker>
+  </defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+    <rect x="1" y="1" width="918" height="638" rx="15" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+    <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+    <text x="82" y="51" font-size="14.4" fill="#FFFFFF" font-weight="700" text-anchor="middle">04 · 02</text>
+    <text x="144" y="52" font-size="21.6" fill="#172E48" font-weight="700" text-anchor="start">How appdemo displays TCP status in the title widget</text>
+    <path d="M38 88H882" fill="none" stroke="#D7E1EC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="38" y="109" width="320" height="49" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+    <text x="198" y="139.5" font-size="16.8" fill="#174998" font-weight="700" text-anchor="middle">Main Watch  ·  I/O and animation</text>
+    <rect x="475" y="109" width="407" height="49" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+    <text x="678.5" y="139.5" font-size="16.8" fill="#006553" font-weight="700" text-anchor="middle">GUI thread  ·  Present frame</text>
+    <rect x="38" y="178" width="320" height="191" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+    <text x="198" y="208" font-size="16.8" fill="#174998" font-weight="700" text-anchor="middle">CoreClient::describe()</text>
+    <text x="198" y="234" font-size="14.4" fill="#415A71" text-anchor="middle">Save state and TX · RX · RTT · ERR</text>
+    <path d="M58 254H338" fill="none" stroke="#8DB2EB" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5"/>
+    <text x="198" y="286" font-size="16.8" fill="#174998" font-weight="700" text-anchor="middle">updateFrame() → postFrame()</text>
+    <text x="198" y="312" font-size="14.4" fill="#415A71" text-anchor="middle">Request display on frame change</text>
+    <text x="198" y="339" font-size="14.4" fill="#415A71" text-anchor="middle">Defer if queued or presenting</text>
+    <rect x="475" y="178" width="407" height="433" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+    <text x="678.5" y="209" font-size="16.8" fill="#006553" font-weight="700" text-anchor="middle">presentFrame()  ·  Hold GUI lock</text>
+    <rect x="496" y="231" width="365" height="90" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+    <text x="678.5" y="270" font-size="16.8" fill="#174998" font-weight="700" text-anchor="middle">Lock Main Watch · guard()</text>
+    <text x="678.5" y="294" font-size="14.4" fill="#415A71" text-anchor="middle">Check session · copy frame and status</text>
+    <path d="M358 286H492" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <text x="417" y="273" font-size="14.4" fill="#172E48" font-weight="700" text-anchor="middle">frameSession</text>
+    <path d="M679 321V363" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <text x="696" y="347" font-size="14.4" fill="#006553" font-weight="700" text-anchor="start">Unlock Main Watch</text>
+    <rect x="496" y="367" width="365" height="80" rx="10" fill="#FFFFFF" stroke="#CFDDE9" stroke-width="1.5"/>
+    <text x="678.5" y="401" font-size="16.8" fill="#172E48" font-weight="700" text-anchor="middle">Update widget if title changed</text>
+    <text x="678.5" y="425" font-size="14.4" fill="#415A71" text-anchor="middle">setTitle() → damage()</text>
+    <path d="M679 447V485" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <text x="696" y="471" font-size="14.4" fill="#006553" font-weight="700" text-anchor="start">If still alive</text>
+    <rect x="496" y="489" width="365" height="78" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+    <text x="678.5" y="522" font-size="16.8" fill="#174998" font-weight="700" text-anchor="middle">finishFrame()  ·  Relock Main Watch</text>
+    <text x="678.5" y="546" font-size="14.4" fill="#415A71" text-anchor="middle">Clear busy flag · check deferred frame</text>
+    <text x="678.5" y="594" font-size="14.4" fill="#006553" font-weight="700" text-anchor="middle">Unlock Main Watch</text>
+    <rect x="38" y="401" width="388" height="210" rx="10" fill="#F3F7FB" stroke="#CFDDE9" stroke-width="1.5"/>
+    <text x="60" y="435" font-size="16.8" fill="#172E48" font-weight="700" text-anchor="start">Frame notification</text>
+    <text x="60" y="468" font-size="14.4" fill="#415A71" font-weight="700" text-anchor="start">Linux</text>
+    <text x="157" y="468" font-size="14.4" fill="#172E48" font-weight="700" text-anchor="start">gWatchGui.post()</text>
+    <text x="60" y="496" font-size="14.4" fill="#415A71" font-weight="700" text-anchor="start">Windows</text>
+    <text x="157" y="496" font-size="14.4" fill="#172E48" font-weight="700" text-anchor="start">PostMessageW()</text>
+    <path d="M60 519H404" fill="none" stroke="#CFDDE9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="60" y="551" font-size="14.4" fill="#172E48" text-anchor="start">The Main Watch sends only the session ID</text>
+    <text x="60" y="579" font-size="14.4" fill="#172E48" text-anchor="start">and leaves the GUI mutex untouched.</text>
+  </g>
+</svg>

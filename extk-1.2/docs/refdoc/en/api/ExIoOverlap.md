@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExIoOverlap.md)
 
-Read and write without blocking over completion-based I/O, keeping one read and one write in flight.
+Use completion-based I/O to keep one read and one write in progress without blocking the calling thread.
 
 [libex2/exoverlap.h](../../../../libex2/exoverlap.h) · [libex2/exoverlap.cpp](../../../../libex2/exoverlap.cpp)
 
@@ -15,7 +15,7 @@ Create an engine over a port.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 explicit ExIoOverlap(Port& port) noexcept;
 ~ExIoOverlap() noexcept;
@@ -43,7 +43,7 @@ The destructor does not stop the operations in flight. Call [cancel()](#cancel) 
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
@@ -55,12 +55,12 @@ I/O. Use on the thread of the owner's watch.
 
 ## Port
 
-Implement the OS side of the engine.
+Implement the operating system’s I/O operations for the engine.
 
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 class ExIoOverlap::Port {
 public:
@@ -81,9 +81,9 @@ public:
 
 **Description**
 
-Results are `0`, `EndOfStream`, or an `errno` value. `EndOfStream` means a closed pipe or the end of a file, and is meaningful for reads only. The engine treats it as `EPIPE` on a write.
+An operation returns `0`, `EndOfStream`, or an `errno` value. On a read, `EndOfStream` indicates a closed pipe or the end of a file. On a write, the engine treats `EndOfStream` as `EPIPE`.
 
-- `start()` starts `op` on `buffer`. It returns `0` if the operation is in flight or already done, which `finished()` then tells, or the result of an immediate failure. Starting an operation may reset the shared event, as `ReadFile()` and `WriteFile()` do.
+- `start()` starts the `op` operation on `buffer`. It returns `0` if the operation is pending or has already completed. Call `finished()` to distinguish these cases. If the operation fails immediately, `start()` returns the failure code. Starting an operation may reset the shared event, as `ReadFile()` and `WriteFile()` do.
 - `finished()` is `true` once a started operation has finished.
 - `result()` gives the result of a finished operation, with the bytes it moved in `count`.
 - `cancel()` asks the OS to stop every operation in flight. The engine then calls `unsignal()` and `wait()` until both have finished.
@@ -91,7 +91,7 @@ Results are `0`, `EndOfStream`, or an `errno` value. `EndOfStream` means a close
 
 **Returns**
 
-See the description.
+`start()` and `result()` return an operation result. `finished()` returns `true` if the operation has completed and `false` if it is still pending. The other functions have no return value.
 
 **Classification**
 
@@ -108,7 +108,7 @@ Act on the shared event.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 int32 wake() noexcept;
 void collect() noexcept;
@@ -143,7 +143,7 @@ Take input without blocking.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 int64 read(void* buffer, size_t size) noexcept;
 void setZeroReadEof(bool on) noexcept;
@@ -181,7 +181,7 @@ Post output without blocking.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 int64 write(const void* data, size_t size) noexcept;
 ```
@@ -218,7 +218,7 @@ Stop the operations in flight.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 void cancel() noexcept;
 void reset() noexcept;
@@ -236,7 +236,7 @@ void reset() noexcept;
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
@@ -253,7 +253,7 @@ Check what is in flight.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool isReading() const noexcept;
 bool isWriting() const noexcept;
@@ -288,7 +288,7 @@ Run the engine over a Windows handle.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 #ifdef WIN32
 class ExIoOverlapWin32 final : public ExIoOverlap::Port {
@@ -314,7 +314,7 @@ Starts reads and writes with `ReadFile()` and `WriteFile()` and collects them wi
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
@@ -329,7 +329,7 @@ I/O. Windows only.
 A port over memory finishes every operation as it starts. The engine reads a string with it in 8-byte pieces, then writes the string back.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <algorithm>
 #include <cerrno>
 #include <cstdio>

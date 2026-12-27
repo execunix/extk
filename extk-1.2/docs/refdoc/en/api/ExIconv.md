@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExIconv.md)
 
-Check UTF-8 and convert text to and from `std::wstring` or `std::u32string`. Pass UTF-8 directly to [`ExWindow::setTitle()`](ExWindow.md#settitle) for window titles.
+Validate UTF-8 and convert between UTF-8 and either `std::wstring` or `std::u32string`. To set a window title, pass UTF-8 directly to [`ExWindow::setTitle()`](ExWindow.md#settitle).
 
 String views include embedded NULs. The text converters accept empty input and keep the original value of `out` on failure. They preserve the input normalization form.
 
@@ -17,7 +17,7 @@ Validate an entire UTF-8 byte range.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool exValidUtf8(std::string_view src) noexcept;
 ```
@@ -53,7 +53,7 @@ Convert UTF-8 to native wide text.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool exUtf8ToWide(std::string_view src, std::wstring& out);
 ```
@@ -90,7 +90,7 @@ Convert native wide text to UTF-8.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool exWideToUtf8(std::wstring_view src, std::string& out);
 ```
@@ -127,7 +127,7 @@ Decode UTF-8 into Unicode scalars.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool exUtf8ToU32(std::string_view src, std::u32string& out);
 ```
@@ -164,7 +164,7 @@ Encode Unicode scalars as UTF-8.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool exU32ToUtf8(std::u32string_view src, std::string& out);
 ```
@@ -201,7 +201,7 @@ Prepare a UTF-8 path for wide Win32 file APIs.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 #ifdef WIN32
 bool exWin32Path(std::string_view src, std::wstring& out);
@@ -240,7 +240,7 @@ Convert bytes to a wide buffer.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 int32 mbs2wcs(wchar* wcs, int wcslen, const char* src, int srclen, uint codepage);
 ```
@@ -280,7 +280,7 @@ Convert wide text to a byte buffer.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 int32 wcs2mbs(char* mbs, int mbslen, const wchar* src, int srclen, uint codepage);
 ```
@@ -320,7 +320,7 @@ Convert a null-terminated 16-bit or 32-bit string to UTF-8.
 **Synopsis**
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 const char* wcs2utf8(const ucs2_t* wcs);
 const char* wcs2utf8(const ucs4_t* wcs);
@@ -357,7 +357,7 @@ Legacy conversion with thread-local storage.
 Call `roundTrip()` to compare Korean text and a supplementary character before and after a wide-string conversion. The example also checks that a truncated UTF-8 sequence leaves the previous result intact.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 
 bool roundTrip() {
     const std::string input = u8"한글 \U0001F600";

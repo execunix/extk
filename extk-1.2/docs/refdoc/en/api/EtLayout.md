@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/EtLayout.md)
 
-Manage the margins, spacing, and widget list common to layouts.
+Set margins and spacing and register the widgets to arrange. These operations are common to all layouts.
 
 [libextk/etlayout.h](../../../../libextk/etlayout.h) · [libextk/etlayout.cpp](../../../../libextk/etlayout.cpp)
 
@@ -15,7 +15,7 @@ Set the inner margin on all four sides of the layout area.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void setMargin(int32 value) noexcept;
 ```
@@ -34,7 +34,7 @@ The default is zero. On each axis, `apply()` limits the margin to half the lengt
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
@@ -51,7 +51,7 @@ Set the spacing between adjacent items.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void setSpacing(int32 value) noexcept;
 ```
@@ -70,7 +70,7 @@ The default is zero. Horizontal and vertical layouts apply spacing only along th
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
@@ -87,7 +87,7 @@ Append a widget to the list for the next layout pass.
 **Synopsis**
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 void addWidget(ExWidget* widget, int32 stretch = 1, int32 minimum = 0);
 ```
@@ -104,11 +104,11 @@ void addWidget(ExWidget* widget, int32 stretch = 1, int32 minimum = 0);
 
 **Description**
 
-The layout stores only widget pointers, so keep the widgets alive while using the layout. Adding a widget neither attaches it to a parent nor positions it immediately. Negative weights and minimum lengths are clamped to zero. Grids and stacks ignore both values.
+The layout stores only widget pointers. Keep the widgets alive while using the layout. Adding a widget neither attaches it to a parent nor positions it immediately. The layout treats negative weights and minimum lengths as zero. Grids and stacks ignore both values.
 
 **Returns**
 
-None.
+No return value.
 
 **Classification**
 
@@ -125,7 +125,7 @@ Layout. Call from the GUI thread when positioning or showing widgets.
 Keep the settings label at 64 pixels and allocate all extra width to its value. If the two minimum widths no longer fit, both fields shrink proportionally.
 
 ```cpp
-#include <et.h>
+#include <extk.h>
 
 // Call from the parent's Ex_CbLayout. Allow 8 pixels on each side and a 6-pixel gap.
 void arrangeRow(ExWidget& label, ExWidget& value, int32 width) {

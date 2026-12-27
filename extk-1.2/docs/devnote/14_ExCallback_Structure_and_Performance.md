@@ -1,12 +1,14 @@
 # ExCallback 구조와 성능 평가
 
+[English](en/14_ExCallback_Structure_and_Performance.md)
+
 [개발 노트 목록](README.md) · [ExCallback API](../refdoc/ko/api/ExCallback.md) · [ExLink API](../refdoc/ko/api/ExLink.md) · [측정 코드](callback/probe.cpp) · [측정 기록](callback/results.txt)
 
 2026-12-24 · `dev-test`의 `534132c` 기준 · Linux x86-64 호스트에서 측정했습니다. 본문과 측정 코드는 당시의 `connect()`와 `ExConnection`을 사용합니다. 현재는 [ExWidget::link()](../refdoc/ko/api/ExWidget.md#link)와 [ExLink](../refdoc/ko/api/ExLink.md)를 사용합니다. 소스 링크는 같은 역할을 맡는 현재 코드를 가리킵니다. 구현과 비용이 어떻게 달라졌는지는 [침입형 리스트와 고정 풀 설계](10_ExListenerList_Intrusive_List_Review.md)에서 확인하면 됩니다.
 
 > **현재 API와의 차이** · 이 글의 `connect()`, `ExConnection`과 성능 수치는 침입형 목록을 적용하기 전의 기록입니다. 현재는 [ExWidget::link()](../refdoc/ko/api/ExWidget.md#link)와 [ExLink](../refdoc/ko/api/ExLink.md)를 사용합니다. 직접 등록과 풀 복사의 비용은 [고정 풀 측정](10_ExListenerList_Intrusive_List_Review.md#6-등록과-호출-비용)에서 확인하면 됩니다. 3.3절의 실행 예제는 현재 API에 맞췄습니다.
 
-`appdemo2`의 설정 팝업에서 **저장** 버튼을 한 번 클릭해도 `WgtSettings::onActivate()`는 여러 번 실행됩니다. 버튼을 누를 때와 놓을 때도 이 함수가 호출되기 때문입니다. 설정은 클릭이 확정될 때 한 번만 승인합니다. 이 버튼을 예로 들어 콜백 등록부터 호출까지의 흐름과 송신자 또는 수신자가 먼저 사라졌을 때의 해제 절차를 살펴봅니다.
+`appdemo2`의 설정 팝업에서 **저장** 버튼을 한 번 클릭해도 `WgtSettings::onActivate()`는 여러 번 실행됩니다. 버튼을 누를 때와 놓을 때도 같은 함수가 호출됩니다. 설정은 클릭이 확정될 때 한 번만 승인합니다. 이 버튼을 예로 들어 콜백 등록부터 호출까지의 흐름과 송신자 또는 수신자가 먼저 사라졌을 때의 해제 절차를 살펴봅니다.
 
 **평가 결론** — 수신자가 먼저 사라질 수 있는 위젯에는 당시의 수명 관리 API인 `connect()`를 권했습니다. 측정 호스트에서 같은 수신자에 연결을 추가할 때 `connect()`는 `addListener()`보다 한 건당 88 B를 더 요청했습니다. 두 방식 모두 같은 코드로 콜백을 실행했습니다. [호스트 측정](#62-호출-시간과-분포)에서 리스너 한 개를 호출한 시간은 `connect()`가 10.52 ns, `addListener()`가 10.49 ns로 차이가 측정 변동 범위 안에 있었습니다. 당시에는 수명 관리와 중첩 호출 규칙을 유지하면서 함수 포인터를 변환해 호출하는 방식의 이식성을 우선 검토하자고 제안했습니다.
 
@@ -49,7 +51,7 @@
 
 ### 1.1. 설정 버튼에서 확인할 동작
 
-`appdemo2`의 설정 팝업을 열고 다음과 같이 조작하면 [등록한 함수](../../appdemo2/src/view/wgtsettings.cpp#L133-L150)가 어느 단계에서 동작을 결정하는지 구분할 수 있습니다.
+`appdemo2`에서 설정 팝업을 열고 아래 순서대로 조작하면 [등록한 함수](../../appdemo2/src/view/wgtsettings.cpp#L133-L150)가 어느 단계에서 동작을 결정하는지 구분할 수 있습니다.
 
 | 조작 | 예상 결과 | 확인할 코드 |
 | --- | --- | --- |
@@ -159,7 +161,7 @@
 이 절의 C++17 예제는 현재 API인 `link()`, `linked()`, `unlink()`를 사용합니다. 입력 장치 없이 누름, 해제, 최종 활성화를 차례로 전달합니다. 리스너가 세 번 실행돼도 클릭 횟수는 한 번만 늘어납니다. 복사한 핸들로 연결을 끊은 뒤에는 두 횟수 모두 그대로입니다.
 
 ```cpp
-#include <ex.h>
+#include <ex2.h>
 #include <cassert>
 
 struct Panel : ExWidget {
@@ -357,7 +359,7 @@ Qt의 [QueuedConnection](https://doc.qt.io/qt-6/qt.html#ConnectionType-enum)은 
 
 ### 7.1. 호스트에서 측정하기
 
-당시의 `ExConnection`과 위젯 리스너를 제공하는 `534132c` 기준 소스가 필요합니다. 현재 헤더로는 이 측정 코드를 그대로 빌드할 수 없습니다. Linux x86-64 호스트의 `extk-1.2/`에서 실행하며 Bash, GNU Make, GCC, `pkg-config`, Python 3를 사용합니다. [스크립트](callback/run.sh)는 GTK 3, Cairo, FreeType, Pixman, libpng, libjpeg, Fontconfig 등의 개발 패키지를 사용합니다. CPU를 지정할 때는 `taskset`도 필요합니다.
+당시의 `ExConnection`과 위젯 리스너를 제공하는 `534132c` 기준 소스가 필요합니다. 현재 헤더로는 이 측정 코드를 그대로 빌드할 수 없습니다. Linux x86-64 호스트의 `extk-1.2/`에서 실행합니다. Bash, GNU Make, GCC, `pkg-config`, Python 3가 필요합니다. [스크립트](callback/run.sh)는 GTK 3, Cairo, FreeType, Pixman, libpng, libjpeg, Fontconfig 등의 개발 패키지를 사용합니다. CPU를 지정할 때는 `taskset`도 필요합니다.
 
 ```sh
 bash docs/devnote/callback/run.sh 14
