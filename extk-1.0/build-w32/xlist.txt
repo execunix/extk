@@ -1,0 +1,9 @@
+Debug
+Release
+.idc
+.suo
+.sln
+.user
+.vspscc
+.vssscc
+.scc

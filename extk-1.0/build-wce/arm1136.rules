@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<VisualStudioToolFile Name="ARM1136 Assembler" Version="8.00">
+   <Rules>
+      <CustomBuildRule
+         Name="ARM1136 Assembler" DisplayName="ARM1136 Assembler"
+         CommandLine="armasm -CPU ARM1136 -o &quot;$(IntDir)\$(InputName).obj&quot; [$Inputs] "
+         Outputs="$(IntDir)\$(InputName).obj"
+         FileExtensions="*.s"
+         ExecutionDescription="Executing tool..."
+      >
+      <Properties></Properties>
+      </CustomBuildRule>
+   </Rules>
+</VisualStudioToolFile>
