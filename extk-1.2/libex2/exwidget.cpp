@@ -3,10 +3,11 @@
  * SPDX-License-Identifier:     GPL-2.0+
  */
 
+#include <new>
 #include "excairo.h"
 #include "eximage.h"
 #include "exapp.h"
-#include <cairo.h>
+
 
 #define logdraw dprint0
 #define logdra0 dprint0
@@ -25,23 +26,23 @@ static void s_fill(void* data, const ExCanvas* canvas, const ExWgtRes* wgtres, c
     //bx.r -= 1.F;
     //bx.b -= 1.F;
 
-    cairo_new_path(cr);
-    cairo_move_to(cr, bx.l, bx.t);
-    cairo_line_to(cr, bx.r, bx.t);
-    cairo_line_to(cr, bx.r, bx.b);
-    cairo_line_to(cr, bx.l, bx.b);
-    cairo_close_path(cr);
+    cr_new_path(cr);
+    cr_move_to(cr, bx.l, bx.t);
+    cr_line_to(cr, bx.r, bx.t);
+    cr_line_to(cr, bx.r, bx.b);
+    cr_line_to(cr, bx.l, bx.b);
+    cr_close_path(cr);
 
     ExCairo::Color lc; // line color
     uint32 c = ((uint64)wgtres) & 0xffffff;
     lc.setv(ExRValue(c), ExGValue(c), ExBValue(c), 96);
 
-    cairo_set_line_width(cr, 1.f);
-    cairo_set_line_join(cr, CAIRO_LINE_JOIN_ROUND);
-    cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
-    cairo_set_antialias(cr, CAIRO_ANTIALIAS_GRAY);
-    cairo_set_source_rgba(cr, lc.r, lc.g, lc.b, lc.a);
-    cairo_stroke(cr);
+    cr_set_line_width(cr, 1.f);
+    cr_set_line_join(cr, CR_LINE_JOIN_ROUND);
+    cr_set_line_cap(cr, CR_LINE_CAP_ROUND);
+    cr_set_antialias(cr, CR_ANTIALIAS_GRAY);
+    cr_set_source_rgba(cr, lc.r, lc.g, lc.b, lc.a);
+    cr_stroke(cr);
 #else // deprecated
     HWND hwnd = wgtres->getWindow()->getHwnd();
     HDC hdc = GetDC(hwnd ? hwnd : GetDesktopWindow());
@@ -350,8 +351,9 @@ uint32 ExWidget::init(ExWidget* parent, const char* name, const ExRect* area) {
 
 ExWidget* // static
 ExWidget::create(ExWidget* parent, const char* name, const ExRect* area) {
-    ExWidget* widget = new ExWidget();
-    exassert(widget != nullptr);
+    ExWidget* widget = new (std::nothrow) ExWidget();
+    if (!widget)
+        return nullptr;
     widget->flags |= Ex_FreeMemory;
     widget->init(parent, name, area);
     return widget;
@@ -406,7 +408,7 @@ uint32 ExWidget::destroy() {
         const HWND handle = owner ? owner->getHwnd() : None;
         w->onWidgetDestroyed();
         w->invokeListener(Ex_CbDestroyed);
-        w->listenerList.unlink(nullptr); // all managed registrations
+        w->listenerList.unbind(nullptr); // all managed registrations
         if (owner) {
             owner->releaseHandle(handle);
         }
@@ -715,7 +717,7 @@ ExWidget::calcOpaque(ExRegion& opaqueAcc) {
             visualRgn.n_boxes, opaqueAcc.n_boxes);
 }
 
-void ExWidget::dumpImage(const ExCanvas* canvas) {
+void ExWidget::dumpImage(ExCanvas* canvas) {
     exassert(isFlagVisible() && !extent.empty());
     if (drawFunc && !visualRgn.empty()) {
         drawFunc(canvas, this, &visualRgn);

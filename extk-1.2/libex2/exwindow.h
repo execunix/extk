@@ -23,6 +23,10 @@ enum ExRenderFlags {
 class ExWindow : public ExWidget {
 private:
     bool fullScreen = false;
+#ifdef WIN32
+    friend LRESULT CALLBACK DefWndProc(HWND, UINT, WPARAM, LPARAM);
+    uint16 pendingHigh = 0;
+#endif
     void releaseHandle(HWND handle, bool nativeGone = false);
 #ifdef CONF_X11
     friend int64 DefWndProc(ExMsg& em);
@@ -110,83 +114,68 @@ public:
     uint32 flush(); // App Callback: GetDC-render-ReleaseDC
     uint32 paint(); // WM_PAINT: BeginPaint-render-EndPaint
 protected: // window callback internal
-    struct Callback : public ExCallback {
-        uint8 prio;
-        uint8 flag;
-        uint16 mask; // tbd - ???
-        Callback(const ExCallback& cb, const uint8 prio) noexcept
-            : ExCallback(cb), prio(prio), flag(0), mask(0) {
-        }
-        bool operator == (const Callback& cb) const noexcept {
-            return (func == cb.func && data == cb.data && prio == cb.prio);
-        }
-    };
-    class CallbackList : public std::list<Callback> {
-        uint16 influx, change; // for recurs
-    public:
-        CallbackList() noexcept : std::list<Callback>(), influx(0), change(0) {}
-        CallbackList(const CallbackList&) = delete;
-        CallbackList& operator=(const CallbackList&) = delete;
-    public:
-        // inherit size_type size();
-        bool remove2(const ExCallback& cb);
-        // inherit void remove(const Callback& cb);
-        // inherit void push_back(const Callback& cb);
-        // inherit void push_front(const Callback& cb);
-        void push(const Callback& cb);
-        uint32 invoke(ExWatch* watch, const ExObject* object, const ExCbInfo* cbinfo);
-    };
+    using CallbackList = ExCallback::List<1>;
     CallbackList filterList;
     CallbackList handlerList;
 public: // window message callback operation (exmsg filter and handler)
     void addFilter(uint32(*f)(void*, ExWindow*, ExCbInfo*), void* d, const uint8 prio = 5U) { // lambda
-        filterList.push(Callback(ExCallback(f, d), prio));
+        filterList.emplace(f, d, 0, prio);
     }
     template <typename A, class W/*inherit ExWidget*/, typename C/*inherit ExCbInfo*/>
     void addFilter(uint32(*f)(A*, W*, C*), A* d, const uint8 prio = 5U) {
         static_assert(std::is_base_of<ExWidget, W>::value, "W must be derived from ExWidget");
         static_assert(std::is_base_of<ExCbInfo, C>::value, "C must be derived from ExCbInfo");
-        filterList.push(Callback(ExCallback(f, d), prio));
+        filterList.emplace(f, d, 0, prio);
     }
     template <typename A, class W/*inherit ExWidget*/, typename C/*inherit ExCbInfo*/>
     void addFilter(A* d, uint32(A::*f)(W*, C*), const uint8 prio = 5U) {
         static_assert(std::is_base_of<ExWidget, W>::value, "W must be derived from ExWidget");
         static_assert(std::is_base_of<ExCbInfo, C>::value, "C must be derived from ExCbInfo");
-        filterList.push(Callback(ExCallback(d, f), prio));
+        filterList.emplace(d, f, 0, prio);
     }
-    void addFilter(const ExCallback& cb, const uint8 prio = 5U) {
-        filterList.push(Callback(cb, prio));
+    [[nodiscard]] ExCallbackHandle tryAddFilterCopy(ExCallbackPoolBase& pool, const ExCallback& src,
+                                              uint8 prio = 5U) noexcept {
+        return filterList.tryAddCopy(pool, src, 0, prio);
+    }
+    bool addFilter(ExCallback&&, uint8 prio = 5U) = delete;
+    bool addFilter(ExCallback& cb, uint8 prio = 5U) noexcept {
+        return filterList.add(cb, 0, prio);
     }
     void removeFilter(const ExCallback& cb) {
-        filterList.remove2(cb);
+        filterList.remove(0, cb);
     }
     uint32 invokeFilter(const ExCbInfo* const cbinfo) {
-        return filterList.invoke(exWatchDisp, this, cbinfo);
+        return filterList.invoke(exWatchDisp, 0, this, cbinfo);
     }
 
     void addHandler(uint32(*f)(void*, ExWindow*, ExCbInfo*), void* d, const uint8 prio = 5U) { // lambda
-        handlerList.push(Callback(ExCallback(f, d), prio));
+        handlerList.emplace(f, d, 0, prio);
     }
     template <typename A, class W/*inherit ExWidget*/, typename C/*inherit ExCbInfo*/>
     void addHandler(uint32(*f)(A*, W*, C*), A* d, const uint8 prio = 5U) {
         static_assert(std::is_base_of<ExWidget, W>::value, "W must be derived from ExWidget");
         static_assert(std::is_base_of<ExCbInfo, C>::value, "C must be derived from ExCbInfo");
-        handlerList.push(Callback(ExCallback(f, d), prio));
+        handlerList.emplace(f, d, 0, prio);
     }
     template <typename A, class W/*inherit ExWidget*/, typename C/*inherit ExCbInfo*/>
     void addHandler(A* d, uint32(A::*f)(W*, C*), const uint8 prio = 5U) {
         static_assert(std::is_base_of<ExWidget, W>::value, "W must be derived from ExWidget");
         static_assert(std::is_base_of<ExCbInfo, C>::value, "C must be derived from ExCbInfo");
-        handlerList.push(Callback(ExCallback(d, f), prio));
+        handlerList.emplace(d, f, 0, prio);
     }
-    void addHandler(const ExCallback& cb, const uint8 prio = 5U) {
-        handlerList.push(Callback(cb, prio));
+    [[nodiscard]] ExCallbackHandle tryAddHandlerCopy(ExCallbackPoolBase& pool, const ExCallback& src,
+                                              uint8 prio = 5U) noexcept {
+        return handlerList.tryAddCopy(pool, src, 0, prio);
+    }
+    bool addHandler(ExCallback&&, uint8 prio = 5U) = delete;
+    bool addHandler(ExCallback& cb, uint8 prio = 5U) noexcept {
+        return handlerList.add(cb, 0, prio);
     }
     void removeHandler(const ExCallback& cb) {
-        handlerList.remove2(cb);
+        handlerList.remove(0, cb);
     }
     uint32 invokeHandler(const ExCbInfo* const cbinfo) {
-        return handlerList.invoke(exWatchDisp, this, cbinfo);
+        return handlerList.invoke(exWatchDisp, 0, this, cbinfo);
     }
 public:
     void onExFlush(ExWindow* window, const ExRegion* updateRgn);

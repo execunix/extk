@@ -1,11 +1,11 @@
 # [appdemo2-05] 위젯 이벤트와 포커스
 
-[전체 목록](README.md) · [게시글 12](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=12)
+[전체 목록](README.md) · 게시글 22 · [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=12)
 
 ## 개요
 
 위젯 페이지에서 `+`를 짧게 누르면 카운터가 40에서 41로 바뀝니다.
-길게 누르면 누르는 동안에도 값이 올라갑니다.
+버튼을 누른 채로 있으면 값이 계속 올라갑니다.
 같은 버튼을 키보드로 실행하거나 `widget PageWidgets/btn_inc` 명령으로 실행해도 숫자가 바뀝니다.
 세 경로가 공유하는 지점은 **버튼에 등록한 리스너**입니다.
 
@@ -14,7 +14,7 @@
 
 **핵심 요약**
 
-- 증가·감소 버튼은 `Ex_CbActivate` 리스너 하나를 공유하며, 길게 누르면 250ms 뒤부터 100ms 간격으로 반복 콜백이 들어옵니다.
+- 증가·감소 버튼은 같은 함수를 `Ex_CbActivate` 리스너로 각각 등록합니다. 길게 누르면 250ms 뒤부터 100ms 간격으로 반복 콜백이 들어옵니다.
 - 버튼의 입력 영역은 그린 모양보다 넓게 잡을 수 있고, 포인터·Tab·명령은 대상을 고를 때 서로 다른 조건을 검사합니다.
 - 드래그 중에는 캡처한 위젯이 이동을 계속 받고, 모달이 열려 있으면 포커스 범위가 그 팝업으로 제한됩니다.
 
@@ -23,10 +23,14 @@
 [위젯 페이지 초기화](../../../appdemo2/src/view/wgtpages.cpp)에서 감소 버튼과 증가 버튼은 하나의 함수를 공유합니다.
 
 ```cpp
-btn_dec.addListener(this, &WgtPageWidgets::onActivate, Ex_CbActivate);
-btn_inc.addListener(this, &WgtPageWidgets::onActivate, Ex_CbActivate);
+const ExCallback activate(this, &WgtPageWidgets::onActivate);
+for (WgtButton* button : { &btn_dec, &btn_inc, &btn_reset, &btn_toggle, &hit_target, &filter_button }) {
+    if (!button->tryAddListenerCopy(gWatchGui.cbpool, activate, Ex_CbActivate)) return false;
+}
 ```
 
+버튼마다 [고정 풀](../../../appdemo2/src/watch.h)의 서로 다른 슬롯에 `activate`의 호출 대상을 복사하므로 초기화 함수가 끝나도 각 버튼의 등록은 유지됩니다.
+등록에 실패하면 `init()`은 `false`를 반환합니다.
 마지막 인자 `Ex_CbActivate`는 libex2가 어떤 리스너 목록을 찾을지 정합니다.
 호출된 함수 안에서는 `widget`이 **어느 버튼인지**, `cbinfo->type`이 **어떤 단계인지** 알려 줍니다.
 같은 이름인 `Ex_CbActivate`가 `type`에 들어오면 그때가 최종 활성화입니다.
@@ -95,7 +99,7 @@ const bool step = (((cbinfo->type == Ex_CbActivate) && (cbinfo->subtype == 0U)) 
 
 [getSelectable()](../../../libex2/exwidget.cpp)은 화면 앞쪽의 자식부터 탐색하며 숨긴 분기를 건너뜁니다.
 기본 [isSelectable()](../../../libex2/exwidget.h)은 부모 경계로 잘린 `extent`가 비어 있지 않을 때 [네 방향 여백을 적용한 사각형](../../../libex2/exwidget.h)을 검사합니다.
-비활성 버튼 처리는 [초기화 버튼의 isEnabled() 검사](../../../appdemo2/src/view/wgtpages.cpp)를 참고해주세요.
+비활성 버튼을 처리하는 방법은 [초기화 버튼의 isEnabled() 검사](../../../appdemo2/src/view/wgtpages.cpp)에서 확인하면 됩니다.
 
 ![가운데 28×22 버튼과 좌우 22픽셀, 상하 10픽셀의 여백. 점선으로 둘러싼 전체 입력 영역은 72×42입니다.](img/appdemo2-05-02-hit-area.svg)
 
@@ -148,7 +152,7 @@ drag_moved = false;
 | [스크롤 트랙](../../../libextk/etlistview.cpp) | 손잡이를 잡은 위치를 유지합니다. 빈 트랙을 누르면 손잡이 중앙을 그 지점으로 옮깁니다. | 캡처를 풀고 취소되지 않은 마지막 y 좌표가 바뀌었으면 이동량을 반영합니다. |
 | [아래 버튼](../../../libextk/etlistview.cpp) | 세로 이동이 4픽셀에 도달하면 반복 타이머를 끄고 손잡이 이동으로 전환합니다. | 드래그가 끝날 때 한 행을 더 이동하지 않습니다. |
 
-예를 들어 evdev 입력에서 `SYN_DROPPED`를 받으면 [WatchApp::cancel_touch()](../../../appdemo2/src/watch.cpp)가 터치 상태를 초기화합니다.
+예를 들어 evdev 입력에서 `SYN_DROPPED`를 받으면 [WatchGui::cancel_touch()](../../../appdemo2/src/watch.cpp)가 터치 상태를 초기화합니다.
 이미 누름을 전달한 경우에만 [CancelPtrEvent()](../../../appdemo2/src/message.cpp)를 호출해 좌표 `(-1, -1)`과 [`PTR_CANCELLED`](../../../appdemo2/src/message.h)(`Ex_PtrCancelled`)가 든 놓기 메시지를 보냅니다.
 각 드래그 처리기는 취소 좌표로 이동하는 일을 건너뛰고 캡처를 정리합니다.
 X11에서 포커스를 옮기는 동작만으로는 이 취소 경로를 시험할 수 없습니다. [appdemo2의 입력 처리기](../../../appdemo2/src/watch.cpp)는 [libex2의 X11 예제](../../../libex2/exapp.cpp)와 달리 `FocusOut`을 `WM_KILLFOCUS`로, `UnmapNotify`를 `WM_SHOWWINDOW`로 변환하지 않습니다.
@@ -200,7 +204,7 @@ Home은 후보를 순회하지 않고 `giveFocus(menu.getPageItem(cur_page))`로
 
 ## 5. 실습으로 입력 경로 비교하기
 
-Linux x86-64의 X11 터미널에서 `appdemo2/`를 기준으로 실행해주세요.
+Linux x86-64의 X11 터미널에서 `extk-1.2/appdemo2/`를 기준으로 실행해주세요.
 실습용 디렉터리에서 기본 800×480 윈도우를 열어 결과를 PNG로 저장합니다.
 
 ```sh
@@ -234,7 +238,7 @@ printf '%s\n' "$lab"
 
 ## 마치며
 
-입력 방식이 달라도 같은 리스너로 모이므로 동작 코드는 한 곳에만 작성하면 됩니다.
+포인터와 키보드, 위젯 명령이 모두 같은 활성화 리스너를 호출하므로 카운터를 바꾸는 코드는 한 곳에만 작성하면 됩니다.
 넓은 입력 영역 덕분에 터치 화면에서도 작은 버튼을 누르기 쉽고, 캡처 덕분에 드래그 중 포인터가 위젯 밖으로 나가도 이동이 끊기지 않습니다.
 다음 글에서는 리스너가 바꾼 값이 화면에 그려지는 과정과 부분 갱신을 살펴봅니다.
 읽어 주셔서 감사합니다.

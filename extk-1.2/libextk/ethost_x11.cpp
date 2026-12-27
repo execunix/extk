@@ -24,9 +24,16 @@ static uint32 pointerModifiers(unsigned int state) {
 
 struct EtHost::Platform {
     EtHost* host = nullptr;
+    ExWatch* const watch = exWatchDisp;
     XImage* ximg = nullptr;
     Pixmap backing = None;
     GC gc = nullptr;
+    uint32 onInput(ExWatch*, const epoll_event* ev);
+    ExCallback input{this, &Platform::onInput};
+    uint32 skipInitialSize(ExWindow*, ExCbInfo* info) {
+        return info->exmsg->message == WM_SIZE ? (Ex_Break | Ex_Remove) : Ex_Continue;
+    }
+    ExCallback sizeFilter{this, &Platform::skipInitialSize};
     int xfd = -1;
     int kickfd = -1; // wakes the loop for events Xlib already read off the socket
     bool ownsDisplay = false;
@@ -198,21 +205,17 @@ void EtHost::Platform::pump() {
     }
 }
 
-static uint32 onHostXevent(void* data, const epoll_event* const ev) {
-    static_cast<EtHost::Platform*>(data)->pump();
-    return 0U;
-}
-
-static uint32 onHostKick(void* data, const epoll_event* const ev) {
-    EtHost::Platform* plat = static_cast<EtHost::Platform*>(data);
-    uint64_t count = 0U;
-    (void)!read(plat->kickfd, &count, sizeof(count));
-    plat->pump();
-    return 0U;
+uint32 EtHost::Platform::onInput(ExWatch*, const epoll_event* ev) {
+    if (ev->data.fd == kickfd) {
+        uint64_t count = 0U;
+        (void)!read(kickfd, &count, sizeof(count));
+    }
+    pump();
+    return Ex_Continue;
 }
 
 bool EtHost::platOpen() {
-    if (exWatchMain == nullptr || ExApp::mainWnd != nullptr) {
+    if (exWatchDisp == nullptr || ExApp::mainWnd != nullptr) {
         fprintf(stderr, "EtHost: an initialized watch without a main window is required\n");
         return false;
     }
@@ -220,7 +223,7 @@ bool EtHost::platOpen() {
     plat = new Platform();
     plat->host = this;
     plat->ownsDisplay = ExApp::x11.display == nullptr;
-    if (plat->ownsDisplay && !ExApp::initX11(exWatchMain)) {
+    if (plat->ownsDisplay && !ExApp::initX11(plat->watch)) {
         fprintf(stderr, "EtHost: cannot open the X display (is DISPLAY set?)\n");
         return false;
     }
@@ -231,9 +234,7 @@ bool EtHost::platOpen() {
     if (legacyResize) {
         // A fixed client needs ResizeRedirectMask, but its canvas already has
         // the requested size. The legacy initial WM_SIZE applies a 640x360 minimum.
-        win->addFilter([](void*, ExWindow*, ExCbInfo* info) -> uint32 {
-            return info->exmsg->message == WM_SIZE ? (Ex_Break | Ex_Remove) : Ex_Continue;
-        }, nullptr);
+        if (!win->addFilter(plat->sizeFilter)) return false;
     }
     if (!win->showWindow(0UL, 0, 0, legacyResize)) {
         fprintf(stderr, "EtHost: cannot create the window\n");
@@ -244,12 +245,12 @@ bool EtHost::platOpen() {
         return false;
     }
     plat->xfd = ConnectionNumber(ExApp::x11.display);
-    if (!exWatchMain->ioAdd(&onHostXevent, plat, plat->xfd)) {
+    if (!plat->watch->ioAdd(plat->input, plat->xfd)) {
         fprintf(stderr, "EtHost: cannot register the X11 connection\n");
         return false;
     }
     plat->kickfd = eventfd(0U, EFD_NONBLOCK | EFD_CLOEXEC);
-    if (plat->kickfd < 0 || !exWatchMain->ioAdd(&onHostKick, plat, plat->kickfd)) {
+    if (plat->kickfd < 0 || !plat->watch->ioAdd(plat->input, plat->kickfd)) {
         fprintf(stderr, "EtHost: cannot register the X11 queue wakeup\n");
         return false;
     }
@@ -260,10 +261,10 @@ bool EtHost::platOpen() {
 
 void EtHost::platClose() {
     if (plat->xfd >= 0) {
-        (void)exWatchMain->ioDel(plat->xfd);
+        (void)plat->watch->ioDel(plat->xfd);
     }
     if (plat->kickfd >= 0) {
-        (void)exWatchMain->ioDel(plat->kickfd);
+        (void)plat->watch->ioDel(plat->kickfd);
         ::close(plat->kickfd);
         plat->kickfd = -1;
     }
@@ -276,7 +277,7 @@ void EtHost::platClose() {
 
 void EtHost::platFinish() {
     if (plat->ownsDisplay) {
-        (void)ExApp::finiX11(exWatchMain);
+        (void)ExApp::finiX11(plat->watch);
     }
     delete plat;
     plat = nullptr;

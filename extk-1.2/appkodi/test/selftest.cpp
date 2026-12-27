@@ -129,7 +129,11 @@ int main(int argc, char* argv[]) {
         return host.finish(1);
     }
     int errors = 0;
-    app.player.onError = [&errors](const std::string& msg) { ++errors; printf("  (player error: %s)\n", msg.c_str()); };
+    expect(app.player.onError.rebind<Player, const std::string>(
+        [&errors](Player*, const std::string* msg) {
+            ++errors;
+            printf("  (player error: %s)\n", msg->c_str());
+        }), "replace player error handler");
     // silent player: each "track" is a 0.3 s child process
     app.settings.player = PlayerChoice::Custom;
     app.settings.customCommand = "sh -c 'sleep 0.3' {file}";
@@ -303,13 +307,18 @@ int main(int argc, char* argv[]) {
     expect(app.media().entryCount() == 3, "Backspace goes up to the album list");
     (void)app.onKey(key(EtKeyCode::Down)); // second album
     int changes = 0;
-    const auto dispatch = app.player.onChanged;
-    app.player.onChanged = [&]() { ++changes; dispatch(); };
+    ExCallback dispatch;
+    auto& changed = app.player.onChanged;
+    expect(dispatch.tryCopyFrom(changed), "save the normal change handler");
+    expect(changed.rebind<Player, const void>([&](Player* sender, const void* data) {
+        ++changes;
+        return dispatch(sender, data);
+    }), "delegate player changes while counting notifications");
     (void)app.onKey(chr('q'));
     expect(app.player.playlist().size() == 8U && app.player.state() == Player::State::Playing,
            "Q on a folder queues its 3 tracks and playback resumes");
     expect(changes == 1 && app.player.index() == 5, "one change notification starts at the first newly queued track");
-    app.player.onChanged = dispatch;
+    expect(changed.reset() && changed.tryCopyFrom(dispatch), "restore the normal change handler");
     (void)app.onKey(chr('x'));
     expect(waitFor(app, [&]() { return app.player.childPid() <= 0; }, 1500), "queued track is reaped after stopping");
 

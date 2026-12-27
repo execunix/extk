@@ -4,8 +4,10 @@
  */
 
 #include "etbutton.h"
+#include "etlabel_p.h"
+#ifndef EX_RENDER_EXGL
 #include "etcore.h"
-#include "ettextlayout.h"
+#endif
 #include <excanvas.h>
 
 uint32 EtButton::init(ExWidget* parent, const char* name, const char* text, int32 id)
@@ -36,24 +38,37 @@ void EtButton::draw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* da
 {
     ExCairo cr(canvas, damage);
     const ExRect rect = widget->calcRect();
-    if (getFlags(Ex_Set | Ex_ButPressed)) {
-        cr_set_source_rgb(cr, 0.12, 0.34, 0.63);
-    } else {
-        cr_set_source_rgb(cr, 0.22, 0.25, 0.30);
-    }
-    cr_rectangle(cr, rect.x, rect.y, rect.w, rect.h);
-    cr_fill(cr);
+    const bool active = getFlags(Ex_Set | Ex_ButPressed) != 0;
+    cr.fill_rect_rgba(rect, active ? ExCairo::Color(.12, .34, .63) : ExCairo::Color(.22, .25, .30));
     if (getFlags(Ex_Focused | Ex_PtrEntered)) {
+#ifdef EX_RENDER_EXGL
+        const ExCairo::Color border(.5, .8, 1.);
+        if (!rect.empty()) {
+            cr.fill_rect_rgba(rect.x, rect.y, rect.w, 1., border);
+            cr.fill_rect_rgba(rect.x, rect.y + rect.h - 1, rect.w, 1., border);
+            cr.fill_rect_rgba(rect.x, rect.y, 1., rect.h, border);
+            cr.fill_rect_rgba(rect.x + rect.w - 1, rect.y, 1., rect.h, border);
+        }
+#else
         cr_set_source_rgb(cr, 0.5, 0.8, 1.0);
         cr_set_line_width(cr, 1.);
         cr_rectangle(cr, rect.x + 0.5, rect.y + 0.5, rect.w - 1., rect.h - 1.);
         cr_stroke(cr);
+#endif
     }
+    if (label.empty()) return;
+    cr_set_source_rgba(cr, 1., 1., 1., isEnabled() ? 1. : 0.45);
+#ifdef EX_RENDER_EXGL
+    etSetLabelFont(cr, 15.);
+    const auto point = cr.text_align(getText(), rect);
+    exglText(cr, getText(), point.x, point.y);
+#else
     if (auto* face = EtRes::get().font("")) cr_set_font_face(cr, face);
     cr_set_font_size(cr, 15.);
-    EtTextLayout line;
-    if (!line.shape(cr, getText())) return;
-    const auto point = line.align(cr, rect);
-    cr_set_source_rgba(cr, 1., 1., 1., isEnabled() ? 1. : 0.45);
-    line.draw(cr, point.x, point.y);
+    EtTextLayout scratch;
+    if (const auto* line = labelLayout.get(cr, getText(), scratch)) {
+        const auto point = line->align(cr, rect);
+        line->draw(cr, point.x, point.y);
+    }
+#endif
 }

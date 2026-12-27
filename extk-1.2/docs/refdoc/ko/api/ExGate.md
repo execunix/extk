@@ -25,7 +25,7 @@ ExGate& operator=(const ExGate&) = delete;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -70,11 +70,13 @@ ExLink link(const ExWeakLife& life, const ExCallback& callback);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
 게이트는 콜백 하나를 보관합니다. 새로 연결하면 이전 콜백을 대신하며, 이전 핸들의 `linked()`는 `false`를 반환합니다. 토큰이 만료되거나, 게이트나 핸들의 복사본에서 `unlink()`를 호출하거나, 콜백이 `Ex_Remove`를 반환하면 연결이 끝납니다.
+
+일반 함수와 멤버 함수는 호출 정보만 보관합니다. [bind](ExCallback.md#bind)로 저장한 캡처는 원래 객체를 참조합니다. 연결이 유지되는 동안 `callback.reset()`은 실패하며 캡처 소유자가 먼저 소멸하면 연결이 해제됩니다.
 
 **Returns**
 
@@ -102,7 +104,7 @@ bool linked() const noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -134,7 +136,7 @@ void unlink() noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -168,7 +170,7 @@ bool blocked() const noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -205,7 +207,7 @@ bool invoke(const void* source, const void* argument);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -254,7 +256,7 @@ public:
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 

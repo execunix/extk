@@ -49,7 +49,7 @@ bool Watchdog::init()
         if (ioctl(fd, WDIOC_SETTIMEOUT, &tmo) != 0) {
             dprint("wd set fail. %s\n", exstrerr());
         } else {
-            wdtimer.init(&gWatchDev, this, &Watchdog::on_alive);
+            wdtimer.init(exWatchMain, this, &Watchdog::on_alive);
             wdtimer.start(1000U, 1000U);
             bRet = true;
         }

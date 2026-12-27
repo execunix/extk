@@ -6,9 +6,110 @@ Read and write a nonblocking byte stream with bounded input and output buffers, 
 
 [libex2/exstream.h](../../../../libex2/exstream.h) · [libex2/exstream.cpp](../../../../libex2/exstream.cpp)
 
-[`adopt`](#adopt) · [`open`](#open) · [`write`](#write) · [`linkFramer`](#linkframer) · [`read`](#read) · [`readAll`](#readall) · [`skip`](#skip) · [`peek`](#peek) · [`available`](#available) · [`pending`](#pending) · [`flushAndClose`](#flushandclose) · [`close`](#close) · [`getState`](#getstate) · [`isPacket`](#ispacket) · [`setBufferLimits`](#setbufferlimits) · [Derived streams](#derived-streams)
+For a console app, link `libec2` and include `<excore.h>` before other EXTK headers. The examples using `ExMainLoop()` below use `<ex.h>` and `libex2`.
 
-`ExStream` derives from [ExIoHandle](ExIoHandle.md). Link a receiver with [link](ExIoHandle.md#link) to get `Readable`, `Drained`, `Closed`, and `Failed` events. [ExSerial](ExSerial.md), [ExSocket](ExSocket.md), and [ExDatagram](ExDatagram.md) derive from this class, so one receiver and one [framer](#linkframer) that take `ExStream*` serve all of them. Input is kept in a fixed 64 KiB ring buffer. The usage comment at the end of [exserial.h](../../../../libex2/exserial.h) shows the three side by side.
+[`prepareBuffers`](#preparebuffers) · [`adopt`](#adopt) · [`open`](#open) · [`write`](#write) · [`linkFramer`](#linkframer) · [`read`](#read) · [`readAll`](#readall) · [`skip`](#skip) · [`peek`](#peek) · [`available`](#available) · [`pending`](#pending) · [`flushAndClose`](#flushandclose) · [`close`](#close) · [`getState`](#getstate) · [`isPacket`](#ispacket) · [`setBufferLimits`](#setbufferlimits) · [Derived streams](#derived-streams)
+
+`ExStream` derives from [ExIoHandle](ExIoHandle.md). Link a receiver with [link](ExIoHandle.md#link) to get `Readable`, `Drained`, `Closed`, and `Failed` events. [ExSerial](ExSerial.md), [ExSocket](ExSocket.md), and [ExDatagram](ExDatagram.md) derive from this class, so one receiver and one [framer](#linkframer) that take `ExStream*` serve all of them. Use [prepareBuffers](#preparebuffers) to reserve fixed input and output rings. The usage comment at the end of [exserial.h](../../../../libex2/exserial.h) shows the three side by side.
+
+## prepareBuffers
+
+Prepare the I/O rings and datagram queue in advance. The stream can allocate storage or borrow it from the owner.
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+static constexpr size_t InputCapacity = 64U * 1024U;
+static constexpr size_t DefaultOutputCapacity = 64U * 1024U;
+static constexpr size_t DefaultPacketOutputCapacity = 8U * 1024U;
+static constexpr size_t DefaultRecordCapacity = 64U;
+static constexpr size_t FlushBytes = 64U * 1024U;
+static constexpr size_t FlushRecords = 64U;
+
+#ifdef WIN32
+struct Async {
+    ExIoOverlapWin32 port;
+    ExIoOverlap engine;
+    Async() noexcept;
+};
+#endif
+
+struct Buffers {
+    uint8* input = nullptr;
+    size_t inputBytes = 0U;
+    uint8* output = nullptr;
+    size_t outputBytes = 0U;
+    size_t* lengths = nullptr;
+    size_t recordCount = 0U;
+    uint8* scratch = nullptr;
+    size_t scratchBytes = 0U;
+    ExSockAddr* destinations = nullptr;
+    size_t destinationCount = 0U;
+#ifdef WIN32
+    Async* async = nullptr;
+#endif
+};
+
+template <size_t In, size_t Out>
+struct Storage {
+    std::array<uint8, In> input;
+    std::array<uint8, Out> output;
+    Buffers buffers() & noexcept;
+};
+
+bool prepareBuffers(size_t inputBytes, size_t outputBytes,
+                    size_t recordCount = DefaultRecordCapacity) noexcept;
+bool prepareBuffers(const Buffers& buffers) noexcept;
+bool usesExternalBuffers() const noexcept;
+size_t inputCapacity() const noexcept;
+size_t outputCapacity() const noexcept;
+size_t recordCapacity() const noexcept;
+```
+
+**Arguments**
+
+- `inputBytes`, `outputBytes` — Sizes of the two rings in bytes. Input is limited to 64 KiB. Zero disables that direction.
+- `recordCount` — Maximum number of queued datagrams. Datagram output needs at least one slot. Byte streams ignore this argument.
+- `buffers` — Writable arrays supplied by the owner, with their sizes. Align each array for its element type and keep the arrays disjoint. Use `nullptr` and `0` for an unused array.
+- `lengths`, `scratch` — Datagram output needs `recordCount` length entries and a scratch buffer. To send a datagram split at the end of the ring in one operation, `scratchBytes` must be at least `min(outputBytes, InputCapacity)`.
+- `destinations` — [ExDatagram](ExDatagram.md#open) saves a destination per queued datagram, so `destinationCount` must be at least `recordCount`. Both count elements.
+- `async` — On Windows, supply a separate `Async` object for each file, pipe, or serial handle using external buffers. Sockets do not need one.
+
+**Library**
+
+`libec2` / `libex2`
+
+**Description**
+
+Call while `Idle` with no unread input, outside packet delivery and the framer. Success sets the limits to the new capacities and resets the usage statistics. Failure preserves the previous buffers and counters. [setBufferLimits](#setbufferlimits) adjusts logical limits within the prepared storage.
+
+Passing sizes allocates both rings and any datagram scratch space in one block. The length array and the `ExDatagram` destination array each have a separate allocation. Without preparation, the stream allocates buffers when each direction first opens. Reopening the same directions reuses the buffers. Input defaults to 64 KiB.
+
+| Type | Default output | Default storage for both directions |
+| --- | ---: | ---: |
+| `ExStream`, [ExSerial](ExSerial.md#open), [ExIoFifo](ExIoFifo.md#create) | 64 KiB | 128 KiB |
+| [ExSocket](ExSocket.md#connect) | 256 KiB | 320 KiB |
+| [ExDatagram](ExDatagram.md#open) | 8 KiB, 64 slots | 89 KiB |
+
+The datagram total includes scratch space and both arrays with `sizeof(size_t) == 8` and `sizeof(ExSockAddr) == 136`. The object, links, Windows `Async`, and OS buffers are separate. Opening only one direction by default reserves storage for that direction alone.
+
+Passing `Buffers` stores the pointers and sizes without allocating memory. Byte streams use the first four fields, which `ExStream::Storage<In, Out>::buffers()` fills in. For datagrams, use [ExDatagram::Storage](ExDatagram.md#open). Dedicate storage to one stream and keep it alive at a stable address across `close()` until successful replacement or stream destruction. Declaring storage before the stream ensures the correct destruction order.
+
+Open handles and register receivers and framers during initialization. On Windows, opening an overlapped handle with external buffers but no `async` fails with `EINVAL`. With managed storage, the first such open allocates `Async` separately. Converting long Windows paths and storing FIFO paths can also allocate. During processing, use [read](#read) with a fixed array. Use [linkDirect](ExIoHandle.md#link) and [linkFramerDirect](#linkframer) for callbacks whose lifetime the owner manages. Check application callbacks and OS allocations separately.
+
+**Returns**
+
+`prepareBuffers()` returns `true` on success. It returns `false` with `EBUSY` while in use, `EINVAL` for invalid sizes or storage, or `ENOMEM` for a failed internal allocation. `usesExternalBuffers()` is `true` when the stream borrows storage. Capacity queries return the reserved byte or record counts, or `0` for unprepared storage.
+
+**Classification**
+
+I/O. Call on the thread of the owning watch.
+
+**See also**
+
+[`ExStream::pending`](#pending) · [`ExStream::setBufferLimits`](#setbufferlimits) · [`ExDatagram`](ExDatagram.md#examples)
 
 ## adopt
 
@@ -36,13 +137,13 @@ bool adopt(ExWatch* watch, ExIoFd handle, uint32 mode = ReadWrite);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-Closes the stream if it is open, switches the descriptor to nonblocking mode, and registers it with the watch. The stream owns the descriptor afterwards and closes it on failure as well. On Linux, regular files cannot be watched and fail with `EPERM`.
+Closes any open stream before registering the descriptor with the watch. The stream takes ownership of the descriptor and closes it even if registration fails. On Linux, `adopt()` switches the descriptor to nonblocking mode before registration. The default epoll backend cannot monitor regular files, so registration fails with `EPERM`.
 
-On Windows the handle uses the [`Overlapped` model](ExIoHandle.md#getmodel): the stream keeps one read and one write in flight through the [ExIoOverlap](ExIoOverlap.md) engine, each with its own 16 KiB staging buffer, and reports the same events as on Linux. A handle opened without `FILE_FLAG_OVERLAPPED` does not work. Pass a socket to [ExSocket::adopt](ExSocket.md#adopt) instead.
+Windows uses the [`Overlapped` model](ExIoHandle.md#getmodel). The [ExIoOverlap](ExIoOverlap.md) engine supports one concurrent read and one write, each with a separate 16 KiB staging buffer. The stream reports the same events as on Linux. Use handles opened with `FILE_FLAG_OVERLAPPED`. Pass sockets to [ExSocket::adopt](ExSocket.md#adopt).
 
 Writing to a pipe or FIFO whose reader closed raises `SIGPIPE` unless the application ignores the signal. [ExSocket](ExSocket.md) avoids the signal.
 
@@ -78,11 +179,11 @@ bool open(ExWatch* watch, const char* path, uint32 mode = ReadWrite);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-Opens the path in nonblocking mode with `O_CLOEXEC` and `O_NOCTTY`, then registers it as `adopt()` does. Opening a FIFO with `WriteOnly` fails with `ENXIO` while no reader has it open. On Windows the path is opened with `CreateFileW()`, `OPEN_EXISTING`, no sharing, and `FILE_FLAG_OVERLAPPED`. Use [ExSerial::open](ExSerial.md#open) for a serial port.
+On Linux, opens the path in nonblocking mode with `O_CLOEXEC` and `O_NOCTTY`, then registers the descriptor as `adopt()` does. Opening a FIFO with `WriteOnly` fails with `ENXIO` if no reader has opened it. On Windows, calls `CreateFileW()` with `OPEN_EXISTING`, `FILE_FLAG_OVERLAPPED`, and no sharing. Use [ExSerial::open](ExSerial.md#open) for a serial port.
 
 **Returns**
 
@@ -111,13 +212,17 @@ bool write(const std::string& data);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-With an empty queue the stream writes directly. The remainder is queued and written as the descriptor becomes writable, followed by `Drained`. While a connect is pending, all data is queued and sent after `Opened`. If the queue would exceed the output limit, the call accepts nothing and fails with `ENOBUFS`; wait for `Drained` and write again. A write error closes the stream without reporting `Failed`.
+With an empty queue, the stream writes immediately and queues the remainder. A pending connection sends queued output after `Opened`. Each immediate write and each flush handles up to `FlushBytes` (64 KiB) and `FlushRecords` (64 attempts at `writeSome()`). Pending output resumes when writable. On Linux, yielding at a dispatch limit also schedules a retry in 1 ms with an embedded timer in case the write notification is delayed. Emptying the queue reports `Drained`. An immediate byte stream write error closes the stream without reporting `Failed`.
 
 On a [datagram stream](#ispacket), each call sends one datagram, an empty one included, and queued datagrams keep their boundaries. A datagram the OS refuses at once makes `write()` return `false` with its error; one refused later from the queue is reported with `Dropped`. The stream stays open in both cases.
+
+A request that exceeds the queue byte budget or runs out of datagram slots fails in full with `ENOBUFS`. Even an empty queued datagram takes one slot. An explicit limit from `prepareBuffers()` or `setBufferLimits()` applies even to an empty queue.
+
+With the implicit datagram default, an `Open` stream with an empty queue also attempts an immediate send for datagrams larger than 8 KiB and at most 64 KiB. If the OS returns `EAGAIN`, the datagram cannot fit in the queue and `write()` fails with `ENOBUFS`. This path rejects datagrams over 64 KiB with `EMSGSIZE`. The transport may impose a lower limit. Neither a successful `write()` nor `Drained` confirms receipt by the peer.
 
 **Returns**
 
@@ -151,6 +256,10 @@ ExLink linkFramer(A* receiver, uint32 (A::*method)(W*, C*));
 
 template <typename A, typename W, typename C>
 ExLink linkFramer(const ExWeakLife& life, A* receiver, uint32 (A::*method)(W*, C*));
+
+template <typename A, typename W, typename C>
+bool linkFramerDirect(A* receiver, uint32 (A::*method)(W*, C*));
+void unlinkFramer() noexcept;
 ```
 
 **Arguments**
@@ -161,7 +270,7 @@ ExLink linkFramer(const ExWeakLife& life, A* receiver, uint32 (A::*method)(W*, C
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -173,9 +282,13 @@ Without a framer, a byte stream reports all buffered input with `Readable`. A [d
 
 A stream has one framer. A new link replaces the previous one, and a framer returning `Ex_Remove` unlinks itself.
 
+`linkFramer()` uses a lifetime token and allocates a link node. `linkFramerDirect()` stores just the receiver address and member function. The owner of a direct link keeps the object alive through its last invocation. The link survives `close()`, so call `unlinkFramer()` before releasing the object.
+
 **Returns**
 
 The `ExLink` of the new link, or an empty handle if `receiver` or `method` is null or the token has already expired.
+
+`linkFramerDirect()` returns `true` on success or `false` for a null receiver or method. `unlinkFramer()` removes the current framer and returns no value.
 
 **Classification**
 
@@ -199,7 +312,7 @@ size_t read(void* buffer, size_t size);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -231,11 +344,11 @@ std::string readAll();
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-Takes everything `read()` could return: the whole buffer, or the rest of the packet during a packet event.
+Takes everything `read()` could return: the whole buffer, or the rest of the packet during a packet event. The returned `std::string` can allocate. Use [read](#read) with a fixed buffer to avoid this allocation.
 
 **Returns**
 
@@ -263,7 +376,7 @@ size_t skip(size_t size);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -295,7 +408,7 @@ size_t peek(void* buffer, size_t size, size_t offset = 0) const;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -327,7 +440,7 @@ size_t available() const noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -355,19 +468,23 @@ Return the number of queued output bytes.
 #include <ex.h>
 
 size_t pending() const noexcept;
+size_t pendingRecords() const noexcept;
+size_t peakPending() const noexcept;
+size_t peakRecords() const noexcept;
+uint64 outputOverflows() const noexcept;
 ```
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-The value becomes `0` before `Drained` is reported.
+With only empty datagrams queued, `pending()` returns `0` while `pendingRecords()` is positive. Reopening with the same storage preserves peaks and rejection counts.
 
 **Returns**
 
-The number of bytes waiting to be written.
+`pending()` and `pendingRecords()` return queued bytes and datagrams. `peakPending()` and `peakRecords()` report their high water marks. `outputOverflows()` counts writes rejected with `ENOBUFS` by the byte or record limit.
 
 **Classification**
 
@@ -391,11 +508,11 @@ void flushAndClose();
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-Stops reading, enters `Closing`, and rejects further writes. The stream reports `Closed` once the queue is written, or `Failed` if writing fails. Without queued output, or while a connect is pending, the stream closes at once and reports nothing.
+Stops reading, enters `Closing`, and rejects further writes. If the peer has shut down its sending side and the stream is already in `Closing`, `flushAndClose()` preserves the pending output. The stream reports `Closed` once the queue is written, or `Failed` if writing fails. Without queued output, or while a connect is pending, the stream closes at once and reports nothing.
 
 **Returns**
 
@@ -423,7 +540,7 @@ void close() noexcept override;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -462,7 +579,7 @@ State getState() const noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -499,7 +616,7 @@ bool isPacket() const noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -519,7 +636,7 @@ I/O. Call on the thread of the stream's watch.
 
 ## setBufferLimits
 
-Set the sizes of the input and output buffers.
+Set the logical input and output limits.
 
 **Synopsis**
 
@@ -531,11 +648,15 @@ void setBufferLimits(size_t inputLimit, size_t outputLimit);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-The defaults are 64 KiB for input and 1 MiB for output. The input limit is clamped to 1 byte .. `InputCapacity` (64 KiB), the size of the ring buffer. A full input buffer stops reading from the descriptor, so the peer eventually blocks instead of the process growing without bound. After a hangup the rest of the peer's data is still read; if the receiver leaves the buffer full, the stream fails with `ENOBUFS`. The output limit bounds the queue that `write()` accepts.
+Before the first open, these limits guide automatic sizing in place of the [defaults](#preparebuffers). The input limit ranges from 1 byte to `InputCapacity` (64 KiB). The call never reallocates prepared storage. For prepared buffers, the enabled input limit ranges from 1 byte to the input capacity and the output limit from zero to the output capacity. The number of datagram slots stays fixed.
+
+When a byte stream reaches the input limit, it stops reading from the descriptor, which may stall the sender. After a hangup, the stream continues to read any remaining data even beyond the input limit. If the receiver leaves the ring full at that point, the stream fails with `ENOBUFS`. The stream discards datagrams over the input limit in full.
+
+The output limit bounds the number of bytes [write()](#write) can queue. After this call, an oversized datagram fails with `ENOBUFS` without an immediate send attempt, even when the queue is empty.
 
 **Returns**
 
@@ -563,6 +684,10 @@ protected:
     virtual int64 readSome(void* buffer, size_t size);
     virtual int64 writeSome(const void* data, size_t size);
     virtual int32 completeOpen();
+    virtual bool prepareRecords(size_t count) noexcept;
+    virtual bool borrowRecords(ExSockAddr* addresses, size_t count) noexcept;
+    virtual void rememberRecord(size_t index) noexcept;
+    size_t frontRecord() const noexcept;
     bool begin(ExWatch* watch, ExIoFd handle, uint32 mode, bool pending, Model model);
     bool isPacketEvent() const noexcept;
     void setZeroReadEof(bool eof) noexcept;
@@ -574,15 +699,23 @@ protected:
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-`readSome()` and `writeSome()` return the byte count, or the negated `errno` value such as `-EAGAIN`. `readSome()` returns `0` at end of file. On Windows the default hooks of an `Overlapped` stream copy from and to the staging buffers and return `-EAGAIN` while an operation is in flight. `setZeroReadEof(false)` makes a completed read of 0 bytes post the next read instead of ending the stream, for a device whose reads time out; [ExSerial](ExSerial.md) uses it on Windows. `begin()` registers an open descriptor with the given [model](ExIoHandle.md#getmodel); with `pending` set, the stream starts in `Opening` and calls `completeOpen()` when the descriptor becomes writable. Return `0` from `completeOpen()` to report `Opened`, or an `errno` value to report `Failed`. [ExSocket](ExSocket.md) uses these hooks for `recv()`, `send()`, and the result of a nonblocking connect.
+`begin()` registers an open descriptor with the specified [model](ExIoHandle.md#getmodel). If `pending` is `true`, the stream starts in `Opening`. When the descriptor becomes writable or signals an error or hangup, the stream calls `completeOpen()` to check the connection. [ExSocket](ExSocket.md) uses these hooks and `readSome()` and `writeSome()` to check nonblocking connections and exchange data with `recv()` and `send()`.
 
-The constructor with `packets` set creates a [datagram stream](#ispacket). There every `readSome()` and `writeSome()` call carries one datagram, and `readSome()` returning `0` means an empty datagram, not end of file. Each datagram is framed and delivered before the next `readSome()`, so a derived class can keep per-datagram data, such as [ExDatagram](ExDatagram.md)'s sender address, in a member set by `readSome()`. `isPacketEvent()` is `true` while a framed packet is delivered.
+With `packets` set to `true`, the constructor creates a [datagram stream](#ispacket). Each call to `readSome()` or `writeSome()` handles one datagram. The stream frames and delivers the datagram before the next `readSome()` call. A derived class can therefore store per-datagram information, such as the sender address in [ExDatagram](ExDatagram.md), in one member and update it on each read.
 
-The constructor installs `onIo()` as the [I/O procedure](ExIoHandle.md#derived-handles). It calls `onOverlapped()` for an `Overlapped` handle and `onReady()` otherwise. `onReady()` does the buffering from readiness bits: it writes queued output on `EPOLLOUT`, fills the input on `EPOLLIN`, and closes on `EPOLLHUP` or `EPOLLERR`. `onOverlapped()` collects the finished read and write through [ExIoOverlap::wake()](ExIoOverlap.md#wake) without waiting, passes `EPOLLIN` when no read is in flight and `EPOLLOUT` when no write is in flight to `onReady()`, and reports a failed write with `Failed`; outside Windows it is the same as `onReady()`. A derived stream can install its own procedure with `setIoProc()` and call these to keep the buffering.
+Use `prepareRecords()` to reserve per-record memory for managed storage. For external storage, `borrowRecords()` receives the destination array and record count after all other checks pass. If the array is unsuitable, preserve the previous storage and return `false`. Use `rememberRecord()` to copy metadata into a queued datagram slot.
+
+The constructor registers `onIo()` as the [I/O handler](ExIoHandle.md#derived-handles). `onIo()` calls `onOverlapped()` for an `Overlapped` handle and `onReady()` otherwise. `onReady()` writes queued data on `EPOLLOUT` and fills the input buffer on `EPOLLIN`. On `EPOLLHUP` or `EPOLLERR`, the stream handles pending I/O before closing. On Windows, `onOverlapped()` checks completed operations with [ExIoOverlap::wake()](ExIoOverlap.md#wake) and tells `onReady()` which monitored reads and writes can start. The stream reports a write error as `Failed`. On Linux, `onOverlapped()` calls `onReady()`. On Windows, [ExSerial](ExSerial.md) calls `setZeroReadEof(false)` to start another read after a timeout returns zero bytes. A derived stream can use `setIoProc()` to replace the handler and call the existing handlers to retain buffering.
+
+**Returns**
+
+`begin()` returns `true` on success or `false` on failure. If `completeOpen()` returns `0`, the stream reports `Opened`. An `errno` code triggers `Failed`. `readSome()` and `writeSome()` return the byte count or a negated `errno` code such as `-EAGAIN`. On Windows, `Overlapped` streams use staging buffers and return `-EAGAIN` while an operation is in progress. A `readSome()` result of `0` means end of file for a byte stream or an empty datagram for a datagram stream. `isPacketEvent()` returns `true` while delivering a packet. `onIo()`, `onReady()`, and `onOverlapped()` return `Ex_Continue`.
+
+`prepareRecords()` and `borrowRecords()` return `true` on success or `false` on failure. `frontRecord()` returns the slot index of the first record awaiting transmission.
 
 **Classification**
 
@@ -629,7 +762,7 @@ struct Transfer {
         return Ex_Continue;
     }
     uint32 onReceiver(ExStream* stream, ExIoEvent* event) {
-        received += stream->readAll().size();
+        received += stream->skip(stream->available());
         if (event->type == ExIoEvent::Closed) {
             std::printf("received %zu bytes\n", received);
             ExQuitMainLoop();
@@ -650,9 +783,10 @@ int main() {
     {
         Transfer transfer;
         int fds[2];
-        if (socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, fds) == 0 &&
+        if (transfer.sender.prepareBuffers(64U * 1024U, 256U * 1024U) &&
+            transfer.receiver.prepareBuffers(64U * 1024U, 4096U) &&
+            socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, fds) == 0 &&
             transfer.sender.adopt(&loop, fds[0]) && transfer.receiver.adopt(&loop, fds[1])) {
-            transfer.sender.setBufferLimits(64U * 1024U, 256U * 1024U);
             transfer.sender.link(&transfer, &Transfer::onSender);
             transfer.receiver.link(&transfer, &Transfer::onReceiver);
             transfer.pump();
@@ -667,5 +801,22 @@ int main() {
 ```
 
 The program prints `received 1048576 bytes`. The socket pair uses `ExSocket` so that a closed peer reports `EPIPE` instead of raising `SIGPIPE`.
+
+This standalone `libec2` example supplies 4 KiB of input and 8 KiB of output storage. On Windows it also supplies `Async` for a file or pipe. The program returns `0` on success.
+
+```cpp
+#include <excore.h>
+
+int main() {
+    ExStream::Storage<4096, 8192> storage;
+    auto buffers = storage.buffers();
+#ifdef WIN32
+    ExStream::Async io;
+    buffers.async = &io;
+#endif
+    ExStream stream;
+    return stream.prepareBuffers(buffers) && stream.usesExternalBuffers() ? 0 : 1;
+}
+```
 
 [Build and run this example](README.md#run-standalone-examples) · [stream.cpp](../../../../libextk/tests/stream.cpp) · [Back to top](#exstream-api) · [API index](README.md)

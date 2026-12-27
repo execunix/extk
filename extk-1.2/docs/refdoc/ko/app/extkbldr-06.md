@@ -8,9 +8,9 @@
 
 **핵심 요약**
 
-- `generateProject()`는 각 파일의 경로와 내용, 사용자 편집 여부를 기록해 코드를 생성합니다.
-- 진입점의 `onModule`에서 `EtDoc::bind()`로 함수를 연결하며, 다시 생성해도 사용자 파일은 보존됩니다.
-- **빌드 및 실행**을 고르면 `ProjectBuildJob`이 `Build`, `Run`, `Done`, `Failed` 상태로 진행하고, 편집기는 100ms마다 상태를 확인합니다.
+- `generateProject()`가 만든 파일 중 프로젝트 XML을 담은 코드는 다시 생성할 때 갱신되고, 사용자가 편집하는 진입점과 Makefile은 기본적으로 유지됩니다.
+- 진입점의 `onModule`에서 `EtDoc::bind()`로 함수를 연결하면 대화상자를 다시 열 때 새 문서에도 같은 함수를 연결할 수 있습니다.
+- **빌드 및 실행**을 고르면 편집기가 100ms마다 `ProjectBuildJob`의 상태를 확인합니다. `Build`와 `Run`을 마치면 `Done`, 빌드나 실행에 실패하면 `Failed`입니다.
 
 ## 작업 폴더에 프로젝트 생성하기
 
@@ -25,13 +25,13 @@ ls "$work"
 echo "$work"
 ```
 
-[generateProject()](../../../../extkbldr/src/projectgen.cpp)는 `EtCodegenOptions`에서 출력 위치와 이름을 정하고 각 파일의 경로, 내용, 사용자 편집 여부를 `EtCodegenFile`에 기록합니다. 아래 네 파일을 구분해 둬주세요.
+[generateProject()](../../../../extkbldr/src/projectgen.cpp)는 `EtCodegenOptions`에서 출력 위치와 이름을 정하고 각 파일의 경로, 내용, 사용자 편집 여부를 `EtCodegenFile`에 기록합니다. 아래 표에서 네 파일의 역할을 확인하면 됩니다.
 
 | 파일 | 역할 | 재생성할 때 |
 | --- | --- | --- |
 | `settings-demo_project.h` | `SettingsDemoProject::load()`와 `resourceDir()` 선언 | 갱신합니다. |
 | `settings-demo_project.cpp` | 프로젝트와 화면 XML을 문자열로 포함하고 `EtProject::parse()`에 공급합니다. | 갱신합니다. |
-| `settings-demo_main.cpp` | 호스트를 열고 모듈별 콜백을 연결한 뒤 이벤트 루프를 실행합니다. | 기존 파일을 유지합니다. |
+| `settings-demo_main.cpp` | [`EtHost::runGui()`](../api/EtHost.md#rungui)가 시작한 GUI 스레드에서 `runWindow()`가 윈도우를 열고 모듈별 콜백을 연결한 뒤 이벤트 루프를 실행합니다. | 기존 파일을 유지합니다. |
 | `settings-demo.mk` | 실행 파일의 소스, 라이브러리와 컴파일 옵션을 지정합니다. | 기존 파일을 유지합니다. |
 
 글꼴과 이미지는 별도 파일입니다. 생성한 앱은 기본적으로 생성 시점의 프로젝트 폴더를 기준으로 리소스를 찾습니다. 폴더를 옮기면 상대 경로 구조를 유지하고 새 기준 폴더를 실행 파일의 첫 인자로 지정해주세요.
@@ -65,7 +65,7 @@ X11 세션에서 직접 실행하고 **일반 콜백 예제**를 눌러주세요
 "$work/settings-demo"
 ```
 
-편집기의 **빌드 → 빌드 및 실행**을 선택하면 [cmdBuildRun()](../../../../extkbldr/src/editwin.cpp)이 입력을 확정하고 변경한 프로젝트를 저장한 뒤 빌드를 시작합니다. `pollProjectBuild()`가 100ms마다 진행 상태를 확인합니다.
+편집기의 **빌드 → 빌드 및 실행**을 선택하면 [cmdBuildRun()](../../../../extkbldr/src/editwin.cpp)이 입력을 확정하고 변경한 프로젝트를 저장한 뒤 빌드를 시작합니다. GUI 워치(`exWatchDisp`)에 등록한 타이머가 100 ms마다 `pollProjectBuild()`를 호출해 진행 상태를 확인합니다.
 
 1. [ProjectBuildJob::start()](../../../../extkbldr/src/projectbuild.cpp)는 파일을 다시 검사하고 출력 폴더를 잠급니다. 별도 로그를 만들고 코드를 생성한 뒤 `make`를 시작하면 `Build` 상태로 들어갑니다.
 2. `poll()`은 `waitpid()`에 `WNOHANG`을 지정해 자식 프로세스가 아직 동작 중이면 즉시 돌아옵니다. 컴파일 성공 후 실행 가능한 일반 파일이 있는지 확인합니다. `--build-only`이면 여기서 `Done`으로 끝납니다.
@@ -77,7 +77,7 @@ X11 세션에서 직접 실행하고 **일반 콜백 예제**를 눌러주세요
 
 ## 마치며
 
-다시 생성해도 사용자 코드가 보존되므로 화면을 고치고 코드를 생성하는 과정을 부담 없이 반복할 수 있습니다. 편집기에서 바로 빌드하고 실행해 XML 화면이 실제 앱으로 동작하는지 즉시 확인할 수 있습니다.
+`gen`으로 다시 생성한 뒤 `cmp`로 진입점을 비교하면 직접 추가한 콜백이 남았는지 확인할 수 있습니다. `gen --force`는 사용자 파일까지 덮어쓰므로 코드를 보존하려면 기본 옵션으로 생성해주세요.
 
 이것으로 extkbldr 코드 해설과 함께 코드 해설 연재를 모두 마칩니다. 앱별 사용법은 [앱 색인](README.md)에서, 함수별 설명은 [API 레퍼런스](../api/README.md)에서 확인할 수 있습니다. 끝까지 읽어 주셔서 감사합니다.
 

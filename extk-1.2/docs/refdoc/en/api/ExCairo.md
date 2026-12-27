@@ -4,6 +4,10 @@
 
 Use `ExCairo` to draw inside a widget’s damaged region. The `cr_*` functions also let you edit image pixels and save PNG files.
 
+This page describes the `RENDERER=cairo` build. [EXGL, the default renderer for appdemo](../app/appdemo.md#exgl), supports only the drawing operations the demo needs. In this build, `cr_t` is `ExGlContext` and `cr_surface_t` is `ExImage`. These types cannot be passed directly to Cairo functions. When compiling manually, use `-DEX_RENDER_EXGL` for both `libex2` and its callers.
+
+EXGL blends images in preallocated buffers without allocating memory while drawing. On 64-bit targets where automatic vectorization has little effect, set `EXGL_SIMD=packed` to [compare the C++17 pixel-pair implementation with the default path](../app/appdemo.md#compare-exgl-blending-performance). On 32-bit targets, this option selects `scalar`.
+
 [libex2/excairo.h](../../../../libex2/excairo.h) · [libex2/excairo.cpp](../../../../libex2/excairo.cpp) · [libex2/excanvas.h](../../../../libex2/excanvas.h)
 
 [`ExCairo`](#excairo) · [`fill_rect_rgba`](#fill_rect_rgba) · [`Face`](#face) · [`set_font`](#set_font) · [`show_text`](#show_text) · [`text_align`](#text_align) · [`text_extent`](#text_extent) · [`cr_surface_flush`](#cr_surface_flush) · [`cr_surface_write_to_png`](#cr_surface_write_to_png) · [`cr_scaled_font_text_to_glyphs`](#cr_scaled_font_text_to_glyphs)
@@ -41,7 +45,7 @@ The constructor saves the graphics state, adjusts for the canvas origin, and cli
 | Transforms and paths | `cr_matrix_multiply`, `cr_copy_path`, `cr_append_path` | Free a copied path with `cr_path_destroy`. |
 | Patterns | `cr_pattern_set_filter`, `cr_mesh_pattern_*`, `cr_raster_source_pattern_*` | Release created patterns with `cr_pattern_destroy`. |
 | Recording | `cr_recording_surface_create`, `cr_recording_surface_ink_extents` | Query the bounds of the ink left by recorded operations. |
-| Drawing statistics | `cr_surface_create_observer`, `cr_surface_observer_print` | Receive statistics for drawing operations made through an observer surface. |
+| Drawing statistics | `cr_surface_create_observer`, `cr_surface_observer_print` | Receive statistics for drawing operations made on an observer surface. |
 | Document metadata | `cr_tag_begin`, `cr_tag_end`, `cr_surface_supports_mime_type` | Pair each opening tag with its closing tag. MIME support depends on the target surface. |
 | Devices | `cr_surface_get_device`, `cr_device_acquire`, `cr_device_release` | A surface without a device returns `nullptr`. Release a device only after successful acquisition. |
 | Fonts | `cr_font_options_set_variations`, `cr_user_font_face_*` | Set variation axes or supply glyph callbacks. |
@@ -127,7 +131,9 @@ struct Face {
 
 **Description**
 
-Balance one `initFtLib()` and `finiFtLib()` pair per owner on the GUI thread. The last owner releases FreeType. Zero both pointers with `Face face{};` and open the first face in the file with `load()`. On success, `crf` is the Cairo face and `ftFace` is the FreeType handle.
+Balance one `initFtLib()` and `finiFtLib()` pair per owner. The last owner releases FreeType. Zero both pointers with `Face face{};` and open the first face in the file with `load()`. On success, `crf` is the Cairo face and `ftFace` is the FreeType handle.
+
+An application that owns shared fonts can initialize FreeType and load the fonts on the main thread before calling [`ExApp::runGui()`](ExApp.md#rungui). While the GUI thread runs, only that thread may use these fonts and the shared FreeType library. The main thread releases the fonts and FreeType after `runGui()` joins the GUI thread and returns.
 
 Release these resources explicitly. Destroy the previous face before loading another into the same object. Once all windows and contexts using the font are gone, call `destroy()` on each face, then `finiFtLib()`.
 
@@ -137,7 +143,7 @@ Release these resources explicitly. Destroy the previous face before loading ano
 
 **Classification**
 
-Widget drawing on Linux and Windows. Use the GUI thread.
+Widget drawing on Linux and Windows. Use the GUI thread while it is running.
 
 **See also**
 
@@ -394,7 +400,7 @@ cr_status_t cr_scaled_font_text_to_glyphs(cr_scaled_font_t* scaled_font, float64
 - `scaled_font`, `x`, `y` — Scaled font and text origin.
 - `utf8`, `utf8_len` — UTF-8 text and length in bytes. Use `-1` for a null-terminated string.
 - `glyphs`, `num_glyphs` — Glyph array and count.
-- `clusters`, `num_clusters`, `cluster_flags` — Mapping from input bytes to glyphs, number of mappings, and direction through the glyph array.
+- `clusters`, `num_clusters`, `cluster_flags` — Mapping from input bytes to glyphs, number of mappings, and direction in the glyph array.
 
 **Library**
 

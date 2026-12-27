@@ -3,6 +3,7 @@
  * SPDX-License-Identifier:     GPL-2.0+
  */
 
+#include "exiconv.h"
 #include "exgdiobj.h"
 #include "exwindow.h"
 #include "eximage.h"
@@ -234,15 +235,16 @@ ExBmpBlt(HDC dhdc, int32 dx, int32 dy, ExGdiBmp* sbmp)
 int32
 ExGdiFont::CreateFont(int32 height, int32 weight, const char* facename)
 {
-    LOGFONT logfont;
-    memset(&logfont, 0, sizeof(logfont));
+    LOGFONTW logfont {};
     logfont.lfHeight = height;
     logfont.lfWeight = weight;
     logfont.lfCharSet = DEFAULT_CHARSET;
 #ifdef _WIN32_WCE
     logfont.lfQuality = CLEARTYPE_QUALITY;
 #endif
-    _snprintf(logfont.lfFaceName, LF_FACESIZE, "%s", facename);
+    if (facename && *facename &&
+        !mbs2wcs(logfont.lfFaceName, LF_FACESIZE, facename, -1, CP_UTF8))
+        return -1;
     return Create(&logfont);
 }
 

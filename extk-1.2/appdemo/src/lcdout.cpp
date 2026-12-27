@@ -30,6 +30,18 @@ void LcdOut::onFlush(WndMain* window, const ExRegion* /*updateRgn*/)
         return;
     }
 
+#ifdef EX_RENDER_EXGL
+    if (exglRegionFailed())
+        return; // Keep the last complete frame on a region capacity fault.
+    const ExImage& gc = window->canvas->gc;
+    const ExBox area = presenter.present(gc.bits, gc.width, gc.height, gc.bpl, painted.extent);
+    if (area.empty()) {
+#ifdef CONF_X11
+        (void)onXeventSample(exWatchDisp, nullptr);
+#endif
+        return;
+    }
+#else
     cr_save(cr);
 
     if (env.fb0_rotate != 0) {
@@ -52,14 +64,17 @@ void LcdOut::onFlush(WndMain* window, const ExRegion* /*updateRgn*/)
     cr_paint(cr);
 
     cr_restore(cr);
+#endif
 
 #ifdef CONF_X11
     ExApp::EnvX11& x11 = ExApp::x11;
+#ifndef EX_RENDER_EXGL
     cr_surface_flush(crs); // XPutImage reads the backing pixels directly.
-    XLockDisplay(x11.display);
-    // The XImage and window share the default screen's visual and depth.
     const ExBox full(0, 0, x11.ximg->width, x11.ximg->height);
     const ExBox& area = env.fb0_rotate == 0 && full.contain(clip) ? clip : full;
+#endif
+    XLockDisplay(x11.display);
+    // The XImage and window share the default screen's visual and depth.
     XPutImage(x11.display, window->getHwnd(), DefaultGC(x11.display, x11.screen), x11.ximg,
               area.u.ul.x, area.u.ul.y, area.u.ul.x, area.u.ul.y, area.width(), area.height());
     XFlush(x11.display);
@@ -73,6 +88,9 @@ void LcdOut::onFlush(WndMain* window, const ExRegion* /*updateRgn*/)
 
 bool LcdOut::fini()
 {
+#ifdef EX_RENDER_EXGL
+    presenter = ExGlPresenter{};
+#else
     if (cr != nullptr) {
         cr_destroy(cr);
         cr = nullptr;
@@ -81,6 +99,7 @@ bool LcdOut::fini()
         cr_surface_destroy(crs);
         crs = nullptr;
     }
+#endif
 #ifdef CONF_X11
     ExApp::EnvX11& x11 = ExApp::x11;
     if (x11.ximg != nullptr) {
@@ -98,10 +117,12 @@ bool LcdOut::fini()
 
 bool LcdOut::init()
 {
+#ifndef EX_RENDER_EXGL
     bool result = false;
 
     cr = nullptr;
     crs = nullptr;
+#endif
 
 #ifdef CONF_X11
     // XCreateImage computes the stride. The pixel buffer remains owned by this app.
@@ -117,8 +138,12 @@ bool LcdOut::init()
         dprint("XCreateImage() error.\n");
         return false;
     }
-    if (ximage->bits_per_pixel != 32 ||
-        ximage->bytes_per_line != cr_format_stride_for_width(CR_FORMAT_ARGB32, env.fb0_w)) {
+#ifdef EX_RENDER_EXGL
+    const bool validStride = ximage->bytes_per_line % 4 == 0 && ximage->bytes_per_line / 4 >= env.fb0_w;
+#else
+    const bool validStride = ximage->bytes_per_line == cr_format_stride_for_width(CR_FORMAT_ARGB32, env.fb0_w);
+#endif
+    if (ximage->bits_per_pixel != 32 || !validStride) {
         dprint("XImage format is incompatible with the ARGB32 buffer.\n");
         XDestroyImage(ximage);
         return false;
@@ -137,6 +162,19 @@ bool LcdOut::init()
     x11.ximg = ximage;
 #endif // CONF_X11
 
+#ifdef EX_RENDER_EXGL
+#ifdef CONF_X11
+    constexpr bool centered = true;
+#else
+    constexpr bool centered = false;
+#endif
+    if (env.fb0_bpp != 32 || !presenter.bind(env.fb0_bits, env.fb0_w, env.fb0_h,
+                                             env.fb0_bpl, env.fb0_rotate, centered)) {
+        dprint("EXGL requires an ARGB32 buffer and rotation in quarter turns.\n");
+        return false;
+    }
+    return true;
+#else
     cr_status_t status;
     const cr_format_t format = CR_FORMAT_ARGB32;
     crs = cr_image_surface_create_for_data(env.fb0_bits, format,
@@ -154,6 +192,7 @@ bool LcdOut::init()
         }
     }
     return result;
+#endif
 }
 
 #endif // __linux__

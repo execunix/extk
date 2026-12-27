@@ -57,7 +57,7 @@ private:
     void deleteProfile();
 
 public:
-    void init(ExWidget* parent);
+    [[nodiscard]] bool init(ExWidget* parent);
     bool askModal(UserProfiles& profiles, WgtUserEdit& profile_editor);
     uint32 onKeyDown(ExMsg& message, bool shift) override;
     bool containsList(const ExPoint& point) const noexcept { return list.calcRect().contain(point); }

@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="532" viewBox="0 0 920 532" role="img" aria-labelledby="title desc" lang="ko">
+  <title id="title">800 x 480 이미지 처리 시간 중앙값</title>
+  <desc id="desc">같은 프레임에서 직접 합성, 표면 합성, 전체 알파를 바꾼 표면 합성 등을 비교합니다. 막대가 짧을수록 빠릅니다.</desc>
+  <defs>
+    <style>
+      text{font-family:"Noto Sans CJK KR","Malgun Gothic",sans-serif;fill:#12314b;font-size:15px}
+      .h{font-size:22px;font-weight:700} .b{font-size:17px;font-weight:700}
+      .label{font-size:14px;fill:#486078} .light{font-size:15px;font-weight:700;fill:white}
+      .number{font-family:"DejaVu Sans Mono",monospace;font-size:14px;font-weight:700}
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#4b677f"/></marker>
+    <pattern id="pad" patternUnits="userSpaceOnUse" width="8" height="8"><rect width="8" height="8" fill="#f1f4f8"/><path d="M0 8L8 0" stroke="#c6d2de"/></pattern>
+  </defs>
+  <rect width="920" height="532" rx="16" fill="#f6f9fc"/>
+  <text x="30" y="38" text-anchor="start" class="h">05    800 × 480 픽셀을 한 번 처리한 시간</text>
+  <text x="30" y="69" text-anchor="start" class="label">작을수록 빠릅니다.   /   27회 × 96프레임, 회차별 중앙값의 중앙값</text>
+  <rect x="631" y="53" width="16" height="16" rx="4" fill="#245381" stroke="none"/>
+  <text x="656" y="67" text-anchor="start" class="">Cairo 빌드</text>
+  <rect x="759" y="53" width="16" height="16" rx="4" fill="#087e76" stroke="none"/>
+  <text x="784" y="67" text-anchor="start" class="">EXGL 빌드</text>
+  <rect x="240.0" y="113" width="1" height="358" rx="0" fill="#cbd8e3" stroke="none"/>
+  <text x="240.0" y="103" text-anchor="middle" class="label">0</text>
+  <rect x="386.0" y="113" width="1" height="358" rx="0" fill="#cbd8e3" stroke="none"/>
+  <text x="386.0" y="103" text-anchor="middle" class="label">100</text>
+  <rect x="532.0" y="113" width="1" height="358" rx="0" fill="#cbd8e3" stroke="none"/>
+  <text x="532.0" y="103" text-anchor="middle" class="label">200</text>
+  <rect x="678.0" y="113" width="1" height="358" rx="0" fill="#cbd8e3" stroke="none"/>
+  <text x="678.0" y="103" text-anchor="middle" class="label">300</text>
+  <rect x="824.0" y="113" width="1" height="358" rx="0" fill="#cbd8e3" stroke="none"/>
+  <text x="824.0" y="103" text-anchor="middle" class="label">400</text>
+  <text x="876" y="103" text-anchor="middle" class="label">µs</text>
+  <text x="32" y="141" text-anchor="start" class="b">직접 합성</text>
+  <text x="32" y="163" text-anchor="start" class="label">blitAlphaOver</text>
+  <rect x="240" y="123" width="196.4" height="18" rx="4" fill="#245381" stroke="none"/>
+  <text x="444.4" y="137" text-anchor="start" class="number">134.5</text>
+  <rect x="240" y="146" width="196.6" height="18" rx="4" fill="#087e76" stroke="none"/>
+  <text x="444.6" y="160" text-anchor="start" class="number">134.7</text>
+  <text x="32" y="212" text-anchor="start" class="b">표면 합성</text>
+  <text x="32" y="234" text-anchor="start" class="label">cr_paint</text>
+  <rect x="240" y="194" width="224.3" height="18" rx="4" fill="#245381" stroke="none"/>
+  <text x="472.3" y="208" text-anchor="start" class="number">153.7</text>
+  <rect x="240" y="217" width="234.2" height="18" rx="4" fill="#087e76" stroke="none"/>
+  <text x="482.2" y="231" text-anchor="start" class="number">160.4</text>
+  <text x="32" y="283" text-anchor="start" class="b">표면 합성  ·  173/255</text>
+  <text x="32" y="305" text-anchor="start" class="label">픽셀별 알파 사용</text>
+  <rect x="240" y="265" width="360.8" height="18" rx="4" fill="#245381" stroke="none"/>
+  <text x="608.8" y="279" text-anchor="start" class="number">247.1</text>
+  <rect x="240" y="288" width="276.3" height="18" rx="4" fill="#087e76" stroke="none"/>
+  <text x="524.3" y="302" text-anchor="start" class="number">189.2</text>
+  <text x="32" y="354" text-anchor="start" class="b">회색조</text>
+  <text x="32" y="376" text-anchor="start" class="label">grayscale</text>
+  <rect x="240" y="336" width="521.7" height="18" rx="4" fill="#245381" stroke="none"/>
+  <text x="769.7" y="350" text-anchor="start" class="number">357.3</text>
+  <rect x="240" y="359" width="523.4" height="18" rx="4" fill="#087e76" stroke="none"/>
+  <text x="771.4" y="373" text-anchor="start" class="number">358.5</text>
+  <text x="32" y="425" text-anchor="start" class="b">두 배 확대</text>
+  <text x="32" y="447" text-anchor="start" class="label">scaleFrom</text>
+  <rect x="240" y="407" width="332.6" height="18" rx="4" fill="#245381" stroke="none"/>
+  <text x="580.6" y="421" text-anchor="start" class="number">227.8</text>
+  <rect x="240" y="430" width="335.1" height="18" rx="4" fill="#087e76" stroke="none"/>
+  <text x="583.1" y="444" text-anchor="start" class="number">229.6</text>
+  <text x="30" y="505" text-anchor="start" class="label">직접 합성 · 회색조 · 확대는 두 빌드에서 같은 코드를 사용합니다.   /   WSL Linux x86-64 · GCC 13.3</text>
+</svg>

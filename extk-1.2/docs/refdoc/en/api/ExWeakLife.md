@@ -27,7 +27,7 @@ ExWeakLife(const ExLife& life);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -59,7 +59,7 @@ bool expired() const noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 

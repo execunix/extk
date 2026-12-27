@@ -37,13 +37,13 @@ static constexpr struct {
  *
  * 재생 파일의 버전 머리글과 이벤트별 필드, 시각 순서, 취소 플래그를 검사한다.
  * 재생 경로가 `nullptr`이면 파일을 열지 않고 준비를 마친다.
- * @param record 세션 동안 유효한 녹화 경로 또는 @c nullptr.
+ * @param record 복사할 녹화 경로 또는 @c nullptr.
  * @param replay 읽을 재생 파일 경로 또는 @c nullptr.
  * @return 준비에 성공하면 참, 재생 파일이 유효하지 않거나 읽지 못하면 거짓.
  */
 bool InputRecording::prepare(const char* record, const char* replay)
 {
-    record_path = record;
+    record_path = record ? record : "";
     if (replay == nullptr) {
         return true;
     }
@@ -64,6 +64,7 @@ bool InputRecording::prepare(const char* record, const char* replay)
     }
     int64 previous_millis = 0;
     size_t line_number = 1;
+    std::vector<Event> loaded;
     while (std::getline(input, line)) {
         ++line_number;
         Event event{};
@@ -85,13 +86,14 @@ bool InputRecording::prepare(const char* record, const char* replay)
         event.message = entry->message;
         event.detail = static_cast<uint32>(detail);
         event.flags = static_cast<uint32>(flags);
-        events.push_back(event);
+        loaded.push_back(event);
         previous_millis = event.millis;
     }
     if (!input.eof() || input.bad()) {
         std::fprintf(stderr, "%s: cannot read recording %s\n", APP_NAME, replay);
         return false;
     }
+    events.swap(loaded);
     return true;
 }
 
@@ -106,29 +108,33 @@ bool InputRecording::prepare(const char* record, const char* replay)
  */
 bool InputRecording::start(ExWindow& window)
 {
-    if (record_path == nullptr && events.empty()) {
+    if (record_path.empty() && events.empty()) {
         return true;
     }
     target = &window;
     target_lifetime = window.lifetime();
-    if (record_path != nullptr) {
-        const NativePath path = nativePath(record_path);
+    if (!record_path.empty()) {
+        const NativePath path = nativePath(record_path.c_str());
         output = createNewFile(path);
         if (output == nullptr) {
-            std::perror(record_path);
+            std::perror(record_path.c_str());
             return false;
         }
         if (std::fprintf(output, "%s\n", recording_header) < 0 || std::fflush(output) != 0) {
-            std::perror(record_path);
+            std::perror(record_path.c_str());
             (void)closeOutput();
             removeFile(path);
             return false;
         }
         // Observe dispatched input before page and dialog filters consume it.
-        window.addFilter(this, &InputRecording::onInput, 1U);
+        if (!window.addFilter(recordFilter, 1U)) {
+            (void)closeOutput();
+            removeFile(path);
+            return false;
+        }
     }
     if (!events.empty()) {
-        replay_timer.initBound(nullptr, target_lifetime, this, &InputRecording::onReplay);
+        replay_timer.initBound(exWatchDisp, target_lifetime, this, &InputRecording::onReplay);
         replay_start = Clock::now();
         scheduleReplay();
     }
@@ -165,7 +171,7 @@ uint32 InputRecording::onInput(ExWindow* /*window*/, ExCbInfo* info)
                      static_cast<std::int64_t>(msg.lParam),
                      msg.pt.x, msg.pt.y, msg.flag) < 0 ||
         std::fflush(output) != 0) {
-        std::perror(record_path);
+        std::perror(record_path.c_str());
         failed = true;
         (void)closeOutput();
     }
@@ -249,7 +255,7 @@ bool InputRecording::closeOutput()
 {
     if (output != nullptr) {
         if (std::fclose(output) != 0) {
-            std::perror(record_path);
+            std::perror(record_path.c_str());
             failed = true;
         }
         output = nullptr;
@@ -266,9 +272,7 @@ bool InputRecording::closeOutput()
 bool InputRecording::finish()
 {
     replay_timer.fini();
-    if (record_path != nullptr && !target_lifetime.expired()) {
-        target->removeFilter(ExCallback(this, &InputRecording::onInput));
-    }
+    (void)recordFilter.unbind();
     target = nullptr;
     target_lifetime = {};
     return closeOutput();

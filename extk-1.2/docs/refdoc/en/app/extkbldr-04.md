@@ -10,7 +10,7 @@ In `A한B`, the letter `B` is the third visible character. In the original
 
 - The query and each file are normalized to NFC with ASCII lowercased, and results are recorded as character positions.
 - `TextEditor::goTo()` converts the same character position into a byte offset in the original text and moves the caret.
-- Preedit text leaves the original unchanged; only committed input reaches the buffer and edit history through `replace()`.
+- Preedit text leaves the source unchanged. When you commit the text, `replace()` updates the buffer and edit history.
 
 ## Compare source text with search results
 
@@ -40,7 +40,7 @@ Using the same grapheme ordinal in the source recovers the position even when by
 
 ## Preserve a selection during composition
 
-Select `B` and compose a syllable with a Korean input method. On a [Preedit event](../api/EtTextInput.md), `textInput()` updates `preedit` and its cursor. Cancellation or loss of focus clears the temporary display and preserves the source. A commit replaces the range between the smaller and larger of `anchor` and `caret` in a single operation.
+Select `B` and compose a syllable with a Korean input method. On a [`Preedit` event](../api/EtTextInput.md), `textInput()` updates `preedit` and its cursor. Cancellation or loss of focus clears the temporary display and preserves the source. A commit replaces the range between the smaller and larger of `anchor` and `caret` in a single operation.
 
 `replace()` records the old cursor, start offset, removed text, and inserted text in an [Edit record](../../../../extkbldr/src/texteditor.h). `apply()` updates the buffer and calls `indexLines()` to rebuild line starts. It adjusts the caret to a grapheme boundary because the edit may join neighboring clusters. `Ctrl+Z` restores the removed text and previous selection. `Ctrl+Y` applies the insertion again.
 
@@ -52,7 +52,7 @@ Select `B` and compose a syllable with a Korean input method. On a [Preedit even
 
 ## Wrapping up
 
-Normalization and grapheme handling let search and the caret land precisely on characters that have more than one Unicode form, such as Hangul. The normalized search text is never saved, so the file's original bytes are preserved.
+The byte offset of `B` differs between the first line, which uses separate jamo, and the second, which uses a precomposed syllable. Search records a character position and maps it back to the original text, so the caret lands before the third character on both lines.
 
 The next article covers project links and modal dialogs. Thank you for reading.
 

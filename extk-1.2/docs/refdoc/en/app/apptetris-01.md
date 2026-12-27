@@ -35,6 +35,7 @@ With the same executable and fonts, the commands print `OK` if the two PNG files
 
 | Stage | Interactive run | With `--snapshot` |
 | --- | --- | --- |
+| `runGame()` | Runs on the GUI thread started by [`EtHost::runGui()`](../api/EtHost.md#rungui). | Runs directly on the main thread. |
 | `EtHost::open()` | `Resizable` opens a canvas and a window. | `Headless` creates a memory canvas. |
 | `GameView::create()` | Prepares fonts, the model, widgets, input, and the timer. | Uses the same screen setup. |
 | Output | `run()` enters the event loop. | `renderPng()` draws once and `finish()` exits. |
@@ -53,7 +54,7 @@ Pressing `R` draws the next two piece numbers from the existing generator. Relau
 
 ## Wrapping up
 
-A seed and file output are enough to recreate the same first frame, so the screen can be verified even on a build server without a display. Separating the effects of randomness and timing also narrows down problems such as score differences.
+With the same executable, fonts, and seed, you can compare two PNG files to check the first frame without an X server. To reproduce the piece sequence, relaunch the app with that seed. Pressing `R` continues the existing random sequence.
 
 The next article covers the keyboard and button input paths. Thank you for reading.
 

@@ -24,10 +24,4 @@
 #endif
 #define APP_INIFILE "./" APP_NAME ".ini"
 
-namespace demo2 {
-
-int32 app_main_proc(const char* record_path, const char* replay_path);
-
-} // namespace demo2
-
 #endif//__appdemo2_h__

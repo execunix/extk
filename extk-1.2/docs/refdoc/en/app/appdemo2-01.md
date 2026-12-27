@@ -4,7 +4,7 @@
 
 ## Overview
 
-What does a `capture` command save when the shell sends it before the window opens? Save the Widgets and About pages in succession, then check what happens when a request for the second page reuses the first filename. Trace when the application reads the command and when it finishes drawing.
+What does `capture` save if you send the command as soon as the app starts? Capture the Widgets page, then request a capture of the About page with the same filename. Compare when the app reads each command with when it finishes drawing.
 
 **Key points**
 
@@ -14,7 +14,7 @@ What does a `capture` command save when the shell sends it before the window ope
 
 ## Check two images and one failed request
 
-Start in `extk-1.2` in an X11 session on x86-64 Linux. Use the default debug build and run in a new working directory to preserve existing settings and captures.
+Start in `extk-1.2/` in an X11 session on x86-64 Linux. Use the default debug build and run in a new working directory to preserve existing settings and captures.
 
 ```sh
 make -C appdemo2 CONF_X11=y
@@ -33,20 +33,24 @@ In the printed directory, open `first.png` to see the counter at its initial val
 
 ## State established before the first command
 
-[`app_main_proc()` and `run_window()`](../../../../appdemo2/src/appdemo2.cpp) prepare the GUI watch and attach output callbacks to the window. [`WndMain::start()`](../../../../appdemo2/src/view/wndmain.cpp) builds the canvas and widget tree. Its one-shot `WM_CREATE` filter runs the initial layout, so buttons get their positions even if the window and canvas already have identical dimensions.
+[`WatchApp::runApp()`](../../../../appdemo2/src/appdemo2.cpp) initializes the Main Watch with `init(16U, 0U)` on the main thread, then calls `initEnv()` and `initRes()` in that order. After `WatchApp::startup()` registers command inputs, `ExApp::runGui()` runs `gWatchGui.runGui()` on a new GUI thread. The main thread handles command inputs and timers in `process()`.
 
-Once `run_window()` sets `ExApp::mainWnd`, the application can register the X11 event reader. It starts recording or replay if requested, calls `window.flush()`, and enters `ExMainLoop()`. Commands already waiting in the shell pipe run through callbacks in this loop.
+`WatchGui::runGui()` prepares the display devices with `startup()` and registers the command callbacks. After `gLcdOut.init()` succeeds, `beginEnvSession()` updates the settings baseline to reflect the actual display size. The GUI thread then creates `WndMain`. `run_window()` attaches output callbacks to the window and calls `window.start(gWatchApp)`. The display timer in `WndMain` runs on the Main Watch passed as an argument. [`WndMain::start()`](../../../../appdemo2/src/view/wndmain.cpp) builds the canvas and widget tree. Its one-shot `WM_CREATE` filter runs the initial layout, so buttons get their positions even if the window and canvas already have identical dimensions.
+
+Once `run_window()` sets `ExApp::mainWnd`, the application can register the X11 event reader. It starts recording or replay if requested, calls `window.flush()`, and enters `ExMainLoop()`. Commands already waiting in the shell pipe run in callbacks of this loop.
+
+When the GUI loop ends, the GUI thread stops the display timer, finishes recording or replay, destroys the window, releases the output surface, and calls `WatchGui::cleanup()`. Once `ExApp::runGui()` joins the GUI thread and returns, the main thread calls `WatchApp::cleanup()` and `finiRes()` to release command inputs and resources. On success, it saves settings with `saveEnv()`. Finally, it calls `fini()` and `ExApp::fini()` in that order.
 
 ## Follow a command line to the canvas
 
 | Processing step | Data and next action |
 | --- | --- |
-| [`WatchApp::read_commands()`](../../../../appdemo2/src/watch.cpp) | Appends complete lines from each input source to `pending_commands`. The first line in an empty queue starts the command timer. |
-| `on_pending_command()` | Takes one line from the front when the GUI queue has room for the [maximum of ten messages per command](../../../../appdemo2/src/message.h). Otherwise it checks again on the next tick. |
+| [`WatchApp::read_commands()`](../../../../appdemo2/src/watch.cpp) | Collects complete lines from one read in `CommandInput::lines` for each source. A `post()` notifies the GUI thread, where `WatchGui::on_commands()` starts the timer. |
+| `on_pending_command()` | Takes one line from the front when the GUI queue has room for the [maximum of ten messages per command](../../../../appdemo2/src/message.h). Otherwise it checks again on the next tick. After running the last line, the callback asks the Main Watch to resume reading. |
 | `run_cmdline()` → `cmdline_app()` | `page 2` posts `WM_COMMAND` with `CMD_PAGE_SHOW` and page number 2. `capture` takes the rest of the line as one path, preserving embedded spaces. |
 | [`queueCapture()` → `onHandler()`](../../../../appdemo2/src/view/wndmain.cpp) | Stores the request ID and a copy of the path in `capturePaths`. The handler uses `wParam` from `WM_APP_CAPTURE` to retrieve the path and erase the entry. |
 
-The line buffer is reused when more input arrives. Copying each path into a [`std::map<uint32, std::string>`](../../../../appdemo2/src/view/wndmain.h) lets the window select the correct file later. If posting fails, the code removes just the entry it added.
+The command string goes out of scope before the timer callback returns. Copying each path into a [`std::map<uint32, std::string>`](../../../../appdemo2/src/view/wndmain.h) lets the window select the correct file later. If posting fails, the code removes only the entry it added.
 
 ## Distinguish the PNG from the display
 
@@ -56,7 +60,7 @@ In automation, check the path reported by `capture: saved` along with the proces
 
 ## Wrapping up
 
-Because a capture saves the screen after pending changes are applied, the result is reliable even when commands are sent in advance. Existing files are never overwritten, so checking the saved path clearly separates old results from new ones.
+Even commands sent before startup finishes run after the initial layout. The app continues after a failed capture, so automated checks should look for a `capture: saved` entry for each requested file.
 
 The next article covers pointer input and button repeat. Thank you for reading.
 

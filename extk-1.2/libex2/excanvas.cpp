@@ -5,8 +5,10 @@
 
 #include "excanvas.h"
 #include "exwindow.h"
+#ifndef EX_RENDER_EXGL
 #include <ft2build.h>
 #include <cairo-ft.h>
+#endif
 #include "exapp.h"
 
 // class ExCanvas
@@ -42,13 +44,26 @@ bool ExCanvas::init(int32 w, int32 h) {
 }
 
 bool ExCanvas::resize(int32 w, int32 h) {
+#ifdef EX_RENDER_EXGL
+    // Call init(maxWidth, maxHeight) once, before entering the main loop.
+    if (!cr || w <= 0 || h <= 0 || w > gc.bpl/4 || h > reservedHeight)
+        return false;
+    cr_surface_mark_dirty(gc.crs);
+    gc.width = w;
+    gc.height = h;
+    update.setRect(ExBox(origin.x, origin.y, origin.x+w, origin.y+h));
+    return true;
+#else
     deleteMemGC();
     return createMemGC(w, h);
+#endif
 }
 
 void ExCanvas::deleteMemGC() {
     if (cr) {
+#ifndef EX_RENDER_EXGL
         cairo_destroy(cr);
+#endif
         cr = nullptr;
     }
     gc.clear();
@@ -56,10 +71,24 @@ void ExCanvas::deleteMemGC() {
 
 bool ExCanvas::createMemGC(int32 width, int32 height) {
     deleteMemGC();
+#ifdef EX_RENDER_EXGL
+    // getBytesPerLine works in int32 bits. Keep row offsets representable too.
+    if (width <= 0 || height <= 0 || width > (INT32_MAX-31)/32 ||
+        width > INT32_MAX/4/height) return false;
+#endif
     if (gc.init(width, height, Ex_IMAGE_DIRECT_8888) != true) {
         dprint1("%s(%d,%d) %s\n", _func_, width, height, "ExImage::create fail");
         return false;
     }
+#ifdef EX_RENDER_EXGL
+    gc.crs = &gc;
+    reservedHeight = height;
+    cr = &base;
+    cr->target = &gc;
+    memset(gc.bits, 0, gc.getBitsSize());
+    update.combine(ExBox(0, 0, gc.width, gc.height));
+    return true;
+#else
     cairo_status_t status;
     const cairo_format_t format = CAIRO_FORMAT_ARGB32;
     const int32 stride = cairo_format_stride_for_width(format, gc.width);
@@ -84,6 +113,7 @@ bool ExCanvas::createMemGC(int32 width, int32 height) {
     dprint1("%s(%d,%d) %s\n", _func_, width, height, cairo_status_to_string(status));
     deleteMemGC();
     return false;
+#endif
 }
 
 #ifdef WIN32

@@ -8,6 +8,8 @@ A basic button with a text label and an enabled state.
 
 Inherits from [ExWidget](ExWidget.md).
 
+The default Cairo skin retains one glyph layout per button. Changes to the UTF-8 text or scaled font trigger a new layout. Layouts for strings longer than 256 bytes are temporary. In the EXGL build, load the bitmap pack for fixed labels with `exglLoadFonts()` before entering the event loop.
+
 [`init`](#init) · [`getText`](#gettext) · [`setText`](#settext) · [`setEnabled`](#setenabled) · [`isEnabled`](#isenabled) · [`linkGroup`](#linkgroup)
 
 ## init
@@ -67,7 +69,7 @@ const char* getText() const noexcept;
 
 **Description**
 
-The pointer refers to the internal buffer of a `std::string` owned by the button. Do not free it. Copy the string before changing the label or reinitializing the button if you need to keep it.
+The pointer refers to the internal buffer of a `std::string` owned by the button. Do not free it. To keep the string, copy it before changing the label or reinitializing the button.
 
 **Returns**
 

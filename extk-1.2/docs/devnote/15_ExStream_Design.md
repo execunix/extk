@@ -4,9 +4,11 @@
 
 2026-12-24 · `dev-test`의 `0767241`에 커밋하지 않은 작업 트리 기준 · Linux x86-64 호스트에서 시험했습니다.
 
+> **현재 API와의 차이** · 본문은 기능을 추가한 순서대로 당시의 구현과 제약을 설명합니다. 현재는 [prepareBuffers()](../refdoc/ko/api/ExStream.md#preparebuffers)로 입출력 원형 버퍼의 용량을 정하거나 호출자가 준비한 배열을 연결할 수 있습니다. 호출 형식과 오류 처리는 [ExStream API](../refdoc/ko/api/ExStream.md)에서 확인하면 됩니다.
+
 libex2에 통신 계층 `exstream`, `exsocket`, `exserial`, `exoverlap`을 추가한 과정을 기록합니다. 검토에서 시작해 Linux 구현, 이름 정리, 공통 인터페이스, 고정 원형 버퍼와 framer, Windows 구현, 유실 알림과 재진입 방어, 대기 타이머, Overlapped 엔진 분리까지 같은 날 차례로 진행했습니다. 이 과정에서 만든 단일 수신자 구조는 [ExGate 설계](16_ExGate_Design.md)로 이어집니다.
 
-**설계 결론** — 통신 계층은 기존 `ExWatch`와 수명 관리(`ExLife`, `ExLink`) 위에 얇게 얹었습니다. 입력은 처음 열 때 한 번 할당한 64 KiB 원형 버퍼에 OS가 직접 쓰고, 패킷 경계는 framer 콜백이 정합니다. 버린 데이터는 `Dropped`로 알리고, 대기 시간은 실제 전송이 있을 때 마감 시각만 기록하는 지연 방식으로 셉니다. Windows 코드는 `#ifdef WIN32`로 넣고, overlapped 상태 머신은 OS 호출과 분리해 Linux에서 가짜 포트로 시험합니다.
+**설계 결론** — 통신 계층은 기존 `ExWatch`와 수명 관리 기능(`ExLife`, `ExLink`)을 사용합니다. 입력은 처음 열 때 한 번 할당한 64 KiB 원형 버퍼에 OS가 직접 쓰고, 패킷 경계는 framer 콜백이 정합니다. 버린 데이터는 `Dropped`로 알리고, 대기 시간은 실제 전송이 있을 때 마감 시각만 기록하는 지연 방식으로 셉니다. Windows 코드는 `#ifdef WIN32`로 넣고, overlapped 상태 머신은 OS 호출과 분리해 Linux에서 가짜 포트로 시험합니다.
 
 ---
 ## 목차
@@ -31,7 +33,7 @@ libex2에 통신 계층 `exstream`, `exsocket`, `exserial`, `exoverlap`을 추�
 
 ### 1.1. 통신 계층 검토
 
-네트워크 같은 통신 추상화를 `exbind` 계열로 만드는 방안을 검토했습니다. 결론은 기존 기반 위에 얹는 방향은 좋지만 이름과 스레드 경계를 먼저 정해야 한다는 것이었습니다.
+네트워크 등 통신 기능을 `exbind` 계열로 묶는 방안을 검토했습니다. 기존 `ExWatch`와 수명 관리 기능을 활용하되 먼저 이름과 스레드별 책임을 정하기로 했습니다.
 
 - **이름:** 소켓 API의 `bind(2)`와 충돌하므로 `exbind`를 피하고 `exstream`, `exsocket`으로 정했습니다. 수명 모듈의 파일 이름도 같은 이유로 `exlink`를 유지했습니다.
 - **이미 있는 기반:** 입출력 준비 알림(`ExWatch::ioAdd()`), 전용 스레드로 쓸 수 있는 `ExWatch`, 수명 토큰을 붙여 GUI 스레드로 보내는 `ExPostMessage()`, 시간 제한용 `ExTimer`, 구독과 해제용 `ExLink`가 있었습니다.
@@ -48,7 +50,7 @@ libex2에 통신 계층 `exstream`, `exsocket`, `exserial`, `exoverlap`을 추�
 | 이벤트마다 드는 비용을 줄입니다. | 대기 타이머는 전송할 때 마감 시각만 기록하고, 타이머 목록 재삽입과 워치 락을 이벤트마다 하지 않습니다. |
 | 메모리 상한을 둡니다. | 입력이 한도에 이르면 읽기를 멈추고, 출력이 한도를 넘으면 `ENOBUFS`로 거부합니다. |
 | 락 없이 한 스레드에서 씁니다. | 핸들 하나는 워치 하나에 속하고, 그 워치의 스레드에서만 열고, 쓰고, 닫고, 소멸시킵니다. |
-| 타입 검사는 연결할 때만 합니다. | [ExIoHandle::link()](../../libex2/exstream.h#L87)와 `linkFramer()`는 타입을 지운 콜백을 저장하고, 연결할 때 `static_assert`로 콜백의 첫 인자를 확인합니다. 이 방식은 [ExGate의 약한 타입 검사](16_ExGate_Design.md#11-약한-타입-검사)로 이어졌습니다. |
+| 타입 검사는 연결할 때만 합니다. | [ExIoHandle::link()](../../libex2/exstream.h#L92)와 `linkFramer()`는 타입을 지운 콜백을 저장하고, 연결할 때 `static_assert`로 콜백의 첫 인자를 확인합니다. 이 방식은 [ExGate의 약한 타입 검사](16_ExGate_Design.md#11-약한-타입-검사)로 이어졌습니다. |
 
 ---
 ## 2. 구현 과정
@@ -66,7 +68,7 @@ libex2에 통신 계층 `exstream`, `exsocket`, `exserial`, `exoverlap`을 추�
 
 ### 2.1. 첫 구현: exstream과 exsocket
 
-[exstream.h](../../libex2/exstream.h)와 [exsocket.h](../../libex2/exsocket.h)를 libex2에 추가했습니다. 수신자는 `link()`로 하나만 연결하고 [ExIoEvent](../../libex2/exstream.h#L19)로 `Opened`, `Readable`, `Drained`, `Closed`, `Failed`를 받습니다.
+[exstream.h](../../libex2/exstream.h)와 [exsocket.h](../../libex2/exsocket.h)를 libex2에 추가했습니다. 수신자는 `link()`로 하나만 연결하고 [ExIoEvent](../../libex2/exstream.h#L24)로 `Opened`, `Readable`, `Drained`, `Closed`, `Failed`를 받습니다.
 
 - **설계 규칙:** 핸들 하나는 워치 하나에 속하며, 그 워치의 스레드에서 열고, 쓰고, 닫고, 소멸시킵니다. 이벤트는 나중에 끝나는 작업에만 보내고, 바로 실패한 호출은 `false`와 `getError()`로 알립니다. 수신자가 콜백 안에서 핸들을 지워도 안전합니다.
 - **역압:** 입력이 한도에 이르면 읽기를 멈추고, 출력이 한도를 넘으면 `ENOBUFS`로 거부합니다. `flushAndClose()`는 남은 출력을 보낸 뒤 닫습니다.
@@ -92,7 +94,7 @@ libex2에 통신 계층 `exstream`, `exsocket`, `exserial`, `exoverlap`을 추�
 ### 2.4. 고정 원형 버퍼와 framer
 
 - **입력 버퍼:** 입력을 `tmemfifo<uint8, 64 KiB>` 고정 원형 버퍼에 보관하고 스트림을 처음 열 때 한 번 할당합니다. 레코드 deque와 송신자 큐를 없앴습니다. `tail_span()`과 `commit()`으로 OS가 원형 버퍼의 빈 구간에 직접 쓰게 했습니다.
-- **framer:** [linkFramer()](../../libex2/exstream.h#L248)로 연결한 콜백이 [ExIoPacket](../../libex2/exstream.h#L36)의 `available`을 보고 `peek()`으로 버퍼를 살핀 뒤, 앞의 잡음을 건너뛸 `skip`과 패킷 길이 `length`를 정합니다. `length`가 0이면 입력을 더 기다립니다. 완성된 패킷마다 `Readable`이 오고, 그 안에서는 읽기가 패킷 끝까지만 동작합니다.
+- **framer:** [linkFramer()](../../libex2/exstream.h#L308)로 연결한 콜백이 [ExIoPacket](../../libex2/exstream.h#L41)의 `available`을 보고 `peek()`으로 버퍼를 살핀 뒤, 앞의 잡음을 건너뛸 `skip`과 패킷 길이 `length`를 정합니다. `length`가 0이면 입력을 더 기다립니다. 완성된 패킷마다 `Readable`이 오고, 그 안에서는 읽기가 패킷 끝까지만 동작합니다.
 - **데이터그램:** 데이터그램 하나를 받으면 즉시 패킷으로 나눠 전달하고 남은 부분은 버리므로 이벤트 사이에 버퍼에 남는 데이터가 없습니다. framer가 없으면 입력을 버리고 `exassert`를 출력합니다.
 - **단일 수신자 구조:** 수신자와 framer가 수명 검사와 `Ex_Remove` 처리를 공유하도록 `ExIoHandle::Slot`으로 정리했습니다. 이것이 [ExSlot과 ExGate](16_ExGate_Design.md#21-exiohandle의-slot에서-exslot으로)의 출발점입니다.
 
@@ -100,12 +102,12 @@ libex2에 통신 계층 `exstream`, `exsocket`, `exserial`, `exoverlap`을 추�
 
 ### 2.5. Windows 구현과 교체 가능한 프로시저
 
-Windows 호환은 필수이므로 Windows 코드를 `#ifdef WIN32` 조건 컴파일로 추가했습니다.
+Linux의 동작을 유지하면서 Windows도 지원하도록 Windows 전용 코드를 `#ifdef WIN32`로 구분했습니다.
 
 - **파일·파이프·시리얼 포트:** overlapped I/O를 씁니다. 읽기와 쓰기를 하나씩 진행하고 각각 16 KiB 스테이징 버퍼를 둡니다. `ExSerial`은 DCB와 COMMTIMEOUTS를 설정합니다.
 - **소켓:** `WSAEventSelect`의 네트워크 이벤트를 EPOLL 비트로 바꿔 Linux와 같은 경로로 처리합니다. Winsock 오류는 errno 값으로 바꿉니다.
-- **교체 가능한 프로시저:** 가상 함수 `onIo()` 재정의 대신, 파생 클래스가 [setIoProc()](../../libex2/exstream.h#L115)으로 입출력 프로시저를, [setWaitProc()](../../libex2/exstream.h#L120)으로 대기 프로시저를 언제든 교체합니다. `ExStream`의 기본 프로시저는 `onReady()`(준비 방식)와 `onOverlapped()`(완료 방식)로 나뉘며, 파생 클래스는 자기 프로시저에서 이 함수들을 불러 버퍼링을 그대로 쓸 수 있습니다.
-- **대기 타이머:** [setWaitTimeout()](../../libex2/exstream.h#L103)으로 지정한 시간 동안 이벤트가 없으면 대기 프로시저가 `ExIoEvent::Timeout`을 보냅니다.
+- **교체 가능한 프로시저:** 가상 함수 `onIo()` 재정의 대신, 파생 클래스가 [setIoProc()](../../libex2/exstream.h#L131)으로 입출력 프로시저를, [setWaitProc()](../../libex2/exstream.h#L136)으로 대기 프로시저를 언제든 교체합니다. `ExStream`의 기본 프로시저는 `onReady()`(준비 방식)와 `onOverlapped()`(완료 방식)로 나뉘며, 파생 클래스는 자기 프로시저에서 이 함수들을 불러 버퍼링을 그대로 쓸 수 있습니다.
+- **대기 타이머:** [setWaitTimeout()](../../libex2/exstream.h#L119)으로 지정한 시간 동안 이벤트가 없으면 대기 프로시저가 `ExIoEvent::Timeout`을 보냅니다.
 - **ExSlot:** 이 작업에서 `ExIoHandle::Slot`을 `ExSlot`으로 바꿔 `exlink.h`로 옮겼습니다.
 
 ### 2.6. 데이터 유실 알림과 framer 재진입 방어
@@ -116,14 +118,14 @@ Windows 구현 뒤의 검토에서 세 가지 위험이 나왔습니다. 버려�
 | --- | --- |
 | `ExIoEvent::Dropped` | 스트림이 데이터를 버리면 `size`에 바이트 수, `error`에 이유를 담아 알립니다. 한도보다 긴 패킷은 `EMSGSIZE`, framer가 나누지 못한 데이터그램의 나머지는 `EBADMSG`, framer가 없는 데이터그램은 `ENOMSG`, 큐에 있다가 거부된 데이터그램은 OS의 errno입니다. |
 | framer 재진입 방어 | framer 안에서 `read()`, `readAll()`, `skip()`을 부르면 아무것도 꺼내지 않고 `EBUSY`를 남깁니다. `close()`는 framer가 반환한 뒤에 처리합니다. 전에는 framer 안의 `read()`가 버퍼를 소비해 바로 뒤의 `skip` 계산이 어긋났습니다. |
-| [ExIoFifo](../../libex2/exstream.h#L368) | 실사용과 코드 참고를 위해 `ExStream` 바로 뒤에 추가했습니다. 같은 이름으로 Linux에서는 `/tmp/<name>` FIFO를, Windows에서는 `\\.\pipe\<name>` 명명된 파이프를 씁니다. 핸들을 직접 열어 `begin()`에 넘기고, 연결을 기다리는 동안만 자체 프로시저를 쓰는 파생 스트림의 본보기입니다. |
+| [ExIoFifo](../../libex2/exstream.h#L505) | 실사용과 코드 참고를 위해 `ExStream` 바로 뒤에 추가했습니다. 같은 이름으로 Linux에서는 `/tmp/<name>` FIFO를, Windows에서는 `\\.\pipe\<name>` 명명된 파이프를 씁니다. 핸들을 직접 열어 `begin()`에 넘기고, 연결을 기다리는 동안만 자체 프로시저를 쓰는 파생 스트림의 본보기입니다. |
 
 ### 2.7. 전송 기준 대기 타이머
 
 첫 대기 타이머는 워치 이벤트가 올 때마다 다시 시작했습니다. 그래서 Windows에서는 스트림이 스스로 이벤트를 깨우기만 해도, Linux에서는 `EPOLLOUT`만 와도 시간이 다시 세어졌습니다. 또 `ExTimer::start()`가 워치 락을 잡고 타이머 목록에서 지웠다가 다시 넣으므로, 고속 시리얼이나 UDP에서는 이벤트마다 O(log n) 비용이 들었습니다.
 
 - **기준:** 이제 OS에서 읽거나 쓴 데이터, 완료된 연결, 서버로 들어온 연결, `sendTo()` 성공만 활동으로 셉니다. 상대가 계속 보내도 수신자가 가득 찬 버퍼를 비우지 않으면 멈춘 것으로 보고 `Timeout`을 보냅니다.
-- **지연 재시작:** 전송이 일어나면 [touch()](../../libex2/exstream.h#L128)가 마감 시각만 기록합니다. 타임아웃을 켰을 때 시계를 한 번 읽는 비용뿐이고, 꺼져 있으면 비용이 없습니다. 타이머가 마감 전에 깨어나면 남은 시간만큼 다시 잠들고, 마감이 지났으면 다음 주기를 먼저 건 뒤 대기 프로시저를 부르므로 그 안에서 스트림을 파괴해도 안전합니다.
+- **지연 재시작:** 전송이 일어나면 [touch()](../../libex2/exstream.h#L144)가 마감 시각만 기록합니다. 타임아웃을 켰을 때 시계를 한 번 읽는 비용뿐이고, 꺼져 있으면 비용이 없습니다. 타이머가 마감 전에 깨어나면 남은 시간만큼 다시 잠들고, 마감이 지났으면 다음 주기를 먼저 건 뒤 대기 프로시저를 부르므로 그 안에서 스트림을 파괴해도 안전합니다.
 - **확인:** 30 ms 주기로 330 ms 동안 유휴 상태를 만들고 횟수를 출력해 5번 실행했을 때 매번 이상적인 값인 11회가 나왔습니다. 테스트에는 3~12회 범위로 남겼습니다.
 
 ### 2.8. Overlapped 엔진 분리
@@ -140,8 +142,8 @@ Windows 코드가 `ExStream`에 섞여 있어 Linux에서는 시험할 방법이
 
 | 계층 | 맡는 일 | 확장 방법 |
 | --- | --- | --- |
-| [ExIoHandle](../../libex2/exstream.h#L63) | 워치 등록, 대기 타이머, 수신자 게이트 | `setIoProc()`, `setWaitProc()`, `touch()` |
-| [ExStream](../../libex2/exstream.h#L211) | 원형 입력 버퍼, 출력 큐, framer, `Dropped` 알림 | `onReady()`, `onOverlapped()`를 부르는 프로시저, `readSome()`·`writeSome()` 재정의 |
+| [ExIoHandle](../../libex2/exstream.h#L68) | 워치 등록, 대기 타이머, 수신자 게이트 | `setIoProc()`, `setWaitProc()`, `touch()` |
+| [ExStream](../../libex2/exstream.h#L231) | 원형 입력 버퍼, 출력 큐, framer, `Dropped` 알림 | `onReady()`, `onOverlapped()`를 부르는 프로시저, `readSome()`·`writeSome()` 재정의 |
 | `ExSerial`, `ExSocket`, `ExDatagram`, `ExIoFifo` | 장치·소켓·파이프별 열기와 설정 | `ExStream`을 상속합니다. `ExServer`는 `ExIoHandle`을 직접 상속합니다. |
 | `ExIoOverlap`, `ExIoOverlapWin32` | Windows 완료 방식의 상태 머신과 OS 호출 | Port를 바꿔 시험합니다. |
 
@@ -156,4 +158,4 @@ Windows 코드가 `ExStream`에 섞여 있어 Linux에서는 시험할 방법이
 | 스트림 기능 | `shutdownWrite()`(반쪽 닫기), `pauseInput()`/`resumeInput()`, 복사 없는 읽기 span이 후보입니다. |
 | 데이터그램 송신 | `setPeer()`가 받는 쪽을 거르지 않고, 큐에 넣은 데이터그램의 목적지를 전송 시점에 정합니다. `setPeer()`가 UDP `connect()`를 호출하면 둘 다 해결됩니다. |
 | 상위 기능 | 요청·응답 대응, 자동 재연결, 비동기 이름 조회, 다른 스레드에서 쓰기가 후보입니다. |
-| Windows 실기 검증 | Windows 코드는 mingw 크로스 컴파일러로 컴파일만 확인했습니다. `WSAEventSelect` 재등록에 기댄 레벨 트리거 흉내, `ExIoFifo`의 명명된 파이프 동작, 워치당 64개 핸들 제한을 실제 Windows에서 확인해야 합니다. 스트림이 많아지면 IOCP 백엔드가 필요합니다. |
+| Windows 실기 검증 | 당시 Windows 코드는 MinGW로 교차 컴파일만 확인했습니다. `WSAEventSelect`를 다시 등록해 레벨 트리거처럼 동작하는지 실제 Windows에서 확인해야 합니다. `ExIoFifo`의 명명된 파이프 동작과 워치당 핸들 수 제한도 확인 대상입니다. [현재 구현](../refdoc/ko/api/ExWatch.md#init)은 `MAXIMUM_WAIT_OBJECTS - 1`칸 중 한 칸을 깨우기에 씁니다. 스트림이 많아지면 IOCP 백엔드를 검토합니다. |

@@ -65,6 +65,7 @@ xcopy "$(OutDir)$(TargetFileName)" "..\extk\$(OutDir)" /d /y</Command>
     <ClInclude Include="../../libextk/et.h" />
     <ClInclude Include="../../libextk/etbuilder.h" />
     <ClInclude Include="../../libextk/etbutton.h" />
+    <ClInclude Include="../../libextk/etlabel_p.h" />
     <ClInclude Include="../../libextk/etbuttongroup.h" />
     <ClInclude Include="../../libextk/etcodegen.h" />
     <ClInclude Include="../../libextk/etcore.h" />
@@ -104,6 +105,7 @@ xcopy "$(OutDir)$(TargetFileName)" "..\extk\$(OutDir)" /d /y</Command>
     <ClCompile Include="../../libextk/ethost_x11.cpp" />
     <ClCompile Include="../../libextk/etlayout.cpp" />
     <ClCompile Include="../../libextk/etlistview.cpp" />
+    <ClCompile Include="../../libextk/etplat.cpp" />
     <ClCompile Include="../../libextk/etplat_posix.cpp" />
     <ClCompile Include="../../libextk/etplat_w32.cpp" />
     <ClCompile Include="../../libextk/etproject.cpp" />

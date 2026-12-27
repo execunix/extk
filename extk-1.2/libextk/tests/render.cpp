@@ -8,6 +8,7 @@
 #undef NDEBUG
 #include <cassert>
 #include <random>
+#include <utility>
 
 namespace {
 constexpr int width = 64, height = 40;
@@ -105,6 +106,26 @@ struct Scene {
         }
     }
 };
+
+void testDrawingCapture()
+{
+    Scene scene(false);
+    ExDrawFunc draw;
+    assert(draw.bind([&scene](ExCanvas* canvas, const ExWgtRes* wgt, const ExRegion* damage) {
+        assert(canvas == scene.window.canvas && wgt == &scene.child);
+        assert(!damage->empty() && !scene.child.drawFunc.reset());
+        scene.child.draw(canvas, wgt, damage);
+    }));
+    scene.child.drawFunc = std::move(draw);
+    assert(!draw);
+    scene.check();
+    scene.child.change();
+    scene.check();
+    const int before = scene.child.draws;
+    scene.window.dumpImage(scene.window.canvas);
+    assert(scene.child.draws == before + 1);
+    assert(scene.child.drawFunc.reset());
+}
 
 void exercise(bool own, bool nested = false)
 {
@@ -233,6 +254,7 @@ void testRender()
     exercise(true, true);
     testResizeRetry();
     testTranslucent();
+    testDrawingCapture();
 
     Scene covered(false);
     covered.cover.setPos(ExPoint(1, 1));

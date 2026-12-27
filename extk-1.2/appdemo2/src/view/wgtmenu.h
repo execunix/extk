@@ -63,7 +63,7 @@ public:
     ~WgtMenu() noexcept override = default;
     explicit WgtMenu() noexcept : ExWidget(), cur_page(0), expanded(false) {}
 
-    void init(ExWidget* const parent);
+    [[nodiscard]] bool init(ExWidget* const parent);
 
     // Move the Ex_Set mark onto the item of this page. The window calls it
     // from showPage(), so a page switch from a key or from the command fifo

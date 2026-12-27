@@ -9,7 +9,7 @@ Press `P` and widen the window. The side margins grow while the board cells stay
 **Key points**
 
 - `GameView::setGeometry()` scales a 720 × 720 logical screen to the window's shorter side.
-- `paint()` draws only the board or the dashboard, depending on the clip range.
+- `paint()` draws the areas that overlap the clip. If the clip spans the boundary between the board and the dashboard, the method draws both.
 - Moving a piece updates the old and new positions with a margin, and `checkRedraw()` compares the pixels of a partial update with a full redraw.
 
 ## Calculate positions in an 806 × 503 window
@@ -63,7 +63,7 @@ make -C apptetris CONF_X11=n test-ui
 
 ## Wrapping up
 
-Designing in logical coordinates and changing only the scale keeps the same proportions at any window size. Comparing partial updates with full redraws automatically catches, during testing, any traces left by an update area that is too small.
+Applying the same scale on both axes keeps the cells square as the window changes size. Comparing pixels from a partial update and a full redraw reveals any traces left when the update area is too small.
 
 This concludes the apptetris commentary. The screen editor example continues in the [extkbldr commentary](extkbldr-01.md). Thank you for reading to the end.
 

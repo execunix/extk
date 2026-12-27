@@ -70,6 +70,26 @@ grep -Fq "widget: target $path255 not found" demo.log
 grep -Fq 'widget: expected a path of 1 to 255 bytes' demo.log
 grep -Fq 'message: WM_APP_WIDGET_COMMAND' demo.log
 grep -Eq 'cbtrk: .*widget=btn_inc type=Ex_CbActivate' demo.log
+# Pipe input pauses until the GUI finishes each read. Check the exact order
+# across multiple reads, including a command terminated only by EOF.
+printf 'widget probe_%03d\n' {1..96} > commands
+printf 'quit' >> commands
+printf 'widget: target probe_%03d not found\n' {1..96} > expected
+if ! cat commands | timeout 15s ./demo.bin > demo.log 2>&1; then
+    tail -60 demo.log >&2
+    exit 1
+fi
+grep -oE 'widget: target probe_[0-9]+ not found' demo.log > actual
+diff -u expected actual
+# Escape removes the filter during its own callback. Reuse more than a full
+# filter pool to detect leaked slots or stale registrations.
+cycles=('dp cbtrk 0')
+for ((i = 0; i < 24; ++i)); do
+    cycles+=('widget input_filter' 'key esc')
+done
+run_demo "${cycles[@]}" 'widget btn_inc'
+test "$(grep -c 'cbtrk: WgtPageWidgets::onInputFilter .*WM_KEYDOWN' demo.log)" -eq 24
+grep -Eq 'cbtrk: .*widget=btn_inc type=Ex_CbActivate' demo.log
 # Stop the worker-driven animation, return to its page and resume it before exit.
 run_demo 'page 1' 'widget PageAnim/btn_faster' 'widget PageAnim/btn_run' \
     'capture paused robot.png' 'page 2' 'page 1' 'capture restored robot.png' \
@@ -80,4 +100,39 @@ if grep -Fq 'widget: target' demo.log; then
     tail -40 demo.log >&2
     exit 1
 fi
+# Opening a recording fails after the window starts its main-thread timer.
+# The early exit must tear the window down and return the normal error code.
+status=0
+timeout 15s ./demo.bin --record missing/events </dev/null > demo.log 2>&1 || status=$?
+test "$status" -eq 1
+grep -Fq 'missing/events' demo.log
+grep -Fq 'onDestroyed(appdemo2)' demo.log
+# Wait for a real frame before measuring. Move the marker again before it
+# fades, pause the robot, then let the clock and marker run independently.
+printf 'user.name=John\n' > appdemo2.ini
+if ! {
+    printf '%s\n' 'dp fps 0' 'page 1' 'click 300 200' 'capture ready.png'
+    for ((i = 0; i < 300; ++i)); do
+        [[ -s ready.png ]] && break
+        sleep 0.02
+    done
+    sleep 0.55
+    printf '%s\n' enum 'widget PageAnim/btn_faster' 'click 330 200'
+    sleep 0.25
+    printf '%s\n' 'widget PageAnim/btn_run'
+    sleep 0.35
+    printf '%s\n' enum
+    sleep 0.65
+    printf '%s\n' enum quit
+} | timeout 15s ./demo.bin > demo.log 2>&1; then
+    tail -60 demo.log >&2
+    exit 1
+fi
+test -s ready.png
+grep -Fq '[*] cursor_feedback 284,184-32x32' demo.log
+grep -Fq '[*] cursor_feedback 314,184-32x32' demo.log
+grep -Fq '[ ] cursor_feedback 314,184-32x32' demo.log
+grep -Eq 'onFlush: clip [0-9]+,0-200x44' demo.log
+awk '/^enum:.* robot / { if (++n == 2) paused = $0; if (n == 3 && $0 == paused) same = 1 }
+     END { exit !same }' demo.log
 echo 'appdemo2 widget tests passed'

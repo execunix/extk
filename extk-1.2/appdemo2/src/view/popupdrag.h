@@ -18,10 +18,11 @@ private:
     ExPoint grab{0};
 
     uint32 onPointer(ExWidget* widget, ExCbInfo* info);
+    ExCallback pointerListener{this, &PopupDrag::onPointer};
     void movePane(ExWidget& widget, const ExPoint& pointer);
 
 public:
-    void init(ExWidget& overlay);
+    [[nodiscard]] bool init(ExWidget& overlay);
     void reset() noexcept { offset.set(0, 0); }
     ExRect layout(const ExSize& viewport, int32 max_width, int32 max_height, int32 margin = 0) noexcept;
     ExRect rect() const noexcept { return pane; }

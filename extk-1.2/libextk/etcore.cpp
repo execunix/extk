@@ -433,28 +433,13 @@ void doneFreeTypeFace(void* data) {
 
 } // namespace
 
-static void splitPath(const std::string& file, std::string& dir, std::string& base) {
-    const size_t slash = etLastSeparator(file);
-    if (slash == std::string::npos) {
-        dir = ".";
-        base = file;
-    } else if (slash == 0U) {
-        dir = "";
-        base = file.substr(1);
-    } else {
-        dir = file.substr(0, slash);
-        base = file.substr(slash + 1);
-    }
-}
-
 bool EtRes::loadFont(const std::string& id, const std::string& file, std::string& err) {
     if (file.find('\0') != file.npos || !exValidUtf8(file)) {
         err = "invalid UTF-8 font path";
         return false;
     }
-    std::string dir;
-    std::string base;
-    splitPath(file, dir, base);
+    const auto dir = etDirName(file);
+    const auto base = etBaseName(file);
     ExCairo::Face face{};
     ExCairo::Face::initFtLib();
     if (!face.load(dir.c_str(), base.c_str()) || cr_font_face_status(face.crf) != CR_STATUS_SUCCESS) {

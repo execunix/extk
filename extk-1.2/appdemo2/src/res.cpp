@@ -6,12 +6,8 @@
 #include "osal/osal.h"
 #include "res.h"
 #include <cstring>
-#ifdef __linux__
-#include <unistd.h>
-#elif defined(WIN32)
-#include <etplat.h>
+#include <extools.h>
 #include <exception>
-#endif
 #include "env.h"
 #include "appdemo2.h"
 
@@ -269,8 +265,7 @@ void applyUiSettings(const UiSettings& settings) noexcept
 static bool img_load(ExImage* const img, const char* const name) noexcept
 {
     char pathname[640];
-    const int length = snprintf(pathname, sizeof(pathname), "%s/%s", res.path, name);
-    if (length < 0 || static_cast<size_t>(length) >= sizeof(pathname)) {
+    if (!ExPath::join(pathname, sizeof(pathname), res.path, name)) {
         return false;
     }
     const bool result = img->load(&pathname[0]);
@@ -287,9 +282,8 @@ static bool img_load(ExImage* const img, const char* const name) noexcept
  */
 static bool find_res_path() noexcept
 {
-    const auto use_directory = [](const char* base, const char* relative) {
-        const int size = snprintf(res.path, sizeof(res.path), "%s/%s", base, relative);
-        if (size <= 0 || static_cast<size_t>(size) >= sizeof(res.path)) {
+    const auto use_directory = [](std::string_view base, const char* relative) {
+        if (!ExPath::join(res.path, sizeof(res.path), base, relative)) {
             return false;
         }
 #ifdef WIN32
@@ -317,7 +311,7 @@ static bool find_res_path() noexcept
         "../../../../../appdemo/res",
 #endif
     };
-    const auto search = [&use_directory](const char* base) {
+    const auto search = [&use_directory](std::string_view base) {
         for (const char* relative : res_tbl) {
             if (use_directory(base, relative)) {
                 return true;
@@ -325,33 +319,26 @@ static bool find_res_path() noexcept
         }
         return false;
     };
-#ifdef WIN32
-    // Both resource loaders expect UTF-8, independent of the Windows code page.
+    // Prefer the working directory, then try resources beside the installed binary.
     try {
-        if (search(".") || search(etExeDir().c_str())) {
-            return true;
+#ifdef WIN32
+        if (search(".")) return true;
+#else
+        if (search(env.cwd)) return true;
+#endif
+        std::string executable;
+        if (ExPath::executablePath(executable)) {
+            const auto directory = ExPath::dirName(executable);
+#ifdef WIN32
+            if (search(directory)) return true;
+#else
+            if (use_directory(directory, "res") || use_directory(directory, "../../appdemo/res"))
+                return true;
+#endif
         }
     } catch (const std::exception&) {
-        // A failed path conversion or allocation leaves the default resources active.
+        // Keep the default resources if conversion or allocation fails.
     }
-#else
-    if (search(env.cwd)) {
-        return true;
-    }
-    // An installed executable may be launched from an unrelated directory.
-    char executable[sizeof(res.path)];
-    const ssize_t length = readlink("/proc/self/exe", executable, sizeof(executable));
-    if (length > 0 && static_cast<size_t>(length) < sizeof(executable)) {
-        executable[length] = '\0';
-        if (char* const slash = std::strrchr(executable, '/')) {
-            *slash = '\0';
-            if (use_directory(executable, "res") ||
-                use_directory(executable, "../../appdemo/res")) {
-                return true;
-            }
-        }
-    }
-#endif
     res.path[0] = '\0';
     return false;
 }

@@ -6,6 +6,7 @@
 # Tool Chain
 TOPDIR := ../..
 include $(TOPDIR)/mkcore/config.mk
+include $(TOPDIR)/libex2/renderer.mk
 
 # Should be setup first the toolchain.
 # . /opt/fsl-imx-xwayland/5.15-kirkstone/environment-setup-cortexa9t2hf-neon-poky-linux-gnueabi
@@ -17,8 +18,8 @@ include $(TOPDIR)/mkcore/config.mk
 # make RELEASE_BUILD=y -j$(nproc)
 # make CONF_X11=y -j$(nproc)
 
-OBJDIR := $(OUTDIR)/$(TGTDIR)$(CONF)$(MACH)/_
-TARGET := $(OUTDIR)/libex2$(CONF)$(MACH).so
+OBJDIR := $(OUTDIR)/$(TGTDIR)$(CONF)$(MACH)$(RENDER_SUFFIX)/_
+TARGET := $(OUTDIR)/libex2$(CONF)$(MACH)$(RENDER_SUFFIX).so
 
 DFLAG += -Wall
 #DFLAG += -fshort-wchar
@@ -38,6 +39,11 @@ DFLAG += -DGTK3_CFLAGS -DLINUX -DWL_EGL_PLATFORM
 CSRCS += $(sort $(wildcard ../*.c))
 CCSRCS += $(sort $(wildcard ../*.cc))
 CXXSRCS += $(sort $(wildcard ../*.cpp))
+ifeq ($(RENDERER),exgl)
+CXXSRCS := $(filter-out ../excairo.cpp,$(CXXSRCS))
+else
+CXXSRCS := $(filter-out ../exgl%.cpp,$(CXXSRCS)) ../exglbitmap.cpp
+endif
 #CXXSRCS += $(sort $(wildcard template/*.cpp)) # Keep the line.
 
 COBJS = $(addprefix $(OBJDIR)/, $(addsuffix .o, $(basename $(CSRCS))))
@@ -48,6 +54,9 @@ INCS += -I..
 ifeq ($(CONF_X11), y)
 INCS += -I$(SDKTARGETSYSROOT)/usr/include/X11
 endif
+ifeq ($(RENDERER),exgl)
+INCS += -I$(SDKTARGETSYSROOT)/usr/include/libpng16
+else
 INCS += -I$(SDKTARGETSYSROOT)/usr/include/gtk-3.0
 INCS += -I$(SDKTARGETSYSROOT)/usr/include/gio-unix-2.0
 INCS += -I$(SDKTARGETSYSROOT)/usr/include/libdrm
@@ -73,13 +82,12 @@ INCS += -I$(SDKTARGETSYSROOT)/usr/src/debug/libpng/1.6.37-r0/libpng-1.6.37
 INCS += -I../pdupdfr-24.03.0
 INCS += -I../pdupdfr-24.03.0/fofi -I../pdupdfr-24.03.0/goo
 INCS += -I../pdupdfr-24.03.0/pdupdfr -I../pdupdfr-24.03.0/spladt
+endif
 #INCS += -Itemplate/include # Keep the line.
 
 LIBS += -L..
 LIBS += -lpthread -lm
-LIBS += -lz -lpng16 -ljpeg -lcairo -lpixman-1 -lfreetype -lfontconfig
-LIBS += -lcairo-gobject -lgio-2.0 -lgdk_pixbuf-2.0 -lgobject-2.0 -lglib-2.0
-LIBS += -lgtk-3 -lgdk-3 -lpangocairo-1.0 -lpango-1.0 -lharfbuzz -latk-1.0
+LIBS += $(RENDER_LIBS)
 #LIBS += -ltemplate # Keep the line.
 
 #VPATH = . # deprecated
@@ -88,6 +96,7 @@ STRIP ?= $(CCPREFIX)strip
 CFLAGS = $(DFLAG) $(INCS) -fPIC
 SDFLAGS = $(LIBS) -shared
 CXXFLAGS = $(CFLAGS) -std=c++17
+include $(TOPDIR)/libex2/profile.mk
 #CXXFLAGS = $(CFLAGS) -std=c++2a
 
 #############################################################################

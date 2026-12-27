@@ -21,55 +21,12 @@ bool etFileExists(const std::string& path) {
     return !path.empty() && stat(path.c_str(), &st) == 0;
 }
 
-bool etIsAbsolutePath(const std::string& path) {
-    return !path.empty() && path[0] == '/';
-}
-
 std::string etAbsolutePath(const std::string& path) {
     char buf[PATH_MAX];
     if (realpath(path.empty() ? "." : path.c_str(), buf) != nullptr) {
         return buf;
     }
     return path;
-}
-
-size_t etLastSeparator(const std::string& path) {
-    return path.find_last_of('/');
-}
-
-std::string etDirName(const std::string& path) {
-    const size_t slash = path.find_last_of('/');
-    if (slash == std::string::npos) {
-        return ".";
-    }
-    return (slash == 0U) ? std::string("/") : path.substr(0, slash);
-}
-
-std::string etBaseName(const std::string& path) {
-    const size_t slash = path.find_last_of('/');
-    return (slash == std::string::npos) ? path : path.substr(slash + 1);
-}
-
-std::string etJoinPath(const std::string& dir, const std::string& file) {
-    if (dir.empty() || etIsAbsolutePath(file)) {
-        return file;
-    }
-    return (dir.back() == '/') ? dir + file : dir + "/" + file;
-}
-
-std::string etCurrentDir() {
-    char buf[PATH_MAX];
-    return (getcwd(buf, sizeof(buf)) != nullptr) ? std::string(buf) : std::string(".");
-}
-
-std::string etExeDir() {
-    char buf[PATH_MAX];
-    const ssize_t n = readlink("/proc/self/exe", buf, sizeof(buf) - 1);
-    if (n <= 0) {
-        return ".";
-    }
-    buf[n] = '\0';
-    return etDirName(buf);
 }
 
 std::string etFindProgram(const std::string& name) {
@@ -83,7 +40,7 @@ std::string etFindProgram(const std::string& name) {
         }
         const std::string dir = p.substr(b, e - b);
         if (!dir.empty()) {
-            const std::string f = dir + "/" + name;
+            const std::string f = etJoinPath(dir, name);
             if (access(f.c_str(), X_OK) == 0) {
                 return f;
             }

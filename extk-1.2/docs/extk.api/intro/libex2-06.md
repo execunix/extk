@@ -1,309 +1,346 @@
-# [libex2-06] ExWidget 계층 트리 구조와 STL 컨테이너 성능 비교
+# [libex2-06] mkcore 빌드 시스템과 CONF_SDK, CONF_X11 설정
 
-[전체 목록](README.md) · [게시글 06](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=6) · [이전 글](libex2-05.md) · [다음 글](libex2-07.md)
+[전체 목록](README.md) · 게시글 14 · [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=7) · [이전 글](libex2-05.md) · [다음 글](appdemo-01.md)
 
 ## 개요
 
-서로 겹친 버튼 A, B, C를 차례로 붙이면 C가 맨 앞에 보입니다. 이제 `A.toFront()`를 호출하면 A가 두 버튼을 덮습니다. 이때 [ExWidget](../../../libex2/exwidget.h)은 형제의 연결 순서를 바꿉니다. 버튼을 새로 만들거나 그림을 복사할 필요가 없습니다.
-
-libex2는 각 위젯에 포인터를 두고 형제들을 **침입형(intrusive) 원형 이중 연결 리스트**로 묶습니다. 연결과 순회 방법을 살펴보고, 같은 트리를 `std::list`, `std::vector`, `std::set`, `std::map`으로 만들었을 때와 비교한 측정 결과를 정리합니다.
+Linux에서 `make CONF_X11=y RENDERER=cairo libex2`를 실행하면 GNU make는 어떤 파일을 어떤 순서로 만들까요? extk 1.2의 `mkcore/config.mk`가 컴파일러와 출력 경로를 정하고, `mkcore/depend.mk`가 헤더 변경을 추적합니다. 두 파일의 규칙을 x86-64 개발 PC에서 따라가며 프레임버퍼와 교차 컴파일 설정까지 살펴봅니다.
 
 **핵심 요약**
 
-- 형제가 원형 이중 연결 리스트로 묶여 있어 부모는 `childHead` 하나로 첫 자식과 마지막 자식을 모두 O(1)에 찾습니다.
-- `toFront()` 같은 Z 순서 변경은 연결 순서만 바꾸며, 형제를 넣고 빼도 다른 위젯 포인터는 그대로 유효합니다.
-- GUI 규모의 트리에서는 재귀 순회가 가장 빠르고, 캐시에 들어가지 않는 큰 트리에서는 `std::vector`가 더 빠릅니다.
+- `mkcore/config.mk`는 빌드 설정에 따라 도구와 출력 경로를 정하고, `mkcore/depend.mk`는 헤더가 바뀌면 영향을 받는 소스를 다시 컴파일하도록 합니다.
+- 최상위에서 `libex2`를 요청하면 `target-ar`와 `target-so`가 같은 소스를 별도 디렉터리에 컴파일해 정적·공유 라이브러리를 만듭니다.
+- `CONF_X11=n`은 X11 헤더와 `-lX11`을 빼고, `CONF_SDK=MX8`은 aarch64 교차 툴체인과 SDK의 sysroot를 선택합니다.
 
 **목차**
 
-1. [트리 구조](#1-트리-구조)
-2. [연결과 분리](#2-연결과-분리)
-3. [순회: 뒤에서 앞, 앞에서 뒤](#3-순회-뒤에서-앞-앞에서-뒤)
-4. [API 정리](#4-api-정리)
-5. [STL 컨테이너로 만든다면](#5-stl-컨테이너로-만든다면)
-6. [측정 방법](#6-측정-방법)
-7. [순회 성능](#7-순회-성능)
-8. [Z 순서 변경과 부모 바꾸기](#8-z-순서-변경과-부모-바꾸기)
-9. [장단점 정리](#9-장단점-정리)
-10. [개선 여지와 주의할 점](#10-개선-여지와-주의할-점)
+1. [빌드 파일 구성](#1-빌드-파일-구성)
+2. [기본 빌드 설정](#2-기본-빌드-설정)
+3. [config.mk 분석](#3-configmk-분석)
+4. [depend.mk 분석](#4-dependmk-분석)
+5. [빌드 과정 1: 최상위 make](#5-빌드-과정-1-최상위-make)
+6. [빌드 과정 2: libex2 정적 라이브러리](#6-빌드-과정-2-libex2-정적-라이브러리-target-ar)
+7. [빌드 과정 3: libex2 공유 라이브러리](#7-빌드-과정-3-libex2-공유-라이브러리-target-so)
+8. [결과물과 부가 타깃](#8-결과물과-부가-타깃)
+9. [다른 설정과의 차이](#9-다른-설정과의-차이)
+10. [주의할 점](#10-주의할-점)
 
-## 1. 트리 구조
+## 1. 빌드 파일 구성
 
-[ExWidget의 연결 멤버](../../../libex2/exwidget.h)는 네 개입니다. `parent`는 부모, `childHead`는 첫 자식, `broNext`와 `broPrev`는 각각 화면 앞쪽과 뒤쪽의 이웃을 가리킵니다.
+`make libex2`는 위젯과 렌더러를 포함한 UX 라이브러리를 빌드합니다. 콘솔 앱에 쓰는 `make libec2`는 같은 소스 디렉터리에서 [core.mk](../../../libex2/core.mk)를 사용합니다. 콘솔 빌드와 링크 방법은 [appcore 04편](appcore-04.md)에서 확인하면 됩니다.
 
-![부모 P의 첫 자식 A에서 B와 C를 거쳐 A로 돌아오는 두 방향의 형제 링크](img/libex2-06-01-sibling-ring.svg)
-
-형제들은 **원형** 이중 연결 리스트를 이룹니다. 마지막 형제의 `broNext`는 첫 형제를, 첫 형제의 `broPrev`는 마지막 형제를 가리킵니다. 그래서 부모는 `childHead` 하나만 가지고도 마지막 자식을 O(1)에 찾습니다.
-
-[공개 접근자](../../../libex2/exwidget.h)로 읽을 때는 목록의 경계에서 멈춥니다. 그림의 부모 P를 `parent`에 넘겨보면 됩니다.
-
-```cpp
-#include <ex.h>
-#include <cassert>
-
-void checkSiblings(ExWidget& parent) {
-    auto* a = parent.getChildHead();
-    auto* c = parent.getChildTail();
-    assert(a && c && a != c);
-    assert(!a->getBroPrev() && !c->getBroNext());
-    a->toFront();
-    assert(parent.getChildTail() == a);
-    assert(c->getBroNext() == a);
-}
+```text
+extk-1.2/
+├── Makefile                 전체 빌드와 모듈 간 순서
+├── mkcore/
+│   ├── config.mk            툴체인, 빌드 구성, 출력 경로
+│   └── depend.mk            .o와 .d의 의존 관계
+├── libex2/
+│   ├── Makefile             target-ar와 target-so 호출
+│   ├── core.mk              콘솔용 libec2 정적 라이브러리
+│   ├── target-ar/Makefile   UX용 libex2 정적 라이브러리
+│   └── target-so/Makefile   UX용 libex2 공유 라이브러리
+├── libextk/Makefile         libex2 위에 구축한 컨트롤과 텍스트 처리
+├── appdemo/Makefile         libex2 예제
+├── appdemo2/Makefile        libextk와 libex2 예제
+├── apptetris/Makefile       X11 전체 빌드에 포함되는 게임 앱
+├── extkbldr/Makefile        별도로 빌드하는 호스트용 화면 편집기
+├── out/                     빌드 결과
+└── pkg/                     설치 결과
 ```
 
-- 형제 목록의 **순서가 곧 Z 순서**입니다. 머리(head)가 화면 뒤쪽, 꼬리(tail)가 화면 앞쪽입니다.
-- 모든 위젯이 연결 포인터 32바이트(64비트 기준)를 가집니다. 따로 할당하는 노드나 컨테이너는 없습니다.
-- 자식이 하나뿐이면 `broNext`와 `broPrev`가 자기 자신을 가리킵니다.
+컴파일을 담당하는 Makefile은 앞에서 `TOPDIR`를 정하고 `$(TOPDIR)/mkcore/config.mk`를 읽습니다. `libextk`에서는 `TOPDIR := ..`, `libex2/target-ar`에서는 `TOPDIR := ../..`입니다. 그 뒤에 모듈별 소스 목록과 컴파일·링크 규칙을 두고 마지막에 `$(TOPDIR)/mkcore/depend.mk`를 읽습니다.
 
-## 2. 연결과 분리
+## 2. 기본 빌드 설정
 
-[`attachTail()`](../../../libex2/exwidget.cpp)은 화면 맨 앞에, `attachHead()`는 맨 뒤에 자식을 붙입니다. 다른 부모로 옮길 때는 `unlinkParent()`가 이전 `ExWindow`에서 `vanish()`로 입력 상태와 다시 그릴 영역을 정리합니다. 이때 포커스 콜백이 위젯을 파기하거나 다른 곳으로 옮기면 기존 이동 절차를 중단합니다. 같은 부모에서 `toFront()`나 `toBack()`으로 순서만 바꾸면 입력 상태를 유지하면서 지나친 형제와 겹치는 영역을 검사합니다.
+Linux에서 이 글의 명령은 `extk-1.2/`에서 실행해주세요. 아래 예제는 Cairo 구성의 경로를 보여 줍니다. `RENDERER`를 생략하면 [기본 EXGL 구성](../../../libex2/renderer.mk)으로 빌드해 `libex2_x11_x64_exgl.a`와 `libex2_x11_x64_exgl.so`를 만듭니다. Debian과 Ubuntu에서는 다음 개발 패키지를 준비해주세요.
 
-위 예제에서 A를 맨 앞으로 옮기면 순서가 B, C, A로 바뀝니다. [`unlinkParent()`](../../../libex2/exwidget.cpp)는 마지막 프레임에서 A와 B가 겹친 부분, A와 C가 겹친 부분을 합쳐 부모에게 갱신을 요청합니다. 이미 맨 앞인 A에 다시 `toFront()`를 호출하면 바로 돌아옵니다.
-
-![panel을 분리할 때와 파기할 때 item의 부모와 수명에 생기는 차이](img/libex2-06-02-detach.svg)
-
-`detachParent()`는 자손의 연결을 유지합니다. `detachAll()`은 자신과 부모의 연결을 포함해 하위 트리의 연결을 모두 끊습니다. 어느 쪽도 위젯의 수명을 끝내지 않습니다. 다음 예제는 분리한 패널을 파기할 때 자식의 수명도 끝나는지 확인합니다. `panel.detachAll()`을 먼저 호출하면 `item`은 더 이상 패널의 자손이 아니므로 따로 파기해야 합니다.
-
-```cpp
-#include <ex.h>
-#include <cassert>
-
-int main() {
-    ExWidget first, second, panel, item;
-    first.init(nullptr, "first");
-    second.init(nullptr, "second");
-    panel.init(&first, "panel");
-    item.init(&panel, "item");
-    const auto life = item.lifetime();
-    second.attachTail(&panel);
-    assert(panel.getParent() == &second && item.getParent() == &panel);
-    panel.detachParent();
-    assert(!panel.getParent() && !life.expired());
-    panel.destroy();
-    assert(life.expired() && item.getParent() == nullptr);
-    assert(panel.destroy() == 1U);
-    first.destroy();
-    second.destroy();
-}
+```sh
+sudo apt install build-essential pkg-config libx11-dev libcairo2-dev libpixman-1-dev \
+    libfreetype-dev libfontconfig1-dev libpng-dev libjpeg-dev zlib1g-dev \
+    libgtk-3-dev libharfbuzz-dev
 ```
 
-[`destroy()`](../../../libex2/exwidget.cpp)는 자손부터 `Ex_Destroyed`를 설정하고 수명을 무효화하며 트리에서 분리합니다. 하위 트리를 모두 분리한 뒤 `onWidgetDestroyed()`와 `Ex_CbDestroyed`를 호출하고 관리되는 연결을 정리합니다. `create()`로 만든 `Ex_FreeMemory` 위젯은 `ExApp::collect()`에서 해제합니다. 예제처럼 `init()`으로 직접 초기화한 객체의 메모리는 소유자가 관리합니다.
+전체 빌드에는 `libextk`의 텍스트 처리에 쓰이는 ICU 개발 패키지(`libicu-dev`)도 설치해주세요. 먼저 X11용 `libex2`만 빌드해보겠습니다.
 
-## 3. 순회: 뒤에서 앞, 앞에서 뒤
-
-[렌더러](../../../libex2/exrender.cpp)는 두 방향 순회를 모두 씁니다([ExRender 글](libex2-05.md) 참고).
-
-- **앞 → 뒤** 순서로 노출 영역과 불투명 영역을 한 번의 순회에서 계산합니다. 자식을 tail에서 head로 방문한 뒤 부모의 불투명 영역을 더합니다.
-- **뒤 → 앞** 순서로 그립니다. 부모를 먼저 그리고 자식을 head에서 tail로 방문합니다.
-
-순회 방법은 세 가지입니다.
-
-![루트 P와 두 자식 A와 B, A의 자식 X와 Y를 순회할 때 next와 prev, 앞에서 뒤로 열거하는 콜백의 호출 순서](img/libex2-06-03-traversal.svg)
-
-### 3.1 재귀 (ExRender가 쓰는 방식)
-
-다음 함수는 가지를 건너뛰지 않을 때의 순서를 보여 줍니다. 그리기 순서에서는 자식보다 먼저, 불투명 영역을 합치는 순서에서는 자식 처리를 마치고 나서 현재 위젯을 방문합니다.
-
-```cpp
-#include <ex.h>
-
-void walk(ExWidget& w, bool frontFirst, void (*visit)(ExWidget&)) {
-    if (frontFirst) {
-        for (auto* c = w.getChildTail(); c; c = c->getBroPrev())
-            walk(*c, true, visit);
-        visit(w);
-    } else {
-        visit(w);
-        for (auto* c = w.getChildHead(); c; c = c->getBroNext())
-            walk(*c, false, visit);
-    }
-}
+```sh
+make -j"$(nproc)" CONF_X11=y RENDERER=cairo libex2
 ```
 
-`getBroNext()`와 `getBroPrev()`는 원형 리스트가 한 바퀴 돌았는지를 부모의 head/tail과 비교해 판정하고, 끝이면 `nullptr`을 돌려줍니다.
-
-### 3.2 반복자: next() / prev()
-
-부모 포인터를 이용해 **스택 없이** 전위 순회와 그 역순을 할 수 있습니다.
-
-그림에서 A의 하위 트리만 순회한다면 `A.last()`인 Y까지 방문합니다. `Y.next()`는 B이므로 부분 트리를 순회할 때는 마지막 위젯을 정해야 합니다. 이 경계를 넘으면 `next()`나 `prev()`는 다른 가지로 이동할 수 있습니다.
-
-```cpp
-#include <ex.h>
-
-int countSubtree(ExWidget& root, bool reverse) {
-    ExWidget* const last = root.last();
-    ExWidget* const end = reverse ? &root : last;
-    int n = 0;
-    for (ExWidget* w = reverse ? last : &root; w;
-         w = reverse ? w->prev() : w->next()) {
-        ++n;
-        if (w == end) break;
-    }
-    return n;
-}
-```
-
-[기존 호환용 API](../../../libex2/exwidget.h)인 `realize()`도 이 범위를 전위 순회하며 보이는 위젯 중 아직 처리하지 않은 위젯에 `Ex_Realized`를 설정한 뒤 `Ex_CbRealized`를 보냅니다. `unrealize()`는 역순으로 돌며 숨긴 위젯이라도 리얼라이즈된 상태라면 해제합니다. 두 함수 모두 시작 위젯이 이미 요청한 상태이면 1, 순회를 마치면 0을 반환합니다.
-
-### 3.3 콜백 열거: enumBackToFront / enumFrontToBack
-
-[`enumBackToFront()`와 `enumFrontToBack()`](../../../libex2/exwidget.cpp)는 위젯에 들어갈 때 `Ex_CbEnumEnter`, 나올 때 `Ex_CbEnumLeave`를 보냅니다. 두 함수 모두 부모에 먼저 들어가고 자식을 모두 처리한 뒤 부모에서 나옵니다. 형제를 방문하는 방향만 다릅니다. 따라서 `enumFrontToBack()`에서 `prev()`와 같은 순서를 얻으려면 **나올 때** 처리해주세요.
-
-- 진입 콜백에서 `Ex_Discard`를 반환하면 자손과 그 위젯의 나가기 콜백을 모두 건너뜁니다.
-- 진입이나 나가기 콜백에서 `Ex_Break`를 반환하면 그 위젯에서 순회를 중단합니다.
-- 하위 트리 하나만 열거하려면 시작과 끝 인자로 같은 위젯을 넘겨주세요. 부모 포인터를 사용하므로 재귀 호출이 필요 없습니다.
-
-appdemo의 [`enum` 명령](../../../appdemo/src/appdemo.cpp)은 메인 윈도우를 두 인자에 모두 넘기고, 진입할 때마다 `subtype`을 늘려 위젯 수를 셉니다. 같은 방식으로 하위 트리의 위젯 수를 구해보면 됩니다.
-
-```cpp
-#include <ex.h>
-
-static uint32 onEnter(void*, const ExWidget*, ExCbInfo* info) {
-    if (info->type == Ex_CbEnumEnter) ++info->subtype;
-    return Ex_Continue;
-}
-
-int countByCallback(ExWidget& root) {
-    ExCbInfo info(0U);
-    ExCallback cb(&onEnter, static_cast<void*>(nullptr));
-    ExWidget::enumBackToFront(&root, &root, cb, &info);
-    return info.subtype;
-}
-```
-
-## 4. API 정리
-
-| 분류 | API | 복잡도 |
+| 변수 | 환경과 명령줄에서 생략한 경우 | 이 예제에서의 설정 |
 | --- | --- | --- |
-| 연결 | `init(parent, …)`, `attachHead(child)`, `attachTail(child)` | 링크 변경 O(1), 이전 상태 정리 별도 |
-| 분리 | `detachParent()`, `detachAll()` | 링크 변경 O(1). `detachAll()`은 매번 `last()`로 내려가므로 일자형 트리에서 최악 O(n²) |
-| Z 순서 | `toFront()`, `toBack()` | 지나치는 형제 수와 영역 연산에 따라 달라짐 |
-| 부모, 윈도우 | `getParent()`, `getWindow()` | O(1) / O(깊이) |
-| 자식, 형제 | `getChildHead()`, `getChildTail()`, `getBroNext()`, `getBroPrev()` | O(1) |
-| 전위 순회 | `next()`, `prev()`, `last()` | 한 단계 최악 O(깊이), 전체 순회 O(n) |
-| 열거 | `enumBackToFront()`, `enumFrontToBack()` | O(n) |
-| 좌표로 찾기 | `getPointOwner(pt)`, `getSelectable(pt)` | O(n) |
-| 디버그 | `dumpBackToFront()`, `dumpFrontToBack()` | O(n) |
+| `CONF_SDK` | 호스트 툴체인 | 지정하지 않습니다. |
+| `CONF_X11` | 프레임버퍼(`_fb0`) | `y`를 명시해 X11(`_x11`)을 선택합니다. |
+| `RENDERER` | EXGL(`exgl`) | `cairo`를 지정합니다. |
+| `RELEASE_BUILD` | 일반 `all` 빌드는 디버그(`out/dbg`) | 기본값을 사용합니다. |
 
-## 5. STL 컨테이너로 만든다면
+명령줄에서 지정한 변수는 GNU make가 하위 make에 전달합니다. `CONF_X11=y`를 최상위에서 지정하면 정적·공유 라이브러리가 같은 출력 방식을 사용합니다. 환경 변수나 SDK 스크립트가 남아 있다면 호스트 빌드에 영향을 줄 수 있으므로 별도 셸에서 작업해주세요.
 
-같은 트리를 STL로 만들면 부모마다 자식 컨테이너를 하나씩 두게 됩니다. 비교 대상은 다음 네 가지입니다. 메모리는 64비트 환경의 예시이며 STL 구현과 빌드 옵션에 따라 달라집니다. 표의 연결 비용에는 `ExWindow`의 영역 계산과 포커스 처리를 포함하지 않았습니다.
+## 3. config.mk 분석
 
-| 구조 | 자식 보관 | 자기 자신 떼기 | 맨 앞으로 | 메모리 |
-| --- | --- | --- | --- | --- |
-| **ExWidget** (침입형) | 위젯 안의 링크 | 링크 변경 O(1) | 링크 변경 O(1) | 위젯당 링크 32B, 별도 노드 없음 |
-| `std::list<W*>` | 리스트 노드 | 자기 iterator를 저장하면 O(1) | O(1) (`splice`) | 부모당 24B + 자식당 노드(힙) |
-| `std::vector<W*>` | 연속 배열 | O(n) (찾기 + 지우기) | O(n) (`rotate`) | 부모당 24B + 자식당 8B, 재할당 |
-| `std::set<W*, z순>` | 레드-블랙 트리, Z 순서 값을 키로 | iterator로 지우면 분할 상환 O(1) | O(log n) (지우고 새 키로 다시 넣기) | 부모당 48B + 자식당 RB 노드(힙) |
-| `std::map<z, W*>` | 레드-블랙 트리 | iterator로 지우면 분할 상환 O(1) | O(log n) | 부모당 48B + 자식당 RB 노드(힙) |
+### 3.1 SDK별 툴체인
 
-set/map은 형제 순서를 정렬 키(Z 값)로 표현해야 합니다. 맨 앞으로 보낼 때마다 새 키(`++counter`)를 주면 언젠가 넘치고, 맨 뒤로 보내려면 반대 방향 키가 필요하므로 키를 다시 매기는 처리가 따로 있어야 합니다.
+`config.mk`의 앞부분은 `CONF_SDK` 값에 따라 교차 컴파일러를 정합니다.
 
-## 6. 측정 방법
+| CONF_SDK | 대상 | 툴체인 | ARCH |
+| --- | --- | --- | --- |
+| MX6 | i.MX6 (Cortex-A9, NEON, hard-float) | Yocto kirkstone 5.15 | arm |
+| MX8 | i.MX8 (Cortex-A53) | Yocto fslc 3.3 | aarch64 |
+| MX9 | i.MX9 (ARMv8-A) | Yocto walnascar 6.12 | arm64 |
+| ZYNQ | Zynq-7000 (Cortex-A9) | PetaLinux 2019.2 | arm |
+| RPI4 / RPI5 | Cortex-A72 / A76 | `aarch64-linux-gnu-` + `/mnt/rpi4`, `/mnt/rpi5` sysroot | aarch64 |
 
-- 7~8절은 측정 당시의 결과입니다. 노드 크기는 그때의 `ExWidget`과 같은 **536바이트**로 맞췄습니다. 현재 헤더로 확인한 `sizeof(ExWidget)`은 x86-64 Linux, GCC 13.3, C++17, X11 디버그 빌드에서 **552바이트**입니다. 아래 시간은 기존 536바이트 조건에서 측정한 값입니다.
-- **ExWidget**은 libex2의 실제 클래스를 `-O2`로 빌드해 썼습니다. 여기에 **순수 침입형**을 하나 더 넣었습니다. ExWidget과 같은 4포인터 알고리즘에서 `vanish()` 같은 부수 처리만 뺀 것입니다.
-- 트리는 두 가지입니다.
-  - GUI 규모: 1 + 5 + 5×8 + 5×8×6 = 노드 286개 (캐시에 들어감), 2만 번 반복
-  - 큰 트리: 1 + 50 + 50² + 50³ = 노드 127,551개 (캐시에 안 들어감), 5번 반복
-- 순회는 뒤→앞(B2F, 전위 순회)과 그 정확한 역순인 앞→뒤(F2B)를 따로 쟀습니다.
-- 환경: x86-64 Linux, GCC `-O2`, 3회 중 최솟값. 실행마다 ±20% 정도 흔들리므로 **2배 이상 차이**만 의미 있게 봐 주세요.
+각 블록은 `SDKTARGETSYSROOT`, CPU 옵션을 포함한 `SDKFLAGS`, 도구 이름의 접두사 `CCPREFIX`, `CC`, `CXX`와 `ARCH`를 정합니다. 예를 들어 `MX8`은 아래와 같이 SDK의 컴파일러와 헤더·라이브러리 경로를 지정합니다.
 
-## 7. 순회 성능
+```makefile
+CXX = $(CCPREFIX)g++ $(SDKFLAGS) --sysroot=$(SDKTARGETSYSROOT)
+CC = $(CCPREFIX)gcc $(SDKFLAGS) --sysroot=$(SDKTARGETSYSROOT)
+ARCH = aarch64
+```
 
-노드 하나를 방문하는 데 걸린 시간(ns)입니다.
+Windows에서는 `CONF_SDK=MSYS64`로 MSYS2 MINGW64 도구를 선택할 수 있습니다. 이 구성의 기본 빌드 대상과 명령은 [appcore의 Windows 빌드](appcore-04.md#2-windows에서-빌드하기)에서 확인하면 됩니다.
 
-![GUI 규모에서 ExWidget 재귀와 네 STL 컨테이너로 뒤에서 앞으로, 앞에서 뒤로 순회한 노드당 시간](img/libex2-06-04-traversal-times.svg)
+`CCPREFIX`가 있으면 정적 라이브러리 도구도 `AR := $(CCPREFIX)ar`로 맞춥니다. `CONF_SDK`가 비어 있고 환경에서도 컴파일러를 지정하지 않으면 GNU make 기본값인 `cc`와 `g++`를 사용합니다.
 
-| 구조 / 방법 | GUI 규모 B2F | GUI 규모 F2B | 큰 트리 B2F | 큰 트리 F2B |
-| --- | --- | --- | --- | --- |
-| ExWidget 재귀 (ExRender 방식) | 2.44 | 2.59 | 24.2 | 24.1 |
-| ExWidget `next()` / `prev()` | 3.46 | 3.73 | 25.5 | 26.4 |
-| ExWidget `enum*` (콜백) | 5.91 | 6.97 | 26.7 | 27.8 |
-| 순수 침입형 재귀 | 2.10 | 2.16 | 18.2 | 19.4 |
-| 순수 침입형 `seekNext` / `seekPrev` | 2.32 | 2.67 | 35.7 | 38.2 |
-| `std::list` | 2.14 | 2.18 | 22.7 | 19.2 |
-| `std::vector` | 2.14 | 2.19 | **15.6** | **16.6** |
-| `std::set` (z 키) | 4.06 | **8.47** | 100.9 | 91.0 |
-| `std::map` (z 키) | 4.70 | **8.21** | 84.0 | 84.6 |
+### 3.2 SDK에서 전달된 최적화 옵션
 
-### 방향에 따른 차이
+```makefile
+ifneq ($(SDKTARGETSYSROOT),)
+CXX := $(filter-out -O2 -D_FORTIFY_SOURCE=2,$(CXX))
+CPP := $(filter-out -O2 -D_FORTIFY_SOURCE=2,$(CPP))
+CC := $(filter-out -O2 -D_FORTIFY_SOURCE=2,$(CC))
+endif
+```
 
-- **ExWidget 재귀 순회**는 GUI 규모에서 뒤→앞 2.44ns, 앞→뒤 2.59ns였습니다. 첫 자식과 마지막 자식을 모두 O(1)에 찾고 각 방향의 형제 링크를 따라갑니다.
-- `std::list`와 `std::vector`도 두 방향의 시간이 비슷했습니다.
-- `std::set`은 4.06ns에서 8.47ns로, `std::map`은 4.70ns에서 8.21ns로 늘었습니다. 역방향 반복자가 원소를 참조할 때 기반 반복자의 복사본을 한 칸 감소시키는 동작이 비용에 영향을 줄 수 있습니다.
+`SDKTARGETSYSROOT`가 설정되어 있으면 컴파일러 명령에서 위 두 옵션을 제외합니다. 이후 모듈별 Makefile에서 디버그에는 `-O0 -g -D_FORTIFY_SOURCE=0`, 릴리스에는 `-O2 -D_FORTIFY_SOURCE=2`를 넣습니다.
 
-### 방법에 따른 차이 (ExWidget)
+### 3.3 출력 이름과 경로
 
-- GUI 규모에서 ExWidget의 세 가지 방법 중 **재귀**가 가장 빨랐습니다. [ExRender](../../../libex2/exrender.cpp)도 이 방식을 씁니다.
-- [`next()`와 `prev()`](../../../libex2/exwidget.h)는 헤더에서 각각 [`seekNext()`와 `seekPrev()`](../../../libex2/exwidget.cpp)를 호출합니다. GUI 규모에서 재귀보다 약 40% 오래 걸렸지만 큰 트리에서는 차이가 작았습니다.
-- **콜백 열거**는 GUI 규모에서 재귀의 약 2.4~2.7배 걸렸습니다. 진입과 나가기 두 시점에 동작을 지정할 수 있어 트리 출력에 편리합니다.
-- 큰 트리에서 순수 침입형 `seekNext`와 `seekPrev`는 재귀보다 오래 걸렸습니다. 형제 목록의 끝을 확인할 때 부모의 `childHead`를 읽는 과정이 관련될 수 있지만 이 표만으로 캐시 미스의 영향을 확인하기는 어렵습니다.
+`ARCH ?= $(shell uname -m)`는 `ARCH`를 아직 정하지 않았을 때만 호스트 값을 사용합니다. `MACH`는 `x86_64`이면 `_x64`, `i686`이면 `_x86`, `arm`이나 `armv7l`이면 `_arm`, `arm64`나 `aarch64`이면 `_a64`가 됩니다.
 
-### 큰 트리
+```makefile
+CONF := $(if $(filter y,$(CONF_X11)),_x11,_fb0)
+SRCDIR := $(shell pwd)
+OUTDIR ?= $(TOPDIR)/out/$(if $(filter y,$(RELEASE_BUILD)),rel,dbg)
+override OUTDIR := $(abspath $(OUTDIR))
+TGTDIR := $(shell realpath --relative-to=$(TOPDIR) $(SRCDIR))
+OBJDIR := $(OUTDIR)/$(TGTDIR)$(CONF)$(MACH)
+PKGDIR := $(TOPDIR)/pkg/bin$(CONF)$(MACH)
+```
 
-캐시에 들어가지 않는 큰 트리에서는 자식 포인터가 연속된 메모리에 있는 `std::vector`가 가장 빠릅니다. 침입형과 list는 비슷하고, set/map의 시간은 vector의 약 5~6.5배였습니다.
+Linux에서 `_x11`과 `_fb0`는 출력 방식을, `_x64`와 `_a64`는 아키텍처를 나타냅니다. 두 라이브러리의 Makefile은 여기에 [렌더러 접미사](../../../libex2/renderer.mk) `$(RENDER_SUFFIX)`를 붙입니다. Cairo에서는 빈 문자열이고 EXGL에서는 `_exgl`입니다.
 
-## 8. Z 순서 변경과 부모 바꾸기
+`OUTDIR`를 절대 경로로 바꾸면 직접 빌드할 때와 최상위에서 재귀 호출할 때 `.d`의 타깃 이름이 일치합니다.
 
-무작위로 고른 잎 위젯을 형제 중 맨 앞으로 보내거나(`toFront`), 다른 부모로 옮기는 연산을 100만 번 했을 때 연산 1회당 시간(ns)입니다.
+`release` 타깃이나 `BUILD_VARIANT=release`, `VARIANT=release`를 지정하면 경로를 계산하기 전에 `RELEASE_BUILD=y`를 설정해 하위 make에도 전달합니다. `out/rel`과 `out/dbg`가 분리되므로 기본 경로에서 두 구성을 바꿀 때마다 정리할 필요는 없습니다. `PKGDIR`는 두 구성이 공유합니다.
 
-| 구조 | GUI 규모 toFront (형제 6개) | GUI 규모 부모 바꾸기 | 큰 트리 toFront (형제 50개) | 큰 트리 부모 바꾸기 |
-| --- | --- | --- | --- | --- |
-| ExWidget | 18.7 | 22.4 | 272 | 274 |
-| 순수 침입형 | 19.2 | 22.1 | 224 | 247 |
-| `std::list` | **13.8** | **18.0** | 231 | 324 |
-| `std::vector` | 29.9 | 43.8 | 551 | 623 |
-| `std::set` (z 키) | 70.1 | 105.4 | 2087 | 3004 |
-| `std::map` (z 키) | 75.3 | 100.3 | 1521 | 2277 |
+### 3.4 OBJDIR 끝의 `/_`
 
-- 측정 당시에는 침입형과 `std::list`가 비슷했습니다. 두 구조 모두 위치를 알고 있을 때 링크를 일정한 횟수만큼 바꿉니다.
-- **`std::vector`**는 ExWidget에 비해 약 1.6~2.3배 걸렸습니다. 자기 위치를 찾고 뒤를 당기는 O(n) 작업이 있습니다.
-- **`std::set`과 `std::map`**은 ExWidget에 비해 약 3.7~11배 걸렸습니다. 맨 앞으로 보내려면 지우고(노드 해제) 새 키로 다시 넣어야(노드 할당, O(log n) 비교, 균형 맞추기) 합니다. 이 구현에서 set은 비교할 때 다른 위젯 객체의 Z 값을 읽습니다.
-- 현재 `ExWidget`에서는 다시 그릴 영역과 입력 상태도 처리합니다. 실제 화면에서의 부모 변경 비용은 가려진 면적과 포커스 상태에 따라서도 달라집니다.
+코어 소스는 `libex2/target-ar`와 `target-so`에서 볼 때 `../exwidget.cpp`처럼 상위 디렉터리에 있습니다. 두 Makefile은 `OBJDIR` 끝에 `/_`를 추가해 소스 경로의 `..`가 이 한 단계만 상쇄하도록 합니다.
 
-## 9. 장단점 정리
+```text
+컴파일러에 전달하는 경로   out/dbg/libex2/target-ar_x11_x64/_/../exwidget.o
+파일이 저장되는 위치       out/dbg/libex2/target-ar_x11_x64/exwidget.o
+```
 
-### 장점
+`/_`가 없으면 `..` 때문에 정적·공유 라이브러리의 오브젝트가 같은 디렉터리에 놓일 수 있습니다.
 
-1. **형제 목록에 별도 노드가 필요 없습니다.** 위젯에 들어 있는 링크를 사용합니다.
-2. **연결 위치를 바로 찾습니다.** 위젯 포인터만으로 이웃에 접근합니다. 영역 계산이나 파기할 위젯 목록에는 추가 메모리가 들 수 있습니다.
-3. **양방향 접근이 대칭입니다.** 첫 자식과 마지막 자식을 모두 O(1)에 찾습니다.
-4. **재귀 없이 순회할 수 있습니다.** `next()`/`prev()`와 `enum*`가 추가 메모리 O(1)로 깊은 트리도 순회합니다.
-5. **포인터가 무효화되지 않습니다.** 형제를 넣고 빼도 다른 위젯 포인터는 그대로 유효합니다.
+## 4. depend.mk 분석
 
-### 단점
+소스가 같은데도 make가 다시 컴파일하는 이유는 `.d` 파일을 보면 알 수 있습니다.
 
-1. **큰 트리 순회는 vector보다 느립니다.** 큰 위젯 객체를 하나씩 건너뛰며 읽으므로 캐시 효율이 낮습니다.
-2. **자식 수나 n번째 자식을 바로 얻을 수 없습니다.** 목록이나 그리드처럼 인덱스로 접근하는 위젯에서는 불리합니다.
-3. **연결 상태를 직접 관리합니다.** 원형 리스트의 끝을 부모의 head와 비교해 판정하므로 실수하기 쉽습니다.
-4. **표준 반복자를 따로 준비해야 합니다.** `next()`만으로는 `std::find_if`에 전달할 반복자 범위를 만들 수 없습니다.
-5. **잎 위젯도 링크를 가집니다.** 64비트에서 32바이트이며 당시 측정한 객체 크기의 약 6%입니다.
+```makefile
+ifneq ($(MAKECMDGOALS),clean)
+DEPFILES := $(CSRCS:%.c=$(OBJDIR)/%.d)
+DEPFILES += $(CCSRCS:%.cc=$(OBJDIR)/%.d)
+DEPFILES += $(CXXSRCS:%.cpp=$(OBJDIR)/%.d)
+DEPFLAGS = -MT $@ -MMD -MP -MF $(OBJDIR)/$*.d
+$(addprefix $(OBJDIR)/,$(CXXSRCS:%.cpp=%.o)): $(TOPDIR)/mkcore/config.mk
+$(DEPFILES):
+-include $(wildcard $(DEPFILES))
+endif
+```
 
-> 화면 성능을 비교할 때는 트리만 순회하는 시간과 영역 계산, 콜백, 실제 그리기 시간을 구분해 측정해주세요.
-
-## 10. 개선 여지와 주의할 점
-
-| 항목 | 내용 |
+| 옵션 또는 규칙 | 역할 |
 | --- | --- |
-| `next()`/`prev()` 인라인 | `seekNext()`/`seekPrev()`를 헤더로 옮기면 재귀 방식에 가까운 속도가 나올 것으로 예상합니다. (측정하지 않음) |
-| `detachParent()` 비용 | 숨긴 직후에도 이전 화면의 영역을 복구해야 할 수 있습니다. 분리할 때 `vanish()` 처리를 임의로 생략하지 말아주세요. |
-| 조상 탐색 | `getWindow()`, `isVisible()`, `getBox()`는 매번 조상을 따라 올라갑니다(O(깊이)). 자주 부르는 곳에서는 결과를 캐시하는 것이 효과적입니다. |
-| 루트에서 형제 조회 | 부모가 없으면 `getBroNext()`와 `getBroPrev()` 모두 `nullptr`을 반환합니다. |
-| 순회 중 수정 | 콜백에서 다른 위젯까지 파기할 수 있습니다. 가능하면 순회를 끝낸 뒤 변경하고, 보관한 대상은 `lifetime()`으로 유효성을 확인해주세요. |
+| `-MT $@` | `.d` 안에 기록할 타깃을 실제 `.o` 경로로 지정합니다. |
+| `-MMD` | 컴파일과 함께 의존성을 기록합니다. 컴파일러가 시스템 헤더로 분류한 파일은 제외합니다. |
+| `-MP` | 헤더마다 빈 규칙을 만듭니다. 예전 `.d`에 삭제한 헤더가 남아 있어도 make가 그 단계에서 중단되지 않습니다. 소스에서 여전히 그 헤더를 포함하면 컴파일은 실패합니다. |
+| `-MF $(OBJDIR)/$*.d` | 오브젝트 옆에 의존성 파일을 만듭니다. |
+| `$(addprefix …)` | `mkcore/config.mk`가 바뀌면 `.cpp`에서 생성한 오브젝트를 다시 빌드합니다. |
+| `-include $(wildcard …)` | 이미 있는 `.d`만 읽습니다. `clean` 단독 실행 시에는 건너뜁니다. |
+
+[libex2/target-ar/Makefile](../../../libex2/target-ar/Makefile)의 컴파일 규칙은 다음과 같습니다.
+
+```makefile
+$(OBJDIR)/%.o: %.cpp
+$(OBJDIR)/%.o: %.cpp $(OBJDIR)/%.d
+	@mkdir -p $(dir $@)
+	$(CXX) $(DEPFLAGS) $(CXXFLAGS) -c $< -o $@
+```
+
+첫 빌드 뒤 다음 명령으로 헤더 목록과 다음 빌드의 실행 계획을 확인해주세요. `-I`로 추가한 Cairo, FreeType 등의 헤더도 `.d`에 들어갈 수 있습니다.
+
+```sh
+head -n 8 out/dbg/libex2/target-ar_x11_x64/exwidget.d
+make -n CONF_X11=y RENDERER=cairo libex2
+```
+
+어떤 헤더가 어느 소스에 영향을 줄지 알아보려면 `-n`과 `-W`를 함께 사용해주세요. `-W`는 지정한 파일이 방금 바뀌었다고 가정합니다. 실제 파일의 수정 시각은 바뀌지 않습니다. 먼저 위의 X11 디버그 빌드를 마친 뒤 같은 출력 폴더를 사용해주세요.
+
+```sh
+make -C libex2/target-ar CONF_X11=y RENDERER=cairo -n \
+    -o check-cxx-profile -o exgl-check-mode -W ../exwidget.h
+make -C libex2/target-ar CONF_X11=y RENDERER=cairo -n \
+    -o check-cxx-profile -o exgl-check-mode -W ../../mkcore/config.mk
+```
+
+위 명령은 직전 빌드와 컴파일 옵션이 같을 때 헤더의 영향만 비교합니다. `-n`은 [C++ 설정](../../../libex2/profile.mk)과 [렌더러 설정](../../../libex2/renderer.mk)이 달라졌는지 비교하는 셸 명령도 실행하지 않으므로 모든 소스의 컴파일 명령이 표시될 수 있습니다. 두 `-o` 옵션은 이번 비교에서만 이 검사 타깃을 건너뜁니다.
+
+![변경이 없을 때 0개, exwidget.h 변경을 가정하면 11개, config.mk 변경을 가정하면 31개를 다시 컴파일합니다.](img/libex2-06-01-dependencies.svg)
+
+2026년 12월 21일에 x86-64 호스트에서 확인한 결과입니다. 당시 `exwidget.h`를 직접 또는 간접으로 읽는 소스는 11개였습니다. 현재 소스에서 다시 컴파일하는 파일 수는 달라질 수 있습니다. 반면 [depend.mk](../../../mkcore/depend.mk)는 `config.mk`를 모든 C++ 오브젝트의 선행 조건으로 지정합니다. 위 수치는 컴파일 명령만 센 값으로, 뒤이어 실행할 아카이브 갱신은 제외했습니다.
+
+> `libextk` 통합 전의 기록에는 코어 소스가 28개였고, FreeType 헤더 갱신 뒤 `make -n`이 5개 파일의 재컴파일을 예고했다고 적혀 있습니다. 당시 측정 날짜는 기록되어 있지 않습니다. 재컴파일 대상은 실제로 바뀐 헤더와 빌드 환경에 따라 달라집니다.
+
+## 5. 빌드 과정 1: 최상위 make
+
+다음은 [최상위 Makefile](../../../Makefile)의 주요 규칙입니다. 타깃을 생략하고 `CONF_X11=y`로 전체 빌드를 실행하면 아래와 같은 순서를 따릅니다.
+
+![libex2의 정적·공유 라이브러리가 완성되면 appdemo와 libextk를 병렬로 만들 수 있고, libextk가 완성되면 appdemo2와 apptetris를 빌드합니다.](img/libex2-06-02-targets.svg)
+
+```makefile
+SUBDIRS := libex2 libextk appdemo appdemo2
+all clean release install: $(SUBDIRS) $(if $(filter y,$(CONF_X11)),apptetris)
+appdemo: libex2
+libextk: libex2
+```
+
+[libex2/Makefile](../../../libex2/Makefile)은 `target-ar`와 `target-so`를 호출합니다. `-j`를 지정하면 두 라이브러리를 병렬로 만들 수 있습니다. `libex2`를 선행 조건으로 둔 타깃은 두 라이브러리가 모두 완성된 뒤에 시작합니다.
+
+| 최상위 명령 | 빌드 범위 |
+| --- | --- |
+| `make CONF_X11=y libex2` | 선택한 렌더러의 정적·공유 라이브러리를 모두 빌드합니다. |
+| `make CONF_X11=y` | `libex2`, `libextk`, `appdemo`, `appdemo2`와 `apptetris`를 빌드합니다. |
+| `make CONF_X11=n` | 프레임버퍼용 두 라이브러리와 두 데모를 빌드합니다. |
+| `make CONF_X11=y appdemo2` | 단독으로 요청하면 정적 또는 공유 중 선택한 `libextk`와 `libex2` 한 쌍을 준비합니다. |
+| `make CONF_X11=y apptetris` | 단독으로 요청하면 두 라이브러리의 정적 버전을 사용합니다. |
+| `make CONF_X11=y extkbldr` | 호스트용 편집기를 별도로 빌드합니다. 최상위 `all`과 `install`에는 포함되지 않습니다. |
+
+전체 빌드에서는 `appdemo2`와 `apptetris`가 `libextk` 다음에 빌드되도록 순서를 정합니다. 모듈 Makefile이 자체적으로 라이브러리 갱신을 확인하는 경우에도 동시에 같은 라이브러리를 만들지 않도록 하기 위해서입니다.
+
+`make CONF_X11=y appdemo2`처럼 타깃이 하나일 때는 [appdemo2/Makefile](../../../appdemo2/Makefile)이 `LINK_LIBEX2_AR` 값에 따라 `target-ar` 또는 `target-so`를 요청합니다. `make CONF_X11=y libex2 appdemo2`처럼 여러 타깃을 요청하면 최상위의 `appdemo2: libextk` 규칙도 적용됩니다.
+
+## 6. 빌드 과정 2: libex2 정적 라이브러리 (target-ar)
+
+### 컴파일 옵션
+
+| 옵션 | 출처 | 의미 |
+| --- | --- | --- |
+| `-MT … -MMD -MP -MF ….d` | depend.mk | 의존성 파일 생성 |
+| `-Wall` | Makefile | 경고 |
+| `-O0 -g -D_FORTIFY_SOURCE=0` | Makefile (디버그) | 최적화 없음, 디버그 정보 |
+| `-D_DEBUG -DDPRINT` | Makefile | 디버그 코드와 로그 출력(`dprint`) 켜기. `exconfig.h`가 `_DEBUG`를 보고 `DEBUG`를 정의 |
+| `-DCONF_X11` | Makefile (`CONF_X11=y`) | X11 코드 경로 (`ExApp::initX11`, `showWindow`의 X11 구현 등) |
+| `-DLIBEX2 -DGTK3_CFLAGS -DLINUX -DWL_EGL_PLATFORM` | Makefile | 라이브러리 빌드 표시와 플랫폼 정의 |
+| `-I.. -I/usr/include/X11 -I/usr/include/gtk-3.0 … -I/usr/include/cairo -I/usr/include/freetype2 …` | Makefile (`-I$(SDKTARGETSYSROOT)/usr/include/...`) | sysroot가 비어 있으므로 호스트의 `/usr/include`를 가리킴 |
+| `-I/usr/lib/x86_64-linux-gnu/glib-2.0/include` | Makefile (`MACH`가 ARM이 아닐 때) | glib 설정 헤더 |
+| `-std=c++17` | Makefile | C++17 |
+
+실제 컴파일 명령과 변수는 다음과 같이 확인할 수 있습니다. `-nB`는 모든 타깃이 갱신 대상이라고 가정해 명령을 출력하고 `-p`는 make의 변수와 규칙도 출력합니다.
+
+```sh
+make -nB CONF_X11=y RENDERER=cairo libex2
+make -C libex2/target-ar -pn CONF_X11=y RENDERER=cairo |
+    grep -E '^(CXX|OBJDIR|OUTDIR|PKGDIR|TARGET) (:=|=)'
+```
+
+### 아카이브
+
+2026년 12월 21일 배포판의 Linux 빌드에서 `libex2`는 C++ 소스 31개를 컴파일했습니다. 다음 규칙은 현재 오브젝트 전체를 임시 파일에 묶은 뒤 `libex2_x11_x64.a`로 교체합니다.
+
+```makefile
+$(TARGET): $(COBJS) $(CXXOBJS) ../ex.h Makefile
+	$(RM) $@.tmp
+	$(AR) rcs $@.tmp $(filter %.o,$^)
+	mv -f $@.tmp $@
+```
+
+`$^`는 선행 조건 전체이며 `filter`로 오브젝트만 고릅니다. 이 규칙이 실행되면 제외한 오브젝트가 예전 아카이브에 남지 않습니다. 소스 파일만 삭제해서 make가 변경을 감지하지 못한 경우에는 그 구성을 정리하고 다시 빌드해주세요.
+
+## 7. 빌드 과정 3: libex2 공유 라이브러리 (target-so)
+
+`libex2/target-so/Makefile`은 같은 소스를 `-fPIC`로 따로 컴파일해 `out/dbg/libex2/target-so_x11_x64/`에 둡니다. `-shared`로 링크해 `out/dbg/libex2_x11_x64.so`를 만듭니다.
+
+```makefile
+CFLAGS = $(DFLAG) $(INCS) -fPIC
+SDFLAGS = $(LIBS) -shared
+CXXFLAGS = $(CFLAGS) -std=c++17
+
+$(TARGET): $(COBJS) $(CXXOBJS) ../ex.h Makefile
+	$(CXX) $(filter %.o,$^) $(SDFLAGS) -o $@
+```
+
+코어의 공유 라이브러리 링크 명령에는 `-lX11`이 없습니다. X11용 실행 파일을 링크할 때 이 옵션을 추가해주세요. [정적 링크와 공유 링크](appdemo-01.md#정적-링크와-공유-링크)에서 두 가지 실행 파일을 비교할 수 있습니다.
+
+## 8. 결과물과 부가 타깃
+
+| `make CONF_X11=y RENDERER=cairo libex2`의 결과 | 위치 |
+| --- | --- |
+| 정적 라이브러리 | `out/dbg/libex2_x11_x64.a` |
+| 공유 라이브러리 | `out/dbg/libex2_x11_x64.so` |
+| 정적 빌드의 `.o`와 `.d` | `out/dbg/libex2/target-ar_x11_x64/` |
+| 공유 빌드의 `.o`와 `.d` | `out/dbg/libex2/target-so_x11_x64/` |
+
+두 라이브러리만 릴리스 구성으로 설치하려면 Linux의 `extk-1.2/`에서 다음 명령을 실행합니다.
+
+```sh
+make -C libex2 CONF_X11=y RELEASE_BUILD=y RENDERER=cairo install
+```
+
+`target-ar`와 `target-so`가 `out/rel/`의 라이브러리에서 `strip -d`로 디버그 정보를 제거한 뒤 `pkg/bin_x11_x64/`에 복사합니다.
+
+| 명령 | 적용 범위 |
+| --- | --- |
+| `make CONF_X11=y RELEASE_BUILD=y RENDERER=cairo libex2` | 두 라이브러리를 `out/rel/`에 빌드합니다. 이 명령 자체는 `strip`을 호출하지 않습니다. |
+| `make CONF_X11=y release` | 전체 X11 구성을 릴리스로 빌드하고 각 모듈의 `strip`을 실행합니다. |
+| `make CONF_X11=y RELEASE_BUILD=y install` | 전체 X11 릴리스 구성을 모듈별 설치 규칙에 따라 복사합니다. `install`만으로는 릴리스가 선택되지 않습니다. |
+| `make CONF_X11=y clean` | X11 디버그 구성의 모듈별 정리 규칙을 실행합니다. 릴리스 정리에는 `RELEASE_BUILD=y`를 추가해주세요. |
+
+최상위에는 독립된 `strip` 타깃이 없습니다. 설치 폴더를 분리하려면 `PKGDIR="$PWD/pkg/release-x11"`처럼 명령줄에서 지정해주세요.
+
+## 9. 다른 설정과의 차이
+
+i.MX8용 SDK를 설치했다면 Linux의 별도 셸에서 `extk-1.2/`로 이동한 뒤 프레임버퍼용으로 교차 컴파일해보면 됩니다.
+
+```sh
+. /opt/fslc-xwayland/3.3/environment-setup-cortexa53-crypto-fslc-linux
+make -j"$(nproc)" CONF_SDK=MX8 CONF_X11=n RENDERER=cairo libex2
+file out/dbg/libex2_fb0_a64.so
+```
+
+`CONF_X11=n`을 지정하면 두 라이브러리의 컴파일 옵션에서 `-DCONF_X11`과 X11 헤더 경로가 빠집니다. `CONF_SDK=MX8`은 `ARCH=aarch64`와 `MACH=_a64`를 선택하고 두 Makefile이 `-DSTDCPP_EABI`를 추가합니다. 보드용 개발 헤더와 라이브러리는 SDK의 sysroot에 있어야 합니다.
+
+`file`의 결과에서 공유 라이브러리의 아키텍처가 AArch64인지 확인하면 됩니다. 같은 설정으로 앱을 빌드하는 방법은 [i.MX8용 프레임버퍼 빌드](appdemo-01.md#imx8용-프레임버퍼-빌드)에서 확인하면 됩니다.
+
+## 10. 주의할 점
+
+| 확인할 항목 | 점검 방법 |
+| --- | --- |
+| SDK와 아키텍처 | `CONF_SDK`의 철자가 틀리면 SDK 규칙을 적용하지 않고 환경 또는 호스트 도구를 쓸 수 있습니다. `make -nB`로 컴파일러와 `--sysroot`를 확인하고 `file`로 공유 라이브러리의 아키텍처를 확인해주세요. |
+| 경로 충돌 | `MX8`, `MX9`, `RPI4`, `RPI5`는 모두 `_a64`를 사용합니다. 다른 SDK나 컴파일 옵션으로 전환할 때는 `OUTDIR`를 분리해주세요. 직접 지정한 `OUTDIR`에는 `dbg`와 `rel`도 자동으로 붙지 않습니다. |
+| GLib 헤더 | 호스트의 설정 헤더 경로가 `/usr/lib/x86_64-linux-gnu/glib-2.0/include`로 지정되어 있습니다. 배포판이 다르면 `pkg-config --cflags gtk+-3.0` 출력과 대조해주세요. |
+| 릴리스의 로그 | `libex2`는 릴리스에도 `-D_DEBUG -DDPRINT`를 유지합니다. `libextk`와 `appdemo2`는 디버그 구성에서만 이 두 옵션을 추가합니다. |
 
 ## 마치며
 
-침입형 리스트는 큰 트리를 순회할 때 vector보다 느릴 수 있지만, 위젯 포인터만으로 이웃을 찾고 포인터가 무효화되지 않는다는 장점이 있습니다. Z 순서와 부모가 자주 바뀌는 임베디드 GUI에서는 순서를 바꾼 뒤에도 위젯 포인터를 다시 찾을 필요가 없어 코드가 단순해집니다.
+`make -nB`로 컴파일러와 출력 경로를 확인하고, `make -n -W`로 헤더를 바꿨을 때 어떤 소스를 다시 컴파일할지 미리 확인할 수 있습니다. 새 앱을 추가하거나 대상 보드를 바꿀 때도 같은 방법으로 빌드 설정을 점검하면 됩니다.
 
-다음 글에서는 이 라이브러리와 예제를 만드는 mkcore 빌드 시스템을 살펴봅니다. 읽어 주셔서 감사합니다.
+이것으로 libex2 편을 마칩니다. 다음 글부터는 `libex2`만으로 만든 appdemo 예제를 3편에 걸쳐 살펴봅니다. 지금까지 읽어 주셔서 감사합니다.
 
 ## 참고
 
-- 소스: [github.com/execunix/extk](https://github.com/execunix/extk) (`extk-1.2/libex2/exwidget.h`, `exwidget.cpp`)
+- 소스: [github.com/execunix/extk](https://github.com/execunix/extk) (`extk-1.2/mkcore/`, `Makefile`, `libex2/target-ar/Makefile`, `libex2/target-so/Makefile`)
 - [[libex2-01] libex2 API 레퍼런스 (extk 1.2)](libex2-01.md)
-- [[libex2-05] ExRender의 영역 기반 컬링과 Opaque/Transparent 그리기 최적화](libex2-05.md)
+- [[appdemo-01] extk appdemo 예제 사용법 (extk 1.2)](appdemo-01.md)
 - 라이선스: GPL-2.0+

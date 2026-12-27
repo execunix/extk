@@ -44,7 +44,7 @@ echo "$work"
 
 ## 첫 프레임과 선택 후 프레임
 
-1. `cmdEdit()`가 `EtHost`와 `EditorView`를 만들고 `frame()`을 호출합니다. `needDesign`이 켜져 있으면 `rebuildDesign()`이 모델을 읽고 미리보기 루트를 만듭니다.
+1. [`EtHost::runGui()`](../api/EtHost.md#rungui)가 시작한 GUI 스레드에서 `cmdEdit()`가 `EtHost`와 `EditorView`를 만들고 `frame()`을 호출합니다. `--snapshot`을 지정하면 메인 스레드에서 같은 작업을 처리합니다. `needDesign`이 켜져 있으면 `rebuildDesign()`이 모델을 읽고 미리보기 루트를 만듭니다.
 2. `--select`로 경로를 정하고 `setTab()`으로 콜백 탭을 고른 다음 `frame()`을 다시 부릅니다. `needPanels`는 트리와 속성 패널을, `needOverlay`는 선택 표시를 갱신합니다.
 3. 스냅샷은 `renderPng()`로 저장하고 종료합니다. 대화형 실행에서는 뷰의 수명에 묶은 수신자를 `onKey`, `onPointerDown`, `onResize` 등의 게이트에 연결하고 `onFrame`에서 같은 `frame()`을 반복 호출합니다.
 
@@ -56,7 +56,7 @@ echo "$work"
 
 ## 마치며
 
-스냅샷 모드는 X 서버 없이 편집기 화면을 저장하므로 편집 결과를 자동 검사에 활용하기 좋습니다. 변경 플래그로 필요한 부분만 다시 만드는 구조는 화면이 복잡해져도 편집기의 반응을 가볍게 유지합니다.
+`--snapshot`으로 저장한 PNG에서 트리의 선택 행과 캔버스의 크기 조절점, 콜백 이름을 함께 확인할 수 있습니다. 잘못된 ID를 지정해도 PNG 저장에 성공할 수 있으므로 자동 검사에서는 표준 오류도 확인하면 됩니다.
 
 다음 글에서는 클릭 판정과 드래그 배치를 살펴봅니다. 읽어 주셔서 감사합니다.
 

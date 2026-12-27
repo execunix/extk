@@ -93,7 +93,11 @@ static void miRegionOp(ExRegion*, ExRegion*, const ExRegion*, OverlapFunc, NonOv
 void ExRegion::clear() noexcept
 {
     if (boxes != &extent)
+#ifdef EX_RENDER_EXGL
+        ExGlRegionStorage::release(boxes);
+#else
         free(boxes);
+#endif
     size = 1;
     n_boxes = 0;
     boxes = &extent;
@@ -108,12 +112,24 @@ void ExRegion::clear() noexcept
 void ExRegion::copy(const ExRegion& srcrgn)
 {
     if (this != &srcrgn) { /* don't want to copy to itself */
+#ifdef EX_RENDER_EXGL
+        if (srcrgn.n_boxes <= 1 && boxes != &extent)
+            clear();
+        if (size < srcrgn.n_boxes) {
+            clear();
+            ExBox* next = ExGlRegionStorage::acquire(srcrgn.n_boxes, size);
+            if (!next)
+                return;
+            boxes = next;
+        }
+#else
         if (size < srcrgn.n_boxes) {
             if (boxes != &extent)
                 free(boxes);
             size = srcrgn.n_boxes;
             boxes = (ExBox*)malloc(sizeof(ExBox) * size);
         }
+#endif
         n_boxes = srcrgn.n_boxes;
         extent = srcrgn.extent;
         if (boxes != &extent) {
@@ -138,6 +154,16 @@ void ExRegion::getRects(ExBox** boxes, int32* n_boxes) const
 
 void ExRegion::setRect(const ExBox& box) noexcept
 {
+#ifdef EX_RENDER_EXGL
+    // The argument may itself point into the block about to be returned.
+    extent = box;
+    if (boxes != &extent) {
+        ExGlRegionStorage::release(boxes);
+        boxes = &extent;
+        size = 1;
+    }
+    n_boxes = extent.empty() ? 0 : 1;
+#else
     if (box.empty()) {
         n_boxes = 0;
     } else {
@@ -146,6 +172,7 @@ void ExRegion::setRect(const ExBox& box) noexcept
         if (boxes != &extent)
             boxes[0] = box;
     }
+#endif
 }
 
 /*
@@ -364,6 +391,16 @@ miIntersectOlap(ExRegion* rgn,
 
 void ExRegion::intersect(const ExRegion& srcrgn)
 {
+#ifdef EX_RENDER_EXGL
+    if (n_boxes <= 1 && srcrgn.n_boxes <= 1) {
+        ExBox clip = extent;
+        if (n_boxes && srcrgn.n_boxes && clip.intersect(srcrgn.extent))
+            setRect(clip);
+        else
+            clear();
+        return;
+    }
+#endif
     /* check for trivial reject */
     if ((!(this->n_boxes)) || (!(srcrgn.n_boxes)) ||
         (!EXTENT_CHECK(&this->extent, &srcrgn.extent)))
@@ -562,8 +599,20 @@ miRegionOp(ExRegion*       newrgn,          /* New region */
      * have to worry about using too much memory. I hope to be able to
      * nuke the Xrealloc() at the end of this function eventually.
      */
+#ifdef EX_RENDER_EXGL
+    // The 4x heap estimate is not a lower bound. Start with a block that
+    // fits the larger input and promote only when an actual band needs it.
+    const int32 count = std::max(dstrgn->n_boxes, srcrgn->n_boxes);
+    ExBox* next = ExGlRegionStorage::acquire(count, newrgn->size);
+    if (!next) {
+        newrgn->clear();
+        return;
+    }
+    newrgn->boxes = next;
+#else
     newrgn->size = std::max(dstrgn->n_boxes, srcrgn->n_boxes) * 4;
     newrgn->boxes = (ExBox*)malloc(sizeof(ExBox) * newrgn->size);
+#endif
     EMPTY_REGION(newrgn);
 
     /*
@@ -724,8 +773,17 @@ miRegionOp(ExRegion*       newrgn,          /* New region */
         }
     }
 #endif
+#ifdef EX_RENDER_EXGL
+    if (oldRects != &newrgn->extent)
+        ExGlRegionStorage::release(oldRects);
+    if (exglRegionFailed() || newrgn->n_boxes == 0)
+        newrgn->clear();
+    else if (newrgn->n_boxes == 1)
+        newrgn->setRect(newrgn->boxes[0]);
+#else
     if (oldRects != &newrgn->extent)
         free(oldRects);
+#endif
 }
 
 /************************************************************************
@@ -869,6 +927,9 @@ void ExRegion::combine(const ExRegion& srcrgn)
 
     miRegionOp(this, this, &srcrgn, miUnionOlap, miUnionNonOlap, miUnionNonOlap);
 
+#ifdef EX_RENDER_EXGL
+    if (empty()) return; // Failed operation. Keep the empty extent.
+#endif
     this->extent.x1 = std::min(this->extent.x1, srcrgn.extent.x1);
     this->extent.y1 = std::min(this->extent.y1, srcrgn.extent.y1);
     this->extent.x2 = std::max(this->extent.x2, srcrgn.extent.x2);

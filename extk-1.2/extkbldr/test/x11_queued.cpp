@@ -106,16 +106,14 @@ bool queueKeyPresses(Display* display, Window window) {
     return true;
 }
 
-} // namespace
-
-int main(int argc, char* argv[]) {
-    const char* name = std::getenv("DISPLAY");
-    if (name == nullptr || *name == '\0') {
-        std::fprintf(stderr, "x11_queued: DISPLAY is required\n");
+int runWindow() {
+    if (!exWatchDisp || ExThread::self() != exWatchDisp || exWatchDisp == exWatchMain ||
+        exWatchLast != exWatchDisp || !exWatchDisp->isOwner()) {
+        std::fprintf(stderr, "x11_queued: expected a separate GUI watch\n");
         return EXIT_FAILURE;
     }
 
-    EtHost host(argc, argv);
+    EtHost host;
     if (!host.open("libextk X11 queued event test", width, height)) {
         return host.finish(EXIT_FAILURE);
     }
@@ -129,6 +127,11 @@ int main(int argc, char* argv[]) {
 
     size_t received = 0;
     (void)host.onKey.link(host.lifetime(), [&host, &received](EtHost*, EtHostKey* offer) {
+        if (ExThread::self() != exWatchDisp || !exWatchDisp->isOwner()) {
+            std::fprintf(stderr, "x11_queued: key delivered outside the GUI watch\n");
+            host.quit(EXIT_FAILURE);
+            return;
+        }
         const EtKey& key = offer->key;
         offer->consumed = true;
         if (received < shortcuts.size()) {
@@ -154,5 +157,23 @@ int main(int argc, char* argv[]) {
     // readable again; the alarm turns that hang into a failure.
     std::signal(SIGALRM, queuedKeyTimeout);
     alarm(limitSec);
-    return host.run(); // ends the process through finish()
+    return host.run();
+}
+
+} // namespace
+
+int main(int argc, char* argv[]) {
+    const char* name = std::getenv("DISPLAY");
+    if (name == nullptr || *name == '\0') {
+        std::fprintf(stderr, "x11_queued: DISPLAY is required\n");
+        return EXIT_FAILURE;
+    }
+    EtHost app(argc, argv);
+    const int rc = EtHost::runGui(runWindow);
+    alarm(0);
+    if (ExThread::self() != exWatchMain || ExApp::mainWnd || ExApp::x11.display) {
+        std::fprintf(stderr, "x11_queued: incomplete GUI teardown\n");
+        return app.finish(EXIT_FAILURE);
+    }
+    return app.finish(rc);
 }

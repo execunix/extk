@@ -4,12 +4,18 @@
 [App 색인](../docs/refdoc/ko/app/README.md) · [작업 메모](workmemo.md) ·
 [변경 이력](../docs/refdoc/libextk.md)
 
-두 라이브러리는 C++17과 기존 Cairo 렌더러를 사용합니다.
+`libex2`는 사용자 경험(UX)을 구현하는 데 필요한 위젯 트리, 입력 처리와 렌더링을 제공합니다.
+`libextk`는 그 위에 버튼, 리스트뷰와 대화상자 등 공용 위젯을 제공합니다.
+콘솔 앱의 이벤트 처리와 통신은 [libec2 사용법](../libex2/CORE.md)에서 확인하면 됩니다.
+
+`libex2`와 `libextk`는 모두 C++17을 사용합니다.
+Linux에서 `make libex2`의 기본 렌더러는 EXGL이고 `make libextk`의 기본 렌더러는 Cairo입니다.
 Qt와 QNX Photon에서 참고한 기능을 기존 이벤트 루프와 위젯 트리에 맞춰 구현했습니다.
 두 프레임워크를 설치할 필요는 없습니다.
 
-연결과 수명 관리, 포커스 탐색, 화면 좌표 변환, 스트림과 소켓 입출력은 [libex2](../libex2/)에 있습니다.
-기본 API만 사용하는 앱은 [`<ex.h>`](../libex2/ex.h)를 포함하고 `libex2`를 링크해주세요.
+연결과 수명 관리, 포커스 탐색, 화면 좌표 변환, 스트림과 소켓 입출력은 [libex2](../libex2/)에
+있습니다.
+기본 위젯만 사용하는 앱에서는 [`<ex.h>`](../libex2/ex.h)를 포함하고 `libex2`를 링크합니다.
 버튼, 버튼 그룹, 레이아웃 등 확장 기능은 [et.h](et.h)로, XML 화면과 코드 생성은
 [etbuilder.h](etbuilder.h)로 불러옵니다.
 
@@ -25,7 +31,7 @@ Qt와 QNX Photon에서 참고한 기능을 기존 이벤트 루프와 위젯 트
 | libex2 | [ExPostMessage](../libex2/exmessage.h) | 메시지 복사, 수신자 소멸 시 폐기, 선택적 포인터 이동 병합 |
 | libex2 | [ExFocusScope](../libex2/exfocus.h) | 포커스 순회, 키 이벤트 전달과 활성화 |
 | libex2 | [ExScreenTransform](../libex2/exscreen.h), [ExWindow](../libex2/exwindow.h) | 좌표 변환과 변경 영역별 출력 |
-| libex2 | [ExStream, ExIoFifo](../libex2/exstream.h), [ExSerial](../libex2/exserial.h), [ExSocket, ExServer, ExDatagram](../libex2/exsocket.h) | 파이프·직렬 포트·소켓의 non-blocking 입출력, 버퍼 한도와 대기 시간 |
+| libex2 | [ExStream, ExIoFifo](../libex2/exstream.h), [ExSerial](../libex2/exserial.h), [ExSocket, ExServer, ExDatagram](../libex2/exsocket.h) | 파이프·직렬 포트·소켓의 비차단 입출력, 버퍼 한도와 대기 시간 |
 | [libextk](et.h) | [EtButton](etbutton.h) | 텍스트 버튼과 상태 표시 |
 | libextk | [EtButtonGroup](etbuttongroup.h) | 단일·다중 선택과 변경 알림 |
 | libextk | [EtHBoxLayout, EtVBoxLayout, EtGridLayout, EtStackLayout](etlayout.h) | 여백, 간격, 최소 크기와 가중치에 따른 배치 |
@@ -40,7 +46,7 @@ Qt와 QNX Photon에서 참고한 기능을 기존 이벤트 루프와 위젯 트
 
 ## C++에서 공용 위젯 사용
 
-`<et.h>`는 [etcore.h](etcore.h)와 [etwidget.h](etwidget.h)를 포함합니다.
+기본 Cairo 구성의 `<et.h>`는 [etcore.h](etcore.h)와 [etwidget.h](etwidget.h)를 포함합니다.
 XML 문서 없이도 기존 `ExWidget` 아래에 위젯을 만들 수 있습니다.
 
 ```cpp
@@ -74,6 +80,41 @@ EtLabel* addTitle(ExWidget* parent) {
 [글자 배치 예제](../docs/refdoc/ko/api/EtTextLayout.md#examples)에서 너비 측정과 커서 이동에 같은
 글자 경계를 사용하는 방법을 확인하면 됩니다.
 
+## 버튼과 리스트뷰의 렌더러 선택
+
+기본 Cairo 구성은 버튼마다 한 문구, 리스트뷰마다 화면에 표시하는 행 수만큼
+[글리프 배치](etlabel_p.h)를 보관합니다.
+문구나 글꼴 설정이 달라지면 다시 배치합니다.
+UTF-8로 256바이트가 넘는 문구는 표시할 때마다 다시 배치합니다.
+
+고정 문구를 표시하는 제품에서는 [EXGL 구성](et.h)으로 `EtButton`, `EtButtonGroup`,
+`EtLayout` 계열과 `EtListView`를 사용할 수 있습니다.
+입력, XML, 표면과 대화상자를 쓰는 앱은 기본 구성을 유지합니다.
+Linux에서 `extk-1.2/`를 기준으로 다음 명령을 실행합니다.
+
+```sh
+make -C libextk RENDERER=exgl CONF_X11=n all test
+out/dbg/libextk_fb0_x64_exgl/tools/exgl_bake --widgets appdemo/res out/dbg/menu.fonts "설정 목록"
+```
+
+`RENDERER=both`를 지정하면 같은 출력 경로에 Cairo와 EXGL을 각각 빌드합니다.
+호스트의 팩 생성 도구는 FreeType을 사용합니다.
+`--widgets`는 일반 14·15px와 굵은 16px 글리프를 담은 `XGT1` 팩을 만듭니다.
+ASCII 외에 화면에서 사용할 문구를 UTF-8로 전달합니다.
+등록하지 않은 문자는 `?`로 표시하며 글자 조합과 복잡한 문자 배치는 지원하지 않습니다.
+
+앱과 코어, 툴킷의 렌더러, RTTI, 예외, 이미지 설정을 맞춥니다.
+EXGL 앱은 `EX_RENDER_EXGL`을 정의하고 [et.h](et.h)를 포함합니다.
+메인 루프 전에 `exglLoadFonts("out/dbg/menu.fonts")`의 성공 여부를 확인하고
+모든 그리기를 마친 뒤에 `exglFreeFonts()`를 호출합니다.
+위젯 생성, 문구 변경과 모델의 자원 준비도 반복 그리기와 분리합니다.
+[위젯 시험](tests/exgl/widgets.cpp)에서 초기화와 종료 순서를 확인하면 됩니다.
+
+Linux 정적 링크 순서는 `libextk_fb0_x64_exgl.a`, `libex2_fb0_x64_exgl.a`,
+시스템 라이브러리 순입니다.
+Visual Studio 2022·2026 솔루션에서는 `libextk_exgl`과 `libex2_exgl`을 함께 선택합니다.
+두 구성은 위젯의 메모리 배치가 다르므로 사용하는 앱까지 함께 다시 빌드합니다.
+
 ## 작업 스레드의 영상 표시
 
 [EtSurface](../docs/refdoc/ko/api/EtSurface.md#examples)를 부모 위젯에 붙이고 GUI에서 `producer()`를
@@ -100,7 +141,7 @@ MX8 SDK 셸에서는 `make -C libextk CONF_SDK=MX8 CONF_X11=n gles-probe`로 시
 [extkbldr 사용법](../extkbldr/README.md) · [XML 위젯과 속성](../extkbldr/WIDGETS.md) ·
 [설정 프로젝트](../extkbldr/ui/settings-project/settings-demo.xml)
 
-`extk-1.2`에서 `make -j4 extkbldr`로 X11 편집기를 빌드합니다.
+`extk-1.2/`에서 `make -j4 extkbldr`로 X11 편집기를 빌드합니다.
 x86-64에서는 `out/dbg/extkbldr_x11_x64_a.bin edit extkbldr/ui/widgets.xml`로 갤러리를 엽니다.
 기본 장치 빌드에 편집기 실행 파일은 포함하지 않습니다.
 
@@ -148,10 +189,23 @@ bool openCameraDialog(EtDoc& doc) {
 }
 ```
 
+### 윈도우와 이벤트 루프 실행
+
+X11과 Windows에서 [EtHost::runGui()](../docs/refdoc/ko/api/EtHost.md#rungui)를 사용하면
+Main Watch는 공통 입출력을 처리하고 GUI 스레드는 윈도우를 열어 입력과 그리기를 처리합니다.
+메인 스레드에서 `EtHost app(argc, argv)`로 초기화하고 Main Watch를 잠그지 않은 상태로
+`EtHost::runGui()`를 호출해주세요.
+
+콜백 안에서 `EtHost host;`로 호스트를 만들고 `open()`과 `run()`을 호출합니다.
+GUI 스레드가 윈도우와 위젯을 정리하고 종료하면 메인 스레드에서 `app.finish(rc)`를 호출합니다.
+[게임의 실행 경로](../apptetris/src/main.cpp)와
+[편집기의 명령 처리](../extkbldr/src/main.cpp)에서 두 스레드의 역할을 확인하면 됩니다.
+
 ### 디스플레이 없이 PNG 저장
 
 `ExApp`을 초기화한 프로그램에서 [EtHost](ethost.h)에 화면을 연결하면 윈도우를 표시하지 않고 이미지
 파일을 만들 수 있습니다.
+헤드리스 작업은 별도 GUI 스레드를 시작하지 않고 메인 스레드에서 처리할 수 있습니다.
 `resizeHeadless()`는 크기가 달라진 경우에만 `onResize`에 연결한 수신자를 호출합니다.
 `renderPng()`는 캔버스 메모리를 재사용해도 현재 화면 영역만 저장합니다.
 두 함수는 헤드리스 `ExWindow`가 열려 있어야 사용할 수 있습니다.
@@ -189,7 +243,7 @@ Linux에서 이전 빌더가 생성한 사용자 Makefile을 유지하는 경우
 MSYS2 빌드는 [공통 설정](../mkcore/extk-win32.mk)에서 `pkg-config`로 라이브러리 이름을 찾습니다.
 변경한 공개 헤더와 일치하도록 앱과 두 라이브러리를 함께 다시 빌드해주세요.
 
-`extk-1.2`에서 다음 명령을 실행합니다.
+`extk-1.2/`에서 다음 명령을 실행합니다.
 [X11 데모 테스트](tests/et.sh)에는 X 서버와 `appdemo/res`가 필요합니다.
 라이브러리 테스트와 [fb0 터치 테스트](tests/appdemo2/touch.cpp)는 화면 장치 없이 호스트에서 실행할
 수 있습니다.
@@ -220,8 +274,9 @@ xvfb-run -a make -C appdemo2 CONF_X11=y test
   끝납니다.
   `LINK_LIBEX2_AR=n`으로 빌드한 `appdemo2_x11_x64.bin`은 두 공유 라이브러리를 실행 파일과 같은
   디렉터리에서 찾습니다.
-- `ExWidget`, `ExWindow`, `ExTimer` 등의 객체 크기와 메모리 배치가 일치하도록 라이브러리와 앱을 같은
-  헤더와 빌드 설정으로 빌드합니다.
+- 타이머 예약에 레드블랙 트리를 도입하면서 `ExTimer`와 `ExWatch`의 메모리 배치가 바뀌었습니다.
+  `ExWidget`과 `ExWindow` 등 공개 타입의 크기와 배치가 일치하도록 `libex2`, `libextk`와 앱을
+  같은 헤더와 빌드 설정으로 다시 빌드해주세요.
 
 ## 버튼 그룹과 레이아웃
 
@@ -299,8 +354,12 @@ ExLink countActivations(ExWidget& source, Counter& counter) {
   기존 `addListener()`는 호출자가 수신자의 수명을 관리합니다.
 - 위젯 트리를 해제할 때는 GUI 스레드에서 루트 위젯의 `destroy()`를 호출해주세요.
 - `timer.initBound(nullptr, this, &Owner::onTimer)`는 위젯의 수명에 타이머를 연결합니다.
-  일반 객체는 `ExLife` 멤버의 `weak()`가 반환하는 `ExWeakLife`를 명시적으로 넘기세요.
+  일반 객체는 `ExLife` 멤버의 `weak()`가 반환하는 `ExWeakLife`를 명시적으로 넘겨주세요.
   [수명과 타이머 테스트](tests/connection.cpp)에서 두 방식의 사용 예를 확인할 수 있습니다.
+- 같은 워치에서 만료 시각이 같은 타이머는 예약한 순서대로 실행합니다.
+  같은 만료 시각으로 다시 예약하면 그 시각에 먼저 예약한 타이머 뒤로 이동합니다.
+  반복 주기와 예약 순서는 [ExTimer::start()](../docs/refdoc/ko/api/ExTimer.md#start)에서
+  확인하면 됩니다.
 - 다른 스레드에서 GUI로 보낼 때는 메시지를 완성한 뒤 `ExPostMessage(msg)`의 성공 여부를 검사합니다.
   수신자에 종속된 작업에는 GUI에서 미리 받은 토큰으로 `ExPostMessage(msg, token)`을 사용합니다.
   메시지의 포인터가 가리키는 데이터는 호출자가 관리합니다.
@@ -311,7 +370,11 @@ ExLink countActivations(ExWidget& source, Counter& counter) {
   처리기로 전달합니다.
   모달 위젯은 부모 전체를 덮도록 배치해주세요.
   `open()`의 완료 함수는 포커스 복원 뒤 실행됩니다.
-  `exec()`는 중첩 이벤트 루프가 끝나면 승인 여부를 반환합니다.
+  [`exec(watch, initialFocus)`](../docs/refdoc/ko/api/EtDialog.md#exec)에 GUI 스레드가 잠근
+  `*exWatchDisp`를 전달합니다.
+  다른 워치를 전달하면 팝업을 표시하지 않고 `false`를 반환합니다.
+  `accept()`와 `reject()`는 등록할 때 받은 워치에 응답합니다.
+  중첩 루프가 끝나면 `exec()`가 승인 여부를 반환합니다.
 - 목록에 넘기는 `EtListModel`이나 `setItems()`의 문자열 배열은 화면에 연결된 동안 유지합니다.
   행 수나 내용이 바뀌면 `refresh()`를 호출합니다.
   [사용자 목록](../appdemo2/src/view/wgtuserlistpopup.cpp)은 편집 중인 데이터를 모델로 직접

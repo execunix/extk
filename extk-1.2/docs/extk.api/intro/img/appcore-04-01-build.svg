@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="579" viewBox="0 0 920 579" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">코어 정적 라이브러리를 사용하는 두 실행 파일</title>
+  <desc id="desc">같은 플랫폼에서 빌드한 libec2 정적 라이브러리를 appcore와 UDP 예제에 각각 링크합니다. Windows에서는 Winsock 라이브러리를 함께 링크합니다.</desc>
+  <defs>
+    <marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0L10 5L0 10Z" fill="#5D7792"/>
+    </marker>
+  </defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+    <rect x="1" y="1" width="918" height="577" rx="15" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+    <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+    <text x="82" y="51" font-size="14.4" fill="#FFFFFF" font-weight="700" text-anchor="middle">04 · 01</text>
+    <text x="144" y="52" font-size="21.6" fill="#172E48" font-weight="700" text-anchor="start">코어 정적 라이브러리를 사용하는 두 실행 파일</text>
+    <path d="M38 88H882" fill="none" stroke="#D7E1EC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="38" y="109" width="404" height="69" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+    <text x="240" y="137.5" font-size="16.8" fill="#174998" font-weight="700" text-anchor="middle">Linux x86-64</text>
+    <text x="240" y="161.5" font-size="14.4" fill="#415A71" text-anchor="middle">make appcore</text>
+    <rect x="478" y="109" width="404" height="69" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+    <text x="680" y="137.5" font-size="16.8" fill="#174998" font-weight="700" text-anchor="middle">Windows x86-64 · MSYS2 MINGW64</text>
+    <text x="680" y="161.5" font-size="14.4" fill="#415A71" text-anchor="middle">make CONF_SDK=MSYS64 appcore</text>
+    <path d="M240 178V201" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <path d="M680 178V201" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <rect x="38" y="205" width="844" height="70" rx="10" fill="#F3F7FB" stroke="#CFDDE9" stroke-width="1.5"/>
+    <text x="460" y="234" font-size="16.8" fill="#172E48" font-weight="700" text-anchor="middle">libex2/core.mk   ·   EX_CORE_ONLY</text>
+    <text x="460" y="258" font-size="14.4" fill="#415A71" text-anchor="middle">mkcore/config.mk의 구성에 맞춰 코어 소스를 컴파일하고 정적 라이브러리로 묶습니다.</text>
+    <path d="M240 275V298" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <path d="M680 275V298" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <rect x="38" y="302" width="404" height="51" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+    <text x="240" y="333.5" font-size="16.8" fill="#006553" font-weight="700" text-anchor="middle">libec2_linux_x64.a</text>
+    <rect x="478" y="302" width="404" height="51" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+    <text x="680" y="333.5" font-size="16.8" fill="#006553" font-weight="700" text-anchor="middle">libec2_win32_x64.a</text>
+    <path d="M240 353V393" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <path d="M680 353V393" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <text x="460" y="382" font-size="14.4" fill="#006553" font-weight="700" text-anchor="middle">각 플랫폼에서 정적 링크</text>
+    <rect x="38" y="397" width="404" height="66" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+    <text x="240" y="424" font-size="16.8" fill="#174998" font-weight="700" text-anchor="middle">appcore_linux_x64_a.bin</text>
+    <text x="240" y="448" font-size="14.4" fill="#415A71" text-anchor="middle">appcore/Makefile   ·   -pthread</text>
+    <rect x="478" y="397" width="404" height="66" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+    <text x="680" y="424" font-size="16.8" fill="#174998" font-weight="700" text-anchor="middle">appcore_win32_x64_a.exe</text>
+    <text x="680" y="448" font-size="14.4" fill="#415A71" text-anchor="middle">appcore/Makefile   ·   -pthread -lws2_32</text>
+    <path d="M240 378H22V518H34" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <path d="M680 378H898V518H886" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <rect x="38" y="486" width="404" height="66" rx="10" fill="#FFF2DE" stroke="#EBB771" stroke-width="1.5"/>
+    <text x="240" y="513" font-size="16.8" fill="#874315" font-weight="700" text-anchor="middle">udp_once</text>
+    <text x="240" y="537" font-size="14.4" fill="#415A71" text-anchor="middle">예제 소스 직접 컴파일   ·   -pthread</text>
+    <rect x="478" y="486" width="404" height="66" rx="10" fill="#FFF2DE" stroke="#EBB771" stroke-width="1.5"/>
+    <text x="680" y="513" font-size="16.8" fill="#874315" font-weight="700" text-anchor="middle">udp_once.exe</text>
+    <text x="680" y="537" font-size="14.4" fill="#415A71" text-anchor="middle">예제 소스 직접 컴파일   ·   -pthread -lws2_32</text>
+  </g>
+</svg>

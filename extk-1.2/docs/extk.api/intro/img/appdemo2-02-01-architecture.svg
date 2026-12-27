@@ -21,13 +21,13 @@
   <polyline points="460,194 460,232" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
   <polyline points="751,194 751,232" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
   <rect x="40" y="234" width="258" height="76" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
-  <text x="169.0" y="264.93" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">WatchApp</text>
+  <text x="169.0" y="264.93" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">WatchGui</text>
   <text x="169.0" y="292.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">입력 이벤트 변환</text>
   <rect x="331" y="234" width="258" height="76" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
-  <text x="460.0" y="264.93" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">WatchApp</text>
-  <text x="460.0" y="292.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">한 줄씩 명령 실행</text>
+  <text x="460.0" y="264.93" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">WatchApp → WatchGui</text>
+  <text x="460.0" y="292.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">명령 읽기 → 한 줄씩 실행</text>
   <rect x="622" y="234" width="258" height="76" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
-  <text x="751.0" y="264.93" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">WatchApp · ExWatch</text>
+  <text x="751.0" y="264.93" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">WatchGui · ExWatch</text>
   <text x="751.0" y="292.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">X11 이벤트 변환 · Win32 메시지 전달</text>
   <polyline points="169,310 169,333.0" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
   <polyline points="460,310 460,333.0" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>

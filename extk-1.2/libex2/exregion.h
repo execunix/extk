@@ -7,6 +7,9 @@
 #define __exregion_h__
 
 #include "exgeomet.h"
+#ifdef EX_RENDER_EXGL
+#include "exglregion.h"
+#endif
 //#include "exmemory.h"
 
 enum ExOverlap {
@@ -40,7 +43,11 @@ struct ExRegion {
      */
     ~ExRegion() noexcept {
         if (boxes != &extent) {
+#ifdef EX_RENDER_EXGL
+            ExGlRegionStorage::release(boxes);
+#else
             free(boxes);
+#endif
         }
     }
     /**
@@ -87,10 +94,15 @@ struct ExRegion {
      * @n_boxes: length of returned array
      * Obtains the area covered by the region as a list of rectangles.
      * The array returned in @rectangles must be freed with free().
+     * This export uses the heap even on EXGL. Iterate boxes directly when drawing.
      */
     void getRects(ExBox** boxes, int32* n_boxes) const;
     void setRect(const ExBox& box) noexcept;
     void setEmpty() noexcept {
+#ifdef EX_RENDER_EXGL
+        if (boxes != &extent)
+            clear();
+#endif
         n_boxes = 0;
     }
     /**

@@ -6,6 +6,8 @@ Own one OS descriptor on an `ExWatch` and report its I/O events to one linked re
 
 [libex2/exstream.h](../../../../libex2/exstream.h) · [libex2/exstream.cpp](../../../../libex2/exstream.cpp)
 
+For a console app, link `libec2` and include `<excore.h>` before other EXTK headers. The examples using `ExMainLoop()` below use `<ex.h>` and `libex2`.
+
 [`ExIoEvent`](#exioevent) · [`link`](#link) · [`close`](#close) · [`isOpen`](#isopen) · [`getError`](#geterror) · [`getHandle`](#gethandle) · [`getWatch`](#getwatch) · [`lifetime`](#lifetime) · [`setWaitTimeout`](#setwaittimeout) · [`getModel`](#getmodel) · [Derived handles](#derived-handles)
 
 ## ExIoEvent
@@ -35,23 +37,25 @@ struct ExIoEvent {
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-`type` holds one of the following values. `error` holds the `errno` value for `Failed`, the reason for `Dropped`, and `0` otherwise. `size` holds, for `Readable` on a stream, the number of bytes `read()` can return: all buffered input, or the packet size when a [framer](ExStream.md#linkframer) splits the input. For `Dropped` it holds the number of bytes discarded. It is `0` otherwise.
+Events report only work that completes later. A call that fails immediately returns `false` and leaves the `errno` value in `getError()` without reporting `Failed`.
+
+**Value**
+
+`type` holds one of the following values. `error` holds the `errno` value for `Failed`, the reason for `Dropped`, and `0` otherwise. `size` holds, for `Readable` on a stream, the number of bytes `read()` can return: all buffered input, or the packet size when a [framer](ExStream.md#linkframer) splits the input. For `Dropped`, it holds the number of bytes discarded. When Windows discards a [datagram over the input limit](ExDatagram.md#open), Winsock does not report the original length, so `size` holds the supplied receive buffer size. For other events it is `0`.
 
 | Value | Reported when |
 | --- | --- |
 | `Opened` | A pending connect completed. Output written before this event is sent next. |
 | `Readable` | A stream buffered new input or completed a packet, or a server has a waiting connection. |
-| `Drained` | Output queued by `write()` has been written. A write that completes immediately reports nothing. |
+| `Drained` | The local output queue emptied. The peer may still have to receive or process the data. An immediate write reports nothing. |
 | `Closed` | The peer closed the stream, or `flushAndClose()` finished. Buffered input stays readable. |
 | `Failed` | An I/O error closed the handle. |
-| `Timeout` | No event came from the watch for the [wait timeout](#setwaittimeout). Repeats while the handle stays idle. |
-| `Dropped` | A stream discarded data it could not deliver or send: `EMSGSIZE` for a packet that can never complete, `EBADMSG` for the unframed rest of a datagram, `ENOMSG` for a datagram stream without a framer, or the `errno` value of a queued datagram the OS refused. The stream stays open. |
-
-Events report only work that completes later. A call that fails immediately returns `false` and leaves the `errno` value in `getError()` without reporting `Failed`.
+| `Timeout` | The handle stayed idle for the [wait timeout](#setwaittimeout). The event repeats while idle. |
+| `Dropped` | A stream discarded data it could not deliver or send: `EMSGSIZE` for an incomplete packet that can never fit or an oversized datagram, `EBADMSG` for the unframed rest of a datagram, `ENOMSG` for a datagram stream without a framer, or the `errno` value of a queued datagram the OS refused. The stream stays open. |
 
 **Classification**
 
@@ -75,6 +79,10 @@ ExLink link(A* receiver, uint32 (A::*method)(W*, C*));
 
 template <typename A, typename W, typename C>
 ExLink link(const ExWeakLife& life, A* receiver, uint32 (A::*method)(W*, C*));
+
+template <typename A, typename W, typename C>
+bool linkDirect(A* receiver, uint32 (A::*method)(W*, C*));
+void unlinkReceiver() noexcept;
 ```
 
 **Arguments**
@@ -85,15 +93,19 @@ ExLink link(const ExWeakLife& life, A* receiver, uint32 (A::*method)(W*, C*));
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
 A handle has one receiver. A new link replaces the previous one, and handles returned for the previous link report `false` from `linked()`. The link ends when the token expires, when `unlink()` is called on any copy of the handle, or when the receiver returns `Ex_Remove`. The receiver may close or destroy the handle during the callback. An object other than a widget can provide `lifetime()` with an [ExLife](ExLife.md) member, as in the [example](#examples).
 
+`link()` allocates a link node. `linkDirect()` stores only the receiver address and member function, without a `lifetime()` token or a link allocation. Both forms share one receiver slot and survive `close()`. For a direct link, the owner keeps the receiver alive through the last invocation and calls `unlinkReceiver()` before releasing the receiver. Both forms honor `Ex_Remove`. See the [direct link example](ExDatagram.md#examples).
+
 **Returns**
 
 An `ExLink` for the new link. Returns an empty handle if `receiver` or `method` is null or the token has already expired. The previous link remains in that case.
+
+`linkDirect()` returns `true` on success. A null receiver or method leaves the existing link intact and returns `false`. `unlinkReceiver()` removes the current link and returns no value.
 
 **Classification**
 
@@ -117,7 +129,7 @@ virtual void close() noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -149,7 +161,7 @@ bool isOpen() const noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -181,7 +193,7 @@ int32 getError() const noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -213,11 +225,11 @@ ExIoFd getHandle() const noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-Use the value for OS calls that the class does not wrap, such as `ioctl()`. Do not close it or register it with `ExWatch::ioAdd()`; the handle manages both.
+Use the value for OS calls that the class does not wrap, such as `ioctl()`. The handle manages both closing and registration. Do not close the descriptor or register it with `ExWatch::ioAdd()` yourself.
 
 **Returns**
 
@@ -245,7 +257,7 @@ ExWatch* getWatch() const noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -277,7 +289,7 @@ ExWeakLife lifetime() const;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -314,11 +326,13 @@ uint32 getWaitTimeout() const noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-After `ms` milliseconds in which no data moved, the handle runs its wait procedure, and again every `ms` while it stays idle. Data read from or written to the OS, a completed connect, and an incoming connection restart the count, so steady traffic never reaches the timeout. A wakeup that moves nothing does not restart it, and neither does input the receiver leaves in a full buffer while the peer keeps sending. A transfer only records a new deadline; the timer that wakes before the deadline sleeps again for the rest, so traffic costs one clock read per transfer. The default wait procedure reports `Timeout` to the receiver, which may close or destroy the handle there. The setting survives `close()` and applies again when the handle is opened; the timer runs only while the handle is open. A [derived handle](#derived-handles) can replace the wait procedure.
+After `ms` milliseconds in which no data moved, the handle runs its wait procedure, and again every `ms` while it stays idle. Data read from or written to the OS, a completed connect, and an incoming connection restart the count, so steady traffic never reaches the timeout. Receiving a [datagram](ExDatagram.md#open) restarts the count even when the stream discards it for exceeding the input limit. A wakeup that moves nothing does not restart it, and neither does input the receiver leaves in a full buffer while the peer keeps sending. A transfer only records a new deadline; the timer that wakes before the deadline sleeps again for the rest, so traffic costs one clock read per transfer. The default wait procedure reports `Timeout` to the receiver, which may close or destroy the handle there. The setting survives `close()` and applies again when the handle is opened; the timer runs only while the handle is open. A [derived handle](#derived-handles) can replace the wait procedure.
+
+Successful sends and empty incoming datagrams also restart the timeout. To detect a loss of incoming data, track the last valid receive time separately.
 
 **Returns**
 
@@ -351,7 +365,7 @@ Model getModel() const noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -395,13 +409,17 @@ protected:
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-The I/O procedure is a member function of the derived class that the watch calls for each event of the handle. Install it with `setIoProc()`, usually in the constructor; a later call swaps it at once. `events` holds `EPOLLIN`, `EPOLLOUT`, `EPOLLERR`, and `EPOLLHUP` bits for a `Readiness` handle; on Windows the handle translates the socket's network events into these bits first. For an `Overlapped` handle the bits only say that the shared event was set, and the procedure must find out what finished. [ExStream](ExStream.md#derived-streams) installs `onIo()`, and [ExServer](ExServer.md) installs `onAccept()`.
+For each event on the handle, the watch calls a member function of the derived class. Register the function with `setIoProc()`, usually in the constructor. A later call replaces it immediately. For a `Readiness` handle, `events` combines the `EPOLLIN`, `EPOLLOUT`, `EPOLLERR`, and `EPOLLHUP` bits. On Windows, the handle first converts socket events to these bits. An `Overlapped` handle only signals the shared event, so the registered function must check which operations finished. [ExStream](ExStream.md#derived-streams) registers `onIo()`, and [ExServer](ExServer.md) registers `onAccept()`.
 
-`setWaitProc()` replaces the procedure the [wait timer](#setwaittimeout) runs. The default `onWait()` reports `Timeout`. A derived handle that moves data outside the `ExStream` buffering calls `touch()` to restart the count. `attach()` takes ownership of an open handle and watches it for `events`; on failure it closes the handle. `watchEvents()` changes the events, `fail()` closes the handle and reports `Failed`, and `emit()` calls the receiver. `fail()` and `emit()` return `false` if the receiver destroyed the handle; return at once without touching members in that case.
+`setWaitProc()` replaces the function called by the [wait timer](#setwaittimeout). The default `onWait()` reports `Timeout`. A derived handle that moves data outside the `ExStream` buffer calls `touch()` to restart the timeout. `attach()` takes ownership of an open handle, watches it for `events`, and closes it on failure. `watchEvents()` changes the monitored events. `emit()` calls the receiver. `fail()` closes the handle and reports `Failed`.
+
+**Returns**
+
+`attach()` and `watchEvents()` return `true` on success or `false` on failure. `watchedEvents()` returns the current event mask. `onWait()` returns `Ex_Continue`. If the receiver destroys the handle, `fail()` and `emit()` return `false`. In that case, return immediately without accessing any members.
 
 **Classification**
 

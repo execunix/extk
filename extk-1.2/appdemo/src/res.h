@@ -6,10 +6,12 @@
 #ifndef __res_h__
 #define __res_h__
 
+#include <string>
 #include <ex.h>
 
 struct Res {
-    char path[256];
+    std::string path;
+    static double backgroundAlpha;
 
     struct Fonts {
         ExCairo::Face gothic;        // NanumGothic.ttf
@@ -48,7 +50,7 @@ struct Res {
 
 };
 
-bool initRes() noexcept;
+bool initRes();
 //bool loadRes() noexcept;
 //bool saveRes() noexcept;
 bool finiRes() noexcept;

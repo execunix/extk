@@ -6,7 +6,13 @@
 
 [libex2/exstream.h](../../../../libex2/exstream.h) · [libex2/exstream.cpp](../../../../libex2/exstream.cpp)
 
+콘솔 앱은 `libec2`를 링크하고 다른 EXTK 헤더보다 `<excore.h>`를 먼저 포함합니다. 아래 `ExMainLoop()` 예제는 `<ex.h>`와 `libex2`를 사용합니다.
+
 [`create`](#create) · [`open`](#open) · [`close`](#close) · [`path`](#path) · [파생 스트림 참고](#파생-스트림-참고)
+
+[ExStream::prepareBuffers](ExStream.md#preparebuffers)로 `create()` 또는 `open()` 전에 사용할 방향을 준비합니다. 기본 용량은 방향마다 64 KiB입니다. 읽기 전용 서버는 `ExStream::Storage<4096, 0>`, 쓰기 전용 클라이언트는 `ExStream::Storage<0, 4096>`로 필요한 방향에만 4 KiB를 제공할 수 있습니다. Windows에서 외부 버퍼를 쓰면 핸들마다 별도의 `ExStream::Async`를 `Buffers::async`에 지정합니다.
+
+같은 이름으로 다시 열 때는 저장한 경로를 재사용합니다. 경로를 처음 만들거나 바꿀 때, Windows에서 긴 경로를 변환할 때는 메모리를 할당할 수 있으므로 초기화 중에 경로를 준비합니다.
 
 ## create
 
@@ -28,7 +34,7 @@ bool create(ExWatch* watch, const char* name, uint32 mode = ReadOnly);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -68,7 +74,7 @@ bool open(ExWatch* watch, const char* name, uint32 mode = WriteOnly);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -100,7 +106,7 @@ void close() noexcept override;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -137,7 +143,7 @@ const std::string& getPath() const noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -172,13 +178,17 @@ private:
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
 `create()`는 OS 핸들을 직접 열어 `begin()`에 전달합니다. Linux에서는 `pending`을 `false`로 전달하므로 스트림이 바로 `Open` 상태가 됩니다. Windows에서는 `Overlapped` 모델과 함께 `true`를 전달하고, 스트림의 공유 이벤트로 `ConnectNamedPipe()`를 시작합니다.
 
-생성자는 [`setIoProc()`](ExIoHandle.md#파생-핸들)으로 `onFifo()`를 설치합니다. 연결을 기다리는 동안 `onFifo()`는 이벤트를 리셋하고, 연결이 끝나지 않았으면 바로 반환합니다. 연결이 끝나면 결과를 저장하고 `ExStream::onIo()`를 호출합니다. 이 버퍼링은 진행 중인 작업이 없으므로 스트림을 쓸 수 있는 상태로 보고 `completeOpen()`을 호출합니다. `completeOpen()`이 반환한 연결 결과가 `Opened`나 `Failed`가 됩니다. Linux에서 `onFifo()`는 `onIo()`만 호출합니다. `close()`는 `ExStream::close()`에 정리 작업을 더하며, 기반 클래스의 소멸자는 재정의된 함수를 호출하지 않으므로 소멸자가 직접 호출합니다.
+생성자는 [`setIoProc()`](ExIoHandle.md#파생-핸들)으로 `onFifo()`를 등록합니다. Windows에서 연결을 기다리는 동안 `onFifo()`는 이벤트를 초기화한 뒤 연결이 끝났는지 확인합니다. 연결이 끝나면 결과를 저장하고 `ExStream::onIo()`를 호출합니다. 이때 진행 중인 쓰기가 없으므로 스트림은 쓰기 가능 상태로 보고 `completeOpen()`으로 연결 결과를 확인합니다. Linux에서는 `onFifo()`가 `onIo()`만 호출합니다. `ExIoFifo` 소멸자는 FIFO에 필요한 정리 작업까지 마치도록 `close()`를 직접 호출합니다.
+
+**Returns**
+
+`completeOpen()`은 연결에 성공하면 `0`을, 실패하면 `errno` 오류 코드를 반환합니다. 스트림은 결과에 따라 `Opened` 또는 `Failed`를 전달합니다. `onFifo()`는 연결을 기다리는 동안 `Ex_Continue`를 반환하고, 그 밖에는 `onIo()`의 결과를 반환합니다.
 
 **Classification**
 
@@ -191,6 +201,8 @@ private:
 ## Examples
 
 한 프로세스에서 FIFO를 만들고 클라이언트로 연 뒤, 클라이언트가 쓴 내용을 읽습니다. 같은 코드가 Windows에서는 명명된 파이프로 동작합니다.
+
+이 예제에서는 양 끝에 별도 저장소를 제공합니다. `link()`와 `readAll()` 및 문자열 누적에는 동적 할당이 발생할 수 있습니다.
 
 ```cpp
 #include <ex.h>
@@ -226,9 +238,19 @@ int main() {
     int result = 1;
     {
         // 여기서는 두 끝이 한 프로세스에 있지만, 보통은 프로세스가 둘입니다.
+        ExStream::Storage<4096, 0> rx;
+        ExStream::Storage<0, 4096> tx;
+        auto input = rx.buffers();
+        auto output = tx.buffers();
+#ifdef WIN32
+        ExStream::Async serverIo, clientIo;
+        input.async = &serverIo;
+        output.async = &clientIo;
+#endif
         ExIoFifo server, client;
         Logger logger;
-        if (server.create(&loop, "extk-fifo-example") &&
+        if (server.prepareBuffers(input) && client.prepareBuffers(output) &&
+            server.create(&loop, "extk-fifo-example") &&
             client.open(&loop, "extk-fifo-example")) {
             std::printf("path: %s\n", server.getPath().c_str());
             server.link(&logger, &Logger::onEvent);

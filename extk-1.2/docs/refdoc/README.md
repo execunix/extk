@@ -1,19 +1,25 @@
-# libex2 · libextk Reference
+# libec2 · libex2 · libextk Reference
+
+콘솔 앱은 [libec2](../../libex2/CORE.md)로 통신과 이벤트를 처리합니다.
+사용자 경험(UX)을 구현하는 앱은 [libex2](../../libex2/ex.h)로 같은 API를 사용하면서
+입력을 위젯에 전달하고 화면을 갱신합니다.
+버튼, 리스트뷰와 대화상자가 필요하면 [libextk](../../libextk/README.md)를 함께 사용합니다.
 
 | 구분 | 한국어 | English | 찾아볼 내용 |
 | --- | --- | --- | --- |
 | API | [API 색인](ko/api/README.md) | [API index](en/api/README.md) | 공개 헤더, 호출 순서, 클래스와 멤버, 인자와 반환값, C++17 예제 |
-| libex2 시작하기 | [초기화부터 메인 루프까지](ko/api/README.md#libex2-시작하기) | [Getting started](en/api/README.md#getting-started-with-libex2) | [EXTK.API](../extk.api/README.md)에 게시했던 함수별 레퍼런스를 통합한 한영 문서 |
-| 입력과 콜백 | [콜백 타입](ko/api/ExCallback.md#excallbacktype) · [입력 순서](ko/api/ExCallback.md#ex_cbactivate) | [Callback types](en/api/ExCallback.md#excallbacktype) · [Input sequence](en/api/ExCallback.md#ex_cbactivate) | 이벤트 종류, 콜백 인자와 반환 코드 |
+| 콘솔 · libec2 | [초기화](ko/api/ExThread.md#exinitprocess) · [appcore](ko/app/appcore.md) | [Initialization](en/api/ExThread.md#exinitprocess) · [appcore](en/app/appcore.md) | [excore.h](../../libex2/excore.h)로 사용하는 공통 API와 통신 시험 |
+| UX · libex2 | [초기화부터 메인 루프까지](ko/api/README.md#libex2-시작하기) · [appdemo](ko/app/appdemo.md) | [Getting started](en/api/README.md#getting-started-with-libex2) · [appdemo](en/app/appdemo.md) | 윈도우 생성, 위젯 입력, 포커스와 화면 갱신 |
+| 입력과 콜백 | [ExPolyFunc](ko/api/ExCallback.md#expolyfunc) · [ExCallbackPool](ko/api/ExCallback.md#excallbackpool) · [콜백 타입](ko/api/ExCallback.md#excallbacktype) · [입력 순서](ko/api/ExCallback.md#ex_cbactivate) | [ExPolyFunc](en/api/ExCallback.md#expolyfunc) · [ExCallbackPool](en/api/ExCallback.md#excallbackpool) · [Callback types](en/api/ExCallback.md#excallbacktype) · [Input sequence](en/api/ExCallback.md#ex_cbactivate) | 이벤트 종류, 콜백 인자와 반환 코드 |
 | 스레드와 동기화 | [워치](ko/api/ExWatch.md) · [스레드](ko/api/ExThread.md) · [뮤텍스](ko/api/ExMutex.md) | [Watch](en/api/ExWatch.md) · [Threads](en/api/ExThread.md) · [Mutexes](en/api/ExMutex.md) | 입출력 감시, 작업 스레드와 잠금 |
 | 좌표와 이미지 | [사각형](ko/api/ExBox.md) · [영역](ko/api/ExRegion.md) · [캔버스](ko/api/ExCanvas.md) · [이미지](ko/api/ExImage.md) | [Rectangles](en/api/ExBox.md) · [Regions](en/api/ExRegion.md) · [Canvas](en/api/ExCanvas.md) · [Images](en/api/ExImage.md) | 영역 연산, 그리기 버퍼와 픽셀 복사 |
-| 클래스 계층도 | [코어](ko/api/ClassHierarchy.md#libex2) · [툴킷](ko/api/ClassHierarchy.md#libextk) | [Core](en/api/ClassHierarchy.md#libex2) · [Toolkit](en/api/ClassHierarchy.md#libextk) | 기반 클래스와 파생 클래스, 위젯 트리와 타입 정보 비교 |
-| libex2 | [UTF-8](ko/api/ExIconv.md) · [윈도우 제목](ko/api/ExWindow.md#settitle) · [전체 화면](ko/api/ExWindow.md#showfullscreen) · [연결](ko/api/ExLink.md) · [수명](ko/api/ExLife.md) · [스트림](ko/api/ExStream.md) · [소켓](ko/api/ExSocket.md) · [포커스](ko/api/ExFocusScope.md) · [화면 변환](ko/api/ExScreenTransform.md) | [UTF-8](en/api/ExIconv.md) · [Window titles](en/api/ExWindow.md#settitle) · [Full screen](en/api/ExWindow.md#showfullscreen) · [Links](en/api/ExLink.md) · [Lifetimes](en/api/ExLife.md) · [Streams](en/api/ExStream.md) · [Sockets](en/api/ExSocket.md) · [Focus](en/api/ExFocusScope.md) · [Screen transforms](en/api/ExScreenTransform.md) | [ex.h](../../libex2/ex.h)로 사용하는 코어 API |
+| 클래스 계층도 | [libex2](ko/api/ClassHierarchy.md#libex2) · [툴킷](ko/api/ClassHierarchy.md#libextk) | [libex2](en/api/ClassHierarchy.md#libex2) · [Toolkit](en/api/ClassHierarchy.md#libextk) | 기반 클래스와 파생 클래스, 위젯 트리와 타입 정보 비교 |
+| libex2 | [UTF-8](ko/api/ExIconv.md) · [경로](ko/api/ExPath.md) · [윈도우 제목](ko/api/ExWindow.md#settitle) · [전체 화면](ko/api/ExWindow.md#showfullscreen) · [연결](ko/api/ExLink.md) · [수명](ko/api/ExLife.md) · [스트림](ko/api/ExStream.md) · [소켓](ko/api/ExSocket.md) · [포커스](ko/api/ExFocusScope.md) · [화면 변환](ko/api/ExScreenTransform.md) | [UTF-8](en/api/ExIconv.md) · [Paths](en/api/ExPath.md) · [Window titles](en/api/ExWindow.md#settitle) · [Full screen](en/api/ExWindow.md#showfullscreen) · [Links](en/api/ExLink.md) · [Lifetimes](en/api/ExLife.md) · [Streams](en/api/ExStream.md) · [Sockets](en/api/ExSocket.md) · [Focus](en/api/ExFocusScope.md) · [Screen transforms](en/api/ExScreenTransform.md) | [ex.h](../../libex2/ex.h)로 사용하는 공통 API와 UX 전용 API |
 | libextk | [버튼](ko/api/EtButton.md) · [버튼 그룹](ko/api/EtButtonGroup.md) · [대화상자](ko/api/EtDialog.md) | [Buttons](en/api/EtButton.md) · [Button groups](en/api/EtButtonGroup.md) · [Dialogs](en/api/EtDialog.md) | [et.h](../../libextk/et.h)로 사용하는 툴킷 API |
 | 한글과 UTF-8 | [입력 이벤트](ko/api/EtTextInput.md) · [내장 자판](ko/api/EtHangulInput.md) · [위젯](ko/api/EtTextField.md) · [글자 배치](ko/api/EtTextLayout.md) · [윈도우 호스트](ko/api/EtHost.md) | [Input events](en/api/EtTextInput.md) · [Keyboard](en/api/EtHangulInput.md) · [Field](en/api/EtTextField.md) · [Layout](en/api/EtTextLayout.md) · [Host](en/api/EtHost.md) | 조합, 확정, 취소, 글자 경계와 그리기 |
 | Cairo | [ExCairo](ko/api/ExCairo.md) · [픽셀 편집](ko/api/ExCairo.md#examples) | [ExCairo](en/api/ExCairo.md) · [Edit pixels](en/api/ExCairo.md#examples) | 변경 영역 그리기, 픽셀 접근, PNG 입출력, 글리프 변환 |
 | Example | [버튼 배치와 PNG 저장](ko/api/README.md#examples) | [Render buttons to PNG](en/api/README.md#examples) | [buttons.cpp](examples/buttons.cpp) 빌드와 실행, 윈도우 크기별 결과 비교 |
-| C++17 | [독립 예제 실행](ko/api/README.md#독립-예제-실행) | [Run standalone examples](en/api/README.md#run-standalone-examples) | 초기화, 입력, 스레드, 타이머, 메시지와 그리기 예제 17개를 문서에서 추출해 실행 |
+| C++17 | [독립 예제 실행](ko/api/README.md#독립-예제-실행) | [Run standalone examples](en/api/README.md#run-standalone-examples) | 입력, 스레드, 메시지, 스트림, 소켓, 그리기 등 28개 예제 중 하나를 골라 문서에서 추출하고 실행하는 방법 |
 | App | [앱 설명서](ko/app/README.md) | [App reference](en/app/README.md) | 실행 형식, 옵션과 조작법, 환경 설정, 파일, 종료 상태, 빌드와 실행 예제 |
 
 ## 빌드와 입력 확인
@@ -28,9 +34,10 @@
 
 ## App
 
-앱별로 6편씩 구성한 코드 해설에서 입력이 화면을 바꾸는 과정을 따라가세요. 각 편에서 상태를 보관하는 자료구조와 처리 알고리즘, 관련 함수의 소스 코드를 확인할 수 있습니다.
+앱별 코드 해설에서 통신 요청이나 화면 입력을 처리하는 과정을 따라가면 됩니다. 각 편에서 상태를 보관하는 자료구조와 처리 알고리즘, 관련 함수의 소스 코드를 확인할 수 있습니다.
 
-- [appdemo](ko/app/appdemo.md)에서 기본 위젯 트리, 이벤트, 메뉴와 팝업을 살펴보세요. [상세 목차](ko/app/appdemo.md#구현-따라가기) · [English](en/app/appdemo.md#implementation-walkthrough)
+- [appcore](ko/app/appcore.md)는 GUI 없이 코어와 통신을 시험합니다. [TCP 왕복 (Korean)](ko/app/appcore-01.md) · [TCP round trip (English)](en/app/appcore-01.md)
+- [appdemo](ko/app/appdemo.md)에서 기본 위젯 트리, 이벤트, 메뉴와 팝업을 살펴보면 됩니다. [EXGL 팩과 빌드 설정](ko/app/appdemo.md#exgl) · [EXGL packs and build options](en/app/appdemo.md#exgl) · [상세 목차](ko/app/appdemo.md#구현-따라가기) · [English](en/app/appdemo.md#implementation-walkthrough)
 - [appdemo2](ko/app/appdemo2.md)에서는 X11·fb0·Windows에서 리스트뷰를 조작하고 로봇 애니메이션을 확인하거나 입력을 녹화·재생할 수 있습니다. [상세 목차](ko/app/appdemo2.md#구현-따라가기) · [English](en/app/appdemo2.md#implementation-walkthrough)
 - [apptetris](ko/app/apptetris.md)는 X11과 [Windows](ko/app/apptetris.md#windows에서-빌드하고-실행하기)에서 키보드와 버튼으로 조작하거나 고정 시드로 초기 화면을 저장할 수 있습니다. [상세 목차](ko/app/apptetris.md#구현-따라가기) · [English](en/app/apptetris.md#implementation-walkthrough)
 - [extkbldr](ko/app/extkbldr.md)에서 XML 화면을 검증하고 PNG와 C++ 코드를 생성할 수 있습니다. [상세 목차](ko/app/extkbldr.md#구현-따라가기) · [English](en/app/extkbldr.md#implementation-walkthrough)

@@ -1,0 +1,184 @@
+/*
+ * Copyright (C) 2007 C.H Park <execunix@gmail.com>
+ * SPDX-License-Identifier:     GPL-2.0+
+ */
+
+#include "appcore.h"
+#include <csignal>
+#include <cinttypes>
+#include <cstdio>
+#include <iomanip>
+#include <sstream>
+
+namespace core {
+namespace {
+
+static_assert(std::atomic<bool>::is_always_lock_free);
+std::atomic<bool> stop{false};
+
+bool isNetwork(const std::string& name) {
+    return name == "tcp" || name == "udp" || name == "local";
+}
+
+bool isDevice(const std::string& name) {
+    return name == "fifo" || name == "serial";
+}
+
+std::string summary(const Run& run, uint64 elapsed) {
+    const auto& s = run.stats;
+    const char* result = "RUNNING";
+    switch (run.result) {
+        case Result::Passed: result = "PASS"; break;
+        case Result::Failed: result = "FAIL"; break;
+        case Result::Skipped: result = "SKIP"; break;
+        case Result::Stopped: result = "STOP"; break;
+        default: break;
+    }
+    std::ostringstream out;
+    out << result << " " << run.opt.test << " tx=" << s.tx << " rx=" << s.rx
+        << " tx_bytes=" << s.txBytes << " rx_bytes=" << s.rxBytes
+        << " elapsed_us=" << elapsed << std::fixed << std::setprecision(2);
+    if (elapsed) {
+        out << " rx_per_s=" << s.rx * 1e6 / elapsed
+            << " rx_MiB_s=" << s.rxBytes * (1e6 / 1048576.) / elapsed;
+    }
+    if (s.samples) {
+        out << " samples=" << s.samples << " min_us=" << s.low
+            << " avg_us=" << s.total / s.samples << " max_us=" << s.high
+            << " p99_upper_us=" << s.p99();
+    }
+    out << " timeout=" << s.timeouts << " errors=" << s.errors
+        << " duplicates=" << s.duplicates << " gaps=" << s.gaps
+        << " reconnects=" << s.reconnects << " peak_pending=" << s.peakPending
+        << " overflows=" << s.overflows << " post_failures=" << s.postFailures;
+    if (s.measured) out << " alloc=" << s.allocations << " free=" << s.frees;
+    else out << " alloc=unmeasured";
+    if (run.error) out << " errno=" << run.error;
+    if (!run.detail.empty()) out << " (" << run.detail << ")";
+    return out.str();
+}
+
+// The worker owns both ends for a local I/O test. The coordinator does not
+// read its statistics or destroy the borrowed context until the worker joins.
+struct IoWorker {
+    Run& run;
+    ExWatch& main;
+    uint32 process(uint32) {
+        if (isNetwork(run.opt.test)) runNetwork(run);
+        else runDevice(run);
+        (void)main.setHalt();
+        return Ex_Continue;
+    }
+};
+
+} // namespace
+
+void handleInterrupt(int) {
+    stop.store(true, std::memory_order_relaxed);
+}
+
+bool interrupted() noexcept {
+    return stop.load(std::memory_order_relaxed);
+}
+
+void Run::pass() {
+    if (cancelled()) return;
+    result = Result::Passed;
+    (void)watch.setHalt();
+}
+
+void Run::fail(const char* why, int code) {
+    if (result == Result::Failed || result == Result::Stopped) return;
+    result = Result::Failed;
+    error = code;
+    detail = why;
+    ++stats.errors;
+    (void)watch.setHalt();
+}
+
+void Run::skip(const char* why) {
+    result = Result::Skipped;
+    detail = why;
+    (void)watch.setHalt();
+}
+
+bool Run::cancelled() {
+    if (!done() && interrupted()) {
+        result = Result::Stopped;
+        (void)watch.setHalt();
+    }
+    if (!done() && opt.deadline && (measurementTick() - started) / 1000 >= opt.deadline) {
+        ++stats.timeouts;
+        fail("test deadline expired");
+    }
+    return done();
+}
+
+bool Run::checkControl() {
+    if (cancelled()) return true;
+    checkConsole(*this);
+    return cancelled();
+}
+
+uint32 Run::poll(ExTimer*, ExCbInfo*) {
+    return checkControl() ? Ex_Break : Ex_Continue;
+}
+
+void Run::process() {
+    if (cancelled()) return;
+    ExTimer control;
+    control.init(&watch, this, &Run::poll);
+    control.start(1, 20);
+    const bool measure = isNetwork(opt.test) || isDevice(opt.test);
+    if (measure) startAllocations();
+    (void)watch.process();
+    if (measure) stopAllocations(stats);
+    control.fini();
+}
+
+void reportLive(const Run& run) {
+    // Do not allocate formatting buffers inside a measured interval.
+    std::printf("RUNNING %s tx=%" PRIu64 " rx=%" PRIu64 " errors=%" PRIu64 " elapsed_us=%" PRIu64 "\n",
+                run.opt.test.c_str(), uint64_t(run.stats.tx), uint64_t(run.stats.rx),
+                uint64_t(run.stats.errors), uint64_t(measurementTick() - run.started));
+    std::fflush(stdout);
+}
+
+int execute(ExWatch& main, const Options& options, std::string& last) {
+    stop.store(false, std::memory_order_relaxed);
+    if (!main.init(32, 0) || !main.enter()) {
+        (void)main.fini();
+        std::fputs("Cannot initialize Main Watch\n", stderr);
+        return 1;
+    }
+    const bool network = isNetwork(options.test);
+    const bool device = isDevice(options.test);
+    const bool threaded = (network || device) && options.workers;
+    Stats stats;
+    ExWatch worker(network ? "Net" : "Dev");
+    Run run(threaded ? worker : main, options, stats);
+    if (threaded) {
+        IoWorker task{run, main};
+        worker.hookProcess = ExHookProc(&task, &IoWorker::process);
+        if (!worker.init(32, 4U * 1024U * 1024U)) run.fail("worker startup");
+        else {
+            (void)main.process();
+            if (!worker.fini()) run.fail("worker shutdown");
+        }
+    } else if (network) runNetwork(run);
+    else if (device) runDevice(run);
+    else if (options.test == "stream" || options.test == "memory") runStream(run);
+    else runWatch(run);
+    if (!run.done()) run.fail("test ended without a verdict");
+    const uint64 elapsed = measurementTick() - run.started;
+    const bool left = main.leave();
+    if (!main.fini() || !left) run.fail("Main Watch shutdown");
+    last = summary(run, elapsed);
+    std::puts(last.c_str());
+    std::fflush(stdout);
+    if (run.result == Result::Stopped) return 130;
+    if (run.result == Result::Skipped) return 77;
+    return run.result == Result::Passed ? 0 : 1;
+}
+
+} // namespace core

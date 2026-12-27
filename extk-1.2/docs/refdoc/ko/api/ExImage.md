@@ -4,9 +4,11 @@
 
 이미지 파일을 읽거나 직접 픽셀을 채우고 복사합니다. `crs`가 있으면 직접 읽고 쓰기 전에 [`cr_surface_flush()`](ExCairo.md#cr_surface_flush)를 호출하고, 쓴 뒤에는 `cr_surface_mark_dirty()`로 변경을 알려주세요.
 
-[libex2/eximage.h](../../../../libex2/eximage.h) · [libex2/eximage.cpp](../../../../libex2/eximage.cpp) · [libex2/exim-draw.cpp](../../../../libex2/exim-draw.cpp) · [libex2/exim-io-jpg.cpp](../../../../libex2/exim-io-jpg.cpp)
+기본 EXGL 구성은 BMP 읽기를 지원합니다. PNG 입출력은 `CONF_IMAGE_PNG=y`, JPEG 읽기는 `CONF_IMAGE_JPEG=y`로 켭니다. 비활성화한 형식의 읽기와 쓰기는 `false`를 반환합니다. GIF와 TIFF는 형식 상수만으로 디코딩할 수 없습니다. [appdemo 빌드 옵션](../app/appdemo.md#exgl)에서 팩과 디코더 설정을 확인하면 됩니다.
 
-[`create`](#create) · [`init`](#init) · [`clear`](#clear) · [`load`](#load) · [`fillBox`](#fillbox) · [`fillBoxRgb`](#fillboxrgb) · [`fillBoxAlpha`](#fillboxalpha) · [`drawBox`](#drawbox) · [`blit`](#blit) · [`blitRgb`](#blitrgb) · [`blitAlpha`](#blitalpha) · [`blitAlphaOver`](#blitalphaover)
+[libex2/eximage.h](../../../../libex2/eximage.h) · [libex2/eximage.cpp](../../../../libex2/eximage.cpp) · [libex2/exglbitmap.cpp](../../../../libex2/exglbitmap.cpp) · [libex2/exim-io-jpg.cpp](../../../../libex2/exim-io-jpg.cpp)
+
+[`create`](#create) · [`init`](#init) · [`clear`](#clear) · [`load`](#load) · [`loadFd`](#loadfd) · [`savePng`](#savepng) · [`savePngFd`](#savepngfd) · [`getPixel`](#getpixel) · [`setPixel`](#setpixel) · [`fill`](#fill) · [`makeTrans`](#maketrans) · [`makeGhost`](#makeghost) · [`applyOpacity`](#applyopacity) · [`grayscale`](#grayscale) · [`invert`](#invert) · [`flip`](#flip) · [`scaleFrom`](#scalefrom) · [`rotateFrom`](#rotatefrom) · [`exglMarkReadOnly`](#exglmarkreadonly) · [`fillBox`](#fillbox) · [`fillBoxRgb`](#fillboxrgb) · [`fillBoxAlpha`](#fillboxalpha) · [`drawBox`](#drawbox) · [`blit`](#blit) · [`blitRgb`](#blitrgb) · [`blitAlpha`](#blitalpha) · [`blitAlphaOver`](#blitalphaover)
 
 ## create
 
@@ -25,7 +27,7 @@ static ExImage* create(int32 width, int32 height, uint32 type);
 
 **Library**
 
-`libex2` · Cairo
+`libex2` · Cairo / EXGL
 
 **Description**
 
@@ -33,7 +35,7 @@ static ExImage* create(int32 width, int32 height, uint32 type);
 
 **Returns**
 
-성공하면 새 객체, `init()`이 실패하면 `nullptr`입니다. 객체 자체의 `new`는 할당 예외를 던질 수 있습니다.
+성공하면 새 객체를 반환합니다. 객체 메모리를 확보하지 못하거나 `init()`이 실패하면 `nullptr`를 반환합니다.
 
 **Classification**
 
@@ -60,15 +62,15 @@ bool init(int32 width, int32 height, uint32 type);
 
 **Library**
 
-`libex2` · Cairo
+`libex2` · Cairo / EXGL
 
 **Description**
 
-빈 객체에 픽셀 버퍼를 할당합니다. `bits + y * bpl`은 y번째 행의 시작 주소입니다. `bpp`는 픽셀당 비트 수, `bpl`은 행당 바이트 수입니다. `crs`는 만들지 않습니다. 기존 버퍼를 덮어쓰면 메모리가 누수되므로 재사용할 때는 먼저 `clear()`를 호출해주세요.
+빈 객체에 픽셀 버퍼를 할당합니다. `bits + y * bpl`은 y번째 행의 시작 주소입니다. `bpp`는 픽셀당 비트 수, `bpl`은 행당 바이트 수입니다. `crs`는 만들지 않습니다. 객체를 복사하거나 이동할 수 없습니다. 재사용할 때는 먼저 `clear()`를 호출해주세요.
 
 **Returns**
 
-할당에 성공하면 `true`입니다. 실패하면 `clear()` 후 `false`입니다. 내부 크기·형식 검사 결과를 무시해 0바이트 할당에도 성공할 수 있으므로 입력을 미리 검사해주세요.
+할당에 성공하면 `true`입니다. 이미 버퍼나 표면이 있거나 크기와 형식이 유효하지 않으면 기존 상태를 유지하고 `false`를 반환합니다. 전체 바이트 수는 `INT32_MAX` 이하여야 합니다. 메모리 할당에 실패하면 객체를 비우고 `false`를 반환합니다.
 
 **Classification**
 
@@ -90,7 +92,7 @@ void clear();
 
 **Library**
 
-`libex2` · Cairo
+`libex2` · Cairo / EXGL
 
 **Description**
 
@@ -125,15 +127,15 @@ bool load(const char* fname, bool query = false);
 
 **Library**
 
-`libex2` · Cairo
+`libex2` · Cairo / EXGL
 
 **Description**
 
-기존 픽셀과 표면을 먼저 해제합니다. 확장자로 디코더를 고르므로 파일 내용과 확장자를 맞춰주세요. PNG, BMP, JPG, JPEG를 지원하며 GIF는 지원하지 않습니다. 일반 JPEG는 가로와 세로에 각각 1/2 배율을 요청하며 조회에도 같은 배율을 씁니다. 프로그레시브 JPEG는 거부합니다. 원본 크기가 필요하면 PNG를 사용해주세요.
+기존 픽셀과 표면을 먼저 해제합니다. 확장자로 디코더를 고르므로 파일 내용과 확장자를 맞춰주세요. 빌드에서 켠 디코더에 따라 `.png`, `.bmp`, `.jpg`, `.jpeg`, `.jpe`를 읽습니다. 확장자의 대소문자는 구분하지 않습니다. GIF는 지원하지 않습니다. 일반 JPEG는 가로와 세로에 각각 1/2 배율을 요청하며 조회에도 같은 배율을 씁니다. 프로그레시브 JPEG는 거부합니다. 원본 크기가 필요하면 PNG를 사용해주세요. 비압축 BMP는 8·16·24·32비트와 위에서 아래로 저장된 행을 지원합니다.
 
-조회 후 `width`와 `height`는 사용할 수 있지만 `bits`와 `crs`는 `nullptr`입니다. 같은 객체에 `load(fname)`을 호출하면 32비트 ARGB 픽셀과 Cairo 표면을 만듭니다. PNG 색 성분에는 알파를 미리 곱합니다.
+조회 후 `width`와 `height`는 사용할 수 있지만 `bits`와 `crs`는 `nullptr`입니다. 같은 객체에 `load(fname)`을 호출하면 32비트 ARGB 픽셀과 렌더러의 표면을 준비합니다. PNG는 감마 변환이나 배경색 합성 없이 투명도를 보존하고 색 성분에 알파를 한 번 곱합니다.
 
-`load(path, true)`는 정보 조회가 끝나면 바로 반환합니다. 이때 PNG 색상에 알파를 곱하거나 Cairo 표면을 만들지 않습니다. 정보 조회에 성공해도 전체 픽셀을 읽을 때 실패할 수 있으므로 실제로 그리기 전에 `load(path)`의 결과를 다시 확인해주세요.
+`load(path, true)`는 정보 조회가 끝나면 바로 반환합니다. 이때 PNG 색상에 알파를 곱하거나 표면을 만들지 않습니다. 정보 조회에 성공해도 전체 픽셀을 읽을 때 실패할 수 있으므로 실제로 그리기 전에 `load(path)`의 결과를 다시 확인해주세요.
 
 **Returns**
 
@@ -146,6 +148,523 @@ Linux와 Windows의 이미지 처리. 한 번에 한 스레드만 같은 이미�
 **See also**
 
 [`clear`](#clear) · [`blitAlphaOver`](#blitalphaover) · [`ExCairo::cr_surface_flush`](ExCairo.md#cr_surface_flush) · [예제](#examples)
+
+## loadFd
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+bool loadFd(ExIoFd file, uint32 imageFormat, bool query = false);
+```
+
+**Arguments**
+
+- `file` — 호출자가 연 파일입니다. Linux에서는 파일 디스크립터를, Windows에서는 동기 읽기용 `HANDLE`을 넘깁니다.
+- `imageFormat` — `Ex_IMM_BMP`, `Ex_IMM_PNG`, `Ex_IMM_JPG` 중 하나입니다.
+- `query` — `true`이면 크기와 형식만 조회합니다.
+
+**Library**
+
+`libex2` · Cairo / EXGL
+
+**Description**
+
+파일 위치를 저장한 뒤 파일 처음부터 읽습니다. 같은 파일을 다시 열거나 닫지 않습니다. 조회와 디코딩에 실패했을 때도 원래 위치로 복원을 시도합니다. 파이프처럼 위치를 바꿀 수 없는 입력은 지원하지 않습니다. 픽셀 형식과 JPEG 배율은 [`load()`](#load)와 같습니다.
+
+**Returns**
+
+읽기 또는 조회와 위치 복원에 성공하면 `true`입니다. 실패하면 이미지를 비우고 `false`를 반환합니다. 위치 복원에 실패한 경우에는 파일 위치를 다시 확인해주세요.
+
+**Classification**
+
+Linux와 Windows의 이미지 처리. 호출하는 동안 이미지와 파일 위치를 독점해야 합니다. 초기화 단계에서 호출해주세요. 디코더와 픽셀 저장소에서 메모리를 할당할 수 있습니다.
+
+**See also**
+
+[`load`](#load) · [`clear`](#clear) · [디코더 시험](../../../../appdemo/tests/image_decode.cpp)
+
+## savePng
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+bool savePng(const char* fname) const;
+```
+
+**Arguments**
+
+- `fname` — UTF-8 출력 파일 경로입니다.
+
+**Library**
+
+`libex2` · Cairo / EXGL
+
+**Description**
+
+파일을 만들거나 기존 내용을 지우고 RGBA PNG를 기록한 뒤 닫습니다. 알파를 곱하기 전의 색을 한 행씩 복원합니다. 알파가 0이면 RGB도 0입니다. 원래 PNG의 메타데이터와 반올림 전 색은 복원하지 않습니다. 기록 도중 실패하면 불완전한 파일이 남을 수 있습니다.
+
+**Returns**
+
+PNG 기록에 성공하면 `true`, 입력이 유효하지 않거나 할당 또는 기록에 실패하면 `false`입니다.
+
+**Classification**
+
+Linux와 Windows의 파일 출력. libpng와 변환 행에 메모리를 할당합니다. 실시간 처리 구간 밖에서 사용합니다.
+
+**See also**
+
+[`loadFd`](#loadfd) · [`savePngFd`](#savepngfd) · [예제](#examples)
+
+## savePngFd
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+bool savePngFd(ExIoFd file) const;
+```
+
+**Arguments**
+
+- `file` — 쓰기 가능한 Linux 파일 디스크립터 또는 Windows의 동기 파일 핸들입니다.
+
+**Library**
+
+`libex2` · Cairo / EXGL
+
+**Description**
+
+`savePng()`와 같은 형식으로 현재 위치부터 씁니다. 파일을 닫거나 위치를 복원하거나 남은 내용을 자르지 않습니다. 호출자가 출력 위치와 파일 길이를 관리합니다.
+
+**Returns**
+
+PNG 기록에 성공하면 `true`, 입력이 유효하지 않거나 할당 또는 기록에 실패하면 `false`입니다.
+
+**Classification**
+
+Linux와 Windows의 파일 출력. libpng와 변환 행에 메모리를 할당합니다. 실시간 처리 구간 밖에서 사용합니다.
+
+**See also**
+
+[`loadFd`](#loadfd) · [`savePng`](#savepng) · [예제](#examples)
+
+## getPixel
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+bool getPixel(int32 x, int32 y, uint32& argb) const noexcept;
+```
+
+**Arguments**
+
+- `x`, `y` — 왼쪽 위를 (0, 0)으로 하는 픽셀 좌표입니다.
+- `argb` — 픽셀을 받을 변수입니다.
+
+**Library**
+
+`libex2` · Cairo / EXGL
+
+**Description**
+
+저장된 32비트 값을 그대로 읽습니다. 좌표가 범위를 벗어나면 출력 변수를 바꾸지 않습니다.
+
+**Returns**
+
+좌표가 이미지 안에 있고 ARGB32 버퍼가 유효하면 `true`를 반환합니다. 그 밖에는 `false`를 반환합니다.
+
+**Classification**
+
+Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 공유할 때는 호출자가 접근을 동기화합니다.
+
+**See also**
+
+[`init`](#init) · [`blit`](#blit) · [예제](#examples)
+
+## setPixel
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+bool setPixel(int32 x, int32 y, uint32 argb) noexcept;
+```
+
+**Arguments**
+
+- `x`, `y` — 왼쪽 위를 (0, 0)으로 하는 픽셀 좌표입니다.
+- `argb` — 사전 곱한 32비트 ARGB 값입니다.
+
+**Library**
+
+`libex2` · Cairo / EXGL
+
+**Description**
+
+픽셀 하나의 네 성분을 교체합니다. 좌표가 범위를 벗어나면 쓰지 않습니다.
+
+**Returns**
+
+좌표가 이미지 안에 있고 ARGB32 버퍼가 유효하면 `true`를 반환합니다. 그 밖에는 `false`를 반환합니다.
+
+**Classification**
+
+Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 공유할 때는 호출자가 접근을 동기화합니다.
+
+**See also**
+
+[`init`](#init) · [`blit`](#blit) · [예제](#examples)
+
+## fill
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+bool fill(uint32 argb) noexcept;
+```
+
+**Arguments**
+
+- `argb` — 사전 곱한 32비트 ARGB 값입니다.
+
+**Library**
+
+`libex2` · Cairo / EXGL
+
+**Description**
+
+보이는 모든 픽셀의 알파와 RGB를 교체합니다. `fill(0)`은 버퍼를 유지하고 픽셀을 투명하게 만듭니다. `fillBox()`는 기존 알파에 비트 OR을 적용합니다.
+
+**Returns**
+
+유효한 ARGB32 버퍼가 있으면 `true`, 없으면 `false`를 반환합니다.
+
+**Classification**
+
+Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 공유할 때는 호출자가 접근을 동기화합니다.
+
+**See also**
+
+[`init`](#init) · [`blit`](#blit) · [예제](#examples)
+
+## makeTrans
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+bool makeTrans(uint32 transColor) noexcept;
+```
+
+**Arguments**
+
+- `transColor` — 알파를 곱하기 전의 RGB 색상 키입니다. 상위 8비트는 무시합니다.
+
+**Library**
+
+`libex2` · Cairo / EXGL
+
+**Description**
+
+픽셀의 알파로 키를 사전 곱한 값이 저장된 픽셀과 일치하면 픽셀을 0으로 만듭니다. 알파가 작으면 서로 다른 색도 같은 값으로 반올림될 수 있습니다.
+
+**Returns**
+
+유효한 ARGB32 버퍼가 있으면 `true`, 없으면 `false`를 반환합니다.
+
+**Classification**
+
+Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 공유할 때는 호출자가 접근을 동기화합니다.
+
+**See also**
+
+[`init`](#init) · [`blit`](#blit) · [예제](#examples)
+
+## makeGhost
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+bool makeGhost() noexcept;
+```
+
+**Arguments**
+
+없습니다.
+
+**Library**
+
+`libex2` · Cairo / EXGL
+
+**Description**
+
+`applyOpacity(128)`과 같습니다. 호출할 때마다 현재 픽셀의 불투명도가 줄어듭니다.
+
+**Returns**
+
+유효한 ARGB32 버퍼가 있으면 `true`, 없으면 `false`를 반환합니다.
+
+**Classification**
+
+Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 공유할 때는 호출자가 접근을 동기화합니다.
+
+**See also**
+
+[`init`](#init) · [`blit`](#blit) · [예제](#examples)
+
+## applyOpacity
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+bool applyOpacity(uint8 opacity) noexcept;
+```
+
+**Arguments**
+
+- `opacity` — 전체 불투명도입니다. 0은 투명, 255는 원래 값입니다.
+
+**Library**
+
+`libex2` · Cairo / EXGL
+
+**Description**
+
+알파와 사전 곱한 RGB 각각에 `opacity / 255`를 곱하고 가장 가까운 정수로 반올림합니다. 원본을 보존하면서 합성하려면 그리기 시점에 `cr_paint_with_alpha()`를 사용합니다.
+
+**Returns**
+
+유효한 ARGB32 버퍼가 있으면 `true`, 없으면 `false`를 반환합니다.
+
+**Classification**
+
+Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 공유할 때는 호출자가 접근을 동기화합니다.
+
+**See also**
+
+[`init`](#init) · [`blit`](#blit) · [예제](#examples)
+
+## grayscale
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+bool grayscale() noexcept;
+```
+
+**Arguments**
+
+없습니다.
+
+**Library**
+
+`libex2` · Cairo / EXGL
+
+**Description**
+
+알파를 유지하고 RGB를 `ExGrayValue()`의 정수 가중치 `(77R + 151G + 28B) >> 8`로 바꿉니다.
+
+**Returns**
+
+유효한 ARGB32 버퍼가 있으면 `true`, 없으면 `false`를 반환합니다.
+
+**Classification**
+
+Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 공유할 때는 호출자가 접근을 동기화합니다.
+
+**See also**
+
+[`init`](#init) · [`blit`](#blit) · [예제](#examples)
+
+## invert
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+bool invert() noexcept;
+```
+
+**Arguments**
+
+없습니다.
+
+**Library**
+
+`libex2` · Cairo / EXGL
+
+**Description**
+
+알파 A를 유지하고 사전 곱한 각 색 성분 C를 `max(A - C, 0)`으로 바꿉니다.
+
+**Returns**
+
+유효한 ARGB32 버퍼가 있으면 `true`, 없으면 `false`를 반환합니다.
+
+**Classification**
+
+Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 공유할 때는 호출자가 접근을 동기화합니다.
+
+**See also**
+
+[`init`](#init) · [`blit`](#blit) · [예제](#examples)
+
+## flip
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+bool flip(bool horizontal, bool vertical) noexcept;
+```
+
+**Arguments**
+
+- `horizontal` — 좌우를 바꿉니다.
+- `vertical` — 상하를 바꿉니다.
+
+**Library**
+
+`libex2` · Cairo / EXGL
+
+**Description**
+
+같은 버퍼 안에서 픽셀을 맞바꿉니다. 두 인자가 모두 `true`이면 이미지를 180도 회전하고, 모두 `false`이면 픽셀을 그대로 둡니다.
+
+**Returns**
+
+유효한 ARGB32 버퍼가 있으면 `true`, 없으면 `false`를 반환합니다.
+
+**Classification**
+
+Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 공유할 때는 호출자가 접근을 동기화합니다.
+
+**See also**
+
+[`init`](#init) · [`blit`](#blit) · [예제](#examples)
+
+## scaleFrom
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+bool scaleFrom(const ExImage& src, const ExBox* area = nullptr) noexcept;
+```
+
+**Arguments**
+
+- `src` — 대상과 버퍼가 겹치지 않는 32비트 원본입니다.
+- `area` — 원본 안의 양의 크기 영역입니다. 오른쪽과 아래 끝은 제외합니다. `nullptr`이면 전체입니다.
+
+**Library**
+
+`libex2` · Cairo / EXGL
+
+**Description**
+
+원본에서 선택한 영역이 대상 이미지 전체를 채우도록 크기를 조절합니다. 대상 픽셀의 중심에 가장 가까운 원본 픽셀을 복사합니다. 선택 영역과 대상 크기가 같으면 선택 영역만 그대로 복사합니다.
+
+**Returns**
+
+복사에 성공하면 `true`를 반환합니다. ARGB32 버퍼가 유효하지 않거나 원본과 대상 버퍼의 시작 주소가 같으면 `false`입니다. 원본 영역이 비었거나 이미지 범위를 벗어나도 `false`를 반환합니다.
+
+**Classification**
+
+Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 공유할 때는 호출자가 접근을 동기화합니다.
+
+**See also**
+
+[`init`](#init) · [`blit`](#blit) · [예제](#examples)
+
+## rotateFrom
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+bool rotateFrom(const ExImage& src, int32 degrees) noexcept;
+```
+
+**Arguments**
+
+- `src` — 대상과 버퍼가 겹치지 않는 32비트 원본입니다.
+- `degrees` — 시계 방향의 각도입니다. 90의 정수배를 받습니다.
+
+**Library**
+
+`libex2` · Cairo / EXGL
+
+**Description**
+
+원본을 회전해 미리 준비한 대상 이미지에 복사합니다. 90도나 270도 회전할 때는 원본의 너비와 높이를 맞바꿔 대상 크기를 지정해주세요. 음수 각도는 반시계 방향입니다.
+
+**Returns**
+
+회전에 성공하면 `true`를 반환합니다. ARGB32 버퍼가 유효하지 않거나 원본과 대상 버퍼의 시작 주소가 같으면 `false`입니다. 각도가 90도의 정수배가 아니거나 대상 크기가 회전 결과와 달라도 `false`를 반환합니다.
+
+**Classification**
+
+Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 공유할 때는 호출자가 접근을 동기화합니다.
+
+**See also**
+
+[`init`](#init) · [`blit`](#blit) · [예제](#examples)
+
+## exglMarkReadOnly
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+void exglMarkReadOnly(ExImage& src) noexcept;
+```
+
+**Arguments**
+
+- `src` — 초기화를 마친 32비트 원본 이미지입니다.
+
+**Library**
+
+`libex2` · Cairo / EXGL
+
+**Description**
+
+초기화할 때 한 번 호출합니다. 원본의 알파를 검사해 완전 투명, 불투명, 이진 알파를 구분합니다. 이 정보로 합성 중 불필요한 연산을 줄입니다. 픽셀을 복사하거나 메모리를 할당하지 않습니다. 소유자는 `clear()` 또는 다음 `load()`까지 픽셀을 유지합니다. `bits`나 외부 표면에서 픽셀을 수정하는 이미지에는 이 함수를 호출하지 않습니다.
+
+**Returns**
+
+반환값이 없습니다.
+
+**Classification**
+
+Linux와 Windows의 이미지 처리. 한 번에 한 스레드만 같은 이미지에 접근해주세요.
+
+**See also**
+
+[`load`](#load) · [`blitAlphaOver`](#blitalphaover) · [예제](#examples)
 
 ## fillBox
 
@@ -164,7 +683,7 @@ void fillBox(const ExBox* box, uint32 color);
 
 **Library**
 
-`libex2` · Cairo
+`libex2` · Cairo / EXGL
 
 **Description**
 
@@ -201,11 +720,11 @@ void fillBoxRgb(const ExBox* box, uint32 rgb);
 
 **Library**
 
-`libex2` · Cairo
+`libex2` · Cairo / EXGL
 
 **Description**
 
-알파를 유지하고 RGB만 교체합니다. 상위 바이트까지 넘기면 알파와 OR 연산이 되므로 제거해주세요. 반투명 표면에는 알파를 미리 곱한 색을 넣어주세요.
+알파를 유지하고 RGB만 교체합니다. 입력의 상위 바이트는 무시합니다. 반투명 표면에는 알파를 미리 곱한 색을 넣어주세요.
 
 **Returns**
 
@@ -236,7 +755,7 @@ void fillBoxAlpha(const ExBox* box, uint8 alpha);
 
 **Library**
 
-`libex2` · Cairo
+`libex2` · Cairo / EXGL
 
 **Description**
 
@@ -271,11 +790,11 @@ void drawBox(const ExBox* box, uint32 color);
 
 **Library**
 
-`libex2` · Cairo
+`libex2` · Cairo / EXGL
 
 **Description**
 
-잘린 상자의 경계 안쪽에 1픽셀 테두리를 직접 씁니다. 색을 섞지 않습니다. 완전히 바깥에 있는 상자를 걸러 내도록 먼저 `if (box.intersect(bounds)) image.drawBox(&box, color);`처럼 검사해주세요. 교집합이 비어 있으면 호출하지 말아주세요.
+잘린 상자의 경계 안쪽에 1픽셀 테두리를 직접 씁니다. 색을 섞지 않습니다. 유효한 상자가 이미지 밖에 있으면 그리지 않습니다.
 
 **Returns**
 
@@ -309,7 +828,7 @@ void blit(int32 dx, int32 dy, int32 w, int32 h,
 
 **Library**
 
-`libex2` · Cairo
+`libex2` · Cairo / EXGL
 
 **Description**
 
@@ -347,7 +866,7 @@ void blitRgb(int32 dx, int32 dy, int32 w, int32 h,
 
 **Library**
 
-`libex2` · Cairo
+`libex2` · Cairo / EXGL
 
 **Description**
 
@@ -385,7 +904,7 @@ void blitAlpha(int32 dx, int32 dy, int32 w, int32 h,
 
 **Library**
 
-`libex2` · Cairo
+`libex2` · Cairo / EXGL
 
 **Description**
 
@@ -423,7 +942,7 @@ void blitAlphaOver(int32 dx, int32 dy, int32 w, int32 h,
 
 **Library**
 
-`libex2` · Cairo
+`libex2` · Cairo / EXGL
 
 **Description**
 
@@ -448,22 +967,15 @@ Linux와 Windows의 이미지 처리. 한 번에 한 스레드만 같은 이미�
 ```cpp
 #include <ex.h>
 #include <cstdio>
-#include <cstring>
-
-uint32 pixel(const ExImage& image, int32 x, int32 y) {
-    uint32 result;
-    std::memcpy(&result, image.bits + y * image.bpl + x * 4, sizeof(result));
-    return result;
-}
 
 int main() {
     ExImage icon, dst;
     if (!icon.init(32, 32, Ex_IMAGE_DIRECT_8888) ||
         !dst.init(32, 32, Ex_IMAGE_DIRECT_8888)) return 1;
-    std::memset(icon.bits, 0, icon.getBitsSize());
-    std::memset(dst.bits, 0, dst.getBitsSize());
+    if (!icon.fill(0) || !dst.fill(0)) return 1;
     const ExBox dot(8, 8, 24, 24);
     icon.fillBox(&dot, 0xFFE08020U);
+    exglMarkReadOnly(icon);
     for (int32 y = 0; y < 32; y += 8) {
         for (int32 x = 0; x < 32; x += 8) {
             const ExBox cell(x, y, x + 8, y + 8);
@@ -471,8 +983,8 @@ int main() {
         }
     }
     dst.blitAlphaOver(0, 0, 32, 32, &icon, 0, 0);
-    const uint32 corner = pixel(dst, 0, 0);
-    const uint32 center = pixel(dst, 16, 16);
+    uint32 corner, center;
+    if (!dst.getPixel(0, 0, corner) || !dst.getPixel(16, 16, center)) return 1;
     std::printf("%08X %08X\n", corner, center);
     return corner == 0xFFFFFFFFU && center == 0xFFE08020U ? 0 : 2;
 }
@@ -481,6 +993,26 @@ int main() {
 `FFFFFFFF FFE08020`을 출력하면 투명한 모서리 아래의 흰색과 중앙의 주황색이 모두 유지된 것입니다.
 
 [독립 예제 실행](README.md#독립-예제-실행)에서 `example=ExImage`로 설정해주세요.
+
+원본의 왼쪽 위 32×32 영역을 미리 준비한 대상 크기에 맞춰 비활성 아이콘으로 만듭니다. 원본과 대상의 버퍼는 달라야 합니다.
+
+```cpp
+#include <ex.h>
+
+bool prepareIcon(ExImage& dst, const ExImage& src) {
+    const ExBox crop(0, 0, 32, 32);
+    if (src.crs)
+        cr_surface_flush(src.crs);
+    if (dst.crs)
+        cr_surface_flush(dst.crs);
+    if (!dst.scaleFrom(src, &crop))
+        return false;
+    const bool ok = dst.grayscale() && dst.makeGhost();
+    if (dst.crs)
+        cr_surface_mark_dirty(dst.crs);
+    return ok;
+}
+```
 
 한 줄에 정사각형 아이콘이 나열된 파일에서 하나를 골라 위젯 위치에 그립니다. 먼저 `Icon icon;`을 만들고 `icon.load("strip.png", 1)`로 두 번째 아이콘을 선택해주세요. 성공하면 `widget.drawFunc = icon.callback();`과 `widget.setSize(ExSize(icon.image.height));`로 그리기와 크기를 설정합니다. 등록한 `Icon` 객체와 이미지는 콜백을 사용하는 동안 유지합니다.
 
@@ -494,11 +1026,12 @@ struct Icon {
     static void draw(Icon* icon, ExCanvas* canvas, const ExWgtRes* widget,
                      const ExRegion* damage) {
         if (!icon->image.crs || damage->empty()) return;
-        ExCairo cr(canvas, damage);
         const ExRect rect(widget->calcRect());
         const int32 size = icon->image.height;
-        cr_rectangle(cr, rect.x, rect.y, size, size);
-        cr_clip(cr);
+        ExRegion clip(ExBox(rect.x, rect.y, rect.x + size, rect.y + size));
+        clip.intersect(*damage);
+        if (clip.empty()) return;
+        ExCairo cr(canvas, &clip);
         cr_set_source_surface(cr, icon->image.crs, rect.x - icon->index * size, rect.y);
         cr_paint(cr);
     }

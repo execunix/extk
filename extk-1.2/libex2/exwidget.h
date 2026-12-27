@@ -271,32 +271,7 @@ public: // widget flags operation
         return (flags = ((~masks & flags) | (masks & value)));
     }
 protected: // widget callback internal
-    struct Listener : public ExCallback {
-        uint32 type;
-        uint8 prio;
-        uint8 flag;
-        uint16 mask; // tbd - ???
-        ExLink::Binding binding;
-        Listener(const ExCallback& cb, const uint32 t, const uint8 p) noexcept
-            : ExCallback(cb), type(t), prio(p), flag(0), mask(0) {
-        }
-    };
-    class ListenerList : public std::list<Listener> {
-        uint16 influx, change; // for recurs
-    public:
-        ListenerList() noexcept : std::list<Listener>(), influx(0), change(0) {}
-        ListenerList(const ListenerList&) = delete;
-        ListenerList& operator=(const ListenerList&) = delete;
-    public:
-        // inherit size_type size();
-        bool remove(const uint32 type, const uint8 prio);
-        void unlink(const ExLink::Node* node) noexcept;
-        // inherit void remove(const Listener& cb);
-        // inherit void push_back(const Listener& cb);
-        // inherit void push_front(const Listener& cb);
-        void push(const Listener& cb);
-        uint32 invoke(ExWatch* watch, const uint32 type, const ExObject* object, const ExCbInfo* cbinfo);
-    };
+    using ListenerList = ExCallback::List<4>;
     ListenerList listenerList;
     ExLife widgetLife;
 public: // widget callback operation
@@ -318,30 +293,37 @@ public: // widget callback operation
         if (!receiver || !method || getFlags(Ex_Destroyed)) {
             return {};
         }
-        Listener listener(ExCallback(receiver, method), type, prio);
-        listener.binding = ExLink::bind(life, &listenerList,
+        const auto binding = ExLink::bind(life, &listenerList,
             [](void* context, const ExLink::Node* node) noexcept {
-                static_cast<ListenerList*>(context)->unlink(node);
+                static_cast<ListenerList*>(context)->unbind(node);
             });
-        if (listener.binding) {
-            listenerList.push(listener);
+        if (binding) {
+            listenerList.emplace(receiver, method, type, prio, binding);
         }
-        return ExLink(listener.binding);
+        return ExLink(binding);
+    }
+    [[nodiscard]] ExCallbackHandle tryAddListenerCopy(ExCallbackPoolBase& pool, const ExCallback& src,
+                                              uint32 type, uint8 prio = 5U) noexcept {
+        return listenerList.tryAddCopy(pool, src, type, prio);
+    }
+    bool addListener(ExCallback&&, uint32 type, uint8 prio = 5U) = delete;
+    bool addListener(ExCallback& cb, uint32 type, uint8 prio = 5U) noexcept {
+        return listenerList.add(cb, type, prio);
     }
     void addListener(uint32(*f)(void*, ExWidget*, ExCbInfo*), void* d, const uint32 type, const uint8 prio = 5U) { // lambda
-        listenerList.push(Listener(ExCallback(f, d), type, prio));
+        listenerList.emplace(f, d, type, prio);
     }
     template <typename A, class W/*inherit ExWidget*/, typename C/*inherit ExCbInfo*/>
     void addListener(uint32(*f)(A*, W*, C*), A* d, const uint32 type, const uint8 prio = 5U) {
         static_assert(std::is_base_of<ExWidget, W>::value, "W must be derived from ExWidget");
         static_assert(std::is_base_of<ExCbInfo, C>::value, "C must be derived from ExCbInfo");
-        listenerList.push(Listener(ExCallback(f, d), type, prio));
+        listenerList.emplace(f, d, type, prio);
     }
     template <typename A, class W/*inherit ExWidget*/, typename C/*inherit ExCbInfo*/>
     void addListener(A* d, uint32(A::*f)(W*, C*), const uint32 type, const uint8 prio = 5U) {
         static_assert(std::is_base_of<ExWidget, W>::value, "W must be derived from ExWidget");
         static_assert(std::is_base_of<ExCbInfo, C>::value, "C must be derived from ExCbInfo");
-        listenerList.push(Listener(ExCallback(d, f), type, prio));
+        listenerList.emplace(d, f, type, prio);
     }
     void removeListener(const uint32 type, const uint8 prio = 5U) { // tbd
         listenerList.remove(type, prio);
@@ -358,7 +340,7 @@ protected:
     bool calcExtent();
     void calcOpaque(ExRegion& opaqueAcc);
 public:
-    void dumpImage(const ExCanvas* canvas); // for dumping images to a temporary canvas
+    void dumpImage(ExCanvas* canvas); // for dumping images to a temporary canvas
     //uint32 dumpImage(const ExCanvas* canvas, const ExRegion& updateRgn);
 public:
     static ExWidget* enumBackToFront(ExWidget* begin, ExWidget* end, const ExCallback& cb, ExCbInfo* cbinfo);

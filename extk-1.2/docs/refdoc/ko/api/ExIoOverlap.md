@@ -31,11 +31,11 @@ enum Op : uint8 { Read = 0, Write = 1 };
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-[ExStream](ExStream.md#adopt)은 Windows의 파일, 파이프, 직렬 포트에 이 엔진을 사용합니다. 엔진은 완료 기반 I/O를 스트림이 기대하는 non-blocking `read()`와 `write()` 호출로 바꿉니다. 읽기와 쓰기는 각각 최대 하나만 진행되며, 엔진 안에 있는 `Chunk` 바이트 스테이징 버퍼를 따로 씁니다. 그래서 OS가 이 버퍼를 쥐고 있는 동안에도 호출한 쪽의 버퍼는 옮겨질 수 있습니다. 파일 오프셋은 작업마다 옮긴 만큼 늘어나며, 파이프와 장치는 오프셋을 무시합니다.
+[ExStream](ExStream.md#adopt)은 Windows의 파일, 파이프, 직렬 포트에 이 엔진을 사용합니다. 엔진은 완료 기반 입출력을 비차단 `read()`와 `write()`로 제공합니다. 읽기와 쓰기는 동시에 하나씩 진행할 수 있고, 각각 별도의 `Chunk`바이트 임시 버퍼를 사용합니다. 운영체제가 이 버퍼를 사용하는 동안에도 호출자는 자신의 버퍼를 옮길 수 있습니다. 파일 오프셋은 작업마다 전송한 바이트 수만큼 늘어납니다. 파이프와 장치는 오프셋을 무시합니다.
 
 엔진은 OS 객체를 갖지 않습니다. [Port](#port)가 작업을 시작하고 끝난 결과를 알려주므로, 같은 로직이 [ExIoOverlapWin32](#exiooverlapwin32)를 통한 Win32 overlapped I/O에서도, 어느 플랫폼의 테스트에서든 가짜 포트에서도 동작합니다. 두 작업은 이벤트 하나를 함께 쓰며, 어느 쪽이 끝나든 포트가 이 이벤트를 설정합니다. 소유자의 워치가 이 이벤트를 기다렸다가 [wake()](#wake)를 호출합니다.
 
@@ -77,7 +77,7 @@ public:
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -116,7 +116,7 @@ void collect() noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -156,11 +156,11 @@ void setZeroReadEof(bool on) noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-마지막 읽기로 받은 데이터를 내주고, 모두 가져가면 다음 읽기를 보냅니다. 0바이트로 끝난 읽기는 스트림의 끝입니다. `setZeroReadEof(false)`로 설정하면 Windows 직렬 포트처럼 읽기가 시간 초과로 끝나는 장치를 위해 다음 읽기를 대신 보냅니다. 한 번의 호출에서 이런 읽기가 몇 번 이어지면 엔진은 이벤트를 설정하고 `-EAGAIN`을 반환하여 워치가 다시 호출하게 합니다.
+마지막 읽기에서 받은 데이터를 모두 전달하면 다음 읽기를 요청합니다. 기본적으로 0바이트를 읽으면 스트림이 끝납니다. Windows 직렬 포트처럼 읽기 시간이 초과되면 0바이트를 반환하는 장치에서는 `setZeroReadEof(false)`로 다음 읽기를 계속 요청할 수 있습니다. 한 번의 호출에서 이런 결과가 반복되면 엔진은 이벤트를 설정하고 `-EAGAIN`을 반환합니다. 워치는 이 이벤트를 받고 콜백을 다시 호출합니다.
 
 **Returns**
 
@@ -193,7 +193,7 @@ int64 write(const void* data, size_t size) noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -226,7 +226,7 @@ void reset() noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -263,7 +263,7 @@ Port& getPort() const noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -306,7 +306,7 @@ public:
 
 **Library**
 
-`libex2`, Windows 전용입니다.
+`libec2` / `libex2`, Windows 전용입니다.
 
 **Description**
 

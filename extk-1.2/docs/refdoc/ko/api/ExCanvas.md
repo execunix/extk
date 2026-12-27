@@ -2,7 +2,7 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExCanvas.md)
 
-윈도우나 메모리에서 그림을 그릴 버퍼와 Cairo 컨텍스트를 관리합니다.
+윈도우나 메모리에서 그림을 그릴 버퍼와 Cairo 또는 EXGL 컨텍스트를 관리합니다.
 
 [libex2/excanvas.h](../../../../libex2/excanvas.h) · [libex2/excanvas.cpp](../../../../libex2/excanvas.cpp) · [libex2/exwidget.cpp](../../../../libex2/exwidget.cpp)
 
@@ -26,17 +26,17 @@ bool init(int32 w, int32 h);
 
 **Library**
 
-`libex2` · Cairo
+`libex2` · Cairo / EXGL
 
 **Description**
 
-기존 버퍼를 해제하고 32비트 ARGB 이미지 `gc`, 표면 `gc.crs`, 그리기 컨텍스트 `cr`을 만듭니다. 전체 상자를 `update`에 추가합니다. 픽셀의 초기값은 정해져 있지 않으므로 배경을 모두 칠해주세요. Linux에서는 화면 크기가 0일 수 있어 명시적인 크기나 배치한 위젯을 넘기는 편이 좋습니다.
+기존 버퍼를 해제하고 32비트 ARGB 이미지 `gc`, 표면 `gc.crs`, 그리기 컨텍스트 `cr`을 만듭니다. 전체 상자를 `update`에 추가합니다. 픽셀의 초깃값은 정해져 있지 않으므로 배경 전체를 칠해주세요. Linux에서는 화면 크기가 0일 수 있으므로 크기를 직접 지정하거나 배치가 끝난 위젯을 넘겨주세요.
 
 위젯 소멸자는 `canvas`를 `delete`합니다. `ExWindow`에 연결할 때는 동적으로 할당하고 초기화에 성공한 뒤 소유권을 넘겨주세요.
 
 **Returns**
 
-버퍼와 컨텍스트를 준비하면 `true`, 할당이나 Cairo 설정에 실패하면 `false`입니다. 빈 크기에도 성공할 수 있으므로 호출 전에 크기를 검사해주세요.
+버퍼와 컨텍스트를 준비하면 `true`를 반환합니다. 너비나 높이가 0 이하이거나 버퍼 또는 컨텍스트를 준비하지 못하면 `false`를 반환합니다.
 
 **Classification**
 
@@ -62,15 +62,17 @@ bool resize(int32 w, int32 h);
 
 **Library**
 
-`libex2` · Cairo
+`libex2` · Cairo / EXGL
 
 **Description**
 
-기존 컨텍스트와 픽셀을 먼저 해제하고 새로 만듭니다. 이전 포인터를 다시 쓰지 말아주세요. 새 전체 상자는 기존 `update`와 합쳐지므로 축소한 뒤에는 이전 경계가 남을 수 있습니다. `ExWindow`의 배치를 별도로 갱신하고 배경을 다시 칠해주세요.
+Cairo는 기존 컨텍스트와 픽셀 버퍼를 해제한 뒤 새로 만듭니다. 이전 포인터는 더 이상 유효하지 않습니다. 새 전체 상자를 기존 `update`와 합치므로 축소한 뒤에는 이전 경계가 남을 수 있습니다.
+
+EXGL은 `init()`에서 확보한 버퍼와 행 간격을 유지합니다. 크기를 바꾸면 `origin`을 기준으로 새 영역 전체를 `update`에 지정합니다. 두 구성 모두 `ExWindow`의 배치를 별도로 갱신하고 배경을 다시 칠해주세요.
 
 **Returns**
 
-성공하면 `true`입니다. 실패하면 `false`이며 이전 버퍼도 사라집니다.
+성공하면 `true`, 실패하면 `false`를 반환합니다. 실패하면 Cairo에서는 이전 버퍼가 사라집니다. EXGL에서는 초기화되지 않았거나 크기가 유효하지 않거나 예약한 범위를 넘으면 변경을 거부하고 기존 상태를 유지합니다.
 
 **Classification**
 
@@ -82,7 +84,7 @@ Linux와 Windows에서 쓰는 윈도우 캔버스. GUI 스레드에서 다루고
 
 ## Examples
 
-메모리 캔버스를 32 × 16에서 64 × 32로 키운 다음 배경 전체를 칠합니다.
+Cairo 구성에서 메모리 캔버스를 32 × 16에서 64 × 32로 키운 다음 배경 전체를 칠합니다. EXGL에서 같은 크기 변화를 시험하려면 먼저 `init(64, 32)`로 버퍼를 확보하고 `resize(32, 16)`으로 줄인 뒤 다시 키워주세요.
 
 ```cpp
 #include <ex.h>

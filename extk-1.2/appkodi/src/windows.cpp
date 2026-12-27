@@ -13,8 +13,7 @@
 namespace {
 
 std::string stem(const std::string& name) { // file name without the extension
-    const size_t dot = name.find_last_of('.');
-    return (dot == std::string::npos || dot == 0U) ? name : name.substr(0, dot);
+    return std::string(ExPath::fileStem(name));
 }
 
 std::string joinSources(const std::vector<std::string>& srcs) {

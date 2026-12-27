@@ -1,17 +1,17 @@
 # appdemo2
 
-[App 색인](README.md) · [API 색인](../api/README.md) · [사용 예제](#examples) · [구현 따라가기](#구현-따라가기) · [English](../../en/app/appdemo2.md)
+[앱 색인](README.md) · [API 색인](../api/README.md) · [사용 예제](#examples) · [구현 따라가기](#구현-따라가기) · [English](../../en/app/appdemo2.md)
 
-위젯과 대화상자를 조작하고, 입력을 녹화·재생하거나 명령으로 화면을 PNG에 저장합니다.
+`appdemo2`는 `libex2`와 `libextk`의 공용 위젯을 함께 사용하는 UX 예제입니다. 위젯과 대화상자를 조작하고, 입력을 녹화·재생하거나 명령으로 화면을 PNG에 저장합니다.
 
 ## 구현 따라가기
 
 | 코드 해설 | 주요 함수 |
 | --- | --- |
-| [01 · 명령에서 첫 화면까지](appdemo2-01.md) | `run_cmdline()` · `queueCapture()` |
+| [01 · 명령에서 첫 화면까지](appdemo2-01.md) | `WatchApp::runApp()` · `WatchGui::runGui()` · `run_cmdline()` · `queueCapture()` |
 | [02 · 포인터 입력과 버튼 반복](appdemo2-02.md) | `onRepeatBut()` · `addCounter()` |
 | [03 · 리스트뷰와 모달 포커스](appdemo2-03.md) | `askModal()` · `notifySelect()` |
-| [04 · 로봇 애니메이션과 프레임 교체](appdemo2-04.md) | `RobotWorker::request()` · `present()` |
+| [04 · 로봇 애니메이션과 프레임 교체](appdemo2-04.md) | `ExTimer` · `RobotWorker::request()` · `present()` |
 | [05 · 한글 이름 편집과 저장 충돌](appdemo2-05.md) | `inputJamo()` · `editProfile()` |
 | [06 · 입력 녹화와 재생 검증](appdemo2-06.md) | `scheduleReplay()` · `onReplay()` |
 
@@ -49,12 +49,12 @@
 
 **Edit users**에서 최대 100개의 프로필을 관리합니다. 사용자 편집기의 **Save**는 편집한 행에만
 적용합니다. 파일에 저장하려면 사용자 리스트뷰에서도 **Save**를 눌러주세요. 리스트뷰에서 **Cancel**이나
-Esc를 누르면 리스트뷰를 연 뒤의 변경을 버립니다. 다른 인스턴스가 먼저 프로필을 수정해 저장 충돌이
+`Esc`를 누르면 리스트뷰를 연 뒤의 변경을 버립니다. 다른 인스턴스가 먼저 프로필을 수정해 저장 충돌이
 표시되면 리스트뷰를 다시 열어 최신 내용을 확인합니다.
 
 이 동작은 [사용자 리스트뷰](../../../../appdemo2/src/view/wgtuserlistpopup.cpp)의 `draft`에서 확인할 수 있습니다. [EtListView](../api/EtListView.md#setmodel)는 편집 중인 이름을 모델에서 읽습니다. 리스트뷰를 닫으면 `setModel(nullptr)`로 연결을 끊은 뒤 편집본을 비웁니다. [모달 팝업 실습](../../../extk.api/intro/appdemo2-08.md)에서 저장과 취소를 비교하면 됩니다.
 
-`F2`를 눌러 로봇을 재생한 뒤 정지하거나 속도를 바꿔보면 됩니다. [애니메이션 페이지](../../../../appdemo2/src/view/wgtpages.cpp)의 작업 스레드는 다음 자세와 색상을 복사해 [EtSurface](../api/EtSurface.md)에 로봇을 그립니다. GUI 스레드는 50ms마다 준비된 프레임을 표시합니다. 첫 화면이나 크기 변경 직후처럼 다음 프레임이 준비되지 않았을 때는 GUI에서 같은 자세를 직접 그립니다.
+`F2`를 눌러 로봇을 재생한 뒤 정지하거나 속도를 바꿔보면 됩니다. [애니메이션 페이지](../../../../appdemo2/src/view/wgtpages.cpp)는 `ExTimer`로 메인 스레드에서 경과 시간에 맞는 위상을 50 ms 단위로 계산합니다. 작업 스레드는 다음 자세와 색상의 복사본으로 [EtSurface](../api/EtSurface.md)에 로봇을 그립니다. GUI 스레드는 현재 위상에 맞는 프레임만 표시합니다. 첫 화면이나 크기 변경 직후처럼 프레임이 준비되지 않았거나 표시할 틱을 건너뛰면 무대에 현재 자세를 직접 그립니다.
 
 사용자 편집기에서 [내장 자판](../api/EtHangulInput.md)을 두벌식으로 바꾸고 영문 키로 `gkrry`를 입력하면 ‘학교’, `gkRy`를 입력하면 ‘하꾜’가 됩니다. 운영체제의 한국어 입력기는 영문 모드에서 사용해주세요. [공용 입력기](../api/EtTextInput.md)가 XIM과 Windows IME의 조합 중인 글자를 미리 보여 주고 확정된 글자만 이름에 넣습니다. 이름 길이는 유니코드 코드 포인트 32개까지이며 커서 이동과 삭제는 [글자 경계](../api/EtTextLayout.md#etgraphemeboundaries)를 따릅니다.
 
@@ -69,7 +69,7 @@ Esc를 누르면 리스트뷰를 연 뒤의 변경을 버립니다. 다른 인�
 | `F6` | 사용자 편집기에서 영문, 두벌식, 천지인 입력 모드를 전환합니다. |
 | `Esc` | 열린 대화상자를 취소하거나 위젯 페이지의 임시 입력 필터를 해제합니다. 일반 화면에서는 확인 없이 종료합니다. |
 
-Linux에서는 표준 입력이나 FIFO로, Windows에서는 리디렉션한 표준 입력이나 로컬 명명된 파이프로 한 줄에 한 명령을 보냅니다. Windows에서는 대화형 콘솔 입력을 읽지 않습니다.
+Linux에서는 표준 입력이나 FIFO로, Windows에서는 리디렉션한 표준 입력이나 로컬 명명된 파이프로 한 줄에 한 명령을 보냅니다. Windows에서는 대화형 콘솔 입력을 읽지 않습니다. 메인 스레드가 명령을 읽고 GUI 스레드가 한 줄씩 실행합니다.
 대화상자가 열리면 맨 앞 대화상자의 위젯만 조작할 수 있습니다.
 
 | 명령 | 동작 |
@@ -83,7 +83,7 @@ Linux에서는 표준 입력이나 FIFO로, Windows에서는 리디렉션한 표
 | `widget [activate] PATH`, `widget focus PATH` | 위젯을 활성화하거나 포커스를 옮깁니다. `menu/menu_6`처럼 이름을 `/`로 연결한 1~255바이트 경로를 사용해주세요. |
 | `key NAME`, `click X Y`, `drag X1 Y1 X2 Y2` | 키 입력이나 윈도우 좌표 기준의 탭·드래그를 보냅니다. 이 입력은 녹화에 포함됩니다. `page`와 `widget` 같은 직접 명령은 별도 스크립트로 보관합니다. |
 | `capture FILE` | 대기 중인 그리기를 반영한 뒤 윈도우의 캔버스를 새 PNG 파일에 저장합니다. 경로에 공백이 있으면 명령 뒤에 그대로 써주세요. |
-| `quit` | 정상 종료를 요청합니다. 표준 입력을 파일이나 파이프로 보낼 때는 마지막 줄에 넣어 자동 종료합니다. |
+| `quit`, `halt` | 정상 종료를 요청합니다. 표준 입력을 파일이나 파이프로 보낼 때는 마지막 줄에 넣어 자동 종료합니다. |
 
 디버그 빌드에서 `dp fps 0`을 지정하면 [출력 처리기](../../../../appdemo2/src/lcdout.cpp)가 `clip` 사각형의 위치와 크기를 기록합니다. 한 프레임에 여러 줄이 나올 수 있습니다. Windows는 각 영역의 갱신을 요청한 뒤 `WM_PAINT`에서 그립니다. [부분 갱신 실습](../../../extk.api/intro/appdemo2-06.md)과 [성능 확인](../../../extk.api/intro/appdemo2-11.md)에서 갱신 범위를 비교하면 됩니다.
 
@@ -121,7 +121,7 @@ Linux에서는 표준 입력이나 FIFO로, Windows에서는 리디렉션한 표
 
 ## Examples
 
-각 예제는 `extk-1.2` 디렉터리에서 시작합니다.
+각 예제는 `extk-1.2/` 디렉터리에서 시작합니다.
 
 ### X11에서 빌드하고 실행하기
 
@@ -137,7 +137,7 @@ make -C appdemo2 CONF_X11=y
 `make -C appdemo2 release CONF_X11=y` 또는 `RELEASE_BUILD=y`로 빌드하면 같은 파일 이름으로 `out/rel/`에 생성됩니다.
 i.MX8용은 [교차 빌드 예제](README.md#imx8-교차-빌드)를 참고해주세요.
 
-### 목록 화면 저장하기
+### 리스트뷰 화면 저장하기
 
 설정 파일이 없는 임시 디렉터리에서 기본 테마와 언어로 실행합니다. `appdemo/res`를 연결해 글꼴과 이미지를 불러옵니다. 두 번의 `capture` 사이에 `key enter`를 보내 선택을 확정합니다.
 
@@ -159,14 +159,14 @@ COMMANDS
 test -s "$work/list.png" && test -s "$work/selected.png" && printf '%s\n' "$work"
 ```
 
-두 PNG가 모두 만들어지면 마지막 명령이 저장 디렉터리를 출력합니다. `list.png`에는 [목록 화면](#description)처럼 `36 Developer options`가 강조됩니다. `selected.png`에서는 목록이 닫히고 왼쪽 아래 상태 표시줄에 `List: 36 Developer options`가 표시됩니다.
+두 PNG가 모두 만들어지면 마지막 명령이 저장 디렉터리를 출력합니다. `list.png`에는 [리스트뷰 화면](#description)처럼 `36 Developer options`가 강조됩니다. `selected.png`에서는 리스트뷰가 닫히고 왼쪽 아래 상태 바에 `List: 36 Developer options`가 표시됩니다.
 
 ![선택을 확정한 뒤 위젯 페이지 아래에 List: 36 Developer options가 표시된 화면](img/appdemo2-selected.png)
 
 ### 키 입력 녹화와 재생
 
 리스트뷰를 열고 마지막 행을 확인하는 키 입력을 녹화한 뒤 재생합니다. `quit` 명령은 녹화되지 않으므로
-재생 결과를 확인한 뒤 Esc로 종료합니다.
+재생 결과를 확인한 뒤 `Esc`로 종료합니다.
 
 ```sh
 work=$(mktemp -d)

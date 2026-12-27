@@ -32,12 +32,6 @@ std::string EtCodegen::pascalCase(const std::string& s) {
     return out;
 }
 
-static std::string fileStem(const std::string& path) {
-    std::string base = etBaseName(path);
-    const size_t dot = base.find_last_of('.');
-    return (dot == std::string::npos || dot == 0U) ? base : base.substr(0, dot);
-}
-
 static std::string absoluteDir(const std::string& dir) {
     return etAbsolutePath(dir.empty() ? std::string(".") : dir);
 }
@@ -134,13 +128,18 @@ bool EtCodegen::generate(const EtModel& model, const EtCodegenOptions& opt,
         err = "the document has errors:\n" + model.report();
         return false;
     }
-    const std::string base = opt.baseName.empty() ? fileStem(model.path.empty() ? "ui" : model.path) : opt.baseName;
+    const auto stem = model.path.empty() ? std::string_view("ui") : ExPath::fileStem(model.path);
+    const std::string base = opt.baseName.empty() ? std::string(stem) : opt.baseName;
+    if (base != ExPath::baseName(base) || base.find('\0') != base.npos) {
+        err = "expected a base name without a directory";
+        return false;
+    }
     const std::string appClass = opt.className.empty() ? pascalCase(base) : opt.className;
     if (!etIsIdentifier(appClass)) {
         err = "class name '" + appClass + "' is not a C++ identifier";
         return false;
     }
-    const std::string docName = model.path.empty() ? std::string("<string>") : fileStem(model.path) + ".xml";
+    const std::string docName = model.path.empty() ? std::string("<string>") : std::string(stem) + ".xml";
 
     Gen g(model);
     g.uiClass = appClass + "Ui";
@@ -219,8 +218,8 @@ bool EtCodegen::generate(const EtModel& model, const EtCodegenOptions& opt,
     g.emitNode(*model.root, nullptr);
     s << g.body.str() << "    return ok;\n}\n";
 
-    files.push_back({ opt.outDir + "/" + uiBase + ".h", h.str(), false });
-    files.push_back({ opt.outDir + "/" + uiBase + ".cpp", s.str(), false });
+    files.push_back({ etJoinPath(opt.outDir, uiBase + ".h"), h.str(), false });
+    files.push_back({ etJoinPath(opt.outDir, uiBase + ".cpp"), s.str(), false });
 
     if (opt.stub) {
         std::ostringstream sh_;
@@ -246,9 +245,9 @@ bool EtCodegen::generate(const EtModel& model, const EtCodegenOptions& opt,
             ss << "\nvoid " << appClass << "::" << hn << "(EtWidget& sender, int32 value) {\n"
                << "    dprint(\"" << hn << ": %s value=%d\\n\", sender.getId().c_str(), value);\n}\n";
         }
-        EtCodegenFile fh{ opt.outDir + "/" + base + ".h", sh_.str(), true, EtCodegenFile::StubHeader,
+        EtCodegenFile fh{ etJoinPath(opt.outDir, base + ".h"), sh_.str(), true, EtCodegenFile::StubHeader,
                             appClass, g.handlers };
-        EtCodegenFile fs{ opt.outDir + "/" + base + ".cpp", ss.str(), true, EtCodegenFile::StubSource,
+        EtCodegenFile fs{ etJoinPath(opt.outDir, base + ".cpp"), ss.str(), true, EtCodegenFile::StubSource,
                             appClass, g.handlers };
         files.push_back(fh);
         files.push_back(fs);
@@ -266,18 +265,22 @@ bool EtCodegen::generate(const EtModel& model, const EtCodegenOptions& opt,
           << "//\n"
           << "// usage: " << base << " [resource dir]   (default: the directory of " << docName << ")\n\n"
           << "#include \"" << header << "\"\n\n#include <cstdio>\n\n"
-          << "int main(int argc, char* argv[]) {\n"
-          << "    EtHost host(argc, argv);\n"
+          << "static int runWindow(int argc, char* argv[]) {\n"
+          << "    EtHost host;\n"
           << "    if (!host.open(" << etCppString(title) << ", " << cls << "::screenWidth, " << cls
           << "::screenHeight)) {\n"
           << "        return host.finish(1);\n    }\n"
           << "    const char* resDir = (argc > 1) ? argv[1] : " << etCppString(res) << ";\n"
-          << "    " << cls << " ui;\n"
+          // A user-supplied class name can also be the entry function's name.
+          << "    class " << cls << " ui;\n"
           << "    if (!ui.build(host.window(), resDir)) {\n"
           << "        fprintf(stderr, \"" << base << ": some resources could not be loaded from %s\\n\", resDir);\n"
           << "    }\n"
-          << "    return host.run(); // until the window is closed\n}\n";
-        files.push_back({ opt.outDir + "/" + base + "_main.cpp", m.str(), true, EtCodegenFile::Main, cls, {} });
+          << "    return host.run(); // until the window is closed\n}\n\n"
+          << "int main(int argc, char* argv[]) {\n"
+          << "    EtHost app(argc, argv);\n"
+          << "    return app.finish(EtHost::runGui([&] { return runWindow(argc, argv); }));\n}\n";
+        files.push_back({ etJoinPath(opt.outDir, base + "_main.cpp"), m.str(), true, EtCodegenFile::Main, cls, {} });
     }
     return true;
 }

@@ -4,6 +4,9 @@
  */
 
 #include <et.h>
+#include <etdoc.h>
+#include <ethost.h>
+#include <etplat.h>
 #include <exwproc.h>
 #include <cassert>
 #include <cstdio>
@@ -13,6 +16,43 @@
 #include <thread>
 #include <type_traits>
 #include <utility>
+
+static_assert(!std::is_copy_constructible_v<ExModalCtrl> && !std::is_move_constructible_v<ExModalCtrl>);
+static_assert(std::is_trivially_copyable_v<ExModalHandle>);
+static_assert(std::is_same_v<decltype(&ExWatch::isOwner), bool (ExWatch::*)() const noexcept>);
+static_assert(std::is_same_v<decltype(&ExApp::runGui),
+    int32 (*)(ExWatch&, int32 (*)(void*), void*, size_t)>);
+static_assert(std::is_same_v<decltype(&EtHost::runGui), int (*)(std::function<int()>)>);
+static_assert(std::is_same_v<decltype(std::declval<ExWatch&>().beginModal(std::declval<ExModalCtrl&>())), ExModalHandle>);
+static_assert(std::is_same_v<decltype(std::declval<ExWatch&>().runModal(std::declval<ExModalCtrl&>())), ExModalResult>);
+static_assert(std::is_same_v<decltype(std::declval<ExWatch&>().endModal(ExModalHandle{})), bool>);
+static_assert(std::is_same_v<decltype(std::declval<ExWatch&>().cancelModal(ExModalHandle{})), bool>);
+static_assert(std::is_same_v<decltype(&EtDialog::exec), bool (EtDialog::*)(ExWatch&, ExWidget*)>);
+static_assert(noexcept(std::declval<const ExModalCtrl&>().status()));
+static_assert(noexcept(std::declval<const ExWatch&>().modalDepth()));
+static_assert(noexcept(std::declval<const ExWatch&>().modalPeak()));
+static_assert(std::is_same_v<decltype(std::declval<const ExCbInfo&>().timer()), ExTimer*>);
+static_assert(noexcept(std::declval<const ExCbInfo&>().timer()));
+static_assert(std::is_same_v<decltype(&ExWidget::dumpImage), void (ExWidget::*)(ExCanvas*)>);
+static_assert(std::is_same_v<decltype(std::declval<ExDrawFunc&>().reset()), bool>);
+static_assert(noexcept(std::declval<ExDrawFunc&>().reset()));
+static_assert(std::is_same_v<decltype(std::declval<const ExDrawFunc&>()(nullptr, nullptr, nullptr)), void>);
+static_assert(!noexcept(std::declval<const ExDrawFunc&>()(nullptr, nullptr, nullptr)));
+static_assert(!std::is_copy_constructible_v<ExCallback>);
+static_assert(!std::is_copy_constructible_v<EtDoc>);
+static_assert(!std::is_copy_assignable_v<EtDoc>);
+static_assert(std::is_same_v<decltype(std::declval<ExWatch&>().ioAdd(
+    std::declval<ExCallback&>(), std::declval<ExIoFd>())), bool>);
+static_assert(std::is_same_v<decltype(std::declval<ExWatch&>().ioMod(
+    std::declval<ExCallback&>(), std::declval<ExIoFd>())), bool>);
+#ifdef __linux__
+static_assert(std::is_trivially_copyable_v<ExWatch::Post>);
+static_assert(sizeof(ExWatch::Post) == 2 * sizeof(void*));
+static_assert(std::is_constructible_v<ExWatch::Post, ExCallback&, const void*>);
+static_assert(!std::is_constructible_v<ExWatch::Post, ExCallback&&, const void*>);
+static_assert(std::is_same_v<decltype(std::declval<ExWatch&>().post(
+    std::declval<ExCallback&>())), bool>);
+#endif
 
 void testCairo();
 void testConnection();
@@ -37,6 +77,26 @@ static_assert(noexcept(std::declval<const EtSurface&>().producer()));
 static_assert(!noexcept(std::declval<EtSurface&>().present()));
 static_assert(!std::is_nothrow_default_constructible_v<EtComboBox>);
 static_assert(!std::is_nothrow_constructible_v<EtComboPopup, EtComboBox*>);
+
+void testPaths()
+{
+    static_assert(std::is_same_v<decltype(ExPath::baseName({})), std::string_view>);
+    static_assert(noexcept(ExPath::fileStem({})) && noexcept(ExPath::isAbsolute({})));
+    std::string exe;
+    assert(ExPath::executablePath(exe));
+    assert(etExeDir() == ExPath::dirName(exe));
+    assert(etJoinPath(etExeDir(), etBaseName(exe)) == exe);
+    assert(etIsAbsolutePath(etCurrentDir()));
+    assert(etDirName("demo.xml") == "." && etBaseName("dir/").empty());
+    assert(etLastSeparator("dir/file") == 3);
+#ifdef WIN32
+    assert(etDirName("C:\\demo.xml") == "C:\\" && !etIsAbsolutePath("C:demo.xml"));
+    assert(etJoinPath("C:/", "ui/demo.xml") == "C:\\ui\\demo.xml");
+#else
+    assert(etDirName("/demo.xml") == "/" && etBaseName("/a\\b") == "a\\b");
+    assert(etJoinPath("/", "ui/demo.xml") == "/ui/demo.xml");
+#endif
+}
 
 void testConstAccess()
 {
@@ -571,6 +631,7 @@ int main()
     testLayouts();
     testControls();
     testWidgets();
+    testPaths();
     testConstAccess();
     testScreen();
     testMemFifo();

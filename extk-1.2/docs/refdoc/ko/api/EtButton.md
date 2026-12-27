@@ -8,6 +8,8 @@
 
 [ExWidget](ExWidget.md)을 상속합니다.
 
+Cairo 기본 스킨은 버튼마다 최근 한 문구의 글리프 배치를 보관합니다. UTF-8 문구나 글꼴 설정이 바뀌면 다시 배치합니다. 256바이트가 넘는 문구의 배치는 보관하지 않습니다. EXGL 구성에서는 루프에 들어가기 전에 `exglLoadFonts()`로 고정 문구의 비트맵 팩을 읽습니다.
+
 [`init`](#init) · [`getText`](#gettext) · [`setText`](#settext) · [`setEnabled`](#setenabled) · [`isEnabled`](#isenabled) · [`linkGroup`](#linkgroup)
 
 ## init
@@ -67,7 +69,7 @@ const char* getText() const noexcept;
 
 **Description**
 
-반환된 포인터는 버튼이 소유한 `std::string`의 내부 버퍼를 가리킵니다. 이 포인터를 직접 해제하지 말아주세요. 문구를 바꾸거나 버튼을 다시 초기화한 뒤에도 문자열이 필요하면 미리 복사해 둬주세요.
+반환된 포인터는 버튼이 소유한 `std::string`의 내부 버퍼를 가리킵니다. 이 포인터를 직접 해제하지 말아주세요. 문구를 바꾸거나 버튼을 다시 초기화한 뒤에도 문자열이 필요하면 미리 복사해주세요.
 
 **Returns**
 

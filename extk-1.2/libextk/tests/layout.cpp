@@ -5,6 +5,7 @@
 
 #include <ettextfield.h>
 #include <ettextlayout.h>
+#include <etlabel_p.h>
 
 #include <algorithm>
 #include <array>
@@ -138,7 +139,23 @@ Pixels render(cr_font_face_t* face, const std::string& text) {
     assert(line.shape(cr, text));
     assert(line.width() > 0. && line.xAt(text.size()) == line.width());
     for (size_t pos : etGraphemeBoundaries(text)) assert(line.byteAt(line.xAt(pos)) == pos);
-    line.draw(cr, 2., 20.);
+    EtLabelLayout slot;
+    EtTextLayout scratch;
+    const auto* cached = slot.get(cr, text, scratch);
+    assert(cached && cached != &scratch && cached->width() == line.width());
+    assert(slot.get(cr, text, scratch) == cached);
+    cached->draw(cr, 2., 20.);
+    const double width = cached->width();
+    cr_set_font_size(cr, 32.);
+    assert(slot.get(cr, text, scratch)->width() > width);
+    cr_set_font_size(cr, 16.);
+    char label[] = "ii";
+    const double narrow = slot.get(cr, label, scratch)->width();
+    label[0] = 'W';
+    assert(slot.get(cr, label, scratch)->width() > narrow);
+    assert(!slot.get(cr, "\xFF", scratch));
+    assert(slot.get(cr, std::string(257, 'A'), scratch) == &scratch);
+    assert(slot.get(cr, text, scratch)->width() == width);
     assert(cr_status(cr) == CR_STATUS_SUCCESS);
     assert(line.shape(cr, "x" + decomposed + "\t" + emoji, 32., 8.));
     assert(line.xAt(1) == 8. && line.xAt(4) == 8. && line.xAt(10) == 24.);

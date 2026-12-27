@@ -3,7 +3,7 @@
 [개발 노트 목록](README.md) · [전용 캔버스](02_ExRender_OwnGC_Analysis.md) · [그림으로 보는 갱신 영역](04_ExRender_Visual_Analysis.md) · [ExWidget API](../refdoc/ko/api/ExWidget.md)
 
 앞쪽의 불투명한 덮개와 뒤쪽 패널의 위치와 크기를 같게 맞춰주세요. 첫 화면을 그린 뒤 패널만 숨기면
-`ExWindow`에 새로 그릴 픽셀은 0개입니다. 덮개를 약간 옆으로 옮기고 같은 동작을 해 보면 패널이 보이던 자리만 배경으로 바뀝니다.
+`ExWindow`에서는 한 픽셀도 다시 그리지 않습니다. 덮개를 약간 옆으로 옮기고 같은 동작을 반복하면 패널이 보이던 자리만 배경으로 바뀝니다.
 `setVisible(false)`를 호출한 횟수가 같아도 **다시 그릴 면적은 앞쪽 위젯의 위치와 불투명도에 따라 달라집니다.**
 
 ![같은 장면에서 형제 순서 변경, 패널 숨김, 이동으로 갱신되는 영역을 비교합니다. 가운데는 덮개를 제외한 200픽셀입니다.](img/04-03-render-frame-damage.svg)
@@ -107,8 +107,7 @@ int main() {
     window.init("cover", 64, 40);
     window.canvas = new ExCanvas;
     if (!window.canvas->init(&window)) return 1;
-    const ExDrawFunc draw(fill, static_cast<void*>(nullptr));
-    window.drawFunc = draw;
+    window.drawFunc = ExDrawFunc(fill, static_cast<void*>(nullptr));
     window.setOpaque(true);
 
     ExWidget pane, cover;
@@ -117,7 +116,8 @@ int main() {
     cover.init(&window, "cover", &box);
     pane.value = 1;
     cover.value = 2;
-    pane.drawFunc = cover.drawFunc = draw;
+    pane.drawFunc = ExDrawFunc(fill, static_cast<void*>(nullptr));
+    cover.drawFunc = ExDrawFunc(fill, static_cast<void*>(nullptr));
     pane.setOpaque(true);
     cover.setOpaque(true);
 
@@ -140,12 +140,12 @@ int main() {
 }
 ```
 
-`extk-1.2`에서 다음 명령을 실행해주세요. 별도 화면 장치는 필요하지 않습니다.
+`extk-1.2/`에서 다음 명령을 실행해주세요. 별도 화면 장치는 필요하지 않습니다.
 
 ```sh
 (
     set -eu
-    make -j4 -C libex2/target-ar CONF_X11=n RELEASE_BUILD=n
+    make -j4 -C libex2/target-ar CONF_X11=n RENDERER=cairo RELEASE_BUILD=n
     work=$(mktemp -d)
     awk '/^```cpp$/ {code=1; next} code && /^```$/ {exit} code {print}' \
         docs/devnote/07_ExRender_ShowHide_OpaqueCaching_Analysis.md > "$work/hide-pane.cpp"
@@ -167,13 +167,13 @@ int main() {
 | `ExBox(1, 1, 21, 6)` | 20 × 5 = 100픽셀 | `y = 5`까지는 패널 너비 전체를 복원합니다. |
 | `ExBox(1, 6, 11, 16)` | 10 × 10 = 100픽셀 | `(10, 6)`은 복원하고 `(11, 6)`은 덮개가 가리므로 그대로 둡니다. |
 
-`painted.extent`만 보면 두 사각형을 감싼 300픽셀이 나옵니다.
+`painted.extent`는 두 사각형과 덮개에 가려진 100픽셀까지 포함하므로 면적이 300픽셀입니다.
 실제 복원 범위는 예제처럼 [ExRegion::equal()](../../libex2/exregion.cpp)로 비교해주세요.
 
 ---
 ## 4. 한 프레임 안의 변경
 
-하나의 `render()` 앞에 여러 동작이 모이면 마지막 표시 비트만 보고서는 필요한 갱신을 판단할 수 없습니다.
+`render()`를 호출하기 전에 여러 동작이 겹치면 마지막 표시 비트만으로는 갱신할 영역을 알 수 없습니다.
 
 | 조작 | 주의할 점 | 검사 위치 |
 | --- | --- | --- |
@@ -197,7 +197,7 @@ int main() {
 윈도우 좌표로 계산한 결과입니다. 외부 형제만 바뀌는 장면에서 별도 캐시를 추가한다면 먼저
 `layer()` 안의 `local.contents()`가 실제로 몇 번 호출되는지 확인해주세요.
 
-**실험 제안**으로는 큰 하위 트리의 불투명 영역을 로컬 좌표로 보관하는 방식을 검토할 수 있습니다.
+**실험 제안** · 큰 하위 트리의 불투명 영역을 로컬 좌표로 저장해보면 됩니다.
 먼저 아래 세 조건을 같은 위젯 트리와 입력 순서로 비교해주세요. 현재 렌더러에는 표시 빈도에 따라
 캐시를 자동으로 켜고 끄는 정책이 없습니다.
 

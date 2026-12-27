@@ -31,13 +31,13 @@ enum Op : uint8 { Read = 0, Write = 1 };
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-[ExStream](ExStream.md#adopt) uses this engine for Windows files, pipes and serial ports. It turns completion-based I/O into the nonblocking `read()` and `write()` calls a stream expects. At most one read and one write are in flight, each with its own `Chunk`-byte staging buffer inside the engine, so the caller's buffers can move while the OS still owns these. File offsets advance by what each operation moved. Pipes and devices ignore them.
+[ExStream](ExStream.md#adopt) uses this engine for Windows files, pipes, and serial ports. The engine exposes completion-based I/O as nonblocking `read()` and `write()` calls. One read and one write can run concurrently, each with a separate `Chunk`-byte staging buffer. The caller can move its own buffers while the OS uses the staging buffers. File offsets advance by the number of bytes transferred. Pipes and devices ignore offsets.
 
-The engine holds no OS objects. A [Port](#port) starts the operations and reports how they ended, so the same logic runs over Win32 overlapped I/O through [ExIoOverlapWin32](#exiooverlapwin32) and over a fake port in tests on any platform. The two operations share one event, which the port sets when either finishes. The owner's watch waits on that event and calls [wake()](#wake).
+The engine holds no OS objects. A [Port](#port) starts the operations and reports how they ended, so the same logic runs over Win32 overlapped I/O in [ExIoOverlapWin32](#exiooverlapwin32) and over a fake port in tests on any platform. The two operations share one event, which the port sets when either finishes. The owner's watch waits on that event and calls [wake()](#wake).
 
 The destructor does not stop the operations in flight. Call [cancel()](#cancel) before closing the handle. Use the engine on one thread.
 
@@ -77,7 +77,7 @@ public:
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -116,7 +116,7 @@ void collect() noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -156,11 +156,11 @@ void setZeroReadEof(bool on) noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-Hands out what the last read brought, then posts the next read once all of it is taken. A completed read of 0 bytes ends the stream. `setZeroReadEof(false)` makes it post the next read instead, for a device whose reads time out, such as a Windows serial port. After a few such reads in one call the engine sets the event and returns `-EAGAIN`, so the watch calls back.
+Returns data from the last read and starts the next read once the caller has taken all the data. By default, a zero-byte read ends the stream. For devices that return zero bytes on timeout, such as Windows serial ports, `setZeroReadEof(false)` lets the engine start another read. If several reads return zero in one call, the engine signals the event and returns `-EAGAIN`. The watch then invokes the callback again.
 
 **Returns**
 
@@ -193,7 +193,7 @@ int64 write(const void* data, size_t size) noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -226,7 +226,7 @@ void reset() noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -263,7 +263,7 @@ Port& getPort() const noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -301,12 +301,12 @@ public:
 
 **Arguments**
 
-- `handle` — File, pipe or device handle opened with `FILE_FLAG_OVERLAPPED`.
+- `handle` — File, pipe, or device handle opened with `FILE_FLAG_OVERLAPPED`.
 - `event` — Manual-reset event that both `OVERLAPPED` structures signal.
 
 **Library**
 
-`libex2`, Windows only.
+`libec2` / `libex2`, Windows only.
 
 **Description**
 
@@ -326,7 +326,7 @@ I/O. Windows only.
 
 ## Examples
 
-A port over memory finishes every operation as it starts. The engine reads a string through it in 8-byte pieces, then writes the string back.
+A port over memory finishes every operation as it starts. The engine reads a string with it in 8-byte pieces, then writes the string back.
 
 ```cpp
 #include <ex.h>

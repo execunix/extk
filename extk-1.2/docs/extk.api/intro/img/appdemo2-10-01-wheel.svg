@@ -13,7 +13,7 @@
   <text x="241.0" y="169.54" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">Button4 위로 · Button5 아래로</text>
   <polyline points="241,186 241,216" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
   <rect x="40" y="218" width="402" height="73" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
-  <text x="241.0" y="247.33" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">WatchApp::on_x11()</text>
+  <text x="241.0" y="247.33" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">WatchGui::on_x11()</text>
   <text x="241.0" y="274.54" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">윈도우 좌표와 이동할 행 수를 메시지로 발행</text>
   <polyline points="241,291 241,321" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
   <rect x="40" y="323" width="402" height="73" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>

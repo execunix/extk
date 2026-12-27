@@ -1,48 +1,47 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="920" height="650" viewBox="0 0 920 650" role="img" aria-labelledby="title desc" xml:lang="ko">
-  <title id="title">설정 파일을 저장하는 조건과 결과</title>
-  <desc id="desc">사용자 리스트뷰에서 저장을 누르면 변경이 없어도 파일을 씁니다. 일반 저장은 변경이 있을 때만 진행합니다.</desc>
-  <defs><marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
-  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
-  <rect x="1" y="1" width="918" height="648" rx="15" fill="#fff" stroke="#D2E0EC" stroke-width="2"/>
-  <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
-  <text x="82" y="51.04" font-size="14.4" font-weight="700" fill="white" text-anchor="middle">07 · 02</text>
-  <text x="144" y="52.61" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">설정 파일을 저장하는 조건과 결과</text>
-  <polyline points="38,88 882,88" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="40" y="118" width="402" height="75" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
-  <text x="241.0" y="148.33" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">ChangesOnly</text>
-  <text x="241.0" y="175.54" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">설정 저장 · 정상 종료</text>
-  <rect x="478" y="118" width="402" height="75" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
-  <text x="679.0" y="148.33" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">ConfirmUserList</text>
-  <text x="679.0" y="175.54" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">사용자 리스트뷰에서 저장 선택</text>
-  <polyline points="241,193 241,228" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
-  <polyline points="679,193 679,228" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
-  <rect x="40" y="230" width="402" height="62" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
-  <text x="241.0" y="266.27" font-size="15.2" font-weight="700" fill="#006553" text-anchor="middle">변경이 있는 경우에만 진행</text>
-  <rect x="478" y="230" width="402" height="62" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
-  <text x="679.0" y="266.27" font-size="15.2" font-weight="700" fill="#174998" text-anchor="middle">현재 INI 형식으로 사용자 데이터 저장</text>
-  <polyline points="241,292 241,313.5" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-  <polyline points="679,292 679,313.5" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-  <polyline points="241,313.5 679,313.5" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-  <polyline points="460,313.5 460,333" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
-  <rect x="40" y="335" width="840" height="68" rx="8" fill="#F1F5F9" stroke="#B3C4D6" stroke-width="1.5"/>
-  <text x="60" y="374.6" font-size="16" font-weight="700" fill="#334D65" text-anchor="start">appdemo2.ini.lock</text>
-  <polyline points="279,348 279,390" fill="none" stroke="#B3C4D6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="299" y="374.27" font-size="15.2" font-weight="400" fill="#172E48" text-anchor="start">잠금을 얻고 최신 파일을 읽은 뒤 변경 항목을 비교합니다.</text>
-  <polyline points="460,403 460,431.0" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-  <polyline points="167,431.0 753,431.0" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-  <polyline points="167,431.0 167,457" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
-  <polyline points="460,431.0 460,457" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
-  <polyline points="753,431.0 753,457" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
-  <rect x="40" y="459" width="254" height="91" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
-  <text x="167.0" y="497.43" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">Saved</text>
-  <text x="167.0" y="524.54" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">병합한 임시 파일로 교체</text>
-  <rect x="333" y="459" width="254" height="91" rx="10" fill="#FFF1DA" stroke="#EDB56F" stroke-width="1.5"/>
-  <text x="460.0" y="497.43" font-size="16.8" font-weight="700" fill="#904207" text-anchor="middle">UserConflict</text>
-  <text x="460.0" y="524.54" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">사용자 데이터 편집 충돌</text>
-  <rect x="626" y="459" width="254" height="91" rx="10" fill="#FFEEF0" stroke="#E2A1AA" stroke-width="1.5"/>
-  <text x="753.0" y="497.43" font-size="16.8" font-weight="700" fill="#9E2F38" text-anchor="middle">Error</text>
-  <text x="753.0" y="524.54" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">잠금·읽기·쓰기 등 실패</text>
-  <polyline points="38,582 882,582" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="460" y="619.27" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">사용자 리스트뷰에서 저장을 누르면 변경이 없어도 파일을 씁니다. 일반 저장은 변경이 있을 때만 진행합니다.</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="478" viewBox="0 0 920 478" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">스킨과 언어를 따로 저장하면 어떤 설정이 남을까요?</title>
+  <desc id="desc">야간과 영어로 시작한 두 앱이 같은 설정 파일을 씁니다. A가 주간을 저장한 다음 B가 한국어를 저장하면 파일에는 주간과 한국어가 남습니다. 열린 앱에는 각각 주간과 영어, 야간과 한국어가 보이고 다시 실행하면 주간과 한국어가 보입니다.</desc>
+  <defs>
+    <marker id="blue" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9Z" fill="#225DA4"/></marker>
+    <marker id="green" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9Z" fill="#087765"/></marker>
+  </defs>
+  <rect width="920" height="478" fill="#FFFFFF"/>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, sans-serif" font-size="14.4" fill="#213752">
+    <text x="32" y="38" font-size="21.6" font-weight="700">스킨과 언어를 따로 저장하면 어떤 설정이 남을까요?</text>
+    <text x="32" y="66" fill="#465B71">같은 디렉터리에서 두 앱을 먼저 엽니다. 두 화면 모두 야간 스킨과 영어로 시작합니다.</text>
+    <path d="M32 85H888" stroke="#CAD6E0"/>
+    <g text-anchor="middle">
+      <g font-size="16.8" font-weight="700">
+        <text x="145" y="119" fill="#225DA4">앱 A의 화면</text>
+        <text x="460" y="119">appdemo2.ini</text>
+        <text x="775" y="119" fill="#087765">앱 B의 화면</text>
+      </g>
+      <rect x="32" y="138" width="226" height="77" rx="9" fill="#EEF5FF" stroke="#89ADD5"/>
+      <rect x="338" y="138" width="244" height="77" rx="9" fill="#F6F9FC" stroke="#B0C2D4"/>
+      <rect x="662" y="138" width="226" height="77" rx="9" fill="#FAFBFD" stroke="#C9D3DD" stroke-dasharray="4 3"/>
+      <path d="M264 177H331" stroke="#225DA4" stroke-width="2" marker-end="url(#blue)"/>
+      <text x="145" y="166" fill="#225DA4" font-weight="700">① 스킨만 주간으로 저장</text>
+      <text x="145" y="195" font-size="16.8"><tspan fill="#225DA4" font-weight="700">주간</tspan> · 영어</text>
+      <text x="460" y="166" fill="#465B71">첫 저장 후</text>
+      <text x="460" y="195" font-size="16.8"><tspan fill="#225DA4" font-weight="700">day</tspan> · en</text>
+      <text x="775" y="166" fill="#526779">처음 화면 유지</text>
+      <text x="775" y="195" font-size="16.8">야간 · 영어</text>
+      <path d="M460 215V244" stroke="#8B9CB0" stroke-width="1.5"/>
+      <path d="M455 239L460 244L465 239" fill="none" stroke="#8B9CB0" stroke-width="1.5"/>
+      <rect x="32" y="248" width="226" height="77" rx="9" fill="#FAFBFD" stroke="#C9D3DD" stroke-dasharray="4 3"/>
+      <rect x="338" y="248" width="244" height="77" rx="9" fill="#F6F9FC" stroke="#7C97AF"/>
+      <rect x="662" y="248" width="226" height="77" rx="9" fill="#EAF8F4" stroke="#73B2A4"/>
+      <path d="M656 287H589" stroke="#087765" stroke-width="2" marker-end="url(#green)"/>
+      <text x="145" y="276" fill="#526779">첫 저장 후 화면 유지</text>
+      <text x="145" y="305" font-size="16.8"><tspan fill="#225DA4" font-weight="700">주간</tspan> · 영어</text>
+      <text x="460" y="276" fill="#465B71">두 번째 저장 후</text>
+      <text x="460" y="305" font-size="16.8" font-weight="700"><tspan fill="#225DA4">day</tspan> · <tspan fill="#087765">ko</tspan></text>
+      <text x="775" y="276" fill="#087765" font-weight="700">② 언어만 한국어로 저장</text>
+      <text x="775" y="305" font-size="16.8">야간 · <tspan fill="#087765" font-weight="700">한국어</tspan></text>
+      <path d="M460 325V354M455 349L460 354L465 349" fill="none" stroke="#8B9CB0" stroke-width="1.5"/>
+      <rect x="176" y="358" width="568" height="52" rx="9" fill="#213752"/>
+      <text x="460" y="391" fill="white" font-size="16.8" font-weight="700">③ 같은 디렉터리에서 다시 실행하면 주간 스킨과 한국어가 보입니다.</text>
+      <text x="460" y="451" fill="#465B71">각 앱은 바꾼 항목만 최신 파일에 반영합니다. 이미 열린 다른 앱의 화면은 그대로 유지됩니다.</text>
+    </g>
   </g>
 </svg>

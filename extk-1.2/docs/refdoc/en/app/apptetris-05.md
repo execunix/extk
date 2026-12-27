@@ -8,7 +8,7 @@ Pressing `↓` just before a gravity step can move the piece two rows in quick s
 
 **Key points**
 
-- Gravity uses a one-shot `ExTimer` rescheduled each time instead of a repeating timer.
+- The game reschedules a one-shot `ExTimer` after each automatic drop.
 - The interval is `max(90, 500 − (level − 1) × 35)` ms, and a level change takes effect from the next piece's first schedule.
 - `initBound()` ties the timer to the view lifetime, so closing the view cleans up the timer and later input is ignored.
 
@@ -36,11 +36,11 @@ Expiry → TimerSet::invoke() → GameView::tick()
                                     └─ Lock → updateState() → start() or stop()
 ```
 
-[ExWatch::TimerSet::invoke()](../../../../libex2/extimer.cpp) removes the timer from its set and clears the active flag before invoking the callback. Even though `tick()` returns `Ex_Continue`, the screen must explicitly schedule the next expiration.
+[ExWatch::TimerSet::invoke()](../../../../libex2/extimer.cpp) removes the timer from the deadline tree and marks it inactive before invoking the callback. Even though `tick()` returns `Ex_Continue`, the screen must explicitly schedule the next expiration.
 
 | Event | Decision in `descend()` or `updateState()` |
 | --- | --- |
-| Automatic one-row step | `gravity.isActive()` is false, so schedule one more step. |
+| Automatic one-row step | `gravity.isActive()` is `false`, so schedule one more step. |
 | One row with `↓` | Keep the existing deadline if the timer is active. |
 | Lock, restart, or resume | Synchronize the display and schedule a fresh interval for the current level. |
 | Pause or game over | Cancel the pending expiration with `gravity.stop()`. |
@@ -51,13 +51,13 @@ Expiry → TimerSet::invoke() → GameView::tick()
 
 ## Check input after closing the screen
 
-`Esc` requests loop termination through `EtHost::quit()`. [EtHost::close()](../../../../libextk/ethost.cpp) guards against reentry while closing and destroys the window and its children. Expiring the screen's lifetime also cancels the bound timer. The key callback separately checks its captured `life.expired()` token before accessing the screen.
+Pressing `Esc` calls `EtHost::quit()` to stop the GUI loop. [EtHost::close()](../../../../libextk/ethost.cpp) prevents reentry while destroying the window and its children. When the view’s lifetime ends, the bound timer stops and the connection to `GameView::onKey()` closes. After the GUI thread exits, the [main thread](../../../../apptetris/src/main.cpp) passes the result of `EtHost::runGui()` to `app.finish(rc)`.
 
-The [view test](../../../../apptetris/tests/view_test.cpp) verifies that `close()` expires the lifetime token and that dispatching `Down` then returns false. This tests input rejection after shutdown. Use the window exercise above to observe actual gravity intervals.
+The [view test](../../../../apptetris/tests/view_test.cpp) verifies that `close()` expires the lifetime token and that `dispatchKey(Down)` then returns false. Use the earlier window exercise to observe actual gravity intervals.
 
 ## Wrapping up
 
-Rescheduling a one-shot timer explicitly gives precise control over when a new period starts, such as after a pause or when a new piece appears. Binding the timer to the view lifetime also prevents callbacks from touching the view after shutdown.
+Moving down one row with `↓` preserves the next scheduled drop. Resuming play or spawning a new piece starts a full interval. The difference depends on when the game reschedules the one-shot timer.
 
 The next article covers resizing and partial redraw. Thank you for reading.
 

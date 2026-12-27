@@ -6,7 +6,7 @@
 
 [libex2/excallback.h](../../../../libex2/excallback.h) · [libex2/extypes.h](../../../../libex2/extypes.h) · [libex2/excallback.cpp](../../../../libex2/excallback.cpp) · [libex2/exwproc.cpp](../../../../libex2/exwproc.cpp) · [libex2/exapp.h](../../../../libex2/exapp.h)
 
-[`ExCallback`](#excallback) · [`ExCallbackList`](#excallbacklist) · [`ExListenerList`](#exlistenerlist) · [`ExDrawFunc`](#exdrawfunc) · [`ExFlushFunc`](#exflushfunc) · [`ExNotify`](#exnotify) · [`ExCbInfo`](#excbinfo) · [`ExCallbackType`](#excallbacktype) · [`ExCallbackRet`](#excallbackret) · [`Ex_CbActivate`](#ex_cbactivate)
+[`ExCallback`](#excallback) · [`ExPolyFunc`](#expolyfunc) · [`ExCallbackPool`](#excallbackpool) · [`bind`](#bind) · [`rebind`](#rebind) · [`ExCallbackList`](#excallbacklist) · [`ExListenerList`](#exlistenerlist) · [`ExDrawFunc`](#exdrawfunc) · [`ExFlushFunc`](#exflushfunc) · [`ExCbInfo`](#excbinfo) · [`ExCallbackType`](#excallbacktype) · [`ExCallbackRet`](#excallbackret) · [`Ex_CbActivate`](#ex_cbactivate)
 
 ## ExCallback
 
@@ -18,6 +18,17 @@
 #include <ex.h>
 
 ExCallback() noexcept;
+ExCallback(const ExCallback&) = delete;
+ExCallback& operator=(const ExCallback&) = delete;
+ExCallback(ExCallback&&) = delete;
+ExCallback& operator=(ExCallback&&) = delete;
+bool unbind() noexcept;
+bool registered() const noexcept;
+bool pendingRemoval() const noexcept;
+[[nodiscard]] bool tryCopyFrom(const ExCallback& src) noexcept;
+bool bound() const noexcept;
+bool reset() noexcept;
+uint32 operator()(const void* source, const void* info) const;
 template <typename A, typename B, typename C>
 ExCallback(uint32 (*f)(A*, B*, C*), A* d) noexcept;
 template <typename A, typename B, typename C>
@@ -26,22 +37,38 @@ ExCallback(A* d, uint32 (A::*f)(B*, C*)) noexcept;
 
 **Arguments**
 
+- `source`, `info` — 호출 대상에 전달할 송신자와 인자입니다.
 - `f` — 일반 함수, 정적 멤버 함수 또는 멤버 함수 포인터입니다.
 - `d` — 일반 함수의 첫 인자 또는 멤버 함수를 호출할 수신자입니다.
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
 호출 대상과 함수 포인터를 보관합니다. 별도 메모리를 할당하지 않으며 대상의 수명을 연장하지 않습니다. 리스너는 `link()`, 타이머는 `initBound()`로 수명을 연결할 수 있습니다.
 
-수신자에는 변경 가능한 포인터를 사용해주세요. 데이터가 없을 때는 첫 인자를 `void*`로 선언하고 `static_cast<void*>(nullptr)`을 전달해 형식을 지정합니다. 캡처가 없는 람다는 앞에 `+`를 붙여 함수 포인터로 바꿀 수 있습니다. 캡처가 필요하면 상태를 `d`로 전달해주세요.
+수신자에는 변경 가능한 포인터를 사용해주세요. 데이터가 없을 때는 첫 인자를 `void*`로 선언하고 `static_cast<void*>(nullptr)`을 전달해 형식을 지정합니다. 캡처가 없는 람다는 앞에 `+`를 붙여 함수 포인터로 바꿀 수 있습니다.
+캡처 람다는 [bind](#bind)로 같은 객체 안에 저장합니다.
+
+`ExCallback`은 복사하거나 이동할 수 없습니다. 목록에 등록할 때는 이름이 있는 변경 가능한 객체를 전달합니다. 한 객체는 한 번에 한 목록의 한 항목으로만 등록할 수 있습니다. 같은 함수를 여러 곳에 등록하려면 등록마다 객체를 준비합니다.
+
+워치의 [post](ExWatch.md#post), [ioAdd](ExWatch.md#ioadd), [ioMod](ExWatch.md#iomod)에도 `ExCallback&`을 직접 전달합니다. 첫 인자는 실행하는 `ExWatch*`, 둘째 인자는 데이터 또는 `const epoll_event*`입니다. 워치가 주소를 빌려 쓰므로 `registered()`와 `pendingRemoval()`로는 워치 사용 여부를 확인할 수 없습니다.
+
+다른 콜백 안에서 `action(sender, info)`를 직접 호출하면 현재 스레드에서 즉시 실행합니다. 두 인자의 실제 형식은 대상 함수와 일치해야 합니다. 호출자는 결과를 그대로 반환하거나 필요한 플래그만 전달할 수 있습니다. 예를 들어 목록이 호출한 A가 B의 `Ex_Remove`를 그대로 반환하면 목록은 A를 제거합니다. B의 등록은 바뀌지 않습니다.
+
+`cb.unbind()`는 그 객체의 목록 등록만 해제합니다. 함수와 수신자 정보는 유지하며 게이트나 타이머 설정에는 영향을 주지 않습니다. 호출 도중에 해제하면 중첩 호출에서도 곧바로 건너뜁니다. 같은 객체를 다시 등록하려면 가장 바깥쪽 호출이 끝날 때까지 기다려야 합니다. 객체가 먼저 소멸하면 목록에서 빠지고, 목록이 먼저 소멸하면 객체의 등록이 해제됩니다. 수신자와 캡처는 마지막 호출이 끝날 때까지 유지해주세요.
 
 **Returns**
 
-생성자이므로 반환값이 없습니다.
+`registered()`는 노드가 목록에 연결된 동안, `pendingRemoval()`은 그중 삭제를 예약한 동안 `true`입니다. 삭제를 예약하면 두 값 모두 `true`이고 최외곽 호출이 끝나면 둘 다 `false`입니다. 삭제 예정 노드에 직접 등록, `bind()`, [rebind](#rebind), `reset()` 또는 복사 대상 쓰기를 시도하면 같은 삭제 기간에 한 번 경고합니다.
+
+`unbind()`는 등록을 해제하면 `true`, 미등록 상태이거나 이미 해제를 요청했으면 `false`를 반환합니다.
+
+`bound()`는 호출 대상이 있으면 `true`를 반환합니다. 목록 등록 여부는 검사하지 않습니다.
+`reset()`은 호출 대상을 비우면 `true`를 반환합니다. 이미 비어 있어도 성공합니다. 목록에 등록되어 있거나 해제 대기 중이면 `false`를 반환합니다. 캡처를 생성·호출·소멸하는 중이거나 게이트 또는 타이머가 캡처를 사용하고 있어도 실패합니다.
+`operator()`는 호출 결과를 반환하고 빈 객체는 `Ex_Continue`를 반환합니다.
 
 **Classification**
 
@@ -50,6 +77,211 @@ Linux, Windows. 콜백의 호출 스레드와 수명은 등록 대상에 따릅�
 **See also**
 
 [`ExCbInfo`](#excbinfo) · [`ExCallbackRet`](#excallbackret) · [`ExWidget::link`](ExWidget.md#link) · [`ExTimer::initBound`](ExTimer.md#initbound) · [예제](#examples)
+
+## ExPolyFunc
+
+호출 형식과 캡처 용량을 컴파일할 때 지정합니다.
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+template <typename Signature, size_t Bytes = 0>
+class ExPolyFunc;
+```
+
+**Arguments**
+
+- `Signature` — 수신자나 사용자 데이터를 제외한 호출 형식입니다. 예를 들어 워치 훅은 `uint32(uint32)`를 사용합니다.
+- `Bytes` — 객체 안에 보관할 캡처의 최대 바이트 수입니다.
+
+**Library**
+
+`libec2` / `libex2`
+
+**Description**
+
+일반 함수와 멤버 함수는 등록할 때의 포인터 형식으로 호출하고 비교합니다. 수신자와 사용자 데이터는 소유자가 관리합니다. 형식이 지워진 이벤트와 I/O 인자는 실제 객체 및 읽기 전용 여부와 일치해야 합니다.
+
+`Bytes`가 0이면 호출 정보만 복사합니다. `ExFlushFunc`, `ExHookProc`이 이 방식을 사용합니다. 양수이면 `fits<F>()`, `bind(fn)`, `reset()`으로 고정 공간을 사용합니다. 캡처가 너무 크거나 정렬 조건에 맞지 않으면 컴파일할 때 거부합니다. 캡처를 호출하는 동안 소유자를 이동하거나 파괴할 수 없습니다.
+
+**Returns**
+
+빈 호출 대상은 `uint32` 형식에서 `Ex_Continue`를 반환하며 `void` 형식에서는 아무 작업도 하지 않습니다. `bind()`는 빈 저장소에 등록하면, `reset()`은 생성·호출·소멸 중이 아니면 `true`를 반환합니다.
+
+**Classification**
+
+Linux, Windows. C++17.
+
+**See also**
+
+[`ExCallback::bind`](#bind) · [`ExDrawFunc`](#exdrawfunc) · [예제](#examples)
+
+## ExCallbackPool
+
+고정된 수의 등록 슬롯을 미리 준비하고 같은 호출 대상을 여러 목록에 복사합니다.
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+template <typename T, size_t Capacity = 256> class ExCallbackPool;
+template <size_t Capacity> class ExCallbackBatch;
+using ExCallbackHandle = ExCallbackPoolBase::Handle;
+
+// ExCallbackPool<ExCallback, Capacity>
+explicit ExCallbackPool(const char* name = "callback") noexcept;
+explicit ExCallbackPool(ExWatch& owner, const char* name = "callback") noexcept;
+ExCallbackPoolBase::Stats stats() const noexcept;
+size_t available() const noexcept;
+void flushWarnings() noexcept;
+
+// ExCallbackHandle
+explicit operator bool() const noexcept;
+bool unbind() const noexcept;
+
+// ExCallbackBatch<Capacity>
+[[nodiscard]] bool add(ExCallbackHandle handle) noexcept;
+[[nodiscard]] bool commit() noexcept;
+```
+
+**Arguments**
+
+- `T`, `Capacity` — 현재 지원하는 노드는 `ExCallback`입니다. 슬롯 수와 묶음의 최대 등록 수는 양수로 지정합니다. `ExCallbackPool`의 슬롯 수를 생략하면 256개입니다. `ExCallbackBatch`의 최대 등록 수는 별도로 지정합니다.
+- `owner`, `name` — 경고를 출력하는 워치와 진단용 이름입니다. 이름은 최대 31바이트까지 복사합니다.
+- `handle` — 새로 등록한 항목을 가리키는 핸들입니다.
+
+**Library**
+
+`libec2` / `libex2`
+
+**Description**
+
+풀과 등록 목록은 한 스레드에서 관리합니다. 워치를 시작하기 전이나 소유 스레드에서 풀을 연결합니다. 핸들은 복사할 수 있으며 같은 등록을 가리킵니다. 모든 핸들 사용과 진행 중인 호출이 끝날 때까지 풀을 유지합니다. 해제 대기 중인 슬롯이 남은 상태로 풀을 파괴하면 프로그램이 중단됩니다.
+
+`tryCopyFrom(src)`는 비어 있는 객체에 호출 대상만 복사합니다. 일반 함수, 멤버 함수와 예외 없이 단순 복사 생성하고 단순 소멸할 수 있는 캡처를 지원합니다. 이동 전용 캡처를 복사하거나 목록 연결 정보를 복제할 수 없습니다. 캡처한 포인터와 참조가 가리키는 객체의 수명은 소유자가 관리합니다.
+
+`tryAddCopy()`와 위젯 및 윈도우의 복사 등록 함수는 등록마다 독립된 슬롯을 사용합니다. 개별 해제, 전체 삭제, `Ex_Remove`와 목록 소멸 시 슬롯을 반환합니다. 호출 중 해제한 핸들은 즉시 무효가 되며 슬롯은 가장 바깥 호출이 끝날 때 반환합니다. 슬롯을 재사용해도 이전 세대의 핸들은 무효입니다.
+
+묶음에는 새 등록의 핸들을 순서대로 추가합니다. 한 건이라도 실패하거나 `commit()` 없이 묶음이 소멸하면 앞서 추가한 등록을 해제합니다. 묶음을 구성하는 동안에는 이벤트를 호출하지 않습니다.
+
+사용량이 처음 80%에 도달하면 경고합니다. 70% 이하로 줄어들면 다음 경고를 허용합니다. 워치가 있으면 대기 전에 모아서 출력하고 워치가 없으면 즉시 출력합니다. `flushWarnings()`로 보류한 경고를 직접 출력할 수도 있습니다.
+
+**Returns**
+
+`stats()`는 슬롯 수(`capacity`), 사용량(`used`), 최대 사용량(`peak`), 등록 실패 횟수(`failures`), 경고 기준 도달 횟수(`warnings`)를 반환합니다. `available()`은 즉시 사용할 수 있는 슬롯 수입니다. 복사 등록은 풀이 가득 찼거나 복사할 수 없으면 빈 핸들을 반환하며 힙을 사용하지 않습니다. 핸들은 등록이 유효할 때만 참입니다. `unbind()`, `tryCopyFrom()`, `add()`, `commit()`은 성공하면 `true`를 반환합니다.
+
+**Classification**
+
+Linux, Windows. C++17.
+
+**See also**
+
+[`ExWidget::tryAddListenerCopy`](ExWidget.md#addlistener) · [`ExWindow::tryAddFilterCopy`](ExWindow.md#addfilter) · [`ExWindow::tryAddHandlerCopy`](ExWindow.md#addhandler) · [예제](#examples)
+
+## bind
+
+캡처 람다를 `ExCallback` 안에 직접 생성합니다.
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+static constexpr size_t capacity = 4 * sizeof(void*);
+template <typename S, typename C, typename F>
+static constexpr bool fits() noexcept;
+template <typename S, typename C, typename F>
+[[nodiscard]] bool bind(F&& next) &;
+```
+
+**Arguments**
+
+- `S`, `C` — 실제 송신자와 콜백 인자의 형식입니다. 읽기 전용이면 `const`를 포함해주세요.
+- `F`, `next` — `S*`와 `C*`를 받는 호출 대상의 형식과 객체입니다. 이동만 가능한 람다도 전달할 수 있습니다.
+
+**Library**
+
+`libec2` / `libex2`
+
+**Description**
+
+`ExCallback cb;`로 빈 객체를 만들고 `cb.bind<S, C>(fn)`을 호출한 뒤 `cb`를 직접 등록합니다. `ExCallback::List<N>`는 등록한 객체의 주소를 유지합니다. `cb.unbind()`로 목록에서 해제한 뒤 `cb.reset()`으로 캡처를 소멸시킵니다. 게이트는 `unlink()`, 타이머는 `fini()`로 캡처 사용을 끝낼 수 있습니다.
+
+저장 한도는 포인터 네 개 크기입니다. 크기, 정렬 또는 호출 형식이 맞지 않으면 컴파일이 실패합니다. 힙으로 전환하지 않습니다. 캡처의 생성자와 소멸자, 람다 본문에서는 별도로 할당할 수 있습니다.
+
+참조로 캡처한 객체는 마지막 호출까지 유지해주세요. 캡처가 실행 중이면 소유자를 파괴하지 말고 반환 후에 파괴해주세요. 생성·호출·소멸 중에 소유자를 파괴하면 프로그램이 중단됩니다. 등록할 때 지정한 `S`와 `C`는 실제 인자와 일치해야 합니다. 실행할 때 형식을 검사하지 않습니다.
+
+**Returns**
+
+- `fits<S, C, F>()`는 캡처가 저장소에 들어가고 `F`로 생성할 수 있으며 소멸자가 예외를 던지지 않고 호출 형식이 맞으면 `true`를 반환합니다. 정렬 한도는 `alignof(std::max_align_t)`입니다.
+- `bind()`는 성공하면 `true`를 반환합니다. 호출 대상이 이미 있거나 생성·소멸 중이거나 함수 포인터가 비어 있으면 `false`를 반환합니다.
+- 람다의 반환형은 `void`, `uint32` 또는 `ExCallbackRet`입니다. `void`는 `Ex_Continue`로 처리합니다.
+
+**Classification**
+
+Linux, Windows. 한 객체의 등록, 호출, 해제와 소멸은 같은 스레드에서 처리해주세요.
+
+**See also**
+
+[`ExCallback`](#excallback) · [`ExTimer::setup`](ExTimer.md#setup) · [예제](#examples)
+
+## rebind
+
+목록의 등록 위치를 유지하면서 기존 호출 대상을 교체합니다.
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+// ExCallback
+template <typename A, typename B, typename C>
+[[nodiscard]] bool rebind(A* d, uint32 (A::*f)(B*, C*)) noexcept;
+template <typename A, typename B, typename C>
+[[nodiscard]] bool rebind(uint32 (*f)(A*, B*, C*), A* d) noexcept;
+template <typename S, typename C, typename F>
+[[nodiscard]] bool rebind(F&& next) & noexcept;
+
+// ExCallbackHandle
+template <typename A, typename B, typename C>
+[[nodiscard]] bool rebind(A* d, uint32 (A::*f)(B*, C*)) const noexcept;
+template <typename A, typename B, typename C>
+[[nodiscard]] bool rebind(uint32 (*f)(A*, B*, C*), A* d) const noexcept;
+template <typename S, typename C, typename F>
+[[nodiscard]] bool rebind(F&& next) const noexcept;
+```
+
+**Arguments**
+
+- `d`, `f` — 새 수신자와 멤버 함수 또는 일반 함수의 첫 인자와 함수 포인터입니다.
+- `S`, `C`, `F`, `next` — [bind](#bind)와 같은 송신자 형식, 인자 형식, 호출 객체 형식과 값입니다. 기존 이벤트가 전달하는 포인터 형식과 `const`를 맞춰주세요.
+
+**Library**
+
+`libec2` / `libex2`
+
+**Description**
+
+소유 스레드에서 `cb.rebind(this, &Reader::body)`를 호출합니다. 실행 중인 일반 함수나 멤버 함수는 원래 수신자와 인자로 실행을 마칩니다. 다음 호출부터 새 함수를 사용합니다. 같은 목록의 중첩 호출이나 아직 순서가 오지 않은 다른 노드의 호출도 포함합니다. 타입, 우선순위, 보류 상태와 목록 순서는 유지합니다. 이전 함수가 `Ex_Remove`를 반환하면 교체한 등록도 제거됩니다.
+
+풀에 복사한 등록은 [핸들](#excallbackpool)의 `rebind()`로 교체합니다. 슬롯과 세대 번호가 유지되므로 같은 핸들의 복사본도 유효합니다. 원본과 다른 슬롯의 호출 대상은 바뀌지 않습니다. 게이트와 타이머가 복사해 둔 일반 함수와 멤버 함수도 그대로입니다.
+
+새 캡처는 고정 공간에 들어가고 전달한 값으로 예외 없이 생성할 수 있어야 합니다. 핸들에서는 그 생성과 복사 생성, 소멸이 모두 자명해야 합니다. 조건에 맞지 않으면 컴파일할 수 없습니다. 기존 캡처를 게이트나 타이머가 참조하고 있으면 먼저 `unlink()` 또는 `fini()`로 참조를 해제합니다.
+
+**Returns**
+
+교체하면 `true`입니다. 빈 객체, 무효 핸들, 빈 함수 포인터, 널 멤버 함수 수신자, 삭제 예정 등록, 생성·실행·소멸 중인 캡처 또는 참조 중인 캡처에는 `false`를 반환하고 기존 상태를 유지합니다. 일반 함수의 데이터 포인터는 비어 있어도 됩니다.
+
+**Classification**
+
+Linux와 Windows. 소유 스레드에서 호출합니다.
+
+**See also**
+
+[`ExCallback`](#excallback) · [`ExCallbackPool`](#excallbackpool) · [`bind`](#bind) · [예제](#examples)
 
 ## ExCallbackList
 
@@ -64,7 +296,10 @@ ExCallbackList() noexcept;
 ExCallbackList(const ExCallbackList&) = delete;
 ExCallbackList& operator=(const ExCallbackList&) = delete;
 
-void add(const ExCallback& cb, uint8 prio = 5U);
+bool add(ExCallback& cb, uint8 prio = 5U) noexcept;
+[[nodiscard]] ExCallbackHandle tryAddCopy(ExCallbackPoolBase& pool, const ExCallback& src,
+                                      uint8 prio = 5U) noexcept;
+bool add(ExCallback&&, uint8 prio = 5U) = delete;
 template <typename A, typename B, typename C>
 void add(uint32 (*f)(A*, B*, C*), A* d, uint8 prio = 5U);
 template <typename A, typename B, typename C>
@@ -83,17 +318,19 @@ size_t size() const;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-`ExCallbackList`는 복사하거나 이동할 수 없습니다. 함수에 목록을 전달할 때는 `ExCallbackList&`를 사용해주세요. `ExCallback` 값은 복사할 수 있으므로 같은 콜백을 여러 목록에 등록할 수 있습니다. 수신자의 수명은 호출자가 관리합니다.
+일반 콜백과 `ExWindow`의 필터와 핸들러는 각각 `ExCallback::List<1>`을 사용합니다. 각 목록에는 타입을 구분하지 않는 버킷 하나가 있습니다.
+
+`ExCallbackList`는 복사하거나 이동할 수 없습니다. 함수에 목록을 전달할 때는 `ExCallbackList&`를 사용해주세요. `cb`를 전달하면 목록이 객체를 직접 연결하므로 노드를 할당하지 않습니다. 함수와 수신자 또는 데이터 포인터를 따로 전달하는 오버로드는 등록할 때 노드를 할당합니다. 정확히 한 객체를 지정해 제거하려면 `cb.unbind()`를 호출합니다. 수신자의 수명은 호출자가 관리합니다.
 
 `invoke()`는 우선순위 숫자가 작은 항목부터 동기적으로 호출합니다. 우선순위가 같으면 최근 등록한 항목이 먼저입니다. `remove(cb)`는 이 순서로 함수와 수신자·데이터 포인터가 일치하는 첫 항목을 제거합니다. 호출 중 추가와 제거는 [ExListenerList](#exlistenerlist)와 같은 보류 규칙을 따릅니다.
 
 **Returns**
 
-`add()`와 `remove()`는 반환값이 없습니다. `size()`는 보류 중인 항목을 포함한 등록 수입니다. `invoke()`는 마지막 콜백의 결과를 반환하며, 호출한 항목이 없으면 `Ex_Continue`를 반환합니다. `Ex_Halt` 비트가 있으면 `Ex_End` 비트도 설정합니다.
+`ExCallback&`를 받는 오버로드는 등록에 성공하면 `true`, 콜백이 비어 있거나 이미 등록되었거나 해제 대기 중이면 `false`를 반환합니다. 함수 포인터를 받는 등록 함수는 반환값이 없습니다. [`tryAddCopy()`](#excallbackpool)는 `pool`에 `src`의 호출 대상을 복사하고 등록 핸들을 반환합니다. 실패하면 빈 핸들을 반환합니다. `remove()`는 반환값이 없습니다. `size()`는 보류 중인 항목을 포함한 등록 수입니다. `invoke()`는 마지막 콜백의 결과를 반환하며, 호출한 항목이 없으면 `Ex_Continue`를 반환합니다. `Ex_Halt` 비트가 있으면 `Ex_End` 비트도 설정합니다.
 
 **Classification**
 
@@ -116,7 +353,10 @@ ExListenerList() noexcept;
 ExListenerList(const ExListenerList&) = delete;
 ExListenerList& operator=(const ExListenerList&) = delete;
 
-void add(const ExCallback& cb, uint32 type, uint8 prio = 5U);
+bool add(ExCallback& cb, uint32 type, uint8 prio = 5U) noexcept;
+[[nodiscard]] ExCallbackHandle tryAddCopy(ExCallbackPoolBase& pool, const ExCallback& src,
+                                      uint32 type, uint8 prio = 5U) noexcept;
+bool add(ExCallback&&, uint32 type, uint8 prio = 5U) = delete;
 template <typename A, typename B, typename C>
 void add(uint32 (*f)(A*, B*, C*), A* d, uint32 type, uint8 prio = 5U);
 template <typename A, typename B, typename C>
@@ -140,21 +380,27 @@ size_t size() const;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
+`ExListenerList`와 위젯 리스너는 각각 `ExCallback::List<4>`에 네 개의 버킷을 미리 둡니다. 등록, 호출과 타입별 제거는 `type & 3U`로 버킷을 선택한 뒤 전체 타입 값을 비교합니다. 예를 들어 `Ex_CbUser`와 `Ex_CbUser + 4`는 같은 버킷에 들어가지만 서로 다른 이벤트입니다. 등록할 수 있는 타입 수는 네 개로 제한되지 않습니다.
+
+같은 목록에서 다른 타입을 중첩 호출해도 등록과 제거의 보류 상태는 모든 버킷이 공유합니다. `remove()`와 `size()`는 모든 버킷을 대상으로 합니다.
+
 `ExListenerList`는 복사하거나 이동할 수 없습니다. 함수에 목록을 전달할 때는 `ExListenerList&`를 사용해주세요.
 
-`add()`는 콜백을 복사하며 수신자의 수명은 연장하지 않습니다. `invoke()`는 지정한 타입의 콜백을 동기적으로 호출합니다. 우선순위 숫자가 작을수록 앞에 오며, 같으면 최근에 등록한 항목이 앞에 옵니다. `remove()`도 이 순서로 검색합니다.
+`cb`를 전달하면 목록이 객체를 직접 연결하므로 노드를 할당하지 않습니다. 함수와 수신자 또는 데이터 포인터를 따로 전달하는 오버로드는 등록할 때 노드를 할당합니다. 정확히 한 객체를 지정해 제거하려면 `cb.unbind()`를 호출합니다. 수신자의 수명은 호출자가 관리합니다. `invoke()`는 지정한 타입의 콜백을 동기적으로 호출합니다. 우선순위 숫자가 작을수록 앞에 오며, 같으면 최근에 등록한 항목이 앞에 옵니다. `remove()`도 이 순서로 검색합니다.
 
 **기존 코드 변경 안내** — `remove(type)`은 이제 `type`의 등록을 모두 제거합니다. 이전처럼 우선순위 5인 등록 하나만 제거하려면 `remove(type, 5U)`로 바꿔주세요.
 
 호출 중 추가한 항목(`fHoldOff`)은 가장 바깥쪽 `invoke()`가 끝날 때까지 실행을 보류하며, 보류 중에도 제거 대상으로 선택할 수 있습니다. 제거 표시가 있는 항목(`fRemoved`)은 호출과 제거 검색에서 건너뜁니다. 실제 삭제는 가장 바깥쪽 호출이 끝날 때 일어납니다.
 
-같은 콜백을 여러 번 등록할 수 있습니다. 콜백에서 직접 호출한 `remove(…)`와 반환값 `Ex_Remove`는 독립적으로 처리합니다. 두 요청이 같은 등록을 가리키면 한 건만 제거됩니다. 다른 등록을 제거하고 `Ex_Remove`를 반환하면 현재 등록도 제거됩니다.
+같은 함수를 여러 번 등록하려면 등록마다 별도 객체를 사용합니다. 콜백에서 직접 호출한 `remove(…)`와 반환값 `Ex_Remove`는 독립적으로 처리합니다. 두 요청이 같은 등록을 가리키면 한 건만 제거됩니다. 다른 등록을 제거하고 `Ex_Remove`를 반환하면 현재 등록도 제거됩니다.
 
 **Returns**
+
+`ExCallback&`를 받는 오버로드는 등록에 성공하면 `true`, 콜백이 비어 있거나 이미 등록되었거나 해제 대기 중이면 `false`를 반환합니다. 함수 포인터를 받는 등록 함수는 반환값이 없습니다. [`tryAddCopy()`](#excallbackpool)는 `pool`에 `src`의 호출 대상을 복사하고 등록 핸들을 반환합니다. 실패하면 빈 핸들을 반환합니다.
 
 | 호출 | 제거할 항목 | 반환값 |
 | --- | --- | --- |
@@ -183,6 +429,15 @@ Linux, Windows. 같은 목록의 등록·호출·제거는 한 스레드에서 �
 #include <ex.h>
 
 ExDrawFunc() noexcept;
+ExDrawFunc(ExDrawFunc&& src) noexcept;
+ExDrawFunc& operator=(ExDrawFunc&& src) noexcept;
+static constexpr size_t capacity = 4 * sizeof(void*);
+template <typename F> static constexpr bool fits() noexcept;
+template <typename F> [[nodiscard]] bool bind(F&& next) &;
+[[nodiscard]] bool tryCopyFrom(const ExDrawFunc& src) noexcept;
+bool bound() const noexcept;
+[[nodiscard]] bool reset() noexcept;
+void operator()(ExCanvas* canvas, const ExWgtRes* wgt, const ExRegion* damage) const;
 template <typename A, typename B, typename C, typename D>
 ExDrawFunc(void (*f)(A*, B*, C*, D*), A* d) noexcept;
 template <typename A, typename B, typename C, typename D>
@@ -191,6 +446,7 @@ ExDrawFunc(A* d, void (A::*f)(B*, C*, D*)) noexcept;
 
 **Arguments**
 
+- `src`, `next` — 이동할 원본과 새로 저장할 호출 대상입니다.
 - `f` — 일반 함수, 정적 멤버 함수 또는 멤버 함수 포인터입니다.
 - `d` — 일반 함수의 첫 인자 또는 멤버 함수를 호출할 수신자입니다.
 
@@ -200,11 +456,13 @@ ExDrawFunc(A* d, void (A::*f)(B*, C*, D*)) noexcept;
 
 **Description**
 
-`B`는 `ExCanvas` 계열, `C`는 `ExWgtRes` 또는 `const ExWgtRes`, `D`는 `ExRegion` 계열입니다. `if (widget->drawFunc)`로 등록 여부를 확인합니다. 그림을 그릴 때는 전달받은 변경 영역을 클립으로 사용해주세요.
+캔버스는 `ExCanvas*`, 위젯과 변경 영역은 `const ExWgtRes*`와 `const ExRegion*`로 받습니다. 변경 영역으로 그리기를 제한합니다.
+
+`ExDrawFunc`는 복사를 금지합니다. 이동하면 원본은 비워집니다. 캡처는 포인터 네 개 크기까지 저장하며 예외 없이 이동할 수 있어야 합니다. 이미 등록된 그리기 함수를 바꿀 때는 호출이 끝난 뒤 `reset()`을 먼저 호출합니다.
 
 **Returns**
 
-생성자이므로 반환값이 없습니다.
+`fits<F>()`는 저장하고 이동할 수 있는지, `bound()`는 호출 대상이 있는지 알려 줍니다. `bind()`와 `reset()`은 성공하면 `true`를 반환합니다. 이동 대입은 자기 참조를 반환합니다.
 
 **Classification**
 
@@ -241,7 +499,7 @@ ExFlushFunc(A* d, void (A::*f)(W*, const ExRegion*)) noexcept;
 
 **Description**
 
-첫 번째 호출 인자는 윈도우이고 두 번째는 갱신 영역입니다. `ExWindow`와 영역의 수명은 호출자가 관리합니다. 변경 영역을 출력하는 순서는 [ExWindow::flush](ExWindow.md#flush)를 참고해주세요.
+콜백의 첫 번째 인자는 `ExWindow`, 두 번째 인자는 갱신 영역입니다. 두 객체의 수명은 호출자가 관리합니다. 변경 영역을 출력하는 순서는 [ExWindow::flush](ExWindow.md#flush)에서 확인하면 됩니다.
 
 **Returns**
 
@@ -254,47 +512,6 @@ Linux, Windows. 콜백의 호출 스레드와 수명은 등록 대상에 따릅�
 **See also**
 
 [`ExDrawFunc`](#exdrawfunc) · [`ExWindow::flush`](ExWindow.md#flush) · [`ExWindow::paint`](ExWindow.md#paint) · [예제](#examples)
-
-## ExNotify
-
-워치의 입출력 콜백을 감쌉니다.
-
-**Synopsis**
-
-```cpp
-#include <ex.h>
-
-ExNotify() noexcept;
-template <typename A, typename B>
-ExNotify(uint32 (*f)(A*, B*), A* d) noexcept;
-template <typename A, typename B>
-ExNotify(A* d, uint32 (A::*f)(B*)) noexcept;
-```
-
-**Arguments**
-
-- `f` — 일반 함수, 정적 멤버 함수 또는 멤버 함수 포인터입니다.
-- `d` — 일반 함수의 첫 인자 또는 멤버 함수를 호출할 수신자입니다.
-
-**Library**
-
-`libex2`
-
-**Description**
-
-`ioAdd()`와 `ioMod()`는 `epoll_event`를 받는 함수를 저장합니다. 수신 객체를 해제하기 전에 등록을 제거해주세요.
-
-**Returns**
-
-생성자이므로 반환값이 없습니다.
-
-**Classification**
-
-Linux, Windows. 콜백의 호출 스레드와 수명은 등록 대상에 따릅니다.
-
-**See also**
-
-[`ExWatch::ioAdd`](ExWatch.md#ioadd) · [`ExWatch::ioMod`](ExWatch.md#iomod) · [`ExWatch::ioDel`](ExWatch.md#iodel) · [예제](#examples)
 
 ## ExCbInfo
 
@@ -311,6 +528,7 @@ ExMsg* exmsg;
 void* data;
 
 ExCbInfo(uint32 t, uint32 s = 0, ExMsg* e = nullptr, void* d = nullptr) noexcept;
+ExTimer* timer() const noexcept;
 ```
 
 **Arguments**
@@ -320,7 +538,7 @@ ExCbInfo(uint32 t, uint32 s = 0, ExMsg* e = nullptr, void* d = nullptr) noexcept
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -336,6 +554,8 @@ ExCbInfo(uint32 t, uint32 s = 0, ExMsg* e = nullptr, void* d = nullptr) noexcept
 **Returns**
 
 생성자이므로 반환값이 없습니다.
+
+`timer()`는 `type`이 `Ex_CbTimer`이면 `data`에 담긴 `ExTimer*`를 반환합니다. 다른 이벤트이거나 `data`가 비어 있으면 `nullptr`를 반환합니다. 직접 `Ex_CbTimer`를 만들 때도 `data`에는 유효한 타이머 주소 또는 `nullptr`만 지정합니다. 타이머의 수명은 소유자가 관리합니다.
 
 **Classification**
 
@@ -361,7 +581,7 @@ const uint32 Ex_CbUser = static_cast<uint32>(ExCallbackType::Ex_CbUser);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -408,7 +628,7 @@ inline bool ExIsHalt(const uint32 r);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -483,6 +703,107 @@ Linux, Windows. GUI 스레드에서 입력을 처리합니다.
 
 ## Examples
 
+한 번 등록한 리스너를 `header()`에서 `body()`로 교체합니다. 중첩 호출과 다음 이벤트를 처리한 결과는 `1232`입니다.
+
+```cpp
+#include <ex.h>
+
+struct Reader {
+    ExCallback receive{this, &Reader::header};
+    unsigned trace = 0;
+
+    uint32 header(ExWidget* sender, ExCbInfo* info) {
+        trace = trace * 10 + 1;
+        if (!receive.rebind(this, &Reader::body)) return Ex_Break;
+        sender->invokeListener(Ex_CbUser, info);
+        trace = trace * 10 + 3;
+        return Ex_Continue;
+    }
+
+    uint32 body(ExWidget*, ExCbInfo*) {
+        trace = trace * 10 + 2;
+        return Ex_Continue;
+    }
+};
+
+bool checkRebind() {
+    Reader reader;
+    ExWidget sender;
+    ExCbInfo info(Ex_CbUser);
+    if (!sender.addListener(reader.receive, Ex_CbUser)) return false;
+    sender.invokeListener(Ex_CbUser, &info);
+    sender.invokeListener(Ex_CbUser, &info);
+    return reader.trace == 1232 && reader.receive.unbind();
+}
+```
+
+같은 콜백을 두 목록에 등록합니다. 원본을 초기화한 뒤에도 복사본을 호출할 수 있습니다.
+
+```cpp
+#include <ex.h>
+
+bool checkPool() {
+    ExCallbackPool<ExCallback, 4> pool("events");
+    ExCallbackList first, second;
+    unsigned calls = 0;
+    ExCallback src;
+    if (!src.bind<void, void>([&calls](void*, void*) { ++calls; })) return false;
+    ExCallbackBatch<2> batch;
+    const auto one = first.tryAddCopy(pool, src);
+    if (!batch.add(one) || !batch.add(second.tryAddCopy(pool, src)) ||
+        !batch.commit() || !src.reset()) return false;
+    first.invoke<void, void>(nullptr, nullptr);
+    second.invoke<void, void>(nullptr, nullptr);
+    return calls == 2 && one.unbind() && pool.stats().used == 1;
+}
+```
+
+호출 형식을 지정하고 포인터 한 개 크기 안에 증가량을 저장합니다.
+
+```cpp
+#include <ex.h>
+
+bool checkIncrement() {
+    ExPolyFunc<uint32(uint32), sizeof(void*)> add;
+    if (!add.bind([step = uint32{2}](uint32 value) { return value + step; })) return false;
+    return add(3) == 5 && add.reset();
+}
+```
+
+리스너가 다른 `ExCallback`에 송신 위젯과 이벤트의 `subtype`을 전달합니다.
+항목을 제거한 뒤 두 소유자를 초기화합니다. 합계가 3이면 프로그램은 0을 반환합니다.
+
+```cpp
+/*
+ * Copyright (C) 2007 C.H Park <execunix@gmail.com>
+ * SPDX-License-Identifier:     GPL-2.0+
+ */
+#include <ex.h>
+
+int main() {
+    uint32 total = 0U;
+    ExCallback add;
+    if (!add.bind<ExWidget, const uint32>([&total](ExWidget*, const uint32* n) { total += *n; })) {
+        return 1;
+    }
+    ExCallback cb;
+    if (!cb.bind<ExWidget, ExCbInfo>([&add](ExWidget* sender, ExCbInfo* info) {
+        return add(sender, &info->subtype);
+    })) {
+        return 2;
+    }
+    ExWidget widget;
+    ExCbInfo info(Ex_CbUser, 3U);
+    ExListenerList events;
+    if (!events.add(cb, Ex_CbUser)) return 3;
+    (void)events.invoke(Ex_CbUser, &widget, &info);
+    if (!cb.unbind()) {
+        return 3;
+    }
+    return cb.reset() && add.reset() && total == 3U ? 0 : 4;
+}
+```
+
 먼저 `a`의 우선순위 1 등록을 제거합니다. 우선순위 5에서는 나중에 등록한 `b`가 먼저 제거됩니다. 남은 `a`의 두 등록을 호출한 뒤 그 타입의 두 항목과 다른 타입의 한 항목을 차례로 제거합니다. 성공하면 프로그램은 0을 반환합니다.
 
 ```cpp
@@ -502,13 +823,15 @@ struct Observer {
 
 int main() {
     Observer a, b;
-    const ExCallback cb(&a, &Observer::onEvent);
+    ExCallback cb(&a, &Observer::onEvent);
+    ExCallback middle(&a, &Observer::onEvent);
+    ExCallback last(&a, &Observer::onEvent);
     constexpr uint32 type = Ex_CbUser;
     ExListenerList list;
     list.add(cb, type, 1U);
-    list.add(cb, type);
+    list.add(middle, type);
     list.add(&b, &Observer::onEvent, type);
-    list.add(cb, type, 7U);
+    list.add(last, type, 7U);
     list.add(&b, &Observer::onEvent, type + 1U);
 
     if (!list.remove(type, cb)) return 1;
@@ -632,6 +955,23 @@ public:
         wgt->drawFunc = ExDrawFunc();
     }
 };
+```
+
+색상 값을 캡처하고 그리기 함수를 위젯에 이동합니다.
+
+```cpp
+#include <ex.h>
+#include <utility>
+
+bool setShade(ExWidget& widget, double shade) {
+    ExDrawFunc draw;
+    if (!draw.bind([shade](ExCanvas* canvas, const ExWgtRes* wgt, const ExRegion* damage) {
+        ExCairo cr(canvas, damage);
+        cr.fill_rect_rgba(ExCairo::Rect(wgt->calcRect()), ExCairo::Color(shade, shade, shade));
+    })) return false;
+    widget.drawFunc = std::move(draw);
+    return true;
+}
 ```
 
 [이 예제 빌드와 실행](README.md#독립-예제-실행) · [페이지 처음](#excallback-api) · [API 색인](README.md)

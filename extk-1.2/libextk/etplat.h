@@ -10,9 +10,10 @@
 
 #include <string>
 
-// Platform services used by libextk and the builder. One implementation is compiled per
-// platform; every file is guarded so all of them can be listed in any build:
+// Shared path adapters and platform services used by libextk and the builder.
+// Both platform files can be compiled together. Only the active one defines symbols.
 //
+//   etplat.cpp         shared ExPath adapters
 //   etplat_posix.cpp   Linux (X11 and framebuffer builds)
 //   etplat_w32.cpp     Windows (Visual Studio, WIN32 defined)
 //

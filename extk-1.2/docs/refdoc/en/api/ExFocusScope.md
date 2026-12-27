@@ -169,7 +169,7 @@ bool activate(ExMsg& message) const;
 
 **Arguments**
 
-- `message` — The input message that triggered activation. Callbacks can access the same message through `ExCbInfo::exmsg` while running.
+- `message` — The input message that triggered activation. Callbacks can access the same message with `ExCbInfo::exmsg` while running.
 
 **Library**
 

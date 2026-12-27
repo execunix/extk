@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="566" viewBox="0 0 920 566" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">129건을 워커 둘에 나눠 보내는 예</title>
+  <desc id="desc">워커 A와 B에 64건씩 보냅니다. B의 완료 통지가 먼저 도착한 예에서는 B의 배열에 마지막 한 건을 채웁니다. 완료 통지 세 건으로 총 129건의 작업을 확인합니다.</desc>
+  <defs>
+    <marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0L10 5L0 10Z" fill="#5D7792"/>
+    </marker>
+  </defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+    <rect x="1" y="1" width="918" height="564" rx="15" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+    <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+    <text x="82" y="51" font-size="14.4" fill="#FFFFFF" font-weight="700" text-anchor="middle">02 · 03</text>
+    <text x="144" y="52" font-size="21.6" fill="#172E48" font-weight="700" text-anchor="start">129건을 워커 둘에 나눠 보내는 예</text>
+    <path d="M38 88H882" fill="none" stroke="#D7E1EC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="38" y="120" font-size="16.8" fill="#172E48" font-weight="700" text-anchor="start">--selftest batch --count 129 --window 64 --workers 2</text>
+    <rect x="38" y="144" width="256" height="48" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+    <text x="166" y="174" font-size="16.8" fill="#174998" font-weight="700" text-anchor="middle">워커 A  ·  Lane A</text>
+    <rect x="332" y="144" width="256" height="48" rx="10" fill="#F3F7FB" stroke="#CFDDE9" stroke-width="1.5"/>
+    <text x="460" y="174" font-size="16.8" fill="#172E48" font-weight="700" text-anchor="middle">Main Watch</text>
+    <rect x="626" y="144" width="256" height="48" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+    <text x="754" y="174" font-size="16.8" fill="#006553" font-weight="700" text-anchor="middle">워커 B  ·  Lane B</text>
+    <rect x="38" y="218" width="256" height="70" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+    <text x="166" y="247" font-size="16.8" fill="#174998" font-weight="700" text-anchor="middle">64건 검사</text>
+    <text x="166" y="271" font-size="14.4" fill="#415A71" text-anchor="middle">값 0 ~ 63</text>
+    <rect x="332" y="218" width="256" height="70" rx="10" fill="#F3F7FB" stroke="#CFDDE9" stroke-width="1.5"/>
+    <text x="460" y="247" font-size="16.8" fill="#172E48" font-weight="700" text-anchor="middle">두 묶음 게시</text>
+    <text x="460" y="271" font-size="14.4" fill="#415A71" text-anchor="middle">tx = 128</text>
+    <rect x="626" y="218" width="256" height="70" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+    <text x="754" y="247" font-size="16.8" fill="#006553" font-weight="700" text-anchor="middle">64건 검사</text>
+    <text x="754" y="271" font-size="14.4" fill="#415A71" text-anchor="middle">값 64 ~ 127</text>
+    <path d="M332 253H298" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <path d="M588 253H622" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <path d="M754 288V319H592" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <text x="675" y="309" font-size="14.4" fill="#006553" font-weight="700" text-anchor="middle">B 완료 통지</text>
+    <rect x="332" y="300" width="256" height="70" rx="10" fill="#F3F7FB" stroke="#CFDDE9" stroke-width="1.5"/>
+    <text x="460" y="329" font-size="16.8" fill="#172E48" font-weight="700" text-anchor="middle">B의 배열 재사용</text>
+    <text x="460" y="353" font-size="14.4" fill="#415A71" text-anchor="middle">한 건 더 게시 · tx = 129</text>
+    <path d="M588 352H622" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <rect x="626" y="334" width="256" height="70" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+    <text x="754" y="363" font-size="16.8" fill="#006553" font-weight="700" text-anchor="middle">1건 검사</text>
+    <text x="754" y="387" font-size="14.4" fill="#415A71" text-anchor="middle">값 128</text>
+    <path d="M166 288V442H328" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <text x="249" y="432" font-size="14.4" fill="#174998" font-weight="700" text-anchor="middle">A 완료 통지</text>
+    <path d="M754 404V442H592" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <text x="674" y="432" font-size="14.4" fill="#006553" font-weight="700" text-anchor="middle">B 완료 통지</text>
+    <rect x="332" y="408" width="256" height="70" rx="10" fill="#FFF2DE" stroke="#EBB771" stroke-width="1.5"/>
+    <text x="460" y="437" font-size="16.8" fill="#874315" font-weight="700" text-anchor="middle">모든 작업 확인</text>
+    <text x="460" y="461" font-size="14.4" fill="#415A71" text-anchor="middle">rx = 129  ·  samples = 3</text>
+    <rect x="38" y="501" width="844" height="42" rx="10" fill="#F3F7FB" stroke="#CFDDE9" stroke-width="1.5"/>
+    <text x="460" y="528" font-size="14.4" fill="#415A71" text-anchor="middle">어느 워커가 먼저 마쳐도 항목 수는 64 + 64 + 1이고, 완료 통지는 묶음마다 한 건입니다.</text>
+  </g>
+</svg>

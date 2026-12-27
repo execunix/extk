@@ -14,7 +14,7 @@
 
 [`layout`](#layout) · [`setArea`](#setarea) · [`setPos`](#setpos) · [`setSize`](#setsize) · [`getBox`](#getbox) · [`getRect`](#getrect) · [`calcRect`](#calcrect) · [`calcBox`](#calcbox)
 
-[`damage`](#damage) · [`setOpaque`](#setopaque) · [`setOpaqueRegion`](#setopaqueregion) · [`setFlags`](#setflags) · [`getFlags`](#getflags) · [`setSelect`](#setselect) · [`isSelectable`](#isselectable) · [`getPointOwner`](#getpointowner) · [`getSelectable`](#getselectable)
+[`damage`](#damage) · [`dumpImage`](#dumpimage) · [`setOpaque`](#setopaque) · [`setOpaqueRegion`](#setopaqueregion) · [`setFlags`](#setflags) · [`getFlags`](#getflags) · [`setSelect`](#setselect) · [`isSelectable`](#isselectable) · [`getPointOwner`](#getpointowner) · [`getSelectable`](#getselectable)
 
 [`realize`](#realize) · [`unrealize`](#unrealize) · [`setVisible`](#setvisible) · [`isVisible`](#isvisible) · [`isFlagVisible`](#isflagvisible) · [`destroy`](#destroy) · [`lifetime`](#lifetime)
 
@@ -90,7 +90,7 @@ static ExWidget* create(ExWidget* parent, const char* name = nullptr, const ExRe
 
 **Returns**
 
-새 위젯의 포인터입니다.
+새 위젯의 포인터입니다. 객체 메모리를 확보하지 못하면 `nullptr`를 반환합니다.
 
 **Classification**
 
@@ -1090,6 +1090,42 @@ ExBox calcBox() const noexcept;
 
 [`ExWidget::calcRect`](ExWidget.md#calcrect) · [`ExWidget::getBox`](ExWidget.md#getbox) · [`ExWidget::damage`](ExWidget.md#damage) · [예제](#examples)
 
+## dumpImage
+
+위젯과 표시 중인 자식을 임시 캔버스에 그립니다.
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+void dumpImage(ExCanvas* canvas);
+```
+
+**Arguments**
+
+- `canvas` — 호출자가 준비한 쓰기 가능한 캔버스입니다.
+
+**Library**
+
+`libex2`
+
+**Description**
+
+표시 중이고 배치가 끝난 위젯에서 호출합니다. 현재 표시 영역이 비어 있지 않으면 그 영역과 캔버스를 `drawFunc`에 전달합니다. 자식도 같은 캔버스에 그립니다.
+
+**Returns**
+
+반환값이 없습니다.
+
+**Classification**
+
+Linux, Windows. `exWatchDisp`.
+
+**See also**
+
+[`ExDrawFunc`](ExCallback.md#exdrawfunc) · [`damage`](#damage) · [예제](#examples)
+
 ## damage
 
 위젯 전체 또는 지정한 영역의 다시 그리기를 요청합니다.
@@ -1118,7 +1154,7 @@ uint32 damage(const ExBox& clip);
 
 첫 렌더링에서는 새 위젯을 그리므로 생성 직후에는 호출할 필요가 없습니다. 유효하지 않은 `clip`은 무시합니다. 갱신 영역이 겹치면 뒤쪽 위젯도 필요에 따라 다시 그립니다.
 
-작업 스레드에서 직접 갱신할 때는 위젯과 GUI Watch의 수명을 먼저 보장해주세요. `exWatchDisp->enter()`가 성공한 뒤 `damage()`를 호출하고 `leave()`로 잠금을 풉니다. 대기 중인 GUI 루프를 즉시 깨우려면 이어서 `wakeup()`을 호출해주세요.
+작업 스레드에서 직접 갱신할 때는 위젯과 `exWatchDisp`의 수명을 먼저 보장해주세요. `exWatchDisp->enter()`가 성공한 뒤 `damage()`를 호출하고 `leave()`로 잠금을 풉니다. 대기 중인 GUI 루프를 즉시 깨우려면 이어서 `wakeup()`을 호출해주세요.
 
 **Returns**
 
@@ -1555,7 +1591,7 @@ bool isVisible() const;
 
 **Description**
 
-자신에서 시작해 `isClassDisjoint()`가 참인 `ExWindow`에 도달할 때까지 `Ex_Visible`을 검사합니다. 실제 화면에 그려진 픽셀, 다른 위젯과의 겹침, 입력 차단 여부는 검사하지 않습니다.
+이 위젯에서 시작해 `isClassDisjoint()`가 `true`를 반환하는 `ExWindow`까지 `Ex_Visible`을 검사합니다. 실제 화면에 그려진 픽셀, 다른 위젯과의 겹침, 입력 차단 여부는 검사하지 않습니다.
 
 **Returns**
 
@@ -1724,6 +1760,10 @@ GUI 스레드에서 호출합니다. 수신자의 토큰이 만료되거나 송�
 ```cpp
 #include <ex.h>
 
+bool addListener(ExCallback& cb, uint32 type, uint8 prio = 5U) noexcept;
+[[nodiscard]] ExCallbackHandle tryAddListenerCopy(ExCallbackPoolBase& pool, const ExCallback& src,
+                                      uint32 type, uint8 prio = 5U) noexcept;
+bool addListener(ExCallback&&, uint32 type, uint8 prio = 5U) = delete;
 void addListener(uint32(*f)(void*, ExWidget*, ExCbInfo*), void* d, const uint32 type, const uint8 prio = 5U);
 
 template <typename A, class W, typename C>
@@ -1735,6 +1775,9 @@ void addListener(A* d, uint32(A::*f)(W*, C*), const uint32 type, const uint8 pri
 
 **Arguments**
 
+- `cb` — 소유자가 준비한 [ExCallback](ExCallback.md#excallback) 객체입니다.
+- `pool` — 복사본을 보관하는 [고정 풀](ExCallback.md#excallbackpool)입니다. 모든 핸들의 사용과 진행 중인 호출이 끝날 때까지 유지합니다.
+- `src` — 호출 대상을 복사할 원본 콜백입니다. 수신자나 캡처가 참조하는 객체의 수명은 연장되지 않습니다.
 - `f` — 유효한 함수 포인터 또는 멤버 함수 포인터입니다. 송신 위젯과 이벤트 정보는 각각 `ExWidget`, `ExCbInfo` 또는 실제 인자에 맞는 파생 형식의 포인터로 받습니다.
 - `d` — 일반 함수의 첫 번째 인자 또는 멤버 함수를 실행할 객체입니다. 리스너가 사용하는 동안 호출자가 수명을 유지합니다.
 - `type` — 등록할 이벤트 종류입니다. `invokeListener()`의 `type`과 같은 리스너만 실행됩니다.
@@ -1746,13 +1789,15 @@ void addListener(A* d, uint32(A::*f)(W*, C*), const uint32 type, const uint8 pri
 
 **Description**
 
+`cb`를 전달하면 목록이 객체를 직접 연결하므로 노드를 할당하지 않습니다. 함수와 수신자 또는 데이터 포인터를 따로 전달하는 오버로드는 등록할 때 노드를 할당합니다. 정확히 한 객체를 지정해 제거하려면 `cb.unbind()`를 호출합니다.
+
 GUI 스레드에서 등록합니다. `d`의 소멸을 감지하지 않으므로 필요하면 객체를 파괴하기 전에 해제합니다. 동일한 종류와 우선순위로 여러 번 등록할 수 있으며 최근 등록이 먼저 실행됩니다. 같은 목록을 순회 중이면 가장 바깥쪽 호출이 끝날 때까지 새 리스너의 실행을 미룹니다. 위젯 자신의 파괴 통지처럼 수명 토큰이 만료된 뒤에도 받아야 하는 이벤트에 사용할 수 있습니다.
 
 일반 함수 대신 캡처가 없는 람다도 전달할 수 있습니다. 기본 포인터 처리기는 `Ex_CbActivate`에 등록한 리스너로 진입·이탈, 이동, 누름·해제, 반복과 활성화를 전달합니다. 예를 들어 `Ex_CbButPress`를 받으려면 `Ex_CbActivate`로 등록하고 `cbinfo->type`이 `Ex_CbButPress`인지 검사합니다. 위젯에는 `Ex_Selectable` 또는 `Ex_AutoHighlight`가 필요합니다. 키 입력은 `ExWindow`의 필터나 핸들러에서 `ExFocusScope::dispatchKey()`로 전달할 수 있습니다.
 
 **Returns**
 
-반환값이 없습니다.
+`ExCallback&`를 받는 오버로드는 등록에 성공하면 `true`, 콜백이 비어 있거나 이미 등록되었거나 해제 대기 중이면 `false`를 반환합니다. 함수 포인터를 받는 등록 함수는 반환값이 없습니다. [`tryAddListenerCopy()`](ExCallback.md#excallbackpool)는 `pool`에 `src`의 호출 대상을 복사하고 등록 핸들을 반환합니다. 실패하면 빈 핸들을 반환합니다.
 
 **Classification**
 
@@ -1825,6 +1870,8 @@ uint32 invokeListener(const uint32 type, const ExCbInfo* cbinfo);
 `libex2`
 
 **Description**
+
+등록한 타입과 같은 `type` 인자로 [리스너 버킷](ExCallback.md#exlistenerlist)을 선택합니다. 예를 들어 `invokeListener(Ex_CbActivate, &info)`에서 `info.type`이 `Ex_CbButPress`여도 `Ex_CbActivate`에 등록한 리스너를 호출합니다.
 
 GUI 스레드에서 실행하며 현재 위젯을 송신자로 전달합니다. 우선순위 값이 작은 순서로 호출하고 동순위에서는 최근 등록한 리스너를 먼저 호출합니다. `Ex_Continue`는 다음 리스너로 진행합니다. `Ex_Remove`는 현재 리스너를 제거한 뒤 계속 진행하고 `Ex_Break`는 순회를 끝냅니다. `Ex_End`는 두 동작을 함께 합니다. `Ex_Halt`는 순회를 중단하고 디스패치 담당 `ExWatch`가 있으면 종료 상태를 설정합니다.
 

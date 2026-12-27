@@ -6,6 +6,8 @@
 
 [libex2/exstream.h](../../../../libex2/exstream.h) · [libex2/exstream.cpp](../../../../libex2/exstream.cpp)
 
+콘솔 앱은 `libec2`를 링크하고 다른 EXTK 헤더보다 `<excore.h>`를 먼저 포함합니다. 아래 `ExMainLoop()` 예제는 `<ex.h>`와 `libex2`를 사용합니다.
+
 [`ExIoEvent`](#exioevent) · [`link`](#link) · [`close`](#close) · [`isOpen`](#isopen) · [`getError`](#geterror) · [`getHandle`](#gethandle) · [`getWatch`](#getwatch) · [`lifetime`](#lifetime) · [`setWaitTimeout`](#setwaittimeout) · [`getModel`](#getmodel) · [파생 핸들](#파생-핸들)
 
 ## ExIoEvent
@@ -35,23 +37,25 @@ struct ExIoEvent {
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-`type`에는 다음 값 중 하나가 들어 있습니다. `error`는 `Failed`일 때 `errno` 값, `Dropped`일 때 버린 이유이고, 그 밖에는 `0`입니다. `size`는 스트림의 `Readable`에서 `read()`가 반환할 수 있는 바이트 수입니다. 평소에는 버퍼의 입력 전체이고, [framer](ExStream.md#linkframer)가 입력을 나눌 때는 패킷 크기입니다. `Dropped`에서는 버린 바이트 수이며, 그 밖에는 `0`입니다.
+이벤트는 나중에 완료되는 작업만 알립니다. 호출이 바로 실패하면 `false`를 반환하고 `getError()`에 `errno` 값을 남기며, `Failed`는 전달하지 않습니다.
+
+**Value**
+
+`type`에는 다음 값 중 하나가 들어 있습니다. `error`는 `Failed`일 때 `errno` 값, `Dropped`일 때 버린 이유이고, 그 밖에는 `0`입니다. `size`는 스트림의 `Readable`에서 `read()`가 반환할 수 있는 바이트 수입니다. 평소에는 버퍼의 입력 전체이고, [framer](ExStream.md#linkframer)가 입력을 나눌 때는 패킷 크기입니다. `Dropped`에서는 버린 바이트 수입니다. 다만 Windows에서 [입력 한도를 넘긴 데이터그램](ExDatagram.md#open)을 버리면 Winsock이 원래 길이를 알려 주지 않으므로 수신 버퍼에 지정한 크기를 기록합니다. 그 밖의 이벤트에서는 `0`입니다.
 
 | 값 | 전달 시점 |
 | --- | --- |
 | `Opened` | 진행 중이던 연결이 완료됐습니다. 이 이벤트 전에 쓴 데이터는 이어서 전송합니다. |
 | `Readable` | 스트림이 새 입력을 버퍼에 받았거나 패킷을 완성했거나, 서버에 대기 중인 연결이 있습니다. |
-| `Drained` | `write()`가 큐에 넣은 출력을 모두 썼습니다. 바로 완료된 쓰기는 알리지 않습니다. |
+| `Drained` | 로컬 송신 대기열이 비었습니다. 상대의 수신이나 처리 완료는 보장하지 않습니다. 즉시 끝난 쓰기는 알리지 않습니다. |
 | `Closed` | 상대가 스트림을 닫았거나 `flushAndClose()`가 끝났습니다. 버퍼에 남은 입력은 계속 읽을 수 있습니다. |
 | `Failed` | 입출력 오류로 핸들이 닫혔습니다. |
-| `Timeout` | [대기 시간](#setwaittimeout) 동안 워치에서 이벤트가 오지 않았습니다. 유휴 상태가 이어지면 반복합니다. |
-| `Dropped` | 스트림이 전달하거나 보낼 수 없는 데이터를 버렸습니다. 완성될 수 없는 패킷은 `EMSGSIZE`, 데이터그램에서 framer가 나누지 못한 나머지는 `EBADMSG`, framer가 없는 데이터그램 스트림은 `ENOMSG`, OS가 거부한 큐의 데이터그램은 그 `errno` 값입니다. 스트림은 열린 상태로 남습니다. |
-
-이벤트는 나중에 완료되는 작업만 알립니다. 호출이 바로 실패하면 `false`를 반환하고 `getError()`에 `errno` 값을 남기며, `Failed`는 전달하지 않습니다.
+| `Timeout` | [대기 시간](#setwaittimeout) 동안 입출력이 없었습니다. 유휴 상태가 이어지면 반복합니다. |
+| `Dropped` | 스트림이 전달하거나 보낼 수 없는 데이터를 버렸습니다. 완성될 수 없는 패킷이나 입력 한도를 넘긴 데이터그램은 `EMSGSIZE`, 데이터그램에서 framer가 나누지 못한 나머지는 `EBADMSG`, framer가 없는 데이터그램 스트림은 `ENOMSG`, OS가 거부한 큐의 데이터그램은 그 `errno` 값입니다. 스트림은 열린 상태로 남습니다. |
 
 **Classification**
 
@@ -75,6 +79,10 @@ ExLink link(A* receiver, uint32 (A::*method)(W*, C*));
 
 template <typename A, typename W, typename C>
 ExLink link(const ExWeakLife& life, A* receiver, uint32 (A::*method)(W*, C*));
+
+template <typename A, typename W, typename C>
+bool linkDirect(A* receiver, uint32 (A::*method)(W*, C*));
+void unlinkReceiver() noexcept;
 ```
 
 **Arguments**
@@ -85,15 +93,19 @@ ExLink link(const ExWeakLife& life, A* receiver, uint32 (A::*method)(W*, C*));
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
 핸들 하나에는 수신자 하나만 연결됩니다. 새로 연결하면 이전 연결을 대체하고, 이전 연결에서 받은 핸들의 `linked()`는 `false`를 반환합니다. 토큰이 만료되거나, 핸들의 복사본 중 하나에서 `unlink()`를 호출하거나, 수신자가 `Ex_Remove`를 반환하면 연결이 끝납니다. 수신자는 콜백 안에서 핸들을 닫거나 소멸시켜도 됩니다. 위젯이 아닌 객체는 [예제](#examples)처럼 [ExLife](ExLife.md) 멤버로 `lifetime()`을 제공하면 됩니다.
 
+`link()`는 연결 노드를 동적으로 할당합니다. `linkDirect()`는 수신자 주소와 멤버 함수만 저장하므로 `lifetime()`과 연결 노드가 필요 없습니다. 두 방식은 같은 수신자 자리를 씁니다. `close()` 뒤에도 연결이 남습니다. 직접 연결할 때는 소유자가 마지막 호출이 끝날 때까지 수신자를 유지하고 해제 전에 `unlinkReceiver()`를 호출합니다. 두 방식 모두 `Ex_Remove`로 연결을 끊을 수 있습니다. [직접 연결 예제](ExDatagram.md#examples)를 참고하면 됩니다.
+
 **Returns**
 
 새 연결의 `ExLink`를 반환합니다. `receiver`나 `method`가 null이거나 토큰이 이미 만료됐으면 빈 핸들을 반환하고, 이전 연결은 그대로 둡니다.
+
+`linkDirect()`는 성공하면 `true`, 수신자나 멤버 함수가 null이면 기존 연결을 유지하고 `false`를 반환합니다. `unlinkReceiver()`는 현재 연결을 해제하며 반환값이 없습니다.
 
 **Classification**
 
@@ -117,7 +129,7 @@ virtual void close() noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -149,7 +161,7 @@ bool isOpen() const noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -181,7 +193,7 @@ int32 getError() const noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -213,11 +225,11 @@ ExIoFd getHandle() const noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-`ioctl()`처럼 클래스가 감싸지 않은 OS 호출에 사용합니다. 닫거나 `ExWatch::ioAdd()`에 등록하지 마세요. 두 작업은 핸들이 관리합니다.
+`ioctl()`처럼 클래스가 감싸지 않은 OS 호출에 사용합니다. 핸들이 직접 닫기와 등록을 관리하므로 호출자는 디스크립터를 닫거나 `ExWatch::ioAdd()`에 등록하지 말아주세요.
 
 **Returns**
 
@@ -245,7 +257,7 @@ ExWatch* getWatch() const noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -277,7 +289,7 @@ ExWeakLife lifetime() const;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -314,11 +326,13 @@ uint32 getWaitTimeout() const noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-`ms` 밀리초 동안 데이터가 오가지 않으면 핸들이 대기 프로시저를 실행하고, 유휴 상태가 이어지면 `ms`마다 다시 실행합니다. OS에서 읽거나 OS에 쓴 데이터, 완료된 연결, 들어온 연결이 시간을 다시 세게 하므로 꾸준히 오가는 데이터는 시간 초과에 닿지 않습니다. 아무것도 옮기지 않은 깨어남은 시간을 다시 세지 않으며, 상대가 계속 보내더라도 수신자가 가득 찬 버퍼에 남겨 둔 입력도 마찬가지입니다. 전송은 새 마감 시각만 기록하고, 마감 전에 깨어난 타이머가 남은 시간만큼 다시 잠들므로 전송마다 드는 비용은 시계를 한 번 읽는 것뿐입니다. 기본 대기 프로시저는 수신자에게 `Timeout`을 전달하며, 수신자는 그 안에서 핸들을 닫거나 파괴해도 됩니다. 설정은 `close()` 뒤에도 남아 핸들을 다시 열면 적용되며, 타이머는 핸들이 열려 있을 때만 동작합니다. [파생 핸들](#파생-핸들)은 대기 프로시저를 바꿀 수 있습니다.
+`ms` 밀리초 동안 데이터가 오가지 않으면 핸들이 대기 프로시저를 실행하고, 유휴 상태가 이어지면 `ms`마다 다시 실행합니다. OS에서 읽거나 OS에 쓴 데이터, 완료된 연결, 들어온 연결이 시간을 다시 세게 하므로 꾸준히 오가는 데이터는 시간 초과에 닿지 않습니다. [데이터그램](ExDatagram.md#open)이 입력 한도를 넘어 버려져도 수신 시각부터 다시 셉니다. 아무것도 옮기지 않은 깨어남은 시간을 다시 세지 않으며, 상대가 계속 보내더라도 수신자가 가득 찬 버퍼에 남겨 둔 입력도 마찬가지입니다. 전송은 새 마감 시각만 기록하고, 마감 전에 깨어난 타이머가 남은 시간만큼 다시 잠들므로 전송마다 드는 비용은 시계를 한 번 읽는 것뿐입니다. 기본 대기 프로시저는 수신자에게 `Timeout`을 전달하며, 수신자는 그 안에서 핸들을 닫거나 파괴해도 됩니다. 설정은 `close()` 뒤에도 남아 핸들을 다시 열면 적용되며, 타이머는 핸들이 열려 있을 때만 동작합니다. [파생 핸들](#파생-핸들)은 대기 프로시저를 바꿀 수 있습니다.
+
+송신이 계속되거나 빈 데이터그램만 수신해도 대기 시간이 갱신됩니다. 수신 두절을 감지하려면 검증된 입력을 마지막으로 받은 시각을 따로 기록합니다.
 
 **Returns**
 
@@ -351,7 +365,7 @@ Model getModel() const noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -395,13 +409,17 @@ protected:
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-입출력 프로시저는 워치가 핸들의 이벤트마다 호출하는 파생 클래스의 멤버 함수입니다. 보통 생성자에서 `setIoProc()`으로 설치하며, 나중에 호출하면 바로 교체됩니다. `Readiness` 핸들에서 `events`에는 `EPOLLIN`, `EPOLLOUT`, `EPOLLERR`, `EPOLLHUP` 비트가 들어 있습니다. Windows에서는 핸들이 소켓의 네트워크 이벤트를 먼저 이 비트로 바꿉니다. `Overlapped` 핸들에서는 공유 이벤트가 설정됐다는 사실만 알려 주므로 프로시저가 무엇이 끝났는지 직접 확인해야 합니다. [ExStream](ExStream.md#파생-스트림)은 `onIo()`를, [ExServer](ExServer.md)는 `onAccept()`를 설치합니다.
+워치는 핸들에 이벤트가 발생할 때마다 파생 클래스의 멤버 함수를 호출합니다. 보통 생성자에서 `setIoProc()`으로 이 함수를 등록합니다. 다시 호출하면 등록한 함수가 즉시 바뀝니다. `Readiness` 핸들은 `events`에 `EPOLLIN`, `EPOLLOUT`, `EPOLLERR`, `EPOLLHUP` 비트를 조합해 전달합니다. Windows에서는 소켓의 네트워크 이벤트를 먼저 이 비트로 변환합니다. `Overlapped` 핸들은 공유 이벤트가 설정됐다는 사실만 알리므로 등록한 함수에서 어떤 작업이 끝났는지 확인해야 합니다. [ExStream](ExStream.md#파생-스트림)은 `onIo()`를, [ExServer](ExServer.md)는 `onAccept()`를 등록합니다.
 
-`setWaitProc()`은 [대기 타이머](#setwaittimeout)가 실행할 프로시저를 바꿉니다. 기본 `onWait()`는 `Timeout`을 전달합니다. `ExStream`의 버퍼링 밖에서 데이터를 옮기는 파생 핸들은 `touch()`를 호출해 시간을 다시 세게 합니다. `attach()`는 이미 연 핸들을 소유하고 `events`를 감시하며, 실패하면 핸들을 닫습니다. `watchEvents()`는 감시할 이벤트를 바꾸고, `fail()`은 핸들을 닫은 뒤 `Failed`를 전달하며, `emit()`은 수신자를 호출합니다. 수신자가 핸들을 파괴하면 `fail()`과 `emit()`이 `false`를 반환합니다. 이때는 멤버에 접근하지 말고 바로 반환해주세요.
+`setWaitProc()`은 [대기 타이머](#setwaittimeout)가 호출할 함수를 바꿉니다. 기본 `onWait()`는 `Timeout`을 전달합니다. 파생 핸들이 `ExStream`의 버퍼를 거치지 않고 데이터를 옮기면 `touch()`로 대기 시간을 다시 측정합니다. `attach()`는 이미 연 핸들을 넘겨받아 `events`를 감시하며, 실패하면 핸들을 닫습니다. `watchEvents()`는 감시할 이벤트를 바꿉니다. `emit()`은 수신자를 호출하고, `fail()`은 핸들을 닫은 뒤 `Failed`를 전달합니다.
+
+**Returns**
+
+`attach()`와 `watchEvents()`는 성공하면 `true`, 실패하면 `false`를 반환합니다. `watchedEvents()`는 현재 감시하는 이벤트의 비트 조합을 반환합니다. `onWait()`는 `Ex_Continue`를 반환합니다. 수신자가 핸들을 파괴하면 `fail()`과 `emit()`은 `false`를 반환합니다. 이때는 멤버에 접근하지 말고 바로 반환해주세요.
 
 **Classification**
 

@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="433" viewBox="0 0 920 433" role="img" aria-labelledby="title desc" lang="ko">
+  <title id="title">행 간격과 시계 방향 회전</title>
+  <desc id="desc">원본 3열 2행과 대상 2열 3행을 비교합니다. 매 행의 예약 열은 옮기지 않습니다.</desc>
+  <defs>
+    <style>
+      text{font-family:"Noto Sans CJK KR","Malgun Gothic",sans-serif;fill:#12314b;font-size:15px}
+      .h{font-size:22px;font-weight:700} .b{font-size:17px;font-weight:700}
+      .label{font-size:14px;fill:#486078} .light{font-size:15px;font-weight:700;fill:white}
+      .number{font-family:"DejaVu Sans Mono",monospace;font-size:14px;font-weight:700}
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#4b677f"/></marker>
+    <pattern id="pad" patternUnits="userSpaceOnUse" width="8" height="8"><rect width="8" height="8" fill="#f1f4f8"/><path d="M0 8L8 0" stroke="#c6d2de"/></pattern>
+  </defs>
+  <rect width="920" height="433" rx="16" fill="#f6f9fc"/>
+  <text x="30" y="39" text-anchor="start" class="h">04    너비와 행 간격을 분리한 90도 회전</text>
+  <text x="30" y="73" text-anchor="start" class="label">한 칸은 4바이트입니다. 사선으로 표시한 공간은 화면에 보이지 않습니다.</text>
+  <text x="47" y="115" text-anchor="start" class="b">원본    3 × 2</text>
+  <text x="584" y="115" text-anchor="start" class="b">대상    2 × 3</text>
+  <rect x="47" y="136" width="65" height="52" rx="5" fill="#186a8c" stroke="none"/>
+  <text x="79" y="168" text-anchor="middle" class="light">1</text>
+  <rect x="116" y="136" width="65" height="52" rx="5" fill="#276098" stroke="none"/>
+  <text x="148" y="168" text-anchor="middle" class="light">2</text>
+  <rect x="185" y="136" width="65" height="52" rx="5" fill="#454d92" stroke="none"/>
+  <text x="217" y="168" text-anchor="middle" class="light">3</text>
+  <rect x="254" y="136" width="65" height="52" rx="5" fill="url(#pad)" stroke="none"/>
+  <rect x="323" y="136" width="65" height="52" rx="5" fill="url(#pad)" stroke="none"/>
+  <rect x="47" y="192" width="65" height="52" rx="5" fill="#007e72" stroke="none"/>
+  <text x="79" y="224" text-anchor="middle" class="light">4</text>
+  <rect x="116" y="192" width="65" height="52" rx="5" fill="#097573" stroke="none"/>
+  <text x="148" y="224" text-anchor="middle" class="light">5</text>
+  <rect x="185" y="192" width="65" height="52" rx="5" fill="#136461" stroke="none"/>
+  <text x="217" y="224" text-anchor="middle" class="light">6</text>
+  <rect x="254" y="192" width="65" height="52" rx="5" fill="url(#pad)" stroke="none"/>
+  <rect x="323" y="192" width="65" height="52" rx="5" fill="url(#pad)" stroke="none"/>
+  <rect x="584" y="136" width="65" height="52" rx="5" fill="#007e72" stroke="none"/>
+  <text x="616" y="168" text-anchor="middle" class="light">4</text>
+  <rect x="653" y="136" width="65" height="52" rx="5" fill="#186a8c" stroke="none"/>
+  <text x="685" y="168" text-anchor="middle" class="light">1</text>
+  <rect x="722" y="136" width="65" height="52" rx="5" fill="url(#pad)" stroke="none"/>
+  <rect x="791" y="136" width="65" height="52" rx="5" fill="url(#pad)" stroke="none"/>
+  <rect x="584" y="192" width="65" height="52" rx="5" fill="#097573" stroke="none"/>
+  <text x="616" y="224" text-anchor="middle" class="light">5</text>
+  <rect x="653" y="192" width="65" height="52" rx="5" fill="#276098" stroke="none"/>
+  <text x="685" y="224" text-anchor="middle" class="light">2</text>
+  <rect x="722" y="192" width="65" height="52" rx="5" fill="url(#pad)" stroke="none"/>
+  <rect x="791" y="192" width="65" height="52" rx="5" fill="url(#pad)" stroke="none"/>
+  <rect x="584" y="248" width="65" height="52" rx="5" fill="#136461" stroke="none"/>
+  <text x="616" y="280" text-anchor="middle" class="light">6</text>
+  <rect x="653" y="248" width="65" height="52" rx="5" fill="#454d92" stroke="none"/>
+  <text x="685" y="280" text-anchor="middle" class="light">3</text>
+  <rect x="722" y="248" width="65" height="52" rx="5" fill="url(#pad)" stroke="none"/>
+  <rect x="791" y="248" width="65" height="52" rx="5" fill="url(#pad)" stroke="none"/>
+  <text x="47" y="276" text-anchor="start" class="">bpl = 20 B     ·     보이는 행은 12 B</text>
+  <text x="47" y="306" text-anchor="start" class="label">두 번째 행의 시작은 bits + 20입니다.</text>
+  <path d="M419 214H549" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="485" y="194" text-anchor="middle" class="b">rotateFrom</text>
+  <text x="485" y="247" text-anchor="middle" class="b">+90°</text>
+  <text x="584" y="326" text-anchor="start" class="">bpl = 16 B     ·     보이는 행은 8 B</text>
+  <rect x="30" y="354" width="860" height="53" rx="9" fill="#dce9f4" stroke="none"/>
+  <text x="460" y="386" text-anchor="middle" class="">원본 (x, y) → 대상 (높이 − 1 − y, x)     ·     원본 (0, 1)의 4는 대상 (0, 0)으로 이동합니다.</text>
+</svg>

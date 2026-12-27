@@ -10,6 +10,7 @@ out/
 # Settings that the programs write at run time. The tracked .ini files are
 # examples; add a new example with git add -f.
 *.ini
+!appcore/appcore.ini
 *.ini.lock
 .vs/
 x64/

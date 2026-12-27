@@ -6,8 +6,9 @@
 
 | Application | Environment | Features | Quick links |
 | --- | --- | --- | --- |
-| [appdemo](appdemo.md) | X11, fb0 | Explore basic widgets, menus, popups, and the widget tree. | [Chapters](appdemo.md#implementation-walkthrough) · [Start here](appdemo-01.md) · [Screen](appdemo.md#description) · [Controls](appdemo.md#controls) · [X11 input](../api/Global.md#onxeventsample) · [Examples](appdemo.md#examples) |
-| [appdemo2](appdemo2.md) | X11, fb0, Windows | Use shared widgets and Korean keyboards, edit user profiles, automate input, trace messages and callbacks, and capture the screen. | [Chapters](appdemo2.md#implementation-walkthrough) · [Start here](appdemo2-01.md) · [Screen](appdemo2.md#description) · [Options](appdemo2.md#options) · [Examples](appdemo2.md#examples) · [Windows build](appdemo2.md#build-and-run-on-windows) |
+| [appcore](appcore.md) | Linux, Windows, console | Test `libec2`, exchange frames between processes, delay replies, and close connections. | [Chapter 01](appcore-01.md) · [Tests](appcore.md#description) · [Options](appcore.md#options) · [Examples](appcore.md#examples) · [Connect appdemo](appdemo.md#appcore) |
+| [appdemo](appdemo.md) | X11, fb0, Windows | Explore the `libex2` UX example with widget input, menus, popups, and the widget tree. | [Chapters](appdemo.md#implementation-walkthrough) · [Start here](appdemo-01.md) · [Thread startup](appdemo-01.md#trace-the-first-frame) · [Screen](appdemo.md#description) · [RTTI and exceptions](appdemo.md#rtti-and-exceptions) · [EXGL / Cairo](appdemo.md#exgl) · [Blending benchmark](appdemo.md#compare-exgl-blending-performance) · [Controls](appdemo.md#controls) · [Watch pilot](appdemo.md#watch-pilot) · [X11 input](../api/Global.md#onxeventsample) · [Examples](appdemo.md#examples) |
+| [appdemo2](appdemo2.md) | X11, fb0, Windows | Explore UX with `libex2` and `libextk`. Use shared widgets and Korean keyboards, edit user profiles, automate input, trace messages and callbacks, and capture the screen. | [Chapters](appdemo2.md#implementation-walkthrough) · [Start here](appdemo2-01.md) · [Thread startup and shutdown](appdemo2-01.md#state-established-before-the-first-command) · [Screen](appdemo2.md#description) · [Options](appdemo2.md#options) · [Examples](appdemo2.md#examples) · [Windows build](appdemo2.md#build-and-run-on-windows) |
 | [apptetris](apptetris.md) | X11, Windows, headless | Play with the keyboard and buttons, set a random seed, and save a PNG image. | [Chapters](apptetris.md#implementation-walkthrough) · [Start here](apptetris-01.md) · [Screen](apptetris.md#description) · [Controls](apptetris.md#controls) · [Examples](apptetris.md#examples) · [Windows build](apptetris.md#build-and-run-on-windows) |
 | [extkbldr](extkbldr.md) | X11, Windows, headless | Design XML screens, browse and search files, edit UTF-8 text, render PNG images, generate C++ code, and run projects. | [Chapters](extkbldr.md#implementation-walkthrough) · [Start here](extkbldr-01.md) · [Workspace](extkbldr.md#description) · [File editing](extkbldr.md#open-and-search-text-files) · [Font size and controls](extkbldr.md#controls) · [Options](extkbldr.md#options) · [Examples](extkbldr.md#examples) · [Windows build](extkbldr.md#build-and-run-on-windows) |
 
@@ -23,10 +24,16 @@
 
 ## Examples
 
-From the repository root, change to the directory below. All shell examples in the application manuals start here.
+From the repository root, change to `extk-1.2/`. The shell examples in each application manual start in this directory.
 
 ```sh
 cd extk-1.2
+```
+
+Run all [appcore](appcore.md) self-tests without a display on x86-64 Linux.
+
+```sh
+make test-appcore
 ```
 
 To build the X11 applications on x86-64 Linux, run the commands for the applications you need.
@@ -42,7 +49,7 @@ make CONF_X11=y extkbldr
 
 The examples use the default debug directory, `out/dbg/`. The `release` target writes to `out/rel/`.
 You can also select the release build by setting `RELEASE_BUILD=y`, `BUILD_VARIANT=release`, or `VARIANT=release` in the environment or on the `make` command line.
-Debug and release builds use the same filenames. Executables linked statically against `libex2` include `_a` after the backend and architecture.
+Debug and release builds use the same filenames. Executables linked statically against `libex2` have `_a` before `.bin`. The default X11 build of `appdemo` uses EXGL and produces `appdemo_x11_x64_exgl_a.bin`.
 For example, the default `appdemo2` build produces `appdemo2_x11_x64_a.bin`. Linking against shared libraries (`LINK_LIBEX2_AR=n`) produces `appdemo2_x11_x64.bin`.
 Passing `OUTDIR=path` to `make` writes build artifacts directly to that directory. Use a separate path for each configuration.
 The applications use the paths supplied to `-o` and `--snapshot` as given.
@@ -63,4 +70,4 @@ make CONF_SDK=MX8 CONF_X11=n appdemo2
 
 ## See also
 
-[Top-level Makefile](../../../../Makefile) · [Build settings](../../../../mkcore/config.mk) · [Public headers](../api/README.md#public-headers) · [Widget properties](../../../../extkbldr/WIDGETS.md) · [Development notes (Korean)](../../../../libextk/workmemo.md)
+[Top-level Makefile](../../../../Makefile) · [Build settings](../../../../mkcore/config.mk) · [Public headers](../api/README.md#public-headers) · [Widget properties](../../../../extkbldr/WIDGETS.md) · [Implementation notes (Korean)](../../../../libextk/workmemo.md)

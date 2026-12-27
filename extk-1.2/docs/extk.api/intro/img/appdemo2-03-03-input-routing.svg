@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="920" height="610" viewBox="0 0 920 610" role="img" aria-labelledby="title desc" xml:lang="ko">
   <title id="title">입력 종류별 메시지 발행과 전달</title>
-  <desc id="desc">메시지 큐에 입력을 복사하면 GUI Watch가 깨어납니다. 윈도우 필터에서 각 메시지를 구분합니다.</desc>
+  <desc id="desc">메시지 큐에 입력을 복사하면 GUI 스레드가 깨어납니다. 윈도우 필터에서 각 메시지를 구분합니다.</desc>
   <defs><marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
   <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
   <rect x="1" y="1" width="918" height="608" rx="15" fill="#fff" stroke="#D2E0EC" stroke-width="2"/>
@@ -37,6 +37,6 @@
   <rect x="160" y="490" width="600" height="39" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
   <text x="460.0" y="514.77" font-size="15.2" font-weight="700" fill="#174998" text-anchor="middle">DefWndProc에서 윈도우 필터부터 처리</text>
   <polyline points="38,542 882,542" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="460" y="579.27" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">메시지 큐에 입력을 복사하면 GUI Watch가 깨어납니다. 윈도우 필터에서 각 메시지를 구분합니다.</text>
+  <text x="460" y="579.27" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">메시지 큐에 입력을 복사하면 GUI 스레드가 깨어납니다. 윈도우 필터에서 각 메시지를 구분합니다.</text>
   </g>
 </svg>

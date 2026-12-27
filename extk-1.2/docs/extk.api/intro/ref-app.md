@@ -1,6 +1,8 @@
 # [EXTK 1.2] APP 예제
 
 - [APP 예제](../../refdoc/ko/app/README.md) [[EN]](../../refdoc/en/app/README.md)
+- [appcore](../../refdoc/ko/app/appcore.md) [[EN]](../../refdoc/en/app/appcore.md)
+  - [appcore 01 · TCP 요청 한 건의 왕복](../../refdoc/ko/app/appcore-01.md) [[EN]](../../refdoc/en/app/appcore-01.md)
 - [appdemo](../../refdoc/ko/app/appdemo.md) [[EN]](../../refdoc/en/app/appdemo.md)
   - [appdemo 01 · 실행 준비와 첫 화면](../../refdoc/ko/app/appdemo-01.md) [[EN]](../../refdoc/en/app/appdemo-01.md)
   - [appdemo 02 · 위젯 트리와 패널 배치](../../refdoc/ko/app/appdemo-02.md) [[EN]](../../refdoc/en/app/appdemo-02.md)

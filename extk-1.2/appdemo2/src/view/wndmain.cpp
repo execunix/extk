@@ -4,7 +4,6 @@
  */
 
 #include "../osal/osal.h"
-#include <time.h>
 #include "wndmain.h"
 #include <etlayout.h>
 #include "drawing.h"
@@ -14,6 +13,8 @@
 #include "../appdemo2.h"
 #include "../env.h"
 #include "../res.h"
+#include <algorithm>
+#include <time.h>
 #include <utility>
 #include <cstdio>
 #include "../lcdout.h"
@@ -57,7 +58,7 @@ void WndMain::onDrawBkgd(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
         tr.w -= 32.;
         drawText(cr, res.s.title, tr, 22., res.c.fg,
                  ExCairo::Left | ExCairo::VCenter, true);
-        drawText(cr, &clock_text[0], tr, 20., res.c.accent,
+        drawText(cr, clock_text.data(), tr, 20., res.c.accent,
                  ExCairo::Right | ExCairo::VCenter);
         return;
     }
@@ -136,8 +137,8 @@ uint32 WndMain::onLayout(ExWidget* widget, ExCbInfo* cbinfo)
 }
 
 /**
- * @brief 메인 윈도우 파괴 시 등록한 타이머와 입력 필터를 정리한다.
- * @details 자식 위젯을 참조하는 시계와 애니메이션 타이머를 멈추고 커서 표시 및
+ * @brief 메인 윈도우를 파괴할 때 애니메이션과 입력 필터를 정리한다.
+ * @details 시계와 로봇의 갱신을 멈추고 커서 표시 및
  * 임시 입력 필터의 등록을 해제한다.
  * @param[in] widget 파괴 알림을 보낸 위젯.
  * @param[in] cbinfo 위젯 파괴 단계의 콜백 정보.
@@ -147,38 +148,190 @@ uint32 WndMain::onDestroyed(ExWidget* widget, ExCbInfo* /*cbinfo*/)
 {
     dprint("%s(%s)\n", _func_, widget->getName());
     if (widget == this) {
-        // The clock timer is bound to this window and has already stopped.
-        gWatchApp.inputMethod.close();
-        cursorFeedback.fini(*this);
+        stopDisplay();
+        gWatchGui.inputMethod.close();
+        cursorFeedback.fini();
         pageWidgets.stopInputFilter();
         pageAnim.setRunning(false);
     }
     return Ex_Continue;
 }
 
-/**
- * @brief 현재 로컬 시각을 제목 바의 시계에 반영한다.
- * @details 시각을 시·분·초로 저장한다. 제목 바의 시계와 상태 바의 갱신
- * 통계를 담은 오른쪽 영역만 다시 그리도록 요청한다.
- * @param[in] timer 콜백을 예약한 타이머. 최초 표시 시 nullptr.
- * @param[in] cbinfo 타이머 콜백 정보. 최초 표시 시 nullptr.
- * @return 주기 타이머를 유지하는 `Ex_Continue`.
- */
-uint32 WndMain::onClock(ExTimer* /*timer*/, ExCbInfo* /*cbinfo*/)
-{
-    const time_t now = time(nullptr);
-    struct tm tmbuf;
+static constexpr uint64 robotInterval = 50U;
+static constexpr uint64 pointerInterval = 33U;
+static constexpr uint64 pointerHold = 650U;
+static constexpr uint64 pointerFade = 350U;
 
-    if (localtime_r(&now, &tmbuf) != nullptr) {
-        (void)snprintf(&clock_text[0], sizeof(clock_text), "%02d:%02d:%02d",
-                       tmbuf.tm_hour, tmbuf.tm_min, tmbuf.tm_sec);
+WndMain::ClockText WndMain::readClock()
+{
+    ClockText text{};
+    const time_t now = time(nullptr);
+    struct tm local{};
+    if (now != static_cast<time_t>(-1) && localtime_r(&now, &local) != nullptr) {
+        (void)strftime(text.data(), text.size(), "%H:%M:%S", &local);
     }
+    return text;
+}
+
+WndMain::~WndMain() noexcept
+{
+    stopDisplay();
+}
+
+void WndMain::stopDisplay() noexcept
+{
+    if (!displayWatch) return;
+    // Wait out a running MainThread callback before invalidating its data.
+    const auto lock = displayWatch->guard();
+    displayTimer.fini();
+    displayWatch = nullptr;
+    displayWindow = None;
+    displaySession = 0;
+    framePending = presenting = false;
+    robotDue = pointerDue = 0;
+    latest = {};
+}
+
+void WndMain::setMotion(int32 phase, int32 step)
+{
+    if (!displayWatch) return;
+    const auto lock = displayWatch->guard();
+    latest.tick = 0; // invalidate even a frame already announced to the GUI
+    robotOrigin = phase;
+    robotStep = step;
+    robotStart = ExGetTickCount() / 1000U;
+    robotDue = step ? robotStart + robotInterval : 0;
+    if (step) displayTimer.start(1U);
+}
+
+void WndMain::setPointer(bool visible)
+{
+    if (!displayWatch) return;
+    const auto lock = displayWatch->guard();
+    if (!visible) {
+        latest.opacity = -1.;
+        pointerDue = 0;
+        return;
+    }
+    lastPointer = ExGetTickCount() / 1000U;
+    // A late fade or hide must never cover the new pointer.
+    if (latest.opacity >= 0.) latest.opacity = 1.;
+    if (!pointerDue) {
+        pointerDue = lastPointer + 1U;
+        displayTimer.start(1U);
+    }
+}
+
+// Main thread. Sample all due values together, arm the earliest next
+// deadline and send at most one notification per window at a time.
+uint32 WndMain::onDisplay(ExTimer* timer, ExCbInfo*)
+{
+    if (!displayWindow) return Ex_Break;
+    const uint64 now = ExGetTickCount() / 1000U;
+    if (now >= clockDue) {
+        latest.clock = readClock();
+        clockDue += ((now - clockDue) / 1000U + 1U) * 1000U;
+    }
+    uint64 next = clockDue;
+    if (robotDue) {
+        if (now >= robotDue) {
+            latest.tick = (now - robotStart) / robotInterval;
+            const int32 delta = static_cast<int32>(latest.tick % 360U) * robotStep;
+            latest.phase = (robotOrigin + delta) % 360;
+            robotDue = robotStart + (latest.tick + 1U) * robotInterval;
+        }
+        next = std::min(next, robotDue);
+    }
+    if (pointerDue) {
+        if (now >= pointerDue) {
+            const uint64 age = now - lastPointer;
+            const uint64 end = pointerHold + pointerFade;
+            if (age >= end) {
+                latest.opacity = 0.;
+                pointerDue = 0;
+            } else {
+                latest.opacity = age <= pointerHold ? 1. : static_cast<float64>(end - age) / pointerFade;
+                pointerDue = now + std::min(pointerInterval, end - age);
+            }
+        }
+        if (pointerDue) next = std::min(next, pointerDue);
+    }
+    if (!framePending && !presenting && !latest.empty()) {
+#ifdef WIN32
+        framePending = PostMessageW(displayWindow, WM_APP_FRAME, displaySession, 0) != FALSE;
+#else
+        framePending = gWatchGui.postFrame(displaySession);
+#endif
+        if (!framePending) next = now + 1U;
+    }
+    const uint64 current = ExGetTickCount() / 1000U;
+    timer->start(current < next ? static_cast<uint32>(next - current) : 1U);
+    return Ex_Break;
+}
+
+bool WndMain::takeFrame(uint32 id, DisplayFrame& frame)
+{
+    if (!displayWatch) return false;
+    const auto lock = displayWatch->guard();
+    if (!framePending || presenting || id != displaySession) return false;
+    framePending = false;
+    if (latest.empty()) return false;
+    frame = std::exchange(latest, DisplayFrame{});
+    presenting = true;
+    return true;
+}
+
+void WndMain::finishFrame()
+{
+    if (!displayWatch) return;
+    const auto lock = displayWatch->guard();
+    presenting = false;
+    if (!latest.empty()) displayTimer.start(1U); // new sample during flush
+}
+
+#ifdef WIN32
+// Native moves and resizes run a nested Win32 loop outside ExMainLoop.
+uint32 WndMain::onFrame(ExWindow*, ExCbInfo* info)
+{
+    ExMsg* const em = info->exmsg;
+    if (!em || em->message != WM_APP_FRAME) return Ex_Continue;
+    em->lResult = 0;
+    try {
+        if (em->wParam) presentFrame(em->wParam);
+    } catch (...) {
+        // Do not unwind through the native window procedure.
+        gWatchGui.failDispatch();
+    }
+    return Ex_Break;
+}
+#endif
+
+void WndMain::presentFrame(uint32 session)
+{
+    const ExWeakLife alive = lifetime();
+    DisplayFrame frame;
+    if (alive.expired() || !getHwnd() || !takeFrame(session, frame)) return;
+    struct Finish {
+        WndMain& window;
+        const ExWeakLife& alive;
+        ~Finish() { if (!alive.expired()) window.finishFrame(); }
+    } finish{*this, alive};
+    if (frame.clock[0]) onClock(frame.clock);
+    if (frame.tick && !alive.expired()) pageAnim.applyMotion(frame.tick, frame.phase);
+    if (frame.opacity >= 0. && !alive.expired()) cursorFeedback.applyOpacity(frame.opacity);
+#ifdef WIN32
+    if (!alive.expired() && getHwnd() && canvas) (void)flush();
+#endif
+}
+
+void WndMain::onClock(const ClockText& text)
+{
+    clock_text = text;
     // Damage only the boxes that really changed instead of the whole bars.
     // damage(box) takes window coordinates and does not set Ex_Damaged, so
     // the draw function still runs but cairo clips it to this box.
     (void)wgtTitle.damage(ExBox(area.w - 200, 0, area.w, title_h));
     (void)wgtStatus.damage(ExBox(area.w - 280, area.h - status_h, area.w, area.h));
-    return Ex_Continue;
 }
 
 /**
@@ -266,7 +419,7 @@ uint32 WndMain::onFilter(ExWindow* window, ExCbInfo* cbinfo)
     if (em == nullptr) {
         return Ex_Continue;
     }
-    auto& input = gWatchApp.inputMethod;
+    auto& input = gWatchGui.inputMethod;
 #ifdef WIN32
     LPARAM parameter = em->lParam;
     if (input.filterWin32(em->message, em->wParam, parameter)) {
@@ -595,10 +748,11 @@ void WndMain::setStatus(const char* const text)
 /**
  * @brief 메인 윈도우, 캔버스, 자식 위젯과 메시지 처리기를 초기화한다.
  * @details 첫 `WM_CREATE`에서 한 번 배치하고 위젯 페이지의 메뉴에
- * 포커스를 둔다. 첫 시각을 표시한 뒤 1초 주기의 시계 타이머를 시작한다.
+ * 포커스를 둔다. 첫 시각을 표시한 뒤 메인 스레드의 표시 타이머를 시작한다.
+ * @param[in] app 표시 타이머를 실행할 Main Watch.
  * @return 윈도우를 표시하고 초기화를 끝냈으면 0. 윈도우나 캔버스 초기화 실패는 -1.
  */
-int32 WndMain::start()
+int32 WndMain::start(WatchApp& app)
 {
     dprint("%s() %s\n", _func_, _fileline_);
 
@@ -613,13 +767,16 @@ int32 WndMain::start()
     }
 
     drawFunc = ExDrawFunc(this, &WndMain::onDrawBkgd);
-    addListener(this, &WndMain::onLayout, Ex_CbLayout);
-    addListener(this, &WndMain::onDestroyed, Ex_CbDestroyed);
+    if (!tryAddListenerCopy(gWatchGui.cbpool,
+            ExCallback(this, &WndMain::onLayout), Ex_CbLayout)) return -1;
+    if (!tryAddListenerCopy(gWatchGui.cbpool,
+            ExCallback(this, &WndMain::onDestroyed), Ex_CbDestroyed)) return -1;
 #ifdef WIN32
-    addFilter(this, &WndMain::normalizeInput, 0U);
+    if (!addFilter(frameFilter, 0U) ||
+        !tryAddFilterCopy(gWatchGui.cbpool, ExCallback(this, &WndMain::normalizeInput), 0U)) return -1;
 #endif
-    addFilter(this, &WndMain::onFilter);
-    addHandler(this, &WndMain::onHandler);
+    if (!tryAddFilterCopy(gWatchGui.cbpool, ExCallback(this, &WndMain::onFilter)) ||
+        !addHandler(mainHandler)) return -1;
 
     // frame
     //
@@ -628,28 +785,28 @@ int32 WndMain::start()
 
     // The menu draws itself and lays out its own items; it reports an
     // activated line by message, so the window only sees WM_COMMAND.
-    menu.init(this);
+    if (!menu.init(this)) return -1;
 
     (void)wgtStatus.init(this, "status", nullptr);
     wgtStatus.drawFunc = ExDrawFunc(this, &WndMain::onDrawBkgd);
 
     // content
     //
-    pageWidgets.init(this);
-    pageAnim.init(this);
-    pageAbout.init(this);
+    if (!pageWidgets.init(this)) return -1;
+    if (!pageAnim.init()) return -1;
+    if (!pageAbout.init(this)) return -1;
     pages[0] = &pageWidgets;
     pages[1] = &pageAnim;
     pages[2] = &pageAbout;
 
     // modal dialogs, on top of everything
     //
-    popup.init(this);
-    listPopup.init(this);
-    userList.init(this);
-    userEdit.init(this);
-    settings.init(this);
-    cursorFeedback.init(*this);
+    if (!popup.init(this)) return -1;
+    if (!listPopup.init(this)) return -1;
+    if (!userList.init(this)) return -1;
+    if (!userEdit.init(this)) return -1;
+    if (!settings.init(this)) return -1;
+    if (!cursorFeedback.init()) return -1;
 
     for (int32 i = 1; i < page_count; ++i) {
         pages[i]->setVisible(false);
@@ -660,7 +817,7 @@ int32 WndMain::start()
     // The widgets are laid out when the window reports its client size. The
     // filter removes itself after the first WM_CREATE, which is why it may
     // be an anonymous lambda: return Ex_Remove and it is gone.
-    addFilter([](void* data, ExWindow* window, ExCbInfo* cbinfo) -> uint32 {
+    if (!tryAddFilterCopy(gWatchGui.cbpool, ExCallback(+[](void* data, ExWindow* window, ExCbInfo* cbinfo) -> uint32 {
         LogViewCallback("WndMain::start", window, *cbinfo);
         if (cbinfo->exmsg->message != WM_CREATE) {
             return Ex_Continue;
@@ -671,13 +828,14 @@ int32 WndMain::start()
         cbinfo->exmsg->lResult = 0;
         ExRect ar(0, 0, self->area.w, self->area.h);
         (void)window->layout(ar);
-        return (Ex_Break | Ex_Remove); }, this);
+        return (Ex_Break | Ex_Remove);
+    }, static_cast<void*>(this)))) return -1;
 
 #ifdef WIN32
     if (!showWindow(0UL, WS_OVERLAPPEDWINDOW, env.wnd.x, env.wnd.y)) {
         return -1;
     }
-    gWatchApp.inputMethod.open(*this);
+    gWatchGui.inputMethod.open(*this);
 #else
     if (!showWindow(0UL, env.wnd.x, env.wnd.y)) {
         dprint("%s: showWindow fail.\n", _func_);
@@ -686,9 +844,18 @@ int32 WndMain::start()
 #endif
     (void)setTitle(res.s.title);
     (void)giveFocus(menu.getPageItem(cur_page));
-    clockTimer.initBound(nullptr, this, &WndMain::onClock);
-    (void)onClock(nullptr, nullptr);
-    clockTimer.start(1000U, 1000U);
+    onClock(readClock());
+    if (!getHwnd() || lifetime().expired()) return -1;
+    // Only the GUI thread creates windows. Reject stale posts on handle reuse.
+    static uint32 nextSession = 0;
+    if (++nextSession == 0) ++nextSession;
+    const auto lock = app.guard();
+    displayWatch = &app;
+    displayWindow = getHwnd();
+    displaySession = nextSession;
+    clockDue = ExGetTickCount() / 1000U + 1000U;
+    displayTimer.init(&app, this, &WndMain::onDisplay);
+    displayTimer.start(1000U);
     return 0;
 }
 

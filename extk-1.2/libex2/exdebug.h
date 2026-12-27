@@ -9,9 +9,11 @@
 #include "exconfig.h"
 #include "exmacro.h"
 #include <stdarg.h>
+#include <atomic>
+#include <cstdlib>
 
-extern int32 dprint_charset; // CP_UTF8 on Linux, CP_ACP on Windows
-extern int32 dprint_verbose; // default 999 (0:quiet)
+extern int32 dprint_charset; // CP_UTF8 by default
+extern std::atomic<int32> dprint_verbose; // default 999 (0:quiet)
 extern int32 (*ex_dprint_appinfo)(char* const mbs, const int32 len); // default "[*] "
 extern int32 (*ex_dprint_handler)(const int32 lvl, const char* mbs);
 
@@ -56,7 +58,7 @@ void debug_print(const char* fmt, ...);
 #endif//DEBUG
 
 #if 1 // __cplusplus >= 201103L // assertion c++11
-inline void exassert2(bool expr, const char* msg = "THROW") {
+inline void exassert2(bool expr, const char* msg = "internal error") {
     if (expr == false) {
         dprint1("Assertion failed: %s\n", msg);
         #ifdef __linux__
@@ -64,7 +66,7 @@ inline void exassert2(bool expr, const char* msg = "THROW") {
         #else // WIN32
         DebugBreak();
         #endif // __linux__
-        throw msg;
+        std::abort();
     }
 }
 #endif

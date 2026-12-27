@@ -42,7 +42,7 @@ The `file.xml` argument accepts a single `<Screen>` or a `<Project>` document. T
 | `check` | Validate screen structure, properties, project modules, and links. Write diagnostics with filenames and line numbers to standard error and a summary to standard output. |
 | `render` | Save a single screen or the startup screen of a project as a PNG image. Requires `-o`. |
 | `preview` | Show the screen in a separate window. For a single screen, reload the file on save. For a project, run the startup screen and its dialog links without automatic reloading. |
-| `gen` | Generate C++ code. The default output location is the current working directory. |
+| `gen` | Generate C++ code. If you omit `-o`, the editor writes to the current working directory. |
 | `build-run` | Validate the project, generate code, build it with `make`, and run it in a separate process. The default output directory is `build/<name>/` under the directory containing the project XML file. |
 | `classes` | List the properties and events of registered widgets. Use `--md` to print the same information in Markdown. |
 | `--help`, `-h`, `help` | Print usage information and exit. |
@@ -52,7 +52,7 @@ The `file.xml` argument accepts a single `<Screen>` or a `<Project>` document. T
 | `--text` | With `edit`, open XML source in the text editor. Omit the file to start a blank text document. |
 | `--view` | Choose the [sidebar view](#description) to show when `edit` starts. For text files, use `files` or `search`. When combined with `--arm`, use `widgets`. |
 | `--snapshot image.png` | Save the entire editor, including the current view and active tab, as a PNG image and exit. |
-| `--select id`, `--tab tab`, `--arm Widget` | With `edit`, select a widget by ID, open a tab (`props`, `callbacks`, or `resources`), or choose the widget type to place on the canvas. `--arm ListView` reveals its palette page. The root-only `Screen` is invalid with `--arm`. |
+| `--select id`, `--tab tab`, `--arm Widget` | With `edit`, select a widget by ID, open a tab (`props`, `callbacks`, or `resources`), or choose the widget type to place on the canvas. `--arm ListView` opens the palette page containing the list view. `--arm Screen` fails because `Screen` can only be the root. |
 | `--outline` | Show widget boundaries in `render` or `preview`. |
 | `--set id.prop=value` | Override a widget property for the current `render` or `preview` operation. Repeat for additional properties. For a project, use widget IDs from the startup module. |
 | `-o path` | Specify the PNG file for `render` or the output directory for `gen` and `build-run`. Both code generation commands create directories as needed. |
@@ -109,7 +109,7 @@ The two settings are independent and last until the editor exits. They leave the
 | --- | --- |
 | `Ctrl++`, `Ctrl+-` | Increase or decrease the current font size by 1px. You can also use `Ctrl+=` to increase it. The numeric keypad supports both `+` and `-`. |
 | `Ctrl+0` | Reset the current font size to 13px. |
-| `Ctrl+O` | Open the file picker. If you changed the path in the designer, open that file directly. On Linux, press `Ctrl+L` to enter a path and `Enter` to follow it. Use `Alt+Up` to go to the parent folder or `Esc` to close the dialog. |
+| `Ctrl+O` | Open the file picker. If you changed the path in the designer, open that file directly. On Linux, press `Ctrl+L` to enter a path and `Enter` to follow it. Use `Alt+↑` to go to the parent folder or `Esc` to close the dialog. |
 | `Ctrl+U` in the Linux file picker | Clear the current path or filename field. When saving a new text file, clear the default `untitled.txt` before typing a new name. |
 | `Ctrl+F` | Open folder search. Enter a string and press `Enter` or click **Search** (검색). |
 | Unsaved changes warning in Files, Search, or the module list | Press `Esc` to cancel the switch and save your work in the original tab. Press `Enter` to discard the edits and open the selected item. |
@@ -133,7 +133,7 @@ If another program changes or deletes an open standalone screen XML or text file
 
 ## Environment
 
-- `DISPLAY` specifies the X server for the editor, preview window, and generated applications. The commands `check`, `classes`, `render`, `gen`, and `edit --snapshot` run without a display.
+- The editor, preview, and newly generated applications use [`EtHost::runGui()`](../api/EtHost.md#rungui) to open windows on a separate GUI thread. `DISPLAY` specifies the X server to use. The commands `check`, `classes`, `render`, `gen`, and `edit --snapshot` run without a display or a separate GUI thread.
 - `ET_FONT` specifies the first font file to try when no document font is usable. The next choices are `font/NanumGothic.ttf` relative to the document and then system fonts.
 - The [Linux file picker](../../../../extkbldr/src/filedlg_posix.cpp) opens inside the builder window. The [Windows implementation](../../../../extkbldr/src/filedlg_w32.cpp) uses the system's Open and Save dialogs. On Linux X11, `build-run` requires GNU Make and a C++17 compiler.
 
@@ -155,7 +155,7 @@ If another program changes or deletes an open standalone screen XML or text file
 
 ## Examples
 
-Start each example in `extk-1.2`. Build the editor first.
+Start each example in `extk-1.2/`. Build the editor first.
 
 ```sh
 make -j4 extkbldr
@@ -273,9 +273,9 @@ The check reports two modules and two links. In an X11 session, omit `--build-on
 
 Open the [Visual Studio 2022](../../../../build-vs2022/extk-1.2-x64.sln) or [Visual Studio 2026](../../../../build-vs2026/extk-1.2-vs2026.sln) solution. The default build uses Cairo and the ICU library included in Windows 10 version 1903 and later. To use HarfBuzz with FreeType fonts, set `ExtkUseHarfBuzz=true` and specify the x64 installation directory for HarfBuzz and ICU as described for [appdemo2](appdemo2.md#build-and-run-on-windows).
 
-Set `extkbldr` as the startup project and select `Debug | x64` or `Release | x64`. Press `F5` to open the [sample screen](../../../../extkbldr/ui/demo.xml). The debugger runs the editor from `extk-1.2` with the arguments `edit extkbldr/ui/demo.xml`.
+Set `extkbldr` as the startup project and select `Debug | x64` or `Release | x64`. Press `F5` to open the [sample screen](../../../../extkbldr/ui/demo.xml). The debugger runs the editor from `extk-1.2/` with the arguments `edit extkbldr/ui/demo.xml`.
 
-After a Visual Studio 2022 debug build, run this XML check in PowerShell from `extk-1.2`. For Visual Studio 2026, change `build-vs2022` to `build-vs2026`. For a release build, change `Debug` to `Release`.
+After a Visual Studio 2022 debug build, run this XML check in PowerShell from `extk-1.2/`. For Visual Studio 2026, change `build-vs2022` to `build-vs2026`. For a release build, change `Debug` to `Release`.
 
 ```powershell
 .\build-vs2022\extkbldr\x64\Debug\extkbldr.exe check extkbldr/ui/demo.xml
@@ -285,7 +285,7 @@ The sample screen should report `0 error(s), 0 warning(s)`.
 
 #### MSYS2 MINGW64
 
-In an MSYS2 MINGW64 shell, change to `extk-1.2`. Use GNU Make and a C++17 compiler with POSIX threads. Install the libraries and DLLs for the [shared build rules](../../../../mkcore/extk-win32.mk) in that environment.
+In an MSYS2 MINGW64 shell, change to `extk-1.2/`. Use GNU Make and a C++17 compiler with POSIX threads. Install the libraries and DLLs for the [shared build rules](../../../../mkcore/extk-win32.mk) in that environment.
 
 ```sh
 pkg-config --modversion cairo freetype2 libjpeg libpng harfbuzz icu-uc icu-i18n

@@ -1,370 +1,309 @@
-# [libex2-05] ExRender의 영역 기반 컬링과 Opaque/Transparent 그리기 최적화
+# [libex2-05] ExWidget 계층 트리 구조와 STL 컨테이너 성능 비교
 
-[전체 목록](README.md) · [게시글 05](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=5) · [이전 글](libex2-04.md) · [다음 글](libex2-06.md)
+[전체 목록](README.md) · 게시글 13 · [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=6) · [이전 글](libex2-04.md) · [다음 글](libex2-06.md)
 
 ## 개요
 
-앞에 있는 패널이 투명할 때 그 뒤의 버튼을 바꾸면 윈도우 배경과 버튼, 패널을 차례로 다시 그립니다. 패널이 버튼을 완전히 덮고 그 부분을 불투명으로 등록했다면 같은 요청에도 그리기 함수가 한 번도 호출되지 않습니다.
+서로 겹친 버튼 A, B, C를 차례로 붙이면 C가 맨 앞에 보입니다. 이제 `A.toFront()`를 호출하면 A가 두 버튼을 덮습니다. 이때 [ExWidget](../../../libex2/exwidget.h)은 형제의 연결 순서를 바꿉니다. 버튼을 새로 만들거나 그림을 복사할 필요가 없습니다.
 
-libex2의 [ExRender](../../../libex2/exrender.cpp)는 바뀐 영역(**damage**)에서 앞쪽의 불투명한 위젯이 가린 부분을 제외하고(**occlusion culling**), 남은 부분을 뒤에서 앞 순서로 그립니다(**painter's algorithm**). 이 글에서는 같은 위치에 겹친 위젯의 불투명 영역을 바꿔 가며 다시 그리는 범위와 호출 횟수를 확인합니다.
+libex2는 각 위젯에 포인터를 두고 형제들을 **침입형(intrusive) 원형 이중 연결 리스트**로 묶습니다. 연결과 순회 방법을 살펴보고, 같은 트리를 `std::list`, `std::vector`, `std::set`, `std::map`으로 만들었을 때와 비교한 측정 결과를 정리합니다.
 
 **핵심 요약**
 
-- 불투명으로 표시한 위젯 뒤의 영역은 다시 그리지 않으므로, 그 위젯의 그리기 함수는 불투명 영역의 모든 픽셀을 알파 1로 칠해야 합니다.
-- 영역 계산은 X Window System의 리전 코드를 바탕으로 한 `ExRegion`이 맡고, 앱은 `render(painted)`로 이번에 갱신한 영역을 받아 출력 장치로 보냅니다.
-- 기본 최적화는 내용이 바뀐 가장 작은 위젯에만 `damage()`를 요청하고, 그리지 않는 컨테이너에는 `drawFunc`를 두지 않는 것입니다.
+- 형제가 원형 이중 연결 리스트로 묶여 있어 부모는 `childHead` 하나로 첫 자식과 마지막 자식을 모두 O(1)에 찾습니다.
+- `toFront()` 같은 Z 순서 변경은 연결 순서만 바꾸며, 형제를 넣고 빼도 다른 위젯 포인터는 그대로 유효합니다.
+- 286개 노드로 시험한 `ExWidget`의 세 순회 방식 중 재귀가 가장 빨랐습니다. 127,551개 노드로 비교한 전체 방식 중에서는 `std::vector`가 가장 빨랐습니다.
 
 **목차**
 
-1. [ExRender 개요](#1-exrender-개요)
-2. [렌더링에 쓰이는 데이터](#2-렌더링에-쓰이는-데이터)
-3. [변경에서 화면까지](#3-변경에서-화면까지)
-4. [노출 영역 계산](#4-노출-영역-계산)
-5. [불투명 영역 계산](#5-불투명-영역-계산)
-6. [그리기 단계](#6-그리기-단계)
-7. [실험: 무엇이 다시 그려지는가](#7-실험-무엇이-다시-그려지는가)
-8. [Opaque/Transparent 그리기 최적화 기법](#8-opaquetransparent-그리기-최적화-기법)
-9. [OwnGC 레이어와 멀티스레드 렌더링](#9-owngc-레이어와-멀티스레드-렌더링)
-10. [주의할 점](#10-주의할-점)
+1. [트리 구조](#1-트리-구조)
+2. [연결과 분리](#2-연결과-분리)
+3. [순회: 뒤에서 앞, 앞에서 뒤](#3-순회-뒤에서-앞-앞에서-뒤)
+4. [API 정리](#4-api-정리)
+5. [STL 컨테이너로 만든다면](#5-stl-컨테이너로-만든다면)
+6. [측정 방법](#6-측정-방법)
+7. [순회 성능](#7-순회-성능)
+8. [Z 순서 변경과 부모 바꾸기](#8-z-순서-변경과-부모-바꾸기)
+9. [장단점 정리](#9-장단점-정리)
+10. [개선 여지와 주의할 점](#10-개선-여지와-주의할-점)
 
-## 1. ExRender 개요
+## 1. 트리 구조
 
-[`ExRender`](../../../libex2/exrender.h)는 위젯 트리를 검사해 다시 칠할 영역을 정하고 캔버스에 그립니다. `Ex_Rebuild`가 있으면 `Culling4ST`가 한 번의 순회로 노출 영역과 불투명 영역을 계산합니다. 내용만 바뀌었다면 기존에 계산해 둔 가시 영역을 사용할 수 있습니다.
+[ExWidget의 연결 멤버](../../../libex2/exwidget.h)는 네 개입니다. `parent`는 부모, `childHead`는 첫 자식, `broNext`와 `broPrev`는 각각 화면 앞쪽과 뒤쪽의 이웃을 가리킵니다.
 
-출력 함수는 [`render(painted)`](../../../libex2/exwindow.cpp)에 **별도의 영역 객체**를 넘겨 이번에 갱신한 부분을 받습니다. 아래 예제의 `send`는 캔버스에서 그 사각형을 출력 장치로 보내는 앱 함수입니다.
+![부모 P의 첫 자식 A에서 B와 C를 거쳐 A로 돌아오는 두 방향의 형제 링크](img/libex2-05-01-sibling-ring.svg)
+
+형제들은 **원형** 이중 연결 리스트를 이룹니다. 마지막 형제의 `broNext`는 첫 형제를, 첫 형제의 `broPrev`는 마지막 형제를 가리킵니다. 그래서 부모는 `childHead` 하나만 가지고도 마지막 자식을 O(1)에 찾습니다.
+
+[공개 접근자](../../../libex2/exwidget.h)로 읽을 때는 목록의 경계에서 멈춥니다. 그림의 부모 P를 `parent`에 넘겨보면 됩니다.
 
 ```cpp
 #include <ex.h>
+#include <cassert>
 
-void present(ExWindow& window, void (*send)(ExCanvas*, const ExBox&)) {
-    ExRegion painted;
-    window.render(painted);
-    for (int i = 0; i < painted.n_boxes; ++i)
-        send(window.canvas, painted.boxes[i]);
+void checkSiblings(ExWidget& parent) {
+    auto* a = parent.getChildHead();
+    auto* c = parent.getChildTail();
+    assert(a && c && a != c);
+    assert(!a->getBroPrev() && !c->getBroNext());
+    a->toFront();
+    assert(parent.getChildTail() == a);
+    assert(c->getBroNext() == a);
 }
 ```
 
-[`flushFunc`](../../../libex2/exwindow.cpp)가 처음 받는 영역은 `canvas->update`를 가리킵니다. 컬링에서 영역이 더해질 수 있으므로 처음에 비었다고 렌더링을 생략하면 안 됩니다. 렌더러는 최종 영역을 루트의 `extent`로 제한하고 `painted`에 복사한 뒤 그립니다. 그리기를 마치면 `update`를 비웁니다.
+- 형제 목록의 **순서가 곧 Z 순서**입니다. 머리(head)가 화면 뒤쪽, 꼬리(tail)가 화면 앞쪽입니다.
+- 모든 위젯이 연결 포인터 32바이트(64비트 기준)를 가집니다. 따로 할당하는 노드나 컨테이너는 없습니다.
+- 자식이 하나뿐이면 `broNext`와 `broPrev`가 자기 자신을 가리킵니다.
 
-영역 계산은 [`ExRegion`](../../../libex2/exregion.cpp)이 맡습니다. X Window System의 리전 코드(The Open Group / DEC)를 바탕으로 구현했습니다. 영역을 겹치지 않는 사각형 띠(band)들의 목록으로 표현해 합집합, 교집합, 차집합을 빠르게 계산합니다.
+## 2. 연결과 분리
 
-## 2. 렌더링에 쓰이는 데이터
+[`attachTail()`](../../../libex2/exwidget.cpp)은 화면 맨 앞에, `attachHead()`는 맨 뒤에 자식을 붙입니다. 다른 부모로 옮길 때는 `unlinkParent()`가 이전 `ExWindow`에서 `vanish()`로 입력 상태와 다시 그릴 영역을 정리합니다. 이때 포커스 콜백이 위젯을 파기하거나 다른 곳으로 옮기면 기존 이동 절차를 중단합니다. 같은 부모에서 `toFront()`나 `toBack()`으로 순서만 바꾸면 입력 상태를 유지하면서 지나친 형제와 겹치는 영역을 검사합니다.
 
-### 위젯마다
+위 예제에서 A를 맨 앞으로 옮기면 순서가 B, C, A로 바뀝니다. [`unlinkParent()`](../../../libex2/exwidget.cpp)는 마지막 프레임에서 A와 B가 겹친 부분, A와 C가 겹친 부분을 합쳐 부모에게 갱신을 요청합니다. 이미 맨 앞인 A에 다시 `toFront()`를 호출하면 바로 돌아옵니다.
 
-| 멤버 | 좌표계 | 의미 |
-| --- | --- | --- |
-| `area` | 부모 기준 | 앱이 정한 위치와 크기 |
-| `origin` | 윈도우 기준 | 위젯 왼쪽 위의 좌표 |
-| `extent` | 윈도우 기준 | 화면에서 차지하는 사각형. **부모의 extent와 교차**시켜 부모 밖으로 나간 부분은 잘림 |
-| `visualRgn` | 윈도우 기준 | **실제로 보이는 영역** = extent − 앞쪽 불투명 영역 |
-| `opaqueRgn` | 위젯 기준 | 위젯 안에서 불투명한 부분 (`setOpaqueRegion`) |
-| `drawFunc` | - | 그리기 함수. 없으면 투명한 컨테이너로 취급 |
+![panel을 분리할 때와 파기할 때 item의 부모와 수명에 생기는 차이](img/libex2-05-02-detach.svg)
 
-### 플래그
-
-| 플래그 | 의미 |
-| --- | --- |
-| `Ex_Rebuild` | 영역 다시 계산 필요 (자신이나 자손의 배치, 표시 상태 변경) |
-| `Ex_Exposed` | 위치, 크기, 표시 상태가 바뀜. 예전 영역과 새 영역을 모두 다시 그려야 함 |
-| `Ex_Damaged` | `damage()`가 내용 변경을 등록함. 실제 그릴 부분은 최종 update와 교차시켜 정함 |
-| `Ex_Opaque` | extent 전체가 불투명 |
-| `Ex_HasOwnGC` | 자기 캔버스를 가진 레이어 (9절) |
-
-### 캔버스마다
-
-| 멤버 | 의미 |
-| --- | --- |
-| `update` | 이번에 다시 그릴 영역. 그리기 전에 `painted`에 복사하고 그린 뒤 비웁니다. |
-| `opaque` | 마지막 컬링에서 누적된 불투명 영역 |
-| `copyRgn` | 자체 캔버스를 가진 레이어에서 부모로 복사할 수 있는 영역 |
-
-## 3. 변경에서 화면까지
-
-[위젯 API](../../../libex2/exwidget.cpp)는 플래그와 `update` 영역에 변경을 표시합니다. 실제 계산과 그리기는 다음 `render()`에서 한꺼번에 합니다.
-
-| API | 표시하는 것 | 결과 |
-| --- | --- | --- |
-| `damage()` | `Ex_Damaged`, update += visualRgn | 내용만 달라지면 기존 가시 영역을 사용합니다. 이미 갱신 예정이거나 가시 영역이 비었으면 중복 등록을 생략합니다. |
-| `damage(clip)` | 유효한 윈도우 좌표 사각형을 자신과 조상의 캔버스에 추가 | 보이는 경우에 적용하며 위젯 경계로 자동 제한하지 않음 |
-| `setPos()`, `setArea()`, `setSize()` | `Ex_Exposed`, 캔버스를 가진 조상에 `Ex_Rebuild` | 예전 영역 + 새 영역을 다시 그림 |
-| `setVisible()` | `Ex_Exposed`, `Ex_Rebuild` | 숨기면 입력 상태를 정리하고 다음 컬링에서 이전 자리를 복구 |
-| `layout()` | `Ex_Exposed`, `Ex_Rebuild` | 레이아웃 콜백 후 영역 재계산 |
-| `setOpaque()`, `setOpaqueRegion()` | `Ex_Exposed`, `Ex_Rebuild` | 불투명 영역 재계산 |
-| `toFront()`, `toBack()` | 부모에 갱신 요청과 `Ex_Rebuild` | 같은 부모에서 [형제 순서를 바꿀 때](libex2-06.md) 지나친 형제와 겹친 영역을 다시 그립니다. |
-
-![내용 변경으로 등록한 가시 영역과 위치 변경으로 노출된 영역을 합쳐 출력하는 순서](img/libex2-05-01-update-flow.svg)
-
-[`ExWindow::flush()`](../../../libex2/exwindow.cpp)가 `flushFunc`를 호출하면 appdemo의 [`LcdOut::onFlush()`](../../../appdemo/src/lcdout.cpp)가 `window->render(painted)`를 호출합니다. `painted`가 비었는지는 렌더링을 마친 뒤에 확인합니다.
-
-[GUI 루프](../../../libex2/exwatch.cpp)는 한 바퀴마다(쌓인 메시지와 만료된 타이머를 처리한 뒤) `mainWnd->flush()`를 한 번 부릅니다. 그래서 그 사이에 위젯 여러 개를 바꿔도 한 번에 묶여 그려집니다.
-
-## 4. 노출 영역 계산
-
-[`Culling4ST::visit()`](../../../libex2/exrender.cpp)는 위젯에 진입할 때 예전 `extent`를 보관합니다. 조상에서 변경을 물려받았거나 자신에게 `Ex_Exposed`가 있으면 `calcExtent()`로 표시할 범위를 다시 계산합니다. 이때 부모 밖으로 나온 부분은 잘립니다.
-
-- 변경이 시작된 위젯에서 이전 자리와 새 자리를 합친 뒤 앞쪽의 `opaqueAcc`를 뺍니다. 남은 영역을 `exposeAcc`에 더합니다.
-- 자손은 변경을 물려받아 자신의 위치를 다시 계산합니다. 조상에서 이미 처리한 영역은 중복해서 추가하지 않습니다.
-- 숨겼거나 유효한 표시 범위가 없으면 `hide()`가 자손까지 `extent`, `visualRgn`과 갱신 플래그를 지웁니다. 이미 처리한 숨은 가지는 건너뜁니다.
-
-## 5. 불투명 영역 계산
-
-같은 순회에서 [`contents()`](../../../libex2/exrender.cpp)는 맨 앞 자식부터 뒤쪽으로 방문하고, 돌아오면서 부모의 [`calcOpaque()`](../../../libex2/exwidget.cpp)를 호출합니다. 앞쪽 위젯이 이동하면 뒤쪽 위젯 자체가 바뀌지 않아도 보이는 면적이 달라집니다.
-
-1. `extent`에서 앞쪽의 누적 불투명 영역 `opaqueAcc`를 뺀 결과가 `visualRgn`입니다.
-2. `drawFunc`가 없으면 가리는 영역을 더하지 않습니다. 그리기 함수가 있고 `Ex_Opaque`가 켜져 있으면 `extent` 전체를 더합니다.
-3. 부분 불투명이라면 `opaqueRgn`을 `origin`만큼 윈도우 좌표로 옮겨 `extent`와 겹치는 부분만 더합니다.
-
-순회를 마치면 `canvas->opaque`에 `opaqueAcc`를 복사하고 `canvas->update`에 `exposeAcc`를 합칩니다. 자체 캔버스를 쓰는 경우는 9절에서 설명합니다.
-
-## 6. 그리기 단계
-
-[`Drawing4ST::drawRecurs()`](../../../libex2/exrender.cpp)는 부모를 먼저 그리고 자식을 head에서 tail 순으로 그립니다. `drawWidget()`는 전달받은 가시 영역과 `canvas->update`의 교집합을 구합니다. 교집합이 비어 있거나 `drawFunc`가 없으면 호출하지 않습니다.
-
-그리기 함수가 받는 `damage`가 바로 이 교집합입니다. `Ex_Exposed`나 `Ex_Damaged`가 있어도 같은 계산을 합니다. 일반 위젯에서는 `visualRgn`을, 레이어를 부모에 복사할 때는 `copyRgn`을 가시 영역으로 사용합니다.
-
-## 7. 실험: 무엇이 다시 그려지는가
-
-다음은 300×200 `ExWindow`에 위젯 세 개를 두고 기록한 실험입니다. 현재 libex2에서도 메모리 캔버스와 그리기 콜백으로 여덟 단계의 호출 순서와 범위를 확인했습니다. 각 단계에서 변경 후 한 번씩 `wnd.render(painted)`를 호출합니다.
-
-아래 예제를 libex2에 연결해 실행해보면 됩니다. 화면에 윈도우를 띄우지 않고 그리기 콜백에 전달되는 이름과 사각형만 기록합니다.
+`detachParent()`는 자손의 연결을 유지합니다. `detachAll()`은 자신과 부모의 연결을 포함해 하위 트리의 연결을 모두 끊습니다. 어느 쪽도 위젯의 수명을 끝내지 않습니다. 다음 예제는 분리한 패널을 파기할 때 자식의 수명도 끝나는지 확인합니다. `panel.detachAll()`을 먼저 호출하면 `item`은 더 이상 패널의 자손이 아니므로 따로 파기해야 합니다.
 
 ```cpp
 #include <ex.h>
-#include <cstdio>
-
-void initLayers(ExWindow& wnd, ExWidget& back, ExWidget& front, ExWidget& glass) {
-    ExRect rect;
-    back.init(&wnd, "back", &rect.set(50, 50, 100, 80));
-    front.init(&wnd, "front", &rect.set(40, 40, 200, 120));
-    glass.init(&wnd, "glass", &rect.set(200, 20, 60, 60));
-}
-
-void setUpperHalfOpaque(ExWidget& front) {
-    front.setOpaque(false);
-    front.setOpaqueRegion(ExRegion(ExBox(0, 0, 200, 60)));
-}
-
-static void traceDraw(void*, ExCanvas*, const ExWgtRes* w, const ExRegion* damage) {
-    std::printf(" %s", w->getName());
-    for (int i = 0; i < damage->n_boxes; ++i) {
-        const auto& b = damage->boxes[i];
-        std::printf(" (%d,%d)-(%d,%d)", b.l, b.t, b.r, b.b);
-    }
-}
+#include <cassert>
 
 int main() {
-    ExWindow wnd;
-    ExWidget back, front, glass;
-    wnd.init("wnd", 300, 200);
-    wnd.canvas = new ExCanvas;
-    if (!wnd.canvas->init(&wnd)) {
-        wnd.destroy();
-        return 1;
-    }
-    initLayers(wnd, back, front, glass);
-    const ExDrawFunc trace(traceDraw, static_cast<void*>(nullptr));
-    wnd.drawFunc = back.drawFunc = front.drawFunc = glass.drawFunc = trace;
-    ExRegion painted;
-    auto frame = [&] (int step) {
-        std::printf("%d", step);
-        wnd.render(painted);
-        std::printf(" painted=%d\n", painted.n_boxes);
-    };
-    frame(1);
-    back.damage();                    frame(2);
-    front.setOpaque(true);            frame(3);
-    back.damage();                    frame(4);
-    glass.damage();                   frame(5);
-    glass.setPos(ExPoint(250, 150));  frame(6);
-    setUpperHalfOpaque(front);        frame(7);
-    back.damage();                    frame(8);
-    wnd.destroy();
+    ExWidget first, second, panel, item;
+    first.init(nullptr, "first");
+    second.init(nullptr, "second");
+    panel.init(&first, "panel");
+    item.init(&panel, "item");
+    const auto life = item.lifetime();
+    second.attachTail(&panel);
+    assert(panel.getParent() == &second && item.getParent() == &panel);
+    panel.detachParent();
+    assert(!panel.getParent() && !life.expired());
+    panel.destroy();
+    assert(life.expired() && item.getParent() == nullptr);
+    assert(panel.destroy() == 1U);
+    first.destroy();
+    second.destroy();
 }
 ```
 
-출력 끝의 `painted` 값은 프레임 전체에서 갱신한 사각형 수입니다. `ExRect`에는 왼쪽 위 좌표와 너비·높이를 넣습니다. 아래 표는 왼쪽 위와 오른쪽 아래의 **경계 좌표**를 윈도우 기준으로 표시합니다. 7단계에서 `setUpperHalfOpaque(front)`로 지정한 로컬 사각형은 윈도우 좌표로 (40,40)–(240,100)입니다.
+[`destroy()`](../../../libex2/exwidget.cpp)는 자손부터 `Ex_Destroyed`를 설정하고 수명을 무효화하며 트리에서 분리합니다. 하위 트리를 모두 분리한 뒤 `onWidgetDestroyed()`와 `Ex_CbDestroyed`를 호출하고 관리되는 연결을 정리합니다. `create()`로 만든 `Ex_FreeMemory` 위젯은 `ExApp::collect()`에서 해제합니다. 예제처럼 `init()`으로 직접 초기화한 객체의 메모리는 소유자가 관리합니다.
 
-![2단계와 4단계, 8단계에서 back의 보이는 부분이 각각 8000픽셀, 0픽셀, 3000픽셀인 이유](img/libex2-05-02-visible-area.svg)
+## 3. 순회: 뒤에서 앞, 앞에서 뒤
 
-| 단계 | 그려진 위젯과 영역 | 설명 |
-| --- | --- | --- |
-| 1. 첫 렌더링 (모두 투명) | wnd 전체, back, front, glass 전체 | 처음에는 모두 그림 |
-| 2. `back.damage()`, front 투명 | wnd, back, front: 모두 (50,50)-(150,130)만 | back 영역만, 뒤에서 앞 순서로 다시 합성 |
-| 3. `front.setOpaque(true)` | front 전체, glass (200,40)-(240,80) | front 뒤(wnd, back)는 그리지 않음 |
-| 4. `back.damage()`, front 불투명 | **아무것도 그리지 않음** | back은 완전히 가려져 visualRgn이 비어 있음 |
-| 5. `glass.damage()` | wnd 2개 박스 (front 밖 부분), front (200,40)-(240,80), glass 전체 | glass 아래에서 front에 가린 부분은 wnd를 그리지 않음 |
-| 6. `glass.setPos(ExPoint(250, 150))` | wnd 3개 박스, front (200,40)-(240,80), glass (250,150)-(300,200) | 떠난 자리와 새 자리만. 새 위치는 `ExWindow` 밖으로 나간 부분이 잘림 |
-| 7. front를 위쪽 절반만 불투명 (`setOpaqueRegion`) | wnd (40,100)-(240,160), back (50,100)-(150,130), front 전체 | 투명해진 아래쪽 절반 뒤만 다시 그림 |
-| 8. `back.damage()` | wnd, back, front: 모두 (50,100)-(150,130)만 | 불투명한 위쪽 절반에 가린 back 부분은 그리지 않음 |
+[렌더러](../../../libex2/exrender.cpp)는 두 방향 순회를 모두 씁니다([ExRender 글](libex2-04.md) 참고).
 
-2단계에서는 `back`의 100×80픽셀, 8단계에서는 불투명한 부분 아래의 100×30픽셀만 다시 그립니다. 두 단계 모두 같은 영역을 세 위젯이 차례로 그립니다. 4단계에서는 `back.damage()`가 1을 반환하고 `painted`가 비어 있습니다.
+- **앞 → 뒤** 순서로 노출 영역과 불투명 영역을 한 번의 순회에서 계산합니다. 자식을 tail에서 head로 방문한 뒤 부모의 불투명 영역을 더합니다.
+- **뒤 → 앞** 순서로 그립니다. 부모를 먼저 그리고 자식을 head에서 tail로 방문합니다.
 
-6단계에서 `painted`에 들어가는 사각형은 두 개입니다. 이전 자리 (200,20)–(260,80)과 윈도우 경계에서 잘린 새 자리 (250,150)–(300,200)입니다. 그중 윈도우 배경 콜백이 받는 영역은 `front`에 가려진 부분을 뺀 세 개의 사각형입니다. **프레임 전체의 갱신 영역**과 **위젯마다 그리는 영역**을 구분하면 됩니다.
+순회 방법은 세 가지입니다.
 
-## 8. Opaque/Transparent 그리기 최적화 기법
+![루트 P와 두 자식 A와 B, A의 자식 X와 Y를 순회할 때 next와 prev, 앞에서 뒤로 열거하는 콜백의 호출 순서](img/libex2-05-03-traversal.svg)
 
-### 8.1 꽉 채워 그리는 위젯은 Ex_Opaque
+### 3.1 재귀 (ExRender가 쓰는 방식)
 
-배경, 단색 버튼, 이미지처럼 extent의 모든 픽셀을 불투명하게 칠하는 위젯은 `setOpaque(true)`로 표시해주세요. 그 뒤의 위젯은 겹치는 부분을 그리지 않습니다.
-
-> **규칙:** 불투명으로 표시한 영역은 그리기 함수가 **모든 픽셀을 알파 1로** 칠해야 합니다. 일부를 비워 두거나 반투명으로 칠하면, 뒤를 다시 그리지 않으므로 이전 프레임의 픽셀이 남습니다.
-
-### 8.2 모양이 있는 위젯은 opaqueRgn
-
-모서리가 둥글거나 깎인 패널처럼 가장자리만 투명한 위젯은 **안쪽 불투명 부분만** 알려 주면 됩니다. appdemo의 [아래 패널](../../../appdemo/src/view/wndmain.cpp)은 모서리를 4px 깎은 팔각형이므로, 좌우 8px, 위아래 2px를 뺀 안쪽 사각형을 불투명 영역으로 지정합니다.
+다음 함수는 가지를 건너뛰지 않을 때의 순서를 보여 줍니다. 그리기 순서에서는 자식보다 먼저, 불투명 영역을 합치는 순서에서는 자식 처리를 마치고 나서 현재 위젯을 방문합니다.
 
 ```cpp
 #include <ex.h>
 
-void setPaneOpaqueRegion(ExWidget& pane, const ExRect& area) {
-    const ExBox inside(8, 2, area.w - 8, area.h - 2);
-    pane.setOpaqueRegion(inside.valid() ? ExRegion(inside) : ExRegion());
-}
-```
-
-[`WndMain::onLayout()`](../../../appdemo/src/view/wndmain.cpp)의 `panes[0]`과 `a0`을 인자로 받도록 정리한 예제입니다. 패널이 너무 작으면 부분 불투명 영역을 비웁니다.
-
-안쪽의 확실히 불투명한 부분만 지정해주세요. `isOpaque()`는 부분 불투명 영역만 있어도 참입니다. `setOpaque(false)`는 전체 플래그만 끄므로 이전에 지정한 부분까지 지우려면 `setOpaqueRegion(ExRegion())`도 호출해주세요.
-
-### 8.3 불투명일 때는 빠른 경로로 그리기
-
-배경 이미지가 완전히 불투명하고 크기와 형식이 일치하면 픽셀을 복사할 수 있습니다. `blitRgb()`는 알파 바이트도 복사하므로, 부분 불투명 상태나 반투명 이미지라면 알파 합성이 필요한지 먼저 판단해주세요. 아래는 이미지 왼쪽 위가 `origin`에 놓이고 손상 영역 전체가 이미지 범위 안에 있는 경우입니다.
-
-```cpp
-#include <ex.h>
-
-void copyBackground(ExCanvas& canvas, const ExRegion& damage,
-                    const ExImage& image, ExPoint origin) {
-    cr_surface_flush(image.crs);
-    cr_surface_flush(canvas.gc.crs);
-    for (int i = 0; i < damage.n_boxes; ++i) {
-        const ExBox& b = damage.boxes[i];
-        canvas.gc.blitRgb(b.l - canvas.origin.x, b.t - canvas.origin.y,
-                          b.width(), b.height(), &image,
-                          b.l - origin.x, b.t - origin.y);
-    }
-    cr_surface_mark_dirty(canvas.gc.crs);
-}
-```
-
-Cairo와 직접 픽셀 접근을 섞을 때는 읽거나 쓰기 전에 `cr_surface_flush()`를 호출하고, 쓴 뒤에는 `cr_surface_mark_dirty()`로 알립니다. 반투명 배경은 위 예제와 같은 참조 인자를 받아 `ExCairo cr(&canvas, &damage)`로 클립을 설정한 뒤 `cr_set_source_surface()`와 `cr_paint_with_alpha()`로 합성할 수 있습니다.
-
-### 8.4 damage 박스 단위로 그리기
-
-`damage` 인자는 여러 개의 사각형(`boxes`, `n_boxes`)입니다. Cairo 클리핑에 맡기지 않고 박스마다 직접 복사하면, 영역 밖 픽셀을 계산하는 비용도 없앨 수 있습니다. appdemo의 [윈도우 배경 그리기](../../../appdemo/src/view/wndmain.cpp)는 여기서 한 걸음 더 나아가, **이미지가 덮을 부분을 미리 빼고** 남은 부분만 채웁니다.
-
-예를 들어 이미지와 단색 여백을 함께 그릴 때는 `ExRegion margin(*damage)`에서 이미지가 덮는 `ExBox`를 `subtract()`로 빼주세요. `margin.boxes`에 남은 사각형만 단색으로 채우고, 원래 `damage`와 이미지의 교집합만 위 예제처럼 복사합니다. `fillBox()`는 기존 알파 비트와 입력 색을 OR하므로 불투명 여백의 알파는 0xff로 지정합니다.
-
-계산이 무거운 그리기(차트, 지도 등)는 `damage->extent`로 그릴 범위를 먼저 좁히는 것도 효과가 큽니다.
-
-### 8.5 damage는 좁게
-
-- 내용이 바뀐 **가장 작은 위젯**에 `damage()`를 불러주세요. 부모나 `ExWindow`에 부르면 그 위젯의 가시 영역 전체가 갱신 대상이 됩니다.
-- 위젯 일부만 바뀌면 바뀐 부분을 윈도우 좌표로 변환하고 필요한 범위로 잘라 `damage(clip)`에 넘겨주세요.
-- 위치만 바뀌면 `setPos()`를 써주세요. 떠난 자리와 새 자리만 다시 그립니다(실험 6단계).
-
-### 8.6 투명 위젯의 비용 이해하기
-
-투명 위젯을 다시 그리면 아래에 겹쳐 보이는 위젯도 그 영역을 다시 그립니다(실험 2단계). appdemo의 [가운데 텍스트 애니메이션](../../../appdemo/src/view/wndmain.cpp)은 `timerToy.start(1U, 50U)`로 약 50ms마다(20Hz) `toy.damage()`를 호출합니다. 반투명 글자 아래의 배경과 이미지도 겹치는 범위만큼 다시 그립니다. 자주 바뀌는 투명 위젯은 다음처럼 비용을 줄입니다.
-
-- 위젯 크기를 실제 그리는 범위에 맞게 작게 잡기
-- 바로 아래 배경을 불투명 위젯으로 만들어, 다시 그려지는 층을 하나로 줄이기
-- 아래가 복잡하면 9절의 OwnGC 레이어로 캐시하기
-
-### 8.7 그리지 않는 컨테이너는 drawFunc 없이
-
-자식을 묶기만 하는 컨테이너에는 `drawFunc`를 두지 말아주세요. 자신의 그리기 콜백 호출을 생략하고, 컬링할 때 자신이 가리는 영역을 추가하지 않습니다. 보이지 않는 위젯(`setVisible(false)`)과 부모 밖으로 완전히 나간 위젯도 그리기 단계에서 건너뜁니다. 숨기거나 이동한 직후에는 컬링과 이전 자리 복구가 필요할 수 있습니다.
-
-### 8.8 불투명 위젯은 앞쪽에
-
-컬링은 앞에서 뒤로 불투명 영역을 쌓으므로, 크고 불투명한 위젯이 앞에 있을수록 많이 걸러집니다. 겹치는 순서를 정할 수 있다면 `toFront()` / `toBack()`으로 불투명한 것을 앞에 둬주세요.
-
-### 8.9 다시 그리는 영역 눈으로 보기
-
-디버그 빌드(`_DEBUG` → `DEBUG`)에서는 전역 `exDrawFuncTrap`에 그리기 함수를 지정하면, 위젯을 그릴 때마다 같은 damage 영역으로 그 함수가 한 번 더 불립니다. appdemo는 `btns1-5` 버튼으로 이 기능을 켜고 끄며, 다시 그린 영역마다 색이 바뀌는 테두리를 그립니다.
-
-아래는 [`WndMain::onDrawTrap()`과 버튼 콜백](../../../appdemo/src/view/wndmain.cpp)을 독립 함수로 옮긴 예입니다. 끌 때는 윈도우에 갱신을 요청해 마지막 테두리를 지웁니다.
-
-```cpp
-#include <ex.h>
-
-static void drawTrap(void*, ExCanvas* canvas, const ExWgtRes*, const ExRegion* damage) {
-    cr_surface_flush(canvas->gc.crs);
-    static int id = 0;
-    static const uint32 color[] = { 0xff, 0xff00, 0xff0000, 0xffff,
-                                    0xff00ff, 0xffff00, 0xffffff };
-    for (int i = 0; i < damage->n_boxes; ++i) {
-        ExBox box = damage->boxes[i];
-        box.move(-canvas->origin.x, -canvas->origin.y);
-        canvas->gc.drawBox(&box, color[id]);
-    }
-    cr_surface_mark_dirty(canvas->gc.crs);
-    id = (id + 1) % 7;
-}
-
-void toggleTrap(ExWindow& window) {
-    if (!exDrawFuncTrap) {
-        exDrawFuncTrap = ExDrawFunc(drawTrap, static_cast<void*>(nullptr));
+void walk(ExWidget& w, bool frontFirst, void (*visit)(ExWidget&)) {
+    if (frontFirst) {
+        for (auto* c = w.getChildTail(); c; c = c->getBroPrev())
+            walk(*c, true, visit);
+        visit(w);
     } else {
-        exDrawFuncTrap = ExDrawFunc();
-        window.damage();
+        visit(w);
+        for (auto* c = w.getChildHead(); c; c = c->getBroNext())
+            walk(*c, false, visit);
     }
 }
 ```
 
-애니메이션 중 테두리가 예상보다 넓게 깜박이면 damage가 너무 넓거나 불투명 표시가 빠진 것입니다.
+`getBroNext()`와 `getBroPrev()`는 원형 리스트가 한 바퀴 돌았는지를 부모의 head/tail과 비교해 판정하고, 끝이면 `nullptr`을 돌려줍니다.
 
-## 9. OwnGC 레이어와 멀티스레드 렌더링
+### 3.2 반복자: next() / prev()
 
-### Ex_HasOwnGC: 위젯 단위 캐시 레이어
+부모 포인터를 이용해 **스택 없이** 전위 순회와 그 역순을 할 수 있습니다.
 
-![자체 캔버스 안에서 자식이 가린 배경을 제외하고 부모로 복사할 때는 레이어 밖의 앞 형제가 가린 부분을 제외하는 과정](img/libex2-05-03-layer-copy.svg)
-
-appdemo의 [`panes[0]`](../../../appdemo/src/view/wndmain.cpp)은 `Ex_HasOwnGC` 플래그를 켜고 레이아웃 콜백에서 캔버스를 준비합니다. `onDrawPane()`은 어느 캔버스로 그리는지에 따라 패널을 그리거나 이미 그린 결과를 복사합니다.
-
-위젯에 `Ex_HasOwnGC`를 설정하고 별도 `ExCanvas`를 연결하면 렌더러가 위젯 크기에 맞춰 버퍼를 준비합니다. `Culling4ST::layer()`는 레이어 밖의 불투명 영역을 `extent`에서 빼서 `copyRgn`을 구합니다. 레이어 안에서는 별도로 컬링하므로 자식이 가린 부분까지 부모로 복사할 수 있습니다.
-
-레이어에 갱신할 부분이 있으면 `CR_OPERATOR_CLEAR`로 그 부분을 지우고 자손까지 다시 그립니다. 이어서 부모 캔버스에서 레이어의 그리기 함수를 호출합니다. 다음 함수는 이때 복사를 마치면 참을 돌려줍니다. 거짓이면 호출한 쪽에서 레이어 내용을 그립니다.
+그림에서 A의 하위 트리만 순회한다면 `A.last()`인 Y까지 방문합니다. `Y.next()`는 B이므로 부분 트리를 순회할 때는 마지막 위젯을 정해야 합니다. 이 경계를 넘으면 `next()`나 `prev()`는 다른 가지로 이동할 수 있습니다.
 
 ```cpp
 #include <ex.h>
 
-bool copyLayer(ExCanvas* target, const ExWgtRes* w, const ExRegion* damage) {
-    if (!w->canvas || w->canvas == target) return false;
-    ExCairo cr(target, damage);
-    ExCairo::Rect rc(w->calcRect());
-    cr_set_source_surface(cr, w->canvas->gc.crs, rc.x, rc.y);
-    cr_paint(cr);
-    return true;
+int countSubtree(ExWidget& root, bool reverse) {
+    ExWidget* const last = root.last();
+    ExWidget* const end = reverse ? &root : last;
+    int n = 0;
+    for (ExWidget* w = reverse ? last : &root; w;
+         w = reverse ? w->prev() : w->next()) {
+        ++n;
+        if (w == end) break;
+    }
+    return n;
 }
 ```
 
-위치만 바뀌고 이동시킨 이전 표시 범위가 새 범위를 포함하면 기존 픽셀을 재사용할 수 있습니다. 새로 드러난 부분이 있거나 레이어에 `Ex_Rebuild`나 갱신 요청이 남았으면 다시 그립니다. 이동과 함께 내용도 바뀌면 `damage()`를 호출해주세요.
+[기존 호환용 API](../../../libex2/exwidget.h)인 `realize()`도 이 범위를 전위 순회하며 보이는 위젯 중 아직 처리하지 않은 위젯에 `Ex_Realized`를 설정한 뒤 `Ex_CbRealized`를 보냅니다. `unrealize()`는 역순으로 돌며 숨긴 위젯이라도 리얼라이즈된 상태라면 해제합니다. 두 함수 모두 시작 위젯이 이미 요청한 상태이면 1, 순회를 마치면 0을 반환합니다.
 
-### render4MT
+### 3.3 콜백 열거: enumBackToFront / enumFrontToBack
 
-[호환용 `render4MT()`](../../../libex2/exrender.cpp)는 `render()`를 호출합니다. 이 함수를 사용해도 별도의 그리기 스레드를 만들지 않습니다.
+[`enumBackToFront()`와 `enumFrontToBack()`](../../../libex2/exwidget.cpp)는 위젯에 들어갈 때 `Ex_CbEnumEnter`, 나올 때 `Ex_CbEnumLeave`를 보냅니다. 두 함수 모두 부모에 먼저 들어가고 자식을 모두 처리한 뒤 부모에서 나옵니다. 형제를 방문하는 방향만 다릅니다. 따라서 `enumFrontToBack()`에서 `prev()`와 같은 순서를 얻으려면 **나올 때** 처리해주세요.
 
-## 10. 주의할 점
+- 진입 콜백에서 `Ex_Discard`를 반환하면 자손과 그 위젯의 나가기 콜백을 모두 건너뜁니다.
+- 진입이나 나가기 콜백에서 `Ex_Break`를 반환하면 그 위젯에서 순회를 중단합니다.
+- 하위 트리 하나만 열거하려면 시작과 끝 인자로 같은 위젯을 넘겨주세요. 부모 포인터를 사용하므로 재귀 호출이 필요 없습니다.
+
+진입 콜백에서 `subtype`을 한 번씩 늘리면 루트를 포함한 하위 트리의 위젯 수를 구할 수 있습니다. [콘솔 명령으로 위젯 수를 확인하는 예](appdemo-03.md#위젯-수-확인하기)에도 같은 방식이 쓰입니다.
+
+```cpp
+#include <ex.h>
+
+static uint32 onEnter(void*, const ExWidget*, ExCbInfo* info) {
+    if (info->type == Ex_CbEnumEnter) ++info->subtype;
+    return Ex_Continue;
+}
+
+int countByCallback(ExWidget& root) {
+    ExCbInfo info(0U);
+    ExCallback cb(&onEnter, static_cast<void*>(nullptr));
+    ExWidget::enumBackToFront(&root, &root, cb, &info);
+    return info.subtype;
+}
+```
+
+## 4. API 정리
+
+| 분류 | API | 복잡도 |
+| --- | --- | --- |
+| 연결 | `init(parent, …)`, `attachHead(child)`, `attachTail(child)` | 링크 변경 O(1), 이전 상태 정리 별도 |
+| 분리 | `detachParent()`, `detachAll()` | 링크 변경 O(1). `detachAll()`은 매번 `last()`로 내려가므로 일자형 트리에서 최악 O(n²) |
+| Z 순서 | `toFront()`, `toBack()` | 지나치는 형제 수와 영역 연산에 따라 달라짐 |
+| 부모, 윈도우 | `getParent()`, `getWindow()` | O(1) / O(깊이) |
+| 자식, 형제 | `getChildHead()`, `getChildTail()`, `getBroNext()`, `getBroPrev()` | O(1) |
+| 전위 순회 | `next()`, `prev()`, `last()` | 한 단계 최악 O(깊이), 전체 순회 O(n) |
+| 열거 | `enumBackToFront()`, `enumFrontToBack()` | O(n) |
+| 좌표로 찾기 | `getPointOwner(pt)`, `getSelectable(pt)` | O(n) |
+| 디버그 | `dumpBackToFront()`, `dumpFrontToBack()` | O(n) |
+
+## 5. STL 컨테이너로 만든다면
+
+같은 트리를 STL로 만들면 부모마다 자식 컨테이너를 하나씩 두게 됩니다. 비교 대상은 다음 네 가지입니다. 메모리는 64비트 환경의 예시이며 STL 구현과 빌드 옵션에 따라 달라집니다. 표의 연결 비용에는 `ExWindow`의 영역 계산과 포커스 처리를 포함하지 않았습니다.
+
+| 구조 | 자식 보관 | 자기 자신 떼기 | 맨 앞으로 | 메모리 |
+| --- | --- | --- | --- | --- |
+| **ExWidget** (침입형) | 위젯 안의 링크 | 링크 변경 O(1) | 링크 변경 O(1) | 위젯당 링크 32B, 별도 노드 없음 |
+| `std::list<W*>` | 리스트 노드 | 자기 iterator를 저장하면 O(1) | O(1) (`splice`) | 부모당 24B + 자식당 노드(힙) |
+| `std::vector<W*>` | 연속 배열 | O(n) (찾기 + 지우기) | O(n) (`rotate`) | 부모당 24B + 자식당 8B, 재할당 |
+| `std::set<W*, z순>` | 레드-블랙 트리, Z 순서 값을 키로 | iterator로 지우면 분할 상환 O(1) | O(log n) (지우고 새 키로 다시 넣기) | 부모당 48B + 자식당 RB 노드(힙) |
+| `std::map<z, W*>` | 레드-블랙 트리 | iterator로 지우면 분할 상환 O(1) | O(log n) | 부모당 48B + 자식당 RB 노드(힙) |
+
+set/map은 형제 순서를 정렬 키(Z 값)로 표현해야 합니다. 맨 앞으로 보낼 때마다 새 키(`++counter`)를 주면 언젠가 넘치고, 맨 뒤로 보내려면 반대 방향 키가 필요하므로 키를 다시 매기는 처리가 따로 있어야 합니다.
+
+## 6. 측정 방법
+
+- 7~8절의 시간은 노드 크기를 측정 당시 `ExWidget`과 같은 **536바이트**로 맞춘 결과입니다. 현재 헤더로 확인한 `sizeof(ExWidget)`은 x86-64 Linux, GCC 13.3, C++17, X11 디버그 구성에서 **592바이트**입니다.
+- **ExWidget**은 libex2의 실제 클래스를 `-O2`로 빌드해 썼습니다. 여기에 **순수 침입형**을 하나 더 넣었습니다. ExWidget과 같은 4포인터 알고리즘에서 `vanish()` 같은 부수 처리만 뺀 것입니다.
+- 트리는 두 가지입니다.
+  - GUI 규모: 1 + 5 + 5×8 + 5×8×6 = 노드 286개 (캐시에 들어감), 2만 번 반복
+  - 큰 트리: 1 + 50 + 50² + 50³ = 노드 127,551개 (캐시에 안 들어감), 5번 반복
+- 순회는 뒤→앞(B2F, 전위 순회)과 그 정확한 역순인 앞→뒤(F2B)를 따로 쟀습니다.
+- 환경: x86-64 Linux, GCC `-O2`, 3회 중 최솟값입니다. 실행마다 약 ±20%의 편차가 있어 **2배 이상 차이**를 중심으로 비교합니다.
+
+## 7. 순회 성능
+
+노드 하나를 방문하는 데 걸린 시간(ns)입니다.
+
+![GUI 규모에서 ExWidget 재귀와 네 STL 컨테이너로 뒤에서 앞으로, 앞에서 뒤로 순회한 노드당 시간](img/libex2-05-04-traversal-times.svg)
+
+| 구조 / 방법 | GUI 규모 B2F | GUI 규모 F2B | 큰 트리 B2F | 큰 트리 F2B |
+| --- | --- | --- | --- | --- |
+| ExWidget 재귀 (ExRender 방식) | 2.44 | 2.59 | 24.2 | 24.1 |
+| ExWidget `next()` / `prev()` | 3.46 | 3.73 | 25.5 | 26.4 |
+| ExWidget `enum*` (콜백) | 5.91 | 6.97 | 26.7 | 27.8 |
+| 순수 침입형 재귀 | 2.10 | 2.16 | 18.2 | 19.4 |
+| 순수 침입형 `seekNext` / `seekPrev` | 2.32 | 2.67 | 35.7 | 38.2 |
+| `std::list` | 2.14 | 2.18 | 22.7 | 19.2 |
+| `std::vector` | 2.14 | 2.19 | **15.6** | **16.6** |
+| `std::set` (z 키) | 4.06 | **8.47** | 100.9 | 91.0 |
+| `std::map` (z 키) | 4.70 | **8.21** | 84.0 | 84.6 |
+
+### 방향에 따른 차이
+
+- **ExWidget 재귀 순회**는 GUI 규모에서 뒤→앞 2.44ns, 앞→뒤 2.59ns였습니다. 첫 자식과 마지막 자식을 모두 O(1)에 찾고 각 방향의 형제 링크를 따라갑니다.
+- `std::list`와 `std::vector`도 두 방향의 시간이 비슷했습니다.
+- `std::set`은 4.06ns에서 8.47ns로, `std::map`은 4.70ns에서 8.21ns로 늘었습니다. 역방향 반복자가 원소를 참조할 때 기반 반복자의 복사본을 한 칸 뒤로 옮기는 동작이 비용에 영향을 줄 수 있습니다.
+
+### 방법에 따른 차이 (ExWidget)
+
+- GUI 규모에서 ExWidget의 세 가지 방법 중 **재귀**가 가장 빨랐습니다. [ExRender](../../../libex2/exrender.cpp)도 이 방식을 씁니다.
+- [`next()`와 `prev()`](../../../libex2/exwidget.h)는 헤더에서 각각 [`seekNext()`와 `seekPrev()`](../../../libex2/exwidget.cpp)를 호출합니다. GUI 규모에서 재귀보다 약 40% 오래 걸렸지만 큰 트리에서는 차이가 작았습니다.
+- **콜백 열거**는 GUI 규모에서 재귀의 약 2.4~2.7배 걸렸습니다. 진입과 나가기 두 시점에 동작을 지정할 수 있어 트리 출력에 편리합니다.
+- 큰 트리에서 순수 침입형 `seekNext`와 `seekPrev`는 재귀보다 오래 걸렸습니다. 형제 목록의 끝을 확인할 때 부모의 `childHead`를 읽는 과정이 관련될 수 있지만 이 표만으로 캐시 미스의 영향을 확인하기는 어렵습니다.
+
+### 큰 트리
+
+큰 트리에서는 자식 포인터를 연속된 메모리에 저장하는 `std::vector`가 가장 빨랐습니다. 침입형과 list는 비슷하고, set/map의 시간은 vector의 약 5~6.5배였습니다.
+
+## 8. Z 순서 변경과 부모 바꾸기
+
+무작위로 고른 잎 위젯을 형제 중 맨 앞으로 보내거나(`toFront`), 다른 부모로 옮기는 연산을 100만 번 했을 때 연산 1회당 시간(ns)입니다.
+
+| 구조 | GUI 규모 toFront (형제 6개) | GUI 규모 부모 바꾸기 | 큰 트리 toFront (형제 50개) | 큰 트리 부모 바꾸기 |
+| --- | --- | --- | --- | --- |
+| ExWidget | 18.7 | 22.4 | 272 | 274 |
+| 순수 침입형 | 19.2 | 22.1 | 224 | 247 |
+| `std::list` | **13.8** | **18.0** | 231 | 324 |
+| `std::vector` | 29.9 | 43.8 | 551 | 623 |
+| `std::set` (z 키) | 70.1 | 105.4 | 2087 | 3004 |
+| `std::map` (z 키) | 75.3 | 100.3 | 1521 | 2277 |
+
+- 측정 당시에는 침입형과 `std::list`가 비슷했습니다. 두 구조 모두 위치를 알고 있을 때 링크를 일정한 횟수만큼 바꿉니다.
+- **`std::vector`**는 ExWidget에 비해 약 1.6~2.3배 걸렸습니다. 자기 위치를 찾고 뒤를 당기는 O(n) 작업이 있습니다.
+- **`std::set`과 `std::map`**은 ExWidget에 비해 약 3.7~11배 걸렸습니다. 맨 앞으로 보내려면 지우고(노드 해제) 새 키로 다시 넣어야(노드 할당, O(log n) 비교, 균형 맞추기) 합니다. 이 구현에서 set은 비교할 때 다른 위젯 객체의 Z 값을 읽습니다.
+- 현재 `ExWidget`에서는 다시 그릴 영역과 입력 상태도 처리합니다. 실제 화면에서의 부모 변경 비용은 가려진 면적과 포커스 상태에 따라서도 달라집니다.
+
+## 9. 장단점 정리
+
+### 장점
+
+1. **형제 목록에 별도 노드가 필요 없습니다.** 위젯에 들어 있는 링크를 사용합니다.
+2. **연결 위치를 바로 찾습니다.** 위젯 포인터만으로 이웃에 접근합니다. 영역 계산이나 파기할 위젯 목록에는 추가 메모리가 들 수 있습니다.
+3. **양방향 접근이 대칭입니다.** 첫 자식과 마지막 자식을 모두 O(1)에 찾습니다.
+4. **재귀 없이 순회할 수 있습니다.** `next()`/`prev()`와 `enum*`가 추가 메모리 O(1)로 깊은 트리도 순회합니다.
+5. **포인터가 무효화되지 않습니다.** 형제를 넣고 빼도 다른 위젯 포인터는 그대로 유효합니다.
+
+### 단점
+
+1. **큰 트리 순회는 vector보다 느립니다.** 큰 위젯 객체를 하나씩 건너뛰며 읽으므로 캐시 효율이 낮습니다.
+2. **자식 수나 n번째 자식을 바로 얻을 수 없습니다.** 목록이나 그리드처럼 인덱스로 접근하는 위젯에서는 불리합니다.
+3. **연결 상태를 직접 관리합니다.** 원형 리스트의 끝을 부모의 head와 비교해 판정하므로 실수하기 쉽습니다.
+4. **표준 반복자를 따로 준비해야 합니다.** `next()`만으로는 `std::find_if`에 전달할 반복자 범위를 만들 수 없습니다.
+5. **잎 위젯도 링크를 가집니다.** 64비트에서 32바이트이며 당시 측정한 객체 크기의 약 6%입니다.
+
+> 화면 성능을 비교할 때는 트리만 순회하는 시간과 영역 계산, 콜백, 실제 그리기 시간을 구분해 측정해주세요.
+
+## 10. 개선 여지와 주의할 점
 
 | 항목 | 내용 |
 | --- | --- |
-| 불투명 영역 지정 오류 | 불투명 영역 안에 그리지 않거나 반투명으로 그린 픽셀이 있으면 이전 프레임이 남습니다. 확실하지 않으면 표시하지 말아주세요. |
-| 그리기 함수 안에서의 범위 | 그리기 함수는 `damage` 밖을 건드리면 안 됩니다. `ExCairo`를 쓰면 자동으로 지켜지지만, `canvas->gc`에 직접 쓸 때는 `damage->boxes` 안에서만 써주세요. |
-| `damage()`의 반환 | 숨김 플래그가 있으면 `uint32(-1)`, 이미 갱신 예정이거나 `visualRgn`이 비면 1, 새로 등록하면 0입니다. 이동 중인 자체 캔버스는 1을 반환해도 재계산을 요청할 수 있습니다. |
-| 좌표계 | `area`는 부모 기준, `extent`, `visualRgn`, `damage`는 윈도우 기준, `opaqueRgn`은 위젯 기준입니다. 캔버스 메모리를 직접 다룰 때는 `canvas->origin`을 빼주세요. |
-| 출력 범위 | Linux [appdemo](../../../appdemo/src/lcdout.cpp)는 `painted.extent`로 사각형들을 감싸서 복사합니다. X11에서 회전했거나 범위가 이미지를 벗어나면 전체 이미지를 보냅니다. [appdemo2의 X11 경로](appdemo2-06.md)는 각 사각형을 따로 보냅니다. |
+| `next()`/`prev()` 인라인 | `seekNext()`/`seekPrev()`를 헤더로 옮기면 재귀 방식에 가까운 속도가 나올 것으로 예상합니다. (측정하지 않음) |
+| `detachParent()` 비용 | 숨긴 직후에도 이전 화면의 영역을 복구해야 할 수 있습니다. 분리할 때 `vanish()` 처리를 임의로 생략하지 말아주세요. |
+| 조상 탐색 | `getWindow()`, `isVisible()`, `getBox()`는 매번 조상을 따라 올라갑니다(O(깊이)). 자주 부르는 곳에서는 결과를 캐시하는 것이 효과적입니다. |
+| 루트에서 형제 조회 | 부모가 없으면 `getBroNext()`와 `getBroPrev()` 모두 `nullptr`을 반환합니다. |
+| 순회 중 수정 | 콜백에서 다른 위젯까지 파기할 수 있습니다. 가능하면 순회를 끝낸 뒤 변경하고, 보관한 대상은 `lifetime()`으로 유효성을 확인해주세요. |
 
 ## 마치며
 
-불투명 영역을 정확히 등록하면 가려진 위젯의 그리기 호출을 통째로 건너뛸 수 있어, CPU와 메모리 대역폭이 제한된 임베디드 보드에서 효과가 큽니다. 화면 갱신이 느리면 먼저 다시 그리는 범위와 불투명 영역 등록을 확인하면 됩니다.
+형제를 원형 이중 연결 리스트로 묶으면 Z 순서나 부모를 바꿔도 살아 있는 위젯의 주소가 유지됩니다. 이번 시험에서 큰 트리의 순회 시간은 `std::vector`가 가장 짧았습니다. 실제 화면에서는 순회와 영역 계산, 그리기에 걸리는 시간을 나눠 비교하면 됩니다.
 
-다음 글에서는 렌더러가 순회하는 위젯 트리의 구조를 STL 컨테이너와 비교해 살펴봅니다. 끝까지 읽어 주셔서 감사합니다.
+다음 글에서는 이 라이브러리와 예제를 만드는 mkcore 빌드 시스템을 살펴봅니다. 읽어 주셔서 감사합니다.
 
 ## 참고
 
-- 소스: [github.com/execunix/extk](https://github.com/execunix/extk) (`extk-1.2/libex2/exrender.cpp`, `exwidget.cpp`, `exregion.cpp`, `appdemo/src/view/wndmain.cpp`)
+- 소스: [github.com/execunix/extk](https://github.com/execunix/extk) (`extk-1.2/libex2/exwidget.h`, `exwidget.cpp`)
 - [[libex2-01] libex2 API 레퍼런스 (extk 1.2)](libex2-01.md)
-- [[libex2-02] extk appdemo 예제 사용법 (extk 1.2)](libex2-02.md)
+- [[libex2-04] ExRender의 영역 기반 컬링과 Opaque/Transparent 그리기 최적화](libex2-04.md)
 - 라이선스: GPL-2.0+

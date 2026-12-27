@@ -45,10 +45,20 @@ case $program in
     *) arch=x64; user=${DEPLOY_USER:-${USER:-root}} ;;
 esac
 files="$outdir/$program"
+suffix=
+case $program in
+    appdemo_*_exgl_a.bin|appdemo_*_exgl.bin)
+        suffix=_exgl
+        base=${program%.bin}
+        base=$outdir/${base%_a}
+        files="$files $base.fonts"
+        if [ -f "$base.images" ]; then files="$files $base.images"; fi
+        ;;
+esac
 case $program in
     *_a.bin) ;;
-    *_x11_*) files="$files $outdir/libex2_x11_$arch.so" ;;
-    *_fb0_*) files="$files $outdir/libex2_fb0_$arch.so" ;;
+    *_x11_*) files="$files $outdir/libex2_x11_${arch}$suffix.so" ;;
+    *_fb0_*) files="$files $outdir/libex2_fb0_${arch}$suffix.so" ;;
 esac
 files="$files ${DEPLOY_FILES:-}"
 for file in $files; do

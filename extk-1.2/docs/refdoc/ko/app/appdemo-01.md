@@ -9,16 +9,16 @@ Linux x86-64에서 X11 윈도우를 띄우고 첫 화면이 만들어지는 순�
 **핵심 요약**
 
 - 최상위 Makefile의 `appdemo` 타깃은 `libex2`를 먼저 빌드합니다. 실행한 뒤 `enum`을 입력하면 위젯 31개로 된 트리가 출력됩니다.
-- `WatchApp::startup()`이 X11 연결을 GUI Watch에 등록하고, `WndMain::start()`가 캔버스를 준비해 `WM_CREATE` 필터에서 첫 배치를 실행합니다.
-- 윈도우가 매핑되기 전에는 출력을 미루고 `WM_SHOWWINDOW`를 받으면 다시 그리며, 시작 실패는 로그로 구분합니다.
+- GUI 스레드는 `WatchGui::startup()`에서 X11 연결을 `gWatchGui`에 등록합니다. 이어서 `gWndMain->start(gWatchApp)`에서 캔버스를 준비해 `WM_CREATE` 필터에서 첫 배치를 실행합니다.
+- 윈도우가 매핑되기 전에는 `flush()`를 호출해도 화면 전송을 미룹니다. `WM_SHOWWINDOW`를 받으면 다시 그리기를 요청합니다.
 
 ## 첫 실행과 확인 지점
 
-X11 터미널에서 `extk-1.2/`로 이동해주세요. C++17 컴파일러와 GNU make, X11, GTK 3, Cairo, FreeType, HarfBuzz 등 [개발 패키지](../../../extk.api/intro/libex2-02.md)를 준비합니다.
+X11 터미널에서 `extk-1.2/`로 이동해주세요. 기본 EXGL 빌드에는 C++17 컴파일러, GNU Make, pkg-config와 X11·FreeType·libpng [개발 패키지](../../../extk.api/intro/libex2-06.md#2-기본-빌드-설정)가 필요합니다.
 
 ```sh
 make -j"$(nproc)" CONF_X11=y appdemo
-(cd appdemo && ../out/dbg/appdemo_x11_x64_a.bin)
+(cd appdemo && ../out/dbg/appdemo_x11_x64_exgl_a.bin)
 ```
 
 [최상위 Makefile](../../../../Makefile)의 `appdemo` 타깃은 `libex2`를 먼저 빌드합니다. 파일명 끝의 `_a`는 코어를 정적 링크했다는 뜻입니다. [앱의 링크 규칙](../../../../appdemo/Makefile)에 있는 시스템 라이브러리는 실행 환경에도 필요합니다. `libextk`나 `appdemo2`를 빌드할 필요는 없습니다.
@@ -29,34 +29,35 @@ make -j"$(nproc)" CONF_X11=y appdemo
 
 ## 실행 파일에서 첫 화면까지
 
-[main()과 app_main_proc()](../../../../appdemo/src/appdemo.cpp)에서 GUI Watch를 지정하고 장치와 출력 표면을 준비합니다. Linux에서는 다음 순서로 진행합니다.
+[`WatchApp::runApp()`](../../../../appdemo/src/appdemo.cpp)은 메인 스레드에서 Main Watch를 초기화하고 환경 설정과 리소스를 불러옵니다. `startup()`이 표준 입력과 FIFO를 등록하면 [ExApp::runGui()](../../../../libex2/exapp.cpp)가 새 GUI 스레드에서 `gWatchGui.runGui()`를 실행합니다. 메인 스레드는 `process()`에서 공통 I/O와 타이머를 처리합니다. Linux에서는 다음 순서로 첫 화면을 표시합니다.
 
-```text
-ExApp::init(&gWatchApp, ...)
-  → initEnv() → initRes()
-  → gWatchApp.startup() → gLcdOut.init()
-  → gWatchApp.enter() → Dev / Map → gWatchdog.init()
-  → WndMain → flushFunc = LcdOut::onFlush
-  → start() → flush() → ExMainLoop()
-```
+| 스레드 | 호출 순서 |
+| --- | --- |
+| 메인 | `main()` → `ExApp::init(&gWatchApp, ...)` → `gWatchApp.runApp()` |
+| 메인 | `init(16U, 0U)` → `initEnv()` → `initRes()` → `startup()` → `ExApp::runGui()` |
+| GUI | `gWatchGui.runGui()` → `run_window(*this)` → `startup()` → `gLcdOut.init()` |
+| GUI | `WndMain` 생성 → `flushFunc`에 `LcdOut::onFlush` 연결 |
+| GUI | `gWndMain->start(gWatchApp)` → `gWndMain->flush()` → `ExMainLoop()` |
 
-[WatchApp::startup()](../../../../appdemo/src/watch.cpp)은 `ExWatch::init(16UL, 0UL)`로 메인 스레드에서 입력을 감시합니다. `ExApp::initX11(this)`이 연 연결의 파일 디스크립터를 `ioAdd()`에 넘겨 `onXeventSample()`을 호출하도록 등록합니다. X11 입력과 위젯 처리는 같은 GUI 스레드에서 진행됩니다.
+[WatchGui::startup()](../../../../appdemo/src/watch.cpp)은 GUI 스레드에서 `ExApp::initX11(this)`로 X11 연결을 엽니다. `ioAdd()`에 연결의 파일 디스크립터와 `x11Handler`를 등록하면 입력이 올 때 `WatchGui::onX11()`이 `onXeventSample()`을 호출합니다. 같은 스레드에서 위젯 콜백도 실행합니다.
 
-[WndMain::start()](../../../../appdemo/src/view/wndmain.cpp)는 1280×720 캔버스를 준비하고 `WM_CREATE` 필터에서 실제 윈도우 크기로 `layout()`을 호출합니다. 첫 `flush()` 때 윈도우가 아직 매핑되지 않았다면 [출력 함수](../../../../appdemo/src/lcdout.cpp)는 전송을 미룹니다. `WM_SHOWWINDOW`를 받으면 `x11Mapped`를 바꾸고 `damage()`로 다시 그리기를 요청합니다.
+[`WndMain::start(WatchApp& app)`](../../../../appdemo/src/view/wndmain.cpp)는 1280×720 캔버스를 준비하고 `WM_CREATE` 필터에서 실제 윈도우 크기로 `layout()`을 호출합니다. 마지막에 `startFrames(app)`로 Main Watch에서 애니메이션 타이머를 시작합니다. 첫 `flush()` 때 윈도우가 아직 매핑되지 않았다면 [출력 함수](../../../../appdemo/src/lcdout.cpp)는 전송을 미룹니다. `WM_SHOWWINDOW`를 받으면 `x11Mapped`를 바꾸고 `damage()`로 다시 그리기를 요청합니다. 예외를 지원하는 빌드에서 초기화나 콜백이 예외를 던지면 `WatchGui::runGui()`가 GUI 스레드에서 윈도우와 장치를 정리하고 `EXIT_FAILURE`를 반환합니다.
+
+Windows에서는 `gWatchApp.startup()`이 [`WatchApp::initIomux()`](../../../../appdemo/src/watch.cpp)를 호출합니다. 이 예제는 Main Watch에서 이벤트 신호와 디렉터리 변경 알림을 처리합니다. 디버그 빌드로 실행하면 약 5초마다 `hWakeupNoti signaled...`가 출력됩니다. 종료할 때는 `finiIomux()`에서 타이머와 감시 등록을 정리하고 핸들을 닫습니다.
 
 ## 로그로 시작 실패 구분하기
 
 | 관찰 결과 | 확인할 경로 |
 | --- | --- |
 | 윈도우가 열리지 않고 `Cannot start the X11 event reader.`가 나옵니다. | [X11 초기화](../../../../libex2/exapp.cpp) 로그에서 `XOpenDisplay`와 `XDefaultDepth`를 보면 됩니다. `DISPLAY`가 없으면 `:0.0`에 접속하며 기본 화면은 24비트 또는 32비트 TrueColor여야 합니다. |
-| 버튼은 보이는데 글자나 그림이 비어 있습니다. | [로더](../../../../appdemo/src/res.cpp)의 `res.path`를 확인해주세요. 작업 디렉터리에서 `../../res`, `../res`, `res` 순으로 처음 발견한 경로를 사용합니다. |
-| 같은 바이너리가 긴 경로에서만 다르게 보입니다. | [initEnv()](../../../../appdemo/src/env.cpp)가 작업 경로를 읽는 버퍼는 64바이트입니다. 절대 경로가 63바이트 이내인 디렉터리에서 다시 확인해주세요. |
+| `EXGL needs a valid .fonts pack` 또는 `EXGL needs a valid .images pack`이 나옵니다. | [로더](../../../../appdemo/src/res.cpp)가 읽는 `.fonts`와 `.images` 팩이 실행 파일 옆에 있는지 확인해주세요. `EXGL_FONTS`나 `EXGL_IMAGES`를 설정했다면 지정한 경로를 확인해주세요. |
+| 실행 위치를 바꾸니 윈도우 크기 설정이 달라집니다. | [initEnv()](../../../../appdemo/src/env.cpp)는 작업 디렉터리의 `ex2demo.ini`를 읽습니다. 같은 설정을 쓰려면 `extk-1.2/appdemo/`에서 다시 실행해주세요. |
 
 초기화가 중단되면 `ExMainLoop()`에 도달하지 못하고 준비한 장치를 정리합니다. 설정 파일이 없는 첫 실행은 기본값으로 계속 진행하므로 파일 열기 경고 다음에 `onLayout(AppDemoWndMain)`이 기록되는지도 확인해주세요.
 
 ## 마치며
 
-첫 화면이 만들어지는 순서를 로그와 대조해 두면 위젯을 추가하거나 장치를 바꿀 때도 어느 단계에서 문제가 생겼는지 빠르게 찾을 수 있습니다. X11 입력과 위젯 처리가 한 GUI 스레드에서 진행되므로 시작 흐름도 단순하게 따라갈 수 있습니다.
+첫 화면이 보이지 않으면 X11 연결과 리소스 로딩 로그부터 확인하면 됩니다. `onLayout(AppDemoWndMain)`이 기록됐다면 첫 배치까지는 진행됐으므로 윈도우 매핑과 화면 전송 단계를 살펴볼 수 있습니다.
 
 다음 글에서는 위젯 트리와 패널 배치를 살펴봅니다. 읽어 주셔서 감사합니다.
 

@@ -1,0 +1,6 @@
+region,pixels,rgb_unequal,rgb_max_gt8,alpha_unequal,rgb_mae_255,rgb_max
+full,384000,69811,4209,0,0.5644,115
+title,28800,3025,1998,0,3.1633,105
+button,4032,1837,8,0,0.3125,13
+toy,38400,1883,1545,0,1.363,115
+image_only,51840,0,0,0,0.0,0

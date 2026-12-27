@@ -148,7 +148,7 @@ std::string lookupX11(void* event, unsigned long& keysym);
 
 **Description**
 
-- X11에서는 일반 이벤트 처리 전에 `filterX11()`을 호출해주세요. 처리되지 않은 키 입력은 `lookupX11()`로 읽습니다. XIM 확정 문자열이 길면 버퍼를 늘려 다시 읽습니다. 결과는 `EtKey::text` 등 한 경로로 전달해주세요.
+- X11에서는 일반 이벤트를 처리하기 전에 `filterX11()`을 호출해주세요. 처리되지 않은 키 입력은 `lookupX11()`로 읽습니다. 이 함수는 XIM 확정 문자열이 길면 버퍼를 늘려 다시 읽습니다. 결과는 `EtKey::text`처럼 한 경로로만 전달해주세요.
 - Windows에서는 `filterWin32()`가 `GCS_RESULTSTR`을 `Commit`으로 전달합니다. 처리되지 않은 메시지의 기본 처리에는 변경된 `lp`를 사용해주세요. 일반 `WM_CHAR`는 `character()`로 변환합니다.
 
 **Returns**

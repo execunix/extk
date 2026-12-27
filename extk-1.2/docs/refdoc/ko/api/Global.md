@@ -2,11 +2,11 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/Global.md)
 
-메시지를 게시하고 메인 루프와 중첩 모달 루프를 제어합니다.
+메시지를 게시하고 메인 루프를 제어합니다.
 
 [libex2/exmessage.h](../../../../libex2/exmessage.h) · [libex2/exapp.h](../../../../libex2/exapp.h) · [libex2/exmessage.cpp](../../../../libex2/exmessage.cpp) · [libex2/exapp.cpp](../../../../libex2/exapp.cpp) · [libex2/exwatch.cpp](../../../../libex2/exwatch.cpp)
 
-[`onXeventSample`](#onxeventsample) · [`Ex_PtrCancelled`](#ex_ptrcancelled) · [`ExMainLoop`](#exmainloop) · [`ExQuitMainLoop`](#exquitmainloop) · [`ExModalBlock`](#exmodalblock) · [`ExModalUnblock`](#exmodalunblock) · [`ExPostMessage`](#expostmessage) · [`ExEmitMessage`](#exemitmessage) · [`ExEmitPtrMsg`](#exemitptrmsg) · [`PostMessage`](#postmessage) · [`ExPeekMessage`](#expeekmessage)
+[`onXeventSample`](#onxeventsample) · [`Ex_PtrCancelled`](#ex_ptrcancelled) · [`ExMainLoop`](#exmainloop) · [`ExQuitMainLoop`](#exquitmainloop) · [`ExPostMessage`](#expostmessage) · [`ExEmitMessage`](#exemitmessage) · [`ExEmitPtrMsg`](#exemitptrmsg) · [`PostMessage`](#postmessage) · [`ExPeekMessage`](#expeekmessage)
 
 단조 시각은 [`ExGetTickCount()`](ExWatch.md#gettick)로 읽고 종료 비트는 [`ExIsHalt()`](ExCallback.md#excallbackret)로 검사합니다.
 
@@ -32,7 +32,7 @@ uint32 onXeventSample(void* data, const epoll_event* ev);
 
 **Description**
 
-[appdemo](../app/appdemo.md)는 GUI Watch에 X11 연결을 한 번 등록합니다.
+[appdemo](../app/appdemo.md)는 `exWatchDisp`에 X11 연결을 한 번 등록합니다.
 [등록 코드](../../../../appdemo/src/watch.cpp)와 [표시 코드](../../../../appdemo/src/lcdout.cpp)가 같은 콜백을 사용합니다.
 Xlib가 소켓을 먼저 읽으면 추가 통지 없이도 대기열에 입력이 남을 수 있습니다. 윈도우를 표시하거나 화면을 전송한 후에도 콜백을 호출해주세요.
 [EtHost](EtHost.md)와 appdemo2처럼 전용 리더를 둔 연결에는 중복 등록하지 말아주세요.
@@ -105,18 +105,20 @@ int32 ExMainLoop();
 
 **Description**
 
-`ExApp::init()`에 이어 `exWatchDisp`를 초기화하고 GUI 스레드가 워치 잠금을 보유한 상태에서 진입합니다. 루프는 다음 순서로 동작합니다.
+[`ExApp::runGui()`](ExApp.md#rungui)의 콜백은 이미 `exWatchDisp`를 잠근 상태입니다. 그 안에서 윈도우를 준비한 뒤 `ExMainLoop()`를 호출합니다. 루프는 다음 순서로 동작합니다.
 
-1. 대기 중인 메시지를 처리합니다. 일반 윈도우 메시지는 필터, 기본 처리, 핸들러 순으로 전달합니다.
-2. 만료된 타이머의 콜백을 실행합니다.
+1. 대기 중인 메시지를 최대 64개 처리합니다. 일반 윈도우 메시지는 필터, 기본 처리, 핸들러 순으로 전달합니다.
+2. 만료된 타이머의 콜백을 최대 64회 실행합니다.
 3. `ExApp::mainWnd`가 있으면 이 `ExWindow`의 `flush()`와 `ExApp::collect()`를 호출합니다. 다른 `ExWindow`는 직접 갱신해주세요.
-4. 다음 타이머나 입출력 이벤트를 기다립니다. 대기 중에는 워치 잠금을 해제합니다.
+4. 다음 타이머나 입출력 이벤트를 기다립니다. 워치는 대기에 들어가기 전에 잠금을 풀고, 대기에서 돌아오면 콜백을 호출하기 전에 다시 잠급니다.
+
+Windows에서 GUI 루프는 `PeekMessageW()`로 메시지를 확인하고 `DispatchMessageW()`로 윈도우 프로시저를 호출하는 동안 `exWatchDisp`의 잠금을 유지합니다. `DefWindowProcW()`가 윈도우 이동이나 크기 조절을 처리하는 중에도 잠금을 유지합니다.
 
 `WM_QUIT`를 받거나 콜백이 `Ex_Halt`를 반환하면 워치가 정지합니다. 이 상태에서 다시 진입하면 이벤트를 처리하지 않고 돌아옵니다.
 
 **Returns**
 
-메인 루프에서 직접 처리한 `WM_QUIT`의 `wParam`을 `int32`로 반환합니다. 일반적인 종료 요청은 `EXIT_SUCCESS`이며 콜백의 `Ex_Halt`로 끝나면 기본 결과는 `0`입니다.
+메인 루프에서 직접 처리한 `WM_QUIT`의 `wParam`을 `int32`로 반환합니다. 일반적인 종료 요청은 `EXIT_SUCCESS`이며 콜백의 `Ex_Halt`로 끝나면 `0`을 반환합니다. 워치가 이미 정지했거나 모달 깊이 한도를 초과해 [루프를 등록](ExWatch.md#beginmodal)할 수 없으면 `EXIT_FAILURE`를 반환합니다.
 
 **Classification**
 
@@ -124,7 +126,7 @@ int32 ExMainLoop();
 
 **See also**
 
-[`ExApp::init`](ExApp.md#init) · [`ExApp::collect`](ExApp.md#collect) · [`ExQuitMainLoop`](Global.md#exquitmainloop) · [`ExModalBlock`](Global.md#exmodalblock) · [`ExWindow::flush`](ExWindow.md#flush) · [예제](#examples)
+[`ExApp::init`](ExApp.md#init) · [`ExApp::collect`](ExApp.md#collect) · [`ExQuitMainLoop`](Global.md#exquitmainloop) · [`ExWatch::runModal`](ExWatch.md#beginmodal) · [`ExWindow::flush`](ExWindow.md#flush) · [예제](#examples)
 
 ## ExQuitMainLoop
 
@@ -144,9 +146,9 @@ void ExQuitMainLoop();
 
 **Description**
 
-Linux에서는 `WM_QUIT`와 `EXIT_SUCCESS`를 `ExEmitMessage()`로 게시합니다. 요청 직후에도 현재 콜백은 계속 실행됩니다. 큐가 가득 차면 게시 실패가 호출자에게 전달되지 않습니다.
+[`ExApp::runGui()`](ExApp.md#rungui) 실행 중에는 `exWatchDisp->setHalt()`로 GUI 루프와 그 안의 모달 루프에 정지를 요청합니다. Main Watch에서도 호출할 수 있습니다. 통신 큐와 메시지 큐가 가득 차도 대기를 깨우며, 실행 중인 콜백은 반환할 때까지 계속됩니다.
 
-Windows에서는 `PostQuitMessage(EXIT_SUCCESS)`가 호출 스레드의 큐에 종료를 요청하므로 GUI 스레드에서 호출해주세요. `WM_QUIT`를 처리하면 같은 워치의 중첩 모달 루프도 종료됩니다. 큐를 거치지 않고 워치를 멈추려면 콜백에서 `Ex_Halt`를 반환해주세요.
+기존 단일 스레드 GUI에서는 Linux의 `ExEmitMessage()` 또는 Windows의 `PostQuitMessage()`로 `WM_QUIT`를 게시합니다. 이 경로에서는 GUI 스레드에서 호출해주세요.
 
 **Returns**
 
@@ -154,88 +156,11 @@ Windows에서는 `PostQuitMessage(EXIT_SUCCESS)`가 호출 스레드의 큐에 �
 
 **Classification**
 
-이벤트 루프. GUI 스레드에서 사용합니다.
+이벤트 루프. 두 스레드 구성에서는 MainThread와 GUI Thread에서 호출할 수 있습니다.
 
 **See also**
 
 [`ExMainLoop`](Global.md#exmainloop) · [`ExEmitMessage`](Global.md#exemitmessage) · [예제](#examples)
-
-## ExModalBlock
-
-응답을 기다리는 동안 중첩 이벤트 루프를 실행합니다.
-
-**Synopsis**
-
-```cpp
-#include <ex.h>
-
-void* ExModalBlock(ExModalCtrl* const ctrl);
-```
-
-**Arguments**
-
-- `ctrl` — 이번 루프 전용으로 기본 생성한 `ExModalCtrl`입니다. 루프가 반환할 때까지 유지합니다.
-
-**Library**
-
-`libex2`
-
-**Description**
-
-GUI Watch의 잠금을 보유한 GUI 스레드에서 호출합니다. 대기 중에도 메시지, 타이머, 그리기와 다른 콜백이 실행됩니다. 중첩마다 별도의 제어 객체를 준비합니다. 일반 대화상자에는 `EtDialog::exec()`를 사용할 수 있습니다.
-
-중첩한 루프는 안쪽부터 종료해주세요. 해제된 `ctrl`에는 종료 플래그가 남아 있으므로 호출마다 새 객체를 만들어주세요. 대기 중에도 다른 위젯의 입력을 처리합니다. 입력을 제한하려면 윈도우 필터를 등록해주세요. 정상 응답과 앱 종료를 구분해야 하면 정상 응답에는 유효한 포인터를 사용해주세요.
-
-**Returns**
-
-정상 해제 시 `ExModalUnblock()`에 넘긴 결과입니다. 종료 요청 등으로 반복이 끝날 수도 있으며 결과는 `nullptr`일 수 있습니다.
-
-**Classification**
-
-이벤트 루프. GUI 스레드에서 사용합니다.
-
-**See also**
-
-[`ExWindow::addFilter`](ExWindow.md#addfilter) · [`ExModalUnblock`](Global.md#exmodalunblock) · [`EtDialog::exec`](EtDialog.md#exec) · [`ExMainLoop`](Global.md#exmainloop) · [예제](#examples)
-
-## ExModalUnblock
-
-가장 안쪽 모달 루프에 결과를 지정하고 종료를 요청합니다.
-
-**Synopsis**
-
-```cpp
-#include <ex.h>
-
-void ExModalUnblock(ExModalCtrl* const ctrl, void* result);
-```
-
-**Arguments**
-
-- `ctrl` — 현재 가장 안쪽에서 대기 중인 `ExModalBlock()`의 제어 객체입니다.
-- `result` — 호출자에게 돌려줄 포인터입니다. 필요한 경우 반환 뒤까지 대상의 수명을 유지합니다.
-
-**Library**
-
-`libex2`
-
-**Description**
-
-GUI 스레드에서 GUI Watch 잠금을 보유한 채 한 번 호출합니다. 결과와 종료 플래그를 기록하고 제어 객체를 목록에서 제거한 뒤 루프를 깨웁니다. 바깥 루프부터 해제하거나 같은 제어 객체를 다시 해제하면 내부 단언 조건을 위반합니다.
-
-현재 콜백이 끝난 뒤에야 `ExModalBlock()`이 돌아옵니다. 같은 응답이 두 번 올 수 있으면 호출하기 전에 보관한 `ctrl` 포인터를 비우고 두 번째 응답은 무시해주세요.
-
-**Returns**
-
-반환값이 없습니다.
-
-**Classification**
-
-이벤트 루프. GUI 스레드에서 사용합니다.
-
-**See also**
-
-[`ExModalBlock`](Global.md#exmodalblock) · [`EtDialog::accept`](EtDialog.md#accept) · [`EtDialog::reject`](EtDialog.md#reject) · [예제](#examples)
 
 ## ExPostMessage
 
@@ -267,6 +192,8 @@ bool ExPostMessage(const ExMsg& em, const ExWeakLife& receiver);
 
 Windows에서도 내부 큐는 `pt`와 `flag`를 포함한 메시지를 그대로 전달합니다. 키를 재생할 때는 문자 입력에 해당하는 `WM_CHAR`도 별도로 게시해주세요. 네이티브 키 입력에만 `TranslateMessage()`를 적용합니다.
 
+Windows의 네이티브 `WM_CHAR`에서 UTF-16 서로게이트 쌍은 윈도우별로 합쳐 필터와 핸들러에 유니코드 코드 포인트 하나로 전달합니다. 짝이 없는 하위 서로게이트는 `U+FFFD`로 바꾸며 포커스를 잃으면 대기 중인 상위 서로게이트를 버립니다. 직접 게시할 때는 `wParam`에 코드 포인트를 넣어주세요.
+
 병합하려면 큐 끝의 메시지와 새 메시지 모두 병합을 허용한 `WM_MOUSEMOVE`여야 합니다. 양쪽 모두 수명 토큰, `data`, `collector`가 없고 `hwnd`, `emitter`, `wParam`, `flag`가 같아야 합니다. 이 경우 큐가 가득 차도 마지막 항목을 새 메시지 전체로 교체합니다. 대상 핸들과 수명 토큰은 작업 스레드를 시작하기 전에 GUI 스레드에서 얻어주세요.
 
 **Returns**
@@ -275,7 +202,7 @@ Windows에서도 내부 큐는 `pt`와 `flag`를 포함한 메시지를 그대�
 
 **Classification**
 
-메시지 게시. GUI Watch가 유효한 동안 작업 스레드에서도 호출할 수 있습니다.
+메시지 게시. `exWatchDisp`가 유효한 동안 작업 스레드에서도 호출할 수 있습니다.
 
 **See also**
 
@@ -318,7 +245,7 @@ ExMsg* ExEmitMessage(int32 message, uint32 wParam, int64 lParam = 0LL);
 
 **Classification**
 
-메시지 게시. GUI Watch가 유효한 동안 작업 스레드에서도 호출할 수 있습니다.
+메시지 게시. `exWatchDisp`가 유효한 동안 작업 스레드에서도 호출할 수 있습니다.
 
 **See also**
 
@@ -361,7 +288,7 @@ ExMsg* ExEmitPtrMsg(int32 message, int32 pt_x, int32 pt_y, uint32 pointerModifie
 
 **Classification**
 
-메시지 게시. GUI Watch가 유효한 동안 작업 스레드에서도 호출할 수 있습니다.
+메시지 게시. `exWatchDisp`가 유효한 동안 작업 스레드에서도 호출할 수 있습니다.
 
 **See also**
 
@@ -403,7 +330,7 @@ Linux에서 큐에 넣으면 `true`입니다. `exWatchDisp`가 없거나 큐가 
 
 **Classification**
 
-메시지 게시. GUI Watch가 유효한 동안 작업 스레드에서도 호출할 수 있습니다.
+메시지 게시. `exWatchDisp`가 유효한 동안 작업 스레드에서도 호출할 수 있습니다.
 
 **See also**
 
@@ -439,7 +366,7 @@ ExMsg* ExPeekMessage(ExMsg* em = nullptr);
 
 사용자 정의 루프에서만 직접 호출해주세요. 내부 큐에서 수신자 토큰이 만료된 항목은 건너뜁니다. 꺼낸 메시지는 자동으로 윈도우에 전달되지 않습니다. `WM_QUIT`까지 꺼낼 수 있으므로 종료 처리를 놓치지 말아주세요. 제거하지 않고 내부 큐를 살피려면 `exMsgList.seekMessage()`를, 번호 범위를 무효화하려면 `exMsgList.filter()`를 사용해주세요.
 
-Windows에서는 내부 메시지의 `hwnd`, `message`, `wParam`, `lParam`, `time`, `pt`를 복사합니다. `None`은 메인 윈도우가 있으면 그 핸들로 바뀌며 `ExMsg::flag` 등은 보존되지 않습니다. 내부 큐가 비면 GUI Watch의 잠금을 잠시 풀고 `PeekMessageW(..., PM_REMOVE)`를 호출한 뒤 다시 잠급니다.
+Windows에서는 내부 메시지의 `hwnd`, `message`, `wParam`, `lParam`, `time`, `pt`를 복사합니다. `None`은 메인 윈도우가 있으면 그 핸들로 바뀌며 `ExMsg::flag` 등은 보존되지 않습니다. 내부 큐가 비면 `exWatchDisp`의 잠금을 유지한 채 `PeekMessageW(..., PM_REMOVE)`를 호출합니다. 이 호출이 반환되기 전에 같은 GUI 스레드에서 윈도우 프로시저가 실행될 수 있습니다.
 
 **Returns**
 
@@ -447,7 +374,7 @@ Windows에서는 내부 메시지의 `hwnd`, `message`, `wParam`, `lParam`, `tim
 
 **Classification**
 
-메시지 처리. GUI 스레드에서 GUI Watch를 잠근 상태로 호출해주세요.
+메시지 처리. GUI 스레드에서 `exWatchDisp`를 잠근 상태로 호출해주세요.
 
 **See also**
 
@@ -455,7 +382,7 @@ Windows에서는 내부 메시지의 `hwnd`, `message`, `wParam`, `lParam`, `tim
 
 ## Examples
 
-`ExApp::initX11()`과 GUI Watch 초기화 후 한 번 호출해주세요.
+`ExApp::initX11()`과 `exWatchDisp` 초기화 후 한 번 호출해주세요.
 
 ```cpp
 #include <ex.h>
@@ -464,7 +391,10 @@ Windows에서는 내부 메시지의 `hwnd`, `message`, `wParam`, `lParam`, `tim
 bool registerReader(ExWatch& gui)
 {
     Display* const display = ExApp::x11.display;
-    if (!display || !gui.ioAdd(&onXeventSample, &gui, ConnectionNumber(display)))
+    static ExCallback reader(+[](void*, ExWatch* watch, const epoll_event* ev) -> uint32 {
+        return onXeventSample(watch, ev);
+    }, static_cast<void*>(nullptr));
+    if (!display || !gui.ioAdd(reader, ConnectionNumber(display)))
         return false;
     (void)onXeventSample(&gui, nullptr);
     return true;
@@ -519,34 +449,9 @@ struct ProgressWindow : ExWindow {
 
 `post()`가 `true`를 반환해도 수신 전에 `ExWindow`가 파괴되면 큐가 메시지를 건너뜁니다. 작업 스레드에서 반환값을 확인하고 GUI 이벤트 루프가 종료되기 전에 게시 작업을 마칩니다.
 
-**타이머로 모달 루프 종료하기**
-
-초기화한 GUI Watch를 잠근 GUI 스레드에서 실행해주세요. 이 예제는 대기 중에 다른 모달 루프가 시작되지 않는다고 가정합니다.
-
-```cpp
-#include <ex.h>
-
-uint32 finishWait(ExModalCtrl* ctrl, ExTimer*, ExCbInfo*) {
-    ExModalUnblock(ctrl, ctrl);
-    return Ex_Continue;
-}
-
-bool waitForTimer() {
-    ExModalCtrl ctrl;
-    ExTimer timer;
-    timer.init(exWatchDisp, finishWait, &ctrl);
-    timer.start(10U);
-    void* result = ExModalBlock(&ctrl);
-    timer.fini();
-    return result == &ctrl;
-}
-```
-
-타이머가 호출되면 `true`입니다. 앱 종료로 먼저 돌아오면 `false`이며 `timer.fini()`가 남은 예약을 취소합니다. 결과는 지역 변수 `ctrl`이 유효한 동안에만 비교합니다.
-
 **Linux에서 게시한 메시지를 직접 꺼내기**
 
-다른 생산자가 없고 큐가 비어 있는 테스트에서만 실행해주세요. GUI Watch를 초기화하고 잠근 뒤 메인 루프에 들어가기 전에 호출합니다.
+다른 생산자가 없고 큐가 비어 있는 테스트에서만 실행해주세요. `exWatchDisp`를 초기화하고 잠근 뒤 메인 루프에 들어가기 전에 호출합니다.
 
 ```cpp
 #include <ex.h>

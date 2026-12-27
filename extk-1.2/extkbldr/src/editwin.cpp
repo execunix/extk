@@ -88,18 +88,6 @@ ExRect intersect(const ExRect& a, const ExRect& b) {
     return ExRect(l, t, std::max(0, r - l), std::max(0, btm - t));
 }
 
-std::string fileStem(const std::string& path) {
-    const size_t slash = path.find_last_of('/');
-    std::string base = (slash == std::string::npos) ? path : path.substr(slash + 1);
-    const size_t dot = base.find_last_of('.');
-    return (dot == std::string::npos || dot == 0U) ? base : base.substr(0, dot);
-}
-
-std::string baseName(const std::string& path) {
-    const size_t slash = path.find_last_of('/');
-    return (slash == std::string::npos) ? path : path.substr(slash + 1);
-}
-
 std::string joinNames(const std::vector<std::string>& v) {
     std::string out;
     for (const std::string& s : v) {
@@ -841,6 +829,45 @@ void EditorView::status(const std::string& msg, bool error) {
     }
 }
 
+bool EditorView::connectHost() {
+    return host.onKey.link(this, &EditorView::onKey).linked() &&
+           host.onPointerDown.link(this, &EditorView::onPointerDown).linked() &&
+           host.onButton.link(this, &EditorView::onButton).linked() &&
+           host.onCloseRequest.link(this, &EditorView::onClose).linked() &&
+           host.onFrame.link(this, &EditorView::onFrame).linked() &&
+           host.onResize.link(this, &EditorView::onResize).linked();
+}
+
+uint32 EditorView::onKey(EtHost*, EtHostKey* e) {
+    e->consumed = key(e->key);
+    return Ex_Continue;
+}
+
+uint32 EditorView::onPointerDown(EtHost*, const EtHostPoint* p) {
+    pointerDown(p->x, p->y);
+    return Ex_Continue;
+}
+
+uint32 EditorView::onButton(EtHost*, const EtHostButton* b) {
+    (void)button(b->button, b->x, b->y);
+    return Ex_Continue;
+}
+
+uint32 EditorView::onClose(EtHost*, EtHostClose* c) {
+    c->allow = closeRequest();
+    return Ex_Continue;
+}
+
+uint32 EditorView::onFrame(EtHost*, EtHostFrame*) {
+    frame();
+    return Ex_Continue;
+}
+
+uint32 EditorView::onResize(EtHost*, const EtHostSize* s) {
+    resize(s->width, s->height);
+    return Ex_Continue;
+}
+
 // frame: deferred rebuilds run here, outside any widget callback
 void EditorView::frame() {
     if (needDesign) {
@@ -932,7 +959,7 @@ void EditorView::updateToolbar() {
 
 void EditorView::updateTitle() {
     const std::string name = textMode ? (textEditor->path().empty() ? "새 텍스트 파일" : textEditor->path()) : project != nullptr
-        ? (project->title.empty() ? baseName(project->path) : project->title) + " [" + activeModule + "] — " + ed.getPath()
+        ? (project->title.empty() ? etBaseName(project->path) : project->title) + " [" + activeModule + "] — " + ed.getPath()
         : (ed.getPath().empty() ? std::string("새 문서") : ed.getPath() + (untitled ? " (저장 안 됨)" : ""));
     const std::string t = "extkbldr - " + name + (isDirty() || textEditor->isDirty() ? " *" : "");
     if (t != lastTitle) {
@@ -1213,9 +1240,9 @@ void EditorView::rebuildInspector() {
         gen->on(EtEvent::Click, [this](EtWidget&, int32) { cmdGenerate(); });
         y += 44;
         const std::string where = project != nullptr
-            ? etDirName(project->path) + "/" + fileStem(project->path) + "_project.{h,cpp}"
+            ? etJoinPath(etDirName(project->path), std::string(ExPath::fileStem(project->path)) + "_project.{h,cpp}")
             : (ed.getPath().empty() ? std::string("(먼저 저장하세요)")
-                                    : ed.baseDir() + "/" + fileStem(ed.getPath()) + "*.{h,cpp}");
+                                    : etJoinPath(ed.baseDir(), std::string(ExPath::fileStem(ed.getPath())) + "*.{h,cpp}"));
         (void)mkLabel(inspRows, 12, y, kRightW - 24, 20, "위치: " + where, 0xFF929292U, 11);
         y += 24;
     } else {
@@ -2431,7 +2458,7 @@ std::string EditorView::untitledPath(const std::string& dir) {
         d = etCurrentDir();
     }
     for (int i = 1;; ++i) {
-        const std::string f = d + "/untitled" + (i == 1 ? std::string() : std::to_string(i)) + ".xml";
+        const std::string f = etJoinPath(d, "untitled" + (i == 1 ? std::string() : std::to_string(i)) + ".xml");
         if (!etFileExists(f)) {
             return f;
         }
@@ -2825,7 +2852,7 @@ void EditorView::cmdGenerate() {
             return;
         }
         std::vector<std::string> files;
-        for (const auto& path : result.written) files.push_back(baseName(path));
+        for (const auto& path : result.written) files.push_back(etBaseName(path));
         status("프로젝트 코드 생성 (" + options.outDir + "): " +
                (files.empty() ? std::string("새 파일 없음") : joinNames(files)));
         return;
@@ -2858,7 +2885,7 @@ void EditorView::cmdGenerate() {
     }
     std::vector<std::string> names;
     for (const std::string& f : res.written) {
-        names.push_back(baseName(f));
+        names.push_back(etBaseName(f));
     }
     std::string msg = "코드 생성 (" + opt.outDir + "): " + (names.empty() ? std::string("새 파일 없음") : joinNames(names));
     if (!res.added.empty()) {
@@ -2921,7 +2948,7 @@ void EditorView::reportProjectBuild() {
     fprintf(stderr, "extkbldr: %s\n", detail.empty() ? brief.c_str() : detail.c_str());
     if (!log.empty()) {
         fprintf(stderr, "extkbldr: 로그 %s\n", log.c_str());
-        brief += "  |  로그 " + baseName(etDirName(log)) + "/" + baseName(log);
+        brief += "  |  로그 " + etJoinPath(etBaseName(etDirName(log)), etBaseName(log));
     }
     status(brief, failed);
     if (menus != nullptr && menus->isOpen()) (void)menus->damage();
@@ -2940,7 +2967,7 @@ void EditorView::cmdBuildRun() {
     const bool started = projectBuild->start(project->path, {}, false);
     reportProjectBuild();
     if (started && projectBuildBusy()) {
-        projectBuildTimer.init(exWatchMain, this, &EditorView::pollProjectBuild);
+        projectBuildTimer.init(exWatchDisp, this, &EditorView::pollProjectBuild);
         projectBuildTimer.start(100U, 100U);
     }
 }
@@ -3054,7 +3081,7 @@ void EditorView::cmdAddResource(bool font) {
                 status("리소스 추가를 취소했습니다");
                 return;
             }
-            std::string base = fileStem(baseName(file));
+            std::string base = std::string(ExPath::fileStem(file));
             for (char& c : base) {
                 const unsigned char u = static_cast<unsigned char>(c);
                 if (!std::isalnum(u) && c != '_') c = '_';
@@ -3179,16 +3206,13 @@ int cmdEdit(const std::string& file, const EditOptions& opt) {
                 printf("wrote %s (%dx%d)\n", opt.snapshot.c_str(), w, h);
             }
         } else if (rc == EXIT_SUCCESS) {
-            const ExWeakLife life = view.lifetime();
-            (void)host.onKey.link(life, [&view](EtHost*, EtHostKey* e) { e->consumed = view.key(e->key); });
-            (void)host.onPointerDown.link(life, [&view](EtHost*, const EtHostPoint* p) { view.pointerDown(p->x, p->y); });
-            (void)host.onButton.link(life, [&view](EtHost*, const EtHostButton* b) { (void)view.button(b->button, b->x, b->y); });
-            (void)host.onCloseRequest.link(life, [&view](EtHost*, EtHostClose* c) { c->allow = view.closeRequest(); });
-            (void)host.onFrame.link(life, [&view](EtHost*, EtHostFrame*) { view.frame(); });
-            (void)host.onResize.link(life, [&view](EtHost*, const EtHostSize* s) { view.resize(s->width, s->height); });
-            printf("[edit] %s\n", file.empty() ? "(new document)" : file.c_str());
-            fflush(stdout);
-            rc = EtHost::mainLoop();
+            if (!view.connectHost()) {
+                rc = EXIT_FAILURE;
+            } else {
+                printf("[edit] %s\n", file.empty() ? "(new document)" : file.c_str());
+                fflush(stdout);
+                rc = EtHost::mainLoop();
+            }
         }
         view.shutdown(); // unlinks every gate above
     }

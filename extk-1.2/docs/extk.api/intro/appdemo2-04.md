@@ -1,14 +1,14 @@
 # [appdemo2-04] 위젯 트리와 레이아웃
 
-[전체 목록](README.md) · [게시글 11](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=11)
+[전체 목록](README.md) · 게시글 21 · [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=11)
 
 ## 개요
 
 왼쪽 메뉴의 첫 행을 `enum`으로 확인하면 위치가 `(8, 8)`로 나옵니다.
-윈도우의 그 지점에 포인터를 놓으면 첫 메뉴 행보다 위쪽인 제목 바를 가리킵니다.
+그런데 윈도우 좌표 `(8, 8)`에 포인터를 놓으면 첫 메뉴 행 위에 있는 제목 표시줄을 가리킵니다.
 첫 행의 위치는 **메뉴 안에서** 잰 값이고, 포인터 좌표는 **윈도우 안에서** 잰 값이기 때문입니다.
 
-이 글에서는 800×480 화면을 기준으로 위젯을 소유하는 객체, 배치를 결정하는 콜백, 실제로 그려지는 좌표를 차례로 찾아봅니다.
+800×480 화면에서 위젯을 소유하는 객체와 배치를 정하는 콜백을 찾고, 위젯이 그려지는 윈도우 좌표를 계산해보겠습니다.
 마지막에는 메뉴를 펼치고 페이지를 전환하면서 같은 객체의 위치와 표시 상태가 어떻게 바뀌는지 확인합니다.
 
 **핵심 요약**
@@ -68,12 +68,12 @@
 ## 2. 위젯을 만들고 배치 책임 나누기
 
 [WndMain::start()](../../../appdemo2/src/view/wndmain.cpp)는 `ExWindow::init()`으로 루트의 이름과 초기 크기를 설정하고 `ExCanvas`를 만듭니다.
-이어서 각 페이지에 윈도우의 주소를 넘기고, 페이지 전환에 사용할 포인터 배열을 채웁니다.
+이어서 세 페이지를 윈도우에 연결하고, 페이지 전환에 사용할 포인터 배열을 채웁니다. `pageAnim`은 [`WndMain`의 멤버](../../../appdemo2/src/view/wndmain.h)로 생성될 때 이미 윈도우 참조를 받습니다.
 
 ```cpp
-pageWidgets.init(this);
-pageAnim.init(this);
-pageAbout.init(this);
+if (!pageWidgets.init(this)) return -1;
+if (!pageAnim.init()) return -1;
+if (!pageAbout.init(this)) return -1;
 pages[0] = &pageWidgets;
 pages[1] = &pageAnim;
 pages[2] = &pageAbout;
@@ -91,7 +91,8 @@ pages[2] = &pageAbout;
 (void)ExWidget::init(parent, "PageWidgets", nullptr);
 
 drawFunc = ExDrawFunc(this, &WgtPageWidgets::onDraw);
-addListener(this, &WgtPageWidgets::onLayout, Ex_CbLayout);
+if (!tryAddListenerCopy(gWatchGui.cbpool,
+        ExCallback(this, &WgtPageWidgets::onLayout), Ex_CbLayout)) return false;
 ```
 
 이 함수 안에서 `btn_inc.init(this, ...)`의 `this`는 위젯 페이지입니다.
@@ -164,16 +165,17 @@ stack.apply(content);
 
 | 환경 | 크기를 결정하는 입력 | 배치와 버퍼 처리 |
 | --- | --- | --- |
-| Linux X11 | `ConfigureNotify`에서 새 너비와 높이를 받습니다. | 실제 크기가 바뀌면 새 캔버스와 X11 출력 이미지를 확보한 뒤 교체합니다. |
+| Linux X11 | [X11 통지 처리기](appdemo2-10.md#6-윈도우-크기-변경과-화면-노출-처리하기)가 `WM_SIZE`에 새 너비와 높이를 담아 보냅니다. | 새 캔버스와 X11 출력 이미지를 모두 확보한 뒤 교체합니다. |
 | Windows | `WM_SIZE`에서 클라이언트 영역의 크기를 받습니다. | [크기 변경 필터](../../../appdemo2/src/lcdout.cpp)가 캔버스를 교체합니다. 최소화 중에는 기존 캔버스를 유지합니다. |
 | Linux fb0 | 시작 시 `/dev/fb0`에서 물리 해상도를 읽습니다. | 회전이 90도나 270도이면 너비와 높이를 맞바꾼 논리 크기로 윈도우와 캔버스를 만듭니다. |
 
-X11에서는 [최소 크기 힌트](../../../appdemo2/src/watch.cpp)를 640×360으로 설정합니다.
-실제 통지가 더 작으면 [크기 통지 처리기](../../../appdemo2/src/watch.cpp)가 부족한 축을 최소값까지 늘려 요청합니다.
+예를 들어 윈도우 안쪽 크기를 800×480에서 960×600으로 바꾸면 본문 왼쪽 위는 `(166, 52)`에 그대로 있습니다.
+[1절의 배치식](#1-화면에서-부모와-자식-찾기)에 따라 본문 너비는 626에서 786픽셀로, 높이는 390에서 510픽셀로 늘어납니다.
+상태 바의 위쪽도 y=450에서 y=570으로 내려갑니다.
 
 X11과 Windows에서는 [LcdOut::onSize()](../../../appdemo2/src/lcdout.cpp)가 `WM_SIZE`를 처리한 뒤 `Ex_Break`를 반환합니다. 따라서 코어의 기본 크기 처리기는 같은 메시지를 다시 처리하지 않습니다.
-윈도우와 캔버스가 모두 요청한 크기와 같으면 `resizeCanvas()`가 기존 버퍼와 배치를 유지합니다. 크기가 바뀌면 새 버퍼를 준비한 뒤 화면 크기와 입력 상한을 갱신하고, `window->layout()`을 호출한 다음 윈도우 전체를 갱신 영역으로 지정합니다.
-새 버퍼를 준비하지 못하면 기존 캔버스를 유지합니다.
+[resizeCanvas()](../../../appdemo2/src/lcdout.cpp)는 윈도우와 캔버스가 모두 요청한 크기와 같으면 기존 버퍼와 배치를 유지합니다. 새 버퍼를 준비하지 못해도 기존 캔버스를 유지합니다.
+교체에 성공하면 화면 크기와 입력 좌표의 상한을 갱신하고 `window->layout()`을 호출한 뒤 윈도우 전체를 갱신 영역으로 지정합니다.
 팝업은 윈도우 전체를 덮는 오버레이 안에서 패널 크기와 드래그 위치를 제한합니다.
 
 [X11 버퍼 교체](../../../appdemo2/src/lcdout.cpp) · [fb0 초기 크기](../../../appdemo2/src/watch.cpp) · [회전 변환](../../../libex2/exscreen.cpp) · [팝업 위치 제한](../../../appdemo2/src/view/popupdrag.cpp)
@@ -197,11 +199,11 @@ X11과 Windows에서는 [LcdOut::onSize()](../../../appdemo2/src/lcdout.cpp)가 
 [showPage()](../../../appdemo2/src/view/wndmain.cpp)는 0~2 범위의 페이지 한 개만 표시하고 [메뉴의 선택 표시](../../../appdemo2/src/view/wgtmenu.cpp)와 상태 문구를 갱신합니다.
 기존 포커스를 계속 사용할 수 있으면 유지합니다.
 `Ex_Set`으로 표시된 현재 페이지와 키보드 포커스는 서로 다를 수 있습니다.
-애니메이션은 애니메이션 페이지가 보이고 사용자가 일시 정지하지 않았을 때만 [타이머를 실행](../../../appdemo2/src/view/wgtpages.cpp)합니다.
+[로봇 페이지](../../../appdemo2/src/view/wgtpages.cpp)는 화면에 보이고 사용자가 일시 정지하지 않았을 때만 메인 스레드에 위상 계산을 요청합니다.
 
 ## 6. 실습으로 배치 결과 검산하기
 
-Linux x86-64에서 X11 화면에 연결한 터미널을 열고 `appdemo2/`에서 실행해주세요.
+Linux x86-64에서 X11 화면에 연결한 터미널을 열고 `extk-1.2/appdemo2/`에서 실행해주세요.
 [빌드 안내](../../../appdemo2/README.md#빌드)에 필요한 환경이 정리되어 있습니다.
 새 실습 디렉터리에서 실행하면 기존 `appdemo2.ini`와 분리된 기본 크기로 시작합니다.
 
@@ -233,13 +235,13 @@ EOF
 페이지를 숨길 때는 다음 표시를 위해 객체를 유지합니다.
 앱을 종료할 때는 [윈도우의 destroy()와 객체 해제](../../../appdemo2/src/appdemo2.cpp)가 이어집니다.
 [ExWidget::destroy()](../../../libex2/exwidget.cpp)는 위젯의 수명을 끝내고 트리 연결을 끊은 뒤 `Ex_CbDestroyed`를 전달합니다.
-[`initBound()`로 윈도우에 연결한 시계 타이머](../../../appdemo2/src/view/wndmain.cpp)는 이 콜백이 실행되기 전에 이미 멈춥니다.
-[WndMain::onDestroyed()](../../../appdemo2/src/view/wndmain.cpp)는 입력기를 닫고 포인터 표시와 임시 입력 필터를 정리한 뒤 애니메이션을 멈춥니다.
+[`WndMain::stopDisplay()`](../../../appdemo2/src/view/wndmain.cpp)는 Main Watch의 잠금을 잡아 실행 중인 콜백이 끝날 때까지 기다리고 표시 타이머와 대기 중인 값을 정리합니다.
+[`WndMain::onDestroyed()`](../../../appdemo2/src/view/wndmain.cpp)는 `stopDisplay()`를 호출하고 입력기를 닫은 뒤 포인터 표시와 임시 입력 필터를 정리하고 로봇 재생을 중지합니다. `run_window()`를 벗어나면서 표시 타이머를 이미 해제했다면 `stopDisplay()`는 바로 반환합니다.
 새 위젯이 타이머나 윈도우 필터를 등록한다면 해제할 위치도 함께 정해 둬주세요.
 
 ## 마치며
 
-부모 기준 좌표와 레이아웃 콜백을 사용하면 윈도우 크기가 바뀌어도 각 위젯은 자기 부모 안의 배치만 다시 계산하면 됩니다.
+레이아웃 콜백은 자식 위젯을 부모 기준 좌표로 배치합니다. 윈도우 크기가 바뀌어도 각 부모는 자기 안에 있는 자식의 배치만 다시 계산하면 됩니다.
 fb0처럼 시작할 때 물리 해상도와 회전에 맞춰 윈도우 크기가 정해지는 보드에서도 같은 배치 코드를 그대로 쓸 수 있습니다.
 다음 글에서는 위젯이 입력 이벤트와 포커스를 처리하는 방법을 살펴봅니다.
 읽어 주셔서 감사합니다.

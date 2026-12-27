@@ -22,7 +22,7 @@
 //
 struct EtCodegenOptions {
     std::string outDir = ".";
-    std::string baseName;   // default: document file stem
+    std::string baseName;   // file stem only, defaults to the document stem
     std::string className;  // default: PascalCase(baseName)
     bool        stub = true;
     bool        force = false; // overwrite existing stub files

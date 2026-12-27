@@ -37,7 +37,7 @@ bool EtXmlDialog::open(ExWidget* initialFocus)
         return false;
     }
     ExWidget::setVisible(true);
-    if (backdrop->open(focusLife.expired() ? nullptr : initialFocus, [this, alive](bool accepted) {
+    if (backdrop->openInline(focusLife.expired() ? nullptr : initialFocus, [this, alive](bool accepted) {
             if (alive.expired()) return;
             detachBackdrop(false);
             if (!alive.expired()) emit(EtEvent::Change, accepted ? 1 : 0);

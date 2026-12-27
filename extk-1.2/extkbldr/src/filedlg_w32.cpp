@@ -52,9 +52,9 @@ bool FileDialog::start(bool save, const std::string& initial, Done done, const s
         !exUtf8ToWide(initial, dir) || !exUtf8ToWide(defaultExtension, extension)) {
         return false;
     }
-    std::replace(dir.begin(), dir.end(), L'/', L'\\');
+    ExPath::normalizeSeparators(dir);
     std::wstring name;
-    const size_t sep = dir.find_last_of(L'\\');
+    const size_t sep = dir.rfind(static_cast<wchar_t>(ExPath::separator));
     if (sep != std::wstring::npos) {
         name = dir.substr(sep + 1);
         dir.resize(sep + 1);

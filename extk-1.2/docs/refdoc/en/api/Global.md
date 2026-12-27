@@ -2,11 +2,11 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/Global.md)
 
-Post messages and control the main event loop and nested modal loops.
+Post messages and control the main event loop.
 
 [libex2/exmessage.h](../../../../libex2/exmessage.h) · [libex2/exapp.h](../../../../libex2/exapp.h) · [libex2/exmessage.cpp](../../../../libex2/exmessage.cpp) · [libex2/exapp.cpp](../../../../libex2/exapp.cpp) · [libex2/exwatch.cpp](../../../../libex2/exwatch.cpp)
 
-[`onXeventSample`](#onxeventsample) · [`Ex_PtrCancelled`](#ex_ptrcancelled) · [`ExMainLoop`](#exmainloop) · [`ExQuitMainLoop`](#exquitmainloop) · [`ExModalBlock`](#exmodalblock) · [`ExModalUnblock`](#exmodalunblock) · [`ExPostMessage`](#expostmessage) · [`ExEmitMessage`](#exemitmessage) · [`ExEmitPtrMsg`](#exemitptrmsg) · [`PostMessage`](#postmessage) · [`ExPeekMessage`](#expeekmessage)
+[`onXeventSample`](#onxeventsample) · [`Ex_PtrCancelled`](#ex_ptrcancelled) · [`ExMainLoop`](#exmainloop) · [`ExQuitMainLoop`](#exquitmainloop) · [`ExPostMessage`](#expostmessage) · [`ExEmitMessage`](#exemitmessage) · [`ExEmitPtrMsg`](#exemitptrmsg) · [`PostMessage`](#postmessage) · [`ExPeekMessage`](#expeekmessage)
 
 Read the monotonic clock with [`ExGetTickCount()`](ExWatch.md#gettick) and test the halt bit with [`ExIsHalt()`](ExCallback.md#excallbackret).
 
@@ -32,7 +32,7 @@ uint32 onXeventSample(void* data, const epoll_event* ev);
 
 **Description**
 
-[appdemo](../app/appdemo.md) registers the connection once on the GUI watch.
+[appdemo](../app/appdemo.md) registers the connection once on `exWatchDisp`.
 The [registration code](../../../../appdemo/src/watch.cpp) and [presentation code](../../../../appdemo/src/lcdout.cpp) use the same callback.
 Xlib can read input before the socket generates another notification. Call the reader after mapping the window and after sending pixels.
 [EtHost](EtHost.md) and appdemo2 have their own readers. Keep a single reader on each connection.
@@ -53,7 +53,7 @@ Use a single X11 event reader on Linux. Window filters and widget callbacks run 
 
 **See also**
 
-[`ExApp::initX11`](ExApp.md#initx11) · [`ExApp::finiX11`](ExApp.md#finix11) · [ExPostMessage](#expostmessage) · [ExWindow::showWindow](ExWindow.md#showwindow) · [Examples](#examples)
+[`ExApp::initX11`](ExApp.md#initx11) · [`ExApp::finiX11`](ExApp.md#finix11) · [ExPostMessage](#expostmessage) · [ExWindow::showWindow](ExWindow.md#showwindow) · [AppDemo design document (Korean)](../../../../appdemo/SDD.md) · [Examples](#examples)
 
 ## Ex_PtrCancelled
 
@@ -105,18 +105,20 @@ int32 ExMainLoop();
 
 **Description**
 
-After `ExApp::init()`, initialize `exWatchDisp` and enter the loop with the GUI thread holding the watch lock. Each iteration runs the following steps.
+The [`ExApp::runGui()`](ExApp.md#rungui) callback already holds the `exWatchDisp` lock. Create the window and call `ExMainLoop()` in that callback. Each iteration runs the following steps.
 
-1. Process pending messages. Ordinary window messages go through filters, default processing, and handlers in order.
-2. Invoke callbacks for expired timers.
+1. Process up to 64 pending messages. Ordinary window messages pass through filters, default processing, and handlers in order.
+2. Run up to 64 callbacks for expired timers.
 3. If `ExApp::mainWnd` exists, call its `flush()` and then `ExApp::collect()`. Update other windows explicitly.
-4. Wait for the next timer or I/O event. The watch releases its lock while waiting.
+4. Wait for the next timer or I/O event. The watch releases its lock before waiting and reacquires it before invoking any callbacks.
+
+On Windows, the GUI loop holds the `exWatchDisp` lock while checking for messages with `PeekMessageW()` and calling the window procedure with `DispatchMessageW()`. The lock stays held while `DefWindowProcW()` handles a window move or resize.
 
 Receiving `WM_QUIT` or a callback returning `Ex_Halt` stops the watch. A subsequent call on the stopped watch returns without processing events.
 
 **Returns**
 
-Returns the `wParam` of a `WM_QUIT` handled by the main loop as an `int32`. A normal quit request uses `EXIT_SUCCESS`. The default result when a callback stops the watch with `Ex_Halt` is `0`.
+Returns the `wParam` of a `WM_QUIT` handled by the main loop as an `int32`. A normal quit request uses `EXIT_SUCCESS`. The loop returns `0` when a callback stops the watch with `Ex_Halt`. If the watch has already stopped or the modal depth limit prevents [loop registration](ExWatch.md#beginmodal), the function returns `EXIT_FAILURE`.
 
 **Classification**
 
@@ -124,7 +126,7 @@ Event loop. Call from the GUI thread.
 
 **See also**
 
-[`ExApp::init`](ExApp.md#init) · [`ExApp::collect`](ExApp.md#collect) · [`ExQuitMainLoop`](Global.md#exquitmainloop) · [`ExModalBlock`](Global.md#exmodalblock) · [`ExWindow::flush`](ExWindow.md#flush) · [Examples](#examples)
+[`ExApp::init`](ExApp.md#init) · [`ExApp::collect`](ExApp.md#collect) · [`ExQuitMainLoop`](Global.md#exquitmainloop) · [`ExWatch::runModal`](ExWatch.md#beginmodal) · [`ExWindow::flush`](ExWindow.md#flush) · [Examples](#examples)
 
 ## ExQuitMainLoop
 
@@ -144,9 +146,9 @@ void ExQuitMainLoop();
 
 **Description**
 
-On Linux, this function calls `ExEmitMessage()` to post `WM_QUIT` with `EXIT_SUCCESS`. The current callback continues to run after the request. If the queue is full, the caller receives no indication that the post failed.
+During [`ExApp::runGui()`](ExApp.md#rungui), the function requests a stop of the GUI loop and its nested modal loops with `exWatchDisp->setHalt()`. The Main Watch can also make this request. The wakeup works even when both queues are full. The active callback runs until it returns.
 
-On Windows, `PostQuitMessage(EXIT_SUCCESS)` targets the calling thread’s queue, so call on the GUI thread. Processing `WM_QUIT` also ends nested modal loops on the same watch. To stop the watch directly from a callback, return `Ex_Halt`.
+In a single-threaded GUI, call from the GUI thread. The function posts `WM_QUIT` with `ExEmitMessage()` on Linux or `PostQuitMessage()` on Windows.
 
 **Returns**
 
@@ -154,88 +156,11 @@ None.
 
 **Classification**
 
-Event loop. Call from the GUI thread.
+Event loop. In a two-thread application, either the main or the GUI thread can call this function.
 
 **See also**
 
 [`ExMainLoop`](Global.md#exmainloop) · [`ExEmitMessage`](Global.md#exemitmessage) · [Examples](#examples)
-
-## ExModalBlock
-
-Run a nested event loop while waiting for a response.
-
-**Synopsis**
-
-```cpp
-#include <ex.h>
-
-void* ExModalBlock(ExModalCtrl* const ctrl);
-```
-
-**Arguments**
-
-- `ctrl` — A default-constructed `ExModalCtrl` dedicated to this loop. Keep it alive until the function returns.
-
-**Library**
-
-`libex2`
-
-**Description**
-
-Call this function on the GUI thread while holding the GUI watch lock. The loop continues to process messages, timers, drawing requests, and other callbacks while it waits. Use a separate control object for each nesting level. For a standard dialog, you can call `EtDialog::exec()`.
-
-Close nested loops from the inside out. Each call needs a fresh `ctrl` because a completed one retains its stop flag. Other widgets still receive input. Install a window filter to restrict it. Use a non-null pointer for a normal answer if you need to distinguish it from application shutdown.
-
-**Returns**
-
-On normal completion, the result passed to `ExModalUnblock()`. A quit request can also end the loop. The result may be `nullptr`.
-
-**Classification**
-
-Event loop. Call from the GUI thread.
-
-**See also**
-
-[`ExWindow::addFilter`](ExWindow.md#addfilter) · [`ExModalUnblock`](Global.md#exmodalunblock) · [`EtDialog::exec`](EtDialog.md#exec) · [`ExMainLoop`](Global.md#exmainloop) · [Examples](#examples)
-
-## ExModalUnblock
-
-Set the result of the innermost modal loop and request that it exit.
-
-**Synopsis**
-
-```cpp
-#include <ex.h>
-
-void ExModalUnblock(ExModalCtrl* const ctrl, void* result);
-```
-
-**Arguments**
-
-- `ctrl` — The control object for the innermost pending call to `ExModalBlock()`.
-- `result` — The pointer to return to the caller. Keep the object it points to alive for as long as the caller needs it.
-
-**Library**
-
-`libex2`
-
-**Description**
-
-Call this function once on the GUI thread while holding the GUI watch lock. It stores the result, sets the exit flag, removes the control object from the list, and wakes the loop. Unblocking an outer loop first or unblocking the same control object twice violates an internal assertion.
-
-`ExModalBlock()` returns after the current callback finishes. If a response can arrive twice, clear the stored `ctrl` pointer before unblocking and ignore the second response.
-
-**Returns**
-
-None.
-
-**Classification**
-
-Event loop. Call from the GUI thread.
-
-**See also**
-
-[`ExModalBlock`](Global.md#exmodalblock) · [`EtDialog::accept`](EtDialog.md#accept) · [`EtDialog::reject`](EtDialog.md#reject) · [Examples](#examples)
 
 ## ExPostMessage
 
@@ -267,6 +192,8 @@ Worker threads can call this function while `exWatchDisp` is valid. Passing a re
 
 On Windows, the internal queue preserves the entire message, including `pt` and `flag`. Post `WM_CHAR` separately when replaying text. Only native keyboard events go through `TranslateMessage()`.
 
+For native `WM_CHAR` messages on Windows, each window combines a UTF-16 surrogate pair into one Unicode code point for filters and handlers. An isolated low surrogate produces `U+FFFD`. Losing focus discards a pending high surrogate. When posting directly, put a code point in `wParam`.
+
 To merge, both the last queued message and the new one must be `WM_MOUSEMOVE` events posted with merging enabled. Neither can have a lifetime token, `data`, or `collector`, and `hwnd`, `emitter`, `wParam`, and `flag` must match. The complete new message then replaces the tail entry even in a full queue. Capture the handle and lifetime token on the GUI thread before starting a worker.
 
 **Returns**
@@ -275,7 +202,7 @@ To merge, both the last queued message and the new one must be `WM_MOUSEMOVE` ev
 
 **Classification**
 
-Message posting. Worker threads may call this function while the GUI watch is valid.
+Message posting. Worker threads may call this function while `exWatchDisp` is valid.
 
 **See also**
 
@@ -308,17 +235,17 @@ ExMsg* ExEmitMessage(int32 message, uint32 wParam, int64 lParam = 0LL);
 
 **Description**
 
-The function queues the message without merging moves or checking lifetimes, and wakes the event loop on success. Omitting `em` clears the slot, including any previous key or pointer data. Another thread can consume the message immediately. Never fill in the message through the returned pointer. In new code, prepare the complete message first and call `ExPostMessage()`.
+The function queues the message without merging moves or checking lifetimes, and wakes the event loop on success. Omitting `em` clears the slot, including any previous key or pointer data. Another thread can consume the message immediately. Never fill in the message with the returned pointer. In new code, prepare the complete message first and call `ExPostMessage()`.
 
 An ordinary message with `hwnd` set to `None` uses `ExApp::mainWnd` at dispatch. It cannot reach a window without a registered main window handle. Choose an unused application message number such as `WM_APP + 1`. Frequent updates can fill the 256-slot queue. Store the latest value separately with synchronization and keep at most one notification outstanding.
 
 **Returns**
 
-Returns a non-owning pointer into the queue on success or `nullptr` if the GUI watch is unavailable or the queue is full. Use the pointer only to check whether the call succeeded.
+Returns a non-owning pointer into the queue on success or `nullptr` if `exWatchDisp` is unavailable or the queue is full. Use the pointer only to check whether the call succeeded.
 
 **Classification**
 
-Message posting. Worker threads may call this function while the GUI watch is valid.
+Message posting. Worker threads may call this function while `exWatchDisp` is valid.
 
 **See also**
 
@@ -357,11 +284,11 @@ For a tap, post `WM_MOUSEMOVE`, `WM_LBUTTONDOWN`, and `WM_LBUTTONUP` in order. T
 
 **Returns**
 
-Returns a non-owning pointer into the queue on success or `nullptr` if the GUI watch is unavailable or the queue is full. Use the pointer only to check whether the call succeeded.
+Returns a non-owning pointer into the queue on success or `nullptr` if `exWatchDisp` is unavailable or the queue is full. Use the pointer only to check whether the call succeeded.
 
 **Classification**
 
-Message posting. Worker threads may call this function while the GUI watch is valid.
+Message posting. Worker threads may call this function while `exWatchDisp` is valid.
 
 **See also**
 
@@ -403,7 +330,7 @@ On Linux, returns `true` if queued or `false` if `exWatchDisp` is unavailable or
 
 **Classification**
 
-Message posting. Worker threads may call this function while the GUI watch is valid.
+Message posting. Worker threads may call this function while `exWatchDisp` is valid.
 
 **See also**
 
@@ -439,7 +366,7 @@ ExMsg* ExPeekMessage(ExMsg* em = nullptr);
 
 Use directly only in a custom loop. Expired receiver tokens are skipped in the internal queue. The loop does not automatically dispatch retrieved messages. Check for `WM_QUIT` so a quit request is not lost. To inspect the internal queue without removing entries, use `exMsgList.seekMessage()`. To invalidate a range of message numbers, use `exMsgList.filter()`.
 
-On Windows, the function copies `hwnd`, `message`, `wParam`, `lParam`, `time`, and `pt` from an internal message. It substitutes the main window handle for `None` when available. Fields such as `ExMsg::flag` are lost. When the internal queue is empty, the function releases the GUI watch lock, calls `PeekMessageW(..., PM_REMOVE)`, and reacquires the lock.
+On Windows, the function copies `hwnd`, `message`, `wParam`, `lParam`, `time`, and `pt` from an internal message. It substitutes the main window handle for `None` when available. Fields such as `ExMsg::flag` are lost. When the internal queue is empty, the function calls `PeekMessageW(..., PM_REMOVE)` with `exWatchDisp` locked. The window procedure can run on the same GUI thread before that call returns.
 
 **Returns**
 
@@ -447,7 +374,7 @@ Returns `nullptr` if no message is available. On Windows, it returns `msg` or th
 
 **Classification**
 
-Message retrieval. Call on the GUI thread while holding the GUI watch lock.
+Message retrieval. Call on the GUI thread while holding `exWatchDisp` lock.
 
 **See also**
 
@@ -455,7 +382,7 @@ Message retrieval. Call on the GUI thread while holding the GUI watch lock.
 
 ## Examples
 
-Call this once after initializing the GUI watch and calling `ExApp::initX11()`.
+Call this once after initializing `exWatchDisp` and calling `ExApp::initX11()`.
 
 ```cpp
 #include <ex.h>
@@ -464,7 +391,10 @@ Call this once after initializing the GUI watch and calling `ExApp::initX11()`.
 bool registerReader(ExWatch& gui)
 {
     Display* const display = ExApp::x11.display;
-    if (!display || !gui.ioAdd(&onXeventSample, &gui, ConnectionNumber(display)))
+    static ExCallback reader(+[](void*, ExWatch* watch, const epoll_event* ev) -> uint32 {
+        return onXeventSample(watch, ev);
+    }, static_cast<void*>(nullptr));
+    if (!display || !gui.ioAdd(reader, ConnectionNumber(display)))
         return false;
     (void)onXeventSample(&gui, nullptr);
     return true;
@@ -519,34 +449,9 @@ When the worker calls `target.post(25)`, the GUI prints `progress=25%` and reque
 
 Even if `post()` returns `true`, the queue skips the message if the window is destroyed before delivery. Check the return value in the worker and finish posting before the GUI event loop exits.
 
-**End a modal loop from a timer**
-
-Run on the GUI thread with the initialized GUI watch locked. This example assumes no other modal loop starts during the wait.
-
-```cpp
-#include <ex.h>
-
-uint32 finishWait(ExModalCtrl* ctrl, ExTimer*, ExCbInfo*) {
-    ExModalUnblock(ctrl, ctrl);
-    return Ex_Continue;
-}
-
-bool waitForTimer() {
-    ExModalCtrl ctrl;
-    ExTimer timer;
-    timer.init(exWatchDisp, finishWait, &ctrl);
-    timer.start(10U);
-    void* result = ExModalBlock(&ctrl);
-    timer.fini();
-    return result == &ctrl;
-}
-```
-
-Returns `true` when the timer fires. If application shutdown ends the wait first, the function returns `false`, and `timer.fini()` cancels the pending timer. The result is compared only while the local `ctrl` is alive.
-
 **Retrieve a posted message on Linux**
 
-Run only in an isolated test with an empty queue and no other producers. Initialize and lock the GUI watch, then call before entering the main loop.
+Run only in an isolated test with an empty queue and no other producers. Initialize and lock `exWatchDisp`, then call before entering the main loop.
 
 ```cpp
 #include <ex.h>

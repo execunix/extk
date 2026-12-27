@@ -4,6 +4,7 @@
  */
 
 #include "exlink.h"
+#include "extimer.h"
 #include <list>
 #include <new>
 
@@ -106,10 +107,34 @@ ExGate::Ref ExGate::clear() noexcept {
         return taken;
     }
     if (kind == Kind::Member) {
-        target.callback.~ExCallback();
+        target.callback.~Method();
+    } else if (kind == Kind::Inline) {
+        ExGate** link = &target.borrow.source->gates;
+        while (*link != this) link = &(*link)->target.borrow.next;
+        *link = target.borrow.next;
+        target.borrow.~Borrow();
     }
     kind = Kind::Empty;
     return Ref();
+}
+
+void ExGate::install(const ExCallback& next, ExTimer* timer) noexcept {
+    if (const Method* const method = next.plainMethod()) {
+        new (&target.callback) Method(*method);
+        kind = Kind::Member;
+    } else {
+        new (&target.borrow) Borrow{&next, next.gates, timer};
+        next.gates = this;
+        kind = Kind::Inline;
+    }
+}
+
+void ExGate::releaseCapture() noexcept {
+    if (target.borrow.timer) {
+        target.borrow.timer->fini();
+    } else {
+        unlink();
+    }
 }
 
 ExLink ExGate::link(const ExWeakLife& life, const ExCallback& next) {
@@ -127,8 +152,7 @@ ExLink ExGate::linkWithDrop(const ExWeakLife& life, const ExCallback& next,
     }
     binding = linked; // the previous handles report unlinked
     const Ref previous = clear();
-    new (&target.callback) ExCallback(next);
-    kind = Kind::Member;
+    install(next, nullptr);
     return ExLink(binding);
 }
 
@@ -148,14 +172,13 @@ ExLink ExGate::linkFunction(const ExWeakLife& life, Thunk* next) {
     return ExLink(binding);
 }
 
-bool ExGate::linkUnbound(const ExCallback& next) {
+bool ExGate::linkUnbound(const ExCallback& next, ExTimer* timer) {
     if (!next) {
         return false;
     }
     binding.reset(); // the previous handles report unlinked
     const Ref previous = clear();
-    new (&target.callback) ExCallback(next);
-    kind = Kind::Member;
+    install(next, timer);
     return true;
 }
 
@@ -192,9 +215,12 @@ bool ExGate::dispatch(const void* source, const void* argument, uint32& result) 
     if (kind == Kind::Object) {
         const Ref call = target.function; // keeps the lambda alive if it links another one
         result = call->call(source, argument);
+    } else if (kind == Kind::Inline) {
+        result = (*target.borrow.source)(source, argument);
     } else {
-        const ExCallback call = target.callback; // the callback may link another one
-        result = call(source, argument);
+        // The invoker reads the receiver and function before entering user
+        // code. A relink or destruction may invalidate target during the call.
+        result = target.callback(source, argument);
     }
     return !guard.destroyed;
 }

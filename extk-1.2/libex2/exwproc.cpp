@@ -376,15 +376,12 @@ static uint32 procWndEvent(ExWindow* const window, ExCbInfo* const cbinfo, WPARA
     #endif
         default: {
             LRESULT lResult;
-            //(void)exWatchDisp->leave();
 #ifdef WIN32
             lResult = DefWindowProcW(window->getHwnd(), message, wParam, lParam);
 #endif // WIN32
 #ifdef __linux__
-            // tbd - lResult = DefWindowProcW(cbinfo->exmsg);
             lResult = 0; // tbd
 #endif // __linux__
-            //(void)exWatchDisp->enter();
             cbinfo->exmsg->lResult = lResult;
             cbret_code = Ex_Continue;
 #if 0 // tbd - pass to handler ?
@@ -452,11 +449,12 @@ static int64 dispatchWindowMessage(ExMsg& em, WPARAM wParam)
     const ExWeakLife owner = window->lifetime();
     ExMsg* const previous = window->exmsg;
     window->exmsg = &em;
+    const uint32 original = em.wParam;
     ExCbInfo cbinfo(Ex_CbFilter, 0U, &em);
     if ((window->invokeFilter(&cbinfo) & Ex_Break) == 0U && !owner.expired()) {
         cbinfo.type = Ex_CbUnknown;
         // Filters may rewrite the application argument before default processing.
-        const WPARAM argument = em.wParam == static_cast<uint32>(wParam) ? wParam : em.wParam;
+        const WPARAM argument = em.wParam == original ? wParam : em.wParam;
         const uint32 result = procWndEvent(window, &cbinfo, argument);
         if ((result & Ex_Break) == 0U && !owner.expired() && window->getHwnd() == em.hwnd) {
             cbinfo.type = Ex_CbHandler;
@@ -489,6 +487,22 @@ LRESULT CALLBACK DefWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPara
 {
     ExMsg em(hwnd, message, static_cast<uint32>(wParam), lParam);
     em.time = static_cast<uint32>(GetMessageTime());
+    // Only native input is UTF-16. Posted ExMsg values are already code points.
+    if (message == WM_CHAR || message == WM_KILLFOCUS || message == WM_DESTROY) {
+        if (ExWindow* const window = exWndProcMap.search(hwnd)) {
+            const uint32 high = window->pendingHigh;
+            window->pendingHigh = 0;
+            if (message == WM_CHAR) {
+                if (wParam >= 0xd800 && wParam <= 0xdbff) {
+                    window->pendingHigh = static_cast<uint16>(wParam);
+                    return DefWindowProcW(hwnd, message, wParam, lParam);
+                }
+                if (wParam >= 0xdc00 && wParam <= 0xdfff)
+                    em.wParam = high ? 0x10000U + ((high - 0xd800U) << 10) + (em.wParam - 0xdc00U)
+                                     : 0xfffdU;
+            }
+        }
+    }
     if (message >= WM_MOUSEFIRST && message <= WM_MOUSELAST) {
         em.pt.set(static_cast<int16>(LOWORD(lParam)), static_cast<int16>(HIWORD(lParam)));
     } else if (message == WM_SIZE) {

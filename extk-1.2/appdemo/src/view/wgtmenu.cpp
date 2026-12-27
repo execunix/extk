@@ -5,8 +5,11 @@
 
 #include "osal/osal.h"
 #include "wgtmenu.h"
+#include "wndmain.h"
 #include "message.h"
+#include "watch.h"
 #include "res.h"
+#include <memory>
 
 const uint32 IDM_EXIT = 100;
 
@@ -76,7 +79,8 @@ Menu* Menu::add(const char* text, int id, int flag) {
 }
 
 void WgtMenu::Popup::clear() {
-    timerAni.stop();
+    if (fadeId) owner.stopFade(fadeId);
+    fadeId = 0;
     destroy();
     if (menuPop)
         delete[] menuPop;
@@ -84,23 +88,12 @@ void WgtMenu::Popup::clear() {
     link = NULL;
 }
 
-uint32 WgtMenu::onTimerAni(Popup* popup, ExCbInfo* cbinfo) {
-    popup->ani += 0.05f;
-    popup->damage();
-    if (popup->ani >= 1.f) {
-        popup->ani = 1.f;
-        return Ex_Break;
-    }
-    return Ex_Continue;
-
-}
-
 void WgtMenu::onDrawMenuPopBkgd(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
     const Popup* popup = (const Popup*)wgtres;
     ExCairo cr(canvas, damage);
     ExCairo::Rect rc(popup->calcRect());
     ExCairo::Color fc; // fill color
-    fc.set(0.f, 0.f, 0.f, .75f * popup->ani);
+    fc.set(0.f, 0.f, 0.f, popup->opacity);
     cr.fill_rect_rgba(rc, fc);
 
     // tbd - border
@@ -449,22 +442,52 @@ void WgtMenu::showPopup(Menu* link) {
     }
     if (link && link->size != 0) {
         const ExBox& bx = link->view->calcBox();
-        if (popList.empty())
-            popList.push_front(popup(bx.l, bx.b, link));
-        else
-            popList.push_front(popup(bx.r, bx.t, link));
+        std::unique_ptr<Popup> pop(popList.empty() ? popup(bx.l, bx.b, link) : popup(bx.r, bx.t, link));
+        if (!pop) {
+            // No child views exist when the batch failed. Keep navigation
+            // on the last successfully opened level.
+            menuFocus(popList.empty() ? nullptr : popList.front()->link);
+            return;
+        }
+        popList.push_front(pop.get());
+        (void)pop.release();
     }
     menuFocus(link);
 }
 
+bool WgtMenu::setPopupOpacity(uint64 id, double opacity) {
+    for (Popup* pop : popList) {
+        if (pop->fadeId != id || pop->getFlags(Ex_Destroyed) || pop->opacity == opacity) continue;
+        pop->opacity = opacity;
+        pop->damage();
+        return true;
+    }
+    return false;
+}
+
 WgtMenu::Popup* WgtMenu::popup(int x, int y, Menu* link) {
-    Popup* pop = new Popup;
+    auto owner = std::make_unique<Popup>(*window);
+    Popup* const pop = owner.get();
     ExRect rc;
     pop->init(window);
     pop->link = link;
-    pop->ani = 0.f;
     pop->layout(rc.set(x, y, 100, 30));
     pop->menuPop = new ExWidget[link->size];
+    auto& pool = gWatchGui.cbpool;
+    // Limit this batch to 16 items with three registrations each.
+    ExCallbackBatch<16 * 3> batch;
+    const ExCallback layout(this, &WgtMenu::onLayoutVert);
+    const ExCallback activate(this, &WgtMenu::onActivate);
+    const ExCallback focus(this, &WgtMenu::onFocused);
+    for (int n = 0; n < link->size; ++n) {
+        ExWidget& item = pop->menuPop[n];
+        if (!batch.add(item.tryAddListenerCopy(pool, layout, Ex_CbLayout)) ||
+            !batch.add(item.tryAddListenerCopy(pool, activate, Ex_CbActivate)) ||
+            !batch.add(item.tryAddListenerCopy(pool, focus, Ex_CbGotFocus))) {
+            return nullptr;
+        }
+    }
+    (void)batch.commit();
     Menu* menu = link->child;
     ExRect vert(1, 1, 1, 1);
     for (int n = 0; n < link->size; n++) {
@@ -472,9 +495,6 @@ WgtMenu::Popup* WgtMenu::popup(int x, int y, Menu* link) {
         pop->menuPop[n].setData(menu);
         pop->menuPop[n].init(pop, menu->text);
         pop->menuPop[n].setFlags(Ex_Selectable | Ex_FocusRender);
-        pop->menuPop[n].addListener(this, &WgtMenu::onLayoutVert, Ex_CbLayout);
-        pop->menuPop[n].addListener(this, &WgtMenu::onActivate, Ex_CbActivate);
-        pop->menuPop[n].addListener(this, &WgtMenu::onFocused, Ex_CbGotFocus);
         pop->menuPop[n].drawFunc = ExDrawFunc(this, &WgtMenu::onDrawMenuPop);
         pop->menuPop[n].layout(vert);
         menu = menu->next;
@@ -486,12 +506,16 @@ WgtMenu::Popup* WgtMenu::popup(int x, int y, Menu* link) {
     for (int n = 0; n < link->size; n++) {
         pop->menuPop[n].area.w = vert.w; // expand max width
     }
-    pop->timerAni.init(NULL, this, &WgtMenu::onTimerAni, pop);
-    pop->timerAni.start(33U, 33U);
-    return pop;
+    pop->fadeId = window->startFade();
+    if (!pop->fadeId) pop->opacity = DemoAnimation::menuOpacity;
+    return owner.release();
 }
 
-void WgtMenu::setup() {
+bool WgtMenu::setup() {
+    auto& pool = gWatchGui.cbpool;
+    const ExCallback layout(this, &WgtMenu::onLayoutHorz);
+    const ExCallback activate(this, &WgtMenu::onActivate);
+    const ExCallback focus(this, &WgtMenu::onFocused);
     menuBar = new ExWidget[rootMenu.size];
     Menu* menu = rootMenu.child;
     for (int n = 0; n < rootMenu.size; n++) {
@@ -499,13 +523,14 @@ void WgtMenu::setup() {
         menuBar[n].setData(menu);
         menuBar[n].init(this, menu->text);
         menuBar[n].setFlags(Ex_Selectable | Ex_AutoHighlight | Ex_FocusRender);
-        menuBar[n].addListener(this, &WgtMenu::onLayoutHorz, Ex_CbLayout);
-        menuBar[n].addListener(this, &WgtMenu::onActivate, Ex_CbActivate);
-        menuBar[n].addListener(this, &WgtMenu::onFocused, Ex_CbGotFocus);
+        if (!menuBar[n].tryAddListenerCopy(pool, layout, Ex_CbLayout) ||
+            !menuBar[n].tryAddListenerCopy(pool, activate, Ex_CbActivate) ||
+            !menuBar[n].tryAddListenerCopy(pool, focus, Ex_CbGotFocus)) return false;
         menuBar[n].drawFunc = ExDrawFunc(this, &WgtMenu::onDrawMenuBar);
         menu = menu->next;
     }
     drawFunc = ExDrawFunc(this, &WgtMenu::onDrawMenuBarBkgd);
+    return true;
 }
 
 void WgtMenu::fini() {
@@ -520,17 +545,16 @@ void WgtMenu::fini() {
     menuBar = NULL;
 }
 
-void WgtMenu::init(ExWindow* window) {
+bool WgtMenu::init(WndMain* window) {
     ExWidget::init(window, "WgtMenu");
     this->window = window;
-    window->addFilter(this, &WgtMenu::onFilter, 0);
-    window->addHandler(this, &WgtMenu::onHandler);
-    addListener(this, &WgtMenu::onLayout, Ex_CbLayout);
-    //setFlags(Ex_Selectable);
-
+    ExCallbackBatch<3> batch;
+    if (!batch.add(window->tryAddFilterCopy(gWatchGui.cbpool, ExCallback(this, &WgtMenu::onFilter), 0)) ||
+        !batch.add(window->tryAddHandlerCopy(gWatchGui.cbpool, ExCallback(this, &WgtMenu::onHandler))) ||
+        !batch.add(tryAddListenerCopy(gWatchGui.cbpool, ExCallback(this, &WgtMenu::onLayout),
+                                      Ex_CbLayout))) return false;
     load();
-
-    setup();
+    return setup() && batch.commit();
 }
 
 void WgtMenu::load() {

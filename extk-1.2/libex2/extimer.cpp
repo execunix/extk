@@ -6,8 +6,6 @@
 #include "extimer.h"
 #include "exwatch.h"
 
-#include <set>
-
 // A callback may destroy, stop, or restart its own timer, even inside a
 // nested event loop. Keep the old invocation's repeat decision on the stack.
 struct ExTimer::Invocation {
@@ -29,57 +27,220 @@ void ExTimer::cancelInvocation() noexcept {
     }
 }
 
+// Compare the sign of the unsigned difference, including across wrap.
+// All live deadlines and the observation time must span less than 2^63 us.
+static bool exTimerBefore(uint64 a, uint64 b) noexcept {
+    constexpr uint64 sign = uint64{1} << 63;
+    const uint64 delta = a - b;
+    exassert(delta != sign);
+    return (delta & sign) != 0;
+}
+
 // ExWatch::TimerSet
 //
-bool ExWatch::TickCompare::operator () (const ExTimer* l, const ExTimer* r) const {
-    exassert((l->watch != nullptr) && (l->watch == r->watch));
-    uint64 tick_base = l->watch->tickCount;
-    int64 ldiff = l->value - tick_base;
-    int64 rdiff = r->value - tick_base;
-    return (ldiff < rdiff);
+void ExWatch::TimerSet::fini() noexcept {
+    while (head) {
+        remove(head);
+    }
 }
 
-void ExWatch::TimerSet::fini() {
-    iterator i = begin();
-    for (; i != end(); ++i) {
-        (*i)->fActived = 0U;
-    }
-    clear();
+bool ExWatch::TimerSet::isRed(const ExTimer* node) noexcept {
+    return node && node->dueState == ExTimer::Red;
 }
 
-void ExWatch::TimerSet::remove(ExTimer* timer) {
-    iterator i = lower_bound(timer);
-    iterator to = upper_bound(timer);
-    while (i != to && (*i) != timer) {
-        ++i;
+// Change the incoming link only. The caller takes care of the children.
+void ExWatch::TimerSet::replace(ExTimer* node, ExTimer* replacement) noexcept {
+    ExTimer* const parent = node->dueParent;
+    if (parent) {
+        parent->dueChild[parent->dueChild[1] == node] = replacement;
+    } else {
+        root = replacement;
     }
-    if (i != to) { // (*i) == timer
-        erase(i);
-        timer->fActived = 0U;
+    if (replacement) {
+        replacement->dueParent = parent;
+    }
+}
+
+void ExWatch::TimerSet::rotate(ExTimer* node, bool raiseRight) noexcept {
+    ExTimer* const pivot = node->dueChild[raiseRight];
+    replace(node, pivot);
+    ExTimer* const middle = pivot->dueChild[!raiseRight];
+    node->dueChild[raiseRight] = middle;
+    if (middle) {
+        middle->dueParent = node;
+    }
+    pivot->dueChild[!raiseRight] = node;
+    node->dueParent = pivot;
+}
+
+void ExWatch::TimerSet::insert(ExTimer* timer) noexcept {
+    exassert(!timer->isActive() && timer->watch && &timer->watch->timerset == this);
+    if (!root) {
+        root = head = tail = timer;
+        timer->dueState = ExTimer::Black;
+        return;
+    }
+
+    // Find the upper bound: a new timer follows all equal deadlines.
+    // Rotations preserve that order, including after an explicit restart.
+    ExTimer* parent = root;
+    bool right;
+    if (!exTimerBefore(timer->value, tail->value)) {
+        parent = tail;
+        tail = timer;
+        right = true;
+    } else if (exTimerBefore(timer->value, head->value)) {
+        parent = head;
+        head = timer;
+        right = false;
+    } else {
+        for (;;) {
+            right = !exTimerBefore(timer->value, parent->value);
+            if (!parent->dueChild[right]) break;
+            parent = parent->dueChild[right];
+        }
+    }
+    parent->dueChild[right] = timer;
+    timer->dueParent = parent;
+    timer->dueState = ExTimer::Red;
+
+    // Move a red-red conflict up, or finish with one or two rotations.
+    while (isRed(parent)) {
+        ExTimer* const grand = parent->dueParent;
+        const bool parentRight = grand->dueChild[1] == parent;
+        ExTimer* const uncle = grand->dueChild[!parentRight];
+        if (isRed(uncle)) {
+            parent->dueState = uncle->dueState = ExTimer::Black;
+            grand->dueState = ExTimer::Red;
+            timer = grand;
+            parent = timer->dueParent;
+            continue;
+        }
+        if (timer == parent->dueChild[!parentRight]) {
+            rotate(parent, !parentRight);
+            parent = timer;
+        }
+        parent->dueState = ExTimer::Black;
+        grand->dueState = ExTimer::Red;
+        rotate(grand, parentRight);
+        break;
+    }
+    root->dueState = ExTimer::Black;
+}
+
+// The subtree at node lost one black level. Null leaves have no parent link.
+void ExWatch::TimerSet::fixRemoval(ExTimer* node, ExTimer* parent) noexcept {
+    while (parent && !isRed(node)) {
+        const bool siblingRight = parent->dueChild[0] == node;
+        ExTimer* sibling = parent->dueChild[siblingRight];
+        exassert(sibling);
+        if (isRed(sibling)) {
+            sibling->dueState = ExTimer::Black;
+            parent->dueState = ExTimer::Red;
+            rotate(parent, siblingRight);
+            sibling = parent->dueChild[siblingRight];
+        }
+        if (!isRed(sibling->dueChild[siblingRight])) {
+            if (!isRed(sibling->dueChild[!siblingRight])) {
+                // No red child to borrow from; propagate the deficit.
+                sibling->dueState = ExTimer::Red;
+                node = parent;
+                parent = node->dueParent;
+                continue;
+            }
+            // Turn the near red child into a far red child.
+            sibling->dueChild[!siblingRight]->dueState = ExTimer::Black;
+            sibling->dueState = ExTimer::Red;
+            rotate(sibling, !siblingRight);
+            sibling = parent->dueChild[siblingRight];
+        }
+        sibling->dueState = parent->dueState;
+        parent->dueState = ExTimer::Black;
+        sibling->dueChild[siblingRight]->dueState = ExTimer::Black;
+        rotate(parent, siblingRight);
+        return;
+    }
+    if (node) {
+        node->dueState = ExTimer::Black;
+    }
+}
+
+void ExWatch::TimerSet::remove(ExTimer* timer) noexcept {
+    if (!timer->isActive() || &timer->watch->timerset != this) {
+        return;
+    }
+    // An extreme node's only possible child is a red leaf.
+    ExTimer* parent = timer->dueParent;
+    ExTimer* const left = timer->dueChild[0];
+    ExTimer* const right = timer->dueChild[1];
+    if (timer == head) head = right ? right : parent;
+    if (timer == tail) tail = left ? left : parent;
+
+    ExTimer* child;
+    bool lostBlack = !isRed(timer);
+    if (!left || !right) {
+        child = left ? left : right;
+        replace(timer, child);
+    } else {
+        // Move the successor itself. Deadlines and bindings belong to the
+        // original timer objects and must never be exchanged.
+        ExTimer* next = right;
+        while (next->dueChild[0]) {
+            next = next->dueChild[0];
+        }
+        lostBlack = !isRed(next);
+        child = next->dueChild[1];
+        if (next == right) {
+            parent = next;
+        } else {
+            parent = next->dueParent;
+            replace(next, child);
+            next->dueChild[1] = right;
+            right->dueParent = next;
+        }
+        replace(timer, next);
+        next->dueChild[0] = left;
+        left->dueParent = next;
+        next->dueState = timer->dueState;
+    }
+    timer->dueState = ExTimer::Detached;
+    timer->dueChild[0] = timer->dueChild[1] = timer->dueParent = nullptr;
+    if (lostBlack) {
+        fixRemoval(child, parent);
     }
 }
 
 void ExWatch::TimerSet::active(ExTimer* timer) {
-    timer->fActived = 1U;
-    iterator i = insert(timer);
-    if (i == begin()) {
+    insert(timer);
+    if (timer == head) {
+#ifdef __linux__
+        // The owner rechecks the first deadline immediately before polling.
+        if (ExThread::self() == timer->watch) {
+            return;
+        }
+#endif
         (void)timer->watch->wakeup();
     }
 }
 
-int64 ExWatch::TimerSet::invoke(uint64 tick_count) {
-    int64 waittick;
-    while (!empty()) {
-        ExTimer* timer = *begin();
-        waittick = timer->value - tick_count;
-        if (waittick > 0L) {
-            if (waittick > 60000000L) {
-                waittick = 60000000L;
-            }
-            return waittick; // wait until next tick
-        }
-        erase(begin());
-        timer->fActived = 0U;
+int64 ExWatch::TimerSet::waitAt(uint64 now) const noexcept {
+    constexpr int64 limit = 60000000L;
+    if (!head) {
+        return limit;
+    }
+    if (!exTimerBefore(now, head->value)) {
+        return 0L;
+    }
+    const uint64 delay = head->value - now;
+    return delay < static_cast<uint64>(limit) ? static_cast<int64>(delay) : limit;
+}
+
+int64 ExWatch::TimerSet::invoke(uint64 tick_count, size_t budget) {
+    while (budget && head && !exTimerBefore(tick_count, head->value)) {
+        if (head->watch->yieldModal()) break;
+        --budget;
+        ExTimer* const timer = head;
+        remove(timer);
         exassert(timer->gate.linked());
         ExTimer::Invocation call(timer);
         ExWatch* const owner = timer->watch;
@@ -99,21 +260,17 @@ int64 ExWatch::TimerSet::invoke(uint64 tick_count) {
         if (timer->repeat == 0UL) { // The timer does not work repeatedly.
             continue;
         }
-        if (timer->fActived != 0U) { // is restarted in callback ?
+        if (timer->isActive()) { // is restarted in callback ?
             continue;
         }
         timer->value += timer->repeat;
-#if 1 // To avoid racking caused by matching breakpoints when debugging.
-        if ((waittick = timer->value - tick_count) < 1L) {
-            //dprint("timer timeout %d\n", -waittick);
+        // Preserve the previous policy of skipping missed periods.
+        if (!exTimerBefore(tick_count, timer->value)) {
             timer->value = tick_count + 1UL; // adjust interval
         }
-#endif
-        timer->fActived = 1U;
         insert(timer);
     }
-    // no waiting timer
-    return 60000000L;
+    return waitAt(tick_count);
 }
 
 #if 0 // win32 test - poor performance
@@ -156,13 +313,14 @@ ExTimer::~ExTimer() noexcept {
 }
 
 void ExTimer::fini() {
-    if (fActived != 0U) {
+    if (isActive()) {
         stop();
     } else {
         cancelInvocation();
     }
     gate.unlink();
     watch = nullptr;
+    object = nullptr;
 }
 
 void ExTimer::bind(ExWatch* owner, const ExWeakLife& life, const ExCallback& next) {
@@ -186,7 +344,7 @@ void ExTimer::stop() {
     if (watch != nullptr) {
         (void)watch->enter();
         cancelInvocation();
-        if (fActived != 0U) {
+        if (isActive()) {
             watch->timerset.remove(this);
         }
         (void)watch->leave();
@@ -199,7 +357,7 @@ void ExTimer::start(uint32 initial, uint32 repeat) {
     }
     (void)watch->enter();
     cancelInvocation();
-    if (fActived != 0U) { // stop()
+    if (isActive()) { // stop()
         watch->timerset.remove(this);
     }
     this->repeat = static_cast<uint64>(repeat) * 1000UL;

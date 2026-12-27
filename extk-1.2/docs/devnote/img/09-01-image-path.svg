@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="478" viewBox="0 0 920 478" role="img" aria-labelledby="title desc" lang="ko">
+  <title id="title">이미지 한 장에서 갈라지는 두 그리기 경로</title>
+  <desc id="desc">파일을 읽고 사전 곱한 ARGB32를 준비한 뒤 직접 픽셀 연산과 렌더러의 표면 연산으로 나뉩니다.</desc>
+  <defs>
+    <style>
+      text{font-family:"Noto Sans CJK KR","Malgun Gothic",sans-serif;fill:#12314b;font-size:15px}
+      .h{font-size:22px;font-weight:700} .b{font-size:17px;font-weight:700}
+      .label{font-size:14px;fill:#486078} .light{font-size:15px;font-weight:700;fill:white}
+      .number{font-family:"DejaVu Sans Mono",monospace;font-size:14px;font-weight:700}
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#4b677f"/></marker>
+    <pattern id="pad" patternUnits="userSpaceOnUse" width="8" height="8"><rect width="8" height="8" fill="#f1f4f8"/><path d="M0 8L8 0" stroke="#c6d2de"/></pattern>
+  </defs>
+  <rect width="920" height="478" rx="16" fill="#f6f9fc"/>
+  <text x="30" y="39" text-anchor="start" class="h">01    파일에서 픽셀로, 픽셀에서 화면으로</text>
+  <text x="30" y="72" text-anchor="start" class="label">초기화   /   파일을 연 쪽이 닫습니다. 디코더는 호출 중에만 파일을 사용합니다.</text>
+  <rect x="30" y="91" width="235" height="72" rx="10" fill="#fff" stroke="#b6cbd9"/>
+  <text x="147" y="120" text-anchor="middle" class="b">load  ·  loadFd</text>
+  <text x="147" y="144" text-anchor="middle" class="label">경로 또는 ExIoFd</text>
+  <rect x="313" y="91" width="254" height="72" rx="10" fill="#eaf0fa" stroke="#b6cbd9"/>
+  <text x="440" y="120" text-anchor="middle" class="b">BMP  ·  JPEG  ·  PNG</text>
+  <text x="440" y="144" text-anchor="middle" class="label">헤더 조회 또는 픽셀 디코딩</text>
+  <rect x="615" y="91" width="275" height="72" rx="10" fill="#d8efec" stroke="#b6cbd9"/>
+  <text x="752" y="120" text-anchor="middle" class="b">ExImage</text>
+  <text x="752" y="144" text-anchor="middle" class="label">bits  ·  width  ·  height  ·  bpl</text>
+  <path d="M265 127H307" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M567 127H609" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M753 163V191H226V232" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M694 191V232" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="290" y="218" text-anchor="start" class="label">메인루프   /   확보한 버퍼 재사용</text>
+  <rect x="30" y="239" width="392" height="72" rx="10" fill="#e3f4f0" stroke="#b6cbd9"/>
+  <text x="226" y="268" text-anchor="middle" class="b">직접 연산    ExImage</text>
+  <text x="226" y="292" text-anchor="middle" class="label">블록 복사 · 색상 변환 · blitAlphaOver</text>
+  <rect x="498" y="239" width="392" height="72" rx="10" fill="#eaf0fa" stroke="#b6cbd9"/>
+  <text x="694" y="268" text-anchor="middle" class="b">표면 연산    ExCairo</text>
+  <text x="694" y="292" text-anchor="middle" class="label">좌표 원점 · 손상 영역 · 그리기 상태</text>
+  <path d="M226 311V344" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M694 311V331H465V344" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M694 331H767V344" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="30" y="350" width="247" height="72" rx="10" fill="#fff" stroke="#b6cbd9"/>
+  <text x="153" y="379" text-anchor="middle" class="b">exglbitmap.cpp</text>
+  <text x="153" y="403" text-anchor="middle" class="label">두 빌드의 공통 픽셀 연산</text>
+  <rect x="322" y="350" width="275" height="72" rx="10" fill="#fff" stroke="#b6cbd9"/>
+  <text x="459" y="379" text-anchor="middle" class="b">EXGL</text>
+  <text x="459" y="403" text-anchor="middle" class="label">CPU 합성 · 미리 만든 글리프</text>
+  <rect x="642" y="350" width="248" height="72" rx="10" fill="#fff" stroke="#b6cbd9"/>
+  <text x="766" y="379" text-anchor="middle" class="b">Cairo</text>
+  <text x="766" y="403" text-anchor="middle" class="label">Cairo · pixman · FreeType</text>
+  <text x="460" y="454" text-anchor="middle" class="label">직접 합성과 EXGL 표면 합성은 exglblend.h의 행 연산을 공유합니다.</text>
+</svg>

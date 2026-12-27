@@ -39,7 +39,7 @@ The native window does not yet exist. For a regular window, attach and initializ
 
 **Returns**
 
-A pointer to the newly initialized window.
+A pointer to the newly initialized window, or `nullptr` if object allocation fails.
 
 **Classification**
 
@@ -244,7 +244,7 @@ Prepare the GUI environment and initialize the window with `init()`. This call c
 | Platform | Display area and behavior |
 | --- | --- |
 | Windows | A new window uses the primary monitor. An existing window uses its current monitor. The window covers the entire monitor with the `WS_POPUP` style. Child windows and windows with menus cannot be switched. |
-| X11 | Uses the root window size and requests `_NET_WM_STATE_FULLSCREEN` through EWMH. The window manager may process the resize asynchronously. The window is borderless even without a window manager. |
+| X11 | Uses the root window size and requests `_NET_WM_STATE_FULLSCREEN` with EWMH. The window manager may process the resize asynchronously. The window is borderless even without a window manager. |
 | fb0 | If both dimensions of `ExApp::smSize` are positive, they specify the logical size. Otherwise, the window keeps its current logical resolution, initially the size passed to `init()`. Do not swap the dimensions again to account for rotation. |
 
 When creating the window on Linux, the library processes `WM_CREATE` before queuing the initial `WM_SIZE`. Register message filters and handlers before making the call.
@@ -557,7 +557,10 @@ void addFilter(uint32 (*f)(A*, W*, C*), A* d, const uint8 prio = 5U);
 template <typename A, class W, typename C>
 void addFilter(A* d, uint32 (A::*f)(W*, C*), const uint8 prio = 5U);
 
-void addFilter(const ExCallback& cb, const uint8 prio = 5U);
+bool addFilter(ExCallback& cb, uint8 prio = 5U) noexcept;
+[[nodiscard]] ExCallbackHandle tryAddFilterCopy(ExCallbackPoolBase& pool, const ExCallback& src,
+                                      uint8 prio = 5U) noexcept;
+bool addFilter(ExCallback&&, uint8 prio = 5U) = delete;
 ```
 
 **Arguments**
@@ -565,6 +568,8 @@ void addFilter(const ExCallback& cb, const uint8 prio = 5U);
 - `f` — Function or member function. Use an `ExWidget` type for `W` and an `ExCbInfo` type for `C` compatible with the actual window and callback information.
 - `d` — Data passed to the function or receiver of a member function. Keep it alive until removal.
 - `cb` — A previously constructed callback.
+- `pool` — [Fixed pool](ExCallback.md#excallbackpool) that stores the copy. Keep it alive until all handle use and active calls have ended.
+- `src` — Callback whose target the pool copies. The copy does not extend the lifetime of the receiver or objects referenced by a capture.
 - `prio` — Lower values run first. Defaults to `5U`. At equal priority, the most recent registration runs first.
 
 **Library**
@@ -573,13 +578,15 @@ void addFilter(const ExCallback& cb, const uint8 prio = 5U);
 
 **Description**
 
+Passing `cb` links the object directly without allocating a node. Overloads taking a function and a receiver or data pointer allocate a node at registration. Call `cb.unbind()` to remove that exact object.
+
 Ordinary window messages pass through filters, default processing, and handlers in that order. `cbinfo->type` is `Ex_CbFilter`. Use `cbinfo->exmsg` only during the callback and copy any fields you need. After blocking input or handling a shortcut, return `Ex_Break` to skip the remaining filters, default processing, and handlers.
 
 Return `Ex_Continue` to proceed, `Ex_Remove` to remove this registration and proceed, or `Ex_End` to remove it and stop the chain. A callback added to this list during dispatch becomes eligible after the outermost invocation returns.
 
 **Returns**
 
-None.
+The `ExCallback&` overload returns `true` on success and `false` if the callback is empty, already registered, or pending removal. The function-pointer overloads return no value. [`tryAddFilterCopy()`](ExCallback.md#excallbackpool) copies the target of `src` into `pool` and returns a registration handle, or an empty handle on failure.
 
 **Classification**
 
@@ -643,7 +650,10 @@ void addHandler(uint32 (*f)(A*, W*, C*), A* d, const uint8 prio = 5U);
 template <typename A, class W, typename C>
 void addHandler(A* d, uint32 (A::*f)(W*, C*), const uint8 prio = 5U);
 
-void addHandler(const ExCallback& cb, const uint8 prio = 5U);
+bool addHandler(ExCallback& cb, uint8 prio = 5U) noexcept;
+[[nodiscard]] ExCallbackHandle tryAddHandlerCopy(ExCallbackPoolBase& pool, const ExCallback& src,
+                                      uint8 prio = 5U) noexcept;
+bool addHandler(ExCallback&&, uint8 prio = 5U) = delete;
 ```
 
 **Arguments**
@@ -651,6 +661,8 @@ void addHandler(const ExCallback& cb, const uint8 prio = 5U);
 - `f` — Function or member function. Use an `ExWidget` type for `W` and an `ExCbInfo` type for `C` compatible with the actual window and callback information.
 - `d` — Data passed to the function or receiver of a member function. Keep it alive until removal.
 - `cb` — A previously constructed callback.
+- `pool` — [Fixed pool](ExCallback.md#excallbackpool) that stores the copy. Keep it alive until all handle use and active calls have ended.
+- `src` — Callback whose target the pool copies. The copy does not extend the lifetime of the receiver or objects referenced by a capture.
 - `prio` — Lower values run first. Defaults to `5U`. At equal priority, the most recent registration runs first.
 
 **Library**
@@ -658,6 +670,8 @@ void addHandler(const ExCallback& cb, const uint8 prio = 5U);
 `libex2`
 
 **Description**
+
+Passing `cb` links the object directly without allocating a node. Overloads taking a function and a receiver or data pointer allocate a node at registration. Call `cb.unbind()` to remove that exact object.
 
 If default processing leaves the message unconsumed and the window and handle are still valid, the callback receives `Ex_CbHandler` in `cbinfo->type`. Default processing consumes `WM_PAINT` and `WM_ERASEBKGND`, so observe them in a filter. `Ex_Break` skips the remaining handlers.
 
@@ -667,7 +681,7 @@ Return `Ex_Continue` to proceed, `Ex_Remove` to remove this registration and pro
 
 **Returns**
 
-None.
+The `ExCallback&` overload returns `true` on success and `false` if the callback is empty, already registered, or pending removal. The function-pointer overloads return no value. [`tryAddHandlerCopy()`](ExCallback.md#excallbackpool) copies the target of `src` into `pool` and returns a registration handle, or an empty handle on failure.
 
 **Classification**
 
@@ -839,6 +853,8 @@ ExWidget* giveFocus(ExWidget* newFocus);
 Focus stays where it is if the target is hidden, destroyed, marked `Ex_Blocked`, or belongs to another window. A widget in a disjoint window can receive focus only from that window. To check `Ex_Ghost` and blocked ancestors as well, first call `ExFocusScope::available()`. When focus changes, the function updates `Ex_Focused` along the focus path and requests a redraw for widgets marked `Ex_FocusRender`. After sending `Ex_CbLostFocus`, it rechecks the new target's lifetime and parent path. If the callback detached or destroyed the target, the function skips `Ex_CbGotFocus`. For a valid target, it updates the focus pointer and sends `Ex_CbGotFocus`.
 
 Loss notifications travel from the previous target toward its parents. Gain notifications travel down the new path to the target. Shared ancestors keep focus, but an ancestor that becomes the direct target receives `Ex_CbGotFocus`. `cbinfo->subtype` is `1` for a direct target and `0` for an ancestor. `cbinfo->data` carries the requested new target.
+
+Each thread has room for 256 focus path nodes. If the old and new paths together with any reentrant calls exceed that limit, the function logs a warning and keeps the current focus.
 
 **Returns**
 

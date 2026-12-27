@@ -5,8 +5,6 @@
 
 #include "exfocus.h"
 #include "exwindow.h"
-#include <algorithm>
-#include <vector>
 
 bool ExFocusScope::available(const ExWidget& root, const ExWidget* widget, uint32 required)
 {
@@ -35,36 +33,37 @@ ExWidget* ExFocusScope::move(int32 steps, std::initializer_list<ExWidget*> order
     if (window == nullptr) {
         return nullptr;
     }
-    std::vector<ExWidget*> stops;
-    if (order.size() != 0) {
-        stops.reserve(order.size());
-        for (ExWidget* widget : order) {
-            if (available(root, widget, Ex_Selectable | Ex_FocusRender)) {
-                stops.push_back(widget);
+    // Count and select in separate passes. Walking the tree invokes no
+    // callbacks, and an explicit order may contain duplicate widgets.
+    const auto visit = [&](auto accept) {
+        if (order.size()) {
+            for (auto* widget : order) {
+                if (available(root, widget, Ex_Selectable | Ex_FocusRender) && accept(widget)) break;
+            }
+        } else {
+            const auto* end = root.last()->next();
+            for (auto* widget = root.next(); widget != end; widget = widget->next()) {
+                if (available(root, widget) && accept(widget)) break;
             }
         }
-    } else {
-        ExWidget* const end = root.last()->next();
-        for (ExWidget* widget = root.next(); widget != end; widget = widget->next()) {
-            if (available(root, widget)) {
-                stops.push_back(widget);
-            }
-        }
-    }
-    if (stops.empty()) {
-        return nullptr;
-    }
-
-    const auto current = std::find(stops.begin(), stops.end(), window->getFocused());
-    const auto count = static_cast<int64>(stops.size());
-    int64 index = steps < 0 ? count - 1 : 0;
-    if (current != stops.end()) {
-        index = ((current - stops.begin()) + static_cast<int64>(steps)) % count;
-        if (index < 0) {
-            index += count;
-        }
-    }
-    return window->giveFocus(stops[static_cast<std::size_t>(index)]);
+    };
+    const auto* focused = window->getFocused();
+    int64 count = 0, current = -1;
+    visit([&](ExWidget* widget) {
+        if (current < 0 && widget == focused) current = count;
+        ++count;
+        return false;
+    });
+    if (count == 0) return nullptr;
+    int64 index = current < 0 ? (steps < 0 ? count - 1 : 0) : (current + steps) % count;
+    if (index < 0) index += count;
+    ExWidget* target = nullptr;
+    visit([&](ExWidget* widget) {
+        if (index-- != 0) return false;
+        target = widget;
+        return true;
+    });
+    return window->giveFocus(target);
 }
 
 bool ExFocusScope::dispatchKey(ExMsg& message) const

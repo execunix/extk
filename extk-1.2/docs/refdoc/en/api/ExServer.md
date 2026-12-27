@@ -30,7 +30,7 @@ bool listen(ExWatch* watch, const ExSockAddr& address, int32 backlog = 16);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -67,7 +67,7 @@ bool accept(ExSocket& socket, ExWatch* watch = nullptr);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -99,7 +99,7 @@ ExSockAddr localAddress() const;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 

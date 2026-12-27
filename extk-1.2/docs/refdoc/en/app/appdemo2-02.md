@@ -8,13 +8,13 @@
 
 **Key points**
 
-- With three repeats, the last repeat and the click both carry `subtype` 3 and the value goes from 40 to 44; releasing outside the button stops at 43.
+- Starting at 40, three repeats bring the counter to 43. Releasing inside the button raises it to 44. Releasing outside leaves it at 43. Both the last repeat and the click have `subtype` 3.
 - The repeat timer fires first after 250 ms and then every 100 ms. The final `Ex_CbActivate` is added only when the release happens over the same widget without cancellation.
 - A name command skips press and repeat and requests only the final activation, so the value increases once.
 
 ## Compare three gestures on the same button
 
-Prepare a debug build in `extk-1.2` using the [launch instructions](appdemo2.md#examples) in an X11 session on x86-64 Linux. Start in a fresh working directory with the default 800 × 480 window and select **Widgets**. Enter `dp cbtrk 0` in the terminal that launched the app. [`LogViewCallback()`](../../../../appdemo2/src/message.cpp) prints the widget name, `type`, and `subtype`. Follow lines containing `widget=btn_inc`.
+Prepare a debug build in `extk-1.2/` using the [launch instructions](appdemo2.md#examples) in an X11 session on x86-64 Linux. Start in a fresh working directory with the default 800 × 480 window and select **Widgets**. Enter `dp cbtrk 0` in the terminal that launched the app. [`LogViewCallback()`](../../../../appdemo2/src/message.cpp) prints the widget name, `type`, and `subtype`. Follow lines containing `widget=btn_inc`.
 
 1. Press **+** briefly and release it. `Ex_CbButPress` and `Ex_CbButRelease` are followed by `Ex_CbActivate`, taking the value from 40 to 41.
 2. Hold the button until the value changes at least three times. Release inside the button and compare `subtype` on the last `Ex_CbButRepeat` and on `Ex_CbActivate`.
@@ -44,7 +44,7 @@ Enable the temporary filter with `widget PageWidgets/input_filter` and send `cli
 
 ## Wrapping up
 
-Counting repeats by `subtype` instead of elapsed time explains the result regardless of GUI load. Moving off the button before releasing suppresses the final click, which cancels the final action of an accidental press.
+Check `subtype` in the log to count the repeats. Releasing outside the button cancels the final click and preserves the increments from earlier repeats.
 
 The next article covers the list view and modal focus. Thank you for reading.
 

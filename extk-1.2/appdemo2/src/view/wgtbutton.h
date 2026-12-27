@@ -18,7 +18,8 @@ namespace demo2 {
 //
 //   WgtButton btn;
 //   btn.init(parent, "btn_ok", "OK", CMD_OK);
-//   btn.addListener(this, &Owner::onActivate, Ex_CbActivate);
+//   ExCallback activate{this, &Owner::onActivate}; // owner member
+//   if (!btn.addListener(activate, Ex_CbActivate)) return false;
 //
 // The Ex_CbActivate listener is called for every step of the selection, so
 // check cbinfo->type:

@@ -69,7 +69,7 @@ $(OBJDIR)/%.o: %.cpp $(OBJDIR)/%.d Makefile $(TOPDIR)/mkcore/config.mk
 
 # libextk refreshes the matching core archive before the final link.
 $(TK_FILE): force-libextk
-	$(MAKE) -C $(TOPDIR)/libextk target-ar CONF_X11=$(CONF_X11) OUTDIR="$(abspath $(OUTDIR))"
+	$(MAKE) -C $(TOPDIR)/libextk RENDERER=cairo target-ar CONF_X11=$(CONF_X11) OUTDIR="$(abspath $(OUTDIR))"
 
 $(TARGET): $(CXXOBJS) $(TK_FILE)
 	$(CXX) $(CXXOBJS) $(ALIBS) $(LDFLAGS) -o $@

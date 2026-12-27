@@ -8,9 +8,9 @@ Use the arrow keys to navigate an open popup, then drag a settings dialog by its
 
 **Key points**
 
-- The `Menu` structure represents the menu tree with `parent`, `child`, `next`, and `prev`, and `popList` tracks open pop-ups.
-- The `Setup` dialog starts a modal loop with `ExModalBlock()`. Closing it ends the modal loop with `ExModalUnblock()`, and the filter and handler remove themselves by returning `Ex_Remove`.
-- When the dialog is opened from the keyboard, `fHoldOff` on the new filter can let `Esc` reach the main window.
+- The `Menu` structure represents the menu tree with `parent`, `child`, `next`, and `prev`, and `popList` tracks open popups.
+- `Setup` registers a modal control with `gWatchGui.beginModal()` and waits in `gWatchGui.runModal()`. Both `close` and `Esc` call `gWatchGui.endModal()` with the handle returned by `beginModal()`.
+- The filter is registered at startup, so `Esc` closes only the dialog even when you open it from the keyboard.
 
 ## Find a command ID in the Edit menu
 
@@ -18,7 +18,7 @@ Follow the [launch instructions](appdemo-01.md) from `extk-1.2/` on Linux with X
 
 | Input | Selection and checkpoint |
 | --- | --- |
-| Click `Edit` | A popup opens below the menu bar. |
+| Click `Edit` | A popup opens below the menu bar and its background gradually darkens. |
 | `↓` | Selects the first item, `Go To`, and opens its submenu on the right. |
 | `→` | Moves focus to `Go To Line...`. |
 | `Enter` | Closes the popups and prints `WM_COMMAND: 2002` in the terminal. |
@@ -27,7 +27,9 @@ Follow the [launch instructions](appdemo-01.md) from `extk-1.2/` on Linux with X
 
 ## Relate the menu tree to open popups
 
-In the [Menu structure](../../../../appdemo/src/view/wgtmenu.h), `parent` and `child` represent the hierarchy. `next` and `prev` represent sibling order. `view` points to the widget that draws the item. Each menu bar and popup item stores its menu pointer with `setData()`, allowing `findMenu()` to recover the item under the pointer.
+In the [Menu structure](../../../../appdemo/src/view/wgtmenu.h), `parent` and `child` represent the hierarchy. `next` and `prev` represent sibling order. `view` points to the widget that draws the item. Each menu bar and popup item stores its menu pointer with `setData()`, allowing `findMenu()` to recover the item under the pointer. `WgtMenu::popup()` starts a timer for each popup with [WndMain::startFade()](../../../../appdemo/src/view/wndmain.cpp). Every 33 ms the main thread [calculates opacity from elapsed time](../../../../appdemo/src/view/wndmain.h), and the GUI thread applies it to the popup. Updates stop when the opacity reaches 75% at 660 ms or the popup closes. Reopening the popup assigns a fresh ID so the GUI thread can discard values from the previous popup.
+
+Popups share the [`gWatchGui` pool](../../../../appdemo/src/watch.h) of 212 slots with other registrations. The [registration batch](../api/ExCallback.md#excallbackpool) for a single popup accepts up to 48 listeners. Each item needs three listeners, so a popup can have at most 16 items even if the pool has more free slots. The menu allocates the popup and its item widgets separately on the heap. If the batch limit is exceeded or the pool lacks free slots, the menu rolls back the new registrations and keeps navigation at the previous level.
 
 ```text
 WM_KEYDOWN → WgtMenu::onFilter() → moveMenuFocus()
@@ -39,23 +41,23 @@ Enter → showPopup(NULL) → PostMessage(WM_COMMAND) → onHandler()
 
 ## Open and close Setup
 
-1. Click the left part of `btns1-1`, the second button on the left. The translucent viewer can cover part of it. Wait briefly, then drag the `Setup` title upward to reveal any content clipped by the bottom edge.
+1. Click the left part of `btns1-1`, the second button on the left. The translucent viewer can cover part of it. Drag the `Setup` title upward to reveal any content clipped by the bottom edge.
 2. Enter `enum` in the terminal. The default tree grows from 31 widgets to 46. `WgtPage1` is visible and the other two pages start hidden. The [tab widgets](../../../../appdemo/src/view/wgtsetup.cpp) draw their labels and have no page-switching listener.
-3. Click `close` and look for `ExModalBlock r:0x3f`. Run `enum` again to confirm that the count has returned to 31.
+3. Click `close` and look for `runModal r:0x3f`. Run `enum` again to confirm that the count has returned to 31.
 
 ![The Setup dialog after dragging its title upward, with the close button at the top right](img/appdemo-setup.png)
 
-After activation, [onActBtns()](../../../../appdemo/src/view/wndmain.cpp) waits 500 ms before filtering pending mouse messages. Wait for the dialog to appear before dragging its title.
+[WndMain](../../../../appdemo/src/view/wndmain.cpp) initializes `WgtSetup` and its children and registers the window filter and handler at startup. Each [showModal()](../../../../appdemo/src/view/wgtsetup.cpp) call registers a local `ExModalCtrl`, attaches the existing widget, and filters pending mouse messages for this window.
 
-After creating `WgtSetup` and filtering input, the caller enters [ExModalBlock()](../../../../libex2/exapp.cpp). The [modal loop](../../../../libex2/exwatch.cpp) continues processing input and drawing. The close callback posts `WM_CbRemove` and calls `destroy()` and `ExModalUnblock()`. The filter and handler each return `Ex_Remove` for their removal message.
+[gWatchGui.runModal()](../api/ExWatch.md#beginmodal) processes input and drawing. When the close callback answers with `gWatchGui.endModal()`, the loop returns and the caller hides and detaches the widget. Reopening uses the same widget and a fresh handle.
 
-## When Esc exits the application
+## Open and close Setup from the keyboard
 
-When you open Setup with the mouse, the dialog filter handles `Esc`. With `Home → ↓ → Enter`, the dialog registers its filter while the main window filter is running. The [callback list](../../../../libex2/excallback.cpp) marks the new entry with `fHoldOff` until the outermost call returns. During that interval, `Esc` can reach the main window and exit the application. To continue the exercise, use `close` regardless of how you opened Setup.
+Open the dialog with `Home → ↓ → Enter` and press `Esc`. The preregistered filter takes priority for key input only while the dialog is open. The dialog closes and the main window stays open.
 
 ## Wrapping up
 
-Both pop-up menus and modal dialogs are widgets over the main window, so even a small device can display them without creating extra OS windows. The modal loop keeps processing input and drawing, so the screen does not freeze while a dialog is open.
+The popup menu and the Setup dialog are widgets drawn in the main window. In the menu, `Esc` restores the previous focus. In Setup, `Esc` ends the modal loop and returns control to the caller.
 
 The next article covers timers and screen updates. Thank you for reading.
 

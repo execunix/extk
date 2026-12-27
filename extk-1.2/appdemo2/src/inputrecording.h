@@ -8,6 +8,7 @@
 
 #include <chrono>
 #include <cstdio>
+#include <string>
 #include <vector>
 #include <exmessage.h>
 #include <extimer.h>
@@ -28,10 +29,11 @@ class InputRecording {
         uint32 flags;
     };
 
-    const char* record_path = nullptr;
+    std::string record_path;
     std::FILE* output = nullptr;
     bool failed = false;
     Clock::time_point record_start{};
+    ExCallback recordFilter{this, &InputRecording::onInput};
     ExWindow* target = nullptr;
     ExWeakLife target_lifetime;
     ExTimer replay_timer;

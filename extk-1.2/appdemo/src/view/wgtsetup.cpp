@@ -6,6 +6,7 @@
 #include "osal/osal.h"
 #include "wgtsetup.h"
 #include "message.h"
+#include "watch.h"
 #include "res.h"
 
 static void
@@ -108,15 +109,7 @@ uint32 WgtSetup::onActivate(ExWidget* widget, ExCbInfo* cbinfo) {
     if (widget == &close) {
         if (cbinfo == nullptr ||
             cbinfo->type == Ex_CbActivate) {
-            #if 1 // test
-            PostMessage(getWindow()->getHwnd(), WM_CbRemove, 0, (LPARAM)this);
-            #else
-            ExWindow* window = parent->getWindow();
-            window->removeHandler(ExCallback(this, &WgtSetup::onHandler));
-            window->removeFilter(ExCallback(this, &WgtSetup::onFilter));
-            #endif
-            destroy();
-            ExModalUnblock(&ctrl, (void*)0x3f);
+            (void)gWatchGui.endModal(modal, reinterpret_cast<void*>(0x3f));
             return Ex_Continue;
         }
     }
@@ -128,11 +121,7 @@ uint32 WgtSetup::onFocused(ExWidget* widget, ExCbInfo* cbinfo) {
 }
 
 uint32 WgtSetup::onHandler(ExWidget* widget, ExCbInfo* cbinfo) {
-    if (cbinfo->exmsg->message == WM_CbRemove &&
-        cbinfo->exmsg->lParam == (LPARAM)this) {
-        dprint("WgtSetup::onHandler - WM_CbRemove\n");
-        return Ex_Remove;
-    }
+    if (!modal) return Ex_Continue;
     if (cbinfo->exmsg->message == WM_COMMAND) {
         dprint("WM_COMMAND: %d\n", cbinfo->exmsg->wParam);
         return Ex_Continue;
@@ -141,11 +130,7 @@ uint32 WgtSetup::onHandler(ExWidget* widget, ExCbInfo* cbinfo) {
 }
 
 uint32 WgtSetup::onFilter(ExWidget* widget, ExCbInfo* cbinfo) {
-    if (cbinfo->exmsg->message == WM_CbRemove &&
-        cbinfo->exmsg->lParam == (LPARAM)this) {
-        dprint("WgtSetup::onFilter - WM_CbRemove\n");
-        return Ex_Remove;
-    }
+    if (!modal) return Ex_Continue;
     if (cbinfo->exmsg->message == WM_MOUSEMOVE) {
         return Ex_Continue;
     }
@@ -190,16 +175,53 @@ uint32 WgtSetup::onLayout(ExWidget* /*widget*/, ExCbInfo* cbinfo) {
 }
 
 void WgtSetup::fini() {
+    filter.unbind();
+    handler.unbind();
     dprint("WgtSetup::%s\n", _func_);
 }
 
-void WgtSetup::init(ExWidget* parent, int x, int y) {
+void WgtSetup::onWidgetDestroyed() {
+    (void)gWatchGui.cancelModal(modal);
+    modal = {};
+    fini();
+}
+
+void WgtSetup::showModal(ExWindow& window, int x, int y) {
+    if (modal || getFlags(Ex_Destroyed)) return;
+    ExModalCtrl ctrl;
+    const auto handle = gWatchGui.beginModal(ctrl);
+    if (!handle) return;
+
+    const auto alive = lifetime();
+    modal = handle;
+    setPos(ExPoint(x, y));
+    window.attachTail(this);
+    setVisible(true);
+    exMsgList.filter(WM_MOUSEFIRST, WM_MOUSELAST, window.getHwnd());
+    const auto reply = gWatchGui.runModal(ctrl);
+    // The window and its children may already have been collected.
+    if (!alive.expired()) {
+        setVisible(false);
+        if (!alive.expired()) detachParent();
+        if (!alive.expired()) modal = {};
+    }
+    dprint("runModal r:%p\n", reply.value);
+}
+
+bool WgtSetup::init(ExWindow& window) {
     ExRect rc;
-    ExWidget::init(parent, "WgtSetup", &rc.set(x, y, 450, 300));
-    ExWindow* window = parent->getWindow();
-    window->addFilter(this, &WgtSetup::onFilter);
-    window->addHandler(this, &WgtSetup::onHandler);
-    addListener(this, &WgtSetup::onLayout, Ex_CbLayout);
+    ExWidget::init(nullptr, "WgtSetup", &rc.set(0, 0, 450, 300));
+    setFlags(Ex_Visible, Ex_BitFalse);
+    (void)lifetime();
+    // Register before entering the main loop. Adding a filter from the
+    // keyboard activation callback would defer it until that callback returns.
+    ExCallbackBatch<5> batch;
+    filter = window.tryAddFilterCopy(gWatchGui.cbpool, ExCallback(this, &WgtSetup::onFilter), 4U);
+    if (!batch.add(filter)) return false;
+    handler = window.tryAddHandlerCopy(gWatchGui.cbpool, ExCallback(this, &WgtSetup::onHandler));
+    if (!batch.add(handler)) return false;
+    if (!batch.add(tryAddListenerCopy(gWatchGui.cbpool, ExCallback(this, &WgtSetup::onLayout),
+                                      Ex_CbLayout))) return false;
     drawFunc = ExDrawFunc(fillRect, (void*)20);
     setFlags(Ex_Selectable);
     select = ExBox(9999);
@@ -207,11 +229,13 @@ void WgtSetup::init(ExWidget* parent, int x, int y) {
     title.init(this, "Setup", &rc.set(2, 2, 386, 40));
     title.drawFunc = ExDrawFunc(drawName, (void*)NULL);
     title.setFlags(Ex_Selectable);
-    title.addListener(this, &WgtSetup::onTitleMove, Ex_CbActivate);
+    if (!batch.add(title.tryAddListenerCopy(gWatchGui.cbpool,
+            ExCallback(this, &WgtSetup::onTitleMove), Ex_CbActivate))) return false;
     close.init(this, "close", &rc.set(400, 2, 46, 40));
     close.drawFunc = ExDrawFunc(drawName, (void*)NULL);
     close.setFlags(Ex_Selectable);
-    close.addListener(this, &WgtSetup::onActivate, Ex_CbActivate);
+    if (!batch.add(close.tryAddListenerCopy(gWatchGui.cbpool,
+            ExCallback(this, &WgtSetup::onActivate), Ex_CbActivate))) return false;
 
     tab1.init(this, "tab1", &rc.set(10, 60, 80, 40));
     tab1.drawFunc = ExDrawFunc(drawName, (void*)NULL);
@@ -224,4 +248,5 @@ void WgtSetup::init(ExWidget* parent, int x, int y) {
     page1.init(this, rc);
     page2.init(this, rc);
     page3.init(this, rc);
+    return batch.commit();
 }

@@ -42,7 +42,7 @@ Clicking the background leaves the startup button inactive. On reopening, Notifi
 1. [EtProjectView::build()](../../../../libextk/etprojectview.cpp) creates a `stage` under the parent and attaches the startup `EtDoc`. `State::bindLinks()` registers an `EtEvent::Click` callback on each link source in the module.
 2. On a click, the callback checks that the view is still mounted, the widget is alive, and the link belongs to the active module. The startup links are eligible only when `activeDialog` is empty.
 3. `openDialog()` dismisses combo popups and creates an `EtDialog` backdrop. It builds a new `EtDoc` underneath, binds its links, and starts modal input. If a callback changes the dialog during this sequence, the changed `dialogRevision` stops the older open operation.
-4. When `closeDialog()` runs, `closeMountedDialog()` clears the active ID and destroys the backdrop. A local reference keeps the document alive through destruction notifications. Releasing modal input makes the startup screen interactive again.
+4. When `closeDialog()` runs, `closeMountedDialog()` clears the active ID and destroys the backdrop. A local reference keeps the document alive with destruction notifications. Releasing modal input makes the startup screen interactive again.
 
 ## Check placement and event results
 
@@ -52,7 +52,7 @@ Open the project in the editor and press `Ctrl+T`. [buildProjectTest()](../../..
 
 ## Wrapping up
 
-Screen transitions are declared as XML links, so dialogs open and close without any code. Together, the lifetime and `dialogRevision` checks keep the dialog safe under repeated clicks and nested callbacks.
+XML links specify how to open and close the settings dialog. Each time the dialog opens, the module creates a new view. To keep earlier selections, the app must save and restore them.
 
 The next article covers generating, building, and running code from a project. Thank you for reading.
 

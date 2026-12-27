@@ -13,6 +13,8 @@
 
 namespace demo2 {
 
+class WndMain;
+
 // The content pages of the main window. Exactly one of them is visible at a
 // time, the window shows and hides them with ExWidget::setVisible().
 //
@@ -37,7 +39,7 @@ private:
     ExWidget  filter_demo;
     WgtButton hit_target;
     WgtButton filter_button;
-    ExWindow* filter_window = nullptr;
+    ExCallbackHandle inputFilter;
     ExPoint   filter_point{0};
     bool      filter_sampled = false;
     uint32    hit_count = 0;
@@ -56,7 +58,7 @@ public:
     ~WgtPageWidgets() noexcept override = default;
     explicit WgtPageWidgets() noexcept : ExWidget(), counter(40) {}
 
-    void init(ExWidget* const parent);
+    [[nodiscard]] bool init(ExWidget* const parent);
     void refreshStrings();
     void stopInputFilter();
     int32 getCounter() const noexcept { return counter; }
@@ -64,11 +66,12 @@ public:
 
 // WgtPageAnim - the wind-up robot and partial repair demo.
 //
-// The GUI timer presents pre-rendered robot frames. The worker only sees
-// a producer handle and a copy of the next pose and colors.
-/** @brief 태엽 로봇을 움직이며 타이머와 부분 갱신을 시연하는 페이지다. */
+// The main thread samples the phase. The GUI presents pre-rendered frames.
+// The worker receives a producer handle and a copy of the next pose and colors.
+/** @brief 태엽 로봇을 움직이며 애니메이션과 부분 갱신을 시연하는 페이지다. */
 class WgtPageAnim : public ExWidget {
 private:
+    WndMain& mainWindow;
     WgtButton btn_run;
     WgtButton btn_slower;
     WgtButton btn_faster;
@@ -76,8 +79,9 @@ private:
     EtSurface robot;
     struct RobotWorker;
     std::unique_ptr<RobotWorker> worker;
+    void updateMotion();
     void prepareFrame();
-    ExTimer   timer;
+    uint64    frame = 0;
     int32     phase;        // 0..359 degree
     int32     step;         // degree per tick, 1..30
     bool      running;
@@ -86,14 +90,14 @@ private:
     void onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage);
     uint32 onLayout(ExWidget* widget, ExCbInfo* cbinfo);
     uint32 onActivate(ExWidget* widget, ExCbInfo* cbinfo);
-    uint32 onTimer(ExTimer* timer, ExCbInfo* cbinfo);
 public:
     ~WgtPageAnim() noexcept override;
-    explicit WgtPageAnim() noexcept;
+    explicit WgtPageAnim(WndMain& window) noexcept;
 
-    void init(ExWidget* const parent);
+    [[nodiscard]] bool init();
     void refreshStrings();
     void setRunning(const bool run);
+    void applyMotion(uint64 tick, int32 nextPhase);
     bool isRunning() const noexcept { return running; }
 };
 
@@ -119,7 +123,7 @@ public:
     ~WgtPageAbout() noexcept override = default;
     explicit WgtPageAbout() noexcept : ExWidget() {}
 
-    void init(ExWidget* const parent);
+    [[nodiscard]] bool init(ExWidget* const parent);
     void refreshStrings();
     void cancelImageDrag();
 };

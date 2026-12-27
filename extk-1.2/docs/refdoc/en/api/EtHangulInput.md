@@ -37,7 +37,7 @@ In Dubeolsik, `gkrry` produces “학교” and `gkRy` produces “하꾜”. A 
 
 **Classification**
 
-Use a separate composer for each editing target to keep input state independent.
+Use one composer per editing target to keep input states separate.
 
 **See also**
 
@@ -75,7 +75,7 @@ Returns the UTF-32 text completed by this stroke. Pending strokes carry over to 
 
 **Classification**
 
-Use a separate composer for each editing target to keep input state independent.
+Use one composer per editing target to keep input states separate.
 
 **See also**
 
@@ -108,7 +108,7 @@ Display the current composition with `preedit()`. Offer Backspace to `backspace(
 
 **Classification**
 
-Use a separate composer for each editing target to keep input state independent.
+Use one composer per editing target to keep input states separate.
 
 **See also**
 

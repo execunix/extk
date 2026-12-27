@@ -1,0 +1,178 @@
+# [libec2-03] ExWatch 이벤트 루프와 플랫폼별 대기
+
+[전체 목록](README.md) · 게시글 03 · [이전 글](libec2-02.md) · [다음 글](libec2-04.md)
+
+## 개요
+
+**ExWatch**는 스레드 하나에 이벤트 루프 하나와 뮤텍스 하나를 묶은 클래스입니다. 타이머와 파일·핸들 감시, 다른 스레드가 맡긴 작업을 그 스레드 안에서 차례로 실행합니다. 같은 API로 Linux의 epoll과 Windows의 핸들 대기를 모두 사용하므로 장치 입력과 통신 코드를 두 환경에서 함께 쓸 수 있습니다.
+
+이 글에서는 루프가 언제 잠금을 풀고 무엇을 기다리는지, 두 운영체제에서 달라지는 점은 무엇인지 살펴봅니다. 윈도우 메시지와 화면 갱신까지 처리하는 GUI 루프는 [libex2-03](libex2-03.md)에서 확인하면 됩니다.
+
+**핵심 요약**
+
+- 같은 워치에 등록한 콜백은 한 스레드에서 차례로 실행되고, 운영체제에서 대기하는 동안에만 잠금이 풀립니다.
+- 루프는 만료된 타이머를 먼저 처리한 뒤, 다음 만료 시각까지만 I/O를 기다립니다.
+- `ioAdd()`와 콜백의 형태는 두 운영체제에서 같습니다. 감시할 수 있는 대상과 등록 수, 시간 해상도는 다릅니다.
+
+**목차**
+
+1. [동기화 모델](#1-동기화-모델)
+2. [구성 요소](#2-구성-요소)
+3. [기본 루프](#3-기본-루프)
+4. [API 정리](#4-api-정리)
+5. [Linux와 Windows의 차이](#5-linux와-windows의-차이)
+6. [감시 대상 등록하기](#6-감시-대상-등록하기)
+7. [주의할 점과 알려진 문제](#7-주의할-점과-알려진-문제)
+
+## 1. 동기화 모델
+
+`ExWatch`의 기본 루프는 타이머와 I/O 콜백을 실행할 때 그 Watch의 뮤텍스를 잡고, 운영체제에 대기를 요청할 때 잠금을 풉니다.
+
+- 한 Watch의 콜백은 한 스레드에서 차례로 실행됩니다.
+- 다른 스레드가 `enter()`에 성공하면 `leave()`까지 같은 뮤텍스로 보호하는 데이터를 독점합니다. 잠금 획득만으로 상대 스레드가 대기 함수 안에 있는지는 알 수 없습니다.
+- 대기 중인 Watch에 일을 시키려면 깨워야 합니다. `post()`, `ExEvent::signal()`, `wakeup()`이 그 역할을 합니다.
+
+객체 하나가 자기 스레드와 잠금을 함께 가지는 모니터(monitor) 구조와 같습니다. 데이터마다 뮤텍스를 따로 두지 않고 "그 데이터를 가진 Watch"의 잠금 하나로 보호합니다.
+
+## 2. 구성 요소
+
+[`ExWatch`](../../../libex2/exwatch.h)는 `ExThread`를 상속하며 다음을 가집니다.
+
+| 구성 요소 | 역할 |
+| --- | --- |
+| `mutex` (`ExMutex`) | 재귀 잠금 뮤텍스. `enter()` / `leave()` |
+| `iomuxmap` | 감시 대상(fd 또는 HANDLE)과 알림 콜백(`ExCallback`) 목록. 대기 함수가 여기 있습니다. |
+| `timerset` | 만료 시각 순으로 예약을 관리하는 침입형 레드블랙 트리 |
+| `evWake` (`ExEvent`) | 대기 중인 루프를 깨우는 이벤트. `init()` 때 자동 등록 |
+| `halt` | 종료 표시. `Ex_Halt`가 들어가면 루프를 빠져나옴 |
+| `hookStartup` / `hookProcess` / `hookCleanup` | 스레드 시작, 루프, 종료 단계에서 부를 함수 (`ExHookProc`) |
+| 게시 큐 | `post()`로 받은 콜백과 데이터 주소를 최대 64건 보관하고 받은 순서대로 실행 |
+
+## 3. 기본 루프
+
+새 스레드로 만든 Watch는 [`proc()`](../../../libex2/exwatch.cpp)에서 다음 순서로 동작합니다. 훅의 반환값은 루프를 중단하는 조건으로 사용하지 않습니다.
+
+```text
+proc()
+  enter()                                // 이후 대기 구간을 빼고 계속 잠금 유지
+  hookStartup(Startup)                   // 스레드 안에서 초기화 (ioAdd 등)
+  hookProcess(Process)                   // 기본값: process()
+     while (!ExIsHalt(getHalt())) {
+        if (timerset.empty()) { iomuxmap.invoke(); continue; }
+        tickCount = ExGetTickCount()
+        timerset.invoke(tickCount, 64U)  // 한 번에 최대 64개
+        if (ExIsHalt(getHalt())) break
+        waittick = timerset.waitAt(ExGetTickCount())  // µs
+        iomuxmap.invoke(waittick)
+            leave()                      // ← 여기서만 잠금이 풀림
+            epoll_wait / WaitForMultipleObjects (최대 waittick)
+            enter()
+            신호가 온 fd/HANDLE의 콜백 실행
+     }
+  hookCleanup(Cleanup)                   // 스레드 안에서 종료 처리
+  leave()
+```
+
+`timerset.invoke()`는 만료된 타이머를 최대 64개까지 호출합니다. [`TimerSet::waitAt()`](../../../libex2/extimer.cpp)은 다음 만료까지 남은 시간을 계산합니다. 이미 만료됐으면 0을, 타이머가 없거나 60초 이상 남았으면 60,000,000µs를 반환합니다.
+
+## 4. API 정리
+
+| API | 설명 |
+| --- | --- |
+| `ExWatch(const char* name)` | 생성자. `name`은 로그에 쓰임 |
+| `bool init(max_iomux = 256, stacksize = 1MB)` | 감시 목록과 깨우기 이벤트를 준비하고 스레드를 시작합니다. `stacksize`가 0이면 새 스레드를 만들지 않고 `ExThread::self()`가 이 Watch일 때만 초기화합니다. Main Watch는 먼저 `ExInitProcess()`로 등록합니다. |
+| `bool fini()` | 직접 생성한 join 가능한 스레드만 종료 요청 후 join하고 감시 자원을 정리 |
+| `bool enter()` / `bool leave()` | Watch 뮤텍스 잠금 / 해제 (재귀 가능) |
+| `bool wakeup()` | 대기 중인 루프를 깨움 (`evWake` 신호) |
+| `uint32 setHalt(r = Ex_Halt)` / `getHalt()` | 종료 표시 설정 / 조회. 인자 없이 `setHalt()`를 호출하면 대기 중인 Watch도 깨웁니다. |
+| `uint64 getTick()` / `uint32 getTickMs()` | 루프가 마지막으로 갱신한 시각 (µs / ms) |
+| `ioAdd(callback, fd, events)` | 소유자가 준비한 `ExCallback`을 등록합니다. 실행할 때 `ExWatch*`와 `const epoll_event*`를 받습니다. |
+| `post(callback, payload)` / `postBatch(items, count)` | 다른 스레드에서 콜백과 데이터 주소를 게시. 큐에 자리가 없으면 `false`를 반환하고, 묶음은 전부 받거나 전부 거절 |
+| `ioMod(...)` / `ioDel(fd)` | 콜백이나 이벤트 변경 / 등록 해제 |
+| `uint32 process(hook)` | [기본 루프](#3-기본-루프). 호출 전 `enter()` 상태여야 함 |
+| `hookStartup`, `hookProcess`, `hookCleanup` | 단계별 훅 (`ExHookProc(this, &C::f)`, `uint32 f(uint32 hook)`) |
+| `static uint64 tickAppLaunch` | 프로그램 시작 시각 (µs) |
+
+## 5. Linux와 Windows의 차이
+
+### 공통점
+
+- **API가 같습니다.** `init`, `fini`, `enter`, `leave`, `wakeup`, `setHalt`, `ioAdd`, `ioMod`, `ioDel`, `post`, 훅과 타이머를 같은 이름과 인자로 씁니다.
+- **루프 구조가 같습니다.** 타이머 실행 → 대기 시간 계산 → 잠금 풀고 대기 → 잠금 잡고 콜백 실행 순서입니다.
+- **콜백 형태가 같습니다.** I/O 콜백은 두 환경 모두 `const epoll_event*`를 받습니다. Windows에서는 [excompat.h](../../../libex2/excompat.h)에 정의한 호환 구조체를 사용합니다.
+- **감시 대상 타입을 감춥니다.** `ExIoFd`가 Linux에서는 `int`(fd), Windows에서는 `HANDLE`입니다. `ExEvent`는 양쪽 모두 `ExIoFd`로 변환되므로 `ioAdd(handler, myEvent)`가 그대로 컴파일됩니다.
+- **잠금과 깨우기 모델이 같습니다.** 재귀 뮤텍스, 대기 중에 풀리는 잠금, 깨우기 이벤트를 씁니다.
+
+### 차이점
+
+| 항목 | Linux | Windows |
+| --- | --- | --- |
+| I/O 대기 구현 | [exwatch.cpp](../../../libex2/exwatch.cpp) | [exwatch_w32.cpp](../../../libex2/exwatch_w32.cpp) |
+| 대기 함수 | `epoll_wait()`와 `timerfd` 사용. 구성에 따라 `ppoll()` 또는 `epoll_pwait2()`도 사용 | `WaitForMultipleObjects()` |
+| 감시 대상 | fd: 장치, 소켓, 파이프, FIFO, eventfd, X 서버 연결 등 | 대기 가능한 HANDLE: Event, 변경 알림, 프로세스, 스레드 등 |
+| 등록 수 | 기본 epoll 구성에서는 `max_iomux` 256개 중 `timerfd`와 `evWake`를 제외한 254개를 앱에서 사용 | `max_iomux`와 `MAXIMUM_WAIT_OBJECTS - 1` 중 작은 값. `evWake`를 포함해 최대 63개 |
+| `events` 인자 | `EPOLLIN`, `EPOLLET` 등을 그대로 epoll에 전달 | 무시됨 (HANDLE이 신호 상태인지만 봄. 콜백에는 항상 `EPOLLIN`) |
+| 콜백의 `ev->data` | `ev->data.fd` (int) | `ev->data` (HANDLE) |
+| I/O 콜백의 `Ex_Remove` | 그 fd 등록을 자동 해제 | 그 HANDLE 등록을 자동 해제 |
+| 이미 등록한 대상에 `ioAdd()` | 중복 등록을 거부하고 `false` 반환 | 중복 등록을 거부하고 `false` 반환 |
+| 다른 스레드에서 `ioAdd` | epoll에 즉시 반영 | 대기 중이면 등록 코드가 `wakeup()`을 호출하고 다음 대기부터 HANDLE 배열에 반영 |
+| 시간 (`ExGetTickCount`) | `CLOCK_MONOTONIC` 기반, µs 단위 | `GetTickCount64()` × 1000, 실제 해상도는 시스템 틱에 따름 |
+| 깨우기 이벤트 (`ExEvent`) | `eventfd` 카운터. 신호가 없으면 읽을 때 대기 | 수동 리셋 Event와 잠금으로 보호한 카운터. 읽을 때 신호를 기다리지 않음 |
+| 뮤텍스 (`ExMutex`) | 재귀형 `pthread_mutex` | `CRITICAL_SECTION` |
+| 스레드 (`ExThread`) | `pthread_create` (스택 크기 지정, 우선순위는 미구현) | `CreateThread`, `getPriority()` / `setPriority()` |
+
+> 공통 코드에서 이미 등록한 대상의 콜백을 바꿀 때는 [`ioMod()`](../../refdoc/ko/api/ExWatch.md#iomod)를 써주세요.
+
+## 6. 감시 대상 등록하기
+
+아래는 Linux에서 읽을 수 있는 파일 디스크립터를 한 번 감시하는 예입니다. 초기화한 Watch의 스레드에서 등록하고, 입력이 들어오면 등록을 해제합니다. 파일 디스크립터 자체는 소유자가 닫아주세요.
+
+```cpp
+#include <excore.h>
+
+class WatchDev : public ExWatch {
+public:
+    WatchDev() : ExWatch("dev") {}
+    ExCallback input{this, &WatchDev::onInput};
+    uint32 onInput(ExWatch*, const epoll_event*) { return Ex_Remove; }
+    bool watchOnce(int fd) {
+        return ioAdd(input, fd, EPOLLIN);
+    }
+};
+```
+
+두 운영체제에서 함께 쓰는 코드는 다음과 같이 작성합니다.
+
+- 콜백 안에서 `ev->data`를 읽지 말고, **감시 대상마다 콜백을 따로** 등록해주세요. 어느 대상인지 콜백 자체가 알게 됩니다.
+- Watch끼리 신호를 주고받을 때는 `ExEvent`를 써주세요. 양쪽에서 같은 코드로 `ioAdd`할 수 있습니다.
+- Windows에서는 HANDLE 상태를 직접 되돌려야 하는 경우가 있습니다. 수동 리셋 Event라면 `ResetEvent`, 변경 알림이라면 `FindNextChangeNotification`을 불러주세요. 그러지 않으면 콜백이 계속 호출됩니다. `ExEvent`는 `reset()`이 이 일을 합니다.
+
+앱에서 터치 장치, FIFO와 Windows 이벤트를 등록하는 코드는 [appdemo의 플랫폼별 감시 대상](appdemo-02.md#4-플랫폼별-감시-대상)에서 확인하면 됩니다.
+
+## 7. 주의할 점과 알려진 문제
+
+![fd 7을 해제하고 다시 등록하면 이전 일련번호 41의 이벤트는 새 일련번호 42와 일치하지 않아 건너뜁니다.](img/libec2-03-01-fd-reuse.svg)
+
+[Linux의 epoll 경로](../../../libex2/exwatch.cpp)는 한 번에 여러 이벤트를 받을 수 있습니다. 첫 콜백이 다른 fd를 닫고 같은 번호로 새 대상을 등록하면 아직 처리하지 않은 이벤트가 이전 등록에 속할 수 있습니다. `IomuxMap::install()`은 일련번호와 슬롯 번호를 묶어 저장합니다. 대기 결과를 준비 목록에 넣을 때와 `Ex_Remove` 처리 직전에 이 값을 현재 등록과 비교합니다.
+
+| 항목 | 내용 |
+| --- | --- |
+| Main Watch 종료 | `init(…, 0)`으로 준비한 Watch도 `fini()`로 정리해주세요. 보조 스레드를 종료할 때는 그 스레드에 필요한 잠금을 먼저 해제해주세요. |
+| 루프 진입 전 잠금 | `process()`를 직접 호출할 때는 그 Watch를 먼저 `enter()`로 잠급니다. 작업 스레드에서는 `proc()`이 잠금을 관리합니다. |
+| I/O 콜백의 `Ex_Remove` | 두 플랫폼 모두 감시 등록만 해제합니다. fd나 HANDLE은 소유자가 닫습니다. 두 플랫폼 모두 등록별 식별자를 확인하므로 호출 중 같은 대상을 재등록하면 새 등록을 유지합니다. |
+| Windows 등록 한도 | 등록 상한을 `MAXIMUM_WAIT_OBJECTS - 1`로 제한합니다. 기본 설정에서 내부 깨우기 이벤트를 빼면 사용자 HANDLE을 최대 62개까지 등록할 수 있습니다. |
+| Windows 시간 해상도 | `GetTickCount64()` 값을 µs 단위로 바꿔도 실제 해상도는 그대로입니다. 짧은 주기에는 오차가 생길 수 있습니다. |
+| Linux 스레드 우선순위 | `ExThread`의 우선순위 설정은 Linux에서 아직 구현되지 않았습니다. 필요하면 `pthread_setschedparam(watch.id(), …)`을 직접 불러주세요. |
+
+## 마치며
+
+루프가 잠금을 푸는 지점을 알면 다른 스레드가 언제 데이터를 바꿀 수 있는지 판단할 수 있습니다. 감시 대상마다 콜백을 따로 두면 운영체제별 차이를 콜백 밖에 남겨 둘 수 있습니다.
+
+다음 글에서는 타이머와 신호를 이용해 두 워치가 작업과 결과를 주고받는 프로그램을 만듭니다. 읽어 주셔서 감사합니다.
+
+## 참고
+
+- 소스: [github.com/execunix/extk](https://github.com/execunix/extk) (`extk-1.2/libex2/exwatch.h`, `exwatch.cpp`, `exwatch_w32.cpp`)
+- [[libex2-03] ExWatch의 Windows와 Linux 이벤트 루프 및 동기화](libex2-03.md)
+- [ExWatch 레퍼런스](../../refdoc/ko/api/ExWatch.md)
+- 라이선스: GPL-2.0+

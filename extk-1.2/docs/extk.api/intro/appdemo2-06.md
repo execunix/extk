@@ -1,17 +1,17 @@
 # [appdemo2-06] 그리기와 부분 갱신
 
-[전체 목록](README.md) · [게시글 13](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=13)
+[전체 목록](README.md) · 게시글 23 · [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=13)
 
 ## 개요
 
-시계와 상태 표시가 함께 바뀌면 `dp fps 0` 로그에는 두 사각형이 찍힙니다.
+시계와 상태 표시가 함께 바뀌면 `dp fps 0` 로그에 두 사각형의 좌표가 표시됩니다.
 이 글에서는 캔버스의 갱신 요청이 X11 서버에 전달되는 과정을 따라가며 **전송 면적**을 계산합니다.
 태엽 로봇 위에 반투명 팝업을 띄웠을 때 어느 위젯이 다시 그려지는지 소스와 로그로 확인합니다.
 
 **핵심 요약**
 
 - 버튼 콜백이 `damage()`로 갱신을 요청하면 GUI 루프가 메시지와 타이머 콜백을 처리한 뒤 한 프레임을 그립니다.
-- `damage()`는 위젯의 현재 가시 영역만 갱신 영역에 더하고, `setPos()` 같은 배치 변경은 이전 위치까지 다시 그리게 합니다.
+- `damage()`는 현재 보이는 영역만 갱신 대상으로 추가합니다. `setPos()`로 위젯을 옮기면 이전 위치까지 다시 그립니다.
 - 시계를 한 번 갱신하면 시계와 상태 표시 두 사각형이 X11 서버로 전송되며, `dp fps 0`의 `clip` 로그로 그 면적을 확인할 수 있습니다.
 
 ## 1. 한 프레임이 만들어지는 순서
@@ -123,7 +123,7 @@ appdemo2의 [팝업 색상](../../../appdemo2/src/res.cpp)은 패널 불투명�
 
 ## 4. 시계를 한 번 갱신할 때의 면적 계산
 
-[`WndMain::onClock()`](../../../appdemo2/src/view/wndmain.cpp)은 시계와 상태 표시를 1초마다 함께 갱신합니다.
+메인 스레드에서 1초마다 보낸 시각을 GUI 스레드의 [`WndMain::onClock()`](../../../appdemo2/src/view/wndmain.cpp)이 시계와 상태 표시에 함께 반영합니다.
 
 ```cpp
 (void)wgtTitle.damage(ExBox(area.w - 200, 0, area.w, title_h));
@@ -176,18 +176,24 @@ X11에서는 사각형마다 `XPutImage()`를 호출한 다음 `XFlush()`로 모
 
 ### 윈도우가 가려졌다가 드러나거나 크기가 바뀌면
 
-| 이벤트 | 앱에서 확인할 동작 |
+X11에서 윈도우 일부가 다시 드러나면 [노출 통지 처리기](appdemo2-10.md#6-윈도우-크기-변경과-화면-노출-처리하기)가 `WM_PAINT`를 보냅니다.
+이때 [LcdOut::onPaint()](../../../appdemo2/src/lcdout.cpp)는 **현재 크기의 프레임이 준비됐는지**를 `frame_ready`로 확인합니다.
+
+| 상황 | 화면에 전송하는 내용 |
 | --- | --- |
-| X11 [`ConfigureNotify`](../../../appdemo2/src/watch.cpp) | 같은 윈도우의 연속된 통지에서 마지막 크기를 읽습니다. 최소 크기인 640×360보다 작으면 크기 수정을 요청하고, 조건을 만족하면 `WM_SIZE`로 전달합니다. 크기가 바뀌면 [캔버스와 `XImage`를 교체](../../../appdemo2/src/lcdout.cpp)하고 윈도우를 다시 배치한 뒤 전체 갱신을 요청합니다. |
-| X11 [`Expose`](../../../appdemo2/src/watch.cpp) | 마지막 노출 통지(`count == 0`)에서 `WM_PAINT`를 게시합니다. [`onPaint()`](../../../appdemo2/src/lcdout.cpp)가 마지막 이미지 전체를 재전송합니다. 첫 프레임을 준비하기 전에는 `onFlush()`를 호출합니다. |
+| X11, `frame_ready == true` | [blit_x11()](../../../appdemo2/src/lcdout.cpp)이 마지막 `XImage` 전체를 한 사각형으로 다시 보냅니다. 위젯을 다시 그리는 과정은 생략합니다. |
+| X11, 첫 화면 또는 [버퍼 교체](appdemo2-04.md#실행-환경별-크기-변경) 직후 | `frame_ready`가 거짓이면 `onFlush()`로 새 프레임을 그려 전송합니다. |
 | Windows [`WM_PAINT`](../../../appdemo2/src/lcdout.cpp) | `BeginPaint()`가 채운 `PAINTSTRUCT::rcPaint`와 캔버스가 겹치는 부분을 전송합니다. 여러 갱신 요청이 하나로 합쳐질 수 있어 `clip` 로그 한 줄이 전송 한 번에 대응한다고 볼 수 없습니다. |
+
+X11의 `clip` 로그는 `onFlush()`에서 출력합니다.
+이미 준비된 프레임을 `onPaint()`에서 바로 재전송하면 새 `clip` 로그가 없어도 화면이 복원됩니다.
 
 ## 6. 실습 · 로그에서 갱신 범위 찾기
 
 ### 1단계. X11 디버그 빌드 실행
 
 [빌드 환경](../../../appdemo2/README.md#빌드)을 확인하고 X11 화면에 연결된 Linux x86-64 터미널에서
-`extk-1.2/appdemo2`로 이동해 실행해주세요.
+`extk-1.2/appdemo2/`로 이동해 실행해주세요.
 
 ```sh
 make CONF_X11=y -j"$(nproc)"
@@ -227,7 +233,7 @@ make CONF_X11=y -j"$(nproc)"
 ## 마치며
 
 바뀐 부분만 다시 그려 보내므로 시계처럼 자주 바뀌는 요소가 있어도 전체 화면을 매번 전송할 필요가 없습니다.
-`dp fps` 로그로 갱신 범위를 직접 확인할 수 있어, 화면이 느릴 때 어느 영역이 갱신 비용을 키우는지 좁혀 갈 수 있습니다.
+화면 갱신이 느릴 때는 `dp fps` 로그의 사각형을 비교하면 어느 영역에서 전송량이 늘었는지 확인할 수 있습니다.
 다음 글에서는 화면이 참조하는 리소스와 타이머를 살펴봅니다.
 읽어 주셔서 감사합니다.
 

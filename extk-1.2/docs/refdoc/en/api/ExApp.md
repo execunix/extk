@@ -2,15 +2,15 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExApp.md)
 
-Associate the GUI watch with the main thread, manage the X11 connection and window lifetime, and terminate the process.
+Associate the Main Watch with the main thread, manage the X11 connection and window lifetime, and terminate the process.
 
 [libex2/exapp.h](../../../../libex2/exapp.h) · [libex2/exapp.cpp](../../../../libex2/exapp.cpp) · [libex2/exthread.cpp](../../../../libex2/exthread.cpp) · [libex2/exwatch.cpp](../../../../libex2/exwatch.cpp)
 
-[`init`](#init) · [`mainWnd`](#mainwnd) · [`initX11`](#initx11) · [`finiX11`](#finix11) · [`collect`](#collect) · [`fini`](#fini)
+[`init`](#init) · [`runGui`](#rungui) · [`mainWnd`](#mainwnd) · [`initX11`](#initx11) · [`finiX11`](#finix11) · [`collect`](#collect) · [`fini`](#fini)
 
 ## init
 
-Initialize the library and associate the main GUI watch with the calling thread.
+Initialize the library and associate the Main Watch with the calling thread.
 
 **Synopsis**
 
@@ -28,7 +28,7 @@ static void init(ExWatch* self, int argc, char* argv[]);
 
 **Arguments**
 
-- `self` — Main GUI watch to keep alive until process shutdown. Pass `nullptr` to use the default `exWatchMain`.
+- `self` — Main Watch to keep alive until process shutdown. Pass `nullptr` to use the default `exWatchMain`.
 - `argc`, `argv` — Arguments to `main()` on Linux. The function reads `argv[0]` and stores `ExApp::argc` and `ExApp::argv`. Keep the array and strings alive.
 - `hInstance`, `hPrevInstance`, `lpCmdLine`, `nCmdShow` — Arguments to `WinMain()` on Windows. Each is stored in the static member with the same name.
 
@@ -38,11 +38,11 @@ static void init(ExWatch* self, int argc, char* argv[]);
 
 **Description**
 
-Call once on the main thread at startup. `ExInitProcess()` sets `exWatchMain`, `exWatchDisp`, and `exWatchLast` to the same watch and saves the executable path and name in `exModulePath` and `exModuleName`.
+Call once on the main thread at startup. [`ExInitProcess()`](ExThread.md#exinitprocess) sets `exWatchMain`, `exWatchDisp`, and `exWatchLast` to the same watch and saves the executable path and name in `exModulePath` and `exModuleName`. If registration fails, `ExApp::init()` stops the process. Standalone programs can check the return value of `ExInitProcess()` directly.
 
 On Windows, the function records the primary screen size in `smSize` and registers the window class. On Linux, it initializes `smSize` to `(0, 0)`. Query X11 or the framebuffer for the screen dimensions if needed.
 
-To process events, check that `exWatchDisp->init(16UL, 0UL)` succeeds, lock the watch with `enter()`, and call `ExMainLoop()`. A stack size of `0UL` runs the watch on the current main thread.
+For a GUI application, initialize the Main Watch on the original thread with `exWatchMain->init(16U, 0U)` and call [`runGui()`](#rungui) with the watch unlocked. Existing single-threaded applications can initialize and lock `exWatchDisp` and call `ExMainLoop()` directly.
 
 **Returns**
 
@@ -55,6 +55,50 @@ Application startup and shutdown. Call from the main thread.
 **See also**
 
 [`ExApp::initX11`](ExApp.md#initx11) · [`ExApp::mainWnd`](ExApp.md#mainwnd) · [`ExMainLoop`](Global.md#exmainloop) · [`ExApp::fini`](ExApp.md#fini) · [Examples](#examples)
+
+## runGui
+
+Process common I/O on the main thread and run the GUI on a second thread.
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+static int32 runGui(ExWatch& gui, int32 (*entry)(void*), void* data = nullptr,
+                    size_t maxIomux = 256U);
+```
+
+**Arguments**
+
+- `gui` — A separate, uninitialized watch. Keep it alive until the function returns.
+- `entry` — Function to call on the GUI thread. Create the windows, call [`ExMainLoop()`](Global.md#exmainloop), release widgets and windows, and return the exit code.
+- `data` — Pointer passed to `entry`. Keep the object alive for the entire call.
+- `maxIomux` — GUI watch I/O capacity including the wake event. See [`ExWatch::init()`](ExWatch.md#init) for platform limits.
+
+**Library**
+
+`libex2`
+
+**Description**
+
+After [`init()`](#init), prepare the Main Watch with `init(max, 0)`. Call on the original thread before creating a window and with the Main Watch unlocked. `runGui()` initializes and locks `gui` before calling `entry`. Do not initialize or lock it again inside `entry`.
+
+During the call, `exWatchMain` processes console, pipe, and socket I/O and communication timers. Both `exWatchDisp` and the default target `exWatchLast` point to `gui`. The GUI thread handles native events, modal loops, widgets, rendering, and GUI timers. Specify `exWatchMain` for common I/O. Use [`enter()`](ExWatch.md#enter) and [`leave()`](ExWatch.md#leave) to access values protected by another watch. Use [`post()`](ExWatch.md#post) for work that must run on that watch’s thread.
+
+Returning from `entry` wakes and stops the Main Watch. If the Main Watch stops first, the caller requests a GUI stop. The caller joins the GUI thread before restoring the watch pointers and process hook. Unregister devices on the main thread, call `fini()` on the Main Watch, and finish with [`ExApp::fini()`](#fini).
+
+**Returns**
+
+Returns the exit code from `entry` or `EXIT_FAILURE` for invalid arguments or a watch startup failure. With exceptions enabled, the main thread rethrows exceptions from `entry` after joining the GUI thread.
+
+**Classification**
+
+Linux and Windows. Call on the registered main thread.
+
+**See also**
+
+[`ExWatch::init`](ExWatch.md#init) · [`ExQuitMainLoop`](Global.md#exquitmainloop) · [`EtHost::runGui`](EtHost.md#rungui) · [Examples](#examples)
 
 ## mainWnd
 
@@ -104,7 +148,7 @@ static bool initX11(ExWatch* watch);
 
 **Arguments**
 
-- `watch` — GUI watch for this connection. Passed to `finiX11()` on failure.
+- `watch` — `exWatchDisp` for this connection. Passed to `finiX11()` on failure.
 
 **Library**
 
@@ -142,7 +186,7 @@ static bool finiX11(ExWatch* watch);
 
 **Arguments**
 
-- `watch` — GUI watch passed to `initX11()`. The current implementation leaves watch deregistration to the caller.
+- `watch` — `exWatchDisp` passed to `initX11()`. The current implementation leaves watch deregistration to the caller.
 
 **Library**
 
@@ -196,7 +240,7 @@ Object lifetime management. Call from the GUI thread.
 
 **See also**
 
-[`ExWindow::create`](ExWindow.md#create) · [`ExWindow::destroy`](ExWindow.md#destroy) · [`ExWidget::lifetime`](ExWidget.md#lifetime) · [`ExMainLoop`](Global.md#exmainloop) · [`ExModalBlock`](Global.md#exmodalblock) · [Examples](#examples)
+[`ExWindow::create`](ExWindow.md#create) · [`ExWindow::destroy`](ExWindow.md#destroy) · [`ExWidget::lifetime`](ExWidget.md#lifetime) · [`ExMainLoop`](Global.md#exmainloop) · [`ExWatch::runModal`](ExWatch.md#beginmodal) · [Examples](#examples)
 
 ## fini
 
@@ -240,7 +284,7 @@ Application startup and shutdown. Call from the main thread.
 
 **Run the main loop without a window**
 
-Run a one-shot timer on the default watch on Linux. This example opens neither an X display nor a framebuffer.
+On Linux, the Main Watch waits for I/O while a one-shot timer on the GUI thread requests shutdown. The example runs without an X display or framebuffer.
 
 ```cpp
 #include <ex.h>
@@ -253,20 +297,22 @@ uint32 stopLoop(void*, ExTimer*, ExCbInfo*) {
     return Ex_Continue;
 }
 
+int32 runDisplay(void*) {
+    if (!exWatchDisp->isOwner()) return EXIT_FAILURE;
+    ExTimer timer;
+    timer.init(exWatchDisp, stopLoop, nullptr);
+    timer.start(10U);
+    return ExMainLoop();
+}
+
 int main(int argc, char* argv[]) {
-    ExApp::init(nullptr, argc, argv);
-    ExWatch& gui = *exWatchDisp;
+    ExWatch mainWatch("main"), gui("gui");
+    ExApp::init(&mainWatch, argc, argv);
     int32 status = EXIT_FAILURE;
-    if (gui.init(16UL, 0UL) && gui.enter()) {
-        ExTimer timer;
-        timer.init(&gui, stopLoop, nullptr);
-        timer.start(10U);
-        status = ExMainLoop();
-        timer.fini();
-        ExApp::collect();
-        (void)gui.leave();
+    if (mainWatch.init(16U, 0U)) {
+        status = ExApp::runGui(gui, runDisplay);
+        (void)mainWatch.fini();
     }
-    (void)gui.fini();
     std::printf("status=%d\n", status);
     ExApp::fini(status);
 }
@@ -278,7 +324,7 @@ The timer requests termination after about 10 ms. A normal run prints `status=0`
 
 **Register and remove the X11 event reader**
 
-Call `openDisplay(gui)` once with the initialized GUI watch locked. A registration failure also closes the connection.
+Call `openDisplay(gui)` once with the initialized `exWatchDisp` locked. A registration failure also closes the connection.
 
 ```cpp
 #include <ex.h>
@@ -287,7 +333,10 @@ Call `openDisplay(gui)` once with the initialized GUI watch locked. A registrati
 bool openDisplay(ExWatch& gui) {
     if (!ExApp::initX11(&gui)) return false;
     const int fd = ConnectionNumber(ExApp::x11.display);
-    if (gui.ioAdd(&onXeventSample, &gui, fd)) return true;
+    static ExCallback reader(+[](void*, ExWatch* watch, const epoll_event* ev) -> uint32 {
+        return onXeventSample(watch, ev);
+    }, static_cast<void*>(nullptr));
+    if (gui.ioAdd(reader, fd)) return true;
     (void)ExApp::finiX11(&gui);
     return false;
 }

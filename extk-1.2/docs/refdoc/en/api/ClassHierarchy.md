@@ -1,14 +1,15 @@
 # Class hierarchy
 
-[API index](README.md) · [Core](#libex2) · [Toolkit](#libextk) · [Examples](#examples) · [한국어](../../ko/api/ClassHierarchy.md)
+[API index](README.md) · [libex2](#libex2) · [Toolkit](#libextk) · [Examples](#examples) · [한국어](../../ko/api/ClassHierarchy.md)
 
-A window and a button can share event handlers through `ExWidget`. To find out whether a widget also supports XML properties, follow its path back to `EtWidget`.
+A window and a button can share event handlers with `ExWidget`. To find out whether a widget also supports XML properties, follow its path back to `EtWidget`.
 
 ## Synopsis
 
 | Task | Header | Project libraries in static link order |
 | --- | --- | --- |
-| Windows, widget trees, rendering, and events | [`<ex.h>`](../../../../libex2/ex.h) | `libex2` |
+| Console · Event loop, timers, and communication | [`<excore.h>`](../../../../libex2/excore.h) | `libec2` |
+| UX · Shared features plus `ExWindow`, widget trees, input handling, and rendering | [`<ex.h>`](../../../../libex2/ex.h) | `libex2` |
 | Buttons, list views, standard widgets, and layouts | [`<et.h>`](../../../../libextk/et.h) | `libextk` → `libex2` |
 | XML, projects, code generation, and window hosting | [`<etbuilder.h>`](../../../../libextk/etbuilder.h) | `libextk` → `libex2` |
 
@@ -20,6 +21,8 @@ The diagrams focus on inheritance in the public headers. The builder’s interna
 
 ## libex2
 
+In the diagram, console and UX apps share [ExThread](ExThread.md) and [ExWatch](ExWatch.md). `libex2` provides `ExWidget` and `ExWindow`.
+
 ![The ExObject tree through ExWgtRes, ExWidget, and ExWindow, plus threads, timers, images, canvases, callbacks, and the message queue](img/CoreHierarchy.svg)
 
 [Open the full-size core diagram](img/CoreHierarchy.svg)
@@ -29,7 +32,7 @@ The diagrams focus on inheritance in the public headers. The builder’s interna
 | `ExObject` → `ExWgtRes` → `ExWidget` → `ExWindow` | Follow [type information](../../../../libex2/exobject.h), [geometry and state](../../../../libex2/exwidget.h), [the tree and listeners](ExWidget.md), then [native handles and focus](ExWindow.md). |
 | `ExObject` → `ExThread` → `ExWatch` | The [watch](ExWatch.md) extends [thread management](ExThread.md) with I/O and timer processing. [ExTimer](ExTimer.md) derives directly from `ExObject`. |
 | `ExObject` → `ExCanvas` or `ExImage` | The `gc` member of [ExCanvas](ExCanvas.md) is an [ExImage](ExImage.md). Amber boxes show declarations guarded by `WIN32`. Among the [GDI helpers](../../../../libex2/exgdiobj.h), `ExWndDC` and `ExMemDC` derive from `ExGdiDC`. |
-| `ExPolyFunc<…>` | [Callback types](ExCallback.md), `ExHookProc`, and `ExThread::Proc` each derive from the template specialization for their call signature. |
+| `ExPolyFunc<Signature, Bytes>` | [ExCallback](ExCallback.md#expolyfunc), `ExDrawFunc`, `ExFlushFunc`, and `ExHookProc` derive from this template. [ExThread::Proc](ExThread.md#create) stores its own function pointer. |
 | `tmemfifo<ExMsg, 256U>` → `ExMsgFifo` | The [queue](ExMsgFifo.md) derives from a [ring buffer](../../../../libex2/exmemory.h) that stores [messages](ExMsg.md) by value. |
 
 [ExRender](ExRender.md) draws a widget on a supplied canvas. [ExFocusScope](ExFocusScope.md) traverses a widget tree and [ExScreenTransform](ExScreenTransform.md) converts coordinates. These types are independent of the `ExObject` hierarchy. [ExLife](ExLife.md), [ExWeakLife](ExWeakLife.md), [ExLink](ExLink.md), and [ExGate](ExGate.md) are also separate types declared in [exlink.h](../../../../libex2/exlink.h).
@@ -48,7 +51,7 @@ The I/O handles form their own tree outside `ExObject`, which the diagram does n
 | XML properties and events | `EtWidget` provides `setProp()`, `getProp()`, and `uiClass()`. The combo box creates `EtComboPopup` internally. |
 | Child geometry and text entry | `EtPanel`, `EtGroup`, `EtScreen`, and `EtXmlDialog` derive from `EtContainer`. The single-line editor [EtTextField](EtTextField.md) derives from `EtWidget` and implements [EtTextInputTarget](EtTextInput.md#ettextinputtarget). |
 | Layout and selection | [EtLayout](EtLayout.md) borrows widgets and is the base for [horizontal](EtHBoxLayout.md), [vertical](EtVBoxLayout.md), [grid](EtGridLayout.md), and [stack](EtStackLayout.md) layouts. [EtButtonGroup](EtButtonGroup.md) manages selection and [EtListModel](EtListModel.md) supplies data for list views. |
-| Screens and native windows | [EtDoc](../../../../libextk/etdoc.h) builds a screen and [EtProjectView](../../../../libextk/etprojectview.h) mounts a project under an existing parent. [EtHost](EtHost.md) uses [EtHostWindow](../../../../libextk/ethost_p.h), an internal subclass of `ExWindow`. |
+| Screens and native windows | [EtDoc](../../../../libextk/etdoc.h) builds a screen. `EtDoc` owns a callback that tracks root widget destruction and cannot be copied. [EtProjectView](../../../../libextk/etprojectview.h) mounts a project under an existing parent. [EtHost](EtHost.md) uses [EtHostWindow](../../../../libextk/ethost_p.h), an internal subclass of `ExWindow`. |
 
 ### Palette and XML tags
 
@@ -57,9 +60,9 @@ When the XML screen is built, each widget added from the palette becomes an inst
 | XML tag | Class created | Direct base | Relationship to the C++ widget |
 | --- | --- | --- | --- |
 | `<Button>` | [EtXmlButton](../../../../libextk/etwidget.h) | `EtWidget` | The XML button handles its own input and drawing. The C++ text button [EtButton](EtButton.md) is a separate class. |
-| `<ListView>` | [EtXmlListView](../../../../libextk/etxmllistview.h) | `EtWidget` | Stores the items and exposes its internal [EtListView](EtListView.md) through `view()`. |
+| `<ListView>` | [EtXmlListView](../../../../libextk/etxmllistview.h) | `EtWidget` | Stores the items and exposes its internal [EtListView](EtListView.md) with `view()`. |
 | `<Surface>` | [EtXmlSurface](../../../../libextk/etxmlsurface.h) | `EtWidget` | Uses `producer()` and `present()` to publish and display frames with its internal [EtSurface](EtSurface.md). |
-| `<Dialog>` | [EtXmlDialog](../../../../libextk/etxmldialog.h) | `EtContainer` | Contains XML child widgets. Calling `open()` starts a modal session through [EtDialog](EtDialog.md). |
+| `<Dialog>` | [EtXmlDialog](../../../../libextk/etxmldialog.h) | `EtContainer` | Contains XML child widgets. Calling `open()` starts a modal session with [EtDialog](EtDialog.md). |
 
 ## Examples
 

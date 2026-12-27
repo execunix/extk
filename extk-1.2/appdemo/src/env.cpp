@@ -5,7 +5,11 @@
 
 #include "osal/osal.h"
 #include <exthread.h>
+#include <extools.h>
 #include <fstream>
+#include <exiconv.h>
+#include <charconv>
+#include <cwchar>
 #include <stdio.h>
 #include "env.h"
 
@@ -21,11 +25,12 @@ static void set_env_locale(const char* const env_locale)
 bool initEnv()
 {
     #ifdef __linux__
-    if (getcwd(&env.cwd[0], 64UL) != nullptr) {
-        dprint("cwd: %s\n", &env.cwd[0]);
-    }
-    #else // __linux__
-    (void)snprintf(env.cwd, 64U, "%s", exModulePath);
+    if (!ExPath::currentDirectory(env.cwd))
+        return false;
+    #else
+    if (!exModulePath || !*exModulePath)
+        return false;
+    env.cwd = exModulePath;
     #endif // __linux__
     #ifdef WIN32
     env.sm_w = GetSystemMetrics(SM_CXSCREEN);
@@ -97,13 +102,17 @@ bool initEnv()
 
 bool loadEnv(const char* const envfile)
 {
-    bool ret = false;
+    if (!envfile)
+        return false;
     #ifdef WIN32
-    env.wnd.show = GetPrivateProfileIntA("wnd", "show", env.wnd.show, envfile);
-    env.wnd.x = GetPrivateProfileIntA("wnd", "x", env.wnd.x, envfile);
-    env.wnd.y = GetPrivateProfileIntA("wnd", "y", env.wnd.y, envfile);
-    env.wnd.w = GetPrivateProfileIntA("wnd", "w", env.wnd.w, envfile);
-    env.wnd.h = GetPrivateProfileIntA("wnd", "h", env.wnd.h, envfile);
+    std::wstring path;
+    if (!exWin32Path(envfile, path))
+        return false;
+    env.wnd.show = GetPrivateProfileIntW(L"wnd", L"show", env.wnd.show, path.c_str());
+    env.wnd.x = GetPrivateProfileIntW(L"wnd", L"x", env.wnd.x, path.c_str());
+    env.wnd.y = GetPrivateProfileIntW(L"wnd", L"y", env.wnd.y, path.c_str());
+    env.wnd.w = GetPrivateProfileIntW(L"wnd", L"w", env.wnd.w, path.c_str());
+    env.wnd.h = GetPrivateProfileIntW(L"wnd", L"h", env.wnd.h, path.c_str());
 
     if (env.wnd.show != SW_SHOWMAXIMIZED &&
         env.wnd.show != SW_SHOWNORMAL)
@@ -117,118 +126,101 @@ bool loadEnv(const char* const envfile)
     if (env.wnd.y < 0)
         env.wnd.y = 0;
     #else // !WIN32
-    std::ifstream fp;
-
-    fp.open(envfile);
-    if (fp.fail()) {
-        dprint("ifstream(%s) fail. %s\n", envfile, exstrerr());
-        goto fp_fail;
-    }
-    while (true) {
-        char line[256];
-        (void)fp.getline(&line[0], 256);
-        if (!fp.good()) { // good is !(bad|eof|fail)
-            #if 0 // for debug
-            if (!fp.eof()) {
-                dprint1("%s - warning: expect eof but...\n", _func_);
+    std::ifstream fp(envfile);
+    if (!fp)
+        return false;
+    char line[256];
+    while (fp.getline(line, sizeof(line))) {
+        char* const str = strtrim(line, " \t\r\n");
+        if (!str || !*str)
+            continue;
+        char* token[3];
+        if (strsplit(token, 3, str, '=') == 2) {
+            const char* const key = strtrim(token[0], " ='\"\t\r\n");
+            const char* const val = strtrim(token[1], " ='\"\t\r\n");
+            if (!key || !val || !*val)
+                continue;
+            if (exstrcmp(key, "locale") == 0) {
+                if (strlen(val) < sizeof(env.locale) && exValidUtf8(val))
+                    strcpy(env.locale, val);
+                continue;
             }
-            #endif
-            break;
-        }
-        exassert2(fp.gcount() > 0, _fileline_); // Signed integral type
-        char* const str = strtrim(&line[0], " \t\r\n"); // trim white char...
-        exassert2(str != nullptr, _fileline_);
-        char* tocken[32];
-        const size_t cnt = strsplit(tocken, 32, str, '=');
-        if (cnt == 2UL) {
-            const char* const key = strtrim(tocken[0], " ='\"\t\r\n");
-            const char* const val = strtrim(tocken[1], " ='\"\t\r\n");
-            exassert2(val != nullptr, _fileline_);
+            int32 value = 0;
+            const char* const end = val + strlen(val);
+            const auto result = std::from_chars(val, end, value);
+            if (result.ec != std::errc() || result.ptr != end)
+                continue;
             if (0 == exstrcmp(key, "wnd.show")) {
-                env.wnd.show = atoi32(val);
+                env.wnd.show = value;
             }
             else if (0 == exstrcmp(key, "wnd.x")) {
-                env.wnd.x = atoi32(val);
+                env.wnd.x = value;
             }
             else if (0 == exstrcmp(key, "wnd.y")) {
-                env.wnd.y = atoi32(val);
+                env.wnd.y = value;
             }
             else if (0 == exstrcmp(key, "wnd.w")) {
-                env.wnd.w = atoi32(val);
+                if (value > 0) env.wnd.w = value;
             }
             else if (0 == exstrcmp(key, "wnd.h")) {
-                env.wnd.h = atoi32(val);
+                if (value > 0) env.wnd.h = value;
             }
             else if (0 == exstrcmp(key, "dp_bit")) {
-                env.dp_bit = atoi32(val);
+                env.dp_bit = value;
             }
             else if (0 == exstrcmp(key, "dp_gps")) {
-                env.dp_gps = atoi32(val);
+                env.dp_gps = value;
             }
             else if (0 == exstrcmp(key, "dp_isr")) {
-                env.dp_isr = atoi32(val);
+                env.dp_isr = value;
             }
             else if (0 == exstrcmp(key, "dp_pkt")) {
-                env.dp_pkt = atoi32(val);
+                env.dp_pkt = value;
             }
             else if (0 == exstrcmp(key, "fb0_rotate")) {
-                env.fb0_rotate = atoi32(val);
+                env.fb0_rotate = value;
             }
             else if (0 == exstrcmp(key, "tch_rotate")) {
-                env.tch_rotate = atoi32(val);
+                env.tch_rotate = value;
             }
             else if (0 == exstrcmp(key, "tch_flip_h")) {
-                env.tch_flip_h = atoi32(val);
+                env.tch_flip_h = value;
             }
             else if (0 == exstrcmp(key, "tch_flip_v")) {
-                env.tch_flip_v = atoi32(val);
-            }
-            else if (0 == exstrcmp(key, "locale")) {
-                (void)snprintf(&env.locale[0], 32U, "%s", val);
-            }
-            else {
-                // defense code
+                env.tch_flip_v = value;
             }
         }
     }
-    fp.close();
-    #endif // WIN32
-
-    ret = true;
-fp_fail:
-    return ret;
+    if (!fp.eof() || fp.bad())
+        return false;
+    #endif
+    return true;
 }
 
 bool saveEnv(const char* const envfile)
 {
+    if (!envfile)
+        return false;
     #ifdef WIN32
-    char val[256];
-    bool ret = false;
-
-    snprintf(val, 32, "%d", env.wnd.show);
-    WritePrivateProfileStringA("wnd", "show", val, envfile);
-
-    snprintf(val, 32, "%d", env.wnd.x);
-    WritePrivateProfileStringA("wnd", "x", val, envfile);
-
-    snprintf(val, 32, "%d", env.wnd.y);
-    WritePrivateProfileStringA("wnd", "y", val, envfile);
-
-    snprintf(val, 32, "%d", env.wnd.w);
-    WritePrivateProfileStringA("wnd", "w", val, envfile);
-
-    snprintf(val, 32, "%d", env.wnd.h);
-    WritePrivateProfileStringA("wnd", "h", val, envfile);
+    std::wstring path;
+    if (!exWin32Path(envfile, path))
+        return false;
+    auto save = [&path](const wchar_t* key, int value) {
+        wchar_t text[32];
+        return std::swprintf(text, 32, L"%d", value) > 0 &&
+               WritePrivateProfileStringW(L"wnd", key, text, path.c_str()) != FALSE;
+    };
+    return save(L"show", env.wnd.show) && save(L"x", env.wnd.x) &&
+           save(L"y", env.wnd.y) && save(L"w", env.wnd.w) && save(L"h", env.wnd.h);
     #else // !WIN32
     int32 n;
     char line[256];
-    bool ret = false;
     std::ofstream fp;
 
     fp.open(envfile);
     if (fp.fail()) {
         dprint("ofstream(%s) fail. %s\n", envfile, exstrerr());
-        goto fp_fail;
+        return false;
     }
     n = snprintf(&line[0], 256UL, "%s=%d\n", "dp_bit", env.dp_bit);
     (void)fp.write(&line[0], static_cast<std::streamsize>(n));
@@ -261,10 +253,7 @@ bool saveEnv(const char* const envfile)
 
     (void)fp.flush();
     fp.close();
+    return !fp.fail();
     #endif // WIN32
-
-    ret = true;
-fp_fail:
-    return ret;
 }
 

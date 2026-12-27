@@ -10,6 +10,7 @@ import subprocess
 import sys
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
+from functools import cache
 from html import escape
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -30,10 +31,12 @@ REPO = ROOT.parent
 LANGS = ("ko", "en")
 SECTIONS = ("api", "app")
 GITHUB = "https://github.com/execunix/extk"
-INTRO_POSTS = {f"libex2-{part:02d}.md": part for part in range(1, 8)}
-INTRO_POSTS.update({f"appdemo2-{part:02d}.md": part + 7 for part in range(1, 12)})
-INTRO_POSTS.update({"ref-api.md": 19, "ref-app.md": 20})
+INTRO = DOCS / "extk.api" / "intro"
+SHARED_API = "libec2 / libex2"
+UX_API = "libex2 · UX"
+API_GROUPS = ("", SHARED_API, UX_API, "libextk")
 APPS = {
+    "appcore": "appcore.svg",
     "appdemo": "appdemo-panels.png",
     "appdemo2": "appdemo2-list.png",
     "apptetris": "apptetris-seed7.png",
@@ -89,10 +92,14 @@ def parse(path):
     else:
         title = name
     number = ""
-    group = "libextk" if name.startswith("Et") else "libex2"
-    if name in ("README", "ClassHierarchy"):
-        group = ""
-    elif section == "app":
+    group = ""
+    if section == "api" and name not in ("README", "ClassHierarchy"):
+        # Use the Library fields, including pages with both shared and UX-only entries.
+        paragraphs = [t for t in tokens if t.type == "inline"]
+        shared = any(label.content == "**Library**" and "`libec2`" in value.content
+                     for label, value in zip(paragraphs, paragraphs[1:]))
+        group = SHARED_API if shared else ("libextk" if name.startswith("Et") else UX_API)
+    elif section == "app" and name != "README":
         group, sep, number = name.partition("-")
         if group not in APPS or (sep and not re.fullmatch(r"[0-9]{2}", number)):
             raise ValueError(f"Unknown app or chapter: {path}")
@@ -102,6 +109,32 @@ def parse(path):
                 raise ValueError(f"Chapter title and filename differ: {path}")
     return Page(path, lang, section, "index.html" if name == "README" else name+".html",
                 title, group, headings, tokens, number)
+
+
+@cache
+def intro_posts():
+    """Use the board column, independently of reading order and blog publication."""
+    posts = {}
+    for row in (INTRO / "README.md").read_text(encoding="utf-8").splitlines():
+        if not re.match(r"\| \d{2} \|", row):
+            continue
+        _, article, board, _ = row.strip("|").split("|")
+        source = re.search(r"\]\(([\w-]+\.md)\)", article)
+        if not source:
+            raise ValueError(f"Missing intro article in {row}")
+        if board.strip() == "게시 전":
+            continue
+        name = source[1]
+        link = re.search(r"\]\((https://api\.execunix\.net/board/[^)]+)\)", board)
+        if not link or name in posts:
+            raise ValueError(f"Check board link in {row}")
+        # The two reference lists contain only links to the manuals.
+        if name not in ("ref-api.md", "ref-app.md"):
+            lines = (INTRO / name).read_text(encoding="utf-8").splitlines()
+            if len(lines) < 3 or f"]({link[1]})" not in lines[2]:
+                raise ValueError(f"Board link differs from the intro index in {name}")
+        posts[name] = link[1]
+    return posts
 
 
 def resolve_link(page, href, pages, revision):
@@ -121,21 +154,12 @@ def resolve_link(page, href, pages, revision):
         link = os.path.relpath(target.path, page.path.parent) if url.path else ""
     elif dest.suffix in (".svg", ".png") and dest.is_relative_to(page.source.parent / "img"):
         link = dest.relative_to(page.source.parent).as_posix()
-    elif (dest.parent == DOCS / "extk.api" / "intro" and not anchor
-          and (dest.name in INTRO_POSTS or re.fullmatch(r"[0-9]{2}\.md", dest.name))):
-        post = INTRO_POSTS.get(dest.name) or int(dest.stem)
-        link = f"https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id={post}"
-        # The two reference lists contain only links to the manuals.
-        if dest.name in ("ref-api.md", "ref-app.md"):
-            index = dest.with_name("README.md").read_text(encoding="utf-8")
-            text = next((row for row in index.splitlines() if f"]({dest.name})" in row), "")
-        else:
-            text = dest.read_text(encoding="utf-8")
-        if f"]({link})" not in text:
-            raise ValueError(f"Missing board link in {dest}")
+    elif dest.parent == INTRO and not anchor and dest.name in intro_posts():
+        link = intro_posts()[dest.name]
     else:
         kind = "tree" if dest.is_dir() else "blob"
-        link = f"{GITHUB}/{kind}/{revision}/" + quote(dest.relative_to(REPO).as_posix())
+        ref = "main" if dest.parent == INTRO else revision
+        link = f"{GITHUB}/{kind}/{ref}/" + quote(dest.relative_to(REPO).as_posix())
     return link.replace(os.sep, "/") + ("#" + anchor if anchor else "")
 
 
@@ -233,17 +257,10 @@ def render(page, other, pages, revision, versions):
         body = body[end+1:]
     content = md.renderer.render(body, md.options, ctx)
     siblings = [p for p in pages.values() if p.lang == page.lang and p.section == page.section]
-    groups = ("", *APPS) if page.section == "app" else ("", "libex2", "libextk")
-    order = ["ClassHierarchy", "Global"]
+    groups = ("", *APPS) if page.section == "app" else API_GROUPS
     def position(item):
         name = item.source.stem
-        if name == "README":
-            return (0, "")
-        if item.section == "app":
-            return (groups.index(item.group), name)
-        if name in order:
-            return (1, order.index(name))
-        return (2 if item.group == 'libex2' else 3, name)
+        return (groups.index(item.group), "" if name in ("README", "Global") else name)
     siblings.sort(key=position)
     at = siblings.index(page)
     return env.get_template("page.html").render(
@@ -301,6 +318,8 @@ def build(out, revision):
                     shutil.copyfile(image, images/image.name)
     for page in pages.values():
         other = pages[DOC/('en' if page.lang == 'ko' else 'ko')/page.section/page.source.name]
+        if page.group != other.group:
+            raise ValueError(f"Translation groups out of sync: {page.source}")
         html = render(page, other, pages, revision, versions)
         (out/page.path).write_text(html, encoding='utf-8')
     (out/'index.html').write_text(

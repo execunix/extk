@@ -5,6 +5,7 @@
 
 #include "osal/osal.h"
 #include <algorithm>
+#include <cstring>
 #include "wgtsetup.h"
 #include "wndmain.h"
 #include "wndtest.h"
@@ -12,16 +13,19 @@
 #include "watch.h"
 #include "env.h"
 #include "res.h"
+#ifdef EX_RENDER_EXGL
+#include <exglfont.h>
+#endif
 
-void WgtTitle::init(ExWindow* window) {
+bool WgtTitle::init(ExWindow* window) {
     ExRect rc;
     ExWidget::init(window, "WgtTitle", &rc.set(0, 0, 800, 36));
     setTitle(ExCPUTF8(L"Welcome to Rectangles and Callbacks 세계로..."));
     //setTitle("Welcome to Rectangles and Callbacks 세계로...");
     //setTitle("Welcome to Rectangles and Callbacks World.");
     setFlags(Ex_Selectable);
-    addListener(this, &WgtTitle::onLayout, Ex_CbLayout);
     drawFunc = ExDrawFunc(this, &WgtTitle::onDrawTitle);
+    return bool(tryAddListenerCopy(gWatchGui.cbpool, ExCallback(this, &WgtTitle::onLayout), Ex_CbLayout));
 }
 
 uint32 WgtTitle::onLayout(WgtTitle* widget, ExCbInfo* cbinfo) {
@@ -100,7 +104,7 @@ void WndMain::onDrawBkgd(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
             ExCairo::Rect rc(wgtres->calcRect());
             ExCairo cr(canvas, damage);
             cr_set_source_surface(cr, res.i.bg1.crs, rc.x, rc.y);
-            cr_paint_with_alpha(cr, .75); // for alpha blend
+            cr_paint_with_alpha(cr, Res::backgroundAlpha);
         }
     }
 }
@@ -145,7 +149,7 @@ void WndMain::onDrawBtns(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
         pc1.setv(16, 64, 64, 128);
     }
 #if USE_PATTERN_BTN
-    cr_pattern_t* crp = cr_pattern_create_linear(rc.x, rc.y, p2.x, p2.y);
+    cr_pattern_t* crp = cr.linear(rc.x, rc.y, p2.x, p2.y);
 #if USE_ALPHA_BTN
     cr_pattern_add_color_stop_rgba(crp, 0.f, pc0.r, pc0.g, pc0.b, pc0.a);
     cr_pattern_add_color_stop_rgba(crp, 1.f, pc1.r, pc1.g, pc1.b, pc1.a);
@@ -225,7 +229,7 @@ void WndMain::onDrawPane(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
         pc1.b = FD8V(177);
     }
 #if USE_PATTERN_BTN
-    cr_pattern_t* crp = cr_pattern_create_linear(rc.x, rc.y, p2.x, p2.y);
+    cr_pattern_t* crp = cr.linear(rc.x, rc.y, p2.x, p2.y);
     if (wgtres->isOpaque()) {
         cr_pattern_add_color_stop_rgb(crp, 0.f, pc0.r, pc0.g, pc0.b);
         cr_pattern_add_color_stop_rgb(crp, 1.f, pc1.r, pc1.g, pc1.b);
@@ -263,7 +267,247 @@ void WndMain::onDrawPane(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
 #endif//USE_PATTERN_BTN
 }
 
-void WndMain::onDrawToy(ExCanvas* canvas, ExWgtRes* wgtres, ExRegion* damage) {
+bool WndMain::startFrames(WatchApp& app) {
+    // One session per window. Check GUI state before taking the Main Watch lock.
+    if (frameSession || getFlags(Ex_Destroyed) || toy.getFlags(Ex_Destroyed)) return false;
+    backStartX = wgtBackBtn.area.x;
+#ifdef WIN32
+    frameWindow = getHwnd();
+    if (!frameWindow) return false;
+#else
+    // post() borrows its callback. Keep one binding on the persistent GUI watch
+    // and send only a session number, never a pointer into the view.
+    if (!gWatchGui.frameDelivery && !gWatchGui.frameDelivery.bind<ExWatch, const void>(
+            [](ExWatch*, const void* token) -> uint32 {
+                if (gWndMain) gWndMain->presentFrame(static_cast<uint32>(reinterpret_cast<uintptr_t>(token)));
+                return Ex_Continue;
+            })) return false;
+#endif
+    const auto lock = app.guard();
+    if (ExIsHalt(app.getHalt())) return false;
+    static uint32 nextSession = 0;
+    if (!++nextSession) ++nextSession;
+    frameSession = nextSession;
+    frameWatch = &app;
+    toyTimer.init(&app, this, &WndMain::updateFrame);
+    backBufUpdater.init(&app, this, &WndMain::updateFrame);
+    panelTimer.init(&app, this, &WndMain::updateFrame);
+    frameRetry.init(&app, this, &WndMain::updateFrame);
+    for (size_t i = 0; i < latest.menus.size(); ++i) {
+        fadeTimers[i].init(&app, this, &WndMain::updateFrame);
+        fadeTimers[i].u32[0] = static_cast<uint32>(i);
+    }
+    frameStartMs = ExGetTickCount() / 1000U;
+    toyTimer.start(DemoAnimation::toyDelayMs, DemoAnimation::toyPeriodMs);
+    backBufUpdater.start(DemoAnimation::backDelayMs, DemoAnimation::motionPeriodMs);
+    return true;
+}
+
+// Timer callbacks already own the Main Watch lock. GUI code holds it only
+// while copying values or changing a reservation, never during a redraw.
+uint32 WndMain::updateFrame(ExTimer* timer, ExCbInfo*) {
+    if (!frameWatch || ExIsHalt(gWatchGui.getHalt())) return Ex_Break;
+    const uint64 now = ExGetTickCount() / 1000U;
+    bool repeat = true;
+    if (timer == &toyTimer) {
+        const auto frame = DemoAnimation::sampleToy((now - frameStartMs) * 1000U);
+        if (frame == latest.toy) return Ex_Continue;
+        latest.toy = frame;
+    } else if (timer == &backBufUpdater) {
+        const uint64 steps = DemoAnimation::motionSteps(now - frameStartMs, DemoAnimation::backDelayMs);
+        latest.back = DemoAnimation::sampleBack(backStartX, steps);
+        latest.updateBack = true;
+    } else if (timer == &panelTimer) {
+        const uint64 steps = DemoAnimation::motionSteps(now - panelStartMs, DemoAnimation::panelDelayMs);
+        if (steps <= panelSteps) return Ex_Continue;
+        latest.panel = DemoAnimation::advancePanel(latest.panel, steps - panelSteps);
+        latest.movePanel = true;
+        panelSteps = steps;
+    } else if (timer == &frameRetry) {
+        postFrame();
+        return Ex_Break;
+    } else {
+        Fade& fade = latest.menus[timer->u32[0]];
+        if (!fade.id) return Ex_Break;
+        fade.opacity = DemoAnimation::sampleMenuOpacity((now - fade.startMs) * 1000U);
+        repeat = fade.opacity < DemoAnimation::menuOpacity;
+    }
+    frameChanged = true;
+    postFrame();
+    return repeat ? Ex_Continue : Ex_Break;
+}
+
+void WndMain::postFrame() {
+    if (!frameWatch || !frameChanged || framePending || presenting || ExIsHalt(gWatchGui.getHalt())) return;
+#ifdef WIN32
+    framePending = PostMessageW(frameWindow, WM_APP_FRAME, frameSession, 0) != FALSE;
+#else
+    framePending = gWatchGui.post(gWatchGui.frameDelivery,
+                                 reinterpret_cast<const void*>(static_cast<uintptr_t>(frameSession)));
+#endif
+    // The last sample of a fade may have no other timer to wake it.
+    if (!framePending && !frameRetry.isActive()) frameRetry.start(1U);
+}
+
+void WndMain::finishFrame() {
+    if (!frameWatch) return;
+    const auto lock = frameWatch->guard();
+    presenting = false;
+    postFrame();
+}
+
+void WndMain::stopFrames() {
+#ifdef WIN32
+    setCursor.fini();
+#endif
+    if (!frameWatch) return;
+    const auto lock = frameWatch->guard();
+    frameWatch = nullptr; // Prevent repeats and any further popup registrations.
+    framePending = frameChanged = false;
+    panelMoving = false;
+    frameRetry.fini();
+    backBufUpdater.fini();
+    panelTimer.fini();
+    toyTimer.fini();
+    for (auto& timer : fadeTimers) timer.fini();
+    latest = {};
+#ifdef WIN32
+    frameWindow = nullptr;
+#endif
+}
+
+uint32 WndMain::onToyDestroyed(ExWidget*, ExCbInfo*) {
+    if (frameWatch) {
+        const auto lock = frameWatch->guard();
+        toyTimer.fini();
+    }
+    return Ex_Remove;
+}
+
+uint64 WndMain::startFade() {
+    if (!frameWatch) return 0;
+    const auto lock = frameWatch->guard();
+    for (size_t i = 0; i < latest.menus.size(); ++i) {
+        Fade& fade = latest.menus[i];
+        if (fade.id) continue;
+        if (!++nextFade) ++nextFade;
+        fade = {nextFade, ExGetTickCount() / 1000U, 0.};
+        fadeTimers[i].start(DemoAnimation::fadePeriodMs, DemoAnimation::fadePeriodMs);
+        return fade.id;
+    }
+    return 0;
+}
+
+void WndMain::stopFade(uint64 id) {
+    if (!frameWatch) return;
+    const auto lock = frameWatch->guard();
+    for (size_t i = 0; i < latest.menus.size(); ++i) {
+        if (latest.menus[i].id != id) continue;
+        fadeTimers[i].stop();
+        latest.menus[i] = {};
+        break;
+    }
+}
+
+void WndMain::setPanelMotion(bool moving) {
+    if (!frameWatch) return;
+    // The displayed position and direction are authoritative after a pause or layout.
+    const DemoAnimation::PanelFrame panel{panes[1].area.x, panes[1].area.y, panelReverse};
+    const auto lock = frameWatch->guard();
+    latest.movePanel = false;
+    if (moving) {
+        const uint64 now = ExGetTickCount() / 1000U;
+        if (!panelMoving) {
+            panelStartMs = now;
+            panelTimer.start(DemoAnimation::panelDelayMs, DemoAnimation::motionPeriodMs);
+        }
+        latest.panel = panel;
+        panelSteps = DemoAnimation::motionSteps(now - panelStartMs, DemoAnimation::panelDelayMs);
+    } else {
+        panelTimer.stop();
+    }
+    panelMoving = moving;
+}
+
+void WndMain::presentFrame(uint32 session) {
+    if (!frameWatch) return;
+    const ExWeakLife alive = lifetime();
+    if (alive.expired()) return;
+    Frame frame;
+    char status[192]{};
+    {
+        const auto lock = frameWatch->guard();
+        if (session != frameSession || !framePending || presenting) return;
+        presenting = true;
+        framePending = frameChanged = false;
+        frame = latest;
+        if (*frameWatch->coreStatus())
+            exstrncpy(status, frameWatch->coreStatus(), sizeof(status) - 1);
+        latest.updateBack = latest.movePanel = false;
+    }
+    struct Finish {
+        WndMain& window;
+        const ExWeakLife& alive;
+        ~Finish() { if (!alive.expired()) window.finishFrame(); }
+    } finish{*this, alive};
+    if (this != ExApp::mainWnd || getFlags(Ex_Destroyed) ||
+        ExIsHalt(gWatchGui.getHalt())) return;
+    bool redraw = false;
+    if (*status && std::strcmp(wgtTitle.title, status)) {
+        wgtTitle.setTitle(status);
+        wgtTitle.damage();
+        redraw = true;
+    }
+    if (!toy.getFlags(Ex_Destroyed) && !(toyFrame == frame.toy)) {
+        toyFrame = frame.toy;
+        toy.damage();
+        redraw = true;
+    }
+    for (const auto& fade : frame.menus) {
+        if (fade.id && wgtMenu.setPopupOpacity(fade.id, fade.opacity)) redraw = true;
+    }
+    if (frame.movePanel && panelMoving && !panes[1].getFlags(Ex_Destroyed)) {
+        panelReverse = frame.panel.reverse;
+        panes[1].setPos(ExPoint(frame.panel.x, frame.panel.y));
+        redraw = true;
+    }
+    if (frame.updateBack && !wndBackBuf.getFlags(Ex_Destroyed) && !wgtBackBtn.getFlags(Ex_Destroyed)) {
+        backBufCnt = frame.back.offset;
+        ExRect ar = wgtBackBtn.area;
+        ar.x = frame.back.x;
+        wgtBackBtn.setArea(ar);
+        wndBackBuf.damage();
+        wndBackBuf.flush();
+        if (alive.expired()) return;
+        redraw = true;
+    }
+#ifdef WIN32
+    // The native move/size loop may not return to ExMainLoop for seconds.
+    if (redraw && canvas) flush();
+#else
+    (void)redraw; // ExMainLoop flushes after draining posts.
+#endif
+}
+
+#ifdef WIN32
+uint32 WndMain::onFrame(WndMain*, ExCbInfo* cbinfo) {
+    if (cbinfo->exmsg->message != WM_APP_FRAME) return Ex_Continue;
+    cbinfo->exmsg->lResult = 0;
+#if defined(__cpp_exceptions) || defined(_CPPUNWIND)
+    try {
+#endif
+        presentFrame(static_cast<uint32>(cbinfo->exmsg->wParam));
+#if defined(__cpp_exceptions) || defined(_CPPUNWIND)
+    } catch (...) {
+        // Do not unwind across the native window procedure.
+        gWatchGui.failDispatch();
+    }
+#endif
+    return Ex_Break;
+}
+#endif
+
+void WndMain::onDrawToy(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
     static const float fs = 16.; // font_size
     static const char* strtbl[2] = {
         "ExeCUnix Project for the Embedded Unix",
@@ -271,15 +515,32 @@ void WndMain::onDrawToy(ExCanvas* canvas, ExWgtRes* wgtres, ExRegion* damage) {
     };
 
     const ExBox& bx = wgtres->calcBox();
+    const char* const str = strtbl[toyFrame.text];
 
+#ifdef EX_RENDER_EXGL
+    // Both strings are ASCII. Match Cairo's 16x layout matrix without
+    // building a scaled font or a temporary glyph array on every tick.
+    double width = fs * .5;
+    for (const char* p = str; p[1]; ++p)
+        width += exglAdvance16(res.f.gothic_B.crf, *p) * toyFrame.scale;
+    const auto center = bx.center();
+    const double delta = toyFrame.delta * (bx.height()/2 * .9f);
+    double x = center.x - width * .5;
+    ExCairo cr(canvas, damage);
+    cr.set_font(res.f.gothic_B.crf, fs);
+    cr_set_source_rgba(cr, 1, 1, 1, toyFrame.alpha);
+    for (int i = 0; str[i]; ++i) {
+        const char glyph[] = {str[i], 0};
+        exglText(cr, glyph, x, center.y + fs * .5 + (i % 2 ? delta : -delta));
+        x += exglAdvance16(res.f.gothic_B.crf, str[i]) * toyFrame.scale;
+    }
+#else
     cr_status_t status;
     cr_matrix_t font_matrix, ctm;
     cr_matrix_init_scale(&ctm, fs, fs);
     cr_matrix_init_scale(&font_matrix, fs, fs);
     cr_font_options_t* options = cr_font_options_create();
     cr_glyph_t* glyphs = NULL;
-    uint& textId = toy.userdata.u32[0];
-    const char* str = strtbl[textId % 2];
     int num_glyphs = 0;
     int len = (int)strlen(str);
     float delta = bx.height()/2 * .9f;
@@ -289,47 +550,21 @@ void WndMain::onDrawToy(ExCanvas* canvas, ExWgtRes* wgtres, ExRegion* damage) {
                     &glyphs, &num_glyphs);
     if (status == CR_STATUS_SUCCESS) {
         for (int i = 0; i < num_glyphs; i++) {
-            glyphs[i].y += toy_delta * (i % 2 ? delta : -delta);
-            glyphs[i].x *= toy_scale;
+            glyphs[i].y += toyFrame.delta * (i % 2 ? delta : -delta);
+            glyphs[i].x *= toyFrame.scale;
         }
         ExPoint p = bx.center();
         double w = glyphs[num_glyphs - 1].x + fs / 2.f;
         ExCairo cr(canvas, damage);
         cr_translate(cr, p.x - w / 2.f, p.y + fs / 2.f);
         cr.set_font(res.f.gothic_B.crf, fs);
-        cr_set_source_rgba(cr, 1, 1, 1, toy_alpha);
+        cr_set_source_rgba(cr, 1, 1, 1, toyFrame.alpha);
         cr_show_glyphs(cr, glyphs, num_glyphs);
         cr_glyph_free(glyphs);
     }
     cr_scaled_font_destroy(scaled_font);
     cr_font_options_destroy(options);
-}
-
-uint32 WndMain::onTimerToy(WndMain* wnd, ExCbInfo* cbinfo) {
-    uint& cnt = timerToy.u32[0];
-    uint& textId = toy.userdata.u32[0];
-    cnt++; // 0 ~ 100
-    if (cnt > 100) {
-        cnt = 0;
-        textId++;
-    }
-    int n = cnt;
-    if (n == 0) {
-        toy_alpha = .2f;
-        toy_delta = 1.f;
-        toy_scale = 1.f;
-    } else if (n <= 40) {
-        toy_alpha = .2f + .8f * n / 40.f;
-        toy_delta = (float)(cos(n * 2 / M_PI) * (40 - n) / 40.);
-    } else if (n <= 60) {
-        return Ex_Continue;
-    } else {
-        n -= 60;
-        toy_alpha = 1.f - n / 40.f;
-        toy_scale = 1.f + n / 20.f;
-    }
-    toy.damage();
-    return Ex_Continue;
+#endif
 }
 
 void WndMain::onDrawBackBuf(ExCanvas* canvas, const ExWgtRes* w, const ExRegion* damage) {
@@ -367,6 +602,7 @@ uint32 WndMain::onLayout(WndMain* widget, ExCbInfo* cbinfo) {
         ExRect a2(ar.x, ar.y, ar.w * 18 / 100, ar.h * 84 / 100); a2.x += (ar.w * 82 / 100);
         panes[0].layout(a0); // do recurs here
         panes[1].layout(a1); // do recurs here
+        if (panelMoving) setPanelMotion(true);
         panes[2].layout(a2); // do recurs here
         toy.setPos(ExPoint(ar.center().x - toy.area.w / 2,
                            ar.center().y - toy.area.h / 2));
@@ -379,6 +615,9 @@ uint32 WndMain::onLayout(WndMain* widget, ExCbInfo* cbinfo) {
         //panes[0].setFlags(Ex_Opaque);
 #endif
     } else if (widget == &panes[0]) {
+#ifdef EX_RENDER_EXGL
+        if (!panes[0].canvas || !panes[0].canvas->resize(ar.w, ar.h)) return Ex_Break;
+#else
         if (panes[0].canvas == nullptr) {
             panes[0].canvas = new ExCanvas;
         }
@@ -386,6 +625,7 @@ uint32 WndMain::onLayout(WndMain* widget, ExCbInfo* cbinfo) {
             panes[0].canvas->gc.height < ar.h) {
             panes[0].canvas->resize(ar.w, ar.h);
         }
+#endif
         float margin_w = ar.w * 2 / 100.f; // 2 %
         float margin_h = ar.h * 8 / 100.f; // 8 %
         ar.inset((int)margin_w, (int)margin_h);
@@ -528,54 +768,23 @@ uint32 WndMain::onActBtns(ExWidget* widget, ExCbInfo* cbinfo) {
     }
     if (widget == &btns1[0]) {
         if (cbinfo->type == Ex_CbActivate) {
-            timer.u32[0] = !timer.u32[0];
-            if (timer.u32[0])
-                timer.start(100U, 25U);
-            else
-                timer.stop();
+            setPanelMotion(!panelMoving);
             return Ex_Continue;
         }
     }
     if (widget == &btns1[1]) {
         if (cbinfo->type == Ex_CbActivate) {
-            WgtSetup* setup = new WgtSetup;
-            setup->setFlags(Ex_FreeMemory);
-            setup->init(this, 300, 200);
-            #if 1 // tbd: for test modal block with pending mouse msg
-            (void)exWatchDisp->leave();
-            exmsleep(500U);
-            (void)exWatchDisp->enter();
-            #endif
-            #ifdef CONF_X11
-            (void)onXeventSample(exWatchDisp, nullptr);
-            #endif
-            exMsgList.filter(WM_MOUSEFIRST, WM_MOUSELAST);
-            void* r = ExModalBlock(&setup->ctrl);
-            dprint("ExModalBlock r:%p\n", r);
+            wgtSetup.showModal(*this, 300, 200);
             return Ex_Continue;
         }
     }
     if (widget == &btns1[2]) {
         if (cbinfo->type == Ex_CbActivate) {
             #ifdef WIN32
-            static ExTimer setCursor;
-            if (setCursor.u32[0] == 0) {
-                setCursor.u32[0] = 1;
-                setCursor.init(exWatchDisp, [](void* data, ExTimer* timer, ExCbInfo* cbinfo)->uint32 {
-                    POINT pt;
-                    setCursor.u32[1]++;
-                    int n = setCursor.u32[1] & 1 ? -5 : 5;
-                    GetCursorPos(&pt);
-                    SetCursorPos(pt.x + n, pt.y + n);
-                    return 0U; }, (void*)0);
-            }
-            if (setCursor.u32[0] == 1) {
-                setCursor.u32[0] = 2;
-                setCursor.start(1000U, 1000U);
-            } else if (setCursor.u32[0] == 2) {
-                setCursor.u32[0] = 1;
+            if (setCursor.isActive())
                 setCursor.stop();
-            }
+            else
+                setCursor.start(1000U, 1000U);
             #endif // WIN32
             return Ex_Continue;
         }
@@ -584,7 +793,7 @@ uint32 WndMain::onActBtns(ExWidget* widget, ExCbInfo* cbinfo) {
         if (cbinfo->type == Ex_CbActivate) {
             WndTest* wndTest = new WndTest;
             wndTest->setFlags(Ex_FreeMemory);
-            wndTest->start();
+            if (wndTest->start() != 0) wndTest->destroy();
             return Ex_Continue;
         }
     }
@@ -608,73 +817,20 @@ uint32 WndMain::onActBtns(ExWidget* widget, ExCbInfo* cbinfo) {
     return Ex_Continue;
 }
 
-uint32 WndMain::onTimer(ExTimer* timer, ExCbInfo* cbinfo)
-{
-    int dx = state ? -2 : 2;
-    int dy = state ? -1 : 1;
-    panes[1].area.x += dx;
-    panes[1].area.y += dy;
-    dprint0("%s: %d,%d\n", _func_, panes[1].area.x, panes[1].area.y);
-    if ((state == 0 && panes[1].area.y > 480) ||
-        (state != 0 && panes[1].area.y < 0)) {
-        state = !state;
-    }
-    panes[1].setPos(panes[1].area.u.pt);
-    return Ex_Continue;
-}
-
-#ifdef WIN32
-static HANDLE hWakeupNoti;
-static HANDLE hStorageNoti;
-#endif // WIN32
-
-int WndMain::initIomux() {
-    #ifdef WIN32
-    static ExTimer launchInputTimer;
-    launchInputTimer.init(NULL, [](void* d, ExTimer* t, ExCbInfo*)->uint32 {
-        dprint("launchInputTimer: %lu\n", exWatchDisp->getTick());
-
-        hWakeupNoti = CreateEvent(NULL, FALSE, FALSE, "AppDemo"); // tbd
-        exWatchLast->ioAdd([](void* d, const epoll_event* ev)->uint32 {
-            dprint("hWakeupNoti signaled...\n");
-            return 0U; }, (void*)NULL, hWakeupNoti);
-
-        hStorageNoti = FindFirstChangeNotification("\\", TRUE, FILE_NOTIFY_CHANGE_DIR_NAME);
-        exWatchLast->ioAdd([](void* d, const epoll_event* ev)->uint32 {
-            dprint("hStorageNoti root fs changed...\n");
-            FindNextChangeNotification(hStorageNoti);
-            return 0U; }, (void*)NULL, hStorageNoti);
-
-        static ExTimer signalInputTimer;
-        signalInputTimer.init(NULL, [](void* d, ExTimer* t, ExCbInfo*)->uint32 {
-            (t->u32[0])++;
-            // emulate initial state.
-            if (!((t->u32[0]) % 5)) {
-                SetEvent(hWakeupNoti);
-            }
-            return Ex_Continue; }, (void*)0);
-        signalInputTimer.start(1U, 1000U);
-        return Ex_Continue; }, (void*)0);
-    launchInputTimer.start(1000U);
-    #endif // WIN32
-    return 0;
-}
-
 bool WndMain::initBtn(ExWidget* parent, ExWidget* btn, const char* name) {
     btn->init(parent, name, NULL);
     //btn->setFlags(Ex_Opaque); // test
     btn->setFlags(Ex_FocusRender);
     btn->setFlags(Ex_Selectable | Ex_AutoHighlight);
     btn->drawFunc = ExDrawFunc(this, &WndMain::onDrawBtns);
-    btn->addListener(this, &WndMain::onActBtns, Ex_CbActivate);
-    return true;
+    return bool(btn->tryAddListenerCopy(gWatchGui.cbpool,
+                                          ExCallback(this, &WndMain::onActBtns), Ex_CbActivate));
 }
 
 uint32 WndMain::onDestroyed(WndMain* w, ExCbInfo* cbinfo) {
     dprint("%s()\n", _func_);
     exassert(w == this);
-    timerToy.stop();
-    timer.stop();
+    stopFrames();
     // finiRes();
     // saveEnv();
     return Ex_Continue;
@@ -704,10 +860,10 @@ uint32 WndMain::onFilter(WndMain* w, ExCbInfo* cbinfo) {
     static int i = 0;
     ++i;
     if (i == 20) {
-        removeHandler(ExCallback(this, &WndMain::onHandler));
+        mainHandler.unbind();
     } else if (i == 40) {
         PostMessage(w->getHwnd(), WM_APP_TEST, 0, 0);
-        addHandler(this, &WndMain::onHandler);
+        mainHandler = tryAddHandlerCopy(gWatchGui.cbpool, ExCallback(this, &WndMain::onHandler));
         i = 0;
     }
     #endif
@@ -940,21 +1096,6 @@ uint32 WndMain::onBackViewMove(WndMain* widget, ExCbInfo* cbinfo) {
     return Ex_Continue;
 }
 
-uint32 WndMain::onBackBufUpdater(ExTimer* timer, ExCbInfo* cbinfo) {
-    backBufCnt++;
-    if (backBufCnt > 500)
-        backBufCnt = 0;
-    ExRect ar = wgtBackBtn.area;
-    if (ar.u.pt.x++ > 180)
-        ar.u.pt.x = 0;
-    wgtBackBtn.setArea(ar);
-    // render backbuf
-    wndBackBuf.damage();
-    // flush to window
-    wndBackBuf.flush();
-    return Ex_Continue;
-}
-
 class FlushTest { // apitest
     int test;
 public:
@@ -964,12 +1105,10 @@ public:
 #define FLUSH_TEST() //do { flush(); Sleep(1000); } while (0)
 #define DISP_AT_ONCE 1
 
-int WndMain::start() {
+int WndMain::start(WatchApp& app) {
     ExRect rc;
 
     dprint("%s() %s\n", _fsig_, _fileline_);
-    // initEnv();
-    // initRes();
     #ifdef CONF_X11
     env.wnd.w = std::clamp(env.wnd.w, 640, env.fb0_w);
     env.wnd.h = std::clamp(env.wnd.h, 360, env.fb0_h);
@@ -979,7 +1118,7 @@ int WndMain::start() {
     // init canvas
     canvas = new ExCanvas;
     //canvas->init(ExApp::smSize.w, ExApp::smSize.h);
-    canvas->init(env.sm_w, env.sm_h);
+    if (!canvas->init(env.sm_w, env.sm_h)) return -1;
 
     ExApp::mainWnd = this;
 
@@ -1007,22 +1146,22 @@ int WndMain::start() {
     setFlags(Ex_Selectable);
 
     wgtBkgd.init(this, "res.i.bg1", &rc.set(300, 300, res.i.bg1.width, res.i.bg1.height));
-    wgtBkgd.addListener(this, &WndMain::onActBkgd, Ex_CbActivate);
+    if (!wgtBkgd.tryAddListenerCopy(gWatchGui.cbpool, ExCallback(this, &WndMain::onActBkgd), Ex_CbActivate)) return -1;
     wgtBkgd.drawFunc = ExDrawFunc(this, &WndMain::onDrawBkgd);
     wgtBkgd.setFlags(Ex_Selectable);
     //wgtBkgd.setFlags(Ex_Opaque);
     FLUSH_TEST();
     // ==> render() #2
 
-    addListener(this, &WndMain::onDestroyed, Ex_CbDestroyed);
-    addListener(&onUnrealized, this, Ex_CbUnrealized);
-    addListener(&onRealized, this, Ex_CbRealized);
-    addListener(this, &WndMain::onLayout, Ex_CbLayout);
-    addListener(this, &WndMain::onFocused, Ex_CbGotFocus);
-    addListener(this, &WndMain::onActMain, Ex_CbActivate);
-    addListener([](void* data, ExWidget* widget, ExCbInfo* cbinfo)->uint32 {
+    if (!tryAddListenerCopy(gWatchGui.cbpool, ExCallback(this, &WndMain::onDestroyed), Ex_CbDestroyed)) return -1;
+    if (!tryAddListenerCopy(gWatchGui.cbpool, ExCallback(&onUnrealized, static_cast<void*>(this)), Ex_CbUnrealized)) return -1;
+    if (!tryAddListenerCopy(gWatchGui.cbpool, ExCallback(&onRealized, this), Ex_CbRealized)) return -1;
+    if (!tryAddListenerCopy(gWatchGui.cbpool, ExCallback(this, &WndMain::onLayout), Ex_CbLayout)) return -1;
+    if (!tryAddListenerCopy(gWatchGui.cbpool, ExCallback(this, &WndMain::onFocused), Ex_CbGotFocus)) return -1;
+    if (!tryAddListenerCopy(gWatchGui.cbpool, ExCallback(this, &WndMain::onActMain), Ex_CbActivate)) return -1;
+    if (!tryAddListenerCopy(gWatchGui.cbpool, ExCallback(+[](void* data, ExWidget* widget, ExCbInfo* cbinfo)->uint32 {
         dprint("%s Activate %d,%d\n", widget->getName(), cbinfo->type, cbinfo->subtype);
-        return Ex_Continue; }, this, Ex_CbActivate);
+        return Ex_Continue; }, static_cast<void*>(this)), Ex_CbActivate)) return -1;
 
     panes[0].init(this, "pan0", &rc.set(20, 400, 760, 60));
     panes[1].init(this, "pan1", &rc.set(20, 20, 120, 360));
@@ -1030,81 +1169,78 @@ int WndMain::start() {
     panes[0].drawFunc = ExDrawFunc(this, &WndMain::onDrawPane);
     panes[1].drawFunc = ExDrawFunc(this, &WndMain::onDrawPane);
     panes[2].drawFunc = ExDrawFunc(this, &WndMain::onDrawPane);
-    panes[0].addListener(this, &WndMain::onLayout, Ex_CbLayout);
-    panes[1].addListener(this, &WndMain::onLayout, Ex_CbLayout);
-    panes[2].addListener(this, &WndMain::onLayout, Ex_CbLayout);
-    panes[0].addListener(this, &WndMain::onFocused, Ex_CbGotFocus);
-    panes[1].addListener(this, &WndMain::onFocused, Ex_CbGotFocus);
-    panes[2].addListener(this, &WndMain::onFocused, Ex_CbGotFocus);
-    panes[0].addListener(this, &WndMain::onFocused, Ex_CbLostFocus);
-    panes[1].addListener(this, &WndMain::onFocused, Ex_CbLostFocus);
-    panes[2].addListener(this, &WndMain::onFocused, Ex_CbLostFocus);
+    const ExCallback layoutPane(this, &WndMain::onLayout);
+    const ExCallback focusPane(this, &WndMain::onFocused);
+    for (auto& pane : panes) {
+        if (!pane.tryAddListenerCopy(gWatchGui.cbpool, layoutPane, Ex_CbLayout) ||
+            !pane.tryAddListenerCopy(gWatchGui.cbpool, focusPane, Ex_CbGotFocus) ||
+            !pane.tryAddListenerCopy(gWatchGui.cbpool, focusPane, Ex_CbLostFocus)) return -1;
+    }
     panes[0].setFlags(Ex_FocusRender);
     panes[1].setFlags(Ex_FocusRender);
     panes[2].setFlags(Ex_FocusRender);
 
-    // panes[0].canvas = new ExCanvas;
-    // panes[0].canvas->init(&panes[0]);
+#ifdef EX_RENDER_EXGL
+    // Reserve the largest layout (12% bottom pane) and the initial 760x60.
+    panes[0].canvas = new ExCanvas;
+    if (!panes[0].canvas->init(std::max(760, env.sm_w),
+                               std::max(60, env.sm_h*12/100))) return -1;
+#endif
 
-    panes[0].addListener(this, &WndMain::onActMain, Ex_CbActivate);
+    if (!panes[0].tryAddListenerCopy(gWatchGui.cbpool, ExCallback(this, &WndMain::onActMain), Ex_CbActivate)) return -1;
     panes[0].setFlags(Ex_HasOwnGC | Ex_Selectable);
     panes[2].setFlags(Ex_Visible, Ex_BitFalse);
     FLUSH_TEST();
 
-    initBtn(&panes[0], &btns0[0], "btns0-0");
-    initBtn(&panes[0], &btns0[1], "btns0-1");
-    initBtn(&panes[0], &btns0[2], "btns0-2");
-    initBtn(&panes[0], &btns0[3], "btns0-3");
-    initBtn(&panes[0], &btns0[4], "btns0-4");
+    if (!initBtn(&panes[0], &btns0[0], "btns0-0")) return -1;
+    if (!initBtn(&panes[0], &btns0[1], "btns0-1")) return -1;
+    if (!initBtn(&panes[0], &btns0[2], "btns0-2")) return -1;
+    if (!initBtn(&panes[0], &btns0[3], "btns0-3")) return -1;
+    if (!initBtn(&panes[0], &btns0[4], "btns0-4")) return -1;
 
-    initBtn(&panes[1], &btns1[0], "btns1-0");
-    initBtn(&panes[1], &btns1[1], "btns1-1");
-    initBtn(&panes[1], &btns1[2], "btns1-2");
-    initBtn(&panes[1], &btns1[3], "btns1-3");
-    initBtn(&panes[1], &btns1[4], "btns1-4");
-    initBtn(&panes[1], &btns1[5], "btns1-5");
+    if (!initBtn(&panes[1], &btns1[0], "btns1-0")) return -1;
+    if (!initBtn(&panes[1], &btns1[1], "btns1-1")) return -1;
+    if (!initBtn(&panes[1], &btns1[2], "btns1-2")) return -1;
+    if (!initBtn(&panes[1], &btns1[3], "btns1-3")) return -1;
+    if (!initBtn(&panes[1], &btns1[4], "btns1-4")) return -1;
+    if (!initBtn(&panes[1], &btns1[5], "btns1-5")) return -1;
 
-    initBtn(&panes[2], &btns2[0], "btns2-0");
-    initBtn(&panes[2], &btns2[1], "btns2-1");
-    initBtn(&panes[2], &btns2[2], "btns2-2");
-    initBtn(&panes[2], &btns2[3], "btns2-3");
-    initBtn(&panes[2], &btns2[4], "btns2-4");
-    initBtn(&panes[2], &btns2[5], "btns2-5");
+    if (!initBtn(&panes[2], &btns2[0], "btns2-0")) return -1;
+    if (!initBtn(&panes[2], &btns2[1], "btns2-1")) return -1;
+    if (!initBtn(&panes[2], &btns2[2], "btns2-2")) return -1;
+    if (!initBtn(&panes[2], &btns2[3], "btns2-3")) return -1;
+    if (!initBtn(&panes[2], &btns2[4], "btns2-4")) return -1;
+    if (!initBtn(&panes[2], &btns2[5], "btns2-5")) return -1;
 
     FLUSH_TEST();
 
-    timer.init(NULL, this, &WndMain::onTimer);
-
-    #if 1
-    static ExTimer timerTest;
-    ExWatch* watch = &gWatchMap; // nullptr;
-    timerTest.init(watch, [](void* d, ExWidget* w, ExCbInfo*)->uint32 {
-        dprint("timerTest: %s\n", ((WndMain*)w)->getName());
-        return Ex_Continue; }, (void*)0, this); // test
-    timerTest.init(watch, [](void* d, ExTimer* t, ExCbInfo*)->uint32 {
-        dprint("timerTest: %d %" PRIu64 " %" PRIu64 "\n", (t->u32[0])++, (uint64)*t, t->tick());
-        return Ex_Continue; }, (void*)0);
-    timerTest.start(1U, 1000U);
-    #endif
-
-    toy_alpha = .2f;
-    toy_delta = 1.f;
-    toy_scale = 1.f;
-    toy.userdata.u32[0] = 0;
-    toy.drawFunc = ExDrawFunc(this, &WndMain::onDrawToy);
+    toyFrame = {};
+    if (!toy.drawFunc.reset() || !toy.drawFunc.bind(
+            [this](ExCanvas* canvas, const ExWgtRes* wgt, const ExRegion* damage) {
+                onDrawToy(canvas, wgt, damage);
+            })) return -1;
     toy.init(this, "toy", &rc.set(360, 300, 600, 80));
 
-    timerToy.u32[0] = 0;
-    timerToy.init(NULL, this, &WndMain::onTimerToy, this);
-    timerToy.start(1U, 50U); // 20Hz
+    if (!toy.tryAddListenerCopy(gWatchGui.cbpool, ExCallback(this, &WndMain::onToyDestroyed),
+                                Ex_CbDestroyed)) return -1;
+#ifdef WIN32
+    setCursor.init(exWatchDisp, [](void*, ExTimer* timer, ExCbInfo*) -> uint32 {
+        POINT pt;
+        const int delta = ++timer->u32[0] & 1U ? -5 : 5;
+        if (GetCursorPos(&pt)) SetCursorPos(pt.x + delta, pt.y + delta);
+        return Ex_Continue;
+    }, static_cast<void*>(nullptr));
+    if (!tryAddFilterCopy(gWatchGui.cbpool, ExCallback(this, &WndMain::onFrame), 0U)) return -1;
+#endif
 
-    addFilter(this, &WndMain::onFilter);
-    addHandler(this, &WndMain::onHandler);
-    addHandler(this, &WndMain::onRbtnDown);
+    if (!tryAddFilterCopy(gWatchGui.cbpool, ExCallback(this, &WndMain::onFilter))) return -1;
+    mainHandler = tryAddHandlerCopy(gWatchGui.cbpool, ExCallback(this, &WndMain::onHandler));
+    if (!mainHandler) return -1;
+    if (!tryAddHandlerCopy(gWatchGui.cbpool, ExCallback(this, &WndMain::onRbtnDown))) return -1;
 
     wndBackBuf.init("wndBackBuf", 360, 240);
     wndBackBuf.canvas = new ExCanvas;
-    wndBackBuf.canvas->init(&wndBackBuf);
+    if (!wndBackBuf.canvas->init(&wndBackBuf)) return -1;
     wndBackBuf.flushFunc = ExFlushFunc(this, &WndMain::onFlushBackBuf);
     wgtBackBtn.init(&wndBackBuf, "wgtBackBtn", &rc.set(20, 20, 120, 40));
     wndBackBuf.drawFunc = ExDrawFunc(this, &WndMain::onDrawBackBuf);
@@ -1112,20 +1248,14 @@ int WndMain::start() {
     wndBackBuf.flush();
 
     wgtBackViewer.init(this, "wgtBackViewer", &rc.set(80, 40, 360, 240));
-    wgtBackViewer.addListener(this, &WndMain::onBackViewMove, Ex_CbActivate);
+    if (!wgtBackViewer.tryAddListenerCopy(gWatchGui.cbpool, ExCallback(this, &WndMain::onBackViewMove), Ex_CbActivate)) return -1;
     wgtBackViewer.drawFunc = ExDrawFunc(this, &WndMain::onDrawBackBuf);
     wgtBackViewer.setFlags(Ex_Selectable);
 
-    backBufUpdater.init(NULL, this, &WndMain::onBackBufUpdater);
-    backBufUpdater.start(1U, 25U); // 40Hz
-
-    initIomux();
-
-    wgtMenu.init(this);
-    wgtTitle.init(this);
+    if (!wgtSetup.init(*this) || !wgtMenu.init(this) || !wgtTitle.init(this)) return -1;
 
 #if DISP_AT_ONCE
-    addFilter([](void* data, ExWindow* window, ExCbInfo* cbinfo)->uint32 {
+    if (!tryAddFilterCopy(gWatchGui.cbpool, ExCallback(+[](void* data, ExWindow* window, ExCbInfo* cbinfo)->uint32 {
         dprint("[%s] WM_0x%04x\n", window->getName(), cbinfo->exmsg->message);
         if (cbinfo->exmsg->message == WM_CREATE) {
             cbinfo->exmsg->lResult = 0;
@@ -1158,10 +1288,10 @@ int WndMain::start() {
             return Ex_Break;
         }
 #endif
-        return Ex_Continue; }, this);
+        return Ex_Continue; }, static_cast<void*>(this)))) return -1;
     #ifdef WIN32
     //showWindow(0, WS_POPUP | WS_VISIBLE);
-    showWindow(0, WS_POPUP | WS_VISIBLE, env.wnd.x, env.wnd.y);
+    if (!showWindow(0, WS_POPUP | WS_VISIBLE, env.wnd.x, env.wnd.y)) return -1;
     //showWindow(0, WS_OVERLAPPEDWINDOW | WS_VISIBLE, env.wnd.x, env.wnd.y);
     #if 1
     // 윈도우를 Layered Window로 변경.
@@ -1170,8 +1300,8 @@ int WndMain::start() {
     // 전체 윈도우를 반투명하게 (예: 128 → 50% 투명)
     SetLayeredWindowAttributes(hwnd, 0, 234, LWA_ALPHA);
     #endif
-    //SetWindowTextA(hwnd, "AppDemo-extk-1.1");
-    SetWindowText(hwnd, res.s.title);
+    if (!setTitle(res.s.title))
+        return -1;
     if (env.wnd.show == SW_SHOWMAXIMIZED) {
         ShowWindow(hwnd, SW_SHOWMAXIMIZED);
     }
@@ -1190,11 +1320,11 @@ int WndMain::start() {
     //this->setVisible(true);
     //(void)this->damage();
     #endif // WIN32
-    return 0;
 #else
     layout(area);
-    return damage();
+    if (damage() != 0) return -1;
 #endif
+    return startFrames(app) ? 0 : -1;
 }
 
 WndMain* gWndMain = NULL;

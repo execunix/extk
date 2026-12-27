@@ -10,10 +10,15 @@
 #include "exmemory.h"
 #include "extimer.h"
 #include "exwatch.h"
-#include <deque>
+#ifdef WIN32
+#include "exoverlap.h"
+#endif
+#include <array>
 #include <memory>
 #include <string>
 #include <type_traits>
+
+class ExSockAddr;
 
 // Events delivered to the receiver linked to an ExIoHandle.
 struct ExIoEvent {
@@ -95,6 +100,17 @@ public:
         return handler.link(life, receiver, method);
     }
 
+    // Owner-managed alternative. Copy only the member-function binding.
+    // Keep the receiver alive through the last invocation and unlink before
+    // releasing it. No ExLife token, ExLink node or allocation is involved.
+    template <typename A, typename W, typename C>
+    bool linkDirect(A* receiver, uint32 (A::*method)(W*, C*)) {
+        static_assert(std::is_base_of<ExIoHandle, W>::value, "Expected an I/O handle");
+        static_assert(std::is_same_v<std::remove_const_t<C>, ExIoEvent>, "Wrong event type");
+        return receiver && method && handler.linkUnbound(ExCallback(receiver, method), nullptr);
+    }
+    void unlinkReceiver() noexcept { handler.unlink(); }
+
     // Run the wait procedure after ms milliseconds in which no data moved,
     // and again every ms while it stays idle. Data read from or written to
     // the OS, a completed connect and an incoming connection restart the
@@ -147,10 +163,13 @@ protected:
     ExIoFd getEvent() const noexcept { return muxEvent; }
     // Winsock error of the last FD_CONNECT, FD_ACCEPT or FD_CLOSE, as errno.
     int32 getEventError() const noexcept { return eventError; }
+    // Winsock need not signal FD_WRITE again when a flush voluntarily yields.
+    void resumeOutput() noexcept;
 #endif // WIN32
 
 private:
-    uint32 dispatchIo(const epoll_event* event);
+    uint32 dispatchIo(ExWatch*, const epoll_event* event);
+    ExCallback inputHandler{this, &ExIoHandle::dispatchIo};
     uint32 dispatchWait(ExTimer* timer, ExCbInfo* info);
     void restartWait();
     void armWait(uint64 now);
@@ -170,11 +189,12 @@ private:
 #ifdef WIN32
     ExIoFd muxEvent;
     int32 eventError;
+    bool resumeWrite = false;
 #endif // WIN32
 };
 
 // Nonblocking stream over a device node, FIFO, pipe or socket. Input is kept
-// in a fixed 64 KiB ring buffer and reported with Readable; take it with
+// in a fixed ring buffer (64 KiB by default) and reported with Readable; take it with
 // read(), readAll() or skip(). write() queues what the OS does not accept at
 // once, up to the output limit; beyond it write() fails with ENOBUFS until
 // Drained. A full input buffer stops reading from the OS. Writing to a pipe or
@@ -222,6 +242,46 @@ public:
         ReadWrite = ReadOnly | WriteOnly,
     };
     static constexpr size_t InputCapacity = 64U * 1024U;
+    static constexpr size_t DefaultOutputCapacity = 64U * 1024U;
+    static constexpr size_t DefaultPacketOutputCapacity = 8U * 1024U;
+    static constexpr size_t DefaultRecordCapacity = 64U;
+    static constexpr size_t FlushBytes = 64U * 1024U;
+    static constexpr size_t FlushRecords = 64U;
+
+#ifdef WIN32
+    // Supply one per file, pipe or serial handle. Sockets do not need it.
+    struct Async {
+        ExIoOverlapWin32 port;
+        ExIoOverlap engine;
+        Async() noexcept : port(), engine(port) {}
+    };
+#endif
+    // Borrowed writable arrays. Only the first four fields are needed for
+    // byte streams. Lengths and destinations are measured in elements.
+    struct Buffers {
+        uint8* input = nullptr;
+        size_t inputBytes = 0U;
+        uint8* output = nullptr;
+        size_t outputBytes = 0U;
+        size_t* lengths = nullptr;
+        size_t recordCount = 0U;
+        uint8* scratch = nullptr;
+        size_t scratchBytes = 0U;
+        ExSockAddr* destinations = nullptr;
+        size_t destinationCount = 0U;
+#ifdef WIN32
+        Async* async = nullptr;
+#endif
+    };
+    template <size_t In, size_t Out>
+    struct Storage {
+        static_assert(In <= InputCapacity && (In || Out), "Invalid stream capacity");
+        std::array<uint8, In> input;
+        std::array<uint8, Out> output;
+        Buffers buffers() & noexcept {
+            return {In ? input.data() : nullptr, In, Out ? output.data() : nullptr, Out};
+        }
+    };
 
     ExStream() noexcept;
     ~ExStream() noexcept override;
@@ -256,12 +316,44 @@ public:
         return framer.link(life, receiver, method);
     }
 
+    // Owner-managed alternative. Copy only the member-function binding.
+    // Keep the receiver alive through the last invocation and unlink before
+    // releasing it. No ExLife token, ExLink node or allocation is involved.
+    template <typename A, typename W, typename C>
+    bool linkFramerDirect(A* receiver, uint32 (A::*method)(W*, C*)) {
+        static_assert(std::is_base_of<ExIoHandle, W>::value, "Expected an I/O handle");
+        static_assert(std::is_same_v<std::remove_const_t<C>, ExIoPacket>, "Wrong event type");
+        return receiver && method && framer.linkUnbound(ExCallback(receiver, method), nullptr);
+    }
+    void unlinkFramer() noexcept { framer.unlink(); }
+
     State getState() const noexcept { return state; }
     // True for a datagram stream, which frames each datagram on its own.
     bool isPacket() const noexcept { return packets; }
     // Bytes read() can return now: the rest of the packet during its event.
     size_t available() const noexcept;
-    size_t pending() const noexcept { return output.size() - outputPos; }
+    // Prepare both byte rings and, for datagrams, length and peer slots
+    // plus min(outputBytes, InputCapacity) bytes for one split datagram.
+    // Queued datagrams cannot exceed InputCapacity. sendTo() skips this queue.
+    // Only while idle, with no unread input. A zero size disables that direction.
+    // Without this call the first open of each direction prepares it instead.
+    bool prepareBuffers(size_t inputBytes, size_t outputBytes,
+                        size_t recordCount = DefaultRecordCapacity) noexcept;
+    // No allocation or ownership transfer. The exclusive storage must stay
+    // valid across close/reopen, until replaced or the stream is destroyed.
+    // Failed validation leaves all previous buffers and counters intact.
+    bool prepareBuffers(const Buffers& buffers) noexcept;
+    bool usesExternalBuffers() const noexcept { return prepared && !ownedBytes; }
+    size_t inputCapacity() const noexcept { return input.capacity; }
+    size_t outputCapacity() const noexcept { return output.capacity; }
+    size_t recordCapacity() const noexcept { return recordLimit; }
+    size_t pending() const noexcept { return output.used; }
+    // Every queued datagram occupies a record, even if pending() is zero.
+    size_t pendingRecords() const noexcept { return recordCount; }
+    // High water marks and rejected writes since preparation, across reopen.
+    size_t peakPending() const noexcept { return peakBytes; }
+    size_t peakRecords() const noexcept { return peakCount; }
+    uint64 outputOverflows() const noexcept { return overflows; }
     size_t read(void* buffer, size_t size);
     std::string readAll();
     // Discard up to size readable bytes. Returns the count discarded.
@@ -270,7 +362,9 @@ public:
     size_t peek(void* buffer, size_t size, size_t offset = 0U) const;
     bool write(const void* data, size_t size);
     bool write(const std::string& data) { return write(data.data(), data.size()); }
-    // inputLimit is clamped to 1 .. InputCapacity.
+    // Logical limits cannot grow an already prepared ring. Before first
+    // open, input is clamped to 1 .. InputCapacity. Use prepareBuffers()
+    // before opening to explicitly select the physical storage sizes.
     void setBufferLimits(size_t inputLimit, size_t outputLimit);
 
 protected:
@@ -282,6 +376,12 @@ protected:
     virtual int64 writeSome(const void* data, size_t size);
     // Called when an Opening stream becomes writable. Return 0 or an errno value.
     virtual int32 completeOpen();
+    // Packet transports may associate e.g. a destination with each slot.
+    virtual bool prepareRecords(size_t) noexcept { return true; }
+    // Called only after all other validation has succeeded.
+    virtual bool borrowRecords(ExSockAddr* addresses, size_t) noexcept { return !addresses; }
+    virtual void rememberRecord(size_t) noexcept {}
+    size_t frontRecord() const noexcept { return recordHead; }
     bool begin(ExWatch* watch, ExIoFd handle, uint32 mode, bool pending, Model model);
     // True while a framed packet is delivered with Readable.
     bool isPacketEvent() const noexcept { return delivering; }
@@ -301,14 +401,33 @@ protected:
     uint32 onOverlapped(uint32 events);
 
 private:
-    using InputFifo = tmemfifo<uint8, InputCapacity>;
+    // A runtime-sized ring. Storage is replaced only during preparation.
+    struct ByteRing {
+        uint8* data = nullptr;
+        size_t capacity = 0U;
+        size_t used = 0U;
+        size_t head = 0U;
+        void clear() noexcept { used = head = 0U; }
+        size_t index(size_t offset) const noexcept {
+            const size_t left = capacity - head;
+            return offset < left ? head + offset : offset - left;
+        }
+        uint8* tailSpan(size_t& room) noexcept;
+        void append(const void* src, size_t size) noexcept;
+        size_t peek(size_t offset, void* dst, size_t size) const noexcept;
+        size_t discard(size_t size) noexcept;
+        const uint8* packet(size_t size, uint8* scratch) const noexcept;
+    };
 
-    size_t buffered() const noexcept { return input ? input->size() : 0U; }
+    size_t buffered() const noexcept { return input.used; }
     bool hasOutput() const noexcept;
     bool refuseInFramer();
     bool drop(int32 reason, size_t size);
     bool writeRecord(const char* bytes, size_t size);
-    void compactOutput();
+    bool allocateBuffers(size_t inputBytes, size_t outputBytes, size_t records) noexcept;
+    void installBuffers(const Buffers& buffers) noexcept;
+    bool canPrepare() noexcept;
+    void queueBytes(const void* data, size_t size);
     uint32 wantedEvents() const noexcept;
     void updateEvents();
     bool deliverInput(bool recordEnd);
@@ -316,18 +435,35 @@ private:
     bool fillInput(bool drain);
     bool finishClose();
 #ifdef WIN32
-    struct Async;                       // ExIoOverlap engine and its Win32 port
     Async* async() noexcept;
     void cancelAsync() noexcept;
-    std::unique_ptr<Async> pendingIo;
+    std::unique_ptr<Async> ownedIo;
+    Async* pendingIo = nullptr;
 #endif // WIN32
 
-    std::unique_ptr<InputFifo> input;
-    std::string output;
-    std::deque<size_t> outputRecords;   // packet streams only
+#ifdef __linux__
+    // A socket may stay below the readiness threshold after a partial flush
+    // even though a nonblocking write can still make progress.
+    ExTimer outputRetry;
+    uint32 onRetry(ExTimer*, ExCbInfo*);
+#endif
+    ByteRing input;
+    ByteRing output;
+    // Byte rings and packet scratch share one allocation in managed mode.
+    std::unique_ptr<uint8[]> ownedBytes;
+    std::unique_ptr<size_t[]> ownedLengths;
+    size_t* outputRecords = nullptr;
+    uint8* packetScratch = nullptr;
+    size_t recordLimit = 0U;
+    size_t recordHead = 0U;
+    size_t recordCount = 0U;
+    size_t peakBytes = 0U;
+    size_t peakCount = 0U;
+    uint64 overflows = 0U;
+    bool prepared = false;
+    bool implicitPacketLimit = false;
     ExGate framer;
     size_t packetLeft;                  // readable rest of the packet being delivered
-    size_t outputPos;
     size_t inputLimit;
     size_t outputLimit;
     uint32 mode;
@@ -336,6 +472,7 @@ private:
     bool framing;                       // the framer is running
     bool closeLater;                    // the framer called close()
     bool zeroReadEof;
+    bool peerEof = false;              // finish queued writes after read EOF
     const bool packets;
 };
 
@@ -390,9 +527,12 @@ private:
     std::string fifoPath;
     bool created;                       // remove the file on close (Linux)
 #ifdef WIN32
-    struct Connect;
+    struct Connect {
+        OVERLAPPED ov{};
+        int32 error = 0;
+        bool pending = false;
+    } connecting;
     void cancelConnect() noexcept;
-    std::unique_ptr<Connect> connecting;
 #endif // WIN32
 };
 

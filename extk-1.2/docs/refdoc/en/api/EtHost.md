@@ -6,7 +6,7 @@ Open a desktop window and deliver keys and composition events to an editor. Sele
 
 [libextk/ethost.h](../../../../libextk/ethost.h) · [libextk/ethost.cpp](../../../../libextk/ethost.cpp)
 
-[`open`](#open) · [`renderPng`](#renderpng) · [`dispatchKey`](#dispatchkey) · [`dispatchTextInput`](#dispatchtextinput) · [`Input gates`](#input-gates) · [`run`](#run)
+[`open`](#open) · [`renderPng`](#renderpng) · [`dispatchKey`](#dispatchkey) · [`dispatchTextInput`](#dispatchtextinput) · [`Input gates`](#input-gates) · [`runGui`](#rungui) · [`run`](#run)
 
 ## open
 
@@ -37,7 +37,7 @@ uint32 getBackdrop() const noexcept;
 
 **Description**
 
-The argument-taking constructor initializes `ExApp`. Use the default constructor if the caller has already initialized it. `Resizable` permits resizing on X11 and Windows. The fb0 build requires `Headless`. Display windows forward title changes to [ExWindow::setTitle()](ExWindow.md#settitle).
+`EtHost(argc, argv)` initializes `ExApp` and the Main Watch. Use the default constructor in an initialized application or in the [`runGui()`](#rungui) callback. `Resizable` permits resizing on X11 and Windows. The fb0 build requires `Headless`. Display windows forward title changes to [ExWindow::setTitle()](ExWindow.md#settitle).
 
 **Returns**
 
@@ -45,7 +45,7 @@ The argument-taking constructor initializes `ExApp`. Use the default constructor
 
 **Classification**
 
-Call on the GUI thread.
+Call `EtHost(argc, argv)` once on the main thread. Open the window on the GUI thread. Run headless operations on the thread that created the host.
 
 **See also**
 
@@ -75,7 +75,7 @@ ExGateOf<EtHost, EtHostSize> onResize;
 
 Open with `Headless`, arrange the widgets, and call `renderPng()`. A size change calls the receiver linked to [`onResize`](#input-gates) with the new size. The image uses the current viewport size.
 
-Calling `resizeHeadless()` with the current size succeeds without calling that receiver. `renderPng()` renders pending changes and writes the current viewport. It rejects empty paths, invalid UTF-8, and embedded NULs. Create the parent directory first. See the [game snapshot example](../app/apptetris.md#examples).
+Calling `resizeHeadless()` with the current size succeeds without calling that receiver. `renderPng()` renders pending changes and writes the current viewport. It rejects empty paths, invalid UTF-8, and embedded NULs. Create the parent directory before saving the image. See the [game snapshot example](../app/apptetris.md#examples).
 
 **Returns**
 
@@ -83,7 +83,7 @@ Both functions return `true` on success and `false` if no headless window is ope
 
 **Classification**
 
-Call on the GUI thread.
+Call on the thread that created the headless host. A separate GUI thread is unnecessary.
 
 **See also**
 
@@ -192,7 +192,7 @@ ExWeakLife lifetime() const;
 
 **Description**
 
-Each gate is an [ExGateOf](ExGate.md#exgateof) with one receiver. Link a member function, or a lambda bound to the lifetime of what it uses. The link ends when that lifetime ends, so the host never calls a destroyed view. A receiver takes the host and the argument, and answers through the out fields.
+Each gate is an [ExGateOf](ExGate.md#exgateof) with one receiver. Link a member function, or a lambda bound to the lifetime of what it uses. The link ends when that lifetime ends, so the host never calls a destroyed view. A receiver takes the host and the argument, and answers in the out fields.
 
 ```cpp
 host.onKey.link(view.lifetime(), [&view](EtHost*, EtHostKey* e) {
@@ -200,7 +200,7 @@ host.onKey.link(view.lifetime(), [&view](EtHost*, EtHostKey* e) {
 });
 ```
 
-- `onKey` gets each key first. Set `consumed` to end the routing. See [dispatchKey](#dispatchkey).
+- `onKey` gets each key first. Set `consumed` to end the routing. See [dispatchKey](#dispatchkey) for the dispatch order.
 - `onButton` gets the mouse buttons other than the left one: 2 middle, 3 right, 4 and 5 wheel up and down.
 - `onPointerDown` runs before a left press is dispatched.
 - `onCloseRequest` runs when the window manager asks to close the window. Set `allow` to `false` to keep it open.
@@ -220,6 +220,42 @@ Call on the GUI thread.
 **See also**
 
 [`ExGate`](ExGate.md) · [`dispatchKey`](#dispatchkey) · [`renderPng`](#renderpng)
+
+## runGui
+
+**Synopsis**
+
+```cpp
+#include <ethost.h>
+
+static int runGui(std::function<int()> entry);
+```
+
+**Arguments**
+
+`entry` creates the host, opens the window, runs the event loop on the GUI thread, and returns the exit code.
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+Initialize the application on the main thread with `EtHost app(argc, argv)`, then call `EtHost::runGui(entry)`. The Main Watch handles common I/O while [`ExApp::runGui()`](ExApp.md#rungui) calls `entry` on a separate GUI thread with the GUI watch locked.
+
+Inside `entry`, create the host with `EtHost host;` and call `open()` and [`run()`](#run). The GUI thread handles window input, drawing, and timers. Release the window and widgets before `entry` returns. Then `runGui()` releases shared resources on the GUI thread. After the GUI thread exits, the main thread ends the process with `app.finish(rc)`.
+
+**Returns**
+
+Returns the result of `entry` after the GUI thread exits. Returns `EXIT_FAILURE` if `entry` is empty, the calling conditions are unmet, or the GUI watch fails to start. If `entry` throws an exception, `runGui()` rethrows it on the main thread after the GUI thread exits.
+
+**Classification**
+
+Call once on the main thread after initializing the Main Watch and before opening the window. Leave the Main Watch unlocked.
+
+**See also**
+
+[`open`](#open) · [`run`](#run) · [`ExWatch`](ExWatch.md) · [Examples](#examples)
 
 ## run
 
@@ -245,21 +281,37 @@ int finish(int rc);
 
 **Description**
 
-Run a display window with `run()` and request loop exit with `quit()`. Call `finish()` after headless work or initialization failure. `close()` releases the input method and window. Callers using `mainLoop()` directly handle cleanup.
+After opening the window, start the event loop with `run()` and request loop exit with `quit()`. When the loop ends, `run()` calls `close()` to release the input method and window. Callers using `mainLoop()` directly handle cleanup. Inside the [`runGui()`](#rungui) callback, `mainLoop()` uses the GUI watch with its lock already held. Call `finish()` after headless work or initialization failure.
 
 **Returns**
 
-`mainLoop()` returns the loop result. With the default constructor, `run()` and `finish()` return the exit code. With `EtHost(argc, argv)`, both end the process through `ExApp::fini()`.
+`mainLoop()` returns the loop result. With the default constructor, `run()` and `finish()` return the exit code. With `EtHost(argc, argv)`, both end the process with `ExApp::fini()`.
 
 **Classification**
 
-Call on the GUI thread.
+Run the event loop and release the window on the GUI thread. For a host created with `EtHost(argc, argv)`, call `finish()` on the main thread.
 
 **See also**
 
 [`open`](#open) · [`ExMainLoop`](Global.md#exmainloop) · [Examples](#examples)
 
 ## Examples
+
+On X11 or Windows, closing the window ends the GUI thread and returns the exit code to the main thread.
+
+```cpp
+#include <ethost.h>
+
+int main(int argc, char* argv[]) {
+    EtHost app(argc, argv);
+    const int rc = EtHost::runGui([] {
+        EtHost host;
+        if (!host.open("Demo", 800, 480, EtHost::Resizable)) return 1;
+        return host.run();
+    });
+    return app.finish(rc);
+}
+```
 
 ![The original selection survives preedit. Committing 한 replaces it. Cancellation restores the selection.](img/EtTextInput.svg)
 

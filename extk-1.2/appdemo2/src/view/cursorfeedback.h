@@ -10,22 +10,25 @@
 
 namespace demo2 {
 
+class WndMain;
+
 /** @brief 포인터 위치에 입력을 가로채지 않는 표시를 띄우고 흐리게 지운다. */
 class CursorFeedback {
 private:
+    WndMain& mainWindow;
     ExWidget marker;
-    ExTimer timer;
+    ExCallback pointerFilter{this, &CursorFeedback::onPointer};
     ExPoint pointer{0};
-    uint64 hold_until = 0;
     float64 opacity = 0.;
 
     void onDraw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* damage);
     uint32 onPointer(ExWindow* window, ExCbInfo* info);
-    uint32 onTimer(ExTimer* source, ExCbInfo* info);
 
 public:
-    void init(ExWindow& window);
-    void fini(ExWindow& window);
+    explicit CursorFeedback(WndMain& window) noexcept : mainWindow(window) {}
+    [[nodiscard]] bool init();
+    void fini();
+    void applyOpacity(float64 value);
 };
 
 } // namespace demo2

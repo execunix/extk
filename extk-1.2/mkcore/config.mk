@@ -61,6 +61,19 @@ CC = $(CCPREFIX)gcc $(SDKFLAGS) --sysroot=$(SDKTARGETSYSROOT)
 ARCH = aarch64
 endif
 
+#############################################################################
+# Native Windows build with MSYS2 GNU Make and MinGW-w64 (POSIX threads).
+# /mingw64 is relative to the MSYS2 installation that provides make.
+ifeq ($(CONF_SDK), MSYS64)
+CCPREFIX := /mingw64/bin/
+CXX = $(CCPREFIX)g++
+CC = $(CCPREFIX)gcc
+CPP = $(CCPREFIX)cpp
+PKG_CONFIG = $(CCPREFIX)pkg-config
+ARCH := x86_64
+export PATH := /mingw64/bin:/usr/bin:$(PATH)
+endif
+
 ifneq ($(CCPREFIX),)
 AR := $(CCPREFIX)ar
 endif
@@ -74,7 +87,11 @@ endif
 # $(info CC = $(CC))
 
 ARCH ?= $(shell uname -m)
+ifeq ($(CONF_SDK), MSYS64)
+CONF := _win32
+else
 CONF := $(if $(filter y,$(CONF_X11)),_x11,_fb0)
+endif
 ifeq ($(if $(filter aarch64 arm64,$(ARCH)),y,), y)
 MACH := _a64
 else ifeq ($(if $(filter armv7l arm,$(ARCH)),y,), y)

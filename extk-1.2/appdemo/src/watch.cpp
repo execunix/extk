@@ -3,7 +3,8 @@
  * SPDX-License-Identifier:     GPL-2.0+
  */
 
-#include <iostream>
+#include <cinttypes>
+#include <cstdlib>
 #include <exdebug.h>
 #ifdef __linux__
 #include <fcntl.h>
@@ -13,6 +14,7 @@
 #include <sys/mman.h>
 #endif // __linux__
 #include "watch.h"
+#include "wdmgr.h"
 #include "exapp.h"
 #include "env.h"
 #include "res.h"
@@ -60,13 +62,36 @@ WatchMap gWatchMap;
 //
 
 WatchNet gWatchNet;
+#else // WIN32
+uint32 WatchDev::cleanup(uint32 hook)
+{
+    return 0U;
+}
 
-// WatchApp
+uint32 WatchDev::process(uint32 hook)
+{
+    return ExWatch::process(hook);
+}
+
+uint32 WatchDev::startup(uint32 hook)
+{
+    return 0U;
+}
+
+WatchDev gWatchDev;
+WatchMap gWatchMap;
+#endif // __linux__
+
+// WatchGui
 //
 
+#ifdef __linux__
 #ifdef CONF_X11
+uint32 WatchGui::onX11(ExWatch* watch, const epoll_event* ev) {
+    return onXeventSample(watch, ev);
+}
 #else // CONF_X11
-uint32 WatchApp::on_ev2dev(const epoll_event* const ev)
+uint32 WatchGui::on_ev2dev(ExWatch*, const epoll_event* const ev)
 {
     static ExMsg em0(None);
     ExMsg em(None);
@@ -143,9 +168,53 @@ done:
 }
 #endif // CONF_X11
 
-bool WatchApp::cleanup()
+void WatchGui::onCommand(char* bytes, size_t size, bool fromFifo)
 {
-    dprint("%s\n", "WatchApp::cleanup");
+    if (fromFifo) {
+        if (size) dispatchCommand("cmd", bytes);
+        return;
+    }
+    // A pipe may yield a partial line, several lines, or EOF without '\n'.
+    for (size_t i = 0; i < size && !ExIsHalt(getHalt()); ++i) {
+        if (bytes[i] == '\n') {
+            if (used < sizeof(line)) {
+                line[used] = '\0';
+                dispatchCommand("app", line);
+            }
+            used = 0;
+        } else if (used < sizeof(line)) {
+            line[used++] = bytes[i];
+        }
+    }
+    if (!size && used && used < sizeof(line)) {
+        line[used] = '\0';
+        dispatchCommand("app", line);
+        used = 0;
+    }
+}
+
+void WatchGui::dispatchCommand(const char* prompt, char* cmdline)
+{
+    char* str = strtrim(cmdline, " \t\r\n");
+    static char cmd_bk[512] = "help";
+    if (*str == '\0') { // is empty ?
+        (void)exstrcpy(&cmdline[0], &cmd_bk[0]); // use previous command
+        str = &cmdline[0];
+    } else {
+        (void)exstrcpy(&cmd_bk[0], &str[0]); // backup command
+    }
+    dprint("%s: %s\n", prompt, str);
+    if (*str != '\0') { // is not empty ?
+        char* argv[32];
+        int32 argc = strsplit(argv, 32, str, ' ');
+        exassert(argc > 0);
+        cmdline_callback_list.invoke(&argc, &argv[0]);
+    }
+}
+
+void WatchGui::cleanup()
+{
+    dprint("%s\n", "WatchGui::cleanup");
     if (ev2dev_fd >= 0) {
         (void)ioDel(ev2dev_fd);
         (void)close(ev2dev_fd);
@@ -172,27 +241,14 @@ bool WatchApp::cleanup()
         fb0dev_fd = -1;
     }
 #endif // CONF_X11
-
-    (void)ioDel(STDIN_FILENO);
-
-    fini_fifo();
-
-    tid = 0U;
-    exassert(joinable == false);
-    return ExWatch::fini();
 }
 
-bool WatchApp::startup()
+bool WatchGui::startup()
 {
-    if (!ExWatch::init(16UL, 0UL)) return false; // run on the GUI thread
-
-    (void)ioAdd(this, &WatchApp::on_cmdline, STDIN_FILENO, EPOLLIN);
-    open_fifo();
-
 #ifdef CONF_X11
     // Use the same reader for epoll notifications and input buffered by XFlush.
     if (!ExApp::initX11(this) ||
-        !ioAdd(&onXeventSample, this, ConnectionNumber(ExApp::x11.display))) {
+        !ioAdd(x11Handler, ConnectionNumber(ExApp::x11.display))) {
         dprint1("Cannot start the X11 event reader.\n");
         return false;
     }
@@ -271,7 +327,7 @@ bool WatchApp::startup()
     env.abs_x_max = x.maximum;
     env.abs_y_min = y.minimum;
     env.abs_y_max = y.maximum;
-    if (!ioAdd(this, &WatchApp::on_ev2dev, ev2dev_fd)) return false;
+    if (!ioAdd(inputHandler, ev2dev_fd)) return false;
     env.tch_rotate = 1;
     env.board_type = 1; // pdu default
     if ((env.abs_x_max > 799) && (env.abs_y_max > 479)) { // is ft5x06 ?
@@ -288,97 +344,154 @@ bool WatchApp::startup()
     return true;
 }
 #else // WIN32
-uint32 WatchDev::cleanup(uint32 hook)
+void WatchGui::cleanup()
 {
-    return 0U;
 }
 
-uint32 WatchDev::process(uint32 hook)
+bool WatchGui::startup()
 {
-    return ExWatch::process(hook);
-}
-
-uint32 WatchDev::startup(uint32 hook)
-{
-    return 0U;
-}
-
-WatchDev gWatchDev;
-WatchMap gWatchMap;
-
-bool WatchApp::cleanup()
-{
-    hThread = nullptr;
-    exassert(joinable == false);
-    return ExWatch::fini();
-}
-
-bool WatchApp::startup()
-{
-    int32 r = 0;
-
-    if (!ExWatch::init(16UL, 0UL)) return false; // run on the GUI thread
-
-    return (r == 0);
+    return true;
 }
 #endif // __linux__
 
-#ifdef __linux__
-uint32 WatchApp::on_cmdline(const epoll_event* const ev)
+WatchGui gWatchGui;
+
+// WatchApp
+//
+
+bool WatchApp::startup()
 {
-    const char* prompt = "app";
-    char cmdline[512];
-    char* str;
-
-    //dprint("%s\n", _func_);
-    if (ev->data.fd == app_fifo) { // fifo
-        ssize_t n;
-        n = read(app_fifo, &cmdline[0], 511UL);
-        if (n <= 0) {
-            goto done;
-        }
-        cmdline[n] = '\0';
-        prompt = "cmd";
-    } else { // stdin
-        if (!std::cin.getline(&cmdline[0], 512)) {
-            return Ex_Remove;
-        }
-    }
-
-    // parse cmdline
-    str = strtrim(&cmdline[0], " \t\r\n"); // trim white char...
-#if 1
-    static char cmd_bk[512] = "help";
-    if (*str == '\0') { // is empty ?
-        (void)exstrcpy(&cmdline[0], &cmd_bk[0]); // use previous command
-        str = &cmdline[0];
-    } else {
-        (void)exstrcpy(&cmd_bk[0], &str[0]); // backup command
-    }
+    timerTest.init(this, [](void*, ExTimer* timer, ExCbInfo*) -> uint32 {
+        dprint("timerTest: %u %" PRIu64 " %" PRIu64 "\n",
+               timer->u32[0]++, static_cast<uint64>(*timer), timer->tick());
+        return Ex_Continue;
+    }, static_cast<void*>(nullptr));
+    timerTest.start(1U, 1000U);
+    if (!timerTest.isActive()) return false;
+#ifdef WIN32
+    char value[128]{};
+    const DWORD length = GetEnvironmentVariableA("APPDEMO_CORE", value, sizeof(value));
+    if (length >= sizeof(value)) return false;
+    const char* const endpoint = length ? value : nullptr;
+#else
+    const char* const endpoint = std::getenv("APPDEMO_CORE");
 #endif
-    dprint("%s: %s\n", prompt, str);
-    if (*str != '\0') { // is not empty ?
-        char* argv[32];
-        int32 argc = strsplit(argv, 32, str, ' ');
-        exassert(argc > 0);
-        cmdline_callback_list.invoke(&argc, &argv[0]);
+    if (endpoint && *endpoint) {
+        coreClient = std::make_unique<CoreClient>();
+        if (!coreClient->init(*this, endpoint)) {
+            dprint1("APPDEMO_CORE requires a numeric address and port.\n");
+            return false;
+        }
     }
-done:
-    ev_serial++;
-    return 0U;
+#ifdef __linux__
+    (void)gWatchdog.init(); // Optional on hosts without a hardware watchdog.
+    open_fifo();
+    startCommands(STDIN_FILENO, fifo.fd);
+#endif
+#ifdef WIN32
+    initIomux();
+#endif
+    return true;
+}
+
+void WatchApp::cleanup()
+{
+    coreClient.reset();
+    timerTest.fini();
+#ifdef __linux__
+    // runGui() has joined the GUI thread. Neither sender can post again.
+    deliveries.timer.fini();
+    acknowledgments.timer.fini();
+    (void)ioDel(terminal.fd);
+    fini_fifo();
+    (void)gWatchdog.fini();
+#endif
+#ifdef WIN32
+    finiIomux();
+#endif
+}
+
+#ifdef __linux__
+void WatchApp::CommandQueue::init(ExWatch& sender, ExWatch& receiver, ExCallback& handler)
+{
+    destination = &receiver;
+    callback = &handler;
+    pending[0] = pending[1] = nullptr;
+    timer.init(&sender, this, &CommandQueue::retry);
+}
+
+void WatchApp::CommandQueue::send(CommandInput& input)
+{
+    if (ExIsHalt(destination->getHalt())) return;
+    if (pending[0]) {
+        // Do not let a later read pass a rejected post from the other input.
+        exassert2(!pending[1] && pending[0] != &input, "duplicate command buffer");
+        pending[1] = &input;
+    } else if (!destination->post(*callback, &input)) {
+        pending[0] = &input;
+        timer.start(1U, 1U);
+    }
+}
+
+uint32 WatchApp::CommandQueue::retry(ExTimer*, ExCbInfo*)
+{
+    while (pending[0] && !ExIsHalt(destination->getHalt())) {
+        if (!destination->post(*callback, pending[0])) return Ex_Continue;
+        pending[0] = pending[1];
+        pending[1] = nullptr;
+    }
+    return Ex_Break;
+}
+
+void WatchApp::startCommands(int terminalFd, int fifoFd)
+{
+    deliveries.init(*this, gWatchGui, delivery);
+    acknowledgments.init(gWatchGui, *this, rearm);
+    terminal.fd = terminalFd;
+    fifo.fd = fifoFd;
+    (void)ioAdd(commandHandler, terminal.fd, EPOLLIN);
+    if (fifo.fd >= 0 && !ioAdd(commandHandler, fifo.fd, EPOLLIN)) fini_fifo();
+}
+
+uint32 WatchApp::on_cmdline(ExWatch*, const epoll_event* ev)
+{
+    CommandInput& input = ev->data.fd == fifo.fd ? fifo : terminal;
+    const ssize_t n = read(input.fd, input.bytes, sizeof(input.bytes) - 1U);
+    if (n < 0) {
+        if (errno == EINTR || errno == EAGAIN) return Ex_Continue;
+        return Ex_Remove;
+    }
+    input.size = static_cast<size_t>(n);
+    input.bytes[n] = '\0';
+    // The GUI borrows this buffer until it posts resume. Leave any further
+    // input in the kernel instead of overwriting a pending command.
+    deliveries.send(input);
+    return Ex_Remove;
+}
+
+uint32 WatchApp::deliver(ExWatch* gui, CommandInput* input)
+{
+    gWatchGui.onCommand(input->bytes, input->size, input == &fifo);
+    if (input->size && !ExIsHalt(gui->getHalt())) acknowledgments.send(*input);
+    return Ex_Continue;
+}
+
+uint32 WatchApp::resume(ExWatch*, const CommandInput* input)
+{
+    return ioAdd(commandHandler, input->fd, EPOLLIN) ? Ex_Continue : Ex_Halt;
 }
 
 void WatchApp::fini_fifo()
 {
-    if (app_fifo < 0) return;
-    (void)ioDel(app_fifo);
+    if (fifo.fd < 0) return;
+    (void)ioDel(fifo.fd);
     struct stat opened{}, current{};
-    if (fstat(app_fifo, &opened) == 0 && lstat(APP_FIFO, &current) == 0 &&
+    if (fstat(fifo.fd, &opened) == 0 && lstat(APP_FIFO, &current) == 0 &&
         opened.st_dev == current.st_dev && opened.st_ino == current.st_ino) {
         (void)unlink(APP_FIFO);
     }
-    (void)close(app_fifo);
-    app_fifo = -1;
+    (void)close(fifo.fd);
+    fifo.fd = -1;
 }
 
 void WatchApp::open_fifo()
@@ -388,17 +501,81 @@ void WatchApp::open_fifo()
         dprint("mkfifo(%s) error. %s\n", APP_FIFO, exstrerr());
         return;
     }
-    app_fifo = open(APP_FIFO, O_RDWR | O_NONBLOCK | O_NOFOLLOW);
-    if (app_fifo < 0) {
+    fifo.fd = open(APP_FIFO, O_RDWR | O_NONBLOCK | O_NOFOLLOW);
+    if (fifo.fd < 0) {
         dprint("open(%s) error. %s\n", APP_FIFO, exstrerr());
         (void)unlink(APP_FIFO);
         return;
     }
-    if (!ioAdd(this, &WatchApp::on_cmdline, app_fifo, EPOLLIN)) {
-        fini_fifo();
-    }
 }
 #endif // __linux__
+
+#ifdef WIN32
+// Win32 I/O sample: register two waitable handles on the Main Watch
+// from a one-shot timer, then emulate an external signal every five ticks.
+void WatchApp::initIomux()
+{
+    launchInputTimer.init(this, this, &WatchApp::launchInput);
+    launchInputTimer.start(1000U);
+}
+
+uint32 WatchApp::launchInput(ExTimer*, ExCbInfo*)
+{
+    dprint("launchInputTimer: %" PRIu64 "\n", getTick());
+    wakeEvent = CreateEventW(nullptr, FALSE, FALSE, L"AppDemo");
+    if (wakeEvent) {
+        if (ioAdd(wakeHandler, wakeEvent)) {
+            signalInputTimer.init(this, this, &WatchApp::signalInput);
+            signalInputTimer.u32[0] = 0U;
+            signalInputTimer.start(1U, 1000U);
+        } else {
+            (void)CloseHandle(wakeEvent);
+            wakeEvent = nullptr;
+        }
+    }
+
+    storageEvent = FindFirstChangeNotificationW(L"\\", TRUE, FILE_NOTIFY_CHANGE_DIR_NAME);
+    if (storageEvent != INVALID_HANDLE_VALUE && !ioAdd(storageHandler, storageEvent)) {
+        (void)FindCloseChangeNotification(storageEvent);
+        storageEvent = INVALID_HANDLE_VALUE;
+    }
+    return Ex_Continue;
+}
+
+uint32 WatchApp::signalInput(ExTimer* timer, ExCbInfo*)
+{
+    if (++timer->u32[0] % 5U == 0U) (void)SetEvent(wakeEvent);
+    return Ex_Continue;
+}
+
+uint32 WatchApp::onWakeEvent(ExWatch*, const epoll_event*)
+{
+    dprint("hWakeupNoti signaled...\n");
+    return Ex_Continue;
+}
+
+uint32 WatchApp::onStorageEvent(ExWatch*, const epoll_event*)
+{
+    dprint("hStorageNoti root fs changed...\n");
+    return FindNextChangeNotification(storageEvent) ? Ex_Continue : Ex_Remove;
+}
+
+void WatchApp::finiIomux()
+{
+    launchInputTimer.fini();
+    signalInputTimer.fini();
+    if (wakeEvent) {
+        (void)ioDel(wakeEvent);
+        (void)CloseHandle(wakeEvent);
+        wakeEvent = nullptr;
+    }
+    if (storageEvent != INVALID_HANDLE_VALUE) {
+        (void)ioDel(storageEvent);
+        (void)FindCloseChangeNotification(storageEvent);
+        storageEvent = INVALID_HANDLE_VALUE;
+    }
+}
+#endif // WIN32
 
 WatchApp gWatchApp;
 

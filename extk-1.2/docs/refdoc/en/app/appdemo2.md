@@ -2,16 +2,16 @@
 
 [App index](README.md) · [API index](../api/README.md) · [Examples](#examples) · [Implementation walkthrough](#implementation-walkthrough) · [한국어](../../ko/app/appdemo2.md)
 
-Interact with widgets and dialogs, record and replay input, or send a command to save the screen as a PNG image.
+`appdemo2` is a UX example that combines `libex2` with shared widgets from `libextk`. Interact with widgets and dialogs, record and replay input, or send a command to save the screen as a PNG image.
 
 ## Implementation walkthrough
 
 | Chapter | Key functions |
 | --- | --- |
-| [01 · From a command to the first frame](appdemo2-01.md) | `run_cmdline()` · `queueCapture()` |
+| [01 · From a command to the first frame](appdemo2-01.md) | `WatchApp::runApp()` · `WatchGui::runGui()` · `run_cmdline()` · `queueCapture()` |
 | [02 · Pointer input and button repeats](appdemo2-02.md) | `onRepeatBut()` · `addCounter()` |
 | [03 · List views and modal focus](appdemo2-03.md) | `askModal()` · `notifySelect()` |
-| [04 · Robot animation and frame presentation](appdemo2-04.md) | `RobotWorker::request()` · `present()` |
+| [04 · Robot animation and frame presentation](appdemo2-04.md) | `ExTimer` · `RobotWorker::request()` · `present()` |
 | [05 · Editing Korean names and handling save conflicts](appdemo2-05.md) | `inputJamo()` · `editProfile()` |
 | [06 · Recording and verifying input replay](appdemo2-06.md) | `scheduleReplay()` · `onReplay()` |
 
@@ -52,9 +52,9 @@ To write the changes to disk, press **Save** in the user list as well. In the li
 `Esc` to discard changes made since you opened it. If another instance has already updated the profiles
 and a save conflict occurs, reopen the list to see the latest data.
 
-The [user list](../../../../appdemo2/src/view/wgtuserlistpopup.cpp) keeps a working copy in `draft`. [EtListView](../api/EtListView.md#setmodel) reads names through a model. When the list closes, it detaches the model with `setModel(nullptr)` before clearing the draft. Try saving and canceling in the [modal dialog tutorial (Korean)](../../../extk.api/intro/appdemo2-08.md).
+The [user list](../../../../appdemo2/src/view/wgtuserlistpopup.cpp) keeps a working copy in `draft`. [EtListView](../api/EtListView.md#setmodel) reads names from a model. When the list closes, it detaches the model with `setModel(nullptr)` before clearing the draft. Try saving and canceling in the [modal dialog tutorial (Korean)](../../../extk.api/intro/appdemo2-08.md).
 
-Press `F2` to watch the robot, then pause it or change the speed. The [animation page](../../../../appdemo2/src/view/wgtpages.cpp) passes a snapshot of the next pose and colors to a worker that draws the robot into an [EtSurface](../api/EtSurface.md). Every 50 ms, the GUI presents a completed frame. When the frame is unavailable, including at startup or after a resize, the GUI draws the same pose directly.
+Press `F2` to watch the robot, then pause it or change the speed. The [animation page](../../../../appdemo2/src/view/wgtpages.cpp) uses `ExTimer` to calculate the phase on the main thread from elapsed time in 50 ms ticks. A worker draws the robot into an [EtSurface](../api/EtSurface.md) using a copy of the next pose and colors. The GUI thread presents only frames that match the current phase. If no frame is ready, as at startup or after a resize, or if the GUI skips a tick, the stage draws the current pose directly.
 
 In the name editor, select the [built-in Dubeolsik keyboard](../api/EtHangulInput.md). Type `gkrry` for 학교 or `gkRy` for 하꾜. Leave the editor in English mode to use the system Korean input method. [Text input](../api/EtTextInput.md) previews XIM and Windows IME composition and inserts committed characters into the name. Names allow up to 32 Unicode code points. Movement and deletion follow [grapheme boundaries](../api/EtTextLayout.md#etgraphemeboundaries).
 
@@ -69,7 +69,7 @@ In the name editor, select the [built-in Dubeolsik keyboard](../api/EtHangulInpu
 | `F6` | Cycle through English, Dubeolsik, and Cheonjiin input modes in the name editor. |
 | `Esc` | Cancel the open dialog or clear the temporary input filter on the widgets page. On a normal screen, exit without confirmation. |
 
-Send one command per line through standard input or a FIFO on Linux. Windows accepts redirected standard input and a local named pipe. Interactive console input is disabled on Windows.
+Send one command per line to standard input or a FIFO on Linux. Windows accepts redirected standard input and a local named pipe. Interactive console input is disabled on Windows. The main thread reads the commands, and the GUI thread runs one line at a time.
 When a dialog is open, you can interact only with widgets in the frontmost dialog.
 
 | Command | Action |
@@ -83,9 +83,9 @@ When a dialog is open, you can interact only with widgets in the frontmost dialo
 | `widget [activate] PATH`, `widget focus PATH` | Activate a widget or give it focus. Supply a path of 1 to 255 bytes, separating names with `/` as in `menu/menu_6`. |
 | `key NAME`, `click X Y`, `drag X1 Y1 X2 Y2` | Send a keystroke, tap, or drag. Use window coordinates for taps and drags. The recorder includes these events. Save direct commands such as `page` and `widget` in a separate script. |
 | `capture FILE` | Apply pending drawing operations and save the window canvas to a new PNG file. If the path contains spaces, type it unchanged after the command. |
-| `quit` | Request a normal exit. When supplying input from a file or pipe, put this command on the last line to exit automatically. |
+| `quit`, `halt` | Request a normal exit. When supplying input from a file or pipe, put either command on the last line to exit automatically. |
 
-In a debug build, `dp fps 0` makes the [output handler](../../../../appdemo2/src/lcdout.cpp) log the position and size of each `clip` rectangle. One frame can produce several lines. Windows invalidates the rectangles and paints them in `WM_PAINT`. Compare the regions in the Korean tutorials on [partial updates](../../../extk.api/intro/appdemo2-06.md) and [performance checks](../../../extk.api/intro/appdemo2-11.md).
+In a debug build, `dp fps 0` makes the [output handler](../../../../appdemo2/src/lcdout.cpp) log the position and size of each `clip` rectangle. One frame can produce several lines. Windows invalidates the rectangles and paints them in `WM_PAINT`. Compare the regions in the tutorials on [partial updates (Korean)](../../../extk.api/intro/appdemo2-06.md) and [performance checks (Korean)](../../../extk.api/intro/appdemo2-11.md).
 
 ## Environment
 
@@ -100,7 +100,7 @@ In a debug build, `dp fps 0` makes the [output handler](../../../../appdemo2/src
 | --- | --- |
 | `./appdemo2.ini`, `./appdemo2.ini.lock` | The first file stores settings and profiles. The application uses the second file to lock the first during saves. Both reside in the working directory. |
 | `\\.\pipe\appdemo2` | The first instance to open the Windows named pipe receives UTF-8 commands. Clients can disconnect and reconnect. |
-| `/tmp/appdemo2.fifo` | The instance that creates this FIFO reads commands from it and removes it on normal exit. If the path already exists, control the new instance through standard input. |
+| `/tmp/appdemo2.fifo` | The instance that creates this FIFO reads commands from it and removes it on normal exit. If the path already exists, control the new instance with standard input. |
 | [appdemo/res](../../../../appdemo/res/) | Supplies the NanumGothic fonts and About image. The [resource loader](../../../../appdemo2/src/res.cpp) uses the first directory it finds. |
 
 ### Resource search order
@@ -121,7 +121,7 @@ and look for `capture: saved` or verify that the application created a new PNG f
 
 ## Examples
 
-Start each example in `extk-1.2`.
+Start each example in `extk-1.2/`.
 
 ### Build and run on X11
 
@@ -137,9 +137,9 @@ Run `make -C appdemo2 install CONF_X11=y` to install the executable and resource
 Use `make -C appdemo2 release CONF_X11=y` or set `RELEASE_BUILD=y` to build under `out/rel/` with the same filenames.
 For i.MX8, see the [cross-compilation example](README.md#cross-compile-for-imx8).
 
-### Capture the list
+### Capture the list view
 
-Run the demo in a temporary directory with the default theme and language. Link `appdemo/res` there to load the fonts and images. The `key enter` command between captures confirms the selected row.
+Run the demo in a temporary directory with the default theme and language. Link `appdemo/res` there to load the fonts and images. The `key enter` command between the two `capture` commands confirms the selected row.
 
 ```sh
 bin="$PWD/out/dbg/appdemo2_x11_x64_a.bin"
@@ -185,7 +185,7 @@ Set `appdemo2` as the startup project in the [Visual Studio 2022](../../../../bu
 
 To use [HarfBuzz](../api/EtTextLayout.md#shape) with FreeType fonts, pass `/p:ExtkUseHarfBuzz=true` to MSBuild or set the `ExtkUseHarfBuzz` environment variable to `true` before starting Visual Studio. Set [EXTK_TEXT_ROOT](../../../../mkcore/extk-text.props) to the x64 installation directory for HarfBuzz with FreeType support and ICU. If you leave it unset, the build uses the solution’s `extk` directory when it finds `extk/include/harfbuzz/hb-ft.h` there.
 
-The default `ExtkUseHarfBuzz=false` configuration uses `icu.h` and `icu.lib` from the Windows SDK. With the option enabled, the default link inputs are `harfbuzz.lib` with FreeType support, `icuuc.lib`, and `icuin.lib`. Rebuild the library and application with the same setting. See the [text layout example](../api/EtTextLayout.md#examples) for Hangul boundaries and NFC results.
+The default `ExtkUseHarfBuzz=false` configuration uses `icu.h` and `icu.lib` from the Windows SDK. Setting the option to `true` requires `harfbuzz.lib` with FreeType support, `icuuc.lib`, and `icuin.lib`. Rebuild the library and application with the same setting. See the [text layout example](../api/EtTextLayout.md#examples) for Hangul boundaries and NFC results.
 
 #### MSYS2 MINGW64
 
@@ -206,6 +206,6 @@ GUI demo and input automation tool. Select X11 or fb0 in the Linux [Makefile](..
 
 [appdemo](appdemo.md) · [apptetris](apptetris.md) · [extkbldr](extkbldr.md)
 
-[Options and commands](../../../../appdemo2/src/appdemo2.cpp) · [Input recording and playback](../../../../appdemo2/src/inputrecording.cpp) · [Screen capture](../../../../appdemo2/src/lcdout.cpp) · [Developer guide (Korean)](../../../../appdemo2/README.md) · [Tutorials in Korean](../../../extk.api/intro/appdemo2-02.md)
+[Options and commands](../../../../appdemo2/src/appdemo2.cpp) · [Input recording and playback](../../../../appdemo2/src/inputrecording.cpp) · [Screen capture](../../../../appdemo2/src/lcdout.cpp) · [Developer guide (Korean)](../../../../appdemo2/README.md) · [Tutorials (Korean)](../../../extk.api/intro/appdemo2-02.md)
 
 [EtSurface](../api/EtSurface.md) · [ExFocusScope](../api/ExFocusScope.md) · [EtDialog](../api/EtDialog.md) · [EtListView](../api/EtListView.md) · [ExScreenTransform](../api/ExScreenTransform.md)

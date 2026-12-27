@@ -1,22 +1,31 @@
-# libex2 · libextk API Reference
+# libec2 · libex2 · libextk API Reference
 
 [문서 첫 화면](../../README.md) · [클래스와 멤버 색인](#api-색인) · [PNG 예제](#examples) · [독립 예제 실행](#독립-예제-실행) · [App 색인](../app/README.md) · [빌드와 사용법](../../../../libextk/README.md) · [변경 이력](../../libextk.md) · [English](../../en/api/README.md)
 
-이 문서는 [libextk](../../../../libextk/et.h) 공개 인터페이스와 함께 쓰는
-[libex2](../../../../libex2/ex.h) 코어 API를 다룹니다. Linux의 fb0와 X11을 기준으로 하며 윈도우 동작이 Windows에서 달라지는 부분도 설명합니다.
+콘솔 앱과 UX 앱은 콜백, 이벤트 루프, 타이머와 통신 API를 공유합니다. 실행 파일 하나에는 `libec2`와 `libex2` 중 하나만 링크합니다.
+
+| 앱 | 공개 헤더 | 정적 링크 순서 | 제공 기능 |
+| --- | --- | --- | --- |
+| 콘솔 앱 | [`<excore.h>`](../../../../libex2/excore.h) | `libec2` | GUI 없이 공통 API를 사용합니다. |
+| UX 앱 | [`<ex.h>`](../../../../libex2/ex.h) | `libex2` | 공통 API에 더해 윈도우, 위젯, 입력 처리와 렌더링을 사용합니다. |
+| 툴킷을 사용하는 UX 앱 | [`<et.h>`](../../../../libextk/et.h) | `libextk` → `libex2` | 버튼, 리스트뷰, 레이아웃과 대화상자를 추가합니다. |
+
+콘솔 앱은 [ExInitProcess](ExThread.md#exinitprocess)로 메인 스레드를 등록하고 [ExWatch::init](ExWatch.md#init)으로 Main Watch를 준비합니다. [appcore](../app/appcore.md)에서 통신 시험 예제를 확인하면 됩니다.
+
+UX 앱은 Linux의 fb0와 X11을 기준으로 설명하며, Windows에서 윈도우 동작이 달라지는 부분도 함께 다룹니다.
 [QNX 라이브러리 레퍼런스](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/summary.html)와
 [Photon 콜백 문서](https://www.qnx.com/developers/docs/6.4.1/photon/lib_ref/pt/ptaddcallbacks.html)의 항목 구성을 참고했습니다.
 
 ## libex2 시작하기
 
-1. [ExApp::init](ExApp.md#init)으로 메인 스레드를 등록하고 [ExWatch::init](ExWatch.md#init)으로 GUI Watch를 준비한 뒤 [enter](ExWatch.md#enter)로 잠급니다.
+1. [ExApp::init](ExApp.md#init)으로 메인 스레드를 등록하고 [ExWatch::init](ExWatch.md#init)으로 Main Watch를 준비합니다. [ExApp::runGui](ExApp.md#rungui) 또는 [EtHost::runGui](EtHost.md#rungui)의 콜백에서 다음 단계를 실행합니다.
 2. [ExWindow::create](ExWindow.md#create)와 [ExWidget::create](ExWidget.md#create)로 `ExWindow`와 자식 위젯을 만듭니다. 직접 소유하는 객체라면 각각 `init()`을 사용해주세요.
 3. [ExDrawFunc](ExCallback.md#exdrawfunc)를 지정하고 [addListener](ExWidget.md#addlistener)로 입력을 연결합니다. [포인터 입력 순서](ExCallback.md#ex_cbactivate)에서 누름과 클릭의 차이를 확인해주세요.
 4. [showWindow](ExWindow.md#showwindow)로 윈도우를 표시하고 [ExMainLoop](Global.md#exmainloop)에서 메시지를 처리합니다. [초기화와 종료 예제](ExApp.md#examples)에서 정리 순서를 확인해주세요.
 
 ## 클래스 계층도
 
-[코어 계층도](ClassHierarchy.md#libex2)에서 `ExWindow`의 기반 클래스를 확인해주세요. [툴킷 계층도](ClassHierarchy.md#libextk)에서는 `EtButton`과 XML의 `EtXmlButton`이 어디서 갈라지는지 볼 수 있습니다. [C++17 예제](ClassHierarchy.md#examples)로 위젯의 부모와 기반 클래스를 구분하면 됩니다.
+[libex2 계층도](ClassHierarchy.md#libex2)에서 `ExWindow`의 기반 클래스를 확인해주세요. [툴킷 계층도](ClassHierarchy.md#libextk)에서는 `EtButton`과 XML의 `EtXmlButton`이 어디서 갈라지는지 볼 수 있습니다. [C++17 예제](ClassHierarchy.md#examples)로 위젯의 부모와 기반 클래스를 구분하면 됩니다.
 [팔레트와 XML 태그](ClassHierarchy.md#palette-and-xml-tags)에서 `<ListView>`, `<Surface>`, `<Dialog>`가 각각 `EtXmlListView`, `EtXmlSurface`, `EtXmlDialog`에 어떻게 연결되는지 확인해주세요.
 
 ## App
@@ -25,15 +34,18 @@
 
 | 프로그램 | 살펴볼 기능 |
 | --- | --- |
-| [appdemo](../app/appdemo.md) | 위젯 트리와 화면 갱신, 메뉴와 팝업 |
-| [appdemo2](../app/appdemo2.md) | 목록과 대화상자, 키보드 포커스, 명령을 통한 UI 테스트 |
+| [appcore](../app/appcore.md) | `libec2`의 워치, 콜백, 타이머와 통신 시험 |
+| [appdemo](../app/appdemo.md) | 위젯 트리와 화면 갱신, 메뉴와 팝업, [EXGL 렌더러 선택](../app/appdemo.md#exgl) · [합성 성능 비교](../app/appdemo.md#exgl-합성-성능-비교하기) |
+| [appdemo2](../app/appdemo2.md) | 리스트뷰와 대화상자, 키보드 포커스, 명령으로 실행하는 UI 테스트 |
 | [apptetris](../app/apptetris.md) | EtHost 키 입력, 위젯 수명에 연결한 낙하 타이머, 변경 영역 그리기 |
 | [extkbldr](../app/extkbldr.md) | XML 화면 편집, 미리보기, C++ 생성과 프로젝트 실행 |
 
 ## 공개 헤더
 
-- [`<ex.h>`](../../../../libex2/ex.h)는 `ExWindow`와 이벤트 루프, [리스너 연결](ExLink.md)과 [수명 관리](ExLife.md), [포커스 이동](ExFocusScope.md), [화면 좌표 변환](ExScreenTransform.md), non-blocking [스트림](ExStream.md)과 [직렬 포트](ExSerial.md), [소켓](ExSocket.md)을 제공합니다.
-- [`<et.h>`](../../../../libextk/et.h)는 [버튼](EtButton.md)과 [버튼 그룹](EtButtonGroup.md), [공용 위젯](../../../../libextk/etwidget.h), 레이아웃, 대화상자, 리스트뷰와 한 줄 UTF-8 입력란 [EtTextField](EtTextField.md)를 제공합니다. C++에서 XML 문서 없이 사용할 수 있습니다.
+- [`<excore.h>`](../../../../libex2/excore.h)는 이벤트 루프, [리스너 연결](ExLink.md)과 [수명 관리](ExLife.md), 비차단 [스트림](ExStream.md)과 [직렬 포트](ExSerial.md), [소켓](ExSocket.md)을 제공합니다. 콘솔 앱에서는 다른 EXTK 헤더보다 먼저 포함하거나 모든 번역 단위에 `EX_CORE_ONLY`를 정의합니다.
+- [`<ex.h>`](../../../../libex2/ex.h)는 공통 API와 함께 [ExWindow](ExWindow.md), [ExWidget](ExWidget.md), [포커스 이동](ExFocusScope.md), [화면 좌표 변환](ExScreenTransform.md)과 [렌더링](ExRender.md)을 제공합니다.
+- [`<et.h>`](../../../../libextk/et.h)는 [버튼](EtButton.md)과 [버튼 그룹](EtButtonGroup.md), [공용 위젯](../../../../libextk/etwidget.h), 레이아웃, 대화상자, [리스트뷰](EtListView.md)와 한 줄 UTF-8 입력란 [EtTextField](EtTextField.md)를 제공합니다. C++에서 XML 문서 없이 사용할 수 있습니다.
+- [EXGL 구성](../../../../libextk/README.md#버튼과-리스트뷰의-렌더러-선택)의 `<et.h>`는 [버튼](EtButton.md), [버튼 그룹](EtButtonGroup.md), 레이아웃과 [리스트뷰](EtListView.md)를 제공합니다. 입력과 XML을 사용하는 앱은 기본 Cairo 구성을 선택합니다.
 - [`<etbuilder.h>`](../../../../libextk/etbuilder.h)는 `<et.h>`를 포함하고 [XML 화면 로드](../../../../libextk/etdoc.h), 프로젝트 관리, 코드 생성과 [윈도우 호스트](EtHost.md)를 제공합니다. XML 태그별 속성과 이벤트는 [위젯 레퍼런스](../../../../extkbldr/WIDGETS.md)에서 확인해주세요.
 
 ## 작업별 시작점
@@ -44,10 +56,10 @@
 | 버튼 클릭 처리 | [init](EtButton.md#init) → [link](ExWidget.md#link) → [unlink](ExLink.md#unlink). 핸들을 버려도 연결은 남습니다. |
 | 팝업 응답 받기 | [initDialog](EtDialog.md#initdialog)로 직접 초기화하거나 [createBackdrop](EtDialog.md#createbackdrop)으로 배경이 있는 대화상자를 만듭니다. 자식 위젯을 배치한 뒤 [open](EtDialog.md#open)으로 완료 함수를 등록하거나 [exec](EtDialog.md#exec)로 응답을 기다립니다. |
 | 헤드리스 화면 저장 | [EtHost](EtHost.md)의 `open()`에 `Headless`를 전달하고, 필요하면 `resizeHeadless()`로 크기를 변경한 뒤 `renderPng()`로 저장해주세요. [예제](../../../../libextk/README.md#디스플레이-없이-png-저장) |
-| 한 줄 텍스트 입력 | [EtTextField](EtTextField.md)의 `setValue()`로 초기값을 정해주세요. Enter 또는 포커스 이탈 시 변경을 확정하고 Esc로 이전 값을 복원합니다. |
+| 한 줄 텍스트 입력 | [EtTextField](EtTextField.md)의 `setValue()`로 초깃값을 정해주세요. Enter 또는 포커스 이탈 시 변경을 확정하고 Esc로 이전 값을 복원합니다. |
 | 장치·네트워크 통신 | [ExSerial](ExSerial.md#open)을 열거나 [ExSocket](ExSocket.md)으로 [connect](ExSocket.md#connect)한 뒤 [link](ExIoHandle.md#link)로 수신자를 연결하고, [write](ExStream.md#write)로 쓰고 `Readable`에서 읽어주세요. 핸들은 워치보다 먼저 닫습니다. 연결 수락은 [ExServer](ExServer.md), 데이터그램은 [ExDatagram](ExDatagram.md)을 사용합니다. |
-| 한글 검색과 글자 배치 | [NFC 정규화](EtTextLayout.md#etnormalizenfc)로 비교하고 원문의 [바이트 경계](EtTextLayout.md#etgraphemeboundaries)로 돌아가주세요. [Cairo와 HarfBuzz 설정](EtTextLayout.md#shape) · [한글 자모와 NFC 예제](EtTextLayout.md#한글-자모와-nfc-확인하기) |
-| 목록 갱신 | [setModel](EtListView.md#setmodel)로 모델을 연결한 뒤 데이터가 바뀌면 [refresh](EtListView.md#refresh)를 호출합니다. 모델을 해제하기 전에 뷰에서 분리합니다. |
+| 한글 검색과 글자 배치 | [NFC로 정규화한 문자열](EtTextLayout.md#etnormalizenfc)을 비교하고 원문에서 이동할 때는 [글자별 바이트 경계](EtTextLayout.md#etgraphemeboundaries)를 사용합니다. [Cairo와 HarfBuzz 설정](EtTextLayout.md#shape) · [한글 자모와 NFC 예제](EtTextLayout.md#한글-자모와-nfc-확인하기) |
+| 리스트뷰 갱신 | [setModel](EtListView.md#setmodel)로 모델을 연결한 뒤 데이터가 바뀌면 [refresh](EtListView.md#refresh)를 호출합니다. 모델을 해제하기 전에 리스트뷰에서 분리합니다. |
 | 작업 스레드의 이미지 표시 | [producer()](EtSurface.md#producer)로 얻은 핸들을 작업 스레드에 복사해 [publish()](EtSurface.md#producerpublish)를 호출해주세요. GUI 타이머에서는 [present()](EtSurface.md#present)로 최신 프레임을 선택합니다. |
 | 자식 배치 | [layout](ExWidget.md#layout)으로 받은 영역의 크기를 기준으로 [addWidget](EtLayout.md#addwidget) 후 [apply](EtHBoxLayout.md#apply)를 호출합니다. |
 | 지연 작업 | [initBound](ExTimer.md#initbound) → [start](ExTimer.md#start). 작업 스레드에서 GUI에 알릴 때는 [ExPostMessage](Global.md#expostmessage)에 수명 토큰을 넘깁니다. |
@@ -55,18 +67,19 @@
 
 ## 읽는 방법
 
-- 클래스 이름은 코어 API에 `Ex`, 툴킷 API에 `Et` 접두어를 사용합니다. 각 클래스가 속한 라이브러리는 **Library**에서 확인합니다.
+- `libec2`와 `libex2`의 클래스 이름은 `Ex`로, `libextk`의 클래스 이름은 `Et`로 시작합니다. 각 항목을 제공하는 라이브러리는 **Library**에서 확인합니다.
 - `A`, `B`, `C`, `W` 등은 함수와 콜백의 원형에서 쓰는 템플릿 매개변수입니다.
 - **Synopsis**에는 그 클래스 안의 원형을 싣습니다. 같은 이름의 오버로드를 함께 표시합니다. 메인 루프와 메시지 관련 전역 함수는 [Global](Global.md)에 모았습니다.
 - **Synopsis**에서 멤버 함수의 `const`는 읽기 전용 객체에서도 호출할 수 있음을 뜻합니다. `noexcept`가 붙은 함수에서는 예외가 호출자에게 전달되지 않습니다.
 - **Arguments**, **Description**, **Returns**에서 인자의 수명, 호출 순서와 실패 결과를 확인합니다. 상수의 값은 **Value**에 표시합니다.
-- **Library**의 화살표는 정적 링크 순서입니다. 코어 API만 사용하는 앱은 `-Ilibex2`로 `<ex.h>`를 포함하고 `libex2`를 링크합니다. `<et.h>`와 `<etbuilder.h>`를 사용하는 앱은 `libextk`와 `libex2`를 순서대로 링크합니다.
+- **Library**의 `libec2` / `libex2`는 두 라이브러리에서 모두 제공하는 API입니다. 공통 API의 **Synopsis**에 `<ex.h>`가 표시되어도 콘솔 앱에서는 `<excore.h>`를 사용합니다. 두 헤더의 검색 경로는 `-Ilibex2`입니다. 화살표는 정적 링크 순서입니다.
 - **Classification**에는 실행 환경과 호출 조건을 적었습니다. 여러 스레드의 동시 접근을 별도로 보장하지 않습니다.
 - **See also**에는 관련 항목과 같은 페이지의 **Examples**로 가는 링크가 있습니다. C++17 예제 중 `main()`이 있는 코드는 독립 실행할 수 있습니다. 나머지는 본문에 명시한 시점에 앱에서 호출합니다.
 
 ## 콜백 규칙
 
 [ExCbInfo](ExCallback.md#excbinfo)의 `type`은 이벤트 종류, `subtype`은 세부 구분입니다.
+[`ExCbInfo::timer()`](ExCallback.md#excbinfo)로 타이머 만료를 구분하고 호출한 타이머를 조회합니다.
 `exmsg`는 원본 메시지, `data`는 이벤트별 추가 정보이며 둘 다 비어 있을 수 있습니다.
 콜백이 끝난 뒤에도 사용할 값은 미리 복사해주세요. 위젯 리스너의 주요 [반환 코드](ExCallback.md#excallbackret)는 다음과 같습니다.
 
@@ -119,10 +132,10 @@ int main(int argc, char* argv[]) {
 }
 ```
 
-SDK 환경을 설정하지 않은 Linux x86-64 호스트의 `extk-1.2`에서 기본 디버그 구성으로 실행합니다. X11용 라이브러리를 사용하며 X 서버는 필요 없습니다. `file` 출력의 이미지 크기를 위 표와 비교합니다. PNG 파일은 `$demo` 디렉터리에 남습니다.
+SDK 환경을 설정하지 않은 Linux x86-64 호스트의 `extk-1.2/`에서 Cairo 디버그 구성으로 실행합니다. X11용 라이브러리를 사용하며 X 서버는 필요 없습니다. `file` 출력의 이미지 크기를 위 표와 비교합니다. PNG 파일은 `$demo` 디렉터리에 남습니다.
 
 ```sh
-make CONF_X11=y libextk
+make CONF_X11=y RENDERER=cairo libextk
 demo=$(mktemp -d)
 g++ -std=c++17 -DCONF_X11 -Ilibex2 -Ilibextk docs/refdoc/examples/buttons.cpp \
     out/dbg/libextk_x11_x64.a out/dbg/libex2_x11_x64.a \
@@ -134,24 +147,27 @@ g++ -std=c++17 -DCONF_X11 -Ilibex2 -Ilibextk docs/refdoc/examples/buttons.cpp \
 
 ### 독립 예제 실행
 
-아래 문서의 `Examples`에서 첫 번째 C++ 코드 블록은 `main()`을 포함한 독립 예제입니다. Linux x86-64 호스트의 `extk-1.2`에서 다음 명령으로 문서의 C++ 코드를 추출해 실행해주세요. `ExEvent`는 `count=3 pending=0`을 출력합니다. `example=ExCairo`로 바꾸면 `$demo/marker.png`를 만듭니다.
+SDK를 설정하지 않은 Linux x86-64 호스트의 `extk-1.2/`에서 다음 명령을 실행해주세요. 아래 표에서 고른 문서의 `Examples` 절에서 `main()`이 있는 첫 번째 C++ 코드 블록을 추출해 Cairo 구성으로 빌드하고 실행합니다. `ExEvent`는 `count=3 pending=0`을 출력합니다. `example=ExCairo`로 바꾸면 `$demo/marker.png`를 만듭니다.
 
 | 주제 | 실행할 클래스 문서 |
 | --- | --- |
 | 초기화와 입력 | [ExApp](ExApp.md#examples) · [ExWindow](ExWindow.md#examples) · [ExWidget](ExWidget.md#examples) · [ExCallback](ExCallback.md#examples) · [ExGate](ExGate.md#examples) |
 | 스레드와 이벤트 | [ExThread](ExThread.md#examples) · [ExWatch](ExWatch.md#examples) · [ExMutex](ExMutex.md#examples) · [ExEvent](ExEvent.md#examples) · [ExTimer](ExTimer.md#examples) |
-| 메시지 | [ExMsg](ExMsg.md#examples) · [ExMsgFifo](ExMsgFifo.md#examples) |
+| 경로와 메시지 | [ExPath](ExPath.md#examples) · [ExMsg](ExMsg.md#examples) · [ExMsgFifo](ExMsgFifo.md#examples) |
 | 스트림과 소켓 | [ExIoHandle](ExIoHandle.md#examples) · [ExStream](ExStream.md#examples) · [ExIoFifo](ExIoFifo.md#examples) · [ExIoOverlap](ExIoOverlap.md#examples) · [ExSerial](ExSerial.md#examples) · [ExSockAddr](ExSockAddr.md#examples) · [ExSocket](ExSocket.md#examples) · [ExServer](ExServer.md#examples) · [ExDatagram](ExDatagram.md#examples) |
 | 그리기와 좌표 | [ExCanvas](ExCanvas.md#examples) · [ExCairo](ExCairo.md#examples) · [ExImage](ExImage.md#examples) · [ExBox](ExBox.md#examples) · [ExRegion](ExRegion.md#examples) · [ExRender](ExRender.md#examples) |
 
 ```sh
-make CONF_X11=y libex2
+make CONF_X11=y RENDERER=cairo libex2
 example=ExEvent
 demo=$(mktemp -d)
 awk '/^## Examples$/ {examples=1}
-     examples && /^```cpp$/ {code=1; next}
-     code && /^```$/ {exit}
-     code {print}' "docs/refdoc/ko/api/$example.md" > "$demo/$example.cpp"
+     examples && /^```cpp$/ {code=1; body=""; next}
+     code && /^```$/ {
+         if (body ~ /int main\(/) {printf "%s", body; exit}
+         code=0
+     }
+     code {body=body $0 ORS}' "docs/refdoc/ko/api/$example.md" > "$demo/$example.cpp"
 g++ -std=c++17 -DCONF_X11 -Ilibex2 "$demo/$example.cpp" \
     out/dbg/libex2_x11_x64.a -lX11 -lcairo -lpthread -lm -lz -lpng16 -ljpeg \
     -lpixman-1 -lfreetype -lfontconfig -o "$demo/$example"
@@ -164,31 +180,32 @@ g++ -std=c++17 -DCONF_X11 -Ilibex2 "$demo/$example.cpp" \
 
 | 인터페이스 | 라이브러리 | 역할 및 항목 |
 | --- | --- | --- |
-| [ExCallback](ExCallback.md) | `libex2` | 그리기와 입력 함수를 연결하고 이벤트 전달 순서와 반환 코드를 확인합니다.<br>[ExCallback](ExCallback.md#excallback) · [ExCallbackList](ExCallback.md#excallbacklist) · [ExListenerList](ExCallback.md#exlistenerlist) · [ExDrawFunc](ExCallback.md#exdrawfunc) · [ExFlushFunc](ExCallback.md#exflushfunc) · [ExNotify](ExCallback.md#exnotify) · [ExCbInfo](ExCallback.md#excbinfo) · [ExCallbackType](ExCallback.md#excallbacktype) · [ExCallbackRet](ExCallback.md#excallbackret) · [ExIsHalt](ExCallback.md#excallbackret) · [Ex_CbActivate](ExCallback.md#ex_cbactivate) |
-| [ExWidget](ExWidget.md) | `libex2` | 트리 연결, 영역 배치, 표시 상태와 이벤트 리스너를 관리합니다.<br>[init](ExWidget.md#init) · [create](ExWidget.md#create) · [getParent](ExWidget.md#getparent) · [getWindow](ExWidget.md#getwindow) · [getChildHead](ExWidget.md#getchildhead) · [getChildTail](ExWidget.md#getchildtail) · [getBroPrev](ExWidget.md#getbroprev) · [getBroNext](ExWidget.md#getbronext) · [attachHead](ExWidget.md#attachhead) · [attachTail](ExWidget.md#attachtail) · [detachParent](ExWidget.md#detachparent) · [detachAll](ExWidget.md#detachall) · [toFront](ExWidget.md#tofront) · [toBack](ExWidget.md#toback) · [next](ExWidget.md#next) · [prev](ExWidget.md#prev) · [last](ExWidget.md#last) · [seekNext](ExWidget.md#seeknext) · [seekPrev](ExWidget.md#seekprev) · [seekLast](ExWidget.md#seeklast) · [enumBackToFront](ExWidget.md#enumbacktofront) · [enumFrontToBack](ExWidget.md#enumfronttoback) · [layout](ExWidget.md#layout) · [setArea](ExWidget.md#setarea) · [setPos](ExWidget.md#setpos) · [setSize](ExWidget.md#setsize) · [getBox](ExWidget.md#getbox) · [getRect](ExWidget.md#getrect) · [calcRect](ExWidget.md#calcrect) · [calcBox](ExWidget.md#calcbox) · [damage](ExWidget.md#damage) · [setOpaque](ExWidget.md#setopaque) · [setOpaqueRegion](ExWidget.md#setopaqueregion) · [setFlags](ExWidget.md#setflags) · [getFlags](ExWidget.md#getflags) · [setSelect](ExWidget.md#setselect) · [isSelectable](ExWidget.md#isselectable) · [getPointOwner](ExWidget.md#getpointowner) · [getSelectable](ExWidget.md#getselectable) · [realize](ExWidget.md#realize) · [unrealize](ExWidget.md#unrealize) · [setVisible](ExWidget.md#setvisible) · [isVisible](ExWidget.md#isvisible) · [isFlagVisible](ExWidget.md#isflagvisible) · [destroy](ExWidget.md#destroy) · [lifetime](ExWidget.md#lifetime) · [link](ExWidget.md#link) · [addListener](ExWidget.md#addlistener) · [removeListener](ExWidget.md#removelistener) · [invokeListener](ExWidget.md#invokelistener) |
+| [ExCallback](ExCallback.md) | `libec2` / `libex2` | 콜백을 등록하고 호출 순서와 반환 코드를 확인합니다. 위젯 입력과 그리기 처리는 `libex2`에서 제공합니다. 타입별 리스너는 네 개의 버킷을 사용하며 `ExCallback::unbind()`로 개별 등록을 해제합니다.<br>[ExCallback](ExCallback.md#excallback) · [ExPolyFunc](ExCallback.md#expolyfunc) · [ExCallbackPool](ExCallback.md#excallbackpool) · [ExCallback::bind](ExCallback.md#bind) · [ExCallback::rebind](ExCallback.md#rebind) · [ExCallbackList](ExCallback.md#excallbacklist) · [ExListenerList](ExCallback.md#exlistenerlist) · [ExDrawFunc](ExCallback.md#exdrawfunc) · [ExFlushFunc](ExCallback.md#exflushfunc) · [ExCbInfo](ExCallback.md#excbinfo) · [ExCallbackType](ExCallback.md#excallbacktype) · [ExCallbackRet](ExCallback.md#excallbackret) · [ExIsHalt](ExCallback.md#excallbackret) · [Ex_CbActivate](ExCallback.md#ex_cbactivate) |
+| [ExWidget](ExWidget.md) | `libex2` | 트리 연결, 영역 배치, 표시 상태와 이벤트 리스너를 관리합니다.<br>[init](ExWidget.md#init) · [create](ExWidget.md#create) · [getParent](ExWidget.md#getparent) · [getWindow](ExWidget.md#getwindow) · [getChildHead](ExWidget.md#getchildhead) · [getChildTail](ExWidget.md#getchildtail) · [getBroPrev](ExWidget.md#getbroprev) · [getBroNext](ExWidget.md#getbronext) · [attachHead](ExWidget.md#attachhead) · [attachTail](ExWidget.md#attachtail) · [detachParent](ExWidget.md#detachparent) · [detachAll](ExWidget.md#detachall) · [toFront](ExWidget.md#tofront) · [toBack](ExWidget.md#toback) · [next](ExWidget.md#next) · [prev](ExWidget.md#prev) · [last](ExWidget.md#last) · [seekNext](ExWidget.md#seeknext) · [seekPrev](ExWidget.md#seekprev) · [seekLast](ExWidget.md#seeklast) · [enumBackToFront](ExWidget.md#enumbacktofront) · [enumFrontToBack](ExWidget.md#enumfronttoback) · [layout](ExWidget.md#layout) · [setArea](ExWidget.md#setarea) · [setPos](ExWidget.md#setpos) · [setSize](ExWidget.md#setsize) · [getBox](ExWidget.md#getbox) · [getRect](ExWidget.md#getrect) · [calcRect](ExWidget.md#calcrect) · [calcBox](ExWidget.md#calcbox) · [damage](ExWidget.md#damage) · [dumpImage](ExWidget.md#dumpimage) · [setOpaque](ExWidget.md#setopaque) · [setOpaqueRegion](ExWidget.md#setopaqueregion) · [setFlags](ExWidget.md#setflags) · [getFlags](ExWidget.md#getflags) · [setSelect](ExWidget.md#setselect) · [isSelectable](ExWidget.md#isselectable) · [getPointOwner](ExWidget.md#getpointowner) · [getSelectable](ExWidget.md#getselectable) · [realize](ExWidget.md#realize) · [unrealize](ExWidget.md#unrealize) · [setVisible](ExWidget.md#setvisible) · [isVisible](ExWidget.md#isvisible) · [isFlagVisible](ExWidget.md#isflagvisible) · [destroy](ExWidget.md#destroy) · [lifetime](ExWidget.md#lifetime) · [link](ExWidget.md#link) · [addListener](ExWidget.md#addlistener) · [removeListener](ExWidget.md#removelistener) · [invokeListener](ExWidget.md#invokelistener) |
 | [ExWindow](ExWindow.md) | `libex2` | X11·fb0·Windows의 최상위 윈도우, 전체 화면 전환, 포인터 캡처, 키보드 포커스와 화면 갱신을 관리합니다.<br>[create](ExWindow.md#create) · [init](ExWindow.md#init) · [showWindow](ExWindow.md#showwindow) · [hideWindow](ExWindow.md#hidewindow) · [setTitle](ExWindow.md#settitle) · [showFullScreen](ExWindow.md#showfullscreen) · [isFullScreen](ExWindow.md#isfullscreen) · [getHwnd](ExWindow.md#gethwnd) · [destroy](ExWindow.md#destroy) · [getCapture](ExWindow.md#getcapture) · [setCapture](ExWindow.md#setcapture) · [render](ExWindow.md#render) · [flush](ExWindow.md#flush) · [paint](ExWindow.md#paint) · [addFilter](ExWindow.md#addfilter) · [removeFilter](ExWindow.md#removefilter) · [addHandler](ExWindow.md#addhandler) · [removeHandler](ExWindow.md#removehandler) · [exmsg](ExWindow.md#exmsg) · [repeatMsg](ExWindow.md#repeatmsg) · [onRepeatBut](ExWindow.md#onrepeatbut) · [giveFocus](ExWindow.md#givefocus) · [moveFocus](ExWindow.md#movefocus) · [getFocused](ExWindow.md#getfocused) |
 | [EtButton](EtButton.md) | `libextk` | 텍스트와 활성 상태를 가진 기본 버튼을 제공합니다.<br>[linkGroup](EtButton.md#linkgroup) · [getText](EtButton.md#gettext) · [init](EtButton.md#init) · [isEnabled](EtButton.md#isenabled) · [setEnabled](EtButton.md#setenabled) · [setText](EtButton.md#settext) |
 | [EtButtonGroup](EtButtonGroup.md) | `libextk` | 버튼에 그룹 내 ID를 부여하고 단일 또는 다중 선택을 관리합니다.<br>[addButton](EtButtonGroup.md#addbutton) · [changed](EtButtonGroup.md#changed) · [checkedId](EtButtonGroup.md#checkedid) · [isChecked](EtButtonGroup.md#ischecked) · [setCheckedId](EtButtonGroup.md#setcheckedid) · [setExclusive](EtButtonGroup.md#setexclusive) |
 | [ExFocusScope](ExFocusScope.md) | `libex2` | 지정한 루트 안에서 포커스를 이동하고 키 입력을 전달합니다.<br>[activate](ExFocusScope.md#activate) · [available](ExFocusScope.md#available) · [dispatchKey](ExFocusScope.md#dispatchkey) · [ExFocusScope](ExFocusScope.md#exfocusscope) · [move](ExFocusScope.md#move) |
-| [EtDialog](EtDialog.md) | `libextk` | 하나의 `ExWindow` 위에 대화상자를 열고 승인 또는 거절 결과를 돌려줍니다.<br>[accept](EtDialog.md#accept) · [active](EtDialog.md#active) · [Completion](EtDialog.md#completion) · [createBackdrop](EtDialog.md#createbackdrop) · [exec](EtDialog.md#exec) · [initDialog](EtDialog.md#initdialog) · [isActive](EtDialog.md#isactive) · [onChar](EtDialog.md#onchar) · [onKeyDown](EtDialog.md#onkeydown) · [onWheel](EtDialog.md#onwheel) · [open](EtDialog.md#open) · [reject](EtDialog.md#reject) · [setCancelButton](EtDialog.md#setcancelbutton) · [setDefaultButton](EtDialog.md#setdefaultbutton) · [setVisible](EtDialog.md#setvisible) |
+| [EtDialog](EtDialog.md) | `libextk` | 하나의 `ExWindow` 위에 대화상자를 열고 승인 또는 거절 결과를 돌려줍니다.<br>[accept](EtDialog.md#accept) · [active](EtDialog.md#active) · [Completion](EtDialog.md#completion) · [createBackdrop](EtDialog.md#createbackdrop) · [exec](EtDialog.md#exec) · [initDialog](EtDialog.md#initdialog) · [isActive](EtDialog.md#isactive) · [onChar](EtDialog.md#onchar) · [onKeyDown](EtDialog.md#onkeydown) · [onWheel](EtDialog.md#onwheel) · [openInline](EtDialog.md#open) · [open](EtDialog.md#open) · [reject](EtDialog.md#reject) · [setCancelButton](EtDialog.md#setcancelbutton) · [setDefaultButton](EtDialog.md#setdefaultbutton) · [setVisible](EtDialog.md#setvisible) |
 | [EtSurface](EtSurface.md) | `libextk` | 작업 스레드가 완성한 최신 Cairo 프레임을 표시합니다.<br>[init](EtSurface.md#init) · [producer](EtSurface.md#producer) · [Producer::publish](EtSurface.md#producerpublish) · [present](EtSurface.md#present) · [~EtSurface](EtSurface.md#etsurface) |
 
 ### 문자열과 입력기
 
 | 인터페이스 | 라이브러리 | 역할 및 항목 |
 | --- | --- | --- |
-| [ExIconv](ExIconv.md) | `libex2` | UTF-8을 검증하고 UTF-16·UTF-32와 Windows 경로를 변환합니다.<br>[exValidUtf8](ExIconv.md#exvalidutf8) · [exUtf8ToWide](ExIconv.md#exutf8towide) · [exWideToUtf8](ExIconv.md#exwidetoutf8) · [exUtf8ToU32](ExIconv.md#exutf8tou32) · [exU32ToUtf8](ExIconv.md#exu32toutf8) · [exWin32Path](ExIconv.md#exwin32path) · [mbs2wcs](ExIconv.md#mbs2wcs) · [wcs2mbs](ExIconv.md#wcs2mbs) · [wcs2utf8](ExIconv.md#wcs2utf8) |
-| [EtHost](EtHost.md) | `libextk` | 윈도우와 이벤트 루프를 관리하고 키와 조합 이벤트를 전달합니다.<br>[open](EtHost.md#open) · [renderPng](EtHost.md#renderpng) · [dispatchKey](EtHost.md#dispatchkey) · [dispatchTextInput](EtHost.md#dispatchtextinput) · [입력 게이트](EtHost.md#입력-게이트) · [run](EtHost.md#run) |
+| [ExPath](ExPath.md) | `libec2` / `libex2` | 경로를 분리하고 결합하며 실행 파일과 현재 작업 디렉터리의 경로를 조회합니다.<br>[isSeparator](ExPath.md#isseparator) · [normalizeSeparators](ExPath.md#isseparator) · [lastSeparator](ExPath.md#isseparator) · [isAbsolute](ExPath.md#isseparator) · [joinSeparator](ExPath.md#isseparator) · [dirName](ExPath.md#dirname) · [baseName](ExPath.md#dirname) · [fileStem](ExPath.md#dirname) · [extension](ExPath.md#dirname) · [join](ExPath.md#join) · [executablePath](ExPath.md#executablepath) · [currentDirectory](ExPath.md#executablepath) |
+| [ExIconv](ExIconv.md) | `libec2` / `libex2` | UTF-8을 검증하고 UTF-16·UTF-32와 Windows 경로를 변환합니다.<br>[exValidUtf8](ExIconv.md#exvalidutf8) · [exUtf8ToWide](ExIconv.md#exutf8towide) · [exWideToUtf8](ExIconv.md#exwidetoutf8) · [exUtf8ToU32](ExIconv.md#exutf8tou32) · [exU32ToUtf8](ExIconv.md#exu32toutf8) · [exWin32Path](ExIconv.md#exwin32path) · [mbs2wcs](ExIconv.md#mbs2wcs) · [wcs2mbs](ExIconv.md#wcs2mbs) · [wcs2utf8](ExIconv.md#wcs2utf8) |
+| [EtHost](EtHost.md) | `libextk` | 윈도우와 이벤트 루프를 관리하고 키와 조합 이벤트를 전달합니다.<br>[runGui](EtHost.md#rungui) · [open](EtHost.md#open) · [renderPng](EtHost.md#renderpng) · [dispatchKey](EtHost.md#dispatchkey) · [dispatchTextInput](EtHost.md#dispatchtextinput) · [입력 게이트](EtHost.md#입력-게이트) · [run](EtHost.md#run) |
 | [EtTextInput](EtTextInput.md) | `libextk` | 조합 표시와 확정, 취소, 포커스 변경과 후보창 위치를 처리합니다.<br>[EtTextInput](EtTextInput.md#ettextinput) · [EtTextInputTarget](EtTextInput.md#ettextinputtarget) · [EtInputMethod](EtTextInput.md#etinputmethod) · [character](EtTextInput.md#character) |
 | [EtHangulInput](EtHangulInput.md) | `libextk` | 두벌식과 천지인 입력을 한글로 조합합니다.<br>[inputJamo](EtHangulInput.md#inputjamo) · [inputCheonjiin](EtHangulInput.md#inputcheonjiin) · [preedit](EtHangulInput.md#preedit) · [dispatch](EtHangulInput.md#dispatch) |
 | [EtTextField](EtTextField.md) | `libextk` | 한 줄을 편집하고 입력한 값을 검증합니다.<br>[create](EtTextField.md#create) · [setValue](EtTextField.md#setvalue) · [moveCaret](EtTextField.md#movecaret) · [textInput](EtTextField.md#textinput) · [commit](EtTextField.md#commit) |
 | [EtTextLayout](EtTextLayout.md) | `libextk` | ICU로 글자 경계를 구하고 Cairo 또는 HarfBuzz로 한 줄을 배치합니다.<br>[etGraphemeBoundaries](EtTextLayout.md#etgraphemeboundaries) · [etNormalizeNfc](EtTextLayout.md#etnormalizenfc) · [shape](EtTextLayout.md#shape) · [xAt](EtTextLayout.md#xat) · [draw](EtTextLayout.md#draw) |
 
-### 목록과 데이터
+### 리스트뷰와 데이터
 
 | 인터페이스 | 라이브러리 | 역할 및 항목 |
 | --- | --- | --- |
-| [EtListModel](EtListModel.md) | `libextk` | 뷰가 필요한 시점에 행 개수와 텍스트를 제공하는 인터페이스입니다.<br>[rowCount](EtListModel.md#rowcount) · [text](EtListModel.md#text) · [~EtListModel](EtListModel.md#etlistmodel) |
+| [EtListModel](EtListModel.md) | `libextk` | 리스트뷰가 요청하면 행 수와 각 행의 텍스트를 제공합니다.<br>[rowCount](EtListModel.md#rowcount) · [text](EtListModel.md#text) · [~EtListModel](EtListModel.md#etlistmodel) |
 | [EtListView](EtListView.md) | `libextk` | 화면에 보이는 행을 재사용하며 선택과 스크롤을 처리합니다.<br>[CbSelect](EtListView.md#cbselect) · [getCount](EtListView.md#getcount) · [getItemText](EtListView.md#getitemtext) · [getOffset](EtListView.md#getoffset) · [getSelect](EtListView.md#getselect) · [init](EtListView.md#init) · [maxOffset](EtListView.md#maxoffset) · [moveSelect](EtListView.md#moveselect) · [onKeyDown](EtListView.md#onkeydown) · [refresh](EtListView.md#refresh) · [scrollBy](EtListView.md#scrollby) · [setItems](EtListView.md#setitems) · [setModel](EtListView.md#setmodel) · [setOffset](EtListView.md#setoffset) · [setSelect](EtListView.md#setselect) |
 
 ### 레이아웃
@@ -205,38 +222,38 @@ g++ -std=c++17 -DCONF_X11 -Ilibex2 "$demo/$example.cpp" \
 
 | 인터페이스 | 라이브러리 | 역할 및 항목 |
 | --- | --- | --- |
-| [ExLink](ExLink.md) | `libex2` | 등록한 리스너 하나의 연결 상태를 확인하거나 해제합니다.<br>[linked](ExLink.md#linked) · [unlink](ExLink.md#unlink) · [ExLink](ExLink.md#exlink) |
-| [ExLife](ExLife.md) | `libex2` | 수신자가 소유하는 수명 토큰을 발급하고 한 번에 무효화합니다.<br>[ExLife](ExLife.md#exlife) · [invalidate](ExLife.md#invalidate) · [weak](ExLife.md#weak) |
-| [ExWeakLife](ExWeakLife.md) | `libex2` | 수신자의 수명을 늘리지 않고 이전 토큰의 만료를 확인합니다.<br>[ExWeakLife](ExWeakLife.md#exweaklife) · [expired](ExWeakLife.md#expired) |
-| [ExGate](ExGate.md) | `libex2` | 송신자의 호출을 하나뿐인 리스너에게 전달하는 수신자 수명에 묶인 콜백 하나를 보관하며, 호출을 막을 수 있습니다.<br>[ExGate](ExGate.md#exgate) · [link](ExGate.md#link) · [linked](ExGate.md#linked) · [unlink](ExGate.md#unlink) · [block](ExGate.md#block) · [blocked](ExGate.md#block) · [unblock](ExGate.md#block) · [invoke](ExGate.md#invoke) · [ExGateOf](ExGate.md#exgateof) |
-| [ExTimer](ExTimer.md) | `libex2` | 이벤트 루프에 일회성 또는 반복 콜백을 예약합니다.<br>[ExTimer](ExTimer.md#extimer) · [fini](ExTimer.md#fini) · [init](ExTimer.md#init) · [initBound](ExTimer.md#initbound) · [isActive](ExTimer.md#isactive) · [operator uint64](ExTimer.md#operator-uint64) · [setup](ExTimer.md#setup) · [start](ExTimer.md#start) · [stop](ExTimer.md#stop) · [tick](ExTimer.md#tick) |
+| [ExLink](ExLink.md) | `libec2` / `libex2` | 등록한 리스너 하나의 연결 상태를 확인하거나 해제합니다.<br>[linked](ExLink.md#linked) · [unlink](ExLink.md#unlink) · [ExLink](ExLink.md#exlink) |
+| [ExLife](ExLife.md) | `libec2` / `libex2` | 수신자가 소유하는 수명 토큰을 발급하고 한 번에 무효화합니다.<br>[ExLife](ExLife.md#exlife) · [invalidate](ExLife.md#invalidate) · [weak](ExLife.md#weak) |
+| [ExWeakLife](ExWeakLife.md) | `libec2` / `libex2` | 수신자의 수명을 늘리지 않고 이전 토큰의 만료를 확인합니다.<br>[ExWeakLife](ExWeakLife.md#exweaklife) · [expired](ExWeakLife.md#expired) |
+| [ExGate](ExGate.md) | `libec2` / `libex2` | 송신자의 호출을 하나뿐인 리스너에게 전달하는 수신자 수명에 묶인 콜백 하나를 보관하며, 호출을 막을 수 있습니다.<br>[ExGate](ExGate.md#exgate) · [link](ExGate.md#link) · [linked](ExGate.md#linked) · [unlink](ExGate.md#unlink) · [block](ExGate.md#block) · [blocked](ExGate.md#block) · [unblock](ExGate.md#block) · [invoke](ExGate.md#invoke) · [ExGateOf](ExGate.md#exgateof) |
+| [ExTimer](ExTimer.md) | `libec2` / `libex2` | 이벤트 루프에 일회성 또는 반복 콜백을 예약합니다.<br>[ExTimer](ExTimer.md#extimer) · [fini](ExTimer.md#fini) · [init](ExTimer.md#init) · [initBound](ExTimer.md#initbound) · [isActive](ExTimer.md#isactive) · [operator uint64](ExTimer.md#operator-uint64) · [setup](ExTimer.md#setup) · [start](ExTimer.md#start) · [stop](ExTimer.md#stop) · [tick](ExTimer.md#tick) |
 
 ### 메시지와 이벤트 루프
 
 | 인터페이스 | 라이브러리 | 역할 및 항목 |
 | --- | --- | --- |
-| [ExApp](ExApp.md) | `libex2` | 메인 스레드와 X11 연결을 초기화하고 `ExWindow`와 위젯을 정리합니다.<br>[init](ExApp.md#init) · [mainWnd](ExApp.md#mainwnd) · [initX11](ExApp.md#initx11) · [finiX11](ExApp.md#finix11) · [collect](ExApp.md#collect) · [fini](ExApp.md#fini) |
-| [ExThread](ExThread.md) | `libex2` | 작업 스레드를 시작하고 종료를 기다립니다.<br>[create](ExThread.md#create) · [join](ExThread.md#join) · [self](ExThread.md#self) |
-| [ExWatch](ExWatch.md) | `libex2` | 입출력과 타이머를 감시하고 루프를 제어합니다.<br>[init](ExWatch.md#init) · [fini](ExWatch.md#fini) · [ioAdd](ExWatch.md#ioadd) · [ioMod](ExWatch.md#iomod) · [ioDel](ExWatch.md#iodel) · [enter](ExWatch.md#enter) · [leave](ExWatch.md#leave) · [wakeup](ExWatch.md#wakeup) · [setHalt](ExWatch.md#sethalt) · [getHalt](ExWatch.md#sethalt) · [getTick](ExWatch.md#gettick) · [getTickMs](ExWatch.md#gettick) · [ExGetTickCount](ExWatch.md#gettick) |
-| [ExMutex](ExMutex.md) | `libex2` | 재귀 잠금과 범위 기반 잠금 해제를 제공합니다.<br>[lock](ExMutex.md#lock) · [unlock](ExMutex.md#lock) · [isowner](ExMutex.md#lock) · [ExAutoLock](ExMutex.md#exautolock) |
-| [ExEvent](ExEvent.md) | `libex2` | Linux와 Windows에서 신호 횟수를 누적하고 읽습니다.<br>[ExEvent](ExEvent.md#exevent) · [fini](ExEvent.md#fini) · [getEvent](ExEvent.md#getevent) · [init](ExEvent.md#init) · [isSignaled](ExEvent.md#issignaled) · [operator int32](ExEvent.md#operator-int32) · [reset](ExEvent.md#reset) · [setEvent](ExEvent.md#setevent) · [signal](ExEvent.md#signal) |
+| [ExApp](ExApp.md) | `libex2` | 메인 스레드를 등록하고 GUI 스레드를 시작하며 X11 연결과 위젯 수명을 관리합니다.<br>[init](ExApp.md#init) · [runGui](ExApp.md#rungui) · [mainWnd](ExApp.md#mainwnd) · [initX11](ExApp.md#initx11) · [finiX11](ExApp.md#finix11) · [collect](ExApp.md#collect) · [fini](ExApp.md#fini) |
+| [ExThread](ExThread.md) | `libec2` / `libex2` | 작업 스레드를 시작하고 종료를 기다립니다.<br>[create](ExThread.md#create) · [join](ExThread.md#join) · [self](ExThread.md#self) · [getState](ExThread.md#getstate) · [ExInitProcess](ExThread.md#exinitprocess) · [ExFiniProcess](ExThread.md#exfiniprocess) · [ExGetCurrentTime](ExThread.md#exgetcurrenttime) · [ExThreadGetTime](ExThread.md#exthreadgettime) |
+| [ExWatch](ExWatch.md) | `libec2` / `libex2` | 입출력과 타이머를 감시하고, 잠금으로 워치 상태를 보호하며, 64칸 큐로 워치 간 작업을 전달합니다. 모달 루프는 `libex2`에서만 제공합니다.<br>[init](ExWatch.md#init) · [fini](ExWatch.md#fini) · [ioAdd](ExWatch.md#ioadd) · [ioMod](ExWatch.md#iomod) · [ioDel](ExWatch.md#iodel) · [beginModal](ExWatch.md#beginmodal) · [runModal](ExWatch.md#beginmodal) · [endModal](ExWatch.md#beginmodal) · [cancelModal](ExWatch.md#beginmodal) · [modalDepth](ExWatch.md#beginmodal) · [modalLimit](ExWatch.md#beginmodal) · [modalPeak](ExWatch.md#beginmodal) · [PostCapacity](ExWatch.md#post) · [post](ExWatch.md#post) · [postBatch](ExWatch.md#post) · [ExWatchGroup](ExWatch.md#exwatchgroup) · [enter](ExWatch.md#enter) · [leave](ExWatch.md#leave) · [isOwner](ExWatch.md#isowner) · [wakeup](ExWatch.md#wakeup) · [setHalt](ExWatch.md#sethalt) · [getHalt](ExWatch.md#sethalt) · [getTick](ExWatch.md#gettick) · [getTickMs](ExWatch.md#gettick) · [ExGetTickCount](ExWatch.md#gettick) |
+| [ExMutex](ExMutex.md) | `libec2` / `libex2` | 재귀 잠금과 범위 기반 잠금 해제를 제공합니다.<br>[lock](ExMutex.md#lock) · [trylock](ExMutex.md#lock) · [unlock](ExMutex.md#lock) · [isowner](ExMutex.md#lock) · [ExAutoLock](ExMutex.md#exautolock) |
+| [ExEvent](ExEvent.md) | `libec2` / `libex2` | Linux와 Windows에서 신호 횟수를 누적하고 읽습니다.<br>[ExEvent](ExEvent.md#exevent) · [fini](ExEvent.md#fini) · [getEvent](ExEvent.md#getevent) · [init](ExEvent.md#init) · [isSignaled](ExEvent.md#issignaled) · [operator int32](ExEvent.md#operator-int32) · [reset](ExEvent.md#reset) · [setEvent](ExEvent.md#setevent) · [signal](ExEvent.md#signal) |
 | [ExMsg](ExMsg.md) | `libex2` | 윈도우에 전달할 메시지의 인자와 좌표를 구성합니다.<br>[clear](ExMsg.md#clear) · [ExMsg](ExMsg.md#exmsg) · [set](ExMsg.md#set) |
-| [Global](Global.md) | `libex2` | 메시지를 게시하고 메인 루프와 중첩 모달 루프를 제어합니다.<br>[onXeventSample](Global.md#onxeventsample) · [Ex_PtrCancelled](Global.md#ex_ptrcancelled) · [ExMainLoop](Global.md#exmainloop) · [ExQuitMainLoop](Global.md#exquitmainloop) · [ExModalBlock](Global.md#exmodalblock) · [ExModalUnblock](Global.md#exmodalunblock) · [ExPostMessage](Global.md#expostmessage) · [ExEmitMessage](Global.md#exemitmessage) · [ExEmitPtrMsg](Global.md#exemitptrmsg) · [PostMessage](Global.md#postmessage) · [ExPeekMessage](Global.md#expeekmessage) |
+| [Global](Global.md) | `libex2` | 메시지를 게시하고 메인 루프를 제어합니다.<br>[onXeventSample](Global.md#onxeventsample) · [Ex_PtrCancelled](Global.md#ex_ptrcancelled) · [ExMainLoop](Global.md#exmainloop) · [ExQuitMainLoop](Global.md#exquitmainloop) · [ExPostMessage](Global.md#expostmessage) · [ExEmitMessage](Global.md#exemitmessage) · [ExEmitPtrMsg](Global.md#exemitptrmsg) · [PostMessage](Global.md#postmessage) · [ExPeekMessage](Global.md#expeekmessage) |
 | [ExMsgFifo](ExMsgFifo.md) | `libex2` | 메시지를 순서대로 저장하고 수신자 수명과 이동 병합 규칙을 적용합니다.<br>[filter](ExMsgFifo.md#filter) · [getMessage](ExMsgFifo.md#getmessage) · [post](ExMsgFifo.md#post) · [seekMessage](ExMsgFifo.md#seekmessage) |
 
 ### 스트림과 소켓
 
 | 인터페이스 | 라이브러리 | 역할 및 항목 |
 | --- | --- | --- |
-| [ExIoHandle](ExIoHandle.md) | `libex2` | 워치에 등록한 디스크립터를 소유하고 입출력 이벤트를 연결된 수신자 하나에 알립니다.<br>[ExIoEvent](ExIoHandle.md#exioevent) · [link](ExIoHandle.md#link) · [close](ExIoHandle.md#close) · [isOpen](ExIoHandle.md#isopen) · [getError](ExIoHandle.md#geterror) · [getHandle](ExIoHandle.md#gethandle) · [getWatch](ExIoHandle.md#getwatch) · [lifetime](ExIoHandle.md#lifetime) · [setWaitTimeout](ExIoHandle.md#setwaittimeout) · [getModel](ExIoHandle.md#getmodel) · [파생 핸들](ExIoHandle.md#파생-핸들) |
-| [ExStream](ExStream.md) | `libex2` | 크기를 제한한 입출력 버퍼로 non-blocking 바이트 스트림을 읽고 쓰며, framer로 패킷을 나눕니다.<br>[adopt](ExStream.md#adopt) · [open](ExStream.md#open) · [write](ExStream.md#write) · [linkFramer](ExStream.md#linkframer) · [ExIoPacket](ExStream.md#linkframer) · [read](ExStream.md#read) · [readAll](ExStream.md#readall) · [skip](ExStream.md#skip) · [peek](ExStream.md#peek) · [available](ExStream.md#available) · [pending](ExStream.md#pending) · [flushAndClose](ExStream.md#flushandclose) · [close](ExStream.md#close) · [getState](ExStream.md#getstate) · [isPacket](ExStream.md#ispacket) · [setBufferLimits](ExStream.md#setbufferlimits) |
-| [ExIoFifo](ExIoFifo.md) | `libex2` | 이름 있는 FIFO로 두 프로세스를 연결합니다. Linux는 POSIX FIFO, Windows는 명명된 파이프를 사용합니다.<br>[create](ExIoFifo.md#create) · [open](ExIoFifo.md#open) · [close](ExIoFifo.md#close) · [path](ExIoFifo.md#path) · [파생 스트림 참고](ExIoFifo.md#파생-스트림-참고) |
-| [ExIoOverlap](ExIoOverlap.md) | `libex2` | `ExStream`이 Windows의 파일, 파이프, 직렬 포트에 쓰는 것처럼 완료 기반 I/O 위에서 블로킹 없이 읽고 씁니다. OS 쪽은 교체할 수 있는 포트가 맡습니다.<br>[ExIoOverlap](ExIoOverlap.md#exiooverlap) · [Port](ExIoOverlap.md#port) · [wake](ExIoOverlap.md#wake) · [read](ExIoOverlap.md#read) · [write](ExIoOverlap.md#write) · [cancel](ExIoOverlap.md#cancel) · [isReading](ExIoOverlap.md#isreading) · [ExIoOverlapWin32](ExIoOverlap.md#exiooverlapwin32) |
-| [ExSerial](ExSerial.md) | `libex2` | 직렬 포트를 raw 모드로 열고 회선 설정을 적용합니다.<br>[ExSerialConfig](ExSerial.md#exserialconfig) · [open](ExSerial.md#open) · [configure](ExSerial.md#configure) |
-| [ExSockAddr](ExSockAddr.md) | `libex2` | IPv4, IPv6, 로컬 소켓 주소를 담습니다.<br>[parse](ExSockAddr.md#parse) · [resolve](ExSockAddr.md#resolve) · [local](ExSockAddr.md#local) · [loopback](ExSockAddr.md#loopback) · [anyIPv4](ExSockAddr.md#anyipv4) · [isValid](ExSockAddr.md#isvalid) · [getFamily](ExSockAddr.md#getfamily) · [getPort](ExSockAddr.md#getport) · [toString](ExSockAddr.md#tostring) · [data](ExSockAddr.md#data) |
-| [ExSocket](ExSocket.md) | `libex2` | non-blocking TCP·로컬 스트림 소켓으로 연결합니다.<br>[connect](ExSocket.md#connect) · [adopt](ExSocket.md#adopt) · [localAddress](ExSocket.md#localaddress) · [peerAddress](ExSocket.md#peeraddress) · [setNoDelay](ExSocket.md#setnodelay) · [setKeepAlive](ExSocket.md#setkeepalive) |
-| [ExServer](ExServer.md) | `libex2` | 주소에서 연결을 기다리고 들어온 연결을 소켓에 넘깁니다.<br>[listen](ExServer.md#listen) · [accept](ExServer.md#accept) · [localAddress](ExServer.md#localaddress) |
-| [ExDatagram](ExDatagram.md) | `libex2` | UDP·로컬 데이터그램을 주고받으며 `ExStream` 인터페이스로도 사용할 수 있습니다.<br>[open](ExDatagram.md#open) · [setPeer](ExDatagram.md#setpeer) · [getPeer](ExDatagram.md#setpeer) · [getSender](ExDatagram.md#setpeer) · [sendTo](ExDatagram.md#sendto) · [receiveFrom](ExDatagram.md#receivefrom) · [localAddress](ExDatagram.md#localaddress) |
+| [ExIoHandle](ExIoHandle.md) | `libec2` / `libex2` | 워치에 등록한 디스크립터를 소유하고 입출력 이벤트를 연결된 수신자 하나에 알립니다.<br>[ExIoEvent](ExIoHandle.md#exioevent) · [link](ExIoHandle.md#link) · [close](ExIoHandle.md#close) · [isOpen](ExIoHandle.md#isopen) · [getError](ExIoHandle.md#geterror) · [getHandle](ExIoHandle.md#gethandle) · [getWatch](ExIoHandle.md#getwatch) · [lifetime](ExIoHandle.md#lifetime) · [setWaitTimeout](ExIoHandle.md#setwaittimeout) · [getModel](ExIoHandle.md#getmodel) · [파생 핸들](ExIoHandle.md#파생-핸들) |
+| [ExStream](ExStream.md) | `libec2` / `libex2` | 크기를 제한한 입출력 버퍼로 비차단 바이트 스트림을 읽고 쓰며, framer로 패킷을 나눕니다.<br>[adopt](ExStream.md#adopt) · [open](ExStream.md#open) · [write](ExStream.md#write) · [prepareBuffers](ExStream.md#preparebuffers) · [linkFramer](ExStream.md#linkframer) · [ExIoPacket](ExStream.md#linkframer) · [read](ExStream.md#read) · [readAll](ExStream.md#readall) · [skip](ExStream.md#skip) · [peek](ExStream.md#peek) · [available](ExStream.md#available) · [pending](ExStream.md#pending) · [flushAndClose](ExStream.md#flushandclose) · [close](ExStream.md#close) · [getState](ExStream.md#getstate) · [isPacket](ExStream.md#ispacket) · [setBufferLimits](ExStream.md#setbufferlimits) |
+| [ExIoFifo](ExIoFifo.md) | `libec2` / `libex2` | 이름 있는 FIFO로 두 프로세스를 연결합니다. Linux는 POSIX FIFO, Windows는 명명된 파이프를 사용합니다.<br>[create](ExIoFifo.md#create) · [open](ExIoFifo.md#open) · [close](ExIoFifo.md#close) · [path](ExIoFifo.md#path) · [파생 스트림 참고](ExIoFifo.md#파생-스트림-참고) |
+| [ExIoOverlap](ExIoOverlap.md) | `libec2` / `libex2` | `ExStream`이 Windows의 파일, 파이프, 직렬 포트에 쓰는 것처럼 완료 기반 I/O 위에서 블로킹 없이 읽고 씁니다. OS 쪽은 교체할 수 있는 포트가 맡습니다.<br>[ExIoOverlap](ExIoOverlap.md#exiooverlap) · [Port](ExIoOverlap.md#port) · [wake](ExIoOverlap.md#wake) · [read](ExIoOverlap.md#read) · [write](ExIoOverlap.md#write) · [cancel](ExIoOverlap.md#cancel) · [isReading](ExIoOverlap.md#isreading) · [ExIoOverlapWin32](ExIoOverlap.md#exiooverlapwin32) |
+| [ExSerial](ExSerial.md) | `libec2` / `libex2` | 직렬 포트를 raw 모드로 열고 회선 설정을 적용합니다.<br>[ExSerialConfig](ExSerial.md#exserialconfig) · [open](ExSerial.md#open) · [configure](ExSerial.md#configure) |
+| [ExSockAddr](ExSockAddr.md) | `libec2` / `libex2` | IPv4, IPv6, 로컬 소켓 주소를 담습니다.<br>[parse](ExSockAddr.md#parse) · [resolve](ExSockAddr.md#resolve) · [local](ExSockAddr.md#local) · [loopback](ExSockAddr.md#loopback) · [anyIPv4](ExSockAddr.md#anyipv4) · [isValid](ExSockAddr.md#isvalid) · [getFamily](ExSockAddr.md#getfamily) · [getPort](ExSockAddr.md#getport) · [toString](ExSockAddr.md#tostring) · [data](ExSockAddr.md#data) |
+| [ExSocket](ExSocket.md) | `libec2` / `libex2` | 비차단 TCP·로컬 스트림 소켓으로 연결합니다.<br>[connect](ExSocket.md#connect) · [adopt](ExSocket.md#adopt) · [localAddress](ExSocket.md#localaddress) · [peerAddress](ExSocket.md#peeraddress) · [setNoDelay](ExSocket.md#setnodelay) · [setKeepAlive](ExSocket.md#setkeepalive) |
+| [ExServer](ExServer.md) | `libec2` / `libex2` | 주소에서 연결을 기다리고 들어온 연결을 소켓에 넘깁니다.<br>[listen](ExServer.md#listen) · [accept](ExServer.md#accept) · [localAddress](ExServer.md#localaddress) |
+| [ExDatagram](ExDatagram.md) | `libec2` / `libex2` | UDP·로컬 데이터그램을 주고받으며 `ExStream` 인터페이스로도 사용할 수 있습니다.<br>[open](ExDatagram.md#open) · [setPeer](ExDatagram.md#setpeer) · [getPeer](ExDatagram.md#setpeer) · [getSender](ExDatagram.md#setpeer) · [sendTo](ExDatagram.md#sendto) · [receiveFrom](ExDatagram.md#receivefrom) · [localAddress](ExDatagram.md#localaddress) |
 
 ### 화면과 좌표
 
@@ -245,7 +262,7 @@ g++ -std=c++17 -DCONF_X11 -Ilibex2 "$demo/$example.cpp" \
 | [ExBox](ExBox.md) | `libex2` | 점, 크기와 사각형을 표현하고 교집합과 경계를 계산합니다.<br>[ExPoint](ExBox.md#expoint) · [ExSize](ExBox.md#exsize) · [ExRect](ExBox.md#exrect) · [ExBox](ExBox.md#exbox) · [set](ExBox.md#set) · [move](ExBox.md#move) · [inset](ExBox.md#inset) · [offset](ExBox.md#offset) · [center](ExBox.md#center) · [contain](ExBox.md#contain) · [valid](ExBox.md#valid) · [empty](ExBox.md#empty) · [intersect](ExBox.md#intersect) · [isIntersect](ExBox.md#isintersect) · [join](ExBox.md#join) |
 | [ExRegion](ExRegion.md) | `libex2` | 사각형 집합을 결합하고 포함 여부와 클립 영역을 확인합니다.<br>[ExRegion](ExRegion.md#exregion) · [combine](ExRegion.md#combine) · [intersect](ExRegion.md#intersect) · [subtract](ExRegion.md#subtract) · [x_or](ExRegion.md#x_or) · [contain](ExRegion.md#contain) · [empty](ExRegion.md#empty) · [equal](ExRegion.md#equal) · [getClipRect](ExRegion.md#getcliprect) · [getRects](ExRegion.md#getrects) · [move](ExRegion.md#move) · [shrink](ExRegion.md#shrink) · [setRect](ExRegion.md#setrect) · [setEmpty](ExRegion.md#setempty) · [copy](ExRegion.md#copy) · [clear](ExRegion.md#clear) |
 | [ExCanvas](ExCanvas.md) | `libex2` | `ExWindow`에 연결할 그리기 버퍼를 준비하고 크기를 바꿉니다.<br>[init](ExCanvas.md#init) · [resize](ExCanvas.md#resize) |
-| [ExImage](ExImage.md) | `libex2` | 이미지를 만들고 파일을 읽거나 픽셀을 채우고 복사합니다.<br>[create](ExImage.md#create) · [init](ExImage.md#init) · [clear](ExImage.md#clear) · [load](ExImage.md#load) · [fillBox](ExImage.md#fillbox) · [fillBoxRgb](ExImage.md#fillboxrgb) · [fillBoxAlpha](ExImage.md#fillboxalpha) · [drawBox](ExImage.md#drawbox) · [blit](ExImage.md#blit) · [blitRgb](ExImage.md#blitrgb) · [blitAlpha](ExImage.md#blitalpha) · [blitAlphaOver](ExImage.md#blitalphaover) |
+| [ExImage](ExImage.md) | `libex2` ([EXGL / Cairo](../app/appdemo.md#exgl)) | 이미지를 만들고 파일을 읽거나 픽셀을 채우고 복사합니다.<br>[create](ExImage.md#create) · [init](ExImage.md#init) · [clear](ExImage.md#clear) · [load](ExImage.md#load) · [loadFd](ExImage.md#loadfd) · [savePng](ExImage.md#savepng) · [savePngFd](ExImage.md#savepngfd) · [getPixel](ExImage.md#getpixel) · [setPixel](ExImage.md#setpixel) · [fill](ExImage.md#fill) · [makeTrans](ExImage.md#maketrans) · [makeGhost](ExImage.md#makeghost) · [applyOpacity](ExImage.md#applyopacity) · [grayscale](ExImage.md#grayscale) · [invert](ExImage.md#invert) · [flip](ExImage.md#flip) · [scaleFrom](ExImage.md#scalefrom) · [rotateFrom](ExImage.md#rotatefrom) · [exglMarkReadOnly](ExImage.md#exglmarkreadonly) · [fillBox](ExImage.md#fillbox) · [fillBoxRgb](ExImage.md#fillboxrgb) · [fillBoxAlpha](ExImage.md#fillboxalpha) · [drawBox](ExImage.md#drawbox) · [blit](ExImage.md#blit) · [blitRgb](ExImage.md#blitrgb) · [blitAlpha](ExImage.md#blitalpha) · [blitAlphaOver](ExImage.md#blitalphaover) |
 | [ExCairo](ExCairo.md) | `libex2` | 그리기 컨텍스트를 빌려 변경 영역에 그리고 픽셀과 PNG를 처리합니다.<br>[ExCairo](ExCairo.md#excairo) · [cr](ExCairo.md#excairo) · [operator cr_t*](ExCairo.md#excairo) · [fill_rect_rgba](ExCairo.md#fill_rect_rgba) · [Face](ExCairo.md#face) · [Face::initFtLib](ExCairo.md#face) · [Face::load](ExCairo.md#face) · [Face::destroy](ExCairo.md#face) · [Face::finiFtLib](ExCairo.md#face) · [set_font](ExCairo.md#set_font) · [show_text](ExCairo.md#show_text) · [text_align](ExCairo.md#text_align) · [text_extent](ExCairo.md#text_extent) · [cr_surface_flush](ExCairo.md#cr_surface_flush) · [cr_surface_write_to_png](ExCairo.md#cr_surface_write_to_png) · [cr_scaled_font_text_to_glyphs](ExCairo.md#cr_scaled_font_text_to_glyphs) |
 | [ExRender](ExRender.md) | `libex2` | `ExWindow`의 가림 영역과 변경 영역을 계산해 캔버스에 그립니다.<br>[render](ExRender.md#render) |
 | [ExScreenTransform](ExScreenTransform.md) | `libex2` | 화면 회전과 반전을 적용하고 터치 입력을 논리 좌표로 되돌립니다.<br>[ExScreenTransform](ExScreenTransform.md#exscreentransform) · [logicalSize](ExScreenTransform.md#logicalsize) · [matrix](ExScreenTransform.md#matrix) · [physicalSize](ExScreenTransform.md#physicalsize) · [setFlip](ExScreenTransform.md#setflip) · [setPhysicalSize](ExScreenTransform.md#setphysicalsize) · [setRotation](ExScreenTransform.md#setrotation) · [toLogical](ExScreenTransform.md#tological) · [toPhysical](ExScreenTransform.md#tophysical) |

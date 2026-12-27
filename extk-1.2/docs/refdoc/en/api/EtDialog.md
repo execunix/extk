@@ -8,7 +8,7 @@ Display a dialog in a window and report whether the user accepted it.
 
 Inherits from [ExWidget](ExWidget.md).
 
-[`Completion`](#completion) · [`initDialog`](#initdialog) · [`createBackdrop`](#createbackdrop) · [`setVisible`](#setvisible) · [`open`](#open) · [`exec`](#exec) · [`accept`](#accept) · [`reject`](#reject) · [`isActive`](#isactive) · [`active`](#active) · [`setDefaultButton`](#setdefaultbutton) · [`setCancelButton`](#setcancelbutton) · [`onKeyDown`](#onkeydown) · [`onChar`](#onchar) · [`onWheel`](#onwheel)
+[`Completion`](#completion) · [`initDialog`](#initdialog) · [`createBackdrop`](#createbackdrop) · [`setVisible`](#setvisible) · [`open`](#open) · [`openInline`](#open) · [`exec`](#exec) · [`accept`](#accept) · [`reject`](#reject) · [`isActive`](#isactive) · [`active`](#active) · [`setDefaultButton`](#setdefaultbutton) · [`setCancelButton`](#setcancelbutton) · [`onKeyDown`](#onkeydown) · [`onChar`](#onchar) · [`onWheel`](#onwheel)
 
 ## Completion
 
@@ -71,7 +71,7 @@ void initDialog(ExWidget* parent, const char* name);
 
 Attaches the dialog to its parent with `ExWidget::init()`, sets `Ex_Selectable`, and clears `Ex_Visible`. The dialog is a widget drawn in the same window. Size it to cover the entire parent so that pointer input cannot reach the background. In the window filter, forward key and character input to the dialog returned by `active()`.
 
-The XML tag `<Dialog>` creates an `EtXmlDialog` that contains the child widgets. Calling `EtXmlDialog::open()` starts a modal session through `EtDialog`.
+The XML tag `<Dialog>` creates an `EtXmlDialog` that contains the child widgets. Calling `EtXmlDialog::open()` starts a modal session with `EtDialog`.
 
 **Returns**
 
@@ -149,7 +149,7 @@ void setVisible(bool show) override;
 
 **Description**
 
-Passing `true` alone displays the widget without starting a modal session. Hiding a dialog opened with `open()` may invoke its completion callback with `false` before this call returns. Hiding a dialog during `exec()` requests cancellation. Nested loops exit from the innermost outward. Hiding only the parent does not cancel a child dialog. Close child dialogs first. In the same window, close dialogs in reverse order of opening. Hiding an underlying dialog first can release the top dialog's pointer capture and prevent restoration of the original focus.
+Passing `true` alone displays the widget without starting a modal session. Hiding a dialog opened with `open()` or `openInline()` may invoke its completion callback with `false` before this call returns. Hiding a dialog during `exec()` requests cancellation. Nested loops exit from the innermost outward. Hiding only the parent does not cancel a child dialog. Close child dialogs first. In the same window, close dialogs in reverse order of opening. Hiding an underlying dialog first can release the top dialog's pointer capture and prevent restoration of the original focus.
 
 **Returns**
 
@@ -172,13 +172,16 @@ Open the dialog and return control to the caller without waiting for a response.
 ```cpp
 #include <et.h>
 
+static constexpr size_t AsyncCapacity = 8U;
 bool open(ExWidget* initialFocus = nullptr, Completion completed = {});
+template <typename F>
+[[nodiscard]] bool openInline(ExWidget* initialFocus, F&& completed);
 ```
 
 **Arguments**
 
 - `initialFocus` — The descendant that should receive initial focus. The caller retains ownership. If the pointer is `nullptr` or the target is invalid, the dialog tries the first selectable descendant and takes focus itself if none is available.
-- `completed` — An optional `std::function<void(bool)>` that receives the response. The dialog keeps the function object until it closes. Check the lifetimes of captured references and pointers.
+- `completed` — `open()` accepts an optional `std::function<void(bool)>`. `openInline()` takes a callable accepting `bool`. Check the lifetimes of captured references and pointers.
 
 **Library**
 
@@ -188,9 +191,13 @@ bool open(ExWidget* initialFocus = nullptr, Completion completed = {});
 
 Call from the GUI thread on a hidden dialog. The dialog saves the previous focus, clears pointer state for its window, moves to the front, and runs layout. The requested focus target must have `Ex_Selectable` or `Ex_FocusRender` set. If opening succeeds, the dialog attempts to restore focus at the end of the session, then invokes the registered completion callback once. The callback receives `true` for acceptance and `false` for rejection, hiding, or destruction. If a focus callback responds immediately, the completion callback can run before `open()` returns.
 
+On Windows, the window procedure can run again while [`filter()`](ExMsgFifo.md#filter) removes pending mouse messages. After filtering, the dialog rechecks its own lifetime and that of the `ExWindow`, its visibility, its window association, and the native handle. If the same dialog has already opened, the original call skips session registration.
+
+`open()` and `openInline()` share `AsyncCapacity` preallocated slots per thread. Both return `false` when all slots are busy. The slot is released before focus restoration and completion, so the callback can reopen the dialog. Constructing a `std::function` for `open()` may allocate. `openInline()` stores a callable in the slot. It must fit in `sizeof(Completion)`, meet the alignment requirement, and support nonthrowing moves. Keep referenced objects alive until the callback returns.
+
 **Returns**
 
-`true` if the dialog opens successfully. Returns `false` without invoking the requested completion callback if the dialog is already visible or open, if the window or parent is unavailable, or if the dialog is hidden or destroyed during layout.
+Returns `true` if the dialog opens. Returns `false` if no slot is free, the dialog is already visible or open, the dialog, window, or parent is unavailable, or a check fails after layout or message filtering. A failed request never invokes its completion callback.
 
 **Classification**
 
@@ -209,11 +216,12 @@ Run a nested event loop on the GUI thread and report whether the dialog was acce
 ```cpp
 #include <et.h>
 
-bool exec(ExWidget* initialFocus = nullptr);
+bool exec(ExWatch& watch, ExWidget* initialFocus = nullptr);
 ```
 
 **Arguments**
 
+- `watch` — The GUI thread must hold the lock on `*exWatchDisp`. Passing a different watch returns `false` before displaying the dialog.
 - `initialFocus` — The descendant that should receive initial focus. The caller retains ownership. If the pointer is `nullptr` or the target is invalid, the dialog tries the first selectable descendant and takes focus itself if none is available.
 
 **Library**
@@ -222,11 +230,13 @@ bool exec(ExWidget* initialFocus = nullptr);
 
 **Description**
 
-The visibility and focus requirements are the same as for `open()`. Call from the GUI event loop. The nested loop processes messages and timers while waiting. Callbacks can destroy widgets, so check the lifetime of any object you use after the call returns. The dialog restores the previous focus on closing if the target is still valid. When several windows have nested `exec()` calls on the same thread, respond to the innermost call first. The outer windows discard responses they receive while waiting.
+Call on the GUI thread with `exWatchDisp` locked. `exec()` stores the `ExModalCtrl` object and session on the stack and calls [watch.beginModal()](ExWatch.md#beginmodal) before showing the dialog. If the depth limit has been reached or the checks described under [`open()`](#open) fail, the function returns `false` without entering the nested loop. It sets focus and processes messages and timers in `watch.runModal()`. An immediate focus callback can answer before the wait starts.
+
+Only the most recent active dialog in each `ExWindow` accepts a response. If a nested loop in another `ExWindow` is running, the outer response is retained until the inner loop returns. The dialog restores the previous focus if still valid. Check widget lifetimes before reusing them after the call.
 
 **Returns**
 
-`true` if the dialog was accepted and remains alive. Returns `false` on rejection, cancellation, destruction, interruption of the event loop, an unset `exWatchDisp`, or failure to open.
+`true` if the dialog was accepted and remains alive. Returns `false` on rejection, cancellation, destruction, interruption of the event loop, a missing or mismatched `exWatchDisp`, or failure to open.
 
 **Classification**
 
@@ -254,7 +264,7 @@ void accept();
 
 **Description**
 
-For `open()`, hides the dialog, attempts to restore focus, then passes `true` to the completion callback. For `exec()`, ends the innermost modal loop with an accepted result. The dialog ignores the request if it is inactive in its window or if it is synchronous and another `exec()` call is nested inside it.
+For `open()` and `openInline()`, the dialog hides, attempts to restore focus, and passes `true` to the completion callback. For `exec()`, the first response is recorded and inner loops return first. Inactive dialogs in the same `ExWindow` ignore the request.
 
 **Returns**
 
@@ -286,7 +296,7 @@ void reject();
 
 **Description**
 
-For `open()`, hides the dialog, attempts to restore focus, then passes `false` to the completion callback. For `exec()`, ends the innermost modal loop so it returns `false`. The dialog ignores the request if it is inactive in its window or if it is synchronous and another `exec()` call is nested inside it.
+For `open()` and `openInline()`, the dialog hides, attempts to restore focus, and passes `false` to the completion callback. For `exec()`, the first response is recorded and inner loops return first. Inactive dialogs in the same `ExWindow` ignore the request.
 
 **Returns**
 
@@ -318,7 +328,7 @@ bool isActive() const;
 
 **Description**
 
-Finds the most recently opened dialog for this window on the current thread and checks the synchronous loop's exit flag. It does not check whether a parent is hidden or whether another window has a more deeply nested modal loop.
+Checks whether this is the most recently opened dialog for this `ExWindow` on the current thread and whether it has already recorded a response. The check ignores parent visibility and the nesting depth of modal loops in other windows.
 
 **Returns**
 
@@ -551,9 +561,21 @@ Widgets and display. Call from the GUI thread.
 
 ## Examples
 
+```cpp
+#include <et.h>
+
+bool showChoice(EtDialog& dialog, bool& result) {
+    return dialog.openInline(nullptr, [&result](bool accepted) {
+        result = accepted;
+    });
+}
+```
+
+Keep `result` alive until completion. The return value indicates whether the dialog opened.
+
 ![After open() succeeds, Enter leads to done(true) and Esc to done(false). Handle an open failure separately.](img/EtDialog.svg)
 
-Ask whether to save with synchronous `ask()` or asynchronous `askLater()`. Call one of them once the window is visible. `reportChoice()` distinguishes an unsuccessful open from a canceled request.
+Ask whether to save with synchronous `ask(watch)` or asynchronous `askLater()`. Call one of them once the window is visible. `reportChoice()` distinguishes an unsuccessful open from a canceled request.
 
 ```cpp
 #include <et.h>
@@ -583,7 +605,7 @@ struct SaveDialog final : EtDialog {
     }
 
     // Call during GUI event handling. The window filter forwards keys to the active dialog.
-    bool ask() { return exec(&save); }
+    bool ask(ExWatch& watch) { return exec(watch, &save); }
 };
 
 // The return value indicates whether the dialog opened. The response goes to done.

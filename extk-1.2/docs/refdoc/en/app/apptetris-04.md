@@ -34,7 +34,7 @@ Each square starts in columns 4 and 5. For **each new piece**, make the moves be
 
 [dropDistance()](../../../../apptetris/src/tetris.cpp) copies the four active cells and moves them down together one row at a time. It counts successful moves up to the first collision. `landingCells()` uses this calculation for the outline and `hardDrop()` uses it to move the piece.
 
-`stepDown()` advances one row if it can. Once the piece rests on the floor, the next downward request calls `lockPiece()`. Both paths return true. During play, `hardDrop()` locks immediately even when the remaining distance is zero. A return value of zero can also indicate an ignored request. Check `paused()` and `gameOver()` to distinguish these cases.
+`stepDown()` advances one row if it can. Once the piece can move no farther down, the next downward request calls `lockPiece()`. Both paths return true. During play, `hardDrop()` locks immediately even when the remaining distance is zero. A return value of zero can also indicate an ignored request. Check `paused()` and `gameOver()` to distinguish these cases.
 
 ## Explain the repeated row check
 
@@ -56,7 +56,7 @@ The game can end at the top in two ways. If any of the four cells has negative y
 
 ## Wrapping up
 
-The outline and the actual drop use the same calculation, so the visible position never disagrees with the result. Model tests reproduce scoring and game-over conditions, so rule changes can be checked immediately.
+The landing outline predicts where the piece will lock because it uses the same distance calculation as a hard drop. The two-line test also shows why the game checks the same row again after each clear.
 
 The next article covers the gravity timer and view lifetime. Thank you for reading.
 

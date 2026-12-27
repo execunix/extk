@@ -81,6 +81,17 @@ SOFTWARE.
             (id_rgn)->extent.y2 = (r)->y2; \
     }
 
+#ifdef EX_RENDER_EXGL
+// All append sites are void band callbacks. On failure stop this band before
+// writing past the end. miRegionOp discards the partial result.
+#define MEM_CHECK(rgn, box, firstrect) do {              \
+        if ((rgn)->n_boxes >= (rgn)->size) {             \
+            if (!ExGlRegionStorage::grow(*(rgn)))        \
+                return;                                  \
+            (box) = &(firstrect)[(rgn)->n_boxes];        \
+        }                                                \
+    } while (false)
+#else
 #define GROW_REGION(rgn, nbxes) {                                                      \
         if ((nbxes) == 0) {                                                            \
             if ((rgn)->boxes != &(rgn)->extent) {                                      \
@@ -112,6 +123,7 @@ SOFTWARE.
             (box) = &(firstrect)[(rgn)->n_boxes];  \
         }                                          \
     }
+#endif
 
 /*  this routine checks to see if the previous rectangle is the same
  *  or subsumes the new rectangle to add.

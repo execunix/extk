@@ -22,7 +22,7 @@ explicit ExTimer() noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -55,16 +55,18 @@ void setup(ExWatch* watch, const ExCallback& callback, const void* object = null
 **Arguments**
 
 - `watch` — 타이머를 실행할 `ExWatch`입니다. `nullptr`이면 설정 시점의 `exWatchLast`를 사용합니다. 타이머가 참조하는 동안 호출자가 수명을 유지합니다.
-- `callback` — 복사해 저장할 유효한 콜백입니다. 콜백이 참조하는 객체의 수명은 호출자가 관리합니다.
+- `callback` — 설정할 유효한 콜백입니다. 콜백이 참조하는 객체의 수명은 호출자가 관리합니다.
 - `object` — 호출할 때 콜백에 전달할 객체의 주소입니다. `nullptr`이면 타이머 자신의 주소를 전달합니다. 소유권을 넘기지 않습니다.
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
 기존 예약과 수명 연결을 `fini()`로 정리한 뒤 새 설정을 저장합니다. 수신자의 소멸을 자동으로 추적하지 않습니다. 설정한 뒤 `start()`를 호출해야 실행됩니다.
+
+일반 함수와 멤버 함수는 호출 정보만 보관합니다. [bind](ExCallback.md#bind)로 저장한 캡처는 원래 객체를 참조합니다. `stop()`은 예약만 취소하므로 캡처를 재사용하려면 먼저 `fini()`를 호출해주세요. 캡처 소유자가 먼저 소멸하면 타이머의 예약과 설정이 해제됩니다.
 
 **Returns**
 
@@ -87,15 +89,21 @@ void setup(ExWatch* watch, const ExCallback& callback, const void* object = null
 ```cpp
 #include <ex.h>
 
-void init(ExWatch* watch, uint32(*f)(void*, ExWidget*, ExCbInfo*), void* d, const ExWidget* widget);
+void init(ExWatch* watch, uint32(*f)(void*, ExWidget*, ExCbInfo*), void* d, ExWidget* widget);
 
 void init(ExWatch* watch, uint32(*f)(void*, ExTimer*, ExCbInfo*), void* d);
 
 template <typename A, typename B, typename C>
-void init(ExWatch* watch, uint32 (*f)(A*, B*, C*), A* d, B* obj = nullptr);
+void init(ExWatch* watch, uint32 (*f)(A*, B*, C*), A* d);
 
 template <typename A, typename B, typename C>
-void init(ExWatch* watch, A* d, uint32 (A::*f)(B*, C*), B* obj = nullptr);
+void init(ExWatch* watch, A* d, uint32 (A::*f)(B*, C*));
+
+template <typename A, typename B, typename C>
+void init(ExWatch* watch, uint32 (*f)(A*, B*, C*), A* d, B* obj);
+
+template <typename A, typename B, typename C>
+void init(ExWatch* watch, A* d, uint32 (A::*f)(B*, C*), B* obj);
 ```
 
 **Arguments**
@@ -104,17 +112,21 @@ void init(ExWatch* watch, A* d, uint32 (A::*f)(B*, C*), B* obj = nullptr);
 - `f` — 호출할 함수 또는 멤버 함수입니다. 콜백 정보에는 `Ex_CbTimer`와 타이머 주소가 들어갑니다.
 - `d` — 함수의 첫 번째 인자 또는 멤버 함수를 실행할 수신자입니다. 수명은 호출자가 관리합니다.
 - `widget` — 위젯 인자를 받는 콜백에 전달할 유효한 위젯 주소입니다. 타이머가 소유하지 않습니다.
-- `obj` — 콜백에 `B*`로 전달할 객체입니다. 생략하거나 `nullptr`을 넘기면 타이머 자신의 주소를 전달하므로 이에 맞는 형식을 사용합니다.
+- `obj` — 콜백의 `B*`로 암시적으로 변환할 수 있는 객체 포인터입니다. 호출자가 객체를 해제하기 전에 `fini()`를 호출합니다.
+
+객체를 생략하면 타이머 자신을 전달합니다. 이때 `B`에는 `ExTimer`와 `ExObject`만 허용합니다. `ExWidget*`을 받는 콜백에는 위젯을 지정해야 컴파일됩니다. 모든 형식에서 `C`는 `ExCbInfo`입니다. `B`와 `C`에 `const`를 붙일 수 있습니다.
+
+`widget`이나 `obj`에 명시적으로 `nullptr`을 전달하면 `fini()`로 이전 예약과 연결을 해제합니다. 다시 초기화할 때까지 `start()`는 동작하지 않습니다. 위젯을 전달해도 [`ExCbInfo::timer()`](ExCallback.md#excbinfo)는 만료된 타이머를 반환합니다. [appdemo 05편](../app/appdemo-05.md)에서 위젯과 타이머가 같은 함수를 호출하는 예를 확인할 수 있습니다.
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-기존 예약과 수명 연결을 정리하고 `setup()`을 통해 새 콜백을 저장합니다. 타이머가 실행될 때 생성하는 정보는 `ExCbInfo`이며 `data`는 타이머를 가리킵니다. 콜백에서 사용하는 객체는 호출자가 관리합니다. 초기화 후 `start()`를 별도로 호출합니다.
+기존 예약과 수명 연결을 정리하고 `setup()`으로 새 콜백을 저장합니다. 타이머가 실행될 때 생성하는 정보는 `ExCbInfo`이며 `data`는 타이머를 가리킵니다. 콜백에서 사용하는 객체는 호출자가 관리합니다. 초기화 후 `start()`를 별도로 호출합니다.
 
-타이머마다 32바이트의 사용자 공간이 있습니다. `u64[4]`, `u32[8]`, `ptr[4]`는 같은 메모리를 공유합니다. 콜백은 [워치](ExWatch.md#init)의 스레드에서 실행됩니다. 위젯을 갱신하는 타이머는 GUI Watch에 연결해주세요.
+타이머마다 32바이트의 사용자 공간이 있습니다. `u64[4]`, `u32[8]`, `ptr[4]`는 같은 메모리를 공유합니다. 콜백은 [워치](ExWatch.md#init)의 스레드에서 실행됩니다. 위젯을 갱신하는 타이머는 `exWatchDisp`에, 통신 타임아웃과 재접속 타이머는 `exWatchMain`에 등록해주세요.
 
 **Returns**
 
@@ -153,7 +165,7 @@ void initBound(ExWatch* watch, const ExWeakLife& life, A* receiver, uint32(A::*m
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -185,7 +197,7 @@ void fini();
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -222,17 +234,21 @@ void start(uint32 initial, uint32 repeat = 0U);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
 예약할 때 `ExGetTickCount()`로 읽은 현재 단조 시각을 밀리초 단위로 내림한 후 `initial`을 더해 첫 만료 시각을 정합니다. I/O 콜백에서 `tick()`이 대기 전의 시각을 가리켜도 대기 시간만큼 지연 시간이 줄어들지 않습니다. 밀리초 단위로 내리므로 만료 시각은 요청한 시점보다 1밀리초 미만 앞설 수 있습니다. 앞선 콜백이 길어지면 실제 실행은 늦어질 수 있습니다.
 
-예를 들어 `start(20)`이 읽은 시각이 12,345,678µs이면 첫 만료 시각은 `(12345 + 20) × 1000 = 12365000µs`입니다. 이전 [tick()](#tick) 값으로부터 20ms를 세면 I/O 대기 시간만큼 어긋날 수 있습니다. [타이머 실습](../../../extk.api/intro/appdemo2-07.md)에서 반복 예약과 화면 갱신을 함께 확인해주세요.
+예를 들어 `start(20)`이 읽은 시각이 12,345,678 µs이면 첫 만료 시각은 `(12345 + 20) × 1000 = 12365000µs`입니다. 이전 [tick()](#tick) 값으로부터 20 ms를 세면 I/O 대기 시간만큼 어긋날 수 있습니다. [타이머 실습](../../../extk.api/intro/appdemo2-07.md)에서 반복 예약과 화면 갱신을 함께 확인해주세요.
 
 기존 예약은 교체하며 콜백 안에서 다시 호출하면 새 예약을 유지합니다. 초기화 전이거나 수명 연결이 만료되어 이벤트 루프가 해제된 경우 예약하지 않습니다. 콜백이 `Ex_Break`, `Ex_Remove` 또는 `Ex_Halt`를 반환하면 그 호출에 따른 자동 반복을 중단합니다.
 
-`Ex_Continue`를 반환하면 설정된 주기로 반복합니다. 다음 만료 시각도 이미 지났다면 밀린 횟수만큼 한꺼번에 호출하지 않고 다음 시각을 워치의 기준 시각보다 1마이크로초 뒤로 조정합니다. `Ex_Halt`는 그 워치의 종료도 요청합니다. [콜백 반환 코드](ExCallback.md#excallbackret)를 참고해주세요.
+만료 시각이 같은 타이머는 예약한 순서대로 콜백을 호출합니다. 같은 시각으로 다시 예약하면 그 시각에 이미 예약된 타이머 뒤에 놓입니다. 워치는 각 `ExTimer`에 들어 있는 링크로 침입형 레드블랙 트리를 구성하므로 예약·취소·자동 반복 때 별도의 노드를 할당하지 않습니다. 예약된 타이머가 n개일 때 가장 이른 만료 시각은 O(1)에 조회하고, 삽입과 삭제에는 각각 최악의 경우 O(log n)이 걸립니다.
+
+Linux와 Windows의 기본 워치 루프는 한 번에 만료된 타이머 콜백을 최대 64개 실행합니다. 만료된 타이머가 남아 있으면 대기 없이 입출력을 확인한 뒤 다음 차례에 이어서 처리합니다.
+
+반복 타이머의 콜백이 `Ex_Continue`를 반환하면 워치는 이전 만료 시각에 반복 간격을 더해 다음 만료 시각을 정합니다. 계산한 시각이 이번 타이머 처리의 기준 시각과 같거나 더 이르면 다음 만료 시각을 기준 시각보다 1마이크로초 뒤로 조정합니다. 놓친 주기마다 콜백을 다시 호출하지 않습니다. `Ex_Halt`는 그 워치의 종료도 요청합니다. 각 코드의 의미는 [콜백 반환 코드](ExCallback.md#excallbackret)에서 확인하면 됩니다.
 
 **Returns**
 
@@ -260,7 +276,7 @@ void stop();
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -294,7 +310,7 @@ bool isActive() const noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -326,7 +342,7 @@ uint64 tick() const;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -358,11 +374,11 @@ operator uint64 () const;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-`start()`로 예약하거나 자동 반복을 예약할 때 갱신한 `value`를 반환합니다. 생성 직후에는 `0`이며 정지하거나 만료된 뒤에도 마지막 값이 남을 수 있습니다. 실제 예약 여부는 `isActive()`로 확인합니다.
+`start()`나 자동 반복으로 예약할 때 갱신한 `value`를 반환합니다. 생성 직후에는 `0`이며 정지하거나 만료된 뒤에도 마지막 값이 남을 수 있습니다. 실제 예약 여부는 `isActive()`로 확인합니다. 워치는 두 만료 시각을 `uint64`로 뺀 결과의 최상위 비트로 선후를 판단합니다. 현재 시각과 예약된 모든 타이머의 만료 시각이 `2^63`마이크로초 미만의 한 구간에 있으면 카운터가 최댓값에서 0으로 넘어가도 순서를 유지합니다.
 
 **Returns**
 

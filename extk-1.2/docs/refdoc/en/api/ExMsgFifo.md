@@ -144,7 +144,9 @@ uint32 filter(int32 msg_min, int32 msg_max, HWND hwnd);
 
 **Description**
 
-Call from the GUI thread. If the handle specifies the main window, the filter also includes messages whose `hwnd` is `None`. The internal queue changes only the message number to `WM_NULL`. Each entry occupies its slot until retrieval, and GUI dispatch skips `WM_NULL`. On Windows, the function calls `PeekMessageW()` to remove matching native messages. If it receives `WM_QUIT` outside the specified range, it reposts the quit request and stops filtering.
+Call on the GUI thread with `exWatchDisp` locked. If the handle specifies the main window, the filter also includes messages whose `hwnd` is `None`. The internal queue changes only the message number to `WM_NULL`. Each entry occupies its slot until retrieval, and GUI dispatch skips `WM_NULL`.
+
+On Windows, the filter releases the internal queue lock and keeps `exWatchDisp` locked while calling `PeekMessageW()` to remove matching native messages. The window procedure may run on the same GUI thread during the call. If the filter receives `WM_QUIT` outside the specified range, it reposts the quit request and stops filtering.
 
 **Returns**
 

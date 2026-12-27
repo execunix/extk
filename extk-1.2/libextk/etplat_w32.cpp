@@ -12,34 +12,6 @@
 #include <sys/types.h>
 #include <windows.h>
 
-namespace {
-
-// All of these Win32 APIs return a count without the terminator on success.
-// GetModuleFileNameW reports its capacity on truncation, unlike GetFullPathNameW.
-template<typename Query>
-std::string queryPath(Query query) {
-    std::wstring buf(MAX_PATH, L'\0');
-    while (buf.size() <= 32768) {
-        const DWORD cap = static_cast<DWORD>(buf.size());
-        const DWORD n = query(buf.data(), cap);
-        if (n == 0) break;
-        if (n < cap) {
-            std::string path;
-            if (exWideToUtf8({buf.data(), n}, path)) return path;
-            break;
-        }
-        if (cap == 32768 || n > 32768) break;
-        buf.resize(n > cap ? n : std::min<DWORD>(cap * 2, 32768));
-    }
-    return {};
-}
-
-} // namespace
-
-size_t etLastSeparator(const std::string& path) {
-    return path.find_last_of("/\\");
-}
-
 void etAppInit(ExWatch* watch, int argc, char* argv[]) {
     (void)argc;
     (void)argv;
@@ -54,65 +26,25 @@ bool etFileExists(const std::string& path) {
     return exWin32Path(path, file) && GetFileAttributesW(file.c_str()) != INVALID_FILE_ATTRIBUTES;
 }
 
-bool etIsAbsolutePath(const std::string& path) {
-    if (path.size() >= 2U && path[1] == ':') {
-        return true; // C:\..., C:/...
-    }
-    return !path.empty() && (path[0] == '/' || path[0] == '\\');
-}
-
 std::string etAbsolutePath(const std::string& path) {
     const std::string file = path.empty() ? "." : path;
     std::wstring w;
     if (!etFileExists(file) || !exUtf8ToWide(file, w)) return path;
-    const std::string full = queryPath([&w](wchar_t* buf, DWORD cap) {
+    std::string full;
+    const bool ok = ExPath::detail::queryWindowsPath(full, [&w](wchar_t* buf, DWORD cap) {
         return GetFullPathNameW(w.c_str(), cap, buf, nullptr);
     });
-    return full.empty() ? path : full;
-}
-
-std::string etDirName(const std::string& path) {
-    const size_t sep = etLastSeparator(path);
-    if (sep == std::string::npos) {
-        return ".";
-    }
-    if (sep == 0U || (sep == 2U && path[1] == ':')) {
-        return path.substr(0, sep + 1); // "/" or "C:\"
-    }
-    return path.substr(0, sep);
-}
-
-std::string etBaseName(const std::string& path) {
-    const size_t sep = etLastSeparator(path);
-    return (sep == std::string::npos) ? path : path.substr(sep + 1);
-}
-
-std::string etJoinPath(const std::string& dir, const std::string& file) {
-    if (dir.empty() || etIsAbsolutePath(file)) {
-        return file;
-    }
-    return (dir.back() == '/' || dir.back() == '\\') ? dir + file : dir + "/" + file;
-}
-
-std::string etCurrentDir() {
-    const std::string path = queryPath([](wchar_t* buf, DWORD cap) {
-        return GetCurrentDirectoryW(cap, buf);
-    });
-    return path.empty() ? "." : path;
-}
-
-std::string etExeDir() {
-    return etDirName(queryPath([](wchar_t* buf, DWORD cap) {
-        return GetModuleFileNameW(nullptr, buf, cap);
-    }));
+    return ok ? full : path;
 }
 
 std::string etFindProgram(const std::string& name) {
     std::wstring program;
     if (name.find('\0') != name.npos || !exUtf8ToWide(name, program)) return {};
-    return queryPath([&program](wchar_t* buf, DWORD cap) {
+    std::string result;
+    ExPath::detail::queryWindowsPath(result, [&program](wchar_t* buf, DWORD cap) {
         return SearchPathW(nullptr, program.c_str(), L".exe", cap, buf, nullptr);
     });
+    return result;
 }
 
 bool etSetEnv(const std::string& name, const std::string& value, bool overwrite) {

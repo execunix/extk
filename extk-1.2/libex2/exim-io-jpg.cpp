@@ -4,160 +4,124 @@
  */
 
 #include "eximage.h"
-#include "exiconv.h"
+#ifndef EX_NO_JPEG
+#include "exim-io.h"
 #include <jpeglib.h>
+#include <jerror.h>
 #include <setjmp.h>
-#include <stdio.h>
 
 #if defined(_MSC_VER)
 #pragma comment(lib, "libjpeg.lib")
 #endif
 
-static jmp_buf jpg_setjmp_buffer;
+namespace {
 
-static void jpg_error_exit(j_common_ptr cinfo)
-{
-    char buffer[JMSG_LENGTH_MAX];
-    (*cinfo->err->format_message)(cinfo, buffer);
-    dprint1("jpg_error: %s\n", buffer);
-    longjmp(jpg_setjmp_buffer, 1);
-}
+struct JpegError : jpeg_error_mgr {
+    jmp_buf jump;
+    static void fail(j_common_ptr info)
+    {
+        auto* error = static_cast<JpegError*>(info->err);
+        char message[JMSG_LENGTH_MAX];
+        error->format_message(info, message);
+        dprint1("jpg_error: %s\n", message);
+        longjmp(error->jump, 1);
+    }
+};
 
-#ifdef WIN32
-bool ExImage::loadJpg(HANDLE hFile, const char* fname, bool query)
-{
-    struct jpeg_decompress_struct cinfo;
-    struct jpeg_error_mgr jerr;
-    JSAMPARRAY buffer;
-    int32 row_stride;
-    FILE* infile;
-    bool r = false;
+// Read directly from the borrowed handle and reject truncated streams.
+struct JpegSource : jpeg_source_mgr {
+    ExIoFd file;
+    JOCTET buffer[4096];
 
-    std::wstring file;
-    if (!exWin32Path(fname, file) || !(infile = _wfopen(file.c_str(), L"rb"))) {
-        exerror("%s(%s) - open fail.\n", _func_, fname);
-        return false;
-    }
-    cinfo.err = jpeg_std_error(&jerr);
-    jerr.error_exit = jpg_error_exit;
-    if (setjmp(jpg_setjmp_buffer)) {
-        jpeg_destroy_decompress(&cinfo);
-        fclose(infile);
-        this->clear();
-        return false;
-    }
-    jpeg_create_decompress(&cinfo);
-    jpeg_stdio_src(&cinfo, infile);
-    jpeg_read_header(&cinfo, TRUE);
+    static void noop(j_decompress_ptr) {}
 
-    cinfo.out_color_space = JCS_RGB;
-    cinfo.dct_method = JDCT_FASTEST;
-    cinfo.do_fancy_upsampling = FALSE;
-    cinfo.two_pass_quantize = FALSE;
-    cinfo.scale_num = 1;
-    cinfo.scale_denom = 2;
-    jpeg_calc_output_dimensions(&cinfo);
-    if (cinfo.progressive_mode) {
-        exerror("%s(%s) - progressive_mode.\n", _func_, fname);
-        goto jpg_cleanup;
+    static boolean fill(j_decompress_ptr info)
+    {
+        auto* src = static_cast<JpegSource*>(info->src);
+        src->bytes_in_buffer = exImageReadSome(src->file, src->buffer, sizeof(src->buffer));
+        if (!src->bytes_in_buffer)
+            ERREXIT(info, JERR_INPUT_EOF);
+        src->next_input_byte = src->buffer;
+        return TRUE;
     }
-    if (query) {
-        r = this->setInfo(cinfo.output_width, cinfo.output_height, Ex_IMAGE_DIRECT_8888);
-        goto jpg_cleanup;
-    }
-    if ((r = this->init(cinfo.output_width, cinfo.output_height, Ex_IMAGE_DIRECT_8888)) != true) {
-        goto jpg_cleanup;
-    }
-    jpeg_start_decompress(&cinfo);
-    row_stride = cinfo.output_width * cinfo.output_components;
-    buffer = (*cinfo.mem->alloc_sarray)((j_common_ptr)&cinfo, JPOOL_IMAGE, row_stride, 1);
-    while (cinfo.output_scanline < cinfo.output_height) {
-        uint8* dst_ptr = this->bits + this->bpl * cinfo.output_scanline;
-        uint8* src_ptr = buffer[0];
-        jpeg_read_scanlines(&cinfo, buffer, 1);
-        for (uint x = 0; x < cinfo.output_width; x++) {
-            *dst_ptr++ = src_ptr[2];
-            *dst_ptr++ = src_ptr[1];
-            *dst_ptr++ = src_ptr[0];
-            *dst_ptr++ = 0xff;
-            src_ptr += 3;
+
+    static void skip(j_decompress_ptr info, long count)
+    {
+        if (count <= 0)
+            return;
+        auto* src = info->src;
+        size_t remaining = static_cast<size_t>(count);
+        while (remaining > src->bytes_in_buffer) {
+            remaining -= src->bytes_in_buffer;
+            fill(info);
         }
+        src->next_input_byte += remaining;
+        src->bytes_in_buffer -= remaining;
     }
-    jpeg_finish_decompress(&cinfo);
-jpg_cleanup:
-    jpeg_destroy_decompress(&cinfo);
-    fclose(infile);
-    if (jerr.num_warnings) {
-        dprint("jerr.num_warnings=%d\n", jerr.num_warnings);
-    }
-    return r;
-}
-#else // compat linux
-bool ExImage::loadJpg(int32 fd, const char* fname, bool query)
-{
-    struct jpeg_decompress_struct cinfo;
-    struct jpeg_error_mgr jerr;
-    JSAMPARRAY buffer;
-    int32 row_stride;
-    FILE* infile;
-    bool r = false;
+};
 
-    if ((infile = fopen(fname, "rb")) == NULL) {
-        exerror("%s(%s) - open fail.\n", _func_, fname);
-        return false;
-    }
-    cinfo.err = jpeg_std_error(&jerr);
-    jerr.error_exit = jpg_error_exit;
-    if (setjmp(jpg_setjmp_buffer)) {
-        jpeg_destroy_decompress(&cinfo);
-        fclose(infile);
-        this->clear();
-        return false;
-    }
-    jpeg_create_decompress(&cinfo);
-    jpeg_stdio_src(&cinfo, infile);
-    jpeg_read_header(&cinfo, TRUE);
+// Keep all mutable libjpeg state in the caller, outside the setjmp frame.
+struct JpegReader {
+    jpeg_decompress_struct info {};
+    JpegError error {};
 
-    cinfo.out_color_space = JCS_RGB;
-    cinfo.dct_method = JDCT_FASTEST;
-    cinfo.do_fancy_upsampling = FALSE;
-    cinfo.two_pass_quantize = FALSE;
-    cinfo.scale_num = 1;
-    cinfo.scale_denom = 2;
-    jpeg_calc_output_dimensions(&cinfo);
-    if (cinfo.progressive_mode) {
-        exerror("%s(%s) - progressive_mode.\n", _func_, fname);
-        goto jpg_cleanup;
-    }
-    if (query) {
-        r = this->setInfo(cinfo.output_width, cinfo.output_height, Ex_IMAGE_DIRECT_8888);
-        goto jpg_cleanup;
-    }
-    if ((r = this->init(cinfo.output_width, cinfo.output_height, Ex_IMAGE_DIRECT_8888)) != true) {
-        goto jpg_cleanup;
-    }
-    jpeg_start_decompress(&cinfo);
-    row_stride = cinfo.output_width * cinfo.output_components;
-    buffer = (*cinfo.mem->alloc_sarray)((j_common_ptr)&cinfo, JPOOL_IMAGE, row_stride, 1);
-    while (cinfo.output_scanline < cinfo.output_height) {
-        uint8* dst_ptr = this->bits + this->bpl * cinfo.output_scanline;
-        uint8* src_ptr = buffer[0];
-        jpeg_read_scanlines(&cinfo, buffer, 1);
-        for (uint x = 0; x < cinfo.output_width; x++) {
-            *dst_ptr++ = src_ptr[2];
-            *dst_ptr++ = src_ptr[1];
-            *dst_ptr++ = src_ptr[0];
-            *dst_ptr++ = 0xff;
-            src_ptr += 3;
+    JpegSource source {};
+
+    bool read(ExIoFd input, ExImage& image, bool query)
+    {
+        info.err = jpeg_std_error(&error);
+        error.error_exit = JpegError::fail;
+        if (setjmp(error.jump))
+            return false;
+
+        jpeg_create_decompress(&info);
+        source.file = input;
+        source.init_source = JpegSource::noop;
+        source.fill_input_buffer = JpegSource::fill;
+        source.skip_input_data = JpegSource::skip;
+        source.resync_to_restart = jpeg_resync_to_restart;
+        source.term_source = JpegSource::noop;
+        info.src = &source;
+        if (jpeg_read_header(&info, TRUE) != JPEG_HEADER_OK || info.progressive_mode)
+            return false;
+
+        info.out_color_space = JCS_RGB;
+        info.dct_method = JDCT_FASTEST;
+        info.do_fancy_upsampling = FALSE;
+        info.scale_num = 1;
+        info.scale_denom = 2;
+        jpeg_calc_output_dimensions(&info);
+        if (query)
+            return true;
+        if (!image.init(info.output_width, info.output_height, Ex_IMAGE_DIRECT_8888) ||
+            !jpeg_start_decompress(&info) || info.output_components != 3)
+            return false;
+
+        while (info.output_scanline < info.output_height) {
+            JSAMPROW row = image.bits + image.bpl * info.output_scanline;
+            if (jpeg_read_scanlines(&info, &row, 1) != 1)
+                return false;
+            auto* dst = reinterpret_cast<uint32*>(row);
+            for (int32 x = image.width - 1; x >= 0; --x) {
+                const uint8* p = row + x * 3;
+                dst[x] = ExARGB(0xff, p[0], p[1], p[2]);
+            }
         }
+        return jpeg_finish_decompress(&info) != FALSE;
     }
-    jpeg_finish_decompress(&cinfo);
-jpg_cleanup:
-    jpeg_destroy_decompress(&cinfo);
-    fclose(infile);
-    if (jerr.num_warnings) {
-        dprint("jerr.num_warnings=%d\n", jerr.num_warnings);
-    }
-    return r;
+};
+
+} // namespace
+
+bool ExImage::loadJpg(ExIoFd input, bool query)
+{
+    JpegReader reader;
+    bool ok = reader.read(input, *this, query);
+    if (ok && query)
+        ok = setInfo(reader.info.output_width, reader.info.output_height, Ex_IMAGE_DIRECT_8888);
+    jpeg_destroy_decompress(&reader.info);
+    return ok;
 }
+#else
+bool ExImage::loadJpg(ExIoFd, bool) { return false; }
 #endif

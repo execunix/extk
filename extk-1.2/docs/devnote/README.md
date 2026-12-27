@@ -2,7 +2,7 @@
 
 [API 색인](../refdoc/ko/api/README.md) · [코어 계층도](../refdoc/ko/api/ClassHierarchy.md#libex2) · [툴킷 계층도](../refdoc/ko/api/ClassHierarchy.md#libextk) · [변경 이력](../refdoc/libextk.md)
 
-2026-12-24 기준으로 현재 소스의 동작과 실험 방법을 정리했습니다. 함수별 원형과 반환값은 [API 레퍼런스](../refdoc/ko/api/README.md)에서, 구현을 바꿀 때 함께 확인할 항목은 [작업 메모](../../libextk/workmemo.md)에서 찾아보면 됩니다. 새 노트의 구성과 이름 규칙은 [개발 노트 작성 안내](00_DevNote.md)에서 확인하면 됩니다.
+각 개발 노트에는 검토 당시의 소스와 실험 조건을 기록했습니다. 현재 함수 원형과 반환값은 [API 레퍼런스](../refdoc/ko/api/README.md)에서, 구현을 바꿀 때 함께 확인할 항목은 [작업 메모](../../libextk/workmemo.md)에서 찾아보면 됩니다. 새 노트의 구성과 이름 규칙은 [개발 노트 작성 안내](00_DevNote.md)에서 확인하면 됩니다.
 
 ## API와 예제
 
@@ -10,22 +10,23 @@
 | --- | --- |
 | `<ex.h>`만 사용해 위젯을 그리고 수신자를 파괴한 뒤 연결 상태를 확인합니다. | [libex2 실습과 API 안내](01_libex2_API_Reference.md) |
 | `ExWindow`, 메시지, 타이머, 툴킷과 빌더의 선언을 찾고 코어 및 툴킷 예제를 실행합니다. | [API 상세 참조](01_libex2_API_Reference.md#9-api-상세-참조) · [앱 예제](01_libex2_API_Reference.md#923-사용-예와-최소-앱-골격) |
-| 콜백의 중첩 호출과 지연 삭제를 살펴보고 목록 복사를 금지한 이유와 변경 전 재현 결과를 확인합니다. | [ExListenerList의 `influx`와 `flag` 정의 및 적합성 검토](09_ExListenerList_Influx_Flag_Analysis.md) |
-| 호출자 소유 노드의 등록·호출 비용과 호환성을 비교하고 `std::list`로 복원한 이유를 확인합니다. | [ExListenerList 침입형 리스트 적용과 취소 결정](10_ExListenerList_Intrusive_List_Review.md) |
-| 설정 버튼의 콜백 호출과 자동 해제를 따라가며 `addListener()`와 `connect()`의 호출 시간과 할당량을 비교합니다. | [ExCallback 구조와 성능 평가](14_ExCallback_Structure_and_Performance.md) · [측정 결과](14_ExCallback_Structure_and_Performance.md#6-호출-시간과-메모리-측정) · [재현 방법](14_ExCallback_Structure_and_Performance.md#71-호스트에서-측정하기) |
-| 통신 계층 `exstream`을 검토하고 Linux 구현, 공통 인터페이스, 원형 버퍼와 framer, Windows 구현, 유실 알림, 대기 타이머, Overlapped 엔진 분리까지 추가한 과정을 확인합니다. | [exstream 통신 계층의 설계와 추가 과정](15_ExStream_Design.md) · [구현 과정](15_ExStream_Design.md#2-구현-과정) · [남은 과제](15_ExStream_Design.md#4-남은-과제) |
-| `ExSlot`이 `ExGate`가 되어 람다를 연결하고 `EtHost` 입력 콜백을 대신하기까지의 결정과, 연결·호출 비용을 확인합니다. | [ExGate 설계](16_ExGate_Design.md) · [설계 과정](16_ExGate_Design.md#2-설계-과정) · [비용 측정](16_ExGate_Design.md#4-비용-측정) |
+| 직접 등록과 풀 복사를 선택하는 기준, 네 버킷의 중첩 호출과 팝업 등록 실패 시 슬롯 회수 과정을 살펴봅니다. | [ExCallback의 침입형 리스트와 고정 풀 설계](10_ExListenerList_Intrusive_List_Review.md) · [실행 중 함수 교체](10_ExListenerList_Intrusive_List_Review.md#34-실행-중-호출-대상-교체) · [용량과 경고](10_ExListenerList_Intrusive_List_Review.md#42-main-watch의-용량과-경고) · [비용 비교](10_ExListenerList_Intrusive_List_Review.md#6-등록과-호출-비용) · [초기 실험](10_ExListenerList_Intrusive_List_Review.md#7-초기-실험과-복원-기록) |
+| 설정 버튼의 콜백 호출과 자동 해제를 따라가며 변경 전 `addListener()`와 `connect()`의 호출 시간과 할당량을 비교합니다. | [ExCallback 구조와 성능 평가](14_ExCallback_Structure_and_Performance.md) · [측정 결과](14_ExCallback_Structure_and_Performance.md#6-호출-시간과-메모리-측정) · [재현 방법](14_ExCallback_Structure_and_Performance.md#71-호스트에서-측정하기) |
+| Linux와 Windows에서 `exstream`의 공통 인터페이스를 설계하고 원형 버퍼, framer, 유실 알림과 대기 타이머를 구현한 뒤 Overlapped 엔진을 분리한 과정을 살펴봅니다. | [exstream 통신 계층의 설계와 추가 과정](15_ExStream_Design.md) · [구현 과정](15_ExStream_Design.md#2-구현-과정) · [남은 과제](15_ExStream_Design.md#4-남은-과제) |
+| `ExSlot`에서 `ExGate`로 설계를 바꾼 이유와 `EtHost`의 입력 처리에 람다를 연결하고 호출하는 비용을 확인합니다. | [ExGate 설계](16_ExGate_Design.md) · [설계 과정](16_ExGate_Design.md#2-설계-과정) · [비용 측정](16_ExGate_Design.md#4-비용-측정) |
 
 ## Main Watch의 스레드와 팝업 처리
 
-[윈도우 메시지 처리를 위한 스레드 설계](11_Window_Message_Thread_Design.md)는 Windows에서 윈도우를 이동하거나 크기를 조절할 때 타이머와 I/O 처리가 지연되는 원인과 이를 해결하는 스레드 구성을 다룹니다. [권장 설계](11_Window_Message_Thread_Design.md#31-권장-설계)의 결론은 Windows에서는 메시지 루프와 대기를 나눌 스레드가 두 개 필요하고, Linux는 지금처럼 한 스레드로 충분하다는 것입니다. [Window Thread 분리](11_Window_Message_Thread_Design.md#25-window-thread-분리-시험)와 [보조 스레드 대기](11_Window_Message_Thread_Design.md#211-대기를-항상-보조-스레드에-두는-안)도 시험했습니다.
+[ExTimer의 예약과 호출](18_ExTimer_Intrusive_Red_Black_Tree.md)에서는 장기 예약 한 건이 반복 타이머의 재삽입 비용을 바꾸는 이유와 침입형 레드블랙 트리를 적용한 결과를 설명합니다. [콜백 호출 순서](18_ExTimer_Intrusive_Red_Black_Tree.md#2-타이머를-호출하는-방법), [중간 삽입 경로](18_ExTimer_Intrusive_Red_Black_Tree.md#3-중간-삽입-비용을-줄이는-방법)와 [성능 비교](18_ExTimer_Intrusive_Red_Black_Tree.md#4-성능-비교)에서 확인하면 됩니다.
 
-[모달 대화상자의 중첩 루프 보강과 완료 처리](12_Sync_Popup_Nested_Loop_Design.md)는 모달 대화상자가 Main Watch를 중첩해 실행할 때 생기는 문제와 보강 방안을 다룹니다. [권장 설계](12_Sync_Popup_Nested_Loop_Design.md#31-권장-설계)의 결론은 대화상자를 동기 `exec()`로 유지하고 중첩 루프의 해제 처리는 침입형 `ExModalCtrl` 목록으로 보강하며, 호출자가 응답을 기다리면 안 되는 곳에만 비동기 완료를 쓴다는 것입니다.
+[윈도우 메시지 처리를 위한 스레드 설계](11_Window_Message_Thread_Design.md)는 [Linux와 Windows에 적용한 두 스레드 구조](11_Window_Message_Thread_Design.md#4-적용한-구조)와 검증 결과를 설명합니다. MainThread는 공통 입출력과 애니메이션 계산을, GUI Thread는 윈도우와 위젯, 입력, 화면 출력을 맡습니다. [실행 구조 도식](11_Window_Message_Thread_Design.md#61-시작부터-종료까지)에서 `WatchApp::runApp()`과 `WatchGui::runGui()`의 호출 순서, 스레드 생성과 합류 시점을 확인하면 됩니다. [애니메이션 갱신 도식](11_Window_Message_Thread_Design.md#51-권장-구조)에서 두 앱의 Windows 메시지와 Linux 워치 알림 경로를 비교합니다. 검토 과정에서 [Window Thread 분리](11_Window_Message_Thread_Design.md#25-window-thread-분리-시험)와 [보조 스레드 대기](11_Window_Message_Thread_Design.md#211-대기를-항상-보조-스레드에-두는-안)도 시험했습니다.
+
+[모달 대화상자의 중첩 루프 보강과 완료 처리](12_Sync_Popup_Nested_Loop_Design.md)는 모달 대화상자가 Main Watch를 중첩해 실행할 때 생기는 문제와 보강 방안을 다룹니다. 현재 호출 방법은 [ExWatch 모달 API](../refdoc/ko/api/ExWatch.md#beginmodal)와 [EtDialog::exec](../refdoc/ko/api/EtDialog.md#exec)에서 확인할 수 있습니다. [권장 설계](12_Sync_Popup_Nested_Loop_Design.md#31-권장-설계)는 동기 `exec()`를 기본으로 사용하고 호출자가 응답을 기다릴 수 없을 때만 비동기 완료를 사용합니다.
 
 - [2장 검토안](12_Sync_Popup_Nested_Loop_Design.md#2-검토안)에서는 [여덟 가지 중첩 이벤트 루프 구현과 EXTK](12_Sync_Popup_Nested_Loop_Design.md#25-중첩-이벤트-루프-구현-사례와-extk-비교)를 비교합니다. [GTK 3과 EXTK의 중복 응답 시험](12_Sync_Popup_Nested_Loop_Design.md#252-바깥-승인과-안쪽-중복-응답-시험)과 [`EtDialog::exec()`와 `ExModalBlock()`을 섞어 호출한 시험](12_Sync_Popup_Nested_Loop_Design.md#253-etdialog와-exmodalblock을-섞어-호출한-시험)에서 종료 요청과 복귀 순서를 확인할 수 있습니다. [모달 호출 깊이](12_Sync_Popup_Nested_Loop_Design.md#26-exmodalblock과-exmodalunblock의-호출-깊이)와 [중간 취소](12_Sync_Popup_Nested_Loop_Design.md#29-중간-취소-시험과-수명-문제)도 시험했습니다.
-- [3장 대안](12_Sync_Popup_Nested_Loop_Design.md#3-대안)에서는 [동기 `exec()`를 유지하는 방안](12_Sync_Popup_Nested_Loop_Design.md#344-권장안-동기-우선-필요한-곳만-비동기-완료)과 [중첩 대기를 줄이는 방법](12_Sync_Popup_Nested_Loop_Design.md#32-중첩-대기-없이-모달-처리하기), [완료 콜백의 가독성 개선 방안](12_Sync_Popup_Nested_Loop_Design.md#34-완료-콜백의-가독성-문제와-개선-방안)을 제안합니다. [침입형 `ExModalCtrl` 목록](12_Sync_Popup_Nested_Loop_Design.md#35-침입형-exmodalctrl-검토)은 다음 버전 릴리스 때 반영 여부를 결정할 예정입니다.
+- [3장 대안](12_Sync_Popup_Nested_Loop_Design.md#3-대안)에서는 [동기 `exec()`를 유지하는 방안](12_Sync_Popup_Nested_Loop_Design.md#344-권장안-동기-우선-필요한-곳만-비동기-완료)과 [중첩 대기를 줄이는 방법](12_Sync_Popup_Nested_Loop_Design.md#32-중첩-대기-없이-모달-처리하기), [완료 콜백의 가독성 개선 방안](12_Sync_Popup_Nested_Loop_Design.md#34-완료-콜백의-가독성-문제와-개선-방안)을 제안합니다. [침입형 `ExModalCtrl` 목록](12_Sync_Popup_Nested_Loop_Design.md#35-침입형-exmodalctrl-검토)은 `ExWatch`에 반영했습니다. 현재는 `beginModal()`이 반환한 핸들로 응답하며, 기본 중첩 한도는 메인 루프를 포함해 8단계입니다.
 
-[비동기 팝업의 완료 조건을 콜백 하나에서 처리하기](13_Async_Popup_Completion.md)는 호출자가 응답을 기다리지 않는 팝업의 완료를 `EtDialog::openNotify()`가 `ExCbInfo`로 알리고, 화면의 리스너 하나가 팝업 ID와 완료 사유로 다음 동작을 정하는 방법을 시험했습니다. [`appdemo2`의 `openPopup()`에 적용한 예제](13_Async_Popup_Completion.md#7-appdemo2에-적용한-예제-openpopup과-onpopupdone)와 [채택 전에 정할 사항](13_Async_Popup_Completion.md#9-완료-통지-검토-의견)도 함께 정리했습니다. 다음 버전 릴리스 때 반영 여부를 결정할 예정입니다.
+[비동기 팝업의 완료 조건을 콜백 하나에서 처리하기](13_Async_Popup_Completion.md)에서는 시험용 `EtDialog::openNotify()`로 팝업의 완료 사유와 ID를 `ExCbInfo`에 담아 전달합니다. 화면에 한 번 연결한 리스너가 이 두 값으로 다음 동작을 정합니다. [`appdemo2`의 `openPopup()`에 적용한 예제](13_Async_Popup_Completion.md#7-appdemo2에-적용한-예제-openpopup과-onpopupdone)와 [채택 전에 정할 사항](13_Async_Popup_Completion.md#9-완료-통지-검토-의견)도 함께 정리했습니다. 다음 버전 릴리스 때 반영 여부를 결정할 예정입니다.
 
 ## 다른 임베디드 GUI 툴킷과 비교
 
@@ -47,6 +48,7 @@
 1. [성능 측정 예제](03_ExRender_Performance_Guide.md)로 이동과 색상 변경을 따로 실행해주세요. 내용 그리기와 부모 합성 횟수, 추가 버퍼 크기, 시간 분포를 비교합니다.
 2. [개선 후보와 검증 기준](06_ExRender_Performance_Code_Recommendations.md)에서 떨어진 두 영역을 갱신하는 비용을 살펴보면 됩니다. 제안한 변경은 적용 조건과 함께 설명합니다.
 3. [품질 검증과 배포 준비](08_ExRender_Quality_Evaluation_And_Distribution_Guide.md)에서 메모리 캔버스, X11 윈도우, 실제 장치별로 확인할 항목을 선택해주세요.
+4. [ExImage와 EXGL의 비트맵 설계와 렌더링 성능 비교](09_ExRender_With_ExImage_And_EXGL.md)에서 픽셀을 직접 다룰 때와 표면에 그릴 때의 처리 시간, 메모리와 출력 차이를 확인합니다. [클래스 관계와 EXGL의 구조](09_ExRender_With_ExImage_And_EXGL.md#2-eximage-api와-exgl의-구조)는 2장에 도식으로 정리했습니다.
 
 ## 구현을 따라가려면
 

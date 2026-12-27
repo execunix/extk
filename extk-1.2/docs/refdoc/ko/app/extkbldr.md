@@ -1,6 +1,6 @@
 # extkbldr
 
-[App 색인](README.md) · [API 색인](../api/README.md) · [사용 예제](#examples) · [구현 따라가기](#구현-따라가기) · [English](../../en/app/extkbldr.md)
+[앱 색인](README.md) · [API 색인](../api/README.md) · [사용 예제](#examples) · [구현 따라가기](#구현-따라가기) · [English](../../en/app/extkbldr.md)
 
 XML 화면과 대화상자를 설계하고, 폴더를 검색해 UTF-8 소스 파일을 편집합니다. 문서를 검증하고 PNG 이미지와 C++ 코드를 생성할 수 있습니다.
 
@@ -52,14 +52,14 @@ extkbldr --help
 | `--text` | `edit`에서 XML 원문을 텍스트 탭에 엽니다. 파일을 생략하면 새 텍스트 파일을 만듭니다. |
 | `--view` | `edit`를 시작할 때 [왼쪽 뷰](#description)를 지정합니다. 텍스트 파일에는 `files`나 `search`를 사용해주세요. `--arm`과 함께 쓸 때는 `widgets`를 지정해주세요. |
 | `--snapshot image.png` | 현재 뷰와 활성 탭을 포함한 편집기 전체를 PNG로 저장하고 종료합니다. |
-| `--select id`, `--tab tab`, `--arm Widget` | `edit`에서 선택할 위젯 ID, 속성(`props`)·콜백(`callbacks`)·리소스(`resources`) 탭, 배치할 위젯 종류를 지정합니다. `--arm ListView`는 ListView가 있는 페이지를 표시합니다. 루트 전용인 `--arm Screen`은 오류를 반환합니다. |
+| `--select id`, `--tab tab`, `--arm Widget` | `edit`에서 선택할 위젯 ID, 속성(`props`)·콜백(`callbacks`)·리소스(`resources`) 탭, 배치할 위젯 종류를 지정합니다. `--arm ListView`는 팔레트에서 리스트뷰가 있는 페이지를 엽니다. `Screen`은 루트에만 쓸 수 있어 `--arm Screen`을 지정하면 오류가 납니다. |
 | `--outline` | `render`, `preview`에서 위젯 경계를 표시합니다. |
 | `--set id.prop=value` | `render`, `preview`에서 지정한 위젯 속성을 실행 중에만 바꿉니다. 여러 번 지정할 수 있습니다. 프로젝트에서는 시작 모듈의 ID를 사용합니다. |
 | `-o path` | `render`에서는 PNG 파일명, `gen`과 `build-run`에서는 출력 디렉터리입니다. 두 코드 생성 명령은 필요한 디렉터리를 만듭니다. |
 | `--name base`, `--class Name` | `gen`, `build-run`에서 출력 파일의 기본 이름과 C++ 클래스 이름을 정합니다. |
 | `--no-stub` | 단일 화면 `gen`에서 사용자 핸들러용 헤더와 소스 생성을 생략합니다. |
 | `--main` | `gen`에서 실행 진입점과 Linux용 빌드 파일을 함께 만듭니다. |
-| `--force` | `gen`에서 기존 사용자 파일까지 덮어씁니다. 직접 작성한 핸들러나 진입점이 있으면 먼저 변경분을 보관합니다. |
+| `--force` | `gen`에서 기존 사용자 파일까지 덮어씁니다. 직접 작성한 핸들러나 진입점은 먼저 백업해주세요. |
 | `--build-only` | `build-run`에서 컴파일과 실행 파일 확인까지 마치고 종료합니다. X 서버가 없어도 사용할 수 있습니다. |
 
 ## Description
@@ -133,7 +133,7 @@ extkbldr --help
 
 ## Environment
 
-- `DISPLAY`는 편집기, 미리보기, 생성 앱이 연결할 X 서버를 지정합니다. `check`, `classes`, `render`, `gen` 및 `edit --snapshot`은 디스플레이가 필요 없습니다.
+- 편집기와 미리보기, 새로 생성한 앱은 [`EtHost::runGui()`](../api/EtHost.md#rungui)로 별도 GUI 스레드에서 윈도우를 엽니다. `DISPLAY`는 연결할 X 서버를 지정합니다. `check`, `classes`, `render`, `gen` 및 `edit --snapshot`은 디스플레이와 별도 GUI 스레드 없이 실행합니다.
 - `ET_FONT`는 사용할 수 있는 문서 글꼴이 없을 때 우선 시도할 글꼴 파일입니다. 이후 문서 기준 `font/NanumGothic.ttf`와 시스템 글꼴을 찾습니다.
 - [Linux 파일 대화상자](../../../../extkbldr/src/filedlg_posix.cpp)는 빌더 윈도우 안에서 열립니다. [Windows 구현](../../../../extkbldr/src/filedlg_w32.cpp)은 시스템의 파일 열기·저장 대화상자를 사용합니다. Linux X11의 `build-run`에는 GNU Make와 C++17 컴파일러가 필요합니다.
 
@@ -155,7 +155,7 @@ extkbldr --help
 
 ## Examples
 
-각 예제는 `extk-1.2`에서 시작합니다. 먼저 빌더를 만듭니다.
+각 예제는 `extk-1.2/`에서 시작합니다. 먼저 빌더를 만듭니다.
 
 ```sh
 make -j4 extkbldr
@@ -273,9 +273,9 @@ project=extkbldr/ui/settings-project/settings-demo.xml
 
 [Visual Studio 2022](../../../../build-vs2022/extk-1.2-x64.sln) 또는 [Visual Studio 2026](../../../../build-vs2026/extk-1.2-vs2026.sln) 솔루션을 열어주세요. 기본 구성은 Windows 10 버전 1903 이상에서 내장 ICU와 Cairo를 사용합니다. FreeType 글꼴에 HarfBuzz를 사용하려면 `ExtkUseHarfBuzz=true`를 지정하고 [appdemo2와 같은 방법](appdemo2.md#windows에서-빌드하고-실행하기)으로 HarfBuzz와 ICU의 x64 설치 경로를 설정해주세요.
 
-`extkbldr`를 시작 프로젝트로 지정하고 `Debug | x64` 또는 `Release | x64`를 선택해주세요. `F5`를 누르면 `extk-1.2`에서 `edit extkbldr/ui/demo.xml` 인자로 실행되어 [예제 화면](../../../../extkbldr/ui/demo.xml)이 열립니다.
+`extkbldr`를 시작 프로젝트로 지정하고 `Debug | x64` 또는 `Release | x64`를 선택해주세요. `F5`를 누르면 `extk-1.2/`에서 `edit extkbldr/ui/demo.xml` 인자로 실행되어 [예제 화면](../../../../extkbldr/ui/demo.xml)이 열립니다.
 
-Visual Studio 2022에서 디버그 빌드를 마친 뒤 `extk-1.2`에서 PowerShell로 XML을 검사해주세요. Visual Studio 2026에서는 `build-vs2022`를 `build-vs2026`으로, 릴리스 빌드에서는 `Debug`를 `Release`로 바꿔주세요.
+Visual Studio 2022에서 디버그 빌드를 마친 뒤 `extk-1.2/`에서 PowerShell로 XML을 검사해주세요. Visual Studio 2026에서는 `build-vs2022`를 `build-vs2026`으로, 릴리스 빌드에서는 `Debug`를 `Release`로 바꿔주세요.
 
 ```powershell
 .\build-vs2022\extkbldr\x64\Debug\extkbldr.exe check extkbldr/ui/demo.xml
@@ -285,7 +285,7 @@ Visual Studio 2022에서 디버그 빌드를 마친 뒤 `extk-1.2`에서 PowerSh
 
 #### MSYS2 MINGW64
 
-MSYS2 MINGW64 셸에서 `extk-1.2`로 이동해주세요. POSIX 스레드를 지원하는 C++17 컴파일러와 GNU Make를 사용해주세요. [공통 빌드 설정](../../../../mkcore/extk-win32.mk)에 맞춰 라이브러리와 DLL을 같은 환경에서 준비해주세요.
+MSYS2 MINGW64 셸에서 `extk-1.2/`로 이동해주세요. POSIX 스레드를 지원하는 C++17 컴파일러와 GNU Make를 사용해주세요. [공통 빌드 설정](../../../../mkcore/extk-win32.mk)에 맞춰 라이브러리와 DLL을 같은 환경에서 준비해주세요.
 
 ```sh
 pkg-config --modversion cairo freetype2 libjpeg libpng harfbuzz icu-uc icu-i18n

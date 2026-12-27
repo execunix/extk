@@ -62,16 +62,21 @@ GameView* GameView::create(EtHost& host, uint32_t seed) {
     view->setFlags(Ex_FreeMemory);
     view->uiInit(host.window());
     view->build(host.window());
-    // The link ends with the view, so the lambda never sees a destroyed view.
-    (void)host.onKey.link(view->lifetime(), [view](EtHost* sender, EtHostKey* offer) {
-        if (offer->key.code == EtKeyCode::Escape) {
-            sender->quit();
-            offer->consumed = true;
-            return;
-        }
-        offer->consumed = view->handleKey(offer->key);
-    });
+    if (!host.onKey.link(view, &GameView::onKey).linked()) {
+        (void)view->destroy();
+        return nullptr;
+    }
     return view;
+}
+
+uint32 GameView::onKey(EtHost* sender, EtHostKey* offer) {
+    if (offer->key.code == EtKeyCode::Escape) {
+        sender->quit();
+        offer->consumed = true;
+    } else {
+        offer->consumed = handleKey(offer->key);
+    }
+    return Ex_Continue;
 }
 
 void GameView::build(const ExWindow* window) {

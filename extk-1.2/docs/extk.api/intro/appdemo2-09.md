@@ -1,33 +1,39 @@
 # [appdemo2-09] 명령과 입력 자동화
 
-[전체 목록](README.md) · [게시글 16](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=16)
+[전체 목록](README.md) · 게시글 26 · [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=16)
 
 ## 개요
 
-설정 팝업을 열고, 주간 스킨과 한국어를 선택하고, 적용된 화면을 PNG로 남겨 보겠습니다.
-이 과정에서 위젯 이름과 좌표 중 어떤 값을 명령에 쓸지, 캡처 요청이 앞선 동작을 어떻게 반영하는지 살펴봅니다.
+카운터를 0으로 만들고 리스트뷰에서 36번을 고르는 과정을 녹화했습니다.
+재생하면 36번은 다시 선택되는데 카운터는 처음 값인 40입니다.
+같은 스크립트에서 보낸 `widget`과 `key`가 어떤 경로로 전달되는지, 녹화 파일에는 무엇이 남는지 두 화면을 비교하며 살펴보겠습니다.
 
 **핵심 요약**
 
-- 명령 세 줄로 앱을 실행해 페이지를 전환하고 화면을 PNG로 저장합니다.
+- `page 2`, `capture about.png`, `quit`을 순서대로 보내면 앱이 정보 페이지를 PNG로 저장한 뒤 종료합니다.
 - 새로 실행하는 앱에는 표준 입력으로, 실행 중인 앱에는 Linux FIFO나 Windows 명명된 파이프로 명령을 보냅니다.
-- 터치 영역과 드래그는 좌표로 명령하고, 크기나 언어가 달라도 같은 버튼을 누르려면 위젯 이름으로 명령합니다. 녹화 파일에는 입력 메시지를 만드는 `key`, `click`, `drag`만 남습니다.
+- `key`, `click`, `drag`로 만든 입력은 윈도우 필터에서 녹화됩니다. `widget`으로 직접 실행한 동작은 명령 스크립트에 따로 보관합니다.
 
 ## 1. 명령 세 줄로 첫 PNG 만들기
 
-Linux x86-64의 X11 세션에서 `extk-1.2/appdemo2` 디렉터리로 이동해주세요. 아래 예제는 앱을 새로 실행해
-정보 페이지로 전환하고, 파일을 저장한 다음 종료합니다. 명령 한 줄마다 줄바꿈을 넣습니다.
+Linux x86-64의 X11 터미널에서 `extk-1.2/appdemo2/`로 이동해주세요.
+아래 명령은 앱을 새로 실행해 정보 페이지를 저장한 뒤 종료합니다. 실습마다 새 폴더를 만들어 이전 결과를 보존합니다.
 
 ```sh
 make CONF_X11=y -j"$(nproc)"
-printf '%s\n' 'page 2' 'capture about.png' 'quit' | ../out/dbg/appdemo2_x11_x64_a.bin
+(
+    run_dir=$(mktemp -d ./capture-09.XXXXXX) || exit 1
+    printf '캡처 파일 %s/about.png\n' "$run_dir"
+    cd "$run_dir" || exit 1
+    printf '%s\n' 'page 2' 'capture about.png' 'quit' | ../../out/dbg/appdemo2_x11_x64_a.bin
+)
 ```
 
 1. `page 2`가 [정보 페이지](../../../appdemo2/src/view/wndmain.cpp)를 표시합니다. 페이지 번호는 0에서 시작합니다.
 2. `capture about.png`가 현재 작업 디렉터리에 새 파일을 만듭니다. 앱의 표준 출력에 `capture: saved about.png`가 표시되는지 확인해주세요.
-3. `quit`이 종료를 요청합니다. PNG를 열어 정보 페이지의 로고와 문구를 확인해주세요.
+3. `quit`이 종료를 요청합니다. PNG를 열어 정보 페이지의 이미지와 디스플레이 크기를 확인해주세요.
 
-같은 명령을 다시 실행하면 기존 `about.png`를 보호하기 위해 캡처가 실패합니다. 다시 실행할 때는 새 파일 이름을 지정해주세요.
+같은 폴더에 `about.png`가 이미 있으면 캡처가 실패합니다. 기존 앱에서 다시 캡처할 때는 새 파일 이름을 지정해주세요.
 스크립트의 성공 여부를 판단할 때는 앱의 종료 코드와 함께 **캡처 성공 메시지와 새 파일 생성 여부**도 확인해주세요.
 [WndMain::onHandler()](../../../appdemo2/src/view/wndmain.cpp)는 캡처에 실패해도 다음 명령을 계속 처리합니다.
 
@@ -42,7 +48,7 @@ Linux에서는 `/tmp/appdemo2.fifo`, Windows에서는 `\\.\pipe\appdemo2`로 제
 | Linux FIFO | `ioAdd()`로 파일 디스크립터를 감시합니다. |
 | Linux 표준 입력 파이프와 감시 가능한 터미널 | `ioAdd()`로 감시합니다. |
 | Linux 표준 입력으로 연결한 일반 파일 | `ExTimer`로 읽어 EOF에서 멈춥니다. |
-| Windows 명명된 파이프 | 비동기 연결과 읽기 완료를 GUI Watch에서 감시합니다. |
+| Windows 명명된 파이프 | 비동기 연결과 읽기 완료를 Main Watch에서 감시합니다. |
 | Windows 표준 입력으로 연결한 파일 또는 파이프 | 타이머가 입력을 확인합니다. 콘솔에 직접 입력하는 방식은 지원하지 않습니다. |
 
 FIFO와 명명된 파이프는 각각 한 인스턴스만 사용할 수 있습니다. 추가 인스턴스를 따로 제어하려면 시작할 때 표준 입력을 연결해주세요.
@@ -50,7 +56,7 @@ FIFO와 명명된 파이프는 각각 한 인스턴스만 사용할 수 있습�
 
 ### FIFO로 명령 보내기
 
-첫 번째 터미널에서 `../out/dbg/appdemo2_x11_x64_a.bin`을 실행하고 메인 화면이 나타날 때까지 기다려주세요.
+Linux X11의 첫 번째 터미널에서 `extk-1.2/appdemo2/`로 이동한 뒤 `../out/dbg/appdemo2_x11_x64_a.bin`을 실행하고 메인 화면이 나타날 때까지 기다려주세요.
 두 번째 터미널에서 다음 명령을 실행합니다.
 
 ```sh
@@ -80,7 +86,7 @@ fi
 ```
 
 태엽 로봇이 움직이는지 확인해주세요. 배포판에서는 실행 중인 앱에 여러 명령을 한 연결로 보낼 수도 있습니다.
-PowerShell에서 `extk-1.2`로 이동한 뒤 다음 명령을 실행해주세요. Visual Studio 2026 폴더의 도구를 사용하려면 `build-vs2022`를 `build-vs2026`으로 바꿔주세요.
+PowerShell에서 `extk-1.2/`로 이동한 뒤 다음 명령을 실행해주세요. Visual Studio 2026 폴더의 도구를 사용하려면 `build-vs2022`를 `build-vs2026`으로 바꿔주세요.
 
 ```powershell
 .\build-vs2022\appdemo2\appdemo2ctl.ps1 'page 1' 'widget PageAnim/btn_run' 'capture robot-vs.png'
@@ -88,7 +94,7 @@ PowerShell에서 `extk-1.2`로 이동한 뒤 다음 명령을 실행해주세요
 
 앱의 작업 디렉터리에 저장한 `robot-vs.png`를 확인해주세요. 명령 실행 결과는 앱을 시작한 콘솔에서 확인할 수 있습니다.
 
-MSYS2 MINGW64에서는 앱을 닫은 뒤 `extk-1.2`에서 다음과 같이 표준 입력으로 명령을 전달할 수 있습니다.
+MSYS2 MINGW64에서는 앱을 닫은 뒤 `extk-1.2/`에서 다음과 같이 표준 입력으로 명령을 전달할 수 있습니다.
 
 ```sh
 printf '%s\n' 'page 1' 'widget PageAnim/btn_run' 'capture robot.png' 'quit' |
@@ -99,42 +105,42 @@ printf '%s\n' 'page 1' 'widget PageAnim/btn_run' 'capture robot.png' 'quit' |
 
 ## 3. 명령 대기열과 GUI 메시지 큐
 
-![FIFO와 표준 입력이 각각 줄을 조립하고 타이머가 한 줄씩 꺼내 GUI에 전달하는 과정](img/appdemo2-09-01-command-queue.svg)
+![Main Watch에서 입력원별 명령을 모아 GUI 스레드에 알리고 타이머가 한 줄씩 실행하는 과정](img/appdemo2-09-01-command-queue.svg)
 
-`pending_commands`에는 아직 해석하지 않은 **문자열**이 들어갑니다.
+입력원별 `CommandInput::lines`에는 아직 해석하지 않은 **문자열**이 들어갑니다.
 `exMsgList`에는 명령을 해석한 결과인 **GUI 메시지**가 들어갑니다. 예를 들어 `drag` 한 줄은
 메시지 열 개를 만듭니다. 반면 `enum`은 명령 콜백에서 곧바로 위젯 트리를 순회합니다.
 
 ### 입력을 한 줄로 조립하기
 
-1. [WatchApp::read_commands()](../../../appdemo2/src/watch.cpp)가 입력원별 버퍼에 바이트를 모읍니다. 줄바꿈을 만난 순서로 완성된 줄을 공통 대기열에 넣습니다.
+1. 메인 스레드에서 [WatchApp::read_commands()](../../../appdemo2/src/watch.cpp)가 입력원별 버퍼에 바이트를 모읍니다. 한 번 읽은 데이터에서 완성된 줄을 순서대로 보관합니다.
 2. [CommandInput::line](../../../appdemo2/src/watch.h)은 512바이트입니다. `\n` 앞까지 최대 511바이트를 받습니다. 이를 넘으면 `command line too long`을 출력하고 그 줄의 나머지를 버립니다.
-3. 대기열이 비어 있다가 명령이 생기면 `command_timer.start(1U, 1U)`로 1ms 후부터 1ms 주기의 타이머를 예약합니다. 실제 실행 시점은 GUI 루프의 진행에 따라 달라집니다.
+3. Main Watch가 `gWatchGui.postCommands()`로 명령이 준비됐다고 알립니다. 워치의 64칸이 모두 찼으면 1ms 주기로 전송을 재시도합니다. 알림을 받은 GUI 스레드는 `command_timer.start(1U, 1U)`로 1ms 후부터 1ms 주기의 타이머를 예약합니다.
 4. [run_cmdline()](../../../appdemo2/src/watch.cpp)은 앞뒤 공백과 빈 줄을 정리합니다. 일반 명령은 공백으로 나누고 `capture`는 뒤에 남은 문자열 전체를 경로로 받습니다.
 
 ### GUI 메시지 사이에 명령을 한 줄씩 실행하기
 
-[on_pending_command()](../../../appdemo2/src/watch.cpp)의 일부입니다. 가장 긴 합성 입력을 모두 넣을 수 있을 때까지
+GUI 스레드에서 실행되는 [WatchApp::on_pending_command()](../../../appdemo2/src/watch.cpp)의 일부입니다. 가장 긴 합성 입력을 모두 넣을 수 있을 때까지
 현재 명령을 대기열에 둡니다.
 
 ```cpp
-if (exMsgList.spare() < max_command_messages) {
-    return Ex_Continue;
+if (!active->lines.empty()) {
+    if (exMsgList.spare() < max_command_messages) return Ex_Continue;
+    std::string line = std::move(active->lines.front());
+    active->lines.pop_front();
+    run_cmdline(active == &fifo_input ? "cmd" : "app", line.data());
+    if (!active->lines.empty()) return Ex_Continue;
 }
-
-PendingCommand command = std::move(pending_commands.front());
-pending_commands.pop_front();
-CommandInput& input = *command.input;
-run_cmdline(&input == &fifo_input ? "cmd" : "app", command.line.data());
+return post(completeHandler) ? Ex_Break : Ex_Continue;
 ```
 
 [최대 메시지 수](../../../appdemo2/src/message.h)는 누름 1개, 이동 8개, 뗌 1개를 더한 10개입니다.
 타이머는 한 번에 한 줄만 실행합니다. 다음 주기의 메시지 배달 단계에서 앞선 클릭과 그에 따른 메뉴 동작을 처리한 뒤
 다음 명령을 꺼냅니다. 이 순서 덕분에 팝업을 여는 `click` 다음 줄에 `capture`를 적을 수 있습니다.
 
-한 묶음에서 나온 명령이 남아 있는 동안 그 입력원은 다음 읽기를 미룹니다.
-Linux에서는 감시 중인 FIFO와 표준 입력의 epoll 등록을 잠시 제거했다가 다시 등록합니다.
-Windows에서는 [명령 파이프](../../../appdemo2/src/watch.cpp)의 다음 비동기 읽기를 명령 처리 후에 시작합니다.
+GUI 스레드는 마지막 줄을 실행하면 `post(completeHandler)`로 Main Watch에 완료를 알립니다. 큐가 가득 차면 알림만 다시 보냅니다. 입력원마다 한 묶음만 보관하며, 다른 입력원의 명령도 대기 중이면 그 묶음을 다음에 실행합니다.
+완료 알림을 받은 Main Watch는 Linux에서 잠시 감시를 멈춘 FIFO나 표준 입력을 `epoll`에 다시 등록합니다.
+Windows에서는 [명령 파이프](../../../appdemo2/src/watch.cpp)에 다음 비동기 연결이나 읽기를 요청합니다. 타이머로 읽는 표준 입력도 완료 알림을 받은 뒤 다음 묶음을 읽습니다.
 
 ## 4. 명령과 처리 함수 찾아보기
 
@@ -156,8 +162,8 @@ Windows에서는 [명령 파이프](../../../appdemo2/src/watch.cpp)의 다음 �
 | `settings` | 스킨과 언어 설정을 엽니다. | `WM_APP_SHOW` → `POPUP_SETTINGS` |
 | `enum` | 위젯 이름, 표시 플래그, 부모 기준 위치와 크기를 출력합니다. | `enumBackToFront()` |
 | `capture <경로>` | 현재 윈도우 캔버스를 새 PNG 파일로 저장합니다. | `WM_APP_CAPTURE` → `capturePng()` |
-| `quit` | 종료 메시지를 보냅니다. | `ExQuitMainLoop()` |
-| `halt` | watch의 중단 플래그를 즉시 설정합니다. | `gWatchApp.setHalt()` |
+| `quit` | GUI 루프에 중단을 요청합니다. | `ExQuitMainLoop()` |
+| `halt` | GUI 루프의 중단 플래그를 직접 설정합니다. | `gWatchGui.setHalt()` |
 
 `page 2`는 본문을 바꾸고 `about`은 현재 화면 위에 대화상자를 띄웁니다.
 이미 모달이 열려 있는 동안 [openPopup()](../../../appdemo2/src/view/wndmain.cpp)은 추가 팝업 요청을 소비합니다.
@@ -237,29 +243,49 @@ Windows에서는 [명령 파이프](../../../appdemo2/src/watch.cpp)의 다음 �
 
 ### 리스트뷰의 마지막 항목 선택하기
 
-Linux X11에서 `extk-1.2/appdemo2`로 이동해주세요. 다음 명령을 실행하기 전에 `demo.inputs`가 없는지 확인해주세요.
+[01편](appdemo2-01.md#7-입력-녹화와-재생)에서는 키를 눌러 고른 항목이 다시 선택되는지 확인했습니다.
+이번에는 같은 녹화에 버튼을 이름으로 실행하는 명령을 섞습니다.
+
+Linux x86-64 X11 또는 Windows의 [MSYS2 MINGW64](appdemo2-01.md#windows에서-시작하기)에서 디버그 빌드를 마친 뒤 `extk-1.2/appdemo2/`로 이동해주세요.
+스크립트는 첫 번째 앱이 종료된 뒤 녹화 파일을 출력하고, 새 앱에서 재생합니다. 결과를 확인할 때까지 마우스나 키보드를 조작하지 말아주세요.
 
 ```sh
-printf '%s\n' 'key f4' 'key end' 'key enter' 'quit' |
-    ../out/dbg/appdemo2_x11_x64_a.bin --record demo.inputs
-cat demo.inputs
-../out/dbg/appdemo2_x11_x64_a.bin --replay demo.inputs
+(
+    run_dir=$(mktemp -d ./record-09.XXXXXX) || exit 1
+    printf '실습 파일 위치 %s\n' "$run_dir"
+    cd "$run_dir" || exit 1
+    case "$(uname -s)" in
+        Linux)      app=../../out/dbg/appdemo2_x11_x64_a.bin ;;
+        MINGW64*)   app=../../out/dbg/appdemo2_win32_x64_a.exe ;;
+        *)          exit 1 ;;
+    esac
+    printf '%s\n' 'widget PageWidgets/btn_reset' 'key f4' 'key end' 'key enter' \
+        'capture original.png' 'quit' | "$app" --record compare.inputs || exit 1
+    cat compare.inputs
+    "$app" --replay compare.inputs
+)
 ```
 
-Windows의 [두 빌드 방식](../../../appdemo2/README.md#windows에서-빌드하기)에서도 `--record`와 `--replay`를 사용할 수 있습니다.
-다음은 MSYS2 MINGW64 셸에서 `extk-1.2`를 기준으로 실행하는 예입니다.
-녹화에 사용할 `demo.inputs`가 없는지 확인하고 첫 번째 앱이 종료된 후 재생해주세요.
+**녹화 당시**에는 `widget PageWidgets/btn_reset`이 카운터를 0으로 만듭니다.
+F4로 [리스트뷰 데모](../../../appdemo2/src/view/wgtlistpopup.cpp)를 열면 확인 버튼에 포커스가 있습니다.
+[End](../../../libextk/etlistview.cpp)로 마지막 항목을 선택하고 [Enter](../../../libextk/etdialog.cpp)로 확정한 뒤 `original.png`를 저장합니다.
 
-```sh
-printf '%s\n' 'key f4' 'key end' 'key enter' 'quit' |
-    ./out/dbg/appdemo2_win32_x64_a.exe --record demo.inputs
-./out/dbg/appdemo2_win32_x64_a.exe --replay demo.inputs
-```
+![녹화 당시 original.png에서 카운터는 0이고 Reset이 비활성 상태입니다. 상태 바에는 36 Developer options가 표시됩니다.](img/appdemo2-09-03-original.png)
 
-[리스트뷰 데모](../../../appdemo2/src/view/wgtlistpopup.cpp)를 열면 확인 버튼이 먼저 포커스를 받습니다. [End 키](../../../libextk/etlistview.cpp)가 마지막 항목을 선택하고
-[Enter 키](../../../libextk/etdialog.cpp)가 포커스된 확인 버튼을 활성화해 선택을 확정합니다. 재생 후 상태 바에서 `36`으로 시작하는 항목을 확인해주세요.
-`quit`은 녹화되지 않으므로 결과 화면이 그대로 남습니다. 일반 화면에서 Esc를 눌러 종료해주세요.
-반대로 앱을 닫는 Esc 입력 자체를 녹화했다면 재생 중에도 앱이 종료됩니다.
+**재생 후**에는 상태 바에 같은 36번 항목이 표시되지만 게이지가 채워져 있고 **Reset**을 누를 수 있습니다.
+아래 그림은 재생이 끝난 뒤 별도로 캡처한 화면입니다.
+
+![재생한 앱에서는 카운터가 40이고 Reset이 활성 상태입니다. 상태 바에는 녹화 때와 같은 36 Developer options가 표시됩니다.](img/appdemo2-09-04-replay.png)
+
+| 확인할 값 | 녹화 당시 | 새 앱에서 재생한 뒤 |
+| --- | --- | --- |
+| 카운터 | `widget`이 초기화해 0입니다. | 초기화 명령이 파일에 없어 40입니다. |
+| 리스트뷰 | F4 → End → Enter로 36번을 확정합니다. | 녹화된 세 키를 같은 순서로 받습니다. |
+| 파일과 종료 | `capture`로 PNG를 저장하고 `quit`으로 종료합니다. | 새 PNG가 생기지 않고 앱이 열려 있습니다. |
+
+터미널의 `compare.inputs`에서 세 키에 해당하는 `key_down` 행을 확인한 다음 Esc로 앱을 닫아주세요.
+`quit`은 기록되지 않지만 일반 화면에서 종료에 사용한 Esc 키 자체를 녹화하면 재생 중에도 앱이 닫힙니다.
+재생할 때도 카운터가 0이어야 한다면 첫 단계에서 초기화 버튼을 직접 클릭하고 같은 크기와 배치에서 재생해보면 됩니다.
 
 ### 파일 한 줄 해석하기
 
@@ -293,7 +319,7 @@ appdemo2-input-v1
 
 ## 7. 캡처 요청이 PNG가 되기까지
 
-![요청 ID로 캡처 경로를 저장하고 WM_APP_CAPTURE가 전달되면 같은 ID로 경로를 찾아 PNG를 기록하는 순서](img/appdemo2-09-03-capture.svg)
+![요청 ID로 캡처 경로를 저장하고 WM_APP_CAPTURE가 전달되면 같은 ID로 경로를 찾아 PNG를 기록하는 순서](img/appdemo2-09-05-capture.svg)
 
 [queueCapture()](../../../appdemo2/src/view/wndmain.cpp)는 경로를 [capturePaths](../../../appdemo2/src/view/wndmain.h)에 복사하고
 `WM_APP_CAPTURE`를 발행합니다. 다음은 메시지 발행 실패와 경로 취소가 짝을 이루는 부분입니다.
@@ -318,7 +344,7 @@ Cairo 대상 표면을 PNG로 씁니다. 캡처 크기는 현재 캔버스 크�
 [로봇 화면](appdemo2-07.md)이라면 작업 스레드가 준비 중인 다음 프레임을 기다리지 않고 현재 자세를 저장합니다.
 쓰기나 닫기에 실패하면 이번 요청에서 만든 파일의 삭제를 시도합니다.
 
-[메시지 복사](../../../libex2/exmessage.cpp) · [GUI Watch 깨우기](../../../libex2/exmessage.cpp) · [캡처 요청 처리](../../../appdemo2/src/view/wndmain.cpp)
+[메시지 복사](../../../libex2/exmessage.cpp) · [GUI 스레드 깨우기](../../../libex2/exmessage.cpp) · [캡처 요청 처리](../../../appdemo2/src/view/wndmain.cpp)
 
 ### 실습으로 주간 스킨과 한국어 화면 저장하기
 
@@ -344,7 +370,7 @@ ACTIONS
 )
 ```
 
-![주간 스킨이 적용된 한국어 설정 팝업에서 주간과 한국어 버튼이 선택된 모습](img/appdemo2-09-04-settings.png)
+![주간 스킨이 적용된 한국어 설정 팝업에서 주간과 한국어 버튼이 선택된 모습](img/appdemo2-09-06-settings.png)
 
 처음 연 설정 팝업에서 [주간과 한국어 버튼](../../../appdemo2/src/view/wgtsettings.cpp)을 누르면 편집 중인 값이 바뀝니다.
 [저장 처리](../../../appdemo2/src/view/wndmain.cpp)가 성공한 뒤 `settings`로 팝업을 다시 열어야 새 색상과 문구가 함께 보입니다.
@@ -363,8 +389,8 @@ ACTIONS
 
 ## 마치며
 
-명령과 입력 녹화를 사용하면 손으로 반복하던 화면 조작을 스크립트로 바꿔, 코드를 고칠 때마다 같은 조건으로 화면을 검증할 수 있습니다.
-캡처한 PNG는 문서용 화면으로 쓸 수 있고, 이전 결과와 비교해 회귀 시험을 자동화하는 데도 활용할 수 있습니다.
+같은 36번을 선택한 두 화면에서 카운터가 달랐던 이유는 녹화 파일에 초기화 명령이 없었기 때문입니다.
+입력 순서와 시간 간격은 녹화 파일에, 초기 상태를 만드는 명령과 결과 캡처는 스크립트에 남기면 다시 시험할 때 두 조건을 따로 확인할 수 있습니다.
 다음 글에서는 휠과 터치처럼 특수한 입력을 처리하는 이벤트 처리기를 살펴봅니다.
 읽어 주셔서 감사합니다.
 

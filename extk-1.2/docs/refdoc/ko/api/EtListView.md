@@ -8,11 +8,13 @@
 
 기반 클래스는 [ExWidget](ExWidget.md)입니다.
 
+Cairo 기본 스킨은 화면에 표시하는 행 수만큼 글리프 배치를 보관합니다. 한 행을 스크롤하면 새로 보이는 행의 슬롯을 교체합니다. UTF-8 문구나 글꼴 설정이 바뀌면 다시 배치합니다. 256바이트가 넘는 문구의 배치는 보관하지 않습니다. EXGL 구성에서는 루프에 들어가기 전에 `exglLoadFonts()`로 고정 문구의 비트맵 팩을 읽습니다.
+
 [`CbSelect`](#cbselect) · [`init`](#init) · [`setModel`](#setmodel) · [`setItems`](#setitems) · [`refresh`](#refresh) · [`getCount`](#getcount) · [`getItemText`](#getitemtext) · [`maxOffset`](#maxoffset) · [`getOffset`](#getoffset) · [`setOffset`](#setoffset) · [`scrollBy`](#scrollby) · [`getSelect`](#getselect) · [`setSelect`](#setselect) · [`moveSelect`](#moveselect) · [`onKeyDown`](#onkeydown)
 
 ## CbSelect
 
-목록의 선택 변경을 알리는 콜백 유형을 정의합니다.
+리스트뷰의 선택 변경을 알리는 콜백 유형을 정의합니다.
 
 **Synopsis**
 
@@ -28,7 +30,7 @@ static constexpr uint32 CbSelect = Ex_CbUser + 0x21U;
 
 **Description**
 
-목록 위젯에 `CbSelect` 리스너를 등록합니다. `setSelect()` 또는 `refresh()`로 선택이 바뀌면 오프셋을 조정한 뒤 동기적으로 호출합니다. `ExCbInfo::subtype`에는 선택 인덱스를 `uint32`로 변환한 값이 들어갑니다. 선택 해제는 `getSelect() == -1`로 판별할 수 있습니다. `setItems()`나 `setModel()`이 선택을 초기화할 때는 알리지 않습니다.
+리스트뷰에 `CbSelect` 리스너를 등록합니다. `setSelect()` 또는 `refresh()`로 선택이 바뀌면 오프셋을 조정한 뒤 동기적으로 호출합니다. `ExCbInfo::subtype`에는 선택 인덱스를 `uint32`로 변환한 값이 들어갑니다. 선택 해제는 `getSelect() == -1`로 판별할 수 있습니다. `setItems()`나 `setModel()`이 선택을 초기화할 때는 알리지 않습니다.
 
 **Value**
 
@@ -44,7 +46,7 @@ static constexpr uint32 CbSelect = Ex_CbUser + 0x21U;
 
 ## init
 
-목록 위젯과 재사용할 행 및 스크롤바를 초기화합니다.
+리스트뷰와 재사용할 행 및 스크롤바를 초기화합니다.
 
 **Synopsis**
 
@@ -56,8 +58,8 @@ void init(ExWidget* parent, const char* name = "EtListView", int32 visibleRows =
 
 **Arguments**
 
-- `parent` — 목록을 붙일 부모 위젯입니다. `nullptr`이면 부모 없이 초기화합니다.
-- `name` — 목록 위젯에 복사할 이름입니다. 기본값은 `"EtListView"`이며 `nullptr`이면 객체 주소를 씁니다.
+- `parent` — 리스트뷰를 연결할 부모 위젯입니다. `nullptr`이면 부모 없이 초기화합니다.
+- `name` — 리스트뷰에 복사할 이름입니다. 기본값은 `"EtListView"`이며 `nullptr`이면 객체 주소를 씁니다.
 - `visibleRows` — 한 화면에서 재사용할 행 위젯 수입니다. 기본값은 `7`이며 `1`보다 작으면 `1`로 맞춥니다.
 
 **Library**
@@ -66,7 +68,7 @@ void init(ExWidget* parent, const char* name = "EtListView", int32 visibleRows =
 
 **Description**
 
-지정한 수의 행 위젯과 트랙, 위아래 버튼을 만들고 입력과 배치 리스너를 등록합니다. 부모의 배치 단계에서 `layout()`으로 목록 크기를 지정합니다. `destroy()` 후 같은 객체를 다시 초기화해도 이전 모델이나 배열, 선택과 오프셋이 남습니다. 이전 데이터의 수명이 끝나기 전에 `setModel(nullptr)`로 연결을 끊고 재초기화한 뒤 데이터를 다시 지정합니다.
+지정한 수의 행 위젯과 트랙, 위아래 버튼을 만들고 입력과 배치 리스너를 등록합니다. 부모의 배치 단계에서 `layout()`으로 리스트뷰 크기를 지정합니다. `destroy()` 후 같은 객체를 다시 초기화해도 이전 모델이나 배열, 선택과 오프셋이 남습니다. 이전 데이터의 수명이 끝나기 전에 `setModel(nullptr)`로 연결을 끊고 재초기화한 뒤 데이터를 다시 지정합니다.
 
 XML의 `<ListView>`는 `EtXmlListView`로 생성됩니다. 이 클래스가 항목을 보관하며, `view()`로 내부 `EtListView`에 접근할 수 있습니다.
 
@@ -84,7 +86,7 @@ XML의 `<ListView>`는 `EtXmlListView`로 생성됩니다. 이 클래스가 항�
 
 ## setModel
 
-목록에 행 수와 문자열을 제공할 모델을 연결합니다.
+리스트뷰에 행 수와 문자열을 제공할 모델을 연결합니다.
 
 **Synopsis**
 
@@ -96,7 +98,7 @@ void setModel(const EtListModel* model);
 
 **Arguments**
 
-- `model` — 호출자가 소유한 모델입니다. 연결 중에는 모델을 유지합니다. `nullptr`이면 목록을 비웁니다.
+- `model` — 호출자가 소유한 모델입니다. 연결 중에는 모델을 유지합니다. `nullptr`이면 리스트뷰를 비웁니다.
 
 **Library**
 
@@ -120,7 +122,7 @@ void setModel(const EtListModel* model);
 
 ## setItems
 
-문자열 포인터 배열을 목록 데이터로 연결합니다.
+문자열 포인터 배열을 리스트뷰의 데이터 원본으로 지정합니다.
 
 **Synopsis**
 
@@ -132,7 +134,7 @@ void setItems(const char* const* items, int32 count);
 
 **Arguments**
 
-- `items` — 호출자가 소유한 문자열 포인터 배열입니다. 연결되어 있는 동안 배열과 문자열을 유효하게 유지합니다. `nullptr`이면 목록을 비웁니다.
+- `items` — 호출자가 소유한 문자열 포인터 배열입니다. 연결되어 있는 동안 배열과 문자열을 유효하게 유지합니다. `nullptr`이면 리스트뷰를 비웁니다.
 - `count` — 배열에서 읽을 수 있는 항목 수입니다. 음수는 `0`으로 처리합니다.
 
 **Library**
@@ -157,7 +159,7 @@ void setItems(const char* const* items, int32 count);
 
 ## refresh
 
-데이터 변경을 목록의 행과 스크롤바에 반영합니다.
+변경된 데이터를 리스트뷰의 행과 스크롤바에 반영합니다.
 
 **Synopsis**
 
@@ -189,7 +191,7 @@ void refresh();
 
 ## getCount
 
-목록이 현재 보관하는 전체 항목 수를 읽습니다.
+리스트뷰에 저장된 전체 항목 수를 조회합니다.
 
 **Synopsis**
 
@@ -321,7 +323,7 @@ int32 getOffset() const noexcept;
 
 ## setOffset
 
-목록 맨 위에 표시할 항목을 지정합니다.
+리스트뷰 맨 위에 표시할 항목을 지정합니다.
 
 **Synopsis**
 
@@ -497,7 +499,7 @@ void moveSelect(int32 delta);
 
 ## onKeyDown
 
-목록 탐색 키에 따라 선택을 옮깁니다.
+탐색 키로 리스트뷰의 선택을 옮깁니다.
 
 **Synopsis**
 
@@ -535,7 +537,7 @@ uint32 onKeyDown(uint32 key);
 
 ![End 키로 Jeju를 선택하면 오프셋은 2가 됩니다. 위로 스크롤해도 선택 인덱스 4는 유지됩니다.](img/EtListView.svg)
 
-도시 5개를 행 위젯 3개로 표시합니다. `setup()`이 처음 선택한 도시를 출력합니다. `ExWindow`의 키 처리기에서 목록이 활성화된 동안 `onKeyDown()`으로 탐색 키를 전달합니다.
+도시 5개를 행 위젯 3개로 표시합니다. `setup()`이 처음 선택한 도시를 출력합니다. 리스트뷰가 활성화된 동안 `ExWindow`의 키 처리기에서 `onKeyDown()`으로 탐색 키를 전달합니다.
 
 ```cpp
 #include <et.h>

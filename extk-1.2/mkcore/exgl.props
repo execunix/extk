@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!-- Shared by the embedded core and its consumers, never the host baker. -->
+  <PropertyGroup>
+    <CONF_IMAGE_PACK Condition="'$(CONF_IMAGE_PACK)'==''">y</CONF_IMAGE_PACK>
+    <CONF_IMAGE_BMP Condition="'$(CONF_IMAGE_BMP)'==''">y</CONF_IMAGE_BMP>
+    <CONF_IMAGE_PNG Condition="'$(CONF_IMAGE_PNG)'=='' and '$(CONF_IMAGE_PACK)'=='n'">y</CONF_IMAGE_PNG>
+    <CONF_IMAGE_PNG Condition="'$(CONF_IMAGE_PNG)'==''">n</CONF_IMAGE_PNG>
+    <CONF_IMAGE_JPEG Condition="'$(CONF_IMAGE_JPEG)'==''">n</CONF_IMAGE_JPEG>
+    <CONF_RTTI Condition="'$(CONF_RTTI)'==''">n</CONF_RTTI>
+    <CONF_EXCEPTIONS Condition="'$(CONF_EXCEPTIONS)'==''">n</CONF_EXCEPTIONS>
+    <ExglDefines>EX_RENDER_EXGL;</ExglDefines>
+    <ExglDefines Condition="'$(CONF_IMAGE_PACK)'=='y'">$(ExglDefines)EX_IMAGE_PACK;</ExglDefines>
+    <ExglDefines Condition="'$(CONF_IMAGE_BMP)'=='n'">$(ExglDefines)EX_NO_BMP;</ExglDefines>
+    <ExglDefines Condition="'$(CONF_IMAGE_PNG)'=='n'">$(ExglDefines)EX_NO_PNG;</ExglDefines>
+    <ExglDefines Condition="'$(CONF_IMAGE_JPEG)'=='n'">$(ExglDefines)EX_NO_JPEG;</ExglDefines>
+    <ExglLibs Condition="'$(CONF_IMAGE_PNG)'=='y'">libpng.lib;libz.lib;</ExglLibs>
+    <ExglLibs Condition="'$(CONF_IMAGE_JPEG)'=='y'">$(ExglLibs)libjpeg.lib;</ExglLibs>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <PreprocessorDefinitions>$(ExglDefines)%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <RuntimeTypeInfo Condition="'$(CONF_RTTI)'=='n'">false</RuntimeTypeInfo>
+      <ExceptionHandling Condition="'$(CONF_EXCEPTIONS)'=='n'">false</ExceptionHandling>
+      <AdditionalOptions Condition="'$(CONF_EXCEPTIONS)'=='n'">/EHs-c- %(AdditionalOptions)</AdditionalOptions>
+      <PreprocessorDefinitions Condition="'$(CONF_EXCEPTIONS)'=='n'">_HAS_EXCEPTIONS=0;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <Target Name="CheckExglProfile" BeforeTargets="PrepareForBuild">
+    <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(CONF_IMAGE_PACK)$(CONF_IMAGE_BMP)$(CONF_IMAGE_PNG)$(CONF_IMAGE_JPEG)', '^[yn]{4}$'))" Text="Use y or n for each image option." />
+    <Error Condition="'$(ProjectName)'=='appdemo' and '$(CONF_IMAGE_PACK)'=='n' and '$(CONF_IMAGE_BMP)$(CONF_IMAGE_PNG)'!='yy'" Text="appdemo requires an image pack or both BMP and PNG." />
+  </Target>
+</Project>

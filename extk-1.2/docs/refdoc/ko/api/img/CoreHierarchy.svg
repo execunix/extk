@@ -87,12 +87,10 @@
 <path d="M302 649.5l8 4.5 -8 4.5Z" fill="#66859d"/>
 <rect x="310" y="616.0" width="610" height="76" rx="7" fill="#eaf3fc" stroke="#85afd3" stroke-width="1.3"/>
 <path d="M322 654.0h586" fill="none" stroke="#85afd3" stroke-width="0.7" stroke-linejoin="round"/>
-<text x="411.667" y="640.28" font-size="16" font-weight="700" text-anchor="middle" fill="#104d7d" data-base="ExPolyFunc">ExCallback</text>
-<text x="615" y="640.28" font-size="16" font-weight="700" text-anchor="middle" fill="#104d7d" data-base="ExPolyFunc">ExDrawFunc</text>
-<text x="818.333" y="640.28" font-size="16" font-weight="700" text-anchor="middle" fill="#104d7d" data-base="ExPolyFunc">ExFlushFunc</text>
-<text x="411.667" y="678.28" font-size="16" font-weight="700" text-anchor="middle" fill="#104d7d" data-base="ExPolyFunc">ExNotify</text>
-<text x="615" y="678.28" font-size="16" font-weight="700" text-anchor="middle" fill="#104d7d" data-base="ExPolyFunc">ExHookProc</text>
-<text x="818.333" y="678.28" font-size="16" font-weight="700" text-anchor="middle" fill="#104d7d" data-base="ExPolyFunc">ExThread::Proc</text>
+<text x="462.5" y="640.28" font-size="16" font-weight="700" text-anchor="middle" fill="#104d7d" data-base="ExPolyFunc">ExCallback</text>
+<text x="767.5" y="640.28" font-size="16" font-weight="700" text-anchor="middle" fill="#104d7d" data-base="ExPolyFunc">ExDrawFunc</text>
+<text x="462.5" y="678.28" font-size="16" font-weight="700" text-anchor="middle" fill="#104d7d" data-base="ExPolyFunc">ExFlushFunc</text>
+<text x="767.5" y="678.28" font-size="16" font-weight="700" text-anchor="middle" fill="#104d7d" data-base="ExPolyFunc">ExHookProc</text>
 <rect x="28" y="702.0" width="230" height="40" rx="7" fill="#f3f6fa" stroke="#a8bacc" stroke-width="1.3"/>
 <text x="143" y="727.28" font-size="16" font-weight="700" text-anchor="middle" fill="#344e67">tmemfifo&lt;ExMsg, 256U&gt;</text>
 <path d="M258 722H305" fill="none" stroke="#66859d" stroke-width="1.8" stroke-linejoin="round"/>

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="306" viewBox="0 0 960 306" role="img" aria-labelledby="title desc">
   <title id="title">AppDemo의 X11 입력과 화면 갱신</title>
-  <desc id="desc">WatchApp이 X11 소켓과 Xlib 대기열을 읽고 ExMsg를 보냅니다. GUI가 메시지를 처리한 뒤 Cairo로 렌더링합니다. 화면 전송 후 Xlib에 남은 입력을 다시 확인합니다.</desc>
+  <desc id="desc">WatchGui이 X11 소켓과 Xlib 대기열을 읽고 ExMsg를 보냅니다. GUI가 메시지를 처리한 뒤 Cairo로 렌더링합니다. 화면 전송 후 Xlib에 남은 입력을 다시 확인합니다.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M0 0L10 5 0 10z" fill="#385e79"/>
@@ -17,7 +17,7 @@
   <text class="label" x="480" y="31">AppDemo · X11에서 한 프레임을 표시하는 과정</text>
   <g transform="translate(22,52)">
     <rect class="step" width="188" height="72" rx="9"/>
-    <text class="label" x="94" y="29">WatchApp</text><text x="94" y="53">X11 소켓 · epoll</text>
+    <text class="label" x="94" y="29">WatchGui</text><text x="94" y="53">X11 소켓 · epoll</text>
     <path class="flow" d="M188 36h40"/>
     <rect class="step" x="232" width="226" height="72" rx="9"/>
     <text class="label" x="345" y="29">onXeventSample()</text><text x="345" y="53">윈도우 ID · 좌표 · 키 · 확정 문자</text>
@@ -38,5 +38,5 @@
     <text x="183" y="160">Xlib에 남은 입력을 확인합니다.</text>
     <text x="183" y="184">소켓 알림이 다시 오지 않아도 처리합니다.</text>
   </g>
-  <text x="480" y="284">X11 입력과 그리기는 GUI 스레드에서 처리합니다. WatchDev는 워치독 타이머를 담당합니다.</text>
+  <text x="480" y="284">X11 입력과 그리기는 GUI 스레드에서 처리합니다. Main Watch는 워치독 타이머를 담당합니다.</text>
 </svg>

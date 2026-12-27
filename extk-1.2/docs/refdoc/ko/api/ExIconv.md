@@ -28,7 +28,7 @@ bool exValidUtf8(std::string_view src) noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -65,7 +65,7 @@ bool exUtf8ToWide(std::string_view src, std::wstring& out);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -102,7 +102,7 @@ bool exWideToUtf8(std::wstring_view src, std::string& out);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -139,7 +139,7 @@ bool exUtf8ToU32(std::string_view src, std::u32string& out);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -176,7 +176,7 @@ bool exU32ToUtf8(std::u32string_view src, std::string& out);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -215,7 +215,7 @@ bool exWin32Path(std::string_view src, std::wstring& out);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -255,7 +255,7 @@ int32 mbs2wcs(wchar* wcs, int wcslen, const char* src, int srclen, uint codepage
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -295,7 +295,7 @@ int32 wcs2mbs(char* mbs, int mbslen, const wchar* src, int srclen, uint codepage
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -332,7 +332,7 @@ const char* wcs2utf8(const ucs4_t* wcs);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 

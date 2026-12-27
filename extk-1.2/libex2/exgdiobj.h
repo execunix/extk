@@ -125,16 +125,16 @@ public:
     virtual ~ExGdiFont() { Destroy(); }
     explicit ExGdiFont() : ExObject(), hfont(NULL) {}
     explicit ExGdiFont(HFONT h) : ExObject(), hfont(NULL) { Attach(h); }
-    explicit ExGdiFont(const LOGFONT* logfont) : ExObject(), hfont(NULL) { Create(logfont); }
+    explicit ExGdiFont(const LOGFONTW* logfont) : ExObject(), hfont(NULL) { Create(logfont); }
     explicit ExGdiFont(int32 height, int32 weight, const char* facename);
 public:
     operator HFONT () const noexcept { return hfont; }
     HFONT Detach() { HFONT h = hfont; hfont = NULL; return h; }
     int32 Attach(HFONT h) { if (!h) return -1; hfont = h; return 0; }
     int32 Destroy() { if (!hfont) return -1; return DeleteObject(Detach()) ? 0 : 1; }
-    int32 Create(const LOGFONT* logfont) { return Attach(CreateFontIndirect(logfont)); }
+    int32 Create(const LOGFONTW* logfont) { return Attach(CreateFontIndirectW(logfont)); }
     int32 CreateFont(int32 height, int32 weight, const char* facename);
-    int32 GetLogFont(LOGFONT* logfont);
+    int32 GetLogFont(LOGFONTW* logfont);
 public:
     Ex_DECLARE_TYPEINFO(ExGdiFont, ExObject);
 };
@@ -146,8 +146,8 @@ ExGdiFont::ExGdiFont(int32 height, int32 weight, const char* facename)
 }
 
 inline int32
-ExGdiFont::GetLogFont(LOGFONT* logfont) {
-    return (hfont ? GetObject(hfont, sizeof(LOGFONT), logfont) : -1);
+ExGdiFont::GetLogFont(LOGFONTW* logfont) {
+    return (hfont ? GetObjectW(hfont, sizeof(LOGFONTW), logfont) : -1);
 }
 
 /////////////////////////////////////////////////////////////////////////////

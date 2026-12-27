@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="514" viewBox="0 0 920 514" role="img" aria-labelledby="title desc" lang="ko">
+  <title id="title">콜백 실행 중 header에서 body로 교체하는 순서</title>
+  <desc id="desc">바깥 호출은 header에 진입해 1을 기록하고 같은 노드의 호출 대상을 body로 교체합니다. 중첩 호출은 body에서 2를 기록합니다. header로 돌아와 3을 기록하고 다음 이벤트는 body에서 2를 기록합니다.</desc>
+  <defs>
+    <style>
+      text{font-family:"Noto Sans CJK KR","Malgun Gothic",sans-serif;fill:#12314b;font-size:16px}
+      .title{font-size:22px;font-weight:700}
+      .head{font-size:16px;font-weight:700;fill:#fff}
+      .mono{font-family:"DejaVu Sans Mono",monospace;font-size:15px}
+      .blue{fill:#205889;font-weight:700}
+      .green{fill:#006753;font-weight:700}
+      .muted{fill:#516a80;font-size:15px}
+      .arrow{fill:none;stroke:#496884;stroke-width:2;marker-end:url(#tip)}
+    </style>
+    <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#496884"/></marker>
+  </defs>
+  <rect width="920" height="514" rx="12" fill="#f5f8fc"/>
+  <text x="24" y="36" class="title">등록 한 건을 유지하면서 다음 호출 대상을 교체합니다</text>
+  <text x="24" y="66" class="muted">위에서 아래로 읽습니다. 색은 함수, 맨 오른쪽 숫자는 예제의 누적 실행 기록입니다.</text>
+  <rect x="24" y="86" width="872" height="40" rx="6" fill="#234869"/>
+  <g text-anchor="middle">
+    <text x="129" y="112" class="head">처리 순서</text>
+    <text x="325" y="112" class="head">바깥 호출</text>
+    <text x="515" y="112" class="head">중첩 호출</text>
+    <text x="708" y="112" class="head">노드의 호출 대상</text>
+    <text x="848" y="112" class="head">trace</text>
+  </g>
+  <rect x="24" y="129" width="872" height="316" fill="#fff"/>
+  <path d="M24 190H896M24 253H896M24 316H896M24 379H896M797 129V445M615 129V445M224 129V445" stroke="#d6e2ec" fill="none"/>
+  <text x="40" y="165">첫 이벤트 진입</text>
+  <text x="40" y="228" class="mono">rebind(...body)</text>
+  <text x="40" y="291">같은 이벤트 재호출</text>
+  <text x="40" y="354">바깥 함수로 복귀</text>
+  <text x="40" y="417">다음 이벤트 진입</text>
+  <rect x="241" y="140" width="168" height="225" rx="8" fill="#e4effe" stroke="#5987b6"/>
+  <rect x="438" y="265" width="154" height="39" rx="7" fill="#dcf6ef" stroke="#419785"/>
+  <rect x="241" y="392" width="168" height="39" rx="7" fill="#dcf6ef" stroke="#419785"/>
+  <path class="arrow" d="M409 222H515V261"/>
+  <path class="arrow" d="M515 304V347H412"/>
+  <g text-anchor="middle">
+    <text x="325" y="165" class="blue">header() 진입</text>
+    <text x="325" y="228" class="blue">대상 교체</text>
+    <text x="325" y="291" class="muted">복귀 대기</text>
+    <text x="515" y="291" class="green">body() 실행</text>
+    <text x="325" y="354" class="blue">header() 종료</text>
+    <text x="325" y="417" class="green">body() 실행</text>
+    <rect x="636" y="140" width="142" height="39" rx="6" fill="#e4effe"/>
+    <text x="707" y="165" class="mono blue">header</text>
+    <rect x="636" y="203" width="142" height="228" rx="6" fill="#dcf6ef"/>
+    <text x="707" y="228" class="mono green">body</text>
+    <text x="707" y="291" class="mono green">body</text>
+    <text x="707" y="354" class="mono green">body</text>
+    <text x="707" y="417" class="mono green">body</text>
+    <text x="848" y="165" class="mono">1</text>
+    <text x="848" y="228" class="mono">1</text>
+    <text x="848" y="291" class="mono">12</text>
+    <text x="848" y="354" class="mono">123</text>
+    <text x="848" y="417" class="mono green">1232</text>
+    <text x="460" y="485" class="blue">목록 위치, 이벤트 타입, 우선순위와 풀 핸들의 세대 번호는 그대로입니다.</text>
+  </g>
+</svg>

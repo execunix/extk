@@ -38,9 +38,9 @@
   <text x="751.0" y="329.93" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">사용자 리스트뷰</text>
   <text x="751.0" y="357.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">현재 입력 대상</text>
   <rect x="40" y="486" width="840" height="45" rx="8" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
-  <text x="60" y="514.1" font-size="16" font-weight="700" fill="#174998" text-anchor="start">같은 GUI Watch</text>
+  <text x="60" y="514.1" font-size="16" font-weight="700" fill="#174998" text-anchor="start">같은 GUI 스레드</text>
   <polyline points="260,499 260,518" fill="none" stroke="#8DB2EB" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="280" y="513.77" font-size="15.2" font-weight="400" fill="#172E48" text-anchor="start">중첩한 루프에서도 타이머와 그리기, 명령 입력을 처리합니다.</text>
+  <text x="280" y="513.77" font-size="15.2" font-weight="400" fill="#172E48" text-anchor="start">중첩한 루프에서도 타이머와 그리기, 명령 실행을 처리합니다.</text>
   <polyline points="38,552 882,552" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
   <text x="460" y="589.27" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">EtDialog::exec()를 마치면 유효한 이전 포커스를 복원하고 사용자 리스트뷰로 돌아갑니다.</text>
   </g>

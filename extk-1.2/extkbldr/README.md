@@ -10,8 +10,8 @@ VS Code의 다크 스타일을 적용한 편집기에서 XML 화면을 설계하
 그 뷰가 열립니다.
 화면에 위젯을 배치하고 콜백을 연결한 뒤 C++ 코드를 생성하면 됩니다.
 같은 XML을 명령줄에서 검증하고 PNG로 만들 수도 있습니다.
-프로젝트는 시작 화면과 윈도우 내부 대화상자를 함께 편집할 수 있으며, Linux X11에서는 생성 앱을
-빌드해 별도 윈도우로 실행할 수 있습니다.
+한 프로젝트에서 시작 화면과 그 안에 표시할 대화상자를 함께 편집할 수 있습니다.
+Linux X11에서는 생성한 앱을 빌드해 별도 윈도우에서 실행할 수 있습니다.
 위젯과 프로퍼티 리플렉션은 [libextk](../libextk/README.md)에 있습니다.
 
 ![왼쪽 세로 도구 모음과 위젯 팔레트, 가운데 설계 캔버스, 오른쪽 속성 편집 패널](img/editor.png)
@@ -23,18 +23,19 @@ VS Code의 다크 스타일을 적용한 편집기에서 XML 화면을 설계하
 
 ## 빌드
 
-Windows에서 실행하려면 [Visual Studio와 MSYS2 빌드 안내](#windows)를 참고하면 됩니다.
+Windows 빌드 방법은 [Visual Studio와 MSYS2 빌드 안내](#windows)에서 확인하면 됩니다.
 
 ### Linux
 
-Linux에서는 기존 Cairo와 FreeType에 ICU와 HarfBuzz 개발 패키지를 추가해주세요.
+편집기와 XML 런타임은 Cairo를 사용합니다.
+Linux에서는 Cairo와 FreeType 외에 ICU와 HarfBuzz 개발 패키지도 설치해주세요.
 소스 편집기는 [나눔고딕코딩](../appdemo/res/font/NanumGothicCoding.ttf)을 우선 사용합니다.
 이 파일이 없으면 등록된 기본 글꼴로 표시합니다.
 
 저장소 루트에서 아래 명령을 실행합니다.
 Linux 데스크톱에서 편집기는 X11을 기본으로 사용합니다.
-`extk-1.2`에서 `make extkbldr`를 실행하면 편집기와 같은 구성의 `libex2`, `libextk` 정적 라이브러리도
-빌드합니다.
+`extk-1.2/`에서 `make extkbldr`를 실행하면 편집기와 같은 구성으로 `libex2`와 `libextk`의
+정적 라이브러리도 빌드합니다.
 `make -C extkbldr`와 `make -C libextk extkbldr`도 같은 [편집기 Makefile](Makefile)을 사용합니다.
 기본 장치 빌드와 설치에는 편집기 실행 파일이 포함되지 않습니다.
 
@@ -50,12 +51,13 @@ ui=extkbldr/ui
 
 `_x64`는 x86-64 아키텍처를, `.bin` 앞의 `_a`는 정적 링크를 뜻합니다.
 기본 빌드는 `out/dbg/`를 사용합니다.
-`make -C extkbldr release` 또는 `make RELEASE_BUILD=y extkbldr`로 빌드하면
+`make -C extkbldr CONF_X11=y release` 또는 `make CONF_X11=y RELEASE_BUILD=y extkbldr`로
+빌드하면
 `out/rel/extkbldr_x11_x64_a.bin`이 생성됩니다.
 `make OUTDIR=경로 extkbldr`로 빌드하면 실행 파일과 라이브러리를 그 디렉터리에 바로 만듭니다.
 두 구성에서 파일명이 같으므로 디버그와 릴리스에 서로 다른 경로를 지정해주세요.
 `-o`와 `--snapshot`으로 지정한 출력 경로는 빌드 구성에 따라 바뀌지 않습니다.
-이후 명령은 모두 `extk-1.2`에서 실행합니다.
+이후 명령은 모두 `extk-1.2/`에서 실행합니다.
 
 ```sh
 make -C extkbldr CONF_X11=n test
@@ -77,9 +79,9 @@ Xlib 큐에 남은 입력을 별도 X 서버에서 확인합니다.
 Visual Studio에서 `F5`를 누르면 편집기에 [예제 화면](ui/demo.xml)이 열립니다.
 
 1. [Visual Studio 2022](../build-vs2022/extk-1.2-x64.sln) 또는
-   [Visual Studio 2026](../build-vs2026/extk-1.2-vs2026.sln) 솔루션을 여세요.
+   [Visual Studio 2026](../build-vs2026/extk-1.2-vs2026.sln) 솔루션을 열어주세요.
 2. `extkbldr`를 시작 프로젝트로 지정하고 `Debug | x64` 또는 `Release | x64`를 선택해주세요.
-   `F5`로 실행하면 작업 디렉터리는 `extk-1.2`, 인자는 `edit extkbldr/ui/demo.xml`입니다.
+   `F5`로 실행하면 작업 디렉터리는 `extk-1.2/`, 인자는 `edit extkbldr/ui/demo.xml`입니다.
 
 기본 구성은 Windows 10 버전 1903 이상에서 내장 ICU와 Cairo를 사용합니다.
 FreeType 글꼴에 HarfBuzz를 사용하려면 `ExtkUseHarfBuzz=true`를 지정하고
@@ -105,8 +107,10 @@ XML의 `<Button>`은 `EtXmlButton`으로 생성됩니다.
 [코드 생성](../libextk/etcodegen.h)과 [윈도우 관리](../libextk/ethost.h)를 제공합니다.
 경로·파일·프로세스 함수는 [etplat.h](../libextk/etplat.h)를 직접 포함하거나 `<etbuilder.h>`를 거쳐
 사용합니다.
-단일 화면과 프로젝트의 `render`, 편집기의 `--snapshot`은 [EtHost](../libextk/ethost.h)의 헤드리스
-윈도우를 사용합니다.
+편집기와 미리보기는 [EtHost::runGui()](../docs/refdoc/ko/api/EtHost.md#rungui)가 시작한 GUI
+스레드에서 윈도우를 엽니다.
+단일 화면과 프로젝트의 `render`, 편집기의 `--snapshot`은 메인 스레드에서
+[EtHost](../libextk/ethost.h)의 헤드리스 캔버스에 그립니다.
 문서 로드와 생성 앱은 [EtRes::ensureDefaultFont()](../libextk/etcore.h)를 사용해 선언한 글꼴을 우선
 적용하고, 사용 가능한 글꼴이 없으면 대체 글꼴을 찾습니다.
 XML 태그별 속성과 이벤트는 [위젯 레퍼런스](WIDGETS.md)에서 확인할 수 있습니다.
@@ -137,7 +141,7 @@ X11에서는 한글 파일명과 프로젝트 제목을 UTF-8로 전달합니다
 | 파일 | `files` | 폴더를 클릭해 이동하고 파일을 클릭해 엽니다. **상위**를 누르면 한 단계 올라가고 **새로고침**을 누르면 목록이 갱신됩니다. **새 파일**은 빈 텍스트 탭을 엽니다. |
 | 검색 | `search` | 현재 폴더와 하위 폴더에서 문자열을 찾습니다. 결과를 클릭하면 텍스트 탭에서 그 줄의 일치 위치로 이동합니다. |
 | 위젯 | `widgets` | 팔레트에서 배치 도구를 고르거나 위젯 트리에서 자식 위젯을 선택합니다. X11에서는 `Shift` 또는 `Ctrl`을 누른 채 클릭해 여러 위젯을 고를 수 있습니다. |
-| 설정 | `settings` | 제목과 현재 화면의 너비·높이를 편집합니다. 프로젝트에서는 제목이 프로젝트 전체에 적용됩니다. 아래 목록에서 편집할 모듈을 고르세요. |
+| 설정 | `settings` | 제목과 현재 화면의 너비·높이를 편집합니다. 프로젝트에서는 제목이 프로젝트 전체에 적용됩니다. 아래 목록에서 편집할 모듈을 골라주세요. |
 | 미리보기 | `preview` | 설계한 위젯을 바로 시험합니다. 화면 크기를 100%, 75%, 50%로 바꿔 앵커 배치를 확인하고 `Ctrl+T`로 편집에 돌아갑니다. |
 
 | 영역 | 역할 |
@@ -160,10 +164,10 @@ X11에서는 한글 파일명과 프로젝트 제목을 UTF-8로 전달합니다
    `Alt+↑`로 상위 폴더에 가거나 `Esc`로 대화상자를 닫을 수 있습니다.
    다른 이름으로 저장할 때 기존 파일을 선택하면 덮어쓸지 다시 확인합니다.
    [Windows](src/filedlg_w32.cpp)에서는 시스템 파일 대화상자를 사용합니다.
-3. `Ctrl+F`를 누르고 검색어를 입력한 뒤 `Enter` 또는 **검색**을 누르세요.
+3. `Ctrl+F`를 누르고 검색어를 입력한 뒤 `Enter` 또는 **검색**을 눌러주세요.
    예를 들어 `extkbldr/src`에서 `struct PropOverride`를 찾고 `builder.h` 결과를 클릭하면 선언으로
    이동합니다.
-   키보드로는 결과 목록에서 방향키로 행을 고르고 `Enter`를 누르세요.
+   키보드로는 결과 목록에서 방향키로 행을 고르고 `Enter`를 눌러주세요.
 
 파일 탐색기와 Linux 파일 대화상자는 [WorkList](src/worklist.h)에 폴더를 먼저 표시합니다.
 폴더 하나에서 최대 4,096개 항목을 읽습니다.
@@ -210,7 +214,7 @@ X11에서는 한글 파일명과 프로젝트 제목을 UTF-8로 전달합니다
 ### 글자 크기
 
 **보기** 메뉴에서 **글자 크게**, **글자 작게**, **기본 글자 크기**를 선택하거나 `Ctrl`을 누른 채
-`+`, `-`, `0`을 누르세요.
+`+`, `-`, `0`을 눌러주세요.
 `Ctrl+=`과 숫자패드의 `+`, `-`도 사용할 수 있습니다.
 한 번에 1px씩 조절하며 기본값은 13px입니다.
 
@@ -228,7 +232,7 @@ X11에서는 한글 파일명과 프로젝트 제목을 UTF-8로 전달합니다
 |---|---|
 | 메뉴가 열린 상태에서 `↑` `↓` `←` `→` / `Enter` / `Esc` | 항목 또는 메뉴 사이 이동 / 선택한 명령 실행 / 메뉴 닫기 |
 | `+ Screen` 또는 `Ctrl+N` | 새 화면을 만듭니다. 저장하지 않은 변경이 있으면 상태 줄의 안내를 확인해주세요. 변경을 버리려면 같은 명령을 한 번 더 실행해주세요. |
-| 파일·검색 결과·모듈 목록에서 미저장 경고가 표시될 때 | `Esc`로 전환을 취소한 뒤 작업 중이던 탭을 저장해주세요. 변경을 버리고 선택한 항목을 열려면 `Enter`를 누르세요. |
+| 파일·검색 결과·모듈 목록에서 미저장 경고가 표시될 때 | `Esc`로 전환을 취소한 뒤 작업 중이던 탭을 저장해주세요. 변경을 버리고 선택한 항목을 열려면 `Enter`를 눌러주세요. |
 | 팔레트의 `<`, `>` 또는 팔레트 위에서 마우스 휠 | 윈도우 높이가 부족하면 페이지 번호와 이동 버튼이 나타납니다. 휠을 위로 굴리면 이전 페이지, 아래로 굴리면 다음 페이지를 표시합니다. |
 | 위젯 선택 후 캔버스 드래그 | 누른 지점의 가장 안쪽 컨테이너(`Screen`, `Panel`, `Group`, `Dialog`)에 드래그한 크기로 배치합니다. 클릭만 하면 기본 크기를 사용합니다. |
 | 위젯 클릭 / Shift·Ctrl+클릭 (X11) | 다른 위젯을 클릭하면 단일 선택. Shift·Ctrl+클릭은 같은 부모의 위젯을 선택에 추가하거나 뺍니다 |
@@ -288,7 +292,7 @@ X11에서는 한글 파일명과 프로젝트 제목을 UTF-8로 전달합니다
 |---|---|---|
 | `<이름>_ui.h/.cpp` | 위젯 멤버, `build()`, 빈 가상 핸들러 | 항상 덮어씀 |
 | `<이름>.h/.cpp` | 핸들러 override (사용자 코드) | 덮어쓰지 않음. 그 사이 새로 추가한 콜백만 선언과 빈 함수로 덧붙임 |
-| `<이름>_main.cpp` | `main()`: `EtHost` 윈도우를 열고 UI를 만든 뒤 실행 | 없을 때만 생성 |
+| `<이름>_main.cpp` | `main()`에서 `EtHost::runGui()`를 호출하고 GUI 스레드에서 `runWindow()`로 윈도우와 UI를 생성해 실행 | 없을 때만 생성 |
 | `<이름>.mk` | 빌드 파일 | 없을 때만 생성 |
 
 `gen -o`는 지정한 출력 디렉터리가 없으면 하위 경로까지 만듭니다.
@@ -329,8 +333,8 @@ out/demo-ui/demo
 - `open`은 시작 화면에서 대화상자를 열고, `close`는 현재 대화상자를 닫습니다.
   링크의 위젯은 명시적인 `id`와 `onClick` 지원이 필요합니다.
   한 위젯의 `onClick`에는 프로젝트 링크와 C++ 핸들러를 동시에 지정하지 않습니다.
-- 프로젝트를 열면 왼쪽 **설정** 뷰나 **프로젝트** 메뉴에서 편집할 모듈을 고를 수
-  있습니다. **설정**에서 제목과 화면 크기를 바꿨다면 모듈을 전환하기 전에 `Ctrl+S`로 저장해주세요.
+- 왼쪽 **설정** 뷰나 **프로젝트** 메뉴에서 편집할 모듈을 선택합니다.
+  **설정**에서 제목과 화면 크기를 바꿨다면 모듈을 전환하기 전에 `Ctrl+S`로 저장해주세요.
   위젯을 선택하고 **콜백 → 프로젝트 링크**에서 열기 또는 닫기를 지정합니다.
   `Ctrl+S`는 현재 화면과 링크를 저장합니다.
   링크 변경은 화면의 Undo 기록과 별도로 관리되며, 연결된 위젯이 사라지는 화면 Undo/Redo는 링크를
@@ -484,7 +488,7 @@ out/dbg/extkbldr_x11_x64_a.bin build-run "$proj" -o out/settings-demo --build-on
 [팔레트](src/editwin.cpp)에는 나머지 19종을 배치 도구로 표시합니다.
 예를 들어 `edit --arm ListView`를 사용하면 리스트뷰가 있는 페이지를 열어 바로 배치할 수 있습니다.
 `--arm Screen`은 오류로 처리합니다.
-새 화면은 `+ Screen`으로 만드세요.
+새 화면은 `+ Screen`으로 만들어주세요.
 [팔레트 회귀 테스트](test/editor_main.cpp)는 윈도우를 줄인 뒤에도 모든 배치 도구를 선택할 수 있는지
 확인합니다.
 
@@ -514,7 +518,7 @@ out/dbg/extkbldr_x11_x64_a.bin classes --md > extkbldr/WIDGETS.md
 
 ### 카메라 선택 예제
 
-[갤러리](ui/widgets.xml)를 열고 `Ctrl+T`로 테스트 모드에 들어가세요.
+[갤러리](ui/widgets.xml)를 열고 `Ctrl+T`로 테스트 모드에 들어가면 됩니다.
 아래쪽 리스트뷰에서 `Camera 03`을 선택하면 `selectionChanged`에 전달할 값이 2로 표시됩니다.
 테스트 모드는 이벤트와 핸들러 이름을 보여 줍니다.
 프레임 전달과 모달 열기는 앱에서 연결해주세요.
@@ -522,13 +526,13 @@ out/dbg/extkbldr_x11_x64_a.bin classes --md > extkbldr/WIDGETS.md
 | 위젯과 ID | XML 속성 및 동작 | 앱에서 사용할 API |
 | --- | --- | --- |
 | `ListView viewFiles` | `items`에 세로줄로 구분한 카메라 9개가 있습니다. `selected="1"`은 두 번째 항목이고 `-1`은 선택 해제입니다. 사용자가 선택을 바꾸면 `onChange`가 0부터 시작하는 인덱스를 전달합니다. | [EtXmlListView](../libextk/etxmllistview.h)의 `getSelected()`로 선택 인덱스를 읽고 `view()`로 내부 [EtListView](../libextk/etlistview.h)에 접근합니다. |
-| `Surface previewSurface` | 첫 프레임을 표시할 때까지 `placeholder`의 문구 **프레임 대기 중**이 보입니다. | GUI에서 [EtXmlSurface](../libextk/etxmlsurface.h)의 `producer()`로 핸들을 얻으세요. 작업자는 핸들 사본의 `publish()`로 ARGB32 이미지를 채우고 GUI는 `present()`로 최신 완성본을 채택합니다. [프레임 전달 예제](../docs/refdoc/ko/api/EtSurface.md#examples)를 참고하면 됩니다. |
+| `Surface previewSurface` | 첫 프레임을 표시할 때까지 `placeholder`의 문구 **프레임 대기 중**이 보입니다. | GUI에서 [EtXmlSurface](../libextk/etxmlsurface.h)의 `producer()`로 핸들을 얻어주세요. 작업자는 핸들 사본의 `publish()`로 ARGB32 이미지를 채우고 GUI는 `present()`로 최신 완성본을 채택합니다. [프레임 전달 예제](../docs/refdoc/ko/api/EtSurface.md#examples)를 참고하면 됩니다. |
 | `Dialog sampleDialog` | `title`은 **카메라 설정**입니다. 화면 안에 자식 위젯과 함께 표시됩니다. `btnApply`의 `onClick`에는 `applyClicked`가 지정되어 있습니다. | [EtXmlDialog](../libextk/etxmldialog.h)의 `open()`으로 모달 세션을 시작해주세요. `accept()`는 1, `reject()`는 0을 `onChange`의 `dialogFinished`에 전달합니다. |
 
 아래 코드는 `EtDoc::load("extkbldr/ui/widgets.xml", parent)`에 성공한 뒤 GUI 스레드에서 한 번
 호출하는 예제입니다.
-처음에 대화상자를 숨기고, 왼쪽 열의 **확인**을 누르면 `btnApply`에 포커스를 두고 엽니다. **적용**을
-누르면 선택한 카메라 이름이 첫 프레임을 기다리는 영역에 나타납니다.
+왼쪽 열의 **확인**을 누르면 숨겨 둔 대화상자가 열리고 `btnApply`로 포커스가 이동합니다.
+**적용**을 누르면 선택한 카메라 이름이 첫 프레임을 기다리는 영역에 나타납니다.
 문서를 내릴 때까지 연결한 위젯을 함께 유지해주세요.
 
 ```cpp
@@ -621,7 +625,7 @@ void Demo::applyClicked(EtWidget&, int32) {
 빌더는 실행 파일의 상위 디렉터리에서 `libextk/etbuilder.h`와 `libex2/ex.h`가 함께 있는 소스 트리를
 찾습니다.
 외부 `OUTDIR`에서는 컴파일할 때 지정한 소스 트리를 사용합니다.
-생성된 Makefile을 다른 위치에서 사용할 때는 `EXTK`에 `extk-1.2`의 절대 경로를 지정해주세요.
+생성된 Makefile을 다른 위치에서 사용할 때는 `EXTK`에 `extk-1.2/`의 절대 경로를 지정해주세요.
 `CONF`, `MACH`, `RELEASE_BUILD`로 빌드 구성을 선택합니다.
 표준 빌드의 라이브러리 경로는 디버그가 `$(EXTK)/out/dbg/`, 릴리스가 `$(EXTK)/out/rel/`입니다.
 별도 경로의 라이브러리를 쓸 때는 `OUTDIR`에 그 디렉터리를 지정해주세요.

@@ -152,9 +152,7 @@ const MediaEntry* Player::current() const {
 }
 
 void Player::notify() {
-    if (onChanged) {
-        onChanged();
-    }
+    (void)onChanged(this, nullptr);
 }
 
 bool Player::setPlaylist(std::vector<MediaEntry> items, int32 start) {
@@ -250,7 +248,7 @@ bool Player::startSelected() {
         st = State::Stopped;
         duration = -1;
         notify();
-        if (onError) onError(error);
+        (void)onError(this, &error);
         return false;
     }
     st = pauseOnStart ? State::Paused : State::Playing;
@@ -599,7 +597,7 @@ void Player::finished(ChildStatus result, int status) {
             if (m != nullptr) {
                 msg += " - " + m->name;
             }
-            onError(msg);
+            (void)onError(this, &msg);
         }
         notify();
         return;

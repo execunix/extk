@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <OutDir>$(Platform)\$(Configuration)\</OutDir>
+    <IntDir>$(OutDir)obj\</IntDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <RuntimeLibrary Condition="'$(Configuration)'=='Debug'">MultiThreadedDebugDLL</RuntimeLibrary>
+      <RuntimeLibrary Condition="'$(Configuration)'=='Release'">MultiThreadedDLL</RuntimeLibrary>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalIncludeDirectories>../../libex2;../extk/include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>WIN32;NOMINMAX;UNICODE;_UNICODE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions Condition="'$(Configuration)'=='Debug'">DPRINT;_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions Condition="'$(Configuration)'=='Release'">NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <Import Project="exgl.props" Condition="'$(ConfigurationType)'=='StaticLibrary'" />
+  <ItemGroup Condition="'$(MSBuildProjectName)'=='libextk_exgl'">
+    <ClCompile Include="..\..\libextk\etbutton.cpp;..\..\libextk\etbuttongroup.cpp;..\..\libextk\etlayout.cpp;..\..\libextk\etlistview.cpp" />
+    <ClInclude Include="..\..\libextk\et.h;..\..\libextk\etbutton.h;..\..\libextk\etbuttongroup.h;..\..\libextk\etlayout.h;..\..\libextk\etlistview.h;..\..\libextk\etlabel_p.h;..\..\libextk\etlist_p.h" />
+    <ProjectReference Include="..\libex2_exgl\libex2_exgl.vcxproj">
+      <Project>{7B20A076-DB87-4823-AA85-0114C96C9BB1}</Project>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)'=='libex2_exgl'">
+    <ClCompile Include="..\..\libex2\*.cpp" Exclude="..\..\libex2\excairo.cpp;..\..\libex2\expdfpage.cpp" />
+    <ClInclude Include="..\..\libex2\*.h" />
+    <ProjectReference Include="..\libpng\libpng.vcxproj" Condition="'$(CONF_IMAGE_PNG)'=='y'">
+      <Project>{CE7AA068-FA63-46B1-BE8D-C68196952EB5}</Project>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
+    <ProjectReference Include="..\libjpeg\libjpeg.vcxproj" Condition="'$(CONF_IMAGE_JPEG)'=='y'">
+      <Project>{0C51B52E-7B25-4D60-95B4-E60F947AD82C}</Project>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
+  </ItemGroup>
+  <ItemDefinitionGroup Condition="'$(ConfigurationType)'=='Application'">
+    <ClCompile>
+      <PreprocessorDefinitions>EX_RENDER_EXGL;EX_BAKE_IMAGES;EX_NO_JPEG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>../extk/include/freetype2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <AdditionalLibraryDirectories>../extk/$(Platform)/$(Configuration);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>libft.lib;libpng.lib;libz.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup Condition="'$(ConfigurationType)'=='Application'">
+    <ClCompile Include="..\..\appdemo\tools\exgl_bake.cpp;..\..\appdemo\tools\exgl_images.cpp" />
+    <ClCompile Include="..\..\libex2\eximage.cpp;..\..\libex2\exim-io-bmp.cpp;..\..\libex2\exim-io-png.cpp;..\..\libex2\exim-io-jpg.cpp" />
+    <ClCompile Include="..\..\libex2\exglbitmap.cpp;..\..\libex2\exgeomet.cpp;..\..\libex2\extools.cpp;..\..\libex2\exiconv.cpp;..\..\libex2\exobject.cpp" />
+    <ProjectReference Include="..\libft\libft.vcxproj">
+      <Project>{10EB310C-0C66-4327-AA1D-9418589FCCCA}</Project>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
+  </ItemGroup>
+</Project>

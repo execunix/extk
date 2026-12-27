@@ -8,9 +8,9 @@ Change the Apply button’s caption and then try an ID already used on the scree
 
 **Key points**
 
-- Property input is collected in `applyAttr()` as a name and a string value, and `UiEditor::setAttr()` or `setAttrs()` validates it.
-- The XML before a change is kept, and the change enters the undo list only if the whole new document loads as an `EtModel`, so a rejected change uses no undo step.
-- Saving detects external changes against the last saved state and the original bytes on disk.
+- `applyAttr()` receives the property name and value as strings. `UiEditor::setAttr()` or `setAttrs()` validates the new value.
+- The editor adds the previous XML to the undo stack only if the revised document loads as an `EtModel`. Rejected changes leave the stack intact.
+- The editor uses `savedXml` to identify unsaved edits and compares `originalXml` with the file on disk to detect external changes.
 
 ## Compare an accepted edit with a rejected edit
 
@@ -58,7 +58,7 @@ This [duplicate ID fixture](../../../../extkbldr/test/bad/duplicate_id.xml) fail
 
 ## Wrapping up
 
-Changes are accepted only after the whole document passes validation, so the XML stays loadable throughout editing. Detecting external changes on save also protects your work when other tools edit the same file.
+After the editor rejects a duplicate ID, `Ctrl+Z` restores the previous button caption. If the file changes on disk, use `Ctrl+Shift+S` to save under a different name and keep both versions.
 
 The next article covers text editing and Korean search. Thank you for reading.
 

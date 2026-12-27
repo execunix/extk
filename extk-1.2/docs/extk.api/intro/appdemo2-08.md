@@ -1,6 +1,6 @@
 # [appdemo2-08] 메시지 필터와 모달 팝업
 
-[전체 목록](README.md) · [게시글 15](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=15)
+[전체 목록](README.md) · 게시글 25 · [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=15)
 
 ## 개요
 
@@ -39,13 +39,14 @@
 
 ### 우선순위가 같은 필터의 호출 순서
 
-[ExWindow::addFilter()](../../../libex2/exwindow.h)의 기본 우선순위는 5입니다.
-[CallbackList::push()](../../../libex2/excallback.cpp)는 숫자가 작은 항목을 앞에 넣고, 숫자가 같으면 **나중에 등록한 항목을 먼저** 호출하도록 삽입합니다.
+[ExWindow::tryAddFilterCopy()](../../../libex2/exwindow.h)의 기본 우선순위는 5입니다.
+[ExCallback::ListBase::insert()](../../../libex2/excallback.cpp)는 숫자가 작은 항목을 앞에 넣고, 숫자가 같으면 **나중에 등록한 항목을 먼저** 호출하도록 삽입합니다.
 아래 표에는 등록 조건이 다른 항목도 함께 실었습니다.
 
 | 순위 | 필터 | 등록 시점과 처리 결과 |
 | --- | --- | --- |
 | 0 | [Windows 입력 변환](../../../appdemo2/src/view/wndmain.cpp) | 녹화 전에 Shift 상태를 반영하고 휠 좌표와 이동량을 윈도우 좌표와 행 수로 변환합니다. |
+| 0 | [Windows 표시 갱신](../../../appdemo2/src/view/wndmain.cpp) | `WM_APP_FRAME`의 세션 번호를 확인하고 최신 값으로 화면을 갱신합니다. 이 메시지는 `Ex_Break`로 처리를 끝냅니다. |
 | 0 | [앱 메시지 로그](../../../appdemo2/src/appdemo2.cpp) | `run_window()`에서 등록합니다. 추적 대상이면 내용을 출력하고 계속 진행합니다. |
 | 1 | [X11 윈도우 구성](../../../appdemo2/src/watch.cpp) | X11에서 `WM_CREATE`를 받으면 입력 마스크와 최소 크기 힌트를 설정하고 `Ex_Remove`를 반환합니다. |
 | 1 | [입력 녹화](../../../appdemo2/src/inputrecording.cpp) | Linux와 Windows에서 `--record`를 지정한 경우 윈도우를 시작한 뒤 등록합니다. 입력을 기록하고 계속 진행합니다. |
@@ -76,7 +77,7 @@ X11 구성 필터는 뒤의 배치 필터가 같은 메시지를 받아야 하�
 
 ## 2. 임시 필터로 누름을 가로채고 해제하기
 
-[setInputFilter(true)](../../../appdemo2/src/view/wgtpages.cpp)는 `getWindow()`로 얻은 윈도우를 `filter_window`에 보관하고 우선순위 3으로 `onInputFilter()`를 등록합니다.
+[setInputFilter(true)](../../../appdemo2/src/view/wgtpages.cpp)는 `getWindow()`로 얻은 윈도우에 `onInputFilter()`를 우선순위 3으로 등록하고 반환받은 `ExCallbackHandle`을 `inputFilter`에 보관합니다.
 등록 여부를 먼저 검사하므로 이미 설치한 필터를 중복으로 추가하지 않습니다.
 
 [실제 좌표 검사](../../../appdemo2/src/view/wgtpages.cpp)는 두 사각형을 사용합니다.
@@ -103,17 +104,17 @@ if ((event->message == WM_LBUTTONDOWN) && calcRect().contain(event->pt) &&
 | Esc | 필터를 해제하고 `Ex_Break` | 이 키로 메인 윈도우까지 종료되는 일을 막습니다. |
 | 페이지 바깥의 메뉴 누름 | `Ex_Continue` | 메뉴에서 페이지를 바꾸거나 팝업을 열 수 있습니다. |
 
-등록과 해제에는 같은 객체와 멤버 함수를 사용합니다.
-해제할 때는 [removeFilter()](../../../libex2/exwindow.h)에 `ExCallback(this, &WgtPageWidgets::onInputFilter)`를 넘깁니다.
-Esc처럼 필터를 호출하는 도중 제거하면 [remove2()](../../../libex2/excallback.cpp)가 제거 표시를 남깁니다.
-중첩 호출까지 끝나 순회 중인 호출이 없어지면 필터 목록에서 항목을 지웁니다.
+`inputFilter.unbind()`는 등록할 때 받은 핸들로 그 필터 한 건을 해제합니다.
+Esc를 처리하는 도중 해제하면 [필터 목록](../../../libex2/excallback.cpp)은 삭제 표시를 남겨 중첩 호출에서 그 필터를 건너뜁니다.
+가장 바깥쪽 순회가 끝나면 슬롯을 풀에 돌려줍니다.
+같은 슬롯을 다시 사용해도 이전 핸들로 새 필터를 해제할 수 없습니다.
 
 [다른 페이지로 전환](../../../appdemo2/src/view/wndmain.cpp), [팝업 열기](../../../appdemo2/src/view/wndmain.cpp), [윈도우 파괴](../../../appdemo2/src/view/wndmain.cpp)도 [stopInputFilter()](../../../appdemo2/src/view/wgtpages.cpp)를 호출합니다.
 같은 페이지를 다시 선택할 때는 페이지 번호가 바뀌지 않으므로 필터가 유지됩니다.
 
 ### 실습 1. 누름을 소비하는 범위 확인하기
 
-Linux x86-64의 X11 터미널에서 `appdemo2/`로 이동해 실행해주세요.
+Linux x86-64의 X11 터미널에서 `extk-1.2/appdemo2/`로 이동해 실행해주세요.
 
 ```sh
 make CONF_X11=y -j"$(nproc)"
@@ -140,17 +141,17 @@ make CONF_X11=y -j"$(nproc)"
 
 이름 명령도 처음의 `WM_APP_WIDGET_COMMAND`는 큐를 거칩니다.
 후속 동작을 즉시 전달하므로 다음 줄의 `widget`이나 `capture`가 처리될 때는 이미 설정 모달이 열려 있습니다.
-[명령 자동화의 실행 순서](appdemo2-09.md)를 함께 참고해주세요.
+명령 처리 순서는 [09편](appdemo2-09.md)에서 확인하면 됩니다.
 
 ### askModal()이 하는 일
 
-[메시지 팝업](../../../appdemo2/src/view/wgtpopup.cpp)은 위치와 문구 등을 준비하고 [EtDialog::exec()](../../../libextk/etdialog.cpp)를 호출합니다.
+[메시지 팝업](../../../appdemo2/src/view/wgtpopup.cpp)은 위치와 문구 등을 준비하고 [EtDialog::exec(gWatchGui, &btn_ok)](../../../libextk/etdialog.cpp)를 호출합니다.
 
 1. [PopupDrag::reset()](../../../appdemo2/src/view/popupdrag.h)으로 드래그 오프셋을 0으로 되돌립니다.
-2. `EtDialog::begin()`에서 윈도우와 팝업의 상태를 확인하고 이전 포커스를 기억합니다.
+2. `gWatchGui.beginModal()`로 지역 제어 객체를 등록합니다. `EtDialog::begin()`에서 윈도우와 팝업의 상태를 확인하고 이전 포커스를 기억합니다.
 3. `etResetPointer()`로 이전 누름, 진입, 캡처와 버튼 반복을 정리한 뒤 오버레이를 맨 앞으로 가져와 표시합니다.
 4. [메시지 큐의 filter()](../../../libex2/exmessage.cpp)로 윈도우에 남은 마우스 메시지를 걸러 냅니다. 팝업을 열었던 입력이 새 버튼에 전달되는 일을 줄입니다.
-5. 초기 포커스를 지정합니다. `exec()`는 `ExModalBlock()`으로 응답을 기다립니다. 확인·취소 콜백에서 `accept()` 또는 `reject()`를 호출하면 대기가 끝납니다.
+5. 초기 포커스를 지정합니다. `exec()`는 `gWatchGui.runModal()`으로 응답을 기다립니다. 확인·취소 콜백에서 `accept()` 또는 `reject()`를 호출하면 대기가 끝납니다.
 6. 팝업을 숨기고 이전 포커스가 유효하면 복원합니다. 중첩 팝업에서 돌아올 때는 바깥 모달의 포커스 범위도 검사합니다.
 
 오버레이는 윈도우 전체와 같은 크기의 선택 가능 위젯입니다.
@@ -159,9 +160,9 @@ make CONF_X11=y -j"$(nproc)"
 
 ## 4. 사용자 리스트뷰 위에 편집기 열기
 
-![같은 GUI Watch에서 메인 루프, 사용자 리스트뷰 팝업, 편집기의 모달 제어 객체가 차례로 쌓입니다. 편집기와 팝업이 차례로 닫히면서 이전 포커스가 복원됩니다.](img/appdemo2-08-02-modal.svg)
+![같은 GUI 스레드에서 메인 루프, 사용자 리스트뷰 팝업, 편집기의 모달 제어 객체가 차례로 쌓입니다. 편집기와 팝업이 차례로 닫히면서 이전 포커스가 복원됩니다.](img/appdemo2-08-02-modal.svg)
 
-`ExModalBlock()`을 호출한 함수는 응답을 기다리지만 [GUI Watch의 모달 루프](../../../libex2/exwatch.cpp)는 계속 메시지, 타이머, 그리기, I/O를 처리합니다.
+`gWatchGui.runModal()`을 호출한 함수는 응답을 기다리지만 [`gWatchGui`의 모달 루프](../../../libex2/exwatch.cpp)는 계속 메시지, 타이머, 그리기, I/O를 처리합니다.
 사용자 리스트뷰를 열어 둔 상태에서 제목 바의 시계가 움직이고 명령을 받아 화면을 캡처할 수 있는 이유입니다.
 
 [openPopup()](../../../appdemo2/src/view/wndmain.cpp)은 이미 모달이 보이면 새 `WM_APP_SHOW` 요청을 소비합니다.
@@ -180,8 +181,8 @@ make CONF_X11=y -j"$(nproc)"
 | 편집기 저장 | `WgtUserListPopup` | 프로필을 편집본에 반영하고 추가하거나 편집한 행을 선택합니다. |
 | 사용자 리스트뷰 닫기 | 메인 윈도우 | 메인 윈도우에서 이전에 사용하던 포커스를 검사해 복원합니다. |
 
-[modalUnblock()](../../../libex2/exwatch.cpp)은 전달받은 제어 객체가 현재 스택 맨 앞에 있는지 검사하고 결과를 기록한 뒤 그 객체만 꺼냅니다.
-따라서 편집기를 먼저 닫아야 사용자 리스트뷰 팝업을 닫을 수 있습니다.
+[endModal()](../../../libex2/exwatch.cpp)은 핸들로 대기 중인 호출을 찾아 첫 응답을 기록합니다. `runModal()`이 반환될 때 각 호출이 자신의 제어 객체를 분리합니다.
+같은 `ExWindow`에서는 `EtDialog`가 맨 위 대화상자의 입력만 받으므로 편집기를 먼저 닫아야 사용자 리스트뷰 팝업을 닫을 수 있습니다.
 
 ### 열린 모달이 입력을 받는 조건
 
@@ -265,20 +266,35 @@ const EnvSaveResult result = saveEnv(EnvSaveMode::ConfirmUserList);
 | `UserConflict` | 다른 인스턴스가 저장한 최신 데이터 | 덮어쓰기를 중단합니다. 사용자 리스트뷰를 다시 열고 최신 데이터를 확인한 뒤 편집해주세요. |
 | `Error` | `edited`에 보관한 이전 데이터 | 저장 실패가 표시됩니다. 작업 디렉터리의 쓰기 권한과 파일 상태를 확인해주세요. |
 
-[saveEnv()](../../../appdemo2/src/env.cpp)는 `appdemo2.ini.lock`을 잠근 뒤 최신 파일을 다시 읽습니다.
-이 인스턴스에서 사용자 데이터를 변경했다면 [충돌 여부를 검사](../../../appdemo2/src/env.cpp)합니다.
-파일에 기록된 최신 데이터가 **편집 전 기준값(`saved_local.users`)과 현재 편집본(`current.users`) 둘 다와 다르면** 충돌로 판정합니다.
-[프로필 비교 함수](../../../appdemo2/src/env.cpp)는 모든 프로필의 순서, 이름, 역할을 확인합니다.
-두 인스턴스에서 서로 다른 프로필을 수정했더라도 전체 사용자 데이터를 비교하므로 충돌이 발생할 수 있습니다.
-
-프로필을 바꾸지 않고 사용자 리스트뷰에서 **저장**을 누르면 [파일의 최신 데이터를 `env.users`에 반영](../../../appdemo2/src/env.cpp)합니다.
+[`saveEnv()`](../../../appdemo2/src/env.cpp)는 [07편의 파일 잠금과 병합 절차](appdemo2-07.md#두-인스턴스에서-같은-ini를-수정할-때)에 따라 최신 파일을 다시 읽습니다.
+사용자 리스트뷰에서는 `ConfirmUserList`로 저장하므로 프로필을 바꾸지 않았어도 [최신 사용자 데이터를 `env.users`에 반영](../../../appdemo2/src/env.cpp)하고 파일을 씁니다.
 이 경로는 예전 단일 사용자 설정을 현재의 `users.count`, `users.0.name`, `users.0.role` 형식으로 다시 기록할 때도 사용합니다.
-[파일 잠금](../../../appdemo2/src/env.cpp)에는 Linux에서 `flock()`, Windows에서 `LockFileEx()`를 사용합니다.
-임시 파일 작성이 끝나면 각각 `rename()`과 `MoveFileExW()`로 기존 파일을 교체합니다.
+
+### 같은 프로필을 두 앱에서 편집했을 때
+
+새 작업 디렉터리 하나를 준비하고 그 안에서 앱 A와 B를 실행해주세요.
+두 앱에서 각각 **Edit users**를 열고 `Demo User`를 선택한 뒤 **Edit**을 눌러주세요.
+처음에는 두 앱 모두 역할이 운영자(`Operator`)입니다.
+
+| 순서 | 조작 | 결과 |
+| --- | --- | --- |
+| 1 | A에서 이름 끝에 `a`를 붙이고 편집기에서 저장합니다. | A의 편집본은 `Demo Usera`, 운영자입니다. |
+| 2 | B에서 역할만 관찰자(`Observer`)로 바꾸고 편집기에서 저장합니다. | B의 편집본은 `Demo User`, 관찰자입니다. |
+| 3 | A의 사용자 리스트뷰에서 저장합니다. | 파일에 `Demo Usera`와 운영자가 기록됩니다. |
+| 4 | B의 사용자 리스트뷰에서 저장합니다. | `UserConflict`가 발생해 A가 저장한 프로필이 유지됩니다. |
+
+Linux의 Xvfb에서 앱 명령으로 두 편집본을 저장해보니 B의 상태 바에 `Users changed elsewhere. Reopen to edit.`가 표시됐습니다.
+사용자 리스트뷰를 다시 열었을 때 이름은 **Demo Usera**, 오른쪽 위의 역할과 인원수는 **Operator 1 / 100**이었습니다.
+B에서 역할 변경을 계속하려면 이 최신 프로필을 편집해 관찰자로 바꾼 뒤 편집기와 사용자 리스트뷰에서 차례로 저장해주세요.
+
+[프로필 비교 함수](../../../appdemo2/src/env.cpp)는 이름, 역할과 행 순서를 포함한 **사용자 목록 전체**를 비교합니다.
+이 앱에서 목록을 변경했고 파일에서 읽은 최신 목록이 편집 전 기준값(`saved_local.users`)과 현재 편집본(`current.users`) 모두와 다르면 충돌로 판정합니다.
+서로 다른 프로필을 수정해도 충돌할 수 있습니다. 두 앱의 편집 결과가 같으면 충돌하지 않습니다.
+충돌이 발생하면 [저장 함수](../../../appdemo2/src/env.cpp)가 최신 목록을 `env.users`와 `saved_local.users`에 반영하므로 다시 열 때 그 목록에서 편집을 시작합니다.
 
 ### 실습 2. 한 글자를 입력하고 저장 결과 확인하기
 
-Linux X11에서 `appdemo2/`를 기준으로 실행해주세요.
+Linux X11에서 `extk-1.2/appdemo2/`를 기준으로 실행해주세요.
 실습 1에서 빌드한 실행 파일을 사용합니다.
 매번 새 작업 디렉터리를 만들기 때문에 평소 사용하는 `appdemo2.ini`는 그대로 유지됩니다.
 
@@ -317,7 +333,7 @@ users.1.role=operator
 
 ## 마치며
 
-필터와 모달 대화상자를 사용하면 화면 전체의 입력을 잠시 가로채거나, 사용자가 선택할 때까지 호출한 함수를 기다리게 하는 동작을 짧은 코드로 만들 수 있습니다.
+임시 필터는 버튼 누름을 가로채 카운터가 바뀌지 않도록 합니다. 모달 대화상자는 사용자가 응답할 때까지 입력과 화면 갱신을 계속 처리합니다.
 중첩 모달에서도 `askModal()`의 반환값으로 결과를 받으므로, 호출한 쪽에서 저장과 취소를 명확하게 나눠 처리할 수 있습니다.
 다음 글에서는 명령과 입력 녹화로 이런 조작을 자동화하는 방법을 살펴봅니다.
 읽어 주셔서 감사합니다.

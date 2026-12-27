@@ -70,7 +70,7 @@ static EtTextInputTarget* focused(ExWidget& boundary);
 
 **Description**
 
-Implement this interface for a custom editor. `acceptsHostInput()` defaults to `true`. To own input routing, return `false` and supply a target selector through [EtHost::textTarget](EtHost.md#dispatchtextinput). When a modal dialog is active, the default lookup is confined to it.
+Implement this interface for a custom editor. `acceptsHostInput()` defaults to `true`. To own input routing, return `false` and supply a target selector with [EtHost::textTarget](EtHost.md#dispatchtextinput). When a modal dialog is active, the default lookup is confined to it.
 
 **Returns**
 
@@ -148,7 +148,7 @@ std::string lookupX11(void* event, unsigned long& keysym);
 
 **Description**
 
-- On X11, call `filterX11()` before normal dispatch. Read remaining key events with `lookupX11()`. It grows the buffer and retries long XIM commits. Forward the result through a single path such as `EtKey::text`.
+- On X11, call `filterX11()` before normal dispatch. Read the remaining key events with `lookupX11()`. For long XIM commits, `lookupX11()` grows the buffer and retries. Use a single path such as `EtKey::text` to forward the result.
 - On Windows, `filterWin32()` delivers `GCS_RESULTSTR` as `Commit`. Use the updated `lp` for default processing of unhandled messages. Convert ordinary `WM_CHAR` input with `character()`.
 
 **Returns**

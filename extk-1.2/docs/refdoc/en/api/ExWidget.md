@@ -14,7 +14,7 @@ Manage widget tree relationships, geometry, visibility, and event listeners.
 
 [`layout`](#layout) · [`setArea`](#setarea) · [`setPos`](#setpos) · [`setSize`](#setsize) · [`getBox`](#getbox) · [`getRect`](#getrect) · [`calcRect`](#calcrect) · [`calcBox`](#calcbox)
 
-[`damage`](#damage) · [`setOpaque`](#setopaque) · [`setOpaqueRegion`](#setopaqueregion) · [`setFlags`](#setflags) · [`getFlags`](#getflags) · [`setSelect`](#setselect) · [`isSelectable`](#isselectable) · [`getPointOwner`](#getpointowner) · [`getSelectable`](#getselectable)
+[`damage`](#damage) · [`dumpImage`](#dumpimage) · [`setOpaque`](#setopaque) · [`setOpaqueRegion`](#setopaqueregion) · [`setFlags`](#setflags) · [`getFlags`](#getflags) · [`setSelect`](#setselect) · [`isSelectable`](#isselectable) · [`getPointOwner`](#getpointowner) · [`getSelectable`](#getselectable)
 
 [`realize`](#realize) · [`unrealize`](#unrealize) · [`setVisible`](#setvisible) · [`isVisible`](#isvisible) · [`isFlagVisible`](#isflagvisible) · [`destroy`](#destroy) · [`lifetime`](#lifetime)
 
@@ -90,7 +90,7 @@ Calling `destroy()` on the widget or an ancestor schedules the widget for deleti
 
 **Returns**
 
-A pointer to the new widget.
+A pointer to the new widget, or `nullptr` if object allocation fails.
 
 **Classification**
 
@@ -184,7 +184,7 @@ const ExWidget* getChildHead() const noexcept;
 
 **Description**
 
-This is the first child in the list. Repeated calls to `getBroNext()` walk the siblings from back to front in drawing order.
+`getChildHead()` returns the first child in the list. Repeated calls to `getBroNext()` walk the siblings from back to front in drawing order.
 
 **Returns**
 
@@ -218,7 +218,7 @@ const ExWidget* getChildTail() const noexcept;
 
 **Description**
 
-This is the last child in the list. It draws after its siblings and is tested first for pointer input. Use `getBroPrev()` to walk toward the back.
+`getChildTail()` returns the last child in the list. The last child draws after its siblings and receives the first hit test for pointer input. Use `getBroPrev()` to walk toward the back.
 
 **Returns**
 
@@ -1090,6 +1090,42 @@ Widgets and display. Call from the GUI thread.
 
 [`ExWidget::calcRect`](ExWidget.md#calcrect) · [`ExWidget::getBox`](ExWidget.md#getbox) · [`ExWidget::damage`](ExWidget.md#damage) · [Examples](#examples)
 
+## dumpImage
+
+Draw a widget and its visible children on a temporary canvas.
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+void dumpImage(ExCanvas* canvas);
+```
+
+**Arguments**
+
+- `canvas` — Writable canvas supplied by the caller.
+
+**Library**
+
+`libex2`
+
+**Description**
+
+Call on a visible widget after layout. When the visible region is nonempty, the widget passes the region and the canvas to its drawing function. Children draw on the same canvas.
+
+**Returns**
+
+No return value.
+
+**Classification**
+
+Linux, Windows. `exWatchDisp`.
+
+**See also**
+
+[`ExDrawFunc`](ExCallback.md#exdrawfunc) · [`damage`](#damage) · [Examples](#examples)
+
 ## damage
 
 Request a redraw of the entire widget or a specified region.
@@ -1118,7 +1154,7 @@ The no-argument overload requests that the visible region be added to the update
 
 The first render already paints new widgets. Invalid `clip` rectangles are ignored. The renderer also repaints underlying widgets where needed.
 
-For direct updates from a worker thread, ensure the widget and the GUI watch remain alive. Call `damage()` only after `exWatchDisp->enter()` succeeds, then release the lock with `leave()`. Follow with `wakeup()` to wake a waiting GUI loop immediately.
+For direct updates from a worker thread, ensure the widget and `exWatchDisp` remain alive. Call `damage()` only after `exWatchDisp->enter()` succeeds, then release the lock with `leave()`. Follow with `wakeup()` to wake a waiting GUI loop immediately.
 
 **Returns**
 
@@ -1190,7 +1226,7 @@ void setOpaqueRegion(const ExRegion& op);
 
 **Description**
 
-Copies the region. The renderer translates it to window coordinates, clips it to the widget extent, and excludes it from drawing behind the widget. For a rounded panel, declare just the solid center strip. Recompute it after resizing because the stored region stays unchanged. `setOpaque(true)` takes precedence.
+Copies the region. The renderer translates it to window coordinates, clips it to the widget extent, and excludes it from drawing behind the widget. For a rounded panel, declare only the solid center strip. Recompute it after resizing because the stored region stays unchanged. `setOpaque(true)` takes precedence.
 
 **Returns**
 
@@ -1487,7 +1523,7 @@ virtual uint32 unrealize();
 
 Traverses the subtree in reverse order, ending at this widget. It clears `Ex_Realized` and sends `Ex_CbUnrealized` to each affected widget without rechecking visibility. Keep the tree structure unchanged during these callbacks.
 
-This is a deprecated compatibility function. To hide a widget, call `setVisible(false)`.
+`unrealize()` remains available for compatibility. To hide a widget, call `setVisible(false)`.
 
 **Returns**
 
@@ -1555,7 +1591,7 @@ bool isVisible() const;
 
 **Description**
 
-Checks `Ex_Visible` from this widget up to the window for which `isClassDisjoint()` returns true. This check ignores physical pixels, overlap with other widgets, and input blocking.
+Checks `Ex_Visible` from this widget up to the `ExWindow` for which `isClassDisjoint()` returns `true`. This check ignores physical pixels, overlap with other widgets, and input blocking.
 
 **Returns**
 
@@ -1724,6 +1760,10 @@ Register a function or member function as a listener for a specified event.
 ```cpp
 #include <ex.h>
 
+bool addListener(ExCallback& cb, uint32 type, uint8 prio = 5U) noexcept;
+[[nodiscard]] ExCallbackHandle tryAddListenerCopy(ExCallbackPoolBase& pool, const ExCallback& src,
+                                      uint32 type, uint8 prio = 5U) noexcept;
+bool addListener(ExCallback&&, uint32 type, uint8 prio = 5U) = delete;
 void addListener(uint32(*f)(void*, ExWidget*, ExCbInfo*), void* d, const uint32 type, const uint8 prio = 5U);
 
 template <typename A, class W, typename C>
@@ -1735,6 +1775,9 @@ void addListener(A* d, uint32(A::*f)(W*, C*), const uint32 type, const uint8 pri
 
 **Arguments**
 
+- `cb` — An [ExCallback](ExCallback.md#excallback) object supplied by the owner.
+- `pool` — [Fixed pool](ExCallback.md#excallbackpool) that stores the copy. Keep it alive until all handle use and active calls have ended.
+- `src` — Callback whose target the pool copies. The copy does not extend the lifetime of the receiver or objects referenced by a capture.
 - `f` — Valid function pointer or member function pointer. The sender and event information are passed as pointers to `ExWidget` and `ExCbInfo`, respectively, or to derived types matching the actual arguments.
 - `d` — First argument to a free function or object on which to invoke a member function. Keep it alive while the listener uses it.
 - `type` — Event type to register. Only listeners matching the `type` passed to `invokeListener()` run.
@@ -1746,13 +1789,15 @@ void addListener(A* d, uint32(A::*f)(W*, C*), const uint32 type, const uint8 pri
 
 **Description**
 
+Passing `cb` links the object directly without allocating a node. Overloads taking a function and a receiver or data pointer allocate a node at registration. Call `cb.unbind()` to remove that exact object.
+
 Register on the GUI thread. The listener cannot detect destruction of `d`, so remove it before destroying the object when needed. Multiple registrations with the same type and priority are permitted. The newest runs first. During traversal of the same list, new listeners become eligible after the outermost call returns. Use this function for events that must arrive even after a lifetime token expires, such as the widget's own destruction notification.
 
-A captureless lambda can serve as a free function. The default pointer handler routes entry, exit, motion, presses, releases, repeats, and activation through the `Ex_CbActivate` registration. To observe a press, register for `Ex_CbActivate` and check for `Ex_CbButPress` in `cbinfo->type`. Enable `Ex_Selectable` or `Ex_AutoHighlight` on the target. A window filter or handler can forward key input through `ExFocusScope::dispatchKey()`.
+A captureless lambda can serve as a free function. The default pointer handler routes entry, exit, motion, presses, releases, repeats, and activation with the `Ex_CbActivate` registration. To observe a press, register for `Ex_CbActivate` and check for `Ex_CbButPress` in `cbinfo->type`. Enable `Ex_Selectable` or `Ex_AutoHighlight` on the target. A window filter or handler can forward key input with `ExFocusScope::dispatchKey()`.
 
 **Returns**
 
-None.
+The `ExCallback&` overload returns `true` on success and `false` if the callback is empty, already registered, or pending removal. The function-pointer overloads return no value. [`tryAddListenerCopy()`](ExCallback.md#excallbackpool) copies the target of `src` into `pool` and returns a registration handle, or an empty handle on failure.
 
 **Classification**
 
@@ -1825,6 +1870,8 @@ uint32 invokeListener(const uint32 type, const ExCbInfo* cbinfo);
 `libex2`
 
 **Description**
+
+The `type` argument selects the [listener bucket](ExCallback.md#exlistenerlist) for the registered type. For example, `invokeListener(Ex_CbActivate, &info)` calls listeners registered for `Ex_CbActivate` even when `info.type` is `Ex_CbButPress`.
 
 Runs on the GUI thread with this widget as the sender. Smaller priority values run first. Within a priority, the newest registration runs first. `Ex_Continue` advances to the next listener. `Ex_Remove` removes the current listener and continues. `Ex_Break` stops traversal. `Ex_End` removes the current listener and stops traversal. `Ex_Halt` stops traversal and sets the termination status on the dispatching `ExWatch`, if present.
 

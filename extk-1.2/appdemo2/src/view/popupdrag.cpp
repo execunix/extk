@@ -19,9 +19,9 @@ static constexpr int32 title_height = 48;
  *
  * @param overlay 제목 영역을 포함하는 모달 오버레이.
  */
-void PopupDrag::init(ExWidget& overlay)
+bool PopupDrag::init(ExWidget& overlay)
 {
-    overlay.addListener(this, &PopupDrag::onPointer, Ex_CbActivate);
+    return overlay.addListener(pointerListener, Ex_CbActivate);
 }
 
 /**

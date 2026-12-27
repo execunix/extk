@@ -9,9 +9,81 @@
 #include "exdebug.h"
 #include "exiconv.h"
 #include "exmemory.h"
+#ifndef EX_CORE_ONLY
 #include "exmessage.h"
+#endif
 #include <vector>
 #include <array>
+#include <algorithm>
+#include <string>
+#include <string_view>
+
+namespace ExPath {
+#ifdef WIN32
+inline constexpr char separator = '\\';
+
+namespace detail {
+// Win32 path queries return the length without NUL on success. A short buffer
+// yields either the capacity (GetModuleFileNameW) or the required size.
+template <typename Query>
+bool queryWindowsPath(std::string& result, Query query)
+{
+    std::wstring wide(MAX_PATH, L'\0');
+    for (;;) {
+        const DWORD cap = static_cast<DWORD>(wide.size());
+        const DWORD n = query(wide.data(), cap);
+        if (!n) return false;
+        if (n < cap) return exWideToUtf8({wide.data(), n}, result);
+        if (cap >= 32768 || n > 32768) return false;
+        wide.resize(n > cap ? n : std::min<DWORD>(cap * 2, 32768));
+    }
+}
+} // namespace detail
+#else
+inline constexpr char separator = '/';
+#endif
+
+// Windows accepts both separators. On Linux a backslash is part of the name.
+template <typename Char>
+inline void normalizeSeparators(std::basic_string<Char>& path) noexcept
+{
+#ifdef WIN32
+    std::replace(path.begin(), path.end(), Char('/'), Char(separator));
+#else
+    (void)path;
+#endif
+}
+
+constexpr bool isSeparator(char ch) noexcept
+{
+#ifdef WIN32
+    return ch == '/' || ch == '\\';
+#else
+    return ch == '/';
+#endif
+}
+
+// Views borrow the input. Keep its storage alive and unchanged while in use.
+// No separator means directory ".". A trailing separator means an empty name.
+size_t lastSeparator(std::string_view path) noexcept;
+std::string_view dirName(std::string_view path) noexcept;
+std::string_view baseName(std::string_view path) noexcept;
+std::string_view fileStem(std::string_view path) noexcept;
+std::string_view extension(std::string_view path) noexcept; // without the dot
+bool isAbsolute(std::string_view path) noexcept;
+const char* joinSeparator(std::string_view directory) noexcept;
+
+// A rooted or drive-qualified file replaces dir. Joining does not resolve "." or "..".
+// No allocation. Use a separate destination. Capacity includes the terminator.
+// On failure a writable destination is cleared. Embedded NULs are invalid.
+bool join(char* dst, size_t capacity, std::string_view dir, std::string_view file) noexcept;
+
+// These functions may allocate. Use them during initialization on embedded targets.
+// OS queries return UTF-8 on Windows and preserve the previous output on failure.
+std::string join(std::string_view dir, std::string_view file);
+bool executablePath(std::string& result);
+bool currentDirectory(std::string& result);
+} // namespace ExPath
 
 // 시스템 성능저하 방지 및 신뢰성시험 룰을 동시에 만족하기 위한 목적으로서
 // C++ 표준 라이브러리(STL) 적용이 불가능한 부분은 하기 클래스로 대체함
@@ -25,7 +97,7 @@ bool systemf(const char* const fmt, Args&&... arg) {
     return system1(&cmdbuf[0]);
 }
 
-constexpr char** const __restrict_endptr = static_cast<char** const>(nullptr);
+constexpr char** const __restrict_endptr = nullptr;
 
 inline int8 atoi8(const char* const str)
 {

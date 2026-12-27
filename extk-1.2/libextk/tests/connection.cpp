@@ -6,6 +6,7 @@
 #include <ex.h>
 #include <cassert>
 #include <memory>
+#include <optional>
 #include <string>
 #include <functional>
 #include <type_traits>
@@ -24,9 +25,27 @@ constexpr bool isNoncopyableList =
 
 static_assert(isNoncopyableList<ExCallbackList>);
 static_assert(isNoncopyableList<ExListenerList>);
-static_assert(std::is_copy_constructible_v<ExCallback> && std::is_copy_assignable_v<ExCallback>);
+static_assert(isNoncopyableList<ExCallback>);
+static_assert(isNoncopyableList<ExCallback::List<1>>);
+static_assert(isNoncopyableList<ExCallback::List<4>>);
+static_assert(std::is_same_v<ExCallback::List<>, ExCallback::List<1>>);
+static_assert(sizeof(ExCallback::List<4>) == sizeof(ExCallback::List<1>) + 3 * sizeof(ExCallback*));
+static_assert(ExCallback::capacity == 4 * sizeof(void*));
+static_assert(noexcept(std::declval<ExCallback&>().reset()));
+static_assert(noexcept(std::declval<ExCallback&>().unbind()));
+static_assert(noexcept(std::declval<const ExCallback&>().registered()));
+static_assert(noexcept(std::declval<const ExCallback&>().pendingRemoval()));
+template <typename T, typename = void>
+constexpr bool canRegister = false;
+template <typename T>
+constexpr bool canRegister<T, std::void_t<decltype(std::declval<ExCallbackList&>().add(std::declval<T>()))>> = true;
+static_assert(canRegister<ExCallback&>);
+static_assert(!canRegister<const ExCallback&>);
+static_assert(!canRegister<ExCallback&&>);
 
 struct ListChecks : ExWindow {
+    static_assert(std::is_same_v<ExWidget::ListenerList, ExCallback::List<4>>);
+    static_assert(std::is_same_v<ExWindow::CallbackList, ExCallback::List<1>>);
     static_assert(isNoncopyableList<ExWidget::ListenerList>);
     static_assert(isNoncopyableList<ExWindow::CallbackList>);
 };
@@ -160,14 +179,209 @@ void testDeferredListeners() {
     assert(receiver.calls == 4);
 }
 
+void testPoolRegistration() {
+    static_assert(ExCallbackPool<ExCallback>::capacity == 256);
+    struct Watch final : ExWatch {
+        ExCallbackPool<ExCallback, 4> cbpool{*this, "cbpool"};
+        Watch() noexcept : ExWatch("pool-owner") {}
+    } watch;
+    auto& pool = watch.cbpool;
+    ExCallbackPool<ExCallback, 2> separate(watch, "independent");
+    ExWindow window;
+    ExCallbackList plain;
+    Receiver receiver;
+    ExCallback source(&receiver, &Receiver::count);
+    ExCallback duplicate;
+    assert(duplicate.tryCopyFrom(source) && duplicate == source);
+    assert(window.addListener(source, Ex_CbActivate));
+    const auto a = window.tryAddListenerCopy(pool, source, Ex_CbActivate);
+    const auto b = window.tryAddFilterCopy(pool, source);
+    const auto c = window.tryAddHandlerCopy(pool, source);
+    const auto d = plain.tryAddCopy(pool, source);
+    assert(a && b && c && d && !pool.available());
+    assert(!window.tryAddFilterCopy(pool, duplicate) && pool.stats().failures == 1);
+    assert(source.unbind() && source.reset());
+    ExCbInfo info(Ex_CbActivate);
+    window.invokeListener(Ex_CbActivate, &info);
+    window.invokeFilter(&info);
+    window.invokeHandler(&info);
+    plain.invoke(&window, &info);
+    assert(receiver.calls == 4);
+    window.removeListener(Ex_CbActivate);
+    window.removeFilter(duplicate);
+    window.removeHandler(duplicate);
+    plain.remove(duplicate);
+    assert(!a && !b && !c && !d && pool.available() == 4);
+
+    ExCallbackBatch<3> batch;
+    assert(batch.add(plain.tryAddCopy(pool, duplicate)));
+    assert(batch.add(window.tryAddFilterCopy(separate, duplicate)));
+    assert(batch.add(window.tryAddHandlerCopy(separate, duplicate)));
+    assert(!batch.add(window.tryAddListenerCopy(separate, duplicate, Ex_CbActivate)));
+    assert(!batch.commit() && plain.size() == 0 && pool.stats().used == 0);
+    assert(separate.stats().used == 0 && separate.stats().failures == 1);
+    const auto old = plain.tryAddCopy(pool, duplicate);
+    const auto saved = old;
+    assert(old.unbind());
+    const auto replacement = plain.tryAddCopy(pool, duplicate);
+    assert(!saved.unbind() && replacement && replacement.unbind());
+}
+
+void testListenerBuckets() {
+    ExWidget sender;
+    ExListenerList events;
+    ExCallback first, second, collision, other;
+    constexpr uint32 type = Ex_CbUser;
+    int order = 0;
+    assert((first.bind<ExWidget, ExCbInfo>([&](ExWidget*, ExCbInfo*) { order = order * 10 + 1; })));
+    assert((second.bind<ExWidget, ExCbInfo>([&](ExWidget*, ExCbInfo*) { order = order * 10 + 2; })));
+    assert((collision.bind<ExWidget, ExCbInfo>([&](ExWidget*, ExCbInfo*) { order = order * 10 + 3; })));
+    assert((other.bind<ExWidget, ExCbInfo>([&](ExWidget*, ExCbInfo*) { order = order * 10 + 4; })));
+    assert(events.add(first, type, 7) && events.add(second, type, 7));
+    assert(events.add(collision, type + 4, 7) && events.add(other, type + 1, 1));
+    ExCbInfo info(type + 1); // The payload does not select a bucket.
+    events.invoke(type, &sender, &info);
+    assert(order == 21 && !events.remove(type + 8, 7));
+    assert(events.remove(type, 7) && !second.unbind());
+    assert(events.remove(type) == 1 && !first.unbind());
+    events.invoke(type + 4, &sender, &info);
+    assert(order == 213 && events.remove() == 2 && events.size() == 0);
+    assert(!other.unbind() && !collision.unbind());
+}
+
+void testListenerRebind() {
+    struct Probe {
+        ExCallback next{this, &Probe::unused};
+        ExCallbackHandle pooled;
+        unsigned order = 0;
+        uint32 unused(ExWidget*, ExCbInfo*) {
+            assert(false);
+            return Ex_Continue;
+        }
+        uint32 first(ExWidget*, ExCbInfo*) {
+            assert(next.rebind(this, &Probe::second));
+            assert(pooled.rebind(this, &Probe::third));
+            order = 1;
+            return Ex_Continue;
+        }
+        uint32 second(ExWidget*, ExCbInfo*) {
+            order = order * 10 + 2;
+            return Ex_Continue;
+        }
+        uint32 third(ExWidget*, ExCbInfo*) {
+            order = order * 10 + 3;
+            assert(pooled.unbind() && !pooled.rebind(this, &Probe::unused));
+            return Ex_Continue;
+        }
+    } probe;
+    static_assert(noexcept(probe.next.rebind(&probe, &Probe::unused)));
+    static_assert(noexcept(probe.pooled.rebind(&probe, &Probe::unused)));
+    ExCallbackPool<ExCallback, 2> pool;
+    ExWidget sender;
+    ExCallback first(&probe, &Probe::first);
+    // With equal priorities, removing and adding next again would change order.
+    probe.pooled = sender.tryAddListenerCopy(pool, probe.next, Ex_CbActivate, 5);
+    assert(probe.pooled && sender.addListener(probe.next, Ex_CbActivate, 5));
+    assert(sender.addListener(first, Ex_CbActivate, 1));
+    sender.invokeListener(Ex_CbActivate);
+    assert(probe.order == 123 && !probe.pooled && !pool.stats().used);
+    assert(probe.next.registered() && first.unbind() && probe.next.unbind());
+}
+
+void testCrossBucketDispatch() {
+    struct Probe {
+        ExCallback added, removed;
+        unsigned calls = 0;
+        uint32 activate(ExWidget* sender, ExCbInfo* info) {
+            assert(info->type == Ex_CbButPress);
+            assert(sender->addListener(added, Ex_CbLayout));
+            assert(removed.unbind());
+            assert(removed.registered() && removed.pendingRemoval());
+            assert(!removed.rebind(this, &Probe::activate));
+            assert(!removed.tryCopyFrom(added));
+            assert((!removed.bind<ExWidget, ExCbInfo>([](ExWidget*, ExCbInfo*) {})));
+            assert(!sender->addListener(removed, Ex_CbActivate));
+            assert(added.rebind(this, &Probe::layout)); // still held off
+            sender->invokeListener(Ex_CbLayout);
+            assert(!calls && !removed.reset());
+            return Ex_Remove;
+        }
+        uint32 layout(ExWidget*, ExCbInfo*) {
+            ++calls;
+            return Ex_Continue;
+        }
+        Probe() : added(this, &Probe::layout), removed(this, &Probe::layout) {}
+    } probe;
+    ExWidget sender;
+    sender.init(nullptr);
+    sender.addListener(&probe, &Probe::activate, Ex_CbActivate);
+    assert(sender.addListener(probe.removed, Ex_CbLayout));
+    ExCbInfo press(Ex_CbButPress);
+    sender.invokeListener(Ex_CbActivate, &press);
+    assert(!probe.removed.registered() && !probe.removed.pendingRemoval());
+    assert(probe.removed.rebind(&probe, &Probe::activate) && probe.removed.reset());
+    sender.invokeListener(Ex_CbLayout);
+    assert(probe.calls == 1 && probe.added.unbind());
+
+    Receiver receiver;
+    receiver.init(nullptr);
+    ExLink links[4];
+    for (uint32 i = 0; i < 4; ++i) {
+        links[i] = sender.link(&receiver, &Receiver::count, Ex_CbUser + i);
+        assert(links[i].linked());
+    }
+    assert(links[2].unlink());
+    for (uint32 i = 0; i < 4; ++i) sender.invokeListener(Ex_CbUser + i);
+    assert(receiver.calls == 3);
+    sender.destroy();
+    for (const auto& link : links) assert(!link.linked());
+}
+
+void testBucketException() {
+    struct Stop {};
+    struct Probe {
+        ExListenerList events;
+        unsigned calls = 0;
+        uint32 enter(ExWidget* sender, ExCbInfo* info) {
+            events.add(this, &Probe::later, Ex_CbUser + 2);
+            return events.invoke(Ex_CbUser + 1, sender, info);
+        }
+        uint32 nested(ExWidget*, ExCbInfo*) {
+            assert(events.remove(Ex_CbUser) == 1);
+            assert(events.remove(Ex_CbUser + 1) == 1);
+            throw Stop{};
+        }
+        uint32 later(ExWidget*, ExCbInfo*) {
+            ++calls;
+            return Ex_Remove;
+        }
+    } probe;
+    ExWidget sender;
+    ExCbInfo info(Ex_CbUser);
+    probe.events.add(&probe, &Probe::enter, Ex_CbUser);
+    probe.events.add(&probe, &Probe::nested, Ex_CbUser + 1);
+    try {
+        probe.events.invoke(Ex_CbUser, &sender, &info);
+        assert(false);
+    } catch (Stop&) {
+        assert(probe.events.size() == 1);
+    }
+    probe.events.invoke(Ex_CbUser + 2, &sender, &info);
+    assert(probe.calls == 1 && probe.events.size() == 0);
+}
+
 void testCallbackLists() {
     struct Probe {
-        std::function<void(const ExCallback&, uint8)> add;
+        std::function<bool(ExCallback&, uint8)> add;
+        ExCallback early;
+        ExCallback late;
+        explicit Probe(std::function<bool(ExCallback&, uint8)> add)
+            : add(std::move(add)), early(this, &Probe::later), late(this, &Probe::later) {}
         int original = 0;
         int added = 0;
         uint32 install(ExWindow*, ExCbInfo*) {
-            add(ExCallback(this, &Probe::later), 3);
-            add(ExCallback(this, &Probe::later), 7);
+            assert(add(early, 3));
+            assert(add(late, 7));
             return Ex_Remove;
         }
         uint32 existing(ExWindow*, ExCbInfo*) {
@@ -184,20 +398,22 @@ void testCallbackLists() {
     ExCbInfo info(Ex_CbFilter);
     auto verify = [](auto add, auto invoke) {
         Probe probe{add};
-        add(ExCallback(&probe, &Probe::install), 1);
-        add(ExCallback(&probe, &Probe::existing), 5);
+        ExCallback install(&probe, &Probe::install);
+        ExCallback existing(&probe, &Probe::existing);
+        assert(add(install, 1));
+        assert(add(existing, 5));
         invoke();
         assert(probe.original == 1 && probe.added == 0);
         invoke();
         assert(probe.original == 2 && probe.added == 2);
     };
     ExCallbackList callbacks;
-    verify([&](const ExCallback& cb, uint8 p) { callbacks.add(cb, p); },
+    verify([&](ExCallback& cb, uint8 p) { return callbacks.add(cb, p); },
            [&] { callbacks.invoke(&window, &info); });
     ExListenerList listeners;
-    verify([&](const ExCallback& cb, uint8 p) { listeners.add(cb, info.type, p); },
+    verify([&](ExCallback& cb, uint8 p) { return listeners.add(cb, info.type, p); },
            [&] { listeners.invoke(info.type, &window, &info); });
-    verify([&](const ExCallback& cb, uint8 p) { window.addFilter(cb, p); },
+    verify([&](ExCallback& cb, uint8 p) { return window.addFilter(cb, p); },
            [&] { window.invokeFilter(&info); });
     window.destroy();
 }
@@ -205,8 +421,10 @@ void testCallbackLists() {
 void testListenerRemoval() {
     constexpr uint32 type = Ex_CbActivate;
     Receiver first, second;
-    const ExCallback a(&first, &Receiver::count);
-    const ExCallback b(&second, &Receiver::count);
+    ExCallback a(&first, &Receiver::count);
+    ExCallback earlier(&first, &Receiver::count);
+    ExCallback filter(&first, &Receiver::count);
+    ExCallback b(&second, &Receiver::count);
     ExListenerList list;
     static_assert(std::is_same_v<decltype(list.remove()), size_t>);
     static_assert(std::is_same_v<decltype(list.remove(type)), size_t>);
@@ -215,8 +433,9 @@ void testListenerRemoval() {
 
     list.add(a, type, 5);
     list.add(b, type, 5);
-    list.add(a, type, 1);
-    list.add(a, Ex_CbFilter, 1);
+    assert(!list.add(a, type, 1));
+    assert(list.add(earlier, type, 1));
+    assert(list.add(filter, Ex_CbFilter, 1));
     assert(list.remove(type, 5)); // The newer registration b wins the tie.
     assert(!list.remove(type, b));
     assert(list.remove(type, a)); // The first a has priority 1.
@@ -238,6 +457,101 @@ void testListenerRemoval() {
     list.add(b, type);
     assert(list.remove() == 2 && list.size() == 0);
     assert(list.remove() == 0);
+}
+
+void testCallbackUnbind() {
+    struct Probe {
+        ExCallbackList list;
+        ExCallback self{this, &Probe::enter};
+        ExCallback next{this, &Probe::later};
+        ExCallback last{this, &Probe::later};
+        int calls = 0;
+        uint32 enter(ExWidget* w, ExCbInfo* info) {
+            assert(self.unbind() && !self.unbind());
+            assert(next.unbind() && !list.add(next));
+            list.invoke(w, info);
+            return Ex_Remove;
+        }
+        uint32 later(ExWidget*, ExCbInfo*) {
+            ++calls;
+            return Ex_Continue;
+        }
+    } probe;
+    ExWindow window;
+    ExCbInfo info(Ex_CbFilter);
+    ExCallback empty;
+    assert(!probe.list.add(empty));
+    assert(probe.list.add(probe.self, 1));
+    assert(probe.list.add(probe.next, 2));
+    assert(probe.list.add(probe.last, 3));
+    probe.list.invoke(&window, &info);
+    assert(probe.calls == 2 && probe.list.size() == 1);
+    assert(window.addFilter(probe.next));
+    assert(!window.addHandler(probe.next));
+    assert(probe.next.unbind() && window.addHandler(probe.next));
+    window.invokeHandler(&info);
+    assert(probe.calls == 3 && probe.next.unbind());
+    assert(!probe.self.unbind());
+    assert(probe.last.unbind());
+    {
+        ExListenerList shorter;
+        assert(shorter.add(probe.last, info.type));
+    }
+    assert(!probe.last.unbind());
+    assert(probe.list.add(probe.last));
+    ExLife life;
+    ExGate gate;
+    {
+        ExCallback same(&probe, &Probe::later);
+        assert(probe.list.add(same, 9));
+        assert(gate.link(life, same).linked());
+        // Lookup by target would remove the earlier registration instead.
+        assert(same.unbind() && probe.last.unbind());
+    }
+    assert(gate.invoke(&window, &info) && probe.calls == 4);
+    assert(probe.list.size() == 0);
+
+    ExCallback converted(&probe, &Probe::later);
+    assert(probe.list.add(converted) && !converted.reset());
+    assert(converted.unbind() && converted.reset() && !converted.bound());
+    assert((converted.bind<ExWidget, ExCbInfo>([&probe](ExWidget*, ExCbInfo*) {
+        ++probe.calls;
+        return Ex_Remove;
+    })));
+    assert(gate.link(life, converted).linked() && !converted.reset());
+    assert(gate.invoke(&window, &info) && !gate.linked() && probe.calls == 5);
+    assert(gate.link(life, converted).linked());
+    life.invalidate();
+    assert(!gate.linked() && converted.reset());
+}
+
+void testCallbackDestruction() {
+    struct Probe {
+        ExCallbackList list;
+        std::optional<ExCallback> current;
+        std::optional<ExCallback> next;
+        unsigned visits = 0;
+        uint32 nested(ExWidget* w, ExCbInfo* info) {
+            if (++visits == 1) {
+                list.invoke(w, info);
+            } else {
+                // Both stack cursors refer to these two nodes.
+                next.reset();
+                current.reset();
+            }
+            return Ex_Remove;
+        }
+        uint32 skip(ExWidget*, ExCbInfo*) {
+            assert(false);
+            return Ex_Break;
+        }
+    } probe;
+    ExWidget widget;
+    ExCbInfo info(Ex_CbUser);
+    assert(probe.list.add(probe.current.emplace(&probe, &Probe::nested), 1));
+    assert(probe.list.add(probe.next.emplace(&probe, &Probe::skip), 2));
+    probe.list.invoke(&widget, &info);
+    assert(probe.visits == 2 && probe.list.size() == 0);
 }
 
 void testListenerRemovalDuringInvoke() {
@@ -345,14 +659,16 @@ void testWatchRegistration() {
             iomuxmap.invoke(10000);
             leave();
         }
-        uint32 replaceOther(const epoll_event* event) {
+        ExCallback originalHandler{this, &Watch::replaceOther};
+        ExCallback nextHandler{this, &Watch::replaced};
+        uint32 replaceOther(ExWatch*, const epoll_event* event) {
             ++original;
             const int fd = event->data.fd == first ? second : first;
             assert(ioDel(fd));
-            assert(ioAdd(this, &Watch::replaced, fd));
+            assert(ioAdd(nextHandler, fd));
             return Ex_Remove;
         }
-        uint32 replaced(const epoll_event*) {
+        uint32 replaced(ExWatch*, const epoll_event*) {
             ++replacement;
             return Ex_Remove;
         }
@@ -360,19 +676,19 @@ void testWatchRegistration() {
     assert(watch.first.init() && watch.second.init());
     assert(watch.first.signal() && watch.second.signal());
 #ifndef IOMUX_PPOLL
-    assert(!watch.ioAdd(&watch, &Watch::replaceOther, -1)); // must not consume a slot
+    assert(!watch.ioAdd(watch.originalHandler, -1)); // must not consume a slot
 #endif
-    assert(watch.ioAdd(&watch, &Watch::replaceOther, watch.first));
-    assert(!watch.ioAdd(&watch, &Watch::replaced, watch.first));
-    assert(watch.ioAdd(&watch, &Watch::replaceOther, watch.second));
+    assert(watch.ioAdd(watch.originalHandler, watch.first));
+    assert(!watch.ioAdd(watch.nextHandler, watch.first));
+    assert(watch.ioAdd(watch.originalHandler, watch.second));
     // Whichever event arrives first, the second entry in this batch is stale.
     watch.dispatchReady();
     assert(watch.original == 1 && watch.replacement == 0);
     watch.dispatchReady();
     assert(watch.original == 1 && watch.replacement == 1);
     // Both callbacks returned Ex_Remove, so both registrations are free.
-    assert(watch.ioAdd(&watch, &Watch::replaced, watch.first));
-    assert(watch.ioAdd(&watch, &Watch::replaced, watch.second));
+    assert(watch.ioAdd(watch.nextHandler, watch.first));
+    assert(watch.ioAdd(watch.nextHandler, watch.second));
     assert(watch.ioDel(watch.first) && watch.ioDel(watch.second));
 }
 
@@ -402,19 +718,13 @@ void testWindowMessageFilter() {
 #endif
 
 void testMainWatch() {
-    // ExInitProcess associates an existing thread with the main watch.
-    struct MainWatch final : ExWatch {
-        MainWatch() : ExWatch("main-test") {
-#ifdef __linux__
-            tid = pthread_self();
-#elif defined(WIN32)
-            hThread = GetCurrentThread();
-            idThread = GetCurrentThreadId();
-#endif
-        }
-    } watch;
+    ExWatch watch("main-test");
+    assert(ExInitProcess(&watch, "./connection"));
     assert(watch.init(4, 0));
     assert(watch.fini());
+    assert(ExThread::self() == &watch);
+    ExFiniProcess();
+    assert(!ExThread::self());
 }
 
 void testTimers() {
@@ -737,7 +1047,14 @@ void testConnection() {
     testListeners();
     testDeferredListeners();
     testCallbackLists();
+    testListenerBuckets();
+    testPoolRegistration();
+    testListenerRebind();
+    testCrossBucketDispatch();
+    testBucketException();
     testListenerRemoval();
+    testCallbackUnbind();
+    testCallbackDestruction();
     testListenerRemovalDuringInvoke();
     testGate();
     testCallbackException();

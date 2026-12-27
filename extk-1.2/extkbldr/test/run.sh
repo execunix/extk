@@ -84,6 +84,11 @@ if [ -n "${CXX:-}" ]; then
     else
         fail "generated code does not compile"
     fi
+    # A valid user class can have the same name as the generated GUI entry.
+    # shellcheck disable=SC2086
+    "$BIN" gen "$DEMO" --main --class runWindow -o "$WORK/entry" >/dev/null &&
+        $CXX $CXXFLAGS -fsyntax-only "$WORK/entry/demo_main.cpp" ||
+        fail "generated GUI entry hides the requested class"
 else
     echo "skip: CXX not set, generated code not compiled (use make test)"
 fi

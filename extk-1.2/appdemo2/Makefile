@@ -95,7 +95,7 @@ $(OBJDIR)/%.o: %.cpp $(OBJDIR)/%.d
 
 # Delegate freshness checks to libextk even when building this directory alone.
 $(TK_FILE): force-libextk
-	$(MAKE) -C $(TOPDIR)/libextk $(TK_TARGET) OUTDIR="$(abspath $(OUTDIR))"
+	$(MAKE) -C $(TOPDIR)/libextk RENDERER=cairo $(TK_TARGET) OUTDIR="$(abspath $(OUTDIR))"
 
 $(TARGET): $(COBJS) $(CXXOBJS) $(TK_FILE) Makefile
 	$(CXX) $(COBJS) $(CXXOBJS) $(TK_LINK) $(LDFLAGS) -o $@

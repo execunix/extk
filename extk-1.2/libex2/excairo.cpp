@@ -4,6 +4,7 @@
  */
 
 #include "excairo.h"
+#include "extools.h"
 #include "excanvas.h"
 #include "exiconv.h"
 #include <ft2build.h>
@@ -1999,7 +2000,8 @@ bool cr_write_to_png(cr_t* cr, const char* filename)
 //
 static FT_Library ftLib;
 // The application and Cairo-backed toolkit fonts can outlive each other.
-// Each owner balances one init/fini pair on the GUI thread.
+// Serialize init/fini pairs with GUI use. Main may init before launch and
+// fini after join. Toolkit fonts acquire and release on the GUI thread.
 static unsigned ftLibUsers;
 
 void ExCairo::Face::finiFtLib()
@@ -2063,7 +2065,7 @@ bool ExCairo::Face::load(const char* path, const char* name)
 {
     if (!ftLib || !path || !name)
         return false;
-    const std::string file = std::string(path) + "/" + name;
+    const std::string file = ExPath::join(path, name);
     FT_Face face = nullptr;
 #ifdef WIN32
     const bool opened = openFont(file, &face);

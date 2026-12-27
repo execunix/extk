@@ -61,7 +61,7 @@ Give the game window keyboard focus before using these controls.
 | `R` | Clear the board, reset the score and line count, and restart at level 1. This takes effect without confirmation even during play. |
 | Left mouse button | Select **Pause**, **Resume**, or **Restart**. The pause button is disabled when the game ends. |
 | `Tab`, `Shift+Tab`, `Enter` | Move between enabled buttons and activate the selected one. `Space` drops the piece even when a button has focus. |
-| `Esc` | Exit the game. You can also close the window through the window manager. |
+| `Esc` | Exit the game. You can also close the window with the window manager. |
 
 The distribution’s Windows build also handles single-character input from `WM_CHAR`. `P` and `R` accept either case. Holding `Ctrl` or `Alt` suppresses movement, rotation, drop, pause, and restart shortcuts.
 
@@ -79,8 +79,8 @@ The build requires a C++17 compiler, Cairo, FreeType, and other libraries. The L
 
 | Path | Purpose |
 | --- | --- |
-| [`apptetris/README.md`](../../../../apptetris/README.md) | Describes the build and basic controls. |
-| [`apptetris/src/main.cpp`](../../../../apptetris/src/main.cpp) | Parses command-line arguments and uses [EtHost](../../../../libextk/ethost.h) to open a window on X11 or Windows, or to render without a display. |
+| [`apptetris/README.md` (Korean)](../../../../apptetris/README.md) | Describes the build and basic controls. |
+| [`apptetris/src/main.cpp`](../../../../apptetris/src/main.cpp) | Parses command-line arguments. On X11 and Windows, [`EtHost::runGui()`](../api/EtHost.md#rungui) opens the window on the GUI thread. With `--snapshot`, the main thread writes the PNG. |
 | [VS2022 project](../../../../build-vs2022/apptetris/apptetris.vcxproj) · [VS2026 project](../../../../build-vs2026/apptetris/apptetris.vcxproj) | Build `apptetris.exe` for x64. |
 | [`apptetris/src/gameview.cpp`](../../../../apptetris/src/gameview.cpp) | Lays out the score, progress bar, and buttons as child widgets of [EtScreen](../../../../libextk/etwidget.h). Calls [ExTimer::initBound()](../api/ExTimer.md#initbound) to bind the timer to the screen's lifetime and [damage()](../api/ExWidget.md#damage) to mark areas for repainting. |
 | [`apptetris/src/tetris.h`](../../../../apptetris/src/tetris.h) · [`tetris.cpp`](../../../../apptetris/src/tetris.cpp) | Implement game state, piece movement, collision detection, line clearing, and scoring. |
@@ -97,11 +97,11 @@ The build requires a C++17 compiler, Cairo, FreeType, and other libraries. The L
 
 ## Examples
 
-Start each example in `extk-1.2`.
+Start each example in `extk-1.2/`.
 
 ### Build and run on Windows
 
-Open the [Visual Studio 2022](../../../../build-vs2022/extk-1.2-x64.sln) or [Visual Studio 2026](../../../../build-vs2026/extk-1.2-vs2026.sln) solution and set `apptetris` as the startup project. Select `Debug | x64` or `Release | x64` and press `F5` to open the game window. The debugger uses `extk-1.2` as its working directory.
+Open the [Visual Studio 2022](../../../../build-vs2022/extk-1.2-x64.sln) or [Visual Studio 2026](../../../../build-vs2026/extk-1.2-vs2026.sln) solution and set `apptetris` as the startup project. Select `Debug | x64` or `Release | x64` and press `F5` to open the game window. The debugger uses `extk-1.2/` as its working directory.
 
 In Developer PowerShell for Visual Studio 2026, build the application and save the initial screen.
 
@@ -155,7 +155,7 @@ make -C apptetris CONF_X11=y test-ui
 make -C apptetris CONF_X11=n test-ui
 ```
 
-The `test` target builds only the game model and requires no GUI libraries. The `test-ui` target runs in a [headless window](../../../../libextk/README.md#디스플레이-없이-png-저장).
+The `test` target builds only the game model and requires no GUI libraries. The `test-ui` target runs in a [headless `ExWindow` (Korean)](../../../../libextk/README.md#디스플레이-없이-png-저장).
 
 ## Classification
 

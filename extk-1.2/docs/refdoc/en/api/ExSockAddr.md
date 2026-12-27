@@ -22,7 +22,7 @@ static ExSockAddr parse(const char* host, uint16 port);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -54,11 +54,11 @@ static ExSockAddr resolve(const char* host, uint16 port);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-Numeric hosts are parsed directly. Other names are passed to `getaddrinfo()`, and the first IPv4 or IPv6 result is used. The lookup can block for seconds, so do not call it on a watch that must stay responsive, such as the GUI watch. Resolve on a worker thread or at startup.
+Numeric hosts are parsed directly. Other names are passed to `getaddrinfo()`, and the first IPv4 or IPv6 result is used. The lookup can block for seconds, so do not call it on a watch that must stay responsive, such as the Main Watch. Resolve on a worker thread or at startup.
 
 **Returns**
 
@@ -86,7 +86,7 @@ static ExSockAddr local(const char* path);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -118,7 +118,7 @@ static ExSockAddr loopback(uint16 port);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -150,7 +150,7 @@ static ExSockAddr anyIPv4(uint16 port);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -182,7 +182,7 @@ bool isValid() const noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -221,7 +221,7 @@ Family getFamily() const noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -253,7 +253,7 @@ uint16 getPort() const noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -285,7 +285,7 @@ std::string toString() const;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -322,7 +322,7 @@ void setSize(uint32 size) noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 

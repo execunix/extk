@@ -5,6 +5,7 @@
 
 #include "../osal/osal.h"
 #include <algorithm>
+#include "../watch.h"
 #include "wgtmenu.h"
 #include "drawing.h"
 #include "../message.h"
@@ -233,20 +234,22 @@ ExWidget* WgtMenu::getPageItem(const int32 page) noexcept
  *
  * @param parent 메뉴를 붙일 부모 위젯.
  */
-void WgtMenu::init(ExWidget* const parent)
+bool WgtMenu::init(ExWidget* const parent)
 {
     (void)ExWidget::init(parent, "menu", nullptr);
 
     drawFunc = ExDrawFunc(this, &WgtMenu::onDrawSelf);
-    addListener(this, &WgtMenu::onLayout, Ex_CbLayout);
+    if (!tryAddListenerCopy(gWatchGui.cbpool,
+            ExCallback(this, &WgtMenu::onLayout), Ex_CbLayout)) return false;
 
+    const ExCallback activate(this, &WgtMenu::onActivate);
     for (int32 i = 0; i < entry_count; ++i) {
         char name[32];
         (void)snprintf(&name[0], sizeof(name), "menu_%d", i);
         (void)items[i].init(this, &name[0], nullptr);
         items[i].id = i;
         items[i].drawFunc = ExDrawFunc(this, &WgtMenu::onDrawItem);
-        items[i].addListener(this, &WgtMenu::onActivate, Ex_CbActivate);
+        if (!items[i].tryAddListenerCopy(gWatchGui.cbpool, activate, Ex_CbActivate)) return false;
         (void)items[i].setFlags(Ex_Selectable | Ex_AutoHighlight | Ex_FocusRender);
         if (entries[i].depth > 0) {
             // A child starts hidden, the group opens it. A hidden widget is
@@ -256,6 +259,7 @@ void WgtMenu::init(ExWidget* const parent)
         }
     }
     setCurrentPage(0);
+    return true;
 }
 
 } // namespace demo2

@@ -4,6 +4,7 @@
  */
 
 #include "../osal/osal.h"
+#include "../watch.h"
 #include "wgtuserlistpopup.h"
 #include <algorithm>
 #include <cstdio>
@@ -332,18 +333,20 @@ bool WgtUserListPopup::onWheel(const ExMsg& message)
  * 포커스를 그리는 목록 프레임, 선택 알림을 보내는 목록, 요약 영역, 하단 버튼과 제목 드래그를 연결한다.
  * @param parent 팝업을 소유할 부모 위젯.
  */
-void WgtUserListPopup::init(ExWidget* parent)
+bool WgtUserListPopup::init(ExWidget* parent)
 {
     initDialog(parent, "WgtUserListPopup");
     drawFunc = ExDrawFunc(this, &WgtUserListPopup::onDraw);
-    addListener(this, &WgtUserListPopup::onLayout, Ex_CbLayout);
-    drag.init(*this);
+    if (!tryAddListenerCopy(gWatchGui.cbpool,
+            ExCallback(this, &WgtUserListPopup::onLayout), Ex_CbLayout)) return false;
+    if (!drag.init(*this)) return false;
 
     (void)list_frame.init(this, "user_profiles_list", nullptr);
     (void)list_frame.setFlags(Ex_FocusRender);
     list_frame.drawFunc = ExDrawFunc(this, &WgtUserListPopup::onDrawFrame);
-    list.init(&list_frame);
-    list.addListener(this, &WgtUserListPopup::onSelect, WgtList::CbSelect);
+    if (!list.init(&list_frame)) return false;
+    if (!list.tryAddListenerCopy(gWatchGui.cbpool,
+            ExCallback(this, &WgtUserListPopup::onSelect), WgtList::CbSelect)) return false;
     (void)summary.init(this, "user_profiles_summary", nullptr);
     summary.drawFunc = ExDrawFunc(this, &WgtUserListPopup::onDrawSummary);
 
@@ -352,10 +355,12 @@ void WgtUserListPopup::init(ExWidget* parent)
     (void)delete_button.init(this, "user_profiles_delete", "", 0);
     (void)save_button.init(this, "user_profiles_save", "", 0);
     (void)cancel_button.init(this, "user_profiles_cancel", "", 0);
+    const ExCallback activate(this, &WgtUserListPopup::onActivate);
     for (WgtButton* const button : { &add_button, &edit_button, &delete_button,
                                     &save_button, &cancel_button }) {
-        button->addListener(this, &WgtUserListPopup::onActivate, Ex_CbActivate);
+        if (!button->tryAddListenerCopy(gWatchGui.cbpool, activate, Ex_CbActivate)) return false;
     }
+    return true;
 }
 
 /**
@@ -382,7 +387,7 @@ bool WgtUserListPopup::askModal(UserProfiles& profiles, WgtUserEdit& profile_edi
     refreshRows(previous_selection, 0);
 
     drag.reset();
-    const bool accepted = exec(draft.empty() ? static_cast<ExWidget*>(&add_button) : &list_frame);
+    const bool accepted = exec(gWatchGui, draft.empty() ? static_cast<ExWidget*>(&add_button) : &list_frame);
     if (accepted) {
         previous_selection = std::max<int32>(0, list.getSelect());
         profiles.swap(draft);

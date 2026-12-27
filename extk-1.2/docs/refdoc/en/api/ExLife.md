@@ -22,7 +22,7 @@ ExLife() noexcept = default;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -54,7 +54,7 @@ ExWeakLife weak() const;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -86,7 +86,7 @@ void invalidate() noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 

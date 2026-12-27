@@ -303,6 +303,7 @@ public:
     ExMsg* seekMessage(const size_t seek = 0UL);
     ExMsg* emitMessage(const ExMsg* const em = nullptr);
     ExMsg* emitMessage(HWND hwnd, int32 message, uint32 wParam = 0U, int64 lParam = 0LL);
+    // On Windows, filter on the GUI thread with the GUI watch locked.
     uint32 filter(const int32 msg_min, const int32 msg_max);
     // Only this window's messages, including implicit routing to the main window.
     // An unassigned target handle (None) leaves the queue unchanged.
@@ -337,6 +338,7 @@ Returns:
    !NULL    a message is available
 */
 #ifdef WIN32
+// Called by a custom GUI loop with the GUI watch locked.
 MSG* ExPeekMessage(MSG* msg = nullptr);
 #endif // WIN32
 #ifdef __linux__

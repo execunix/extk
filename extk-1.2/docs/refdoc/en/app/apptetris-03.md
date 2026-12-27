@@ -10,7 +10,7 @@ Stand the horizontal bar upright and move it to the left wall. Rotate again and 
 
 - `TetrisGame` stores locked cells and the moving piece separately, and `shapeAt()` applies rotation and the origin to compute the four cells.
 - `rotate()` tries horizontal kicks of 0, −1, +1, −2, and +2 in order, so pieces can rotate near walls.
-- `collides()` checks board bounds and occupancy; if every rotation candidate collides, position and rotation stay unchanged.
+- `collides()` checks the board boundaries and occupied cells. If every rotation candidate collides, the piece keeps its position and orientation.
 
 ## Rotate against the left wall
 
@@ -55,7 +55,7 @@ Every cell in the vertical I has local x = 2. With the origin at −2, all four 
 
 ## Wrapping up
 
-The model computes coordinates and collisions apart from the view, so tests verify rotation and movement precisely without timers. Only successful actions update the old and new areas, which also keeps screen costs down.
+When the upright I piece has an origin at x = −2, all four cells lie in column 0. Comparing the cell coordinates before and after rotation shows why the origin must move two columns to the right.
 
 The next article covers landing, locking, line clears, and scoring. Thank you for reading.
 

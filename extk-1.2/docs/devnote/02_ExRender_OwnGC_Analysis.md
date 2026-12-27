@@ -2,9 +2,9 @@
 
 [개발 노트 목록](README.md) · [그림으로 보는 갱신 영역](04_ExRender_Visual_Analysis.md) · [표시와 가림 처리](07_ExRender_ShowHide_OpaqueCaching_Analysis.md) · [ExRender API](../refdoc/ko/api/ExRender.md)
 
-버튼 여러 개가 들어 있는 패널을 한 번 그린 뒤 옆으로 옮겨보면 됩니다. 패널 안의 그림이 그대로라면
+버튼이 여러 개인 패널을 한 번 그린 뒤 옆으로 옮겨보면 됩니다. 패널 안의 그림이 그대로라면
 기존 이미지를 새 위치에 합성할 수 있습니다. 이때도 이전 위치에 드러난 배경은 복원해야 합니다.
-`Ex_HasOwnGC`를 적용할 때는 **패널 내부를 그린 횟수와 부모에 합성한 횟수**를 나누어보면 됩니다.
+`Ex_HasOwnGC`를 적용할 때는 **패널 내부를 그린 횟수와 부모에 합성한 횟수**를 따로 세면 됩니다.
 
 ![ExWindow에 직접 그리는 경로와 패널 전용 캔버스에 그린 뒤 합성하는 경로의 최종 화면이 같습니다.](img/04-01-render-canvas-path.svg)
 
@@ -15,7 +15,7 @@
 
 [appdemo의 WndMain](../../appdemo/src/view/wndmain.cpp)에서 `panes[0]`의 초기화와 `onLayout()`을 함께 찾아보면 됩니다.
 세 패널에 같은 `onDrawPane()`을 등록하고 첫 패널에만 `Ex_HasOwnGC`를 설정합니다.
-별도 `ExCanvas`는 첫 패널을 배치할 때 만들고 공간이 부족하면 `resize()`를 호출합니다.
+Cairo 빌드에서는 첫 패널을 배치할 때 `ExCanvas`를 만들고 공간이 부족하면 `resize()`를 호출합니다. EXGL 빌드에서는 초기화할 때 최대 크기를 미리 확보하고 배치할 때 그 안에서 크기를 조절합니다.
 아래 [독립 예제](#3-독립-예제)에서는 처음부터 크기가 정해져 있어 `init(&pane)`으로 시작합니다.
 
 1. 부모에 붙인 패널의 크기를 정하고 전용 `ExCanvas`를 초기화해주세요. `init(&pane)`은 호출 시점의 `area` 크기를 사용합니다.
@@ -72,10 +72,10 @@
 ---
 ## 3. 독립 예제
 
-Linux x86-64 호스트에서 SDK를 활성화하지 않은 셸을 열고 `extk-1.2`를 작업 디렉터리로 사용해주세요.
+Linux x86-64 호스트에서 SDK를 활성화하지 않은 셸을 열고 `extk-1.2/`를 작업 디렉터리로 사용해주세요.
 명령은 [기본 디버그 출력 경로](../../mkcore/config.mk)를 사용합니다.
 아래 빌드 명령이 예제를 임시 디렉터리에 추출합니다. 윈도우 관리자와 화면 장치 없이 메모리에서 실행합니다.
-이 예제는 콜백 두 경로를 쉽게 세도록 외부 덮개와 자식을 생략했습니다.
+두 경로에서 콜백을 몇 번 호출하는지 쉽게 셀 수 있도록 외부 덮개와 자식을 생략했습니다.
 
 ```cpp
 /*
@@ -141,7 +141,7 @@ int main() {
 ```sh
 (
     set -eu
-    make -j4 -C libex2/target-ar CONF_X11=n RELEASE_BUILD=n
+    make -j4 -C libex2/target-ar CONF_X11=n RENDERER=cairo RELEASE_BUILD=n
     work=$(mktemp -d)
     awk '/^```cpp$/ {code=1; next} code && /^```$/ {exit} code {print}' \
         docs/devnote/02_ExRender_OwnGC_Analysis.md > "$work/own-gc.cpp"
@@ -180,8 +180,8 @@ int main() {
 | --- | --- |
 | `ExWindow` 밖으로 나갔다가 다시 들어옵니다. | [exercise()](../../libextk/tests/render.cpp)의 `(-6, 0)`에서는 왼쪽 6열이 잘립니다. `(3, 2)`로 옮기면 이전 영역으로는 14열만 채울 수 있어 새 `extent` 전체를 다시 그립니다. |
 | 자식의 내용 변경과 패널 이동이 같은 프레임에 일어납니다. | `exercise()`의 `child.change()` 뒤 `setPos()`를 확인해주세요. 이전 좌표의 `update`가 남아 있으면 `layer()`가 새 `extent` 전체로 교체합니다. |
-| 숨긴 조상 아래에서 내용을 바꾸고 곧바로 다시 표시합니다. | 조상의 변경을 물려받으면 `visit()`이 이전 영역으로 빈 `ExBox(0)`을 넘깁니다. [같은 프레임의 숨김과 표시](07_ExRender_ShowHide_OpaqueCaching_Analysis.md#4-한-프레임-안의-변경)를 참고해주세요. |
-| 캔버스 크기 변경이 실패합니다. | [resize()](../../libex2/excanvas.cpp)는 기존 표면을 먼저 해제합니다. `layer()`는 `copyRgn`, `update`, `opaque`를 비우고 그리기에서는 `cr`이 없는 패널을 건너뜁니다. |
+| 숨긴 조상 아래에서 내용을 바꾸고 곧바로 다시 표시합니다. | 조상의 변경을 물려받으면 `visit()`이 이전 영역으로 빈 `ExBox(0)`을 넘깁니다. 처리 순서는 [같은 프레임의 숨김과 표시](07_ExRender_ShowHide_OpaqueCaching_Analysis.md#4-한-프레임-안의-변경)에서 확인하면 됩니다. |
+| Cairo 빌드에서 캔버스 크기 변경에 실패합니다. | [resize()](../../libex2/excanvas.cpp)는 기존 표면을 먼저 해제합니다. `layer()`는 `copyRgn`, `update`, `opaque`를 비우고 그리기에서는 `cr`이 없는 패널을 건너뜁니다. |
 | 반투명 패널을 반복 갱신합니다. | 기존 색 위에 계속 섞이지 않도록 내부 갱신 영역을 먼저 지웁니다. [testTranslucent()](../../libextk/tests/render.cpp)는 같은 경계 픽셀의 색을 세 프레임에 걸쳐 확인합니다. |
 
 [testResizeRetry()](../../libextk/tests/render.cpp)에서는 너비를 22픽셀로 늘릴 때 할당을 실패시킨 뒤

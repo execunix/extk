@@ -4,6 +4,7 @@
  */
 
 #include "library.h"
+#include <extools.h>
 
 #include <algorithm>
 #include <cctype>
@@ -21,12 +22,7 @@
 namespace {
 
 std::string lowerExt(const std::string& path) {
-    const size_t slash = path.find_last_of('/');
-    const size_t dot = path.find_last_of('.');
-    if (dot == std::string::npos || (slash != std::string::npos && dot < slash)) {
-        return std::string();
-    }
-    std::string ext = path.substr(dot + 1);
+    std::string ext(ExPath::extension(path));
     for (char& c : ext) {
         c = static_cast<char>(tolower(static_cast<unsigned char>(c)));
     }
@@ -48,13 +44,6 @@ const char* const kMusicExt[] = { "mp3", "flac", "wav", "ogg", "oga", "m4a", "aa
                                   "aiff", "mka", nullptr };
 // Linux ExImage has PNG, baseline JPEG and BMP decoders, but no GIF decoder.
 const char* const kPictureExt[] = { "jpg", "jpeg", "png", "bmp", nullptr };
-
-std::string joinPath(const std::string& dir, const std::string& name) {
-    if (dir.empty() || dir.back() == '/') {
-        return dir + name;
-    }
-    return dir + "/" + name;
-}
 
 // case-insensitive, digit runs compared by value ("track2" < "track10")
 bool naturalLess(const std::string& a, const std::string& b) {
@@ -118,7 +107,7 @@ void walk(const std::string& dir, MediaKind kind, bool showHidden, int depth, si
         if (n[0] == '.' && (!showHidden || n[1] == '\0' || (n[1] == '.' && n[2] == '\0'))) {
             continue;
         }
-        const std::string path = joinPath(dir, n);
+        const std::string path = ExPath::join(dir, n);
         struct stat st;
         if (stat(path.c_str(), &st) != 0) {
             continue;
@@ -207,7 +196,7 @@ bool listDir(const std::string& dir, MediaKind kind, bool showHidden, std::vecto
         if (n[0] == '.' && (!showHidden || n[1] == '\0' || (n[1] == '.' && n[2] == '\0'))) {
             continue;
         }
-        const std::string path = joinPath(dir, n);
+        const std::string path = ExPath::join(dir, n);
         struct stat st;
         if (stat(path.c_str(), &st) != 0) {
             continue;
@@ -280,7 +269,7 @@ std::string findCover(const std::string& dir) {
                                          "front.png", "poster.jpg", "poster.png", "Folder.jpg", "Cover.jpg",
                                          nullptr };
     for (const char* const* n = names; *n != nullptr; ++n) {
-        const std::string p = joinPath(dir, *n);
+        const std::string p = ExPath::join(dir, *n);
         struct stat st;
         if (stat(p.c_str(), &st) == 0 && S_ISREG(st.st_mode)) {
             return p;
@@ -392,15 +381,9 @@ std::string displayPath(const std::string& path) {
 }
 
 std::string parentDir(const std::string& path) {
-    std::string p = path;
-    while (p.size() > 1U && p.back() == '/') {
-        p.pop_back();
-    }
-    const size_t s = p.find_last_of('/');
-    if (s == std::string::npos) {
-        return ".";
-    }
-    return (s == 0U) ? std::string("/") : p.substr(0, s);
+    std::string_view p = path;
+    while (p.size() > 1U && ExPath::isSeparator(p.back())) p.remove_suffix(1);
+    return std::string(ExPath::dirName(p));
 }
 
 std::string formatSize(int64 bytes) {

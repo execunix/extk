@@ -11,7 +11,6 @@
 #include <ex.h>
 
 #include <deque>
-#include <functional>
 #include <random>
 #include <string>
 #include <vector>
@@ -76,8 +75,10 @@ public:
     static std::string resolve(const Settings& s, std::string& exe);
     std::string backendLabel() const { return backend; }
 
-    std::function<void()> onChanged;                       // state, track or playlist changed
-    std::function<void(const std::string& msg)> onError;   // player missing, playback failed
+    // Direct synchronous calls on the main thread. The error string is
+    // borrowed for the duration of the call. The application owns both targets.
+    ExCallback onChanged; // (Player*, const void*)
+    ExCallback onError;   // (Player*, const std::string*)
 
 private:
     enum class ChildStatus { Running, Exited, Lost };

@@ -28,7 +28,7 @@ private:
     uint32 onActivate(ExWidget* widget, ExCbInfo* info);
 
 public:
-    void init(ExWidget* parent);
+    [[nodiscard]] bool init(ExWidget* parent);
     bool askModal(UiSettings& settings);
     uint32 onKeyDown(ExMsg& message, bool shift) override;
 };

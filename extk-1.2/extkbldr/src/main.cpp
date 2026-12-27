@@ -294,7 +294,19 @@ static int runProject(const std::string& cmd, const std::string& file, const std
     EtHost host;
     if (!host.open(title, width, height, snapshot ? EtHost::Headless : EtHost::Resizable)) return EXIT_FAILURE;
     EtWidget::debugOutline = outline;
-    EtProjectView view;
+    struct ProjectView final : EtProjectView {
+        uint32 onResize(EtHost*, const EtHostSize* size) {
+            resize(size->width, size->height);
+            return Ex_Continue;
+        }
+        uint32 onKey(EtHost* sender, EtHostKey* offer) {
+            if (offer->key.code == EtKeyCode::Escape) {
+                if (!EtHost::dispatchKeyTo(*sender->window(), offer->key)) sender->quit();
+                offer->consumed = true;
+            }
+            return Ex_Continue;
+        }
+    } view;
     view.onModule = [](const std::string&, EtDoc& doc) {
         // The parse diagnostics were reported above. The mounted document now holds
         // resource diagnostics, which remain useful even if the screen can render.
@@ -315,14 +327,8 @@ static int runProject(const std::string& cmd, const std::string& file, const std
         }
     }
     if (snapshot) return writeSnapshot(host, out);
-    (void)host.onResize.link(view.lifetime(), [&view](EtHost*, const EtHostSize* size) {
-        view.resize(size->width, size->height);
-    });
-    (void)host.onKey.link(host.lifetime(), [](EtHost* sender, EtHostKey* offer) {
-        if (offer->key.code != EtKeyCode::Escape) return;
-        if (!EtHost::dispatchKeyTo(*sender->window(), offer->key)) sender->quit();
-        offer->consumed = true;
-    });
+    if (!host.onResize.link(&view, &ProjectView::onResize).linked() ||
+        !host.onKey.link(&view, &ProjectView::onKey).linked()) return EXIT_FAILURE;
     return EtHost::mainLoop(); // view goes first, which unlinks its gate
 }
 
@@ -442,7 +448,8 @@ static int runEdit(int argc, char* argv[], int first) {
             return EXIT_FAILURE;
         }
     }
-    return cmdEdit(file, eo);
+    if (!eo.snapshot.empty()) return cmdEdit(file, eo);
+    return EtHost::runGui([&] { return cmdEdit(file, eo); });
 }
 
 static int run(int argc, char* argv[]) {
@@ -510,7 +517,14 @@ static int run(int argc, char* argv[]) {
             return EXIT_FAILURE;
         }
     }
-    if (isProjectDocument(file)) {
+    const bool project = isProjectDocument(file);
+    if (cmd == "preview") {
+        return EtHost::runGui([&] {
+            if (project) return runProject(cmd, file, out, outline, sets, gopt);
+            return cmdPreview(file, outline, sets);
+        });
+    }
+    if (project) {
         return runProject(cmd, file, out, outline, sets, gopt);
     }
     if (cmd == "check") {
@@ -522,9 +536,6 @@ static int run(int argc, char* argv[]) {
             return EXIT_FAILURE;
         }
         return cmdRender(file, out, outline, sets);
-    }
-    if (cmd == "preview") {
-        return cmdPreview(file, outline, sets);
     }
     if (cmd == "gen") {
         if (!out.empty()) {

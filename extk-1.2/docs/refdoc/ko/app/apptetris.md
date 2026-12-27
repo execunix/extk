@@ -1,6 +1,6 @@
 # apptetris
 
-[App 색인](README.md) · [API 색인](../api/README.md) · [사용 예제](#examples) · [구현 따라가기](#구현-따라가기) · [English](../../en/app/apptetris.md)
+[앱 색인](README.md) · [API 색인](../api/README.md) · [사용 예제](#examples) · [구현 따라가기](#구현-따라가기) · [English](../../en/app/apptetris.md)
 
 X11이나 Windows에서 블록을 움직여 가로줄을 채우는 게임을 실행하거나 윈도우 없이 초기 화면을 PNG로 저장합니다.
 
@@ -80,7 +80,7 @@ X11이나 Windows에서 블록을 움직여 가로줄을 채우는 게임을 실
 | 경로 | 용도 |
 | --- | --- |
 | [`apptetris/README.md`](../../../../apptetris/README.md) | 빌드와 기본 조작법을 설명합니다. |
-| [`apptetris/src/main.cpp`](../../../../apptetris/src/main.cpp) | 명령줄을 해석하고 [EtHost](../../../../libextk/ethost.h)로 X11이나 Windows의 윈도우 또는 헤드리스 화면을 엽니다. |
+| [`apptetris/src/main.cpp`](../../../../apptetris/src/main.cpp) | 명령줄을 해석합니다. X11과 Windows에서는 [`EtHost::runGui()`](../api/EtHost.md#rungui)로 GUI 스레드에서 윈도우를 열고, `--snapshot`을 지정하면 메인 스레드에서 PNG를 저장합니다. |
 | [VS2022 프로젝트](../../../../build-vs2022/apptetris/apptetris.vcxproj) · [VS2026 프로젝트](../../../../build-vs2026/apptetris/apptetris.vcxproj) | x64용 `apptetris.exe`를 빌드합니다. |
 | [`apptetris/src/gameview.cpp`](../../../../apptetris/src/gameview.cpp) | [EtScreen](../../../../libextk/etwidget.h)의 하위 위젯으로 점수, 진행 막대와 버튼을 배치합니다. [ExTimer::initBound()](../api/ExTimer.md#initbound)로 타이머를 화면 수명에 연결하고 [damage()](../api/ExWidget.md#damage)로 갱신할 영역을 지정합니다. |
 | [`apptetris/src/tetris.h`](../../../../apptetris/src/tetris.h) · [`tetris.cpp`](../../../../apptetris/src/tetris.cpp) | 게임 상태와 블록 이동, 충돌, 줄 삭제, 점수 계산을 구현합니다. |
@@ -97,11 +97,11 @@ X11이나 Windows에서 블록을 움직여 가로줄을 채우는 게임을 실
 
 ## Examples
 
-각 예제는 `extk-1.2`에서 시작합니다.
+각 예제는 `extk-1.2/`에서 시작합니다.
 
 ### Windows에서 빌드하고 실행하기
 
-[Visual Studio 2022](../../../../build-vs2022/extk-1.2-x64.sln) 또는 [Visual Studio 2026](../../../../build-vs2026/extk-1.2-vs2026.sln) 솔루션에서 `apptetris`를 시작 프로젝트로 지정해주세요. `Debug | x64` 또는 `Release | x64`를 선택하고 `F5`를 누르면 게임 윈도우가 열립니다. 디버거의 작업 디렉터리는 `extk-1.2`입니다.
+[Visual Studio 2022](../../../../build-vs2022/extk-1.2-x64.sln) 또는 [Visual Studio 2026](../../../../build-vs2026/extk-1.2-vs2026.sln) 솔루션에서 `apptetris`를 시작 프로젝트로 지정해주세요. `Debug | x64` 또는 `Release | x64`를 선택하고 `F5`를 누르면 게임 윈도우가 열립니다. 디버거의 작업 디렉터리는 `extk-1.2/`입니다.
 
 Visual Studio 2026의 개발자 PowerShell에서 다음 명령으로 빌드하고 초기 화면을 저장해주세요.
 

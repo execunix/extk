@@ -77,11 +77,19 @@ bool ExSerial::open(ExWatch* target, const char* path, const ExSerialConfig& con
         return false;
     }
     // COM10 and above open only by device path, which works for every port.
-    std::string device(path);
-    if (device.compare(0U, 2U, "\\\\") != 0) {
-        device.insert(0U, "\\\\.\\");
+    char device[MAX_PATH] = "\\\\.\\";
+    std::string extended;
+    if (strncmp(path, "\\\\", 2U) != 0) {
+        const size_t n = strlen(path);
+        if (n < sizeof device - 4U) {
+            memcpy(device + 4U, path, n + 1U);
+            path = device;
+        } else {
+            extended.assign(device, 4U).append(path);
+            path = extended.c_str();
+        }
     }
-    if (!ExStream::open(target, device.c_str(), ReadWrite)) {
+    if (!ExStream::open(target, path, ReadWrite)) {
         return false;
     }
     COMMTIMEOUTS timeouts;

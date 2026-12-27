@@ -17,7 +17,7 @@
 class TestWatch : public ExWatch {
 public:
     TestWatch() noexcept : ExWatch("GenTest") {}
-    bool cleanup() { tid = 0U; return ExWatch::fini(); }
+    bool cleanup() { return ExWatch::fini(); }
 };
 
 static TestWatch gWatch;

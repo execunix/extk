@@ -85,6 +85,7 @@ public:
     ExWeakLife lifetime() const { return life.weak(); }
 
     // host hooks
+    [[nodiscard]] bool connectHost();
     void frame();
     bool key(const EtKey& k);
     void pointerDown(int32 x, int32 y);
@@ -168,6 +169,13 @@ public:
     void paintOverlay(ExCairo& cr, const ExCairo::Rect& rc);
 
 private:
+    uint32 onKey(EtHost*, EtHostKey* e);
+    uint32 onPointerDown(EtHost*, const EtHostPoint* p);
+    uint32 onButton(EtHost*, const EtHostButton* b);
+    uint32 onClose(EtHost*, EtHostClose* c);
+    uint32 onFrame(EtHost*, EtHostFrame*);
+    uint32 onResize(EtHost*, const EtHostSize* s);
+
     enum DragMode { DragNone, DragMove, DragResize, DragCreate };
     enum class HitMode { Widget, Container, DropParent };
 

@@ -4,7 +4,7 @@
 
 ## 개요
 
-앱을 실행하자마자 `capture`를 보내면 어느 시점의 화면이 저장될까요? 이번 글에서는 위젯 페이지와 정보 페이지를 연달아 저장한 다음, 두 번째 화면을 첫 번째 파일 이름으로도 요청해 봅니다. 명령을 읽은 시점과 윈도우가 그림을 완성한 시점을 구분하는 데 목적이 있습니다.
+앱을 실행하자마자 `capture`를 보내면 어느 시점의 화면이 저장될까요? 위젯 페이지를 저장한 뒤 정보 페이지에서도 같은 파일 이름으로 캡처를 요청해보면 됩니다. 명령을 읽는 시점과 그리기를 마치는 시점을 비교합니다.
 
 **핵심 요약**
 
@@ -14,7 +14,7 @@
 
 ## 두 화면과 한 번의 실패 확인하기
 
-Linux x86-64의 X11 세션에서 `extk-1.2`로 이동해주세요. 기본 디버그 빌드를 사용하고, 기존 설정과 캡처를 건드리지 않도록 새 작업 디렉터리에서 실행합니다.
+Linux x86-64의 X11 세션에서 `extk-1.2/`로 이동해주세요. 기본 디버그 빌드를 사용하고, 기존 설정과 캡처를 건드리지 않도록 새 작업 디렉터리에서 실행합니다.
 
 ```sh
 make -C appdemo2 CONF_X11=y
@@ -33,20 +33,24 @@ printf '%s\n' "$work"
 
 ## 첫 명령보다 먼저 준비되는 상태
 
-[`app_main_proc()`와 `run_window()`](../../../../appdemo2/src/appdemo2.cpp)는 GUI Watch를 준비하고 윈도우에 출력 콜백을 연결합니다. [`WndMain::start()`](../../../../appdemo2/src/view/wndmain.cpp)는 캔버스와 위젯 트리를 만든 뒤 `WM_CREATE`를 받는 일회성 필터로 최초 배치를 처리합니다. 처음부터 윈도우와 캔버스의 크기가 같아도 여기서 버튼 위치가 정해집니다.
+[`WatchApp::runApp()`](../../../../appdemo2/src/appdemo2.cpp)은 메인 스레드에서 `init(16U, 0U)`로 Main Watch를 초기화하고 `initEnv()`와 `initRes()`를 차례로 호출합니다. `WatchApp::startup()`이 명령 입력을 등록하면 `ExApp::runGui()`가 새 GUI 스레드에서 `gWatchGui.runGui()`를 실행합니다. 메인 스레드는 `process()`에서 명령 입력과 타이머를 처리합니다.
+
+`WatchGui::runGui()`는 `startup()`으로 화면 장치를 준비하고 명령 콜백을 등록합니다. `gLcdOut.init()`이 성공하면 `beginEnvSession()`으로 실제 화면 크기를 설정 변경의 기준에 반영하고 `WndMain`을 생성합니다. `run_window()`가 윈도우에 출력 콜백을 연결하고 `window.start(gWatchApp)`을 호출합니다. `WndMain`의 표시 타이머는 인자로 받은 Main Watch에서 실행됩니다. [`WndMain::start()`](../../../../appdemo2/src/view/wndmain.cpp)는 캔버스와 위젯 트리를 만든 뒤 `WM_CREATE`를 받는 일회성 필터로 최초 배치를 처리합니다. 처음부터 윈도우와 캔버스의 크기가 같아도 여기서 버튼 위치가 정해집니다.
 
 `run_window()`가 `ExApp::mainWnd`를 지정하면 X11 이벤트 감시를 시작할 수 있습니다. 이어서 녹화·재생을 준비하고 `window.flush()`를 호출한 다음 `ExMainLoop()`로 들어갑니다. 셸에서 미리 보낸 명령도 이 루프의 콜백에서 실행됩니다.
+
+GUI 루프가 끝나면 GUI 스레드가 표시 타이머를 중지하고 녹화·재생을 마친 뒤 윈도우와 출력 표면을 해제하고 `WatchGui::cleanup()`을 호출합니다. `ExApp::runGui()`가 GUI 스레드 종료를 기다린 뒤 반환하면 메인 스레드가 `WatchApp::cleanup()`과 `finiRes()`로 명령 입력과 리소스를 정리합니다. 정상 종료 시에는 `saveEnv()`로 설정을 저장하고, 마지막으로 `fini()`와 `ExApp::fini()`를 차례로 호출합니다.
 
 ## 명령 한 줄이 그림으로 바뀌는 과정
 
 | 처리 지점 | 보관하는 데이터와 다음 동작 |
 | --- | --- |
-| [`WatchApp::read_commands()`](../../../../appdemo2/src/watch.cpp) | 입력원별로 모은 줄을 `pending_commands`에 추가합니다. 비어 있던 대기열에 첫 줄이 들어오면 타이머를 시작합니다. |
-| `on_pending_command()` | GUI 큐에 [최대 명령 메시지 수](../../../../appdemo2/src/message.h)인 10칸이 남아야 맨 앞 한 줄을 꺼냅니다. 공간이 모자라면 다음 틱에 다시 확인합니다. |
+| [`WatchApp::read_commands()`](../../../../appdemo2/src/watch.cpp) | 한 번에 읽은 명령을 입력원별로 `CommandInput::lines`에 모읍니다. `post()`로 GUI 스레드에 알리면 `WatchGui::on_commands()`가 타이머를 시작합니다. |
+| `on_pending_command()` | GUI 큐에 [최대 명령 메시지 수](../../../../appdemo2/src/message.h)인 10칸이 남아야 맨 앞 한 줄을 꺼냅니다. 공간이 모자라면 다음 틱에 다시 확인합니다. 마지막 줄을 실행한 뒤 Main Watch에 읽기 재개를 요청합니다. |
 | `run_cmdline()` → `cmdline_app()` | `page 2`는 `WM_COMMAND`에 `CMD_PAGE_SHOW`와 번호 2를 담습니다. `capture`는 나머지 문자열을 공백까지 포함한 하나의 경로로 넘깁니다. |
 | [`queueCapture()` → `onHandler()`](../../../../appdemo2/src/view/wndmain.cpp) | `capturePaths`에 요청 번호와 경로 복사본을 저장합니다. `WM_APP_CAPTURE`의 `wParam`으로 경로를 찾아 꺼내고 그 항목을 지웁니다. |
 
-명령 버퍼는 다음 줄을 읽을 때 재사용됩니다. [`std::map<uint32, std::string>`](../../../../appdemo2/src/view/wndmain.h)에 경로를 복사해 두므로 윈도우는 나중에 메시지를 받아도 올바른 파일을 선택합니다. 메시지 게시에 실패하면 방금 추가한 항목만 지웁니다.
+명령 문자열은 타이머 콜백이 끝나기 전에 사라집니다. [`std::map<uint32, std::string>`](../../../../appdemo2/src/view/wndmain.h)에 경로를 복사해 두므로 윈도우는 나중에 메시지를 받아도 올바른 파일을 선택합니다. 메시지 게시에 실패하면 방금 추가한 항목만 지웁니다.
 
 ## PNG와 실제 화면 구별하기
 
@@ -56,7 +60,7 @@ printf '%s\n' "$work"
 
 ## 마치며
 
-캡처는 남은 변경을 반영한 화면을 저장하므로 명령을 미리 보내 두어도 결과 화면을 신뢰할 수 있습니다. 기존 파일을 덮어쓰지 않으므로 저장 경로를 함께 확인하면 이전 결과와 새 결과를 확실히 구별할 수 있습니다.
+셸에서 미리 보낸 명령도 첫 배치가 끝난 뒤 처리됩니다. 캡처가 실패해도 앱은 다음 명령을 처리하므로 자동 검사에서는 요청한 파일마다 `capture: saved` 로그에 경로가 남았는지 확인하면 됩니다.
 
 다음 글에서는 포인터 입력과 버튼 반복을 살펴봅니다. 읽어 주셔서 감사합니다.
 

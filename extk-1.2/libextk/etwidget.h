@@ -442,6 +442,7 @@ protected:
     uint32 onInput(ExCbInfo* cbinfo) override;
     void choose(int32 index);
     uint32 onDestroyed(EtComboBox* w, ExCbInfo* cbinfo);
+    ExCallback destroyedListener{this, &EtComboBox::onDestroyed};
     std::string items;
     std::vector<std::string> list;
     std::string placeholder;
@@ -464,6 +465,7 @@ protected:
     uint32 onInput(ExCbInfo* cbinfo) override;
     uint32 onRelease(EtWidget* w, ExCbInfo* cbinfo);
     uint32 onDestroyed(EtComboPopup* w, ExCbInfo* cbinfo);
+    ExCallback destroyedListener{this, &EtComboPopup::onDestroyed};
     EtComboBox* owner;
     EtListBox* list;
 };

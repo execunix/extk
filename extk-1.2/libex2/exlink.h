@@ -108,11 +108,19 @@ private:
         Thunk* operator->() const noexcept { return thunk; }
     };
 
-    // A member-function callback or a function object, never both: the two
-    // share storage, so that a gate costs no more than its callback.
-    enum class Kind : unsigned char { Empty, Member, Object };
+    // Plain bindings can come from temporaries. Inline targets stay in their
+    // owner and keep a chain of borrowers without allocating a second node.
+    friend struct ExCallback;
+    using Method = ExCallback::Method;
+    struct Borrow {
+        const ExCallback* source;
+        ExGate* next;
+        ExTimer* timer;
+    };
+    enum class Kind : unsigned char { Empty, Member, Inline, Object };
     union Target {
-        ExCallback callback;
+        Method callback;
+        Borrow borrow;
         Ref function;
         Target() noexcept {}
         ~Target() {}
@@ -126,13 +134,17 @@ private:
     // Empty the target; the function object, if any, goes to the caller, so
     // that its destructor runs after the gate is consistent.
     Ref clear() noexcept;
+    void install(const ExCallback& next, ExTimer* timer) noexcept;
+    void releaseCapture() noexcept;
     static void drop(void* context, const ExLink::Node* node) noexcept;
 
     // For ExTimer, whose callbacks predate lifetimes and whose Ex_Remove
     // means "do not repeat" rather than "unlink".
     friend class ExTimer;
+    friend class ExIoHandle;
+    friend class ExStream;
     // Link without a lifetime: the caller keeps the receiver alive.
-    bool linkUnbound(const ExCallback& callback);
+    bool linkUnbound(const ExCallback& callback, ExTimer* timer);
     // Link like link(), but call remove(context, node) instead of unlinking
     // when the lifetime ends; the owner unlinks the gate itself.
     ExLink linkWithDrop(const ExWeakLife& life, const ExCallback& callback,

@@ -4,6 +4,7 @@
  */
 
 #include "../osal/osal.h"
+#include "../watch.h"
 #include "wgtsettings.h"
 #include <etlayout.h>
 #include "../message.h"
@@ -129,23 +130,26 @@ uint32 WgtSettings::onKeyDown(ExMsg& message, const bool shift)
  * 오버레이에 그리기와 배치 콜백, 제목 드래그를 등록하고 각 버튼을 설정 동작에 연결한다.
  * @param parent 팝업을 소유할 부모 위젯.
  */
-void WgtSettings::init(ExWidget* parent)
+bool WgtSettings::init(ExWidget* parent)
 {
     initDialog(parent, "WgtSettings");
     drawFunc = ExDrawFunc(this, &WgtSettings::onDraw);
-    addListener(this, &WgtSettings::onLayout, Ex_CbLayout);
-    drag.init(*this);
+    if (!tryAddListenerCopy(gWatchGui.cbpool,
+            ExCallback(this, &WgtSettings::onLayout), Ex_CbLayout)) return false;
+    if (!drag.init(*this)) return false;
 
     constexpr const char* names[] = { "settings_day", "settings_night", "settings_english",
                                      "settings_korean", "settings_save", "settings_cancel" };
+    const ExCallback activate(this, &WgtSettings::onActivate);
     for (int32 i = 0; i < Count; ++i) {
         (void)buttons[i].init(this, names[i], "", i);
-        buttons[i].link(this, &WgtSettings::onActivate, Ex_CbActivate);
+        if (!buttons[i].tryAddListenerCopy(gWatchGui.cbpool, activate, Ex_CbActivate)) return false;
     }
     themes.addButton(&buttons[Day], Day);
     themes.addButton(&buttons[Night], Night);
     languages.addButton(&buttons[English], English);
     languages.addButton(&buttons[Korean], Korean);
+    return true;
 }
 
 /**
@@ -172,7 +176,7 @@ bool WgtSettings::askModal(UiSettings& settings)
     languages.setCheckedId(settings.language == UiLanguage::English ? English : Korean);
 
     drag.reset();
-    const bool accepted = exec(&buttons[themes.checkedId()]);
+    const bool accepted = exec(gWatchGui, &buttons[themes.checkedId()]);
     if (accepted) {
         settings.theme = themes.checkedId() == Day ? UiTheme::Day : UiTheme::Night;
         settings.language = languages.checkedId() == English ? UiLanguage::English : UiLanguage::Korean;

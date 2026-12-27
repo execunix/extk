@@ -22,7 +22,7 @@ static ExSockAddr parse(const char* host, uint16 port);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -54,11 +54,11 @@ static ExSockAddr resolve(const char* host, uint16 port);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-숫자 형식은 바로 변환합니다. 그 밖의 이름은 `getaddrinfo()`로 조회해 첫 번째 IPv4 또는 IPv6 결과를 사용합니다. 조회에 몇 초가 걸릴 수 있으므로 GUI 워치처럼 응답을 유지해야 하는 워치에서는 호출하지 않습니다. 작업 스레드나 시작 단계에서 조회합니다.
+숫자 형식은 바로 변환합니다. 그 밖의 이름은 `getaddrinfo()`로 조회해 첫 번째 IPv4 또는 IPv6 결과를 사용합니다. 조회에 몇 초가 걸릴 수 있으므로 Main Watch처럼 응답을 유지해야 하는 워치에서는 호출하지 않습니다. 작업 스레드나 시작 단계에서 조회합니다.
 
 **Returns**
 
@@ -86,7 +86,7 @@ static ExSockAddr local(const char* path);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -118,7 +118,7 @@ static ExSockAddr loopback(uint16 port);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -150,7 +150,7 @@ static ExSockAddr anyIPv4(uint16 port);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -182,7 +182,7 @@ bool isValid() const noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -221,7 +221,7 @@ Family getFamily() const noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -253,7 +253,7 @@ uint16 getPort() const noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -285,7 +285,7 @@ std::string toString() const;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -322,7 +322,7 @@ void setSize(uint32 size) noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 

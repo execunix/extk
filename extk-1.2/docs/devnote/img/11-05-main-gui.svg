@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="490" viewBox="0 0 920 490" role="img" aria-labelledby="title desc" lang="ko">
+  <title id="title">MainThread와 GUI Thread의 처리 범위</title>
+  <desc id="desc">공통 입출력 루프와 GUI 루프는 각각 타이머와 수신 큐를 갖습니다. MainThread가 명령을 보내면 GUI Thread가 한 줄씩 처리한 뒤 완료를 알립니다. 종료 요청은 큐의 여유와 관계없이 워치를 깨웁니다.</desc>
+  <defs>
+    <style>
+      text {font-family:'Noto Sans CJK KR','Malgun Gothic',sans-serif;fill:#142F47;font-size:14.4px}
+      .title {font-size:21.6px;font-weight:700}
+      .name {font-size:17px;font-weight:700}
+      .left {fill:#1559A0}
+      .right {fill:#04685D}
+      .note {fill:#435E73}
+      .tag {font-weight:700;text-anchor:middle}
+    </style>
+    <marker id="send" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#1559A0"/></marker>
+    <marker id="reply" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#04685D"/></marker>
+  </defs>
+  <rect width="920" height="490" rx="14" fill="#F6F9FC"/>
+  <text x="28" y="39" class="title">공통 입출력과 GUI를 두 스레드에서 처리하는 방식</text>
+  <text x="28" y="67" class="note">ExApp::runGui() 실행 중의 역할과 appdemo2의 명령 전달 순서</text>
+  <rect x="28" y="91" width="335" height="292" rx="10" fill="white" stroke="#B9CEE6"/>
+  <rect x="557" y="91" width="335" height="292" rx="10" fill="white" stroke="#9DCFC2"/>
+  <path d="M48 164H343 M48 291H343" stroke="#D6E4F0"/>
+  <path d="M577 164H872 M577 291H872" stroke="#CCE8E1"/>
+  <g transform="translate(48 0)">
+    <text y="122" class="name left">MainThread · exWatchMain</text>
+    <text y="147" class="note">WatchApp · ExWatch::process()</text>
+    <text y="192">콘솔 · FIFO · 파이프 · 소켓</text>
+    <text y="217">명령을 조립하고 다음 읽기 보류</text>
+    <text y="242">완료 통지를 받으면 읽기 재개</text>
+    <text y="274" class="left">통신 타이머 · 64칸 수신 큐</text>
+    <text y="322">Windows　WaitForMultipleObjects</text>
+    <text y="351">Linux　　 epoll / ppoll</text>
+  </g>
+  <g transform="translate(577 0)">
+    <text y="122" class="name right">GUI Thread · exWatchDisp</text>
+    <text y="147" class="note">WatchGui · ExMainLoop() → runModal()</text>
+    <text y="192">Win32 · X11 · fb0 입력과 화면 출력</text>
+    <text y="217">한 주기에 한 줄씩 명령 실행</text>
+    <text y="242">위젯 · 모달 · 그리기 · 자원 회수</text>
+    <text y="274" class="right">GUI 타이머 · 64칸 수신 큐</text>
+    <text y="322">Windows　MsgWaitForMultipleObjectsEx</text>
+    <text y="351">Linux　　 epoll / ppoll</text>
+  </g>
+  <text x="460" y="177" class="tag left">명령 묶음</text>
+  <path d="M375 192H545" stroke="#1559A0" stroke-width="2.4" marker-end="url(#send)"/>
+  <text x="460" y="228" class="tag note">post() + evWake</text>
+  <text x="460" y="268" class="tag right">실행 완료</text>
+  <path d="M545 283H375" stroke="#04685D" stroke-width="2.4" marker-end="url(#reply)"/>
+  <rect x="28" y="402" width="864" height="67" rx="9" fill="#E7EFF7"/>
+  <text x="48" y="430">큐 포화　명령 또는 완료 통지만 재시도합니다. 이미 실행한 명령은 반복하지 않습니다.</text>
+  <text x="48" y="455">종료 요청　setHalt()가 대기를 깨웁니다. 메인 스레드는 잠금을 풀고 GUI 스레드의 종료를 기다립니다.</text>
+</svg>

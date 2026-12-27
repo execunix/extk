@@ -65,6 +65,7 @@ private:
 
 class ResizeTest final : public EtHost {
 public:
+    ResizeTest() = default;
     ResizeTest(int argc, char* argv[]) : EtHost(argc, argv) {}
 
     bool checkTitle(const std::string& expected) const {
@@ -127,7 +128,7 @@ public:
         });
         deadline = Clock::now() + stepTimeout;
         ExTimer timer;
-        timer.init(exWatchMain, this, &ResizeTest::poll);
+        timer.init(exWatchDisp, this, &ResizeTest::poll);
         timer.start(25U, 25U);
         const int rc = EtHost::mainLoop();
         timer.stop();
@@ -290,19 +291,7 @@ private:
     bool passed = false;
 };
 
-} // namespace
-
-int main(int argc, char* argv[]) {
-    const char* display = std::getenv("DISPLAY");
-    if (display == nullptr || *display == '\0') {
-        std::fprintf(stderr, "x11_resize: DISPLAY is required\n");
-        return EXIT_FAILURE;
-    }
-    std::signal(SIGALRM, hardTimeout);
-    alarm(25);
-
-    ResizeTest host(argc, argv);
-    const bool fixed = argc == 2 && std::strcmp(argv[1], "--fixed") == 0;
+int runWindow(ResizeTest& host, const char* display, bool fixed) {
     const std::string initial = "extkbldr X11 창 크기";
     const std::string changed = "extkbldr - 편집 — 새 문서 *";
     if (!host.open(initial, sizes[0].w, sizes[0].h, fixed ? 0U : EtHost::Resizable) ||
@@ -323,4 +312,26 @@ int main(int argc, char* argv[]) {
     if (passed) std::printf("x11_resize: %s event mask, sizes, pointer modifiers and WM_DELETE_WINDOW passed\n",
                             fixed ? "fixed" : "resizable");
     return host.finish(passed ? EXIT_SUCCESS : EXIT_FAILURE);
+}
+
+} // namespace
+
+int main(int argc, char* argv[]) {
+    const char* display = std::getenv("DISPLAY");
+    if (display == nullptr || *display == '\0') {
+        std::fprintf(stderr, "x11_resize: DISPLAY is required\n");
+        return EXIT_FAILURE;
+    }
+    std::signal(SIGALRM, hardTimeout);
+    alarm(25);
+
+    if (argc == 2 && std::strcmp(argv[1], "--fixed") == 0) {
+        ResizeTest host(argc, argv); // Exercise the original owning host as well.
+        return runWindow(host, display, true);
+    }
+    EtHost app(argc, argv);
+    return app.finish(EtHost::runGui([display] {
+        ResizeTest host;
+        return runWindow(host, display, false);
+    }));
 }

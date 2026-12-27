@@ -8,11 +8,15 @@
 
 #include "exevent.h"
 #include "exobject.h"
+#ifndef EX_CORE_ONLY
 #include "exmessage.h"
-#include <list>
+#endif
+#include <atomic>
+#include <cstring>
+#include <type_traits>
 
 typedef struct {
-    long tv_sec;
+    int64 tv_sec;
     long tv_usec;
 } ExTimeVal;
 
@@ -20,56 +24,70 @@ typedef struct {
 //
 class ExThread : public ExObject {
 public:
-#ifdef WIN32
-    static DWORD keyTlsSelf;
-#endif // WIN32
-#ifdef __linux__
-    static pthread_key_t keyTlsSelf;
-#endif // __linux__
-    static ExThread* getTlsSelf();
-    static void setTlsSelf(ExThread* self);
+    static ExThread* getTlsSelf() noexcept;
+    static void setTlsSelf(ExThread* self) noexcept;
 
-public:
-    class Mutex {
-    protected:
-#ifdef WIN32
-        mutable CRITICAL_SECTION cs;
-#endif // WIN32
-#ifdef __linux__
-        mutable pthread_mutex_t mtx;
-#endif // __linux__
-    public:
-        ~Mutex() noexcept;
-        Mutex() noexcept;
-    public:
-        bool lock() const noexcept;
-        bool unlock() const noexcept;
-        bool trylock() const noexcept;
-    };
+    using Mutex = ExMutex; // compatibility name
 #ifdef WIN32
     static DWORD WINAPI start(_In_ LPVOID arg);
 #endif // WIN32
 #ifdef __linux__
     static void* start(void* arg);
 #endif // __linux__
-    //typedef ExNotify Proc;
-    struct Proc : public ExPolyFunc<uint32, const void*> {
+    // Keep the original pointer representation, including any this adjustment.
+    class Proc {
+        friend class ExThread;
+        void* data = nullptr;
+        unsigned char target[3 * sizeof(void*)]{};
+        uint32 (*invoke)(const Proc&, ExThread*) = nullptr;
+        const ExThread* required = nullptr;
+
+        template <typename F>
+        F load() const noexcept {
+            F f;
+            std::memcpy(&f, target, sizeof(f));
+            return f;
+        }
+        template <typename B, typename A, typename F>
+        bool bind(A* d, F f) noexcept {
+            using T = std::remove_cv_t<B>;
+            static_assert(std::is_base_of_v<ExThread, T>);
+            static_assert(sizeof(f) <= sizeof(target));
+            if (!f) return false;
+            if constexpr (!std::is_same_v<T, ExThread>) {
+                // Without RTTI a derived argument must be the receiver itself.
+                static_assert(std::is_convertible_v<A*, T*>);
+                if (!d) return false;
+                required = static_cast<T*>(d);
+            }
+            data = d;
+            std::memcpy(target, &f, sizeof(f));
+            return true;
+        }
+    public:
+        Proc() noexcept = default;
         template <typename A, typename B>
-        Proc(A* d, uint32 (A::*f)(B*)) noexcept : ExPolyFunc(d) {
-            static_assert(std::is_base_of<ExThread, B>::value, "B must be derived from ExThread");
-            func = reinterpret_cast<ThisFunc>(f);
+        Proc(A* d, uint32 (A::*f)(B*)) noexcept {
+            if (d && bind<B>(d, f)) {
+                invoke = [](const Proc& p, ExThread* t) {
+                    return (static_cast<A*>(p.data)->*p.load<decltype(f)>())(static_cast<B*>(t));
+                };
+            }
         }
         template <typename A, typename B>
-        Proc(uint32 (*f)(A*, B*), A* d) noexcept : ExPolyFunc(d) {
-            static_assert(std::is_base_of<ExThread, B>::value, "B must be derived from ExThread");
-            vfunc = reinterpret_cast<FuncPtr>(f);
-            #if EX2CONF_DISABLE_STDCALL
-            invoker = &funcptr;
-            #endif
+        Proc(uint32 (*f)(A*, B*), A* d) noexcept {
+            if (bind<B>(d, f)) {
+                invoke = [](const Proc& p, ExThread* t) {
+                    return p.load<decltype(f)>()(static_cast<A*>(p.data), static_cast<B*>(t));
+                };
+            }
         }
-        Proc(const Proc& cb) noexcept : ExPolyFunc(cb) {}
-        Proc() noexcept : ExPolyFunc() {}
+        explicit operator bool() const noexcept { return invoke != nullptr; }
+        uint32 operator()(ExThread* thread) const {
+            return invoke && thread && (!required || required == thread) ? invoke(*this, thread) : 0U;
+        }
     };
+    enum class State : uint8 { Idle, Borrowed, Joinable, Detached };
     enum Attr {
         Detached = 0,
         Joinable = 1,
@@ -91,41 +109,39 @@ public:
     };
 #endif // __linux__
 public:
-    const char* name; // for debug
-protected:
+    const char* name; // borrowed
+private:
 #ifdef WIN32
-    DWORD       idThread;
-    HANDLE      hThread;
-#endif // WIN32
-#ifdef __linux__
-    pthread_t   tid;
-#endif // __linux__
-    bool        joinable;
-    int32       priority;
-    Proc        userproc;
-    void*       userdata;
+    DWORD idThread = 0;
+    HANDLE hThread = nullptr;
+#else
+    pthread_t tid{};
+#endif
+    std::atomic<State> state{State::Idle};
+    ExMutex startup; // used only to publish creation results
+    Proc userproc;
+    static void finish(ExThread* thread) noexcept;
+    static uint32 runProc(ExThread* thread);
 public:
+    explicit ExThread(const char* name) noexcept : name(name) {}
+    ExThread(const ExThread&) = delete;
+    ExThread& operator=(const ExThread&) = delete;
+    ExThread(ExThread&&) = delete;
+    ExThread& operator=(ExThread&&) = delete;
+    State getState() const noexcept { return state.load(std::memory_order_acquire); }
 #ifdef WIN32
-    explicit ExThread(const char* name) noexcept : ExObject()
-        , name(name), idThread(0U), hThread(nullptr)
-        , joinable(false), priority(PrioNormal), userproc(), userdata(nullptr) {}
-    DWORD id() const noexcept { return idThread; }
-#endif // WIN32
-#ifdef __linux__
-    explicit ExThread(const char* name) noexcept : ExObject()
-        , name(name), tid(0U)
-        , joinable(false), priority(PrioNormal), userproc(), userdata(nullptr) {}
-    pthread_t id() const noexcept { return tid; }
-#endif // __linux__
-public:
-    bool join(uint wait = 4000U/*INFINITE*/);
+    DWORD id() const noexcept { return getState() == State::Idle ? 0U : idThread; }
+#else
+    pthread_t id() const noexcept { return getState() == State::Idle ? pthread_t{} : tid; }
+#endif
+    bool join(uint wait = 4000U);
     bool create(const Proc& proc, size_t stacksize = 1048576UL, bool joinable = true);
 #ifdef WIN32
 #ifdef _WIN32_WCE
-    int32 getPriority() { return (hThread) ? CeGetThreadPriority(hThread) : -1; }
+    int32 getPriority() const noexcept { return (hThread) ? CeGetThreadPriority(hThread) : -1; }
     int32 setPriority(int32 priority) { return (hThread && CeSetThreadPriority(hThread, priority)) ? 0 : -1; }
 #else // _WIN32_WCE
-    int32 getPriority() { return (hThread) ? GetThreadPriority(hThread) : -1; }
+    int32 getPriority() const noexcept { return (hThread) ? GetThreadPriority(hThread) : -1; }
     int32 setPriority(int32 priority) { return (hThread && SetThreadPriority(hThread, priority)) ? 0 : -1; }
 #endif // _WIN32_WCE
 #endif // WIN32
@@ -136,18 +152,17 @@ public:
 #ifdef __linux__
     static void exit(void* retval);
 #endif // __linux__
-    static ExThread* self() { return getTlsSelf(); }
+    static ExThread* self() noexcept { return getTlsSelf(); }
 public:
-    friend void ExInitProcess(ExWatch* self, const char* pathname);
-    friend class ExMutex;
-    friend class ExWatch;
+    friend void ExFiniProcess();
+    friend bool ExInitProcess(ExWatch* self, const char* pathname);
 public:
     Ex_DECLARE_TYPEINFO(ExThread, ExObject);
 };
 
 // module exports
 //
-typedef ExThread::Mutex ExThreadMutex;
+using ExThreadMutex = ExMutex;
 
 #define ExThreadExit ExThread::exit
 #define ExThreadSelf ExThread::self
@@ -159,10 +174,9 @@ extern const char* exModuleName;
 
 // functions for the exlib
 //
-bool ExIsValidAddress(const void* addr, int32 bytes, bool readwrite = true);
-void ExGetCurrentTime(ExTimeVal* result);
-uint64 ExThreadGetTime();
+void ExGetCurrentTime(ExTimeVal* result) noexcept;
+uint64 ExThreadGetTime() noexcept;
 void ExFiniProcess();
-void ExInitProcess(ExWatch* self, const char* pathname = nullptr);
+bool ExInitProcess(ExWatch* self, const char* pathname = nullptr);
 
 #endif//__exthread_h__

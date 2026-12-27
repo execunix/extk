@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/EtListModel.md)
 
-An interface that supplies row counts and text to a view on demand.
+Supply the row count and text for each row when the list view requests them.
 
 [libextk/etlistview.h](../../../../libextk/etlistview.h) · [libextk/etlistview.cpp](../../../../libextk/etlistview.cpp)
 
@@ -10,7 +10,7 @@ An interface that supplies row counts and text to a view on demand.
 
 ## ~EtListModel
 
-Allow destruction of a derived model through a base class pointer.
+Deleting a model using a base class pointer also calls the derived class destructor.
 
 **Synopsis**
 
@@ -26,7 +26,7 @@ virtual ~EtListModel() = default;
 
 **Description**
 
-The default implementation does not locate and detach views that use the model. Before destroying the model, call `setModel(nullptr)` on each view that uses it or replace its data source.
+The default destructor leaves list views attached. Before destroying the model, call `setModel(nullptr)` on each attached list view or assign a different data source.
 
 **Returns**
 
@@ -58,11 +58,11 @@ virtual int32 rowCount() const = 0;
 
 **Description**
 
-Implement this function in the derived model. The view reads and caches the row count when it attaches the model or calls `refresh()`. If the row count changes, refresh attached views before the next query or redraw.
+Implement this function in the derived model. The list view caches the row count when it attaches the model or calls `refresh()`. If the row count changes, refresh each attached list view before the next query or redraw.
 
 **Returns**
 
-The total row count as an integer greater than or equal to `0`. The view treats a negative result as `0`.
+The total row count as a nonnegative integer. The list view treats a negative result as `0`.
 
 **Classification**
 
@@ -94,7 +94,7 @@ virtual const char* text(int32 row) const = 0;
 
 **Description**
 
-Implement this function in the derived model. The view uses the result without copying it when drawing or handling `getItemText()`. Provide a buffer that remains readable after the call returns. Never return a pointer into a temporary string.
+Implement this function in the derived model. The list view uses the returned string without copying it when drawing a row or handling `getItemText()`. Provide a buffer that remains readable after the call returns. Never return a pointer into a temporary string.
 
 **Returns**
 
@@ -110,7 +110,7 @@ Widgets and display. Call from the GUI thread.
 
 ## Examples
 
-![Hiding the pressure row and refreshing moves the selection from 1 to the remaining row at 0.](img/EtListModel.svg)
+![After the pressure row is hidden, refreshing the list view moves the selection from index 1 to the remaining row at index 0.](img/EtListModel.svg)
 
 Always show temperature and add air pressure as a second row only when enabled. Call `setup()` once and refresh the same model when the data changes.
 

@@ -229,11 +229,10 @@ static bool parse_user_number(const std::string_view text, size_t& number) noexc
  */
 bool initEnv()
 {
-#ifdef WIN32
-    if (_getcwd(env.cwd, sizeof(env.cwd)) == nullptr) {
-#else
-    if (getcwd(env.cwd, sizeof(env.cwd)) == nullptr) {
-#endif
+    std::string cwd;
+    if (ExPath::currentDirectory(cwd) && cwd.size() < sizeof(env.cwd)) {
+        std::memcpy(env.cwd, cwd.c_str(), cwd.size() + 1);
+    } else {
         env.cwd[0] = '.';
         env.cwd[1] = '\0';
     }

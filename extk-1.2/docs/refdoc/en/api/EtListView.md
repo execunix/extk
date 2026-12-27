@@ -8,11 +8,13 @@ Reuse visible row widgets to handle selection and scrolling.
 
 Inherits from [ExWidget](ExWidget.md).
 
+The default Cairo skin keeps one glyph layout per visible row. Scrolling by one row replaces the slot for the incoming item. Changes to the UTF-8 text or scaled font trigger a new layout. Layouts for strings longer than 256 bytes are temporary. In the EXGL build, load the bitmap pack for fixed labels with `exglLoadFonts()` before entering the event loop.
+
 [`CbSelect`](#cbselect) · [`init`](#init) · [`setModel`](#setmodel) · [`setItems`](#setitems) · [`refresh`](#refresh) · [`getCount`](#getcount) · [`getItemText`](#getitemtext) · [`maxOffset`](#maxoffset) · [`getOffset`](#getoffset) · [`setOffset`](#setoffset) · [`scrollBy`](#scrollby) · [`getSelect`](#getselect) · [`setSelect`](#setselect) · [`moveSelect`](#moveselect) · [`onKeyDown`](#onkeydown)
 
 ## CbSelect
 
-Define the callback type for list selection changes.
+Define the callback type for selection changes in the list view.
 
 **Synopsis**
 
@@ -28,7 +30,7 @@ static constexpr uint32 CbSelect = Ex_CbUser + 0x21U;
 
 **Description**
 
-Register a `CbSelect` listener on the list widget. When `setSelect()` or `refresh()` changes the selection, the list adjusts the offset and then calls the listener synchronously. `ExCbInfo::subtype` holds the selection index converted to `uint32`. Check `getSelect() == -1` to detect a cleared selection. Resetting the selection with `setItems()` or `setModel()` sends no notification.
+Register a `CbSelect` listener on the list view. When `setSelect()` or `refresh()` changes the selection, the list adjusts the offset and then calls the listener synchronously. `ExCbInfo::subtype` holds the selection index converted to `uint32`. Check `getSelect() == -1` to detect a cleared selection. Resetting the selection with `setItems()` or `setModel()` sends no notification.
 
 **Value**
 
@@ -44,7 +46,7 @@ Event constant.
 
 ## init
 
-Initialize the list widget, reusable rows, and scrollbar.
+Initialize the list view, reusable rows, and scrollbar.
 
 **Synopsis**
 
@@ -56,8 +58,8 @@ void init(ExWidget* parent, const char* name = "EtListView", int32 visibleRows =
 
 **Arguments**
 
-- `parent` — The parent widget. Pass `nullptr` to initialize the list without a parent.
-- `name` — The name to copy into the list widget. The default is `"EtListView"`. Passing `nullptr` uses the object's address.
+- `parent` — The parent widget. Pass `nullptr` to initialize the list view without a parent.
+- `name` — The name to copy into the list view. The default is `"EtListView"`. Passing `nullptr` uses the object's address.
 - `visibleRows` — The number of row widgets to reuse in the visible area. The default is `7`. Values below `1` are clamped to `1`.
 
 **Library**
@@ -66,9 +68,9 @@ void init(ExWidget* parent, const char* name = "EtListView", int32 visibleRows =
 
 **Description**
 
-Creates the requested number of row widgets, a track, and up and down buttons, then registers input and layout listeners. Set the list size with `layout()` during the parent's layout pass. Reinitializing the same object after `destroy()` retains its model or array, selection, and offset. Detach the data with `setModel(nullptr)` before it expires and assign the data again after reinitializing the list.
+Creates the requested number of row widgets, a track, and up and down buttons, then registers input and layout listeners. Set the list view size with `layout()` during the parent's layout pass. Reinitializing the same object after `destroy()` retains its model or array, selection, and offset. Detach the data with `setModel(nullptr)` before it expires and assign the data again after reinitializing the list.
 
-The XML tag `<ListView>` creates an `EtXmlListView`. It owns the items and provides access to the internal `EtListView` through `view()`.
+The XML tag `<ListView>` creates an `EtXmlListView`. It owns the items and provides access to the internal `EtListView` with `view()`.
 
 **Returns**
 
@@ -84,7 +86,7 @@ Widgets and display. Call from the GUI thread.
 
 ## setModel
 
-Attach a model that supplies the row count and text to the list.
+Attach a model that supplies the row count and text to the list view.
 
 **Synopsis**
 
@@ -96,7 +98,7 @@ void setModel(const EtListModel* model);
 
 **Arguments**
 
-- `model` — The caller-owned model. Keep it alive while attached. Passing `nullptr` clears the list.
+- `model` — The caller-owned model. Keep it alive while attached. Passing `nullptr` clears the list view.
 
 **Library**
 
@@ -120,7 +122,7 @@ Widgets and display. Call from the GUI thread.
 
 ## setItems
 
-Use an array of string pointers as the list's data source.
+Use an array of string pointers as the data source for the list view.
 
 **Synopsis**
 
@@ -132,7 +134,7 @@ void setItems(const char* const* items, int32 count);
 
 **Arguments**
 
-- `items` — An array of string pointers owned by the caller. Keep both the array and its strings valid while attached. Passing `nullptr` clears the list.
+- `items` — An array of string pointers owned by the caller. Keep both the array and its strings valid while attached. Passing `nullptr` clears the list view.
 - `count` — The number of readable entries in the array. The view treats negative counts as `0`.
 
 **Library**
@@ -157,7 +159,7 @@ Widgets and display. Call from the GUI thread.
 
 ## refresh
 
-Apply data changes to the rows and scrollbar.
+Update the rows and scrollbar of the list view when the data changes.
 
 **Synopsis**
 
@@ -189,7 +191,7 @@ Widgets and display. Call from the GUI thread.
 
 ## getCount
 
-Get the total item count cached by the list.
+Get the total item count cached by the list view.
 
 **Synopsis**
 
@@ -321,7 +323,7 @@ Widgets and display. Call from the GUI thread.
 
 ## setOffset
 
-Specify the item to display at the top of the list.
+Specify the item to display at the top of the list view.
 
 **Synopsis**
 
@@ -497,7 +499,7 @@ Widgets and display. Call from the GUI thread.
 
 ## onKeyDown
 
-Move the selection in response to a list navigation key.
+Move the selection in the list view with a navigation key.
 
 **Synopsis**
 
@@ -535,7 +537,7 @@ Widgets and display. Call from the GUI thread.
 
 ![End selects Jeju at offset 2. Scrolling back up preserves selection 4 outside the visible rows.](img/EtListView.svg)
 
-Display five cities with three reusable row widgets. `setup()` prints the initial selection. While the list is active, forward navigation keys from the window handler to `onKeyDown()`.
+Display five cities with three reusable row widgets. `setup()` prints the initial selection. While the list view is active, forward navigation keys from the `ExWindow` key handler to `onKeyDown()`.
 
 ```cpp
 #include <et.h>

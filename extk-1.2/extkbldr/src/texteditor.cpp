@@ -68,29 +68,25 @@ Thumb scrollbar(int32 height, int32 rows, int32 visible, int32 top) noexcept {
 
 } // namespace
 
+uint32 TextEditor::onFocus(ExWidget*, ExCbInfo* info) {
+    if (info->type == Ex_CbLostFocus && !preedit.empty()) {
+        preedit.clear();
+        reveal();
+    }
+    changed();
+    return Ex_Continue;
+}
+
 TextEditor* TextEditor::create(ExWidget* parent) {
-    // MSVC uses a wider member pointer for TextEditor with its two bases.
-    // The sender owns the link and supplies the editor on each call.
-    struct FocusHandler {
-        uint32 onFocus(TextEditor* editor, ExCbInfo* info) {
-            if (info->type == Ex_CbLostFocus && !editor->preedit.empty()) {
-                editor->preedit.clear();
-                editor->reveal();
-            }
-            editor->changed();
-            return Ex_Continue;
-        }
-    };
-    static FocusHandler handler;
     auto* editor = new TextEditor();
     editor->setFlags(Ex_FreeMemory | Ex_Selectable);
     editor->uiInit(parent);
     editor->setBg(EditorStyle::cDesign);
     editor->setEditorFontSize(defaultFontSize);
     editor->setFlags(Ex_FocusRender, Ex_BitFalse); // caret instead of the button focus ring
-    const auto life = editor->lifetime();
-    editor->link(life, &handler, &FocusHandler::onFocus, Ex_CbGotFocus);
-    editor->link(life, &handler, &FocusHandler::onFocus, Ex_CbLostFocus);
+    const bool attached = editor->addListener(editor->focusIn, Ex_CbGotFocus) &&
+                          editor->addListener(editor->focusOut, Ex_CbLostFocus);
+    exassert(attached);
     return editor;
 }
 

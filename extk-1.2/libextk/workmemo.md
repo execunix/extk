@@ -3,7 +3,7 @@
 [변경 이력](../docs/refdoc/libextk.md) · [API 색인](../docs/refdoc/ko/api/README.md) ·
 [App 색인](../docs/refdoc/ko/app/README.md) · [빌드와 검증](README.md#빌드와-검증)
 
-**개발 시작일** 2026-12-19 · **경로** `extk-1.2`
+**개발 시작일** 2026-12-19 · **경로** `extk-1.2/`
 
 ## 소스 구성
 
@@ -14,7 +14,9 @@
   있어야 합니다.
   [EtButton](etbutton.h)과 [EtButtonGroup](etbuttongroup.h)처럼 기본 위젯을 확장하는 기능은
   `libextk/`에 둡니다.
-- 공용 위젯은 [et.h](et.h), XML 화면과 프로젝트는 [etbuilder.h](etbuilder.h)를 포함합니다.
+- 기본 Cairo 구성에서 공용 위젯은 [et.h](et.h),
+  XML 화면과 프로젝트는 [etbuilder.h](etbuilder.h)를 포함합니다.
+  [EXGL 구성](README.md#버튼과-리스트뷰의-렌더러-선택)은 XML 런타임을 포함하지 않습니다.
   정적 링크 순서는 `libextk`, `libex2`, 시스템 라이브러리 순입니다.
 - 빌더 런타임은 [libextk](./)에, 편집기와 예제는 [extkbldr](../extkbldr/)에 둡니다.
   [상위 Makefile](../Makefile)에서 `make extkbldr`로 편집기를 빌드합니다.
@@ -22,14 +24,14 @@
 ## 화면과 프로젝트
 
 - [위젯 갤러리](../extkbldr/ui/widgets.xml)에서 [표준 위젯 20종](../extkbldr/WIDGETS.md)의 속성과
-  이벤트를 확인하세요.
+  이벤트를 확인해주세요.
   XML의 `<Button>`은 `EtXmlButton`에 대응합니다.
   [EtTextField](ettextfield.h)는 한 줄 UTF-8 입력을 처리합니다.
 - [etRegisterBuiltins()](etwidget.cpp)에 위젯을 등록하면 편집기가
   [UiEditor::canPlace()](../extkbldr/src/editor.cpp)로 배치 대상을 고릅니다.
   `Screen`은 새 문서에만 씁니다.
-  초기 크기와 속성은 같은 파일의 `kDefaults`에 지정하고, x86-64 호스트의 `extk-1.2`에서
-  `out/dbg/extkbldr_x11_x64_a.bin classes --md > extkbldr/WIDGETS.md`로 목록을 갱신하세요.
+  초기 크기와 속성은 같은 파일의 `kDefaults`에 지정하고, x86-64 호스트의 `extk-1.2/`에서
+  `out/dbg/extkbldr_x11_x64_a.bin classes --md > extkbldr/WIDGETS.md`로 목록을 갱신해주세요.
 - [EtXmlListView](etxmllistview.cpp)는 내부 모델이 행 문자열을 보관합니다.
   [EtXmlSurface](etxmlsurface.cpp)는 첫 프레임을 표시할 때 안내 문구를 지웁니다.
   [EtXmlDialog](etxmldialog.cpp)는 `open()` 중에만 자식들과 함께 `EtDialog` 배경 아래로 이동합니다.
@@ -69,14 +71,14 @@
   [텍스트 편집기](../extkbldr/src/texteditor.cpp)는 같은 파일에 저장하기 전에 읽어 둔 내용과 디스크
   파일을 비교합니다.
   설계 탭의 XML을 소스로 편집할 때는 저장하기 전에 문서와 프로젝트 연결을 검사합니다.
-- x86-64 호스트의 `extk-1.2`에서 `make -C extkbldr CONF_X11=y test`를 실행하세요.
+- x86-64 호스트의 `extk-1.2/`에서 `make -C extkbldr CONF_X11=y test`를 실행해주세요.
   [통합 시험](../extkbldr/test/editor_main.cpp)에서 검색 결과의 한글 열 위치, 파일 대화상자 취소,
   미저장 내용 보호와 저장 후 설계 화면 갱신을 확인합니다.
 
 ## 한글 입력과 표시
 
 - [EtInputMethod](ettextinput.cpp)는 윈도우마다 한 개씩 엽니다.
-  X11에서는 이벤트 마스크를 설정한 뒤 열고 디스플레이를 닫기 전에 해제하세요.
+  X11에서는 이벤트 마스크를 설정한 뒤 열고 디스플레이를 닫기 전에 해제해주세요.
   XIM 콜백 방식에서 글자를 조합하는 동안 `XNSpotLocation`을 설정하면 IBus의 공백이 직전 음절보다
   먼저 도착할 수 있어 위치 방식에서만 설정합니다.
 - Windows에서는 `GCS_RESULTSTR`을 처리한 메시지를 소비합니다.
@@ -84,7 +86,7 @@
   UTF-16 위치는 조합 문자열 안의 UTF-8 바이트 위치로 바꿉니다.
 - [편집기](../extkbldr/src/texteditor.cpp)는 조합을 별도로 표시합니다.
   [검색](../extkbldr/src/workfiles.cpp)은 NFC로 비교한 뒤 원문의 같은 줄과 글자 순서로 돌아갑니다.
-  NFC로 변환한 문자열의 바이트 위치를 원문에 그대로 적용하지 마세요.
+  NFC로 변환한 문자열의 바이트 위치를 원문에 그대로 적용하지 말아주세요.
 - [EtTextLayout](ettextlayout.cpp)은 ICU로 확장 자소 군집의 경계를 구하고 왼쪽에서 오른쪽으로 쓰는
   한 줄을 배치합니다.
   양방향 문단 조판과 글리프별 자동 글꼴 대체는 지원 범위에 포함되지 않습니다.
@@ -93,13 +95,13 @@
   Windows 내장 ICU의 C API로 NFC 정규화를 처리하고 FreeType 글꼴에도 `shapeNative()`를 사용합니다.
   `/p:ExtkUseHarfBuzz=true`를 지정하면 `EXTK_USE_HARFBUZZ=1`로 전환해 FreeType 글꼴에 HarfBuzz를
   사용합니다.
-- Visual Studio 2022와 2026의 x64 Debug·Release에서 두 설정을 각각 빌드해 보세요.
+- Visual Studio 2022와 2026의 x64 Debug·Release에서 두 설정을 각각 빌드해보면 됩니다.
   HarfBuzz를 켜면 `EXTK_TEXT_ROOT` 또는 솔루션의 `extk` 디렉터리에서 x64 라이브러리를 찾는지
-  확인하세요.
+  확인해주세요.
   기본 구성에서는 개발자 명령 프롬프트에서 `dumpbin /dependents`로 `appdemo2.exe`와 `extkbldr.exe`를
-  검사해 `icu.dll`이 있고 HarfBuzz DLL은 없는지 확인하세요.
+  검사해 `icu.dll`이 있고 HarfBuzz DLL은 없는지 확인해주세요.
 - Linux에서 IBus 한글 엔진, Xvfb, X 인증·정보 도구, D-Bus, xdotool이 있으면 아래 선택 시험을
-  실행하세요.
+  실행해주세요.
   임시 홈과 별도 세션에서 한영 전환, 연속 한글, Backspace와 포커스 해제를 확인합니다.
 
 ```sh
@@ -108,13 +110,16 @@ extkbldr/test/x11_ibus.sh out/dbg/extkbldr_x11_x64_a.bin
 ```
 
 - Windows의 MSYS2 MINGW64 셸에서는 `make -C appdemo2 -f win32.mk test`와
-  `make -C extkbldr -f win32.mk test`를 실행하세요.
-  실제 한국어 IME에서 한영 전환, 한자 후보창 위치, 조합 중 탭 전환, 글자 크기 변경도 확인하세요.
+  `make -C extkbldr -f win32.mk test`를 실행해주세요.
+  appdemo2 시험은 [메시지 조회 중의 재진입](tests/win32/message.cpp)과 대화상자 수명을 검사합니다.
+  이동과 크기 조절 중의 화면 갱신은 다른 appdemo2를 종료하고
+  `make -C appdemo2 -f win32.mk test WIN32_TEST_ARGS=--move-size`로 확인하면 됩니다.
+  실제 한국어 IME에서 한영 전환, 한자 후보창 위치, 조합 중 탭 전환, 글자 크기 변경도 확인해주세요.
   Wine에서는 메시지와 후보 영역 값까지 모의 검증합니다.
 - i.MX8 SDK 3.3에서 정적·공유 링크를 확인했습니다.
   정적으로 링크한 앱도 HarfBuzz와 ICU 공유 라이브러리를 사용합니다.
   배포 전에 `readelf -d out/dbg/appdemo2_fb0_a64_a.bin`의 `NEEDED` 항목과 대상 이미지의 라이브러리를
-  대조하세요.
+  대조해주세요.
   실제 보드의 입력 지연과 메모리 사용량은 따로 측정해야 합니다.
 - SDK의 AArch64 QEMU에서 시스템 고정폭 글꼴이 없을 때 소스 화면을 저장하지 못한 문제를 확인했습니다.
   [빌더](../extkbldr/src/editwin.cpp)는 `appdemo/res/font/NanumGothicCoding.ttf`를 먼저 등록합니다.
@@ -140,6 +145,22 @@ extkbldr/test/x11_ibus.sh out/dbg/extkbldr_x11_x64_a.bin
   알파와 부분 업로드를 검사합니다.
   실제 EGL 윈도우, 버퍼 재사용 이력, 표시 지연과 보드별 하드웨어 레이어는 별도 검증 대상입니다.
 
+## 타이머 예약과 검증
+
+- [ExWatch::TimerSet](../libex2/exwatch.h)은 레드블랙 트리의 루트와 양 끝 노드를 보관합니다.
+  양 끝 노드는 만료 시각이 가장 이른 타이머와 가장 늦은 타이머입니다.
+  [ExTimer](../libex2/extimer.h)는 부모와 두 자식의 포인터, 미등록·적색·흑색 상태를 보관합니다.
+  타이머를 삽입하거나 삭제할 때 트리 노드를 따로 할당하지 않습니다.
+- [예약 처리](../libex2/extimer.cpp)는 두 만료 시각을 직접 비교합니다.
+  만료 시각이 같으면 기존 예약 뒤에 삽입합니다.
+  대기 시간은 현재 시각을 기준으로 계산하고 만료 여부는 타이머 처리를 시작한 시각으로 판단합니다.
+  `ExTimer`와 `ExWatch`의 메모리 배치가 바뀌었으므로 라이브러리와 앱을 함께 다시 빌드해주세요.
+- Linux x86-64 호스트의 `extk-1.2/`에서 `bash appdemo/tests/watch_test.sh`를 실행합니다.
+  [타이머 시험](../appdemo/tests/watch_timer.cpp)은 만료 시각을 직접 지정해 실행 순서와
+  재예약을 검사합니다.
+  성능 비교 조건과 결과는
+  [개발 노트 18편](../docs/devnote/18_ExTimer_Intrusive_Red_Black_Tree.md)에서 확인하면 됩니다.
+
 ## 빌드 경로
 
 [공통 설정](../mkcore/config.mk)은 디버그 산출물을 `out/dbg/`, 릴리스 산출물을 `out/rel/`에 둡니다.
@@ -158,12 +179,13 @@ extkbldr/test/x11_ibus.sh out/dbg/extkbldr_x11_x64_a.bin
 `NEEDED`에 있는지 확인합니다.
 
 빌더는 사용자가 편집할 수 있는 기존 앱의 `.mk` 파일을 덮어쓰지 않습니다.
-기존 파일이 `$(EXTK)/out`을 직접 참조한다면 `OUTDIR`에 해당 구성의 라이브러리 디렉터리를 지정합니다.
+기존 파일에서 `$(EXTK)/out`을 직접 참조한다면 빌드 구성에 맞춰 `OUTDIR`에 라이브러리 경로를
+지정합니다.
 릴리스 전용 접미사를 붙이는 파일은 `SUFFIX = $(CONF)$(MACH)`로 수정합니다.
 
 ## 검증 방법
 
-`extk-1.2`에서 다음 명령으로 fb0와 X11 구성을 확인합니다.
+`extk-1.2/`에서 다음 명령으로 fb0와 X11 구성을 확인합니다.
 
 ```sh
 for mode in n y; do

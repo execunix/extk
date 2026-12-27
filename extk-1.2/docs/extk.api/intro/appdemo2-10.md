@@ -1,6 +1,6 @@
 # [appdemo2-10] 특수 이벤트 처리기
 
-[전체 목록](README.md) · [게시글 17](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=17)
+[전체 목록](README.md) · 게시글 27 · [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=17)
 
 ## 개요
 
@@ -10,7 +10,7 @@ X11은 버튼 번호, Windows는 휠 이동량, 입력 재생 파일은 이동�
 
 **핵심 요약**
 
-- X11의 버튼 번호, Windows의 휠 이동량, 재생 파일의 행 수는 모두 행 수를 담은 `WM_APP_LIST_WHEEL` 메시지로 바뀝니다.
+- X11과 Windows의 휠 입력, 재생 파일의 스크롤 명령은 모두 `WM_APP_LIST_WHEEL` 메시지에 이동할 행 수를 담아 전달합니다.
 - 휠 메시지는 윈도우 필터에서 현재 모달의 `onWheel()`로만 전달되므로 모달 뒤의 위젯은 스크롤되지 않습니다.
 - 휠은 첫 행(`offset`)만 바꾸고 선택(`select`)은 그대로 두므로, 스크롤해도 선택한 항목이 유지됩니다.
 
@@ -20,13 +20,13 @@ X11은 버튼 번호, Windows는 휠 이동량, 입력 재생 파일은 이동�
 
 | 비교 항목 | X11 | 녹화한 입력 재생 |
 | --- | --- | --- |
-| 처리기 | [WatchApp::on_x11()](../../../appdemo2/src/watch.cpp) | [InputRecording::onReplay()](../../../appdemo2/src/inputrecording.cpp) |
+| 처리기 | [WatchGui::on_x11()](../../../appdemo2/src/watch.cpp) | [InputRecording::onReplay()](../../../appdemo2/src/inputrecording.cpp) |
 | 위로 한 눈금 | `Button4` 누름 → −3행 | `wheel`의 `lParam`이 −3 |
 | 아래로 한 눈금 | `Button5` 누름 → +3행 | `wheel`의 `lParam`이 +3 |
 | 좌표 | `XButtonEvent::x`와 `y` | 녹화한 윈도우 좌표 |
 
 Windows에서는 [WndMain::normalizeInput()](../../../appdemo2/src/view/wndmain.cpp)이 `WM_MOUSEWHEEL`의 화면 좌표를
-`ScreenToClient()`로 윈도우 좌표로 바꿉니다. 현재 모달이 리스트뷰 데모 또는 사용자 리스트뷰이고 포인터가 그 리스트뷰 안에 있을 때만 휠 이동량을 누적합니다.
+`ScreenToClient()`로 윈도우 좌표로 바꿉니다. 리스트뷰 데모나 사용자 리스트뷰가 모달로 열려 있고 포인터가 그 안에 있을 때만 휠 이동량을 누적합니다.
 한 눈금(`WHEEL_DELTA`)에 이르지 않은 입력은 `Ex_Break`로 처리하므로 녹화 필터에 도달하지 않습니다.
 한 눈금마다 아래로 +3행, 위로 −3행으로 바꿔 녹화 필터에 전달하고 나머지는 같은 리스트뷰의 다음 입력에 더합니다. 포인터가 리스트뷰 밖에 있는 상태에서 휠을 굴리거나 모달이 바뀌면 이전 누적값을 사용하지 않습니다.
 
@@ -43,17 +43,17 @@ Windows에서는 [WndMain::normalizeInput()](../../../appdemo2/src/view/wndmain.
 [ExApp::initX11()](../../../libex2/exapp.cpp)이 X 서버 연결을 준비하면 앱이 한 곳에서 이벤트 리더를 등록합니다.
 [appdemo](../../../appdemo/src/watch.cpp)는 코어의 [onXeventSample()](../../refdoc/ko/api/Global.md#onxeventsample)을 사용합니다.
 appdemo2는 [메인 윈도우를 등록](../../../appdemo2/src/appdemo2.cpp)한 뒤
-[WatchApp::startX11Events()](../../../appdemo2/src/watch.cpp)에서 직접 콜백을 연결합니다.
+[WatchGui::startX11Events()](../../../appdemo2/src/watch.cpp)에서 직접 콜백을 연결합니다.
 
 ```cpp
 const int32 fd = ConnectionNumber(ExApp::x11.display);
-if (!ioAdd(this, &WatchApp::on_x11, fd)) {
+if (!ioAdd(x11Handler, fd)) {
     dprint1("%s: cannot register X11 fd %d\n", _func_, fd);
     return false;
 }
 ```
 
-등록 직후 `on_x11(nullptr)`을 한 번 호출합니다. 윈도우 생성 중에 Xlib가 읽어 놓은 이벤트는 파일 디스크립터에서
+등록 직후 `on_x11(this, nullptr)`을 한 번 호출합니다. 윈도우 생성 중에 Xlib가 읽어 놓은 이벤트는 파일 디스크립터에서
 읽기 가능 통지가 다시 오지 않아도 처리해야 합니다. 같은 이유로 [X11 화면 전송](../../../appdemo2/src/lcdout.cpp)을 마친 뒤에도
 [drainBufferedX11Events()](../../../appdemo2/src/watch.cpp)가 Xlib에 남은 이벤트를 확인합니다.
 
@@ -128,7 +128,7 @@ if (em->message == WM_APP_LIST_WHEEL) {
 
 ### 화면에서 확인하기
 
-Linux x86-64의 X11 세션에서 `extk-1.2/appdemo2`로 이동한 뒤 다음 명령을 실행해주세요.
+Linux x86-64의 X11 세션에서 `extk-1.2/appdemo2/`로 이동한 뒤 다음 명령을 실행해주세요.
 
 ```sh
 make CONF_X11=y -j"$(nproc)"
@@ -192,27 +192,28 @@ X11의 버튼 번호 변환을 검증하려면 앞의 실제 마우스 실습도
 
 ## 6. 윈도우 크기 변경과 화면 노출 처리하기
 
-휠 처리기와 마찬가지로 윈도우 크기 변경에서도 **입력 해석**과 **화면에 반영할 작업**을 나누어 볼 수 있습니다.
-크기 변경 시 새 캔버스를 준비하고, 다른 윈도우에 가려졌던 부분이 드러나면 이미 있는 내용을 다시 표시합니다.
+X11에서 윈도우 가장자리를 끌면 짧은 시간에 여러 크기 통지가 도착할 수 있습니다.
+[WatchGui::on_x11()](../../../appdemo2/src/watch.cpp)은 `ConfigureNotify`와 `Expose`에서 마지막 통지를 서로 다른 방법으로 판단합니다.
 
-| 상황 | X11의 처리 |
+| 대기 중인 X11 통지 | 윈도우에 보내는 메시지 |
 | --- | --- |
-| 크기 통지 | [ConfigureNotify](../../../appdemo2/src/watch.cpp)가 같은 윈도우에서 연속되면 최신 크기를 취해 `WM_SIZE`의 `sz`로 넘깁니다. |
-| 예외 처리 | 640×360보다 작은 축은 최소 크기로 다시 요청합니다. |
-| 크기 적용 | [onSize()](../../../appdemo2/src/lcdout.cpp)가 호출하는 `resizeCanvas()`에서 새 캔버스와 X11 출력 이미지를 준비합니다. 준비에 실패하면 기존 캔버스를 유지합니다. |
-| 다시 표시 | `Expose`의 `count`가 0이면 `WM_PAINT`를 보냅니다. [onPaint()](../../../appdemo2/src/lcdout.cpp)는 마지막 프레임을 다시 전송하거나 첫 프레임을 그립니다. |
+| 같은 윈도우의 `ConfigureNotify`가 800×480, 840×500, 900×540 순으로 이어집니다. | `XPeekEvent()`로 다음 통지를 확인하며 같은 윈도우의 크기 통지만 연달아 꺼냅니다. 마지막 크기 900×540을 `WM_SIZE`의 `sz`에 담아 한 번 보냅니다. |
+| 800×480과 900×540 사이에 다른 종류의 이벤트나 다른 윈도우의 통지가 있습니다. | 첫 번째 크기에서 묶음을 끝내고 `WM_SIZE`를 보냅니다. 뒤의 크기 통지는 그 차례가 오면 따로 처리합니다. |
+| `Expose`의 `count`가 2, 1, 0 순으로 들어옵니다. | `count == 0`인 마지막 통지에서만 `WM_PAINT`를 보냅니다. |
 
-[X11 윈도우 설정 필터](../../../appdemo2/src/watch.cpp)는 `WM_CREATE`에서 크기 통지 마스크와 최소 크기 힌트를 설정한 뒤
-`Ex_Remove`로 자신을 제거합니다. 크기 필터는 `WM_SIZE`를 처리한 뒤 `Ex_Break`를 반환합니다.
-새 버퍼 준비가 성공하면 윈도우를 다시 배치하고 캔버스 전체를 갱신 대상으로 지정합니다.
-[그리기와 부분 갱신](appdemo2-06.md)에서 화면 전송 범위를 더 자세히 살펴볼 수 있습니다.
+[X11 윈도우 설정 필터](../../../appdemo2/src/watch.cpp)는 `WM_CREATE`에서 크기 통지 마스크와 최소 크기 힌트 640×360을 설정한 뒤 `Ex_Remove`로 자신을 제거합니다.
+마지막 통지에서 너비나 높이가 최솟값보다 작으면 `WM_SIZE`를 보내지 않고 부족한 축만 늘려 `XResizeWindow()`로 요청합니다.
+예를 들어 620×480이면 640×480을 요청합니다. 직전 요청과 같은 크기는 다시 요청하지 않습니다.
+최소 크기를 만족하는 통지가 오면 이전 요청을 지우고 실제 크기를 전달합니다.
+
+`WM_SIZE`를 받은 뒤의 [버퍼 교체와 재배치](appdemo2-04.md#실행-환경별-크기-변경), `WM_PAINT`를 받은 뒤의 [프레임 재전송](appdemo2-06.md#윈도우가-가려졌다가-드러나거나-크기가-바뀌면)은 각 편에서 확인하면 됩니다.
 
 ## 7. Linux fb0 터치 보고가 누락되었을 때
 
 ![evdev 축과 접촉 상태를 SYN_REPORT에서 반영하고 SYN_DROPPED에서 누름을 취소한 뒤 축을 다시 읽는 상태 전이](img/appdemo2-10-04-touch.svg)
 
 터치 장치는 바뀐 축만 보고할 수 있습니다. 손가락을 떼는 순간에는 좌표가 오지 않을 수도 있습니다.
-[WatchApp::on_ev2dev()](../../../appdemo2/src/watch.cpp)는 여러 번의 읽기에 걸쳐 좌표와 접촉 상태를 보관하고
+[WatchGui::on_ev2dev()](../../../appdemo2/src/watch.cpp)는 여러 번의 읽기에 걸쳐 좌표와 접촉 상태를 보관하고
 `SYN_REPORT`에서 마지막으로 보고한 상태와 비교합니다.
 
 | 수신한 이벤트 | 보관하거나 비교하는 값 | GUI에 전달하는 동작 |
@@ -263,8 +264,8 @@ Linux에서는 합성 키를 `WM_KEYDOWN`으로 보냅니다. Windows에서는 `
 
 ## 마치며
 
-입력 장치마다 다른 값을 같은 메시지로 바꿔 두면, 위젯은 입력이 어디에서 왔는지 신경 쓰지 않고 한 가지 처리기만 구현하면 됩니다.
-새 장치나 입력 방식을 추가할 때도 변환 부분만 고치면 되므로 기존 화면 코드를 그대로 유지할 수 있습니다.
+입력 단계에서 휠 이동량을 행 수로 바꾸면 리스트뷰는 X11과 Windows, 입력 재생에 같은 스크롤 처리기를 쓸 수 있습니다.
+테스트에서는 첫 행과 선택한 항목을 따로 확인하면 스크롤이 선택 상태에 영향을 주는지 알 수 있습니다.
 다음 글에서는 지금까지 살펴본 동작을 검증하고 성능을 측정하는 방법을 살펴봅니다.
 읽어 주셔서 감사합니다.
 

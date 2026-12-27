@@ -2,12 +2,12 @@
 
 [개발 노트 목록](README.md) · [OwnGC 적용과 진단](05_ExRender_Advanced_Guide.md) · [개선 후보와 검증 기준](06_ExRender_Performance_Code_Recommendations.md)
 
-같은 패널을 옮겨도 전용 캔버스(OwnGC)를 사용하면 패널 내용을 다시 그리지 않고 저장된 픽셀을 부모에 합성할 수 있습니다. 그렇다면 화면도 더 빨리 그려질까요? 아래 실험은 **내용 그리기 횟수, 부모 합성 횟수, 렌더링 시간, 추가 픽셀 버퍼 크기**를 함께 측정합니다. 단색 채우기가 저렴한 패널에서는 합성 비용이 더 클 수도 있습니다.
+전용 캔버스(OwnGC)에 그린 패널을 옮길 때는 패널 내용을 다시 그리지 않고 저장한 픽셀을 부모에 합성할 수 있습니다. 그렇다면 화면도 더 빨리 그려질까요? 아래 실험은 **내용 그리기 횟수, 부모 합성 횟수, 렌더링 시간, 추가 픽셀 버퍼 크기**를 함께 측정합니다. 단색으로 빠르게 채울 수 있는 패널은 저장한 이미지를 합성하는 데 오히려 시간이 더 걸릴 수 있습니다.
 
 ---
 ## 1. 어떤 개선을 측정하나요?
 
-`8eb306e`에서 [ExRender](../../libex2/exrender.cpp)는 전용 캔버스 안에서 그릴 영역과 부모에 합성할 `copyRgn`을 분리했습니다. [ExWindow::render(painted)](../../libex2/exwindow.cpp#L595)로 이번 프레임에서 `ExWindow`에 반영한 영역도 얻을 수 있습니다. 이 예제는 현재 구현에서 같은 패널에 전용 캔버스를 사용할 때와 직접 그릴 때를 비교합니다.
+`8eb306e`에서 [ExRender](../../libex2/exrender.cpp)는 전용 캔버스 안에서 그릴 영역과 부모에 합성할 `copyRgn`을 분리했습니다. [ExWindow::render(painted)](../../libex2/exwindow.cpp#L625)로 이번 프레임에서 `ExWindow`에 반영한 영역도 얻을 수 있습니다. 이 예제는 현재 구현에서 같은 패널에 전용 캔버스를 사용할 때와 직접 그릴 때를 비교합니다.
 
 핵심은 **같은 거리만큼 이동해도 내용이 바뀌면 재사용 조건이 달라진다**는 점입니다. `move`와 `color+move`의 윈도우 갱신 면적은 같습니다. 두 경우의 `fills`를 비교하면 저장한 내용을 다시 그렸는지 알 수 있습니다. [패널의 재사용 조건](02_ExRender_OwnGC_Analysis.md#4-재사용이-깨지는-조건)과 [겹친 위젯의 예](04_ExRender_Visual_Analysis.md)도 함께 확인해주세요.
 
@@ -28,14 +28,14 @@
 ---
 ## 3. 빌드와 실행
 
-Linux x86-64 호스트의 `extk-1.2/`에서 실행해주세요. SDK를 활성화하지 않고 기본 `OUTDIR`을 사용합니다. GNU Make, C++17을 지원하는 g++, pkg-config, 프로젝트 빌드에 필요한 개발 패키지가 필요합니다. [코어 정적 라이브러리 Makefile](../../libex2/target-ar/Makefile)과 [빌드 설정](../../mkcore/config.mk)을 참고해주세요.
+Linux x86-64 호스트의 `extk-1.2/`에서 실행해주세요. SDK를 활성화하지 않고 기본 `OUTDIR`을 사용합니다. GNU Make, C++17을 지원하는 g++, pkg-config, 프로젝트의 개발 패키지를 준비해주세요. [코어 정적 라이브러리 Makefile](../../libex2/target-ar/Makefile)과 [빌드 설정](../../mkcore/config.mk)에서 확인하면 됩니다.
 
 아래 명령은 이 문서의 첫 번째 C++ 코드 블록을 임시 디렉터리로 추출해 실행합니다. `CONF_X11=y`에 맞춰 예제에도 `-DCONF_X11`을 지정합니다. 네이티브 윈도우를 열지 않으므로 X 서버가 없어도 됩니다.
 
 ```sh
 (
     set -eu
-    make -C libex2/target-ar -j4 CONF_X11=y RELEASE_BUILD=y all
+    make -C libex2/target-ar -j4 CONF_X11=y RENDERER=cairo RELEASE_BUILD=y all
     work=$(mktemp -d)
     awk '/^```cpp$/ {code=1; next} code && /^```$/ {exit} code {print}' \
         docs/devnote/03_ExRender_Performance_Guide.md > "$work/bench.cpp"
@@ -49,7 +49,7 @@ Linux x86-64 호스트의 `extk-1.2/`에서 실행해주세요. SDK를 활성화
 )
 ```
 
-성공하면 `plain move`부터 `own idle`까지 여덟 줄을 출력합니다. 초기화, 픽셀, 갱신 영역, 그리기·합성 횟수 또는 마지막 빈 프레임 검사에 실패하면 그 조합을 표준 오류로 알리고 0이 아닌 상태로 종료합니다. 실패한 경우 임시 파일이 남으므로 출력과 함께 확인해주세요.
+성공하면 `plain move`부터 `own idle`까지 여덟 줄을 출력합니다. 초기화, 픽셀, 갱신 영역, 그리기·합성 횟수 또는 마지막 빈 프레임 검사에 실패하면 그 조합을 표준 오류로 알리고 0이 아닌 상태로 종료합니다. 실패하면 임시 파일이 남으므로 출력과 함께 확인해주세요.
 
 ---
 ## 4. 측정 예제
@@ -229,8 +229,8 @@ done
 ---
 ## 6. 실제 화면으로 확장하기
 
-1. **측정 순서를 바꿔주세요.** 동일한 호스트에서 여러 번 실행하고 `own`의 순서도 뒤집어보면 됩니다. CPU, 컴파일러, Cairo 버전, 최적화 옵션, 화면 크기와 실행별 p50·p95를 함께 기록해주세요. 매 프레임 전체 이미지를 읽는 검사도 다음 프레임의 캐시에 영향을 줄 수 있습니다.
-2. **비용의 원인을 좁혀주세요.** 이동 경로와 패널 크기를 유지하고 실제 앱의 텍스트·도형으로 채우기만 바꿔보면 됩니다. 그때는 `check()`도 새 그림에 맞춰 수정하거나 직접 그린 기준 이미지와 비교해주세요. [영역과 그리기 비용을 분리하는 방법](06_ExRender_Performance_Code_Recommendations.md)을 참고해주세요.
+1. **측정 순서를 바꿔주세요.** 같은 호스트에서 여러 번 실행하고 `plain`과 `own`의 순서도 바꿔보면 됩니다. CPU, 컴파일러, Cairo 버전, 최적화 옵션, 화면 크기와 실행별 p50·p95를 함께 기록해주세요. 매 프레임 전체 이미지를 읽는 검사도 다음 프레임의 캐시에 영향을 줄 수 있습니다.
+2. **비용의 원인을 좁혀주세요.** 이동 경로와 패널 크기는 그대로 두고 단색으로 채우던 자리에 실제 앱의 텍스트와 도형을 그려보면 됩니다. 그때는 `check()`도 새 그림에 맞춰 수정하거나 직접 그린 기준 이미지와 비교해주세요. 측정 기준은 [영역과 그리기 비용을 분리하는 방법](06_ExRender_Performance_Code_Recommendations.md)에서 확인하면 됩니다.
 3. **화면 출력은 별도로 재주세요.** 이 예제는 메모리 캔버스에 그리는 시간만 잽니다. [`LcdOut::onFlush()`](../../appdemo2/src/lcdout.cpp)는 렌더링 뒤 클리핑과 화면별 출력을 처리합니다. 실제 앱에서 이 전체 구간과 `render(painted)`를 따로 재면 전송 비용을 구분할 수 있습니다. 출력 요청이 반환되는 시각과 패널에 표시가 끝나는 시각도 다를 수 있으므로 이 예제의 역수를 기기 FPS로 보고하지 말아주세요.
 
 [ExRender API](../refdoc/ko/api/ExRender.md) · [픽셀 회귀 테스트](../../libextk/tests/render.cpp) · [OwnGC 적용과 진단](05_ExRender_Advanced_Guide.md)

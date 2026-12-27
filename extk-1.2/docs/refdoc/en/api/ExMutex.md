@@ -6,7 +6,7 @@ Protect shared data and release the lock on return.
 
 [libex2/exevent.h](../../../../libex2/exevent.h) · [libex2/exevent.cpp](../../../../libex2/exevent.cpp)
 
-[`lock`](#lock) · [`ExAutoLock`](#exautolock)
+[`lock`](#lock) · [`trylock`](#lock) · [`isowner`](#lock) · [`unlock`](#lock) · [`ExAutoLock`](#exautolock)
 
 ## lock
 
@@ -18,24 +18,34 @@ Lock a recursive mutex and query ownership.
 #include <ex.h>
 
 explicit ExMutex() noexcept;
+~ExMutex() noexcept;
+ExMutex(const ExMutex&) = delete;
+ExMutex& operator=(const ExMutex&) = delete;
+ExMutex(ExMutex&&) = delete;
+ExMutex& operator=(ExMutex&&) = delete;
 bool lock() const noexcept;
+bool trylock() const noexcept;
 bool isowner() const noexcept;
 bool unlock() const noexcept;
 ```
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
 The constructor initializes the mutex. The owning thread can lock recursively. Each successful acquisition needs a matching `unlock()` before another thread can acquire it. Use `ExAutoLock` when a function has branches or can throw.
 
-Releasing another thread’s lock can trigger diagnostics or assertions. On Linux, unlocking an unowned mutex may still return `true` from the internal unlock operation. Debug builds can report suspected deadlocks during prolonged acquisition.
+`lock()` waits while another thread holds the mutex. `trylock()` attempts acquisition without waiting. Both functions increment the recursion count when called by the owner. `ExThread::Mutex` and `ExThreadMutex` are aliases for `ExMutex`.
+
+The owner must release every acquisition before exiting. Destroy the mutex only after all users and waiters have finished. The mutex cannot be copied or moved.
 
 **Returns**
 
-`lock()` and `unlock()` return `true` on success. `isowner()` returns `true` for the calling owner. An ownership query does not synchronize access.
+`lock()` and `trylock()` return `true` on acquisition. If another thread owns the mutex, `trylock()` immediately returns `false`. `isowner()` returns `true` only for the calling owner. The query does not synchronize access to shared data.
+
+`unlock()` returns `true` after releasing one acquisition. If the mutex is unlocked or belongs to another thread, `unlock()` leaves it unchanged, calls `exassert` for diagnostics, and returns `false`.
 
 **Classification**
 
@@ -58,6 +68,8 @@ explicit ExAutoLock(const ExMutex& mutex) noexcept;
 ~ExAutoLock() noexcept;
 ExAutoLock(const ExAutoLock&) = delete;
 ExAutoLock& operator=(const ExAutoLock&) = delete;
+ExAutoLock(ExAutoLock&&) = delete;
+ExAutoLock& operator=(ExAutoLock&&) = delete;
 ```
 
 **Arguments**
@@ -66,15 +78,15 @@ ExAutoLock& operator=(const ExAutoLock&) = delete;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-Construction acquires the lock and destruction releases it, including on early return or exception. The guard cannot be copied. Declare a named local variable because a temporary expires at the end of the statement.
+Construction acquires the lock and destruction releases it, including on early return or exception. The guard cannot be copied or moved. If acquisition or release fails, `exassert2` stops the program even in release builds. Declare a named local variable because a temporary expires at the end of the statement.
 
 **Returns**
 
-There is no return value. Call `lock()` directly if you need to check acquisition.
+There is no return value. Call `lock()` or `trylock()` directly if you need to check acquisition.
 
 **Classification**
 
@@ -121,13 +133,13 @@ int main() {
 }
 ```
 
-When managing the lock explicitly, update the value and release the lock only after successful acquisition.
+When trying to acquire the lock without waiting, update the value and release the lock only after successful acquisition.
 
 ```cpp
 #include <ex.h>
 
 bool setValue(ExMutex& mutex, int32& shared, int32 value) {
-    if (!mutex.lock()) return false;
+    if (!mutex.trylock()) return false;
     shared = value;
     return mutex.unlock();
 }

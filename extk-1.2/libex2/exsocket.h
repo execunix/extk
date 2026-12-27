@@ -53,6 +53,9 @@ private:
 // readiness procedure onReady().
 class ExSocket : public ExStream {
 public:
+    // Preserve the larger queued writes expected by TCP clients.
+    static constexpr size_t DefaultSocketOutputCapacity = 256U * 1024U;
+    ExSocket() noexcept;
     bool connect(ExWatch* watch, const ExSockAddr& address);
     // Take ownership of a connected socket, such as one from accept(). This
     // hides ExStream::adopt(), which takes overlapped handles on Windows.
@@ -96,12 +99,28 @@ private:
 // is dropped with its error in getError(); the socket stays open.
 class ExDatagram : public ExStream {
 public:
+    // One owner per open socket. Construct the storage before the socket.
+    template <size_t In, size_t Out, size_t Records = DefaultRecordCapacity>
+    struct Storage {
+        static_assert(In && In <= InputCapacity && Out && Records, "Invalid datagram capacity");
+        std::array<uint8, In> input;
+        std::array<uint8, Out> output;
+        std::array<size_t, Records> lengths;
+        std::array<uint8, (Out < InputCapacity ? Out : InputCapacity)> scratch;
+        std::array<ExSockAddr, Records> destinations;
+        Buffers buffers() & noexcept {
+            return {input.data(), In, output.data(), Out, lengths.data(), Records,
+                    scratch.data(), scratch.size(), destinations.data(), Records};
+        }
+    };
+
     ExDatagram() noexcept;
     ~ExDatagram() noexcept override;
     // Bind to address. Port 0 chooses a free port.
     bool open(ExWatch* watch, const ExSockAddr& address);
     // Destination of write(). Without one, write() needs a connected socket
     // and otherwise fails with EDESTADDRREQ.
+    // Changing the peer does not redirect previously queued datagrams.
     void setPeer(const ExSockAddr& address) noexcept { peer = address; }
     const ExSockAddr& getPeer() const noexcept { return peer; }
     // Sender of the datagram being delivered.
@@ -120,6 +139,11 @@ protected:
     int64 writeSome(const void* data, size_t size) override;
 
 private:
+    bool prepareRecords(size_t count) noexcept override;
+    bool borrowRecords(ExSockAddr* addresses, size_t count) noexcept override;
+    void rememberRecord(size_t index) noexcept override;
+    std::unique_ptr<ExSockAddr[]> ownedDestinations;
+    ExSockAddr* destinations = nullptr;
     ExSockAddr peer;
     ExSockAddr sender;
 };

@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <cstdio>
 #include <cstring>
+#include <new>
 #ifdef WIN32
 #include <winsock2.h>
 #include <ws2tcpip.h>
@@ -227,6 +228,7 @@ static bool setOption(SocketFd fd, int level, int name, bool enable) {
            setsockopt(fd, level, name, reinterpret_cast<const char*>(&value), sizeof(value)) == 0;
 }
 
+#ifdef __linux__
 // The pending error of a socket that the watch reported with EPOLLERR.
 static int32 pendingError(ExIoFd fd) {
     int error = 0;
@@ -236,9 +238,14 @@ static int32 pendingError(ExIoFd fd) {
     }
     return error;
 }
+#endif
 
 // class ExSocket
 //
+ExSocket::ExSocket() noexcept {
+    setBufferLimits(InputCapacity, DefaultSocketOutputCapacity);
+}
+
 bool ExSocket::connect(ExWatch* target, const ExSockAddr& address) {
     close();
     int32 error = 0;
@@ -431,6 +438,26 @@ ExDatagram::ExDatagram() noexcept : ExStream(true), peer(), sender() {
 ExDatagram::~ExDatagram() noexcept {
 }
 
+bool ExDatagram::prepareRecords(size_t count) noexcept {
+    if (count > static_cast<size_t>(PTRDIFF_MAX) / sizeof(ExSockAddr)) return false;
+    ExSockAddr* const slots = count ? new (std::nothrow) ExSockAddr[count] : nullptr;
+    if (count && !slots) return false;
+    ownedDestinations.reset(slots);
+    destinations = slots;
+    return true;
+}
+
+bool ExDatagram::borrowRecords(ExSockAddr* addresses, size_t count) noexcept {
+    if (count && !addresses) return false;
+    ownedDestinations.reset();
+    destinations = addresses;
+    return true;
+}
+
+void ExDatagram::rememberRecord(size_t index) noexcept {
+    destinations[index] = peer;
+}
+
 bool ExDatagram::open(ExWatch* target, const ExSockAddr& address) {
     close();
     int32 error = 0;
@@ -484,15 +511,16 @@ ExSockAddr ExDatagram::localAddress() const {
 int64 ExDatagram::readSome(void* buffer, size_t size) {
     ExSockAddr from;
     socklen_t length = ExSockAddr::Capacity;
-    auto n = recvfrom(toSocket(getHandle()), static_cast<char*>(buffer), ioSize(size), 0,
+#ifdef WIN32
+    const int flags = 0;
+#else
+    // Ask Linux for the original length so a truncated prefix is never parsed.
+    const int flags = MSG_TRUNC;
+#endif
+    const auto n = recvfrom(toSocket(getHandle()), static_cast<char*>(buffer), ioSize(size), flags,
                       static_cast<sockaddr*>(from.data()), &length);
     if (n < 0) {
         const int32 error = socketError();
-#ifdef WIN32
-        if (error == EMSGSIZE) {
-            n = ioSize(size); // Winsock fails a truncated datagram; POSIX truncates it
-        } else
-#endif // WIN32
         if (error == ECONNREFUSED || error == ECONNRESET ||
             error == EHOSTUNREACH || error == ENETUNREACH) {
             // An ICMP error from an earlier send; Winsock reports ECONNRESET.
@@ -512,9 +540,10 @@ int64 ExDatagram::writeSome(const void* data, size_t size) {
     // Without a peer, a socket that is not connected fails with EDESTADDRREQ.
     const SocketFd fd = toSocket(getHandle());
     const char* const bytes = static_cast<const char*>(data);
-    const auto n = peer.isValid()
+    const auto& address = pendingRecords() ? destinations[frontRecord()] : peer;
+    const auto n = address.isValid()
         ? sendto(fd, bytes, ioSize(size), SendFlags,
-                 static_cast<const sockaddr*>(peer.data()), peer.size())
+                 static_cast<const sockaddr*>(address.data()), address.size())
         : send(fd, bytes, ioSize(size), SendFlags);
     return (n >= 0) ? static_cast<int64>(n) : -static_cast<int64>(socketError());
 }

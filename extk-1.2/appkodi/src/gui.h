@@ -124,6 +124,9 @@ public:
     bool canGoBack() const { return stack.size() > 1U; }
 
     // input from EtHost
+    uint32 hostKey(EtHost*, EtHostKey* offer);
+    uint32 hostButton(EtHost*, EtHostButton* event);
+    uint32 hostClose(EtHost*, EtHostClose* request);
     bool onKey(const EtKey& key);
     bool onButton(int button, int32 x, int32 y);
 

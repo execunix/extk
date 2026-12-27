@@ -14,7 +14,7 @@ ExMsgFifo exMsgList;
 ExMsg* ExMsgFifo::getMessage(ExMsg* const em)
 {
     ExMsg* emref = nullptr;
-    (void)enter();
+    const ExAutoLock lock(mutex);
     while (!empty()) {
         Slot& slot = slots[head_index];
         ExMsg& next = pull_head();
@@ -29,14 +29,13 @@ ExMsg* ExMsgFifo::getMessage(ExMsg* const em)
         }
         break;
     }
-    (void)leave();
     return emref;
 }
 
 ExMsg* ExMsgFifo::seekMessage(const size_t idx)
 {
     ExMsg* emref = nullptr;
-    (void)enter();
+    const ExAutoLock lock(mutex);
     size_t visible = 0;
     for (size_t offset = 0; offset < size(); ++offset) {
         const size_t i = seek(head_index, offset);
@@ -45,7 +44,6 @@ ExMsg* ExMsgFifo::seekMessage(const size_t idx)
             break;
         }
     }
-    (void)leave();
     return emref;
 }
 
@@ -54,7 +52,7 @@ ExMsg* ExMsgFifo::enqueue(const ExMsg* em, bool mergeMoves, const ExWeakLife* co
     ExMsg* result = nullptr;
     const bool merge = mergeMoves && !context && em && em->message == WM_MOUSEMOVE &&
                        !em->data && !em->collector;
-    (void)enter();
+    const ExAutoLock lock(mutex);
     // Both producers must opt in. Never cross a press, key, replay sample
     // or a change of window, device, modifiers or button state.
     if (merge && !empty()) {
@@ -84,7 +82,6 @@ ExMsg* ExMsgFifo::enqueue(const ExMsg* em, bool mergeMoves, const ExWeakLife* co
             result->clear();
         }
     }
-    (void)leave();
     return result;
 }
 
@@ -118,22 +115,24 @@ uint32 ExMsgFifo::filterImpl(int32 msg_min, int32 msg_max, HWND hwnd)
 {
     uint32 count = 0;
     const bool isMain = hwnd != None && ExApp::mainWnd && ExApp::mainWnd->getHwnd() == hwnd;
-    (void)enter();
-    for (size_t i = 0; i < size(); ++i) {
-        ExMsg& em = at(i);
-        if (hwnd != None && em.hwnd != hwnd && !(isMain && em.hwnd == None)) {
-            continue;
-        }
-        if ((msg_min <= em.message) && (em.message <= msg_max)) {
-            dprint("filter em[%u]: 0x%04x\n", count, em.message);
-            em.message = WM_NULL;
-            ++count;
+    {
+        const ExAutoLock lock(mutex);
+        for (size_t i = 0; i < size(); ++i) {
+            ExMsg& em = at(i);
+            if (hwnd != None && em.hwnd != hwnd && !(isMain && em.hwnd == None)) {
+                continue;
+            }
+            if ((msg_min <= em.message) && (em.message <= msg_max)) {
+                dprint("filter em[%u]: 0x%04x\n", count, em.message);
+                em.message = WM_NULL;
+                ++count;
+            }
         }
     }
-    (void)leave();
     #ifdef WIN32
     MSG msg;
-    (void)exWatchDisp->leave();
+    // PeekMessageW may dispatch sent messages. Keep the GUI watch locked
+    // after releasing the FIFO mutex above.
     while (PeekMessageW(&msg, hwnd, (UINT)msg_min, (UINT)msg_max, PM_REMOVE)) {
         // PeekMessage also returns WM_QUIT outside the requested range.
         if (msg.message == WM_QUIT && (WM_QUIT < msg_min || WM_QUIT > msg_max)) {
@@ -143,7 +142,6 @@ uint32 ExMsgFifo::filterImpl(int32 msg_min, int32 msg_max, HWND hwnd)
         dprint("filter msg[%u]: 0x%04x\n", count, msg.message);
         ++count;
     }
-    (void)exWatchDisp->enter();
     #endif
     return count;
 }
@@ -226,12 +224,8 @@ MSG* ExPeekMessage(MSG* msg)
         msg->time = em->time;
         msg->pt.x = em->pt.x;
         msg->pt.y = em->pt.y;
-    } else {
-        (void)exWatchDisp->leave();
-        if (PeekMessageW(msg, nullptr, 0U, 0U, PM_REMOVE) == FALSE) {
-            msg = nullptr;
-        }
-        (void)exWatchDisp->enter();
+    } else if (!PeekMessageW(msg, nullptr, 0U, 0U, PM_REMOVE)) {
+        return nullptr;
     }
     return msg;
 }

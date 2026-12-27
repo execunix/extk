@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="652" viewBox="0 0 920 652" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">입출력 대기 전후의 잠금 순서</title>
+  <desc id="desc">Linux에서는 워치 잠금을 풀고 대기한 뒤 다시 잡습니다. Windows에서는 핸들 목록을 보호할 snapshot 잠금을 잡고 워치 잠금을 풉니다. 대기에서 돌아오면 snapshot을 먼저 풀고 워치를 다시 잠급니다.</desc>
+  <defs>
+    <marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0L10 5L0 10Z" fill="#5D7792"/>
+    </marker>
+  </defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+    <rect x="1" y="1" width="918" height="650" rx="15" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+    <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+    <text x="82" y="51" font-size="14.4" fill="#FFFFFF" font-weight="700" text-anchor="middle">03 · 02</text>
+    <text x="144" y="52" font-size="21.6" fill="#172E48" font-weight="700" text-anchor="start">입출력 대기 전후의 잠금 순서</text>
+    <path d="M38 88H882" fill="none" stroke="#D7E1EC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="38" y="109" width="401" height="47" rx="10" fill="#F3F7FB" stroke="#CFDDE9" stroke-width="1.5"/>
+    <text x="238.5" y="138.5" font-size="16.8" fill="#172E48" font-weight="700" text-anchor="middle">Linux  ·  IomuxMap::invoke()</text>
+    <rect x="481" y="109" width="401" height="47" rx="10" fill="#F3F7FB" stroke="#CFDDE9" stroke-width="1.5"/>
+    <text x="681.5" y="138.5" font-size="16.8" fill="#172E48" font-weight="700" text-anchor="middle">Windows  ·  IomuxMap::waitReady()</text>
+    <rect x="38" y="177" width="401" height="71" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+    <text x="238.5" y="206.5" font-size="16.8" fill="#174998" font-weight="700" text-anchor="middle">워치 뮤텍스 보유</text>
+    <text x="238.5" y="230.5" font-size="14.4" fill="#415A71" text-anchor="middle">전달할 이벤트가 없으면 대기 준비</text>
+    <path d="M238.5 248V269" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <rect x="38" y="273" width="401" height="74" rx="10" fill="#F3F7FB" stroke="#CFDDE9" stroke-width="1.5"/>
+    <text x="238.5" y="304" font-size="16.8" fill="#172E48" font-weight="700" text-anchor="middle">leave()</text>
+    <text x="238.5" y="328" font-size="14.4" fill="#415A71" text-anchor="middle">워치 뮤텍스 해제</text>
+    <path d="M238.5 347V368" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <rect x="38" y="372" width="401" height="74" rx="10" fill="#F3F7FB" stroke="#CFDDE9" stroke-width="1.5"/>
+    <text x="238.5" y="403" font-size="16.8" fill="#172E48" font-weight="700" text-anchor="middle">epoll 계열 함수 또는 ppoll()</text>
+    <text x="238.5" y="427" font-size="14.4" fill="#415A71" text-anchor="middle">워치 잠금 없이 대기</text>
+    <path d="M238.5 446V467" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <rect x="38" y="471" width="401" height="74" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+    <text x="238.5" y="502" font-size="16.8" fill="#174998" font-weight="700" text-anchor="middle">enter()</text>
+    <text x="238.5" y="526" font-size="14.4" fill="#415A71" text-anchor="middle">워치 뮤텍스 재획득 · 등록 상태 확인</text>
+    <path d="M238.5 545V572" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <rect x="481" y="177" width="401" height="71" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+    <text x="681.5" y="206.5" font-size="16.8" fill="#174998" font-weight="700" text-anchor="middle">워치 뮤텍스 보유</text>
+    <text x="681.5" y="230.5" font-size="14.4" fill="#415A71" text-anchor="middle">대기할 핸들과 등록 세대 번호 복사</text>
+    <path d="M681.5 248V269" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <rect x="481" y="273" width="401" height="74" rx="10" fill="#FFF2DE" stroke="#EBB771" stroke-width="1.5"/>
+    <text x="681.5" y="304" font-size="16.8" fill="#874315" font-weight="700" text-anchor="middle">snapshot 잠금 → leave()</text>
+    <text x="681.5" y="328" font-size="14.4" fill="#415A71" text-anchor="middle">목록을 보호한 채 워치 뮤텍스 해제</text>
+    <path d="M681.5 347V368" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <rect x="481" y="372" width="401" height="74" rx="10" fill="#FFF2DE" stroke="#EBB771" stroke-width="1.5"/>
+    <text x="681.5" y="403" font-size="16.8" fill="#874315" font-weight="700" text-anchor="middle">WaitForMultipleObjects()</text>
+    <text x="681.5" y="427" font-size="14.4" fill="#415A71" text-anchor="middle">snapshot만 보유하고 대기</text>
+    <path d="M681.5 446V467" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <rect x="481" y="471" width="401" height="74" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+    <text x="681.5" y="502" font-size="16.8" fill="#174998" font-weight="700" text-anchor="middle">snapshot 해제 → enter()</text>
+    <text x="681.5" y="526" font-size="14.4" fill="#415A71" text-anchor="middle">워치 뮤텍스 재획득 · 세대 번호 대조</text>
+    <path d="M681.5 545V572" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <rect x="38" y="576" width="844" height="50" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+    <text x="460" y="607" font-size="16.8" fill="#006553" font-weight="700" text-anchor="middle">워치 뮤텍스를 잡은 상태에서 유효한 입출력 이벤트의 콜백 실행</text>
+  </g>
+</svg>

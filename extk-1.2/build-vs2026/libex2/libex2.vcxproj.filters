@@ -48,6 +48,18 @@
     <ClInclude Include="..\..\libex2\exgeomet.h">
       <Filter>Source Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\libex2\exglbitmap.h">
+      <Filter>Source Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libex2\exglblend.h">
+      <Filter>Source Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libex2\exglpixel.h">
+      <Filter>Source Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libex2\exim-io.h">
+      <Filter>Source Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\libex2\eximage.h">
       <Filter>Source Files</Filter>
     </ClInclude>
@@ -152,7 +164,7 @@
     <ClCompile Include="..\..\libex2\exgeomet.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\libex2\exim-draw.cpp">
+    <ClCompile Include="..\..\libex2\exglbitmap.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\..\libex2\exim-io-bmp.cpp">

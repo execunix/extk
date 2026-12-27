@@ -3,13 +3,14 @@
  * SPDX-License-Identifier:     GPL-2.0+
  */
 
+#include <new>
 #include "exwproc.h"
 #include "exrender.h"
 #include "exwatch.h"
 #include "exiconv.h"
 #include "exapp.h"
 #include <memory>
-#include <vector>
+#include <array>
 #ifdef CONF_X11
 #include <X11/Xatom.h>
 #include <X11/Xutil.h>
@@ -59,8 +60,9 @@ uint32 ExWindow::init(const char* name, int32 w, int32 h) {
 
 ExWindow* // static
 ExWindow::create(const char* name, int32 w, int32 h) {
-    ExWindow* window = new ExWindow();
-    exassert(window != nullptr);
+    ExWindow* window = new (std::nothrow) ExWindow();
+    if (!window)
+        return nullptr;
     window->flags |= Ex_FreeMemory;
     window->init(name, w, h);
     return window;
@@ -100,7 +102,7 @@ void ExWindow::releaseHandle(HWND handle, bool nativeGone) {
     hwnd = None;
     if (ExApp::mainWnd == this) {
         ExApp::mainWnd = nullptr; // stop timer/flush/input exlib proc
-        (void)ExEmitMessage(WM_QUIT, EXIT_SUCCESS); // stop main loop
+        ExQuitMainLoop();
     }
 #endif // __linux__
 }
@@ -276,6 +278,12 @@ bool ExWindow::setTitle(const std::string& title) {
         return false;
     }
 #ifdef WIN32
+    wchar_t text[512];
+    if (title.size() < 512) {
+        if (!title.empty() && !mbs2wcs(text, 512, title.c_str(), -1, CP_UTF8))
+            return false;
+        return SetWindowTextW(hwnd, title.empty() ? L"" : text) != FALSE;
+    }
     std::wstring wide;
     return exUtf8ToWide(title, wide) && SetWindowTextW(hwnd, wide.c_str()) != FALSE;
 #elif defined(CONF_X11)
@@ -474,22 +482,44 @@ ExWidget* ExWindow::giveFocus(ExWidget* newFocus) {
         ExWidget* widget;
         ExWeakLife alive;
     };
-    const auto path = [](ExWidget* w, bool focusedOnly) {
-        std::vector<Node> nodes;
-        for (; w != nullptr; w = w->parent) {
+    // Nested focus changes reserve disjoint slices. Refuse an overlong path
+    // before changing focus and release all borrowed life tokens on return.
+    static thread_local std::array<Node, 256> nodes{};
+    static thread_local size_t used = 0;
+    struct Path {
+        const size_t first = used;
+        size_t count = 0;
+        ~Path() {
+            while (used > first) nodes[--used] = {};
+        }
+        size_t size() const noexcept { return count; }
+        const Node* begin() const noexcept { return nodes.data() + first; }
+        const Node* end() const noexcept { return begin() + count; }
+        const Node& operator[](size_t index) const noexcept { return begin()[index]; }
+    };
+    const auto capture = [](Path& path, ExWidget* w, bool focusedOnly) {
+        for (; w; w = w->parent) {
             // A nested request must not notify the same losing widget twice.
             if (!focusedOnly || w->getFlags(Ex_Focused)) {
-                nodes.push_back({w, w->lifetime()});
+                if (used == nodes.size()) return false;
+                nodes[used++] = {w, w->lifetime()};
+                ++path.count;
             }
-            if (w->isClassDisjoint()) {
-                break;
-            }
+            if (w->isClassDisjoint()) break;
         }
-        return nodes;
+        return true;
     };
     ExWidget* const previous = wgtFocused;
-    const auto lost = path(previous, true);
-    const auto got = path(newFocus, false);
+    Path lost;
+    if (!capture(lost, previous, true)) {
+        dprint1("WARN ExWindow::giveFocus path full (%zu)\n", used);
+        return wgtFocused;
+    }
+    Path got;
+    if (!capture(got, newFocus, false)) {
+        dprint1("WARN ExWindow::giveFocus path full (%zu)\n", used);
+        return wgtFocused;
+    }
     size_t leave = lost.size(), enter = got.size();
     while (leave && enter && lost[leave - 1].widget == got[enter - 1].widget) {
         --leave;

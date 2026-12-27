@@ -39,7 +39,7 @@ struct epoll_event {
 #define EPOLLHUP    0x010U
 #endif // __linux__
 
-// ExIoFd: file descriptor or waitable handle that ExWatch multiplexes
+// ExIoFd: platform descriptor or handle. Each API defines the required I/O capabilities.
 #ifdef WIN32
 typedef HANDLE  ExIoFd;
 constexpr ExIoFd ExIoFdNone = nullptr;

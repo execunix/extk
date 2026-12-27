@@ -1,14 +1,17 @@
 [ Workspace ]
-Open extk-1.2 in VS Code. The workspace tasks use X11 (CONF_X11=y).
+Open extk-1.2/ in VS Code on Linux.
+The workspace tasks use X11 (CONF_X11=y).
 Run the equivalent shell commands below from the same directory.
+The appdemo build defaults to EXGL. Select the executable ending in _exgl_a.bin
+for the default static build. The launch settings in appdemo/.vscode/ list Cairo executables.
 
 [ Debugging with F5 ]
-* Press F5 and pick the program. mkcore/deploy.sh copies it to
-  EXTK.DEPLOY_DIR and starts gdbserver on EXTK.GDB_PORT.
+* Press F5 and select the program.
+  mkcore/deploy.sh copies it to EXTK.DEPLOY_DIR and starts gdbserver on EXTK.GDB_PORT.
 * To debug in several VS Code windows at once, open a different folder
   in each window and give each one its own EXTK.GDB_PORT in
-  .vscode/settings.json. Different programs can run together because
-  each application uses its own command FIFO (/tmp/<application>.fifo).
+  .vscode/settings.json.
+  appdemo and appdemo2 use separate command FIFOs (/tmp/appdemo.fifo and /tmp/appdemo2.fifo).
 
 [ i.MX8 / AArch64 ]
 * In .vscode/settings.json, set EXTK.TARGET_IP to the board address.
@@ -19,13 +22,14 @@ Run the equivalent shell commands below from the same directory.
     make CONF_SDK=MX8 CONF_X11=y appdemo
 
 [ x86-64 host ]
-* Use a host shell with CONF_SDK unset. For remote debugging, set
-  EXTK.TARGET_IP to the address of the x86-64 machine.
+* Use a host shell with CONF_SDK unset.
+  For remote debugging, set EXTK.TARGET_IP to the address of the x86-64 machine.
 * Run "build debug" for the workspace or build just appdemo in a shell.
 
     make CONF_X11=y appdemo
 
 [ Output directories ]
-* Debug builds use out/dbg/. The release target or RELEASE_BUILD=y
-  selects out/rel/. Both use the same filenames. An explicit OUTDIR
-  selects the exact output directory.
+* Debug builds use out/dbg/.
+  The release target or RELEASE_BUILD=y selects out/rel/.
+  Both builds use the same filenames.
+  Set OUTDIR to override the output directory.

@@ -37,7 +37,7 @@ std::u32string inputJamo(char32_t jamo);
 
 **Classification**
 
-입력 상태를 공유하지 않도록 편집 대상마다 조합기를 따로 둬주세요.
+입력 상태가 섞이지 않도록 편집 대상마다 별도의 조합기를 사용합니다.
 
 **See also**
 
@@ -75,7 +75,7 @@ std::u32string inputCheonjiin(CheonjiinKey key, bool cycle = false);
 
 **Classification**
 
-입력 상태를 공유하지 않도록 편집 대상마다 조합기를 따로 둬주세요.
+입력 상태가 섞이지 않도록 편집 대상마다 별도의 조합기를 사용합니다.
 
 **See also**
 
@@ -108,7 +108,7 @@ void reset() noexcept;
 
 **Classification**
 
-입력 상태를 공유하지 않도록 편집 대상마다 조합기를 따로 둬주세요.
+입력 상태가 섞이지 않도록 편집 대상마다 별도의 조합기를 사용합니다.
 
 **See also**
 

@@ -24,7 +24,7 @@ explicit ExEvent() noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -56,7 +56,7 @@ bool init() noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -88,7 +88,7 @@ bool signal() const;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -124,7 +124,7 @@ bool setEvent(uint64 u64 = 1UL) const;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -156,7 +156,7 @@ bool isSignaled() const;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -192,7 +192,7 @@ bool getEvent(uint64* u64 = nullptr) const;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -224,7 +224,7 @@ bool reset() const;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -256,7 +256,7 @@ void fini() noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -288,7 +288,7 @@ operator int32 () const;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -333,7 +333,7 @@ The program prints `count=3 pending=0`. `signal()` adds 1 and `setEvent(2)` adds
 
 On Linux, `getEvent()` and `reset()` block when the counter is zero. If several threads read the same event, another reader can drain the counter immediately after the check.
 
-A worker calls `post()` to signal the watch. Keep this callback as the sole reader of `ready`. Provide `consume()` to process the accumulated work. Stop producers before calling `detach()`. See the [runnable example](ExWatch.md#examples).
+A worker calls `post()` to signal the watch. Keep this callback as the sole reader of `ready`. Provide `consume()` to process the accumulated work. Stop producers before calling `detach()`. The [runnable example](ExWatch.md#examples) shows how the watch receives the signal.
 
 ```cpp
 #include <ex.h>
@@ -341,14 +341,15 @@ A worker calls `post()` to signal the watch. Keep this callback as the sole read
 struct Job {
     ExEvent ready;
     void consume(uint64 count);
-    uint32 onReady(const epoll_event*) {
+    ExCallback input{this, &Job::onReady};
+    uint32 onReady(ExWatch*, const epoll_event*) {
         uint64 count = 0;
         if (!ready.getEvent(&count)) return Ex_Remove;
         consume(count);
         return Ex_Continue;
     }
     bool attach(ExWatch& watch) {
-        return ready.init() && watch.ioAdd(this, &Job::onReady, ready);
+        return ready.init() && watch.ioAdd(input, ready);
     }
     bool post() { return ready.signal(); }
     void detach(ExWatch& watch) { watch.ioDel(ready); }

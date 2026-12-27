@@ -15,11 +15,8 @@ namespace demo2 {
 
 // WgtPopup - a modal message box.
 //
-// The widget covers the whole window and dims it, so a click beside the
-// dialog is swallowed instead of reaching the widget below. askModal() shows
-// the dialog and does not return until the user answers it: ExModalBlock()
-// runs a nested gui loop which keeps the timers, the input and the flush
-// alive, and the OK or the Cancel listener ends it with ExModalUnblock().
+// The overlay swallows outside clicks. EtDialog::exec() registers a local
+// control before focus changes and runs the Main Watch until accept/reject.
 /** @brief 메시지와 확인 응답을 처리하는 모달 팝업이다. */
 class WgtPopup : public EtDialog {
 private:
@@ -36,7 +33,7 @@ public:
     ~WgtPopup() noexcept override = default;
     explicit WgtPopup() = default;
 
-    void init(ExWidget* const parent);
+    [[nodiscard]] bool init(ExWidget* const parent);
 
     // Returns true when the user accepts. with_cancel selects the buttons shown.
     bool askModal(const char* const title, const char* const message,

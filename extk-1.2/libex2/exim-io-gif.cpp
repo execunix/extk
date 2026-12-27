@@ -5,16 +5,7 @@
 
 #include "eximage.h"
 
-#ifdef WIN32
-bool ExImage::loadGif(HANDLE hFile, const char* fname, bool query)
+bool ExImage::loadGif(ExIoFd, bool)
 {
-    // tbd
     return false;
 }
-#else // compat linux
-bool ExImage::loadGif(int32 fd, const char* fname, bool query)
-{
-    // tbd
-    return false;
-}
-#endif

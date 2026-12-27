@@ -182,7 +182,7 @@ int main() {
 
 `main()` checks what survives message reuse without posting to a window. Calling `set()` alone prints `cancelled=1 x=12`. Calling `clear()` before `set()` gives `cancelled=0 x=0`. Supply fresh coordinates for the next input event.
 
-While the GUI watch is active, post a progress report by value using a job identifier and two counters.
+While `exWatchDisp` is active, post a progress report by value using a job identifier and two counters.
 
 ```cpp
 #include <ex.h>

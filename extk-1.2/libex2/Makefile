@@ -16,6 +16,7 @@
 # make CONF_X11=y -j$(nproc)
 
 SUBDIRS := target-ar target-so
+RENDERER ?= exgl
 
 #############################################################################
 # Targets start here
@@ -23,7 +24,12 @@ SUBDIRS := target-ar target-so
 all clean release install: $(SUBDIRS)
 
 $(SUBDIRS):
-	$(MAKE) -C $@ $(MAKECMDGOALS)
+ifeq ($(RENDERER),both)
+	$(MAKE) -C $@ $(MAKECMDGOALS) RENDERER=cairo
+	$(MAKE) -C $@ $(MAKECMDGOALS) RENDERER=exgl
+else
+	$(MAKE) -C $@ $(MAKECMDGOALS) RENDERER=$(RENDERER)
+endif
 
 # target-so: target-ar
 

@@ -4,9 +4,11 @@
 
 Load images or fill and copy pixels directly. If `crs` exists, call [`cr_surface_flush()`](ExCairo.md#cr_surface_flush) before direct reads or writes and `cr_surface_mark_dirty()` after writes.
 
-[libex2/eximage.h](../../../../libex2/eximage.h) · [libex2/eximage.cpp](../../../../libex2/eximage.cpp) · [libex2/exim-draw.cpp](../../../../libex2/exim-draw.cpp) · [libex2/exim-io-jpg.cpp](../../../../libex2/exim-io-jpg.cpp)
+The default EXGL build reads BMP. Set `CONF_IMAGE_PNG=y` for PNG input and output or `CONF_IMAGE_JPEG=y` to read JPEG. Reading or writing a disabled format returns `false`. The GIF and TIFF format constants have no working decoders. See [appdemo build options](../app/appdemo.md#exgl) for pack and codec settings.
 
-[`create`](#create) · [`init`](#init) · [`clear`](#clear) · [`load`](#load) · [`fillBox`](#fillbox) · [`fillBoxRgb`](#fillboxrgb) · [`fillBoxAlpha`](#fillboxalpha) · [`drawBox`](#drawbox) · [`blit`](#blit) · [`blitRgb`](#blitrgb) · [`blitAlpha`](#blitalpha) · [`blitAlphaOver`](#blitalphaover)
+[libex2/eximage.h](../../../../libex2/eximage.h) · [libex2/eximage.cpp](../../../../libex2/eximage.cpp) · [libex2/exglbitmap.cpp](../../../../libex2/exglbitmap.cpp) · [libex2/exim-io-jpg.cpp](../../../../libex2/exim-io-jpg.cpp)
+
+[`create`](#create) · [`init`](#init) · [`clear`](#clear) · [`load`](#load) · [`loadFd`](#loadfd) · [`savePng`](#savepng) · [`savePngFd`](#savepngfd) · [`getPixel`](#getpixel) · [`setPixel`](#setpixel) · [`fill`](#fill) · [`makeTrans`](#maketrans) · [`makeGhost`](#makeghost) · [`applyOpacity`](#applyopacity) · [`grayscale`](#grayscale) · [`invert`](#invert) · [`flip`](#flip) · [`scaleFrom`](#scalefrom) · [`rotateFrom`](#rotatefrom) · [`exglMarkReadOnly`](#exglmarkreadonly) · [`fillBox`](#fillbox) · [`fillBoxRgb`](#fillboxrgb) · [`fillBoxAlpha`](#fillboxalpha) · [`drawBox`](#drawbox) · [`blit`](#blit) · [`blitRgb`](#blitrgb) · [`blitAlpha`](#blitalpha) · [`blitAlphaOver`](#blitalphaover)
 
 ## create
 
@@ -25,7 +27,7 @@ static ExImage* create(int32 width, int32 height, uint32 type);
 
 **Library**
 
-`libex2` · Cairo
+`libex2` · Cairo / EXGL
 
 **Description**
 
@@ -33,7 +35,7 @@ Allocates an object and calls `init()`. Initial pixel values are unspecified. Re
 
 **Returns**
 
-Returns a new object or `nullptr` if `init()` fails. The initial `new` can throw on allocation failure.
+Returns a new object, or `nullptr` if object allocation or `init()` fails.
 
 **Classification**
 
@@ -60,15 +62,15 @@ bool init(int32 width, int32 height, uint32 type);
 
 **Library**
 
-`libex2` · Cairo
+`libex2` · Cairo / EXGL
 
 **Description**
 
-Allocates pixel storage on an empty object. Row y starts at `bits + y * bpl`. The fields `bpp` and `bpl` give bits per pixel and bytes per row. No `crs` surface is created. Call `clear()` before reuse to avoid leaking the previous buffer.
+Allocates pixel storage on an empty object. Row y starts at `bits + y * bpl`. The fields `bpp` and `bpl` give bits per pixel and bytes per row. No `crs` surface is created. The object cannot be copied or moved. Call `clear()` before reuse.
 
 **Returns**
 
-Returns `true` on allocation success and `false` after clearing on failure. Validate inputs first. This function ignores the result of the size and format check, and a zero-byte allocation can succeed.
+Returns `true` on success. An existing buffer or surface, an invalid size or format, or a buffer larger than `INT32_MAX` bytes returns `false` without changing the object. Allocation failure clears the object and returns `false`.
 
 **Classification**
 
@@ -90,7 +92,7 @@ void clear();
 
 **Library**
 
-`libex2` · Cairo
+`libex2` · Cairo / EXGL
 
 **Description**
 
@@ -125,15 +127,15 @@ bool load(const char* fname, bool query = false);
 
 **Library**
 
-`libex2` · Cairo
+`libex2` · Cairo / EXGL
 
 **Description**
 
-Releases existing pixels and the surface first. The extension selects the decoder, so match it to the file contents. PNG, BMP, JPG, and JPEG are supported. GIF is unsupported. For sequential JPEG, the decoder requests half scale on each axis, including queries. Progressive JPEG is rejected. Use PNG to retain original dimensions.
+Releases existing pixels and the surface first. The extension selects the decoder, so match it to the file contents. Enabled decoders recognize `.png`, `.bmp`, `.jpg`, `.jpeg`, and `.jpe` regardless of case. GIF is unsupported. For sequential JPEG, the decoder requests half scale on each axis, including queries. Progressive JPEG is rejected. Use PNG to retain original dimensions. Uncompressed BMP supports 8, 16, 24, and 32 bits per pixel and either row order.
 
-After a query, `width` and `height` are available while `bits` and `crs` are null. Call `load(fname)` on the same object to obtain 32-bit ARGB pixels and a Cairo surface. PNG color components are premultiplied by alpha.
+After a query, `width` and `height` are available while `bits` and `crs` are null. Call `load(fname)` on the same object to prepare 32-bit ARGB pixels and the renderer surface. PNG decoding preserves transparency, skips gamma correction and background blending, and premultiplies color components once.
 
-`load(path, true)` returns as soon as the decoder has read the metadata. It skips PNG alpha premultiplication and Cairo surface creation. A successful query does not guarantee that all pixels can be decoded. Check the result of `load(path)` before drawing.
+`load(path, true)` returns as soon as the decoder has read the metadata. It skips PNG alpha premultiplication and surface creation. A successful query does not guarantee that all pixels can be decoded. Check the result of `load(path)` before drawing.
 
 **Returns**
 
@@ -146,6 +148,523 @@ Image processing on Linux and Windows. Access a given image from one thread at a
 **See also**
 
 [`clear`](#clear) · [`blitAlphaOver`](#blitalphaover) · [`ExCairo::cr_surface_flush`](ExCairo.md#cr_surface_flush) · [Examples](#examples)
+
+## loadFd
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+bool loadFd(ExIoFd file, uint32 imageFormat, bool query = false);
+```
+
+**Arguments**
+
+- `file` — File opened by the caller. Pass a file descriptor on Linux or a synchronous `HANDLE` on Windows.
+- `imageFormat` — One of `Ex_IMM_BMP`, `Ex_IMM_PNG`, or `Ex_IMM_JPG`.
+- `query` — Use `true` to query only the dimensions and format.
+
+**Library**
+
+`libex2` · Cairo / EXGL
+
+**Description**
+
+The function saves the file position and reads from the beginning without reopening or closing the file. It attempts to restore the position even if a query or decoding fails. The file must be seekable. Pixel formats and JPEG scaling follow [`load()`](#load).
+
+**Returns**
+
+Returns `true` when the read or query and position restoration succeed. Failure clears the image and returns `false`. Check the file position if restoration failed.
+
+**Classification**
+
+Image processing on Linux and Windows. Keep exclusive access to the image and file position during the call. Use during initialization because the decoder and pixel storage can allocate memory.
+
+**See also**
+
+[`load`](#load) · [`clear`](#clear) · [Decoder tests](../../../../appdemo/tests/image_decode.cpp)
+
+## savePng
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+bool savePng(const char* fname) const;
+```
+
+**Arguments**
+
+- `fname` — UTF-8 output path.
+
+**Library**
+
+`libex2` · Cairo / EXGL
+
+**Description**
+
+Creates or truncates the file, writes an RGBA PNG, and closes it. Converts premultiplied colors to straight colors a row at a time. Zero alpha produces black RGB. Metadata and colors lost to rounding cannot be recovered. A failed write can leave a partial file.
+
+**Returns**
+
+Returns `true` on success or `false` for invalid input, allocation failure, or write failure.
+
+**Classification**
+
+File output on Linux and Windows. Run outside the real-time loop because libpng and a conversion row require allocations.
+
+**See also**
+
+[`loadFd`](#loadfd) · [`savePngFd`](#savepngfd) · [Examples](#examples)
+
+## savePngFd
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+bool savePngFd(ExIoFd file) const;
+```
+
+**Arguments**
+
+- `file` — Writable Linux file descriptor or synchronous Windows file handle.
+
+**Library**
+
+`libex2` · Cairo / EXGL
+
+**Description**
+
+Writes the same format as `savePng()` at the current position. Leaves the file open, advances its position, and leaves any trailing data intact. The caller manages positioning and truncation.
+
+**Returns**
+
+Returns `true` on success or `false` for invalid input, allocation failure, or write failure.
+
+**Classification**
+
+File output on Linux and Windows. Run outside the real-time loop because libpng and a conversion row require allocations.
+
+**See also**
+
+[`loadFd`](#loadfd) · [`savePng`](#savepng) · [Examples](#examples)
+
+## getPixel
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+bool getPixel(int32 x, int32 y, uint32& argb) const noexcept;
+```
+
+**Arguments**
+
+- `x`, `y` — Pixel coordinates with (0, 0) at the top left.
+- `argb` — Receives the stored pixel.
+
+**Library**
+
+`libex2` · Cairo / EXGL
+
+**Description**
+
+Reads the stored 32-bit value. An out-of-bounds read leaves the output unchanged.
+
+**Returns**
+
+Returns `true` if the coordinates are in bounds and the ARGB32 buffer is valid, or `false` otherwise.
+
+**Classification**
+
+Linux and Windows. No additional heap allocation. The caller synchronizes access to shared buffers.
+
+**See also**
+
+[`init`](#init) · [`blit`](#blit) · [Examples](#examples)
+
+## setPixel
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+bool setPixel(int32 x, int32 y, uint32 argb) noexcept;
+```
+
+**Arguments**
+
+- `x`, `y` — Pixel coordinates with (0, 0) at the top left.
+- `argb` — Premultiplied 32-bit ARGB value.
+
+**Library**
+
+`libex2` · Cairo / EXGL
+
+**Description**
+
+Replaces all four channels of one pixel. An out-of-bounds write leaves the buffer unchanged.
+
+**Returns**
+
+Returns `true` if the coordinates are in bounds and the ARGB32 buffer is valid, or `false` otherwise.
+
+**Classification**
+
+Linux and Windows. No additional heap allocation. The caller synchronizes access to shared buffers.
+
+**See also**
+
+[`init`](#init) · [`blit`](#blit) · [Examples](#examples)
+
+## fill
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+bool fill(uint32 argb) noexcept;
+```
+
+**Arguments**
+
+- `argb` — Premultiplied 32-bit ARGB value.
+
+**Library**
+
+`libex2` · Cairo / EXGL
+
+**Description**
+
+Replaces alpha and RGB in every visible pixel. `fill(0)` makes the image transparent while retaining storage. `fillBox()` combines alpha with a bitwise OR.
+
+**Returns**
+
+Returns `true` if the ARGB32 buffer is valid, or `false` otherwise.
+
+**Classification**
+
+Linux and Windows. No additional heap allocation. The caller synchronizes access to shared buffers.
+
+**See also**
+
+[`init`](#init) · [`blit`](#blit) · [Examples](#examples)
+
+## makeTrans
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+bool makeTrans(uint32 transColor) noexcept;
+```
+
+**Arguments**
+
+- `transColor` — Straight RGB key. The high byte is ignored.
+
+**Library**
+
+`libex2` · Cairo / EXGL
+
+**Description**
+
+Clears a pixel to zero if the key premultiplied by that pixel’s alpha matches its stored color. Low alpha can quantize distinct colors to the same value.
+
+**Returns**
+
+Returns `true` if the ARGB32 buffer is valid, or `false` otherwise.
+
+**Classification**
+
+Linux and Windows. No additional heap allocation. The caller synchronizes access to shared buffers.
+
+**See also**
+
+[`init`](#init) · [`blit`](#blit) · [Examples](#examples)
+
+## makeGhost
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+bool makeGhost() noexcept;
+```
+
+**Arguments**
+
+None.
+
+**Library**
+
+`libex2` · Cairo / EXGL
+
+**Description**
+
+Equivalent to `applyOpacity(128)`. Repeated calls progressively reduce opacity.
+
+**Returns**
+
+Returns `true` if the ARGB32 buffer is valid, or `false` otherwise.
+
+**Classification**
+
+Linux and Windows. No additional heap allocation. The caller synchronizes access to shared buffers.
+
+**See also**
+
+[`init`](#init) · [`blit`](#blit) · [Examples](#examples)
+
+## applyOpacity
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+bool applyOpacity(uint8 opacity) noexcept;
+```
+
+**Arguments**
+
+- `opacity` — Overall opacity. Zero clears pixels and 255 preserves them.
+
+**Library**
+
+`libex2` · Cairo / EXGL
+
+**Description**
+
+Scales alpha and premultiplied RGB by `opacity / 255`, rounding to the nearest integer. For non-destructive compositing use `cr_paint_with_alpha()` when drawing.
+
+**Returns**
+
+Returns `true` if the ARGB32 buffer is valid, or `false` otherwise.
+
+**Classification**
+
+Linux and Windows. No additional heap allocation. The caller synchronizes access to shared buffers.
+
+**See also**
+
+[`init`](#init) · [`blit`](#blit) · [Examples](#examples)
+
+## grayscale
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+bool grayscale() noexcept;
+```
+
+**Arguments**
+
+None.
+
+**Library**
+
+`libex2` · Cairo / EXGL
+
+**Description**
+
+Preserves alpha and sets RGB to `ExGrayValue()`, computed as `(77R + 151G + 28B) >> 8`.
+
+**Returns**
+
+Returns `true` if the ARGB32 buffer is valid, or `false` otherwise.
+
+**Classification**
+
+Linux and Windows. No additional heap allocation. The caller synchronizes access to shared buffers.
+
+**See also**
+
+[`init`](#init) · [`blit`](#blit) · [Examples](#examples)
+
+## invert
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+bool invert() noexcept;
+```
+
+**Arguments**
+
+None.
+
+**Library**
+
+`libex2` · Cairo / EXGL
+
+**Description**
+
+Retains alpha A and replaces each premultiplied color component C with `max(A - C, 0)`.
+
+**Returns**
+
+Returns `true` if the ARGB32 buffer is valid, or `false` otherwise.
+
+**Classification**
+
+Linux and Windows. No additional heap allocation. The caller synchronizes access to shared buffers.
+
+**See also**
+
+[`init`](#init) · [`blit`](#blit) · [Examples](#examples)
+
+## flip
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+bool flip(bool horizontal, bool vertical) noexcept;
+```
+
+**Arguments**
+
+- `horizontal` — Mirror left to right.
+- `vertical` — Mirror top to bottom.
+
+**Library**
+
+`libex2` · Cairo / EXGL
+
+**Description**
+
+Swaps pixels in place. If both arguments are `true`, the image rotates 180 degrees. If both are `false`, the pixels stay in place.
+
+**Returns**
+
+Returns `true` if the ARGB32 buffer is valid, or `false` otherwise.
+
+**Classification**
+
+Linux and Windows. No additional heap allocation. The caller synchronizes access to shared buffers.
+
+**See also**
+
+[`init`](#init) · [`blit`](#blit) · [Examples](#examples)
+
+## scaleFrom
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+bool scaleFrom(const ExImage& src, const ExBox* area = nullptr) noexcept;
+```
+
+**Arguments**
+
+- `src` — 32-bit source with storage disjoint from the destination.
+- `area` — Nonempty box inside the source with exclusive right and bottom edges. Null selects the full source.
+
+**Library**
+
+`libex2` · Cairo / EXGL
+
+**Description**
+
+Scales the selected area to fill the preallocated destination. Each destination pixel takes the value of the source pixel nearest its center. If the selected area and destination have the same dimensions, the function copies the selected pixels without scaling.
+
+**Returns**
+
+Returns `true` on success or `false` if either ARGB32 buffer is invalid, the buffers start at the same address, or the source area is empty or out of bounds.
+
+**Classification**
+
+Linux and Windows. No additional heap allocation. The caller synchronizes access to shared buffers.
+
+**See also**
+
+[`init`](#init) · [`blit`](#blit) · [Examples](#examples)
+
+## rotateFrom
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+bool rotateFrom(const ExImage& src, int32 degrees) noexcept;
+```
+
+**Arguments**
+
+- `src` — 32-bit source with storage disjoint from the destination.
+- `degrees` — Clockwise rotation in degrees, a multiple of 90.
+
+**Library**
+
+`libex2` · Cairo / EXGL
+
+**Description**
+
+Rotates the source and copies it into the preallocated destination. For 90 or 270 degrees, swap the source width and height when sizing the destination. Negative angles rotate counterclockwise.
+
+**Returns**
+
+Returns `true` on success or `false` if either ARGB32 buffer is invalid, the buffers start at the same address, the angle is not a multiple of 90 degrees, or the destination dimensions do not match the rotated image.
+
+**Classification**
+
+Linux and Windows. No additional heap allocation. The caller synchronizes access to shared buffers.
+
+**See also**
+
+[`init`](#init) · [`blit`](#blit) · [Examples](#examples)
+
+## exglMarkReadOnly
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+void exglMarkReadOnly(ExImage& src) noexcept;
+```
+
+**Arguments**
+
+- `src` — A fully initialized 32-bit source image.
+
+**Library**
+
+`libex2` · Cairo / EXGL
+
+**Description**
+
+Call once during initialization. The function checks for transparent, opaque, or binary alpha to skip unnecessary blending work. It neither copies pixels nor allocates memory. Keep the pixels unchanged until `clear()` or the next `load()`. Skip this call if you modify pixels using `bits` or an external surface.
+
+**Returns**
+
+None.
+
+**Classification**
+
+Image processing on Linux and Windows. Access each image from one thread at a time.
+
+**See also**
+
+[`load`](#load) · [`blitAlphaOver`](#blitalphaover) · [Examples](#examples)
 
 ## fillBox
 
@@ -164,7 +683,7 @@ void fillBox(const ExBox* box, uint32 color);
 
 **Library**
 
-`libex2` · Cairo
+`libex2` · Cairo / EXGL
 
 **Description**
 
@@ -201,11 +720,11 @@ void fillBoxRgb(const ExBox* box, uint32 rgb);
 
 **Library**
 
-`libex2` · Cairo
+`libex2` · Cairo / EXGL
 
 **Description**
 
-Replaces RGB while preserving alpha. Clear the high byte because any bits there are ORed into alpha. Supply premultiplied colors for translucent surfaces.
+Replaces RGB while preserving alpha. Ignores the high byte of the input. Supply premultiplied colors for translucent surfaces.
 
 **Returns**
 
@@ -236,7 +755,7 @@ void fillBoxAlpha(const ExBox* box, uint8 alpha);
 
 **Library**
 
-`libex2` · Cairo
+`libex2` · Cairo / EXGL
 
 **Description**
 
@@ -271,11 +790,11 @@ void drawBox(const ExBox* box, uint32 color);
 
 **Library**
 
-`libex2` · Cairo
+`libex2` · Cairo / EXGL
 
 **Description**
 
-Writes a one-pixel border inside the clipped box without blending. Preclip first to reject boxes entirely outside the image, as in `if (box.intersect(bounds)) image.drawBox(&box, color);`. Skip the call on an empty intersection.
+Writes a one-pixel border inside the clipped box without blending. A valid box entirely outside the image draws nothing.
 
 **Returns**
 
@@ -309,7 +828,7 @@ void blit(int32 dx, int32 dy, int32 w, int32 h,
 
 **Library**
 
-`libex2` · Cairo
+`libex2` · Cairo / EXGL
 
 **Description**
 
@@ -347,11 +866,11 @@ void blitRgb(int32 dx, int32 dy, int32 w, int32 h,
 
 **Library**
 
-`libex2` · Cairo
+`libex2` · Cairo / EXGL
 
 **Description**
 
-The implementation copies source alpha as well as RGB, just like `blit()`. Save the destination alpha first if you need it.
+The implementation copies source alpha as well as RGB, like `blit()`. Save the destination alpha first if you need it.
 
 **Returns**
 
@@ -385,7 +904,7 @@ void blitAlpha(int32 dx, int32 dy, int32 w, int32 h,
 
 **Library**
 
-`libex2` · Cairo
+`libex2` · Cairo / EXGL
 
 **Description**
 
@@ -423,7 +942,7 @@ void blitAlphaOver(int32 dx, int32 dy, int32 w, int32 h,
 
 **Library**
 
-`libex2` · Cairo
+`libex2` · Cairo / EXGL
 
 **Description**
 
@@ -448,22 +967,15 @@ Create a transparent 32 × 32 icon with an orange square and composite it over a
 ```cpp
 #include <ex.h>
 #include <cstdio>
-#include <cstring>
-
-uint32 pixel(const ExImage& image, int32 x, int32 y) {
-    uint32 result;
-    std::memcpy(&result, image.bits + y * image.bpl + x * 4, sizeof(result));
-    return result;
-}
 
 int main() {
     ExImage icon, dst;
     if (!icon.init(32, 32, Ex_IMAGE_DIRECT_8888) ||
         !dst.init(32, 32, Ex_IMAGE_DIRECT_8888)) return 1;
-    std::memset(icon.bits, 0, icon.getBitsSize());
-    std::memset(dst.bits, 0, dst.getBitsSize());
+    if (!icon.fill(0) || !dst.fill(0)) return 1;
     const ExBox dot(8, 8, 24, 24);
     icon.fillBox(&dot, 0xFFE08020U);
+    exglMarkReadOnly(icon);
     for (int32 y = 0; y < 32; y += 8) {
         for (int32 x = 0; x < 32; x += 8) {
             const ExBox cell(x, y, x + 8, y + 8);
@@ -471,8 +983,8 @@ int main() {
         }
     }
     dst.blitAlphaOver(0, 0, 32, 32, &icon, 0, 0);
-    const uint32 corner = pixel(dst, 0, 0);
-    const uint32 center = pixel(dst, 16, 16);
+    uint32 corner, center;
+    if (!dst.getPixel(0, 0, corner) || !dst.getPixel(16, 16, center)) return 1;
     std::printf("%08X %08X\n", corner, center);
     return corner == 0xFFFFFFFFU && center == 0xFFE08020U ? 0 : 2;
 }
@@ -481,6 +993,26 @@ int main() {
 The output `FFFFFFFF FFE08020` confirms that white shows through the transparent corner and orange covers the center.
 
 Set `example=ExImage` in [Run standalone examples](README.md#run-standalone-examples).
+
+Create a disabled icon from the top-left 32×32 pixels. Prepare a separate destination at the desired size before calling this function.
+
+```cpp
+#include <ex.h>
+
+bool prepareIcon(ExImage& dst, const ExImage& src) {
+    const ExBox crop(0, 0, 32, 32);
+    if (src.crs)
+        cr_surface_flush(src.crs);
+    if (dst.crs)
+        cr_surface_flush(dst.crs);
+    if (!dst.scaleFrom(src, &crop))
+        return false;
+    const bool ok = dst.grayscale() && dst.makeGhost();
+    if (dst.crs)
+        cr_surface_mark_dirty(dst.crs);
+    return ok;
+}
+```
 
 Draw a single square icon from a horizontal strip at the widget position. Create `Icon icon;` and select the second icon with `icon.load("strip.png", 1)`. On success, use `widget.drawFunc = icon.callback();` and `widget.setSize(ExSize(icon.image.height));` to set the callback and size. Keep the registered `Icon` and its image alive while the callback is in use.
 
@@ -494,11 +1026,12 @@ struct Icon {
     static void draw(Icon* icon, ExCanvas* canvas, const ExWgtRes* widget,
                      const ExRegion* damage) {
         if (!icon->image.crs || damage->empty()) return;
-        ExCairo cr(canvas, damage);
         const ExRect rect(widget->calcRect());
         const int32 size = icon->image.height;
-        cr_rectangle(cr, rect.x, rect.y, size, size);
-        cr_clip(cr);
+        ExRegion clip(ExBox(rect.x, rect.y, rect.x + size, rect.y + size));
+        clip.intersect(*damage);
+        if (clip.empty()) return;
+        ExCairo cr(canvas, &clip);
         cr_set_source_surface(cr, icon->image.crs, rect.x - icon->index * size, rect.y);
         cr_paint(cr);
     }

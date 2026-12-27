@@ -9,8 +9,8 @@
 **핵심 요약**
 
 - `EtHost::dispatchKey()`는 앱의 `onKey`를 먼저 호출하고, `handleKey()`가 참을 반환하면 처리를 끝냅니다.
-- `Tab`과 `Enter`는 거짓을 반환해 `ExFocusScope`의 기본 처리로 넘어가고, 포커스된 버튼이 이 키를 받습니다.
-- 마우스 클릭과 키보드는 `EtEvent::Click`을 거쳐 같은 `togglePause()`와 `restart()` 함수를 호출합니다.
+- `handleKey()`가 `Tab`과 `Enter`에 거짓을 반환하면 호스트는 `ExFocusScope`로 포커스 이동과 버튼 활성화를 처리합니다.
+- 클릭과 `Enter`는 `EtEvent::Click`을 거치고, `P`와 `R`은 각각 `togglePause()`와 `restart()`를 직접 호출합니다.
 
 ## 포커스를 둔 채 두 키 비교하기
 
@@ -32,7 +32,7 @@ Linux x86-64의 X11 데스크톱에서 [01편](apptetris-01.md)의 디버그 빌
 
 ## 키가 처리되는 순서
 
-[EtHost::dispatchKey()](../../../../libextk/ethost.cpp)는 윈도우가 유효한지 확인하고 앱이 지정한 `onKey`부터 호출합니다. [GameView::create()](../../../../apptetris/src/gameview.cpp)가 `onKey` 게이트에 연결한 람다는 화면의 수명에 묶여 있어서, 화면이 소멸한 뒤에는 실행되지 않습니다. `Esc`에는 `quit()`을 호출하고 나머지 키는 `handleKey()`에 넘깁니다.
+[EtHost::dispatchKey()](../../../../libextk/ethost.cpp)는 윈도우가 유효한지 확인하고 `onKey` 게이트를 호출합니다. [GameView::create()](../../../../apptetris/src/gameview.cpp)는 이 게이트에 `GameView::onKey()`를 연결합니다. `Esc`를 누르면 `quit()`을 호출하고, 다른 키는 `handleKey()`에 넘겨 반환값을 `offer->consumed`에 기록합니다.
 
 ```text
 EtHost::dispatchKey
@@ -44,7 +44,7 @@ EtHost::dispatchKey
        └─ Enter → activate() → Ex_CbActivate
 ```
 
-`handleKey()`의 참은 그 키를 앱에서 처리했다는 뜻입니다. 일시 정지 중 `descend(true)`가 아무 작업도 하지 않아도 `Space` 처리는 여기서 끝납니다. 벽에 막힌 방향키도 마찬가지입니다. `Tab`과 `Enter`는 거짓을 반환해 기본 처리로 넘어갑니다. [ExFocusScope](../../../../libex2/exfocus.cpp)가 먼저 포커스 위젯과 조상에 키를 전달한 뒤, 소비되지 않은 키에 대해 호스트가 포커스 이동이나 활성화를 요청합니다.
+`handleKey()`의 참은 그 키를 앱에서 처리했다는 뜻입니다. 일시 정지 중 `descend(true)`가 아무 작업도 하지 않아도 `Space` 처리는 여기서 끝납니다. 벽에 막힌 방향키도 마찬가지입니다. `Tab`과 `Enter`에는 `handleKey()`가 거짓을 반환하므로 호스트가 기본 처리를 이어갑니다. [ExFocusScope](../../../../libex2/exfocus.cpp)가 먼저 포커스 위젯과 조상에 키를 전달한 뒤, 소비되지 않은 키에 대해 호스트가 포커스 이동이나 활성화를 요청합니다.
 
 ## 클릭과 키보드가 만나는 지점
 
@@ -58,7 +58,7 @@ EtHost::dispatchKey
 
 ## 마치며
 
-앱이 먼저 처리할 키와 버튼에 넘길 키를 반환값으로 나누므로 한 키가 두 번 처리되지 않습니다. 클릭과 키보드가 같은 함수를 호출하므로 게임 동작을 한 곳에서 관리할 수 있습니다.
+`Pause` 버튼에 포커스가 있어도 `Space`는 게임이 먼저 처리합니다. 버튼을 실행하려면 `Enter`를 누르면 됩니다. `handleKey()`의 반환값을 보면 호스트가 어느 키를 버튼에 전달하는지 알 수 있습니다.
 
 다음 글에서는 블록 좌표와 충돌·회전 판정을 살펴봅니다. 읽어 주셔서 감사합니다.
 

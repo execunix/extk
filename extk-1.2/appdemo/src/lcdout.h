@@ -7,11 +7,18 @@
 #define __lcdout_h__
 
 #include "view/wndmain.h"
+#ifdef EX_RENDER_EXGL
+#include <exglpresent.h>
+#endif
 
 class LcdOut {
 protected:
+#ifdef EX_RENDER_EXGL
+    ExGlPresenter presenter;
+#else
     cr_surface_t* crs;
     cr_t*         cr;
+#endif
 public:
     void onFlush(WndMain* window, const ExRegion* updateRgn);
     bool fini();

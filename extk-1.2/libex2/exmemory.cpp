@@ -3,6 +3,7 @@
  * SPDX-License-Identifier:     GPL-2.0+
  */
 
+#include "exiconv.h"
 #include "exmemory.h"
 
 void* ExHeapAllocate(size_t size)
@@ -29,14 +30,22 @@ ExShmemCreate(size_t size, const char* name) {
     uchar* addr;
     HANDLE hmap;
     Shmem* shmem;
-    hmap = CreateFileMapping(INVALID_HANDLE_VALUE, NULL, PAGE_READWRITE, 0, sizeof(Shmem) + size, name);
+    if (size > SIZE_MAX - sizeof(Shmem))
+        return nullptr;
+    const uint64 bytes = sizeof(Shmem) + size;
+    wchar_t wide[MAX_PATH];
+    if (name && *name && !mbs2wcs(wide, MAX_PATH, name, -1, CP_UTF8))
+        return nullptr;
+    hmap = CreateFileMappingW(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE,
+                              static_cast<DWORD>(bytes >> 32), static_cast<DWORD>(bytes),
+                              name && *name ? wide : nullptr);
     if (hmap == NULL) {
-        exerror("%s(%d,%s) - CreateFileMapping fail.\n", _func_, size, name);
+        exerror("%s(%zu,%s) - CreateFileMapping fail.\n", _func_, size, name ? name : "");
         return NULL;
     }
     addr = (uchar*)MapViewOfFile(hmap, FILE_MAP_ALL_ACCESS, 0, 0, sizeof(Shmem) + size);
     if (addr == NULL) {
-        exerror("%s(%d,%s) - MapViewOfFile fail.\n", _func_, size, name);
+        exerror("%s(%zu,%s) - MapViewOfFile fail.\n", _func_, size, name ? name : "");
         CloseHandle(hmap);
         return NULL;
     }

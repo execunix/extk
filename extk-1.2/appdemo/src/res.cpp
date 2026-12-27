@@ -5,22 +5,80 @@
 
 #include "res.h"
 #include "env.h"
+#include <exiconv.h>
+#include <extools.h>
+#include <cstdio>
+#include <cstdlib>
+#ifdef EX_RENDER_EXGL
+#include <exglfont.h>
+#include <exglpack.h>
+
+// The generated pack lives beside the executable. A deployment can supply
+// a different location without relying on the process working directory.
+static std::string packPath(const char* variable, const char* suffix)
+{
+    std::string path;
+#ifdef WIN32
+    std::wstring key;
+    if (!exUtf8ToWide(variable, key)) return {};
+    const DWORD size = GetEnvironmentVariableW(key.c_str(), nullptr, 0);
+    if (size) {
+        std::wstring value(size, L'\0');
+        const DWORD length = GetEnvironmentVariableW(key.c_str(), value.data(), size);
+        if (!length || length >= size || !exWideToUtf8({ value.data(), length }, path))
+            return {};
+        return path;
+    }
+#else
+    const char* file = std::getenv(variable);
+    if (file && *file) return file;
+#endif
+    if (!ExPath::executablePath(path)) return {};
+    const auto ext = ExPath::extension(path);
+    if (ext != "bin" && ext != "exe") return {};
+    const auto stem = ExPath::fileStem(path);
+    const bool archive = ext == "bin" && stem.size() >= 2 && stem.substr(stem.size() - 2) == "_a";
+    path.replace(path.size() - (archive ? 6 : 4), std::string::npos, suffix);
+    return path;
+}
+#endif
 
 Res res;
+double Res::backgroundAlpha = .75;
 
-static bool img_init(ExImage* const img, const char* const name) noexcept
+// Read once before the watches start. Leave the demo's original default
+// intact when the option is absent or invalid.
+static double backgroundOpacity() noexcept
 {
-    char pathname[512];
-    snprintf(pathname, 512U, "%s/%s", res.path, name);
-    const bool result = img->load(pathname);
-    if (result != true) {
-        dprint("%s: %s fail.\n", _func_, pathname);
+#ifdef __linux__
+    const char* p = std::getenv("APPDEMO_BG_ALPHA");
+    if (p && *p) {
+        unsigned value = 0;
+        while (*p >= '0' && *p <= '9' && value <= 255) {
+            value = value * 10 + unsigned(*p++ - '0');
+        }
+        if (!*p && value <= 255) return value / 255.;
+        std::fprintf(stderr, "APPDEMO_BG_ALPHA must be 0..255. Using 75%%.\n");
     }
-    return result;
+#endif
+    return .75;
 }
 
-bool initRes() noexcept
+#ifndef EX_IMAGE_PACK
+static bool img_init(ExImage* const img, const char* const name)
 {
+    const std::string pathname = ExPath::join(res.path, name);
+    const bool result = img->load(pathname.c_str());
+    if (!result)
+        dprint("%s: %s fail.\n", _func_, pathname.c_str());
+    return result;
+}
+#endif
+
+bool initRes()
+{
+    Res::backgroundAlpha = backgroundOpacity();
+#ifndef EX_IMAGE_PACK
     bool hasResPath = false;
     static constexpr const char* const res_tbl[] = {
         #ifdef WIN32
@@ -32,26 +90,50 @@ bool initRes() noexcept
         "res",
         nullptr
     };
-    struct stat statbuf;
     for (int32 i = 0; res_tbl[i] != nullptr; ++i) {
-        snprintf(res.path, 256U, "%s/%s", env.cwd, res_tbl[i]);
-        if (stat(res.path, &statbuf) == 0) {
+        res.path = ExPath::join(env.cwd, res_tbl[i]);
+#ifdef WIN32
+        std::wstring path;
+        if (!exWin32Path(res.path, path))
+            continue;
+        const DWORD attr = GetFileAttributesW(path.c_str());
+        if (attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY)) {
+#else
+        struct stat statbuf;
+        if (stat(res.path.c_str(), &statbuf) == 0 && S_ISDIR(statbuf.st_mode)) {
+#endif
             hasResPath = true;
             break;
         }
     }
-    dprint("%s: res.path = %s\n", _func_, res.path);
+    dprint("%s: res.path = %s\n", _func_, res.path.c_str());
+    if (!hasResPath) return false;
+#endif
 
-    ExCairo::Face::initFtLib();
-
-    // font
-    //
-    if (hasResPath == true) {
-        (void)res.f.gothic.load(res.path, "font/NanumGothic.ttf");
-        (void)res.f.gothic_B.load(res.path, "font/NanumGothicBold.ttf");
-        (void)res.f.square.load(res.path, "font/NanumSquareB.ttf");
-        (void)res.f.square_B.load(res.path, "font/NanumSquareEB.ttf");
+#ifdef EX_RENDER_EXGL
+    if (!exglLoadFonts(packPath("EXGL_FONTS", ".fonts").c_str())) {
+        fprintf(stderr, "EXGL needs a valid .fonts pack (EXGL_FONTS).\n");
+        return false;
     }
+#else
+    ExCairo::Face::initFtLib();
+#endif
+
+    // Balance the acquired font library or pack even if a later load throws.
+    struct Rollback {
+        bool committed = false;
+        ~Rollback() {
+            if (!committed) (void)finiRes();
+        }
+    } rollback;
+    if (!res.f.gothic.load(res.path.c_str(), "font/NanumGothic.ttf") ||
+        !res.f.gothic_B.load(res.path.c_str(), "font/NanumGothicBold.ttf"))
+        return false;
+#ifndef EX_RENDER_EXGL
+    if (!res.f.square.load(res.path.c_str(), "font/NanumSquareB.ttf") ||
+        !res.f.square_B.load(res.path.c_str(), "font/NanumSquareEB.ttf"))
+        return false;
+#endif
 
     // color
     //
@@ -74,26 +156,42 @@ bool initRes() noexcept
 
     // image
     //
-    if (hasResPath == true) {
-        (void)img_init(&res.i.bg0, "img/S01090.bmp");
-        (void)img_init(&res.i.bg1, "img/S01051.PNG");
+#ifdef EX_IMAGE_PACK
+    ExImage* const images[] = { &res.i.bg0, &res.i.bg1 };
+    if (!ExGlPack::load(packPath("EXGL_IMAGES", ".images").c_str(), images, 2)) {
+        fprintf(stderr, "EXGL needs a valid .images pack (EXGL_IMAGES).\n");
+#else
+    if (!img_init(&res.i.bg0, "img/S01090.bmp") ||
+        !img_init(&res.i.bg1, "img/S01051.PNG")) {
+#endif
+        return false;
     }
+#ifdef EX_RENDER_EXGL
+    exglMarkReadOnly(res.i.bg1);
+#endif
 
     // string
     //
     res.s.title = "AppDemo-extk-1.1";
 
-    return hasResPath;
+    rollback.committed = true;
+    return true;
 }
 
 bool finiRes() noexcept
 {
-    res.f.gothic.destroy();
-    res.f.gothic_B.destroy();
-    res.f.square.destroy();
-    res.f.square_B.destroy();
+    if (res.f.gothic.crf) res.f.gothic.destroy();
+    if (res.f.gothic_B.crf) res.f.gothic_B.destroy();
+    res.i.bg0.clear();
+    res.i.bg1.clear();
+#ifdef EX_RENDER_EXGL
+    exglFreeFonts();
+#else
+    if (res.f.square.crf) res.f.square.destroy();
+    if (res.f.square_B.crf) res.f.square_B.destroy();
 
     ExCairo::Face::finiFtLib();
+#endif
 
     return true;
 }

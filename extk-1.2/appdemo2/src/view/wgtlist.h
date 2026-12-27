@@ -21,7 +21,7 @@ class WgtList : public EtListView {
     uint32 traceInput(const ExWidget* widget, const ExCbInfo* info);
 
 public:
-    void init(ExWidget* parent);
+    [[nodiscard]] bool init(ExWidget* parent);
     bool onWheel(const ExMsg& message);
 };
 

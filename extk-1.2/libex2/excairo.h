@@ -7,6 +7,9 @@
 #define __excairo_h__
 
 #include "exgeomet.h"
+#ifdef EX_RENDER_EXGL
+#include "exgl.h"
+#endif
 
 #ifdef WIN32
 // float-32 divide 8bit value
@@ -20,10 +23,10 @@ inline float64 FD8V(const uint32 v) { return (static_cast<float64>(v) / 255.); }
 
 // Keep the public wrapper independent of the Cairo drawing headers. Without
 // development headers the portable interface is the one provided by Cairo 1.16.
-#if __has_include(<cairo-version.h>)
+#if !defined(EX_RENDER_EXGL) && __has_include(<cairo-version.h>)
 #include <cairo-version.h>
 #include <cairo-features.h>
-#elif __has_include(<cairo/cairo-version.h>)
+#elif !defined(EX_RENDER_EXGL) && __has_include(<cairo/cairo-version.h>)
 #include <cairo/cairo-version.h>
 #include <cairo/cairo-features.h>
 #endif
@@ -43,10 +46,16 @@ struct FT_FaceRec_;
 typedef struct FT_FaceRec_ ft_face_t;
 
 typedef int cr_bool_t;
+#ifdef EX_RENDER_EXGL
+typedef ExGlContext cr_t;
+typedef ExGlGradient cr_pattern_t;
+typedef ExImage cr_surface_t;
+#else
 typedef struct _cairo cr_t;
-typedef struct _cairo_device cr_device_t;
 typedef struct _cairo_pattern cr_pattern_t;
 typedef struct _cairo_surface cr_surface_t;
+#endif
+typedef struct _cairo_device cr_device_t;
 typedef void (*cr_destroy_func_t)(void* data);
 
 struct cr_matrix_t {
@@ -224,7 +233,11 @@ struct cr_rectangle_list_t {
 };
 
 typedef struct _cairo_scaled_font cr_scaled_font_t;
+#ifdef EX_RENDER_EXGL
+typedef struct ExGlFontFace cr_font_face_t;
+#else
 typedef struct _cairo_font_face cr_font_face_t;
+#endif
 
 struct cr_glyph_t {
     ulong       index;
@@ -455,6 +468,33 @@ enum cr_region_overlap_t {
 #define CR_TAG_CONTENT_REF "cairo.content_ref"
 #endif
 
+#ifdef EX_RENDER_EXGL
+// Restrict the adapter to the implemented subset at compile time.
+void cr_set_operator(cr_t* cr, cr_operator_t op);
+void cr_set_source(cr_t* cr, cr_pattern_t* source);
+void cr_set_source_rgb(cr_t* cr, float64 red, float64 green, float64 blue);
+void cr_set_source_rgba(cr_t* cr, float64 red, float64 green, float64 blue, float64 alpha);
+void cr_set_source_surface(cr_t* cr, cr_surface_t* surface, float64 x, float64 y);
+void cr_set_antialias(cr_t* cr, cr_antialias_t antialias);
+void cr_set_line_width(cr_t* cr, float64 width);
+void cr_set_line_cap(cr_t* cr, cr_line_cap_t line_cap);
+void cr_set_line_join(cr_t* cr, cr_line_join_t line_join);
+void cr_new_path(cr_t* cr);
+void cr_move_to(cr_t* cr, float64 x, float64 y);
+void cr_line_to(cr_t* cr, float64 x, float64 y);
+void cr_close_path(cr_t* cr);
+void cr_paint(cr_t* cr);
+void cr_paint_with_alpha(cr_t* cr, float64 alpha);
+void cr_stroke(cr_t* cr);
+void cr_fill_preserve(cr_t* cr);
+cr_status_t cr_status(cr_t* cr);
+void cr_surface_flush(cr_surface_t* surface);
+void cr_surface_mark_dirty(cr_surface_t* surface);
+void cr_surface_mark_dirty_rectangle(cr_surface_t* surface, int32 x, int32 y, int32 width, int32 height);
+void cr_pattern_destroy(cr_pattern_t* pattern);
+void cr_pattern_add_color_stop_rgb(cr_pattern_t* pattern, float64 offset, float64 red, float64 green, float64 blue);
+void cr_pattern_add_color_stop_rgba(cr_pattern_t* pattern, float64 offset, float64 red, float64 green, float64 blue, float64 alpha);
+#else
 int32 cr_version(void) noexcept;
 const char* cr_version_string(void) noexcept;
 
@@ -895,8 +935,11 @@ cr_status_t cr_region_xor_rectangle(cr_region_t* dst, const cr_rectangle_int_t* 
 void cr_debug_reset_static_data(void);
 
 bool cr_write_to_png(cr_t* cr, const char* filename);
+#endif
 
+#ifndef EX_RENDER_EXGL
 #pragma pack(1)
+#endif
 
 class ExCairo {
 public:
@@ -1010,7 +1053,11 @@ public:
 
 protected:
     const ExCanvas* const canvas;
+#ifdef EX_RENDER_EXGL
+    mutable ExGlContext local;
+#else
     void set_region(const ExRegion* srcrgn);
+#endif
 public:
     ~ExCairo() noexcept;
     ExCairo(const ExCanvas* const canvas, const ExRegion* const damage) noexcept;
@@ -1018,6 +1065,16 @@ public:
     operator cr_t* () const noexcept;
     cr_t* cr() const noexcept;
 
+    // One two-stop linear pattern per draw on EXGL. Cairo retains its
+    // original create/destroy contract.
+    cr_pattern_t* linear(double x, double y, double x1, double y1) {
+#ifdef EX_RENDER_EXGL
+        local.gradient = {x, y, x1-x, y1-y, {}};
+        return &local.gradient;
+#else
+        return cr_pattern_create_linear(x, y, x1, y1);
+#endif
+    }
     void fill_rect_rgba(const Rect& r, const Color& c);
     void fill_rect_rgba(float64 x, float64 y, float64 w, float64 h, const Color& c);
 

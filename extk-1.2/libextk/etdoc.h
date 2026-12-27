@@ -63,6 +63,8 @@ class EtDoc {
 public:
     EtDoc() noexcept : root(nullptr) {}
     ~EtDoc() { unload(); }
+    EtDoc(const EtDoc&) = delete;
+    EtDoc& operator=(const EtDoc&) = delete;
 
     bool load(const std::string& path, ExWidget* parent);     // parse + build
     bool build(const EtModel& model, ExWidget* parent);     // build from a parsed model
@@ -92,6 +94,7 @@ private:
     uint32 onRootDestroyed(EtScreen* screen, ExCbInfo* cbinfo);
     void collect(EtWidget* w, std::vector<EtWidget*>& out) const;
 
+    ExCallback rootDestroyed{this, &EtDoc::onRootDestroyed};
     EtScreen* root;
     std::string path;
     std::map<std::string, EtWidget*> byId;

@@ -267,7 +267,7 @@ bool FileDialog::start(bool save, const std::string& initial, Done done, const s
     impl->browse(impl->directory);
     impl->name->setValue(dir ? "" : etBaseName(initial));
     impl->done = std::move(done);
-    if (impl->layer->open(impl->name, [this](bool accepted) { impl->complete(accepted); })) return true;
+    if (impl->layer->openInline(impl->name, [this](bool accepted) { impl->complete(accepted); })) return true;
     impl->done = {};
     impl->complete(false);
     return false;

@@ -9,8 +9,8 @@ Give the `Pause` button focus and press `Space`. The piece drops immediately. Pr
 **Key points**
 
 - `EtHost::dispatchKey()` calls the application's `onKey` first and stops when `handleKey()` returns true.
-- `Tab` and `Enter` return false and fall through to the default `ExFocusScope` handling, where the focused button receives them.
-- Mouse clicks and the keyboard call the same `togglePause()` and `restart()` functions through `EtEvent::Click`.
+- `handleKey()` returns false for `Tab` and `Enter`. The host uses `ExFocusScope` to move focus or activate the focused button.
+- A mouse click or `Enter` triggers `EtEvent::Click`. Pressing `P` calls `togglePause()` directly, and pressing `R` calls `restart()` directly.
 
 ## Compare two keys without moving focus
 
@@ -32,7 +32,7 @@ Try this sequence before clicking a button. Open a fresh window if the first pie
 
 ## Trace key dispatch
 
-[EtHost::dispatchKey()](../../../../libextk/ethost.cpp) checks the window and calls the application's `onKey` first. The lambda that [GameView::create()](../../../../apptetris/src/gameview.cpp) links to the `onKey` gate is bound to the screen's lifetime, so it never runs after the screen is destroyed. It calls `quit()` on `Esc` and passes other keys to `handleKey()`.
+[EtHost::dispatchKey()](../../../../libextk/ethost.cpp) checks the window and invokes the `onKey` gate. [GameView::create()](../../../../apptetris/src/gameview.cpp) connects `GameView::onKey()` to this gate. The handler calls `quit()` for `Esc`. For other keys, it stores the result of `handleKey()` in `offer->consumed`.
 
 ```text
 EtHost::dispatchKey
@@ -44,7 +44,7 @@ EtHost::dispatchKey
        └─ Enter → activate() → Ex_CbActivate
 ```
 
-A true result from `handleKey()` means the app consumed the key. During a pause, `descend(true)` returns immediately, yet dispatch of `Space` still ends here. An arrow key blocked by a wall behaves the same way. `Tab` and `Enter` return false and reach the default path. [ExFocusScope](../../../../libex2/exfocus.cpp) first delivers the key to the focused widget and its ancestors. The host requests focus movement or activation if the key remains unhandled.
+A true result from `handleKey()` means the app consumed the key. During a pause, `descend(true)` returns immediately, yet dispatch of `Space` still ends here. An arrow key blocked by a wall behaves the same way. For `Tab` and `Enter`, `handleKey()` returns false and the host continues with its default handling. [ExFocusScope](../../../../libex2/exfocus.cpp) first delivers the key to the focused widget and its ancestors. The host requests focus movement or activation if the key remains unhandled.
 
 ## Find the common path for clicks and keys
 
@@ -58,7 +58,7 @@ The [view test](../../../../apptetris/tests/view_test.cpp) checks the result of 
 
 ## Wrapping up
 
-The return value divides keys between the application and the buttons, so no key is handled twice. Because clicks and keys call the same functions, game behavior lives in one place.
+The game handles `Space` first even when the `Pause` button has focus. Press `Enter` to activate the button. The return value of `handleKey()` tells you which keys reach the host’s button handling.
 
 The next article covers piece coordinates, collision, and rotation. Thank you for reading.
 

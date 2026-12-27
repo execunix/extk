@@ -11,7 +11,9 @@
 #include <optional>
 #include <system_error>
 #include <thread>
+#include "../watch.h"
 #include "wgtpages.h"
+#include "wndmain.h"
 #include "drawing.h"
 #include "../message.h"
 #include "../env.h"
@@ -123,7 +125,7 @@ void WgtPageWidgets::onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRe
         drawPane(cr, card, 6., res.c.bg, res.c.line);
 
         char line[128];
-        const char* caption = (filter_window != nullptr) ? res.s.widgets_filter_idle : res.s.state_off;
+        const char* caption = inputFilter ? res.s.widgets_filter_idle : res.s.state_off;
         if (filter_sampled) {
             (void)snprintf(line, sizeof(line), res.s.widgets_filter_point_fmt,
                            filter_point.x, filter_point.y);
@@ -241,7 +243,7 @@ uint32 WgtPageWidgets::onActivate(ExWidget* widget, ExCbInfo* cbinfo)
         ++hit_count;
         (void)hit_demo.damage();
     } else if ((widget == &filter_button) && is_click) {
-        setInputFilter(filter_window == nullptr);
+        setInputFilter(!inputFilter);
     } else {
         // not ours
     }
@@ -285,27 +287,31 @@ uint32 WgtPageWidgets::onInputFilter(ExWindow* window, ExCbInfo* cbinfo)
 /**
  * @brief 위젯 페이지의 임시 입력 필터를 등록하거나 해제한다.
  *
- * 등록 윈도우를 보관해 해제할 때 동일한 콜백을 제거한다. 우선순위 3으로 등록하므로 커서 표시와 녹화가
+ * 등록 핸들을 보관해 해당 필터만 해제한다. 우선순위 3으로 등록하므로 커서 표시와 녹화가
  * 먼저 입력을 관찰할 수 있다.
  *
  * @param enabled 필터를 등록하면 true. false이면 기존 등록을 해제한다.
  */
 void WgtPageWidgets::setInputFilter(const bool enabled)
 {
-    if (enabled == (filter_window != nullptr)) {
+    if (enabled == static_cast<bool>(inputFilter)) {
         return;
     }
     if (enabled) {
-        filter_window = getWindow();
-        if (filter_window == nullptr) {
+        ExWindow* const window = getWindow();
+        if (!window) {
             return;
         }
         // The recording and cursor filters observe the input first.
-        filter_window->addFilter(this, &WgtPageWidgets::onInputFilter, 3U);
+        inputFilter = window->tryAddFilterCopy(gWatchGui.cbpool,
+            ExCallback(this, &WgtPageWidgets::onInputFilter), 3U);
+        if (!inputFilter) {
+            return;
+        }
         filter_sampled = false;
     } else {
-        filter_window->removeFilter(ExCallback(this, &WgtPageWidgets::onInputFilter));
-        filter_window = nullptr;
+        (void)inputFilter.unbind();
+        inputFilter = {};
     }
     if (getFlags(Ex_Destroyed) == 0U) {
         refreshFilterButton();
@@ -330,7 +336,7 @@ void WgtPageWidgets::stopInputFilter()
  */
 void WgtPageWidgets::refreshFilterButton()
 {
-    const bool enabled = filter_window != nullptr;
+    const bool enabled = static_cast<bool>(inputFilter);
     (void)filter_button.setFlags(Ex_Set, enabled ? Ex_BitTrue : Ex_BitFalse);
     filter_button.setText(enabled ? res.s.widgets_filter_stop : res.s.widgets_filter_start);
     (void)filter_demo.damage();
@@ -361,12 +367,13 @@ void WgtPageWidgets::refreshStrings()
  *
  * @param parent 페이지를 붙일 부모 위젯.
  */
-void WgtPageWidgets::init(ExWidget* const parent)
+bool WgtPageWidgets::init(ExWidget* const parent)
 {
     (void)ExWidget::init(parent, "PageWidgets", nullptr);
 
     drawFunc = ExDrawFunc(this, &WgtPageWidgets::onDraw);
-    addListener(this, &WgtPageWidgets::onLayout, Ex_CbLayout);
+    if (!tryAddListenerCopy(gWatchGui.cbpool,
+            ExCallback(this, &WgtPageWidgets::onLayout), Ex_CbLayout)) return false;
 
     (void)gauge.init(this, "gauge", nullptr);
     gauge.drawFunc = ExDrawFunc(this, &WgtPageWidgets::onDraw);
@@ -384,12 +391,11 @@ void WgtPageWidgets::init(ExWidget* const parent)
     hit_target.setSelect(ExBox(hit_margin_x, hit_margin_y, hit_margin_x, hit_margin_y));
     (void)filter_button.init(this, "input_filter", res.s.widgets_filter_start, 0);
 
-    btn_dec.addListener(this, &WgtPageWidgets::onActivate, Ex_CbActivate);
-    btn_inc.addListener(this, &WgtPageWidgets::onActivate, Ex_CbActivate);
-    btn_reset.addListener(this, &WgtPageWidgets::onActivate, Ex_CbActivate);
-    btn_toggle.addListener(this, &WgtPageWidgets::onActivate, Ex_CbActivate);
-    hit_target.addListener(this, &WgtPageWidgets::onActivate, Ex_CbActivate);
-    filter_button.addListener(this, &WgtPageWidgets::onActivate, Ex_CbActivate);
+    const ExCallback activate(this, &WgtPageWidgets::onActivate);
+    for (WgtButton* button : { &btn_dec, &btn_inc, &btn_reset, &btn_toggle, &hit_target, &filter_button }) {
+        if (!button->tryAddListenerCopy(gWatchGui.cbpool, activate, Ex_CbActivate)) return false;
+    }
+    return true;
 }
 
 // WgtPageAnim
@@ -569,6 +575,7 @@ struct WgtPageAnim::RobotWorker {
     std::condition_variable wake;
     bool stopping = false;
     std::optional<Frame> next;
+    uint64 revision = 0;
     ExRect ready{0};
     std::thread thread;
 
@@ -580,6 +587,7 @@ struct WgtPageAnim::RobotWorker {
                 if (stopping) {
                     return;
                 }
+                const uint64 requestId = revision;
                 const Frame frame = *next;
                 next.reset();
                 lock.unlock();
@@ -588,8 +596,8 @@ struct WgtPageAnim::RobotWorker {
                     return frame.paint(image);
                 });
                 lock.lock();
-                // A new pose or palette superseded this frame while painting.
-                if (ok && !next) {
+                // A replacement or cancellation can arrive while painting.
+                if (ok && requestId == revision) {
                     ready = rc;
                 }
             }
@@ -605,14 +613,15 @@ struct WgtPageAnim::RobotWorker {
         thread.join();
     }
 
-    void request(const Frame& frame)
+    void request(const std::optional<Frame>& frame)
     {
         {
             std::lock_guard lock(mutex);
+            ++revision;
             next = frame;
             ready.init0();
         }
-        wake.notify_one();
+        if (frame) wake.notify_one();
     }
 
     bool take(ExRect& rc)
@@ -624,15 +633,18 @@ struct WgtPageAnim::RobotWorker {
     }
 };
 
-WgtPageAnim::WgtPageAnim() noexcept : ExWidget()
+WgtPageAnim::WgtPageAnim(WndMain& window) noexcept : ExWidget(), mainWindow(window)
     , phase(0), step(6), running(false), paused(false) {}
 
 WgtPageAnim::~WgtPageAnim() noexcept = default;
 
 void WgtPageAnim::prepareFrame()
 {
-    if (running && worker && RobotPose::scaleFor(stage.area) > 0.) {
-        worker->request({RobotPose(stage.area, (phase + step) % 360), res.c});
+    if (!worker) return;
+    if (running && RobotPose::scaleFor(stage.area) > 0.) {
+        worker->request(RobotWorker::Frame{RobotPose(stage.area, (phase + step) % 360), res.c});
+    } else {
+        worker->request(std::nullopt);
     }
 }
 
@@ -721,24 +733,27 @@ uint32 WgtPageAnim::onLayout(ExWidget* widget, ExCbInfo* cbinfo)
     return Ex_Continue;
 }
 
-/**
- * @brief 로봇 애니메이션을 한 프레임 진행한다.
- *
- * 360도로 순환하는 위상에 맞춰 완성된 프레임을 표시하고 다음 자세를 요청한다.
- * 프레임이 준비되지 않았으면 무대에서 같은 자세를 직접 그린다.
- *
- * @param timer 무대의 주기적 갱신을 요청한 애니메이션 타이머.
- * @param cbinfo 타이머의 호출 정보.
- * @return 반복 타이머 콜백의 Ex_Continue.
- */
-uint32 WgtPageAnim::onTimer(ExTimer* /*timer*/, ExCbInfo* /*cbinfo*/)
+// Each start or speed change anchors the new timeline at the displayed pose.
+void WgtPageAnim::updateMotion()
 {
-    phase = ((phase + step) % 360);
+    frame = 0;
+    mainWindow.setMotion(phase, running ? step : 0);
+    prepareFrame();
+    btn_run.setText(running ? res.s.animation_stop : res.s.animation_start);
+    (void)damage();
+}
+
+void WgtPageAnim::applyMotion(uint64 tick, int32 nextPhase)
+{
+    // The worker predicted only the very next frame. If the GUI missed
+    // one or more samples, draw the current pose on the stage immediately.
+    const bool predicted = tick == frame + 1U;
+    frame = tick;
+    phase = nextPhase;
+    if (RobotPose::scaleFor(stage.area) <= 0.) return;
+
     ExRect rc;
-    if (RobotPose::scaleFor(stage.area) <= 0.) {
-        return Ex_Continue;
-    }
-    if (worker && worker->take(rc) && robot.present()) {
+    if (predicted && worker && worker->take(rc) && robot.present()) {
         if (!robot.isFlagVisible()) {
             (void)stage.damage(); // erase the previously drawn fallback pose
         }
@@ -751,7 +766,6 @@ uint32 WgtPageAnim::onTimer(ExTimer* /*timer*/, ExCbInfo* /*cbinfo*/)
         (void)stage.damage();
     }
     prepareFrame();
-    return Ex_Continue;
 }
 
 /**
@@ -773,24 +787,20 @@ uint32 WgtPageAnim::onActivate(ExWidget* widget, ExCbInfo* cbinfo)
     if (widget == &btn_run) {
         paused = running;
         setRunning(true);
-    } else if (widget == &btn_slower) {
-        step = ((step > 2) ? (step - 2) : 1);
-        prepareFrame();
-        (void)damage();
-    } else if (widget == &btn_faster) {
-        step = ((step < 29) ? (step + 2) : 30);
-        prepareFrame();
-        (void)damage();
-    } else {
-        // not ours
+    } else if (widget == &btn_slower || widget == &btn_faster) {
+        const int32 speed = std::clamp(step + (widget == &btn_slower ? -2 : 2), 1, 30);
+        if (step != speed) {
+            step = speed;
+            updateMotion();
+        }
     }
     return Ex_Continue;
 }
 
 /**
- * @brief 페이지 표시 여부와 사용자의 일시정지 설정에 맞춰 타이머를 조정한다.
+ * @brief 페이지 표시 여부와 사용자의 일시정지 설정에 맞춰 애니메이션을 조정한다.
  *
- * 실행 상태가 바뀌면 50ms 간격으로 타이머를 시작하거나 중지한다. 현재 상태가 표시되도록 버튼 문구와
+ * 실행 상태가 바뀌면 50ms 주기의 애니메이션을 시작하거나 중지한다. 현재 상태가 표시되도록 버튼 문구와
  * 페이지를 갱신한다.
  *
  * @param run 애니메이션 실행을 요청하면 true. 일시정지가 해제된 상태에서만 실행된다.
@@ -802,21 +812,14 @@ void WgtPageAnim::setRunning(const bool run)
         return;
     }
     running = should_run;
-    if (running) {
-        if (!worker) {
-            try {
-                worker = std::make_unique<RobotWorker>(robot.producer());
-            } catch (const std::system_error&) {
-                // Draw directly until the next start if a thread is unavailable.
-            }
+    if (running && !worker) {
+        try {
+            worker = std::make_unique<RobotWorker>(robot.producer());
+        } catch (const std::system_error&) {
+            // Draw directly until the next start if a thread is unavailable.
         }
-        prepareFrame();
-        timer.start(50U, 50U); // 20 Hz
-    } else {
-        timer.stop();
     }
-    btn_run.setText(running ? res.s.animation_stop : res.s.animation_start);
-    (void)damage();
+    updateMotion();
 }
 
 /**
@@ -836,19 +839,17 @@ void WgtPageAnim::refreshStrings()
 }
 
 /**
- * @brief 애니메이션 페이지와 무대, 조작 버튼, 타이머를 초기화한다.
+ * @brief 애니메이션 페이지와 무대, 조작 버튼을 초기화한다.
  *
- * 무대를 독립 그리기 대상으로 연결하고 버튼의 활성화를 등록한다. 로봇 타이머는 GUI 감시 객체에서
- * 실행되도록 준비한다.
- *
- * @param parent 페이지를 붙일 부모 위젯.
+ * 무대를 독립 그리기 대상으로 연결하고 버튼의 활성화를 등록한다.
  */
-void WgtPageAnim::init(ExWidget* const parent)
+bool WgtPageAnim::init()
 {
-    (void)ExWidget::init(parent, "PageAnim", nullptr);
+    (void)ExWidget::init(&mainWindow, "PageAnim", nullptr);
 
     drawFunc = ExDrawFunc(this, &WgtPageAnim::onDraw);
-    addListener(this, &WgtPageAnim::onLayout, Ex_CbLayout);
+    if (!tryAddListenerCopy(gWatchGui.cbpool,
+            ExCallback(this, &WgtPageAnim::onLayout), Ex_CbLayout)) return false;
 
     (void)stage.init(this, "stage", nullptr);
     stage.drawFunc = ExDrawFunc(this, &WgtPageAnim::onDraw);
@@ -859,13 +860,12 @@ void WgtPageAnim::init(ExWidget* const parent)
     (void)btn_slower.init(this, "btn_slower", res.s.animation_slower, 0);
     (void)btn_faster.init(this, "btn_faster", res.s.animation_faster, 0);
 
-    btn_run.addListener(this, &WgtPageAnim::onActivate, Ex_CbActivate);
-    btn_slower.addListener(this, &WgtPageAnim::onActivate, Ex_CbActivate);
-    btn_faster.addListener(this, &WgtPageAnim::onActivate, Ex_CbActivate);
+    const ExCallback activate(this, &WgtPageAnim::onActivate);
+    for (WgtButton* button : { &btn_run, &btn_slower, &btn_faster }) {
+        if (!button->tryAddListenerCopy(gWatchGui.cbpool, activate, Ex_CbActivate)) return false;
+    }
 
-    // A null watch means exWatchLast, which ExApp::init() has set to the gui
-    // watch; the callback then runs in the gui thread and may touch widgets.
-    timer.initBound(nullptr, this, &WgtPageAnim::onTimer);
+    return true;
 }
 
 // WgtPageAbout
@@ -1136,23 +1136,28 @@ void WgtPageAbout::refreshStrings()
  *
  * @param parent 페이지를 붙일 부모 위젯.
  */
-void WgtPageAbout::init(ExWidget* const parent)
+bool WgtPageAbout::init(ExWidget* const parent)
 {
     (void)ExWidget::init(parent, "PageAbout", nullptr);
 
     drawFunc = ExDrawFunc(this, &WgtPageAbout::onDraw);
-    addListener(this, &WgtPageAbout::onLayout, Ex_CbLayout);
+    if (!tryAddListenerCopy(gWatchGui.cbpool,
+            ExCallback(this, &WgtPageAbout::onLayout), Ex_CbLayout)) return false;
 
     (void)image.init(this, "about_image", nullptr);
     image.drawFunc = ExDrawFunc();
     (void)image.setFlags(Ex_AutoHighlight); // pointer hit area, outside the keyboard focus ring
-    image.addListener(this, &WgtPageAbout::onImagePointer, Ex_CbActivate);
+    if (!image.tryAddListenerCopy(gWatchGui.cbpool,
+            ExCallback(this, &WgtPageAbout::onImagePointer), Ex_CbActivate)) return false;
 
     (void)btn_popup.init(this, "btn_popup", res.s.about_modal, 0);
     (void)btn_quit.init(this, "btn_quit", res.s.quit, static_cast<int32>(CMD_QUIT));
 
-    btn_popup.addListener(this, &WgtPageAbout::onActivate, Ex_CbActivate);
-    btn_quit.addListener(this, &WgtPageAbout::onActivate, Ex_CbActivate);
+    if (!btn_popup.tryAddListenerCopy(gWatchGui.cbpool,
+            ExCallback(this, &WgtPageAbout::onActivate), Ex_CbActivate)) return false;
+    if (!btn_quit.tryAddListenerCopy(gWatchGui.cbpool,
+            ExCallback(this, &WgtPageAbout::onActivate), Ex_CbActivate)) return false;
+    return true;
 }
 
 } // namespace demo2

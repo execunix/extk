@@ -28,6 +28,9 @@ public:
     bool start(const std::string& file, const std::vector<PropOverride>& overrides);
 
 private:
+    uint32 resized(EtHost*, const EtHostSize* size);
+    uint32 pressed(EtHost*, const EtHostButton* press);
+    uint32 keyOffered(EtHost*, EtHostKey* offer);
     void reload(bool force);
     void inspect(int32 x, int32 y);
     bool handleKey(const EtKey& key); // true: consumed
@@ -75,20 +78,29 @@ bool PreviewWindow::start(const std::string& file, const std::vector<PropOverrid
     banner->setFontSize(14);
     banner->setVisible(false);
 
-    (void)onResize.link(lifetime(), [this](EtHost*, const EtHostSize* size) {
-        banner->setGeometry(0, size->height - 28, size->width, 28);
-    });
-    (void)onButton.link(lifetime(), [this](EtHost*, const EtHostButton* press) {
-        if (press->button == Button3) inspect(press->x, press->y);
-    });
-    (void)onKey.link(lifetime(), [this](EtHost*, EtHostKey* offer) {
-        offer->consumed = handleKey(offer->key);
-    });
+    if (!onResize.link(this, &PreviewWindow::resized).linked() ||
+        !onButton.link(this, &PreviewWindow::pressed).linked() ||
+        !onKey.link(this, &PreviewWindow::keyOffered).linked()) return false;
 
     reload(true);
     pollTimer.init(exWatchDisp, this, &PreviewWindow::onPollTimer);
     pollTimer.start(300U, 300U);
     return true;
+}
+
+uint32 PreviewWindow::resized(EtHost*, const EtHostSize* size) {
+    banner->setGeometry(0, size->height - 28, size->width, 28);
+    return Ex_Continue;
+}
+
+uint32 PreviewWindow::pressed(EtHost*, const EtHostButton* press) {
+    if (press->button == Button3) inspect(press->x, press->y);
+    return Ex_Continue;
+}
+
+uint32 PreviewWindow::keyOffered(EtHost*, EtHostKey* offer) {
+    offer->consumed = handleKey(offer->key);
+    return Ex_Continue;
 }
 
 bool PreviewWindow::handleKey(const EtKey& key) {

@@ -6,6 +6,8 @@ Open a serial port in raw mode and exchange bytes as an `ExStream`.
 
 [libex2/exserial.h](../../../../libex2/exserial.h) · [libex2/exserial.cpp](../../../../libex2/exserial.cpp)
 
+For a console app, link `libec2` and include `<excore.h>` before other EXTK headers. The example using `ExMainLoop()` below uses `<ex.h>` and `libex2`.
+
 [`ExSerialConfig`](#exserialconfig) · [`open`](#open) · [`configure`](#configure)
 
 `ExSerial` derives from [ExStream](ExStream.md). Read, write, and close it with the functions of that class. Code written for `ExStream` can use a serial port unchanged.
@@ -30,9 +32,13 @@ struct ExSerialConfig {
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
+
+The defaults are 115200 baud, 8 data bits, no parity, and 1 stop bit. Hardware flow control is off.
+
+**Value**
 
 | Member | Values |
 | --- | --- |
@@ -70,11 +76,13 @@ bool open(ExWatch* watch, const char* path, const ExSerialConfig& config = ExSer
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
 Opens the device for reading and writing as [ExStream::open](ExStream.md#open) does, applies `config`, and discards bytes left in the driver buffers. The port uses raw mode: bytes pass unchanged without line editing, echo, or CR and LF translation. If the settings are rejected, the port is closed.
+
+The default rings use 64 KiB each in one 128 KiB block. To choose capacities, call [ExStream::prepareBuffers](ExStream.md#preparebuffers) for both directions before `open()`. With caller storage on Windows, supply a separate `ExStream::Async` in `Buffers::async` for each port, as in the [buffer example](ExStream.md#examples). Building or converting a long Windows device path can allocate.
 
 On Windows the port uses overlapped I/O. The function sets `DCB` from `config` and `COMMTIMEOUTS` so that a read waits for the first byte and then returns what has arrived. A read that sees nothing for about 49 days returns 0 bytes and is posted again instead of closing the stream.
 
@@ -104,7 +112,7 @@ bool configure(const ExSerialConfig& config);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -125,6 +133,8 @@ I/O. Call on the thread of the port's watch.
 ## Examples
 
 Answer an `AT` command. A pseudo terminal stands in for the modem so that the program runs without hardware; on a device, pass a path such as `/dev/ttyUSB0` to `open()`.
+
+This Linux example supplies 4 KiB in each direction. Calls to `link()`, `readAll()`, and string operations can allocate.
 
 ```cpp
 #include <ex.h>
@@ -168,11 +178,13 @@ int main() {
     loop.enter();
     int result = 1;
     {
+        ExStream::Storage<4096, 4096> storage;
         ExSerial port;
         ExSerialConfig config;
         config.baud = 9600U;
         Modem modem;
-        if (port.open(&loop, ptsname(master), config)) {
+        if (port.prepareBuffers(storage.buffers()) &&
+            port.open(&loop, ptsname(master), config)) {
             port.link(&modem, &Modem::onSerial);
             (void)write(master, "AT\r", 3);
             result = ExMainLoop();

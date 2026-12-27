@@ -7,6 +7,9 @@
 #define __etbutton_h__
 
 #include <exwindow.h>
+#ifndef EX_RENDER_EXGL
+#include "etlabel_p.h"
+#endif
 #include <string>
 
 // Basic selectable text button. Override drawFunc after init for a custom skin.
@@ -15,6 +18,9 @@
 class EtButton : public ExWidget {
     ExLink groupLink;
     std::string label;
+#ifndef EX_RENDER_EXGL
+    EtLabelLayout labelLayout;
+#endif
     void draw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* damage);
 public:
     uint32 init(ExWidget* parent, const char* name, const char* text, int32 id = 0);

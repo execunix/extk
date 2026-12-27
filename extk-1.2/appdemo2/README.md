@@ -1,8 +1,10 @@
 # appdemo2
 
-[libex2와 libextk](../libextk/README.md)를 사용해 카운터, 애니메이션, 리스트뷰와 대화상자를 구현한
-예제입니다.
-상단에는 시계, 왼쪽에는 2단 메뉴, 본문에는 페이지 3개, 하단에는 상태 표시가 있습니다.
+appdemo2는 [libex2와 libextk](../libextk/README.md)를 함께 사용하는 UX 예제입니다.
+`libex2`가 입력과 그리기를 처리하고 `libextk`가 리스트뷰와 대화상자 등 공용 위젯을 제공합니다.
+버튼으로 카운터를 바꾸거나 애니메이션을 재생할 수 있습니다.
+왼쪽 2단 메뉴에서 본문에 표시할 페이지를 선택합니다.
+화면 위에는 시계가, 아래에는 상태 표시가 있습니다.
 
 | 환경 | 입력 | 부분 갱신 |
 | --- | --- | --- |
@@ -28,15 +30,15 @@ appdemo2/
     env.h/.cpp          전역 환경값(Env), ini 로드/저장
     res.h/.cpp          폰트/색/이미지/문자열 리소스
     message.h/.cpp      WM_COMMAND id, 사용자 콜백 타입, 터치 보정, 입력 메시지 발행
-    watch.h/.cpp        WatchApp(gui watch), X11·evdev·명령 입력 처리
+    watch.h/.cpp        WatchApp의 명령 입력과 WatchGui의 GUI 처리
     inputrecording.h/.cpp 입력 이벤트 녹화 파일과 타이머 기반 재생
     widgetcommand.h/.cpp 위젯 이름으로 활성화 및 포커스 명령 실행
     lcdout.h/.cpp       캔버스 출력과 PNG 캡처
     osal/osal.h         플랫폼 헤더 묶음
     view/
-      cursorfeedback.h/.cpp 포인터 위치 표시와 타이머 페이드
+      cursorfeedback.h/.cpp 포인터 위치 표시와 페이드
       drawing.h/.cpp      공통 그리기 도우미(패널, 버튼, 메뉴 항목, 리스트뷰 행,
-                          스크롤 바, 텍스트, 게이지)
+                          스크롤바, 텍스트, 게이지)
       popupdrag.h/.cpp    모달 제목 드래그와 화면 안에서의 위치 제한
       wgtbutton.h/.cpp    WgtButton, EtButton에 앱 스킨 적용
       wgtmenu.h/.cpp      WgtMenu, 표로 정의한 2단 메뉴
@@ -72,18 +74,19 @@ Settings       depth 0, 스킨과 언어 설정 열기
 Quit           depth 0, 종료 확인 열기
 ```
 
-항목은 윈도우를 직접 부르지 않고 메시지만 냅니다(`WM_COMMAND`/`CMD_PAGE_SHOW`,
-`WM_APP_SHOW`/`POPUP_LIST`·`POPUP_USER_EDIT`·`POPUP_SETTINGS`·`POPUP_QUIT_ASK`). 맨 아래 `Quit` 또는
-`종료`와 정보 페이지의 종료 버튼은 같은 확인 팝업을 엽니다.
+메뉴 항목은 페이지를 바꿀 때 `WM_COMMAND`에 `CMD_PAGE_SHOW`를 담아 보냅니다.
+팝업을 열 때는 `WM_APP_SHOW`에 `POPUP_LIST`, `POPUP_USER_EDIT`, `POPUP_SETTINGS`,
+`POPUP_QUIT_ASK` 중 하나를 담아 보냅니다.
+메뉴 맨 아래의 `Quit`(`종료`)과 정보 페이지의 종료 버튼은 같은 확인 팝업을 엽니다.
 `widget menu/menu_7`로도 이 항목을 실행할 수 있습니다.
 
 ## 설정
 
 왼쪽 `Settings` 또는 `설정` 메뉴에서 Day/Night 스킨과 English/한국어 표시 언어를 선택합니다.
 기본값은 Night와 English입니다.
-Save를 누르면 열려 있는 화면에 바로 적용하고 실행 디렉터리의 `appdemo2.ini`에 `ui.theme`과
-`ui.language`를 저장합니다.
-Cancel이나 Esc는 변경을 버립니다.
+Save를 누르면 선택한 스킨과 언어가 화면에 바로 반영됩니다.
+앱은 실행 디렉터리의 `appdemo2.ini`에 `ui.theme`과 `ui.language`를 저장합니다.
+Cancel이나 Esc를 누르면 변경 사항이 취소됩니다.
 
 ## 위젯 데모
 
@@ -92,8 +95,8 @@ Cancel이나 Esc는 변경을 버립니다.
   `widget PageWidgets/hit_target`는 같은 활성화 콜백을 실행합니다.
   [터치 영역 설정](src/view/wgtpages.cpp)
 - **입력 필터 설치**를 누르면 윈도우에 임시 필터를 등록합니다.
-  위젯 페이지에서 버튼을 누르면 윈도우 기준 좌표가 표시되고 그 누름은 필터에서 처리됩니다. **입력
-  필터 해제** 또는 Esc로 정상 입력을 복원합니다.
+  위젯 페이지에서 버튼을 누르면 필터가 누름을 가로채고 윈도우 기준 좌표를 표시합니다.
+  **입력 필터 해제** 또는 Esc로 원래 입력 방식을 복원합니다.
   다른 페이지로 이동하거나 팝업을 열면 필터가 자동으로 해제됩니다.
   `widget PageWidgets/input_filter`로도 필터를 켜고 끌 수 있습니다.
   [필터 구현](src/view/wgtpages.cpp)
@@ -101,12 +104,12 @@ Cancel이나 Esc는 변경을 버립니다.
 ## 토이 애니메이션
 
 F2로 태엽 로봇을 열어 **Start/Stop**과 **Slower/Faster**로 재생과 속도를 조절해보면 됩니다.
-다른 페이지로 이동하면 타이머가 멈추며, 수동으로 정지한 상태는 돌아온 뒤에도 유지됩니다.
+다른 페이지로 이동하면 애니메이션이 멈추며, 수동으로 정지한 상태는 돌아온 뒤에도 유지됩니다.
 
 [로봇 페이지](src/view/wgtpages.cpp)는 [EtSurface](../libextk/etsurface.h)를 무대의 자식으로 둡니다.
-작업 스레드는 다음 자세와 색상의 복사본으로 로봇과 그림자를 그립니다.
-GUI에서는 페이지 수명에 연결한 `ExTimer`가 50ms마다 완성된 프레임을 표시합니다.
-프레임이 늦으면 현재 자세를 무대에 직접 그립니다.
+메인 스레드는 경과 시간을 50ms 단위로 나눠 현재 위상을 계산합니다.
+작업 스레드는 GUI 스레드에서 받은 다음 자세와 색상의 복사본으로 로봇과 그림자를 그립니다.
+GUI 스레드는 현재 위상에 맞는 프레임만 표시하고, 준비되지 않았으면 무대에 직접 그립니다.
 [프레임 교체 과정](../docs/extk.api/intro/appdemo2-07.md)과
 [갱신 면적 측정](../docs/extk.api/intro/appdemo2-11.md)을 참고하면 됩니다.
 
@@ -118,7 +121,8 @@ Add로 새 프로필을 만들고, 행을 선택해 Edit 또는 Delete를 누릅
 모두 버립니다.
 기존 설정에 사용자 한 명이 있으면 목록의 첫 항목으로 불러옵니다.
 목록의 Save를 누르면 그대로 둔 기존 프로필도 현재의 목록 형식으로 저장됩니다.
-목록을 편집하는 동안 다른 인스턴스가 프로필을 변경하면 저장 충돌이 상태 바에 표시됩니다.
+두 인스턴스가 모두 목록을 수정했고 파일의 최신 목록이 내 편집본과 다르면 저장할 때 상태
+표시줄에 충돌이 표시됩니다.
 팝업을 다시 열면 최신 목록에서 편집을 이어갈 수 있습니다.
 
 Add와 Edit는 이름·역할 편집기를 엽니다.
@@ -179,8 +183,7 @@ F5로 데모를 실행해주세요.
 
 두 솔루션의 기본 설정은 `ExtkUseHarfBuzz=false`입니다.
 Windows 10 버전 1903 이상에서
-[내장 ICU](https://learn.microsoft.com/en-us/windows/win32/intl/international-components-for-unicode--icu-)로
-글자 경계를 구하고 Cairo로 글자를 배치합니다.
+[내장 ICU][windows-icu]로 글자 경계를 구하고 Cairo로 글자를 배치합니다.
 이 구성은 Windows SDK의 `icu.h`와 `icu.lib`를 사용합니다.
 
 FreeType 글꼴에 HarfBuzz를 사용하려면 MSBuild에 `/p:ExtkUseHarfBuzz=true`를 추가하거나 Visual
@@ -195,7 +198,7 @@ Studio를 시작하기 전에 환경 변수 `ExtkUseHarfBuzz`를 `true`로 설�
 설정해주세요.
 DLL은 `PATH`에서 찾을 수 있어야 합니다.
 
-Visual Studio 2022 개발자 명령 프롬프트에서는 `extk-1.2`로 이동해 다음 명령으로 빌드할 수 있습니다.
+Visual Studio 2022 개발자 명령 프롬프트에서는 `extk-1.2/`로 이동해 다음 명령으로 빌드할 수 있습니다.
 
 ```bat
 msbuild build-vs2022\extk-1.2-x64.sln -t:appdemo2 -p:Configuration=Debug -p:Platform=x64 -m
@@ -203,7 +206,7 @@ msbuild build-vs2022\extk-1.2-x64.sln -t:appdemo2 -p:Configuration=Debug -p:Plat
 
 #### MSYS2 MINGW64
 
-MSYS2 MINGW64 셸에서 `extk-1.2`로 이동해주세요.
+MSYS2 MINGW64 셸에서 `extk-1.2/`로 이동해주세요.
 POSIX 스레드를 지원하는 C++17 컴파일러, GNU Make와 `pkg-config`를 준비하고 [win32.mk](win32.mk)의
 라이브러리가 같은 환경에서 검색되는지 확인해주세요.
 
@@ -216,26 +219,31 @@ make -C appdemo2 -f win32.mk
 실행 파일은 `libextk`와 `libex2`를 정적으로 연결합니다.
 외부 라이브러리의 DLL은 실행 환경의 `PATH`에서 찾을 수 있어야 합니다.
 글꼴과 이미지는 [appdemo/res](../appdemo/res/)를 사용합니다.
-앱을 종료한 뒤 같은 셸에서 `make -C appdemo2 -f win32.mk test`를 실행하면
-[Windows 회귀 테스트](../libextk/tests/appdemo2/win32.cpp)가 임시 작업 디렉터리에서 새 윈도우와
-파이프를 확인합니다.
+앱을 종료한 뒤 같은 셸에서 `make -C appdemo2 -f win32.mk test`를 실행해주세요.
+[메시지 처리 시험](../libextk/tests/win32/message.cpp)은 단일 스레드와 두 스레드에서
+메시지 조회 중의 잠금 소유권, 대화상자 재진입과 종료 코드 보존을 확인합니다.
+[Windows 회귀 시험](../libextk/tests/appdemo2/win32.cpp)은 임시 작업 디렉터리에서 앱을 실행해
+윈도우 소유 스레드, 크기 변경, 파이프, 입력 기록, 캡처와 종료를 확인합니다.
+실제 이동·크기 조절 중에도 시계가 바뀌는지 확인하려면 다른 appdemo2를 모두 종료한 뒤
+같은 셸에서 `make -C appdemo2 -f win32.mk test WIN32_TEST_ARGS=--move-size`를 실행해주세요.
+이 선택 시험이 끝날 때까지 마우스 조작은 피해주세요.
 명명된 파이프, 표준 입력 리디렉션과 녹화·재생 예제는
 [명령과 입력 자동화](../docs/extk.api/intro/appdemo2-09.md)에 있습니다.
 
 ### Linux에서 빌드하기
 
-최상위(`extk-1.2`)에서 `make appdemo2 CONF_X11=y`로 이 프로그램을 빌드하거나, `appdemo2/`에서 아래
-명령을 실행합니다.
+`extk-1.2/`에서 `make appdemo2 CONF_X11=y`로 빌드하거나 `extk-1.2/appdemo2/`에서 아래 표의 명령을
+실행합니다.
 필요한 `libex2`와 `libextk`는 같은 백엔드와 아키텍처로 함께 빌드됩니다.
-표의 산출물 경로는 `extk-1.2`를 기준으로 합니다.
+표의 산출물 경로는 `extk-1.2/`를 기준으로 합니다.
 기본 경로는 `out/dbg/`이고 `make release` 또는 환경 변수·명령줄의 `RELEASE_BUILD=y`는 `out/rel/`을
 사용합니다.
 디버그와 릴리스의 파일명은 같습니다.
 `make OUTDIR=경로`로 지정한 디렉터리를 그대로 사용하므로 두 구성을 함께 보관하려면 서로 다른 경로를
 지정합니다.
 
-`appdemo2`의 [Makefile](Makefile)은 기본적으로 두 라이브러리를 정적으로
-링크합니다(`LINK_LIBEX2_AR=y`). 정적 링크 실행 파일은 `_a.bin`으로 끝납니다.
+`appdemo2`의 [Makefile](Makefile)은 기본적으로 두 라이브러리를 정적 링크합니다(`LINK_LIBEX2_AR=y`).
+정적 링크 실행 파일은 `_a.bin`으로 끝납니다.
 공유 링크(`LINK_LIBEX2_AR=n`)는 아키텍처 뒤에 바로 `.bin`을 붙입니다.
 두 방식은 같은 오브젝트 디렉터리를 사용합니다.
 
@@ -270,7 +278,7 @@ i.MX8은 SDK 환경에서 `make install CONF_SDK=MX8 CONF_X11=n`을 실행해 `.
 
 ## 패키지 설치
 
-Linux x86-64에서 `extk-1.2`로 이동해 다음 명령을 실행해주세요.
+Linux x86-64에서 `extk-1.2/`로 이동해 다음 명령을 실행해주세요.
 `PKGDIR`로 설치 디렉터리를 바꿀 수 있습니다.
 
 ```sh
@@ -284,7 +292,7 @@ cd pkg/bin_x11_x64
 ### Windows 콘솔에서 로그 보기
 
 Visual Studio 2022에서 `Debug | x64`로 빌드한 뒤 저장소 루트의 PowerShell에서 실행해주세요.
-Visual Studio 2026을 사용했다면 경로의 `build-vs2022`를 `build-vs2026`으로 바꾸세요.
+Visual Studio 2026을 사용했다면 경로의 `build-vs2022`를 `build-vs2026`으로 바꿔주세요.
 
 ```powershell
 Set-Location .\extk-1.2\build-vs2022\appdemo2
@@ -303,7 +311,7 @@ Get-Content -Encoding utf8 .\appdemo2.log
 
 ### Linux 호스트와 i.MX8
 
-호스트에서는 `appdemo2/`에서 실행합니다.
+호스트에서는 `extk-1.2/appdemo2/`에서 실행합니다.
 
 ```sh
 DISPLAY=:0 ../out/dbg/appdemo2_x11_x64_a.bin
@@ -320,11 +328,13 @@ i.MX8에서는 배포한 디렉터리에서 fb0와 evdev를 사용합니다.
 - Linux에서는 `/tmp/appdemo2.fifo`를 만든 인스턴스가 종료할 때 FIFO를 지웁니다.
   Windows에서는 `\\.\pipe\appdemo2`를 사용합니다.
   추가 인스턴스는 표준 입력을 리디렉션해 제어해주세요.
-- 바이너리 리소스를 따로 가지고 있지 않습니다.
-  폰트와 이미지는 `appdemo/res`를 재사용합니다.
-  탐색 순서는 `res`, `../res`, `../../res`, `appdemo/res`, `../appdemo/res`, `../../appdemo/res`,
-  `../../../appdemo/res`입니다.
+- 글꼴과 이미지는 `extk-1.2/appdemo/res/`에서 가져옵니다.
+  Linux의 탐색 순서는 `res`, `../res`, `../../res`, `appdemo/res`, `../appdemo/res`,
+  `../../appdemo/res`, `../../../appdemo/res`입니다.
   모두 없으면 실행 파일 기준 `res`와 `../../appdemo/res`를 확인합니다.
+  Windows에서는 상위 디렉터리 두 곳을 더 확인합니다.
+  작업 디렉터리에서 찾지 못하면 실행 파일 디렉터리에서 같은 순서로 다시 검색합니다.
+  [리소스 탐색 순서](../docs/extk.api/intro/appdemo2-07.md)에서 전체 경로를 확인하면 됩니다.
   타깃에 배포할 때는 실행 파일 옆에 `res`를 같이 둡니다.
 - X11 윈도우의 크기를 바꾸면 캔버스와 화면 백버퍼를 새 크기로 맞추고 페이지와 열린 대화상자를 다시
   배치합니다.
@@ -333,7 +343,7 @@ i.MX8에서는 배포한 디렉터리에서 fb0와 evdev를 사용합니다.
   터치에는 출력의 역변환을 적용합니다.
   PNG는 회전 전 캔버스 기준입니다.
 
-i.MX8 디버깅은 `TARGET_IP`에 보드 IP를 지정한 뒤 `appdemo2/`에서
+i.MX8 디버깅은 `TARGET_IP`에 보드 IP를 지정한 뒤 `extk-1.2/appdemo2/`에서
 `./deploy-remote-arm.sh "$TARGET_IP" appdemo2_fb0_a64_a.bin`으로 시작합니다.
 [배포 스크립트](deploy-remote-arm.sh)는 기본적으로 `../out/dbg/`에서 실행 파일을 찾습니다.
 릴리스 빌드를 배포하려면 같은 파일명으로
@@ -372,7 +382,8 @@ Tab과 좌우 키는 OK와 취소 사이의 포커스를 이동합니다.
 
 Linux의 FIFO와 Windows의 [명명된 파이프](../docs/extk.api/intro/appdemo2-09.md), 리디렉션한 표준
 입력은 같은 명령을 받습니다.
-앱은 GUI 이벤트 루프에서 한 줄씩 처리합니다.
+Main Watch(`gWatchApp`)가 입력원별로 명령을 모아 GUI 스레드(`gWatchGui`)에 전달합니다.
+GUI 타이머가 한 줄씩 실행하고 마지막 줄까지 처리하면 Main Watch가 그 입력원을 다시 읽습니다.
 예를 들어 `click` 다음 줄에 `capture`를 보내면 클릭으로 열린 팝업이 PNG에 담깁니다.
 다음은 Linux에서 이미 실행 중인 앱에 명령을 보내는 예입니다.
 
@@ -400,8 +411,8 @@ Linux의 FIFO와 Windows의 [명명된 파이프](../docs/extk.api/intro/appdemo
 | `dp fps [level]` | 출력 클립 추적 (디버그) |
 | `dp msg [level]` | `WM_COMMAND`와 앱 정의 메시지 추적 |
 | `dp cbtrk [level]` | 콜백과 대상 위젯, 호출 유형 추적 |
-| `quit` | `WM_QUIT`로 정상 종료 |
-| `halt` | watch 루프 즉시 중단 |
+| `quit` | `ExQuitMainLoop()`로 GUI 루프 종료 요청 |
+| `halt` | `gWatchGui.setHalt()`로 GUI 루프 종료 요청 |
 
 `dprint`는 `dp`와 같은 명령입니다.
 전체 상세도는 디버그 3, 릴리스 0이고 항목별 기본 레벨은 9입니다.
@@ -461,8 +472,8 @@ Linux와 Windows에서 `--record FILE`로 실행하면 윈도우에 도착한 �
 마우스 왼쪽 버튼·이동·휠, 키와 문자, fb0 터치, `key`·`click`·`drag`로 합성한 입력이 포함됩니다.
 파일에는 윈도우 기준 좌표와 첫 입력부터의 경과 시간이 기록됩니다.
 기존 파일은 덮어쓰지 않습니다.
-녹화를 마치려면 윈도우를 닫거나 `quit`을 보내세요.
-다음 예제는 Linux X11의 `appdemo2/` 기준입니다.
+녹화를 마치려면 윈도우를 닫거나 `quit`을 보내주세요.
+다음 예제는 Linux X11의 `extk-1.2/appdemo2/`를 기준으로 합니다.
 
 ```sh
 ../out/dbg/appdemo2_x11_x64_a.bin --record demo.inputs
@@ -526,28 +537,40 @@ X11 노출 이벤트에서는 준비된 마지막 프레임을 전체 전송하�
 
 - `ExDrawFunc(this, &C::onDraw)`로 그리기 콜백을 연결하고, 한 번의 그리기에 `ExCairo`를 하나만
   만듭니다(생성자가 `cairo_save`, 소멸자가 `cairo_restore`).
-- `addListener(this, &C::m, type)` — `uint32 m(W*, ExCbInfo*)` 모양.
-  반환값은 `Ex_Continue`, `Ex_Break`, `Ex_Remove`를 조합합니다.
-- `addFilter` / `addHandler` — 윈도우 단위 메시지 처리.
+- 버튼마다 `tryAddListenerCopy(gWatchGui.cbpool, activate, Ex_CbActivate)`로 활성화 리스너를
+  GUI 스레드의 고정 풀에 복사해 등록합니다.
+  콜백은 `Ex_Continue`, `Ex_Break`, `Ex_Remove`를 조합해 반환합니다.
+- 메인 윈도우는 `tryAddFilterCopy()`로 필터를 등록하고 `addHandler(mainHandler)`로 핸들러를
+  등록합니다.
   `WM_SIZE`는 크기가 바뀔 때만 레이아웃을 돌리므로, 최초 레이아웃은 `WM_CREATE` 필터에서
   `window->layout(rc)`를 호출하고 `Ex_Break | Ex_Remove`를 반환해 스스로 빠집니다.
 - `Ex_CbButRepeat`에서 `cbinfo->exmsg`는 최초 누름 메시지의 복사본이며 콜백 안에서만 유효합니다.
 - `flushFunc`에서는 `render(painted)`를 호출하고 `painted`가 비어 있으면 전송을 생략합니다.
-- X11 이벤트는 메인 윈도우를 만든 뒤 같은 `WatchApp`에 등록합니다.
+- X11 이벤트는 메인 윈도우를 만든 뒤 `gWatchGui`에 등록합니다.
   `Expose`는 `WM_PAINT`로 보내고, `paintFunc`는 마지막 프레임을 재전송합니다.
 - 포인터 메시지는 필드를 채운 뒤 `ExPostMessage(em, throttle)`로 발행합니다.
-  큐가 메시지를 복사하고 GUI Watch를 깨웁니다.
+  큐가 메시지를 복사하고 GUI 스레드를 깨웁니다.
   evdev는 원시 좌표와 접촉 상태를 유지하고 `SYN_REPORT`에서 보정된 메시지를 발행합니다.
-- 시계와 로봇의 타이머는 `ExTimer::initBound()`로 각각 윈도우와 페이지의 수명에 연결합니다.
-  첫 인자 `nullptr`은 `exWatchLast`를 사용합니다.
-- 리스트뷰 행과 스크롤 바는 `Ex_CbButPress`에서 `setCapture()`를 사용합니다.
-  포인터가 행 밖으로 나가도 같은 위젯이 이동과 릴리스를 받고, 릴리스에서 capture를 해제합니다.
-- 모달 제목 드래그도 포인터 capture를 사용합니다.
+- [`WndMain`](src/view/wndmain.h)의 `displayTimer`는 메인 스레드에서 시각과 로봇 위상,
+  커서 불투명도를 계산합니다.
+  `window.start(gWatchApp)`에서 전달받은 Main Watch에 이 타이머를 등록합니다.
+  GUI 스레드는 알림 하나로 세 항목의 최신 값을 받아 각 위젯에 반영합니다.
+  Linux는 `gWatchGui.postFrame()`을, Windows는 `PostMessageW()`와 `WM_APP_FRAME`을 씁니다.
+  윈도우를 정리하기 전에 `stopDisplay()`가 Main Watch의 잠금을 잡고 타이머를 해제합니다.
+  입력 재생은 `ExTimer::initBound()`로 `exWatchDisp`에 등록합니다.
+- 리스트뷰 행과 스크롤바 트랙은 `Ex_CbButPress`에서 `setCapture()`로 포인터를 캡처합니다.
+  아래 버튼은 스크롤할 수 있을 때만 캡처하고 위 버튼은 캡처하지 않습니다.
+  포인터가 행 밖으로 나가도 같은 위젯이 이동과 뗌 메시지를 받으며, 버튼을 놓으면 캡처를 해제합니다.
+- 모달 팝업의 제목을 끌 때도 포인터를 캡처합니다.
   이동할 때 패널과 자식 위젯의 배치를 함께 갱신하고 윈도우 크기가 바뀌면 위치를 다시 제한합니다.
 - 커서 표시는 포인터 메시지를 읽은 뒤 원래 처리로 넘깁니다.
-  `ExTimer`로 약 650ms 유지한 뒤 약 350ms 동안 알파를 줄입니다.
+  연속 입력을 받으면 마지막 입력 시각을 갱신합니다.
+  약 650ms 동안 원을 유지하고 약 350ms에 걸쳐 알파를 줄입니다.
   위치 이동에는 `setPos()`, 페이드에는 표시 위젯의 `damage()`를 씁니다.
-- 위젯 페이지의 임시 입력 필터는 `ExWindow::addFilter()`로 설치하고 `removeFilter()`로 해제합니다.
+- 위젯 페이지의 임시 입력 필터는 `tryAddFilterCopy()`로 설치하고 `inputFilter.unbind()`로
+  해제합니다.
   녹화와 커서 표시가 입력을 먼저 관찰합니다.
 - [EtListView](../libextk/etlistview.cpp)의 `etScrollThumbRect()`는 스크롤 손잡이 그리기와 끌기에
   같은 계산식을 적용합니다.
+
+[windows-icu]: https://learn.microsoft.com/en-us/windows/win32/intl/international-components-for-unicode--icu-

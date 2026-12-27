@@ -7,14 +7,17 @@
 #define __eximage_h__
 
 #include "exobject.h"
+#include "excompat.h"
 #include "exregion.h"
 #include "excairo.h"
 
 // Graphics macro functions
 //
-#define _ExSWAPRGB(c)           (((c) & 0xFF00FF00) | ((c >> 16) & 0x000000FF) | ((c << 16) & 0x00FF0000))
+constexpr uint32 _ExSWAPRGB(uint32 c) noexcept {
+    return (c & 0xff00ff00U) | ((c >> 16) & 0xffU) | ((c & 0xffU) << 16);
+}
 #define _ExSWAPPRGB(c)          _ExSWAPRGB(c)
-#define _ExSWAPARGB(c)          (((c >> 24) & 0x000000FF) | ((c >> 16) & 0x000000FF) | ((c) & 0x0000FF00) | ((c << 16) & 0x00FF0000))
+#define _ExSWAPARGB(c)          _ExSWAPRGB(c)
 
 /* Macros for manipulating color values */
 #define ExRGB(r,g,b)            (((uint32)((r) & 0xFF) << 16) | ((uint32)((g) & 0xFF) << 8) | (uint32)((b) & 0xFF))
@@ -50,11 +53,13 @@
 #define ExGreenValue555(c)      (((c) & 0x3E0) >> 2)
 #define ExRedValue555(c)        (((c) & 0x7C00) >> 7)
 
-/* Macros for manipulating 16-bit color values (555) */
-#define Ex1555to8888(c)         ((((c) & 0x80) << 16) |  (((c) & 0x1F) << 3) | (((c) & 0x3E0) << 6) | (((c) & 0x7C00) << 9))
+/* ARGB1555 has one alpha bit. Keep the RGB555 channel expansion. */
+constexpr uint32 Ex1555to8888(uint32 c) noexcept {
+    return ((c & 0x8000U) ? 0xff000000U : 0U) | Ex555to8888(c);
+}
 #define Ex8888to1555(c)         ((((c) & 0x80000000) >> 16) | (((c) & 0xF8) >> 3) | (((c) & 0xF800) >> 6) | (((c) & 0xF80000) >> 9))
 #define ExRGB1555(a,r,g,b)      ((((a) & 0x80) << 8) | (((r) & 0xF8) << 7) | (((g) & 0xF8) << 2) | (((b) & 0xF8) >> 3))
-#define ExAlphaValue1555(c)     (((c) & 0x8000) >> 8)
+#define ExAlphaValue1555(c)     (((c) & 0x8000U) ? 255U : 0U)
 #define ExBlueValue1555(c)      ExBlueValue565(c)
 #define ExGreenValue1555(c)     (((c) & 0x3E0) >> 2)
 #define ExRedValue1555(c)       (((c) & 0x7C00) >> 7)
@@ -93,14 +98,12 @@
                                         (ExGValue(c) >> 1),\
                                         (ExBValue(c) >> 1) ))
 
-#define ExAverageColor(a,b)     (ExRGB( ((ExRValue(a) >> 1) + (ExRValue(b) >> 1)), \
-                                        ((ExGValue(a) >> 1) + (ExGValue(b) >> 1)), \
-                                        ((ExBValue(a) >> 1) + (ExBValue(b) >> 1)) ))
-
-#define ExAAverageColor(a,b)    (ExARGB(ExAValue(c), \
-                                        ((ExRValue(a) >> 1) + (ExRValue(b) >> 1)), \
-                                        ((ExGValue(a) >> 1) + (ExGValue(b) >> 1)), \
-                                        ((ExBValue(a) >> 1) + (ExBValue(b) >> 1)) ))
+constexpr uint32 ExAAverageColor(uint32 a, uint32 b) noexcept {
+    return (a & b) + (((a ^ b) & 0xfefefefeU) >> 1);
+}
+constexpr uint32 ExAverageColor(uint32 a, uint32 b) noexcept {
+    return ExAAverageColor(a, b) & 0x00ffffffU;
+}
 
 static const uint32 Ex_IMAGE_DIRECT_8888 = 0x20; /* AAAAAAAARRRRRRRRGGGGGGGGBBBBBBBB */
 static const uint32 Ex_IMAGE_DIRECT_888  = 0x21; /* RRRRRRRRGGGGGGGGBBBBBBBB */
@@ -221,13 +224,32 @@ public:
     explicit ExImage() noexcept : ExObject(), type(0U), bpp(0), bpl(0)
         , width(0), height(0), format(0U), chroma(0U)
         , flags(0U), bits(nullptr), crs(nullptr) {}
+    ExImage(const ExImage&) = delete;
+    ExImage& operator=(const ExImage&) = delete;
+    ExImage(ExImage&&) = delete;
+    ExImage& operator=(ExImage&&) = delete;
 public:
     static ExImage* create(int32 width, int32 height, uint32 type);
     bool init(int32 width, int32 height, uint32 type);
     bool load(const char* fname, bool query = false);
+    // Borrow a seekable file exclusively and restore its position before returning.
+    bool loadFd(ExIoFd file, uint32 imageFormat, bool query = false);
     size_t getBitsSize() const noexcept { return static_cast<size_t>(bpl) * height; }
-    bool makeTrans(uint32 /*transColor*/) { return false; } // tbd
-    bool makeGhost() { return false; } // tbd
+    bool savePng(const char* fname) const;
+    bool savePngFd(ExIoFd file) const;
+
+    // Native premultiplied ARGB32. All destinations are supplied by the caller.
+    bool getPixel(int32 x, int32 y, uint32& argb) const noexcept;
+    bool setPixel(int32 x, int32 y, uint32 argb) noexcept;
+    bool fill(uint32 argb) noexcept;
+    bool makeTrans(uint32 transColor) noexcept;
+    bool makeGhost() noexcept;
+    bool applyOpacity(uint8 opacity) noexcept;
+    bool grayscale() noexcept;
+    bool invert() noexcept;
+    bool flip(bool horizontal, bool vertical) noexcept;
+    bool scaleFrom(const ExImage& src, const ExBox* area = nullptr) noexcept;
+    bool rotateFrom(const ExImage& src, int32 degrees) noexcept;
     void clear();
     void fillBoxAlphaEx(const ExBox* box, uint8 alpha, uint8 a_out);
     void fillBoxAlpha(const ExBox* box, uint8 alpha);
@@ -254,19 +276,10 @@ public:
     static void BlitAlphaOver(ExImage* dstimg, int32 dx, int32 dy, int32 w, int32 h, const ExImage* srcimg, int32 sx, int32 sy);
 protected:
     bool setInfo(int32 width, int32 height, uint32 type);
-#ifdef WIN32
-    bool loadBmp(HANDLE hFile, const char* fname, bool query);
-    bool loadGif(HANDLE hFile, const char* fname, bool query);
-    bool loadJpg(HANDLE hFile, const char* fname, bool query);
-    bool loadPng(HANDLE hFile, const char* fname, bool query);
-    bool savePng(HANDLE hFile);
-#else // compat linux
-    bool loadBmp(int32 fd, const char* fname, bool query);
-    bool loadGif(int32 fd, const char* fname, bool query);
-    bool loadJpg(int32 fd, const char* fname, bool query);
-    bool loadPng(int32 fd, const char* fname, bool query);
-    bool savePng(int32 fd);
-#endif
+    bool loadBmp(ExIoFd file, bool query);
+    bool loadGif(ExIoFd file, bool query);
+    bool loadJpg(ExIoFd file, bool query);
+    bool loadPng(ExIoFd file, bool query);
     void preMultiply();
 public:
     static int32 getBitsPerPixel(uint32 type) noexcept {
@@ -284,11 +297,17 @@ public:
         return bpp;
     }
     static int32 getBytesPerLine(int32 w, int32 bpp) noexcept {
-        return ((w * bpp + 31) & ~31) / 8;
+        if (w <= 0 || bpp <= 0)
+            return 0;
+        const int64 bytes = ((static_cast<int64>(w) * bpp + 31) / 32) * 4;
+        return bytes <= INT32_MAX ? static_cast<int32>(bytes) : 0;
     }
 public:
     Ex_DECLARE_TYPEINFO(ExImage, ExObject);
 };
+
+// Only classify assets kept immutable until clear() or the next load().
+void exglMarkReadOnly(ExImage& src) noexcept;
 
 /*
 ExImage::create()

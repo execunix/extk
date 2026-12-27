@@ -6,12 +6,19 @@
 // appdemo.cpp : Defines the entry point for the application.
 //
 
+#include <new>
+#include <exiconv.h>
 #include "osal/osal.h"
 #ifdef __linux__
 #include <ctype.h>
 #include <locale.h>
 #include <execinfo.h>
 #include <sys/resource.h>
+#include <cstdio>
+#include <cstring>
+#include <iterator>
+#include <type_traits>
+#include "watchpilot.h"
 #endif // __linux__
 #include <functional>
 #include <exmemory.h>
@@ -73,13 +80,6 @@ void functional_test() {
 TestClass test_class;
 TestClass2 test_class2;
 
-ExCallback cb_list[8];
-
-void add_callback(ExCallback& cb) {
-    static int i = 0;
-    cb_list[i++] = cb;
-}
-
 void cb_test() {
     uint32 r;
     ExCbInfo cbinfo(0);
@@ -123,20 +123,10 @@ void cb_test() {
     r = cb1(NULL, NULL);
     dprint("r = %d\n", r);
 
-    ExCallback cb6(cb0);
-    r = cb6(NULL, NULL);
-    cb5 = cb0;
-    r = cb5(NULL, NULL);
-
-    add_callback(cb0);
-    add_callback(cb1);
-    add_callback(cb2);
-    add_callback(cb3);
-
-    cb_list[0](NULL, NULL);
-    cb_list[1](NULL, NULL);
-    cb_list[2](NULL, NULL);
-    cb_list[3](NULL, NULL);
+    ExCallback* const callbacks[] = { &cb0, &cb1, &cb2, &cb3 };
+    for (const auto* cb : callbacks) {
+        (*cb)(nullptr, nullptr);
+    }
 
     ExWidget widget;
     widget.addListener(&func, (void*)123, 1);
@@ -439,20 +429,11 @@ void poly_test()
 {
     static ExTimer timer1;
 
-    ExCallback cb1((CbTest*)NULL, &CbTest::onTest1);
-    ExCallback cb2(&CbTest::onTest2, (void*)NULL);
-    cb1(&timer1, NULL);
-    cb2(&timer1, NULL);
-
-    ExCallback cb3 = cb1;
-    ExCallback cb4 = cb2;
-    cb3(&timer1, NULL);
-    cb4(&timer1, NULL);
-
-    cb3 = ExCallback((CbTest*)NULL, &CbTest::onTest1);
-    cb4 = ExCallback(&CbTest::onTest2, (void*)NULL);
-    cb3(&timer1, NULL);
-    cb4(&timer1, NULL);
+    CbTest receiver;
+    ExCallback cb1(&receiver, &CbTest::onTest1);
+    ExCallback cb2(&CbTest::onTest2, static_cast<void*>(nullptr));
+    cb1(&timer1, nullptr);
+    cb2(&timer1, nullptr);
 
     ExCallback cb5;
     if (cb5) cb5(&timer1, NULL);
@@ -460,9 +441,9 @@ void poly_test()
     ExCallback cb6(&onTimer4, (void*)NULL);
     cb6(&timer1, NULL);
     ExCallbackList cblist;
-    cblist.add((CbTest*)NULL, &CbTest::onTest1, 9U);
-    cblist.add(&CbTest::onTest2, (void*)NULL, 9U);
-    cblist.add(&onTimer4, (void*)NULL, 9U);
+    cblist.add(cb1, 9U);
+    cblist.add(cb2, 9U);
+    cblist.add(cb6, 9U);
     ExCbInfo cbinfo(5678);
     #if 1 // lambda callback
     auto func = [](int32* data, ExTimer* object, ExCbInfo* cbinfo)->uint32 {
@@ -487,7 +468,8 @@ void poly_test()
         #endif
         return 0U;
     };
-    cblist.add(ExCallback(func_ptr, &data));
+    ExCallback cb7(func_ptr, &data);
+    cblist.add(cb7);
     #endif
     cblist.invoke(&timer1, &cbinfo);
 }
@@ -503,10 +485,11 @@ static void sigaction_exit(const int32 s)
     _exit(EXIT_FAILURE);
 }
 
-static void sigaction_halt(const int32 s)
+static void sigaction_halt(int32)
 {
-    dprint("Signal Halt : %d\n", s);
-    (void)gWatchApp.setHalt();
+    const int error = errno;
+    (void)exWatchMain->setHalt();
+    errno = error;
 }
 #endif
 
@@ -580,7 +563,6 @@ static int32 init_signal()
 
     return 0;
 }
-#endif // __linux__
 
 static uint32 on_enum(void* /*data*/, const ExWidget* const widget, ExCbInfo* const cbinfo)
 {
@@ -605,19 +587,13 @@ static uint32 on_enum(void* /*data*/, const ExWidget* const widget, ExCbInfo* co
     return ret;
 }
 
-static uint32 cmdline_coverage(void* /*data*/, const int32* argc, const char** argv)
-{
-    uint32 ret = Ex_Continue;
-    return ret;
-}
-
 static uint32 cmdline_dprint(void* /*data*/, const int32* argc, const char** argv)
 {
     uint32 ret = Ex_Continue;
 
     if ((0 == exstrcmp(argv[0], "dp")) || (0 == exstrcmp(argv[0], "dprint"))) {
         if (*argc == 1) {
-            dprint("dprint_verbose = %d\n", dprint_verbose);
+            dprint("dprint_verbose = %d\n", dprint_verbose.load());
         } else if (0 == exstrcmp(argv[1], "gps")) {
             if (*argc > 2) {
                 env.dp_gps = atoi32(argv[2]);
@@ -631,7 +607,7 @@ static uint32 cmdline_dprint(void* /*data*/, const int32* argc, const char** arg
                 env.dp_pkt = 9;
             }
         } else if (0 == isdigit(*argv[1])) {
-            dprint_verbose = !dprint_verbose;
+            dprint_verbose = !dprint_verbose.load();
         } else {
             dprint_verbose = atoi32(argv[1]);
         }
@@ -640,25 +616,78 @@ static uint32 cmdline_dprint(void* /*data*/, const int32* argc, const char** arg
     return ret;
 }
 
-static uint32 cmdline_halt(void* /*data*/, const int32* argc, const char** argv)
+static uint32 cmdline_window(void* /*data*/, const int32* /*argc*/, const char** argv)
+{
+    uint32 ret = Ex_Continue;
+
+    if ((0 == exstrcmp(argv[0], "enum")) && (ExApp::mainWnd != nullptr)) {
+        ExCbInfo ci(0U);
+        (void)ExWindow::enumBackToFront(ExApp::mainWnd, ExApp::mainWnd,
+                                        ExCallback(&on_enum, static_cast<void*>(nullptr)), &ci);
+        dprint("enum: total %d widgets\n", ci.subtype);
+        ret = Ex_Break;
+    } else if (0 == exstrcmp(argv[0], "scrcap")) {
+        (void)ExEmitMessage(WM_COMMAND, CMD_SCREEN_CAPTURE);
+        ret = Ex_Break;
+    }
+    return ret;
+}
+
+static void callback_coverage()
+{
+    // Exercise a private list without changing the active command list.
+    ExCallbackList list;
+    int trace = 0;
+    ExCallback first, last;
+    const auto run = [&]() {
+        trace = 0;
+        return list.invoke(static_cast<void*>(nullptr), static_cast<void*>(nullptr));
+    };
+    if (!first.bind<void, void>([&trace](void*, void*) {
+            trace = trace * 10 + 1;
+            return Ex_Continue;
+        }) ||
+        !last.bind<void, void>([&trace](void*, void*) {
+            trace = trace * 10 + 2;
+            return Ex_Continue;
+        }) ||
+        !list.add(last, 5U) || !list.add(first, 1U)) {
+        dprint1(0, "cov: FAIL registration\n");
+        return;
+    }
+
+    const bool ordered = run() == Ex_Continue && trace == 12;
+    const bool replaced = first.rebind<void, void>([&trace](void*, void*) {
+        trace = trace * 10 + 3;
+        return Ex_Break | Ex_Remove;
+    });
+    const bool stopped = run() == (Ex_Break | Ex_Remove) && trace == 3;
+    const bool removed = !first.registered() && list.size() == 1 &&
+                         run() == Ex_Continue && trace == 2;
+    const bool cleared = last.unbind() && list.size() == 0 &&
+                         run() == Ex_Continue && trace == 0;
+    const bool passed = ordered && replaced && stopped && removed && cleared;
+    dprint1(0, "cov: %s order=%d rebind=%d break=%d remove=%d unbind=%d\n",
+            passed ? "PASS" : "FAIL", ordered, replaced, stopped, removed, cleared);
+}
+
+static uint32 cmdline_coverage(void* /*data*/, const int32* /*argc*/, const char** argv)
+{
+    uint32 ret = Ex_Continue;
+
+    if (0 == exstrcmp(argv[0], "cov")) {
+        callback_coverage();
+        ret = Ex_Break;
+    }
+    return ret;
+}
+
+static uint32 cmdline_halt(void* /*data*/, const int32* /*argc*/, const char** argv)
 {
     uint32 ret = Ex_Continue;
 
     if (0 == exstrcmp(argv[0], "halt")) {
-        #ifdef __linux__
-        //ExQuitMainLoop();
-        (void)gWatchApp.setHalt();
-        #endif // __linux__
-        ret = Ex_Break;
-    } else if ((0 == exstrcmp(argv[0], "enum")) && (ExApp::mainWnd != nullptr)) {
-        ExCbInfo ci(0U);
-        (void)ExWindow::enumBackToFront(ExApp::mainWnd, ExApp::mainWnd, ExCallback(&on_enum, (void*)0), &ci);
-        dprint("enum: total %d widgets\n", ci.subtype);
-        ret = Ex_Break;
-    } else if (0 == exstrcmp(argv[0], "scrcap")) {
-        #ifdef __linux__
-        (void)ExEmitMessage(WM_COMMAND, CMD_SCREEN_CAPTURE);
-        #endif // __linux__
+        (void)gWatchGui.setHalt();
         ret = Ex_Break;
     }
 #ifdef _DEBUG // segv test
@@ -668,16 +697,99 @@ static uint32 cmdline_halt(void* /*data*/, const int32* argc, const char** argv)
         ret = Ex_Break;
     }
 #endif
-    else {
-        // defense code
-    }
     return ret;
 }
+#endif // __linux__
 
-static int app_main_proc()
+static int32 run_window(WatchGui& gui)
 {
-    int32 result = EXIT_SUCCESS;
+    if (!gui.startup()) return EXIT_FAILURE;
+#ifdef __linux__
+    if (!gLcdOut.init()) return EXIT_FAILURE;
+#endif
+    gui.ready = true;
+#ifdef __linux__
+    static constexpr decltype(&cmdline_halt) commands[] = {
+        cmdline_halt, cmdline_dprint, cmdline_window, cmdline_coverage
+    };
+    static_assert(std::size(commands) == std::extent_v<decltype(WatchGui::cbcmdline)>);
+    for (size_t i = 0; i < std::size(commands); ++i) {
+        ExCallback& command = gui.cbcmdline[i];
+        if (!command.tryCopyFrom(ExCallback(commands[i], static_cast<void*>(nullptr))) ||
+            !cmdline_callback_list.add(command)) {
+            return EXIT_FAILURE;
+        }
+    }
+#endif // __linux__
 
+    gWndMain = new (std::nothrow) WndMain;
+    if (!gWndMain) return EXIT_FAILURE;
+#ifdef __linux__
+    gWndMain->flushFunc = ExFlushFunc(&gLcdOut, &LcdOut::onFlush);
+#endif // __linux__
+    if (gWndMain->start(gWatchApp) != 0) return EXIT_FAILURE;
+    (void)gWndMain->flush();
+    exassert2(ExApp::mainWnd == gWndMain, _fileline_);
+    return ExMainLoop();
+}
+
+int32 WatchGui::runGui()
+{
+#ifdef WIN32
+    dispatchFailed = false;
+#endif
+    // Keep window, callback and device cleanup on the owning thread even
+    // when startup or a callback unwinds out of the event loop.
+    int32 result = EXIT_FAILURE;
+#if defined(__cpp_exceptions) || defined(_CPPUNWIND)
+    try {
+#endif
+        result = run_window(*this);
+#if defined(__cpp_exceptions) || defined(_CPPUNWIND)
+    } catch (...) {
+        dprint1("GUI startup or dispatch failed.\n");
+    }
+    try {
+#endif
+        if (gWndMain) {
+            gWndMain->stopFrames();
+            (void)gWndMain->destroy();
+        }
+#if defined(__cpp_exceptions) || defined(_CPPUNWIND)
+    } catch (...) {
+        dprint1("GUI window destruction failed.\n");
+        result = EXIT_FAILURE;
+    }
+#endif
+    ExApp::mainWnd = nullptr;
+    ExApp::collect();
+    WndMain* const window = gWndMain;
+    gWndMain = nullptr;
+    delete window;
+
+#ifdef __linux__
+    for (auto& command : cbcmdline) {
+        (void)command.unbind();
+        if (!command.reset()) result = EXIT_FAILURE;
+    }
+    (void)stopTouchRecord();
+#endif
+    if (cbpool.stats().used || cmdline_callback_list.size()) {
+        dprint1("callback registrations remain after cleanup.\n");
+        result = EXIT_FAILURE;
+    }
+#ifdef __linux__
+    (void)gLcdOut.fini();
+#endif
+    cleanup();
+#ifdef WIN32
+    if (dispatchFailed) return EXIT_FAILURE;
+#endif
+    return result;
+}
+
+int32 WatchApp::runApp()
+{
 #ifndef DPRINT
     dprint_verbose = 0;
 #else // DPRINT
@@ -686,17 +798,15 @@ static int app_main_proc()
     if (setlocale(LC_ALL, "en_US.UTF-8") == nullptr) {
         dprint("setlocale(LC_ALL, en_US.UTF-8) failed.\n");
     }
-    dprint(dprint_verbose, "mbs 한글 %s\n", "mbs 한글");
-    dprint(dprint_verbose, "mbs 한글 %ls\n", L"wcs 한글");
-    dprint(dprint_verbose, L"wcs 한글 %s\n", "mbs 한글");
-    dprint(dprint_verbose, L"wcs 한글 %ls\n", L"wcs 한글");
+    dprint(dprint_verbose.load(), "mbs 한글 %s\n", "mbs 한글");
+    dprint(dprint_verbose.load(), "mbs 한글 %ls\n", L"wcs 한글");
+    dprint(dprint_verbose.load(), L"wcs 한글 %s\n", "mbs 한글");
+    dprint(dprint_verbose.load(), L"wcs 한글 %ls\n", L"wcs 한글");
 #endif // __linux__
 #ifdef WIN32
-    SetConsoleOutputCP(CP_UTF8); // CP_UTF8 | CP_ACP
-    dprint(dprint_verbose, "mbs 한글 %s\n", "mbs 한글");
-    dprint(dprint_verbose, "mbs 한글 %s\n", ExCPACP0(L"wcs 한글"));
-    dprint(dprint_verbose, L"wcs 한글 %s\n", ExCPACP0("mbs 한글"));
-    dprint(dprint_verbose, L"wcs 한글 %s\n", L"wcs 한글");
+    SetConsoleOutputCP(CP_UTF8);
+    dprint(dprint_verbose.load(), "mbs 한글 %s\n", "mbs 한글");
+    dprint(dprint_verbose.load(), L"wcs 한글 %s\n", L"wcs 한글");
 #endif // WIN32
 #endif // DPRINT
     printf("Welcome to callbacks world 콜백 세계로...\n");
@@ -713,110 +823,37 @@ static int app_main_proc()
 #ifdef __linux__
     (void)init_signal();
 #endif // __linux__
-    (void)initEnv();
-    (void)initRes();
-    if (!gWatchApp.startup()) {
-        (void)gWatchApp.cleanup();
-        (void)finiRes();
-        return EXIT_FAILURE;
-    }
-#ifdef __linux__
-    if (!gLcdOut.init()) {
-        (void)gLcdOut.fini();
-        (void)gWatchApp.cleanup();
-        (void)finiRes();
-        return EXIT_FAILURE;
+    if (!init(16U, 0U)) return EXIT_FAILURE;
+    struct Finalize {
+        WatchApp& app;
+        ~Finalize() { (void)app.fini(); }
+    } finalize{*this};
+
+    if (!initEnv() || !initRes()) return EXIT_FAILURE;
+    int32 result = EXIT_FAILURE;
+    gWatchGui.ready = false;
+#if defined(__cpp_exceptions) || defined(_CPPUNWIND)
+    try {
+#endif
+        if (startup()) {
+            // runGui joins the GUI thread before returning or rethrowing.
+            result = ExApp::runGui(gWatchGui, [](void*) -> int32 {
+                return gWatchGui.runGui();
+            }, nullptr, 16U);
+        }
+#if defined(__cpp_exceptions) || defined(_CPPUNWIND)
+    } catch (...) {
+        dprint1("Application startup or dispatch failed.\n");
     }
 #endif
-    (void)gWatchApp.enter();
-    (void)gWatchDev.init(); // start watch thread for gps and etc
-    (void)gWatchMap.init();
-#ifdef __linux__
-    (void)gWatchdog.init();
-    #if 0
-    sched_param param;
-    param.sched_priority = 70;
-    if (0 != pthread_setschedparam(gWatchMap.id(), SCHED_FIFO, &param)) {
-        dprint1("pthread_setschedparam fail.\n");
-    }
-    // pthread_t tid = gWatchMap.id();
-    // if (setpriority(PRIO_PROCESS, tid, 1) == -1) {
-    //     dprint1("setpriority fail.\n");
-    // }
-    #endif
-#endif // __linux__
-
-    // app startup begin
-    //
-#ifdef __linux__
-    //CApp app;
-    cmdline_callback_list.add(cmdline_halt, (void*)0);
-    cmdline_callback_list.add(cmdline_dprint, (void*)0);
-    cmdline_callback_list.add(cmdline_coverage, (void*)0);
-    //(void)app.startup();
-#endif // __linux__
-    //
-    // app startup end
-
-    #if defined(_MSC_VER) || (__cplusplus >= 202002L) // test
-    std::allocator<WndMain> alloc;
-    gWndMain = alloc.allocate(1U);
-    std::construct_at(gWndMain);
-    #else
-    gWndMain = new WndMain; // gWndMain = WndMain::create(...); // test
-    // tbd - CreateWindowEx(klass, name, style, x, y, ...);
-    #endif
-    //(void)gWndMain->setFlags(Ex_FreeMemory); // dealloc by extk
-#ifdef __linux__
-    gWndMain->flushFunc = ExFlushFunc(&gLcdOut, &LcdOut::onFlush);
-#endif // __linux__
-    if (gWndMain->start() != 0) {
-        result = EXIT_FAILURE;
-    } else {
-        (void)gWndMain->flush();
-        exassert2(ExApp::mainWnd == gWndMain, _fileline_);
-        result = ExMainLoop();
-    }
-
-    //
-    // When the system window manager closed the app, mainWnd was destroyed.
-    //
-    if (ExApp::mainWnd != nullptr) { // If the halt flag is set inside the app,
-        (void)ExApp::mainWnd->destroy();
-        ExApp::mainWnd = nullptr; // start() may have failed before attaching a handle.
-        ExApp::collect();
-    }
-    exassert2(ExApp::mainWnd == nullptr, _fileline_);
-    #if defined(_MSC_VER) || (__cplusplus >= 202002L) // test (!Ex_FreeMemory)
-    std::destroy_at(gWndMain);
-    alloc.deallocate(gWndMain, 1U);
-    #else
-    delete gWndMain;
-    #endif
-    gWndMain = nullptr;
-
-#ifdef __linux__
-    (void)stopTouchRecord();
-    (void)gWatchdog.fini();
-#endif // __linux__
-
-    // app cleanup begin
-    //
-    //(void)app.cleanup();
-    //
-    // app cleanup end
-
-#ifdef __linux__
-    (void)gLcdOut.fini();
-#endif // __linux__
-    (void)gWatchMap.fini();
-    (void)gWatchDev.fini();
-    (void)gWatchApp.cleanup();
+    cleanup();
     (void)finiRes();
-    (void)saveEnv();
+    if (gWatchGui.ready) {
+        (void)saveEnv();
 #ifdef __linux__
-    sync();
+        sync();
 #endif // __linux__
+    }
     return result;
 }
 
@@ -824,9 +861,9 @@ static int app_main_proc()
 int main(int argc, char* argv[])
 #endif // __linux__
 #ifdef WIN32
-int APIENTRY WinMain(_In_ HINSTANCE hInstance,
+int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
                      _In_opt_ HINSTANCE hPrevInstance,
-                     _In_ LPSTR     lpCmdLine,
+                     _In_ LPWSTR    lpCmdLine,
                      _In_ int       nCmdShow)
 #endif // WIN32
 {
@@ -836,13 +873,35 @@ int APIENTRY WinMain(_In_ HINSTANCE hInstance,
     ExApp::init(&gWatchApp, argc, argv);
 #endif // __linux__
 #ifdef WIN32
-    ExApp::init(&gWatchApp, hInstance, hPrevInstance, lpCmdLine, nCmdShow);
+    std::string commandLine;
+    if (!exWideToUtf8(lpCmdLine, commandLine))
+        return EXIT_FAILURE;
+    ExApp::init(&gWatchApp, hInstance, hPrevInstance, commandLine.data(), nCmdShow);
 #endif // WIN32
+#if defined(__cpp_exceptions) || defined(_CPPUNWIND)
     try {
-        retCode = app_main_proc(); // EXIT_SUCCESS
+#endif
+#ifdef __linux__
+        const bool batch = argc == 2 && std::strcmp(argv[1], "--watch-pilot-batch") == 0;
+        if (batch || (argc == 2 && std::strcmp(argv[1], "--watch-pilot") == 0)) {
+            WatchPilot pilot(gWatchApp, gWatchDev, gWatchMap, batch);
+            const bool ok = pilot.init() && pilot.run();
+            std::printf("%s %s replies=%zu loads=%llu/%llu\n",
+                        batch ? "watch-pilot-batch" : "watch-pilot",
+                        ok ? "PASS" : "FAIL", pilot.replies(),
+                        static_cast<unsigned long long>(pilot.load(0)),
+                        static_cast<unsigned long long>(pilot.load(1)));
+            retCode = ok ? EXIT_SUCCESS : EXIT_FAILURE;
+        } else
+#endif
+        {
+            retCode = gWatchApp.runApp();
+        }
+#if defined(__cpp_exceptions) || defined(_CPPUNWIND)
     } catch (...) {
         retCode = EXIT_FAILURE;
     }
+#endif
     ExApp::fini(retCode);
     return retCode;
 }

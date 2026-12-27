@@ -4,8 +4,10 @@
  */
 
 #include "etlistview.h"
+#include "etlabel_p.h"
+#ifndef EX_RENDER_EXGL
 #include "etcore.h"
-#include "ettextlayout.h"
+#endif
 #include "etlist_p.h"
 #include <exapp.h>
 
@@ -103,29 +105,31 @@ void EtListView::drawRow(ExCanvas* canvas, const ExWgtRes* row, const ExRegion* 
     const int32 index = offset + row->id;
     const ExRect rc = row->calcRect();
     const bool active = index == select;
-    cr_set_source_rgb(cr, 0.12, active ? 0.34 : 0.14, active ? 0.63 : 0.17);
-    cr_rectangle(cr, rc.x, rc.y, rc.w, rc.h);
-    cr_fill(cr);
-    if (const char* text = getItemText(index)) {
-        cr_set_source_rgb(cr, 1., 1., 1.);
-        if (auto* face = EtRes::get().font("")) cr_set_font_face(cr, face);
-        cr_set_font_size(cr, 14.);
-        EtTextLayout line;
-        if (line.shape(cr, text)) line.draw(cr, rc.x + 4., rc.y + rc.h * .5 + 5.);
-    }
+    cr.fill_rect_rgba(rc, ExCairo::Color(.12, active ? .34 : .14, active ? .63 : .17));
+    const char* const text = getItemText(index);
+    if (!text || !*text) return;
+    const double baseline = rc.y + rc.h * .5 + 5.;
+#ifdef EX_RENDER_EXGL
+    etSetLabelFont(cr, 14.);
+    cr.show_text(text, 1., 1., 1., rc.x + 4., baseline);
+#else
+    cr_set_source_rgb(cr, 1., 1., 1.);
+    if (auto* face = EtRes::get().font("")) cr_set_font_face(cr, face);
+    cr_set_font_size(cr, 14.);
+    // Scrolling one row replaces only the slot that left the viewport.
+    EtTextLayout scratch;
+    auto& slot = rowLayouts[index % visible_rows];
+    if (const auto* line = slot.get(cr, text, scratch))
+        line->draw(cr, rc.x + 4., baseline);
+#endif
 }
 
 void EtListView::drawTrack(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* damage)
 {
     ExCairo cr(canvas, damage);
     const ExRect rc = widget->calcRect();
-    cr_set_source_rgb(cr, .17, .19, .21);
-    cr_rectangle(cr, rc.x, rc.y, rc.w, rc.h);
-    cr_fill(cr);
-    const ExRect thumb = thumbRect();
-    cr_set_source_rgb(cr, .6, .65, .7);
-    cr_rectangle(cr, thumb.x, thumb.y, thumb.w, thumb.h);
-    cr_fill(cr);
+    cr.fill_rect_rgba(rc, ExCairo::Color(.17, .19, .21));
+    cr.fill_rect_rgba(thumbRect(), ExCairo::Color(.6, .65, .7));
 }
 
 /**
@@ -543,7 +547,11 @@ void EtListView::init(ExWidget* parent, const char* name, int32 visibleRows)
     ExWidget::init(parent, name, nullptr);
     visible_rows = std::max(1, visibleRows);
     rows = std::make_unique<ExWidget[]>(visible_rows);
-    addListener(this, &EtListView::onLayout, Ex_CbLayout);
+#ifndef EX_RENDER_EXGL
+    rowLayouts = std::make_unique<EtLabelLayout[]>(visible_rows);
+#endif
+    const bool attached = addListener(layoutListener, Ex_CbLayout);
+    exassert(attached);
     for (int32 i = 0; i < visible_rows; ++i) {
         char label[32];
         std::snprintf(label, sizeof(label), "row_%d", i);

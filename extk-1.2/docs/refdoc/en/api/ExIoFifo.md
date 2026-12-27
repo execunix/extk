@@ -2,11 +2,17 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExIoFifo.md)
 
-Connect two processes through a named FIFO: a POSIX FIFO on Linux and a named pipe on Windows.
+Connect two processes with a named FIFO: a POSIX FIFO on Linux and a named pipe on Windows.
 
 [libex2/exstream.h](../../../../libex2/exstream.h) · [libex2/exstream.cpp](../../../../libex2/exstream.cpp)
 
+For a console app, link `libec2` and include `<excore.h>` before other EXTK headers. The example using `ExMainLoop()` below uses `<ex.h>` and `libex2`.
+
 [`create`](#create) · [`open`](#open) · [`close`](#close) · [`path`](#path) · [Reference for derived streams](#reference-for-derived-streams)
+
+Call [ExStream::prepareBuffers](ExStream.md#preparebuffers) for the required directions before `create()` or `open()`. Each direction defaults to 64 KiB. A read-only server can supply `ExStream::Storage<4096, 0>` and a write-only client `ExStream::Storage<0, 4096>` to reserve 4 KiB only in the direction each uses. On Windows, external storage requires a separate `ExStream::Async` in `Buffers::async` for each handle.
+
+Reopening by the same name reuses the stored path. Prepare paths during initialization because building or changing a path and converting long paths on Windows can allocate.
 
 ## create
 
@@ -28,7 +34,7 @@ bool create(ExWatch* watch, const char* name, uint32 mode = ReadOnly);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -68,7 +74,7 @@ bool open(ExWatch* watch, const char* name, uint32 mode = WriteOnly);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -100,7 +106,7 @@ void close() noexcept override;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -137,7 +143,7 @@ const std::string& getPath() const noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -172,13 +178,17 @@ private:
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
 `create()` opens the OS handle itself and passes it to `begin()`. On Linux it passes `pending` as `false`, so the stream is `Open` at once. On Windows it passes `true` with the `Overlapped` model and starts `ConnectNamedPipe()` on the stream's shared event.
 
-The constructor installs `onFifo()` with [`setIoProc()`](ExIoHandle.md#derived-handles). While the connect is pending, `onFifo()` resets the event and returns when the connect has not finished. Once it has, it stores the result and calls `ExStream::onIo()`. That buffering finds no operation in flight, sees the stream writable, and calls `completeOpen()`. `completeOpen()` returns the connect result, which becomes `Opened` or `Failed`. On Linux `onFifo()` only calls `onIo()`. `close()` adds cleanup to `ExStream::close()`, and the destructor calls it because a base destructor does not reach an override.
+The constructor registers `onFifo()` with [`setIoProc()`](ExIoHandle.md#derived-handles). On Windows, `onFifo()` resets the event before checking whether the connection has completed. Once it has, `onFifo()` saves the result and calls `ExStream::onIo()`. With no write in progress, the stream treats the handle as writable and calls `completeOpen()` to check the result. On Linux, `onFifo()` only calls `onIo()`. The `ExIoFifo` destructor calls `close()` directly to finish cleaning up the FIFO.
+
+**Returns**
+
+`completeOpen()` returns `0` on success or an `errno` code on failure. The stream reports `Opened` or `Failed` accordingly. `onFifo()` returns `Ex_Continue` while the connection is pending and the result of `onIo()` otherwise.
 
 **Classification**
 
@@ -191,6 +201,8 @@ I/O. Called on the thread of the stream's watch.
 ## Examples
 
 One process creates a FIFO, opens it as a client, and reads what the client writes. The same code runs on Windows with a named pipe.
+
+The example gives each end separate storage. Calling `link()`, calling `readAll()`, and appending to a string can allocate.
 
 ```cpp
 #include <ex.h>
@@ -226,9 +238,19 @@ int main() {
     int result = 1;
     {
         // Both ends live in one process here; normally they are two.
+        ExStream::Storage<4096, 0> rx;
+        ExStream::Storage<0, 4096> tx;
+        auto input = rx.buffers();
+        auto output = tx.buffers();
+#ifdef WIN32
+        ExStream::Async serverIo, clientIo;
+        input.async = &serverIo;
+        output.async = &clientIo;
+#endif
         ExIoFifo server, client;
         Logger logger;
-        if (server.create(&loop, "extk-fifo-example") &&
+        if (server.prepareBuffers(input) && client.prepareBuffers(output) &&
+            server.create(&loop, "extk-fifo-example") &&
             client.open(&loop, "extk-fifo-example")) {
             std::printf("path: %s\n", server.getPath().c_str());
             server.link(&logger, &Logger::onEvent);

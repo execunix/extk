@@ -1,0 +1,3 @@
+variant,archive,elf,stripped,text,data,bss,font_files,needed
+cairo,628714,610272,474096,457523,9920,80456,10794248,libpng16.so.16 libjpeg.so.8 libcairo.so.2 libfreetype.so.6 libstdc++.so.6 libm.so.6 libgcc_s.so.1 libc.so.6
+exgl,573912,513336,416760,401176,7096,142024,31557,libpng16.so.16 libjpeg.so.8 libstdc++.so.6 libm.so.6 libgcc_s.so.1 libc.so.6

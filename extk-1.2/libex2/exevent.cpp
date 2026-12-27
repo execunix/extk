@@ -20,6 +20,9 @@ void ExEvent::fini() noexcept {
 
 bool ExEvent::init() noexcept {
     exassert(hev == nullptr);
+    // MinGW POSIX may allocate the native mutex on its first lock.
+    // Prepare it before this event becomes visible to any producer.
+    const std::lock_guard<std::mutex> guard(counterMutex);
     u64 = 0UL;
     hev = CreateEvent(nullptr, TRUE, FALSE, nullptr); // manual reset, non-signaled
     exassert(hev != nullptr);
@@ -105,113 +108,87 @@ bool ExEvent::isSignaled() const {
 }
 #endif // __linux__
 
-#ifdef WIN32
-bool ExMutex::isowner() const noexcept {
-    return (owner == GetCurrentThreadId());
+namespace {
+// A token also exists for foreign threads and before ExThread sets its TLS.
+// Only the native mutex synchronizes the protected data. The atomic token
+// permits an ownership test without touching another thread's depth.
+thread_local unsigned char ownerToken;
 }
 
-bool ExMutex::unlock() const noexcept {
-    DWORD self = GetCurrentThreadId();
-    if (owner != self) {
-        dprint1("ExMutex::unlock() invalid owner:%zu recurs:%u\n",
-                (size_t)owner, recurs);
-        exassert2(owner != self, _fileline_); // trap
+ExMutex::ExMutex() noexcept
+{
+#ifdef WIN32
+    InitializeCriticalSection(&native);
+#else
+    pthread_mutexattr_t attr;
+    exassert2(pthread_mutexattr_init(&attr) == 0, "pthread_mutexattr_init failed");
+    int error = pthread_mutexattr_settype(&attr, PTHREAD_MUTEX_RECURSIVE);
+    if (!error) error = pthread_mutex_init(&native, &attr);
+    exassert2(pthread_mutexattr_destroy(&attr) == 0, "pthread_mutexattr_destroy failed");
+    exassert2(error == 0, "recursive mutex initialization failed");
+#endif
+}
+
+ExMutex::~ExMutex() noexcept
+{
+    exassert2(owner.load(std::memory_order_relaxed) == nullptr, "destroying a locked ExMutex");
+#ifdef WIN32
+    DeleteCriticalSection(&native);
+#else
+    exassert2(pthread_mutex_destroy(&native) == 0, "pthread_mutex_destroy failed");
+#endif
+}
+
+bool ExMutex::acquire(bool wait) const noexcept
+{
+#ifdef WIN32
+    if (wait) {
+        EnterCriticalSection(&native);
+    } else if (!TryEnterCriticalSection(&native)) {
         return false;
     }
-    recurs--;
-    if (recurs == 0U) {
-        owner = 0U;
-    }
-    return (FALSE != ReleaseMutex(mutex));
+#else
+    const int error = wait ? pthread_mutex_lock(&native) : pthread_mutex_trylock(&native);
+    if (error != 0) return false;
+#endif
+    if (depth++ == 0U)
+        owner.store(&ownerToken, std::memory_order_relaxed);
+    return true;
 }
 
-bool ExMutex::lock() const noexcept {
-    DWORD self = GetCurrentThreadId();
-    if (owner == self) { // already locked
-        WaitForSingleObject(mutex, INFINITE); // sync kernel recurs
-        recurs++;
-        return true;
-    }
-    #ifdef DEBUG
-    DWORD dwWaitRet;
-    for (int32 i = 0; i < 1000; i++) {
-        dwWaitRet = WaitForSingleObject(mutex, 1U);
-        if (WAIT_OBJECT_0 == dwWaitRet) {
-            owner = self;
-            recurs++;
-            break;
-        }
-        if (dwWaitRet != WAIT_TIMEOUT) {
-            dprint1("ExMutex::lock() err#%d:%s\n", dwWaitRet, "WAIT_FAILED");
-        }
-    }
-    if (WAIT_OBJECT_0 == dwWaitRet) {
-        return true;
-    }
-    dprint1("ExMutex::lock() %s TID:%p err#%d:%s\n", "detect deadlock", self,
-            dwWaitRet, dwWaitRet == WAIT_TIMEOUT ? "WAIT_TIMEOUT" : "WAIT_FAILED");
-    exassert2(WAIT_OBJECT_0 != dwWaitRet, _fileline_); // trap
-    #else
-    if (WAIT_OBJECT_0 == WaitForSingleObject(mutex, INFINITE)) {
-        owner = self;
-        recurs++;
-        return true;
-    }
-    #endif
-    return false;
-}
-#endif // WIN32
-#ifdef __linux__
-bool ExMutex::isowner() const noexcept {
-    return ((recurs > 0U) && (0 != pthread_equal(owner, pthread_self())));
+bool ExMutex::lock() const noexcept
+{
+    return acquire(true);
 }
 
-bool ExMutex::unlock() const noexcept {
-    pthread_mutex_lock(&mutex);
-    if ((recurs == 0U) || (0 == pthread_equal(owner, pthread_self()))) {
-        dprint1("ExMutex::unlock() invalid owner:%zu recurs:%u\n",
-                (size_t)owner, recurs);
-        exassert2(recurs == 0U, _fileline_); // trap
-    } else {
-        recurs--;
-        if (recurs == 0U) {
-            owner = (pthread_t)0U;
-            pthread_cond_signal(&cond); // wakeup other thread
-        }
-    }
-    return (0 == pthread_mutex_unlock(&mutex));
+bool ExMutex::trylock() const noexcept
+{
+    return acquire(false);
 }
 
-bool ExMutex::lock() const noexcept {
-    int32 r;
-    pthread_t self = pthread_self();
-    #ifdef DEBUG
-    for (int32 i = 0; i < 1000; i++) {
-        r = pthread_mutex_trylock(&mutex);
-        if (r == 0) {
-            break;
-        }
-        (void)usleep(1000U);
-    }
-    if (r != 0) {
-        dprint1("ExMutex::lock() %s TID:%p err#%d:%s\n",
-                "detect deadlock", self, r, exstrerr());
-        exassert2(r != 0, _fileline_); // trap
-    }
-    #else
-    r = pthread_mutex_lock(&mutex);
-    #endif
-    if ((recurs > 0U) && pthread_equal(owner, self)) {
-        recurs++;
-    } else { // owner is other thread
-        while (recurs > 0U) { // wait unlock
-            pthread_cond_wait(&cond, &mutex);
-            // tbd - detect deadlock as pthread_cond_timedwait
-        }
-        owner = self;
-        recurs = 1U;
-    }
-    pthread_mutex_unlock(&mutex);
-    return (r == 0);
+bool ExMutex::isowner() const noexcept
+{
+    return owner.load(std::memory_order_relaxed) == &ownerToken;
 }
-#endif // __linux__
+
+bool ExMutex::unlock() const noexcept
+{
+    const bool owned = isowner();
+    if (!owned) {
+        exassert(owned && "ExMutex::unlock called by non-owner");
+        return false;
+    }
+    // Clear the token before the native release can admit a new owner.
+    if (--depth == 0U)
+        owner.store(nullptr, std::memory_order_relaxed);
+#ifdef WIN32
+    LeaveCriticalSection(&native);
+#else
+    if (pthread_mutex_unlock(&native) != 0) {
+        if (depth++ == 0U)
+            owner.store(&ownerToken, std::memory_order_relaxed);
+        return false;
+    }
+#endif
+    return true;
+}

@@ -20,13 +20,13 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
     <ConfigurationType>StaticLibrary</ConfigurationType>
     <PlatformToolset>v143</PlatformToolset>
-    <CharacterSet>MultiByte</CharacterSet>
+    <CharacterSet>Unicode</CharacterSet>
     <WholeProgramOptimization>true</WholeProgramOptimization>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
     <ConfigurationType>StaticLibrary</ConfigurationType>
     <PlatformToolset>v143</PlatformToolset>
-    <CharacterSet>MultiByte</CharacterSet>
+    <CharacterSet>Unicode</CharacterSet>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
   <ImportGroup Label="ExtensionSettings">
@@ -109,6 +109,10 @@ xcopy "$(OutDir)$(TargetFileName)" "..\extk\$(OutDir)" /d /y
     <ClInclude Include="..\..\libex2\exgdiobj.h" />
     <ClInclude Include="..\..\libex2\exgeomet.h" />
     <ClInclude Include="..\..\libex2\exiconv.h" />
+    <ClInclude Include="..\..\libex2\exglbitmap.h" />
+    <ClInclude Include="..\..\libex2\exglblend.h" />
+    <ClInclude Include="..\..\libex2\exglpixel.h" />
+    <ClInclude Include="..\..\libex2\exim-io.h" />
     <ClInclude Include="..\..\libex2\eximage.h" />
     <ClInclude Include="..\..\libex2\exlink.h" />
     <ClInclude Include="..\..\libex2\exmacro.h" />
@@ -145,7 +149,7 @@ xcopy "$(OutDir)$(TargetFileName)" "..\extk\$(OutDir)" /d /y
     <ClCompile Include="..\..\libex2\exgdiobj.cpp" />
     <ClCompile Include="..\..\libex2\exgeomet.cpp" />
     <ClCompile Include="..\..\libex2\exiconv.cpp" />
-    <ClCompile Include="..\..\libex2\exim-draw.cpp" />
+    <ClCompile Include="..\..\libex2\exglbitmap.cpp" />
     <ClCompile Include="..\..\libex2\exim-io-bmp.cpp" />
     <ClCompile Include="..\..\libex2\exim-io-gif.cpp" />
     <ClCompile Include="..\..\libex2\exim-io-jpg.cpp" />
@@ -180,6 +184,14 @@ xcopy "$(OutDir)$(TargetFileName)" "..\extk\$(OutDir)" /d /y
       <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
     </ProjectReference>
   </ItemGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <RuntimeTypeInfo Condition="'$(CONF_RTTI)'=='n'">false</RuntimeTypeInfo>
+      <ExceptionHandling Condition="'$(CONF_EXCEPTIONS)'=='n'">false</ExceptionHandling>
+      <AdditionalOptions Condition="'$(CONF_EXCEPTIONS)'=='n'">/EHs-c- %(AdditionalOptions)</AdditionalOptions>
+      <PreprocessorDefinitions Condition="'$(CONF_EXCEPTIONS)'=='n'">_HAS_EXCEPTIONS=0;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>

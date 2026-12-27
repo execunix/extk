@@ -43,9 +43,7 @@ bool writeGenerated(const std::vector<EtCodegenFile>& files, const EtCodegenOpti
 
 std::string baseName(const std::string& path, const EtCodegenOptions& opt) {
     if (!opt.baseName.empty()) return opt.baseName;
-    const std::string file = etBaseName(path);
-    const size_t dot = file.rfind('.');
-    return dot != std::string::npos && dot != 0 ? file.substr(0, dot) : file;
+    return std::string(ExPath::fileStem(path));
 }
 
 bool validBase(const std::string& base, bool screen = false) {
@@ -84,7 +82,7 @@ void appendMakefile(const std::string& base, const EtCodegenOptions& opt, std::v
     std::string sources, headers;
     for (const auto& file : files) {
         const std::string name = etBaseName(file.path);
-        (name.substr(name.rfind('.')) == ".cpp" ? sources : headers) += " " + makeValue(name, true);
+        (ExPath::extension(name) == "cpp" ? sources : headers) += " " + makeValue(name, true);
     }
 
     std::ostringstream out;
@@ -224,8 +222,8 @@ bool generateProject(const EtProject& project, const EtCodegenOptions& opt, EtCo
         std::ostringstream main;
         main << "// Created once by extkbldr. Add your application logic here.\n"
              << "#include \"" << generated << ".h\"\n#include <cstdio>\n\n"
-             << "int main(int argc, char* argv[]) {\n"
-             << "    EtHost host(argc, argv);\n    EtProject project;\n    std::string err;\n"
+             << "static int runWindow(int argc, char* argv[]) {\n"
+             << "    EtHost host;\n    EtProject project;\n    std::string err;\n"
              << "    const std::string dir = argc > 1 ? argv[1] : " << qualified << "::resourceDir();\n"
              << "    if (!" << qualified << "::load(project, dir, err)) {\n"
              << "        std::fprintf(stderr, \"%s\\n\", err.c_str());\n        return host.finish(1);\n    }\n"
@@ -233,7 +231,10 @@ bool generateProject(const EtProject& project, const EtCodegenOptions& opt, EtCo
              << "    const std::string title = project.title.empty() ? project.startup : project.title;\n"
              << "    if (!host.open(title, start.intProp(\"w\", 0), start.intProp(\"h\", 0), EtHost::Resizable)) {\n"
              << "        return host.finish(1);\n    }\n"
-             << "    EtProjectView app;\n"
+             << "    struct ProjectView final : EtProjectView {\n"
+             << "        uint32 onResize(EtHost*, const EtHostSize* size) {\n"
+             << "            resize(size->width, size->height);\n"
+             << "            return Ex_Continue;\n        }\n    } app;\n"
              << "    app.onModule = [](const std::string&, EtDoc& doc) {\n"
              << "        const std::string report = doc.report();\n"
              << "        if (!report.empty()) std::fputs(report.c_str(), stderr);\n"
@@ -241,9 +242,12 @@ bool generateProject(const EtProject& project, const EtCodegenOptions& opt, EtCo
              << "    app.onError = [](const std::string& error) { std::fprintf(stderr, \"%s\\n\", error.c_str()); };\n"
              << "    if (!app.build(project, host.window(), err)) {\n"
              << "        std::fprintf(stderr, \"%s\\n\", err.c_str());\n        app.reset();\n        return host.finish(1);\n    }\n"
-             << "    host.onResize.link(app.lifetime(), [&app](EtHost*, const EtHostSize* size) {\n"
-             << "        app.resize(size->width, size->height);\n    });\n"
-             << "    const int rc = EtHost::mainLoop();\n    app.reset();\n    return host.finish(rc);\n}\n";
+             << "    if (!host.onResize.link(&app, &ProjectView::onResize).linked()) {\n"
+             << "        app.reset();\n        return host.finish(1);\n    }\n"
+             << "    const int rc = EtHost::mainLoop();\n    app.reset();\n    return host.finish(rc);\n}\n\n"
+             << "int main(int argc, char* argv[]) {\n"
+             << "    EtHost app(argc, argv);\n"
+             << "    return app.finish(EtHost::runGui([&] { return runWindow(argc, argv); }));\n}\n";
         files.push_back({etJoinPath(opt.outDir, base + "_main.cpp"), main.str(), true, EtCodegenFile::Main, {}, {}});
 #ifndef WIN32
         appendMakefile(base, opt, files);

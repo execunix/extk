@@ -9,7 +9,7 @@
   <text x="144" y="52.61" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">evdev의 정상 보고와 입력 누락 복구</text>
   <polyline points="38,88 882,88" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
   <rect x="191" y="116" width="538" height="72" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
-  <text x="460.0" y="144.83" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">WatchApp::on_ev2dev()</text>
+  <text x="460.0" y="144.83" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">WatchGui::on_ev2dev()</text>
   <text x="460.0" y="172.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">축 좌표와 BTN_TOUCH 상태를 보고 사이에 유지</text>
   <polyline points="460,188 460,208.0" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
   <polyline points="241,208.0 679,208.0" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>

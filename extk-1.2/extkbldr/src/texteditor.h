@@ -49,6 +49,9 @@ protected:
     uint32 onInput(ExCbInfo* cbinfo) override;
 
 private:
+    uint32 onFocus(ExWidget*, ExCbInfo* info);
+    ExCallback focusIn{this, &TextEditor::onFocus};
+    ExCallback focusOut{this, &TextEditor::onFocus};
     // Byte offsets stay on character boundaries, including across a CRLF pair.
     struct Cursor {
         size_t anchor = 0;

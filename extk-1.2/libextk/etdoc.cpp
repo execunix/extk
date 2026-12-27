@@ -56,7 +56,7 @@ std::string EtModel::report() const {
 }
 
 std::string EtModel::resolve(const std::string& baseDir, const std::string& file) {
-    if (file.empty() || etIsAbsolutePath(file) || baseDir.empty()) {
+    if (file.empty()) {
         return file;
     }
     return etJoinPath(baseDir, file);
@@ -371,8 +371,9 @@ bool EtDoc::buildWithResources(const EtModel& model, ExWidget* parent, bool isol
     }
     EtWidget* w = create(*model.root, parent, scope);
     root = static_cast<EtScreen*>(w);
-    if (root != nullptr && isolated) {
-        root->addListener(this, &EtDoc::onRootDestroyed, Ex_CbDestroyed, 0U);
+    if (root && isolated && !root->addListener(rootDestroyed, Ex_CbDestroyed, 0U)) {
+        unload();
+        return false;
     }
     return root != nullptr;
 }
@@ -405,6 +406,7 @@ EtWidget* EtDoc::create(const EtModelNode& node, ExWidget* parent, const std::sh
 }
 
 uint32 EtDoc::onRootDestroyed(EtScreen* screen, ExCbInfo*) {
+    (void)rootDestroyed.unbind();
     if (root == screen) {
         root = nullptr;
         byId.clear();
@@ -413,6 +415,7 @@ uint32 EtDoc::onRootDestroyed(EtScreen* screen, ExCbInfo*) {
 }
 
 void EtDoc::unload() {
+    (void)rootDestroyed.unbind();
     if (root != nullptr) {
         if (root->getWindow() != nullptr) {
             (void)root->destroy(); // freed by ExApp::collect()

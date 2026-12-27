@@ -4,6 +4,7 @@
  */
 
 #include "../osal/osal.h"
+#include "../watch.h"
 #include "wgtlistpopup.h"
 #include "drawing.h"
 #include "../message.h"
@@ -193,26 +194,30 @@ bool WgtListPopup::onWheel(const ExMsg& message)
  * 숨겨진 오버레이에 목록과 응답 버튼을 만들고 선택 알림, 활성화, 제목 드래그를 등록한다.
  * @param parent 팝업을 소유할 부모 위젯.
  */
-void WgtListPopup::init(ExWidget* const parent)
+bool WgtListPopup::init(ExWidget* const parent)
 {
     initDialog(parent, "WgtListPopup");
 
     drawFunc = ExDrawFunc(this, &WgtListPopup::onDraw);
-    addListener(this, &WgtListPopup::onLayout, Ex_CbLayout);
-    addListener(this, &WgtListPopup::onActivate, Ex_CbActivate);
-    drag.init(*this);
+    const ExCallback activate(this, &WgtListPopup::onActivate);
+    if (!tryAddListenerCopy(gWatchGui.cbpool,
+            ExCallback(this, &WgtListPopup::onLayout), Ex_CbLayout)) return false;
+    if (!tryAddListenerCopy(gWatchGui.cbpool, activate, Ex_CbActivate)) return false;
+    if (!drag.init(*this)) return false;
 
-    list.init(this);
-    list.addListener(this, &WgtListPopup::onSelect, WgtList::CbSelect);
+    if (!list.init(this)) return false;
+    if (!list.tryAddListenerCopy(gWatchGui.cbpool,
+            ExCallback(this, &WgtListPopup::onSelect), WgtList::CbSelect)) return false;
 
     (void)btn_ok.init(this, "list_ok", "", static_cast<int32>(CMD_POPUP_OK));
-    btn_ok.addListener(this, &WgtListPopup::onActivate, Ex_CbActivate);
+    if (!btn_ok.tryAddListenerCopy(gWatchGui.cbpool, activate, Ex_CbActivate)) return false;
 
     (void)btn_cancel.init(this, "list_cancel", "",
                           static_cast<int32>(CMD_POPUP_CANCEL));
-    btn_cancel.addListener(this, &WgtListPopup::onActivate, Ex_CbActivate);
+    if (!btn_cancel.tryAddListenerCopy(gWatchGui.cbpool, activate, Ex_CbActivate)) return false;
     setDefaultButton(&btn_ok);
     setCancelButton(&btn_cancel);
+    return true;
 }
 
 /**
@@ -241,7 +246,7 @@ int32 WgtListPopup::askModal(const char* const title, const char* const* const i
     updateHint();
 
     drag.reset();
-    return exec(&btn_ok) ? list.getSelect() : -1;
+    return exec(gWatchGui, &btn_ok) ? list.getSelect() : -1;
 }
 
 } // namespace demo2

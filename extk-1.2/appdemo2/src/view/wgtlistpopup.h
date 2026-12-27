@@ -17,9 +17,8 @@ namespace demo2 {
 // WgtListPopup - a modal dialog that shows a WgtList and returns the item the
 // user picked.
 //
-// It is built like WgtPopup: the widget covers the window and dims it, and
-// askModal() runs a nested gui loop with ExModalBlock() so that the call does
-// not return until the dialog is answered. The dialog is bigger than the
+// EtDialog::exec() keeps the Main Watch running while the caller waits.
+// The overlay covers the window. The dialog is bigger than the
 // message box, so its rect is clamped to the window; the list lays its rows
 // out for whatever height is left.
 /** @brief 스크롤 목록과 선택 결과를 제공하는 모달 팝업이다. */
@@ -41,7 +40,7 @@ public:
     ~WgtListPopup() noexcept override = default;
     explicit WgtListPopup() = default;
 
-    void init(ExWidget* const parent);
+    [[nodiscard]] bool init(ExWidget* const parent);
 
     // Shows the dialog and returns the selected item index, or -1 when the
     // user cancelled it. The item table is not copied, it must stay alive

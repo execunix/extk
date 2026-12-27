@@ -48,7 +48,7 @@ std::string userNameToUtf8(std::u32string_view text);
 // It is filled in three steps and every step may override the former one:
 //   1. initEnv()           - the build time defaults.
 //   2. loadEnv()           - the values stored in the ini file.
-//   3. WatchApp::startup() - the values probed from the display and the
+//   3. WatchGui::startup() - the values probed from the display and the
 //                            touch device (fb0_*, abs_*, sm_*).
 // The application updates these values on the GUI thread.
 /** @brief 저장된 설정과 실행 중에 읽은 장치 정보, 화면 통계를 보관한다. */

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="534" viewBox="0 0 920 534" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">패널을 분리하면 자식의 getWindow() 결과도 바뀝니다</title>
+  <desc id="desc">child가 panel의 자식인 상태에서 panel만 Preview에서 분리합니다. 부모를 따라가는 경로가 panel에서 끝나므로 getWindow()는 nullptr를 반환합니다.</desc>
+  <defs><marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="1" y="1" width="918" height="532" rx="15" fill="#fff" stroke="#D2E0EC" stroke-width="2"/>
+  <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+  <text x="82" y="51.04" font-size="14.4" font-weight="700" fill="white" text-anchor="middle">01 · 04</text>
+  <text x="144" y="53" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">패널을 분리하면 자식의 getWindow() 결과도 바뀝니다</text>
+  <polyline points="38,88 882,88" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="460,112 460,439" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="248" y="125" font-size="16.8" font-weight="700" fill="#174F9A" text-anchor="middle">연결한 상태</text>
+  <text x="672" y="125" font-size="16.8" font-weight="700" fill="#904207" text-anchor="middle">panel.detachParent() 직후</text>
+  <rect x="108" y="144" width="280" height="49" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="248" y="174.5" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">Preview  ·  window</text>
+  <rect x="108" y="230" width="280" height="49" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="248" y="260.5" font-size="16.8" font-weight="700" fill="#174F9A" text-anchor="middle">ExWidget  ·  panel</text>
+  <rect x="108" y="316" width="280" height="49" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="248" y="346.5" font-size="16.8" font-weight="700" fill="#174F9A" text-anchor="middle">ExWidget  ·  child</text>
+  <polyline points="248,314 248,282" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <text x="264" y="303" font-size="14.4" font-weight="400" fill="#334D65" text-anchor="start">getParent()</text>
+  <rect x="532" y="144" width="280" height="49" rx="10" fill="#F1F5F9" stroke="#B3C4D6" stroke-width="1.5"/>
+  <text x="672" y="174.5" font-size="16.8" font-weight="700" fill="#334D65" text-anchor="middle">Preview  ·  window</text>
+  <rect x="532" y="230" width="280" height="49" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="672" y="260.5" font-size="16.8" font-weight="700" fill="#174F9A" text-anchor="middle">ExWidget  ·  panel</text>
+  <rect x="532" y="316" width="280" height="49" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+  <text x="672" y="346.5" font-size="16.8" font-weight="700" fill="#174F9A" text-anchor="middle">ExWidget  ·  child</text>
+  <polyline points="672,314 672,282" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <text x="688" y="303" font-size="14.4" font-weight="400" fill="#334D65" text-anchor="start">getParent()</text>
+  <polyline points="248,228 248,196" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <text x="264" y="217" font-size="14.4" font-weight="400" fill="#334D65" text-anchor="start">getParent()</text>
+  <polyline points="672,228 672,196" fill="none" stroke="#B3C4D6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 4"/>
+  <polyline points="666,206 678,218" fill="none" stroke="#9E2F38" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="666,218 678,206" fill="none" stroke="#9E2F38" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="690" y="217" font-size="14.4" font-weight="700" fill="#9E2F38" text-anchor="start">연결 해제</text>
+  <rect x="66" y="390" width="364" height="56" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+  <text x="248" y="424" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">child.getWindow() == &amp;window</text>
+  <rect x="490" y="390" width="364" height="56" rx="10" fill="#FFF1DA" stroke="#EDB56F" stroke-width="1.5"/>
+  <text x="672" y="424" font-size="16.8" font-weight="700" fill="#904207" text-anchor="middle">child.getWindow() == nullptr</text>
+  <polyline points="38,468 882,468" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="460" y="506" font-size="14.4" font-weight="400" fill="#334D65" text-anchor="middle">화살표는 부모를 찾는 방향입니다. 두 경우 모두 child.getParent()는 panel을 가리킵니다.</text>
+  </g>
+</svg>

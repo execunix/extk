@@ -1,0 +1,217 @@
+# appdemo CPU 렌더러 선택
+
+Linux의 `make appdemo`와 Visual Studio의 appdemo 프로젝트는 EXGL을 기본으로 사용합니다.
+Linux에서 `RENDERER=cairo`는 Cairo만, `RENDERER=both`는 두 구성을 빌드합니다.
+Visual Studio 2022·2026에서는 MSBuild에 `/p:RENDERER=cairo`를 전달하면 Cairo로 바뀝니다.
+EXGL은 CPU로 ARGB32 픽셀을 직접 그리며 OpenGL 컨텍스트가 필요하지 않습니다.
+두 구성은 [비트맵 연산](../libex2/exglbitmap.cpp)을 공유합니다.
+
+## 빌드와 실행
+
+x86-64 Linux에서 `extk-1.2/`로 이동해 `appdemo` 타깃을 빌드합니다.
+EXGL 구성은 라이브러리와 오브젝트 디렉터리, 실행 파일 이름에 `_exgl`을 붙입니다.
+두 구성의 결과를 같은 출력 디렉터리에 보관할 수 있습니다.
+렌더러에 따라 일부 API와 자료형의 메모리 배치가 달라지므로 앱과 라이브러리에 같은 옵션을
+사용해주세요.
+EXGL을 직접 컴파일할 때는 `-DEX_RENDER_EXGL`을 지정해주세요.
+
+```bash
+out="$PWD/out/rel"
+for mode in n y; do
+    make -j6 appdemo RELEASE_BUILD=y CONF_X11="$mode" OUTDIR="$out" \
+        RENDERER=both CONF_IMAGE_PNG=y CONF_IMAGE_JPEG=y
+done
+# X11, x86-64
+(cd appdemo && "$out/appdemo_x11_x64_exgl_a.bin")
+```
+
+위 명령은 디코더 비교를 위해 두 렌더러와 PNG·JPEG를 모두 켭니다.
+`CONF_X11=n`은 프레임버퍼용 빌드입니다. 화면을 표시하려면 실제 fb0 장치가 필요합니다.
+공유 링크는 `LINK_LIBEX2_AR=n`을 지정하고 장치의 라이브러리 검색 경로를 설정합니다.
+
+## 기본 구성과 배포
+
+Linux에서 `extk-1.2/`를 기준으로 `make appdemo CONF_X11=y`를 실행하면 EXGL만 빌드합니다.
+빌드 호스트에 C++17 컴파일러, pkg-config, FreeType과 libpng가 필요합니다.
+교차 빌드에서는 `HOSTCXX`와 `HOST_PKG_CONFIG`에 호스트 도구를 지정합니다.
+Visual Studio에서는 `exgl_bake` 프로젝트가 저장소의 라이브러리로 생성기를 빌드합니다.
+
+| 옵션 | EXGL 기본값 | 동작 |
+| --- | --- | --- |
+| `CONF_RTTI`, `CONF_EXCEPTIONS` | `n` | Cairo의 기본값은 모두 `y`입니다. |
+| `CONF_IMAGE_PACK` | `y` | 빌드 호스트에서 BMP와 PNG를 하나의 픽셀 팩으로 변환합니다. |
+| `CONF_IMAGE_BMP` | `y` | BMP 읽기입니다. 팩이 있으면 끌 수 있습니다. |
+| `CONF_IMAGE_PNG` | `n` | PNG 읽기와 쓰기입니다. 팩을 끄면 기본값이 `y`로 바뀝니다. |
+| `CONF_IMAGE_JPEG` | `n` | JPEG 읽기입니다. |
+
+이미지 팩을 끄면 appdemo는 원본 BMP·PNG 두 장과 두 디코더가 필요합니다.
+`CONF_IMAGE_PACK=n`으로 빌드하면 `make -C appdemo install`이 원본 이미지를 복사하지 않습니다.
+앱을 실행할 디렉터리의 `res/img/`에 `S01090.bmp`와 `S01051.PNG`를 함께 배포해주세요.
+글꼴 팩은 이 구성에서도 필요합니다.
+Cairo는 기본으로 세 디코더를 모두 켭니다.
+Visual Studio에서 EXGL 옵션을 전달할 때는 `/p:CONF_IMAGE_PNG=y` 형식을 사용합니다.
+
+기본 EXGL 구성에서는 실행 파일 옆에 `.fonts`와 `.images`를 함께 배포합니다.
+Linux에서는 실행 파일명에서 `_a.bin` 또는 `.bin`을 뺀 이름에 각 확장자를 붙입니다.
+Windows에서는 `appdemo.exe`, `appdemo.fonts`와 `appdemo.images`를 함께 둡니다.
+`EXGL_FONTS`와 `EXGL_IMAGES`로 각 파일의 경로를 지정할 수 있습니다.
+기본 EXGL 구성은 빌드 호스트에서만 원본 TTF와 배경 파일을 읽습니다.
+
+[이미지 생성기](tools/exgl_images.cpp)는 두 배경 이미지의 색상 채널에 알파를 미리 곱해
+ARGB32 형식으로 저장합니다.
+[로더](../libex2/exglpack.cpp)는 초기화 중에 크기와 체크섬을 검사합니다.
+파일을 읽지 못하거나 잘못된 팩을 만나면 초기화가 실패합니다.
+
+## 이미지 합성 경로
+
+`EXGL_SIMD`로 두 구성의 [공통 픽셀 연산](../libex2/exglblend.h)을 선택합니다.
+이 설정은 Cairo 라이브러리 자체의 연산에는 영향을 주지 않습니다.
+
+| 값 | 선택 기준 |
+|---|---|
+| `auto` | 기본값입니다. 빌드 대상에서 NEON, SSE2, 일반 C++ 순으로 선택합니다. |
+| `scalar` | 명시적 SIMD 코드를 제외합니다. 컴파일러의 자동 벡터화는 허용합니다. |
+| `packed` | 64비트 정수에 두 픽셀을 담아 처리하는 일반 C++입니다. 32비트 대상은 `scalar`로 동작합니다. |
+| `neon` | ARM NEON 코드가 필요합니다. 지원하지 않는 컴파일 옵션이면 오류로 중단합니다. |
+
+`packed`는 자동 벡터화가 어려운 64비트 대상에서 시험하는 옵션입니다.
+연속된 두 ARGB32 픽셀을 64비트 정수로 읽고 네 개의 16비트 구간에서 채널별 곱셈과 반올림을
+처리합니다.
+원본의 픽셀별 알파가 다르면 대상의 가중치를 각각 구합니다.
+불투명 원본의 75%와 128/255, 전체 불투명도 255, 가로 보간은 기존 경로를 유지합니다.
+조회표나 별도 이미지가 필요하지 않습니다.
+자동 벡터화가 잘 되는 대상에서는 `scalar`가 더 빠를 수 있으므로 `auto`는 기존 선택 순서를
+유지합니다.
+
+런타임 CPU 검출은 하지 않습니다.
+ARMv7은 NEON을 지원하는 프로세서에 맞춰 SDK의 `-mfpu=neon`과 ABI를 확인합니다.
+AArch64도 툴체인의 NEON 지원을 확인합니다.
+모드를 바꾸면 코어의 `exgl.o`를 다시 빌드합니다.
+파일명에는 모두 `_exgl`이 붙으므로 두 결과를 보관할 때는 서로 다른 `OUTDIR`를 지정합니다.
+
+- 이미지는 각 색 채널에 알파를 미리 곱한 ARGB32 형식입니다.
+  원본과 대상의 메모리 영역을 분리합니다.
+  읽기 전용 이미지 등록 시 모든 픽셀이 불투명한지 한 번 검사합니다.
+- 불투명한 원본의 75% 및 50% 합성은 8비트 가중치 191과 128에 맞춰 곱셈을 줄입니다.
+  반 픽셀 이동은 이웃한 두 샘플의 가중치 128과 127을 적용합니다.
+  양쪽 경계 밖의 색은 투명으로 취급하며 각 항을 기존과 같은 순서로 반올림합니다.
+- 다른 알파값과 픽셀별 알파도 지원합니다.
+  행 단위 연산은 기존 버퍼를 바로 갱신합니다.
+  별도 힙 버퍼, 지연 초기화, 프레임별 캐시를 사용하지 않습니다.
+
+Linux에서 앱을 시작할 때 `APPDEMO_BG_ALPHA=173`을 지정하면 기본 배경 이미지 위에 `wgtBkgd`가
+173/255의 불투명도로 그려집니다.
+`initRes()`에서 한 번 읽습니다.
+기본 불투명도는 75%입니다.
+입력값이 0~255 범위의 십진 정수가 아니면 진단 메시지를 출력하고 기본값을 씁니다.
+이 설정은 이동 중인 백버퍼의 불투명도(75%)에는 영향을 주지 않습니다.
+
+```bash
+(cd appdemo && APPDEMO_BG_ALPHA=173 "$out/appdemo_x11_x64_exgl_a.bin")
+```
+
+## 초기화와 용량
+
+- `tools/exgl_bake.cpp`가 빌드할 때 NanumGothic 12px, NanumGothicBold 16·18px A8 비트맵과 글자 간격
+  정보를 생성합니다.
+  기본 문자는 인쇄 가능 ASCII 95자와 ‘세계로한글콜백’ 7자입니다.
+  다른 글자는 물음표로 대체하고 글꼴별로 준비된 가장 가까운 크기를 사용합니다.
+- 배포 시 글꼴과 이미지의 권리·고지 조건을 별도로 확인합니다.
+- 빌드할 때 아래와 같이 문자를 추가할 수 있습니다.
+  앞서 X11용으로 빌드한 생성기를 사용합니다.
+
+```bash
+"$out/appdemo_x11_x64_exgl/tools/exgl_bake" appdemo/res "$out/custom.fonts" "설정 화면 확인 취소"
+(cd appdemo && EXGL_FONTS="$out/custom.fonts" "$out/appdemo_x11_x64_exgl_a.bin")
+```
+
+- `initRes()`가 팩을 검사하고 이미지를 불러옵니다.
+  팩을 검사하거나 이미지를 불러오지 못하면 앱은 메인 루프에 들어가기 전에 종료합니다.
+  `exglMarkReadOnly()`로 등록한 이미지는 `clear()` 전까지 수정하지 않습니다.
+  그리기 스레드를 종료하고 `finiRes()`에서 자원을 해제합니다.
+- `ExCanvas::init(maxWidth, maxHeight)`로 저장 공간을 준비합니다.
+  이후 `resize()`는 피치를 유지하면서 논리 크기만 바꿉니다.
+  예약 범위를 벗어나면 `false`를 반환합니다.
+  주 화면, 하단 패널 자체 캔버스, 360×240 백버퍼와 출력 버퍼를 먼저 준비합니다.
+  Linux의 `WndTest` 타이머 예제는 윈도우를 띄우지 않으며 EXGL에서는 별도의 캔버스도 만들지 않습니다.
+- EXGL은 `ExCairo`와 `cr_*` 함수 중 데모에서 쓰는 기능을 구현합니다.
+  정점이 최대 16개인 볼록 다각형, 2색 선형 그라데이션, 고정된 회색조 선 처리, 평행 이동과 알파
+  합성을 지원합니다.
+  선 모서리와 글자 위치의 소수점 처리는 Cairo와 차이가 있습니다.
+  가로 방향 이미지 보간을 지원하고 세로 이동은 픽셀 단위로 반올림합니다.
+  경로와 색상표는 호출 스택을 사용합니다.
+- `ExRegion`의 단일 사각형은 객체에 직접 저장합니다.
+  사각형이 여러 개면 프로세스 안에서 공유하는 60KiB 고정 저장소를 사용합니다.
+  12칸 블록 64개, 64칸 블록 16개, 256칸 블록 8개입니다.
+  중간 연산도 이 한도에 포함됩니다.
+  한도를 넘으면 진단을 기록하며 이후 `exglRegionFailed()`는 계속 `true`를 반환합니다.
+  앱은 재시작 전까지 마지막 완성 화면을 유지합니다.
+  실제 제품에서는 장치의 최대 레이아웃으로 한도를 검증해야 합니다.
+- `getRects()`가 힙에 할당해 반환한 배열은 호출자가 해제합니다.
+  그리기 중에는 `boxes`를 직접 순회합니다.
+  새 위젯 생성, 팝업, 외부 라이브러리, 일반 이벤트 처리 등의 할당은 별도입니다.
+
+## 검증
+
+Linux x86-64에서 위의 fb0 및 X11 릴리스 빌드를 준비한 뒤 `extk-1.2/`에서 실행합니다.
+첫 명령은 Cairo로 배경 PNG의 전체 픽셀을 대조합니다.
+두 번째 명령은 EXGL에서도 같은 이미지 디코더를 검사합니다.
+두 구성에서 [비트맵 검사](tests/image_bitmap.cpp)로 행 간격, 클리핑, 알파와 할당을 확인합니다.
+두 검사 모두 PNG의 색상과 투명도, BMP의 행 방향, JPEG 동시 로딩을 확인합니다.
+일부러 끝부분을 잘라 낸 PNG를 읽을 때는 libpng가 읽기 오류를 한 번 출력합니다.
+
+```bash
+bash appdemo/tests/image_test.sh "$out" cairo
+bash appdemo/tests/render_test.sh "$out"
+ROUNDS=11 CPU=8 bash appdemo/tests/render_bench.sh "$out" "$out/results"
+bash appdemo/tests/render_audit.sh "$out"
+(cd appdemo && EXGL_FONTS="$out/appdemo_x11_x64_exgl.fonts" \
+    EXGL_IMAGES="$out/appdemo_x11_x64_exgl.images" "$out/audit-exgl")
+```
+
+특정 CPU에서 시험하려면 `CPU`에 그 번호를 지정합니다.
+비교 시험은 Linux x86-64, glibc, Python 3와 GNU binutils를 사용합니다.
+화면 출력 참조 시험은 호스트 Cairo가 필요합니다.
+`render_audit.sh`는 X11 실행 파일을 다시 링크합니다.
+실행 후 표준 입력으로 `halt`를 주면 `ExRender::render` 구간의 할당 집계가 출력됩니다.
+메인 루프의 다른 처리와 X11 전송은 계측하지 않습니다.
+
+### 임의 알파값 합성 비교
+
+`extk-1.2/`에서 앞서 설명한 fb0 릴리스 빌드 두 개를 준비하고 아래 두 구성을 추가로 빌드합니다.
+GCC의 자동 벡터화를 끈 일반 C++ 두 경로를 비교합니다.
+기본 EXGL과 Cairo의 최적화 설정은 유지합니다.
+컴파일러 옵션을 바꿀 때는 새 `OUTDIR`를 사용합니다.
+
+```bash
+for mode in scalar packed; do
+    make -j6 appdemo CONF_X11=n RELEASE_BUILD=y RENDERER=exgl EXGL_SIMD="$mode" \
+        CXX='g++ -fno-tree-vectorize' OUTDIR="$PWD/out/plain-$mode"
+done
+APPDEMO_BG_ALPHA=173 PROFILE=1 ROUNDS=12 \
+    SCALAR_BUILD="$PWD/out/plain-scalar" PACKED_BUILD="$PWD/out/plain-packed" \
+    bash appdemo/tests/render_bench.sh "$out" "$out/profile"
+```
+
+AArch64 또는 ARMv7 Linux에서 직접 실행할 때는 환경 변수 `MACH=a64` 또는 `MACH=arm`을 추가합니다.
+그 장치에서 빌드한 fb0용 정적 코어와 앱 오브젝트가 필요합니다.
+다른 EXGL 빌드의 경로를 `OLD_BUILD`, `PRIOR_BUILD`로 추가할 수 있습니다.
+드라이버와 ABI가 같고 배경 설정도 같은 앱 빌드를 사용합니다.
+
+- `image`는 배경을 복사한 뒤 위젯을 합성합니다.
+  `copy`는 배경만 복사합니다.
+  전체 장면과 위젯을 그릴 때 `APPDEMO_BG_ALPHA`가 적용됩니다.
+  아래 단독 합성 시험은 각각 정해진 가중치를 사용합니다.
+- `over75`는 75%이고 `over37`, `over128`, `over173`, `over229`는 이름에 표시한 값을 255로 나눈
+  가중치입니다.
+  `varying`은 프레임마다 가중치를 변경합니다.
+- `mixed`와 `mixed173`은 픽셀마다 알파가 다른 사전 생성 이미지에 각각 75%와 173/255를 적용합니다.
+  `scroll`은 불투명한 이미지를 가로 반 픽셀 이동하며 75%로 합성합니다.
+- `direct`는 `ExImage::blitAlphaOver()`, `surface`는 `cr_paint()`로 같은 이미지를 합성합니다.
+  `gray`는 전체 배경을 회색조로 바꾸고 `zoom`은 400×240 영역을 800×480으로 확대합니다.
+- 단독 합성 시험은 매회 같은 배경을 복원한 뒤 시간을 잽니다.
+  화면 전송 시간은 제외합니다.
+  혼합 이미지 한 장은 시험용이므로 메모리 비교는 같은 `PROFILE` 설정에서 합니다.
+- `summary.csv`에는 작업별 중앙값과 95백분위, `alloc.csv`에는 할당 횟수가 들어갑니다.
+  `alpha_pixels.csv`에는 173/255 합성, 직접·표면 합성, 회색조와 확대 결과의 해시를 기록합니다.
+  모든 EXGL 빌드에서 전체 장면과 두 가지 173/255 출력이 바이트 단위로 일치해야 합니다.

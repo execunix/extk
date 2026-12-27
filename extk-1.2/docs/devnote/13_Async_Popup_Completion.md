@@ -4,26 +4,28 @@
 
 2026-12-24 · `dev-test`의 `534132c` 기준 · **다음 버전 릴리스 때 반영 여부를 결정할 예정입니다.**
 
+> **현재 API와의 차이** · 예제의 `openNotify()`와 `CbCompleted`는 시험용입니다. 현재 비동기 대화상자를 구현할 때는 [EtDialog::open()과 openInline()](../refdoc/ko/api/EtDialog.md#open)을 확인하면 됩니다.
+
 시험 코드와 패치, 실행 기록은 임시 디렉터리 `wip/main-watch/`에 두었다가 삭제했습니다. 본문의 시험 결과는 삭제 전에 기록한 값입니다.
 
-시험 화면에서 설정을 편집하는 도중에 종료 확인이 나타났다고 가정합니다. 종료를 거절하면 설정으로 돌아가고, 이어서 설정을 승인하면 저장만 한 번 실행됩니다. 두 응답을 한 함수에서 처리하려면 **화면을 초기화할 때 리스너를 한 번 연결하고 `EtDialog`가 `ExCbInfo`로 팝업 ID와 결과를 직접 알리도록** 설계하는 편이 좋습니다.
+시험 화면에서 설정을 편집하다가 종료 확인 팝업을 엽니다. 종료를 거절하면 설정으로 돌아갑니다. 이어서 설정을 승인하면 한 번만 저장합니다. 두 응답을 한 함수에서 처리하려면 **화면을 초기화할 때 리스너를 한 번 연결하고 `EtDialog`가 `ExCbInfo`로 팝업 ID와 결과를 직접 알리도록** 설계하는 편이 좋습니다.
 
-동기 `exec()`를 기본으로 두는 방침과 중첩 루프 보강은 [12. 모달 대화상자의 중첩 루프 보강과 완료 처리](12_Sync_Popup_Nested_Loop_Design.md)에서 다룹니다. 이 글은 호출자가 응답을 기다리면 안 되는 비동기 팝업의 완료 처리에 집중합니다. `openNotify()`와 `CbCompleted`는 `libextk` 시험 패치에만 있습니다. `libex2`와 제품 소스는 변경하지 않았습니다.
+동기 `exec()`를 기본으로 두는 방침과 중첩 루프 보강은 [12. 모달 대화상자의 중첩 루프 보강과 완료 처리](12_Sync_Popup_Nested_Loop_Design.md)에서 다룹니다. 이 글은 호출자가 응답을 기다리면 안 되는 비동기 팝업의 완료 처리에 집중합니다. `openNotify()`와 `CbCompleted`는 `libextk` 시험 패치에서만 사용했습니다. 예제에는 당시의 `connect()`를 썼습니다. 현재 코드는 [ExWidget::link()](../refdoc/ko/api/ExWidget.md#link)로 리스너를 연결하고 [EtDialog::open()](../refdoc/ko/api/EtDialog.md#open)으로 비동기 대화상자를 엽니다.
 
 ---
 ## 1. 완료 통지는 EtDialog가 맡고 다음 동작은 화면이 정합니다
 
-현재 [`WndMain::openPopup()`](../../appdemo2/src/view/wndmain.cpp#L439-L470)은 종료 확인과 설정을 동기식으로 처리합니다. `askModal()`이 돌아오면 호출한 자리에서 다음 동작을 정합니다. 비동기식으로 바꾸면 응답이 오는 시점에 어떤 팝업을 열었는지 알아야 합니다.
+현재 [`WndMain::openPopup()`](../../appdemo2/src/view/wndmain.cpp#L592-L624)은 종료 확인과 설정을 동기식으로 처리합니다. `askModal()`이 돌아오면 호출한 자리에서 다음 동작을 정합니다. 비동기식으로 바꾸면 응답이 오는 시점에 어떤 팝업을 열었는지 알아야 합니다.
 
 제안한 방식에서는 설정을 열 때 `settings.openNotify(POPUP_SETTINGS, ++serial)`만 호출합니다. `EtDialog`는 열 때 받은 두 값을 세션에 보관합니다. 닫힐 때는 완료 사유를 더해 대화상자를 소유한 `ExWindow`에 알립니다. `libextk`는 앱이 정한 팝업 ID를 그대로 돌려주므로 앱의 `message.h`를 참조할 필요가 없습니다.
 
 | 호출 방법 | 호출부가 받는 값 | 완료를 처리하는 곳 |
 | --- | --- | --- |
-| 기존 [`exec()`](../../libextk/etdialog.cpp#L265-L279) | 중첩 이벤트 루프를 마치고 승인 여부를 반환합니다. | 호출한 함수에서 반환값으로 분기합니다. |
-| 기존 [`open(initialFocus, completed)`](../../libextk/etdialog.h#L36-L38) | 시작 여부를 반환합니다. | 요청마다 지정한 `Completion(bool)`이 승인 여부를 받습니다. |
+| 기존 [`exec()`](../../libextk/etdialog.cpp#L292-L310) | 중첩 이벤트 루프를 마치고 승인 여부를 반환합니다. | 호출한 함수에서 반환값으로 분기합니다. |
+| 기존 [`open(initialFocus, completed)`](../../libextk/etdialog.h#L50-L52) | 시작 여부를 반환합니다. | 요청마다 지정한 `Completion(bool)`이 승인 여부를 받습니다. |
 | 제안 `openNotify(id, request, initialFocus)` | 시작 여부를 반환합니다. `initialFocus`의 기본값은 `nullptr`입니다. | 화면에 한 번 연결한 `onPopupDone()`이 ID, 요청 번호, 완료 사유를 받습니다. |
 
-**적합 판정 사유** — `openNotify()`는 열 때 받은 팝업 ID와 요청 번호로 `EtDialog`가 직접 알리므로, 앱이 `open()`을 호출할 때마다 람다를 작성해 수신자 수명을 확인하고 앱의 [`Ex_CbPopupClose`](../../appdemo2/src/message.h#L43-L46) 같은 통지로 변환할 필요가 없습니다. `Completion(bool)`의 `false`와 달리 `Result`가 사용자의 거절과 팝업이 사라진 경우를 구분합니다.
+**완료 통지를 한곳에 모으는 이유** — `openNotify()`에서는 `EtDialog`가 팝업을 열 때 받은 ID와 요청 번호를 직접 알립니다. 따라서 앱이 `open()`을 호출할 때마다 람다를 작성해 수신자 수명을 확인하고 앱의 [`Ex_CbPopupClose`](../../appdemo2/src/message.h#L43-L46) 같은 통지로 변환할 필요가 없습니다. `Completion(bool)`의 `false`와 달리 `Result`가 사용자의 거절과 팝업이 사라진 경우를 구분합니다.
 
 시험 패치가 `EtDialog`에 추가하는 공개 선언은 다음과 같습니다.
 
@@ -93,7 +95,7 @@ public:
 };
 ```
 
-[`ExCbInfo`](../../libex2/excallback.h#L15-L23)의 기존 필드만으로 필요한 값을 전달할 수 있습니다. [`EtListView`의 선택 통지](../../libextk/etlistview.cpp#L382-L391)처럼 이벤트 종류(`type`)는 고정하고 세부 값은 `subtype`과 `data`로 전달합니다.
+[`ExCbInfo`](../../libex2/excallback.h#L22-L30)의 기존 필드만으로 필요한 값을 전달할 수 있습니다. [`EtListView`의 선택 통지](../../libextk/etlistview.cpp#L386-L395)처럼 이벤트 종류(`type`)는 고정하고 세부 값은 `subtype`과 `data`로 전달합니다.
 
 | 매개변수 | 예제에서 전달하는 값 | 완료 함수에서의 의미 |
 | --- | --- | --- |
@@ -103,7 +105,7 @@ public:
 | `info->data` | `EtDialog::Reply`를 가리키는 포인터 | `request`는 열 때 지정한 요청 번호이고 `result`는 `Accepted`, `Rejected`, `Cancelled` 중 하나입니다. |
 | `info->exmsg` | `nullptr` | 숨김과 파괴로도 완료되므로 입력 메시지에 의존하지 않습니다. |
 
-**반환값은 용도별로 구분합니다.** `openNotify()`가 `true`를 반환하면 요청을 시작했다는 뜻입니다. 승인 여부는 `reply.result`에서 읽습니다. 리스너는 다음 응답도 받기 위해 `Ex_Continue`를 반환합니다. 승인 여부를 그대로 반환하면 `true`가 [`Ex_Remove`와 같은 값](../../libex2/extypes.h#L58-L64)이어서 [리스너가 제거됩니다](../../libex2/excallback.cpp#L251-L288).
+**반환값은 용도별로 구분합니다.** `openNotify()`가 `true`를 반환하면 요청을 시작했다는 뜻입니다. 승인 여부는 `reply.result`에서 읽습니다. 리스너는 다음 응답도 받기 위해 `Ex_Continue`를 반환합니다. 승인 여부를 그대로 반환하면 `true`가 [`Ex_Remove`와 같은 값](../../libex2/extypes.h#L58-L64)이어서 [리스너가 제거됩니다](../../libex2/excallback.cpp#L259-L279).
 
 **콜백에서 필요한 값만 복사합니다.** `info`와 `info->data`가 가리키는 `reply`는 `invokeListener()`가 실행되는 동안에만 유효합니다. 예제의 `answers`에는 ID와 요청 번호, 결과를 값으로 남깁니다. `ExCbInfo`만 복사하면 `data`에 지역 변수의 주소가 남습니다.
 
@@ -122,12 +124,12 @@ public:
 2. 시작에 실패하면 방금 준비한 요청만 지웁니다. 이미 열려 있는 같은 ID의 요청은 그대로 둡니다.
 3. 완료 함수에서 `reply.request`로 편집본을 찾고 ID까지 확인합니다. 이미 무효화한 요청이면 건너뜁니다. 유효한 요청은 목록에서 먼저 꺼낸 뒤 저장하거나 버립니다.
 
-이 순서가 필요한 이유는 [첫 포커스를 전달하는 도중](../../libextk/etdialog.cpp#L246-L262)에 응답이 올 수 있기 때문입니다. 재진입 시험에서는 첫 요청을 포커스 콜백에서 승인하고 완료 처리 중에 같은 팝업을 다시 엽니다. 첫 `openNotify()`가 반환될 때는 이미 두 번째 요청이 진행 중입니다. 반환 직후 첫 요청을 대기 상태로 기록하면 끝난 요청이 되살아납니다.
+이 순서가 필요한 이유는 [첫 포커스를 전달하는 도중](../../libextk/etdialog.cpp#L270-L289)에 응답이 올 수 있기 때문입니다. 재진입 시험에서는 첫 요청을 포커스 콜백에서 승인하고 완료 처리 중에 같은 팝업을 다시 엽니다. 첫 `openNotify()`가 반환될 때는 이미 두 번째 요청이 진행 중입니다. 반환 직후 첫 요청을 대기 상태로 기록하면 끝난 요청이 되살아납니다.
 
 ---
 ## 4. 완료 콜백 순서도(Flowchart)
 
-[`etDismiss()`](../../libextk/etdialog.cpp#L127-L153)는 끝난 세션을 목록에서 먼저 빼고 포커스 복원을 시도합니다. 그 과정에서 새 팝업이 열리거나 소유 `ExWindow`가 파괴될 수 있습니다. 시험 패치는 분리한 세션 `s`에서 이전 요청의 값을 읽고 통지 직전에 수신자의 수명을 다시 확인합니다.
+[`etDismiss()`](../../libextk/etdialog.cpp#L139-L167)는 끝난 세션을 목록에서 먼저 빼고 포커스 복원을 시도합니다. 그 과정에서 새 팝업이 열리거나 소유 `ExWindow`가 파괴될 수 있습니다. 시험 패치에서는 분리한 세션 `s`에서 요청 값을 읽습니다. 새 팝업의 요청과 섞이지 않게 하려는 것입니다. 통지 직전에는 수신자가 살아 있는지 다시 확인합니다.
 
 ```cpp
 if (s.notifyId) {
@@ -148,7 +150,7 @@ if (s.notifyId) {
 
 [순서도 원본](img/13-03-completion-flowchart.svg)
 
-`openNotify()`는 사용자 응답을 기다리는 중첩 루프를 만들지 않습니다. 다만 완료 시점에는 [`invokeListener()`](../../libex2/exwidget.h#L349-L356)가 리스너를 직접 호출합니다. 다음 팝업도 곧바로 닫히면 콜백 호출이 중첩될 수 있습니다. 이런 연쇄 처리를 끊어야 할 때는 [지연 전달 예제](#7-appdemo2에-적용한-예제-openpopup과-onpopupdone)처럼 리스너가 값만 복사해 게시하고 후속 작업을 Main Watch에 맡길 수 있습니다. 이때는 결과와 편집본을 복사하고 실행 시점에 수신자의 수명과 요청의 유효성을 다시 확인합니다.
+`openNotify()`는 사용자 응답을 기다리는 중첩 루프를 만들지 않습니다. 다만 완료 시점에는 [`invokeListener()`](../../libex2/exwidget.h#L331-L338)가 리스너를 직접 호출합니다. 다음 팝업도 곧바로 닫히면 콜백 호출이 중첩될 수 있습니다. 이런 연쇄 처리를 끊어야 할 때는 [지연 전달 예제](#7-appdemo2에-적용한-예제-openpopup과-onpopupdone)처럼 리스너가 값만 복사해 게시하고 후속 작업을 Main Watch에 맡길 수 있습니다. 이때는 결과와 편집본을 복사하고 실행 시점에 수신자의 수명과 요청의 유효성을 다시 확인합니다.
 
 ---
 ## 5. 승인과 거절, 화면이 사라진 경우의 처리
@@ -159,7 +161,7 @@ if (s.notifyId) {
 | --- | --- | --- |
 | 저장 버튼으로 `accept()` 호출 | `Accepted` | 승인 시점의 편집본으로 저장을 시도합니다. |
 | 취소 버튼 또는 Esc로 `reject()` 호출 | `Rejected` | 편집본을 버리고 이전 화면으로 돌아갑니다. |
-| 응답 전에 팝업을 [숨김](../../libextk/etdialog.cpp#L192-L201) 또는 [파괴](../../libextk/etdialog.cpp#L294-L300) | 소유 `ExWindow`가 살아 있으면 `Cancelled` | 요청만 정리합니다. 닫힌 위젯에서 값을 읽지 않습니다. |
+| 응답 전에 팝업을 [숨김](../../libextk/etdialog.cpp#L197-L206) 또는 [파괴](../../libextk/etdialog.cpp#L325-L332) | 소유 `ExWindow`가 살아 있으면 `Cancelled` | 요청만 정리합니다. 닫힌 위젯에서 값을 읽지 않습니다. |
 | 소유 `ExWindow`까지 파괴 | 통지 생략 | 화면이 소유한 편집본도 함께 정리합니다. |
 | 열기 실패 | `false` 반환, 통지 없음 | 호출부가 실패한 요청만 정리합니다. |
 
@@ -168,22 +170,22 @@ if (s.notifyId) {
 ---
 ## 6. 설정 변경의 사용자 활동 다이어그램(User Activity Diagram)
 
-그림은 현재 `appdemo2`의 동기식 [설정 팝업](../../appdemo2/src/view/wgtsettings.cpp#L87-L122)과 [메인 윈도우의 저장 처리](../../appdemo2/src/view/wndmain.cpp#L555-L580)를 보여 줍니다. [Esc](../../libextk/etdialog.cpp#L336-L340)로 닫으면 기존 설정을 유지합니다. 저장을 선택하면 파일 저장에 성공한 경우에만 새 스킨과 언어를 적용합니다.
+그림은 현재 `appdemo2`의 동기식 [설정 팝업](../../appdemo2/src/view/wgtsettings.cpp#L88-L123)과 [메인 윈도우의 저장 처리](../../appdemo2/src/view/wndmain.cpp#L708-L734)를 보여 줍니다. [Esc](../../libextk/etdialog.cpp#L367-L371)로 닫으면 기존 설정을 유지합니다. 저장을 선택하면 파일 저장에 성공한 경우에만 새 스킨과 언어를 적용합니다.
 
 ![사용자와 설정 팝업, 메인 윈도우가 설정 변경을 처리하고 취소, 저장 성공, 저장 실패에 따라 각기 다른 결과를 표시하는 활동 다이어그램](img/13-04-settings-user-activity.svg)
 
 [사용자 활동 다이어그램 원본](img/13-04-settings-user-activity.svg)
 
-**`Accepted`는 사용자가 저장을 요청했다는 뜻입니다.** 저장 성공 여부는 `saveEnv()`의 반환값으로 판단합니다. 실패하면 이전 설정을 복원하고 오류를 표시합니다. 현재 [`WgtSettings::askModal()`](../../appdemo2/src/view/wgtsettings.cpp#L158-L181)은 `exec()`에서 돌아와 선택값을 읽습니다. 비동기식으로 바꿀 때는 `accept()`를 호출하기 전에 선택값을 요청별 편집본에 복사해야 합니다. 포커스 복원 중 같은 팝업이 다시 열리면 위젯의 선택값이 바뀔 수 있습니다.
+**`Accepted`는 사용자가 저장을 요청했다는 뜻입니다.** 저장 성공 여부는 `saveEnv()`의 반환값으로 판단합니다. 실패하면 이전 설정을 복원하고 오류를 표시합니다. 현재 [`WgtSettings::askModal()`](../../appdemo2/src/view/wgtsettings.cpp#L162-L185)은 `exec()`에서 돌아와 선택값을 읽습니다. 비동기식으로 바꿀 때는 `accept()`를 호출하기 전에 선택값을 요청별 편집본에 복사해야 합니다. 포커스 복원 중 같은 팝업이 다시 열리면 위젯의 선택값이 바뀔 수 있습니다.
 
-사용자 목록에 적용할 때는 통지를 받는 곳부터 정해야 합니다. [`POPUP_USER_EDIT`](../../appdemo2/src/view/wndmain.cpp#L461-L463)는 이름과 달리 사용자 목록을 엽니다. 개별 사용자의 편집 결과는 목록에서 처리하고, 메인 윈도우는 목록 전체를 승인했을 때 [저장과 충돌 처리](../../appdemo2/src/view/wndmain.cpp#L527-L547)를 맡는 편이 자연스럽습니다. 그러나 시험 패치는 통지를 항상 소유 `ExWindow`에 보내므로 [목록이 연 편집기](../../appdemo2/src/view/wgtuserlistpopup.cpp#L186-L211)의 완료도 `WndMain`의 리스너에 도착합니다. 보완 방안은 [검토 의견](#9-완료-통지-검토-의견)에 정리했습니다.
+사용자 목록에 적용할 때는 통지를 받는 곳부터 정해야 합니다. [`POPUP_USER_EDIT`](../../appdemo2/src/view/wndmain.cpp#L614-L616)는 이름과 달리 사용자 목록을 엽니다. 개별 사용자의 편집 결과는 목록에서 처리하고, 메인 윈도우는 목록 전체를 승인했을 때 [저장과 충돌 처리](../../appdemo2/src/view/wndmain.cpp#L680-L700)를 맡는 편이 자연스럽습니다. 그러나 시험 패치는 통지를 항상 소유 `ExWindow`에 보내므로 [목록이 연 편집기](../../appdemo2/src/view/wgtuserlistpopup.cpp#L187-L212)의 완료도 `WndMain`의 리스너에 도착합니다. 보완 방안은 [검토 의견](#9-완료-통지-검토-의견)에 정리했습니다.
 
 ---
 ## 7. appdemo2에 적용한 예제: `openPopup()`과 `onPopupDone()`
 
-[1장의 흐름도](#1-완료-통지는-etdialog가-맡고-다음-동작은-화면이-정합니다)처럼 12번 글의 [B·C 방안](12_Sync_Popup_Nested_Loop_Design.md#342-개선-방안-비교)에서 쓰는 결과 처리부를 **화면당 리스너 하나로 모읍니다**. 팝업은 사용자 입력을 가로막는 모달로 남지만, 호출부는 응답을 기다리지 않고 반환합니다. 여는 곳인 `openPopup()`은 팝업 ID와 요청 번호를 넘기고, `EtDialog`는 닫힐 때 그 두 값과 결과를 [`ExCbInfo`](../../libex2/excallback.h#L15-L23)에 담아 소유 `ExWindow`의 `CbCompleted` 리스너에 알립니다. `openPopup()`과 `onPopupDone()`을 위아래에 두면 같은 ID 목록을 나란히 비교할 수 있습니다.
+[1장의 흐름도](#1-완료-통지는-etdialog가-맡고-다음-동작은-화면이-정합니다)처럼 12번 글의 [B·C 방안](12_Sync_Popup_Nested_Loop_Design.md#342-개선-방안-비교)에서 쓰는 결과 처리부를 **화면당 리스너 하나로 모읍니다**. 팝업은 사용자 입력을 가로막는 모달로 남지만, 호출부는 응답을 기다리지 않고 반환합니다. 여는 곳인 `openPopup()`은 팝업 ID와 요청 번호를 넘기고, `EtDialog`는 닫힐 때 그 두 값과 결과를 [`ExCbInfo`](../../libex2/excallback.h#L22-L30)에 담아 소유 `ExWindow`의 `CbCompleted` 리스너에 알립니다. `openPopup()`과 `onPopupDone()`을 위아래에 두면 같은 ID 목록을 나란히 비교할 수 있습니다.
 
-아래는 [`appdemo2`의 `WndMain::openPopup()`](../../appdemo2/src/view/wndmain.cpp#L439-L470)을 이 방식으로 바꾼 스케치입니다. `openNotify()`, `CbCompleted`, `Result`, `Reply`는 이 글의 `libextk` 시험 패치에만 있습니다. 앱 쪽에서는 `askModal()`에서 `exec()` 앞의 준비 부분을 `prepare()`로 떼어 낸다고 가정합니다. 선언과 리스너 매개변수는 [2장의 C++17 예제](#2-excbinfo로-완료-조건을-분기하는-c17-예제)와 같습니다.
+아래는 [`appdemo2`의 `WndMain::openPopup()`](../../appdemo2/src/view/wndmain.cpp#L592-L624)을 이 방식으로 바꾼 스케치입니다. `openNotify()`, `CbCompleted`, `Result`, `Reply`는 이 글의 `libextk` 시험 패치에만 있습니다. 앱 쪽에서는 `askModal()`에서 `exec()` 앞의 준비 부분을 `prepare()`로 떼어 낸다고 가정합니다. 선언과 리스너 매개변수는 [2장의 C++17 예제](#2-excbinfo로-완료-조건을-분기하는-c17-예제)와 같습니다.
 
 ```cpp
 // Sketch: openNotify(), CbCompleted, Result, and Reply come from the libextk
@@ -248,12 +250,12 @@ void WndMain::handlePopupDone(const uint32 id, const EtDialog::Reply& reply)
 }
 ```
 
-- **요청 번호는 열기 전에 배정합니다.** 첫 포커스를 받은 위젯이 곧바로 승인하면 [`openNotify()`가 반환되기 전에](../../libextk/etdialog.cpp#L246-L262) 완료될 수 있습니다. 시작에 실패하면 방금 준비한 편집본만 지웁니다.
-- **편집본은 요청 번호로 화면이 보관합니다.** 지역 변수를 람다에 캡처하지 않으므로 `shared_ptr`이 필요 없고, 같은 팝업을 다시 열어도 이전 응답과 섞이지 않습니다. 승인 후 저장과 적용은 현재 [`showSettings()`](../../appdemo2/src/view/wndmain.cpp#L555-L580)에서 `askModal()` 다음에 있는 코드를 옮긴 함수입니다.
+- **요청 번호는 열기 전에 배정합니다.** 첫 포커스를 받은 위젯이 곧바로 승인하면 [`openNotify()`가 반환되기 전에](../../libextk/etdialog.cpp#L270-L289) 완료될 수 있습니다. 시작에 실패하면 방금 준비한 편집본만 지웁니다.
+- **편집본은 요청 번호로 화면이 보관합니다.** 지역 변수를 람다에 캡처하지 않으므로 `shared_ptr`이 필요 없고, 같은 팝업을 다시 열어도 이전 응답과 섞이지 않습니다. 승인 후 저장과 적용은 현재 [`showSettings()`](../../appdemo2/src/view/wndmain.cpp#L708-L734)에서 `askModal()` 다음에 있는 코드를 옮긴 함수입니다.
 - **리스너는 `Ex_Continue`를 반환합니다.** 승인 여부를 그대로 반환하면 `true`가 `Ex_Remove`와 같은 값이어서 다음 통지부터 리스너가 빠집니다.
 - **`Rejected`와 `Cancelled`를 구별합니다.** 사용자의 취소 버튼과 Esc는 `Rejected`이고, 응답 전에 프로그램이 팝업을 숨기거나 파괴하면 `Cancelled`입니다. 위 예제는 두 경우 모두 편집본만 버립니다.
 
-`openNotify()`의 통지는 [`etDismiss()`](../../libextk/etdialog.cpp#L127-L153) 안에서 직접 호출되므로 `onPopupDone()`은 팝업이 닫히는 도중에 실행됩니다. 승인 후 다음 팝업을 열거나 다른 팝업을 닫는 연쇄 작업이 있으면 [완료 호출이 다시 중첩](12_Sync_Popup_Nested_Loop_Design.md#26-exmodalblock과-exmodalunblock의-호출-깊이)될 수 있습니다. 이럴 때는 리스너가 값만 복사해 기존 [`ExPostMessage(em, receiver)`](../../libex2/exmessage.h#L318-L319)로 게시하고, Main Watch가 다음 반복에서 `handlePopupDone()`을 호출하게 합니다. 12번 글의 [메시지 방식 완료(B)](12_Sync_Popup_Nested_Loop_Design.md#346-b의-예제-메시지-방식-완료)와 같은 실행 시점을 얻습니다. `WM_APP_POPUP_DONE`은 앱의 [`WM_APP_*` 목록](../../appdemo2/src/message.h#L25-L32)에 추가할 번호입니다.
+`openNotify()`의 통지는 [`etDismiss()`](../../libextk/etdialog.cpp#L139-L167) 안에서 직접 호출되므로 `onPopupDone()`은 팝업이 닫히는 도중에 실행됩니다. 승인 후 다음 팝업을 열거나 다른 팝업을 닫는 연쇄 작업이 있으면 [완료 호출이 다시 중첩](12_Sync_Popup_Nested_Loop_Design.md#26-exmodalblock과-exmodalunblock의-호출-깊이)될 수 있습니다. 이럴 때는 리스너가 값만 복사해 기존 [`ExPostMessage(em, receiver)`](../../libex2/exmessage.h#L318-L319)로 게시하고, Main Watch가 다음 반복에서 `handlePopupDone()`을 호출하게 합니다. 12번 글의 [메시지 방식 완료(B)](12_Sync_Popup_Nested_Loop_Design.md#346-b의-예제-메시지-방식-완료)와 같은 실행 시점을 얻습니다. `WM_APP_POPUP_DONE`은 앱의 [`WM_APP_*` 목록](../../appdemo2/src/message.h#L25-L32)에 추가할 번호입니다.
 
 ```cpp
 // Deferred variant: the listener posts a copy, and the work runs on a later pass.
@@ -297,7 +299,7 @@ if (em->message == WM_APP_POPUP_DONE) {
 | 편집본 | 지역 변수 | 요청 번호별로 화면이 보관 | 팝업이 소유 |
 | 필요한 변경 | 중첩 루프 보강(코어) | `libextk`의 `openNotify()`, 앱 팝업의 `prepare()` | 대화상자 API와 메시지 번호 |
 
-**12번 글의 [권장안](12_Sync_Popup_Nested_Loop_Design.md#344-권장안-동기-우선-필요한-곳만-비동기-완료)대로 동기 A를 기본으로 둡니다.** 응답을 기다리면 안 되는 팝업에는 같은 권장안대로 B보다 E를 먼저 검토합니다. `libex2`의 원형을 바꾸지 않고 `libextk`에 이름이 다른 함수 하나를 더하며, 지연 전달까지 쓰면 B와 같은 실행 순서를 얻습니다. [8장의 시험 결과](#8-완료-통지-시험-결과)는 시험 패치를 적용한 fb0·X11 구성에서 위젯을 직접 조작해 확인한 것입니다. 위 스케치의 `prepare()`와 지연 전달은 컴파일하거나 시험하지 않았습니다.
+**12번 글의 [권장안](12_Sync_Popup_Nested_Loop_Design.md#344-권장안-동기-우선-필요한-곳만-비동기-완료)대로 동기 A를 기본으로 둡니다.** 응답을 기다리면 안 되는 팝업에는 B보다 E를 먼저 검토합니다. `libex2`의 원형을 바꾸지 않고 `libextk`에 이름이 다른 함수 하나를 더하며, 지연 전달까지 쓰면 B와 같은 실행 순서를 얻습니다. [8장의 시험 결과](#8-완료-통지-시험-결과)는 시험 패치를 적용한 fb0·X11 구성에서 위젯을 직접 조작해 확인한 것입니다. 위 스케치의 `prepare()`와 지연 전달은 컴파일하거나 시험하지 않았습니다.
 
 ---
 ## 8. 완료 통지 시험 결과
@@ -312,9 +314,9 @@ Linux x86-64의 fb0와 X11 구성에서 각각 `libextk` 테스트와, `EtDialog
 | 기존 `open()` 호출과 수신자 파괴 | 기존 `open(nullptr, {})`에서 새 통지는 발생하지 않았습니다. 별도 화면에서 소유 `ExWindow`를 파괴했을 때 외부 카운터로 확인한 통지도 0회였습니다. |
 | 포커스에서 즉시 승인하고 같은 팝업 다시 열기 | 첫 `openNotify()`가 반환되기 전에 두 번째 요청을 열었습니다. 첫 요청의 승인과 두 번째 요청의 거절을 각각 한 번 받았습니다. |
 
-수신자 파괴 시험에는 `addListener()`로 외부 카운터를 연결했습니다. `connect()`로 등록한 리스너는 [수명이 끝날 때 자동으로 해제](../../libex2/exbind.cpp#L9-L19)되므로 화면의 응답 기록만으로는 통지 자체를 생략했는지 확인하기 어렵습니다. fb0 구성에서 통지 직전의 수명 검사를 뺀 임시 패치로 같은 시험을 실행하자 외부 카운터가 통지를 감지해 시험이 의도대로 실패했습니다.
+수신자 파괴 시험에는 `addListener()`로 외부 카운터를 연결했습니다. `connect()`로 등록한 리스너는 [수명이 끝날 때 자동으로 해제](../../libex2/exlink.cpp#L11-L21)되므로 화면의 응답 기록만으로는 통지 자체를 생략했는지 확인하기 어렵습니다. fb0 구성에서 통지 직전의 수명 검사를 뺀 임시 패치로 같은 시험을 실행하자 외부 카운터가 통지를 감지해 시험이 의도대로 실패했습니다.
 
-재현 스크립트는 Linux x86-64의 `extk-1.2/`에서 다음 명령으로 실행했습니다. 스크립트는 임시 디렉터리에 소스를 복사하고 `libextk/etdialog.h`와 `libextk/etdialog.cpp`에만 패치를 적용했습니다. 시험 패치는 이 시험에만 사용했고 저장소 소스에는 적용하지 않았습니다.
+재현 스크립트는 Linux x86-64의 `extk-1.2/`에서 다음 명령으로 실행했습니다. 스크립트는 임시 디렉터리에 소스를 복사하고 `extk-1.2/libextk/etdialog.h`와 `extk-1.2/libextk/etdialog.cpp`에만 패치를 적용했습니다. 시험 패치는 이 시험에만 사용했고 저장소 소스에는 적용하지 않았습니다.
 
 ```bash
 bash wip/main-watch/dialog_notify.sh .
@@ -327,10 +329,10 @@ bash wip/main-watch/dialog_notify.sh .
 
 2026-12-24에 시험 패치와 재현 스크립트를 다시 확인한 결과입니다. 스크립트 결과는 실행 기록과 같았습니다. 채택 전에 다음 네 가지를 정해야 합니다.
 
-1. **통지를 받는 곳을 고를 수 있어야 합니다.** 시험 패치는 [`etDismiss()`](../../libextk/etdialog.cpp#L127-L153)에서 항상 소유 `ExWindow`의 리스너를 호출합니다. 대화상자가 다른 대화상자를 여는 사용자 목록 → 편집에서는 목록이 편집 결과를 받아야 합니다. 목록이 윈도우에 리스너를 따로 연결하면 그 윈도우의 모든 팝업 완료를 받아 ID로 걸러야 합니다. `openNotify(receiver, id, request, initialFocus)`처럼 수신자를 받고 통지 직전에 그 수신자의 수명을 확인하는 방법을 제안합니다. 수신자를 생략하면 지금처럼 소유 `ExWindow`에 알립니다. 대화상자의 부모 위젯에 알리는 방법도 있지만, 부모와 처리 주체가 다른 화면에서는 다시 전달 코드가 필요합니다.
+1. **통지를 받는 곳을 고를 수 있어야 합니다.** 시험 패치는 [`etDismiss()`](../../libextk/etdialog.cpp#L139-L167)에서 항상 소유 `ExWindow`의 리스너를 호출합니다. 대화상자가 다른 대화상자를 여는 사용자 목록 → 편집에서는 목록이 편집 결과를 받아야 합니다. 목록이 윈도우에 리스너를 따로 연결하면 그 윈도우의 모든 팝업 완료를 받아 ID로 걸러야 합니다. `openNotify(receiver, id, request, initialFocus)`처럼 수신자를 받고 통지 직전에 그 수신자의 수명을 확인하는 방법을 제안합니다. 수신자를 생략하면 지금처럼 소유 `ExWindow`에 알립니다. 대화상자의 부모 위젯에 알리는 방법도 있지만, 부모와 처리 주체가 다른 화면에서는 다시 전달 코드가 필요합니다.
 2. **한 수신자 안에서 팝업 ID가 겹치지 않아야 합니다.** 소유 `ExWindow`에 알리면 같은 윈도우의 앱 화면과 라이브러리 위젯이 하나의 `CbCompleted`를 공유합니다. 각자 `openNotify()`를 쓰면 ID 범위를 나누는 규칙이 필요합니다. 1의 수신자 인수를 쓰면 수신자별로 ID를 정할 수 있습니다.
 3. **콜백 번호의 예약 범위를 정해야 합니다.** [`appdemo2`의 콜백 번호 주석](../../appdemo2/src/message.h#L43-L46)은 라이브러리가 `Ex_CbUser` 아래 값만 예약한다고 설명합니다. 그러나 이미 [`EtListView::CbSelect`](../../libextk/etlistview.h#L23)가 `Ex_CbUser + 0x21U`를 쓰고, 시험 패치의 `CbCompleted`도 같은 관례로 `Ex_CbUser + 0x22U`를 씁니다. `libextk`가 `Ex_CbUser + 0x20U`부터 `0x3FU`까지를 예약하고 앱은 그 밖의 값을 쓰도록 정한 뒤 주석을 함께 고치는 방법을 제안합니다.
-4. **동기 `exec()`와 섞어 쓰는 경우를 시험해야 합니다.** 동기 대화상자가 기본 정책이므로 완료 리스너 안에서 `askModal()`을 여는 경우가 생길 수 있습니다. 이때 중첩 루프는 `etDismiss()`가 리스너를 호출한 상태에서 실행되고, 복귀한 뒤 가장 안쪽 `exec()` 세션을 확인하는 처리가 이어집니다. 시험 화면은 `ExInitProcess()`를 호출하지 않아 `exWatchDisp`가 비어 있고 `exec()`가 시작되지 않으므로 이 경로는 확인하지 못했습니다. [`libextk` 대화상자 시험의 `ModalWatch`](../../libextk/tests/dialog.cpp#L49-L60)처럼 임시 Watch를 지정한 시험에서 리스너 안의 `exec()`, `exec()` 위에서 연 `openNotify()`, 그 반대 순서를 확인해야 합니다.
+4. **동기 `exec()`와 섞어 쓰는 경우를 시험해야 합니다.** 동기 대화상자가 기본 정책이므로 완료 리스너 안에서 `askModal()`을 여는 경우가 생길 수 있습니다. 이때 중첩 루프는 `etDismiss()`가 리스너를 호출한 상태에서 실행되고, 복귀한 뒤 가장 안쪽 `exec()` 세션을 확인하는 처리가 이어집니다. 시험 화면은 `ExInitProcess()`를 호출하지 않아 `exWatchDisp`가 비어 있고 `exec()`가 시작되지 않으므로 이 경로는 확인하지 못했습니다. [`libextk` 대화상자 시험의 `ModalWatch`](../../libextk/tests/dialog.cpp#L51-L62)처럼 임시 Watch를 지정한 시험에서 리스너 안의 `exec()`, `exec()` 위에서 연 `openNotify()`, 그 반대 순서를 확인해야 합니다.
 
 ---
 ## 10. 최종 의견

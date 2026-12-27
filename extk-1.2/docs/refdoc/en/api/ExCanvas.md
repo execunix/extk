@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExCanvas.md)
 
-Manages a drawing buffer and Cairo context for a window or an offscreen image.
+Manages a drawing buffer and a Cairo or EXGL context for a window or an offscreen image.
 
 [libex2/excanvas.h](../../../../libex2/excanvas.h) · [libex2/excanvas.cpp](../../../../libex2/excanvas.cpp) · [libex2/exwidget.cpp](../../../../libex2/exwidget.cpp)
 
@@ -26,17 +26,17 @@ bool init(int32 w, int32 h);
 
 **Library**
 
-`libex2` · Cairo
+`libex2` · Cairo / EXGL
 
 **Description**
 
-Releases the old buffer, creates a 32-bit ARGB image `gc`, a surface `gc.crs`, and a drawing context `cr`, then adds the full box to `update`. Paint the entire background because initial pixels are unspecified. Linux screen dimensions may be zero, so pass explicit dimensions or a laid-out widget.
+Releases the old buffer, creates a 32-bit ARGB image `gc`, a surface `gc.crs`, and a drawing context `cr`, then adds the full box to `update`. Initial pixel values are unspecified, so paint the entire background. On Linux, screen dimensions may be zero. Pass explicit dimensions or a widget whose layout is complete.
 
 The widget destructor deletes `canvas`. Allocate the canvas dynamically and transfer ownership to the window only after initialization succeeds.
 
 **Returns**
 
-Returns `true` when the buffer and context are ready, or `false` on allocation or Cairo setup failure. Check dimensions first because an empty size can still report success.
+Returns `true` when the buffer and context are ready. Returns `false` if either dimension is zero or negative or if buffer or context setup fails.
 
 **Classification**
 
@@ -62,15 +62,17 @@ bool resize(int32 w, int32 h);
 
 **Library**
 
-`libex2` · Cairo
+`libex2` · Cairo / EXGL
 
 **Description**
 
-Releases the old context and pixels first, then creates replacements. Discard borrowed pointers. The new full box is combined with the existing `update`, so previous bounds can remain after shrinking. Update the window layout separately and repaint the background.
+Cairo releases the old context and pixel buffer before creating replacements. Discard any pointers to the old resources. Cairo combines the new full box with the existing `update`, so previous bounds can remain after shrinking.
+
+EXGL retains the buffer and row stride from `init()`. On resize, EXGL sets `update` to the entire new area starting at `origin`. With either renderer, update the `ExWindow` layout separately and repaint the background.
 
 **Returns**
 
-Returns `true` on success. On failure it returns `false` and the old buffer is gone.
+Returns `true` on success and `false` on failure. A failed Cairo resize discards the old buffer. EXGL leaves the canvas unchanged if it is uninitialized or if the requested dimensions are invalid or exceed the reserved capacity.
 
 **Classification**
 
@@ -82,7 +84,7 @@ Window canvases on Linux and Windows. Use the GUI thread or serialize access wit
 
 ## Examples
 
-Grow an offscreen canvas from 32 × 16 to 64 × 32 and repaint its entire background.
+In a Cairo build, grow an offscreen canvas from 32 × 16 to 64 × 32 and repaint its entire background. To test the same size change with EXGL, reserve space with `init(64, 32)`, shrink the canvas with `resize(32, 16)`, and then enlarge it again.
 
 ```cpp
 #include <ex.h>

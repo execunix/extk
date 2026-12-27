@@ -9,9 +9,10 @@
 #include <ex.h>
 #include "etbutton.h"
 #include "etbuttongroup.h"
-#include "etdialog.h"
 #include "etlayout.h"
 #include "etlistview.h"
+#ifndef EX_RENDER_EXGL
+#include "etdialog.h"
 #include "etsurface.h"
 #include "etcore.h"
 #include "etwidget.h"
@@ -22,5 +23,8 @@
 #include "etxmllistview.h"
 #include "etxmlsurface.h"
 #include "etxmldialog.h"
+#else
+#include <exglfont.h>
+#endif
 
 #endif//__et_h__

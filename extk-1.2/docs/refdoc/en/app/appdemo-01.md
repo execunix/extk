@@ -9,16 +9,16 @@ Start the X11 application on x86-64 Linux and match the first frame to the termi
 **Key points**
 
 - The top-level `appdemo` target builds `libex2` first. After launch, `enum` shows a tree of 31 widgets.
-- `WatchApp::startup()` registers the X11 connection with the GUI watch, and `WndMain::start()` prepares the canvas and runs the first layout in a `WM_CREATE` filter.
-- Output waits until the window is mapped, and `WM_SHOWWINDOW` then requests a redraw. The log shows which startup step failed.
+- `WatchGui::startup()` registers the X11 connection with `gWatchGui` on the GUI thread, and `gWndMain->start(gWatchApp)` prepares the canvas and runs the first layout in a `WM_CREATE` filter.
+- Calling `flush()` before the window is mapped defers the image transfer. On `WM_SHOWWINDOW`, the window requests a redraw.
 
 ## Run the application and check the result
 
-In a terminal connected to X11, change to `extk-1.2/`. Install a C++17 compiler, GNU make, and the [development packages](../../../extk.api/intro/libex2-02.md) for X11, GTK 3, Cairo, FreeType, and HarfBuzz, among others.
+In a terminal connected to X11, change to `extk-1.2/`. The default EXGL build needs a C++17 compiler, GNU Make, pkg-config, and [development packages (Korean)](../../../extk.api/intro/libex2-06.md#2-기본-빌드-설정) for X11, FreeType, and libpng.
 
 ```sh
 make -j"$(nproc)" CONF_X11=y appdemo
-(cd appdemo && ../out/dbg/appdemo_x11_x64_a.bin)
+(cd appdemo && ../out/dbg/appdemo_x11_x64_exgl_a.bin)
 ```
 
 The `appdemo` target in the [top-level Makefile](../../../../Makefile) builds `libex2` first. The `_a` suffix means the executable links the core statically. The system libraries listed in the [application link rules](../../../../appdemo/Makefile) must be available at runtime. You can build this example independently of `libextk` and `appdemo2`.
@@ -29,34 +29,35 @@ The `appdemo` target in the [top-level Makefile](../../../../Makefile) builds `l
 
 ## Trace the first frame
 
-[main() and app_main_proc()](../../../../appdemo/src/appdemo.cpp) select the GUI watch and prepare the devices and output surface. The Linux startup sequence is as follows.
+[`WatchApp::runApp()`](../../../../appdemo/src/appdemo.cpp) initializes the Main Watch and loads settings and resources on the main thread. After `startup()` registers standard input and the FIFO, [ExApp::runGui()](../../../../libex2/exapp.cpp) runs `gWatchGui.runGui()` on a new GUI thread. The main thread handles common I/O and timers in `process()`. The following steps lead to the first frame on Linux.
 
-```text
-ExApp::init(&gWatchApp, ...)
-  → initEnv() → initRes()
-  → gWatchApp.startup() → gLcdOut.init()
-  → gWatchApp.enter() → Dev / Map → gWatchdog.init()
-  → WndMain → flushFunc = LcdOut::onFlush
-  → start() → flush() → ExMainLoop()
-```
+| Thread | Call sequence |
+| --- | --- |
+| Main | `main()` → `ExApp::init(&gWatchApp, ...)` → `gWatchApp.runApp()` |
+| Main | `init(16U, 0U)` → `initEnv()` → `initRes()` → `startup()` → `ExApp::runGui()` |
+| GUI | `gWatchGui.runGui()` → `run_window(*this)` → `startup()` → `gLcdOut.init()` |
+| GUI | Create `WndMain` → bind `LcdOut::onFlush` to `flushFunc` |
+| GUI | `gWndMain->start(gWatchApp)` → `gWndMain->flush()` → `ExMainLoop()` |
 
-[WatchApp::startup()](../../../../appdemo/src/watch.cpp) calls `ExWatch::init(16UL, 0UL)` to monitor input on the main thread. It passes the file descriptor opened by `ExApp::initX11(this)` to `ioAdd()` and registers `onXeventSample()`. The same GUI thread handles X11 input and widget callbacks.
+[WatchGui::startup()](../../../../appdemo/src/watch.cpp) opens the X11 connection on the GUI thread with `ExApp::initX11(this)`. After `ioAdd()` registers the connection file descriptor and `x11Handler`, incoming input triggers `WatchGui::onX11()`, which calls `onXeventSample()`. The same thread runs widget callbacks.
 
-[WndMain::start()](../../../../appdemo/src/view/wndmain.cpp) prepares a 1280 × 720 canvas. Its `WM_CREATE` filter calls `layout()` with the actual window size. If the window is still unmapped at the first `flush()`, the [output function](../../../../appdemo/src/lcdout.cpp) defers transmission. On `WM_SHOWWINDOW`, the window updates `x11Mapped` and calls `damage()` to request a redraw.
+[`WndMain::start(WatchApp& app)`](../../../../appdemo/src/view/wndmain.cpp) prepares a 1280 × 720 canvas. Its `WM_CREATE` filter calls `layout()` with the actual window size. Before returning, `start()` calls `startFrames(app)` to start the animation timers on the Main Watch. If the window is still unmapped at the first `flush()`, the [output function](../../../../appdemo/src/lcdout.cpp) defers transmission. On `WM_SHOWWINDOW`, the window updates `x11Mapped` and calls `damage()` to request a redraw. In builds with exception support, if initialization or a callback throws, `WatchGui::runGui()` cleans up the window and devices on the GUI thread and returns `EXIT_FAILURE`.
+
+On Windows, `gWatchApp.startup()` calls [`WatchApp::initIomux()`](../../../../appdemo/src/watch.cpp). This example handles event signals and directory change notifications on the Main Watch. A debug build prints `hWakeupNoti signaled...` about every five seconds. On shutdown, `finiIomux()` stops the timers, removes the registrations, and closes the handles.
 
 ## Diagnose startup from the log
 
 | Observation | Where to look |
 | --- | --- |
 | No window appears and the log says `Cannot start the X11 event reader.` | Check `XOpenDisplay` and `XDefaultDepth` in [X11 initialization](../../../../libex2/exapp.cpp). Without `DISPLAY` the app tries `:0.0`. The default screen must use 24-bit or 32-bit TrueColor. |
-| Buttons appear with missing text or images. | Check `res.path` in the [resource loader](../../../../appdemo/src/res.cpp). The first match wins in the order `../../res`, `../res`, `res` relative to the working directory. |
-| The same binary behaves differently under a long path. | [initEnv()](../../../../appdemo/src/env.cpp) reads the working directory into a 64-byte buffer. Try an absolute path of 63 bytes or fewer. |
+| The terminal reports `EXGL needs a valid .fonts pack` or `EXGL needs a valid .images pack`. | Check that the `.fonts` and `.images` packs used by the [loader](../../../../appdemo/src/res.cpp) are beside the executable. If `EXGL_FONTS` or `EXGL_IMAGES` is set, check the specified path. |
+| The window size changes when you launch the application from a different directory. | [initEnv()](../../../../appdemo/src/env.cpp) reads `ex2demo.ini` in the working directory. Run the application from `extk-1.2/appdemo/` again to reuse the same settings. |
 
 A startup failure releases the devices initialized so far and skips `ExMainLoop()`. A missing settings file on the first run uses defaults. Look for `onLayout(AppDemoWndMain)` after the file warning to confirm that startup continued.
 
 ## Wrapping up
 
-Matching the first frame to the log makes it easy to find the failing stage later, when you add widgets or change devices. Because X11 input and widget processing share one GUI thread, the startup sequence is also simple to follow.
+If the first frame is missing, check the X11 connection and resource loading logs. An `onLayout(AppDemoWndMain)` entry shows that startup reached the initial layout. You can then check window mapping and image transfer.
 
 The next article covers the widget tree and panel layout. Thank you for reading.
 

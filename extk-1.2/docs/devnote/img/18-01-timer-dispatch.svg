@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="630" viewBox="0 0 920 630" role="img" aria-labelledby="title desc" lang="ko">
+  <title id="title">ExTimer의 예약과 만료 처리 순서</title>
+  <desc id="desc">init 또는 initBound로 워치와 콜백을 정한 뒤 start로 예약합니다. 워치는 만료 시각이 가장 이른 타이머를 큐에서 꺼내 비활성 상태로 바꾸고 콜백을 호출합니다. 콜백에서 다시 시작하면 새 예약만 남습니다. 중지하거나 소멸하면 반복하지 않습니다. 자동 반복은 이전 만료 시각에 주기를 더해 예약합니다. 기본 루프는 한 번에 최대 64건을 호출하고 I/O를 확인합니다.</desc>
+  <defs>
+    <style>
+      text {font:14.4px 'Noto Sans CJK KR','Malgun Gothic',sans-serif;fill:#17334C}
+      .title {font-size:21.6px;font-weight:700}
+      .heading {font-size:16.8px;font-weight:700}
+      .code {font:bold 14.4px 'Liberation Mono',Consolas,monospace}
+      .dim {fill:#476379}
+      .blue {fill:#195995}
+      .teal {fill:#076B5B}
+      .amber {fill:#8C4C12}
+      .white {fill:#FFF}
+      .flow {stroke:#26659C;stroke-width:2;fill:none;stroke-linejoin:round;marker-end:url(#next)}
+      .result {stroke:#08816C;stroke-width:2;fill:none;stroke-linejoin:round;marker-end:url(#branch)}
+    </style>
+    <marker id="next" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#26659C"/></marker>
+    <marker id="branch" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#08816C"/></marker>
+    <marker id="cancel" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#AA641F"/></marker>
+  </defs>
+  <rect width="920" height="630" rx="14" fill="#F5F8FB"/>
+  <text x="28" y="41" class="title">만료된 타이머를 하나씩 꺼내 콜백을 호출합니다</text>
+  <text x="892" y="40" text-anchor="end" class="code dim">ExTimer · ExWatch::TimerSet</text>
+
+  <g fill="#E9F3FF" stroke="#B2CEE8">
+    <rect x="28" y="72" width="248" height="108" rx="10"/>
+    <rect x="328" y="72" width="264" height="108" rx="10"/>
+  </g>
+  <path d="M276 126H324" class="flow"/>
+  <text x="48" y="103" class="code blue">init() · initBound()</text>
+  <text x="48" y="132">워치와 콜백을 정합니다.</text>
+  <text x="48" y="156">initBound()는 수명을 추적합니다.</text>
+  <text x="348" y="103" class="code blue">start(initial, repeat)</text>
+  <text x="348" y="132">기존 예약을 지우고 첫 만료 시각과</text>
+  <text x="348" y="156">반복 주기를 정해 등록합니다.</text>
+  <path d="M460 180V228" class="flow"/>
+  <text x="476" y="211" class="blue">예약</text>
+  <rect x="644" y="72" width="248" height="108" rx="10" fill="#FFF1DB" stroke="#E9C591"/>
+  <text x="664" y="103" class="code amber">stop()</text>
+  <text x="664" y="132">예약과 자동 반복을 취소합니다.</text>
+  <text x="664" y="156">콜백 연결은 유지합니다.</text>
+  <path d="M768 180V205H559V228" fill="none" stroke="#AA641F" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#cancel)"/>
+  <text x="665" y="199" text-anchor="middle" class="amber">취소</text>
+
+  <rect x="328" y="232" width="264" height="112" rx="10" fill="#234967"/>
+  <g text-anchor="middle">
+    <text x="460" y="265" class="heading white">워치의 타이머 큐</text>
+    <text x="460" y="294" class="white">가장 이른 만료 시각을 가리키는</text>
+    <text x="460" y="318" class="white"><tspan class="code white">head</tspan>를 매번 다시 확인합니다.</text>
+  </g>
+  <path d="M328 288H280" class="flow"/>
+  <path d="M592 288H640" class="flow"/>
+  <text x="302" y="274" class="blue" text-anchor="middle">대기</text>
+  <text x="618" y="274" class="blue" text-anchor="middle">만료</text>
+  <rect x="28" y="232" width="248" height="112" rx="10" fill="#FFF" stroke="#B4CADA"/>
+  <text x="48" y="265" class="code blue">waitAt(now)</text>
+  <text x="48" y="294">I/O 대기 시간은 최대 60초입니다.</text>
+  <text x="48" y="318">큐가 비면 60초를 반환합니다.</text>
+  <rect x="644" y="232" width="248" height="112" rx="10" fill="#E2F6EF" stroke="#A4D8CA"/>
+  <text x="664" y="265" class="heading teal">큐에서 제거 후 호출</text>
+  <text x="664" y="294">타이머를 비활성 상태로 바꾸고</text>
+  <text x="664" y="318"><tspan class="code teal">ExGate</tspan>로 콜백을 호출합니다.</text>
+
+  <text x="28" y="378" class="heading">콜백이 끝난 뒤</text>
+  <path d="M768 344V388H152V416" class="result"/>
+  <path d="M460 388V416" class="result"/>
+  <path d="M768 388V416" class="result"/>
+  <circle cx="460" cy="388" r="4" fill="#08816C"/>
+  <circle cx="768" cy="388" r="4" fill="#08816C"/>
+  <rect x="28" y="420" width="248" height="108" rx="10" fill="#E9F3FF" stroke="#B2CEE8"/>
+  <text x="48" y="451" class="heading blue">직접 재시작</text>
+  <text x="48" y="480">콜백 안에서 <tspan class="code blue">start()</tspan>를 호출하면</text>
+  <text x="48" y="504">새 예약만 유지합니다.</text>
+  <rect x="328" y="420" width="264" height="108" rx="10" fill="#FFF1DB" stroke="#E9C591"/>
+  <text x="348" y="451" class="heading amber">자동 반복 취소</text>
+  <text x="348" y="480">중지·소멸하거나 <tspan class="code amber">Ex_Break</tspan> 또는</text>
+  <text x="348" y="504"><tspan class="code amber">Ex_Remove</tspan>를 반환하면 멈춥니다.</text>
+  <rect x="644" y="420" width="248" height="108" rx="10" fill="#E2F6EF" stroke="#A4D8CA"/>
+  <text x="664" y="451" class="heading teal">자동 반복</text>
+  <text x="664" y="480">반복 주기가 있으면 이전 만료</text>
+  <text x="664" y="504">시각에 주기를 더해 예약합니다.</text>
+
+  <path d="M28 552H892" stroke="#CCDCE8"/>
+  <text x="28" y="582" class="dim">기본 루프는 한 번에 최대 <tspan class="code blue">64</tspan>건을 호출합니다. 만료된 타이머가 남으면 대기 없이 I/O를 확인하고 다음 차례에 이어서 처리합니다.</text>
+  <text x="28" y="606" class="dim">다음 반복 시각이 이미 지났으면 기준 시각보다 1 µs 뒤로 미룹니다. <tspan class="code">Ex_Halt</tspan>는 워치의 종료를 요청합니다.</text>
+</svg>

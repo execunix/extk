@@ -39,7 +39,7 @@ static void blit_x11(ExWindow* const window, const ExRegion& region)
                   static_cast<uint32>(clip.width()), static_cast<uint32>(clip.height()));
     }
     XFlush(x11.display);
-    gWatchApp.drainBufferedX11Events();
+    gWatchGui.drainBufferedX11Events();
 }
 
 /**
@@ -408,7 +408,7 @@ bool LcdOut::init()
  * @brief Cairo 출력 컨텍스트와 표면을 해제한다.
  *
  * X11에서는 픽셀 메모리를 소유한 XImage를 함께 해제하고 프레임 준비 상태를
- * 초기화한다. fb0 매핑은 `WatchApp`에서 관리한다.
+ * 초기화한다. fb0 매핑은 `WatchGui`에서 관리한다.
  * @return 정리를 마치면 참.
  */
 bool LcdOut::fini()

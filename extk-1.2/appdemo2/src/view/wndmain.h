@@ -7,6 +7,7 @@
 #define __wndmain_h__
 
 #include <ex.h>
+#include <array>
 #include <map>
 #include <string>
 #include "../widgetcommand.h"
@@ -21,6 +22,8 @@
 #include "cursorfeedback.h"
 
 namespace demo2 {
+
+class WatchApp;
 
 // WndMain - the one top level window.
 //
@@ -54,7 +57,7 @@ private:
     ExWidget        wgtStatus;
     WgtMenu         menu;
     WgtPageWidgets  pageWidgets;
-    WgtPageAnim     pageAnim;
+    WgtPageAnim     pageAnim{*this};
     WgtPageAbout    pageAbout;
     ExWidget*       pages[page_count]{};
     WgtPopup        popup;
@@ -62,8 +65,7 @@ private:
     WgtUserListPopup userList;
     WgtUserEdit     userEdit;
     WgtSettings     settings;
-    CursorFeedback  cursorFeedback;
-    ExTimer         clockTimer;
+    CursorFeedback  cursorFeedback{*this};
     ExWidget*       spaceOwner = nullptr;
     std::map<uint32, std::string> widgetPaths;
     uint32          nextWidgetCommand = 0;
@@ -75,7 +77,37 @@ private:
     uint32 normalizeInput(ExWindow* window, ExCbInfo* cbinfo);
 #endif
     int32           cur_page = 0;
-    char            clock_text[32]{};
+    // A single snapshot for the clock, robot and pointer. No widget or image
+    // crosses the thread boundary. Empty fields leave the displayed value alone.
+    using ClockText = std::array<char, 9>;
+    struct DisplayFrame {
+        ClockText clock{};
+        uint64 tick = 0;
+        int32 phase = 0;
+        float64 opacity = -1.;
+        bool empty() const noexcept { return !clock[0] && !tick && opacity < 0.; }
+    };
+
+    // The main watch lock protects both the timer and its snapshots.
+    // Only the GUI thread attaches or detaches displayWatch.
+    ExTimer displayTimer;
+    uint32 onDisplay(ExTimer*, ExCbInfo*);
+    WatchApp* displayWatch = nullptr;
+    HWND displayWindow = None;
+    uint32 displaySession = 0;
+    bool framePending = false;
+    bool presenting = false;
+    DisplayFrame latest;
+    uint64 clockDue = 0;
+    uint64 robotStart = 0, robotDue = 0;
+    int32 robotOrigin = 0, robotStep = 0;
+    uint64 lastPointer = 0, pointerDue = 0;
+
+    static ClockText readClock();
+    bool takeFrame(uint32 session, DisplayFrame& frame);
+    void finishFrame();
+
+    ClockText       clock_text{};
     char            status_text[UserProfile::name_capacity + 32]{};
 
     void onDrawBkgd(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage);
@@ -83,18 +115,27 @@ private:
     uint32 onDestroyed(ExWidget* widget, ExCbInfo* cbinfo);
     uint32 onFilter(ExWindow* window, ExCbInfo* cbinfo);
     uint32 onHandler(ExWindow* window, ExCbInfo* cbinfo);
-    uint32 onClock(ExTimer* timer, ExCbInfo* cbinfo);
+    ExCallback mainHandler{this, &WndMain::onHandler};
+    void onClock(const ClockText& text);
+#ifdef WIN32
+    uint32 onFrame(ExWindow*, ExCbInfo* info);
+    ExCallback frameFilter{this, &WndMain::onFrame};
+#endif
     ExWidget* moveFocus(const int32 dir);
     uint32 handleWidgetCommand(ExMsg& message, const ExWidget* activeModal);
     uint32 openPopup(uint32 popupId);
     void showUserList();
     void showSettings();
 public:
-    ~WndMain() noexcept override = default;
+    ~WndMain() noexcept override;
     explicit WndMain() = default;
 
     // Create the window and its whole widget tree. Returns 0 on success.
-    int32 start();
+    int32 start(WatchApp& app);
+    void stopDisplay() noexcept;
+    void setMotion(int32 phase, int32 step);
+    void setPointer(bool visible);
+    void presentFrame(uint32 session);
 
     void showPage(const int32 index);
     int32 getPage() const noexcept { return cur_page; }

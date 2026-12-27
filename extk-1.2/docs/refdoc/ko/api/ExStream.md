@@ -2,13 +2,114 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExStream.md)
 
-입력과 출력 버퍼의 크기를 제한한 non-blocking 바이트 스트림을 읽고 쓰며, 필요하면 패킷으로 나눕니다.
+입력과 출력 버퍼의 크기를 제한한 비차단 바이트 스트림을 읽고 쓰며, 필요하면 패킷으로 나눕니다.
 
 [libex2/exstream.h](../../../../libex2/exstream.h) · [libex2/exstream.cpp](../../../../libex2/exstream.cpp)
 
-[`adopt`](#adopt) · [`open`](#open) · [`write`](#write) · [`linkFramer`](#linkframer) · [`read`](#read) · [`readAll`](#readall) · [`skip`](#skip) · [`peek`](#peek) · [`available`](#available) · [`pending`](#pending) · [`flushAndClose`](#flushandclose) · [`close`](#close) · [`getState`](#getstate) · [`isPacket`](#ispacket) · [`setBufferLimits`](#setbufferlimits) · [파생 스트림](#파생-스트림)
+콘솔 앱은 `libec2`를 링크하고 다른 EXTK 헤더보다 `<excore.h>`를 먼저 포함합니다. 아래 `ExMainLoop()` 예제는 `<ex.h>`와 `libex2`를 사용합니다.
 
-`ExStream`은 [ExIoHandle](ExIoHandle.md)을 상속합니다. [link](ExIoHandle.md#link)로 수신자를 연결하면 `Readable`, `Drained`, `Closed`, `Failed` 이벤트를 받습니다. [ExSerial](ExSerial.md), [ExSocket](ExSocket.md), [ExDatagram](ExDatagram.md)이 이 클래스를 상속하므로 `ExStream*`을 받는 수신자와 [framer](#linkframer) 하나로 모두 처리할 수 있습니다. 입력은 64KiB 고정 크기 원형 버퍼에 보관합니다. [exserial.h](../../../../libex2/exserial.h) 끝의 사용 예 주석에서 세 클래스를 함께 쓰는 방법을 볼 수 있습니다.
+[`prepareBuffers`](#preparebuffers) · [`adopt`](#adopt) · [`open`](#open) · [`write`](#write) · [`linkFramer`](#linkframer) · [`read`](#read) · [`readAll`](#readall) · [`skip`](#skip) · [`peek`](#peek) · [`available`](#available) · [`pending`](#pending) · [`flushAndClose`](#flushandclose) · [`close`](#close) · [`getState`](#getstate) · [`isPacket`](#ispacket) · [`setBufferLimits`](#setbufferlimits) · [파생 스트림](#파생-스트림)
+
+`ExStream`은 [ExIoHandle](ExIoHandle.md)을 상속합니다. [link](ExIoHandle.md#link)로 수신자를 연결하면 `Readable`, `Drained`, `Closed`, `Failed` 이벤트를 받습니다. [ExSerial](ExSerial.md), [ExSocket](ExSocket.md), [ExDatagram](ExDatagram.md)이 이 클래스를 상속하므로 `ExStream*`을 받는 수신자와 [framer](#linkframer) 하나로 모두 처리할 수 있습니다. [prepareBuffers](#preparebuffers)로 입력과 출력 원형 버퍼의 용량을 미리 정할 수 있습니다. [exserial.h](../../../../libex2/exserial.h) 끝의 사용 예 주석에서 세 클래스를 함께 쓰는 방법을 볼 수 있습니다.
+
+## prepareBuffers
+
+입출력 원형 버퍼와 데이터그램 대기열을 미리 준비합니다. 스트림이 직접 할당하거나 소유자가 제공한 저장소를 빌려 씁니다.
+
+**Synopsis**
+
+```cpp
+#include <ex.h>
+
+static constexpr size_t InputCapacity = 64U * 1024U;
+static constexpr size_t DefaultOutputCapacity = 64U * 1024U;
+static constexpr size_t DefaultPacketOutputCapacity = 8U * 1024U;
+static constexpr size_t DefaultRecordCapacity = 64U;
+static constexpr size_t FlushBytes = 64U * 1024U;
+static constexpr size_t FlushRecords = 64U;
+
+#ifdef WIN32
+struct Async {
+    ExIoOverlapWin32 port;
+    ExIoOverlap engine;
+    Async() noexcept;
+};
+#endif
+
+struct Buffers {
+    uint8* input = nullptr;
+    size_t inputBytes = 0U;
+    uint8* output = nullptr;
+    size_t outputBytes = 0U;
+    size_t* lengths = nullptr;
+    size_t recordCount = 0U;
+    uint8* scratch = nullptr;
+    size_t scratchBytes = 0U;
+    ExSockAddr* destinations = nullptr;
+    size_t destinationCount = 0U;
+#ifdef WIN32
+    Async* async = nullptr;
+#endif
+};
+
+template <size_t In, size_t Out>
+struct Storage {
+    std::array<uint8, In> input;
+    std::array<uint8, Out> output;
+    Buffers buffers() & noexcept;
+};
+
+bool prepareBuffers(size_t inputBytes, size_t outputBytes,
+                    size_t recordCount = DefaultRecordCapacity) noexcept;
+bool prepareBuffers(const Buffers& buffers) noexcept;
+bool usesExternalBuffers() const noexcept;
+size_t inputCapacity() const noexcept;
+size_t outputCapacity() const noexcept;
+size_t recordCapacity() const noexcept;
+```
+
+**Arguments**
+
+- `inputBytes`, `outputBytes` — 각 원형 버퍼의 바이트 수입니다. 입력은 최대 64 KiB입니다. 한 방향에 `0`을 지정하면 그 방향을 사용할 수 없습니다.
+- `recordCount` — 동시에 대기할 수 있는 데이터그램 수입니다. 데이터그램 송신을 사용하면 한 칸 이상이 필요합니다. 바이트 스트림에서는 무시합니다.
+- `buffers` — 소유자가 제공하는 쓰기 가능한 배열과 크기입니다. 각 배열은 원소 타입에 맞게 정렬하고 서로 겹치지 않게 둡니다. 쓰지 않는 배열은 포인터와 크기를 각각 `nullptr`와 `0`으로 둡니다.
+- `lengths`, `scratch` — 데이터그램 송신에 필요한 길이 배열 `recordCount`개와 임시 버퍼입니다. 링 끝에서 나뉜 데이터그램을 한 번에 전송하려면 `scratchBytes`가 `min(outputBytes, InputCapacity)` 이상이어야 합니다.
+- `destinations` — [ExDatagram](ExDatagram.md#open)은 송신할 데이터그램마다 목적지를 보관하므로 `destinationCount`가 `recordCount` 이상이어야 합니다. 두 값 모두 원소 수입니다.
+- `async` — Windows에서 외부 버퍼로 파일, 파이프 또는 직렬 포트를 열 때 핸들마다 별도의 `Async` 객체를 지정합니다. 소켓에는 필요 없습니다.
+
+**Library**
+
+`libec2` / `libex2`
+
+**Description**
+
+읽지 않은 입력이 없는 `Idle` 상태에서 호출합니다. 패킷을 전달하거나 framer를 실행하는 동안에는 교체할 수 없습니다. 준비에 성공하면 처리 한도를 새 용량으로 맞추고 사용량 통계를 초기화합니다. 실패하면 기존 버퍼와 통계를 유지합니다. [setBufferLimits](#setbufferlimits)는 준비된 저장소 안에서 처리 한도만 바꿉니다.
+
+크기를 넘기면 입력과 출력, 데이터그램용 임시 버퍼를 한 블록에 할당합니다. 데이터그램의 길이 배열과 `ExDatagram`의 목적지 배열은 따로 할당합니다. 준비를 생략하면 각 방향을 처음 열 때 필요한 버퍼를 할당합니다. 같은 방향으로 다시 열면 기존 버퍼를 재사용합니다. 입력 기본값은 64 KiB입니다.
+
+| 종류 | 기본 출력 | 양방향 기본 버퍼 합계 |
+| --- | ---: | ---: |
+| `ExStream`, [ExSerial](ExSerial.md#open), [ExIoFifo](ExIoFifo.md#create) | 64 KiB | 128 KiB |
+| [ExSocket](ExSocket.md#connect) | 256 KiB | 320 KiB |
+| [ExDatagram](ExDatagram.md#open) | 8 KiB, 64칸 | 89 KiB |
+
+데이터그램 합계는 `sizeof(size_t) == 8`, `sizeof(ExSockAddr) == 136`일 때 임시 버퍼와 두 배열을 포함합니다. 객체와 연결, Windows의 `Async`, OS 버퍼는 별도입니다. 한 방향만 열면 기본 버퍼도 그 방향에만 준비합니다.
+
+`Buffers`를 넘기면 스트림은 메모리를 새로 할당하지 않고 포인터와 크기만 보관합니다. 바이트 스트림에는 처음 네 필드만 필요하며, `ExStream::Storage<In, Out>`의 `buffers()`로 채울 수 있습니다. 데이터그램에는 [ExDatagram::Storage](ExDatagram.md#open)를 사용합니다. 저장소는 스트림마다 따로 두고, `close()` 후에도 다음 준비가 성공하거나 스트림이 소멸할 때까지 주소와 수명을 유지합니다. 저장소를 스트림보다 먼저 선언하면 소멸 순서가 맞습니다.
+
+초기화 중에 핸들을 열고 수신자와 framer를 연결합니다. Windows에서는 외부 버퍼에 `async`가 없으면 중첩 입출력 핸들을 열 때 `EINVAL`로 실패합니다. 내부 버퍼를 쓰면 처음 열 때 `Async`를 따로 할당합니다. 긴 Windows 경로 변환과 FIFO 경로 저장에도 할당이 발생할 수 있습니다. 처리 중에는 [read](#read)로 고정 배열에 읽고, 소유자가 수명을 관리하는 콜백은 [linkDirect](ExIoHandle.md#link)와 [linkFramerDirect](#linkframer)로 연결합니다. 사용자 콜백과 OS 내부의 할당은 따로 확인합니다.
+
+**Returns**
+
+`prepareBuffers()`는 성공하면 `true`를 반환합니다. 사용 중이면 `EBUSY`, 잘못된 크기나 저장소 구성에는 `EINVAL`, 내부 할당 실패에는 `ENOMEM`과 함께 `false`를 반환합니다. `usesExternalBuffers()`는 소유자의 저장소를 사용할 때 `true`입니다. 용량 조회 함수는 확보한 바이트 수 또는 레코드 수를 반환합니다. 준비하지 않은 항목은 `0`입니다.
+
+**Classification**
+
+입출력. 스트림이 속한 워치의 스레드에서 호출합니다.
+
+**See also**
+
+[`ExStream::pending`](#pending) · [`ExStream::setBufferLimits`](#setbufferlimits) · [`ExDatagram`](ExDatagram.md#examples)
 
 ## adopt
 
@@ -36,15 +137,15 @@ bool adopt(ExWatch* watch, ExIoFd handle, uint32 mode = ReadWrite);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-스트림이 열려 있으면 먼저 닫고, 디스크립터를 non-blocking으로 바꿔 워치에 등록합니다. 이후 스트림이 디스크립터를 소유하며 실패해도 닫습니다. Linux에서 일반 파일은 감시할 수 없어 `EPERM`으로 실패합니다.
+워치에 등록할 때는 기존 스트림을 먼저 닫습니다. 스트림이 디스크립터를 소유하며 등록에 실패해도 디스크립터를 닫습니다. Linux에서는 등록 전에 디스크립터를 비차단 모드로 바꿉니다. 기본 epoll 구성에서는 일반 파일을 감시할 수 없어 `EPERM`으로 실패합니다.
 
-Windows에서는 핸들이 [`Overlapped` 모델](ExIoHandle.md#getmodel)을 사용합니다. 스트림은 [ExIoOverlap](ExIoOverlap.md) 엔진으로 각각 16 KiB 스테이징 버퍼를 둔 읽기와 쓰기를 하나씩 진행시키며, Linux와 같은 이벤트를 전달합니다. `FILE_FLAG_OVERLAPPED` 없이 연 핸들은 동작하지 않습니다. 소켓은 [ExSocket::adopt](ExSocket.md#adopt)에 전달해주세요.
+Windows에서는 [`Overlapped` 모델](ExIoHandle.md#getmodel)을 사용합니다. [ExIoOverlap](ExIoOverlap.md) 엔진은 읽기와 쓰기에 각각 16KiB 임시 버퍼를 사용하며, 두 작업을 동시에 하나씩 처리할 수 있습니다. 스트림은 Linux와 같은 이벤트를 전달합니다. `FILE_FLAG_OVERLAPPED`로 연 핸들을 사용해주세요. 소켓은 [ExSocket::adopt](ExSocket.md#adopt)에 전달해주세요.
 
-읽는 쪽이 닫힌 파이프나 FIFO에 쓰면 앱이 신호를 무시하도록 설정하지 않은 한 `SIGPIPE`가 발생합니다. [ExSocket](ExSocket.md)은 이 신호를 발생시키지 않습니다.
+읽는 쪽이 닫힌 파이프나 FIFO에 쓰면 앱이 신호를 무시하도록 설정하지 않은 한 `SIGPIPE`가 발생합니다. [ExSocket](ExSocket.md)은 이 신호를 일으키지 않습니다.
 
 **Returns**
 
@@ -78,11 +179,11 @@ bool open(ExWatch* watch, const char* path, uint32 mode = ReadWrite);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-경로를 non-blocking 모드와 `O_CLOEXEC`, `O_NOCTTY`로 열고 `adopt()`와 같은 방식으로 등록합니다. FIFO를 `WriteOnly`로 열 때 읽는 쪽이 없으면 `ENXIO`로 실패합니다. Windows에서는 `CreateFileW()`에 `OPEN_EXISTING`, 공유 없음, `FILE_FLAG_OVERLAPPED`를 지정해 엽니다. 직렬 포트는 [ExSerial::open](ExSerial.md#open)으로 엽니다.
+Linux에서는 `O_CLOEXEC`와 `O_NOCTTY`를 지정해 비차단 모드로 열고 `adopt()`와 같은 방식으로 등록합니다. FIFO를 `WriteOnly`로 열 때 읽는 쪽이 없으면 `ENXIO`로 실패합니다. Windows에서는 `CreateFileW()`에 `OPEN_EXISTING`과 `FILE_FLAG_OVERLAPPED`를 지정하고 공유를 허용하지 않습니다. 직렬 포트는 [ExSerial::open](ExSerial.md#open)으로 엽니다.
 
 **Returns**
 
@@ -111,13 +212,17 @@ bool write(const std::string& data);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-큐가 비어 있으면 바로 씁니다. 남은 부분은 큐에 넣어 디스크립터에 쓸 수 있게 될 때마다 쓰고, 다 쓰면 `Drained`를 전달합니다. 연결이 진행 중일 때는 모두 큐에 넣었다가 `Opened` 뒤에 보냅니다. 큐가 출력 한도를 넘게 되면 아무것도 받지 않고 `ENOBUFS`로 실패합니다. 이때는 `Drained`를 기다렸다가 다시 씁니다. 쓰기 오류가 나면 `Failed`를 전달하지 않고 스트림을 닫습니다.
+큐가 비어 있으면 바로 씁니다. 나머지는 큐에 넣고 연결 중이면 `Opened` 뒤에 보냅니다. 즉시 쓰기 한 번과 대기열을 비우는 호출 한 번은 각각 최대 `FlushBytes`(64 KiB), `writeSome()` 시도 `FlushRecords`(64회)까지 처리합니다. Linux에서는 처리 한도에 걸려 자발적으로 멈춘 경우 쓰기 알림이 늦어져도 계속 전송할 수 있도록 스트림에 내장한 타이머로 1ms 뒤에 재시도를 예약합니다. 남은 출력은 다음 쓰기 기회에 처리하고, 큐를 다 비우면 `Drained`를 전달합니다. 즉시 바이트 쓰기 오류는 `Failed`를 알리지 않고 스트림을 닫습니다.
 
 [데이터그램 스트림](#ispacket)에서는 호출마다 빈 데이터그램을 포함해 데이터그램 하나를 보내고, 큐에 넣은 데이터그램도 경계를 유지합니다. OS가 바로 거부한 데이터그램은 `write()`가 `false`를 반환하고 오류를 남깁니다. 큐에 있다가 나중에 거부된 데이터그램은 `Dropped`로 알립니다. 두 경우 모두 스트림은 열린 상태로 남습니다.
+
+대기열의 바이트 한도를 넘거나 데이터그램 슬롯이 없으면 요청 전체를 `ENOBUFS`로 거부합니다. 빈 데이터그램도 대기할 때 한 칸을 씁니다. `prepareBuffers()`나 `setBufferLimits()`로 지정한 한도는 대기열이 비어 있어도 적용합니다.
+
+데이터그램의 기본 한도를 그대로 쓰고 `Open` 상태에서 대기열이 비어 있으면 8 KiB를 초과하고 64 KiB 이하인 데이터그램도 즉시 송신을 시도합니다. OS가 `EAGAIN`을 반환하면 대기열에 넣을 수 없어 `ENOBUFS`로 실패합니다. 이 경로에서 64 KiB를 넘으면 `EMSGSIZE`로 거부합니다. 전송 프로토콜의 한도는 더 작을 수 있습니다. `write()`의 성공과 `Drained`는 상대편의 수신을 보장하지 않습니다.
 
 **Returns**
 
@@ -151,6 +256,10 @@ ExLink linkFramer(A* receiver, uint32 (A::*method)(W*, C*));
 
 template <typename A, typename W, typename C>
 ExLink linkFramer(const ExWeakLife& life, A* receiver, uint32 (A::*method)(W*, C*));
+
+template <typename A, typename W, typename C>
+bool linkFramerDirect(A* receiver, uint32 (A::*method)(W*, C*));
+void unlinkFramer() noexcept;
 ```
 
 **Arguments**
@@ -161,7 +270,7 @@ ExLink linkFramer(const ExWeakLife& life, A* receiver, uint32 (A::*method)(W*, C
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -173,9 +282,13 @@ framer가 없으면 바이트 스트림은 버퍼의 입력 전체를 `Readable`
 
 스트림 하나에는 framer 하나만 연결됩니다. 새로 연결하면 이전 연결을 대체하고, `Ex_Remove`를 반환한 framer는 연결이 끊깁니다.
 
+`linkFramer()`는 수명 토큰과 동적 연결 노드를 사용합니다. `linkFramerDirect()`는 수신자 주소와 멤버 함수만 저장합니다. 직접 연결의 소유자는 마지막 호출이 끝날 때까지 객체를 유지합니다. `close()` 뒤에도 연결이 남으므로 객체를 해제하기 전에 `unlinkFramer()`로 연결을 끊습니다.
+
 **Returns**
 
 새 연결의 `ExLink`를 반환합니다. `receiver`나 `method`가 null이거나 토큰이 이미 만료됐으면 빈 핸들을 반환합니다.
+
+`linkFramerDirect()`는 성공하면 `true`, 수신자나 멤버 함수가 null이면 `false`를 반환합니다. `unlinkFramer()`는 현재 framer 연결을 해제하며 반환값이 없습니다.
 
 **Classification**
 
@@ -199,11 +312,11 @@ size_t read(void* buffer, size_t size);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-입력 버퍼에서 최대 `size`바이트를 꺼냅니다. OS를 기다리지 않습니다. 입력 버퍼가 가득 차면 디스크립터 읽기를 멈추고, 버퍼에서 꺼내면 다시 읽습니다. `Closed`나 `Failed` 뒤에도 버퍼에 남은 입력은 읽을 수 있습니다. 패킷 이벤트 중에는 패킷 끝에서 멈춥니다. [linkFramer](#linkframer)를 참고하세요. framer 안에서는 `EBUSY`와 함께 `0`을 반환합니다.
+입력 버퍼에서 최대 `size`바이트를 꺼냅니다. OS를 기다리지 않습니다. 입력 버퍼가 가득 차면 디스크립터 읽기를 멈추고, 버퍼에서 꺼내면 다시 읽습니다. `Closed`나 `Failed` 뒤에도 버퍼에 남은 입력은 읽을 수 있습니다. 패킷 이벤트 중에는 패킷 끝에서 멈춥니다. [linkFramer](#linkframer)에서 확인하면 됩니다. framer 안에서는 `EBUSY`와 함께 `0`을 반환합니다.
 
 **Returns**
 
@@ -231,11 +344,11 @@ std::string readAll();
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-`read()`가 반환할 수 있는 바이트를 모두 꺼냅니다. 평소에는 버퍼 전체, 패킷 이벤트 중에는 패킷의 나머지입니다.
+`read()`가 반환할 수 있는 바이트를 모두 꺼냅니다. 평소에는 버퍼 전체, 패킷 이벤트 중에는 패킷의 나머지입니다. 반환할 `std::string`에 동적할당이 발생할 수 있습니다. 고정 버퍼가 필요하면 [read](#read)를 사용합니다.
 
 **Returns**
 
@@ -263,7 +376,7 @@ size_t skip(size_t size);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -295,7 +408,7 @@ size_t peek(void* buffer, size_t size, size_t offset = 0) const;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -327,7 +440,7 @@ size_t available() const noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -355,19 +468,23 @@ size_t available() const noexcept;
 #include <ex.h>
 
 size_t pending() const noexcept;
+size_t pendingRecords() const noexcept;
+size_t peakPending() const noexcept;
+size_t peakRecords() const noexcept;
+uint64 outputOverflows() const noexcept;
 ```
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-`Drained`를 전달하기 전에 `0`이 됩니다.
+빈 데이터그램만 대기하면 `pending()`은 `0`이어도 `pendingRecords()`는 양수입니다. 같은 저장소로 다시 열면 최대 사용량과 거절 횟수는 유지됩니다.
 
 **Returns**
 
-아직 쓰지 못한 바이트 수입니다.
+`pending()`과 `pendingRecords()`는 대기 바이트 수와 데이터그램 수입니다. `peakPending()`과 `peakRecords()`는 각각의 최댓값입니다. `outputOverflows()`는 바이트 또는 레코드 한도 때문에 `ENOBUFS`로 거절한 쓰기 요청 수입니다.
 
 **Classification**
 
@@ -391,11 +508,11 @@ void flushAndClose();
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-읽기를 멈추고 `Closing` 상태가 되며 이후의 쓰기를 거부합니다. 큐를 다 쓰면 `Closed`를, 쓰다가 실패하면 `Failed`를 전달합니다. 큐가 비어 있거나 연결이 진행 중이면 즉시 닫고 이벤트를 전달하지 않습니다.
+읽기를 멈추고 `Closing` 상태가 되며 이후의 쓰기를 거부합니다. 상대가 송신만 종료해 이미 `Closing`이 된 경우에도 `flushAndClose()`는 남은 출력을 유지합니다. 큐를 다 쓰면 `Closed`를, 쓰다가 실패하면 `Failed`를 전달합니다. 큐가 비어 있거나 연결이 진행 중이면 즉시 닫고 이벤트를 전달하지 않습니다.
 
 **Returns**
 
@@ -423,7 +540,7 @@ void close() noexcept override;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -462,7 +579,7 @@ State getState() const noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -499,11 +616,11 @@ bool isPacket() const noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-[ExDatagram](ExDatagram.md) 같은 데이터그램 스트림은 `write()`마다 데이터그램 하나를 보냅니다. 최대 64KiB인 데이터그램은 받는 즉시 [framer](#linkframer)가 패킷으로 나누고, 패킷마다 전달한 뒤 남은 부분은 버립니다. 그래서 이벤트 사이에 버퍼에 남는 입력이 없습니다. framer가 없으면 입력을 버립니다. 버린 데이터는 [`Dropped`](ExIoHandle.md#exioevent)로 알리며, 빈 데이터그램은 무시합니다. 입력이 끝나도 `Closed`를 전달하지 않으며, 거부된 데이터그램 때문에 닫히지도 않습니다.
+[ExDatagram](ExDatagram.md) 같은 데이터그램 스트림은 `write()`마다 데이터그램 하나를 보냅니다. 최대 64 KiB인 데이터그램은 받는 즉시 [framer](#linkframer)가 패킷으로 나누고, 패킷마다 전달한 뒤 남은 부분은 버립니다. 그래서 이벤트 사이에 버퍼에 남는 입력이 없습니다. framer가 없으면 입력을 버립니다. 버린 데이터는 [`Dropped`](ExIoHandle.md#exioevent)로 알리며, 빈 데이터그램은 무시합니다. 입력이 끝나도 `Closed`를 전달하지 않으며, 거부된 데이터그램 때문에 닫히지도 않습니다.
 
 **Returns**
 
@@ -519,7 +636,7 @@ bool isPacket() const noexcept;
 
 ## setBufferLimits
 
-입력과 출력 버퍼의 크기를 정합니다.
+입출력 원형 버퍼의 처리 한도를 정합니다.
 
 **Synopsis**
 
@@ -531,11 +648,15 @@ void setBufferLimits(size_t inputLimit, size_t outputLimit);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-기본값은 입력 64KiB, 출력 1MiB입니다. 입력 한도는 원형 버퍼 크기인 `InputCapacity`(64KiB)와 1바이트 사이로 제한됩니다. 입력 버퍼가 가득 차면 디스크립터 읽기를 멈추므로, 프로세스 메모리가 끝없이 늘지 않고 상대 쪽이 대기하게 됩니다. 연결이 끊긴 뒤에도 남은 데이터는 계속 읽으며, 수신자가 가득 찬 버퍼를 비우지 않으면 `ENOBUFS`로 실패합니다. 출력 한도는 `write()`가 받아 둘 큐의 크기를 제한합니다.
+처음 열기 전에 호출하면 [기본 버퍼 크기](#preparebuffers) 대신 지정한 한도에 맞춰 저장소를 준비합니다. 입력 한도는 1바이트부터 `InputCapacity`(64 KiB)까지로 제한합니다. 이미 준비한 버퍼는 재할당하지 않습니다. 이때 활성화한 입력의 한도는 1바이트부터 입력 버퍼의 용량까지, 출력 한도는 0부터 출력 버퍼의 용량까지입니다. 데이터그램 대기열의 칸 수는 바뀌지 않습니다.
+
+바이트 스트림은 입력 한도에 도달하면 디스크립터에서 읽기를 멈추므로 송신 측이 대기할 수 있습니다. 연결이 끊긴 뒤에는 입력 한도를 넘어도 남은 데이터를 읽습니다. 이때 수신자가 가득 찬 원형 버퍼를 비우지 않으면 스트림이 `ENOBUFS`로 실패합니다. 입력 한도를 넘긴 데이터그램은 통째로 버립니다.
+
+출력 한도는 [write()](#write)가 대기열에 넣을 수 있는 바이트 수를 제한합니다. 이 함수를 호출하면 대기열이 비어 있어도 한도를 넘는 데이터그램은 즉시 송신을 시도하지 않고 `ENOBUFS`로 거부합니다.
 
 **Returns**
 
@@ -563,6 +684,10 @@ protected:
     virtual int64 readSome(void* buffer, size_t size);
     virtual int64 writeSome(const void* data, size_t size);
     virtual int32 completeOpen();
+    virtual bool prepareRecords(size_t count) noexcept;
+    virtual bool borrowRecords(ExSockAddr* addresses, size_t count) noexcept;
+    virtual void rememberRecord(size_t index) noexcept;
+    size_t frontRecord() const noexcept;
     bool begin(ExWatch* watch, ExIoFd handle, uint32 mode, bool pending, Model model);
     bool isPacketEvent() const noexcept;
     void setZeroReadEof(bool eof) noexcept;
@@ -574,15 +699,23 @@ protected:
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-`readSome()`과 `writeSome()`은 바이트 수를 반환하거나, `-EAGAIN`처럼 `errno` 값에 음수 부호를 붙여 반환합니다. `readSome()`은 파일 끝에서 `0`을 반환합니다. Windows의 `Overlapped` 스트림에서 기본 함수는 스테이징 버퍼와 데이터를 주고받으며, 작업이 진행 중이면 `-EAGAIN`을 반환합니다. `setZeroReadEof(false)`를 호출하면 0바이트로 완료된 읽기가 스트림을 끝내지 않고 다음 읽기를 시작합니다. 읽기 시간이 초과되는 장치를 위한 설정이며, Windows의 [ExSerial](ExSerial.md)이 사용합니다. `begin()`은 이미 연 디스크립터를 주어진 [모델](ExIoHandle.md#getmodel)로 등록합니다. `pending`을 지정하면 `Opening` 상태로 시작하고, 디스크립터에 쓸 수 있게 되면 `completeOpen()`을 호출합니다. `completeOpen()`이 `0`을 반환하면 `Opened`를, `errno` 값을 반환하면 `Failed`를 전달합니다. [ExSocket](ExSocket.md)은 이 함수들로 `recv()`, `send()`와 non-blocking 연결의 결과를 처리합니다.
+`begin()`은 열린 디스크립터를 지정한 [모델](ExIoHandle.md#getmodel)로 등록합니다. `pending`이 `true`이면 `Opening` 상태로 시작합니다. 쓰기가 가능해지거나 오류나 연결 종료를 감지하면 `completeOpen()`으로 연결 결과를 확인합니다. [ExSocket](ExSocket.md)은 이 함수들과 `readSome()`, `writeSome()`을 사용해 비차단 연결 결과를 확인하고 `recv()`와 `send()`로 데이터를 주고받습니다.
 
-`packets`를 지정한 생성자는 [데이터그램 스트림](#ispacket)을 만듭니다. 이때 `readSome()`과 `writeSome()`은 호출마다 데이터그램 하나를 다루며, `readSome()`이 반환한 `0`은 파일 끝이 아니라 빈 데이터그램입니다. 데이터그램은 다음 `readSome()` 전에 패킷으로 나뉘어 전달되므로, 파생 클래스는 [ExDatagram](ExDatagram.md)의 보낸 쪽 주소처럼 데이터그램별 정보를 `readSome()`이 갱신하는 멤버 하나에 보관하면 됩니다. `isPacketEvent()`는 framer로 나눈 패킷을 전달하는 동안 `true`입니다.
+`packets`가 `true`이면 생성자가 [데이터그램 스트림](#ispacket)을 만듭니다. `readSome()`과 `writeSome()`은 호출마다 데이터그램 하나를 처리합니다. 다음 `readSome()` 호출 전에 데이터그램을 패킷으로 나누어 전달하므로 파생 클래스는 [ExDatagram](ExDatagram.md)의 송신자 주소처럼 데이터그램별 정보를 멤버 하나에 보관하고 읽을 때마다 갱신할 수 있습니다.
 
-생성자는 `onIo()`를 [입출력 프로시저](ExIoHandle.md#파생-핸들)로 설치합니다. `onIo()`는 `Overlapped` 핸들이면 `onOverlapped()`를, 그 밖에는 `onReady()`를 호출합니다. `onReady()`는 준비 상태 비트로 버퍼링합니다. `EPOLLOUT`에서 큐의 출력을 쓰고, `EPOLLIN`에서 입력을 채우며, `EPOLLHUP`이나 `EPOLLERR`에서 닫습니다. `onOverlapped()`는 끝난 읽기와 쓰기를 [ExIoOverlap::wake()](ExIoOverlap.md#wake)로 기다리지 않고 거둔 뒤, 진행 중인 읽기가 없으면 `EPOLLIN`을, 진행 중인 쓰기가 없으면 `EPOLLOUT`을 `onReady()`에 전달하고, 쓰기 실패는 `Failed`로 알립니다. Windows가 아니면 `onReady()`와 같습니다. 파생 스트림은 `setIoProc()`으로 자신의 프로시저를 설치하고, 이 함수들을 호출해 버퍼링을 유지할 수 있습니다.
+내부 저장소를 쓸 때는 `prepareRecords()`로 레코드별 메모리를 준비합니다. 외부 저장소를 쓸 때는 다른 검사를 모두 통과한 뒤 `borrowRecords()`가 목적지 배열과 레코드 수를 받습니다. 배열을 사용할 수 없으면 기존 저장소를 유지하고 `false`를 반환합니다. `rememberRecord()`로 대기 중인 데이터그램의 정보를 슬롯에 복사합니다.
+
+생성자는 `onIo()`를 [입출력 처리 함수](ExIoHandle.md#파생-핸들)로 등록합니다. `onIo()`는 `Overlapped` 핸들이면 `onOverlapped()`를, 그 밖에는 `onReady()`를 호출합니다. `onReady()`는 `EPOLLOUT`에서 대기 중인 데이터를 쓰고 `EPOLLIN`에서 입력 버퍼를 채웁니다. `EPOLLHUP`이나 `EPOLLERR`가 발생하면 남은 입출력을 처리한 뒤 스트림을 닫습니다. Windows에서 `onOverlapped()`는 [ExIoOverlap::wake()](ExIoOverlap.md#wake)로 완료된 작업을 확인하고 감시 중인 읽기·쓰기 중 새로 시작할 수 있는 작업을 `onReady()`에 알립니다. 쓰기 실패는 `Failed`로 알립니다. Linux에서 `onOverlapped()`는 `onReady()`를 호출합니다. Windows의 [ExSerial](ExSerial.md)은 읽기 시간 초과로 0바이트를 받아도 다음 읽기를 시작하도록 `setZeroReadEof(false)`를 호출합니다. 파생 스트림은 `setIoProc()`으로 처리 함수를 교체하고 기존 처리 함수를 호출해 버퍼링을 유지할 수 있습니다.
+
+**Returns**
+
+`begin()`은 성공하면 `true`, 실패하면 `false`를 반환합니다. `completeOpen()`이 `0`을 반환하면 스트림이 `Opened`를, `errno` 오류 코드를 반환하면 `Failed`를 전달합니다. `readSome()`과 `writeSome()`은 처리한 바이트 수를 반환하며 오류가 발생하면 `-EAGAIN`처럼 음수로 바꾼 `errno` 값을 반환합니다. Windows의 `Overlapped` 스트림은 임시 버퍼를 사용하며 작업이 진행 중이면 `-EAGAIN`을 반환합니다. `readSome()`의 반환값 `0`은 바이트 스트림에서는 파일 끝을, 데이터그램 스트림에서는 빈 데이터그램을 뜻합니다. `isPacketEvent()`는 패킷을 전달하는 동안 `true`를 반환합니다. `onIo()`, `onReady()`, `onOverlapped()`는 `Ex_Continue`를 반환합니다.
+
+`prepareRecords()`와 `borrowRecords()`는 저장소를 준비하면 `true`, 실패하면 `false`를 반환합니다. `frontRecord()`는 송신할 첫 번째 레코드의 슬롯 번호를 반환합니다.
 
 **Classification**
 
@@ -594,7 +727,7 @@ protected:
 
 ## Examples
 
-출력 한도를 256KiB로 정한 소켓 쌍으로 1MiB를 보냅니다. 큐가 가득 차면 `write()`가 데이터를 거부하고, `Drained`가 오면 전송을 이어 갑니다. 마지막 바이트를 쓴 뒤 `flushAndClose()`가 보내는 쪽을 닫고, 받는 쪽은 파일 끝에서 `Closed`를 받습니다.
+출력 한도를 256 KiB로 정한 소켓 쌍으로 1 MiB를 보냅니다. 큐가 가득 차면 `write()`가 데이터를 거부하고, `Drained`가 오면 전송을 이어 갑니다. 마지막 바이트를 쓴 뒤 `flushAndClose()`가 보내는 쪽을 닫고, 받는 쪽은 파일 끝에서 `Closed`를 받습니다.
 
 ```cpp
 #include <ex.h>
@@ -629,7 +762,7 @@ struct Transfer {
         return Ex_Continue;
     }
     uint32 onReceiver(ExStream* stream, ExIoEvent* event) {
-        received += stream->readAll().size();
+        received += stream->skip(stream->available());
         if (event->type == ExIoEvent::Closed) {
             std::printf("received %zu bytes\n", received);
             ExQuitMainLoop();
@@ -650,9 +783,10 @@ int main() {
     {
         Transfer transfer;
         int fds[2];
-        if (socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, fds) == 0 &&
+        if (transfer.sender.prepareBuffers(64U * 1024U, 256U * 1024U) &&
+            transfer.receiver.prepareBuffers(64U * 1024U, 4096U) &&
+            socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, fds) == 0 &&
             transfer.sender.adopt(&loop, fds[0]) && transfer.receiver.adopt(&loop, fds[1])) {
-            transfer.sender.setBufferLimits(64U * 1024U, 256U * 1024U);
             transfer.sender.link(&transfer, &Transfer::onSender);
             transfer.receiver.link(&transfer, &Transfer::onReceiver);
             transfer.pump();
@@ -667,5 +801,22 @@ int main() {
 ```
 
 `received 1048576 bytes`를 출력합니다. 소켓 쌍에 `ExSocket`을 사용해서, 상대가 닫혀도 `SIGPIPE` 대신 `EPIPE`로 알립니다.
+
+다음은 `libec2`에서 입출력 버퍼를 각각 4 KiB와 8 KiB로 준비하는 독립 예제입니다. Windows에서 파일이나 파이프를 열 수 있도록 `Async`도 함께 둡니다. 준비에 성공하면 `0`을 반환합니다.
+
+```cpp
+#include <excore.h>
+
+int main() {
+    ExStream::Storage<4096, 8192> storage;
+    auto buffers = storage.buffers();
+#ifdef WIN32
+    ExStream::Async io;
+    buffers.async = &io;
+#endif
+    ExStream stream;
+    return stream.prepareBuffers(buffers) && stream.usesExternalBuffers() ? 0 : 1;
+}
+```
 
 [이 예제 빌드와 실행](README.md#독립-예제-실행) · [stream.cpp](../../../../libextk/tests/stream.cpp) · [페이지 처음](#exstream-api) · [API 색인](README.md)

@@ -4,6 +4,7 @@
  */
 
 #include "../osal/osal.h"
+#include "../watch.h"
 #include "wgtpopup.h"
 #include "drawing.h"
 #include "../message.h"
@@ -126,22 +127,25 @@ uint32 WgtPopup::onKeyDown(ExMsg& message, const bool shift)
  * 배경을 덮는 위젯에 그림, 배치, 활성화, 제목 드래그 콜백을 연결한다.
  * @param parent 팝업을 소유할 부모 위젯.
  */
-void WgtPopup::init(ExWidget* const parent)
+bool WgtPopup::init(ExWidget* const parent)
 {
     initDialog(parent, "WgtPopup");
 
     drawFunc = ExDrawFunc(this, &WgtPopup::onDraw);
-    addListener(this, &WgtPopup::onLayout, Ex_CbLayout);
-    addListener(this, &WgtPopup::onActivate, Ex_CbActivate);
-    drag.init(*this);
+    const ExCallback activate(this, &WgtPopup::onActivate);
+    if (!tryAddListenerCopy(gWatchGui.cbpool,
+            ExCallback(this, &WgtPopup::onLayout), Ex_CbLayout)) return false;
+    if (!tryAddListenerCopy(gWatchGui.cbpool, activate, Ex_CbActivate)) return false;
+    if (!drag.init(*this)) return false;
 
     (void)btn_ok.init(this, "popup_ok", "", static_cast<int32>(CMD_POPUP_OK));
-    btn_ok.addListener(this, &WgtPopup::onActivate, Ex_CbActivate);
+    if (!btn_ok.tryAddListenerCopy(gWatchGui.cbpool, activate, Ex_CbActivate)) return false;
 
     (void)btn_cancel.init(this, "popup_cancel", "",
                           static_cast<int32>(CMD_POPUP_CANCEL));
-    btn_cancel.addListener(this, &WgtPopup::onActivate, Ex_CbActivate);
+    if (!btn_cancel.tryAddListenerCopy(gWatchGui.cbpool, activate, Ex_CbActivate)) return false;
     setDefaultButton(&btn_ok);
+    return true;
 }
 
 /**
@@ -171,7 +175,7 @@ bool WgtPopup::askModal(const char* const title, const char* const message,
     btn_cancel.setVisible(with_cancel);
     setCancelButton(with_cancel ? &btn_cancel : &btn_ok);
     drag.reset();
-    return exec(&btn_ok);
+    return exec(gWatchGui, &btn_ok);
 }
 
 } // namespace demo2

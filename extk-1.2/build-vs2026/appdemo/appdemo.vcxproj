@@ -20,13 +20,13 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
     <PlatformToolset>v145</PlatformToolset>
-    <CharacterSet>MultiByte</CharacterSet>
+    <CharacterSet>Unicode</CharacterSet>
     <WholeProgramOptimization>true</WholeProgramOptimization>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
     <PlatformToolset>v145</PlatformToolset>
-    <CharacterSet>MultiByte</CharacterSet>
+    <CharacterSet>Unicode</CharacterSet>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
   <ImportGroup Label="ExtensionSettings">
@@ -39,6 +39,9 @@
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup>
+    <RENDERER Condition="'$(RENDERER)'==''">exgl</RENDERER>
+  </PropertyGroup>
+  <PropertyGroup>
     <_ProjectFileVersion>15.0.28307.799</_ProjectFileVersion>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
@@ -49,6 +52,7 @@
     <OutDir>$(Platform)\$(Configuration)\</OutDir>
     <IntDir>$(Platform)\$(Configuration)\</IntDir>
   </PropertyGroup>
+  <Import Project="..\..\mkcore\exgl.props" Condition="'$(RENDERER)'=='exgl'" />
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <ClCompile>
       <Optimization>Disabled</Optimization>
@@ -67,7 +71,8 @@
       <DisableSpecificWarnings>4819</DisableSpecificWarnings>
     </ClCompile>
     <Link>
-      <AdditionalDependencies>dwmapi.lib;libex2.lib;libpng.lib;libz.lib;libcairo.lib;libpixman.lib;libft.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies Condition="'$(RENDERER)'=='exgl'">msimg32.lib;dwmapi.lib;$(ExglLibs)%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies Condition="'$(RENDERER)'=='cairo'">dwmapi.lib;libex2.lib;libpng.lib;libz.lib;libcairo.lib;libpixman.lib;libft.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <OutputFile>$(OutDir)appdemo.exe</OutputFile>
       <AdditionalLibraryDirectories>../extk/$(OutDir);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <SubSystem>Windows</SubSystem>
@@ -91,7 +96,8 @@
       <DisableSpecificWarnings>4819</DisableSpecificWarnings>
     </ClCompile>
     <Link>
-      <AdditionalDependencies>dwmapi.lib;libex2.lib;libpng.lib;libz.lib;libcairo.lib;libpixman.lib;libft.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies Condition="'$(RENDERER)'=='exgl'">msimg32.lib;dwmapi.lib;$(ExglLibs)%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies Condition="'$(RENDERER)'=='cairo'">dwmapi.lib;libex2.lib;libpng.lib;libz.lib;libcairo.lib;libpixman.lib;libft.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <OutputFile>$(OutDir)appdemo.exe</OutputFile>
       <AdditionalLibraryDirectories>../extk/$(OutDir);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <SubSystem>Windows</SubSystem>
@@ -142,12 +148,29 @@
     <Text Include="ReadMe.txt" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\libex2\libex2.vcxproj">
+    <ProjectReference Include="..\libex2_exgl\libex2_exgl.vcxproj" Condition="'$(RENDERER)'=='exgl'">
+      <Project>{7B20A076-DB87-4823-AA85-0114C96C9BB1}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\exgl_bake\exgl_bake.vcxproj" Condition="'$(RENDERER)'=='exgl'">
+      <Project>{82D167AA-3EAB-44BC-ACFC-2DC0A65CC14F}</Project>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+    </ProjectReference>
+    <ProjectReference Include="..\libex2\libex2.vcxproj" Condition="'$(RENDERER)'=='cairo'">
       <Project>{e432e305-55c1-4d55-82c2-81d9e1424d6b}</Project>
       <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
     </ProjectReference>
   </ItemGroup>
+  <ItemDefinitionGroup Condition="'$(RENDERER)'=='cairo'">
+    <ClCompile>
+      <RuntimeTypeInfo Condition="'$(CONF_RTTI)'=='n'">false</RuntimeTypeInfo>
+      <ExceptionHandling Condition="'$(CONF_EXCEPTIONS)'=='n'">false</ExceptionHandling>
+      <AdditionalOptions Condition="'$(CONF_EXCEPTIONS)'=='n'">/EHs-c- %(AdditionalOptions)</AdditionalOptions>
+      <PreprocessorDefinitions Condition="'$(CONF_EXCEPTIONS)'=='n'">_HAS_EXCEPTIONS=0;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <Import Project="..\..\mkcore\exgl-packs.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>
 </Project>

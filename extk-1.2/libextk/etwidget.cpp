@@ -1381,7 +1381,8 @@ ET_DEFINE_CREATE(EtComboBox)
 
 EtComboBox::EtComboBox() : selected(-1), maxVisible(6), popup(nullptr) {
     (void)setFlags(Ex_Selectable | Ex_AutoHighlight);
-    addListener(this, &EtComboBox::onDestroyed, Ex_CbDestroyed);
+    const bool attached = addListener(destroyedListener, Ex_CbDestroyed);
+    exassert(attached);
 }
 
 void EtComboBox::setItems(const std::string& v) {
@@ -1534,7 +1535,8 @@ uint32 EtComboBox::onInput(ExCbInfo* cbinfo) {
 //
 EtComboPopup::EtComboPopup(EtComboBox* owner) : owner(owner), list(nullptr) {
     (void)setFlags(Ex_Selectable);
-    addListener(this, &EtComboPopup::onDestroyed, Ex_CbDestroyed);
+    const bool attached = addListener(destroyedListener, Ex_CbDestroyed);
+    exassert(attached);
 }
 
 EtComboPopup* EtComboPopup::create(EtComboBox* owner, EtWidget* root, int32 x, int32 y) {

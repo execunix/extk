@@ -42,7 +42,7 @@ WM_LBUTTONUP   → Ex_CbButRelease
 
 Immediately after revealing the panel with `btns0-1`, press Right once and then `Space`. Focus moves to `btns0-2` and the panel moves one step left. On `WM_KEYDOWN`, `onFilter()` sends `Ex_CbActivate` with `subtype = 0` directly to the focused widget.
 
-`moveFocus()` locates the current button’s row and the direction’s column in `focusmap`. `Home` and `Backspace` jump to the first left button. Pressing Up there wraps to the last button. When `Tab` or `Shift+Tab` switches panels, `onFocused()` restores the last focused button in the destination panel. If it has no record, it selects the first button.
+`moveFocus()` locates the current button’s row and the direction’s column in `focusmap`. `Home` and `Backspace` jump to the first left button. Pressing Up there wraps to the last button. When `Tab` or `Shift+Tab` switches panels, `onFocused()` restores the last focused button in the destination panel. If the panel has no focus history, `onFocused()` selects the first button.
 
 ## Diagnose a missed activation
 
@@ -50,8 +50,8 @@ Move the pointer off the button and release before the first repeat. The release
 
 ## Wrapping up
 
-A single listener tells the stages apart, so button behavior lives in one place instead of in separate handlers for each input method. Knowing the repeat and cancel rules also helps when a button on a touch screen reacts unexpectedly.
+Hold a movement button and the panel moves one step per repeat. Releasing the button adds no extra step because `onActBtns()` checks the repeat count in `subtype` on the final activation.
 
-The next article covers pop-up menus and modal dialogs. Thank you for reading.
+The next article covers popup menus and modal dialogs. Thank you for reading.
 
 [Previous · 02](appdemo-02.md) · [App contents](appdemo.md) · [Next · 04](appdemo-04.md)

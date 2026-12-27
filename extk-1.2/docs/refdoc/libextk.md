@@ -2,6 +2,22 @@
 
 [API 레퍼런스](ko/api/README.md) · [App 색인](ko/app/README.md) · [작업 메모](../../libextk/workmemo.md)
 
+## 2026-12-27 · Win32 메시지 처리와 두 데모의 실행 순서
+
+- [ExMsgFifo](ko/api/ExMsgFifo.md#filter)와 `ExPeekMessage()`는 Windows에서 메시지를 꺼낼 때 호출자가 보유한 GUI 워치 잠금을 유지합니다. [EtDialog](ko/api/EtDialog.md)는 윈도우 프로시저가 다시 호출될 수 있는 입력 필터링을 마친 뒤 대화상자와 윈도우의 상태를 다시 확인합니다.
+- [appdemo](ko/app/appdemo-01.md)와 [appdemo2](ko/app/appdemo2-01.md)는 `WatchApp::runApp()`에서 환경과 리소스를 준비합니다. `WatchGui::runGui()`에서 윈도우를 생성하고 파괴하며, 두 스레드가 합류한 뒤 Main Watch에서 공용 리소스를 해제합니다.
+
+## 2026-12-27 · 타이머 예약에 침입형 레드블랙 트리 사용
+
+- [ExWatch](ko/api/ExWatch.md#gettick)는 [ExTimer](ko/api/ExTimer.md#start) 안의 링크로 레드블랙 트리를 구성합니다. 예약된 타이머가 n개일 때 가장 이른 만료 시각 조회는 O(1), 삽입과 삭제는 각각 최악의 경우 O(log n)입니다. 만료 시각이 같으면 예약한 순서대로 실행합니다.
+- 공개 함수의 원형은 그대로이며 `ExTimer`와 `ExWatch`의 메모리 배치가 달라졌습니다. `libex2`, `libextk`와 앱을 같은 헤더와 설정으로 다시 빌드해주세요. [개발 노트 18편](../devnote/18_ExTimer_Intrusive_Red_Black_Tree.md)에서 구현과 측정 결과를 확인하면 됩니다.
+
+## 2026-12-26 · 워치별 모달 제어
+
+- `ExBeginModal`, `ExRunModal`, `ExEndModal`, `ExCancelModal` 전역 함수를 제거했습니다. 모달 루프를 등록하려면 [ExWatch](ko/api/ExWatch.md#beginmodal)의 `beginModal()`을 호출합니다. 실행·종료·취소에는 같은 `ExWatch`의 `runModal()`, `endModal()`, `cancelModal()`을 사용합니다.
+- `ExModalBlock`과 `ExModalUnblock`, `ExWatch::modalBlock`과 `ExWatch::modalUnblock`을 제거했습니다. 콜백에는 핸들을 복사해서 전달합니다. 응답은 `ExModalResult`의 `end`와 `value`로 확인합니다.
+- [EtDialog::exec](ko/api/EtDialog.md#exec)는 첫 인자로 모달 루프를 실행할 워치를 받습니다. 현재 `appdemo2`에서는 `exec(gWatchGui, &btn_ok)`로 호출합니다. 라이브러리와 앱을 모두 같은 헤더로 다시 빌드해주세요.
+
 ## 2026-12-24 · ExLink 이름 변경과 스트림·소켓 API
 
 - `ExConnection`을 [ExLink](ko/api/ExLink.md)로 바꿨습니다. `ExWidget::connect()`는 [link()](ko/api/ExWidget.md#link), `connected()`와 `disconnect()`는 [linked()](ko/api/ExLink.md#linked)와 [unlink()](ko/api/ExLink.md#unlink), `EtButton::connectGroup()`은 [linkGroup()](ko/api/EtButton.md#linkgroup)이 되었습니다.
@@ -9,7 +25,7 @@
 - `ExWatch`에 등록하는 디스크립터 타입 `ExOsFd`를 `ExIoFd`로 바꾸고, 열리지 않은 값을 나타내는 `ExIoFdNone`을 추가했습니다.
 - [ExStream](ko/api/ExStream.md)과 [ExSerial](ko/api/ExSerial.md)로 파이프와 직렬 포트를, [ExSocket](ko/api/ExSocket.md), [ExServer](ko/api/ExServer.md), [ExDatagram](ko/api/ExDatagram.md)으로 TCP·UDP·로컬 소켓을 워치의 스레드에서 non-blocking으로 처리합니다. 이벤트는 [ExIoHandle::link()](ko/api/ExIoHandle.md#link)로 연결한 수신자 하나에 전달됩니다.
 - `ExSerial`, `ExSocket`, `ExDatagram`은 모두 `ExStream`을 상속하므로 `ExStream*`을 받는 수신자 하나로 처리할 수 있습니다. `ExDatagram`은 [setPeer()](ko/api/ExDatagram.md#setpeer)로 정한 상대에게 `write()`마다 데이터그램 하나를 보냅니다. `ExSerial`은 [exserial.h](../../libex2/exserial.h)에 선언되어 있습니다.
-- 스트림 입력은 64KiB 고정 원형 버퍼(`tmemfifo`)에 보관합니다. [linkFramer()](ko/api/ExStream.md#linkframer)로 연결한 콜백이 패킷 길이를 계산하면 패킷마다 `Readable`을 전달합니다. `ExDatagram`은 데이터그램마다 바로 패킷을 나누며, framer가 없으면 입력을 버립니다. `ExIoEvent`에 `size`가 추가되었습니다.
+- 스트림 입력은 64 KiB 고정 원형 버퍼(`tmemfifo`)에 보관합니다. [linkFramer()](ko/api/ExStream.md#linkframer)로 연결한 콜백이 패킷 길이를 계산하면 패킷마다 `Readable`을 전달합니다. `ExDatagram`은 데이터그램마다 바로 패킷을 나누며, framer가 없으면 입력을 버립니다. `ExIoEvent`에 `size`가 추가되었습니다.
 - Windows에서도 스트림과 소켓이 동작합니다. 파일, 파이프, 직렬 포트는 overlapped I/O로, 소켓은 `WSAEventSelect()`로 워치에 등록하며 이벤트는 Linux와 같습니다. 핸들의 방식은 [getModel()](ko/api/ExIoHandle.md#getmodel)로 확인합니다. MinGW 빌드는 `ws2_32`를 링크합니다. Windows 코드는 아직 Windows에서 빌드하거나 실행해 보지 않았습니다.
 - 워치가 호출하는 입출력 프로시저를 파생 클래스가 [setIoProc()](ko/api/ExIoHandle.md#파생-핸들)으로 바꿀 수 있습니다. `ExStream`의 기본 프로시저 `onIo()`는 `onReady()`와 `onOverlapped()`로 버퍼링하며, `ExServer`는 `onAccept()`를 사용합니다. 가상 함수 `onIo()` 재정의는 더 이상 사용하지 않습니다.
 - [setWaitTimeout()](ko/api/ExIoHandle.md#setwaittimeout)으로 지정한 시간 동안 워치에서 이벤트가 없으면 대기 프로시저가 `ExIoEvent::Timeout`을 전달합니다. 실제로 데이터를 읽거나 쓸 때만 시간을 다시 세며, 전송은 마감 시각만 기록하고 타이머는 마감 전에 깨어나면 남은 시간만큼 다시 잠듭니다. `setWaitProc()`으로 대기 프로시저를 바꿀 수 있습니다.

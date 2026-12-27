@@ -6,8 +6,7 @@
 #include "etdialog.h"
 #include <exapp.h>
 #include <excanvas.h>
-#include <algorithm>
-#include <list>
+#include <array>
 #include <utility>
 
 namespace {
@@ -50,56 +49,69 @@ public:
     }
 };
 
-// Sessions survive collection of widgets inside ExModalBlock. A blocking
-// session owns no callback and refers to its caller's stack-local loop.
+} // namespace
+
+// exec() owns a local session. open() borrows a slot until dismissal.
+// The widget may be collected before its blocking call returns.
 struct EtDialogSession {
-    EtDialog* dialog;
+    EtDialog* dialog = nullptr;
     ExWeakLife alive;
-    ExWindow* window;
+    ExWindow* window = nullptr;
     ExWeakLife windowAlive;
-    ExWidget* previous;
+    ExWidget* previous = nullptr;
     ExWeakLife previousAlive;
-    EtDialog::Completion completed;
-    ExModalCtrl* loop = nullptr;
-    bool waiting = false;
+    EtDialog::InlineCompletion completed;
+    // Borrowed from exec() until the session is unlinked. Async slots use nullptr.
+    struct Wait {
+        ExWatch& watch;
+        ExModalHandle handle;
+    };
+    const Wait* wait = nullptr;
+    bool answered = false;
+    bool accepted = false;
     bool cancelled = false;
+    EtDialogSession* next = nullptr;
+    EtDialogSession** link = nullptr;
+
+    void unlink() noexcept {
+        if (!link) return;
+        *link = next;
+        if (next) next->link = link;
+        link = nullptr;
+        next = nullptr;
+    }
 };
 
-thread_local std::list<EtDialogSession> sessions;
+namespace {
 
-auto etFindSession(const ExWindow& window)
+thread_local EtDialogSession* sessions = nullptr;
+thread_local std::array<EtDialogSession, EtDialog::AsyncCapacity> asyncSessions;
+
+EtDialogSession* etFindSession(const ExWindow& window)
 {
-    return std::find_if(sessions.begin(), sessions.end(), [&](const EtDialogSession& s) {
-        return s.window == &window && !s.cancelled && !s.windowAlive.expired() && !s.alive.expired();
-    });
+    for (auto* s = sessions; s; s = s->next) {
+        if (s->window == &window && !s->cancelled && !s->windowAlive.expired() && !s->alive.expired())
+            return s;
+    }
+    return nullptr;
 }
 
-auto etFindSession(const EtDialog* dialog)
+EtDialogSession* etFindSession(const EtDialog* dialog)
 {
-    return std::find_if(sessions.begin(), sessions.end(), [dialog](const EtDialogSession& s) {
-        return s.dialog == dialog;
-    });
-}
-
-auto etInnermostLoop()
-{
-    return std::find_if(sessions.begin(), sessions.end(), [](const EtDialogSession& s) {
-        return s.loop != nullptr;
-    });
+    for (auto* s = sessions; s; s = s->next) {
+        if (s->dialog == dialog) return s;
+    }
+    return nullptr;
 }
 
 void etUnblock(EtDialogSession& s, bool accepted)
 {
-    if (ExIsHalt(s.loop->flags)) {
-        return;
-    }
-    void* const result = accepted ? s.loop : nullptr;
-    if (s.waiting) {
-        ExModalUnblock(s.loop, result);
-    } else {
-        // A focus listener can answer synchronously, before ExModalBlock.
-        s.loop->flags = Ex_Halt;
-        s.loop->result = result;
+    if (s.answered || !s.wait) return;
+    const auto& pending = *s.wait;
+    if (s.cancelled ? pending.watch.cancelModal(pending.handle)
+                    : pending.watch.endModal(pending.handle)) {
+        s.answered = true;
+        s.accepted = accepted;
     }
 }
 
@@ -124,11 +136,12 @@ void etResetPointer(ExWindow& window)
     }
 }
 
-void etDismiss(std::list<EtDialogSession>::iterator position, bool accepted)
+void etDismiss(EtDialogSession* position, bool accepted)
 {
     // Remove first. Focus callbacks and the completion may open another dialog.
+    position->unlink();
     EtDialogSession s = std::move(*position);
-    sessions.erase(position);
+    *position = {};
     if (!s.windowAlive.expired()) {
         etResetPointer(*s.window);
         if (!s.alive.expired()) {
@@ -151,24 +164,16 @@ void etDismiss(std::list<EtDialogSession>::iterator position, bool accepted)
     if (s.completed) {
         s.completed(accepted);
     }
-    // An outer dialog can be hidden or destroyed while a nested loop runs.
-    // ExModalUnblock may only operate on the innermost loop.
-    auto outer = etInnermostLoop();
-    if (outer != sessions.end() && (outer->cancelled || outer->alive.expired())) {
-        etUnblock(*outer, false);
-    }
 }
 
-void etCancel(std::list<EtDialogSession>::iterator it)
+void etCancel(EtDialogSession* it)
 {
-    if (!it->loop) {
+    if (!it->wait) {
         etDismiss(it, false);
     } else if (!it->cancelled) {
         // exec() owns this entry until its nested event loop returns.
         it->cancelled = true;
-        if (it == etInnermostLoop()) {
-            etUnblock(*it, false);
-        }
+        etUnblock(*it, false);
         if (!it->alive.expired()) {
             it->dialog->ExWidget::setVisible(false);
         }
@@ -193,7 +198,7 @@ void EtDialog::setVisible(bool show)
 {
     if (!show) {
         auto it = etFindSession(this);
-        if (it != sessions.end()) {
+        if (it != nullptr) {
             etCancel(it);
             return; // an asynchronous completion can already have reopened it
         }
@@ -204,7 +209,7 @@ void EtDialog::setVisible(bool show)
 EtDialog* EtDialog::active(const ExWindow& window)
 {
     auto it = etFindSession(window);
-    return it == sessions.end() ? nullptr : it->dialog;
+    return it == nullptr ? nullptr : it->dialog;
 }
 
 bool EtDialog::isActive() const
@@ -214,27 +219,46 @@ bool EtDialog::isActive() const
         return false;
     }
     auto it = etFindSession(*window);
-    return it != sessions.end() && it->dialog == this &&
-           (!it->loop || !ExIsHalt(it->loop->flags));
+    return it != nullptr && it->dialog == this &&
+           !it->answered;
 }
 
 bool EtDialog::open(ExWidget* initialFocus, Completion completed)
 {
-    return begin(initialFocus, std::move(completed), nullptr);
+    InlineCompletion fn;
+    if (completed && !fn.bind(std::move(completed))) return false;
+    return openFixed(initialFocus, std::move(fn));
 }
 
-bool EtDialog::begin(ExWidget* initialFocus, Completion completed, ExModalCtrl* loop)
+bool EtDialog::openFixed(ExWidget* initialFocus, InlineCompletion&& completed)
+{
+    for (auto& slot : asyncSessions) {
+        if (slot.dialog) continue;
+        slot.dialog = this; // Reserve before layout and focus callbacks.
+        slot.completed = std::move(completed);
+        if (begin(initialFocus, slot)) return true;
+        slot = {};
+        return false;
+    }
+    dprint1("WARN EtDialog async slots exhausted (%zu)\n", AsyncCapacity);
+    return false;
+}
+
+bool EtDialog::begin(ExWidget* initialFocus, EtDialogSession& s)
 {
     ExWindow* const window = getWindow();
-    if (!window || isFlagVisible() || etFindSession(this) != sessions.end() ||
+    if (!window || isFlagVisible() || etFindSession(this) ||
         getFlags(Ex_Ghost | Ex_Blocked | Ex_Destroyed) ||
         !window->isFlagVisible() || window->getFlags(Ex_Ghost | Ex_Blocked | Ex_Destroyed) ||
         (getParent() != window && !ExFocusScope::available(*window, getParent(), 0U))) {
         return false;
     }
-    ExWidget* const previous = window->getFocused();
-    EtDialogSession s{this, lifetime(), window, window->lifetime(), previous,
-              previous ? previous->lifetime() : ExWeakLife{}, std::move(completed), loop};
+    s.dialog = this;
+    s.alive = lifetime();
+    s.window = window;
+    s.windowAlive = window->lifetime();
+    s.previous = window->getFocused();
+    if (s.previous) s.previousAlive = s.previous->lifetime();
     const auto initialAlive = initialFocus ? initialFocus->lifetime() : ExWeakLife{};
     etResetPointer(*window);
     toFront();
@@ -244,15 +268,24 @@ bool EtDialog::begin(ExWidget* initialFocus, Completion completed, ExModalCtrl* 
         bounds.set(0, 0, getParent()->area.w, getParent()->area.h);
     }
     layout(bounds);
-    // Layout listeners can hide, destroy or reopen the dialog.
-    if (s.alive.expired() || s.windowAlive.expired() || !isVisible() ||
-        etFindSession(this) != sessions.end()) {
-        return false;
-    }
+    // Layout and native message filtering can hide, move, destroy or reopen us.
+    const auto canOpen = [this, window, &s] {
+        return !s.alive.expired() && !s.windowAlive.expired() &&
+               getWindow() == window && isVisible() && !etFindSession(this);
+    };
+    if (!canOpen()) return false;
     damage();
     // The opening gesture belongs to the old focus scope.
-    exMsgList.filter(WM_MOUSEFIRST, WM_MOUSELAST, window->getHwnd());
-    sessions.push_front(std::move(s));
+    const auto handle = window->getHwnd();
+    exMsgList.filter(WM_MOUSEFIRST, WM_MOUSELAST, handle);
+#ifdef WIN32
+    // PeekMessageW can reenter the window procedure before we link the session.
+    if (!canOpen() || window->getHwnd() != handle) return false;
+#endif
+    s.next = sessions;
+    s.link = &sessions;
+    if (sessions) sessions->link = &s.next;
+    sessions = &s;
     if (!initialAlive.expired() &&
         ExFocusScope::available(*this, initialFocus, Ex_Selectable | Ex_FocusRender)) {
         window->giveFocus(initialFocus);
@@ -262,20 +295,24 @@ bool EtDialog::begin(ExWidget* initialFocus, Completion completed, ExModalCtrl* 
     return true;
 }
 
-bool EtDialog::exec(ExWidget* initialFocus)
+bool EtDialog::exec(ExWatch& watch, ExWidget* initialFocus)
 {
-    ExModalCtrl loop;
-    if (!exWatchDisp || !begin(initialFocus, {}, &loop)) {
-        return false;
-    }
-    auto it = etInnermostLoop();
-    if (!ExIsHalt(loop.flags)) {
-        it->waiting = true;
-        ExModalBlock(&loop);
-    }
-    const auto alive = it->alive;
-    etDismiss(it, loop.result == &loop);
-    return loop.result == &loop && !alive.expired();
+    if (&watch != exWatchDisp) return false;
+    ExModalCtrl ctrl;
+    const EtDialogSession::Wait pending{watch, watch.beginModal(ctrl)};
+    if (!pending.handle) return false;
+    EtDialogSession session;
+    session.wait = &pending;
+    struct Unlink {
+        EtDialogSession& session;
+        ~Unlink() { session.unlink(); }
+    } guard{session};
+    if (!begin(initialFocus, session)) return false;
+    const auto result = watch.runModal(ctrl);
+    const auto alive = session.alive;
+    const bool accepted = result.end == ExModalEnd::Answered && session.accepted;
+    etDismiss(&session, accepted);
+    return accepted && !alive.expired();
 }
 
 void EtDialog::finish(bool accepted)
@@ -284,9 +321,9 @@ void EtDialog::finish(bool accepted)
         return;
     }
     auto it = etFindSession(*getWindow());
-    if (!it->loop) {
+    if (!it->wait) {
         etDismiss(it, accepted);
-    } else if (it == etInnermostLoop()) {
+    } else {
         etUnblock(*it, accepted);
     }
 }
@@ -294,7 +331,7 @@ void EtDialog::finish(bool accepted)
 void EtDialog::onWidgetDestroyed()
 {
     auto it = etFindSession(this);
-    if (it != sessions.end()) {
+    if (it != nullptr) {
         etCancel(it);
     }
 }

@@ -7,7 +7,6 @@
 #define __wgtsetup_h__
 
 #include <ex.h>
-#include <list>
 
 class WgtPage1 : public ExWidget {
     ExWidget label1;
@@ -43,6 +42,10 @@ public:
 };
 
 class WgtSetup : public ExWidget {
+    ExModalHandle modal;
+    void onWidgetDestroyed() override;
+    ExCallbackHandle filter;
+    ExCallbackHandle handler;
     const uint32 WM_APP_SETUP = ExRegAppMessage();
 public:
     ExWidget title;
@@ -53,7 +56,6 @@ public:
     WgtPage2 page2;
     ExWidget tab3;
     WgtPage3 page3;
-    ExModalCtrl ctrl;
 public:
     ~WgtSetup() noexcept override { fini(); }
     WgtSetup() : ExWidget() {}
@@ -66,7 +68,8 @@ public:
     uint32 onFilter(ExWidget* widget, ExCbInfo* cbinfo);
     uint32 onLayout(ExWidget* widget, ExCbInfo* cbinfo);
     void fini();
-    void init(ExWidget* parent, int x, int y);
+    bool init(ExWindow& window);
+    void showModal(ExWindow& window, int x, int y);
 };
 
 #endif//__wgtsetup_h__

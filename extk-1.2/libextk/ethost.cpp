@@ -28,7 +28,7 @@ EtHost::EtHost(int argc, char* argv[])
     dprint_verbose = 0;
     etAppInit(&gHostWatch, argc, argv);
     if (!gHostWatch.init(16UL, 0UL)) {
-        std::fprintf(stderr, "EtHost: cannot initialize the GUI event loop\n");
+        std::fprintf(stderr, "EtHost: cannot initialize the main event loop\n");
         (void)finish(EXIT_FAILURE);
     }
 }
@@ -182,13 +182,25 @@ bool EtHost::dispatchKeyTo(ExWidget& boundary, const EtKey& key) {
 void EtHost::quit(int rc) {
     exitCode = rc;
     ExQuitMainLoop();
-    if (exWatchMain != nullptr) {
+    if (exWatchMain && exWatchDisp == exWatchMain) {
         (void)exWatchMain->setHalt();
     }
 }
 
+int EtHost::runGui(std::function<int()> entry) {
+    if (!entry) return EXIT_FAILURE;
+    ExWatch gui("GuiHost");
+    return ExApp::runGui(gui, [](void* data) -> int32 {
+        struct ClearResources {
+            ~ClearResources() { EtRes::get().clear(); }
+        } cleanup;
+        return (*static_cast<std::function<int()>*>(data))();
+    }, &entry);
+}
+
 int EtHost::mainLoop() {
     ExWatch* const watch = exWatchDisp;
+    if (watch && watch->isOwner()) return ExMainLoop();
     if (watch == nullptr || !watch->enter()) {
         std::fprintf(stderr, "EtHost: cannot lock the GUI event loop\n");
         return EXIT_FAILURE;

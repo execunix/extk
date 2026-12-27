@@ -24,6 +24,8 @@ void usage(FILE* stream, const char* program) {
                          "       %s --help\n", program, program);
 }
 
+int runGame(EtHost& host, std::optional<uint32_t> seed, const char* snapshot);
+
 } // namespace
 
 #ifdef _MSC_VER
@@ -69,7 +71,17 @@ int main(int argc, char* argv[]) {
         return EXIT_FAILURE;
     }
 
-    EtHost host(argc, argv);
+    EtHost app(argc, argv);
+    if (snapshot) return runGame(app, seed, snapshot);
+    return app.finish(EtHost::runGui([seed] {
+        EtHost host;
+        return runGame(host, seed, nullptr);
+    }));
+}
+
+namespace {
+
+int runGame(EtHost& host, std::optional<uint32_t> seed, const char* snapshot) {
     if (!host.open("libextk Tetris", GameView::Size, GameView::Size,
                    snapshot ? EtHost::Headless : EtHost::Resizable)) {
 #ifdef WIN32
@@ -89,3 +101,5 @@ int main(int argc, char* argv[]) {
     if (!ok) std::fprintf(stderr, "apptetris: cannot write %s\n", snapshot);
     return host.finish(ok ? EXIT_SUCCESS : EXIT_FAILURE);
 }
+
+} // namespace

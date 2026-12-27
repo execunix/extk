@@ -643,8 +643,8 @@ bool EditorView::openText(const std::string& path, int32 line, int32 column) {
 
 bool EditorView::chooseFile(const std::string& path) {
     if (dialogOpen() || !commitFocused()) return false;
-    const auto extension = std::filesystem::u8path(path).extension().u8string();
-    if (extension != ".xml" && extension != ".XML") return openText(path);
+    const auto extension = ExPath::extension(path);
+    if (extension != "xml" && extension != "XML") return openText(path);
     EtXmlError parseError;
     auto root = EtXml::parseFile(path, parseError);
     if (!root || (root->name != "Screen" && root->name != "Project")) return openText(path);

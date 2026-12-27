@@ -46,6 +46,9 @@ static std::string findSkin(const std::string& given) {
     return "skin";
 }
 
+static int runApp(EtHost& host, const std::string& skin, const std::string& config,
+                  const std::string& snapshot, const std::string& checkSkin);
+
 int main(int argc, char* argv[]) {
     std::string skin;
     std::string config;
@@ -81,7 +84,16 @@ int main(int argc, char* argv[]) {
         config = Settings::defaultPath();
     }
 
-    EtHost host(argc, argv);
+    EtHost process(argc, argv);
+    if (!snapshot.empty() || !checkSkin.empty()) return runApp(process, skin, config, snapshot, checkSkin);
+    return process.finish(EtHost::runGui([&] {
+        EtHost host;
+        return runApp(host, skin, config, snapshot, checkSkin);
+    }));
+}
+
+static int runApp(EtHost& host, const std::string& skin, const std::string& config,
+                  const std::string& snapshot, const std::string& checkSkin) {
     const bool headless = !snapshot.empty() || !checkSkin.empty();
     if (!host.open("appkodi", 1280, 720, headless ? EtHost::Headless : 0U)) {
         fprintf(stderr, "appkodi: cannot open a window (X11 build with DISPLAY needed; try --snapshot DIR)\n");
@@ -114,15 +126,13 @@ int main(int argc, char* argv[]) {
         return host.finish(ok ? 0 : 1);
     }
 
-    (void)host.onKey.link(host.lifetime(), [&app](EtHost*, EtHostKey* offer) {
-        offer->consumed = app.onKey(offer->key);
-    });
-    (void)host.onButton.link(host.lifetime(), [&app](EtHost*, EtHostButton* e) {
-        (void)app.onButton(e->button, e->x, e->y);
-    });
-    (void)host.onCloseRequest.link(host.lifetime(), [&app](EtHost*, EtHostClose* e) {
-        app.shutdown(); // stop the player process with the window
-        e->allow = true;
-    });
-    return host.run(); // until the window is closed or "종료" is chosen
+    // Drop all three links before app goes out of scope.
+    ExLife inputLife;
+    if (!host.onKey.link(inputLife, &app, &App::hostKey).linked() ||
+        !host.onButton.link(inputLife, &app, &App::hostButton).linked() ||
+        !host.onCloseRequest.link(inputLife, &app, &App::hostClose).linked()) {
+        app.shutdown();
+        return host.finish(1);
+    }
+    return EtHost::mainLoop(); // Drop the input links and stop playback before closing the host.
 }

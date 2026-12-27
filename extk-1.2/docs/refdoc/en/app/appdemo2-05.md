@@ -4,19 +4,19 @@
 
 ## Overview
 
-**Two windows can edit different users and still encounter a conflict on the second save.** Trace three decisions in order: when a syllable becomes final, when a profile enters the list, and when the entire list reaches disk.
+**Two windows can edit different users and still encounter a conflict on the second save.** Type a Korean name, add a user, and check when the app writes the edited list to disk.
 
 **Key points**
 
-- `EtHangulInput` composes the jamo from the on-screen keyboard and keeps committed and preedit text separately.
-- Saving in the editor adds one entry to the draft; the settings change only when the user list is saved.
-- `saveEnv()` takes the lock file, rereads the latest settings, and returns `UserConflict` if another instance changed them first.
+- `EtHangulInput` composes the jamo from the on-screen keyboard. The name field stores committed text separately from preedit text.
+- Saving in the editor adds a user to the draft. The settings file changes only when you also save in the user list view.
+- When saving a modified user list, `saveEnv()` acquires the file lock and rereads the latest list. If that list differs from both the original and the edited list, `saveEnv()` returns `UserConflict`.
 
 ## Open two windows with the same settings
 
-Prepare a debug build in a Linux x86-64 X11 session using the [launch instructions](appdemo2.md#examples) in `extk-1.2`. Open two terminals and label them A and B. Both instances must use the same `appdemo2.ini`.
+Prepare a debug build in a Linux x86-64 X11 session using the [launch instructions](appdemo2.md#examples) in `extk-1.2/`. Open two terminals and label them A and B. Both instances must use the same `appdemo2.ini`.
 
-1. In terminal A, change to `extk-1.2` and run `realpath out/dbg/appdemo2_x11_x64_a.bin` to get the absolute executable path. Run `mktemp -d` once to create an empty directory.
+1. In terminal A, change to `extk-1.2/` and run `realpath out/dbg/appdemo2_x11_x64_a.bin` to get the absolute executable path. Run `mktemp -d` once to create an empty directory.
 2. In both terminals, use `cd` to enter **the same new directory**, then run the executable by its absolute path. Enter `user` in each terminal. Both lists should contain only `Demo User`.
 3. In A, click **Add**. In B, select `Demo User`, click **Edit**, and press the role button once to change `Operator` to `Observer`. Leave B's editor open and return to A.
 
@@ -28,15 +28,15 @@ With focus in A's name field, press F6 once to select **Dubeolsik**. Press ㅎ, 
 
 `backspace()` first checks whether the composer can undo one step. After composition ends, [`etPrevGrapheme()`](../../../../libextk/ettextlayout.cpp) finds the preceding grapheme boundary so the editor can erase the intervening bytes. [Name validation](../../../../appdemo2/src/env.cpp) allows up to 32 code points drawn from printable ASCII, supported Hangul jamo, and precomposed syllables. A name containing only spaces cannot be saved.
 
-## Save in the editor and then in the list
+## Save in the editor and then in the user list view
 
-Click **Save** in A's editor. `save()` commits the remaining composition, and the editor stores the trimmed name and role in a [`UserProfile`](../../../../appdemo2/src/env.h). [`editProfile()`](../../../../appdemo2/src/view/wgtuserlistpopup.cpp) appends a record to `draft` and `refreshRows()` selects the new item. Canceling the list at this point would discard the addition.
+Click **Save** in A's editor. `save()` commits the remaining composition, and the editor stores the trimmed name and role in a [`UserProfile`](../../../../appdemo2/src/env.h). [`editProfile()`](../../../../appdemo2/src/view/wgtuserlistpopup.cpp) appends a record to `draft` and `refreshRows()` selects the new item. Clicking **Cancel** in the list view at this point would discard the addition.
 
-This time, **save A's list too**. `askModal()` returns the list via `profiles.swap(draft)`, and [`WndMain::showUserList()`](../../../../appdemo2/src/view/wndmain.cpp) swaps the edited list with `env.users`. Check that the status bar reports two saved users, then save B's editor followed by B's list.
+Click **Save** in A's user list view as well. `askModal()` returns the list via `profiles.swap(draft)`, and [`WndMain::showUserList()`](../../../../appdemo2/src/view/wndmain.cpp) swaps the edited list with `env.users`. Check that the status bar reports two saved users, then click **Save** in B's editor and again in B's list view.
 
 ## Predict the result of the second save
 
-[`saveEnv()`](../../../../appdemo2/src/env.cpp) locks `appdemo2.ini.lock` and rereads the latest settings. Write down the three lists compared by `sameProfiles()` in B. Equality requires matching order, names, and roles.
+[`saveEnv()`](../../../../appdemo2/src/env.cpp) locks `appdemo2.ini.lock` and rereads the latest settings. In B, `sameProfiles()` compares the three lists by user order, name, and role.
 
 | List as seen by B | First user | Second user |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ B changed the list, and the latest version differs from both its baseline and it
 
 ## Wrapping up
 
-Rereading the latest settings right before saving means two instances sharing a file never silently overwrite each other's changes. The library handles Hangul composition and character boundaries, so the application can focus on how the field behaves.
+Even when you edit a single user, the app compares the entire list before saving. After a conflict, reopen the user list view, check the user added by the other instance, and reapply your edit.
 
 The next article covers input recording and replay verification. Thank you for reading.
 

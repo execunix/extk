@@ -4,346 +4,276 @@
  */
 
 #include "excallback.h"
-#include "exwindow.h"
+#include "exlink.h"
 #include "exwatch.h"
+#include <cstdlib>
+#include <charconv>
+#include <cstdint>
 
-enum CallbackFlags {
-    fRemoved = 1 << 0,
-    fHoldOff = 1 << 1,
-};
-
-// Equal priorities retain the existing newest-first order. A registration
-// made during dispatch becomes eligible after the outermost call returns.
-template <typename List, typename Entry>
-static void insertCallback(List& callbacks, const Entry& cb, uint16 influx, uint16& change) {
-    auto pos = callbacks.begin();
-    while (pos != callbacks.end() && pos->prio < cb.prio) {
-        ++pos;
-    }
-    const auto inserted = callbacks.insert(pos, cb);
-    if (influx != 0U) {
-        inserted->flag |= fHoldOff;
-        change = 1U;
+ExCallbackPoolBase::ExCallbackPoolBase(size_t capacity, const char* name, ExWatch* owner) noexcept
+    : usage{capacity, 0, 0, 0, 0}, watch(owner) {
+    if (!name) name = "callback";
+    for (size_t i = 0; i + 1 < sizeof(label) && name[i]; ++i) label[i] = name[i];
+    if (watch) {
+        nextPool = watch->callbackPools;
+        watch->callbackPools = this;
     }
 }
 
-template <typename List>
-static void finishInvocation(List& callbacks, uint16& influx, uint16& change) {
-    if (--influx != 0U || !change) {
-        return;
+ExCallbackPoolBase::~ExCallbackPoolBase() noexcept {
+    flushWarnings();
+    if (watch) {
+        ExCallbackPoolBase** link = &watch->callbackPools;
+        while (*link != this) link = &(*link)->nextPool;
+        *link = nextPool;
     }
-    for (auto it = callbacks.begin(); it != callbacks.end();) {
-        if (it->flag & fRemoved) {
-            it = callbacks.erase(it);
-        } else {
-            it->flag &= ~fHoldOff;
-            ++it;
-        }
-    }
-    change = 0U;
 }
 
-// Restore deferred registrations and removals even if a callback throws.
-template <typename List>
-class InvocationGuard {
-    List& callbacks;
-    uint16& influx;
-    uint16& change;
-public:
-    InvocationGuard(List& callbacks, uint16& influx, uint16& change) noexcept
-        : callbacks(callbacks), influx(influx), change(change) {
-        ++influx;
+void ExCallbackPoolBase::initialize(Slot* storage) noexcept {
+    for (size_t i = 0; i < usage.capacity; ++i) {
+        Slot& slot = storage[i];
+        slot.pool = this;
+        slot.next = freeHead;
+        freeHead = &slot;
     }
-    ~InvocationGuard() noexcept {
-        finishInvocation(callbacks, influx, change);
-    }
-    InvocationGuard(const InvocationGuard&) = delete;
-    InvocationGuard& operator=(const InvocationGuard&) = delete;
-};
-
-// class ExCallbackList
-//
-bool ExCallbackList::CallbackList::remove2(const ExCallback& cb) {
-    for (iterator i = begin(); i != end(); ++i) {
-        // Be careful not to remove items from this list within the callback.
-        if ((i->flag & fRemoved) == 0U && (*i).func == cb.func &&
-            (*i).data == cb.data) {
-            if (influx > 0U) {
-                change = 1U;
-                (*i).flag |= fRemoved;
-            } else {
-                erase(i);
-            }
-            return true; // tbd - all ?
-        }
-    }
-    return false;
 }
 
-void ExCallbackList::CallbackList::push(const Callback& cb) {
-    insertCallback(*this, cb, influx, change);
-}
-
-uint32 ExCallbackList::CallbackList::invoke(const void* object, const void* cbinfo) {
-    uint32 r = Ex_Continue;
-    InvocationGuard guard(*this, influx, change);
-    for (iterator i = begin(); i != end();) {
-        iterator it = i++;
-        Callback& cb = *it;
-        if (cb.flag & (fRemoved | fHoldOff)) {
-            continue;
-        }
-
-        r = cb(object, cbinfo);
-
-        if (ExIsHalt(r)) {
-            r |= Ex_End;
-            break;
-        }
-        // should remove by invoker ?
-        if ((r & Ex_Remove) != 0U) {
-            change = 1U;
-            cb.flag |= fRemoved;
-        }
-        // should skip remain callbacks ?
-        if ((r & Ex_Break) != 0U) {
-            break;
-        }
+void ExCallbackPoolBase::shutdown(Slot* storage) noexcept {
+    for (size_t i = 0; usage.used && i < usage.capacity; ++i) {
+        if (storage[i].owner) storage[i].unbind();
     }
-    return r;
+    if (usage.used) {
+        // A running list still has deferred removals pointing into this pool.
+        exassert(!usage.used);
+        std::abort();
+    }
 }
 
-// class ExListenerList
-//
-// Compare the receiver/context and the matching callable representation.
-static bool sameListenerCallback(const ExCallback& a, const ExCallback& b) noexcept {
-    if (a.data != b.data) return false;
-#if EX2CONF_DISABLE_STDCALL
-    if (a.invoker != b.invoker) return false;
-    if (a.invoker == &ExCallback::funcptr) return a.vfunc == b.vfunc;
+ExCallbackPoolBase::Slot* ExCallbackPoolBase::acquire(const ExCallback& source) noexcept {
+    auto* const slot = static_cast<Slot*>(freeHead);
+    if (!slot || !slot->tryCopyFrom(source)) {
+        ++usage.failures;
+        return nullptr;
+    }
+    freeHead = slot->next;
+    if (++serial == 0) ++serial; // zero denotes a free or retired slot
+    slot->generation = serial;
+    ++usage.used;
+    usage.peak = std::max(usage.peak, usage.used);
+    if (armed && usage.used >= usage.capacity - usage.capacity / 5) {
+        armed = false;
+        ++usage.warnings;
+        pending = usage.used;
+        if (watch) watch->callbackWarningPending = true;
+        else flushWarnings();
+    }
+    return slot;
+}
+
+void ExCallbackPoolBase::release(ExCallback& node) noexcept {
+    auto& slot = static_cast<Slot&>(node);
+    ExCallbackPoolBase& pool = *slot.pool;
+    slot.generation = 0;
+    if (!slot.reset()) std::abort(); // pool nodes cannot be borrowed by a gate
+    slot.flags = 0;
+    slot.next = pool.freeHead;
+    pool.freeHead = &slot;
+    if (--pool.usage.used <= pool.usage.capacity * 7 / 10) pool.armed = true;
+}
+
+namespace {
+// Keep diagnostics independent of stdio buffering and locale setup.
+struct CallbackWarning {
+    char message[256];
+    char* out = message;
+    char* const end = message + sizeof(message) - 2;
+
+    void text(const char* s) noexcept {
+        while (*s && out < end) *out++ = *s++;
+    }
+    void number(uint64 value, int base = 10) noexcept {
+        out = std::to_chars(out, end, value, base).ptr;
+    }
+    void writeLine() noexcept {
+        *out++ = '\n';
+#ifdef WIN32
+        *out = '\0';
+        OutputDebugStringA(message);
+        DWORD written;
+        (void)WriteFile(GetStdHandle(STD_ERROR_HANDLE), message, static_cast<DWORD>(out - message),
+                        &written, nullptr);
+#else
+        const auto written = ::write(STDERR_FILENO, message, static_cast<size_t>(out - message));
+        (void)written;
 #endif
-    return a.func == b.func;
-}
-
-template <typename Match>
-size_t ExListenerList::ListenerList::removeMatching(Match matches, bool all) {
-    size_t count = 0;
-    for (auto it = begin(); it != end();) {
-        if ((it->flag & fRemoved) || !matches(*it)) {
-            ++it;
-            continue;
-        }
-        if (influx != 0U) {
-            it->flag |= fRemoved;
-            change = 1U;
-            ++it;
-        } else {
-            it = erase(it);
-        }
-        ++count;
-        if (!all) break;
     }
-    return count;
+};
+} // namespace
+
+void ExCallbackPoolBase::flushWarnings() noexcept {
+    if (!pending) return;
+    CallbackWarning log;
+    log.text("WARN ExCallbackPool ");
+    log.text(label);
+    log.text(" used="); log.number(pending);
+    log.text("/"); log.number(usage.capacity);
+    log.text(" peak="); log.number(usage.peak);
+    log.text(" failures="); log.number(usage.failures);
+    log.text(" warnings="); log.number(usage.warnings);
+    pending = 0;
+    log.writeLine();
 }
 
-bool ExListenerList::ListenerList::remove2(uint32 type, uint8 prio) {
-    return removeMatching([type, prio](const Listener& item) {
-        return item.type == type && item.prio == prio;
-    }, false) != 0U;
+void ExCallback::warnReuse(const char* operation, const char* reason) noexcept {
+    if (pendingRemoval()) {
+        if (flags & ListBase::fWarned) return;
+        flags |= ListBase::fWarned;
+    }
+    CallbackWarning log;
+    log.text("WARN ExCallback ");
+    log.text(reason);
+    log.text(" op="); log.text(operation);
+    log.text(" cb=0x"); log.number(reinterpret_cast<std::uintptr_t>(this), 16);
+    if (owner) {
+        log.text(" owner=0x"); log.number(reinterpret_cast<std::uintptr_t>(owner), 16);
+        log.text(" type="); log.number(type);
+        log.text(" prio="); log.number(prio);
+    }
+    log.writeLine();
 }
 
-bool ExListenerList::ListenerList::removeCallback(uint32 type, const ExCallback& cb) {
-    return removeMatching([type, &cb](const Listener& item) {
-        return item.type == type && sameListenerCallback(item, cb);
-    }, false) != 0U;
+bool ExCallback::canRebind() noexcept {
+    if (pendingConflict("rebind")) return false;
+    if (busy || gates) {
+        warnReuse("rebind", busy ? "busy-capture" : "borrowed-capture");
+        return false;
+    }
+    return bound();
 }
 
-size_t ExListenerList::ListenerList::removeAll() {
-    return removeMatching([](const Listener&) { return true; }, true);
+bool ExCallback::replaceMethod(const Method& next) noexcept {
+    if (!canRebind()) return false;
+    if (plain) {
+        // The invoker loaded the current receiver and function before entry.
+        method = next;
+    } else {
+        if (!Target::reset()) return false;
+        ::new (&method) Method(next);
+        plain = true;
+    }
+    return true;
 }
 
-size_t ExListenerList::ListenerList::removeAll(uint32 type) {
-    return removeMatching([type](const Listener& item) { return item.type == type; }, true);
+ExCallback::~ExCallback() noexcept {
+    if (busy) {
+        // The closure itself is still executing or being constructed/destroyed.
+        exassert(!busy);
+        std::abort();
+    }
+    if (owner) owner->detach(*this);
+    while (gates) gates->releaseCapture();
+    (void)reset();
 }
 
-void ExListenerList::ListenerList::push(const Listener& cb) {
-    insertCallback(*this, cb, influx, change);
+bool ExCallback::unbind() noexcept {
+    return owner && owner->remove(*this);
 }
 
-uint32 ExListenerList::ListenerList::invoke(uint32 type, const void* object, const void* cbinfo) {
+bool ExCallback::reset() noexcept {
+    if (pendingConflict("reset")) return false;
+    if (owner || gates || !Target::reset()) return false;
+    watchReady = false;
+    return true;
+}
+
+void ExCallback::ListBase::insert(ExCallback*& head, ExCallback& cb, uint32 type,
+                                  uint8 prio, uint8 flags) noexcept {
+    ExCallback** link = &head;
+    while (*link && (*link)->prio < prio) { // newest first for equal priority
+        link = &(*link)->next;
+    }
+    cb.owner = this;
+    cb.type = type;
+    cb.prio = prio;
+    cb.flags = flags;
+    cb.prevLink = link;
+    cb.next = *link;
+    if (cb.next) cb.next->prevLink = &cb.next;
+    *link = &cb;
+    ++count;
+    if (active) {
+        cb.flags |= fHoldOff;
+        changed = true;
+    }
+}
+
+void ExCallback::ListBase::detach(ExCallback& cb) noexcept {
+    for (Frame* f = active; f; f = f->outer) {
+        if (f->current == &cb) f->current = nullptr;
+        if (f->next == &cb) f->next = cb.next;
+    }
+    *cb.prevLink = cb.next;
+    if (cb.next) cb.next->prevLink = cb.prevLink;
+    --count;
+    cb.owner = nullptr;
+    cb.prevLink = nullptr;
+    cb.next = nullptr;
+    if (cb.flags & fOwned) {
+        delete static_cast<Owned*>(&cb);
+    } else if (cb.flags & fPooled) {
+        ExCallbackPoolBase::release(cb);
+    } else {
+        cb.flags = 0;
+    }
+}
+
+bool ExCallback::ListBase::remove(ExCallback& cb) noexcept {
+    if (cb.flags & fRemoved) return false;
+    if (active) {
+        cb.flags |= fRemoved;
+        if (cb.flags & fPooled) {
+            static_cast<ExCallbackPoolBase::Slot&>(cb).generation = 0;
+        }
+        changed = true;
+        if (cb.flags & fOwned) {
+            static_cast<Owned&>(cb).binding.reset();
+        }
+    } else {
+        detach(cb);
+    }
+    return true;
+}
+
+void ExCallback::ListBase::finish(ExCallback* head) noexcept {
+    for (ExCallback* cb = head; cb;) {
+        ExCallback* const next = cb->next;
+        if (cb->flags & fRemoved) {
+            detach(*cb);
+        } else {
+            cb->flags &= ~fHoldOff;
+        }
+        cb = next;
+    }
+}
+
+uint32 ExCallback::ListBase::dispatch(Frame& frame, ExWatch* watch, uint32 type,
+                                      const void* object, const void* info) {
     uint32 r = Ex_Continue;
-    InvocationGuard guard(*this, influx, change);
-    for (iterator i = begin(); i != end();) {
-        iterator it = i++;
-        Listener& cb = *it;
-        if (cb.flag & (fRemoved | fHoldOff)) {
-            continue;
-        }
-        if (cb.type != type) {
-            continue;
-        }
-        r = cb(object, cbinfo);
+    while (frame.next) {
+        ExCallback* const cb = frame.next;
+        frame.next = cb->next;
+        if ((cb->flags & (fRemoved | fHoldOff)) || cb->type != type) continue;
 
+        frame.current = cb;
+        r = (*cb)(object, info);
+        if (watch) r |= watch->getHalt();
         if (ExIsHalt(r)) {
-            r |= Ex_End;
-            break;
+            return watch ? watch->setHalt(r) : (r | Ex_End);
         }
-        // should remove by invoker ?
-        if ((r & Ex_Remove) != 0U) {
-            change = 1U;
-            cb.flag |= fRemoved;
+        if ((r & Ex_Remove) && frame.current) {
+            remove(*frame.current);
         }
-        // should skip remain callbacks ?
-        if ((r & Ex_Break) != 0U) {
-            break;
-        }
-    }
-    return r;
-}
-
-// class ExWidget::ListenerList
-//
-void ExWidget::ListenerList::unlink(const ExLink::Node* node) noexcept {
-    // A null node unlinks every managed listener when the sender dies.
-    // Invocation saves an iterator to the next element, so defer erasure
-    // until the outermost dispatch has finished.
-    for (auto i = begin(); i != end();) {
-        if (!i->binding || (node && i->binding.get() != node)) {
-            ++i;
-            continue;
-        }
-        if (influx != 0U) {
-            i->binding.reset();
-            i->flag |= fRemoved;
-            change = 1U;
-            ++i;
-        } else {
-            i = erase(i);
-        }
-        if (node) {
-            break;
-        }
-    }
-}
-
-bool ExWidget::ListenerList::remove(const uint32 type, const uint8 prio) {
-    for (iterator i = begin(); i != end(); ++i) {
-        // Be careful not to remove items from this list within the callback.
-        if ((i->flag & fRemoved) == 0U && (*i).type == type &&
-            (*i).prio == prio) {
-            if (influx > 0U) {
-                i->binding.reset();
-                change = 1U;
-                (*i).flag |= fRemoved;
-            } else {
-                erase(i);
-            }
-            return true; // tbd - all ?
-        }
-    }
-    return false;
-}
-
-void ExWidget::ListenerList::push(const Listener& cb) {
-    insertCallback(*this, cb, influx, change);
-}
-
-uint32 ExWidget::ListenerList::invoke(ExWatch* watch, const uint32 type, const ExObject* object, const ExCbInfo* cbinfo) {
-    uint32 r = Ex_Continue;
-    InvocationGuard guard(*this, influx, change);
-    for (iterator i = begin(); i != end();) {
-        iterator it = i++;
-        Listener& cb = *it;
-        if (cb.flag & (fRemoved | fHoldOff)) {
-            continue;
-        }
-        if (cb.type != type) {
-            continue;
-        }
-        r = cb(object, cbinfo);
-
-        if (watch != nullptr) {
-            r |= watch->getHalt();
-            if (ExIsHalt(r)) {
-                r = watch->setHalt(r);
-                break;
-            }
-        } else {
-            if (ExIsHalt(r)) {
-                r |= Ex_End;
-                break;
-            }
-        }
-        // should remove by invoker ?
-        if ((r & Ex_Remove) != 0U) {
-            cb.binding.reset();
-            change = 1U;
-            cb.flag |= fRemoved;
-        }
-        // should skip remain callbacks ?
-        if ((r & Ex_Break) != 0U) {
-            break;
-        }
-    }
-    return r;
-}
-
-// class ExWindow::CallbackList
-//
-bool ExWindow::CallbackList::remove2(const ExCallback& cb) {
-    for (iterator i = begin(); i != end(); ++i) {
-        // Be careful not to remove items from this list within the callback.
-        if ((i->flag & fRemoved) == 0U && (*i).func == cb.func &&
-            (*i).data == cb.data) {
-            if (influx > 0U) {
-                change = 1U;
-                (*i).flag |= fRemoved;
-            } else {
-                erase(i);
-            }
-            return true; // tbd - all ?
-        }
-    }
-    return false;
-}
-
-void ExWindow::CallbackList::push(const Callback& cb) {
-    insertCallback(*this, cb, influx, change);
-}
-
-uint32 ExWindow::CallbackList::invoke(ExWatch* watch, const ExObject* object, const ExCbInfo* cbinfo) {
-    uint32 r = Ex_Continue;
-    InvocationGuard guard(*this, influx, change);
-    for (iterator i = begin(); i != end();) {
-        iterator it = i++;
-        Callback& cb = *it;
-        if (cb.flag & (fRemoved | fHoldOff)) {
-            continue;
-        }
-
-        r = cb(object, cbinfo);
-
-        if (watch != nullptr) {
-            r |= watch->getHalt();
-            if (ExIsHalt(r)) {
-                r = watch->setHalt(r);
-                break;
-            }
-        } else {
-            if (ExIsHalt(r)) {
-                r |= Ex_End;
-                break;
-            }
-        }
-        // should remove by invoker ?
-        if ((r & Ex_Remove) != 0U) {
-            change = 1U;
-            cb.flag |= fRemoved;
-        }
-        // should skip remain callbacks ?
-        if ((r & Ex_Break) != 0U) {
-            break;
-        }
+        if (r & Ex_Break) break;
     }
     return r;
 }

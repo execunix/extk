@@ -47,11 +47,11 @@ Each `panes[i].layout()` calls the same listener again with a panel as the targe
 
 Move the panel with `btns0-2` and resize the window horizontally. The [WM_SIZE handler](../../../../libex2/exwproc.cpp) calculates the new layout from the new dimensions, so the previous manual offset is lost. An unchanged size skips the layout pass.
 
-`setVisible(false)` releases input state, clears `visualRgn`, and requests a region rebuild. The children retain their own flags. If a button marked `[*]` is missing, inspect its parents. `isVisible()` checks ancestor flags up to the disjoint window. A later rendering pass accounts for occlusion by other widgets.
+`setVisible(false)` releases input state, clears `visualRgn`, and requests a region rebuild. The children retain their own flags. If a button marked `[*]` is missing, inspect its parents. `isVisible()` checks ancestor flags up to the disjoint `ExWindow`. A later rendering pass accounts for occlusion by other widgets.
 
 ## Wrapping up
 
-Separating the visibility flag from actual visibility makes it clear where to start when a button is missing. Parent-relative coordinates and the layout callback keep the layout code in one place even when the window size changes.
+If a button marked `[*]` in `enum` is missing, check the parent panel’s visibility flag. If the button moves after a resize, check the coordinates that `onLayout()` computes relative to the panel.
 
 The next article covers button input and focus movement. Thank you for reading.
 

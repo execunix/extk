@@ -405,8 +405,13 @@ bool App::init(const std::string& dir, const std::string& configFile, bool dryRu
 
     player.setup(&settings, host.displayName());
     player.setDryRun(dryRun);
-    player.onChanged = [this]() { dispatchPlayer(); };
-    player.onError = [this](const std::string& msg) { notify("재생 오류", msg); };
+    if (!player.onChanged.bind<Player, const void>([this](Player*, const void*) { dispatchPlayer(); }) ||
+        !player.onError.bind<Player, const std::string>([this](Player*, const std::string* msg) {
+            notify("재생 오류", *msg);
+        })) {
+        err = "Cannot bind player callbacks";
+        return false;
+    }
 
     tickTimer.init(exWatchDisp, this, &App::onTickTimer);
     toastTimer.init(exWatchDisp, this, &App::onToastTimer);
@@ -418,6 +423,22 @@ bool App::init(const std::string& dir, const std::string& configFile, bool dryRu
         notify("설정을 저장하지 못했습니다", configError);
     }
     return true;
+}
+
+uint32 App::hostKey(EtHost*, EtHostKey* offer) {
+    offer->consumed = onKey(offer->key);
+    return Ex_Continue;
+}
+
+uint32 App::hostButton(EtHost*, EtHostButton* event) {
+    (void)onButton(event->button, event->x, event->y);
+    return Ex_Continue;
+}
+
+uint32 App::hostClose(EtHost*, EtHostClose* request) {
+    shutdown();
+    request->allow = true;
+    return Ex_Continue;
 }
 
 void App::shutdown() {

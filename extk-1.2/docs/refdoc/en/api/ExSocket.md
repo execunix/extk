@@ -6,6 +6,8 @@ Connect a nonblocking TCP or local stream socket and exchange data as an `ExStre
 
 [libex2/exsocket.h](../../../../libex2/exsocket.h) · [libex2/exsocket.cpp](../../../../libex2/exsocket.cpp)
 
+For a console app, link `libec2` and include `<excore.h>` before other EXTK headers. The example using `ExMainLoop()` below uses `<ex.h>` and `libex2`.
+
 [`connect`](#connect) · [`adopt`](#adopt) · [`localAddress`](#localaddress) · [`peerAddress`](#peeraddress) · [`setNoDelay`](#setnodelay) · [`setKeepAlive`](#setkeepalive)
 
 `ExSocket` derives from [ExStream](ExStream.md). Read, write, and close it with the functions of that class. A socket accepted by [ExServer::accept](ExServer.md#accept) is already open. Writes use `MSG_NOSIGNAL`, so a closed peer reports `EPIPE` instead of raising `SIGPIPE`.
@@ -19,6 +21,8 @@ Start connecting to an address.
 ```cpp
 #include <ex.h>
 
+static constexpr size_t DefaultSocketOutputCapacity = 256U * 1024U;
+
 bool connect(ExWatch* watch, const ExSockAddr& address);
 ```
 
@@ -29,15 +33,17 @@ bool connect(ExWatch* watch, const ExSockAddr& address);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-Closes the socket if it is open and starts a nonblocking connect. The socket enters `Opening`; the result arrives later as `Opened` or as `Failed` with an error such as `ECONNREFUSED` or `ETIMEDOUT`. Even a connect that completes at once reports `Opened` from the watch, never from inside this call. Data written before `Opened` is queued and sent after it. To bound the wait, start an [ExTimer](ExTimer.md) and call `close()` when it fires. On Windows the socket selects its events before connecting, and `FD_CONNECT` completes the connect.
+Closes any open socket and starts a nonblocking connection. The socket enters `Opening`. Even if the connection completes immediately, the watch reports `Opened` later. If the pending connection fails, the watch reports `Failed` with an error such as `ECONNREFUSED` or `ETIMEDOUT`. The socket queues data written before `Opened` and sends it once connected. To limit the wait, start an [ExTimer](ExTimer.md) and call `close()` when it expires. On Windows, the socket selects events before connecting and checks the result on `FD_CONNECT`.
+
+The default input and output rings share one 320 KiB allocation, with 64 KiB for input and 256 KiB for output. To choose capacities, prepare both directions with [prepareBuffers](ExStream.md#preparebuffers) before `connect()`, [adopt](#adopt), or [ExServer::accept](ExServer.md#accept). When supplying `ExStream::Storage<In, Out>`, dedicate one instance to each socket and keep it alive until socket destruction. Windows sockets do not need `Async`.
 
 **Returns**
 
-`true` if the connect started. Returns `false` with the `errno` value in `getError()` if the address is invalid or the OS rejects the connect at once.
+Returns `true` when the connection attempt starts. An invalid address or immediate rejection by the OS returns `false`. In that case, check `getError()` for the `errno` value because no `Failed` event follows.
 
 **Classification**
 
@@ -66,11 +72,11 @@ bool adopt(ExWatch* watch, ExIoFd socket);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-Closes the socket if it is open and registers `socket` as an `Open` stream; no `Opened` event follows. The stream owns the socket afterwards and closes it on failure as well. [ExServer::accept](ExServer.md#accept) uses this function. It hides [ExStream::adopt](ExStream.md#adopt), which on Windows takes overlapped file and pipe handles. On Windows the socket uses the [`Readiness` model](ExIoHandle.md#getmodel) through `WSAEventSelect()`, which also makes it nonblocking.
+Closes any open socket and registers `socket` as an `Open` stream. No `Opened` event follows. The stream takes ownership of the socket and closes it even if registration fails. [ExServer::accept](ExServer.md#accept) calls this function. This overload hides [ExStream::adopt](ExStream.md#adopt), which accepts overlapped file and pipe handles on Windows. On Windows, the socket uses the [`Readiness` model](ExIoHandle.md#getmodel) with `WSAEventSelect()`, which also switches it to nonblocking mode.
 
 **Returns**
 
@@ -98,7 +104,7 @@ ExSockAddr localAddress() const;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -130,7 +136,7 @@ ExSockAddr peerAddress() const;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -162,7 +168,7 @@ bool setNoDelay(bool enable);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -194,7 +200,7 @@ bool setKeepAlive(bool enable);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -216,6 +222,8 @@ I/O. Call on the thread of the socket's watch.
 
 Run a loopback echo server and a client on the same watch. The client writes `ping` before the connection opens; the data is sent after `Opened`.
 
+Each socket has 4 KiB of caller storage in each direction. The example uses `link()`, `readAll()`, and `toString()`, which can allocate.
+
 ```cpp
 #include <ex.h>
 #include <cstdio>
@@ -224,6 +232,7 @@ Run a loopback echo server and a client on the same watch. The client writes `pi
 struct Echo {
     ExLife life;
     ExServer server;
+    ExStream::Storage<4096, 4096> peerStorage, clientStorage;
     ExSocket peer, client;
     ExWeakLife lifetime() const { return life.weak(); }
 
@@ -268,7 +277,9 @@ int main() {
     int result = 1;
     {
         Echo echo;
-        if (echo.server.listen(&loop, ExSockAddr::loopback(0))) {
+        if (echo.peer.prepareBuffers(echo.peerStorage.buffers()) &&
+            echo.client.prepareBuffers(echo.clientStorage.buffers()) &&
+            echo.server.listen(&loop, ExSockAddr::loopback(0))) {
             echo.server.link(&echo, &Echo::onServer);
             echo.client.link(&echo, &Echo::onClient);
             if (echo.client.connect(&loop, echo.server.localAddress())) {

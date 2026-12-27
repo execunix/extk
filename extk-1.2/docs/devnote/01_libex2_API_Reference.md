@@ -2,7 +2,7 @@
 
 [개발 노트 목록](README.md) · [코어 계층도](../refdoc/ko/api/ClassHierarchy.md#libex2) · [툴킷 계층도](../refdoc/ko/api/ClassHierarchy.md#libextk) · [함수별 레퍼런스](../refdoc/ko/api/README.md) · [한영 API 색인](../refdoc/README.md)
 
-[libex2](../../libex2/)는 위젯 트리, `ExWindow`, 렌더링과 이벤트 루프를 제공합니다. 처음 사용한다면 메모리 캔버스에서 위젯을 활성화해보면 됩니다. 클래스의 선언이나 빌드 방법은 아래 표에서 바로 찾아볼 수 있습니다.
+[libex2](../../libex2/)는 위젯 트리, `ExWindow`, 렌더링과 이벤트 루프를 제공합니다. 처음 사용한다면 메모리 캔버스에서 위젯을 활성화해보면 됩니다. 클래스 선언과 빌드 방법은 아래 표에서 찾을 수 있습니다.
 
 | 목적 | 바로 가기 |
 | --- | --- |
@@ -17,7 +17,7 @@
 
 초록색 영역에 포커스를 주고 활성화하면 빨간색으로 바뀝니다. 수신자를 파괴한 뒤 같은 입력을 보내면 빨간색이 유지되고 다시 그릴 영역도 생기지 않습니다. 이 동작을 메모리에서 재현하면서 **위젯 트리, 리스너 수명, 갱신 영역**이 어떻게 연결되는지 살펴보겠습니다.
 
-프로젝트 헤더는 [ex.h](../../libex2/ex.h) 하나만 포함합니다. [ExFocusScope](../../libex2/exfocus.h)로 선택 가능한 위젯에 포커스를 주고, [ExConnection](../../libex2/exbind.h)으로 등록 상태를 관찰합니다. [회귀 테스트](../../libextk/tests/render.cpp)와 같이 화면에 윈도우를 띄우지 않고 Cairo 이미지에서 색상과 좌표를 검사합니다.
+프로젝트 헤더는 [ex.h](../../libex2/ex.h) 하나만 포함합니다. [ExFocusScope](../../libex2/exfocus.h)로 선택 가능한 위젯에 포커스를 주고 [ExLink](../../libex2/exlink.h)로 연결 상태를 확인합니다. [회귀 테스트](../../libextk/tests/render.cpp)와 같이 화면에 윈도우를 띄우지 않고 Cairo 이미지에서 색상과 좌표를 검사합니다.
 
 | 순서 | 조작 | 확인할 결과 |
 | --- | --- | --- |
@@ -67,17 +67,17 @@ int main() {
     ExWidget field;
     const ExRect area(10, 12, 48, 24);
     field.init(&window, "field", &area);
-    field.drawFunc = window.drawFunc;
+    field.drawFunc = ExDrawFunc(paint, static_cast<void*>(nullptr));
     field.value = 1;
     field.setOpaque(true);
     field.setFlags(Ex_Selectable);
 
     Receiver receiver;
     receiver.init(nullptr, "receiver");
-    const auto link = field.connect(&receiver, &Receiver::activate, Ex_CbActivate);
+    const auto link = field.link(&receiver, &Receiver::activate, Ex_CbActivate);
     ExFocusScope focus(window);
     focus.move(1);
-    assert(window.getFocused() == &field && link.connected());
+    assert(window.getFocused() == &field && link.linked());
 
     const auto pixel = [&window](int x, int y) {
         const auto& gc = window.canvas->gc;
@@ -101,19 +101,19 @@ int main() {
     receiver.destroy();
     focus.activate(key);
     window.render(painted);
-    assert(!link.connected() && receiver.count == 1 && painted.empty());
-    std::printf("count=%d connected=%d empty=%d\n",
-                receiver.count, link.connected(), painted.empty());
+    assert(!link.linked() && receiver.count == 1 && painted.empty());
+    std::printf("count=%d linked=%d empty=%d\n",
+                receiver.count, link.linked(), painted.empty());
     window.destroy();
 }
 ```
 
-Linux x86-64 호스트의 `extk-1.2/`에서 다음 명령을 실행해주세요. SDK를 활성화하지 않은 셸에서 기본 디버그 경로와 fb0 구성을 사용합니다. `pkg-config`로 Cairo, JPEG, PNG, FreeType 개발 패키지를 찾을 수 있어야 합니다.
+Linux x86-64 호스트의 `extk-1.2/`에서 다음 명령을 실행해주세요. SDK를 활성화하지 않은 셸에서 기본 디버그 경로와 fb0 구성을 사용합니다. 예제에서 Cairo 표면을 직접 읽으므로 `RENDERER=cairo`를 지정합니다. `pkg-config`로 Cairo, JPEG, PNG, FreeType 개발 패키지를 찾을 수 있어야 합니다.
 
 ```sh
 (
     set -eu
-    make -C libex2/target-ar CONF_X11=n all
+    make -C libex2/target-ar CONF_X11=n RENDERER=cairo all
     work=$(mktemp -d)
     awk '/^```cpp$/ {code=1; next} code && /^```$/ {exit} code {print}' \
         docs/devnote/01_libex2_API_Reference.md > "$work/field.cpp"
@@ -127,7 +127,7 @@ Linux x86-64 호스트의 `extk-1.2/`에서 다음 명령을 실행해주세요.
 )
 ```
 
-성공하면 `count=1 connected=0 empty=1`을 출력합니다. `assert`로 픽셀과 영역을 검사하므로 컴파일할 때 `NDEBUG`를 정의하지 말아주세요. X11 구성을 확인하려면 `CONF_X11=y`, `-DCONF_X11`, `out/dbg/libex2_x11_x64.a`를 함께 사용하고 링크 라이브러리에 `x11`을 추가해주세요.
+성공하면 `count=1 linked=0 empty=1`을 출력합니다. `assert`로 픽셀과 영역을 검사하므로 컴파일할 때 `NDEBUG`를 정의하지 말아주세요. X11 구성을 확인하려면 `CONF_X11=y`, `-DCONF_X11`, `out/dbg/libex2_x11_x64.a`를 함께 사용하고 링크 라이브러리에 `x11`을 추가해주세요.
 
 이 예제는 키 메시지를 직접 만들어 `activate()`를 호출합니다. 실제 앱에서는 키를 처리할 때 [dispatchKey()](../refdoc/ko/api/ExFocusScope.md#dispatchkey)의 결과를 확인하고, 처리되지 않은 키 중 활성화에 사용할 키를 앱에서 선택해주세요.
 
@@ -172,7 +172,7 @@ Linux x86-64 호스트의 `extk-1.2/`에서 다음 명령을 실행해주세요.
 | 변경 요청 | 내용은 `damage()`, 위치와 크기는 `setPos()`, `setSize()`, `setArea()`를 사용해주세요. `area`에 직접 쓰면 위치 변경에 필요한 영역 계산을 건너뛸 수 있습니다. |
 | 가시 영역 계산 | [Culling4ST](../../libex2/exrender.cpp)가 앞에 있는 위젯의 불투명 영역을 누적합니다. 전체를 불투명하게 채우는 위젯에만 `setOpaque(true)`를 적용해주세요. 부분적으로 가리는 범위는 위젯 기준 `setOpaqueRegion()`으로 지정합니다. |
 | 그리기 | `Drawing4ST`가 뒤에서 앞으로 `drawFunc`를 호출합니다. `ExCairo cr(target, clip)`로 콜백의 클립을 적용하면 `cr_paint()`도 그 영역 안에만 그립니다. |
-| 결과 전달 | `window.render(painted)`는 백 버퍼를 갱신하고 최종 영역을 `painted`에 기록합니다. [캔버스](../../libex2/excanvas.h)의 `update`와 별개인 `ExRegion`을 넘겨주세요. 실제 표시 경로는 [flush()](../refdoc/ko/api/ExWindow.md#flush)와 앱의 `flushFunc`를 확인해주세요. |
+| 결과 전달 | `window.render(painted)`는 백버퍼를 갱신하고 최종 영역을 `painted`에 기록합니다. [캔버스](../../libex2/excanvas.h)의 `update`와 별개인 `ExRegion`을 넘겨주세요. 실제 표시 경로는 [flush()](../refdoc/ko/api/ExWindow.md#flush)와 앱의 `flushFunc`를 확인해주세요. |
 
 [ExRender](../refdoc/ko/api/ExRender.md)의 `render4MT()`는 `render()`로 연결되는 호환 함수입니다. 위젯 콜백은 GUI 스레드에서 실행합니다. 내용이 고정된 패널을 이동할 때는 [OwnGC](02_ExRender_OwnGC_Analysis.md)의 `copyRgn`으로 부모에 합성할 픽셀을 확인해주세요. 작업 스레드에서 다음 이미지를 만드는 경우에는 [EtSurface](../refdoc/ko/api/EtSurface.md)를 사용할 수 있습니다.
 
@@ -183,7 +183,7 @@ Linux x86-64 호스트의 `extk-1.2/`에서 다음 명령을 실행해주세요.
 | 구성 | 기준 크기와 확인 방법 |
 | --- | --- |
 | fb0 | `ExApp::smSize`에 지정한 논리 크기를 사용합니다. 미설정 시 초기화한 논리 크기를 유지합니다. |
-| X11 | 루트 윈도우 크기를 기준으로 요청합니다. 윈도우 관리자의 비동기 응답까지 고려한 [검사 코드](../../libextk/tests/x11/fullscreen.cpp)를 참고해주세요. |
+| X11 | 루트 윈도우 크기를 기준으로 요청합니다. 윈도우 관리자의 비동기 응답까지 고려한 [검사 코드](../../libextk/tests/x11/fullscreen.cpp)에서 확인하면 됩니다. |
 | Windows | 대상 모니터 전체 영역에 맞춥니다. [appdemo2 설명서](../refdoc/ko/app/appdemo2.md)에서 빌드와 실행 환경을 확인해주세요. |
 
 ---
@@ -203,11 +203,11 @@ Linux x86-64 호스트의 `extk-1.2/`에서 다음 명령을 실행해주세요.
 ---
 ## 6. 콜백과 수명
 
-[connect()](../refdoc/ko/api/ExWidget.md#connect)는 등록 한 건을 나타내는 `ExConnection`을 반환합니다. 같은 이벤트를 여러 번 등록할 수 있습니다. 우선순위 값이 작을수록 먼저 호출되며 동순위에서는 최근에 등록한 리스너가 먼저 실행됩니다.
+[link()](../refdoc/ko/api/ExWidget.md#link)는 등록 한 건을 나타내는 `ExLink`를 반환합니다. 같은 이벤트를 여러 번 등록할 수 있습니다. 우선순위 값이 작을수록 먼저 호출되며 동순위에서는 최근에 등록한 리스너가 먼저 실행됩니다.
 
-- 위젯 수신자는 `lifetime()`을 제공합니다. 일반 C++ 객체는 [ExLifetime](../refdoc/ko/api/ExLifetime.md)을 소유하고 `weak()`로 받은 [ExWeakLifetime](../refdoc/ko/api/ExWeakLifetime.md)을 연결 시 전달해주세요. 약한 토큰은 객체의 수명을 연장하지 않습니다.
-- [connected()](../refdoc/ko/api/ExConnection.md#connected)로 검사하고, 수신자가 살아 있는 동안 취소하려면 `disconnect()`를 호출해주세요. 핸들을 버려도 리스너는 남습니다. 연결과 해제는 소유자의 이벤트 루프에서 처리해주세요.
-- [invokeListener()](../refdoc/ko/api/ExWidget.md#invokelistener)는 동기 호출입니다. `Ex_Continue`는 계속 진행하고 `Ex_Remove`는 현재 항목을 제거합니다. `Ex_Break`는 순회를 멈추며 `Ex_End`는 제거와 중단을 함께 합니다. `Ex_Halt`는 디스패치 워치의 종료 상태에도 영향을 줍니다.
+- 수신자가 위젯이면 `link()`가 `lifetime()`을 호출합니다. 일반 C++ 객체라면 수신자에 [ExLife](../refdoc/ko/api/ExLife.md)를 두고 `weak()`로 얻은 [ExWeakLife](../refdoc/ko/api/ExWeakLife.md)를 `link()`에 전달해주세요. 약한 토큰은 객체의 수명을 연장하지 않습니다.
+- [linked()](../refdoc/ko/api/ExLink.md#linked)로 연결 상태를 확인하고, 수신자가 살아 있는 동안 취소하려면 `unlink()`를 호출해주세요. 핸들을 버려도 리스너는 남습니다. 연결과 해제는 소유자의 이벤트 루프에서 처리해주세요.
+- [invokeListener()](../refdoc/ko/api/ExWidget.md#invokelistener)는 동기 호출입니다. `Ex_Continue`는 계속 진행하고 `Ex_Remove`는 현재 항목을 제거합니다. `Ex_Break`는 순회를 멈추며 `Ex_End`는 제거와 중단을 함께 합니다. `Ex_Halt`는 `exWatchDisp`가 설정돼 있으면 그 워치의 종료를 요청합니다.
 
 ---
 ## 7. 메시지, 타이머와 작업 스레드
@@ -227,7 +227,7 @@ Linux x86-64 호스트의 `extk-1.2/`에서 다음 명령을 실행해주세요.
 | 증상 | 먼저 확인할 사항 |
 | --- | --- |
 | 윈도우는 열리지만 내용이 없습니다. | 캔버스 초기화 결과와 크기, `drawFunc`, 조상 위젯의 표시 상태, 첫 `painted` 영역을 차례로 확인해주세요. |
-| 활성화해도 색이 바뀌지 않습니다. | `getFocused()`와 `link.connected()`, `activate()` 결과, 수신자의 `damage()` 호출을 확인해주세요. |
+| 활성화해도 색이 바뀌지 않습니다. | `getFocused()`와 `link.linked()`, `activate()` 결과, 수신자의 `damage()` 호출을 확인해주세요. |
 | 이동 후 잔상이 남습니다. | [갱신 영역 그림](04_ExRender_Visual_Analysis.md)과 비교해 이전 위치가 복원되는지, [불투명 영역](07_ExRender_ShowHide_OpaqueCaching_Analysis.md)을 실제보다 넓게 지정했는지 살펴보면 됩니다. |
 | 콜백이 줄었는데도 느립니다. | [성능 측정 예제](03_ExRender_Performance_Guide.md)로 내용 그리기, 부모 합성, 추가 메모리와 경과 시간을 따로 측정해주세요. |
 | 종료할 때 접근 오류가 납니다. | 위젯의 파괴 순서, `Ex_FreeMemory`, 예약된 타이머와 메시지, 작업자 종료 여부를 [수명 테스트](../../libextk/tests/connection.cpp)와 비교해주세요. |
@@ -285,19 +285,19 @@ Linux x86-64 호스트의 `extk-1.2/`에서 다음 명령을 실행해주세요.
 | [`exobject.h`](../../libex2/exobject.h) | `ExObject`, `ExTypeInfo`, `ExIsBase`, `ExIsType` |
 | [`exgeomet.h`](../../libex2/exgeomet.h) | `ExPoint`, `ExSize`, `ExRect`, `ExBox`, `ExArc`, `ExSpan`, `ExTile` |
 | [`exregion.h`](../../libex2/exregion.h) | `ExRegion`, `ExOverlap` |
-| [`excallback.h`](../../libex2/excallback.h) | `ExCbInfo`, `ExPolyFunc`, `ExCallback`, `ExDrawFunc`, `ExFlushFunc`, `ExNotify`, `ExCallbackList`, `ExListenerList` |
-| [`exbind.h`](../../libex2/exbind.h) | `ExLifetime`, `ExWeakLifetime`, `ExConnection` |
+| [`excallback.h`](../../libex2/excallback.h) | `ExCbInfo`, `ExPolyFunc`, `ExCallback`, `ExDrawFunc`, `ExFlushFunc`, `ExCallbackList`, `ExListenerList` |
+| [`exlink.h`](../../libex2/exlink.h) | `ExLife`, `ExWeakLife`, `ExLink` |
 | [`exfocus.h`](../../libex2/exfocus.h) | `ExFocusScope`, 포커스 이동과 키 전달 |
 | [`exscreen.h`](../../libex2/exscreen.h) | `ExScreenTransform`, 논리 좌표와 물리 좌표 변환 |
 | [`exwidget.h`](../../libex2/exwidget.h) | `ExWgtRes`, `ExWidget`, 위젯 플래그 |
 | [`exwindow.h`](../../libex2/exwindow.h) | `ExWindow`, 전체 화면 표시, 포커스, 입력과 갱신 |
 | [`excanvas.h`](../../libex2/excanvas.h) | `ExCanvas` (Win32 전용 하위 클래스 포함) |
 | [`exrender.h`](../../libex2/exrender.h) | `ExRender`, 가림 계산과 그리기, 변경 영역 반환 |
-| [`exapp.h`](../../libex2/exapp.h) | `ExApp`, `ExMainLoop`, `ExModalBlock` |
-| [`exwatch.h`](../../libex2/exwatch.h) | `ExWatch`, `ExModalCtrl`, `ExHookProc` |
+| [`exapp.h`](../../libex2/exapp.h) | `ExApp`, `ExMainLoop`, `ExQuitMainLoop` |
+| [`exwatch.h`](../../libex2/exwatch.h) | `ExWatch`, `ExModalCtrl`, `ExModalHandle`, `ExModalResult`, `ExHookProc` |
 | [`extimer.h`](../../libex2/extimer.h) | `ExTimer`, 수명 연동과 반복 실행 |
 | [`exmessage.h`](../../libex2/exmessage.h) | `ExMsg`, `ExMsgFifo`, Linux용 `WM_*`/`VK_*` 상수 |
-| [`exthread.h`](../../libex2/exthread.h) | `ExThread`, `ExThread::Mutex`, 프로세스 초기화 |
+| [`exthread.h`](../../libex2/exthread.h) | `ExThread`, `ExMutex` 호환 별칭, 프로세스 초기화 |
 | [`exevent.h`](../../libex2/exevent.h) | `ExEvent`, `ExMutex`, `ExAutoLock` |
 | [`eximage.h`](../../libex2/eximage.h) | `ExImage`, 색상/픽셀 포맷 매크로 |
 | [`excairo.h`](../../libex2/excairo.h) | Cairo API 별칭(`cr_*`), `ExCairo` 헬퍼 |
@@ -365,11 +365,11 @@ Linux에서 `HWND`는 X11 윈도우 ID나 fb0 등록 핸들을 담습니다. X11
 inline bool ExIsHalt(const uint32 r);
 ```
 
-`ExIsHalt()`는 `Ex_Halt` 비트가 켜져 있는지 검사합니다. 타이머의 반복 중지 조건은 [9.13절](#913-extimer-extimerh)을 확인해주세요.
+`ExIsHalt()`는 `Ex_Halt` 비트가 켜져 있는지 검사합니다. 타이머가 반복을 멈추는 조건은 [9.13절](#913-extimer-extimerh)에서 확인하면 됩니다.
 
 #### 9.2.4. 콜백 타입 (`Ex_Cb*`)
 
-콜백 종류를 나타내는 `ExCallbackType`과 대응하는 `uint32` 상수입니다. 일부는 위젯의 `connect()`와 `addListener()`에서 수신 대상을 선택하는 데 사용합니다. 실제로 전달되는 `ExCbInfo::type`은 입력 단계에 따라 달라질 수 있습니다.
+콜백 종류를 나타내는 `ExCallbackType`과 대응하는 `uint32` 상수입니다. 일부는 위젯의 `link()`와 `addListener()`에서 수신 대상을 선택하는 데 사용합니다. 실제로 전달되는 `ExCbInfo::type`은 입력 단계에 따라 달라질 수 있습니다.
 
 | 상수 | 발생 시점 |
 |---|---|
@@ -678,7 +678,7 @@ struct ExRegion {
 
 #### 9.6.1. ExCbInfo
 
-콜백의 세 번째 인자로 전달되는 정보입니다. 파생해서 확장할 수 있습니다.
+위젯 리스너는 송신자 포인터 다음에 `ExCbInfo*`를 받습니다. `ExCbInfo`를 상속해 정보를 추가할 수 있습니다.
 
 ```text
 struct ExCbInfo {
@@ -687,6 +687,7 @@ struct ExCbInfo {
     ExMsg* exmsg;
     void* data;
     ExCbInfo(uint32 t, uint32 s = 0, ExMsg* e = nullptr, void* d = nullptr) noexcept;
+    ExTimer* timer() const noexcept;
     ExCbInfo* set(uint32 t, uint32 s, ExMsg* e, void* d = nullptr);
     ExCbInfo* set(uint32 t, uint32 s);
     ExCbInfo* set(uint32 t);
@@ -696,24 +697,27 @@ struct ExCbInfo {
 };
 ```
 
-#### 9.6.2. ExPolyFunc와 파생 타입
+#### 9.6.2. ExPolyFunc와 콜백 타입
 
-`ExPolyFunc<Ret, Arg...>`는 `data` 포인터와 호출 정보를 묶은 함수 객체입니다.
-두 가지 형태를 받습니다.
+`ExPolyFunc<Signature, Bytes>`는 함수의 호출 형식과 캡처를 저장할 바이트 수를 지정하는 함수 객체입니다.
+멤버 함수와 일반 함수는 다음과 같이 지정합니다.
 
 - 멤버 함수는 `(obj, &Class::method)` → `obj->method(args...)`
-- 자유 함수는 `(func, data)` → `func(data, args...)`
+- 일반 함수는 `(func, data)` → `func(data, args...)`
 
 | 타입 | 시그니처 | 쓰는 곳 |
 |---|---|---|
 | `ExCallback` | `uint32 f(A*, B*, C*)` | listener, filter, handler, timer |
 | `ExDrawFunc` | `void f(A*, ExCanvas*, const ExWgtRes*, const ExRegion*)` | `ExWgtRes::drawFunc` |
 | `ExFlushFunc` | `void f(A*, W*, const ExRegion*)` | `ExWindow::flushFunc`, `paintFunc` |
-| `ExNotify` | `uint32 f(A*, B*)` | `ExWatch::ioAdd` |
+| `ExCallback` | `uint32 f(A*, ExWatch*, const epoll_event*)` | `ExWatch::ioAdd` |
 | `ExHookProc` | `uint32 f(A*, uint32)` | `ExWatch::hook*` |
-| `ExThread::Proc` | `uint32 f(A*, B*)` | `ExThread::create` |
 
-`ExCallback cb(this, &MyWnd::onKey)`처럼 등록합니다. 자유 함수에는 `ExCallback cb(&onKeyFree, userData)`를 사용해주세요. `if (cb)`로 등록 여부를 확인한 뒤 `cb(object, cbinfo)`로 호출합니다.
+`ExThread::Proc`은 별도 타입입니다. `uint32 f(A*, B*)`나 멤버 함수 포인터를 원래 타입으로 호출합니다.
+
+`ExCallback cb(this, &MyWnd::onKey)`처럼 호출 대상을 지정합니다. 일반 함수에는 `ExCallback cb(&onKeyFree, userData)`를 사용해주세요. `if (cb)`로 호출 대상이 있는지 확인한 뒤 `cb(object, cbinfo)`로 호출합니다.
+
+`ExCallback`은 `ExPolyFunc`에 포인터 네 개 크기의 캡처 저장 공간을 둡니다. [bind](../refdoc/ko/api/ExCallback.md#bind)로 캡처를 직접 생성하고 `cb`를 목록에 등록합니다. `unbind()`로 등록을 해제한 뒤 `reset()`으로 캡처를 소멸시킵니다. 게이트나 타이머가 캡처를 참조하는 동안에는 `reset()`이 실패합니다.
 
 캡처 없는 람다는 `uint32(*)(void*, ExWidget*, ExCbInfo*)` 형태의 오버로드로 넘길 수 있습니다.
 
@@ -721,7 +725,9 @@ struct ExCbInfo {
 
 위젯·`ExWindow` 밖에서 독립적으로 쓰는 콜백 목록입니다. 기본 우선순위는 5입니다.
 
-두 목록은 중첩 호출 깊이와 보류 상태를 직접 관리하므로 복사와 이동을 금지합니다. 다른 함수에서 같은 목록을 사용할 때는 참조로 전달해주세요. 개별 `ExCallback`은 복사할 수 있습니다.
+`ExCallbackList`와 윈도우 필터·핸들러는 각각 `ExCallback::List<1>`을 사용합니다. `ExListenerList`와 위젯 리스너는 각각 `ExCallback::List<4>`를 사용합니다. `type & 3U`로 버킷을 고른 뒤 전체 타입을 비교하므로 같은 버킷에 여러 이벤트 타입을 등록할 수 있습니다. 다른 버킷으로 중첩 호출해도 가장 바깥쪽 호출이 끝날 때까지 새 항목의 실행을 보류합니다.
+
+두 목록은 중첩 호출 깊이와 보류 상태를 직접 관리하므로 복사와 이동을 금지합니다. 다른 함수에서 같은 목록을 사용할 때는 참조로 전달해주세요. `ExCallback`도 복사 생성과 이동이 금지되며 한 객체를 한 번만 직접 등록할 수 있습니다. 같은 호출 대상을 여러 번 등록하려면 [고정 풀에 복사하는 방법](10_ExListenerList_Intrusive_List_Review.md#4-고정-풀의-용량과-회수)을 사용합니다. `cb.unbind()`는 호출 대상을 유지하고 그 객체의 목록 등록만 해제합니다. 호출 도중에 해제하면 가장 바깥쪽 호출이 끝난 뒤에 다시 등록할 수 있습니다.
 
 ```text
 class ExCallbackList {
@@ -729,7 +735,7 @@ public:
     ExCallbackList() noexcept;
     ExCallbackList(const ExCallbackList&) = delete;
     ExCallbackList& operator=(const ExCallbackList&) = delete;
-    void add(const ExCallback& cb, uint8 prio = 5U);
+    bool add(ExCallback& cb, uint8 prio = 5U) noexcept;
     template <typename A, typename B, typename C>
     void add(uint32 (*f)(A*, B*, C*), A* d, uint8 prio = 5U);
     template <typename A, typename B, typename C>
@@ -745,7 +751,7 @@ public:
     ExListenerList() noexcept;
     ExListenerList(const ExListenerList&) = delete;
     ExListenerList& operator=(const ExListenerList&) = delete;
-    void add(const ExCallback& cb, uint32 type, uint8 prio = 5U);
+    bool add(ExCallback& cb, uint32 type, uint8 prio = 5U) noexcept;
     template <typename A, typename B, typename C>
     void add(uint32 (*f)(A*, B*, C*), A* d, uint32 type, uint8 prio = 5U);
     template <typename A, typename B, typename C>
@@ -762,35 +768,35 @@ public:
 
 `ExListenerList::remove()`는 전체 등록을, `remove(type)`은 `type`의 등록을 모두 제거하고 건수를 반환합니다. 인자가 두 개인 경우에는 호출 순서에서 처음 일치하는 한 건을 제거하고 성공 여부를 반환합니다. 이전의 `remove(type)`처럼 우선순위 5인 한 건만 제거하려면 `remove(type, 5U)`를 사용해주세요.
 
-#### 9.6.4. 수명과 연결 (exbind.h)
+#### 9.6.4. 수명과 연결 (exlink.h)
 
-[exbind.h](../../libex2/exbind.h)와 [exbind.cpp](../../libex2/exbind.cpp)는 위젯, 타이머, 메시지가 함께 사용하는 수명 관리와 리스너 연결을 제공합니다.
+[exlink.h](../../libex2/exlink.h)와 [exlink.cpp](../../libex2/exlink.cpp)는 위젯, 타이머, 메시지가 함께 사용하는 수명 관리와 리스너 연결을 제공합니다.
 
 ```text
-class ExWeakLifetime {
+class ExWeakLife {
 public:
     bool expired() const noexcept;
 };
 
-class ExLifetime {
+class ExLife {
 public:
-    ExLifetime() noexcept = default;
-    ExLifetime(const ExLifetime&) = delete;
-    ExLifetime& operator=(const ExLifetime&) = delete;
-    ExWeakLifetime weak() const;
+    ExLife() noexcept = default;
+    ExLife(const ExLife&) = delete;
+    ExLife& operator=(const ExLife&) = delete;
+    ExWeakLife weak() const;
     void invalidate() noexcept;
 };
 
-class ExConnection {
+class ExLink {
 public:
-    ExConnection() noexcept = default;
-    bool connected() const noexcept;
-    bool disconnect() const noexcept;
+    ExLink() noexcept = default;
+    bool linked() const noexcept;
+    bool unlink() const noexcept;
 };
 ```
 
-- [ExLifetime](../refdoc/ko/api/ExLifetime.md)을 수신자가 소유하고 [ExWeakLifetime](../refdoc/ko/api/ExWeakLifetime.md)을 등록 시 전달합니다. 약한 토큰은 수신자의 수명을 연장하지 않습니다. `invalidate()` 또는 소멸 시 기존 토큰이 만료됩니다. 이후 `weak()`는 새 수명을 시작합니다.
-- [ExConnection](../refdoc/ko/api/ExConnection.md)은 등록 한 건을 가리킵니다. 핸들을 버려도 연결은 유지됩니다. 복사본 중 하나에서 `disconnect()`를 호출하면 같은 등록이 해제됩니다. 이미 해제되었으면 `false`를 반환합니다.
+- [ExLife](../refdoc/ko/api/ExLife.md)를 수신자가 소유하고 [ExWeakLife](../refdoc/ko/api/ExWeakLife.md)를 등록 시 전달합니다. 약한 토큰은 수신자의 수명을 연장하지 않습니다. `invalidate()` 또는 소멸 시 기존 토큰이 만료됩니다. 이후 `weak()`는 새 수명을 시작합니다.
+- [ExLink](../refdoc/ko/api/ExLink.md)는 등록 한 건을 가리킵니다. 핸들을 버려도 연결은 유지됩니다. 복사본 중 하나에서 `unlink()`를 호출하면 같은 등록이 해제됩니다. 이미 해제되었으면 `false`를 반환합니다.
 - 연결 해제, 수명 무효화, 콜백은 소유자의 이벤트 루프에서 처리해주세요. 위젯은 `lifetime()`을 제공하며, 일반 수신자는 명시적으로 토큰을 전달합니다.
 
 ---
@@ -967,12 +973,13 @@ void dumpImage(const ExCanvas* canvas);
 #### 9.7.7. 리스너 (위젯 콜백)
 
 ```text
-ExWeakLifetime lifetime() const;
+ExWeakLife lifetime() const;
 template <typename A, typename W, typename C>
-ExConnection connect(A* receiver, uint32(A::*method)(W*, C*), uint32 type, uint8 prio = 5U);
+ExLink link(A* receiver, uint32(A::*method)(W*, C*), uint32 type, uint8 prio = 5U);
 template <typename A, typename W, typename C>
-ExConnection connect(const ExWeakLifetime& life, A* receiver, uint32(A::*method)(W*, C*),
-                     uint32 type, uint8 prio = 5U);
+ExLink link(const ExWeakLife& life, A* receiver, uint32(A::*method)(W*, C*),
+            uint32 type, uint8 prio = 5U);
+bool addListener(ExCallback& cb, uint32 type, uint8 prio = 5U) noexcept;
 void addListener(uint32(*f)(void*, ExWidget*, ExCbInfo*), void* d, const uint32 type, const uint8 prio = 5U);
 template <typename A, class W, typename C>
 void addListener(uint32(*f)(A*, W*, C*), A* d, const uint32 type, const uint8 prio = 5U);
@@ -983,9 +990,9 @@ uint32 invokeListener(const uint32 type);
 uint32 invokeListener(const uint32 type, const ExCbInfo* cbinfo);
 ```
 
-[connect()](../refdoc/ko/api/ExWidget.md#connect)는 수신자의 `lifetime()`을 사용하거나 첫 인자로 [약한 수명 토큰](../refdoc/ko/api/ExWeakLifetime.md)을 받습니다. 수신자나 메서드가 널이거나 수명이 만료된 경우, 송신자가 파괴된 경우에는 연결되지 않은 핸들을 반환합니다. `W`와 `C`는 각각 `ExWidget`과 `ExCbInfo` 또는 그 파생 타입이어야 합니다.
+[link()](../refdoc/ko/api/ExWidget.md#link)는 수신자의 `lifetime()`을 사용하거나 첫 인자로 [약한 수명 토큰](../refdoc/ko/api/ExWeakLife.md)을 받습니다. 수신자나 메서드가 널이거나 수명이 만료된 경우, 송신자가 파괴된 경우에는 연결되지 않은 핸들을 반환합니다. `W`와 `C`는 각각 `ExWidget`과 `ExCbInfo` 또는 그 파생 타입이어야 합니다.
 
-낮은 우선순위 숫자부터 호출하며, 같은 우선순위에서는 나중에 추가한 등록을 먼저 호출합니다. 호출 중 추가한 등록은 가장 바깥쪽 호출이 끝난 뒤부터 동작합니다. `removeListener()`는 종류와 우선순위로 찾습니다. 여러 등록 중 하나를 정확히 해제하려면 `connect()`가 반환한 핸들의 `disconnect()`를 사용해주세요.
+낮은 우선순위 숫자부터 호출하며, 같은 우선순위에서는 나중에 추가한 등록을 먼저 호출합니다. 호출 중 추가한 등록은 가장 바깥쪽 호출이 끝난 뒤부터 동작합니다. `removeListener()`는 종류와 우선순위로 찾습니다. 여러 등록 중 하나를 정확히 해제하려면 `link()`가 반환한 핸들의 `unlink()`를 사용해주세요.
 
 #### 9.7.8. 포커스 범위 (exfocus.h)
 
@@ -1066,7 +1073,7 @@ template <typename A, class W, typename C>
 void addFilter(uint32(*f)(A*, W*, C*), A* d, const uint8 prio = 5U);
 template <typename A, class W, typename C>
 void addFilter(A* d, uint32(A::*f)(W*, C*), const uint8 prio = 5U);
-void addFilter(const ExCallback& cb, const uint8 prio = 5U);
+bool addFilter(ExCallback& cb, uint8 prio = 5U) noexcept;
 void removeFilter(const ExCallback& cb);
 uint32 invokeFilter(const ExCbInfo* const cbinfo);
 void addHandler(uint32(*f)(void*, ExWindow*, ExCbInfo*), void* d, const uint8 prio = 5U);
@@ -1074,7 +1081,7 @@ template <typename A, class W, typename C>
 void addHandler(uint32(*f)(A*, W*, C*), A* d, const uint8 prio = 5U);
 template <typename A, class W, typename C>
 void addHandler(A* d, uint32(A::*f)(W*, C*), const uint8 prio = 5U);
-void addHandler(const ExCallback& cb, const uint8 prio = 5U);
+bool addHandler(ExCallback& cb, uint8 prio = 5U) noexcept;
 void removeHandler(const ExCallback& cb);
 uint32 invokeHandler(const ExCbInfo* const cbinfo);
 ```
@@ -1140,7 +1147,7 @@ public:
 };
 ```
 
-`init(ExWidget*)`은 위젯 크기를 사용하며 널 포인터를 전달하면 `ExApp::smSize`를 사용합니다. `update`는 그릴 영역, `opaque`는 불투명 영역, `copyRgn`은 합성할 영역을 기록합니다. Windows에서는 `ExCairoCanvas`, `ExImageCanvas`, `ExGdiCanvas`, `ExTripleCanvas`와 `ExRegionToGdi()` 선언도 확인할 수 있습니다.
+`init(ExWidget*)`은 위젯 크기를 사용하며 `nullptr`를 전달하면 `ExApp::smSize`를 사용합니다. `resize()`는 Cairo에서 표면을 다시 만들고 EXGL에서는 [미리 확보한 범위](09_ExRender_With_ExImage_And_EXGL.md) 안에서 너비와 높이만 바꿉니다. `update`는 그릴 영역, `opaque`는 불투명 영역, `copyRgn`은 합성할 영역을 기록합니다. Windows에서는 `ExCairoCanvas`, `ExImageCanvas`, `ExGdiCanvas`, `ExTripleCanvas`와 `ExRegionToGdi()` 선언도 확인할 수 있습니다.
 
 ---
 ### 9.10. ExRender (exrender.h)
@@ -1176,7 +1183,7 @@ struct ExRender {
 };
 ```
 
-자체 캔버스를 가진 위젯은 그 캔버스의 내용 갱신과 부모 캔버스로 합성하는 과정을 구분합니다. [exrender.cpp](../../libex2/exrender.cpp)를 참고해주세요. 작업 스레드에서 완성한 Cairo 프레임을 게시하려면 툴킷의 [EtSurface](../refdoc/ko/api/EtSurface.md)를 사용할 수 있습니다.
+자체 캔버스를 가진 위젯은 그 캔버스의 내용 갱신과 부모 캔버스로 합성하는 과정을 구분합니다. [exrender.cpp](../../libex2/exrender.cpp)에서 확인하면 됩니다. 작업 스레드에서 완성한 Cairo 프레임을 게시하려면 툴킷의 [EtSurface](../refdoc/ko/api/EtSurface.md)를 사용할 수 있습니다.
 
 #### 9.10.1. drawFunc 작성
 
@@ -1249,6 +1256,7 @@ public:
 #ifdef __linux__
     static void init(ExWatch* self, int argc, char* argv[]);
 #endif
+    static int32 runGui(ExWatch& gui, int32 (*entry)(void*), void* data = nullptr, size_t maxIomux = 256U);
     static bool initX11(ExWatch* watch);
     static bool finiX11(ExWatch* watch);
     static uint64 btnClickTime();
@@ -1262,8 +1270,6 @@ public:
 #### 9.11.2. 루프 함수
 
 ```text
-void* ExModalBlock(ExModalCtrl* const ctrl);
-void ExModalUnblock(ExModalCtrl* const ctrl, void* result);
 int32 ExMainLoop();
 void ExQuitMainLoop();
 #ifdef OSAL_WIN32
@@ -1271,11 +1277,11 @@ inline uint32 ExRegAppMessage();
 #endif
 ```
 
-`ExMainLoop()`는 `exWatchDisp`의 GUI 루프를 실행합니다. `ExQuitMainLoop()`로 종료를 요청해주세요. `ExModalBlock()`은 `ExModalUnblock()`에 전달한 `result`를 반환합니다. 실패 시 `nullptr`을 반환하므로 정상 결과에는 널 포인터를 사용하지 말아주세요. `ExApp::fini(retCode)`는 정리 후 프로세스를 종료하므로 `main()`으로 복귀하는 예제에서는 `ExFiniProcess()`로 직접 정리합니다.
+`ExMainLoop()`는 `exWatchDisp`의 GUI 루프를 실행합니다. `ExQuitMainLoop()`로 종료를 요청해주세요. [`watch.beginModal(ctrl)`](../refdoc/ko/api/ExWatch.md#beginmodal)로 지역 제어 객체를 등록하고 응답자에게 같은 워치와 핸들을 전달합니다. `watch.runModal(ctrl)`은 `watch.endModal(handle)`의 정상 응답과 `watch.cancelModal(handle)`의 취소를 구분합니다. `ExApp::fini(retCode)`는 정리 후 프로세스를 종료하므로 `main()`으로 복귀하는 예제에서는 `ExFiniProcess()`로 직접 정리합니다.
 
 #### 9.11.3. 메인 루프에서의 flush
 
-[ExWatch의 GUI 루프](../../libex2/exwatch.cpp)는 `dispatch()`로 메시지를 처리하고 만기 타이머를 실행합니다. 메인 윈도우가 있으면 `ExApp::mainWnd->flush()`와 `ExApp::collect()`를 호출합니다. 이후 다음 I/O 또는 타이머 기한까지 기다리며, 루프가 끝날 때도 수거 작업을 합니다.
+[ExWatch의 GUI 루프](../../libex2/exwatch.cpp)는 한 번 반복할 때 `dispatch()`에서 메시지를 최대 64건 처리하고 만료된 타이머를 최대 64개 실행합니다. 메인 윈도우가 있으면 `ExApp::mainWnd->flush()`와 `ExApp::collect()`를 호출합니다. 출력이 끝나면 다음 타이머 기한을 다시 계산해 I/O 대기 시간을 정합니다. 루프가 끝날 때도 `ExApp::collect()`를 호출합니다.
 
 X11의 네이티브 윈도우를 직접 다룰 때는 워치를 초기화한 뒤 `ExApp::initX11(&watch)`로 디스플레이 연결을 준비하고 윈도우를 정리한 뒤 `ExApp::finiX11(&watch)`로 연결을 해제해주세요.
 
@@ -1292,44 +1298,50 @@ ExHookProc hookStartup;
 ExHookProc hookProcess;
 ExHookProc hookCleanup;
 ~ExWatch() noexcept override;
-explicit ExWatch(const char* name) noexcept;
+static constexpr size_t DefaultModalLimit = 8U;
+explicit ExWatch(const char* name, size_t modalLimit = DefaultModalLimit) noexcept;
 bool fini();
 bool init(size_t max_iomux = 256UL, size_t stacksize = 1048576UL);
 bool leave() const;
 bool enter() const;
+bool isOwner() const noexcept;
 bool wakeup() const;
 uint32 setHalt(uint32 r = Ex_Halt);
 uint32 getHalt() const;
 uint64 getTick() const;
 uint32 getTickMs() const;
-uint32 onWake(const epoll_event* ev);
+uint32 onWake(ExWatch*, const epoll_event* ev);
 uint32 proc(const ExThread* const self);
 uint32 process(uint32 hook = ExHookProc::Process);
 uint32 guiloop(uint32 hook = ExHookProc::Process);
-void* dispatch(ExModalCtrl* const ctrl);
-void* modalBlock(ExModalCtrl* const ctrl);
-void modalUnblock(ExModalCtrl* const ctrl, void* result = nullptr);
-bool ioAdd(uint32 (*f)(void*, const epoll_event*), void* d, const ExOsFd mux_fd, const uint32 events = EPOLLIN | EPOLLERR);
-bool ioMod(uint32 (*f)(void*, const epoll_event*), void* d, const ExOsFd mux_fd, const uint32 events = EPOLLIN | EPOLLERR);
-template <typename A, typename T>
-bool ioAdd(A* d, uint32 (A::*f)(T*), const ExOsFd mux_fd, const uint32 events = EPOLLIN | EPOLLERR);
-template <typename A, typename T>
-bool ioMod(A* d, uint32 (A::*f)(T*), const ExOsFd mux_fd, const uint32 events = EPOLLIN | EPOLLERR);
-bool ioDel(const ExOsFd mux_fd);
+[[nodiscard]] ExModalHandle beginModal(ExModalCtrl& ctrl);
+[[nodiscard]] ExModalResult runModal(ExModalCtrl& ctrl);
+[[nodiscard]] bool endModal(ExModalHandle handle, void* value = nullptr);
+[[nodiscard]] bool cancelModal(ExModalHandle handle);
+size_t modalDepth() const noexcept;
+size_t modalLimit() const noexcept;
+size_t modalPeak() const noexcept;
+bool ioAdd(ExCallback& callback, ExIoFd mux_fd, uint32 events = EPOLLIN | EPOLLERR);
+bool ioMod(ExCallback& callback, ExIoFd mux_fd, uint32 events = EPOLLIN | EPOLLERR);
+bool ioDel(const ExIoFd mux_fd);
 
 extern ExWatch* exWatchMain;
 extern ExWatch* exWatchLast;
 extern ExWatch* exWatchDisp;
+enum class ExModalEnd : uint8 {
+    Pending, Answered, Cancelled, Halted, Invalid, DepthLimit
+};
+struct ExModalResult { ExModalEnd end; void* value; };
 struct ExModalCtrl {
-    uint32 flags;
-    void* result;
     ExModalCtrl() noexcept;
+    ~ExModalCtrl() noexcept;
+    ExModalEnd status() const noexcept;
 };
 ```
 
 `ExHookProc`의 `Startup`, `Process`, `Cleanup`은 각 훅의 단계입니다. `hookProcess`의 기본값은 `ExWatch::process`입니다. `ioAdd()`와 `ioMod()`의 기본 이벤트는 `EPOLLIN | EPOLLERR`입니다. `ioDel()`로 감시 대상을 해제해주세요.
 
-`ExApp::init()`은 내부에서 `ExInitProcess()`를 호출해 워치를 등록합니다. `exWatchMain`은 메인 워치, `exWatchLast`는 타이머를 초기화할 때 사용하는 기본 워치, `exWatchDisp`는 GUI 메시지를 받을 워치입니다. 메인 루프 진입 전에 `enter()`로 잠금을 잡고 루프가 반환된 뒤 `leave()`로 해제해주세요. `getTick()`은 마이크로초, `getTickMs()`는 밀리초 단위입니다.
+`ExApp::init()`은 최초 스레드를 Main Watch에 등록합니다. [`ExApp::runGui()`](../refdoc/ko/api/ExApp.md#rungui)를 호출하면 `exWatchMain`은 공통 입출력을 처리하고 `exWatchLast`와 `exWatchDisp`는 GUI 스레드의 워치를 가리킵니다. GUI 진입 함수는 이미 워치 잠금을 보유합니다. [`isOwner()`](../refdoc/ko/api/ExWatch.md#isowner)는 호출 스레드의 잠금 보유 여부를 확인합니다. `getTick()`은 마이크로초, `getTickMs()`는 밀리초 단위입니다.
 
 ---
 ### 9.13. ExTimer (extimer.h)
@@ -1352,16 +1364,20 @@ ExTimer(ExTimer&&) = delete;
 ExTimer& operator=(ExTimer&&) = delete;
 void fini();
 void setup(ExWatch* watch, const ExCallback& callback, const void* object = nullptr);
-void init(ExWatch* watch, uint32(*f)(void*, ExWidget*, ExCbInfo*), void* d, const ExWidget* widget);
+void init(ExWatch* watch, uint32(*f)(void*, ExWidget*, ExCbInfo*), void* d, ExWidget* widget);
 void init(ExWatch* watch, uint32(*f)(void*, ExTimer*, ExCbInfo*), void* d);
 template <typename A, typename B, typename C>
-void init(ExWatch* watch, uint32 (*f)(A*, B*, C*), A* d, B* obj = nullptr);
+void init(ExWatch* watch, uint32 (*f)(A*, B*, C*), A* d);
 template <typename A, typename B, typename C>
-void init(ExWatch* watch, A* d, uint32 (A::*f)(B*, C*), B* obj = nullptr);
+void init(ExWatch* watch, A* d, uint32 (A::*f)(B*, C*));
+template <typename A, typename B, typename C>
+void init(ExWatch* watch, uint32 (*f)(A*, B*, C*), A* d, B* obj);
+template <typename A, typename B, typename C>
+void init(ExWatch* watch, A* d, uint32 (A::*f)(B*, C*), B* obj);
 template <typename A, typename B, typename C>
 void initBound(ExWatch* watch, A* receiver, uint32(A::*method)(B*, C*));
 template <typename A, typename B, typename C>
-void initBound(ExWatch* watch, const ExWeakLifetime& life, A* receiver,
+void initBound(ExWatch* watch, const ExWeakLife& life, A* receiver,
                uint32(A::*method)(B*, C*));
 bool isActive() const noexcept;
 void stop();
@@ -1370,7 +1386,8 @@ uint64 tick() const;
 operator uint64 () const;
 ```
 
-- `init()`과 `setup()`은 직접 관리하는 콜백을 등록합니다. `watch`가 `nullptr`이면 `exWatchLast`를 사용합니다. 별도 `object`가 없으면 콜백의 대상 인자는 `ExTimer*`입니다. `ExCbInfo::type`은 `Ex_CbTimer`이고 `data`는 타이머를 가리킵니다.
+- `init()`과 `setup()`은 직접 관리하는 콜백을 등록합니다. `watch`가 `nullptr`이면 `exWatchLast`를 사용합니다. `init()`에서 객체를 생략하면 콜백은 `ExTimer*` 또는 `ExObject*`를 받습니다. 객체를 명시하면 콜백의 포인터 형식으로 변환할 수 있어야 하며, 빈 포인터를 넘기면 `fini()`로 등록을 해제합니다. `setup()`은 호출자가 객체의 타입을 맞춰야 합니다.
+- `ExCbInfo::timer()`는 `Ex_CbTimer`에서 `data`에 담긴 타이머를 반환하고 다른 이벤트에서는 `nullptr`를 반환합니다. [타이머 회귀 시험](../../appdemo/tests/watch_timer.cpp)은 같은 콜백에 위젯을 전달해도 만료된 타이머를 구별할 수 있는지 확인합니다.
 - `initBound()`는 수신자의 `lifetime()` 또는 명시한 약한 토큰을 사용합니다. 콜백은 `ExTimer*`와 `ExCbInfo*`를 받습니다. 수신자가 무효화되면 예약이 취소되며 다시 초기화하기 전에는 `start()`를 호출해도 작동하지 않습니다.
 - `start(initial, repeat)`의 인자는 밀리초입니다. `repeat`가 0이면 한 번만 실행합니다. `tick()`은 연결된 워치의 시각, `uint64` 변환은 저장된 만기 시각이며 모두 마이크로초입니다. 워치가 연결된 동안에만 `tick()`을 사용해주세요.
 - `isActive()`는 타이머 집합에 등록되어 있는지 확인합니다. 만기 콜백을 실행하기 직전에 등록이 해제됩니다. 콜백에서 `stop()`, `start()` 또는 `fini()`를 호출하면 기존 반복 예약은 취소됩니다.
@@ -1420,7 +1437,7 @@ public:
     bool leave() const;
     ~ExMsgFifo() noexcept;
     ExMsgFifo() noexcept;
-    bool post(const ExMsg& em, bool mergeMoves = false, const ExWeakLifetime* context = nullptr);
+    bool post(const ExMsg& em, bool mergeMoves = false, const ExWeakLife* context = nullptr);
     ExMsg* getMessage(ExMsg* const em = nullptr);
     ExMsg* seekMessage(const size_t seek = 0UL);
     ExMsg* emitMessage(const ExMsg* const em = nullptr);
@@ -1430,7 +1447,7 @@ public:
 };
 extern ExMsgFifo exMsgList;
 bool ExPostMessage(const ExMsg& em, bool mergeMoves = false);
-bool ExPostMessage(const ExMsg& em, const ExWeakLifetime& receiver);
+bool ExPostMessage(const ExMsg& em, const ExWeakLife& receiver);
 ExMsg* ExEmitMessage(const ExMsg* const em = nullptr);
 ExMsg* ExEmitMessage(int32 message, uint32 wParam, int64 lParam = 0LL);
 ExMsg* ExEmitPtrMsg(int32 message, int32 pt_x, int32 pt_y);
@@ -1446,10 +1463,10 @@ ExMsg* ExPeekMessage(ExMsg* em = nullptr);
 #endif
 ```
 
-- [ExMsgFifo](../refdoc/ko/api/ExMsgFifo.md)는 256개 슬롯을 사용합니다. `post()`는 복사해 넣을 수 없거나 전달한 토큰이 이미 만료되었으면 `false`를 반환합니다. [ExPostMessage()](../refdoc/ko/api/Global.md#expostmessage)는 GUI Watch가 없으면 실패하며 게시 성공 시 워치를 깨웁니다.
+- [ExMsgFifo](../refdoc/ko/api/ExMsgFifo.md)는 256개 슬롯을 사용합니다. `post()`는 복사해 넣을 수 없거나 전달한 토큰이 이미 만료되었으면 `false`를 반환합니다. [ExPostMessage()](../refdoc/ko/api/Global.md#expostmessage)는 `exWatchDisp`가 비어 있으면 실패합니다. 큐에 메시지를 넣으면 `exWatchDisp`를 깨웁니다.
 - `mergeMoves`를 허용한 연속 `WM_MOUSEMOVE`만 병합할 수 있습니다. 윈도우·발생원·보조 키와 버튼 상태·플래그가 같고 수명 토큰, 별도 데이터, 수집 대상이 없어야 합니다. 두 번째 `ExPostMessage()` 오버로드는 수명을 확인하며 이동을 병합하지 않습니다.
 - `seekMessage()`는 만료된 항목을 건너뛰고 유효한 순서로 조회합니다. `getMessage(&copy)`는 유효한 항목을 꺼내 복사합니다. 내부 슬롯을 가리키는 반환 포인터를 보관하지 말아주세요.
-- `filter()`는 범위 양 끝을 포함하며 대상 메시지를 `WM_NULL`로 바꿉니다. 핸들을 전달하면 그 윈도우로 제한되며 메인 윈도우에는 `None`으로 보낸 메시지도 포함됩니다. `ExEmitMessage()`와 `ExEmitPtrMsg()`는 GUI Watch를 준비한 뒤 사용해주세요.
+- `filter()`는 범위 양 끝을 포함하며 대상 메시지를 `WM_NULL`로 바꿉니다. 핸들을 전달하면 그 윈도우로 제한되며 메인 윈도우에는 `None`으로 보낸 메시지도 포함됩니다. `ExEmitMessage()`와 `ExEmitPtrMsg()`는 `exWatchDisp`를 준비한 뒤 사용해주세요.
 
 ---
 ### 9.15. 스레드와 동기화 (exthread.h, exevent.h)
@@ -1462,13 +1479,10 @@ public:
     const char* name;
     enum Attr { Detached = 0, Joinable = 1 };
     enum Prio { PrioLow, PrioNormal, PrioHigh, PrioUrgent };  // Linux
-    struct Proc;   // uint32 f(A*, B*) delegate
-    class Mutex {
-    public:
-        bool lock() const noexcept;
-        bool unlock() const noexcept;
-        bool trylock() const noexcept;
-    };
+    class Proc;
+    enum class State : uint8 { Idle, Borrowed, Joinable, Detached };
+    State getState() const noexcept;
+    using Mutex = ExMutex;
 
     explicit ExThread(const char* name) noexcept;
     bool create(const Proc& proc, size_t stacksize = 1048576UL, bool joinable = true);
@@ -1476,30 +1490,31 @@ public:
 #ifdef WIN32
     DWORD id() const noexcept;
     static void exit(DWORD dwExitCode);
-    int32 getPriority();
+    int32 getPriority() const noexcept;
     int32 setPriority(int32 priority);
 #else
     pthread_t id() const noexcept;
     static void exit(void* retval);
 #endif
-    static ExThread* self();           // TLS에 저장된 현재 스레드
-    static ExThread* getTlsSelf();
-    static void setTlsSelf(ExThread* self);
+    static ExThread* self() noexcept;           // TLS에 저장된 현재 스레드
+    static ExThread* getTlsSelf() noexcept;
+    static void setTlsSelf(ExThread* self) noexcept;
 };
-typedef ExThread::Mutex ExThreadMutex;
+using ExThreadMutex = ExMutex;
 #define ExThreadExit ExThread::exit
 #define ExThreadSelf ExThread::self
 
 extern const char* exModulePath;
 extern const char* exModuleName;
-void   ExInitProcess(ExWatch* self, const char* pathname = nullptr);
+bool   ExInitProcess(ExWatch* self, const char* pathname = nullptr);
 void   ExFiniProcess();
-bool   ExIsValidAddress(const void* addr, int32 bytes, bool readwrite = true);
-void   ExGetCurrentTime(ExTimeVal* result);
-uint64 ExThreadGetTime();
+void   ExGetCurrentTime(ExTimeVal* result) noexcept;
+uint64 ExThreadGetTime() noexcept;
 ```
 
 `ExThread worker("worker")`를 생성하고 `worker.create(ExThread::Proc(this, &MyObj::run))`으로 시작합니다. `uint32 MyObj::run(const ExThread*)` 콜백이 끝날 때까지 수신자가 살아 있어야 합니다. 조인 가능한 스레드는 `join()` 결과를 확인하고 정리해주세요. `ExThread::self()`는 현재 스레드의 TLS를 조회합니다.
+
+Windows에서 `join()`이 시간 초과로 `false`를 반환하면 핸들을 유지하므로 다시 기다릴 수 있습니다. Linux에서는 `wait`를 무시합니다. [ExThread API](../refdoc/ko/api/ExThread.md)에서 상태 전이와 프로세스 등록·해제 조건을 확인하면 됩니다.
 
 #### 9.15.2. ExEvent / ExMutex / ExAutoLock
 
@@ -1522,9 +1537,12 @@ public:
 #endif
 };
 
-class ExMutex {            // 재귀 lock 가능 (owner/recurs 관리)
+class ExMutex {
 public:
+    explicit ExMutex() noexcept;
+    ~ExMutex() noexcept;
     bool lock() const noexcept;
+    bool trylock() const noexcept;
     bool unlock() const noexcept;
     bool isowner() const noexcept;
 };
@@ -1540,7 +1558,7 @@ public:
 
 [ExEvent](../refdoc/ko/api/ExEvent.md)는 Linux에서 `eventfd`, Windows에서 이벤트 핸들을 사용합니다. `signal()`은 1을 더하고 `setEvent(n)`은 지정한 값을 더합니다. `isSignaled()`는 소비하지 않고 상태를 확인합니다. `getEvent(&count)`는 누적값을 읽고 신호를 비우며 `reset()`은 값을 버립니다. Linux에서 신호가 없는 상태로 읽으면 대기하므로 준비 상태를 확인하고 한 소비자가 처리하도록 구성해주세요.
 
-`ExMutex`는 소유 스레드의 재진입을 허용합니다. 범위 기반 잠금에는 `ExAutoLock`을 사용해주세요. `trylock()`은 `ExThread::Mutex`에서 제공합니다.
+[ExMutex](../refdoc/ko/api/ExMutex.md)는 소유 스레드의 재진입을 허용합니다. `ExThread::Mutex`와 `ExThreadMutex`도 같은 타입입니다. 기다리지 않고 잠금을 시도할 때는 `trylock()`을 사용합니다. 범위 기반 잠금에는 `ExAutoLock`을 사용하며 잠금이나 해제에 실패하면 실행을 중단합니다.
 
 ---
 ### 9.16. ExImage와 색상 매크로 (eximage.h)
@@ -1566,8 +1584,20 @@ public:
     bool init(int32 width, int32 height, uint32 type);
     bool load(const char* fname, bool query = false);
     size_t getBitsSize() const noexcept;
-    bool makeTrans(uint32);
-    bool makeGhost();
+    bool loadFd(ExIoFd file, uint32 imageFormat, bool query = false);
+    bool savePng(const char* fname) const;
+    bool savePngFd(ExIoFd file) const;
+    bool getPixel(int32 x, int32 y, uint32& argb) const noexcept;
+    bool setPixel(int32 x, int32 y, uint32 argb) noexcept;
+    bool fill(uint32 argb) noexcept;
+    bool makeTrans(uint32 transColor) noexcept;
+    bool makeGhost() noexcept;
+    bool applyOpacity(uint8 opacity) noexcept;
+    bool grayscale() noexcept;
+    bool invert() noexcept;
+    bool flip(bool horizontal, bool vertical) noexcept;
+    bool scaleFrom(const ExImage& src, const ExBox* area = nullptr) noexcept;
+    bool rotateFrom(const ExImage& src, int32 degrees) noexcept;
     void clear();
     void fillBoxAlphaEx(const ExBox* box, uint8 alpha, uint8 a_out);
     void fillBoxAlpha(const ExBox* box, uint8 alpha);
@@ -1589,9 +1619,9 @@ public:
 };
 ```
 
-`bits`는 픽셀 데이터, `bpl`은 32비트 경계에 맞춘 한 행의 바이트 수, `crs`는 Cairo 표면입니다. `getBitsSize()`는 `bpl`과 `height`의 곱을 반환합니다. `blitRgb()`와 `blitAlpha()`는 각각 RGB와 알파를 복사하고 `blitAlphaOver()`는 알파 합성을 합니다.
+`bits`는 픽셀 데이터, `bpl`은 32비트 경계에 맞춘 한 행의 바이트 수, `crs`는 렌더러가 사용하는 표면입니다. `getBitsSize()`는 `bpl`과 `height`의 곱을 반환합니다. `blitRgb()`는 ARGB 전체를, `blitAlpha()`는 알파만 복사하고 `blitAlphaOver()`는 알파 합성을 합니다.
 
-[eximage.cpp](../../libex2/eximage.cpp)의 `load()`는 확장자에 따라 PNG, BMP, JPEG 로더를 선택합니다. `query = true`이면 정보만 조회합니다. 픽셀을 읽은 뒤 32bpp `Ex_IMAGE_DIRECT_8888` PNG에 알파 사전 곱셈을 적용합니다. `loadGif()`와 `savePng()`는 보호 멤버입니다. `makeTrans()`와 `makeGhost()`는 현재 `false`를 반환합니다.
+[eximage.cpp](../../libex2/eximage.cpp)의 `load()`는 확장자에 따라 PNG, BMP, JPEG 로더를 선택합니다. `query = true`이면 정보만 조회합니다. 픽셀을 읽은 뒤 32bpp `Ex_IMAGE_DIRECT_8888` PNG에 알파 사전 곱셈을 적용합니다. `loadFd()`와 `savePngFd()`는 호출자가 연 `ExIoFd`를 사용합니다. `makeTrans()`는 색상 키를 투명하게 만들고 `makeGhost()`는 모든 성분에 128/255를 곱합니다. [ExImage와 EXGL](09_ExRender_With_ExImage_And_EXGL.md)에서 변환과 성능을 비교합니다.
 
 #### 9.16.2. 픽셀 포맷
 
@@ -1899,7 +1929,7 @@ public:
 
 ```text
 extern int32 dprint_charset;
-extern int32 dprint_verbose;
+extern std::atomic<int32> dprint_verbose;
 extern int32 (*ex_dprint_appinfo)(char* const mbs, const int32 len);
 extern int32 (*ex_dprint_handler)(const int32 lvl, const char* mbs);
 int32 debug_vprintf(int32 lvl, const wchar* fmt, va_list arg);
@@ -1915,7 +1945,7 @@ int32 exerror(const char* fmt, ...);
 const char* exstrerr();
 ```
 
-[exdebug.h](../../libex2/exdebug.h)에서 로그 수준과 출력 경로를 정합니다. `dprint_charset`의 기본값은 Linux에서 949, Windows에서 `CP_ACP`이며 `dprint_verbose`의 기본값은 999입니다.
+[exdebug.h](../../libex2/exdebug.h)에서 로그 수준과 출력 경로를 정합니다. `dprint_charset`의 기본값은 `CP_UTF8`이고 `dprint_verbose`의 기본값은 999입니다. 두 스레드에서 로그 수준을 읽고 쓸 수 있도록 `dprint_verbose`를 원자 타입으로 변경했습니다. 값을 복사하거나 가변 인자로 전달할 때는 `dprint_verbose.load()`를 사용합니다.
 
 | 항목 | 동작 |
 |---|---|
@@ -1975,8 +2005,8 @@ void setText(const char* text);
 void setEnabled(bool enable);
 bool isEnabled() const noexcept;
 template <typename A>
-ExConnection connectGroup(const ExWeakLifetime& life, A* receiver,
-                          uint32(A::*method)(ExWidget*, ExCbInfo*));
+ExLink linkGroup(const ExWeakLife& life, A* receiver,
+                 uint32(A::*method)(ExWidget*, ExCbInfo*));
 
 // EtButtonGroup
 bool addButton(EtButton* button, int32 id);
@@ -1995,7 +2025,7 @@ void quit(int rc = 0);
 int finish(int rc);
 ```
 
-일반 앱은 [addButton()](../refdoc/ko/api/EtButtonGroup.md#addbutton)으로 그룹에 등록합니다. 사용자 정의 그룹은 [connectGroup()](../refdoc/ko/api/EtButton.md#connectgroup)을 사용할 수 있습니다. 한 버튼에 유효한 그룹 연결이 있으면 두 번째 등록은 빈 핸들을 반환합니다.
+일반 앱은 [addButton()](../refdoc/ko/api/EtButtonGroup.md#addbutton)으로 그룹에 등록합니다. 사용자 정의 그룹은 [linkGroup()](../refdoc/ko/api/EtButton.md#linkgroup)을 사용할 수 있습니다. 한 버튼에 유효한 그룹 연결이 있으면 두 번째 등록은 빈 핸들을 반환합니다.
 
 [etbuilder.h](../../libextk/etbuilder.h)는 `et.h`와 호스트, XML, 프로젝트, 코드 생성 헤더를 포함합니다. 아래는 화면 로드와 프로젝트 구성에 사용하는 선언입니다.
 
@@ -2108,7 +2138,7 @@ frame=3 painted=1
 
 #### 9.23.2. 툴킷으로 X11 윈도우 표시와 PNG 저장
 
-[EtHost](../../libextk/ethost.h)가 일반 윈도우의 표시, 입력과 플랫폼별 출력 처리를 담당합니다. 인자 없이 실행한 뒤 Exit 버튼을 누르면 `ExWidget::connect()`로 등록한 리스너가 종료를 요청합니다. `--png`를 지정하면 디스플레이 연결 없이 현재 디렉터리에 240×96 크기의 `button.png`를 저장합니다.
+[EtHost](../../libextk/ethost.h)가 일반 윈도우의 표시, 입력과 플랫폼별 출력 처리를 담당합니다. 인자 없이 실행한 뒤 Exit 버튼을 누르면 `ExWidget::link()`로 등록한 리스너가 종료를 요청합니다. `--png`를 지정하면 디스플레이 연결 없이 현재 디렉터리에 240×96 크기의 `button.png`를 저장합니다.
 
 ```cpp
 /*
@@ -2139,8 +2169,8 @@ int main(int argc, char* argv[]) {
     button.init(host.window(), "exit", "Exit");
     ExRect bounds(20, 20, 200, 56);
     button.layout(bounds);
-    const auto link = button.connect(&button, &ExitButton::activate, Ex_CbActivate);
-    if (!link.connected()) return host.finish(1);
+    const auto link = button.link(&button, &ExitButton::activate, Ex_CbActivate);
+    if (!link.linked()) return host.finish(1);
     if (snapshot) return host.finish(host.renderPng("button.png") ? 0 : 1);
     return host.run();
 }
@@ -2150,10 +2180,10 @@ int main(int argc, char* argv[]) {
 
 #### 9.23.3. 빌드와 실행
 
-SDK를 설정하지 않은 Linux x86-64 호스트의 `extk-1.2`에서 실행해주세요. 아래 명령은 9.23.1절과 9.23.2절의 코드만 각각 `core.cpp`와 `button.cpp`로 추출하고 기본 디버그 구성의 정적 라이브러리와 링크합니다. 툴킷 예제는 HarfBuzz와 ICU 개발 패키지도 필요합니다. 소스와 실행 파일, PNG는 `demo` 임시 디렉터리에 저장합니다.
+SDK를 설정하지 않은 Linux x86-64 호스트의 `extk-1.2/`에서 실행해주세요. 아래 명령은 9.23.1절과 9.23.2절의 코드만 각각 `core.cpp`와 `button.cpp`로 추출하고 기본 디버그 구성의 정적 라이브러리와 링크합니다. 툴킷 예제는 HarfBuzz와 ICU 개발 패키지도 필요합니다. 소스와 실행 파일, PNG는 `demo` 임시 디렉터리에 저장합니다.
 
 ```sh
-make CONF_X11=y libextk
+make CONF_X11=y RENDERER=cairo libextk
 demo=$(mktemp -d)
 awk -v dir="$demo" '
     /^#### 9[.]23[.]1[.] / {file = dir "/core.cpp"}
@@ -2172,13 +2202,13 @@ g++ -std=c++17 -DCONF_X11 -Ilibex2 -Ilibextk "$demo/button.cpp" \
 (cd "$demo" && ./core && ./button --png && file button.png)
 ```
 
-X 서버가 연결된 환경에서 같은 셸로 `"$demo/button"`을 실행하면 버튼을 직접 누를 수 있습니다. fb0 호스트 빌드는 `make CONF_X11=n libextk`로 준비하고 컴파일 명령에서 `-DCONF_X11`과 `-lX11`을 빼고 `_x11_x64.a`를 `_fb0_x64.a`로 바꿔주세요. fb0 구성의 툴킷 예제는 `--png`로 실행해주세요.
+X 서버가 연결된 환경에서 같은 셸로 `"$demo/button"`을 실행하면 버튼을 직접 누를 수 있습니다. fb0 호스트 빌드는 `make CONF_X11=n RENDERER=cairo libextk`로 준비하고 컴파일 명령에서 `-DCONF_X11`과 `-lX11`을 빼고 `_x11_x64.a`를 `_fb0_x64.a`로 바꿔주세요. fb0 구성의 툴킷 예제는 `--png`로 실행해주세요.
 
 | 구성 | 선택 방법과 출력 |
 |---|---|
-| 코어만 빌드 | `make CONF_X11=y libex2`로 9.23.1절의 코어 앱에 필요한 라이브러리를 준비합니다. |
+| 코어만 빌드 | `make CONF_X11=y RENDERER=cairo libex2`로 9.23.1절의 코어 앱에 필요한 라이브러리를 준비합니다. |
 | 디버그·릴리스 | 기본은 `out/dbg/`입니다. `make release`, `RELEASE_BUILD=y`, `BUILD_VARIANT=release` 또는 `VARIANT=release`를 선택하면 `out/rel/`을 사용합니다. `OUTDIR`을 지정하면 그 경로가 우선합니다. |
-| i.MX8 | 별도 셸에서 `. /opt/fslc-xwayland/3.3/environment-setup-cortexa53-crypto-fslc-linux`로 SDK를 설정한 뒤 `make CONF_SDK=MX8 CONF_X11=n libextk`를 실행해주세요. 아키텍처 접미사는 `_a64`입니다. |
+| i.MX8 | 별도 셸에서 `. /opt/fslc-xwayland/3.3/environment-setup-cortexa53-crypto-fslc-linux`로 SDK를 설정한 뒤 `make CONF_SDK=MX8 CONF_X11=n RENDERER=cairo libextk`를 실행해주세요. 아키텍처 접미사는 `_a64`입니다. |
 | 앱 링크 | `LINK_LIBEX2_AR`은 대상 Makefile의 설정이나 명시한 값으로 한 가지 방식을 선택합니다. 정적 링크 앱은 `_a.bin`, 공유 링크 앱은 아키텍처 뒤에 `.bin`을 붙입니다. 라이브러리 파일명에는 앱의 `_a` 접미사를 붙이지 않습니다. |
 
 ---
@@ -2186,13 +2216,13 @@ X 서버가 연결된 환경에서 같은 셸로 `"$demo/button"`을 실행하�
 
 | 항목 | 확인할 내용 |
 |---|---|
-| 위젯의 수명 | `destroy()` 후 보관한 포인터의 유효성을 보장할 수 없습니다. `lifetime()`, `connect()`, `initBound()`와 수명 토큰을 받는 `ExPostMessage()`를 사용해주세요. |
+| 위젯의 수명 | `destroy()` 후 보관한 포인터의 유효성을 보장할 수 없습니다. `lifetime()`, `link()`, `initBound()`와 수명 토큰을 받는 `ExPostMessage()`를 사용해주세요. |
 | 트리 조회 | 부모가 없는 위젯에서 `getBroPrev()`와 `getBroNext()`는 `nullptr`을 반환합니다. 윈도우 핸들은 유효한 객체에서만 조회해주세요. |
 | 표시와 입력 | `Ex_Visible`과 `Ex_Damaged` 같은 관리 플래그에는 `setVisible()`과 `damage()`를 사용해주세요. [EtButton](../refdoc/ko/api/EtButton.md#setenabled)에 `Ex_Ghost`가 설정돼도 원시 입력이 전달될 수 있으므로 명령을 처리할 때 `isEnabled()`를 확인해주세요. |
 | 콜백 반환값 | `Ex_Remove`와 `Ex_Discard`는 모두 `0x01`입니다. 등록 해제와 트리 순회 생략 등 호출 문맥에 따라 의미가 달라집니다. |
 | 시간과 이벤트 | 타이머의 입력은 밀리초, 내부 시각은 마이크로초입니다. Linux의 `ExEvent::reset()`은 읽기 동작이므로 신호가 없으면 대기합니다. |
 | 변경 영역 | `ExRegion`은 명시적 복사 생성자를 사용합니다. `render(painted)`에는 캔버스의 `update`와 별개인 객체를 전달해주세요. |
-| 렌더링 | `render4MT()`는 GUI 스레드의 렌더링 함수로 전달됩니다. Linux에서 실제 윈도우로 출력하려면 표시 콜백이나 호스트를 준비해주세요. |
-| 이미지 | `ExImage::load()`는 PNG, BMP, JPEG를 선택합니다. `ExAAverageColor(a,b)`는 현재 매크로 인자에 없는 `c`를 참조하므로 사용을 피해주세요. |
+| 렌더링 | `render4MT()`는 호출한 스레드에서 `render()`를 그대로 실행합니다. Linux에서 실제 윈도우로 출력하려면 표시 콜백이나 호스트를 준비해주세요. |
+| 이미지 | `ExImage::load()`는 PNG, BMP, JPEG를 선택합니다. `ExAAverageColor(a,b)`는 알파까지 포함해 두 픽셀의 성분별 평균을 구합니다. |
 | 자료형·메모리 | `exmin()`과 `exmax()`는 좌변값 참조를 받습니다. `exbcopy()`의 첫 번째 인자는 원본입니다. `wcs2utf8()`의 정적 버퍼는 동시에 공유하지 말아주세요. |
 | 빌드 | 공개 클래스의 데이터 배치나 함수 원형을 변경하면 라이브러리와 이를 사용하는 앱을 동일한 헤더와 설정으로 다시 빌드해주세요. |

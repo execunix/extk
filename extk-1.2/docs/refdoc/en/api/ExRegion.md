@@ -214,7 +214,7 @@ A point is tested against the individual rectangles, excluding holes inside the 
 
 **Returns**
 
-A point inside returns `true`. The box result is `Ex_OverlapIn` (0) for full coverage, `Ex_OverlapOut` (1) for no overlap, or `Ex_OverlapPart` (2) for partial coverage. A Boolean test would treat full coverage as false.
+A point inside returns `true`. The box result is `Ex_OverlapIn` (0) for full coverage, `Ex_OverlapOut` (1) for no overlap, or `Ex_OverlapPart` (2) for partial coverage. A Boolean test would treat full coverage as `false`.
 
 **Classification**
 
@@ -480,7 +480,7 @@ void setEmpty() noexcept;
 
 **Description**
 
-Sets the count to zero while retaining storage and prior bounds. This lets the next frame reuse the allocation.
+Sets the count to zero while retaining storage and prior bounds. Retaining the storage lets the next frame reuse the allocation.
 
 **Returns**
 

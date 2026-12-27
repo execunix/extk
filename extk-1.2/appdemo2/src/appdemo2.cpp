@@ -5,17 +5,9 @@
 
 // appdemo2.cpp : the entry point of the application.
 //
-// Startup order, every step depends on the one before it:
-//   initEnv()            read the ini file
-//   initRes()            open the fonts and the images
-//   gWatchApp.startup()  GUI watch, commands and platform devices
-//   gWatchApp.enter()    take the gui lock, held for the whole gui loop
-//   gLcdOut.init()       wrap the display memory in a cairo surface
-//   WndMain::start()     build the widget tree and map the window
-//   startX11Events()     register the X connection with the gui watch
-//   ExMainLoop()         dispatch, timers, flush, wait
-// and the shutdown runs it backwards.
-//
+// WatchApp prepares the environment, shared resources and command inputs.
+// ExApp::runGui joins the GUI thread before WatchApp releases them.
+// WatchGui owns the display, window and input recording.
 
 #include "osal/osal.h"
 #include <cstdio>
@@ -63,14 +55,13 @@ static void sigaction_exit(const int32 s)
 }
 
 /**
- * @brief 종료 시그널을 GUI Watch의 정상 종료 요청으로 바꾼다.
+ * @brief 종료 시그널을 Main Watch의 정상 종료 요청으로 바꾼다.
  * @details 중단 플래그를 세우고 watch를 깨운다. 윈도우와 리소스 정리는
  * 루프를 빠져나온 뒤 일반 종료 경로에서 처리한다.
  */
 static void sigaction_halt(const int32 /*s*/)
 {
-    // setHalt only sets a flag and signals an eventfd, so the gui loop
-    // leaves at its next turn and the normal cleanup runs.
+    // The process thread stops and joins the GUI on leaving its own loop.
     (void)gWatchApp.setHalt();
 }
 
@@ -400,7 +391,7 @@ static uint32 cmdline_app(void* /*data*/, const int32* argc, const char** argv)
 
     auto* const window = static_cast<WndMain*>(ExApp::mainWnd);
     if (0 == exstrcmp(argv[0], "halt")) {
-        (void)gWatchApp.setHalt();
+        (void)gWatchGui.setHalt();
         ret = Ex_Break;
     } else if (0 == exstrcmp(argv[0], "quit")) {
         ExQuitMainLoop();
@@ -468,7 +459,7 @@ static uint32 cmdline_dprint(void* /*data*/, const int32* argc, const char** arg
     if ((0 == exstrcmp(argv[0], "dp")) || (0 == exstrcmp(argv[0], "dprint"))) {
         if (*argc == 1) {
             dprint1(0, "dprint_verbose=%d dp_evt=%d dp_fps=%d dp_msg=%d dp_cbtrk=%d\n",
-                    dprint_verbose, env.dp_evt, env.dp_fps, env.dp_msg, env.dp_cbtrk);
+                    dprint_verbose.load(), env.dp_evt, env.dp_fps, env.dp_msg, env.dp_cbtrk);
         } else if (0 == exstrcmp(argv[1], "evt")) {
             env.dp_evt = ((*argc > 2) ? atoi32(argv[2]) : 0);
         } else if (0 == exstrcmp(argv[1], "fps")) {
@@ -504,26 +495,32 @@ static uint32 cmdline_dprint(void* /*data*/, const int32* argc, const char** arg
 static int32 run_window(WndMain& window, InputRecording& recording)
 {
     window.flushFunc = ExFlushFunc(&gLcdOut, &LcdOut::onFlush);
-    window.addFilter([](void*, ExWindow*, ExCbInfo* info) -> uint32 {
+    if (!window.tryAddFilterCopy(gWatchGui.cbpool, ExCallback(+[](void*, ExWindow*, ExCbInfo* info) -> uint32 {
         if (info->exmsg != nullptr) {
             LogUserMessage(*info->exmsg);
         }
         return Ex_Continue;
-    }, nullptr, 0U);
+    }, static_cast<void*>(nullptr)), 0U)) return EXIT_FAILURE;
 #ifdef CONF_X11
     // Configure the native window before the main window's WM_CREATE filter takes over.
-    window.addFilter(&gWatchApp, &WatchApp::configureX11Window, 1U);
+    if (!window.tryAddFilterCopy(gWatchGui.cbpool,
+                                 ExCallback(&gWatchGui, &WatchGui::configureX11Window), 1U)) return EXIT_FAILURE;
 #endif // CONF_X11
 #if defined(CONF_X11) || defined(WIN32)
     window.paintFunc = ExFlushFunc(&gLcdOut, &LcdOut::onPaint);
-    window.addFilter(&gLcdOut, &LcdOut::onSize);
+    if (!window.tryAddFilterCopy(gWatchGui.cbpool, ExCallback(&gLcdOut, &LcdOut::onSize))) return EXIT_FAILURE;
 #endif
-    if (window.start() != 0) {
+    // Stop callbacks on every return and on exceptions, before GUI cleanup.
+    struct StopDisplay {
+        WndMain& window;
+        ~StopDisplay() { window.stopDisplay(); }
+    } stop{window};
+    if (window.start(gWatchApp) != 0) {
         return EXIT_FAILURE;
     }
     ExApp::mainWnd = &window;
 #ifdef CONF_X11
-    if (!gWatchApp.startX11Events()) {
+    if (!gWatchGui.startX11Events()) {
         return EXIT_FAILURE;
     }
 #endif // CONF_X11
@@ -534,72 +531,118 @@ static int32 run_window(WndMain& window, InputRecording& recording)
     return ExMainLoop();
 }
 
-/**
- * @brief 앱의 환경, 장치, GUI 실행과 자원 정리를 관리한다.
- * @details 녹화 옵션을 준비하고 환경과 출력, watch를 초기화한다.
- * 루프가 끝나면 기록을 닫고 장치 연결이 살아 있는 동안 위젯 트리를
- * 파괴한 뒤 출력과 리소스를 해제하고 정상 종료 시 변경된 환경을 저장한다.
- * @param[in] record_path 녹화 파일 경로. 녹화를 하지 않으면 nullptr.
- * @param[in] replay_path 재생 파일 경로. 재생을 하지 않으면 nullptr.
- * @return 메시지 루프의 종료 코드 또는 초기화·녹화 오류의 `EXIT_FAILURE`.
- */
-int32 app_main_proc(const char* record_path, const char* replay_path)
+int32 WatchGui::runGui()
 {
+#ifdef WIN32
+    dispatchFailed = false;
+#endif
     int32 result = EXIT_FAILURE;
-
-    InputRecording recording;
-    if (!recording.prepare(record_path, replay_path)) {
-        return EXIT_FAILURE;
-    }
-
-#ifndef DPRINT
-    dprint_verbose = 0;
-#else // DPRINT
-    dprint_verbose = 3;
-#endif // DPRINT
-
-    (void)initEnv();
-    (void)initRes();
-
-    if (!gWatchApp.startup()) {
-        dprint1("%s: display or GUI watch startup failed.\n", APP_NAME);
-    } else {
-        (void)gWatchApp.enter();
-        std::unique_ptr<WndMain> window;
-        try {
-#ifdef __linux__
-            (void)init_signal();
-#endif // __linux__
-            cmdline_callback_list.add(&cmdline_app, static_cast<void*>(nullptr));
-            cmdline_callback_list.add(&cmdline_input, static_cast<void*>(nullptr));
-            cmdline_callback_list.add(&cmdline_dprint, static_cast<void*>(nullptr));
-            if (gLcdOut.init()) {
+    std::unique_ptr<WndMain> window;
+    try {
+        if (!startup()) {
+            dprint1("%s: display or GUI watch startup failed.\n", APP_NAME);
+        } else {
+            // Scope the registrations to the loop, including partial registration.
+            ExCallback appCommand(&cmdline_app, static_cast<void*>(nullptr));
+            ExCallback inputCommand(&cmdline_input, static_cast<void*>(nullptr));
+            ExCallback printCommand(&cmdline_dprint, static_cast<void*>(nullptr));
+            if (!cmdline_callback_list.add(appCommand) || !cmdline_callback_list.add(inputCommand) ||
+                !cmdline_callback_list.add(printCommand)) {
+                dprint1("%s: command registration failed.\n", APP_NAME);
+            } else if (gLcdOut.init()) {
+                // Device geometry supersedes the baseline recorded by initEnv().
                 beginEnvSession();
                 window = std::make_unique<WndMain>();
                 result = run_window(*window, recording);
             } else {
                 dprint1("%s: display output init failed.\n", APP_NAME);
             }
-        } catch (const std::exception& error) {
-            dprint1("%s: %s\n", APP_NAME, error.what());
         }
-        if (!recording.finish()) {
-            result = EXIT_FAILURE;
-        }
-        if (window != nullptr) {
-            // Keep the display open until the widget tree and window are gone.
-            (void)window->destroy();
-            ExApp::collect();
-            window.reset();
-        }
-        (void)gWatchApp.leave();
+    } catch (const std::exception& error) {
+        dprint1("%s: %s\n", APP_NAME, error.what());
+    } catch (...) {
+        dprint1("%s: unexpected GUI error.\n", APP_NAME);
     }
-    (void)gLcdOut.fini();
-    (void)gWatchApp.cleanup();
-    (void)finiRes();
-    if (result == EXIT_SUCCESS && saveEnv() != EnvSaveResult::Saved) {
+    if (!recording.finish()) {
         result = EXIT_FAILURE;
     }
+    if (window != nullptr) {
+        // Keep the display open until the widget tree and window are gone.
+        try {
+            (void)window->destroy();
+            ExApp::collect();
+        } catch (...) {
+            dprint1("%s: window cleanup failed.\n", APP_NAME);
+            result = EXIT_FAILURE;
+        }
+        // ExApp::fini must never follow a stale pointer from the main thread.
+        if (ExApp::mainWnd == window.get()) ExApp::mainWnd = nullptr;
+        window.reset();
+    }
+    // Destruction must return every registration, including deferred removals.
+    if (cbpool.stats().used || cmdline_callback_list.size()) {
+        dprint1("%s: callback registrations remain after cleanup.\n", APP_NAME);
+        result = EXIT_FAILURE;
+    }
+    (void)gLcdOut.fini();
+    cleanup();
+#ifdef WIN32
+    if (dispatchFailed) return EXIT_FAILURE;
+#endif
+    return result;
+}
+
+/**
+ * @brief 앱의 환경, 장치, GUI 실행과 자원 정리를 관리한다.
+ * @details Main Watch에서 환경과 리소스, 명령 입력을 준비한다.
+ * GUI 스레드가 종료된 뒤 명령 입력과 리소스를 정리하고
+ * 정상 종료 시 변경된 환경을 저장한다.
+ * @return 메시지 루프의 종료 코드 또는 초기화·녹화 오류의 `EXIT_FAILURE`.
+ */
+int32 WatchApp::runApp()
+{
+#ifndef DPRINT
+    dprint_verbose = 0;
+#else // DPRINT
+    dprint_verbose = 3;
+#endif // DPRINT
+
+    if (!init(16U, 0U)) {
+        dprint1("%s: cannot initialize the main watch\n", APP_NAME);
+        return EXIT_FAILURE;
+    }
+    int32 result = EXIT_FAILURE;
+    try {
+        if (initEnv()) {
+            // A missing res/ still leaves FreeType and the UI settings initialized.
+            (void)initRes();
+            struct Session {
+                WatchApp& app;
+                ~Session() {
+                    app.cleanup();
+                    (void)finiRes();
+                }
+            } session{*this};
+#ifdef __linux__
+            (void)init_signal();
+#endif
+            if (startup()) {
+                result = ExApp::runGui(gWatchGui, [](void*) -> int32 {
+                    return gWatchGui.runGui();
+                }, nullptr, 16U);
+            }
+        }
+        if (result == EXIT_SUCCESS && saveEnv() != EnvSaveResult::Saved) {
+            result = EXIT_FAILURE;
+        }
+    } catch (const std::exception& error) {
+        result = EXIT_FAILURE;
+        dprint1("%s: %s\n", APP_NAME, error.what());
+    } catch (...) {
+        result = EXIT_FAILURE;
+        dprint1("%s: unexpected application error\n", APP_NAME);
+    }
+    if (!fini()) result = EXIT_FAILURE;
 #ifdef __linux__
     sync();
 #endif // __linux__
@@ -674,18 +717,25 @@ int APIENTRY WinMain(_In_ HINSTANCE hInstance,
             return EXIT_FAILURE;
         }
     }
-    int32 retCode;
-
     try {
 #ifdef __linux__
         ExApp::init(&demo2::gWatchApp, argc, argv);
 #else // WIN32
         ExApp::init(&demo2::gWatchApp, hInstance, hPrevInstance, lpCmdLine, nCmdShow);
 #endif
-        retCode = demo2::app_main_proc(record_path, replay_path);
-        ExApp::fini(retCode);
     } catch (...) {
-        retCode = EXIT_FAILURE;
+        return EXIT_FAILURE;
     }
+    int32 retCode = EXIT_FAILURE;
+    try {
+        if (demo2::gWatchGui.recording.prepare(record_path, replay_path)) {
+            retCode = demo2::gWatchApp.runApp();
+        }
+    } catch (const std::exception& error) {
+        std::fprintf(stderr, "%s: %s\n", APP_NAME, error.what());
+    } catch (...) {
+        std::fprintf(stderr, "%s: unexpected startup error\n", APP_NAME);
+    }
+    ExApp::fini(retCode);
     return retCode;
 }

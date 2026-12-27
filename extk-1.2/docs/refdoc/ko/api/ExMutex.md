@@ -6,7 +6,7 @@
 
 [libex2/exevent.h](../../../../libex2/exevent.h) · [libex2/exevent.cpp](../../../../libex2/exevent.cpp)
 
-[`lock`](#lock) · [`ExAutoLock`](#exautolock)
+[`lock`](#lock) · [`trylock`](#lock) · [`isowner`](#lock) · [`unlock`](#lock) · [`ExAutoLock`](#exautolock)
 
 ## lock
 
@@ -18,24 +18,34 @@
 #include <ex.h>
 
 explicit ExMutex() noexcept;
+~ExMutex() noexcept;
+ExMutex(const ExMutex&) = delete;
+ExMutex& operator=(const ExMutex&) = delete;
+ExMutex(ExMutex&&) = delete;
+ExMutex& operator=(ExMutex&&) = delete;
 bool lock() const noexcept;
+bool trylock() const noexcept;
 bool isowner() const noexcept;
 bool unlock() const noexcept;
 ```
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
 생성 직후부터 사용할 수 있습니다. 소유 스레드는 여러 번 잠글 수 있습니다. 같은 횟수만큼 `unlock()`을 호출해야 다른 스레드가 잠금을 얻을 수 있습니다. 분기나 예외가 있는 함수에서는 `ExAutoLock`을 사용해주세요.
 
-다른 스레드의 잠금을 풀면 진단 메시지나 단언 검사가 발생할 수 있습니다. Linux에서는 잠기지 않은 뮤텍스를 풀어도 내부 잠금 해제 결과가 `true`일 수 있습니다. 디버그 구성에서는 잠금 대기가 길어지면 교착 상태 진단을 남길 수 있습니다.
+`lock()`은 다른 스레드가 소유한 동안 기다립니다. `trylock()`은 기다리지 않고 획득을 시도합니다. 두 함수 모두 현재 소유자가 다시 호출하면 잠금 횟수를 늘립니다. `ExThread::Mutex`와 `ExThreadMutex`는 `ExMutex`의 별칭입니다.
+
+소유자는 스레드를 종료하기 전에 잠금을 모두 풀어야 합니다. 사용 중이거나 대기 중인 스레드가 없을 때 뮤텍스를 소멸해주세요. 복사와 이동은 금지합니다.
 
 **Returns**
 
-`lock()`과 `unlock()`은 성공 시 `true`입니다. `isowner()`는 현재 스레드가 소유하면 `true`입니다. 조회만으로 다른 스레드의 접근을 막을 수 없습니다.
+`lock()`과 `trylock()`은 잠금을 얻으면 `true`를 반환합니다. 다른 스레드가 소유하면 `trylock()`은 즉시 `false`를 반환합니다. `isowner()`는 호출한 스레드가 소유할 때만 `true`를 반환하며 공유 데이터 접근을 동기화하지 않습니다.
+
+`unlock()`은 잠금 한 번을 해제하면 `true`를 반환합니다. 잠기지 않았거나 다른 스레드가 소유한 경우에는 잠금 상태를 유지하고 `exassert`로 진단한 뒤 `false`를 반환합니다.
 
 **Classification**
 
@@ -58,6 +68,8 @@ explicit ExAutoLock(const ExMutex& mutex) noexcept;
 ~ExAutoLock() noexcept;
 ExAutoLock(const ExAutoLock&) = delete;
 ExAutoLock& operator=(const ExAutoLock&) = delete;
+ExAutoLock(ExAutoLock&&) = delete;
+ExAutoLock& operator=(ExAutoLock&&) = delete;
 ```
 
 **Arguments**
@@ -66,15 +78,15 @@ ExAutoLock& operator=(const ExAutoLock&) = delete;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-생성자가 잠그고 소멸자가 잠금을 풉니다. 조기 반환이나 예외로 범위를 벗어나도 해제됩니다. 복사할 수 없습니다. 이름 없는 임시 객체는 문장이 끝날 때 소멸하므로 지역 변수로 선언해주세요.
+생성자가 잠그고 소멸자가 잠금을 풉니다. 조기 반환이나 예외로 범위를 벗어나도 해제됩니다. 복사하거나 이동할 수 없습니다. 잠금이나 해제에 실패하면 릴리스 구성에서도 `exassert2`가 실행을 중단합니다. 이름 없는 임시 객체는 문장이 끝날 때 소멸하므로 지역 변수로 선언해주세요.
 
 **Returns**
 
-반환값이 없습니다. 잠금 성공 여부를 검사하려면 `lock()`을 직접 호출해주세요.
+반환값이 없습니다. 잠금 성공 여부를 검사하려면 `lock()`이나 `trylock()`을 직접 호출해주세요.
 
 **Classification**
 
@@ -121,13 +133,13 @@ int main() {
 }
 ```
 
-잠금을 직접 관리할 때는 획득에 성공한 경로에서만 값을 변경하고 해제해주세요.
+기다리지 않고 잠금을 시도할 때는 획득에 성공한 경로에서만 값을 변경하고 해제해주세요.
 
 ```cpp
 #include <ex.h>
 
 bool setValue(ExMutex& mutex, int32& shared, int32 value) {
-    if (!mutex.lock()) return false;
+    if (!mutex.trylock()) return false;
     shared = value;
     return mutex.unlock();
 }

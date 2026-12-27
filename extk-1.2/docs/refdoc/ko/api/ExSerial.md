@@ -6,6 +6,8 @@
 
 [libex2/exserial.h](../../../../libex2/exserial.h) · [libex2/exserial.cpp](../../../../libex2/exserial.cpp)
 
+콘솔 앱은 `libec2`를 링크하고 다른 EXTK 헤더보다 `<excore.h>`를 먼저 포함합니다. 아래 `ExMainLoop()` 예제는 `<ex.h>`와 `libex2`를 사용합니다.
+
 [`ExSerialConfig`](#exserialconfig) · [`open`](#open) · [`configure`](#configure)
 
 `ExSerial`은 [ExStream](ExStream.md)을 상속합니다. 읽기, 쓰기, 닫기는 그 클래스의 함수를 사용합니다. `ExStream`용 코드에서 직렬 포트를 그대로 사용할 수 있습니다.
@@ -30,9 +32,13 @@ struct ExSerialConfig {
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
+
+기본 설정은 115200보, 데이터 8비트, 패리티 없음, 정지 1비트입니다. 하드웨어 흐름 제어는 꺼져 있습니다.
+
+**Value**
 
 | 멤버 | 값 |
 | --- | --- |
@@ -70,11 +76,13 @@ bool open(ExWatch* watch, const char* path, const ExSerialConfig& config = ExSer
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
 [ExStream::open](ExStream.md#open)처럼 장치를 읽기·쓰기로 열고, `config`를 적용한 뒤 드라이버 버퍼에 남은 바이트를 버립니다. 포트는 raw 모드로 동작합니다. 줄 편집, 에코, CR·LF 변환 없이 바이트를 그대로 전달합니다. 설정이 거부되면 포트를 닫습니다.
+
+기본 입력과 출력은 각각 64 KiB이며 한 블록에 총 128 KiB를 할당합니다. 용량을 직접 정하려면 `open()` 전에 [ExStream::prepareBuffers](ExStream.md#preparebuffers)로 양방향을 준비합니다. Windows에서 소유자가 제공한 저장소를 쓸 때는 포트마다 별도의 `ExStream::Async`를 `Buffers::async`에 지정합니다. [버퍼 준비 예제](ExStream.md#examples)에서 설정 방법을 확인할 수 있습니다. 긴 Windows 장치 경로를 만들거나 변환할 때는 추가 할당이 발생할 수 있습니다.
 
 Windows에서는 포트가 overlapped I/O를 사용합니다. `config`로 `DCB`를 설정하고, 읽기가 첫 바이트를 기다린 뒤 도착한 바이트를 반환하도록 `COMMTIMEOUTS`를 설정합니다. 약 49일 동안 아무것도 받지 못한 읽기는 0바이트를 반환하며, 스트림을 닫지 않고 다시 읽기를 시작합니다.
 
@@ -104,7 +112,7 @@ bool configure(const ExSerialConfig& config);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -125,6 +133,8 @@ bool configure(const ExSerialConfig& config);
 ## Examples
 
 `AT` 명령에 응답합니다. 하드웨어 없이 실행할 수 있도록 의사 터미널이 모뎀을 대신합니다. 장치에서는 `/dev/ttyUSB0` 같은 경로를 `open()`에 넘기면 됩니다.
+
+Linux 예제는 방향마다 4 KiB를 제공합니다. `link()`, `readAll()`과 문자열 처리에는 동적 할당이 발생할 수 있습니다.
 
 ```cpp
 #include <ex.h>
@@ -168,11 +178,13 @@ int main() {
     loop.enter();
     int result = 1;
     {
+        ExStream::Storage<4096, 4096> storage;
         ExSerial port;
         ExSerialConfig config;
         config.baud = 9600U;
         Modem modem;
-        if (port.open(&loop, ptsname(master), config)) {
+        if (port.prepareBuffers(storage.buffers()) &&
+            port.open(&loop, ptsname(master), config)) {
             port.link(&modem, &Modem::onSerial);
             (void)write(master, "AT\r", 3);
             result = ExMainLoop();

@@ -1,16 +1,56 @@
 appdemo
 
-Run the commands for your platform from extk-1.2.
+appdemo uses libex2 to demonstrate how input, focus, and screen updates shape the user
+experience (UX). Connect it to the appcore console server to display communication statistics.
+
+Run the commands for your platform from extk-1.2/.
 
 X11 on x86-64 Linux
     make CONF_X11=y appdemo
-    (cd appdemo && ../out/dbg/appdemo_x11_x64_a.bin)
+    (cd appdemo && ../out/dbg/appdemo_x11_x64_exgl_a.bin)
 
-i.MX8 framebuffer, in a separate shell
+Threads and command input
+    WndMain owns the animation timers and registers them with WatchApp (gWatchApp).
+    The main thread handles common I/O and computes animation frames.
+    WatchGui (gWatchGui) applies the latest frame and runs widget callbacks on the GUI thread.
+    On Linux, the main thread forwards commands from standard input and /tmp/appdemo.fifo
+    to the GUI thread. Enter halt to save settings and exit.
+    On Linux, use --watch-pilot or --watch-pilot-batch to test two workers without a display.
+
+Optional TCP test with appcore on x86-64 Linux
+    Run make appcore and start out/dbg/appcore_linux_x64_a.bin --server in another terminal.
+    (cd appdemo && APPDEMO_CORE=127.0.0.1:5000 ../out/dbg/appdemo_x11_x64_exgl_a.bin)
+    The title widget shows request and reply counts, round-trip time, and errors.
+
+CPU rendering on Linux (see appdemo/EXGL.md, Korean)
+    EXGL is the default.
+    Set RENDERER=cairo to build with Cairo or RENDERER=both to build both versions.
+    The host tools require a C++17 compiler, pkg-config, FreeType, and libpng.
+    Keep the matching .fonts and .images files beside the executable.
+    With CONF_IMAGE_PACK=n, install the .fonts file and copy S01090.bmp and S01051.PNG
+    to res/img/ under the working directory. The install target omits these two images.
+    Use EXGL_SIMD=scalar for portable C++ or neon to require ARM NEON.
+    Test EXGL_SIMD=packed on 64-bit CPUs without effective vectorization.
+    APPDEMO_BG_ALPHA=173 selects a background opacity of 173/255 at startup.
+
+Linux without compiler RTTI or C++ exceptions
+    make appdemo CONF_RTTI=n CONF_EXCEPTIONS=n
+    Both options default to n for EXGL and y for Cairo.
+    Use the same settings for libex2 and appdemo.
+
+Windows with Visual Studio 2022 or 2026
+    Build the Unicode appdemo project.
+    The library API uses UTF-8 strings.
+    Use appdemo.exe with appdemo.fonts and appdemo.images or pass /p:RENDERER=cairo.
+    WatchApp::initIomux() in src/watch.cpp starts the Win32 I/O sample.
+    In a Debug build, the Visual Studio Output window shows hWakeupNoti signaled...
+    about every five seconds and hStorageNoti root fs changed... on directory changes.
+
+Framebuffer on i.MX8 Linux (use a separate shell)
     . /opt/fslc-xwayland/3.3/environment-setup-cortexa53-crypto-fslc-linux
     make CONF_SDK=MX8 CONF_X11=n appdemo
 
-The i.MX8 build produces out/dbg/appdemo_fb0_a64_a.bin.
+The i.MX8 build produces out/dbg/appdemo_fb0_a64_exgl_a.bin.
 
 For controls, see ../docs/refdoc/en/app/appdemo.md (English) or
 ../docs/refdoc/ko/app/appdemo.md (Korean).

@@ -9,6 +9,8 @@
 #include <ex.h>
 #include <list>
 
+class WndMain;
+
 class Menu {
 public:
     ExImage* icon;
@@ -40,13 +42,14 @@ public:
 class WgtMenu : public ExWidget {
     class Popup : public ExWidget {
     public:
+        WndMain& owner;
         ExWidget* menuPop; // new
         Menu* link; // ref
-        double ani;
-        ExTimer timerAni;
+        double opacity = 0.;
+        uint64 fadeId = 0;
     public:
         ~Popup() noexcept override { clear(); }
-        Popup() : ExWidget(), menuPop(NULL), link(NULL) {}
+        explicit Popup(WndMain& owner) : owner(owner), menuPop(nullptr), link(nullptr) {}
     public:
         void clear();
     };
@@ -65,7 +68,7 @@ class WgtMenu : public ExWidget {
     const double fontSize = 12.f;
     const int menuHeight = 28;
 protected:
-    ExWindow* window;
+    WndMain* window;
 public:
     Menu rootMenu;
     PopList popList;
@@ -76,7 +79,6 @@ public:
     ~WgtMenu() noexcept override { fini(); }
     WgtMenu() : ExWidget(), menuBar(NULL), oldFocus(NULL), focused(NULL) {}
 public:
-    uint32 onTimerAni(Popup* popup, ExCbInfo* cbinfo);
     void onDrawMenuPopBkgd(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage);
     void onDrawMenuPop(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage);
     void onDrawMenuBarBkgd(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage);
@@ -93,10 +95,11 @@ public:
     Menu* findMenu(const ExPoint& pt);
     void menuFocus(Menu* menu);
     void showPopup(Menu* link);
+    bool setPopupOpacity(uint64 id, double opacity);
     Popup* popup(int x, int y, Menu* link); // popup menu
-    void setup(); // root menu
+    bool setup(); // root menu
     void fini();
-    void init(ExWindow* window);
+    bool init(WndMain* window);
     void load(); // sample
 };
 

@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="722" viewBox="0 0 920 722" role="img" aria-labelledby="title desc" lang="ko">
+  <title id="title">WatchApp과 WatchGui의 실행 구조</title>
+  <desc id="desc">MainThread의 WatchApp이 환경과 리소스를 준비하고 GUI Thread의 WatchGui가 윈도우를 만듭니다. 두 루프가 나란히 실행됩니다. GUI 정리가 끝나고 두 스레드가 합류한 뒤 MainThread에서 리소스를 해제합니다.</desc>
+  <defs>
+    <style>
+      text {font-family:'Noto Sans CJK KR','Malgun Gothic',sans-serif;fill:#142F47;font-size:14.4px}
+      .title {font-size:21.6px;font-weight:700}
+      .name {font-size:16.8px;font-weight:700}
+      .main {fill:#1559A0}
+      .gui {fill:#04685D}
+      .note {fill:#435E73}
+      .label {text-anchor:middle;font-weight:700}
+      .line {fill:none;stroke-width:2}
+    </style>
+    <marker id="blue" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#1559A0"/></marker>
+    <marker id="green" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#04685D"/></marker>
+  </defs>
+  <rect width="920" height="722" rx="14" fill="#F6F9FC"/>
+  <text x="28" y="39" class="title">WatchApp과 WatchGui의 실행 구조</text>
+  <text x="28" y="67" class="note">appdemo와 appdemo2는 GUI 스레드를 만들기 전에 공용 리소스를 준비하고 두 스레드가 합류한 뒤 해제합니다.</text>
+  <rect x="28" y="89" width="360" height="48" rx="9" fill="#DBEBFC"/>
+  <rect x="532" y="89" width="360" height="48" rx="9" fill="#D6F2EC"/>
+  <text x="48" y="120" class="name main">Main Thread · WatchApp</text>
+  <text x="552" y="120" class="name gui">GUI Thread · WatchGui</text>
+  <g stroke="#B9CEE6" fill="white">
+    <rect x="28" y="150" width="360" height="164" rx="9"/>
+    <rect x="28" y="340" width="360" height="98" rx="9" fill="#E7F2FF"/>
+    <rect x="28" y="467" width="360" height="74" rx="9"/>
+    <rect x="28" y="570" width="360" height="126" rx="9"/>
+  </g>
+  <g stroke="#9DCFC2" fill="white">
+    <rect x="532" y="150" width="360" height="164" rx="9"/>
+    <rect x="532" y="340" width="360" height="98" rx="9" fill="#E3F7F2"/>
+    <rect x="532" y="467" width="360" height="74" rx="9"/>
+  </g>
+  <g transform="translate(48 0)">
+    <text y="176">main() / WinMain() / wWinMain() → ExApp::init()</text>
+    <text y="204" class="name main">WatchApp::runApp()</text>
+    <text y="231">init(16, 0) → initEnv() → initRes()</text>
+    <text y="258">startup() · Iomux와 타이머 등록</text>
+    <text y="293" class="name main">ExApp::runGui()</text>
+    <text y="369" class="name main">process()</text>
+    <text y="397">공통 입출력 · 콘솔, FIFO, 소켓, 파이프 등</text>
+    <text y="421">타이머 · 애니메이션 계산 · 게시된 작업</text>
+    <text y="496" class="name main">Main Watch 대기 해제</text>
+    <text y="522">gui.fini()에서 join() → ExApp::runGui() 반환</text>
+    <text y="599" class="name main">WatchApp 정리</text>
+    <text y="626">cleanup() → finiRes()</text>
+    <text y="651">조건에 따라 saveEnv() → fini()</text>
+    <text y="676">프로그램 진입점으로 복귀 → ExApp::fini()</text>
+  </g>
+  <g transform="translate(552 0)">
+    <text y="179" class="name gui">WatchGui::runGui()</text>
+    <text y="208">startup() · LCD, X11 또는 Win32 준비</text>
+    <text y="235">WndMain 생성</text>
+    <text y="262">start(gWatchApp) · 타이머 연결</text>
+    <text y="289">flush() · 첫 화면 출력 요청</text>
+    <text y="369" class="name gui">ExMainLoop()</text>
+    <text y="397">GUI 이벤트 · GUI 타이머 · 모달 루프</text>
+    <text y="421">위젯 갱신 · 화면 출력</text>
+    <text y="496" class="name gui">뷰 타이머 중지 → WndMain 파괴</text>
+    <text y="522">표시 장치 정리 → cleanup() → 반환</text>
+  </g>
+  <g class="line" stroke="#1559A0" marker-end="url(#blue)">
+    <path d="M388 287H428V173H530"/>
+    <path d="M208 314V338"/><path d="M208 438V465"/><path d="M208 541V568"/>
+  </g>
+  <g class="line" stroke="#04685D" marker-end="url(#green)">
+    <path d="M712 314V338"/><path d="M712 438V465"/><path d="M532 508H390"/>
+  </g>
+  <text x="479" y="162" class="label main">스레드 생성</text>
+  <text x="460" y="393" class="label note">동시 실행</text>
+  <text x="460" y="496" class="label gui">종료 통지</text>
+  <text x="460" y="532" class="label note">setHalt()</text>
+  <path d="M532 600H892" stroke="#B7CBCF"/>
+  <text x="532" y="628" class="name gui">GUI Thread 종료 후</text>
+  <text x="532" y="655" class="note">윈도우와 위젯이 사용하던 글꼴과 이미지를</text>
+  <text x="532" y="677" class="note">MainThread에서 해제합니다.</text>
+</svg>

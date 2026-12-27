@@ -26,6 +26,9 @@ constexpr uint32 CMD_COUNTER_RESET  = 5U;
  */
 constexpr int32 WM_APP_SHOW         = (WM_APP + 0x0001);
 constexpr int32 WM_APP_LIST_WHEEL   = (WM_APP + 0x0002);  // lParam: signed rows, pt: pointer position
+#ifdef WIN32
+constexpr int32 WM_APP_FRAME        = (WM_APP + 0x0007);  // wParam: display session
+#endif
 constexpr int32 WM_APP_CAPTURE      = (WM_APP + 0x0004);
 #ifdef WIN32
 constexpr int32 WM_APP_KEYDOWN      = (WM_APP + 0x0005);  // scripted key, lParam: modifiers

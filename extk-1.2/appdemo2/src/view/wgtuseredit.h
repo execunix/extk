@@ -72,7 +72,7 @@ private:
     void save();
 
 public:
-    void init(ExWidget* parent);
+    [[nodiscard]] bool init(ExWidget* parent);
     bool askModal(UserProfile& profile);
     uint32 onKeyDown(ExMsg& message, bool shift) override;
     uint32 onChar(uint32 ch) override;

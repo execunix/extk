@@ -31,7 +31,7 @@ Pass the UTF-8 source in `text` and a zero-based byte position in `pos`. Pass on
 
 **Description**
 
-ICU supplies grapheme boundaries. One deletion removes `한` or `한`, while `ㅎㅏㄴ` consists of three separate compatibility jamo. A CR followed by LF is also a single step. Use `etPrevGrapheme()` and `etNextGrapheme()` to move one step in valid input. Keep the boundary list for repeated lookups on the same line.
+ICU supplies grapheme boundaries. One deletion removes `한` or `한`, while `ㅎㅏㄴ` consists of three separate compatibility jamo. A CR followed by LF is also a single step. Use `etPrevGrapheme()` and `etNextGrapheme()` to move one step in valid input. Cache the boundary list for repeated lookups on the same line.
 
 | Input | UTF-8 byte boundaries | Fixed-width cells |
 | --- | --- | --- |

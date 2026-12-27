@@ -1,19 +1,19 @@
 # [appdemo2-07] 리소스와 타이머
 
-[전체 목록](README.md) · [게시글 14](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=14)
+[전체 목록](README.md) · 게시글 24 · [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=14)
 
 ## 개요
 
 설정에서 **한국어**를 고르고 저장하면 왼쪽 메뉴와 버튼의 글자가 함께 바뀝니다.
 그 상태에서 **F2**를 누르면 태엽 로봇이 움직이고, 마우스를 잠시 멈추면 포인터를 따라오던
-원이 서서히 사라집니다. 이 글에서는 화면이 참조하는 자원을 언제 바꾸는지, 각 동작에
-맞는 타이머를 어떻게 예약하고 해제하는지 살펴보겠습니다.
+원이 서서히 사라집니다. 이 글에서는 화면이 참조하는 자원을 언제 바꾸는지, 메인 스레드가 타이머로
+계산한 값을 GUI 스레드가 어떻게 화면에 반영하는지 살펴보겠습니다.
 
 **핵심 요약**
 
 - `Env`는 사용자 설정과 장치 값을, `Res`는 색상·문자열·글꼴·이미지처럼 그리기 함수가 쓰는 자원을 담습니다.
-- 설정 팝업은 `draft`를 편집하다가 저장할 때만 반영하고, `saveEnv()`는 잠금 후 다시 읽은 최신 값과 비교해 다른 인스턴스의 변경을 보존합니다.
-- 시계 타이머는 1초, 로봇 타이머는 50ms 주기로 실행되고, 커서 표시는 마지막 입력 시각을 기준으로 단발 타이머를 다시 예약합니다.
+- 설정 팝업에서 바꾼 값은 저장할 때만 적용합니다. `saveEnv()`는 파일을 잠근 뒤 최신 설정을 다시 읽어 이번에 바꾼 항목만 합칩니다.
+- 시계와 로봇, 커서 표시는 메인 스레드의 타이머 하나를 공유합니다. GUI 스레드는 대기 중인 알림 하나로 세 항목의 최신 값을 받습니다.
 
 ## 1. 실행 설정과 그리기 자원 구분하기
 
@@ -24,8 +24,8 @@
 
 ![시작 시 INI를 읽고 글꼴과 이미지를 불러온 뒤 위젯이 공용 자원을 사용하고, 종료 시 위젯·캔버스와 글꼴·이미지 자원을 정리하는 순서](img/appdemo2-07-01-resources.svg)
 
-[`app_main_proc()`](../../../appdemo2/src/appdemo2.cpp)는 `initEnv()`와 `initRes()`를 순서대로 호출합니다.
-[장치 초기화가 끝나면](../../../appdemo2/src/appdemo2.cpp) [`beginEnvSession()`](../../../appdemo2/src/env.cpp)이
+[`WatchApp::runApp()`](../../../appdemo2/src/appdemo2.cpp)은 GUI 스레드를 시작하기 전에 메인 스레드에서 [`initEnv()`](../../../appdemo2/src/env.cpp)로 설정을 읽고 [`initRes()`](../../../appdemo2/src/res.cpp)로 그리기 자원을 준비합니다.
+GUI 스레드의 [`WatchGui::runGui()`](../../../appdemo2/src/appdemo2.cpp)에서 장치와 출력을 초기화한 뒤 [`beginEnvSession()`](../../../appdemo2/src/env.cpp)이
 저장 대상 설정의 기준값을 다시 기록합니다.
 이렇게 하면 장치에서 처음 읽어 온 크기와 실행 중 사용자가 바꾼 크기를 구분할 수 있습니다.
 
@@ -48,12 +48,12 @@
 | 2. 기존 예제의 리소스 | `appdemo/res` → `../appdemo/res` → `../../appdemo/res` → `../../../appdemo/res` |
 
 - **Linux**에서는 위 경로에 리소스가 없으면 `/proc/self/exe`에서 구한 실행 파일 디렉터리를 기준으로 `res`와 `../../appdemo/res`를 확인합니다.
-- **Windows**에서는 위 표의 마지막 후보 다음에 `../../../../appdemo/res`와 `../../../../../appdemo/res`도 확인합니다. 작업 디렉터리에서 찾지 못하면 `etExeDir()`로 구한 실행 파일 디렉터리를 기준으로 같은 순서로 다시 검색합니다.
+- **Windows**에서는 위 표의 마지막 후보 다음에 `../../../../appdemo/res`와 `../../../../../appdemo/res`도 확인합니다. 작업 디렉터리에서 찾지 못하면 `ExPath::executablePath()`와 `ExPath::dirName()`으로 실행 파일 디렉터리를 구한 뒤 같은 순서로 다시 검색합니다.
 
 처음 발견한 디렉터리를 `res.path`에 보관합니다. 그 안에 개별 파일이 빠져 있어도
 다음 후보로 넘어가지 않습니다. `initRes()`의 반환값은 디렉터리를 찾았는지 알려 주며,
 글꼴과 이미지는 각 객체의 로드 상태를 확인해야 합니다.
-[`initRes()`](../../../appdemo2/src/res.cpp)는 디렉터리를 찾지 못해도 `applyUiSettings(env.ui)`로 색상표와 문자열을 준비합니다.
+[`initRes()`](../../../appdemo2/src/res.cpp)는 디렉터리를 찾지 못해도 `applyUiSettings(env.ui)`로 색상표와 문자열을 준비합니다. 이때 반환값은 `false`이지만 `WatchApp::runApp()`은 실행을 계속합니다.
 
 - **글꼴**은 `ExCairo::Face::initFtLib()` 호출 후 `font/NanumGothic.ttf`와
   `font/NanumGothicBold.ttf`에서 읽습니다. [`drawText()`](../../../appdemo2/src/view/drawing.cpp)는
@@ -79,14 +79,14 @@
 
 ### 팝업의 선택값이 화면에 적용되는 시점
 
-[`WgtSettings::askModal()`](../../../appdemo2/src/view/wgtsettings.cpp)은 기존 설정을 `draft`에 복사합니다.
-주간·야간이나 언어 버튼을 누르면 팝업 안에서 선택 표시가 바뀝니다. 저장을 누르면 편집한 값이
-호출자에게 전달됩니다. 취소나 Esc를 선택하면 이전 설정으로 돌아갑니다.
+[`WndMain::showSettings()`](../../../appdemo2/src/view/wndmain.cpp)는 `env.ui`를 지역 변수 `edited`에 복사한 뒤
+[`WgtSettings::askModal()`](../../../appdemo2/src/view/wgtsettings.cpp)에 넘깁니다.
+스킨이나 언어를 고르면 팝업 안의 선택 표시가 바뀝니다. **저장**을 누르면 선택한 두 값이 `edited`에 반영됩니다.
+**취소**나 Esc로 닫으면 `env.ui`와 화면은 그대로입니다.
 
-![설정 편집을 취소하거나 저장한 뒤 변경 여부를 검사하고, 최신 INI 병합과 파일 교체에 성공하면 화면에 적용하고 실패하거나 충돌하면 값을 복구하는 흐름](img/appdemo2-07-02-settings.svg)
-
-[`WndMain::showSettings()`](../../../appdemo2/src/view/wndmain.cpp)는 이전 `env.ui`를 보관해 두고
-저장에 실패하면 그 값으로 복구합니다. 저장에 성공한 뒤에 다음 코드가 실행됩니다. 스킨이 바뀌면 새 팔레트에 맞춰 배치와 불투명 영역을 다시 계산합니다.
+`showSettings()`는 이전 설정을 `previous`에 보관하고 `env.ui`에 `edited`를 대입한 뒤 `saveEnv()`를 호출합니다.
+저장에 실패하면 이전 설정으로 복구하고 상태 바에 실패를 표시합니다.
+저장에 성공하면 다음 코드가 실행됩니다. 스킨이 바뀌면 새 팔레트에 맞춰 배치와 불투명 영역을 다시 계산합니다.
 
 ```cpp
 applyUiSettings(env.ui);
@@ -110,59 +110,64 @@ setStatus(res.s.settings_saved);
 
 ### 두 인스턴스에서 같은 INI를 수정할 때
 
-[`saveEnv()`](../../../appdemo2/src/env.cpp)는 이 인스턴스가 마지막으로 기록한 기준값 `saved_local`,
-지금 화면의 설정 `current`, 잠금을 얻고 파일에서 다시 읽은 `latest`를 비교합니다.
-잠금은 두 프로세스가 파일을 동시에 쓰는 일을 막고, 세 값의 비교는 어느 항목을 반영할지 결정합니다.
+`appdemo2.ini`가 없는 같은 작업 디렉터리에서 `appdemo2`를 두 번 실행해주세요.
+**첫 저장 전에 두 앱을 모두 열어 두는 것**이 중요합니다.
+두 앱은 모두 야간 스킨과 영어로 시작합니다.
 
-| 상황 | 파일과 화면에 일어나는 변화 |
-| --- | --- |
-| 일반 저장 `ChangesOnly`에서 변경 없음 | 잠금이나 파일 쓰기를 건너뛰고 `Saved`를 반환합니다. |
-| 한 인스턴스는 스킨, 다른 인스턴스는 언어를 변경 | 각각 변경한 항목만 최신 파일에 반영합니다. 이미 열린 다른 윈도우의 표시를 자동으로 바꾸지는 않습니다. |
-| 사용자 리스트뷰에서 변경 없이 저장 `ConfirmUserList` | 최신 사용자 데이터를 현재 INI 형식으로 기록하고 이 인스턴스에도 반영합니다. |
-| 두 인스턴스가 같은 사용자 데이터를 서로 다르게 수정 | 뒤에 저장하는 쪽에 `UserConflict`를 반환하고 최신 사용자 데이터를 메모리에 불러옵니다. |
-| 파일 잠금·읽기·쓰기·교체 실패 | `Error`를 반환합니다. 설정 또는 사용자 데이터를 편집 전 상태로 복구하고 상태 바에 실패를 표시합니다. |
+1. 앱 A의 **Settings**에서 **Day**만 선택하고 **Save**를 눌러주세요.
+2. 앱 B의 **Settings**에서 **한국어**만 선택하고 **Save**를 눌러주세요.
+3. 두 앱의 화면을 비교한 뒤 두 앱을 종료하고 같은 디렉터리에서 다시 실행해주세요.
 
-예를 들어 두 윈도우에서 같은 사용자를 편집하고, 첫 윈도우에서 이름을 바꾸고 둘째 윈도우에서 역할을 바꿨다고 가정해보면 됩니다.
-[사용자 데이터 비교](../../../appdemo2/src/env.cpp)는 이름, 역할, 행 순서를 포함한 **전체 사용자 데이터**를 기준으로 합니다.
-첫 윈도우가 저장한 뒤 둘째 윈도우가 저장하면 두 변경이 서로 다른 필드에 있어도
-[충돌로 처리](../../../appdemo2/src/env.cpp)합니다. 둘째 윈도우에서 사용자 리스트뷰를 다시 열고 최신 내용에 변경을 적용해주세요.
-두 윈도우의 편집 결과가 같으면 이 충돌 조건에 해당하지 않습니다.
+![앱 A에서 주간 스킨을 저장하고 앱 B에서 한국어를 저장하면 두 화면은 서로 다르지만 다시 실행하면 주간 스킨과 한국어가 함께 적용됩니다.](img/appdemo2-07-02-settings.svg)
 
-저장 시 [EnvFileLock](../../../appdemo2/src/env.cpp)이 Linux에서는 `flock()`, Windows에서는 `LockFileEx()`로 `appdemo2.ini.lock`을 잠급니다.
+[그림 07-02 원본 보기](img/appdemo2-07-02-settings.svg)
+
+Linux의 Xvfb에서 앱 명령으로 이 순서를 재현했습니다. 두 번째 저장 직후 A는 **주간·영어**, B는 **야간·한국어**로 표시됐습니다.
+파일에는 `ui.theme=day`와 `ui.language=ko`가 함께 기록됐고, 다시 실행한 앱의 설정 팝업에서는 **주간**과 **한국어**가 선택돼 있었습니다.
+
+[`saveEnv()`](../../../appdemo2/src/env.cpp)는 앱이 시작할 때나 마지막으로 저장했을 때의 기준값 `saved_local`과 현재 값 `current`를 항목별로 비교합니다.
+앱 B에서 바뀐 항목은 언어뿐입니다. 파일을 잠근 뒤 다시 읽은 `latest`에 앱 A가 저장한 스킨 `day`를 그대로 두고 언어만 `ko`로 바꿉니다.
+이미 열린 두 앱은 각자 메모리에 있는 `env.ui`로 화면을 표시합니다.
+
+일반 저장(`ChangesOnly`)에서 바뀐 항목이 없으면 파일을 잠그거나 쓰지 않고 `Saved`를 반환합니다.
+변경이 있으면 [EnvFileLock](../../../appdemo2/src/env.cpp)이 Linux에서는 `flock()`, Windows에서는 `LockFileEx()`로 `appdemo2.ini.lock`을 잠급니다.
 `writeEnv()`는 프로세스 ID가 들어간 임시 파일을 작성하고 닫은 뒤 각각 `rename()`과 `MoveFileExW()`로 파일을 교체합니다.
+파일 잠금·읽기·쓰기·교체에 실패하면 `Error`를 반환합니다.
 INI를 직접 편집할 때는 저장 시 앱이 관리하는 항목만 다시 기록하므로 주석이나 별도 키가 사라질 수 있습니다.
 
-## 3. GUI 루프에 타이머 연결하기
+스킨과 언어는 각각 변경 여부를 검사합니다. [사용자 리스트뷰에서 저장할 때](appdemo2-08.md#6-편집기와-사용자-리스트뷰의-저장-동작-구분하기)는 사용자 목록 전체를 비교합니다.
 
-[`WndMain::start()`](../../../appdemo2/src/view/wndmain.cpp)에서 시계가 처음 표시되는 순서를 살펴보면 됩니다.
+## 3. 메인 스레드에서 시각을 읽고 GUI 스레드에서 표시하기
+
+[`run_window()`](../../../appdemo2/src/appdemo2.cpp)가 `window.start(gWatchApp)`을 호출합니다. [`WndMain::start(WatchApp& app)`](../../../appdemo2/src/view/wndmain.cpp)에서 윈도우를 표시한 뒤 타이머를 등록하는 부분입니다.
 
 ```cpp
-clockTimer.initBound(nullptr, this, &WndMain::onClock);
-(void)onClock(nullptr, nullptr);
-clockTimer.start(1000U, 1000U);
+clockDue = ExGetTickCount() / 1000U + 1000U;
+displayTimer.init(&app, this, &WndMain::onDisplay);
+displayTimer.start(1000U);
 ```
 
-`initBound()`는 콜백을 연결하고 윈도우의 수명에 맞춰 타이머를 관리합니다. 두 번째 줄은 첫 화면에 현재 시각을 표시하려고 직접 호출한 코드입니다.
-세 번째 줄의 `start(1000, 1000)`이 첫 타이머 호출과 이후 반복을 각각 1초 간격으로 예약합니다.
+GUI 스레드가 `onClock(readClock())`으로 첫 시각을 표시합니다. 이어서 `WndMain`의 `displayTimer`를 인자로 받은 Main Watch에 연결하고 1초 뒤 첫 호출을 예약합니다.
+이후에는 메인 스레드에서 `WndMain::onDisplay()`가 실행됩니다. `readClock()`은 호출마다 별도의 `tm`으로 현지 시각을 구하고 9바이트 배열에 `HH:MM:SS`로 기록합니다.
 
-첫 번째 인자에 `nullptr`을 전달하면 [`ExTimer::setup()`](../../../libex2/extimer.h)이
-`exWatchLast`를 선택합니다. appdemo2에서는 [`ExInitProcess()`](../../../libex2/exthread.cpp)가
-`exWatchLast`와 `exWatchDisp`에 같은 GUI Watch를 지정합니다.
-따라서 시계 콜백이 GUI 스레드에서 위젯에 직접 갱신을 요청할 수 있습니다.
+[`WndMain`](../../../appdemo2/src/view/wndmain.h)은 시각과 로봇의 틱 번호·위상, 커서의 불투명도를 `DisplayFrame` 하나에 보관합니다. 메인 스레드에서는 이 값들을 계산하고 위젯은 GUI 스레드에서만 변경합니다.
+이미 알림을 보냈으면 최신 값만 바꿉니다. 알림을 보내지 못하면 1ms 뒤에 다시 시도합니다.
+Linux에서는 `gWatchGui.postFrame()`으로, Windows에서는 `PostMessageW()`와 `WM_APP_FRAME`으로 GUI 스레드에 알립니다. 두 경로 모두 세션 번호를 전달해 이전 윈도우의 알림을 걸러냅니다.
+[`WndMain::presentFrame()`](../../../appdemo2/src/view/wndmain.cpp)은 값을 꺼내 잠금을 푼 뒤 위젯을 갱신합니다. Linux에서는 GUI 루프가 화면을 출력합니다. Windows에서는 이동·크기 조절 중에도 메시지를 받으면 바로 `flush()`를 호출합니다.
 
 | API 또는 반환값 | 의미 | appdemo2에서의 사용 |
 | --- | --- | --- |
-| `initBound(watch, owner, callback)` | 소유 위젯의 수명과 연동합니다. | 시계는 메인 윈도우, 로봇은 애니메이션 페이지가 파괴되면 멈춥니다. |
-| `initBound(watch, life, receiver, callback)` | 콜백을 받는 객체와 타이머의 수명을 결정하는 객체를 따로 지정합니다. | [커서](../../../appdemo2/src/view/cursorfeedback.cpp)는 `exWatchDisp`에서 실행하고 `window.lifetime()`에 맞춰 멈춥니다. |
-| `init(watch, receiver, callback)` | 실행할 watch와 콜백을 지정합니다. | [대기 명령 타이머](../../../appdemo2/src/watch.cpp)는 `WatchApp::on_pending_command`를 호출합니다. |
-| [`start(initial, repeat)`](../../../libex2/extimer.cpp) | 처음 기다릴 시간과 이후 주기를 밀리초로 받습니다. 기존 예약이 있으면 교체합니다. | 로봇은 `start(50, 50)`을 사용합니다. |
-| `start(initial)` | 반복값이 0인 단발 예약입니다. | 커서 콜백이 다음 표시 시각에 맞춰 스스로 재예약합니다. |
-| `Ex_Continue` | 반복 주기가 있고 콜백에서 중지하거나 다시 예약하지 않았으면 다음 호출을 예약합니다. | 시계와 로봇이 주기적으로 실행됩니다. |
-| `Ex_Break`, `Ex_Remove` | [타이머 실행기](../../../libex2/extimer.cpp)가 자동 반복을 생략합니다. | 대기 명령을 모두 처리하면 `Ex_Break`를 반환합니다. |
-| [`stop()`과 `fini()`](../../../libex2/extimer.cpp) | `stop()`은 대기 중인 예약을 지웁니다. `fini()`는 watch 연결까지 해제합니다. | 페이지 이동 시 로봇을 멈추고, 윈도우 파괴 시 커서 타이머를 정리합니다. |
+| `init(watch, receiver, callback)` | 타이머를 호출할 워치와 콜백을 지정합니다. | `WndMain`의 표시 타이머를 `gWatchApp`에 등록해 메인 스레드에서 `WndMain::onDisplay()`를 호출합니다. |
+| `initBound(watch, life, receiver, callback)` | 콜백을 받는 객체와 타이머의 수명을 결정하는 객체를 따로 지정합니다. | [입력 재생](../../../appdemo2/src/inputrecording.cpp)은 `exWatchDisp`에서 실행하고 `window.lifetime()`에 맞춰 멈춥니다. |
+| `start(initial)` | 일정 시간 뒤 한 번 호출합니다. | 표시 타이머는 다음 시계·로봇·커서 갱신 중 가장 이른 시각에 맞춰 다시 예약합니다. |
+| [`start(initial, repeat)`](../../../libex2/extimer.cpp) | 처음 기다릴 시간과 이후 주기를 밀리초로 받습니다. 기존 예약이 있으면 교체합니다. | [대기 명령 타이머](../../../appdemo2/src/watch.cpp)는 `gWatchGui`에서 `start(1U, 1U)`로 예약합니다. |
+| `stop()` | 대기 중인 예약을 지웁니다. | Linux에서 표준 입력으로 연결한 일반 파일을 끝까지 읽으면 읽기 타이머를 멈춥니다. |
+| `Ex_Continue` | 반복 주기가 있고 콜백에서 중지하거나 다시 예약하지 않았으면 다음 호출을 예약합니다. | 대기 명령이나 완료 알림이 남아 있으면 다음 호출에서 이어서 처리합니다. |
+| `Ex_Break`, `Ex_Remove` | [타이머 실행기](../../../libex2/extimer.cpp)가 자동 반복을 생략합니다. | 대기 명령을 모두 처리하고 완료 알림을 보내면 `Ex_Break`를 반환합니다. |
+| [`fini()`](../../../libex2/extimer.cpp) | 워치와의 연결까지 해제합니다. | `WndMain::stopDisplay()`에서 Main Watch의 잠금을 잡고 표시 타이머를 해제합니다. |
 
-[GUI 루프](../../../libex2/exwatch.cpp)는 메시지, 만료된 타이머, 화면 출력 순으로 실행합니다.
-콜백이 오래 걸리면 다음 입력과 출력도 늦어지므로 타이머 주기는 보장된 간격이 아니라 목표 간격으로 이해해주세요.
+[GUI 루프](../../../libex2/exwatch.cpp)는 메시지, 만료된 GUI 타이머, 화면 출력 순으로 실행합니다.
+콜백이 오래 걸리면 다음 입력과 출력도 늦어질 수 있습니다. 표시 타이머의 주기는 계산의 기준이며 실제 표시 간격은 달라질 수 있습니다.
 반복 콜백 안에서 자동 재예약을 끝낼 때는 `Ex_Break`를 반환할 수 있습니다.
 콜백 안에서 `stop()`을 호출해도 [타이머 실행기](../../../libex2/extimer.cpp)가 자동 재예약을 취소합니다. 이때 `Ex_Continue`를 반환해도 멈춘 예약은 되살아나지 않습니다.
 
@@ -170,27 +175,27 @@ clockTimer.start(1000U, 1000U);
 
 ![시계는 1초마다 숫자를 바꾸고 로봇은 50ms 간격으로 움직이며, 커서는 마지막 입력 후 650ms를 유지하고 약 350ms 동안 사라지는 시간축](img/appdemo2-07-03-timers.svg)
 
-시계와 로봇은 일정한 간격으로 동작합니다. 커서는 입력이 들어올 때마다 기준 시각을 바꾸고,
-표시를 끝내면 다음 입력까지 예약을 쉬어도 됩니다.
+시계와 로봇은 일정한 간격으로 값을 계산합니다. 커서는 입력이 들어올 때마다 기준 시각을 바꾸고,
+표시를 끝내면 다음 입력까지 계산을 쉽니다.
 
-| 대상 | 예약과 기준 시각 | 콜백에서 바꾸는 것 |
+| 대상 | 메인 스레드의 계산 | GUI 스레드의 처리 |
 | --- | --- | --- |
 | [시계](../../../appdemo2/src/view/wndmain.cpp) | 1000ms 주기로 `time()`을 읽습니다. | 현재 시각을 표시하고 제목 바와 상태 바의 오른쪽만 `damage(ExBox)`로 갱신합니다. |
-| [태엽 로봇](../../../appdemo2/src/view/wgtpages.cpp) | 실행 중 50ms마다 위상을 한 단계 진행합니다. | `robot.present()`로 완성된 프레임을 표시하고 다음 자세를 요청합니다. |
-| [커서 표시](../../../appdemo2/src/view/cursorfeedback.cpp) | 마지막 입력 시각을 기준으로 다음 단발 예약을 계산합니다. | 이동 시 `setPos()`, 불투명도 변경 시 `damage()`, 만료 시 `setVisible(false)`를 호출합니다. |
+| [태엽 로봇](../../../appdemo2/src/view/wgtpages.cpp) | 재생 중 경과 시간을 50ms 단위로 나눠 위상을 계산합니다. | 현재 틱에 맞는 프레임이면 `robot.present()`로 표시하고, 없으면 직접 그립니다. |
+| [커서 표시](../../../appdemo2/src/view/cursorfeedback.cpp) | 마지막 입력 시각을 기준으로 불투명도를 계산합니다. | 이동 시 `setPos()`, 불투명도 변경 시 `damage()`, 만료 시 `setVisible(false)`를 호출합니다. |
 
 ### 로봇의 속도를 바꾸면 어떤 값이 바뀔까요?
 
 ![야간 스킨의 한국어 장난감 애니메이션 화면에서 태엽 로봇이 20Hz로 틱당 6도씩 움직이고 무대 아래에 정지·느리게·빠르게 버튼이 배치된 모습](img/appdemo2-07-04-animation.png)
 
-무대 위의 ‘재생 중, 20 Hz에서 틱당 6도’는 타이머의 목표 주기와 한 번 호출될 때마다 더할 각도를 나타냅니다.
-[50ms로 예약한 타이머](../../../appdemo2/src/view/wgtpages.cpp)가 [`WgtPageAnim::onTimer()`](../../../appdemo2/src/view/wgtpages.cpp)를
-호출할 때마다 위상을 한 단계 진행합니다.
+무대 위의 ‘재생 중, 20 Hz에서 틱당 6도’는 50ms를 한 틱으로 삼아 틱마다 6도씩 진행한다는 뜻입니다.
+[`WgtPageAnim::updateMotion()`](../../../appdemo2/src/view/wgtpages.cpp)은 재생을 시작하거나 속도를 바꿀 때 현재 위상과 틱당 각도를
+[`WndMain::setMotion()`](../../../appdemo2/src/view/wndmain.cpp)에 전달합니다. 정지할 때는 각도를 0으로 보내 이전 계산 결과도 지웁니다.
 
-위상은 `phase = (phase + step) % 360`으로 계산합니다.
-[초깃값](../../../appdemo2/src/view/wgtpages.cpp)인 `step = 6`에서는 60회 호출되면 위상이 한 바퀴 돌아옵니다.
-50ms 간격이 유지된다면 약 3초입니다. [빠르게·느리게 버튼](../../../appdemo2/src/view/wgtpages.cpp)은
-`step`을 1~30도 범위에서 바꿉니다. 타이머 간격은 50ms로 유지됩니다.
+메인 스레드는 경과 시간(ms)을 50으로 나눠 `tick`을 구하고 `(robotOrigin + (tick % 360) × robotStep) % 360`으로 위상을 계산합니다.
+[초깃값](../../../appdemo2/src/view/wgtpages.cpp)인 `step = 6`에서는 60틱, 즉 3초에 위상이 한 바퀴 돌아옵니다.
+예를 들어 GUI가 3틱 만에 갱신되면 18도 진행한 자세를 표시합니다. [빠르게·느리게 버튼](../../../appdemo2/src/view/wgtpages.cpp)은
+`step`을 1~30도 범위에서 바꿉니다. 한 틱의 길이는 50ms로 유지됩니다.
 
 ### 로봇을 그리는 스레드와 표시하는 스레드
 
@@ -199,47 +204,47 @@ F2를 누른 뒤 `enum` 명령으로 `PageAnim/stage/robot`을 찾아보면 됩�
 투명한 이미지에 그린 로봇과 그림자를 그 위에 합성합니다.
 
 1. GUI 스레드에서 [prepareFrame()](../../../appdemo2/src/view/wgtpages.cpp)이 다음 위상의 위치, 배율, 색상 값을 복사합니다.
-   재생 속도나 스킨, 윈도우 크기가 바뀌면 가장 최근 요청만 남깁니다.
+   재생 속도나 스킨, 윈도우 크기가 바뀌거나 재생을 멈추면 요청 번호 `revision`이 바뀝니다. 작업 중이던 이전 요청의 결과는 버립니다.
 2. 작업 스레드의 [RobotWorker](../../../appdemo2/src/view/wgtpages.cpp)는 `EtSurface::Producer`로
    [publish()](../../../libextk/etsurface.cpp)를 호출합니다. 콜백 안에서만 빌린 이미지에 그리며 위젯이나 전역 리소스에는 접근하지 않습니다.
-3. GUI 스레드의 타이머가 완성된 프레임을 `robot.present()`로 표시하고 위치를 조절합니다.
+3. GUI 스레드의 `applyMotion()`은 틱 번호가 한 단계 진행했을 때만 준비된 프레임을 `robot.present()`로 표시하고 위치를 조절합니다.
    [이전 위치와 새 위치](appdemo2-06.md)를 함께 갱신하므로 로봇이 지나간 자리에 잔상이 남지 않습니다.
-4. 첫 화면이나 스킨·크기 변경 직후에는 무대에 직접 그립니다. 다음 프레임이 늦어도 타이머가 작업 완료를 기다리지 않고
-   같은 자세를 직접 그립니다. 이때에도 [PNG 캡처](appdemo2-09.md)에 현재 자세가 담깁니다.
+4. 첫 화면이나 스킨·크기 변경 직후에는 무대에 직접 그립니다. 틱을 건너뛰거나 다음 프레임이 늦어도 작업 완료를 기다리지 않고
+   현재 자세를 직접 그립니다. 이때에도 [PNG 캡처](appdemo2-09.md)에 현재 자세가 담깁니다.
 
 [페이지 전환](../../../appdemo2/src/view/wndmain.cpp)은 `setRunning(index == 1)`로 애니메이션 페이지의 표시 여부를 전달합니다.
 [`setRunning()`](../../../appdemo2/src/view/wgtpages.cpp)은 페이지가 보이고 사용자가 일시 정지하지 않았을 때만
-타이머를 시작합니다. 정지를 누른 뒤 다른 페이지에 다녀와도 멈춘 상태가 유지되는 이유입니다.
+메인 스레드에 위상 계산을 요청합니다. 정지를 누른 뒤 다른 페이지에 다녀와도 멈춘 상태가 유지되는 이유입니다.
 
 ### 커서가 마지막 위치에서 사라지는 과정
 
 1. [포인터 필터](../../../appdemo2/src/view/cursorfeedback.cpp)가 윈도우 안의 이동·누름·놓기를 관찰합니다.
-   좌표와 표시 유지 기한을 갱신하고 `start(1)`을 호출합니다.
-2. [단발 콜백](../../../appdemo2/src/view/cursorfeedback.cpp)이 32×32 마커를 맨 앞으로 올리고 최근 좌표에 배치합니다.
+   좌표는 GUI 스레드에서 보관하고 [`WndMain::setPointer()`](../../../appdemo2/src/view/wndmain.cpp)로 마지막 입력 시각을 갱신합니다.
+2. 첫 입력 후 1ms 뒤부터 메인 스레드가 불투명도를 계산합니다. [`applyOpacity()`](../../../appdemo2/src/view/cursorfeedback.cpp)는 32×32 마커를 맨 앞으로 올리고 최근 좌표에 배치합니다.
    입력 처리 도중에 팝업이 열려도 마커가 그 위에 표시됩니다.
-3. 마지막 입력에서 650ms가 지나기 전에는 남은 시간만큼 기다립니다. 이후 약 350ms 동안
-   33ms 간격으로 남은 시간의 비율을 계산해 불투명도를 낮춥니다.
-4. 표시 시간이 지나면 마커를 숨기고 재예약을 끝냅니다. 새 입력은 유지 기한을 갱신하고,
-   `PTR_CANCELLED`를 받으면 즉시 타이머를 멈추고 숨깁니다.
+3. 메인 스레드는 약 33ms마다 마지막 입력 이후의 경과 시간을 확인합니다. 처음 650ms 동안은 불투명도를 유지하고 이후 약 350ms 동안
+   남은 시간의 비율에 맞춰 불투명도를 낮춥니다. 새 입력이 들어오면 표시 대기 중인 값도 1로 바꿔 이전 결과가 새 마커를 숨기지 않게 합니다.
+4. 표시 시간이 지나면 마커를 숨기고 커서 갱신을 끝냅니다.
+   `PTR_CANCELLED`를 받으면 마커를 즉시 숨기고 대기 중인 불투명도 값을 지웁니다.
 
 [`ExGetTickCount()`](../../../libex2/exwatch.cpp)의 반환값은 마이크로초 단위입니다.
-[커서 시간 상수](../../../appdemo2/src/view/cursorfeedback.cpp)도 이에 맞춰 변환합니다.
-`start()`에 남은 시간을 넘길 때는 밀리초로 올림합니다.
+[`WndMain::onDisplay()`](../../../appdemo2/src/view/wndmain.cpp)는 이 값을 1000으로 나눠 밀리초 단위로 계산합니다.
+`start()`에도 다음 갱신까지 남은 시간을 밀리초로 넘깁니다.
 
 ### 명령과 재생에도 타이머가 쓰입니다
 
 | 용도 | 예약 | 중단·재시도 조건 |
 | --- | --- | --- |
-| [대기 명령 실행](../../../appdemo2/src/watch.cpp) | `start(1, 1)`로 한 번에 한 줄을 실행합니다. | 메시지 큐 공간을 기다리고, 남은 명령이 없으면 반복을 끝냅니다. |
-| [리디렉션한 일반 파일 읽기](../../../appdemo2/src/watch.cpp) | 표준 입력이 일반 파일인 경우 1ms 주기로 확인합니다. | 기존 명령을 처리한 후 다음 묶음을 읽고 EOF에서 멈춥니다. |
-| [Windows의 표준 입력 파이프](../../../appdemo2/src/watch.cpp) | 처음에는 1ms 뒤에, 이후에는 16ms마다 확인합니다. | `PeekNamedPipe()`로 읽을 데이터가 있는지 확인하고 파이프가 닫히면 멈춥니다. |
+| [대기 명령 실행](../../../appdemo2/src/watch.cpp) | `start(1, 1)`로 한 번에 한 줄을 실행합니다. | GUI 메시지 큐에 여유가 생길 때까지 기다립니다. 마지막 줄을 실행한 뒤 완료 알림을 보내지 못하면 알림만 재시도합니다. |
+| [리디렉션한 일반 파일 읽기](../../../appdemo2/src/watch.cpp) | Main Watch가 일반 파일을 1ms 주기로 확인합니다. | 기존 명령을 처리한 후 다음 묶음을 읽고 EOF에서 멈춥니다. |
+| [Windows의 표준 입력 파이프](../../../appdemo2/src/watch.cpp) | Main Watch가 처음에는 1ms 뒤에, 이후에는 16ms마다 확인합니다. | `PeekNamedPipe()`로 읽을 데이터가 있는지 확인하고 파이프가 닫히면 멈춥니다. |
 | [Linux와 Windows의 입력 재생](../../../appdemo2/src/inputrecording.cpp) | 다음 이벤트까지 남은 시간을 1~60,000ms로 제한해 단발 예약합니다. | 이른 호출은 다시 예약하고, 큐가 가득 차면 1ms 뒤에 같은 이벤트를 재시도합니다. |
 
 ## 5. 실습 · 설정 저장과 타이머 동작 확인하기
 
 ### 1단계. 별도 작업 디렉터리에서 실행
 
-X11 화면에 연결된 Linux x86-64 터미널에서 `extk-1.2/appdemo2`로 이동해주세요.
+X11 화면에 연결된 Linux x86-64 터미널에서 `extk-1.2/appdemo2/`로 이동해주세요.
 기존 설정을 그대로 두기 위해 임시 디렉터리에 리소스 링크를 만들고 그 안에서 앱을 실행합니다.
 
 ```sh
@@ -271,20 +276,20 @@ grep '^ui\.' "$work/appdemo2.ini"
 
 `ui.theme=night`와 `ui.language=ko`가 출력되고, 다시 연 앱은 야간·한국어로 시작합니다.
 F2로 돌아가면 애니메이션은 초기 속도로 다시 재생됩니다. `paused`와 `step`은
-실행 중인 페이지가 보관하는 값입니다. 자동화 명령으로 같은 화면을 캡처하려면
-[09편](appdemo2-09.md)을 참고해주세요.
+실행 중인 페이지가 보관하는 값입니다. 명령으로 같은 화면을 캡처하는 방법은
+[09편](appdemo2-09.md)에서 확인하면 됩니다.
 
-윈도우를 파괴하면 연결된 시계 타이머가 멈춥니다. 윈도우 파괴 콜백은 로봇을 멈추고
-[커서 필터와 타이머](../../../appdemo2/src/view/cursorfeedback.cpp)를 정리합니다.
+[`WndMain::stopDisplay()`](../../../appdemo2/src/view/wndmain.cpp)는 윈도우 파괴 콜백이 실행되거나 `run_window()`를 벗어날 때 표시 타이머를 해제하고 대기 중인 값을 지웁니다. 윈도우 파괴 콜백은 입력기를 닫고
+[커서 필터](../../../appdemo2/src/view/cursorfeedback.cpp)와 임시 입력 필터를 정리한 뒤 로봇 재생을 멈춥니다.
 페이지가 소멸할 때 [로봇 작업 스레드](../../../appdemo2/src/view/wgtpages.cpp)도 종료합니다.
-이어 [위젯과 캔버스를 정리한 뒤](../../../appdemo2/src/appdemo2.cpp) [`finiRes()`](../../../appdemo2/src/res.cpp)가
-글꼴 객체를 해제하고 FreeType 라이브러리를 닫습니다. 전역 `Res`의 수명이 끝날 때
+[GUI 스레드가 위젯과 캔버스, 출력 장치를 정리하고 종료하면](../../../appdemo2/src/appdemo2.cpp) 메인 스레드가 GUI 스레드와 합류합니다.
+메인 스레드에서 명령 입력을 정리한 뒤 [`finiRes()`](../../../appdemo2/src/res.cpp)가 글꼴 객체를 해제하고 FreeType 라이브러리를 닫습니다. 전역 `Res`의 수명이 끝날 때
 [`ExImage` 소멸자](../../../libex2/eximage.cpp)가 이미지 표면과 픽셀 저장 공간을 해제합니다.
 
 ## 마치며
 
-설정(`Env`)과 그리기 자원(`Res`)을 나누어 두면 언어나 스킨을 바꿀 때 설정 값으로 색상표와 문구만 다시 만들면 됩니다.
-타이머를 `initBound()`로 위젯의 수명에 묶어 두면 위젯이 파괴될 때 타이머도 멈추므로 해제를 빠뜨리는 실수를 줄일 수 있습니다.
+설정(`Env`)과 그리기 자원(`Res`)을 나누어 두면 언어나 스킨을 바꿀 때 설정값에 맞춰 색상표와 문구만 다시 만들면 됩니다.
+표시 타이머 하나로 세 항목의 갱신 시각을 관리하고 최신 값만 전달하면 GUI가 늦어져도 지난 자세를 차례로 그릴 필요가 없습니다.
 다음 글에서는 입력을 먼저 가로채는 메시지 필터와 모달 팝업을 살펴봅니다.
 읽어 주셔서 감사합니다.
 

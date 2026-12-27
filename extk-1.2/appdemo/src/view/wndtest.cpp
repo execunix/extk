@@ -43,7 +43,7 @@ void WndTest::onDrawBtns(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
         pc0.setv(64, 128, 128, 255);
         pc1.setv(16, 64, 64, 128);
     }
-    cr_pattern_t* crp = cr_pattern_create_linear(rc.x, rc.y, p2.x, p2.y);
+    cr_pattern_t* crp = cr.linear(rc.x, rc.y, p2.x, p2.y);
     cr_pattern_add_color_stop_rgba(crp, 0.f, pc0.r, pc0.g, pc0.b, pc0.a);
     cr_pattern_add_color_stop_rgba(crp, 1.f, pc1.r, pc1.g, pc1.b, pc1.a);
     cr_set_source(cr, crp);
@@ -138,10 +138,9 @@ uint32 WndTest::onActBtns(ExWidget* widget, ExCbInfo* cbinfo) {
     return Ex_Continue;
 }
 
-uint32 WndTest::onTimer(ExTimer* timer, ExCbInfo* cbinfo)
+uint32 WndTest::onTimer(ExTimer*, ExCbInfo*)
 {
-    dprint0("%s: %d\n", _func_, timer->u32[0]);
-
+    dprint("wndtest: %s\n", getName());
     return Ex_Continue;
 }
 
@@ -151,8 +150,8 @@ bool WndTest::initBtn(ExWidget* parent, ExWidget* btn, const char* name) {
     btn->setFlags(Ex_FocusRender);
     btn->setFlags(Ex_Selectable | Ex_AutoHighlight);
     btn->drawFunc = ExDrawFunc(this, &WndTest::onDrawBtns);
-    btn->addListener(this, &WndTest::onActBtns, Ex_CbActivate);
-    return true;
+    return bool(btn->tryAddListenerCopy(gWatchGui.cbpool,
+                                          ExCallback(this, &WndTest::onActBtns), Ex_CbActivate));
 }
 
 uint32 WndTest::onDestroyed(WndTest* w, ExCbInfo* cbinfo) {
@@ -182,7 +181,7 @@ uint32 WndTest::onFilter(WndTest* w, ExCbInfo* cbinfo) {
 void WndTest::initEdit(int x, int y, int w, int h)
 {
     #ifdef WIN32
-    char lpszLatin[] = "Lorem ipsum dolor sit amet, consectetur "
+    static constexpr wchar_t lpszLatin[] = L"Lorem ipsum dolor sit amet, consectetur "
         "adipisicing elit, sed do eiusmod tempor "
         "incididunt ut labore et dolore magna "
         "aliqua. Ut enim ad minim veniam, quis "
@@ -195,7 +194,7 @@ void WndTest::initEdit(int x, int y, int w, int h)
         "in culpa qui officia deserunt mollit "
         "anim id est laborum.";
 
-    hwndEdit = CreateWindowEx(0, "EDIT",   // predefined class
+    hwndEdit = CreateWindowExW(0, L"EDIT",   // predefined class
                               NULL,         // no window title
                               WS_CHILD | WS_VISIBLE | WS_VSCROLL |
                               ES_LEFT | ES_MULTILINE | ES_AUTOVSCROLL,
@@ -206,28 +205,32 @@ void WndTest::initEdit(int x, int y, int w, int h)
                               NULL);        // pointer not needed
 
     // Add text to the window.
-    SendMessage(hwndEdit, WM_SETTEXT, 0, (LPARAM)lpszLatin);
+    SendMessageW(hwndEdit, WM_SETTEXT, 0, reinterpret_cast<LPARAM>(lpszLatin));
     #endif // WIN32
 }
 
 int WndTest::start() {
     this->init("WndTest", 1280, 720);
 
+#ifndef EX_RENDER_EXGL
+    // On Linux this timer demo has no native window or drawing callbacks
+    // dispatched to a display. EXGL does not create a late, unused surface.
     canvas = new ExCanvas;
     canvas->init(ExApp::smSize.w, ExApp::smSize.h);
+#endif
 
     drawFunc = ExDrawFunc(this, &WndTest::onDrawBkgd);
 
     flushFunc = ExFlushFunc((ExWindow*)this, &ExWindow::onExFlush);
     paintFunc = ExFlushFunc((ExWindow*)this, &ExWindow::onWmPaint);
 
-    addListener(this, &WndTest::onDestroyed, Ex_CbDestroyed);
-    addListener(this, &WndTest::onLayout, Ex_CbLayout);
-    addListener(this, &WndTest::onActMain, Ex_CbActivate);
+    if (!tryAddListenerCopy(gWatchGui.cbpool, ExCallback(this, &WndTest::onDestroyed), Ex_CbDestroyed)) return -1;
+    if (!tryAddListenerCopy(gWatchGui.cbpool, ExCallback(this, &WndTest::onLayout), Ex_CbLayout)) return -1;
+    if (!tryAddListenerCopy(gWatchGui.cbpool, ExCallback(this, &WndTest::onActMain), Ex_CbActivate)) return -1;
 
-    addFilter(this, &WndTest::onFilter);
+    if (!tryAddFilterCopy(gWatchGui.cbpool, ExCallback(this, &WndTest::onFilter))) return -1;
 
-    addFilter([](void* data, ExWindow* window, ExCbInfo* cbinfo)->uint32 {
+    if (!tryAddFilterCopy(gWatchGui.cbpool, ExCallback(+[](void* data, ExWindow* window, ExCbInfo* cbinfo)->uint32 {
         dprint("[%s] WM_0x%04x\n", window->getName(), cbinfo->exmsg->message);
         if (cbinfo->exmsg->message == WM_CREATE) {
             cbinfo->exmsg->lResult = 0;
@@ -248,17 +251,16 @@ int WndTest::start() {
             // To remove an anonymous callback, simply return Ex_Remove.
             return Ex_Break | Ex_Remove;
         }
-        return Ex_Continue; }, this);
+        return Ex_Continue; }, static_cast<void*>(this)))) return -1;
 
-    initBtn(this, &btns0[0], "btns0-0");
-    initBtn(this, &btns0[1], "btns0-1");
-    initBtn(this, &btns0[2], "btns0-2");
-    initBtn(this, &btns0[3], "btns0-3");
-    initBtn(this, &btns0[4], "btns0-4");
+    if (!initBtn(this, &btns0[0], "btns0-0")) return -1;
+    if (!initBtn(this, &btns0[1], "btns0-1")) return -1;
+    if (!initBtn(this, &btns0[2], "btns0-2")) return -1;
+    if (!initBtn(this, &btns0[3], "btns0-3")) return -1;
+    if (!initBtn(this, &btns0[4], "btns0-4")) return -1;
 
-    timer.init(&gWatchMap, [](void* d, ExWidget* w, ExCbInfo*)->uint32 {
-        dprint("wndtest: %s\n", w->getName());
-        return Ex_Continue; }, (void*)0, this); // test
+    // Access the widget only on the GUI thread.
+    timer.init(exWatchDisp, this, &WndTest::onTimer);
     timer.start(1U, 1000U);
 
     #ifdef WIN32

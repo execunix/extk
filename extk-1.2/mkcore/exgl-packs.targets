@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ExglBaker>..\exgl_bake\$(Platform)\$(Configuration)\exgl_bake.exe</ExglBaker>
+    <ExglRes>..\..\appdemo\res</ExglRes>
+  </PropertyGroup>
+  <Target Name="CheckRenderer" BeforeTargets="PrepareForBuild">
+    <Error Condition="'$(RENDERER)'!='exgl' and '$(RENDERER)'!='cairo'" Text="RENDERER must be exgl or cairo." />
+  </Target>
+  <Target Name="BakeFonts" AfterTargets="Build" Condition="'$(RENDERER)'=='exgl'"
+          Inputs="$(ExglBaker);$(ExglRes)\font\NanumGothic.ttf;$(ExglRes)\font\NanumGothicBold.ttf"
+          Outputs="$(OutDir)appdemo.fonts">
+    <Exec Command="$(ExglBaker) $(ExglRes) $(OutDir)appdemo.fonts.tmp" />
+    <Move SourceFiles="$(OutDir)appdemo.fonts.tmp" DestinationFiles="$(OutDir)appdemo.fonts" />
+  </Target>
+  <Target Name="BakeImages" AfterTargets="Build" Condition="'$(RENDERER)'=='exgl' and '$(CONF_IMAGE_PACK)'=='y'"
+          Inputs="$(ExglBaker);$(ExglRes)\img\S01090.bmp;$(ExglRes)\img\S01051.PNG"
+          Outputs="$(OutDir)appdemo.images">
+    <Exec Command="$(ExglBaker) --images $(OutDir)appdemo.images.tmp $(ExglRes)\img\S01090.bmp $(ExglRes)\img\S01051.PNG" />
+    <Move SourceFiles="$(OutDir)appdemo.images.tmp" DestinationFiles="$(OutDir)appdemo.images" />
+  </Target>
+  <Target Name="CleanExglPacks" BeforeTargets="Clean">
+    <Delete Files="$(OutDir)appdemo.images;$(OutDir)appdemo.fonts" />
+  </Target>
+</Project>

@@ -7,6 +7,8 @@
 #define __exevent_h__
 
 #include "excallback.h"
+#include "exdebug.h"
+#include <atomic>
 #ifdef WIN32
 #include <mutex>
 #endif // WIN32
@@ -46,56 +48,47 @@ public:
     friend class ExWatch;
 };
 
+// Process-local recursive mutex. The owner must release every acquisition
+// before exiting. Destroy only after all owners and waiters have finished.
+// isowner() is diagnostic only: it does not grant access to shared data.
 class ExMutex {
-protected:
-    #ifdef WIN32
-    mutable HANDLE          mutex;
-    mutable DWORD           owner;
-    #endif // WIN32
-    #ifdef __linux__
-    mutable pthread_mutex_t mutex;
-    mutable pthread_cond_t  cond;
-    mutable pthread_t       owner;
-    #endif // __linux__
-    mutable uint32          recurs;
+#ifdef WIN32
+    mutable CRITICAL_SECTION native;
+#else
+    mutable pthread_mutex_t native;
+#endif
+    mutable std::atomic<const void*> owner{nullptr};
+    mutable uint32 depth = 0; // accessed only while holding the native lock
+    bool acquire(bool wait) const noexcept;
 public:
-    #ifdef WIN32
-    ~ExMutex() noexcept {
-        CloseHandle(mutex);
-    }
-    explicit ExMutex() noexcept : mutex(nullptr), owner(0U), recurs(0U) {
-        mutex = CreateMutex(nullptr, FALSE, nullptr);
-    }
-    #endif // WIN32
-    #ifdef __linux__
-    ~ExMutex() noexcept {
-        (void)pthread_cond_destroy(&cond);
-        (void)pthread_mutex_destroy(&mutex);
-    }
-    explicit ExMutex() noexcept : mutex(), cond(), owner(0U), recurs(0U) {
-        (void)pthread_mutex_init(&mutex, nullptr);
-        (void)pthread_cond_init(&cond, nullptr);
-    }
-    #endif // __linux__
+    explicit ExMutex() noexcept;
+    ~ExMutex() noexcept;
+    ExMutex(const ExMutex&) = delete;
+    ExMutex& operator=(const ExMutex&) = delete;
+    ExMutex(ExMutex&&) = delete;
+    ExMutex& operator=(ExMutex&&) = delete;
+
+    bool lock() const noexcept;
+    bool trylock() const noexcept;
     bool isowner() const noexcept;
     bool unlock() const noexcept;
-    bool lock() const noexcept;
-public:
-    friend class ExWatch;
 };
 
+// A constructed guard always holds one acquisition. Use lock()/trylock()
+// directly when the caller needs to handle failure instead of stopping.
 class ExAutoLock {
     const ExMutex& mutex;
 public:
-    ~ExAutoLock() noexcept {
-        (void)mutex.unlock();
-    }
     explicit ExAutoLock(const ExMutex& mutex) noexcept : mutex(mutex) {
-        (void)mutex.lock();
+        exassert2(mutex.lock(), "ExAutoLock: lock failed");
     }
-    // prevent copy
+    ~ExAutoLock() noexcept {
+        exassert2(mutex.unlock(), "ExAutoLock: unlock failed");
+    }
     ExAutoLock(const ExAutoLock&) = delete;
-    ExAutoLock& operator = (const ExAutoLock&) = delete;
+    ExAutoLock& operator=(const ExAutoLock&) = delete;
+    ExAutoLock(ExAutoLock&&) = delete;
+    ExAutoLock& operator=(ExAutoLock&&) = delete;
 };
 
 #endif//__exevent_h__

@@ -4,6 +4,7 @@
  */
 
 #include "settings.h"
+#include <extools.h>
 
 #include <algorithm>
 #include <cstdlib>
@@ -192,7 +193,7 @@ std::vector<std::string> Settings::allSources() const {
 std::string Settings::defaultPath() {
     const char* xdg = getenv("XDG_CONFIG_HOME");
     const std::string base = (xdg != nullptr && *xdg != '\0') ? std::string(xdg) : Library::expandHome("~/.config");
-    return base + "/appkodi/appkodi.ini";
+    return ExPath::join(base, "appkodi/appkodi.ini");
 }
 
 const char* Settings::playerName(PlayerChoice c) {

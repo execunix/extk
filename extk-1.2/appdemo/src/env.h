@@ -6,11 +6,12 @@
 #ifndef __env_h__
 #define __env_h__
 
+#include <string>
 #include <extypes.h>
 #include "tools.h"
 
 struct Env {
-    char cwd[64];
+    std::string cwd;
     int32 sm_w;
     int32 sm_h;
 

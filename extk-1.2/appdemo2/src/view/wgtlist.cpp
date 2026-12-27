@@ -3,6 +3,7 @@
  * SPDX-License-Identifier:     GPL-2.0+
  */
 
+#include "../watch.h"
 #include "wgtlist.h"
 #include "drawing.h"
 #include "../env.h"
@@ -102,20 +103,22 @@ bool WgtList::onWheel(const ExMsg& message)
     return true;
 }
 
-void WgtList::init(ExWidget* parent)
+bool WgtList::init(ExWidget* parent)
 {
     EtListView::init(parent, "WgtList", 7);
     drawFunc = ExDrawFunc(this, &WgtList::onDrawSelf);
+    const ExCallback trace(this, &WgtList::traceInput);
     for (int32 i = 0; i < visible_rows; ++i) {
         rows[i].drawFunc = ExDrawFunc(this, &WgtList::onDrawRow);
-        rows[i].link(this, &WgtList::traceInput, Ex_CbActivate, 1U);
+        if (!rows[i].tryAddListenerCopy(gWatchGui.cbpool, trace, Ex_CbActivate, 1U)) return false;
     }
-    track.link(this, &WgtList::traceInput, Ex_CbActivate, 1U);
-    btn_up.link(this, &WgtList::traceInput, Ex_CbActivate, 1U);
-    btn_down.link(this, &WgtList::traceInput, Ex_CbActivate, 1U);
+    if (!track.tryAddListenerCopy(gWatchGui.cbpool, trace, Ex_CbActivate, 1U)) return false;
+    if (!btn_up.tryAddListenerCopy(gWatchGui.cbpool, trace, Ex_CbActivate, 1U)) return false;
+    if (!btn_down.tryAddListenerCopy(gWatchGui.cbpool, trace, Ex_CbActivate, 1U)) return false;
     track.drawFunc = ExDrawFunc(this, &WgtList::onDrawTrack);
     btn_up.drawFunc = ExDrawFunc(this, &WgtList::drawScrollButton);
     btn_down.drawFunc = ExDrawFunc(this, &WgtList::drawScrollButton);
+    return true;
 }
 
 } // namespace demo2

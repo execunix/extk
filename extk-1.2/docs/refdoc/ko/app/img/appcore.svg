@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 495" width="880" height="495" role="img" aria-labelledby="title">
+  <title id="title">appcore 자체 시험과 두 프로세스 사이의 요청 및 응답</title>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path fill="#236b75" d="M0 0L8 4L0 8Z"/>
+    </marker>
+  </defs>
+  <rect width="880" height="495" fill="#f6f9fc"/>
+  <g font-family="Segoe UI, Noto Sans KR, sans-serif" fill="#162f4c" font-size="22">
+    <text x="32" y="45" font-weight="700">01   자체 시험</text>
+    <rect x="33" y="65" width="814" height="155" rx="15" fill="#e0edf9" stroke="#8faeca"/>
+    <text x="440" y="99" text-anchor="middle" font-family="monospace" font-size="20">appcore --selftest tcp</text>
+    <text x="32" y="278" font-weight="700">02   프로세스 간 통신</text>
+    <g text-anchor="middle">
+      <g fill="white" stroke="#7495b5" stroke-width="2">
+        <rect x="65" y="120" width="218" height="72" rx="9"/>
+        <rect x="597" y="120" width="218" height="72" rx="9"/>
+        <rect x="33" y="303" width="280" height="138" rx="12"/>
+        <rect x="567" y="303" width="280" height="138" rx="12"/>
+      </g>
+      <text x="174" y="164">ExSocket</text>
+      <text x="706" y="164">ExServer</text>
+      <text x="173" y="349" font-weight="700">appcore --client</text>
+      <text x="173" y="391">또는 appdemo</text>
+      <text x="173" y="417" font-size="17">(TCP)</text>
+      <text x="707" y="349" font-weight="700">appcore --server</text>
+      <text x="707" y="394">데이터 검증 및 응답</text>
+      <g stroke="#236b75" stroke-width="3" marker-end="url(#arrow)">
+        <path d="M304 139H573"/>
+        <path d="M576 176H307"/>
+        <path d="M332 353H545"/>
+        <path d="M548 392H335"/>
+      </g>
+      <g font-size="19" fill="#135c68">
+        <text x="440" y="164">127.0.0.1</text>
+        <text x="440" y="336">요청</text>
+        <text x="440" y="423">응답</text>
+      </g>
+    </g>
+  </g>
+</svg>

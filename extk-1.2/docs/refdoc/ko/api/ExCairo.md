@@ -4,6 +4,10 @@
 
 `ExCairo`로 위젯의 변경 영역 안에 그립니다. 이미지의 픽셀을 직접 바꾸거나 PNG를 저장할 때는 `cr_*` 함수를 사용해주세요.
 
+이 문서는 `RENDERER=cairo` 구성을 기준으로 합니다. [appdemo의 기본 렌더러인 EXGL](../app/appdemo.md#exgl)은 데모에 필요한 그리기 기능만 지원합니다. 이때 `cr_t`는 `ExGlContext`, `cr_surface_t`는 `ExImage`이므로 Cairo 함수에 직접 전달할 수 없습니다. 직접 컴파일할 때는 `libex2`와 호출 코드 양쪽에 `-DEX_RENDER_EXGL`을 지정해주세요.
+
+EXGL의 이미지 알파 합성은 미리 준비한 버퍼를 사용하며 그리기 중에 메모리를 동적으로 할당하지 않습니다. 자동 벡터화 효과가 작은 64비트 대상에서는 `EXGL_SIMD=packed`를 지정해 두 픽셀을 함께 처리하는 C++17 경로를 [기본 경로와 비교](../app/appdemo.md#exgl-합성-성능-비교하기)할 수 있습니다. 32비트 대상에서는 `scalar`로 동작합니다.
+
 [libex2/excairo.h](../../../../libex2/excairo.h) · [libex2/excairo.cpp](../../../../libex2/excairo.cpp) · [libex2/excanvas.h](../../../../libex2/excanvas.h)
 
 [`ExCairo`](#excairo) · [`fill_rect_rgba`](#fill_rect_rgba) · [`Face`](#face) · [`set_font`](#set_font) · [`show_text`](#show_text) · [`text_align`](#text_align) · [`text_extent`](#text_extent) · [`cr_surface_flush`](#cr_surface_flush) · [`cr_surface_write_to_png`](#cr_surface_write_to_png) · [`cr_scaled_font_text_to_glyphs`](#cr_scaled_font_text_to_glyphs)
@@ -127,7 +131,9 @@ struct Face {
 
 **Description**
 
-GUI 스레드에서 소유자마다 `initFtLib()`과 `finiFtLib()`을 한 쌍으로 호출합니다. 마지막 사용자가 종료할 때 FreeType이 해제됩니다. `Face face{};`로 두 포인터를 0으로 초기화하고 `load()`로 첫 번째 서체를 엽니다. 성공하면 `crf`가 Cairo 글꼴, `ftFace`가 FreeType 핸들입니다.
+소유자마다 `initFtLib()`과 `finiFtLib()`을 한 쌍으로 호출합니다. 마지막 사용자가 해제하면 FreeType이 종료됩니다. `Face face{};`로 두 포인터를 0으로 초기화하고 `load()`로 첫 번째 서체를 엽니다. 성공하면 `crf`가 Cairo 글꼴, `ftFace`가 FreeType 핸들입니다.
+
+앱이 공용 글꼴을 관리하면 메인 스레드에서 [`ExApp::runGui()`](ExApp.md#rungui)를 호출하기 전에 FreeType을 초기화하고 글꼴을 읽을 수 있습니다. GUI 스레드가 실행되는 동안에는 GUI 스레드에서만 이 글꼴과 공유 FreeType 라이브러리를 사용합니다. 메인 스레드는 GUI 스레드가 종료되어 `runGui()`가 반환한 뒤에 글꼴과 FreeType을 정리합니다.
 
 자동 정리되는 객체가 아닙니다. 같은 곳에 새 글꼴을 읽기 전에 기존 글꼴을 해제해주세요. 글꼴을 참조하는 `ExWindow`와 컨텍스트를 모두 정리한 뒤 각 `Face`의 `destroy()`를 호출하고 마지막으로 `finiFtLib()`을 호출합니다.
 
@@ -137,7 +143,7 @@ GUI 스레드에서 소유자마다 `initFtLib()`과 `finiFtLib()`을 한 쌍으
 
 **Classification**
 
-Linux와 Windows의 위젯 그리기. GUI 스레드에서 사용해주세요.
+Linux와 Windows의 위젯 그리기. GUI 실행 중에는 GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -329,7 +335,7 @@ void cr_surface_mark_dirty_rectangle(cr_surface_t* surface, int32 x, int32 y,
 
 **Classification**
 
-이미지 버퍼 접근. 같은 버퍼에 대한 동시 접근은 호출자가 동기화해야 합니다.
+이미지 버퍼 접근. 같은 버퍼에 동시에 접근하면 호출자가 동기화해야 합니다.
 
 **See also**
 

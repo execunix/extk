@@ -5,6 +5,7 @@
 
 #include "exwatch.h"
 #include "exapp.h"
+#include <exception>
 #ifdef CONF_X11
 #include "exiconv.h"
 #include <X11/XKBlib.h>
@@ -84,44 +85,97 @@ ExWindow*    ExApp::button_window[2];           /* The last 2 windows to receive
 uint32       ExApp::regAppMsgIndex = 0x8000U;   // WM_APP 0x8000
 #endif
 
-void* ExModalBlock(ExModalCtrl* const ctrl)
-{
-    return exWatchDisp->modalBlock(ctrl);
+namespace {
+struct GuiRun {
+    ExWatch& gui;
+    int32 (*entry)(void*);
+    void* data;
+    const ExHookProc previous = gui.hookProcess;
+    ExWatch* const last = exWatchLast;
+    bool started = false;
+    int32 result = EXIT_FAILURE;
+#if defined(__cpp_exceptions) || defined(_CPPUNWIND)
+    std::exception_ptr error{};
+#endif
+
+    uint32 process(uint32) {
+#if defined(__cpp_exceptions) || defined(_CPPUNWIND)
+        try {
+#endif
+            result = entry(data);
+#if defined(__cpp_exceptions) || defined(_CPPUNWIND)
+        } catch (...) {
+            error = std::current_exception();
+        }
+#endif
+        // Completion must wake main even when its inbox is full.
+        (void)exWatchMain->setHalt();
+        return 0U;
+    }
+
+    void finish() {
+        if (started) {
+            // fini() signals the worker and joins before releasing its I/O.
+            exassert2(gui.fini(), "cannot join GUI thread");
+            started = false;
+            while (exMsgList.getMessage()) {} // discard input from this session
+        }
+    }
+
+    ~GuiRun() {
+        finish();
+        exWatchDisp = exWatchMain;
+        exWatchLast = last;
+        gui.hookProcess = previous;
+    }
+};
 }
 
-void ExModalUnblock(ExModalCtrl* const ctrl, void* result)
+int32 ExApp::runGui(ExWatch& gui, int32 (*entry)(void*), void* data, size_t maxIomux)
 {
-    exWatchDisp->modalUnblock(ctrl, result);
+    ExWatch* const main = exWatchMain;
+    if (!entry || !main || ExThread::self() != main || main->isOwner() ||
+        !main->inbox || main->modalTop || ExIsHalt(main->getHalt()) || mainWnd || &gui == main ||
+        gui.getState() != ExThread::State::Idle || gui.inbox || gui.isOwner() ||
+        gui.modalTop || exWatchDisp != main || !maxIomux) return EXIT_FAILURE;
+
+    // Publish both roles before creating the worker. Never hold a watch lock
+    // across the join, including when an application callback throws.
+    GuiRun run{gui, entry, data};
+    gui.hookProcess = ExHookProc(&run, &GuiRun::process);
+    exWatchDisp = exWatchLast = &gui;
+    run.started = gui.init(maxIomux);
+    if (!run.started) return EXIT_FAILURE;
+    {
+        const ExAutoLock lock(main->mutex);
+        (void)main->process();
+    }
+    run.finish();
+#if defined(__cpp_exceptions) || defined(_CPPUNWIND)
+    if (run.error) std::rethrow_exception(run.error);
+#endif
+    return run.result;
 }
 
-/**
-ExMainLoop()
-    Implement an application main loop
-Description:
-    This is a convenience function that implements an application main loop using
-    ExEventNext() and ExEventHandler().
-*/
 int32 ExMainLoop()
 {
-    return (int32)exWatchDisp->guiloop(ExHookProc::Process);
+    if (!exWatchDisp || !exWatchDisp->ownsModalThread()) return EXIT_FAILURE;
+    return static_cast<int32>(exWatchDisp->guiloop(ExHookProc::Process));
 }
 
-/**
-ExQuitMainLoop()
-    Cause ExMainLoop() in the calling thread to return
-Description:
-    This function causes ExMainLoop() in the calling thread to return right after in finishes
-    processing the current event.
-Returns:
-    0	Success.
-    -1	The thread has already called ExQuitMainLoop().
-*/
 void ExQuitMainLoop()
 {
+    if (!exWatchDisp) return;
+    // PostQuitMessage targets the caller. A split GUI must also be stoppable
+    // by the I/O thread and when either queue is full.
+    if (exWatchDisp != exWatchMain && exWatchDisp->getState() == ExThread::State::Joinable) {
+        (void)exWatchDisp->setHalt();
+        return;
+    }
 #ifdef WIN32
     PostQuitMessage(EXIT_SUCCESS);
 #else
-    (void)ExEmitMessage(WM_QUIT, EXIT_SUCCESS); // stop main loop
+    if (!ExEmitMessage(WM_QUIT, EXIT_SUCCESS)) (void)exWatchDisp->setHalt();
 #endif
 }
 
@@ -205,7 +259,7 @@ void ExApp::init(ExWatch* self,
                  int32 nCmdShow)
 {
     // init lib
-    ExInitProcess(self);
+    exassert2(ExInitProcess(self), "ExInitProcess failed");
 
     // init args
     ExApp::hInstance = hInstance;
@@ -236,7 +290,7 @@ void ExApp::init(ExWatch* self,
 void ExApp::init(ExWatch* self, int argc, char* argv[])
 {
     // init lib
-    ExInitProcess(self, argv[0]);
+    exassert2(ExInitProcess(self, argc > 0 && argv ? argv[0] : nullptr), "ExInitProcess failed");
 
     // init args
     ExApp::argc = argc;

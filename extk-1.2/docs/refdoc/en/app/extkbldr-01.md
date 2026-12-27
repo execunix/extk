@@ -32,11 +32,11 @@ echo "$work"
 
 ## Three representations of the button
 
-After [runEdit()](../../../../extkbldr/src/main.cpp) parses the options, [cmdEdit()](../../../../extkbldr/src/editwin.cpp) chooses a document type. It loads an existing screen XML file through `UiEditor::load()`. For a project it resolves the startup module first. Opening the same XML with `--text` routes it to the source editor, so combining that option with `--select` is an error.
+After [`runEdit()`](../../../../extkbldr/src/main.cpp) parses the options, [cmdEdit()](../../../../extkbldr/src/editwin.cpp) chooses a document type. It loads an existing screen XML file with `UiEditor::load()`. For a project it resolves the startup module first. Opening the same XML with `--text` routes it to the source editor, so combining that option with `--select` is an error.
 
 | Stage | Data | Locating the button |
 | --- | --- | --- |
-| [UiEditor](../../../../extkbldr/src/editor.h) | An `EtXmlNode` tree with string attributes | `selectById()` compares IDs and selects a `UiPath`. |
+| [UiEditor](../../../../extkbldr/src/editor.h) | An `EtXmlNode` tree with string attributes | `selectById()` compares `id` values and selects a `UiPath`. |
 | [UiEditor::model()](../../../../extkbldr/src/editor.cpp) | An `EtModel` parsed from the serialized XML | The model checks property types and events and resolves resources relative to the document directory. |
 | [EtDoc::buildIsolated()](../../../../libextk/etdoc.cpp) | Live widgets attached to the preview host | `rebuildItems()` pairs the path with a widget pointer and a rectangle on the screen. |
 
@@ -44,9 +44,9 @@ A `UiPath` is an array of zero-based child indices starting at the root. Count *
 
 ## The initial frame and the selection update
 
-1. `cmdEdit()` creates an `EtHost` and an `EditorView` and calls `frame()`. When `needDesign` is set, `rebuildDesign()` reads the model and builds the preview root.
+1. On the GUI thread started by [`EtHost::runGui()`](../api/EtHost.md#rungui), `cmdEdit()` creates an `EtHost` and an `EditorView` and calls `frame()`. With `--snapshot`, the same work runs on the main thread. When `needDesign` is set, `rebuildDesign()` reads the model and builds the preview root.
 2. The editor applies `--select` and calls `setTab()` to show callbacks, then calls `frame()` again. `needPanels` triggers updates to the tree and inspector. `needOverlay` refreshes the selection marks.
-3. Snapshot mode saves a PNG through `renderPng()` and exits. Interactive mode links receivers bound to the view's lifetime to gates including `onKey`, `onPointerDown`, and `onResize`. The host calls the same `frame()` through `onFrame` as events arrive.
+3. Snapshot mode saves a PNG with `renderPng()` and exits. Interactive mode links receivers bound to the view's lifetime to gates including `onKey`, `onPointerDown`, and `onResize`. The host calls the same `frame()` from `onFrame` as events arrive.
 
 At 75%, the preview measures 600 × 360. For each axis, the editor computes `(original size × percentage + 50) / 100` with integer division and clamps the result to at least 1. The XML dimensions stay intact.
 
@@ -56,7 +56,7 @@ Repeat the capture with `--select badID`. The editor prints `no widget with id` 
 
 ## Wrapping up
 
-Snapshot mode saves the editor screen without an X server, which makes editing results easy to use in automated checks. Rebuilding only flagged parts keeps the editor responsive as screens grow more complex.
+In the PNG saved by `--snapshot`, you can compare the selected tree row, the resize handles on the canvas, and the callback name. The editor can save a PNG even if the ID is invalid, so automated checks should also inspect standard error.
 
 The next article covers hit testing and drag placement. Thank you for reading.
 

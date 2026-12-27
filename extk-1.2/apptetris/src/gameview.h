@@ -21,6 +21,7 @@ public:
 private:
     explicit GameView(uint32_t seed) : model(seed) {}
     void build(const ExWindow* window);
+    uint32 onKey(EtHost* sender, EtHostKey* offer);
     bool handleKey(const EtKey& key);
     void togglePause();
     void restart();

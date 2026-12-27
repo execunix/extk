@@ -5,386 +5,253 @@
 
 #include "exthread.h"
 #include "exmemory.h"
+#include "extools.h"
 #include "exwatch.h"
-#ifdef __linux__
-#include <sys/prctl.h>
-#endif // __linux__
-#include <algorithm>
-#include <assert.h>
 #include <string>
-
-#ifndef TLS_OUT_OF_INDEXES
-#define TLS_OUT_OF_INDEXES 0xFFFFFFFFU
-#endif // _WIN32_WCE
-
-#ifdef WIN32
-DWORD ExThread::keyTlsSelf = TLS_OUT_OF_INDEXES;
-#endif // WIN32
 #ifdef __linux__
-pthread_key_t ExThread::keyTlsSelf = (pthread_key_t)-1;
-#endif // __linux__
+#include <time.h>
+#endif
 
-ExThread* ExThread::getTlsSelf()
+namespace {
+thread_local ExThread* currentThread = nullptr;
+ExWatch* defaultWatch = nullptr;
+}
+
+ExThread* ExThread::getTlsSelf() noexcept
 {
-#ifdef WIN32
-    ExThread* self = nullptr;
-    if (TLS_OUT_OF_INDEXES != keyTlsSelf) {
-        self = (ExThread*)TlsGetValue(keyTlsSelf);
+    return currentThread;
+}
+
+void ExThread::setTlsSelf(ExThread* self) noexcept
+{
+    currentThread = self;
+}
+
+// The creator publishes the native id and handle before the callback runs.
+uint32 ExThread::runProc(ExThread* thread)
+{
+    exassert2(thread->startup.lock(), "thread startup lock failed");
+    exassert2(thread->startup.unlock(), "thread startup unlock failed");
+    setTlsSelf(thread);
+    const uint32 result = thread->userproc(thread);
+    exassert(result == 0U);
+    finish(thread);
+    return result;
+}
+
+void ExThread::finish(ExThread* thread) noexcept
+{
+    setTlsSelf(nullptr);
+    if (thread && thread->getState() == State::Detached) {
+        // Last access to the owner's object. No worker ever closes a handle.
+        thread->state.store(State::Idle, std::memory_order_release);
     }
-    return self;
-#endif // WIN32
-#ifdef __linux__
-    ExThread* self = nullptr;
-    if ((pthread_key_t)-1 != keyTlsSelf) {
-        self = (ExThread*)pthread_getspecific(keyTlsSelf);
-    }
-    return self;
-#endif // __linux__
 }
 
-void ExThread::setTlsSelf(ExThread* self)
-{
 #ifdef WIN32
-    if (TLS_OUT_OF_INDEXES == keyTlsSelf) {
-        keyTlsSelf = TlsAlloc();
-    }
-    exassert(TLS_OUT_OF_INDEXES != keyTlsSelf);
-    void* prev = TlsGetValue(keyTlsSelf);
-    if (prev == self) {
-        dprint1("%s: duplicate %p\n", _func_, self);
-    } else {
-        dprint1("%s: %p to %p\n", _func_, prev, self);
-        (void)TlsSetValue(keyTlsSelf, (LPVOID)self);
-    }
-#endif // WIN32
-#ifdef __linux__
-    if ((pthread_key_t)-1 == keyTlsSelf) {
-        (void)pthread_key_create(&keyTlsSelf, nullptr);
-    }
-    exassert((pthread_key_t)-1 != keyTlsSelf);
-    void* prev = pthread_getspecific(keyTlsSelf);
-    if (prev == self) {
-        dprint1("%s: duplicate %p\n", _func_, self);
-    } else {
-        dprint1("%s: %p to %p\n", _func_, prev, self);
-        (void)pthread_setspecific(keyTlsSelf, (void*)self);
-    }
-#endif // __linux__
+DWORD WINAPI ExThread::start(LPVOID arg)
+{
+    return runProc(static_cast<ExThread*>(arg));
 }
 
-// class Mutex
-//
-ExThread::Mutex::~Mutex() noexcept
+void ExThread::exit(DWORD code)
 {
-#ifdef WIN32
-    DeleteCriticalSection(&cs);
-#endif // WIN32
-#ifdef __linux__
-    (void)pthread_mutex_destroy(&mtx);
-#endif // __linux__
+    finish(self());
+    ExitThread(code);
 }
-
-ExThread::Mutex::Mutex() noexcept
-{
-#ifdef WIN32
-    InitializeCriticalSection(&cs);
-#endif // WIN32
-#ifdef __linux__
-    pthread_mutexattr_t attr;
-    (void)pthread_mutexattr_init(&attr);
-    (void)pthread_mutexattr_settype(&attr, PTHREAD_MUTEX_RECURSIVE);
-    (void)pthread_mutex_init(&mtx, &attr);
-    (void)pthread_mutexattr_destroy(&attr);
-#endif // __linux__
-}
-
-bool ExThread::Mutex::lock() const noexcept
-{
-#ifdef WIN32
-    EnterCriticalSection(&cs);
-    return true;
-#endif // WIN32
-#ifdef __linux__
-    return (0 == pthread_mutex_lock(&mtx));
-#endif // __linux__
-}
-
-bool ExThread::Mutex::unlock() const noexcept
-{
-#ifdef WIN32
-    LeaveCriticalSection(&cs);
-    return true;
-#endif // WIN32
-#ifdef __linux__
-    return (0 == pthread_mutex_unlock(&mtx));
-#endif // __linux__
-}
-
-bool ExThread::Mutex::trylock() const noexcept
-{
-#ifdef WIN32
-    return TryEnterCriticalSection(&cs);
-#endif // WIN32
-#ifdef __linux__
-    return (0 == pthread_mutex_trylock(&mtx));
-#endif // __linux__
-}
-
-// class ExThread
-//
-#ifdef WIN32
-DWORD WINAPI ExThread::start(_In_ LPVOID lpParameter)
-{
-    DWORD dwExitCode;
-    ExThread* self = (ExThread*)lpParameter;
-    assert(self && self->userproc);
-    ExThread::setTlsSelf(self);
-    dwExitCode = self->userproc(self);
-    exassert(dwExitCode == 0U);
-    if (self->joinable == false) { // is detached thread ?
-        dprint("finish detached thread...\n");
-        CloseHandle(self->hThread);
-    }
-    ExThread::setTlsSelf(nullptr);
-    return dwExitCode;
-}
-#endif // WIN32
-#ifdef __linux__
+#else
 void* ExThread::start(void* arg)
 {
-    uint32 ret;
-    ExThread* self = (ExThread*)arg;
-    assert(self && self->userproc);
-    //prctl(PR_SET_TIMERSLACK, 1); // tbd
-    ExThread::setTlsSelf(self);
-    ret = self->userproc(self);
-    exassert(ret == 0U);
-    if (self->joinable == false) { // is detached thread ?
-        dprint("finish detached thread...\n");
-    }
-    ExThread::setTlsSelf(nullptr);
-    return nullptr; // tbd
+    (void)runProc(static_cast<ExThread*>(arg));
+    return nullptr;
 }
-#endif // __linux__
+
+void ExThread::exit(void* result)
+{
+    finish(self());
+    pthread_exit(result);
+}
+#endif
 
 bool ExThread::join(uint wait)
 {
-    int32 ret = 0;
-
-    if (joinable == false) {
-        ret--;
-        exerror("%s - not joinable.\n", _func_);
-        goto end_join;
-    }
+    if (getState() != State::Joinable || self() == this)
+        return false;
 #ifdef WIN32
-    exassert(hThread != nullptr);
-    if (WaitForSingleObject(hThread, wait) == WAIT_FAILED) {
-        exerror("%s - WaitForSingleObject fail.\n", _func_);
-        ret--;
-    }
-    if (CloseHandle(hThread) == 0) {
-        exerror("%s - CloseHandle fail.\n", _func_);
-        ret--;
+    // A finished thread id may already have been reused.
+    const DWORD result = WaitForSingleObject(hThread, GetCurrentThreadId() == idThread ? 0 : wait);
+    if (result == WAIT_TIMEOUT)
+        return false;
+    if (result != WAIT_OBJECT_0 || !CloseHandle(hThread)) {
+        exerror("%s: thread wait or close failed (%lu)\n", _func_, GetLastError());
+        return false;
     }
     hThread = nullptr;
-#endif // WIN32
-#ifdef __linux__
-    exassert(tid != 0U);
-    ret = pthread_join(tid, nullptr);
-    tid = 0U;
-#endif // __linux__
-    joinable = false;
-end_join:
-    exassert(ret == 0);
-    return (ret == 0);
+    idThread = 0U;
+#else
+    (void)wait;
+    if (pthread_equal(tid, pthread_self()))
+        return false;
+    const int result = pthread_join(tid, nullptr);
+    if (result) {
+        exerror("%s: pthread_join failed (%d)\n", _func_, result);
+        return false;
+    }
+    tid = {};
+#endif
+    userproc = {};
+    state.store(State::Idle, std::memory_order_release);
+    return true;
 }
 
 bool ExThread::create(const Proc& proc, size_t stacksize, bool joinable)
 {
-    userproc = proc;
-    this->joinable = joinable;
+    if (!proc || (proc.required && proc.required != this) || !startup.lock())
+        return false;
+    if (getState() != State::Idle) {
+        exassert2(startup.unlock(), "thread startup unlock failed");
+        return false;
+    }
 #ifdef WIN32
-    hThread = CreateThread(nullptr, stacksize, &ExThread::start, this, 0U, &idThread);
-    dprint1("CreateThread: hThread=%p idThread=%p\n", hThread, idThread);
-    exassert(hThread != nullptr);
-    return (hThread != nullptr);
-#endif // WIN32
-#ifdef __linux__
-    int32 ret;
+    DWORD id = 0;
+    HANDLE const handle = CreateThread(nullptr, stacksize, &ExThread::start, this, 0U, &id);
+    const bool created = handle != nullptr;
+    if (created) {
+        idThread = id;
+        hThread = joinable ? handle : nullptr;
+        if (!joinable)
+            exassert2(CloseHandle(handle) != 0, "detached thread handle close failed");
+    }
+#else
     pthread_attr_t attr;
-    (void)pthread_attr_init(&attr);
-    (void)pthread_attr_setstacksize(&attr, stacksize);
-    // tbd - set prio
-    if (joinable == false) { // is detached thread ?
-        (void)pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
+    int error = pthread_attr_init(&attr);
+    if (!error) {
+        if (stacksize)
+            error = pthread_attr_setstacksize(&attr, stacksize);
+        if (!error && !joinable)
+            error = pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
+        pthread_t id{};
+        if (!error)
+            error = pthread_create(&id, &attr, &ExThread::start, this);
+        if (!error)
+            tid = id;
+        exassert(pthread_attr_destroy(&attr) == 0);
     }
-    ret = pthread_create(&tid, &attr, &ExThread::start, this);
-    (void)pthread_attr_destroy(&attr);
-    exassert(ret == 0);
-    return (ret == 0);
-#endif // __linux__
-}
-
-#ifdef WIN32
-void ExThread::exit(DWORD dwExitCode) { // static
-    ExThread* self = getTlsSelf();
-    if (self != nullptr) {
-        if (self->joinable == false) { // is detached thread ?
-            dprint("exit detached thread...\n");
-            CloseHandle(self->hThread);
-        }
-        setTlsSelf(nullptr);
+    const bool created = error == 0;
+#endif
+    if (created) {
+        userproc = proc;
+        state.store(joinable ? State::Joinable : State::Detached, std::memory_order_release);
     }
-    ExitThread(dwExitCode);
-}
-#endif // WIN32
-#ifdef __linux__
-void ExThread::exit(void* retval) { // static
-    ExThread* self = getTlsSelf();
-    if (self != nullptr) {
-        if (self->joinable == false) { // is detached thread ?
-            dprint("exit detached thread...\n");
-        }
-        setTlsSelf(nullptr);
-    }
-    pthread_exit(retval);
-}
-#endif // __linux__
-
-// variables for the exlib
-//
-const char* exModulePath = NULL;
-const char* exModuleName = NULL;
-
-// functions for the exlib
-//
-bool ExIsValidAddress(const void* addr, int32 bytes, bool readwrite)
-{
-#ifdef WIN32
-    //static const char _func_[] = "ExIsValidAddress";
-    // simple version using Win-32 APIs for pointer validation.
-    return (addr != NULL && !IsBadReadPtr(addr, bytes) &&
-           (!readwrite || !IsBadWritePtr((LPVOID)addr, bytes)));
-#endif // WIN32
-#ifdef __linux__
-    return true; // tbd
-#endif // __linux__
+    exassert2(startup.unlock(), "thread startup unlock failed");
+    return created;
 }
 
-void ExGetCurrentTime(ExTimeVal* result)
+uint64 ExThreadGetTime() noexcept
 {
 #ifdef WIN32
     FILETIME ft;
-    uint64* time64 = (uint64*)&ft;
-#ifdef _WIN32_WCE
-    SYSTEMTIME st;
-    GetSystemTime(&st);
-    SystemTimeToFileTime(&st, &ft);
-#else // _WIN32_WCE
     GetSystemTimeAsFileTime(&ft);
-#endif // _WIN32_WCE
-    *time64 -= 116444736000000000ULL;
-    *time64 /= 10;
-    result->tv_sec = (long)(*time64 / 1000000);
-    result->tv_usec = (long)(*time64 % 1000000);
-#endif // WIN32
-#ifdef __linux__
-    // tbd
-#endif // __linux__
+    const uint64 ticks = (static_cast<uint64>(ft.dwHighDateTime) << 32) | ft.dwLowDateTime;
+    constexpr uint64 epoch = 116444736000000000ULL;
+    return ticks >= epoch ? (ticks - epoch) * 100ULL : 0ULL;
+#else
+    timespec ts{};
+    if (clock_gettime(CLOCK_REALTIME, &ts) != 0 || ts.tv_sec < 0)
+        return 0;
+    return static_cast<uint64>(ts.tv_sec) * 1000000000ULL + ts.tv_nsec;
+#endif
 }
 
-uint64 ExThreadGetTime()
+void ExGetCurrentTime(ExTimeVal* result) noexcept
 {
+    if (result) {
+        const uint64 ns = ExThreadGetTime();
+        result->tv_sec = static_cast<int64>(ns / 1000000000ULL);
+        result->tv_usec = static_cast<long>(ns % 1000000000ULL / 1000ULL);
+    }
+}
+
+const char* exModulePath = nullptr;
+const char* exModuleName = nullptr;
+
+namespace {
+void logModule(const char* function)
+{
+    dprint1("%s(%s%s%s)\n", function, exModulePath,
+            ExPath::joinSeparator(exModulePath), exModuleName);
+}
+}
+
+bool ExInitProcess(ExWatch* self, const char* pathname)
+{
+    if (!self) self = exWatchMain;
+    if (exModulePath || !self || self->getState() != ExThread::State::Idle || ExThread::self())
+        return false;
+
+    std::string module;
 #ifdef WIN32
-    uint64 v;
-    // Returns 100s of nanoseconds since start of 1601
-#ifdef _WIN32_WCE
-    SYSTEMTIME st;
-    GetSystemTime(&st);
-    SystemTimeToFileTime(&st, (FILETIME*)&v);
-#else // _WIN32_WCE
-    GetSystemTimeAsFileTime((FILETIME*)&v);
-#endif // _WIN32_WCE
-    // Offset to Unix epoch
-    v -= 116444736000000000ULL;
-    // Convert to nanoseconds
-    v *= 100;
-    return v;
-#endif // WIN32
-#ifdef __linux__
-    return 0UL; // tbd
-#endif // __linux__
+    (void)pathname;
+#else
+    if (pathname && *pathname) module = pathname;
+#endif
+    if (module.empty() && !ExPath::executablePath(module)) return false;
+    const auto name = ExPath::baseName(module);
+    if (name.empty()) return false;
+    char* const directory = exstrdup(std::string(ExPath::dirName(module)).c_str());
+    char* const filename = exstrdup(name.data());
+    if (!directory || !filename) {
+        free(directory);
+        free(filename);
+        return false;
+    }
+#ifdef WIN32
+    const HANDLE process = GetCurrentProcess();
+    HANDLE handle = nullptr;
+    if (!DuplicateHandle(process, GetCurrentThread(), process, &handle, 0, FALSE, DUPLICATE_SAME_ACCESS)) {
+        free(directory);
+        free(filename);
+        return false;
+    }
+    self->hThread = handle;
+    self->idThread = GetCurrentThreadId();
+#else
+    self->tid = pthread_self();
+#endif
+    exModulePath = directory;
+    exModuleName = filename;
+    defaultWatch = exWatchMain;
+    exWatchMain = exWatchLast = self;
+#ifdef EX_CORE_ONLY
+    exWatchDisp = nullptr;
+#else
+    // Standalone GUI loops may still run on the caller's watch.
+    exWatchDisp = self;
+#endif
+    self->state.store(ExThread::State::Borrowed, std::memory_order_release);
+    ExThread::setTlsSelf(self);
+    logModule(_func_);
+    return true;
 }
 
 void ExFiniProcess()
 {
-    dprint1("%s(%s\\%s)\n", _func_, exModulePath, exModuleName);
-    assert(exModulePath != nullptr);
-    assert(exModuleName != nullptr);
-    free((void*)exModuleName);
-    free((void*)exModulePath);
-    exModulePath = nullptr;
-    exModuleName = nullptr;
+    if (!exModulePath || ExThread::self() != exWatchMain)
+        return;
+    logModule(_func_);
+    ExThread::setTlsSelf(nullptr);
 #ifdef WIN32
-    exassert(TLS_OUT_OF_INDEXES != ExThread::keyTlsSelf);
-    (void)TlsFree(ExThread::keyTlsSelf);
-#endif // WIN32
-#ifdef __linux__
-    exassert((pthread_key_t)-1 != ExThread::keyTlsSelf);
-    (void)pthread_key_delete(ExThread::keyTlsSelf);
-#endif // __linux__
-}
-
-void ExInitProcess(ExWatch* self, const char* pathname)
-{
-    // init exWatchMain
-    if (self == nullptr) {
-        self = exWatchMain; // default
-    } else {
-        exWatchMain = self;
-    }
-    exWatchLast = self;
-    exWatchDisp = self;
-
-    self->joinable = false; // tbd
-#ifdef WIN32
-    self->hThread = GetCurrentThread();
-    self->idThread = GetCurrentThreadId();
-    #ifdef _WIN32_WCE
-    self->priority = CeGetThreadPriority(self->hThread); // ExThread::PrioNormal
-    #else
-    self->priority = GetThreadPriority(self->hThread); // ExThread::PrioNormal
-    #endif
-    dprint1("ExMainThread: hThread=%p idThread=%p priority=%d joinable=%d\n",
-            self->hThread, self->idThread, self->priority, self->joinable);
-#endif // WIN32
-#ifdef __linux__
-    self->tid = pthread_self();
-    // self->priority = 0;
-    dprint1("ExMainThread: tid=%p priority=%d joinable=%d\n",
-             self->tid, self->priority, self->joinable);
-#endif // __linux__
-    ExThread::setTlsSelf(self);
-
-    assert(exModulePath == nullptr);
-    assert(exModuleName == nullptr);
-#ifdef WIN32
-    std::string module(MAX_PATH, '\0');
-    for (;;) {
-        const DWORD length = GetModuleFileNameA(nullptr, module.data(), static_cast<DWORD>(module.size()));
-        if (length < module.size()) {
-            module.resize(length);
-            break;
-        }
-        module.resize(module.size() * 2);
-    }
-    const auto separator = module.find_last_of("/\\");
+    exassert2(CloseHandle(exWatchMain->hThread) != 0, "main thread handle close failed");
+    exWatchMain->hThread = nullptr;
+    exWatchMain->idThread = 0U;
 #else
-    const std::string module(pathname ? pathname : "");
-    const auto separator = module.rfind('/');
+    exWatchMain->tid = {};
 #endif
-    const bool hasDirectory = separator != std::string::npos;
-    exModulePath = exstrdup(hasDirectory ? module.substr(0, separator).c_str() : ".");
-    exModuleName = exstrdup(module.c_str() + (hasDirectory ? separator + 1 : 0));
-    dprint1("%s(%s\\%s)\n", _func_, exModulePath, exModuleName);
+    exWatchMain->state.store(ExThread::State::Idle, std::memory_order_release);
+    exWatchMain = exWatchLast = defaultWatch;
+    defaultWatch = nullptr;
+    exWatchDisp = nullptr;
+    free(const_cast<char*>(exModuleName));
+    free(const_cast<char*>(exModulePath));
+    exModulePath = exModuleName = nullptr;
 }

@@ -39,7 +39,7 @@ static ExWindow* create(const char* name, int32 w, int32 h);
 
 **Returns**
 
-새로 초기화된 `ExWindow`의 포인터입니다.
+새로 초기화된 `ExWindow`의 포인터입니다. 객체 메모리를 확보하지 못하면 `nullptr`를 반환합니다.
 
 **Classification**
 
@@ -433,7 +433,7 @@ void setCapture(ExWidget* wgt) noexcept;
 
 ## render
 
-`ExWindow`의 변경된 부분을 백 버퍼에 그립니다.
+`ExWindow`의 변경된 부분을 백버퍼에 그립니다.
 
 **Synopsis**
 
@@ -557,7 +557,10 @@ void addFilter(uint32 (*f)(A*, W*, C*), A* d, const uint8 prio = 5U);
 template <typename A, class W, typename C>
 void addFilter(A* d, uint32 (A::*f)(W*, C*), const uint8 prio = 5U);
 
-void addFilter(const ExCallback& cb, const uint8 prio = 5U);
+bool addFilter(ExCallback& cb, uint8 prio = 5U) noexcept;
+[[nodiscard]] ExCallbackHandle tryAddFilterCopy(ExCallbackPoolBase& pool, const ExCallback& src,
+                                      uint8 prio = 5U) noexcept;
+bool addFilter(ExCallback&&, uint8 prio = 5U) = delete;
 ```
 
 **Arguments**
@@ -565,6 +568,8 @@ void addFilter(const ExCallback& cb, const uint8 prio = 5U);
 - `f` — 함수 또는 멤버 함수입니다. `W`는 `ExWidget` 계열, `C`는 `ExCbInfo` 계열로 실제 `ExWindow`와 콜백 정보 타입에 맞아야 합니다.
 - `d` — 함수에 넘길 데이터 또는 멤버 함수의 수신 객체입니다. 등록을 해제할 때까지 유효해야 합니다.
 - `cb` — 미리 구성한 콜백입니다.
+- `pool` — 복사본을 보관하는 [고정 풀](ExCallback.md#excallbackpool)입니다. 모든 핸들의 사용과 진행 중인 호출이 끝날 때까지 유지합니다.
+- `src` — 호출 대상을 복사할 원본 콜백입니다. 수신자나 캡처가 참조하는 객체의 수명은 연장되지 않습니다.
 - `prio` — 작은 값이 먼저 실행됩니다. 기본값은 `5U`이며 같은 값이면 나중에 등록한 콜백이 먼저 실행됩니다.
 
 **Library**
@@ -573,13 +578,15 @@ void addFilter(const ExCallback& cb, const uint8 prio = 5U);
 
 **Description**
 
+`cb`를 전달하면 목록이 객체를 직접 연결하므로 노드를 할당하지 않습니다. 함수와 수신자 또는 데이터 포인터를 따로 전달하는 오버로드는 등록할 때 노드를 할당합니다. 정확히 한 객체를 지정해 제거하려면 `cb.unbind()`를 호출합니다.
+
 일반 윈도우 메시지는 필터, 기본 처리, 핸들러 순으로 전달됩니다. `cbinfo->type`은 `Ex_CbFilter`입니다. `cbinfo->exmsg`는 콜백 안에서만 사용하고 필요한 필드는 복사해주세요. 입력을 막거나 단축키를 먼저 처리한 뒤 `Ex_Break`를 반환하면 남은 필터와 기본 처리, 핸들러를 건너뜁니다.
 
 `Ex_Continue`는 다음 콜백으로 진행하고 `Ex_Remove`는 현재 등록을 제거한 뒤 진행합니다. `Ex_End`는 제거와 중단을 함께 요청합니다. 같은 목록에 실행 중 추가한 콜백은 가장 바깥 호출이 끝난 뒤부터 실행됩니다.
 
 **Returns**
 
-반환값이 없습니다.
+`ExCallback&`를 받는 오버로드는 등록에 성공하면 `true`, 콜백이 비어 있거나 이미 등록되었거나 해제 대기 중이면 `false`를 반환합니다. 함수 포인터를 받는 등록 함수는 반환값이 없습니다. [`tryAddFilterCopy()`](ExCallback.md#excallbackpool)는 `pool`에 `src`의 호출 대상을 복사하고 등록 핸들을 반환합니다. 실패하면 빈 핸들을 반환합니다.
 
 **Classification**
 
@@ -643,7 +650,10 @@ void addHandler(uint32 (*f)(A*, W*, C*), A* d, const uint8 prio = 5U);
 template <typename A, class W, typename C>
 void addHandler(A* d, uint32 (A::*f)(W*, C*), const uint8 prio = 5U);
 
-void addHandler(const ExCallback& cb, const uint8 prio = 5U);
+bool addHandler(ExCallback& cb, uint8 prio = 5U) noexcept;
+[[nodiscard]] ExCallbackHandle tryAddHandlerCopy(ExCallbackPoolBase& pool, const ExCallback& src,
+                                      uint8 prio = 5U) noexcept;
+bool addHandler(ExCallback&&, uint8 prio = 5U) = delete;
 ```
 
 **Arguments**
@@ -651,6 +661,8 @@ void addHandler(const ExCallback& cb, const uint8 prio = 5U);
 - `f` — 함수 또는 멤버 함수입니다. `W`는 `ExWidget` 계열, `C`는 `ExCbInfo` 계열로 실제 `ExWindow`와 콜백 정보 타입에 맞아야 합니다.
 - `d` — 함수에 넘길 데이터 또는 멤버 함수의 수신 객체입니다. 등록을 해제할 때까지 유효해야 합니다.
 - `cb` — 미리 구성한 콜백입니다.
+- `pool` — 복사본을 보관하는 [고정 풀](ExCallback.md#excallbackpool)입니다. 모든 핸들의 사용과 진행 중인 호출이 끝날 때까지 유지합니다.
+- `src` — 호출 대상을 복사할 원본 콜백입니다. 수신자나 캡처가 참조하는 객체의 수명은 연장되지 않습니다.
 - `prio` — 작은 값이 먼저 실행됩니다. 기본값은 `5U`이며 같은 값이면 나중에 등록한 콜백이 먼저 실행됩니다.
 
 **Library**
@@ -658,6 +670,8 @@ void addHandler(const ExCallback& cb, const uint8 prio = 5U);
 `libex2`
 
 **Description**
+
+`cb`를 전달하면 목록이 객체를 직접 연결하므로 노드를 할당하지 않습니다. 함수와 수신자 또는 데이터 포인터를 따로 전달하는 오버로드는 등록할 때 노드를 할당합니다. 정확히 한 객체를 지정해 제거하려면 `cb.unbind()`를 호출합니다.
 
 기본 처리가 메시지를 소비하지 않고 `ExWindow`와 핸들이 유효할 때 `cbinfo->type`이 `Ex_CbHandler`인 콜백을 호출합니다. `WM_PAINT`와 `WM_ERASEBKGND`는 기본 처리에서 끝나므로 필터에서 확인해주세요. `Ex_Break`는 남은 핸들러만 중단합니다.
 
@@ -667,7 +681,7 @@ void addHandler(const ExCallback& cb, const uint8 prio = 5U);
 
 **Returns**
 
-반환값이 없습니다.
+`ExCallback&`를 받는 오버로드는 등록에 성공하면 `true`, 콜백이 비어 있거나 이미 등록되었거나 해제 대기 중이면 `false`를 반환합니다. 함수 포인터를 받는 등록 함수는 반환값이 없습니다. [`tryAddHandlerCopy()`](ExCallback.md#excallbackpool)는 `pool`에 `src`의 호출 대상을 복사하고 등록 핸들을 반환합니다. 실패하면 빈 핸들을 반환합니다.
 
 **Classification**
 
@@ -800,7 +814,7 @@ uint32 onRepeatBut(ExTimer* timer, ExCbInfo* cbinfo);
 
 **Description**
 
-누른 위젯에 포인터가 계속 올라와 있으면 반복 횟수를 증가시킵니다. `Ex_CbActivate` 목록에 `Ex_CbButRepeat`와 반복 횟수를 보냅니다. `exmsg`가 가리키는 누름 메시지 사본은 이 호출 안에서만 유효합니다.
+누른 위젯에 포인터가 계속 올라와 있으면 반복 횟수를 늘립니다. `Ex_CbActivate` 목록에 `Ex_CbButRepeat`와 반복 횟수를 보냅니다. `exmsg`가 가리키는 누름 메시지 사본은 이 호출 안에서만 유효합니다.
 
 **Returns**
 
@@ -839,6 +853,8 @@ ExWidget* giveFocus(ExWidget* newFocus);
 대상이 숨겨졌거나 파괴됐거나 `Ex_Blocked`가 켜져 있거나 다른 `ExWindow`에 속하면 기존 포커스를 유지합니다. 독립 `ExWindow` 안의 위젯은 그 안에서만 포커스를 받을 수 있습니다. `Ex_Ghost`나 조상의 차단 여부까지 검사하려면 `ExFocusScope::available()`을 먼저 사용합니다. 포커스가 바뀌면 경로의 `Ex_Focused`를 갱신하고 `Ex_FocusRender`가 있는 위젯의 다시 그리기를 요청합니다. `Ex_CbLostFocus` 통지 후 새 대상의 수명과 부모 경로를 다시 검사합니다. 콜백이 대상을 분리하거나 파괴하면 그 위젯에 `Ex_CbGotFocus`를 보내지 않습니다. 유효한 대상이면 포커스 포인터를 바꾸고 `Ex_CbGotFocus`를 통지합니다.
 
 이전 대상에서 부모 방향으로 포커스 상실을 알리고 새 경로에서는 부모에서 대상 방향으로 획득을 알립니다. 공통 조상은 그대로 유지하되 조상 자체가 새 대상이 되면 `Ex_CbGotFocus`를 받습니다. `cbinfo->subtype`은 직접 대상이면 `1`, 경로의 조상이면 `0`입니다. `cbinfo->data`에는 요청한 새 대상이 들어갑니다.
+
+포커스 전환 중에는 스레드마다 노드 256개를 경로 저장소로 사용합니다. 재진입한 호출과 이전·새 경로의 합이 한도를 넘으면 경고를 출력하고 기존 포커스를 유지합니다.
 
 **Returns**
 

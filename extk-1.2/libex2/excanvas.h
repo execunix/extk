@@ -24,6 +24,10 @@ public:
 #ifdef WIN32
     ExMemDC*    dc; // tbd
 #endif
+#ifdef EX_RENDER_EXGL
+    ExGlContext base;
+    int32 reservedHeight = 0; // pitch remains fixed across logical resizes
+#endif
     cr_t*       cr;
     mutable cr_font_extents_t fe;
     // tbd - protect with window->mutex
@@ -42,11 +46,15 @@ public:
 };
 
 inline ExCairo::operator cr_t* () const noexcept {
-    return canvas->cr;
+    return cr();
 }
 
 inline cr_t* ExCairo::cr() const noexcept {
+#ifdef EX_RENDER_EXGL
+    return &local;
+#else
     return canvas->cr;
+#endif
 }
 
 #ifdef WIN32

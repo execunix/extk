@@ -47,6 +47,9 @@ protected:
     ExRect thumbRect() const noexcept;
 
 private:
+#ifndef EX_RENDER_EXGL
+    std::unique_ptr<EtLabelLayout[]> rowLayouts;
+#endif
     const EtListModel* model = nullptr;
     const char* const* items = nullptr;
     int32 item_count = 0;
@@ -63,6 +66,7 @@ private:
 
     void drawRow(ExCanvas*, const ExWgtRes*, const ExRegion*);
     void drawTrack(ExCanvas*, const ExWgtRes*, const ExRegion*);
+    ExCallback layoutListener{this, &EtListView::onLayout};
     uint32 onLayout(ExWidget*, ExCbInfo*);
     uint32 onRow(ExWidget*, ExCbInfo*);
     uint32 onTrack(ExWidget*, ExCbInfo*);

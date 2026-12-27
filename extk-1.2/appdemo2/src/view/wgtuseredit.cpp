@@ -156,7 +156,7 @@ void WgtUserEdit::onDrawName(ExCanvas* canvas, const ExWgtRes* widget, const ExR
         name_field.caret.set(static_cast<int32>(at.x + advance), static_cast<int32>(text.y + 4.),
                              2, static_cast<int32>(text.h - 8.));
         cr.fill_rect_rgba(at.x + advance, text.y + 4., 1.5, text.h - 8., res.c.accent);
-        gWatchApp.inputMethod.update();
+        gWatchGui.inputMethod.update();
     }
 }
 
@@ -630,17 +630,19 @@ uint32 WgtUserEdit::onChar(const uint32 ch)
  * 이름 필드, 모드와 역할 버튼, 화면 키를 만들고 그리기와 배치, 활성화, 제목 드래그 콜백을 연결한다.
  * @param parent 편집기를 소유할 부모 위젯.
  */
-void WgtUserEdit::init(ExWidget* parent)
+bool WgtUserEdit::init(ExWidget* parent)
 {
     initDialog(parent, "WgtUserEdit");
     drawFunc = ExDrawFunc(this, &WgtUserEdit::onDraw);
-    addListener(this, &WgtUserEdit::onLayout, Ex_CbLayout);
-    drag.init(*this);
+    if (!tryAddListenerCopy(gWatchGui.cbpool,
+            ExCallback(this, &WgtUserEdit::onLayout), Ex_CbLayout)) return false;
+    if (!drag.init(*this)) return false;
 
     (void)name_field.init(this, "user_name", nullptr);
     (void)name_field.setFlags(Ex_Selectable | Ex_FocusRender);
     name_field.drawFunc = ExDrawFunc(this, &WgtUserEdit::onDrawName);
-    name_field.addListener(this, &WgtUserEdit::onActivate, Ex_CbActivate);
+    const ExCallback activate(this, &WgtUserEdit::onActivate);
+    if (!name_field.tryAddListenerCopy(gWatchGui.cbpool, activate, Ex_CbActivate)) return false;
 
     (void)role_button.init(this, "user_role", "", 0);
     (void)save_button.init(this, "user_save", "", 0);
@@ -650,11 +652,11 @@ void WgtUserEdit::init(ExWidget* parent)
     (void)backspace_button.init(this, "user_key_backspace", "", 0);
     for (WgtButton* button : { &role_button, &save_button, &cancel_button,
                               &shift_button, &space_button, &backspace_button }) {
-        button->addListener(this, &WgtUserEdit::onActivate, Ex_CbActivate);
+        if (!button->tryAddListenerCopy(gWatchGui.cbpool, activate, Ex_CbActivate)) return false;
     }
     for (int32 i = 0; i < 3; ++i) {
         (void)mode_buttons[i].init(this, input_mode_names[i], "", i);
-        mode_buttons[i].addListener(this, &WgtUserEdit::onActivate, Ex_CbActivate);
+        if (!mode_buttons[i].tryAddListenerCopy(gWatchGui.cbpool, activate, Ex_CbActivate)) return false;
     }
 
     std::size_t index = 0;
@@ -665,9 +667,10 @@ void WgtUserEdit::init(ExWidget* parent)
             const char label[2] = { *ch, '\0' };
             WgtButton& key = keys[index++];
             (void)key.init(this, name, label, *ch);
-            key.addListener(this, &WgtUserEdit::onActivate, Ex_CbActivate);
+            if (!key.tryAddListenerCopy(gWatchGui.cbpool, activate, Ex_CbActivate)) return false;
         }
     }
+    return true;
 }
 
 /**
@@ -702,7 +705,7 @@ bool WgtUserEdit::askModal(UserProfile& profile)
     updateName();
 
     drag.reset();
-    const bool accepted = exec(&name_field);
+    const bool accepted = exec(gWatchGui, &name_field);
     if (accepted) {
         const std::size_t first = draft_name.find_first_not_of(' ');
         const std::size_t last = draft_name.find_last_not_of(' ');

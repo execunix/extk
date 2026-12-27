@@ -74,11 +74,14 @@ struct EtHostSize {
 // requests to optional receivers linked to its gates. Typical use (generated <name>_main.cpp):
 //
 //     int main(int argc, char* argv[]) {
-//         EtHost host(argc, argv);              // initializes ExApp
-//         if (!host.open("demo", 800, 480)) return host.finish(1);
-//         Demo ui;
-//         ui.build(host.window(), "ui");
-//         return host.run();                      // until the window is closed
+//         EtHost app(argc, argv);               // initializes ExApp on the main thread
+//         return app.finish(EtHost::runGui([] {
+//             EtHost host;                      // on the GUI thread
+//             if (!host.open("demo", 800, 480)) return 1;
+//             Demo ui;
+//             ui.build(host.window(), "ui");
+//             return host.run();
+//         }));
 //     }
 //
 // Without a display backend (framebuffer build) open() fails unless Headless is given.
@@ -106,6 +109,10 @@ public:
     void setBackdrop(uint32 argb) noexcept { backdrop = argb; }
     uint32 getBackdrop() const noexcept { return backdrop; }
 
+    // Call once from the initialized main thread without holding its watch lock.
+    // The main watch processes I/O while entry opens, runs and closes its own
+    // host on the GUI thread. Return the result after that thread has joined.
+    static int runGui(std::function<int()> entry);
     // Run the GUI loop under the display watch lock. The caller owns teardown.
     static int mainLoop();
     // Returns the exit code given to quit() (0 when the window was closed).

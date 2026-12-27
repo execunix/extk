@@ -32,6 +32,7 @@ struct EtProjectView::State {
     EtProjectView& owner;
     const EtProject* project = nullptr;
     EtPanel* stage = nullptr;
+    ExCallback stageDestroyed{this, &State::onStageDestroyed};
     EtDialog* backdrop = nullptr;
     std::shared_ptr<EtDoc> startup;
     std::shared_ptr<EtDoc> dialog;
@@ -153,7 +154,11 @@ bool EtProjectView::build(const EtProject& project, ExWidget* parent, std::strin
         return false;
     }
     current->stage = EtPanel::createBound(parent, current);
-    current->stage->addListener(current.get(), &State::onStageDestroyed, Ex_CbDestroyed, 0U);
+    if (!current->stage->addListener(current->stageDestroyed, Ex_CbDestroyed, 0U)) {
+        err = "cannot register the project stage listener";
+        current->unmount();
+        return false;
+    }
     current->stage->setGeometry(0, 0, w, h);
     const auto doc = std::make_shared<EtDoc>();
     if (!doc->buildIsolated(startup->model, current->stage)) {
@@ -244,7 +249,7 @@ bool EtProjectView::openDialog(const std::string& id, std::string& err) {
 
     // Share modal focus, pointer cancellation and focus restoration with native dialogs.
     const std::weak_ptr<State> weak = current;
-    if (!next->open(nullptr, [weak, next](bool) {
+    if (!next->openInline(nullptr, [weak, next](bool) {
         const auto mounted = weak.lock();
         if (mounted && mounted->backdrop == next) mounted->closeMountedDialog();
     })) {

@@ -8,7 +8,7 @@
 
 기반 클래스는 [ExWidget](ExWidget.md)입니다.
 
-[`Completion`](#completion) · [`initDialog`](#initdialog) · [`createBackdrop`](#createbackdrop) · [`setVisible`](#setvisible) · [`open`](#open) · [`exec`](#exec) · [`accept`](#accept) · [`reject`](#reject) · [`isActive`](#isactive) · [`active`](#active) · [`setDefaultButton`](#setdefaultbutton) · [`setCancelButton`](#setcancelbutton) · [`onKeyDown`](#onkeydown) · [`onChar`](#onchar) · [`onWheel`](#onwheel)
+[`Completion`](#completion) · [`initDialog`](#initdialog) · [`createBackdrop`](#createbackdrop) · [`setVisible`](#setvisible) · [`open`](#open) · [`openInline`](#open) · [`exec`](#exec) · [`accept`](#accept) · [`reject`](#reject) · [`isActive`](#isactive) · [`active`](#active) · [`setDefaultButton`](#setdefaultbutton) · [`setCancelButton`](#setcancelbutton) · [`onKeyDown`](#onkeydown) · [`onChar`](#onchar) · [`onWheel`](#onwheel)
 
 ## Completion
 
@@ -71,7 +71,7 @@ void initDialog(ExWidget* parent, const char* name);
 
 `ExWidget::init()`으로 부모에 연결한 뒤 `Ex_Selectable`을 켜고 `Ex_Visible`을 끕니다. 대화상자는 같은 `ExWindow`에 그리는 위젯입니다. 배경에 포인터 입력이 전달되지 않도록 부모 전체를 덮게 배치하고, 윈도우 필터에서 `active()`로 찾은 대화상자에 키와 문자 입력을 전달합니다.
 
-XML의 `<Dialog>`는 자식 위젯을 담는 `EtXmlDialog`로 생성됩니다. `EtXmlDialog::open()`을 호출하면 `EtDialog`를 통해 모달 대화상자가 열립니다.
+XML의 `<Dialog>`는 자식 위젯을 담는 `EtXmlDialog`로 생성됩니다. `EtXmlDialog::open()`을 호출하면 `EtDialog`로 모달 대화상자가 열립니다.
 
 **Returns**
 
@@ -149,7 +149,7 @@ void setVisible(bool show) override;
 
 **Description**
 
-`true`만 전달하면 위젯이 표시되며 모달 처리는 시작되지 않습니다. `open()`으로 연 대화상자를 숨기면 완료 함수가 `false`를 받아 이 호출 안에서 실행될 수 있습니다. `exec()` 실행 중에 숨기면 취소를 요청하며, 중첩된 루프가 있으면 안쪽부터 종료합니다. 부모만 숨기는 경우 자식 대화상자의 취소 처리가 실행되지 않으므로 자식부터 닫습니다. 같은 `ExWindow`의 대화상자는 마지막에 연 것부터 닫습니다. 아래쪽 대화상자를 먼저 숨기면 위쪽 대화상자의 포인터 캡처가 해제되고 최초 포커스가 복원되지 않을 수 있습니다.
+`true`만 전달하면 위젯이 표시되며 모달 처리는 시작되지 않습니다. `open()`이나 `openInline()`으로 연 대화상자를 숨기면 이 함수가 반환되기 전에 완료 함수가 `false`를 인자로 받아 실행될 수 있습니다. `exec()` 실행 중에 숨기면 취소를 요청하며, 중첩된 루프가 있으면 안쪽부터 종료합니다. 부모만 숨기는 경우 자식 대화상자의 취소 처리가 실행되지 않으므로 자식부터 닫습니다. 같은 `ExWindow`의 대화상자는 마지막에 연 것부터 닫습니다. 아래쪽 대화상자를 먼저 숨기면 위쪽 대화상자의 포인터 캡처가 해제되고 최초 포커스가 복원되지 않을 수 있습니다.
 
 **Returns**
 
@@ -172,13 +172,16 @@ void setVisible(bool show) override;
 ```cpp
 #include <et.h>
 
+static constexpr size_t AsyncCapacity = 8U;
 bool open(ExWidget* initialFocus = nullptr, Completion completed = {});
+template <typename F>
+[[nodiscard]] bool openInline(ExWidget* initialFocus, F&& completed);
 ```
 
 **Arguments**
 
 - `initialFocus` — 처음 포커스를 받을 하위 위젯입니다. 소유권은 호출자에게 있습니다. `nullptr`이거나 대상이 유효하지 않으면 선택 가능한 첫 하위 위젯을 찾고, 후보가 없으면 대화상자에 포커스를 줍니다.
-- `completed` — 응답을 받을 `std::function<void(bool)>`입니다. 비워 둘 수 있습니다. 함수 객체는 대화상자가 닫힐 때까지 보관하므로 캡처한 참조와 포인터의 수명을 확인합니다.
+- `completed` — `open()`은 생략 가능한 `std::function<void(bool)>`을, `openInline()`은 `bool`을 받는 호출 객체를 저장합니다. 캡처한 참조와 포인터의 수명을 확인합니다.
 
 **Library**
 
@@ -188,9 +191,13 @@ bool open(ExWidget* initialFocus = nullptr, Completion completed = {});
 
 GUI 스레드에서 숨겨진 대화상자에 호출합니다. 이전 포커스를 기록하고 그 `ExWindow`의 포인터 상태를 정리한 뒤 대화상자를 앞으로 옮겨 배치합니다. 지정한 포커스 대상은 `Ex_Selectable` 또는 `Ex_FocusRender`가 있어야 합니다. 열기에 성공하면 종료 시 포커스 복원을 시도한 뒤 등록된 완료 함수를 한 번 호출합니다. 승인하면 `true`, 거절하거나 숨기거나 파괴하면 `false`를 전달합니다. 포커스 콜백에서 바로 응답하면 `open()`이 반환되기 전에 완료 함수가 실행될 수 있습니다.
 
+Windows에서는 [`filter()`](ExMsgFifo.md#filter)로 남은 마우스 메시지를 제거할 때 윈도우 프로시저가 다시 실행될 수 있습니다. 필터링 후 대화상자와 `ExWindow`의 수명, 대화상자의 표시 상태와 소속 윈도우, 네이티브 핸들을 다시 확인합니다. 이때 같은 대화상자가 이미 열렸으면 세션을 중복 등록하지 않습니다.
+
+`open()`과 `openInline()`은 스레드마다 미리 준비한 슬롯 `AsyncCapacity`개를 공유합니다. 모두 사용 중이면 `false`를 반환합니다. 포커스 복원과 완료 함수 호출 전에 슬롯을 반환하므로 완료 함수에서 다시 열 수 있습니다. `open()`의 `std::function`은 캡처에 따라 메모리를 할당할 수 있습니다. `openInline()`은 `sizeof(Completion)` 이내이며 저장소의 정렬 조건을 만족하고 예외 없이 이동할 수 있는 호출 객체를 슬롯 안에 저장합니다. 참조로 캡처한 객체는 완료 함수가 끝날 때까지 유지합니다.
+
 **Returns**
 
-열기에 성공하면 `true`입니다. 이미 표시되었거나 열려 있는 경우, `ExWindow`나 부모를 사용할 수 없는 경우, 배치 중 대화상자가 숨겨지거나 파괴된 경우에는 `false`이며 그 요청의 완료 함수를 호출하지 않습니다.
+대화상자를 열면 `true`를 반환합니다. 빈 슬롯이 없거나 대화상자가 이미 표시되었거나 열려 있으면 `false`를 반환합니다. 대화상자나 `ExWindow`, 부모를 사용할 수 없거나 배치 또는 메시지 필터링 후 재검사에 실패한 경우에도 `false`입니다. 실패한 요청의 완료 함수는 호출하지 않습니다.
 
 **Classification**
 
@@ -209,11 +216,12 @@ GUI 스레드에서 중첩 이벤트 루프를 실행하고 대화상자의 승�
 ```cpp
 #include <et.h>
 
-bool exec(ExWidget* initialFocus = nullptr);
+bool exec(ExWatch& watch, ExWidget* initialFocus = nullptr);
 ```
 
 **Arguments**
 
+- `watch` — GUI 스레드에서 잠근 `*exWatchDisp`입니다. 다른 워치를 전달하면 표시 전에 `false`를 반환합니다.
 - `initialFocus` — 처음 포커스를 받을 하위 위젯입니다. 소유권은 호출자에게 있습니다. `nullptr`이거나 대상이 유효하지 않으면 선택 가능한 첫 하위 위젯을 찾고, 후보가 없으면 대화상자에 포커스를 줍니다.
 
 **Library**
@@ -222,11 +230,13 @@ bool exec(ExWidget* initialFocus = nullptr);
 
 **Description**
 
-`open()`과 같은 표시 및 포커스 조건을 사용합니다. GUI 이벤트 루프에서 호출하며 대기 중에도 메시지와 타이머를 처리합니다. 콜백이 위젯을 파괴할 수 있으므로 반환 뒤 다시 사용할 객체의 수명을 확인합니다. 닫을 때 이전 포커스가 여전히 유효하면 복원합니다. 같은 스레드에서 여러 `ExWindow`의 `exec()`가 중첩되면 가장 안쪽 호출부터 응답해야 합니다. 바깥 `ExWindow`의 응답은 보류되지 않고 무시됩니다.
+`exWatchDisp`를 잠근 GUI 스레드에서 호출합니다. `exec()`는 `ExModalCtrl` 객체와 세션을 스택에 두고 대화상자를 표시하기 전에 [watch.beginModal()](ExWatch.md#beginmodal)로 등록합니다. 깊이 한도에 도달하거나 [`open()`](#open)과 같은 열기 조건을 충족하지 못하면 중첩 루프에 들어가지 않고 `false`를 반환합니다. 포커스를 정한 뒤 `watch.runModal()`에서 메시지와 타이머를 처리합니다. 초기 포커스 콜백에서 이미 응답했으면 기다리지 않습니다.
+
+각 `ExWindow`에서 가장 최근에 연 활성 대화상자만 응답합니다. 다른 `ExWindow`의 중첩 루프가 실행 중이면 바깥 응답을 보관하고 안쪽부터 복귀합니다. 닫을 때 유효한 이전 포커스를 복원합니다. 반환 뒤 다시 사용할 위젯의 수명을 확인합니다.
 
 **Returns**
 
-승인 후 대화상자가 여전히 살아 있으면 `true`입니다. 거절, 취소, 파괴, 이벤트 루프 중단, `exWatchDisp` 미설정 또는 열기 실패 시에는 `false`입니다.
+승인 후 대화상자가 여전히 살아 있으면 `true`입니다. 거절, 취소, 파괴, 이벤트 루프 중단, `exWatchDisp` 미설정이나 불일치 또는 열기 실패 시에는 `false`입니다.
 
 **Classification**
 
@@ -254,7 +264,7 @@ void accept();
 
 **Description**
 
-`open()`으로 열었으면 대화상자를 숨기고 포커스 복원을 시도한 뒤 완료 함수에 `true`를 전달합니다. `exec()`로 열었으면 가장 안쪽 모달 루프를 승인 결과로 종료합니다. 현재 `ExWindow`에서 비활성인 대화상자나 다른 `exec()`가 더 안쪽에서 실행 중인 동기 대화상자에 대한 요청은 무시합니다.
+`open()`과 `openInline()`은 대화상자를 숨기고 포커스 복원을 시도한 뒤 완료 함수에 `true`를 전달합니다. `exec()`는 첫 응답을 기록하고 안쪽 루프부터 복귀합니다. 같은 `ExWindow`에서 비활성인 대화상자의 요청은 무시합니다.
 
 **Returns**
 
@@ -286,7 +296,7 @@ void reject();
 
 **Description**
 
-`open()`으로 열었으면 대화상자를 숨기고 포커스 복원을 시도한 뒤 완료 함수에 `false`를 전달합니다. `exec()`로 열었으면 가장 안쪽 모달 루프를 종료해 `false`를 반환하게 합니다. 현재 `ExWindow`에서 비활성인 대화상자나 다른 `exec()`가 더 안쪽에서 실행 중인 동기 대화상자에 대한 요청은 무시합니다.
+`open()`과 `openInline()`은 대화상자를 숨기고 포커스 복원을 시도한 뒤 완료 함수에 `false`를 전달합니다. `exec()`는 첫 응답을 기록하고 안쪽 루프부터 복귀합니다. 같은 `ExWindow`에서 비활성인 대화상자의 요청은 무시합니다.
 
 **Returns**
 
@@ -318,7 +328,7 @@ bool isActive() const;
 
 **Description**
 
-현재 스레드에서 이 `ExWindow`의 가장 최근 대화상자를 찾고 동기 루프의 종료 플래그도 검사합니다. 부모가 숨겨졌는지와 다른 `ExWindow`에 더 안쪽의 모달 루프가 있는지는 검사하지 않습니다.
+현재 스레드에서 이 `ExWindow`에 가장 최근에 연 대화상자가 자신인지, 이미 응답을 기록했는지 검사합니다. 부모의 표시 상태나 다른 `ExWindow`의 모달 루프 깊이는 검사하지 않습니다.
 
 **Returns**
 
@@ -551,9 +561,21 @@ virtual bool onWheel(const ExMsg&);
 
 ## Examples
 
+```cpp
+#include <et.h>
+
+bool showChoice(EtDialog& dialog, bool& result) {
+    return dialog.openInline(nullptr, [&result](bool accepted) {
+        result = accepted;
+    });
+}
+```
+
+`result`는 완료 함수가 끝날 때까지 유지합니다. 반환값은 열기 성공 여부입니다.
+
 ![open()이 성공한 뒤 Enter는 done(true), Esc는 done(false)를 호출합니다. 열기 실패는 따로 처리합니다.](img/EtDialog.svg)
 
-저장 여부를 동기식 `ask()` 또는 비동기식 `askLater()`로 묻습니다. 윈도우를 표시한 뒤 둘 중 하나를 호출합니다. `reportChoice()`는 열기 실패와 사용자의 취소를 따로 처리합니다.
+저장 여부를 동기식 `ask(watch)` 또는 비동기식 `askLater()`로 묻습니다. 윈도우를 표시한 뒤 둘 중 하나를 호출합니다. `reportChoice()`는 열기 실패와 사용자의 취소를 따로 처리합니다.
 
 ```cpp
 #include <et.h>
@@ -583,7 +605,7 @@ struct SaveDialog final : EtDialog {
     }
 
     // GUI 이벤트 처리 중에 호출합니다. 윈도우 필터는 활성 대화상자에 키를 전달합니다.
-    bool ask() { return exec(&save); }
+    bool ask(ExWatch& watch) { return exec(watch, &save); }
 };
 
 // 반환값은 열기 성공 여부입니다. 실제 응답은 done으로 전달됩니다.

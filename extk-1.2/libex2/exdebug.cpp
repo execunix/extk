@@ -43,7 +43,9 @@ static int32
 dprint_handler(const int32 lvl, const char* mbs)
 {
 #ifdef WIN32
-    OutputDebugStringA(mbs);
+    wchar_t text[1024];
+    if (mbs2wcs(text, 1024, mbs, -1, dprint_charset))
+        OutputDebugStringW(text);
 #else
     #if 0
     printf("%s", mbs);
@@ -54,14 +56,27 @@ dprint_handler(const int32 lvl, const char* mbs)
     return 0;
 }
 
-#ifdef WIN32
-int32 dprint_charset = CP_ACP;
-#else
 int32 dprint_charset = CP_UTF8;
-#endif
-int32 dprint_verbose = 999;
+std::atomic<int32> dprint_verbose{999};
 int32 (*ex_dprint_appinfo)(char* const mbs, const int32 len) = &dprint_appinfo;
 int32 (*ex_dprint_handler)(const int32 lvl, const char* mbs) = &dprint_handler;
+
+// vsnprintf reports the required length. Drop any incomplete UTF-8 suffix.
+static int32 finishMessage(char* text, int32 required, int32 capacity)
+{
+    int32 length = std::clamp(required, 0, capacity - 1);
+    if (required >= capacity && dprint_charset == CP_UTF8 && length) {
+        int32 first = length - 1;
+        while (first > 0 && (text[first] & 0xc0) == 0x80)
+            --first;
+        const auto lead = static_cast<unsigned char>(text[first]);
+        const int count = lead < 0xc0 ? 1 : lead < 0xe0 ? 2 : lead < 0xf0 ? 3 : 4;
+        if (length - first < count)
+            length = first;
+    }
+    text[length] = 0;
+    return length;
+}
 
 int32 debug_vprintf(int32 lvl, const wchar* fmt, va_list arg)
 {
@@ -69,7 +84,7 @@ int32 debug_vprintf(int32 lvl, const wchar* fmt, va_list arg)
     char mbs[1024];
     wchar wcs[1024];
 
-    if (dprint_verbose < (lvl < 0 ? -lvl : lvl)) {
+    if (dprint_verbose.load(std::memory_order_relaxed) < (lvl < 0 ? -lvl : lvl)) {
         return r;
     }
     if (lvl > 0) {
@@ -94,16 +109,14 @@ int32 debug_vprintf(int32 lvl, const char* fmt, va_list arg)
     int32 r = 0, n;
     char mbs[1024];
 
-    if (dprint_verbose < (lvl < 0 ? -lvl : lvl)) {
+    if (dprint_verbose.load(std::memory_order_relaxed) < (lvl < 0 ? -lvl : lvl)) {
         return r;
     }
     if (lvl > 0) {
         r = std::clamp(ex_dprint_appinfo(mbs, 64), 0, 63);
     }
     n = vsnprintf(mbs + r, 1020 - r, fmt, arg);
-    // vsnprintf returns the required length even when the output was truncated.
-    n = r + std::clamp(n, 0, 1019 - r);
-    mbs[n] = 0;
+    n = r + finishMessage(mbs + r, n, 1020 - r);
 
     r = ex_dprint_handler(lvl, mbs);
     if (r < 0) {
@@ -214,10 +227,7 @@ int32 exerror(const char* fmt, ...)
 
     va_start(arg, fmt);
     n = vsnprintf(mbs, 1020, fmt, arg);
-    if (n < 0) {
-        n = 0;
-    }
-    mbs[n] = 0;
+    (void)finishMessage(mbs, n, 1020);
 
     r = ex_error_handler(mbs);
     va_end(arg);

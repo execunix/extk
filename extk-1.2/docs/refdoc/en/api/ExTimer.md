@@ -22,7 +22,7 @@ explicit ExTimer() noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -55,16 +55,18 @@ void setup(ExWatch* watch, const ExCallback& callback, const void* object = null
 **Arguments**
 
 - `watch` — The `ExWatch` that runs the timer. Pass `nullptr` to use the value of `exWatchLast` at setup time. Keep the watch alive as long as the timer references it.
-- `callback` — Valid callback to copy and store. The caller manages the lifetime of objects the callback references.
+- `callback` — Valid callback to install. The caller manages the lifetime of objects the callback references.
 - `object` — Address of the object to pass to the callback. Pass `nullptr` to supply the timer's own address. Ownership stays with the caller.
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
 Calls `fini()` to clear the previous schedule and lifetime binding, then stores the new settings. The caller must track the receiver's lifetime. Call `start()` after setup to schedule the timer.
+
+The timer stores only the call information for free and member functions. For [inline captures](ExCallback.md#bind), the timer borrows the original object. `stop()` cancels scheduling only. Call `fini()` before reusing the capture. Destroying the capture owner cancels and clears the timer.
 
 **Returns**
 
@@ -87,15 +89,21 @@ Set a function or member function as the timer callback.
 ```cpp
 #include <ex.h>
 
-void init(ExWatch* watch, uint32(*f)(void*, ExWidget*, ExCbInfo*), void* d, const ExWidget* widget);
+void init(ExWatch* watch, uint32(*f)(void*, ExWidget*, ExCbInfo*), void* d, ExWidget* widget);
 
 void init(ExWatch* watch, uint32(*f)(void*, ExTimer*, ExCbInfo*), void* d);
 
 template <typename A, typename B, typename C>
-void init(ExWatch* watch, uint32 (*f)(A*, B*, C*), A* d, B* obj = nullptr);
+void init(ExWatch* watch, uint32 (*f)(A*, B*, C*), A* d);
 
 template <typename A, typename B, typename C>
-void init(ExWatch* watch, A* d, uint32 (A::*f)(B*, C*), B* obj = nullptr);
+void init(ExWatch* watch, A* d, uint32 (A::*f)(B*, C*));
+
+template <typename A, typename B, typename C>
+void init(ExWatch* watch, uint32 (*f)(A*, B*, C*), A* d, B* obj);
+
+template <typename A, typename B, typename C>
+void init(ExWatch* watch, A* d, uint32 (A::*f)(B*, C*), B* obj);
 ```
 
 **Arguments**
@@ -104,17 +112,21 @@ void init(ExWatch* watch, A* d, uint32 (A::*f)(B*, C*), B* obj = nullptr);
 - `f` — Function or member function to call. The callback information includes `Ex_CbTimer` and the timer's address.
 - `d` — First argument to the function or receiver of the member function. The caller manages its lifetime.
 - `widget` — Valid address of the widget to pass to a callback that takes a widget argument. The timer does not own the widget.
-- `obj` — Object to pass to the callback as a `B*`. If omitted or set to `nullptr`, the callback receives the timer's own address. Choose a compatible type.
+- `obj` — Pointer implicitly convertible to the callback's `B*`. Call `fini()` before releasing the object.
+
+Omitting the object passes the timer itself. Only `ExTimer` and `ExObject` qualify as `B` in this case. A callback taking `ExWidget*` requires a widget argument at compile time. All overloads use `ExCbInfo` for `C`. Both `B` and `C` may be `const`.
+
+Passing an explicit null `widget` or `obj` calls `fini()` to clear the previous schedule and binding. Calls to `start()` have no effect until reinitialization. Even when the callback receives a widget, [`ExCbInfo::timer()`](ExCallback.md#excbinfo) returns the firing timer. [appdemo part 05](../app/appdemo-05.md) shows a widget and a timer sharing one function.
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
 Clears the previous schedule and lifetime binding, then stores the new callback with `setup()`. When the timer fires, it creates an `ExCbInfo` whose `data` points to the timer. The caller manages objects used by the callback. Call `start()` separately after initialization.
 
-Each timer provides 32 bytes of user storage. `u64[4]`, `u32[8]`, and `ptr[4]` share the same memory. Callbacks run on the [watch](ExWatch.md#init) thread. Bind timers that update widgets to the GUI watch.
+Each timer provides 32 bytes of user storage. `u64[4]`, `u32[8]`, and `ptr[4]` share the same memory. Callbacks run on the [watch](ExWatch.md#init) thread. Bind widget timers to `exWatchDisp` and communication timeouts and reconnection timers to `exWatchMain`.
 
 **Returns**
 
@@ -153,7 +165,7 @@ void initBound(ExWatch* watch, const ExWeakLife& life, A* receiver, uint32(A::*m
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -185,7 +197,7 @@ void fini();
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -222,7 +234,7 @@ void start(uint32 initial, uint32 repeat = 0U);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -232,7 +244,11 @@ If `start(20)` reads 12,345,678 µs, the first expiry is `(12345 + 20) × 1000 =
 
 The new schedule replaces any existing one and remains in effect when set from a callback. Scheduling has no effect before initialization or after the timer releases its event loop because the bound lifetime expired. Returning `Ex_Break`, `Ex_Remove`, or `Ex_Halt` from the callback stops automatic repetition for that invocation.
 
-Return `Ex_Continue` to keep the configured interval. If the next expiry is already past, the watch reschedules it one microsecond after its cached time instead of replaying every missed interval. `Ex_Halt` also requests shutdown of the owning watch. See [callback return codes](ExCallback.md#excallbackret).
+The watch invokes callbacks in scheduling order when timers have the same deadline. Rescheduling a timer for the same deadline places it after the timers already scheduled for that time. The watch builds an intrusive red-black tree using links in each `ExTimer`. Scheduling, canceling, and automatically rescheduling a timer allocate no separate nodes. With n active timers, looking up the earliest deadline takes O(1) time. Insertion and removal each take O(log n) time in the worst case.
+
+On Linux and Windows, the default watch loops run up to 64 due timer callbacks per pass. If any timers are still due, the watch checks I/O without blocking before the next pass.
+
+When a repeating timer’s callback returns `Ex_Continue`, the watch calculates the next deadline by adding the interval to the previous deadline. If the result is at or before the timestamp for the current timer pass, the watch sets the next deadline one microsecond after that timestamp. It skips missed periods. `Ex_Halt` also requests shutdown of the owning watch. See [callback return codes](ExCallback.md#excallbackret) for the meaning of each code.
 
 **Returns**
 
@@ -260,7 +276,7 @@ void stop();
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -294,7 +310,7 @@ bool isActive() const noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -326,7 +342,7 @@ uint64 tick() const;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -358,11 +374,11 @@ operator uint64 () const;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-Returns the `value` set by `start()` or by automatic rescheduling. The value is `0` immediately after construction and may retain its last setting after the timer stops or expires. Use `isActive()` to check whether the timer is still scheduled.
+Returns the `value` set by `start()` or automatic rescheduling. The value is `0` immediately after construction and may retain its last setting after the timer stops or expires. Use `isActive()` to check whether the timer is still scheduled. The watch compares deadlines using the high bit of their `uint64` difference. The order remains valid across counter wraparound as long as the current time and all scheduled deadlines span less than `2^63` microseconds.
 
 **Returns**
 

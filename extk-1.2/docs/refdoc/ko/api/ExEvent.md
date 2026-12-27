@@ -24,7 +24,7 @@ explicit ExEvent() noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -56,7 +56,7 @@ bool init() noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -76,7 +76,7 @@ Linux 이벤트. 읽기와 쓰기는 대기할 수 있습니다.
 
 ## signal
 
-이벤트 카운터를 1만큼 증가시킵니다.
+이벤트 카운터를 1 늘립니다.
 
 **Synopsis**
 
@@ -88,7 +88,7 @@ bool signal() const;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -124,7 +124,7 @@ bool setEvent(uint64 u64 = 1UL) const;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -156,7 +156,7 @@ bool isSignaled() const;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -192,7 +192,7 @@ bool getEvent(uint64* u64 = nullptr) const;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -224,7 +224,7 @@ bool reset() const;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -256,7 +256,7 @@ void fini() noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -288,7 +288,7 @@ operator int32 () const;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -333,7 +333,7 @@ int main() {
 
 Linux에서는 카운터가 0일 때 `getEvent()`나 `reset()`을 호출하면 대기합니다. 여러 스레드가 같은 이벤트를 읽으면 상태 확인 직후 다른 스레드가 먼저 값을 가져갈 수 있습니다.
 
-작업 스레드의 `post()`가 보낸 알림을 워치에서 받습니다. `ready`는 이 콜백 한 곳에서만 읽어주세요. `consume()`은 누적된 작업 수를 처리하는 앱 함수입니다. 생산자를 멈춘 뒤 `detach()`로 감시를 해제해주세요. [실행 예제](ExWatch.md#examples)도 참고해주세요.
+작업 스레드의 `post()`가 보낸 알림을 워치에서 받습니다. `ready`는 이 콜백 한 곳에서만 읽어주세요. `consume()`은 누적된 작업 수를 처리하는 앱 함수입니다. 생산자를 멈춘 뒤 `detach()`로 감시를 해제해주세요. 워치에서 알림을 받는 방법은 [실행 예제](ExWatch.md#examples)에서 확인하면 됩니다.
 
 ```cpp
 #include <ex.h>
@@ -341,14 +341,15 @@ Linux에서는 카운터가 0일 때 `getEvent()`나 `reset()`을 호출하면 �
 struct Job {
     ExEvent ready;
     void consume(uint64 count);
-    uint32 onReady(const epoll_event*) {
+    ExCallback input{this, &Job::onReady};
+    uint32 onReady(ExWatch*, const epoll_event*) {
         uint64 count = 0;
         if (!ready.getEvent(&count)) return Ex_Remove;
         consume(count);
         return Ex_Continue;
     }
     bool attach(ExWatch& watch) {
-        return ready.init() && watch.ioAdd(this, &Job::onReady, ready);
+        return ready.init() && watch.ioAdd(input, ready);
     }
     bool post() { return ready.signal(); }
     void detach(ExWatch& watch) { watch.ioDel(ready); }

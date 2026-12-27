@@ -1,6 +1,6 @@
 # Class hierarchy
 
-[API 색인](README.md) · [코어](#libex2) · [툴킷](#libextk) · [사용 예제](#examples) · [English](../../en/api/ClassHierarchy.md)
+[API 색인](README.md) · [libex2](#libex2) · [툴킷](#libextk) · [사용 예제](#examples) · [English](../../en/api/ClassHierarchy.md)
 
 `ExWindow`와 버튼은 모두 `ExWidget`에서 파생되어 같은 이벤트 처리 코드를 쓸 수 있습니다. XML 속성을 다루려면 `EtWidget`으로 이어지는 경로를 확인해주세요.
 
@@ -8,7 +8,8 @@
 
 | 사용 범위 | 포함할 헤더 | 프로젝트 정적 라이브러리의 링크 순서 |
 | --- | --- | --- |
-| `ExWindow`, 기본 위젯 트리, 렌더링, 이벤트 | [`<ex.h>`](../../../../libex2/ex.h) | `libex2` |
+| 콘솔 · 이벤트 루프, 타이머와 통신 | [`<excore.h>`](../../../../libex2/excore.h) | `libec2` |
+| UX · 공통 기능과 `ExWindow`, 위젯 트리, 입력 처리, 렌더링 | [`<ex.h>`](../../../../libex2/ex.h) | `libex2` |
 | 버튼, 리스트뷰, 표준 위젯, 레이아웃 | [`<et.h>`](../../../../libextk/et.h) | `libextk` → `libex2` |
 | XML, 프로젝트, 코드 생성, 윈도우 호스트 | [`<etbuilder.h>`](../../../../libextk/etbuilder.h) | `libextk` → `libex2` |
 
@@ -20,6 +21,8 @@
 
 ## libex2
 
+그림에서 [ExThread](ExThread.md)와 [ExWatch](ExWatch.md)는 콘솔 앱과 UX 앱이 공유하는 클래스입니다. `ExWidget`과 `ExWindow`는 `libex2`에서 제공합니다.
+
 ![ExObject에서 ExWgtRes, ExWidget, ExWindow로 이어지는 코어 계층과 ExThread, ExWatch, 이미지, 캔버스, 콜백 및 메시지 큐의 상속 관계](img/CoreHierarchy.svg)
 
 [코어 계층도 크게 보기](img/CoreHierarchy.svg)
@@ -29,7 +32,7 @@
 | `ExObject` → `ExWgtRes` → `ExWidget` → `ExWindow` | [타입 정보](../../../../libex2/exobject.h), [위젯의 영역과 상태](../../../../libex2/exwidget.h), [트리와 리스너](ExWidget.md), [윈도우 핸들과 포커스](ExWindow.md)를 차례로 확인해주세요. |
 | `ExObject` → `ExThread` → `ExWatch` | [스레드](ExThread.md)를 확장한 [워치](ExWatch.md)가 입출력과 타이머를 처리합니다. [ExTimer](ExTimer.md)는 `ExObject`에서 직접 파생됩니다. |
 | `ExObject` → `ExCanvas` 또는 `ExImage` | [ExCanvas](ExCanvas.md)의 `gc` 멤버가 [ExImage](ExImage.md)입니다. 주황색은 `WIN32` 조건부 선언입니다. [GDI 도우미](../../../../libex2/exgdiobj.h) 중 `ExWndDC`와 `ExMemDC`는 `ExGdiDC`를 상속합니다. |
-| `ExPolyFunc<…>` | [콜백](ExCallback.md), `ExHookProc`, `ExThread::Proc`은 호출 원형에 맞는 템플릿 특수화를 각각 상속합니다. |
+| `ExPolyFunc<Signature, Bytes>` | [ExCallback](ExCallback.md#expolyfunc), `ExDrawFunc`, `ExFlushFunc`와 `ExHookProc`이 상속합니다. [ExThread::Proc](ExThread.md#create)은 함수 포인터를 자체 보관합니다. |
 | `tmemfifo<ExMsg, 256U>` → `ExMsgFifo` | [큐](ExMsgFifo.md)는 [순환 버퍼](../../../../libex2/exmemory.h)를 상속해 [메시지](ExMsg.md)를 값으로 저장합니다. |
 
 [ExRender](ExRender.md)는 캔버스와 위젯을 전달받아 그립니다. [ExFocusScope](ExFocusScope.md)는 위젯 트리를 탐색하고 [ExScreenTransform](ExScreenTransform.md)은 좌표를 변환합니다. 이 세 타입에는 `ExObject` 기반 클래스가 없습니다. [ExLife](ExLife.md), [ExWeakLife](ExWeakLife.md), [ExLink](ExLink.md), [ExGate](ExGate.md)도 [exlink.h](../../../../libex2/exlink.h)에 선언된 독립 타입입니다.
@@ -48,7 +51,7 @@
 | XML 속성과 이벤트 | `EtWidget`은 `setProp()`, `getProp()`, `uiClass()`를 제공합니다. `EtComboPopup`은 콤보 상자가 내부에서 생성합니다. |
 | 자식 배치와 텍스트 입력 | `EtContainer`에서 `EtPanel`, `EtGroup`, `EtScreen`, `EtXmlDialog`가 파생됩니다. 한 줄 입력을 받는 [EtTextField](EtTextField.md)는 `EtWidget`을 상속하고 [EtTextInputTarget](EtTextInput.md#ettextinputtarget)을 구현합니다. |
 | 레이아웃과 선택 상태 | [EtLayout](EtLayout.md)은 위젯을 빌려 배치하며 [가로](EtHBoxLayout.md), [세로](EtVBoxLayout.md), [격자](EtGridLayout.md), [스택](EtStackLayout.md) 배치의 기반 클래스입니다. [EtButtonGroup](EtButtonGroup.md)은 버튼의 선택을 관리하고 [EtListModel](EtListModel.md)은 리스트뷰에 데이터를 제공합니다. |
-| 화면과 네이티브 윈도우 | [EtDoc](../../../../libextk/etdoc.h)은 화면을 구성하며 [EtProjectView](../../../../libextk/etprojectview.h)는 기존 부모에 프로젝트를 연결합니다. [EtHost](EtHost.md)가 사용하는 [EtHostWindow](../../../../libextk/ethost_p.h)는 `ExWindow`에서 파생된 내부 구현입니다. |
+| 화면과 네이티브 윈도우 | [EtDoc](../../../../libextk/etdoc.h)은 화면을 구성합니다. `EtDoc`은 루트 위젯의 파괴를 감지하는 콜백을 멤버로 보유하므로 복사할 수 없습니다. [EtProjectView](../../../../libextk/etprojectview.h)는 기존 부모에 프로젝트를 연결합니다. [EtHost](EtHost.md)가 사용하는 [EtHostWindow](../../../../libextk/ethost_p.h)는 `ExWindow`에서 파생된 내부 구현입니다. |
 
 ### Palette and XML tags
 

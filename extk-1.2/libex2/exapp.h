@@ -85,6 +85,11 @@ public:
     static void addCollectWidget(ExWidget* widget);
     static void addCollectWindow(ExWindow* window);
     static void collect();
+    // Call on the unlocked, initialized main watch. The GUI entry runs with
+    // its own watch locked and owns the windows through their destruction.
+    // Returning from entry stops the main loop. Join before returning to main.
+    static int32 runGui(ExWatch& gui, int32 (*entry)(void*), void* data = nullptr,
+                        size_t maxIomux = 256U);
     static void fini(int32 retCode); // 0:EXIT_SUCCESS,1:EXIT_FAILURE
 #ifdef WIN32
     static void init(ExWatch* self, HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int32 nCmdShow);
@@ -104,34 +109,6 @@ public:
     friend class ExTimer;
 };
 
-/**
-ExModalBlock()
-    Start a modal loop
-Description:
-    ExModalBlock() implements a modal loop.
-    ExModalBlock() doesn't return until ExModalUnblock() is called with the same
-    value of its ctrl argument. The structure pointed to by ctrl doesn't need to
-    be initialized in any special way.
-Returns:
-    NULL on error, or the value passed as the second argument to ExModalUnblock()
-    (don't use NULL or you won't be able to recognize a failure).
-*/
-void* ExModalBlock(ExModalCtrl* const ctrl);
-
-/**
-ExModalUnblock()
-    stop a modal loop
-Description:
-    ExModalUnblock() causes the corresponding ExModalBlock() call to return the
-    value passed to the result argument. If you call PtModalUnblock() more than
-    once before PtModalBlock() returns, only the first call matters; don't call
-    PtModalUnblock() after PtModalBlock() has returned.
-Returns:
-    0	Success.
-    -1	An error occurred.
-*/
-void ExModalUnblock(ExModalCtrl* const ctrl, void* result);
-
 int32 ExMainLoop();
 void ExQuitMainLoop();
 
@@ -141,32 +118,6 @@ inline uint32 ExRegAppMessage() {
 }
 #endif
 
-/* sample
-
-uint32 callback(...) {
-    if (...quit...) {
-        ExQuitMainLoop();
-        return Ex_Halt;
-    }
-    return Ex_Continue;
-}
-
-void start(...) {
-    ExWindow* mainWnd = new ExWindow;
-    ExApp::mainWnd = mainWnd;
-
-    ...create widgets and add callbacks...
-}
-
-int main(int argc, char* argv[]) {
-    int32 retCode = EXIT_SUCCESS;
-    ExApp::init(nullptr, argc, argv);
-    start(...);
-    retCode = ExMainLoop();
-    // cleanup
-    ExApp::fini(retCode);
-    return retCode;
-}
-*/
+// See docs/refdoc/en/api/ExApp.md for startup, GUI entry and teardown.
 
 #endif//__exapp_h__

@@ -6,6 +6,8 @@ Send and receive UDP or local datagrams without a connection.
 
 [libex2/exsocket.h](../../../../libex2/exsocket.h) · [libex2/exsocket.cpp](../../../../libex2/exsocket.cpp)
 
+For a console app, link `libec2` and include `<excore.h>` before other EXTK headers. The examples using `ExMainLoop()` below use `<ex.h>` and `libex2`.
+
 [`open`](#open) · [`setPeer`](#setpeer) · [`sendTo`](#sendto) · [`receiveFrom`](#receivefrom) · [`localAddress`](#localaddress)
 
 `ExDatagram` derives from [ExStream](ExStream.md), so code written for `ExStream` can use it. Each [write](ExStream.md#write) sends one datagram to the peer set with `setPeer()`. Each received datagram is framed as soon as it arrives: the [framer](ExStream.md#linkframer) splits it into packets, every packet is delivered with `Readable`, and the rest of the datagram is discarded. Nothing stays buffered between events, so memory stays fixed however fast datagrams arrive. A socket without a framer drops its input, logs an assertion message, and reports [`Dropped`](ExIoHandle.md#exioevent) with `ENOMSG`. For one packet per datagram, the framer sets `length` to `available`.
@@ -19,6 +21,16 @@ Bind a datagram socket to a local address.
 ```cpp
 #include <ex.h>
 
+template <size_t In, size_t Out, size_t Records = DefaultRecordCapacity>
+struct Storage {
+    std::array<uint8, In> input;
+    std::array<uint8, Out> output;
+    std::array<size_t, Records> lengths;
+    std::array<uint8, (Out < InputCapacity ? Out : InputCapacity)> scratch;
+    std::array<ExSockAddr, Records> destinations;
+    Buffers buffers() & noexcept;
+};
+
 bool open(ExWatch* watch, const ExSockAddr& address);
 ```
 
@@ -26,14 +38,21 @@ bool open(ExWatch* watch, const ExSockAddr& address);
 
 - `watch` — Watch that dispatches the events. `nullptr` selects `exWatchLast`.
 - `address` — Local address. Port `0` lets the OS choose a free port. The family also selects IPv4, IPv6, or local datagrams.
+- `In`, `Out`, `Records` — Input bytes, output bytes, and the maximum number of queued datagrams. All three must be positive. Input is limited to 64 KiB.
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-Closes the socket if it is open, then creates and binds a new one. Input buffered before is discarded. On Windows a datagram longer than the buffer is truncated as on Linux, and the `WSAECONNRESET` that an earlier send's ICMP error causes is reported in `getError()` without closing the socket.
+The socket discards buffered input, closes any previous socket, and binds a new one. On Windows, if an earlier send causes an ICMP error reported as `WSAECONNRESET`, the socket stays open and `getError()` reports `ECONNRESET`.
+
+`open()` uses both directions. The defaults are 64 KiB of input, 8 KiB of output, and 64 datagram slots. To supply storage, declare a separate `ExDatagram::Storage<In, Out, Records>` before each socket and pass `storage.buffers()` to [prepareBuffers](ExStream.md#preparebuffers). If you construct `Buffers` directly, supply both rings, a length array, a scratch buffer, and a destination array. Windows sockets do not need `Async`.
+
+The arrays occupy `In + Out + min(Out, 65536) + Records * (sizeof(size_t) + sizeof(ExSockAddr))` bytes. When the two types occupy 8 and 136 bytes respectively, the default requires 91,136 bytes and `Storage<4096, 8192, 64>` requires 29,696 bytes. Alignment padding, the socket object, callbacks, and OS buffers are separate.
+
+The stream discards an incoming datagram that exceeds the input limit. Receiving the datagram from the OS still restarts the [idle timeout](ExIoHandle.md#setwaittimeout). `Dropped` carries `EMSGSIZE`. Its `size` is the original length on Linux and the buffer size supplied to Winsock on Windows. A smaller caller buffer in [receiveFrom](#receivefrom) can still truncate a packet already being delivered.
 
 **Returns**
 
@@ -63,11 +82,15 @@ const ExSockAddr& getSender() const noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
 [ExStream::write](ExStream.md#write) sends each call as one datagram to this address, an empty datagram included. Incoming datagrams are not filtered: any sender's datagram is delivered, and `getSender()` returns the sender of the datagram being delivered. Without a peer, `write()` works only on an adopted socket that is already connected and otherwise fails with `EDESTADDRREQ`. A datagram the OS refuses, such as one larger than the protocol allows (`EMSGSIZE`), is dropped with its error in `getError()`, and the socket stays open. A queued datagram refused later is reported with `Dropped`, whose `size` is the datagram size.
+
+When a send is deferred, `write()` copies the destination into the record. Changing `setPeer()` from A to B leaves datagrams already queued for A addressed to A. Even an empty datagram occupies a slot. Check [pendingRecords](ExStream.md#pending) for the queued count. [sendTo](#sendto) attempts immediate delivery independently of the queue.
+
+With the implicit defaults and an empty queue, `write()` also tries to send datagrams larger than 8 KiB and at most 64 KiB immediately. If the OS returns `EAGAIN`, the datagram cannot fit in the queue and the call fails with `ENOBUFS`. An output limit set with `prepareBuffers()` or `setBufferLimits()` applies even to an immediate send.
 
 **Returns**
 
@@ -95,7 +118,7 @@ int64 sendTo(const void* data, size_t size, const ExSockAddr& to);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -132,7 +155,7 @@ int64 receiveFrom(void* buffer, size_t size, ExSockAddr* from = nullptr);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -164,7 +187,7 @@ ExSockAddr localAddress() const;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -192,15 +215,13 @@ Exchange one datagram between two loopback sockets and print the sender's addres
 
 // Exchange one UDP datagram between two loopback sockets.
 struct Listener {
-    ExLife life;
-    ExWeakLife lifetime() const { return life.weak(); }
-
     // One packet per datagram.
     uint32 onFrame(ExDatagram*, ExIoPacket* packet) {
         packet->length = packet->available;
         return Ex_Continue;
     }
-    uint32 onDatagram(ExDatagram* socket, ExIoEvent*) {
+    uint32 onDatagram(ExDatagram* socket, ExIoEvent* event) {
+        if (event->type != ExIoEvent::Readable) return Ex_Continue;
         char buffer[64];
         ExSockAddr from;
         const int64 n = socket->receiveFrom(buffer, sizeof(buffer), &from);
@@ -222,16 +243,21 @@ int main() {
     loop.enter();
     int result = 1;
     {
-        ExDatagram sender, receiver;
         Listener listener;
-        if (sender.open(&loop, ExSockAddr::loopback(0)) &&
-            receiver.open(&loop, ExSockAddr::loopback(0))) {
-            receiver.linkFramer(&listener, &Listener::onFrame);
-            receiver.link(&listener, &Listener::onDatagram);
+        ExDatagram::Storage<4096, 8192, 64> tx, rx;
+        ExDatagram sender, receiver;
+        if (sender.prepareBuffers(tx.buffers()) &&
+            receiver.prepareBuffers(rx.buffers()) &&
+            sender.open(&loop, ExSockAddr::loopback(0)) &&
+            receiver.open(&loop, ExSockAddr::loopback(0)) &&
+            receiver.linkFramerDirect(&listener, &Listener::onFrame) &&
+            receiver.linkDirect(&listener, &Listener::onDatagram)) {
             if (sender.sendTo("status?", 7U, receiver.localAddress()) == 7) {
                 result = ExMainLoop();
             }
         }
+        receiver.unlinkFramer();
+        receiver.unlinkReceiver();
     }
     loop.leave();
     loop.fini();
@@ -242,7 +268,11 @@ int main() {
 
 The program prints `status? from 127.0.0.1:` followed by the sender's port.
 
+The storage and listener outlive both sockets. Since `linkFramerDirect()` and `linkDirect()` skip lifetime checks, remove the links before releasing the listener. The address formatting call `toString()` can allocate a string.
+
 The framer and receiver below take `ExStream*`, so they would serve an `ExSerial` or an `ExSocket` unchanged.
+
+The following example uses managed links from `link()` and `linkFramer()` and a string returned by `readAll()`. These operations can allocate.
 
 ```cpp
 #include <ex.h>

@@ -4,7 +4,7 @@
 
 ## Overview
 
-Open the [first chapter’s demo](extkbldr-01.md) interactively, enable **격자/스냅** (Grid/Snap) and set the preview to 100%. Drag from the center of the **적용** (Apply) button. The selection follows it. Release the pointer and press `Ctrl+Z` once to return to the original position.
+Open the [first chapter’s demo](extkbldr-01.md) interactively, enable **격자/스냅** (Grid/Snap), and set the preview to 100%. Drag from the center of the **적용** (Apply) button. The selection follows it. Release the pointer and press `Ctrl+Z` once to return to the original position.
 
 **Key points**
 
@@ -33,7 +33,7 @@ Use the top-left corner of the design screen as `(0, 0)`, excluding the toolbar 
 
 ## Drop into another panel
 
-`canvasRelease()` looks for a new parent at the release point. The `DropParent` test considers visible containers and excludes each selected path and every path beginning with it. This prevents a parent from becoming a child of its own descendant.
+`canvasRelease()` looks for a new parent at the release point. The `DropParent` test considers visible containers and excludes each selected path and every path beginning with it. The exclusion prevents a parent from becoming a child of its own descendant.
 
 Move **Apply** into the `status` panel on the right. If the button’s top left reaches `(440, 388)` on the design screen, subtract the new panel origin `(410, 76)` to get `(30, 312)` in the XML. After [UiEditor::moveMany()](../../../../extkbldr/src/editor.cpp) succeeds, the selection receives the new paths. Check the new parent in the tree, then undo the move.
 
@@ -43,7 +43,7 @@ If the editor is in test mode, press `Ctrl+T` to return to design mode. Reduced 
 
 ## Wrapping up
 
-Start-relative offsets and the cycle rule keep positions and the tree structure stable across repeated drags. A single `Ctrl+Z` undoes a move, so you can try layouts freely.
+When you drag a button to another panel, the editor saves its position relative to the new parent. Check the parent in the tree and press `Ctrl+Z` once to restore the previous parent and position.
 
 The next article covers property validation and undo. Thank you for reading.
 

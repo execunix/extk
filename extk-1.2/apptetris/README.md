@@ -2,15 +2,20 @@
 
 [앱 설명서](../docs/refdoc/ko/app/apptetris.md) · [API 색인](../docs/refdoc/ko/api/README.md)
 
-`libextk`의 윈도우, 키 입력, 위젯과 `libex2`의 부분 갱신을 사용하는 게임 예제입니다.
+apptetris는 `libextk`로 윈도우와 위젯을 만들고 키 입력을 처리합니다.
+`libex2`의 부분 갱신 기능으로 화면에서 바뀐 영역만 다시 그립니다.
 게임 규칙은 [TetrisGame](src/tetris.h)에 있고, [GameView](src/gameview.cpp)는 모델이 제공하는 현재
 블록과 착지 위치를 그립니다.
+[일반 실행](src/main.cpp)에서는 [EtHost::runGui()](../docs/refdoc/ko/api/EtHost.md#rungui)가
+시작한 GUI 스레드에서 키 입력과 낙하 타이머를 처리합니다.
+`--snapshot`을 지정하면 메인 스레드에서 초기 화면을 그려 PNG로 저장합니다.
 
 ## 빌드와 실행
 
-방향키로 이동·회전하고 Space로 즉시 떨어뜨립니다.
-P는 일시 정지와 재개, R은 재시작, Esc는 종료입니다.
-오른쪽 아래 버튼은 마우스 또는 Tab과 Enter로 선택하고 실행합니다.
+방향키로 블록을 옮기거나 회전하고 Space로 즉시 떨어뜨립니다.
+P를 누르면 게임이 일시 정지되고, 다시 누르면 이어서 진행합니다.
+R로 새 게임을 시작하고 Esc로 종료합니다.
+오른쪽 아래 버튼은 마우스로 클릭하거나 Tab으로 선택한 뒤 Enter로 실행합니다.
 
 ### Windows
 
@@ -18,7 +23,7 @@ P는 일시 정지와 재개, R은 재시작, Esc는 종료입니다.
 [Visual Studio 2026](../build-vs2026/extk-1.2-vs2026.sln) 솔루션을 열고 `apptetris`를 시작
 프로젝트로 지정해주세요.
 `Debug | x64` 또는 `Release | x64`를 선택하고 `F5`를 누르면 게임 윈도우가 열립니다.
-디버거의 작업 디렉터리는 `extk-1.2`입니다.
+디버거의 작업 디렉터리는 `extk-1.2/`입니다.
 
 Visual Studio 2026의 디버그 실행 파일은 `build-vs2026/apptetris/x64/Debug/apptetris.exe`입니다.
 Visual Studio 2022는 `build-vs2022`, 릴리스 구성은 `Release` 폴더를 사용합니다.
@@ -29,21 +34,22 @@ Visual Studio 2022는 `build-vs2022`, 릴리스 구성은 `Release` 폴더를 �
 
 ### Linux
 
-Linux x86-64에서 `extk-1.2`를 기준으로 실행합니다.
+x86-64 Linux에서 `extk-1.2/`로 이동해 실행합니다.
 
 ```sh
 make -j4 CONF_X11=y apptetris
 ./out/dbg/apptetris_x11_x64_a.bin
 ```
 
-`make -C apptetris release` 또는 `make RELEASE_BUILD=y apptetris`로 X11 릴리스를 빌드하면
+`make -C apptetris CONF_X11=y release` 또는 `make CONF_X11=y RELEASE_BUILD=y apptetris`로
+X11 릴리스를 빌드하면
 `out/rel/apptetris_x11_x64_a.bin`이 생성됩니다.
 두 구성의 파일명이 같으므로 `OUTDIR`를 직접 지정할 때는 디버그와 릴리스에 서로 다른 디렉터리를
 사용합니다.
 
 ## 윈도우 없이 검증하기
 
-Linux x86-64에서 `extk-1.2`를 기준으로 실행합니다.
+x86-64 Linux에서 `extk-1.2/`로 이동해 실행합니다.
 
 ```sh
 make -C apptetris test

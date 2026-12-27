@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExGate.md)
 
-Pass a sender's calls to its single listener through one callback bound to the receiver's lifetime.
+Pass a sender's calls to its single listener with one callback bound to the receiver's lifetime.
 
 [libex2/exlink.h](../../../../libex2/exlink.h) · [libex2/exlink.cpp](../../../../libex2/exlink.cpp)
 
@@ -25,7 +25,7 @@ ExGate& operator=(const ExGate&) = delete;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -70,11 +70,13 @@ ExLink link(const ExWeakLife& life, const ExCallback& callback);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
 The gate holds one callback. A new link replaces the previous one, whose handles then report `false` from `linked()`. The link ends when the token expires, when `unlink()` is called on the gate or any copy of the handle, or when the callback returns `Ex_Remove`.
+
+The gate stores only the call information for free and member functions. For [inline captures](ExCallback.md#bind), the gate borrows the original object. `callback.reset()` fails while the link exists. Destroying the capture owner removes the link.
 
 **Returns**
 
@@ -102,7 +104,7 @@ bool linked() const noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -134,7 +136,7 @@ void unlink() noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -168,7 +170,7 @@ bool blocked() const noexcept;
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -205,7 +207,7 @@ bool invoke(const void* source, const void* argument);
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -254,11 +256,11 @@ public:
 
 **Library**
 
-`libex2`
+`libec2` / `libex2`
 
 **Description**
 
-A member function that does not take `S*` (or a base of `S`) and `C*` (with or without `const`) fails to compile. A function object is bound to `life`: use the lifetime of what it captures, so that the gate never calls it after that is gone. It may return an `Ex_` code such as `Ex_Remove`, or nothing, which counts as `Ex_Continue`. A function object that returns `bool` fails to compile, because `true` would mean `Ex_Remove`: report a result through a field of the argument, such as [`EtHostKey::consumed`](EtHost.md#input-gates). A null function pointer is not linked, and the current callback stays. A running lambda that links another one stays alive until it returns. Linking a lambda allocates its storage on the heap once; the gate destroys the lambda when it is unlinked. Blocking, `linked()`, and `unlink()` work as in [ExGate](#exgate). The [input gates of EtHost](EtHost.md#input-gates) use this class.
+A member function that does not take `S*` (or a base of `S`) and `C*` (with or without `const`) fails to compile. A function object is bound to `life`: use the lifetime of what it captures, so that the gate never calls it after that is gone. It may return an `Ex_` code such as `Ex_Remove`, or nothing, which counts as `Ex_Continue`. A function object that returns `bool` fails to compile, because `true` would mean `Ex_Remove`: report a result in a field of the argument, such as [`EtHostKey::consumed`](EtHost.md#input-gates). A null function pointer is not linked, and the current callback stays. A running lambda that links another one stays alive until it returns. Linking a lambda allocates its storage on the heap once; the gate destroys the lambda when it is unlinked. Blocking, `linked()`, and `unlink()` work as in [ExGate](#exgate). The [input gates of EtHost](EtHost.md#input-gates) use this class.
 
 **Returns**
 

@@ -144,7 +144,9 @@ uint32 filter(int32 msg_min, int32 msg_max, HWND hwnd);
 
 **Description**
 
-GUI 스레드에서 호출합니다. 지정한 핸들이 메인 윈도우이면 `hwnd`가 `None`인 메시지도 포함합니다. 내부 큐에서는 대상 메시지의 번호만 `WM_NULL`로 바꿉니다. 인출할 때까지 그 칸을 유지하고 GUI에서 `WM_NULL`을 건너뜁니다. Windows에서는 `PeekMessageW()`로 운영체제 큐의 대상 메시지도 제거합니다. 지정한 범위 밖의 `WM_QUIT`를 받으면 다시 게시하고 필터링을 마칩니다.
+GUI 스레드에서 `exWatchDisp`를 잠근 상태로 호출합니다. 지정한 핸들이 메인 윈도우이면 `hwnd`가 `None`인 메시지도 포함합니다. 내부 큐에서는 대상 메시지의 번호만 `WM_NULL`로 바꿉니다. 인출할 때까지 그 칸을 유지하고 GUI에서 `WM_NULL`을 건너뜁니다.
+
+Windows에서는 내부 큐의 잠금을 푼 뒤 `exWatchDisp`의 잠금을 유지한 채 `PeekMessageW()`로 운영체제 큐에서 대상 메시지를 제거합니다. 이때 같은 GUI 스레드에서 윈도우 프로시저가 실행될 수 있습니다. 지정한 범위 밖의 `WM_QUIT`를 받으면 다시 게시하고 필터링을 마칩니다.
 
 **Returns**
 

@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="640" viewBox="0 0 920 640" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">appdemo가 TCP 상태를 제목 위젯에 표시하는 순서</title>
+  <desc id="desc">Main Watch는 TCP 상태를 보관하고 프레임 알림을 보냅니다. GUI 스레드는 GUI 잠금을 유지하면서 Main Watch를 잠가 상태를 복사한 뒤 그 잠금을 풉니다. 위젯을 갱신하고 다시 Main Watch를 잠시 잠가 표시를 마칩니다.</desc>
+  <defs>
+    <marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0L10 5L0 10Z" fill="#5D7792"/>
+    </marker>
+  </defs>
+  <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+    <rect x="1" y="1" width="918" height="638" rx="15" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
+    <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
+    <text x="82" y="51" font-size="14.4" fill="#FFFFFF" font-weight="700" text-anchor="middle">04 · 02</text>
+    <text x="144" y="52" font-size="21.6" fill="#172E48" font-weight="700" text-anchor="start">appdemo가 TCP 상태를 제목 위젯에 표시하는 순서</text>
+    <path d="M38 88H882" fill="none" stroke="#D7E1EC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="38" y="109" width="320" height="49" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+    <text x="198" y="139.5" font-size="16.8" fill="#174998" font-weight="700" text-anchor="middle">Main Watch  ·  통신과 애니메이션</text>
+    <rect x="475" y="109" width="407" height="49" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+    <text x="678.5" y="139.5" font-size="16.8" fill="#006553" font-weight="700" text-anchor="middle">GUI 스레드  ·  프레임 표시</text>
+    <rect x="38" y="178" width="320" height="191" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+    <text x="198" y="208" font-size="16.8" fill="#174998" font-weight="700" text-anchor="middle">CoreClient::describe()</text>
+    <text x="198" y="234" font-size="14.4" fill="#415A71" text-anchor="middle">연결 상태와 TX · RX · RTT · ERR 저장</text>
+    <path d="M58 254H338" fill="none" stroke="#8DB2EB" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5"/>
+    <text x="198" y="286" font-size="16.8" fill="#174998" font-weight="700" text-anchor="middle">updateFrame() → postFrame()</text>
+    <text x="198" y="312" font-size="14.4" fill="#415A71" text-anchor="middle">프레임이 바뀌면 표시 요청</text>
+    <text x="198" y="339" font-size="14.4" fill="#415A71" text-anchor="middle">알림 대기 중이거나 표시 중이면 보류</text>
+    <rect x="475" y="178" width="407" height="433" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
+    <text x="678.5" y="209" font-size="16.8" fill="#006553" font-weight="700" text-anchor="middle">presentFrame()  ·  GUI 잠금 유지</text>
+    <rect x="496" y="231" width="365" height="90" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+    <text x="678.5" y="270" font-size="16.8" fill="#174998" font-weight="700" text-anchor="middle">Main Watch 잠금 · guard()</text>
+    <text x="678.5" y="294" font-size="14.4" fill="#415A71" text-anchor="middle">세션 확인 후 프레임과 상태 문자열 복사</text>
+    <path d="M358 286H492" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <text x="417" y="273" font-size="14.4" fill="#172E48" font-weight="700" text-anchor="middle">frameSession</text>
+    <path d="M679 321V363" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <text x="696" y="347" font-size="14.4" fill="#006553" font-weight="700" text-anchor="start">Main Watch 잠금 해제</text>
+    <rect x="496" y="367" width="365" height="80" rx="10" fill="#FFFFFF" stroke="#CFDDE9" stroke-width="1.5"/>
+    <text x="678.5" y="401" font-size="16.8" fill="#172E48" font-weight="700" text-anchor="middle">제목이 바뀌면 위젯 갱신</text>
+    <text x="678.5" y="425" font-size="14.4" fill="#415A71" text-anchor="middle">setTitle() → damage()</text>
+    <path d="M679 447V485" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+    <text x="696" y="471" font-size="14.4" fill="#006553" font-weight="700" text-anchor="start">객체가 살아 있으면</text>
+    <rect x="496" y="489" width="365" height="78" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
+    <text x="678.5" y="522" font-size="16.8" fill="#174998" font-weight="700" text-anchor="middle">finishFrame()  ·  Main Watch 재잠금</text>
+    <text x="678.5" y="546" font-size="14.4" fill="#415A71" text-anchor="middle">표시 중 상태 해제 · 보류한 프레임 확인</text>
+    <text x="678.5" y="594" font-size="14.4" fill="#006553" font-weight="700" text-anchor="middle">Main Watch 잠금 해제</text>
+    <rect x="38" y="401" width="388" height="210" rx="10" fill="#F3F7FB" stroke="#CFDDE9" stroke-width="1.5"/>
+    <text x="60" y="435" font-size="16.8" fill="#172E48" font-weight="700" text-anchor="start">프레임 알림 경로</text>
+    <text x="60" y="468" font-size="14.4" fill="#415A71" font-weight="700" text-anchor="start">Linux</text>
+    <text x="157" y="468" font-size="14.4" fill="#172E48" font-weight="700" text-anchor="start">gWatchGui.post()</text>
+    <text x="60" y="496" font-size="14.4" fill="#415A71" font-weight="700" text-anchor="start">Windows</text>
+    <text x="157" y="496" font-size="14.4" fill="#172E48" font-weight="700" text-anchor="start">PostMessageW()</text>
+    <path d="M60 519H404" fill="none" stroke="#CFDDE9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="60" y="551" font-size="14.4" fill="#172E48" text-anchor="start">Main Watch는 GUI 뮤텍스를 잡지 않고</text>
+    <text x="60" y="579" font-size="14.4" fill="#172E48" text-anchor="start">표시 세션을 구별할 번호만 보냅니다.</text>
+  </g>
+</svg>

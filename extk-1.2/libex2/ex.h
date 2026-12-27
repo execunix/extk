@@ -6,6 +6,9 @@
 #ifndef __ex_h__
 #define __ex_h__
 
+#ifdef EX_CORE_ONLY
+#include "excore.h"
+#else
 #include "exapp.h"
 #include "excairo.h"
 #include "exdebug.h"
@@ -32,9 +35,11 @@
 //#include "exstyle.h"
 #include "exthread.h"
 #include "extimer.h"
+#include "extools.h"
 #include "exwatch.h"
 #include "exwidget.h"
 #include "exwindow.h"
+#endif // EX_CORE_ONLY
 
 #define EXTK2LIBNAME    "libextk2"
 #define EXTK2LIBVER     0x20050101
