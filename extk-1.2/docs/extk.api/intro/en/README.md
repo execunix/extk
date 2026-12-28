@@ -6,7 +6,9 @@
 
 Follow the series in order from [libec2](#libec2) to [appcore](#appcore), [libex2](#libex2), [appdemo](#appdemo), and the [appdemo2 tutorials](#appdemo2-tutorials). The [reference lists](#reference-lists) link to individual API entries and application manuals in both languages.
 
-The first column gives the reading order across all 30 articles. Each series starts at 01, so article 15 is part 01 of `appdemo`. Select a title to read the latest Markdown source. The board and blog columns track publication of the English articles separately. Some earlier [Korean posts](../README.md) still use the titles or numbers from before the series was reorganized.
+The first column gives the reading order across all 30 articles. Each series starts at 01, so article 15 is part 01 of `appdemo`. Select a title to read the latest Markdown source. The board and blog columns track publication of the English articles separately. The [Korean index](../README.md) links to all 30 introductory posts on the Korean board and blog.
+
+Posts 01–20 reuse the original blog URLs in publication order. The [development notes](../../../devnote/en/README.md#board-and-blog-posts) list the Korean board and blog posts numbered 31–54.
 
 | Topic | Library | First exercise |
 | --- | --- | --- |
@@ -52,7 +54,7 @@ Articles 09–14 trace user input from the `libex2` event loop to a widget and s
 
 ## appdemo
 
-These three articles show how to build and operate `appdemo` with `libex2`, how its main and GUI threads work together, and how to implement widgets and command handlers. The Korean post originally published as `[libex2-02] extk appdemo 예제 사용법 (extk 1.2)` now corresponds to [part 01](appdemo-01.md). Diagram names follow the new article numbers, as in `appdemo-02-01-watch-threads.svg`. The [appdemo code walkthrough](../../../refdoc/en/app/appdemo.md#implementation-walkthrough) connects each screen action to its implementation.
+These three articles show how to build and operate `appdemo` with `libex2`, how its main and GUI threads work together, and how to implement widgets and command handlers. For the appdemo guide, open [article 15](appdemo-01.md). The former appdemo blog URL now leads to [article 02 on ExCallback](libec2-02.md). Diagram names follow the new article numbers, as in `appdemo-02-01-watch-threads.svg`. The [appdemo code walkthrough](../../../refdoc/en/app/appdemo.md#implementation-walkthrough) connects each screen action to its implementation.
 
 | No. | Article | Board | Blog |
 |---|---|---|---|

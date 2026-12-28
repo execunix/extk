@@ -2,11 +2,11 @@
 
 [한국어](../16_ExGate_Design.md)
 
-[Development notes](README.md) · [ExGate API](../../refdoc/en/api/ExGate.md) · [EtHost Input Gate](../../refdoc/en/api/EtHost.md#input-gates) · [Previous · exstream design](15_ExStream_Design.md) · [Measurement Code](../gate/probe.cpp) · [Measurement log](../gate/results.txt)
+[Development notes](README.md) · [ExGate API](../../refdoc/en/api/ExGate.md) · [EtHost Input Gate](../../refdoc/en/api/EtHost.md#input-gates) · [Previous · ExStream design](15_ExStream_Design.md) · [Measurement Code](../gate/probe.cpp) · [Measurement log](../gate/results.txt)
 
 2026-12-24 · Measured on an x86-64 Linux host with uncommitted changes on top of `0767241` on `dev-test`.
 
-The single-receiver storage introduced in [exstream](15_ExStream_Design.md) evolved into `ExSlot` and then `ExGate`. Connecting lambdas allowed us to replace the input callbacks in `EtHost`. The compiler checks types at connection time. Storage and invocation share a type-erased implementation. To keep calls inexpensive on embedded systems, heap allocation happens only when a connection is made. Invocation requires no locks, atomic operations, or RTTI.
+The single-receiver storage introduced in [ExStream](15_ExStream_Design.md) evolved into `ExSlot` and then `ExGate`. Connecting lambdas allowed us to replace the input callbacks in `EtHost`. The compiler checks types at connection time. Storage and invocation share a type-erased implementation. To keep calls inexpensive on embedded systems, heap allocation happens only when a connection is made. Invocation requires no locks, atomic operations, or RTTI.
 
 **Design conclusions** — A single `ExGate` supplies storage and dispatch. The template `ExGateOf<S, C>` has the same size as `ExGate` and handles type checking and lambda binding. Every lambda requires a lifetime token and writes results to output fields in the argument structure. Member functions and lambdas share storage. The gate measured 64 B and the lambda storage used a non-atomic reference count. In a [benchmark](#43-invocation-time) with other threads in the process, a lambda call took 7.73 ns and a member function call took 7.68 ns. Neither allocated memory during invocation. Under the same conditions, the previous shared-pointer implementation spent 23–32 ns on invocation alone. `ExTimer` also uses a gate to manage the callback and its lifetime connection.
 
@@ -43,7 +43,7 @@ The single-receiver storage introduced in [exstream](15_ExStream_Design.md) evol
 
 ### 1.1. Weak type inspection
 
-[ExGate](../../../libex2/exlink.h#L73) treats the sender and argument as `const void*` in the same way as `ExCallback`, and the result as a `uint32` flag. Each gate has a different signature, but the repository and [invoke()](../../../libex2/exlink.cpp#L197) are one. On top of this, [ExGateOf](../../../libex2/exlink.h#L203) adds only the connection function as a template.
+[ExGate](../../../libex2/exlink.h#L73) treats the sender and argument as `const void*` in the same way as `ExCallback`, and the result as a `uint32` flag. Each gate has a different signature, but the repository and [invoke()](../../../libex2/exlink.cpp#L197) are one. On top of this, [ExGateOf](../../../libex2/exlink.h#L205) adds only the connection function as a template.
 
 - Verify that the **Test only when connecting.** member function receives `S*` (or base class) and `C*`, that Lambda can be called as `S*` and `C*`, and that the return type is `void` or `Ex_` code as `static_assert`.
 - **Do not check when calling.** `ExGateOf::invoke(S*, C*)` is an inline function that passes to `ExGate::invoke()`. The lambda storage object believes this agreement when it returns `void*` to `S*` and `C*`.
@@ -115,7 +115,7 @@ I think the idea of a logic gate is similar to what we do. This is how gates ope
 
 ### 2.5. Block and unblock
 
-We added [block()](../../../libex2/exlink.h#L176), `unblock()`, and `blocked()` to block calls while maintaining a connection to the name Gate. Qt's `blockSignals()`.
+We added [block()](../../../libex2/exlink.h#L178), `unblock()`, and `blocked()` to block calls while maintaining a connection to the name Gate. Qt's `blockSignals()`.
 
 - `block()` returns the previous state. Overlapping and blocking can restore the original state.
 - The blockage remains after disconnecting and reconnecting. This is to ensure that the intention of the block does not go to another connection operation.
@@ -148,7 +148,7 @@ The first implementation contained lambda in `std::function` and kept that objec
 | Problem | Reproduction | Complement |
 | --- | --- | --- |
 | Lambda returns `bool` after the first call. | Since `Ex_Remove` is `0x01`, if you use `return true;` as the old `onKey` habit, it will be interpreted as disconnected. After one call, `linked()` was `false`. | Deny `bool` return to `static_assert`, and direct the error message to write the output field. Receive only `void`, integer `Ex_` code, `ExCallbackRet`. |
-| Could not connect to lambda which can only be moved. | When you capture `unique_ptr`, you get the error "std::function target must be copy-constructible". | Instead of `std::function`, put a storage object [Hold](../../../libex2/exlink.h#L209) with virtual `call()`. The storage object was then managed as a shared pointer. |
+| Could not connect to lambda which can only be moved. | When you capture `unique_ptr`, you get the error "std::function target must be copy-constructible". | Instead of `std::function`, put a storage object [Hold](../../../libex2/exlink.h#L211) with virtual `call()`. The storage object was then managed as a shared pointer. |
 | If you pass `ExLife`, you get a "no matching function" error. | Connection function received only `ExWeakLife`. | `ExWeakLife` added `ExLife` to [Implicit constructor](../../../libex2/exlink.h#L45). It also applies to member function connections. |
 
 We have a little fix together. The `ExCallback` direct pass wrapped without type checking is rejected, and the board function pointer maintains the current callback without connecting. The call goes through `std::invoke`, so the regular function is also connected.

@@ -2,7 +2,7 @@
 
 [한국어](../libex2-01.md)
 
-[All articles](README.md) · Article 09 · [Original post (Korean)](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=1) · [Previous article](appcore-04.md) · [Next article](libex2-02.md)
+[All articles](README.md) · Article 09 · [Board (Korean)](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=9) · [Blog (Korean)](https://www.execunix.net/2026/12/appdemo2-libex2-api.html) · [Previous article](appcore-04.md) · [Next article](libex2-02.md)
 
 ## Overview
 

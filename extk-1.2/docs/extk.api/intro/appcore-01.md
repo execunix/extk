@@ -2,7 +2,7 @@
 
 [English](en/appcore-01.md)
 
-[전체 목록](README.md) · 게시글 05 · [이전 글](libec2-04.md) · [다음 글](appcore-02.md)
+[전체 목록](README.md) · 게시글 05 · [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=5) · [블로그 원문](https://www.execunix.net/2026/12/exrender-opaquetransparent-extk-12.html) · [이전 글](libec2-04.md) · [다음 글](appcore-02.md)
 
 ## 개요
 

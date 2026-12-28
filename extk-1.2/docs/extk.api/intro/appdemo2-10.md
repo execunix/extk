@@ -2,7 +2,7 @@
 
 [English](en/appdemo2-10.md)
 
-[전체 목록](README.md) · 게시글 27 · [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=17)
+[전체 목록](README.md) · 게시글 27 · [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=27) · [블로그 원문](https://www.execunix.net/2026/12/extk-appdemo2-10.html)
 
 ## 개요
 

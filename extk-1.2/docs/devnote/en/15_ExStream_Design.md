@@ -1,4 +1,4 @@
-# Designing and adding the exstream communication layer
+# Designing and adding the ExStream communication layer
 
 [한국어](../15_ExStream_Design.md)
 
@@ -8,7 +8,7 @@
 
 > **Current API** · This note describes the implementation and constraints as each feature was added. Today [prepareBuffers()](../../refdoc/en/api/ExStream.md#preparebuffers) lets you set the capacities of the input and output ring buffers or provide your own arrays. See the [ExStream API](../../refdoc/en/api/ExStream.md) for call signatures and error handling.
 
-This note traces the addition of `exstream`, `exsocket`, `exserial`, and `exoverlap` to libex2. After the initial Linux implementation we standardized the names and common interface and added a fixed-size ring buffer and a framer. That same day we completed the Windows implementation, added data loss notifications, reentrancy guards, and idle timers, and separated the Overlapped engine. The single-receiver design led to [ExGate](16_ExGate_Design.md).
+This note traces the addition of `ExStream`, `ExSocket`, `ExSerial`, and `ExIoOverlap` to libex2. After the initial Linux implementation we standardized the names and common interface and added a fixed-size ring buffer and a framer. That same day we completed the Windows implementation, added data loss notifications, reentrancy guards, and idle timers, and separated the Overlapped engine. The single-receiver design led to [ExGate](16_ExGate_Design.md).
 
 **Design conclusions** — The communication layer uses the existing `ExWatch` and lifetime tracking facilities (`ExLife` and `ExLink`). Opening a stream for the first time allocates a 64 KiB ring buffer. The OS writes input directly into that buffer and a framer callback identifies packet boundaries. `Dropped` reports discarded data. An idle timer records a new deadline only when a transfer takes place. Windows code is guarded by `#ifdef WIN32`. Keeping the overlapped state machine separate from OS calls lets us test it on Linux with a simulated port.
 
@@ -19,7 +19,7 @@ This note traces the addition of `exstream`, `exsocket`, `exserial`, and `exover
     - [1.1. Telecommunication Layer Review](#11-telecommunication-layer-review)
     - [1.2. Embedded performance standards](#12-embedded-performance-standards)
 - [2. Implementation history](#2-implementation-history)
-    - [2.1. First implementation: exstream and exsocket](#21-first-implementation-exstream-and-exsocket)
+    - [2.1. First implementation: ExStream and ExSocket](#21-first-implementation-exstream-and-exsocket)
     - [2.2. Name and type theorem](#22-name-and-type-theorem)
     - [2.3. ExSerial isolation and ExStream common interface](#23-exserial-isolation-and-exstream-common-interface)
     - [2.4. Fixed ring buffer and framer](#24-fixed-ring-buffer-and-framer)
@@ -35,9 +35,9 @@ This note traces the addition of `exstream`, `exsocket`, `exserial`, and `exover
 
 ### 1.1. Telecommunication Layer Review
 
-We have reviewed how to combine network and other communication functions into the `exbind` family. We decided to take advantage of the existing `ExWatch` and life management features, but first set the name and thread specific responsibilities.
+We have reviewed how to combine network and other communication functions into the `ExBind` family. We decided to take advantage of the existing `ExWatch` and life management features, but first set the name and thread specific responsibilities.
 
-- I have avoided `exbind` and set it to `exstream` and `exsocket` because it conflicts with `bind(2)` in the **Name:** socket API. The lifetime module's filenames also retained `exlink` for the same reason.
+- I have avoided `ExBind` and set it to `ExStream` and `ExSocket` because it conflicts with `bind(2)` in the **Name:** socket API. For the same reason, we kept the filename `exlink.h` for the lifetime management class `ExLink`.
 - **Current Base:** I/O ready notification (`ExWatch::ioAdd()`), `ExWatch` that can be written as a dedicated thread, `ExPostMessage()` that can be sent to GUI thread, `ExTimer` for time limit, and `ExLink` for subscription and release.
 - **Issue:** thread boundary, Linux readiness and Windows overlapped difference, `WaitForMultipleObjects`'s 64 limit, write buffer's upper limit, reverse pressure, and blocking function `getaddrinfo`.
 - Owning **Layers:** fd and dividing watch registration into `ExIoHandle`, byte stream common interface `ExStream`, and the upper layer that divides message boundaries. If you think of devices like i.MX, you need serials and IPCs before TCP.
@@ -59,16 +59,16 @@ We have reviewed how to combine network and other communication functions into t
 
 | Step | Decisions and changes |
 | --- | --- |
-| First implementation | `exstream` (`ExIoHandle`, `ExStream`, `ExSerial`) and `exsocket` (`ExSockAddr`, `ExSocket`, `ExServer`, `ExDatagram`) are implemented on Linux. |
+| First implementation | We implemented `ExStream` and its related types (`ExIoHandle` and `ExSerial`) and `ExSocket` and its related types (`ExSockAddr`, `ExServer`, and `ExDatagram`) on Linux. |
 | Sort by Name | `ExOsFd` → `ExIoFd`, `ExLifetime` → `ExLife`, `ExWeakLifetime` → `ExWeakLife`. |
 | Common Interface | We moved `ExSerial` to `exserial.h`, and `ExDatagram` also inherited `ExStream`, so that one receiver would receive all three classes. |
 | Buffer and Framer | We changed the input to a fixed ring buffer and fixed the packet boundary with framer callback. |
 | Windows | `#ifdef WIN32` enables I/O and `WSAEventSelect` to be overlapped and I/O/Standby procedures to be replaced. |
 | Defense | We've announced the discarded data as `Dropped`, blocked the read in the framer, and added reference `ExIoFifo`. |
 | Standby timer | Time was counted based on the actual transfer and timer restart was delayed. |
-| Engine Separation | I isolated the Windows overlapped state machine to `exoverlap` and tested it with a fake port on Linux. |
+| Engine Separation | I isolated the Windows overlapped state machine to `ExIoOverlap` and tested it with a fake port on Linux. |
 
-### 2.1. First implementation: exstream and exsocket
+### 2.1. First implementation: ExStream and ExSocket
 
 [exstream.h](../../../libex2/exstream.h) and [exsocket.h](../../../libex2/exsocket.h) added to libex2. The receiver connects only one `link()` and receives [ExIoEvent](../../../libex2/exstream.h#L24) with `Opened`, `Readable`, `Drained`, `Closed`, and `Failed`.
 

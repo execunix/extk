@@ -2,7 +2,7 @@
 
 [한국어](../libec2-04.md)
 
-[All articles](README.md) · Article 04 · [Previous article](libec2-03.md) · [Next article](appcore-01.md)
+[All articles](README.md) · Article 04 · [Board (Korean)](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=4) · [Blog (Korean)](https://www.execunix.net/2026/12/exwatch-windows-linux-extk-12.html) · [Previous article](libec2-03.md) · [Next article](appcore-01.md)
 
 ## Overview
 

@@ -267,7 +267,7 @@ int main() {
 | `_MSC_VER`와 `STDCPP_EABI`가 없는 빌드(이번 Linux x86-64 GCC 측정) | 1 | `invoker`가 가리키는 [`thisfunc`](../../libex2/excallback.h#L94-L98)가 `Any::*` 타입으로 호출합니다. | `funcptr`가 공통 원형 `uint32 (*)(void*, const void*, const void*)`로 호출합니다. |
 | MSVC, ARM·AArch64 GCC(`STDCPP_EABI`) | 0 | [`operator()`](../../libex2/excallback.h#L306-L317)가 `Any::*` 타입으로 직접 호출합니다. | 같은 공용체에 넣은 일반 함수 포인터를 멤버 함수 포인터로 호출합니다. 수신 객체가 첫 인자 자리로 전달된다는 호출 규약에 의존합니다. |
 
-i.MX8 교차 빌드(`_a64`)는 [Makefile](../../libex2/target-ar/Makefile#L31)이 `STDCPP_EABI`를 정의하므로 두 번째 행의 경로를 씁니다. `addListener()`에 넘긴 일반 함수와 캡처 없는 람다도 이 경로로 호출됩니다. [6장의 측정](#6-호출-시간과-메모리-측정)은 첫 번째 행의 경로입니다.
+i.MX8 교차 빌드(`_a64`)는 [Makefile](../../libex2/target-ar/Makefile#L39)이 `STDCPP_EABI`를 정의하므로 두 번째 행의 경로를 씁니다. `addListener()`에 넘긴 일반 함수와 캡처 없는 람다도 이 경로로 호출됩니다. [6장의 측정](#6-호출-시간과-메모리-측정)은 첫 번째 행의 경로입니다.
 
 C++에서 다른 멤버 함수 포인터 타입으로 [변환 후 원래 타입으로 되돌릴 때의 보장](https://eel.is/c++draft/expr.reinterpret.cast)은 변환된 타입을 그대로 사용한 호출에까지 적용되지 않습니다. [함수 호출 규칙](https://eel.is/c++draft/expr.call)은 호출에 사용한 타입과 정의된 타입이 호출 호환성을 만족하도록 요구합니다. 두 경로 모두 원래 타입이 아닌 변환된 타입으로 호출하므로 이 문제는 호스트 빌드에도 해당합니다. `invoker`는 멤버 함수와 일반 함수를 구분할 뿐 원래 타입을 복원하지 않습니다. 호스트에서 정상 실행됐다는 결과만으로 다른 컴파일러, 최적화 설정, 다중·가상 상속에서도 동일한 동작을 보장할 수 없습니다.
 
@@ -277,7 +277,7 @@ C++에서 다른 멤버 함수 포인터 타입으로 [변환 후 원래 타입�
 
 `libextk`에는 입력 단계 구분을 위젯 안에서 끝내는 예가 있습니다. [EtXmlButton::onInput()](../../libextk/etwidget.cpp#L580-L588)은 누름, 해제, 최종 활성화를 `EtEvent::Press`, `Release`, `Click`으로 구분합니다. [EtWidget::on()](../../libextk/etwidget.h#L84-L90)은 캡처 람다를 받을 수 있는 [`std::function`](../../libextk/etwidget.h#L32-L35)을 이벤트별로 한 개씩 저장합니다. 같은 이벤트에 다시 등록하면 이전 핸들러를 교체합니다. 여러 리스너의 순서와 개별 연결이 필요할 때는 코어의 `connect()`가 적합합니다. 일반 C++ [EtButton](../../libextk/etbutton.h#L15-L30)은 `ExWidget`을 직접 상속하므로 XML 버튼의 `on()`을 그대로 제공하지 않습니다.
 
-Qt의 [QueuedConnection](https://doc.qt.io/qt-6/qt.html#ConnectionType-enum)은 수신자 스레드의 이벤트 루프에서 슬롯을 실행합니다. `libex2`에서는 `invokeListener()`를 호출한 스레드에서 리스너가 동기적으로 실행됩니다. 작업 스레드가 GUI를 갱신해야 한다면 GUI 스레드에서 미리 얻은 토큰과 함께 [`ExPostMessage(msg, life)`](../../libex2/exmessage.h#L316-L319)를 사용합니다. [전송 실패](../../libex2/exmessage.cpp#L149-L166)를 확인하고, 메시지에 주소로 넘긴 데이터의 수명도 별도로 관리합니다. [큐에서 메시지를 꺼낼 때](../../libex2/exmessage.cpp#L14-L33) 토큰이 만료된 항목은 건너뜁니다. 이 토큰은 포인터가 가리키는 데이터의 수명을 연장하지 않습니다.
+Qt의 [QueuedConnection](https://doc.qt.io/qt-6/qt.html#ConnectionType-enum)은 수신자 스레드의 이벤트 루프에서 슬롯을 실행합니다. `libex2`에서는 `invokeListener()`를 호출한 스레드에서 리스너가 동기적으로 실행됩니다. 작업 스레드가 GUI를 갱신해야 한다면 GUI 스레드에서 미리 얻은 토큰과 함께 [`ExPostMessage(msg, life)`](../../libex2/exmessage.h#L317-L320)를 사용합니다. [전송 실패](../../libex2/exmessage.cpp#L149-L166)를 확인하고, 메시지에 주소로 넘긴 데이터의 수명도 별도로 관리합니다. [큐에서 메시지를 꺼낼 때](../../libex2/exmessage.cpp#L14-L33) 토큰이 만료된 항목은 건너뜁니다. 이 토큰은 포인터가 가리키는 데이터의 수명을 연장하지 않습니다.
 
 ---
 ## 6. 호출 시간과 메모리 측정

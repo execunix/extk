@@ -2,7 +2,7 @@
 
 [English](en/appcore-04.md)
 
-[전체 목록](README.md) · 게시글 08 · [이전 글](appcore-03.md) · [다음 글](libex2-01.md)
+[전체 목록](README.md) · 게시글 08 · [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=8) · [블로그 원문](https://www.execunix.net/2026/12/appdemo2-guide.html) · [이전 글](appcore-03.md) · [다음 글](libex2-01.md)
 
 ## 개요
 

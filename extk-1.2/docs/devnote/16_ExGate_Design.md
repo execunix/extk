@@ -2,11 +2,11 @@
 
 [English](en/16_ExGate_Design.md)
 
-[개발 노트 목록](README.md) · [ExGate API](../refdoc/ko/api/ExGate.md) · [EtHost 입력 게이트](../refdoc/ko/api/EtHost.md#입력-게이트) · [앞선 글: exstream 설계](15_ExStream_Design.md) · [측정 코드](gate/probe.cpp) · [측정 기록](gate/results.txt)
+[개발 노트 목록](README.md) · [ExGate API](../refdoc/ko/api/ExGate.md) · [EtHost 입력 게이트](../refdoc/ko/api/EtHost.md#입력-게이트) · [앞선 글: ExStream 설계](15_ExStream_Design.md) · [측정 코드](gate/probe.cpp) · [측정 기록](gate/results.txt)
 
 2026-12-24 · `dev-test`의 `0767241`에 커밋하지 않은 작업 트리 기준 · Linux x86-64 호스트에서 측정했습니다.
 
-[exstream](15_ExStream_Design.md)에서 나온 단일 수신자 저장소가 `ExSlot`을 거쳐 `ExGate`가 되고, 람다를 연결해 `EtHost`의 입력 콜백을 대신하기까지의 설계 과정을 기록합니다. 컴파일러는 연결할 때만 타입을 검사하고, 저장과 호출에는 타입을 지운 공통 코드를 씁니다. 임베디드 환경에서 호출 비용을 줄이기 위해 힙 할당은 연결할 때만 하고 호출 경로에서는 잠금, 원자 연산과 RTTI를 사용하지 않습니다.
+[ExStream](15_ExStream_Design.md)에서 나온 단일 수신자 저장소가 `ExSlot`을 거쳐 `ExGate`가 되고, 람다를 연결해 `EtHost`의 입력 콜백을 대신하기까지의 설계 과정을 기록합니다. 컴파일러는 연결할 때만 타입을 검사하고, 저장과 호출에는 타입을 지운 공통 코드를 씁니다. 임베디드 환경에서 호출 비용을 줄이기 위해 힙 할당은 연결할 때만 하고 호출 경로에서는 잠금, 원자 연산과 RTTI를 사용하지 않습니다.
 
 **설계 결론** — 저장소와 호출 경로는 `ExGate` 하나로 유지하고, 타입 검사와 람다 연결은 `ExGate`와 크기가 같은 템플릿 `ExGateOf<S, C>`에 맡겼습니다. 람다는 반드시 수명 토큰과 함께 연결하며, 결과는 반환값이 아니라 인자 구조체의 출력 필드로 받습니다. 멤버 함수와 람다가 저장 공간을 공유해 측정 당시 게이트 크기는 64 B였고, 람다 보관 객체는 원자 연산이 없는 참조 카운트로 관리합니다. [측정](#43-호출-시간)에서 다른 스레드가 있는 프로세스에서도 람다 호출은 7.73 ns, 멤버 함수 호출은 7.68 ns였고 호출 중 할당은 0건이었습니다. 공유 포인터를 쓰던 이전 보관 방식은 같은 조건에서 호출 부분에만 23~32 ns가 들었습니다. `ExTimer`도 콜백과 수명 연결을 게이트로 관리하도록 정리했습니다.
 
@@ -43,7 +43,7 @@
 
 ### 1.1. 약한 타입 검사
 
-[ExGate](../../libex2/exlink.h#L73)는 `ExCallback`과 같은 방식으로 송신자와 인자를 `const void*`로, 결과를 `uint32` 플래그로 다룹니다. 게이트마다 시그니처가 달라도 저장소와 [invoke()](../../libex2/exlink.cpp#L197)는 하나입니다. 이 위에 [ExGateOf](../../libex2/exlink.h#L203)가 연결 함수만 템플릿으로 덧씌웁니다.
+[ExGate](../../libex2/exlink.h#L73)는 `ExCallback`과 같은 방식으로 송신자와 인자를 `const void*`로, 결과를 `uint32` 플래그로 다룹니다. 게이트마다 시그니처가 달라도 저장소와 [invoke()](../../libex2/exlink.cpp#L197)는 하나입니다. 이 위에 [ExGateOf](../../libex2/exlink.h#L205)가 연결 함수만 템플릿으로 덧씌웁니다.
 
 - **연결할 때만 검사합니다.** 멤버 함수가 `S*`(또는 기반 클래스)와 `C*`를 받는지, 람다를 `S*`와 `C*`로 호출할 수 있는지, 반환 타입이 `void`나 `Ex_` 코드인지를 `static_assert`로 확인합니다.
 - **호출할 때는 검사하지 않습니다.** `ExGateOf::invoke(S*, C*)`는 `ExGate::invoke()`로 그대로 넘기는 인라인 함수입니다. 람다 보관 객체는 `void*`를 `S*`와 `C*`로 되돌릴 때 이 계약을 믿습니다.
@@ -115,7 +115,7 @@ Qt에서 slot은 수신 쪽 함수인데, `ExSlot`은 송신자가 멤버로 갖
 
 ### 2.5. block과 unblock
 
-Gate라는 이름에 맞춰 연결을 유지한 채 호출을 막는 [block()](../../libex2/exlink.h#L176)과 `unblock()`, `blocked()`를 추가했습니다. Qt의 `blockSignals()`에 해당합니다.
+Gate라는 이름에 맞춰 연결을 유지한 채 호출을 막는 [block()](../../libex2/exlink.h#L178)과 `unblock()`, `blocked()`를 추가했습니다. Qt의 `blockSignals()`에 해당합니다.
 
 - `block()`은 이전 상태를 반환합니다. 중첩해서 막는 쪽이 원래 상태를 되돌릴 수 있습니다.
 - 막힘은 연결 해제와 재연결 뒤에도 남습니다. 막은 쪽의 의도가 다른 연결 작업으로 풀리지 않게 하기 위해서입니다.
@@ -148,7 +148,7 @@ Gate라는 이름에 맞춰 연결을 유지한 채 호출을 막는 [block()](.
 | 문제 | 재현 | 보완 |
 | --- | --- | --- |
 | `bool`을 반환하는 람다가 첫 호출 뒤 끊깁니다. | `Ex_Remove`가 `0x01`이므로 예전 `onKey` 습관대로 `return true;`를 쓰면 연결 해제로 해석됩니다. 실험 결과 호출 1번 뒤 `linked()`가 `false`였습니다. | `bool` 반환을 `static_assert`로 거부하고, 오류 메시지에서 출력 필드를 쓰도록 안내합니다. `void`, 정수 `Ex_` 코드, `ExCallbackRet`만 받습니다. |
-| 이동만 가능한 람다를 연결할 수 없습니다. | `unique_ptr`을 캡처하면 "std::function target must be copy-constructible" 오류가 납니다. | `std::function` 대신 가상 `call()`을 가진 보관 객체 [Hold](../../libex2/exlink.h#L209)를 둡니다. 이때는 보관 객체를 공유 포인터로 관리했습니다. |
+| 이동만 가능한 람다를 연결할 수 없습니다. | `unique_ptr`을 캡처하면 "std::function target must be copy-constructible" 오류가 납니다. | `std::function` 대신 가상 `call()`을 가진 보관 객체 [Hold](../../libex2/exlink.h#L211)를 둡니다. 이때는 보관 객체를 공유 포인터로 관리했습니다. |
 | `ExLife`를 넘기면 "no matching function" 오류가 납니다. | 연결 함수가 `ExWeakLife`만 받았습니다. | `ExWeakLife`에 `ExLife`를 받는 [암시적 생성자](../../libex2/exlink.h#L45)를 추가했습니다. 멤버 함수 연결에도 함께 적용됩니다. |
 
 함께 고친 작은 점도 있습니다. 타입 검사 없이 감싸지던 `ExCallback` 직접 전달은 거부하고, 널 함수 포인터는 연결하지 않고 현재 콜백을 유지합니다. 호출은 `std::invoke`를 거치므로 일반 함수도 연결됩니다.

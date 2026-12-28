@@ -30,7 +30,7 @@ ENGLISH_SECTIONS = {
     "ref-api": "API and application references",
 }
 MD = MarkdownIt("commonmark").enable("table")
-# Guides in reading order. Keep the Blogger filenames of the published posts.
+# Local filenames only. Publication URLs come from the index, never from a slug.
 BLOG_POSTS = {
     "libec2-01": "libec2-start-guide",
     "libec2-02": "libec2-callback-guide",
@@ -49,6 +49,16 @@ BLOG_POSTS = {
     "appdemo-01": "appdemo-guide",
     "appdemo-02": "appdemo-threads-guide",
     "appdemo-03": "appdemo-patterns-guide",
+    **{f"appdemo2-{n:02d}": f"appdemo2-{n:02d}" for n in range(1, 12)},
+    "ref-api": "ref-api",
+    "ref-app": "ref-app",
+}
+# Both editions returned 404 for these pages on 2026-12-28. Keep the source
+# links until the corresponding reference pages have actually been deployed.
+UNPUBLISHED_REFS = {
+    "ExDatagram", "ExGate", "ExIoFifo", "ExIoHandle", "ExIoOverlap", "ExLife",
+    "ExLink", "ExPath", "ExSerial", "ExServer", "ExSockAddr", "ExSocket",
+    "ExStream", "ExWeakLife", "appcore", "appcore-01", "appcai", "appcai-01",
 }
 # The board editor strips style blocks. Put the essential formatting on each tag.
 STYLES = {
@@ -83,7 +93,7 @@ def article_links(intro=INTRO):
             if cell == unpublished:
                 continue
             url = re.search(r"\]\((https://[^)]+)\)$", cell)
-            if not url:
+            if not url or any(row.get(key) == url[1] for row in links.values()):
                 raise ValueError(f"Check the {key} URL of {source[1]}")
             urls[key] = url[1]
         links[source[1]] = urls
@@ -112,6 +122,7 @@ class Edition:
         self.english = intro != INTRO
         self.image_base = image_base
         self.links = article_links(intro)
+        self.blog_images = {}
         self.other = None
 
     def counterpart(self, name):
@@ -133,48 +144,61 @@ def sections(path):
     return headings
 
 
+def article_url(target, fragment, dest, board=False):
+    if not fragment:
+        return target
+    label = sections(dest).get(unquote(fragment))
+    if label is None:
+        raise ValueError(f"{dest}: missing section #{fragment}")
+    if board:
+        # The board strips IDs and decodes %2D. Match the numbered heading.
+        label = re.sub(r" \(target-(?:ar|so)\)$", "", label)
+        fragment = "bo_v_con:~:text=" + quote(label, safe="").replace("-", "%2D")
+    return target + "#" + fragment
+
+
+@lru_cache(maxsize=None)
+def local_target(parent, path):
+    dest = (parent / unquote(path)).resolve()
+    if not dest.is_relative_to(ROOT) or not dest.exists():
+        raise ValueError(f"{parent}: invalid source link {path}")
+    return dest
+
+
 def resolve(href, mode, edition, source):
     url = urlsplit(href)
     if url.scheme in ("http", "https"):
         return href
-    dest = (source.parent / unquote(url.path)).resolve() if url.path else source
-    if not dest.is_relative_to(ROOT) or not dest.exists():
-        raise ValueError(f"{source}: invalid source link {href}")
+    dest = local_target(source.parent, url.path) if url.path else source
     fragment = url.fragment
-    target = None
     site = edition if dest.parent == edition.intro else edition.other
     # The generated index groups the series differently from README.md.
     # A link to a specific README section must retain the Markdown target.
     index_link = dest.name == "README.md" and not fragment
     if site and dest.parent == site.intro and (dest.name in site.links or index_link):
-        if not url.path:
-            target = ""
+        if not url.path or (dest == source and fragment):
+            return article_url("", fragment, dest, mode == "board")
         elif mode == "preview":
             filename = "index.html" if index_link else dest.with_suffix(".html").name
             target = Path(relpath(site.preview / filename, edition.preview)).as_posix()
+            return article_url(target, fragment, dest)
         elif dest.name in site.links:
-            target = site.links[dest.name].get("blog" if mode == "blog" else "board")
-    if source.name in REFERENCE_LISTS and dest.is_relative_to(REFDOC):
+            urls = site.links[dest.name]
+            if mode == "blog" and urls.get("blog"):
+                return article_url(urls["blog"], fragment, dest)
+            if urls.get("board"):
+                return article_url(urls["board"], fragment, dest, board=True)
+    if (source.name in REFERENCE_LISTS and dest.is_relative_to(REFDOC)
+            and dest.stem not in UNPUBLISHED_REFS):
         page = dest.relative_to(REFDOC).with_suffix(".html")
         if page.name == "README.html":
             page = page.with_name("index.html")
         target = "https://api.execunix.net/board/refdoc/" + quote(page.as_posix())
-    if target is not None:
-        if fragment:
-            label = sections(dest).get(unquote(fragment))
-            if label is None:
-                raise ValueError(f"{source}: missing section {href}")
-            if mode == "board":
-                # The board removes heading IDs. Use the heading as a text fragment.
-                # Its URL filter also decodes %2D. The numbered heading alone
-                # uniquely identifies the section without the hyphenated target.
-                label = re.sub(r" \(target-(?:ar|so)\)$", "", label)
-                fragment = "bo_v_con:~:text=" + quote(label, safe="").replace("-", "%2D")
     else:
         # Sources and unpublished guides open on GitHub.
         kind = "tree" if dest.is_dir() else "blob"
         target = f"{GITHUB}/{kind}/main/" + quote(dest.relative_to(ROOT).as_posix())
-    return target + ("#" + fragment if fragment else "")
+    return target + ("?" + url.query if url.query else "") + ("#" + fragment if fragment else "")
 
 
 def render(path, mode, edition):
@@ -216,6 +240,9 @@ def render(path, mode, edition):
             if targets != ([order[n]] if 0 <= n < len(order) else []):
                 raise ValueError(f"{path}: check {label} link in article navigation")
         tokens = tokens[3:]
+        if mode == "blog":
+            index = "All articles" if english else "전체 목록"
+            tokens = MD.parse(f"[{index}](README.md)") + tokens
     if tutorial:
         # Keep the tutorial's own contents and previous/next links.
         contents = ("contents", "table-of-contents") if english else ("목차",)
@@ -231,6 +258,8 @@ def render(path, mode, edition):
 
     def image_url(source):
         relative = png_path(source, edition.out).relative_to(edition.out)
+        if mode == "blog" and edition.blog_images:
+            return edition.blog_images[relative.name]
         return f"{base}/{quote(relative.as_posix())}"
 
     original = "view original" if english else "원본 보기"
@@ -256,7 +285,7 @@ def render(path, mode, edition):
                 else:
                     child.attrSet("href", resolve(href, mode, edition, path))
             elif child.type == "image":
-                source = (path.parent / unquote(child.attrGet("src"))).resolve()
+                source = local_target(path.parent, child.attrGet("src"))
                 local = source.parent == path.parent / "img"
                 shared = english and source.parent == INTRO / "img" and source.suffix == ".png"
                 prefix = f"{path.stem}-{len(diagrams)+1:02d}-"
@@ -379,7 +408,7 @@ def publishing_notes(edition):
         return "publishing.txt", (
             "Unzip the package and open preview/index.html to browse the articles.\n"
             "Use intro/*-title.txt for board titles and intro/*.html for the article bodies.\n"
-            "The app/ directory contains the Blogger HTML for libec2, appcore, libex2, and appdemo.\n"
+            "The app/ directory contains the Blogger HTML for all 30 articles.\n"
             "Update the index and article links when publication URLs change, then rebuild.\n"
             "The images and original links use the same full-size PNG files under intro/.\n"
             + (f"The public image directory is {image_base}.\n" if image_base else
@@ -389,7 +418,7 @@ def publishing_notes(edition):
     return "게시안내.txt", (
         "압축을 풀고 preview/index.html에서 각 편을 열어 보세요.\n"
         "게시판 제목은 intro/*-제목.txt, 게시판 본문은 intro/*.html에 있습니다.\n"
-        "libec2, appcore, libex2, appdemo의 블로그 본문은 app/*.html에 있습니다.\n"
+        "소개 글 30편의 블로그 본문은 app/*.html에 있습니다.\n"
         "게시판 주소가 바뀌면 게시글 목록과 원고의 주소를 갱신한 뒤 파일을 다시 생성해주세요.\n"
         "그림은 intro/ 아래 편별 폴더의 1배 PNG입니다. 원본 보기 링크와 그림은 같은 파일을 사용합니다.\n"
         + (f"게시용 그림 주소의 기준 경로는 {image_base}입니다.\n" if image_base else

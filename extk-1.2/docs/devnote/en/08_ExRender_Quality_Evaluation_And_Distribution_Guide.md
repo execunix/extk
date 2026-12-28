@@ -73,7 +73,7 @@ We ran these tests on December 21, 2026 using a working tree based on `36224a9` 
 
 | Environment | Results |
 | --- | --- |
-| fb0 and X11 in-memory canvases | Both configurations passed `libextk test`. The [test entry point](../../../libextk/tests/test.cpp#L627) checks screen coordinates, rendering, and frame delivery from a worker thread in sequence. |
+| fb0 and X11 in-memory canvases | Both configurations passed `libextk test`. The [test entry point](../../../libextk/tests/test.cpp#L617) checks screen coordinates, rendering, and frame delivery from a worker thread in sequence. |
 | [Movement example in note 04](04_ExRender_Visual_Analysis.md#4-reproducing-the-test-scene) | Both paths updated 219 pixels, of which 186 changed color. Direct drawing repainted the panel background once. The dedicated canvas skipped that draw. |
 | [Partial update example in note 06](06_ExRender_Performance_Code_Recommendations.md#1-inspecting-the-update-region) | Two updated rectangles covered 24 pixels in total. Their bounding box covered 364 pixels. |
 | Xvfb, 480 × 320, 24-bit | All full-screen and event tests passed. |

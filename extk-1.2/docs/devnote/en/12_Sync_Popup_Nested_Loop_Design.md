@@ -2,7 +2,7 @@
 
 [한국어](../12_Sync_Popup_Nested_Loop_Design.md)
 
-[Development notes](README.md) · [11. Thread design for window message processing](11_Window_Message_Thread_Design.md) · [13. Handling the completion condition of the asynchronous pop-up in one callback](13_Async_Popup_Completion.md) · [ExWatch Modal API](../../refdoc/en/api/ExWatch.md#beginmodal) · [EtDialog API](../../refdoc/en/api/EtDialog.md#open)
+[Development notes](README.md) · [11. Thread design for window message handling](11_Window_Message_Thread_Design.md) · [13. Handling asynchronous popup completion in one callback](13_Async_Popup_Completion.md) · [ExWatch Modal API](../../refdoc/en/api/ExWatch.md#beginmodal) · [EtDialog API](../../refdoc/en/api/EtDialog.md#open)
 
 2026-12-24 · Design review and test results for `534132c`.
 
@@ -119,7 +119,7 @@ GTK 3 [substitutes ID for each response] [gtkResponse] and disconnects the signa
 
 #### 2.5.3. EtDialog and ExModalBlock combined
 
-[`appdemo2`](../../../appdemo2/src/appdemo2.cpp#L535) runs on the same [`ExMainLoop()`](../../../libex2/exapp.cpp#L160-L164) as [`modalBlock()`](../../../libex2/exwatch.cpp#L644-L649), so when two dialogs are waiting, the list is `[B, A, 메인]` from the inside. The diagnostic program does not open the main loop separately, so only two dialogs are on the waiting list.
+[`appdemo2`](../../../appdemo2/src/appdemo2.cpp#L531) runs on the same [`ExMainLoop()`](../../../libex2/exapp.cpp#L160-L164) as [`modalBlock()`](../../../libex2/exwatch.cpp#L644-L649), so when two dialogs are waiting, the list is `[B, A, 메인]` from the inside. The diagnostic program does not open the main loop separately, so only two dialogs are on the waiting list.
 
 In the mixed test, we opened the inner loop R with `ExModalBlock(&raw)` instead of B. I called `A.accept()` in R, read the length of the list, the front entry, and the exit mark of R, and released R. This is a test that deliberately deviates from the core's use condition that needs to be lifted from the innermost loop.
 
@@ -131,7 +131,7 @@ In the mixed test, we opened the inner loop R with `ExModalBlock(&raw)` instead 
 
 The intrusive list patch leaves only Rs waiting for a response (`R.front=1`, `R.halt=0`). There were no affirmative messages, and the response rules for the previous test nested with `EtDialog`.
 
-**The lifetime of the control object** — At the time of the test, `appdemo`’s configuration widget passed `ctrl` inside the widget and requested destruction when it was closed. Currently, [`WgtSetup::showModal()`](../../../appdemo/src/view/wgtsetup.cpp#L189-L209) makes `ctrl` local variable and widgets keep the response handle. The local object in the intrusive patch reads `ctrl->prev` even when it disappears after calling `collect()`. If the widget is [Collection Target](../../../libex2/exwidget.cpp#L415-L417), you must either finish the cleanup before it is recovered or keep the control object from returning from the caller. This route was verified by the source. Mixed tests created a control object with the caller's local variable.
+**The lifetime of the control object** — At the time of the test, `appdemo`’s configuration widget passed `ctrl` inside the widget and requested destruction when it was closed. Currently, [`WgtSetup::showModal()`](../../../appdemo/src/view/wgtsetup.cpp#L452-L472) makes `ctrl` local variable and widgets keep the response handle. The local object in the intrusive patch reads `ctrl->prev` even when it disappears after calling `collect()`. If the widget is [Collection Target](../../../libex2/exwidget.cpp#L415-L417), you must either finish the cleanup before it is recovered or keep the control object from returning from the caller. This route was verified by the source. Mixed tests created a control object with the caller's local variable.
 
 #### 2.5.4. Nested Loop Comparison Test Reproduction Method
 
@@ -252,7 +252,7 @@ In Linux x86-64, 10 fb0 and X11 configurations were tested using the default `ep
 
 In **The dialog keeps the synchronous `exec()` as the base and reinforces the nested loop. Use asynchronous completion only where the caller should not wait for a response.** asynchronous completion, only prompting omits the completion function, and if only one action is required after approval, the command or member function is connected once. After several steps, follow-up actions are performed in succession on the next iteration of Main Watch.
 
-The thread configuration that handles timer and I/O is covered in [Design of the 11th article](11_Window_Message_Thread_Design.md#4-implemented-architecture), even while moving and scaling Windows. The reinforcement below applies to threads that run GUI loops.
+The thread configuration that handles timer and I/O is covered in [the architecture implemented in note 11](11_Window_Message_Thread_Design.md#4-implemented-architecture), even while moving and scaling Windows. The reinforcement below applies to threads that run GUI loops.
 
 **Motivation dialog is reinforced with the following policy.** base is in [Complete callback readability issues and improvements](#34-complete-callback-readability-issues-and-improvements).
 
@@ -267,7 +267,7 @@ The thread configuration that handles timer and I/O is covered in [Design of the
 
 1. **Startup** — The caller saves the value to be used after the response and the weak lifetime reference of the receiver in the session, calls `open()`, and then returns. An initial focus event can trigger a response. Register the session number and continuation before opening the dialog, and unregister them if the call fails.
 2. **Response** — `accept()`·`reject()`·`cancel()` confirms the first result, separates the session and cleans up the input state and focus. The completion function only returns the result and request number in the subsequent work queue and does not open or close the dialog directly.
-3. **Resume** — When the old callback returns, Main Watch pulls the task out of the queue. The result is only reflected once when the receiver is alive and the request number is correct. If you reentry during processing, only the new task is left in the queue, followed by an external handler. Results are owned by queues, and [`ExPostMessage()`](../../../libex2/exmessage.h#L312-L318) and `ExEvent` are used only for notifications. At [Publishing failed](../../../libex2/exmessage.cpp#L50-L91), you preserve the task and then re-send the notification to the next processing opportunity. When exiting, clean up the remaining tasks and receiver references.
+3. **Resume** — When the old callback returns, Main Watch pulls the task out of the queue. The result is only reflected once when the receiver is alive and the request number is correct. If you reentry during processing, only the new task is left in the queue, followed by an external handler. Results are owned by queues, and [`ExPostMessage()`](../../../libex2/exmessage.h#L317-L320) and `ExEvent` are used only for notifications. At [Publishing failed](../../../libex2/exmessage.cpp#L50-L91), you preserve the task and then re-send the notification to the next processing opportunity. When exiting, clean up the remaining tasks and receiver references.
 
 The same principle can be applied to [Apps that only link to `libex2`](../../../appdemo/Makefile#L68-L78). The caller who opens the widget registers the input filter and the response processing target and returns immediately. In the close process, instead of calling `ExModalUnblock()`, the request number and result are copied to the queue, and the address of the widget or local variable is not passed. This transition requires page correction, so it is dealt with separately from the existing synchronous path.
 
@@ -339,7 +339,7 @@ The **The base is A.** `appdemo2`'s synchronous modal is up to two steps (user l
 3. **Results and recovery order** — Copy the result and then run `collect()`. Keeps `ExModalCtrl` as a widget member as well as [`appdemo` during the test](#253-etdialog-and-exmodalblock-combined).
 4. **Clean Up After Exceptions** — The core queue item for calls that exit with an exception is cleaned up by the RAII object in the intrusive list. As you can see in [Exception Test](#29-intermediate-cancellation-tests-and-life-problems), just clear the core list and the `EtDialog` session remains, so we'll clean up the session together.
 
-The processing during the movement and size control of Windows is separate from this reinforcement. The second thread according to [Design of the 11th article](11_Window_Message_Thread_Design.md#4-implemented-architecture) works regardless of whether it overlaps or not. In Window Thread separation, Main Watch is in a different thread from the message loop, and in a configuration that leaves only the wait in the secondary thread, the wake message is also dispatched in the innermost loop, so timer and I/O continue to run in the nested loop.
+The processing during the movement and size control of Windows is separate from this reinforcement. The second thread according to [the architecture implemented in note 11](11_Window_Message_Thread_Design.md#4-implemented-architecture) works regardless of whether it overlaps or not. In Window Thread separation, Main Watch is in a different thread from the message loop, and in a configuration that leaves only the wait in the secondary thread, the wake message is also dispatched in the innermost loop, so timer and I/O continue to run in the nested loop.
 
 Collect the result with one listener per **The popup that the caller should not wait for a response will first review E.** screen and do not change `libex2`. After completion, if there is a chain operation that opens the next popup or closes another popup, the listener copies the result and publishes it as a message like B. Write B before `openNotify()`, or in a dialog that is not `EtDialog`.
 
@@ -480,7 +480,7 @@ Reading test examples use existing `EtDialog::open()` and `Completion(bool)`. Th
 
 #### 3.4.10. Asynchronous popup completion notice
 
-[Compare Improvements](#342-compare-improvements)'s E is a `EtDialog::openNotify()` proposal that brings B·C's result processing to one listener per screen. For suggestions and examples applied to `openPopup()` in `appdemo2`, the test results are covered in [13. Handling the completion condition of the asynchronous pop-up in one callback](13_Async_Popup_Completion.md).
+[Compare Improvements](#342-compare-improvements)'s E is a `EtDialog::openNotify()` proposal that brings B·C's result processing to one listener per screen. For suggestions and examples applied to `openPopup()` in `appdemo2`, the test results are covered in [13. Handling asynchronous popup completion in one callback](13_Async_Popup_Completion.md).
 
 ### 3.5. Intrusive ExModalCtrl Review
 
@@ -773,7 +773,7 @@ In a temporary copy of the patch, both fb0 and X11 configurations have passed th
 
 **The reason for the decision** — The un-released item is removed immediately, regardless of its location, so the list always shows only unreleased queues. Deduplication is separated by connectivity (`prev`), the RAII object cleans up when exiting with an exception, and does not assign nodes to each call. With `cond`, the waits of other threads can be handled by the same list.
 
-The reason for reverting the intrusive list in [The first experiment of 10.](10_ExListenerList_Intrusive_List_Review.md#75-reasons-for-canceling-the-initial-experiment) was the cost of touring the list for each event. `mclist` does not circuit, only the front insert and release, so the reason does not apply. The [Allow middle deletion or not](#28-allow-middle-deletion-of-modal-lists)'s "immediately removes B only from the synchronous wait" approach also eliminates O (deep) navigation and iterator life management. The result remains in the control object of B, skipping the disaster on whether to connect when B returns.
+The reason for reverting the intrusive list in [the initial experiment in note 10](10_ExListenerList_Intrusive_List_Review.md#75-reasons-for-canceling-the-initial-experiment) was the cost of touring the list for each event. `mclist` does not circuit, only the front insert and release, so the reason does not apply. The [Allow middle deletion or not](#28-allow-middle-deletion-of-modal-lists)'s "immediately removes B only from the synchronous wait" approach also eliminates O (deep) navigation and iterator life management. The result remains in the control object of B, skipping the disaster on whether to connect when B returns.
 
 The following must be completed prior to application.
 
@@ -796,7 +796,7 @@ To remove the frame from the main thread, you must place the frame elsewhere. If
 
 - You need to clean up the main thread in the intrusive list and check your Windows build.
 - You must test the failure, window destruction, and reopening of the message method and have Korean and English API documentation.
-- In Windows Live, you need to make sure that [Two thread configurations](11_Window_Message_Thread_Design.md#4-implemented-architecture) in article 11 continues to process timer and I/O while moving or resizing windows during sync `exec()`.
+- In Windows Live, you need to make sure that [the two-thread design](11_Window_Message_Thread_Design.md#4-implemented-architecture) in article 11 continues to process timer and I/O while moving or resizing windows during sync `exec()`.
 - You need to measure your stack usage step by step.
 
 ### 3.7. Application Order and Adoption Standards

@@ -329,7 +329,9 @@ The [Embedded GUI toolkit series](extk-1.2/docs/extk.api/intro/en/README.md) lis
 articles. The English and Korean indexes track board and blog publication separately.
 The series covers libec2 (01–04), appcore (05–08), libex2 (09–14), appdemo (15–17),
 appdemo2 (18–28), and the bilingual reference indexes (29–30), in that order.
-The index includes links to new board posts once they are published.
+For all 54 Korean board and blog posts, see the
+[introductory articles, 01–30 (Korean)](extk-1.2/docs/extk.api/intro/README.md) and
+[development notes, 31–54 (Korean)](extk-1.2/docs/devnote/README.md#게시판과-블로그).
 [Article 29](extk-1.2/docs/extk.api/intro/en/ref-api.md) lists the API reference pages, and
 [article 30](extk-1.2/docs/extk.api/intro/en/ref-app.md) lists the app guides and code
 walkthroughs.
@@ -339,13 +341,13 @@ The following links open articles 09–15 on the blog in Korean.
 
 | Document | Contents |
 |---|---|
-| [libex2 API reference](https://www.execunix.net/2026/12/libex2-api-extk-12.html) | App structure, widgets, windows, callbacks, messages, and the drawing API |
-| [ExCallback design](https://www.execunix.net/2026/12/excallback-photon-qt-signalslot-extk-12.html) | How to use ExCallback and how it compares with Photon callbacks and Qt signals and slots |
-| [ExWatch](https://www.execunix.net/2026/12/exwatch-windows-linux-extk-12.html) | GUI event loops and notifications between threads on Windows and Linux |
-| [ExRender](https://www.execunix.net/2026/12/exrender-opaquetransparent-extk-12.html) | Region-based culling and opaque/transparent drawing optimization |
-| [ExWidget tree](https://www.execunix.net/2026/12/exwidget-stl-extk-12.html) | Intrusive circular list vs. STL containers, with benchmarks |
-| [Build system](https://www.execunix.net/2026/12/extk-mkcore-confsdk-confx11y-extk-12.html) | mkcore analysis and the default build process |
-| [appdemo guide](https://www.execunix.net/2026/12/extk-appdemo-extk-12.html) | Building and running appdemo, screen layout, and console commands |
+| [libex2 API reference](https://www.execunix.net/2026/12/appdemo2-libex2-api.html) | App structure, widgets, windows, callbacks, messages, and the drawing API |
+| [ExCallback design](https://www.execunix.net/2026/12/appdemo2-api-01.html) | How to use ExCallback and how it compares with Photon callbacks and Qt signals and slots |
+| [ExWatch](https://www.execunix.net/2026/12/appdemo2-api-02.html) | GUI event loops and notifications between threads on Windows and Linux |
+| [ExRender](https://www.execunix.net/2026/12/appdemo2-api-03.html) | Region-based culling and opaque/transparent drawing optimization |
+| [ExWidget tree](https://www.execunix.net/2026/12/appdemo2-api-04.html) | Intrusive circular list vs. STL containers, with benchmarks |
+| [Build system](https://www.execunix.net/2026/12/appdemo2-api-05.html) | mkcore analysis and the default build process |
+| [appdemo guide](https://www.execunix.net/2026/12/appdemo2-api-06.html) | Building and running appdemo, screen layout, and console commands |
 
 ## License
 

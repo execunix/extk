@@ -62,8 +62,8 @@ The [article index](intro/en/README.md) covers `libec2`, `appcore`, `libex2`, `a
 | 15–17 | [Building and operating appdemo](intro/en/appdemo-01.md), [starting and stopping two threads](intro/en/appdemo-02.md), and [building your own app](intro/en/appdemo-03.md) |
 | 18–19 | appdemo2 [part 01, Introduction and usage](intro/en/appdemo2-01.md), and [part 02, Working with the libex2 API](intro/en/appdemo2-02.md), including the tutorial contents |
 | 20–28 | appdemo2 [part 03, Program startup and input messages](intro/en/appdemo2-03.md), through [part 11, Testing behavior and analyzing performance](intro/en/appdemo2-11.md) |
-| 29 | [[EXTK 1.2] API reference](intro/en/ref-api.md) · [Board (Korean)](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=19) · [Blog (Korean)](https://www.execunix.net/2026/12/extk-12-api-reference.html) |
-| 30 | [[EXTK 1.2] Application examples](intro/en/ref-app.md) · [Board (Korean)](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=20) · [Blog (Korean)](https://www.execunix.net/2026/12/extk-12-app-examples.html) |
+| 29 | [[EXTK 1.2] API reference](intro/en/ref-api.md) · [Board (Korean)](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=29) · [Blog (Korean)](https://www.execunix.net/2026/12/extk-ref-api.html) |
+| 30 | [[EXTK 1.2] Application examples](intro/en/ref-app.md) · [Board (Korean)](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=30) · [Blog (Korean)](https://www.execunix.net/2026/12/extk-ref-app.html) |
 
 Edit the Markdown sources for the [English articles](intro/en/README.md) and the [Korean articles](intro/README.md) under `extk-1.2/docs/extk.api/intro/`. The English edition uses the same filenames and article numbers under `en/`. The link below each title opens the same article in the other language.
 
@@ -86,7 +86,7 @@ The first command builds the Korean edition, the default for `--lang ko`. The se
 | `preview/index.html` | Index of all 30 articles in reading order and links to the local previews |
 | `intro/libex2-01-제목.txt`, `intro/libex2-01.html` | Korean board title and article body |
 | `intro/libex2-01/` | Full-size PNGs of the diagrams and original screenshots |
-| `app/libex2-api.html` | Blogger HTML for the first 17 articles covering libec2, appcore, libex2, and appdemo |
+| `app/libex2-api.html` | Blogger HTML for all 30 introductory articles |
 | `en/preview/index.html`, `en/intro/libex2-01-title.txt` | English previews and board titles. The English HTML and images use the same directory structure under `en/`. |
 | `libex2-appdemo.zip` | Korean package by default. Running `--lang both --zip` writes the bilingual package to this same path. |
 | `en/libex2-appdemo.zip` | English package from `--lang en --zip` |
@@ -100,3 +100,36 @@ python3 -B docs/extk.api/intro/tools/build.py --lang both --zip --image-base htt
 With `--lang both`, the Korean images use the supplied URL and the English images use its `/en` subdirectory. For a single language, pass its public directory directly to `--image-base`. Local previews always use the images in the package.
 
 To check language switching and relative links, run `python3 -B docs/extk.api/intro/tools/test_build.py` from `extk-1.2/` on Linux. The tests build the bilingual and English packages in a temporary directory.
+
+### Links to the 54 Korean posts
+
+The package follows the board order for the [30 introductory articles (Korean)](intro/README.md) and
+[18 development notes (Korean)](../devnote/README.md). It excludes note 00 and divides note 01 into
+three posts and notes 10, 11, 12, and 14 into two posts each. For example, the section 9.4 link in
+post 31 opens that section in post 32.
+
+The [introductory articles, 01–30 (Korean)](intro/README.md) and
+[development notes, 31–54 (Korean)](../devnote/en/README.md#board-and-blog-posts)
+list the board and blog links. Posts 01–20 reuse the original permalinks in publication order.
+Follow the index numbers even if an older URL names a different topic.
+Links to posts without a confirmed URL open the corresponding board post and section.
+References missing from the website open the source in the same language in the public repository.
+
+Run the following command from `extk-1.2/` on Linux. It only creates local files.
+
+```sh
+python3 -B docs/extk.api/intro/tools/build_blog.py
+```
+
+Open `preview/index.html` under `out/extk.api/blog/` to test navigation.
+The `links.md` table lists the numbers, titles, blog URLs, and board URLs. The `blog.zip` archive
+includes the previews, titles in `posts/NN.txt`, and bodies in `posts/NN.html`.
+The [image map](intro/tools/blog_images.json) uses the same public PNG for each image and its original.
+
+The build reads the Korean article and note indexes. To supply missing permalinks, copy
+`urls.json` to `extk-1.2/blog-urls.json` and fill the empty entries by two-digit number.
+The `--require-complete` option stops the build if any URL is missing. Omit it during partial updates.
+
+```sh
+python3 -B docs/extk.api/intro/tools/build_blog.py --urls blog-urls.json --require-complete
+```

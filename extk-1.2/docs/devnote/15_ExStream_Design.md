@@ -1,4 +1,4 @@
-# exstream 통신 계층의 설계와 추가 과정
+# ExStream 통신 계층의 설계와 추가 과정
 
 [English](en/15_ExStream_Design.md)
 
@@ -8,7 +8,7 @@
 
 > **현재 API와의 차이** · 본문은 기능을 추가한 순서대로 당시의 구현과 제약을 설명합니다. 현재는 [prepareBuffers()](../refdoc/ko/api/ExStream.md#preparebuffers)로 입출력 원형 버퍼의 용량을 정하거나 호출자가 준비한 배열을 연결할 수 있습니다. 호출 형식과 오류 처리는 [ExStream API](../refdoc/ko/api/ExStream.md)에서 확인하면 됩니다.
 
-libex2에 통신 계층 `exstream`, `exsocket`, `exserial`, `exoverlap`을 추가한 과정을 기록합니다. 먼저 Linux에서 구현한 뒤 이름과 공통 인터페이스를 정리하고 고정 원형 버퍼와 framer를 추가했습니다. 같은 날 Windows 구현을 마치고 유실 알림, 재진입 방어, 대기 타이머를 추가한 뒤 Overlapped 엔진을 분리했습니다. 이 과정에서 만든 단일 수신자 구조는 [ExGate 설계](16_ExGate_Design.md)로 이어집니다.
+libex2에 통신 계층 `ExStream`, `ExSocket`, `ExSerial`, `ExIoOverlap`을 추가한 과정을 기록합니다. 먼저 Linux에서 구현한 뒤 이름과 공통 인터페이스를 정리하고 고정 원형 버퍼와 framer를 추가했습니다. 같은 날 Windows 구현을 마치고 유실 알림, 재진입 방어, 대기 타이머를 추가한 뒤 Overlapped 엔진을 분리했습니다. 이 과정에서 만든 단일 수신자 구조는 [ExGate 설계](16_ExGate_Design.md)로 이어집니다.
 
 **설계 결론** — 통신 계층은 기존 `ExWatch`와 수명 관리 기능(`ExLife`, `ExLink`)을 사용합니다. 스트림을 처음 열 때 64 KiB 원형 버퍼를 한 번 할당합니다. OS가 이 버퍼에 입력 데이터를 직접 쓰고 framer 콜백이 패킷 경계를 정합니다. 버린 데이터는 `Dropped`로 알리고, 대기 시간은 실제 전송이 있을 때 마감 시각만 기록하는 지연 방식으로 셉니다. Windows 코드는 `#ifdef WIN32`로 넣고, overlapped 상태 머신은 OS 호출과 분리해 Linux에서 가짜 포트로 시험합니다.
 
@@ -19,7 +19,7 @@ libex2에 통신 계층 `exstream`, `exsocket`, `exserial`, `exoverlap`을 추�
     - [1.1. 통신 계층 검토](#11-통신-계층-검토)
     - [1.2. 임베디드 성능 기준](#12-임베디드-성능-기준)
 - [2. 구현 과정](#2-구현-과정)
-    - [2.1. 첫 구현: exstream과 exsocket](#21-첫-구현-exstream과-exsocket)
+    - [2.1. 첫 구현: ExStream과 ExSocket](#21-첫-구현-exstream과-exsocket)
     - [2.2. 이름과 타입 정리](#22-이름과-타입-정리)
     - [2.3. ExSerial 분리와 ExStream 공통 인터페이스](#23-exserial-분리와-exstream-공통-인터페이스)
     - [2.4. 고정 원형 버퍼와 framer](#24-고정-원형-버퍼와-framer)
@@ -35,9 +35,9 @@ libex2에 통신 계층 `exstream`, `exsocket`, `exserial`, `exoverlap`을 추�
 
 ### 1.1. 통신 계층 검토
 
-네트워크 등 통신 기능을 `exbind` 계열로 묶는 방안을 검토했습니다. 기존 `ExWatch`와 수명 관리 기능을 활용하되 먼저 이름과 스레드별 책임을 정하기로 했습니다.
+네트워크 등 통신 기능을 `ExBind` 계열로 묶는 방안을 검토했습니다. 기존 `ExWatch`와 수명 관리 기능을 활용하되 먼저 이름과 스레드별 책임을 정하기로 했습니다.
 
-- **이름:** 소켓 API의 `bind(2)`와 충돌하므로 `exbind`를 피하고 `exstream`, `exsocket`으로 정했습니다. 수명 모듈의 파일 이름도 같은 이유로 `exlink`를 유지했습니다.
+- **이름:** 소켓 API의 `bind(2)`와 충돌하므로 `ExBind`를 피하고 `ExStream`, `ExSocket`으로 정했습니다. 수명 관리 클래스 `ExLink`의 파일 이름도 같은 이유로 `exlink.h`를 유지했습니다.
 - **이미 있는 기반:** 입출력 준비 알림(`ExWatch::ioAdd()`), 전용 스레드로 쓸 수 있는 `ExWatch`, 수명 토큰을 붙여 GUI 스레드로 보내는 `ExPostMessage()`, 시간 제한용 `ExTimer`, 구독과 해제용 `ExLink`가 있었습니다.
 - **쟁점:** 스레드 경계, Linux의 준비(readiness) 방식과 Windows의 완료(overlapped) 방식 차이, `WaitForMultipleObjects`의 64개 제한, 쓰기 버퍼의 상한과 역압, 블로킹 함수인 `getaddrinfo`입니다.
 - **계층안:** fd를 소유하고 워치 등록을 수명에 묶는 `ExIoHandle`, 바이트 스트림 공통 인터페이스 `ExStream`, 메시지 경계를 나누는 상위 계층으로 나누었습니다. i.MX 같은 장치를 생각하면 TCP보다 시리얼과 IPC가 먼저 필요하다고 보았습니다.
@@ -59,16 +59,16 @@ libex2에 통신 계층 `exstream`, `exsocket`, `exserial`, `exoverlap`을 추�
 
 | 단계 | 결정과 변경 |
 | --- | --- |
-| 첫 구현 | `exstream`(`ExIoHandle`, `ExStream`, `ExSerial`)과 `exsocket`(`ExSockAddr`, `ExSocket`, `ExServer`, `ExDatagram`)을 Linux에서 구현했습니다. |
+| 첫 구현 | `ExStream`과 관련 타입(`ExIoHandle`, `ExSerial`), `ExSocket`과 관련 타입(`ExSockAddr`, `ExServer`, `ExDatagram`)을 Linux에서 구현했습니다. |
 | 이름 정리 | `ExOsFd` → `ExIoFd`, `ExLifetime` → `ExLife`, `ExWeakLifetime` → `ExWeakLife`로 바꿨습니다. |
 | 공통 인터페이스 | `ExSerial`을 `exserial.h`로 옮기고 `ExDatagram`도 `ExStream`을 상속해, 수신자 하나가 세 클래스를 모두 받게 했습니다. |
 | 버퍼와 framer | 입력을 고정 원형 버퍼로 바꾸고 패킷 경계를 framer 콜백이 정하게 했습니다. |
 | Windows | `#ifdef WIN32`로 overlapped I/O와 `WSAEventSelect`를 구현하고, 입출력·대기 프로시저를 교체할 수 있게 했습니다. |
 | 방어 | 버린 데이터를 `Dropped`로 알리고, framer 안의 읽기를 막고, 참고용 `ExIoFifo`를 추가했습니다. |
 | 대기 타이머 | 실제 전송을 기준으로 시간을 세고 타이머 재시작을 지연시켰습니다. |
-| 엔진 분리 | Windows overlapped 상태 머신을 `exoverlap`으로 분리하고 Linux에서 가짜 포트로 시험했습니다. |
+| 엔진 분리 | Windows overlapped 상태 머신을 `ExIoOverlap`으로 분리하고 Linux에서 가짜 포트로 시험했습니다. |
 
-### 2.1. 첫 구현: exstream과 exsocket
+### 2.1. 첫 구현: ExStream과 ExSocket
 
 [exstream.h](../../libex2/exstream.h)와 [exsocket.h](../../libex2/exsocket.h)를 libex2에 추가했습니다. 수신자는 `link()`로 하나만 연결하고 [ExIoEvent](../../libex2/exstream.h#L24)로 `Opened`, `Readable`, `Drained`, `Closed`, `Failed`를 받습니다.
 

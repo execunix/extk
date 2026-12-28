@@ -2,7 +2,7 @@
 
 [English](en/README.md)
 
-[API 색인](../refdoc/ko/api/README.md) · [libex2 계층도](../refdoc/ko/api/ClassHierarchy.md#libex2) · [툴킷 계층도](../refdoc/ko/api/ClassHierarchy.md#libextk) · [변경 이력](../refdoc/libextk.md)
+[API 색인](../refdoc/ko/api/README.md) · [libex2 계층도](../refdoc/ko/api/ClassHierarchy.md#libex2) · [툴킷 계층도](../refdoc/ko/api/ClassHierarchy.md#libextk) · [변경 이력](../refdoc/libextk.md) · [게시판과 블로그](#게시판과-블로그)
 
 개발 노트의 코드와 측정값은 각 글에 명시한 소스 버전과 실험 조건을 기준으로 합니다. 현재 함수 원형과 반환값은 [API 레퍼런스](../refdoc/ko/api/README.md)에서, 구현을 바꿀 때 함께 확인할 항목은 [작업 메모](../../libextk/workmemo.md)에서 찾아보면 됩니다. 새 노트의 구성과 이름 규칙은 [개발 노트 작성 안내](00_DevNote.md)에서 확인하면 됩니다.
 
@@ -14,7 +14,7 @@
 | `ExWindow`, 메시지, 타이머, 툴킷과 빌더의 선언을 찾고 `libex2`와 `libextk` 예제를 실행합니다. | [API 상세 참조](01_libex2_API_Reference.md#9-api-상세-참조) · [앱 예제](01_libex2_API_Reference.md#923-사용-예와-최소-앱-골격) |
 | 직접 등록과 풀 복사를 선택하는 기준, 네 버킷의 중첩 호출과 팝업 등록 실패 시 슬롯 회수 과정을 살펴봅니다. | [ExCallback의 침입형 리스트와 고정 풀 설계](10_ExListenerList_Intrusive_List_Review.md) · [실행 중 함수 교체](10_ExListenerList_Intrusive_List_Review.md#34-실행-중-호출-대상-교체) · [용량과 경고](10_ExListenerList_Intrusive_List_Review.md#42-main-watch의-용량과-경고) · [비용 비교](10_ExListenerList_Intrusive_List_Review.md#6-등록과-호출-비용) · [초기 실험](10_ExListenerList_Intrusive_List_Review.md#7-초기-실험과-복원-기록) |
 | 설정 버튼의 콜백 호출과 자동 해제를 따라가며 변경 전 `addListener()`와 `connect()`의 호출 시간과 할당량을 비교합니다. | [ExCallback 구조와 성능 평가](14_ExCallback_Structure_and_Performance.md) · [측정 결과](14_ExCallback_Structure_and_Performance.md#6-호출-시간과-메모리-측정) · [재현 방법](14_ExCallback_Structure_and_Performance.md#71-호스트에서-측정하기) |
-| Linux와 Windows에서 `exstream`의 공통 인터페이스를 설계하고 원형 버퍼, framer, 유실 알림과 대기 타이머를 구현한 뒤 Overlapped 엔진을 분리한 과정을 살펴봅니다. | [exstream 통신 계층의 설계와 추가 과정](15_ExStream_Design.md) · [구현 과정](15_ExStream_Design.md#2-구현-과정) · [남은 과제](15_ExStream_Design.md#4-남은-과제) |
+| Linux와 Windows에서 `ExStream`의 공통 인터페이스를 설계하고 원형 버퍼, framer, 유실 알림과 대기 타이머를 구현한 뒤 Overlapped 엔진을 분리한 과정을 살펴봅니다. | [ExStream 통신 계층의 설계와 추가 과정](15_ExStream_Design.md) · [구현 과정](15_ExStream_Design.md#2-구현-과정) · [남은 과제](15_ExStream_Design.md#4-남은-과제) |
 | `ExSlot`에서 `ExGate`로 설계를 바꾼 이유와 `EtHost`의 입력 처리에 람다를 연결하고 호출하는 비용을 확인합니다. | [ExGate 설계](16_ExGate_Design.md) · [설계 과정](16_ExGate_Design.md#2-설계-과정) · [비용 측정](16_ExGate_Design.md#4-비용-측정) |
 
 ## Main Watch의 스레드와 팝업 처리
@@ -57,3 +57,34 @@
 - [ExWidget](../../libex2/exwidget.cpp)이 위치와 표시 상태의 변경을 알리고, [ExRender](../../libex2/exrender.cpp)가 GUI 스레드에서 가시 영역을 계산하고 그립니다. [회귀 테스트](../../libextk/tests/render.cpp)는 실제 픽셀과 갱신 영역만 복사한 결과를 함께 비교합니다.
 - [EtSurface](../../libextk/etsurface.cpp)는 작업 스레드가 별도 이미지에 그린 결과를 GUI에 전달합니다. [appdemo2 애니메이션](../../appdemo2/src/view/wgtpages.cpp)에서 사용 예를 확인해주세요.
 - [앱 설명서](../refdoc/ko/app/README.md)에서 실행할 프로그램을 고르고 [appdemo2 사용 패턴](../extk.api/intro/appdemo2-02.md)에서 화면별 동작을 살펴보면 됩니다.
+
+## 게시판과 블로그
+
+[소개 글 01~30번](../extk.api/intro/README.md)에 이어 개발 노트 18편을 24개 글로 나누었습니다. 제목을 누르면 원고가 열립니다. 나눠 올린 글의 두 번째 부분부터는 그 부분이 시작하는 절로 이동합니다.
+
+| 게시글 번호 | 원고 | 게시판 | 블로그 |
+| --- | --- | --- | --- |
+| 31 | [01편 · libex2 실습과 API 안내 (1/3)](01_libex2_API_Reference.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=31) | [블로그 원문](https://www.execunix.net/2026/12/extk-devnote-01-1.html) |
+| 32 | [01편 · libex2 실습과 API 안내 (2/3)](01_libex2_API_Reference.md#94-기하-타입-exgeometh) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=32) | [블로그 원문](https://www.execunix.net/2026/12/extk-devnote-01-2.html) |
+| 33 | [01편 · libex2 실습과 API 안내 (3/3)](01_libex2_API_Reference.md#913-extimer-extimerh) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=33) | [블로그 원문](https://www.execunix.net/2026/12/extk-devnote-01-3.html) |
+| 34 | [02편 · ExRender의 전용 캔버스와 픽셀 재사용](02_ExRender_OwnGC_Analysis.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=34) | [블로그 원문](https://www.execunix.net/2026/12/extk-devnote-02.html) |
+| 35 | [03편 · 전용 캔버스의 성능 측정 가이드](03_ExRender_Performance_Guide.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=35) | [블로그 원문](https://www.execunix.net/2026/12/extk-devnote-03.html) |
+| 36 | [04편 · 그림으로 보는 ExRender의 갱신 영역](04_ExRender_Visual_Analysis.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=36) | [블로그 원문](https://www.execunix.net/2026/12/extk-devnote-04.html) |
+| 37 | [05편 · 전용 캔버스(OwnGC) 적용과 문제 진단](05_ExRender_Advanced_Guide.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=37) | [블로그 원문](https://www.execunix.net/2026/12/extk-devnote-05.html) |
+| 38 | [06편 · ExRender 성능 개선 후보와 검증 기준](06_ExRender_Performance_Code_Recommendations.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=38) | [블로그 원문](https://www.execunix.net/2026/12/extk-devnote-06.html) |
+| 39 | [07편 · 위젯 표시·숨김과 불투명 영역의 재사용](07_ExRender_ShowHide_OpaqueCaching_Analysis.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=39) | [블로그 원문](https://www.execunix.net/2026/12/extk-devnote-07.html) |
+| 40 | [08편 · ExRender 품질 검증과 배포 준비](08_ExRender_Quality_Evaluation_And_Distribution_Guide.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=40) | [블로그 원문](https://www.execunix.net/2026/12/extk-devnote-08.html) |
+| 41 | [09편 · ExImage와 EXGL의 비트맵 설계와 렌더링 성능 비교](09_ExRender_With_ExImage_And_EXGL.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=41) | [블로그 원문](https://www.execunix.net/2026/12/extk-devnote-09.html) |
+| 42 | [10편 · ExCallback의 침입형 리스트와 고정 풀 설계 (1/2)](10_ExListenerList_Intrusive_List_Review.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=42) | [블로그 원문](https://www.execunix.net/2026/12/extk-devnote-10-1.html) |
+| 43 | [10편 · ExCallback의 침입형 리스트와 고정 풀 설계 (2/2)](10_ExListenerList_Intrusive_List_Review.md#5-팝업-등록과-실패-복구) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=43) | [블로그 원문](https://www.execunix.net/2026/12/extk-devnote-10-2.html) |
+| 44 | [11편 · 윈도우 메시지 처리를 위한 스레드 설계 (1/2)](11_Window_Message_Thread_Design.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=44) | [블로그 원문](https://www.execunix.net/2026/12/extk-devnote-11-1.html) |
+| 45 | [11편 · 윈도우 메시지 처리를 위한 스레드 설계 (2/2)](11_Window_Message_Thread_Design.md#2114-보조-스레드-대기-시험-결과) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=45) | [블로그 원문](https://www.execunix.net/2026/12/extk-devnote-11-2.html) |
+| 46 | [12편 · 모달 대화상자의 중첩 루프 보강과 완료 처리 (1/2)](12_Sync_Popup_Nested_Loop_Design.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=46) | [블로그 원문](https://www.execunix.net/2026/12/extk-devnote-12-1.html) |
+| 47 | [12편 · 모달 대화상자의 중첩 루프 보강과 완료 처리 (2/2)](12_Sync_Popup_Nested_Loop_Design.md#3-대안) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=47) | [블로그 원문](https://www.execunix.net/2026/12/extk-devnote-12-2.html) |
+| 48 | [13편 · 비동기 팝업의 완료 조건을 콜백 하나에서 처리하기](13_Async_Popup_Completion.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=48) | [블로그 원문](https://www.execunix.net/2026/12/extk-devnote-13.html) |
+| 49 | [14편 · ExCallback 구조와 성능 평가 (1/2)](14_ExCallback_Structure_and_Performance.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=49) | [블로그 원문](https://www.execunix.net/2026/12/extk-devnote-14-1.html) |
+| 50 | [14편 · ExCallback 구조와 성능 평가 (2/2)](14_ExCallback_Structure_and_Performance.md#5-콜백-시스템-비교) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=50) | [블로그 원문](https://www.execunix.net/2026/12/extk-devnote-14-2.html) |
+| 51 | [15편 · ExStream 통신 계층의 설계와 추가 과정](15_ExStream_Design.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=51) | [블로그 원문](https://www.execunix.net/2026/12/extk-devnote-15.html) |
+| 52 | [16편 · ExGate 설계: 약한 타입 검사 위의 람다 연결과 임베디드 성능](16_ExGate_Design.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=52) | [블로그 원문](https://www.execunix.net/2026/12/extk-devnote-16.html) |
+| 53 | [17편 · 임베디드 GUI 툴킷 비교 — extk, LVGL, MiniGUI, Qt for MCUs](17_Embedded_GUI_Toolkit_Comparison.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=53) | [블로그 원문](https://www.execunix.net/2026/12/extk-devnote-17.html) |
+| 54 | [18편 · ExTimer의 예약과 호출 — 침입형 레드블랙 트리로 바꾼 이유](18_ExTimer_Intrusive_Red_Black_Tree.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=54) | [블로그 원문](https://www.execunix.net/2026/12/extk-devnote-18.html) |

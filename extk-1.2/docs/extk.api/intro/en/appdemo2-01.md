@@ -2,7 +2,7 @@
 
 [한국어](../appdemo2-01.md)
 
-[All articles](README.md) · Article 18 · [Original post (Korean)](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=8) · [Previous article](appdemo-03.md)
+[All articles](README.md) · Article 18 · [Board (Korean)](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=18) · [Blog (Korean)](https://www.execunix.net/2026/12/appdemo2-api-09.html) · [Previous article](appdemo-03.md)
 
 ## Overview
 

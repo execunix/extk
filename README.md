@@ -322,7 +322,9 @@ cd pkg/bin_x11_x64
 게시판·블로그 링크를 확인하면 됩니다.
 게시 순서는 libec2(01~04번), appcore(05~08번), libex2(09~14번), appdemo(15~17번),
 appdemo2(18~28번), 한영 레퍼런스 목록(29~30번)입니다.
-새 글의 게시판 링크는 등록 후 목록에 추가합니다.
+게시판과 블로그 54개 글의 주소는
+[소개 글 01~30번](extk-1.2/docs/extk.api/intro/README.md)과
+[개발 노트 31~54번](extk-1.2/docs/devnote/README.md#게시판과-블로그)에서 확인하면 됩니다.
 [29번 API 레퍼런스](extk-1.2/docs/extk.api/intro/ref-api.md)와
 [30번 APP 예제](extk-1.2/docs/extk.api/intro/ref-app.md)에서 각 문서의 한국어판과 영어판을
 열 수 있습니다.
@@ -331,13 +333,13 @@ appdemo2(18~28번), 한영 레퍼런스 목록(29~30번)입니다.
 
 | 문서 | 내용 |
 |---|---|
-| [libex2 API 레퍼런스](https://www.execunix.net/2026/12/libex2-api-extk-12.html) | 앱 구조, 위젯, 윈도우, 콜백, 메시지, 그리기 API |
-| [ExCallback 설계](https://www.execunix.net/2026/12/excallback-photon-qt-signalslot-extk-12.html) | ExCallback 사용법과 Photon 콜백, Qt 시그널·슬롯과의 차이 |
-| [ExWatch](https://www.execunix.net/2026/12/exwatch-windows-linux-extk-12.html) | Windows와 Linux의 GUI 이벤트 루프와 스레드 간 알림 |
-| [ExRender](https://www.execunix.net/2026/12/exrender-opaquetransparent-extk-12.html) | 영역 기반 컬링과 Opaque/Transparent 그리기 최적화 |
-| [ExWidget 계층 트리](https://www.execunix.net/2026/12/exwidget-stl-extk-12.html) | 침입형 원형 리스트와 STL 컨테이너 성능 비교 |
-| [빌드 시스템](https://www.execunix.net/2026/12/extk-mkcore-confsdk-confx11y-extk-12.html) | mkcore 분석과 기본 빌드 과정 |
-| [appdemo 예제 사용법](https://www.execunix.net/2026/12/extk-appdemo-extk-12.html) | 빌드, 실행, 화면 구성, 콘솔 명령 |
+| [libex2 API 레퍼런스](https://www.execunix.net/2026/12/appdemo2-libex2-api.html) | 앱 구조, 위젯, 윈도우, 콜백, 메시지, 그리기 API |
+| [ExCallback 설계](https://www.execunix.net/2026/12/appdemo2-api-01.html) | ExCallback 사용법과 Photon 콜백, Qt 시그널·슬롯과의 차이 |
+| [ExWatch](https://www.execunix.net/2026/12/appdemo2-api-02.html) | Windows와 Linux의 GUI 이벤트 루프와 스레드 간 알림 |
+| [ExRender](https://www.execunix.net/2026/12/appdemo2-api-03.html) | 영역 기반 컬링과 Opaque/Transparent 그리기 최적화 |
+| [ExWidget 계층 트리](https://www.execunix.net/2026/12/appdemo2-api-04.html) | 침입형 원형 리스트와 STL 컨테이너 성능 비교 |
+| [빌드 시스템](https://www.execunix.net/2026/12/appdemo2-api-05.html) | mkcore 분석과 기본 빌드 과정 |
+| [appdemo 예제 사용법](https://www.execunix.net/2026/12/appdemo2-api-06.html) | 빌드, 실행, 화면 구성, 콘솔 명령 |
 
 ## 라이선스
 

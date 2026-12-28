@@ -2,7 +2,7 @@
 
 [한국어](../libec2-03.md)
 
-[All articles](README.md) · Article 03 · [Previous article](libec2-02.md) · [Next article](libec2-04.md)
+[All articles](README.md) · Article 03 · [Board (Korean)](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=3) · [Blog (Korean)](https://www.execunix.net/2026/12/excallback-photon-qt-signalslot-extk-12.html) · [Previous article](libec2-02.md) · [Next article](libec2-04.md)
 
 ## Overview
 

@@ -62,8 +62,8 @@ api.execunix.net에 게시했던 함수별 레퍼런스를 [한국어](../refdoc
 | 15~17 | [appdemo 빌드와 조작](intro/appdemo-01.md), [두 스레드의 시작과 종료](intro/appdemo-02.md), [예제 패턴과 내 앱 만들기](intro/appdemo-03.md) |
 | 18~19 | appdemo2 [01편 소개와 사용법](intro/appdemo2-01.md), [02편 libex2 API 사용 패턴](intro/appdemo2-02.md)과 실습 목차 |
 | 20~28 | appdemo2 [03편 프로그램 시작과 입력 메시지](intro/appdemo2-03.md)부터 [11편 동작 검증과 성능 분석](intro/appdemo2-11.md)까지 |
-| 29 | [[EXTK 1.2] API 레퍼런스](intro/ref-api.md) · [게시판](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=19) · [블로그](https://www.execunix.net/2026/12/extk-12-api-reference.html) |
-| 30 | [[EXTK 1.2] APP 예제](intro/ref-app.md) · [게시판](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=20) · [블로그](https://www.execunix.net/2026/12/extk-12-app-examples.html) |
+| 29 | [[EXTK 1.2] API 레퍼런스](intro/ref-api.md) · [게시판](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=29) · [블로그](https://www.execunix.net/2026/12/extk-ref-api.html) |
+| 30 | [[EXTK 1.2] APP 예제](intro/ref-app.md) · [게시판](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=30) · [블로그](https://www.execunix.net/2026/12/extk-ref-app.html) |
 
 소개 글은 `extk-1.2/docs/extk.api/intro/`에서 [한국어판](intro/README.md)과 [영어판](intro/en/README.md)의 Markdown 원고를 직접 편집합니다. 영어판은 `en/` 아래에 한국어판과 같은 파일명과 게시글 번호를 사용합니다. 각 원고의 제목 아래에서 같은 글의 다른 언어판으로 이동할 수 있습니다.
 
@@ -86,7 +86,7 @@ python3 -B docs/extk.api/intro/tools/build.py --lang both --zip
 | `preview/index.html` | 게시 순서대로 정리한 30편의 목차와 로컬 미리보기 |
 | `intro/libex2-01-제목.txt`, `intro/libex2-01.html` 등 | 게시판 제목과 본문 |
 | `intro/libex2-01/` 등 | 원본 크기 그대로 변환한 도식과 화면 캡처 PNG |
-| `app/libex2-api.html` 등 | libec2, appcore, libex2, appdemo 17편의 Blogger 본문 |
+| `app/libex2-api.html` 등 | 소개 글 30편의 Blogger 본문 |
 | `en/preview/index.html`, `en/intro/libex2-01-title.txt` 등 | 영어판 미리보기와 게시판 제목입니다. 본문과 그림도 `en/` 아래에 같은 구조로 저장합니다. |
 | `libex2-appdemo.zip` | 기본 명령으로 만든 한국어판 묶음입니다. `--lang both --zip`은 같은 경로에 한영 통합 묶음을 만듭니다. |
 | `en/libex2-appdemo.zip` | `--lang en --zip`으로 만든 영어판 묶음 |
@@ -100,3 +100,36 @@ python3 -B docs/extk.api/intro/tools/build.py --lang both --zip --image-base htt
 `--lang both`는 한국어판 그림 주소에 지정한 경로를 사용하고 영어판 그림 주소에는 `/en`을 덧붙입니다. 한 언어만 만들 때는 `--image-base`에 그 언어의 공개 주소를 직접 지정합니다. 로컬 미리보기는 두 경우 모두 묶음 안의 그림을 사용합니다.
 
 Linux의 `extk-1.2/`에서 `python3 -B docs/extk.api/intro/tools/test_build.py`를 실행하면 임시 폴더에 한영 통합 묶음과 영어판 묶음을 만들고 미리보기의 언어 전환과 상대 링크를 검사합니다.
+
+### 게시판과 블로그 54편의 링크
+
+[소개 글 30편](intro/README.md)과 [개발 노트 18편](../devnote/README.md)을 게시판과 같은 순서로 묶습니다.
+개발 노트 00편은 제외하고 01편은 세 글, 10·11·12·14편은 두 글씩으로 나눕니다.
+예를 들어 31번에서 9.4절을 선택하면 32번의 그 절로 이동합니다.
+
+게시판과 블로그의 글 주소는 [소개 글 01~30번](intro/README.md)과
+[개발 노트 31~54번](../devnote/README.md#게시판과-블로그)에서 확인하면 됩니다.
+01~20번은 기존 블로그 글의 주소를 처음 발행한 순서대로 사용합니다.
+주소에 이전 글의 주제가 남아 있으면 목록의 번호를 기준으로 찾으면 됩니다.
+블로그 주소가 아직 없는 글은 게시판의 같은 글과 절로 연결합니다.
+웹에 올라오지 않은 레퍼런스는 공개 저장소의 같은 언어 원문으로 연결합니다.
+
+Linux에서 `extk-1.2/`를 기준으로 아래 명령을 실행합니다. 파일만 만들며 외부 글은 수정하지 않습니다.
+
+```sh
+python3 -B docs/extk.api/intro/tools/build_blog.py
+```
+
+`out/extk.api/blog/`의 `preview/index.html`에서 글 사이의 이동 경로를 확인합니다.
+`links.md`에는 글 번호와 제목, 블로그와 게시판 주소가 있습니다.
+`posts/NN.txt`와 `posts/NN.html`은 제목과 본문이며 `blog.zip`에 미리보기와 함께 담깁니다.
+[그림 주소 목록](intro/tools/blog_images.json)은 본문과 원본 보기에 같은 공개 PNG를 연결합니다.
+
+기본 명령은 한국어판 소개 글 목록과 개발 노트 목록에서 주소를 읽습니다.
+누락된 주소를 추가하려면 `urls.json`을 `extk-1.2/blog-urls.json`으로 복사하고 두 자리 번호의 빈 값에 실제 고유 주소를 적습니다.
+`--require-complete`는 주소가 하나라도 비어 있으면 생성을 중단합니다.
+일부만 확정된 동안에는 이 옵션을 생략하면 됩니다.
+
+```sh
+python3 -B docs/extk.api/intro/tools/build_blog.py --urls blog-urls.json --require-complete
+```

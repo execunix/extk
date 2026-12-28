@@ -2,7 +2,7 @@
 
 [English](en/libex2-01.md)
 
-[전체 목록](README.md) · 게시글 09 · [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=1) · [이전 글](appcore-04.md) · [다음 글](libex2-02.md)
+[전체 목록](README.md) · 게시글 09 · [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=9) · [블로그 원문](https://www.execunix.net/2026/12/appdemo2-libex2-api.html) · [이전 글](appcore-04.md) · [다음 글](libex2-02.md)
 
 ## 개요
 

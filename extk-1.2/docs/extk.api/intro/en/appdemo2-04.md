@@ -2,7 +2,7 @@
 
 [한국어](../appdemo2-04.md)
 
-[All articles](README.md) · Article 21 · [Original post (Korean)](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=11)
+[All articles](README.md) · Article 21 · [Board (Korean)](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=21) · [Blog (Korean)](https://www.execunix.net/2026/12/extk-appdemo2-04.html)
 
 ## Overview
 

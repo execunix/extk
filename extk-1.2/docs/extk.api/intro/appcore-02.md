@@ -2,7 +2,7 @@
 
 [English](en/appcore-02.md)
 
-[전체 목록](README.md) · 게시글 06 · [이전 글](appcore-01.md) · [다음 글](appcore-03.md)
+[전체 목록](README.md) · 게시글 06 · [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=6) · [블로그 원문](https://www.execunix.net/2026/12/exwidget-stl-extk-12.html) · [이전 글](appcore-01.md) · [다음 글](appcore-03.md)
 
 ## 개요
 

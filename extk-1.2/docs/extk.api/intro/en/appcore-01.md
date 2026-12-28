@@ -2,7 +2,7 @@
 
 [한국어](../appcore-01.md)
 
-[All articles](README.md) · Article 05 · [Previous article](libec2-04.md) · [Next article](appcore-02.md)
+[All articles](README.md) · Article 05 · [Board (Korean)](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=5) · [Blog (Korean)](https://www.execunix.net/2026/12/exrender-opaquetransparent-extk-12.html) · [Previous article](libec2-04.md) · [Next article](appcore-02.md)
 
 ## Overview
 

@@ -6,7 +6,9 @@
 
 [libec2](#libec2) → [appcore](#appcore) → [libex2](#libex2) → [appdemo](#appdemo) → [appdemo2](#appdemo2-실습) 순서로 읽은 뒤 [한영 레퍼런스 목록](#한영-레퍼런스-목록)에서 필요한 문서를 찾으면 됩니다.
 
-표의 번호는 30편 전체의 게시 순서입니다. 연재별 편 번호는 01부터 시작합니다. 예를 들어 게시글 15번은 `appdemo` 연재의 01편입니다. 제목을 누르면 최신 원고가 열립니다. 게시판과 블로그의 원문은 연재를 재구성하기 전의 번호나 제목으로 표시될 수 있습니다.
+표의 번호는 30편 전체의 게시 순서입니다. 연재별 편 번호는 01부터 시작합니다. 예를 들어 게시글 15번은 `appdemo` 연재의 01편입니다. 제목을 누르면 최신 원고가 열립니다. 게시판 원문은 이 목록의 순서와 제목을 따릅니다.
+
+블로그 01~20번은 기존 글의 주소를 처음 발행한 순서대로 사용합니다. 31~54번의 게시판과 블로그 주소는 [개발 노트 목록](../../devnote/README.md#게시판과-블로그)에서 확인하면 됩니다.
 
 | 관심 주제 | 라이브러리 | 첫 실습 |
 | --- | --- | --- |
@@ -21,10 +23,10 @@
 
 | 번호 | 문서 | 게시판 | 블로그 |
 |---|---|---|---|
-| 01 | [[libec2-01] libec2 시작하기와 기본 API](libec2-01.md) | 게시 전 | 게시 전 |
-| 02 | [[libec2-02] ExCallback의 구조와 호출 순서](libec2-02.md) | 게시 전 | 게시 전 |
-| 03 | [[libec2-03] ExWatch 이벤트 루프와 플랫폼별 대기](libec2-03.md) | 게시 전 | 게시 전 |
-| 04 | [[libec2-04] ExTimer와 ExEvent로 작업 스레드 연결하기](libec2-04.md) | 게시 전 | 게시 전 |
+| 01 | [[libec2-01] libec2 시작하기와 기본 API](libec2-01.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=1) | [블로그 원문](https://www.execunix.net/2026/12/libex2-api-extk-12.html) |
+| 02 | [[libec2-02] ExCallback의 구조와 호출 순서](libec2-02.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=2) | [블로그 원문](https://www.execunix.net/2026/12/extk-appdemo-extk-12.html) |
+| 03 | [[libec2-03] ExWatch 이벤트 루프와 플랫폼별 대기](libec2-03.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=3) | [블로그 원문](https://www.execunix.net/2026/12/excallback-photon-qt-signalslot-extk-12.html) |
+| 04 | [[libec2-04] ExTimer와 ExEvent로 작업 스레드 연결하기](libec2-04.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=4) | [블로그 원문](https://www.execunix.net/2026/12/exwatch-windows-linux-extk-12.html) |
 
 ## appcore
 
@@ -32,10 +34,10 @@
 
 | 번호 | 문서 | 게시판 | 블로그 |
 |---|---|---|---|
-| 05 | [[appcore-01] libec2와 appcore 개발 개요](appcore-01.md) | 게시 전 | 게시 전 |
-| 06 | [[appcore-02] Main Watch와 통신 시험의 구조](appcore-02.md) | 게시 전 | 게시 전 |
-| 07 | [[appcore-03] libec2 API로 UDP 클라이언트 만들기](appcore-03.md) | 게시 전 | 게시 전 |
-| 08 | [[appcore-04] Linux와 Windows에서 libec2와 appcore 빌드하기](appcore-04.md) | 게시 전 | 게시 전 |
+| 05 | [[appcore-01] libec2와 appcore 개발 개요](appcore-01.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=5) | [블로그 원문](https://www.execunix.net/2026/12/exrender-opaquetransparent-extk-12.html) |
+| 06 | [[appcore-02] Main Watch와 통신 시험의 구조](appcore-02.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=6) | [블로그 원문](https://www.execunix.net/2026/12/exwidget-stl-extk-12.html) |
+| 07 | [[appcore-03] libec2 API로 UDP 클라이언트 만들기](appcore-03.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=7) | [블로그 원문](https://www.execunix.net/2026/12/extk-mkcore-confsdk-confx11y-extk-12.html) |
+| 08 | [[appcore-04] Linux와 Windows에서 libec2와 appcore 빌드하기](appcore-04.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=8) | [블로그 원문](https://www.execunix.net/2026/12/appdemo2-guide.html) |
 
 ## libex2
 
@@ -43,22 +45,22 @@
 
 | 번호 | 문서 | 게시판 | 블로그 |
 |---|---|---|---|
-| 09 | [[libex2-01] libex2 API 레퍼런스 (extk 1.2)](libex2-01.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=1) | [블로그 원문](https://www.execunix.net/2026/12/libex2-api-extk-12.html) |
-| 10 | [[libex2-02] ExCallback 설계와 Photon 콜백, Qt Signal/Slot 비교](libex2-02.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=3) | [블로그 원문](https://www.execunix.net/2026/12/excallback-photon-qt-signalslot-extk-12.html) |
-| 11 | [[libex2-03] ExWatch의 Windows와 Linux 이벤트 루프 및 동기화](libex2-03.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=4) | [블로그 원문](https://www.execunix.net/2026/12/exwatch-windows-linux-extk-12.html) |
-| 12 | [[libex2-04] ExRender의 영역 기반 컬링과 Opaque/Transparent 그리기 최적화](libex2-04.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=5) | [블로그 원문](https://www.execunix.net/2026/12/exrender-opaquetransparent-extk-12.html) |
-| 13 | [[libex2-05] ExWidget 계층 트리 구조와 STL 컨테이너 성능 비교](libex2-05.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=6) | [블로그 원문](https://www.execunix.net/2026/12/exwidget-stl-extk-12.html) |
-| 14 | [[libex2-06] mkcore 빌드 시스템과 CONF_SDK, CONF_X11 설정](libex2-06.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=7) | [블로그 원문](https://www.execunix.net/2026/12/extk-mkcore-confsdk-confx11y-extk-12.html) |
+| 09 | [[libex2-01] libex2 API 레퍼런스 (extk 1.2)](libex2-01.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=9) | [블로그 원문](https://www.execunix.net/2026/12/appdemo2-libex2-api.html) |
+| 10 | [[libex2-02] ExCallback 설계와 Photon 콜백, Qt Signal/Slot 비교](libex2-02.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=10) | [블로그 원문](https://www.execunix.net/2026/12/appdemo2-api-01.html) |
+| 11 | [[libex2-03] ExWatch의 Windows와 Linux 이벤트 루프 및 동기화](libex2-03.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=11) | [블로그 원문](https://www.execunix.net/2026/12/appdemo2-api-02.html) |
+| 12 | [[libex2-04] ExRender의 영역 기반 컬링과 Opaque/Transparent 그리기 최적화](libex2-04.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=12) | [블로그 원문](https://www.execunix.net/2026/12/appdemo2-api-03.html) |
+| 13 | [[libex2-05] ExWidget 계층 트리 구조와 STL 컨테이너 성능 비교](libex2-05.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=13) | [블로그 원문](https://www.execunix.net/2026/12/appdemo2-api-04.html) |
+| 14 | [[libex2-06] mkcore 빌드 시스템과 CONF_SDK, CONF_X11 설정](libex2-06.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=14) | [블로그 원문](https://www.execunix.net/2026/12/appdemo2-api-05.html) |
 
 ## appdemo
 
-`libex2`만으로 만든 appdemo의 빌드와 조작, 두 스레드의 역할, 위젯과 명령 처리기의 구현을 순서대로 살펴봅니다. 원고는 `appdemo-01.md`부터 `appdemo-03.md`까지입니다. 기존에 `[libex2-02] extk appdemo 예제 사용법 (extk 1.2)`으로 게시한 글을 이 연재의 [01편](appdemo-01.md)으로 옮겼습니다. 도식은 `appdemo-02-01-watch-threads.svg`처럼 원고 번호에 맞춥니다. 화면을 직접 조작하며 구현을 따라가는 실습은 [appdemo 코드 해설](../../refdoc/ko/app/appdemo.md#구현-따라가기)에서 확인하면 됩니다.
+`libex2`만으로 만든 appdemo의 빌드와 조작, 두 스레드의 역할, 위젯과 명령 처리기의 구현을 순서대로 살펴봅니다. 원고는 `appdemo-01.md`부터 `appdemo-03.md`까지입니다. appdemo 사용법은 [15번](appdemo-01.md)에서 확인하면 됩니다. 예전 appdemo 블로그 주소는 현재 [02번 ExCallback 글](libec2-02.md)로 연결됩니다. 도식은 `appdemo-02-01-watch-threads.svg`처럼 원고 번호에 맞춥니다. 화면을 직접 조작하며 구현을 따라가는 실습은 [appdemo 코드 해설](../../refdoc/ko/app/appdemo.md#구현-따라가기)에서 확인하면 됩니다.
 
 | 번호 | 문서 | 게시판 | 블로그 |
 |---|---|---|---|
-| 15 | [[appdemo-01] extk appdemo 예제 사용법 (extk 1.2)](appdemo-01.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=2) | [블로그 원문](https://www.execunix.net/2026/12/extk-appdemo-extk-12.html) |
-| 16 | [[appdemo-02] 두 스레드의 시작과 종료](appdemo-02.md) | 게시 전 | 게시 전 |
-| 17 | [[appdemo-03] 예제 패턴과 내 앱 만들기](appdemo-03.md) | 게시 전 | 게시 전 |
+| 15 | [[appdemo-01] extk appdemo 예제 사용법 (extk 1.2)](appdemo-01.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=15) | [블로그 원문](https://www.execunix.net/2026/12/appdemo2-api-06.html) |
+| 16 | [[appdemo-02] 두 스레드의 시작과 종료](appdemo-02.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=16) | [블로그 원문](https://www.execunix.net/2026/12/appdemo2-api-07.html) |
+| 17 | [[appdemo-03] 예제 패턴과 내 앱 만들기](appdemo-03.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=17) | [블로그 원문](https://www.execunix.net/2026/12/appdemo2-api-08.html) |
 
 ## appdemo2 실습
 
@@ -69,17 +71,17 @@
 
 | 번호 | 문서 | 게시판 | 블로그 |
 |---|---|---|---|
-| 18 | [[appdemo2-01] 소개와 사용법](appdemo2-01.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=8) | [블로그 원문](https://www.execunix.net/2026/12/appdemo2-guide.html) |
-| 19 | [[appdemo2-02] libex2 API 사용 패턴](appdemo2-02.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=9) | [블로그 원문](https://www.execunix.net/2026/12/appdemo2-libex2-api.html) |
-| 20 | [[appdemo2-03] 프로그램 시작과 입력 메시지](appdemo2-03.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=10) | [블로그 원문](https://www.execunix.net/2026/12/appdemo2-api-01.html) |
-| 21 | [[appdemo2-04] 위젯 트리와 레이아웃](appdemo2-04.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=11) | [블로그 원문](https://www.execunix.net/2026/12/appdemo2-api-02.html) |
-| 22 | [[appdemo2-05] 위젯 이벤트와 포커스](appdemo2-05.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=12) | [블로그 원문](https://www.execunix.net/2026/12/appdemo2-api-03.html) |
-| 23 | [[appdemo2-06] 그리기와 부분 갱신](appdemo2-06.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=13) | [블로그 원문](https://www.execunix.net/2026/12/appdemo2-api-04.html) |
-| 24 | [[appdemo2-07] 리소스와 타이머](appdemo2-07.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=14) | [블로그 원문](https://www.execunix.net/2026/12/appdemo2-api-05.html) |
-| 25 | [[appdemo2-08] 메시지 필터와 모달 팝업](appdemo2-08.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=15) | [블로그 원문](https://www.execunix.net/2026/12/appdemo2-api-06.html) |
-| 26 | [[appdemo2-09] 명령과 입력 자동화](appdemo2-09.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=16) | [블로그 원문](https://www.execunix.net/2026/12/appdemo2-api-07.html) |
-| 27 | [[appdemo2-10] 특수 이벤트 처리기](appdemo2-10.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=17) | [블로그 원문](https://www.execunix.net/2026/12/appdemo2-api-08.html) |
-| 28 | [[appdemo2-11] 동작 검증과 성능 분석](appdemo2-11.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=18) | [블로그 원문](https://www.execunix.net/2026/12/appdemo2-api-09.html) |
+| 18 | [[appdemo2-01] 소개와 사용법](appdemo2-01.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=18) | [블로그 원문](https://www.execunix.net/2026/12/appdemo2-api-09.html) |
+| 19 | [[appdemo2-02] libex2 API 사용 패턴](appdemo2-02.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=19) | [블로그 원문](https://www.execunix.net/2026/12/extk-12-api-reference.html) |
+| 20 | [[appdemo2-03] 프로그램 시작과 입력 메시지](appdemo2-03.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=20) | [블로그 원문](https://www.execunix.net/2026/12/extk-12-app-examples.html) |
+| 21 | [[appdemo2-04] 위젯 트리와 레이아웃](appdemo2-04.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=21) | [블로그 원문](https://www.execunix.net/2026/12/extk-appdemo2-04.html) |
+| 22 | [[appdemo2-05] 위젯 이벤트와 포커스](appdemo2-05.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=22) | [블로그 원문](https://www.execunix.net/2026/12/extk-appdemo2-05.html) |
+| 23 | [[appdemo2-06] 그리기와 부분 갱신](appdemo2-06.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=23) | [블로그 원문](https://www.execunix.net/2026/12/extk-appdemo2-06.html) |
+| 24 | [[appdemo2-07] 리소스와 타이머](appdemo2-07.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=24) | [블로그 원문](https://www.execunix.net/2026/12/extk-appdemo2-07.html) |
+| 25 | [[appdemo2-08] 메시지 필터와 모달 팝업](appdemo2-08.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=25) | [블로그 원문](https://www.execunix.net/2026/12/extk-appdemo2-08.html) |
+| 26 | [[appdemo2-09] 명령과 입력 자동화](appdemo2-09.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=26) | [블로그 원문](https://www.execunix.net/2026/12/extk-appdemo2-09.html) |
+| 27 | [[appdemo2-10] 특수 이벤트 처리기](appdemo2-10.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=27) | [블로그 원문](https://www.execunix.net/2026/12/extk-appdemo2-10.html) |
+| 28 | [[appdemo2-11] 동작 검증과 성능 분석](appdemo2-11.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=28) | [블로그 원문](https://www.execunix.net/2026/12/extk-appdemo2-11.html) |
 
 [img/](img/)에서 실습 도식은 SVG로, 화면 캡처는 PNG로 관리합니다. 예를 들어 [appdemo2-02-01-architecture.svg](img/appdemo2-02-01-architecture.svg)는 02편의 첫 그림입니다. 01편의 [초기화 화면](img/appdemo2-01-01-reset.png)은 카운터가 0일 때의 버튼 상태를, 02편의 [증가 결과](img/appdemo2-02-02-counter.png)는 카운터가 41일 때의 게이지를 보여 줍니다.
 
@@ -91,5 +93,5 @@
 
 | 번호 | 문서 | 게시판 | 블로그 |
 |---|---|---|---|
-| 29 | [[EXTK 1.2] API 레퍼런스](ref-api.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=19) | [블로그 원문](https://www.execunix.net/2026/12/extk-12-api-reference.html) |
-| 30 | [[EXTK 1.2] APP 예제](ref-app.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=20) | [블로그 원문](https://www.execunix.net/2026/12/extk-12-app-examples.html) |
+| 29 | [[EXTK 1.2] API 레퍼런스](ref-api.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=29) | [블로그 원문](https://www.execunix.net/2026/12/extk-ref-api.html) |
+| 30 | [[EXTK 1.2] APP 예제](ref-app.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=30) | [블로그 원문](https://www.execunix.net/2026/12/extk-ref-app.html) |

@@ -2,7 +2,7 @@
 
 [한국어](../appdemo2-02.md)
 
-[All articles](README.md) · Article 19 · [Original post (Korean)](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=9)
+[All articles](README.md) · Article 19 · [Board (Korean)](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=19) · [Blog (Korean)](https://www.execunix.net/2026/12/extk-12-api-reference.html)
 
 ## Overview
 
@@ -25,7 +25,7 @@ Follow the [first exercise](#first-exercise) to activate a button with a command
 | The Book | Topic | Actions to check for yourself | Key APIs and implementations |
 | --- | --- | --- | --- |
 | 01 | [Introduction and usage](appdemo2-01.md) | Make the counter 0 and check the Reset button. Record key input selected 02 times in the list view to play. | `appdemo2.ini`, `capture`, `--record`, `--replay` |
-| 02 | [Working with the libex2 API](appdemo2-02.md#from-input-to-display) | Run the Increase button and save the screen with the counter turned 41. | `onActivate()`, `addCounter()`, `damage()`, `flush()` |
+| 02 | [Working with the libex2 API](#from-input-to-display) | Run the Increase button and save the screen with the counter turned 41. | `onActivate()`, `addCounter()`, `damage()`, `flush()` |
 | 03 | [Program startup and input messages](appdemo2-03.md) | Open the list view demo with F4 and check that the clock is still moving. | `ExApp`, `ExWatch`, `ioAdd()`, `ExMsg` |
 | 04 | [Widget tree and layout](appdemo2-04.md) | Expand the menu and replace the position shown in `enum` with the window coordinates. | `ExWidget::init()`, `layout()`, `Ex_CbLayout` |
 | 05 | [Widget events and focus](appdemo2-05.md) | Compare short clicks and long presses, and find the touch area outside the button. | `tryAddListenerCopy()`, `setSelect()`, `setCapture()`, `giveFocus()` |

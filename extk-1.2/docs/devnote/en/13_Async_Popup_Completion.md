@@ -24,10 +24,10 @@ The proposed method only calls `settings.openNotify(POPUP_SETTINGS, ++serial)` w
 | How to Call | The value that the caller receives | Where to handle completions |
 | --- | --- | --- |
 | Original [`exec()`](../../../libextk/etdialog.cpp#L292-L310) | Exit the nested event loop and return whether or not to approve. | Divide by return value from the function called. |
-| Original [`open(initialFocus, completed)`](../../../libextk/etdialog.h#L50-L52) | Returns whether to start. | Each request is approved by the specified `Completion(bool)`. |
+| Original [`open(initialFocus, completed)`](../../../libextk/etdialog.h#L51-L53) | Returns whether to start. | Each request is approved by the specified `Completion(bool)`. |
 | Proposed `openNotify(id, request, initialFocus)` | Returns whether to start. The default for `initialFocus` is `nullptr`. | Once connected to the screen, the `onPopupDone()` receives the ID, the request number, and the reason for completion. |
 
-**Why collect completed notices in one place** — `openNotify()` directly informs you of the ID and request number that `EtDialog` received when it opened popup. So every time your app calls `open()`, you don't have to write lambda to check for receiver life and convert it to a notification like [`Ex_CbPopupClose`](../../../appdemo2/src/message.h#L43-L46) in your app. Unlike `false` in `Completion(bool)`, `Result` distinguishes between user rejection and popup loss.
+**Why collect completed notices in one place** — `openNotify()` directly informs you of the ID and request number that `EtDialog` received when it opened popup. So every time your app calls `open()`, you don't have to write lambda to check for receiver life and convert it to a notification like [`Ex_CbPopupClose`](../../../appdemo2/src/message.h#L46-L49) in your app. Unlike `false` in `Completion(bool)`, `Result` distinguishes between user rejection and popup loss.
 
 The test patch adds the following public API to `EtDialog`.
 
@@ -103,11 +103,11 @@ Only the existing fields in [`ExCbInfo`](../../../libex2/excallback.h#L22-L30) c
 | --- | --- | --- |
 | `sender` | `this` pointing to the `Screen` object | Own `ExWindow` called listener. If popup is already destroyed, you can still process the cancellation on the remaining screen. |
 | `info->type` | `EtDialog::CbCompleted` | This value identifies the completion notice of the dialog. |
-| `info->subtype` | [`POPUP_QUIT_ASK` or `POPUP_SETTINGS`](../../../appdemo2/src/message.h#L34-L41) | Tell me which popup is finished. |
+| `info->subtype` | [`POPUP_QUIT_ASK` or `POPUP_SETTINGS`](../../../appdemo2/src/message.h#L38-L44) | Tell me which popup is finished. |
 | `info->data` | Pointer to `EtDialog::Reply` | `request` is the request number you specified when you opened it, and `result` is one of `Accepted`, `Rejected`, and `Cancelled`. |
 | `info->exmsg` | `nullptr` | It's also done with hiding and destruction, so you don't rely on input messages. |
 
-When **The return value is different.** `openNotify()` returns `true`, it means that the request has been initiated. Approvals are read in `reply.result`. The listener returns `Ex_Continue` for the next response. `true` is [Same as `Ex_Remove`](../../../libex2/extypes.h#L58-L64) and [The listener is removed](../../../libex2/excallback.cpp#L259-L279).
+When **The return value is different.** `openNotify()` returns `true`, it means that the request has been initiated. Approvals are read in `reply.result`. The listener returns `Ex_Continue` for the next response. `true` is [Same as `Ex_Remove`](../../../libex2/extypes.h#L58-L69) and [The listener is removed](../../../libex2/excallback.cpp#L259-L279).
 
 **Copy only the required values from callback.** `info` and `info->data` `reply` are valid only while `invokeListener()` is running. In the example `answers`, the ID, the request number, and the result are left as values. If you copy only `ExCbInfo`, `data` will have the address of the local variable.
 
@@ -157,13 +157,13 @@ if (s.notifyId) {
 ---
 ## 5. Acceptance, rejection, and screen destruction
 
-When the user presses the **Cancel** button, the setting popup calls `reject()`. The result is `Rejected`. `Cancelled` writes if the program hides or destroys popup before receiving a response. [The result of the 12th letter.](12_Sync_Popup_Nested_Loop_Design.md#33-dialog-results-and-cancellation) applied to asynchronous notice.
+When the user presses the **Cancel** button, the setting popup calls `reject()`. The result is `Rejected`. `Cancelled` writes if the program hides or destroys popup before receiving a response. [The distinction between outcomes in note 12](12_Sync_Popup_Nested_Loop_Design.md#33-dialog-results-and-cancellation) applied to asynchronous notice.
 
 | Situation | Suggested Notice | What to do on the Settings screen |
 | --- | --- | --- |
 | Call `accept()` with Save button | `Accepted` | Attempts to save as an edit at the time of approval. |
 | Call `reject()` with Cancel button or Esc | `Rejected` | Discard the edit and return to the previous screen. |
-| Before responding popup [Hide](../../../libextk/etdialog.cpp#L197-L206) or [Destroy](../../../libextk/etdialog.cpp#L325-L332) | `Cancelled` if `ExWindow` is alive | Clean up requests only. Do not read values from a closed widget. |
+| Before responding popup [Hide](../../../libextk/etdialog.cpp#L197-L206) or [Destroy](../../../libextk/etdialog.cpp#L331-L337) | `Cancelled` if `ExWindow` is alive | Clean up requests only. Do not read values from a closed widget. |
 | Proprietary Destroy Up to `ExWindow` | Skip to content | We also organize the screen-owned edits. |
 | Failed to open | `false` return, no notice | The pager only cleans up failed requests. |
 
@@ -172,7 +172,7 @@ If you do the same thing for rejection and cancellation, it checks the result li
 ---
 ## 6. User interactions when changing settings
 
-The figure shows the synchronous [Set Popup](../../../appdemo2/src/view/wgtsettings.cpp#L88-L123) and [Storage processing of the main window](../../../appdemo2/src/view/wndmain.cpp#L708-L734) of the current `appdemo2`. If you close with [Esc](../../../libextk/etdialog.cpp#L367-L371), it retains the existing settings. If you select Save, new skins and languages will be applied only if the file is saved successfully.
+The figure shows the synchronous [Set Popup](../../../appdemo2/src/view/wgtsettings.cpp#L88-L123) and [Storage processing of the main window](../../../appdemo2/src/view/wndmain.cpp#L708-L734) of the current `appdemo2`. If you close with [Esc](../../../libextk/etdialog.cpp#L373-L377), it retains the existing settings. If you select Save, new skins and languages will be applied only if the file is saved successfully.
 
 ![Activity diagram that handles user and settings popup, main window settings changes and displays different results depending on undo, save success, and save failure](img/13-04-settings-user-activity.svg)
 
@@ -257,7 +257,7 @@ void WndMain::handlePopupDone(const uint32 id, const EtDialog::Reply& reply)
 - If you return **The listener returns `Ex_Continue`.** approval as it is, `true` is the same value as `Ex_Remove`, and the listener will fail from the next notification.
 - The Cancel button and Esc for the **Difference between `Rejected` and `Cancelled`.** user are `Rejected`, and `Cancelled` if the program hides or destroys popup before responding. In both cases, the above example will only be edited.
 
-`openNotify()`'s notification is called directly from within [`etDismiss()`](../../../libextk/etdialog.cpp#L139-L167), so `onPopupDone()` runs while popup is closed. After approval, if there is a chain operation that opens the next popup or closes another popup, it may be [Done calls overlapping again](12_Sync_Popup_Nested_Loop_Design.md#26-call-depth-of-exmodalblock-and-exmodalunblock). In this case, the listener copies only the value and publishes it to the existing [`ExPostMessage(em, receiver)`](../../../libex2/exmessage.h#L318-L319), where Main Watch calls `handlePopupDone()` in the next iteration. You get the same execution point as [Message method completed (B)](12_Sync_Popup_Nested_Loop_Design.md#346-example-b-message-method-completed) in article 12. `WM_APP_POPUP_DONE` is the number to add to your app's [List of `WM_APP_*`](../../../appdemo2/src/message.h#L25-L32).
+`openNotify()`'s notification is called directly from within [`etDismiss()`](../../../libextk/etdialog.cpp#L139-L167), so `onPopupDone()` runs while popup is closed. After approval, if there is a chain operation that opens the next popup or closes another popup, it may be [Done calls overlapping again](12_Sync_Popup_Nested_Loop_Design.md#26-call-depth-of-exmodalblock-and-exmodalunblock). In this case, the listener copies only the value and publishes it to the existing [`ExPostMessage(em, receiver)`](../../../libex2/exmessage.h#L317-L320), where Main Watch calls `handlePopupDone()` in the next iteration. You get the same execution point as [Message method completed (B)](12_Sync_Popup_Nested_Loop_Design.md#346-example-b-message-method-completed) in article 12. `WM_APP_POPUP_DONE` is the number to add to your app's [List of `WM_APP_*`](../../../appdemo2/src/message.h#L25-L32).
 
 ```cpp
 // Deferred variant: the listener posts a copy, and the work runs on a later pass.
@@ -333,7 +333,7 @@ The test patch and reproduction script were checked again on December 24, 2026. 
 
 1. The **You should be able to choose where to receive notifications.** test patch always calls the listener of the `ExWindow` it owns in [`etDismiss()`](../../../libextk/etdialog.cpp#L139-L167). In the user list → edit where dialog opens another dialog, the list must receive the edit result. If the list connects the listener to the window separately, all popup in that window must be completed and filtered by ID. `openNotify(receiver, id, request, initialFocus)` suggests how to verify the life of the receiver just before receiving notice. If you omit the receiver, it will notify the `ExWindow` as it is now owned. There is also a way to notify the parent widget in the dialog, but the parent and the processing subject will need to pass the code back on to the other screen.
 2. Inform **The popup ID must not overlap within a receiver.**-owned `ExWindow` that the app screen and library widget in the same window share one `CbCompleted`. Each `openNotify()` requires a rule that divides the ID range. If you use the receiver argument of 1, you can set the ID for each receiver.
-3. **You must specify the reservation range of the callback number.** [`appdemo2`'s callback number annotation](../../../appdemo2/src/message.h#L43-L46) explains that libraries only book values below `Ex_CbUser`. However, [`EtListView::CbSelect`](../../../libextk/etlistview.h#L23) already uses `Ex_CbUser + 0x21U`, and `CbCompleted` in the test patch uses `Ex_CbUser + 0x22U` in the same way. `libextk` schedules from `Ex_CbUser + 0x20U` to `0x3FU`, and the app proposes a way to fix the comment together after setting other values.
+3. **You must specify the reservation range of the callback number.** [`appdemo2`'s callback number annotation](../../../appdemo2/src/message.h#L46-L49) explains that libraries only book values below `Ex_CbUser`. However, [`EtListView::CbSelect`](../../../libextk/etlistview.h#L23) already uses `Ex_CbUser + 0x21U`, and `CbCompleted` in the test patch uses `Ex_CbUser + 0x22U` in the same way. `libextk` schedules from `Ex_CbUser + 0x20U` to `0x3FU`, and the app proposes a way to fix the comment together after setting other values.
 4. Since the **You should test if you mix with the synchronous `exec()`.** synchronous dialog is the default policy, it may occur to open `askModal()` within the completed listener. The nested loop is executed with `etDismiss()` calling the listener, followed by the process of checking the innermost `exec()` session after returning. The test screen does not call `ExInitProcess()`, so this path has not been verified because `exWatchDisp` is empty and `exec()` does not start. In a test that specifies a temporary watch, such as [`ModalWatch` of `libextk` dialog test](../../../libextk/tests/dialog.cpp#L51-L62), you need to check the sequence of `exec()` in the listener, `exec()`, and `openNotify()` in the opposite order.
 
 ---

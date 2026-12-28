@@ -2,7 +2,7 @@
 
 [한국어](../libec2-02.md)
 
-[All articles](README.md) · Article 02 · [Previous article](libec2-01.md) · [Next article](libec2-03.md)
+[All articles](README.md) · Article 02 · [Board (Korean)](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=2) · [Blog (Korean)](https://www.execunix.net/2026/12/extk-appdemo-extk-12.html) · [Previous article](libec2-01.md) · [Next article](libec2-03.md)
 
 ## Overview
 

@@ -401,7 +401,7 @@ Manual registrant `ExWidget::addListener()` also assigned one node when insertin
 
 Button input received from the existing `addListener()`. The experimental version called separately list `counterEvents` only when the counter value changed, running screen updates and log records with priority 1 and 5 respectively. If you press increments, initializations, and decreases at the initial value of 40, the value is 41 → 0 → 0. In the last input, both listeners were executed because the value was the same.
 
-Page has kept two nodes as members. If the second registration failed, we had to separate the first and clean up the two registrations at the end of the widget. After restoration, the [Counter handling function](../../../appdemo2/src/view/wgtpages.cpp#L195) will directly request the screen update.
+Page has kept two nodes as members. If the second registration failed, we had to separate the first and clean up the two registrations at the end of the widget. After restoration, the [Counter handling function](../../../appdemo2/src/view/wgtpages.cpp#L196) will directly request the screen update.
 
 ### 7.3. Registration and Call Costs for Initial Experiments
 

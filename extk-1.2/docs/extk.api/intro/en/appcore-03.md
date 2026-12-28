@@ -2,7 +2,7 @@
 
 [한국어](../appcore-03.md)
 
-[All articles](README.md) · Article 07 · [Previous article](appcore-02.md) · [Next article](appcore-04.md)
+[All articles](README.md) · Article 07 · [Board (Korean)](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=7) · [Blog (Korean)](https://www.execunix.net/2026/12/extk-mkcore-confsdk-confx11y-extk-12.html) · [Previous article](appcore-02.md) · [Next article](appcore-04.md)
 
 ## Overview
 

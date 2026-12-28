@@ -2,7 +2,7 @@
 
 [English](en/appdemo2-02.md)
 
-[전체 목록](README.md) · 게시글 19 · [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=9)
+[전체 목록](README.md) · 게시글 19 · [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=19) · [블로그 원문](https://www.execunix.net/2026/12/extk-12-api-reference.html)
 
 ## 개요
 
@@ -25,7 +25,7 @@
 | 편 | 주제 | 직접 확인할 동작 | 주요 API와 구현 |
 | --- | --- | --- | --- |
 | 01 | [소개와 사용법](appdemo2-01.md) | 카운터를 0으로 만들고 초기화 버튼을 확인합니다. 리스트뷰에서 02번을 선택한 키 입력을 녹화해 재생합니다. | `appdemo2.ini`, `capture`, `--record`, `--replay` |
-| 02 | [libex2 API 사용 패턴](appdemo2-02.md#입력부터-화면-출력까지) | 증가 버튼을 실행하고 카운터가 41로 바뀐 화면을 저장합니다. | `onActivate()`, `addCounter()`, `damage()`, `flush()` |
+| 02 | [libex2 API 사용 패턴](#입력부터-화면-출력까지) | 증가 버튼을 실행하고 카운터가 41로 바뀐 화면을 저장합니다. | `onActivate()`, `addCounter()`, `damage()`, `flush()` |
 | 03 | [프로그램 시작과 입력 메시지](appdemo2-03.md) | F4로 리스트뷰 데모를 열고 시계가 계속 움직이는지 확인합니다. | `ExApp`, `ExWatch`, `ioAdd()`, `ExMsg` |
 | 04 | [위젯 트리와 레이아웃](appdemo2-04.md) | 메뉴를 펼치고 `enum`에 표시된 위치를 윈도우 좌표로 바꿉니다. | `ExWidget::init()`, `layout()`, `Ex_CbLayout` |
 | 05 | [위젯 이벤트와 포커스](appdemo2-05.md) | 짧은 클릭과 길게 누르기를 비교하고 버튼 바깥의 터치 영역을 찾습니다. | `tryAddListenerCopy()`, `setSelect()`, `setCapture()`, `giveFocus()` |
