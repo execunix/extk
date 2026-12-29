@@ -7,13 +7,13 @@
 [실행 안내](../docs/refdoc/ko/app/appdemo.md) ·
 [appcore 연동 구조](#56-appcore-4채널-통신) ·
 [메시지 API](../docs/refdoc/ko/api/Global.md#onxeventsample) ·
-[AppCr API](../docs/refdoc/ko/api/AppCr.md) · [검증 절차](#11-검증-절차)
+[AppGl API](../docs/refdoc/ko/api/AppGl.md) · [검증 절차](#11-검증-절차)
 
 ## 1. 목적과 범위
 
-appdemo는 `libex2`로 구현한 사용자 경험(UX) 예제입니다.
+appdemo에서 `libex2`로 만든 화면이 사용자 입력에 어떻게 반응하는지 확인할 수 있습니다.
 위젯과 메뉴를 조작하며 포커스 이동, 모달 대화상자와 화면의 부분 갱신을 확인합니다.
-기본 윈도우에서 하단의 두 번째 버튼 `Right Panel`을 누르면 오른쪽 패널이 나타납니다.
+메인 윈도우 아래쪽에서 두 번째 버튼인 `Right Panel`을 누르면 오른쪽 패널이 나타납니다.
 `Move Left` 또는 `Move Right`를 길게 눌러 패널을 옮겨보면 됩니다.
 왼쪽 패널의 `Draw Trace`로 그리기 영역을 표시할 수 있습니다.
 오른쪽 맨 위의 `Run appcore`를 누르면 자체 시험 결과가 메인 윈도우 가운데에 나타납니다.
@@ -206,7 +206,8 @@ GUI 스레드는 660ms 뒤에 불투명도가 75%에 이르거나 팝업을 닫�
 팝업을 열 때 팝업 객체와 항목 배열을 새로 만듭니다.
 항목마다 콜백 세 개를 풀에 등록하며, 한 번에 최대 16개 항목을 등록합니다.
 등록에 실패하면 새 팝업을 폐기하고 마지막으로 열린 단계에 포커스를 둡니다.
-`File → Exit`가 종료 명령에 연결되어 있으며 다른 시연 항목에는 제품별 처리가 없습니다.
+`File → Exit`는 종료 명령을 실행합니다.
+다른 시연 항목에는 제품별 처리가 없습니다.
 
 ### 5.4 모달과 보조 윈도우
 
@@ -409,7 +410,7 @@ Main Watch와 GUI 스레드의 워치 초기화, 자식 프로세스 실행과 �
 분할 쓰기까지 모두 성공해야 `record()`로 요청을 등록합니다.
 응답 검증을 통과하면 `socket.refresh()`를 호출하고 수신 건수와 지연 시간을 갱신합니다.
 각 채널은 타이머 콜백 한 번에 프레임을 최대 16개 보냅니다.
-해당 콜백에서 이미 보낸 데이터가 64 KiB 이상이면 다음 호출까지 기다립니다.
+한 번의 콜백에서 이미 64 KiB 이상을 보냈으면 다음 호출까지 기다립니다.
 전송률을 제한하지 않아도 소켓의 남은 출력 공간과 동시 요청 수의 한도는 지킵니다.
 요청의 본문이 64 KiB이면 24바이트 헤더와 본문을 나눠 보내고 수신 쪽도 헤더를 먼저
 읽어 입력 버퍼에 본문이 들어갈 공간을 확보합니다.
@@ -444,7 +445,8 @@ Windows에서는 고해상도 타이머를 GUI 스레드의 입출력 감시에 
 ### 6.1 X11 콜백
 
 [WatchGui::startup()](src/watch.cpp)은 X11 연결의 파일 디스크립터를 `gWatchGui`에 등록합니다.
-[onXeventSample()](../libex2/extk/exapp.cpp)은 Xlib 이벤트를 [ExMsg](../libex2/extk/exmessage.h)로 변환합니다.
+[onXeventSample()](../libex2/extk/exapp.cpp)은 Xlib 이벤트를
+[ExMsg](../libex2/extk/exmessage.h)로 변환합니다.
 이벤트의 윈도우 ID를 유지하므로 보조 윈도우의 입력이 메인 윈도우로 전달되지 않습니다.
 `appdemo2`와 `ExHost`는 각각 전용 입력기를 사용합니다.
 X11 연결 하나에는 이벤트를 읽는 콜백을 하나만 등록해주세요.
@@ -480,8 +482,8 @@ GUI 루프는 이어서 만료된 타이머를 최대 64개 처리합니다.
 대기열을 다시 확인합니다.
 윈도우가 숨겨졌거나 그린 영역이 비어 전송하지 않을 때도 대기열을 확인합니다.
 
-[DefWndProc()](../libex2/extk/exwproc.cpp)는 윈도우 핸들과 수명을 검사하고 필터, 기본 처리, 핸들러 순으로
-전달합니다.
+[DefWndProc()](../libex2/extk/exwproc.cpp)는 윈도우 핸들과 수명을 검사하고
+필터, 기본 처리, 핸들러 순으로 전달합니다.
 필터가 `Ex_Break`를 반환하면 기본 닫기 처리를 취소할 수 있습니다.
 [ExWindow](../libex2/extk/exwindow.cpp)는 메인 윈도우가 파괴될 때 `WM_QUIT`를 게시합니다.
 X11 서버에서 먼저 윈도우를 없앤 경우에도 종료 필터와 핸들러가 끝나기 전에 위젯을
@@ -547,16 +549,17 @@ Linux 호스트의 `extk-1.2/`에서 `bash appdemo/tests/command_gui.sh`를 실�
 실제 지원 값은 장치에 따라 달라집니다.
 장치를 열지 못해도 데모는 계속 실행됩니다.
 
-## 7. 렌더링과 AppCr
+## 7. 렌더링과 AppGl
 
-기본 EXGL 구성의 `AppCr`는 `Exgl`의 별칭입니다.
+기본 EXGL 구성의 `AppGl`은 `Exgl`의 별칭입니다.
 `CONF_CAIRO=y`에서는 앱이 같은 픽셀 버퍼에 그리는 Cairo 컨텍스트를 관리합니다.
 Draw 콜백은 위젯 상태를 읽고 전달받은 영역에만 그립니다.
 위젯 생성·삭제, 배치·표시·포커스 변경과 `damage()` 호출은 콜백 밖에서 처리합니다.
 
 1. 위젯의 `damage()`가 변경 영역을 기록합니다.
-   [ExRender](../libex2/extk/exrender.cpp)는 [ExCanvas](../libex2/extk/excanvas.cpp)에 위젯을 그립니다.
-2. [AppCr](../appcommon/appcr.h)는 그리기 콜백에서 클리핑과 그리기 상태를 관리합니다.
+   [ExRender](../libex2/extk/exrender.cpp)는 [ExCanvas](../libex2/extk/excanvas.cpp)에
+   위젯을 그립니다.
+2. [AppGl](../appcommon/appgl.h)은 그리기 콜백에서 클리핑과 그리기 상태를 관리합니다.
    EXGL은 `toy`의 각 글자를 미리 만든 비트맵으로 그리고, Cairo는 글리프를 변환해 그립니다.
 3. [LcdOut::onFlush()](src/lcdout.cpp)는 `render(painted)`로 실제 그린 영역을 받습니다.
    영역이 비어 있으면 전송을 건너뜁니다.
@@ -598,8 +601,8 @@ Windows에서는 `PostMessageW()`로 `WM_APP_FRAME`과 세션 번호를 보냅�
 아래 설명은 Cairo 구성에만 적용됩니다.
 [EXGL 안내](EXGL.md)에서 호환 함수와 도형의 제약을 확인하면 됩니다.
 
-[AppCr](../appcommon/appcr.h)는 Cairo 컨텍스트의 상태를 저장하고 복원합니다.
-앱에서 `cairo_*` 함수를 직접 호출하고 [appcr.cpp](../appcommon/appcr.cpp)를
+[AppGl](../appcommon/appgl.h)은 Cairo 컨텍스트의 상태를 저장하고 복원합니다.
+앱에서 `cairo_*` 함수를 직접 호출하고 [appgl.cpp](../appcommon/appgl.cpp)를
 Cairo, FreeType과 함께 링크합니다.
 
 ## 8. 파일과 자원 수명

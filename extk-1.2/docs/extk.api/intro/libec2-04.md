@@ -6,7 +6,7 @@
 
 ## 개요
 
-메인 스레드가 100ms 간격으로 1, 2, 3을 보내면 작업 스레드가 제곱한 값 1, 4, 9를 출력합니다. 메인 스레드는 결과를 기다리며 멈추지 않고, 완료 신호를 받을 때마다 개수를 확인합니다.
+메인 스레드가 100 ms 간격으로 1, 2, 3을 보내면 작업 스레드가 제곱한 값 1, 4, 9를 출력합니다. 메인 스레드는 결과를 기다리며 멈추지 않고, 완료 신호를 받을 때마다 개수를 확인합니다.
 
 이 글에서는 이 프로그램에 필요한 타이머, 신호와 잠금을 하나씩 살펴본 뒤 전체 코드를 실행합니다. 콜백이 실행되는 루프는 [libec2-03](libec2-03.md)에서 확인하면 됩니다.
 
@@ -59,7 +59,7 @@
 
 ## 2. 수신자의 수명과 타이머
 
-타이머보다 먼저 사라질 수 있는 객체에는 `ExLife`를 멤버로 두고 `initBound()`에 수명 토큰을 넘깁니다. 다음 예제는 20ms 간격으로 `onTick()`을 호출하다가 110ms 뒤에 수신자를 파기합니다. 그 뒤로는 호출 횟수가 늘지 않습니다.
+타이머보다 먼저 사라질 수 있는 객체에는 `ExLife`를 멤버로 두고 `initBound()`에 수명 토큰을 넘깁니다. 다음 예제는 20 ms 간격으로 `onTick()`을 호출하다가 110 ms 뒤에 수신자를 파기합니다. 그 뒤로는 호출 횟수가 늘지 않습니다.
 
 ```cpp
 #include <excu2.h>
@@ -145,7 +145,7 @@ void increment(ExMutex& sharedMutex, uint32& value) {
 
 ### 데이터 보호하기: enter와 leave
 
-[작업 스레드 예제](#6-예제-작업-스레드)의 `Worker::post()`에서 Main Watch가 Worker의 큐에 값 하나를 넣는 과정을 살펴보겠습니다.
+[작업 스레드 예제](#6-예제-작업-스레드)의 `Worker::post()`에서 Main Watch가 Worker의 큐에 값 하나를 넣는 과정을 살펴봅니다.
 [`enter()`와 `leave()`](../../../libex2/excu/exwatch.h)는 그 워치의 뮤텍스를 잠그고 풉니다.
 `ExWatch`를 상속한 Worker는 자신의 `mutex`에 직접 접근하므로 이 함수에서는 [`ExAutoLock`](../../../libex2/excu/exthread.h)으로 잠금 범위를 정합니다.
 
@@ -219,7 +219,7 @@ int main(int argc, char* argv[]) {
 
 ## 6. 예제: 작업 스레드
 
-메인 스레드는 **Main Watch**에 등록한 타이머로 100ms마다 작업을 보냅니다. 작업 스레드인 Worker는 `evJob` 신호를 받으면 큐에 쌓인 작업을 처리하고 `evDone`으로 완료를 알립니다. 예제의 `Worker::post()`는 작업 값을 직접 보관하려고 따로 만든 함수이며 [앞에서 살펴본 `ExWatch::post()`](#작업-게시하기-post)와 다릅니다.
+메인 스레드는 **Main Watch**에 등록한 타이머로 100 ms마다 작업을 보냅니다. 작업 스레드인 Worker는 `evJob` 신호를 받으면 큐에 쌓인 작업을 처리하고 `evDone`으로 완료를 알립니다. 예제의 `Worker::post()`는 작업 값을 직접 보관하려고 따로 만든 함수이며 [앞에서 살펴본 `ExWatch::post()`](#작업-게시하기-post)와 다릅니다.
 
 ![Main이 Worker 큐에 작업을 넣고 evJob으로 깨우면 Worker가 제곱을 계산하고 evDone을 보냅니다. Main은 완료 횟수가 3 이상이면 종료합니다.](img/libec2-04-02-worker.svg)
 
@@ -331,7 +331,7 @@ g++ -std=c++17 -DEX_CORE_ONLY -Ilibex2/excu /tmp/worker.cpp \
 [main] exit
 ```
 
-> - `ExInitProcess()`로 등록한 메인 스레드의 상태는 `Borrowed`입니다. `leave()`와 `fini()`를 차례로 호출하면 됩니다. `tid`나 `hThread`를 직접 수정할 필요가 없습니다.
+> - `ExInitProcess()`로 등록한 메인 스레드의 상태는 `Borrowed`입니다. `leave()`와 `fini()`를 차례로 호출하면 됩니다. `tid`와 `hThread`는 직접 수정하지 않아도 됩니다.
 > - 종료 표시가 설정된 뒤에는 워치의 소유 스레드만 [`ioDel()`](../../../libex2/excu/exwatch.h)로 감시를 해제할 수 있습니다. 예제에서는 두 워치의 `fini()`가 감시 목록을 정리한 뒤 이벤트를 닫습니다.
 > - 실행 결과는 Linux에서 확인했습니다. Windows에서도 같은 공개 API를 사용하며, HANDLE 대기는 [`exwatch_w32.cpp`](../../../libex2/excu/exwatch_w32.cpp)에서 처리합니다.
 > - `evJob`은 Worker 스레드를 시작하기 **전에** 만들어 둡니다. 그래야 Worker가 시작되기 전에 `post()`를 호출해도 신호가 사라지지 않습니다.

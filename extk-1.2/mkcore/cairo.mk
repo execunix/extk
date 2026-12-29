@@ -8,7 +8,7 @@
 ifeq ($(filter -DCONF_CAIRO=1,$(DFLAG)),)
 DFLAG += -DCONF_CAIRO=1
 endif
-CAIRO_OBJ := $(OBJDIR)/appcommon/appcr.o
+CAIRO_OBJ := $(OBJDIR)/appcommon/appgl.o
 CAIRO_LIBS := -lcairo -lpixman-1 -lfreetype -lfontconfig
 CAIRO_INCS := -I$(SDKTARGETSYSROOT)/usr/include/cairo -I$(SDKTARGETSYSROOT)/usr/include/freetype2
 ifeq ($(CONF),_win32)
@@ -16,7 +16,7 @@ CAIRO_INCS :=
 endif
 
 .DEFAULT_GOAL := all
-$(CAIRO_OBJ): $(TOPDIR)/appcommon/appcr.cpp $(TOPDIR)/mkcore/cairo.mk $(TOPDIR)/mkcore/config.mk Makefile
+$(CAIRO_OBJ): $(TOPDIR)/appcommon/appgl.cpp $(TOPDIR)/mkcore/cairo.mk $(TOPDIR)/mkcore/config.mk Makefile
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) $(CAIRO_INCS) -MMD -MP -MF $(@:.o=.d) -MT$@ -c $< -o $@
 

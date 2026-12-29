@@ -24,7 +24,7 @@
 4. [ExApp: 초기화와 메인 루프](#4-exapp-초기화와-메인-루프)
 5. [ExWidget: 위젯 트리](#5-exwidget-위젯-트리)
 6. [ExWindow: 최상위 윈도우](#6-exwindow-최상위-윈도우)
-7. [그리기: ExCanvas, AppCr, ExDrawFunc](#7-그리기-excanvas-appcr-exdrawfunc)
+7. [그리기: ExCanvas, AppGl, ExDrawFunc](#7-그리기-excanvas-appgl-exdrawfunc)
 8. [ExTimer: 타이머](#8-extimer-타이머)
 9. [ExWatch / ExThread: 이벤트 루프 스레드](#9-exwatch--exthread-이벤트-루프-스레드)
 10. [메시지: ExMsg, ExEmitMessage](#10-메시지-exmsg-exemitmessage)
@@ -46,7 +46,7 @@
 
 `libex2`는 `extk-1.2/libex2/`의 `excu/`, `exgl/`, `extk/` 소스를 함께 빌드합니다. GUI 앱에서는 콘솔 코어도 `libex2`에 들어 있으므로 `libec2`를 따로 링크하지 않습니다. `exux/`의 공용 위젯과 빌더 런타임은 `libextk`로 빌드합니다.
 
-아래 예제의 밝은 사각형은 `ExWidget`에 `Ex_Selectable`을 설정하고 `Ex_CbActivate` 리스너를 연결해 만듭니다. `<extk2.h>`에서 위젯 API를 가져오고, Cairo로 그리기 위해 앱에서 [appcr.h](../../../appcommon/appcr.h)를 포함하고 [appcr.cpp](../../../appcommon/appcr.cpp)를 함께 컴파일합니다.
+아래 예제의 밝은 사각형은 `ExWidget`에 `Ex_Selectable`을 설정하고 `Ex_CbActivate` 리스너를 연결해 만듭니다. `<extk2.h>`에서 위젯 API를 가져오고, Cairo로 그리기 위해 앱에서 [appgl.h](../../../appcommon/appgl.h)를 포함하고 [appgl.cpp](../../../appcommon/appgl.cpp)를 함께 컴파일합니다.
 
 앱의 기본 흐름은 **초기화 → 윈도우와 위젯 생성 → 메인 루프 → 정리**입니다.
 
@@ -56,7 +56,7 @@
 
 ```cpp
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 #include <X11/Xutil.h>
 
 static ExWatch gWatchGui("Gui");
@@ -92,9 +92,9 @@ static uint32 onActivate(void*, ExWidget*, ExCbInfo* cbinfo) {
 }
 
 static void drawBkgd(void*, ExCanvas* canvas, const ExWgtRes* wgt, const ExRegion* damage) {
-    AppCr cr(canvas, damage);
+    AppGl cr(canvas, damage);
     const double shade = wgt == ExApp::mainWnd ? .2 : .8;
-    cr.fill_rect_rgba(AppCr::Rect(wgt->calcRect()), AppCr::Color(shade, shade, shade));
+    cr.fill_rect_rgba(AppGl::Rect(wgt->calcRect()), AppGl::Color(shade, shade, shade));
 }
 
 static int runWindow() {
@@ -158,7 +158,7 @@ Linux x86-64의 X11 환경에서 [개발 패키지](libex2-06.md#2-기본-빌드
 ```sh
 make -j"$(nproc)" CONF_X11=y libex2
 c++ -std=c++17 -DCONF_X11 -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk \
-    -DCONF_CAIRO=1 -Iappcommon $(pkg-config --cflags cairo freetype2) appcommon/appcr.cpp example.cpp -Lout/dbg -lex2_x11_x64 \
+    -DCONF_CAIRO=1 -Iappcommon $(pkg-config --cflags cairo freetype2) appcommon/appgl.cpp example.cpp -Lout/dbg -lex2_x11_x64 \
     -lX11 -pthread -Wl,-rpath,'$ORIGIN/out/dbg' $(pkg-config --libs cairo freetype2) -o example
 ./example
 ```
@@ -270,7 +270,7 @@ struct ExCbInfo {
 
 | 함수 | 설명 |
 | --- | --- |
-| `int32 ExMainLoop()` | GUI 담당 워치의 GUI 루프 실행. 종료 코드를 반환 |
+| `int32 ExMainLoop()` | GUI 스레드에서 이벤트 루프 실행. 종료 코드를 반환 |
 | `void ExQuitMainLoop()` | GUI 루프 종료 요청. `runGui()`로 시작한 GUI 스레드에는 `setHalt()`로 알림 |
 
 모달 제어는 [`ExWatch` 멤버 함수](../../refdoc/ko/api/ExWatch.md#beginmodal)를 사용합니다. `exWatchDisp`가 지정되면 그 워치에서만 모달 루프를 등록하고 실행합니다. 단일 스레드 GUI에서는 Main Watch가, `ExApp::runGui()` 실행 중에는 GUI 스레드의 워치가 이 역할을 맡습니다. 응답자에게는 같은 워치와 핸들을 전달합니다.
@@ -429,7 +429,7 @@ void bindEscape(ExWindow& window) {
 
 `addFilter()`와 `addHandler()`로 등록한 수신자의 수명은 호출자가 관리합니다. 수신자를 파기하기 전에 `removeFilter()`, `removeHandler()`로 해제해주세요. 직접 호출할 때는 `invokeFilter()`, `invokeHandler()`를 사용합니다.
 
-## 7. 그리기: ExCanvas, AppCr, ExDrawFunc
+## 7. 그리기: ExCanvas, AppGl, ExDrawFunc
 
 ### 그리기 흐름
 
@@ -449,7 +449,7 @@ void bindEscape(ExWindow& window) {
 | `gc` (`ExImage`) | 픽셀 버퍼 |
 | `cr` (`exgl_t*`) | 앱의 Cairo 설정과 관계없이 [캔버스](../../../libex2/extk/excanvas.h)가 관리하는 EXGL 컨텍스트입니다. |
 | `update`, `opaque` (`ExRegion`) | 갱신 영역, 불투명 영역 |
-| `dc` (`ExAppGdc*`) | 앱이 제공하고 관리하는 선택적 그리기 객체입니다. 그릴 때마다 `gc.bits`와 `gc.bpl`을 다시 읽습니다. |
+| `dc` (`ExAppGl*`) | 앱이 제공하고 관리하는 선택적 그리기 객체입니다. 그릴 때마다 `gc.bits`와 `gc.bpl`을 다시 읽습니다. |
 
 ### ExDrawFunc 작성
 
@@ -457,14 +457,14 @@ void bindEscape(ExWindow& window) {
 
 ```cpp
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 
 static void drawLabel(void*, ExCanvas* canvas, const ExWgtRes* wgt, const ExRegion* damage) {
-    AppCr cr(canvas, damage);
-    AppCr::Rect rc(wgt->calcRect());
-    cr.fill_rect_rgba(rc, AppCr::Color(.5, .5, .5, .8));
+    AppGl cr(canvas, damage);
+    AppGl::Rect rc(wgt->calcRect());
+    cr.fill_rect_rgba(rc, AppGl::Color(.5, .5, .5, .8));
     cairo_set_font_size(cr, 12.);
-    cr.show_text(wgt->getName(), AppCr::Color(1.), rc);   // 기본 정렬: 가운데
+    cr.show_text(wgt->getName(), AppGl::Color(1.), rc);   // 기본 정렬: 가운데
 }
 
 void bindLabel(ExWidget& label) {
@@ -472,13 +472,13 @@ void bindLabel(ExWidget& label) {
 }
 ```
 
-### AppCr
+### AppGl
 
-기본 EXGL 구성에서 [`AppCr`](../../../appcommon/appcr.h)는 `Exgl`의 별칭입니다. 위 예제의 Cairo 구성에서는 [`AppCr`](../../../appcommon/appcr.cpp)가 캔버스의 픽셀 버퍼를 빌려 별도의 Cairo 컨텍스트를 만들고 소멸할 때 해제합니다. 이 구성에서 `AppCr`는 `cairo_t*`로 암시적 변환되므로 `cairo_set_font_size()` 같은 Cairo 함수를 호출할 수 있습니다. 다음 표는 Cairo 구성을 기준으로 합니다.
+기본 EXGL 구성에서 [`AppGl`](../../../appcommon/appgl.h)은 `Exgl`의 별칭입니다. 위 예제의 Cairo 구성에서는 [`AppGl`](../../../appcommon/appgl.cpp)이 캔버스의 픽셀 버퍼를 빌려 별도의 Cairo 컨텍스트를 만들고 소멸할 때 해제합니다. 이 구성에서 `AppGl`은 `cairo_t*`로 암시적 변환되므로 `cairo_set_font_size()` 같은 Cairo 함수를 호출할 수 있습니다. 다음 표는 Cairo 구성을 기준으로 합니다.
 
 | API | 설명 |
 | --- | --- |
-| `AppCr(canvas, damage)` | 클리핑을 설정한 Cairo 컨텍스트 |
+| `AppGl(canvas, damage)` | 클리핑을 설정한 Cairo 컨텍스트 |
 | `fill_rect_rgba(rect, color)` | 사각형 채우기 |
 | `set_font(cairo_font_face_t*, size)` | 글꼴 지정 |
 | `show_text(utf8, color, rect, align)` | 사각형 안에 정렬해 텍스트 출력 |
@@ -488,9 +488,9 @@ void bindLabel(ExWidget& label) {
 
 보조 타입:
 
-- `AppCr::Color(r, g, b [, a])`: 0~1 실수. `setv(0xRRGGBB)` 또는 `setv(r, g, b)`로 0~255 정수를 받습니다.
-- `AppCr::Rect`, `Box`, `Point`, `Size`: `ExRect`와 `ExBox`에서 바로 변환됩니다.
-- `AppCr::Face`: FreeType 글꼴. `load(path, name)`으로 읽고 `crf`를 `set_font`에 넘깁니다.
+- `AppGl::Color(r, g, b [, a])`: 0~1 실수. `setv(0xRRGGBB)` 또는 `setv(r, g, b)`로 0~255 정수를 받습니다.
+- `AppGl::Rect`, `Box`, `Point`, `Size`: `ExRect`와 `ExBox`에서 바로 변환됩니다.
+- `AppGl::Face`: FreeType 글꼴. `load(path, name)`으로 읽고 `crf`를 `set_font`에 넘깁니다.
 
 ## 8. ExTimer: 타이머
 

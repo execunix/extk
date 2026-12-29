@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     MPL-2.0
  */
 
-#include "appcr.h"
+#include "appgl.h"
 #include "extools.h"
 #include "exiconv.h"
 #include <ft2build.h>
@@ -12,13 +12,13 @@
 #include <cstddef>
 #include <cerrno>
 
-AppCr::ImageSurface AppCr::surface(const ExImage& image) noexcept
+AppGl::ImageSurface AppGl::surface(const ExImage& image) noexcept
 {
     return ImageSurface(cairo_image_surface_create_for_data(image.bits, CAIRO_FORMAT_ARGB32,
                         image.width, image.height, image.bpl), cairo_surface_destroy);
 }
 
-cairo_status_t AppCr::writePng(cairo_surface_t* surface, const char* filename)
+cairo_status_t AppGl::writePng(cairo_surface_t* surface, const char* filename)
 {
 #ifdef WIN32
     std::wstring path;
@@ -40,7 +40,7 @@ cairo_status_t AppCr::writePng(cairo_surface_t* surface, const char* filename)
 #endif
 }
 
-cairo_surface_t* AppCr::readPng(const char* filename)
+cairo_surface_t* AppGl::readPng(const char* filename)
 {
 #ifdef WIN32
     std::wstring path;
@@ -67,14 +67,14 @@ cairo_surface_t* AppCr::readPng(const char* filename)
 #endif
 }
 
-// AppCr::Face
+// AppGl::Face
 //
 static FT_Library ftLib;
 // Keep FreeType alive across overlapping application font users.
 // Serialize init/fini pairs with GUI use.
 static unsigned ftLibUsers;
 
-void AppCr::Face::finiFtLib()
+void AppGl::Face::finiFtLib()
 {
     exassert(ftLibUsers != 0U);
     if (ftLibUsers != 0U && --ftLibUsers == 0U && ftLib != NULL) {
@@ -83,7 +83,7 @@ void AppCr::Face::finiFtLib()
     }
 }
 
-void AppCr::Face::initFtLib()
+void AppGl::Face::initFtLib()
 {
     if (ftLib == NULL) {
         FT_Init_FreeType(&ftLib);
@@ -131,7 +131,7 @@ static bool openFont(const std::string& name, FT_Face* face)
 }
 #endif
 
-bool AppCr::Face::load(const char* path, const char* name)
+bool AppGl::Face::load(const char* path, const char* name)
 {
     if (!ftLib || !path || !name)
         return false;
@@ -158,7 +158,7 @@ bool AppCr::Face::load(const char* path, const char* name)
     return true;
 }
 
-void AppCr::Face::destroy()
+void AppGl::Face::destroy()
 {
     exassert(ftLib != NULL);
 
@@ -172,16 +172,16 @@ void AppCr::Face::destroy()
     }
 }
 
-// AppCr
+// AppGl
 //
-AppCr::~AppCr() noexcept
+AppGl::~AppGl() noexcept
 {
     cairo_surface_flush(cairo_get_target(context));
     cairo_destroy(context);
     exgl_surface_mark_dirty(canvas->gc.crs);
 }
 
-AppCr::AppCr(const ExCanvas* const canvas, const ExRegion* const damage) noexcept
+AppGl::AppGl(const ExCanvas* const canvas, const ExRegion* const damage) noexcept
     : canvas(canvas), context(cairo_create(surface(canvas->gc).get())), damage(damage)
 {
     cairo_surface_mark_dirty(cairo_get_target(context));
@@ -193,7 +193,7 @@ AppCr::AppCr(const ExCanvas* const canvas, const ExRegion* const damage) noexcep
     }
 }
 
-void AppCr::set_region(const ExRegion* srcrgn)
+void AppGl::set_region(const ExRegion* srcrgn)
 {
     cairo_t* cr = context;
     for (int32 i = 0; i < srcrgn->n_boxes; i++) {
@@ -205,7 +205,7 @@ void AppCr::set_region(const ExRegion* srcrgn)
     }
 }
 
-void AppCr::fill_rect_rgba(const Rect& r, const Color& c)
+void AppGl::fill_rect_rgba(const Rect& r, const Color& c)
 {
     cairo_t* cr = context;
     cairo_set_source_rgba(cr, c.r, c.g, c.b, c.a);
@@ -213,7 +213,7 @@ void AppCr::fill_rect_rgba(const Rect& r, const Color& c)
     cairo_fill(cr);
 }
 
-void AppCr::fill_rect_rgba(float64 x, float64 y, float64 w, float64 h, const Color& c)
+void AppGl::fill_rect_rgba(float64 x, float64 y, float64 w, float64 h, const Color& c)
 {
     cairo_t* cr = context;
     cairo_set_source_rgba(cr, c.r, c.g, c.b, c.a);
@@ -222,7 +222,7 @@ void AppCr::fill_rect_rgba(float64 x, float64 y, float64 w, float64 h, const Col
 }
 
 void // static
-AppCr::text_extent(cairo_t* cr, cairo_font_face_t* crf, float64 size,
+AppGl::text_extent(cairo_t* cr, cairo_font_face_t* crf, float64 size,
                      const char* utf8, cairo_text_extents_t* te)
 {
     cairo_set_font_face(cr, crf);
@@ -230,8 +230,8 @@ AppCr::text_extent(cairo_t* cr, cairo_font_face_t* crf, float64 size,
     cairo_text_extents(cr, utf8, te);
 }
 
-AppCr::Point // static
-AppCr::text_align(const cairo_font_extents_t& fe, const cairo_text_extents_t& te, const Rect& r, uint32 align)
+AppGl::Point // static
+AppGl::text_align(const cairo_font_extents_t& fe, const cairo_text_extents_t& te, const Rect& r, uint32 align)
 {
     Point p;
     switch (align & 0x3) {
@@ -249,8 +249,8 @@ AppCr::text_align(const cairo_font_extents_t& fe, const cairo_text_extents_t& te
     return p;
 }
 
-AppCr::Point
-AppCr::text_align(const char* utf8, const Rect& r, uint32 align)
+AppGl::Point
+AppGl::text_align(const char* utf8, const Rect& r, uint32 align)
 {
     cairo_t* cr = context;
     cairo_text_extents_t te;
@@ -260,16 +260,16 @@ AppCr::text_align(const char* utf8, const Rect& r, uint32 align)
     return text_align(fe, te, r, align);
 }
 
-void AppCr::show_text(const char* utf8, const Color& c, const Rect& r, uint32 align)
+void AppGl::show_text(const char* utf8, const Color& c, const Rect& r, uint32 align)
 {
     cairo_t* cr = context;
-    AppCr::Point p(text_align(utf8, r, align));
+    AppGl::Point p(text_align(utf8, r, align));
     cairo_set_source_rgb(cr, c.r, c.g, c.b);
     cairo_move_to(cr, p.x, p.y);
     cairo_show_text(cr, utf8);
 }
 
-void AppCr::show_text(const char* utf8, const Color& c, const Point& p)
+void AppGl::show_text(const char* utf8, const Color& c, const Point& p)
 {
     cairo_t* cr = context;
     cairo_set_source_rgb(cr, c.r, c.g, c.b);
@@ -277,7 +277,7 @@ void AppCr::show_text(const char* utf8, const Color& c, const Point& p)
     cairo_show_text(cr, utf8);
 }
 
-void AppCr::show_text(const char* utf8, float64 r, float64 g, float64 b, float64 x, float64 y)
+void AppGl::show_text(const char* utf8, float64 r, float64 g, float64 b, float64 x, float64 y)
 {
     cairo_t* cr = context;
     cairo_set_source_rgb(cr, r, g, b);
@@ -285,7 +285,7 @@ void AppCr::show_text(const char* utf8, float64 r, float64 g, float64 b, float64
     cairo_show_text(cr, utf8);
 }
 
-void AppCr::set_font(cairo_font_face_t* font, float64 size)
+void AppGl::set_font(cairo_font_face_t* font, float64 size)
 {
     cairo_t* cr = context;
     cairo_set_font_face(cr, font);

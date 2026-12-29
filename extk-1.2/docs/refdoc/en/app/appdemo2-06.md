@@ -65,7 +65,7 @@ In the same shell, run the following commands to check that the app rejects an i
 
 ## Wrapping up
 
-Even when both commands target the same button, the recorder skips `widget` and records `click`. To reach 42 on replay, record two `click` commands. Replay them with the same window size and starting page you used for recording.
+Even when both commands target the same button, the recorder skips `widget` and records `click`. To reach 42 on replay, make a new recording with two `click` commands. Replay it with the same window size and starting page.
 
 This concludes the appdemo2 code walkthrough. The [apptetris walkthrough](apptetris-01.md) explores an example with a game screen. Thank you for reading to the end.
 

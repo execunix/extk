@@ -1,4 +1,4 @@
-# ExBox API
+# ExBox struct
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExBox.md)
 
@@ -6,7 +6,7 @@ Use `ExRect` to specify a widget’s area by its top-left corner, width, and hei
 
 [libex2/extk/exgeomet.h](../../../../libex2/extk/exgeomet.h) · [libex2/extk/exgeomet.cpp](../../../../libex2/extk/exgeomet.cpp)
 
-[`ExPoint`](#expoint) · [`ExSize`](#exsize) · [`ExRect`](#exrect) · [`ExBox`](#exbox) · [`set`](#set) · [`move`](#move) · [`inset`](#inset) · [`offset`](#offset) · [`center`](#center) · [`contain`](#contain) · [`valid`](#valid) · [`empty`](#empty) · [`intersect`](#intersect) · [`isIntersect`](#isintersect) · [`join`](#join)
+[`ExPoint`](#expoint) · [`ExSize`](#exsize) · [`clamp`](#clamp) · [`ExRect`](#exrect) · [`ExBox`](#exbox) · [`sort`](#sort) · [`set`](#set) · [`move`](#move) · [`inset`](#inset) · [`offset`](#offset) · [`center`](#center) · [`contain`](#contain) · [`valid`](#valid) · [`empty`](#empty) · [`intersect`](#intersect) · [`isIntersect`](#isintersect) · [`join`](#join)
 
 ## ExPoint
 
@@ -81,6 +81,38 @@ Integer geometry on Linux and Windows. Call from any thread.
 **See also**
 
 [`ExRect`](#exrect) · [`empty`](#empty) · [Examples](#examples)
+
+## clamp
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+// ExSize
+void clamp() noexcept;
+bool zero() const noexcept;
+```
+
+**Library**
+
+`libex2`
+
+**Description**
+
+`clamp()` sets each negative dimension to zero. For example, `ExSize(-2, 4)` becomes `(0, 4)`. [`ExScreenTransform::setPhysicalSize()`](ExScreenTransform.md#setphysicalsize) uses the same adjustment.
+
+**Returns**
+
+`clamp()` returns no value. `zero()` returns `true` only if **both** dimensions are zero. For `(0, 4)`, `zero()` returns `false` and `empty()` returns `true`.
+
+**Classification**
+
+Coordinate calculation. No display device or event loop is required.
+
+**See also**
+
+[`ExSize`](#exsize) · [`empty`](#empty) · [Examples](#examples)
 
 ## ExRect
 
@@ -165,6 +197,39 @@ Integer geometry on Linux and Windows. Call from any thread.
 **See also**
 
 [`ExRect`](#exrect) · [`intersect`](#intersect) · [`ExRegion::combine`](ExRegion.md#combine) · [Examples](#examples)
+
+## sort
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+// ExBox
+void sort() noexcept;
+```
+
+**Library**
+
+`libex2`
+
+**Description**
+
+If the left edge exceeds the right edge, `sort()` swaps `l` and `r`. If the top exceeds the bottom, it swaps `t` and `b`. Use it to order the boundaries when [rotation or reflection](ExScreenTransform.md#tophysical) reverses the two corners.
+
+Sorting `ExBox(6, 4, 2, 1)` gives `[2, 6) × [1, 4)`. A box of zero width or height stays empty.
+
+**Returns**
+
+`sort()` updates the box in place and returns no value.
+
+**Classification**
+
+Coordinate calculation. No display device or event loop is required.
+
+**See also**
+
+[`ExBox`](#exbox) · [`valid`](#valid) · [`empty`](#empty) · [Examples](#examples)
 
 ## set
 
@@ -593,4 +658,4 @@ The output is `60 x 16, center=(34,12)`. Pixel (63, 19) is inside and (64, 19) i
 
 Set `example=ExBox` in [Run standalone examples](README.md#run-standalone-examples).
 
-[Back to top](#exbox-api) · [API index](README.md)
+[Back to top](#exbox-struct) · [API index](README.md)

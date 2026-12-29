@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include "../../../appcommon/appcr.h"
+#include "../../../appcommon/appgl.h"
 #include "osal/osal.h"
 #include "stressmeter.h"
 #include "res.h"
@@ -17,8 +17,8 @@
 #endif
 
 namespace {
-using Color = AppCr::Color;
-using Rect = AppCr::Rect;
+using Color = AppGl::Color;
+using Rect = AppGl::Rect;
 
 uint64 processUs() {
 #ifdef WIN32
@@ -86,7 +86,7 @@ unsigned StressMeter::refresh(unsigned fps, unsigned layers, const Totals& total
     return std::max(1U, core::remainingMs(due, now));
 }
 
-void StressMeter::drawTitle(AppCr& cr, const Rect& box) {
+void StressMeter::drawTitle(AppGl& cr, const Rect& box) {
     if (pendingFrame) {
         ++frames;
         pendingFrame = false;
@@ -122,7 +122,7 @@ void StressMeter::drawTitle(AppCr& cr, const Rect& box) {
 
 void StressMeter::drawLayers(ExCanvas* canvas, const ExRegion* damage, const ExRect& box) const {
     if (!passes) return;
-    AppCr cr(canvas, damage);
+    AppGl cr(canvas, damage);
     const double alpha = std::min(.11, 1.6 / passes);
     const Color colors[] = {Color(.02, .68, .70, alpha), Color(.09, .32, .86, alpha),
                             Color(.42, .20, .75, alpha), Color(.06, .58, .42, alpha)};

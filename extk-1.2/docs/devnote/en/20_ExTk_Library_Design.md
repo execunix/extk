@@ -8,7 +8,7 @@
 
 **Why I am changing the design** — When I started ExTk, my goal was a small library for communications and graphics on embedded devices. I had no plans to build a library on the scale of Qt. As I rapidly added shared widgets, XML document handling, a screen editor, and code generation, the project grew beyond what I had expected.
 
-The redesign should make it easy for app developers to choose the headers to include and the library to link. Maintainers should be able to find the code for a feature, and developers deploying to a device should be able to identify the code and external libraries the device needs.
+The redesign should help app developers select the headers and libraries they need. Maintainers should be able to locate the code for each feature, and deployment teams should be able to identify the code and external libraries required on the device.
 
 Today [appcore](../../../appcore/Makefile) links `libec2`, and [appdemo](../../../appdemo/Makefile) links `libex2`. [appdemo2](../../../appdemo2/Makefile) uses shared widgets and links both `libextk` and `libex2`. Adding a widget to a UX app can change which libraries the app needs and the order in which it links them.
 

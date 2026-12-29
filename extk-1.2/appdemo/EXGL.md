@@ -6,8 +6,8 @@ Linux의 `make appdemo`와 Visual Studio의 appdemo 프로젝트는 EXGL을 기�
 Linux의 `extk-1.2/`에서 `make appdemo CONF_CAIRO=n`은 EXGL 구성을,
 `make appdemo CONF_CAIRO=y`는 Cairo 구성을 빌드합니다.
 `make -C appdemo both`는 두 구성을 차례로 빌드합니다.
-`make -C appdemo both install`은 두 구성을 설치하고,
-`make -C appdemo both clean`은 두 구성의 빌드 산출물을 정리합니다.
+두 구성을 모두 설치하려면 `make -C appdemo both install`을 실행합니다.
+두 구성의 빌드 산출물을 정리하려면 `make -C appdemo both clean`을 실행합니다.
 Visual Studio 2022·2026의 MSBuild에서도 `CONF_CAIRO`를 사용합니다.
 `/p:CONF_CAIRO=n`(기본값)은 EXGL을, `/p:CONF_CAIRO=y`는 Cairo를 선택합니다.
 EXGL은 CPU로 ARGB32 픽셀을 직접 그리며 OpenGL 컨텍스트가 필요하지 않습니다.
@@ -143,7 +143,7 @@ Linux에서 앱을 시작할 때 `APPDEMO_BG_ALPHA=173`을 지정하면 기본 �
   예약 범위를 벗어나면 `false`를 반환합니다.
   주 화면, 하단 패널 자체 캔버스, 360×240 백버퍼와 출력 버퍼를 먼저 준비합니다.
   Linux의 `WndTest` 타이머 예제는 윈도우를 띄우지 않으며 EXGL에서는 별도의 캔버스도 만들지 않습니다.
-- 기본 구성의 `AppCr`는 `Exgl`을 가리킵니다.
+- 기본 구성의 `AppGl`은 `Exgl`을 가리킵니다.
   `exgl_*` API는 경로당 정점 64개, 여러 윤곽선, 감기 수와 홀짝 채우기를 지원합니다.
   선형 그라데이션의 색상 지점은 최대 8개이며 그리기 상태도 8단계까지 저장합니다.
   클립은 좌표축에 평행한 사각형으로 지정합니다.
@@ -164,8 +164,8 @@ Linux에서 앱을 시작할 때 `APPDEMO_BG_ALPHA=173`을 지정하면 기본 �
 ### 소유자가 저장소를 제공하는 구성
 
 appdemo는 기본적으로 [initRes()](src/res.cpp)에서 파일 경로를 넘겨 글꼴 팩을 읽습니다.
-팩을 미리 메모리에 준비한 앱은 파일 로딩 대신 [exglLoadFonts(data, bytes)](../libex2/exgl/exglfont.h)를
-호출할 수 있습니다.
+팩을 미리 메모리에 준비한 앱은 파일 로딩 대신
+[exglLoadFonts(data, bytes)](../libex2/exgl/exglfont.h)를 호출할 수 있습니다.
 로더는 최대 4 MiB의 팩을 검사한 뒤 원본 데이터를 직접 참조합니다.
 한 번에 한 팩만 등록할 수 있습니다.
 그리기 스레드를 시작하기 전에 `exglHasGlyphs(text)`로 UTF-8 표시에 필요한 문자를 확인합니다.
@@ -244,7 +244,7 @@ APPDEMO_BG_ALPHA=173 PROFILE=1 ROUNDS=12 \
 
 AArch64 또는 ARMv7 Linux에서 직접 실행할 때는 환경 변수 `MACH=a64` 또는 `MACH=arm`을 추가합니다.
 그 장치에서 빌드한 fb0용 정적 코어와 앱 오브젝트가 필요합니다.
-다른 EXGL 빌드의 경로를 `OLD_BUILD`, `PRIOR_BUILD`로 추가할 수 있습니다.
+다른 EXGL 빌드도 비교하려면 `OLD_BUILD`와 `PRIOR_BUILD`에 경로를 지정합니다.
 드라이버와 ABI가 같고 배경 설정도 같은 앱 빌드를 사용합니다.
 
 - `image`는 배경을 복사한 뒤 위젯을 합성합니다.

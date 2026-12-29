@@ -1,4 +1,4 @@
-# ExWeakLife API
+# ExWeakLife class
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExWeakLife.md)
 
@@ -10,7 +10,7 @@ Check whether a token has expired without keeping the receiver alive.
 
 ## ExWeakLife
 
-Create an expired token, or take the token of a lifetime.
+Create an expired token or obtain a token for the current lifetime from an `ExLife` object.
 
 **Synopsis**
 
@@ -23,7 +23,7 @@ ExWeakLife(const ExLife& life);
 
 **Arguments**
 
-- `life` — Lifetime whose token to take.
+- `life` — The `ExLife` object that issues the token.
 
 **Library**
 
@@ -117,4 +117,4 @@ auto makeResultPoster(ExWindow& window) {
 }
 ```
 
-[connection.cpp](../../../../libex2/exux/tests/connection.cpp) · [Back to top](#exweaklife-api) · [API index](README.md)
+[connection.cpp](../../../../libex2/exux/tests/connection.cpp) · [Back to top](#exweaklife-class) · [API index](README.md)

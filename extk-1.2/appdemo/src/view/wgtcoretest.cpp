@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include "../../../appcommon/appcr.h"
+#include "../../../appcommon/appgl.h"
 #include "osal/osal.h"
 #include "wgtcoretest.h"
 #include "res.h"
@@ -67,9 +67,9 @@ uint32 WgtCoreTest::onDismiss(ExWidget*, ExCbInfo* cbinfo) {
 }
 
 void WgtCoreTest::onDraw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* damage) {
-    using Color = AppCr::Color;
-    using Rect = AppCr::Rect;
-    AppCr cr(canvas, damage);
+    using Color = AppGl::Color;
+    using Rect = AppGl::Rect;
+    AppGl cr(canvas, damage);
     const Rect box(widget->calcRect());
     const Color white(.94, .98, 1.);
     const Color muted(.65, .76, .80);
@@ -86,7 +86,7 @@ void WgtCoreTest::onDraw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegio
     cr.fill_rect_rgba(box, Color(.025, .07, .11, .88));
     cr.fill_rect_rgba(x, y, w, 38., Color(.10, .29, .33, .62));
     cr.set_font(res.f.gothic_B.crf, 16.);
-    cr.show_text("appcore   /   Self-test", white, Rect(x + 14, y, w - 96, 38.), AppCr::Left);
+    cr.show_text("appcore   /   Self-test", white, Rect(x + 14, y, w - 96, 38.), AppGl::Left);
 
     const bool running = test.running();
     if (running || !test.error().empty() || !report.used) {
@@ -119,9 +119,9 @@ void WgtCoreTest::onDraw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegio
         const double t = y + 75 + (i % 6) * rowHeight;
         const double width = w / 2 - 28;
         cr.set_font(res.f.gothic.crf, 12.);
-        cr.show_text(row.name, white, Rect(l, t, width, rowHeight), AppCr::Left);
-        cr.show_text(row.duration, muted, Rect(l, t, width - 47, rowHeight), AppCr::Right);
+        cr.show_text(row.name, white, Rect(l, t, width, rowHeight), AppGl::Left);
+        cr.show_text(row.duration, muted, Rect(l, t, width - 47, rowHeight), AppGl::Right);
         cr.set_font(res.f.gothic_B.crf, 12.);
-        cr.show_text(labels[row.verdict], colors[row.verdict], Rect(l, t, width, rowHeight), AppCr::Right);
+        cr.show_text(labels[row.verdict], colors[row.verdict], Rect(l, t, width, rowHeight), AppGl::Right);
     }
 }

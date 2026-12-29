@@ -6,7 +6,7 @@
 #ifndef __drawing_h__
 #define __drawing_h__
 
-#include "../../../appcommon/appcr.h"
+#include "../../../appcommon/appgl.h"
 #include <extk2.h>
 #include <vector>
 #include <string_view>
@@ -18,12 +18,12 @@ namespace demo2 {
 // context for shape(), align() and draw(). Tab stops use user units.
 class AppTextLayout {
 public:
-    bool shape(AppCr::Context* cr, std::string_view text, float64 tabWidth = 0., float64 cellWidth = 0.);
+    bool shape(AppGl::Context* cr, std::string_view text, float64 tabWidth = 0., float64 cellWidth = 0.);
     float64 width() const noexcept { return positions.empty() ? 0. : positions.back(); }
     float64 xAt(size_t byte) const noexcept; // round down to a grapheme boundary
     size_t byteAt(float64 x) const noexcept; // nearest grapheme boundary
-    Exgl::Point align(AppCr::Context* cr, const Exgl::Rect& rc, uint32 flags = 0U) const;
-    void draw(AppCr::Context* cr, float64 x, float64 baseline) const;
+    Exgl::Point align(AppGl::Context* cr, const Exgl::Rect& rc, uint32 flags = 0U) const;
+    void draw(AppGl::Context* cr, float64 x, float64 baseline) const;
 
 private:
     std::vector<cairo_glyph_t> glyphs;
@@ -47,24 +47,24 @@ enum WgtState : int32 {
 
 int32 wgtStateOf(const ExWgtRes* const wgtres) noexcept;
 
-void setSourceColor(cairo_t* cr, const AppCr::Color& color);
+void setSourceColor(cairo_t* cr, const AppGl::Color& color);
 
 // Append a rounded rectangle to the current path.
-void pathRoundRect(cairo_t* const cr, const AppCr::Rect& rc, const float64 radius);
+void pathRoundRect(cairo_t* const cr, const AppGl::Rect& rc, const float64 radius);
 
 // A flat filled and stroked rounded box, used for the panes and the bars.
-void drawPane(AppCr& cr, const AppCr::Rect& rc, const float64 radius,
-              const AppCr::Color& fill, const AppCr::Color& line);
+void drawPane(AppGl& cr, const AppGl::Rect& rc, const float64 radius,
+              const AppGl::Color& fill, const AppGl::Color& line);
 
 // Use the same radius and fill as drawPane, in widget-local coordinates.
-void setPaneOpaque(ExWidget& widget, int32 radius, const AppCr::Color& fill);
+void setPaneOpaque(ExWidget& widget, int32 radius, const AppGl::Color& fill);
 
 // Draw a translucent modal panel over the scene, with a scrim outside it.
-void drawModalPane(AppCr& cr, const AppCr::Rect& bounds, const AppCr::Rect& pane);
+void drawModalPane(AppGl& cr, const AppGl::Rect& bounds, const AppGl::Rect& pane);
 
 // A push button: a vertical gradient, a border that shows the focus, and the
 // text centered on top. Pass nullptr to use the widget name as the text.
-void drawButton(AppCr& cr, const ExWgtRes* const wgtres,
+void drawButton(AppGl& cr, const ExWgtRes* const wgtres,
                 const char* const text, const float64 font_size);
 
 // A navigation menu item: the same face as a button, but the label is left
@@ -79,29 +79,29 @@ enum MenuCaret : int32 {
     CaretExpanded = 1,
 };
 
-void drawMenuItem(AppCr& cr, const ExWgtRes* const wgtres, const char* const text,
+void drawMenuItem(AppGl& cr, const ExWgtRes* const wgtres, const char* const text,
                   const float64 font_size, const int32 indent, const int32 caret);
 
 // One row of a list. A row with Ex_Ghost holds no item and is left empty, a
 // selected row gets the accent bar on its left and the pointer highlight is
 // drawn below the text.
-void drawListRow(AppCr& cr, const ExWgtRes* const wgtres,
+void drawListRow(AppGl& cr, const ExWgtRes* const wgtres,
                  const char* const text, const bool selected);
 
 // A vertical scroll bar. The thumb rect comes from scrollThumbRect() so that
 // the drawing and the drag arithmetic can never disagree; an empty thumb
 // means everything fits and only the track is drawn.
-void drawScrollBar(AppCr& cr, const AppCr::Rect& track,
-                   const AppCr::Rect& thumb);
+void drawScrollBar(AppGl& cr, const AppGl::Rect& track,
+                   const AppGl::Rect& thumb);
 
 // Text in a box. The face is the regular gothic, or the bold one when bold
 // is true; both fall back to the cairo default when no font file was found.
-void drawText(AppCr& cr, const char* const text, const AppCr::Rect& rc,
-              const float64 font_size, const AppCr::Color& color,
+void drawText(AppGl& cr, const char* const text, const AppGl::Rect& rc,
+              const float64 font_size, const AppGl::Color& color,
               const uint32 align, const bool bold = false);
 
 // A horizontal bar that fills from the left, value is clamped to 0..range.
-void drawGauge(AppCr& cr, const AppCr::Rect& rc,
+void drawGauge(AppGl& cr, const AppGl::Rect& rc,
                const int32 value, const int32 range);
 
 } // namespace demo2

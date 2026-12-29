@@ -1,4 +1,4 @@
-# ExTextLayout API
+# ExTextLayout class
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExTextLayout.md)
 
@@ -112,6 +112,8 @@ ICU finds grapheme boundaries in the original UTF-8 string and normalizes each c
 
 Missing glyphs do not trigger automatic font substitution. The caller handles bidirectional paragraphs and line wrapping.
 
+A successful [font lookup](ExRes.md#font) or `shape()` call does not guarantee glyph coverage. For an EXGL bitmap pack, check the required glyphs with `exglHasGlyphs()` before drawing.
+
 **Returns**
 
 Returns `true` if layout succeeds, even for an empty line. Returns `false` if the input is invalid or font processing fails. Each call discards the previous layout.
@@ -147,6 +149,8 @@ size_t byteAt(float64 x) const noexcept;
 **Description**
 
 Uses the last `shape()` result. Pass both selection endpoints to `xAt()` to get the highlight edges. Subtract the drawn line origin from a click coordinate before calling `byteAt()`.
+
+A point exactly halfway between two boundaries maps to the right boundary in `byteAt()`. A failed `shape()` clears the previous positions, so `width()`, `xAt()`, and `byteAt()` all return zero.
 
 **Returns**
 
@@ -259,4 +263,4 @@ float64 drawSyllable(Exgl::Context* cr, const Exgl::Rect& rc) {
 }
 ```
 
-[libex2/exux/tests/layout.cpp](../../../../libex2/exux/tests/layout.cpp) · [Back to top](#extextlayout-api) · [API index](README.md)
+[libex2/exux/tests/layout.cpp](../../../../libex2/exux/tests/layout.cpp) · [Back to top](#extextlayout-class) · [API index](README.md)

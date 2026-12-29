@@ -187,7 +187,7 @@ For 5,000 consecutive IDs on one widget in the main benchmark, direct array inde
 
 The [bucket summary](../dispatch/results/bucket_summary.csv) calculates mean visits by summing the squared node counts of all buckets and dividing by 5,000. Under uniform input, larger buckets receive proportionally more calls.
 
-Going from 4 to 1,024 buckets added 8,160 bytes to the list and reduced dispatch time by a factor of about 67. Applying that change to every widget would charge even empty widgets for the extra space. Changing registrations during a call also incurs [cleanup across all buckets](../../../libex2/excu/excallback.h#L630-L647). This benchmark kept registrations fixed during traversal.
+Increasing the bucket count from 4 to 1,024 added 8,160 bytes to the list and reduced dispatch time by a factor of about 67. Applying this change to every widget would increase memory use even for empty widgets. Changing registrations during dispatch also incurs the cost of [cleaning up all buckets](../../../libex2/excu/excallback.h#L630-L647). This benchmark kept registrations fixed during traversal.
 
 ### 5.2. Recommendations
 

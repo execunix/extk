@@ -2,14 +2,17 @@
 """Check generated EXTK manuals and their local references without network access."""
 import argparse
 import re
+import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 from redirects import API_RENAMES, redirect_html
+from widget_tree import IMAGE as WIDGET_TREE, PARENTS
 
 DOC = Path(__file__).resolve().parents[1]
 LANGS = {"ko": "en", "en": "ko"}
+INDEXES = {"index-api.html": "api", "index-app.html": "app"}
 SELECTION = Path("examples/selection.xml")
 
 
@@ -18,8 +21,17 @@ class Page(HTMLParser):
         super().__init__()
         self.ids = set()
         self.translations = set()
-        self.pagers = {}
-        self.pager = None
+        self.navs = {}
+        self.nav = None
+        self.refresh = []
+        self.index = INDEXES.get(path.name)
+        self.in_article = False
+        self.entries = {}
+        self.entry = None
+        self.in_tree = False
+        self.tree_count = 0
+        self.widgets = []
+        self.originals = []
         self.links = []
         self.errors = []
         self.feed(path.read_text(encoding="utf-8"))
@@ -27,12 +39,31 @@ class Page(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
+        if tag == "meta" and (attrs.get("http-equiv") or "").lower() == "refresh":
+            self.refresh.append(attrs.get("content"))
         if tag == "nav":
-            for name in ("pager-top", "pager-bottom"):
+            for name in ("pager-top", "pager-bottom", "tabs"):
                 if name in attrs.get("class", "").split():
-                    self.pager = self.pagers[name] = []
-        if tag == "a" and self.pager is not None:
-            self.pager.append((attrs.get("rel"), attrs.get("href")))
+                    self.nav = self.navs[name] = []
+        if tag == "a" and self.nav is not None:
+            self.nav.append((attrs.get("rel"), attrs.get("href")))
+        if tag == "article":
+            self.in_article = True
+        if self.index and self.in_article:
+            classes = attrs.get("class", "").split()
+            if self.index == "api" and tag == "svg" and "widget-tree" in classes:
+                self.in_tree = True
+                self.tree_count += 1
+            if tag == "a":
+                if self.in_tree:
+                    self.widgets.append(attrs)
+                elif self.index == "api" and "tree-original" in classes:
+                    self.originals.append(attrs.get("href"))
+                else:
+                    self.entry = attrs.get("href") or ""
+                    if self.entry in self.entries:
+                        self.errors.append(f"duplicate index entry: {self.entry}")
+                    self.entries[self.entry] = ""
         if "id" in attrs:
             key = attrs["id"]
             if not key or key in self.ids:
@@ -43,9 +74,57 @@ class Page(HTMLParser):
         if "href" in attrs or "src" in attrs or tag == "img":
             self.links.append((tag, attrs))
 
+    def handle_data(self, data):
+        if self.entry is not None:
+            self.entries[self.entry] += data
+
     def handle_endtag(self, tag):
         if tag == "nav":
-            self.pager = None
+            self.nav = None
+        if tag == "a":
+            self.entry = None
+        if tag == "svg":
+            self.in_tree = False
+        if tag == "article":
+            self.in_article = False
+
+
+def check_index(page, titles):
+    # Check the title list in the article, independently of the sidebar links.
+    for href in sorted(titles.keys() - page.entries.keys()):
+        yield f"missing index entry: {href}"
+    for href in sorted(page.entries.keys() - titles.keys()):
+        yield f"unexpected index entry: {href}"
+    for href, title in page.entries.items():
+        if href in titles and title.strip() != titles[href]:
+            yield f"wrong index title for {href}: expected {titles[href]!r}, got {title!r}"
+
+
+def check_widgets(page, folder, titles):
+    if page.tree_count != 1 or page.originals != [WIDGET_TREE]:
+        yield "expected one widget tree and its original SVG link"
+    try:
+        svg = ET.parse(folder / WIDGET_TREE)
+    except (OSError, ET.ParseError) as error:
+        yield f"invalid {WIDGET_TREE}: {error}"
+        return
+    original = svg.findall(".//{http://www.w3.org/2000/svg}a")
+    widgets = {a.get("data-widget"): (a.get("data-base"), a.get("href")) for a in page.widgets}
+    if len(widgets) != len(page.widgets) or widgets.keys() != PARENTS.keys():
+        yield "missing, duplicate or unexpected widget in the API index"
+    expected = {}
+    for name, (base, href) in widgets.items():
+        if name not in PARENTS:
+            continue
+        if base != PARENTS[name]:
+            yield f"wrong base class for {name}: {base}"
+        direct = f"api/{name}.html"
+        if direct not in titles or href != direct:
+            yield f"wrong widget link for {name}: {href}"
+        expected[name] = (base, f"../{name}.html")
+    actual = {a.get("data-widget"): (a.get("data-base"), a.get("href")) for a in original}
+    if len(actual) != len(original) or actual != expected:
+        yield f"widget links or base classes differ in {WIDGET_TREE}"
 
 
 def check_links(root, path, pages):
@@ -89,9 +168,15 @@ def check_links(root, path, pages):
             assets.add("selection.xml")
         if tag == "img" and target.suffix.lower() not in {".svg", ".png", ".jpg", ".jpeg", ".webp", ".gif"}:
             yield f"invalid image: {href}"
+    if path == root / "index.html" and page.refresh != ["0;url=ko/index-api.html"]:
+        yield "expected redirect to ko/index-api.html"
     if lang in LANGS:
-        top = page.pagers.get("pager-top", [])
-        bottom = page.pagers.get("pager-bottom", [])
+        tabs = [href for _, href in page.navs.get("tabs", [])]
+        prefix = "" if page.index else "../"
+        if tabs != [prefix + name for name in INDEXES]:
+            yield "expected API and APP tabs to link to the current language's indexes"
+        top = page.navs.get("pager-top", [])
+        bottom = page.navs.get("pager-bottom", [])
         if (None, "#page-end") not in top or (None, "#content") not in bottom:
             yield "missing top or bottom jump link"
         if [link for link in top if link[0]] != [link for link in bottom if link[0]]:
@@ -110,11 +195,16 @@ def check_links(root, path, pages):
 
 def check(root):
     expected = set()
+    indexes = {}
     for lang in LANGS:
-        for section in ("api", "app"):
+        for index, section in INDEXES.items():
+            titles = indexes[root / lang / index] = {}
             for source in (DOC / lang / section).glob("*.md"):
                 name = "index.html" if source.name == "README.md" else source.stem + ".html"
                 expected.add(root / lang / section / name)
+                with source.open(encoding="utf-8") as stream:
+                    titles[f"{section}/{name}"] = stream.readline().removeprefix("# ").strip()
+    expected.update(indexes)
     redirects = {root / lang / "api" / f"{old}.html": new
                  for lang in LANGS for old, new in API_RENAMES.items()}
     actual = {p for lang in LANGS for p in (root / lang).rglob("*.html")} - redirects.keys()
@@ -138,11 +228,16 @@ def check(root):
         actual.add(root / "index.html")
     pages = {path: Page(path) for path in sorted(actual)}
     for path, page in pages.items():
+        if path in indexes:
+            page.errors.extend(check_index(page, indexes[path]))
+            if page.index == "api":
+                page.errors.extend(check_widgets(page, path.parent, indexes[path]))
         for issue in page.errors + list(check_links(root, path, pages)):
             errors.append(f"{path.relative_to(root)}: {issue}")
     if errors:
         raise SystemExit("\n".join(errors))
-    print(f"Checked {len(expected)} manual pages, {len(redirects)} redirects "
+    print(f"Checked {len(expected) - len(indexes)} manual pages, {len(indexes)} indexes, "
+          f"{len(redirects)} redirects "
           f"and {sum(len(p.links) for p in pages.values())} URLs")
 
 

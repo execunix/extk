@@ -1,8 +1,8 @@
-# ExIoOverlap API
+# ExIoOverlap 클래스
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExIoOverlap.md)
 
-완료 기반 입출력으로 읽기와 쓰기를 각각 한 건씩 진행합니다. 작업이 끝날 때까지 호출 스레드를 차단하지 않습니다.
+완료 기반 입출력으로 읽기와 쓰기를 한 건씩 동시에 진행할 수 있습니다. 호출 스레드는 작업이 끝날 때까지 기다리지 않아도 됩니다.
 
 [libex2/excu/exoverlap.h](../../../../libex2/excu/exoverlap.h) · [libex2/excu/exoverlap.cpp](../../../../libex2/excu/exoverlap.cpp)
 
@@ -74,6 +74,14 @@ public:
     virtual void wait() noexcept = 0;
 };
 ```
+
+**Arguments**
+
+- `op` — 시작하거나 결과를 확인할 작업입니다. `Read` 또는 `Write`를 지정합니다.
+- `buffer` — 읽은 데이터를 담거나 쓸 데이터를 제공하는 버퍼입니다.
+- `size` — 한 번에 요청할 바이트 수입니다.
+- `offset` — 파일에서 작업을 시작할 바이트 위치입니다.
+- `count` — 작업에서 전송한 바이트 수를 `result()`가 기록하는 출력 변수입니다.
 
 **Library**
 
@@ -197,11 +205,11 @@ int64 write(const void* data, size_t size) noexcept;
 
 **Description**
 
-최대 `Chunk` 바이트를 스테이징 버퍼에 복사해 보냅니다. 쓰기가 짧게 끝나면 나머지를 보관했다가 다음 `wake()`나 `write()`에서 새 데이터보다 먼저 보냅니다. 0바이트로 끝난 쓰기는 `EIO`로 처리합니다. 아무것도 받지 않는 장치에서 무한히 반복하지 않기 위해서입니다.
+최대 `Chunk` 바이트를 스테이징 버퍼에 복사해 보냅니다. 쓰기가 짧게 끝나면 나머지를 보관했다가 다음 `wake()`나 `write()`에서 새 데이터보다 먼저 보냅니다. 장치가 데이터를 받지 않아 쓰기를 무한히 반복하는 일을 막기 위해, 0바이트로 끝난 쓰기는 `EIO`로 처리합니다.
 
 **Returns**
 
-받은 바이트 수를 반환합니다. `size`가 0이면 `0`을, 쓰기가 진행 중이거나 나머지가 남아 있으면 `-EAGAIN`을, 앞서 실패했거나 바로 실패하면 음수로 바꾼 `errno` 값을 반환합니다. 나중에 일어난 실패는 `wake()`나 다음 `write()`가 알려줍니다.
+받은 바이트 수를 반환합니다. `size`가 0이면 `0`을, 쓰기가 진행 중이거나 나머지가 남아 있으면 `-EAGAIN`을, 앞서 실패했거나 바로 실패하면 음수로 바꾼 `errno` 값을 반환합니다. 나중에 일어난 실패는 `wake()`나 다음 `write()`가 알려 줍니다.
 
 **Classification**
 
@@ -267,7 +275,7 @@ Port& getPort() const noexcept;
 
 **Description**
 
-`isReading()`과 `isWriting()`은 읽기나 쓰기가 진행 중인지 알려줍니다. `hasOutput()`은 짧게 끝난 쓰기의 나머지가 남아 있을 때도 `true`입니다. [ExStream](ExStream.md#flushandclose)은 `Drained`를 보내기 전과 `flushAndClose()`가 닫기 전에 이를 기다립니다.
+`isReading()`과 `isWriting()`은 읽기나 쓰기가 진행 중인지 알려 줍니다. `hasOutput()`은 짧게 끝난 쓰기의 나머지가 남아 있을 때도 `true`입니다. [ExStream](ExStream.md#flushandclose)은 `Drained`를 보내기 전과 `flushAndClose()`가 닫기 전에 이를 기다립니다.
 
 **Returns**
 
@@ -395,4 +403,4 @@ int main() {
 
 프로그램은 `read "hello, overlapped"`와 `wrote 17 bytes, error 0, output 0`을 출력합니다.
 
-[overlap.cpp](../../../../libex2/exux/tests/overlap.cpp) · [페이지 처음](#exiooverlap-api) · [API 색인](README.md)
+[overlap.cpp](../../../../libex2/exux/tests/overlap.cpp) · [페이지 처음](#exiooverlap-클래스) · [API 색인](README.md)

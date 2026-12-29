@@ -1,14 +1,14 @@
-# ExStream API
+# ExStream 클래스
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExStream.md)
 
-입출력 버퍼에 크기 제한이 있는 비차단 바이트 스트림을 읽고 씁니다. 필요하면 입력을 패킷 단위로 나누어 받을 수 있습니다.
+`ExStream`은 크기가 제한된 입출력 버퍼로 바이트 스트림을 읽고 씁니다. 읽기와 쓰기는 비차단 방식이며 입력은 패킷 단위로 나누어 받을 수도 있습니다.
 
 [libex2/excu/exstream.h](../../../../libex2/excu/exstream.h) · [libex2/excu/exstream.cpp](../../../../libex2/excu/exstream.cpp)
 
 콘솔 앱은 `libec2`를 링크하고 다른 EXTK 헤더보다 `<excu2.h>`를 먼저 포함합니다. 아래 `ExMainLoop()` 예제는 `<extk2.h>`와 `libex2`를 사용합니다.
 
-[`prepareBuffers`](#preparebuffers) · [`adopt`](#adopt) · [`open`](#open) · [`write`](#write) · [`linkFramer`](#linkframer) · [`read`](#read) · [`readAll`](#readall) · [`skip`](#skip) · [`peek`](#peek) · [`available`](#available) · [`pending`](#pending) · [`flushAndClose`](#flushandclose) · [`close`](#close) · [`getState`](#getstate) · [`isPacket`](#ispacket) · [`setBufferLimits`](#setbufferlimits) · [파생 스트림](#파생-스트림)
+[`prepareBuffers`](#preparebuffers) · [`usesExternalBuffers`](#preparebuffers) · [`inputCapacity`](#preparebuffers) · [`outputCapacity`](#preparebuffers) · [`recordCapacity`](#preparebuffers) · [`adopt`](#adopt) · [`open`](#open) · [`write`](#write) · [`linkFramer`](#linkframer) · [`linkFramerDirect`](#linkframer) · [`unlinkFramer`](#linkframer) · [`read`](#read) · [`readAll`](#readall) · [`skip`](#skip) · [`peek`](#peek) · [`available`](#available) · [`pending`](#pending) · [`pendingRecords`](#pending) · [`peakPending`](#pending) · [`peakRecords`](#pending) · [`outputOverflows`](#pending) · [`flushAndClose`](#flushandclose) · [`close`](#close) · [`getState`](#getstate) · [`isPacket`](#ispacket) · [`setBufferLimits`](#setbufferlimits) · [파생 스트림](#파생-스트림)
 
 `ExStream`은 [ExIoHandle](ExIoHandle.md)을 상속합니다. [link](ExIoHandle.md#link)로 수신자를 연결하면 `Readable`, `Drained`, `Closed`, `Failed` 이벤트를 받습니다. [ExSerial](ExSerial.md), [ExSocket](ExSocket.md), [ExDatagram](ExDatagram.md)이 이 클래스를 상속하므로 `ExStream*`을 받는 수신자와 [framer](#linkframer) 하나로 모두 처리할 수 있습니다. [prepareBuffers](#preparebuffers)로 입력과 출력 원형 버퍼의 용량을 미리 정할 수 있습니다. [exserial.h](../../../../libex2/excu/exserial.h) 끝의 사용 예 주석에서 세 클래스를 함께 쓰는 방법을 볼 수 있습니다. `Readable` 수신자가 스트림을 다시 열면 이전 연결의 EOF나 오류로 새 연결이 닫히지 않습니다.
 
@@ -210,6 +210,11 @@ bool write(const void* data, size_t size);
 bool write(const std::string& data);
 ```
 
+**Arguments**
+
+- `data` — 전송할 버퍼 또는 문자열입니다.
+- `size` — 버퍼에서 전송할 바이트 수입니다. 문자열을 넘기면 `data.size()`를 사용합니다.
+
 **Library**
 
 `libec2` / `libex2`
@@ -312,6 +317,11 @@ framer가 없으면 바이트 스트림은 버퍼의 입력 전체를 `Readable`
 size_t read(void* buffer, size_t size);
 ```
 
+**Arguments**
+
+- `buffer` — 복사한 입력을 저장할 버퍼입니다.
+- `size` — 복사할 최대 바이트 수입니다.
+
 **Library**
 
 `libec2` / `libex2`
@@ -350,7 +360,7 @@ std::string readAll();
 
 **Description**
 
-`read()`가 반환할 수 있는 바이트를 모두 꺼냅니다. 평소에는 버퍼 전체, 패킷 이벤트 중에는 패킷의 나머지입니다. 반환할 `std::string`에 동적할당이 발생할 수 있습니다. 고정 버퍼가 필요하면 [read](#read)를 사용합니다.
+`read()`가 반환할 수 있는 바이트를 모두 꺼냅니다. 평소에는 버퍼 전체, 패킷 이벤트 중에는 패킷의 나머지입니다. 반환할 `std::string`을 만들 때 메모리를 동적으로 할당할 수 있습니다. 고정 버퍼가 필요하면 [read](#read)를 사용합니다.
 
 **Returns**
 
@@ -375,6 +385,10 @@ std::string readAll();
 
 size_t skip(size_t size);
 ```
+
+**Arguments**
+
+- `size` — 입력 버퍼에서 건너뛸 최대 바이트 수입니다.
 
 **Library**
 
@@ -407,6 +421,12 @@ size_t skip(size_t size);
 
 size_t peek(void* buffer, size_t size, size_t offset = 0) const;
 ```
+
+**Arguments**
+
+- `buffer` — 복사한 입력을 저장할 버퍼입니다.
+- `size` — 복사할 최대 바이트 수입니다.
+- `offset` — 읽지 않은 첫 바이트부터 복사를 시작할 위치까지의 바이트 수입니다.
 
 **Library**
 
@@ -590,7 +610,7 @@ State getState() const noexcept;
 | `Idle` | 디스크립터가 없습니다. |
 | `Opening` | 연결이 진행 중입니다. 쓰기는 큐에 넣습니다. |
 | `Open` | 읽고 쓰는 중입니다. |
-| `Closing` | `flushAndClose()`가 큐에 남은 출력을 쓰는 중입니다. |
+| `Closing` | `flushAndClose()`를 호출했거나 상대가 송신을 끝낸 뒤 남은 출력을 마저 쓰는 중입니다. 새 쓰기는 거부합니다. |
 
 **Returns**
 
@@ -648,6 +668,11 @@ bool isPacket() const noexcept;
 void setBufferLimits(size_t inputLimit, size_t outputLimit);
 ```
 
+**Arguments**
+
+- `inputLimit` — 입력 버퍼에 보관할 최대 바이트 수입니다.
+- `outputLimit` — 출력 큐에 보관할 최대 바이트 수입니다.
+
 **Library**
 
 `libec2` / `libex2`
@@ -698,6 +723,18 @@ protected:
     uint32 onReady(uint32 events);
     uint32 onOverlapped(uint32 events);
 ```
+
+**Arguments**
+
+- `packets` — 데이터그램 경계를 유지하려면 `true`를 지정합니다.
+- `buffer`, `data`, `size` — 읽기 대상 버퍼, 쓰기 원본 버퍼와 한 번에 읽거나 쓸 최대 바이트 수입니다.
+- `addresses`, `count` — 외부 목적지 주소 배열과 준비할 레코드 슬롯 수입니다.
+- `index` — 대기 중인 데이터그램의 정보를 저장할 슬롯 번호입니다.
+- `watch`, `handle`, `mode` — 입출력을 감시할 워치, 열린 핸들과 읽기·쓰기 모드입니다.
+- `pending` — 연결을 완료해야 하면 `true`를 지정합니다.
+- `model` — 입출력 처리 방식으로 `Readiness` 또는 `Overlapped`를 지정합니다.
+- `eof` — 0바이트 읽기를 파일 끝으로 처리하려면 `true`를 지정합니다.
+- `events` — 워치가 전달한 입출력 이벤트 비트 마스크입니다.
 
 **Library**
 
@@ -821,4 +858,4 @@ int main() {
 }
 ```
 
-[이 예제 빌드와 실행](README.md#독립-예제-실행) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [페이지 처음](#exstream-api) · [API 색인](README.md)
+[이 예제 빌드와 실행](README.md#독립-예제-실행) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [페이지 처음](#exstream-클래스) · [API 색인](README.md)

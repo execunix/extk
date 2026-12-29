@@ -1,14 +1,14 @@
-# ExIoHandle API
+# ExIoHandle class
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExIoHandle.md)
 
-Own one OS descriptor registered with an `ExWatch` and forward its I/O events to a single receiver.
+`ExIoHandle` owns one OS descriptor registered with an `ExWatch`. It forwards the descriptor’s I/O events to a single receiver.
 
 [libex2/excu/exstream.h](../../../../libex2/excu/exstream.h) · [libex2/excu/exstream.cpp](../../../../libex2/excu/exstream.cpp)
 
 For a console app, link `libec2` and include `<excu2.h>` before other EXTK headers. The examples using `ExMainLoop()` below use `<extk2.h>` and `libex2`.
 
-[`ExIoEvent`](#exioevent) · [`link`](#link) · [`close`](#close) · [`isOpen`](#isopen) · [`getError`](#geterror) · [`getHandle`](#gethandle) · [`getWatch`](#getwatch) · [`lifetime`](#lifetime) · [`setWaitTimeout`](#setwaittimeout) · [`setExpireTime`](#setexpiretime) · [`getExpireTime`](#setexpiretime) · [`refresh`](#setexpiretime) · [`getModel`](#getmodel) · [Derived handles](#derived-handles)
+[`ExIoEvent`](#exioevent) · [`link`](#link) · [`linkDirect`](#link) · [`unlinkReceiver`](#link) · [`close`](#close) · [`isOpen`](#isopen) · [`getError`](#geterror) · [`exErrnoFromWin32`](#exerrnofromwin32) · [`exErrnoFromWinsock`](#exerrnofromwin32) · [`exWinsockStartup`](#exerrnofromwin32) · [`getHandle`](#gethandle) · [`getWatch`](#getwatch) · [`lifetime`](#lifetime) · [`setWaitTimeout`](#setwaittimeout) · [`getWaitTimeout`](#setwaittimeout) · [`setExpireTime`](#setexpiretime) · [`getExpireTime`](#setexpiretime) · [`refresh`](#setexpiretime) · [`getModel`](#getmodel) · [Derived handles](#derived-handles)
 
 ## ExIoEvent
 
@@ -217,6 +217,48 @@ I/O. Call on the thread of the handle's watch.
 
 [`ExIoEvent`](#exioevent) · [`ExStream::write`](ExStream.md#write)
 
+## exErrnoFromWin32
+
+Translate Windows I/O errors to common error numbers and initialize Winsock.
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+#ifdef WIN32
+int32 exErrnoFromWin32(uint32 error) noexcept;
+int32 exErrnoFromWinsock(int32 error) noexcept;
+int32 exWinsockStartup() noexcept;
+#endif
+```
+
+**Arguments**
+
+- `error` — Pass the result of `GetLastError()` to `exErrnoFromWin32()` or the result of `WSAGetLastError()` to `exErrnoFromWinsock()`.
+
+**Library**
+
+`libec2` / `libex2`
+
+**Description**
+
+Files, pipes, and serial ports use Win32 errors. Sockets use Winsock errors. `ERROR_IO_PENDING` and `WSAEWOULDBLOCK` both map to `EAGAIN`. `ERROR_SEM_TIMEOUT` and `WSAETIMEDOUT` map to `EX_TIMEDOUT`. [ExIoEvent::Timeout](#exioevent) reports idle time independently of these errors.
+
+During socket initialization, `exWinsockStartup()` calls `WSAStartup()` once to request Winsock 2.2. It caches even a failed startup, so later calls return the stored result without retrying.
+
+**Returns**
+
+The converters return `0` for success, the corresponding error number for a recognized error, or `EIO` otherwise. `exWinsockStartup()` returns `0` on success or the translated error number on failure.
+
+**Classification**
+
+Free functions on Windows only.
+
+**See also**
+
+[`getError`](#geterror) · [`ExSocket::connect`](ExSocket.md#connect) · [Examples](#examples)
+
 ## getHandle
 
 Return the descriptor owned by the handle.
@@ -336,7 +378,7 @@ uint32 getWaitTimeout() const noexcept;
 
 **Description**
 
-After `ms` milliseconds without a transfer, the handle runs its wait procedure. It repeats the call every `ms` milliseconds while idle. Idle time resets when the OS reads or writes data, a connection completes, or the handle accepts a new connection. Receiving a [datagram](ExDatagram.md#open) resets idle time even if the stream discards it for exceeding the input limit. A wakeup without a transfer leaves the timer running. If the receiver leaves its input buffer full, the timer keeps counting even if the peer keeps sending. Each transfer reads the clock once to record a new deadline. A timer that fires early waits again for the remaining time. The default wait procedure sends `Timeout` to the receiver, which can close or destroy the handle during the callback. The setting survives `close()` and applies again when the handle reopens. The timer runs only while the handle is open. A [derived handle](#derived-handles) can replace the wait procedure.
+After `ms` milliseconds without a transfer, the handle runs its wait procedure. It repeats the call every `ms` milliseconds while idle. Idle time resets when the OS reads or writes data, a connection completes, or the handle accepts a new connection. Receiving a [datagram](ExDatagram.md#open) resets idle time even if the stream discards it for exceeding the input limit. A wakeup without a transfer leaves the timer running. If the receiver leaves its input buffer full, the timer keeps counting even if the peer keeps sending. Each transfer reads the clock once to record a new deadline. With millisecond scheduling, the wait procedure can run up to 1 ms before the idle deadline. If more time remains, the timer waits again. The default wait procedure sends `Timeout` to the receiver, which can close or destroy the handle during the callback. The setting survives `close()` and applies again when the handle reopens. The timer runs only while the handle is open. A [derived handle](#derived-handles) can replace the wait procedure.
 
 Successful sends and empty incoming datagrams also restart the timeout. Use [setExpireTime()](#setexpiretime) to detect a lack of valid input.
 
@@ -378,9 +420,11 @@ void refresh() noexcept;
 
 The interval starts when the handle opens or the app calls `setExpireTime(ms)` on an open handle. If the app does not call `refresh()` within the interval, the receiver gets an `Expired` event. The event repeats at the same interval until the app calls `refresh()`. The receiver may close or destroy the handle during the callback.
 
-In `Readable`, call `refresh()` only after validating the sender, session, message format, and sequence as appropriate. To monitor a heartbeat, call `refresh()` only after verifying a heartbeat. Sending data, connecting, dropping a datagram, and reporting `Readable` do not restart the expiration interval. If multiple peers share a socket, track the time separately for each peer in the app.
+In `Readable`, call `refresh()` only after validating the sender, session, message format, and sequence as appropriate. When monitoring heartbeats, call `refresh()` only after verifying one. Sending data, connecting, dropping a datagram, and reporting `Readable` do not restart the expiration interval. If multiple peers share a socket, track the time separately for each peer in the app.
 
 Calling `refresh()` restarts the expiration interval from the time of the call. The idle deadline set with [setWaitTimeout()](#setwaittimeout) stays unchanged. Both deadlines share one timer embedded in the handle. `refresh()` only records a new expiration deadline. `close()` stops the expiration check and keeps the setting. Reopening starts a fresh interval. Calling `refresh()` while the handle is closed or the check is disabled has no effect.
+
+Each timer callback dispatches at most one event. If the two deadlines coincide and have passed, `Expired` takes precedence. The timer schedules its next check before notifying the receiver, which can then close the handle or change the interval.
 
 **Returns**
 
@@ -451,9 +495,24 @@ protected:
     bool attach(ExWatch* watch, ExIoFd handle, uint32 events, Model model);
     bool watchEvents(uint32 events);
     uint32 watchedEvents() const noexcept;
+    void setError(int32 error) noexcept;
+    void release() noexcept;
+#ifdef WIN32
+    ExIoFd getEvent() const noexcept;
+    int32 getEventError() const noexcept;
+    void resumeOutput() noexcept;
+    void resumeInput() noexcept;
+#endif
     bool fail(int32 error);
     bool emit(uint32 type, int32 error = 0, size_t size = 0U);
 ```
+
+**Arguments**
+
+- `D`, `proc` — Derived handle class and its I/O or wait procedure.
+- `watch`, `handle`, `model` — Dispatching watch, open handle to transfer, and [notification model](#getmodel). A null `watch` selects `exWatchLast`.
+- `events` — Mask of I/O events to monitor.
+- `type`, `error`, `size` — [ExIoEvent](#exioevent) type, error number, and byte count.
 
 **Library**
 
@@ -465,9 +524,13 @@ For each event on the handle, the watch calls a member function of the derived c
 
 `setWaitProc()` replaces the function called by the [wait timer](#setwaittimeout). The default `onWait()` reports `Timeout`. A derived handle that moves data outside the `ExStream` buffer calls `touch()` to restart the timeout. `attach()` takes ownership of an open handle, watches it for `events`, and closes it on failure. `watchEvents()` changes the monitored events. `emit()` calls the receiver. `fail()` closes the handle and reports `Failed`.
 
+`setError()` records the error number for [getError()](#geterror). `release()` stops the wait timer, removes the registration, and closes the OS handle. The derived class cleans up its own buffers and asynchronous operations in `close()`.
+
+On Windows, `getEvent()` returns the event handle the watch waits on, and `getEventError()` returns the last socket event error as a common error number. Use `resumeInput()` or `resumeOutput()` to wake the watch when a read or write should continue on the next turn.
+
 **Returns**
 
-`attach()` and `watchEvents()` return `true` on success or `false` on failure. `watchedEvents()` returns the current event mask. `onWait()` returns `Ex_Continue`. If the receiver destroys the handle, `fail()` and `emit()` return `false`. In that case, return immediately without accessing any members.
+`attach()` and `watchEvents()` return `true` on success. `watchedEvents()` returns the current event mask and `onWait()` returns `Ex_Continue`. If the receiver destroys the object or attaches a new handle to it, `emit()` and `fail()` return `false`. Return immediately in that case. A receiver that simply closes the handle can leave the result `true`, so also check [isOpen()](#isopen) before continuing I/O.
 
 **Classification**
 
@@ -534,4 +597,4 @@ int main() {
 
 The program prints `read: hello` and then `closed`. The handles live in an inner block so that they are destroyed before `loop.fini()`.
 
-[Build and run this example](README.md#run-standalone-examples) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [Back to top](#exiohandle-api) · [API index](README.md)
+[Build and run this example](README.md#run-standalone-examples) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [Back to top](#exiohandle-class) · [API index](README.md)

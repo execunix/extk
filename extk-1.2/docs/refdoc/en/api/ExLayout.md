@@ -1,8 +1,8 @@
-# ExLayout API
+# ExLayout class
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExLayout.md)
 
-Use the common layout API to set margins, adjust the spacing between widgets, and register the widgets to arrange.
+All layouts use the `ExLayout` API to register widgets, set outer margins, and adjust the spacing between widgets.
 
 [libex2/exux/exlayout.h](../../../../libex2/exux/exlayout.h) · [libex2/exux/exlayout.cpp](../../../../libex2/exux/exlayout.cpp)
 
@@ -106,6 +106,8 @@ void addWidget(ExWidget* widget, int32 stretch = 1, int32 minimum = 0);
 
 The layout stores only widget pointers. Keep the widgets alive while using the layout. Adding a widget neither attaches it to a parent nor positions it immediately. The layout treats negative weights and minimum lengths as zero. Grids and stacks ignore both values.
 
+Hidden widgets remain part of the arrangement when `apply()` runs. Use horizontal or vertical layouts to divide a row or column by weight. To preserve particular edge margins during a parent resize, use [ExContainer and anchors](ExBasic.md#setanchor).
+
 **Returns**
 
 No return value.
@@ -145,4 +147,4 @@ Subtract 16 pixels for the side margins and 6 for the gap. Both fields are 32 pi
 | 200 | 178 | 64 | 114 |
 | 100 | 78 | 48 | 30 |
 
-[test.cpp](../../../../libex2/exux/tests/test.cpp) · [Back to top](#exlayout-api) · [API index](README.md)
+[test.cpp](../../../../libex2/exux/tests/test.cpp) · [Back to top](#exlayout-class) · [API index](README.md)

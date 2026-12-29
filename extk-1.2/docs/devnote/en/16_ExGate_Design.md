@@ -20,12 +20,12 @@ The single-receiver storage introduced in [exstream](15_ExStream_Design.md) evol
     - [1.2. Embedded performance standards](#12-embedded-performance-standards)
 - [2. Design history](#2-design-history)
     - [2.1. ExIoHandle to ExSlot](#21-exiohandle-to-exslot)
-    - [2.2. Investigate Where to Replace](#22-investigate-where-to-replace)
+    - [2.2. Identifying callbacks to migrate](#22-identifying-callbacks-to-migrate)
     - [2.3. Compare with Qt signal/slot](#23-compare-with-qt-signalslot)
     - [2.4. Name it ExGate](#24-name-it-exgate)
     - [2.5 Block and unblock](#25-block-and-unblock)
-    - [2.6. Two things are clear in the transition to ExHost](#26-two-things-are-clear-in-the-transition-to-exhost)
-    - [2.7. Lambda Connection Review and Complement](#27-lambda-connection-review-and-complement)
+    - [2.6. Two decisions for the ExHost migration](#26-two-decisions-for-the-exhost-migration)
+    - [2.7. Reviewing and improving lambda connections](#27-reviewing-and-improving-lambda-connections)
     - [2.8. Reduce gate size](#28-reduce-gate-size)
     - [2.9. Non-atomic reference count](#29-non-atomic-reference-count)
     - [2.10. ExTimer Internal Cleanup](#210-extimer-internal-cleanup)
@@ -48,19 +48,19 @@ The single-receiver storage introduced in [exstream](15_ExStream_Design.md) evol
 [ExGate](../../../libex2/excu/exlink.h#L73) treats the sender and argument as `const void*` in the same way as `ExCallback`, and the result as a `uint32` flag. Each gate has a different signature, but the repository and [invoke()](../../../libex2/excu/exlink.cpp#L180-L209) are one. On top of this, [ExGateOf](../../../libex2/excu/exlink.h#L216) adds only the connection function as a template.
 
 - Verify that the **Test only when connecting.** member function receives `S*` (or base class) and `C*`, that Lambda can be called as `S*` and `C*`, and that the return type is `void` or `Ex_` code as `static_assert`.
-- **Do not check when calling.** `ExGateOf::invoke(S*, C*)` is an inline function that passes to `ExGate::invoke()`. The lambda storage object believes this agreement when it returns `void*` to `S*` and `C*`.
+- **No checks at call time.** The inline function `ExGateOf::invoke(S*, C*)` forwards its arguments to `ExGate::invoke()`. The lambda holder relies on the type checks made at connection time when casting `void*` back to `S*` and `C*`.
 - With the **There are limits to the scope of the test.** base class `ExGate`, you can still connect the `ExCallback` without type checking. The member function check ignores the `const` difference. That's why it's called a "weak" test.
 
-The reason for this division is that one typed repository shares the call code for all gates. `ExGateOf<S, C>` does not increase storage, so `sizeof` is equal to `ExGate`, which is 64 B. The only code that increases with each sender type is the connection function and the small storage object that occurs with each lambda type. This method was first implemented in stream [link() and linkFramer()](15_ExStream_Design.md#12-embedded-performance-standards).
+Type-erased storage lets all gates share the dispatch code. `ExGateOf<S, C>` needs no extra storage, so its `sizeof` is 64 B, the same as `ExGate`. Each sender type adds a connection function, and each lambda type adds a small holder. The stream’s [link() and linkFramer()](15_ExStream_Design.md#12-embedded-performance-standards) used this approach first.
 
 ### 1.2. Embedded performance standards
 
 | Criteria | Application Results |
 | --- | --- |
-| Heaps are only used when connecting. | Assign 2 member function connections and 3 lambda connections. The assignment is 0 on 1,000 calls. |
-| No lock and atomic operations in the call path. | Because it is used only in the same thread, the reference count of the lambda storage object is also a normal integer. Use `ExPostMessage()` for other threads. |
-| Build without RTTI. | `-fno-rtti` was built. Lambda storage objects use only virtual functions and not `typeid`. |
-| I don't have a receiver list. | One callback to the gate. New connection will replace the old one. |
+| Allocate only when connecting | A member function connection required 2 allocations, and a lambda connection required 3. The test recorded 0 allocations over 1,000 calls. |
+| No locks or atomic operations on the call path | Calls stay on one thread, so the lambda holder uses a plain integer for its reference count. Use `ExPostMessage()` to send from another thread. |
+| Build without RTTI | We built and ran the code with `-fno-rtti`. Lambda holders rely on virtual functions and do not use `typeid`. |
+| No receiver list | Each gate holds one callback. A new connection replaces the previous one. |
 | Blocking requires no allocation. | `block()` changes a single `bool`. A call to a blocked gate returns in 2.2 ns. Disconnecting and reconnecting requires 2–3 allocations. |
 
 At the time of the measurement, it was not possible to build from `exassert2()` to `throw` with `-fno-exceptions`. This constraint, recorded in [Chapter 5](#5-remaining-work), was later eliminated by removing `throw` from [exdebug.h](../../../libex2/excu/exdebug.h#L61-L71).
@@ -70,9 +70,9 @@ At the time of the measurement, it was not possible to build from `exassert2()` 
 
 ### 2.1. ExIoHandle to ExSlot
 
-When creating the stream's [Fixed ring buffer and framer](15_ExStream_Design.md#24-fixed-ring-buffer-and-framer), we've organized `ExIoHandle::Slot` so that the receiver and framer can use it together. If you bind a callback to the receiver's `ExWeakLife`, return `Ex_Remove` to unlink, and the sender disappears in the callback, the stack's Guard will inform you. When we looked at exlink-based API candidates, we were ranked first in raising this structure to `exlink.h`. The timer, button group, and dialog completion callback can use the same implementation. When we asked for a Windows implementation, we didn't accept it, but we decided to move it to `exlink.h` during the same operation, and we added it under the name `ExSlot`.
+When implementing the stream’s [fixed ring buffer and framer](15_ExStream_Design.md#24-fixed-ring-buffer-and-framer), we adapted `ExIoHandle::Slot` for both the receiver and the framer. It binds one callback to the receiver’s `ExWeakLife` and disconnects it if it returns `Ex_Remove`. A guard on the stack detects when a callback destroys the sender. Moving this mechanism into `exlink.h` was our first choice among the exlink API proposals because timers, button groups, and dialog completion callbacks could share the implementation. We initially set the proposal aside when planning the Windows implementation. During that work, we decided to move it into `exlink.h` under the name `ExSlot`.
 
-### 2.2. Investigate Where to Replace
+### 2.2. Identifying callbacks to migrate
 
 We looked at where to keep a single callback to actively write `ExSlot`. At that time, there were two constraints on `ExSlot`. The result of callback was only used for processing `Ex_Remove`, and the lambda that captured the variable could not be placed in `ExCallback`, which consists of function pointer and `data`.
 
@@ -81,14 +81,14 @@ We looked at where to keep a single callback to actively write `ExSlot`. At that
 | Six input callbacks in `ExHost` | Suitable | Each `std::function` holds one callback. In extkbldr, `editwin.cpp` registered six lambdas capturing `[&view]` but removed only two during cleanup. The remaining four still referred to the destroyed `view`. |
 | `ExTimer` | Suitable with extensions | The timer implements its own callback, connection, and destruction checks during invocation. There are 24 calls to `init()` without lifetime tracking. For timers, `Ex_Remove` means “do not repeat.” |
 | `ExButtonGroup::changed` | Fit | One callback, one use. The effect is API consistency. |
-| `ExTextField::onCommit` and extkbldr internal callback | Conditional | As a result, the commit must be rejected, or the sender is owned by receiver, so there is no lifetime problem. |
+| `ExTextField::onCommit` and internal extkbldr callbacks | Conditional | Some callbacks need to reject a commit via their return value. In other cases, the receiver owns the sender, so their lifetimes already align. |
 | `ExBasic::on()`, drawing function, `ExThread`, lookup function | Inappropriate | The capturing lambda is 48 places, is often called on the drawing path, runs on a different thread, or returns a value, not an event. |
 
 The conclusion of the investigation was that `ExSlot` would have to be able to deal with lambda and its results to change `ExHost`.
 
 ### 2.3. Compare with Qt signal/slot
 
-The Qt's signal/slot is a universal device that covers multiple receivers, thread-to-thread transmissions, and name-based connections via meta-objects. `ExSlot` only covers one receiver, the same thread, and lifetime integration. If you hit Qt, it's close to a signal (`Qt::UniqueConnection`) that allows only one connection.
+Qt signals and slots support multiple receivers, cross-thread delivery, and name-based connections using meta-objects. `ExSlot` tracks the lifetime of a single receiver on the same thread. In Qt, `Qt::UniqueConnection` prevents duplicate connections between the same signal and member slot on the same pair of objects. Other receivers can still connect.
 
 | Item | Qt signal/slot | ExSlot (comparatively) |
 | --- | --- | --- |
@@ -100,15 +100,15 @@ The Qt's signal/slot is a universal device that covers multiple receivers, threa
 | The sender in callback disappears | Depends on the `deleteLater()` convention. | `invoke()` returns `false`. |
 | Blocked | `blockSignals()` | Nothing. |
 
-The complementary order obtained from the comparison was lambda connection, type checking, and result delivery. The transfer between threads is decided not to be put in because `ExPostMessage()` is in charge, and several receivers are in charge of `ExListenerList`. This is because the advantages of being light disappear.
+The comparison suggested adding lambda support first, followed by type checks and result handling. To keep the gate lightweight, we left cross-thread delivery to `ExPostMessage()` and multiple receivers to `ExListenerList`.
 
 ### 2.4. Name it ExGate
 
-In Qt, slot is a receiving function, and `ExSlot` is a repository that the sender has as a member, so the direction of the name is read in reverse. We compared the candidates with the following:
+:In Qt, a slot is a function on the receiving end. In our implementation, the sender stores `ExSlot` as a member, so the name suggested the opposite direction. We compared the following alternatives.
 
 | Name | Rating |
 | --- | --- |
-| `ExGate` | The direction of the sender is clear. I'm a little concerned about logic gates. Expect to open and close. |
+| `ExGate` | Clearly indicates an outlet on the sender’s side. The name may suggest a logic gate or imply that callers can open and close it. |
 | `ExDoor` | There are no conflicting terms, but they are rarely used as API terms, making it difficult to guess the role. |
 | `ExRing` | The bell analogy fits, but “ring” also suggests a ring buffer. We ruled out this name because we already use “ring” to describe `tmemfifo` and the stream input buffer. |
 | `ExHook`, `ExDelegate` | The first name overlaps with `ExBasic::Hook`. The second suggests a C# delegate, which can have multiple recipients. |
@@ -124,26 +124,26 @@ We added [block()](../../../libex2/excu/exlink.h#L189-L195), `unblock()`, and `b
 - `linked()` is `true` even during clogging.
 - `invoke()` is the first to check for blockages.
 
-### 2.6. Two things are clear in the transition to ExHost
+### 2.6. Two decisions for the ExHost migration
 
-About 40 of `ExHost` callback’s callers were lambdas that captured mostly local variables. I did two things before switching.
+Most of the roughly 40 `ExHost` callback sites used lambdas that captured local variables. We made two decisions before the migration.
 
 | Decisions | Not adopted | Not Adopted |
 | --- | --- | --- |
 | How to connect to Lambda | Add `link(life, lambda)` to the gate. When the receiver's life is over, the connection is disconnected. | Allow member functions only. Each call will have a receiver structure with `lifetime()`, with the largest amount of change and code. |
 | How to get results | Writes to the output field of the argument structure. Same way with `ExIoPacket`. | `invoke()` returns the callback's `uint32` and passes it to the same flag as `Ex_Consume`. Meaning hides in the flag. |
 
-When I explained my options, I said I would also have a `link(lambda)` that connects without a lifetime, but I didn't implement it. Since the previous `editwin.cpp` problem was a registered lambda with no lifetime, the lambda connection must have a lifetime.
+The initial proposal included `link(lambda)` for connecting without a lifetime token. We omitted it because registering a lambda without lifetime tracking had caused the earlier problem in `editwin.cpp`. All lambda connections therefore require a lifetime token.
 
 The conversion results are as follows.
 
 - `onKey`, `onButton`, `onPointerDown`, `onCloseRequest`, `onFrame` and `onResize` became `ExGateOf<ExHost, 인자 구조체>`.
 - The key is [ExHostKey](../../../libex2/exux/exhost.h#L42)'s `consumed`, and the close request is given as [ExHostClose](../../../libex2/exux/exhost.h#L55)'s `allow` (default `true`). The return value of the unused `onButton` has been removed.
 - `ExHost`, `ExProjectView`, extkbldr, `lifetime()` added to `EditorView`. `EditorView::shutdown()` ends its life at first, eliminating the need for code to erase the gate one by one.
-- The lookup function `textTarget` asking for values is not an event, so I left it as `std::function`.
+- `textTarget` queries a value, so it remains a `std::function`.
 - The `host.onResize = ...` format is no longer compiled. `_main.cpp` for previously created projects must also be changed to a new format.
 
-### 2.7. Lambda Connection Review and Complement
+### 2.7. Reviewing and improving lambda connections
 
 The first implementation contained lambda in `std::function` and kept that object as a shared pointer. We fixed three problems in the review.
 
@@ -167,8 +167,8 @@ After the introduction of the storage object, the gate was 80 B, bringing togeth
 | `std::variant` | 72 B | 8 B is reduced due to index and alignment. |
 | Wrap member functions with storage objects | 48 B | For each member function connection, one allocation is increased and a call to the storage object is created and is not selected. |
 
-- When you empty the lambda of the **Payment Terms:** common body, you first remove it and leave the gate blank, then it disappears at the end of the function. When the capture of lambda is destroyed, the gate is in a consistent state, even if it is re-unlocked or connected.
-- The **X11 Macro:** type was initially named `None` and then crashed into the X11's `None` macro, and the X11 build failed. I switched to `Empty`, `Member` and `Object`.
+- **Destruction order** — To clear the lambda in the union, move it out first and mark the gate empty. The lambda is destroyed when the function returns. The gate stays consistent even if a capture’s destructor disconnects or reconnects the gate.
+- **X11 macros** — Our initial name `None` conflicted with the X11 `None` macro and broke the X11 build. We renamed the alternatives `Empty`, `Member`, and `Object`.
 - We added a test that connects the **Verification:** member function to the lambda, and a test to see if breaking the gate that connects the lambda will also kill lambda. There was no error in running the test 1,000 times if lambda connected another callback and lambda destroyed its own gate with AddressSanitizer and UndefinedBehaviorSanitizer.
 
 The six gates of the `ExHost` range from 480 B to 384 B.
@@ -178,14 +178,14 @@ The six gates of the `ExHost` range from 480 B to 384 B.
 `invoke()` takes one more reference to the storage object so that lambda can stay alive until it returns when it connects another callback during execution. When we were managing it with shared pointers, this increase was atomic computation. libstdc++ omits atomic operations while there is only one thread in the process, but if any other thread occurs, it uses atomic operations. The EXTK app often uses watch thread together, so the actual app will cost you an atomic operation.
 
 - **Structure:** [Thunk](../../../libex2/excu/exlink.h#L89-L96) has a regular integer count `refs`, which increases when the handle [Ref](../../../libex2/excu/exlink.h#L101-L120) inside the gate is copied and decreases when it is destroyed, and deletes when it becomes 0. The gate is only used in one thread, so no atomic computation is required.
-- **Ownership:** `linkFunction()` takes ownership of the storage object and deletes it even if the connection fails after its lifetime has ended. Assign a connection node so that the exception does not leak to me, I wrap it in `Ref` as soon as I enter the function.
+- **Ownership** — `linkFunction()` takes ownership of the holder and deletes it even if the connection fails because the lifetime has already ended. The function immediately wraps the holder in a `Ref` to prevent a leak if allocating the connection node throws.
 - The control block of the **Size:** shared pointer has been removed, and the storage object of the lambda that captured one reference has been reduced from 32 B to 24 B. The size of the gate is set by `ExCallback`, so it remains 64 B.
 - **Effect:** After another thread, if you only compare the part of the call, the shared pointer method was 23 to 32 ns, and the normal count was 3 to 4 ns. When there was only one thread, they were both inside and outside 4 ns. We haven't measured the previous gate as it was, but from this difference, we estimate that the app with watch thread has received more than 20 ns of lambda calls at a time.
 - If the **Verification:** connection fails, we have added a test to verify that lambda is gone and that the current connection is maintained. We passed the AddressSanitizer test, `-fno-rtti` build, and MinGW crosscompilation in the previous section again.
 
 ### 2.10. ExTimer Internal Cleanup
 
-`ExTimer` had a callback (`ExCallback`), a receiver lifetime connection (`ExLink::Binding`), and a function that stopped timer at the end of its life. We re-implemented what the gate was doing, and we turned this into a gate. Because of the differences seen in [Section 2.2](#22-investigate-where-to-replace), the gate could not be used as it should, and we added three more to the gate:
+`ExTimer` had a callback (`ExCallback`), a receiver lifetime connection (`ExLink::Binding`), and a function that stopped timer at the end of its life. We re-implemented what the gate was doing, and we turned this into a gate. Because of the differences seen in [Section 2.2](#22-identifying-callbacks-to-migrate), the gate could not be used as it should, and we added three more to the gate:
 
 | Timer's Request | Added to the gate |
 | --- | --- |

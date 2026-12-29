@@ -6,7 +6,7 @@
 #ifndef __stressmeter_h__
 #define __stressmeter_h__
 
-#include "../../../appcommon/appcr.h"
+#include "../../../appcommon/appgl.h"
 #include <extk2.h>
 
 // Owned and sampled on the GUI thread. No drawing takes the Main Watch lock.
@@ -18,7 +18,7 @@ public:
     void reset();
     bool active() const noexcept { return target != 0; }
     unsigned refresh(unsigned fps, unsigned layers, const Totals& totals);
-    void drawTitle(AppCr& cr, const AppCr::Rect& box);
+    void drawTitle(AppGl& cr, const AppGl::Rect& box);
     void drawLayers(ExCanvas* canvas, const ExRegion* damage, const ExRect& box) const;
 
 private:

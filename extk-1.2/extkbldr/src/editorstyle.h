@@ -7,7 +7,7 @@
 #define __editorstyle_h__
 
 #include <exbuilder.h>
-#include "../../appcommon/appcr.h"
+#include "../../appcommon/appgl.h"
 
 // Local to the builder. Never change the theme of the screen being designed.
 namespace EditorStyle {

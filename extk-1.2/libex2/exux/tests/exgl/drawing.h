@@ -8,7 +8,7 @@
 
 #include <exux2.h>
 #include <exhost.h>
-#include "../../../../appcommon/appcr.h"
+#include "../../../../appcommon/appgl.h"
 #include <array>
 #include <cassert>
 #include <utility>
@@ -16,14 +16,14 @@
 static_assert(!noexcept(std::declval<ExHost&>().setBackdrop(0U)));
 
 // The application decides what a canvas backend does and when to use it.
-struct ExAppGdc {
+struct ExAppGl {
     unsigned draws = 0;
 
     void draw(ExCanvas* cv, const ExRegion* region)
     {
         ++draws;
-        AppCr painter(cv, region);
-        painter.fill_rect_rgba(4, 6, 10, 8, AppCr::Color(0., 1., 0.));
+        AppGl painter(cv, region);
+        painter.fill_rect_rgba(4, 6, 10, 8, AppGl::Color(0., 1., 0.));
 #if CONF_CAIRO
         auto* const target = cairo_get_target(painter);
         assert(cairo_image_surface_get_data(target) == cv->gc.bits);
@@ -48,7 +48,7 @@ inline void testDrawCallbacks()
     constexpr uint32 sentinel = 0xff102030U;
     std::array<uint32, 12 * 8> pixels;
     pixels.fill(sentinel);
-    ExAppGdc backend;
+    ExAppGl backend;
     ExCanvas canvas;
     assert(!canvas.dc);
     assert(canvas.init(10, 8, {pixels.data(), sizeof(pixels), 12 * 4}));

@@ -1,4 +1,4 @@
-# ExServer API
+# ExServer 클래스
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExServer.md)
 
@@ -191,4 +191,4 @@ int main() {
 
 `hello 127.0.0.1:` 뒤에 클라이언트 포트를 출력합니다. 오래 실행하는 서버라면 소켓마다 수신자를 연결해, 닫힌 소켓을 벡터에서 제거해야 합니다.
 
-[이 예제 빌드와 실행](README.md#독립-예제-실행) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [페이지 처음](#exserver-api) · [API 색인](README.md)
+[이 예제 빌드와 실행](README.md#독립-예제-실행) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [페이지 처음](#exserver-클래스) · [API 색인](README.md)

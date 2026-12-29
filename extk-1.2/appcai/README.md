@@ -10,7 +10,7 @@
 각 채널을 표시하는 [CameraTile](src/view/wndmain.cpp)은 `ExXmlButton`을 상속합니다.
 `ExEvent::Click`으로 채널을 선택하고 `update()`에서 영상이나 상태가 바뀌면 `damage()`를
 호출합니다.
-`paint()`는 상태를 읽어 EXGL로 테두리와 채널 이름을 그리고 `AppCr`로 영상을 합성합니다.
+`paint()`는 상태를 읽어 EXGL로 테두리와 채널 이름을 그리고 `AppGl`로 영상을 합성합니다.
 
 [한국어 설명서](../docs/refdoc/ko/app/appcai.md) ·
 [English manual](../docs/refdoc/en/app/appcai.md) ·
@@ -27,8 +27,9 @@ make -j8 appcai
 out/dbg/appcai_x11_x64_a.bin
 ```
 
-Windows에서는 MSYS2 MINGW64 셸에서 POSIX 스레드를 지원하는 C++17 컴파일러와
-[공용 빌드 설정](../mkcore/extk-win32.mk)에 있는 같은 환경의 개발 패키지를 사용합니다.
+Windows에서는 MSYS2 MINGW64 셸을 열어주세요.
+POSIX 스레드를 지원하는 C++17 컴파일러와 같은 환경의 개발 패키지를 사용합니다.
+필요한 패키지는 [공용 빌드 설정](../mkcore/extk-win32.mk)에서 확인하면 됩니다.
 
 ```sh
 make CONF_SDK=MSYS64 -j8 appcai
@@ -70,7 +71,7 @@ pacman -S --needed mingw-w64-x86_64-{cairo,freetype,libjpeg-turbo,libpng,harfbuz
 | `APPCAI_MEDIA=y` | 재생 패키지가 빠져 있으면 빌드를 중단합니다. |
 | `APPCAI_MEDIA=n` | 재생 기능을 끕니다. |
 
-재생 기능을 끈 빌드에서도 빈 격자와 PNG 저장을 시험할 수 있습니다.
+재생 기능을 꺼도 빈 격자를 표시하고 PNG로 저장할 수 있습니다.
 이때 표시할 채널에 비어 있지 않은 `URL`을 지정하면 오류로 종료합니다.
 
 ### Visual Studio에서 빌드하기
@@ -155,4 +156,5 @@ out/dbg/appcai_x11_x64_a.bin --config caminfo.ini --snapshot out/dbg/cameras.png
 
 Linux x86-64에서는 `make -C appcai test`를 실행합니다.
 Windows의 MSYS2 MINGW64에서는 `make -C appcai CONF_SDK=MSYS64 test`를 실행합니다.
-설정 읽기와 격자 조작을 검사하고, 재생 기능이 켜져 있으면 미디어 시험도 실행합니다.
+설정 파일을 읽고 격자를 조작하는 기능을 검사합니다.
+재생 기능을 켠 빌드에서는 미디어 시험도 실행합니다.

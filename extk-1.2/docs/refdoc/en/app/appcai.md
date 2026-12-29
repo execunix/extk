@@ -2,7 +2,7 @@
 
 [App index](README.md) · [API index](../api/README.md) · [Channels](#files) · [Examples](#examples) · [한국어](../../ko/app/appcai.md)
 
-`appcai` displays videos in a grid. Select a tile to hear only that channel while all the videos keep playing. You can also save the entire grid as a single PNG without opening a window.
+`appcai` displays videos in a grid. When you select another tile, the audio switches to that channel while all the videos keep playing. You can save the entire grid as a single PNG without opening a window.
 
 ## Implementation walkthrough
 

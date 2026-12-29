@@ -1,4 +1,4 @@
-# Global API
+# 전역 함수와 상수
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/Global.md)
 
@@ -39,7 +39,7 @@ Xlib가 소켓을 먼저 읽으면 추가 통지 없이도 대기열에 입력�
 
 메시지는 대상 윈도우 ID를 유지합니다. `WM_KEYDOWN`과 `WM_KEYUP`의 `lParam`에는 `Ex_KeyModShift`, `Ex_KeyModCtrl`, `Ex_KeyModAlt`를 조합합니다.
 XIM이 확정한 출력 가능한 문자마다 `WM_CHAR`를 보냅니다. 휠은 세로 `WM_MOUSEWHEEL`과 가로 `WM_MOUSEHWHEEL`을 구분합니다.
-`pt`는 윈도우 좌표이며 `wParam` 상위 16비트의 부호 있는 값은 위·오른쪽이 +120, 아래·왼쪽이 −120입니다.
+`pt`는 윈도우의 클라이언트 영역을 기준으로 한 좌표입니다. `wParam`의 상위 16비트를 부호 있는 정수로 읽으면 위쪽과 오른쪽은 +120, 아래쪽과 왼쪽은 −120입니다.
 `WM_CLOSE` 필터가 `Ex_Break`를 반환하면 닫기 요청을 취소합니다. 실제로 파괴된 윈도우의 `DestroyNotify`는 취소할 수 없습니다.
 
 **Returns**
@@ -105,16 +105,16 @@ int32 ExMainLoop();
 
 **Description**
 
-`ExMainLoop()`도 [모달 루프](ExWatch.md#beginmodal) 한 단계입니다. 단일 스레드 GUI에서는 Main Watch가, `ExApp::runGui()` 실행 중에는 GUI 스레드의 워치가 `exWatchDisp`로 지정됩니다. 다른 워치에서 `guiloop()`을 직접 호출해도 메시지를 꺼내지 않고 `EXIT_FAILURE`를 반환합니다.
+단일 스레드 GUI에서는 Main Watch가, [`ExApp::runGui()`](ExApp.md#rungui) 실행 중에는 별도 GUI 스레드의 워치가 `exWatchDisp`를 맡습니다. GUI를 담당하는 워치만 [모달 루프](ExWatch.md#beginmodal)에 진입할 수 있으며 `ExMainLoop()`도 깊이 한 단계를 사용합니다. 다른 워치에서 `guiloop()`을 직접 호출하면 메시지를 꺼내지 않고 `EXIT_FAILURE`를 반환합니다.
 
-[`ExApp::runGui()`](ExApp.md#rungui)의 콜백은 이미 `exWatchDisp`를 잠근 상태입니다. 그 안에서 윈도우를 준비한 뒤 `ExMainLoop()`를 호출합니다. 루프는 다음 순서로 동작합니다.
+`runGui()`의 콜백은 이미 `exWatchDisp`를 잠근 상태입니다. 이 안에서 윈도우를 준비하고 `ExMainLoop()`를 호출합니다. 각 단계에서 정지나 모달 응답을 확인하고, 계속 실행할 때만 다음 단계로 넘어갑니다.
 
-1. 대기 중인 메시지를 최대 64개 처리합니다. 일반 윈도우 메시지는 필터, 기본 처리, 핸들러 순으로 전달합니다.
+1. 메시지를 최대 64개 처리합니다. 일반 윈도우 메시지는 필터, 기본 처리, 핸들러 순으로 전달합니다. `WM_NULL`과 `WM_ExEvWake`는 꺼낸 뒤 건너뜁니다.
 2. 만료된 타이머의 콜백을 최대 64회 실행합니다.
-3. `ExApp::mainWnd`가 있으면 이 `ExWindow`의 `flush()`와 `ExApp::collect()`를 호출합니다. 다른 `ExWindow`는 직접 갱신해주세요.
-4. 다음 타이머나 입출력 이벤트를 기다립니다. 워치는 대기에 들어가기 전에 잠금을 풀고, 대기에서 돌아오면 콜백을 호출하기 전에 다시 잠급니다.
+3. `ExApp::mainWnd`가 있으면 그 객체의 [`flush()`](ExWindow.md#flush)와 [`ExApp::collect()`](ExApp.md#collect)를 차례로 호출합니다. 다른 `ExWindow`는 앱에서 직접 갱신합니다.
+4. 내부 큐에 항목이 남았으면 대기 시간 0으로 입출력을 확인합니다. 그 밖에는 다음 타이머까지 기다리되 메인 윈도우에서 프레임을 폐기했다면 [재시도 대기 시간](ExWindow.md#flush)을 넘기지 않습니다. 워치는 대기할 때 잠금을 풀고 콜백을 실행하기 전에 다시 잠급니다.
 
-Windows에서 GUI 루프는 `PeekMessageW()`로 메시지를 확인하고 `DispatchMessageW()`로 윈도우 프로시저를 호출하는 동안 `exWatchDisp`의 잠금을 유지합니다. `DefWindowProcW()`가 윈도우 이동이나 크기 조절을 처리하는 중에도 잠금을 유지합니다.
+Windows에서는 내부 큐가 계속 차 있어도 여덟 번째 처리 기회마다 네이티브 큐를 먼저 확인합니다. `PeekMessageW()`, `DispatchMessageW()`와 `DefWindowProcW()`가 윈도우 이동이나 크기 조절을 처리하는 동안에는 `exWatchDisp`의 잠금을 유지합니다.
 
 `WM_QUIT`를 받거나 콜백이 `Ex_Halt`를 반환하면 워치가 정지합니다. 이 상태에서 다시 진입하면 이벤트를 처리하지 않고 돌아옵니다.
 
@@ -166,7 +166,7 @@ void ExQuitMainLoop();
 
 ## ExPostMessage
 
-완성한 메시지를 GUI 큐에 복사하고 필요한 경우 `exWatchDisp`를 깨웁니다. [ExApp::runGui()](ExApp.md#rungui)를 실행하는 동안 `exWatchDisp`는 GUI 스레드의 워치를 가리킵니다.
+완성한 메시지를 GUI 큐에 복사하고 필요하면 `exWatchDisp`를 깨웁니다. [ExApp::runGui()](ExApp.md#rungui)를 실행하는 동안 `exWatchDisp`는 GUI 스레드의 워치를 가리킵니다.
 
 **Synopsis**
 
@@ -202,7 +202,9 @@ Windows의 네이티브 `WM_CHAR`에서 UTF-16 서로게이트 쌍은 윈도우�
 
 **Returns**
 
-큐에 복사하거나 마지막 이동과 병합했으면 `true`입니다. `exWatchDisp`가 없거나 토큰이 만료되었거나 큐가 가득 차서 게시할 수 없으면 `false`입니다. `true`여도 콜백 실행까지 보장하지는 않습니다.
+`exWatchDisp`가 없거나 수신자 토큰이 이미 만료되었거나 큐에 추가할 수도 병합할 수도 없으면 `false`입니다. 큐가 새 메시지를 받거나 마지막 이동을 교체하면 `true`입니다. 이후 수신자가 사라지면 콜백은 실행되지 않을 수 있습니다.
+
+게시가 끝난 뒤 워치를 깨우지 못해도 이미 저장한 메시지는 큐에 남고 `true`를 반환합니다. Linux의 `EAGAIN`은 깨우기가 이미 대기 중인 것으로 처리합니다. 그 밖의 깨우기 실패는 워치에 종료를 요청하므로 같은 메시지를 중복 게시하지 않습니다.
 
 **Classification**
 
@@ -489,4 +491,4 @@ bool postSample(int32 x, int32 y, uint32 sequence) {
 
 `true`이면 두 메시지를 모두 게시했습니다. 두 번째 게시가 실패해도 앞선 이동은 큐에 남거나 이미 처리됐을 수 있습니다.
 
-[test.cpp](../../../../libex2/exux/tests/test.cpp) · [dialog.cpp](../../../../libex2/exux/tests/dialog.cpp) · [페이지 처음](#global-api) · [API 색인](README.md)
+[test.cpp](../../../../libex2/exux/tests/test.cpp) · [dialog.cpp](../../../../libex2/exux/tests/dialog.cpp) · [페이지 처음](#전역-함수와-상수) · [API 색인](README.md)

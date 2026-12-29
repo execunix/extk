@@ -97,7 +97,7 @@ The horizontal arrows lead from each app to its library and source directories. 
 
 The base toolkit header `extk2.h` exposes `ExDrawFunc` and `ExFlushFunc` from [excbfunc.h](../../../libex2/extk/excbfunc.h). The shared widget header `exux2.h` includes `extk2.h`. The builder header `exbuilder.h` includes `exux2.h` and adds declarations for XML documents, projects, code generation, and hosting. The base header does not include `exux2.h`.
 
-The [current build settings](../../../mkcore/config.mk) put only `excu/` in `EXCU_INCS`. `EXTK_INCS` adds `exgl/` and `extk/`, and `EXUX_INCS` adds `exux/` to that set. `appdemo` uses only `EXTK_INCS` for these directories, so accidental dependencies on shared widget headers surface at compile time.
+The [build settings](../../../mkcore/config.mk) put only `excu/` in `EXCU_INCS`. `EXTK_INCS` adds `exgl/` and `extk/`, and `EXUX_INCS` adds `exux/` to that set. Since `appdemo` uses only `EXTK_INCS` for these directories, accidental includes of shared widget headers surface at compile time.
 
 ---
 ## 4. Directory layout
@@ -300,7 +300,7 @@ Widget declarations use the [EX_DECLARE_CLASS](../../../libex2/exux/exbasic.h) f
 ---
 ## 8. Build scope by renderer
 
-`libex2` and `libextk` use EXGL. In `appdemo`, `CONF_CAIRO` selects the app’s drawing and output paths, resource preparation, and link inputs. Apps using Cairo compile the [shared app source](../../../appcommon/appcr.cpp) and link Cairo and FreeType into the executable.
+`libex2` and `libextk` use EXGL. In `appdemo`, `CONF_CAIRO` selects the app’s drawing and output paths, resource preparation, and link inputs. Apps using Cairo compile the [shared app source](../../../appcommon/appgl.cpp) and link Cairo and FreeType into the executable.
 
 | Source directory | Build target | Role |
 | --- | --- | --- |
@@ -311,9 +311,9 @@ Widget declarations use the [EX_DECLARE_CLASS](../../../libex2/exux/exbasic.h) f
 
 On a Linux host, run `make appdemo` from `extk-1.2/` to build [appdemo](../../../appdemo/Makefile) with the default EXGL configuration (`CONF_CAIRO=n`). Run `make appdemo CONF_CAIRO=y` to select Cairo or [`make -C appdemo both`](../../../appdemo/Makefile) to build both configurations in sequence.
 
-[exglapi.h](../../../libex2/exgl/exglapi.h) declares the `exgl_*` functions. [exglapi.cpp](../../../libex2/exgl/exglapi.cpp) implements the C++ interface, [exglpath.cpp](../../../libex2/exgl/exglpath.cpp) builds paths, and [exglraster.cpp](../../../libex2/exgl/exglraster.cpp) rasterizes them. [`ExglCtx`](../../../libex2/exgl/exglctx.h) and [exglctx.cpp](../../../libex2/exgl/exglctx.cpp) manage state, surfaces, and matrices. With `CONF_CAIRO=y`, the [app painter](../../../appcommon/appcr.h) uses native `cairo_*` calls. [Drawing callbacks](../../../libex2/exux/tests/exgl/drawing.h) can still use EXGL on the same canvas.
+[exglapi.h](../../../libex2/exgl/exglapi.h) declares the `exgl_*` functions. [exglapi.cpp](../../../libex2/exgl/exglapi.cpp) implements the C++ interface, [exglpath.cpp](../../../libex2/exgl/exglpath.cpp) builds paths, and [exglraster.cpp](../../../libex2/exgl/exglraster.cpp) rasterizes them. [`ExglCtx`](../../../libex2/exgl/exglctx.h) and [exglctx.cpp](../../../libex2/exgl/exglctx.cpp) manage state, surfaces, and matrices. With `CONF_CAIRO=y`, the [app painter](../../../appcommon/appgl.h) uses native `cairo_*` calls. [Drawing callbacks](../../../libex2/exux/tests/exgl/drawing.h) can still use EXGL on the same canvas.
 
-Standard widgets create an `Exgl` in [ExBasic::onDraw()](../../../libex2/exux/exbasic.cpp) and call `paint()`. An app can bind an app-owned `ExAppGdc*` to [ExCanvas::dc](../../refdoc/en/api/ExCanvas.md#dc) for custom drawing. A [draw callback](../../../libex2/extk/excbfunc.h) reads state via `const ExWgtRes*` and draws only within the supplied region. Create or destroy widgets, change layout, visibility, or focus, and call `damage()` from input listeners or timers. The restriction applies to every widget, including the one being drawn.
+Standard widgets create an `Exgl` in [ExBasic::onDraw()](../../../libex2/exux/exbasic.cpp) and call `paint()`. An app can bind an app-owned `ExAppGl*` to [ExCanvas::dc](../../refdoc/en/api/ExCanvas.md#dc) for custom drawing. A [draw callback](../../../libex2/extk/excbfunc.h) reads state via `const ExWgtRes*` and draws only within the supplied region. Create or destroy widgets, change layout, visibility, or focus, and call `damage()` from input listeners or timers. The restriction applies to every widget, including the one being drawn.
 
 The following comparison predates the switch to a single EXGL library configuration.
 

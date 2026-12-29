@@ -1,4 +1,4 @@
-# ExImage API
+# ExImage 클래스
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExImage.md)
 
@@ -8,7 +8,7 @@
 
 [libex2/extk/eximage.h](../../../../libex2/extk/eximage.h) · [libex2/extk/eximage.cpp](../../../../libex2/extk/eximage.cpp) · [libex2/exgl/exglbitmap.cpp](../../../../libex2/exgl/exglbitmap.cpp) · [libex2/extk/exim-io-jpg.cpp](../../../../libex2/extk/exim-io-jpg.cpp)
 
-[`create`](#create) · [`init`](#init) · [`clear`](#clear) · [`load`](#load) · [`loadFd`](#loadfd) · [`savePng`](#savepng) · [`savePngFd`](#savepngfd) · [`getPixel`](#getpixel) · [`setPixel`](#setpixel) · [`fill`](#fill) · [`makeTrans`](#maketrans) · [`makeGhost`](#makeghost) · [`applyOpacity`](#applyopacity) · [`grayscale`](#grayscale) · [`invert`](#invert) · [`flip`](#flip) · [`scaleFrom`](#scalefrom) · [`rotateFrom`](#rotatefrom) · [`exglMarkReadOnly`](#exglmarkreadonly) · [`fillBox`](#fillbox) · [`fillBoxRgb`](#fillboxrgb) · [`fillBoxAlpha`](#fillboxalpha) · [`drawBox`](#drawbox) · [`blit`](#blit) · [`blitRgb`](#blitrgb) · [`blitAlpha`](#blitalpha) · [`blitAlphaOver`](#blitalphaover)
+[`create`](#create) · [`init`](#init) · [`getBitsSize`](#getbitssize) · [`flushSurface`](#flushsurface) · [`clear`](#clear) · [`load`](#load) · [`loadFd`](#loadfd) · [`savePng`](#savepng) · [`savePngFd`](#savepngfd) · [`getPixel`](#getpixel) · [`setPixel`](#setpixel) · [`fill`](#fill) · [`makeTrans`](#maketrans) · [`makeGhost`](#makeghost) · [`applyOpacity`](#applyopacity) · [`grayscale`](#grayscale) · [`invert`](#invert) · [`flip`](#flip) · [`scaleFrom`](#scalefrom) · [`rotateFrom`](#rotatefrom) · [`exglMarkReadOnly`](#exglmarkreadonly) · [`fillBox`](#fillbox) · [`fillBoxRgb`](#fillboxrgb) · [`fillBoxAlpha`](#fillboxalpha) · [`drawBox`](#drawbox) · [`blit`](#blit) · [`blitRgb`](#blitrgb) · [`blitAlpha`](#blitalpha) · [`blitAlphaOver`](#blitalphaover)
 
 ## create
 
@@ -107,6 +107,69 @@ Linux와 Windows의 이미지 처리. 같은 이미지에는 한 번에 한 스�
 
 [`create`](#create) · [`clear`](#clear) · [`fillBox`](#fillbox) · [`ExCanvas::init`](ExCanvas.md#init) · [예제](#examples)
 
+## getBitsSize
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+size_t getBitsSize() const noexcept;
+```
+
+**Library**
+
+`libex2`
+
+**Description**
+
+`bpl`은 한 행의 바이트 수로 행 끝 여백을 포함합니다. 예를 들어 너비 3픽셀, 높이 2픽셀인 ARGB32 이미지에 16바이트 간격으로 행을 배치하면 32바이트입니다. [`ExCanvas::resize()`](ExCanvas.md#resize)로 폭을 줄여도 행 간격은 유지됩니다.
+
+**Returns**
+
+현재 행 간격과 높이의 곱인 `size_t(bpl) * height`입니다. [`load()`](#load)로 정보만 조회했을 때도 크기를 계산할 수 있으므로 픽셀에 접근하기 전에 `bits`도 확인합니다.
+
+**Classification**
+
+같은 이미지에 여러 스레드가 동시에 접근하지 않도록 동기화합니다.
+
+**See also**
+
+[`init`](#init) · [`loadFd`](#loadfd) · [`ExCanvas::resize`](ExCanvas.md#resize) · [예제](#examples)
+
+## flushSurface
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+void flushSurface() const;
+void dirtySurface() const;
+```
+
+**Library**
+
+`libex2`
+
+**Description**
+
+두 함수는 [EXGL 표면 함수](../../../../libex2/exgl/exglctx.cpp)에 `crs`를 전달합니다. EXGL은 동기식으로 그리므로 `flushSurface()`는 별도의 대기나 전송을 하지 않습니다. `dirtySurface()`는 연결한 표면의 알파 분류 기록을 지웁니다. 화면 갱신은 별도로 [`damage()`](ExWidget.md#damage)로 요청합니다.
+
+캔버스의 `gc`와 픽셀까지 읽은 이미지는 `crs`가 자기 자신을 가리킵니다. `init()`만 호출한 이미지에서는 `crs`가 `nullptr`이므로 두 함수 모두 아무 작업도 하지 않습니다. 이때 [`exglMarkReadOnly()`](#exglmarkreadonly)를 적용한 이미지의 픽셀을 직접 변경했다면 `exgl_surface_mark_dirty(&image)`로 분류 기록을 지워주세요.
+
+**Returns**
+
+반환값이 없습니다.
+
+**Classification**
+
+같은 이미지에 여러 스레드가 동시에 접근하지 않도록 동기화합니다.
+
+**See also**
+
+[`exglMarkReadOnly`](#exglmarkreadonly) · [`ExCanvas::init`](ExCanvas.md#init) · [예제](#examples)
+
 ## clear
 
 **Synopsis**
@@ -178,7 +241,7 @@ Linux와 Windows의 이미지 처리. 같은 이미지에는 한 번에 한 스�
 
 **See also**
 
-[`clear`](#clear) · [`blitAlphaOver`](#blitalphaover) · [`cairo_surface_flush()`](AppCr.md#cairo_surface_flush) · [예제](#examples)
+[`clear`](#clear) · [`blitAlphaOver`](#blitalphaover) · [`cairo_surface_flush()`](AppGl.md#cairo_surface_flush) · [예제](#examples)
 
 ## loadFd
 
@@ -206,7 +269,7 @@ bool loadFd(ExIoFd file, uint32 imageFormat, bool query = false);
 
 **Returns**
 
-읽기 또는 조회와 위치 복원에 성공하면 `true`입니다. 실패하면 이미지를 비우고 `false`를 반환합니다. 위치 복원에 실패한 경우에는 파일 위치를 다시 확인해주세요.
+읽기 또는 조회와 위치 복원에 성공하면 `true`입니다. 실패하면 이미지를 비우고 `false`를 반환합니다. 위치를 복원하지 못하면 파일 위치를 다시 확인해주세요.
 
 **Classification**
 
@@ -977,7 +1040,7 @@ void blitAlphaOver(int32 dx, int32 dy, int32 w, int32 h,
 
 **Description**
 
-미리 알파를 곱한 원본을 대상 위에 합성합니다. 불투명한 픽셀은 교체하고 완전히 투명한 0 픽셀은 건너뜁니다. 반투명한 픽셀은 원본에 대상의 잔여분을 더합니다.
+색상에 알파를 미리 곱한 원본을 대상 위에 합성합니다. 원본 픽셀이 불투명하면 대상 픽셀을 원본으로 바꾸고, 값이 0인 완전 투명 픽셀은 건너뜁니다. 반투명한 픽셀은 원본 색상에 투명도만큼의 대상 색상을 더합니다.
 
 **Returns**
 
@@ -1082,4 +1145,4 @@ struct Icon {
 };
 ```
 
-[페이지 처음](#eximage-api) · [API 색인](README.md)
+[페이지 처음](#eximage-클래스) · [API 색인](README.md)

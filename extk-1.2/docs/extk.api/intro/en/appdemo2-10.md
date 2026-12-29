@@ -43,9 +43,9 @@ If the window message contains the required information, you can check it in the
 ### Register an application handler for the X11 connection
 
 When [ExApp::initX11()](../../../../libex2/extk/exapp.cpp) prepares to connect to the X server, the app registers the event reader in one place.
-[appdemo](../../../../appdemo/src/watch.cpp) uses the [onXeventSample()](../../../refdoc/en/api/Global.md#onxeventsample) of the core.
-the appdemo2 After [Register the main window](../../../../appdemo2/src/appdemo2.cpp)
-Connect callbacks directly from [WatchGui::startX11Events()](../../../../appdemo2/src/watch.cpp).
+[appdemo](../../../../appdemo/src/watch.cpp) uses the core’s [onXeventSample()](../../../refdoc/en/api/Global.md#onxeventsample).
+After [registering the main window](../../../../appdemo2/src/appdemo2.cpp), appdemo2
+connects its callback directly in [WatchGui::startX11Events()](../../../../appdemo2/src/watch.cpp).
 
 ```cpp
 const int32 fd = ConnectionNumber(ExApp::x11.display);
@@ -92,15 +92,15 @@ if (em->message == WM_APP_LIST_WHEEL) {
 }
 ```
 
-Call `onWheel()` only when modal is present. The handle of the wheel message ends in this filter, so it is not passed to the widget after modal.
+The filter calls `onWheel()` only when a modal dialog is active. The filter consumes the wheel message, so widgets behind the dialog never receive it.
 
 ## 4. Which widget scrolls and which handler consumes the event?
 
-[List view Demo](../../../../appdemo2/src/view/wgtlistpopup.cpp) checks the pointer position from [WgtList::onWheel()](../../../../appdemo2/src/view/wgtlist.cpp) to `calcRect().contain(message.pt)`.
-[User list view](../../../../appdemo2/src/view/wgtuserlistpopup.cpp) also checks if it is in display and active.
-Both popup move the list to [ExListView::scrollBy()](../../../../libex2/exux/exlistview.cpp).
+In the [list view demo](../../../../appdemo2/src/view/wgtlistpopup.cpp), [WgtList::onWheel()](../../../../appdemo2/src/view/wgtlist.cpp) checks the pointer position with `calcRect().contain(message.pt)`.
+The [user list view](../../../../appdemo2/src/view/wgtuserlistpopup.cpp) also checks that it is visible and enabled.
+Both popups scroll the list with [ExListView::scrollBy()](../../../../libex2/exux/exlistview.cpp).
 
-The table below shows the result when `WM_APP_LIST_WHEEL` arrived at the window filter. If you roll the actual wheel outside of the list view on Windows, `normalizeInput()` does not convert to this message, so the `onWheel()` in the modal is also not called.
+The table shows what happens when `WM_APP_LIST_WHEEL` reaches the window filter. On Windows, if you turn the wheel outside the list view, `normalizeInput()` skips the conversion and the modal dialog’s `onWheel()` does not run.
 
 | Situation | Change Screen | Modal `onWheel()` Results |
 | --- | --- | --- |
@@ -201,7 +201,7 @@ If you drag the edge of the window from X11, several size notices can arrive in 
 | Waiting X11 notification | Message to the Window |
 | --- | --- |
 | `ConfigureNotify` in the same window runs in 800×480, 840×500, and 900×540 order. | `XPeekEvent()` checks for the following notices, and pulls out only the size of the same window. Send the last size 900×540 to the `WM_SIZE`'s `sz`. |
-| Between 800×480 and 900×540 there is a notification of different kinds of events or different windows. | End the group at the first size and send `WM_SIZE`. Notice of the size of the back will be handled separately when it is your turn. |
+| A different event type or a notification for another window arrives between 800×480 and 900×540. | End the group at the first size and send `WM_SIZE`. Process the second resize notification separately when its turn comes. |
 | `Expose`'s `count` comes in 2, 1, 0. | Send `WM_PAINT` only in the last notice `count == 0`. |
 
 [X11 Window Configuration Filter](../../../../appdemo2/src/watch.cpp) sets the size notification mask and minimum size hint 640×360 in `WM_CREATE`, then removes itself with `Ex_Remove`.
@@ -228,11 +228,11 @@ Compare this to the last reported status in `SYN_REPORT`.
 | `SYN_DROPPED` | Cancel the forwarded push and set `touch_sync_lost`. | If necessary, a cancellation flag is inserted |
 | First `SYN_REPORT` during synchronization recovery | Reread the two axes and, if successful, update the reference coordinates. | Waiting for a new push |
 
-[Reset Device](../../../../appdemo2/src/watch.cpp) first looks at `ABS_X` and `ABS_Y` and uses `ABS_MT_POSITION_X` and `ABS_MT_POSITION_Y` if necessary.
+During [device initialization](../../../../appdemo2/src/watch.cpp), the app checks `ABS_X` and `ABS_Y` first. If needed, it uses `ABS_MT_POSITION_X` and `ABS_MT_POSITION_Y`.
 This example tracks one coordinate and one contact state.
-[EmitTouchEvent()](../../../../appdemo2/src/message.cpp) switches the physical coordinates in `TouchCalib()` to the logical coordinates for rotation, then turns them off and sends them.
+[EmitTouchEvent()](../../../../appdemo2/src/message.cpp) calls `TouchCalib()` to convert physical coordinates to logical coordinates for the current rotation, then sends the event with motion coalescing disabled.
 
-[Cancel Function](../../../../appdemo2/src/message.cpp) sends out-of-screen coordinates and flags as follows:
+The [cancellation function](../../../../appdemo2/src/message.cpp) sends the following out-of-bounds coordinates and flags together.
 
 ```cpp
 ExMsg em(None, WM_LBUTTONUP);
@@ -241,7 +241,7 @@ em.flag = PTR_CANCELLED;
 return queue_pointer_event(em, false);
 ```
 
-[Default Button Handling](../../../../libex2/extk/exwproc.cpp) cleans up the iteration timer and pressing state, and does not call the final click callback if there is a `Ex_PtrCancelled` flag corresponding to `PTR_CANCELLED`.
+The [default button handler](../../../../libex2/extk/exwproc.cpp) clears the repeat timer and pressed state. If the `Ex_PtrCancelled` flag corresponding to `PTR_CANCELLED` is set, the handler skips final activation.
 [Popup Drag](../../../../appdemo2/src/view/popupdrag.cpp) looks at `PTR_CANCELLED` and releases the capture without moving the panel to its coordinates.
 If the device disconnects, the app [cancels the current touch](../../../../appdemo2/src/watch.cpp) and stops monitoring the device.
 
@@ -262,7 +262,7 @@ Change priority 0 from `normalizeInput()` to `WM_KEYDOWN`. This keeps the Shift 
 When editing a name, the name field must have a focus to enter a space. If the button has focus, [Editor](../../../../appdemo2/src/view/wgtuseredit.cpp) turns the key on [ExDialog::onKeyDown()](../../../../libex2/exux/exdialog.cpp) to activate the button.
 When focus is changed with the button action, [Window Filters](../../../../appdemo2/src/view/wndmain.cpp) compares `spaceOwner` with the current focus when pressing the key, so that the following spaces do not enter the new field.
 
-If you've added a new handler, check out **Based on input coordinates**, **Value in message**, and **Flags to return after processing** together.
+When you add a handler, check **the input coordinate system**, **the values in the message**, and **the flags the handler returns**.
 Even if the screen does not move, the return value and the log show whether the handler consumed the event.
 
 ## Wrapping up

@@ -4,7 +4,7 @@
 
 ## Overview
 
-Hide the right panel with `Right Panel` at the bottom. Six buttons disappear, yet the terminal reports the same widget count. Show the panel again and check whether the buttons remain in the widget tree. Compare the visibility flags of the buttons and their ancestors.
+Hide the right panel with `Right Panel` at the bottom. Six buttons disappear, yet the terminal still reports the same widget count. Show the panel again and check whether the buttons remain in the widget tree and how the visibility flags change on the buttons and their ancestors.
 
 **Key points**
 

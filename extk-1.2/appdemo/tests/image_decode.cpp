@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include "../../appcommon/appcr.h"
+#include "../../appcommon/appgl.h"
 #include <eximage.h>
 #include <cassert>
 #include <cstdio>
@@ -79,7 +79,7 @@ static void reject(ExImage& image, const char* path, bool query = false)
 #if CONF_CAIRO
 static void comparePng(const ExImage& image, const char* path)
 {
-    auto* ref = AppCr::readPng(path);
+    auto* ref = AppGl::readPng(path);
     assert(cairo_surface_status(ref) == CAIRO_STATUS_SUCCESS);
     assert(cairo_image_surface_get_width(ref) == image.width);
     assert(cairo_image_surface_get_height(ref) == image.height);

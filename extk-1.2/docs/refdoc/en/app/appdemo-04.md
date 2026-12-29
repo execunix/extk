@@ -4,7 +4,7 @@
 
 ## Overview
 
-Use the arrow keys to navigate the popup menu and drag the settings dialog by its title. Both are widgets displayed over the main window. Compare how each widget intercepts input and when it returns control to the caller.
+Use the arrow keys to navigate the popup menu and drag the title to move the settings dialog. Both are widgets drawn over the main window. Compare how they intercept input and when each returns control to its caller.
 
 **Key points**
 
@@ -51,7 +51,7 @@ Enter → showPopup(NULL) → PostMessage(WM_COMMAND) → onHandler()
 
 [WndMain](../../../../appdemo/src/view/wndmain.cpp) initializes `WgtSetup` and its children and registers the window filter and handler at startup. Each [showModal()](../../../../appdemo/src/view/wgtsetup.cpp) call registers a local `ExModalCtrl`, attaches the existing widget, and filters pending mouse messages for this window.
 
-In this app, `exWatchDisp` points to `gWatchGui`. Only the designated GUI watch can enter a modal loop. To request a dialog from the Main Watch, use `gWatchGui.post()`. [gWatchGui.runModal()](../api/ExWatch.md#beginmodal) processes input and drawing. When the close callback answers with `gWatchGui.endModal()`, the loop returns and the caller hides and detaches the widget. Reopening uses the same widget and a fresh handle.
+In this app, `exWatchDisp` points to `gWatchGui`. Only the watch assigned to the GUI thread can enter a modal loop. To request a dialog from the Main Watch, use `gWatchGui.post()`. [gWatchGui.runModal()](../api/ExWatch.md#beginmodal) processes input and drawing. When the close callback answers with `gWatchGui.endModal()`, the loop returns and the caller hides and detaches the widget. Reopening uses the same widget and a fresh handle.
 
 ## Open and close Setup from the keyboard
 

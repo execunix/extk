@@ -6,9 +6,9 @@ appdemo2 demonstrates how to build a user interface with
 [libex2 and libextk](../libex2/exux/README.en.md).
 `libex2` handles input and drawing, and `libextk` provides shared widgets such as list views and
 dialogs.
-Selecting a page from the two-level menu on the left changes the main content.
+Select a page from the two-level menu on the left to change the main content.
 Use the buttons on each page to adjust a counter or play an animation.
-A clock appears at the top of the screen and status information at the bottom.
+The screen shows a clock at the top and status information at the bottom.
 
 | Platform | Input | Partial updates |
 | --- | --- | --- |
@@ -306,7 +306,7 @@ For i.MX8, run `make install CONF_SDK=MX8 CONF_X11=n` in the SDK environment to 
 ## Installing the package
 
 On x86-64 Linux, run these commands from `extk-1.2/`.
-You can change the installation directory with `PKGDIR`.
+Set `PKGDIR` to change the installation directory.
 
 ```sh
 make -C appdemo2 install CONF_X11=y
@@ -472,7 +472,7 @@ fi
 ```
 
 Join widget names from `enum` with `/` to form a path of 1–255 bytes.
-A name alone suffices if it is unique in the widget tree.
+If a name is unique in the widget tree, use the name alone.
 The script below opens Settings, selects the Day skin and Korean, and saves both settings.
 Activation invokes the widget's existing action regardless of pointer position or window size.
 The widget must be visible and enabled on the current screen.
@@ -547,9 +547,9 @@ by libex2 and each widget's visible region.
    [ExWidget::damage](../libex2/extk/exwidget.cpp) · [Culling](../libex2/extk/exrender.cpp) ·
    [Opaque region calculation](../libex2/extk/exwidget.cpp)
 2. The drawing pass skips callbacks for widgets outside the dirty region.
-   `AppCr` applies `cairo_clip()` to the rectangles in the region passed to the callback.
+   `AppGl` applies `cairo_clip()` to the rectangles in the region passed to the callback.
    Overlapping translucent widgets blend with the layer beneath them only inside the clip.
-   [ExRender drawing](../libex2/extk/exrender.cpp) · [AppCr clipping](../appcommon/appcr.cpp) ·
+   [ExRender drawing](../libex2/extk/exrender.cpp) · [AppGl clipping](../appcommon/appgl.cpp) ·
    [Cairo clipping](https://www.cairographics.org/manual/cairo-cairo-t.html#cairo-clip)
 3. `LcdOut::onFlush()` combines the rectangles from `render(painted)` into a Cairo clip for copying.
    On X11, `XPutImage()` transfers each rectangle.
@@ -587,7 +587,7 @@ image and text.
 [WgtButton::init()](src/view/wgtbutton.cpp) replaces the drawing callback.
 The app’s `onDraw()` draws the button background and text with Cairo.
 
-- Bind the drawing callback with `ExDrawFunc(this, &C::onDraw)` and create one `AppCr` per draw
+- Bind the drawing callback with `ExDrawFunc(this, &C::onDraw)` and create one `AppGl` per draw
   call.
   The constructor calls `cairo_save`, and the destructor calls `cairo_restore`.
   Draw callbacks read widget state and paint only within the supplied region.

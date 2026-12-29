@@ -11,7 +11,7 @@
 | 확인하려는 내용 | 문서 |
 | --- | --- |
 | 앱에 맞는 헤더와 링크 순서를 선택하고 위젯 상속, XML 생성, 이벤트 처리와 그리기 규칙을 확인합니다. | [EXTK 1.2 통합 설계와 이관 안내](22_Integrated_Design.md) · [위젯 계층도](img/22-01-widget-hierarchy.svg) · [GUI 메시지 처리](img/22-02-gui-dispatch.svg) |
-| `<extk2.h>`와 `AppCr`로 메모리 캔버스에 위젯을 그리고 수신자를 파괴한 뒤 연결 상태를 확인합니다. | [libex2 실습과 API 안내](01_libex2_API_Reference.md) |
+| `<extk2.h>`와 `AppGl`로 메모리 캔버스에 위젯을 그리고 수신자를 파괴한 뒤 연결 상태를 확인합니다. | [libex2 실습과 API 안내](01_libex2_API_Reference.md) |
 | `ExWindow`, 메시지, 타이머, 툴킷과 빌더의 선언을 찾고 `libex2`와 `libextk` 예제를 실행합니다. | [API 상세 참조](01_libex2_API_Reference.md#9-api-상세-참조) · [앱 예제](01_libex2_API_Reference.md#923-사용-예와-최소-앱-골격) |
 | 검토1안의 CU와 UX 링크 방식과 당시 이름 충돌 해결안을 살펴보고, 현재 이벤트 카운터 `ExEvCnt`와 위젯 이벤트 열거형 `ExEvent`를 구분합니다. | [ExTk 라이브러리 설계 변경안 (검토1안 - 부적합 판정)](20_ExTk_Library_Design.md) · [이름 충돌 3건](20_ExTk_Library_Design.md#10-기존-클래스명-충돌-해결) |
 | 검토2안의 CU·TK·UX 라이브러리 구성과 앱별 링크 방식, 배포 용량을 비교합니다. | [ExTk 라이브러리 설계 변경안 (검토2안)](21_ExTk_Library_Layout.md) · [임시 빌드 검증](21_ExTk_Library_Layout.md#142-임시-빌드-검증) |
@@ -59,7 +59,7 @@
 ## 구현을 따라가려면
 
 - [ExWidget](../../libex2/extk/exwidget.cpp)이 위치와 표시 상태의 변경을 알리고, [ExRender](../../libex2/extk/exrender.cpp)가 GUI 스레드에서 가시 영역을 계산하고 그립니다. [회귀 테스트](../../libex2/exux/tests/render.cpp)는 실제 픽셀과 갱신 영역만 복사한 결과를 함께 비교합니다.
-- [ExSurface](../../libex2/exux/exsurface.cpp)는 작업 스레드가 별도 이미지에 그린 결과를 GUI에 전달합니다. [appdemo2 애니메이션](../../appdemo2/src/view/wgtpages.cpp)에서 사용 예를 확인해주세요.
+- [ExSurface](../../libex2/exux/exsurface.cpp)는 작업 스레드가 별도 이미지에 그린 결과를 GUI에 전달합니다. 사용 예는 [appdemo2 애니메이션](../../appdemo2/src/view/wgtpages.cpp)에서 확인하면 됩니다.
 - [앱 설명서](../refdoc/ko/app/README.md)에서 실행할 프로그램을 고르고 [appdemo2 사용 패턴](../extk.api/intro/appdemo2-02.md)에서 화면별 동작을 살펴보면 됩니다.
 
 ## 게시판과 블로그

@@ -1,8 +1,8 @@
-# ExRender API
+# ExRender struct
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExRender.md)
 
-Compute the occluded and damaged regions of an `ExWindow` and repaint the affected areas on the canvas.
+The renderer excludes occluded areas and draws the changed regions of a widget tree into a canvas. Check [`frameFailed()`](ExCanvas.md#framefailed) before copying pixels to the display.
 
 [libex2/extk/exrender.h](../../../../libex2/extk/exrender.h) · [libex2/extk/exrender.cpp](../../../../libex2/extk/exrender.cpp)
 
@@ -34,20 +34,28 @@ static void render(ExCanvas* canvas, ExWidget* widget, ExRegion* painted);
 
 **Description**
 
-When geometry or stacking changes set `Ex_Rebuild`, the renderer recomputes occlusion from front to back. It draws from back to front, clipping each widget to the intersection of its visible region and the update region. It clips updates to the window bounds and copies the final region to `painted` before drawing consumes the update list. It skips drawing if the region is empty.
+When layout or stacking changes set `Ex_Rebuild` on the root, the renderer recomputes occlusion from front to back. Moving a widget updates the exposed part of its old position and its new position. The renderer clips updates to the root bounds.
 
-The renderer traverses the widget tree using the current update region and clears the region at the end of the pass. A [drawing callback](ExCallback.md#exdrawfunc) must never modify widgets or call `damage()` to request another frame.
+Drawing starts at the back. Each [Draw callback](ExCallback.md#exdrawfunc) receives only the intersection of the widget’s visible region and the update region. Read widget state and draw within that region. Change widgets and call `damage()` in input handlers or timers.
 
-If the [fixed storage](ExRegion.md#exregion) attached to `canvas->update` overflows,
-the renderer repaints the full extent. If fixed storage bound to `painted` overflows, it returns the full extent.
-If the shared pool runs out, an exact clip exceeds its storage, or a private canvas cannot resize, the renderer empties `painted` and rebuilds visibility and private canvases on the next call. Skip presentation and saving when [`canvas->frameFailed()`](ExCanvas.md#framefailed) returns `true`.
-This storage applies only to the bound `ExRegion`. Other regions and the app’s [Cairo context](AppCr.md#appcr) manage their storage separately.
+For a widget with `Ex_HasOwnGC`, the renderer first clears the changed pixels on its private canvas, then draws the background and children. Clearing prevents translucent pixels from blending over the previous frame. The copy to the parent canvas includes pixels drawn by opaque children. A change in position alone can reuse existing pixels when there is no new exposure or pending change.
 
-For a private canvas (`Ex_HasOwnGC`), the renderer draws the owner's background and children first. The copy to the parent includes the pixels drawn by opaque children. A move can reuse the existing image if the content is unchanged and no new pixels become visible. The compatibility entry point `render4MT()` uses the same GUI thread path. Use [ExSurface](ExSurface.md) to receive frames from a worker.
+The response to a shortage of [fixed storage](ExRegion.md#exregion) depends on the region’s role.
+
+| Storage that runs out | Renderer behavior |
+| --- | --- |
+| Storage bound to `canvas->update` | Redraw the entire root extent. |
+| Storage bound to the output `painted` | Keep the drawing clip and expand only the area to copy to the display to the full root extent. |
+| An exact clip such as `copyRgn` on a private canvas | Discard the frame to avoid overwriting an occluding widget. |
+| Shared pool blocks needed by the current render | Discard the frame. A temporary shortage on another thread or in a previous call does not by itself cause a failure. |
+
+Failure to resize a private canvas also discards the frame. On discard, the renderer empties `painted` and the cached regions and marks the subtree with `Ex_Rebuild` and `Ex_Exposed`. The next call recomputes occlusion and redraws the private canvases without a separate `damage()` request. Pixels already written remain changed.
+
+The compatibility entry point `render4MT()` uses the same GUI thread path. Use [ExSurface](ExSurface.md) to receive frames from a worker. Manage the app’s [Cairo context](AppGl.md#appgl) separately.
 
 **Returns**
 
-No return value.
+The function returns no value. Skip presentation and saving if [`canvas->frameFailed()`](ExCanvas.md#framefailed) returns `true`. Read the final update region from `painted` only after success. A successful frame with no changes also leaves `painted` empty.
 
 **Classification**
 
@@ -99,4 +107,50 @@ The output includes both the old position `[10, 18) x [20, 26)` and the new posi
 
 The renderer clears `canvas->update` as it draws. Read the region to copy to the display from the separate `painted` object.
 
-[Build and run this example](README.md#run-standalone-examples) · [render.cpp](../../../../libex2/exux/tests/render.cpp) · [Back to top](#exrender-api) · [API index](README.md)
+The following example covers the two middle columns of a private canvas with an opaque widget. Copying both visible sides requires two boxes, but `copyRgn` holds only one.
+
+```cpp
+#include <extk2.h>
+
+void draw(void*, ExCanvas* target, const ExWgtRes* w, const ExRegion* clip) {
+    Exgl cr(target, clip);
+    if (w->canvas && w->canvas != target) {
+        exgl_set_source_surface(cr, w->canvas->gc.crs, 0, 0);
+    } else {
+        exgl_set_source_rgb(cr, 0, 1, 0);
+    }
+    exgl_paint(cr);
+}
+
+int main() {
+    ExRegion::Storage<1> storage;
+    ExWindow window;
+    ExWidget layer, strip;
+    ExRegion painted;
+    const ExRect full(0, 0, 8, 4), middle(3, 0, 2, 4);
+    if (window.init("retry", 8, 4)) return 1;
+    window.canvas = new ExCanvas;
+    if (!window.canvas->init(&window)) return 2;
+    if (layer.init(&window, "layer", &full) ||
+        strip.init(&window, "strip", &middle)) return 3;
+    layer.canvas = new ExCanvas;
+    if (!layer.canvas->init(&layer) ||
+        !layer.canvas->copyRgn.bindStorage(storage)) return 4;
+    layer.setFlags(Ex_HasOwnGC);
+    layer.drawFunc = ExDrawFunc(draw, static_cast<void*>(nullptr));
+    strip.drawFunc = ExDrawFunc(draw, static_cast<void*>(nullptr));
+    strip.setOpaque(true);
+    const bool discarded = window.render(painted) != 0 &&
+        window.canvas->frameFailed() && painted.empty();
+
+    strip.setVisible(false);
+    const bool recovered = window.render(painted) == 0 &&
+        !window.canvas->frameFailed() && painted.equal(ExRegion(ExBox(full)));
+    window.destroy();
+    return discarded && recovered ? 0 : 5;
+}
+```
+
+The first call discards the frame, empties `painted`, and sets `frameFailed()` to `true`. After the covering widget is hidden, one box can describe the whole copy. The program exits with code `0` when the second call recovers the entire 8 × 4 area.
+
+[Build and run this example](README.md#run-standalone-examples) · [render.cpp](../../../../libex2/exux/tests/render.cpp) · [Back to top](#exrender-struct) · [API index](README.md)

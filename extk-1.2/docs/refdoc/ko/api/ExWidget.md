@@ -1,4 +1,4 @@
-# ExWidget API
+# ExWidget 클래스
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExWidget.md)
 
@@ -6,7 +6,7 @@
 
 [libex2/extk/exwidget.h](../../../../libex2/extk/exwidget.h) · [libex2/extk/exwidget.cpp](../../../../libex2/extk/exwidget.cpp)
 
-[`init`](#init) · [`create`](#create) · [`getParent`](#getparent) · [`getWindow`](#getwindow) · [`getChildHead`](#getchildhead) · [`getChildTail`](#getchildtail) · [`getBroPrev`](#getbroprev) · [`getBroNext`](#getbronext)
+[`init`](#init) · [`getName`](#getname) · [`getData`](#getdata) · [`create`](#create) · [`getParent`](#getparent) · [`getWindow`](#getwindow) · [`getChildHead`](#getchildhead) · [`getChildTail`](#getchildtail) · [`getBroPrev`](#getbroprev) · [`getBroNext`](#getbronext)
 
 [`attachHead`](#attachhead) · [`attachTail`](#attachtail) · [`detachParent`](#detachparent) · [`detachAll`](#detachall) · [`toFront`](#tofront) · [`toBack`](#toback)
 
@@ -14,9 +14,9 @@
 
 [`layout`](#layout) · [`setArea`](#setarea) · [`setPos`](#setpos) · [`setSize`](#setsize) · [`getBox`](#getbox) · [`getRect`](#getrect) · [`calcRect`](#calcrect) · [`calcBox`](#calcbox)
 
-[`damage`](#damage) · [`dumpImage`](#dumpimage) · [`setOpaque`](#setopaque) · [`setOpaqueRegion`](#setopaqueregion) · [`setFlags`](#setflags) · [`getFlags`](#getflags) · [`setSelect`](#setselect) · [`isSelectable`](#isselectable) · [`getPointOwner`](#getpointowner) · [`getSelectable`](#getselectable)
+[`damage`](#damage) · [`dumpImage`](#dumpimage) · [`isOpaque`](#isopaque) · [`setOpaque`](#setopaque) · [`setOpaqueRegion`](#setopaqueregion) · [`setFlags`](#setflags) · [`getFlags`](#getflags) · [`setSelect`](#setselect) · [`isExtentContainPoint`](#isextentcontainpoint) · [`isSelectable`](#isselectable) · [`getPointOwner`](#getpointowner) · [`getSelectable`](#getselectable)
 
-[`realize`](#realize) · [`unrealize`](#unrealize) · [`setVisible`](#setvisible) · [`isVisible`](#isvisible) · [`isFlagVisible`](#isflagvisible) · [`destroy`](#destroy) · [`lifetime`](#lifetime)
+[`realize`](#realize) · [`unrealize`](#unrealize) · [`setVisible`](#setvisible) · [`isVisible`](#isvisible) · [`isFlagVisible`](#isflagvisible) · [`destroy`](#destroy) · [`onWidgetDestroyed`](#onwidgetdestroyed) · [`lifetime`](#lifetime)
 
 [`link`](#link) · [`addListener`](#addlistener) · [`removeListener`](#removelistener) · [`invokeListener`](#invokelistener)
 
@@ -55,11 +55,11 @@ bool setName(const char* text);
 
 **Returns**
 
-`init()`은 성공하면 `0`, 이름을 저장하지 못하면 `1`을 반환합니다.
-최초 이름 지정 전에 `bindNameBuffer()`를 호출하면 이름 저장에 힙을 사용하지 않습니다.
-이미 이름이나 버퍼가 있거나 인자가 잘못되었으면 `false`를 반환합니다.
-`setName()`은 이름을 저장하면 `true`를 반환합니다.
-고정 버퍼가 작거나 메모리 할당에 실패하면 이전 이름을 유지하고 `false`를 반환합니다.
+`init()`은 성공하면 `0`을 반환합니다. 이름을 저장하지 못하면 부모 연결과 영역 설정을 진행하지 않고 `1`을 반환합니다.
+
+`bindNameBuffer()`는 첫 이름을 지정하기 전에 유효한 버퍼를 연결하면 `true`, 이름이나 버퍼가 이미 있거나 인자가 유효하지 않으면 `false`를 반환합니다. 연결에 성공하면 이름을 저장할 때 힙을 사용하지 않습니다.
+
+`setName()`은 이름을 저장하면 `true`를 반환합니다. 고정 버퍼에 종료 문자까지 넣을 공간이 없거나 할당에 실패하면 이전 이름을 유지하고 `false`를 반환합니다. [`getName()`](#getname)으로 저장한 값을 읽습니다.
 
 **Classification**
 
@@ -68,6 +68,71 @@ bool setName(const char* text);
 **See also**
 
 [`ExWidget::layout`](ExWidget.md#layout) · [`ExWidget::destroy`](ExWidget.md#destroy) · [`ExWidget::getParent`](ExWidget.md#getparent) · [`ExWidget::create`](ExWidget.md#create) · [예제](#examples)
+
+## getName
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+const char* getName() const noexcept;
+```
+
+**Library**
+
+`libex2`
+
+**Description**
+
+`ExWgtRes`에서 상속한 함수입니다. [`init()`](#init)이나 `setName()`이 저장한 이름을 읽습니다. `bindNameBuffer()`로 버퍼만 연결하고 이름을 쓰지 않았으면 빈 문자열을 가리킵니다. 이름이 바뀌거나 위젯이 소멸한 뒤에도 필요하면 문자열을 미리 복사해주세요.
+
+**Returns**
+
+현재 이름을 가리키는 포인터입니다. 이름도 버퍼도 없으면 문자열 `"(null)"`을 가리킵니다.
+
+**Classification**
+
+GUI 스레드에서 사용합니다.
+
+**See also**
+
+[`ExWidget::init`](#init) · [`ExWidget::getData`](#getdata) · [예제](#examples)
+
+## getData
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+void* getData() const noexcept;
+void setData(void* p) noexcept;
+```
+
+**Arguments**
+
+- `p` — 호출자가 수명을 관리하는 데이터의 주소입니다. 연결을 지울 때는 `nullptr`을 지정합니다.
+
+**Library**
+
+`libex2`
+
+**Description**
+
+`ExWgtRes`에서 상속한 `setData()`는 주소만 저장합니다. 새 주소를 대입하거나 위젯을 파괴해도 기존 데이터를 해제하지 않습니다. 툴킷이나 복합 위젯이 이 필드를 사용할 수 있으므로 용도를 확인한 뒤 지정해주세요. Draw 콜백에서는 `getData()`로 필요한 값을 읽기만 합니다.
+
+**Returns**
+
+`getData()`는 마지막에 저장한 포인터를 반환합니다. 초깃값은 `nullptr`입니다. `setData()`는 반환값이 없습니다.
+
+**Classification**
+
+GUI 스레드에서 사용합니다.
+
+**See also**
+
+[`ExWidget::getName`](#getname) · [`ExDrawFunc`](ExCallback.md#exdrawfunc) · [예제](#examples)
 
 ## create
 
@@ -331,7 +396,7 @@ void attachHead(ExWidget* child);
 
 **Description**
 
-이 자식은 다른 형제보다 먼저 그려집니다. 하위 트리 전체가 함께 이동합니다. 부모 변경 시 좌표와 입력 상태는 `attachTail()`과 같은 규칙을 따릅니다.
+맨 앞에 붙인 자식은 형제 위젯보다 먼저 그려집니다. 이 자식을 옮기면 하위 트리 전체가 함께 이동합니다. 부모를 바꿀 때 좌표와 입력 상태는 `attachTail()`과 같은 규칙을 따릅니다.
 
 **Returns**
 
@@ -1179,6 +1244,36 @@ uint32 damage(const ExBox& clip);
 
 [`ExWidget::getBox`](ExWidget.md#getbox) · [`ExWindow::render`](ExWindow.md#render) · [`ExWindow::flush`](ExWindow.md#flush) · [`ExWidget::calcBox`](ExWidget.md#calcbox) · [예제](#examples)
 
+## isOpaque
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+bool isOpaque() const noexcept;
+```
+
+**Library**
+
+`libex2`
+
+**Description**
+
+`ExWgtRes`의 이 함수는 위젯이 어떤 부분이라도 불투명하다고 선언했는지 확인합니다. `setOpaque(false)`로 전체 불투명 표시를 꺼도 [`setOpaqueRegion()`](#setopaqueregion)으로 지정한 영역은 남습니다. 위젯 전체에 대한 선언만 확인하려면 `getFlags(Ex_Opaque)`를 사용합니다.
+
+**Returns**
+
+`Ex_Opaque`가 켜져 있거나 불투명 영역이 비어 있지 않으면 `true`, 그 밖에는 `false`입니다.
+
+**Classification**
+
+GUI 스레드에서 사용합니다.
+
+**See also**
+
+[`setOpaque`](#setopaque) · [`getFlags`](#getflags) · [`ExRender::render`](ExRender.md#render) · [예제](#examples)
+
 ## setOpaque
 
 위젯 전체가 불투명하게 그려지는지 지정합니다.
@@ -1370,6 +1465,43 @@ void setSelect(const ExBox& box) noexcept;
 
 [`ExWidget::isSelectable`](ExWidget.md#isselectable) · [`ExWidget::getPointOwner`](ExWidget.md#getpointowner) · [`ExWidget::getSelectable`](ExWidget.md#getselectable) · [예제](#examples)
 
+## isExtentContainPoint
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+bool isExtentContainPoint(const ExPoint& pt) const noexcept;
+bool isSelectContainPoint(const ExPoint& pt) const noexcept;
+```
+
+**Arguments**
+
+- `pt` — 윈도우 좌표로 나타낸 점입니다.
+
+**Library**
+
+`libex2`
+
+**Description**
+
+`isExtentContainPoint()`는 렌더러가 계산한 `extent` 안에 점이 있는지 검사합니다. `isSelectContainPoint()`는 이 경계에 [`setSelect()`](#setselect)로 지정한 네 변의 여백을 적용합니다. 기본 [`isSelectable()`](#isselectable)은 두 번째 함수를 호출합니다.
+
+두 함수는 앞쪽 위젯의 가림이나 입력 차단 플래그를 검사하지 않습니다. 이동 직후에는 다음 [렌더링](ExWindow.md#render)까지 이전 경계가 남을 수 있습니다. 트리에서 실제 입력 대상을 찾으려면 [`getSelectable()`](#getselectable)을 사용합니다.
+
+**Returns**
+
+지정한 범위에 점이 있으면 `true`입니다. `extent`가 비어 있으면 두 함수 모두 `false`입니다.
+
+**Classification**
+
+GUI 스레드에서 사용합니다.
+
+**See also**
+
+[`setSelect`](#setselect) · [`getPointOwner`](#getpointowner) · [`getSelectable`](#getselectable) · [예제](#examples)
+
 ## isSelectable
 
 한 위젯의 입력 판정 영역에 점이 있는지 검사합니다.
@@ -1500,7 +1632,7 @@ virtual uint32 realize();
 
 자신부터 하위 트리 끝까지 순회하며 표시되고 아직 `Ex_Realized`가 없는 위젯에 플래그를 설정한 뒤 `Ex_CbRealized`를 보냅니다. 콜백에서 순회 중인 트리의 구조를 변경하지 않습니다.
 
-이 함수와 `unrealize()`는 기존 코드와의 호환을 위해 남아 있습니다. 그리기와 입력은 `Ex_Realized`를 요구하지 않습니다. 새 코드에서는 `setVisible()`로 표시 상태를 바꿔주세요.
+`realize()`와 `unrealize()`는 기존 코드와의 호환을 위해 남겨 둔 함수입니다. `Ex_Realized`를 설정하지 않아도 그리기와 입력이 동작합니다. 새 코드에서는 `setVisible()`로 표시 상태를 바꿔주세요.
 
 **Returns**
 
@@ -1662,6 +1794,11 @@ using Reclaimer = void (*)(void*, ExWidget*) noexcept;
 [[nodiscard]] bool setReclaimer(void* owner, Reclaimer fn) noexcept;
 ```
 
+**Arguments**
+
+- `owner` — `setReclaimer()`로 등록할 회수 함수의 첫 번째 인자입니다. 소유자가 직접 수명을 관리합니다.
+- `fn` — [`ExApp::collect()`](ExApp.md#collect)가 소유자와 위젯의 포인터를 넘겨 호출할 `noexcept` 함수입니다. `nullptr`이면 등록을 취소합니다.
+
 **Library**
 
 `libex2`
@@ -1670,7 +1807,7 @@ using Reclaimer = void (*)(void*, ExWidget*) noexcept;
 
 `ExWindow`와의 연결을 끊기 전에 자신과 하위 위젯의 입력 상태를 정리합니다. 포커스는 부모에게 넘기고, 부모가 차단되어 있으면 해제합니다. `detachParent()`로 먼저 분리한 경우에도 이전 `ExWindow`에 입력 참조가 남지 않습니다. 같은 부모 안에서 `toFront()`와 `toBack()`으로 표시 순서만 변경하면 포커스와 진행 중인 입력을 유지합니다.
 
-자식부터 `Ex_Destroyed`를 설정하고 수명 토큰을 무효화한 뒤 부모에서 분리합니다. 트리 분리가 끝나면 각 위젯의 `onWidgetDestroyed()`를 먼저 실행하고 `Ex_CbDestroyed` 리스너를 호출한 뒤 관리되는 연결을 해제합니다. 리스너가 `Ex_Break`를 반환해도 대화상자의 필수 종료 처리는 이미 실행된 상태입니다. `Ex_FreeMemory`가 켜진 객체는 나중에 `ExApp::collect()`에서 삭제하므로 직접 해제하지 않습니다.
+자식부터 `Ex_Destroyed`를 설정하고 수명 토큰을 무효화한 뒤 부모에서 분리합니다. 트리 분리가 끝나면 각 위젯의 [`onWidgetDestroyed()`](#onwidgetdestroyed)를 먼저 실행하고 `Ex_CbDestroyed` 리스너를 호출한 뒤 관리되는 연결을 해제합니다. 리스너가 `Ex_Break`를 반환해도 대화상자의 필수 종료 처리는 이미 실행된 상태입니다. `Ex_FreeMemory`가 켜진 객체는 나중에 `ExApp::collect()`에서 삭제하므로 직접 해제하지 않습니다.
 
 `Ex_CbDestroyed`에서는 모든 대상의 `getParent()`가 `nullptr`입니다. `ExWindow` 자체의 `getWindow()`는 여전히 자신을 반환합니다. 위젯을 참조하는 외부 포인터를 정리하고 직접 관리하는 타이머를 중지해주세요.
 
@@ -1696,6 +1833,39 @@ using Reclaimer = void (*)(void*, ExWidget*) noexcept;
 **See also**
 
 [`ExWidget::lifetime`](ExWidget.md#lifetime) · [`ExWidget::setVisible`](ExWidget.md#setvisible) · [`ExDialog::reject`](ExDialog.md#reject) · [`ExWidget::create`](ExWidget.md#create) · [`ExWidget::detachParent`](ExWidget.md#detachparent) · [예제](#examples)
+
+## onWidgetDestroyed
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+protected:
+    virtual void onWidgetDestroyed();
+```
+
+**Library**
+
+`libex2`
+
+**Description**
+
+`destroy()`가 하위 트리 전체를 분리하고 수명 토큰을 무효화한 뒤 각 위젯에서 이 함수를 호출합니다. 그 위젯의 `Ex_CbDestroyed` 리스너는 이 함수가 끝난 뒤 실행됩니다. 리스너가 `Ex_Break`를 반환해도 반드시 실행해야 하는 종료 처리는 파생 클래스에서 이 함수를 재정의해 구현합니다.
+
+기본 구현은 아무 작업도 하지 않습니다. 중간 기반 클래스에서 이미 재정의했다면 그 클래스의 정리 절차도 유지해주세요. 예를 들어 [`ExDialog`](../../../../libex2/exux/exdialog.cpp)는 이 단계에서 활성 세션을 취소합니다. 소멸자만 호출하면 이 경로를 거치지 않습니다.
+
+**Returns**
+
+반환값이 없습니다.
+
+**Classification**
+
+파생 클래스용 보호 가상 함수입니다. GUI 스레드에서 실행합니다.
+
+**See also**
+
+[`destroy`](#destroy) · [`lifetime`](#lifetime) · [`ExApp::collect`](ExApp.md#collect) · [예제](#examples)
 
 ## lifetime
 
@@ -2046,13 +2216,13 @@ void installColumn(ExWidget& panel) {
 
 ```cpp
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 
 void drawButton(void*, ExCanvas* canvas, const ExWgtRes* w, const ExRegion* damage) {
-    AppCr cr(canvas, damage);
+    AppGl cr(canvas, damage);
     const bool pressed = w->getFlags(Ex_ButPressed) != 0U;
-    const auto color = pressed ? AppCr::Color(.9, .5, .1) : AppCr::Color(.4, .4, .4);
-    cr.fill_rect_rgba(AppCr::Rect(w->calcRect()), color);
+    const auto color = pressed ? AppGl::Color(.9, .5, .1) : AppGl::Color(.4, .4, .4);
+    cr.fill_rect_rgba(AppGl::Rect(w->calcRect()), color);
 }
 
 ExWidget* makeButton(ExWidget& parent, const ExRect& bounds) {
@@ -2117,4 +2287,4 @@ struct Counter : ExWidget {
 };
 ```
 
-[이 예제 빌드와 실행](README.md#독립-예제-실행) · [connection.cpp](../../../../libex2/exux/tests/connection.cpp) · [페이지 처음](#exwidget-api) · [API 색인](README.md)
+[이 예제 빌드와 실행](README.md#독립-예제-실행) · [connection.cpp](../../../../libex2/exux/tests/connection.cpp) · [페이지 처음](#exwidget-클래스) · [API 색인](README.md)

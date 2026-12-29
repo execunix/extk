@@ -9,7 +9,7 @@
 설정에서 **한국어**를 고르고 저장하면 왼쪽 메뉴와 버튼의 글자가 함께 바뀝니다.
 그 상태에서 **F2**를 누르면 태엽 로봇이 움직이고, 마우스를 잠시 멈추면 포인터를 따라오던
 원이 서서히 사라집니다. 이 글에서는 화면이 참조하는 자원을 언제 바꾸는지, 메인 스레드가 타이머로
-계산한 값을 GUI 스레드가 어떻게 화면에 반영하는지 살펴보겠습니다.
+계산한 값을 GUI 스레드가 어떻게 화면에 반영하는지 살펴봅니다.
 
 **핵심 요약**
 
@@ -22,7 +22,7 @@
 [`Env`](../../../appdemo2/src/env.h)에는 사용자가 고른 설정과 장치에서 읽은 값이 들어갑니다.
 [`Res`](../../../appdemo2/src/res.h)에는 위젯의 그리기 함수가 사용하는 색상, 문자열, 글꼴, 이미지가 들어갑니다.
 예를 들어 `env.ui.language`를 읽으면 선택한 언어를 알 수 있고,
-`res.s.menu_animation`을 읽으면 그 언어의 메뉴 문구를 얻습니다.
+`res.s.menu_animation`에는 선택한 언어의 메뉴 문구가 들어 있습니다.
 
 ![시작 시 INI를 읽고 글꼴과 이미지를 불러온 뒤 위젯이 공용 자원을 사용하고, 종료 시 위젯·캔버스와 글꼴·이미지 자원을 정리하는 순서](img/appdemo2-07-01-resources.svg)
 
@@ -57,7 +57,7 @@ GUI 스레드의 [`WatchGui::runGui()`](../../../appdemo2/src/appdemo2.cpp)에�
 글꼴과 이미지는 각 객체의 로드 상태를 확인해야 합니다.
 [`initRes()`](../../../appdemo2/src/res.cpp)는 디렉터리를 찾지 못해도 `applyUiSettings(env.ui)`로 색상표와 문자열을 준비합니다. 이때 반환값은 `false`이지만 `WatchApp::runApp()`은 실행을 계속합니다.
 
-- **글꼴**은 `AppCr::Face::initFtLib()` 호출 후 `font/NanumGothic.ttf`와
+- **글꼴**은 `AppGl::Face::initFtLib()` 호출 후 `font/NanumGothic.ttf`와
   `font/NanumGothicBold.ttf`에서 읽습니다. [`drawText()`](../../../appdemo2/src/view/drawing.cpp)는
   일반체와 굵은체 중 하나를 선택합니다. 글꼴 객체의 `crf`가 비어 있으면 Cairo가 기본 글꼴을 사용합니다.
   한글이 네모로 표시될 때는 정보 화면의 리소스 경로와 두 파일을 먼저 확인해주세요.
@@ -153,7 +153,7 @@ GUI 스레드가 `onClock(readClock())`으로 첫 시각을 표시합니다. 이
 이후에는 메인 스레드에서 `WndMain::onDisplay()`가 실행됩니다. `readClock()`은 호출마다 별도의 `tm`으로 현지 시각을 구하고 9바이트 배열에 `HH:MM:SS`로 기록합니다.
 
 [`WndMain`](../../../appdemo2/src/view/wndmain.h)은 시각과 로봇의 틱 번호·위상, 커서의 불투명도를 `DisplayFrame` 하나에 보관합니다. 메인 스레드에서는 이 값들을 계산하고 위젯은 GUI 스레드에서만 변경합니다.
-이미 알림을 보냈으면 최신 값만 바꿉니다. 알림을 보내지 못하면 1ms 뒤에 다시 시도합니다.
+이미 알림을 보냈으면 최신 값만 바꿉니다. 알림을 보내지 못하면 1 ms 뒤에 다시 시도합니다.
 Linux에서는 `gWatchGui.postFrame()`으로, Windows에서는 `PostMessageW()`와 `WM_APP_FRAME`으로 GUI 스레드에 알립니다. 두 경로 모두 세션 번호를 전달해 이전 윈도우의 알림을 걸러냅니다.
 [`WndMain::presentFrame()`](../../../appdemo2/src/view/wndmain.cpp)은 값을 꺼내 잠금을 푼 뒤 위젯을 갱신합니다. Linux에서는 GUI 루프가 화면을 출력합니다. Windows에서는 이동·크기 조절 중에도 메시지를 받으면 바로 `flush()`를 호출합니다.
 
@@ -175,29 +175,29 @@ Linux에서는 `gWatchGui.postFrame()`으로, Windows에서는 `PostMessageW()`�
 
 ## 4. 같은 1초를 세 가지 방식으로 사용하기
 
-![시계는 1초마다 숫자를 바꾸고 로봇은 50ms 간격으로 움직이며, 커서는 마지막 입력 후 650ms 동안 불투명도를 유지한 뒤 약 350ms에 걸쳐 사라지는 시간축](img/appdemo2-07-03-timers.svg)
+![시계는 1초마다 숫자를 바꾸고 로봇은 50 ms 간격으로 움직이며, 커서는 마지막 입력 후 650 ms 동안 불투명도를 유지한 뒤 약 350 ms에 걸쳐 사라지는 시간축](img/appdemo2-07-03-timers.svg)
 
 시계와 로봇은 일정한 간격으로 값을 계산합니다. 커서는 입력이 들어올 때마다 기준 시각을 바꾸고,
 표시를 끝내면 다음 입력까지 계산을 쉽니다.
 
 | 대상 | 메인 스레드의 계산 | GUI 스레드의 처리 |
 | --- | --- | --- |
-| [시계](../../../appdemo2/src/view/wndmain.cpp) | 1000ms 주기로 `time()`을 읽습니다. | 현재 시각을 표시하고 제목 바와 상태 바의 오른쪽만 `damage(ExBox)`로 갱신합니다. |
-| [태엽 로봇](../../../appdemo2/src/view/wgtpages.cpp) | 재생 중 경과 시간을 50ms 단위로 나눠 위상을 계산합니다. | 현재 틱에 맞는 프레임이면 `robot.present()`로 표시하고, 없으면 직접 그립니다. |
+| [시계](../../../appdemo2/src/view/wndmain.cpp) | 1000 ms 주기로 `time()`을 읽습니다. | 현재 시각을 표시하고 제목 바와 상태 바의 오른쪽만 `damage(ExBox)`로 갱신합니다. |
+| [태엽 로봇](../../../appdemo2/src/view/wgtpages.cpp) | 재생 중 경과 시간을 50 ms 단위로 나눠 위상을 계산합니다. | 현재 틱에 맞는 프레임이면 `robot.present()`로 표시하고, 없으면 직접 그립니다. |
 | [커서 표시](../../../appdemo2/src/view/cursorfeedback.cpp) | 마지막 입력 시각을 기준으로 불투명도를 계산합니다. | 이동 시 `setPos()`, 불투명도 변경 시 `damage()`, 만료 시 `setVisible(false)`를 호출합니다. |
 
 ### 로봇의 속도를 바꾸면 어떤 값이 바뀔까요?
 
-![야간 스킨의 한국어 장난감 애니메이션 화면에서 태엽 로봇이 20Hz로 틱당 6도씩 움직이고 무대 아래에 정지·느리게·빠르게 버튼이 배치된 모습](img/appdemo2-07-04-animation.png)
+![야간 스킨의 한국어 장난감 애니메이션 화면에서 태엽 로봇이 20 Hz로 틱당 6도씩 움직이고 무대 아래에 정지·느리게·빠르게 버튼이 배치된 모습](img/appdemo2-07-04-animation.png)
 
-무대 위의 ‘재생 중, 20 Hz에서 틱당 6도’는 50ms를 한 틱으로 삼아 틱마다 6도씩 진행한다는 뜻입니다.
+무대 위의 ‘재생 중, 20 Hz에서 틱당 6도’는 50 ms를 한 틱으로 삼아 틱마다 6도씩 진행한다는 뜻입니다.
 [`WgtPageAnim::updateMotion()`](../../../appdemo2/src/view/wgtpages.cpp)은 재생을 시작하거나 속도를 바꿀 때 현재 위상과 틱당 각도를
 [`WndMain::setMotion()`](../../../appdemo2/src/view/wndmain.cpp)에 전달합니다. 정지할 때는 각도를 0으로 보내 이전 계산 결과도 지웁니다.
 
 메인 스레드는 경과 시간(ms)을 50으로 나눠 `tick`을 구하고 `(robotOrigin + (tick % 360) × robotStep) % 360`으로 위상을 계산합니다.
 [초깃값](../../../appdemo2/src/view/wgtpages.cpp)인 `step = 6`에서는 60틱, 즉 3초에 위상이 한 바퀴 돌아옵니다.
 예를 들어 GUI가 3틱 만에 갱신되면 18도 진행한 자세를 표시합니다. [빠르게·느리게 버튼](../../../appdemo2/src/view/wgtpages.cpp)은
-`step`을 1~30도 범위에서 바꿉니다. 한 틱의 길이는 50ms로 유지됩니다.
+`step`을 1~30도 범위에서 바꿉니다. 한 틱의 길이는 50 ms로 유지됩니다.
 
 ### 로봇을 그리는 스레드와 표시하는 스레드
 
@@ -222,9 +222,9 @@ F2를 누른 뒤 `enum` 명령으로 `PageAnim/stage/robot`을 찾아보면 됩�
 
 1. [포인터 필터](../../../appdemo2/src/view/cursorfeedback.cpp)가 윈도우 안의 이동·누름·놓기를 관찰합니다.
    좌표는 GUI 스레드에서 보관하고 [`WndMain::setPointer()`](../../../appdemo2/src/view/wndmain.cpp)로 마지막 입력 시각을 갱신합니다.
-2. 첫 입력이 들어온 지 1ms 뒤부터 메인 스레드가 불투명도를 계산합니다. [`applyOpacity()`](../../../appdemo2/src/view/cursorfeedback.cpp)는 32×32 마커를 맨 앞으로 올리고 최근 좌표에 배치합니다.
+2. 첫 입력이 들어온 지 1 ms 뒤부터 메인 스레드가 불투명도를 계산합니다. [`applyOpacity()`](../../../appdemo2/src/view/cursorfeedback.cpp)는 32×32 마커를 맨 앞으로 올리고 최근 좌표에 배치합니다.
    입력 처리 도중에 팝업이 열려도 마커가 그 위에 표시됩니다.
-3. 메인 스레드는 약 33ms마다 마지막 입력 이후의 경과 시간을 확인합니다. 처음 650ms 동안은 불투명도를 유지하고 이후 약 350ms 동안
+3. 메인 스레드는 약 33 ms마다 마지막 입력 이후의 경과 시간을 확인합니다. 처음 650 ms 동안은 불투명도를 유지하고 이후 약 350 ms 동안
    남은 시간의 비율에 맞춰 불투명도를 낮춥니다. 새 입력이 들어오면 표시 대기 중인 값도 1로 바꿔 이전 결과가 새 마커를 숨기지 않게 합니다.
 4. 표시 시간이 지나면 마커를 숨기고 커서 갱신을 끝냅니다.
    `PTR_CANCELLED`를 받으면 마커를 즉시 숨기고 대기 중인 불투명도 값을 지웁니다.
@@ -238,9 +238,9 @@ F2를 누른 뒤 `enum` 명령으로 `PageAnim/stage/robot`을 찾아보면 됩�
 | 용도 | 예약 | 중단·재시도 조건 |
 | --- | --- | --- |
 | [대기 명령 실행](../../../appdemo2/src/watch.cpp) | `start(1, 1)`로 한 번에 한 줄을 실행합니다. | GUI 메시지 큐에 여유가 생길 때까지 기다립니다. 마지막 줄을 실행한 뒤 완료 알림을 보내지 못하면 알림만 재시도합니다. |
-| [리디렉션한 일반 파일 읽기](../../../appdemo2/src/watch.cpp) | Main Watch가 일반 파일을 1ms 주기로 확인합니다. | 기존 명령을 처리한 후 다음 묶음을 읽고 EOF에서 멈춥니다. |
-| [Windows의 표준 입력 파이프](../../../appdemo2/src/watch.cpp) | Main Watch가 처음에는 1ms 뒤에, 이후에는 16ms마다 확인합니다. | `PeekNamedPipe()`로 읽을 데이터가 있는지 확인하고 파이프가 닫히면 멈춥니다. |
-| [Linux와 Windows의 입력 재생](../../../appdemo2/src/inputrecording.cpp) | 다음 이벤트까지 남은 시간을 1~60,000ms로 제한해 단발 예약합니다. | 이른 호출은 다시 예약하고, 큐가 가득 차면 1ms 뒤에 같은 이벤트를 재시도합니다. |
+| [리디렉션한 일반 파일 읽기](../../../appdemo2/src/watch.cpp) | Main Watch가 일반 파일을 1 ms 주기로 확인합니다. | 기존 명령을 처리한 후 다음 묶음을 읽고 EOF에서 멈춥니다. |
+| [Windows의 표준 입력 파이프](../../../appdemo2/src/watch.cpp) | Main Watch가 처음에는 1 ms 뒤에, 이후에는 16 ms마다 확인합니다. | `PeekNamedPipe()`로 읽을 데이터가 있는지 확인하고 파이프가 닫히면 멈춥니다. |
+| [Linux와 Windows의 입력 재생](../../../appdemo2/src/inputrecording.cpp) | 다음 이벤트까지 남은 시간을 1~60,000 ms로 제한해 단발 예약합니다. | 이른 호출은 다시 예약하고, 큐가 가득 차면 1 ms 뒤에 같은 이벤트를 재시도합니다. |
 
 ## 5. 실습 · 설정 저장과 타이머 동작 확인하기
 

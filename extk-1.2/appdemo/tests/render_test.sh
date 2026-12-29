@@ -69,7 +69,7 @@ for mode in exgl cairo; do
         [[ -f $obj/src/lcdout.o && -f $obj/.cxx-profile ]] || continue
         read -r rt ex bm pn jp _ < "$obj/.cxx-profile"
         [[ $rt$ex$bm$pn$jp == "$rtti$exceptions$bmp$png$jpeg" ]] || continue
-        extra=("$obj/appcommon/appcr.o" -DCONF_CAIRO=1 -lcairo -lfreetype)
+        extra=("$obj/appcommon/appgl.o" -DCONF_CAIRO=1 -lcairo -lfreetype)
     fi
     "${cxx[@]}" -Iappdemo/src -D_DEBUG -DDPRINT -DEX2DEMO -Wl,--wrap=main \
         appdemo/tests/render_fb0.cpp "$obj"/src/{,view/}*.o "${extra[@]}" "$core" "${flags[@]}" -o "$tmp/flush-$mode"

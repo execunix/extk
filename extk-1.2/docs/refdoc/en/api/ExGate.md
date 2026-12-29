@@ -1,4 +1,4 @@
-# ExGate API
+# ExGate class
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExGate.md)
 
@@ -323,4 +323,4 @@ int main() {
 
 The program prints `value 1`, `value -1`, `linked 0`, and `gate 0`.
 
-[connection.cpp](../../../../libex2/exux/tests/connection.cpp) · [Back to top](#exgate-api) · [API index](README.md)
+[connection.cpp](../../../../libex2/exux/tests/connection.cpp) · [Back to top](#exgate-class) · [API index](README.md)

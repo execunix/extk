@@ -2,7 +2,7 @@
 
 [App index](README.md) · [API index](../api/README.md) · [Examples](#examples) · [한국어](../../ko/app/appcore.md)
 
-`appcore` is a console app for testing watches, callbacks, timers, and communication in `libec2`. The server and client can run in the same process or in separate processes. Connecting [appdemo](appdemo.md#appcore) to the server displays the communication statistics on screen.
+`appcore` tests watches, callbacks, timers, and communication in `libec2` from the console. Run the server and client in the same process or in separate processes. Connect [appdemo](appdemo.md#appcore) to the server to view communication statistics on screen.
 
 ## Implementation walkthrough
 

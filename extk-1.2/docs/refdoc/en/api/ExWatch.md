@@ -1,14 +1,14 @@
-# ExWatch API
+# ExWatch class
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExWatch.md)
 
-On Linux and Windows, each watch runs timer and I/O callbacks one at a time on a single thread. The same watch also runs [work posted](#post) from other threads.
+On Linux and Windows, each watch runs timer and I/O callbacks one at a time on a single thread. The receiving watch also runs [work posted](#post) by other threads on its own thread.
 
 [libex2/excu/exwatch.h](../../../../libex2/excu/exwatch.h) · [libex2/excu/exwatch.cpp](../../../../libex2/excu/exwatch.cpp) · [libex2/excu/exwatch_w32.cpp](../../../../libex2/excu/exwatch_w32.cpp) · [libex2/extk/exmodal.h](../../../../libex2/extk/exmodal.h) · [libex2/extk/exmodal.cpp](../../../../libex2/extk/exmodal.cpp) · [libex2/excu/extypes.h](../../../../libex2/excu/extypes.h)
 
 For a console app, link `libec2` and include `<excu2.h>` before other EXTK headers. GUI apps link `libex2` and include `<extk2.h>`. The two builds use different `ExWatch` layouts, so use the same `EX_CORE_ONLY` setting for the app and its library. Only `libex2` provides the [modal loop API](#beginmodal).
 
-[`init`](#init) · [`fini`](#fini) · [`ioAdd`](#ioadd) · [`ioMod`](#iomod) · [`ioDel`](#iodel) · [`post`](#post) · [`postBatch`](#post) · [`setPostBudget`](#post) · [`getPostBudget`](#post) · [`setTimerCheckInterval`](#post) · [`getTimerCheckInterval`](#post) · [`postOverflows`](#post) · [`Latest`](#post) · [`guiloop`](#beginmodal) · [`beginModal`](#beginmodal) · [`runModal`](#beginmodal) · [`endModal`](#beginmodal) · [`cancelModal`](#beginmodal) · [`modalDepth`](#beginmodal) · [`modalLimit`](#beginmodal) · [`modalPeak`](#beginmodal) · [`ExWatchGroup`](#exwatchgroup) · [`enter`](#enter) · [`leave`](#leave) · [`isOwner`](#isowner) · [`wakeup`](#wakeup) · [`setHalt`](#sethalt) · [`getTick`](#gettick)
+[`init`](#init) · [`process`](#process) · [`ExHookProc`](#process) · [`fini`](#fini) · [`ioAdd`](#ioadd) · [`ioMod`](#iomod) · [`ioDel`](#iodel) · [`post`](#post) · [`postBatch`](#post) · [`setPostBudget`](#post) · [`getPostBudget`](#post) · [`setTimerCheckInterval`](#post) · [`getTimerCheckInterval`](#post) · [`postOverflows`](#post) · [`Latest`](#post) · [`guiloop`](#beginmodal) · [`beginModal`](#beginmodal) · [`runModal`](#beginmodal) · [`endModal`](#beginmodal) · [`cancelModal`](#beginmodal) · [`modalDepth`](#beginmodal) · [`modalLimit`](#beginmodal) · [`modalPeak`](#beginmodal) · [`ExWatchGroup`](#exwatchgroup) · [`enter`](#enter) · [`leave`](#leave) · [`isOwner`](#isowner) · [`wakeup`](#wakeup) · [`setHalt`](#sethalt) · [`getHalt`](#sethalt) · [`getTick`](#gettick) · [`getTickMs`](#gettick) · [`ExGetTickCount`](#gettick)
 
 ## init
 
@@ -41,7 +41,7 @@ void flushCallbackWarnings() noexcept;
 - `modalLimit` — Maximum depth of modal registration in a GUI build, including the main loop. The default is 8. Zero disables registration. The `libec2` constructor accepts only `name`, and the watch stores no modal state.
 - `name` — Name for diagnostics. The object stores the pointer, so use a string literal or other long-lived storage.
 - `store` — Storage supplied by the caller for exclusive use by this watch. `ExWatch::Storage<32, 8>` provides 32 I/O slots including internal entries, eight slots in the post queue, and the Linux wait array. `Posts` must be a power of two from 1 to 64. The default is 64. Keep the storage at the same address until `fini()` succeeds. A second watch cannot use it concurrently. Reinitialization discards the previous queue contents. The watch allocates no heap memory for this storage. Thread creation, OS handles, and user code may require additional memory.
-- `max_iomux` — Maximum number of I/O registrations, including internal ones. The default Linux epoll backend needs two slots, one for the timer and one for wakeup. A value of 16 leaves 14 slots for the application. On Windows, `libec2` watches and `libex2` watches with `modalLimit` set to zero support up to `MAXIMUM_WAIT_OBJECTS` slots (64). A `libex2` watch that allows modal loops reserves one slot for the message queue, leaving up to 63 slots. Both limits include one slot for wakeup. Both systems reuse slots after removal.
+- `max_iomux` — Maximum number of I/O registrations, including internal ones. The default Linux epoll backend needs two slots, one for the timer and one for wakeup. A value of 16 leaves 14 slots for the application. On Windows, `libec2` watches and `libex2` watches with `modalLimit` set to zero support up to `MAXIMUM_WAIT_OBJECTS` slots (64). A `libex2` watch that allows modal loops reserves one slot for the message queue, leaving up to 63 slots. Both limits include one slot for wakeup. Both systems reuse slots after removal. A Linux build with `IOMUX_PPOLL` reserves only one slot for wakeup. Windows caps larger requests at the applicable limit.
 - `stacksize` — Stack size in bytes. Specify `0` for the already registered current thread.
 
 **Library**
@@ -73,6 +73,65 @@ Linux and Windows. Call on the thread that configures the watch.
 **See also**
 
 [`ExApp::init`](ExApp.md#init) · [`ExMainLoop`](Global.md#exmainloop) · [`ExThread::create`](ExThread.md#create) · [`fini`](#fini) · [Examples](#examples)
+
+## process
+
+Dispatch timers, I/O, and posted work on a watch.
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+struct ExHookProc : public ExPolyFunc<uint32(uint32)> {
+    ExHookProc() noexcept = default;
+    template <typename A>
+    ExHookProc(A* d, uint32 (A::*f)(uint32)) noexcept;
+    template <typename A>
+    ExHookProc(uint32 (*f)(A*, uint32), A* d) noexcept;
+    enum : uint32 { Startup, Process, Cleanup };
+};
+
+// ExWatch
+uint32 process(uint32 hook = ExHookProc::Process);
+```
+
+**Arguments**
+
+- `d`, `f` — Receiver and member function, or data and a free function. Keep the receiver or data alive until the final call returns.
+- `hook` — Hook phase. `process()` ignores this argument.
+
+**Library**
+
+`libec2` / `libex2`
+
+**Description**
+
+When `init()` creates a thread, the watch acquires its lock and calls the hooks in the order below. Assign an `ExHookProc` before `init()` to replace a hook.
+
+| Watch member | Argument | Action |
+| --- | --- | --- |
+| `hookStartup` | `ExHookProc::Startup` | Open devices and register callbacks. Empty by default. |
+| `hookProcess` | `ExHookProc::Process` | Run `process()` by default. The watch marks itself halted when this hook returns. |
+| `hookCleanup` | `ExHookProc::Cleanup` | Remove registrations and close devices. Empty by default. |
+
+The watch ignores hook return values. Call [setHalt()](#sethalt) if setup fails in the startup hook. The process and cleanup hooks still run. The default `process()` returns immediately in this case. A custom process hook must check for a stop request itself.
+
+Each pass of `process()` runs at most 64 due timers before checking I/O. The wake event callback drains posted work. Enter the loop with exactly one acquisition of the watch lock so that other threads can acquire it while the loop waits.
+
+With `init(store, 0)` the current thread runs without automatic hook calls. On the Main Watch of a console app, call `enter()`, `process()`, and `leave()` in order. The [modal loop](#beginmodal) handles GUI messages and screen updates.
+
+**Returns**
+
+`process()` returns `0U` when a stop request ends the loop.
+
+**Classification**
+
+Linux and Windows. Call on the watch’s owning thread.
+
+**See also**
+
+[`init`](#init) · [`post`](#post) · [`fini`](#fini) · [Examples](#examples)
 
 ## fini
 
@@ -275,7 +334,7 @@ bool postBatch(const Post* items, size_t count);
 Multiple producers reserve slots atomically from the configured pool. They publish a batch to the fixed ring after writing its descriptors. A paused producer holds only its reserved slots. The single consumer returns one slot at a time and starts callbacks in publication order under the watch lock. The default limit is 64 entries per drain.
 Call `setPostBudget(16)` before `init()` to process up to 16 entries per turn without changing the queue capacity.
 With active timers, the watch checks for deadlines at the configured interval and returns to the loop when a timer is due. A shorter interval increases the number of clock reads.
-It signals again for any remaining entries, preserving their order.
+If entries remain, the watch signals again without changing their order.
 A running callback cannot be preempted. Nested calls can finish out of order.
 
 On Linux and Windows, the queue requires 64-bit atomic operations that are always lock-free. Posting uses no queue mutex. Under contention, neither the retry count nor the delivery time has an upper bound. Linux wakes an idle watch with a nonblocking `eventfd`. Windows uses a manual-reset event protected by a mutex.
@@ -287,7 +346,9 @@ During shutdown, `fini()` waits for in-flight publishers to release the inbox. F
 
 `postBatch()` accepts a whole group for one watch. It rejects the entire batch if any callback is empty or the queue has insufficient space. Calls start in array order without intervening posts from other producers. Shutdown can still cancel the remaining entries. The descriptor array can be reused as soon as the function returns.
 
-The queue copies only the descriptor and pointer. Keep the receiver, capture, referenced objects, and payload alive until the call finishes. Leave data unchanged while it is in use. During shutdown, stop the producers and wait for `fini()` on the receiving watch to succeed before reusing the storage. Pending calls are cancelled.
+The watch releases each slot just before calling its target. A nested loop checks the remaining items in that batch first. In builds with exception support, a posted callback that throws causes the watch to signal another wakeup before propagating the exception. If the caller catches it and resumes [process()](#process), dispatch continues with the remaining items and skips the failed call. The default worker does not catch the exception and restart the loop automatically.
+
+The queue copies only the descriptor and pointer. Keep the receiver, capture, referenced objects, and payload alive until the call finishes. Leave data unchanged while it is in use. During shutdown, stop the producers and wait for `fini()` on the receiving watch to succeed before reusing the storage. Pending calls are canceled.
 
 **Returns**
 
@@ -306,6 +367,8 @@ Linux and Windows. Multiple threads may post to an initialized watch.
 
 ## beginModal
 
+Register a modal loop on the watch responsible for the GUI and run it until a reply, cancellation, or stop request arrives.
+
 **Synopsis**
 
 ```cpp
@@ -315,6 +378,17 @@ enum class ExModalEnd : uint8 {
     Pending, Answered, Cancelled, Halted, Invalid, DepthLimit
 };
 struct ExModalResult { ExModalEnd end; void* value; };
+
+// ExModalHandle
+ExModalHandle() noexcept = default;
+explicit operator bool() const noexcept;
+
+// ExModalCtrl
+ExModalCtrl() noexcept = default;
+~ExModalCtrl() noexcept;
+ExModalEnd status() const noexcept;
+
+// ExWatch
 
 uint32 guiloop(uint32 hook = ExHookProc::Process);
 [[nodiscard]] ExModalHandle beginModal(ExModalCtrl& ctrl);
@@ -339,9 +413,13 @@ size_t modalPeak() const noexcept;
 
 **Description**
 
-Use the same `ExWatch` to register, run, answer, and cancel a modal loop. When `exWatchDisp` is set, only the designated GUI watch can enter a modal loop. The Main Watch registers and runs the loop in a single-threaded GUI. During [`ExApp::runGui()`](ExApp.md#rungui), the watch on the GUI thread takes this role. Both configurations share the message queue `exMsgList` and `ExApp::mainWnd`, so a worker watch cannot consume GUI messages in its own loop. Other threads cannot run a modal loop even if they lock `exWatchDisp` with [`enter()`](#enter). Use [`post()`](#post) to ask the GUI thread to open a dialog. Read the current state with `ExModalCtrl::status()` and the response from `ExModalResult::value` after `runModal()` returns.
+Use the same `ExWatch` to register, run, answer, and cancel a modal loop. When `exWatchDisp` is set, only the watch it identifies can enter a modal loop. The Main Watch registers and runs the loop in a single-threaded GUI. During [`ExApp::runGui()`](ExApp.md#rungui), the watch on the GUI thread takes this role. Both configurations share the message queue `exMsgList` and `ExApp::mainWnd`, so a worker watch cannot consume GUI messages in its own loop. Other threads cannot run a modal loop even if they lock `exWatchDisp` with [`enter()`](#enter). Use [`post()`](#post) to ask the GUI thread to open a dialog. Read the current state with `ExModalCtrl::status()` and the response from `ExModalResult::value` after `runModal()` returns.
 
-On another watch, `beginModal()` returns an empty handle and `guiloop()` returns `EXIT_FAILURE`. Pending messages, including `WM_QUIT`, stay in the queue. If responsibility for the GUI changes between registration and execution, `runModal()` on the previous watch returns `Invalid`. A standalone loop with no `exWatchDisp` can run on a watch locked by the caller.
+On another watch, `beginModal()` returns an empty handle and `guiloop()` returns `EXIT_FAILURE`. Pending messages, including `WM_QUIT`, stay in the queue. A fresh `ctrl` remains `Pending` in this case, so check the returned handle to confirm registration. If `exWatchDisp` points to a different watch after registration, `runModal()` on the previous watch returns `Invalid`. In a standalone environment without `exWatchDisp`, the caller must hold the watch lock and the watch must either belong to the calling thread or be `Idle`.
+
+A copied handle still converts to `true` after the loop ends. This value indicates that it carries a registration number. Both `endModal()` and `cancelModal()` return `false` for a finished loop. Reusing the control’s address does not allow the old handle to answer a new loop.
+
+On entry, `runModal()` checks for remaining posted work. Each pass processes at most 64 messages and 64 due timers. If a main window exists, the loop then calls [flush()](ExWindow.md#flush) and [ExApp::collect()](ExApp.md#collect). With messages still queued, it polls I/O without blocking. If the main window’s canvas reports a failed frame, the wait ends at the earlier of the next timer deadline and the next frame retry.
 
 Call `beginModal()` before showing the widget, then call `runModal()` once. If a focus callback already answered, the call returns without waiting. The local control unregisters itself if the caller exits before running the loop.
 
@@ -424,7 +502,7 @@ bool enter() const;
 
 The event loop releases one level of the lock before waiting for I/O and reacquires it when the wait ends. It holds the lock while running callbacks and processing Windows messages. Acquiring the same lock more than once before entering the loop can keep other threads from acquiring it during the wait.
 
-Another thread can lock the target watch to read or change values protected by that lock. For example, if the widget and `exWatchDisp` are guaranteed to stay alive, change the widget value and call [`damage()`](ExWidget.md#damage) after `exWatchDisp->enter()` succeeds. Release the lock with [`leave()`](#leave), then call [`wakeup()`](#wakeup) to request a redraw.
+To access shared data protected by the watch lock from another thread, check that `enter()` succeeds and release the lock with [`leave()`](#leave) afterwards. For widget updates, post work to `exWatchDisp`. Change the widget state and call [`damage()`](ExWidget.md#damage) in the GUI thread’s callback. Posting handles the necessary [wakeup](#wakeup).
 
 Acquiring the lock leaves execution on the calling thread. Use [`post()`](#post) for work that must run on the GUI thread. When locking two watches, always acquire them in the same order. Waiting for another thread to respond while holding a watch lock can deadlock both threads.
 
@@ -777,4 +855,4 @@ uint64 measureRender(ExWindow& window) {
 }
 ```
 
-[Build and run](README.md#run-standalone-examples) · [Top](#exwatch-api) · [API index](README.md)
+[Build and run](README.md#run-standalone-examples) · [Top](#exwatch-class) · [API index](README.md)

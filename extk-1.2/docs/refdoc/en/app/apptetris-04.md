@@ -56,7 +56,7 @@ The game can end at the top in two ways. If any of the four cells has negative y
 
 ## Wrapping up
 
-The landing outline predicts where the piece will lock because the outline and a hard drop use the same distance calculation. The two-line test shows why the game checks the same row again after each clear.
+The landing outline and a hard drop use the same distance calculation, so the outline predicts where the piece will lock. The two-line test shows why the game checks the same row again after each clear.
 
 The next article covers the gravity timer and view lifetime. Thank you for reading.
 

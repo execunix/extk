@@ -129,7 +129,7 @@ The client timeout is the expected outcome in this example. If you see the same 
 
 ## Wrapping up
 
-TCP transmit byte counts include request headers. Comparing the number of requests sent with the number of verified replies tells you how many round trips completed. You can use the same criteria for self-tests and exchanges between devices.
+The TCP test includes request headers in the byte count. Compare the number of requests sent with the number of verified replies to see how many round trips completed. The same check applies to self-tests and communication between devices.
 
 The next article follows the Main Watch as it starts a test and separates two frames from 80 bytes of data. Thank you for reading.
 

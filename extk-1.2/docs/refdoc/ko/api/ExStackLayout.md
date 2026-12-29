@@ -1,4 +1,4 @@
-# ExStackLayout API
+# ExStackLayout 클래스
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExStackLayout.md)
 
@@ -33,6 +33,8 @@ void apply(ExRect bounds) const;
 **Description**
 
 숨겨진 위젯을 포함한 모든 위젯에 `layout()`을 호출하고 여백 안쪽의 같은 사각형을 전달합니다. 각 페이지의 표시 플래그는 그대로 유지합니다. 한 페이지만 표시하려면 `setCurrentIndex()`를 따로 호출합니다.
+
+화면 크기가 바뀔 때는 `apply()`만 다시 호출하면 숨겨진 페이지의 크기도 바뀌고 현재 페이지는 유지됩니다. 페이지를 바꾸려면 [setCurrentIndex()](#setcurrentindex)의 반환값을 확인한 뒤 앱에서 선택 인덱스를 갱신합니다.
 
 **Returns**
 
@@ -102,4 +104,4 @@ bool switchPage(ExWidget& list, ExWidget& detail, ExRect bounds, int32 index) {
 
 인덱스 `1`을 넘기면 상세 화면만 보입니다. 이어서 `2`를 넘기면 `false`를 반환하고 상세 화면이 계속 보입니다. `apply()`가 먼저 실행되므로 두 페이지의 영역은 이미 새 `bounds`에 맞춰져 있습니다.
 
-[test.cpp](../../../../libex2/exux/tests/test.cpp) · [페이지 처음](#exstacklayout-api) · [API 색인](README.md)
+[test.cpp](../../../../libex2/exux/tests/test.cpp) · [페이지 처음](#exstacklayout-클래스) · [API 색인](README.md)

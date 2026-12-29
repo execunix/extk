@@ -85,12 +85,12 @@ Subtract 40 pixels for the two margins and 36 pixels for the three gaps between 
 - The `+` button starts at `198 + b` with a spacing of 12 pixels. If the window width changes from 861 to 862, `b` will stretch from 152 to 153, and the first pixel will move from 350 to 351.
 
 When you apply the same calculation, x=350 is placed between the two buttons in the **862~909 pixels** section.
-At this time, there is no button activation according to `WM_LBUTTONUP`, but the increment button executed with the name like in the last column of the table will work fine.
+`WM_LBUTTONUP` does not activate the button in this case. Activating the increment button by name still works, as the last column shows.
 In the 960×600 window, the reduction button with the same coordinates was pressed to display 39.
 
 ### Test the boundary widths
 
-After completing [The debug build](../../../../appdemo2/README.en.md#build) in X11 session on Linux x86-64, run it on `extk-1.2/appdemo2/`.
+In an X11 session on x86-64 Linux, complete the [debug build](../../../../appdemo2/README.en.md#build) and run the app from `extk-1.2/appdemo2/`.
 Saves the log of each window and the screen immediately after clicking to a separate directory.
 
 ```sh
@@ -113,12 +113,12 @@ When the window width is 862 pixels and 909 pixels, only `WM_APP_WIDGET_COMMAND`
 
 ### Touch areas and list view movement
 
-| Inputs executed in 800×480 windows | Judging basis | Confirmed Results |
+| Input in an 800×480 window | How to check | Observed result |
 | --- | --- | --- |
-| `click 400 270` Next `click 463 270` | The [Extended horizontal input range](../../../../appdemo2/src/view/wgtpages.cpp) of the small button is 391-462. | Only the first input enabled callback in `hit_target`. |
-| `list` Next `drag 362 280 362 181` | Divide 99 pixels by [Line height calculated by ExListView](../../../../libex2/exux/exlistview.cpp) 33 pixels. | The offset changed from 0 to 3, and the first row moved from 01 to 04. |
+| `click 400 270` followed by `click 463 270` | The small button’s [extended hit area](../../../../appdemo2/src/view/wgtpages.cpp) spans x=391–462. | Only the first input triggered the activation callback for `hit_target`. |
+| `list` followed by `drag 362 280 362 181` | Divide 99 pixels by the [row height that ExListView calculates](../../../../libex2/exux/exlistview.cpp), 33 pixels. | The offset changed from 0 to 3 and the first visible row changed from 01 to 04. |
 
-The [Information Image Drag](../../../../appdemo2/src/view/wgtpages.cpp) also reflects the position first caught in the image.
+Dragging the [About page image](../../../../appdemo2/src/view/wgtpages.cpp) also takes the initial grab point within the image into account.
 For example, if the pointer is `(250, 160)`, the page origin is `(166, 52)`, and the point caught is `(20, 10)` inside the image, the image position before the boundary limit is `(64, 98)`.
 
 [Back to contents](#contents)
@@ -159,9 +159,9 @@ We started the first run in an empty working directory. After each step we close
 | Add again → Save editor → Save user list view | `ko` | 2 | `한글` |
 | Re-run → Confirm second row with `user` → Cancel after | `ko` | 2 | `한글` |
 
-If cancelled, only [Data being edited in user list view](../../../../appdemo2/src/view/wgtuserlistpopup.cpp) will be removed.
-[When Saving](../../../../appdemo2/src/view/wndmain.cpp) writes to the file up to the second user.
-On the last run, the Korean screen displays `Demo User` and `한글` in succession, and both users are left when they cancel again.
+Canceling discards only the [draft in the user list view](../../../../appdemo2/src/view/wgtuserlistpopup.cpp).
+[Saving the list](../../../../appdemo2/src/view/wndmain.cpp) writes both users to the file.
+On the last run, the Korean interface lists `Demo User` followed by `한글`. Canceling again keeps both users.
 
 Go to the working directory where you run the app on Linux and check all three items with the following command:
 The user number starts at 0, so the name of the second row is `users.1.name`.
@@ -262,26 +262,26 @@ for mode in normal fast paused; do
 done
 ```
 
-In Linux x86-64 on WSL2, each condition was measured once in a 960×600 window using the GCC 13.3.0 debug static build and Xvfb.
-The clip around the robot was separated by the top coordinates 176 and the height 266, and the entire stage was separated by `186,140-746x344`.
+We measured each case once in a 960×600 window on x86-64 Linux under WSL2, using Xvfb and a statically linked GCC 13.3.0 debug build.
+We identified clips around the robot by their top coordinate of 176 and height of 266. The full-stage clip was `186,140-746x344`.
 
-| 5 seconds of operation | Clip around the robot | Stage Full Clips | Two types of transmission area total |
+| Action over 5 seconds | Clips around the robot | Full-stage clips | Combined area transferred |
 | --- | ---: | ---: | ---: |
-| Play Default | 100 times | 0 views | 7,175,882 pixels |
-| Quickly three times. | 100 times | 0 views | 7,632,072 pixels |
-| Stop | 0 views | 0 views | 0 pixels |
+| Default playback speed | 100 | 0 | 7,175,882 pixels |
+| Press Faster three times | 100 | 0 | 7,632,072 pixels |
+| Stop | 0 | 0 | 0 pixels |
 
 Both playback tests updated the area around the robot 100 times in five seconds. After three presses of **Faster**, the robot moved farther in the same number of ticks, increasing the total updated area. If a frame arrives late, drawing directly on the stage and then switching back to a worker frame can each trigger a full stage update.
 The table shows only two types of clips. The clock and status indicator were updated five times in each of the three conditions.
-Depending on the delay in timer execution, window exposure and pointer movement, the result will vary, and if you change the window size, the aggregate condition must also be met.
-Measure the CPU utilization by dividing the app and the X server process under the same conditions. If you turn off the logs and measure them again, you can also see the impact of the output cost.
+Timer delays, window exposure, and pointer movement can affect the results. If you resize the window, adjust the criteria for counting clips.
+Measure CPU usage separately for the app and the X server under the same conditions. Repeat the test with logging disabled to measure the cost of logging.
 
 [Back to contents](#contents)
 
 ## 6. Effects of update area and panel opacity
 
 Run `page 1` to show the robot, then `settings` to open the settings popup. An overlay covers the entire window, and the robot keeps moving behind it.
-Since the base panel is 95% opaque, the stage and overlap are re-combined. When you close popup, restore the hidden part below.
+The default panel is 95% opaque, so the app also recomposites the area where the panel overlaps the stage. Closing the popup restores the area underneath.
 During [occlusion culling](appdemo2-06.md), the renderer can skip drawing behind a widget only within the opaque region that the widget declares. Even when the transfer area stays the same, CPU usage can vary with the number of compositing operations.
 
 [Back to contents](#contents)

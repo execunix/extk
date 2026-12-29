@@ -19,8 +19,8 @@ extk는 임베디드 Linux와 Windows에서 콘솔 앱과 그래픽 앱을 만�
 
 `libec2`와 `libex2`는 콜백, 이벤트 루프, 타이머와 통신 코드를 각각 빌드합니다.
 실행 파일마다 둘 중 하나만 링크합니다.
-공용 위젯이나 XML 화면을 사용하는 앱의 정적 링크 순서는 `libextk`, `libex2`, 시스템
-라이브러리 순입니다.
+공용 위젯이나 XML 화면을 쓰는 앱은 정적 링크 시 `libextk`, `libex2`, 시스템 라이브러리 순으로
+지정합니다.
 
 [통합 설계와 이관 안내](extk-1.2/docs/devnote/22_Integrated_Design.md) ·
 [위젯 계층도](extk-1.2/docs/devnote/img/22-01-widget-hierarchy.svg)
@@ -29,11 +29,11 @@ extk는 임베디드 Linux와 Windows에서 콘솔 앱과 그래픽 앱을 만�
 
 ## 특징
 
-- **가벼운 위젯 트리**는 위젯에 저장한 포인터로 형제들을 원형 이중 연결 리스트로 묶습니다.
-  위젯을 붙이거나 떼고 Z 순서를 바꾸는 링크 연산은 추가 할당 없이 O(1)에 끝납니다.
+- **가벼운 위젯 트리**는 각 위젯에 저장한 포인터로 형제 위젯을 원형 이중 연결 리스트로 묶습니다.
+  위젯을 붙이고 떼거나 Z 순서를 바꾸는 링크 연산은 추가 할당 없이 O(1)에 끝납니다.
 - **콜백**은 QNX Photon의 콜백 체인과 Qt Signal/Slot의 멤버 함수 연결 방식을 따릅니다.
-  콜백의 반환값(`Ex_Continue`, `Ex_Break`, `Ex_Remove`, `Ex_Halt`)으로 이벤트 흐름을 제어하며, moc
-  같은 별도의 코드 생성 도구가 필요 없습니다.
+  콜백의 반환값(`Ex_Continue`, `Ex_Break`, `Ex_Remove`, `Ex_Halt`)으로 이벤트 흐름을 제어합니다.
+  콜백에는 moc 같은 별도의 코드 생성 도구가 필요 없습니다.
 - **영역 기반 렌더링**으로 바뀐 영역만 다시 그리고, 불투명한 위젯에 가려진 부분은 건너뜁니다.
   libex2와 확장 위젯은 EXGL로 그리며 앱에서 Cairo를 선택할 수 있습니다.
   Draw 콜백에서는 위젯 상태를 읽고 지정된 영역에만 그립니다.
@@ -167,10 +167,10 @@ Linux에서 앱을 제외하고 라이브러리만 빌드하려면 `extk-1.2/`�
 | `out/dbg/appcai_x11_x64_a.bin` | 선택 대상 appcai 실행 파일 (libextk·libex2 정적 링크) |
 
 기본 [EXGL API](extk-1.2/libex2/exgl/exglapi.h)는 `exgl_*` 함수를 사용합니다.
-`CONF_CAIRO=y`에서는 [AppCr](extk-1.2/appcommon/appcr.h)가 Cairo를 직접 호출합니다.
+`CONF_CAIRO=y`에서는 [AppGl](extk-1.2/appcommon/appgl.h)이 Cairo를 직접 호출합니다.
 이 구성을 Makefile 없이 컴파일할 때는 `-DCONF_CAIRO=1`을 지정해주세요.
 
-Cairo 구성은 [앱 공용 소스](extk-1.2/appcommon/appcr.cpp)를 앱과 함께 컴파일합니다.
+Cairo 구성은 [앱 공용 소스](extk-1.2/appcommon/appgl.cpp)를 앱과 함께 컴파일합니다.
 툴킷의 정적·공유 링크 모두 실행 파일에 Cairo와 FreeType을 링크합니다.
 앱의 Cairo 사용 여부에 따라 libex2와 libextk를 따로 빌드할 필요는 없습니다.
 콘솔 앱과 EXGL 전용 앱은 이 소스를 사용하지 않습니다.

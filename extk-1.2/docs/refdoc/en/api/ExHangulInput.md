@@ -1,4 +1,4 @@
-# ExHangulInput API
+# ExHangulInput class
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExHangulInput.md)
 
@@ -136,6 +136,8 @@ bool dispatch(ExTextInputTarget& target, std::u32string_view committed = {}) con
 
 Sends completed text as a UTF-8 `Commit`, followed by any remaining `Preedit` with the cursor at the end. When both strings are empty, it sends `Cancel`. After resetting the composer, call `dispatch(target)` to clear the displayed composition.
 
+Both strings are converted before either event is sent. A conversion failure sends no events. If the target accepts `Commit` but rejects the subsequent `Preedit`, the inserted text remains. Avoid sending the same committed text twice.
+
 **Returns**
 
 Returns `true` if conversion and delivery succeed. A rejected event returns `false`. Earlier accepted events remain in effect.
@@ -167,4 +169,4 @@ bool enterSchool(ExTextField& field) {
 }
 ```
 
-[libex2/exux/tests/hangul.cpp](../../../../libex2/exux/tests/hangul.cpp) · [Back to top](#exhangulinput-api) · [API index](README.md)
+[libex2/exux/tests/hangul.cpp](../../../../libex2/exux/tests/hangul.cpp) · [Back to top](#exhangulinput-class) · [API index](README.md)

@@ -48,7 +48,7 @@ Enter `dp fps 0` in the app terminal. Compare the [`LcdOut::onFlush()`](../../..
 
 ## Wrapping up
 
-Doubling the angle per tick halves the number of ticks the robot needs for a round trip. If the GUI thread falls behind, it skips to the latest phase calculated by the main thread. If the prepared pose does not match that phase, the GUI thread draws the robot directly on the stage.
+Doubling the angle per tick halves the number of ticks for a round trip. If the GUI thread falls behind, it jumps to the latest phase calculated by the main thread. If the prepared pose does not match, the GUI thread draws the robot directly on the stage.
 
 The next article covers Korean name editing and save conflicts. Thank you for reading.
 

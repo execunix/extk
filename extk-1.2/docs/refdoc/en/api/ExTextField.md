@@ -1,8 +1,8 @@
-# ExTextField API
+# ExTextField class
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExTextField.md)
 
-Compose Hangul or replace selected graphemes in a single-line text field. `ExTextField` derives from [ExBasic](../../../../libex2/exux/exbasic.h) and implements [ExTextInputTarget](ExTextInput.md#extextinputtarget).
+Compose Hangul or replace selected graphemes in a single-line text field. `ExTextField` derives from [ExBasic](ExBasic.md) and implements [ExTextInputTarget](ExTextInput.md#extextinputtarget).
 
 [libex2/exux/extextfield.h](../../../../libex2/exux/extextfield.h) · [libex2/exux/extextfield.cpp](../../../../libex2/exux/extextfield.cpp)
 
@@ -116,6 +116,8 @@ Arrow keys and deletion use grapheme boundaries. Extend a selection with Shift a
 
 `insert()` replaces the selection with valid text up to the first line break or NUL. `backspace()` and `erase()` delete a selection or the previous or next grapheme, respectively. During composition, the input method handles deletion first.
 
+An insertion or deletion can join the surrounding characters. The field recomputes the [grapheme boundary](ExTextLayout.md#exgraphemeboundaries) to keep the caret outside the combined grapheme.
+
 **Returns**
 
 `onKeyDown()` returns `Ex_Break` for a handled key and `Ex_Continue` to allow further handling. The other functions return no value.
@@ -151,6 +153,8 @@ ExRect textCursorRect() const override;
 **Description**
 
 `Preedit` draws an underlined composition in place of the selection. `Cancel` or Escape during composition removes it. `Commit` replaces the selection once. [commit()](#commit) validates the field and sends `Change` later.
+
+`Cancel` or an empty string clears only the composition display. For other input, the field validates the entire UTF-8 string first. `Preedit` rejects CR, LF, or NUL. `Commit` inserts only the prefix before the first such character and returns `false` if the prefix is empty.
 
 **Returns**
 
@@ -221,4 +225,4 @@ ExTextField* addName(ExWidget& parent) {
 }
 ```
 
-[libex2/exux/tests/layout.cpp](../../../../libex2/exux/tests/layout.cpp) · [Back to top](#extextfield-api) · [API index](README.md)
+[libex2/exux/tests/layout.cpp](../../../../libex2/exux/tests/layout.cpp) · [Back to top](#extextfield-class) · [API index](README.md)

@@ -19,8 +19,8 @@ extk is a C++17 toolkit for console and graphical applications on embedded Linux
 
 `libec2` and `libex2` each compile the callback, event loop, timer, and communication code.
 Link each executable with only one of the two libraries.
-For apps that use common widgets or XML screens, link `libextk` first, followed by `libex2` and
-the system libraries.
+For static builds of apps that use shared widgets or XML screens, link `libextk`, `libex2`, and
+the system libraries in that order.
 
 [Design and migration guide](extk-1.2/docs/devnote/en/22_Integrated_Design.md) ·
 [Widget hierarchy](extk-1.2/docs/devnote/en/img/22-01-widget-hierarchy.svg)
@@ -29,14 +29,14 @@ the system libraries.
 
 ## Features
 
-- **Lightweight widget trees** link siblings in a circular, doubly linked list using pointers
-  stored in each widget.
-  Updating the links to attach, detach, or reorder a widget takes O(1) time and allocates no memory.
+- **Lightweight widget trees** use pointers in each widget to link siblings in a circular,
+  doubly linked list.
+  Link updates for attachment, detachment, and Z-order changes take O(1) time and no extra memory.
 - **Callbacks** follow QNX Photon callback chains and Qt Signal/Slot member function connections.
   A callback controls event flow by returning `Ex_Continue`, `Ex_Break`, `Ex_Remove`, or `Ex_Halt`.
-  The toolkit needs no separate code generator such as moc.
+  Callbacks require no separate code generator such as moc.
 - **Region-based rendering** redraws only changed regions and skips areas hidden by opaque widgets.
-  libex2 and the widgets use EXGL.
+  libex2 and the extended widgets draw with EXGL.
   Applications can use Cairo in their own callbacks.
   Draw callbacks read widget state and draw only in the supplied region.
   Change widgets and call `damage()` in input handlers or timers.
@@ -168,10 +168,10 @@ Display settings do not affect the console library.
 | `out/dbg/appcai_x11_x64_a.bin` | Optional appcai executable (statically linked with libextk and libex2) |
 
 The default [EXGL API](extk-1.2/libex2/exgl/exglapi.h) uses `exgl_*` functions.
-With `CONF_CAIRO=y`, [AppCr](extk-1.2/appcommon/appcr.h) calls Cairo directly.
+With `CONF_CAIRO=y`, [AppGl](extk-1.2/appcommon/appgl.h) calls Cairo directly.
 Set `-DCONF_CAIRO=1` when compiling this configuration outside the project Makefiles.
 
-For Cairo builds, the executable compiles [appcommon/appcr.cpp](extk-1.2/appcommon/appcr.cpp)
+For Cairo builds, the executable compiles [appcommon/appgl.cpp](extk-1.2/appcommon/appgl.cpp)
 and links Cairo and FreeType with either static or shared toolkit libraries.
 Applications can reuse the same libex2 and libextk binaries whether or not they use Cairo.
 Console apps and EXGL-only apps omit the adapter.

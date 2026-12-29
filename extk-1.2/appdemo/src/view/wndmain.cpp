@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include "../../../appcommon/appcr.h"
+#include "../../../appcommon/appgl.h"
 #include "osal/osal.h"
 #include <algorithm>
 #include <cstring>
@@ -36,18 +36,18 @@ uint32 WgtTitle::onLayout(WgtTitle* widget, ExCbInfo* cbinfo) {
 }
 
 void WgtTitle::onDrawTitle(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
-    AppCr cr(canvas, damage);
-    AppCr::Rect rc(wgtres->calcRect());
+    AppGl cr(canvas, damage);
+    AppGl::Rect rc(wgtres->calcRect());
 
     if (meter && meter->active()) {
         meter->drawTitle(cr, rc);
         return;
     }
-    cr.fill_rect_rgba(rc, AppCr::Color(.2f, .2f, .2f, .5f));
+    cr.fill_rect_rgba(rc, AppGl::Color(.2f, .2f, .2f, .5f));
 
     rc.w -= 48.f;
     cr.set_font(res.f.gothic_B.crf, rc.h * .5f);
-    AppCr::Point pt = cr.text_align(title, rc, AppCr::Right | AppCr::VCenter);
+    AppGl::Point pt = cr.text_align(title, rc, AppGl::Right | AppGl::VCenter);
 #if 0
     cr.move_to(pt.x + 2.f, pt.y + 2.f);
     cr.set_source_rgb(.2f, .2f, .2f);
@@ -55,9 +55,9 @@ void WgtTitle::onDrawTitle(ExCanvas* canvas, const ExWgtRes* wgtres, const ExReg
     cr.set_line_width(2.f);
     cr.stroke();
 #else
-    cr.show_text(title, AppCr::Color(.2f), AppCr::Point(pt.x + 2.f, pt.y + 2.f));
+    cr.show_text(title, AppGl::Color(.2f), AppGl::Point(pt.x + 2.f, pt.y + 2.f));
 #endif
-    cr.show_text(title, AppCr::Color(1.f), pt);
+    cr.show_text(title, AppGl::Color(1.f), pt);
 }
 
 static uint32
@@ -108,8 +108,8 @@ void WndMain::onDrawBkgd(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
                                     &res.i.bg1, bx.l - pt.x, bx.t - pt.y);
             }
         } else if (res.i.bg1.crs) {
-            AppCr::Rect rc(wgtres->calcRect());
-            AppCr cr(canvas, damage);
+            AppGl::Rect rc(wgtres->calcRect());
+            AppGl cr(canvas, damage);
             cr.set_source_surface(res.i.bg1.crs, rc.x, rc.y);
             cr.paint_with_alpha(Res::backgroundAlpha);
         }
@@ -131,9 +131,9 @@ void WndMain::onDrawTrap(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
 #define USE_ALPHA_BTN 1
 
 void WndMain::onDrawBtns(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
-    AppCr cr(canvas, damage);
-    AppCr::Rect rc(wgtres->calcRect());
-    AppCr::Point p2(rc.p2());
+    AppGl cr(canvas, damage);
+    AppGl::Rect rc(wgtres->calcRect());
+    AppGl::Point p2(rc.p2());
 
     cr.new_path();
     cr.move_to(rc.x + 4, rc.y + 1);
@@ -146,8 +146,8 @@ void WndMain::onDrawBtns(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
     cr.line_to(rc.x + 1, rc.y + 4);
     cr.close_path();
 
-    AppCr::Color pc0; // pattern color offset 0.f
-    AppCr::Color pc1; // pattern color offset 1.f
+    AppGl::Color pc0; // pattern color offset 0.f
+    AppGl::Color pc1; // pattern color offset 1.f
     if (wgtres->getFlags(Ex_PtrEntered)) {
         pc0.setv(112, 224, 224, 255);
         pc1.setv(64, 128, 128, 128);
@@ -174,7 +174,7 @@ void WndMain::onDrawBtns(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
 #endif//USE_PATTERN_BTN
     cr.fill_preserve();
 
-    AppCr::Color lc; // line color
+    AppGl::Color lc; // line color
     if (wgtres->getFlags(Ex_Focused)) {
         lc.setv(64, 255, 64, 255);
     } else if (wgtres->getFlags(Ex_ButPressed)) {
@@ -204,8 +204,8 @@ void WndMain::onDrawBtns(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
     if (wgtres == &btns2[1]) text = channels.active() ? "Disconnect" : "Connect 4";
     cr.set_font(res.f.gothic.crf, 12.f);
     const auto pt = cr.text_align(text, rc);
-    cr.show_text(text, AppCr::Color(0.f), AppCr::Point(pt.x + 1, pt.y + 1));
-    cr.show_text(text, AppCr::Color(1.f), pt);
+    cr.show_text(text, AppGl::Color(0.f), AppGl::Point(pt.x + 1, pt.y + 1));
+    cr.show_text(text, AppGl::Color(1.f), pt);
 
 #if USE_PATTERN_BTN
     cr.pattern_destroy(crp);
@@ -213,14 +213,14 @@ void WndMain::onDrawBtns(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
 }
 
 void WndMain::onDrawPane(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
-    AppCr cr(canvas, damage);
-    AppCr::Rect rc(wgtres->calcRect());
+    AppGl cr(canvas, damage);
+    AppGl::Rect rc(wgtres->calcRect());
     if (wgtres->canvas != nullptr && wgtres->canvas != canvas) {
         cr.set_source_surface(wgtres->canvas->gc.crs, rc.x, rc.y);
         cr.paint();
         return;
     }
-    AppCr::Point p2(rc.p2());
+    AppGl::Point p2(rc.p2());
 
     cr.new_path();
     cr.move_to(rc.x + 4, rc.y + 1);
@@ -233,8 +233,8 @@ void WndMain::onDrawPane(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
     cr.line_to(rc.x + 1, rc.y + 4);
     cr.close_path();
 
-    AppCr::Color pc0; // pattern color offset 0.f
-    AppCr::Color pc1; // pattern color offset 1.f
+    AppGl::Color pc0; // pattern color offset 0.f
+    AppGl::Color pc1; // pattern color offset 1.f
     pc0.setv(128, 128, 128, 255);
     pc1.setv(77, 77, 77, 128);
     if (wgtres == &panes[0]) {
@@ -262,7 +262,7 @@ void WndMain::onDrawPane(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
 #endif//USE_PATTERN_BTN
     cr.fill_preserve();
 
-    AppCr::Color lc; // line color
+    AppGl::Color lc; // line color
     if (wgtres->getFlags(Ex_Focused)) {
         lc.setv(160, 255, 160, 224);
     } else {
@@ -540,7 +540,7 @@ void WndMain::onDrawToy(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion
     const auto center = bx.center();
     const double delta = toyFrame.delta * (bx.height()/2 * .9f);
     double x = center.x - width * .5;
-    AppCr cr(canvas, damage);
+    AppGl cr(canvas, damage);
     cr.set_font(res.f.gothic_B.crf, fs);
     cr.set_source_rgba(1, 1, 1, toyFrame.alpha);
     for (int i = 0; str[i]; ++i) {
@@ -569,7 +569,7 @@ void WndMain::onDrawToy(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion
         }
         ExPoint p = bx.center();
         double w = glyphs[num_glyphs - 1].x + fs / 2.f;
-        AppCr cr(canvas, damage);
+        AppGl cr(canvas, damage);
         cairo_translate(cr, p.x - w / 2.f, p.y + fs / 2.f);
         cr.set_font(res.f.gothic_B.crf, fs);
         cr.set_source_rgba(1, 1, 1, toyFrame.alpha);
@@ -584,16 +584,16 @@ void WndMain::onDrawToy(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion
 void WndMain::onDrawBackBuf(ExCanvas* canvas, const ExWgtRes* w, const ExRegion* damage) {
     if (w == &wgtBackViewer &&
         !wndBackBuf.canvas->frameFailed() && wndBackBuf.canvas->gc.crs) {
-        AppCr cr(canvas, damage);
-        AppCr::Rect rc(w->calcRect());
+        AppGl cr(canvas, damage);
+        AppGl::Rect rc(w->calcRect());
         cr.set_source_surface(wndBackBuf.canvas->gc.crs, rc.x, rc.y);
         cr.paint_with_alpha(.75); // for alpha blend
         return;
     }
     if (w == &wndBackBuf &&
         res.i.bg1.crs) { // draw to wndBackBuf canvas
-        AppCr cr(canvas, damage);
-        AppCr::Point pt(-backBufCnt, -backBufCnt);
+        AppGl cr(canvas, damage);
+        AppGl::Point pt(-backBufCnt, -backBufCnt);
         cr.set_source_surface(res.i.bg1.crs, 1.5f * pt.x, pt.y);
         cr.paint_with_alpha(.75); // for alpha blend
         return;

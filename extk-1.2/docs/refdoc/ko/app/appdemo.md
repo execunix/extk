@@ -2,7 +2,7 @@
 
 [앱 색인](README.md) · [API 색인](../api/README.md) · [사용 예제](#examples) · [구현 따라가기](#구현-따라가기) · [English](../../en/app/appdemo.md)
 
-`appdemo`는 `libex2`로 구현한 사용자 경험(UX) 예제입니다. 위젯 사이에서 포커스를 옮기거나 모달 대화상자를 열었을 때 화면이 어떻게 바뀌는지 확인할 수 있습니다.
+`appdemo`는 `libex2`로 구현한 사용자 경험(UX) 예제입니다. 위젯 사이에서 포커스를 옮기거나 모달 대화상자를 열어 화면이 어떻게 바뀌는지 확인해보면 됩니다.
 
 ## 구현 따라가기
 
@@ -63,7 +63,7 @@ Linux에서는 `extk-1.2/`에서 `make appdemo CONF_RTTI=n CONF_EXCEPTIONS=n`을
 
 ### EXGL
 
-Linux의 `make appdemo`와 Visual Studio의 appdemo 프로젝트는 [EXGL](../../../../libex2/exgl/exglapi.cpp)을 기본으로 사용합니다. Linux에서 EXGL용 앱 실행 파일에는 `_exgl`을 붙입니다. `appdemo`의 EXGL 구성과 Cairo 구성은 같은 `libex2`를 사용합니다. Linux에서는 `make -C appdemo both`로 두 구성을 차례로 빌드합니다. MSBuild에서는 `/p:CONF_CAIRO=y`로 Cairo를 선택합니다. EXGL은 CPU로 픽셀을 그리며 [Exgl](../api/AppCr.md#exgl)과 `exgl_*` 함수로 그립니다. 선의 연결과 텍스트 위치는 Cairo와 다를 수 있습니다.
+Linux의 `make appdemo`와 Visual Studio의 appdemo 프로젝트는 [EXGL](../../../../libex2/exgl/exglapi.cpp)을 기본으로 사용합니다. Linux에서 EXGL용 앱 실행 파일에는 `_exgl`을 붙입니다. `appdemo`의 EXGL 구성과 Cairo 구성은 같은 `libex2`를 사용합니다. Linux에서는 `make -C appdemo both`로 두 구성을 차례로 빌드합니다. MSBuild에서는 `/p:CONF_CAIRO=y`로 Cairo를 선택합니다. EXGL은 CPU로 픽셀을 그리며 [Exgl](../api/AppGl.md#exgl)과 `exgl_*` 함수로 그립니다. 선의 연결과 텍스트 위치는 Cairo와 다를 수 있습니다.
 
 빌드 호스트에서 [exgl_bake](../../../../appdemo/tools/exgl_bake.cpp)가 FreeType으로 글꼴 비트맵을 만듭니다. 교차 빌드할 때 SDK가 `PKG_CONFIG_SYSROOT_DIR`을 설정하면 SDK 검색 경로를 빼고 호스트의 `/usr/bin/pkg-config`를 사용합니다. 호스트 도구를 직접 선택하려면 `HOSTCXX`와 `HOST_PKG_CONFIG`를 지정합니다. 기본 팩에는 인쇄 가능한 ASCII 95자와 ‘세계로한글콜백’ 7자가 들어 있습니다. 팩에 없는 글자는 `?`로 표시합니다.
 
@@ -112,7 +112,7 @@ Windows에서 일반 크기로 시작하면 제목 표시줄과 테두리를 숨
 | --- | --- |
 | `DISPLAY` | [X11 초기화](../../../../libex2/extk/exapp.cpp)에 사용할 X 서버를 지정합니다. 설정하지 않으면 `:0.0`에 접속을 시도합니다. 기본 화면은 24비트 또는 32비트 `TrueColor`여야 합니다. |
 | `CONF_X11` | [빌드](../../../../appdemo/Makefile)할 때 `make`에 `CONF_X11=y`를 전달하면 X11을 사용합니다. 기본값은 fb0입니다. |
-| `CONF_CAIRO` | GNU Make와 MSBuild에서 기본값 `n`은 EXGL을 선택합니다. `y`이면 `appdemo`가 [appcr.cpp](../../../../appcommon/appcr.cpp)를 컴파일하고 Cairo를 링크합니다. |
+| `CONF_CAIRO` | GNU Make와 MSBuild에서 기본값 `n`은 EXGL을 선택합니다. `y`이면 `appdemo`가 [appgl.cpp](../../../../appcommon/appgl.cpp)를 컴파일하고 Cairo를 링크합니다. |
 | `CONF_IMAGE_PACK` | EXGL 기본값은 `y`입니다. EXGL에서 `n`을 지정하거나 Cairo로 빌드하면 원본 BMP·PNG 파일과 두 디코더가 필요합니다. GNU Make에서는 이때 디코더를 하나라도 끄면 빌드를 중단합니다. |
 | `CONF_IMAGE_BMP`, `CONF_IMAGE_PNG`, `CONF_IMAGE_JPEG` | 기본값은 세 디코더 모두 `y`입니다. PNG 설정은 저장에도 적용합니다. |
 | `EXGL_IMAGES` | 실행할 때 기본 이미지 팩 대신 사용할 `.images` 경로를 지정합니다. |

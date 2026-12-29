@@ -8,7 +8,7 @@ cd -- "$(dirname -- "$0")/../.."
 for v in exgl cairo; do
     adapter=(); extra=(); suffix=_exgl
     if [[ $v == cairo ]]; then
-        adapter=("$out/appdemo_x11_x64/appcommon/appcr.o")
+        adapter=("$out/appdemo_x11_x64/appcommon/appgl.o")
         extra=(-DCONF_CAIRO=1 -lcairo -lfreetype)
         suffix=
     fi

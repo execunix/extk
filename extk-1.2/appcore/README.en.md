@@ -4,8 +4,8 @@
 
 appcore is a console application that tests event handling and communication in
 [libec2](../libex2/CORE.en.md).
-Self-tests run the server and client in one process.
-Run them separately to test communication between processes or devices.
+The self-tests run the server and client in one process.
+To test communication between processes or devices, run the server and client separately.
 Connect [appdemo](../docs/refdoc/en/app/appdemo.md#appcore) to the server to see send and receive
 counts and round-trip times in a `libex2` interface.
 
@@ -85,7 +85,7 @@ On Linux, the final line reads `SUMMARY pass=12 fail=0 skip=0` when all 12 tests
 The `memory` test may issue one warning when it exhausts the callback pool.
 Windows skips `local` and the `serial` self-test that uses a pseudoterminal.
 When all ten default tests pass on Windows, the summary reads `SUMMARY pass=10 fail=0 skip=2`.
-You can also test serial communication on Windows with a pair of connected COM ports.
+On Windows, use two connected COM ports to test serial communication.
 In MSYS2, `make CONF_SDK=MSYS64 test-appcore-full` runs the self-tests and then connects two clients
 in succession over [TCP, UDP, and named pipes](tests/win32.sh).
 
@@ -187,7 +187,7 @@ invalid settings and requests.
 
 ## Repeat runs and regression tests
 
-On Windows, you can redirect standard input from a file or pipe.
+On Windows, redirect standard input from a file or pipe.
 A running server with no request limit accepts `status` and `stop`.
 To test the MSVC executable, run the following command from `extk-1.2/` in an MSYS2 shell.
 The script checks file and pipe input, TCP configuration commands, and successive connections from

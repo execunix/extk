@@ -56,7 +56,7 @@ Repeat the capture with `--select badID`. The editor prints `no widget with id` 
 
 ## Wrapping up
 
-A single PNG saved with `--snapshot` shows the selected tree row, the resize handles on the canvas, and the callback name. The editor can save a PNG even for an invalid ID, so automated tests should also check standard error.
+A single PNG saved with `--snapshot` shows the selected tree row, the resize handles on the canvas, and the callback name. The editor can save a PNG even for an invalid ID. Check standard error in automated tests too.
 
 The next article covers hit testing and drag placement. Thank you for reading.
 

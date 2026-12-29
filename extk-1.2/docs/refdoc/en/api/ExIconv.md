@@ -1,4 +1,4 @@
-# ExIconv API
+# ExIconv character conversion functions
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExIconv.md)
 
@@ -8,7 +8,7 @@ String views include embedded NULs. The text converters accept empty input and k
 
 [libex2/excu/exiconv.h](../../../../libex2/excu/exiconv.h) · [libex2/excu/exiconv.cpp](../../../../libex2/excu/exiconv.cpp)
 
-[`exValidUtf8`](#exvalidutf8) · [`exUtf8ToWide`](#exutf8towide) · [`exWideToUtf8`](#exwidetoutf8) · [`exUtf8ToU32`](#exutf8tou32) · [`exU32ToUtf8`](#exu32toutf8) · [`exWin32Path`](#exwin32path) · [`mbs2wcs`](#mbs2wcs) · [`wcs2mbs`](#wcs2mbs) · [`wcs2utf8`](#wcs2utf8)
+[`exValidUtf8`](#exvalidutf8) · [`exUtf8ToWide`](#exutf8towide) · [`exWideToUtf8`](#exwidetoutf8) · [`exUtf8ToU32`](#exutf8tou32) · [`exU32ToUtf8`](#exu32toutf8) · [`exWin32Path`](#exwin32path) · [`mbs2wcs`](#mbs2wcs) · [`wcs2mbs`](#wcs2mbs) · [`wcs2utf8`](#wcs2utf8) · [`ExCPUTF8`](#excputf8) · [`ExCPACP0`](#excputf8) · [`strsplit`](#strsplit) · [`strtrim`](#strtrim) · [`strltrim`](#strtrim) · [`strrtrim`](#strtrim)
 
 ## exValidUtf8
 
@@ -260,7 +260,7 @@ int32 mbs2wcs(wchar* wcs, int wcslen, const char* src, int srclen, uint codepage
 **Description**
 
 Linux uses UTF-8 for `CP_UTF8` and `CP_ACP`.
-It validates the input and output size before writing directly to the caller's buffer without
+The function checks the input and output size before writing directly to the caller's buffer without
 allocating a temporary string.
 Other explicitly selected legacy encodings use system `iconv` modules.
 Windows uses the system code page for `CP_ACP`.
@@ -305,7 +305,7 @@ int32 wcs2mbs(char* mbs, int mbslen, const wchar* src, int srclen, uint codepage
 **Description**
 
 Linux uses UTF-8 for `CP_UTF8` and `CP_ACP`.
-It validates the input and output size before writing directly to the caller's buffer without
+The function checks the input and output size before writing directly to the caller's buffer without
 allocating a temporary string.
 Other explicitly selected legacy encodings use system `iconv` modules.
 Windows uses the system code page for `CP_ACP`.
@@ -360,6 +360,139 @@ Legacy conversion with thread-local storage.
 
 [`exWideToUtf8`](#exwidetoutf8) · [`exU32ToUtf8`](#exu32toutf8) · [Examples](#examples)
 
+## ExCPUTF8
+
+Convert a NUL-terminated string and retain the output buffer for the lifetime of the object.
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+class ExCPUTF8 {
+public:
+    union { char* mbs; wchar* wcs; };
+    ~ExCPUTF8();
+    ExCPUTF8(const char* src);
+    ExCPUTF8(const wchar* src);
+    operator char* ();
+    operator wchar* ();
+};
+
+class ExCPACP0 {
+public:
+    union { char* mbs; wchar* wcs; };
+    ~ExCPACP0();
+    ExCPACP0(const char* src);
+    ExCPACP0(const wchar* src);
+    operator char* ();
+    operator wchar* ();
+};
+```
+
+**Arguments**
+
+- `src` — Pass `const char*` for wide output or `const wchar*` for multibyte output.
+
+**Library**
+
+`libec2` / `libex2`
+
+**Description**
+
+`ExCPUTF8` uses `CP_UTF8`. `ExCPACP0` uses `CP_ACP`, which selects UTF-8 on Linux and the system code page on Windows. The `mbs` and `wcs` fields share storage. Read only the member for the conversion’s output type.
+
+The constructor allocates a buffer and the destructor frees it. Avoid copying or assigning these objects because a copy shares the same pointer. Use the result only while the object lives. To preserve embedded NULs or distinguish a conversion error from empty input, use [exUtf8ToWide()](#exutf8towide) or [exWideToUtf8()](#exwidetoutf8).
+
+**Returns**
+
+The conversion operators return the object’s `wchar*` or `char*` buffer. If the object cannot allocate a buffer, the pointer is `nullptr`. Conversion failure after allocation produces an empty string.
+
+**Classification**
+
+Linux and Windows.
+
+**See also**
+
+[`mbs2wcs`](#mbs2wcs) · [`wcs2mbs`](#wcs2mbs) · [Examples](#examples)
+
+## strsplit
+
+Replace delimiter bytes with NULs in the source buffer and record the start of each field.
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+int32 strsplit(char** const toc, const int tno, char* src, const char del);
+```
+
+**Arguments**
+
+- `toc`, `tno` — Output array and its capacity in pointers.
+- `src` — Writable NUL-terminated string.
+- `del` — Single byte separating fields.
+
+**Library**
+
+`libec2` / `libex2`
+
+**Description**
+
+Leading, trailing, and consecutive delimiters produce empty fields. Splitting `"a,,b,"` at commas yields four fields, `"a"`, `""`, `"b"`, and `""`. When the array fills, the function still replaces the delimiter after the last recorded field but records no further fields. Keep the source buffer alive while using the pointers.
+
+**Returns**
+
+Returns the number of recorded fields. A nonpositive `tno` gives `0`. With positive capacity, even empty input counts as one field.
+
+**Classification**
+
+Linux and Windows.
+
+**See also**
+
+[`strtrim`](#strtrim) · [Examples](#examples)
+
+## strtrim
+
+Trim selected bytes from the left, right, or both ends of a string.
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+char* strltrim(char* src, const char* const tch);
+char* strrtrim(char* src, const char* const tch);
+char* strtrim(char* const src, const char* const tch);
+```
+
+**Arguments**
+
+- `src` — NUL-terminated source buffer. Trimming the right edge requires a writable buffer.
+- `tch` — NUL-terminated set of bytes to trim.
+
+**Library**
+
+`libec2` / `libex2`
+
+**Description**
+
+`strltrim()` advances the pointer to the first retained byte. `strrtrim()` writes a NUL after the last retained byte. `strtrim()` trims the right edge first and then skips the leading bytes. All three compare individual bytes. To trim whitespace in UTF-8 text, choose single-byte characters such as those in `" \t"`.
+
+**Returns**
+
+`strrtrim()` returns the original address. The other two functions return a pointer past the leading bytes, so read the result from that pointer.
+
+**Classification**
+
+Linux and Windows.
+
+**See also**
+
+[`strsplit`](#strsplit) · [Examples](#examples)
+
 ## Examples
 
 ![ED 95 9C decodes to 한. Omitting the last byte causes the converter to retain its previous output.](img/ExIconv.svg)
@@ -381,4 +514,20 @@ bool roundTrip() {
 
 The expected result on Linux and Windows is `true`.
 
-[utf8.cpp](../../../../libex2/exux/tests/utf8.cpp) · [Back to top](#exiconv-api) · [API index](README.md)
+`splitFields()` splits three comma-separated fields and trims them in the same buffer. It returns `true` when the middle field remains empty and the surrounding fields match.
+
+```cpp
+#include <extk2.h>
+#include <cstring>
+
+bool splitFields() {
+    char input[] = " left , , right ";
+    char* fields[3]{};
+    if (strsplit(fields, 3, input, ',') != 3) return false;
+    for (auto& field : fields) field = strtrim(field, " \t");
+    return std::strcmp(fields[0], "left") == 0 && !*fields[1] &&
+           std::strcmp(fields[2], "right") == 0;
+}
+```
+
+[utf8.cpp](../../../../libex2/exux/tests/utf8.cpp) · [Back to top](#exiconv-character-conversion-functions) · [API index](README.md)

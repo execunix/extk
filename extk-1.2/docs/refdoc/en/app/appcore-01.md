@@ -4,7 +4,7 @@
 
 ## Overview
 
-Send a single TCP request with `appcore`. The results show `tx=1 rx=1` and `samples=1`. Follow the code to see when each counter increments. The server and client run in one process, so the test requires no separate device or GUI.
+Send one TCP request with `appcore`. The output shows `tx=1 rx=1` and `samples=1`. Trace when each counter increases. The server and client share a process, so the test runs without a separate device or a GUI.
 
 **Key points**
 

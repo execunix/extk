@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include "../../appcommon/appcr.h"
+#include "../../appcommon/appgl.h"
 #include <excanvas.h>
 #include <exglbitmap.h>
 #include <cassert>

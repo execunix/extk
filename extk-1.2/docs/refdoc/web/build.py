@@ -23,6 +23,7 @@ from pygments import highlight
 from pygments.formatters import HtmlFormatter
 from pygments.lexers import get_lexer_by_name
 
+import widget_tree
 from redirects import API_RENAMES, redirect_html
 
 HERE = Path(__file__).resolve().parent
@@ -70,11 +71,20 @@ class Page:
 
     @property
     def path(self):
-        return Path(self.lang, self.section, self.filename)
+        return self.source.parent.relative_to(DOC) / self.filename
+
+    @property
+    def is_index(self):
+        return self.source.parent == DOC / self.lang
+
+    def href(self, target):
+        return os.path.relpath(target.path, self.path.parent).replace(os.sep, "/")
 
 
 def parse(path):
-    lang, section, _ = path.relative_to(DOC).parts
+    lang = path.relative_to(DOC).parts[0]
+    is_index = path.parent == DOC / lang
+    section = path.stem.removeprefix("index-") if is_index else path.parent.name
     tokens = md.parse(path.read_text(encoding='utf-8'))
     headings, seen = [], set()
     for i, token in enumerate(tokens):
@@ -90,6 +100,8 @@ def parse(path):
     if tokens[0].tag != "h1" or tokens[3].type != "paragraph_open":
         raise ValueError(f"Missing document header: {path}")
     name = path.stem
+    if is_index:
+        return Page(path, lang, section, name + ".html", headings[0][1], "", headings, tokens)
     if name == "README":
         title = {"api": ("API 레퍼런스", "API Reference"), "app": ("APP 예제", "APP Examples")}[section][lang == 'en']
     elif name == "ClassHierarchy":
@@ -115,6 +127,44 @@ def parse(path):
                 raise ValueError(f"Chapter title and filename differ: {path}")
     return Page(path, lang, section, "index.html" if name == "README" else name+".html",
                 title, group, headings, tokens, number)
+
+
+def grouped_pages(pages, lang, section):
+    """Keep the title list, sidebar and page navigation in the same order."""
+    groups = ("", *APPS) if section == "app" else API_GROUPS
+    entries = {key: [] for key in groups}
+    for page in pages.values():
+        if page.lang == lang and page.section == section:
+            entries[page.group].append(page)
+    for group, items in entries.items():
+        items.sort(key=lambda p: (not p.is_index, p.source.stem not in ("README", "Global"), p.source.stem))
+        if items:
+            yield group, items
+
+
+def index_markdown(pages, lang, section):
+    ko = lang == "ko"
+    other = "app" if section == "api" else "api"
+    language = "[English](../en/index-{}.md)" if ko else "[한국어](../ko/index-{}.md)"
+    label = "문서 목록" if ko else "Index"
+    lines = [f"# {section.upper()} {label}", "",
+             f"[{other.upper()} {label}](index-{other}.md) · " + language.format(section)]
+    for group, items in grouped_pages(pages, lang, section):
+        heading = group or ("전체 안내" if ko else "Overview")
+        links = [f"[{p.headings[0][1]}]({section}/{p.source.name})" for p in items if not p.is_index]
+        if section == "app" and group:
+            # The app manual introduces its numbered walkthroughs.
+            heading = links.pop(0)
+        lines.extend(["", "## " + heading, ""])
+        lines.extend("- " + link for link in links)
+    if section == "api":
+        title = widget_tree.TITLE[lang]
+        hint = ("위젯 이름을 누르면 그 클래스의 문서가 열립니다." if ko else
+                "Select a widget name to open its class reference.")
+        original = "원본 보기" if ko else "View original"
+        lines.extend(["", f"## {title}", "", hint, "", f"![{title}]({widget_tree.IMAGE})",
+                      "", f"[{original}]({widget_tree.IMAGE})"])
+    return "\n".join(lines) + "\n"
 
 
 @cache
@@ -158,7 +208,9 @@ def resolve_link(page, href, pages):
         target = pages[dest]
         if anchor and not any(anchor == h[2] for h in target.headings):
             raise ValueError(f"Missing heading in {dest}: {anchor}")
-        link = os.path.relpath(target.path, page.path.parent) if url.path else ""
+        link = page.href(target) if url.path else ""
+    elif page.is_index and href == widget_tree.IMAGE:
+        link = href
     elif dest.suffix in (".svg", ".png") and dest.is_relative_to(page.source.parent / "img"):
         link = dest.relative_to(page.source.parent).as_posix()
     elif dest == SELECTION_SOURCE:
@@ -186,6 +238,10 @@ def illustration(tokens, idx, options, env):
     # Reserve space for lazy images before the browser jumps to a fragment.
     token = tokens[idx]
     src = token.attrGet("src")
+    if src == widget_tree.IMAGE:
+        # SVG links are inert in an img. Only inline the diagram generated here.
+        svg = widget_tree.diagram("ko" if env["ko"] else "en", inline=True)
+        return f'<span class="widget-chart">{svg}</span>'
     path = env["source_dir"]/src
     if path.suffix == ".svg":
         svg = ET.parse(path).getroot()
@@ -229,6 +285,8 @@ def render(page, other, pages, versions):
             if child.type in ("link_open", "image"):
                 key = "href" if child.type == "link_open" else "src"
                 child.attrSet(key, resolve_link(page, child.attrGet(key), pages))
+                if child.attrGet("href") == widget_tree.IMAGE:
+                    child.attrSet("class", "tree-original")
         if tok.children and tok.children[0].type == "strong_open" and len(tok.children) == 3:
             if tokens[i-1].type == "paragraph_open":
                 tokens[i-1].attrSet("class", "field")
@@ -237,7 +295,7 @@ def render(page, other, pages, versions):
     for n, c in enumerate(tokens[4].children):
         if c.type == 'link_open':
             links.append((tokens[4].children[n+1].content, c.attrGet('href')))
-    other_url = os.path.relpath(other.path, page.path.parent).replace(os.sep, "/")
+    other_url = page.href(other)
     if links[-1][1] != other_url:
         raise ValueError(f"Missing language link: {page.source}")
     shortcuts = [(name, url) for name, url in links if url.startswith('#')]
@@ -264,16 +322,12 @@ def render(page, other, pages, versions):
             raise ValueError("Check application index")
         body = body[end+1:]
     content = md.renderer.render(body, md.options, ctx)
-    siblings = [p for p in pages.values() if p.lang == page.lang and p.section == page.section]
-    groups = ("", *APPS) if page.section == "app" else API_GROUPS
-    def position(item):
-        name = item.source.stem
-        return (groups.index(item.group), "" if name in ("README", "Global") else name)
-    siblings.sort(key=position)
+    groups = list(grouped_pages(pages, page.lang, page.section))
+    siblings = [item for _, entries in groups for item in entries]
     at = siblings.index(page)
     return env.get_template("page.html").render(
         page=page, ko=ko, other=other, alternate=other_url, content=content, versions=versions,
-        groups=[(group, [p for p in siblings if p.group == group]) for group in groups],
+        groups=groups,
         previous=siblings[at-1] if at else None,
         following=siblings[at+1] if at+1 < len(siblings) else None,
         shortcuts=shortcuts, resources=resources, cards=cards,
@@ -309,6 +363,17 @@ def build(out):
                    for path in (DOC/lang/kind).glob('*.md'))
     pages = {p: parse(p) for p in files}
     check_chapters(pages)
+    for lang in LANGS:
+        tree = DOC / lang / widget_tree.IMAGE
+        svg = widget_tree.diagram(lang, markdown=True)
+        if not tree.is_file() or tree.read_text(encoding="utf-8") != svg:
+            tree.write_text(svg, encoding="utf-8")
+        for section in SECTIONS:
+            path = DOC / lang / f"index-{section}.md"
+            source = index_markdown(pages, lang, section)
+            if not path.is_file() or path.read_text(encoding="utf-8") != source:
+                path.write_text(source, encoding="utf-8")
+            pages[path] = parse(path)
     assets = out/'assets'
     assets.mkdir(parents=True, exist_ok=True)
     (out/SELECTION.parent).mkdir(exist_ok=True)
@@ -322,10 +387,13 @@ def build(out):
             images = out/lang/kind/'img'
             images.mkdir(parents=True)
             for image in (DOC/lang/kind/'img').iterdir():
-                if image.suffix in {'.png', '.svg'}:
+                if image == DOC/lang/widget_tree.IMAGE:
+                    (images/image.name).write_text(widget_tree.diagram(lang), encoding="utf-8")
+                elif image.suffix in {'.png', '.svg'}:
                     shutil.copyfile(image, images/image.name)
     for page in pages.values():
-        other = pages[DOC/('en' if page.lang == 'ko' else 'ko')/page.section/page.source.name]
+        other_lang = 'en' if page.lang == 'ko' else 'ko'
+        other = pages[DOC / other_lang / page.source.relative_to(DOC / page.lang)]
         if page.group != other.group:
             raise ValueError(f"Translation groups out of sync: {page.source}")
         html = render(page, other, pages, versions)
@@ -339,9 +407,9 @@ def build(out):
                 file.write(redirect_html(lang, new))
     (out/'index.html').write_text(
         '<!doctype html><html lang="ko"><meta charset="utf-8"><title>EXTK.API</title>'
-        '<meta http-equiv="refresh" content="0;url=ko/api/index.html">'
-        '<a href="ko/api/index.html">API 레퍼런스</a> · <a href="ko/app/index.html">APP 예제</a>'
-        ' · <a href="en/api/index.html">English</a></html>\n', encoding='utf-8')
+        '<meta http-equiv="refresh" content="0;url=ko/index-api.html">'
+        '<a href="ko/index-api.html">API 레퍼런스</a> · <a href="ko/index-app.html">APP 예제</a>'
+        ' · <a href="en/index-api.html">English</a></html>\n', encoding='utf-8')
     print(f"Rendered {len(pages)} documents for {len(LANGS)} languages", flush=True)
 
 

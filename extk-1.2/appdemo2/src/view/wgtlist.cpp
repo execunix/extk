@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include "../../../appcommon/appcr.h"
+#include "../../../appcommon/appgl.h"
 #include "../watch.h"
 #include "wgtlist.h"
 #include "drawing.h"
@@ -26,15 +26,15 @@ namespace demo2 {
  */
 void WgtList::onDrawSelf(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
-    AppCr cr(canvas, damage);
-    const AppCr::Rect rc(wgtres->calcRect());
+    AppGl cr(canvas, damage);
+    const AppGl::Rect rc(wgtres->calcRect());
 
     // Use the enclosing popup panel as the list background.
     drawPane(cr, rc, 6., res.c.transparent, res.c.line);
 
     if (getCount() == 0) {
         drawText(cr, res.s.list_empty, rc, 15., res.c.fg_dim,
-                 AppCr::Center | AppCr::VCenter);
+                 AppGl::Center | AppGl::VCenter);
     }
 }
 
@@ -50,7 +50,7 @@ void WgtList::onDrawSelf(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
  */
 void WgtList::onDrawRow(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
-    AppCr cr(canvas, damage);
+    AppGl cr(canvas, damage);
     const int32 index = getOffset() + wgtres->id;
 
     drawListRow(cr, wgtres, getItemText(index), (index == getSelect()));
@@ -68,16 +68,16 @@ void WgtList::onDrawRow(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion
  */
 void WgtList::onDrawTrack(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
-    AppCr cr(canvas, damage);
+    AppGl cr(canvas, damage);
     const ExRect rc(wgtres->calcRect());
     const ExRect thumb(thumbRect());
 
-    drawScrollBar(cr, AppCr::Rect(rc), AppCr::Rect(thumb));
+    drawScrollBar(cr, AppGl::Rect(rc), AppGl::Rect(thumb));
 }
 
 void WgtList::drawScrollButton(ExCanvas* canvas, const ExWgtRes* button, const ExRegion* damage)
 {
-    AppCr cr(canvas, damage);
+    AppGl cr(canvas, damage);
     drawButton(cr, button, button == &btn_up ? res.s.scroll_up : res.s.scroll_down, 15.);
 }
 

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include "../../../appcommon/appcr.h"
+#include "../../../appcommon/appgl.h"
 #include "../osal/osal.h"
 #include "../watch.h"
 #include "wgtpopup.h"
@@ -25,25 +25,25 @@ static constexpr int32 dialog_h = 190;
  */
 void WgtPopup::onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
-    AppCr cr(canvas, damage);
-    const AppCr::Rect all(wgtres->calcRect());
+    AppGl cr(canvas, damage);
+    const AppGl::Rect all(wgtres->calcRect());
 
     ExRect dlg(drag.rect());
     dlg.move(static_cast<int32>(all.x), static_cast<int32>(all.y));
-    const AppCr::Rect box(dlg);
+    const AppGl::Rect box(dlg);
 
     drawModalPane(cr, all, box);
 
-    AppCr::Rect rc(box);
+    AppGl::Rect rc(box);
     rc.x += 16.;
     rc.w -= 32.;
     rc.y += 12.;
     rc.h = 30.;
-    drawText(cr, &title[0], rc, 19., res.c.fg, AppCr::Left | AppCr::VCenter, true);
+    drawText(cr, &title[0], rc, 19., res.c.fg, AppGl::Left | AppGl::VCenter, true);
 
     rc.y += 44.;
     rc.h = 44.;
-    drawText(cr, &message[0], rc, 15., res.c.fg_dim, AppCr::Left | AppCr::Top);
+    drawText(cr, &message[0], rc, 15., res.c.fg_dim, AppGl::Left | AppGl::Top);
 }
 
 /**

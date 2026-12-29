@@ -1,4 +1,4 @@
-# ExCanvas API
+# ExCanvas 클래스
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExCanvas.md)
 
@@ -6,7 +6,7 @@
 
 [libex2/extk/excanvas.h](../../../../libex2/extk/excanvas.h) · [libex2/extk/excanvas.cpp](../../../../libex2/extk/excanvas.cpp) · [libex2/extk/exwidget.cpp](../../../../libex2/extk/exwidget.cpp)
 
-[`dc`](#dc) · [`init`](#init) · [`resize`](#resize) · [`frameFailed`](#framefailed)
+[`dc`](#dc) · [`init`](#init) · [`createMemGC`](#creatememgc) · [`resize`](#resize) · [`frameFailed`](#framefailed)
 
 ## dc
 
@@ -15,8 +15,8 @@
 ```cpp
 #include <extk2.h>
 
-struct ExAppGdc;
-ExAppGdc* dc = nullptr; // ExCanvas public member
+struct ExAppGl;
+ExAppGl* dc = nullptr; // ExCanvas public member
 ```
 
 **Library**
@@ -25,14 +25,14 @@ ExAppGdc* dc = nullptr; // ExCanvas public member
 
 **Description**
 
-앱은 `ExAppGdc`를 정의하고 객체의 수명을 관리합니다.
+앱은 `ExAppGl`을 정의하고 객체의 수명을 관리합니다.
 `libex2`는 이 타입을 전방 선언하고 포인터만 보관합니다.
 앱의 `drawFunc`에서 `dc`를 확인해 그리기 방법을 선택합니다.
 포인터를 설정해도 기본 위젯은 계속 EXGL로 그립니다.
 
 `init()`, `resize()`, `ensureSize()`, `deleteMemGC()`는 연결을 유지합니다.
 앱 백엔드는 그릴 때마다 현재 `gc`의 픽셀 주소와 행 간격을 사용합니다.
-Cairo를 사용할 때는 콜백 안에서 [`AppCr`](AppCr.md#appcr)를 만들고 크기를 바꾸기 전에 사용을 마칩니다.
+Cairo를 사용할 때는 콜백 안에서 [`AppGl`](AppGl.md#appgl)을 만들고 크기를 바꾸기 전에 사용을 마칩니다.
 캔버스마다 따로 연결하며, 백엔드를 먼저 해제할 때는 연결된 각 캔버스의 `dc`에 `nullptr`를 대입합니다.
 
 **Value**
@@ -45,7 +45,7 @@ Linux와 Windows에서 GUI 스레드가 사용하는 공개 멤버입니다.
 
 **See also**
 
-[`init`](#init) · [`AppCr`](AppCr.md#appcr) · [예제](#examples)
+[`init`](#init) · [`AppGl`](AppGl.md#appgl) · [예제](#examples)
 
 ## init
 
@@ -83,7 +83,7 @@ Linux에서는 화면 크기가 0일 수 있으므로 크기를 직접 지정하
 `deleteMemGC()`를 호출하거나 캔버스를 소멸시킬 때까지 버퍼의 수명과 주소를 유지해주세요.
 메인 루프를 시작하기 전에 최대 크기로 초기화합니다.
 EXGL은 캔버스 안에 컨텍스트를 두고 고정된 작업 공간을 사용합니다.
-`cr`은 캔버스의 [`ExglCtx`](../../../../libex2/exgl/exglctx.h)를 가리킵니다. `exgl_t`는 `ExglCtx`의 별칭입니다. 앱에서는 `AppCr`로 Cairo 컨텍스트를 관리합니다.
+`cr`은 캔버스의 [`ExglCtx`](../../../../libex2/exgl/exglctx.h)를 가리킵니다. `exgl_t`는 `ExglCtx`의 별칭입니다. 앱에서는 `AppGl`로 Cairo 컨텍스트를 관리합니다.
 
 위젯 소멸자는 `canvas`를 `delete`합니다.
 윈도우에 연결할 때는 동적으로 할당하고 초기화에 성공한 뒤 소유권을 넘겨주세요.
@@ -102,7 +102,44 @@ Linux와 Windows에서 쓰는 윈도우 캔버스. GUI 스레드에서 다루고
 
 **See also**
 
-[`resize`](#resize) · [`ExImage::init`](ExImage.md#init) · [`AppCr::AppCr`](AppCr.md#appcr) · [예제](#examples)
+[`resize`](#resize) · [`ExImage::init`](ExImage.md#init) · [`AppGl::AppGl`](AppGl.md#appgl) · [예제](#examples)
+
+## createMemGC
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+virtual bool createMemGC(int32 width, int32 height);
+virtual void deleteMemGC();
+```
+
+**Arguments**
+
+- `width`, `height` — 양수인 픽셀 너비와 높이입니다.
+
+**Library**
+
+`libex2`
+
+**Description**
+
+기본 `createMemGC()`는 기존 컨텍스트와 이미지를 해제한 **뒤에** 크기를 검사하고 새 ARGB32 버퍼를 준비합니다. [`init(w, h)`](#init)과 `init(widget)`이 이 함수를 호출합니다. 기존 버퍼 안에서만 크기를 바꾸려면 [`resize()`](#resize)를 사용합니다.
+
+`deleteMemGC()`는 `cr`과 `gc`의 픽셀 연결을 끊고 예약 너비와 높이를 0으로 만듭니다. 직접 소유한 픽셀은 해제하며, 호출자에게서 빌린 배열과 앱이 연결한 [`dc`](#dc)는 해제하지 않습니다. 호출 전에 기존 픽셀을 참조하는 앱의 그리기 객체를 정리해주세요.
+
+**Returns**
+
+`createMemGC()`는 버퍼와 컨텍스트를 만들면 `true`를 반환합니다. 크기가 유효하지 않거나 할당에 실패하면 `false`를 반환하며 이전 버퍼는 복원하지 않습니다. `deleteMemGC()`는 반환값이 없습니다.
+
+**Classification**
+
+GUI 스레드에서 사용합니다.
+
+**See also**
+
+[`init`](#init) · [`resize`](#resize) · [`ExImage::clear`](ExImage.md#clear) · [예제](#examples)
 
 ## resize
 
@@ -125,13 +162,15 @@ bool ensureSize(int32 w, int32 h);
 
 **Description**
 
-`resize()`는 예약 범위 안에서 기존 픽셀과 행 간격을 유지하고 `origin`을 기준으로 새 영역 전체를 `update`에 지정합니다. 행 끝 여백은 최대 너비에 포함하지 않습니다.
+두 함수 모두 크기를 바꾸기 전에 기존 픽셀을 참조하는 앱의 [`AppGl`](AppGl.md#appgl)과 표면 사용을 마쳐야 합니다. 성공하면 `origin`을 왼쪽 위로 하는 새 영역 전체가 `update`에 들어갑니다.
 
-`ensureSize()`는 직접 소유한 버퍼가 없거나 작으면 새로 할당합니다. 빌린 버퍼는 교체하지 않습니다. 크기를 바꾸기 전에 앱의 `AppCr`와 표면 사용을 끝내주세요.
+`resize()`는 예약한 너비와 높이 안에서만 크기를 바꾸고 픽셀과 행 간격을 유지합니다. 행 끝 여백은 예약 너비에 포함되지 않습니다.
+
+`ensureSize()`는 먼저 `resize()`를 시도합니다. 호출자에게서 빌린 배열은 교체하지 않습니다. 내부 버퍼가 없거나 작으면 먼저 요청한 크기와 경계를 검사합니다. 이 검사를 통과하면 기존 내부 버퍼를 해제하고 [`createMemGC()`](#creatememgc)로 새 버퍼를 준비합니다. 이전 이미지는 복사하지 않습니다.
 
 **Returns**
 
-성공하면 `true`를 반환합니다. `resize()`는 범위를 넘는 요청을 거부하고 기존 크기를 유지합니다. `ensureSize()`가 새 버퍼를 할당하다가 실패하면 기존 버퍼를 잃을 수 있습니다.
+성공하면 `true`입니다. 너비나 높이가 0 이하이거나 `origin`에 크기를 더한 경계가 `INT32_MAX`를 넘으면 두 함수 모두 `false`입니다. `resize()`는 컨텍스트가 없거나 예약 범위를 넘는 요청을 받아도 기존 크기를 유지하고 `false`를 반환합니다. `ensureSize()`가 기존 버퍼를 해제한 뒤 `createMemGC()`의 추가 너비 검사나 메모리 할당에 실패하면 `false`를 반환합니다. 이때 기존 버퍼는 복원되지 않으며 다시 성공할 때까지 `cr`을 사용할 수 없습니다.
 
 **Classification**
 
@@ -223,17 +262,17 @@ bool resizeWindow(ExWindow& window, int32 w, int32 h) {
 }
 ```
 
-같은 콜백으로 먼저 EXGL을 사용하고, 앱 백엔드를 연결한 뒤에는 `AppCr`로 그립니다.
-예제를 `-DCONF_CAIRO=1`로 컴파일하고 [앱의 Cairo 구현](AppCr.md#appcr)을 링크하면 두 번째 호출에서 Cairo가 같은 `gc`에 그립니다.
+같은 콜백으로 먼저 EXGL을 사용하고, 앱 백엔드를 연결한 뒤에는 `AppGl`로 그립니다.
+예제를 `-DCONF_CAIRO=1`로 컴파일하고 [앱의 Cairo 구현](AppGl.md#appgl)을 링크하면 두 번째 호출에서 Cairo가 같은 `gc`에 그립니다.
 
 ```cpp
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 
-struct ExAppGdc {
+struct ExAppGl {
     void draw(ExCanvas* canvas, const ExRegion* damage) {
-        AppCr app(canvas, damage);
-        app.fill_rect_rgba(0, 0, 8, 8, AppCr::Color(0., 1., 0.));
+        AppGl app(canvas, damage);
+        app.fill_rect_rgba(0, 0, 8, 8, AppGl::Color(0., 1., 0.));
     }
 };
 
@@ -244,7 +283,7 @@ void drawTile(ExCanvas* canvas, const ExWgtRes*, const ExRegion* damage) {
 }
 
 int main() {
-    ExAppGdc backend;
+    ExAppGl backend;
     ExCanvas canvas;
     if (!canvas.init(8, 8)) return 1;
     drawTile(&canvas, nullptr, nullptr);
@@ -256,4 +295,4 @@ int main() {
 }
 ```
 
-[페이지 처음](#excanvas-api) · [API 색인](README.md)
+[페이지 처음](#excanvas-클래스) · [API 색인](README.md)

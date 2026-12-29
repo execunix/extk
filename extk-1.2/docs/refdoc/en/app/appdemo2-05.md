@@ -48,7 +48,7 @@ B also edited the list. The latest version on disk differs from both B’s origi
 
 ## Wrapping up
 
-Even if you edit just one user, the app compares the entire list before saving. After a conflict, reopen the user list view, check the user added by the other instance, and reapply your changes.
+Even if you edit just one user, the app compares the entire list before saving. After a conflict, reopen the user list view, check the user added by the other instance, and reapply your changes to the latest list.
 
 The next article covers input recording and replay verification. Thank you for reading.
 

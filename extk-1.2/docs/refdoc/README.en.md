@@ -2,8 +2,8 @@
 
 [한국어](README.md)
 
-Console applications use [libec2](../../libex2/CORE.en.md) for communication and event processing.
-Graphical apps use the same APIs in [libex2](../../libex2/extk/extk2.h) for communication and event processing. The library also delivers input to widgets and updates the display.
+Console apps use [libec2](../../libex2/CORE.en.md) for communication and event processing.
+For graphical apps, [libex2](../../libex2/extk/extk2.h) provides the same APIs. The library also delivers input to widgets and updates the display.
 Add [libextk](../../libex2/exux/README.en.md) for buttons, list views, and dialogs.
 
 See [Integrated design and migration](../devnote/en/22_Integrated_Design.md) for library
@@ -14,7 +14,7 @@ each thread.
 | Category | Korean | English | See also |
 | --- | --- | --- | --- |
 | Fixed storage | [소스 SDK](../../libex2/SDK.md) · [워치](ko/api/ExWatch.md#init) · [큐](ko/api/ExWatch.md#post) · [스트림](ko/api/ExStream.md#preparebuffers) | [Source SDK](../../libex2/SDK.en.md) · [Watch](en/api/ExWatch.md#init) · [Queue](en/api/ExWatch.md#post) · [Streams](en/api/ExStream.md#preparebuffers) | Caller-owned I/O slots, post queues, and stream buffers |
-| API | [API index](ko/api/README.md) | [API index](en/api/README.md) | Public headers, call order, classes and members, arguments, return values, and C++17 examples |
+| API | [API titles](ko/index-api.md) · [API index](ko/api/README.md) | [API titles](en/index-api.md) · [API index](en/api/README.md) | Public headers, call order, classes and members, arguments, return values, and C++17 examples |
 | Console · libec2 | [Initialization](ko/api/ExThread.md#exinitprocess) · [appcore](ko/app/appcore.md) | [Initialization](en/api/ExThread.md#exinitprocess) · [appcore](en/app/appcore.md) | Common APIs in [excu2.h](../../libex2/excu/excu2.h) and communication tests |
 | UX · libex2 | [Getting started](ko/api/README.md#libex2-시작하기) · [appdemo](ko/app/appdemo.md) | [Getting started](en/api/README.md#getting-started-with-libex2) · [appdemo](en/app/appdemo.md) | Window creation, widget input, focus, and screen updates |
 | Input and callbacks | [ExPolyFunc](ko/api/ExCallback.md#expolyfunc) · [ExCallbackPool](ko/api/ExCallback.md#excallbackpool) · [Callback types](ko/api/ExCallback.md#excallbacktype) · [Input sequence](ko/api/ExCallback.md#ex_cbactivate) | [ExPolyFunc](en/api/ExCallback.md#expolyfunc) · [ExCallbackPool](en/api/ExCallback.md#excallbackpool) · [Callback types](en/api/ExCallback.md#excallbacktype) · [Input sequence](en/api/ExCallback.md#ex_cbactivate) | Event types, callback arguments, and return codes |
@@ -24,10 +24,10 @@ each thread.
 | libex2 | [UTF-8](ko/api/ExIconv.md) · [Paths](ko/api/ExPath.md) · [Window titles](ko/api/ExWindow.md#settitle) · [Full screen](ko/api/ExWindow.md#showfullscreen) · [Links](ko/api/ExLink.md) · [Lifetimes](ko/api/ExLife.md) · [Streams](ko/api/ExStream.md) · [Sockets](ko/api/ExSocket.md) · [Focus](ko/api/ExFocusScope.md) · [Screen transforms](ko/api/ExScreenTransform.md) | [UTF-8](en/api/ExIconv.md) · [Paths](en/api/ExPath.md) · [Window titles](en/api/ExWindow.md#settitle) · [Full screen](en/api/ExWindow.md#showfullscreen) · [Links](en/api/ExLink.md) · [Lifetimes](en/api/ExLife.md) · [Streams](en/api/ExStream.md) · [Sockets](en/api/ExSocket.md) · [Focus](en/api/ExFocusScope.md) · [Screen transforms](en/api/ExScreenTransform.md) | Common and UX-specific APIs in [extk2.h](../../libex2/extk/extk2.h) |
 | libextk | [Buttons](ko/api/ExButton.md) · [Button groups](ko/api/ExButtonGroup.md) · [Dialogs](ko/api/ExDialog.md) | [Buttons](en/api/ExButton.md) · [Button groups](en/api/ExButtonGroup.md) · [Dialogs](en/api/ExDialog.md) | Toolkit API in [exux2.h](../../libex2/exux/exux2.h) |
 | Hangul and UTF-8 | [Input events](ko/api/ExTextInput.md) · [Keyboard](ko/api/ExHangulInput.md) · [Field](ko/api/ExTextField.md) · [Layout](ko/api/ExTextLayout.md) · [Host](ko/api/ExHost.md) | [Input events](en/api/ExTextInput.md) · [Keyboard](en/api/ExHangulInput.md) · [Field](en/api/ExTextField.md) · [Layout](en/api/ExTextLayout.md) · [Host](en/api/ExHost.md) | Composition, commit, cancellation, grapheme boundaries, and drawing |
-| Cairo | [AppCr](ko/api/AppCr.md) · [Edit pixels](ko/api/AppCr.md#examples) | [AppCr](en/api/AppCr.md) · [Edit pixels](en/api/AppCr.md#examples) | Partial redraws, pixel access, PNG input and output, and glyph conversion |
+| Cairo | [AppGl](ko/api/AppGl.md) · [Edit pixels](ko/api/AppGl.md#examples) | [AppGl](en/api/AppGl.md) · [Edit pixels](en/api/AppGl.md#examples) | Partial redraws, pixel access, PNG input and output, and glyph conversion |
 | Example | [Render buttons to PNG](ko/api/README.md#examples) | [Render buttons to PNG](en/api/README.md#examples) | Build and run [buttons.cpp](examples/buttons.cpp) and compare results at different window sizes |
 | C++17 | [Run standalone examples](ko/api/README.md#독립-예제-실행) | [Run standalone examples](en/api/README.md#run-standalone-examples) | Extract and run any of 28 examples covering input, threads, messages, streams, sockets, drawing, and other topics |
-| Applications | [App reference](ko/app/README.md) | [App reference](en/app/README.md) | Syntax, options, controls, settings, files, exit status, and build and run examples |
+| Applications | [App titles](ko/index-app.md) · [App reference](ko/app/README.md) | [App titles](en/index-app.md) · [App reference](en/app/README.md) | Syntax, options, controls, settings, files, exit status, and build and run examples |
 
 ## Build and input checks
 
@@ -41,7 +41,7 @@ The [EXTK.API examples and related APIs](../extk.api/README.en.md#read-the-code-
 
 ## Applications
 
-Each app walkthrough follows the calls that handle a communication request or input event. The source links in each installment show which data structures hold the app’s state and which algorithms process the data.
+Each app walkthrough traces the sequence of function calls that handle a communication request or an input event. The source code linked from each installment shows how the app stores its state and which algorithms process the data.
 
 - [appcore](en/app/appcore.md) tests `libec2` event handling and communication without a GUI. [TCP round trip (Korean)](ko/app/appcore-01.md) · [TCP round trip (English)](en/app/appcore-01.md)
 - [appdemo](en/app/appdemo.md) demonstrates the basic widget tree, events, menus, and popups. [EXGL packs and build options (Korean)](ko/app/appdemo.md#exgl) · [EXGL packs and build options (English)](en/app/appdemo.md#exgl) · [Code walkthroughs (Korean)](ko/app/appdemo.md#구현-따라가기) · [Code walkthroughs (English)](en/app/appdemo.md#implementation-walkthrough)

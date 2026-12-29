@@ -87,7 +87,7 @@ When the first screen appears, open the Command Prompt (`cmd.exe`) on the same P
 >\\.\pipe\appdemo2 echo page 1
 ```
 
-Make sure the robot is moving. On distributions, you can also send multiple commands to an running app in a single connection.
+Check that the robot is moving. The distributed version also lets you send multiple commands to a running app over a single connection.
 Go from PowerShell to `extk-1.2/`, then run the following command: To use the tools in the Visual Studio 2026 folder, replace `build-vs2022` with `build-vs2026`.
 
 ```powershell
@@ -96,7 +96,7 @@ Go from PowerShell to `extk-1.2/`, then run the following command: To use the to
 
 Check the `robot-vs.png` in the working directory of the app. The results of the command execution can be found on the console that launched the app.
 
-With MSYS2 MINGW64, you can close the app and pass commands to standard inputs in `extk-1.2/` as follows:
+In MSYS2 MINGW64, close the app and run these commands from `extk-1.2/` to send commands over standard input.
 
 ```sh
 printf '%s\n' 'page 1' 'widget PageAnim/btn_run' 'capture robot.png' 'quit' |
@@ -109,21 +109,21 @@ If you see the robot stopping in `robot.png`, the command is processed in order.
 
 ![The Main Watch collects commands by input source and notifies the GUI thread. A timer executes one command line at a time.](img/appdemo2-09-01-command-queue.svg)
 
-`CommandInput::lines` enters a **string** that has not yet been interpreted.
-`exMsgList` enters **The GUI message**, which is the result of interpreting the command. For example, a `drag` line
-Creates ten messages. `enum`, on the other hand, travels directly from the command callback to the widget tree.
+For each input source, `CommandInput::lines` holds **strings** that the app has yet to parse.
+`exMsgList` holds the **GUI messages** that result from parsing commands. For example, one `drag` command
+generates up to ten messages. The `enum` callback traverses the widget tree directly.
 
 ### Assemble a line of input
 
-1. In the main thread, [WatchApp::read_commands()](../../../../appdemo2/src/watch.cpp) collects bytes in the buffer of each input. Keep the completed lines in order from the data you read once.
-2. The [CommandInput::line](../../../../appdemo2/src/watch.h) is 512 bytes. Get up to 511 bytes in front of `\n`. If you pass it, it prints `command line too long` and discards the rest of the line.
+1. On the main thread, [WatchApp::read_commands()](../../../../appdemo2/src/watch.cpp) buffers bytes separately for each input source and keeps complete lines from each read in order.
+2. The 512-byte [CommandInput::line](../../../../appdemo2/src/watch.h) buffer accepts up to 511 bytes before `\n`. For longer lines, the app prints `command line too long` and discards the rest of the line.
 3. The Main Watch calls `gWatchGui.postCommands()` to signal that commands are ready. If all 64 slots in the GUI thread’s post queue are full, the Main Watch retries the notification every 1 ms. On receipt, the GUI thread calls `command_timer.start(1U, 1U)` to schedule the first callback after 1 ms and repeat every 1 ms.
 4. [run_cmdline()](../../../../appdemo2/src/watch.cpp) trims leading and trailing whitespace and skips blank lines. It splits ordinary commands on spaces. For `capture`, it treats the entire remaining string as the path.
 
 ### Run one command line between GUI messages
 
-It is part of [WatchApp::on_pending_command()](../../../../appdemo2/src/watch.cpp) that runs on the GUI thread. Until you can put all of the longest synthetic inputs in.
-Place the current command in the queue.
+The following code runs on the GUI thread in [WatchApp::on_pending_command()](../../../../appdemo2/src/watch.cpp). The current command stays in the queue
+until there is enough room for the longest sequence of synthetic input events.
 
 ```cpp
 if (!active->lines.empty()) {
@@ -142,33 +142,33 @@ before fetching the next command. You can therefore put `capture` directly after
 
 After executing the last line, the GUI thread calls `post(completeHandler)` to notify the Main Watch. If the queue is full, the thread retries only the notification. Commands that have already run do not run again. The app keeps one batch per input source. If another source has a batch waiting, that batch runs next.
 On Linux, the Main Watch receives a completion notification and registers the suspended FIFO or standard input with `epoll` again.
-On Windows, [Command Pipe](../../../../appdemo2/src/watch.cpp) requests the following asynchronous connection or read. The standard input to read with timer is also read after receiving a completion notification.
+On Windows, the app requests the next asynchronous connection or read on the [command pipe](../../../../appdemo2/src/watch.cpp). The timer that polls standard input also waits for the completion notice before reading another batch.
 
 ## 4. Commands and their handlers
 
-[Command callback registration](../../../../appdemo2/src/appdemo2.cpp) order is app behavior, compositing input, log and help.
-[Default Priority](../../../../libex2/excu/excallback.h) for all three callbacks is 5.
-the [In the same priority, insert a new callback in front of it](../../../../libex2/excu/excallback.cpp)
-The [command handler](../../../../appdemo2/src/watch.cpp) checks **logging and help → synthetic input → app actions** in that order.
-For example, `capture` returns `Ex_Break` after the previous two callbacks have been passed to `Ex_Continue`, and the app action callback requests capture.
+The app [registers command callbacks](../../../../appdemo2/src/appdemo2.cpp) in this order. App actions come first, followed by synthetic input, then logging and help.
+All three callbacks have a [default priority](../../../../libex2/excu/excallback.h) of 5.
+Since [a new callback goes before others with the same priority](../../../../libex2/excu/excallback.cpp),
+the [command handler](../../../../appdemo2/src/watch.cpp) checks **logging and help → synthetic input → app actions** in that order.
+For example, the first two callbacks return `Ex_Continue` for `capture`. The app action callback then requests a screenshot and returns `Ex_Break`.
 
 ### Screen and app control
 
-| Command | Behavior | Main Processing Paths |
+| Command | Action | Main processing path |
 | --- | --- | --- |
 | `help` | Prints the command list. | `cmdline_dprint()` |
-| `page <n>` | 0 widget, 1 toy animation, 2 opens the info page. | `WM_COMMAND` → `CMD_PAGE_SHOW` → `showPage()` |
-| `about` | Open the dialog with your app name and build information. | `WM_APP_SHOW` → `POPUP_ABOUT` |
+| `page <n>` | Opens the Widgets (0), toy animation (1), or About (2) page. | `WM_COMMAND` → `CMD_PAGE_SHOW` → `showPage()` |
+| `about` | Opens a dialog with the app name and build information. | `WM_APP_SHOW` → `POPUP_ABOUT` |
 | `list` | Opens a list view demo with 36 items. | `WM_APP_SHOW` → `POPUP_LIST` |
-| `user` | Open the user list view to start adding, editing, and deleting. | `WM_APP_SHOW` → `POPUP_USER_EDIT` |
-| `settings` | Open Skins and Language Settings. | `WM_APP_SHOW` → `POPUP_SETTINGS` |
-| `enum` | Prints the widget name, display flag, and parent base location and size. | `enumBackToFront()` |
+| `user` | Opens the user list view to add, edit, or delete users. | `WM_APP_SHOW` → `POPUP_USER_EDIT` |
+| `settings` | Opens the skin and language settings. | `WM_APP_SHOW` → `POPUP_SETTINGS` |
+| `enum` | Prints each widget’s name, visibility flag, position relative to its parent, and size. | `enumBackToFront()` |
 | `capture <경로>` | Saves the current window canvas as a new PNG file. | `WM_APP_CAPTURE` → `capturePng()` |
-| `quit` | Request a break in the GUI loop. | `ExQuitMainLoop()` |
-| `halt` | Set the stop flag of the GUI loop itself. | `gWatchGui.setHalt()` |
+| `quit` | Requests that the GUI loop exit. | `ExQuitMainLoop()` |
+| `halt` | Sets the GUI loop’s stop flag directly. | `gWatchGui.setHalt()` |
 
-`page 2` changes the text, and `about` puts a dialog on the current screen.
-While modal is already open, [openPopup()](../../../../appdemo2/src/view/wndmain.cpp) consumes additional popup requests.
+`page 2` switches the content area to the About page. `about` opens a dialog over the current page.
+If a modal dialog is already open, [openPopup()](../../../../appdemo2/src/view/wndmain.cpp) consumes additional popup requests.
 To open a new popup, close the existing popup first.
 
 [Convert App Commands](../../../../appdemo2/src/appdemo2.cpp) · [App messages and identifiers](../../../../appdemo2/src/message.h) · [Window Handler](../../../../appdemo2/src/view/wndmain.cpp)
@@ -178,15 +178,15 @@ To open a new popup, close the existing popup first.
 | Command | Example | Checked Actions |
 | --- | --- | --- |
 | `widget <경로>` | `widget menu/menu_6` | Call the activation callback in the menu. |
-| `widget activate <경로>` | `widget activate PageWidgets/btn_inc` | Enable the increase button on the widget page. |
-| `widget focus <경로>` | `widget focus PageWidgets/btn_reset` | Focus on the reset button you can use. |
+| `widget activate <경로>` | `widget activate PageWidgets/btn_inc` | Activate the increment button on the Widgets page. |
+| `widget focus <경로>` | `widget focus PageWidgets/btn_reset` | Give the Reset button focus if it is enabled. |
 | `key <이름 또는 숫자>` | `key shift+tab` | Pass to the current screen's key handler. |
 | `click <x> <y>` | `click 400 210` | Sends a press and release at the specified window coordinates. |
 | `drag <x1> <y1> <x2> <y2>` | `drag 362 280 362 100` | Create a gesture that moves from start to end. |
 
-[Support Key Name](../../../../appdemo2/src/appdemo2.cpp) is `up`, `down`, `left`, `right`, `tab`, `shift+tab`, `home`, `end`,
+[Supported key names](../../../../appdemo2/src/appdemo2.cpp) include `up`, `down`, `left`, `right`, `tab`, `shift+tab`, `home`, `end`,
 `pgup`, `pgdn`, `backspace`, `delete`, `enter`, `space`, `esc`, `f1`, `f2`, `f3`, `f4`, `f6`.
-Since [atoi32()](../../../../libex2/excu/extools.h) is read as a decimal number when sent as a number, the value of F4 is `key 115`.
+[atoi32()](../../../../libex2/excu/extools.h) interprets numeric arguments as decimal values. To send F4, use `key 115`.
 
 ### Log settings
 
@@ -219,7 +219,7 @@ so each sample uses `throttle=false`. The calibration for physical touch input d
 
 [Key Commands](../../../../appdemo2/src/appdemo2.cpp) calls `post_command()` to `ExPostMessage(event, window.lifetime())`.
 Destroying the window discards pending key messages. After queuing the key press, `key space` also sends a `WM_CHAR` message for the space character.
-If there is a focus in the Name field in the user editor, space is entered.
+If the name field in the user editor has focus, the key inserts a space.
 In [Special event handlers](appdemo2-10.md), you can look at the wheel of the X11 and the synthetic Tab·Space treatment.
 
 ### How the app looks up a widget by name
@@ -352,7 +352,7 @@ If rendering, writing, or closing the file fails, the app tries to delete the fi
 
 The command below creates a practical directory under `appdemo2` and stores the settings only within it.
 `appdemo2.ini` in the existing working directory remains intact.
-[Resource Navigation Paths](../../../../appdemo2/src/res.cpp) includes `../../appdemo/res`, so you can find fonts and images in this location as well.
+The [resource search paths](../../../../appdemo2/src/res.cpp) include `../../appdemo/res`, so the app can find fonts and images here too.
 
 ```sh
 (

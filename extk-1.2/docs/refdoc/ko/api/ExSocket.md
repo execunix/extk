@@ -1,4 +1,4 @@
-# ExSocket API
+# ExSocket 클래스
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExSocket.md)
 
@@ -168,6 +168,10 @@ TCP 소켓의 Nagle 알고리즘을 끕니다.
 bool setNoDelay(bool enable);
 ```
 
+**Arguments**
+
+- `enable` — `TCP_NODELAY` 옵션을 켜려면 `true`, 끄려면 `false`를 지정합니다.
+
 **Library**
 
 `libec2` / `libex2`
@@ -199,6 +203,10 @@ bool setNoDelay(bool enable);
 
 bool setKeepAlive(bool enable);
 ```
+
+**Arguments**
+
+- `enable` — `SO_KEEPALIVE` 옵션을 켜려면 `true`, 끄려면 `false`를 지정합니다.
 
 **Library**
 
@@ -299,4 +307,4 @@ int main() {
 
 `connected to 127.0.0.1:` 뒤에 서버 포트를, 이어서 `reply: ping`을 출력합니다. 다른 호스트에 연결하려면 서버 대신 [ExSockAddr::parse](ExSockAddr.md#parse)로 만든 주소를 사용하면 됩니다.
 
-[이 예제 빌드와 실행](README.md#독립-예제-실행) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [페이지 처음](#exsocket-api) · [API 색인](README.md)
+[이 예제 빌드와 실행](README.md#독립-예제-실행) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [페이지 처음](#exsocket-클래스) · [API 색인](README.md)

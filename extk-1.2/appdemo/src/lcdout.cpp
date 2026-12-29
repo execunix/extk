@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include "../../appcommon/appcr.h"
+#include "../../appcommon/appgl.h"
 #include "lcdout.h"
 #include "env.h"
 
@@ -57,7 +57,7 @@ void LcdOut::onFlush(WndMain* window, const ExRegion* /*updateRgn*/)
     cairo_rectangle(cr, clip.u.ul.x, clip.u.ul.y, clip.width(), clip.height());
     cairo_clip(cr);
 
-    cairo_set_source_surface(cr, AppCr::surface(window->canvas->gc).get(), 0., 0.);
+    cairo_set_source_surface(cr, AppGl::surface(window->canvas->gc).get(), 0., 0.);
     cairo_paint(cr);
 
     cairo_restore(cr);

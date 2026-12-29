@@ -33,7 +33,7 @@ See [ExCallback design](libex2-02.md) for callback registration and return codes
 
 ### Button presses and releases
 
-Press `Right Panel` to move the focus. If you activate it by placing it on the same button, the right panel `pan2` will appear or disappear. If you move it out of the button, the panel is still there. Check out [Activation Conditions](libex2-02.md#83-handling-multiple-widgets-with-one-listener) and then [WndMain::initBtn() and onActBtns()](../../../../appdemo/src/view/wndmain.cpp).
+Press `Right Panel` to move focus to the button. Release it over the same button to show or hide the right panel, `pan2`. Releasing outside the button leaves the panel unchanged. Compare the [activation conditions](libex2-02.md#83-handling-multiple-widgets-with-one-listener) with [WndMain::initBtn() and onActBtns()](../../../../appdemo/src/view/wndmain.cpp).
 
 `panes` and `btns0` are [Member of WndMain](../../../../appdemo/src/view/wndmain.h). Multiple buttons use the same drawing function and listener. Below is the panel display of `Right Panel`(`btns0-1`) and the code that pulled the exit action of `Exit`(`btns0-4`).
 
@@ -111,7 +111,7 @@ The windows and panels each have a `Ex_CbLayout` listener. If you call `panes[0]
 
 ### Opaque regions and dedicated canvases
 
-[Under Panel](../../../../appdemo/src/view/wndmain.cpp) is an octagon with 4 pixels edges. `onLayout()` specifies that only squares minus 8 pixels and 2 pixels above and below are opaque regions. The example below takes `panes[0]` and `a0` as arguments, and clears the previous area if the panel is too small to make a square.
+The [bottom panel](../../../../appdemo/src/view/wndmain.cpp) is an octagon with 4 pixels cut from each corner. `onLayout()` marks only the inner rectangle as opaque, leaving 8 pixels on each side and 2 at the top and bottom. The example takes `panes[0]` and `a0` as arguments. If the panel is too small for the rectangle, the function clears the previous region.
 
 ```cpp
 #include <extk2.h>
@@ -147,7 +147,7 @@ backBufUpdater.init(&app, this, &WndMain::updateFrame);
 backBufUpdater.start(DemoAnimation::backDelayMs, DemoAnimation::motionPeriodMs);
 ```
 
-The main thread calculates the button’s horizontal position and the background offset every 25 ms. On the GUI thread, [presentFrame()](../../../../appdemo/src/view/wndmain.cpp) moves the button and calls `wndBackBuf.damage()` and `wndBackBuf.flush()`. In `onFlushBackBuf()`, only a successful `wndBackBuf.render()` triggers `wgtBackViewer.damage()`. When drawing the main window, `onDrawBackBuf()` positions the surface at the viewer’s current location and composites it with `AppCr::paint_with_alpha(.75)`. [AppCr](../../../../appcommon/appcr.h) aliases `Exgl` by default. With `CONF_CAIRO=y`, it wraps a Cairo context that draws into the same pixel buffer.
+The main thread calculates the button’s horizontal position and the background offset every 25 ms. On the GUI thread, [presentFrame()](../../../../appdemo/src/view/wndmain.cpp) moves the button and calls `wndBackBuf.damage()` and `wndBackBuf.flush()`. In `onFlushBackBuf()`, only a successful `wndBackBuf.render()` triggers `wgtBackViewer.damage()`. When drawing the main window, `onDrawBackBuf()` positions the surface at the viewer’s current location and composites it with `AppGl::paint_with_alpha(.75)`. [AppGl](../../../../appcommon/appgl.h) aliases `Exgl` by default. With `CONF_CAIRO=y`, it wraps a Cairo context that draws into the same pixel buffer.
 
 The 20 Hz of the character animation and 40 Hz of the back buffer are the frequency of calls calculated in the timer setting. The actual number of screen updates per second depends on the cost of drawing and the time it takes to process the event.
 
@@ -183,15 +183,15 @@ ExRegion painted
   → copy the window canvas to the XImage or memory-mapped framebuffer
 ```
 
-If the default EXGL configuration lacks space to store the area, it retains the last finished frame. If the frame is drawn normally, `presenter.present()` takes the pixel buffer and `painted.extent` to get the output area. In X11, first check if the window is mapped to the screen. If there is no rotation and the boundary square of the final area is in the image, only that square, otherwise the entire image is sent once in `XPutImage()`. After `XFlush()`, we also call `onXeventSample()` so that there are no events left that have already passed from socket to Xlib buffer. [appdemo2, X11 Output](appdemo2-06.md) sends each square separately.
+If EXGL runs out of space for regions, the app keeps the last complete frame. After a successful render, `presenter.present()` determines the output region from the pixel buffer and `painted.extent`. On X11, it first checks that the window is mapped. If the image is unrotated and contains the final bounding rectangle, the app sends only that rectangle. Otherwise it sends the entire image. Both paths use one `XPutImage()` call. After `XFlush()`, the app calls `onXeventSample()` to process events already in the Xlib buffer. [X11 output in appdemo2](appdemo2-06.md) sends each rectangle separately.
 
 ### Inspecting the updated region
 
-When you press `Draw Trace` in the debug build, the color-changing border appears in the green area again. Press once more to remove the border. This is an example of moving [WndMain::onDrawTrap() and button callback](../../../../appdemo/src/view/wndmain.cpp) to an independent function. When you turn off markings, update the last border with `damage()`.
+In a debug build, press `Draw Trace` to outline each redrawn region in a changing color. Press it again to hide the outline. The example extracts [WndMain::onDrawTrap() and the button callback](../../../../appdemo/src/view/wndmain.cpp) into standalone functions. When tracing stops, `damage()` refreshes the area of the last outline.
 
 ```cpp
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 
 static void drawTrap(void*, ExCanvas* canvas, const ExWgtRes*, const ExRegion* damage) {
     exgl_surface_flush(canvas->gc.crs);
@@ -217,13 +217,13 @@ void toggleTrap(ExWindow& window) {
 }
 ```
 
-If the wide border continues to appear as small areas around the letter change, you can check the range of `damage` and the opaque area of the panel. `WndMain::onDrawBkgd()` precludes the area covered by the background image from `damage` and fills the remaining areas in solid color.
+If a large outline appears when only a small region around the text changes, check the extent of `damage` and the opaque region of the panel. `WndMain::onDrawBkgd()` subtracts the area the background image will cover from `damage` and fills only the rest with a solid color.
 
 ## 9. Console command handlers
 
 ### Dispatching commands with ExCallbackList
 
-appdemo for Linux sends [Standard input and FIFO commands](../../../../appdemo/src/watch.cpp) from Main Watch to `gWatchGui.post()`. GUI thread calls `ExCallbackList`. Let's see which handler is called when you type in a line of `halt`.
+On Linux, the Main Watch sends [commands from standard input and the FIFO](../../../../appdemo/src/watch.cpp) to `gWatchGui.post()`. The GUI thread invokes `ExCallbackList`. Follow a single `halt` command to see which handlers run.
 
 ```cpp
 ExCallbackList cmdline_callback_list;
@@ -245,7 +245,7 @@ cmdline_callback_list.add(cmdline_coverage, static_cast<void*>(nullptr));
 cmdline_callback_list.invoke(&argc, &argv[0]);
 ```
 
-The above example passes the function and data directly. [Real Apps](../../../../appdemo/src/appdemo.cpp) registers the four objects prepared in `gWatchGui.cbcmdline`. `cmdline_coverage` → `cmdline_window` → `cmdline_dprint` → `cmdline_halt` in order of priority When the last handler calls `gWatchGui.setHalt()`, the GUI loop ends. `Ex_Break` only stops touring the list of commands.
+The example passes the function and data directly. The [app](../../../../appdemo/src/appdemo.cpp) registers four objects in `gWatchGui.cbcmdline`. Their priorities are equal, so they run in this order. `cmdline_coverage` → `cmdline_window` → `cmdline_dprint` → `cmdline_halt`. The last handler calls `gWatchGui.setHalt()` to end the GUI loop. `Ex_Break` stops only the traversal of the list for that command.
 
 `ExCallbackList` receives two arguments as `const void*`. The actual types of `argc` and `argv` that are passed by the caller must be matched to each handler's argument.
 

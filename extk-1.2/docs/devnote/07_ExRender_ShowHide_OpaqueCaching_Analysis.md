@@ -75,8 +75,8 @@
   가로와 세로 직사각형을 합쳐 네 모서리를 제외합니다. 채움색이 반투명하거나 반경이 너비 또는 높이의
   절반을 넘으면 빈 영역을 등록합니다.
   [테마 변경 처리](../../appdemo2/src/view/wndmain.cpp)에서도 새 색을 기준으로 영역을 다시 계산합니다.
-- [ExBasic::updateOpaque()](../../libex2/exux/exbasic.cpp)는 배경 알파가 `0xFF`이고 반경이 0인 경우에
-  전체 불투명을 검토합니다. `ExXmlButton`은 이 판정에서 제외합니다.
+- [ExBasic::updateOpaque()](../../libex2/exux/exbasic.cpp)는 배경 알파가 `0xFF`이고 반경이 0이면
+  위젯 전체를 불투명으로 처리합니다. `ExXmlButton`은 이 판정에서 제외합니다.
 - [testTranslucent()](../../libex2/exux/tests/render.cpp)의 패널은 `ExWindow`에서 `(1, 1)`에 있습니다.
   로컬 `ExBox(2, 2, 18, 13)`의 시작점은 `ExWindow`에서 `(3, 3)`입니다.
   검은 배경 위의 `(2, 2)`는 반투명 빨강 `0xff800000`, `(3, 3)`은 불투명 초록 `0xff00ff00`입니다.
@@ -96,11 +96,11 @@
  * SPDX-License-Identifier:     MIT
  */
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 #include <cassert>
 
 void fill(void*, ExCanvas* canvas, const ExWgtRes* w, const ExRegion* damage) {
-    AppCr cr(canvas, damage);
+    AppGl cr(canvas, damage);
     cairo_set_source_rgb(cr, w->value == 2, w->value == 1, 0.);
     cairo_paint(cr);
 }
@@ -153,7 +153,7 @@ int main() {
     awk '/^```cpp$/ {code=1; next} code && /^```$/ {exit} code {print}' \
         docs/devnote/07_ExRender_ShowHide_OpaqueCaching_Analysis.md > "$work/hide-pane.cpp"
     g++ -std=c++17 -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk \
-        -DCONF_CAIRO=1 -Iappcommon $(pkg-config --cflags cairo freetype2) appcommon/appcr.cpp "$work/hide-pane.cpp" out/dbg/libex2_fb0_x64.a \
+        -DCONF_CAIRO=1 -Iappcommon $(pkg-config --cflags cairo freetype2) appcommon/appgl.cpp "$work/hide-pane.cpp" out/dbg/libex2_fb0_x64.a \
         $(pkg-config --cflags --libs cairo libpng freetype2 libjpeg fontconfig pixman-1) \
         -lz -lpthread -lm -o "$work/hide-pane"
     "$work/hide-pane"
@@ -162,7 +162,7 @@ int main() {
 )
 ```
 
-`assert`를 활성화한 상태에서 모든 검사를 통과하면 출력 없이 종료합니다.
+`assert`를 켜고 모든 검사를 통과하면 프로그램은 아무것도 출력하지 않고 종료합니다.
 두 번째 숨김에서는 패널 300픽셀 중 100픽셀이 덮개에 가려져 있습니다.
 `ExBox`는 오른쪽과 아래쪽 경계를 포함하지 않습니다. 따라서 다음 두 사각형에서 복원할 픽셀은 모두 200개입니다.
 

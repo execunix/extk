@@ -1,20 +1,20 @@
-# AppCr API
+# AppGl 클래스
 
-[API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/AppCr.md)
+[API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/AppGl.md)
 
-`libex2`는 `Exgl`과 `exgl_*` 함수로 ARGB32 이미지에 직접 그립니다. 앱 공용 헤더의 기본 `AppCr`는 `Exgl`의 별칭입니다.
+`libex2`는 `Exgl`과 `exgl_*` 함수로 ARGB32 이미지에 직접 그립니다. 앱 공용 헤더의 기본 `AppGl`은 `Exgl`의 별칭입니다.
 
-[appdemo](../app/appdemo.md#exgl)에서 `CONF_CAIRO=y`를 선택하면 [빌드 규칙](../../../../mkcore/cairo.mk)이 C++ 매크로 `CONF_CAIRO`를 `1`로 정의합니다. 이때 앱은 `AppCr` 클래스로 Cairo를 직접 호출합니다. 아래 `AppCr`와 `cairo_*` 항목은 이 구성을 설명합니다.
+[appdemo](../app/appdemo.md#exgl)에서 `CONF_CAIRO=y`를 선택하면 [빌드 규칙](../../../../mkcore/cairo.mk)이 C++ 매크로 `CONF_CAIRO`를 `1`로 정의합니다. 이때 앱은 `AppGl` 클래스로 Cairo를 직접 호출합니다. 아래 `AppGl`과 `cairo_*` 항목은 이 구성을 설명합니다.
 
-[`ExCanvas::dc`](ExCanvas.md#dc)에 연결하는 `ExAppGdc`는 앱이 정의합니다. 앱은 그리기 콜백에서 `AppCr`를 생성해 현재 캔버스의 `gc`를 공유할 수 있습니다.
+[`ExCanvas::dc`](ExCanvas.md#dc)에 연결하는 `ExAppGl`은 앱이 정의합니다. 앱은 그리기 콜백에서 `AppGl`을 생성해 현재 캔버스의 `gc`를 공유할 수 있습니다.
 
 EXGL의 이미지 알파 합성은 미리 준비한 버퍼를 사용하며 그리기 중에 메모리를 동적으로 할당하지 않습니다. 자동 벡터화 효과가 작은 64비트 대상에서는 `EXGL_SIMD=packed`를 지정해 두 픽셀을 함께 처리하는 C++17 경로를 [기본 경로와 비교](../app/appdemo.md#exgl-합성-성능-비교하기)할 수 있습니다. 32비트 대상에서는 `scalar`로 동작합니다.
 
-실제 구현은 [앱 공용 소스](../../../../appcommon/appcr.cpp)에서 제공합니다. 툴킷을 정적·공유 방식으로 링크할 때 모두 이 소스를 앱과 함께 컴파일하고 실행 파일에 Cairo와 FreeType을 링크합니다. `libex2`와 `libextk`는 Cairo를 직접 링크하지 않습니다.
+실제 구현은 [앱 공용 소스](../../../../appcommon/appgl.cpp)에서 제공합니다. 툴킷을 정적·공유 방식으로 링크할 때 모두 이 소스를 앱과 함께 컴파일하고 실행 파일에 Cairo와 FreeType을 링크합니다. `libex2`와 `libextk`는 Cairo를 직접 링크하지 않습니다.
 
-[appcommon/appcr.h](../../../../appcommon/appcr.h) · [appcommon/appcr.cpp](../../../../appcommon/appcr.cpp) · [libex2/extk/excanvas.h](../../../../libex2/extk/excanvas.h)
+[appcommon/appgl.h](../../../../appcommon/appgl.h) · [appcommon/appgl.cpp](../../../../appcommon/appgl.cpp) · [libex2/extk/excanvas.h](../../../../libex2/extk/excanvas.h)
 
-[`Exgl`](#exgl) · [`exgl_create`](#exgl_create) · [`AppCr`](#appcr) · [`fill_rect_rgba`](#fill_rect_rgba) · [`Face`](#face) · [`set_font`](#set_font) · [`show_text`](#show_text) · [`text_align`](#text_align) · [`text_extent`](#text_extent) · [`cairo_surface_flush`](#cairo_surface_flush) · [`cairo_surface_write_to_png`](#cairo_surface_write_to_png) · [`cairo_scaled_font_text_to_glyphs`](#cairo_scaled_font_text_to_glyphs)
+[`Exgl`](#exgl) · [`exgl_create`](#exgl_create) · [`AppGl`](#appgl) · [`fill_rect_rgba`](#fill_rect_rgba) · [`Face`](#face) · [`set_font`](#set_font) · [`show_text`](#show_text) · [`text_align`](#text_align) · [`text_extent`](#text_extent) · [`cairo_surface_flush`](#cairo_surface_flush) · [`cairo_surface_write_to_png`](#cairo_surface_write_to_png) · [`cairo_scaled_font_text_to_glyphs`](#cairo_scaled_font_text_to_glyphs)
 
 ## Exgl
 
@@ -46,7 +46,7 @@ void fill_rect_rgba(const Rect& r, const Color& c);
 
 **Description**
 
-`Exgl`은 EXGL 그리기 컨텍스트 [`ExglCtx`](../../../../libex2/exgl/exglctx.h)를 소유합니다. `eg()`와 `cr()`은 같은 포인터를 반환합니다. 같은 버퍼에 Cairo로 그릴 때는 `AppCr`의 범위가 끝난 뒤 EXGL로 돌아갑니다.
+`Exgl`은 EXGL 그리기 컨텍스트 [`ExglCtx`](../../../../libex2/exgl/exglctx.h)를 소유합니다. `eg()`와 `cr()`은 같은 포인터를 반환합니다. 같은 버퍼에 Cairo로 그릴 때는 `AppGl`의 범위가 끝난 뒤 EXGL로 돌아갑니다.
 
 [exgltypes.h](../../../../libex2/exgl/exgltypes.h)만 포함해도 실수 좌표와 색상을 사용할 수 있습니다. `Exgl`의 기존 이름은 아래 타입의 별칭입니다.
 
@@ -68,7 +68,7 @@ GUI 스레드에서 사용합니다.
 
 **See also**
 
-[ExCanvas](ExCanvas.md) · [AppCr](#appcr) · [콜백 교체 예제](../../../../libex2/exux/tests/exgl/drawing.h)
+[ExCanvas](ExCanvas.md) · [AppGl](#appgl) · [콜백 교체 예제](../../../../libex2/exux/tests/exgl/drawing.h)
 
 ## exgl_create
 
@@ -119,18 +119,18 @@ CPU에서 동기 방식으로 그립니다. 같은 픽셀에 접근할 때는 �
 
 [Exgl](#exgl) · [ExImage](ExImage.md) · [EXGL test](../../../../appdemo/tests/render_exgl.cpp)
 
-## AppCr
+## AppGl
 
 **Synopsis**
 
 ```cpp
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 
-AppCr(const ExCanvas* const canvas, const ExRegion* const damage) noexcept;
-explicit AppCr(const Exgl& gl) noexcept;
+AppGl(const ExCanvas* const canvas, const ExRegion* const damage) noexcept;
+explicit AppGl(const Exgl& gl) noexcept;
 static ImageSurface surface(const ExImage& image) noexcept;
-~AppCr() noexcept;
+~AppGl() noexcept;
 operator cairo_t* () const noexcept;
 cairo_t* cr() const noexcept;
 ```
@@ -138,11 +138,13 @@ cairo_t* cr() const noexcept;
 **Arguments**
 
 - `canvas` — 초기화한 캔버스입니다. 그리기를 마칠 때까지 유지해주세요.
-- `damage` — 윈도우 좌표로 표현한 비어 있지 않은 변경 영역입니다.
+- `damage` — 윈도우 좌표의 변경 영역입니다. Draw 콜백에서는 전달받은 영역을 그대로 넘깁니다. `nullptr`이면 추가 클립을 설정하지 않습니다.
+- `gl` — 캔버스와 변경 영역을 가져올 `Exgl`입니다. EXGL의 현재 경로나 색상은 복사하지 않습니다.
+- `image` — `surface()`가 픽셀 주소, 너비, 높이와 행 간격을 빌려 쓸 ARGB32 이미지입니다.
 
 **Library**
 
-`appcommon/appcr.cpp` · Cairo
+`appcommon/appgl.cpp` · Cairo
 
 **Description**
 
@@ -166,7 +168,7 @@ FreeType 글꼴의 기본 핸들은 `cairo_ft_scaled_font_lock_face()`로 빌립
 
 **Returns**
 
-`cr()`은 `AppCr`가 소유한 컨텍스트를 빌려줍니다. `cairo_destroy()`를 직접 호출하지 말아주세요.
+생성자와 소멸자는 반환값이 없습니다. `cr()`과 `cairo_t*` 변환으로 얻은 포인터의 소유자는 `AppGl`입니다. 이 포인터에 `cairo_destroy()`를 직접 호출하지 않습니다. `surface()`는 `cairo_surface_destroy()`를 호출하는 스마트 포인터 `ImageSurface`를 반환합니다. 이 포인터는 표면을 소유하고 픽셀은 빌립니다. `auto s = AppGl::surface(image)`로 받았다면 `cairo_surface_status(s.get())`로 상태를 확인합니다.
 
 **Classification**
 
@@ -182,7 +184,7 @@ GUI 스레드에서 위젯을 그릴 때 사용합니다. 작업 스레드에서
 
 ```cpp
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 
 void fill_rect_rgba(const Rect& r, const Color& c);
 void fill_rect_rgba(float64 x, float64 y, float64 w, float64 h, const Color& c);
@@ -196,7 +198,7 @@ void fill_rect_rgba(float64 x, float64 y, float64 w, float64 h, const Color& c);
 
 **Library**
 
-`appcommon/appcr.cpp` · Cairo
+`appcommon/appgl.cpp` · Cairo
 
 **Description**
 
@@ -212,7 +214,7 @@ Linux와 Windows의 위젯 그리기. GUI 스레드에서 사용해주세요.
 
 **See also**
 
-[`AppCr`](#appcr) · [`show_text`](#show_text) · [`ExImage::fillBox`](ExImage.md#fillbox) · [예제](#examples)
+[`AppGl`](#appgl) · [`show_text`](#show_text) · [`ExImage::fillBox`](ExImage.md#fillbox) · [예제](#examples)
 
 ## Face
 
@@ -220,7 +222,7 @@ Linux와 Windows의 위젯 그리기. GUI 스레드에서 사용해주세요.
 
 ```cpp
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 
 struct Face {
     cairo_font_face_t* crf;
@@ -235,11 +237,11 @@ struct Face {
 **Arguments**
 
 - `path` — 글꼴을 담은 폴더의 경로입니다.
-- `name` — 글꼴 파일 이름입니다. Windows에서는 경로와 이름 모두 UTF-8입니다.
+- `name` — 글꼴 파일명입니다. Windows에서는 경로와 이름 모두 UTF-8입니다.
 
 **Library**
 
-`appcommon/appcr.cpp` · Cairo
+`appcommon/appgl.cpp` · Cairo
 
 **Description**
 
@@ -247,7 +249,7 @@ struct Face {
 
 앱이 공용 글꼴을 관리하면 메인 스레드에서 [`ExApp::runGui()`](ExApp.md#rungui)를 호출하기 전에 FreeType을 초기화하고 글꼴을 읽을 수 있습니다. GUI 스레드가 실행되는 동안에는 GUI 스레드에서만 이 글꼴과 공유 FreeType 라이브러리를 사용합니다. 메인 스레드는 GUI 스레드가 종료되어 `runGui()`가 반환한 뒤에 글꼴과 FreeType을 정리합니다.
 
-자동 정리되는 객체가 아닙니다. 같은 곳에 새 글꼴을 읽기 전에 기존 글꼴을 해제해주세요. 글꼴을 참조하는 `ExWindow`와 컨텍스트를 모두 정리한 뒤 각 `Face`의 `destroy()`를 호출하고 마지막으로 `finiFtLib()`을 호출합니다.
+`Face`가 사용하는 글꼴은 앱에서 직접 해제해야 합니다. 같은 객체에 다른 글꼴을 읽으려면 먼저 기존 글꼴을 참조하는 `ExWindow`와 그리기 컨텍스트를 모두 정리하고 `destroy()`를 호출해주세요. 앱을 종료할 때도 같은 순서로 각 글꼴을 해제한 뒤 마지막으로 `finiFtLib()`을 호출합니다.
 
 **Returns**
 
@@ -267,7 +269,7 @@ Linux와 Windows의 위젯 그리기. GUI 실행 중에는 GUI 스레드에서 �
 
 ```cpp
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 
 void set_font(cairo_font_face_t* font, float64 size);
 ```
@@ -279,7 +281,7 @@ void set_font(cairo_font_face_t* font, float64 size);
 
 **Library**
 
-`appcommon/appcr.cpp` · Cairo
+`appcommon/appgl.cpp` · Cairo
 
 **Description**
 
@@ -303,7 +305,7 @@ Linux와 Windows의 위젯 그리기. GUI 스레드에서 사용해주세요.
 
 ```cpp
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 
 void show_text(const char* utf8, const Color& c, const Rect& r, uint32 align = 0U);
 void show_text(const char* utf8, const Color& c, const Point& p);
@@ -320,7 +322,7 @@ void show_text(const char* utf8, float64 r, float64 g, float64 b, float64 x, flo
 
 **Library**
 
-`appcommon/appcr.cpp` · Cairo
+`appcommon/appgl.cpp` · Cairo
 
 **Description**
 
@@ -344,7 +346,7 @@ Linux와 Windows의 위젯 그리기. GUI 스레드에서 사용해주세요.
 
 ```cpp
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 
 Point text_align(const char* utf8, const Rect& r, uint32 align = 0U);
 static Point text_align(const cairo_font_extents_t& fe, const cairo_text_extents_t& te,
@@ -360,7 +362,7 @@ static Point text_align(const cairo_font_extents_t& fe, const cairo_text_extents
 
 **Library**
 
-`appcommon/appcr.cpp` · Cairo
+`appcommon/appgl.cpp` · Cairo
 
 **Description**
 
@@ -384,7 +386,7 @@ Linux와 Windows의 위젯 그리기. GUI 스레드에서 사용해주세요.
 
 ```cpp
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 
 static void text_extent(cairo_t* cr, cairo_font_face_t* crf, float64 size,
                         const char* utf8, cairo_text_extents_t* te);
@@ -399,7 +401,7 @@ static void text_extent(cairo_t* cr, cairo_font_face_t* crf, float64 size,
 
 **Library**
 
-`appcommon/appcr.cpp` · Cairo
+`appcommon/appgl.cpp` · Cairo
 
 **Description**
 
@@ -423,7 +425,7 @@ Linux와 Windows의 위젯 그리기. GUI 스레드에서 사용해주세요.
 
 ```cpp
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 
 void cairo_surface_flush(cairo_surface_t* surface);
 void cairo_surface_mark_dirty(cairo_surface_t* surface);
@@ -438,11 +440,11 @@ void cairo_surface_mark_dirty_rectangle(cairo_surface_t* surface, int32 x, int32
 
 **Library**
 
-`appcommon/appcr.cpp` · Cairo
+`appcommon/appgl.cpp` · Cairo
 
 **Description**
 
-픽셀을 읽거나 쓰기 전에 `cairo_surface_flush()`로 그리기를 마쳐주세요. `cairo_image_surface_get_data()`가 반환하는 버퍼는 표면이 관리합니다. 행 간격은 `cairo_image_surface_get_stride()`로 구해주세요. 픽셀을 쓴 뒤에는 변경한 사각형을 알리거나 `cairo_surface_mark_dirty()`로 전체 표면이 바뀌었다고 알려주세요. 읽기만 한 경우에는 생략합니다.
+픽셀을 읽거나 쓰기 전에 `cairo_surface_flush()`로 그리기를 마쳐주세요. `cairo_image_surface_get_data()`가 반환하는 버퍼는 표면이 관리합니다. 행 간격은 `cairo_image_surface_get_stride()`로 구해주세요. 픽셀을 쓴 뒤에는 변경한 사각형을 알리거나 `cairo_surface_mark_dirty()`로 전체 표면이 바뀌었다고 알려주세요. 읽기만 했다면 생략합니다.
 
 `cairo_get_target()`은 빌린 표면을 반환합니다. `cairo_image_surface_create_for_data()`에 전달한 버퍼는 호출자가 표면을 사용하는 동안 유지해주세요. `cairo_surface_map_to_image()`로 얻은 이미지는 `cairo_surface_unmap_image()`로 반납해주세요.
 
@@ -464,7 +466,11 @@ void cairo_surface_mark_dirty_rectangle(cairo_surface_t* surface, int32 x, int32
 
 ```cpp
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
+
+// AppGl
+static cairo_status_t writePng(cairo_surface_t* surface, const char* filename);
+static cairo_surface_t* readPng(const char* filename);
 
 cairo_status_t cairo_surface_write_to_png(cairo_surface_t* surface, const char* filename);
 cairo_status_t cairo_surface_write_to_png_stream(cairo_surface_t* surface, cairo_write_func_t write_func, void* closure);
@@ -481,11 +487,13 @@ cairo_surface_t* cairo_image_surface_create_from_png_stream(cairo_read_func_t re
 
 **Library**
 
-`appcommon/appcr.cpp` · Cairo
+`appcommon/appgl.cpp` · Cairo
 
 **Description**
 
-파일을 저장할 때는 경로를 지정해주세요. 메모리나 소켓에 PNG를 전송하려면 스트림 함수를 사용해주세요. 콜백은 요청한 바이트 수를 모두 처리하면 `CAIRO_STATUS_SUCCESS`를, 실패하면 `CAIRO_STATUS_WRITE_ERROR` 또는 `CAIRO_STATUS_READ_ERROR`를 반환해야 합니다. 콜백 밖으로 C++ 예외가 전파되지 않도록 해주세요.
+앱에서 UTF-8 경로로 PNG를 다룰 때는 [`AppGl::writePng()`와 `AppGl::readPng()`](../../../../appcommon/appgl.cpp)를 사용할 수 있습니다. Windows에서는 UTF-8 경로를 변환해 `_wfopen()`으로 파일을 열고 Cairo의 스트림 함수를 사용합니다. 쓰기는 파일을 닫는 중에 생긴 오류도 보고합니다. Linux에서는 유효한 경로를 Cairo 파일 함수에 전달합니다.
+
+메모리나 소켓으로 직접 주고받을 때는 스트림 함수를 사용합니다. 콜백은 요청한 바이트를 모두 처리하면 `CAIRO_STATUS_SUCCESS`를, 실패하면 `CAIRO_STATUS_WRITE_ERROR`나 `CAIRO_STATUS_READ_ERROR`를 반환합니다. 콜백 밖으로 C++ 예외가 전파되지 않도록 처리해주세요.
 
 **Returns**
 
@@ -505,7 +513,7 @@ cairo_surface_t* cairo_image_surface_create_from_png_stream(cairo_read_func_t re
 
 ```cpp
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 
 cairo_status_t cairo_scaled_font_text_to_glyphs(cairo_scaled_font_t* scaled_font, float64 x, float64 y,
         const char* utf8, int32 utf8_len, cairo_glyph_t** glyphs, int32* num_glyphs,
@@ -521,7 +529,7 @@ cairo_status_t cairo_scaled_font_text_to_glyphs(cairo_scaled_font_t* scaled_font
 
 **Library**
 
-`appcommon/appcr.cpp` · Cairo
+`appcommon/appgl.cpp` · Cairo
 
 **Description**
 
@@ -547,14 +555,14 @@ cairo_status_t cairo_scaled_font_text_to_glyphs(cairo_scaled_font_t* scaled_font
 
 ```cpp
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 #include <cstring>
 
 int main() {
     ExCanvas canvas;
     if (!canvas.init(800, 480)) return 1;
     {
-        AppCr background(&canvas, nullptr);
+        AppGl background(&canvas, nullptr);
         cairo_set_source_rgb(background, 1., 1., 1.);
         cairo_paint(background);
         cairo_set_source_rgb(background, 1., 0., 0.);
@@ -565,14 +573,14 @@ int main() {
     ExRegion damage(ExBox(10, 20, 18, 26));
     damage.combine(ExBox(300, 400, 308, 406));
     {
-        AppCr draw(&canvas, &damage);
+        AppGl draw(&canvas, &damage);
         cairo_set_source_rgb(draw.cr(), 1., 1., 1.);
         cairo_paint(draw.cr());
-        draw.fill_rect_rgba(300., 400., 8., 6., AppCr::Color(0., 0.5, 0.5));
+        draw.fill_rect_rgba(300., 400., 8., 6., AppGl::Color(0., 0.5, 0.5));
         if (cairo_status(draw) != CAIRO_STATUS_SUCCESS) return 2;
     }
 
-    auto surface = AppCr::surface(canvas.gc);
+    auto surface = AppGl::surface(canvas.gc);
     cairo_surface_t* const image = surface.get();
     cairo_surface_flush(image);
     if (cairo_surface_status(image) != CAIRO_STATUS_SUCCESS ||
@@ -587,15 +595,15 @@ int main() {
 }
 ```
 
-[독립 예제 실행](README.md#독립-예제-실행)에서 `example=AppCr`로 설정해주세요. 성공하면 0을 반환하고 실행 디렉터리에 `marker.png`를 만듭니다. `(10, 20)`은 흰색, `(300, 400)`은 검은색, `(301, 400)`은 청록색입니다.
+[독립 예제 실행](README.md#독립-예제-실행)에서 `example=AppGl`로 설정해주세요. 성공하면 0을 반환하고 실행 디렉터리에 `marker.png`를 만듭니다. `(10, 20)`은 흰색, `(300, 400)`은 검은색, `(301, 400)`은 청록색입니다.
 
-다음 콜백은 어두운 패널에 주황색 호와 백분율을 그립니다. 글자 너비에 좌우 여백 12픽셀씩을 더해 최소 폭을 구합니다. `Face::initFtLib()` 다음에 `AppCr::Face face{};`와 `face.load(dir, "NanumGothic.ttf")`로 글꼴을 준비해주세요. 성공하면 `ExDrawFunc(drawGauge, face.crf)`를 사용합니다.
+다음 콜백은 어두운 패널에 주황색 호와 백분율을 그립니다. 글자 너비에 좌우 여백 12픽셀씩을 더해 최소 폭을 구합니다. `Face::initFtLib()` 다음에 `AppGl::Face face{};`와 `face.load(dir, "NanumGothic.ttf")`로 글꼴을 준비해주세요. 성공하면 `ExDrawFunc(drawGauge, face.crf)`를 사용합니다.
 
 글꼴을 쓰는 `ExWindow`를 정리한 뒤에는 `face.destroy()`를 호출해주세요. 불러오기에 실패한 경우에도 `Face::finiFtLib()`으로 초기화 호출과 짝을 맞춥니다.
 
 ```cpp
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -603,7 +611,7 @@ int main() {
 int32 fitWidth(cairo_t* cr, cairo_font_face_t* font, const char* text) {
     cairo_text_extents_t te{};
     cairo_save(cr);
-    AppCr::text_extent(cr, font, 18., text, &te);
+    AppGl::text_extent(cr, font, 18., text, &te);
     cairo_restore(cr);
     return static_cast<int32>(std::ceil(te.width)) + 24;
 }
@@ -611,9 +619,9 @@ int32 fitWidth(cairo_t* cr, cairo_font_face_t* font, const char* text) {
 void drawGauge(cairo_font_face_t* font, ExCanvas* canvas,
                const ExWgtRes* widget, const ExRegion* damage) {
     if (!font || damage->empty()) return;
-    AppCr cr(canvas, damage);
-    const AppCr::Rect rect(widget->calcRect());
-    AppCr::Color bg;
+    AppGl cr(canvas, damage);
+    const AppGl::Rect rect(widget->calcRect());
+    AppGl::Color bg;
     bg.setv(0x2D3440U);
     cr.fill_rect_rgba(rect, bg);
 
@@ -629,9 +637,9 @@ void drawGauge(cairo_font_face_t* font, ExCanvas* canvas,
     cairo_set_source_rgb(cr, .9, .5, .1);
     cairo_stroke(cr);
     cr.set_font(font, 18.);
-    cr.show_text(text, AppCr::Color(1., 1., 1.), rect,
-                 AppCr::Center | AppCr::VCenter);
+    cr.show_text(text, AppGl::Color(1., 1., 1.), rect,
+                 AppGl::Center | AppGl::VCenter);
 }
 ```
 
-[cairo.cpp](../../../../libex2/exux/tests/cairo.cpp) · [페이지 처음](#appcr-api) · [API 색인](README.md)
+[cairo.cpp](../../../../libex2/exux/tests/cairo.cpp) · [페이지 처음](#appgl-클래스) · [API 색인](README.md)

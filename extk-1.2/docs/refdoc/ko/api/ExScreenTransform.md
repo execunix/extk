@@ -1,4 +1,4 @@
-# ExScreenTransform API
+# ExScreenTransform 클래스
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExScreenTransform.md)
 
@@ -247,7 +247,9 @@ ExBox toPhysical(const ExBox& box) const noexcept;
 
 **Description**
 
-화면을 출력할 때 논리 갱신 영역을 변환합니다. 점은 픽셀 인덱스로 계산하므로 축 반전에 1픽셀 보정이 들어갑니다. 사각형은 양 끝의 경계를 변환하고 정렬합니다. 화면 밖 좌표도 그대로 변환하므로 필요한 경우 호출자가 잘라냅니다.
+출력 장치에 복사할 영역은 렌더링에 성공한 뒤 [`painted`](ExWindow.md#render)의 각 `ExBox`를 변환해서 구합니다. 점은 픽셀 인덱스이고 사각형의 오른쪽과 아래쪽은 포함하지 않는 경계입니다. 폭이 `W`인 화면에서 좌우만 반전하면 픽셀 `x`는 `W - 1 - x`로, 구간 `[l, r)`은 `[W - r, W - l)`로 옮겨집니다.
+
+사각형은 두 경계를 변환한 뒤 [`sort()`](ExBox.md#sort)로 정렬합니다. 범위를 벗어난 좌표도 변환하므로 장치의 버퍼를 읽거나 쓰기 전에 화면 경계로 잘라주세요.
 
 **Returns**
 
@@ -362,4 +364,4 @@ void checkRotation() {
 
 픽셀 열은 `0`부터 `799`까지입니다. 마지막 열의 오른쪽 경계는 `800`이므로 같은 원점도 픽셀 변환 결과는 `(799, 0)`이고 Cairo 행렬로 변환한 경계는 `(800, 0)`입니다. 터치 좌표에는 `toLogical(ExPoint)`를 사용합니다.
 
-[screen.cpp](../../../../libex2/exux/tests/screen.cpp) · [페이지 처음](#exscreentransform-api) · [API 색인](README.md)
+[screen.cpp](../../../../libex2/exux/tests/screen.cpp) · [페이지 처음](#exscreentransform-클래스) · [API 색인](README.md)

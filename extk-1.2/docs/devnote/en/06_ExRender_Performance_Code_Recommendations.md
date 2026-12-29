@@ -69,7 +69,7 @@ Run on Linux x86-64 host `extk-1.2/`. [Environments such as performance measurem
     awk '/^```cpp$/ {code=1; next} code && /^```$/ {exit} code {print}' \
         docs/devnote/06_ExRender_Performance_Code_Recommendations.md > "$work/damage.cpp"
     g++ -std=c++17 -O2 -Wall -DCONF_X11 -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk \
-        -DCONF_CAIRO=1 -Iappcommon $(pkg-config --cflags cairo freetype2) appcommon/appcr.cpp \
+        -DCONF_CAIRO=1 -Iappcommon $(pkg-config --cflags cairo freetype2) appcommon/appgl.cpp \
         "$work/damage.cpp" out/rel/libex2_x11_x64.a \
         $(pkg-config --libs cairo x11 libjpeg libpng freetype2) -pthread \
         -o "$work/damage"
@@ -86,15 +86,15 @@ This example checks **region accumulation** without changing the content or send
 ---
 ## 2. Existing renderer optimizations
 
-**Implemented** · In `8eb306e`, [`ExRender`](../../../libex2/extk/exrender.cpp) integrated the exposure and opaque regions into `stackExpose()` and `stackOpaque()`, which were computed twice, into `visit()`, which was visited from the front. [`ExWidget`](../../../libex2/extk/exwidget.cpp) sets the range for recovery according to the type of change. The following actions can be found in the current code and [Rendering regression test](../../../libex2/exux/tests/render.cpp).
+**Implemented** · In `8eb306e`, [`ExRender`](../../../libex2/extk/exrender.cpp) combined the separate `stackExpose()` and `stackOpaque()` passes into `visit()`, which computes exposed and opaque regions in one front-to-back traversal. [`ExWidget`](../../../libex2/extk/exwidget.cpp) determines the area to restore based on the change. The current code and [rendering regression tests](../../../libex2/exux/tests/render.cpp) show the following behavior.
 
 | Location | Current Action | Conditions to be observed when making changes |
 | --- | --- | --- |
-| `ExRender::render()` | Calculates the cover when `Ex_Rebuild` of the root is turned on. Limit each frame final update region to the window boundary and copy it to a separate `painted` upon request. | Even if the `update` is empty at first, there may be areas to recover by moving or hiding it. If the empty area is left blank after the cutting and boundary processing is completed, omit the drawing. |
-| `Culling4ST::visit()` and `contents()` | Combine the previous and current ranges of the changed widget to subtract the opaque area from the front. The recovery area of the child, which already includes the changed ancestor, is duplicated and not added. | The front widget can also hide other widgets. The widget without `drawFunc` itself does not contribute to the opaque area. |
+| `ExRender::render()` | Computes occlusion when the root has `Ex_Rebuild` set. Clips the final update region to the window bounds each frame and copies it to a separate `painted` region on request. | Moving or hiding a widget may expose an area to repaint even if `update` starts empty. Skip drawing only if the region is empty after occlusion and clipping. |
+| `Culling4ST::visit()` and `contents()` | Combine the old and new extents of the changed widget, then subtract opaque areas in front. Skip any area already covered by a changed ancestor’s restoration region. | Even an unchanged widget in front can obscure other widgets. A widget without a `drawFunc` contributes no opaque area of its own. |
 | `setVisible()` and `vanish()` | When hiding, it preserves the previous range to restore only what is actually revealed. If the hidden subtree has no changes and the previous range is empty, skip the tree. | If you hide the fully-covered panel, the `painted` will also be empty. If you separate as soon as you hide, you must pass the previous range directly to your parents. |
 | `unlinkParent()` | Reordering siblings with `toFront()` or `toBack()` adds only the overlap with siblings the widget passes to the update request. | In `exercise()`, a frame that changes only the stacking order updates just the 10 × 10 pixel overlap between the panels. Preserve regions from any other changes in the same frame. |
-| `setPos()` and `Culling4ST::layer()` | If both the relative position and the calculated origin point are equal, omit the child's movement process. Moving the dedicated panel will also cover the new range of existing images and reuse the pixel if there is no self-recomputing or unprocessed update. | see [Backgrounds in dedicated images and areas to be synthesized for parents](05_ExRender_Advanced_Guide.md#2-canvas-ownership-and-draw-callbacks). `copyRgn`, which is copied to the parent, also contains the part drawn by the opaque child. |
+| `setPos()` and `Culling4ST::layer()` | Skip move processing for a child if both its relative position and its computed origin are unchanged. A panel with a dedicated canvas can reuse its pixels after a move if the image covers the new extent and the panel has no pending recalculation or update. | Distinguish [the background inside the dedicated image from the region to composite onto the parent](05_ExRender_Advanced_Guide.md#2-canvas-ownership-and-draw-callbacks). The `copyRgn` copied to the parent includes pixels drawn by opaque children. |
 | `Drawing4ST` | Clears the changed part of the dedicated image first. `drawWidget()` only finds the actual intersection when the outer boundary overlaps and executes callback without being empty. | Repeating the same translucent region as `testTranslucent()` should not accumulate the color of the previous frame. |
 | `addUpdateRegion()` | If there are more than two squares in the target canvas and one new square is completely included in that area, omit the combination. When the target is one, [`ExRegion::combine()`](../../../libex2/extk/exregion.cpp) handles the containing relationship. | Keep checking the ancestor canvas even after the child's duplicate determination. `testRender()` The last test will restore one missing parent while maintaining the two rectangles of the child. |
 
@@ -127,7 +127,7 @@ At 4 bytes per pixel, sending the two rectangles separately in this example take
 
 ### 3.3. Preserving draw order and transparency
 
-[The `AppCr` constructor](../../../appcommon/appcr.cpp) applies a clip based on the canvas origin and update region. Within one callback, group only nonoverlapping shapes that share a color and compositing operator. Sorting all shapes in a widget by color changes the stacking order. Where translucent shapes overlap, compositing the same color twice produces a different result from filling the area once.
+[The `AppGl` constructor](../../../appcommon/appgl.cpp) applies a clip based on the canvas origin and update region. Within one callback, group only nonoverlapping shapes that share a color and compositing operator. Sorting all shapes in a widget by color changes the stacking order. Where translucent shapes overlap, compositing the same color twice produces a different result from filling the area once.
 
 ### 3.4. Separating image generation from GUI compositing
 

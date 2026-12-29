@@ -118,7 +118,7 @@ test: $(OBJDIR)/tests.bin $(OBJDIR)/widgets.bin $(FONT_PACK)
 .PHONY: test-cairo
 test-cairo: $(TARGET).a
 	$(CXX) $(CXXFLAGS) -DCONF_CAIRO=1 -I$(SDKTARGETSYSROOT)/usr/include/cairo \
-	    tests/cairo.cpp $(TOPDIR)/appcommon/appcr.cpp $(ALIBS) $(LDFLAGS) -lcairo -o $(OBJDIR)/cairo.bin
+	    tests/cairo.cpp $(TOPDIR)/appcommon/appgl.cpp $(ALIBS) $(LDFLAGS) -lcairo -o $(OBJDIR)/cairo.bin
 	$(OBJDIR)/cairo.bin
 
 

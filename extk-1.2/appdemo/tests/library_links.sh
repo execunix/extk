@@ -33,13 +33,13 @@ for mode in n y; do
     for source in exgl/{exglapi,exglctx,exglpath,exglraster}.cpp exbasic.cpp extextfield.cpp exsurface.cpp; do
         [[ $gui == *"$source"* ]]
     done
-    [[ $gui != *cairo* && $gui != *-DCONF_CAIRO* && $gui != *appcommon/appcr.cpp* ]]
+    [[ $gui != *cairo* && $gui != *-DCONF_CAIRO* && $gui != *appcommon/appgl.cpp* ]]
     for link in n y; do
         demo=$(plan -C appdemo CONF_CAIRO="$mode" LINK_LIBEX2_AR="$link")
         if [[ $mode == n ]]; then
-            [[ $gui == "$default" && $demo != *-DCONF_CAIRO* && $demo != *-lcairo* && $demo != *appcommon/appcr.cpp* ]]
+            [[ $gui == "$default" && $demo != *-DCONF_CAIRO* && $demo != *-lcairo* && $demo != *appcommon/appgl.cpp* ]]
         else
-            [[ $gui == "$default" && $demo == *-DCONF_CAIRO=1* && $demo == *-lcairo* && $demo == *appcommon/appcr.cpp* ]]
+            [[ $gui == "$default" && $demo == *-DCONF_CAIRO=1* && $demo == *-lcairo* && $demo == *appcommon/appgl.cpp* ]]
         fi
     done
 done
@@ -53,8 +53,8 @@ for link in n y; do
     [[ $(wc -l <<<"$apps") == 2 && $both != *libec2_* && $both != *appdemo2_* ]]
     cairo=$(grep -E "/appdemo_x11_[^/_]+${suffix}\\.bin$" <<<"$apps")
     exgl=$(grep -E "/appdemo_x11_[^/_]+_exgl${suffix}\\.bin$" <<<"$apps")
-    [[ $cairo == *appcommon/appcr.o* && $cairo == *-lcairo* ]]
-    [[ $exgl != *appcommon/appcr.o* && $exgl != *-lcairo* ]]
+    [[ $cairo == *appcommon/appgl.o* && $cairo == *-lcairo* ]]
+    [[ $exgl != *appcommon/appgl.o* && $exgl != *-lcairo* ]]
 done
 clean=$(plan clean)
 [[ $clean == *'_exgl_a.bin'* && $clean == *appdemo2_x11_* && $clean == *apptetris_x11_* ]]
@@ -87,9 +87,9 @@ check_link() {
     link=$(grep -E " -o .*/$app"'_[^/]*\.bin$' <<<"$output")
     case $app in
         appcore|appdemo|apptetris)
-            [[ $link != *-lcairo* && $link != *appcommon/appcr.o* ]] ;;
+            [[ $link != *-lcairo* && $link != *appcommon/appgl.o* ]] ;;
         *)
-            [[ $link == *-lcairo* && $link == *appcommon/appcr.o* ]] ;;
+            [[ $link == *-lcairo* && $link == *appcommon/appgl.o* ]] ;;
     esac
     if [[ $link != *"$expected"* || $output == *"$excluded"* ]]; then
         printf 'Unexpected library selection for %s\n%s\n' "$app" "$link" >&2

@@ -1,14 +1,14 @@
-# ExStream API
+# ExStream class
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExStream.md)
 
-Read and write a nonblocking byte stream with bounded input and output buffers. You can also receive the input one packet at a time.
+`ExStream` reads and writes a byte stream using bounded input and output buffers. Reads and writes are nonblocking. You can also receive input one packet at a time.
 
 [libex2/excu/exstream.h](../../../../libex2/excu/exstream.h) · [libex2/excu/exstream.cpp](../../../../libex2/excu/exstream.cpp)
 
 For a console app, link `libec2` and include `<excu2.h>` before other EXTK headers. The examples using `ExMainLoop()` below use `<extk2.h>` and `libex2`.
 
-[`prepareBuffers`](#preparebuffers) · [`adopt`](#adopt) · [`open`](#open) · [`write`](#write) · [`linkFramer`](#linkframer) · [`read`](#read) · [`readAll`](#readall) · [`skip`](#skip) · [`peek`](#peek) · [`available`](#available) · [`pending`](#pending) · [`flushAndClose`](#flushandclose) · [`close`](#close) · [`getState`](#getstate) · [`isPacket`](#ispacket) · [`setBufferLimits`](#setbufferlimits) · [Derived streams](#derived-streams)
+[`prepareBuffers`](#preparebuffers) · [`usesExternalBuffers`](#preparebuffers) · [`inputCapacity`](#preparebuffers) · [`outputCapacity`](#preparebuffers) · [`recordCapacity`](#preparebuffers) · [`adopt`](#adopt) · [`open`](#open) · [`write`](#write) · [`linkFramer`](#linkframer) · [`linkFramerDirect`](#linkframer) · [`unlinkFramer`](#linkframer) · [`read`](#read) · [`readAll`](#readall) · [`skip`](#skip) · [`peek`](#peek) · [`available`](#available) · [`pending`](#pending) · [`pendingRecords`](#pending) · [`peakPending`](#pending) · [`peakRecords`](#pending) · [`outputOverflows`](#pending) · [`flushAndClose`](#flushandclose) · [`close`](#close) · [`getState`](#getstate) · [`isPacket`](#ispacket) · [`setBufferLimits`](#setbufferlimits) · [Derived streams](#derived-streams)
 
 `ExStream` derives from [ExIoHandle](ExIoHandle.md). Link a receiver with [link](ExIoHandle.md#link) to get `Readable`, `Drained`, `Closed`, and `Failed` events. [ExSerial](ExSerial.md), [ExSocket](ExSocket.md), and [ExDatagram](ExDatagram.md) derive from this class, so one receiver and one [framer](#linkframer) that take `ExStream*` serve all of them. Use [prepareBuffers](#preparebuffers) to reserve fixed input and output rings. The usage comment at the end of [exserial.h](../../../../libex2/excu/exserial.h) shows the three side by side. If a `Readable` receiver reopens the stream, EOF or an error on the previous connection leaves the new connection open.
 
@@ -210,6 +210,11 @@ bool write(const void* data, size_t size);
 bool write(const std::string& data);
 ```
 
+**Arguments**
+
+- `data` — Buffer or string to send.
+- `size` — Number of bytes to send from the buffer. The string overload uses `data.size()`.
+
 **Library**
 
 `libec2` / `libex2`
@@ -312,6 +317,11 @@ Copy buffered input.
 size_t read(void* buffer, size_t size);
 ```
 
+**Arguments**
+
+- `buffer` — Destination buffer for the input bytes.
+- `size` — Maximum number of bytes to copy.
+
 **Library**
 
 `libec2` / `libex2`
@@ -350,7 +360,7 @@ std::string readAll();
 
 **Description**
 
-Takes everything `read()` could return: the whole buffer, or the rest of the packet during a packet event. The returned `std::string` can allocate. Use [read](#read) with a fixed buffer to avoid this allocation.
+Takes everything `read()` could return: the whole buffer, or the rest of the packet during a packet event. Creating the returned `std::string` may allocate memory. Use [read](#read) with a fixed buffer to avoid this allocation.
 
 **Returns**
 
@@ -375,6 +385,10 @@ Discard readable input.
 
 size_t skip(size_t size);
 ```
+
+**Arguments**
+
+- `size` — Maximum number of bytes to skip in the input buffer.
 
 **Library**
 
@@ -407,6 +421,12 @@ Copy readable input without taking it.
 
 size_t peek(void* buffer, size_t size, size_t offset = 0) const;
 ```
+
+**Arguments**
+
+- `buffer` — Destination buffer for the input bytes.
+- `size` — Maximum number of bytes to copy.
+- `offset` — Byte offset from the first unread byte.
 
 **Library**
 
@@ -590,7 +610,7 @@ State getState() const noexcept;
 | `Idle` | No descriptor. |
 | `Opening` | A connect is pending. Writes are queued. |
 | `Open` | Reading and writing. |
-| `Closing` | `flushAndClose()` is writing the queued output. |
+| `Closing` | After `flushAndClose()` or a peer shutdown of the sending direction, the stream finishes writing queued output and rejects new writes. |
 
 **Returns**
 
@@ -648,6 +668,11 @@ Set the logical input and output limits.
 void setBufferLimits(size_t inputLimit, size_t outputLimit);
 ```
 
+**Arguments**
+
+- `inputLimit` — Requested maximum number of bytes to hold in the input buffer.
+- `outputLimit` — Requested maximum number of bytes to hold in the output queue.
+
 **Library**
 
 `libec2` / `libex2`
@@ -698,6 +723,18 @@ protected:
     uint32 onReady(uint32 events);
     uint32 onOverlapped(uint32 events);
 ```
+
+**Arguments**
+
+- `packets` — Set to `true` to preserve datagram boundaries.
+- `buffer`, `data`, `size` — Read destination, write source, and maximum byte count per operation.
+- `addresses`, `count` — External destination address array and number of record slots to prepare.
+- `index` — Slot for the queued datagram’s metadata.
+- `watch`, `handle`, `mode` — Watch that monitors I/O, open handle, and access mode.
+- `pending` — Set to `true` if the connection is still pending.
+- `model` — I/O model, either `Readiness` or `Overlapped`.
+- `eof` — Set to `true` to treat a zero-byte read as end of file.
+- `events` — Bitmask of I/O events from the watch.
 
 **Library**
 
@@ -821,4 +858,4 @@ int main() {
 }
 ```
 
-[Build and run this example](README.md#run-standalone-examples) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [Back to top](#exstream-api) · [API index](README.md)
+[Build and run this example](README.md#run-standalone-examples) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [Back to top](#exstream-class) · [API index](README.md)

@@ -1,4 +1,4 @@
-# ExDialog API
+# ExDialog 클래스
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExDialog.md)
 
@@ -8,7 +8,7 @@
 
 기반 클래스는 [ExWidget](ExWidget.md)입니다.
 
-[`Completion`](#completion) · [`initDialog`](#initdialog) · [`createBackdrop`](#createbackdrop) · [`setVisible`](#setvisible) · [`open`](#open) · [`openInline`](#open) · [`exec`](#exec) · [`accept`](#accept) · [`reject`](#reject) · [`isActive`](#isactive) · [`active`](#active) · [`setDefaultButton`](#setdefaultbutton) · [`setCancelButton`](#setcancelbutton) · [`onKeyDown`](#onkeydown) · [`onChar`](#onchar) · [`onWheel`](#onwheel)
+[`Completion`](#completion) · [`initDialog`](#initdialog) · [`createBackdrop`](#createbackdrop) · [`setVisible`](#setvisible) · [`open`](#open) · [`openInline`](#open) · [`exec`](#exec) · [`accept`](#accept) · [`reject`](#reject) · [`isActive`](#isactive) · [`active`](#active) · [`setDefaultButton`](#setdefaultbutton) · [`setCancelButton`](#setcancelbutton) · [`onKeyDown`](#onkeydown) · [`onChar`](#onchar) · [`onWheel`](#onwheel) · [`ExXmlDialog`](#exxmldialog)
 
 ## Completion
 
@@ -71,7 +71,7 @@ uint32 initDialog(ExWidget* parent, const char* name);
 
 `ExWidget::init()`으로 부모에 연결한 뒤 `Ex_Selectable`을 켜고 `Ex_Visible`을 끕니다. 대화상자는 같은 `ExWindow`에 그리는 위젯입니다. 배경에 포인터 입력이 전달되지 않도록 부모 전체를 덮게 배치하고, 윈도우 필터에서 `active()`로 찾은 대화상자에 키와 문자 입력을 전달합니다.
 
-XML의 `<Dialog>`는 자식 위젯을 담는 `ExXmlDialog`로 생성됩니다. `ExXmlDialog::open()`을 호출하면 `ExDialog`로 모달 대화상자가 열립니다.
+XML의 `<Dialog>`는 자식 위젯을 담는 [`ExXmlDialog`](#exxmldialog)로 생성됩니다. `ExXmlDialog::open()`을 호출하면 `ExDialog`로 모달 대화상자가 열립니다.
 
 **Returns**
 
@@ -233,6 +233,8 @@ bool exec(ExWatch& watch, ExWidget* initialFocus = nullptr);
 `exWatchDisp`를 잠근 GUI 스레드에서 호출합니다. `exec()`는 `ExModalCtrl` 객체와 세션을 스택에 두고 대화상자를 표시하기 전에 [watch.beginModal()](ExWatch.md#beginmodal)로 등록합니다. 깊이 한도에 도달하거나 [`open()`](#open)과 같은 열기 조건을 충족하지 못하면 중첩 루프에 들어가지 않고 `false`를 반환합니다. 포커스를 정한 뒤 `watch.runModal()`에서 메시지와 타이머를 처리합니다. 초기 포커스 콜백에서 이미 응답했으면 기다리지 않습니다.
 
 각 `ExWindow`에서 가장 최근에 연 활성 대화상자만 응답합니다. 다른 `ExWindow`의 중첩 루프가 실행 중이면 바깥 응답을 보관하고 안쪽부터 복귀합니다. 닫을 때 유효한 이전 포커스를 복원합니다. 반환 뒤 다시 사용할 위젯의 수명을 확인합니다.
+
+`exec()`에는 GUI를 담당하는 워치만 전달할 수 있습니다. [ExHost::runGui()](ExHost.md#rungui)로 스레드를 분리한 앱에서 공통 입출력을 담당하는 Main Watch를 전달하면 대화상자를 표시하기 전에 `false`를 반환합니다.
 
 **Returns**
 
@@ -559,6 +561,51 @@ virtual bool onWheel(const ExMsg&);
 
 [`ExDialog::active`](ExDialog.md#active) · [`ExDialog::isActive`](ExDialog.md#isactive) · [`ExDialog::onKeyDown`](ExDialog.md#onkeydown) · [예제](#examples)
 
+## ExXmlDialog
+
+**Synopsis**
+
+```cpp
+#include <exux2.h>
+
+static ExXmlDialog* create(ExWidget* parent);
+const std::string& getTitle() const noexcept;
+void setTitle(const std::string& text);
+bool open(ExWidget* initialFocus = nullptr);
+bool isActive() const;
+void accept();
+void reject();
+void setVisible(bool show) override;
+```
+
+**Arguments**
+
+`parent`는 대화상자를 담는 부모 위젯, `text`는 제목입니다. `initialFocus`로 처음 포커스를 받을 위젯을 지정합니다. `show`는 표시 여부입니다.
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+화면 안의 XML `<Dialog>`는 [ExXmlDialog](../../../../libex2/exux/exxmldialog.h)로 생성됩니다. `ExContainer`를 상속하므로 자식 위젯을 같은 문서에 배치할 수 있습니다. `setVisible(true)`는 편집 중 내용을 표시할 뿐입니다. 프로젝트 XML에서 별도 화면을 참조하는 [대화상자 모듈](ExProject.md)은 별도의 화면 파일을 사용합니다.
+
+`open()`은 원래 부모 아래에 [모달 배경](#createbackdrop)을 만들고 대화상자와 자식을 함께 옮긴 뒤 [openInline()](#open)으로 비동기 세션을 시작합니다. 중첩 루프에 진입하지 않습니다. 열려 있는 동안에도 [findById()](ExBasic.md#findbyid)로 내부 위젯을 찾을 수 있습니다.
+
+부모와 대화상자가 살아 있으면 세션 종료 시 대화상자를 숨기고 원래 부모의 마지막 자식으로 돌려놓은 뒤 [ExEvent::Change](ExBasic.md#exevent)를 보냅니다. `accept()`로 승인하면 1, `reject()`로 거절하거나 `setVisible(false)`로 취소하면 0입니다. [구현](../../../../libex2/exux/exxmldialog.cpp)은 파괴된 대화상자에 완료 이벤트를 보내지 않습니다.
+
+**Returns**
+
+`create()`는 새 위젯을, `getTitle()`은 제목의 상수 참조를 반환합니다. `open()`은 세션 시작에 성공하면 `true`입니다. 부모나 윈도우가 없거나 이미 열려 있거나 입력이 차단되었거나 배경 생성 또는 열기에 실패하면 `false`입니다. `isActive()`는 현재 입력을 받는 모달 세션인지 알려 줍니다. 다른 함수는 반환값이 없습니다.
+
+**Classification**
+
+공용 위젯. GUI 스레드에서 사용합니다.
+
+**See also**
+
+[`ExXmlDialog`](ExXmlDialog.md) · [`ExDialog::open`](#open) · [`ExDialog::exec`](#exec) · [`ExDoc`](ExDoc.md) · [예제](#examples)
+
 ## Examples
 
 ```cpp
@@ -571,7 +618,7 @@ bool showChoice(ExDialog& dialog, bool& result) {
 }
 ```
 
-`showChoice()`의 반환값은 대화상자를 열었는지 알려줍니다. 완료 함수가 사용자의 응답을 `result`에 기록하므로 함수가 끝날 때까지 `result`를 유지해주세요.
+`showChoice()`의 반환값은 대화상자를 열었는지 알려 줍니다. 완료 함수가 사용자의 응답을 `result`에 기록하므로 함수가 끝날 때까지 `result`를 유지해주세요.
 
 ![open()이 성공한 뒤 Enter는 done(true), Esc는 done(false)를 호출합니다. 열기 실패는 따로 처리합니다.](img/ExDialog.svg)
 
@@ -639,4 +686,4 @@ ExDialog* createNotice(ExWindow& window) {
 
 `reportChoice(dialog)`를 호출하면 저장 버튼이 포커스를 받습니다. Enter를 누르면 `Save`, Esc를 누르면 `Canceled`가 출력됩니다. 열린 상태에서 같은 대화상자를 다시 요청하면 두 번째 호출은 `Cannot open`을 출력하고 첫 번째 응답을 기다리는 콜백은 그대로 남습니다.
 
-[dialog.cpp](../../../../libex2/exux/tests/dialog.cpp) · [focus.cpp](../../../../libex2/exux/tests/focus.cpp) · [페이지 처음](#exdialog-api) · [API 색인](README.md)
+[dialog.cpp](../../../../libex2/exux/tests/dialog.cpp) · [focus.cpp](../../../../libex2/exux/tests/focus.cpp) · [페이지 처음](#exdialog-클래스) · [API 색인](README.md)

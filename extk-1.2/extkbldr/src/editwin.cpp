@@ -189,7 +189,7 @@ protected:
         };
         fillRoundRect(cr.cr(), rect(ExRect(0, 0, getW(), kMenuH)), 0., cPanel);
         fillRoundRect(cr.cr(), rect(ExRect(0, kMenuH - 1, getW(), 1)), 0., cButton);
-        drawLogo(AppCr(cr).cr(), rect(ExRect(6, 5, kRailW - 12, 20)));
+        drawLogo(AppGl(cr).cr(), rect(ExRect(6, 5, kRailW - 12, 20)));
         for (int i = 0; i < static_cast<int>(groups.size()); ++i) {
             const auto h = rect(header(i));
             if (i == active || i == hoverHeader) {

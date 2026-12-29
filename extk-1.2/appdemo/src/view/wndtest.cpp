@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include "../../../appcommon/appcr.h"
+#include "../../../appcommon/appgl.h"
 #include "osal/osal.h"
 #include "wndtest.h"
 #include "message.h"
@@ -20,9 +20,9 @@ void WndTest::onDrawBkgd(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
 }
 
 void WndTest::onDrawBtns(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
-    AppCr cr(canvas, damage);
-    AppCr::Rect rc(wgtres->calcRect());
-    AppCr::Point p2(rc.p2());
+    AppGl cr(canvas, damage);
+    AppGl::Rect rc(wgtres->calcRect());
+    AppGl::Point p2(rc.p2());
 
     cr.new_path();
     cr.move_to(rc.x + 4, rc.y + 1);
@@ -35,8 +35,8 @@ void WndTest::onDrawBtns(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
     cr.line_to(rc.x + 1, rc.y + 4);
     cr.close_path();
 
-    AppCr::Color pc0; // pattern color offset 0.f
-    AppCr::Color pc1; // pattern color offset 1.f
+    AppGl::Color pc0; // pattern color offset 0.f
+    AppGl::Color pc1; // pattern color offset 1.f
     if (wgtres->getFlags(Ex_PtrEntered)) {
         pc0.setv(112, 224, 224, 255);
         pc1.setv(64, 128, 128, 128);
@@ -50,7 +50,7 @@ void WndTest::onDrawBtns(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
     cr.set_source(crp);
     cr.fill_preserve();
 
-    AppCr::Color lc; // line color
+    AppGl::Color lc; // line color
     if (wgtres->getFlags(Ex_Focused)) {
         lc.setv(64, 255, 64, 255);
     } else if (wgtres->getFlags(Ex_ButPressed)) {
@@ -66,7 +66,7 @@ void WndTest::onDrawBtns(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
 
     const char* text = wgtres == &btns0[4] ? "Close" : wgtres->getName();
     cr.set_font(res.f.gothic.crf, 12.f);
-    cr.show_text(text, AppCr::Color(0.f), rc);
+    cr.show_text(text, AppGl::Color(0.f), rc);
 
     cr.pattern_destroy(crp);
 }

@@ -4,7 +4,7 @@
 
 ## 개요
 
-팝업 메뉴에서는 방향키로 항목을 탐색하고, 설정 대화상자에서는 제목을 끌어 대화상자를 옮길 수 있습니다. 둘 다 메인 윈도우 위에 표시되는 위젯입니다. 두 위젯이 입력을 가로채는 방식과 호출한 쪽에 제어를 돌려주는 시점을 비교합니다.
+팝업 메뉴에서는 방향키로 항목을 고르고 설정 대화상자에서는 제목을 끌어 위치를 바꿀 수 있습니다. 둘 다 메인 윈도우 위에 표시되는 위젯입니다. 두 위젯이 입력을 가로채는 방식과 호출한 쪽에 제어를 돌려주는 시점을 비교합니다.
 
 **핵심 요약**
 
@@ -51,7 +51,7 @@ Enter → showPopup(NULL) → PostMessage(WM_COMMAND) → onHandler()
 
 [WndMain](../../../../appdemo/src/view/wndmain.cpp)은 초기화할 때 `WgtSetup`과 그 자식들을 준비하고 윈도우 필터와 핸들러를 등록합니다. [showModal()](../../../../appdemo/src/view/wgtsetup.cpp)은 매번 지역 `ExModalCtrl`을 등록하고 준비해 둔 위젯을 연결한 뒤 이 윈도우의 대기 중인 마우스 메시지를 걸러 냅니다.
 
-이 앱에서 `exWatchDisp`는 `gWatchGui`를 가리킵니다. GUI 담당 워치만 모달 루프에 진입하므로 Main Watch에서는 `gWatchGui.post()`로 열기를 요청합니다. [gWatchGui.runModal()](../api/ExWatch.md#beginmodal)이 입력과 그리기를 처리합니다. 닫기 콜백이 `gWatchGui.endModal()`로 응답하면 루프에서 돌아와 위젯을 숨기고 트리에서 분리합니다. 다음에 열 때는 같은 위젯과 새 핸들을 사용합니다.
+이 앱에서 `exWatchDisp`는 `gWatchGui`를 가리킵니다. GUI 스레드의 워치만 모달 루프에 진입하므로 Main Watch에서는 `gWatchGui.post()`로 열기를 요청합니다. [gWatchGui.runModal()](../api/ExWatch.md#beginmodal)이 입력과 그리기를 처리합니다. 닫기 콜백이 `gWatchGui.endModal()`로 응답하면 루프에서 돌아와 위젯을 숨기고 트리에서 분리합니다. 다음에 열 때는 같은 위젯과 새 핸들을 사용합니다.
 
 ## 키보드로 열고 닫기
 

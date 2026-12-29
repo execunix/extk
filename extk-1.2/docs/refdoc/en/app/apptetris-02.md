@@ -58,7 +58,7 @@ The [view test](../../../../apptetris/tests/view_test.cpp) checks the result of 
 
 ## Wrapping up
 
-The game handles `Space` first even when the `Pause` button has focus. Press `Enter` to activate the button. The return value of `handleKey()` tells you which keys reach the host’s button handling.
+The game handles `Space` first even when `Pause` has focus. Press `Enter` to activate the button. The return value of `handleKey()` tells you which keys the host passes to the button.
 
 The next article covers piece coordinates, collision, and rotation. Thank you for reading.
 

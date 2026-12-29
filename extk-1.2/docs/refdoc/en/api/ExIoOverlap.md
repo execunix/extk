@@ -1,4 +1,4 @@
-# ExIoOverlap API
+# ExIoOverlap class
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExIoOverlap.md)
 
@@ -74,6 +74,14 @@ public:
     virtual void wait() noexcept = 0;
 };
 ```
+
+**Arguments**
+
+- `op` — Operation to start or check, either `Read` or `Write`.
+- `buffer` — Destination for a read or source for a write.
+- `size` — Number of bytes requested in one operation.
+- `offset` — Starting byte offset in the file.
+- `count` — Output variable for the number of bytes transferred, set by `result()`.
 
 **Library**
 
@@ -197,7 +205,7 @@ int64 write(const void* data, size_t size) noexcept;
 
 **Description**
 
-Copies up to `Chunk` bytes into the staging buffer and posts them. A short write keeps the rest, which the next `wake()` or `write()` posts before anything new. A completed write of 0 bytes counts as `EIO`, since a device that takes nothing would spin.
+Copies up to `Chunk` bytes into the staging buffer and posts them. A short write keeps the rest, which the next `wake()` or `write()` posts before anything new. A write that completes with zero bytes counts as `EIO` to prevent endless retries when the device accepts no data.
 
 **Returns**
 
@@ -240,7 +248,7 @@ No return value.
 
 **Classification**
 
-I/O. May block briefly while the OS finishes cancelling.
+I/O. May block briefly while the OS completes the cancellation.
 
 **See also**
 
@@ -395,4 +403,4 @@ int main() {
 
 The program prints `read "hello, overlapped"` and `wrote 17 bytes, error 0, output 0`.
 
-[overlap.cpp](../../../../libex2/exux/tests/overlap.cpp) · [Back to top](#exiooverlap-api) · [API index](README.md)
+[overlap.cpp](../../../../libex2/exux/tests/overlap.cpp) · [Back to top](#exiooverlap-class) · [API index](README.md)

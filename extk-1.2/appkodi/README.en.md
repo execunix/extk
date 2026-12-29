@@ -114,8 +114,8 @@ The external player displays video in its own window.
 
 appkodi creates the configuration file with default values on first launch.
 Quit appkodi before editing the source paths in this file.
-Put comments on separate lines starting with `#` or `;`. Inline comments after a value are
-unsupported.
+Put comments on separate lines starting with `#` or `;`.
+The parser does not support comments after a value.
 
 ```ini
 # auto | mpv | ffplay | gstreamer | custom
@@ -170,7 +170,8 @@ starts the GUI thread, which opens the window and handles input and playback sta
 
 ### Editing a skin
 
-Skins are libextk XML documents that you can edit directly in extkbldr.
+Skins are libextk XML documents.
+Edit them directly in extkbldr.
 On x86-64 Linux, build appkodi for X11 as shown above, then run these commands from `extk-1.2/`.
 
 ```sh
@@ -200,7 +201,8 @@ Keyboard focus in Settings follows rows starting at `y=8` and spaced 72 px apart
 
 Specify night colors in the XML.
 Each `#RRGGBB #RRGGBB` pair in `day.palette` maps a night color to its day equivalent.
-A `;` starts a comment. Unmapped colors and existing alpha values stay unchanged.
+A `;` starts a comment.
+Unmapped colors and existing alpha values stay unchanged.
 To use a palette, declare a `Switch` named `swTheme` with `onChange="themeChanged"` and a `Label`
 named `lblTheme` in `settings.xml`.
 `extkbldr preview` shows the night colors from the XML.
@@ -210,8 +212,8 @@ If a custom skin omits the palette, appkodi keeps the original colors and disabl
 For top navigation, declare both `btnNavHome` and `btnNavBack` as `Button` widgets and bind
 `onClick="navHomeClicked"` and `onClick="navBackClicked"`, respectively.
 Existing custom skins that omit both buttons still support keyboard navigation.
-The default skin uses `MaterialIcons-Regular.ttf` from the repository. If the font is missing,
-appkodi displays `홈` and `←` instead.
+The default skin uses `MaterialIcons-Regular.ttf` from the repository.
+If the font is missing, appkodi displays `홈` and `←` instead.
 
 Declare the same fonts in every skin document because `ExDoc::build()` reloads shared resources
 (`ExRes`) for each document.
@@ -246,8 +248,9 @@ After loading all documents, appkodi registers the thumbnail, cover, and slide i
 appkodi loads skins at startup.
 Switching screens requires neither reloading the XML nor waiting for the 500 ms playback display
 update.
-The UI thread still scans directories, sorts entries, and measures text when building the initial
-media list. It also decodes new covers and photos.
+When building the initial media list, the UI thread scans directories, sorts entries, and
+measures text.
+The same thread decodes new cover images and photos.
 Slow operations delay the first frame of a transition.
 
 On Linux with X11, libextk first copies the updated region to an off-screen Pixmap, then transfers

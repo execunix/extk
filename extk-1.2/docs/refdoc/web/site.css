@@ -125,6 +125,23 @@ p {margin: 12px 0}
 ul, ol {padding-left: 22px}
 li + li {margin-top: 4px}
 li::marker {color: var(--muted)}
+.catalog h2 {margin: 26px 0 6px}
+.catalog ul {list-style: none; padding: 0; margin: 0}
+.catalog li {margin: 0; min-width: 0}
+.catalog li a {display: block; padding: 8px 10px; border-radius: 5px}
+.catalog li a:hover, .catalog li a:focus-visible {background: var(--paper)}
+.catalog-api ul {display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14em), 1fr))}
+.catalog-api ul:first-of-type {display: block}
+.widget-chart {display: block; container-type: inline-size}
+.widget-tree {display: block; margin: auto; width: 100%; max-width: 900px; height: auto}
+.tree-original {display: block; text-align: center}
+@container (max-width: 620px) {
+  .widget-tree {max-width: 350px; aspect-ratio: var(--tree-ratio)}
+  .widget-tree .wide {display: none}
+  .widget-tree .compact {display: inline}
+  .widget-tree a {transform: var(--compact)}
+}
+.catalog-app h2 a::after {content: " →"}
 hr {border: none; border-top: 1px solid var(--rule); margin: 28px 0}
 strong {font-weight: 650}
 blockquote {border-left: 3px solid #82aff2; padding: 6px 16px; margin-inline: 0; background: var(--paper)}

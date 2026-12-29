@@ -1,4 +1,4 @@
-# ExPath API
+# ExPath 네임스페이스
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExPath.md)
 
@@ -180,4 +180,4 @@ int main()
 }
 ```
 
-[이 예제 빌드와 실행](README.md#독립-예제-실행) · [페이지 처음](#expath-api) · [API 색인](README.md)
+[이 예제 빌드와 실행](README.md#독립-예제-실행) · [페이지 처음](#expath-네임스페이스) · [API 색인](README.md)

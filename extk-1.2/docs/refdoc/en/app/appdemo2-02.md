@@ -44,7 +44,7 @@ Compare the two input methods before the counter reaches 100. Enable the tempora
 
 ## Wrapping up
 
-Check `subtype` in the log to count the repeats. Releasing outside the button cancels the final click and preserves the increments from earlier repeats.
+Check `subtype` in the log for the repeat count. Releasing outside the button cancels only the final click. The increments from earlier repeats remain in effect.
 
 The next article covers the list view and modal focus. Thank you for reading.
 

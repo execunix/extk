@@ -3,8 +3,8 @@
  * SPDX-License-Identifier:     MPL-2.0
  */
 
-#ifndef __appcr_h__
-#define __appcr_h__
+#ifndef __appgl_h__
+#define __appgl_h__
 
 #include <excanvas.h>
 #ifndef CONF_CAIRO
@@ -22,7 +22,7 @@ struct FT_FaceRec_;
 
 // Native Cairo drawing belongs to the executable. Each scope owns a context
 // that restricts drawing to the damaged area of this canvas.
-class AppCr {
+class AppGl {
 public:
     struct Face {
         cairo_font_face_t* crf = nullptr;
@@ -58,12 +58,12 @@ public:
     // image storage, resizing the canvas or returning control to EXGL.
     using ImageSurface = std::unique_ptr<cairo_surface_t, decltype(&cairo_surface_destroy)>;
     static ImageSurface surface(const ExImage& image) noexcept;
-    ~AppCr() noexcept;
-    AppCr(const ExCanvas* const canvas, const ExRegion* const damage) noexcept;
+    ~AppGl() noexcept;
+    AppGl(const ExCanvas* const canvas, const ExRegion* const damage) noexcept;
 public:
-    explicit AppCr(const Exgl& gl) noexcept : AppCr(gl.getCanvas(), gl.eg()->damage) {}
-    AppCr(const AppCr&) = delete;
-    AppCr& operator=(const AppCr&) = delete;
+    explicit AppGl(const Exgl& gl) noexcept : AppGl(gl.getCanvas(), gl.eg()->damage) {}
+    AppGl(const AppGl&) = delete;
+    AppGl& operator=(const AppGl&) = delete;
     operator cairo_t*() const noexcept { return cr(); }
     cairo_t* cr() const noexcept { return context; }
 
@@ -130,7 +130,7 @@ public:
 };
 
 #else
-using AppCr = Exgl;
+using AppGl = Exgl;
 #endif
 
-#endif//__appcr_h__
+#endif//__appgl_h__

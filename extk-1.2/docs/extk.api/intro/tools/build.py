@@ -19,6 +19,7 @@ ROOT = INTRO.parents[3]  # repository root
 GITHUB = "https://github.com/execunix/extk"
 REFDOC = INTRO.parents[1] / "refdoc"
 REFDOC_DIRS = {REFDOC / lang / section for lang in ("ko", "en") for section in ("api", "app")}
+REFDOC_INDEXES = {folder.with_name(f"index-{folder.name}.md") for folder in REFDOC_DIRS}
 REFERENCE_LISTS = ("ref-api.md", "ref-app.md")
 PREVIEW_SECTIONS = {
     "libec2-01": "콘솔 · libec2와 appcore",
@@ -123,13 +124,17 @@ class Edition:
         return f"../{name}" if self.english else f"en/{name}"
 
 
+def is_reference(path):
+    return path in REFDOC_INDEXES or (path.parent in REFDOC_DIRS and path.suffix == ".md")
+
+
 @lru_cache(maxsize=None)
 def sections(path, board=False):
     tokens = MD.parse(path.read_text(encoding="utf-8"))
     headings = {}
     earlier = []
     # refdoc/web/build.py keeps the title as a heading. Article titles are separate.
-    reference = path.parent in REFDOC_DIRS
+    reference = is_reference(path)
     for i, token in enumerate(tokens):
         if board and token.type == "inline":
             earlier.append("".join(c.content for c in token.children if c.type in ("text", "code_inline")))
@@ -198,7 +203,7 @@ def resolve(href, mode, edition, source):
             if urls.get("board"):
                 return article_url(urls["board"], fragment, dest, board=True)
     query = "?" + url.query if url.query else ""
-    if dest.parent in REFDOC_DIRS and dest.suffix == ".md":
+    if is_reference(dest):
         page = dest.relative_to(REFDOC).with_suffix(".html")
         if page.name == "README.html":
             page = page.with_name("index.html")

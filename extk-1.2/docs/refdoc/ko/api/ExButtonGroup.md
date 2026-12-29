@@ -1,4 +1,4 @@
-# ExButtonGroup API
+# ExButtonGroup 클래스
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExButtonGroup.md)
 
@@ -69,6 +69,8 @@ bool addButton(ExButton* button, int32 id);
 **Description**
 
 한 버튼은 선택 방식에 관계없이 한 그룹에만 속합니다. 단일 선택 그룹에 이미 선택한 버튼이 있으면 새로 들어온 버튼의 `Ex_Set`을 해제합니다. 활성화 이벤트 중 `Ex_CbActivate` 단계에서만 활성 버튼의 선택을 처리합니다. 버튼이 파괴되면 그 ID를 다시 쓸 수 있고, 그룹이 소멸하면 남은 버튼을 다른 그룹에 등록할 수 있습니다.
+
+그룹은 [수명 토큰](ExWeakLife.md)과 [연결 핸들](ExLink.md)로 각 등록을 확인합니다. 같은 주소에서 버튼을 다시 초기화하더라도 이전 등록은 살아나지 않습니다. `addButton()`을 다시 호출하면 만료된 등록을 정리한 뒤 ID 중복을 검사합니다.
 
 **Returns**
 
@@ -141,7 +143,7 @@ bool setCheckedId(int32 id, bool checked = true);
 
 **Description**
 
-단일 선택 모드에서 `true`를 지정하면 다른 버튼의 선택도 해제합니다. `false`를 지정하면 그 버튼만 해제하므로 선택이 없는 상태도 가능합니다. 직접 호출하면 비활성 버튼의 상태도 설정할 수 있습니다. `Ex_Set`이 바뀐 버튼마다 `damage()`를 호출하고 변경이 있으면 등록된 `changed`를 한 번 호출합니다.
+단일 선택 모드에서 `true`를 지정하면 다른 버튼의 선택도 해제합니다. `false`를 지정하면 그 버튼의 선택만 해제하므로 아무 버튼도 선택되지 않을 수 있습니다. 직접 호출하면 비활성 버튼의 상태도 설정할 수 있습니다. `Ex_Set`이 바뀐 버튼마다 `damage()`를 호출하고 변경이 있으면 등록된 `changed`를 한 번 호출합니다.
 
 **Returns**
 
@@ -173,7 +175,7 @@ int32 checkedId() const noexcept;
 
 **Description**
 
-등록한 순서대로 유효한 연결을 확인해 `Ex_Set`이 설정된 첫 버튼을 찾습니다. 다중 선택 모드에서 모든 선택 상태를 확인하려면 각 ID에 대해 `isChecked()`를 호출합니다.
+등록한 순서대로 유효한 연결을 확인해 `Ex_Set`이 설정된 첫 버튼을 찾습니다. 다중 선택 모드에서 모든 선택 상태를 확인하려면 ID별로 `isChecked()`를 호출합니다.
 
 **Returns**
 
@@ -251,4 +253,4 @@ bool setupTemperatureUnits(ExButtonGroup& units, ExButton& celsius,
 
 초기화에 성공하면 `Celsius`가 출력됩니다. 화씨 버튼을 누르면 `checkedId()`가 `1`로 바뀌고 `Fahrenheit`만 한 번 출력됩니다. 같은 버튼을 다시 누르면 선택이 유지되고 추가 출력은 없습니다.
 
-[input.cpp](../../../../libex2/exux/tests/input.cpp) · [test.cpp](../../../../libex2/exux/tests/test.cpp) · [페이지 처음](#exbuttongroup-api) · [API 색인](README.md)
+[input.cpp](../../../../libex2/exux/tests/input.cpp) · [test.cpp](../../../../libex2/exux/tests/test.cpp) · [페이지 처음](#exbuttongroup-클래스) · [API 색인](README.md)

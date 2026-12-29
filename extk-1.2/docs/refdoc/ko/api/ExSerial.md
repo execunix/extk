@@ -1,4 +1,4 @@
-# ExSerial API
+# ExSerial 클래스
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExSerial.md)
 
@@ -110,6 +110,10 @@ Windows에서는 포트가 overlapped I/O를 사용합니다. `config`로 `DCB`�
 bool configure(const ExSerialConfig& config);
 ```
 
+**Arguments**
+
+- `config` — 열린 직렬 포트에 적용할 전송 속도, 데이터 비트, 패리티, 정지 비트와 하드웨어 흐름 제어 설정입니다.
+
 **Library**
 
 `libec2` / `libex2`
@@ -204,4 +208,4 @@ int main() {
 
 `command: AT`와 `reply: OK`를 출력합니다. raw 모드이므로 명령 끝의 CR이 그대로 남습니다.
 
-[이 예제 빌드와 실행](README.md#독립-예제-실행) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [페이지 처음](#exserial-api) · [API 색인](README.md)
+[이 예제 빌드와 실행](README.md#독립-예제-실행) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [페이지 처음](#exserial-클래스) · [API 색인](README.md)

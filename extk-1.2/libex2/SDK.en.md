@@ -4,10 +4,9 @@
 
 ## Package from a checkout
 
-Run Python 3.8 or newer from `extk-1.2/` in the repository.
-The command replaces any previous ZIP at the destination.
+Run the commands from `extk-1.2/` with Python 3.8 or newer.
 
-From that directory, `make sdk-core` creates `out/libec2.zip`.
+The `make sdk-core` command creates `out/libec2.zip` and replaces any existing ZIP at that path.
 Set `OUTDIR` to choose a different directory.
 For a custom file name, run the script directly.
 

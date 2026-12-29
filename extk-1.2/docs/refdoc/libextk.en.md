@@ -12,7 +12,7 @@
 - The [widget hierarchy](en/api/ClassHierarchy.md#libextk) follows `ExWidget` → `ExBasic` → `ExLabel` → `ExButton`. [ExLabel](en/api/ExButton.md#setsrc) manages `src` and `fit`. XML `<Image>` and `<Label>` create an `ExLabel`, and `<Button>` creates an `ExXmlButton`. After regenerating the files with the [builder](en/app/extkbldr.md#files), update the first argument of user handlers to `ExBasic&`.
 - [ExEvCnt](en/api/ExEvCnt.md) accumulates signals across threads. [ExEvent](../../libex2/exux/excore.h) identifies the widget events `Click`, `Change`, `Press`, and `Release`. Only GUI builds provide [modal loops](en/api/ExWatch.md#beginmodal).
 - The `u64` array in [ExMsg](en/api/ExMsg.md#exmsg) holds two 64-bit values. [ExMsgFifo](en/api/ExMsgFifo.md#post) reclaims slots for expired receivers. Calls to [ExPostMessage](en/api/Global.md#expostmessage) share a wakeup notification until the queue drains.
-- Shared widgets draw with [EXGL](en/api/AppCr.md#exgl). Selecting `CONF_CAIRO=y` for [appdemo](en/app/appdemo.md#exgl) compiles `appcommon/appcr.cpp` into the app and links Cairo. [Draw callbacks](en/api/ExCallback.md#exdrawfunc) must never modify widgets.
+- Shared widgets draw with [EXGL](en/api/AppGl.md#exgl). Selecting `CONF_CAIRO=y` for [appdemo](en/app/appdemo.md#exgl) compiles `appcommon/appgl.cpp` into the app and links Cairo. [Draw callbacks](en/api/ExCallback.md#exdrawfunc) must never modify widgets.
 - Public types and memory layouts have changed. Rebuild the libraries, generated sources, and apps with the same headers and settings.
 
 ## 2026-12-28 · Fixed storage and reply validation
@@ -80,7 +80,7 @@
 ## 2026-12-20 · X11 Window event and Cairo wrapper
 
 - In [onXeventSample()](en/api/Global.md#onxeventsample), [appdemo](en/app/appdemo.md) routes key events, committed text, button and wheel events, and state changes to the appropriate window. The [design guide](../../appdemo/SDD.en.md) describes the order of Xlib queue processing and screen updates.
-- [AppCr](en/api/AppCr.md) now provides additional wrappers for surfaces, devices, patterns, glyphs, PNG streams, and FreeType. New [Cairo tests](../../libex2/exux/tests/cairo.cpp) and [X11 tests](../../libex2/exux/tests/x11/events.cpp) cover these changes. Rebuild the core and apps together because the structure layout changed.
+- [AppGl](en/api/AppGl.md) now provides additional wrappers for surfaces, devices, patterns, glyphs, PNG streams, and FreeType. New [Cairo tests](../../libex2/exux/tests/cairo.cpp) and [X11 tests](../../libex2/exux/tests/x11/events.cpp) cover these changes. Rebuild the core and apps together because the structure layout changed.
 
 ## 2026-12-20 · Enter and display Hangul for Linux and Windows
 
@@ -152,7 +152,7 @@
 
 - [ExRender](en/api/ExRender.md) recalculates occlusion from front to back when sibling order or placement changes. A dedicated canvas tracks the region to draw separately from the region to copy to its parent. Existing `render4MT()` entry points use the same GUI thread path.
 - With [ExSurface](en/api/ExSurface.md), the GUI displays the latest frame the worker has completed. The [EGL and GLES compositing test](../../libex2/exux/tests/gles/composite.cpp) builds as a separate target.
-- [appdemo2](en/app/appdemo2.md) now marks the title bar and opaque parts of the panel as opaque. Use `dp msg` and `dp cbtrk` to trace messages and callbacks. Widget paths can be up to 255 bytes long. Installation copies the fonts and sample images.
+- [appdemo2](en/app/appdemo2.md) now registers the opaque areas of the title bar and panel with the renderer. Use `dp msg` and `dp cbtrk` to trace messages and callbacks. Widget paths can be up to 255 bytes long. Installation copies the fonts and sample images.
 - The [build settings](../../mkcore/config.mk) now use the same dependency paths for direct builds and recursive Make invocations. Rebuild the libraries and apps together because `ExCanvas` gained new members.
 
 ## 2026-12-20 · API and App Example Enhancements
@@ -177,7 +177,7 @@
 
 ## 2026-12-19 · Start Development
 
-Development of `libextk` began.
+Development began on `libextk`.
 [The first version](../../libex2/exux/exbuilder.h) is `EXLIBVER 0x20261219`.
 
 | Component | Responsibilities | Public header |

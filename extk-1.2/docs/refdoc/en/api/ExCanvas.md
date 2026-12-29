@@ -1,4 +1,4 @@
-# ExCanvas API
+# ExCanvas class
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExCanvas.md)
 
@@ -6,7 +6,7 @@ Manage the buffer and EXGL context for drawing in a window or on an offscreen im
 
 [libex2/extk/excanvas.h](../../../../libex2/extk/excanvas.h) · [libex2/extk/excanvas.cpp](../../../../libex2/extk/excanvas.cpp) · [libex2/extk/exwidget.cpp](../../../../libex2/extk/exwidget.cpp)
 
-[`dc`](#dc) · [`init`](#init) · [`resize`](#resize) · [`frameFailed`](#framefailed)
+[`dc`](#dc) · [`init`](#init) · [`createMemGC`](#creatememgc) · [`resize`](#resize) · [`frameFailed`](#framefailed)
 
 ## dc
 
@@ -15,8 +15,8 @@ Manage the buffer and EXGL context for drawing in a window or on an offscreen im
 ```cpp
 #include <extk2.h>
 
-struct ExAppGdc;
-ExAppGdc* dc = nullptr; // ExCanvas public member
+struct ExAppGl;
+ExAppGl* dc = nullptr; // ExCanvas public member
 ```
 
 **Library**
@@ -25,14 +25,14 @@ ExAppGdc* dc = nullptr; // ExCanvas public member
 
 **Description**
 
-The application defines `ExAppGdc` and owns the object.
+The application defines `ExAppGl` and owns the object.
 `libex2` forward-declares the type and stores the pointer.
 The application checks `dc` in its `drawFunc` to choose a drawing method.
 Default widgets continue to draw with EXGL.
 
 `init()`, `resize()`, `ensureSize()`, and `deleteMemGC()` preserve the binding.
 Use the current pixel pointer and stride of `gc` on each draw.
-For Cairo, create [`AppCr`](AppCr.md#appcr) inside the callback and finish drawing before resizing.
+For Cairo, create [`AppGl`](AppGl.md#appgl) inside the callback and finish drawing before resizing.
 Bind each canvas separately. Set `dc` to `nullptr` on every attached canvas before destroying the backend if the canvases remain alive.
 
 **Value**
@@ -45,7 +45,7 @@ Public member for use on the GUI thread on Linux and Windows.
 
 **See also**
 
-[`init`](#init) · [`AppCr`](AppCr.md#appcr) · [Examples](#examples)
+[`init`](#init) · [`AppGl`](AppGl.md#appgl) · [Examples](#examples)
 
 ## init
 
@@ -81,7 +81,7 @@ The `buffer` overload requires an empty canvas. It retains the caller's pixels, 
 row padding, and sets `update` to the full image. Keep the pixels at a fixed address
 until `deleteMemGC()` or destruction. Prepare the maximum size before entering the event loop.
 EXGL keeps the drawing context in the canvas and uses fixed storage for drawing operations.
-`cr` points to the canvas’s [`ExglCtx`](../../../../libex2/exgl/exglctx.h). `exgl_t` is an alias for `ExglCtx`. The application uses `AppCr` to manage the Cairo context.
+`cr` points to the canvas’s [`ExglCtx`](../../../../libex2/exgl/exglctx.h). `exgl_t` is an alias for `ExglCtx`. The application uses `AppGl` to manage the Cairo context.
 
 The widget destructor deletes `canvas`. Allocate a canvas dynamically before transferring
 it to a window, and keep borrowed pixels alive until the window releases the canvas.
@@ -98,7 +98,44 @@ Window canvases on Linux and Windows. Use the GUI thread or serialize access wit
 
 **See also**
 
-[`resize`](#resize) · [`ExImage::init`](ExImage.md#init) · [`AppCr::AppCr`](AppCr.md#appcr) · [Examples](#examples)
+[`resize`](#resize) · [`ExImage::init`](ExImage.md#init) · [`AppGl::AppGl`](AppGl.md#appgl) · [Examples](#examples)
+
+## createMemGC
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+virtual bool createMemGC(int32 width, int32 height);
+virtual void deleteMemGC();
+```
+
+**Arguments**
+
+- `width`, `height` — Positive width and height in pixels.
+
+**Library**
+
+`libex2`
+
+**Description**
+
+The default `createMemGC()` releases the existing context and image **before** validating the dimensions and preparing a new ARGB32 buffer. Both [`init(w, h)`](#init) and `init(widget)` call this function. Use [`resize()`](#resize) to stay within the existing buffer.
+
+`deleteMemGC()` clears `cr` and the pixel binding in `gc` and resets the reserved width and height to zero. It frees owned pixels and leaves borrowed arrays and the app’s [`dc`](#dc) under their owners’ control. Release application drawing objects that reference the pixels before calling it.
+
+**Returns**
+
+`createMemGC()` returns `true` after preparing the buffer and context. Invalid dimensions or allocation failure return `false` and leave the previous buffer unavailable. `deleteMemGC()` returns no value.
+
+**Classification**
+
+Use on the GUI thread.
+
+**See also**
+
+[`init`](#init) · [`resize`](#resize) · [`ExImage::clear`](ExImage.md#clear) · [Examples](#examples)
 
 ## resize
 
@@ -121,13 +158,15 @@ bool ensureSize(int32 w, int32 h);
 
 **Description**
 
-`resize()` keeps the pixels and stride within the reserved dimensions and sets `update` to the new area at `origin`. Row padding does not count toward the maximum width.
+Finish using the app’s [`AppGl`](AppGl.md#appgl) and surfaces that reference the existing pixels before calling either function. On success, `update` covers the new extent starting at `origin`.
 
-`ensureSize()` allocates storage if an owned buffer is absent or too small. It never replaces a borrowed buffer. Finish using application painters and surfaces before resizing.
+`resize()` works within the reserved width and height and preserves the pixels and stride. Row padding does not count toward the reserved width.
+
+`ensureSize()` first tries `resize()`. It leaves borrowed arrays in place. If the internal buffer is absent or too small, `ensureSize()` checks the requested dimensions and bounds. Once these checks pass, it releases any existing internal buffer and calls [`createMemGC()`](#creatememgc) to prepare a new one. It does not copy the previous image.
 
 **Returns**
 
-Returns `true` on success. `resize()` rejects oversized requests without changing the dimensions. A failed allocation in `ensureSize()` may discard the previous owned buffer.
+Returns `true` on success. Both functions return `false` for nonpositive dimensions or if adding the dimensions to `origin` would exceed `INT32_MAX`. With no context or insufficient reserved space, `resize()` also returns `false` and preserves the size. After releasing the old buffer, `ensureSize()` returns `false` if the additional width check or allocation in `createMemGC()` fails. The old buffer is lost and `cr` remains unavailable until a successful retry.
 
 **Classification**
 
@@ -219,17 +258,17 @@ bool resizeWindow(ExWindow& window, int32 w, int32 h) {
 }
 ```
 
-The same callback draws with EXGL first and with `AppCr` after the application attaches its backend.
-Compile the example with `-DCONF_CAIRO=1` and link the [app’s Cairo implementation](AppCr.md#appcr) to draw with Cairo into the same `gc` on the second call.
+The same callback draws with EXGL first and with `AppGl` after the application attaches its backend.
+Compile the example with `-DCONF_CAIRO=1` and link the [app’s Cairo implementation](AppGl.md#appgl) to draw with Cairo into the same `gc` on the second call.
 
 ```cpp
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 
-struct ExAppGdc {
+struct ExAppGl {
     void draw(ExCanvas* canvas, const ExRegion* damage) {
-        AppCr app(canvas, damage);
-        app.fill_rect_rgba(0, 0, 8, 8, AppCr::Color(0., 1., 0.));
+        AppGl app(canvas, damage);
+        app.fill_rect_rgba(0, 0, 8, 8, AppGl::Color(0., 1., 0.));
     }
 };
 
@@ -240,7 +279,7 @@ void drawTile(ExCanvas* canvas, const ExWgtRes*, const ExRegion* damage) {
 }
 
 int main() {
-    ExAppGdc backend;
+    ExAppGl backend;
     ExCanvas canvas;
     if (!canvas.init(8, 8)) return 1;
     drawTile(&canvas, nullptr, nullptr);
@@ -252,4 +291,4 @@ int main() {
 }
 ```
 
-[Back to top](#excanvas-api) · [API index](README.md)
+[Back to top](#excanvas-class) · [API index](README.md)

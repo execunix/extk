@@ -1,4 +1,4 @@
-# ExMsgFifo API
+# ExMsgFifo class
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExMsgFifo.md)
 
@@ -6,9 +6,78 @@ Queue messages in order and skip those whose receiver tokens have expired. Optio
 
 [libex2/extk/exmessage.h](../../../../libex2/extk/exmessage.h) · [libex2/extk/exmessage.cpp](../../../../libex2/extk/exmessage.cpp)
 
-[`post`](#post) · [`seekMessage`](#seekmessage) · [`getMessage`](#getmessage) · [`filter`](#filter)
+[`capacity`](#capacity) · [`enter`](#enter) · [`post`](#post) · [`seekMessage`](#seekmessage) · [`getMessage`](#getmessage) · [`filter`](#filter) · [`clear`](#clear)
 
 [ExWatch::post()](ExWatch.md#post) sends the addresses of a callback and its data to a specific watch. Use [ExPostMessage()](Global.md#expostmessage) to send an [ExMsg](ExMsg.md#exmsg) by value to the GUI thread and wake `exWatchDisp`.
+
+## capacity
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+size_t capacity() const;
+size_t size() const;
+size_t spare() const;
+bool empty() const;
+bool is_full() const;
+```
+
+**Library**
+
+`libex2`
+
+**Description**
+
+The counts exclude messages whose [receiver tokens](ExWeakLife.md#expired) have expired. Queries leave the physical slots intact. When all slots are occupied, `post()` reclaims expired entries before using the available space. `getMessage()` removes expired entries as it skips them at the head.
+
+Another thread can post or a receiver can expire between calls. Even after checking the available space, use the return value of [`post()`](#post) to determine whether it accepted the message.
+
+**Returns**
+
+`capacity()` returns the fixed capacity of 256. `size()` counts live messages and `spare()` returns `capacity() - size()`. `empty()` is true when no live messages remain. `is_full()` is true when all 256 slots hold live messages.
+
+**Classification**
+
+Message queue. Multiple threads can use the queue while it remains alive.
+
+**See also**
+
+[`post`](#post) · [`getMessage`](#getmessage) · [`clear`](#clear) · [Examples](#examples)
+
+## enter
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+bool enter() const;
+bool leave() const;
+```
+
+**Library**
+
+`libex2`
+
+**Description**
+
+Operations such as `post()`, `getMessage()`, and `seekMessage()` lock the queue internally. Acquire its [recursive mutex](ExMutex.md#lock) explicitly only when the next operation must run before another thread can change the queue. Match each successful `enter()` with one `leave()` on the same thread.
+
+The lock does not extend receiver lifetimes. Release it before waiting for another thread or processing native messages with `filter()`.
+
+**Returns**
+
+Each function returns `true` on success and `false` on failure. Releasing a lock the caller does not own triggers a diagnostic check.
+
+**Classification**
+
+Message queue. Multiple threads can use the queue while it remains alive.
+
+**See also**
+
+[`capacity`](#capacity) · [`seekMessage`](#seekmessage) · [`getMessage`](#getmessage) · [Examples](#examples)
 
 ## post
 
@@ -35,9 +104,9 @@ bool post(const ExMsg& em, const ExWeakLife& receiver);
 
 **Description**
 
-An internal lock protects the 256-slot queue. The new message replaces the last one only if both are `WM_MOUSEMOVE` messages that allow merging, neither has a lifetime token, `data`, or `collector`, and their `hwnd`, `emitter`, `wParam`, and `flag` fields match. With a token, both lookup and retrieval skip expired messages. This function does not wake the event loop.
+Local `post()` stores the message without waking an event loop. Use [`ExPostMessage()`](Global.md#expostmessage) for GUI delivery. A message with a receiver token never merges with another move. Once the token expires, [`size()`](#capacity), lookup, and retrieval skip that message.
 
-`size()`, `empty()`, `spare()`, and `is_full()` exclude expired messages. When all physical slots are occupied, the queue reclaims expired entries before rejecting a new message. `clear()` discards all messages and lifetime tokens. Each operation locks internally. Pair `enter()` with `leave()` to protect a sequence of operations.
+If both the new message and the tail are `WM_MOUSEMOVE` events posted with merging enabled, and neither has a lifetime token, `data`, or `collector`, the queue compares `hwnd`, `emitter`, `wParam`, and `flag`. If all four match, the new message replaces the entire tail even in a full queue. When `filter()` removes a trailing press or release and exposes an earlier move, that move stays separate from the next one.
 
 **Returns**
 
@@ -166,6 +235,36 @@ Message queue. The internal lock is held only during queue access.
 
 [`ExMsgFifo::seekMessage`](ExMsgFifo.md#seekmessage) · [`ExMsgFifo::getMessage`](ExMsgFifo.md#getmessage) · [Examples](#examples)
 
+## clear
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+void clear();
+```
+
+**Library**
+
+`libex2`
+
+**Description**
+
+The function discards all queued messages and lifetime tokens and resets the pending wakeup state. Objects referenced by messages remain under the caller’s control. The native Windows message queue is unaffected. Use [`filter()`](#filter) to remove messages by number or window.
+
+**Returns**
+
+`clear()` returns no value.
+
+**Classification**
+
+Message queue. Multiple threads can use the queue while it remains alive.
+
+**See also**
+
+[`capacity`](#capacity) · [`filter`](#filter) · [`ExPostMessage`](Global.md#expostmessage) · [Examples](#examples)
+
 ## Examples
 
 ![The first two moves merge at (30, 40). The move after the button release stays separate.](img/ExMsgFifo.svg)
@@ -203,4 +302,25 @@ The output, in order, is `move (30, 40)`, `up (30, 40)`, and `move (50, 60)`. Th
 
 Use `queue.post(move)` when drawing or replaying input requires every sample. `post()` returns `false` if the queue cannot accept another message.
 
-[Build and run this example](README.md#run-standalone-examples) · [connection.cpp](../../../../libex2/exux/tests/connection.cpp) · [test.cpp](../../../../libex2/exux/tests/test.cpp) · [Back to top](#exmsgfifo-api) · [API index](README.md)
+The next example invalidates the receiver token after posting the first message. The second message has no token.
+
+```cpp
+#include <extk2.h>
+
+int main() {
+    ExMsgFifo queue;
+    ExLife receiver;
+    const auto token = receiver.weak();
+    if (!queue.post(ExMsg(None, WM_APP, 10U), token)) return 1;
+    if (!queue.post(ExMsg(None, WM_APP, 20U))) return 2;
+    receiver.invalidate();
+    if (queue.size() != 1 || queue.spare() != 255) return 3;
+    if (queue.post(ExMsg(None, WM_APP, 30U), token)) return 4;
+    ExMsg copy;
+    return queue.getMessage(copy) && copy.wParam == 20U && queue.empty() ? 0 : 5;
+}
+```
+
+One live message remains, leaving 255 slots available. Posting again with the expired token fails. The program exits with code `0` when `getMessage()` skips the expired entry and retrieves `20`.
+
+[Build and run this example](README.md#run-standalone-examples) · [connection.cpp](../../../../libex2/exux/tests/connection.cpp) · [test.cpp](../../../../libex2/exux/tests/test.cpp) · [Back to top](#exmsgfifo-class) · [API index](README.md)

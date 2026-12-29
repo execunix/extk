@@ -1,4 +1,4 @@
-# ExHangulInput API
+# ExHangulInput 클래스
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExHangulInput.md)
 
@@ -136,13 +136,15 @@ bool dispatch(ExTextInputTarget& target, std::u32string_view committed = {}) con
 
 확정한 문자는 UTF-8로 변환해 `Commit`으로 보냅니다. 남은 조합이 있으면 커서를 조합 끝에 둔 `Preedit`을 이어서 보냅니다. 둘 다 비어 있으면 `Cancel`을 보냅니다. 조합기를 초기화한 뒤에는 `dispatch(target)`으로 화면의 조합 표시도 지워주세요.
 
+확정 문자열과 조합 문자열은 두 이벤트를 보내기 전에 모두 변환합니다. 변환에 실패하면 아무 이벤트도 보내지 않습니다. `Commit`을 처리한 대상이 다음 `Preedit`을 거부하면 이미 삽입한 문자는 남으므로 같은 확정 문자열을 다시 보내지 않습니다.
+
 **Returns**
 
 변환과 전달에 성공하면 `true`를 반환합니다. 대상이 이벤트를 거부하면 `false`를 반환합니다. 먼저 처리한 이벤트는 유지됩니다.
 
 **Classification**
 
-GUI 스레드에서 호출해주세요.
+GUI 스레드에서 호출합니다.
 
 **See also**
 
@@ -167,4 +169,4 @@ bool enterSchool(ExTextField& field) {
 }
 ```
 
-[libex2/exux/tests/hangul.cpp](../../../../libex2/exux/tests/hangul.cpp) · [페이지 처음](#exhangulinput-api) · [API 색인](README.md)
+[libex2/exux/tests/hangul.cpp](../../../../libex2/exux/tests/hangul.cpp) · [페이지 처음](#exhangulinput-클래스) · [API 색인](README.md)

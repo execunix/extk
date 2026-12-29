@@ -77,5 +77,5 @@
   <path d="M270 642H334" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
   <path d="M650 642H586" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
   <text x="460" y="730" text-anchor="middle" class="label">화살표는 사용하는 쪽에서 사용되는 쪽을 가리킵니다. 마름모는 멤버로 직접 소유한다는 뜻입니다.</text>
-  <text x="460" y="754" text-anchor="middle" class="label">표면이 있으면 crs는 이미지 자신을 가리킵니다. Cairo 구성의 AppCr는 같은 픽셀로 별도 표면을 만듭니다.</text>
+  <text x="460" y="754" text-anchor="middle" class="label">표면이 있으면 crs는 이미지 자신을 가리킵니다. Cairo 구성의 AppGl은 같은 픽셀로 별도 표면을 만듭니다.</text>
 </svg>

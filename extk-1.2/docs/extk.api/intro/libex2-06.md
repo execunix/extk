@@ -46,7 +46,7 @@ extk-1.2/
 ├── mkcore/
 │   ├── config.mk            툴체인, 빌드 구성, 출력 경로
 │   ├── depend.mk            .o와 .d의 의존 관계
-│   └── cairo.mk             앱의 AppCr 컴파일과 Cairo 링크 옵션
+│   └── cairo.mk             앱의 AppGl 컴파일과 Cairo 링크 옵션
 ├── libex2/
 │   ├── Makefile             콘솔과 UX 빌드 대상 선택
 │   ├── core.mk              콘솔용 libec2 정적 라이브러리
@@ -73,7 +73,7 @@ Linux에서 이 글의 명령은 `extk-1.2/`에서 실행해주세요. `libex2`�
 sudo apt install build-essential pkg-config libx11-dev libpng-dev libjpeg-dev zlib1g-dev
 ```
 
-기본 빌드에는 `libicu-dev`와 `libfreetype-dev`도 설치해주세요. `CONF_CAIRO=y`로 전체 빌드를 실행하면 `appdemo2`를 포함하므로 `libcairo2-dev`, `libharfbuzz-dev`와 `libgtk-3-dev`가 더 필요합니다. 먼저 X11용 `libex2`만 빌드해보겠습니다.
+기본 빌드에는 `libicu-dev`와 `libfreetype-dev`도 설치해주세요. `CONF_CAIRO=y`로 전체 빌드를 실행하면 `appdemo2`를 포함하므로 `libcairo2-dev`, `libharfbuzz-dev`와 `libgtk-3-dev`가 더 필요합니다. 먼저 X11용 `libex2`만 빌드해봅니다.
 
 ```sh
 make -j"$(nproc)" CONF_X11=y libex2
@@ -248,7 +248,7 @@ libextk: libex2
 
 최상위 Makefile은 `$(patsubst libextk,libex2/exux,$@)`로 빌드 디렉터리를 정합니다. `libextk` 타깃은 [libex2/exux/Makefile](../../../libex2/exux/Makefile)을 실행합니다. 공용 위젯의 정적 라이브러리와 그 의존성만 빌드하려면 `extk-1.2/`에서 `make -C libex2/exux CONF_X11=y target-ar`를 실행하면 됩니다.
 
-[appdemo](../../../appdemo/Makefile)는 `CONF_CAIRO=y`일 때만 [cairo.mk](../../../mkcore/cairo.mk)를 읽습니다. 앱이 `-DCONF_CAIRO=1`로 [appcr.cpp](../../../appcommon/appcr.cpp)를 컴파일하고 Cairo를 링크합니다. [appdemo2](../../../appdemo2/Makefile)는 단독 빌드에서도 항상 `cairo.mk`를 읽습니다. X11 전체 빌드에서 `CONF_CAIRO=y`를 지정하면 [apptetris](../../../apptetris/Makefile)도 빌드 대상에 추가되며 그리기에는 EXGL을 사용합니다.
+[appdemo](../../../appdemo/Makefile)는 `CONF_CAIRO=y`일 때만 [cairo.mk](../../../mkcore/cairo.mk)를 읽습니다. 앱이 `-DCONF_CAIRO=1`로 [appgl.cpp](../../../appcommon/appgl.cpp)를 컴파일하고 Cairo를 링크합니다. [appdemo2](../../../appdemo2/Makefile)는 단독 빌드에서도 항상 `cairo.mk`를 읽습니다. X11 전체 빌드에서 `CONF_CAIRO=y`를 지정하면 [apptetris](../../../apptetris/Makefile)도 빌드 대상에 추가되며 그리기에는 EXGL을 사용합니다.
 
 | `extk-1.2/`에서 실행할 명령 | 빌드 범위 |
 | --- | --- |

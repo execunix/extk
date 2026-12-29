@@ -101,8 +101,8 @@ ExLabel* addTitle(ExWidget* parent) {
 문자 경계와 NFC 정규화에는 ICU를 사용합니다.
 글꼴 팩을 미리 읽거나 `ExRes::loadFont()`로 FreeType 글꼴을 준비할 수 있습니다.
 
-Cairo를 쓰는 앱은 [AppCr](../../appcommon/appcr.h)를 그리기 콜백 안에서 생성합니다.
-`AppCr`가 소멸할 때까지 캔버스의 픽셀 버퍼를 유지해주세요.
+Cairo를 쓰는 앱은 그리기 콜백에서 [AppGl](../../appcommon/appgl.h)을 생성합니다.
+`AppGl`이 소멸할 때까지 캔버스의 픽셀 버퍼를 유지해주세요.
 Linux에서 정적으로 링크할 때는 `libextk`, `libex2`, 시스템 라이브러리 순으로 지정합니다.
 Cairo를 선택해도 같은 두 라이브러리를 사용합니다.
 
@@ -247,7 +247,7 @@ Visual Studio 2022·2026에서 `libextk`를 빌드하면 위젯 헤더를 각 �
 `extk/include/exux/`에 복사합니다.
 복사한 헤더를 사용하는 외부 프로젝트에서는 이 경로를 포함 디렉터리에 지정해주세요.
 
-Linux에서 이전 빌더가 생성한 Makefile을 유지하는 경우 `-lfreetype -licuuc`를 링크 목록에
+Linux에서 이전 빌더가 생성한 Makefile을 계속 쓴다면 링크 목록에 `-lfreetype -licuuc`를
 추가해주세요.
 [새 생성 규칙](../../extkbldr/src/projectgen.cpp)은 이 항목을 포함합니다.
 MSYS2 빌드는 [공통 설정](../../mkcore/extk-win32.mk)에서 `pkg-config`로 라이브러리 이름을 찾습니다.

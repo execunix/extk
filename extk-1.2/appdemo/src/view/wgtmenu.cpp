@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include "../../../appcommon/appcr.h"
+#include "../../../appcommon/appgl.h"
 #include "osal/osal.h"
 #include "wgtmenu.h"
 #include "wndmain.h"
@@ -91,9 +91,9 @@ void WgtMenu::Popup::clear() {
 
 void WgtMenu::onDrawMenuPopBkgd(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
     const Popup* popup = (const Popup*)wgtres;
-    AppCr cr(canvas, damage);
-    AppCr::Rect rc(popup->calcRect());
-    AppCr::Color fc; // fill color
+    AppGl cr(canvas, damage);
+    AppGl::Rect rc(popup->calcRect());
+    AppGl::Color fc; // fill color
     fc.set(0.f, 0.f, 0.f, popup->opacity);
     cr.fill_rect_rgba(rc, fc);
 
@@ -101,16 +101,16 @@ void WgtMenu::onDrawMenuPopBkgd(ExCanvas* canvas, const ExWgtRes* wgtres, const 
 }
 
 void WgtMenu::onDrawMenuPop(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
-    AppCr cr(canvas, damage);
-    AppCr::Rect rc(wgtres->calcRect());
-    AppCr::Point p2(rc.p2());
+    AppGl cr(canvas, damage);
+    AppGl::Rect rc(wgtres->calcRect());
+    AppGl::Point p2(rc.p2());
 
     Menu* menu = (Menu*)wgtres->getData();
     bool isFocused = wgtres->getFlags(Ex_Focused);
     for (Menu* im = focused; im->parent; im = im->parent)
         if (im->view == wgtres) isFocused = true;
     if (menu->flag & Menu::Separator) {
-        AppCr::Point p1(rc.x + 36.f, rc.y + menuHeight + 1.5f);
+        AppGl::Point p1(rc.x + 36.f, rc.y + menuHeight + 1.5f);
         cr.set_source_rgb(1.f, 1.f, 1.f);
         cr.move_to(p1.x, p1.y);
         cr.line_to(p2.x, p1.y);
@@ -134,35 +134,35 @@ void WgtMenu::onDrawMenuPop(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRe
     rc.h = (double)menuHeight;
     if (!(menu->flag & Menu::Disabled) &&
         isFocused) {
-        cr.fill_rect_rgba(rc, AppCr::Color(.5f));
+        cr.fill_rect_rgba(rc, AppGl::Color(.5f));
     }
     rc.x += 36.f;
-    AppCr::Color tc;
+    AppGl::Color tc;
     if (menu->flag & Menu::Disabled)
         tc.set(.5f, .5f, .5f);
     else
         tc.set(1.f, 1.f, 1.f);
     cr.set_font(res.f.gothic.crf, fontSize);
-    cr.show_text(menu->text, tc, cr.text_align(canvas->fe, menu->extents, rc, AppCr::Left));
+    cr.show_text(menu->text, tc, cr.text_align(canvas->fe, menu->extents, rc, AppGl::Left));
 }
 
 void WgtMenu::onDrawMenuBarBkgd(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
-    AppCr cr(canvas, damage);
-    AppCr::Rect rc(wgtres->calcRect());
-    AppCr::Color fc; // fill color
+    AppGl cr(canvas, damage);
+    AppGl::Rect rc(wgtres->calcRect());
+    AppGl::Color fc; // fill color
     fc.set(0.f, 0.f, 0.f, .5f);
     cr.fill_rect_rgba(rc, fc);
 }
 
 void WgtMenu::onDrawMenuBar(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
-    AppCr cr(canvas, damage);
-    AppCr::Rect rc(wgtres->calcRect());
+    AppGl cr(canvas, damage);
+    AppGl::Rect rc(wgtres->calcRect());
     Menu* menu = (Menu*)wgtres->getData();
     Popup* pop = popList.empty() ? NULL : popList.back();
     bool isPopFocused = pop && pop->link == menu;
     bool isPtrEntered = !pop && wgtres->getFlags(Ex_PtrEntered);
     if (isPopFocused || isPtrEntered) {
-        AppCr::Color fc; // fill color
+        AppGl::Color fc; // fill color
         if (isPopFocused)
             fc.set(0.f, 0.f, 0.f, .75f);
         else
@@ -170,13 +170,13 @@ void WgtMenu::onDrawMenuBar(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRe
         cr.fill_rect_rgba(rc, fc);
     }
     cr.set_font(res.f.gothic.crf, fontSize);
-    cr.show_text(menu->text, AppCr::Color(1.f), cr.text_align(canvas->fe, menu->extents, rc));
+    cr.show_text(menu->text, AppGl::Color(1.f), cr.text_align(canvas->fe, menu->extents, rc));
 }
 
 uint32 WgtMenu::onLayoutHorz(ExWidget* widget, ExCbInfo* cbinfo) {
     ExRect* horz = (ExRect*)cbinfo->data;
     Menu* menu = (Menu*)widget->getData();
-    AppCr::text_extent(AppCr(window->canvas, nullptr).cr(), res.f.gothic.crf, fontSize, menu->text, &menu->extents);
+    AppGl::text_extent(AppGl(window->canvas, nullptr).cr(), res.f.gothic.crf, fontSize, menu->text, &menu->extents);
     int menu_width = (int)menu->extents.width + 36;
     widget->area.set(horz->x, horz->y, menu_width, horz->h);
     horz->x += menu_width + 1;
@@ -187,7 +187,7 @@ uint32 WgtMenu::onLayoutHorz(ExWidget* widget, ExCbInfo* cbinfo) {
 uint32 WgtMenu::onLayoutVert(ExWidget* widget, ExCbInfo* cbinfo) {
     ExRect* vert = (ExRect*)cbinfo->data;
     Menu* menu = (Menu*)widget->getData();
-    AppCr::text_extent(AppCr(window->canvas, nullptr).cr(), res.f.gothic.crf, fontSize, menu->text, &menu->extents);
+    AppGl::text_extent(AppGl(window->canvas, nullptr).cr(), res.f.gothic.crf, fontSize, menu->text, &menu->extents);
     int menu_width = (int)menu->extents.width + 120;
     int separator = menu->flag & Menu::Separator ? 3 : 0;
     if (vert->w < menu_width) vert->w = menu_width; // save max width

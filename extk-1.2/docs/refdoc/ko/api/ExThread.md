@@ -1,4 +1,4 @@
-# ExThread API
+# ExThread 클래스
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExThread.md)
 
@@ -6,7 +6,7 @@
 
 [libex2/excu/exthread.h](../../../../libex2/excu/exthread.h) · [libex2/excu/exthread.cpp](../../../../libex2/excu/exthread.cpp)
 
-[`create`](#create) · [`join`](#join) · [`self`](#self) · [`getState`](#getstate) · [`ExInitProcess`](#exinitprocess) · [`ExFiniProcess`](#exfiniprocess) · [`ExGetCurrentTime`](#exgetcurrenttime) · [`ExThreadGetTime`](#exthreadgettime)
+[`create`](#create) · [`Proc`](#create) · [`join`](#join) · [`self`](#self) · [`getTlsSelf`](#self) · [`setTlsSelf`](#self) · [`getState`](#getstate) · [`id`](#getstate) · [`getPriority`](#getpriority) · [`setPriority`](#getpriority) · [`exit`](#exit) · [`ExInitProcess`](#exinitprocess) · [`ExFiniProcess`](#exfiniprocess) · [`ExGetCurrentTime`](#exgetcurrenttime) · [`ExThreadGetTime`](#exthreadgettime)
 
 ## create
 
@@ -17,6 +17,17 @@
 ```cpp
 #include <extk2.h>
 
+class Proc {
+public:
+    Proc() noexcept = default;
+    template <typename A, typename B>
+    Proc(A* d, uint32 (A::*f)(B*)) noexcept;
+    template <typename A, typename B>
+    Proc(uint32 (*f)(A*, B*), A* d) noexcept;
+    explicit operator bool() const noexcept;
+    uint32 operator()(ExThread* thread) const;
+};
+
 explicit ExThread(const char* name) noexcept;
 bool create(const Proc& proc, size_t stacksize = 1048576UL, bool joinable = true);
 ```
@@ -24,7 +35,7 @@ bool create(const Proc& proc, size_t stacksize = 1048576UL, bool joinable = true
 **Arguments**
 
 - `name` — 디버그 로그에 쓰는 이름입니다. 포인터를 보관하므로 문자열 리터럴처럼 오래 유지되는 값을 넘겨주세요.
-- `proc` — 스레드가 실행할 함수입니다.
+- `proc` — 새 스레드의 실행 함수입니다. `Proc`은 `d`에 수신자 또는 사용자 데이터 포인터를, `f`에 호출할 함수 포인터를 받습니다. 스레드가 시작되면 `thread`로 그 `ExThread` 객체를 전달합니다.
 - `stacksize` — 스택 크기(바이트)입니다. `0`이면 운영체제 기본값을 사용합니다.
 - `joinable` — `true`이면 다른 스레드에서 `join()`으로 종료를 기다립니다.
 
@@ -41,6 +52,8 @@ bool create(const Proc& proc, size_t stacksize = 1048576UL, bool joinable = true
 **Returns**
 
 스레드를 만들면 `true`입니다. 빈 콜백, 수신자 불일치, 사용 중인 객체, 속성 설정 오류 또는 생성 실패 시 `false`를 반환하며 이전 상태를 유지합니다.
+
+`Proc`를 `bool`로 변환하면 호출 대상이 있는지 확인할 수 있습니다. `Proc::operator()`는 작업 함수의 반환값을 돌려줍니다. 호출 대상이나 스레드가 없거나 파생 타입에 필요한 수신자가 일치하지 않으면 작업 함수를 호출하지 않고 `0U`를 반환합니다.
 
 **Classification**
 
@@ -96,7 +109,13 @@ Linux, Windows. 대상과 다른 스레드에서 호출합니다.
 #include <extk2.h>
 
 static ExThread* self() noexcept;
+static ExThread* getTlsSelf() noexcept;
+static void setTlsSelf(ExThread* self) noexcept;
 ```
+
+**Arguments**
+
+- `self` — 현재 스레드의 로컬 저장소에 기록할 포인터입니다. `nullptr`로 지울 수 있습니다.
 
 **Library**
 
@@ -104,11 +123,11 @@ static ExThread* self() noexcept;
 
 **Description**
 
-스레드 로컬 저장소를 조회합니다. `create()`로 만든 작업 스레드와 `ExInitProcess()`에 등록한 메인 스레드에서 사용할 수 있습니다.
+스레드 로컬 저장소를 조회합니다. `create()`로 만든 작업 스레드와 `ExInitProcess()`에 등록한 메인 스레드에서 사용할 수 있습니다. `self()`는 `getTlsSelf()`가 읽은 포인터를 반환합니다. `setTlsSelf()`는 라이브러리가 이 포인터를 기록할 때 사용합니다. 이 함수만 호출하면 스레드 ID, 상태와 워치 잠금은 그대로입니다. 앱에서는 [ExInitProcess()](#exinitprocess)와 [create()](#create)에 등록을 맡겨주세요.
 
 **Returns**
 
-등록한 객체의 주소입니다. 등록되지 않은 스레드에서는 `nullptr`입니다.
+등록한 객체의 주소입니다. 등록되지 않은 스레드에서는 `nullptr`입니다. `setTlsSelf()`는 반환값이 없습니다.
 
 **Classification**
 
@@ -127,6 +146,11 @@ Linux, Windows. 어느 스레드에서나 호출할 수 있습니다.
 
 enum class State : uint8 { Idle, Borrowed, Joinable, Detached };
 State getState() const noexcept;
+#ifdef WIN32
+DWORD id() const noexcept;
+#else
+pthread_t id() const noexcept;
+#endif
 ```
 
 **Library**
@@ -135,11 +159,11 @@ State getState() const noexcept;
 
 **Description**
 
-스레드 객체의 상태를 원자적으로 조회합니다. `Joinable`은 작업이 끝나도 `join()`에 성공할 때까지 유지합니다. `Detached`는 콜백과 라이브러리의 객체 접근이 끝나면 `Idle`로 바뀝니다. 운영체제의 스레드 종료까지 기다려야 하면 `Joinable`을 사용합니다.
+스레드 객체의 상태를 원자적으로 조회합니다. `Joinable`은 작업이 끝나도 `join()`에 성공할 때까지 유지합니다. `Detached`는 콜백과 라이브러리의 객체 접근이 끝나면 `Idle`로 바뀝니다. 운영체제의 스레드 종료까지 기다려야 하면 `Joinable`을 사용합니다. `id()`는 운영체제의 스레드 식별자를 조회합니다. 식별자를 읽는 동안 다른 스레드에서 같은 객체를 다시 시작하거나 `join()`으로 정리하지 않도록 동기화합니다.
 
 **Returns**
 
-`Idle`은 사용 가능, `Borrowed`는 Main Watch, `Joinable`은 종료 대기 가능, `Detached`는 분리 실행입니다.
+`Idle`은 사용 가능, `Borrowed`는 Main Watch, `Joinable`은 종료 대기 가능, `Detached`는 분리 실행입니다. `id()`는 `Idle`이면 Windows에서 `0U`, Linux에서 `pthread_t{}`를 반환합니다. 그 밖의 상태에서는 저장된 식별자를 반환합니다.
 
 **Classification**
 
@@ -149,6 +173,86 @@ Linux, Windows.
 
 [`create`](#create) · [`join`](#join) · [예제](#examples)
 
+## getPriority
+
+Windows에서 스레드의 우선순위를 조회하거나 변경합니다.
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+#ifdef WIN32
+int32 getPriority() const noexcept;
+int32 setPriority(int32 priority);
+#endif
+```
+
+**Arguments**
+
+- `priority` — Windows 우선순위 값입니다. `ExThread`의 `PrioLow`, `PrioNormal`, `PrioHigh`, `PrioUrgent`를 사용할 수 있습니다.
+
+**Library**
+
+`libec2` / `libex2`
+
+**Description**
+
+`Borrowed` 상태의 Main Watch는 복제한 핸들을 사용합니다. `Joinable` 스레드는 `join()`이 성공할 때까지 핸들을 유지합니다. `Detached` 스레드는 생성 직후 핸들을 닫으므로 두 함수를 사용할 수 없습니다.
+
+**Returns**
+
+`getPriority()`는 핸들이 있으면 Windows의 우선순위 조회 결과를, 없으면 `-1`을 반환합니다. `PrioLow`도 `-1`이므로 이 값만으로 핸들 유무를 판단할 수 없습니다. `setPriority()`는 성공하면 `0`, 핸들이 없거나 변경에 실패하면 `-1`을 반환합니다.
+
+**Classification**
+
+Windows 전용입니다.
+
+**See also**
+
+[`create`](#create) · [`getState`](#getstate) · [예제](#examples)
+
+## exit
+
+호출한 작업 스레드의 실행을 끝냅니다.
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+#ifdef WIN32
+static void exit(DWORD dwExitCode);
+#else
+static void exit(void* retval);
+#endif
+```
+
+**Arguments**
+
+- `dwExitCode` — Windows에서 `ExitThread()`에 전달하는 종료 코드입니다.
+- `retval` — Linux에서 `pthread_exit()`에 전달하는 포인터입니다.
+
+**Library**
+
+`libec2` / `libex2`
+
+**Description**
+
+현재 스레드의 로컬 등록을 지우고 `Detached` 객체를 `Idle`로 되돌린 뒤 운영체제의 종료 함수를 호출합니다. `Joinable` 객체는 여전히 다른 스레드에서 [join()](#join)으로 정리해야 합니다. 일반 작업 함수가 `0U`를 반환해도 같은 방식으로 등록을 해제합니다. 워치 콜백에서는 [setHalt()](ExWatch.md#sethalt)로 정지를 요청하고 복귀해야 정리 훅과 잠금 해제까지 실행됩니다.
+
+**Returns**
+
+호출한 위치로 복귀하지 않습니다. `join()`은 종료 코드나 포인터를 호출자에게 전달하지 않습니다.
+
+**Classification**
+
+Linux와 Windows에서 작업 스레드가 호출합니다.
+
+**See also**
+
+[`create`](#create) · [`self`](#self) · [`ExWatch::process`](ExWatch.md#process) · [예제](#examples)
+
 ## ExInitProcess
 
 **Synopsis**
@@ -156,6 +260,8 @@ Linux, Windows.
 ```cpp
 #include <extk2.h>
 
+extern const char* exModulePath;
+extern const char* exModuleName;
 bool ExInitProcess(ExWatch* self, const char* pathname = nullptr);
 ```
 
@@ -220,6 +326,11 @@ Linux, Windows.
 
 ```cpp
 #include <extk2.h>
+
+typedef struct {
+    int64 tv_sec;
+    long tv_usec;
+} ExTimeVal;
 
 void ExGetCurrentTime(ExTimeVal* result) noexcept;
 ```
@@ -314,4 +425,4 @@ int main() {
 
 GUI 앱에서 작업이 끝나는 즉시 알리려면 `run()`에서 반환하기 전에 `ExEmitMessage(WM_APP + 2, 0U)`를 호출해주세요. 큐 등록 실패를 확인하려면 [ExPostMessage](Global.md#expostmessage)를 사용해주세요.
 
-[이 예제 빌드와 실행](README.md#독립-예제-실행) · [페이지 처음](#exthread-api) · [API 색인](README.md)
+[이 예제 빌드와 실행](README.md#독립-예제-실행) · [페이지 처음](#exthread-클래스) · [API 색인](README.md)

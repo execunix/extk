@@ -8,7 +8,7 @@
 
 [appdemo](../../appdemo/)에서 패널을 움직이는 데는 `libex2`만 필요합니다. [appdemo2](../../appdemo2/)에서 리스트뷰를 스크롤하거나 한글을 입력할 때는 `libextk`도 사용합니다. 두 앱은 같은 그래픽 코어를 사용합니다.
 
-**설계 결론** — 콘솔과 GUI는 공통 소스를 각자의 설정으로 빌드합니다. GUI 앱은 필요한 위젯에 따라 링크할 라이브러리를 정합니다. 그리기 방식은 앱에서 선택합니다. [20편](20_ExTk_Library_Design.md)과 [21편](21_ExTk_Library_Layout.md)에서 검토한 네 소스 디렉터리와 공개 헤더를 적용하고, 배포하는 라이브러리 이름은 유지했습니다.
+**설계 결론** — 콘솔과 GUI는 공통 소스를 각자의 설정으로 빌드합니다. GUI 앱은 필요한 위젯에 따라 링크할 라이브러리를 정하고 그리기 방식도 직접 선택합니다. [20편](20_ExTk_Library_Design.md)과 [21편](21_ExTk_Library_Layout.md)에서 검토한 네 소스 디렉터리와 공개 헤더를 적용하고, 배포하는 라이브러리 이름은 유지했습니다.
 
 ---
 ## 1. 앱별 헤더와 링크 순서
@@ -66,7 +66,7 @@
 
 ### 3.1. 메시지를 받아 화면을 갱신하는 순서
 
-![ExPostMessage가 메시지를 복사한 뒤 GUI 워치가 메시지, 만료 타이머, 화면 출력, 위젯 수거와 I/O 대기를 처리하는 순서](img/22-02-gui-dispatch.svg)
+![ExPostMessage가 메시지를 복사한 뒤 GUI 스레드의 워치가 메시지, 만료 타이머, 화면 출력, 위젯 수거와 I/O 대기를 처리하는 순서](img/22-02-gui-dispatch.svg)
 
 [메시지 처리 흐름 원본 보기](img/22-02-gui-dispatch.svg)
 
@@ -88,7 +88,7 @@
 
 입력 처리기나 타이머에서 위젯 상태를 바꾸고 `damage()`로 갱신을 요청합니다. [ExRender](../../libex2/extk/exrender.cpp)가 가시 영역을 계산하면 [ExDrawFunc](../../libex2/extk/excbfunc.h)와 `paint()`에서는 위젯 상태를 읽고 지정된 영역에만 그립니다. **Draw 콜백에서는 현재 위젯과 다른 위젯 모두 조작할 수 없습니다.** 생성·삭제, 배치, 표시, 포커스 변경과 `damage()` 호출도 그리기 밖에서 처리합니다.
 
-[ExCanvas](../../libex2/extk/excanvas.h)의 `gc`는 [ExImage](../../libex2/extk/eximage.h)입니다. `dc`는 앱이 소유하는 그리기 객체를 가리킵니다. 캔버스 크기가 바뀔 수 있으므로 그릴 때마다 `gc.bits`와 `gc.bpl`을 다시 읽습니다. 앱에서 Cairo를 쓰면 [AppCr](../../appcommon/appcr.h)와 [appcr.cpp](../../appcommon/appcr.cpp)를 사용합니다. `libex2`와 `libextk`는 EXGL을 사용합니다.
+[ExCanvas](../../libex2/extk/excanvas.h)의 `gc`는 [ExImage](../../libex2/extk/eximage.h)입니다. `dc`는 앱이 소유하는 그리기 객체를 가리킵니다. 캔버스 크기가 바뀔 수 있으므로 그릴 때마다 `gc.bits`와 `gc.bpl`을 다시 읽습니다. 앱에서 Cairo를 쓰면 [AppGl](../../appcommon/appgl.h)과 [appgl.cpp](../../appcommon/appgl.cpp)를 사용합니다. `libex2`와 `libextk`는 EXGL을 사용합니다.
 
 `ExWatch::Storage`, `ExStream::Buffers`와 `ExImage::Buffer`로 소유자가 저장소를 제공할 수 있습니다. 빌려준 버퍼는 사용이 끝날 때까지 같은 주소에 둡니다. [destroy()](../../libex2/extk/exwidget.cpp)는 위젯을 트리에서 분리합니다. `Ex_FreeMemory`가 설정됐거나 회수 함수가 있는 위젯은 [수거 단계](../../libex2/extk/exapp.cpp)에서 정리합니다.
 

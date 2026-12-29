@@ -6,7 +6,7 @@ appdemo2는 [libex2와 libextk](../libex2/exux/README.md)를 함께 사용하는
 `libex2`가 입력과 그리기를 처리하고 `libextk`가 리스트뷰와 대화상자 등 공용 위젯을 제공합니다.
 왼쪽 2단 메뉴에서 페이지를 선택하면 본문이 바뀝니다.
 본문의 버튼으로 카운터를 조절하거나 애니메이션을 재생할 수 있습니다.
-화면 위쪽에는 시계가, 아래쪽에는 상태 정보가 표시됩니다.
+화면 위쪽에는 시계가 보이고 아래쪽에는 상태 정보가 표시됩니다.
 
 | 환경 | 입력 | 부분 갱신 |
 | --- | --- | --- |
@@ -444,7 +444,7 @@ fi
 위젯 트리에서 이름이 유일하면 이름만 쓸 수도 있습니다.
 예를 들어 아래 스크립트는 설정을 열고 Day 스킨과 한국어를 선택한 뒤 저장합니다.
 활성화 명령은 포인터 위치와 윈도우 크기에 관계없이 위젯의 기존 동작을 실행합니다.
-위젯은 현재 화면에서 보이고 활성화되어 있어야 합니다.
+현재 화면에 보이고 활성화된 위젯만 지정할 수 있습니다.
 모달 팝업이 열려 있으면 맨 앞 팝업의 위젯만 조작할 수 있습니다.
 
 ```sh
@@ -511,9 +511,9 @@ appdemo2는 팝업 패널을 불투명도 95%, 패널 바깥의 어두운 배경
    [ExWidget::damage](../libex2/extk/exwidget.cpp) · [ExRender 컬링](../libex2/extk/exrender.cpp) ·
    [불투명 영역 계산](../libex2/extk/exwidget.cpp)
 2. 그리기 단계는 변경 영역과 겹치지 않는 위젯의 그리기 콜백을 건너뜁니다.
-   `AppCr`는 콜백에 전달된 영역의 사각형들을 `cairo_clip()`에 적용합니다.
+   `AppGl`은 콜백에 전달된 영역의 사각형들을 `cairo_clip()`에 적용합니다.
    겹치는 반투명 위젯은 그 클립 안에서만 아래 레이어와 합성됩니다.
-   [ExRender 그리기](../libex2/extk/exrender.cpp) · [AppCr 클립](../appcommon/appcr.cpp) ·
+   [ExRender 그리기](../libex2/extk/exrender.cpp) · [AppGl 클립](../appcommon/appgl.cpp) ·
    [Cairo 클립 문서](https://www.cairographics.org/manual/cairo-cairo-t.html#cairo-clip)
 3. `LcdOut::onFlush()`는 `render(painted)`로 받은 사각형들을 Cairo 클립에 합쳐 복사합니다.
    X11에서는 각 사각형을 `XPutImage()`로 전송합니다.
@@ -550,7 +550,7 @@ X11 노출 이벤트에서는 준비된 마지막 프레임을 전체 전송하�
 [WgtButton::init()](src/view/wgtbutton.cpp)은 그리기 콜백을 교체합니다.
 앱의 `onDraw()`는 Cairo로 버튼 배경과 텍스트를 그립니다.
 
-- `ExDrawFunc(this, &C::onDraw)`로 그리기 콜백을 연결하고, 한 번의 그리기에 `AppCr`를 하나만
+- `ExDrawFunc(this, &C::onDraw)`로 그리기 콜백을 연결하고, 한 번의 그리기에 `AppGl`을 하나만
   만듭니다(생성자가 `cairo_save`, 소멸자가 `cairo_restore`).
   Draw 콜백은 위젯 상태를 읽고 전달받은 영역에만 그립니다.
   위젯 조작과 `damage()` 호출은 Draw 콜백 밖에서 처리합니다.

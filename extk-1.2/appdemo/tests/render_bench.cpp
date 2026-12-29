@@ -5,7 +5,7 @@
 
 // Offscreen, single-threaded appdemo drawing benchmark. See render_bench.sh.
 
-#include "../../appcommon/appcr.h"
+#include "../../appcommon/appgl.h"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -78,7 +78,7 @@ struct Scene {
         const char* labels[] = {"File", "Edit", "View", "Window", "Help"};
         for (int i = 0; i < 5; ++i) {
             Menu* m = win.wgtMenu.rootMenu.add(labels[i], i);
-            AppCr::text_extent(AppCr(&canvas, nullptr).cr(), res.f.gothic.crf, 12., labels[i], &m->extents);
+            AppGl::text_extent(AppGl(&canvas, nullptr).cr(), res.f.gothic.crf, 12., labels[i], &m->extents);
             place(menu[i], i * 80, 36, 80, 30);
             menu[i].setData(m);
         }
@@ -145,7 +145,7 @@ struct Scene {
         }
         if (kind > Copy) {
             {
-                AppCr cr(&canvas, &full);
+                AppGl cr(&canvas, &full);
                 const bool perPixel = kind == Mixed || kind == Mixed173 || kind == Surface;
                 auto* src = perPixel ? mixed.gc.crs : res.i.bg1.crs;
                 cr.set_source_surface(src, kind == Scroll ? -.5 : 0., 0.);

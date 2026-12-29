@@ -2,7 +2,7 @@
 
 [App index](README.md) · [API index](../api/README.md) · [Examples](#examples) · [Implementation walkthrough](#implementation-walkthrough) · [한국어](../../ko/app/apptetris.md)
 
-On X11 or Windows, move the falling pieces to fill rows. You can also save the opening screen as a PNG without opening a window.
+On X11 or Windows, move the falling pieces to fill rows. To inspect the first frame, save it as a PNG without opening a window.
 
 ## Implementation walkthrough
 

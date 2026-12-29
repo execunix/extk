@@ -1,4 +1,4 @@
-# ExDatagram API
+# ExDatagram 클래스
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExDatagram.md)
 
@@ -54,6 +54,8 @@ bool open(ExWatch* watch, const ExSockAddr& address);
 
 입력 한도보다 긴 데이터그램은 앞부분도 전달하지 않고 전체를 버립니다. 이 경우에도 OS에서 데이터그램을 받았으므로 [유휴 시간](ExIoHandle.md#setwaittimeout)을 다시 셉니다. `Dropped`에 `EMSGSIZE`를 담고, `size`에는 Linux에서 원본 길이, Windows에서 수신 버퍼에 제공한 길이를 넣습니다. 이미 전달 중인 패킷을 작은 사용자 버퍼로 읽는 [receiveFrom](#receivefrom)의 잘림과 구분합니다.
 
+한 번에 최대 64회 수신을 시도한 뒤 나머지는 다음 차례에 처리합니다. 데이터그램 하나에서 여러 패킷을 분리할 수 있으므로 `Readable`의 호출 수는 수신 횟수와 다를 수 있습니다.
+
 **Returns**
 
 성공하면 `true`입니다. 실패하면 `false`를 반환하고 `getError()`에 `errno` 값을 남깁니다.
@@ -79,6 +81,10 @@ void setPeer(const ExSockAddr& address) noexcept;
 const ExSockAddr& getPeer() const noexcept;
 const ExSockAddr& getSender() const noexcept;
 ```
+
+**Arguments**
+
+- `address` — `write()`가 사용할 기본 목적지 주소입니다.
 
 **Library**
 
@@ -115,6 +121,12 @@ const ExSockAddr& getSender() const noexcept;
 
 int64 sendTo(const void* data, size_t size, const ExSockAddr& to);
 ```
+
+**Arguments**
+
+- `data` — 보낼 데이터그램의 내용입니다.
+- `size` — 데이터그램의 바이트 수입니다.
+- `to` — 이 데이터그램을 보낼 목적지 주소입니다.
 
 **Library**
 
@@ -346,4 +358,4 @@ int main() {
 
 `got: hello`와 `got: world`를 출력합니다. 데이터그램 하나에 패킷 두 개가 들어 있습니다.
 
-[이 예제 빌드와 실행](README.md#독립-예제-실행) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [페이지 처음](#exdatagram-api) · [API 색인](README.md)
+[이 예제 빌드와 실행](README.md#독립-예제-실행) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [페이지 처음](#exdatagram-클래스) · [API 색인](README.md)

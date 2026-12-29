@@ -1,4 +1,4 @@
-# ExFocusScope API
+# ExFocusScope 클래스
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExFocusScope.md)
 
@@ -105,7 +105,9 @@ ExWidget* move(int32 steps, std::initializer_list<ExWidget*> order = {}) const;
 
 **Description**
 
-자동 탐색은 `Ex_Selectable`이 있는 하위 위젯을 찾습니다. 순서를 직접 지정하면 `Ex_FocusRender`만 있는 위젯도 후보에 포함합니다. 사용할 수 없는 대상은 제외하고 목록의 양 끝을 연결합니다. 현재 포커스가 목록에 없으면 이동량과 관계없이 음수일 때 마지막 후보를, 그 외에는 첫 후보를 선택합니다.
+자동 탐색은 기준 위젯의 하위 트리에서 `Ex_Selectable`이 켜진 후보를 찾습니다. `order`를 지정하면 `Ex_FocusRender`만 켜진 위젯도 포함합니다. 두 방식 모두 [`available()`](#available)로 사용할 수 없는 대상을 제외합니다.
+
+첫 순회에서 후보 수와 현재 포커스가 처음 나타나는 위치를 구합니다. 둘째 순회에서 이동할 대상을 찾은 뒤에만 [`giveFocus()`](ExWindow.md#givefocus)를 호출합니다. 같은 위젯을 순서에 두 번 넣으면 두 자리로 계산합니다. 양 끝에서 순환하며 현재 포커스가 후보에 없으면 음수일 때 마지막 후보를, 0 이상일 때 첫 후보를 선택합니다.
 
 **Returns**
 
@@ -223,4 +225,4 @@ ExWidget* moveInOrder(ExWidget& form, bool shift,
 
 기본 탐색 순서를 바꾸려면 Tab 분기에서 `moveInOrder()`를 호출해주세요. `first`와 `last`는 포커스를 받을 수 있는 위젯이어야 합니다. `first`에 포커스가 있고 `middle`이 숨겨져 있으면 Tab을 누를 때 `last`로 이동합니다. Shift+Tab을 누르면 `first`로 돌아옵니다.
 
-[focus.cpp](../../../../libex2/exux/tests/focus.cpp) · [test.cpp](../../../../libex2/exux/tests/test.cpp) · [페이지 처음](#exfocusscope-api) · [API 색인](README.md)
+[focus.cpp](../../../../libex2/exux/tests/focus.cpp) · [test.cpp](../../../../libex2/exux/tests/test.cpp) · [페이지 처음](#exfocusscope-클래스) · [API 색인](README.md)

@@ -1,4 +1,4 @@
-# ExTextInput API
+# ExTextInput 구조체
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExTextInput.md)
 
@@ -41,7 +41,7 @@ struct ExTextInput {
 
 **Classification**
 
-GUI 스레드에서 호출해주세요.
+GUI 스레드에서 호출합니다.
 
 **See also**
 
@@ -54,6 +54,7 @@ GUI 스레드에서 호출해주세요.
 ```cpp
 #include <exux2.h>
 
+virtual ~ExTextInputTarget() = default;
 virtual bool acceptsHostInput() const;
 virtual bool textInput(const ExTextInput& input) = 0;
 virtual ExRect textCursorRect() const = 0;
@@ -74,13 +75,15 @@ static ExTextInputTarget* focused(ExWidget& boundary);
 
 사용자 편집기는 이 인터페이스를 구현해주세요. 기본적으로 `acceptsHostInput()`은 `true`입니다. 별도 입력 경로를 사용할 때는 `false`를 반환하고 [ExHost::textTarget](ExHost.md#dispatchtextinput)에 대상 선택 함수를 지정할 수 있습니다. 모달 대화상자가 열려 있으면 기본 탐색 범위는 대화상자 안으로 제한됩니다.
 
+`focused()`는 [ExFocusScope::available()](ExFocusScope.md#available)로 포커스 대상과 조상의 표시 및 입력 상태를 검사합니다. 대상에는 `Ex_Selectable` 또는 `Ex_FocusRender`가 있어야 합니다. `acceptsHostInput()`이 `false`이면 자동 탐색 결과에서 제외됩니다.
+
 **Returns**
 
 `textInput()`은 이벤트를 처리하면 `true`를 반환합니다. `textCursorRect()`는 후보창을 배치할 때 사용하는 커서 사각형을 윈도우의 클라이언트 좌표로 반환합니다. `focused()`는 입력을 받을 수 있는 포커스 대상 또는 `nullptr`을 반환합니다. 반환된 객체는 호출자가 소유하지 않습니다.
 
 **Classification**
 
-GUI 스레드에서 호출해주세요.
+GUI 스레드에서 호출합니다.
 
 **See also**
 
@@ -94,6 +97,7 @@ GUI 스레드에서 호출해주세요.
 #include <exux2.h>
 
 ExInputMethod();
+~ExInputMethod();
 void open(ExWindow& window);
 void update();
 void close();
@@ -112,13 +116,15 @@ std::function<ExTextInputTarget*()> target;
 
 `ExHost`가 입력기 수명을 관리합니다. 자체 윈도우를 사용하는 앱에서는 윈도우마다 입력기를 두고 네이티브 윈도우를 만든 뒤 `open()`을 호출해주세요. 포커스나 커서 위치가 바뀌면 `update()`를 호출해주세요. 대상이 바뀌면 이전 조합을 취소합니다. 윈도우나 디스플레이 연결을 해제하기 전에 `close()`를 호출해주세요.
 
+`open()`은 기존 입력 컨텍스트를 먼저 닫습니다. `update()`는 대상의 주소가 같아도 이전 객체의 수명이 끝났으면 새 대상으로 전환합니다. 소멸자도 `close()`를 호출하지만 X11에서는 디스플레이 연결이 유효한 동안에 닫아야 합니다.
+
 **Returns**
 
 세 함수 모두 반환값이 없습니다. 조합 표시와 후보창 위치 지원은 운영체제 입력기에 따라 달라집니다.
 
 **Classification**
 
-GUI 스레드에서 호출해주세요.
+GUI 스레드에서 호출합니다.
 
 **See also**
 
@@ -159,7 +165,7 @@ std::string lookupX11(void* event, unsigned long& keysym);
 
 **Classification**
 
-GUI 스레드에서 호출해주세요.
+GUI 스레드에서 호출합니다.
 
 **See also**
 
@@ -182,4 +188,4 @@ bool compose(ExTextField& field) {
 }
 ```
 
-[libex2/exux/tests/layout.cpp](../../../../libex2/exux/tests/layout.cpp) · [페이지 처음](#extextinput-api) · [API 색인](README.md)
+[libex2/exux/tests/layout.cpp](../../../../libex2/exux/tests/layout.cpp) · [페이지 처음](#extextinput-구조체) · [API 색인](README.md)

@@ -4,7 +4,7 @@
 
 ## Overview
 
-Click `Draw Trace` at the bottom left. Colored outlines mark the areas the app repaints. Compare the rectangle enclosing all those areas with the region the app sends to the display.
+Press `Draw Trace` at the bottom left to outline the redrawn widget regions in color. Compare the rectangle enclosing all those regions with the area the app sends to the display.
 
 **Key points**
 

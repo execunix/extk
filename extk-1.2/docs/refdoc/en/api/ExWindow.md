@@ -1,4 +1,4 @@
-# ExWindow API
+# ExWindow class
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExWindow.md)
 
@@ -8,7 +8,7 @@ Show a top-level window and switch full-screen mode on or off. Manage pointer ca
 
 The base class is [ExWidget](ExWidget.md).
 
-[`create`](#create) · [`init`](#init) · [`showWindow`](#showwindow) · [`hideWindow`](#hidewindow) · [`setTitle`](#settitle) · [`showFullScreen`](#showfullscreen) · [`isFullScreen`](#isfullscreen) · [`getHwnd`](#gethwnd) · [`destroy`](#destroy) · [`getCapture`](#getcapture) · [`setCapture`](#setcapture) · [`render`](#render) · [`flush`](#flush) · [`paint`](#paint) · [`addFilter`](#addfilter) · [`removeFilter`](#removefilter) · [`addHandler`](#addhandler) · [`removeHandler`](#removehandler) · [`exmsg`](#exmsg) · [`repeatMsg`](#repeatmsg) · [`onRepeatBut`](#onrepeatbut) · [`giveFocus`](#givefocus) · [`moveFocus`](#movefocus) · [`getFocused`](#getfocused)
+[`create`](#create) · [`init`](#init) · [`showWindow`](#showwindow) · [`hideWindow`](#hidewindow) · [`setTitle`](#settitle) · [`showFullScreen`](#showfullscreen) · [`isFullScreen`](#isfullscreen) · [`getHwnd`](#gethwnd) · [`destroy`](#destroy) · [`getCapture`](#getcapture) · [`getEntered`](#getentered) · [`setCapture`](#setcapture) · [`render`](#render) · [`flush`](#flush) · [`paint`](#paint) · [`addFilter`](#addfilter) · [`removeFilter`](#removefilter) · [`addHandler`](#addhandler) · [`removeHandler`](#removehandler) · [`exmsg`](#exmsg) · [`repeatMsg`](#repeatmsg) · [`onRepeatBut`](#onrepeatbut) · [`giveFocus`](#givefocus) · [`moveFocus`](#movefocus) · [`getFocused`](#getfocused)
 
 ## create
 
@@ -35,7 +35,7 @@ static ExWindow* create(const char* name, int32 w, int32 h);
 
 Sets `Ex_FreeMemory` on a new `ExWindow` and calls `init()`. Call `destroy()` when finished. Leave deletion to `ExApp::collect()`. For a window stored as a member or an instance of a derived class, use `init()` on the object you own.
 
-This step creates no native window. For a regular window, attach and initialize an `ExCanvas` in `canvas`, set `flushFunc` on Linux, then call `showWindow()`. The window owns the attached canvas.
+`create()` prepares the `ExWindow` object. To show a native window, attach and initialize an `ExCanvas` in `canvas`, then call `showWindow()`. On Linux, set `flushFunc` before calling `showWindow()`. The window owns the attached canvas.
 
 **Returns**
 
@@ -396,6 +396,39 @@ Widgets and display. Use on the GUI thread.
 
 [`ExWindow::setCapture`](ExWindow.md#setcapture) · [`ExWidget::getSelectable`](ExWidget.md#getselectable) · [Examples](#examples)
 
+## getEntered
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+ExWidget* getEntered() const noexcept;
+ExWidget* getPressed() const noexcept;
+```
+
+**Library**
+
+`libex2`
+
+**Description**
+
+The [default pointer handler](../../../../libex2/extk/exwproc.cpp) updates the entered widget before notifying the previous widget of a leave. If the leave callback hides or detaches the new target, the handler can skip the enter notification. During capture, the entered widget can differ from the widget under the pointer.
+
+The handler records the pressed widget before sending `Ex_CbButPress`. On release, it sends `Ex_CbButRelease` to that widget first. It sends `Ex_CbActivate` only if the callback leaves the target intact, the release position selects the same widget, and [`Ex_PtrCancelled`](Global.md#ex_ptrcancelled) is clear.
+
+**Returns**
+
+`getEntered()` returns the recorded enter target and `getPressed()` returns the recorded press target. Each returns `nullptr` when its target is absent. Query again after callbacks that may hide or destroy widgets.
+
+**Classification**
+
+Use on the GUI thread.
+
+**See also**
+
+[`getCapture`](#getcapture) · [`setCapture`](#setcapture) · [`ExWidget::getSelectable`](ExWidget.md#getselectable) · [Examples](#examples)
+
 ## setCapture
 
 Specify the widget that receives captured pointer movements within the window.
@@ -500,7 +533,7 @@ On Windows the default `onExFlush()` copies the updated region to a device conte
 
 **Returns**
 
-The current implementation returns `0`.
+The current implementation always returns `0` after `flushFunc` returns. This value indicates neither rendering nor transfer success. Check the result of [`render(painted)`](#render) in the callback and [`frameFailed()`](ExCanvas.md#framefailed) before saving the canvas rendered by that callback.
 
 **Classification**
 
@@ -534,7 +567,7 @@ On Windows the default `onWmPaint()` presents the result between `BeginPaint()` 
 
 **Returns**
 
-The current implementation returns `0`.
+The current implementation always returns `0` after `paintFunc` returns. If rendering fails on Windows, the default callback still pairs `BeginPaint()` with `EndPaint()` and skips the pixel transfer.
 
 **Classification**
 
@@ -1080,11 +1113,11 @@ After showing the window, call `ExPostMessage(ExMsg(window.getHwnd(), refreshMes
 
 **Connect a display callback on Linux**
 
-Prepare a Cairo output context with the same logical dimensions as the initialized window canvas.
+This example uses the Cairo configuration of [AppGl](AppGl.md). Set `CONF_CAIRO=y` when building `appdemo` with GNU Make. To build the example directly, pass `-DCONF_CAIRO=1`, compile `appcommon/appgl.cpp` with the example, and link Cairo and FreeType. The Cairo output context must have the same logical dimensions as the initialized window canvas.
 
 ```cpp
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 
 struct ScreenOutput {
     cairo_t* out;
@@ -1093,7 +1126,7 @@ struct ScreenOutput {
         ExRegion painted;
         if (window->render(painted) != 0U) return;
         if (painted.empty()) return;
-        const auto image = AppCr::surface(window->canvas->gc);
+        const auto image = AppGl::surface(window->canvas->gc);
         if (cairo_surface_status(image.get()) != CAIRO_STATUS_SUCCESS) return;
         cairo_save(out);
         cairo_set_source_surface(out, image.get(), 0., 0.);
@@ -1109,4 +1142,4 @@ struct ScreenOutput {
 
 Construct `ScreenOutput screen{out};` and call `screen.attach(window)`. A changed frame copies the entire surface. Keep `screen` and the output context alive while the callback is installed.
 
-[x11/fullscreen.cpp](../../../../libex2/exux/tests/x11/fullscreen.cpp) · [screen.cpp](../../../../libex2/exux/tests/screen.cpp) · [test.cpp](../../../../libex2/exux/tests/test.cpp) · [focus.cpp](../../../../libex2/exux/tests/focus.cpp) · [Back to top](#exwindow-api) · [API index](README.md)
+[x11/fullscreen.cpp](../../../../libex2/exux/tests/x11/fullscreen.cpp) · [screen.cpp](../../../../libex2/exux/tests/screen.cpp) · [test.cpp](../../../../libex2/exux/tests/test.cpp) · [focus.cpp](../../../../libex2/exux/tests/focus.cpp) · [Back to top](#exwindow-class) · [API index](README.md)

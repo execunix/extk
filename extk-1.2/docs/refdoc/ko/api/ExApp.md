@@ -1,4 +1,4 @@
-# ExApp API
+# ExApp 클래스
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExApp.md)
 
@@ -6,7 +6,7 @@ Main Watch를 메인 스레드에 연결합니다. X11 연결과 `ExWindow`의 �
 
 [libex2/extk/exapp.h](../../../../libex2/extk/exapp.h) · [libex2/extk/exapp.cpp](../../../../libex2/extk/exapp.cpp) · [libex2/excu/exthread.cpp](../../../../libex2/excu/exthread.cpp) · [libex2/excu/exwatch.cpp](../../../../libex2/excu/exwatch.cpp) · [libex2/extk/exmodal.cpp](../../../../libex2/extk/exmodal.cpp)
 
-[`init`](#init) · [`runGui`](#rungui) · [`mainWnd`](#mainwnd) · [`initX11`](#initx11) · [`finiX11`](#finix11) · [`collect`](#collect) · [`fini`](#fini)
+[`init`](#init) · [`runGui`](#rungui) · [`mainWnd`](#mainwnd) · [`initX11`](#initx11) · [`finiX11`](#finix11) · [`btnClickTime`](#btnclicktime) · [`collect`](#collect) · [`fini`](#fini)
 
 ## init
 
@@ -42,7 +42,7 @@ static void init(ExWatch* self, int argc, char* argv[]);
 
 Windows에서는 `smSize`에 기본 화면 크기를 넣고 윈도우 클래스를 등록합니다. Linux에서는 `smSize`를 `(0, 0)`으로 초기화합니다. 필요하면 X11이나 프레임버퍼에서 화면 크기를 구해주세요.
 
-GUI 앱은 `exWatchMain->init(16U, 0U)`으로 최초 스레드에 Main Watch를 준비하고 잠금을 풀어 둔 채 [`runGui()`](#rungui)를 호출합니다. 기존 단일 스레드 앱은 `exWatchDisp`를 초기화하고 잠근 뒤 직접 `ExMainLoop()`를 호출할 수 있습니다.
+GUI 앱은 메인 스레드에서 `exWatchMain->init(16U, 0U)`으로 Main Watch를 준비하고 잠그지 않은 상태에서 [`runGui()`](#rungui)를 호출합니다. 기존 단일 스레드 앱은 `exWatchDisp`를 초기화하고 잠근 뒤 직접 `ExMainLoop()`를 호출할 수 있습니다.
 
 **Returns**
 
@@ -82,11 +82,18 @@ static int32 runGui(ExWatch& gui, int32 (*entry)(void*), void* data = nullptr,
 
 **Description**
 
-[`init()`](#init) 후 Main Watch를 `init(max, 0)`으로 준비합니다. 윈도우를 생성하기 전에 메인 스레드에서 Main Watch를 잠그지 않은 상태로 호출해주세요. `runGui()`가 `gui`를 초기화하고 잠근 뒤 `entry`를 호출하므로 그 안에서 다시 초기화하거나 잠그지 않습니다.
+[`init()`](#init) 후 메인 스레드에서 `init(max, 0)`으로 Main Watch를 준비합니다. 초기화 직후에는 Main Watch가 잠겨 있지 않습니다. 이후 `enter()`로 잠갔다면 `leave()`로 잠금을 풀어주세요. `gui`에는 Main Watch와 다른 유휴 워치를 지정합니다. 두 워치가 모두 잠겨 있지 않고 어느 쪽에서도 모달 루프를 실행하지 않을 때, `mainWnd`를 지정하기 전에 `runGui()`를 호출합니다.
 
-실행 중 `exWatchMain`은 콘솔·파이프·소켓과 통신 타이머를 처리합니다. `exWatchDisp`와 기본 대상인 `exWatchLast`는 `gui`를 가리킵니다. GUI 스레드가 네이티브 이벤트, 모달, 위젯, 그리기와 GUI 타이머를 처리합니다. [모달 루프](ExWatch.md#beginmodal)는 `exWatchDisp`에서만 시작합니다. 공통 입출력에는 `exWatchMain`을 명시합니다. 다른 워치가 보호하는 값에 직접 접근할 때는 [`enter()`](ExWatch.md#enter)와 [`leave()`](ExWatch.md#leave)를 사용하고, 그 워치의 스레드에서 실행할 작업은 [`post()`](ExWatch.md#post)로 전달합니다.
+| 실행 위치 | 담당 워치 | 처리할 작업 |
+| --- | --- | --- |
+| 메인 스레드 | `exWatchMain` | 콘솔, 파이프, 소켓과 통신 타이머 |
+| GUI 스레드 | `exWatchDisp` | 네이티브 이벤트, 위젯, GUI 타이머, 그리기와 모달 루프 |
 
-`entry`가 반환하면 Main Watch를 깨워 정지합니다. Main Watch가 먼저 멈추면 `gui`에 정지를 요청합니다. GUI 스레드가 끝날 때까지 기다린 뒤 워치 포인터와 처리 훅을 복원합니다. 메인 스레드에서 Main Watch의 장치 등록을 해제하고 `fini()`를 호출한 뒤 [`ExApp::fini()`](#fini)로 종료합니다.
+실행 중 `exWatchDisp`와 기본 대상 `exWatchLast`는 `gui`를 가리킵니다. `runGui()`가 `gui`를 초기화하고 잠근 상태에서 `entry`를 실행하므로 그 안에서 다시 초기화하거나 잠그지 않습니다. GUI를 담당하는 워치만 [모달 루프](ExWatch.md#beginmodal)에 진입할 수 있습니다. 공통 입출력을 등록할 때는 `exWatchMain`을 명시합니다.
+
+다른 워치가 보호하는 값은 [`enter()`](ExWatch.md#enter)와 [`leave()`](ExWatch.md#leave) 사이에서 읽습니다. 특정 스레드에서 실행할 작업은 그 워치의 [`post()`](ExWatch.md#post)로 전달합니다. GUI 입력은 [`ExPostMessage()`](Global.md#expostmessage)로 보냅니다.
+
+`entry`가 반환하면 Main Watch를 깨워 정지합니다. Main Watch가 먼저 멈추면 `gui`에 정지를 요청합니다. 메인 스레드는 GUI 스레드가 종료될 때까지 기다렸다가 이번 실행에서 처리하지 못한 [메시지를 비우고](ExMsgFifo.md#clear) 워치 포인터와 처리 훅을 복원합니다. 메인 스레드에서 장치 등록을 해제하고 Main Watch의 `fini()`를 호출한 뒤 [`ExApp::fini()`](#fini)로 종료합니다.
 
 **Returns**
 
@@ -166,7 +173,7 @@ static bool initX11(ExWatch* watch);
 
 **Classification**
 
-X11 연결 관리. GUI 스레드에서 호출해주세요.
+X11 연결 관리. GUI 스레드에서 호출합니다.
 
 **See also**
 
@@ -202,11 +209,45 @@ static bool finiX11(ExWatch* watch);
 
 **Classification**
 
-X11 연결 관리. GUI 스레드에서 호출해주세요.
+X11 연결 관리. GUI 스레드에서 호출합니다.
 
 **See also**
 
 [`ExApp::initX11`](ExApp.md#initx11) · [`onXeventSample`](Global.md#onxeventsample) · [`ExWindow::destroy`](ExWindow.md#destroy) · [`ExApp::fini`](ExApp.md#fini) · [예제](#examples)
+
+## btnClickTime
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+static uint64 btnClickTime();
+static uint32& butRepeatCnt();
+static uint32& keyRepeatCnt();
+```
+
+**Library**
+
+`libex2`
+
+**Description**
+
+[기본 입력 처리기](../../../../libex2/extk/exwproc.cpp)는 `WM_LBUTTONDOWN`을 처리할 때 `ExMsg::time`의 밀리초 값을 마이크로초로 바꿔 저장합니다. 값이 0이면 `ExGetTickCount()`로 시각을 읽습니다. `btnClickTime()`이 가리키는 시점은 버튼을 누른 때입니다.
+
+버튼 누름 처리가 끝나고 반복 타이머가 시작되면 `butRepeatCnt()`는 0에서 시작합니다. [`onRepeatBut()`](ExWindow.md#onrepeatbut)는 누른 대상과 진입 대상이 같을 때 횟수를 늘립니다. `WM_KEYDOWN`은 처음 누른 키의 횟수를 1로 설정하고 같은 키의 반복 입력마다 늘립니다. `WM_KEYUP`에서 0으로 돌아갑니다.
+
+**Returns**
+
+`btnClickTime()`은 최근 누름 시각을 마이크로초로 반환합니다. `butRepeatCnt()`와 `keyRepeatCnt()`는 각각 버튼과 키의 카운터를 참조로 반환합니다. 이 값은 앱에서 공유하므로 버튼 반복 이벤트별 횟수가 필요하면 콜백의 `subtype`도 확인해주세요.
+
+**Classification**
+
+GUI 스레드에서 사용합니다.
+
+**See also**
+
+[`ExWindow::repeatMsg`](ExWindow.md#repeatmsg) · [`ExMsg`](ExMsg.md#exmsg) · [예제](#examples)
 
 ## collect
 
@@ -240,7 +281,7 @@ static void collect();
 
 **Classification**
 
-객체 수명 관리. GUI 스레드에서 호출해주세요.
+객체 수명 관리. GUI 스레드에서 호출합니다.
 
 **See also**
 
@@ -355,4 +396,4 @@ void closeDisplay(ExWatch& gui) {
 
 성공하면 윈도우를 표시한 뒤 `onXeventSample(&gui, nullptr)`을 호출하고 메인 루프를 시작해주세요. 루프가 끝나면 윈도우를 정리하고 `gui.fini()` 전에 `closeDisplay(gui)`를 호출합니다.
 
-[페이지 처음](#exapp-api) · [API 색인](README.md)
+[페이지 처음](#exapp-클래스) · [API 색인](README.md)

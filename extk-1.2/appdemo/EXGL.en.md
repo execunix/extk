@@ -5,9 +5,9 @@
 Both `make appdemo` on Linux and the appdemo project in Visual Studio use EXGL by default.
 On Linux, run `make appdemo CONF_CAIRO=n` for EXGL or `make appdemo CONF_CAIRO=y` for Cairo
 from `extk-1.2/`.
-Run `make -C appdemo both` to build both configurations in sequence.
-Run `make -C appdemo both install` to install both configurations or `make -C appdemo both clean`
-to remove their build outputs.
+To build both configurations in sequence, run `make -C appdemo both`.
+Use `make -C appdemo both install` to install both builds or `make -C appdemo both clean` to
+remove their output files.
 MSBuild in Visual Studio 2022 and 2026 also uses `CONF_CAIRO`.
 Pass `/p:CONF_CAIRO=n` (the default) for EXGL or `/p:CONF_CAIRO=y` for Cairo.
 EXGL draws ARGB32 pixels directly on the CPU and requires no OpenGL context.
@@ -66,7 +66,7 @@ Pass EXGL options to Visual Studio in the form `/p:CONF_IMAGE_PNG=y`.
 For the default EXGL build, deploy the `.fonts` and `.images` files next to the executable.
 On Linux, remove `_a.bin` or `.bin` from the executable name and append each extension.
 On Windows, keep `appdemo.exe`, `appdemo.fonts`, and `appdemo.images` together.
-You can specify file paths with `EXGL_FONTS` and `EXGL_IMAGES`.
+Use `EXGL_FONTS` and `EXGL_IMAGES` to specify file paths.
 The default EXGL configuration reads the original TTF and background files only on the build host.
 
 The [image generator](tools/exgl_images.cpp) premultiplies the color channels of both background
@@ -152,7 +152,7 @@ The moving backbuffer retains its 75% opacity.
   The application prepares the main display, the bottom panel's own canvas, the 360×240 backbuffer,
   and the output buffer in advance.
   On Linux, the `WndTest` timer example opens no window and creates no separate canvas with EXGL.
-- The default `AppCr` aliases `Exgl`. The `exgl_*` API supports 64 vertices per path,
+- The default `AppGl` aliases `Exgl`. The `exgl_*` API supports 64 vertices per path,
   multiple contours, winding and even-odd fills, and eight linear gradient stops.
   Save up to eight states. Clips accept axis-aligned rectangles.
   Line corners and fractional glyph positions can differ from Cairo.
@@ -260,7 +260,7 @@ APPDEMO_BG_ALPHA=173 PROFILE=1 ROUNDS=12 \
 
 When running directly on AArch64 or ARMv7 Linux, also set `MACH=a64` or `MACH=arm`, respectively.
 Use the fb0 static core library and application objects built on that device.
-You can specify other EXGL build paths in `OLD_BUILD` and `PRIOR_BUILD`.
+To include other EXGL builds, set `OLD_BUILD` and `PRIOR_BUILD` to their paths.
 Use application builds with matching drivers, ABI, and background settings.
 
 - `image` copies the background and then composites the widget.

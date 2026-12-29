@@ -6,7 +6,7 @@
 #ifndef __res_h__
 #define __res_h__
 
-#include "../../appcommon/appcr.h"
+#include "../../appcommon/appgl.h"
 #include <extk2.h>
 
 namespace demo2 {
@@ -25,42 +25,42 @@ struct Res {
 
     /** @brief 일반체와 굵은체를 그리는 데 재사용하는 Cairo 글꼴 자원. */
     struct Fonts {
-        AppCr::Face gothic;       // NanumGothic.ttf
-        AppCr::Face gothic_B;     // NanumGothicBold.ttf
+        AppGl::Face gothic;       // NanumGothic.ttf
+        AppGl::Face gothic_B;     // NanumGothicBold.ttf
     } f;
 
     /** @brief 스킨과 위젯 상태별 색상 및 불투명도. */
     struct Colors {
-        AppCr::Color bg;          // window background
-        AppCr::Color bar;         // title and status bar background
-        AppCr::Color pane;        // content pane background
-        AppCr::Color line;        // pane and widget border
-        AppCr::Color fg;          // normal text
-        AppCr::Color fg_dim;      // secondary text
-        AppCr::Color accent;      // focus ring, gauge, selected nav item
+        AppGl::Color bg;          // window background
+        AppGl::Color bar;         // title and status bar background
+        AppGl::Color pane;        // content pane background
+        AppGl::Color line;        // pane and widget border
+        AppGl::Color fg;          // normal text
+        AppGl::Color fg_dim;      // secondary text
+        AppGl::Color accent;      // focus ring, gauge, selected nav item
 
         // Button face, indexed by the state the widget is in.
         // [0] pattern color at offset 0.f, [1] at offset 1.f
-        AppCr::Color btn_N[2];    // normal
-        AppCr::Color btn_H[2];    // highlighted (pointer entered)
-        AppCr::Color btn_P[2];    // pressed
-        AppCr::Color btn_G[2];    // ghost (disabled)
+        AppGl::Color btn_N[2];    // normal
+        AppGl::Color btn_H[2];    // highlighted (pointer entered)
+        AppGl::Color btn_P[2];    // pressed
+        AppGl::Color btn_G[2];    // ghost (disabled)
 
-        AppCr::Color modal_scrim;
-        AppCr::Color modal_pane;
-        AppCr::Color accent_tint;
-        AppCr::Color row_selected;
-        AppCr::Color row_hover;
-        AppCr::Color row_line;
-        AppCr::Color scroll_thumb;
-        AppCr::Color transparent;
-        AppCr::Color toy_stage;
-        AppCr::Color toy_floor;
-        AppCr::Color toy_shadow;
-        AppCr::Color toy_outline;
-        AppCr::Color toy_joint;
-        AppCr::Color toy_gold;
-        AppCr::Color toy_light;
+        AppGl::Color modal_scrim;
+        AppGl::Color modal_pane;
+        AppGl::Color accent_tint;
+        AppGl::Color row_selected;
+        AppGl::Color row_hover;
+        AppGl::Color row_line;
+        AppGl::Color scroll_thumb;
+        AppGl::Color transparent;
+        AppGl::Color toy_stage;
+        AppGl::Color toy_floor;
+        AppGl::Color toy_shadow;
+        AppGl::Color toy_outline;
+        AppGl::Color toy_joint;
+        AppGl::Color toy_gold;
+        AppGl::Color toy_light;
         float64 image_alpha;
     } c;
 

@@ -1,4 +1,4 @@
-# ExLink API
+# ExLink class
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExLink.md)
 
@@ -58,7 +58,7 @@ bool linked() const noexcept;
 
 **Description**
 
-Query the handle in the owner's event loop. All copies report `false` when the listener is removed or the receiver's lifetime token expires. A listener registered during dispatch can be linked but cannot run until the outermost call returns.
+Query the handle in the owner’s event loop. All copies report `false` when the registration ends or the receiver’s lifetime token expires. A listener registered during [list dispatch](ExCallback.md#exlistenerlist) waits for the outermost call to return before it can run. A replacement [gate](ExGate.md#invoke) target can run on the next nested invocation.
 
 **Returns**
 
@@ -108,7 +108,7 @@ Lifetime management. Use in the owner's event loop.
 
 ![After the counter switches to the second widget, activating the first no longer increments it.](img/ExLink.svg)
 
-This counter tracks activations of one `ExWidget` at a time. `observe()` unlinks the previous listener before linking the next one, so observing the same widget twice never counts a single activation twice.
+`ClickCounter` counts activations of one `ExWidget` at a time. `observe()` unlinks the previous listener before linking the next one, so observing the same widget twice never counts a single activation twice.
 
 ```cpp
 #include <extk2.h>
@@ -138,4 +138,4 @@ struct ClickCounter {
 
 Start with two initialized widgets. Call `observe(first)` and then `first.invokeListener(Ex_CbActivate)`. The value of `clicks` is now `1`. Call `observe(second)` and invoke the listener once on each widget. Only the second widget increments `clicks`, bringing it to `2`. Two consecutive calls to `stop()` return `true` and then `false`.
 
-[connection.cpp](../../../../libex2/exux/tests/connection.cpp) · [Back to top](#exlink-api) · [API index](README.md)
+[connection.cpp](../../../../libex2/exux/tests/connection.cpp) · [Back to top](#exlink-class) · [API index](README.md)

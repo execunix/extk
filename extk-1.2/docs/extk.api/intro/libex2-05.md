@@ -50,7 +50,7 @@ libex2는 각 위젯에 포인터를 두고 형제들을 **침입형(intrusive) 
 | XML `<Button>` | `ExBasic → ExXmlButton` | [XML 속성과 이벤트](../../refdoc/ko/api/ClassHierarchy.md#libextk)를 쓰는 버튼입니다. XML에서 읽은 버튼의 타입을 확인할 때는 `ExXmlButton`을 씁니다. |
 | 패널 | `ExBasic → ExContainer → ExPanel` | `ExContainer`가 크기 변경에 맞춰 자식을 배치하고 `ExPanel`이 배경과 테두리를 그립니다. |
 
-그림 아래쪽의 `panel`과 `button`을 코드로 연결해보겠습니다. `button.detachParent()`를 호출하면 패널의 자식 목록은 비고 `button.getParent()`는 `nullptr`을 반환합니다. 분리한 뒤에도 `ExIsBase<ExLabel>(&button)`은 참입니다.
+그림 아래쪽의 `panel`과 `button`을 코드로 연결해봅니다. `button.detachParent()`를 호출하면 패널의 자식 목록은 비고 `button.getParent()`는 `nullptr`을 반환합니다. 분리한 뒤에도 `ExIsBase<ExLabel>(&button)`은 참입니다.
 
 ```cpp
 /*
@@ -301,9 +301,9 @@ set/map은 형제 순서를 정렬 키(Z 값)로 표현해야 합니다. 맨 앞
 
 ### 방향에 따른 차이
 
-- GUI 규모에서 **ExWidget 재귀 순회**는 노드당 뒤에서 앞으로 2.44ns, 앞에서 뒤로 2.59ns가 걸렸습니다. 첫 자식과 마지막 자식을 모두 O(1)에 찾고 각 방향의 형제 링크를 따라갑니다.
+- GUI 규모에서 **ExWidget 재귀 순회**는 노드당 뒤에서 앞으로 2.44 ns, 앞에서 뒤로 2.59 ns가 걸렸습니다. 첫 자식과 마지막 자식을 모두 O(1)에 찾고 각 방향의 형제 링크를 따라갑니다.
 - `std::list`와 `std::vector`도 두 방향의 시간이 비슷했습니다.
-- `std::set`은 4.06ns에서 8.47ns로, `std::map`은 4.70ns에서 8.21ns로 늘었습니다. 역방향 반복자가 원소를 참조할 때 기반 반복자의 복사본을 한 칸 뒤로 옮기는 동작이 비용에 영향을 줄 수 있습니다.
+- `std::set`은 4.06 ns에서 8.47 ns로, `std::map`은 4.70 ns에서 8.21 ns로 늘었습니다. 역방향 반복자가 원소를 참조할 때 기반 반복자의 복사본을 한 칸 뒤로 옮기는 동작이 비용에 영향을 줄 수 있습니다.
 
 ### 방법에 따른 차이 (ExWidget)
 
@@ -330,7 +330,7 @@ set/map은 형제 순서를 정렬 키(Z 값)로 표현해야 합니다. 맨 앞
 | `std::map` (z 키) | 75.3 | 100.3 | 1521 | 2277 |
 
 - 측정 당시에는 침입형과 `std::list`가 비슷했습니다. 두 구조 모두 위치를 알고 있을 때 링크를 일정한 횟수만큼 바꿉니다.
-- **`std::vector`**는 ExWidget에 비해 약 1.6~2.3배 걸렸습니다. 자기 위치를 찾고 뒤를 당기는 O(n) 작업이 있습니다.
+- **`std::vector`**는 ExWidget보다 시간이 약 1.6~2.3배 걸렸습니다. 원소의 위치를 찾고 뒤의 원소를 앞으로 당기는 데 O(n) 시간이 듭니다.
 - **`std::set`과 `std::map`**은 ExWidget에 비해 약 3.7~11배 걸렸습니다. 맨 앞으로 보내려면 지우고(노드 해제) 새 키로 다시 넣어야(노드 할당, O(log n) 비교, 균형 맞추기) 합니다. 이 구현에서 set은 비교할 때 다른 위젯 객체의 Z 값을 읽습니다.
 - 현재 `ExWidget`에서는 다시 그릴 영역과 입력 상태도 처리합니다. 실제 화면에서의 부모 변경 비용은 가려진 면적과 포커스 상태에 따라서도 달라집니다.
 

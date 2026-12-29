@@ -105,6 +105,7 @@ document.addEventListener("keydown", event => {
 
 // Match translated headings even when their names and fragments differ.
 const headings = Array.from(document.querySelectorAll("article [data-alt]"));
+const bar = document.querySelector(".bar");
 let active, bookmark;
 function selectHeading(heading) {
   if (active === heading) return;
@@ -125,9 +126,12 @@ function syncAnchor() {
 }
 window.addEventListener("hashchange", syncAnchor);
 syncAnchor();
+// Collapsing the mobile sidebar can move a bookmarked heading above the viewport.
+if (mobile.matches && bookmark && bookmark.getBoundingClientRect().top < bar.offsetHeight) {
+  bookmark.scrollIntoView();
+}
 
 // When reading past a bookmark, let the language switch follow the text.
-const bar = document.querySelector(".bar");
 let scheduled = false;
 window.addEventListener("scroll", () => {
   if (scheduled) return;

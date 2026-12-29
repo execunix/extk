@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include "../../appcommon/appcr.h"
+#include "../../appcommon/appgl.h"
 #include "gui.h"
 #include "windows.h"
 
@@ -634,7 +634,7 @@ bool App::setImage(const std::string& id, const std::string& file) {
 bool App::render(const std::string& file) {
     ExWindow* win = host.window();
     if (win->render() != 0U) return false;
-    return AppCr::writePng(AppCr::surface(win->canvas->gc).get(), file.c_str()) == CAIRO_STATUS_SUCCESS;
+    return AppGl::writePng(AppGl::surface(win->canvas->gc).get(), file.c_str()) == CAIRO_STATUS_SUCCESS;
 }
 
 bool App::snapshot(const std::string& dir, std::string& err) {

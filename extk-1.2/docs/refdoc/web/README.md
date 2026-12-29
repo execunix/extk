@@ -2,12 +2,18 @@
 
 [English](README.en.md)
 
-`extk-refdoc-web.zip`을 풀고 `refdoc/index.html`을 브라우저에서 열어보면 됩니다. 웹 서버 없이도 한영 API 레퍼런스와 앱 설명서, 코드, 그림을 볼 수 있습니다. 게시판이나 GitHub 소스 링크를 열려면 인터넷 연결이 필요합니다.
+`extk-refdoc-web.zip`의 압축을 풀고 브라우저에서 `refdoc/index.html`을 열어보면 됩니다. 웹 서버 없이도 한영 API 레퍼런스와 앱 설명서에 실린 코드와 그림을 볼 수 있습니다. 게시판이나 GitHub의 소스 코드를 열려면 인터넷 연결이 필요합니다.
 
 | 항목 | 한국어 시작 파일 | 영어 시작 파일 |
 | --- | --- | --- |
-| API 레퍼런스 | `refdoc/ko/api/index.html` | `refdoc/en/api/index.html` |
-| APP 예제 | `refdoc/ko/app/index.html` | `refdoc/en/app/index.html` |
+| API 레퍼런스 | `refdoc/ko/index-api.html` | `refdoc/en/index-api.html` |
+| APP 예제 | `refdoc/ko/index-app.html` | `refdoc/en/index-app.html` |
+
+게시판에서 **API 레퍼런스**나 **APP 예제**를 누르면 한국어 문서 목록이 열립니다.
+목록에서 제목을 누르면 그 문서로 이동합니다.
+API 문서 목록 끝의 위젯 상속 계층도에서 위젯 이름을 누르면 클래스 문서가 열립니다.
+좁은 화면에서는 상속 단계에 따라 들여쓴 한 열로 표시합니다.
+각 언어의 기존 `api/index.html`과 `app/index.html`에서도 상세 색인을 계속 볼 수 있습니다.
 
 게시글에서 `EtButton.html`처럼 이전 API 이름을 쓴 링크를 열면 같은 언어의 새 문서로 이동합니다.
 생성기는 `docs/refdoc/web/redirects.py`의 이름 변경 목록에 따라 이전 주소에 이동 안내 페이지를 만듭니다.
@@ -30,15 +36,22 @@ APP 예제에서 앱 이름을 누르면 사용법과 코드 해설 목차가 �
 배포 파일 중 `refdoc/`만 정적 웹 문서입니다. `theme/refdoc-links.patch`는 EXTK.API에서 사용하는 그누보드 `theme/basic`의 변경 사항입니다. 기존 게시글, 메뉴 설정, 데이터베이스는 변경하지 않습니다.
 
 1. 그누보드의 `theme/basic/head.php`, `theme/basic/extk-layout.lib.php`, `theme/basic/css/extk-layout.css`와 기존 `refdoc/`이 있으면 웹 공개 경로 밖에 백업해주세요.
-2. 아래 예시에서 `bundle`을 ZIP을 푼 절대 경로로 바꿔주세요. Linux에서 `theme/basic/`이 있는 그누보드 설치 폴더로 이동해 패치 적용 여부를 확인해주세요. 충돌이 있으면 먼저 운영 테마의 차이를 확인해주세요.
+2. Linux에서 `theme/basic/`이 있는 그누보드 설치 폴더로 이동해주세요.
+   처음 설치할 때만 `bundle`을 ZIP을 푼 절대 경로로 바꾸고 패치 적용 여부를 확인해주세요.
+   충돌이 있으면 먼저 운영 테마의 차이를 확인해주세요.
 
    ```sh
    bundle=/srv/releases/extk-refdoc-web
    patch --dry-run --fuzz=0 -p1 < "$bundle/theme/refdoc-links.patch"
    ```
 
-3. 압축을 푼 `refdoc/` 폴더를 그누보드 설치 폴더 바로 아래에 배치해주세요. 기존 배포본을 갱신할 때는 전체 폴더를 새 버전으로 교체해주세요. `/board/refdoc/ko/api/index.html`과 `/board/refdoc/ko/app/index.html`을 먼저 열어보면 됩니다.
-4. 첫 설치 시 같은 작업 폴더에서 패치를 적용해주세요. 이후 문서만 갱신할 때는 패치를 다시 적용할 필요가 없습니다.
+3. 압축을 푼 `refdoc/` 폴더를 그누보드 설치 폴더 바로 아래에 배치해주세요.
+   기존 배포본을 갱신할 때는 전체 폴더를 새 버전으로 교체해주세요.
+   `/board/refdoc/ko/index-api.html`과 `/board/refdoc/ko/index-app.html`을 먼저 열어보면 됩니다.
+4. 처음 설치할 때만 아래 `patch` 명령을 실행해주세요.
+   기존 링크를 갱신할 때는 `theme/basic/extk-layout.lib.php`의 `extk_refdoc_links()`에서
+   `api/index.html`을 `index-api.html`로, `app/index.html`을 `index-app.html`로 바꿔주세요.
+   두 경우 모두 `php -l`로 구문을 확인해주세요.
 
    ```sh
    patch --fuzz=0 -p1 < "$bundle/theme/refdoc-links.patch"
@@ -48,7 +61,10 @@ APP 예제에서 앱 이름을 누르면 사용법과 코드 해설 목차가 �
 
 5. 게시판 홈을 새로 고쳐 PC의 왼쪽 게시판 목록 아래와 모바일의 공지사항 바로 아래에 두 링크가 표시되는지 확인해주세요. 공지사항을 표시할 수 없는 모바일 환경에서는 게시판 목록 끝에 링크가 나옵니다. 두 링크에서 세부 문서와 언어를 바꿔 보고 상단 EXTK.API 로고로 게시판에 돌아가보면 됩니다.
 
-변경을 되돌리려면 같은 폴더에서 다음 명령으로 패치를 역적용한 뒤 백업해 둔 문서 폴더를 복원해주세요. 패치 적용 중 일부 파일만 변경된 경우에는 백업한 원본 파일을 복원해주세요.
+기존 링크를 갱신했다면 백업한 `extk-layout.lib.php`와 문서 폴더를 복원하면 됩니다.
+처음 설치한 패치를 되돌리려면 같은 폴더에서 다음 명령으로 패치를 역적용한 뒤
+백업해 둔 문서 폴더를 복원해주세요.
+패치를 적용하다가 일부 파일만 바뀌었다면 백업한 원본 파일을 복원해주세요.
 
 ```sh
 patch --dry-run -R --fuzz=0 -p1 < "$bundle/theme/refdoc-links.patch"
@@ -64,6 +80,13 @@ python3 -m venv out/refdoc-venv
 out/refdoc-venv/bin/python -m pip install -r docs/refdoc/web/requirements.txt
 out/refdoc-venv/bin/python docs/refdoc/web/build.py --zip
 ```
+
+생성기는 각 원고의 첫 제목을 읽어 한영 문서 목록(`index-api.md`, `index-app.md`)을 갱신합니다.
+링크 이름을 바꾸려면 원고의 첫 제목을 수정한 뒤 위 명령으로 다시 생성해주세요.
+위젯을 추가하면 두 언어의 클래스 문서를 작성하고 `widget_tree.py`의 상속 관계와 배치를
+갱신해주세요.
+생성기는 각 언어의 `api/img/WidgetHierarchy.svg`에 원고 링크를 넣고 웹 배포본에는
+같은 언어의 HTML 문서를 연결합니다.
 
 `docs/refdoc/ko/`와 `docs/refdoc/en/` 아래의 `api/`, `app/` 원고와 이미지를 읽고 한영 파일과 제목 구조, 내부 링크, 그림, 번역된 절의 위치를 검사합니다. 검사에 성공하면 `out/refdoc/`을 교체합니다. `--zip`을 지정하면 `out/extk-refdoc-web.zip`도 만듭니다. 별도 검사는 `python3 docs/refdoc/web/check.py`로 실행합니다.
 
@@ -83,4 +106,4 @@ out/refdoc-venv/bin/python docs/refdoc/web/build.py --zip
 생성기는 파일에 `blob/main/`, 디렉터리에 `tree/main/`을 사용합니다.
 검사기는 이 주소 형식을 확인하며 외부 사이트에는 접속하지 않습니다.
 
-번역을 편집할 때는 양쪽의 파일명, 제목 순서와 단계를 맞춰주세요. 앱을 추가할 때는 두 앱 색인의 표와 `build.py`의 `APPS`에 미리 보기 이미지도 함께 등록해주세요.
+한영 원고는 파일명과 제목의 순서 및 단계를 맞춰주세요. 앱을 추가하면 두 언어의 앱 색인 표를 갱신하고 `build.py`의 `APPS`에 미리 보기 이미지를 등록해주세요.

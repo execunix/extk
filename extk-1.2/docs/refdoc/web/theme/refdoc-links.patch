@@ -9,10 +9,10 @@
 +    $base = rtrim(G5_URL, '/').'/refdoc/ko/';
 +    ?>
 +    <nav class="extk-refdoc-links" aria-label="EXTK 문서">
-+        <a href="<?php echo extk_link_text($base.'api/index.html'); ?>">
++        <a href="<?php echo extk_link_text($base.'index-api.html'); ?>">
 +            <i class="fa fa-book" aria-hidden="true"></i>API 레퍼런스
 +        </a>
-+        <a href="<?php echo extk_link_text($base.'app/index.html'); ?>">
++        <a href="<?php echo extk_link_text($base.'index-app.html'); ?>">
 +            <i class="fa fa-code" aria-hidden="true"></i>APP 예제
 +        </a>
 +    </nav>

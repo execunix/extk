@@ -165,7 +165,7 @@ UDP에서는 데이터그램 경계가 유지됩니다. `frame()`은 이번 데�
 
 ![Linux에서는 Main Watch의 잠금을 풀고 대기한 뒤 다시 잡습니다. Windows에서는 snapshot을 먼저 잠그고 Main Watch의 잠금을 풉니다. 대기 후에는 snapshot을 풀고 Main Watch를 다시 잠급니다.](img/appcore-03-02-io-locks.svg)
 
-[Linux의 invoke()](../../../libex2/excu/exwatch.cpp)는 대기에서 돌아와 지금도 유효한 등록인지 확인합니다. [Windows의 waitReady()](../../../libex2/excu/exwatch_w32.cpp)는 대기 중인 핸들 목록을 보호하기 위해 `snapshot`이라는 별도 잠금(`SRWLOCK`)을 사용합니다.
+[Linux의 invoke()](../../../libex2/excu/exwatch.cpp)는 대기에서 돌아오면 등록이 여전히 유효한지 확인합니다. [Windows의 waitReady()](../../../libex2/excu/exwatch_w32.cpp)는 별도 잠금 `snapshot`(`SRWLOCK`)으로 대기 중인 핸들 목록을 보호합니다.
 
 Windows에서 한 스레드가 대기하는 동안 다른 스레드가 `ioDel()`로 등록을 지울 때는 잠금을 푸는 순서가 중요합니다. `ioDel()`을 호출한 스레드는 Main Watch의 뮤텍스를 잡고 대기 스레드를 깨운 뒤 `snapshot`이 풀리기를 기다립니다. 대기 스레드가 **`snapshot`을 먼저 풀고 Main Watch의 뮤텍스를 다시 잡아야** 두 스레드가 서로 기다리지 않습니다. 그 사이에 같은 칸을 다른 핸들이 사용하면 등록 세대 번호가 달라져 이전 이벤트를 건너뜁니다.
 

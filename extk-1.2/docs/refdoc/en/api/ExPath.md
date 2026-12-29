@@ -1,4 +1,4 @@
-# ExPath API
+# ExPath namespace
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExPath.md)
 
@@ -43,7 +43,7 @@ const char* joinSeparator(std::string_view dir) noexcept;
 
 **Classification**
 
-No filesystem access or dynamic allocation.
+No file system access or dynamic allocation.
 
 **See also**
 
@@ -82,7 +82,7 @@ Keep the original string alive and unchanged while using the returned view. The 
 
 **Classification**
 
-No filesystem access or dynamic allocation.
+No file system access or dynamic allocation.
 
 **See also**
 
@@ -180,4 +180,4 @@ int main()
 }
 ```
 
-[Build and run](README.md#run-standalone-examples) · [Top](#expath-api) · [API index](README.md)
+[Build and run](README.md#run-standalone-examples) · [Top](#expath-namespace) · [API index](README.md)

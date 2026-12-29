@@ -29,7 +29,7 @@ This article covers building the core library and test application, then linking
 
 On an x86-64 Linux host, install GCC with C++17 and POSIX thread support, GNU Make, and standard shell tools. Run all build commands in this article from the project root, `extk-1.2/`. On the Linux host, omit `CONF_SDK`.
 
-The default build uses [watch_alloc.h](../../../../appdemo/tests/watch_alloc.h) to count memory allocations. If you copy only part of the source tree, include that header in the same location or disable measurement with `make -j4 CHECK_ALLOC=n appcore`. The build does not require the `appdemo` executable.
+By default, the build uses [watch_alloc.h](../../../../appdemo/tests/watch_alloc.h) to count memory allocations. If you copy only part of the source tree, include that header in the same location or disable measurement with `make -j4 CHECK_ALLOC=n appcore`. The build does not require the `appdemo` executable.
 
 ```sh
 make -j4 appcore

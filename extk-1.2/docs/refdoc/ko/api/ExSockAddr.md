@@ -1,4 +1,4 @@
-# ExSockAddr API
+# ExSockAddr 클래스
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExSockAddr.md)
 
@@ -19,6 +19,11 @@ IPv4 주소, IPv6 주소 또는 로컬 소켓 주소(Unix 도메인) 하나를 �
 
 static ExSockAddr parse(const char* host, uint16 port);
 ```
+
+**Arguments**
+
+- `host` — IPv4 또는 IPv6 주소를 숫자로 표기한 문자열입니다.
+- `port` — 호스트 바이트 순서의 포트 번호입니다.
 
 **Library**
 
@@ -52,6 +57,11 @@ static ExSockAddr parse(const char* host, uint16 port);
 static ExSockAddr resolve(const char* host, uint16 port);
 ```
 
+**Arguments**
+
+- `host` — 호스트 이름 또는 숫자로 표기한 IPv4·IPv6 주소입니다.
+- `port` — 호스트 바이트 순서의 포트 번호입니다.
+
 **Library**
 
 `libec2` / `libex2`
@@ -83,6 +93,10 @@ static ExSockAddr resolve(const char* host, uint16 port);
 
 static ExSockAddr local(const char* path);
 ```
+
+**Arguments**
+
+- `path` — 비어 있지 않은 로컬 소켓 경로입니다. 끝의 널 문자를 포함해 `sun_path`에 들어가야 합니다.
 
 **Library**
 
@@ -116,6 +130,10 @@ IPv4 루프백 주소 `127.0.0.1`과 포트로 주소를 만듭니다.
 static ExSockAddr loopback(uint16 port);
 ```
 
+**Arguments**
+
+- `port` — 호스트 바이트 순서의 포트 번호입니다.
+
 **Library**
 
 `libec2` / `libex2`
@@ -147,6 +165,10 @@ IPv4 와일드카드 주소 `0.0.0.0`과 포트로 주소를 만듭니다.
 
 static ExSockAddr anyIPv4(uint16 port);
 ```
+
+**Arguments**
+
+- `port` — 호스트 바이트 순서의 포트 번호입니다.
 
 **Library**
 
@@ -320,6 +342,10 @@ uint32 size() const noexcept;
 void setSize(uint32 size) noexcept;
 ```
 
+**Arguments**
+
+- `size` — `setSize()`로 지정할 주소 길이입니다. 바이트 단위이며 `Capacity`를 넘으면 `Capacity`로 제한합니다.
+
 **Library**
 
 `libec2` / `libex2`
@@ -363,4 +389,4 @@ int main() {
 
 `192.168.0.10:502 [::1]:8080 unix:/tmp/extk.sock`과 `port=502 ipv6=1 valid=0`을 출력합니다.
 
-[이 예제 빌드와 실행](README.md#독립-예제-실행) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [페이지 처음](#exsockaddr-api) · [API 색인](README.md)
+[이 예제 빌드와 실행](README.md#독립-예제-실행) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [페이지 처음](#exsockaddr-클래스) · [API 색인](README.md)

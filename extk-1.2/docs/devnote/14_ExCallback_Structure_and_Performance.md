@@ -62,7 +62,7 @@
 
 측정 당시 `WgtSettings::init()`은 각 버튼에 `connect()`로 활성화 콜백을 등록했습니다. 현재는 `WgtSettings::onActivate()`를 호출하는 콜백 `activate`를 만들고 각 버튼에 `tryAddListenerCopy(gWatchGui.cbpool, activate, Ex_CbActivate)`로 등록합니다. 여섯 버튼이 같은 함수를 사용하므로 수신자는 `widget`으로 어느 버튼인지, `info->type`으로 어느 입력 단계인지 구분합니다. [설정 저장을 결정하는 코드](../../appdemo2/src/view/wgtsettings.cpp#L89-L101)는 팝업이 활성 상태인지도 검사합니다.
 
-위 표는 앱의 소스에서 확인할 수 있는 동작입니다. [6장의 성능 측정](#6-호출-시간과-메모리-측정)은 화면 표시와 장치 입력을 제외하고 `ExWidget::invokeListener()`를 직접 호출합니다.
+위 표는 앱 소스에서 확인한 동작을 정리한 것입니다. [6장의 성능 측정](#6-호출-시간과-메모리-측정)에서는 화면 표시와 장치 입력을 제외하고 `ExWidget::invokeListener()`를 직접 호출합니다.
 
 ### 1.2. 등록 방법과 수명
 
@@ -98,7 +98,7 @@
 
 [도식 원본](img/14-01-connection-ownership.svg)
 
-[ExWidget::connect()](../../libex2/extk/exwidget.h#L330-L353)와 [ExConnection::bind()](../../libex2/excu/exlink.cpp#L45-L57)를 호출 순서대로 보면 수명 관리에 필요한 비용이 언제 발생하는지 알 수 있습니다.
+[ExWidget::connect()](../../libex2/extk/exwidget.h#L330-L353)와 [ExConnection::bind()](../../libex2/excu/exlink.cpp#L45-L57)를 호출 순서대로 살펴보면 수명 관리 비용이 언제 드는지 알 수 있습니다.
 
 1. 토큰을 생략하면 `receiver->lifetime()`을 사용합니다. [ExLifetime::weak()](../../libex2/excu/exlink.cpp#L23-L30)는 수명 상태가 없을 때만 `State`를 만듭니다. 한 수신자에 여러 송신자가 연결돼도 같은 수명 상태를 공유할 수 있습니다.
 2. 송신자가 `Ex_Destroyed` 상태이거나 수신자 또는 메서드가 `nullptr`이면 빈 핸들을 반환합니다. 만료된 토큰도 `bind()`에서 걸러지므로 리스너가 남지 않습니다.
@@ -233,7 +233,7 @@ int main() {
 | 안쪽 호출이 끝나고 A가 `Ex_Continue`를 반환합니다. | 1 | 바깥 순회도 B와 D를 건너뜁니다. C는 바깥 호출에서 한 번 더 실행됩니다. |
 | 가장 바깥 호출이 끝납니다. | 0 | `finishInvocation()`이 A와 B를 지우고 D의 보류를 풉니다. 다음 호출부터 C와 D가 우선순위에 따라 실행됩니다. |
 
-콜백이 예외를 던져도 가드가 소멸하면서 이 정리 절차를 실행합니다. 순회 중 해제 규칙 덕분에 다음 반복자가 유효하므로 호출할 때마다 목록을 복사할 필요가 없습니다. 10번 글에서 이후 변경된 [목록별 등록 방식](10_ExListenerList_Intrusive_List_Review.md#2-목록과-등록-항목이-관리하는-값)과 [목록 복사를 금지한 이유](10_ExListenerList_Intrusive_List_Review.md#33-목록-복사를-금지한-이유)를 확인할 수 있습니다.
+콜백이 예외를 던져도 가드가 소멸하면서 정리 절차를 실행합니다. 순회 중에 항목을 해제해도 다음 반복자가 유효하므로 호출할 때마다 목록을 복사할 필요가 없습니다. 이후 바뀐 [목록별 등록 방식](10_ExListenerList_Intrusive_List_Review.md#2-목록과-등록-항목이-관리하는-값)과 [목록 복사를 금지한 이유](10_ExListenerList_Intrusive_List_Review.md#33-목록-복사를-금지한-이유)는 10번 글에서 확인하면 됩니다.
 
 **재진입까지 막으려면 중첩 호출 전에 `disconnect()`를 실행합니다.** `Ex_Remove`는 콜백에서 돌아온 뒤 적용됩니다. 또한 클릭 한 번만 처리할 목적이라면 먼저 `info->type == Ex_CbActivate`를 확인해야 합니다. 누름이나 포인터 진입에서 바로 `Ex_Remove`를 반환하면 클릭이 확정되기 전에 등록이 사라집니다.
 

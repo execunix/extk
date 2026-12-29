@@ -56,7 +56,7 @@ make -j"$(nproc)" CONF_X11=y CONF_CAIRO=y appdemo
 
 ### 정적 링크와 공유 링크
 
-[appdemo/Makefile](../../../appdemo/Makefile)은 `appdemo/src/*.cpp`와 `appdemo/src/view/*.cpp`를 C++17로 컴파일합니다. `CONF_CAIRO=y`이면 [cairo.mk](../../../mkcore/cairo.mk)가 [appcr.cpp](../../../appcommon/appcr.cpp)를 추가로 컴파일하고 오브젝트 경로를 `CAIRO_OBJ`에 지정합니다. `-I../libex2/excu -I../libex2/exgl -I../libex2/extk -Isrc`로 헤더를 찾고 `-DEX2DEMO -DLOG_BACKTRACE=1`을 정의합니다. 소스의 하위 디렉터리 구조를 유지하므로 `wndmain.o`의 위치는 `out/dbg/appdemo_x11_x64/src/view/wndmain.o`입니다.
+[appdemo/Makefile](../../../appdemo/Makefile)은 `appdemo/src/*.cpp`와 `appdemo/src/view/*.cpp`를 C++17로 컴파일합니다. `CONF_CAIRO=y`이면 [cairo.mk](../../../mkcore/cairo.mk)가 [appgl.cpp](../../../appcommon/appgl.cpp)를 추가로 컴파일하고 오브젝트 경로를 `CAIRO_OBJ`에 지정합니다. `-I../libex2/excu -I../libex2/exgl -I../libex2/extk -Isrc`로 헤더를 찾고 `-DEX2DEMO -DLOG_BACKTRACE=1`을 정의합니다. 소스의 하위 디렉터리 구조를 유지하므로 `wndmain.o`의 위치는 `out/dbg/appdemo_x11_x64/src/view/wndmain.o`입니다.
 
 ```makefile
 $(TARGET): $(COBJS) $(CXXOBJS) $(CAIRO_OBJ) $(EX2_FILE) Makefile
@@ -178,7 +178,7 @@ wnd.h=480
 | 아래 패널 `pan0` | 아래쪽 | 버튼 5개 가로 배치, 드래그 이동, 부분 불투명 영역 |
 | 왼쪽 패널 `pan1` | 왼쪽 | 버튼 6개 세로 배치 |
 | 오른쪽 패널 `pan2` | 오른쪽 | 처음에는 숨김. 버튼으로 표시와 이동 |
-| 텍스트 애니메이션 `toy` | 가운데 | 50ms 간격으로 글자 위치·간격·불투명도와 문자열을 계산하고 EXGL 또는 Cairo로 표시 |
+| 텍스트 애니메이션 `toy` | 가운데 | 50 ms 간격으로 글자 위치·간격·불투명도와 문자열을 계산하고 EXGL 또는 Cairo로 표시 |
 | 배경 이미지 `res.i.bg1` | (300, 300) | 이미지 위젯 드래그 |
 | 백버퍼 뷰어 `wgtBackViewer` | (80, 40), 360×240 | 백버퍼 위젯을 반투명으로 합성, 드래그 이동 |
 
@@ -194,7 +194,7 @@ Windows와 X11에서 메뉴 바로 위의 제목 위젯을 마우스 왼쪽 버�
 | `Right Panel` | 오른쪽 패널 표시 / 숨김 |
 | `Move Left` / `Move Right` | 오른쪽 패널을 왼쪽 / 오른쪽으로 10px 이동. 누르고 있으면 반복(`Ex_CbButRepeat`) |
 | `Exit` | `Ex_Halt`를 반환해 프로그램 종료 |
-| `Animate` | 왼쪽 패널을 움직이는 타이머를 시작하거나 멈춥니다. 첫 지연은 100ms, 반복 간격은 25ms입니다. |
+| `Animate` | 왼쪽 패널을 움직이는 타이머를 시작하거나 멈춥니다. 첫 지연은 100 ms, 반복 간격은 25 ms입니다. |
 | `Setup` | 모달 설정 대화상자(`WgtSetup`)를 엽니다. 첫 탭 `TCP`에서 4채널 통신 설정을 바꿉니다. |
 | `Cursor` | Windows에서 GUI 스레드의 타이머로 마우스 포인터를 1초 간격으로 앞뒤로 이동 |
 | `Test Window` | `WndTest`를 초기화합니다. 별도 윈도우를 표시하는 `showWindow()` 호출은 Windows에서만 실행됩니다. 하단의 `Close`로 이 윈도우를 닫습니다. |

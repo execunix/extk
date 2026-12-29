@@ -15,7 +15,7 @@ The test code, patches, and logs for sections 1–3 were removed with the tempor
 
 In the Windows test, holding a window border still during a drag could delay Main Watch timers and I/O callbacks until the user released the border. Window messages continued to flow.
 
-[Main Watch's Repeats](../../../libex2/extk/exmodal.cpp#L157-L201) will process message processing → timer call → screen output and resource recovery → I/O queue. [Message Processing](../../../libex2/extk/exmodal.cpp#L18-L69) in Windows handles up to 64 cases at a time. Check the native message first for every eighth, and if the native queue is empty, then process the internal message in turn. When `DispatchMessageW()` to [`DefWindowProcW()`](../../../libex2/extk/exwproc.cpp#L381-L390) enters [Move/size control loops](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-entersizemove), the main thread does not exit from the first step. Since it does not reach [`MsgWaitForMultipleObjectsEx()`](../../../libex2/excu/exwatch_w32.cpp#L126-L185), even if you reduce the latency or set up `evWake`, the next step will not be executed.
+The [Main Watch loop](../../../libex2/extk/exmodal.cpp#L157-L201) processes messages, invokes timers, presents the frame, reclaims resources, and waits for I/O, in that order. On Windows, [message dispatch](../../../libex2/extk/exmodal.cpp#L18-L69) handles up to 64 messages per pass. Every eighth turn it checks the native queue first and processes an internal message if the native queue is empty. If [`DefWindowProcW()`](../../../libex2/extk/exwproc.cpp#L381-L390) enters the [move/resize loop](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-entersizemove) during `DispatchMessageW()`, the main thread stays in the first step. It never reaches [`MsgWaitForMultipleObjectsEx()`](../../../libex2/excu/exwatch_w32.cpp#L126-L185), so shortening the timeout or signaling `evWake` cannot advance the loop.
 
 [Note 12](12_Sync_Popup_Nested_Loop_Design.md) covers the issues that arise when a modal dialog runs a nested Main Watch loop.
 
@@ -36,7 +36,7 @@ In the Windows test, holding a window border still during a drag could delay Mai
 
 The capture loss and [Touch Input Loss](../../../appdemo2/src/watch.cpp#L317-L327) are canceled so that the button is not pressed. Wheel coordinates, movement, keyboard shortcuts, and confirmation strings convey the same meaning to the app, regardless of the platform. Interpretation of native values is left in platform-specific code, such as [Wheel Conversion in Windows](../../../appdemo2/src/view/wndmain.cpp#L371-L398) and [X11's Key Wheel Handling](../../../appdemo2/src/watch.cpp#L144-L178).
 
-### 2.3. Windows operation step by step difference
+### 2.3. How input handling varies across stages of a Windows operation
 
 | Situation | Reviewed processing and limitations |
 | --- | --- |
@@ -69,30 +69,30 @@ In the **Main Watch continues to run even during non-client area movement and si
 
 [`DefWndProc(HWND, …)`](../../../libex2/extk/exwproc.cpp#L494-L538) registered with [Window Class](../../../libex2/extk/exwindow.cpp#L755-L776) is called [`DispatchMessageW()`](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-dispatchmessagew) **before being returned.**. The test confirmed the value 73 returned by this procedure on the outside call. Messages that require basic processing are passed to `DefWindowProcW()` in the procedure. If this function executes [Move/size control loops](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-entersizemove), the outer `GetMessageW()` loop can call the same procedure again in the inner loop, even if it does not pass to the next iteration. `WM_NCCREATE` and `WM_CREATE` came in before `CreateWindowExW()` returned. To observe these calls, you need to record them in **Entry of registered window procedures**.
 
-The test program has Main Watch with `ExMsg`, `ExTimer`, IoMux, and nested `modalBlock()`, and a normal thread creates a top-level window and executes `GetMessageW()` → `TranslateMessage()` → `DispatchMessageW()`. I started resizing and moving from Window Thread to `WM_SYSCOMMAND`, respectively, and published Esc in Main Watch after about 800 ms. In the control, the same procedure stopped processing messages with `Sleep(800)`.
+The test program ran `ExMsg`, `ExTimer`, IoMux, and nested `modalBlock()` calls on Main Watch. A separate thread created the top-level window and ran `GetMessageW()` → `TranslateMessage()` → `DispatchMessageW()`. The Window Thread initiated each resize or move with `WM_SYSCOMMAND`. Main Watch posted Esc about 800 ms later. In the control runs, the same window procedure paused message processing with `Sleep(800)`.
 
-| Test Conditions | Work every time on Main Watch | Procedure entry record and Main Watch reception result |
+| Test conditions | Work performed by Main Watch in each run | Window procedure entries and messages received by Main Watch |
 | --- | --- | --- |
-| 3 times resize | 25 ms timer 32times, I/O 1cases, Internal message 1cases | I got all 180. I read 55 of the 59 cases that came in during the resizing before it was over. |
-| Move 3 times | 25 ms timer 32times, I/O 1cases, Internal message 1cases | All 162 were received. I read 43 of the 48 that came on the move before the end of the move. |
-| Window Thread Stops 3 | 25 ms timer 31~32times, I/O 1times, Internal message 1time | I received 147. There were 0 incoming messages while stopping. |
+| 3 resizes | 32 firings of a 25 ms timer, 1 I/O event, and 1 internal message | Main Watch received all 180 messages. Of the 59 that arrived during resizing, it read 55 before the resize ended. |
+| 3 moves | 32 firings of a 25 ms timer, 1 I/O event, and 1 internal message | Main Watch received all 162 messages. Of the 48 that arrived during a move, it read 43 before the move ended. |
+| 3 pauses of the Window Thread | 31–32 firings of a 25 ms timer, 1 I/O event, and 1 internal message | Main Watch received all 147 messages. The window procedure received 0 new messages during the pause. |
 
 - **Delivery order and point of view** — Each time you enter the procedure, you copy the message number, order number, and the required value and send it to [`ExPostMessage()`](../../../libex2/extk/exmessage.cpp#L209-L217). From 6 movements and size adjustments to creation to destruction, 342 sequences and types were matched. Of the 107 reports from `WM_ENTERSIZEMOVE` through `WM_EXITSIZEMOVE`, 98 were read by Main Watch before the end sign and 9 after. 107 also contains 6 exit messages. Just because you've received all of your entry records doesn't mean you're done with manipulation.
 - **Response Time** — We posted `WM_APP + 51` about 100 ms after startup. Main Watch received it after 0–3 ms during a move or resize and after 700–702 ms in the stationary control run. These measurements used `GetTickCount64()`. In all nine runs, the request to exit the inner modal loop came at 250–252 ms. The caller returned before the window thread finished moving, resizing or waiting. The I/O source was an auto-reset event signaled once at startup by the window thread.
 - **Message not coming to procedure** — F8 and Esc's `WM_KEYDOWN`, all six `PostMessageW()` movements and size adjustments, did not come to the procedure. The `WM_KEYUP` of the F8 has arrived six times. In the stop control, both `WM_KEYDOWN` and `WM_KEYUP` of the F8 came after the stop was cleared. This result is limited to the combined input from Wine. [`WM_QUIT`](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-quit) has been checked 9 times on `GetMessageW()` and has not been on the procedure.
 - **Work that must finish before returning** — The test initialized the minimum width for [`WM_GETMINMAXINFO`](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-getminmaxinfo) to 9 and queried it twice. The Main Watch read 9 from a copy and wrote 317 to that copy. The caller still read 9 from the original. On the second query, [updating the original as in the current code](../../../libex2/extk/exwproc.cpp#L131-L142) let the caller read 317. The Win64 `WPARAM` value `0x1234567887654321` became `0x87654321` in [`ExMsg::wParam`](../../../libex2/extk/exmessage.h#L234-L253). Check the lifetime of the pointed-to data and the argument width for each message.
 
-9 executions were obtained using MinGW-w64, Wine 10.0, and Xvfb on Linux x86-64. `extk-1.2/` to `bash wip/main-watch/window_thread.sh .`. I turned on [`WaitForMultipleObjects()` quarter of the existing IoMux](../../../libex2/excu/exwatch_w32.cpp#L126-L185) and removed the native queue lookup from `dispatch()` of the temporary copy. We used the actual class registration code and `DefWndProc` for Win32, and we replaced widget callback and rendering with test code. We have also identified `WM_SIZE` and `WM_PAINT`, which are guided by `SetWindowPos()` and `UpdateWindow()`. Mouse manipulation, display, and lossless delivery in high-load situations on Windows are not included in the verification scope.
+We recorded 9 runs on Linux x86-64 with MinGW-w64, Wine 10.0, and Xvfb. From `extk-1.2/`, we ran `bash wip/main-watch/window_thread.sh .`. We enabled the [existing IoMux branch for `WaitForMultipleObjects()`](../../../libex2/excu/exwatch_w32.cpp#L126-L185) and removed native queue polling from `dispatch()` in a temporary copy. The test used the actual Win32 class registration code and `DefWndProc`, with test code replacing widget callbacks and rendering. We also confirmed that `SetWindowPos()` and `UpdateWindow()` triggered `WM_SIZE` and `WM_PAINT`. The test did not cover mouse interaction, display output, or lossless delivery under heavy load on native Windows.
 
 In the new Wine environment, we processed 32 timer, 1 I/O, and 1 internal message every time during 6 shifts and size adjustments. The total number of calls was changed to 324, and they all arrived in order. The number of procedure calls themselves is not a fixed value, so each execution contrasts that call with reception.
 
-### 2.6. Message-by-message location and lock range
+### 2.6. Where each message runs and when to lock
 
 **The value that Windows must receive before returning is determined by Window Thread. The widget and app's subsequent processing is sent to Main Watch.** One message can contain both steps. Only [`exWatchDisp->enter()` and `leave()`](../../../libex2/excu/exwatch.h#L392-L393) protects the data that Window Thread shares with Main Watch when it needs to be directly read or changed. The table below shows the design when the thread was separated.
 
-| Message | Instantly Processed in Window Thread | Protect with `enter()` and `leave()` | What to pass on to Main Watch |
+| Message | Immediate action on the Window Thread | What to protect with `enter()` and `leave()` | Work for Main Watch |
 | --- | --- | --- | --- |
-| `WM_SIZE`·`WM_MOVE` | Copy the changed size, position and minimum. | There is no time to just send money. | [Canvas resize and layout](../../../libex2/extk/exwproc.cpp#L152-L182), run drawing again. |
+| `WM_SIZE` and `WM_MOVE` | Copy the new size, position, and minimized state. | Passing only these values requires no lock. | [Resize the canvas and update the layout](../../../libex2/extk/exwproc.cpp#L152-L182), then redraw. |
 | `WM_MOUSEMOVE`·button·wheel | Convert [Coordinates and wheel movement](../../../libex2/exux/exhost_w32.cpp#L112-L135) and call `SetCapture()`·`ReleaseCapture()` when needed. | There is no OS capture and coordinate conversion. | Send coordinates/buttons/visions in order. [Target widget and press status, repeat timer](../../../libex2/extk/exwproc.cpp#L183-L271) is managed by Main Watch. |
 | `WM_CAPTURECHANGED`·`WM_CANCELMODE`·focus loss | Capture/focus records the changes and completes the necessary OS processing. | Remove the [Original `getPressed()`](../../../libex2/extk/exwproc.cpp#L521-L531) lookup. If the previous push is still in the queue, the state of the lock is old. | Put the remaining press in the same queue as the previous press and press [Cancel without a click](../../../libex2/extk/exwproc.cpp#L291-L323). |
 | `WM_KEYDOWN`·`WM_KEYUP`·`WM_CHAR` | Copy the key and formula key status, characters, and repetition information. The basic handling of the system key is determined here. | No need for copy. | Handles [keyboard shortcut·Modular input·widget focus](../../../appdemo2/src/view/wndmain.cpp#L432-L514) and key iteration states. |
@@ -112,9 +112,9 @@ When adjusting the region or position in [`WM_NCCALCSIZE`](https://learn.microso
 
 [`ExPostMessage()`](../../../libex2/extk/exmessage.cpp#L209-L217) puts data into [The lock itself](../../../libex2/extk/exmessage.h#L280-L322) and wakes the Main Watch when needed. You don't need to get Main Watch lock for publishing. Window Thread runs an OS call or publication after `leave()` when you finish copying the shared value. In the opposite direction, if Main Watch calls [`setTitle()`](../../../libex2/extk/exwindow.cpp#L281-L316) with a lock, it can wait for `WM_SETTEXT` to be processed by [`SetWindowTextW()`](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setwindowtextw). If you wait for the same lock again in that procedure, both sides stop.
 
-### 2.7. Resize test according to lock range
+### 2.7. Resize tests with different lock scopes
 
-In the same Wine environment, we kept the `SC_SIZE` for about 800 ms and compared the two methods three times each. I started the 25 ms timer in Main Watch first. Window Thread posted an entry notification, set up an I/O event, and then queryed for the minimum width with `WM_GETMINMAXINFO`. Esc was published by the test thread to end control in the control group.
+In the same Wine environment, we kept `SC_SIZE` active for about 800 ms and ran each variant three times. We first started a 25 ms timer on Main Watch. The Window Thread posted an entry notification, signaled an I/O event, and queried the minimum width with `WM_GETMINMAXINFO`. A test thread posted Esc so the resize would also end in the control runs.
 
 - **If you copy only the shared value** — Locked only when reading the minimum width, then wrote 317 to the original. During the adjustment, timer was executed 32 to 33 times, and the entry notification was processed at 0 ms and I/O at 0 to 1 ms.
 - **If you have locked the entire basic processing** — 317 returned for the same query while locked before or after `DefWindowProcW()`. The timer in control was 0. The entry notification is 803~807 ms, and I/O is 803*806 ms. [Recursion Lock](../../../libex2/excu/exthread.cpp#L123-L199) is an internal query and `leave()` has an external lock.
@@ -134,16 +134,16 @@ We ran `bash wip/main-watch/window_thread.sh . locks` six times from `extk-1.2/`
 | --- | --- |
 | Enter only the internal message or change the next timer | If you wait for an external I/O, you miss a new task. [Post an internal message](../../../libex2/extk/exmessage.cpp#L209-L228), the earliest deadline changes, registration changes and terminations must also be notified to the waiter. If I/O is followed, the timer expiration time will be checked. |
 | Post Failure·Duplicate Notice·Late Notification | [thread message][thread] can be lost in nested loop. Send notifications with a dedicated window and keep the actual work separate. If it fails to publish, return only the post mark to try again, and late notifications from previous operations filter out to the generation number. |
-| Automatic reset, manual reset, and proprietary handle | Auto reset events do not re-query because they are already consumed the moment they succeed in waiting. The manual reset event is turned off on the waiting target until the completion process and resume confirmation are complete. The directory change notification requires that the next watchdog be requested again, and mutex leaves the owned thread waiting. |
+| Auto-reset events, manual-reset events, and handles with an owner | A successful wait consumes an auto-reset event, so do not poll it again. Remove a manual-reset event from the wait set until completion handling ends and the handler confirms it can resume. Rearm directory change notifications. Leave mutex waits to the owning thread. |
 | Unknown handle type, insufficient slots or wait failure | `ioAdd()` cannot infer the handle type. Transfer only handles that support a change of waiter. Include control and shutdown events in the [wait limit][wait] while preserving the existing registration capacity. If transfer is impossible or the wait returns `WAIT_FAILED`, return that registration to the original loop. This can delay notifications during resizing. |
 | Callback replacement, removal and handle reuse | Distinguish the handle value, registration ID and callback version. An old callback returning `Ex_Remove` must leave a new registration intact. Discard old signals on handle reuse. As in [Qt][qthread], close handles only after the waiter has stopped using them. |
 | Command queue saturation·Partial read·Reconnect | [Read Linux FD](../../../appdemo2/src/watch.cpp#L808-L841) and [Windows pipe finished](../../../appdemo2/src/watch.cpp#L1007-L1035) are separate and [Line assembly and order](../../../appdemo2/src/watch.cpp#L708-L795) is shared. When the queue is full, stop production and send back when it is not posted. After processing the last command, resume reading and wait for [Canceled when done](../../../appdemo2/src/watch.cpp#L1069-L1088). |
 
 [Current Windows registration code](../../../libex2/excu/exwatch_w32.cpp#L83-L124) wakes the waiting watch when it registers, modifies, and releases the handle. When you turn off, you can wait for the queue to finish using the previous handle list, allowing the handle to be closed after the `ioDel()` succeeds. At the time of the test, the main thread from [`dispatch()`](../../../libex2/extk/exmodal.cpp#L18-L69) to [`DefWindowProcW()`](../../../libex2/extk/exwproc.cpp#L381-L390) held Main Watch lock. In this state, waiting for an auxiliary thread to unregister may result in a deadlock.
 
-### 2.10. Do not wait while moving or adjusting the size
+### 2.10. Delegating waits only during moves and resizes
 
-This is the method we reviewed when we needed to keep windows and widgets in a thread. The main thread can only work when Windows sends notifications to a dedicated window.
+We considered this approach to keep windows and widgets on one thread. The main thread can process work only when Windows delivers a notification to the dedicated window.
 
 1. **Maintains normal loops.** Windows uses existing message queues and Linux uses existing I/O queues. Allows processing to wait only from the inside and to deliver ready work. It also maintains the hook and execution of the [`ExWatch::process()`](../../../libex2/excu/exwatch.cpp#L684-L699) running separately.
 2. Pass the handle and the next expiry time (absolute time) to the secondary thread, as in **When control starts, just wait.** `WM_ENTERSIZEMOVE` to [`appdemo2` pipe completion event](../../../appdemo2/src/watch.cpp). Wait for only one thread. The secondary thread waits for exit, change, and I/O to `WaitForMultipleObjects()`, and uses the closest timer due time limit. The internal message arrival or due date change is also known as a control event.
@@ -189,13 +189,13 @@ When comparing the three options, you should first check which thread owns the w
 | Approach | Window Ownership | Run callback | Waiting thread | Handover of the beginning and end of operation | Thread Affinity |
 | --- | --- | --- | --- | --- | --- |
 | Current Structure | Main | Main | Main `MsgWaitForMultipleObjectsEx()` | None | No problem |
-| [Don't delegate waiting](#210-do-not-wait-while-moving-or-adjusting-the-size) | Main | Main | Assist only during operation | Handing over handle and consumed signal from `WM_ENTERSIZEMOVE` and `WM_EXITSIZEMOVE` | No problem |
-| [Window Thread](#32-windows-standby-and-common-event-handling) | Window Thread | Main | Main | None | Callback's `HWND` call is synchronized between threads |
+| [Don't delegate waiting](#210-delegating-waits-only-during-moves-and-resizes) | Main | Main | Assist only during operation | Handing over handle and consumed signal from `WM_ENTERSIZEMOVE` and `WM_EXITSIZEMOVE` | No problem |
+| [Window Thread](#32-waiting-on-windows-and-dispatching-common-events) | Window Thread | Main | Main | None | Callback's `HWND` call is synchronized between threads |
 | **Not this verse.** | Main | Main | Always adjudicating | None | No problem |
 
 This is **Not limited to the operating range, always applied**, which is "not just delegating the wait" in front of it. As the waiting subject does not change, there is no need to pass over the handle and the auto-reset signal that has already been consumed at the beginning and end of the operation. In addition to moving and scaling, the same path works in the loop of the open `MessageBox()` or file selection dialog in the callback. Instead, you always pay for one message between threads for each event.
 
-#### 2.11.2. Auxiliary thread waiting examples
+#### 2.11.2. Example of waiting on a helper thread
 
 The test program `aux_wait.cpp` compared the two methods to the same stimulus.
 
@@ -271,7 +271,7 @@ Callback can open nested loops with `ExModalBlock()` or `MessageBox()` at any ti
 2. **Publish the next deadline before the callback.** `runTimers()` reschedules a periodic timer, calls `publishDeadline()` and then invokes the callback. Waiting until the callback returns would leave the helper thread unaware of the next deadline during a nested loop.
 3. **Keep a wakeup pending while work remains.** Immediately before each callback, `keepWake()` posts a wakeup if another input source is ready or another timer has expired. Mark each source `busy` only just before dispatch so a nested loop can process the other ready sources first.
 
-#### 2.11.4. Auxiliary thread standby test results
+#### 2.11.4. Helper thread wait test results
 
 Each scenario uses a 25 ms cycle timer, an auto reset event that signals every 50 ms, and a manual reset event that is set once to 300 ms. The callback of the manual reset event works for 5 ms and then clears the signal.
 
@@ -281,7 +281,7 @@ Each scenario uses a 25 ms cycle timer, an auto reset event that signals every 5
 | `nested` | 110 ms timer callback opens nested loop and 510 ms timers close. The 104 ms timer will signal another input source and work for 8 ms, leaving the input source ready at the time of entering the nested loop. |
 | `source` | 110 ms timer signaled I/O callback opens the same nested loop. |
 
-Build with MinGW-w64 GCC 14 (POSIX thread) on a Linux x86-64 host and run it in Wine 10.0 and Xvfb. Every time I run, I create a new Wine prefix, and I run each combination three times. Below is the maximum of 3 times.
+We built the test on Linux x86-64 with MinGW-w64 GCC 14 (POSIX threads) and ran it under Wine 10.0 and Xvfb. Each run used a fresh Wine prefix. The ranges below show the minimum and maximum across 3 runs of each configuration.
 
 | Sinario | Timer in operation | Operation I/O | I/O average delay | I/O maximum delay | timer max interval | Callback in secondary thread |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -342,33 +342,33 @@ The review considered two ways to split the work. Both run app callbacks on the 
 
 | Configuration | Main thread | The second thread | Checkpoint |
 | --- | --- | --- | --- |
-| **[Window Thread Separation](#32-windows-standby-and-common-event-handling)** (Priority Review) | Main Watch: timer·I/O·modal·widget callback | Windows creation and destruction, message loops, and instant response back to Windows | The `HWND` API called by callback is the synchronous transmission between threads. |
+| **[Window Thread Separation](#32-waiting-on-windows-and-dispatching-common-events)** (Priority Review) | Main Watch: timer·I/O·modal·widget callback | Windows creation and destruction, message loops, and instant response back to Windows | The `HWND` API called by callback is the synchronous transmission between threads. |
 | [Delegate waits to a helper thread](#211-waiting-on-a-helper-thread) | Windows, message loops and all Main Watch callbacks | Wait for I/O handles and timer deadlines, then post a wakeup | One cross-thread message per event. |
 
-If Windows Thread separation is reviewed first, and the thread affinity of the `HWND` API called by callback becomes an issue, it is determined against the configuration that only waits on the secondary thread. [Intermediate cancellation](12_Sync_Popup_Nested_Loop_Design.md#29-intermediate-cancellation-tests-and-life-problems) can be handled from `libextk` in any configuration.
+If Windows Thread separation is reviewed first, and the thread affinity of the `HWND` API called by callback becomes an issue, it is determined against the configuration that only waits on the secondary thread. [Intermediate cancellation](12_Sync_Popup_Nested_Loop_Design.md#29-canceling-an-intermediate-dialog-and-managing-lifetimes) can be handled from `libextk` in any configuration.
 
-### 3.2. Windows Standby and Common Event Handling
+### 3.2. Waiting on Windows and dispatching common events
 
-1. The main thread registered by **Main Watch continues to wait and execute.** [`ExInitProcess()`](../../../libex2/excu/exthread.cpp#L372-L421) handles internal messages and layouts with timer, I/O, modal, and widget. On Windows, IoMux waits for `evWake` and the registration handle with `WaitForMultipleObjects()`. The next timer is the upper limit of the waiting time. Do not change the waiting subject even if you are in movement/size control. Linux maintains the existing X11 and fb0 input paths and I/O queues.
-2. **Windows Thread owns the window.** A regular thread creates `HWND` and pulls out the message to dispatch it. You don't need a star watch. Resize limits, nonclient region determinations, capture and input method handling end in this thread. The synchronous query is answered with the latest pre-received settings, and the required basic processing is performed only once. Only `enter()` and `leave()` are protected when you need to read the shared values. In this case, we proposed to unlock the shared value before calling `DefWindowProcW()`. In the final implementation, you can see how to protect widgets and window procedures together in [Section 6.2](#62-win32-message-handling-and-lock).
-3. **Sends only the value the app will spend in order.** Coordinates, keys, fixed string, changed size, and the generation number of the window are copied and notified to Main Watch. Retransmitting the original to [Original `DefWndProc(ExMsg&)`](../../../libex2/extk/exwproc.cpp#L478-L491) can cause the filter or OS basic processing to be re-run, separating the widget delivery path. Since [Existing Queue](../../../libex2/extk/exmessage.h#L280-L296) is 256 units, we will store and retry pressing, pressing, canceling, and closing in order for [Publishing failed](../../../libex2/extk/exmessage.cpp#L120-L162). Restricts the number of times to be processed at once by combining the continuous movements of the same conditions, so that the timer and I/O are returned in turn.
-4. When **Check marks and exits separately.** Main Watch publishes a frame that has finished drawing, Window Thread will be [Show in `WM_PAINT`](../../../appdemo2/src/lcdout.cpp#L120-L154). Keep the previous frame until the [Sizes change.](../../../appdemo2/src/lcdout.cpp#L178-L228) display is complete. The termination request is sent to the own thread, and when that thread receives [Destroy the Window](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-destroywindow) and then `WM_QUIT`, Main Watch will notify you of completion. Main Watch checks that there are no more events to pass and retrieves resources.
+1. **Main Watch keeps waiting for and processing events.** The main thread registered by [`ExInitProcess()`](../../../libex2/excu/exthread.cpp#L372-L421) handles internal messages, timers, I/O, modal loops, widgets, and layout. On Windows, IoMux calls `WaitForMultipleObjects()` to wait on `evWake` and the registered handles, with the next timer deadline limiting the wait. The same thread keeps waiting during moves and resizes. Linux retains its existing X11 and fb0 input paths and I/O waits.
+2. **The Window Thread owns the window.** A regular thread creates the `HWND`, retrieves messages, and dispatches them without a separate watch. It handles size constraints, nonclient hit testing, pointer capture, and input methods. It answers synchronous queries from the latest settings received and runs default processing once when needed. Only reads of shared values need protection with `enter()` and `leave()`. This proposal releases the lock before calling `DefWindowProcW()`. [Section 6.2](#62-win32-message-handling-and-lock) explains how the final implementation protects widgets and the window procedure together.
+3. **Send only the values the app needs, in order.** Copy the coordinates, keys, committed text, new size, and window generation number to Main Watch. Sending the original message back to the [existing `DefWndProc(ExMsg&)`](../../../libex2/extk/exwproc.cpp#L478-L491) could repeat filters or OS default processing, so widget dispatch uses a separate path. The [existing queue](../../../libex2/extk/exmessage.h#L280-L296) holds 256 entries. If [posting fails](../../../libex2/extk/exmessage.cpp#L120-L162), retain press, release, cancel, and quit events in order and retry. Coalesce only consecutive moves under the same conditions. Limit each batch so timers and I/O get a turn.
+4. **Confirm presentation and shutdown separately.** Main Watch posts a completed frame and the Window Thread [presents it in `WM_PAINT`](../../../appdemo2/src/lcdout.cpp#L120-L154). Keep the previous frame until presentation finishes, [even during a resize](../../../appdemo2/src/lcdout.cpp#L178-L228). Send the shutdown request to the owner thread. After that thread [destroys the window](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-destroywindow) and receives `WM_QUIT`, it notifies Main Watch. Main Watch checks for pending events before reclaiming resources.
 
 ![Independent execution of Main Watch during movement and size adjustment and immediate response of window thread and event delivery](img/11-04-window-thread.svg)
 
 [View original](img/11-04-window-thread.svg)
 
-#### 3.2.1. In the window thread
+#### 3.2.1. Assessment of the Window Thread proposal
 
 **Keep Main Watch on the main thread and let one window thread create windows, process messages and destroy the windows.** This keeps Main Watch running during a Windows move or resize and preserves both the `libex2` APIs and callback thread assignments on Windows and Linux.
 
 - **The app handles events in the same way.** Both environments send tasks to `ExPostMessage()`, determine when to run with `ExTimer`, and manage I/O with [`ioAdd()`·`ioMod()`·`ioDel()`](../../../libex2/excu/exwatch.h#L426-L437). [Wait for handle in Windows](../../../libex2/excu/exwatch_w32.cpp#L126-L185) and [Waiting for file descriptors on Linux](../../../libex2/excu/exwatch.cpp#L256-L314) are handled by IoMux in each environment. No need to add a separate window thread to Linux.
-- **Maintain the same loop during operation.** Main Watch continues to manage timer dues and I/O, so you don't have to pass the watch handle or periodically check the ready state every time you grab or release the border. Reading the shared values in Wine’s [lock range comparison test](#27-resize-test-according-to-lock-range) and unlocking the lock would run 25 ms timer 32 to 33 times for about 800 ms, and not once if the lock was kept throughout the basic process.
+- **Maintain the same loop during operation.** Main Watch continues to manage timer dues and I/O, so you don't have to pass the watch handle or periodically check the ready state every time you grab or release the border. Reading the shared values in Wine’s [lock range comparison test](#27-resize-tests-with-different-lock-scopes) and unlocking the lock would run 25 ms timer 32 to 33 times for about 800 ms, and not once if the lock was kept throughout the basic process.
 - **Manage modal and widget states in one place.** Modal calls, response handling, and widget callback can be placed in Main Watch to maintain the existing synchronous call flow and [threaded dialog session](../../../libex2/exux/exdialog.cpp#L55-L87). Window Thread returns the results that Windows immediately demands and delivers only the values your app needs.
 
 **The adoption condition is whether you can maintain the behavior of an existing API.** Current [Capture Loss Treatment](../../../libex2/extk/exwproc.cpp#L521-L531) and [`ExHost`'s separate window procedure](../../../libex2/exux/exhost_w32.cpp#L91-L167) access the widget status directly. [Queue Filter `PeekMessageW()`](../../../libex2/extk/exmessage.cpp#L184-L207) and [Exit Request `PostQuitMessage()`](../../../libex2/extk/exapp.cpp#L166-L180) also depend on running thread. You should test this path and any existing filters that cancel the OS default process or change the return value. Apps that have difficulty maintaining a sync response leave an existing single thread path.
 
-### 3.3. Actual Environmental Verification and Adoption Standards
+### 3.3. Testing on target systems and criteria for adoption
 
 In **Determine whether to adopt in the real environment.** Windows, you can contrast when you post to the OS, enter procedure, receive Main Watch, and return value for synchronous, and check title bar pressing, border stop and continuous adjustment, menu switching, Esc, and pipe reconnection and termination. Separately from [Test of existing `SetWindowPos()`](../../../libex2/exux/tests/appdemo2/win32.cpp#L214-L219), the preparation time, UI callback time, and screen display time are measured. Linux checks the output and touch of the X11 drag and the actual fb0 board.
 
@@ -476,7 +476,7 @@ On Windows, [`ExPostMessage()`](../../../libex2/extk/exmessage.cpp#L209-L217) us
 
 | Target | Calculated in MainThread | What's reflected in GUI thread |
 | --- | --- | --- |
-| [appdemo Characters](../../../appdemo/src/view/wndmain.cpp) | Compute the letter type, position change, size and opaqueness over elapsed time at an interval of 50 ms after the first 1 ms. | I only draw again if the text looks different. |
+| [appdemo text](../../../appdemo/src/view/wndmain.cpp) | After an initial delay of 1 ms, use elapsed time to compute the glyph, displacement, size, and opacity every 50 ms. | Redraw only if the text’s appearance changes. |
 | [appdemo Menu](../../../appdemo/src/view/wgtmenu.cpp) | Increase background opaqueness for 660 ms at 33 ms interval. | The same popup is only reflected when it is still open. |
 | [appdemo back buffer widget](../../../appdemo/src/view/wndmain.cpp) | Calculate the position of the button and the amount of movement in the background at 25 ms intervals after the first 1 ms. | The back buffer widget displays the new and changed area in the main window. |
 | [appdemo Panel](../../../appdemo/src/view/wndmain.h) | When you turn on Panel Movement, you calculate the coordinates and the direction of progress at intervals of 25 ms from 100 ms. | Move the panel. Calculate the next move based on the location shown on the screen when you stop moving or change the layout. |
@@ -486,7 +486,7 @@ On Windows, [`ExPostMessage()`](../../../libex2/extk/exmessage.cpp#L209-L217) us
 
 The input order is important to repeat the button and the [apptetris Block Drop](../../../apptetris/src/gameview.cpp) keeps the GUI timer. Applying multiple drops at the same time while the display is delayed may cause the user to lose the opportunity to move the next block.
 
-### 5.3. Update test during mobile and size control
+### 5.3. Testing updates during moves and resizes
 
 To select the delivery path, we ran a Visual Studio 2026 debug build with Cairo on a separate desktop on Windows x64. Each watch had a 20 ms timer. We used `SC_MOVE` and `SC_SIZE` to keep the Windows internal loop active for 500–516 ms, repeating each case five times. The figures count changes in window pixel values per run.
 
@@ -551,11 +551,11 @@ This path works when Windows continues to process native messages. If the GUI ca
 | [`ExDialog::begin()`](../../../libex2/exux/exdialog.cpp#L251-L300) | After filtering the mouse message, recheck the dialog and window's life, connection, display status, session redundancy, and handle changes. If you hide or destroy a dialog in callback, it will not connect to a new session. |
 | [watch's waiting period](../../../libex2/excu/exwatch_w32.cpp#L139-L160) | Main Watch waits for `WaitForMultipleObjects()` and GUI loops for `MsgWaitForMultipleObjectsEx()`. Each watch unlocks with `leave()` before it waits and reacquires with `enter()` after the wait. |
 
-Another watch can lock the target watch to modify shared state whose lifetime is guaranteed. When `exWatchDisp` is set, only that watch can [register and run modal loops](../../../libex2/extk/exmodal.cpp#L75-L88). In a single-threaded GUI, calling `guiloop()` on a worker watch leaves `WM_QUIT` in the queue. Other threads can [answer or cancel a modal](../../../libex2/extk/exmodal.cpp#L132-L155) using its handle. In both demos, the GUI thread locks Main Watch while copying animation values. If the main thread holds that lock and waits for the GUI watch lock, the threads can deadlock. Use [asynchronous notification](#51-recommended-structures) to avoid this lock order.
+Another watch can lock the target watch to modify shared state whose lifetime is guaranteed. When `exWatchDisp` is set, only that watch can [register and run modal loops](../../../libex2/extk/exmodal.cpp#L75-L88). In a single-threaded GUI, calling `guiloop()` on a worker watch leaves `WM_QUIT` in the queue. Other threads can [answer or cancel a modal](../../../libex2/extk/exmodal.cpp#L132-L155) using its handle. In both demos, the GUI thread locks Main Watch while copying animation values. If the main thread holds that lock and waits for the lock on the GUI thread’s watch, the threads can deadlock. Use [asynchronous notification](#51-recommended-structures) to avoid this lock order.
 
 ### 6.3. Regression Test
 
-On Windows x64, we built Visual Studio 2026 and MSYS2 MINGW64 to run [Message Processing Test](../../../libex2/exux/tests/win32/message.cpp) and [Moving and Size Control Tests](../../../libex2/exux/tests/appdemo2/win32.cpp). Both build identified the lock ownership of the window procedure during message lookup in a single thread and two threads. If you hide the dialog, `open()` and `exec()` stop entering and the next `exec()` is completed. Even if you destroyed the dialog, there was no new session left, and the exit code for `WM_QUIT` was retained. You can run both tests together with the commands from MSYS2 to [Section 5.3](#53-update-test-during-mobile-and-size-control).
+On Windows x64, we built Visual Studio 2026 and MSYS2 MINGW64 to run [Message Processing Test](../../../libex2/exux/tests/win32/message.cpp) and [Moving and Size Control Tests](../../../libex2/exux/tests/appdemo2/win32.cpp). Both build identified the lock ownership of the window procedure during message lookup in a single thread and two threads. If you hide the dialog, `open()` and `exec()` stop entering and the next `exec()` is completed. Even if you destroyed the dialog, there was no new session left, and the exit code for `WM_QUIT` was retained. You can run both tests together with the commands from MSYS2 to [Section 5.3](#53-testing-updates-during-moves-and-resizes).
 
 We built separate test copies of both demos with Visual Studio 2026 and triggered an exception while each demo was handling a Win32 frame notification. Both apps returned `EXIT_FAILURE`, and appdemo2 skipped `saveEnv()`.
 

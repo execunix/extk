@@ -63,7 +63,7 @@ make -C apptetris CONF_X11=n test-ui
 
 ## Wrapping up
 
-Scaling both axes equally keeps the board cells square as the window changes size. Compare pixels from a partial update and a full redraw to find any traces of the previous piece left by an update area that was too small.
+Scaling both axes equally keeps the board cells square as the window changes size. Compare the pixels after a partial update with those after a full redraw. If the update area was too small, traces of the previous piece may remain.
 
 This concludes the apptetris code walkthrough. The [extkbldr walkthrough](extkbldr-01.md) explores the screen editor example. Thank you for reading to the end.
 

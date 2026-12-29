@@ -1,8 +1,8 @@
-# ExTextField API
+# ExTextField 클래스
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExTextField.md)
 
-한 줄 입력란에서 한글을 조합하거나 선택한 글자를 바꿉니다. `ExTextField`는 [ExBasic](../../../../libex2/exux/exbasic.h)을 상속하고 [ExTextInputTarget](ExTextInput.md#extextinputtarget)을 구현합니다.
+한 줄 입력란에서 한글을 조합하거나 선택한 글자를 바꿉니다. `ExTextField`는 [ExBasic](ExBasic.md)을 상속하고 [ExTextInputTarget](ExTextInput.md#extextinputtarget)을 구현합니다.
 
 [libex2/exux/extextfield.h](../../../../libex2/exux/extextfield.h) · [libex2/exux/extextfield.cpp](../../../../libex2/exux/extextfield.cpp)
 
@@ -41,7 +41,7 @@ void setFocused(bool on);
 
 **Classification**
 
-GUI 스레드에서 호출해주세요.
+GUI 스레드에서 호출합니다.
 
 **See also**
 
@@ -79,7 +79,7 @@ const std::string& getPlaceholder() const noexcept;
 
 **Classification**
 
-GUI 스레드에서 호출해주세요.
+GUI 스레드에서 호출합니다.
 
 **See also**
 
@@ -116,13 +116,15 @@ uint32 onKeyDown(uint32 key, bool extend = false);
 
 `insert()`는 첫 줄바꿈이나 널 문자 앞까지의 유효한 문자열로 선택을 교체합니다. `backspace()`와 `erase()`는 선택이 있으면 선택 부분을, 없으면 각각 이전 또는 다음 글자를 지웁니다. 조합 중에는 삭제를 입력기에서 먼저 처리합니다.
 
+문자를 삽입하거나 삭제하면 양쪽 글자가 새로 결합할 수 있습니다. 이때 [글자 경계](ExTextLayout.md#exgraphemeboundaries)를 다시 찾아 커서가 조합된 글자 안에 남지 않도록 합니다.
+
 **Returns**
 
 `onKeyDown()`은 처리한 키에 `Ex_Break`를, 상위 처리기로 넘길 키에 `Ex_Continue`를 반환합니다. 나머지 함수는 반환값이 없습니다.
 
 **Classification**
 
-GUI 스레드에서 호출해주세요.
+GUI 스레드에서 호출합니다.
 
 **See also**
 
@@ -152,13 +154,15 @@ ExRect textCursorRect() const override;
 
 `Preedit`은 선택 영역 자리에 조합 표시와 밑줄을 그립니다. `Cancel`이나 조합 중의 Esc는 표시를 지웁니다. `Commit`은 선택을 한 번 교체합니다. 입력란 검증이나 `Change` 이벤트는 이후 [commit()](#commit)에서 처리합니다.
 
+`Cancel`이나 빈 문자열은 조합 표시만 지웁니다. 나머지 입력은 전체 문자열의 UTF-8을 먼저 검사합니다. `Preedit`에 CR, LF 또는 널 문자가 있으면 거부합니다. `Commit`은 이 문자들 중 처음 나타난 문자 앞까지만 삽입하고, 그 앞에 문자가 없으면 `false`를 반환합니다.
+
 **Returns**
 
 `acceptsHostInput()`의 기본값은 `true`입니다. `textInput()`은 처리하면 `true`, 잘못된 UTF-8 등 입력을 처리할 수 없으면 `false`를 반환합니다. `textCursorRect()`는 조합 커서와 가로 스크롤을 반영한 윈도우 내부 사각형을 반환합니다.
 
 **Classification**
 
-GUI 스레드에서 호출해주세요.
+GUI 스레드에서 호출합니다.
 
 **See also**
 
@@ -196,7 +200,7 @@ Enter나 포커스 이탈로 값이 달라진 입력란을 검증합니다. 승�
 
 **Classification**
 
-GUI 스레드에서 호출해주세요.
+GUI 스레드에서 호출합니다.
 
 **See also**
 
@@ -221,4 +225,4 @@ ExTextField* addName(ExWidget& parent) {
 }
 ```
 
-[libex2/exux/tests/layout.cpp](../../../../libex2/exux/tests/layout.cpp) · [페이지 처음](#extextfield-api) · [API 색인](README.md)
+[libex2/exux/tests/layout.cpp](../../../../libex2/exux/tests/layout.cpp) · [페이지 처음](#extextfield-클래스) · [API 색인](README.md)

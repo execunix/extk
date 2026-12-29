@@ -2,7 +2,7 @@
 
 [App index](README.md) · [API index](../api/README.md) · [Examples](#examples) · [Implementation walkthrough](#implementation-walkthrough) · [한국어](../../ko/app/extkbldr.md)
 
-Design screens and dialogs in XML. Validate the XML, save screens as PNG images, or generate C++ code. You can also search folders for UTF-8 source files and edit them.
+Design screens and dialogs in XML and validate the result. Save a screen as a PNG or generate C++ code from the XML. You can also search folders for UTF-8 source files and edit them.
 
 ## Implementation walkthrough
 

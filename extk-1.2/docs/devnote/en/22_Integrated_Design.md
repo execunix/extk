@@ -8,7 +8,7 @@
 
 Moving a panel in [appdemo](../../../appdemo/) requires only `libex2`. Scrolling a list view or entering Korean text in [appdemo2](../../../appdemo2/) also uses `libextk`. Both apps use the same graphics core.
 
-**Design decision** — Console and GUI builds compile the common sources with their own settings. The widgets a GUI app uses determine which libraries it links. The app chooses how to draw. The implementation uses the four source directories and public headers discussed in [note 20](20_ExTk_Library_Design.md) and [note 21](21_ExTk_Library_Layout.md) and retains the existing library names.
+**Design decision** — Console and GUI builds compile the common sources with their own settings. Each GUI app chooses which libraries to link based on the widgets it uses and selects its drawing backend. The implementation adopts the four source directories and public headers discussed in [note 20](20_ExTk_Library_Design.md) and [note 21](21_ExTk_Library_Layout.md) while retaining the existing library names.
 
 ---
 ## 1. Headers and link order by application
@@ -66,7 +66,7 @@ During `ExApp::runGui()`, the Main Watch handles common I/O. On the GUI thread, 
 
 ### 3.1. From a message to a frame
 
-![ExPostMessage copies the message before the GUI watch processes messages and timers, presents a frame, collects widgets, and waits for I/O](img/22-02-gui-dispatch.svg)
+![ExPostMessage copies the message. The watch on the GUI thread then handles messages and expired timers, presents a frame, collects widgets, and waits for I/O.](img/22-02-gui-dispatch.svg)
 
 [View the original message flow diagram](img/22-02-gui-dispatch.svg)
 
@@ -88,7 +88,7 @@ The wakeup callback for `evWake` handles [work posted to a watch](../../../libex
 
 Change widget state in an input handler or timer and request a redraw with `damage()`. After [ExRender](../../../libex2/extk/exrender.cpp) computes the visible region, [ExDrawFunc](../../../libex2/extk/excbfunc.h) and `paint()` read widget state and draw only inside the supplied region. **Draw callbacks must leave every widget unchanged, including the one being drawn.** Create, destroy, move, show, hide, and focus widgets and call `damage()` outside drawing.
 
-The `gc` member of [ExCanvas](../../../libex2/extk/excanvas.h) is an [ExImage](../../../libex2/extk/eximage.h). The `dc` member points to an application-owned drawing object. Read `gc.bits` and `gc.bpl` on every draw because the canvas can resize. Apps that use Cairo use [AppCr](../../../appcommon/appcr.h) and [appcr.cpp](../../../appcommon/appcr.cpp). Both `libex2` and `libextk` use EXGL.
+The `gc` member of [ExCanvas](../../../libex2/extk/excanvas.h) is an [ExImage](../../../libex2/extk/eximage.h). The `dc` member points to an application-owned drawing object. Read `gc.bits` and `gc.bpl` on every draw because the canvas can resize. Apps that use Cairo use [AppGl](../../../appcommon/appgl.h) and [appgl.cpp](../../../appcommon/appgl.cpp). Both `libex2` and `libextk` use EXGL.
 
 Callers can supply storage with `ExWatch::Storage`, `ExStream::Buffers`, and `ExImage::Buffer`. Keep borrowed buffers at a stable address while in use. [destroy()](../../../libex2/extk/exwidget.cpp) detaches widgets from the tree. [Collection](../../../libex2/extk/exapp.cpp) handles deferred cleanup for widgets with `Ex_FreeMemory` or a reclaim function.
 

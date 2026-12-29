@@ -1,4 +1,4 @@
-# ExButtonGroup API
+# ExButtonGroup class
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExButtonGroup.md)
 
@@ -69,6 +69,8 @@ bool addButton(ExButton* button, int32 id);
 **Description**
 
 A button can belong to only one group in either selection mode. If a single-selection group already has a selected button, the group clears `Ex_Set` on the new button. The group processes selection for enabled buttons only during the `Ex_CbActivate` phase of activation. Destroying a button frees its ID for reuse. Destroying the group allows the remaining buttons to join another group.
+
+The group tracks each registration with a [lifetime token](ExWeakLife.md) and a [link handle](ExLink.md). Reinitializing a button at the same address leaves the previous registration expired. The next `addButton()` prunes expired entries before checking for duplicate IDs.
 
 **Returns**
 
@@ -251,4 +253,4 @@ bool setupTemperatureUnits(ExButtonGroup& units, ExButton& celsius,
 
 Successful setup prints `Celsius`. Clicking the Fahrenheit button changes `checkedId()` to `1` and prints `Fahrenheit` once. Clicking it again leaves the selection unchanged and prints nothing.
 
-[input.cpp](../../../../libex2/exux/tests/input.cpp) · [test.cpp](../../../../libex2/exux/tests/test.cpp) · [Back to top](#exbuttongroup-api) · [API index](README.md)
+[input.cpp](../../../../libex2/exux/tests/input.cpp) · [test.cpp](../../../../libex2/exux/tests/test.cpp) · [Back to top](#exbuttongroup-class) · [API index](README.md)

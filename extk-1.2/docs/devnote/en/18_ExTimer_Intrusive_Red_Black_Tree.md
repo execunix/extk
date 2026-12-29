@@ -29,7 +29,7 @@ An intrusive queue stores its links in the timer itself. Both the circular list 
 
 [Countdown Example](../../refdoc/en/api/ExTimer.md#examples) connects callbacks to `initBound(&loop, &counter, &Countdown::onTick)` and calls `start(100, 100)`. Outputs `2`, `1`, and `0` every 100 ms. On the last call, cancel the auto-repeat with `stop()` and exit the main loop.
 
-[appdemo2's input playback](../../../appdemo2/src/inputrecording.cpp#L188-L246) calls `start()` with the remaining time until the next input. If the queue is full, retry `start(1U)` in callback. When [apptetris, drop treatment](../../../apptetris/src/gameview.cpp#L185-L207) enters callback, it checks that `isActive()` is false and schedules the next drop at the current game speed.
+[Input playback in appdemo2](../../../appdemo2/src/inputrecording.cpp#L188-L246) calls `start()` with the time remaining until the next input. If the queue is full, the callback schedules a retry with `start(1U)`. The [drop handler in apptetris](../../../apptetris/src/gameview.cpp#L185-L207) checks that `isActive()` is false on entry, then schedules the next drop at the current game speed.
 
 ![timer Initialization and the order in which you decide to restart, stop, and auto-repeat directly after expiration from the first timer entry](img/18-01-timer-dispatch.svg)
 
@@ -74,13 +74,13 @@ In both demos, `WndMain` keeps the animation timer and `WatchApp` passes it to `
 
 Set the period of B expiring at 0 ms to 30 ms, and assume that A is already scheduled at the same 30 ms. If there is a 1,000 ms timer entry, then B will enter between A and the last timer entry.
 
-![Conventional roll circuits from 10 ms to A and tree inserts B by 22 ms, A, 1000 ms](img/18-02-timer-queue.svg)
+![The old list traverses entries from 10 ms to A. The tree visits 22 ms, A, and 1000 ms before inserting B.](img/18-02-timer-queue.svg)
 
 [Figure 18-02 · View original](img/18-02-timer-queue.svg)
 
 The differences from the two ends of the circular list were 20 ms and 970 ms, so the search began at the front. Hundreds of entries can fall in even a short interval. Repeating this search while reinserting a batch of n timers with the same period takes O(n²) in the worst case.
 
-In the picture tree, first go to the right at square 22. A and expiry time are the same, go back to the right and put B on the left, because it is less than 1,000. If you go to the right at the same value as [When inserting](../../../libex2/excu/extimer.cpp#L76-L129), it is placed behind the existing equivalent node. After the rotation, the same value can also come to the left, but it doesn't change the fact that A comes before B in the mid-range circuit.
+In the diagram, the search moves right from root 22. The new deadline equals A’s, so the search moves right again. Since the deadline is less than 1,000, B goes on the left. During [insertion](../../../libex2/excu/extimer.cpp#L76-L129), moving right on equality places a new entry after the existing entries with the same deadline. A rotation can put equal values on the left, but an in-order traversal still visits A before B.
 
 ### 3.2. Why the tree caches both endpoints
 
@@ -138,10 +138,10 @@ Compared to the previous list, the `ExTimer` and `ExWatch` are 16 bytes larger, 
 | Configuration | `CONF_X11=n`, Cairo build used at the time of measurement, `RELEASE_BUILD=y`, `-O2`, `libex2` static linking |
 | Execution | Pin the benchmark thread to logical CPU 4. Alternate the order of the baseline and the new implementation over nine runs. |
 | Unit | Divide thread CPU time from `CLOCK_THREAD_CPUTIME_ID` by the operation count in each run and take the median, in ns. |
-| Standard version | `3fa3ee9`'s `multiset` and `8f6c6bb`'s circular list were compared to the new tree, respectively. |
+| Baselines | We compared the new tree separately with the `multiset` in `3fa3ee9` and the circular list in `8f6c6bb`. |
 | Measurement data | [Test code](../../../appdemo/tests/watch_bench.cpp) · [Compare Scripts](../../../appdemo/tests/watch_bench.sh) · [9 Measurements and Allocation Count](../timer/results.csv) |
 
-In the **Current Tree** column in the two tables below, we write the number of rounds compared to the circular list. `multiset` is a reference obtained from a separately executed comparison. The old version also differs from callback and watch, so the effect of changing the queue is determined by the current tree and the circular list that originates from the same source.
+In both tables below, the **Current Tree** column reports results from the runs that compared the tree with the circular list. The `multiset` figures come from a separate comparison and serve as a reference. Because the older version also differs in its callback and watch implementations, use the circular list and tree built from the same starting code to assess the queue change.
 
 ### 4.3. Insertion and cancellation in the middle of the queue
 
@@ -159,9 +159,9 @@ In the **Current Tree** column in the two tables below, we write the number of r
 
 The median of the list was 128. From 256, the tree was faster in all measured rounds. This result is the timeout distribution written in the table and the value obtained from the host. You can't set a standard for switching data structures with only the active number.
 
-### 4.4. A mix of repeat timer entries of the same time and long-term timer entries
+### 4.4. Mixing periodic timers with a shared deadline and a distant one-shot timer
 
-[`repeatBatch()`](../../../appdemo/tests/watch_bench.cpp) equals all first expiry times and advances the virtual time by 10 ms. `repeat_same` only schedules a timer of the same period, and `repeat_far` schedules a one-time timer that will run 4,000 seconds after the first expiration. The timer number below does not include this one.
+[`repeatBatch()`](../../../appdemo/tests/watch_bench.cpp) sets the same initial deadline for all timers and advances virtual time in 10 ms steps. `repeat_same` schedules only timers with the same period. `repeat_far` adds one one-shot timer due 4,000 seconds after the first expiration. The timer counts below exclude this additional timer.
 
 | Repeat timer number | Load | `multiset`(ns/gun) | Round Roll (ns/gun) | Current tree (ns/gun) |
 | ---: | --- | ---: | ---: | ---: |
@@ -176,7 +176,7 @@ The median of the list was 128. From 256, the tree was faster in all measured ro
 
 One operation consists of a callback and automatic rescheduling. We discarded the first eight cycles and measured 131,072 operations. With a distant deadline and at least 512 repeating timers, we measured 32,768 operations. With 512 repeating timers and one distant deadline, the median processing time fell by about 94.1%. With only the 512 identical periodic timers, it increased by about 13.5 ns per operation.
 
-In this test, we will call `TimerSet::invoke()` directly to process one batch to the end. 64 limitations of actual loops, OS standby and screen update not included. On a physical device, you should check the delay from the scheduled time to the start of the callback and the number of times you've handled all 64 at once.
+This test calls `TimerSet::invoke()` directly to process an entire batch. It excludes the event loop’s limit of 64 callbacks per turn, OS waits, and screen updates. On a device, measure both the delay from the scheduled time to the start of the callback and how often the loop handles all 64 callbacks in a single turn.
 
 ---
 ## 5. Reproduction and regression tests
@@ -190,9 +190,9 @@ ROUNDS=9 JOBS=6 bash appdemo/tests/watch_bench.sh 8f6c6bb 4 6 8
 ROUNDS=9 JOBS=6 bash appdemo/tests/watch_bench.sh 3fa3ee9 4 6 8
 ```
 
-The script builds `libex2` from the base commit and the source you are working on, respectively. In the last folder, you can check the time of the `times.csv` recursion, the number of allocations and releases of `alloc.csv`, and the central value of `summary.csv`. The reduction rate of `summary.csv` is the median of the reduction rate of graying, so it may be slightly different from the ratio calculated by the two-hour median.
+The script builds `libex2` twice, once from the baseline commit and once from the working tree. In the directory printed at the end, `times.csv` lists timings per run, `alloc.csv` lists allocation and deallocation counts, and `summary.csv` reports medians. The percentage reduction in `summary.csv` is the median of the per-run reductions. It can differ slightly from the reduction calculated from the two median times.
 
-[Measurement log](../timer/results.csv)'s `baseline` is the commit used for the comparison. If `queue` is `ring`, the circular list, if `multiset` is the previous standard container, and if `rbtree` is this tree. `ns_1` to `ns_9` are the hours per operation in each round. `repeat` writes the actual `start()` on the first timer entry with [Existing Repeat Test](../../../appdemo/tests/watch_bench.cpp).
+In the [measurement log](../timer/results.csv), `baseline` identifies the comparison commit. The `queue` field identifies the implementation — `ring` for the circular list, `multiset` for the earlier standard container, or `rbtree` for the new tree. The columns `ns_1` through `ns_9` report time per operation for each run. The `repeat` case uses the [existing repeat test](../../../appdemo/tests/watch_bench.cpp), which calls the actual `start()` function for the initial schedule.
 
 ### 5.2. Checking behavior
 

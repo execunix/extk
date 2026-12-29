@@ -1,4 +1,4 @@
-# ExTimer API
+# ExTimer class
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExTimer.md)
 
@@ -6,7 +6,7 @@ Schedule a one-shot or repeating callback on an event loop.
 
 [libex2/excu/extimer.h](../../../../libex2/excu/extimer.h) · [libex2/excu/extimer.cpp](../../../../libex2/excu/extimer.cpp)
 
-[`ExTimer`](#extimer) · [`setup`](#setup) · [`init`](#init) · [`initBound`](#initbound) · [`fini`](#fini) · [`start`](#start) · [`startUs`](#startus) · [`startAt`](#startat) · [`stop`](#stop) · [`isActive`](#isactive) · [`tick`](#tick) · [`operator uint64`](#operator-uint64)
+[`ExTimer`](#extimer) · [`userdata_of`](#userdata_of) · [`setup`](#setup) · [`init`](#init) · [`initBound`](#initbound) · [`fini`](#fini) · [`start`](#start) · [`startUs`](#startus) · [`startAt`](#startat) · [`stop`](#stop) · [`isActive`](#isactive) · [`tick`](#tick) · [`operator uint64`](#operator-uint64)
 
 ## ExTimer
 
@@ -18,6 +18,7 @@ Construct a timer with no pending expiry or callback.
 #include <extk2.h>
 
 explicit ExTimer() noexcept;
+~ExTimer() noexcept override;
 ```
 
 **Library**
@@ -40,6 +41,47 @@ Timers. Operations bound to a receiver run on the associated watch's event loop.
 
 [`ExTimer::init`](ExTimer.md#init) · [`ExTimer::initBound`](ExTimer.md#initbound) · [`ExTimer::setup`](ExTimer.md#setup) · [`ExTimer::fini`](ExTimer.md#fini) · [Examples](#examples)
 
+## userdata_of
+
+Read and write application data stored in the timer.
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+union {
+    mutable uint64 u64[4];
+    mutable uint32 u32[8];
+    mutable void* ptr[4];
+};
+template <typename T> T& userdata_of() const;
+```
+
+**Arguments**
+
+- `T` — Type of an object already present in the storage. The caller checks its size, alignment, and lifetime.
+
+**Library**
+
+`libec2` / `libex2`
+
+**Description**
+
+All three arrays share 32 bytes. The constructor initializes the four `u64` elements to zero. For example, set `timer.u64[0] = 3U` and decrement `source->u64[0]` in the callback. Neither `stop()` nor `fini()` clears this value, so set the starting value before reusing the timer. Storing a pointer does not transfer ownership of its target to the timer.
+
+**Returns**
+
+`userdata_of<T>()` returns a `T&` at the start of the storage. It does not check size or type or construct an object. Use an array element directly for a simple counter.
+
+**Classification**
+
+Access the data on the timer’s watch thread.
+
+**See also**
+
+[`init`](#init) · [`start`](#start) · [`fini`](#fini) · [Examples](#examples)
+
 ## setup
 
 Configure the timer with an existing `ExCallback` and event loop.
@@ -49,6 +91,7 @@ Configure the timer with an existing `ExCallback` and event loop.
 ```cpp
 #include <extk2.h>
 
+const void* object;
 void setup(ExWatch* watch, const ExCallback& callback, const void* object = nullptr);
 ```
 
@@ -126,7 +169,7 @@ Passing `nullptr` explicitly for `widget` or `obj` calls `fini()` to clear the p
 
 Clears the previous schedule and lifetime binding, then stores the new callback with `setup()`. When the timer fires, it creates an `ExCbInfo` whose `data` points to the timer. The caller manages objects used by the callback. Call `start()` separately after initialization.
 
-Each timer provides 32 bytes of user storage. `u64[4]`, `u32[8]`, and `ptr[4]` share the same memory. Callbacks run on the [watch](ExWatch.md#init) thread. Bind widget timers to `exWatchDisp` and communication timeouts and reconnection timers to `exWatchMain`.
+The [watch](ExWatch.md#init) runs the callback on its thread. Use `exWatchDisp` for widget updates and the watch that owns the I/O handle for communication timeouts and reconnection. Keep counters in the timer’s [user storage](#userdata_of).
 
 **Returns**
 
@@ -170,6 +213,8 @@ void initBound(ExWatch* watch, const ExWeakLife& life, A* receiver, uint32(A::*m
 **Description**
 
 Initialize the timer and invalidate the receiver's lifetime on the same event loop that runs the callback. The function cancels the previous schedule and binds to the new lifetime. If `receiver` or `method` is null or the token has expired, it calls `fini()` and returns. Call `start()` to schedule a valid timer. Token expiry cancels pending callbacks and repetitions after the current callback. Subsequent calls to `start()` have no effect until reinitialization.
+
+`initBound()` can allocate memory for the [lifetime token](ExLife.md#weak) and connection node. When scheduling the same timer again, the watch links the timer itself in deadline order without allocating a separate node. If the caller manages the receiver’s lifetime, use [init()](#init) and call [fini()](#fini) before releasing the receiver.
 
 **Returns**
 
@@ -297,8 +342,8 @@ The same intrusive timer, callback return codes and restart rules apply as for
 
 **Returns**
 
-Returns `true` when scheduled. An unbound timer or an out-of-range argument returns
-`false` and leaves any previous schedule intact.
+Returns `true` when scheduled. A missing watch or callback, an out-of-range argument, or failure to acquire the watch lock
+returns `false` and leaves any previous schedule intact.
 
 **Classification**
 
@@ -343,8 +388,8 @@ The scheduling, cancellation, and wakeup rules of [startUs()](#startus) apply.
 
 **Returns**
 
-Returns `true` when scheduled. An unbound timer or an out-of-range argument returns
-`false` and leaves any previous schedule intact.
+Returns `true` when scheduled. A missing watch or callback, an out-of-range argument, or failure to acquire the watch lock
+returns `false` and leaves any previous schedule intact.
 
 **Classification**
 
@@ -555,4 +600,4 @@ struct Blinker : ExWidget {
 };
 ```
 
-[Build and run this example](README.md#run-standalone-examples) · [connection.cpp](../../../../libex2/exux/tests/connection.cpp) · [Back to top](#extimer-api) · [API index](README.md)
+[Build and run this example](README.md#run-standalone-examples) · [connection.cpp](../../../../libex2/exux/tests/connection.cpp) · [Back to top](#extimer-class) · [API index](README.md)

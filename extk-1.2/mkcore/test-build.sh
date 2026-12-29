@@ -13,7 +13,7 @@ export LC_ALL=C
 
 # Check the actual recursive commands, including the application-owned Cairo object.
 make -n -C appdemo2 CONF_X11=y CPPFLAGS=-DIOMUX_PPOLL OUTDIR="$out" >"$work/app"
-for source in src/watch.cpp ../excu/exwatch.cpp exbasic.cpp ../appcommon/appcr.cpp; do
+for source in src/watch.cpp ../excu/exwatch.cpp exbasic.cpp ../appcommon/appgl.cpp; do
     grep -F " -c $source " "$work/app" | grep -qF -- '-DIOMUX_PPOLL'
 done
 if make -n -C appdemo2 CPPFLAGS=-DEX_CORE_ONLY OUTDIR="$out" >/dev/null 2>&1; then

@@ -77,7 +77,7 @@ For validation errors, run `check` first to identify the file and line. If the o
 
 ## Wrapping up
 
-After creating the project with `gen`, regenerate it with `build-run --build-only`. Compare the entry point files with `cmp` to verify that your callback is intact. Use the default options to keep your edits. `gen --force` overwrites user files too.
+After creating the project with `gen`, regenerate it with `build-run --build-only`. Compare the entry point files with `cmp` to verify that your callback is intact. Since `gen --force` also overwrites user files, use the default options to preserve your edits.
 
 The code walkthrough series ends here with extkbldr. See the [app index](README.md) for instructions on using each app and the [API reference](../api/README.md) for individual functions. Thank you for reading to the end.
 

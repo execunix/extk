@@ -1,4 +1,4 @@
-# ExMsg API
+# ExMsg struct
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExMsg.md)
 
@@ -98,7 +98,9 @@ ExMsg& set(HWND wnd, int32 msg, int32 wpa, int64 lpa) noexcept;
 
 **Description**
 
-The message retains its previous `flag`, coordinates, timestamp, data pointer, and user array. Call `clear()` first if the previous flags must be cleared before reuse.
+`set()` overwrites only `hwnd`, `message`, `wParam`, and `lParam`. It retains `lResult`, `time`, `flag`, position, size, `u64`, and the pointers. It accepts `wpa` as `int32` and stores it in the `uint32` field `wParam`.
+
+A stale `Ex_PtrCancelled` flag can suppress activation on the next button release. When preparing a different input event, call [`clear()`](#clear) first, then set the coordinates and timestamp again.
 
 **Returns**
 
@@ -195,4 +197,4 @@ bool sendProgress(uint32 job, uint64 done, uint64 total) {
 }
 ```
 
-[Build and run this example](README.md#run-standalone-examples) · [test.cpp](../../../../libex2/exux/tests/test.cpp) · [Back to top](#exmsg-api) · [API index](README.md)
+[Build and run this example](README.md#run-standalone-examples) · [test.cpp](../../../../libex2/exux/tests/test.cpp) · [Back to top](#exmsg-struct) · [API index](README.md)

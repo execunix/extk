@@ -1,4 +1,4 @@
-# ExStackLayout API
+# ExStackLayout class
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExStackLayout.md)
 
@@ -33,6 +33,8 @@ void apply(ExRect bounds) const;
 **Description**
 
 Calls `layout()` on every widget, including hidden widgets, and passes the same rectangle inside the margins to each one. Preserves each page’s visibility flags. Call `setCurrentIndex()` separately to show a single page.
+
+On resize, `apply()` alone updates hidden page sizes and keeps the current page visible. To switch pages, check the result of [setCurrentIndex()](#setcurrentindex) before updating the app’s selected index.
 
 **Returns**
 
@@ -102,4 +104,4 @@ bool switchPage(ExWidget& list, ExWidget& detail, ExRect bounds, int32 index) {
 
 Passing index `1` shows only the detail page. A subsequent call with `2` returns `false` and leaves the detail page visible. Because `apply()` runs first, both rectangles already match the new `bounds`.
 
-[test.cpp](../../../../libex2/exux/tests/test.cpp) · [Back to top](#exstacklayout-api) · [API index](README.md)
+[test.cpp](../../../../libex2/exux/tests/test.cpp) · [Back to top](#exstacklayout-class) · [API index](README.md)

@@ -1,4 +1,4 @@
-# ExCallback API
+# ExCallback struct
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExCallback.md)
 
@@ -6,9 +6,9 @@ Register listeners and inspect input data in the callback arguments. The callbac
 
 [libex2/excu/excallback.h](../../../../libex2/excu/excallback.h) · [libex2/extk/excbfunc.h](../../../../libex2/extk/excbfunc.h) · [libex2/excu/extypes.h](../../../../libex2/excu/extypes.h) · [libex2/excu/excallback.cpp](../../../../libex2/excu/excallback.cpp) · [libex2/extk/exwproc.cpp](../../../../libex2/extk/exwproc.cpp) · [libex2/extk/exapp.h](../../../../libex2/extk/exapp.h)
 
-[`ExCallback`](#excallback) · [`ExPolyFunc`](#expolyfunc) · [`ExCallbackPool`](#excallbackpool) · [`bind`](#bind) · [`rebind`](#rebind) · [`ExCallbackList`](#excallbacklist) · [`ExListenerList`](#exlistenerlist) · [`ExDrawFunc`](#exdrawfunc) · [`ExFlushFunc`](#exflushfunc) · [`ExCbInfo`](#excbinfo) · [`ExCallbackType`](#excallbacktype) · [`ExCallbackRet`](#excallbackret) · [`Ex_CbActivate`](#ex_cbactivate)
+[`ExCallback`](#excallback) · [`ExPolyFunc`](#expolyfunc) · [`ExCallbackPool`](#excallbackpool) · [`ExCallbackHandle`](#excallbackpool) · [`ExCallbackBatch`](#excallbackpool) · [`bind`](#bind) · [`rebind`](#rebind) · [`ExCallbackList`](#excallbacklist) · [`ExListenerList`](#exlistenerlist) · [`ExDrawFunc`](#exdrawfunc) · [`ExFlushFunc`](#exflushfunc) · [`ExCbInfo`](#excbinfo) · [`ExCallbackType`](#excallbacktype) · [`ExCallbackRet`](#excallbackret) · [`Ex_CbActivate`](#ex_cbactivate)
 
-Console apps use [ExCallback](#excallback) and [ExCbInfo](#excbinfo) from `<excu2.h>`. GUI apps include `<extk2.h>` for the same callbacks plus [ExDrawFunc](#exdrawfunc) and [ExFlushFunc](#exflushfunc). To connect [named widget events](ClassHierarchy.md#libextk), include `<exux2.h>` and call `ExBasic::on()`.
+Console apps use [ExCallback](#excallback) and [ExCbInfo](#excbinfo) from `<excu2.h>`. GUI apps include `<extk2.h>` for the same callbacks plus [ExDrawFunc](#exdrawfunc) and [ExFlushFunc](#exflushfunc). To connect [named widget events](ClassHierarchy.md#libextk), include `<exux2.h>` and call [`ExBasic::on()`](ExBasic.md#on).
 
 ## ExCallback
 
@@ -40,6 +40,8 @@ ExCallback(A* d, uint32 (A::*f)(B*, C*)) noexcept;
 **Arguments**
 
 - `source`, `info` — Sender and argument passed to the callable.
+
+- `src` — Source for a [target copy](#excallbackpool). Its list registration stays in place.
 - `f` — Free function, static member function, or pointer to a member function.
 - `d` — First argument of a free function or the receiver for a member function.
 
@@ -69,7 +71,7 @@ Calling `action(sender, info)` from another callback runs the current target syn
 `unbind()` returns `true` for a new removal and `false` if the object is unregistered or already pending removal.
 
 `bound()` returns `true` if a callable is present, regardless of list membership.
-`reset()` returns `true` after clearing the callable or if the object is already empty. It returns `false` while the node is registered or pending removal, during capture construction, invocation, or destruction, or while a gate or timer borrows the capture.
+`reset()` returns `true` if it clears the callable or the object is already empty. The call returns `false` while the node is registered or pending removal, during capture construction, invocation, or destruction, or while a gate or timer borrows the capture.
 `operator()` returns the call result or `Ex_Continue` for an empty object.
 
 **Classification**
@@ -133,18 +135,31 @@ template <typename T, size_t Capacity = 256> class ExCallbackPool;
 template <size_t Capacity> class ExCallbackBatch;
 using ExCallbackHandle = ExCallbackPoolBase::Handle;
 
+// ExCallbackPoolBase
+struct Stats {
+    size_t capacity;
+    size_t used;
+    size_t peak;
+    uint64 failures;
+    uint64 warnings;
+};
+
 // ExCallbackPool<ExCallback, Capacity>
+static constexpr size_t capacity = Capacity;
 explicit ExCallbackPool(const char* name = "callback") noexcept;
 explicit ExCallbackPool(ExWatch& owner, const char* name = "callback") noexcept;
 ExCallbackPoolBase::Stats stats() const noexcept;
 size_t available() const noexcept;
 void flushWarnings() noexcept;
 
-// ExCallbackHandle
+// ExCallbackPoolBase::Handle (ExCallbackHandle)
+Handle() noexcept = default;
 explicit operator bool() const noexcept;
 bool unbind() const noexcept;
 
 // ExCallbackBatch<Capacity>
+ExCallbackBatch() noexcept = default;
+~ExCallbackBatch() noexcept;
 [[nodiscard]] bool add(ExCallbackHandle handle) noexcept;
 [[nodiscard]] bool commit() noexcept;
 ```
@@ -167,7 +182,9 @@ Manage a pool and its lists on one thread. Attach it before starting the watch o
 
 `tryAddCopy()` and the widget and window copy functions use a separate slot for each registration. Individual removal, bulk removal, `Ex_Remove`, and list destruction return slots. Removing a registration during dispatch invalidates its handle immediately and returns the slot after the outermost call. Reuse never revives handles from a previous generation.
 
-Add each new handle to a batch. If an addition fails or the batch goes out of scope without `commit()`, the batch removes the registrations it has collected. Do not dispatch events while assembling a batch.
+Collect each new handle with `add()`, then call `commit()`. If a handle is empty or the batch is full, `add()` removes the incoming registration and all registrations already collected. A failed batch removes registrations passed to subsequent calls to `add()` and rejects `commit()`. Start a new batch to retry.
+
+The registrations enter their lists before `commit()`. Avoid dispatching events while assembling the batch. A successful `commit()` clears the handles from the batch and keeps the registrations. Destroying an uncommitted batch removes them in reverse order.
 
 A warning is recorded at 80% occupancy and enabled again at or below 70%. An attached watch coalesces warnings before waiting. Standalone pools report immediately. Call `flushWarnings()` to report pending warnings explicitly.
 
@@ -314,6 +331,7 @@ size_t size() const;
 
 **Arguments**
 
+- `pool`, `src` — [Fixed pool](#excallbackpool) and source callback for copy registration. Keep the pool alive until all calls and handle uses finish.
 - `cb`, `f`, `d` — An [ExCallback](#excallback) value or a function with its receiver or data pointer.
 - `prio` — Priority. The default is 5.
 - `object`, `cbinfo` — The two arguments passed to each callback.
@@ -376,6 +394,7 @@ size_t size() const;
 
 **Arguments**
 
+- `pool`, `src` — [Fixed pool](#excallbackpool) and source callback for copy registration. Keep the pool alive until all calls and handle uses finish.
 - `type`, `prio` — Event type and priority. The default priority for registration is 5.
 - `cb`, `f`, `d` — An [ExCallback](#excallback) value or a function with its receiver or data pointer.
 - `object`, `cbinfo` — Sender and callback information. Use an `ExObject` type for `B` and an `ExCbInfo` type for `C`.
@@ -474,7 +493,7 @@ Linux and Windows. The registration target determines the callback thread and li
 
 **See also**
 
-[`AppCr::AppCr`](AppCr.md#appcr) · [`ExRender::render`](ExRender.md#render) · [`ExFlushFunc`](#exflushfunc) · [Examples](#examples)
+[`AppGl::AppGl`](AppGl.md#appgl) · [`ExRender::render`](ExRender.md#render) · [`ExFlushFunc`](#exflushfunc) · [Examples](#examples)
 
 ## ExFlushFunc
 
@@ -559,7 +578,7 @@ Listeners, filters, handlers, and timers receive this as their last argument. Co
 
 Constructors have no return value.
 
-`timer()` returns the `ExTimer*` stored in `data` when `type` is `Ex_CbTimer`. It returns `nullptr` for other events or null `data`. When constructing an `Ex_CbTimer` event, supply a valid timer pointer or `nullptr` in `data`. The owner manages the timer’s lifetime.
+`timer()` returns the `ExTimer*` stored in `data` when `type` is `Ex_CbTimer`. For other events or null `data`, the result is `nullptr`. When constructing an `Ex_CbTimer` event, supply a valid timer pointer or `nullptr` in `data`. The owner manages the timer’s lifetime.
 
 **Classification**
 
@@ -571,7 +590,7 @@ Linux and Windows. The registration target determines the callback thread and li
 
 ## ExCallbackType
 
-Select the listener category and identify the delivered event.
+Use these constants to register listeners and identify events.
 
 **Synopsis**
 
@@ -645,6 +664,8 @@ inline bool ExIsHalt(const uint32 r);
 | `Ex_Halt` (`0x80`) | Request shutdown of the associated watch. | Stop the timer’s watch. |
 
 A filter returning the `Ex_Break` bit also skips default processing and handlers. On tree entry, `Ex_Discard` (`0x01`) skips the subtree and the node’s leave callback. I/O dispatch checks `Ex_Halt` first, followed by `Ex_Remove`.
+
+For [posted calls](ExWatch.md#post), the watch acts only on `Ex_Halt`. A [gate](ExGate.md#invoke) uses `Ex_Remove` to unlink only the connection it invoked. The watch ignores [hook](ExWatch.md#process) return values, so call `setHalt()` to request a stop from a hook.
 
 **Returns**
 
@@ -947,12 +968,12 @@ Attach a `Chart` as a drawing callback. Call `detach()` before destroying it bec
 
 ```cpp
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 
 class Chart {
     void onDraw(ExCanvas* canvas, const ExWgtRes* wgt, const ExRegion* damage) {
-        AppCr cr(canvas, damage);
-        cr.fill_rect_rgba(AppCr::Rect(wgt->calcRect()), AppCr::Color(.1, .1, .1));
+        AppGl cr(canvas, damage);
+        cr.fill_rect_rgba(AppGl::Rect(wgt->calcRect()), AppGl::Color(.1, .1, .1));
     }
 public:
     void attach(ExWidget* wgt) {
@@ -968,18 +989,18 @@ Capture the shade by value and move the drawing function into the widget.
 
 ```cpp
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 #include <utility>
 
 bool setShade(ExWidget& widget, double shade) {
     ExDrawFunc draw;
     if (!draw.bind([shade](ExCanvas* canvas, const ExWgtRes* wgt, const ExRegion* damage) {
-        AppCr cr(canvas, damage);
-        cr.fill_rect_rgba(AppCr::Rect(wgt->calcRect()), AppCr::Color(shade, shade, shade));
+        AppGl cr(canvas, damage);
+        cr.fill_rect_rgba(AppGl::Rect(wgt->calcRect()), AppGl::Color(shade, shade, shade));
     })) return false;
     widget.drawFunc = std::move(draw);
     return true;
 }
 ```
 
-[Build and run](README.md#run-standalone-examples) · [Top](#excallback-api) · [API index](README.md)
+[Build and run](README.md#run-standalone-examples) · [Top](#excallback-struct) · [API index](README.md)

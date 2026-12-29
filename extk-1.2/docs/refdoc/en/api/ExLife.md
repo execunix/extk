@@ -1,4 +1,4 @@
-# ExLife API
+# ExLife class
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExLife.md)
 
@@ -10,7 +10,7 @@ Issue tokens that track the receiver’s lifetime. Calling `invalidate()` expire
 
 ## ExLife
 
-Create a token owner to bind callbacks or timers to the lifetime of an ordinary object.
+Create an `ExLife` object to manage tokens that bind callbacks or timers to the lifetime of an ordinary object.
 
 **Synopsis**
 
@@ -92,6 +92,8 @@ void invalidate() noexcept;
 
 Call in the owner’s event loop. The call disconnects listeners and cancels scheduled and repeating timers bound to this lifetime. Callbacks already running continue to completion. The queue skips pending messages when it checks their tokens. Calling again before issuing a new token has no further effect.
 
+The queue checks apply to [GUI messages](Global.md#expostmessage) sent with a lifetime token. [ExWatch::post()](ExWatch.md#post) keeps only the callback and data addresses, so `invalidate()` cannot cancel those calls. Keep both addresses valid until execution or watch shutdown completes.
+
 **Returns**
 
 No return value.
@@ -144,4 +146,4 @@ struct LayoutObserver {
 
 Once both listeners are registered, calling `layout()` on either widget sets `changed` to `true`. After `stopAll()`, it stays `false` even if both widgets run layout again. To resume observation, call `watchPair()` to register both listeners again.
 
-[connection.cpp](../../../../libex2/exux/tests/connection.cpp) · [Back to top](#exlife-api) · [API index](README.md)
+[connection.cpp](../../../../libex2/exux/tests/connection.cpp) · [Back to top](#exlife-class) · [API index](README.md)

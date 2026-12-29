@@ -1,4 +1,4 @@
-# ExListModel API
+# ExListModel class
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExListModel.md)
 
@@ -96,6 +96,8 @@ virtual const char* text(int32 row) const = 0;
 
 Implement this function in the derived model. The list view uses the returned string without copying it when drawing a row or handling `getItemText()`. Provide a buffer that remains readable after the call returns. Never return a pointer into a temporary string.
 
+Drawing a row can call `text()`. Keep widget changes and `refresh()` out of this function. When external data changes, update the model and call [refresh()](ExListView.md#refresh) in an input handler or timer on the GUI thread.
+
 **Returns**
 
 A pointer to a read-only, null-terminated string. You may return `nullptr` if there is no text to display.
@@ -112,7 +114,7 @@ Widgets and display. Use on the GUI thread.
 
 ![After the pressure row is hidden, refreshing the list view moves the selection from index 1 to the remaining row at index 0.](img/ExListModel.svg)
 
-Always show temperature and add air pressure as a second row only when enabled. Call `setup()` once and refresh the same model when the data changes.
+Always show temperature and add air pressure as a second row only when enabled. Refresh the same model only after `setup()` returns `true` for successful [list view initialization](ExListView.md#init).
 
 ```cpp
 #include <exux2.h>
@@ -134,10 +136,11 @@ struct SensorPanel {
     SensorModel model;
     ExListView list;
 
-    void setup(ExWidget& parent, ExRect bounds) {
-        list.init(&parent, "sensors", 2);
+    bool setup(ExWidget& parent, ExRect bounds) {
+        if (list.init(&parent, "sensors", 2) != 0U) return false;
         list.layout(bounds);
         list.setModel(&model);
+        return true;
     }
 
     void showPressure(bool enabled) {
@@ -154,4 +157,4 @@ struct SensorPanel {
 
 Calling `selectPressure()` makes two rows available and selects index `1`. Calling `showPressure(false)` next makes `refresh()` move the selection to the remaining temperature row at index `0`. Call `setModel()` again only to replace the model.
 
-[test.cpp](../../../../libex2/exux/tests/test.cpp) · [Back to top](#exlistmodel-api) · [API index](README.md)
+[test.cpp](../../../../libex2/exux/tests/test.cpp) · [Back to top](#exlistmodel-class) · [API index](README.md)

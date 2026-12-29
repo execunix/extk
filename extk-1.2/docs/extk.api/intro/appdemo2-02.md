@@ -7,7 +7,7 @@
 ## 개요
 
 앱을 새로 실행해 위젯 화면에서 `+` 버튼을 짧게 한 번 누르면 카운터가 40에서 41로 바뀌고 게이지가 조금 길어집니다.
-버튼이 입력을 받은 뒤 숫자와 게이지를 다시 그리기까지 어떤 함수가 실행되고 화면의 어느 부분이 바뀌는지 살펴보겠습니다.
+버튼이 입력을 받은 뒤 숫자와 게이지를 다시 그리기까지 어떤 함수가 실행되고 화면의 어느 부분이 바뀌는지 살펴봅니다.
 
 이 연재에서는 Linux의 X11·fb0 환경과 Windows에서 실행할 수 있는 [appdemo2](../../../appdemo2/README.md)를 예제로 사용합니다. 기본 위젯과 메시지 처리는 libex2가, 리스트뷰와 모달 대화상자 등은 libextk가 담당합니다.
 각 편에서 먼저 화면의 동작을 확인한 뒤 표와 도식에 나오는 함수 이름을 소스에서 찾아보면 됩니다.
@@ -29,7 +29,7 @@
 | 03 | [프로그램 시작과 입력 메시지](appdemo2-03.md) | F4로 리스트뷰 데모를 열고 시계가 계속 움직이는지 확인합니다. | `ExApp`, `ExWatch`, `ioAdd()`, `ExMsg` |
 | 04 | [위젯 트리와 레이아웃](appdemo2-04.md) | 메뉴를 펼치고 `enum`에 표시된 위치를 윈도우 좌표로 바꿉니다. | `ExWidget::init()`, `layout()`, `Ex_CbLayout` |
 | 05 | [위젯 이벤트와 포커스](appdemo2-05.md) | 짧은 클릭과 길게 누르기를 비교하고 버튼 바깥의 터치 영역을 찾습니다. | `tryAddListenerCopy()`, `setSelect()`, `setCapture()`, `giveFocus()` |
-| 06 | [그리기와 부분 갱신](appdemo2-06.md) | 시계와 로봇 무대가 갱신될 때 그리는 영역과 전송하는 범위를 비교합니다. | `damage()`, `ExRender`, `AppCr`, `flush()` |
+| 06 | [그리기와 부분 갱신](appdemo2-06.md) | 시계와 로봇 무대가 갱신될 때 그리는 영역과 전송하는 범위를 비교합니다. | `damage()`, `ExRender`, `AppGl`, `flush()` |
 | 07 | [리소스와 타이머](appdemo2-07.md) | 두 앱에서 따로 저장한 스킨과 언어를 확인하고 로봇을 멈춘 뒤 시계와 커서를 관찰합니다. | `initRes()`, `saveEnv()`, `ExTimer`, `ExSurface` |
 | 08 | [메시지 필터와 모달 팝업](appdemo2-08.md) | 필터로 버튼 누름을 가로채고 사용자 편집본을 저장할 때 생긴 충돌을 해결합니다. | `tryAddFilterCopy()`, `unbind()`, `addHandler()`, `ExDialog::exec()` |
 | 09 | [명령과 입력 자동화](appdemo2-09.md) | 녹화와 재생 모두 36번을 선택해도 카운터가 0과 40으로 달라지는 이유를 확인합니다. | `WatchApp`, `WatchGui`, `WndMain::handleWidgetCommand()`, `capturePng()` |

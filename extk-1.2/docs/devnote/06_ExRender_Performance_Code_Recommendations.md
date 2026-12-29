@@ -69,7 +69,7 @@ Linux x86-64 호스트의 `extk-1.2/`에서 실행해주세요. [성능 측정 �
     awk '/^```cpp$/ {code=1; next} code && /^```$/ {exit} code {print}' \
         docs/devnote/06_ExRender_Performance_Code_Recommendations.md > "$work/damage.cpp"
     g++ -std=c++17 -O2 -Wall -DCONF_X11 -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk \
-        -DCONF_CAIRO=1 -Iappcommon $(pkg-config --cflags cairo freetype2) appcommon/appcr.cpp \
+        -DCONF_CAIRO=1 -Iappcommon $(pkg-config --cflags cairo freetype2) appcommon/appgl.cpp \
         "$work/damage.cpp" out/rel/libex2_x11_x64.a \
         $(pkg-config --libs cairo x11 libjpeg libpng freetype2) -pthread \
         -o "$work/damage"
@@ -86,7 +86,7 @@ Linux x86-64 호스트의 `extk-1.2/`에서 실행해주세요. [성능 측정 �
 ---
 ## 2. 현재 구현에서 이미 하는 일
 
-**구현 완료** · `8eb306e`에서 [`ExRender`](../../libex2/extk/exrender.cpp)는 노출 영역과 불투명 영역을 두 차례에 걸쳐 계산하던 `stackExpose()`와 `stackOpaque()`를 앞쪽부터 방문하는 `visit()`으로 통합했습니다. [`ExWidget`](../../libex2/extk/exwidget.cpp)은 변경 종류에 따라 복구할 범위를 정합니다. 다음 동작은 현재 코드와 [렌더링 회귀 테스트](../../libex2/exux/tests/render.cpp)에서 확인할 수 있습니다.
+**구현 완료** · `8eb306e`에서 [`ExRender`](../../libex2/extk/exrender.cpp)는 노출 영역과 불투명 영역을 따로 계산하던 `stackExpose()`와 `stackOpaque()`를 앞쪽부터 한 번 순회하는 `visit()`으로 통합했습니다. [`ExWidget`](../../libex2/extk/exwidget.cpp)은 변경 종류에 따라 복구할 범위를 정합니다. 아래 동작은 현재 코드와 [렌더링 회귀 테스트](../../libex2/exux/tests/render.cpp)에서 확인하면 됩니다.
 
 | 위치 | 현재 동작 | 변경 시 지켜야 할 조건 |
 | --- | --- | --- |
@@ -127,7 +127,7 @@ Linux x86-64 호스트의 `extk-1.2/`에서 실행해주세요. [성능 측정 �
 
 ### 3.3. 그리기 순서와 투명도 유지
 
-[`AppCr` 생성자](../../appcommon/appcr.cpp)는 캔버스 원점과 갱신 영역에 맞춰 클립을 적용합니다. 한 콜백에서 서로 겹치지 않는 도형 중 색과 연산자가 같은 것만 묶어 그려보면 됩니다. 위젯 전체를 색상별로 다시 정렬하면 앞뒤 순서가 달라집니다. 반투명 도형의 겹친 부분은 같은 색이라도 두 번 합성할 때와 한 번 채울 때 결과가 다릅니다.
+[`AppGl` 생성자](../../appcommon/appgl.cpp)는 캔버스 원점과 갱신 영역에 맞춰 클립을 적용합니다. 한 콜백에서 서로 겹치지 않는 도형 중 색과 연산자가 같은 것만 묶어 그려보면 됩니다. 위젯 전체를 색상별로 다시 정렬하면 앞뒤 순서가 달라집니다. 반투명 도형의 겹친 부분은 같은 색이라도 두 번 합성할 때와 한 번 채울 때 결과가 다릅니다.
 
 ### 3.4. 영상 생성과 GUI 합성 분리
 

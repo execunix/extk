@@ -88,16 +88,16 @@ appdemo2는 윈도우의 캔버스를 함께 사용합니다. 별도 캔버스�
 ```cpp
 void WgtButton::onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
-    AppCr cr(canvas, damage);
+    AppGl cr(canvas, damage);
     drawButton(cr, wgtres, getText(), 15.);
 }
 ```
 
-[`AppCr` 생성자](../../../appcommon/appcr.cpp)는 Cairo 상태를 저장하고 캔버스 원점을 보정합니다.
-그다음 [`set_region()`](../../../appcommon/appcr.cpp)이 전달받은 사각형들로 경로를 만들고
+[`AppGl` 생성자](../../../appcommon/appgl.cpp)는 Cairo 상태를 저장하고 캔버스 원점을 보정합니다.
+그다음 [`set_region()`](../../../appcommon/appgl.cpp)이 전달받은 사각형들로 경로를 만들고
 `cairo_clip()`이 그릴 수 있는 영역을 제한합니다. [`drawButton()`](../../../appdemo2/src/view/drawing.cpp)은
 `calcRect()`로 버튼의 전체 위치를 구해 배경과 레이블을 그립니다. 함수가 끝나면
-`AppCr` 소멸자가 상태를 복원하므로 다음 위젯에 버튼의 클립이 남지 않습니다.
+`AppGl` 소멸자가 상태를 복원하므로 다음 위젯에 버튼의 클립이 남지 않습니다.
 
 | [`drawWidget()`](../../../libex2/extk/exrender.cpp)의 조건 | 콜백에 전달하는 `damage` |
 | --- | --- |
@@ -216,7 +216,7 @@ make CONF_X11=y -j"$(nproc)"
 | 명령 | 확인할 동작 | 800×480 윈도우의 예상 로그 예시 |
 | --- | --- | --- |
 | `page 0` | 전환이 끝난 뒤 1초마다 시계와 상태 표시를 갱신합니다. | `onFlush: clip 600,0-200x44`와 `onFlush: clip 520,450-280x30`이 한 쌍으로 나타납니다. |
-| `page 1` | 로봇이 약 50ms마다 움직입니다. | 기본 속도에서 `onFlush: clip 398,143-223x214` 다음에 `onFlush: clip 417,143-223x214`처럼 위치가 달라집니다. |
+| `page 1` | 로봇이 약 50 ms마다 움직입니다. | 기본 속도에서 `onFlush: clip 398,143-223x214` 다음에 `onFlush: clip 417,143-223x214`처럼 위치가 달라집니다. |
 | `settings` | 팝업이 열린 직후에는 윈도우 전체가 바뀌고, 이후에는 아래 무대가 계속 움직입니다. | `onFlush: clip 0,0-800x480` 이후 로봇 위치에 맞춰 갱신합니다. |
 | `key esc` | 열린 설정 팝업을 닫고 무대로 돌아갑니다. | 윈도우 전체를 갱신한 뒤 로봇 주변의 갱신이 이어집니다. |
 
@@ -232,7 +232,7 @@ make CONF_X11=y -j"$(nproc)"
 `PageAnim` 위치와 `stage` 위치를 더해 [무대의 윈도우 좌표](../../../appdemo2/src/view/wgtpages.cpp)를 확인하면 됩니다.
 
 마지막으로 원래 값이 9였다면 `dp fps 9`를 입력하고 `quit`으로 종료해주세요.
-로그 수준은 [INI 저장 대상](../../../appdemo2/src/env.cpp)입니다. 로그가 보이지 않으면 디버그 빌드인지,
+앱은 [로그 수준을 INI 파일에 저장합니다](../../../appdemo2/src/env.cpp). 로그가 보이지 않으면 디버그 빌드인지,
 명령을 입력한 터미널이 앱의 표준 입력에 연결됐는지 확인해주세요.
 파일이나 파이프로 명령을 보내는 방법은 [09편](appdemo2-09.md)에서 다룹니다.
 

@@ -77,5 +77,5 @@
   <path d="M270 642H334" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
   <path d="M650 642H586" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
   <text x="460" y="730" text-anchor="middle" class="label">Arrows point from the user to the object it uses. A diamond marks direct ownership as a member.</text>
-  <text x="460" y="754" text-anchor="middle" class="label">A non-null crs points to the image itself. In Cairo builds, AppCr wraps the same pixels in a separate surface.</text>
+  <text x="460" y="754" text-anchor="middle" class="label">A non-null crs points to the image itself. In Cairo builds, AppGl wraps the same pixels in a separate surface.</text>
 </svg>

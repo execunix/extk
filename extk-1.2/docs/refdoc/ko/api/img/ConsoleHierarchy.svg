@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="948" height="810" viewBox="0 0 948 810" role="img" aria-labelledby="title desc">
+<title id="title">콘솔 클래스 계층도</title>
+<desc id="desc">ExObject의 스레드와 타이머, ExIoHandle의 스트림과 서버, 콜백과 게이트의 상속 관계입니다.</desc>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5 0 10Z" fill="#66859d"/></marker>
+<style>
+text {font-family:Liberation Sans,Noto Sans CJK KR,Malgun Gothic,sans-serif;fill:#152f48;font-size:17px;font-weight:700}
+.title {font-size:23px}
+.note {font-weight:400;font-size:15px;fill:#466178}
+.heading {fill:#155685}
+.link {fill:none;stroke:#66859d;stroke-width:2;marker-end:url(#arrow)}
+.node rect {fill:#eaf3fc;stroke:#85afd3}
+.node text {fill:#104d7d}
+.base rect {fill:#154e79;stroke:#154e79}
+.base text {fill:white}
+</style>
+</defs>
+<rect x="1" y="1" width="946" height="808" rx="14" fill="#fff" stroke="#c9d9e4"/>
+<path d="M28 56H920 M28 221H920 M28 494H920" stroke="#cfdee9" stroke-width="1.5"/>
+<text x="28" y="39" class="title" text-anchor="start">콘솔 클래스 계층도</text>
+<text x="920" y="37" class="heading" text-anchor="end">libec2   /   excu2.h</text>
+<text x="28" y="86" class="heading" text-anchor="start">스레드와 타이머</text>
+<text x="920" y="86" class="note" text-anchor="end">기반 클래스 → 직접 파생 클래스</text>
+<g class="base">
+<rect x="28" y="105" width="194" height="42" rx="7"/>
+<text x="125" y="132" text-anchor="middle">ExObject</text></g>
+<path class="link" d="M222 126H267V126H312"/>
+<g class="node">
+<rect x="312" y="105" width="198" height="42" rx="7"/>
+<text x="411" y="132" text-anchor="middle" data-base="ExObject">ExThread</text></g>
+<path class="link" d="M222 126H267V182H312"/>
+<g class="node">
+<rect x="312" y="161" width="198" height="42" rx="7"/>
+<text x="411" y="188" text-anchor="middle" data-base="ExObject">ExTimer</text></g>
+<path class="link" d="M510 126H560V126H610"/>
+<g class="node">
+<rect x="610" y="105" width="194" height="42" rx="7"/>
+<text x="707" y="132" text-anchor="middle" data-base="ExThread">ExWatch</text></g>
+<text x="610" y="187" class="note" text-anchor="start">ExWatch가 타이머 만료를 처리합니다.</text>
+<text x="28" y="250" class="heading" text-anchor="start">입출력과 통신</text>
+<g class="base">
+<rect x="28" y="272" width="194" height="42" rx="7"/>
+<text x="125" y="299" text-anchor="middle">ExIoHandle</text></g>
+<path class="link" d="M222 293H267V293H312"/>
+<g class="node">
+<rect x="312" y="272" width="198" height="42" rx="7"/>
+<text x="411" y="299" text-anchor="middle" data-base="ExIoHandle">ExStream</text></g>
+<path class="link" d="M222 293H267V405H312"/>
+<g class="node">
+<rect x="312" y="384" width="198" height="42" rx="7"/>
+<text x="411" y="411" text-anchor="middle" data-base="ExIoHandle">ExServer</text></g>
+<path class="link" d="M510 293H560V293H610"/>
+<g class="node">
+<rect x="610" y="272" width="170" height="42" rx="7"/>
+<text x="695" y="299" text-anchor="middle" data-base="ExStream">ExIoFifo</text></g>
+<text x="795" y="298" class="note" text-anchor="start">파이프</text>
+<path class="link" d="M510 293H560V349H610"/>
+<g class="node">
+<rect x="610" y="328" width="170" height="42" rx="7"/>
+<text x="695" y="355" text-anchor="middle" data-base="ExStream">ExSerial</text></g>
+<text x="795" y="354" class="note" text-anchor="start">직렬 포트</text>
+<path class="link" d="M510 293H560V405H610"/>
+<g class="node">
+<rect x="610" y="384" width="170" height="42" rx="7"/>
+<text x="695" y="411" text-anchor="middle" data-base="ExStream">ExSocket</text></g>
+<text x="795" y="410" class="note" text-anchor="start">스트림 소켓</text>
+<path class="link" d="M510 293H560V461H610"/>
+<g class="node">
+<rect x="610" y="440" width="170" height="42" rx="7"/>
+<text x="695" y="467" text-anchor="middle" data-base="ExStream">ExDatagram</text></g>
+<text x="795" y="466" class="note" text-anchor="start">데이터그램</text>
+<text x="28" y="519" class="heading" text-anchor="start">콜백과 게이트</text>
+<g class="base">
+<rect x="28" y="533" width="300" height="42" rx="7"/>
+<text x="178" y="560" text-anchor="middle">ExPolyFunc&lt;Signature, Bytes&gt;</text></g>
+<g class="base">
+<rect x="28" y="645" width="300" height="42" rx="7"/>
+<text x="178" y="672" text-anchor="middle">ExGate</text></g>
+<g class="base">
+<rect x="28" y="701" width="300" height="42" rx="7"/>
+<text x="178" y="728" text-anchor="middle">ExCallbackPoolBase</text></g>
+<g class="base">
+<rect x="28" y="757" width="300" height="42" rx="7"/>
+<text x="178" y="784" text-anchor="middle">ExCallback::ListBase</text></g>
+<path class="link" d="M328 554H365V554H402"/>
+<g class="node">
+<rect x="402" y="533" width="340" height="42" rx="7"/>
+<text x="572" y="560" text-anchor="middle" data-base="ExPolyFunc">ExCallback</text></g>
+<text x="760" y="559" class="note" text-anchor="start">비공개 상속</text>
+<path class="link" d="M328 554H365V610H402"/>
+<g class="node">
+<rect x="402" y="589" width="340" height="42" rx="7"/>
+<text x="572" y="616" text-anchor="middle" data-base="ExPolyFunc">ExHookProc</text></g>
+<text x="760" y="615" class="note" text-anchor="start">ExWatch</text>
+<path class="link" d="M328 666H365V666H402"/>
+<g class="node">
+<rect x="402" y="645" width="340" height="42" rx="7"/>
+<text x="572" y="672" text-anchor="middle" data-base="ExGate">ExGateOf&lt;S, C&gt;</text></g>
+<text x="760" y="671" class="note" text-anchor="start">타입이 지정된 게이트</text>
+<path class="link" d="M328 722H365V722H402"/>
+<g class="node">
+<rect x="402" y="701" width="340" height="42" rx="7"/>
+<text x="572" y="728" text-anchor="middle" data-base="ExCallbackPoolBase">ExCallbackPool&lt;ExCallback, Capacity&gt;</text></g>
+<text x="760" y="727" class="note" text-anchor="start">공개 상속</text>
+<path class="link" d="M328 778H365V778H402"/>
+<g class="node">
+<rect x="402" y="757" width="340" height="42" rx="7"/>
+<text x="572" y="784" text-anchor="middle" data-base="ExCallback::ListBase">ExCallback::List</text></g>
+<text x="760" y="783" class="note" text-anchor="start">비공개 상속</text>
+</svg>

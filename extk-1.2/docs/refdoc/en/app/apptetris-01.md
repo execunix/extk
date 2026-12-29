@@ -54,7 +54,7 @@ The app prints usage information and exits with status 1 for an invalid value su
 
 ## Wrapping up
 
-Compare two PNG files generated with the same executable, fonts, and seed to check the first frame without an X server. Pressing `R` continues the current random sequence. To reproduce the original piece sequence, relaunch the app with the same seed.
+To check the opening screen without an X server, compare two PNGs made with the same executable, fonts, and seed. Pressing `R` continues the current random sequence. Relaunch the app with the same seed to reproduce the original sequence of pieces.
 
 The next article covers the keyboard and button input paths. Thank you for reading.
 

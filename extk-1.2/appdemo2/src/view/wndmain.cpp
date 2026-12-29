@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include "../../../appcommon/appcr.h"
+#include "../../../appcommon/appgl.h"
 #include "../osal/osal.h"
 #include "wndmain.h"
 #include <exlayout.h>
@@ -44,8 +44,8 @@ static constexpr int32 gap = 8;
  */
 void WndMain::onDrawBkgd(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
-    AppCr cr(canvas, damage);
-    const AppCr::Rect rc(wgtres->calcRect());
+    AppGl cr(canvas, damage);
+    const AppGl::Rect rc(wgtres->calcRect());
 
     if (wgtres == this) {
         cr.fill_rect_rgba(rc, res.c.bg);
@@ -54,33 +54,33 @@ void WndMain::onDrawBkgd(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
     if (wgtres == &wgtTitle) {
         drawPane(cr, rc, 0., res.c.bar, res.c.line);
 
-        AppCr::Rect tr(rc);
+        AppGl::Rect tr(rc);
         tr.x += 16.;
         tr.w -= 32.;
         drawText(cr, res.s.title, tr, 22., res.c.fg,
-                 AppCr::Left | AppCr::VCenter, true);
+                 AppGl::Left | AppGl::VCenter, true);
         drawText(cr, clock_text.data(), tr, 20., res.c.accent,
-                 AppCr::Right | AppCr::VCenter);
+                 AppGl::Right | AppGl::VCenter);
         return;
     }
     if (wgtres == &wgtStatus) {
         drawPane(cr, rc, 0., res.c.bar, res.c.line);
 
-        AppCr::Rect sr(rc);
+        AppGl::Rect sr(rc);
         sr.x += 16.;
         sr.w -= 32.;
         cairo_save(cr.cr());
         cairo_rectangle(cr.cr(), sr.x, sr.y, sr.w - 152., sr.h);
         cairo_clip(cr.cr());
         drawText(cr, &status_text[0], sr, 14., res.c.fg_dim,
-                 AppCr::Left | AppCr::VCenter);
+                 AppGl::Left | AppGl::VCenter);
         cairo_restore(cr.cr());
 
         char line[96];
         (void)snprintf(&line[0], sizeof(line), res.s.status_performance_fmt,
                        env.flush_count, env.gui_tick / 1000000UL);
         drawText(cr, &line[0], sr, 14., res.c.fg_dim,
-                 AppCr::Right | AppCr::VCenter);
+                 AppGl::Right | AppGl::VCenter);
         return;
     }
 }

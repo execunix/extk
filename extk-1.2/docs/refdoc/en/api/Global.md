@@ -1,4 +1,4 @@
-# Global API
+# Global functions and constants
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/Global.md)
 
@@ -39,7 +39,7 @@ Xlib can read input before the socket generates another notification. Call the r
 
 Messages retain their target window ID. `WM_KEYDOWN` and `WM_KEYUP` combine `Ex_KeyModShift`, `Ex_KeyModCtrl`, and `Ex_KeyModAlt` in `lParam`.
 Each printable scalar committed by XIM generates a `WM_CHAR`. Vertical and horizontal wheel messages use `WM_MOUSEWHEEL` and `WM_MOUSEHWHEEL`.
-`pt` holds client coordinates. The signed high word of `wParam` carries +120 for up or right and −120 for down or left.
+`pt` holds client coordinates. The upper 16 bits of `wParam`, read as a signed integer, hold +120 for up or right and −120 for down or left.
 A filter can veto `WM_CLOSE` by returning `Ex_Break`. A native `DestroyNotify` reports a window that has already been destroyed.
 
 **Returns**
@@ -105,16 +105,16 @@ int32 ExMainLoop();
 
 **Description**
 
-`ExMainLoop()` counts as one [modal loop](ExWatch.md#beginmodal). `exWatchDisp` points to the Main Watch in a single-threaded GUI and to the watch on the separate GUI thread during `ExApp::runGui()`. Calling `guiloop()` directly on any other watch returns `EXIT_FAILURE` and leaves the messages in the queue.
+In a single-threaded GUI, `exWatchDisp` points to the Main Watch. During [`ExApp::runGui()`](ExApp.md#rungui), it points to the watch on the separate GUI thread. Only the watch responsible for the GUI can enter a [modal loop](ExWatch.md#beginmodal), and `ExMainLoop()` consumes one level of depth. Calling `guiloop()` directly on another watch returns `EXIT_FAILURE` and leaves the messages queued.
 
-The [`ExApp::runGui()`](ExApp.md#rungui) callback already holds the `exWatchDisp` lock. Create the window and call `ExMainLoop()` in that callback. Each iteration runs the following steps.
+The `runGui()` callback already holds the `exWatchDisp` lock. Prepare the window and call `ExMainLoop()` in that callback. Between steps, the loop checks for a stop request or modal response before continuing.
 
-1. Process up to 64 pending messages. Ordinary window messages pass through filters, default processing, and handlers in order.
+1. Process up to 64 messages. Ordinary window messages pass to filters, default processing, and handlers in order. Skip `WM_NULL` and `WM_ExEvWake` after removing them.
 2. Run up to 64 callbacks for expired timers.
-3. If `ExApp::mainWnd` exists, call its `flush()` and then `ExApp::collect()`. Update other windows explicitly.
-4. Wait for the next timer or I/O event. The watch releases its lock before waiting and reacquires it before invoking any callbacks.
+3. If `ExApp::mainWnd` exists, call its [`flush()`](ExWindow.md#flush) and then [`ExApp::collect()`](ExApp.md#collect). Update other `ExWindow` objects explicitly.
+4. If entries remain in the internal queue, poll I/O with a zero timeout. Otherwise, wait until the next timer, subject to the [retry interval](ExWindow.md#flush) if the main window discarded a frame. The watch releases its lock while waiting and reacquires it before invoking callbacks.
 
-On Windows, the GUI loop holds the `exWatchDisp` lock while checking for messages with `PeekMessageW()` and calling the window procedure with `DispatchMessageW()`. The lock stays held while `DefWindowProcW()` handles a window move or resize.
+On Windows, every eighth dispatch slot checks the native queue first, even under continuous internal traffic. The GUI loop holds the `exWatchDisp` lock during `PeekMessageW()`, `DispatchMessageW()`, and window moves or resizes handled by `DefWindowProcW()`.
 
 Receiving `WM_QUIT` or a callback returning `Ex_Halt` stops the watch. A subsequent call on the stopped watch returns without processing events.
 
@@ -202,7 +202,9 @@ To merge, both the last queued message and the new one must be `WM_MOUSEMOVE` ev
 
 **Returns**
 
-`true` if the queue copied the message or merged it with the last move. Returns `false` if `exWatchDisp` is unavailable, the token has expired, or a full queue prevents posting. A successful post does not guarantee callback execution.
+Returns `false` when `exWatchDisp` is unset, the receiver token has expired, or the queue can neither append nor merge the message. Accepting the message or replacing the last move returns `true`. The callback may still be skipped if the receiver expires.
+
+If the wakeup fails after the queue accepts the message, the message remains queued and the call returns `true`. Linux treats `EAGAIN` as an already pending wakeup. Other wakeup failures request a watch halt. Do not post the same message again.
 
 **Classification**
 
@@ -489,4 +491,4 @@ bool postSample(int32 x, int32 y, uint32 sequence) {
 
 A `true` result means that both posts succeeded. If the second post fails, the move can still be queued or already processed.
 
-[test.cpp](../../../../libex2/exux/tests/test.cpp) · [dialog.cpp](../../../../libex2/exux/tests/dialog.cpp) · [Back to top](#global-api) · [API index](README.md)
+[test.cpp](../../../../libex2/exux/tests/test.cpp) · [dialog.cpp](../../../../libex2/exux/tests/dialog.cpp) · [Back to top](#global-functions-and-constants) · [API index](README.md)

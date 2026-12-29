@@ -1,4 +1,4 @@
-# ExServer API
+# ExServer class
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExServer.md)
 
@@ -191,4 +191,4 @@ int main() {
 
 The program prints `hello 127.0.0.1:` followed by the client port. A long-running server should also remove closed sockets from the vector, for example in a receiver linked to each one.
 
-[Build and run this example](README.md#run-standalone-examples) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [Back to top](#exserver-api) · [API index](README.md)
+[Build and run this example](README.md#run-standalone-examples) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [Back to top](#exserver-class) · [API index](README.md)

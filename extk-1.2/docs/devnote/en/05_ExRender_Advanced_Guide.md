@@ -55,13 +55,13 @@ In the drawing callback, make the following three distinctions: [Executable `Sce
 
 | Callback 's | Tasks to Handle |
 | --- | --- |
-| There are no dedicated canvases in the panel. | Draws the panel contents to the object received by the argument. |
-| Target is `panel.canvas`. | Draws the panel itself in a dedicated image. Child circuitry is handled by renderer. |
+| The panel has no dedicated canvas. | Draw the panel contents on the target passed to the callback. |
+| The target is `panel.canvas`. | Draw the panel itself into the dedicated image. The renderer traverses the children. |
 | The target differs from the panel’s dedicated canvas. | Get the position with `const ExRect r = panel.calcRect()`. Composite the image, including its children, with `cr.set_source_surface(&panel.canvas->gc, r.x, r.y)` and `cr.paint()`. |
 
-In all three cases, start with `AppCr cr(target, damage)`. [`AppCr`](../../../appcommon/appcr.cpp) reflects the canvas origin and restricts the drawing to the received area. Subtract the panel origin from the window coordinates of `calcRect()` again, and the composite position is incompatible.
+In all three cases, start with `AppGl cr(target, damage)`. [`AppGl`](../../../appcommon/appgl.cpp) reflects the canvas origin and restricts the drawing to the received area. Subtract the panel origin from the window coordinates of `calcRect()` again, and the composite position is incompatible.
 
-**Your child’s pixel must also be copied to the parent.** [`Culling4ST::layer()`](../../../libex2/extk/exrender.cpp) distinguishes between `visualRgn` to draw the panel background and `canvas->copyRgn` to synthesize on the parent. Opaque button seats are left in the composite area even if they are left out of the panel background. The other opaque widget in front of the panel is missing from the composite area. In the synthetic branch, use the `damage` received by callback. If you cut back to `visualRgn`, the button will be empty.
+**Copy the child’s pixels to the parent as well.** [`Culling4ST::layer()`](../../../libex2/extk/exrender.cpp) uses `visualRgn` for the panel background and `canvas->copyRgn` for compositing onto the parent. An opaque button’s pixels remain in the compositing region even though the panel skips them when drawing its background. An opaque widget in front of the panel excludes the pixels it covers from the compositing region. When compositing, use the `damage` passed to the callback. Clipping it again to `visualRgn` leaves a gap where the button belongs.
 
 ---
 ## 3. Checking when the cache can be reused
@@ -73,12 +73,12 @@ As in [`exercise()`](../../../libex2/exux/tests/render.cpp), render the first fr
 | Controls | Confirm Results |
 | --- | --- |
 | Move the panel from (1, 1) to (8, 5). | With a dedicated canvas, `paneDraws` stays the same and the child appears at its new position. |
-| Move some of the panels out of the window to the left and back inside. | If you see any new parts that were missing from the previous range, draw the entire current `extent` back to the dedicated image. |
-| Change the child color, request `damage()`, and move the panel to the same frame. | Redraws the panel contents from the new location because of the update request left on the previous window coordinates. Immediately after you move the panel itself, even if you call `damage()` on that panel, you will be asked to recalculate. |
+| Move the panel partly past the window’s left edge, then move it back inside. | If the new position exposes pixels outside the previous extent, redraw the entire current `extent` into the dedicated image. |
+| Change the child’s color, call `damage()`, and move the panel in the same frame. | The pending update at the old window coordinates causes the renderer to redraw the panel contents at the new location. Calling `damage()` on the panel itself immediately after moving it also triggers recalculation. |
 | Hide the parent, change the child color, and display the parent again before rendering. | A child's update request may not be forwarded to the ancestor during a hideout. A dedicated child who inherits the ancestral change should be shown a new color, as the previous range is cleared to prevent reuse. |
 | Resize the panel with `setSize()` or `setArea()`. | [`ExCanvas::ensureSize()`](../../../libex2/extk/excanvas.cpp) first tries `resize()` within the reserved dimensions. If the canvas needs more space, it can reallocate a buffer it owns. The call fails if the new size exceeds the capacity of an external buffer. |
 
-Hide and separate. `setVisible(false)` preserves the previous range until the calculation of the screen. If the opaque widget is completely hidden, then `painted` is normal because there is no pixel to recover. If you split into `detachParent()` immediately after hiding, you won't be able to meet that widget on the next circuit, so [`vanish()`](../../../libex2/extk/exwidget.cpp) passes the previous range directly to the parent.
+Hiding and detaching a widget report the area to restore in different ways. `setVisible(false)` preserves the old extent until the renderer computes occlusion. If an opaque widget completely covered it, no pixels need restoring and `painted` can be empty. If you call `detachParent()` immediately after hiding the widget, the next traversal cannot visit it, so [`vanish()`](../../../libex2/extk/exwidget.cpp) reports its old extent directly to the parent.
 
 ### 3.1. Troubleshooting by symptom
 
@@ -106,7 +106,7 @@ Use [`ExSurface`](../../../libex2/exux/exsurface.h) for images that a worker can
 ---
 ## 5. Regression tests before and after the change
 
-On Linux x86-64 host, run `extk-1.2/` with the default debug configuration. This is the case where SDK and `OUTDIR` are not specified.
+Run the commands in `extk-1.2/` on a Linux x86-64 host. Use the default debug configuration and leave the SDK and `OUTDIR` unset.
 
 ```sh
 make -C libex2/exux -j4 CONF_X11=n test

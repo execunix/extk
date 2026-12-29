@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include "../../../appcommon/appcr.h"
+#include "../../../appcommon/appgl.h"
 #include "osal/osal.h"
 #include "wgtsetup.h"
 #include "message.h"
@@ -14,8 +14,8 @@
 #include <iterator>
 
 namespace {
-using Color = AppCr::Color;
-using Rect = AppCr::Rect;
+using Color = AppGl::Color;
+using Rect = AppGl::Rect;
 
 enum Field { TargetRate, PacketSize, StressMode, InFlight, TargetFps, BlendLayers };
 constexpr unsigned rates[] = {1, 2, 5, 10, 20, 50, 100, 250, 500, 1000, 2000, 5000, 10000, 0};
@@ -57,14 +57,14 @@ const Color muted(.78, .87, .91);
 const Color accent(.39, .96, .81);
 const Color edge(.59, .83, .89, .34);
 
-void outline(AppCr& cr, const Rect& r, const Color& color) {
+void outline(AppGl& cr, const Rect& r, const Color& color) {
     cr.fill_rect_rgba(r.x, r.y, r.w, 1., color);
     cr.fill_rect_rgba(r.x, r.y + r.h - 1, r.w, 1., color);
     cr.fill_rect_rgba(r.x, r.y + 1, 1., r.h - 2, color);
     cr.fill_rect_rgba(r.x + r.w - 1, r.y + 1, 1., r.h - 2, color);
 }
 
-void stroke(AppCr& cr, double x, double y, double x2, double y2, const Color& ink) {
+void stroke(AppGl& cr, double x, double y, double x2, double y2, const Color& ink) {
     cr.set_source_rgba(ink.r, ink.g, ink.b, ink.a);
     cr.set_line_width(2.);
     cr.move_to(x, y);
@@ -72,14 +72,14 @@ void stroke(AppCr& cr, double x, double y, double x2, double y2, const Color& in
     cr.stroke();
 }
 
-void keycap(AppCr& cr, const Rect& box, const char* text, const Color& ink) {
+void keycap(AppGl& cr, const Rect& box, const char* text, const Color& ink) {
     cr.fill_rect_rgba(box, Color(.01, .06, .10, .55));
     outline(cr, box, edge);
     cr.set_font(res.f.gothic_B.crf, 12.);
     cr.show_text(text, ink, box);
 }
 
-void drawFrame(AppCr& cr, const Rect& box) {
+void drawFrame(AppGl& cr, const Rect& box) {
     const double x = box.x, y = box.y, w = box.w, h = box.h;
     cr.fill_rect_rgba(box, Color(.018, .064, .11, .84));
     auto* const gradient = cr.linear(x, y, x + w, y);
@@ -230,7 +230,7 @@ void WgtPage1::onKey(unsigned key) {
 }
 
 void WgtPage1::onDraw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* damage) {
-    AppCr cr(canvas, damage);
+    AppGl cr(canvas, damage);
     const Rect box(widget->calcRect());
     if (widget != this) {
         for (size_t i = 0; i < std::size(actions); ++i) {
@@ -274,12 +274,12 @@ void WgtPage1::onDraw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* 
         if (i == selected) cr.fill_rect_rgba(x, y, 3., height, accent);
         cr.set_font(res.f.gothic_B.crf, 16.);
         cr.show_text(presets[i].label, white, Rect(x + 16, y + (compact ? 0 : 8), 200., compact ? height : 26),
-                     AppCr::Left);
+                     AppGl::Left);
         if (i == StressMode) continue;
         if (!compact) {
             cr.set_font(res.f.gothic.crf, 13.);
             cr.show_text(i == PacketSize ? "payload bytes" : "packets/s per channel", muted,
-                         Rect(x + 16, y + 32, 200., 24.), AppCr::Left);
+                         Rect(x + 16, y + 32, 200., 24.), AppGl::Left);
         }
         const unsigned v = presets[i].values[steps[i]];
         char value[16];
@@ -303,13 +303,13 @@ void WgtPage1::onDraw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* 
             stroke(cr, mid + direction, y + 21 + sign * 5, mid + direction * 6, y + 21, white);
     }
     cr.set_font(res.f.gothic.crf, 13.);
-    cr.show_text("Select", muted, Rect(x + 58, y, 70., 42.), AppCr::Left);
-    cr.show_text("Adjust", muted, Rect(x + 198, y, 84., 42.), AppCr::Left);
-    cr.show_text("Close", muted, Rect(x + 355, y, 62., 42.), AppCr::Left);
+    cr.show_text("Select", muted, Rect(x + 58, y, 70., 42.), AppGl::Left);
+    cr.show_text("Adjust", muted, Rect(x + 198, y, 84., 42.), AppGl::Left);
+    cr.show_text("Close", muted, Rect(x + 355, y, 62., 42.), AppGl::Left);
 }
 
 void WgtSetup::onDrawSetup(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
-    AppCr cr(canvas, damage);
+    AppGl cr(canvas, damage);
     const Rect box(wgtres->calcRect());
     if (wgtres == this) {
         drawFrame(cr, box);
@@ -319,7 +319,7 @@ void WgtSetup::onDrawSetup(ExCanvas* canvas, const ExWgtRes* wgtres, const ExReg
         const char* status = page1.stress() ? "Stress active" :
             (page1.stressPage() ? "Edit presets" : "All 4 channels");
         cr.show_text(status, page1.stress() ? accent : muted,
-                     Rect(box.x + 282, box.y + 52, 142., 36.), AppCr::Right);
+                     Rect(box.x + 282, box.y + 52, 142., 36.), AppGl::Right);
     } else if (wgtres == &title) {
         // Slider emblem and a two-row grip mark the draggable title.
         for (int i = 0; i < 3; ++i) {
@@ -328,7 +328,7 @@ void WgtSetup::onDrawSetup(ExCanvas* canvas, const ExWgtRes* wgtres, const ExReg
             cr.fill_rect_rgba(box.x + (i == 1 ? 16 : 7), y - 2, 5., 6., white);
         }
         cr.set_font(res.f.gothic_B.crf, 19.);
-        cr.show_text("Setup", white, Rect(box.x + 36, box.y, 122., box.h), AppCr::Left);
+        cr.show_text("Setup", white, Rect(box.x + 36, box.y, 122., box.h), AppGl::Left);
         for (int i = 0; i < 9; ++i) {
             for (int j = 0; j < 2; ++j)
                 cr.fill_rect_rgba(box.x + 186 + i * 6, box.y + 20 + j * 6, 2., 2.,
@@ -355,7 +355,7 @@ void WgtSetup::onDrawSetup(ExCanvas* canvas, const ExWgtRes* wgtres, const ExReg
         keycap(cr, Rect(box.x + 7, box.y + 6, 29., 22.), tcp ? "F1" : "F2", active ? accent : muted);
         cr.set_font(res.f.gothic_B.crf, 14.);
         cr.show_text(tcp ? "TCP" : "Stress Test", active ? white : muted,
-                     Rect(box.x + 43, box.y, box.w - 44, box.h), AppCr::Left);
+                     Rect(box.x + 43, box.y, box.w - 44, box.h), AppGl::Left);
     }
 }
 

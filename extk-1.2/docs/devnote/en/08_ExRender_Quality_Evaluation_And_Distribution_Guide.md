@@ -26,7 +26,7 @@ In the [rendering test](../../../libex2/exux/tests/render.cpp), `Scene::check()`
 | Translucent border and opaque interior | Three times again, the border of the window coordinates (2, 2) is `0xff800000`, and the interior of 3, 3) is `0xff00ff00`. | Alpha processing of `testTranslucent()`, check `setOpaque(false)` and `setOpaqueRegion()`. |
 | Reallocation of a dedicated canvas fails | If allocation fails while increasing the width from 20 to 22 pixels, `gc->cr` is `nullptr`. Remove the cause of the failure, call `damage()` on the panel, and render again to recover the 22-pixel-wide image and its contents. | See [testResizeRetry()](../../../libex2/exux/tests/render.cpp#L270) and [ExCanvas::ensureSize()](../../../libex2/extk/excanvas.cpp#L42). |
 
-The [exercise()](../../../libex2/exux/tests/render.cpp#L203) inspects three configurations of direct drawing, panel-only use of canvas, and panel-only usage of canvas for both children and panels. After a fixed operation in each configuration, select the random seed 42 three times per frame to check for an additional 300 frames. For example, a behavior that changes the color of a child, moves or hides the parent, and then displays it again, may overlap in one frame.
+[exercise()](../../../libex2/exux/tests/render.cpp#L203) tests three configurations — direct drawing, a dedicated canvas for the panel alone, and separate canvases for the panel and its child. After a fixed sequence of operations in each configuration, it sets the random seed to 42 and selects three operations per frame for another 300 frames. A single frame can include changing the child’s color and moving the parent, or hiding and showing the parent again.
 
 ### 1.1. Common pitfalls in partial updates
 
@@ -34,7 +34,7 @@ The [exercise()](../../../libex2/exux/tests/render.cpp#L203) inspects three conf
 | --- | --- |
 | [Separate update requests](../../../libex2/exux/tests/screen.cpp#L51) | Updating the clock and status bar returns two distinct rectangles. Rendering empties the `update` region of `ExWindow`. A second call with no changes should also leave `painted` empty. |
 | [Requests outside the window](../../../libex2/exux/tests/screen.cpp#L61) | Pass one rectangle across the upper-left corner of an 800 × 480 `ExWindow` and another entirely to its right. Only `ExBox(0, 0, 6, 8)` should remain. Clipping to the window bounds must also work on frames that skip occlusion culling. |
-| [Move without an explicit update request](../../../libex2/exux/tests/screen.cpp#L66) | Moving an 8 × 6 pixel child widget from (10, 20) to (300, 400) returns two rectangles, one for each position. There is no need to transfer the entire bounding box. |
+| [Move without an explicit update request](../../../libex2/exux/tests/screen.cpp#L66) | Moving an 8 × 6 pixel child widget from (10, 20) to (300, 400) produces one rectangle at each position. Only those two rectangles need to be transferred. |
 | [Overlapping requests for nested canvas](../../../libex2/exux/tests/render.cpp#L363-L371) | Enroll two squares in the panel, empty only `update` of `ExWindow`, and then request the first square again. There are two left on the panel, and the first square needs to be re-entered in `ExWindow`. |
 
 If the pixel check passes, but the update range is increased, compare the square count and the actual area, as in [An example of updating two fallen areas](06_ExRender_Performance_Code_Recommendations.md).
@@ -91,7 +91,7 @@ The [upload function in the compositing test](../../../libex2/exux/tests/gles/co
 | i.MX8 board | After rotating and flipping the display, tap the corners on the actual device. Check full-screen display and partial updates. | Record the SDK, display resolution, logical size, touch coordinates, and elapsed time including the display transfer. |
 | Windows | Check the window resizing, typing, capture, command pipe and exit behavior. | Make a distinction between the actual Windows and Wine implementations. |
 
-i.MX8 cross build should run in a separate shell on the Linux host. The following command will be executed on `extk-1.2/` if the SDK is installed at the specified location. If the build is successful, check the architecture and link of the library and app to move to the board.
+Use a separate shell on the Linux host to cross-compile for i.MX8. If the SDK is installed at the path shown below, run these commands in `extk-1.2/`. After a successful build, check the architecture and link mode of the libraries and apps to transfer to the board.
 
 ```sh
 . /opt/fslc-xwayland/3.3/environment-setup-cortexa53-crypto-fslc-linux

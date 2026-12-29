@@ -1,4 +1,4 @@
-# ExDatagram API
+# ExDatagram class
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExDatagram.md)
 
@@ -54,6 +54,8 @@ The arrays occupy `In + Out + min(Out, 65536) + Records * (sizeof(size_t) + size
 
 The stream discards an incoming datagram that exceeds the input limit. Receiving the datagram from the OS still restarts the [idle timeout](ExIoHandle.md#setwaittimeout). `Dropped` carries `EMSGSIZE`. Its `size` is the original length on Linux and the buffer size supplied to Winsock on Windows. A smaller caller buffer in [receiveFrom](#receivefrom) can still truncate a packet already being delivered.
 
+Each input pass attempts at most 64 receives before yielding. One datagram can contain several framed packets, so the number of `Readable` calls can differ from the receive count.
+
 **Returns**
 
 `true` on success. Returns `false` with the `errno` value in `getError()`.
@@ -79,6 +81,10 @@ void setPeer(const ExSockAddr& address) noexcept;
 const ExSockAddr& getPeer() const noexcept;
 const ExSockAddr& getSender() const noexcept;
 ```
+
+**Arguments**
+
+- `address` — Default destination address for `write()`.
 
 **Library**
 
@@ -115,6 +121,12 @@ Send one datagram.
 
 int64 sendTo(const void* data, size_t size, const ExSockAddr& to);
 ```
+
+**Arguments**
+
+- `data` — Datagram payload.
+- `size` — Payload length in bytes.
+- `to` — Destination address for this datagram.
 
 **Library**
 
@@ -346,4 +358,4 @@ int main() {
 
 The program prints `got: hello` and `got: world`: one datagram carried two packets.
 
-[Build and run this example](README.md#run-standalone-examples) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [Back to top](#exdatagram-api) · [API index](README.md)
+[Build and run this example](README.md#run-standalone-examples) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [Back to top](#exdatagram-class) · [API index](README.md)

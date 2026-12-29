@@ -1,4 +1,4 @@
-# ExRegion API
+# ExRegion 구조체
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExRegion.md)
 
@@ -6,7 +6,7 @@
 
 [libex2/extk/exregion.h](../../../../libex2/extk/exregion.h) · [libex2/extk/exregion.cpp](../../../../libex2/extk/exregion.cpp) · [libex2/extk/exgeomet.h](../../../../libex2/extk/exgeomet.h)
 
-[`ExRegion`](#exregion) · [`combine`](#combine) · [`intersect`](#intersect) · [`subtract`](#subtract) · [`x_or`](#x_or) · [`contain`](#contain) · [`empty`](#empty) · [`equal`](#equal) · [`getClipRect`](#getcliprect) · [`getRects`](#getrects) · [`move`](#move) · [`shrink`](#shrink) · [`setRect`](#setrect) · [`setEmpty`](#setempty) · [`copy`](#copy) · [`clear`](#clear)
+[`ExRegion`](#exregion) · [`combine`](#combine) · [`intersect`](#intersect) · [`subtract`](#subtract) · [`x_or`](#x_or) · [`contain`](#contain) · [`empty`](#empty) · [`equal`](#equal) · [`getClipRect`](#getcliprect) · [`getRects`](#getrects) · [`enumSpansintersect`](#enumspansintersect) · [`move`](#move) · [`shrink`](#shrink) · [`setRect`](#setrect) · [`setEmpty`](#setempty) · [`copy`](#copy) · [`clear`](#clear)
 
 ## ExRegion
 
@@ -53,18 +53,22 @@ static bool poolFailed() noexcept;
 클리핑이나 불투명 영역처럼 정확한 결과가 필요하면 용량을 확보한 뒤 다시 계산합니다.
 `clear()`, `setEmpty()`, `setRect()`를 호출하면 오류가 해제됩니다.
 
+기본 영역은 사각형 하나를 `extent`에 직접 저장합니다. 여러 사각형을 담을 때는 [공용 풀](../../../../libex2/extk/exregion.cpp)에서 필요한 용량을 충족하는 블록을 작은 크기부터 찾습니다. 현재 풀에는 12칸짜리 64개, 64칸짜리 16개, 256칸짜리 8개가 있습니다. 연산 중에는 입력과 결과를 동시에 보관할 수 있어야 합니다. 최종 사각형 수만으로 필요한 공간을 판단할 수 없습니다.
+
+`empty()`는 `n_boxes == 0`만 검사합니다. 정상적으로 빈 결과와 저장소 부족을 구분하려면 `overflowed()`를 먼저 확인합니다. 이미 실패한 영역을 다른 영역과 결합하면 대상에도 실패가 전파됩니다.
+
 **Returns**
 
 `bindStorage()`는 대상이 비어 있지 않거나 이미 저장소가 연결되어 있으면
 `false`를 반환합니다.
 다른 영역이 같은 저장소를 사용 중이어도 `false`를 반환합니다.
-`overflowed()`는 공용 풀 또는 연결한 저장소의 용량 부족으로 영역 연산에 실패했는지 알려줍니다.
+`overflowed()`는 공용 풀 또는 연결한 저장소의 용량 부족으로 영역 연산에 실패했는지 알려 줍니다.
 `ExRegion::poolFailed()`는 공용 풀에서 한 번이라도 블록 확보나 반납에 실패하면 계속 `true`입니다. 연결한 저장소의 용량 초과는 이 기록에 영향을 주지 않습니다.
 일시적인 용량 부족은 블록이 다시 확보되면 복구할 수 있습니다. 잘못된 블록 반납은 이후에도 공용 풀 사용을 막습니다. 프레임의 성공 여부는 [`ExWindow::render()`](ExWindow.md#render)로 확인합니다.
 
 **Classification**
 
-Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화해주세요.
+Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화합니다.
 
 **See also**
 
@@ -100,7 +104,7 @@ void combine(const ExBox& box);
 
 **Classification**
 
-Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화해주세요.
+Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화합니다.
 
 **See also**
 
@@ -136,7 +140,7 @@ void intersect(const ExBox& box);
 
 **Classification**
 
-Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화해주세요.
+Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화합니다.
 
 **See also**
 
@@ -172,7 +176,7 @@ void subtract(const ExBox& box);
 
 **Classification**
 
-Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화해주세요.
+Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화합니다.
 
 **See also**
 
@@ -206,7 +210,7 @@ void x_or(const ExRegion& srcrgn);
 
 **Classification**
 
-Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화해주세요.
+Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화합니다.
 
 **See also**
 
@@ -242,7 +246,7 @@ ExOverlap contain(const ExBox& box) const noexcept;
 
 **Classification**
 
-Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화해주세요.
+Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화합니다.
 
 **See also**
 
@@ -272,7 +276,7 @@ bool empty() const noexcept;
 
 **Classification**
 
-Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화해주세요.
+Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화합니다.
 
 **See also**
 
@@ -309,7 +313,7 @@ bool operator==(const ExBox& box) const noexcept;
 
 **Classification**
 
-Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화해주세요.
+Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화합니다.
 
 **See also**
 
@@ -343,7 +347,7 @@ void getClipRect(ExBox& box) const noexcept;
 
 **Classification**
 
-Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화해주세요.
+Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화합니다.
 
 **See also**
 
@@ -388,11 +392,52 @@ void getRects(ExBox** boxes, int32* n_boxes) const;
 
 **Classification**
 
-Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화해주세요.
+Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화합니다.
 
 **See also**
 
 [`getClipRect`](#getcliprect) · [`copy`](#copy) · [예제](#examples)
+
+## enumSpansintersect
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+typedef void (*ExSpanFunc)(ExSpan* span, void* data);
+
+void enumSpansintersect(const ExSpan* spans, int32 n_spans, bool sorted,
+                        ExSpanFunc spanfunc, void* data);
+```
+
+**Arguments**
+
+- `spans`, `n_spans` — 가로 구간 배열과 원소 수입니다.
+- `sorted` — 배열의 `y` 좌표가 비내림차순이면 `true`를 지정할 수 있습니다.
+- `spanfunc`, `data` — 잘라낸 구간을 받을 함수와 그 함수에 넘길 포인터입니다.
+
+**Library**
+
+`libex2`
+
+**Description**
+
+입력 순서대로 각 가로 구간 `[x, x + w)`을 영역과 교차시켜 겹치는 부분마다 콜백을 호출합니다. 폭이 0 이하인 구간은 건너뜁니다. 같은 줄의 두 사각형 사이에 빈 곳이 있으면 하나의 입력 구간에서도 콜백이 두 번 호출될 수 있습니다. `sorted`가 `true`이면 이미 지나간 줄의 사각형은 다시 검사하지 않습니다.
+
+콜백이 받은 `ExSpan*`은 함수가 돌아올 때까지만 유효한 임시 객체입니다. 나중에 쓸 값은 복사해주세요. 순회하는 영역과 입력 배열은 콜백에서 변경하지 않습니다.
+
+**Returns**
+
+반환값이 없습니다. 영역이 비어 있거나 `n_spans <= 0`이면 콜백을 호출하지 않습니다. `spans`나 `spanfunc`가 `nullptr`이어도 호출하지 않습니다.
+
+**Classification**
+
+영역 순회. 호출이 끝날 때까지 다른 스레드에서도 영역을 변경하지 않습니다.
+
+**See also**
+
+[`getRects`](#getrects) · [`intersect`](#intersect) · [`ExBox`](ExBox.md#exbox) · [예제](#examples)
 
 ## move
 
@@ -423,7 +468,7 @@ void move(const ExPoint& pt) noexcept;
 
 **Classification**
 
-Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화해주세요.
+Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화합니다.
 
 **See also**
 
@@ -458,7 +503,7 @@ void shrink(const ExPoint& pt);
 
 **Classification**
 
-Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화해주세요.
+Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화합니다.
 
 **See also**
 
@@ -492,7 +537,7 @@ void setRect(const ExBox& box) noexcept;
 
 **Classification**
 
-Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화해주세요.
+Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화합니다.
 
 **See also**
 
@@ -514,7 +559,7 @@ void setEmpty() noexcept;
 
 **Description**
 
-사각형 개수를 0으로 바꿉니다. [소유자 저장소](#exregion)를 연결한 경우에는 경계와 용량 초과 표시를 초기화하고 저장소 연결을 유지합니다. 기본 저장소를 쓰면 빌린 블록을 공용 풀에 돌려줍니다. 빈 영역의 경계값에 의존하지 말고 [empty()](#empty)로 확인해주세요.
+사각형 개수를 0으로 바꿉니다. [소유자 저장소](#exregion)를 연결했다면 경계와 용량 초과 표시를 초기화하고 저장소 연결을 유지합니다. 기본 저장소를 쓰면 빌린 블록을 공용 풀에 돌려줍니다. 빈 영역의 경계값에 의존하지 말고 [empty()](#empty)로 확인해주세요.
 
 **Returns**
 
@@ -522,7 +567,7 @@ void setEmpty() noexcept;
 
 **Classification**
 
-Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화해주세요.
+Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화합니다.
 
 **See also**
 
@@ -559,7 +604,7 @@ ExRegion& operator=(const ExRegion& srcrgn);
 
 **Classification**
 
-Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화해주세요.
+Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화합니다.
 
 **See also**
 
@@ -589,7 +634,7 @@ void clear() noexcept;
 
 **Classification**
 
-Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화해주세요.
+Linux와 Windows의 영역 연산. 한 스레드가 영역을 변경하는 동안 다른 스레드가 같은 영역에 접근하지 않도록 동기화합니다.
 
 **See also**
 
@@ -646,4 +691,4 @@ int main() {
 
 [독립 예제 실행](README.md#독립-예제-실행)에서 `example=ExRegion`으로 설정해주세요.
 
-[페이지 처음](#exregion-api) · [API 색인](README.md)
+[페이지 처음](#exregion-구조체) · [API 색인](README.md)

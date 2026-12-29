@@ -1,4 +1,4 @@
-# ExLink API
+# ExLink 클래스
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExLink.md)
 
@@ -58,7 +58,7 @@ bool linked() const noexcept;
 
 **Description**
 
-소유자의 이벤트 루프에서 조회합니다. 등록이 해제되거나 수신자의 수명 토큰이 만료되면 모든 복사본에서 `false`가 됩니다. 이벤트 처리 도중 등록한 리스너는 연결되어 있어도 가장 바깥쪽 호출이 끝날 때까지 실행되지 않습니다.
+소유자의 이벤트 루프에서 조회합니다. 등록이 해제되거나 수신자의 수명 토큰이 만료되면 모든 복사본의 조회 결과가 `false`가 됩니다. [리스너 목록](ExCallback.md#exlistenerlist)을 순회하다 등록한 리스너는 연결 직후에도 가장 바깥쪽 호출이 끝나야 실행됩니다. [게이트](ExGate.md#invoke)의 연결을 바꾸면 중첩 호출부터 새 대상을 사용합니다.
 
 **Returns**
 
@@ -138,4 +138,4 @@ struct ClickCounter {
 
 초기화한 위젯 두 개로 확인하면 됩니다. `observe(first)`로 연결한 뒤 `first.invokeListener(Ex_CbActivate)`를 호출하면 `clicks`는 `1`이 됩니다. `observe(second)`로 연결을 바꾸고 두 위젯에서 한 번씩 더 호출하면 두 번째 위젯만 집계되어 `clicks`는 `2`가 됩니다. `stop()`을 두 번 연속 호출하면 차례로 `true`와 `false`를 반환합니다.
 
-[connection.cpp](../../../../libex2/exux/tests/connection.cpp) · [페이지 처음](#exlink-api) · [API 색인](README.md)
+[connection.cpp](../../../../libex2/exux/tests/connection.cpp) · [페이지 처음](#exlink-클래스) · [API 색인](README.md)

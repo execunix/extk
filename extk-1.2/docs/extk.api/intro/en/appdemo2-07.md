@@ -22,7 +22,7 @@ We’ll look at when the app switches drawing resources and how the GUI thread d
 [`Env`](../../../../appdemo2/src/env.h) contains user-selected settings and read values from the device.
 [`Res`](../../../../appdemo2/src/res.h) contains the color, string, font, and image used by the widget's drawing function.
 For example, if you read `env.ui.language`, you will know the language you chose.
-When you read `res.s.menu_animation`, you get a menu phrase for that language.
+`res.s.menu_animation` contains the menu label in the selected language.
 
 ![Startup loads settings from the INI file, then fonts and images. Widgets share the resources until shutdown, when the app releases widgets, canvases, fonts, and images.](img/appdemo2-07-01-resources.svg)
 
@@ -41,15 +41,15 @@ The app can now distinguish the original device dimensions from a size the user 
 
 ### Where the app looks for fonts and images
 
-the [working directory](../../../../appdemo2/src/env.cpp)
-[`find_res_path()`](../../../../appdemo2/src/res.cpp) examines the candidate in turn below.
+Starting from the [working directory](../../../../appdemo2/src/env.cpp),
+[`find_res_path()`](../../../../appdemo2/src/res.cpp) checks the following paths in order.
 
 | Step | Path Candidate |
 | --- | --- |
 | 1. Packages and Parent Directory | `res` → `../res` → `../../res` |
 | 2. Resources from existing examples | `appdemo/res` → `../appdemo/res` → `../../appdemo/res` → `../../../appdemo/res` |
 
-- **Linux** checks `res` and `../../appdemo/res` based on the executable directory retrieved from `/proc/self/exe` if there are no resources in the path above.
+- **Linux**. If the search fails, the app locates the executable’s directory using `/proc/self/exe` and checks `res` and `../../appdemo/res` relative to that directory.
 - **Windows** also checks `../../../../appdemo/res` and `../../../../../appdemo/res` after the last candidate in the table above. If you don't find it in the working directory, get the executable directory with `ExPath::executablePath()` and `ExPath::dirName()` and search again in the same order.
 
 Stores the first discovered directory in `res.path`. Even if the individual files are missing,
@@ -57,15 +57,15 @@ Not going to the next candidate. `initRes()`'s return value tells us if we have 
 Fonts and images must check the load status of each object.
 [`initRes()`](../../../../appdemo2/src/res.cpp) calls `applyUiSettings(env.ui)` to prepare the color palette and strings even if it cannot find the directory. It returns `false` in that case, but `WatchApp::runApp()` continues.
 
-- **font** calls `AppCr::Face::initFtLib()` then `font/NanumGothic.ttf`
-  Read on `font/NanumGothicBold.ttf`. [`drawText()`](../../../../appdemo2/src/view/drawing.cpp)
-  Choose between general and bold. If `crf` of the font object is empty, Cairo uses the default font.
+- **Fonts**. The app calls `AppGl::Face::initFtLib()` and loads `font/NanumGothic.ttf`
+  and `font/NanumGothicBold.ttf`. [`drawText()`](../../../../appdemo2/src/view/drawing.cpp)
+  chooses the regular or bold face. If the font object’s `crf` is empty, Cairo uses its default font.
   If Hangul characters appear as boxes, check the resource path on the About page and verify that both files exist.
-- **Image** reads `ExImage::load()` to `img/S01051.PNG`.
-  [Information page](../../../../appdemo2/src/view/wgtpages.cpp) shows the image widget and when `res.i.logo.crs` is available
-  The app scales the surface to fit its layout rectangle.
+- **Image**. The app calls `ExImage::load()` to load `img/S01051.PNG`.
+  The [About page](../../../../appdemo2/src/view/wgtpages.cpp) displays the image widget. If `res.i.logo.crs` is available,
+  the app scales the surface to fit the widget’s layout rectangle.
 
-The configuration file `./appdemo2.ini` is placed in **working directory**.
+The app keeps its configuration file `./appdemo2.ini` in the **working directory**.
 
 ### Settings that determine Hangul glyph widths and positions
 
@@ -131,7 +131,7 @@ The file contained both `ui.theme=day` and `ui.language=ko`. After a restart, th
 The only thing changed in App B is the language. After locking the file and re-reading it, leave the skin `day` stored by App A on the `latest` and change the language to `ko` only.
 Two apps that are already open display the screen with `env.ui` in their respective memory.
 
-If there are no changes in General Save (`ChangesOnly`), `Saved` is returned without locking or writing the file.
+In `ChangesOnly` mode, if nothing changed, the app returns `Saved` without locking or writing the file.
 If anything has changed, [EnvFileLock](../../../../appdemo2/src/env.cpp) locks `appdemo2.ini.lock` with `flock()` on Linux or `LockFileEx()` on Windows.
 `writeEnv()` creates and closes temporary files with process ID and replaces them with `rename()` and `MoveFileExW()`, respectively.
 If the file lock, read, write, or replace fails, it returns `Error`.
@@ -195,18 +195,18 @@ On the stage, “6 degrees per tick at 20 Hz while playing” means that we use 
 Transfer to [`WndMain::setMotion()`](../../../../appdemo2/src/view/wndmain.cpp). When you stop, you send an angle to zero to clear the previous calculation.
 
 The main thread divides the elapsed time (ms) by 50, finds `tick`, and calculates the phase with `(robotOrigin + (tick % 360) × robotStep) % 360`.
-In `step = 6`, [Super-Value](../../../../appdemo2/src/view/wgtpages.cpp), the phase returns to 60 ticks, or 3 seconds.
-For example, if the GUI is updated in only 3 ticks, it will display an 18-degree position. [Fast and slow button](../../../../appdemo2/src/view/wgtpages.cpp)
-You can adjust `step` from 1 to 30 degrees. Each tick still lasts 50 ms.
+At the [initial setting](../../../../appdemo2/src/view/wgtpages.cpp) of `step = 6`, the phase completes a full turn in 60 ticks, or 3 seconds.
+For example, if the GUI updates after 3 ticks, it shows the robot 18 degrees farther along. The [Faster and Slower buttons](../../../../appdemo2/src/view/wgtpages.cpp)
+adjust `step` from 1 to 30 degrees. Each tick still lasts 50 ms.
 
 ### Which thread draws the robot and which one displays it?
 
 Press F2 and look for `PageAnim/stage/robot` with the `enum` command.
-The stage, `stage`, draws the background and floor line. The [ExSurface](../../../../libex2/exux/exsurface.h)
-We synthesize the green robot and the shadow on the transparent image.
+The `stage` widget draws the background and floor line. Its [ExSurface](../../../../libex2/exux/exsurface.h) child
+composites the robot and its shadow over the stage from a transparent image.
 
 1. In the GUI thread, [prepareFrame()](../../../../appdemo2/src/view/wgtpages.cpp) copies the position, magnification, and color values for the next phase.
-   If the playback speed, skin, or window size changes or stops playing, the request number `revision` changes. Discard the results of previous requests that were being processed.
+   A change in playback speed, skin, or window size changes the request number `revision`. Stopping playback also changes it. The app discards results from earlier requests still in progress.
 2. On the worker thread, [RobotWorker](../../../../appdemo2/src/view/wgtpages.cpp) uses `ExSurface::Producer` to
    call [publish()](../../../../libex2/exux/exsurface.cpp). It draws on the borrowed image only inside the callback and never accesses widgets or global resources.
 3. On the GUI thread, `applyMotion()` presents the prepared frame with `robot.present()` and updates the position only when the tick number advances by one.
@@ -214,7 +214,7 @@ We synthesize the green robot and the shadow on the transparent image.
 4. On the first frame or immediately after a skin or size change, the app draws directly on the stage. If a tick is skipped or the next frame is late,
    the app draws the current pose without waiting for the worker. [PNG captures](appdemo2-09.md) show the same pose.
 
-[Toggle Page](../../../../appdemo2/src/view/wndmain.cpp) passes the display of an animated page to `setRunning(index == 1)`.
+On a [page change](../../../../appdemo2/src/view/wndmain.cpp), the app calls `setRunning(index == 1)` to indicate whether the animation page is visible.
 [`setRunning()`](../../../../appdemo2/src/view/wgtpages.cpp) only shows the page and the user has not paused
 Request a phase calculation on the main thread. That's why you'll still be on the other page after you stop.
 
@@ -223,7 +223,7 @@ Request a phase calculation on the main thread. That's why you'll still be on th
 1. [Pointer Filter](../../../../appdemo2/src/view/cursorfeedback.cpp) observes the movement, pressing, and leaving of the window.
    The coordinates are stored in the GUI thread and the last input time is updated with [`WndMain::setPointer()`](../../../../appdemo2/src/view/wndmain.cpp).
 2. 1 ms after the first input, the main thread calculates the opaque diagram. [`applyOpacity()`](../../../../appdemo2/src/view/cursorfeedback.cpp) places the 32×32 marker in front of the front and places it in the most recent coordinates.
-   If popup is opened during the input process, the marker is displayed on top of it.
+   If a popup opens while the app processes input, the marker appears above the popup.
 3. The main thread checks the elapsed time after the last input approximately every 33 ms. Maintain opaqueness for the first 650 ms and for about 350 ms thereafter
    Lower the opaque to the percentage of time left. When a new input comes in, the display wait value is also changed to 1, so that the previous result does not hide the new marker.
 4. After the display time, hide the marker and end the cursor update.

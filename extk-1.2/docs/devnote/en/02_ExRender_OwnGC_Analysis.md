@@ -24,14 +24,14 @@ The [standalone example](#3-standalone-example) below starts with `init(&pane)` 
 2. Give the panel's `drawFunc` two paths, **drawing its own background and compositing onto the parent**.
    If `w->canvas` exists and differs from the callback target, paint the completed surface onto the parent.
    If the panel has no dedicated canvas or the target is its own canvas, draw the panel itself.
-3. Set the clip with `AppCr cr(target, damage)`. The [AppCr constructor](../../../appcommon/appcr.cpp) translates by the negative
+3. Set the clip with `AppGl cr(target, damage)`. The [AppGl constructor](../../../appcommon/appgl.cpp) translates by the negative
    of the target canvas's `origin`. Position the surface at the window coordinates returned by [calcRect()](../../../libex2/extk/exwidget.cpp).
    This also works for nested panels. Subtracting the parent's position again would apply the offset twice.
 
 Setting `Ex_HasOwnGC` alone allocates no buffer. The [ExWgtRes destructor](../../../libex2/extk/exwidget.cpp)
 deletes `canvas`. Never assign the parent's canvas to the child's `canvas` or store the address of a local object there.
-If your child's dedicated canvas is finished with no synthetic callback in its own widget, it won't appear on the parent screen.
-Look at the order you want to check when a picture falls out of [Application and Diagnosis Guide](05_ExRender_Advanced_Guide.md).
+A child’s dedicated canvas can hold a complete image, but the parent cannot display it unless the owning widget provides a compositing callback.
+If part of the image is missing, follow the checks in the [application and troubleshooting guide](05_ExRender_Advanced_Guide.md) in order.
 
 ---
 ## 2. Which operations can a move skip?
@@ -42,14 +42,14 @@ The widget tree navigation and drawing callback runs on a GUI thread.
 
 In `0c60d2c`, if the `update` of the dedicated canvas is empty, it skipped the internal drawing.
 That version used the same `visualRgn` to draw the panel background and to composite the panel onto its parent.
-`8eb306e` [ExCanvas::copyRgn](../../../libex2/extk/excanvas.h) **The extent to which the completed panel will be synthesized to the parent**
-Calculate separately, and check in [layer()](../../../libex2/extk/exrender.cpp) to see if you can fill a new area with the old pixel after the move.
+Commit `8eb306e` introduced [ExCanvas::copyRgn](../../../libex2/extk/excanvas.h) to track **the region of the finished panel to composite onto its parent** separately.
+After a move, [layer()](../../../libex2/extk/exrender.cpp) determines whether the existing pixels cover the new region.
 
 | Step | Terms to check in code | Effects on dedicated canvas |
 | --- | --- | --- |
 | Move request | [setPos()](../../../libex2/extk/exwidget.cpp) returns immediately if there are parents and the relative position and the calculated origin are all equal. | If the mobile panel is showing and `Ex_Exposed` is off, request `Ex_Rebuild` from the parent canvas and set `Ex_Exposed` on the panel. The panel itself does not set the `Ex_Rebuild` by movement alone. |
 | Occlusion in `ExWindow` | `Culling4ST::startCull()` runs when `Ex_Rebuild` is set on `ExWindow`. | `visit()` subtracts the areas hidden by opaque widgets in front from the old and new regions to identify the pixels to restore. |
-| Dedicated canvases Bound | `visit()` calls `layer()` from a panel that has `Ex_HasOwnGC` and currently has a different canvas than the target. | `copyRgn` is the area of the panel minus the outer covering in `extent`. The inner screen is calculated as a separate `opaqueAcc`, which also stores the child pixel behind the outer cover. |
+| Dedicated canvas boundary | `visit()` calls `layer()` when the panel has `Ex_HasOwnGC` set and its canvas differs from the current target. | `copyRgn` excludes externally occluded areas from the panel’s `extent`. A separate `opaqueAcc` tracks occlusion within the panel, preserving child pixels behind external overlays. |
 | Reuse Decisions | Move the old `extent` by the origin to compare it to the new `extent`. | If the previous area you moved contains a new area and does not have its own recalculation request and pending update, the panel surface will be left blank. |
 | Drawing and compositing | When `ExWindow` has damage, `Drawing4ST::drawRecurs()` checks the child canvas’s `update`. | It clears only the damaged area with `EXGL_OPERATOR_CLEAR` and redraws it. On the parent it composites the intersection of `copyRgn` and the parent’s `update`. |
 
@@ -57,19 +57,19 @@ Calculate separately, and check in [layer()](../../../libex2/extk/exrender.cpp) 
 
 [Regression test scene (true)](../../../libex2/exux/tests/render.cpp) to `extent` of the panel is 300 pixels.
 The opaque child 36 pixels falls out of the `visualRgn` in the panel background, and the 100 pixels under the outer cover falls out of `copyRgn`.
-200 pixels synthesized by parents include 36 pixels drawn by children.
+The 200 pixels composited onto the parent include the 36 pixels drawn by the child.
 Compare the three areas in [Calculation of pixels per clip](04_ExRender_Visual_Analysis.md#2-comparing-the-three-clips).
 
-| Change one thing from the first screen | Calculated area inside | Areas to be synthesized for parents |
+| Change from the initial scene | Region computed inside the panel | Region composited onto the parent |
 | --- | --- | --- |
 | Move only the panel to `(8, 5)`. | `local.contents()` recalculates the child’s origin and occlusion. The renderer reuses the cached pixels without redrawing the layer. | The cover hides `17 × 14` pixels, leaving 62 pixels to composite. |
-| Move the cover to `(48, 3)`. | If the `Ex_Rebuild` on the panel is off and the surface is valid, omit internal navigation and use the existing `gc->opaque`. | `copyRgn` is increased to 300 pixels. Of these, only 100 pixels overlapping the parent's `update` are newly synthesized. |
+| Move only the overlay to `(48, 3)`. | If the panel’s `Ex_Rebuild` flag is clear and its surface is valid, the renderer skips the inner traversal and reuses `gc->opaque`. | `copyRgn` grows to 300 pixels. The renderer composites only the 100 pixels that overlap the parent’s `update`. |
 | Only children are moved inside the panel. | Combine the `local.exposeAcc` with the internal `update` and cut it into the `extent` of the panel. | Only parts of the area that are created by child movement in `copyRgn` are added to the parent's restore area. |
 
 The third case can be checked across two frames. Move the child to the panel standard `(10, 5)` once and
-Move to `(11, 5)` again. Both positions are behind the cover, so window `painted` on the second frame is empty.
-[render()](../../../libex2/extk/exrender.cpp) does not go into the drawing, but into the `update` of the canvas
-The `7 × 6` Pixel remains. Later, when the cover is moved to draw `ExWindow`, it is processed from the internal update and synthesized to the parent.
+Move it one pixel to `(11, 5)`. The overlay covers both positions, so the window’s `painted` region is empty in the second frame.
+Because [render()](../../../libex2/extk/exrender.cpp) skips drawing, the dedicated canvas’s `update` region still contains
+a `7 × 6` pixel rectangle. When the overlay moves and `ExWindow` needs repainting, the renderer updates the panel first, then composites it onto the parent.
 
 ---
 ## 3. Standalone example
@@ -85,7 +85,7 @@ The example omits the cover and child to isolate the two call counts. The Draw c
  * SPDX-License-Identifier:     MIT
  */
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 #include <cassert>
 
 struct PanelPainter {
@@ -93,7 +93,7 @@ struct PanelPainter {
     int copies = 0;
 
     void draw(ExCanvas* target, const ExWgtRes* w, const ExRegion* damage) {
-        AppCr cr(target, damage);
+        AppGl cr(target, damage);
         if (target == w->canvas) {
             ++paints;
             cairo_set_source_rgb(cr, 0., 1., 0.);
@@ -107,7 +107,7 @@ struct PanelPainter {
 };
 
 void background(void*, ExCanvas* target, const ExWgtRes*, const ExRegion* damage) {
-    AppCr cr(target, damage);
+    AppGl cr(target, damage);
     cairo_set_source_rgb(cr, 0., 0., 0.);
     cairo_paint(cr);
 }
@@ -150,7 +150,7 @@ int main() {
     awk '/^```cpp$/ {code=1; next} code && /^```$/ {exit} code {print}' \
         docs/devnote/en/02_ExRender_OwnGC_Analysis.md > "$work/own-gc.cpp"
     g++ -std=c++17 -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk \
-        -DCONF_CAIRO=1 -Iappcommon $(pkg-config --cflags cairo freetype2) appcommon/appcr.cpp "$work/own-gc.cpp" out/dbg/libex2_fb0_x64.a \
+        -DCONF_CAIRO=1 -Iappcommon $(pkg-config --cflags cairo freetype2) appcommon/appgl.cpp "$work/own-gc.cpp" out/dbg/libex2_fb0_x64.a \
         $(pkg-config --cflags --libs cairo libpng freetype2 libjpeg fontconfig pixman-1) \
         -lz -lpthread -lm -o "$work/own-gc"
     "$work/own-gc"
@@ -163,7 +163,7 @@ If you pass the test, it quits without an output. This test uses `assert`. Omit 
 
 | Immediately after rendering | Cumulative `paints` | Cumulative `copies` | Results to observe |
 | --- | ---: | ---: | --- |
-| The first frame | 1 | 1 | Create a green panel and synthesize it in `ExWindow`. |
+| First frame | 1 | 1 | Draw a green panel and composite it onto `ExWindow`. |
 | `(1, 1)` to `(8, 5)` | 1 | 2 | Both the previous top left and the new bottom right are included in `painted`. |
 | Call once again without changing | 1 | 2 | `painted` is empty. |
 

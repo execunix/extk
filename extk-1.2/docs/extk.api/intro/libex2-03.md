@@ -98,7 +98,7 @@ Linux의 [appdemo](appdemo-02.md#2-스레드별-역할)에서는 Main Watch가 �
 | 항목 | 내용 |
 | --- | --- |
 | 루프 진입 전 잠금 | `process()`나 `ExMainLoop()`를 직접 호출할 때는 그 워치를 먼저 잠급니다. [ExApp::runGui()](../../../libex2/extk/exapp.cpp)를 호출할 때 Main Watch의 잠금을 잡고 있으면 `EXIT_FAILURE`를 반환합니다. GUI 진입 함수에서는 GUI 스레드의 워치가 이미 잠겨 있습니다. |
-| 모달 루프의 실행 스레드 | `exWatchDisp`가 지정되면 GUI 담당 워치만 모달 루프에 진입할 수 있습니다. 단일 스레드 GUI에서도 다른 워치의 `beginModal()`은 빈 핸들을 반환합니다. 다른 스레드에서는 `post()`로 열기를 요청합니다. |
+| 모달 루프의 실행 스레드 | `exWatchDisp`가 지정되면 GUI 스레드의 워치만 모달 루프에 진입할 수 있습니다. 단일 스레드 GUI에서도 다른 워치의 `beginModal()`은 빈 핸들을 반환합니다. 다른 스레드에서는 `post()`로 열기를 요청합니다. |
 | `exWatchLast` | `ExApp::runGui()` 실행 중에는 GUI 스레드의 워치를 가리킵니다. 메인 스레드에서 실행할 타이머는 `ExTimer::init(exWatchMain, …)`처럼 대상을 명시해주세요. |
 
 fd와 핸들의 재등록, 등록 한도와 종료 순서는 [libec2-03의 주의할 점](libec2-03.md#7-주의할-점과-알려진-문제)에서 확인하면 됩니다.

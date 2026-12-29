@@ -4,10 +4,10 @@
 
 ## 소스 묶음 만들기
 
-저장소의 `extk-1.2/`에서 Python 3.8 이상으로 실행합니다.
-같은 경로에 ZIP이 있으면 새 묶음으로 교체합니다.
+Python 3.8 이상을 설치한 환경에서 `extk-1.2/`로 이동합니다.
 
-같은 위치에서 `make sdk-core`를 실행하면 `out/libec2.zip`을 만듭니다.
+`make sdk-core`를 실행하면 `out/libec2.zip`을 만듭니다.
+같은 경로에 ZIP이 있으면 새 묶음으로 교체합니다.
 `OUTDIR`로 출력 디렉터리를 지정할 수 있습니다.
 파일명까지 바꾸려면 아래 스크립트를 직접 실행합니다.
 
@@ -34,7 +34,7 @@ Linux x86-64에서 다음 명령은 정적 라이브러리 `out/rel/libec2_linux
 make -C libex2 -f core.mk RELEASE_BUILD=y all test
 ```
 
-Windows에서는 POSIX 스레드를 지원하는 MSYS2 MINGW64 셸에서 실행합니다.
+Windows에서는 MSYS2 MINGW64 셸과 POSIX 스레드를 지원하는 MinGW-w64 컴파일러를 사용합니다.
 결과 파일은 `out/rel/libec2_win32_x64.a`입니다.
 
 ```sh

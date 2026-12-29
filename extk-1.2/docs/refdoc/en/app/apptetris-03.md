@@ -55,7 +55,7 @@ Every cell in the vertical I has local x = 2. With the origin at −2, all four 
 
 ## Wrapping up
 
-When the upright I piece has an origin at x = −2, all four cells lie in column 0. Comparing the cell coordinates before and after rotation shows why the origin must move two columns to the right.
+When the upright I piece has its origin at x = −2, all four cells lie in column 0. Compare their coordinates before and after rotation to see why the origin must move two columns to the right.
 
 The next article covers landing, locking, line clears, and scoring. Thank you for reading.
 

@@ -6,7 +6,7 @@
 
 **외부 제품 조사 기준일** 2026-12-09 · **비교 기준** 저장소의 extk 1.2 작업 트리와 각 프로젝트의 공식 문서·소스
 
-임베디드 Linux에서 **윈도우와 이벤트를 처리하는 구조**는 MiniGUI가 extk에 가장 가깝고, **XML로 화면을 설계하고 코드를 생성하는 작업 흐름**은 LVGL Pro가 가장 가깝습니다. Qt for MCUs는 설계 결과를 실제 보드 빌드로 이어 주는 도구 체인의 비교 사례입니다. extk는 **같은 XML을 실행 중에 읽거나 C++ 코드로 변환할 수 있습니다.** 이 장점을 살리려면 빌더에서 검증을 마친 뒤 바로 빌드하고 실행할 수 있어야 합니다. [libextk 사용법](../../libex2/exux/README.md) · [extkbldr 사용법](../../extkbldr/README.md)
+임베디드 Linux에서 **윈도우와 이벤트 처리 구조**가 extk에 가장 가까운 툴킷은 MiniGUI입니다. **XML로 화면을 설계하고 코드를 생성하는 흐름**은 LVGL Pro가 가장 가깝습니다. Qt for MCUs는 설계 결과를 보드용 빌드로 이어 주는 도구 체인의 비교 사례입니다. extk는 **같은 XML을 실행 중에 읽거나 C++ 코드로 변환할 수 있습니다.** 이 장점을 살리려면 빌더에서 검증을 마친 뒤 바로 빌드하고 실행할 수 있어야 합니다. [libextk 사용법](../../libex2/exux/README.md) · [extkbldr 사용법](../../extkbldr/README.md)
 
 각 프로젝트의 공식 문서와 소스를 바탕으로 실행 환경, UI 작성과 배포 방법, 렌더링 경계, 라이선스를 비교했습니다. 동일한 보드에서 RAM 사용량, 플래시 용량, 초당 프레임 수를 측정하는 시험은 비교 범위에서 제외했습니다.
 
@@ -24,7 +24,7 @@
 ---
 ## 2. 비교 기준인 extk의 현재 상태
 
-- **라이브러리와 앱의 그리기 경계를 구분합니다.** `libex2`는 위젯 트리와 `ExWatch`를 제공하고 [EXGL](09_ExRender_With_ExImage_And_EXGL.md)을 내장합니다. `libextk`의 공용 위젯도 EXGL로 그립니다. Cairo를 쓰는 앱은 [AppCr](../../appcommon/appcr.h)로 같은 캔버스에 그립니다. XML을 검증하고 위젯을 만들 때, 빌더에서 편집하고 코드를 생성할 때 모두 `libextk`의 속성·이벤트 정의를 사용합니다. `extkbldr`는 `check`, `render`, `gen`과 Linux X11용 `build-run`을 제공하며 생성 파일과 사용자 C++ 코드를 구분합니다. [프로젝트 개요](../../../README.md) · [libextk](../../libex2/exux/README.md) · [extkbldr 명령](../../extkbldr/README.md#명령)
+- **라이브러리와 앱의 그리기 경계를 구분합니다.** `libex2`는 위젯 트리와 `ExWatch`를 제공하고 [EXGL](09_ExRender_With_ExImage_And_EXGL.md)을 내장합니다. `libextk`의 공용 위젯도 EXGL로 그립니다. Cairo를 쓰는 앱은 [AppGl](../../appcommon/appgl.h)로 같은 캔버스에 그립니다. XML을 검증하고 위젯을 만들 때, 빌더에서 편집하고 코드를 생성할 때 모두 `libextk`의 속성·이벤트 정의를 사용합니다. `extkbldr`는 `check`, `render`, `gen`과 Linux X11용 `build-run`을 제공하며 생성 파일과 사용자 C++ 코드를 구분합니다. [프로젝트 개요](../../../README.md) · [libextk](../../libex2/exux/README.md) · [extkbldr 명령](../../extkbldr/README.md#명령)
 - **프로젝트 모듈은 현재 한 윈도우 안에서 동작합니다.** 시작 `Window`와 `Dialog`를 별도 XML로 두고 `onClick` 링크로 모달을 열고 닫습니다. 빌더 자체의 메뉴바와 생성 앱의 메뉴 모듈은 서로 다른 기능이며, 생성 프로젝트는 아직 네이티브 다중 윈도우나 `Menu` 모듈을 제공하지 않습니다. [프로젝트 예제](../../extkbldr/ui/settings-project/settings-demo.xml) · [제약](../../extkbldr/README.md#현재-제약)
 - **프레임버퍼 지원 범위를 구분해야 합니다.** Linux에서 `appdemo`는 `/dev/fb0`에 직접 출력할 수 있습니다. X11을 제외하고 빌드한 `ExHost`는 `Headless` 모드만 지원합니다. 생성된 앱이 추가 작업 없이 프레임버퍼 화면을 띄우는 것은 아닙니다. XML 빌더는 부모 기준 좌표와 앵커를 지원합니다. C++에서는 [가로·세로·격자·스택 레이아웃](../../libex2/exux/exlayout.h)을 사용할 수 있습니다. [libextk 빌드 안내](../../libex2/exux/README.md#빌드와-검증) · [X11을 제외한 ExHost 구현](../../libex2/exux/exhost_none.cpp) · [레이아웃 제약](../../extkbldr/README.md#현재-제약)
 

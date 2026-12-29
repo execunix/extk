@@ -97,7 +97,7 @@ libexux2 = libextk2 + exux                   (GUI + UX)
 
 `extk2.h`는 기본 툴킷의 진입점이며 [excbfunc.h](../../libex2/extk/excbfunc.h)의 `ExDrawFunc`와 `ExFlushFunc`를 제공합니다. `exux2.h`가 `extk2.h`를 포함하고 공용 위젯을 추가합니다. XML 문서, 프로젝트, 코드 생성과 호스트 선언은 `exux2.h`를 포함하는 `exbuilder.h`에서 제공합니다. 기본 헤더에서 `exux2.h`를 포함하지 않습니다.
 
-현재 [공통 설정](../../mkcore/config.mk)은 `EXCU_INCS`에 `excu/`만 지정합니다. `EXTK_INCS`는 여기에 `exgl/`과 `extk/`를, `EXUX_INCS`는 다시 `exux/`를 추가합니다. `appdemo`는 `EXTK_INCS`만 사용하므로 공용 위젯 헤더를 실수로 포함하면 빌드할 때 확인할 수 있습니다.
+[공통 설정](../../mkcore/config.mk)은 `EXCU_INCS`에 `excu/`만 지정합니다. `EXTK_INCS`는 여기에 `exgl/`과 `extk/`를, `EXUX_INCS`는 다시 `exux/`를 추가합니다. `appdemo`는 `EXTK_INCS`만 사용하므로 공용 위젯 헤더를 실수로 포함하면 빌드할 때 드러납니다.
 
 ---
 ## 4. 디렉터리 구조
@@ -300,7 +300,7 @@ extk-1.2/out/dbg/
 ---
 ## 8. 렌더러별 빌드 범위
 
-`libex2`와 `libextk`는 EXGL을 사용합니다. `appdemo`의 `CONF_CAIRO`는 앱의 그리기와 출력 경로, 리소스 준비와 링크 항목을 선택합니다. Cairo를 선택한 앱은 [공용 소스](../../appcommon/appcr.cpp)를 컴파일하고 Cairo와 FreeType을 실행 파일에 링크합니다.
+`libex2`와 `libextk`는 EXGL을 사용합니다. `appdemo`의 `CONF_CAIRO`는 앱의 그리기와 출력 경로, 리소스 준비와 링크 항목을 선택합니다. Cairo를 선택한 앱은 [공용 소스](../../appcommon/appgl.cpp)를 컴파일하고 Cairo와 FreeType을 실행 파일에 링크합니다.
 
 | 소스 경로 | 빌드 대상 | 역할 |
 | --- | --- | --- |
@@ -311,9 +311,9 @@ extk-1.2/out/dbg/
 
 Linux 호스트의 `extk-1.2/`에서 [appdemo](../../appdemo/Makefile)를 빌드할 때 `make appdemo`는 기본값인 EXGL(`CONF_CAIRO=n`)을 사용합니다. `make appdemo CONF_CAIRO=y`는 Cairo를 선택하고 [`make -C appdemo both`](../../appdemo/Makefile)는 두 구성을 차례로 빌드합니다.
 
-[exglapi.h](../../libex2/exgl/exglapi.h)에 `exgl_*` API를 선언하고 [exglapi.cpp](../../libex2/exgl/exglapi.cpp)에서 C++ 인터페이스를 구현합니다. [exglpath.cpp](../../libex2/exgl/exglpath.cpp)에서 경로를 만들고 [exglraster.cpp](../../libex2/exgl/exglraster.cpp)에서 경로를 픽셀로 변환합니다. [`ExglCtx`](../../libex2/exgl/exglctx.h)와 [exglctx.cpp](../../libex2/exgl/exglctx.cpp)는 그리기 상태, 표면과 행렬을 관리합니다. `CONF_CAIRO=y`에서는 [앱 공용 AppCr](../../appcommon/appcr.h)가 `cairo_*` 함수를 직접 호출합니다. 같은 캔버스에서 [그리기 콜백](../../libex2/exux/tests/exgl/drawing.h)을 교체해 EXGL도 사용할 수 있습니다.
+[exglapi.h](../../libex2/exgl/exglapi.h)에 `exgl_*` API를 선언하고 [exglapi.cpp](../../libex2/exgl/exglapi.cpp)에서 C++ 인터페이스를 구현합니다. [exglpath.cpp](../../libex2/exgl/exglpath.cpp)에서 경로를 만들고 [exglraster.cpp](../../libex2/exgl/exglraster.cpp)에서 경로를 픽셀로 변환합니다. [`ExglCtx`](../../libex2/exgl/exglctx.h)와 [exglctx.cpp](../../libex2/exgl/exglctx.cpp)는 그리기 상태, 표면과 행렬을 관리합니다. `CONF_CAIRO=y`에서는 [앱 공용 AppGl](../../appcommon/appgl.h)이 `cairo_*` 함수를 직접 호출합니다. 같은 캔버스에서 [그리기 콜백](../../libex2/exux/tests/exgl/drawing.h)을 교체해 EXGL도 사용할 수 있습니다.
 
-표준 위젯은 [ExBasic::onDraw()](../../libex2/exux/exbasic.cpp)에서 `Exgl`을 만들고 `paint()`를 호출합니다. 앱 전용 그리기 객체가 필요하면 [ExCanvas::dc](../refdoc/ko/api/ExCanvas.md#dc)에 앱이 관리하는 `ExAppGdc*`를 연결합니다. [Draw 콜백](../../libex2/extk/excbfunc.h)은 `const ExWgtRes*`로 상태를 읽고 전달받은 영역에만 그립니다. 현재 위젯과 다른 위젯의 생성·파기, 배치·표시·포커스 변경과 `damage()` 호출은 입력 리스너나 타이머에서 처리합니다.
+표준 위젯은 [ExBasic::onDraw()](../../libex2/exux/exbasic.cpp)에서 `Exgl`을 만들고 `paint()`를 호출합니다. 앱 전용 그리기 객체가 필요하면 [ExCanvas::dc](../refdoc/ko/api/ExCanvas.md#dc)에 앱이 관리하는 `ExAppGl*`를 연결합니다. [Draw 콜백](../../libex2/extk/excbfunc.h)은 `const ExWgtRes*`로 상태를 읽고 전달받은 영역에만 그립니다. 현재 위젯과 다른 위젯의 생성·파기, 배치·표시·포커스 변경과 `damage()` 호출은 입력 리스너나 타이머에서 처리합니다.
 
 아래 비교는 라이브러리를 EXGL로 통일하기 전에 진행했습니다.
 

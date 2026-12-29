@@ -1,4 +1,4 @@
-# ExMutex API
+# ExMutex 클래스
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExMutex.md)
 
@@ -45,7 +45,7 @@ bool unlock() const noexcept;
 
 `lock()`과 `trylock()`은 잠금을 얻으면 `true`를 반환합니다. 다른 스레드가 소유하면 `trylock()`은 즉시 `false`를 반환합니다. `isowner()`는 호출한 스레드가 소유할 때만 `true`를 반환하며 공유 데이터 접근을 동기화하지 않습니다.
 
-`unlock()`은 잠금 한 번을 해제하면 `true`를 반환합니다. 잠기지 않았거나 다른 스레드가 소유한 경우에는 잠금 상태를 유지하고 `exassert`로 진단한 뒤 `false`를 반환합니다.
+`unlock()`은 잠금 한 번을 해제하면 `true`를 반환합니다. 뮤텍스가 잠겨 있지 않거나 다른 스레드가 소유하고 있으면 잠금 상태를 유지하고 `exassert`로 진단한 뒤 `false`를 반환합니다.
 
 **Classification**
 
@@ -145,4 +145,4 @@ bool setValue(ExMutex& mutex, int32& shared, int32 value) {
 }
 ```
 
-[이 예제 빌드와 실행](README.md#독립-예제-실행) · [페이지 처음](#exmutex-api) · [API 색인](README.md)
+[이 예제 빌드와 실행](README.md#독립-예제-실행) · [페이지 처음](#exmutex-클래스) · [API 색인](README.md)

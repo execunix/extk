@@ -1,4 +1,4 @@
-# ExSerial API
+# ExSerial class
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExSerial.md)
 
@@ -110,6 +110,10 @@ Change the line settings of an open port.
 bool configure(const ExSerialConfig& config);
 ```
 
+**Arguments**
+
+- `config` — Baud rate, data bits, parity, stop bits, and hardware flow control settings for the open serial port.
+
 **Library**
 
 `libec2` / `libex2`
@@ -204,4 +208,4 @@ int main() {
 
 The program prints `command: AT` and `reply: OK`. Raw mode keeps the carriage return that ends the command.
 
-[Build and run this example](README.md#run-standalone-examples) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [Back to top](#exserial-api) · [API index](README.md)
+[Build and run this example](README.md#run-standalone-examples) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [Back to top](#exserial-class) · [API index](README.md)

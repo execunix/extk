@@ -60,7 +60,7 @@ This [duplicate ID fixture](../../../../extkbldr/test/bad/duplicate_id.xml) fail
 
 ## Wrapping up
 
-If the editor rejects a duplicate ID, pressing `Ctrl+Z` restores the button caption you just changed. If the editor detects an external change when you save, use `Ctrl+Shift+S` to save under a different name and keep both versions.
+If the editor rejects a duplicate ID, press `Ctrl+Z` to restore the button caption you just changed. If the editor detects an external change when you save, use `Ctrl+Shift+S` to save under another name and keep both versions.
 
 The next article covers text editing and Korean search. Thank you for reading.
 

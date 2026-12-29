@@ -6,7 +6,7 @@
 #ifndef __lcdout_h__
 #define __lcdout_h__
 
-#include "../../appcommon/appcr.h"
+#include "../../appcommon/appgl.h"
 #include "view/wndmain.h"
 #if !CONF_CAIRO
 #include <exglpresent.h>

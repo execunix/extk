@@ -1,4 +1,4 @@
-# ExScreenTransform API
+# ExScreenTransform class
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExScreenTransform.md)
 
@@ -247,7 +247,9 @@ ExBox toPhysical(const ExBox& box) const noexcept;
 
 **Description**
 
-Use this function to map logical update regions to the display. Points represent pixel indices, so flipping an axis requires a one-pixel adjustment. For rectangles, the transform maps both edges on each axis and orders them. It also maps off-screen coordinates. Clip the result if necessary.
+After a successful render, convert each `ExBox` in [`painted`](ExWindow.md#render) to obtain the areas to copy to the display. Points are pixel indices. The right and bottom edges of a box are exclusive boundaries. With only a horizontal flip on a display of width `W`, pixel `x` maps to `W - 1 - x` and interval `[l, r)` maps to `[W - r, W - l)`.
+
+The transform maps both corners of a box and orders them with [`sort()`](ExBox.md#sort). It also transforms out-of-range coordinates. Clip the result to the screen before accessing device memory.
 
 **Returns**
 
@@ -362,4 +364,4 @@ void checkRotation() {
 
 Pixel columns run from `0` through `799`. The right edge of the last column is `800`, so the origin maps to pixel `(799, 0)` but the Cairo matrix places the boundary at `(800, 0)`. Use `toLogical(ExPoint)` for touch coordinates.
 
-[screen.cpp](../../../../libex2/exux/tests/screen.cpp) · [Back to top](#exscreentransform-api) · [API index](README.md)
+[screen.cpp](../../../../libex2/exux/tests/screen.cpp) · [Back to top](#exscreentransform-class) · [API index](README.md)

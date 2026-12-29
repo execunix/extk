@@ -53,7 +53,8 @@ class PublicationTest(unittest.TestCase):
             for href in page.links:
                 link = urlsplit(href)
                 if link.scheme:
-                    self.assertNotRegex(link.path, r"/docs/refdoc/(ko|en)/(api|app)/[^/]+\.md$", name)
+                    self.assertNotRegex(
+                        link.path, r"/docs/refdoc/(ko|en)/((api|app)/[^/]+|index-(api|app))\.md$", name)
                     continue
                 target = name
                 if link.path:
@@ -97,6 +98,16 @@ class PublicationTest(unittest.TestCase):
         self.assertEqual(unquote(build.article_url("", "첫-실습", source, board=True)),
                          "#bo_v_con:~:text=첫 실습,-Linux")
         self.assertEqual(build.article_url("", "첫-실습", source), "#첫-실습")
+
+    def test_reference_indexes(self):
+        edition = build.Edition(build.INTRO, self.root, "")
+        source = build.INTRO / "appdemo-01.md"
+        for lang in ("ko", "en"):
+            for section in ("api", "app"):
+                href = f"../../refdoc/{lang}/index-{section}.md"
+                expected = f"https://api.execunix.net/board/refdoc/{lang}/index-{section}.html"
+                for mode in ("board", "blog", "preview"):
+                    self.assertEqual(build.resolve(href, mode, edition, source), expected)
 
     def test_reference_sections(self):
         edition = build.Edition(build.INTRO, self.root, "")

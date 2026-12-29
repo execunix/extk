@@ -1,4 +1,4 @@
-# ExGridLayout API
+# ExGridLayout class
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExGridLayout.md)
 
@@ -106,6 +106,8 @@ void apply(ExRect bounds) const;
 
 Divides the space left after margins and gaps by the column and row counts. The layout computes each boundary from its cumulative position using integer arithmetic, so cell dimensions differ by at most one pixel. Calls `layout()` for each item. Does nothing if there are no items.
 
+With 100 pixels left after margins and gaps, three columns receive 33, 33, and 34 pixels from left to right. A single item in the last row still occupies the 33-pixel first column.
+
 **Returns**
 
 No return value.
@@ -139,4 +141,4 @@ void arrangeKeypad(ExButton (&keys)[10], ExRect bounds) {
 
 With `arrangeKeypad(keys, ExRect(0, 0, 260, 192))`, the column width is `(260 − 8 − 12) / 3 = 80` and the row height is `(192 − 8 − 24) / 4 = 40`. The top-left corners of `keys[0]` and `keys[9]` are `(4, 4)` and `(4, 148)`, respectively.
 
-[test.cpp](../../../../libex2/exux/tests/test.cpp) · [Back to top](#exgridlayout-api) · [API index](README.md)
+[test.cpp](../../../../libex2/exux/tests/test.cpp) · [Back to top](#exgridlayout-class) · [API index](README.md)

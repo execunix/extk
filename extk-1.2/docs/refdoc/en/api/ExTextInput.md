@@ -1,4 +1,4 @@
-# ExTextInput API
+# ExTextInput struct
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExTextInput.md)
 
@@ -54,6 +54,7 @@ Call on the GUI thread.
 ```cpp
 #include <exux2.h>
 
+virtual ~ExTextInputTarget() = default;
 virtual bool acceptsHostInput() const;
 virtual bool textInput(const ExTextInput& input) = 0;
 virtual ExRect textCursorRect() const = 0;
@@ -73,6 +74,8 @@ static ExTextInputTarget* focused(ExWidget& boundary);
 Without compiler RTTI, `focused()` recognizes `ExTextField` and its subclasses. Supply other custom editors with the `target` function.
 
 Implement this interface for a custom editor. `acceptsHostInput()` defaults to `true`. To own input routing, return `false` and supply a target selector with [ExHost::textTarget](ExHost.md#dispatchtextinput). When a modal dialog is active, the default lookup is confined to it.
+
+`focused()` uses [ExFocusScope::available()](ExFocusScope.md#available) to check the target and its ancestors for visibility and input eligibility. The target needs `Ex_Selectable` or `Ex_FocusRender`. Returning `false` from `acceptsHostInput()` excludes it from automatic lookup.
 
 **Returns**
 
@@ -94,6 +97,7 @@ Call on the GUI thread.
 #include <exux2.h>
 
 ExInputMethod();
+~ExInputMethod();
 void open(ExWindow& window);
 void update();
 void close();
@@ -111,6 +115,8 @@ std::function<ExTextInputTarget*()> target;
 **Description**
 
 `ExHost` manages the input method automatically. Applications with their own windows use one instance per window. Call `open()` after creating the native window and `update()` after focus or caret changes. Changing targets cancels the previous composition. Call `close()` before destroying the window or disconnecting the display.
+
+`open()` closes any previous input context first. When the previous object’s lifetime has ended, `update()` switches targets even if the new object occupies the same address. The destructor calls `close()`, which on X11 requires a live display connection.
 
 **Returns**
 
@@ -182,4 +188,4 @@ bool compose(ExTextField& field) {
 }
 ```
 
-[libex2/exux/tests/layout.cpp](../../../../libex2/exux/tests/layout.cpp) · [Back to top](#extextinput-api) · [API index](README.md)
+[libex2/exux/tests/layout.cpp](../../../../libex2/exux/tests/layout.cpp) · [Back to top](#extextinput-struct) · [API index](README.md)

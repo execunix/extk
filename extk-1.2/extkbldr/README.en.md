@@ -73,9 +73,9 @@ xvfb-run -a -s '-screen 0 1600x1200x24' make -C extkbldr test-x11
 
 `test` checks XML validation, editing, rendering, compilation of generated code, and preservation
 of user files without a physical display.
-`test-x11` uses a separate X server to check Korean window titles, window resizing, shortcuts
-involving modifier keys and the numeric keypad, transfers of disjoint screen regions, and
-input left in the Xlib queue.
+On a separate X server, `test-x11` checks Korean window titles, resizing, and shortcuts that use
+modifier keys and the numeric keypad.
+The tests also cover transfers of disjoint screen regions and input left in the Xlib queue.
 With `CONF_X11=n`, `out/dbg/extkbldr_fb0_x64_a.bin` supports `check`, `render`, `gen`, and
 `edit --snapshot`.
 In this configuration, `ExHost` leaves the display device closed.
@@ -180,7 +180,7 @@ On X11, the editor passes Korean file names and project titles as UTF-8.
    `<Screen>` and `<Project>` XML open on the Design tab, while other UTF-8 files open on the Text
    tab.
    After saving the screen, choose **File → Edit XML Source** to open the XML as text.
-2. You can also press `Ctrl+O` to open a file.
+2. To open a file, you can also press `Ctrl+O`.
    In the [Linux file dialog](src/filedlg_posix.cpp), press `Ctrl+L` and enter a path.
    Press `Enter` to go to that location.
    Use `Alt+↑` to move up one level or `Esc` to close the dialog.
@@ -476,7 +476,7 @@ For a new `.XML` path, specify `edit` explicitly as in `extkbldr edit fresh.XML`
 
 `edit --text` opens an empty Text tab by default.
 If you supply a path, the editor opens that file.
-For text files, you can use `--view files` and `--view search`.
+For text files, use `--view files` or `--view search`.
 When using `--arm` and `--view` together, specify `--view widgets`.
 
 Use `--set id.prop=value` with `preview` or `render` to inspect a specific state

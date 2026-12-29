@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include "../../../appcommon/appcr.h"
+#include "../../../appcommon/appgl.h"
 #include "../osal/osal.h"
 #include "../watch.h"
 #include "wgtsettings.h"
@@ -32,19 +32,19 @@ static constexpr int32 action_width = 110;
  */
 void WgtSettings::onDraw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* damage)
 {
-    AppCr cr(canvas, damage);
+    AppGl cr(canvas, damage);
     const ExRect bounds(widget->calcRect());
     ExRect dialog(drag.rect());
     dialog.move(bounds.x, bounds.y);
-    drawModalPane(cr, AppCr::Rect(bounds), AppCr::Rect(dialog));
+    drawModalPane(cr, AppGl::Rect(bounds), AppGl::Rect(dialog));
 
     const int32 x = dialog.x + margin;
-    drawText(cr, res.s.settings_title, AppCr::Rect(x, dialog.y + 12, dialog.w - 2 * margin, 32),
-             20., res.c.fg, AppCr::Left | AppCr::VCenter, true);
-    drawText(cr, res.s.settings_theme, AppCr::Rect(x, dialog.y + theme_y, label_width, option_height),
-             16., res.c.fg, AppCr::Left | AppCr::VCenter);
-    drawText(cr, res.s.settings_language, AppCr::Rect(x, dialog.y + language_y, label_width, option_height),
-             16., res.c.fg, AppCr::Left | AppCr::VCenter);
+    drawText(cr, res.s.settings_title, AppGl::Rect(x, dialog.y + 12, dialog.w - 2 * margin, 32),
+             20., res.c.fg, AppGl::Left | AppGl::VCenter, true);
+    drawText(cr, res.s.settings_theme, AppGl::Rect(x, dialog.y + theme_y, label_width, option_height),
+             16., res.c.fg, AppGl::Left | AppGl::VCenter);
+    drawText(cr, res.s.settings_language, AppGl::Rect(x, dialog.y + language_y, label_width, option_height),
+             16., res.c.fg, AppGl::Left | AppGl::VCenter);
 }
 
 /**

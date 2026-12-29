@@ -33,7 +33,7 @@ libex2의 [ExRender](../../../libex2/extk/exrender.cpp)는 바뀐 영역(**damag
 
 [`ExRender`](../../../libex2/extk/exrender.h)는 위젯 트리를 검사해 다시 칠할 영역을 정하고 캔버스에 그립니다. `Ex_Rebuild`가 있으면 `Culling4ST`가 한 번의 순회로 노출 영역과 불투명 영역을 계산합니다. 내용만 바뀌었다면 기존에 계산해 둔 가시 영역을 사용할 수 있습니다.
 
-이 글의 예제는 [`<extk2.h>`](../../../libex2/extk/extk2.h)와 `libex2`를 사용합니다. `libex2`가 제공하는 [`Exgl`](../../../libex2/exgl/exglapi.cpp)은 캔버스와 그릴 영역을 인자로 받습니다. `libex2`와 `libextk`는 모두 EXGL로 그립니다. Cairo를 쓰는 앱은 [appcr.cpp](../../../appcommon/appcr.cpp)를 추가로 컴파일하고 Cairo를 링크합니다.
+이 글의 예제는 [`<extk2.h>`](../../../libex2/extk/extk2.h)와 `libex2`를 사용합니다. `libex2`가 제공하는 [`Exgl`](../../../libex2/exgl/exglapi.cpp)은 캔버스와 그릴 영역을 인자로 받습니다. `libex2`와 `libextk`는 모두 EXGL로 그립니다. Cairo를 쓰는 앱은 [appgl.cpp](../../../appcommon/appgl.cpp)를 추가로 컴파일하고 Cairo를 링크합니다.
 
 출력 함수는 [`render(painted)`](../../../libex2/extk/exwindow.cpp)에 **별도의 영역 객체**를 넘겨 이번에 갱신한 부분을 받습니다. 아래 예제의 `send`는 캔버스에서 그 사각형을 출력 장치로 보내는 앱 함수입니다.
 
@@ -81,7 +81,7 @@ void present(ExWindow& window, void (*send)(ExCanvas*, const ExBox&)) {
 | --- | --- |
 | `origin` | 윈도우 좌표로 나타낸 캔버스 왼쪽 위의 위치 |
 | `gc` | 픽셀을 저장하는 [`ExImage`](../../../libex2/extk/eximage.h)입니다. 크기를 바꾸면 버퍼가 교체될 수 있으므로 그릴 때마다 `gc.bits`와 한 행의 바이트 수 `gc.bpl`을 다시 읽습니다. |
-| `dc` | 앱이 소유하는 그리기 객체를 가리키는 포인터(`ExAppGdc*`)입니다. 필요할 때만 지정합니다. |
+| `dc` | 앱이 소유하는 그리기 객체를 가리키는 포인터(`ExAppGl*`)입니다. 필요할 때만 지정합니다. |
 | `update` | 이번에 다시 그릴 영역. 그리기 전에 `painted`에 복사하고 그린 뒤 비웁니다. |
 | `opaque` | 마지막 컬링에서 누적된 불투명 영역 |
 | `copyRgn` | 자체 캔버스가 있는 레이어에서 부모 캔버스로 복사할 수 있는 영역 |
@@ -214,7 +214,7 @@ int main() {
 
 2단계에서는 `back`의 100×80픽셀, 8단계에서는 불투명한 부분 아래의 100×30픽셀만 다시 그립니다. 두 단계 모두 같은 영역을 세 위젯이 차례로 그립니다. 4단계에서는 `back.damage()`가 1을 반환하고 `painted`가 비어 있습니다.
 
-6단계에서 `painted`에 들어가는 사각형은 두 개입니다. 이전 자리 (200,20)–(260,80)과 윈도우 경계에서 잘린 새 자리 (250,150)–(300,200)입니다. 그중 윈도우 배경 콜백이 받는 영역은 `front`에 가려진 부분을 뺀 세 개의 사각형입니다. **프레임 전체의 갱신 영역**과 **위젯마다 그리는 영역**을 구분하면 됩니다.
+6단계에서 `painted`에는 이전 위치 (200,20)–(260,80)과 윈도우 경계에서 잘린 새 위치 (250,150)–(300,200)을 나타내는 사각형 두 개가 들어갑니다. 윈도우 배경 콜백은 여기에서 `front`에 가려진 부분을 뺀 사각형 세 개를 받습니다. 이처럼 **프레임 전체의 갱신 영역**과 **각 위젯이 그리는 영역**은 다를 수 있습니다.
 
 ## 8. Opaque/Transparent 그리기 최적화 기법
 
@@ -248,7 +248,7 @@ void copyBackground(ExCanvas& canvas, const ExRegion& damage,
 }
 ```
 
-[EXGL](../../../libex2/exgl/exglctx.cpp)은 동기식으로 픽셀을 쓰고, `blitRgb()`는 대상에 저장된 알파 정보를 무효화합니다. `gc.bits`에 직접 쓴 경우에는 `gc.dirtySurface()`를 호출해 이 정보를 무효화합니다. Cairo를 쓰는 앱에서는 픽셀에 직접 접근하기 전에 [`AppCr`](../../../appcommon/appcr.h)의 수명을 끝냅니다.
+[EXGL](../../../libex2/exgl/exglctx.cpp)은 동기식으로 픽셀을 쓰고, `blitRgb()`는 대상에 저장된 알파 정보를 무효화합니다. `gc.bits`에 직접 쓴 경우에는 `gc.dirtySurface()`를 호출해 이 정보를 무효화합니다. Cairo를 쓰는 앱에서는 픽셀에 직접 접근하기 전에 [`AppGl`](../../../appcommon/appgl.h)의 수명을 끝냅니다.
 
 ### 8.4 damage 박스 단위로 그리기
 

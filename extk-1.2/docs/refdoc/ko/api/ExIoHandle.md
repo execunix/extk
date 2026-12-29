@@ -1,14 +1,14 @@
-# ExIoHandle API
+# ExIoHandle 클래스
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExIoHandle.md)
 
-`ExWatch`에 등록한 운영체제 디스크립터 하나를 소유하고 그 디스크립터의 입출력 이벤트를 연결된 수신자 하나에 전달합니다.
+`ExIoHandle`은 `ExWatch`에 등록한 운영체제 디스크립터 하나를 소유합니다. 이 디스크립터의 입출력 이벤트를 연결된 수신자 하나에 전달합니다.
 
 [libex2/excu/exstream.h](../../../../libex2/excu/exstream.h) · [libex2/excu/exstream.cpp](../../../../libex2/excu/exstream.cpp)
 
 콘솔 앱은 `libec2`를 링크하고 다른 EXTK 헤더보다 `<excu2.h>`를 먼저 포함합니다. 아래 `ExMainLoop()` 예제는 `<extk2.h>`와 `libex2`를 사용합니다.
 
-[`ExIoEvent`](#exioevent) · [`link`](#link) · [`close`](#close) · [`isOpen`](#isopen) · [`getError`](#geterror) · [`getHandle`](#gethandle) · [`getWatch`](#getwatch) · [`lifetime`](#lifetime) · [`setWaitTimeout`](#setwaittimeout) · [`setExpireTime`](#setexpiretime) · [`getExpireTime`](#setexpiretime) · [`refresh`](#setexpiretime) · [`getModel`](#getmodel) · [파생 핸들](#파생-핸들)
+[`ExIoEvent`](#exioevent) · [`link`](#link) · [`linkDirect`](#link) · [`unlinkReceiver`](#link) · [`close`](#close) · [`isOpen`](#isopen) · [`getError`](#geterror) · [`exErrnoFromWin32`](#exerrnofromwin32) · [`exErrnoFromWinsock`](#exerrnofromwin32) · [`exWinsockStartup`](#exerrnofromwin32) · [`getHandle`](#gethandle) · [`getWatch`](#getwatch) · [`lifetime`](#lifetime) · [`setWaitTimeout`](#setwaittimeout) · [`getWaitTimeout`](#setwaittimeout) · [`setExpireTime`](#setexpiretime) · [`getExpireTime`](#setexpiretime) · [`refresh`](#setexpiretime) · [`getModel`](#getmodel) · [파생 핸들](#파생-핸들)
 
 ## ExIoEvent
 
@@ -217,6 +217,48 @@ int32 getError() const noexcept;
 
 [`ExIoEvent`](#exioevent) · [`ExStream::write`](ExStream.md#write)
 
+## exErrnoFromWin32
+
+Windows의 입출력 오류를 공통 오류 번호로 변환하고 Winsock을 초기화합니다.
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+#ifdef WIN32
+int32 exErrnoFromWin32(uint32 error) noexcept;
+int32 exErrnoFromWinsock(int32 error) noexcept;
+int32 exWinsockStartup() noexcept;
+#endif
+```
+
+**Arguments**
+
+- `error` — `exErrnoFromWin32()`에는 `GetLastError()`의 결과를, `exErrnoFromWinsock()`에는 `WSAGetLastError()`의 결과를 전달합니다.
+
+**Library**
+
+`libec2` / `libex2`
+
+**Description**
+
+파일과 파이프, 직렬 포트는 Win32 오류를, 소켓은 Winsock 오류를 변환합니다. `ERROR_IO_PENDING`과 `WSAEWOULDBLOCK`은 모두 `EAGAIN`으로, `ERROR_SEM_TIMEOUT`과 `WSAETIMEDOUT`은 `EX_TIMEDOUT`으로 변환합니다. 이 오류와 유휴 상태를 알리는 [ExIoEvent::Timeout](#exioevent)은 별개입니다.
+
+소켓 초기화 경로에서 `exWinsockStartup()`이 `WSAStartup()`을 한 번 호출해 Winsock 2.2를 요청합니다. 초기화에 실패해도 그 결과를 보관하므로 다시 호출해도 재시도하지 않습니다.
+
+**Returns**
+
+변환 함수는 성공 코드에 `0`을, 알려진 오류에 대응하는 오류 번호를, 나머지 오류에 `EIO`를 반환합니다. `exWinsockStartup()`은 성공하면 `0`, 실패하면 변환한 오류 번호를 반환합니다.
+
+**Classification**
+
+Windows 전용 독립 함수입니다.
+
+**See also**
+
+[`getError`](#geterror) · [`ExSocket::connect`](ExSocket.md#connect) · [예제](#examples)
+
 ## getHandle
 
 핸들이 소유한 디스크립터를 반환합니다.
@@ -336,7 +378,7 @@ uint32 getWaitTimeout() const noexcept;
 
 **Description**
 
-`ms`로 지정한 시간 동안 데이터가 오가지 않으면 핸들이 대기 프로시저를 실행합니다. 유휴 상태가 이어지면 `ms`밀리초마다 다시 실행합니다. 운영체제에서 데이터를 읽거나 쓰고 나면 그때부터 유휴 시간을 다시 잽니다. 연결을 완료하거나 새 연결을 받아들일 때도 마찬가지입니다. 입력 한도를 초과해 [데이터그램](ExDatagram.md#open)을 버려도 수신 시각부터 다시 잽니다. 데이터 전송 없이 워치만 깨어나면 유휴 시간은 계속 늘어납니다. 상대가 계속 보내도 수신자가 입력 버퍼를 가득 채운 채로 두어 새 데이터를 읽지 못하면 유휴 시간은 초기화되지 않습니다. 전송할 때는 시계를 한 번 읽어 새 마감 시각만 기록합니다. 타이머가 그보다 일찍 깨어나면 남은 시간만큼 다시 기다립니다. 기본 대기 프로시저는 수신자에게 `Timeout`을 전달합니다. 수신자는 이때 핸들을 닫거나 파괴할 수 있습니다. 설정은 `close()` 뒤에도 남아 핸들을 다시 열면 적용됩니다. 타이머는 핸들이 열려 있을 때만 동작합니다. [파생 핸들](#파생-핸들)은 대기 프로시저를 바꿀 수 있습니다.
+`ms`로 지정한 시간 동안 데이터가 오가지 않으면 핸들이 대기 프로시저를 실행합니다. 유휴 상태가 이어지면 `ms`밀리초마다 다시 실행합니다. 운영체제에서 데이터를 읽거나 쓰고 나면 그때부터 유휴 시간을 다시 잽니다. 연결을 완료하거나 새 연결을 받아들일 때도 마찬가지입니다. 입력 한도를 초과해 [데이터그램](ExDatagram.md#open)을 버려도 수신 시각부터 다시 잽니다. 데이터 전송 없이 워치만 깨어나면 유휴 시간은 계속 늘어납니다. 상대가 계속 보내도 수신자가 입력 버퍼를 가득 채운 채로 두어 새 데이터를 읽지 못하면 유휴 시간은 초기화되지 않습니다. 전송할 때는 시계를 한 번 읽어 새 마감 시각만 기록합니다. 밀리초 단위로 예약하므로 유휴 마감까지 1밀리초 이하가 남았을 때도 대기 프로시저를 실행할 수 있습니다. 그보다 많이 남으면 다시 기다립니다. 기본 대기 프로시저는 수신자에게 `Timeout`을 전달합니다. 수신자는 이때 핸들을 닫거나 파괴할 수 있습니다. 설정은 `close()` 뒤에도 남아 핸들을 다시 열면 적용됩니다. 타이머는 핸들이 열려 있을 때만 동작합니다. [파생 핸들](#파생-핸들)은 대기 프로시저를 바꿀 수 있습니다.
 
 송신이 계속되거나 빈 데이터그램만 수신해도 대기 시간이 갱신됩니다. 유효한 입력이 끊겼는지 확인하려면 [setExpireTime()](#setexpiretime)을 사용합니다.
 
@@ -378,9 +420,11 @@ void refresh() noexcept;
 
 핸들을 열거나 열린 핸들에서 `setExpireTime(ms)`를 호출하면 유효 기간이 시작됩니다. 기간 안에 앱이 `refresh()`를 호출하지 않으면 수신자에게 `Expired` 이벤트를 전달합니다. 갱신하지 않으면 같은 간격으로 다시 알립니다. 수신자는 이벤트를 처리하면서 핸들을 닫거나 파괴해도 됩니다.
 
-`Readable`에서 송신자, 세션, 메시지 형식과 순번 등을 확인한 뒤 유효한 메시지에만 `refresh()`를 호출합니다. 하트비트가 필요한 경우에는 하트비트를 확인했을 때만 호출합니다. 송신, 연결 완료, 폐기한 데이터그램, `Readable` 이벤트 자체는 유효 기간을 갱신하지 않습니다. 여러 상대가 소켓 하나를 공유한다면 앱이 상대별로 시각을 관리합니다.
+`Readable`에서 송신자, 세션, 메시지 형식과 순번 등을 확인한 뒤 유효한 메시지에만 `refresh()`를 호출합니다. 하트비트를 감시한다면 수신한 하트비트를 확인한 뒤에만 호출합니다. 송신, 연결 완료, 폐기한 데이터그램, `Readable` 이벤트 자체는 유효 기간을 갱신하지 않습니다. 여러 상대가 소켓 하나를 공유한다면 앱이 상대별로 시각을 관리합니다.
 
 `refresh()`를 호출하면 호출 시점부터 유효 기간을 다시 셉니다. [setWaitTimeout()](#setwaittimeout)으로 설정한 입출력 대기 시간에는 영향을 주지 않습니다. 두 기한은 핸들에 내장된 타이머 하나를 공유하며, `refresh()`는 새 만료 시각만 기록합니다. `close()`는 만료 검사를 멈추고 설정값은 유지합니다. 다시 열면 새 유효 기간이 시작됩니다. 핸들이 닫혀 있거나 만료 검사를 껐을 때는 `refresh()`를 호출해도 아무 일도 일어나지 않습니다.
+
+두 마감 시각을 검사할 때는 호출 한 번에 이벤트 하나만 전달합니다. 두 시각이 같고 이미 지났으면 `Expired`를 먼저 전달합니다. 타이머는 콜백 전에 다음 검사 시각을 예약하므로 콜백에서 핸들을 닫거나 주기를 바꿀 수 있습니다.
 
 **Returns**
 
@@ -451,9 +495,24 @@ protected:
     bool attach(ExWatch* watch, ExIoFd handle, uint32 events, Model model);
     bool watchEvents(uint32 events);
     uint32 watchedEvents() const noexcept;
+    void setError(int32 error) noexcept;
+    void release() noexcept;
+#ifdef WIN32
+    ExIoFd getEvent() const noexcept;
+    int32 getEventError() const noexcept;
+    void resumeOutput() noexcept;
+    void resumeInput() noexcept;
+#endif
     bool fail(int32 error);
     bool emit(uint32 type, int32 error = 0, size_t size = 0U);
 ```
+
+**Arguments**
+
+- `D`, `proc` — 핸들을 구현하는 파생 클래스와 그 클래스의 입출력 또는 대기 처리 함수입니다.
+- `watch`, `handle`, `model` — 입출력을 담당할 워치, 소유권을 넘길 열린 핸들, [통지 방식](#getmodel)입니다. `watch`가 `nullptr`이면 `exWatchLast`를 사용합니다.
+- `events` — 감시할 입출력 이벤트의 비트 조합입니다.
+- `type`, `error`, `size` — [ExIoEvent](#exioevent)의 종류, 오류 번호와 바이트 수입니다.
 
 **Library**
 
@@ -465,9 +524,13 @@ protected:
 
 `setWaitProc()`은 [대기 타이머](#setwaittimeout)가 호출할 함수를 바꿉니다. 기본 `onWait()`는 `Timeout`을 전달합니다. 파생 핸들이 `ExStream`의 버퍼를 거치지 않고 데이터를 옮기면 `touch()`로 대기 시간을 다시 측정합니다. `attach()`는 이미 연 핸들을 넘겨받아 `events`를 감시하며, 실패하면 핸들을 닫습니다. `watchEvents()`는 감시할 이벤트를 바꿉니다. `emit()`은 수신자를 호출하고, `fail()`은 핸들을 닫은 뒤 `Failed`를 전달합니다.
 
+`setError()`는 [getError()](#geterror)로 읽을 오류 번호를 기록합니다. `release()`는 대기 타이머와 감시를 중지하고 운영체제 핸들을 닫습니다. 파생 클래스에서 관리하는 버퍼와 비동기 작업은 파생 클래스의 `close()`에서 정리합니다.
+
+Windows에서는 `getEvent()`로 워치가 기다리는 이벤트 핸들을, `getEventError()`로 마지막 소켓 이벤트 오류를 공통 오류 번호로 읽습니다. 읽기나 쓰기를 잠시 중단했다가 다음 차례에 이어갈 때는 `resumeInput()`이나 `resumeOutput()`으로 워치를 깨울 수 있습니다.
+
 **Returns**
 
-`attach()`와 `watchEvents()`는 성공하면 `true`, 실패하면 `false`를 반환합니다. `watchedEvents()`는 현재 감시하는 이벤트의 비트 조합을 반환합니다. `onWait()`는 `Ex_Continue`를 반환합니다. 수신자가 핸들을 파괴하면 `fail()`과 `emit()`은 `false`를 반환합니다. 이때는 멤버에 접근하지 말고 바로 반환해주세요.
+`attach()`와 `watchEvents()`는 성공하면 `true`를 반환합니다. `watchedEvents()`는 현재 감시하는 이벤트의 비트 조합을, `onWait()`는 `Ex_Continue`를 반환합니다. `emit()`과 `fail()`은 수신자가 객체를 파괴하거나 같은 객체에 새 핸들을 연결하면 `false`를 반환합니다. 이때는 즉시 복귀해주세요. 수신자가 핸들을 닫기만 했다면 `true`일 수 있으므로 계속 사용하기 전에 [isOpen()](#isopen)도 확인합니다.
 
 **Classification**
 
@@ -534,4 +597,4 @@ int main() {
 
 `read: hello`와 `closed`를 차례로 출력합니다. 핸들을 안쪽 블록에 두어 `loop.fini()`보다 먼저 소멸시킵니다.
 
-[이 예제 빌드와 실행](README.md#독립-예제-실행) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [페이지 처음](#exiohandle-api) · [API 색인](README.md)
+[이 예제 빌드와 실행](README.md#독립-예제-실행) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [페이지 처음](#exiohandle-클래스) · [API 색인](README.md)

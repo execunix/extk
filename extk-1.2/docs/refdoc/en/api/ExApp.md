@@ -1,4 +1,4 @@
-# ExApp API
+# ExApp class
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExApp.md)
 
@@ -6,7 +6,7 @@ Associate the Main Watch with the main thread, manage the X11 connection and the
 
 [libex2/extk/exapp.h](../../../../libex2/extk/exapp.h) · [libex2/extk/exapp.cpp](../../../../libex2/extk/exapp.cpp) · [libex2/excu/exthread.cpp](../../../../libex2/excu/exthread.cpp) · [libex2/excu/exwatch.cpp](../../../../libex2/excu/exwatch.cpp) · [libex2/extk/exmodal.cpp](../../../../libex2/extk/exmodal.cpp)
 
-[`init`](#init) · [`runGui`](#rungui) · [`mainWnd`](#mainwnd) · [`initX11`](#initx11) · [`finiX11`](#finix11) · [`collect`](#collect) · [`fini`](#fini)
+[`init`](#init) · [`runGui`](#rungui) · [`mainWnd`](#mainwnd) · [`initX11`](#initx11) · [`finiX11`](#finix11) · [`btnClickTime`](#btnclicktime) · [`collect`](#collect) · [`fini`](#fini)
 
 ## init
 
@@ -42,7 +42,7 @@ Call once on the main thread at startup. [`ExInitProcess()`](ExThread.md#exinitp
 
 On Windows, the function records the primary screen size in `smSize` and registers the window class. On Linux, it initializes `smSize` to `(0, 0)`. Query X11 or the framebuffer for the screen dimensions if needed.
 
-For a GUI application, initialize the Main Watch on the original thread with `exWatchMain->init(16U, 0U)` and call [`runGui()`](#rungui) with the watch unlocked. Existing single-threaded applications can initialize and lock `exWatchDisp` and call `ExMainLoop()` directly.
+For a GUI application, initialize the Main Watch on the main thread with `exWatchMain->init(16U, 0U)` and call [`runGui()`](#rungui) with the watch unlocked. Existing single-threaded applications can initialize and lock `exWatchDisp` and call `ExMainLoop()` directly.
 
 **Returns**
 
@@ -82,11 +82,18 @@ static int32 runGui(ExWatch& gui, int32 (*entry)(void*), void* data = nullptr,
 
 **Description**
 
-After [`init()`](#init), prepare the Main Watch with `init(max, 0)`. Call on the original thread before creating a window and with the Main Watch unlocked. `runGui()` initializes and locks `gui` before calling `entry`. Do not initialize or lock it again inside `entry`.
+After [`init()`](#init), prepare the Main Watch on the main thread with `init(max, 0)`. Initialization leaves the Main Watch unlocked. If you subsequently lock it with `enter()`, release it with `leave()`. Supply a separate idle watch for `gui`. Call `runGui()` before assigning `mainWnd`, with both watches unlocked and neither running a modal loop.
 
-During the call, `exWatchMain` processes console, pipe, and socket I/O and communication timers. Both `exWatchDisp` and the default target `exWatchLast` point to `gui`. The GUI thread handles native events, modal loops, widgets, rendering, and GUI timers. Start [modal loops](ExWatch.md#beginmodal) only on `exWatchDisp`. Specify `exWatchMain` for common I/O. Use [`enter()`](ExWatch.md#enter) and [`leave()`](ExWatch.md#leave) to access values protected by another watch. Use [`post()`](ExWatch.md#post) for work that must run on that watch’s thread.
+| Thread | Watch | Responsibilities |
+| --- | --- | --- |
+| Main thread | `exWatchMain` | Console, pipe, and socket I/O and communication timers |
+| GUI thread | `exWatchDisp` | Native events, widgets, GUI timers, rendering, and modal loops |
 
-When `entry` returns, the Main Watch wakes up and stops. If the Main Watch stops first, the caller asks `gui` to stop. The caller joins the GUI thread before restoring the watch pointers and process hook. Unregister devices on the main thread, call `fini()` on the Main Watch, and finish with [`ExApp::fini()`](#fini).
+During the call, `exWatchDisp` and the default target `exWatchLast` point to `gui`. `runGui()` initializes and locks `gui` before calling `entry`. Do not initialize or lock it again inside `entry`. Only the watch responsible for the GUI can enter a [modal loop](ExWatch.md#beginmodal). Specify `exWatchMain` when registering common I/O.
+
+Read values protected by another watch between [`enter()`](ExWatch.md#enter) and [`leave()`](ExWatch.md#leave). For work that must run on a particular thread, use its watch’s [`post()`](ExWatch.md#post). Send GUI input with [`ExPostMessage()`](Global.md#expostmessage).
+
+When `entry` returns, the Main Watch wakes up and stops. If the Main Watch stops first, the caller asks `gui` to stop. The main thread joins the GUI thread, [clears any remaining messages](ExMsgFifo.md#clear) from the session, and restores the watch pointers and process hook. Unregister devices on the main thread, call `fini()` on the Main Watch, and finish with [`ExApp::fini()`](#fini).
 
 **Returns**
 
@@ -207,6 +214,40 @@ X11 connection management. Call from the GUI thread.
 **See also**
 
 [`ExApp::initX11`](ExApp.md#initx11) · [`onXeventSample`](Global.md#onxeventsample) · [`ExWindow::destroy`](ExWindow.md#destroy) · [`ExApp::fini`](ExApp.md#fini) · [Examples](#examples)
+
+## btnClickTime
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+static uint64 btnClickTime();
+static uint32& butRepeatCnt();
+static uint32& keyRepeatCnt();
+```
+
+**Library**
+
+`libex2`
+
+**Description**
+
+On `WM_LBUTTONDOWN`, the [default input handler](../../../../libex2/extk/exwproc.cpp) converts the millisecond value in `ExMsg::time` to microseconds. If the value is zero, it reads `ExGetTickCount()`. The time returned by `btnClickTime()` records the press.
+
+When the repeat timer starts after press handling, `butRepeatCnt()` starts at zero. [`onRepeatBut()`](ExWindow.md#onrepeatbut) increments it when the pressed and entered widgets coincide. `WM_KEYDOWN` sets the initial key count to one and increments it for each repeat of the same key. `WM_KEYUP` resets it to zero.
+
+**Returns**
+
+`btnClickTime()` returns the latest press time in microseconds. `butRepeatCnt()` and `keyRepeatCnt()` return references to the application’s button and key counters. For the count associated with a particular button repeat, check the callback’s `subtype`.
+
+**Classification**
+
+Use on the GUI thread.
+
+**See also**
+
+[`ExWindow::repeatMsg`](ExWindow.md#repeatmsg) · [`ExMsg`](ExMsg.md#exmsg) · [Examples](#examples)
 
 ## collect
 
@@ -356,4 +397,4 @@ void closeDisplay(ExWatch& gui) {
 
 On success, show the window and call `onXeventSample(&gui, nullptr)` before entering the main loop. After the loop, release the windows and call `closeDisplay(gui)` before `gui.fini()`.
 
-[Back to top](#exapp-api) · [API index](README.md)
+[Back to top](#exapp-class) · [API index](README.md)

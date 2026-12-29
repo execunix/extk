@@ -35,18 +35,18 @@ The renderer thus computes the area hidden by the overlay first and draws the ov
 ---
 ## 2. Comparing the three clips
 
-![Compares 164 pixels background, dedicated canvas, 264 pixels background, 200 pixels to synthesize with parents, painted directly in a 20×15 panel.](img/04-02-render-clip-areas.svg)
+![In a 20 × 15 panel, direct drawing fills 164 background pixels. A dedicated canvas fills 264 background pixels and composites 200 pixels onto the parent.](img/04-02-render-clip-areas.svg)
 
 [View original](img/04-02-render-clip-areas.svg)
 
-The first frame is updated throughout `ExWindow`, so you can immediately compare the area of the clip you receive from each callback.
-The panel is 300 pixels, and the opaque child 36 pixels and the cover 100 pixels do not overlap with each other.
+The first frame updates the entire `ExWindow`, so you can compare the clip areas passed to the callbacks directly.
+Of the panel’s 300 pixels, the opaque child covers 36 and the overlay covers another 100. The two areas do not overlap.
 
-| [Scene Configuration](../../../libex2/exux/tests/render.cpp) | The value that determines the clip | First frame panel callback |
+| [Scene configuration](../../../libex2/exux/tests/render.cpp) | What determines the clip | Panel callback on the first frame |
 | --- | --- | --- |
-| `Scene(false)` | `ExWindow` to `visualRgn` | Draws a green background on 164 pixels minus both the child and the cover. |
-| Internal drawing of `Scene(true)` | `visualRgn` computed from a panel-only canvas | Draws a green background on the 264 pixels minus the inner child. The child then fills in 36 pixels. |
-| Compositing onto the parent in `Scene(true)` | [ExCanvas::copyRgn](../../../libex2/extk/excanvas.h) | Excluding only the external cover leaves 200 pixels, including all 36 pixels of the blue child. |
+| `Scene(false)` | `visualRgn` computed in `ExWindow` | Draws the green background on the 164 pixels left after excluding the child and the overlay. |
+| Drawing inside `Scene(true)` | `visualRgn` computed on the panel’s dedicated canvas | Draws the green background on the 264 pixels outside the child. The child then fills the remaining 36 pixels. |
+| Compositing onto the parent in `Scene(true)` | [ExCanvas::copyRgn](../../../libex2/extk/excanvas.h) | Excluding only the external overlay leaves 200 pixels, including all 36 pixels of the blue child. |
 
 Previous implementations used `visualRgn` both when drawing inside the panel and when composing in `ExWindow`.
 `8eb306e` to [`Culling4ST::layer()`](../../../libex2/extk/exrender.cpp) first store the outer cover minus the area to `copyRgn`,
@@ -57,8 +57,8 @@ The screen inside the panel has been changed to calculate separately. Compare th
 
 [`Drawing4ST::drawWidget()`](../../../libex2/extk/exrender.cpp) and **Current `update` of destination canvas** each time
 Crossing. The table above shows the clip area of the first frame. If the next frame does not have a pixel to update, the drawing callback is not called.
-To check the actual clip, see whether [Panel::draw()](../../../libex2/exux/tests/render.cpp) to `target == canvas`
-Let's look at `damage->boxes`. `visualRgn` is a visible area managed by the widget.
+To inspect the clip in [Panel::draw()](../../../libex2/exux/tests/render.cpp), check whether `target == canvas` holds and
+examine `damage->boxes`. The widget tracks its visible region in `visualRgn`.
 
 ---
 ## 3. Changing one thing at a time
@@ -218,8 +218,8 @@ Checks whether the window canvas matches the mock screen that only copied the pi
 
 There are also two boundary cases in [`testRender()`](../../../libex2/exux/tests/render.cpp).
 If you move the cover to `(1, 1)`, completely cover the panel and hide the panel, `painted` must be empty.
-On the other hand, if you hide the cover up and remove it to `detachParent()` on the same frame, you will not be able to visit the cover on the next circuit.
-At this time [`vanish()`](../../../libex2/extk/exwidget.cpp) informs parents of the previous area of the cover before separation and restores the black background.
+If you also hide the overlay and detach it with `detachParent()` in the same frame, the next traversal cannot visit it.
+Before detachment, [`vanish()`](../../../libex2/extk/exwidget.cpp) reports the overlay’s old extent to its parent so the renderer can restore the black background.
 
 ---
 ## 5. Buffer size and measurement scope

@@ -11,7 +11,7 @@ When a panel moves, its dedicated canvas (OwnGC) lets the renderer composite sav
 
 In `8eb306e`, [ExRender](../../../libex2/extk/exrender.cpp) separated the region to redraw inside a dedicated canvas from `copyRgn`, the region to composite onto the parent. [ExWindow::render(painted)](../../../libex2/extk/exwindow.cpp#L631) also reports the region updated in `ExWindow` for the current frame. This example uses the current implementation to compare direct drawing and a dedicated canvas for the same panel.
 
-**Even when a panel moves the same distance, a change in its contents affects reuse.** The `move` and `color+move` cases update the same area in the window. Compare `fills` to see whether the renderer redrew the panel contents. See also [when cached pixels can be reused](02_ExRender_OwnGC_Analysis.md#4-when-cached-pixels-can-no-longer-be-reused) and the [example of overlapping widgets](04_ExRender_Visual_Analysis.md).
+**Even if a panel moves the same distance, changes to its contents affect cache reuse.** The `move` and `color+move` cases update the same area in the window. Compare `fills` to see whether the renderer redrew the panel contents. See also [when cached pixels can be reused](02_ExRender_OwnGC_Analysis.md#4-when-cached-pixels-can-no-longer-be-reused) and the [example of overlapping widgets](04_ExRender_Visual_Analysis.md).
 
 ---
 ## 2. Test conditions
@@ -42,7 +42,7 @@ The command below extracts the first C++ code block from this document into a te
     awk '/^```cpp$/ {code=1; next} code && /^```$/ {exit} code {print}' \
         docs/devnote/03_ExRender_Performance_Guide.md > "$work/bench.cpp"
     g++ -std=c++17 -Wall -O2 -DCONF_X11 -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk \
-        -DCONF_CAIRO=1 -Iappcommon $(pkg-config --cflags cairo freetype2) appcommon/appcr.cpp \
+        -DCONF_CAIRO=1 -Iappcommon $(pkg-config --cflags cairo freetype2) appcommon/appgl.cpp \
         "$work/bench.cpp" out/rel/libex2_x11_x64.a \
         $(pkg-config --libs cairo x11 libjpeg libpng freetype2) -pthread \
         -o "$work/bench"
@@ -57,7 +57,7 @@ If successful, print eight lines from `plain move` to `own idle`. If the initial
 ---
 ## 4. Benchmark code
 
-Measure 256 frames after the first rendering and after the preparatory interval of 32 frames. `steady_clock` to [`ExWindow::render(painted)`](../../refdoc/en/api/ExWindow.md#render) one time. State changes and pixel tests are performed outside the measurement interval. `painted` is a separate object from `window.canvas->update`.
+Measure 256 frames after excluding the initial render and 32 warm-up frames. Use `steady_clock` to time each call to [`ExWindow::render(painted)`](../../refdoc/en/api/ExWindow.md#render). Change state and check pixels outside the timed interval. Keep `painted` separate from `window.canvas->update`.
 
 ```cpp
 /*
@@ -65,7 +65,7 @@ Measure 256 frames after the first rendering and after the preparatory interval 
  * SPDX-License-Identifier:     MIT
  */
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 #include <cairo/cairo.h>
 #include <algorithm>
 #include <array>
@@ -81,7 +81,7 @@ struct Scene {
     ~Scene() { window.destroy(); }
 
     void draw(ExCanvas* target, const ExWgtRes* w, const ExRegion* damage) {
-        AppCr cr(target, damage);
+        AppGl cr(target, damage);
         if (w == &window) {
             cairo_set_source_rgb(cr, 0, 0, 0);
         } else if (panel.canvas && target != panel.canvas) {

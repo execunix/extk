@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include "../../appcommon/appcr.h"
+#include "../../appcommon/appgl.h"
 #include "res.h"
 #include "env.h"
 #include <exiconv.h>
@@ -117,7 +117,7 @@ bool initRes()
         return false;
     }
 #else
-    AppCr::Face::initFtLib();
+    AppGl::Face::initFtLib();
 #endif
 
     // Balance the acquired font library or pack even if a later load throws.
@@ -191,7 +191,7 @@ bool finiRes() noexcept
     if (res.f.square.crf) res.f.square.destroy();
     if (res.f.square_B.crf) res.f.square_B.destroy();
 
-    AppCr::Face::finiFtLib();
+    AppGl::Face::finiFtLib();
 #endif
 
     return true;

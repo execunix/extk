@@ -60,7 +60,7 @@ In automated tests, check both the process exit status and the path reported by 
 
 ## Wrapping up
 
-The app waits until after the initial layout to process commands sent early from the shell. A failed capture does not stop later commands, so automated tests should check the `capture: saved` log for each requested path.
+The app finishes the initial layout before it processes commands sent early from the shell. Later commands still run if a capture fails. In automated tests, check the `capture: saved` log for each requested path.
 
 The next article covers pointer input and button repeat. Thank you for reading.
 

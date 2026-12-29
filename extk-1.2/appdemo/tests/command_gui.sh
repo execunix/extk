@@ -12,6 +12,6 @@ flags=(-std=c++17 -Wall -Werror -O2 -D_DEBUG -DDPRINT -DEX2DEMO -I"$src/libex2/e
 if [[ ${CONF_RTTI:-y} == n ]]; then flags+=(-fno-rtti); fi
 if [[ ${CONF_EXCEPTIONS:-y} == n ]]; then flags+=(-fno-exceptions); fi
 g++ "${flags[@]}" "$src/appdemo/tests/command_gui.cpp" \
-    "$src/appdemo/src/"{watch,wdmgr,env,message,tools}.cpp "${cairo_flags[@]}" "$src/appcommon/appcr.cpp" "$out"/libex2_fb0_*.a \
+    "$src/appdemo/src/"{watch,wdmgr,env,message,tools}.cpp "${cairo_flags[@]}" "$src/appcommon/appgl.cpp" "$out"/libex2_fb0_*.a \
     "${libs[@]}" -lpthread -lm -lz -o "$out/command_gui"
 timeout 12s "$out/command_gui"

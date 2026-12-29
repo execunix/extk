@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include "../../appcommon/appcr.h"
+#include "../../appcommon/appgl.h"
 #include "osal/osal.h"
 #include "lcdout.h"
 #include "env.h"
@@ -297,7 +297,7 @@ void LcdOut::onFlush(ExWindow* window, const ExRegion* /*updateRgn*/)
     }
     cairo_clip(cr);
 
-    cairo_set_source_surface(cr, AppCr::surface(window->canvas->gc).get(), 0., 0.);
+    cairo_set_source_surface(cr, AppGl::surface(window->canvas->gc).get(), 0., 0.);
     cairo_paint(cr);
 
     cairo_restore(cr);
@@ -357,7 +357,7 @@ bool LcdOut::capturePng(ExWindow& window, const char* filename)
         return false;
     }
     const cairo_status_t status = cairo_surface_write_to_png_stream(
-        AppCr::surface(window.canvas->gc).get(), &write_png_chunk, output);
+        AppGl::surface(window.canvas->gc).get(), &write_png_chunk, output);
     const bool closed = (std::fclose(output) == 0);
     if (status != CAIRO_STATUS_SUCCESS) {
         std::fprintf(stderr, "capture: %s: %s\n", filename, cairo_status_to_string(status));

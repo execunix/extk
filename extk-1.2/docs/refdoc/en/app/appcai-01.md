@@ -4,7 +4,7 @@
 
 ## Overview
 
-Run the [2×2 configuration](appcai.md#files) and click the top-right tile. Its border lights up and the header shows `CAM 1`. Play two videos with audio and switch between tiles to see how the selection changes the display and sound.
+Run the app with the [2×2 configuration in the manual](appcai.md#files) and click the upper-right tile. Its border lights up and `CAM 1` appears at the top. Play two videos with sound and switch tiles to see how the display and audio change.
 
 **Key points**
 

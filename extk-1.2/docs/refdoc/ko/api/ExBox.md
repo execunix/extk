@@ -1,4 +1,4 @@
-# ExBox API
+# ExBox 구조체
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExBox.md)
 
@@ -6,7 +6,7 @@
 
 [libex2/extk/exgeomet.h](../../../../libex2/extk/exgeomet.h) · [libex2/extk/exgeomet.cpp](../../../../libex2/extk/exgeomet.cpp)
 
-[`ExPoint`](#expoint) · [`ExSize`](#exsize) · [`ExRect`](#exrect) · [`ExBox`](#exbox) · [`set`](#set) · [`move`](#move) · [`inset`](#inset) · [`offset`](#offset) · [`center`](#center) · [`contain`](#contain) · [`valid`](#valid) · [`empty`](#empty) · [`intersect`](#intersect) · [`isIntersect`](#isintersect) · [`join`](#join)
+[`ExPoint`](#expoint) · [`ExSize`](#exsize) · [`clamp`](#clamp) · [`ExRect`](#exrect) · [`ExBox`](#exbox) · [`sort`](#sort) · [`set`](#set) · [`move`](#move) · [`inset`](#inset) · [`offset`](#offset) · [`center`](#center) · [`contain`](#contain) · [`valid`](#valid) · [`empty`](#empty) · [`intersect`](#intersect) · [`isIntersect`](#isintersect) · [`join`](#join)
 
 ## ExPoint
 
@@ -81,6 +81,38 @@ Linux와 Windows의 정수 좌표 연산. 어느 스레드에서나 사용할 �
 **See also**
 
 [`ExRect`](#exrect) · [`empty`](#empty) · [예제](#examples)
+
+## clamp
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+// ExSize
+void clamp() noexcept;
+bool zero() const noexcept;
+```
+
+**Library**
+
+`libex2`
+
+**Description**
+
+`clamp()`는 음수인 너비와 높이를 각각 0으로 바꿉니다. 예를 들어 `ExSize(-2, 4)`는 `(0, 4)`가 됩니다. [`ExScreenTransform::setPhysicalSize()`](ExScreenTransform.md#setphysicalsize)도 입력 크기를 이 방식으로 보정합니다.
+
+**Returns**
+
+`clamp()`는 반환값이 없습니다. `zero()`는 너비와 높이가 **모두** 0일 때만 `true`입니다. 위 예제의 `(0, 4)`에서는 `zero()`가 `false`, `empty()`가 `true`입니다.
+
+**Classification**
+
+좌표 연산. 화면 장치나 이벤트 루프가 필요하지 않습니다.
+
+**See also**
+
+[`ExSize`](#exsize) · [`empty`](#empty) · [예제](#examples)
 
 ## ExRect
 
@@ -165,6 +197,39 @@ Linux와 Windows의 정수 좌표 연산. 어느 스레드에서나 사용할 �
 **See also**
 
 [`ExRect`](#exrect) · [`intersect`](#intersect) · [`ExRegion::combine`](ExRegion.md#combine) · [예제](#examples)
+
+## sort
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+// ExBox
+void sort() noexcept;
+```
+
+**Library**
+
+`libex2`
+
+**Description**
+
+왼쪽 변이 오른쪽 변보다 크면 `l`과 `r`을 맞바꾸고 위쪽 변이 아래쪽 변보다 크면 `t`와 `b`를 맞바꿉니다. [회전이나 반전](ExScreenTransform.md#tophysical)으로 두 꼭짓점의 순서가 뒤집혔을 때 경계를 정리하는 데 사용합니다.
+
+`ExBox(6, 4, 2, 1)`을 정렬하면 `[2, 6) × [1, 4)`가 됩니다. 폭이나 높이가 0인 상자는 정렬해도 비어 있습니다.
+
+**Returns**
+
+반환값이 없습니다. 원래 상자를 변경합니다.
+
+**Classification**
+
+좌표 연산. 화면 장치나 이벤트 루프가 필요하지 않습니다.
+
+**See also**
+
+[`ExBox`](#exbox) · [`valid`](#valid) · [`empty`](#empty) · [예제](#examples)
 
 ## set
 
@@ -593,4 +658,4 @@ int main() {
 
 [독립 예제 실행](README.md#독립-예제-실행)에서 `example=ExBox`로 설정해주세요.
 
-[페이지 처음](#exbox-api) · [API 색인](README.md)
+[페이지 처음](#exbox-구조체) · [API 색인](README.md)

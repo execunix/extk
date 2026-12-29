@@ -6,13 +6,13 @@
 
 ## 2026-12-29 · 공용 위젯과 그리기, 메시지 전달
 
-- [ExDoc](ko/api/ClassHierarchy.md#libextk)은 현재 위젯 트리에서 ID를 찾습니다. `ExBasic::setId()`는 성공 여부를 반환하며 실패하면 이전 이름과 ID를 유지합니다. 자식 생성에 실패하면 이전 화면과 공유 리소스를 유지합니다. [빌더](ko/app/extkbldr.md#description)의 `gen`을 다시 실행하면 XML 로더와 같은 순서로 속성과 최초 배치를 적용합니다.
+- [ExDoc](ko/api/ClassHierarchy.md#libextk)은 현재 위젯 트리에서 ID를 찾습니다. `ExBasic::setId()`는 성공 여부를 반환하며 실패하면 이전 이름과 ID를 유지합니다. 자식 위젯을 만들지 못해도 이전 화면과 공유 리소스는 그대로 유지됩니다. [빌더](ko/app/extkbldr.md#description)의 `gen`을 다시 실행하면 XML 로더와 같은 순서로 속성과 최초 배치를 적용합니다.
 - [리스트뷰](ko/api/ExListView.md)의 항목 이름과 위아래 버튼에 문서의 기본 글꼴을 적용합니다. [갤러리를 PNG로 저장](ko/app/extkbldr.md#카메라-선택과-배치-도구-확인)할 때도 글자가 표시됩니다. `ExListView`가 문서 리소스를 보관하므로 `libextk`와 리스트뷰를 사용하는 앱을 같은 헤더로 다시 빌드해주세요.
 - [통합 설계](../devnote/22_Integrated_Design.md)에 따라 콘솔 앱은 `<excu2.h>`와 `libec2`를, GUI 앱은 `<extk2.h>`와 `libex2`를 사용합니다. [공용 위젯](../../libex2/exux/exux2.h)과 [빌더 런타임](../../libex2/exux/exbuilder.h)은 `libextk`가 제공합니다. 소스, 빌드 규칙과 시험은 [libex2/exux/](../../libex2/exux/)에 있습니다.
 - [위젯 계층](ko/api/ClassHierarchy.md#libextk)은 `ExWidget` → `ExBasic` → `ExLabel` → `ExButton`입니다. `src`와 `fit`은 [ExLabel](ko/api/ExButton.md#setsrc)이 관리합니다. XML `<Image>`와 `<Label>`은 `ExLabel`을, `<Button>`은 `ExXmlButton`을 만듭니다. [빌더](ko/app/extkbldr.md#files)로 다시 생성한 뒤 사용자 핸들러의 첫 인자도 `ExBasic&`로 맞춰주세요.
 - [ExEvCnt](ko/api/ExEvCnt.md)는 스레드 간 신호를 누적합니다. 위젯의 `Click`, `Change`, `Press`, `Release`는 [ExEvent](../../libex2/exux/excore.h)로 구분합니다. [모달 루프](ko/api/ExWatch.md#beginmodal)는 GUI 빌드에서만 제공합니다.
 - [ExMsg](ko/api/ExMsg.md#exmsg)의 `u64`에 64비트 값 두 개를 담습니다. [ExMsgFifo](ko/api/ExMsgFifo.md#post)는 만료된 수신자의 공간을 회수합니다. [ExPostMessage](ko/api/Global.md#expostmessage)는 큐가 빌 때까지 깨우기 알림을 공유합니다.
-- 공용 위젯은 [EXGL](ko/api/AppCr.md#exgl)로 그립니다. [appdemo](ko/app/appdemo.md#exgl)에서 `CONF_CAIRO=y`를 선택하면 앱이 `appcommon/appcr.cpp`를 컴파일하고 Cairo를 링크합니다. [Draw 콜백](ko/api/ExCallback.md#exdrawfunc)에서는 위젯을 조작하지 않습니다.
+- 공용 위젯은 [EXGL](ko/api/AppGl.md#exgl)로 그립니다. [appdemo](ko/app/appdemo.md#exgl)에서 `CONF_CAIRO=y`를 선택하면 앱이 `appcommon/appgl.cpp`를 컴파일하고 Cairo를 링크합니다. [Draw 콜백](ko/api/ExCallback.md#exdrawfunc)에서는 위젯을 조작하지 않습니다.
 - 공개 타입과 메모리 배치가 달라졌습니다. 라이브러리, 생성한 소스와 앱을 같은 헤더와 설정으로 다시 빌드해주세요.
 
 ## 2026-12-28 · 고정 저장소와 응답 검증
@@ -80,7 +80,7 @@
 ## 2026-12-20 · X11 윈도우 이벤트와 Cairo 래퍼
 
 - [appdemo](ko/app/appdemo.md)는 [onXeventSample()](ko/api/Global.md#onxeventsample)에서 윈도우별로 키, 확정 문자, 버튼, 휠과 윈도우 상태 변경을 전달합니다. [설계서](../../appdemo/SDD.md)에서 Xlib 대기열과 화면 갱신 순서를 확인하면 됩니다.
-- [AppCr](ko/api/AppCr.md)에 표면, 장치, 패턴, 글리프, PNG 스트림과 FreeType 관련 래퍼를 보완했습니다. [Cairo 시험](../../libex2/exux/tests/cairo.cpp)과 [X11 시험](../../libex2/exux/tests/x11/events.cpp)을 추가했습니다. 구조체 배치 변경을 반영하려면 코어와 앱을 함께 다시 빌드해주세요.
+- [AppGl](ko/api/AppGl.md)에 표면, 장치, 패턴, 글리프, PNG 스트림과 FreeType 관련 래퍼를 보완했습니다. [Cairo 시험](../../libex2/exux/tests/cairo.cpp)과 [X11 시험](../../libex2/exux/tests/x11/events.cpp)을 추가했습니다. 구조체 배치 변경을 반영하려면 코어와 앱을 함께 다시 빌드해주세요.
 
 ## 2026-12-20 · Linux와 Windows의 한글 입력과 표시
 
@@ -152,8 +152,8 @@
 
 - [ExRender](ko/api/ExRender.md)는 형제 순서나 배치가 바뀌면 앞쪽부터 가림을 다시 계산합니다. 전용 캔버스에서 그릴 영역과 부모에 복사할 영역을 분리했습니다. 기존 `render4MT()` 진입점도 같은 GUI 스레드 경로를 사용합니다.
 - [ExSurface](ko/api/ExSurface.md)를 추가했습니다. GUI는 작업 스레드가 완성한 프레임 중 가장 최근 프레임을 표시합니다. [EGL·GLES 합성 시험](../../libex2/exux/tests/gles/composite.cpp)은 별도 대상으로 빌드합니다.
-- [appdemo2](ko/app/appdemo2.md)에서 제목 표시줄과 패널의 불투명한 부분을 등록했습니다. `dp msg`와 `dp cbtrk`로 메시지와 콜백을 추적할 수 있습니다. 위젯 경로는 최대 255바이트까지 전달하며, 설치할 때 글꼴과 예제 이미지를 함께 복사합니다.
-- [빌드 설정](../../mkcore/config.mk)에서 직접 빌드와 하위 Make 호출의 의존성 경로를 통일했습니다. `ExCanvas`에 멤버를 추가했으므로 라이브러리와 사용하는 앱을 함께 다시 빌드해주세요.
+- [appdemo2](ko/app/appdemo2.md)에서 제목 표시줄과 패널의 불투명한 부분을 렌더러에 등록했습니다. `dp msg`와 `dp cbtrk`로 메시지와 콜백을 추적할 수 있습니다. 위젯 경로는 최대 255바이트까지 전달하며, 설치할 때 글꼴과 예제 이미지를 함께 복사합니다.
+- [빌드 설정](../../mkcore/config.mk)에서 직접 빌드와 하위 Make 호출의 의존성 경로를 통일했습니다. `ExCanvas`에 멤버를 추가했으므로 라이브러리와 이를 사용하는 앱을 함께 다시 빌드해주세요.
 
 ## 2026-12-20 · API와 앱 예제 보강
 

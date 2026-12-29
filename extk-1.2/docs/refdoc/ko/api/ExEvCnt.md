@@ -1,4 +1,4 @@
-# ExEvCnt API
+# ExEvCnt 클래스
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExEvCnt.md)
 
@@ -363,4 +363,4 @@ struct Job {
 };
 ```
 
-[이 예제 빌드와 실행](README.md#독립-예제-실행) · [호출 코드](../../../../libex2/excu/exwatch.cpp) · [페이지 처음](#exevcnt-api) · [API 색인](README.md)
+[이 예제 빌드와 실행](README.md#독립-예제-실행) · [호출 코드](../../../../libex2/excu/exwatch.cpp) · [페이지 처음](#exevcnt-클래스) · [API 색인](README.md)

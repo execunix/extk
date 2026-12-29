@@ -61,7 +61,7 @@
     </None>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="../../appcommon/appcr.h" />
-    <ClCompile Include="../../appcommon/appcr.cpp" />
+    <ClInclude Include="../../appcommon/appgl.h" />
+    <ClCompile Include="../../appcommon/appgl.cpp" />
   </ItemGroup>
 </Project>

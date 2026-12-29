@@ -73,7 +73,7 @@ Free and member function pointers retain their original types. At invocation, th
 
 A lambda bound with [`bind<S, C>(fn)`](../../../refdoc/en/api/ExCallback.md#bind) goes through three stages.
 
-1. **Storage** — Passing `fn` copies the closure. Passing `std::move(fn)` allows it to be moved. `ExCallback` constructs the closure directly in its internal storage and records the operations table for its type.
+1. **Storage** — Passing `fn` copies the closure. Passing `std::move(fn)` allows it to be moved. `ExCallback` constructs the closure directly in its internal storage and stores the operations table for the closure type.
 2. **Invocation** — The stored closure receives `S*` and `C*`. The types must match the actual arguments, including `const` qualifiers, because there is no runtime type check.
 3. **Destruction** — When `reset()` succeeds or the `ExCallback` is destroyed, the operations table supplies the destructor for the stored closure.
 

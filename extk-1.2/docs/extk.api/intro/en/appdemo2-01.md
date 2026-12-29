@@ -9,7 +9,7 @@
 **appdemo2** combines the device handling in `appdemo` with the common UX widgets in `libextk`.
 `libex2` handles input and drawing. `libextk` provides buttons, list views, and dialogs.
 When the counter reaches 0, **Reset** becomes disabled. Press **+** once. Which indicators change together?
-After checking the button states, select a row in the list view. Record the keystrokes and replay them to select the same row again.
+Check the button states, then record the keystrokes that select a row in the list view. Replay the recording to check that the same row is selected.
 
 **Key points**
 
@@ -59,16 +59,16 @@ The distribution includes solutions for **Visual Studio 2022 and 2026**. If you 
 
 #### Run the distribution from Visual Studio
 
-Open `build-vs2022\extk-1.2-x64.sln` or `build-vs2026\extk-1.2-vs2026.sln` of `extk-1.2/` according to [Windows Build Guide](../../../../appdemo2/README.en.md#building-on-windows).
+Open `build-vs2022\extk-1.2-x64.sln` or `build-vs2026\extk-1.2-vs2026.sln` under `extk-1.2/` as described in the [Windows build guide](../../../../appdemo2/README.en.md#building-on-windows).
 Specify `appdemo2` as the startup project, select `Debug | x64`, and press F5.
 
-The default setting, `ExtkUseHarfBuzz=false`, handles the text boundary and NFC normalization with the built-in ICU of Windows 10 version 1903 or later, and places the text in Cairo.
-Windows SDK requires `icu.h` and `icu.lib`. To place the FreeType font in HarfBuzz, specify the freeType support for HarfBuz and ICU's x64 installation path as `EXTK_TEXT_ROOT` and add `/p:ExtkUseHarfBuzz=true` to MSBuild.
+With the default setting, `ExtkUseHarfBuzz=false`, the app uses the ICU library built into Windows 10 version 1903 and later to determine text boundaries and normalize text to NFC. Cairo handles text layout.
+The app requires `icu.h` and `icu.lib` from the Windows SDK. To shape text in FreeType fonts with HarfBuzz, set `EXTK_TEXT_ROOT` to the x64 installation directory for HarfBuzz with FreeType support and ICU. Pass `/p:ExtkUseHarfBuzz=true` to MSBuild.
 
 #### Build with MSYS2 MINGW64
 
 In MSYS2, both HarfBuzz and ICU are required according to [Common build settings](../../../../mkcore/extk-win32.mk).
-Get ready for C++17 compiler, GNU Make and `pkg-config` with POSIX thread support. DLLs in the same MINGW64 environment should be found in `PATH`.
+Install a C++17 compiler with POSIX thread support, GNU Make, and `pkg-config`. Make sure `PATH` includes the DLLs from the same MINGW64 environment.
 In the MINGW64 shell, change to `extk-1.2/` and run the following command.
 
 ```sh
@@ -77,22 +77,22 @@ make -C appdemo2 -f win32.mk
 ./out/dbg/appdemo2_win32_x64_a.exe
 ```
 
-Press F2 to see if the robot is moving. the [Public resources](../../../../appdemo/res/) F3
-You can check the [Command Pipe](appdemo2-09.md) path.
+After starting the app, press F2 to check that the wind-up robot moves. Press F3 to see the image from the [shared resources](../../../../appdemo/res/)
+and check the [command pipe](appdemo2-09.md) path.
 
 Close the app and run `make -C appdemo2 -f win32.mk test` in the same shell to check text layout, input methods, window behavior, and the command pipe.
 
 ### Choose a Linux build target
 
 The following command is based on `extk-1.2/appdemo2/`. [Makefile](../../../../appdemo2/Makefile) builds libextk and libex2 together.
-The default output path is `../out/dbg/`. Using `make release` or `RELEASE_BUILD=y` results in an executable that is optimized for `../out/rel/`. `release` targets also remove debug symbols.
+The default output directory is `../out/dbg/`. Both `make release` and `RELEASE_BUILD=y` produce an optimized executable in `../out/rel/`. The `release` target also strips debug symbols.
 
 | Target | Build Command | Executable Files |
 | --- | --- | --- |
 | X11 | `make CONF_X11=y` | `appdemo2_x11_x64_a.bin` |
 | fb0 | `make CONF_X11=n` | `appdemo2_fb0_x64_a.bin` |
 | i.MX8 fb0 | `make CONF_SDK=MX8 CONF_X11=n` | `appdemo2_fb0_a64_a.bin` |
-| Share X11 | `make CONF_X11=y LINK_LIBEX2_AR=n` | `appdemo2_x11_x64.bin` |
+| X11 with shared libraries | `make CONF_X11=y LINK_LIBEX2_AR=n` | `appdemo2_x11_x64.bin` |
 
 The default setting, `LINK_LIBEX2_AR=y`, links libextk and libex2 statically and adds `_a` before the executable’s file extension. Static builds on Linux and i.MX8 still require ICU and HarfBuzz.
 The shared build uses `libextk_x11_x64.so` and `libex2_x11_x64.so` next to the executable.
@@ -100,22 +100,22 @@ X11 receives keyboard and mouse input, and fb0 receives evdev touch input.
 
 ### Install Linux packages
 
-`make install` installs two executable and shared font, an information page image. In a shared build, copy both shared libraries together.
-Here is an example of installing and running in the X11 environment of x86-64.
+`make install` installs the executable, two NanumGothic fonts, and the image for the About page. For a shared build, it also copies both shared libraries.
+On x86-64 Linux with X11, use these commands to install and run the app.
 
 ```sh
 make install CONF_X11=y
 (cd ../pkg/bin_x11_x64 && ./appdemo2_x11_x64_a.bin)
 ```
 
-For cross-build for **i.MX8**, go to `extk-1.2/appdemo2/` in the new terminal and apply the SDK environment. Change the SDK installation path to suit your environment.
+To cross-compile for **i.MX8**, open a new terminal, change to `extk-1.2/appdemo2/`, and load the SDK environment. Adjust the SDK path to match your installation.
 
 ```sh
 . /opt/fslc-xwayland/3.3/environment-setup-cortexa53-crypto-fslc-linux
 make install CONF_SDK=MX8 CONF_X11=n -j"$(nproc)"
 ```
 
-Copy `../pkg/bin_fb0_a64/`'s executable and `res/` to the board, then run `./appdemo2_fb0_a64_a.bin` from that directory.
+Copy the executable and the `res/` directory from `../pkg/bin_fb0_a64/` to the board. Run `./appdemo2_fb0_a64_a.bin` from the destination directory.
 
 ### Check the window size and configuration files
 
@@ -136,7 +136,7 @@ Switching languages and skins is optional. To match the screenshots below, keep 
 
 In **Settings**, select **Day** and **한국어** (Korean), then press **Save**. The background brightens and the menu switches to Korean.
 To apply the night skin to the Korean menu on the [main screen in part 04](appdemo2-04.md#1-identify-parents-and-children-on-screen), select **야간** (Night) in **설정** (Settings) and press **저장** (Save).
-You can check in [Part 07](appdemo2-07.md#when-changes-in-the-popup-take-effect) if the same setting applies when you run it again.
+See [Part 07](appdemo2-07.md#when-changes-in-the-popup-take-effect) to check whether the app keeps your settings after a restart.
 
 ### Switch pages and open popups
 
@@ -158,7 +158,7 @@ Compare [Display status of menu](appdemo2-04.md#5-show-and-hide-menus-and-pages)
 Move focus to the direction keys, Tab, Shift+Tab, and run it to Enter or Space.
 Home returns to the menu row of the current page.
 While a popup is open, it receives keyboard input.
-Let’s move the title to popup.
+Drag the title to move the popup.
 About 5% of the background shows through the panel.
 
 **Esc** closes the open popup or releases the temporary input filter.
@@ -188,24 +188,24 @@ Press **Stop**, switch to the Widgets page with F1, and return with F2. The robo
 
 Return to F1 and open the list view demo with F4.
 Press Home, then press the down arrow key once to select **02 Display settings**.
-Check the border of the **2 / 36** and **OK** buttons below.
+Check the **2 / 36** indicator below the list and the outline around **OK**.
 
 ![Row 02 Display settings is selected among the first seven rows. The status reads 2 / 36 and OK has keyboard focus.](../img/appdemo2-01-02-selection.png)
 
 Press Enter to activate **OK**. The popup closes and the status bar shows **List: 02 Display settings**.
-Select items in the same order and press Esc to deselect them.
-[Function to display selection results](../../../../appdemo2/src/view/wndmain.cpp) sets the status bar phrase to the value returned after popup is closed.
+Repeat the selection and press Esc to cancel it.
+The [selection handler](../../../../appdemo2/src/view/wndmain.cpp) uses the return value from the popup to set the status bar text.
 
 | Controls | Result |
 | --- | --- |
-| Press a row to release it from the same line | Select that line. |
-| Drag over one row height, wheel roll, scroll handle drag | Moves the display range while retaining the selection. Compare with [10 scrolls before and after screen](appdemo2-10.md#5-exercise--verify-wheel-behavior). |
+| Press and release on the same row | Selects that row. |
+| Drag by at least one row, turn the wheel, or drag the scroll thumb | Scrolls without changing the selection. Compare the [screenshots before and after scrolling in Part 10](appdemo2-10.md#5-exercise--verify-wheel-behavior). |
 | Up/Down, PgUp/PgDn, Home/End | Changes the selection and scrolls to show it. |
-| Tab, Left and Right | Move the focus between confirmation and cancellation. Go to Enter or Space. |
+| Tab, Left, or Right | Moves focus between OK and Cancel. Press Enter or Space to activate the focused button. |
 
 ### Enter a name and save it in two steps
 
-Select left **Edit users** with default user **Demo User** only.
+With only the default user **Demo User** in the list, select **Edit users** on the left.
 
 1. Press **Add** and enter `MINA` in the name.
 2. Change the role from **Operator** to **Observer** and press **Save** in the editor.
@@ -214,14 +214,14 @@ Select left **Edit users** with default user **Demo User** only.
 ![The new user MINA is selected in the user list view. The upper right corner shows Observer and 2 / 100.](../img/appdemo2-01-03-users.png)
 
 Now press **Cancel** in the user list view and reopen **Edit users**.
-`MINA` disappears and only one **Demo User** is left. The name you saved in the editor was still in the list view.
+`MINA` disappears and only **Demo User** remains. Saving in the editor updated just the working copy in the list view.
 To save the changes to disk, press **Save** in the user list view as well.
 See Part 08 for [Korean input](appdemo2-08.md#5-enter-a-name-with-the-two-set-korean-keyboard-layout) and [handling save conflicts](appdemo2-08.md#6-what-the-two-save-buttons-do).
 
 ## 6. Control the app with commands
 
 Activate the button from section 1 by name this time.
-Close the existing app and navigate from Terminal X11 to `extk-1.2/appdemo2/` on Linux x86-64.
+Close the app and change to `extk-1.2/appdemo2/` in an X11 terminal on x86-64 Linux.
 
 ```sh
 (
@@ -236,7 +236,7 @@ Close the existing app and navigate from Terminal X11 to `extk-1.2/appdemo2/` on
 If you see `capture: saved intro.png` in the terminal, open the file in the output path.
 As in [the screenshot in Section 1](#1-check-the-counter-on-the-opening-screen), the screen shows **Counter: 0 / 100**, **Toggle on**, and a disabled **Reset** button.
 
-If you send multiple lines, [Command Queue](appdemo2-09.md#3-command-queue-and-gui-message-queue) executes one line.
+If you send several lines, the [command queue](appdemo2-09.md#3-command-queue-and-gui-message-queue) runs them one at a time.
 For instructions on sending commands to a running app, see [Linux FIFOs and Windows named pipes](appdemo2-09.md#2-send-commands-to-a-running-app) and [Commands and log settings](appdemo2-09.md#4-commands-and-their-handlers) in Part 09.
 
 ## 7. Record and replay input
@@ -263,9 +263,9 @@ When you close the first app, the second app reads the recording file.
 
 ### Check the replay results
 
-In the second app, list view is opened, closed, and item 02 appears in the status bar without pressing a key.
+In the second run, the list view opens and closes without any keystrokes from you. Item 02 appears in the status bar.
 Check the results and close it with Esc.
-[09 Recording Practices](appdemo2-09.md#select-the-last-item-in-the-list-view) compares key input and `widget` commands to which actions are played.
+The [recording exercise in Part 09](appdemo2-09.md#select-the-last-item-in-the-list-view) combines keystrokes and `widget` commands to show which actions replay.
 
 ## 8. The cost of partial updates and translucent popups
 
@@ -275,14 +275,14 @@ The clock changes every 1 second after the pointer has disappeared.
 
 When you move the panel, it restores the screen from the previous location and composites the background and panel from the new location.
 If the panel stops but the view changes from the back, the overlap needs to be redrawn.
-In [Update region of page 06](appdemo2-06.md#4-calculate-the-area-sent-for-one-clock-update) and [Comparison of 11 transmission modes](appdemo2-11.md#7-compare-a-single-transfer-with-separate-region-transfers), you can see the area and the number of transfers.
+Compare the [update region diagram in Part 06](appdemo2-06.md#4-calculate-the-area-sent-for-one-clock-update) and the [transfer methods in Part 11](appdemo2-11.md#7-compare-a-single-transfer-with-separate-region-transfers) to see how much area the app transfers and how often.
 
 ## 9. Find libex2 usage patterns in the source
 
 | What you see on screen | Functions to check first | Related topics |
 | --- | --- | --- |
 | If the counter is 0, you cannot press Reset. | [WgtPageWidgets::addCounter() and onActivate()](../../../../appdemo2/src/view/wgtpages.cpp) | [Buttons and Focus](appdemo2-05.md) |
-| The item selected in the list view remains in the status bar. | [WndMain::showListDemo()](../../../../appdemo2/src/view/wndmain.cpp) | [Even if popup is open, why does the clock move](appdemo2-03.md#why-the-clock-keeps-ticking-while-the-list-view-is-open) |
+| The item selected in the list view remains in the status bar. | [WndMain::showListDemo()](../../../../appdemo2/src/view/wndmain.cpp) | [Why the clock keeps running while a popup is open](appdemo2-03.md#why-the-clock-keeps-ticking-while-the-list-view-is-open) |
 | Move the Settings panel to stay inside the window. | [PopupDrag::movePane()](../../../../appdemo2/src/view/popupdrag.cpp) | [Resize and Place](appdemo2-04.md#4-handle-the-initial-layout-and-window-resizing) |
 | PNG shows the result of the previous command. | [LcdOut::capturePng()](../../../../appdemo2/src/lcdout.cpp) | [Capture Processing Order](appdemo2-09.md#7-from-capture-request-to-png-file) |
 

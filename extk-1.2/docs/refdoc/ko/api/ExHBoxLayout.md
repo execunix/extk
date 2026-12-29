@@ -1,4 +1,4 @@
-# ExHBoxLayout API
+# ExHBoxLayout 클래스
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExHBoxLayout.md)
 
@@ -34,6 +34,8 @@ void apply(ExRect bounds) const;
 
 여백과 간격을 뺀 폭에서 각 항목의 최소 폭을 먼저 배정합니다. 남은 공간은 가중치에 비례해 나누고, 가중치가 모두 0이면 비워 둡니다. 최소 폭의 합이 가용 폭을 넘으면 각 항목의 최소 폭에 비례해 줄입니다. 각 항목은 안쪽 영역의 높이 전체를 사용합니다. 각 위젯의 `layout()` 콜백에서는 등록 목록을 바꾸지 않습니다.
 
+예를 들어 여백과 간격을 뺀 폭이 101픽셀이고 최소 폭이 0인 두 항목의 가중치가 같으면 왼쪽부터 50픽셀과 51픽셀을 배정합니다. 먼저 배정한 정수 폭과 가중치를 뺀 나머지로 다음 항목의 폭을 계산합니다.
+
 **Returns**
 
 반환값이 없습니다.
@@ -67,4 +69,4 @@ void arrangeActions(ExButton& back, ExButton& next) {
 
 `back`은 `x = 0`에서 시작하고 폭은 80픽셀입니다. 8픽셀 간격을 두고 `next`는 `x = 88`에서 시작하며 폭은 120픽셀입니다. 두 버튼의 높이는 모두 40픽셀입니다.
 
-[윈도우 크기별 PNG 저장 예제](README.md#examples) · [test.cpp](../../../../libex2/exux/tests/test.cpp) · [페이지 처음](#exhboxlayout-api) · [API 색인](README.md)
+[윈도우 크기별 PNG 저장 예제](README.md#examples) · [test.cpp](../../../../libex2/exux/tests/test.cpp) · [페이지 처음](#exhboxlayout-클래스) · [API 색인](README.md)

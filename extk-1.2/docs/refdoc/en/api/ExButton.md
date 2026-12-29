@@ -1,4 +1,4 @@
-# ExButton API
+# ExButton class
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExButton.md)
 
@@ -6,13 +6,13 @@ Display an image and text on a button and enable or disable it.
 
 [libex2/exux/exbutton.h](../../../../libex2/exux/exbutton.h) · [libex2/exux/exbutton.cpp](../../../../libex2/exux/exbutton.cpp)
 
-The [inheritance chain](ClassHierarchy.md#libextk) is [ExWidget](ExWidget.md) → [ExBasic](../../../../libex2/exux/exbasic.h) → `ExLabel` → `ExButton`. `ExButton` inherits image and text rendering from `ExLabel`. Set `src` to draw text over an image or leave it empty to show only the text.
+The [inheritance chain](ClassHierarchy.md#libextk) is [ExWidget](ExWidget.md) → [ExBasic](ExBasic.md) → [ExLabel](ExLabel.md) → `ExButton`. `ExButton` inherits image and text rendering from `ExLabel`. Set `src` to draw text over an image or leave it empty to show only the text.
 
-In C++, initialize an `ExButton` and link a listener to [Ex_CbActivate](ExCallback.md#ex_cbactivate). [The XML `<Button>` tag](ClassHierarchy.md#palette-and-xml-tags) creates an `ExXmlButton`, which derives directly from `ExBasic` and handles clicks with `onClick`.
+In C++, initialize an `ExButton` and link a listener to [Ex_CbActivate](ExCallback.md#ex_cbactivate). [The XML `<Button>` tag](ClassHierarchy.md#palette-and-xml-tags) creates an [`ExXmlButton`](#exxmlbutton), which derives directly from `ExBasic` and handles clicks with `onClick`.
 
 By default, the button uses EXGL to center its label. Without a font, the label is invisible. Set the default font before drawing, as in the [PNG example](README.md#examples). When using a [bitmap pack](../app/appdemo.md#exgl), load it with `exglLoadFonts()` and check coverage with `exglHasGlyphs()` before starting any drawing threads.
 
-[`init`](#init) · [`create`](#create) · [`getText`](#gettext) · [`setText`](#settext) · [`getSrc`](#getsrc) · [`setSrc`](#setsrc) · [`getFit`](#getfit) · [`setFit`](#setfit) · [`setEnabled`](#setenabled) · [`isEnabled`](#isenabled) · [`linkGroup`](#linkgroup)
+[`init`](#init) · [`create`](#create) · [`getText`](#gettext) · [`setText`](#settext) · [`getSrc`](#getsrc) · [`setSrc`](#setsrc) · [`getFit`](#getfit) · [`setFit`](#setfit) · [`setEnabled`](#setenabled) · [`isEnabled`](#isenabled) · [`linkGroup`](#linkgroup) · [`ExXmlButton`](#exxmlbutton)
 
 ## init
 
@@ -41,7 +41,9 @@ uint32 init(ExWidget* parent, const char* name, const char* text, int32 id = 0);
 
 [ExBasic::initBasic()](../../../../libex2/exux/exbasic.cpp) calls [ExWidget::init()](ExWidget.md#init). The button inherits the resource scope of its nearest `ExBasic` ancestor in the same `ExWindow`. It can use the document’s fonts and images even when an intervening widget such as [ExListView](ExListView.md) derives directly from `ExWidget`. The shared `drawFunc` calls [ExButton::paint()](../../../../libex2/exux/exbutton.cpp), which draws the background, image, and text in that order.
 
-The button sets `Ex_Selectable`, `Ex_AutoHighlight`, and `Ex_FocusRender`. The string ID returned by `getId()` starts as the widget name. The integer `button.id` stores the supplied `id` argument. Set the position and size when laying out the parent's children. To use the application's skin, replace `drawFunc` after initialization. Reinitializing a destroyed button does not restore its group membership.
+The button sets `Ex_Selectable`, `Ex_AutoHighlight`, and `Ex_FocusRender`. The string ID returned by [`getId()`](ExBasic.md#setid) starts as the widget name. The integer `button.id` stores the supplied `id` argument. Set the position and size when laying out the parent's children. To use the application's skin, replace `drawFunc` after initialization. Reinitializing a destroyed button does not restore its group membership.
+
+`init()` copies the name into the initial string ID. If several buttons on one `ExScreen` share that name, assign unique IDs with [setId()](ExBasic.md#setid) and check the result.
 
 **Returns**
 
@@ -330,6 +332,8 @@ void setEnabled(bool enable);
 
 Calls `damage()` after setting the state. This function leaves `Ex_Blocked` unchanged, so a blocked button remains disabled even if you pass `true`. Listeners on disabled buttons may still receive pointer events. Check `isEnabled()` before executing a command.
 
+`ExButton::setEnabled()` changes `Ex_Ghost`. [ExBasic::setEnabled()](ExBasic.md#setenabled) and `setProp("enabled", …)` change `Ex_Blocked`. Both setters are nonvirtual, so the type used for the call determines which flag changes.
+
 **Returns**
 
 No return value.
@@ -406,7 +410,7 @@ The function calls [ExWidget::link()](ExWidget.md#link) with `Ex_CbActivate` and
 
 **Returns**
 
-An `ExLink` handle for the registered listener on success. Returns an empty handle if a live group link already exists, the button has been destroyed, the token has expired, or either `receiver` or `method` is null. An existing link remains active.
+Returns an `ExLink` handle for the registered listener on success. Returns an empty handle if a live group link already exists, the button has been destroyed, the token has expired, or either `receiver` or `method` is null. An existing link remains active.
 
 **Classification**
 
@@ -416,21 +420,62 @@ Widgets and display. Use on the GUI thread.
 
 [`ExLink::linked`](ExLink.md#linked) · [`ExLink::unlink`](ExLink.md#unlink) · [`ExLife::invalidate`](ExLife.md#invalidate) · [`ExButtonGroup::addButton`](ExButtonGroup.md#addbutton) · [Examples](#examples)
 
+## ExXmlButton
+
+**Synopsis**
+
+```cpp
+#include <exux2.h>
+
+ExXmlButton() noexcept;
+static ExXmlButton* create(ExWidget* parent);
+void setText(const std::string& v);
+const std::string& getText() const noexcept;
+```
+
+**Arguments**
+
+`parent` is the button’s parent widget. `v` contains its UTF-8 caption.
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+The XML tag `<Button>` creates an [ExXmlButton](../../../../libex2/exux/exbasic.h). It derives directly from [ExBasic](ExBasic.md) and centers the caption from its `text` property. For an image and a caption together, use the C++ `ExButton` derived from [ExLabel](ExLabel.md).
+
+The [input handler](../../../../libex2/exux/exbasic.cpp) maps `Ex_CbButPress`, `Ex_CbButRelease`, and `Ex_CbActivate` to `ExEvent::Press`, `ExEvent::Release`, and `ExEvent::Click`, respectively. Each carries the integer 0. Canceled activation skips the click. Register a handler with [on()](ExBasic.md#on) or specify `onPress`, `onRelease`, and `onClick` names in XML.
+
+**Returns**
+
+`create()` returns a pointer to the new `ExXmlButton`. `getText()` returns a const reference to its stored string. `setText()` returns no value.
+
+**Classification**
+
+Shared widgets. Use on the GUI thread.
+
+**See also**
+
+[`ExXmlButton`](ExXmlButton.md) · [`ExBasic::setEnabled`](ExBasic.md#setenabled) · [`ExEvent`](ExBasic.md#exevent) · [`ExDoc`](ExDoc.md) · [Examples](#examples)
+
 ## Examples
 
 ![Activation changes Confirm to Confirmed and disables the button. reset() enables it again.](img/ExButton.svg)
 
-Call `setup()` once after initializing the parent. Each confirmation changes only the label and enabled state, so the listener stays registered.
+Call `setup()` once after initializing the parent. `setup()` returns `false` if button initialization or listener registration fails. Each confirmation changes only the label and enabled state, so the listener stays registered.
 
 ```cpp
 #include <exux2.h>
 
 // Store this button as a member of its parent and allow a single confirmation.
 struct ConfirmButton : ExButton {
-    void setup(ExWidget& parent, ExRect bounds) {
-        init(&parent, "confirm", "Confirm");
+    bool setup(ExWidget& parent, ExRect bounds) {
+        if (init(&parent, "confirm", "Confirm") != 0U) return false;
         layout(bounds);
-        link(this, &ConfirmButton::onConfirm, Ex_CbActivate);
+        if (link(this, &ConfirmButton::onConfirm, Ex_CbActivate).linked()) return true;
+        destroy();
+        return false;
     }
 
     void reset() {
@@ -490,4 +535,4 @@ bool showPhoto(ExLabel& label, ExButton& button, const std::string& file, std::s
 }
 ```
 
-[focus.cpp](../../../../libex2/exux/tests/focus.cpp) · [test.cpp](../../../../libex2/exux/tests/test.cpp) · [Back to top](#exbutton-api) · [API index](README.md)
+[focus.cpp](../../../../libex2/exux/tests/focus.cpp) · [test.cpp](../../../../libex2/exux/tests/test.cpp) · [Back to top](#exbutton-class) · [API index](README.md)

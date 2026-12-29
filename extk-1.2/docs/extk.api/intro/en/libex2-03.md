@@ -101,7 +101,7 @@ In [appdemo on Linux](appdemo-02.md#2-responsibilities-of-each-thread), the Main
 | Modal loop ownership | When `exWatchDisp` is set, only the watch responsible for the GUI can enter a modal loop. On any other watch, `beginModal()` returns an empty handle even in a single-threaded GUI. Other threads can request a dialog with `post()`. |
 | `exWatchLast` | During `ExApp::runGui()`, this pointer refers to the GUI thread’s watch. Use `ExTimer::init(exWatchMain, …)` for a timer that must run on the main thread. |
 
-The re-registration of the fd and handle, the registration limit and the end order can be checked in [Note of libec2-03](libec2-03.md#7-precautions-and-known-issues).
+See [Precautions and known issues in libec2-03](libec2-03.md#7-precautions-and-known-issues) for instructions on registering a file descriptor or handle again, registration limits, and shutdown order.
 
 ## Wrapping up
 

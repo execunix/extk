@@ -179,7 +179,7 @@ The [Linux epoll implementation](../../../../libex2/excu/exwatch.cpp) can receiv
 
 Knowing where the loop releases the lock tells you when another thread can modify the data. A separate callback for each monitored object identifies the event source without decoding platform-specific event structures.
 
-In the next article, we use timers and signals to exchange work and results between two watches. Thank you for reading.
+In the next article, two watches exchange work and results using timers and signals. Thank you for reading.
 
 ## References
 

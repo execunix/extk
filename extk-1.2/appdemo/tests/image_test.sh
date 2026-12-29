@@ -12,7 +12,7 @@ if [[ ${CONF_EXCEPTIONS:-y} == n ]]; then cxx+=(-fno-exceptions); fi
 libs=(-lpng16 -ljpeg -lz -pthread)
 core="$out/libex2_fb0_x64.a"
 case "$2" in
-    cairo) cxx+=(-DCONF_CAIRO=1 $(pkg-config --cflags cairo freetype2) appcommon/appcr.cpp); libs+=(-lcairo -lfreetype) ;;
+    cairo) cxx+=(-DCONF_CAIRO=1 $(pkg-config --cflags cairo freetype2) appcommon/appgl.cpp); libs+=(-lcairo -lfreetype) ;;
     exgl) ;;
     *) echo "Expected cairo or exgl" >&2; exit 2 ;;
 esac

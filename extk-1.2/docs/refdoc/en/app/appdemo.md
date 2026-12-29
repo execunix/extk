@@ -2,7 +2,7 @@
 
 [App index](README.md) · [API index](../api/README.md) · [Examples](#examples) · [Implementation walkthrough](#implementation-walkthrough) · [한국어](../../ko/app/appdemo.md)
 
-`appdemo` demonstrates the user experience (UX) features of `libex2`. Move focus between widgets or open a modal dialog to see how the display changes.
+`appdemo` demonstrates the user experience (UX) features of `libex2`. Move focus between widgets or open a modal dialog to see how the screen changes.
 
 ## Implementation walkthrough
 
@@ -62,7 +62,7 @@ On Linux, run `make appdemo CONF_RTTI=n CONF_EXCEPTIONS=n` from `extk-1.2/` to d
 
 ### EXGL
 
-Linux `make appdemo` and the Visual Studio appdemo project default to [EXGL](../../../../libex2/exgl/exglapi.cpp). On Linux, the EXGL executable uses the `_exgl` suffix. The EXGL and Cairo builds of `appdemo` use the same `libex2`. On Linux, `make -C appdemo both` builds the two versions in sequence. In MSBuild, pass `/p:CONF_CAIRO=y` to select Cairo. EXGL draws pixels on the CPU and uses [Exgl](../api/AppCr.md#exgl) and its `exgl_*` drawing functions. Line joins and text positions may differ from Cairo.
+Linux `make appdemo` and the Visual Studio appdemo project default to [EXGL](../../../../libex2/exgl/exglapi.cpp). On Linux, the EXGL executable uses the `_exgl` suffix. The EXGL and Cairo builds of `appdemo` use the same `libex2`. On Linux, `make -C appdemo both` builds the two versions in sequence. In MSBuild, pass `/p:CONF_CAIRO=y` to select Cairo. EXGL draws pixels on the CPU and uses [Exgl](../api/AppGl.md#exgl) and its `exgl_*` drawing functions. Line joins and text positions may differ from Cairo.
 
 On the build host, [exgl_bake](../../../../appdemo/tools/exgl_bake.cpp) uses FreeType to generate glyph bitmaps. When you cross-compile with an SDK that sets `PKG_CONFIG_SYSROOT_DIR`, the build uses the host's `/usr/bin/pkg-config` without the SDK search paths. To select the host tools explicitly, set `HOSTCXX` and `HOST_PKG_CONFIG`. The default pack includes 95 printable ASCII characters and the seven Hangul syllables in “세계로한글콜백”. Missing glyphs appear as `?`.
 
@@ -111,7 +111,7 @@ An empty line repeats the previous command.
 | --- | --- |
 | `DISPLAY` | Selects the X server for [X11 initialization](../../../../libex2/extk/exapp.cpp). If unset, the application tries `:0.0`. The default screen must use 24-bit or 32-bit `TrueColor`. |
 | `CONF_X11` | Pass `CONF_X11=y` to `make` when [building](../../../../appdemo/Makefile) for X11. The default backend is fb0. |
-| `CONF_CAIRO` | In GNU Make and MSBuild, `n` (default) selects EXGL. With `y`, `appdemo` compiles [appcr.cpp](../../../../appcommon/appcr.cpp) and links Cairo. |
+| `CONF_CAIRO` | In GNU Make and MSBuild, `n` (default) selects EXGL. With `y`, `appdemo` compiles [appgl.cpp](../../../../appcommon/appgl.cpp) and links Cairo. |
 | `CONF_IMAGE_PACK` | Defaults to `y` for EXGL. EXGL with `n` and all Cairo builds need the original BMP and PNG files and both decoders. GNU Make stops these builds if either decoder is disabled. |
 | `CONF_IMAGE_BMP`, `CONF_IMAGE_PNG`, `CONF_IMAGE_JPEG` | All three decoders default to `y`. The PNG option also controls saving. |
 | `EXGL_IMAGES` | Set the path to an alternative `.images` file at runtime. |

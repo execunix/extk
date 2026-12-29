@@ -1,4 +1,4 @@
-# ExSockAddr API
+# ExSockAddr class
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExSockAddr.md)
 
@@ -19,6 +19,11 @@ Create an address from a numeric host and a port.
 
 static ExSockAddr parse(const char* host, uint16 port);
 ```
+
+**Arguments**
+
+- `host` — Numeric IPv4 or IPv6 address string.
+- `port` — Port number in host byte order.
 
 **Library**
 
@@ -52,6 +57,11 @@ Look up a host name and create an address.
 static ExSockAddr resolve(const char* host, uint16 port);
 ```
 
+**Arguments**
+
+- `host` — Host name or numeric IPv4 or IPv6 address.
+- `port` — Port number in host byte order.
+
 **Library**
 
 `libec2` / `libex2`
@@ -83,6 +93,10 @@ Create a local (Unix domain) socket address.
 
 static ExSockAddr local(const char* path);
 ```
+
+**Arguments**
+
+- `path` — Nonempty local socket path. The path and its terminating null byte must fit in `sun_path`.
 
 **Library**
 
@@ -116,6 +130,10 @@ Create the IPv4 loopback address `127.0.0.1` with a port.
 static ExSockAddr loopback(uint16 port);
 ```
 
+**Arguments**
+
+- `port` — Port number in host byte order.
+
 **Library**
 
 `libec2` / `libex2`
@@ -147,6 +165,10 @@ Create the IPv4 wildcard address `0.0.0.0` with a port.
 
 static ExSockAddr anyIPv4(uint16 port);
 ```
+
+**Arguments**
+
+- `port` — Port number in host byte order.
 
 **Library**
 
@@ -320,6 +342,10 @@ uint32 size() const noexcept;
 void setSize(uint32 size) noexcept;
 ```
 
+**Arguments**
+
+- `size` — Address length in bytes for `setSize()`. The method caps the length at `Capacity`.
+
 **Library**
 
 `libec2` / `libex2`
@@ -363,4 +389,4 @@ int main() {
 
 The program prints `192.168.0.10:502 [::1]:8080 unix:/tmp/extk.sock` and then `port=502 ipv6=1 valid=0`.
 
-[Build and run this example](README.md#run-standalone-examples) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [Back to top](#exsockaddr-api) · [API index](README.md)
+[Build and run this example](README.md#run-standalone-examples) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [Back to top](#exsockaddr-class) · [API index](README.md)

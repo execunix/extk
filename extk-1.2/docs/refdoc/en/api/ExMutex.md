@@ -1,4 +1,4 @@
-# ExMutex API
+# ExMutex class
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExMutex.md)
 
@@ -145,4 +145,4 @@ bool setValue(ExMutex& mutex, int32& shared, int32 value) {
 }
 ```
 
-[Build and run](README.md#run-standalone-examples) · [Top](#exmutex-api) · [API index](README.md)
+[Build and run](README.md#run-standalone-examples) · [Top](#exmutex-class) · [API index](README.md)

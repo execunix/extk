@@ -1,8 +1,8 @@
-# ExListView API
+# ExListView class
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExListView.md)
 
-Handle row selection and scrolling in a list view. The list view reuses the visible row widgets as it scrolls.
+`ExListView` handles row selection and scrolling. As the list scrolls, it reuses the widgets that display the visible rows.
 
 [libex2/exux/exlistview.h](../../../../libex2/exux/exlistview.h) · [libex2/exux/exlistview.cpp](../../../../libex2/exux/exlistview.cpp)
 
@@ -10,9 +10,9 @@ Inherits from [ExWidget](ExWidget.md).
 
 When drawing each row with EXGL, the list view gets the label from [`getItemText()`](#getitemtext). When you [render an XML screen to PNG](../app/extkbldr.md#check-the-camera-selection-and-placement-tool), the list view uses the document’s default font for the up and down button labels and the item names. A `font` setting in XML overrides the default for item names only.
 
-A list view without document-specific resources looks up the default font with `ExRes::get().font("")`. If the requested font is missing, the list view tries the default font and then the EXGL font. Without a usable font, only the row background appears. Set the default font before drawing, as in the [PNG example](README.md#examples). When using a [bitmap pack](../app/appdemo.md#exgl), load it with `exglLoadFonts()` and check coverage with `exglHasGlyphs()` before starting any drawing threads.
+A list view without document-specific resources looks up the default font with [`ExRes::get().font("")`](ExRes.md#font). If the requested font is missing, the list view tries the default font and then the EXGL font. Without a usable font, only the row background appears. Set the default font before drawing, as in the [PNG example](README.md#examples). When using a [bitmap pack](../app/appdemo.md#exgl), load it with `exglLoadFonts()` and check coverage with `exglHasGlyphs()` before starting any drawing threads.
 
-[`CbSelect`](#cbselect) · [`init`](#init) · [`setModel`](#setmodel) · [`setItems`](#setitems) · [`refresh`](#refresh) · [`getCount`](#getcount) · [`getItemText`](#getitemtext) · [`maxOffset`](#maxoffset) · [`getOffset`](#getoffset) · [`setOffset`](#setoffset) · [`scrollBy`](#scrollby) · [`getSelect`](#getselect) · [`setSelect`](#setselect) · [`moveSelect`](#moveselect) · [`onKeyDown`](#onkeydown)
+[`CbSelect`](#cbselect) · [`init`](#init) · [`setModel`](#setmodel) · [`setItems`](#setitems) · [`refresh`](#refresh) · [`getCount`](#getcount) · [`getItemText`](#getitemtext) · [`maxOffset`](#maxoffset) · [`getOffset`](#getoffset) · [`setOffset`](#setoffset) · [`scrollBy`](#scrollby) · [`getSelect`](#getselect) · [`setSelect`](#setselect) · [`moveSelect`](#moveselect) · [`onKeyDown`](#onkeydown) · [`ExXmlListView`](#exxmllistview)
 
 ## CbSelect
 
@@ -72,8 +72,10 @@ uint32 init(ExWidget* parent, const char* name = "ExListView", int32 visibleRows
 
 Creates the requested number of row widgets, a track, and up and down buttons, then registers input and layout listeners. Set the list view size with `layout()` during the parent's layout pass. Reinitializing the same object after `destroy()` retains its model or array, selection, and offset. Detach the data with `setModel(nullptr)` before it expires and assign the data again after reinitializing the list.
 
-The XML tag `<ListView>` creates an `ExXmlListView`. It owns the items and provides access to the internal `ExListView` with `view()`.
+The XML tag `<ListView>` creates an [`ExXmlListView`](#exxmllistview). It owns the items and provides access to the internal `ExListView` with `view()`.
 Only explicit `font`, `fontSize`, and `fg` values affect row text. Clearing each setting restores the default font, 14 px size, or white text, respectively. The scroll buttons and track keep their appearance.
+
+A list view created inside an [isolated screen](ExRes.md#makeisolated) retains the resource scope from initialization. Its rows and scroll buttons use that screen’s default font. The default row baseline sits five pixels below the vertical midpoint. An explicit positive font size centers the text using font metrics.
 
 **Returns**
 
@@ -536,6 +538,51 @@ Widgets and display. Use on the GUI thread.
 
 [`ExListView::moveSelect`](ExListView.md#moveselect) · [`ExListView::setSelect`](ExListView.md#setselect) · [`ExListView::getSelect`](ExListView.md#getselect) · [Examples](#examples)
 
+## ExXmlListView
+
+**Synopsis**
+
+```cpp
+#include <exux2.h>
+
+static ExXmlListView* create(ExWidget* parent);
+const std::string& getItems() const noexcept;
+void setItems(const std::string& v);
+int32 getSelected() const noexcept;
+void setSelected(int32 v);
+ExListView& view() noexcept;
+const ExListView& view() const noexcept;
+void setGeometry(int32 x, int32 y, int32 w, int32 h) override;
+```
+
+**Arguments**
+
+`parent` is the parent widget. For `setItems()`, `v` contains items separated by vertical bars. For `setSelected()`, `v` is a zero-based index. `x`, `y`, `w`, and `h` specify position and size within the parent.
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+XML `<ListView>` uses [ExXmlListView](../../../../libex2/exux/exxmllistview.h). It owns both the source string and the rows, whereas [ExListView::setItems()](#setitems) borrows an array. `"A||C"` gives three rows with a blank middle row. An empty string gives zero rows. Resizing with `setGeometry()` also lays out the inner view at the new size.
+
+`setSelected(-1)` clears the selection. Calling `view().setSelect(-1)` on a nonempty inner view selects the first row. A call to `setSelected(2)` before loading any rows records the request. `setItems()` then clamps it to the available range.
+
+The [adapter](../../../../libex2/exux/exxmllistview.cpp) suppresses [ExEvent::Change](ExBasic.md#exevent) for property assignments. When the user selects another row, `onChange` receives the new index. The entire control, including its rows and buttons, occupies one tab stop.
+
+**Returns**
+
+`create()` returns the new widget, or `nullptr` if initialization fails. `getItems()` returns a const reference to the source string. `getSelected()` returns the current index or `-1`. `view()` returns a reference to the inner view, with type `const ExListView&` for a const object. Setters return no value.
+
+**Classification**
+
+Shared widgets. Use on the GUI thread.
+
+**See also**
+
+[`ExXmlListView`](ExXmlListView.md) · [`ExListView::setSelect`](#setselect) · [`ExBasic::setFont`](ExBasic.md#setfont) · [`ExListModel`](ExListModel.md) · [Examples](#examples)
+
 ## Examples
 
 ![End selects Jeju at offset 2. Scrolling back up preserves selection 4 outside the visible rows.](img/ExListView.svg)
@@ -549,14 +596,18 @@ Display five cities with three reusable row widgets. `setup()` prints the initia
 #include <iterator>
 
 struct CityList : ExListView {
-    void setup(ExWidget& parent, ExRect bounds) {
+    bool setup(ExWidget& parent, ExRect bounds) {
         // Keep the array alive after the function returns. The list does not copy it.
         static const char* const cities[] = {"Seoul", "Busan", "Daegu", "Gwangju", "Jeju"};
-        if (init(&parent, "cities", 3) != 0U) return;
+        if (init(&parent, "cities", 3) != 0U) return false;
         layout(bounds);
         setItems(cities, static_cast<int32>(std::size(cities)));
-        link(this, &CityList::onSelection, CbSelect);
+        if (!link(this, &CityList::onSelection, CbSelect).linked()) {
+            destroy();
+            return false;
+        }
         setSelect(0);
+        return true;
     }
 
     uint32 onSelection(ExWidget*, ExCbInfo*) {
@@ -577,6 +628,6 @@ void checkNavigation(CityList& list) {
 }
 ```
 
-Run `checkNavigation()` immediately after setup. The initial `Seoul` is followed by a single `Jeju`. The call to `scrollBy()` scrolls back to the top while preserving the selection. The second End brings the same selection back into view without sending `CbSelect`.
+Run `checkNavigation()` only after `setup()` returns `true`. The initial `Seoul` is followed by a single `Jeju`. The call to `scrollBy()` scrolls back to the top while preserving the selection. The second End brings the same selection back into view without sending `CbSelect`.
 
-[test.cpp](../../../../libex2/exux/tests/test.cpp) · [Back to top](#exlistview-api) · [API index](README.md)
+[test.cpp](../../../../libex2/exux/tests/test.cpp) · [Back to top](#exlistview-class) · [API index](README.md)

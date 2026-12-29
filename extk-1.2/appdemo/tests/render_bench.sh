@@ -75,7 +75,7 @@ with tempfile.TemporaryDirectory() as temp:
         renamed = bench / (v + ".o")
         run(["objcopy", "--redefine-sym", "main=appdemo_original_main", obj / "appdemo.o", renamed])
         objs = [renamed] + sorted(p for p in obj.rglob("*.o") if p.name != "appdemo.o")
-        if v == "cairo": objs.append(obj.parent / "appcommon/appcr.o")
+        if v == "cairo": objs.append(obj.parent / "appcommon/appgl.o")
         stamp = root / "libex2" / ("target-ar_fb0_" + mach) / "_" / ".cxx-profile"
         settings = stamp.read_text().split() if stamp.exists() else ["y", "y"]
         rtti, exceptions, *_ = settings

@@ -105,8 +105,8 @@
     </ProjectReference>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="../../appcommon/appcr.h" />
-    <ClCompile Include="../../appcommon/appcr.cpp">
+    <ClInclude Include="../../appcommon/appgl.h" />
+    <ClCompile Include="../../appcommon/appgl.cpp">
       <AdditionalIncludeDirectories>../extk/include/cairo;../extk/include/freetype2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <ProjectReference Include="..\libcairo\libcairo.vcxproj">

@@ -46,7 +46,7 @@ extk-1.2/
 ├── mkcore/
 │   ├── config.mk            Toolchain, build configuration, and output paths
 │   ├── depend.mk            Dependencies between .o and .d files
-│   └── cairo.mk             AppCr build and Cairo link flags for apps
+│   └── cairo.mk             AppGl build and Cairo link flags for apps
 ├── libex2/
 │   ├── Makefile             Console and UX target selection
 │   ├── core.mk              Static libec2 library for console applications
@@ -73,7 +73,7 @@ Run these commands from `extk-1.2/` on Linux. Both `libex2` and `libextk` use EX
 sudo apt install build-essential pkg-config libx11-dev libpng-dev libjpeg-dev zlib1g-dev
 ```
 
-For the default build, also install `libicu-dev` and `libfreetype-dev`. The full build with `CONF_CAIRO=y` includes `appdemo2` and requires `libcairo2-dev`, `libharfbuzz-dev`, and `libgtk-3-dev`. Let's start with the X11 `libex2`.
+For the default build, also install `libicu-dev` and `libfreetype-dev`. The full build with `CONF_CAIRO=y` includes `appdemo2` and requires `libcairo2-dev`, `libharfbuzz-dev`, and `libgtk-3-dev`. Start by building the X11 version of `libex2`.
 
 ```sh
 make -j"$(nproc)" CONF_X11=y libex2
@@ -110,7 +110,7 @@ CC = $(CCPREFIX)gcc $(SDKFLAGS) --sysroot=$(SDKTARGETSYSROOT)
 ARCH = aarch64
 ```
 
-When you run `make -C libex2 CONF_SDK=MSYS64` on the MSYS2 MINGW64 shell on Windows, it creates `libec2_win32_x64.a` and `libex2_win32_x64.a` on the `out/dbg/`. In this configuration, only static libraries are built. You can see the default targets and commands for the topmost `make CONF_SDK=MSYS64` in [appcore's Windows build](appcore-04.md#2-building-on-windows).
+On Windows, run `make -C libex2 CONF_SDK=MSYS64` in an MSYS2 MINGW64 shell to build `libec2_win32_x64.a` and `libex2_win32_x64.a` in `out/dbg/`. This configuration builds only static libraries. See [Building appcore on Windows](appcore-04.md#2-building-on-windows) for the default targets and commands of the top-level `make CONF_SDK=MSYS64`.
 
 If `CCPREFIX` is present, the static library tool will also be aligned with `AR := $(CCPREFIX)ar`. If `CONF_SDK` is empty and does not specify compilers in the environment, use the GNU make defaults `cc` and `g++`.
 
@@ -167,7 +167,7 @@ Without `/_`, objects in the static/shared library may be placed in the same dir
 
 ## 4. How depend.mk works
 
-You can see why make compiles back to the `.d` file even though it is the same source.
+The `.d` file shows why make recompiles a source file that has not changed.
 
 ```makefile
 ifneq ($(MAKECMDGOALS),clean)
@@ -248,7 +248,7 @@ The top-level `libex2` target passes [libex2/Makefile](../../../../libex2/Makefi
 
 The top-level Makefile uses `$(patsubst libextk,libex2/exux,$@)` to select the build directory. The `libextk` target runs [libex2/exux/Makefile](../../../../libex2/exux/Makefile). To build just the static widget library and its dependencies, run `make -C libex2/exux CONF_X11=y target-ar` from `extk-1.2/`.
 
-[appdemo](../../../../appdemo/Makefile) includes [cairo.mk](../../../../mkcore/cairo.mk) only when `CONF_CAIRO=y`. The app compiles [appcr.cpp](../../../../appcommon/appcr.cpp) with `-DCONF_CAIRO=1` and links Cairo. [appdemo2](../../../../appdemo2/Makefile) always includes `cairo.mk`, even when built on its own. In a full X11 build, `CONF_CAIRO=y` also adds `apptetris` to the build, but [apptetris](../../../../apptetris/Makefile) still draws with EXGL.
+[appdemo](../../../../appdemo/Makefile) includes [cairo.mk](../../../../mkcore/cairo.mk) only when `CONF_CAIRO=y`. The app compiles [appgl.cpp](../../../../appcommon/appgl.cpp) with `-DCONF_CAIRO=1` and links Cairo. [appdemo2](../../../../appdemo2/Makefile) always includes `cairo.mk`, even when built on its own. In a full X11 build, `CONF_CAIRO=y` also adds `apptetris` to the build, but [apptetris](../../../../apptetris/Makefile) still draws with EXGL.
 
 | Command from `extk-1.2/` | Build scope |
 | --- | --- |
@@ -350,7 +350,7 @@ make -C libex2 CONF_X11=y RELEASE_BUILD=y install
 | `make CONF_X11=y CONF_CAIRO=y RELEASE_BUILD=y install` | Copy the entire X11 release configuration according to the module-specific installation rules. `install` alone does not select the release. |
 | `make CONF_X11=y clean` | Clean the X11 debug build, including both versions of `appdemo`, `appdemo2`, and `apptetris`. Add `RELEASE_BUILD=y` to the release cleanup. |
 
-There is no independent `strip` target. To disconnect the installation folder, specify it from the command line like `PKGDIR="$PWD/pkg/release-x11"`.
+The top-level Makefile has no separate `strip` target. To use a different installation directory, set it on the command line, for example with `PKGDIR="$PWD/pkg/release-x11"`.
 
 ## 9. Comparing build configurations
 
@@ -364,14 +364,14 @@ file out/dbg/libex2_fb0_a64.so
 
 If you specify `CONF_X11=n`, the `-DCONF_X11` and X11 header paths are missing from the compilation options for both libraries. `CONF_SDK=MX8` selects `ARCH=aarch64` and `MACH=_a64`, and the two Makefiles add `-DSTDCPP_EABI`. The development header and library for the board must be in the sysroot of the SDK.
 
-In the results of `file`, you can verify that the architecture of the shared library is AArch64. You can see how to build your app with the same settings in [Framebuffer build for i.MX8](appdemo-01.md#building-for-the-imx8-framebuffer).
+Check the output of `file` to verify that the shared library targets AArch64. See [Framebuffer build for i.MX8](appdemo-01.md#building-for-the-imx8-framebuffer) to build the app with the same settings.
 
 ## 10. Pitfalls
 
 | What to check | How to Check |
 | --- | --- |
 | SDK and Architecture | If `CONF_SDK` is misspelled, you can use the environment or host tools without applying the SDK rules. Check the compiler and `--sysroot` with `make -nB`, check the architecture of the shared library with `file`. |
-| Path Crash | `MX8`, `MX9`, `RPI4` and `RPI5` all use `_a64`. Disconnect `OUTDIR` when switching to another SDK or compilation option. `OUTDIR` does not automatically attach `dbg` and `rel`. |
+| Output path conflicts | `MX8`, `MX9`, `RPI4`, and `RPI5` all use `_a64`. Set a separate `OUTDIR` for each SDK or set of compiler options. When you set `OUTDIR` explicitly, the build does not append `dbg` or `rel` automatically. |
 | Public types | When the layout of a public type changes, rebuild the affected libraries and apps with the same headers and settings. |
 | Logs in Release | `libex2` also retains `-D_DEBUG -DDPRINT` in its release. `libextk` and `appdemo2` only add these two options in the debug configuration. |
 

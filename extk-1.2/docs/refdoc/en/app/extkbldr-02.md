@@ -43,7 +43,7 @@ If the editor is in test mode, press `Ctrl+T` to return to design mode. When zoo
 
 ## Wrapping up
 
-When you drag a button to another panel, the editor converts the screen coordinates to coordinates relative to the new parent. Check the new parent in the tree and press `Ctrl+Z` once to restore the previous parent and position.
+When you drag a button to another panel, the editor converts its screen coordinates to the new parent’s coordinate system. Check the new parent in the tree, then press `Ctrl+Z` once to restore the previous parent and position.
 
 The next article covers property validation and undo. Thank you for reading.
 

@@ -1,4 +1,4 @@
-# ExIoFifo API
+# ExIoFifo class
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExIoFifo.md)
 
@@ -176,6 +176,10 @@ private:
     uint32 onFifo(uint32 events);
 ```
 
+**Arguments**
+
+- `events` — Bitmask of I/O events from the watch.
+
 **Library**
 
 `libec2` / `libex2`
@@ -267,4 +271,4 @@ int main() {
 
 The program prints `path: /tmp/extk-fifo-example` and then `got: hello`, and removes the FIFO file before it exits.
 
-[Build and run this example](README.md#run-standalone-examples) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [Back to top](#exiofifo-api) · [API index](README.md)
+[Build and run this example](README.md#run-standalone-examples) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [Back to top](#exiofifo-class) · [API index](README.md)

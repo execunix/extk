@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include "../../../appcommon/appcr.h"
+#include "../../../appcommon/appgl.h"
 #include "../osal/osal.h"
 #include "wgtuseredit.h"
 #include <exlayout.h>
@@ -48,9 +48,9 @@ static constexpr uint64 cheonjiin_tap_window = 750000; // ExGetTickCount() uses 
  * @param widget 이름 필드의 영역을 제공하는 위젯.
  * @return 윈도우 기준 좌표의 텍스트 영역.
  */
-static AppCr::Rect nameTextRect(const ExRect& widget)
+static AppGl::Rect nameTextRect(const ExRect& widget)
 {
-    AppCr::Rect rc(widget);
+    AppGl::Rect rc(widget);
     rc.x += 10.;
     rc.w -= 20.;
     rc.y += 21.;
@@ -68,30 +68,30 @@ static AppCr::Rect nameTextRect(const ExRect& widget)
  */
 void WgtUserEdit::onDraw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* damage)
 {
-    AppCr cr(canvas, damage);
+    AppGl cr(canvas, damage);
     const ExRect area_rect(widget->calcRect());
 
     ExRect dialog(drag.rect());
     dialog.move(area_rect.x, area_rect.y);
-    drawModalPane(cr, AppCr::Rect(area_rect), AppCr::Rect(dialog));
-    drawText(cr, res.s.user_edit_title, AppCr::Rect(dialog.x + margin, dialog.y + 12, 180, 32),
-             20., res.c.fg, AppCr::Left | AppCr::VCenter, true);
+    drawModalPane(cr, AppGl::Rect(area_rect), AppGl::Rect(dialog));
+    drawText(cr, res.s.user_edit_title, AppGl::Rect(dialog.x + margin, dialog.y + 12, 180, 32),
+             20., res.c.fg, AppGl::Left | AppGl::VCenter, true);
 }
 
 // Drawing, hit testing and IME positioning use the same text metrics.
 struct WgtUserEdit::NameLayout {
     AppTextLayout line;
-    AppCr::Point at;
+    AppGl::Point at;
     double advance;
 
-    bool shape(AppCr& cr, const WgtUserEdit& edit, const AppCr::Rect& text)
+    bool shape(AppGl& cr, const WgtUserEdit& edit, const AppGl::Rect& text)
     {
         cr.set_font(res.f.gothic.crf, name_font_size);
         std::string visible = edit.draft_name;
         visible.insert(edit.cursor, edit.name_field.preview);
         if (!line.shape(cr.cr(), visible)) return false;
         advance = line.xAt(edit.cursor + edit.name_field.preview_cursor);
-        at = line.align(cr.cr(), text, AppCr::Left | AppCr::VCenter);
+        at = line.align(cr.cr(), text, AppGl::Left | AppGl::VCenter);
         at.x -= std::max(0., advance - (text.w - 2.));
         return true;
     }
@@ -101,7 +101,7 @@ ExRect WgtUserEdit::NameField::textCursorRect() const
 {
     const auto* const window = getWindow();
     if (!window || !window->canvas || !window->canvas->cr) return ExRect(0);
-    AppCr cr(window->canvas, nullptr);
+    AppGl cr(window->canvas, nullptr);
     const auto text = nameTextRect(getRect());
     NameLayout layout;
     if (!layout.shape(cr, editor, text)) return ExRect(0);
@@ -152,14 +152,14 @@ bool WgtUserEdit::NameField::textInput(const ExTextInput& input)
  */
 void WgtUserEdit::onDrawName(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* damage)
 {
-    AppCr cr(canvas, damage);
-    const AppCr::Rect box(widget->calcRect());
+    AppGl cr(canvas, damage);
+    const AppGl::Rect box(widget->calcRect());
     const bool focused = (widget->getFlags(Ex_Focused) != 0U);
     drawPane(cr, box, 5., res.c.bg, focused ? res.c.accent : res.c.line);
-    drawText(cr, res.s.user_display_name, AppCr::Rect(box.x + 10., box.y + 3., box.w - 20., 16.),
-             12., res.c.fg_dim, AppCr::Left | AppCr::VCenter);
+    drawText(cr, res.s.user_display_name, AppGl::Rect(box.x + 10., box.y + 3., box.w - 20., 16.),
+             12., res.c.fg_dim, AppGl::Left | AppGl::VCenter);
 
-    const AppCr::Rect text(nameTextRect(widget->calcRect()));
+    const AppGl::Rect text(nameTextRect(widget->calcRect()));
     cairo_rectangle(cr.cr(), text.x, text.y, text.w, text.h);
     cairo_clip(cr.cr());
     const auto& preview = name_field.preview;
@@ -480,7 +480,7 @@ void WgtUserEdit::focusNameAt(const int32 x)
         (window->canvas == nullptr) || (window->canvas->cr == nullptr)) {
         return;
     }
-    AppCr painter(window->canvas, nullptr);
+    AppGl painter(window->canvas, nullptr);
     NameLayout layout;
     if (layout.shape(painter, *this, nameTextRect(name_field.getRect()))) {
         cursor = layout.line.byteAt(x - layout.at.x);

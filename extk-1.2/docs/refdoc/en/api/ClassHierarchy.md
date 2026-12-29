@@ -1,8 +1,8 @@
 # Class hierarchy
 
-[API index](README.md) · [libex2](#libex2) · [Toolkit](#libextk) · [Examples](#examples) · [한국어](../../ko/api/ClassHierarchy.md)
+[API index](README.md) · [libec2](#libec2) · [libex2](#libex2) · [Toolkit](#libextk) · [Examples](#examples) · [한국어](../../ko/api/ClassHierarchy.md)
 
-The C++ button `ExButton` inherits from `ExLabel`, a subclass of `ExBasic`. Like its parent class, it can draw text over an image. The XML button `ExXmlButton` derives directly from `ExBasic`.
+The C++ class `ExButton` inherits the ability to draw text over an image from `ExLabel`. The base class of `ExLabel` is `ExBasic`. The XML tag `<Button>` creates an `ExXmlButton`, which derives directly from `ExBasic`.
 
 ## Synopsis
 
@@ -18,6 +18,20 @@ The C++ button `ExButton` inherits from `ExLabel`, a subclass of `ExBasic`. Like
 Arrows point from a C++ base class to its direct subclasses. A box can group several types at the same level. Reparenting a widget changes the widget tree while its inheritance stays the same.
 
 The diagrams focus on inheritance in the public headers. The builder’s internal window is marked separately. The [window handle map](../../../../libex2/extk/exwproc.h), `ExWindowMap`, derives from `std::map` and is declared outside `<extk2.h>`.
+
+## libec2
+
+Console apps include [`<excu2.h>`](../../../../libex2/excu/excu2.h) first and link against `libec2`. The same hierarchies are available in `libex2`. The two libraries use different memory layouts for [ExWatch](ExWatch.md), so link only one of them into each executable.
+
+![Threads and timers derived from ExObject, streams and servers derived from ExIoHandle, and the callback and gate hierarchies](img/ConsoleHierarchy.svg)
+
+[Open the full-size console diagram](img/ConsoleHierarchy.svg)
+
+[ExThread](ExThread.md) and [ExTimer](ExTimer.md) derive directly from [ExObject](ExObject.md). [ExWatch](ExWatch.md#process) derives from `ExThread` and handles I/O and timer expiration.
+
+The I/O handles form a separate hierarchy. [ExIoHandle](ExIoHandle.md) is the base of [ExStream](ExStream.md) and [ExServer](ExServer.md). [ExIoFifo](ExIoFifo.md), [ExSerial](ExSerial.md), [ExSocket](ExSocket.md), and [ExDatagram](ExDatagram.md) derive from `ExStream`. These are declared in [exstream.h](../../../../libex2/excu/exstream.h), [exserial.h](../../../../libex2/excu/exserial.h), and [exsocket.h](../../../../libex2/excu/exsocket.h), and [ExSockAddr](ExSockAddr.md) is a separate value type. [ExIoOverlap](ExIoOverlap.md) in [exoverlap.h](../../../../libex2/excu/exoverlap.h) is the overlapped I/O engine a Windows `ExStream` holds, not a handle.
+
+[ExCallback](ExCallback.md#expolyfunc) and [ExHookProc](ExWatch.md#process) use `ExPolyFunc` with different function signatures. [ExGateOf](ExGate.md#exgateof) specifies the sender and callback argument types for [ExGate](ExGate.md).
 
 ## libex2
 
@@ -37,9 +51,9 @@ In the diagram, console and UX apps share [ExThread](ExThread.md) and [ExWatch](
 
 [ExRender](ExRender.md) draws a widget on a supplied canvas. [ExFocusScope](ExFocusScope.md) traverses a widget tree and [ExScreenTransform](ExScreenTransform.md) converts coordinates. These types are independent of the `ExObject` hierarchy. [ExLife](ExLife.md), [ExWeakLife](ExWeakLife.md), [ExLink](ExLink.md), and [ExGate](ExGate.md) are also separate types declared in [exlink.h](../../../../libex2/excu/exlink.h).
 
-The I/O handles form their own tree outside `ExObject`, which the diagram does not show. [ExIoHandle](ExIoHandle.md) is the base of [ExStream](ExStream.md) and [ExServer](ExServer.md). [ExIoFifo](ExIoFifo.md), [ExSerial](ExSerial.md), [ExSocket](ExSocket.md), and [ExDatagram](ExDatagram.md) derive from `ExStream`. These are declared in [exstream.h](../../../../libex2/excu/exstream.h), [exserial.h](../../../../libex2/excu/exserial.h), and [exsocket.h](../../../../libex2/excu/exsocket.h), and [ExSockAddr](ExSockAddr.md) is a separate value type. [ExIoOverlap](ExIoOverlap.md) in [exoverlap.h](../../../../libex2/excu/exoverlap.h) is the overlapped I/O engine a Windows `ExStream` holds, not a handle.
-
 ## libextk
+
+Select a widget in the [widget inheritance diagram](../index-api.md#widget-inheritance) to open its class reference.
 
 ![The path from ExWidget to ExBasic, ExLabel, and ExButton, with ExXmlButton directly under ExBasic and a separate ExLayout tree](img/ToolkitHierarchy.svg)
 
@@ -47,14 +61,14 @@ The I/O handles form their own tree outside `ExObject`, which the diagram does n
 
 | Task | Behavior and declarations |
 | --- | --- |
-| Input and drawing | [ExDialog](ExDialog.md), [ExListView](ExListView.md), [ExSurface](ExSurface.md), and [ExBasic](../../../../libex2/exux/exbasic.h) derive directly from `ExWidget`. |
-| Images and text | The inheritance chain is `ExWidget` → [ExBasic](../../../../libex2/exux/exbasic.h) → `ExLabel` → [ExButton](ExButton.md). Labels and buttons use [setSrc()](ExButton.md#setsrc) to select an image and [setFit()](ExButton.md#setfit) to position and scale it. |
-| XML properties and events | `ExBasic` provides `setProp()`, `getProp()`, and `uiClass()`. `ExBasic::on()` takes an [ExEvent](../../../../libex2/exux/excore.h) value such as `ExEvent::Click` and a callback. The combo box creates `ExComboPopup` internally. |
-| Child geometry and text entry | `ExPanel`, `ExGroup`, `ExScreen`, and `ExXmlDialog` derive from `ExContainer`. The single-line editor [ExTextField](ExTextField.md) derives from `ExBasic` and implements [ExTextInputTarget](ExTextInput.md#extextinputtarget). |
+| Input and drawing | [ExDialog](ExDialog.md), [ExListView](ExListView.md), [ExSurface](ExSurface.md), and [ExBasic](ExBasic.md) derive directly from `ExWidget`. |
+| Images and text | The inheritance chain is `ExWidget` → [ExBasic](ExBasic.md) → [ExLabel](ExLabel.md) → [ExButton](ExButton.md). Labels and buttons use [setSrc()](ExLabel.md#setsrc) to select an image and [setFit()](ExLabel.md#setfit) to position and scale it. |
+| XML properties and events | `ExBasic` provides [`setProp()`](ExBasic.md#setprop), [`getProp()`](ExBasic.md#setprop), and `uiClass()`. [`ExBasic::on()`](ExBasic.md#on) takes an [ExEvent](ExBasic.md#exevent) value such as `ExEvent::Click` and a callback. The combo box creates `ExComboPopup` internally. |
+| Child geometry and text entry | [ExPanel](ExPanel.md), [ExGroup](ExGroup.md), [ExScreen](ExScreen.md), and [ExXmlDialog](ExXmlDialog.md) derive from [ExContainer](ExContainer.md). The single-line editor [ExTextField](ExTextField.md) derives from `ExBasic` and implements [ExTextInputTarget](ExTextInput.md#extextinputtarget). |
 | Layout and selection | [ExLayout](ExLayout.md) borrows widgets and is the base for [horizontal](ExHBoxLayout.md), [vertical](ExVBoxLayout.md), [grid](ExGridLayout.md), and [stack](ExStackLayout.md) layouts. [ExButtonGroup](ExButtonGroup.md) manages selection and [ExListModel](ExListModel.md) supplies data for list views. |
-| Screens and native windows | [ExDoc](../../../../libex2/exux/exdoc.h) builds a screen. `ExDoc` checks the root widget’s [lifetime token](ExLife.md) and looks up IDs in the current tree. It owns the widget tree and cannot be copied. [ExProjectView](../../../../libex2/exux/exprojectview.h) mounts a project under an existing parent. [ExHost](ExHost.md) uses [ExHostWindow](../../../../libex2/exux/exhost_p.h), an internal subclass of `ExWindow`. |
+| Screens and native windows | [ExDoc](ExDoc.md) builds a screen. `ExDoc` checks the root widget’s [lifetime token](ExLife.md) and looks up IDs in the current tree. It owns the widget tree and cannot be copied. [ExProjectView](ExProjectView.md) mounts a project under an existing parent. [ExHost](ExHost.md) uses [ExHostWindow](../../../../libex2/exux/exhost_p.h), an internal subclass of `ExWindow`. |
 
-[ExBasic](../../../../libex2/exux/exbasic.h) provides `bool setId(const std::string& v)` to update the widget name and ID together. If another widget on the same screen already uses the requested ID, the name buffer is too small, or the string contains a null character, the method returns `false` and preserves both values. `ExDoc::find()` ignores empty IDs and searches depth-first from the root in child order. If reattaching a widget introduces a duplicate ID, the first match wins. `get<T>()` returns `nullptr` if the first match has the wrong type.
+[ExBasic](ExBasic.md) provides `bool setId(const std::string& v)` to update the widget name and ID together. If another widget on the same screen already uses the requested ID, the name buffer is too small, or the string contains a null character, the method returns `false` and preserves both values. [`ExDoc::find()`](ExDoc.md#find) ignores empty IDs and searches depth-first from the root in child order. If reattaching a widget introduces a duplicate ID, the first match wins. `get<T>()` returns `nullptr` if the first match has the wrong type.
 
 ### Palette and XML tags
 
@@ -62,12 +76,12 @@ When the XML screen is built, each widget added from the palette becomes an inst
 
 | XML tag | Class created | Direct base | Relationship to the C++ widget |
 | --- | --- | --- | --- |
-| `<Image>` | [ExLabel](../../../../libex2/exux/exbasic.h) | `ExBasic` | Selects an image resource with `src` and positions and scales it with `fit`. Draws a placeholder if the image is missing. |
-| `<Label>` | [ExLabel](../../../../libex2/exux/exbasic.h) | `ExBasic` | Draws `text` over the image. Omitting `src` displays only the text. |
-| `<Button>` | [ExXmlButton](../../../../libex2/exux/exbasic.h) | `ExBasic` | The XML button supports `onClick`. The C++ button [ExButton](ExButton.md) derives from `ExLabel` and can display both an image and text. |
-| `<ListView>` | [ExXmlListView](../../../../libex2/exux/exxmllistview.h) | `ExBasic` | Stores the items and exposes its internal [ExListView](ExListView.md) with `view()`. |
-| `<Surface>` | [ExXmlSurface](../../../../libex2/exux/exxmlsurface.h) | `ExBasic` | Uses `producer()` and `present()` to publish and display frames with its internal [ExSurface](ExSurface.md). |
-| `<Dialog>` | [ExXmlDialog](../../../../libex2/exux/exxmldialog.h) | `ExContainer` | Contains XML child widgets. Calling `open()` starts a modal session with [ExDialog](ExDialog.md). |
+| `<Image>` | [ExLabel](ExLabel.md) | `ExBasic` | Selects an image resource with `src` and positions and scales it with `fit`. Draws a placeholder if the image is missing. |
+| `<Label>` | [ExLabel](ExLabel.md) | `ExBasic` | Draws `text` over the image. Omitting `src` displays only the text. |
+| `<Button>` | [ExXmlButton](ExXmlButton.md) | `ExBasic` | The XML button supports `onClick`. The C++ button [ExButton](ExButton.md) derives from `ExLabel` and can display both an image and text. |
+| `<ListView>` | [ExXmlListView](ExXmlListView.md) | `ExBasic` | Stores the items and exposes its internal [ExListView](ExListView.md) with `view()`. |
+| `<Surface>` | [ExXmlSurface](ExXmlSurface.md) | `ExBasic` | Uses `producer()` and `present()` to publish and display frames with its internal [ExSurface](ExSurface.md). |
+| `<Dialog>` | [ExXmlDialog](ExXmlDialog.md) | `ExContainer` | Contains XML child widgets. Calling `open()` starts a modal session with [ExDialog](ExDialog.md). |
 
 Both `<Image>` and `<Label>` create an `ExLabel`. `ExLabel::createImage(parent)` creates an image-only widget with `src` and `fit` in addition to the common properties. `ExLabel::create(parent)` also exposes `text`, `align`, and `valign`.
 
@@ -146,7 +160,7 @@ Run the following commands from `extk-1.2/` on a Linux x86-64 host with no cross
     awk '/^```cpp$/ {code=1; next} code && /^```$/ {exit} code {print}' \
         docs/refdoc/en/api/ClassHierarchy.md > "$demo/types.cpp"
     g++ -std=c++17 -DCONF_X11 -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk -Ilibex2/exux \
-        -DCONF_CAIRO=1 -Iappcommon $(pkg-config --cflags cairo freetype2) appcommon/appcr.cpp "$demo/types.cpp" \
+        -DCONF_CAIRO=1 -Iappcommon $(pkg-config --cflags cairo freetype2) appcommon/appgl.cpp "$demo/types.cpp" \
         out/dbg/libextk_x11_x64.a out/dbg/libex2_x11_x64.a \
         -lX11 -lcairo -lpthread -lm -lz -lpng16 -ljpeg -lpixman-1 -lfreetype -lfontconfig \
         -lharfbuzz -licui18n -licuuc -licudata \

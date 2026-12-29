@@ -29,7 +29,7 @@ Linux에서는 `appcore_linux_x64_a.bin`을 실행합니다. Windows 콘솔에�
 
 x86-64 Linux 호스트에서 C++17과 POSIX 스레드를 지원하는 GCC, GNU Make와 기본 셸 도구를 준비해주세요. 이 글의 모든 빌드 명령은 프로젝트 루트 `extk-1.2/`에서 실행합니다. Linux 호스트에서는 `CONF_SDK`를 생략합니다.
 
-기본 빌드는 메모리 할당 횟수를 측정하기 위해 [watch_alloc.h](../../../appdemo/tests/watch_alloc.h)를 사용합니다. 소스 일부만 복사해 빌드한다면 이 헤더도 같은 위치에 두거나 `make -j4 CHECK_ALLOC=n appcore`로 측정을 끌 수 있습니다. `appdemo` 실행 파일은 필요하지 않습니다.
+기본 빌드는 메모리 할당 횟수를 세는 데 [watch_alloc.h](../../../appdemo/tests/watch_alloc.h)를 사용합니다. 소스 일부만 복사해 빌드한다면 이 헤더도 같은 위치에 두거나 `make -j4 CHECK_ALLOC=n appcore`로 측정을 끌 수 있습니다. `appdemo` 실행 파일은 필요하지 않습니다.
 
 ```sh
 make -j4 appcore

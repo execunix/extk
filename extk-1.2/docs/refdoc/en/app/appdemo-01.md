@@ -4,7 +4,7 @@
 
 ## Overview
 
-Start the X11 application on x86-64 Linux. The default 800 × 480 window shows a title, menus, buttons along the left and bottom, animated text, and a translucent viewer. The right button panel starts hidden. Compare the steps that produce the first frame with the terminal log.
+On x86-64 Linux, the default 800 × 480 X11 window shows a title, menus, buttons along the left and bottom, animated text, and a translucent viewer. The right button panel starts hidden. Compare the steps leading up to the first frame with the terminal log.
 
 **Key points**
 

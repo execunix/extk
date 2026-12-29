@@ -33,7 +33,7 @@ In libex2, [ExRender](../../../../libex2/extk/exrender.cpp) starts with the regi
 
 [`ExRender`](../../../../libex2/extk/exrender.h) traverses the widget tree to determine which regions to repaint on the canvas. When `Ex_Rebuild` is set, `Culling4ST` computes the exposed and opaque regions in a single traversal. When only the contents change, it can reuse the previous visible region.
 
-The examples use [`<extk2.h>`](../../../../libex2/extk/extk2.h) and `libex2`. Its [`Exgl`](../../../../libex2/exgl/exglapi.cpp) drawing context takes a canvas and a damage region. Both `libex2` and `libextk` use EXGL. An app that uses Cairo also compiles [appcr.cpp](../../../../appcommon/appcr.cpp) and links Cairo.
+The examples use [`<extk2.h>`](../../../../libex2/extk/extk2.h) and `libex2`. Its [`Exgl`](../../../../libex2/exgl/exglapi.cpp) drawing context takes a canvas and a damage region. Both `libex2` and `libextk` use EXGL. An app that uses Cairo also compiles [appgl.cpp](../../../../appcommon/appgl.cpp) and links Cairo.
 
 The output function passes **a separate region object** to [`render(painted)`](../../../../libex2/extk/exwindow.cpp) to receive the updated region for this frame. In the following example, the app's `send` function transfers one rectangle from the canvas to the display device.
 
@@ -58,12 +58,12 @@ The initial region passed to [`flushFunc`](../../../../libex2/extk/exwindow.cpp)
 
 | Members | Coordinated system | Meaning |
 | --- | --- | --- |
-| `area` | By Parents | Location and size of the app |
-| `origin` | Window Standard | widget Coordinates in the upper left |
-| `extent` | Window Standard | Squares on the screen. **Extents of parents.** Cut out the parents |
+| `area` | Parent coordinates | Position and size set by the app |
+| `origin` | Window coordinates | Top-left corner of the widget |
+| `extent` | Window coordinates | Widget rectangle **intersected with the parent’s extent** to clip any part outside the parent |
 | `visualRgn` | Window coordinates | **Visible region** = extent − opaque regions in front |
-| `opaqueRgn` | widget is | within the widget (`setOpaqueRegion`) |
-| `drawFunc` | - | drawing function. If not treated as transparent container |
+| `opaqueRgn` | Widget coordinates | Opaque part of the widget (`setOpaqueRegion`) |
+| `drawFunc` | - | Drawing function. Without one, the widget acts as a transparent container. |
 
 ### Flags
 
@@ -81,7 +81,7 @@ The initial region passed to [`flushFunc`](../../../../libex2/extk/exwindow.cpp)
 | --- | --- |
 | `origin` | Position of the canvas's top left corner in window coordinates. |
 | `gc` | The [`ExImage`](../../../../libex2/extk/eximage.h) that holds the pixels. Read `gc.bits` and the row stride `gc.bpl` on each draw because resizing can replace the buffer. |
-| `dc` | Optional pointer to an app-owned drawing object (`ExAppGdc*`). |
+| `dc` | Optional pointer to an app-owned drawing object (`ExAppGl*`). |
 | `update` | The renderer copies the region to `painted` before drawing and clears `update` afterward. |
 | `opaque` | Opaque region accumulated during the last culling pass |
 | `copyRgn` | Region that can be copied from a layer's dedicated canvas to the parent canvas |
@@ -214,7 +214,7 @@ The `painted` value at the end of the output is the number of squares updated th
 
 In step 2, draw 100×80 pixels in `back`, and again in step 8 only 100×30 pixels under opaque. Both stages draw the same area three widgets in turn. In step 4, `back.damage()` returns 1 and `painted` is empty.
 
-There are two squares that go into `painted` in step 6. The previous digit (200,20)-(260,80) and the new digit (250,150)-(300,200) cut from the window boundary. Among them, the area in which the window background callback is received is three squares minus the hidden parts of `front`. **Update region of the frame** and **Draw regions for each widget**.
+In step 6, `painted` contains two rectangles. The old position covers (200,20)–(260,80) and the new position, clipped to the window, covers (250,150)–(300,200). After subtracting the area covered by `front`, the window background callback receives three rectangles. Distinguish the **update region for the entire frame** from the **drawing region for each widget**.
 
 ## 8. Optimizing opaque and transparent drawing
 
@@ -226,7 +226,7 @@ A widget that opaques all pixels in an extent, such as a background, solid color
 
 ### 8.2 Use opaqueRgn for irregular shapes
 
-A clear widget with only the edges, like a rounded or trimmed panel, is designated as **the inner opaque part.** `setOpaqueRegion()`. When the layout changes, the area is recalculated by the widget's new size. Check out the calculation example in [Opaque area of the octagonal panel](appdemo-03.md#opaque-regions-and-dedicated-canvases).
+For a panel with rounded or cut corners, call `setOpaqueRegion()` with **only the opaque interior**. Recalculate the region from the new widget size after a layout change. See [Opaque region of the octagonal panel](appdemo-03.md#opaque-regions-and-dedicated-canvases) for an example.
 
 specify only the opaque part inside. `isOpaque()` is only a partial opaque region. `setOpaque(false)` will only turn off the full flag, so also call `setOpaqueRegion(ExRegion())` to clear the previously specified part.
 
@@ -248,7 +248,7 @@ void copyBackground(ExCanvas& canvas, const ExRegion& damage,
 }
 ```
 
-[EXGL](../../../../libex2/exgl/exglctx.cpp) writes synchronously, and `blitRgb()` invalidates the destination's cached alpha information. After writing directly to `gc.bits`, call `gc.dirtySurface()` to invalidate that information. In apps using Cairo, end the [`AppCr`](../../../../appcommon/appcr.h) scope before accessing the pixels directly.
+[EXGL](../../../../libex2/exgl/exglctx.cpp) writes synchronously, and `blitRgb()` invalidates the destination's cached alpha information. After writing directly to `gc.bits`, call `gc.dirtySurface()` to invalidate that information. In apps using Cairo, end the [`AppGl`](../../../../appcommon/appgl.h) scope before accessing the pixels directly.
 
 ### 8.4 Draw one damage box at a time
 

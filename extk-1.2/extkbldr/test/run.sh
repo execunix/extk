@@ -420,7 +420,7 @@ CPP
     dependency_extk="$(cd "$WORK" && pwd)/toolkit archives"
     mkdir -p "$dependency_out" "$dependency_extk/appcommon" "$dependency_extk/out/dbg" "$dependency_extk/out/rel"
     cp "$named_out/preferred.mk" "$dependency_out"
-    touch -t 202001010000 "$dependency_extk/appcommon/appcr.cpp" "$dependency_out/preferred_project.cpp" "$dependency_out/preferred_project.h" \
+    touch -t 202001010000 "$dependency_extk/appcommon/appgl.cpp" "$dependency_out/preferred_project.cpp" "$dependency_out/preferred_project.h" \
         "$dependency_out/preferred_main.cpp"
     touch -t 202001020000 "$dependency_out/preferred"
     touch -t 202001030000 "$dependency_extk/out/dbg/libextk_x11_x64.a" "$dependency_extk/out/dbg/libex2_x11_x64.a"

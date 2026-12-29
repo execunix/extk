@@ -1,4 +1,4 @@
-# ExTimer API
+# ExTimer 클래스
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExTimer.md)
 
@@ -6,7 +6,7 @@
 
 [libex2/excu/extimer.h](../../../../libex2/excu/extimer.h) · [libex2/excu/extimer.cpp](../../../../libex2/excu/extimer.cpp)
 
-[`ExTimer`](#extimer) · [`setup`](#setup) · [`init`](#init) · [`initBound`](#initbound) · [`fini`](#fini) · [`start`](#start) · [`startUs`](#startus) · [`startAt`](#startat) · [`stop`](#stop) · [`isActive`](#isactive) · [`tick`](#tick) · [`operator uint64`](#operator-uint64)
+[`ExTimer`](#extimer) · [`userdata_of`](#userdata_of) · [`setup`](#setup) · [`init`](#init) · [`initBound`](#initbound) · [`fini`](#fini) · [`start`](#start) · [`startUs`](#startus) · [`startAt`](#startat) · [`stop`](#stop) · [`isActive`](#isactive) · [`tick`](#tick) · [`operator uint64`](#operator-uint64)
 
 ## ExTimer
 
@@ -18,6 +18,7 @@
 #include <extk2.h>
 
 explicit ExTimer() noexcept;
+~ExTimer() noexcept override;
 ```
 
 **Library**
@@ -40,6 +41,47 @@ explicit ExTimer() noexcept;
 
 [`ExTimer::init`](ExTimer.md#init) · [`ExTimer::initBound`](ExTimer.md#initbound) · [`ExTimer::setup`](ExTimer.md#setup) · [`ExTimer::fini`](ExTimer.md#fini) · [예제](#examples)
 
+## userdata_of
+
+타이머와 함께 유지할 사용자 데이터를 읽고 씁니다.
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+union {
+    mutable uint64 u64[4];
+    mutable uint32 u32[8];
+    mutable void* ptr[4];
+};
+template <typename T> T& userdata_of() const;
+```
+
+**Arguments**
+
+- `T` — 저장소에 이미 존재하는 객체의 타입입니다. 크기, 정렬과 객체 수명은 호출자가 확인합니다.
+
+**Library**
+
+`libec2` / `libex2`
+
+**Description**
+
+세 배열은 같은 32바이트를 공유합니다. 생성자는 `u64`의 네 원소를 0으로 초기화합니다. 예를 들어 `timer.u64[0] = 3U`로 시작하고 콜백에서 `source->u64[0]`을 하나씩 줄일 수 있습니다. `stop()`과 `fini()`는 이 값을 초기화하지 않으므로 다시 사용할 때 시작값을 지정합니다. 포인터를 보관해도 타이머가 그 대상을 소유하지 않습니다.
+
+**Returns**
+
+`userdata_of<T>()`는 저장소 시작 위치를 `T&`로 반환합니다. 크기나 타입을 검사하거나 객체를 생성하지 않습니다. 단순한 카운터는 배열 원소를 직접 사용하면 됩니다.
+
+**Classification**
+
+타이머를 담당하는 워치의 스레드에서 접근합니다.
+
+**See also**
+
+[`init`](#init) · [`start`](#start) · [`fini`](#fini) · [예제](#examples)
+
 ## setup
 
 미리 구성한 `ExCallback`과 이벤트 루프를 타이머에 설정합니다.
@@ -49,6 +91,7 @@ explicit ExTimer() noexcept;
 ```cpp
 #include <extk2.h>
 
+const void* object;
 void setup(ExWatch* watch, const ExCallback& callback, const void* object = nullptr);
 ```
 
@@ -126,7 +169,7 @@ void init(ExWatch* watch, A* d, uint32 (A::*f)(B*, C*), B* obj);
 
 기존 예약과 수명 연결을 정리하고 `setup()`으로 새 콜백을 저장합니다. 타이머가 실행될 때 생성하는 정보는 `ExCbInfo`이며 `data`는 타이머를 가리킵니다. 콜백에서 사용하는 객체는 호출자가 관리합니다. 초기화 후 `start()`를 별도로 호출합니다.
 
-타이머마다 32바이트의 사용자 공간이 있습니다. `u64[4]`, `u32[8]`, `ptr[4]`는 같은 메모리를 공유합니다. 콜백은 [워치](ExWatch.md#init)의 스레드에서 실행됩니다. 위젯을 갱신하는 타이머는 `exWatchDisp`에, 통신 타임아웃과 재접속 타이머는 `exWatchMain`에 등록해주세요.
+콜백은 [워치](ExWatch.md#init)의 스레드에서 실행됩니다. 위젯 갱신은 `exWatchDisp`에서 처리합니다. 통신 타임아웃과 재접속은 입출력 핸들을 소유한 워치에서 처리합니다. [사용자 데이터](#userdata_of)에 호출 횟수 등을 보관할 수 있습니다.
 
 **Returns**
 
@@ -170,6 +213,8 @@ void initBound(ExWatch* watch, const ExWeakLife& life, A* receiver, uint32(A::*m
 **Description**
 
 초기화와 수신자 수명 무효화는 콜백이 실행되는 같은 이벤트 루프에서 처리합니다. 기존 예약을 취소하고 새 수명에 연결합니다. `receiver`나 `method`가 널이거나 토큰이 만료됐으면 `fini()`로 정리하고 종료합니다. 유효한 설정은 `start()`로 예약합니다. 토큰이 만료되면 실행 대기 중인 예약과 현재 콜백 이후의 반복이 취소되고 다시 초기화할 때까지 `start()`는 동작하지 않습니다.
+
+`initBound()`는 [수명 토큰](ExLife.md#weak)과 연결 노드를 준비할 때 메모리를 할당할 수 있습니다. 예약할 때마다 같은 타이머를 재사용하면 워치가 별도 노드를 만들지 않고 타이머 자체를 만료 시각 순으로 연결합니다. 수신자의 수명을 직접 관리할 때는 [init()](#init)으로 연결하고 수신자를 해제하기 전에 [fini()](#fini)를 호출합니다.
 
 **Returns**
 
@@ -300,7 +345,7 @@ bool startUs(uint64 initial, uint64 repeat = 0U);
 **Returns**
 
 예약하면 `true`를 반환합니다.
-연결된 콜백이 없거나 인자가 범위를 벗어나면 기존 예약을 유지하고 `false`를 반환합니다.
+워치나 콜백이 없거나 인자가 범위를 벗어나거나 워치 잠금을 획득하지 못하면 기존 예약을 유지하고 `false`를 반환합니다.
 
 **Classification**
 
@@ -347,7 +392,7 @@ bool startAt(uint64 deadline, uint64 repeat = 0U);
 **Returns**
 
 예약하면 `true`를 반환합니다.
-연결된 콜백이 없거나 인자가 범위를 벗어나면 기존 예약을 유지하고 `false`를 반환합니다.
+워치나 콜백이 없거나 인자가 범위를 벗어나거나 워치 잠금을 획득하지 못하면 기존 예약을 유지하고 `false`를 반환합니다.
 
 **Classification**
 
@@ -558,4 +603,4 @@ struct Blinker : ExWidget {
 };
 ```
 
-[이 예제 빌드와 실행](README.md#독립-예제-실행) · [connection.cpp](../../../../libex2/exux/tests/connection.cpp) · [페이지 처음](#extimer-api) · [API 색인](README.md)
+[이 예제 빌드와 실행](README.md#독립-예제-실행) · [connection.cpp](../../../../libex2/exux/tests/connection.cpp) · [페이지 처음](#extimer-클래스) · [API 색인](README.md)

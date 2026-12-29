@@ -1,8 +1,8 @@
-# ExLayout API
+# ExLayout 클래스
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExLayout.md)
 
-각 레이아웃에서 공통으로 쓰는 API로 여백과 위젯 사이의 간격을 설정하고 배치할 위젯을 등록합니다.
+모든 레이아웃은 `ExLayout`의 공통 API로 배치할 위젯을 등록하고 바깥 여백과 위젯 사이의 간격을 설정합니다.
 
 [libex2/exux/exlayout.h](../../../../libex2/exux/exlayout.h) · [libex2/exux/exlayout.cpp](../../../../libex2/exux/exlayout.cpp)
 
@@ -106,6 +106,8 @@ void addWidget(ExWidget* widget, int32 stretch = 1, int32 minimum = 0);
 
 레이아웃은 위젯 포인터만 저장합니다. 레이아웃을 사용하는 동안 위젯의 수명을 유지해주세요. 위젯을 등록해도 부모에 연결하거나 즉시 배치하지 않습니다. 가중치나 최소 길이가 음수이면 0으로 보정합니다. 격자와 스택은 두 값을 모두 무시합니다.
 
+등록한 위젯이 숨겨져 있어도 `apply()`의 배치 대상에 포함됩니다. 한 줄이나 한 열을 비율에 따라 나누려면 가로·세로 레이아웃을 사용합니다. 부모 크기가 바뀔 때 특정 가장자리의 여백을 유지하려면 [ExContainer와 앵커](ExBasic.md#setanchor)를 사용할 수 있습니다.
+
 **Returns**
 
 반환값이 없습니다.
@@ -145,4 +147,4 @@ void arrangeRow(ExWidget& label, ExWidget& value, int32 width) {
 | 200 | 178 | 64 | 114 |
 | 100 | 78 | 48 | 30 |
 
-[test.cpp](../../../../libex2/exux/tests/test.cpp) · [페이지 처음](#exlayout-api) · [API 색인](README.md)
+[test.cpp](../../../../libex2/exux/tests/test.cpp) · [페이지 처음](#exlayout-클래스) · [API 색인](README.md)

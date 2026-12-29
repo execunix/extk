@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     MPL-2.0
  */
 
-#include "../../../appcommon/appcr.h"
+#include "../../../appcommon/appgl.h"
 #undef NDEBUG
 #include <cassert>
 #include <cstring>

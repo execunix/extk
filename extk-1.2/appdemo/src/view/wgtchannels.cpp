@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include "../../../appcommon/appcr.h"
+#include "../../../appcommon/appgl.h"
 #include "osal/osal.h"
 #include "wgtchannels.h"
 #include "wgtsetup.h"
@@ -206,10 +206,10 @@ void WgtChannels::Terminal::sync(const CoreClient::Trace& next) {
 }
 
 void WgtChannels::Terminal::draw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* damage) {
-    using Color = AppCr::Color;
-    using Rect = AppCr::Rect;
+    using Color = AppGl::Color;
+    using Rect = AppGl::Rect;
     using Trace = CoreClient::Trace;
-    AppCr cr(canvas, damage);
+    AppGl cr(canvas, damage);
     const Rect box(widget->calcRect());
     const double x = box.x, y = box.y, w = box.w, h = box.h;
     const Color white(.97, .99, 1.), muted(.78, .87, .92), warning(1., .70, .52);
@@ -223,7 +223,7 @@ void WgtChannels::Terminal::draw(ExCanvas* canvas, const ExWgtRes* widget, const
     char text[64];
     std::snprintf(text, sizeof(text), "CH %02u", number);
     cr.set_font(res.f.gothic_B.crf, 16.);
-    cr.show_text(text, accent, Rect(x + 8, y, w - 16, 25.), AppCr::Left);
+    cr.show_text(text, accent, Rect(x + 8, y, w - 16, 25.), AppGl::Left);
     cr.set_font(res.f.gothic.crf, 12.);
     const auto& group = *static_cast<const WgtChannels*>(getParent());
     const auto& server = group.server;
@@ -236,7 +236,7 @@ void WgtChannels::Terminal::draw(ExCanvas* canvas, const ExWgtRes* widget, const
         std::snprintf(text, sizeof(text), "TCP  %u", unsigned(server.port()));
         status = text;
     }
-    cr.show_text(status, failed || retry ? warning : white, Rect(x + 8, y, w - 16, 25.), AppCr::Right);
+    cr.show_text(status, failed || retry ? warning : white, Rect(x + 8, y, w - 16, 25.), AppGl::Right);
     if (failed) {
         const char* reason = group.watchError ? group.watchError :
             server.error().empty() ? "Socket init failed" : server.error().c_str();
@@ -248,7 +248,7 @@ void WgtChannels::Terminal::draw(ExCanvas* canvas, const ExWgtRes* widget, const
                 if (!len) len = 19;
             }
             std::snprintf(text, sizeof(text), "%.*s", int(len), reason);
-            cr.show_text(text, warning, Rect(x + 7, y + 25 + row * 16, w - 14, 16.), AppCr::Left);
+            cr.show_text(text, warning, Rect(x + 7, y + 25 + row * 16, w - 14, 16.), AppGl::Left);
             reason += len;
             while (*reason == ' ') ++reason;
             ++row;
@@ -260,14 +260,14 @@ void WgtChannels::Terminal::draw(ExCanvas* canvas, const ExWgtRes* widget, const
     const bool compact = w < 184 || (w < 242 && view.received >= 1000000U);
     const Rect footer(x + 7, y + h - 21, w - 14, 21.);
     std::snprintf(text, sizeof(text), "%u pps", pps);
-    cr.show_text(text, accent, footer, AppCr::Left);
+    cr.show_text(text, accent, footer, AppGl::Left);
     if (compact && view.received) {
         const auto& last = view.replies[(view.received - 1) % view.replies.size()];
         std::snprintf(text, sizeof(text), "%u B", last.bytes);
         cr.show_text(text, white, Rect(footer.x + 14, footer.y, footer.w - 14, footer.h));
     }
     std::snprintf(text, sizeof(text), "ERR  %llu", static_cast<unsigned long long>(view.errors));
-    cr.show_text(text, view.errors ? warning : muted, footer, AppCr::Right);
+    cr.show_text(text, view.errors ? warning : muted, footer, AppGl::Right);
     const int rows = std::max(0, int((h - 48) / 16));
     const size_t count = std::min<uint64>(view.received, std::min<size_t>(rows, view.replies.size()));
     for (size_t i = 0; i < count; ++i) {
@@ -276,13 +276,13 @@ void WgtChannels::Terminal::draw(ExCanvas* canvas, const ExWgtRes* widget, const
         const bool newest = i + 1 == count;
         if (newest) cr.fill_rect_rgba(x, row.y, w, row.h, Color(accent.r, accent.g, accent.b, .13));
         std::snprintf(text, sizeof(text), "RX %u", reply.seq);
-        cr.show_text(text, newest ? accent : white, row, AppCr::Left);
+        cr.show_text(text, newest ? accent : white, row, AppGl::Left);
         if (!compact) {
             std::snprintf(text, sizeof(text), "%u B", reply.bytes);
             cr.show_text(text, muted, row);
         }
         if (reply.us >= 10000U) std::snprintf(text, sizeof(text), "%u ms", (reply.us + 500U) / 1000U);
         else std::snprintf(text, sizeof(text), "%u us", reply.us);
-        cr.show_text(text, white, row, AppCr::Right);
+        cr.show_text(text, white, row, AppGl::Right);
     }
 }

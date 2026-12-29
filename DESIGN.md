@@ -99,7 +99,7 @@
 
 - `add(cb)` 등 객체를 받는 등록 함수는 빈 객체와 중복 등록을 거부합니다.
   함수 포인터와 수신자를 받는 호환 경로는 목록이 노드를 할당합니다.
-  초기화 후 추가 할당을 피하려면 호출자가 미리 준비한 객체를 사용합니다.
+  초기화 후 추가 할당을 피하려면 호출자가 준비한 객체를 사용합니다.
 - `cb.unbind()`는 함수와 수신자를 유지하고 그 객체의 목록 등록만 해제합니다.
   함수와 수신자로 찾는 기존 `remove()`는 호출 순서에서 첫 일치 항목을 제거합니다.
   함수 주소가 같을 수 있으므로 일반 함수와 멤버 함수도 구별합니다.
@@ -118,7 +118,7 @@
   캡처 소유자가 먼저 소멸하면 연결을 해제하고 타이머도 정리합니다.
 - `reset()`은 목록 등록과 해제 대기, 캡처 생성·호출·소멸, 게이트와 타이머의
   캡처 참조가 끝난 뒤에만 성공합니다.
-  캡처 실행 중 소유자 자체를 파괴하면 프로그램이 중단됩니다.
+  캡처 실행 중 소유자를 파괴하면 프로그램이 중단됩니다.
   소유자 파괴는 호출이 끝난 뒤로 미룹니다.
 - `ExWatch`의 I/O와 `post()`는 이름이 있는 `ExCallback&`만 받습니다.
   큐와 I/O 등록은 소유자가 관리하는 콜백 주소를 빌려 씁니다.
@@ -204,7 +204,7 @@ WSL Linux x86-64, Ryzen 7 5700G, GCC 13.3, C++17, `-O2 -fno-rtti -fno-exceptions
 | 한 버킷에 여덟 타입이 충돌하는 경우 | 9.34 | 9.33 |
 
 여러 타입이 다른 버킷에 분산될 때 순회 비용이 줄었습니다.
-한 건만 등록하거나 모든 타입이 충돌하는 경우 차이가 작았습니다.
+한 건만 등록하거나 모든 타입이 충돌하면 차이가 작았습니다.
 실제 화면 처리 시간과 ARM 보드 성능은 별도 측정이 필요합니다.
 
 #### 2.1.3. 콜백 종류별 고정 풀과 복사 검토
@@ -330,9 +330,9 @@ Linux x86-64 GCC에서 슬롯은 96 B이고 이름, 통계와 워치 연결을 �
 워치와 연결한 풀은 경고 횟수를 누적하고 다음 대기 전에 한 줄로 모아 출력합니다.
 독립 풀은 기준을 넘을 때 바로 출력합니다.
 경고 메시지는 스택 버퍼에 작성합니다.
-슬롯 부족 또는 복사 불가 시 빈 핸들을 반환하고 실패 횟수를 기록합니다.
+슬롯이 부족하거나 복사할 수 없으면 빈 핸들을 반환하고 실패 횟수를 기록합니다.
 `ExCallbackBatch`에 등록한 핸들은 도중에 실패하거나 확정하지 않으면 일괄 해제합니다.
-같은 워치에서 묶음 등록 도중 이벤트를 호출하지 않습니다.
+같은 워치에서 묶음을 등록하는 동안에는 이벤트를 호출하지 않습니다.
 
 [팝업 메뉴](extk-1.2/appdemo/src/view/wgtmenu.cpp)와
 [설정 위젯](extk-1.2/appdemo/src/view/wgtsetup.cpp)에 묶음 등록을 적용했습니다.
@@ -418,7 +418,7 @@ Xvfb에서 Cairo와 EXGL 각각 팝업을 20회, 설정 위젯을 3회 열고 �
 내부 전용 경량 호출 경로는 실제 구성의 사용량을 확인한 뒤 검토합니다.
 
 [Windows](extk-1.2/libex2/excu/exwatch_w32.cpp)의 코어 워치는 최대 64칸을 사용합니다.
-모달 루프를 허용한 GUI 워치는 OS 메시지 대기에 한 자리를 남겨 최대 63칸을 사용합니다.
+모달 루프를 허용하는 워치는 OS 메시지 대기에 한 칸을 남겨 최대 63칸을 사용합니다.
 두 경우 모두 깨우기 핸들이 한 칸을 차지합니다.
 대기마다 핸들, 슬롯 번호와 등록 세대를 스택에 보관해 중첩 호출을 구분합니다.
 
@@ -441,7 +441,7 @@ WSL Linux x86-64, GCC 13.3, `-O2`에서 CPU를 고정하지 않고
 | 32회 | 63 ns/건 | 61 ns/건 |
 
 단건과 연속 호출에서 변화 방향이 달라 일관된 속도 개선은 확인하지 못했습니다.
-32비트와 ARM 보드의 크기, 정렬, 실제 부하와 대기 시간은 별도 확인이 필요합니다.
+32비트 환경과 ARM 보드에서는 크기, 정렬, 실제 부하와 대기 시간을 따로 확인해야 합니다.
 
 #### 2.1.7. 다른 앱의 콜백 소유권
 
@@ -717,7 +717,7 @@ WSL Linux x86-64의 fb0 Release에서 `libex2`를 정적으로 링크해 확인�
 이미지 배치와 텍스트 표시는 `ExLabel`이 맡고 [ExButton](extk-1.2/libex2/exux/exbutton.h)이
 그 기능을 상속합니다.
 XML `<Button>`은 `ExBasic`을 직접 상속한 `ExXmlButton`을 사용합니다.
-[AppCr](extk-1.2/appcommon/appcr.h)는 앱에서 Cairo를 선택할 때 사용하며,
+[AppGl](extk-1.2/appcommon/appgl.h)은 앱에서 Cairo를 선택할 때 사용하며,
 EXGL 구성에서는 `Exgl`의 별칭입니다.
 
 아래는 Cairo와 EXGL로 라이브러리를 따로 빌드하던 시기의 설계와 측정 기록입니다.
@@ -801,8 +801,9 @@ EXGL은 미리 준비한 여섯 장면을 각각 100회 그리는 동안 할당�
 | [이미지](extk-1.2/docs/refdoc/ko/api/ExImage.md#init)와 [캔버스](extk-1.2/docs/refdoc/ko/api/ExCanvas.md#init) | `ExImage::Buffer`에 주소, 바이트 수와 행 간격을 지정합니다. | 캔버스는 초기화한 최대 크기 안에서만 크기를 바꿉니다. |
 | [EXGL 글꼴](extk-1.2/libex2/exgl/exglfont.h) | `exglLoadFonts(data, bytes)`로 팩을 연결하고 `exglHasGlyphs()`로 문구를 검사합니다. | 모든 그리기를 마치고 `exglFreeFonts()`를 호출할 때까지 원본을 유지합니다. |
 
-[파괴 통지](extk-1.2/libex2/extk/exwidget.cpp), [윈도우 분리와 지연 수거](extk-1.2/libex2/extk/exapp.cpp)는
-각각 객체 안에 둔 연결 노드를 사용합니다.
+[파괴 통지](extk-1.2/libex2/extk/exwidget.cpp),
+[윈도우 분리와 지연 수거](extk-1.2/libex2/extk/exapp.cpp)는 각각 객체
+안에 둔 연결 노드를 사용합니다.
 하위 트리 파괴나 X11 종료 통지 도중에 다시 수거를 요청해도 통지 중인 객체를 반환하지 않습니다.
 `create()`로 만든 객체는 기존 규칙에 따라 삭제합니다.
 
@@ -832,7 +833,7 @@ appdemo의 두 구성을 비교할 때는 3.1절의 `make -C appdemo both`를 �
 
 | 경계 | 처리 기준 | 구현 또는 시험 |
 | --- | --- | --- |
-| 픽셀과 클리핑 | EXGL은 픽셀을 동기적으로 씁니다. 다른 그리기 객체에서 같은 버퍼를 수정하면 알파 상태를 무효화합니다. 캔버스가 바뀌면 현재 픽셀 주소와 행 간격을 다시 읽습니다. | [컨텍스트](extk-1.2/libex2/exgl/exglctx.cpp) · [앱 어댑터](extk-1.2/appcommon/appcr.cpp) |
+| 픽셀과 클리핑 | EXGL은 픽셀을 동기적으로 씁니다. 다른 그리기 객체에서 같은 버퍼를 수정하면 알파 상태를 무효화합니다. 캔버스가 바뀌면 현재 픽셀 주소와 행 간격을 다시 읽습니다. | [컨텍스트](extk-1.2/libex2/exgl/exglctx.cpp) · [앱 어댑터](extk-1.2/appcommon/appgl.cpp) |
 | 선의 경계 | 캔버스 밖에 선분을 추가해도 기존 선이 가장자리에서 덮는 픽셀이 바뀌지 않아야 합니다. | [래스터 처리](extk-1.2/libex2/exgl/exglraster.cpp) · [픽셀 검사](extk-1.2/appdemo/tests/render_exgl.cpp) |
 | fb0 회전 | appdemo에서 90도 또는 270도 회전하면 폭과 높이가 바뀝니다. 회전한 픽셀과 갱신 영역을 같은 출력 좌표에 맞춥니다. | [출력](extk-1.2/appdemo/src/lcdout.cpp) · [메모리 시험](extk-1.2/appdemo/tests/render_fb0.cpp) |
 | 텍스트 입력 | appdemo2 사용자 편집기의 이름 그리기, 클릭 위치 판정과 입력기 커서 위치에 같은 `NameLayout`을 사용합니다. 입력기 위치 갱신은 출력 단계에서 처리합니다. | [사용자 편집기](extk-1.2/appdemo2/src/view/wgtuseredit.cpp) · [출력 단계](extk-1.2/appdemo2/src/lcdout.cpp) |
@@ -1090,7 +1091,7 @@ Windows에서는 260자를 넘는 한글·이모지 경로의 PNG도 두 방식�
 `libec2`에는 GUI 스레드가 없고 `exWatchDisp`는 `nullptr`입니다.
 
 [ExThread](extk-1.2/libex2/excu/exthread.h)와 [구현](extk-1.2/libex2/excu/exthread.cpp)은
-스레드 객체와 콜백 수신자의 수명을 호출자가 관리하는 방식을 유지합니다.
+기존처럼 호출자가 스레드 객체와 콜백 수신자의 수명을 관리하도록 합니다.
 생성과 종료 대기는 한 소유자가 순서대로 처리합니다.
 소멸자에서 자동으로 대기하지 않습니다.
 
@@ -1324,7 +1325,7 @@ Visual Studio 2022용 솔루션은 2026의 v145 도구로 appdemo Release 빌드
 ### 13.1. P0 · 종료와 이벤트 전달, 자원 고갈
 
 - **01 · Linux 종료 경로의 중첩 루프 검증**
-  [ExQuitMainLoop()](extk-1.2/libex2/extk/exapp.cpp)는 분리된 GUI 워치를 직접 중단합니다.
+  [ExQuitMainLoop()](extk-1.2/libex2/extk/exapp.cpp)는 별도 GUI 스레드의 워치를 직접 중단합니다.
   같은 스레드에서는 `WM_QUIT` 게시에 실패하면 `setHalt()`를 호출합니다.
   [분리 실행 시험](extk-1.2/appdemo/tests/watch_gui.cpp)은 내부 메시지 256칸과
   게시 큐 64칸을 모두 채워 종료를 확인합니다.
@@ -1371,8 +1372,8 @@ Visual Studio 2022용 솔루션은 2026의 v145 도구로 appdemo Release 빌드
 
 ### 13.3. P2 · 플랫폼 공용화와 성능 검토
 
-- **10 · Windows 워치 간 통신**
-  [ExWatch](extk-1.2/libex2/excu/exwatch.h)의 `post()`, `postBatch()`와 `ExWatchGroup`을 공용화했습니다.
+- **10 · Windows 워치 간 통신** [ExWatch](extk-1.2/libex2/excu/exwatch.h)의 `post()`,
+  `postBatch()`와 `ExWatchGroup`을 공용화했습니다.
   Windows 실기에서 여러 송신자의 게시 순서, 일괄 등록 실패, 큐 포화 후 재사용과
   종료 중 게시를 반복 시험합니다.
 
@@ -1428,7 +1429,7 @@ Visual Studio 2022용 솔루션은 2026의 v145 도구로 appdemo Release 빌드
 | 12-29 | `9d8a82d4` | 공통 코어, 그래픽, GUI 기반, 공용 위젯을 네 디렉터리로 나눴습니다. 영역 처리를 통합하고 GUI 콜백 선언을 분리했습니다. `ExMsg::u64`를 두 칸으로 줄이고 위젯은 EXGL로 그립니다. | [라이브러리 배치](extk-1.2/docs/devnote/21_ExTk_Library_Layout.md) · [GUI 콜백](extk-1.2/libex2/extk/excbfunc.h) |
 | 12-29 | `f1619b2d` | `Exgl`에 도형 타입을 모으고 컨텍스트, 경로와 래스터 처리를 분리했습니다. 캔버스는 앱의 그리기 객체를 빌리며 Cairo도 같은 이미지 픽셀을 사용합니다. | [EXGL](extk-1.2/libex2/exgl/) · [캔버스](extk-1.2/libex2/extk/excanvas.h) |
 | 12-29 | `2472d359` | 모달 타입과 실행 루프를 GUI 쪽으로 옮겼습니다. 콘솔 워치는 윈도우 메시지나 모달 스택 없이 동작합니다. | [모달 루프](extk-1.2/libex2/extk/exmodal.cpp) · [콘솔 시험](extk-1.2/appdemo/tests/core_runtime.cpp) |
-| 12-29 | `cbb32ed3` | 그리기 선택을 앱으로 한정하고 `AppCr`와 공통 EXGL 빌드 규칙을 적용했습니다. Draw 콜백에서 상태 변경을 옮기고 입력, 포커스, 스트림 재진입, 회전, 선 그리기와 크기 변경을 수정했습니다. 파일 저장과 생성 코드의 이벤트 연결도 보완했습니다. | [그리기 시험](extk-1.2/appdemo/tests/render_test.sh) · [빌더 시험](extk-1.2/extkbldr/test/run.sh) |
+| 12-29 | `cbb32ed3` | 그리기 선택을 앱으로 한정하고 `AppGl`과 공통 EXGL 빌드 규칙을 적용했습니다. Draw 콜백에서 상태 변경을 옮기고 입력, 포커스, 스트림 재진입, 회전, 선 그리기와 크기 변경을 수정했습니다. 파일 저장과 생성 코드의 이벤트 연결도 보완했습니다. | [그리기 시험](extk-1.2/appdemo/tests/render_test.sh) · [빌더 시험](extk-1.2/extkbldr/test/run.sh) |
 
 ### 14.2. 공개 인터페이스와 프로젝트 이관
 

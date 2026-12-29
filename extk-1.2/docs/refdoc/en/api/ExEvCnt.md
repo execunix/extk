@@ -1,4 +1,4 @@
-# ExEvCnt API
+# ExEvCnt class
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExEvCnt.md)
 
@@ -363,4 +363,4 @@ struct Job {
 };
 ```
 
-[Build and run this example](README.md#run-standalone-examples) · [Calling code](../../../../libex2/excu/exwatch.cpp) · [Back to top](#exevcnt-api) · [API index](README.md)
+[Build and run this example](README.md#run-standalone-examples) · [Calling code](../../../../libex2/excu/exwatch.cpp) · [Back to top](#exevcnt-class) · [API index](README.md)

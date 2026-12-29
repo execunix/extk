@@ -331,7 +331,7 @@ The following output omits the library's debug logs. The completion count may in
 [main] exit
 ```
 
-> - The main thread registered with `ExInitProcess()` is in the `Borrowed` state. Call `leave()` and then `fini()`. There is no need to modify `tid` or `hThread` directly.
+> - `ExInitProcess()` registers the main thread in the `Borrowed` state. Call `leave()` and then `fini()`. You can leave `tid` and `hThread` unchanged.
 > - Once the termination flag is set, only the watch's owner thread can remove a registration with [`ioDel()`](../../../../libex2/excu/exwatch.h). The example closes the events after `fini()` has cleared both watches' registrations.
 > - The output was verified on Linux. Windows uses the same public API and handles waits on HANDLEs in [`exwatch_w32.cpp`](../../../../libex2/excu/exwatch_w32.cpp).
 > - Create `evJob` **before** starting the worker thread so a signal from an early call to `post()` survives until the worker starts.

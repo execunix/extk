@@ -11,7 +11,7 @@ Each channel has a [CameraTile](src/view/wndmain.cpp) that derives from `ExXmlBu
 The `ExEvent::Click` handler selects the channel.
 When the frame or state changes, `update()` calls `damage()`.
 `paint()` reads that state, draws the border and channel name with EXGL, and composites the video
-with `AppCr`.
+with `AppGl`.
 
 [Manual (Korean)](../docs/refdoc/ko/app/appcai.md) ·
 [Manual (English)](../docs/refdoc/en/app/appcai.md) ·
@@ -28,9 +28,10 @@ make -j8 appcai
 out/dbg/appcai_x11_x64_a.bin
 ```
 
-On Windows, open an MSYS2 MINGW64 shell. Use a C++17 compiler with POSIX thread support and install
-the development packages listed in the [shared build settings](../mkcore/extk-win32.mk) from the
+On Windows, open an MSYS2 MINGW64 shell.
+Use a C++17 compiler with POSIX thread support and install the development packages from the
 same environment.
+The [shared build settings](../mkcore/extk-win32.mk) list the required packages.
 
 ```sh
 make CONF_SDK=MSYS64 -j8 appcai
@@ -69,11 +70,11 @@ pacman -S --needed mingw-w64-x86_64-{cairo,freetype,libjpeg-turbo,libpng,harfbuz
 
 | Build option | Behavior |
 | --- | --- |
-| `APPCAI_MEDIA=auto` | Enable playback if all required packages are available. This is the default. |
+| `APPCAI_MEDIA=auto` | Enable playback by default if all required packages are available. |
 | `APPCAI_MEDIA=y` | Stop the build if any required playback package is missing. |
 | `APPCAI_MEDIA=n` | Disable playback. |
 
-With playback disabled, you can still display an empty grid and save it as a PNG.
+With playback disabled, the app can still display an empty grid and save it as a PNG.
 In that configuration, the app exits with an error if a visible channel has a nonempty `URL`.
 
 ### Build in Visual Studio
@@ -119,7 +120,8 @@ Add `/p:AppcaiMedia=false` to explicitly turn off playback.
 
 Save the following example as `extk-1.2/caminfo.ini` and prepare `left.mp4` and `right.mp4` in the
 same directory.
-Use a trusted local configuration file. Keep real connection details out of the repository.
+Use a trusted local configuration file.
+Keep real connection details out of the repository.
 
 ```ini
 [VIEW]
@@ -158,5 +160,5 @@ Running `make CONF_X11=n appcai` builds the capture-only executable `out/dbg/app
 
 On x86-64 Linux, run `make -C appcai test`.
 On Windows, run `make -C appcai CONF_SDK=MSYS64 test` in the MSYS2 MINGW64 shell.
-The tests cover configuration loading and grid controls. Builds with playback enabled also run media
-tests.
+The tests cover configuration loading and grid controls.
+Builds with playback enabled also run media tests.

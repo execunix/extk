@@ -6,7 +6,7 @@
 #ifndef __wgtmenu_h__
 #define __wgtmenu_h__
 
-#include "../../../appcommon/appcr.h"
+#include "../../../appcommon/appgl.h"
 #include <extk2.h>
 #include <list>
 
@@ -33,7 +33,7 @@ public:
     void attach(Menu* menu);
 public:
     ExWidget* view; // ref
-    AppCr::TextExtents extents;
+    AppGl::TextExtents extents;
 public:
     ~Menu();
     Menu();

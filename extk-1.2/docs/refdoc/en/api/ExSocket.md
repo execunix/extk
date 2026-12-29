@@ -1,4 +1,4 @@
-# ExSocket API
+# ExSocket class
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExSocket.md)
 
@@ -168,6 +168,10 @@ Turn off Nagle's algorithm for a TCP socket.
 bool setNoDelay(bool enable);
 ```
 
+**Arguments**
+
+- `enable` — Set to `true` to enable `TCP_NODELAY` or `false` to disable it.
+
 **Library**
 
 `libec2` / `libex2`
@@ -199,6 +203,10 @@ Send TCP keepalive probes on an idle connection.
 
 bool setKeepAlive(bool enable);
 ```
+
+**Arguments**
+
+- `enable` — Set to `true` to enable `SO_KEEPALIVE` or `false` to disable it.
 
 **Library**
 
@@ -299,4 +307,4 @@ int main() {
 
 The program prints `connected to 127.0.0.1:` followed by the server port, and then `reply: ping`. To connect to another host, replace the server with an address from [ExSockAddr::parse](ExSockAddr.md#parse).
 
-[Build and run this example](README.md#run-standalone-examples) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [Back to top](#exsocket-api) · [API index](README.md)
+[Build and run this example](README.md#run-standalone-examples) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [Back to top](#exsocket-class) · [API index](README.md)

@@ -38,9 +38,9 @@ In the table, the position is a pixel coordinate based on the upper left of the 
 | Status Bar `status` | (0, H − 30) | W × 30 | 800×30 |
 | 5 popup overlays | (0, 0) | W × H | 800×480 |
 
-The top of the menu and the body is 52, with a height of 44 plus an interval of 8.
-The text begins at x=166, passing the left margin of 8, menu width of 150, and interval between 8.
-Subtract to the right margin of 8 and you get 626.
+The menu and content area both start at y=52, below the 44-pixel title bar and an 8-pixel gap.
+The content starts at x=166 after the 8-pixel left margin, the 150-pixel menu, and an 8-pixel gap.
+Allowing another 8 pixels for the right margin leaves 626 pixels for the content.
 See the [frame constants](../../../../appdemo2/src/view/wndmain.cpp) and the [body rectangle calculation](../../../../appdemo2/src/view/wndmain.cpp).
 
 ### How the widget tree determines stacking order
@@ -49,16 +49,16 @@ See the [frame constants](../../../../appdemo2/src/view/wndmain.cpp) and the [bo
 
 Two widgets that overlap on the screen can have the same parent.
 Pressing **Add** in the user list view opens the editor on top of the list view popup.
-In [Member declaration of the window](../../../../appdemo2/src/view/wndmain.h) and [Reset child](../../../../appdemo2/src/view/wndmain.cpp), both `userList` and `userEdit` receive `WndMain` as parents.
-The order to open the two modals is covered in [Part 08](appdemo2-08.md).
+The [window member declarations](../../../../appdemo2/src/view/wndmain.h) and [child initialization code](../../../../appdemo2/src/view/wndmain.cpp) show that `userList` and `userEdit` both have `WndMain` as their parent.
+[Part 08](appdemo2-08.md) explains the order in which the two modal dialogs open.
 
-| What to look for on screen | Path in the tree Yes | Checkpoint |
+| What to find on screen | Example path in the tree | What to check |
 | --- | --- | --- |
 | First Menu Row | `menu/menu_0` | All 8 rows are direct children of `menu`. |
-| Counter Increase Button | `PageWidgets/btn_inc` | The page takes care of the placement and input of buttons. |
-| Animation stage and robots | `PageAnim/stage/robot` | [The robot widget](../../../../appdemo2/src/view/wgtpages.cpp) displays the finished frame in `ExSurface`. If the frame is not ready, the parent `stage` will draw it. |
-| Info Page Images | `PageAbout/about_image` | You can drag in the text. |
-| First row of user list view | `WgtUserListPopup/user_profiles_list/WgtList/row_0` | In frame(`user_profiles_list`), there is a list view(`WgtList`). |
+| Counter increment button | `PageWidgets/btn_inc` | The page handles button layout and input. |
+| Animation stage and robot | `PageAnim/stage/robot` | The [robot widget](../../../../appdemo2/src/view/wgtpages.cpp) displays the frame prepared with `ExSurface`. If the frame is not ready, the parent `stage` draws it directly. |
+| About page image | `PageAbout/about_image` | You can drag the image within the content area. |
+| First row of the user list view | `WgtUserListPopup/user_profiles_list/WgtList/row_0` | The frame (`user_profiles_list`) contains the list view (`WgtList`). |
 | Name field | `WgtUserEdit/user_name` | Since the editor is a direct child of the window, the path starts here. |
 
 The clock in the title bar prints together when you draw `title`.
@@ -132,7 +132,7 @@ When the coordinates change, the width and height are the same.
 | `visualRgn` | Subtract the front opaque area from `extent` | Areas that can actually be drawn |
 | `setSelect(ExBox)` | Four-way margin to apply to non-empty `extent` | Set display size and other input areas |
 
-[Coordinate Calculation](../../../../libex2/extk/exwidget.cpp) · [Crossing the Parent Area](../../../../libex2/extk/exwidget.cpp) · [Opaque area excluded](../../../../libex2/extk/exwidget.cpp) · [Determining input range](../../../../libex2/extk/exwidget.h) · [Pointer Comparison](../../../../appdemo2/src/view/wgtpages.cpp)
+[Calculating coordinates](../../../../libex2/extk/exwidget.cpp) · [Clipping to the parent](../../../../libex2/extk/exwidget.cpp) · [Excluding opaque regions](../../../../libex2/extk/exwidget.cpp) · [Hit testing](../../../../libex2/extk/exwidget.h) · [Pointer examples](../../../../appdemo2/src/view/wgtpages.cpp)
 
 **In the layout callback, calculate each child’s position from the new `area`.** The `calcRect()` method uses the stored origin.
 After the parent moves, the widget may retain its previous origin until the next culling pass.
@@ -187,7 +187,7 @@ Popup restricts panel size and drag position within an overlay that covers the e
 ## 5. Show and hide menus and pages
 
 [WgtMenu::entries[]](../../../../appdemo2/src/view/wgtmenu.cpp) specifies depth, action, argument, and label per row.
-[Reset Loop](../../../../appdemo2/src/view/wgtmenu.cpp) sets the name of the array index and `id`, and [Activation callback](../../../../appdemo2/src/view/wgtmenu.cpp) finds the action at the same index.
+The [initialization loop](../../../../appdemo2/src/view/wgtmenu.cpp) uses the array index to assign the name and `id`. The [activation callback](../../../../appdemo2/src/view/wgtmenu.cpp) uses the same index to look up the action.
 
 | Rows | Behavior | Results |
 | --- | --- | --- |
@@ -238,10 +238,10 @@ If the window manager changed the initial size, substitute the actual root dimen
 
 When you hide a page, you keep the object for the next display.
 When you exit the app, [Deleting objects with destroy() in the window](../../../../appdemo2/src/appdemo2.cpp) follows.
-[ExWidget::destroy()](../../../../libex2/extk/exwidget.cpp) terminates the widget's lifetime, disconnects the tree, and passes `Ex_CbDestroyed`.
-[`WndMain::stopDisplay()`](../../../../appdemo2/src/view/wndmain.cpp) grabs Main Watch's lock and cleans up the display timer and pending values until the callback is finished.
+[ExWidget::destroy()](../../../../libex2/extk/exwidget.cpp) ends the widget’s lifetime, detaches it from the tree, and sends `Ex_CbDestroyed`.
+[`WndMain::stopDisplay()`](../../../../appdemo2/src/view/wndmain.cpp) acquires the Main Watch lock, waiting for any running callback to finish. It then stops the display timer and clears pending values.
 [`WndMain::onDestroyed()`](../../../../appdemo2/src/view/wndmain.cpp) calls `stopDisplay()`, closes the input method, cleans up pointer marks and temporary input filters, and stops playing the robot. If you've already turned off the display timer while exiting `run_window()`, `stopDisplay()` will return immediately.
-If the new widget registers a timer or window filter, also specify where to turn it off.
+When a new widget registers a timer or window filter, decide where to remove it as well.
 
 ## Wrapping up
 

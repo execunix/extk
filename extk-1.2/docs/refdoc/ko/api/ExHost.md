@@ -1,4 +1,4 @@
-# ExHost API
+# ExHost 클래스
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExHost.md)
 
@@ -6,7 +6,7 @@
 
 [libex2/exux/exhost.h](../../../../libex2/exux/exhost.h) · [libex2/exux/exhost.cpp](../../../../libex2/exux/exhost.cpp)
 
-[`open`](#open) · [`renderPng`](#renderpng) · [`dispatchKey`](#dispatchkey) · [`dispatchTextInput`](#dispatchtextinput) · [`입력 게이트`](#입력-게이트) · [`runGui`](#rungui) · [`run`](#run)
+[`open`](#open) · [`renderPng`](#renderpng) · [`dispatchKey`](#dispatchkey) · [`dispatchTextInput`](#dispatchtextinput) · [`입력 게이트`](#입력-게이트) · [`onX11Event`](#onx11event) · [`runGui`](#rungui) · [`run`](#run)
 
 ## open
 
@@ -17,6 +17,7 @@
 
 ExHost(int argc, char* argv[]);
 ExHost();
+virtual ~ExHost();
 enum Flags : uint32 { Resizable = 1U, Headless = 2U };
 bool open(const std::string& title, int32 w, int32 h, uint32 flags = 0U);
 ExWindow* window() const noexcept;
@@ -40,6 +41,8 @@ uint32 getBackdrop() const noexcept;
 `ExHost(argc, argv)`는 `ExApp`과 Main Watch를 초기화합니다. 이미 초기화한 앱이나 [`runGui()`](#rungui)의 콜백에서는 기본 생성자를 사용해주세요. X11과 Windows에서는 `Resizable`로 윈도우 크기 변경을 허용합니다. fb0 구성에서는 `Headless`가 필요합니다. 화면이 있는 윈도우의 제목은 [ExWindow::setTitle()](ExWindow.md#settitle)로 전달합니다.
 
 열기 전에 `setBackdrop()`으로 배경색을 지정할 수 있습니다. 열린 뒤에 배경색을 바꾸면 전체 영역을 다시 그리도록 요청합니다. 같은 색을 지정하면 다시 그리지 않습니다.
+
+`setBackdrop()`의 기본 배경색은 `0xFF101010`입니다. [배경 그리기](../../../../libex2/exux/exhost_p.h)는 저장한 색의 RGB 성분을 사용하며 불투명하게 채웁니다. `Headless`에서도 `window()`로 `ExWindow`에 접근할 수 있으며 `hasDisplay()`는 `false`, `displayName()`은 빈 문자열입니다.
 
 **Returns**
 
@@ -121,13 +124,15 @@ ExGateOf<ExHost, ExHostKey> onKey;
 
 X11에서는 포인터 입력으로 포커스를 옮긴 뒤에 이어지는 키 입력을 전달합니다. 메시지 큐가 가득 차면 호스트가 포인터 메시지를 보관했다가 빈자리가 생기면 다시 넣습니다.
 
+활성 [대화상자](ExDialog.md#active)가 있으면 `dispatchKeyTo()`는 `boundary` 대신 그 대화상자 안에서 포커스를 찾습니다. `Ctrl+A`는 포커스가 있는 [ExTextField](ExTextField.md)의 전체 내용을 선택합니다. 대화상자가 없을 때 Tab과 Shift+Tab은 포커스를 옮기고 Enter와 Space는 포커스가 있는 위젯을 활성화합니다. 위젯이 먼저 처리한 키는 다시 실행하지 않습니다.
+
 **Returns**
 
 이벤트를 처리하면 `true`를 반환합니다.
 
 **Classification**
 
-GUI 스레드에서 호출해주세요.
+GUI 스레드에서 호출합니다.
 
 **See also**
 
@@ -163,7 +168,7 @@ std::function<ExTextInputTarget*()> textTarget;
 
 **Classification**
 
-GUI 스레드에서 호출해주세요.
+GUI 스레드에서 호출합니다.
 
 **See also**
 
@@ -223,11 +228,47 @@ host.onKey.link(view.lifetime(), [&view](ExHost*, ExHostKey* e) {
 
 **Classification**
 
-GUI 스레드에서 호출해주세요.
+GUI 스레드에서 호출합니다.
 
 **See also**
 
 [`ExGate`](ExGate.md) · [`dispatchKey`](#dispatchkey) · [`renderPng`](#renderpng)
+
+## onX11Event
+
+**Synopsis**
+
+```cpp
+#include <exhost.h>
+
+virtual bool onX11Event(const void* event);
+```
+
+**Arguments**
+
+`event`는 호출 중에만 유효한 `const XEvent*`입니다. 호출이 끝난 뒤에도 필요한 값은 미리 복사합니다.
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+[X11 백엔드](../../../../libex2/exux/exhost_x11.cpp)는 `XNextEvent()`로 이벤트를 꺼낸 직후, [XIM 필터](ExTextInput.md#character)와 호스트의 기본 처리에 앞서 이 보호 가상 함수를 호출합니다. 키와 마우스 버튼의 누름과 뗌, 포인터 이동과 진입·이탈 등을 원본 이벤트로 구분할 때 `ExHost` 파생 클래스에서 재정의합니다. 조합 입력과 [키 전달](#dispatchkey)을 계속하려면 관찰한 이벤트에 `false`를 반환합니다.
+
+Windows와 디스플레이가 없는 구성에서는 호출하지 않습니다.
+
+**Returns**
+
+`true`를 반환하면 호스트가 그 이벤트의 후속 처리를 건너뜁니다. 기본 구현은 `false`를 반환합니다.
+
+**Classification**
+
+보호 가상 함수. X11의 GUI 스레드에서 실행됩니다.
+
+**See also**
+
+[`ExHost::dispatchKey`](#dispatchkey) · [`ExInputMethod`](ExTextInput.md#exinputmethod) · [예제](#examples)
 
 ## runGui
 
@@ -291,6 +332,8 @@ int finish(int rc);
 
 윈도우를 연 뒤 `run()`으로 이벤트 루프를 실행하고 `quit()`으로 종료를 요청해주세요. `run()`은 루프가 끝나면 `close()`로 입력기와 윈도우를 해제합니다. `mainLoop()`만 사용하는 앱에서는 호출자가 정리합니다. [`runGui()`](#rungui)의 콜백에서 호출하면 `mainLoop()`는 GUI 스레드가 이미 잠근 `ExWatch`를 사용합니다. 헤드리스 작업을 마쳤거나 초기화에 실패하면 `finish()`를 호출해주세요.
 
+`run()`은 디스플레이가 연결된 윈도우에서만 이벤트 루프를 시작합니다. `Headless`이거나 열지 않은 호스트에서 호출하면 `finish(EXIT_FAILURE)`로 종료 처리를 합니다. `close()`는 입력 처리를 중단한 뒤 위젯을 파괴하고 플랫폼 리소스를 해제하며 반복 호출해도 됩니다. `ExHost(argc, argv)`로 만든 객체를 `finish()` 없이 소멸시키면 소멸자가 `finish(EXIT_FAILURE)`를 호출합니다.
+
 **Returns**
 
 `mainLoop()`는 루프 결과를 반환합니다. 인자 없이 만든 호스트의 `run()`과 `finish()`는 종료 코드를 반환합니다. `ExHost(argc, argv)`로 만든 호스트에서는 두 함수가 `ExApp::fini()`로 프로세스를 종료합니다.
@@ -334,4 +377,4 @@ bool sendSyllable(ExHost& host) {
 }
 ```
 
-[libex2/exux/exhost.cpp](../../../../libex2/exux/exhost.cpp) · [페이지 처음](#exhost-api) · [API 색인](README.md)
+[libex2/exux/exhost.cpp](../../../../libex2/exux/exhost.cpp) · [페이지 처음](#exhost-클래스) · [API 색인](README.md)

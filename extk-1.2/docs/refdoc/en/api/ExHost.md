@@ -1,4 +1,4 @@
-# ExHost API
+# ExHost class
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExHost.md)
 
@@ -6,7 +6,7 @@ Open a desktop window and forward key and composition events to the editor. Sele
 
 [libex2/exux/exhost.h](../../../../libex2/exux/exhost.h) · [libex2/exux/exhost.cpp](../../../../libex2/exux/exhost.cpp)
 
-[`open`](#open) · [`renderPng`](#renderpng) · [`dispatchKey`](#dispatchkey) · [`dispatchTextInput`](#dispatchtextinput) · [`Input gates`](#input-gates) · [`runGui`](#rungui) · [`run`](#run)
+[`open`](#open) · [`renderPng`](#renderpng) · [`dispatchKey`](#dispatchkey) · [`dispatchTextInput`](#dispatchtextinput) · [`Input gates`](#input-gates) · [`onX11Event`](#onx11event) · [`runGui`](#rungui) · [`run`](#run)
 
 ## open
 
@@ -17,6 +17,7 @@ Open a desktop window and forward key and composition events to the editor. Sele
 
 ExHost(int argc, char* argv[]);
 ExHost();
+virtual ~ExHost();
 enum Flags : uint32 { Resizable = 1U, Headless = 2U };
 bool open(const std::string& title, int32 w, int32 h, uint32 flags = 0U);
 ExWindow* window() const noexcept;
@@ -40,6 +41,8 @@ uint32 getBackdrop() const noexcept;
 `ExHost(argc, argv)` initializes `ExApp` and the Main Watch. Use the default constructor in an initialized application or in the [`runGui()`](#rungui) callback. `Resizable` permits resizing on X11 and Windows. The fb0 build requires `Headless`. Display windows forward title changes to [ExWindow::setTitle()](ExWindow.md#settitle).
 
 Call `setBackdrop()` before opening the host to set the initial background color. Changing the color after opening requests a full redraw. Setting the same color skips the request.
+
+The default backdrop is `0xFF101010`. The [backdrop draw callback](../../../../libex2/exux/exhost_p.h) fills the area opaquely with the stored RGB components. A `Headless` host still provides an `ExWindow` via `window()`. Its `hasDisplay()` returns `false` and `displayName()` returns an empty string.
 
 **Returns**
 
@@ -120,6 +123,8 @@ Use `ExKeyCode` in `key.code` and a combination of `ExModShift`, `ExModCtrl`, an
 Routing stops when the receiver linked to [`onKey`](#input-gates) sets `consumed`. Use `key.ch` for shortcuts. A `Char` event can carry several committed UTF-8 characters in `key.text`. Set `consumed` after direct insertion to prevent duplicate input. Default handling forwards text to the input target and routes navigation within the focus scope. `dispatchKeyTo()` skips the host gates.
 
 On X11, the host processes the focus change from a pointer event before routing the next key. If the message queue is full, the host keeps the pointer message and retries when space is available.
+
+When a [dialog is active](ExDialog.md#active), `dispatchKeyTo()` restricts focus to that dialog in place of `boundary`. `Ctrl+A` selects all text in a focused [ExTextField](ExTextField.md). Outside a dialog, Tab and Shift+Tab move focus, while Enter and Space activate the focused widget. Keys handled by the widget skip these default actions.
 
 **Returns**
 
@@ -229,6 +234,42 @@ Call on the GUI thread.
 
 [`ExGate`](ExGate.md) · [`dispatchKey`](#dispatchkey) · [`renderPng`](#renderpng)
 
+## onX11Event
+
+**Synopsis**
+
+```cpp
+#include <exhost.h>
+
+virtual bool onX11Event(const void* event);
+```
+
+**Arguments**
+
+`event` points to a `const XEvent` valid only during the call. Copy any values needed after the handler returns.
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+The [X11 backend](../../../../libex2/exux/exhost_x11.cpp) calls this protected virtual function immediately after `XNextEvent()` and before [XIM filtering](ExTextInput.md#character) and normal host processing. Override it in an `ExHost` subclass to inspect raw key and button presses and releases, pointer movement, entry, and exit. Return `false` after observing an event to preserve input composition and [key dispatch](#dispatchkey).
+
+Windows and headless hosts do not call this hook.
+
+**Returns**
+
+Returning `true` skips further host processing for the event. The default implementation returns `false`.
+
+**Classification**
+
+Protected virtual function. Runs on the GUI thread on X11.
+
+**See also**
+
+[`ExHost::dispatchKey`](#dispatchkey) · [`ExInputMethod`](ExTextInput.md#exinputmethod) · [Examples](#examples)
+
 ## runGui
 
 **Synopsis**
@@ -291,6 +332,8 @@ int finish(int rc);
 
 After opening the window, start the event loop with `run()` and request loop exit with `quit()`. When the loop ends, `run()` calls `close()` to release the input method and window. Callers using `mainLoop()` directly handle cleanup. Inside the [`runGui()`](#rungui) callback, `mainLoop()` uses the `ExWatch` that the GUI thread has already locked. Call `finish()` after headless work or initialization failure.
 
+`run()` starts the event loop only for a window with a display. Calling it on a `Headless` or unopened host invokes `finish(EXIT_FAILURE)`. `close()` stops input, destroys the widgets, and releases platform resources. Repeated calls are safe. Destroying a host created with `ExHost(argc, argv)` before finishing it invokes `finish(EXIT_FAILURE)`.
+
 **Returns**
 
 `mainLoop()` returns the loop result. With the default constructor, `run()` and `finish()` return the exit code. With `ExHost(argc, argv)`, both end the process with `ExApp::fini()`.
@@ -334,4 +377,4 @@ bool sendSyllable(ExHost& host) {
 }
 ```
 
-[libex2/exux/exhost.cpp](../../../../libex2/exux/exhost.cpp) · [Back to top](#exhost-api) · [API index](README.md)
+[libex2/exux/exhost.cpp](../../../../libex2/exux/exhost.cpp) · [Back to top](#exhost-class) · [API index](README.md)

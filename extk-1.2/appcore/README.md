@@ -3,7 +3,7 @@
 [English](README.en.md)
 
 appcore는 [libec2](../libex2/CORE.md)의 이벤트 처리와 통신을 검증하는 콘솔 앱입니다.
-자체 시험에서는 서버와 클라이언트가 한 프로세스에서 통신합니다.
+자체 시험에서는 서버와 클라이언트를 한 프로세스에서 실행합니다.
 프로세스나 장치 사이의 통신을 시험하려면 서버와 클라이언트를 따로 실행합니다.
 서버에 [appdemo](../docs/refdoc/ko/app/appdemo.md#appcore)를 연결하면 `libex2`로 만든
 화면에서 송수신 건수와 왕복 시간을 확인할 수 있습니다.
@@ -84,7 +84,7 @@ Linux에서 12개 시험을 모두 통과하면 마지막 줄에 `SUMMARY pass=1
 `memory`에서 콜백 풀을 모두 사용하면 고갈 경고가 한 번 나올 수 있습니다.
 Windows는 `local`과 가상 터미널을 사용하는 `serial` 자체 시험을 건너뜁니다.
 Windows에서 기본 10개 시험을 통과하면 `SUMMARY pass=10 fail=0 skip=2`가 나옵니다.
-서로 연결된 COM 포트가 있으면 Windows에서도 직렬 통신을 시험할 수 있습니다.
+Windows에서는 서로 연결한 COM 포트 두 개로 직렬 통신을 시험할 수 있습니다.
 MSYS2에서 `make CONF_SDK=MSYS64 test-appcore-full`은 자체 시험에 이어
 [TCP, UDP와 명명된 파이프](tests/win32.sh)로 클라이언트 두 개를 차례로 연결합니다.
 
@@ -181,8 +181,8 @@ printf 'tcp listen 0\nset 10 256\nstatus\nhalt\n' | out/dbg/appcore_linux_x64_a.
 
 ## 반복 시험과 회귀 검사
 
-Windows에서도 표준 입력에 파일이나 파이프를 연결할 수 있습니다.
-건수 제한 없이 실행 중인 서버에 `status`와 `stop`을 보낼 수 있습니다.
+Windows에서는 표준 입력에 파일이나 파이프를 연결해 건수 제한 없이 실행 중인 서버에
+`status`와 `stop`을 보낼 수 있습니다.
 MSYS2 셸의 `extk-1.2/`에서 MSVC 실행 파일을 검사하려면 다음 명령을 실행합니다.
 파일·파이프 입력과 TCP 설정 명령, TCP·UDP·명명된 파이프에서 두 클라이언트의 연속 접속을
 확인합니다.

@@ -1,4 +1,4 @@
-# ExImage API
+# ExImage class
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExImage.md)
 
@@ -8,7 +8,7 @@ The default build reads BMP, PNG, and JPEG and writes PNG. Set `CONF_IMAGE_BMP`,
 
 [libex2/extk/eximage.h](../../../../libex2/extk/eximage.h) · [libex2/extk/eximage.cpp](../../../../libex2/extk/eximage.cpp) · [libex2/exgl/exglbitmap.cpp](../../../../libex2/exgl/exglbitmap.cpp) · [libex2/extk/exim-io-jpg.cpp](../../../../libex2/extk/exim-io-jpg.cpp)
 
-[`create`](#create) · [`init`](#init) · [`clear`](#clear) · [`load`](#load) · [`loadFd`](#loadfd) · [`savePng`](#savepng) · [`savePngFd`](#savepngfd) · [`getPixel`](#getpixel) · [`setPixel`](#setpixel) · [`fill`](#fill) · [`makeTrans`](#maketrans) · [`makeGhost`](#makeghost) · [`applyOpacity`](#applyopacity) · [`grayscale`](#grayscale) · [`invert`](#invert) · [`flip`](#flip) · [`scaleFrom`](#scalefrom) · [`rotateFrom`](#rotatefrom) · [`exglMarkReadOnly`](#exglmarkreadonly) · [`fillBox`](#fillbox) · [`fillBoxRgb`](#fillboxrgb) · [`fillBoxAlpha`](#fillboxalpha) · [`drawBox`](#drawbox) · [`blit`](#blit) · [`blitRgb`](#blitrgb) · [`blitAlpha`](#blitalpha) · [`blitAlphaOver`](#blitalphaover)
+[`create`](#create) · [`init`](#init) · [`getBitsSize`](#getbitssize) · [`flushSurface`](#flushsurface) · [`clear`](#clear) · [`load`](#load) · [`loadFd`](#loadfd) · [`savePng`](#savepng) · [`savePngFd`](#savepngfd) · [`getPixel`](#getpixel) · [`setPixel`](#setpixel) · [`fill`](#fill) · [`makeTrans`](#maketrans) · [`makeGhost`](#makeghost) · [`applyOpacity`](#applyopacity) · [`grayscale`](#grayscale) · [`invert`](#invert) · [`flip`](#flip) · [`scaleFrom`](#scalefrom) · [`rotateFrom`](#rotatefrom) · [`exglMarkReadOnly`](#exglmarkreadonly) · [`fillBox`](#fillbox) · [`fillBoxRgb`](#fillboxrgb) · [`fillBoxAlpha`](#fillboxalpha) · [`drawBox`](#drawbox) · [`blit`](#blit) · [`blitRgb`](#blitrgb) · [`blitAlpha`](#blitalpha) · [`blitAlphaOver`](#blitalphaover)
 
 ## create
 
@@ -103,6 +103,69 @@ Image processing on Linux and Windows. Only one thread may access the same image
 
 [`create`](#create) · [`clear`](#clear) · [`fillBox`](#fillbox) · [`ExCanvas::init`](ExCanvas.md#init) · [Examples](#examples)
 
+## getBitsSize
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+size_t getBitsSize() const noexcept;
+```
+
+**Library**
+
+`libex2`
+
+**Description**
+
+The row stride `bpl` includes padding. For example, a 3 × 2 ARGB32 image with a 16-byte stride spans 32 bytes. Reducing the width with [`ExCanvas::resize()`](ExCanvas.md#resize) preserves the stride.
+
+**Returns**
+
+Returns `size_t(bpl) * height` for the current image. A metadata-only [`load()`](#load) can supply dimensions without allocating pixels. Check `bits` before accessing the data.
+
+**Classification**
+
+Serialize access to the same image across threads.
+
+**See also**
+
+[`init`](#init) · [`loadFd`](#loadfd) · [`ExCanvas::resize`](ExCanvas.md#resize) · [Examples](#examples)
+
+## flushSurface
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+void flushSurface() const;
+void dirtySurface() const;
+```
+
+**Library**
+
+`libex2`
+
+**Description**
+
+Both members pass `crs` to the [EXGL surface functions](../../../../libex2/exgl/exglctx.cpp). EXGL draws synchronously, so `flushSurface()` neither waits nor transfers pixels. `dirtySurface()` clears the cached alpha classification of the attached surface. Request a redraw separately with [`damage()`](ExWidget.md#damage).
+
+A canvas’s `gc` and an image loaded with pixel data each point `crs` at themselves. After `init()` alone, `crs` is `nullptr` and both functions do nothing. In that case, if you directly modify pixels that [`exglMarkReadOnly()`](#exglmarkreadonly) classified, call `exgl_surface_mark_dirty(&image)` to invalidate the classification.
+
+**Returns**
+
+These functions return no value.
+
+**Classification**
+
+Serialize access to the same image across threads.
+
+**See also**
+
+[`exglMarkReadOnly`](#exglmarkreadonly) · [`ExCanvas::init`](ExCanvas.md#init) · [Examples](#examples)
+
 ## clear
 
 **Synopsis**
@@ -174,7 +237,7 @@ Image processing on Linux and Windows. Only one thread may access the same image
 
 **See also**
 
-[`clear`](#clear) · [`blitAlphaOver`](#blitalphaover) · [`cairo_surface_flush()`](AppCr.md#cairo_surface_flush) · [Examples](#examples)
+[`clear`](#clear) · [`blitAlphaOver`](#blitalphaover) · [`cairo_surface_flush()`](AppGl.md#cairo_surface_flush) · [Examples](#examples)
 
 ## loadFd
 
@@ -973,7 +1036,7 @@ void blitAlphaOver(int32 dx, int32 dy, int32 w, int32 h,
 
 **Description**
 
-Composites a premultiplied source over the destination. Opaque pixels replace their targets. Zero-valued transparent pixels leave the target intact. Translucent pixels add the source to the remaining fraction of the destination.
+Composites a premultiplied source over the destination. An opaque source pixel replaces the destination pixel. A transparent source pixel with a value of zero leaves the destination unchanged. For a translucent pixel, the result is the source color plus the destination color scaled by the source transparency.
 
 **Returns**
 
@@ -1078,4 +1141,4 @@ struct Icon {
 };
 ```
 
-[Back to top](#eximage-api) · [API index](README.md)
+[Back to top](#eximage-class) · [API index](README.md)

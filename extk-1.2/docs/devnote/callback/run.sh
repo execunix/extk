@@ -10,7 +10,7 @@ trap 'rm -rf -- "$work"' EXIT
 make -s -C libex2/target-ar CONF_X11=n RELEASE_BUILD=y OUTDIR="$work/out" -j4 all
 for src in lifetime probe; do
     g++ -std=c++17 -O2 -Wall -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk -DCONF_CAIRO=1 $(pkg-config --cflags cairo freetype2) \
-        "$here/$src.cpp" appcommon/appcr.cpp "$work/out/libex2_fb0_x64.a" \
+        "$here/$src.cpp" appcommon/appgl.cpp "$work/out/libex2_fb0_x64.a" \
         $(pkg-config --libs gtk+-3.0 cairo freetype2 pixman-1 libpng libjpeg fontconfig) \
         -lpthread -lm -lz -o "$work/$src"
 done

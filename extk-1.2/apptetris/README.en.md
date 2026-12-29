@@ -6,7 +6,7 @@
 [API index](../docs/refdoc/en/api/README.md)
 
 apptetris uses `libextk` to create the window and widgets and to handle keyboard input.
-Partial updates in `libex2` redraw only the regions that changed.
+With partial updates, `libex2` redraws only the regions that changed.
 [TetrisGame](src/tetris.h) implements the game rules.
 [GameView](src/gameview.cpp) draws the current
 piece and the landing position calculated by the model.
@@ -77,5 +77,5 @@ make -C apptetris CONF_X11=y test-ui
 The `test` target builds only the game model.
 The `test-ui` target uses a headless `ExWindow` to check input, resizing, partial redraws, and
 object lifetimes.
-With `CONF_X11=n`, you can still
-[save PNGs and run tests](../docs/refdoc/en/app/apptetris.md#examples).
+With `CONF_X11=n`, the app still supports
+[PNG capture and testing](../docs/refdoc/en/app/apptetris.md#examples).

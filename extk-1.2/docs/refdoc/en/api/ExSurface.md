@@ -1,4 +1,4 @@
-# ExSurface API
+# ExSurface class
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExSurface.md)
 
@@ -6,7 +6,7 @@
 
 [libex2/exux/exsurface.h](../../../../libex2/exux/exsurface.h) · [libex2/exux/exsurface.cpp](../../../../libex2/exux/exsurface.cpp)
 
-[`init`](#init) · [`producer`](#producer) · [`Producer::publish`](#producerpublish) · [`present`](#present) · [`~ExSurface`](#exsurface)
+[`init`](#init) · [`producer`](#producer) · [`Producer::publish`](#producerpublish) · [`present`](#present) · [`~ExSurface`](#exsurface) · [`ExXmlSurface`](#exxmlsurface)
 
 ## init
 
@@ -34,7 +34,7 @@ uint32 init(ExWidget* parent, const char* name = "ExSurface", const ExRect* area
 
 Each initialization retires previous handles and discards pending frames. The widget allocates images on demand and reuses images of the requested size. Up to three images serve as the writing, pending, and displayed frames.
 
-The XML tag `<Surface>` creates an `ExXmlSurface`. Pass the handle from `producer()` to the worker thread and call `present()` on the GUI thread.
+The XML tag `<Surface>` creates an [`ExXmlSurface`](#exxmlsurface). Pass the handle from `producer()` to the worker thread and call `present()` on the GUI thread.
 
 **Returns**
 
@@ -109,6 +109,8 @@ The callback borrows a reusable `EXGL_FORMAT_ARGB32` image. Its previous content
 For direct pixel writes, use `exgl_image_surface_get_data()` and `exgl_image_surface_get_stride()`. On little-endian targets, the byte order is BGRA with premultiplied color channels. `publish()` calls `exgl_surface_flush()` before the callback and `exgl_surface_mark_dirty()` afterward.
 
 A newer completed frame replaces any frame still waiting for the GUI. A failed attempt leaves the pending and displayed frames intact. Publishing neither posts an event to the GUI nor requests a redraw.
+
+`paint` runs outside the frame exchange lock. If the GUI destroys or reinitializes the widget during painting, the callback can finish, but the producer skips publication to the retired queue and `publish()` returns `false`.
 
 **Returns**
 
@@ -188,6 +190,47 @@ Widgets and display. Use on the GUI thread.
 
 [`producer`](#producer) · [ExWidget::destroy](ExWidget.md#destroy) · [Examples](#examples)
 
+## ExXmlSurface
+
+**Synopsis**
+
+```cpp
+#include <exux2.h>
+
+static ExXmlSurface* create(ExWidget* parent);
+void setGeometry(int32 x, int32 y, int32 w, int32 h) override;
+const std::string& getPlaceholder() const noexcept;
+void setPlaceholder(const std::string& text);
+ExSurface::Producer producer() const noexcept;
+bool present();
+```
+
+**Arguments**
+
+`parent` is the parent widget. `x`, `y`, `w`, and `h` give its child’s position and size. `text` is the message to display while waiting for the first frame.
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+XML `<Surface>` creates an [ExXmlSurface](../../../../libex2/exux/exxmlsurface.h). Resizing with `setGeometry()` also resizes its inner `ExSurface`. Pass only a copy of the handle from [producer()](#producer) to a worker. Call `present()` on the GUI thread.
+
+[Presenting the first frame](../../../../libex2/exux/exxmlsurface.cpp) also redraws the outer widget. The placeholder disappears even under a translucent frame. Later calls to `setPlaceholder()` update the stored text without replacing the frame.
+
+**Returns**
+
+`create()` returns the new widget, or `nullptr` if initialization fails. `getPlaceholder()` returns a const reference to the text, and `producer()` returns a frame producer handle. `present()` returns `true` only when it takes a new frame. Setters return no value.
+
+**Classification**
+
+Shared widgets. Use on the GUI thread.
+
+**See also**
+
+[`ExXmlSurface`](ExXmlSurface.md) · [`ExSurface::Producer::publish`](#producerpublish) · [`ExSurface::present`](#present) · [`ExBasic`](ExBasic.md) · [Examples](#examples)
+
 ## Examples
 
 `Exgl::Surface*` is an `ExImage*`. Start at `bits` and advance by `bpl` bytes per row.
@@ -230,4 +273,4 @@ bool publishLevel(ExSurface::Producer out, uint8 level)
 
 Call `publishLevel(out, level)` on the worker for each new reading. If it publishes `64` and then `192` before the GUI timer calls `onGuiTimer()`, the bar fills to about 75%. Without a new reading, the next call returns `false`. On shutdown, stop the timer and call `close()` on the GUI thread.
 
-[surface.cpp](../../../../libex2/exux/tests/surface.cpp) · [Back to top](#exsurface-api) · [API index](README.md)
+[surface.cpp](../../../../libex2/exux/tests/surface.cpp) · [Back to top](#exsurface-class) · [API index](README.md)

@@ -1,20 +1,20 @@
-# AppCr API
+# AppGl class
 
-[API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/AppCr.md)
+[API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/AppGl.md)
 
-`libex2` draws ARGB32 images with `Exgl` and `exgl_*` functions. The app header aliases `AppCr` to `Exgl` by default.
+`libex2` draws ARGB32 images with `Exgl` and `exgl_*` functions. The app header aliases `AppGl` to `Exgl` by default.
 
-When you select `CONF_CAIRO=y` for [appdemo](../app/appdemo.md#exgl), the [build rules](../../../../mkcore/cairo.mk) set the C++ macro `CONF_CAIRO` to `1`. The app calls native Cairo with the `AppCr` class. The following `AppCr` and `cairo_*` entries describe this configuration.
+When you select `CONF_CAIRO=y` for [appdemo](../app/appdemo.md#exgl), the [build rules](../../../../mkcore/cairo.mk) set the C++ macro `CONF_CAIRO` to `1`. The app calls native Cairo with the `AppGl` class. The following `AppGl` and `cairo_*` entries describe this configuration.
 
-The application defines `ExAppGdc` for [`ExCanvas::dc`](ExCanvas.md#dc). Its draw callback can create an `AppCr` that shares the current canvas’s `gc`.
+The application defines `ExAppGl` for [`ExCanvas::dc`](ExCanvas.md#dc). Its draw callback can create an `AppGl` that shares the current canvas’s `gc`.
 
 EXGL blends images in preallocated buffers without allocating memory while drawing. On 64-bit targets where automatic vectorization has little effect, set `EXGL_SIMD=packed` to [compare the C++17 pixel-pair implementation with the default path](../app/appdemo.md#compare-exgl-blending-performance). On 32-bit targets, this option selects `scalar`.
 
-[The application adapter](../../../../appcommon/appcr.cpp) supplies the native implementation. Link it with Cairo and FreeType in the executable for both static and shared toolkit builds. Neither `libex2` nor `libextk` links Cairo directly.
+[The application adapter](../../../../appcommon/appgl.cpp) supplies the native implementation. Link it with Cairo and FreeType in the executable for both static and shared toolkit builds. Neither `libex2` nor `libextk` links Cairo directly.
 
-[appcommon/appcr.h](../../../../appcommon/appcr.h) · [appcommon/appcr.cpp](../../../../appcommon/appcr.cpp) · [libex2/extk/excanvas.h](../../../../libex2/extk/excanvas.h)
+[appcommon/appgl.h](../../../../appcommon/appgl.h) · [appcommon/appgl.cpp](../../../../appcommon/appgl.cpp) · [libex2/extk/excanvas.h](../../../../libex2/extk/excanvas.h)
 
-[`Exgl`](#exgl) · [`exgl_create`](#exgl_create) · [`AppCr`](#appcr) · [`fill_rect_rgba`](#fill_rect_rgba) · [`Face`](#face) · [`set_font`](#set_font) · [`show_text`](#show_text) · [`text_align`](#text_align) · [`text_extent`](#text_extent) · [`cairo_surface_flush`](#cairo_surface_flush) · [`cairo_surface_write_to_png`](#cairo_surface_write_to_png) · [`cairo_scaled_font_text_to_glyphs`](#cairo_scaled_font_text_to_glyphs)
+[`Exgl`](#exgl) · [`exgl_create`](#exgl_create) · [`AppGl`](#appgl) · [`fill_rect_rgba`](#fill_rect_rgba) · [`Face`](#face) · [`set_font`](#set_font) · [`show_text`](#show_text) · [`text_align`](#text_align) · [`text_extent`](#text_extent) · [`cairo_surface_flush`](#cairo_surface_flush) · [`cairo_surface_write_to_png`](#cairo_surface_write_to_png) · [`cairo_scaled_font_text_to_glyphs`](#cairo_scaled_font_text_to_glyphs)
 
 ## Exgl
 
@@ -46,7 +46,7 @@ void fill_rect_rgba(const Rect& r, const Color& c);
 
 **Description**
 
-`Exgl` owns an EXGL draw context of type [`ExglCtx`](../../../../libex2/exgl/exglctx.h). `eg()` and `cr()` return the same pointer. When sharing pixels with Cairo, finish the `AppCr` scope before returning to EXGL.
+`Exgl` owns an EXGL draw context of type [`ExglCtx`](../../../../libex2/exgl/exglctx.h). `eg()` and `cr()` return the same pointer. When sharing pixels with Cairo, finish the `AppGl` scope before returning to EXGL.
 
 Include [exgltypes.h](../../../../libex2/exgl/exgltypes.h) alone to use floating-point coordinates and colors. The existing names in `Exgl` are aliases for these types.
 
@@ -68,7 +68,7 @@ Use on the GUI thread.
 
 **See also**
 
-[ExCanvas](ExCanvas.md) · [AppCr](#appcr) · [Callback replacement example](../../../../libex2/exux/tests/exgl/drawing.h)
+[ExCanvas](ExCanvas.md) · [AppGl](#appgl) · [Callback replacement example](../../../../libex2/exux/tests/exgl/drawing.h)
 
 ## exgl_create
 
@@ -119,18 +119,18 @@ Synchronous CPU drawing. Serialize access to shared pixels.
 
 [Exgl](#exgl) · [ExImage](ExImage.md) · [EXGL test](../../../../appdemo/tests/render_exgl.cpp)
 
-## AppCr
+## AppGl
 
 **Synopsis**
 
 ```cpp
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 
-AppCr(const ExCanvas* const canvas, const ExRegion* const damage) noexcept;
-explicit AppCr(const Exgl& gl) noexcept;
+AppGl(const ExCanvas* const canvas, const ExRegion* const damage) noexcept;
+explicit AppGl(const Exgl& gl) noexcept;
 static ImageSurface surface(const ExImage& image) noexcept;
-~AppCr() noexcept;
+~AppGl() noexcept;
 operator cairo_t* () const noexcept;
 cairo_t* cr() const noexcept;
 ```
@@ -138,11 +138,13 @@ cairo_t* cr() const noexcept;
 **Arguments**
 
 - `canvas` — Initialized canvas. Keep it alive until drawing finishes.
-- `damage` — Nonempty region in window coordinates.
+- `damage` — Region in window coordinates. In a Draw callback, pass the supplied region unchanged. A null pointer adds no clip.
+- `gl` — `Exgl` that supplies the canvas and damage region. The constructor does not copy the current EXGL path or color.
+- `image` — ARGB32 image supplying the pixel address, width, height, and stride for `surface()`.
 
 **Library**
 
-`appcommon/appcr.cpp` · Cairo
+`appcommon/appgl.cpp` · Cairo
 
 **Description**
 
@@ -166,7 +168,7 @@ Use `cairo_ft_scaled_font_lock_face()` to borrow the native FreeType face. After
 
 **Returns**
 
-`cr()` returns a borrowed pointer to the context that `AppCr` owns. Do not call `cairo_destroy()` on it.
+The constructor and destructor return no value. `AppGl` owns the pointer obtained from `cr()` or conversion to `cairo_t*`. Do not call `cairo_destroy()` on it. `surface()` returns an `ImageSurface` smart pointer that calls `cairo_surface_destroy()`. It owns the surface and borrows the pixels. After `auto s = AppGl::surface(image)`, check the status with `cairo_surface_status(s.get())`.
 
 **Classification**
 
@@ -182,7 +184,7 @@ Widget drawing on the GUI thread. For worker threads, use an independent buffer 
 
 ```cpp
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 
 void fill_rect_rgba(const Rect& r, const Color& c);
 void fill_rect_rgba(float64 x, float64 y, float64 w, float64 h, const Color& c);
@@ -196,7 +198,7 @@ void fill_rect_rgba(float64 x, float64 y, float64 w, float64 h, const Color& c);
 
 **Library**
 
-`appcommon/appcr.cpp` · Cairo
+`appcommon/appgl.cpp` · Cairo
 
 **Description**
 
@@ -212,7 +214,7 @@ Widget drawing on Linux and Windows. Use the GUI thread.
 
 **See also**
 
-[`AppCr`](#appcr) · [`show_text`](#show_text) · [`ExImage::fillBox`](ExImage.md#fillbox) · [Examples](#examples)
+[`AppGl`](#appgl) · [`show_text`](#show_text) · [`ExImage::fillBox`](ExImage.md#fillbox) · [Examples](#examples)
 
 ## Face
 
@@ -220,7 +222,7 @@ Widget drawing on Linux and Windows. Use the GUI thread.
 
 ```cpp
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 
 struct Face {
     cairo_font_face_t* crf;
@@ -239,7 +241,7 @@ struct Face {
 
 **Library**
 
-`appcommon/appcr.cpp` · Cairo
+`appcommon/appgl.cpp` · Cairo
 
 **Description**
 
@@ -247,7 +249,7 @@ Each owner pairs a call to `initFtLib()` with a call to `finiFtLib()`. The last 
 
 An application that owns shared fonts can initialize FreeType and load the fonts on the main thread before calling [`ExApp::runGui()`](ExApp.md#rungui). While the GUI thread runs, only that thread may use these fonts and the shared FreeType library. The main thread releases the fonts and FreeType after `runGui()` joins the GUI thread and returns.
 
-Release these resources explicitly. Destroy the previous face before loading another into the same object. Once all windows and contexts using the font are gone, call `destroy()` on each face, then `finiFtLib()`.
+The application must release the font held by each `Face`. Before loading a different font into the same object, dispose of all `ExWindow` objects and drawing contexts that use the previous font, then call `destroy()`. At shutdown, release each font in the same order and call `finiFtLib()` last.
 
 **Returns**
 
@@ -267,7 +269,7 @@ Widget drawing on Linux and Windows. Use the GUI thread while it is running.
 
 ```cpp
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 
 void set_font(cairo_font_face_t* font, float64 size);
 ```
@@ -279,7 +281,7 @@ void set_font(cairo_font_face_t* font, float64 size);
 
 **Library**
 
-`appcommon/appcr.cpp` · Cairo
+`appcommon/appgl.cpp` · Cairo
 
 **Description**
 
@@ -303,7 +305,7 @@ Widget drawing on Linux and Windows. Use the GUI thread.
 
 ```cpp
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 
 void show_text(const char* utf8, const Color& c, const Rect& r, uint32 align = 0U);
 void show_text(const char* utf8, const Color& c, const Point& p);
@@ -320,7 +322,7 @@ void show_text(const char* utf8, float64 r, float64 g, float64 b, float64 x, flo
 
 **Library**
 
-`appcommon/appcr.cpp` · Cairo
+`appcommon/appgl.cpp` · Cairo
 
 **Description**
 
@@ -344,7 +346,7 @@ Widget drawing on Linux and Windows. Use the GUI thread.
 
 ```cpp
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 
 Point text_align(const char* utf8, const Rect& r, uint32 align = 0U);
 static Point text_align(const cairo_font_extents_t& fe, const cairo_text_extents_t& te,
@@ -360,7 +362,7 @@ static Point text_align(const cairo_font_extents_t& fe, const cairo_text_extents
 
 **Library**
 
-`appcommon/appcr.cpp` · Cairo
+`appcommon/appgl.cpp` · Cairo
 
 **Description**
 
@@ -384,7 +386,7 @@ Widget drawing on Linux and Windows. Use the GUI thread.
 
 ```cpp
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 
 static void text_extent(cairo_t* cr, cairo_font_face_t* crf, float64 size,
                         const char* utf8, cairo_text_extents_t* te);
@@ -399,7 +401,7 @@ static void text_extent(cairo_t* cr, cairo_font_face_t* crf, float64 size,
 
 **Library**
 
-`appcommon/appcr.cpp` · Cairo
+`appcommon/appgl.cpp` · Cairo
 
 **Description**
 
@@ -423,7 +425,7 @@ Widget drawing on Linux and Windows. Use the GUI thread.
 
 ```cpp
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 
 void cairo_surface_flush(cairo_surface_t* surface);
 void cairo_surface_mark_dirty(cairo_surface_t* surface);
@@ -438,7 +440,7 @@ void cairo_surface_mark_dirty_rectangle(cairo_surface_t* surface, int32 x, int32
 
 **Library**
 
-`appcommon/appcr.cpp` · Cairo
+`appcommon/appgl.cpp` · Cairo
 
 **Description**
 
@@ -464,7 +466,11 @@ Image buffer access. The caller must synchronize concurrent access to the same b
 
 ```cpp
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
+
+// AppGl
+static cairo_status_t writePng(cairo_surface_t* surface, const char* filename);
+static cairo_surface_t* readPng(const char* filename);
 
 cairo_status_t cairo_surface_write_to_png(cairo_surface_t* surface, const char* filename);
 cairo_status_t cairo_surface_write_to_png_stream(cairo_surface_t* surface, cairo_write_func_t write_func, void* closure);
@@ -481,11 +487,13 @@ cairo_surface_t* cairo_image_surface_create_from_png_stream(cairo_read_func_t re
 
 **Library**
 
-`appcommon/appcr.cpp` · Cairo
+`appcommon/appgl.cpp` · Cairo
 
 **Description**
 
-Supply a path for file output. Use the stream variants for memory or sockets. A callback returns `CAIRO_STATUS_SUCCESS` after the entire transfer, or `CAIRO_STATUS_WRITE_ERROR` or `CAIRO_STATUS_READ_ERROR` on failure. Keep C++ exceptions inside the callback.
+Use [`AppGl::writePng()` and `AppGl::readPng()`](../../../../appcommon/appgl.cpp) for UTF-8 file paths. On Windows the adapter converts the path, opens the file with `_wfopen()`, and calls the Cairo stream functions. The writer also reports errors when closing the file. On Linux the adapter passes valid paths to the Cairo file functions.
+
+For direct transfers to memory or sockets, use the stream functions. The callback returns `CAIRO_STATUS_SUCCESS` after transferring all requested bytes, or `CAIRO_STATUS_WRITE_ERROR` or `CAIRO_STATUS_READ_ERROR` on failure. Keep C++ exceptions inside the callback.
 
 **Returns**
 
@@ -505,7 +513,7 @@ Synchronous PNG I/O.
 
 ```cpp
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 
 cairo_status_t cairo_scaled_font_text_to_glyphs(cairo_scaled_font_t* scaled_font, float64 x, float64 y,
         const char* utf8, int32 utf8_len, cairo_glyph_t** glyphs, int32* num_glyphs,
@@ -521,7 +529,7 @@ cairo_status_t cairo_scaled_font_text_to_glyphs(cairo_scaled_font_t* scaled_font
 
 **Library**
 
-`appcommon/appcr.cpp` · Cairo
+`appcommon/appgl.cpp` · Cairo
 
 **Description**
 
@@ -547,14 +555,14 @@ Use the two rectangles from the [ExRender example](ExRender.md#examples) as the 
 
 ```cpp
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 #include <cstring>
 
 int main() {
     ExCanvas canvas;
     if (!canvas.init(800, 480)) return 1;
     {
-        AppCr background(&canvas, nullptr);
+        AppGl background(&canvas, nullptr);
         cairo_set_source_rgb(background, 1., 1., 1.);
         cairo_paint(background);
         cairo_set_source_rgb(background, 1., 0., 0.);
@@ -565,14 +573,14 @@ int main() {
     ExRegion damage(ExBox(10, 20, 18, 26));
     damage.combine(ExBox(300, 400, 308, 406));
     {
-        AppCr draw(&canvas, &damage);
+        AppGl draw(&canvas, &damage);
         cairo_set_source_rgb(draw.cr(), 1., 1., 1.);
         cairo_paint(draw.cr());
-        draw.fill_rect_rgba(300., 400., 8., 6., AppCr::Color(0., 0.5, 0.5));
+        draw.fill_rect_rgba(300., 400., 8., 6., AppGl::Color(0., 0.5, 0.5));
         if (cairo_status(draw) != CAIRO_STATUS_SUCCESS) return 2;
     }
 
-    auto surface = AppCr::surface(canvas.gc);
+    auto surface = AppGl::surface(canvas.gc);
     cairo_surface_t* const image = surface.get();
     cairo_surface_flush(image);
     if (cairo_surface_status(image) != CAIRO_STATUS_SUCCESS ||
@@ -587,15 +595,15 @@ int main() {
 }
 ```
 
-Set `example=AppCr` in [Run standalone examples](README.md#run-standalone-examples). The program returns 0 and writes `marker.png` in the working directory on success. Pixel `(10, 20)` is white, `(300, 400)` black, and `(301, 400)` teal.
+Set `example=AppGl` in [Run standalone examples](README.md#run-standalone-examples). The program returns 0 and writes `marker.png` in the working directory on success. Pixel `(10, 20)` is white, `(300, 400)` black, and `(301, 400)` teal.
 
-This callback draws an orange arc and percentage on a dark panel. The minimum width adds 12 pixels of padding on each side of the text. After `Face::initFtLib()`, prepare the font with `AppCr::Face face{};` and `face.load(dir, "NanumGothic.ttf")`. On success, use `ExDrawFunc(drawGauge, face.crf)`.
+The `drawGauge` callback draws an orange arc and percentage on a dark panel. The minimum width adds 12 pixels of padding on each side of the text. After `Face::initFtLib()`, prepare the font with `AppGl::Face face{};` and `face.load(dir, "NanumGothic.ttf")`. On success, use `ExDrawFunc(drawGauge, face.crf)`.
 
 After disposing of windows that use the face, call `face.destroy()`. Balance initialization with `Face::finiFtLib()` even if loading fails.
 
 ```cpp
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -603,7 +611,7 @@ After disposing of windows that use the face, call `face.destroy()`. Balance ini
 int32 fitWidth(cairo_t* cr, cairo_font_face_t* font, const char* text) {
     cairo_text_extents_t te{};
     cairo_save(cr);
-    AppCr::text_extent(cr, font, 18., text, &te);
+    AppGl::text_extent(cr, font, 18., text, &te);
     cairo_restore(cr);
     return static_cast<int32>(std::ceil(te.width)) + 24;
 }
@@ -611,9 +619,9 @@ int32 fitWidth(cairo_t* cr, cairo_font_face_t* font, const char* text) {
 void drawGauge(cairo_font_face_t* font, ExCanvas* canvas,
                const ExWgtRes* widget, const ExRegion* damage) {
     if (!font || damage->empty()) return;
-    AppCr cr(canvas, damage);
-    const AppCr::Rect rect(widget->calcRect());
-    AppCr::Color bg;
+    AppGl cr(canvas, damage);
+    const AppGl::Rect rect(widget->calcRect());
+    AppGl::Color bg;
     bg.setv(0x2D3440U);
     cr.fill_rect_rgba(rect, bg);
 
@@ -629,9 +637,9 @@ void drawGauge(cairo_font_face_t* font, ExCanvas* canvas,
     cairo_set_source_rgb(cr, .9, .5, .1);
     cairo_stroke(cr);
     cr.set_font(font, 18.);
-    cr.show_text(text, AppCr::Color(1., 1., 1.), rect,
-                 AppCr::Center | AppCr::VCenter);
+    cr.show_text(text, AppGl::Color(1., 1., 1.), rect,
+                 AppGl::Center | AppGl::VCenter);
 }
 ```
 
-[cairo.cpp](../../../../libex2/exux/tests/cairo.cpp) · [Back to top](#appcr-api) · [API index](README.md)
+[cairo.cpp](../../../../libex2/exux/tests/cairo.cpp) · [Back to top](#appgl-class) · [API index](README.md)

@@ -1,4 +1,4 @@
-# ExRegion API
+# ExRegion struct
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExRegion.md)
 
@@ -6,7 +6,7 @@ Represent a damaged region as a list of nonoverlapping rectangles. Each set oper
 
 [libex2/extk/exregion.h](../../../../libex2/extk/exregion.h) · [libex2/extk/exregion.cpp](../../../../libex2/extk/exregion.cpp) · [libex2/extk/exgeomet.h](../../../../libex2/extk/exgeomet.h)
 
-[`ExRegion`](#exregion) · [`combine`](#combine) · [`intersect`](#intersect) · [`subtract`](#subtract) · [`x_or`](#x_or) · [`contain`](#contain) · [`empty`](#empty) · [`equal`](#equal) · [`getClipRect`](#getcliprect) · [`getRects`](#getrects) · [`move`](#move) · [`shrink`](#shrink) · [`setRect`](#setrect) · [`setEmpty`](#setempty) · [`copy`](#copy) · [`clear`](#clear)
+[`ExRegion`](#exregion) · [`combine`](#combine) · [`intersect`](#intersect) · [`subtract`](#subtract) · [`x_or`](#x_or) · [`contain`](#contain) · [`empty`](#empty) · [`equal`](#equal) · [`getClipRect`](#getcliprect) · [`getRects`](#getrects) · [`enumSpansintersect`](#enumspansintersect) · [`move`](#move) · [`shrink`](#shrink) · [`setRect`](#setrect) · [`setEmpty`](#setempty) · [`copy`](#copy) · [`clear`](#clear)
 
 ## ExRegion
 
@@ -55,6 +55,10 @@ Only use a larger rectangle for damage tracking.
 Recompute exact clipping or opacity with sufficient storage.
 `clear()`, `setEmpty()`, and `setRect()` reset the fault.
 
+A default region stores one box directly in `extent`. For multiple boxes, it searches the [shared pool](../../../../libex2/extk/exregion.cpp) from the smallest suitable block size upward. The current pool has 64 blocks of 12 boxes, 16 of 64, and 8 of 256. An operation may need space for both input and output at once, so the final box count alone cannot predict storage needs.
+
+`empty()` tests only `n_boxes == 0`. Check `overflowed()` first to distinguish an empty result from a storage failure. Combining a failed region into another region propagates the failure to the destination.
+
 **Returns**
 
 `bindStorage()` returns `false` for a nonempty or already bound destination,
@@ -65,7 +69,7 @@ Temporary shortages can clear once blocks become available. An invalid block ret
 
 **Classification**
 
-Region operations on Linux and Windows. Synchronize access so that no other thread accesses the region while a thread modifies it.
+Region operations on Linux and Windows. Synchronize access so that only the thread modifying the region can access it during the change.
 
 **See also**
 
@@ -101,7 +105,7 @@ No return value.
 
 **Classification**
 
-Region operations on Linux and Windows. Synchronize access so that no other thread accesses the region while a thread modifies it.
+Region operations on Linux and Windows. Synchronize access so that only the thread modifying the region can access it during the change.
 
 **See also**
 
@@ -137,7 +141,7 @@ No return value.
 
 **Classification**
 
-Region operations on Linux and Windows. Synchronize access so that no other thread accesses the region while a thread modifies it.
+Region operations on Linux and Windows. Synchronize access so that only the thread modifying the region can access it during the change.
 
 **See also**
 
@@ -173,7 +177,7 @@ No return value.
 
 **Classification**
 
-Region operations on Linux and Windows. Synchronize access so that no other thread accesses the region while a thread modifies it.
+Region operations on Linux and Windows. Synchronize access so that only the thread modifying the region can access it during the change.
 
 **See also**
 
@@ -207,7 +211,7 @@ No return value.
 
 **Classification**
 
-Region operations on Linux and Windows. Synchronize access so that no other thread accesses the region while a thread modifies it.
+Region operations on Linux and Windows. Synchronize access so that only the thread modifying the region can access it during the change.
 
 **See also**
 
@@ -243,7 +247,7 @@ For a point, returns `true` if the point lies inside the region. For a box, retu
 
 **Classification**
 
-Region operations on Linux and Windows. Synchronize access so that no other thread accesses the region while a thread modifies it.
+Region operations on Linux and Windows. Synchronize access so that only the thread modifying the region can access it during the change.
 
 **See also**
 
@@ -273,7 +277,7 @@ Returns `true` if `n_boxes == 0`.
 
 **Classification**
 
-Region operations on Linux and Windows. Synchronize access so that no other thread accesses the region while a thread modifies it.
+Region operations on Linux and Windows. Synchronize access so that only the thread modifying the region can access it during the change.
 
 **See also**
 
@@ -310,7 +314,7 @@ Returns `true` for a match.
 
 **Classification**
 
-Region operations on Linux and Windows. Synchronize access so that no other thread accesses the region while a thread modifies it.
+Region operations on Linux and Windows. Synchronize access so that only the thread modifying the region can access it during the change.
 
 **See also**
 
@@ -344,7 +348,7 @@ No return value.
 
 **Classification**
 
-Region operations on Linux and Windows. Synchronize access so that no other thread accesses the region while a thread modifies it.
+Region operations on Linux and Windows. Synchronize access so that only the thread modifying the region can access it during the change.
 
 **See also**
 
@@ -389,11 +393,52 @@ An empty, valid region accepts a null output and zero capacity.
 
 **Classification**
 
-Region operations on Linux and Windows. Synchronize access so that no other thread accesses the region while a thread modifies it.
+Region operations on Linux and Windows. Synchronize access so that only the thread modifying the region can access it during the change.
 
 **See also**
 
 [`getClipRect`](#getcliprect) · [`copy`](#copy) · [Examples](#examples)
+
+## enumSpansintersect
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+typedef void (*ExSpanFunc)(ExSpan* span, void* data);
+
+void enumSpansintersect(const ExSpan* spans, int32 n_spans, bool sorted,
+                        ExSpanFunc spanfunc, void* data);
+```
+
+**Arguments**
+
+- `spans`, `n_spans` — Array of horizontal spans and its element count.
+- `sorted` — Set to `true` only for nondecreasing `y` coordinates.
+- `spanfunc`, `data` — Callback for each clipped span and the pointer passed to it.
+
+**Library**
+
+`libex2`
+
+**Description**
+
+In input order, the function clips each horizontal interval `[x, x + w)` to the region and invokes the callback for every nonempty intersection. It skips spans whose width is zero or negative. A gap between two boxes on the same line can produce two callbacks for one input span. With `sorted` set to `true`, the scan skips boxes above the lines already visited.
+
+The callback’s `ExSpan*` points to a temporary object valid only during that call. Copy any values you need later. Leave the region and input array unchanged during enumeration.
+
+**Returns**
+
+No return value. The function skips the callback if the region is empty, `n_spans <= 0`, or either `spans` or `spanfunc` is `nullptr`.
+
+**Classification**
+
+Region traversal. Prevent other threads from modifying the region until this call returns.
+
+**See also**
+
+[`getRects`](#getrects) · [`intersect`](#intersect) · [`ExBox`](ExBox.md#exbox) · [Examples](#examples)
 
 ## move
 
@@ -424,7 +469,7 @@ No return value.
 
 **Classification**
 
-Region operations on Linux and Windows. Synchronize access so that no other thread accesses the region while a thread modifies it.
+Region operations on Linux and Windows. Synchronize access so that only the thread modifying the region can access it during the change.
 
 **See also**
 
@@ -459,7 +504,7 @@ No return value.
 
 **Classification**
 
-Region operations on Linux and Windows. Synchronize access so that no other thread accesses the region while a thread modifies it.
+Region operations on Linux and Windows. Synchronize access so that only the thread modifying the region can access it during the change.
 
 **See also**
 
@@ -493,7 +538,7 @@ No return value.
 
 **Classification**
 
-Region operations on Linux and Windows. Synchronize access so that no other thread accesses the region while a thread modifies it.
+Region operations on Linux and Windows. Synchronize access so that only the thread modifying the region can access it during the change.
 
 **See also**
 
@@ -523,7 +568,7 @@ No return value.
 
 **Classification**
 
-Region operations on Linux and Windows. Synchronize access so that no other thread accesses the region while a thread modifies it.
+Region operations on Linux and Windows. Synchronize access so that only the thread modifying the region can access it during the change.
 
 **See also**
 
@@ -560,7 +605,7 @@ Check `overflowed()` on the destination after copying. If the source reports ove
 
 **Classification**
 
-Region operations on Linux and Windows. Synchronize access so that no other thread accesses the region while a thread modifies it.
+Region operations on Linux and Windows. Synchronize access so that only the thread modifying the region can access it during the change.
 
 **See also**
 
@@ -590,7 +635,7 @@ No return value.
 
 **Classification**
 
-Region operations on Linux and Windows. Synchronize access so that no other thread accesses the region while a thread modifies it.
+Region operations on Linux and Windows. Synchronize access so that only the thread modifying the region can access it during the change.
 
 **See also**
 
@@ -647,4 +692,4 @@ The output is `boxes=4 pixels=112`. The inner 16 × 8 pixels are excluded.
 
 Set `example=ExRegion` in [Run standalone examples](README.md#run-standalone-examples).
 
-[Back to top](#exregion-api) · [API index](README.md)
+[Back to top](#exregion-struct) · [API index](README.md)

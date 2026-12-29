@@ -11,7 +11,7 @@
 
 `8eb306e`에서 [ExRender](../../libex2/extk/exrender.cpp)는 전용 캔버스 안에서 그릴 영역과 부모에 합성할 `copyRgn`을 분리했습니다. [ExWindow::render(painted)](../../libex2/extk/exwindow.cpp#L631)로 이번 프레임에서 `ExWindow`에 반영한 영역도 얻을 수 있습니다. 이 예제는 현재 구현에서 같은 패널에 전용 캔버스를 사용할 때와 직접 그릴 때를 비교합니다.
 
-**이동 거리가 같아도 내용이 바뀌면 캐시를 재사용할 수 있는 조건이 달라집니다.** `move`와 `color+move`의 윈도우 갱신 면적은 같습니다. 두 경우의 `fills`를 비교하면 내용을 다시 그렸는지 알 수 있습니다. [패널의 재사용 조건](02_ExRender_OwnGC_Analysis.md#4-재사용이-깨지는-조건)과 [겹친 위젯의 예](04_ExRender_Visual_Analysis.md)도 함께 확인해주세요.
+**이동 거리가 같아도 내용이 바뀌면 캐시 재사용 조건이 달라집니다.** `move`와 `color+move`의 윈도우 갱신 면적은 같습니다. 두 경우의 `fills`를 비교하면 내용을 다시 그렸는지 알 수 있습니다. [패널의 재사용 조건](02_ExRender_OwnGC_Analysis.md#4-재사용이-깨지는-조건)과 [겹친 위젯의 예](04_ExRender_Visual_Analysis.md)도 함께 확인하면 됩니다.
 
 ---
 ## 2. 실험 조건
@@ -42,7 +42,7 @@ Linux x86-64 호스트의 `extk-1.2/`에서 실행해주세요. SDK를 활성화
     awk '/^```cpp$/ {code=1; next} code && /^```$/ {exit} code {print}' \
         docs/devnote/03_ExRender_Performance_Guide.md > "$work/bench.cpp"
     g++ -std=c++17 -Wall -O2 -DCONF_X11 -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk \
-        -DCONF_CAIRO=1 -Iappcommon $(pkg-config --cflags cairo freetype2) appcommon/appcr.cpp \
+        -DCONF_CAIRO=1 -Iappcommon $(pkg-config --cflags cairo freetype2) appcommon/appgl.cpp \
         "$work/bench.cpp" out/rel/libex2_x11_x64.a \
         $(pkg-config --libs cairo x11 libjpeg libpng freetype2) -pthread \
         -o "$work/bench"
@@ -57,7 +57,7 @@ Linux x86-64 호스트의 `extk-1.2/`에서 실행해주세요. SDK를 활성화
 ---
 ## 4. 측정 예제
 
-첫 렌더링과 준비 구간 32프레임을 제외한 뒤 256프레임을 측정합니다. `steady_clock`으로 [`ExWindow::render(painted)`](../refdoc/ko/api/ExWindow.md#render) 한 번의 경과 시간을 잽니다. 상태 변경과 픽셀 검사는 측정 구간 밖에서 합니다. `painted`는 `window.canvas->update`와 별개의 객체입니다.
+첫 렌더링과 준비 구간 32프레임을 제외하고 256프레임을 측정합니다. `steady_clock`으로 [`ExWindow::render(painted)`](../refdoc/ko/api/ExWindow.md#render)를 한 번 호출할 때마다 걸린 시간을 잽니다. 상태 변경과 픽셀 검사는 측정 구간 밖에서 합니다. `painted`는 `window.canvas->update`와 별개의 객체입니다.
 
 ```cpp
 /*
@@ -65,7 +65,7 @@ Linux x86-64 호스트의 `extk-1.2/`에서 실행해주세요. SDK를 활성화
  * SPDX-License-Identifier:     MIT
  */
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 #include <cairo/cairo.h>
 #include <algorithm>
 #include <array>
@@ -81,7 +81,7 @@ struct Scene {
     ~Scene() { window.destroy(); }
 
     void draw(ExCanvas* target, const ExWgtRes* w, const ExRegion* damage) {
-        AppCr cr(target, damage);
+        AppGl cr(target, damage);
         if (w == &window) {
             cairo_set_source_rgb(cr, 0, 0, 0);
         } else if (panel.canvas && target != panel.canvas) {

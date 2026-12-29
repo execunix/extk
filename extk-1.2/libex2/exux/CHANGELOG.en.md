@@ -56,281 +56,272 @@
 
 ## 2026-12-27 · Lock and dialog reentry in Win32 message processing
 
-- [Message Processing Test](tests/win32/message.cpp) checks the lock ownership of the window
-  procedures called by `ExMsgFifo::filter()` and `ExPeekMessage()` on a single thread and two
-  threads.
-  If you hide or destroy dialog while filtering the mouse input, make sure that you can receive a
-  modal response on the next run, without creating a session.
-  Check the exit code of `WM_QUIT`.
-- If you specify [Windows App Trial](tests/appdemo2/win32.cpp) to `--move-size`, make sure that the
-  time calculated by Main Watch continues to appear in the GUI thread during movement and resizing.
-  In
-  [Part 11](../../docs/devnote/en/11_Window_Message_Thread_Design.md#6-execution-order-and-locking-in-the-two-demos),
-  you can see the start and end order of the two demos, the lock range and the test results.
+- The [message processing test](tests/win32/message.cpp) checks lock ownership in window procedures
+  that `ExMsgFifo::filter()` and `ExPeekMessage()` call in single-threaded and two-threaded runs.
+  If a mouse input filter hides or destroys the dialog, no modal session should start.
+  The test checks that the next run accepts a modal response and verifies the `WM_QUIT` exit code.
+- The [Windows app test](tests/appdemo2/win32.cpp) with `--move-size` checks that the GUI thread
+  keeps displaying the time computed by the Main Watch as the window moves or resizes.
+  [Development note 11](../../docs/devnote/en/11_Window_Message_Thread_Design.md#6-execution-order-and-locking-in-the-two-demos)
+  describes startup and shutdown order, lock scope, and test results for both demos.
 
 ## 2026-12-27 · Use the intrusive red-black tree for timer scheduling
 
-- [Timer Test](../../appdemo/tests/watch_timer.cpp) checks the scheduling order of the timer that
-  expires at the same time, the location of the rebooked timer and the cap of the number of
-  callbacks to be processed at once.
-  See how timer works when it misses the cycle of repetition.
-  Checks the expiry order and recurring reservations when the visual counter passes from the maximum
-  value to 0.
-  The timer is compared to the result of 4,096 executions of 96 scheduled, cancelled, and expired
-  procedures, which are calculated as an array of order and waiting times.
-- [Connection Test](tests/connection.cpp) checks whether the previous reservation does not come back
-  when timer callback cancels or restarts, when receiver or timer expires.
-- [watch Performance Test](../../appdemo/tests/watch_bench.cpp) measures the cost of adding and
-  canceling timer between existing bookings.
-  Compare callback execution and rebooking costs when there is only the same expiry timer and
-  one-time timer that expires later.
-  Check out the comparison conditions and results in
-  [Development Note 18](../../docs/devnote/en/18_ExTimer_Intrusive_Red_Black_Tree.md).
+- The [timer test](../../appdemo/tests/watch_timer.cpp) checks scheduling order for timers with
+  identical deadlines, the position of a rescheduled timer, and the limit on callbacks per pass.
+  It also checks how repeating timers handle missed intervals.
+  When the clock counter wraps to 0, the test verifies expiration order and rescheduling.
+  For 4,096 scheduling, cancellation, and expiration operations on 96 timers, the test compares
+  the order and wait times against an array-based calculation.
+- The [connection test](tests/connection.cpp) checks that the old schedule stays canceled when
+  a timer callback cancels or restarts the timer or when the receiver or timer is destroyed.
+- The [watch benchmark](../../appdemo/tests/watch_bench.cpp) measures the cost
+  of inserting a timer between existing deadlines and canceling it.
+  It compares callback and rescheduling costs for repeating timers with a common deadline,
+  with and without an additional one-shot timer that expires later.
+  [Development note 18](../../docs/devnote/en/18_ExTimer_Intrusive_Red_Black_Tree.md)
+  describes the test conditions and results.
 
-## 2026-12-27 · Reuse glyph placement of buttons and list view and select EXGL
+## 2026-12-27 · Reusing glyph layouts for buttons and list views and selecting EXGL
 
-- [Text placement test](tests/layout.cpp) checks the contents of the same buffer, font size changes,
-  invalid UTF-8 and long phrases.
-- [EXGL Test](tests/exgl/widgets.cpp) checks the button status, damage region, and list view scrolls
-  for unsorted solid color fills.
-  Check the build command in
-  [Use by composition](README.en.md#choosing-a-renderer-for-buttons-and-list-views).
+- The [text layout test](tests/layout.cpp) covers changes to the contents of the same
+  buffer, font size changes, invalid UTF-8, and long strings.
+- The [EXGL test](tests/exgl/widgets.cpp) checks button states, damaged regions,
+  list view scrolling, and unaligned solid fills.
+  See the [renderer configurations](README.en.md#choosing-a-renderer-for-buttons-and-list-views)
+  for build commands.
 
 ## 2026-12-26 · Use the same watch for modal registration and response
 
 - Pass `*exWatchDisp` to `exec(watch, initialFocus)` in [ExDialog](exdialog.h).
   During `runGui()`, the modal loop runs on the GUI thread.
-  [The Dialog Test](tests/dialog.cpp) rejects the display when passing another watch, responds to
-  the watch at the time of registration, immediately checks the response in the initial focus and
-  the order of the return of the nested dialog.
-- [watch test](../../appdemo/tests/watch_runtime.cpp) checks for expired handles, handles from
-  different watch, duplicate responses, depth limits, and responses from different threads.
-  [Signature checks](tests/test.cpp) verify the return types of the modal member functions and
-  the parameters of `ExDialog::exec`.
+  The [dialog test](tests/dialog.cpp) checks that passing a different watch
+  prevents the dialog from opening.
+  It also checks responses on the original watch, immediate responses during initial focus,
+  and the order in which nested dialogs return.
+- The [watch test](../../appdemo/tests/watch_runtime.cpp) covers expired handles, handles
+  from another watch, duplicate responses, nesting limits, and responses from other threads.
+  [Signature checks](tests/test.cpp) verify the return types of the modal member
+  functions and the parameters of `ExDialog::exec`.
 
 ## 2026-12-24 · Streams and sockets
 
-- [Stream Test](tests/stream.cpp) checks the read and write of the pipe, event block after the
-  receiver lifetime, `EPIPE` when the stream is destroyed in callback, and `ENOBUFS` and `Drained`
-  according to the output limit.
-- Checks for `ECONNREFUSED`, UDP datagrams, and address conversions for loopback TCP connections and
-  rejected connections.
-  Make sure the framer skips the noise and gathers incoming packets, discards the rest of the unread
-  packets and packets that exceed the input limit.
-  Checks the processing of multiple packets in a single datagram and the disposal of datagrams
-  without a framer.
-  Check if the socket is open even after `EDESTADDRREQ` and `EMSGSIZE`.
+- The [stream test](tests/stream.cpp) checks pipe reads and writes, event suppression
+  after the receiver expires, `EPIPE` when a callback destroys the stream,
+  and `ENOBUFS` and `Drained` at the output limit.
+- The test covers TCP loopback connections, `ECONNREFUSED` for refused connections, UDP datagrams,
+  and address conversions.
+  It checks that the framer skips noise, assembles packets from fragments, and discards unread
+  packet tails and packets that exceed the input limit.
+  It also covers multiple packets in one datagram and discarding datagrams without a framer.
+  The socket must stay open after `EDESTADDRREQ` and `EMSGSIZE`.
   A pseudoterminal tests raw-mode serial transmission and reception.
-- [Connection test](tests/connection.cpp) and [Input test](tests/input.cpp) use `ExLink`, `link()`,
-  `linked()`, `unlink()` and `ExButton::linkGroup()`.
-- The connection test checks the connection of the `ExGate`, the expiration of the lifetime, the
-  release according to the `Ex_Remove`, and the reconnection within the callback.
-  If callback destroys the gate, make sure that `invoke()` returns `false`.
-  If you block calls with `block()`, the connection will be maintained and if you reconnect, the
-  block will not resolve.
-  Checks if you can block your own gates in callback.
-  Make sure that the lambda connected to `ExGateOf` is unlocked after its lifetime.
-  Checks if the running lambda is retained until it returns when it connects another callback.
-  Connect the removable lambda directly to `ExLife`, and make sure that if you disconnect, lambda
-  disappears.
-  Check the regular function, the null function pointer, and the `Ex_Remove` returned by lambda.
-  If you change a connection to a member function in lambda or destroy the gate, make sure the
-  existing lambda disappears.
-  If the new lambda is not connected, only the lambda is destroyed and the existing connection is
-  maintained.
-- In the timer test, callback returns `Ex_Remove` and then restarts with `start()`.
-  Checks if the same callback is called again, regardless of lifetime connection.
-  If you pass the end-of-life receiver to `initBound()`, make sure that the timer stops even if you
-  call `start()`.
-- [Input test](tests/input.cpp) checks to see if the `ExHost`'s `onResize` connection is lost in the
-  event of a receiver extinction.
-  Checks whether the `consumed` stops passing keys or if the blocked gate does not receive keys.
-  Also check if lambda is releasing their registration with `Ex_Remove`.
-- The stream test checks to see if `Timeout` occurs once per cycle when idle.
-  In fact, when you read or write data, you check to see if you count the latency again.
-  Make sure that the input left in the buffer is not counted as a transfer even if the opponent
-  continues to send it.
-  If the wait time is `0`, ensure that the notification is turned off or that `Timeout` callback is
-  safe to destroy the stream.
-  Make sure to keep buffering even in the derived streams that replaced the I/O and standby
-  procedures.
-  It also checks to run its own procedure instead of `Timeout`.
-  At the time, the test environment did not have a Windows compiler, so it was not possible to build
-  or run a stream socket for Windows.
-- When discarding packets or datagrams, make sure that the `Dropped` delivers the right reason and
-  size.
-  Checks packets that exceed the input limit or the datagram size and the rest that the framer fails
-  to split.
-  Check for datagrams without framer and local datagrams rejected by queues.
-- If you take the input from within the framer, make sure it is rejected as `EBUSY`.
-  If you call `close()` from within the framer, make sure that the packet forwarding stops after the
-  framer returns.
-- In `ExIoFifo`, make sure the server is open even if the write side repeats the connection and
-  release.
-  Checks if FIFO files are deleted when the server is closed.
-  Checks whether the write server can write before the read side and also checks for `ENOENT`,
-  `ENXIO`, and `EEXIST` errors.
-- [Overlapped engine test](tests/overlap.cpp) checks `ExIoOverlap` with a fake port on Linux.
-  Check the offset of the next read, the end of the stream, and the retry after 0 bytes read when
-  split-read.
-  After a short write, the remaining data is processed, write failures and instant failures, as well
-  as a cancellation queue.
-  Checks if the shared event you initialized at the start of the task is re-set as a result of
-  another task that has already been completed or that you first reaped.
-  Make sure you don't wake up further when there are no new results.
-- [tmemfifo test](tests/memfifo.cpp) checks to insert and eject the ring buffer boundaries, discard
-  the overflow data, and make temporary columns of `tail()`, `peek_at()`, `tail_span()` and
-  `commit()`.
+- The [connection test](tests/connection.cpp) and [input test](tests/input.cpp) use
+  `ExLink`, `link()`, `linked()`, `unlink()`, and `ExButton::linkGroup()`.
+- The connection test covers replacing an `ExGate` connection, disconnecting on expiration
+  or `Ex_Remove`, and reconnecting inside a callback.
+  If the callback destroys the gate, `invoke()` must return `false`.
+  The test checks that `block()` preserves the connection and that reconnecting leaves the gate
+  blocked.
+  A callback can also block its own gate.
+  The test verifies that `ExGateOf` releases a lambda when the associated lifetime ends.
+  A running lambda must stay alive until it returns, even if it connects another callback.
+  The test connects a move-only lambda directly with `ExLife` and checks that disconnecting
+  destroys the lambda.
+  It also covers free functions, null function pointers, and lambdas that return `Ex_Remove`.
+  Switching to a member function or destroying the gate must destroy the original lambda.
+  If a new lambda fails to connect, only the new lambda is destroyed.
+  The previous connection remains active.
+- After a callback returns `Ex_Remove`, the timer test calls `start()`.
+  With or without a lifetime binding, the same callback must run again.
+  If `initBound()` receives an expired receiver, the timer must stay stopped even after
+  a call to `start()`.
+- The [input test](tests/input.cpp) checks that `ExHost` disconnects
+  `onResize` when the receiver expires.
+  It verifies that `consumed` stops key propagation, blocked gates receive no keys, and a lambda
+  can unregister itself by returning `Ex_Remove`.
+- The stream test checks that an idle stream receives one `Timeout` per interval.
+  Actual reads and writes restart the idle timer.
+  Input left in a full buffer does not count as a transfer even if the peer keeps sending.
+  The test verifies that a timeout of `0` disables notifications and that the `Timeout` callback
+  can safely destroy the stream.
+  Derived streams that override the I/O and wait procedures must retain buffering and run their
+  own procedure in place of `Timeout`.
+  No Windows compiler was available for this test, so the Windows stream and socket code was
+  neither built nor run.
+- The test checks that `Dropped` reports the correct reason and size for each discarded packet
+  or datagram.
+  Cases include packets larger than the input limit or the datagram, leftover bytes the framer
+  cannot split, datagrams without a framer, and local datagrams the queue rejects.
+- Reading input from inside the framer must fail with `EBUSY`.
+  If the framer calls `close()`, packet delivery must stop when the framer returns.
+- The `ExIoFifo` test checks that the server stays open as writers connect and disconnect
+  repeatedly and that closing the server removes the FIFO file.
+  It also covers writing from a server before a reader connects and the `ENOENT`, `ENXIO`,
+  and `EEXIST` errors.
+- The [overlapped I/O test](tests/overlap.cpp) uses a mock port on Linux to check `ExIoOverlap`.
+  It checks the next offset after a partial read, end of stream, and retries after a zero-byte read.
+  It also covers the remaining data after a short write, write failures, immediate failures,
+  and waiting for cancellation.
+  When starting an operation resets the shared event, the test checks whether another completed
+  operation or a result collected earlier signals it again.
+  No further wakeup should occur without a new result.
+- The [tmemfifo test](tests/memfifo.cpp) covers writes and reads across the ring
+  buffer boundary, discarded overflow data, the temporary slot in `tail()`,
+  `peek_at()`, `tail_span()`, and `commit()`.
 
 ## 2026-12-20 · Select HarfBuzz in Visual Studio
 
-- Check the width and cursor position of the completed and disassembled Hangul from
-  [Basic configuration and HarfBuzz configuration](README.en.md#building-and-testing) to
-  [Text placement test](tests/layout.cpp), half-angle Hangul cap and tab, and the number of emojis.
-- NFC normalization checks for long-length combined characters and NUL between strings.
-  Compare NFC to [Search for test](../../extkbldr/test/workfiles_test.cpp) and check the original
-  position.
-- Depending on [Build Inspection Procedures](workmemo.en.md#hangul-input-and-display), make sure
-  that the default configuration for both apps is not HarfBuzz-dependent.
+- In the [default and HarfBuzz configurations](README.en.md#building-and-testing),
+  the [text layout test](tests/layout.cpp) checks width and cursor positions for precomposed
+  and decomposed Hangul, halfwidth Hangul jamo, tabs, and the number of cells occupied by emoji.
+- NFC tests cover combining characters that expand during normalization and Hangul after an
+  embedded NUL.
+  The [search test](../../extkbldr/test/workfiles_test.cpp) checks positions
+  in the original text after NFC comparison.
+- The [build checks](workmemo.en.md#hangul-input-and-display) verify that neither
+  app requires HarfBuzz in its default configuration.
 
-## 2026-12-20 · event delivery and file storage
+## 2026-12-20 · Event delivery and saving files
 
-- Make sure that registration and deletion are reflected after the callback exception is raised in
-  [Connection test](tests/connection.cpp), and no previous messages are left in the queue slot.
-  Linux checks if previous notifications are not delivered when you re-register or delete a file
-  descriptor from the same event bundle.
-- [Windows Test](tests/win32/text.cpp) checks the total of signals sent by both threads and the
-  counter after the event restart.
-- [Screen Editor test](../../extkbldr/test/editor_main.cpp) ensures that screen XML files
-  are not saved to existing paths when they are changed or deleted externally.
+- The [connection test](tests/connection.cpp) verifies that registrations and removals still
+  take effect after a callback throws and that queue slots retain no previous messages.
+  On Linux, removing or re-registering a file descriptor within the same event batch must
+  suppress stale notifications.
+- The [Windows test](tests/win32/text.cpp) checks the total number of signals from two
+  threads and the counter after event reinitialization.
+- The [screen editor test](../../extkbldr/test/editor_main.cpp) verifies that the editor refuses
+  to overwrite a screen XML file after another program changes or deletes it.
 
-## 2026-12-20 · Exiting window and saving project while typing
+## 2026-12-20 · Closing a window and saving a project during text input
 
-- [Input test](tests/input.cpp) checks whether closing a window or an input method in callback stops
-  subsequent input transfers, or whether calling `close()` again in a window destruction
-  notification can open a new window.
-- [Storage Path Test](tests/utf8.cpp) verifies that it rejects the wrong filename.
-  On Linux, check whether broken symbolic links are maintained when you save a project, if you
-  restore the destination, if you can retry saving, and if the link points to a project file to
-  prevent overwriting.
+- The [input test](tests/input.cpp) checks that closing a window or input method
+  in a callback stops further input delivery.
+  A new window must still open after a destruction notification calls `close()` again.
+- The [save path test](tests/utf8.cpp) checks that invalid filenames are rejected.
+  On Linux, saving a project must preserve broken symbolic links, allow a retry after the
+  target is restored, and prevent overwrites when a link points to a project file.
 
 ## 2026-12-20 · Korean Input Regression Test
 
-- In [Text Conversion and Paths](tests/utf8.cpp), check for invalid UTF-8, mutual gates, built-in
-  NUL, XML declarations and character references, Hangul filenames, long path font and PNG.
-- The [keyboard tests](tests/hangul.cpp) cover all 11,172 modern Hangul syllables, consecutive
-  consonants and Shift in Dubeolsik, splitting compound final consonants, repeated taps in
-  Cheonjiin, and deletion during composition.
-  [App Trial](tests/ex.sh) checks if the name edited by the built-in keyboard is saved in the
-  configuration file.
-- Compare pixel, width, cursor and click position, selection, and deletion of finished and
-  disassembled types in [Text Placement](tests/layout.cpp).
-  [Search](../../extkbldr/test/workfiles_test.cpp)
-  and [Editor](../../extkbldr/test/texteditor_test.cpp)
-  check the original position, preserve the selection of the combination, clear it once and focus
-  switch.
-- [XIM Mock Test](../../extkbldr/test/x11_input.cpp) checks for long-determined string
-  and combination
-  callbacks, and [IBus Test](../../extkbldr/test/x11_ibus.sh) checks for blank and open order and
-  combination cancellations.
-  [Windows Demo Test](tests/win32/ime.cpp) checks for IMM32 results, combination cursors, candidate
-  regions and focus changes.
+- The [character conversion and path tests](tests/utf8.cpp) cover invalid UTF-8,
+  surrogates, embedded NULs, XML declarations and character references, Hangul
+  filenames, and fonts and PNGs on long paths.
+- The [keyboard tests](tests/hangul.cpp) cover all 11,172 modern Hangul syllables,
+  consecutive consonants and Shift in Dubeolsik, splitting compound final consonants,
+  repeated taps in Cheonjiin, and deletion during composition.
+  The [app test](tests/ex.sh) verifies that the configuration file stores
+  the name edited with the built-in keyboard.
+- The [text layout test](tests/layout.cpp) compares pixels, widths, cursor and click
+  positions, selection, and deletion for precomposed and decomposed Hangul.
+  The [search](../../extkbldr/test/workfiles_test.cpp)
+  and [editor](../../extkbldr/test/texteditor_test.cpp) tests check original text positions,
+  selection preservation during composition, undoing a commit in one step, and focus changes.
+- The [mock XIM test](../../extkbldr/test/x11_input.cpp) covers long committed
+  strings and composition callbacks.
+  The [IBus test](../../extkbldr/test/x11_ibus.sh) checks the order of spaces
+  and newlines and cancellation of composition.
+  The [mock Windows test](tests/win32/ime.cpp) checks IMM32 results, the composition
+  cursor, the candidate area, and focus changes.
 
-## 2026-12-20 · Window title, ExTk icon and font size
+## 2026-12-20 · Window title, ExTk icon, and font size
 
-- [X11 Window Test](../../extkbldr/test/x11_resize.cpp) checks Hangul when opening a window and
-  changing its title.
-  [Input test](../../extkbldr/test/x11_queued.cpp) checks for normal keys and numberpad keyboard
-  shortcuts.
-- [Editor test](../../extkbldr/test/editor_main.cpp) checks the click position
-  and text size settings of the menu next to the logo.
-  [Text test](../../extkbldr/test/texteditor_test.cpp) scans for Hangul selection
-  and scroll position after zooming in.
+- The [X11 window test](../../extkbldr/test/x11_resize.cpp) checks Hangul in the title
+  when opening a window and changing its title.
+  The [input test](../../extkbldr/test/x11_queued.cpp) checks shortcuts
+  on the main keyboard and numeric keypad.
+- The [editor test](../../extkbldr/test/editor_main.cpp) checks click positions
+  and text size settings in the menu next to the logo.
+  The [text test](../../extkbldr/test/texteditor_test.cpp) checks Hangul
+  selection and scroll position after zooming in.
 
 ## 2026-12-20 · extkbldr File Navigation and Source Editing
 
-- Added dark style and files, search, widget, settings, and preview views to
-  [Editor](../../extkbldr/README.en.md).
-  Linux uses [File Dialog](../../extkbldr/src/filedlg_posix.cpp) in the builder.
-- [exWriteTextFile()](explat.h) writes a temporary file to the destination folder in the same way as
-  [Save Project](exproject.cpp) and renames it.
-  Use to save a single screen and UTF-8 text.
-- Double-click the search results in [Editor Regression Test](../../extkbldr/test/editor_main.cpp)
-  to see if the edits are maintained, cancel with `Esc`, and verify the transition to `Enter`.
+- The [editor](../../extkbldr/README.en.md) now has a dark theme and views
+  for files, search, widgets, settings, and preview.
+  On Linux, the builder uses its own [file dialog](../../extkbldr/src/filedlg_posix.cpp).
+- [exWriteTextFile()](explat.h) writes a temporary file in the destination directory and renames it,
+  just as [project saving](exproject.cpp) does.
+  It saves individual screens and UTF-8 text files.
+- The [editor regression test](../../extkbldr/test/editor_main.cpp) verifies that double-clicking
+  a search result preserves edits, `Esc` cancels the switch, and `Enter` confirms it.
 
 ## 2026-12-20 · extkbldr widget palette
 
-- 19 types can be placed in [Palette](../../extkbldr/README.en.md).
-  `+ Screen` checks for unsaved changes and creates a new document.
-  If the window height is low, switch the palette page with the arrows and wheels.
-- [XML and C++ widget connections](README.en.md#connecting-the-palette-to-c-widgets) added
-  `ListView`, `Surface`, and `Dialog`.
-  The [Gallery](../../extkbldr/ui/widgets.xml) contains 20 standard widgets to the root.
+- The [palette](../../extkbldr/README.en.md) offers 19 widget types.
+  `+ Screen` checks for unsaved changes before creating a document.
+  In a short window, use the arrows or mouse wheel to switch palette pages.
+- The [XML and C++ widget mappings](README.en.md#connecting-the-palette-to-c-widgets)
+  now include `ListView`, `Surface`, and `Dialog`.
+  The [gallery](../../extkbldr/ui/widgets.xml) includes all 20 standard
+  widget types, counting the root.
 
 ## 2026-12-20 · Full Screen Window
 
-- With [ExWindow::showFullScreen()](../../docs/refdoc/en/api/ExWindow.md#showfullscreen), you can
-  display the window in full screen from the beginning.
-  A window that has already been displayed can be switched to full screen while keeping the handle.
+- [ExWindow::showFullScreen()](../../docs/refdoc/en/api/ExWindow.md#showfullscreen)
+  opens a window in full-screen mode.
+  An existing window can switch to full-screen mode without changing its handle.
 
-## 2026-12-20 · Default API and toolkit separation
+## 2026-12-20 · Separating the core API from the toolkit
 
-- The source and header of [Connect and manage lifetimes](../excu/exlink.h),
-  [Focus navigation](../extk/exfocus.h), and [Screen Coordinate Conversion](../extk/exscreen.h)
-  were moved to `libex2/` and the `Ex` and `ex` prefixes were applied.
-- We offer five types `ExConnection`, `ExLifetime`, `ExWeakLifetime`, `ExFocusScope` and
-  `ExScreenTransform` in [Primary header](../extk/extk2.h).
-  The API name has changed, so build your apps and libraries together again.
-- I moved the build target of [ExButton](exbutton.h) to `libextk`.
-  [ExButtonGroup](exbuttongroup.h) then connected the selection event to `ExButton::connectGroup()`.
-  The current name is `ExButton::linkGroup()`.
-  XML's `<Button>` continues to be generated as [ExXmlButton](exbasic.h).
+- The sources and headers for [connections and lifetime management](../excu/exlink.h),
+  [focus navigation](../extk/exfocus.h), and [screen coordinate conversion](../extk/exscreen.h)
+  moved to `libex2/` and adopted the `Ex` and `ex` prefixes.
+- The [public header](../extk/extk2.h) exposes five types, `ExConnection`, `ExLifetime`,
+  `ExWeakLifetime`, `ExFocusScope`, and `ExScreenTransform`.
+  Rebuild the apps and libraries together to pick up the new API names.
+- [ExButton](exbutton.h) moved to the `libextk` build.
+  [ExButtonGroup](exbuttongroup.h) used `ExButton::connectGroup()` at
+  the time to connect selection events.
+  The function is now called `ExButton::linkGroup()`.
+  The builder still generates [ExXmlButton](exbasic.h) for the XML `<Button>` tag.
 
 ## 2026-12-20 · Rendering and Frame Transfer
 
-- In [ExRender](../extk/exrender.cpp), the clip of drawing and parent canvas synthesis is
-  separated, and the sibling sequence is changed to actually update the overlap.
-- [ExSurface](exsurface.h) separates the image of the worker from the image displayed by the GUI.
-  [appdemo2](../../appdemo2/README.en.md) supports message and callback tracking of shared widgets.
+- [ExRender](../extk/exrender.cpp) uses separate clips for drawing
+  and compositing onto the parent canvas.
+  Reordering siblings updates the area where they overlap.
+- [ExSurface](exsurface.h) keeps the worker image separate from the image the GUI displays.
+  [appdemo2](../../appdemo2/README.en.md) can trace messages and callbacks for shared widgets.
 
-## 2026-12-19 · Start Development
+## 2026-12-19 · Development begins
 
-- In the initial configuration, we built the default buttons, connection and life management, focus
-  navigation, and screen coordinate conversion together in `libex2`.
-- [exux2.h](exux2.h) releases shared widgets and layouts.
-  [exbuilder.h](exbuilder.h) brings together XML documents and projects, code generation, and window
-  management APIs.
-- [extkbldr](../../extkbldr/README.en.md) builds separately as `make extkbldr`.
+- The initial `libex2` build included basic buttons, connections and lifetime management,
+  focus navigation, and screen coordinate conversion.
+- [exux2.h](exux2.h) exposes shared widgets and layouts.
+  [exbuilder.h](exbuilder.h) provides APIs for XML documents and projects,
+  code generation, and window management.
+- Build [extkbldr](../../extkbldr/README.en.md) separately with `make extkbldr`.
 
 ## Regression tests
 
-| Area | Guaranteed Action | Tests |
+| Area | Expected behavior | Tests |
 | --- | --- | --- |
-| Browse and edit files | Scans search locations and UTF-8 edits, detect external changes, check overwrites, and switch between screen and text tabs. | [Search for files](../../extkbldr/test/workfiles_test.cpp) · [Text](../../extkbldr/test/texteditor_test.cpp) · [File Window](../../extkbldr/test/filedlg_test.cpp) · [Integration](../../extkbldr/test/editor_main.cpp) |
-| Palette and XML | Check all the placement buttons and move pages in a small window, protect new documents, save and reload. Check list view input, video pixel, modal response, and focus restore, and compare the rendering results of C++ generated with XML. | [Editor](../../extkbldr/test/editor_main.cpp) · [The list view](tests/xmllistview.cpp) · [Gallery](../../extkbldr/test/widgets_main.cpp) |
-| Full Screen | Verify the logical resolution of fb0 and recovery in case of creation failure. X11 checks window size, border, full-screen status, re-display and handle reuse after hiding. | [fb0](tests/test.cpp) · [X11](tests/x11/fullscreen.cpp) |
-| C++ Declaration | The return type of the read-only tree, ID, radio group lookup, and the exception specification of the coordinate and frame API are checked. The previous and next sibling of the root widget returns an empty pointer. | [the Tree Circuit](tests/test.cpp) |
-| rendering | Compares the memory pixel and partial transfer screen independently of the computed values in nested dedicated canvas, screening, moving, hiding, and reordering. Also check the translucent pixel and recovery after the resize failure. | [The Pixel Comparison](tests/render.cpp) |
-| Frame Passing | The GUI only draws the latest frames that are completed. If you destroy or re-initialize during the operation, you will refuse to issue an existing handle. | [worker synchronization](tests/surface.cpp) |
-| Optional Glies | Check the number of 4frame GUI upload pixel and the composite color. Runs on a `test-gles` target. | [EGL pbuffer](tests/gles/composite.cpp) |
-| App Commands | 255 Checks the byte path and over-length rejection, message and callback history of subsequent commands, and saving settings. | [X11 Auto Input](tests/ex.sh) |
-| Window and input | When you destroy a fb0 window, you unregister the handle for that window and its sub-independent window. If you hide the widget, it stops repeating, and the entry callback does not pass a push to the separate widget. | [Enter Window and Button](tests/test.cpp) |
-| The widget separates | Cleans the input state of the subtree. If the parent is blocked or disappears from the focus callback, it will not point to the previous target. The order change in the same parent keeps the input. | [Focus and separation](tests/focus.cpp) |
-| Standalone Window | The position of the independent window does not add the offset of the upper panel, and the focus path also ends in that window. | [Coordinates and focus](tests/focus.cpp) |
-| Image | If you only read PNG information, the pixel and Cairo surfaces are empty. Re-reading with the same object will get the actual pixel. | [Image queries](tests/test.cpp) |
-| fb0 Resolution | Rotating the 800×480 panel 90° or 270° will keep the windows and canvas 480×800 even after initial `WM_SIZE` processing. | [Window Size](tests/test.cpp) |
-| Dilemma to destroy | Even if the destruction listener returns `Ex_Break`, it will call a completed callback and exit the nested loop from the inside. | [Destruction and Nesting](tests/dialog.cpp) |
-| Watch End | A watch that uses an existing main thread does not call `join()` at the end. | [Main Watch](tests/connection.cpp) |
-| timer | Calculates the initial expiry time based on the forging time at the time of booking. Block copy and move at compile stage and stop repeating if the receiver of `initBound()` disappears. | [timer lifetime](tests/connection.cpp) |
-| Enter by | Disable pointer messages sent to the popup window only. Keeps    messages and auto-repeats in other windows. | [Untitled Message](tests/dialog.cpp) |
-| Popup Hiding | `setVisible(false)` cancels the open session. The same popup can clean up an existing session and reopen it. | [Cancel and re-run](tests/dialog.cpp) |
-| Touch Drag | Pass the evdev navigation table in order. Drag returned when more than one row was moved, but not if you taped it from the same location. | [Rotating screen touch](tests/appdemo2/touch.cpp) |
+| File navigation and editing | Search results point to the correct positions. Tests cover UTF-8 editing, external changes, overwrite confirmation, and switching between screen and text tabs. | [Files and search](../../extkbldr/test/workfiles_test.cpp) · [Text](../../extkbldr/test/texteditor_test.cpp) · [File dialog](../../extkbldr/test/filedlg_test.cpp) · [Integration](../../extkbldr/test/editor_main.cpp) |
+| Palette and XML | Tests cover every placement button, paging in small windows, protection against losing edits, saving, and reloading. They also check list view input, video pixels, modal responses, and focus restoration, and compare XML rendering with generated C++ output. | [Editor](../../extkbldr/test/editor_main.cpp) · [List view](tests/xmllistview.cpp) · [Gallery](../../extkbldr/test/widgets_main.cpp) |
+| Full screen | Tests verify logical resolution on fb0 and recovery from window creation failures. X11 tests check size, borders, full-screen state, and handle reuse when showing a hidden window again. | [fb0](tests/test.cpp) · [X11](tests/x11/fullscreen.cpp) |
+| C++ declarations | Tests verify return types for read-only tree traversal and ID and radio group lookups, along with exception specifications for coordinate and frame APIs. Both sibling queries on the root widget return null pointers. | [Declarations and tree traversal](tests/test.cpp) |
+| Rendering | Tests compare in-memory pixels and partial screen transfers with independently calculated values for nested private canvases, occlusion, movement, hiding, and reordering. They also check translucent pixels and recovery after a failed resize. | [Pixel comparison](tests/render.cpp) |
+| Frame transfer | The GUI draws only the latest completed frame. If the surface is destroyed or reinitialized during an update, the old handle can no longer publish a frame. | [Worker synchronization](tests/surface.cpp) |
+| Optional GLES | The separate `test-gles` target checks GUI pixel upload counts and composited colors over 4 frames. | [EGL pbuffer](tests/gles/composite.cpp) |
+| App commands | Tests cover 255-byte paths, rejection of longer paths, message and callback logs for subsequent commands, and saving settings. | [Automated X11 input](tests/ex.sh) |
+| Windows and input | Destroying an fb0 window unregisters its handle and those of its independent child windows. Hiding a pressed widget stops auto-repeat. Widgets detached by the pointer entry callback do not receive the press. | [Window and button input](tests/test.cpp) |
+| Widget detachment | Detaching a subtree clears its input state. Focus no longer points to the previous target if a parent is blocked or disappears during a focus callback. Reordering children of the same parent preserves input state. | [Focus and detachment](tests/focus.cpp) |
+| Independent windows | The position of an independent window excludes the parent panel’s offset. The focus path ends at that window. | [Coordinates and focus](tests/focus.cpp) |
+| Images | Reading only PNG metadata leaves the pixel buffer and Cairo surface empty. Loading the image again with the same object supplies the pixels. | [Image queries](tests/test.cpp) |
+| fb0 resolution | Rotating an 800×480 panel by 90° or 270° keeps the window and canvas at 480×800 even after the first `WM_SIZE` message. | [Window size](tests/test.cpp) |
+| Dialog destruction | Even when the destruction listener returns `Ex_Break`, the completion callback runs and nested loops exit from the innermost loop outward. | [Destruction and nested loops](tests/dialog.cpp) |
+| Watch shutdown | The Main Watch runs on the existing main thread and skips `join()` on shutdown. | [Main Watch](tests/connection.cpp) |
+| Timers | The timer computes its first deadline from the monotonic clock at scheduling time. Compile-time checks prevent copying and moving. Repetition stops when the receiver passed to `initBound()` expires. | [Timer lifetime](tests/connection.cpp) |
+| Per-window input | Suppress pointer messages only for the window that opens the popup. Preserve release messages and auto-repeat in other windows. | [Per-window messages](tests/dialog.cpp) |
+| Hiding a popup | `setVisible(false)` cancels the active session. The popup can reopen after cleanup. | [Cancellation and reopening](tests/dialog.cpp) |
+| Touch dragging | The app receives evdev motion samples in order. Dragging at least one row away and back leaves the row unselected. Tapping the same position selects it. | [Touch on a rotated display](tests/appdemo2/touch.cpp) |
 | Images and text | Check inheritance from `ExBasic` and verify image placement, text rendering, and pixels after clearing the image in `ExLabel` and `ExButton`. | [testWidgets(), testImageWidgets()](tests/test.cpp) |
-| Button Link | `ExButton::linkGroup()` rejects expired tokens and duplicate registrations. If the receiver life is over or disconnects, you can re-register, and if you destroy the button, the connection will be lost. | [Button connection and lifetime](tests/input.cpp) |
-| The Button Group | No single, multi-choice duplicates can be registered in a living group. You can re-register after the group expires. | [Group Registration](tests/input.cpp) |
-| Search message | Skips messages from receivers where `seekMessage()` and `getMessage()` have expired. | [Queue circulation and lifetime](tests/connection.cpp) |
-| Register a listener | Both the listener you add to the middle and end of the list does not run on the event and nested calls you are registering. | [Callback Tour](tests/connection.cpp) |
+| Button connections | `ExButton::linkGroup()` rejects expired tokens and duplicate registrations. A button can register again after the receiver expires or the connection is removed. Destroying the button disconnects it. | [Button connections and lifetime](tests/input.cpp) |
+| Button groups | Both single- and multiple-selection groups reject duplicate registrations while the group is alive. A button can register again after the group is destroyed. | [Group registration](tests/input.cpp) |
+| Message lookup | `seekMessage()` and `getMessage()` skip messages whose receivers have expired. | [Queue wraparound and lifetime](tests/connection.cpp) |
+| Listener registration | A listener added in the middle or at the end of the list does not run during the current event or any nested calls. | [Callback traversal](tests/connection.cpp) |
 | Streams and sockets | Events stop when the receiver expires. A callback can safely destroy the handle. Writes that exceed the output limit fail with `ENOBUFS` and can resume after `Drained`. The framer splits streams and datagrams into packets in the same way. Tests cover loopback TCP and UDP and serial I/O with a pseudoterminal. | [Streams and sockets](tests/stream.cpp) |
 
-The build command and the backend test method are outlined in
-[Usage](README.en.md#building-and-testing).
+See the [usage guide](README.en.md#building-and-testing) for build commands
+and backend-specific tests.

@@ -1,4 +1,4 @@
-# ExVBoxLayout API
+# ExVBoxLayout class
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExVBoxLayout.md)
 
@@ -33,6 +33,8 @@ void apply(ExRect bounds) const;
 **Description**
 
 After subtracting margins and spacing, the layout reserves the minimum height of each item. It divides the remaining space in proportion to the weights, leaving it unused if all weights are zero. If the minimum heights exceed the available height, the layout reduces them proportionally. Each item fills the inner width. Do not change the item list in a widget’s `layout()` callback.
+
+If two items request minimum heights of 80 and 40 pixels but only 90 pixels remain, the top item receives 60 pixels and the bottom item 30, regardless of their stretch weights.
 
 **Returns**
 
@@ -71,4 +73,4 @@ Calling `arrangePage(title, body, ExRect(8, 12, 240, 120))` places the title at 
 | 120 | 32 | 4 | 84 |
 | 64 | 24 | 4 | 36 |
 
-[test.cpp](../../../../libex2/exux/tests/test.cpp) · [Back to top](#exvboxlayout-api) · [API index](README.md)
+[test.cpp](../../../../libex2/exux/tests/test.cpp) · [Back to top](#exvboxlayout-class) · [API index](README.md)

@@ -44,7 +44,7 @@ To compare the two versions, run `make -C appdemo CONF_X11=y both`. GNU Make bui
 | `CONF_X11=y` | Link `out/dbg/appdemo_x11_x64_a.bin` to `libex2_x11_x64.a` statically. |
 | `CONF_X11=y LINK_LIBEX2_AR=n` | Load `libex2_x11_x64.so` when `out/dbg/appdemo_x11_x64.bin` runs. |
 | `CONF_X11=y RELEASE_BUILD=y` | Build `out/rel/appdemo_x11_x64_a.bin` with `-O2`. |
-| `CONF_X11=n` | If you build on a host, you get `out/dbg/appdemo_fb0_x64_a.bin`. |
+| `CONF_X11=n` | A host build produces `out/dbg/appdemo_fb0_x64_a.bin`. |
 
 The default option for debug build is `-O0 -g`. With `CONF_CAIRO=y`, the application requires the Cairo and FreeType shared libraries at runtime even when linked statically to `libex2`. The following figure shows how the settings are reflected in the filename. The second example specified `LINK_LIBEX2_AR=n` in the release build for i.MX8 so that we could compare it to the link method.
 
@@ -56,7 +56,7 @@ To keep the output separate from the default build, set `OUTDIR` in the [common 
 
 ### Static and shared linking
 
-[appdemo/Makefile](../../../../appdemo/Makefile) compiles `appdemo/src/*.cpp` and `appdemo/src/view/*.cpp` as C++17. With `CONF_CAIRO=y`, [cairo.mk](../../../../mkcore/cairo.mk) adds [appcr.cpp](../../../../appcommon/appcr.cpp) to the build and sets `CAIRO_OBJ` to the resulting object file. Find the header with `-I../libex2/excu -I../libex2/exgl -I../libex2/extk -Isrc` and define `-DEX2DEMO -DLOG_BACKTRACE=1`. The location of `wndmain.o` is `out/dbg/appdemo_x11_x64/src/view/wndmain.o`, as it maintains the subdirectory structure of the source.
+[appdemo/Makefile](../../../../appdemo/Makefile) compiles `appdemo/src/*.cpp` and `appdemo/src/view/*.cpp` as C++17. With `CONF_CAIRO=y`, [cairo.mk](../../../../mkcore/cairo.mk) adds [appgl.cpp](../../../../appcommon/appgl.cpp) to the build and sets `CAIRO_OBJ` to the resulting object file. Find the header with `-I../libex2/excu -I../libex2/exgl -I../libex2/extk -Isrc` and define `-DEX2DEMO -DLOG_BACKTRACE=1`. The location of `wndmain.o` is `out/dbg/appdemo_x11_x64/src/view/wndmain.o`, as it maintains the subdirectory structure of the source.
 
 ```makefile
 $(TARGET): $(COBJS) $(CXXOBJS) $(CAIRO_OBJ) $(EX2_FILE) Makefile
@@ -145,18 +145,18 @@ wnd.w=800
 wnd.h=480
 ```
 
-The window sizes are `wnd.w` and `wnd.h`. In X11, [`gWndMain->start(gWatchApp)`](../../../../appdemo/src/view/wndmain.cpp) restricts the initial window to 640 to 1280 horizontally and 360 to 720 pixels vertically, and requests positions (0, 100). `wnd.x` and `wnd.y` do not change this position. Canvas and X11 output images are ready at 1280×720, even if the window is 800×480. If you change the window size, `WndMain::onFilter()` checks `WM_SIZE`, and the axis outside the allowed range is re-adjusted to `XResizeWindow()`.
+`wnd.w` and `wnd.h` specify the window size. On X11, [`gWndMain->start(gWatchApp)`](../../../../appdemo/src/view/wndmain.cpp) limits the initial width to 640–1280 pixels and the height to 360–720 pixels. It requests position (0, 100) regardless of `wnd.x` and `wnd.y`. Even for an 800×480 window, the canvas and X11 output image measure 1280×720. On resize, `WndMain::onFilter()` checks `WM_SIZE` and calls `XResizeWindow()` to bring either dimension back into range.
 
-`fb0_rotate` is the angle of rotation of the screen, and `tch_rotate`, `tch_flip_h` and `tch_flip_v` are used to convert touch coordinates. After main thread reads the settings, specify in GUI thread that [WatchGui::startup()](../../../../appdemo/src/watch.cpp) is `tch_rotate` is 0 in X11 and 1 in fb0. In fb0, reversal settings and correction ranges can also be changed depending on the axial range of the device.
+`fb0_rotate` sets the screen rotation angle. The app uses `tch_rotate`, `tch_flip_h`, and `tch_flip_v` to transform touch coordinates. After the main thread reads the settings, [WatchGui::startup()](../../../../appdemo/src/watch.cpp) sets `tch_rotate` to 0 for X11 or 1 for fb0 on the GUI thread. On fb0, the device’s axis ranges may also affect the flip settings and calibration limits.
 
 ### Devices and files
 
 | Path | Purpose | Build |
 | --- | --- | --- |
-| `$DISPLAY` | X server connection. Use TrueColor on the main screen and depth 24 or 32. | X11 |
-| `/dev/fb0` | `mmap` 32-bit framebuffer. A single line of byte uses the driver's `line_length`. | fb0 |
-| `/dev/input/event2` | If you look up `ABS_X/Y` first and fail, check `ABS_MT_POSITION_X/Y`. Startup fails if the device cannot be opened or either axis is unavailable. The [touch handler](../../../../appdemo/src/watch.cpp) defers reads when the queue is full. A `SYN_DROPPED` event or a device disconnect cancels the current press. | fb0 |
-| `/dev/watchdog` | Open the device and update your hardware watchdog every 1 second if the timeout is successful. | Common |
+| `$DISPLAY` | The X server’s default screen must use TrueColor at a depth of 24 or 32 bits. | X11 |
+| `/dev/fb0` | The app maps the 32-bit framebuffer with `mmap`. The driver’s `line_length` gives the number of bytes per row. | fb0 |
+| `/dev/input/event2` | The app checks `ABS_X/Y` first. If that query fails, it checks `ABS_MT_POSITION_X/Y`. Startup fails if the device cannot be opened or either axis is unavailable. The [touch handler](../../../../appdemo/src/watch.cpp) defers reads when the queue is full. A `SYN_DROPPED` event or a device disconnect cancels the current press. | fb0 |
+| `/dev/watchdog` | If the app opens the device and sets the timeout successfully, it refreshes the hardware watchdog once a second. | Common |
 | `/tmp/appdemo.fifo` | FIFO receiving external commands. | Common |
 
 ### Remote debugging
@@ -237,12 +237,12 @@ You can type `enum`, `dp`, and `halt` one line at each terminal you run. If you 
 | `enum` | Indent the widget tree from the main window. `*` stands for the display flag of that widget. |
 | `dp` or `dprint` | Retrieves the current log level. If you specify a number, like `dp 3`, it changes the level. |
 | `dp gps n`, `dp pkt n` | Specify the log level of the `gps` and `pkt` modules. If you omit the number, set it to 9. |
-| `scrcap` | Send `CMD_SCREEN_CAPTURE` to `WM_COMMAND`. In this example, there is no handler to store the image. |
+| `scrcap` | Sends `CMD_SCREEN_CAPTURE` in `WM_COMMAND`. The example has no handler for saving the image. |
 | `halt` | `gWatchGui.setHalt()` to terminate. |
 
 `/tmp/appdemo.fifo` is the path that manipulates `appdemo` from the outside. The [Control command](../../../refdoc/en/app/appcore.md#controls) that the two buttons send to the `appcore` uses a dedicated pipe that is connected to the standard input of each child process.
 
-In other terminals, you can check if this instance created `/tmp/appdemo.fifo` and then use the following command. FIFO reads up to 511 bytes at a time and processes them with a single command, so send a short command one at a time.
+In another terminal, check that this instance created `/tmp/appdemo.fifo`, then run the following command. The app reads up to 511 bytes from the FIFO at a time and treats each read as one command. Send one short command at a time.
 
 ```sh
 [ -p /tmp/appdemo.fifo ] && printf 'dp 3\n' > /tmp/appdemo.fifo

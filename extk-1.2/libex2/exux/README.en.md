@@ -108,10 +108,10 @@ Change properties and call `damage()` in input handlers or timers.
 ICU provides grapheme boundaries and NFC normalization.
 Load a font pack or use `ExRes::loadFont()` to load a FreeType font.
 
-Applications using Cairo create an [AppCr](../../appcommon/appcr.h) in the drawing callback.
-Keep the canvas pixels alive until the painter goes out of scope.
+Applications using Cairo create an [AppGl](../../appcommon/appgl.h) in the drawing callback.
+Keep the canvas pixel buffer alive until `AppGl` goes out of scope.
 On Linux, link `libextk`, `libex2`, and system libraries in that order for static builds.
-Applications that select Cairo use the same two libraries.
+Cairo apps use the same two libraries.
 
 Run the default tests and optional Cairo client test from `extk-1.2/` on a Linux host.
 
@@ -134,11 +134,9 @@ processing every input.
 
 `publish()` passes an `ExImage*` with pixel data in `bits` and stride in `bpl`.
 The callback also receives an `ExImage*` in applications using Cairo.
-With EGL and OpenGL ES 3 development tools, you can also run a separate 96 × 64 offscreen
-compositing test.
+The optional 96 × 64 offscreen compositing test requires EGL and OpenGL ES 3 development tools.
 The host's default EGL platform is `surfaceless`.
-Set the `EGL_PLATFORM` environment variable to
-change it.
+Set the `EGL_PLATFORM` environment variable to change it.
 
 ```sh
 make -C libex2/exux CONF_X11=y test-gles

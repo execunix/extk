@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include "../../../appcommon/appcr.h"
+#include "../../../appcommon/appgl.h"
 #include "../osal/osal.h"
 #include "drawing.h"
 #include <extextlayout.h>
@@ -53,7 +53,7 @@ size_t runEnd(std::string_view text, const std::vector<size_t>& offsets, size_t 
 // Cairo handles non-FreeType fonts and all fonts without HarfBuzz.
 // Compose for display only, keeping offsets in the original string.
 bool AppTextLayout::shapeNative(cairo_scaled_font_t* font, std::string_view text, float64 tabWidth, float64 cellWidth) {
-    AppCr::TextExtents ext{};
+    AppGl::TextExtents ext{};
     if (tabWidth <= 0.) {
         cairo_scaled_font_text_extents(font, " ", &ext);
         tabWidth = std::max(1., 4. * ext.x_advance);
@@ -83,7 +83,7 @@ bool AppTextLayout::shapeNative(cairo_scaled_font_t* font, std::string_view text
     return true;
 }
 
-bool AppTextLayout::shape(AppCr::Context* cr, std::string_view text, float64 tabWidth, float64 cellWidth) {
+bool AppTextLayout::shape(AppGl::Context* cr, std::string_view text, float64 tabWidth, float64 cellWidth) {
     glyphs.clear();
     positions.clear();
     offsets = exGraphemeBoundaries(text);
@@ -201,15 +201,15 @@ size_t AppTextLayout::byteAt(float64 x) const noexcept {
     return offsets[i && x - positions[i - 1] < positions[i] - x ? i - 1 : i];
 }
 
-Exgl::Point AppTextLayout::align(AppCr::Context* cr, const Exgl::Rect& rc, uint32 flags) const {
-    AppCr::FontExtents fe{};
-    AppCr::TextExtents te{};
+Exgl::Point AppTextLayout::align(AppGl::Context* cr, const Exgl::Rect& rc, uint32 flags) const {
+    AppGl::FontExtents fe{};
+    AppGl::TextExtents te{};
     cairo_font_extents(cr, &fe);
     if (!glyphs.empty()) cairo_glyph_extents(cr, glyphs.data(), static_cast<int32>(glyphs.size()), &te);
-    return AppCr::text_align(fe, te, rc, flags);
+    return AppGl::text_align(fe, te, rc, flags);
 }
 
-void AppTextLayout::draw(AppCr::Context* cr, float64 x, float64 baseline) const {
+void AppTextLayout::draw(AppGl::Context* cr, float64 x, float64 baseline) const {
     if (glyphs.empty()) return;
     cairo_save(cr);
     cairo_translate(cr, x, baseline);
@@ -246,7 +246,7 @@ int32 wgtStateOf(const ExWgtRes* const wgtres) noexcept
  * @param cr 소스 색상을 변경할 Cairo 문맥.
  * @param color 적용할 색상과 알파.
  */
-void setSourceColor(cairo_t* const cr, const AppCr::Color& color)
+void setSourceColor(cairo_t* const cr, const AppGl::Color& color)
 {
     cairo_set_source_rgba(cr, color.r, color.g, color.b, color.a);
 }
@@ -260,7 +260,7 @@ void setSourceColor(cairo_t* const cr, const AppCr::Color& color)
  * @param rc 사각형의 위치와 크기.
  * @param radius 모서리 반지름.
  */
-void pathRoundRect(cairo_t* const cr, const AppCr::Rect& rc, const float64 radius)
+void pathRoundRect(cairo_t* const cr, const AppGl::Rect& rc, const float64 radius)
 {
     const float64 r = ((radius * 2.) > rc.h) ? (rc.h / 2.) : radius;
     const float64 x2 = rc.x + rc.w;
@@ -287,8 +287,8 @@ void pathRoundRect(cairo_t* const cr, const AppCr::Rect& rc, const float64 radiu
  * @param fill 패널의 내부 색상과 알파.
  * @param line 테두리 색상과 알파.
  */
-void drawPane(AppCr& cr, const AppCr::Rect& rc, const float64 radius,
-              const AppCr::Color& fill, const AppCr::Color& line)
+void drawPane(AppGl& cr, const AppGl::Rect& rc, const float64 radius,
+              const AppGl::Color& fill, const AppGl::Color& line)
 {
     cairo_t* const crp = cr.cr();
 
@@ -308,7 +308,7 @@ void drawPane(AppCr& cr, const AppCr::Rect& rc, const float64 radius,
  * 둥근 모서리는 안티앨리어싱으로 배경이 비칠 수 있다. 작은 패널이나
  * 반투명 스킨에서는 빈 영역을 지정해 이전 배치의 불투명 영역을 지운다.
  */
-void setPaneOpaque(ExWidget& widget, const int32 radius, const AppCr::Color& fill)
+void setPaneOpaque(ExWidget& widget, const int32 radius, const AppGl::Color& fill)
 {
     const int32 w = widget.area.w;
     const int32 h = widget.area.h;
@@ -332,7 +332,7 @@ void setPaneOpaque(ExWidget& widget, const int32 radius, const AppCr::Color& fil
  * @param bounds 어두운 막이 덮는 오버레이 전체 사각형.
  * @param pane 모달 패널의 사각형.
  */
-void drawModalPane(AppCr& cr, const AppCr::Rect& bounds, const AppCr::Rect& pane)
+void drawModalPane(AppGl& cr, const AppGl::Rect& bounds, const AppGl::Rect& pane)
 {
     constexpr float64 radius = 8.;
     cairo_t* const crp = cr.cr();
@@ -360,14 +360,14 @@ void drawModalPane(AppCr& cr, const AppCr::Rect& bounds, const AppCr::Rect& pane
  * @param text 라벨 문자열. nullptr이면 위젯 이름을 사용한다.
  * @param font_size 라벨의 글자 크기.
  */
-void drawButton(AppCr& cr, const ExWgtRes* const wgtres,
+void drawButton(AppGl& cr, const ExWgtRes* const wgtres,
                 const char* const text, const float64 font_size)
 {
     cairo_t* const crp = cr.cr();
-    const AppCr::Rect rc(wgtres->calcRect());
+    const AppGl::Rect rc(wgtres->calcRect());
     const int32 state = wgtStateOf(wgtres);
 
-    const AppCr::Color* face = &res.c.btn_N[0];
+    const AppGl::Color* face = &res.c.btn_N[0];
     switch (state) {
         case WgtHighlight: face = &res.c.btn_H[0]; break;
         case WgtPressed:   face = &res.c.btn_P[0]; break;
@@ -394,7 +394,7 @@ void drawButton(AppCr& cr, const ExWgtRes* const wgtres,
     // The focus ring is drawn with the accent color and a thicker line, so
     // that it stays visible for a user who navigates with the keypad only.
     const bool focused = (wgtres->getFlags(Ex_Focused) != 0U);
-    const AppCr::Color& line = (focused ? res.c.accent : res.c.line);
+    const AppGl::Color& line = (focused ? res.c.accent : res.c.line);
     cairo_set_line_width(crp, (focused ? 2.4 : 1.));
     cairo_set_line_join(crp, CAIRO_LINE_JOIN_ROUND);
     cairo_set_antialias(crp, CAIRO_ANTIALIAS_GRAY);
@@ -402,8 +402,8 @@ void drawButton(AppCr& cr, const ExWgtRes* const wgtres,
     cairo_stroke(crp);
 
     const char* const label = ((text != nullptr) ? text : wgtres->getName());
-    const AppCr::Color& fg = ((state == WgtGhost) ? res.c.fg_dim : res.c.fg);
-    drawText(cr, label, rc, font_size, fg, AppCr::Center | AppCr::VCenter, false);
+    const AppGl::Color& fg = ((state == WgtGhost) ? res.c.fg_dim : res.c.fg);
+    drawText(cr, label, rc, font_size, fg, AppGl::Center | AppGl::VCenter, false);
 }
 
 /**
@@ -419,14 +419,14 @@ void drawButton(AppCr& cr, const ExWgtRes* const wgtres,
  * @param indent 라벨의 추가 들여쓰기 픽셀 수.
  * @param caret 그룹 삼각형 표시를 결정하는 CaretNone, CaretCollapsed, CaretExpanded 중 하나.
  */
-void drawMenuItem(AppCr& cr, const ExWgtRes* const wgtres, const char* const text,
+void drawMenuItem(AppGl& cr, const ExWgtRes* const wgtres, const char* const text,
                   const float64 font_size, const int32 indent, const int32 caret)
 {
     cairo_t* const crp = cr.cr();
-    const AppCr::Rect rc(wgtres->calcRect());
+    const AppGl::Rect rc(wgtres->calcRect());
     const int32 state = wgtStateOf(wgtres);
 
-    const AppCr::Color* face = &res.c.btn_N[0];
+    const AppGl::Color* face = &res.c.btn_N[0];
     switch (state) {
         case WgtHighlight: face = &res.c.btn_H[0]; break;
         case WgtPressed:   face = &res.c.btn_P[0]; break;
@@ -452,18 +452,18 @@ void drawMenuItem(AppCr& cr, const ExWgtRes* const wgtres, const char* const tex
     }
 
     const bool focused = (wgtres->getFlags(Ex_Focused) != 0U);
-    const AppCr::Color& line = (focused ? res.c.accent : res.c.line);
+    const AppGl::Color& line = (focused ? res.c.accent : res.c.line);
     cairo_set_line_width(crp, (focused ? 2.4 : 1.));
     cairo_set_line_join(crp, CAIRO_LINE_JOIN_ROUND);
     cairo_set_antialias(crp, CAIRO_ANTIALIAS_GRAY);
     setSourceColor(crp, line);
     cairo_stroke(crp);
 
-    AppCr::Rect tr(rc);
+    AppGl::Rect tr(rc);
     tr.x += (10. + static_cast<float64>(indent));
     tr.w -= (10. + static_cast<float64>(indent) + 24.);
     drawText(cr, text, tr, font_size, res.c.fg,
-             AppCr::Left | AppCr::VCenter, (indent == 0));
+             AppGl::Left | AppGl::VCenter, (indent == 0));
 
     if (caret != CaretNone) {
         // A small triangle at the right edge: pointing right while the group
@@ -498,11 +498,11 @@ void drawMenuItem(AppCr& cr, const ExWgtRes* const wgtres, const char* const tex
  * @param text 행에 표시할 문자열.
  * @param selected 현재 선택된 항목을 표시하는 행이면 true.
  */
-void drawListRow(AppCr& cr, const ExWgtRes* const wgtres,
+void drawListRow(AppGl& cr, const ExWgtRes* const wgtres,
                  const char* const text, const bool selected)
 {
     cairo_t* const crp = cr.cr();
-    const AppCr::Rect rc(wgtres->calcRect());
+    const AppGl::Rect rc(wgtres->calcRect());
 
     if (wgtres->getFlags(Ex_Ghost) != 0U) {
         return; // past the end of the data, leave the row empty
@@ -534,12 +534,12 @@ void drawListRow(AppCr& cr, const ExWgtRes* const wgtres,
     cairo_line_to(crp, (rc.x + rc.w) - 2., (rc.y + rc.h) - .5);
     cairo_stroke(crp);
 
-    AppCr::Rect tr(rc);
+    AppGl::Rect tr(rc);
     tr.x += 14.;
     tr.w -= 22.;
     drawText(cr, text, tr, 15.,
              (selected ? res.c.fg : res.c.fg_dim),
-             AppCr::Left | AppCr::VCenter, selected);
+             AppGl::Left | AppGl::VCenter, selected);
 }
 
 /**
@@ -552,8 +552,8 @@ void drawListRow(AppCr& cr, const ExWgtRes* const wgtres,
  * @param track 트랙 전체의 위치와 크기.
  * @param thumb 손잡이의 위치와 크기. 빈 사각형이면 트랙만 그린다.
  */
-void drawScrollBar(AppCr& cr, const AppCr::Rect& track,
-                   const AppCr::Rect& thumb)
+void drawScrollBar(AppGl& cr, const AppGl::Rect& track,
+                   const AppGl::Rect& thumb)
 {
     cairo_t* const crp = cr.cr();
 
@@ -577,11 +577,11 @@ void drawScrollBar(AppCr& cr, const AppCr::Rect& track,
  * @param rc 정렬의 기준이 되는 사각형.
  * @param font_size 글자 크기.
  * @param color 글자 색상과 알파.
- * @param align AppCr의 가로·세로 정렬 플래그.
+ * @param align AppGl의 가로·세로 정렬 플래그.
  * @param bold 굵은 글꼴을 선택하면 true.
  */
-void drawText(AppCr& cr, const char* const text, const AppCr::Rect& rc,
-              const float64 font_size, const AppCr::Color& color,
+void drawText(AppGl& cr, const char* const text, const AppGl::Rect& rc,
+              const float64 font_size, const AppGl::Color& color,
               const uint32 align, const bool bold)
 {
     // A null face resets cairo to its own default face, which is what we
@@ -606,7 +606,7 @@ void drawText(AppCr& cr, const char* const text, const AppCr::Rect& rc,
  * @param value 표시할 현재 값.
  * @param range 게이지가 가득 찼을 때의 값.
  */
-void drawGauge(AppCr& cr, const AppCr::Rect& rc,
+void drawGauge(AppGl& cr, const AppGl::Rect& rc,
                const int32 value, const int32 range)
 {
     cairo_t* const crp = cr.cr();
@@ -616,7 +616,7 @@ void drawGauge(AppCr& cr, const AppCr::Rect& rc,
     drawPane(cr, rc, 4., res.c.btn_N[1], res.c.line);
 
     if (val > 0) {
-        AppCr::Rect bar(rc);
+        AppGl::Rect bar(rc);
         bar.x += 2.;
         bar.y += 2.;
         bar.h -= 4.;

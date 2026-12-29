@@ -1,4 +1,4 @@
-# ExMsg API
+# ExMsg 구조체
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExMsg.md)
 
@@ -98,7 +98,9 @@ ExMsg& set(HWND wnd, int32 msg, int32 wpa, int64 lpa) noexcept;
 
 **Description**
 
-이전의 `flag`, 좌표, 시각, 데이터 포인터와 사용자 배열이 유지됩니다. 재사용할 때 이전 플래그를 전달하면 안 되는 경우에는 먼저 `clear()`를 호출합니다.
+`set()`은 `hwnd`, `message`, `wParam`, `lParam`만 덮어씁니다. `lResult`, `time`, `flag`, 위치와 크기, `u64`와 포인터는 그대로 둡니다. `wpa`는 `int32`로 받아 `uint32`인 `wParam`에 저장합니다.
+
+이전 입력을 취소한 `Ex_PtrCancelled`가 남아 있으면 새 버튼 뗌도 클릭으로 이어지지 않을 수 있습니다. 다른 입력을 만들 때는 [`clear()`](#clear)로 초기화한 뒤 좌표와 시각을 다시 설정해주세요.
 
 **Returns**
 
@@ -195,4 +197,4 @@ bool sendProgress(uint32 job, uint64 done, uint64 total) {
 }
 ```
 
-[이 예제 빌드와 실행](README.md#독립-예제-실행) · [test.cpp](../../../../libex2/exux/tests/test.cpp) · [페이지 처음](#exmsg-api) · [API 색인](README.md)
+[이 예제 빌드와 실행](README.md#독립-예제-실행) · [test.cpp](../../../../libex2/exux/tests/test.cpp) · [페이지 처음](#exmsg-구조체) · [API 색인](README.md)

@@ -165,7 +165,7 @@ In `main()`, call `watch.enter()` once to acquire the lock, then call `watch.pro
 
 ![Linux releases the Main Watch lock before waiting and reacquires it afterward. Windows first locks the snapshot and releases the Main Watch lock. After the wait, Windows unlocks the snapshot before locking the Main Watch again.](img/appcore-03-02-io-locks.svg)
 
-On Linux, [invoke()](../../../../libex2/excu/exwatch.cpp) checks whether the registration is still valid after the wait returns. On Windows, [waitReady()](../../../../libex2/excu/exwatch_w32.cpp) uses a separate `snapshot` lock (`SRWLOCK`) to protect the list of handles during the wait.
+On Linux, [invoke()](../../../../libex2/excu/exwatch.cpp) checks that the registration remains valid after the wait. On Windows, [waitReady()](../../../../libex2/excu/exwatch_w32.cpp) protects the list of handles during the wait with a separate `snapshot` lock (`SRWLOCK`).
 
 On Windows, the order of lock release matters when one thread calls `ioDel()` while another is waiting. The thread calling `ioDel()` holds the Main Watch mutex, wakes the waiting thread, and waits for `snapshot` to be released. To avoid deadlock, the waiting thread must **release `snapshot` before reacquiring the Main Watch mutex**. If a different handle takes the same slot in the meantime, the registration generation number changes and the old event is skipped.
 

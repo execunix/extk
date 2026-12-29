@@ -132,24 +132,24 @@ Windows와 X11에서는 메뉴 위의 제목 위젯을 끌어보면 됩니다. [
 
 ## 4. 타이머 애니메이션
 
-[`WndMain::start(WatchApp& app)`](../../../appdemo/src/view/wndmain.cpp)은 마지막에 `startFrames(app)`을 호출해 글자와 메뉴 배경, 백버퍼와 왼쪽 패널의 타이머를 Main Watch에 연결합니다. 글자 타이머 `toyTimer`는 1ms 뒤에 처음 호출되고 이후 50ms마다 실행됩니다. 메인 스레드가 [경과 시간에 따른 글자 위치·간격·불투명도와 문자열](../../../appdemo/src/view/wndmain.h)을 계산합니다. GUI 스레드는 값이 바뀔 때만 `toy.damage()`를 호출하고 `onDrawToy()`에서 새 상태로 글자를 그립니다. 팝업 메뉴도 같은 방식으로 33ms마다 배경의 불투명도를 계산합니다. 반투명한 글자를 다시 그리면 글자 아래의 배경과 이미지도 겹치는 범위만큼 다시 그립니다. [글자 애니메이션 코드 해설](../../refdoc/ko/app/appdemo-05.md)에서 이전 프레임과 비교하는 과정을 확인하면 됩니다.
+[`WndMain::start(WatchApp& app)`](../../../appdemo/src/view/wndmain.cpp)은 마지막에 `startFrames(app)`을 호출해 글자와 메뉴 배경, 백버퍼와 왼쪽 패널의 타이머를 Main Watch에 연결합니다. 글자 타이머 `toyTimer`는 1 ms 뒤에 처음 호출되고 이후 50 ms마다 실행됩니다. 메인 스레드가 [경과 시간에 따른 글자 위치·간격·불투명도와 문자열](../../../appdemo/src/view/wndmain.h)을 계산합니다. GUI 스레드는 값이 바뀔 때만 `toy.damage()`를 호출하고 `onDrawToy()`에서 새 상태로 글자를 그립니다. 팝업 메뉴도 같은 방식으로 33 ms마다 배경의 불투명도를 계산합니다. 반투명한 글자를 다시 그리면 글자 아래의 배경과 이미지도 겹치는 범위만큼 다시 그립니다. [글자 애니메이션 코드 해설](../../refdoc/ko/app/appdemo-05.md)에서 이전 프레임과 비교하는 과정을 확인하면 됩니다.
 
 ## 5. 백버퍼 위젯
 
 `wndBackBuf`는 360×240 크기의 `ExWindow`에 자체 `ExCanvas`를 붙인 백버퍼 위젯입니다. 화면에 직접 띄우지 않고 다른 위젯에서 그 결과를 합성합니다.
 
-![25ms마다 백버퍼의 버튼이 움직이면 뷰어에 갱신을 요청하고 메인 윈도우가 그 위치에 백버퍼를 불투명도 75%로 합성합니다.](img/appdemo-03-01-back-buffer.svg)
+![25 ms마다 백버퍼의 버튼이 움직이면 뷰어에 갱신을 요청하고 메인 윈도우가 그 위치에 백버퍼를 불투명도 75%로 합성합니다.](img/appdemo-03-01-back-buffer.svg)
 
-`WndMain::startFrames(WatchApp& app)`에서 멤버 타이머 `backBufUpdater`를 Main Watch에 등록합니다. `DemoAnimation::backDelayMs`는 1ms, `motionPeriodMs`는 25ms입니다.
+`WndMain::startFrames(WatchApp& app)`에서 멤버 타이머 `backBufUpdater`를 Main Watch에 등록합니다. `DemoAnimation::backDelayMs`는 1 ms, `motionPeriodMs`는 25 ms입니다.
 
 ```cpp
 backBufUpdater.init(&app, this, &WndMain::updateFrame);
 backBufUpdater.start(DemoAnimation::backDelayMs, DemoAnimation::motionPeriodMs);
 ```
 
-메인 스레드가 25ms 간격으로 버튼의 가로 위치와 배경 오프셋을 계산합니다. GUI 스레드의 [presentFrame()](../../../appdemo/src/view/wndmain.cpp)은 버튼을 옮긴 뒤 `wndBackBuf.damage()`와 `wndBackBuf.flush()`를 호출합니다. `onFlushBackBuf()`는 `wndBackBuf.render()`가 성공했을 때만 `wgtBackViewer.damage()`로 뷰어 갱신을 요청합니다. 메인 윈도우를 그릴 때 `onDrawBackBuf()`가 뷰어의 현재 위치에 표면을 놓고 `AppCr::paint_with_alpha(.75)`로 합성합니다. [AppCr](../../../appcommon/appcr.h)는 기본 구성에서 `Exgl`의 별칭이고, `CONF_CAIRO=y`에서는 같은 픽셀 버퍼를 사용하는 Cairo 그리기 객체입니다.
+메인 스레드가 25 ms 간격으로 버튼의 가로 위치와 배경 오프셋을 계산합니다. GUI 스레드의 [presentFrame()](../../../appdemo/src/view/wndmain.cpp)은 버튼을 옮긴 뒤 `wndBackBuf.damage()`와 `wndBackBuf.flush()`를 호출합니다. `onFlushBackBuf()`는 `wndBackBuf.render()`가 성공했을 때만 `wgtBackViewer.damage()`로 뷰어 갱신을 요청합니다. 메인 윈도우를 그릴 때 `onDrawBackBuf()`가 뷰어의 현재 위치에 표면을 놓고 `AppGl::paint_with_alpha(.75)`로 합성합니다. [AppGl](../../../appcommon/appgl.h)은 기본 구성에서 `Exgl`의 별칭이고, `CONF_CAIRO=y`에서는 같은 픽셀 버퍼를 사용하는 Cairo 그리기 객체입니다.
 
-글자 애니메이션의 20Hz와 백버퍼의 40Hz는 타이머 설정에서 계산한 호출 빈도입니다. 실제 초당 화면 갱신 횟수는 그리기 비용과 이벤트 처리 시간에 따라 달라집니다.
+글자 애니메이션의 20 Hz와 백버퍼의 40 Hz는 타이머 설정에서 계산한 호출 빈도입니다. 실제 초당 화면 갱신 횟수는 그리기 비용과 이벤트 처리 시간에 따라 달라집니다.
 
 ## 6. 모달 대화상자
 
@@ -191,7 +191,7 @@ ExRegion painted
 
 ```cpp
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 
 static void drawTrap(void*, ExCanvas* canvas, const ExWgtRes*, const ExRegion* damage) {
     exgl_surface_flush(canvas->gc.crs);
@@ -223,7 +223,7 @@ void toggleTrap(ExWindow& window) {
 
 ### ExCallbackList로 명령 나누기
 
-Linux용 appdemo는 [표준 입력과 FIFO로 받은 명령](../../../appdemo/src/watch.cpp)을 Main Watch에서 `gWatchGui.post()`로 보냅니다. GUI 스레드가 `ExCallbackList`를 호출합니다. `halt` 한 줄을 입력했을 때 어느 처리기까지 호출되는지 살펴보겠습니다.
+Linux용 appdemo는 [표준 입력과 FIFO로 받은 명령](../../../appdemo/src/watch.cpp)을 Main Watch에서 `gWatchGui.post()`로 보냅니다. GUI 스레드가 `ExCallbackList`를 호출합니다. `halt` 한 줄을 입력했을 때 어느 처리기까지 호출되는지 살펴봅니다.
 
 ```cpp
 ExCallbackList cmdline_callback_list;

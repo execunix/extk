@@ -250,7 +250,7 @@ uint32 WatchApp::on_cmdline(ExWatch*, const epoll_event* ev)
 }
 ```
 
-메인 스레드의 `deliveries.send(input)`은 `gWatchGui.post()`로 GUI 스레드에 처리를 요청합니다. `post()`는 버퍼의 주소만 전달하므로 메인 스레드는 `Ex_Remove`로 그 입력의 감시를 잠시 해제합니다. GUI 스레드가 명령 콜백을 마치고 `post()`로 알리면 메인 스레드의 `WatchApp::resume()`이 감시를 다시 등록합니다. 양방향 모두 수신 큐가 가득 차면 보낸 쪽의 타이머가 1ms마다 대기 순서대로 `post()`를 재시도합니다. 입력이 끝나면 마지막 명령까지 처리하고 그 입력은 다시 등록하지 않습니다.
+메인 스레드의 `deliveries.send(input)`은 `gWatchGui.post()`로 GUI 스레드에 처리를 요청합니다. `post()`는 버퍼의 주소만 전달하므로 메인 스레드는 `Ex_Remove`로 그 입력의 감시를 잠시 해제합니다. GUI 스레드가 명령 콜백을 마치고 `post()`로 알리면 메인 스레드의 `WatchApp::resume()`이 감시를 다시 등록합니다. 양방향 모두 수신 큐가 가득 차면 보낸 쪽의 타이머가 1 ms마다 대기 순서대로 `post()`를 재시도합니다. 입력이 끝나면 마지막 명령까지 처리하고 그 입력은 다시 등록하지 않습니다.
 
 두 입력이 한 명령 기록을 공유하는 과정은 [appdemo 코드 해설 06편](../../refdoc/ko/app/appdemo-06.md)에서 확인하면 됩니다.
 

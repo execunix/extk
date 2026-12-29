@@ -6,7 +6,7 @@
 // Cairo is linked only into this host-side test as a reference.
 // From extk-1.2, compile with
 // g++ -std=c++17 -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk appdemo/tests/render_present.cpp libex2/exgl/exglpresent.cpp libex2/extk/{exscreen,exgeomet}.cpp $(pkg-config --cflags --libs cairo) -o /tmp/render_present
-#include "../../appcommon/appcr.h"
+#include "../../appcommon/appgl.h"
 #include <exglpresent.h>
 #include <cairo.h>
 #include <cassert>

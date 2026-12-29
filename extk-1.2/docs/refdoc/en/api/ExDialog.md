@@ -1,4 +1,4 @@
-# ExDialog API
+# ExDialog class
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExDialog.md)
 
@@ -8,7 +8,7 @@ Show a dialog inside an `ExWindow` and report whether the user accepted or rejec
 
 Inherits from [ExWidget](ExWidget.md).
 
-[`Completion`](#completion) · [`initDialog`](#initdialog) · [`createBackdrop`](#createbackdrop) · [`setVisible`](#setvisible) · [`open`](#open) · [`openInline`](#open) · [`exec`](#exec) · [`accept`](#accept) · [`reject`](#reject) · [`isActive`](#isactive) · [`active`](#active) · [`setDefaultButton`](#setdefaultbutton) · [`setCancelButton`](#setcancelbutton) · [`onKeyDown`](#onkeydown) · [`onChar`](#onchar) · [`onWheel`](#onwheel)
+[`Completion`](#completion) · [`initDialog`](#initdialog) · [`createBackdrop`](#createbackdrop) · [`setVisible`](#setvisible) · [`open`](#open) · [`openInline`](#open) · [`exec`](#exec) · [`accept`](#accept) · [`reject`](#reject) · [`isActive`](#isactive) · [`active`](#active) · [`setDefaultButton`](#setdefaultbutton) · [`setCancelButton`](#setcancelbutton) · [`onKeyDown`](#onkeydown) · [`onChar`](#onchar) · [`onWheel`](#onwheel) · [`ExXmlDialog`](#exxmldialog)
 
 ## Completion
 
@@ -71,7 +71,7 @@ uint32 initDialog(ExWidget* parent, const char* name);
 
 Attaches the dialog to its parent with `ExWidget::init()`, sets `Ex_Selectable`, and clears `Ex_Visible`. The dialog is a widget drawn in the same window. Size it to cover the entire parent so that pointer input cannot reach the background. In the window filter, forward key and character input to the dialog returned by `active()`.
 
-The XML tag `<Dialog>` creates an `ExXmlDialog` that contains the child widgets. Calling `ExXmlDialog::open()` starts a modal session with `ExDialog`.
+The XML tag `<Dialog>` creates an [`ExXmlDialog`](#exxmldialog) that contains the child widgets. Calling `ExXmlDialog::open()` starts a modal session with `ExDialog`.
 
 **Returns**
 
@@ -233,6 +233,8 @@ bool exec(ExWatch& watch, ExWidget* initialFocus = nullptr);
 Call on the GUI thread with `exWatchDisp` locked. `exec()` stores the `ExModalCtrl` object and session on the stack and calls [watch.beginModal()](ExWatch.md#beginmodal) before showing the dialog. If the depth limit has been reached or the checks described under [`open()`](#open) fail, the function returns `false` without entering the nested loop. It sets focus and processes messages and timers in `watch.runModal()`. An immediate focus callback can answer before the wait starts.
 
 Only the most recent active dialog in each `ExWindow` accepts a response. If a nested loop in another `ExWindow` is running, the outer response is retained until the inner loop returns. The dialog restores the previous focus if still valid. Check widget lifetimes before reusing them after the call.
+
+Only the watch responsible for the GUI can enter this modal loop. In an app that separates threads with [ExHost::runGui()](ExHost.md#rungui), passing the Main Watch that handles common I/O returns `false` before the dialog appears.
 
 **Returns**
 
@@ -559,6 +561,51 @@ Widgets and display. Use on the GUI thread.
 
 [`ExDialog::active`](ExDialog.md#active) · [`ExDialog::isActive`](ExDialog.md#isactive) · [`ExDialog::onKeyDown`](ExDialog.md#onkeydown) · [Examples](#examples)
 
+## ExXmlDialog
+
+**Synopsis**
+
+```cpp
+#include <exux2.h>
+
+static ExXmlDialog* create(ExWidget* parent);
+const std::string& getTitle() const noexcept;
+void setTitle(const std::string& text);
+bool open(ExWidget* initialFocus = nullptr);
+bool isActive() const;
+void accept();
+void reject();
+void setVisible(bool show) override;
+```
+
+**Arguments**
+
+`parent` contains the dialog and `text` supplies the title. `initialFocus` requests an initial focus target. `show` controls visibility.
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+Inside a screen, XML `<Dialog>` creates an [ExXmlDialog](../../../../libex2/exux/exxmldialog.h). It derives from `ExContainer` and holds children in the same document. `setVisible(true)` alone displays the contents for editing. A [dialog module](ExProject.md) in project XML references a separate screen file.
+
+`open()` creates a [modal backdrop](#createbackdrop) under the original parent, moves the dialog with its children, and calls [openInline()](#open) to start an asynchronous session without a nested loop. [findById()](ExBasic.md#findbyid) can still reach the inner widgets.
+
+If the dialog and parent survive, completion hides the dialog, restores it as the last child of its original parent, and emits [ExEvent::Change](ExBasic.md#exevent). The value is 1 for `accept()` and 0 for `reject()` or cancellation with `setVisible(false)`. The [implementation](../../../../libex2/exux/exxmldialog.cpp) skips completion events for a destroyed dialog.
+
+**Returns**
+
+`create()` returns a new widget and `getTitle()` returns a const reference to its title. `open()` returns `true` when the session starts. A missing parent or window, an existing session, blocked input, or failure to create or open the backdrop returns `false`. `isActive()` identifies the active modal session. The other functions return no value.
+
+**Classification**
+
+Shared widgets. Use on the GUI thread.
+
+**See also**
+
+[`ExXmlDialog`](ExXmlDialog.md) · [`ExDialog::open`](#open) · [`ExDialog::exec`](#exec) · [`ExDoc`](ExDoc.md) · [Examples](#examples)
+
 ## Examples
 
 ```cpp
@@ -639,4 +686,4 @@ ExDialog* createNotice(ExWindow& window) {
 
 Calling `reportChoice(dialog)` gives focus to the save button. Enter prints `Save` and Esc prints `Canceled`. If you request the same dialog again while it is open, the second call prints `Cannot open` and leaves the original callback pending.
 
-[dialog.cpp](../../../../libex2/exux/tests/dialog.cpp) · [focus.cpp](../../../../libex2/exux/tests/focus.cpp) · [Back to top](#exdialog-api) · [API index](README.md)
+[dialog.cpp](../../../../libex2/exux/tests/dialog.cpp) · [focus.cpp](../../../../libex2/exux/tests/focus.cpp) · [Back to top](#exdialog-class) · [API index](README.md)

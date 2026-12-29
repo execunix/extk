@@ -1,8 +1,8 @@
-# ExListView API
+# ExListView 클래스
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExListView.md)
 
-리스트뷰에서 행 선택과 스크롤을 처리합니다. 스크롤할 때 화면에 보이는 행의 위젯을 재사용합니다.
+`ExListView`는 행 선택과 스크롤을 처리합니다. 스크롤할 때는 화면에 보이는 행을 표시하는 위젯을 재사용합니다.
 
 [libex2/exux/exlistview.h](../../../../libex2/exux/exlistview.h) · [libex2/exux/exlistview.cpp](../../../../libex2/exux/exlistview.cpp)
 
@@ -10,9 +10,9 @@
 
 EXGL로 각 행을 그릴 때 [`getItemText()`](#getitemtext)로 문구를 읽습니다. [XML 화면을 PNG로 저장](../app/extkbldr.md#카메라-선택과-배치-도구-확인)할 때는 문서의 기본 글꼴로 위아래 버튼의 글자와 항목 이름을 그립니다. XML에서 `font`를 지정하면 항목 이름에만 그 글꼴을 적용합니다.
 
-문서 전용 리소스가 없으면 `ExRes::get().font("")`에서 기본 글꼴을 찾습니다. 지정한 글꼴이 없으면 기본 글꼴을 찾고, 기본 글꼴도 없으면 EXGL의 글꼴을 사용합니다. 사용할 글꼴이 없으면 행의 배경만 보입니다. [PNG 예제](README.md#examples)처럼 그리기 전에 기본 글꼴을 지정해주세요. [비트맵 팩](../app/appdemo.md#exgl)을 사용한다면 그리기 스레드를 시작하기 전에 `exglLoadFonts()`로 팩을 읽고 `exglHasGlyphs()`로 필요한 글자가 모두 있는지 확인합니다.
+문서 전용 리소스가 없으면 [`ExRes::get().font("")`](ExRes.md#font)에서 기본 글꼴을 찾습니다. 지정한 글꼴이 없으면 기본 글꼴을 찾고, 기본 글꼴도 없으면 EXGL의 글꼴을 사용합니다. 사용할 글꼴이 없으면 행의 배경만 보입니다. [PNG 예제](README.md#examples)처럼 그리기 전에 기본 글꼴을 지정해주세요. [비트맵 팩](../app/appdemo.md#exgl)을 사용한다면 그리기 스레드를 시작하기 전에 `exglLoadFonts()`로 팩을 읽고 `exglHasGlyphs()`로 필요한 글자가 모두 있는지 확인합니다.
 
-[`CbSelect`](#cbselect) · [`init`](#init) · [`setModel`](#setmodel) · [`setItems`](#setitems) · [`refresh`](#refresh) · [`getCount`](#getcount) · [`getItemText`](#getitemtext) · [`maxOffset`](#maxoffset) · [`getOffset`](#getoffset) · [`setOffset`](#setoffset) · [`scrollBy`](#scrollby) · [`getSelect`](#getselect) · [`setSelect`](#setselect) · [`moveSelect`](#moveselect) · [`onKeyDown`](#onkeydown)
+[`CbSelect`](#cbselect) · [`init`](#init) · [`setModel`](#setmodel) · [`setItems`](#setitems) · [`refresh`](#refresh) · [`getCount`](#getcount) · [`getItemText`](#getitemtext) · [`maxOffset`](#maxoffset) · [`getOffset`](#getoffset) · [`setOffset`](#setoffset) · [`scrollBy`](#scrollby) · [`getSelect`](#getselect) · [`setSelect`](#setselect) · [`moveSelect`](#moveselect) · [`onKeyDown`](#onkeydown) · [`ExXmlListView`](#exxmllistview)
 
 ## CbSelect
 
@@ -72,8 +72,10 @@ uint32 init(ExWidget* parent, const char* name = "ExListView", int32 visibleRows
 
 지정한 수의 행 위젯과 트랙, 위아래 버튼을 만들고 입력과 배치 리스너를 등록합니다. 부모의 배치 단계에서 `layout()`으로 리스트뷰 크기를 지정합니다. `destroy()` 후 같은 객체를 다시 초기화해도 이전 모델이나 배열, 선택과 오프셋이 남습니다. 이전 데이터의 수명이 끝나기 전에 `setModel(nullptr)`로 연결을 끊고 재초기화한 뒤 데이터를 다시 지정합니다.
 
-XML의 `<ListView>`는 `ExXmlListView`로 생성됩니다. 이 클래스가 항목을 보관하며, `view()`로 내부 `ExListView`에 접근할 수 있습니다.
+XML의 `<ListView>`는 [`ExXmlListView`](#exxmllistview)로 생성됩니다. 이 클래스가 항목을 보관하며, `view()`로 내부 `ExListView`에 접근할 수 있습니다.
 `font`, `fontSize`, `fg` 중 명시한 속성만 행의 글자에 적용합니다. 속성을 지우면 각각 기본 글꼴, 14px, 흰색으로 돌아갑니다. 스크롤 버튼과 트랙의 모양은 바뀌지 않습니다.
+
+[독립 화면](ExRes.md#makeisolated)에 붙이면 초기화 시점의 리소스 범위를 보관합니다. 내부 행과 스크롤 버튼도 이 화면의 기본 글꼴을 사용합니다. 글꼴 크기를 명시하지 않으면 글자의 기준선은 행의 세로 중앙에서 5픽셀 아래이고, 글꼴 크기를 양수로 설정하면 글꼴 메트릭으로 가운데를 맞춥니다.
 
 **Returns**
 
@@ -536,6 +538,51 @@ uint32 onKeyDown(uint32 key);
 
 [`ExListView::moveSelect`](ExListView.md#moveselect) · [`ExListView::setSelect`](ExListView.md#setselect) · [`ExListView::getSelect`](ExListView.md#getselect) · [예제](#examples)
 
+## ExXmlListView
+
+**Synopsis**
+
+```cpp
+#include <exux2.h>
+
+static ExXmlListView* create(ExWidget* parent);
+const std::string& getItems() const noexcept;
+void setItems(const std::string& v);
+int32 getSelected() const noexcept;
+void setSelected(int32 v);
+ExListView& view() noexcept;
+const ExListView& view() const noexcept;
+void setGeometry(int32 x, int32 y, int32 w, int32 h) override;
+```
+
+**Arguments**
+
+`parent`는 부모 위젯입니다. `setItems()`의 `v`는 세로줄로 항목을 나눈 문자열이고 `setSelected()`의 `v`는 0부터 세는 인덱스입니다. `x`, `y`, `w`, `h`는 부모 기준 위치와 크기입니다.
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+XML의 `<ListView>`에는 [ExXmlListView](../../../../libex2/exux/exxmllistview.h)를 사용합니다. [ExListView::setItems()](#setitems)가 배열을 빌려 쓰는 것과 달리 `ExXmlListView`는 문자열과 각 행을 보관합니다. `"A||C"`는 가운데가 빈 세 항목이며 빈 문자열은 항목이 0개입니다. `setGeometry()`로 크기를 바꾸면 내부 리스트뷰도 같은 크기로 배치합니다.
+
+`setSelected(-1)`은 선택을 해제합니다. 항목이 있는 내부 리스트뷰에 `view().setSelect(-1)`을 호출하면 첫 행이 선택됩니다. 항목을 넣기 전에 `setSelected(2)`를 호출하면 요청을 저장하고 `setItems()`에서 항목 수에 맞춰 적용합니다.
+
+[어댑터](../../../../libex2/exux/exxmllistview.cpp)는 속성 설정으로 [ExEvent::Change](ExBasic.md#exevent)를 보내지 않습니다. 사용자가 다른 행을 선택하면 `onChange`에 새 인덱스를 전달합니다. Tab으로 이동할 때는 내부 행과 버튼을 합쳐 포커스 대상 하나로 취급합니다.
+
+**Returns**
+
+`create()`는 새 위젯을 반환하고 초기화에 실패하면 `nullptr`을 반환합니다. `getItems()`는 원문 문자열의 상수 참조, `getSelected()`는 현재 인덱스 또는 `-1`, `view()`는 내부 리스트뷰의 참조를 반환합니다. 읽기 전용 객체에서는 `const ExListView&`를 받습니다. 설정 함수는 반환값이 없습니다.
+
+**Classification**
+
+공용 위젯. GUI 스레드에서 사용합니다.
+
+**See also**
+
+[`ExXmlListView`](ExXmlListView.md) · [`ExListView::setSelect`](#setselect) · [`ExBasic::setFont`](ExBasic.md#setfont) · [`ExListModel`](ExListModel.md) · [예제](#examples)
+
 ## Examples
 
 ![End 키로 Jeju를 선택하면 오프셋은 2가 됩니다. 위로 스크롤해도 선택 인덱스 4는 유지됩니다.](img/ExListView.svg)
@@ -549,14 +596,18 @@ uint32 onKeyDown(uint32 key);
 #include <iterator>
 
 struct CityList : ExListView {
-    void setup(ExWidget& parent, ExRect bounds) {
+    bool setup(ExWidget& parent, ExRect bounds) {
         // 목록이 배열을 복사하지 않으므로 함수가 끝나도 배열을 유지합니다.
         static const char* const cities[] = {"Seoul", "Busan", "Daegu", "Gwangju", "Jeju"};
-        if (init(&parent, "cities", 3) != 0U) return;
+        if (init(&parent, "cities", 3) != 0U) return false;
         layout(bounds);
         setItems(cities, static_cast<int32>(std::size(cities)));
-        link(this, &CityList::onSelection, CbSelect);
+        if (!link(this, &CityList::onSelection, CbSelect).linked()) {
+            destroy();
+            return false;
+        }
         setSelect(0);
+        return true;
     }
 
     uint32 onSelection(ExWidget*, ExCbInfo*) {
@@ -577,6 +628,6 @@ void checkNavigation(CityList& list) {
 }
 ```
 
-초기화 직후 `checkNavigation()`을 실행하면 `Seoul` 다음에 `Jeju`가 한 번 출력됩니다. `scrollBy()`는 선택을 유지하므로 화면만 처음으로 돌아갑니다. 두 번째 End는 같은 선택을 화면에 다시 표시하고 `CbSelect`를 보내지 않습니다.
+`setup()`이 `true`를 반환한 직후 `checkNavigation()`을 실행하면 `Seoul` 다음에 `Jeju`가 한 번 출력됩니다. `scrollBy()`는 선택을 유지하므로 화면만 처음으로 돌아갑니다. 두 번째 End는 같은 선택을 화면에 다시 표시하고 `CbSelect`를 보내지 않습니다.
 
-[test.cpp](../../../../libex2/exux/tests/test.cpp) · [페이지 처음](#exlistview-api) · [API 색인](README.md)
+[test.cpp](../../../../libex2/exux/tests/test.cpp) · [페이지 처음](#exlistview-클래스) · [API 색인](README.md)

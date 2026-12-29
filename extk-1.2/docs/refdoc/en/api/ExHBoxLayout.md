@@ -1,4 +1,4 @@
-# ExHBoxLayout API
+# ExHBoxLayout class
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExHBoxLayout.md)
 
@@ -34,6 +34,8 @@ void apply(ExRect bounds) const;
 
 After subtracting margins and spacing, the layout reserves the minimum width of each item. It divides the remaining space in proportion to the weights, leaving it unused if all weights are zero. If the minimum widths exceed the available width, the layout reduces them proportionally. Each item fills the inner height. Do not change the item list in a widget’s `layout()` callback.
 
+For example, two equally weighted items with zero minimum width share 101 available pixels as 50 pixels on the left and 51 on the right. Each step subtracts the allocated integer width and the processed weight before calculating the next width.
+
 **Returns**
 
 No return value.
@@ -67,4 +69,4 @@ void arrangeActions(ExButton& back, ExButton& next) {
 
 The `back` button starts at `x = 0` and is 80 pixels wide. After an 8-pixel gap, the `next` button starts at `x = 88` and is 120 pixels wide. Both buttons are 40 pixels high.
 
-[Render this layout at two window sizes](README.md#examples) · [test.cpp](../../../../libex2/exux/tests/test.cpp) · [Back to top](#exhboxlayout-api) · [API index](README.md)
+[Render this layout at two window sizes](README.md#examples) · [test.cpp](../../../../libex2/exux/tests/test.cpp) · [Back to top](#exhboxlayout-class) · [API index](README.md)

@@ -225,7 +225,7 @@ int countSubtree(ExWidget& root, bool reverse) {
 - Return `Ex_Break` on entry or exit to stop the traversal.
 - To enumerate only one subtree, pass the same widget as the start and end arguments. You don't need a recursion call to use the parent pointer.
 
-If you increase `subtype` once in the entry callback, you get the number of widgets in the subtree, including the root. The same goes for [Example checking the number of widgets with the console command](appdemo-03.md#counting-widgets).
+Increment `subtype` once on each entry to count the widgets in the subtree, including its root. The [console command example](appdemo-03.md#counting-widgets) uses the same technique.
 
 ```cpp
 #include <extk2.h>
@@ -330,7 +330,7 @@ The table reports nanoseconds per operation over 1,000,000 iterations. Each oper
 | `std::map` (Z Key) | 75.3 | 100.3 | 1521 | 2277 |
 
 - At the time of the measurement, the intrusive and `std::list` were similar. When both structures know the location, change the link by a certain number of times.
-- **`std::vector`** took about 1.6 to 2.3 times longer than ExWidget. There is an O(n) operation that finds its position and pulls its back.
+- **`std::vector`** took about 1.6 to 2.3 times as long as ExWidget. Finding the element and shifting the remaining elements takes O(n) time.
 - **`std::set` and `std::map`** took about 3.7 to 11 times longer than ExWidget. To send to the front, you need to erase (un-node) and re-insert it with a new key (node allocation, O(log n) comparison, balance). In this implementation, set reads the Z value of another widget object when compared.
 - The current `ExWidget` also handles the redraw area and input state. The cost of changing the parent on the actual screen also depends on the area covered and the focus state.
 

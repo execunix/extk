@@ -5,7 +5,7 @@
 [앱 설명서](../docs/refdoc/ko/app/apptetris.md) · [API 색인](../docs/refdoc/ko/api/README.md)
 
 apptetris는 `libextk`로 윈도우와 위젯을 만들고 키 입력을 처리합니다.
-`libex2`의 부분 갱신 기능으로 화면에서 달라진 영역만 다시 그립니다.
+`libex2`는 부분 갱신으로 화면에서 달라진 영역만 다시 그립니다.
 게임 규칙은 [TetrisGame](src/tetris.h)이 처리하고, [GameView](src/gameview.cpp)는 현재 블록과
 모델이 계산한 착지 위치를 그립니다.
 [일반 실행](src/main.cpp)에서는 [ExHost::runGui()](../docs/refdoc/ko/api/ExHost.md#rungui)가
@@ -67,5 +67,5 @@ make -C apptetris CONF_X11=y test-ui
 
 `test`는 게임 모델만 빌드합니다.
 `test-ui`는 헤드리스 `ExWindow`에서 입력, 크기 변경, 부분 갱신, 종료 시 수명 관리를 확인합니다.
-`CONF_X11=n` 구성에서는 [PNG 저장과 테스트](../docs/refdoc/ko/app/apptetris.md#examples)를 사용할 수
-있습니다.
+`CONF_X11=n` 구성에서도
+[PNG 저장과 테스트](../docs/refdoc/ko/app/apptetris.md#examples)를 지원합니다.

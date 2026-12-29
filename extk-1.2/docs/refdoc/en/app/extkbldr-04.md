@@ -52,7 +52,7 @@ Select `B` and compose a syllable with a Korean input method. On a [`Preedit` ev
 
 ## Wrapping up
 
-The byte offset of `B` differs between the two lines because the first uses separate jamo and the second uses a precomposed syllable. The editor records the character position of each match and maps it back to the original text. The caret lands before the third character on both lines.
+The byte offset of `B` differs between the two lines because the first uses separate jamo and the second uses a precomposed syllable. The editor records each match by character position and maps it back to the original text. The caret lands before the third character on both lines.
 
 The next article covers project links and modal dialogs. Thank you for reading.
 

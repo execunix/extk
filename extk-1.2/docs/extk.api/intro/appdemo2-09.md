@@ -111,13 +111,13 @@ printf '%s\n' 'page 1' 'widget PageAnim/btn_run' 'capture robot.png' 'quit' |
 
 입력원별 `CommandInput::lines`에는 아직 해석하지 않은 **문자열**이 들어갑니다.
 `exMsgList`에는 명령을 해석한 결과인 **GUI 메시지**가 들어갑니다. 예를 들어 `drag` 한 줄은
-메시지 열 개를 만듭니다. 반면 `enum`은 명령 콜백에서 곧바로 위젯 트리를 순회합니다.
+메시지를 최대 열 개 만듭니다. 반면 `enum`은 명령 콜백에서 곧바로 위젯 트리를 순회합니다.
 
 ### 입력을 한 줄로 조립하기
 
 1. 메인 스레드에서 [WatchApp::read_commands()](../../../appdemo2/src/watch.cpp)가 입력원별 버퍼에 바이트를 모읍니다. 한 번 읽은 데이터에서 완성된 줄을 순서대로 보관합니다.
 2. [CommandInput::line](../../../appdemo2/src/watch.h)은 512바이트입니다. `\n` 앞까지 최대 511바이트를 받습니다. 이를 넘으면 `command line too long`을 출력하고 그 줄의 나머지를 버립니다.
-3. Main Watch가 `gWatchGui.postCommands()`로 명령이 준비됐다고 알립니다. GUI 스레드의 게시 큐 64칸이 모두 찼으면 Main Watch가 1ms마다 알림 전송을 다시 시도합니다. 알림을 받은 GUI 스레드는 `command_timer.start(1U, 1U)`로 1ms 뒤에 처음 실행되고 이후 1ms마다 반복되는 타이머를 예약합니다.
+3. Main Watch가 `gWatchGui.postCommands()`로 명령이 준비됐다고 알립니다. GUI 스레드의 게시 큐 64칸이 모두 찼으면 Main Watch가 1 ms마다 알림 전송을 다시 시도합니다. 알림을 받은 GUI 스레드는 `command_timer.start(1U, 1U)`로 1 ms 뒤에 처음 실행되고 이후 1 ms마다 반복되는 타이머를 예약합니다.
 4. [run_cmdline()](../../../appdemo2/src/watch.cpp)은 앞뒤 공백과 빈 줄을 정리합니다. 일반 명령은 공백으로 나누고 `capture`는 뒤에 남은 문자열 전체를 경로로 받습니다.
 
 ### GUI 메시지 사이에 명령을 한 줄씩 실행하기
@@ -308,11 +308,11 @@ appdemo2-input-v1
 | 7 | `flag` | 일반 입력은 `0`, 취소된 `up`은 `1` |
 
 [파일 검사](../../../appdemo2/src/inputrecording.cpp)에서는 버전, 열 수, 이벤트 종류와 플래그를 확인하고 기록 시각이 이전보다 빨라진 곳이 있는지 검사합니다.
-[재생 타이머](../../../appdemo2/src/inputrecording.cpp)는 다음 입력까지 남은 시간을 1~60,000ms로 제한해 예약합니다.
+[재생 타이머](../../../appdemo2/src/inputrecording.cpp)는 다음 입력까지 남은 시간을 1~60,000 ms로 제한해 예약합니다.
 같은 시각에 기록된 입력도 한 건씩 나누어 보냅니다. 이렇게 하면 팝업이 열릴 때 [ExDialog::begin()이 대기 중인 포인터 메시지를 정리](../../../libex2/exux/exdialog.cpp)하는 과정에서
 다음 클릭까지 사라지는 일을 피할 수 있습니다.
 
-큐에 여유가 없으면 1ms 뒤 같은 입력을 다시 시도합니다. 마지막 이벤트 뒤에도 누름 상태가 남아 있으면 취소 메시지를 보냅니다.
+큐에 여유가 없으면 1 ms 뒤 같은 입력을 다시 시도합니다. 마지막 이벤트 뒤에도 누름 상태가 남아 있으면 취소 메시지를 보냅니다.
 [재생 타이머](../../../appdemo2/src/inputrecording.cpp)는 `initBound()`에 윈도우의 `lifetime()`을 전달합니다.
 콜백을 실행하는 객체는 `InputRecording`이지만 입력을 받을 윈도우가 사라지면 예약도 해제됩니다.
 좌표가 포함된 녹화는 같은 크기와 초기 화면에서 재생해주세요. 한 번 실행할 때 녹화와 재생 중 한 옵션만 지정할 수 있습니다.

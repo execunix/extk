@@ -59,7 +59,7 @@ bool preparePanel(ExWidget& panel) {
 | 대상이 `panel.canvas`입니다. | 전용 이미지에 패널 자체를 그립니다. 자식 순회는 렌더러가 담당합니다. |
 | 패널의 전용 캔버스가 있고 대상이 그와 다릅니다. | `const ExRect r = panel.calcRect()`로 위치를 얻고 `cr.set_source_surface(&panel.canvas->gc, r.x, r.y)`와 `cr.paint()`로 자식까지 그려진 이미지를 합성합니다. |
 
-세 경우 모두 `AppCr cr(target, damage)`로 시작해주세요. [`AppCr`](../../appcommon/appcr.cpp)가 캔버스 원점을 반영하고 전달받은 영역으로 그리기를 제한합니다. `calcRect()`의 윈도우 좌표에서 패널 원점을 다시 빼면 합성 위치가 어긋납니다.
+세 경우 모두 `AppGl cr(target, damage)`로 시작해주세요. [`AppGl`](../../appcommon/appgl.cpp)이 캔버스 원점을 반영하고 전달받은 영역으로 그리기를 제한합니다. `calcRect()`의 윈도우 좌표에서 패널 원점을 다시 빼면 합성 위치가 어긋납니다.
 
 **자식이 그린 픽셀도 부모에 복사해야 합니다.** [`Culling4ST::layer()`](../../libex2/extk/exrender.cpp)는 패널 배경을 그릴 `visualRgn`과 부모에 합성할 `canvas->copyRgn`을 구분합니다. 불투명한 버튼 자리는 패널 배경에서 빠져도 합성 영역에는 남습니다. 패널 앞의 다른 불투명 위젯에 가린 부분은 합성 영역에서 빠집니다. 합성 분기에서는 콜백이 받은 `damage`를 그대로 사용해주세요. `visualRgn`으로 다시 자르면 버튼 자리가 비게 됩니다.
 
@@ -78,7 +78,7 @@ bool preparePanel(ExWidget& panel) {
 | 부모를 숨기고 자식 색을 바꾼 뒤 렌더링 전에 부모를 다시 표시합니다. | 숨은 동안 자식의 갱신 요청이 조상까지 전달되지 않을 수 있습니다. 조상의 변경을 물려받은 전용 자식은 이전 범위를 비워 재사용을 막으므로 새 색이 보여야 합니다. |
 | `setSize()` 또는 `setArea()`로 크기를 바꿉니다. | [`ExCanvas::ensureSize()`](../../libex2/extk/excanvas.cpp)는 먼저 `resize()`로 예약 범위 안에서 크기를 바꿉니다. 공간이 부족하면 캔버스가 직접 소유한 버퍼만 새로 할당합니다. 외부 버퍼의 예약 범위를 넘으면 실패합니다. |
 
-숨김과 분리도 구분해주세요. `setVisible(false)`는 가림 계산까지 이전 범위를 보존합니다. 불투명한 위젯에 완전히 가려져 있었다면 복구할 픽셀이 없어 `painted`가 비어도 정상입니다. 숨긴 직후 `detachParent()`로 분리하면 다음 순회에서 그 위젯을 만날 수 없으므로 [`vanish()`](../../libex2/extk/exwidget.cpp)가 이전 범위를 부모에 직접 전달합니다.
+위젯을 숨길 때와 부모에서 분리할 때는 복구 범위를 전달하는 방식이 다릅니다. `setVisible(false)`는 가림을 계산할 때까지 이전 범위를 보존합니다. 불투명한 위젯에 완전히 가려져 있었다면 복구할 픽셀이 없어 `painted`가 비어도 정상입니다. 숨긴 직후 `detachParent()`로 분리하면 다음 순회에서 그 위젯을 방문할 수 없으므로 [`vanish()`](../../libex2/extk/exwidget.cpp)가 이전 범위를 부모에 직접 전달합니다.
 
 ### 3.1. 증상별 진단
 
@@ -106,7 +106,7 @@ bool preparePanel(ExWidget& panel) {
 ---
 ## 5. 적용 전후 회귀 검사
 
-Linux x86-64 호스트의 `extk-1.2/`에서 기본 디버그 설정으로 실행해주세요. SDK와 `OUTDIR`을 따로 지정하지 않은 경우입니다.
+Linux x86-64 호스트의 `extk-1.2/`에서 SDK와 `OUTDIR`을 지정하지 않고 기본 디버그 설정으로 실행해주세요.
 
 ```sh
 make -C libex2/exux -j4 CONF_X11=n test

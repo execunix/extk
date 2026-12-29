@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include "../../../appcommon/appcr.h"
+#include "../../../appcommon/appgl.h"
 #include "../osal/osal.h"
 #include <algorithm>
 #include "../watch.h"
@@ -45,8 +45,8 @@ static constexpr int32 gap = 4;
  */
 void WgtMenu::onDrawSelf(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
-    AppCr cr(canvas, damage);
-    const AppCr::Rect rc(wgtres->calcRect());
+    AppGl cr(canvas, damage);
+    const AppGl::Rect rc(wgtres->calcRect());
 
     drawPane(cr, rc, 8., res.c.pane, res.c.line);
 }
@@ -63,7 +63,7 @@ void WgtMenu::onDrawSelf(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
  */
 void WgtMenu::onDrawItem(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
-    AppCr cr(canvas, damage);
+    AppGl cr(canvas, damage);
     const Entry& e = entries[wgtres->id];
     const int32 caret = ((e.act != NavGroup) ? CaretNone :
                          (expanded ? CaretExpanded : CaretCollapsed));

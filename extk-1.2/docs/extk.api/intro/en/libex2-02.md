@@ -75,7 +75,7 @@ libex2 connects functions with templates without the meta object compiler(moc) o
 
 ## 3. ExCallback structure
 
-In [An example connecting two buttons to a function](#83-handling-multiple-widgets-with-one-listener), `plus` and `minus` each have a listener. Both listeners call `Counter::change()` and use the same `Counter` as a receiver. You can see which button you started with in the first argument `button` of the method. The receiver and the button are different.
+In the [two-button example](#83-handling-multiple-widgets-with-one-listener), `plus` and `minus` have separate listeners. Both call `Counter::change()` on the same `Counter` object. The first argument, `button`, identifies the button that triggered the call. The receiver and the button play different roles.
 
 ### Callback types by signature
 
@@ -85,7 +85,7 @@ See [ExPolyFunc](libec2-02.md#1-how-expolyfunc-stores-functions-and-captures) fo
 
 ## 4. Controlling the callback chain with return codes
 
-[Window message handler](../../../../libex2/extk/exwproc.cpp) forwards the general message in the order of filters, defaults, and handlers. You can see the difference by returning `Ex_Continue` and `Ex_Break` corresponding to Photon's `Pt_CONTINUE` and `Pt_END` from the window filter.
+The [window message dispatcher](../../../../libex2/extk/exwproc.cpp) passes ordinary messages to filters, default processing, and handlers in that order. Try returning `Ex_Continue` and `Ex_Break` from a window filter. They correspond to Photon’s `Pt_CONTINUE` and `Pt_END`, respectively.
 
 | Filter's return value | Next processing of the same message | this filter in the following message |
 | --- | --- | --- |
@@ -94,7 +94,7 @@ See [ExPolyFunc](libec2-02.md#1-how-expolyfunc-stores-functions-and-captures) fo
 | `Ex_Remove` | Pass to the next filter. | Registration is unlocked. |
 | `Ex_End` | Stop forwarding with `Ex_Break`. | Registration is unlocked. |
 
-When the button listener returns `Ex_Break`, the remaining calls to that listener list are aborted. [Button Pressing Processing](../../../../libex2/extk/exwproc.cpp) calls the listener and checks if the object is still valid. You can find out how to combine the return value and the range of processing in `Ex_Halt` in [callback return code](libec2-02.md#5-return-codes).
+If a button listener returns `Ex_Break`, the remaining listeners in that list do not run. The [press handler](../../../../libex2/extk/exwproc.cpp) checks whether the pressed widget is still valid after calling the listeners. See [Callback return codes](libec2-02.md#5-return-codes) for flag combinations and the scope of `Ex_Halt`.
 
 ## 5. ExCbInfo
 
@@ -142,11 +142,11 @@ Press `Setup` in [appdemo](appdemo-01.md) to open the configuration dialog and p
 
 ![If the configuration filter receives the Enter key and publishes the command 12345 and returns Ex_Break, the main filter does not receive the same key. A successful post command is passed to the configuration handler through filter and default handling with a separate message.](img/libex2-02-01-enter-command.svg)
 
-1. [`WgtSetup::init()`](../../../../appdemo/src/view/wgtsetup.cpp) registers the configuration filter as Priority 4. It is called before [Primary Priority 5](../../../../libex2/extk/exwindow.h) in [`WndMain::onFilter()`](../../../../appdemo/src/view/wndmain.cpp).
+1. [`WgtSetup::init()`](../../../../appdemo/src/view/wgtsetup.cpp) registers the settings filter at priority 4. It runs before [`WndMain::onFilter()`](../../../../appdemo/src/view/wndmain.cpp), which has the [default priority of 5](../../../../libex2/extk/exwindow.h).
 2. When the dialog is open, `WgtSetup::onFilter()` publishes `WM_COMMAND` as `PostMessage()` and returns `Ex_Break` if `WM_KEYDOWN` has `wParam` as `VK_RETURN` What ends here is the processing of the current key message.
 3. The successful post command will later re-examine the filter. If the dialog is open and passes through the default processing, [`WgtSetup::onHandler()`](../../../../appdemo/src/view/wgtsetup.cpp) leaves the `wParam` value 12345 in the debug log.
 
-You can check the order of calls of the same priority and the rules for changing registrations during the circuit in [Call order and priority](libec2-02.md#6-call-order-and-priority).
+See [Call order and priority](libec2-02.md#6-call-order-and-priority) for the order of callbacks with equal priority and how to change registrations during traversal.
 
 ## 8. Using callbacks
 
@@ -230,7 +230,7 @@ void blockEscape(ExWindow& window) {
 
 ### 8.5 One-shot callbacks with Ex_Remove
 
-If the filter returns `Ex_Remove` when it receives the message it was waiting for, only its registration will be released. If you return `Ex_Break | Ex_Remove`, processing of the current message will also end here. You can see that [First batch filter](appdemo-03.md#2-layout-callbacks) only handles `WM_CREATE` once.
+A filter can return `Ex_Remove` after receiving the expected message to remove its own registration. Returning `Ex_Break | Ex_Remove` also stops processing the current message. The [initial layout filter](appdemo-03.md#2-layout-callbacks) handles `WM_CREATE` only once.
 
 ### 8.6 Receiver lifetime and disconnection
 
@@ -341,7 +341,7 @@ The program prints `same widget: show` followed by `same widget: hide`. Call `fi
 
 ### 8.8 I/O notifications and watch hooks
 
-Callbacks registered with `ioAdd()` are called when the target is ready to be monitored. `hookStartup` and `hookCleanup` call before and after the watch thread starts the loop. In [I/O Registration](libec2-03.md#6-registering-an-io-source) and [The start and end hook of the watch test](appdemo-02.md#21-startup-and-shutdown-hooks-in-the-watch-test), you can check the order of each call.
+The watch calls a callback registered with `ioAdd()` when the monitored object is ready. The watch thread calls `hookStartup` before entering its loop and `hookCleanup` after leaving it. Compare [I/O registration](libec2-03.md#6-registering-an-io-source) with the [startup and cleanup hooks in the watch test](appdemo-02.md#21-startup-and-shutdown-hooks-in-the-watch-test).
 
 ### 8.9 Passing work between threads
 
@@ -398,7 +398,7 @@ The example prints `posted: 1 2, delivered: 2, empty=1`. The first [`getMessage(
 
 ### 8.11 Drawing and output functions
 
-Specify [ExDrawFunc](../../../../libex2/extk/excbfunc.h) for widget `drawFunc` and `ExFlushFunc` for window `flushFunc`. In [Display Example](appdemo-03.md#8-display-output-with-lcdout), you can check the connection between the two functions.
+Assign [ExDrawFunc](../../../../libex2/extk/excbfunc.h) to the widget’s `drawFunc` and `ExFlushFunc` to the window’s `flushFunc`. The [display example](appdemo-03.md#8-display-output-with-lcdout) shows how they work together.
 
 Each widget has one `drawFunc`. To write the same function in multiple widgets, substitute a new `ExDrawFunc` for each widget and distinguish the widget from the `wgtres` in the function.
 
@@ -411,7 +411,7 @@ A drawing callback must never modify any widget. Read widget state and draw only
 | Capturing lambdas | `fits()` checks the storage conditions, such as size and alignment. Keep the object captured as a reference until the last call is completed. |
 | Lifecycle Management | `link()` and `initBound()` track the receiver life. For regular registration, turn off the receiver and data directly before they disappear. |
 | Data Pointer | In function + data form, data becomes `void*` when it is stored. The author is responsible for whether the type and function passed during registration is correct. |
-| Remove widget listener | `removeListener(type, prio)` is not a function, but **Type and priority** deletes the same first item. When placing multiple listeners in one type, give them a different priority or let them drop themselves with `Ex_Remove`. |
+| Remove a widget listener | `removeListener(type, prio)` removes the first entry that matches the **type and priority**. For multiple listeners of one type, assign distinct priorities or let each listener remove itself with `Ex_Remove`. |
 | Add a callback during a call | Calls a new callback after the outermost call in the same list. |
 | Call for argument | The two types of `bind<S, C>()` match the actual call argument, including `const`. |
 

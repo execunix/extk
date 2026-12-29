@@ -52,7 +52,7 @@ Canceling with Esc makes `askModal()` return `-1`. Pressing F4 and confirming wi
 
 ## Wrapping up
 
-Scrolling changes the visible rows in the list view and leaves the selected index intact. Select item 36 and scroll it out of sight with the wheel. If the confirmation button still has focus, pressing Enter confirms item 36.
+Scrolling changes the visible rows but preserves the selected index. Select item 36 and use the wheel to scroll it out of sight. If the confirmation button has focus, pressing Enter confirms item 36.
 
 The next article covers the robot animation and frame swapping. Thank you for reading.
 

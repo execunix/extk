@@ -331,7 +331,7 @@ WARN ExCallbackPool popup used=39/48 peak=48 failures=1 warnings=1
 
 ### 6.1. 등록 방식에 따른 차이
 
-WSL Linux x86-64, Ryzen 7 5700G, GCC 13.3, C++17, `-O2 -fno-rtti -fno-exceptions`에서 논리 CPU 하나에 고정했습니다. 한 차례 예열한 뒤 `steady_clock`으로 11회 측정한 중앙값입니다. 회당 131,072건을 `ExCallback::List<4>`에 같은 타입과 같은 우선순위로 한 건씩 또는 32건씩 등록하고 역순으로 해제했습니다. 경고 조건 판단은 포함하고 워치의 로그 출력은 제외했습니다.
+WSL Linux x86-64에서 Ryzen 7 5700G의 논리 CPU 하나에 실행을 고정했습니다. GCC 13.3, C++17, `-O2 -fno-rtti -fno-exceptions`로 빌드하고 한 차례 예열한 뒤 `steady_clock`으로 11회 측정한 중앙값을 구했습니다. 회당 131,072건을 `ExCallback::List<4>`에 한 건씩 또는 32건씩 등록하고 역순으로 해제했습니다. 타입과 우선순위는 모두 같았습니다. 측정 시간에는 경고 조건을 판단하는 시간을 포함하고 워치가 로그를 출력하는 시간은 제외했습니다.
 
 | 방식 | 단건 등록·해제(ns/쌍) | 32건씩 등록·해제(ns/쌍) | 32건 순회 시 호출(ns/개) |
 | --- | ---: | ---: | ---: |
@@ -365,7 +365,7 @@ WSL Linux x86-64, Ryzen 7 5700G, GCC 13.3, C++17, `-O2 -fno-rtti -fno-exceptions
 
 `testRebind()`에서 직접 등록과 풀 등록을 각각 1,000회 반복했습니다. WSL Linux x86-64의 C++17 빌드에서 함수 교체와 중첩 호출, `Ex_Remove`에 따른 해제를 포함한 이 구간의 일반 `new`와 `delete` 호출은 각각 0회였습니다. `testListenerRebind()`에서는 같은 우선순위의 다음 리스너와 풀 핸들을 교체해도 호출 순서가 유지되는지 확인합니다.
 
-Linux 호스트의 `extk-1.2/`에서 다음 명령으로 기능 검사를 실행할 수 있습니다. 위의 시간 측정은 별도의 호스트 실험입니다.
+Linux 호스트의 `extk-1.2/`에서 다음 명령으로 기능을 검사합니다. 앞의 시간 측정은 별도의 호스트 실험입니다.
 
 ```sh
 CONF_EXCEPTIONS=n CONF_RTTI=n bash appdemo/tests/watch_test.sh epoll

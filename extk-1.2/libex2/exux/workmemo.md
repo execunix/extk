@@ -87,7 +87,7 @@
 - [단일 파일 저장](exproject.cpp)은 임시 파일 작성과 권한 복사를 마쳐야 원본을 교체합니다.
   [텍스트 편집기](../../extkbldr/src/texteditor.cpp)는 같은 파일에 저장하기 전에 읽어 둔 내용과
   디스크 파일을 비교합니다.
-  설계 탭의 XML을 소스로 편집할 때는 저장하기 전에 문서와 프로젝트 연결을 검사합니다.
+  설계 탭에서 XML 소스를 편집할 때는 저장 전에 문서와 프로젝트의 연결을 검사합니다.
 - x86-64 호스트의 `extk-1.2/`에서 `make -C extkbldr CONF_X11=y test`를 실행해주세요.
   [통합 시험](../../extkbldr/test/editor_main.cpp)에서 검색 결과의 한글 열 위치, 파일 대화상자 취소,
   미저장 내용 보호와 저장 후 설계 화면 갱신을 확인합니다.
@@ -107,7 +107,7 @@
   NFC로 변환한 문자열의 바이트 위치를 원문에 그대로 적용하지 말아주세요.
 - 공용 [ExTextLayout](extextlayout.cpp)은 ICU로 확장 자소 군집 경계를 구하고
   EXGL로 너비를 측정해 한 줄을 왼쪽에서 오른쪽으로 배치합니다.
-  양방향 문단 조판과 글리프별 자동 글꼴 대체는 지원 범위에 포함되지 않습니다.
+  양방향 문단 조판과 글리프별 자동 글꼴 대체는 지원하지 않습니다.
 - appdemo2의 [AppTextLayout](../../appdemo2/src/view/drawing.cpp)은 Cairo를 사용합니다.
   Visual Studio의 [공통 설정](../../mkcore/extk-text.props)은 기본적으로 `EXTK_USE_HARFBUZZ=0`을
   정의하므로 FreeType 글꼴에도 `shapeNative()`를 사용합니다.
@@ -157,8 +157,8 @@ extkbldr/test/x11_ibus.sh out/dbg/extkbldr_x11_x64_a.bin
   [픽셀 시험](tests/render.cpp)에서는 `render(painted)`가 반환한 부분만 복사해 표시 결과도
   비교합니다.
 - [ExSurface](exsurface.cpp)의 쓰기·대기·표시용 버퍼는 최대 세 장입니다.
-  작업자에게 위젯이나 윈도우의 Cairo 문맥을 넘기지 않습니다.
-  그리기 콜백은 빌린 이미지를 반환 후 보관하지 않습니다.
+  작업자에게 위젯이나 윈도우의 Cairo 컨텍스트를 넘기지 않습니다.
+  그리기 콜백이 끝난 뒤에는 빌린 이미지를 보관하지 않습니다.
   윈도우를 닫을 때 앱이 소유한 작업자를 종료하고 합류시킵니다.
 - [선택형 시험](tests/gles/composite.cpp)은 리틀 엔디언의 Cairo ARGB32, 행 간격, Y축 방향, 선곱
   알파와 부분 업로드를 검사합니다.

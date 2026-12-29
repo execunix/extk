@@ -1,4 +1,4 @@
-# ExTextLayout API
+# ExTextLayout 클래스
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExTextLayout.md)
 
@@ -112,13 +112,15 @@ ICU로 원문의 UTF-8 글자 경계를 찾고 각 글자를 NFC로 정규화합
 
 글꼴에 없는 문자를 다른 글꼴에서 자동으로 찾지 않습니다. 양방향 문단 처리와 자동 줄바꿈은 호출자가 담당합니다.
 
+[기본 글꼴 조회](ExRes.md#font)나 `shape()`가 성공해도 입력한 글자가 모두 표시된다는 보장은 없습니다. EXGL 비트맵 팩은 그리기 전에 `exglHasGlyphs()`로 필요한 글자가 들어 있는지 확인합니다.
+
 **Returns**
 
 배치에 성공하면 빈 줄이라도 `true`를 반환합니다. 입력이 잘못됐거나 글꼴을 처리하다가 오류가 발생하면 `false`를 반환합니다. 이전 배치 결과는 호출할 때마다 지웁니다.
 
 **Classification**
 
-GUI 스레드에서 호출해주세요.
+GUI 스레드에서 호출합니다.
 
 **See also**
 
@@ -148,13 +150,15 @@ size_t byteAt(float64 x) const noexcept;
 
 `shape()`의 결과를 사용합니다. 선택의 양 끝에 `xAt()`을 적용하면 선택 영역의 왼쪽과 오른쪽 위치를 구할 수 있습니다. 클릭 위치는 그린 줄의 시작 좌표를 뺀 뒤 `byteAt()`에 전달해주세요.
 
+`byteAt()`에서 두 경계까지의 거리가 정확히 같으면 오른쪽 경계를 선택합니다. `shape()`가 실패한 뒤에는 이전 위치를 재사용하지 않으므로 `width()`, `xAt()`, `byteAt()`은 모두 0을 반환합니다.
+
 **Returns**
 
 `width()`는 전체 이동 폭을, `xAt()`은 주어진 위치 또는 그 앞의 가장 가까운 글자 경계의 좌표를 반환합니다. `byteAt()`은 가장 가까운 글자 경계의 바이트 위치를 반환합니다. 빈 줄에서는 모두 0을 반환합니다.
 
 **Classification**
 
-GUI 스레드에서 호출해주세요.
+GUI 스레드에서 호출합니다.
 
 **See also**
 
@@ -189,7 +193,7 @@ void draw(Exgl::Context* cr, float64 x, float64 baseline) const;
 
 **Classification**
 
-GUI 스레드에서 호출해주세요.
+GUI 스레드에서 호출합니다.
 
 **See also**
 
@@ -259,4 +263,4 @@ float64 drawSyllable(Exgl::Context* cr, const Exgl::Rect& rc) {
 }
 ```
 
-[libex2/exux/tests/layout.cpp](../../../../libex2/exux/tests/layout.cpp) · [페이지 처음](#extextlayout-api) · [API 색인](README.md)
+[libex2/exux/tests/layout.cpp](../../../../libex2/exux/tests/layout.cpp) · [페이지 처음](#extextlayout-클래스) · [API 색인](README.md)

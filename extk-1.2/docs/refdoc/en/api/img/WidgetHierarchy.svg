@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="widget-tree" width="760" height="548" viewBox="0 0 760 548" preserveAspectRatio="xMinYMin meet" role="group" aria-label="Widget inheritance">
+<title>Widget inheritance</title><desc>Lines connect base classes to their subclasses. Select a name to open its reference.</desc>
+<style>
+.widget-tree a {cursor:pointer;text-decoration:none}
+.widget-tree rect {fill:#eff5ff;stroke:#8eafd7;stroke-width:1.3}
+.widget-tree text {font:600 17px Arial,sans-serif;fill:#183f72;text-anchor:middle}
+.widget-tree .branch rect {fill:#18569a;stroke:#18569a}
+.widget-tree .root rect {fill:#182f50;stroke:#182f50}
+.widget-tree .branch text,.widget-tree .root text {fill:white}
+.widget-tree .leaf rect {fill:#e6f6f2;stroke:#76b6a9}
+.widget-tree .leaf text {fill:#10584f}
+.widget-tree a:hover rect,.widget-tree a:focus rect {stroke:#e88617;stroke-width:4}
+</style>
+<g fill="none" stroke="#6d89ac" stroke-width="2" stroke-linejoin="round">
+<path class="wide" d="M380 50V66 M80 66H680 M80 66V82 M230 66V82 M380 66V82 M530 66V82 M680 66V82 M380 126V144 M12 144H512 M12 184h20 M48 240h20 M12 296h20 M48 352h20 M48 408h20 M48 464h20 M48 520h20 M12 144V296 M48 206V240 M48 318V520 M262 184h20 M262 240h20 M262 296h20 M262 352h20 M262 408h20 M262 464h20 M262 520h20 M262 144V520 M512 184h20 M512 240h20 M512 296h20 M512 352h20 M512 408h20 M512 464h20 M512 520h20 M512 144V520"/>
+</g>
+<a href="../ExWidget.md" data-widget="ExWidget" data-base="" class="root" transform="translate(300 6)" aria-label="ExWidget" tabindex="0">
+<rect width="160" height="44" rx="8"/>
+<text x="80" y="28">ExWidget</text></a>
+<a href="../ExWindow.md" data-widget="ExWindow" data-base="ExWidget" class="node" transform="translate(12 82)" aria-label="ExWindow" tabindex="0">
+<rect width="136" height="44" rx="8"/>
+<text x="68" y="28">ExWindow</text></a>
+<a href="../ExDialog.md" data-widget="ExDialog" data-base="ExWidget" class="node" transform="translate(162 82)" aria-label="ExDialog" tabindex="0">
+<rect width="136" height="44" rx="8"/>
+<text x="68" y="28">ExDialog</text></a>
+<a href="../ExBasic.md" data-widget="ExBasic" data-base="ExWidget" class="branch" transform="translate(312 82)" aria-label="ExBasic" tabindex="0">
+<rect width="136" height="44" rx="8"/>
+<text x="68" y="28">ExBasic</text></a>
+<a href="../ExListView.md" data-widget="ExListView" data-base="ExWidget" class="node" transform="translate(462 82)" aria-label="ExListView" tabindex="0">
+<rect width="136" height="44" rx="8"/>
+<text x="68" y="28">ExListView</text></a>
+<a href="../ExSurface.md" data-widget="ExSurface" data-base="ExWidget" class="node" transform="translate(612 82)" aria-label="ExSurface" tabindex="0">
+<rect width="136" height="44" rx="8"/>
+<text x="68" y="28">ExSurface</text></a>
+<a href="../ExLabel.md" data-widget="ExLabel" data-base="ExBasic" class="branch" transform="translate(32 162)" aria-label="ExLabel" tabindex="0">
+<rect width="205" height="44" rx="8"/>
+<text x="102.5" y="28">ExLabel</text></a>
+<a href="../ExButton.md" data-widget="ExButton" data-base="ExLabel" class="leaf" transform="translate(68 218)" aria-label="ExButton" tabindex="0">
+<rect width="169" height="44" rx="8"/>
+<text x="84.5" y="28">ExButton</text></a>
+<a href="../ExContainer.md" data-widget="ExContainer" data-base="ExBasic" class="branch" transform="translate(32 274)" aria-label="ExContainer" tabindex="0">
+<rect width="205" height="44" rx="8"/>
+<text x="102.5" y="28">ExContainer</text></a>
+<a href="../ExScreen.md" data-widget="ExScreen" data-base="ExContainer" class="leaf" transform="translate(68 330)" aria-label="ExScreen" tabindex="0">
+<rect width="169" height="44" rx="8"/>
+<text x="84.5" y="28">ExScreen</text></a>
+<a href="../ExPanel.md" data-widget="ExPanel" data-base="ExContainer" class="leaf" transform="translate(68 386)" aria-label="ExPanel" tabindex="0">
+<rect width="169" height="44" rx="8"/>
+<text x="84.5" y="28">ExPanel</text></a>
+<a href="../ExGroup.md" data-widget="ExGroup" data-base="ExContainer" class="leaf" transform="translate(68 442)" aria-label="ExGroup" tabindex="0">
+<rect width="169" height="44" rx="8"/>
+<text x="84.5" y="28">ExGroup</text></a>
+<a href="../ExXmlDialog.md" data-widget="ExXmlDialog" data-base="ExContainer" class="leaf" transform="translate(68 498)" aria-label="ExXmlDialog" tabindex="0">
+<rect width="169" height="44" rx="8"/>
+<text x="84.5" y="28">ExXmlDialog</text></a>
+<a href="../ExCheckBox.md" data-widget="ExCheckBox" data-base="ExBasic" class="node" transform="translate(282 162)" aria-label="ExCheckBox" tabindex="0">
+<rect width="205" height="44" rx="8"/>
+<text x="102.5" y="28">ExCheckBox</text></a>
+<a href="../ExRadioButton.md" data-widget="ExRadioButton" data-base="ExBasic" class="node" transform="translate(282 218)" aria-label="ExRadioButton" tabindex="0">
+<rect width="205" height="44" rx="8"/>
+<text x="102.5" y="28">ExRadioButton</text></a>
+<a href="../ExSwitch.md" data-widget="ExSwitch" data-base="ExBasic" class="node" transform="translate(282 274)" aria-label="ExSwitch" tabindex="0">
+<rect width="205" height="44" rx="8"/>
+<text x="102.5" y="28">ExSwitch</text></a>
+<a href="../ExSlider.md" data-widget="ExSlider" data-base="ExBasic" class="node" transform="translate(282 330)" aria-label="ExSlider" tabindex="0">
+<rect width="205" height="44" rx="8"/>
+<text x="102.5" y="28">ExSlider</text></a>
+<a href="../ExSpinBox.md" data-widget="ExSpinBox" data-base="ExBasic" class="node" transform="translate(282 386)" aria-label="ExSpinBox" tabindex="0">
+<rect width="205" height="44" rx="8"/>
+<text x="102.5" y="28">ExSpinBox</text></a>
+<a href="../ExProgressBar.md" data-widget="ExProgressBar" data-base="ExBasic" class="node" transform="translate(282 442)" aria-label="ExProgressBar" tabindex="0">
+<rect width="205" height="44" rx="8"/>
+<text x="102.5" y="28">ExProgressBar</text></a>
+<a href="../ExGauge.md" data-widget="ExGauge" data-base="ExBasic" class="node" transform="translate(282 498)" aria-label="ExGauge" tabindex="0">
+<rect width="205" height="44" rx="8"/>
+<text x="102.5" y="28">ExGauge</text></a>
+<a href="../ExTextField.md" data-widget="ExTextField" data-base="ExBasic" class="node" transform="translate(532 162)" aria-label="ExTextField" tabindex="0">
+<rect width="205" height="44" rx="8"/>
+<text x="102.5" y="28">ExTextField</text></a>
+<a href="../ExListBox.md" data-widget="ExListBox" data-base="ExBasic" class="node" transform="translate(532 218)" aria-label="ExListBox" tabindex="0">
+<rect width="205" height="44" rx="8"/>
+<text x="102.5" y="28">ExListBox</text></a>
+<a href="../ExComboBox.md" data-widget="ExComboBox" data-base="ExBasic" class="node" transform="translate(532 274)" aria-label="ExComboBox" tabindex="0">
+<rect width="205" height="44" rx="8"/>
+<text x="102.5" y="28">ExComboBox</text></a>
+<a href="../ExTabBar.md" data-widget="ExTabBar" data-base="ExBasic" class="node" transform="translate(532 330)" aria-label="ExTabBar" tabindex="0">
+<rect width="205" height="44" rx="8"/>
+<text x="102.5" y="28">ExTabBar</text></a>
+<a href="../ExXmlButton.md" data-widget="ExXmlButton" data-base="ExBasic" class="node" transform="translate(532 386)" aria-label="ExXmlButton" tabindex="0">
+<rect width="205" height="44" rx="8"/>
+<text x="102.5" y="28">ExXmlButton</text></a>
+<a href="../ExXmlListView.md" data-widget="ExXmlListView" data-base="ExBasic" class="node" transform="translate(532 442)" aria-label="ExXmlListView" tabindex="0">
+<rect width="205" height="44" rx="8"/>
+<text x="102.5" y="28">ExXmlListView</text></a>
+<a href="../ExXmlSurface.md" data-widget="ExXmlSurface" data-base="ExBasic" class="node" transform="translate(532 498)" aria-label="ExXmlSurface" tabindex="0">
+<rect width="205" height="44" rx="8"/>
+<text x="102.5" y="28">ExXmlSurface</text></a>
+</svg>

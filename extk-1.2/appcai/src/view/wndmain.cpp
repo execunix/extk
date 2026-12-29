@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include "../../../appcommon/appcr.h"
+#include "../../../appcommon/appgl.h"
 #include "wndmain.h"
 
 #include <cairo.h>
@@ -28,7 +28,7 @@ const char* statusText(State state) noexcept
     return "";
 }
 
-void paintVideo(cairo_t* cr, const Frame& frame, const AppCr::Rect& rc)
+void paintVideo(cairo_t* cr, const Frame& frame, const AppGl::Rect& rc)
 {
     // Cairo accepts a mutable pointer even for a read-only source surface.
     // Restore the previous source before releasing the frame's backing storage.
@@ -72,21 +72,21 @@ public:
     }
 
 private:
-    void paint(Exgl& canvas, const AppCr::Rect& rc) override
+    void paint(Exgl& canvas, const AppGl::Rect& rc) override
     {
         auto* const cr = canvas.cr();
         paintFrame(canvas, rc);
         if (rc.w < 6. || rc.h < 6.) return;
-        const AppCr::Rect body(rc.x + 2., rc.y + 2., rc.w - 4., rc.h - 4.);
+        const AppGl::Rect body(rc.x + 2., rc.y + 2., rc.w - 4., rc.h - 4.);
         if (frame) {
             fillRoundRect(cr, body, 0., 0xFF05080DU);
-            AppCr painter(canvas);
+            AppGl painter(canvas);
             paintVideo(painter.cr(), *frame, body);
         }
         const uint32 color = active ? Accent : Border;
         strokeRoundRect(cr, rc, 0., 2., color);
         if (rc.w < 76. || rc.h < 30.) return;
-        const AppCr::Rect badge(rc.x + 7., rc.y + 7., 62., 19.);
+        const AppGl::Rect badge(rc.x + 7., rc.y + 7., 62., 19.);
         fillRoundRect(cr, badge, 4., active ? Accent : 0xD70B111BU);
         drawText(canvas, getText(), badge, ExAlignCenter, ExAlignMiddle, active ? Background : Ink, 11.);
         if (rc.w < 100. || rc.h < 64.) return;
@@ -95,7 +95,7 @@ private:
             drawText(canvas, statusText(status), {body.x, body.y + 11., body.w, body.h - 11.},
                      ExAlignCenter, ExAlignMiddle, tone, 13.);
         } else if (status == State::Ended || status == State::Error) {
-            const AppCr::Rect notice(rc.x + 7., rc.y + rc.h - 28., 86., 21.);
+            const AppGl::Rect notice(rc.x + 7., rc.y + rc.h - 28., 86., 21.);
             fillRoundRect(cr, notice, 4., 0xE00B111BU);
             drawText(canvas, statusText(status), notice, ExAlignCenter, ExAlignMiddle, tone, 12.);
         }

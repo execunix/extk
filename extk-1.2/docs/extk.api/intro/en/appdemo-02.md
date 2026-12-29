@@ -115,7 +115,7 @@ wdtimer.init(exWatchMain, this, &Watchdog::on_alive);
 wdtimer.start(1000U, 1000U);
 ```
 
-Every second after 1 second, `on_alive()` calls `keep()` to send `WDIOC_KEEPALIVE` to the device. On a development PC without watchdog, continue initializing the rest of the app without starting timer.
+After an initial delay of one second, `on_alive()` calls `keep()` every second to send `WDIOC_KEEPALIVE` to the device. On a development PC without a watchdog, the app continues initialization without starting this timer.
 
 ## 4. What each platform monitors
 
@@ -143,7 +143,7 @@ if (!ExApp::initX11(this) ||
 
 Events that Xlib has already read may remain without a new signal in the connection fd. [LcdOut::onFlush()](../../../../appdemo/src/lcdout.cpp) calls `onXeventSample(exWatchDisp, nullptr)` to check buffers even when update region is empty.
 
-In the framebuffer configuration, `WatchGui::startup()` opens `/dev/input/event2` and checks the coordinate axis range of the touch device. If you can't read the general coordinate axis, check the multi-touch coordinate axis. If one pair of the coordinates axis is valid, register `inputHandler` and then process the input in `WatchGui::on_ev2dev()`.
+In the framebuffer build, `WatchGui::startup()` opens `/dev/input/event2` and checks the ranges of the touch device’s coordinate axes. If it cannot read the standard axes, it checks the multitouch axes. If either pair is valid, it registers `inputHandler`. The app then handles input in `WatchGui::on_ev2dev()`.
 
 ```cpp
 ev2dev_fd = open(EV2DEV_NAME, O_RDONLY | O_NONBLOCK);

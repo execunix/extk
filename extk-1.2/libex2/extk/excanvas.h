@@ -13,7 +13,7 @@
 #include "exglctx.h"
 #include "exglapi.h"
 
-struct ExAppGdc;
+struct ExAppGl;
 
 // class ExCanvas
 //
@@ -33,7 +33,7 @@ public:
     exgl_t* cr;
     mutable exgl_font_extents_t fe;
     // App-defined and app-owned. Reacquire gc.bits and gc.bpl on each draw.
-    ExAppGdc* dc = nullptr;
+    ExAppGl* dc = nullptr;
     // tbd - protect with window->mutex
 
 public:

@@ -1,4 +1,4 @@
-# ExGate API
+# ExGate 클래스
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExGate.md)
 
@@ -323,4 +323,4 @@ int main() {
 
 프로그램은 `value 1`, `value -1`, `linked 0`, `gate 0`을 출력합니다.
 
-[connection.cpp](../../../../libex2/exux/tests/connection.cpp) · [페이지 처음](#exgate-api) · [API 색인](README.md)
+[connection.cpp](../../../../libex2/exux/tests/connection.cpp) · [페이지 처음](#exgate-클래스) · [API 색인](README.md)

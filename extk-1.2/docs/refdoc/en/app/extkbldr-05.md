@@ -52,7 +52,7 @@ Open the project in the editor and press `Ctrl+T`. [buildProjectTest()](../../..
 
 ## Wrapping up
 
-XML links open and close the settings dialog. Each time the dialog opens, the module creates a new view. To retain previous selections, the app must save and restore them.
+XML links open and close the settings dialog. Each time the dialog opens, the module creates a new view. The app must save and restore any selections it needs to retain.
 
 The next article covers generating, building, and running code from a project. Thank you for reading.
 

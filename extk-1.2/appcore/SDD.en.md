@@ -80,7 +80,7 @@ when the previous callback returns `Ex_Remove`.
 | `watch` | Checks whole-batch rejection in a 64-slot queue, ordering, event accumulation, and re-registration. | Total elapsed time only, with no individual samples. |
 | `callback` | Checks that lifetime expiration releases connections and timers, then repeatedly tests priorities and automatic removal. | One callback registration and one invocation of the list. |
 | `timer` | Registers up to 4,096 timers and checks expiration order and the number of calls per timer. | Delay from scheduled expiration to callback entry. |
-| `post`, `batch` | Checks ordering and release of assigned load for each worker. | Time from the start of posting a batch until acknowledgment of the last item. |
+| `post`, `batch` | Checks the order of each worker’s tasks and the release of its assigned load. | Time from the start of a batch post to acknowledgment of the last item. |
 | `stream` | On TCP loopback, pauses a write halfway through the header or just before the last byte. The sender writes the rest after the receiver confirms the first part. | Time from creating a one-way frame to validating it on receipt. |
 | `memory` | Checks swapping two arrays, rejecting overlap, copying across ring buffer boundaries, and exhausting and reusing the callback pool. | One storage swap and ring buffer copy. |
 

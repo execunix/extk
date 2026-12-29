@@ -6,7 +6,7 @@
 #ifndef __lcdout_h__
 #define __lcdout_h__
 
-#include "../../appcommon/appcr.h"
+#include "../../appcommon/appgl.h"
 #include <extk2.h>
 
 namespace demo2 {

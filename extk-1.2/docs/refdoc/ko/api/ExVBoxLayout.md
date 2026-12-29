@@ -1,4 +1,4 @@
-# ExVBoxLayout API
+# ExVBoxLayout 클래스
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExVBoxLayout.md)
 
@@ -33,6 +33,8 @@ void apply(ExRect bounds) const;
 **Description**
 
 여백과 간격을 뺀 높이에서 각 항목의 최소 높이를 먼저 배정합니다. 남은 공간은 가중치에 비례해 나누고, 가중치가 모두 0이면 비워 둡니다. 최소 높이의 합이 가용 높이를 넘으면 각 항목의 최소 높이에 비례해 줄입니다. 각 항목은 안쪽 영역의 폭 전체를 사용합니다. 각 위젯의 `layout()` 콜백에서는 등록 목록을 바꾸지 않습니다.
+
+최소 높이의 합이 120픽셀인 두 항목에 각각 80픽셀과 40픽셀을 요청했는데 가용 높이가 90픽셀이라면, 가중치와 관계없이 위에서부터 60픽셀과 30픽셀을 배정합니다.
 
 **Returns**
 
@@ -71,4 +73,4 @@ void arrangePage(ExWidget& title, ExWidget& body, ExRect content) {
 | 120 | 32 | 4 | 84 |
 | 64 | 24 | 4 | 36 |
 
-[test.cpp](../../../../libex2/exux/tests/test.cpp) · [페이지 처음](#exvboxlayout-api) · [API 색인](README.md)
+[test.cpp](../../../../libex2/exux/tests/test.cpp) · [페이지 처음](#exvboxlayout-클래스) · [API 색인](README.md)

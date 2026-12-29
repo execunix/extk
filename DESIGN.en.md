@@ -251,7 +251,7 @@ The pool must outlive the registration lists and all handles.
   Move-only captures required direct registration by the owner.
 - A removal handle held a slot address and a 64-bit generation number.
   Removal required both pool and generation to match, so stale handles failed after slot reuse.
-  Linking free slots through `next` kept acquisition and return at O(1).
+  Linking free slots with `next` kept acquisition and release at O(1).
 - The [list implementation](extk-1.2/libex2/excu/excallback.cpp) returned slots in `detach()`.
   Explicit removal, `Ex_Remove`, clearing the list, and list destruction all used this path.
   Slots removed during nested calls counted as occupied until the outermost call returned and
@@ -313,12 +313,12 @@ A second test used a 48-slot pool to register three types in each of 11 lists, t
 It ran 10,000 cycles per run for 11 runs.
 Median times were 665 ns for the existing method and 387 ns for the pool.
 The test excluded widget creation and rendering.
-On the same host, even writing a [default log entry](extk-1.2/libex2/excu/exdebug.cpp) to `/dev/null`
+On that host, writing a [default log entry](extk-1.2/libex2/excu/exdebug.cpp) to `/dev/null`
 took about 488 ns.
 Output latency on the target device and performance on ARM boards require separate measurements.
 
-Managed [ExLink](extk-1.2/libex2/excu/exlink.cpp) connection state and popup widget arrays still require
-separate allocations.
+Managed [ExLink](extk-1.2/libex2/excu/exlink.cpp) connection state and popup
+widget arrays still require separate allocations.
 Eliminating these allocations requires additional design work.
 
 #### 2.1.4. Test results for the initial separate pools
@@ -447,7 +447,7 @@ Each `ExIoHandle` grew by 96 B, so the extra space for 11 handles exceeds the 98
 Evaluate actual handle counts before considering a lighter internal call path.
 
 On [Windows](extk-1.2/libex2/excu/exwatch_w32.cpp), core watches support up to 64 slots.
-GUI watches that allow modal loops reserve one wait position for native messages, leaving 63 slots.
+A watch that runs modal loops reserves one slot for native messages, leaving up to 63 slots.
 In both cases, one slot holds the wake handle.
 Each wait keeps handles, slot numbers, and generation numbers on the stack for nested calls.
 
@@ -494,7 +494,8 @@ callbacks.
 Host input in [apptetris](extk-1.2/apptetris/src/gameview.cpp), the
 [editor](extk-1.2/extkbldr/src/editwin.cpp), previews, and generated projects retains lifetime
 tracking and checks whether each member function connects successfully.
-[ExDoc](extk-1.2/libex2/exux/exdoc.h) disables copying because it owns the root destruction listener.
+[ExDoc](extk-1.2/libex2/exux/exdoc.h) disables copying because it owns
+the root destruction listener.
 Managed connections, widget creation, strings, and application data can still allocate separately.
 
 #### 2.1.8. One callback pool per GUI thread
@@ -506,7 +507,7 @@ In both applications, `WndMain` owns the animation timer and the values shown on
 See the
 [animation](extk-1.2/docs/devnote/en/11_Window_Message_Thread_Design.md#5-animation-updates)
 section for details on passing updates between threads.
-Set capacity through the template argument of the `cbpool` member in `WatchGui`.
+Set the capacity with the template argument of the `cbpool` member in `WatchGui`.
 Omitting the capacity, as in `ExCallbackPool<ExCallback>`, selects 256 slots.
 Worker watches do not automatically acquire pools.
 I/O callbacks receive an `ExWatch*`. The caller retains the `ExCallback` and registers it
@@ -551,7 +552,7 @@ and now named `WatchGui`. Peak usage comes from `stats().peak` on the shared poo
 | appdemo2, register filter and remove with Esc 24 times | 184 | 20,512 B | 20,256 B | 256 B | 121 |
 
 Total slot counts matched the earlier Linux configuration.
-Adding four command callbacks as members of `appdemo`’s GUI watch increased its size by 320 B.
+Adding four command callbacks as members of `appdemo`’s `WatchGui` increased the total by 320 B.
 The four direct registrations occupied zero shared slots, reducing peak usage by three in this test.
 Each slot took 96 B.
 Pool metadata, including alignment padding, took 128 B per pool.
@@ -726,10 +727,10 @@ This confirms color preservation for this test image.
 
 ### 3.3. EXGL image pack and optional decoders
 
-The [host tool](extk-1.2/appdemo/tools/exgl_images.cpp) loads both backgrounds through `ExImage`
+The [host tool](extk-1.2/appdemo/tools/exgl_images.cpp) loads both backgrounds with `ExImage`
 and writes premultiplied ARGB32 pixels to a single file.
-On little-endian devices, the [reader](extk-1.2/libex2/exgl/exglpack.cpp) checks the `XGI1` signature,
-image count, size and checksum of each entry, and end of file.
+On little-endian devices, the [reader](extk-1.2/libex2/exgl/exglpack.cpp) checks the `XGI1`
+signature, image count, size and checksum of each entry, and end of file.
 Pixel data is limited to 64 MiB in total.
 At startup, the reader allocates one buffer per `ExImage` and reads directly into it.
 If loading fails, it frees all buffers allocated for that load.
@@ -765,7 +766,7 @@ of both backgrounds, rejects a damaged pack, then reuses the same image objects.
 `ExLabel` handles image placement and text, which [ExButton](extk-1.2/libex2/exux/exbutton.h)
 inherits.
 The XML `<Button>` tag uses `ExXmlButton`, a direct subclass of `ExBasic`.
-[AppCr](extk-1.2/appcommon/appcr.h) wraps Cairo when the app selects it and aliases `Exgl` in
+[AppGl](extk-1.2/appcommon/appgl.h) wraps Cairo when the app selects it and aliases `Exgl` in
 an EXGL build.
 
 The following design decisions and measurements date from the separate Cairo and EXGL builds.
@@ -787,8 +788,8 @@ The current [font helper](extk-1.2/libex2/exux/exlabel_p.h) uses EXGL and `ExRes
 
 EXGL's `XGT1` pack stores regular glyphs at 14 and 15 px and bold glyphs at 16 px.
 The same core distinguishes this format from appdemo's `XGF1`.
-[Opaque fills](extk-1.2/libex2/exgl/exglblend.h) use SSE2 or NEON to write groups of 16 and 4 pixels,
-then handle the remaining pixels in scalar C++.
+[Opaque fills](extk-1.2/libex2/exgl/exglblend.h) use SSE2 or NEON to write groups of 16
+and 4 pixels, then handle the remaining pixels in scalar C++.
 At the time, object layouts differed between renderers, so each program linked libraries
 with matching configurations.
 
@@ -859,7 +860,8 @@ before notification ends.
 Objects created with `create()` still follow the original deletion rules.
 
 `ExRegion::Storage<N>` holds two arrays of `N` rectangles each.
-[Region operations](extk-1.2/libex2/extk/exregion.cpp) scan the Y boundaries and X intervals in order.
+[Region operations](extk-1.2/libex2/extk/exregion.cpp) scan the Y boundaries
+and X intervals in order.
 Each sweep reads one array and writes to the other, then switches their roles.
 XOR combines both inputs directly, and `shrink()` reads translated coordinates without a copy.
 Even an intermediate overflow clears the destination and sets the error flag.
@@ -883,7 +885,7 @@ Both apps update widget state outside drawing callbacks regardless of their outp
 
 | Boundary | Behavior | Implementation or test |
 | --- | --- | --- |
-| Pixels and clipping | EXGL writes pixels synchronously. Invalidate cached alpha information after another drawing object modifies the same buffer. Read the current pixel address and stride again after a canvas change. | [Context](extk-1.2/libex2/exgl/exglctx.cpp) · [App adapter](extk-1.2/appcommon/appcr.cpp) |
+| Pixels and clipping | EXGL writes pixels synchronously. Invalidate cached alpha information after another drawing object modifies the same buffer. Read the current pixel address and stride again after a canvas change. | [Context](extk-1.2/libex2/exgl/exglctx.cpp) · [App adapter](extk-1.2/appcommon/appgl.cpp) |
 | Stroke edges | Adding an off-canvas segment must preserve the pixels covered by the original stroke at the edge. | [Rasterizer](extk-1.2/libex2/exgl/exglraster.cpp) · [Pixel tests](extk-1.2/appdemo/tests/render_exgl.cpp) |
 | fb0 rotation | In appdemo, rotations of 90 or 270 degrees swap the width and height. Rotated pixels and damage regions use the same output coordinates. | [Output](extk-1.2/appdemo/src/lcdout.cpp) · [Memory tests](extk-1.2/appdemo/tests/render_fb0.cpp) |
 | Text input | The appdemo2 user editor shares `NameLayout` for drawing the name, hit testing, and positioning the input method cursor. The output stage updates the input method position. | [User editor](extk-1.2/appdemo2/src/view/wgtuseredit.cpp) · [Output stage](extk-1.2/appdemo2/src/lcdout.cpp) |
@@ -893,9 +895,10 @@ Both apps update widget state outside drawing callbacks regardless of their outp
 
 ### 4.1. Responsibilities and implementation
 
-[ExImage](extk-1.2/libex2/extk/eximage.h) keeps its public API and manages image ownership, file loading
-and surfaces. The pixel operations moved from `exim-draw.cpp` to
-[exglbitmap.cpp](extk-1.2/libex2/exgl/exglbitmap.cpp).
+[ExImage](extk-1.2/libex2/extk/eximage.h) keeps its public API and manages
+image ownership, file loading and surfaces.
+The pixel operations moved from `exim-draw.cpp`
+to [exglbitmap.cpp](extk-1.2/libex2/exgl/exglbitmap.cpp).
 Disabling copy and move prevents the same buffer or surface from being freed twice.
 [Bitmap views](extk-1.2/libex2/exgl/exglbitmap.h) distinguish read-only sources from writable
 destinations.
@@ -1420,7 +1423,7 @@ and GUI changes.
 ### 13.1. P0 · Shutdown, event delivery, and resource exhaustion
 
 - **01 · Nested shutdown on Linux**
-  [ExQuitMainLoop()](extk-1.2/libex2/extk/exapp.cpp) halts a separate GUI watch directly.
+  [ExQuitMainLoop()](extk-1.2/libex2/extk/exapp.cpp) stops the watch on the GUI thread.
   On the same thread, it calls `setHalt()` if posting `WM_QUIT` fails.
   The [split-thread test](extk-1.2/appdemo/tests/watch_gui.cpp) fills all 256 internal messages
   and all 64 post slots before requesting shutdown.
@@ -1442,7 +1445,8 @@ and GUI changes.
   Check pixels outside the clip and input responsiveness on the target board after recovery.
 
 - **13 · Native messages under continuous internal traffic**
-  [dispatch()](extk-1.2/libex2/extk/exmodal.cpp) also checks the Windows queue during internal dispatch.
+  [dispatch()](extk-1.2/libex2/extk/exmodal.cpp) also checks the Windows
+  queue during internal dispatch.
   Replenish 64 and 128 messages continuously in separate tests.
   Verify input, nested modal responses, and shutdown without a fallback timer.
 
@@ -1523,7 +1527,7 @@ For migration, follow the
 | 12-29 | `9d8a82d4` | Four directories separate the common core, graphics, GUI foundation, and shared widgets. Region handling is shared, and GUI callbacks have a dedicated header. `ExMsg::u64` now has two elements. Widgets draw with EXGL. | [Library layout](extk-1.2/docs/devnote/en/21_ExTk_Library_Layout.md) · [GUI callbacks](extk-1.2/libex2/extk/excbfunc.h) |
 | 12-29 | `f1619b2d` | `Exgl` groups drawing types. Context, path, and raster operations have separate implementations. The canvas borrows an app drawing object, and Cairo can draw into the same image pixels. | [EXGL](extk-1.2/libex2/exgl/) · [Canvas](extk-1.2/libex2/extk/excanvas.h) |
 | 12-29 | `2472d359` | Modal types and the modal loop moved to the GUI. Console watches run without window messages or a modal stack. | [Modal loop](extk-1.2/libex2/extk/exmodal.cpp) · [Console tests](extk-1.2/appdemo/tests/core_runtime.cpp) |
-| 12-29 | `cbb32ed3` | Drawing selection moved to the app, with `AppCr` and shared EXGL build rules. Widget changes moved outside draw callbacks. Fixes cover input, focus, stream reentry, rotation, strokes, resizing, file saves, and generated event bindings. | [Rendering tests](extk-1.2/appdemo/tests/render_test.sh) · [Builder tests](extk-1.2/extkbldr/test/run.sh) |
+| 12-29 | `cbb32ed3` | Drawing selection moved to the app, with `AppGl` and shared EXGL build rules. Widget changes moved outside draw callbacks. Fixes cover input, focus, stream reentry, rotation, strokes, resizing, file saves, and generated event bindings. | [Rendering tests](extk-1.2/appdemo/tests/render_test.sh) · [Builder tests](extk-1.2/extkbldr/test/run.sh) |
 
 ### 14.2. Public interfaces and project migration
 

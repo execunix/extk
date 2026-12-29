@@ -3,8 +3,8 @@
 [English](README.en.md)
 
 콘솔 앱은 [libec2](../../libex2/CORE.md)로 통신과 이벤트를 처리합니다.
-그래픽 앱은 [libex2](../../libex2/extk/extk2.h)에서 같은 API로 통신과 이벤트를 처리합니다.
-`libex2`는 위젯에 입력을 전달하고 화면도 갱신합니다.
+그래픽 앱에서는 [libex2](../../libex2/extk/extk2.h)가 같은 API를 제공합니다.
+`libex2`는 입력을 위젯에 전달하고 화면을 갱신합니다.
 버튼, 리스트뷰와 대화상자가 필요하면 [libextk](../../libex2/exux/README.md)를 함께 사용합니다.
 
 [통합 설계와 이관 안내](../devnote/22_Integrated_Design.md)에서 라이브러리 선택과 위젯 계층을,
@@ -13,7 +13,7 @@
 | 구분 | 한국어 | English | 찾아볼 내용 |
 | --- | --- | --- | --- |
 | 고정 저장소 | [소스 SDK](../../libex2/SDK.md) · [워치](ko/api/ExWatch.md#init) · [큐](ko/api/ExWatch.md#post) · [스트림](ko/api/ExStream.md#preparebuffers) | [Source SDK](../../libex2/SDK.en.md) · [Watch](en/api/ExWatch.md#init) · [Queue](en/api/ExWatch.md#post) · [Streams](en/api/ExStream.md#preparebuffers) | 소유자가 제공하는 입출력 슬롯, 게시 큐와 송수신 버퍼 |
-| API | [API 색인](ko/api/README.md) | [API index](en/api/README.md) | 공개 헤더, 호출 순서, 클래스와 멤버, 인자와 반환값, C++17 예제 |
+| API | [API 문서 목록](ko/index-api.md) · [API 색인](ko/api/README.md) | [API titles](en/index-api.md) · [API index](en/api/README.md) | 공개 헤더, 호출 순서, 클래스와 멤버, 인자와 반환값, C++17 예제 |
 | 콘솔 · libec2 | [초기화](ko/api/ExThread.md#exinitprocess) · [appcore](ko/app/appcore.md) | [Initialization](en/api/ExThread.md#exinitprocess) · [appcore](en/app/appcore.md) | [excu2.h](../../libex2/excu/excu2.h)로 사용하는 공통 API와 통신 시험 |
 | UX · libex2 | [초기화부터 메인 루프까지](ko/api/README.md#libex2-시작하기) · [appdemo](ko/app/appdemo.md) | [Getting started](en/api/README.md#getting-started-with-libex2) · [appdemo](en/app/appdemo.md) | 윈도우 생성, 위젯 입력, 포커스와 화면 갱신 |
 | 입력과 콜백 | [ExPolyFunc](ko/api/ExCallback.md#expolyfunc) · [ExCallbackPool](ko/api/ExCallback.md#excallbackpool) · [콜백 타입](ko/api/ExCallback.md#excallbacktype) · [입력 순서](ko/api/ExCallback.md#ex_cbactivate) | [ExPolyFunc](en/api/ExCallback.md#expolyfunc) · [ExCallbackPool](en/api/ExCallback.md#excallbackpool) · [Callback types](en/api/ExCallback.md#excallbacktype) · [Input sequence](en/api/ExCallback.md#ex_cbactivate) | 이벤트 종류, 콜백 인자와 반환 코드 |
@@ -23,10 +23,10 @@
 | libex2 | [UTF-8](ko/api/ExIconv.md) · [경로](ko/api/ExPath.md) · [윈도우 제목](ko/api/ExWindow.md#settitle) · [전체 화면](ko/api/ExWindow.md#showfullscreen) · [연결](ko/api/ExLink.md) · [수명](ko/api/ExLife.md) · [스트림](ko/api/ExStream.md) · [소켓](ko/api/ExSocket.md) · [포커스](ko/api/ExFocusScope.md) · [화면 변환](ko/api/ExScreenTransform.md) | [UTF-8](en/api/ExIconv.md) · [Paths](en/api/ExPath.md) · [Window titles](en/api/ExWindow.md#settitle) · [Full screen](en/api/ExWindow.md#showfullscreen) · [Links](en/api/ExLink.md) · [Lifetimes](en/api/ExLife.md) · [Streams](en/api/ExStream.md) · [Sockets](en/api/ExSocket.md) · [Focus](en/api/ExFocusScope.md) · [Screen transforms](en/api/ExScreenTransform.md) | [extk2.h](../../libex2/extk/extk2.h)로 사용하는 공통 API와 UX 전용 API |
 | libextk | [버튼](ko/api/ExButton.md) · [버튼 그룹](ko/api/ExButtonGroup.md) · [대화상자](ko/api/ExDialog.md) | [Buttons](en/api/ExButton.md) · [Button groups](en/api/ExButtonGroup.md) · [Dialogs](en/api/ExDialog.md) | [exux2.h](../../libex2/exux/exux2.h)로 사용하는 툴킷 API |
 | 한글과 UTF-8 | [입력 이벤트](ko/api/ExTextInput.md) · [내장 자판](ko/api/ExHangulInput.md) · [위젯](ko/api/ExTextField.md) · [글자 배치](ko/api/ExTextLayout.md) · [윈도우 호스트](ko/api/ExHost.md) | [Input events](en/api/ExTextInput.md) · [Keyboard](en/api/ExHangulInput.md) · [Field](en/api/ExTextField.md) · [Layout](en/api/ExTextLayout.md) · [Host](en/api/ExHost.md) | 조합, 확정, 취소, 글자 경계와 그리기 |
-| Cairo | [AppCr](ko/api/AppCr.md) · [픽셀 편집](ko/api/AppCr.md#examples) | [AppCr](en/api/AppCr.md) · [Edit pixels](en/api/AppCr.md#examples) | 변경 영역 그리기, 픽셀 접근, PNG 입출력, 글리프 변환 |
+| Cairo | [AppGl](ko/api/AppGl.md) · [픽셀 편집](ko/api/AppGl.md#examples) | [AppGl](en/api/AppGl.md) · [Edit pixels](en/api/AppGl.md#examples) | 변경 영역 그리기, 픽셀 접근, PNG 입출력, 글리프 변환 |
 | Example | [버튼 배치와 PNG 저장](ko/api/README.md#examples) | [Render buttons to PNG](en/api/README.md#examples) | [buttons.cpp](examples/buttons.cpp) 빌드와 실행, 윈도우 크기별 결과 비교 |
 | C++17 | [독립 예제 실행](ko/api/README.md#독립-예제-실행) | [Run standalone examples](en/api/README.md#run-standalone-examples) | 입력, 스레드, 메시지, 스트림, 소켓, 그리기 등 28개 예제 중 하나를 골라 문서에서 추출하고 실행하는 방법 |
-| App | [앱 설명서](ko/app/README.md) | [App reference](en/app/README.md) | 실행 형식, 옵션과 조작법, 환경 설정, 파일, 종료 상태, 빌드와 실행 예제 |
+| App | [앱 문서 목록](ko/index-app.md) · [앱 설명서](ko/app/README.md) | [App titles](en/index-app.md) · [App reference](en/app/README.md) | 실행 형식, 옵션과 조작법, 환경 설정, 파일, 종료 상태, 빌드와 실행 예제 |
 
 ## 빌드와 입력 확인
 
@@ -40,7 +40,7 @@
 
 ## App
 
-앱별 코드 해설에서는 통신 요청이나 화면 입력을 처리하는 함수를 호출 순서대로 따라갑니다. 각 편의 소스 코드에서 앱이 상태를 저장하는 자료구조와 데이터를 처리하는 알고리즘을 확인하면 됩니다.
+앱별 코드 해설은 통신 요청이나 화면 입력을 처리할 때 어떤 함수가 어떤 순서로 호출되는지 설명합니다. 각 편에서 연결한 소스 코드를 보면 앱의 상태를 저장하는 자료구조와 데이터를 처리하는 알고리즘을 확인할 수 있습니다.
 
 - [appcore](ko/app/appcore.md)는 GUI 없이 `libec2`의 이벤트 처리와 통신을 시험합니다. [TCP 왕복 (Korean)](ko/app/appcore-01.md) · [TCP round trip (English)](en/app/appcore-01.md)
 - [appdemo](ko/app/appdemo.md)에서 기본 위젯 트리, 이벤트, 메뉴와 팝업을 살펴보면 됩니다. [EXGL 팩과 빌드 설정 (Korean)](ko/app/appdemo.md#exgl) · [EXGL packs and build options (English)](en/app/appdemo.md#exgl) · [코드 해설 목차 (Korean)](ko/app/appdemo.md#구현-따라가기) · [Code walkthroughs (English)](en/app/appdemo.md#implementation-walkthrough)

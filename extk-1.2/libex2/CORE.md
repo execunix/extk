@@ -164,7 +164,7 @@ Windows에서는 감시 중인 핸들을 삭제할 때 이전 대기가 끝날 �
 2. 각 [ExStream](../docs/refdoc/ko/api/ExStream.md#preparebuffers)에 `prepareBuffers`를 호출하고
    반환값을 검사합니다.
    `open`, `adopt` 또는 `connect`와 수신자·프레이머 등록을 마칩니다.
-   워커를 먼저 만들었다면 준비 완료를 확인한 뒤 외부 입력을 허용합니다.
+   워커를 먼저 만들었다면 워커가 준비된 뒤에 외부 입력을 허용합니다.
 3. 실행 중에는 준비한 버퍼로 `read`, `peek`, `skip`, `write`를 호출합니다.
    반복 예약은 객체에 링크를 둔 `ExTimer`를 사용합니다.
    수신자를 바꿀 때 [linkDirect](../docs/refdoc/ko/api/ExIoHandle.md#link)와
@@ -271,7 +271,12 @@ struct Channel {
 
 ## 검증
 
-할당 계측을 켠 릴리스 빌드 두 개를 같은 호스트에서 비교합니다. 한 쌍을 예열한 뒤 실행 순서를 바꿔 가며 측정합니다. 송수신 건수가 맞지 않거나 오류, 큐 포화, 할당 및 해제가 발생하면 실패합니다. CSV는 새 파일 경로를 지정합니다.
+같은 Linux 호스트에서 할당 계측을 켠 릴리스 빌드 두 개를 비교합니다.
+명령은 `extk-1.2/`에서 실행합니다.
+각 빌드를 한 번씩 예열한 뒤 실행 순서를 바꿔 가며 측정합니다.
+송수신 건수가 목표와 다르거나 큐가 넘치면 비교에 실패합니다.
+시험 중 오류, 힙 할당이나 해제가 발생해도 실패합니다.
+CSV는 새 파일 경로를 지정합니다.
 
 ```sh
 python3 appcore/tests/compare.py earlier/appcore_linux_x64_a.bin out/rel/appcore_linux_x64_a.bin --csv samples.csv

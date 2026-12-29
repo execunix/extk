@@ -8,7 +8,7 @@
 
 **libec2** is a static library for building console applications on Linux and Windows. Use it to read device data, check whether a reply arrived within a deadline, or print test results one line at a time. These programs can run without a display.
 
-In this article, you'll write a program that prints `tick 1` through `tick 3` at 100 ms intervals and then exits. The same callbacks, event loop, and timers also drive widget behavior in [libex2](libex2-01.md).
+The program prints `tick 1` through `tick 3` at 100 ms intervals and then exits. Widgets in [libex2](libex2-01.md) use the same callbacks, event loop, and timers.
 
 **Key points**
 

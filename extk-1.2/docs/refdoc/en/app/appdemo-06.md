@@ -4,7 +4,7 @@
 
 ## Overview
 
-Read the widget list in the terminal where you started the app. Without interacting with the window, send the same command from a second terminal. Trace how commands from both terminals reach the same handler and how `halt` closes the window and saves settings.
+List the widgets in the terminal where you started the app. Leave the window alone and send the same command from a second terminal. Trace how both commands reach the same handler and how `halt` closes the window and saves settings.
 
 **Key points**
 

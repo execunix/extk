@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include "../../../appcommon/appcr.h"
+#include "../../../appcommon/appgl.h"
 #include "../osal/osal.h"
 #include "cursorfeedback.h"
 #include "drawing.h"
@@ -55,13 +55,13 @@ void CursorFeedback::fini()
  */
 void CursorFeedback::onDraw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* damage)
 {
-    AppCr cr(canvas, damage);
+    AppGl cr(canvas, damage);
     cairo_t* const crp = cr.cr();
     const ExRect bounds = widget->calcRect();
     const float64 cx = bounds.x + bounds.w / 2.;
     const float64 cy = bounds.y + bounds.h / 2.;
-    AppCr::Color outline = res.c.fg;
-    AppCr::Color accent = res.c.accent;
+    AppGl::Color outline = res.c.fg;
+    AppGl::Color accent = res.c.accent;
     outline.a *= .85 * opacity;
     accent.a *= opacity;
 

@@ -36,8 +36,8 @@ The reason for this is because the `visualRgn` is empty.
 
 ### 1.1. Restoring the old position and requesting updates directly
 
-The `stackExpose()` and `stackOpaque()` circuits of the previous implementation are currently [visit() and contents()](../../../libex2/extk/exrender.cpp)
-Handle from front to back once. In each canvas, check the area in the following order.
+The two passes in the former `stackExpose()` and `stackOpaque()` implementation have become a single front-to-back traversal by [visit() and contents()](../../../libex2/extk/exrender.cpp).
+Check the regions on each canvas in this order.
 
 1. Visit siblings from front to back, starting at `getChildTail()`, and accumulate occlusion in `opaqueAcc`. Unchanged siblings
    retain their previous `extent`. Check siblings outside the restoration region as well, since they can cover other requested updates.
@@ -58,25 +58,25 @@ The renderer redraws the red cover at the single pixel requested by [damage(cons
 [calcOpaque()](../../../libex2/extk/exwidget.cpp) first subtract the opaque area from `extent`
 Find the widget's `visualRgn`. Then you decide how much to cover the back widget.
 
-| Drawing conditions | To the back of the picture, |
+| Drawing condition | Area the renderer can skip behind the widget |
 | --- | --- |
-| There is no `drawFunc`. | There is no opaque area to add this widget itself. |
+| The widget has no `drawFunc`. | The widget contributes no opaque region of its own. |
 | The widget has a `drawFunc` and calls `setOpaque(true)`. | The entire current `extent` clipped to the parent is opaque. Use this setting only if every draw covers all pixels, including corners and borders. |
 | `Ex_Opaque` is clear and `setOpaqueRegion()` specifies a region. | Translate `extent` to widget-local coordinates, intersect it with the specified region, and translate the result back to window coordinates before accumulating it. |
 | Neither declaration is present. | The renderer preserves the pixels behind the widget so that translucent colors can blend with the background. |
 
-**Call `setOpaque(false)` to switch from whole opaque to partial opaque.**
-[setOpaqueRegion()](../../../libex2/extk/exwidget.cpp) does not turn off the entire opaque bit. Anti - `setOpaque(false)`
-Do not erase existing sub-regions. Use `setOpaqueRegion(ExRegion())` to remove the previous section.
-The two functions set `Ex_Exposed` when the value is actually different and ask for a recalculation.
-If only the drawing color changes and these two values are the same, call `damage()` separately.
+**Call `setOpaque(false)` when switching from a fully opaque widget to a partial opaque region.**
+[setOpaqueRegion()](../../../libex2/extk/exwidget.cpp) leaves the full-opacity flag unchanged. Likewise, `setOpaque(false)`
+leaves any existing partial region intact. To clear it, call `setOpaqueRegion(ExRegion())`.
+Each function sets `Ex_Exposed` and requests recalculation only when its value changes.
+If only the drawing color changes and both values stay the same, call `damage()` separately.
 
 - [appdemo2 setPaneOpaque()](../../../appdemo2/src/view/drawing.cpp) has a positive radius.
   Combine horizontal and vertical rectangles to exclude the four corners. Whether the color is translucent or the radius is width or height
   Over half of it, you register an empty area.
   [Handle theme changes](../../../appdemo2/src/view/wndmain.cpp) also recalculates the area based on the new color.
-- [ExBasic::updateOpaque()](../../../libex2/exux/exbasic.cpp) if the background alpha is `0xFF` and the radius is 0
-  Review the entire opaque. `ExXmlButton` is excluded from this decision.
+- [ExBasic::updateOpaque()](../../../libex2/exux/exbasic.cpp) treats a widget as fully opaque if its background alpha is `0xFF` and its radius is 0.
+  The rule excludes `ExXmlButton`.
 - The panels of [testTranslucent()](../../../libex2/exux/tests/render.cpp) are from `ExWindow` to `(1, 1)`.
   The local `ExBox(2, 2, 18, 13)` starts at `(3, 3)` in `ExWindow` coordinates.
   On a black background, `(2, 2)` is translucent red `0xff800000` and `(3, 3)` is opaque green `0xff00ff00`.
@@ -96,11 +96,11 @@ The build command extracts the examples to the temporary directory. The shell th
  * SPDX-License-Identifier:     MIT
  */
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 #include <cassert>
 
 void fill(void*, ExCanvas* canvas, const ExWgtRes* w, const ExRegion* damage) {
-    AppCr cr(canvas, damage);
+    AppGl cr(canvas, damage);
     cairo_set_source_rgb(cr, w->value == 2, w->value == 1, 0.);
     cairo_paint(cr);
 }
@@ -153,7 +153,7 @@ Run the following command in `extk-1.2/`: You don't need a star screen device.
     awk '/^```cpp$/ {code=1; next} code && /^```$/ {exit} code {print}' \
         docs/devnote/07_ExRender_ShowHide_OpaqueCaching_Analysis.md > "$work/hide-pane.cpp"
     g++ -std=c++17 -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk \
-        -DCONF_CAIRO=1 -Iappcommon $(pkg-config --cflags cairo freetype2) appcommon/appcr.cpp "$work/hide-pane.cpp" out/dbg/libex2_fb0_x64.a \
+        -DCONF_CAIRO=1 -Iappcommon $(pkg-config --cflags cairo freetype2) appcommon/appgl.cpp "$work/hide-pane.cpp" out/dbg/libex2_fb0_x64.a \
         $(pkg-config --cflags --libs cairo libpng freetype2 libjpeg fontconfig pixman-1) \
         -lz -lpthread -lm -o "$work/hide-pane"
     "$work/hide-pane"
@@ -162,7 +162,7 @@ Run the following command in `extk-1.2/`: You don't need a star screen device.
 )
 ```
 
-With `assert` enabled, the program exits silently if all checks pass.
+With `assert` enabled, the program exits without output if all checks pass.
 In the second cover, 100 of the panel 300 pixels are covered.
 `ExBox` does not include the right and bottom boundaries. So the pixels to restore in the next two squares are all 200.
 
@@ -171,8 +171,8 @@ In the second cover, 100 of the panel 300 pixels are covered.
 | `ExBox(1, 1, 21, 6)` | 20×5 = 100 pixels | Up to `y = 5` restores the entire panel width. |
 | `ExBox(1, 6, 11, 16)` | 10×10 = 100 pixels | `(10, 6)` is restored, and `(11, 6)` is covered, so leave it alone. |
 
-`painted.extent` contains two squares and up to 100 pixels on the cover, so the area is 300 pixels.
-Compare the actual restore range to [ExRegion::equal()](../../../libex2/extk/exregion.cpp) as in the example.
+`painted.extent` encloses both rectangles and the 100 pixels hidden behind the overlay, for a total area of 300 pixels.
+Compare the actual restoration regions with [ExRegion::equal()](../../../libex2/extk/exregion.cpp) as shown in the example.
 
 ---
 ## 4. Changes within a single frame

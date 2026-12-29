@@ -88,16 +88,16 @@ The default [`ExBasic::onDraw()`](../../../../libex2/exux/exbasic.cpp) uses EXGL
 ```cpp
 void WgtButton::onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
-    AppCr cr(canvas, damage);
+    AppGl cr(canvas, damage);
     drawButton(cr, wgtres, getText(), 15.);
 }
 ```
 
-[The `AppCr` constructor](../../../../appcommon/appcr.cpp) stores the Cairo state and calibrates the canvas origin.
-Next, [`set_region()`](../../../../appcommon/appcr.cpp) builds a path from the supplied rectangles
+[The `AppGl` constructor](../../../../appcommon/appgl.cpp) stores the Cairo state and calibrates the canvas origin.
+Next, [`set_region()`](../../../../appcommon/appgl.cpp) builds a path from the supplied rectangles
 and `cairo_clip()` restricts drawing to that region. [`drawButton()`](../../../../appdemo2/src/view/drawing.cpp)
 uses `calcRect()` to locate the whole button and draws its background and label.
-When the function returns, the `AppCr` destructor restores the previous state so that the clip does not affect the next widget.
+When the function returns, the `AppGl` destructor restores the previous state so that the clip does not affect the next widget.
 
 | Condition in [`drawWidget()`](../../../../libex2/extk/exrender.cpp) | `damage` passed to the callback |
 | --- | --- |
@@ -114,13 +114,13 @@ from the visible region of the widget behind it. Cairo uses the drawing color’
 when compositing pixels. Setting the panel color to fully opaque does not automatically
 update the occlusion calculation in libex2.
 
-[setPaneOpaque()](../../../../appdemo2/src/view/drawing.cpp) registers the safe-covered part of `setOpaqueRegion()` only when the fill color is fully opaque.
-The title bar and status bar, three pages with menu, two cards on the widget page and apply to the robot stage. Remove the corners from the rounded panel.
-If the panel is too small or translucent, an empty region clears the opaque region from the previous layout.
+[setPaneOpaque()](../../../../appdemo2/src/view/drawing.cpp) uses `setOpaqueRegion()` to register the area a panel fully covers, but only when the fill color is completely opaque.
+The app applies this rule to the title and status bars, the menu, the three pages, the two cards on the Widgets page, and the robot stage. It excludes rounded corners.
+If the panel is too small or translucent, the app registers an empty region to clear the opaque region from the previous layout.
 
-appdemo2's [Popup Color](../../../../appdemo2/src/res.cpp) is 95% panel opaque and 55% black film outside.
-[`drawModalPane()`](../../../../appdemo2/src/view/drawing.cpp), with a mating hole filling rule, makes a round hole in the center of the membrane,
-Draw the panel there. About 5% of the underlying robot image’s color remains visible inside the panel.
+The [popup colors](../../../../appdemo2/src/res.cpp) in appdemo2 give the panel 95% opacity and the black overlay around it 55% opacity.
+[`drawModalPane()`](../../../../appdemo2/src/view/drawing.cpp) uses the even-odd fill rule to cut a rounded hole in the center of the overlay
+and draws the panel in that hole. About 5% of the underlying robot image’s color remains visible through the panel.
 When the stage changes, redraw it starting with the background. Then composite the popup again where it overlaps the stage.
 
 When popup is first opened or closed, the entire membrane covering the window changes.
@@ -232,9 +232,9 @@ The widget position of the `enum` command is based on the parent, so follow [04 
 You can add the `PageAnim` position and the `stage` position to confirm the [Coordinates of the stage window](../../../../appdemo2/src/view/wgtpages.cpp).
 
 Finally, if the original value was 9, type `dp fps 9` and exit with `quit`.
-The log level is [INI Storage Destination](../../../../appdemo2/src/env.cpp). If you don't see a log, it's a debug build.
-Make sure that the terminal that you typed the command is connected to your app's standard input.
-How to send commands to a file or pipe is covered in [Part 09](appdemo2-09.md).
+The app [saves the log level in the INI file](../../../../appdemo2/src/env.cpp). If no log appears, check that you are running a debug build
+and that the terminal where you entered the command is connected to the app’s standard input.
+[Part 09](appdemo2-09.md) explains how to send commands using files or pipes.
 
 ## Wrapping up
 

@@ -1,4 +1,4 @@
-# ExFocusScope API
+# ExFocusScope class
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExFocusScope.md)
 
@@ -105,7 +105,9 @@ ExWidget* move(int32 steps, std::initializer_list<ExWidget*> order = {}) const;
 
 **Description**
 
-Automatic traversal finds descendants with `Ex_Selectable`. An explicit order also permits widgets with only `Ex_FocusRender`. Traversal skips unavailable targets and wraps at both ends. If the list excludes the current focus, a negative step selects the last candidate and any other step selects the first, regardless of magnitude.
+Automatic traversal selects descendants of the root with `Ex_Selectable` set. An explicit `order` also admits widgets with only `Ex_FocusRender` set. Both paths use [`available()`](#available) to skip unavailable targets.
+
+The first pass counts candidates and finds the first occurrence of the current focus. The second pass selects a target before calling [`giveFocus()`](ExWindow.md#givefocus). A widget listed twice occupies two positions. Navigation wraps at both ends. When the current focus is absent, negative steps select the last candidate and zero or positive steps select the first.
 
 **Returns**
 
@@ -223,4 +225,4 @@ ExWidget* moveInOrder(ExWidget& form, bool shift,
 
 To override the default traversal order, use `moveInOrder()` in the Tab branch. Both `first` and `last` must be focusable. With focus on `first` and `middle` hidden, Tab moves to `last`. Shift+Tab then returns to `first`.
 
-[focus.cpp](../../../../libex2/exux/tests/focus.cpp) · [test.cpp](../../../../libex2/exux/tests/test.cpp) · [Back to top](#exfocusscope-api) · [API index](README.md)
+[focus.cpp](../../../../libex2/exux/tests/focus.cpp) · [test.cpp](../../../../libex2/exux/tests/test.cpp) · [Back to top](#exfocusscope-class) · [API index](README.md)

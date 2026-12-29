@@ -168,7 +168,7 @@ For a consumer that already polls, `ExWatch::Latest<T>` keeps just the most rece
 2. Call `prepareBuffers` on each [ExStream](../docs/refdoc/en/api/ExStream.md#preparebuffers) and
    check the return value.
    Complete `open`, `adopt`, or `connect` and register the receiver and framer.
-   If the worker was created first, verify that it is ready before allowing external input.
+   If you created the worker first, wait until it is ready before allowing external input.
 3. At runtime, use the prepared buffers for `read`, `peek`, `skip`, and `write`.
    For recurring tasks, use an `ExTimer` linked to the object.
    When changing receivers, [linkDirect](../docs/refdoc/en/api/ExIoHandle.md#link) and
@@ -291,7 +291,12 @@ again.
 
 ## Verification
 
-Compare two release builds with allocation checks enabled on the same host. The script alternates execution order, excludes one warm-up pair and requires complete delivery without errors, overflow or heap activity. The CSV must be a new file.
+On the same Linux host, compare two release builds with allocation tracking enabled.
+Run the command from `extk-1.2/`.
+The script discards one warm-up pair and alternates the order of subsequent runs.
+The comparison fails if send or receive counts differ from the target, a queue overflows,
+or the test reports errors, heap allocations, or frees.
+Specify a new path for the CSV file.
 
 ```sh
 python3 appcore/tests/compare.py earlier/appcore_linux_x64_a.bin out/rel/appcore_linux_x64_a.bin --csv samples.csv

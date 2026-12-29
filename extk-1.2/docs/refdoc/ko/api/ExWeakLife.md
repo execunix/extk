@@ -1,4 +1,4 @@
-# ExWeakLife API
+# ExWeakLife 클래스
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExWeakLife.md)
 
@@ -10,7 +10,7 @@
 
 ## ExWeakLife
 
-만료된 토큰을 만들거나 수명의 토큰을 가져옵니다.
+만료된 토큰을 만들거나 `ExLife` 객체에서 현재 수명을 가리키는 토큰을 가져옵니다.
 
 **Synopsis**
 
@@ -23,7 +23,7 @@ ExWeakLife(const ExLife& life);
 
 **Arguments**
 
-- `life` — 토큰을 가져올 수명입니다.
+- `life` — 토큰을 발급하는 `ExLife` 객체입니다.
 
 **Library**
 
@@ -117,4 +117,4 @@ auto makeResultPoster(ExWindow& window) {
 }
 ```
 
-[connection.cpp](../../../../libex2/exux/tests/connection.cpp) · [페이지 처음](#exweaklife-api) · [API 색인](README.md)
+[connection.cpp](../../../../libex2/exux/tests/connection.cpp) · [페이지 처음](#exweaklife-클래스) · [API 색인](README.md)

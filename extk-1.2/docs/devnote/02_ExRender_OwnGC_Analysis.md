@@ -24,14 +24,14 @@ Cairo를 선택한 `appdemo`는 첫 패널을 배치할 때 `ExCanvas`를 만들
 2. 패널의 `drawFunc`에 **배경 그리기와 부모 합성** 두 경로를 마련해주세요.
    `w->canvas`가 있고 콜백의 대상과 다르면 완성된 표면을 부모에 그립니다.
    전용 캔버스가 없거나 대상이 자기 캔버스라면 패널 자체를 그립니다.
-3. `AppCr cr(target, damage)`로 클립을 설정해주세요. [AppCr 생성자](../../appcommon/appcr.cpp)는 대상 캔버스의
+3. `AppGl cr(target, damage)`로 클립을 설정해주세요. [AppGl 생성자](../../appcommon/appgl.cpp)는 대상 캔버스의
    `origin`만큼 반대로 이동합니다. [calcRect()](../../libex2/extk/exwidget.cpp)가 돌려준 윈도우 좌표에
    표면을 놓으면 중첩한 패널에서도 같은 코드를 쓸 수 있습니다. 여기에 다시 부모 위치를 빼면 두 번 이동합니다.
 
 `Ex_HasOwnGC`만 설정해도 버퍼가 생기지는 않습니다. [ExWgtRes 소멸자](../../libex2/extk/exwidget.cpp)는
 `canvas`를 삭제합니다. 부모 캔버스를 자식의 `canvas`에도 대입하거나 지역 객체의 주소를 보관하지 말아주세요.
 자식의 전용 캔버스에 그림이 완성돼도 소유 위젯에 합성 콜백이 없으면 부모 화면에 나타나지 않습니다.
-[적용과 진단 가이드](05_ExRender_Advanced_Guide.md)에서 그림이 빠질 때 확인할 순서를 살펴보면 됩니다.
+그림이 빠질 때는 [적용과 진단 가이드](05_ExRender_Advanced_Guide.md)에 나온 순서대로 확인하면 됩니다.
 
 ---
 ## 2. 이동하면 어떤 작업을 건너뛰나요?
@@ -49,7 +49,7 @@ Cairo를 선택한 `appdemo`는 첫 패널을 배치할 때 `ExCanvas`를 만들
 | --- | --- | --- |
 | 이동 요청 | [setPos()](../../libex2/extk/exwidget.cpp)는 부모가 있고 상대 위치와 계산된 원점이 모두 같으면 바로 반환합니다. | 이동할 패널이 표시 중이고 `Ex_Exposed`가 꺼져 있으면 부모 쪽 캔버스에 `Ex_Rebuild`를 요청하고 패널에 `Ex_Exposed`를 설정합니다. 패널 자체에는 이동만으로 `Ex_Rebuild`를 설정하지 않습니다. |
 | `ExWindow`의 가림 계산 | `ExWindow`의 `Ex_Rebuild`가 켜져 있으면 `Culling4ST::startCull()`이 실행됩니다. | `visit()`이 이전·새 영역에서 앞쪽 불투명 위젯을 빼 복원할 위치를 구합니다. |
-| 전용 캔버스 경계 | `visit()`은 `Ex_HasOwnGC`가 있고 현재 대상과 다른 캔버스를 가진 패널에서 `layer()`를 호출합니다. | `copyRgn`은 패널의 `extent`에서 외부 가림을 뺀 영역입니다. 내부 가림은 별도의 `opaqueAcc`로 계산해 외부 덮개 뒤의 자식 픽셀도 보관합니다. |
+| 전용 캔버스 경계 | 패널에 `Ex_HasOwnGC`가 설정되어 있고 패널의 캔버스가 현재 대상과 다르면 `visit()`이 `layer()`를 호출합니다. | `copyRgn`은 패널의 `extent`에서 외부 위젯이 가린 영역을 뺀 결과입니다. 내부 가림은 별도의 `opaqueAcc`로 계산하므로 외부 덮개 뒤에 있는 자식의 픽셀도 남습니다. |
 | 재사용 판정 | 이전 `extent`를 원점의 이동량만큼 옮겨 새 `extent`와 비교합니다. | 옮긴 이전 영역이 새 영역을 포함하고 자체 재계산 요청과 대기 중인 갱신이 없으면 패널 표면을 그대로 씁니다. |
 | 그리기와 합성 | `ExWindow`에 갱신할 영역이 있으면 `Drawing4ST::drawRecurs()`가 자식 캔버스의 `update`를 확인합니다. | 갱신이 있으면 그 부분만 `EXGL_OPERATOR_CLEAR`로 지우고 다시 그립니다. 부모에서 `copyRgn`과 부모의 `update`가 겹치는 부분만 합성합니다. |
 
@@ -85,7 +85,7 @@ Linux x86-64 호스트에서 SDK를 활성화하지 않은 셸을 열고 `extk-1
  * SPDX-License-Identifier:     MIT
  */
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 #include <cassert>
 
 struct PanelPainter {
@@ -93,7 +93,7 @@ struct PanelPainter {
     int copies = 0;
 
     void draw(ExCanvas* target, const ExWgtRes* w, const ExRegion* damage) {
-        AppCr cr(target, damage);
+        AppGl cr(target, damage);
         if (target == w->canvas) {
             ++paints;
             cairo_set_source_rgb(cr, 0., 1., 0.);
@@ -107,7 +107,7 @@ struct PanelPainter {
 };
 
 void background(void*, ExCanvas* target, const ExWgtRes*, const ExRegion* damage) {
-    AppCr cr(target, damage);
+    AppGl cr(target, damage);
     cairo_set_source_rgb(cr, 0., 0., 0.);
     cairo_paint(cr);
 }
@@ -150,7 +150,7 @@ int main() {
     awk '/^```cpp$/ {code=1; next} code && /^```$/ {exit} code {print}' \
         docs/devnote/02_ExRender_OwnGC_Analysis.md > "$work/own-gc.cpp"
     g++ -std=c++17 -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk \
-        -DCONF_CAIRO=1 -Iappcommon $(pkg-config --cflags cairo freetype2) appcommon/appcr.cpp "$work/own-gc.cpp" out/dbg/libex2_fb0_x64.a \
+        -DCONF_CAIRO=1 -Iappcommon $(pkg-config --cflags cairo freetype2) appcommon/appgl.cpp "$work/own-gc.cpp" out/dbg/libex2_fb0_x64.a \
         $(pkg-config --cflags --libs cairo libpng freetype2 libjpeg fontconfig pixman-1) \
         -lz -lpthread -lm -o "$work/own-gc"
     "$work/own-gc"
@@ -206,7 +206,7 @@ int main() {
   [구현](../../libex2/exux/exsurface.cpp)은 작업자가 쓰는 `back`, 최신 완성본 또는 여분인 `middle`,
   GUI가 읽는 `front`를 교환합니다. 작업자는 `producer()`로 미리 받은 핸들의 `publish()`로 이미지를 채우고,
   GUI는 `present()`로 최신 프레임을 채택합니다. [appdemo2의 RobotWorker](../../appdemo2/src/view/wgtpages.cpp)와
-  [동시성 테스트](../../libex2/exux/tests/surface.cpp)에서 실제 사용법과 작업 중 위젯이 파괴되는 경우를 확인할 수 있습니다.
+  [동시성 테스트](../../libex2/exux/tests/surface.cpp)에서 실제 사용법과 작업 중 위젯이 파괴되는 경우를 확인하면 됩니다.
 
 전용 캔버스 두 장을 번갈아 쓰며 위젯 자체를 작업 스레드에서 그리는 방식은 별도 설계가 필요합니다.
 먼저 작업 스레드에 넘길 그리기 데이터는 변경할 수 없도록 하고 버퍼 소유자를 정해주세요. 작업 중 위젯의 크기가 바뀌거나 위젯이 파괴될 때

@@ -8,13 +8,13 @@
 [User guide](../docs/refdoc/en/app/appdemo.md) ·
 [appcore integration](#56-four-tcp-channels-with-appcore) ·
 [Message API](../docs/refdoc/en/api/Global.md#onxeventsample) ·
-[AppCr API](../docs/refdoc/en/api/AppCr.md) · [Verification](#11-verification-procedure)
+[AppGl API](../docs/refdoc/en/api/AppGl.md) · [Verification](#11-verification-procedure)
 
 ## 1. Purpose and scope
 
-appdemo demonstrates a user interface and user interactions built with `libex2`.
+appdemo shows how a `libex2` interface responds to user input.
 Use the widgets and menus to explore focus navigation, modal dialogs, and partial redraws.
-In the main window, select `Right Panel`, the second button at the bottom, to show the right panel.
+To show the right panel, select `Right Panel`, the second button at the bottom of the main window.
 Hold `Move Left` or `Move Right` to move the panel.
 Select `Draw Trace` on the left panel to highlight drawing regions.
 Select `Run appcore` at the top right to see self-test results in the center of the main window.
@@ -115,7 +115,8 @@ When restarting maximized, it shows the title bar so the Restore button is avail
    In GUI mode, `gWatchApp.runApp()` initializes the Main Watch with `init(16U, 0U)`.
    It prepares the environment and resources with `initEnv()` and [initRes()](src/res.cpp), then
    registers shared I/O and timers in `startup()`.
-2. The main thread calls [ExApp::runGui()](../libex2/extk/exapp.cpp) without holding the Main Watch lock.
+2. The main thread calls [ExApp::runGui()](../libex2/extk/exapp.cpp) without
+   holding the Main Watch lock.
    The new GUI thread locks `gWatchGui` and runs `gWatchGui.runGui()`.
 3. On Linux, [WatchGui::startup()](src/watch.cpp) opens the display device.
    On X11, `ExApp::initX11()` opens the connection and registers the input callback.
@@ -419,7 +420,7 @@ After resolving the issue, select `Disconnect` and then `Connect 4` to restart t
 Enable [Stress Test](../docs/refdoc/en/app/appdemo.md#stress-test) in `Setup` to see the CPU usage
 of `appdemo`, measured FPS, receive rates across all four channels, average round-trip time, and
 error count in the title widget.
-You can test rendering load without connecting the four channels.
+The rendering load test also runs without the four channel connections.
 `Esc` closes the settings popup.
 In the popup, `F2` → `Home` turns off the stress test.
 
@@ -482,8 +483,8 @@ It increases by one if the shared server stops.
 
 [WatchGui::startup()](src/watch.cpp) registers the X11 connection's file descriptor with
 `gWatchGui`.
-[onXeventSample()](../libex2/extk/exapp.cpp) converts Xlib events to [ExMsg](../libex2/extk/exmessage.h)
-messages.
+[onXeventSample()](../libex2/extk/exapp.cpp) converts Xlib events
+to [ExMsg](../libex2/extk/exmessage.h) messages.
 It preserves each event's window ID so input for a secondary window stays with that window.
 `appdemo2` and `ExHost` each use a dedicated input method.
 Register only one event-reading callback per X11 connection.
@@ -595,9 +596,9 @@ It requests 5,000 seconds when `_DEBUG` is defined and 5 seconds otherwise.
 The supported timeout depends on the device.
 The demo continues running if it cannot open the device.
 
-## 7. Rendering and the AppCr
+## 7. Rendering and the AppGl
 
-In the default EXGL build, `AppCr` aliases `Exgl`.
+In the default EXGL build, `AppGl` aliases `Exgl`.
 With `CONF_CAIRO=y`, the app manages a Cairo context that draws into the same pixel buffer.
 Draw callbacks read widget state and paint only within the supplied region.
 Create or delete widgets, change layout, visibility, or focus, and call `damage()` outside these
@@ -605,7 +606,7 @@ callbacks.
 
 1. A widget's `damage()` records the changed region.
    [ExRender](../libex2/extk/exrender.cpp) draws widgets on [ExCanvas](../libex2/extk/excanvas.cpp).
-2. [AppCr](../appcommon/appcr.h) manages clipping and drawing state in drawing callbacks.
+2. [AppGl](../appcommon/appgl.h) manages clipping and drawing state in drawing callbacks.
    EXGL draws each character in `toy` from a prebuilt bitmap, and Cairo transforms and draws glyphs.
 3. [LcdOut::onFlush()](src/lcdout.cpp) gets the painted region from `render(painted)`.
    An empty region skips the transfer.
@@ -652,8 +653,8 @@ The timer interval and the actual display interval can differ.
 The following details apply only to Cairo builds.
 See the [EXGL guide](EXGL.en.md) for supported functions and shape restrictions.
 
-[AppCr](../appcommon/appcr.h) saves and restores the native drawing context.
-The app uses `cairo_*` functions directly and links [appcr.cpp](../appcommon/appcr.cpp)
+[AppGl](../appcommon/appgl.h) saves and restores the native drawing context.
+The app uses `cairo_*` functions directly and links [appgl.cpp](../appcommon/appgl.cpp)
 with Cairo and FreeType.
 
 ## 8. Files and resource lifetimes

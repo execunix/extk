@@ -1,4 +1,4 @@
-# ExIoFifo API
+# ExIoFifo 클래스
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExIoFifo.md)
 
@@ -176,6 +176,10 @@ private:
     uint32 onFifo(uint32 events);
 ```
 
+**Arguments**
+
+- `events` — 워치가 전달한 입출력 이벤트 비트 마스크입니다.
+
 **Library**
 
 `libec2` / `libex2`
@@ -267,4 +271,4 @@ int main() {
 
 프로그램은 `path: /tmp/extk-fifo-example`과 `got: hello`를 출력하고, 종료 전에 FIFO 파일을 삭제합니다.
 
-[이 예제 빌드와 실행](README.md#독립-예제-실행) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [페이지 처음](#exiofifo-api) · [API 색인](README.md)
+[이 예제 빌드와 실행](README.md#독립-예제-실행) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [페이지 처음](#exiofifo-클래스) · [API 색인](README.md)

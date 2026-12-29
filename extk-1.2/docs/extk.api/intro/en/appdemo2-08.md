@@ -58,7 +58,7 @@ In the table below, the registration conditions are also included with other ite
 | 5 | [Main Filter](../../../../appdemo2/src/view/wndmain.cpp) | Specifies the target of the key, character, list view wheel input, and name-based widget command. |
 | 5 | [Resize Filter](../../../../appdemo2/src/appdemo2.cpp) | X11 and Windows take `WM_SIZE` and adjust [Canvas Size](appdemo2-04.md). |
 
-You can check the order of registration for Priority 5 from the source.
+Check the source for the registration order at priority 5.
 `run_window()` registers the resize filter first. Then `WndMain::start()` registers the main filter followed by the initial layout filter.
 While all three filters remain active, they run in the order **initial layout → main → resize**.
 After the initial placement, only the two filters remain.
@@ -75,7 +75,7 @@ After the initial placement, only the two filters remain.
 The layout filter combines the flags to lay out the window once and prevent later stages from handling the same `WM_CREATE` again.
 The X11 configuration filter returns only `Ex_Remove` so the layout filter can receive the same message.
 
-[Definition in Thai_](../../../../libex2/excu/extypes.h) · [Remove marks and end of circuit](../../../../libex2/excu/excallback.cpp) · [Invoking filters while creating windows in Linux](../../../../libex2/extk/exwindow.cpp)
+[Return flags](../../../../libex2/excu/extypes.h) · [Marking callbacks for removal and ending traversal](../../../../libex2/excu/excallback.cpp) · [Calling filters during window creation on Linux](../../../../libex2/extk/exwindow.cpp)
 
 ## 2. Intercept presses and remove the temporary filter
 
@@ -108,7 +108,7 @@ Call [damage()](appdemo2-06.md) to redraw only the cards that display the input 
 
 `inputFilter.unbind()` unlocks the filter with the handle it received when registering.
 If you turn off while processing Esc, [Filter List](../../../../libex2/excu/excallback.cpp) leaves a delete mark and skips the filter in the nested call.
-At the end of the outermost circuit, return the slot to the pool.
+The app returns the slot to the pool when the outermost traversal ends.
 If you try the same slot again, you cannot release the new filter with the old handle.
 
 [Switch to another page](../../../../appdemo2/src/view/wndmain.cpp), [Popup is open.](../../../../appdemo2/src/view/wndmain.cpp) and [Window Destruction](../../../../appdemo2/src/view/wndmain.cpp) also call [stopInputFilter()](../../../../appdemo2/src/view/wgtpages.cpp).
@@ -143,7 +143,7 @@ When tracking with the debugger, you can compare the call stack with a breakpoin
 
 The name command also goes through the first `WM_APP_WIDGET_COMMAND` queue.
 As a result, configuration modals are already open when the next line of `widget` or `capture` is processed.
-You can check the order of the commands in [Part 09](appdemo2-09.md).
+See [Part 09](appdemo2-09.md) for the command processing order.
 
 ### What does askModal() do?
 
@@ -196,9 +196,9 @@ The meaning of the return value depends on the modal dialog. Check both the retu
 
 | Modal | Return value | Easy to miss conditions |
 | --- | --- | --- |
-| [Message](../../../../appdemo2/src/view/wgtpopup.cpp) | `true` at checkout | A message with a confirmation button will also be processed as an Esc confirmation. |
-| [List view Demo](../../../../appdemo2/src/view/wgtlistpopup.cpp) | Selected index or `-1` | If there are no items selected, it is `-1`. |
-| [Settings](../../../../appdemo2/src/view/wgtsettings.cpp) | Storage `true` | [Main Window](../../../../appdemo2/src/view/wndmain.cpp) updates its colors and phrases after file save success. |
+| [Message](../../../../appdemo2/src/view/wgtpopup.cpp) | `true` on confirmation | If OK is the only button, Esc also confirms the message. |
+| [List view demo](../../../../appdemo2/src/view/wgtlistpopup.cpp) | Selected index or `-1` | Confirming without a selection still returns `-1`. |
+| [Settings](../../../../appdemo2/src/view/wgtsettings.cpp) | `true` on save | The [main window](../../../../appdemo2/src/view/wndmain.cpp) updates its colors and labels after the file has been saved successfully. |
 | [User editor](../../../../appdemo2/src/view/wgtuseredit.cpp) | `true` on Save | Update only the profile passed to the editor. |
 | [User list view popup](../../../../appdemo2/src/view/wgtuserlistpopup.cpp) | Storage `true` | Return the edit to the caller and attempt to save the main window file. |
 
@@ -285,14 +285,14 @@ Initially, both apps have roles as operators (`Operator`).
 | 3 | Save in user list view of A. | `Demo Usera` and the operator are recorded in the file. |
 | 4 | Save in user list view of B. | `UserConflict` occurs and the profile stored by A is retained. |
 
-After saving the two edits with the app command in Xvfb on Linux, `Users changed elsewhere. Reopen to edit.` is displayed in the status bar of B.
-When the user list view was reopened, its name was **Demo Usera**, its role in the top right and its number of people was **Operator 1 / 100**.
+When we tried saving both edits with app commands under Xvfb on Linux, B’s status bar showed `Users changed elsewhere. Reopen to edit.`.
+Reopening the user list view showed **Demo Usera** and the role and count **Operator 1 / 100** at the top right.
 To continue the role change in B, edit this latest profile to become an observer, then save it in the editor and in the user list view.
 
 The [profile comparison function](../../../../appdemo2/src/env.cpp) compares the **entire list of users**, including names, roles, and row order.
-If you have changed the list in this app and the latest list you read in the file is different from both the pre-editing baseline (`saved_local.users`) and the current edit (`current.users`), it is determined to be in conflict.
-Modifying different profiles can conflict. If the results of the two apps are identical, they do not conflict.
-When a crash occurs, [Save Function](../../../../appdemo2/src/env.cpp) reflects the latest list on `env.users` and `saved_local.users`, so when you reopen, you start editing from that list.
+If this app changed the list, a conflict occurs when the latest list on disk differs from both the original list (`saved_local.users`) and the current draft (`current.users`).
+Even edits to different profiles can conflict. Identical edits in both apps cause no conflict.
+On a conflict, the [save function](../../../../appdemo2/src/env.cpp) copies the latest list into `env.users` and `saved_local.users`. Reopening the list view lets you edit that version.
 
 ### Exercise 2. Enter one character and verify the saved value
 

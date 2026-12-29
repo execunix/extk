@@ -4,7 +4,7 @@
 
 ## Overview
 
-Compare how far the panel moves when you click a button briefly and when you hold it down. Each step moves the panel ten pixels. Watch the movement on screen and use `Hold to Log` on the left panel to check the repeat count.
+Compare how far the panel moves when you tap a button and when you hold it down. Each step moves the panel 10 pixels. Watch the distance on screen and use `Hold to Log` on the left panel to check the repeat count.
 
 **Key points**
 

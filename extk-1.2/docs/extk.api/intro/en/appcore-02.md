@@ -187,7 +187,7 @@ Even if a test stops before the completion notification arrives, `Exchange::run(
 
 ## Wrapping up
 
-The TCP receiver keeps incoming bytes until it has a complete frame of the length calculated from the header. The sender of a batch keeps its storage until the worker signals completion. Both tests show why the data must remain available after an I/O or posting call returns.
+The TCP receiver buffers incoming bytes until it has a full frame of the length specified in the header. The sender keeps storage for a batch until the worker signals completion. In both cases the data must remain available after the I/O or posting call returns.
 
 In the next article, you'll build a client with `ExWatch`, `ExDatagram`, and `ExTimer` and verify replies from an `appcore` server. Thank you for reading.
 

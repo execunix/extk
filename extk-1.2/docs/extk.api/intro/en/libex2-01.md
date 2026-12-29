@@ -24,7 +24,7 @@ Section 1 uses Cairo to draw a light rectangle in a window. Clicking the rectang
 4. [Initialization and the main loop with ExApp](#4-initialization-and-the-main-loop-with-exapp)
 5. [The ExWidget tree](#5-the-exwidget-tree)
 6. [Top-level windows with ExWindow](#6-top-level-windows-with-exwindow)
-7. [Drawing with ExCanvas, AppCr, and ExDrawFunc](#7-drawing-with-excanvas-appcr-and-exdrawfunc)
+7. [Drawing with ExCanvas, AppGl, and ExDrawFunc](#7-drawing-with-excanvas-appgl-and-exdrawfunc)
 8. [Scheduling timers with ExTimer](#8-scheduling-timers-with-extimer)
 9. [Event loop threads with ExWatch and ExThread](#9-event-loop-threads-with-exwatch-and-exthread)
 10. [Messages with ExMsg and ExEmitMessage](#10-messages-with-exmsg-and-exemitmessage)
@@ -46,7 +46,7 @@ Choose the public header and libraries for the features the app uses.
 
 The `libex2` build combines sources from `excu/`, `exgl/`, and `extk/` under `extk-1.2/libex2/`. GUI apps get the console core from `libex2` and need no separate `libec2` link. The shared widgets and builder runtime in `exux/` build into `libextk`.
 
-The example creates the light rectangle by setting `Ex_Selectable` on an `ExWidget` and registering an `Ex_CbActivate` listener. The app includes `<extk2.h>` for the widget API. To draw with Cairo, it also includes [appcr.h](../../../../appcommon/appcr.h) and compiles [appcr.cpp](../../../../appcommon/appcr.cpp).
+The example creates the light rectangle by setting `Ex_Selectable` on an `ExWidget` and registering an `Ex_CbActivate` listener. The app includes `<extk2.h>` for the widget API. To draw with Cairo, it also includes [appgl.h](../../../../appcommon/appgl.h) and compiles [appgl.cpp](../../../../appcommon/appgl.cpp).
 
 The app **initializes the runtime, creates the window and widgets, runs the main loop, and releases resources**.
 
@@ -56,7 +56,7 @@ The following Linux X11 example assumes a 32-bit pixel layout that is compatible
 
 ```cpp
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 #include <X11/Xutil.h>
 
 static ExWatch gWatchGui("Gui");
@@ -92,9 +92,9 @@ static uint32 onActivate(void*, ExWidget*, ExCbInfo* cbinfo) {
 }
 
 static void drawBkgd(void*, ExCanvas* canvas, const ExWgtRes* wgt, const ExRegion* damage) {
-    AppCr cr(canvas, damage);
+    AppGl cr(canvas, damage);
     const double shade = wgt == ExApp::mainWnd ? .2 : .8;
-    cr.fill_rect_rgba(AppCr::Rect(wgt->calcRect()), AppCr::Color(shade, shade, shade));
+    cr.fill_rect_rgba(AppGl::Rect(wgt->calcRect()), AppGl::Color(shade, shade, shade));
 }
 
 static int runWindow() {
@@ -158,7 +158,7 @@ Prepare [Development Packages](libex2-06.md#2-default-build-settings) in X11 env
 ```sh
 make -j"$(nproc)" CONF_X11=y libex2
 c++ -std=c++17 -DCONF_X11 -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk \
-    -DCONF_CAIRO=1 -Iappcommon $(pkg-config --cflags cairo freetype2) appcommon/appcr.cpp example.cpp -Lout/dbg -lex2_x11_x64 \
+    -DCONF_CAIRO=1 -Iappcommon $(pkg-config --cflags cairo freetype2) appcommon/appgl.cpp example.cpp -Lout/dbg -lex2_x11_x64 \
     -lX11 -pthread -Wl,-rpath,'$ORIGIN/out/dbg' $(pkg-config --libs cairo freetype2) -o example
 ./example
 ```
@@ -361,9 +361,9 @@ Set to `setFlags(masks, value = Ex_BitTrue)` and read to `getFlags(masks)`. Use 
 
 | Flag | RW | Meaning |
 | --- | --- | --- |
-| `Ex_Selectable` | RW | Participate in the basic focus circuit of the `ExFocusScope` with the pointer decision. |
+| `Ex_Selectable` | RW | Includes the widget in pointer hit testing and default focus traversal in `ExFocusScope`. |
 | `Ex_AutoHighlight` | RW | Join the scorer and ask for update when entering, leaving, and disabling. Focus is `giveFocus()`. |
-| `Ex_FocusRender` | RW | If focus changes, request a update. Focus marks are handled by the drawing function. |
+| `Ex_FocusRender` | RW | If focus changes, request an update. Focus marks are handled by the drawing function. |
 | `Ex_Toggle` / `Ex_Set` | RW | Toggle button / set status |
 | `Ex_Blocked` | RW | Block yourself and your child’s event |
 | `Ex_Ghost` | RW | Except for the `ExFocusScope`. The pointer listener can be run, so check the inactive state yourself. |
@@ -405,7 +405,7 @@ It inherits from `ExWidget`, and is associated with operating system windows (Wi
 | `flush()` | `flushFunc` on the screen |
 | `paint()` | Calls `paintFunc` on `WM_PAINT`. On X11, the app must handle redisplay when the window is exposed. |
 | `giveFocus(widget)` | Focus on moving. Blocked or invisible widget returns existing focus |
-| `getFocused()`, `getCapture()`, `getEntered()`, `getPressed()` | focus, capture, pointer entry, click widget |
+| `getFocused()`, `getCapture()`, `getEntered()`, `getPressed()` | Return the widget with focus, the widget with pointer capture, the widget under the pointer, and the pressed widget, respectively. |
 
 ### Filters and handlers
 
@@ -429,7 +429,7 @@ void bindEscape(ExWindow& window) {
 
 The caller manages the lifetime of receivers registered with `addFilter()` and `addHandler()`. Call `removeFilter()` and `removeHandler()` before destroying a receiver. Use `invokeFilter()` and `invokeHandler()` for direct calls.
 
-## 7. Drawing with ExCanvas, AppCr, and ExDrawFunc
+## 7. Drawing with ExCanvas, AppGl, and ExDrawFunc
 
 ### Drawing sequence
 
@@ -449,7 +449,7 @@ The caller manages the lifetime of receivers registered with `addFilter()` and `
 | `gc` (`ExImage`) | The Pixel Buffer |
 | `cr` (`exgl_t*`) | The [canvas](../../../../libex2/extk/excanvas.h) manages this EXGL context regardless of the app’s Cairo setting. |
 | `update`, `opaque` (`ExRegion`) | Update region, opaque area |
-| `dc` (`ExAppGdc*`) | Optional drawing object supplied and owned by the app. Read `gc.bits` and `gc.bpl` again for each draw. |
+| `dc` (`ExAppGl*`) | Optional drawing object supplied and owned by the app. Read `gc.bits` and `gc.bpl` again for each draw. |
 
 ### Writing an ExDrawFunc callback
 
@@ -457,14 +457,14 @@ The following example uses the Cairo configuration from Section 1 (`-DCONF_CAIRO
 
 ```cpp
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 
 static void drawLabel(void*, ExCanvas* canvas, const ExWgtRes* wgt, const ExRegion* damage) {
-    AppCr cr(canvas, damage);
-    AppCr::Rect rc(wgt->calcRect());
-    cr.fill_rect_rgba(rc, AppCr::Color(.5, .5, .5, .8));
+    AppGl cr(canvas, damage);
+    AppGl::Rect rc(wgt->calcRect());
+    cr.fill_rect_rgba(rc, AppGl::Color(.5, .5, .5, .8));
     cairo_set_font_size(cr, 12.);
-    cr.show_text(wgt->getName(), AppCr::Color(1.), rc);   // Centered by default
+    cr.show_text(wgt->getName(), AppGl::Color(1.), rc);   // Centered by default
 }
 
 void bindLabel(ExWidget& label) {
@@ -472,13 +472,13 @@ void bindLabel(ExWidget& label) {
 }
 ```
 
-### AppCr
+### AppGl
 
-In the default EXGL configuration, [`AppCr`](../../../../appcommon/appcr.h) is an alias for `Exgl`. In the Cairo configuration used above, [`AppCr`](../../../../appcommon/appcr.cpp) borrows the canvas pixel buffer, creates a separate Cairo context, and destroys the context when it goes out of scope. The implicit conversion to `cairo_t*` lets you call Cairo functions such as `cairo_set_font_size()`. The table below describes the Cairo configuration.
+In the default EXGL configuration, [`AppGl`](../../../../appcommon/appgl.h) is an alias for `Exgl`. In the Cairo configuration used above, [`AppGl`](../../../../appcommon/appgl.cpp) borrows the canvas pixel buffer, creates a separate Cairo context, and destroys the context when it goes out of scope. The implicit conversion to `cairo_t*` lets you call Cairo functions such as `cairo_set_font_size()`. The table below describes the Cairo configuration.
 
 | API | Description |
 | --- | --- |
-| `AppCr(canvas, damage)` | Cairo context with clipping set |
+| `AppGl(canvas, damage)` | Cairo context with clipping set |
 | `fill_rect_rgba(rect, color)` | Fill a rectangle |
 | `set_font(cairo_font_face_t*, size)` | font is specified |
 | `show_text(utf8, color, rect, align)` | Draw text aligned inside a rectangle |
@@ -488,9 +488,9 @@ In the default EXGL configuration, [`AppCr`](../../../../appcommon/appcr.h) is a
 
 Type of assistance:
 
-- `AppCr::Color(r, g, b [, a])` takes floating-point values from 0 to 1. Use `setv(0xRRGGBB)` or `setv(r, g, b)` for integer components from 0 to 255.
-- Converts directly from `AppCr::Rect`, `Box`, `Point`, `Size`: `ExRect` and `ExBox`.
-- `AppCr::Face`: FreeType font. Read `load(path, name)` and pass `crf` to `set_font`.
+- `AppGl::Color(r, g, b [, a])` takes floating-point values from 0 to 1. Use `setv(0xRRGGBB)` or `setv(r, g, b)` for integer components from 0 to 255.
+- Converts directly from `AppGl::Rect`, `Box`, `Point`, `Size`: `ExRect` and `ExBox`.
+- `AppGl::Face`: FreeType font. Read `load(path, name)` and pass `crf` to `set_font`.
 
 ## 8. Scheduling timers with ExTimer
 
@@ -660,7 +660,7 @@ int main() {
 
 [`getWindow()`](../../../../libex2/extk/exwidget.cpp), which is called from child widget, follows its parent from itself and looks for its `ExWindow`. What happens to the child in a tree when the panel is separated?
 
-![While the panel is connected to the Preview, the child passes through the panel to reach the Preview. If the panel is separated, the child's parent remains, but getWindow() returns nullptr.](img/libex2-01-04-window-tree.svg)
+![When the panel is attached to Preview, the path from the child to Preview runs through the panel. Detaching the panel preserves the child’s parent, but getWindow() returns nullptr.](img/libex2-01-04-window-tree.svg)
 
 The following example attaches a panel and a child to `Preview`, a subclass of `ExWindow`. Declaring [type information](../../../../libex2/excu/exobject.h) lets you check whether the actual object is a `Preview` even when the return type is `ExWindow*`. The example builds the widget tree without creating an operating system window.
 

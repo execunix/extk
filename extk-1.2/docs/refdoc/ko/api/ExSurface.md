@@ -1,4 +1,4 @@
-# ExSurface API
+# ExSurface 클래스
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExSurface.md)
 
@@ -6,7 +6,7 @@
 
 [libex2/exux/exsurface.h](../../../../libex2/exux/exsurface.h) · [libex2/exux/exsurface.cpp](../../../../libex2/exux/exsurface.cpp)
 
-[`init`](#init) · [`producer`](#producer) · [`Producer::publish`](#producerpublish) · [`present`](#present) · [`~ExSurface`](#exsurface)
+[`init`](#init) · [`producer`](#producer) · [`Producer::publish`](#producerpublish) · [`present`](#present) · [`~ExSurface`](#exsurface) · [`ExXmlSurface`](#exxmlsurface)
 
 ## init
 
@@ -34,7 +34,7 @@ uint32 init(ExWidget* parent, const char* name = "ExSurface", const ExRect* area
 
 초기화할 때마다 이전 핸들과 대기 중인 프레임을 폐기합니다. 프레임을 작성할 때 필요한 크기로 이미지를 할당하고, 같은 크기이면 재사용합니다. 쓰기용, 대기용, 표시용으로 최대 세 장을 사용합니다.
 
-XML의 `<Surface>`는 `ExXmlSurface`로 생성됩니다. `producer()`로 얻은 핸들을 작업 스레드에 전달하고 GUI 스레드에서 `present()`를 호출해주세요.
+XML의 `<Surface>`는 [`ExXmlSurface`](#exxmlsurface)로 생성됩니다. `producer()`로 얻은 핸들을 작업 스레드에 전달하고 GUI 스레드에서 `present()`를 호출해주세요.
 
 **Returns**
 
@@ -42,7 +42,7 @@ XML의 `<Surface>`는 `ExXmlSurface`로 생성됩니다. `producer()`로 얻은 
 
 **Classification**
 
-위젯과 화면 처리. GUI 스레드에서 호출합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -74,7 +74,7 @@ GUI 스레드에서 `init()`을 호출한 뒤 핸들을 값으로 복사해 전�
 
 **Classification**
 
-위젯과 화면 처리. GUI 스레드에서 호출합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -109,6 +109,8 @@ bool publish(int32 width, int32 height, const Paint& paint) const;
 픽셀을 직접 쓸 때는 `exgl_image_surface_get_data()`와 `exgl_image_surface_get_stride()`를 사용해주세요. 리틀 엔디언에서 바이트 순서는 BGRA이며 각 색상 성분에 알파를 미리 곱합니다. `publish()`가 콜백 전후에 각각 `exgl_surface_flush()`와 `exgl_surface_mark_dirty()`를 호출합니다.
 
 GUI가 가져가기 전에 다음 프레임을 완성하면 대기 중이던 프레임을 교체합니다. 발행에 실패해도 기존 대기 프레임과 표시 중인 프레임은 유지됩니다. GUI에 이벤트를 보내거나 화면을 갱신하지 않습니다.
+
+`paint`는 프레임 교환용 잠금을 풀고 호출합니다. 그리는 도중 GUI가 위젯을 파괴하거나 다시 초기화하면 콜백은 끝까지 실행될 수 있지만 이전 큐에 새 프레임을 등록하지 않습니다. 이 경우 `publish()`는 `false`를 반환합니다.
 
 **Returns**
 
@@ -150,7 +152,7 @@ GUI 타이머 등에서 주기적으로 호출해주세요. 새 프레임이 있
 
 **Classification**
 
-위젯과 화면 처리. GUI 스레드에서 호출합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -182,11 +184,52 @@ GUI 타이머 등에서 주기적으로 호출해주세요. 새 프레임이 있
 
 **Classification**
 
-위젯과 화면 처리. GUI 스레드에서 호출합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
 [`producer`](#producer) · [ExWidget::destroy](ExWidget.md#destroy) · [예제](#examples)
+
+## ExXmlSurface
+
+**Synopsis**
+
+```cpp
+#include <exux2.h>
+
+static ExXmlSurface* create(ExWidget* parent);
+void setGeometry(int32 x, int32 y, int32 w, int32 h) override;
+const std::string& getPlaceholder() const noexcept;
+void setPlaceholder(const std::string& text);
+ExSurface::Producer producer() const noexcept;
+bool present();
+```
+
+**Arguments**
+
+`parent`는 부모 위젯입니다. `x`, `y`, `w`, `h`는 부모 기준 위치와 크기이고 `text`는 첫 프레임을 기다릴 때 표시할 문구입니다.
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+XML의 `<Surface>`는 [ExXmlSurface](../../../../libex2/exux/exxmlsurface.h)로 생성됩니다. `setGeometry()`로 크기를 조절하면 내부 `ExSurface`가 같은 크기로 바뀝니다. 작업 스레드에는 [producer()](#producer)가 반환한 핸들만 복사해 넘기고 GUI 스레드에서 `present()`를 호출합니다.
+
+[첫 프레임을 표시할 때](../../../../libex2/exux/exxmlsurface.cpp) 바깥 위젯도 갱신합니다. 그래서 프레임이 반투명해도 그 아래에 대기 문구가 남지 않습니다. 이후 `setPlaceholder()`로 값을 바꿔도 프레임을 대기 문구로 교체하지 않습니다.
+
+**Returns**
+
+`create()`는 새 위젯을, 초기화에 실패하면 `nullptr`을 반환합니다. `getPlaceholder()`는 문구의 상수 참조, `producer()`는 프레임 발행 핸들을 반환합니다. `present()`는 새 프레임을 가져왔을 때만 `true`입니다. 설정 함수는 반환값이 없습니다.
+
+**Classification**
+
+공용 위젯. GUI 스레드에서 사용합니다.
+
+**See also**
+
+[`ExXmlSurface`](ExXmlSurface.md) · [`ExSurface::Producer::publish`](#producerpublish) · [`ExSurface::present`](#present) · [`ExBasic`](ExBasic.md) · [예제](#examples)
 
 ## Examples
 
@@ -230,4 +273,4 @@ bool publishLevel(ExSurface::Producer out, uint8 level)
 
 작업 스레드에서 측정값이 들어올 때마다 `publishLevel(out, level)`을 호출해주세요. GUI 타이머에서 `onGuiTimer()`를 호출하기 전에 `64`와 `192`를 차례로 발행하면 막대가 약 75%까지 채워집니다. 새 측정값이 없으면 다음 호출은 `false`를 반환합니다. 종료할 때는 타이머를 멈추고 GUI에서 `close()`를 호출해주세요.
 
-[surface.cpp](../../../../libex2/exux/tests/surface.cpp) · [페이지 처음](#exsurface-api) · [API 색인](README.md)
+[surface.cpp](../../../../libex2/exux/tests/surface.cpp) · [페이지 처음](#exsurface-클래스) · [API 색인](README.md)

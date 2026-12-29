@@ -57,7 +57,7 @@ The [view test](../../../../apptetris/tests/view_test.cpp) checks that the lifet
 
 ## Wrapping up
 
-Moving the piece down one row with `↓` leaves the next scheduled drop unchanged. When play resumes or a new piece appears, the game reschedules the one-shot timer, so the next automatic drop comes a full interval later.
+Moving the piece down one row with `↓` leaves the next scheduled drop unchanged. When play resumes or a new piece appears, the game reschedules the one-shot timer. The next automatic drop comes a full interval later.
 
 The next article covers resizing and partial redraw. Thank you for reading.
 

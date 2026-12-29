@@ -1,4 +1,5 @@
 {% set overview = page.filename == 'index.html' %}
+{% set home = '' if page.is_index else '../' %}
 {% set api = page.section == 'api' %}
 {% set board = 'https://api.execunix.net/board/' %}
 {% set navLabel = '문서 탐색' if ko else 'Documentation' %}
@@ -10,7 +11,7 @@
   {% set label = ('상단 문서 이동' if ko else 'Document navigation above') if top else ('하단 문서 이동' if ko else 'Document navigation below') %}
   <nav class="pager pager-{{ 'top' if top else 'bottom' }}" aria-label="{{ label }}">
     {% if previous %}
-    <a rel="prev" href="{{ previous.filename }}" aria-label="{{ '이전 문서' if ko else 'Previous page' }} · {{ previous.title }}">{{ icon('back') }}<span>{% if previous.chapter and previous.group == page.group %}{{ previous.chapter }} · {{ previous.topic }}{% else %}{{ previous.title }}{% endif %}</span></a>
+    <a rel="prev" href="{{ page.href(previous) }}" aria-label="{{ '이전 문서' if ko else 'Previous page' }} · {{ previous.title }}">{{ icon('back') }}<span>{% if previous.chapter and previous.group == page.group %}{{ previous.chapter }} · {{ previous.topic }}{% else %}{{ previous.title }}{% endif %}</span></a>
     {% endif %}
     {% if top %}
     <a class="bottom" href="#page-end">{{ icon('up') }}{{ '맨 아래로' if ko else 'Bottom' }}</a>
@@ -18,7 +19,7 @@
     <a class="top" href="#content">{{ icon('up') }}{{ '맨 위로' if ko else 'Top' }}</a>
     {% endif %}
     {% if following %}
-    <a class="next" rel="next" href="{{ following.filename }}" aria-label="{{ '다음 문서' if ko else 'Next page' }} · {{ following.title }}"><span>{% if following.chapter and following.group == page.group %}{{ following.chapter }} · {{ following.topic }}{% else %}{{ following.title }}{% endif %}</span>{{ icon('next') }}</a>
+    <a class="next" rel="next" href="{{ page.href(following) }}" aria-label="{{ '다음 문서' if ko else 'Next page' }} · {{ following.title }}"><span>{% if following.chapter and following.group == page.group %}{{ following.chapter }} · {{ following.topic }}{% else %}{{ following.title }}{% endif %}</span>{{ icon('next') }}</a>
     {% endif %}
   </nav>
 {%- endmacro %}
@@ -27,11 +28,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ page.title }}{% if not overview %} · {{ titles[page.section] }}{% endif %} · EXTK.API</title>
-<link rel="stylesheet" href="../../assets/site.css?v={{ versions['site.css'] }}">
+<title>{{ page.headings[0][1] if api and page.group else page.title }}{% if not overview %} · {{ titles[page.section] }}{% endif %} · EXTK.API</title>
+<link rel="stylesheet" href="{{ home }}../assets/site.css?v={{ versions['site.css'] }}">
 <link rel="alternate" hreflang="{{ page.lang }}" href="{{ page.filename }}">
 <link rel="alternate" hreflang="{{ other.lang }}" href="{{ alternate }}">
-<script defer src="../../assets/site.js?v={{ versions['site.js'] }}"></script>
+<script defer src="{{ home }}../assets/site.js?v={{ versions['site.js'] }}"></script>
 </head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -56,7 +57,7 @@
     </a>
     <nav class="tabs" aria-label="{{ '문서 종류' if ko else 'Manuals' }}">
       {% for section, title in titles.items() %}
-      <a href="../{{ section }}/index.html"{% if section == page.section %} aria-current="true"{% endif %}>{{ icon('book' if section == 'api' else 'grid') }}{{ title }}</a>
+      <a href="{{ home }}index-{{ section }}.html"{% if section == page.section %} aria-current="true"{% endif %}>{{ icon('book' if section == 'api' else 'grid') }}{{ title }}</a>
       {% endfor %}
     </nav>
     <div class="toolbar">
@@ -81,20 +82,22 @@
       <section{% if group and not api %} class="app-group" aria-label="{{ group }}"{% endif %}>
         {% if group and api %}<h2>{{ group }} <span>{{ entries|length }}</span></h2>{% endif %}
         {% for item in entries %}
+        {% set url = page.href(item) %}
         <div class="item{% if item.chapter %} chapter{% endif %}">
-          <a href="{{ item.filename }}"{% if page == item %} aria-current="page"{% endif %}{% if item.chapter %} aria-label="{{ item.title }}"{% endif %}>
+          <a href="{{ url }}"{% if page == item %} aria-current="page"{% endif %}{% if item.chapter %} aria-label="{{ item.title }}"{% endif %}>
             {% if item.chapter %}
             <span class="number">{{ item.chapter }}</span>
             <span>{{ item.topic }}</span>
             {% else %}
-            {% if not group or not api %}{{ icon(('book' if api else 'grid') if item.filename == 'index.html' else ('tree' if api else 'code')) }}
+            {% if item.is_index %}{{ icon('list') }}
+            {% elif not group or not api %}{{ icon(('book' if api else 'grid') if item.filename == 'index.html' else ('tree' if api else 'code')) }}
             {% else %}<span class="class-icon" aria-hidden="true">{{ 'ƒ' if item.title == 'Global' else 'C' }}</span>{% endif %}
             <span>{{ item.title }}</span>
             {% endif %}
           </a>
           <div class="children"{% if page != item or overview %} hidden{% endif %}>
           {% for tag, name, slug in item.headings[1:] if tag == 'h2' or not api %}
-            <a href="{{ item.filename }}#{{ slug }}">{{ name }}</a>
+            <a href="{{ url }}#{{ slug }}">{{ name }}</a>
           {% endfor %}
           </div>
         </div>
@@ -107,9 +110,9 @@
   <button class="shade" aria-label="{{ '메뉴 닫기' if ko else 'Close menu' }}" hidden></button>
   <main id="content" tabindex="-1">
     <div class="trail">
-      <span{% if not overview %} class="version"{% endif %}>EXTK 1.2</span><span aria-hidden="true">/</span>
-      {% if overview %}{{ '문서' if ko else 'Documentation' }}
-      {% else %}<a href="index.html">{{ titles[page.section] }}</a>
+      <span{% if not page.is_index %} class="version"{% endif %}>EXTK 1.2</span><span aria-hidden="true">/</span>
+      {% if page.is_index %}{{ '문서' if ko else 'Documentation' }}
+      {% else %}<a href="../index-{{ page.section }}.html">{{ titles[page.section] }}</a>
       {% if api and page.group %}<span aria-hidden="true">/</span>{{ page.group }}
       {% elif page.chapter %}<span aria-hidden="true">/</span><a href="{{ page.group }}.html">{{ page.group }}</a>
       {% endif %}{% endif %}
@@ -123,8 +126,8 @@
       </details>
     </div>
     {{ pager(true) }}
-    <article>
-    <h1 id="{{ page.headings[0][2] }}" data-alt="{{ other.headings[0][2] }}">{% if page.chapter %}<span class="chapter-label">{{ page.group }} {{ page.chapter }} <span>·</span></span> {% endif %}{{ page.topic }}</h1>
+    <article{% if page.is_index %} class="catalog catalog-{{ page.section }}"{% endif %}>
+    <h1 id="{{ page.headings[0][2] }}" data-alt="{{ other.headings[0][2] }}">{% if page.chapter %}<span class="chapter-label">{{ page.group }} {{ page.chapter }} <span>·</span></span> {% endif %}{{ page.headings[0][1] if api and page.group else page.topic }}</h1>
     {% if overview %}
       {% if api %}
       <div class="jump">

@@ -1,4 +1,4 @@
-# ExButton API
+# ExButton 클래스
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExButton.md)
 
@@ -6,13 +6,13 @@
 
 [libex2/exux/exbutton.h](../../../../libex2/exux/exbutton.h) · [libex2/exux/exbutton.cpp](../../../../libex2/exux/exbutton.cpp)
 
-[상속 경로](ClassHierarchy.md#libextk)는 [ExWidget](ExWidget.md) → [ExBasic](../../../../libex2/exux/exbasic.h) → `ExLabel` → `ExButton`입니다. `ExButton`은 `ExLabel`의 이미지와 텍스트 표시 기능을 상속합니다. `src`를 지정하면 이미지 위에 텍스트를 그리고, 생략하면 기존 텍스트만 표시합니다.
+[상속 경로](ClassHierarchy.md#libextk)는 [ExWidget](ExWidget.md) → [ExBasic](ExBasic.md) → [ExLabel](ExLabel.md) → `ExButton`입니다. `ExButton`은 `ExLabel`의 이미지와 텍스트 표시 기능을 상속합니다. `src`를 지정하면 이미지 위에 텍스트를 그리고, 생략하면 기존 텍스트만 표시합니다.
 
-C++에서 `ExButton`을 초기화하고 [Ex_CbActivate](ExCallback.md#ex_cbactivate)에 리스너를 연결합니다. [XML의 `<Button>`](ClassHierarchy.md#palette-and-xml-tags)은 `ExBasic`을 직접 상속하는 `ExXmlButton`이며 `onClick`으로 클릭을 처리합니다.
+C++에서 `ExButton`을 초기화하고 [Ex_CbActivate](ExCallback.md#ex_cbactivate)에 리스너를 연결합니다. [XML의 `<Button>`](ClassHierarchy.md#palette-and-xml-tags)은 `ExBasic`을 직접 상속하는 [`ExXmlButton`](#exxmlbutton)이며 `onClick`으로 클릭을 처리합니다.
 
 버튼은 기본적으로 EXGL로 문구를 가운데에 표시합니다. 글꼴이 없으면 문구가 보이지 않습니다. [PNG 예제](README.md#examples)처럼 그리기 전에 기본 글꼴을 지정해주세요. [비트맵 팩](../app/appdemo.md#exgl)을 사용한다면 그리기 스레드를 시작하기 전에 `exglLoadFonts()`로 팩을 읽고 `exglHasGlyphs()`로 필요한 글자가 모두 있는지 확인합니다.
 
-[`init`](#init) · [`create`](#create) · [`getText`](#gettext) · [`setText`](#settext) · [`getSrc`](#getsrc) · [`setSrc`](#setsrc) · [`getFit`](#getfit) · [`setFit`](#setfit) · [`setEnabled`](#setenabled) · [`isEnabled`](#isenabled) · [`linkGroup`](#linkgroup)
+[`init`](#init) · [`create`](#create) · [`getText`](#gettext) · [`setText`](#settext) · [`getSrc`](#getsrc) · [`setSrc`](#setsrc) · [`getFit`](#getfit) · [`setFit`](#setfit) · [`setEnabled`](#setenabled) · [`isEnabled`](#isenabled) · [`linkGroup`](#linkgroup) · [`ExXmlButton`](#exxmlbutton)
 
 ## init
 
@@ -41,7 +41,9 @@ uint32 init(ExWidget* parent, const char* name, const char* text, int32 id = 0);
 
 [ExBasic::initBasic()](../../../../libex2/exux/exbasic.cpp)이 [ExWidget::init()](ExWidget.md#init)을 호출합니다. 버튼은 같은 `ExWindow` 안에서 가장 가까운 `ExBasic` 계열 조상의 리소스 범위를 상속합니다. 중간에 [ExListView](ExListView.md)처럼 `ExWidget`을 직접 상속한 위젯이 있어도 문서의 글꼴과 이미지를 사용할 수 있습니다. 공통 `drawFunc`가 [ExButton::paint()](../../../../libex2/exux/exbutton.cpp)를 호출하면 버튼이 배경 위에 이미지와 텍스트를 차례로 그립니다.
 
-버튼은 `Ex_Selectable`, `Ex_AutoHighlight`, `Ex_FocusRender`를 설정합니다. `getId()`로 읽는 문자열 ID의 초깃값은 위젯 이름이고, `button.id`는 인자로 전달한 정수입니다. 부모 위젯에서 버튼을 배치할 때 위치와 크기를 지정해주세요. 앱의 스킨을 쓰려면 초기화한 뒤 `drawFunc`를 교체해주세요. 파괴한 버튼을 다시 초기화하면 이전 그룹과의 연결은 복원되지 않습니다.
+버튼은 `Ex_Selectable`, `Ex_AutoHighlight`, `Ex_FocusRender`를 설정합니다. [`getId()`](ExBasic.md#setid)로 읽는 문자열 ID의 초깃값은 위젯 이름이고, `button.id`는 인자로 전달한 정수입니다. 부모 위젯에서 버튼을 배치할 때 위치와 크기를 지정해주세요. 앱의 스킨을 쓰려면 초기화한 뒤 `drawFunc`를 교체해주세요. 파괴한 버튼을 다시 초기화하면 이전 그룹과의 연결은 복원되지 않습니다.
+
+`init()`은 이름을 문자열 ID의 초깃값으로 복사합니다. `ExScreen`에서 이름이 같은 버튼을 여러 개 만들었다면 [setId()](ExBasic.md#setid)로 서로 다른 ID를 지정하고 성공 여부를 확인해주세요.
 
 **Returns**
 
@@ -330,6 +332,8 @@ void setEnabled(bool enable);
 
 상태를 설정한 뒤 `damage()`를 호출합니다. `Ex_Blocked`는 그대로 두므로 `true`를 넘겨도 차단된 버튼은 계속 비활성 상태입니다. 비활성 버튼의 리스너에도 포인터 이벤트가 전달될 수 있으므로 명령을 실행하기 전에 `isEnabled()`를 확인해주세요.
 
+`ExButton::setEnabled()`는 `Ex_Ghost`를, [ExBasic::setEnabled()](ExBasic.md#setenabled)와 `setProp("enabled", …)`는 `Ex_Blocked`를 바꿉니다. 두 함수는 가상이 아니므로 호출에 사용한 타입에 따라 바뀌는 플래그가 다릅니다.
+
 **Returns**
 
 반환값이 없습니다.
@@ -406,7 +410,7 @@ ExLink linkGroup(const ExWeakLife& life, A* receiver,
 
 **Returns**
 
-성공하면 등록한 리스너의 `ExLink` 핸들을 반환합니다. 유효한 그룹 연결이 이미 있거나 버튼이 파괴된 경우, 토큰이 만료됐거나 `receiver` 또는 `method`가 널인 경우에는 빈 핸들을 반환합니다. 기존 연결은 유지됩니다.
+성공하면 등록한 리스너의 `ExLink` 핸들을 반환합니다. 유효한 그룹 연결이 이미 있거나 버튼이 파괴되면 빈 핸들을 반환합니다. 토큰이 만료되거나 `receiver` 또는 `method`가 널이어도 빈 핸들을 반환합니다. 기존 연결은 유지됩니다.
 
 **Classification**
 
@@ -416,21 +420,62 @@ ExLink linkGroup(const ExWeakLife& life, A* receiver,
 
 [`ExLink::linked`](ExLink.md#linked) · [`ExLink::unlink`](ExLink.md#unlink) · [`ExLife::invalidate`](ExLife.md#invalidate) · [`ExButtonGroup::addButton`](ExButtonGroup.md#addbutton) · [예제](#examples)
 
+## ExXmlButton
+
+**Synopsis**
+
+```cpp
+#include <exux2.h>
+
+ExXmlButton() noexcept;
+static ExXmlButton* create(ExWidget* parent);
+void setText(const std::string& v);
+const std::string& getText() const noexcept;
+```
+
+**Arguments**
+
+`parent`는 버튼을 담을 부모 위젯이고 `v`는 버튼에 표시할 UTF-8 문구입니다.
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+XML 태그 `<Button>`은 [ExXmlButton](../../../../libex2/exux/exbasic.h)을 생성합니다. [ExBasic](ExBasic.md)을 직접 상속하며 `text` 속성으로 문구를 가운데에 표시합니다. 이미지와 문구를 함께 표시하려면 [ExLabel](ExLabel.md)을 상속한 C++ `ExButton`을 사용합니다.
+
+[입력 처리기](../../../../libex2/exux/exbasic.cpp)는 `Ex_CbButPress`, `Ex_CbButRelease`, `Ex_CbActivate`를 각각 `ExEvent::Press`, `ExEvent::Release`, `ExEvent::Click`으로 전달합니다. 정수 인자는 모두 0입니다. 취소된 활성화는 클릭으로 전달하지 않습니다. [on()](ExBasic.md#on)으로 처리 함수를 지정하거나 XML에서 `onPress`, `onRelease`, `onClick` 이름을 지정합니다.
+
+**Returns**
+
+`create()`는 새 `ExXmlButton`의 포인터를 반환합니다. `getText()`는 저장한 문자열의 상수 참조를 반환하고 `setText()`는 반환값이 없습니다.
+
+**Classification**
+
+공용 위젯. GUI 스레드에서 사용합니다.
+
+**See also**
+
+[`ExXmlButton`](ExXmlButton.md) · [`ExBasic::setEnabled`](ExBasic.md#setenabled) · [`ExEvent`](ExBasic.md#exevent) · [`ExDoc`](ExDoc.md) · [예제](#examples)
+
 ## Examples
 
 ![Confirm 버튼을 활성화하면 문구가 Confirmed로 바뀌고 버튼이 비활성화됩니다. reset()으로 다시 활성화할 수 있습니다.](img/ExButton.svg)
 
-부모 위젯을 초기화한 뒤 `setup()`을 한 번 호출해주세요. 확인을 마칠 때마다 문구와 활성 상태만 바꾸므로 리스너를 다시 등록할 필요가 없습니다.
+부모 위젯을 초기화한 뒤 `setup()`을 한 번 호출해주세요. 버튼 초기화나 리스너 연결에 실패하면 `false`를 반환합니다. 확인을 마칠 때마다 문구와 활성 상태만 바꾸므로 리스너를 다시 등록할 필요가 없습니다.
 
 ```cpp
 #include <exux2.h>
 
 // 부모의 멤버로 두고 초기화한 뒤 한 번만 확인할 수 있게 합니다.
 struct ConfirmButton : ExButton {
-    void setup(ExWidget& parent, ExRect bounds) {
-        init(&parent, "confirm", "Confirm");
+    bool setup(ExWidget& parent, ExRect bounds) {
+        if (init(&parent, "confirm", "Confirm") != 0U) return false;
         layout(bounds);
-        link(this, &ConfirmButton::onConfirm, Ex_CbActivate);
+        if (link(this, &ConfirmButton::onConfirm, Ex_CbActivate).linked()) return true;
+        destroy();
+        return false;
     }
 
     void reset() {
@@ -490,4 +535,4 @@ bool showPhoto(ExLabel& label, ExButton& button, const std::string& file, std::s
 }
 ```
 
-[focus.cpp](../../../../libex2/exux/tests/focus.cpp) · [test.cpp](../../../../libex2/exux/tests/test.cpp) · [페이지 처음](#exbutton-api) · [API 색인](README.md)
+[focus.cpp](../../../../libex2/exux/tests/focus.cpp) · [test.cpp](../../../../libex2/exux/tests/test.cpp) · [페이지 처음](#exbutton-클래스) · [API 색인](README.md)

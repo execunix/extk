@@ -1,4 +1,4 @@
-# ExGridLayout API
+# ExGridLayout 클래스
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExGridLayout.md)
 
@@ -106,6 +106,8 @@ void apply(ExRect bounds) const;
 
 여백과 간격을 제외한 영역을 열 수와 행 수에 맞춰 나눕니다. 각 경계의 누적 위치를 정수로 계산하므로 칸별 크기는 최대 1픽셀 차이가 납니다. 항목마다 `layout()`을 호출하며 항목이 없으면 아무 작업도 하지 않습니다.
 
+예를 들어 간격과 여백을 제외한 폭이 100픽셀이고 열이 세 개이면 왼쪽부터 33, 33, 34픽셀씩 배정합니다. 마지막 행에 항목이 하나만 남아도 첫 열의 폭은 33픽셀입니다.
+
 **Returns**
 
 반환값이 없습니다.
@@ -139,4 +141,4 @@ void arrangeKeypad(ExButton (&keys)[10], ExRect bounds) {
 
 `arrangeKeypad(keys, ExRect(0, 0, 260, 192))`를 호출하면 열 너비는 `(260 − 8 − 12) / 3 = 80`, 행 높이는 `(192 − 8 − 24) / 4 = 40`입니다. `keys[0]`은 `(4, 4)`, `keys[9]`는 `(4, 148)`에서 시작합니다.
 
-[test.cpp](../../../../libex2/exux/tests/test.cpp) · [페이지 처음](#exgridlayout-api) · [API 색인](README.md)
+[test.cpp](../../../../libex2/exux/tests/test.cpp) · [페이지 처음](#exgridlayout-클래스) · [API 색인](README.md)

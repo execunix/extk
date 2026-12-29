@@ -1,4 +1,4 @@
-# ExWindow API
+# ExWindow 클래스
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExWindow.md)
 
@@ -8,7 +8,7 @@
 
 [ExWidget](ExWidget.md)을 상속합니다.
 
-[`create`](#create) · [`init`](#init) · [`showWindow`](#showwindow) · [`hideWindow`](#hidewindow) · [`setTitle`](#settitle) · [`showFullScreen`](#showfullscreen) · [`isFullScreen`](#isfullscreen) · [`getHwnd`](#gethwnd) · [`destroy`](#destroy) · [`getCapture`](#getcapture) · [`setCapture`](#setcapture) · [`render`](#render) · [`flush`](#flush) · [`paint`](#paint) · [`addFilter`](#addfilter) · [`removeFilter`](#removefilter) · [`addHandler`](#addhandler) · [`removeHandler`](#removehandler) · [`exmsg`](#exmsg) · [`repeatMsg`](#repeatmsg) · [`onRepeatBut`](#onrepeatbut) · [`giveFocus`](#givefocus) · [`moveFocus`](#movefocus) · [`getFocused`](#getfocused)
+[`create`](#create) · [`init`](#init) · [`showWindow`](#showwindow) · [`hideWindow`](#hidewindow) · [`setTitle`](#settitle) · [`showFullScreen`](#showfullscreen) · [`isFullScreen`](#isfullscreen) · [`getHwnd`](#gethwnd) · [`destroy`](#destroy) · [`getCapture`](#getcapture) · [`getEntered`](#getentered) · [`setCapture`](#setcapture) · [`render`](#render) · [`flush`](#flush) · [`paint`](#paint) · [`addFilter`](#addfilter) · [`removeFilter`](#removefilter) · [`addHandler`](#addhandler) · [`removeHandler`](#removehandler) · [`exmsg`](#exmsg) · [`repeatMsg`](#repeatmsg) · [`onRepeatBut`](#onrepeatbut) · [`giveFocus`](#givefocus) · [`moveFocus`](#movefocus) · [`getFocused`](#getfocused)
 
 ## create
 
@@ -35,7 +35,7 @@ static ExWindow* create(const char* name, int32 w, int32 h);
 
 새 `ExWindow`에 `Ex_FreeMemory`를 설정하고 `init()`을 호출합니다. 사용이 끝나면 `destroy()`를 호출해주세요. 이후 `ExApp::collect()`가 객체를 해제하므로 직접 `delete`하지 말아주세요. 멤버 변수나 파생 클래스처럼 호출자가 보관하는 `ExWindow`는 `init()`으로 초기화합니다.
 
-이 단계에서는 운영체제에 윈도우를 만들지 않습니다. 일반 `ExWindow`는 `canvas`에 `ExCanvas`를 연결하고 초기화한 뒤 Linux에서는 `flushFunc`를 설정하고 `showWindow()`를 호출합니다. `ExWindow`는 연결된 캔버스를 소유합니다.
+`create()`는 `ExWindow` 객체만 준비합니다. 운영체제의 윈도우를 표시하려면 `canvas`에 `ExCanvas`를 연결하고 초기화한 다음 `showWindow()`를 호출합니다. Linux에서는 `showWindow()`를 호출하기 전에 `flushFunc`도 설정해주세요. `ExWindow`는 연결된 캔버스를 소유합니다.
 
 **Returns**
 
@@ -43,7 +43,7 @@ static ExWindow* create(const char* name, int32 w, int32 h);
 
 **Classification**
 
-위젯과 화면 처리. GUI 스레드에서 호출합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -82,7 +82,7 @@ uint32 init(const char* name, int32 w, int32 h);
 
 **Classification**
 
-위젯과 화면 처리. GUI 스레드에서 호출합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -169,7 +169,7 @@ Windows에서는 윈도우가 이전에 보였을 때만 `true`입니다. 숨겨
 
 **Classification**
 
-위젯과 화면 처리. GUI 스레드에서 호출합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -211,7 +211,7 @@ Windows에서는 제목을 설정하면 `true`를 반환합니다. X11에서는 
 
 **Classification**
 
-위젯과 화면 처리. GUI 스레드에서 호출합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -256,7 +256,7 @@ Linux에서 윈도우를 처음 만들 때는 `WM_CREATE`를 처리한 다음 �
 
 **Classification**
 
-위젯과 화면 처리. GUI 스레드에서 호출합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -288,7 +288,7 @@ bool isFullScreen() const noexcept;
 
 **Classification**
 
-위젯과 화면 처리. GUI 스레드에서 호출합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -348,7 +348,7 @@ uint32 destroy() override;
 
 Linux에서는 핸들을 분리할 때 `WM_DESTROY`를 필터에 보내며 필터가 `Ex_Break`를 반환하지 않으면 핸들러에도 보냅니다. Windows에서는 이 메시지에서 직접 핸들을 분리하고 반환합니다. 두 플랫폼에 공통인 정리 작업은 `Ex_CbDestroyed`에 등록해주세요.
 
-메인 윈도우의 등록된 핸들을 분리하면 `ExApp::mainWnd`를 비웁니다. Windows에서는 `WM_DESTROY` 처리 중에 `PostQuitMessage(EXIT_SUCCESS)`로 `WM_QUIT`를 게시합니다. Linux에서는 [`ExQuitMainLoop()`](Global.md#exquitmainloop)를 호출합니다. [`ExApp::runGui()`](ExApp.md#rungui)로 GUI 스레드를 분리한 경우에는 `exWatchDisp->setHalt()`로 정지를 요청합니다. 단일 스레드에서는 내부 큐에 `WM_QUIT`를 게시하고, 게시에 실패하면 `setHalt()`를 호출합니다.
+메인 윈도우의 등록된 핸들을 분리하면 `ExApp::mainWnd`를 비웁니다. Windows에서는 `WM_DESTROY` 처리 중에 `PostQuitMessage(EXIT_SUCCESS)`로 `WM_QUIT`를 게시합니다. Linux에서는 [`ExQuitMainLoop()`](Global.md#exquitmainloop)를 호출합니다. [`ExApp::runGui()`](ExApp.md#rungui)로 GUI 스레드를 분리했다면 `exWatchDisp->setHalt()`로 정지를 요청합니다. 단일 스레드에서는 내부 큐에 `WM_QUIT`를 게시하고, 게시에 실패하면 `setHalt()`를 호출합니다.
 
 `create()`로 만든 `ExWindow`는 `ExApp::collect()`에서 해제됩니다. 직접 보관하는 `ExWindow`도 분리 대기 목록에서 빠질 때까지 유효해야 합니다. 핸들이 없는 메인 윈도우를 정리할 때는 직접 `ExApp::mainWnd`를 비워주세요.
 
@@ -395,6 +395,39 @@ ExWidget* getCapture() const noexcept;
 **See also**
 
 [`ExWindow::setCapture`](ExWindow.md#setcapture) · [`ExWidget::getSelectable`](ExWidget.md#getselectable) · [예제](#examples)
+
+## getEntered
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+ExWidget* getEntered() const noexcept;
+ExWidget* getPressed() const noexcept;
+```
+
+**Library**
+
+`libex2`
+
+**Description**
+
+[기본 포인터 처리기](../../../../libex2/extk/exwproc.cpp)는 포인터가 다른 위젯으로 넘어가면 먼저 진입 대상을 바꾼 뒤 이전 위젯에 이탈을 알립니다. 이탈 콜백에서 새 대상을 숨기거나 분리하면 진입 통지를 건너뛸 수 있습니다. 캡처 중에는 진입 대상과 포인터 아래의 위젯이 다를 수 있습니다.
+
+누를 때는 `Ex_CbButPress`를 보내기 전에 누른 대상을 기록합니다. 뗄 때는 그 대상에 `Ex_CbButRelease`를 먼저 보냅니다. 콜백 후에도 대상이 유지되고 뗀 위치에서 같은 위젯이 선택되며 [`Ex_PtrCancelled`](Global.md#ex_ptrcancelled)가 꺼져 있어야 `Ex_CbActivate`를 보냅니다.
+
+**Returns**
+
+`getEntered()`는 현재 진입 대상으로 기록된 위젯을, `getPressed()`는 누른 대상으로 기록된 위젯을 반환합니다. 각각 대상이 없으면 `nullptr`입니다. 콜백이 위젯을 숨기거나 파괴할 수 있으므로 호출 뒤에 다시 조회해주세요.
+
+**Classification**
+
+GUI 스레드에서 사용합니다.
+
+**See also**
+
+[`getCapture`](#getcapture) · [`setCapture`](#setcapture) · [`ExWidget::getSelectable`](ExWidget.md#getselectable) · [예제](#examples)
 
 ## setCapture
 
@@ -500,7 +533,7 @@ Windows의 기본 `onExFlush()`는 `render(painted)`가 성공하면 갱신 영�
 
 **Returns**
 
-현재 구현은 `0`을 반환합니다.
+현재 구현은 `flushFunc` 호출이 끝나면 항상 `0`을 반환합니다. 이 값으로 렌더링이나 화면 전송의 성공 여부를 판단할 수 없습니다. 콜백 안에서 [`render(painted)`](#render)의 반환값을 검사하고, 콜백이 렌더링한 캔버스를 저장하기 전에는 [`frameFailed()`](ExCanvas.md#framefailed)를 확인합니다.
 
 **Classification**
 
@@ -534,11 +567,11 @@ Windows의 기본 `onWmPaint()`는 렌더링에 성공했을 때만 `BeginPaint(
 
 **Returns**
 
-현재 구현은 `0`을 반환합니다.
+현재 구현은 `paintFunc` 호출이 끝나면 항상 `0`을 반환합니다. Windows에서 기본 콜백은 렌더링에 실패해도 `BeginPaint()`와 `EndPaint()`를 짝지어 호출하고 픽셀 전송은 건너뜁니다.
 
 **Classification**
 
-위젯과 화면 처리. GUI 스레드에서 호출합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -595,7 +628,7 @@ bool addFilter(ExCallback&&, uint8 prio = 5U) = delete;
 
 **Classification**
 
-위젯과 화면 처리. GUI 스레드에서 호출합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -631,7 +664,7 @@ void removeFilter(const ExCallback& cb);
 
 **Classification**
 
-위젯과 화면 처리. GUI 스레드에서 호출합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -690,7 +723,7 @@ bool addHandler(ExCallback&&, uint8 prio = 5U) = delete;
 
 **Classification**
 
-위젯과 화면 처리. GUI 스레드에서 호출합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -726,7 +759,7 @@ void removeHandler(const ExCallback& cb);
 
 **Classification**
 
-위젯과 화면 처리. GUI 스레드에서 호출합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -903,7 +936,7 @@ ExWidget* moveFocus(uint32 dir);
 
 **Classification**
 
-위젯과 화면 처리. GUI 스레드에서 호출합니다.
+위젯과 화면 처리. GUI 스레드에서 사용합니다.
 
 **See also**
 
@@ -1080,11 +1113,11 @@ struct WindowActions {
 
 **Linux에서 `ExWindow`에 화면 출력 함수 연결하기**
 
-초기화한 윈도우 캔버스와 같은 논리 크기의 출력용 Cairo 컨텍스트를 준비해주세요.
+이 예제에서는 [AppGl](AppGl.md)의 Cairo 구성을 사용합니다. GNU Make로 `appdemo`를 빌드할 때는 `CONF_CAIRO=y`를 지정합니다. 예제를 직접 빌드할 때는 `-DCONF_CAIRO=1`을 지정하고 `appcommon/appgl.cpp`를 함께 컴파일한 뒤 Cairo와 FreeType을 링크해주세요. 출력용 Cairo 컨텍스트의 논리 크기는 초기화한 윈도우 캔버스와 같아야 합니다.
 
 ```cpp
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 
 struct ScreenOutput {
     cairo_t* out;
@@ -1093,7 +1126,7 @@ struct ScreenOutput {
         ExRegion painted;
         if (window->render(painted) != 0U) return;
         if (painted.empty()) return;
-        const auto image = AppCr::surface(window->canvas->gc);
+        const auto image = AppGl::surface(window->canvas->gc);
         if (cairo_surface_status(image.get()) != CAIRO_STATUS_SUCCESS) return;
         cairo_save(out);
         cairo_set_source_surface(out, image.get(), 0., 0.);
@@ -1109,4 +1142,4 @@ struct ScreenOutput {
 
 `ScreenOutput screen{out};`으로 만들고 `screen.attach(window)`를 호출해주세요. 변경이 있는 프레임만 표면 전체를 복사합니다. 콜백을 사용하는 동안 `screen`과 출력 컨텍스트를 유지해주세요.
 
-[x11/fullscreen.cpp](../../../../libex2/exux/tests/x11/fullscreen.cpp) · [screen.cpp](../../../../libex2/exux/tests/screen.cpp) · [test.cpp](../../../../libex2/exux/tests/test.cpp) · [focus.cpp](../../../../libex2/exux/tests/focus.cpp) · [페이지 처음](#exwindow-api) · [API 색인](README.md)
+[x11/fullscreen.cpp](../../../../libex2/exux/tests/x11/fullscreen.cpp) · [screen.cpp](../../../../libex2/exux/tests/screen.cpp) · [test.cpp](../../../../libex2/exux/tests/test.cpp) · [focus.cpp](../../../../libex2/exux/tests/focus.cpp) · [페이지 처음](#exwindow-클래스) · [API 색인](README.md)

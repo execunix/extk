@@ -2,7 +2,7 @@
 
 [앱 색인](README.md) · [API 색인](../api/README.md) · [실행 예제](#examples) · [English](../../en/app/appcore.md)
 
-`appcore`는 `libec2`의 워치, 콜백, 타이머와 통신 기능을 시험하는 콘솔 앱입니다. 서버와 클라이언트는 한 프로세스에서 함께 실행하거나 별도 프로세스로 나눠 실행할 수 있습니다. 서버에 [appdemo](appdemo.md#appcore)를 연결하면 화면에 통신 통계가 표시됩니다.
+`appcore`는 `libec2`의 워치, 콜백, 타이머와 통신 기능을 시험하는 콘솔 앱입니다. 서버와 클라이언트를 한 프로세스에서 함께 실행하거나 별도 프로세스로 나눠 실행할 수 있습니다. [appdemo](appdemo.md#appcore)를 서버에 연결하면 화면에서 통신 통계를 볼 수 있습니다.
 
 ## 구현 따라가기
 

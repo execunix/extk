@@ -2,7 +2,7 @@
 
 [App index](README.md) · [API index](../api/README.md) · [Examples](#examples) · [Implementation walkthrough](#implementation-walkthrough) · [한국어](../../ko/app/appdemo2.md)
 
-The `appdemo2` UX example uses `libex2` together with the shared widgets in `libextk`. Record and replay input as you interact with widgets and dialogs. You can also send a command to save the screen as a PNG.
+The `appdemo2` UX example combines `libex2` with the shared widgets in `libextk`. Record input as you interact with widgets and dialogs, then replay it later. You can also send a command to save the screen as a PNG.
 
 ## Implementation walkthrough
 

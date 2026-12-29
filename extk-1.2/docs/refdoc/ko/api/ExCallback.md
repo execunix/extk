@@ -1,4 +1,4 @@
-# ExCallback API
+# ExCallback 구조체
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExCallback.md)
 
@@ -6,9 +6,9 @@
 
 [libex2/excu/excallback.h](../../../../libex2/excu/excallback.h) · [libex2/extk/excbfunc.h](../../../../libex2/extk/excbfunc.h) · [libex2/excu/extypes.h](../../../../libex2/excu/extypes.h) · [libex2/excu/excallback.cpp](../../../../libex2/excu/excallback.cpp) · [libex2/extk/exwproc.cpp](../../../../libex2/extk/exwproc.cpp) · [libex2/extk/exapp.h](../../../../libex2/extk/exapp.h)
 
-[`ExCallback`](#excallback) · [`ExPolyFunc`](#expolyfunc) · [`ExCallbackPool`](#excallbackpool) · [`bind`](#bind) · [`rebind`](#rebind) · [`ExCallbackList`](#excallbacklist) · [`ExListenerList`](#exlistenerlist) · [`ExDrawFunc`](#exdrawfunc) · [`ExFlushFunc`](#exflushfunc) · [`ExCbInfo`](#excbinfo) · [`ExCallbackType`](#excallbacktype) · [`ExCallbackRet`](#excallbackret) · [`Ex_CbActivate`](#ex_cbactivate)
+[`ExCallback`](#excallback) · [`ExPolyFunc`](#expolyfunc) · [`ExCallbackPool`](#excallbackpool) · [`ExCallbackHandle`](#excallbackpool) · [`ExCallbackBatch`](#excallbackpool) · [`bind`](#bind) · [`rebind`](#rebind) · [`ExCallbackList`](#excallbacklist) · [`ExListenerList`](#exlistenerlist) · [`ExDrawFunc`](#exdrawfunc) · [`ExFlushFunc`](#exflushfunc) · [`ExCbInfo`](#excbinfo) · [`ExCallbackType`](#excallbacktype) · [`ExCallbackRet`](#excallbackret) · [`Ex_CbActivate`](#ex_cbactivate)
 
-콘솔 앱은 `<excu2.h>`의 [ExCallback](#excallback)과 [ExCbInfo](#excbinfo)를 사용합니다. GUI 앱은 `<extk2.h>`를 포함해 같은 콜백과 함께 [ExDrawFunc](#exdrawfunc)와 [ExFlushFunc](#exflushfunc)를 사용합니다. [위젯의 이름 있는 이벤트](ClassHierarchy.md#libextk)는 `<exux2.h>`에서 `ExBasic::on()`으로 연결합니다.
+콘솔 앱은 `<excu2.h>`의 [ExCallback](#excallback)과 [ExCbInfo](#excbinfo)를 사용합니다. GUI 앱은 `<extk2.h>`를 포함해 같은 콜백과 함께 [ExDrawFunc](#exdrawfunc)와 [ExFlushFunc](#exflushfunc)를 사용합니다. [위젯의 이름 있는 이벤트](ClassHierarchy.md#libextk)는 `<exux2.h>`에서 [`ExBasic::on()`](ExBasic.md#on)으로 연결합니다.
 
 ## ExCallback
 
@@ -40,6 +40,8 @@ ExCallback(A* d, uint32 (A::*f)(B*, C*)) noexcept;
 **Arguments**
 
 - `source`, `info` — 호출 대상에 전달할 송신자와 인자입니다.
+
+- `src` — [호출 대상을 복사](#excallbackpool)할 원본입니다. 원본의 목록 등록은 유지됩니다.
 - `f` — 일반 함수, 정적 멤버 함수 또는 멤버 함수 포인터입니다.
 - `d` — 일반 함수의 첫 인자 또는 멤버 함수를 호출할 수신자입니다.
 
@@ -133,18 +135,31 @@ template <typename T, size_t Capacity = 256> class ExCallbackPool;
 template <size_t Capacity> class ExCallbackBatch;
 using ExCallbackHandle = ExCallbackPoolBase::Handle;
 
+// ExCallbackPoolBase
+struct Stats {
+    size_t capacity;
+    size_t used;
+    size_t peak;
+    uint64 failures;
+    uint64 warnings;
+};
+
 // ExCallbackPool<ExCallback, Capacity>
+static constexpr size_t capacity = Capacity;
 explicit ExCallbackPool(const char* name = "callback") noexcept;
 explicit ExCallbackPool(ExWatch& owner, const char* name = "callback") noexcept;
 ExCallbackPoolBase::Stats stats() const noexcept;
 size_t available() const noexcept;
 void flushWarnings() noexcept;
 
-// ExCallbackHandle
+// ExCallbackPoolBase::Handle (ExCallbackHandle)
+Handle() noexcept = default;
 explicit operator bool() const noexcept;
 bool unbind() const noexcept;
 
 // ExCallbackBatch<Capacity>
+ExCallbackBatch() noexcept = default;
+~ExCallbackBatch() noexcept;
 [[nodiscard]] bool add(ExCallbackHandle handle) noexcept;
 [[nodiscard]] bool commit() noexcept;
 ```
@@ -167,7 +182,9 @@ bool unbind() const noexcept;
 
 `tryAddCopy()`와 위젯 및 윈도우의 복사 등록 함수는 등록마다 독립된 슬롯을 사용합니다. 개별 해제, 전체 삭제, `Ex_Remove`와 목록 소멸 시 슬롯을 반환합니다. 호출 중 해제한 핸들은 즉시 무효가 되며 슬롯은 가장 바깥 호출이 끝날 때 반환합니다. 슬롯을 재사용해도 이전 세대의 핸들은 무효입니다.
 
-묶음에는 새 등록의 핸들을 순서대로 추가합니다. 한 건이라도 실패하거나 `commit()` 없이 묶음이 소멸하면 앞서 추가한 등록을 해제합니다. 묶음을 구성하는 동안에는 이벤트를 호출하지 않습니다.
+새 핸들을 하나씩 `add()`로 모은 뒤 `commit()`을 호출합니다. 핸들이 비었거나 묶음이 가득 차면 `add()`는 방금 받은 핸들과 이전에 모은 핸들의 등록을 모두 해제합니다. 실패한 묶음은 이후의 `add()`에서도 받은 등록을 해제하며 `commit()`도 실패합니다. 다시 시도할 때는 새 묶음을 만들어주세요.
+
+등록은 `commit()` 전에 이미 목록에 들어갑니다. 묶음을 구성하는 동안에는 이벤트를 전달하지 않습니다. 성공한 `commit()`은 등록을 유지하고 묶음에서 핸들만 비웁니다. `commit()`을 호출하지 않고 묶음을 소멸시키면 등록이 역순으로 해제됩니다.
 
 사용량이 처음 80%에 도달하면 경고합니다. 70% 이하로 줄어들면 다음 경고를 허용합니다. 워치가 있으면 대기 전에 모아서 출력하고 워치가 없으면 즉시 출력합니다. `flushWarnings()`로 보류한 경고를 직접 출력할 수도 있습니다.
 
@@ -314,6 +331,7 @@ size_t size() const;
 
 **Arguments**
 
+- `pool`, `src` — 복사 등록에 사용할 [고정 풀](#excallbackpool)과 원본 콜백입니다. 마지막 호출과 핸들 사용이 끝날 때까지 풀을 유지합니다.
 - `cb`, `f`, `d` — [ExCallback](#excallback) 값 또는 함수와 수신자·데이터 포인터입니다.
 - `prio` — 우선순위입니다. 기본값은 5입니다.
 - `object`, `cbinfo` — 각 콜백에 전달할 두 인자입니다.
@@ -376,6 +394,7 @@ size_t size() const;
 
 **Arguments**
 
+- `pool`, `src` — 복사 등록에 사용할 [고정 풀](#excallbackpool)과 원본 콜백입니다. 마지막 호출과 핸들 사용이 끝날 때까지 풀을 유지합니다.
 - `type`, `prio` — 이벤트 타입과 우선순위입니다. 등록 시 기본 우선순위는 5입니다.
 - `cb`, `f`, `d` — [ExCallback](#excallback) 값 또는 함수와 수신자·데이터 포인터입니다.
 - `object`, `cbinfo` — 송신자와 콜백 정보입니다. `B`는 `ExObject` 계열, `C`는 `ExCbInfo` 계열입니다.
@@ -474,7 +493,7 @@ Linux, Windows. 콜백의 호출 스레드와 수명은 등록 대상에 따릅�
 
 **See also**
 
-[`AppCr::AppCr`](AppCr.md#appcr) · [`ExRender::render`](ExRender.md#render) · [`ExFlushFunc`](#exflushfunc) · [예제](#examples)
+[`AppGl::AppGl`](AppGl.md#appgl) · [`ExRender::render`](ExRender.md#render) · [`ExFlushFunc`](#exflushfunc) · [예제](#examples)
 
 ## ExFlushFunc
 
@@ -571,7 +590,7 @@ Linux, Windows. 콜백의 호출 스레드와 수명은 등록 대상에 따릅�
 
 ## ExCallbackType
 
-리스너를 등록할 때와 이벤트를 구분할 때 사용하는 상수입니다.
+리스너 등록과 이벤트 구분에 쓰는 상수입니다.
 
 **Synopsis**
 
@@ -645,6 +664,8 @@ inline bool ExIsHalt(const uint32 r);
 | `Ex_Halt` (`0x80`) | 연결된 워치의 종료를 요청합니다. | 타이머가 속한 워치의 종료를 요청합니다. |
 
 필터에서 `Ex_Break` 비트를 반환하면 기본 처리와 핸들러도 건너뜁니다. 트리 진입 시 `Ex_Discard`(`0x01`)는 하위 트리와 그 노드의 나가기 콜백을 건너뜁니다. 입출력 콜백은 `Ex_Halt`를 먼저 확인하고 이어서 `Ex_Remove`를 검사합니다.
+
+[워치에 게시한 함수](ExWatch.md#post)의 반환 비트 중에는 `Ex_Halt`만 워치가 처리합니다. [게이트](ExGate.md#invoke)는 `Ex_Remove`가 있으면 호출했던 연결만 해제합니다. [워치 훅](ExWatch.md#process)의 반환값은 무시하므로 정지가 필요하면 `setHalt()`를 호출합니다.
 
 **Returns**
 
@@ -947,12 +968,12 @@ struct Draggable {
 
 ```cpp
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 
 class Chart {
     void onDraw(ExCanvas* canvas, const ExWgtRes* wgt, const ExRegion* damage) {
-        AppCr cr(canvas, damage);
-        cr.fill_rect_rgba(AppCr::Rect(wgt->calcRect()), AppCr::Color(.1, .1, .1));
+        AppGl cr(canvas, damage);
+        cr.fill_rect_rgba(AppGl::Rect(wgt->calcRect()), AppGl::Color(.1, .1, .1));
     }
 public:
     void attach(ExWidget* wgt) {
@@ -968,18 +989,18 @@ public:
 
 ```cpp
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 #include <utility>
 
 bool setShade(ExWidget& widget, double shade) {
     ExDrawFunc draw;
     if (!draw.bind([shade](ExCanvas* canvas, const ExWgtRes* wgt, const ExRegion* damage) {
-        AppCr cr(canvas, damage);
-        cr.fill_rect_rgba(AppCr::Rect(wgt->calcRect()), AppCr::Color(shade, shade, shade));
+        AppGl cr(canvas, damage);
+        cr.fill_rect_rgba(AppGl::Rect(wgt->calcRect()), AppGl::Color(shade, shade, shade));
     })) return false;
     widget.drawFunc = std::move(draw);
     return true;
 }
 ```
 
-[이 예제 빌드와 실행](README.md#독립-예제-실행) · [페이지 처음](#excallback-api) · [API 색인](README.md)
+[이 예제 빌드와 실행](README.md#독립-예제-실행) · [페이지 처음](#excallback-구조체) · [API 색인](README.md)

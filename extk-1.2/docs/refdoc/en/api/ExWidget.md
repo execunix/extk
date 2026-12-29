@@ -1,4 +1,4 @@
-# ExWidget API
+# ExWidget class
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExWidget.md)
 
@@ -6,7 +6,7 @@ Manage parent–child relationships in the widget tree and each widget’s posit
 
 [libex2/extk/exwidget.h](../../../../libex2/extk/exwidget.h) · [libex2/extk/exwidget.cpp](../../../../libex2/extk/exwidget.cpp)
 
-[`init`](#init) · [`create`](#create) · [`getParent`](#getparent) · [`getWindow`](#getwindow) · [`getChildHead`](#getchildhead) · [`getChildTail`](#getchildtail) · [`getBroPrev`](#getbroprev) · [`getBroNext`](#getbronext)
+[`init`](#init) · [`getName`](#getname) · [`getData`](#getdata) · [`create`](#create) · [`getParent`](#getparent) · [`getWindow`](#getwindow) · [`getChildHead`](#getchildhead) · [`getChildTail`](#getchildtail) · [`getBroPrev`](#getbroprev) · [`getBroNext`](#getbronext)
 
 [`attachHead`](#attachhead) · [`attachTail`](#attachtail) · [`detachParent`](#detachparent) · [`detachAll`](#detachall) · [`toFront`](#tofront) · [`toBack`](#toback)
 
@@ -14,9 +14,9 @@ Manage parent–child relationships in the widget tree and each widget’s posit
 
 [`layout`](#layout) · [`setArea`](#setarea) · [`setPos`](#setpos) · [`setSize`](#setsize) · [`getBox`](#getbox) · [`getRect`](#getrect) · [`calcRect`](#calcrect) · [`calcBox`](#calcbox)
 
-[`damage`](#damage) · [`dumpImage`](#dumpimage) · [`setOpaque`](#setopaque) · [`setOpaqueRegion`](#setopaqueregion) · [`setFlags`](#setflags) · [`getFlags`](#getflags) · [`setSelect`](#setselect) · [`isSelectable`](#isselectable) · [`getPointOwner`](#getpointowner) · [`getSelectable`](#getselectable)
+[`damage`](#damage) · [`dumpImage`](#dumpimage) · [`isOpaque`](#isopaque) · [`setOpaque`](#setopaque) · [`setOpaqueRegion`](#setopaqueregion) · [`setFlags`](#setflags) · [`getFlags`](#getflags) · [`setSelect`](#setselect) · [`isExtentContainPoint`](#isextentcontainpoint) · [`isSelectable`](#isselectable) · [`getPointOwner`](#getpointowner) · [`getSelectable`](#getselectable)
 
-[`realize`](#realize) · [`unrealize`](#unrealize) · [`setVisible`](#setvisible) · [`isVisible`](#isvisible) · [`isFlagVisible`](#isflagvisible) · [`destroy`](#destroy) · [`lifetime`](#lifetime)
+[`realize`](#realize) · [`unrealize`](#unrealize) · [`setVisible`](#setvisible) · [`isVisible`](#isvisible) · [`isFlagVisible`](#isflagvisible) · [`destroy`](#destroy) · [`onWidgetDestroyed`](#onwidgetdestroyed) · [`lifetime`](#lifetime)
 
 [`link`](#link) · [`addListener`](#addlistener) · [`removeListener`](#removelistener) · [`invokeListener`](#invokelistener)
 
@@ -55,11 +55,11 @@ A freshly constructed widget has `area` equal to `(0, 0, 0, 0)`. Calling `init()
 
 **Returns**
 
-`init()` returns `0` on success and `1` if storing the name failed.
-Call `bindNameBuffer()` before the first name assignment to avoid heap allocation for names.
-It returns `false` if a buffer or name already exists or the arguments are invalid.
-`setName()` returns `true` when it stores the name.
-If the fixed buffer is too small or memory allocation fails, `setName()` preserves the previous name and returns `false`.
+`init()` returns `0` on success. If storing the name fails, it returns `1` before attaching the widget or setting its area.
+
+`bindNameBuffer()` returns `true` when it binds a valid buffer before the first name assignment. It returns `false` if the widget already has a name or buffer, or if the arguments are invalid. Once bound, the widget stores names without allocating heap memory.
+
+`setName()` returns `true` when it stores the name. If the buffer cannot hold the name and its terminator or allocation fails, the previous name remains unchanged and the call returns `false`. Read the stored name with [`getName()`](#getname).
 
 **Classification**
 
@@ -68,6 +68,71 @@ Widgets and display. Use on the GUI thread.
 **See also**
 
 [`ExWidget::layout`](ExWidget.md#layout) · [`ExWidget::destroy`](ExWidget.md#destroy) · [`ExWidget::getParent`](ExWidget.md#getparent) · [`ExWidget::create`](ExWidget.md#create) · [Examples](#examples)
+
+## getName
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+const char* getName() const noexcept;
+```
+
+**Library**
+
+`libex2`
+
+**Description**
+
+This member of `ExWgtRes` reads the name stored by [`init()`](#init) or `setName()`. Immediately after `bindNameBuffer()`, the buffer holds an empty string. Copy the text if you need it after the name changes or the widget is destroyed.
+
+**Returns**
+
+A borrowed pointer to the name. If the widget has neither a name nor a buffer, the pointer refers to the string `"(null)"`.
+
+**Classification**
+
+Use on the GUI thread.
+
+**See also**
+
+[`ExWidget::init`](#init) · [`ExWidget::getData`](#getdata) · [Examples](#examples)
+
+## getData
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+void* getData() const noexcept;
+void setData(void* p) noexcept;
+```
+
+**Arguments**
+
+- `p` — Address of data whose lifetime the caller manages. Pass `nullptr` to clear the pointer.
+
+**Library**
+
+`libex2`
+
+**Description**
+
+The inherited `ExWgtRes::setData()` stores only the address. Replacing the pointer or destroying the widget leaves the original data under the caller’s control. Check whether the toolkit or a composite widget already uses this field. In a Draw callback, use `getData()` only to read the data.
+
+**Returns**
+
+`getData()` returns the last pointer stored, initially `nullptr`. `setData()` returns no value.
+
+**Classification**
+
+Use on the GUI thread.
+
+**See also**
+
+[`ExWidget::getName`](#getname) · [`ExDrawFunc`](ExCallback.md#exdrawfunc) · [Examples](#examples)
 
 ## create
 
@@ -331,7 +396,7 @@ void attachHead(ExWidget* child);
 
 **Description**
 
-This child draws before its siblings. Its entire subtree moves with it. When the parent changes, coordinates and input state follow the same rules as for `attachTail()`.
+The first child draws before its siblings. Moving the child also moves its entire subtree. When the parent changes, coordinates and input state follow the same rules as for `attachTail()`.
 
 **Returns**
 
@@ -1179,6 +1244,36 @@ Widgets and display. Use on the GUI thread.
 
 [`ExWidget::getBox`](ExWidget.md#getbox) · [`ExWindow::render`](ExWindow.md#render) · [`ExWindow::flush`](ExWindow.md#flush) · [`ExWidget::calcBox`](ExWidget.md#calcbox) · [Examples](#examples)
 
+## isOpaque
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+bool isOpaque() const noexcept;
+```
+
+**Library**
+
+`libex2`
+
+**Description**
+
+This `ExWgtRes` member checks whether the widget declares any opaque area. Calling `setOpaque(false)` leaves the region set by [`setOpaqueRegion()`](#setopaqueregion) intact. Use `getFlags(Ex_Opaque)` to check the whole-widget flag alone.
+
+**Returns**
+
+`true` if `Ex_Opaque` is set or the opaque region is nonempty, otherwise `false`.
+
+**Classification**
+
+Use on the GUI thread.
+
+**See also**
+
+[`setOpaque`](#setopaque) · [`getFlags`](#getflags) · [`ExRender::render`](ExRender.md#render) · [Examples](#examples)
+
 ## setOpaque
 
 Declare whether the widget paints its entire area opaquely.
@@ -1370,6 +1465,43 @@ Widgets and display. Use on the GUI thread.
 
 [`ExWidget::isSelectable`](ExWidget.md#isselectable) · [`ExWidget::getPointOwner`](ExWidget.md#getpointowner) · [`ExWidget::getSelectable`](ExWidget.md#getselectable) · [Examples](#examples)
 
+## isExtentContainPoint
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+bool isExtentContainPoint(const ExPoint& pt) const noexcept;
+bool isSelectContainPoint(const ExPoint& pt) const noexcept;
+```
+
+**Arguments**
+
+- `pt` — Point in window coordinates.
+
+**Library**
+
+`libex2`
+
+**Description**
+
+`isExtentContainPoint()` tests the point against the renderer’s cached `extent`. `isSelectContainPoint()` adjusts that extent by the four margins from [`setSelect()`](#setselect). The default [`isSelectable()`](#isselectable) calls the second function.
+
+Neither test considers occlusion by widgets in front or input-blocking flags. After a move, the old extent can remain until the next [render](ExWindow.md#render). Use [`getSelectable()`](#getselectable) to find the input target in the tree.
+
+**Returns**
+
+Returns `true` when the point lies inside the tested bounds. Both return `false` for an empty `extent`.
+
+**Classification**
+
+Use on the GUI thread.
+
+**See also**
+
+[`setSelect`](#setselect) · [`getPointOwner`](#getpointowner) · [`getSelectable`](#getselectable) · [Examples](#examples)
+
 ## isSelectable
 
 Test a point against one widget’s hit area.
@@ -1500,7 +1632,7 @@ virtual uint32 realize();
 
 Traverses the subtree starting at this widget. For each visible widget that lacks `Ex_Realized`, it sets the flag and sends `Ex_CbRealized`. Keep the tree structure unchanged during these callbacks.
 
-This method and `unrealize()` are deprecated compatibility functions. Drawing and input work independently of `Ex_Realized`. Use `setVisible()` in new code.
+`realize()` and `unrealize()` are deprecated functions retained for compatibility. Drawing and input work independently of `Ex_Realized`. Use `setVisible()` in new code.
 
 **Returns**
 
@@ -1662,6 +1794,11 @@ using Reclaimer = void (*)(void*, ExWidget*) noexcept;
 [[nodiscard]] bool setReclaimer(void* owner, Reclaimer fn) noexcept;
 ```
 
+**Arguments**
+
+- `owner` — First argument to the reclaimer registered by `setReclaimer()`. The owner manages its lifetime.
+- `fn` — A `noexcept` function that [`ExApp::collect()`](ExApp.md#collect) calls with the owner and widget pointers. Pass `nullptr` to cancel registration.
+
 **Library**
 
 `libex2`
@@ -1670,7 +1807,7 @@ using Reclaimer = void (*)(void*, ExWidget*) noexcept;
 
 Before detaching from the window, the widget clears input state for itself and its descendants. Focus moves to the parent or clears if the parent is blocked. Even if `detachParent()` runs first, the previous window retains no input references. Reordering within the same parent with `toFront()` or `toBack()` preserves focus and input in progress.
 
-Starting with the children, the function sets `Ex_Destroyed`, invalidates lifetime tokens, and detaches widgets from their parents. Once detachment is complete, each widget runs `onWidgetDestroyed()`, calls its `Ex_CbDestroyed` listeners, and releases managed links in that order. Required dialog cleanup has already run even if a listener returns `Ex_Break`. Leave deletion of objects marked `Ex_FreeMemory` to a subsequent call to `ExApp::collect()`.
+Starting with the children, the function sets `Ex_Destroyed`, invalidates lifetime tokens, and detaches widgets from their parents. Once detachment is complete, each widget runs [`onWidgetDestroyed()`](#onwidgetdestroyed), calls its `Ex_CbDestroyed` listeners, and releases managed links in that order. Required dialog cleanup has already run even if a listener returns `Ex_Break`. Leave deletion of objects marked `Ex_FreeMemory` to a subsequent call to `ExApp::collect()`.
 
 In `Ex_CbDestroyed`, every affected widget returns `nullptr` from `getParent()`. A window still returns itself from `getWindow()`. Clear any external pointers to the widgets and stop timers you manage manually.
 
@@ -1696,6 +1833,39 @@ Widgets and display. Use on the GUI thread.
 **See also**
 
 [`ExWidget::lifetime`](ExWidget.md#lifetime) · [`ExWidget::setVisible`](ExWidget.md#setvisible) · [`ExDialog::reject`](ExDialog.md#reject) · [`ExWidget::create`](ExWidget.md#create) · [`ExWidget::detachParent`](ExWidget.md#detachparent) · [Examples](#examples)
+
+## onWidgetDestroyed
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+protected:
+    virtual void onWidgetDestroyed();
+```
+
+**Library**
+
+`libex2`
+
+**Description**
+
+After `destroy()` detaches the entire subtree and invalidates its lifetime tokens, it calls this hook on each widget before running that widget’s `Ex_CbDestroyed` listeners. Override the hook for cleanup that must run even when a listener returns `Ex_Break`.
+
+The base implementation does nothing. Preserve any cleanup an intermediate base class already provides. For example, [`ExDialog`](../../../../libex2/exux/exdialog.cpp) cancels its active session here. Invoking the destructor alone bypasses this hook.
+
+**Returns**
+
+`onWidgetDestroyed()` returns no value.
+
+**Classification**
+
+Protected virtual function for derived classes. Runs on the GUI thread.
+
+**See also**
+
+[`destroy`](#destroy) · [`lifetime`](#lifetime) · [`ExApp::collect`](ExApp.md#collect) · [Examples](#examples)
 
 ## lifetime
 
@@ -2046,13 +2216,13 @@ void installColumn(ExWidget& panel) {
 
 ```cpp
 #include <extk2.h>
-#include <appcr.h>
+#include <appgl.h>
 
 void drawButton(void*, ExCanvas* canvas, const ExWgtRes* w, const ExRegion* damage) {
-    AppCr cr(canvas, damage);
+    AppGl cr(canvas, damage);
     const bool pressed = w->getFlags(Ex_ButPressed) != 0U;
-    const auto color = pressed ? AppCr::Color(.9, .5, .1) : AppCr::Color(.4, .4, .4);
-    cr.fill_rect_rgba(AppCr::Rect(w->calcRect()), color);
+    const auto color = pressed ? AppGl::Color(.9, .5, .1) : AppGl::Color(.4, .4, .4);
+    cr.fill_rect_rgba(AppGl::Rect(w->calcRect()), color);
 }
 
 ExWidget* makeButton(ExWidget& parent, const ExRect& bounds) {
@@ -2117,4 +2287,4 @@ struct Counter : ExWidget {
 };
 ```
 
-[Build and run this example](README.md#run-standalone-examples) · [connection.cpp](../../../../libex2/exux/tests/connection.cpp) · [Back to top](#exwidget-api) · [API index](README.md)
+[Build and run this example](README.md#run-standalone-examples) · [connection.cpp](../../../../libex2/exux/tests/connection.cpp) · [Back to top](#exwidget-class) · [API index](README.md)

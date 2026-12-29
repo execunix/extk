@@ -1,14 +1,14 @@
-# ExWatch API
+# ExWatch 클래스
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExWatch.md)
 
-Linux와 Windows에서 각 워치는 한 스레드에서 타이머와 입출력 이벤트를 차례로 처리합니다. 다른 스레드가 [게시한 작업](#post)도 같은 워치가 실행합니다.
+Linux와 Windows에서 각 워치는 자신이 속한 스레드에서 타이머와 입출력 이벤트를 차례로 처리합니다. 다른 스레드가 [게시한 작업](#post)도 작업을 받은 워치의 스레드에서 실행합니다.
 
 [libex2/excu/exwatch.h](../../../../libex2/excu/exwatch.h) · [libex2/excu/exwatch.cpp](../../../../libex2/excu/exwatch.cpp) · [libex2/excu/exwatch_w32.cpp](../../../../libex2/excu/exwatch_w32.cpp) · [libex2/extk/exmodal.h](../../../../libex2/extk/exmodal.h) · [libex2/extk/exmodal.cpp](../../../../libex2/extk/exmodal.cpp) · [libex2/excu/extypes.h](../../../../libex2/excu/extypes.h)
 
 콘솔 앱은 `libec2`를 링크하고 다른 EXTK 헤더보다 `<excu2.h>`를 먼저 포함합니다. GUI 앱은 `libex2`를 링크하고 `<extk2.h>`를 포함합니다. 두 빌드에서 `ExWatch`의 메모리 배치가 다르므로 앱과 라이브러리의 `EX_CORE_ONLY` 설정을 일치시킵니다. [모달 루프 API](#beginmodal)는 `libex2`에서만 제공합니다.
 
-[`init`](#init) · [`fini`](#fini) · [`ioAdd`](#ioadd) · [`ioMod`](#iomod) · [`ioDel`](#iodel) · [`post`](#post) · [`postBatch`](#post) · [`setPostBudget`](#post) · [`getPostBudget`](#post) · [`setTimerCheckInterval`](#post) · [`getTimerCheckInterval`](#post) · [`postOverflows`](#post) · [`Latest`](#post) · [`guiloop`](#beginmodal) · [`beginModal`](#beginmodal) · [`runModal`](#beginmodal) · [`endModal`](#beginmodal) · [`cancelModal`](#beginmodal) · [`modalDepth`](#beginmodal) · [`modalLimit`](#beginmodal) · [`modalPeak`](#beginmodal) · [`ExWatchGroup`](#exwatchgroup) · [`enter`](#enter) · [`leave`](#leave) · [`isOwner`](#isowner) · [`wakeup`](#wakeup) · [`setHalt`](#sethalt) · [`getTick`](#gettick)
+[`init`](#init) · [`process`](#process) · [`ExHookProc`](#process) · [`fini`](#fini) · [`ioAdd`](#ioadd) · [`ioMod`](#iomod) · [`ioDel`](#iodel) · [`post`](#post) · [`postBatch`](#post) · [`setPostBudget`](#post) · [`getPostBudget`](#post) · [`setTimerCheckInterval`](#post) · [`getTimerCheckInterval`](#post) · [`postOverflows`](#post) · [`Latest`](#post) · [`guiloop`](#beginmodal) · [`beginModal`](#beginmodal) · [`runModal`](#beginmodal) · [`endModal`](#beginmodal) · [`cancelModal`](#beginmodal) · [`modalDepth`](#beginmodal) · [`modalLimit`](#beginmodal) · [`modalPeak`](#beginmodal) · [`ExWatchGroup`](#exwatchgroup) · [`enter`](#enter) · [`leave`](#leave) · [`isOwner`](#isowner) · [`wakeup`](#wakeup) · [`setHalt`](#sethalt) · [`getHalt`](#sethalt) · [`getTick`](#gettick) · [`getTickMs`](#gettick) · [`ExGetTickCount`](#gettick)
 
 ## init
 
@@ -41,7 +41,7 @@ void flushCallbackWarnings() noexcept;
 - `modalLimit` — GUI 빌드에서 메인 루프를 포함한 모달 등록의 최대 깊이입니다. 기본값은 8이며 0이면 등록을 거부합니다. `libec2` 생성자는 `name`만 받으며 모달 상태를 저장하지 않습니다.
 - `name` — 디버그 로그에 쓰는 이름입니다. 포인터를 보관하므로 문자열 리터럴처럼 오래 유지되는 값을 넘겨주세요.
 - `store` — 호출자가 제공하는 전용 저장소입니다. `ExWatch::Storage<32, 8>`은 내부 항목을 포함한 입출력 슬롯 32개와 게시 큐 8칸, Linux 대기 배열을 제공합니다. `Posts`는 1부터 64까지 2의 거듭제곱으로 지정합니다. 기본값은 64입니다. `fini()`가 성공할 때까지 저장소의 주소를 유지해주세요. 다른 워치가 동시에 사용할 수 없습니다. 다시 초기화하면 이전 큐의 내용을 버립니다. 워치는 이 저장소를 위해 힙 메모리를 할당하지 않습니다. 스레드 생성, 운영체제 핸들, 사용자 코드에 필요한 메모리는 별도입니다.
-- `max_iomux` — 내부 감시 항목을 포함한 입출력 감시 항목의 최대 개수입니다. Linux 기본 epoll 구성에서는 타이머와 깨우기에 각각 한 칸씩 쓰므로 최소 두 칸이 필요합니다. 예를 들어 16을 지정하면 앱에서 14개를 등록할 수 있습니다. Windows에서 `libec2`와 `modalLimit`이 0인 `libex2` 워치는 최대 `MAXIMUM_WAIT_OBJECTS`칸(64칸)을 사용합니다. 모달 루프를 허용한 `libex2` 워치는 메시지 큐에 한 칸을 남기므로 최대 63칸입니다. 두 경우 모두 등록 공간 중 한 칸을 깨우기에 씁니다. 두 운영체제 모두 등록을 해제한 칸은 다시 사용합니다.
+- `max_iomux` — 내부 감시 항목을 포함한 입출력 감시 항목의 최대 개수입니다. Linux 기본 epoll 구성에서는 타이머와 깨우기에 각각 한 칸씩 쓰므로 최소 두 칸이 필요합니다. 예를 들어 16을 지정하면 앱에서 14개를 등록할 수 있습니다. Windows에서 `libec2`와 `modalLimit`이 0인 `libex2` 워치는 최대 `MAXIMUM_WAIT_OBJECTS`칸(64칸)을 사용합니다. 모달 루프를 허용한 `libex2` 워치는 메시지 큐에 한 칸을 남기므로 최대 63칸입니다. 두 경우 모두 등록 공간 중 한 칸을 깨우기에 씁니다. 두 운영체제 모두 등록을 해제한 칸은 다시 사용합니다. Linux의 `IOMUX_PPOLL` 구성에서는 깨우기용 슬롯 하나만 예약합니다. Windows에서는 요청한 수가 상한을 넘으면 상한까지만 사용합니다.
 - `stacksize` — 스레드 스택 크기(바이트)입니다. `0`은 이미 등록된 현재 스레드를 사용합니다.
 
 **Library**
@@ -73,6 +73,65 @@ Linux, Windows. 워치를 구성하는 스레드에서 호출합니다.
 **See also**
 
 [`ExApp::init`](ExApp.md#init) · [`ExMainLoop`](Global.md#exmainloop) · [`ExThread::create`](ExThread.md#create) · [`fini`](#fini) · [예제](#examples)
+
+## process
+
+워치에서 타이머와 입출력, 게시 작업을 처리합니다.
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+struct ExHookProc : public ExPolyFunc<uint32(uint32)> {
+    ExHookProc() noexcept = default;
+    template <typename A>
+    ExHookProc(A* d, uint32 (A::*f)(uint32)) noexcept;
+    template <typename A>
+    ExHookProc(uint32 (*f)(A*, uint32), A* d) noexcept;
+    enum : uint32 { Startup, Process, Cleanup };
+};
+
+// ExWatch
+uint32 process(uint32 hook = ExHookProc::Process);
+```
+
+**Arguments**
+
+- `d`, `f` — 훅을 실행할 객체와 멤버 함수 또는 독립 함수와 함께 사용할 데이터입니다. 마지막 호출이 끝날 때까지 객체나 데이터를 유지합니다.
+- `hook` — 훅의 실행 단계입니다. `process()`는 이 값을 사용하지 않습니다.
+
+**Library**
+
+`libec2` / `libex2`
+
+**Description**
+
+`init()`이 새 스레드를 만들면 워치가 잠금을 획득하고 다음 순서로 훅을 호출합니다. 훅을 바꾸려면 `init()` 전에 `ExHookProc`를 대입합니다.
+
+| 워치 멤버 | 전달하는 값 | 동작 |
+| --- | --- | --- |
+| `hookStartup` | `ExHookProc::Startup` | 장치를 열고 콜백을 등록합니다. 기본 훅은 비어 있습니다. |
+| `hookProcess` | `ExHookProc::Process` | 기본 훅은 `process()`입니다. 이 훅이 복귀하면 워치가 정지 상태로 바뀝니다. |
+| `hookCleanup` | `ExHookProc::Cleanup` | 등록을 해제하고 장치를 닫습니다. 기본 훅은 비어 있습니다. |
+
+워치는 훅의 반환값을 검사하지 않습니다. 시작 훅에서 초기화에 실패하면 [setHalt()](#sethalt)를 호출해주세요. 이 경우에도 처리 훅과 정리 훅은 호출되며 기본 `process()`는 곧바로 복귀합니다. 처리 훅을 교체했다면 정지 상태를 직접 확인합니다.
+
+`process()`는 한 차례에 만료된 타이머를 최대 64개 호출하고 입출력을 확인합니다. 게시 작업은 워치를 깨우는 이벤트의 콜백에서 처리합니다. 잠금을 한 번 획득한 상태로 진입해야 기다리는 동안 다른 스레드가 잠금을 획득할 수 있습니다.
+
+`init(store, 0)`으로 현재 스레드를 사용하면 위 훅을 자동으로 호출하지 않습니다. 콘솔 앱의 Main Watch에서는 `enter()`, `process()`, `leave()` 순으로 호출합니다. GUI 메시지 처리와 화면 갱신은 [모달 루프](#beginmodal)에서 담당합니다.
+
+**Returns**
+
+`process()`는 정지 요청으로 루프를 마치면 `0U`를 반환합니다.
+
+**Classification**
+
+Linux와 Windows에서 워치의 소유 스레드가 호출합니다.
+
+**See also**
+
+[`init`](#init) · [`post`](#post) · [`fini`](#fini) · [예제](#examples)
 
 ## fini
 
@@ -291,6 +350,8 @@ Linux와 Windows 모두 64비트 원자 연산이 항상 잠금 없이 실행되
 
 `postBatch()`는 같은 워치에 보낼 여러 항목을 한 번에 접수합니다. 하나라도 유효하지 않거나 남은 공간이 부족하면 전부 거부합니다. 접수한 항목은 다른 송신자의 게시가 사이에 끼지 않고 배열 순서대로 호출을 시작합니다. 접수 후 종료 요청이 오면 아직 실행하지 않은 항목은 취소될 수 있습니다. 배열은 함수가 반환하면 재사용할 수 있습니다.
 
+워치는 각 항목을 호출하기 직전에 큐의 한 칸을 돌려줍니다. 중첩 루프가 실행되면 같은 묶음의 남은 항목부터 확인합니다. 예외 처리를 지원하는 빌드에서 게시 콜백이 예외를 던지면 워치는 다시 깨울 신호를 보낸 뒤 예외를 전파합니다. 호출자가 예외를 처리하고 [process()](#process)를 다시 실행하면 실패한 항목을 건너뛰고 남은 항목부터 이어갑니다. 기본 작업 스레드가 예외를 처리해 루프를 자동으로 다시 시작하지는 않습니다.
+
 큐는 호출 정보와 포인터만 복사합니다. 소유자는 호출이 끝날 때까지 대상, 캡처, 참조 대상과 데이터를 유지합니다. 처리 중인 데이터는 변경하지 말아주세요. 종료할 때는 송신을 먼저 중지하고 수신 워치의 `fini()`가 성공한 뒤에만 저장 공간을 재사용해주세요. 미처리 항목은 취소됩니다.
 
 **Returns**
@@ -310,6 +371,8 @@ Linux, Windows. 초기화한 워치에 여러 스레드에서 게시할 수 있�
 
 ## beginModal
 
+GUI 담당 워치에서 모달 루프를 등록하고 응답, 취소 또는 정지 요청이 올 때까지 실행합니다.
+
 **Synopsis**
 
 ```cpp
@@ -319,6 +382,17 @@ enum class ExModalEnd : uint8 {
     Pending, Answered, Cancelled, Halted, Invalid, DepthLimit
 };
 struct ExModalResult { ExModalEnd end; void* value; };
+
+// ExModalHandle
+ExModalHandle() noexcept = default;
+explicit operator bool() const noexcept;
+
+// ExModalCtrl
+ExModalCtrl() noexcept = default;
+~ExModalCtrl() noexcept;
+ExModalEnd status() const noexcept;
+
+// ExWatch
 
 uint32 guiloop(uint32 hook = ExHookProc::Process);
 [[nodiscard]] ExModalHandle beginModal(ExModalCtrl& ctrl);
@@ -343,13 +417,17 @@ size_t modalPeak() const noexcept;
 
 **Description**
 
-모달 루프를 등록하고 실행하거나 응답하고 취소할 때는 같은 `ExWatch` 객체를 사용합니다. `exWatchDisp`가 지정되어 있으면 GUI 담당 워치만 모달 루프에 진입할 수 있습니다. 단일 스레드 GUI에서는 Main Watch가, [`ExApp::runGui()`](ExApp.md#rungui) 실행 중에는 GUI 스레드의 워치가 등록과 실행을 맡습니다. 두 구성 모두 메시지 큐 `exMsgList`와 `ExApp::mainWnd`를 공유하므로 보조 워치는 자신의 루프에서 GUI 메시지를 꺼낼 수 없습니다. 다른 스레드가 [`enter()`](#enter)로 `exWatchDisp`의 잠금을 획득해도 모달 루프를 실행할 수 없습니다. GUI 스레드에 열기를 요청하려면 [`post()`](#post)로 작업을 전달합니다. `ExModalCtrl::status()`로 현재 상태를 조회하고, 응답 값은 `runModal()`이 반환한 `ExModalResult::value`에서 읽습니다.
+모달 루프를 등록하고 실행하거나 응답하고 취소할 때는 같은 `ExWatch` 객체를 사용합니다. `exWatchDisp`를 지정하면 이 워치만 모달 루프에 진입할 수 있습니다. 단일 스레드 GUI에서는 Main Watch가, [`ExApp::runGui()`](ExApp.md#rungui) 실행 중에는 GUI 스레드의 워치가 등록과 실행을 맡습니다. 두 구성 모두 메시지 큐 `exMsgList`와 `ExApp::mainWnd`를 공유하므로 보조 워치는 자신의 루프에서 GUI 메시지를 꺼낼 수 없습니다. 다른 스레드가 [`enter()`](#enter)로 `exWatchDisp`의 잠금을 획득해도 모달 루프를 실행할 수 없습니다. GUI 스레드에 열기를 요청하려면 [`post()`](#post)로 작업을 전달합니다. `ExModalCtrl::status()`로 현재 상태를 조회하고, 응답 값은 `runModal()`이 반환한 `ExModalResult::value`에서 읽습니다.
 
-다른 워치에서 `beginModal()`을 호출하면 빈 핸들을, `guiloop()`을 호출하면 `EXIT_FAILURE`를 반환합니다. 이때 `WM_QUIT`를 비롯한 대기 메시지는 그대로 남습니다. 모달 루프를 등록한 뒤 실행하기 전에 GUI 담당 워치가 바뀌면 이전 워치의 `runModal()`은 `Invalid`를 반환합니다. `exWatchDisp`를 지정하지 않은 독립 실행 환경에서는 호출자가 잠근 워치로 루프를 실행할 수 있습니다.
+다른 워치에서는 `beginModal()`이 빈 핸들을, `guiloop()`이 `EXIT_FAILURE`를 반환하고 `WM_QUIT`를 비롯한 대기 메시지는 그대로 남습니다. 이때 새로 만든 `ctrl`의 상태는 `Pending` 그대로이므로 등록 성공 여부는 반드시 반환한 핸들로 확인해주세요. 등록 후 `exWatchDisp`가 다른 워치를 가리키면 이전 워치의 `runModal()`은 `Invalid`를 반환합니다. `exWatchDisp`가 없는 독립 실행 환경에서는 호출자가 잠금을 소유하고, 현재 스레드에 등록된 워치이거나 상태가 `Idle`인 워치로만 실행할 수 있습니다.
+
+등록을 마친 뒤 복사한 핸들은 루프가 끝나도 `bool`로 변환하면 `true`입니다. 이 값은 등록 번호가 있다는 뜻입니다. 이미 끝난 루프에 응답하면 `endModal()`과 `cancelModal()`은 `false`를 반환합니다. 제어 객체의 주소를 다시 사용해도 이전 핸들로 새 루프에 응답할 수 없습니다.
+
+`runModal()`은 진입할 때 남은 게시 작업을 먼저 확인합니다. 한 차례에 메시지를 최대 64개, 만료된 타이머를 최대 64개 처리한 뒤 메인 윈도우가 있으면 [flush()](ExWindow.md#flush)와 [ExApp::collect()](ExApp.md#collect)를 호출합니다. 메시지가 남았으면 입출력을 기다리지 않고 확인합니다. 메인 윈도우의 캔버스에서 프레임 처리가 실패했으면 다음 타이머와 프레임 재시도 중 더 이른 시각까지만 기다립니다.
 
 `beginModal()`로 등록한 뒤 위젯을 표시하고 `runModal()`을 한 번 호출합니다. 포커스 콜백이 먼저 응답하면 대기 없이 복귀합니다. 실행 전에 호출자가 돌아가면 지역 제어 객체의 소멸자가 등록을 해제합니다.
 
-`endModal()`과 `cancelModal()`은 최초 응답만 기록합니다. 다른 스레드에서 응답하면 필요한 경우 워치를 깨웁니다. 바깥 단계에 먼저 응답해도 안쪽 루프는 계속 실행됩니다. 현재 단계에 응답하면 진행 중인 콜백을 마치고 루프가 복귀할 때 그 단계만 제거합니다. 아직 호출하지 않은 게시 작업, 타이머와 I/O는 다음 처리 기회까지 보존합니다. 응답 처리는 활성 등록을 최대 `modalDepth()`개 검색합니다.
+`endModal()`과 `cancelModal()`은 최초 응답만 기록합니다. 다른 스레드에서 응답하면 필요하면 워치를 깨웁니다. 바깥 단계에 먼저 응답해도 안쪽 루프는 계속 실행됩니다. 현재 단계에 응답하면 진행 중인 콜백을 마치고 루프가 복귀할 때 그 단계만 제거합니다. 아직 호출하지 않은 게시 작업, 타이머와 I/O는 다음 처리 기회까지 보존합니다. 응답 처리는 활성 등록을 최대 `modalDepth()`개 검색합니다.
 
 `modalDepth()`는 복귀 전인 등록 수, `modalLimit()`은 상한, `modalPeak()`는 워치 생성 이후 최대 깊이입니다. `ExMainLoop()`도 한 단계입니다. 사용률이 처음 80% 이상이 되면 경고를 기록합니다.
 
@@ -428,7 +506,7 @@ bool enter() const;
 
 이벤트 루프는 입출력 대기에 들어갈 때 잠금을 한 단계 풀고, 대기에서 돌아오면 다시 잠급니다. 콜백을 실행하거나 Windows 메시지를 처리하는 동안에는 잠금을 유지합니다. 루프에 진입하기 전에 같은 잠금을 여러 번 획득하면 대기 중에도 다른 스레드가 진입하지 못할 수 있습니다.
 
-다른 스레드에서도 대상 워치를 잠그면 그 잠금으로 보호하는 값을 직접 읽거나 바꿀 수 있습니다. 예를 들어 위젯과 `exWatchDisp`의 수명이 보장되면 `exWatchDisp->enter()`에 성공한 뒤 위젯 값을 바꾸고 [`damage()`](ExWidget.md#damage)를 호출합니다. 이어서 [`leave()`](#leave)로 잠금을 풀고 [`wakeup()`](#wakeup)으로 화면 갱신을 요청합니다.
+다른 스레드에서 워치 잠금으로 보호하는 공유 데이터를 읽거나 바꾸려면 `enter()`에 성공한 뒤 접근하고 [`leave()`](#leave)로 잠금을 풀어주세요. 위젯 갱신은 `exWatchDisp`에 작업을 게시한 뒤 GUI 스레드의 콜백에서 상태를 바꾸고 [`damage()`](ExWidget.md#damage)를 호출합니다. 게시 함수가 필요한 [깨우기](#wakeup)를 처리합니다.
 
 잠금을 획득해도 호출 스레드는 그대로입니다. GUI 스레드에서 실행할 작업은 [`post()`](#post)로 전달합니다. 두 워치를 함께 잠글 때는 획득 순서를 통일해주세요. 한쪽 잠금을 잡은 채 상대 스레드의 응답을 기다리면 교착 상태가 발생할 수 있습니다.
 
@@ -781,4 +859,4 @@ uint64 measureRender(ExWindow& window) {
 }
 ```
 
-[이 예제 빌드와 실행](README.md#독립-예제-실행) · [페이지 처음](#exwatch-api) · [API 색인](README.md)
+[이 예제 빌드와 실행](README.md#독립-예제-실행) · [페이지 처음](#exwatch-클래스) · [API 색인](README.md)
