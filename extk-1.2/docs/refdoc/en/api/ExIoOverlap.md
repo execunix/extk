@@ -4,7 +4,7 @@
 
 Use completion-based I/O to keep one read and one write in progress without blocking the calling thread.
 
-[libex2/exoverlap.h](../../../../libex2/exoverlap.h) · [libex2/exoverlap.cpp](../../../../libex2/exoverlap.cpp)
+[libex2/excu/exoverlap.h](../../../../libex2/excu/exoverlap.h) · [libex2/excu/exoverlap.cpp](../../../../libex2/excu/exoverlap.cpp)
 
 [`ExIoOverlap`](#exiooverlap) · [`Port`](#port) · [`wake`](#wake) · [`read`](#read) · [`write`](#write) · [`cancel`](#cancel) · [`isReading`](#isreading) · [`ExIoOverlapWin32`](#exiooverlapwin32)
 
@@ -15,7 +15,7 @@ Create an engine over a port.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 explicit ExIoOverlap(Port& port) noexcept;
 ~ExIoOverlap() noexcept;
@@ -60,7 +60,7 @@ Implement the operating system’s I/O operations for the engine.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 class ExIoOverlap::Port {
 public:
@@ -108,7 +108,7 @@ Act on the shared event.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 int32 wake() noexcept;
 void collect() noexcept;
@@ -143,7 +143,7 @@ Take input without blocking.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 int64 read(void* buffer, size_t size) noexcept;
 void setZeroReadEof(bool on) noexcept;
@@ -181,7 +181,7 @@ Post output without blocking.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 int64 write(const void* data, size_t size) noexcept;
 ```
@@ -218,7 +218,7 @@ Stop the operations in flight.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void cancel() noexcept;
 void reset() noexcept;
@@ -253,7 +253,7 @@ Check what is in flight.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool isReading() const noexcept;
 bool isWriting() const noexcept;
@@ -288,7 +288,7 @@ Run the engine over a Windows handle.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 #ifdef WIN32
 class ExIoOverlapWin32 final : public ExIoOverlap::Port {
@@ -329,7 +329,7 @@ I/O. Windows only.
 A port over memory finishes every operation as it starts. The engine reads a string with it in 8-byte pieces, then writes the string back.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <algorithm>
 #include <cerrno>
 #include <cstdio>
@@ -395,4 +395,4 @@ int main() {
 
 The program prints `read "hello, overlapped"` and `wrote 17 bytes, error 0, output 0`.
 
-[overlap.cpp](../../../../libextk/tests/overlap.cpp) · [Back to top](#exiooverlap-api) · [API index](README.md)
+[overlap.cpp](../../../../libex2/exux/tests/overlap.cpp) · [Back to top](#exiooverlap-api) · [API index](README.md)

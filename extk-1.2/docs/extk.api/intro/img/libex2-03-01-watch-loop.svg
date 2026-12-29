@@ -13,7 +13,7 @@
   <text x="237" y="166.54" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">메인 스레드 또는 작업 스레드</text>
   <rect x="523" y="114" width="320" height="67" rx="10" fill="#F2EDFF" stroke="#B4A0DE" stroke-width="1.5"/>
   <text x="683" y="140.38" font-size="16.8" font-weight="700" fill="#5D369B" text-anchor="middle">GUI 스레드 · runModal()</text>
-  <text x="683" y="166.54" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">dispatch()로 메시지 처리</text>
+  <text x="683" y="166.54" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">dispatch()로 메시지 최대 64건 처리</text>
   <polyline points="237,181 237,217" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
   <rect x="77" y="219" width="320" height="67" rx="10" fill="#FFF1DA" stroke="#EDB56F" stroke-width="1.5"/>
   <text x="237" y="245.38" font-size="16.8" font-weight="700" fill="#904207" text-anchor="middle">timerset.invoke()</text>
@@ -27,7 +27,7 @@
   <text x="652" y="311.04" font-size="14.4" font-weight="700" fill="#5D369B" text-anchor="end">flush() · collect()</text>
   <rect x="300" y="327" width="320" height="70" rx="10" fill="#F1F5F9" stroke="#B3C4D6" stroke-width="1.5"/>
   <text x="460" y="354.88" font-size="16.8" font-weight="700" fill="#334D65" text-anchor="middle">leave()  →  운영체제 대기</text>
-  <text x="460" y="381.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">waitAt()으로 대기 시간 계산 후 Watch 잠금 해제</text>
+  <text x="460" y="381.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">대기 시간을 정한 뒤 워치 잠금 해제</text>
   <polyline points="460,397 460,437" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
   <rect x="300" y="439" width="320" height="73" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
   <text x="460" y="468.38" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">enter()  →  I/O 처리</text>

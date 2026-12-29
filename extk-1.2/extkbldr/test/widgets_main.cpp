@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MPL-2.0
  */
 
 // Exercise the gallery through the runtime, keyboard and pointer input paths.
@@ -8,7 +8,6 @@
 //
 
 #include "widgets_ui.h" // generated from the gallery by test/run.sh
-#include <cairo/cairo.h>
 
 #include <cstdio>
 #include <cstdlib>
@@ -25,17 +24,17 @@ static void expect(bool cond, const char* what) {
 }
 
 // window position of a widget-local point (the screen sits at 0,0 in the window)
-static ExPoint toWindow(EtWidget* w, int32 lx, int32 ly) {
+static ExPoint toWindow(ExBasic* w, int32 lx, int32 ly) {
     int32 x = lx;
     int32 y = ly;
-    for (ExWidget* p = w; p != nullptr && ExIsBase<EtWidget>(p); p = p->getParent()) {
-        x += static_cast<EtWidget*>(p)->getX();
-        y += static_cast<EtWidget*>(p)->getY();
+    for (ExWidget* p = w; p != nullptr && ExIsBase<ExBasic>(p); p = p->getParent()) {
+        x += static_cast<ExBasic*>(p)->getX();
+        y += static_cast<ExBasic*>(p)->getY();
     }
     return ExPoint(x, y);
 }
 
-static void send(EtWidget* w, uint32 type, int32 lx, int32 ly, uint32 sub = 0U, uint32 flags = 0U) {
+static void send(ExBasic* w, uint32 type, int32 lx, int32 ly, uint32 sub = 0U, uint32 flags = 0U) {
     ExMsg msg(static_cast<HWND>(0));
     msg.pt = toWindow(w, lx, ly);
     msg.flag = flags;
@@ -48,22 +47,22 @@ static void send(EtWidget* w, uint32 type, int32 lx, int32 ly, uint32 sub = 0U, 
     (void)w->invokeListener(Ex_CbActivate, &cbinfo);
 }
 
-static void tap(EtWidget* w, int32 lx, int32 ly) {
+static void tap(ExBasic* w, int32 lx, int32 ly) {
     send(w, Ex_CbButPress, lx, ly);
     send(w, Ex_CbButRelease, lx, ly);
     send(w, Ex_CbActivate, lx, ly);
 }
 
 static void testBackbuffer(const std::string& path) {
-    EtHost host;
-    if (!host.open("resize_test", 600, 100, EtHost::Headless)) {
+    ExHost host;
+    if (!host.open("resize_test", 600, 100, ExHost::Headless)) {
         expect(false, "open headless resize host");
         return;
     }
     auto* win = host.window();
     int resized = 0;
-    (void)host.onResize.link(host.lifetime(), [&](EtHost*, const EtHostSize*) { ++resized; });
-    EtScreen* screen = EtScreen::create(win);
+    (void)host.onResize.link(host.lifetime(), [&](ExHost*, const ExHostSize*) { ++resized; });
+    ExScreen* screen = ExScreen::create(win);
     screen->setGeometry(0, 0, 600, 100);
     expect(host.resizeHeadless(500, 80) && win->area.w == 500 && win->area.h == 80 &&
            screen->getW() == 500 && screen->getH() == 80 &&
@@ -83,13 +82,13 @@ static void testBackbuffer(const std::string& path) {
 }
 
 static void testAnchorGeometry(ExWindow* win) {
-    EtPanel* container = EtPanel::create(win);
+    ExPanel* container = ExPanel::create(win);
     container->setGeometry(0, 0, 800, 480);
-    EtLabel* legacy = EtLabel::create(container);
+    ExLabel* legacy = ExLabel::create(container);
     auto* legacyBase = static_cast<ExWidget*>(legacy);
     legacyBase->setArea(ExRect(31, 72, 60, 24));
-    EtLabel* pinned = EtLabel::create(container);
-    pinned->setAnchor(EtAnchorRight | EtAnchorBottom);
+    ExLabel* pinned = ExLabel::create(container);
+    pinned->setAnchor(ExAnchorRight | ExAnchorBottom);
     pinned->setGeometry(720, 420, 60, 40);
 
     container->setW(700);
@@ -105,9 +104,9 @@ static void testAnchorGeometry(ExWindow* win) {
     expect(pinned->getX() == 550 && pinned->getY() == 320 && pinned->getW() == 70 && pinned->getH() == 45,
            "right and bottom anchors use margins from inherited geometry edits");
 
-    EtLabel* stretch = EtLabel::create(container);
+    ExLabel* stretch = ExLabel::create(container);
     stretch->setGeometry(50, 200, 450, 24);
-    stretch->setAnchor(EtAnchorLeft | EtAnchorRight | EtAnchorTop);
+    stretch->setAnchor(ExAnchorLeft | ExAnchorRight | ExAnchorTop);
     container->setW(150);
     expect(stretch->getW() == 0, "a stretched widget clamps to zero in a small parent");
     container->setW(650);
@@ -121,20 +120,20 @@ int main(int argc, char* argv[]) {
         fprintf(stderr, "usage: widgets_test <ui/widgets.xml> <out.png>\n");
         return EXIT_FAILURE;
     }
-    EtHost host(argc, argv);
+    ExHost host(argc, argv);
     testBackbuffer(std::string(argv[2]) + ".small.png");
-    if (!host.open("widgets_test", WidgetsUi::screenWidth, WidgetsUi::screenHeight, EtHost::Headless)) {
+    if (!host.open("widgets_test", WidgetsUi::screenWidth, WidgetsUi::screenHeight, ExHost::Headless)) {
         return host.finish(EXIT_FAILURE);
     }
     ExWindow* win = host.window();
     WidgetsUi generated;
-    expect(generated.build(win, etDirName(argv[1])) &&
+    expect(generated.build(win, exDirName(argv[1])) &&
            host.renderPng(std::string(argv[2]) + ".generated.png"), "render the generated gallery");
     generated.galleryScreen->destroy();
     ExApp::collect();
 
     testAnchorGeometry(win);
-    EtDoc doc;
+    ExDoc doc;
     expect(doc.load(argv[1], win), "document loads");
     if (!doc.diagnostics().empty()) {
         fputs(doc.report().c_str(), stderr);
@@ -142,31 +141,31 @@ int main(int argc, char* argv[]) {
     std::map<std::string, int32> last; // handler name -> last value
     std::map<std::string, int> count;
     for (const std::string& name : doc.handlerNames()) {
-        (void)doc.bind(name, [&last, &count, name](EtWidget&, int32 v) { last[name] = v; ++count[name]; });
+        (void)doc.bind(name, [&last, &count, name](ExBasic&, int32 v) { last[name] = v; ++count[name]; });
     }
     (void)win->render(); // computes the widget origins used by the input paths
 
-    auto* view = doc.get<EtXmlListView>("viewFiles");
+    auto* view = doc.get<ExXmlListView>("viewFiles");
     expect(view && view->view().getCount() == 9 && view->getSelected() == 1,
            "ListView handles selected before items");
     if (view) {
         win->giveFocus(view);
-        EtKey key;
-        key.code = EtKeyCode::Down;
+        ExKey key;
+        key.code = ExKeyCode::Down;
         expect(host.dispatchKey(key) && view->getSelected() == 2 &&
                count["selectionChanged"] == 1 && last["selectionChanged"] == 2,
                "native ListView selection reaches the XML handler once");
     }
 
-    auto* surface = doc.get<EtXmlSurface>("previewSurface");
+    auto* surface = doc.get<ExXmlSurface>("previewSurface");
     expect(surface && surface->getPlaceholder() == "프레임 대기 중" && !surface->present(),
            "Surface shows the XML placeholder until the first frame");
-    const auto producer = surface ? surface->producer() : EtSurface::Producer{};
-    const auto paint = [](cr_surface_t* image) {
-        cr_t* cr = cr_create(image);
-        cr_set_source_rgb(cr, 0., 1., 0.);
-        cr_paint(cr);
-        cr_destroy(cr);
+    const auto producer = surface ? surface->producer() : ExSurface::Producer{};
+    const auto paint = [](exgl_surface_t* image) {
+        exgl_t* cr = exgl_create(image);
+        exgl_set_source_rgb(cr, 0., 1., 0.);
+        exgl_paint(cr);
+        exgl_destroy(cr);
         return true;
     };
     if (surface) {
@@ -175,14 +174,14 @@ int main(int argc, char* argv[]) {
         (void)win->render();
         const ExPoint center = surface->getRect().center();
         auto* output = win->canvas->gc.crs;
-        cairo_surface_flush(output);
-        const auto* row = cr_image_surface_get_data(output) + center.y * cr_image_surface_get_stride(output);
+        exgl_surface_flush(output);
+        const auto* row = exgl_image_surface_get_data(output) + center.y * exgl_image_surface_get_stride(output);
         expect(reinterpret_cast<const uint32*>(row)[center.x] == 0xff00ff00U,
                "Surface draws the published frame over the placeholder");
     }
 
-    auto* dialog = doc.get<EtXmlDialog>("sampleDialog");
-    auto* apply = doc.get<EtXmlButton>("btnApply");
+    auto* dialog = doc.get<ExXmlDialog>("sampleDialog");
+    auto* apply = doc.get<ExXmlButton>("btnApply");
     expect(dialog && apply && dialog->getTitle() == "카메라 설정" &&
            !dialog->isActive() && apply->getParent() == dialog, "Dialog starts as editable inline content");
     if (dialog && apply) {
@@ -190,31 +189,31 @@ int main(int argc, char* argv[]) {
         expect(dialog->open(apply) && !dialog->open() && dialog->isActive() && win->getFocused() == apply,
                "Dialog acquires focus for a single modal session");
         expect(doc.screen()->findById("btnApply") == apply &&
-               doc.bind("applyClicked", [dialog](EtWidget&, int32) { dialog->accept(); }) == 1,
+               doc.bind("applyClicked", [dialog](ExBasic&, int32) { dialog->accept(); }) == 1,
                "open Dialog remains searchable and bindable");
         expect(host.resizeHeadless(820, 690) && dialog->getX() == 560 && dialog->getY() == 490 &&
                dialog->getParent()->area == ExRect(0, 0, 820, 690) && host.resizeHeadless(800, 680),
                "modal backdrop and child anchors follow the parent");
-        EtKey key;
-        key.code = EtKeyCode::Return;
+        ExKey key;
+        key.code = ExKeyCode::Return;
         expect(host.dispatchKey(key) && !dialog->getVisible() && !dialog->isActive() &&
                dialog->getParent() == doc.screen() && win->getFocused() == view &&
                count["dialogFinished"] == 1 && last["dialogFinished"] == 1,
                "accept restores focus, parent and result");
-        key.code = EtKeyCode::Escape;
+        key.code = ExKeyCode::Escape;
         expect(dialog->open() && host.dispatchKey(key) && !dialog->isActive() &&
                count["dialogFinished"] == 2 && last["dialogFinished"] == 0,
                "Escape cancels a reopened Dialog");
         expect(dialog->open(), "reopen before hiding");
         dialog->setVisible(false);
-        expect(!EtDialog::active(*win) && count["dialogFinished"] == 3 && last["dialogFinished"] == 0,
+        expect(!ExDialog::active(*win) && count["dialogFinished"] == 3 && last["dialogFinished"] == 0,
                "hiding an open dialog cancels its session exactly once");
         dialog->setVisible(true);
         ExApp::collect();
         (void)win->render();
     }
 
-    auto* field = doc.get<EtTextField>("txtName");
+    auto* field = doc.get<ExTextField>("txtName");
     expect(field && field->getPlaceholder() == "이름 입력", "XML text field is registered and configured");
     if (field) {
         tap(field, 10, 10);
@@ -232,9 +231,9 @@ int main(int argc, char* argv[]) {
     }
 
     // RadioButton: a tap checks one and clears the rest of the group
-    EtRadioButton* low = doc.get<EtRadioButton>("rdoLow");
-    EtRadioButton* mid = doc.get<EtRadioButton>("rdoMid");
-    EtRadioButton* high = doc.get<EtRadioButton>("rdoHigh");
+    ExRadioButton* low = doc.get<ExRadioButton>("rdoLow");
+    ExRadioButton* mid = doc.get<ExRadioButton>("rdoMid");
+    ExRadioButton* high = doc.get<ExRadioButton>("rdoHigh");
     expect(low && mid && high, "radio buttons exist");
     if (low && mid && high) {
         expect(mid->getChecked() && !low->getChecked() && !high->getChecked(), "document radio state");
@@ -247,7 +246,7 @@ int main(int argc, char* argv[]) {
     }
 
     // SpinBox: press steps, repeat keeps stepping, clamps at max
-    EtSpinBox* spn = doc.get<EtSpinBox>("spnTemp");
+    ExSpinBox* spn = doc.get<ExSpinBox>("spnTemp");
     expect(spn != nullptr, "spinbox exists");
     if (spn) {
         send(spn, Ex_CbButPress, 5, 20);
@@ -269,12 +268,12 @@ int main(int argc, char* argv[]) {
         return ExFocusScope(*win).dispatchKey(message);
     };
     // ListBox: tap selects, drag scrolls without selecting
-    EtListBox* lst = doc.get<EtListBox>("lstFiles");
+    ExListBox* lst = doc.get<ExListBox>("lstFiles");
     expect(lst != nullptr, "listbox exists");
     if (lst) {
         expect(lst->getItemCount() == 8 && lst->getSelectedText() == "report.pdf", "list items and selection");
         int clicks = 0;
-        lst->on(EtEvent::Click, [&clicks](EtWidget&, int32) { ++clicks; });
+        lst->on(ExEvent::Click, [&clicks](ExBasic&, int32) { ++clicks; });
         send(lst, Ex_CbButPress, 50, 5);
         send(lst, Ex_CbButRelease, 50, 5, 0U, Ex_PtrCancelled);
         expect(win->getCapture() == nullptr && lst->getSelected() == 2 &&
@@ -325,11 +324,11 @@ int main(int argc, char* argv[]) {
         lst->setItemHeight(0);
         lst->setSelected(2);
         lst->scrollTo(0);
-        lst->on(EtEvent::Click, {});
+        lst->on(ExEvent::Click, {});
     }
 
     // TabBar: tap in the third tab
-    EtTabBar* tab = doc.get<EtTabBar>("tabMode");
+    ExTabBar* tab = doc.get<ExTabBar>("tabMode");
     expect(tab != nullptr, "tabbar exists");
     if (tab) {
         tap(tab, tab->getW() - 10, 10);
@@ -337,21 +336,21 @@ int main(int argc, char* argv[]) {
     }
 
     // ComboBox: open, pick from the popup list, reopen and dismiss outside
-    EtComboBox* cmb = doc.get<EtComboBox>("cmbLang");
+    ExComboBox* cmb = doc.get<ExComboBox>("cmbLang");
     expect(cmb != nullptr, "combobox exists");
     if (cmb) {
         tap(cmb, 20, 20);
         expect(cmb->isOpen(), "tap opens the popup");
         (void)win->render();
-        EtComboPopup* pop = nullptr;
+        ExComboPopup* pop = nullptr;
         for (ExWidget* c = doc.screen()->getChildHead(); c != nullptr; c = c->getBroNext()) {
-            if (ExIsBase<EtComboPopup>(c)) {
-                pop = static_cast<EtComboPopup*>(c);
+            if (ExIsBase<ExComboPopup>(c)) {
+                pop = static_cast<ExComboPopup*>(c);
             }
         }
         expect(pop != nullptr && pop->getList() != nullptr, "popup is a child of the screen");
         if (pop != nullptr && pop->getList() != nullptr) {
-            EtListBox* pl = pop->getList();
+            ExListBox* pl = pop->getList();
             expect(pl->getItemCount() == 7, "popup lists the items");
             send(pl, Ex_CbButPress, 20, 3 * pl->getItemHeight() + 10);
             send(pl, Ex_CbButRelease, 20, 3 * pl->getItemHeight() + 10, 0U, Ex_PtrCancelled);
@@ -370,8 +369,8 @@ int main(int argc, char* argv[]) {
         expect(cmb->isOpen(), "reopens");
         const int before = count["langChanged"];
         for (ExWidget* c = doc.screen()->getChildHead(); c != nullptr; c = c->getBroNext()) {
-            if (ExIsBase<EtComboPopup>(c) && c->getFlags(Ex_Destroyed) == 0U) {
-                tap(static_cast<EtWidget*>(c), 790, 470); // outside the list; detaches c
+            if (ExIsBase<ExComboPopup>(c) && c->getFlags(Ex_Destroyed) == 0U) {
+                tap(static_cast<ExBasic*>(c), 790, 470); // outside the list; detaches c
                 break;
             }
         }
@@ -403,7 +402,7 @@ int main(int argc, char* argv[]) {
     expect(host.renderPng(argv[2]), "png written");
     if (dialog) expect(dialog->open(), "open a dialog before unloading the document");
     doc.unload();
-    expect(!EtDialog::active(*win) && !producer.publish(8, 8, paint),
+    expect(!ExDialog::active(*win) && !producer.publish(8, 8, paint),
            "unloading the gallery retires the active dialog and producer");
     printf("widgets_test: %s\n", failures == 0 ? "ok" : "FAILED");
     return host.finish(failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE);

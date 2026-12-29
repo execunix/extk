@@ -31,11 +31,11 @@ AppDemoWndMain
 └─ pan2  panes[2] ─ btns2[0] … btns2[5]
 ```
 
-The [terminal callback on_enum()](../../../../appdemo/src/appdemo.cpp) increments `subtype` on each `Ex_CbEnumEnter` and prints the current node’s `isFlagVisible()` result. The [button callback onEnum()](../../../../appdemo/src/view/wndmain.cpp) returns `Ex_Discard` when this flag is clear. The [traversal functions](../../../../libex2/exwidget.cpp) then skip both the children and the leave callback for that node. The two directions also start at opposite ends of each sibling list.
+The [terminal callback on_enum()](../../../../appdemo/src/appdemo.cpp) increments `subtype` on each `Ex_CbEnumEnter` and prints the current node’s `isFlagVisible()` result. The [button callback onEnum()](../../../../appdemo/src/view/wndmain.cpp) returns `Ex_Discard` when this flag is clear. The [traversal functions](../../../../libex2/extk/exwidget.cpp) then skip both the children and the leave callback for that node. The two directions also start at opposite ends of each sibling list.
 
 ## Calculate the layout of an 800 × 480 window
 
-[WndMain::onLayout()](../../../../appdemo/src/view/wndmain.cpp) reserves 36 pixels for the title and 30 for the menu, then insets all four edges by 16 pixels. Applying [ExRect::offset() and inset()](../../../../libex2/exgeomet.h) leaves a working rectangle of `(16, 82, 768, 382)`. The coordinates below are `(x, y, width, height)` relative to the parent. Each percentage uses integer division.
+[WndMain::onLayout()](../../../../appdemo/src/view/wndmain.cpp) reserves 36 pixels for the title and 30 for the menu, then insets all four edges by 16 pixels. Applying [ExRect::offset() and inset()](../../../../libex2/extk/exgeomet.h) leaves a working rectangle of `(16, 82, 768, 382)`. The coordinates below are `(x, y, width, height)` relative to the parent. Each percentage uses integer division.
 
 | Panel | Position and size within the working rectangle | Startup geometry |
 | --- | --- | --- |
@@ -47,7 +47,7 @@ Each `panes[i].layout()` calls the same listener again with a panel as the targe
 
 ## Distinguish movement from visibility
 
-Move the panel with `Move Left` and resize the window horizontally. The [WM_SIZE handler](../../../../libex2/exwproc.cpp) calculates the new layout from the new dimensions, so the previous manual offset is lost. An unchanged size skips the layout pass.
+Move the panel with `Move Left` and resize the window horizontally. The [WM_SIZE handler](../../../../libex2/extk/exwproc.cpp) calculates the new layout from the new dimensions, so the previous manual offset is lost. An unchanged size skips the layout pass.
 
 `setVisible(false)` releases input state, clears `visualRgn`, and requests a region rebuild. The children retain their own flags. If a button marked `[*]` is missing, inspect its parents. `isVisible()` checks ancestor flags up to the disjoint `ExWindow`. A later rendering pass accounts for occlusion by other widgets.
 

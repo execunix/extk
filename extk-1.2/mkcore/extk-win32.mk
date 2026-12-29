@@ -1,5 +1,6 @@
 #
 # Copyleft 2007 C.H Park <execunix@gmail.com>
+# SPDX-License-Identifier: MPL-2.0
 #
 
 include $(TOPDIR)/mkcore/config.mk
@@ -25,16 +26,19 @@ else
 DFLAG += -O0 -g -D_DEBUG -DDPRINT
 endif
 
-# GUI applications use the Cairo build of libex2 and their own toolkit objects.
-vpath %.cpp $(TOPDIR)/libextk
-ETSRCS := $(notdir $(wildcard ../libextk/*.cpp))
+# MSYS2 builds the EXGL widget archive alongside the application.
+vpath %.cpp $(TOPDIR)/libex2/exux
+EXUX_SRCS := $(notdir $(wildcard ../libex2/exux/*.cpp))
 APPSRCS := $(sort $(wildcard src/*.cpp src/view/*.cpp))
-CXXSRCS := $(ETSRCS) $(APPSRCS)
-ETOBJS := $(addprefix $(OBJDIR)/,$(ETSRCS:%.cpp=%.o))
+CXXSRCS := $(EXUX_SRCS) $(APPSRCS)
+EXUX_OBJS := $(addprefix $(OBJDIR)/,$(EXUX_SRCS:%.cpp=%.o))
 APPOBJS := $(addprefix $(OBJDIR)/,$(APPSRCS:%.cpp=%.o))
 
-INCS := -I../libex2 -I../libextk -Isrc $(shell $(PKG_CONFIG) --cflags $(PACKAGES))
+INCS := $(EXUX_INCS) -Isrc $(shell $(PKG_CONFIG) --cflags $(PACKAGES))
 LIBS := $(shell $(PKG_CONFIG) --libs $(PACKAGES)) -lgdi32 -luser32 -lshell32 -limm32 -lws2_32
+# Keep application flags and native painter headers out of the widget archive.
+$(EXUX_OBJS): private DFLAG := $(DFLAG)
+$(EXUX_OBJS): private INCS := $(EXUX_INCS) $(shell $(PKG_CONFIG) --cflags freetype2 icu-uc)
 CXXFLAGS += $(DFLAG) $(INCS) -std=c++17
 
 #############################################################################
@@ -48,10 +52,10 @@ $(OBJDIR)/%.o: %.cpp $(OBJDIR)/%.d win32.mk $(TOPDIR)/mkcore/extk-win32.mk
 
 # Select Win32 without overriding a caller-supplied MinGW cross toolchain.
 $(CORE): force-libex2
-	$(MAKE) -C $(TOPDIR)/libex2/target-ar all CONF=_win32 RENDERER=cairo OUTDIR="$(OUTDIR)"
+	$(MAKE) -C $(TOPDIR)/libex2/target-ar all CONF=_win32 OUTDIR="$(OUTDIR)"
 
 # Replace the archive so removed or renamed objects cannot survive a rebuild.
-$(TOOLKIT): $(ETOBJS) $(TOPDIR)/libextk/extk.h
+$(TOOLKIT): $(EXUX_OBJS) $(TOPDIR)/libex2/exux/exux2.h
 	$(RM) $@.tmp
 	$(AR) rcs $@.tmp $(filter %.o,$^)
 	mv -f $@.tmp $@
@@ -60,4 +64,7 @@ clean:
 	rm -rf $(OBJDIR) $(TARGET)
 
 .PHONY: all release clean test force-libex2
+include $(TOPDIR)/mkcore/cairo.mk
+# pkg-config already supplied the MinGW include directories.
+CAIRO_INCS :=
 include $(TOPDIR)/mkcore/depend.mk

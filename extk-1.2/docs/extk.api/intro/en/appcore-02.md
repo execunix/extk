@@ -39,7 +39,7 @@ The program prints one `PASS tcp` line and one `PASS batch` line. Even in the sa
 | --- | --- | --- |
 | Startup | [main() in appcore.cpp](../../../../appcore/src/appcore.cpp) | Creates `ExWatch mainWatch` and registers it with `ExInitProcess()`. The object lives until the process exits. |
 | Parse commands | [parse() in command.cpp](../../../../appcore/src/command.cpp) | Stores arguments and defaults in [Options](../../../../appcore/src/testcase.h). A full self-test creates one set of options per test. |
-| Start test | [execute() in runner.cpp](../../../../appcore/src/runner.cpp) | Calls `main.init(WatchNet::IoCapacity, 0)` and `main.enter()`, then creates fresh `Stats` and `Run` objects. |
+| Start test | [execute() in runner.cpp](../../../../appcore/src/runner.cpp) | Calls `main.init(mainStorage, 0)` and `main.enter()`, then creates fresh `Stats` and `Run` objects. |
 | Process events | [network.cpp](../../../../appcore/src/test/network.cpp) · [watch.cpp](../../../../appcore/src/test/watch.cpp) | Each test prepares sockets, timers, or storage for posted work. The default TCP self-test runs `Run::process()` on the Main Watch. The `tcp listen` command runs it on `WatchNet`. |
 | Report results | [execute() and summary() in runner.cpp](../../../../appcore/src/runner.cpp) | Waits for any workers to exit. After `leave()` and `fini()` on the Main Watch, prints the verdict and statistics. |
 | Shutdown | [main() in appcore.cpp](../../../../appcore/src/appcore.cpp) | The `halt` command ends input. `ExFiniProcess()` releases the process registration. |
@@ -58,24 +58,26 @@ The first line shows `READY tcp` followed by the port assigned by the operating 
 
 ### 2.1. How the Main Watch differs from worker watches
 
-When `appcore` starts, the main thread is already running `main()`. [ExInitProcess()](../../../../libex2/exthread.cpp) records the thread ID in `mainWatch` and stores the address of `mainWatch` in thread-local storage. From then on, `ExThread::self()` on the main thread points to the Main Watch.
+When `appcore` starts, the main thread is already running `main()`. [ExInitProcess()](../../../../libex2/excu/exthread.cpp) records the thread ID in `mainWatch` and stores the address of `mainWatch` in thread-local storage. From then on, `ExThread::self()` on the main thread points to the Main Watch.
 
-The second argument to [ExWatch::init()](../../../../libex2/exwatch.cpp) specifies the stack size for a new thread. The table compares how `appcore` initializes the Main Watch and the worker watches it creates later.
+The second argument to [ExWatch::init()](../../../../libex2/excu/exwatch.cpp) specifies the stack size for a new thread. The table compares how `appcore` initializes the Main Watch and the worker watches it creates later.
 
 | Step | Main Watch | Network worker `WatchNet` |
 | --- | --- | --- |
 | Thread association | `ExInitProcess(&mainWatch, …)` attaches the watch to the existing main thread. | [execute()](../../../../appcore/src/runner.cpp) creates a [WatchNet](../../../../appcore/src/testcase.h) instance. |
-| Initialization | `main.init(WatchNet::IoCapacity, 0)` prepares I/O and timers on the main thread. | `worker->init(capacity, 4U * 1024U * 1024U)` starts a new thread with a 4 MiB stack. |
+| Initialization | `main.init(mainStorage, 0)` prepares I/O and timers on the main thread. | `worker->init(workerStorage, 4U * 1024U * 1024U)` starts a new thread with a 4 MiB stack. |
 | Execution | The main thread takes the lock with `main.enter()` and runs the event loop. | The new thread enters `ExWatch::proc()`, takes the lock, and calls `IoWorker::process()`. |
 | Shutdown | `leave()` and `fini()` clean up after each test. `ExFiniProcess()` detaches the watch from the main thread. | `worker->fini()` waits for the thread to exit before releasing I/O resources. |
 
-Constructing an `ExWatch` and starting its thread are separate steps. In the [batch posting test](../../../../appcore/src/test/watch.cpp), `lane.worker.init(8)` uses the [default stack size](../../../../libex2/exwatch.h) for its second argument, so each worker starts its own thread.
+`mainStorage` and `workerStorage` are separate `ExWatch::Storage<WatchNet::IoCapacity>` objects. The main thread reuses its static storage between tests. The worker releases its storage before `execute()` returns.
+
+Constructing an `ExWatch` and starting its thread are separate steps. In the [batch posting test](../../../../appcore/src/test/watch.cpp), `lane.worker.init(8)` uses the [default stack size](../../../../libex2/excu/exwatch.h) for its second argument, so each worker starts its own thread.
 
 ### 2.2. The thread that handles sockets
 
 Selecting [Connect 4](../../../refdoc/en/app/appdemo.md#connect-4) starts one `appcore` process from `appdemo` and sends `tcp listen 0` once on standard input. The [WatchNet](../../../../appdemo/src/watchnet.h) in `appdemo` connects four sockets to the same port reported in `READY tcp`.
 
-In `appcore`, [Network::accept()](../../../../appcore/src/test/network.cpp) selects a free `Peer` for each connection and calls [ExServer::accept()](../../../../libex2/exsocket.cpp). All four accepted sockets register with the `IoMux` of the server's `WatchNet`. That one thread runs callbacks for ready sockets in sequence. Each socket tracks its own incoming header, session number, sequence number, and reply queue. The listener stays open separately.
+In `appcore`, [Network::accept()](../../../../appcore/src/test/network.cpp) selects a free `Peer` for each connection and calls [ExServer::accept()](../../../../libex2/excu/exsocket.cpp). All four accepted sockets register with the `IoMux` of the server's `WatchNet`. That one thread runs callbacks for ready sockets in sequence. Each socket tracks its own incoming header, session number, sequence number, and reply queue. The listener stays open separately.
 
 [WatchNet defines two separate limits](../../../../appcore/src/testcase.h). `IoCapacity` reserves 64 slots for monitored events, including the wake event and the listening socket. `MaxTcpPeers` limits the number of accepted TCP connections open at once. The current limit is 16, and `Connect 4` uses four of those slots.
 
@@ -114,6 +116,8 @@ In [protocol.h](../../../../appcore/src/protocol.h), `encode()` and `decode()` w
 | 12–15 | 4 bytes | Session number |
 | 16–23 | 8 bytes | Monotonic timestamp recorded by the requester (µs) |
 
+
+The console load test allows a 64 KiB body, enough to fill an entire input ring. In this mode the server consumes the 24-byte header first and remembers its fields while waiting for the payload.
 When the entire header arrives, `Network::frame()` uses `peek()` to inspect it without advancing the read position. For a valid header, the function writes the combined header and payload length to `packet->length`. With a 16-byte payload, `ExStream` reports `Readable` once it has collected 40 bytes.
 
 ### 3.2. Splitting a header and combining two frames
@@ -126,7 +130,7 @@ If the receive buffer contains all 80 bytes, `Network::read()` reads the first 4
 
 `Network::request()` checks the request, changes the frame type to a reply, and queues it. `drainReplies()` encodes and sends replies when they are due. The payload pattern depends on the session number, sequence number, and byte offset. Both endpoints check it, so they can detect corrupted data even when the frame length is correct.
 
-On the client, `receiveReply()` checks the session, sequence number, payload length, and request timestamp. Out-of-order TCP replies fail the test. For UDP, the client records later replies that arrive early and waits for the missing sequence numbers.
+The client and `appdemo` share [`RequestWindow`](../../../../appcore/src/protocol.h). Each accepted request occupies one of 64 slots. `acknowledge()` checks the session, sequence number, body length, timestamp, and deadline. TCP requires replies in order. UDP records an early reply but keeps its slot until the gap closes. Later replies cannot postpone the oldest request’s deadline. Reconnecting starts a new session, so a late reply cannot satisfy a new request with the same sequence number.
 
 ![A request and reply with 16-byte payloads each occupy 40 bytes. The client compares the request timestamp in the reply against its Ticket and records the elapsed time as a sample.](img/appcore-02-02-tcp-roundtrip.svg)
 
@@ -159,13 +163,13 @@ If the sender overwrites the array immediately after `postBatch()` succeeds, the
 
 ### 4.2. Mutex lock order for the Main Watch and workers
 
-The Main Watch and each worker have their own [ExMutex](../../../../libex2/exwatch.h). The diagram shows the Main Watch posting a batch while a worker waits. Read each thread's actions from top to bottom. Horizontal arrows show work and completion notifications passing through queues. See [Part 03 on I/O waits](appcore-03.md#33-lock-order-during-io-waits) for the platform-specific steps between `leave()` and `enter()`.
+The Main Watch and each worker have their own [ExMutex](../../../../libex2/excu/exwatch.h). The diagram shows the Main Watch posting a batch while a worker waits. Read each thread's actions from top to bottom. Horizontal arrows show work and completion notifications passing through queues. See [Part 03 on I/O waits](appcore-03.md#33-lock-order-during-io-waits) for the platform-specific steps between `leave()` and `enter()`.
 
 ![The Main Watch keeps its lock while posting to the worker queue. The worker reacquires its lock, checks the work, and posts a completion notification. The Main Watch reacquires its lock to handle the notification.](img/appcore-02-04-lock-order.svg)
 
-[postBatch() and post()](../../../../libex2/exwatch.cpp) use atomic operations to reserve queue slots without locking the receiving watch's mutex. They store the callback and data addresses, then notify the receiver. If the receiving thread is already running, it can begin the callback before the posting function returns.
+[postBatch() and post()](../../../../libex2/excu/exwatch.cpp) use atomic operations to reserve queue slots without locking the receiving watch's mutex. They store the callback and data addresses, then notify the receiver. If the receiving thread is already running, it can begin the callback before the posting function returns.
 
-[drainPosts()](../../../../libex2/exwatch.cpp) copies the queue entry and **releases its slot before invoking the callback**. The worker uses the copied address to read `Lane::values`. The array can be reused only after [onReceipt()](../../../../appcore/src/test/watch.cpp) confirms that the final item has been processed. At that point, `group.release()` reduces the workload assigned to the worker.
+[drainPosts()](../../../../libex2/excu/exwatch.cpp) copies the queue entry and **releases its slot before invoking the callback**. The worker uses the copied address to read `Lane::values`. The array can be reused only after [onReceipt()](../../../../appcore/src/test/watch.cpp) confirms that the final item has been processed. At that point, `group.release()` reduces the workload assigned to the worker.
 
 Even if a test stops before the completion notification arrives, `Exchange::run()` waits for the worker thread to finish with `fini()` before releasing the array. The worker can exit without acquiring the Main Watch mutex. When changing shutdown logic, ensure that the caller of `join()` holds no lock the worker needs to exit.
 
@@ -191,4 +195,4 @@ In the next article, you'll build a client with `ExWatch`, `ExDatagram`, and `Ex
 
 - [appcore detailed design](../../../../appcore/SDD.en.md)
 - [Code walkthrough of one TCP request and reply](../../../refdoc/en/app/appcore-01.md)
-- [The ExWatch event loop and platform-specific waits](libec2-03.md) · [Connecting worker threads with ExTimer and ExEvent](libec2-04.md)
+- [The ExWatch event loop and platform-specific waits](libec2-03.md) · [Connecting worker threads with ExTimer and ExEvCnt](libec2-04.md)

@@ -9,7 +9,7 @@
 **핵심 요약**
 
 - `generateProject()`가 만든 파일 중 프로젝트 XML을 담은 코드는 다시 생성할 때 갱신되고, 사용자가 편집하는 진입점과 Makefile은 기본적으로 유지됩니다.
-- 진입점의 `onModule`에서 `EtDoc::bind()`로 함수를 연결하면 대화상자를 다시 열 때 새 문서에도 같은 함수를 연결할 수 있습니다.
+- 진입점의 `onModule`에서 `ExDoc::bind()`로 함수를 연결하면 대화상자를 다시 열 때 새 문서에도 같은 함수를 연결할 수 있습니다.
 - **빌드 및 실행**을 고르면 편집기가 100 ms마다 `ProjectBuildJob`의 상태를 확인합니다. `Build`와 `Run`을 마치면 `Done`, 빌드나 실행에 실패하면 `Failed`입니다.
 
 ## 작업 폴더에 프로젝트 생성하기
@@ -25,23 +25,23 @@ ls "$work"
 echo "$work"
 ```
 
-[generateProject()](../../../../extkbldr/src/projectgen.cpp)는 `EtCodegenOptions`에서 출력 위치와 이름을 정하고 각 파일의 경로, 내용, 사용자 편집 여부를 `EtCodegenFile`에 기록합니다. 아래 표에서 네 파일의 역할을 확인하면 됩니다.
+[generateProject()](../../../../extkbldr/src/projectgen.cpp)는 `ExCodegenOptions`에서 출력 위치와 이름을 정하고 각 파일의 경로, 내용, 사용자 편집 여부를 `ExCodegenFile`에 기록합니다. 아래 표에서 네 파일의 역할을 확인하면 됩니다.
 
 | 파일 | 역할 | 재생성할 때 |
 | --- | --- | --- |
 | `settings-demo_project.h` | `SettingsDemoProject::load()`와 `resourceDir()` 선언 | 갱신합니다. |
-| `settings-demo_project.cpp` | 프로젝트와 화면 XML을 문자열로 포함하고 `EtProject::parse()`에 공급합니다. | 갱신합니다. |
-| `settings-demo_main.cpp` | [`EtHost::runGui()`](../api/EtHost.md#rungui)가 시작한 GUI 스레드에서 `runWindow()`가 윈도우를 열고 모듈별 콜백을 연결한 뒤 이벤트 루프를 실행합니다. | 기존 파일을 유지합니다. |
+| `settings-demo_project.cpp` | 프로젝트와 화면 XML을 문자열로 포함하고 `ExProject::parse()`에 공급합니다. | 갱신합니다. |
+| `settings-demo_main.cpp` | [`ExHost::runGui()`](../api/ExHost.md#rungui)가 시작한 GUI 스레드에서 `runWindow()`가 윈도우를 열고 모듈별 콜백을 연결한 뒤 이벤트 루프를 실행합니다. | 기존 파일을 유지합니다. |
 | `settings-demo.mk` | 실행 파일의 소스, 라이브러리와 컴파일 옵션을 지정합니다. | 기존 파일을 유지합니다. |
 
 글꼴과 이미지는 별도 파일입니다. 생성한 앱은 기본적으로 생성 시점의 프로젝트 폴더를 기준으로 리소스를 찾습니다. 폴더를 옮기면 상대 경로 구조를 유지하고 새 기준 폴더를 실행 파일의 첫 인자로 지정해주세요.
 
 ## 일반 버튼에 함수 연결하기
 
-`settings-demo_main.cpp`에서 `app.onModule` 람다 안의 `Use doc.bind` 주석 자리에 아래 코드를 넣고 저장해주세요. [EtDoc::bind()](../../../../libextk/etdoc.h)는 현재 문서에서 지정한 핸들러 이름을 사용하는 위젯에 함수를 연결합니다. 화면을 새로 만들 때마다 `onModule`이 호출되므로 대화상자를 다시 열어도 그 문서의 핸들러를 연결할 수 있습니다.
+`settings-demo_main.cpp`에서 `app.onModule` 람다 안의 `Use doc.bind` 주석 자리에 아래 코드를 넣고 저장해주세요. [ExDoc::bind()](../../../../libex2/exux/exdoc.h)는 현재 문서에서 지정한 핸들러 이름을 사용하는 위젯에 함수를 연결합니다. 화면을 새로 만들 때마다 `onModule`이 호출되므로 대화상자를 다시 열어도 그 문서의 핸들러를 연결할 수 있습니다.
 
 ```cpp
-doc.bind("showMessage", [](EtWidget&, int32) {
+doc.bind("showMessage", [](ExBasic&, int32) {
     std::fputs("showMessage clicked\n", stderr);
 });
 ```

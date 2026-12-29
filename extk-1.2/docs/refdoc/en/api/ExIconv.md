@@ -6,7 +6,7 @@ Validate UTF-8 and convert between UTF-8 and either `std::wstring` or `std::u32s
 
 String views include embedded NULs. The text converters accept empty input and keep the original value of `out` on failure. They preserve the input normalization form.
 
-[libex2/exiconv.h](../../../../libex2/exiconv.h) · [libex2/exiconv.cpp](../../../../libex2/exiconv.cpp)
+[libex2/excu/exiconv.h](../../../../libex2/excu/exiconv.h) · [libex2/excu/exiconv.cpp](../../../../libex2/excu/exiconv.cpp)
 
 [`exValidUtf8`](#exvalidutf8) · [`exUtf8ToWide`](#exutf8towide) · [`exWideToUtf8`](#exwidetoutf8) · [`exUtf8ToU32`](#exutf8tou32) · [`exU32ToUtf8`](#exu32toutf8) · [`exWin32Path`](#exwin32path) · [`mbs2wcs`](#mbs2wcs) · [`wcs2mbs`](#wcs2mbs) · [`wcs2utf8`](#wcs2utf8)
 
@@ -17,7 +17,7 @@ Validate an entire UTF-8 byte range.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool exValidUtf8(std::string_view src) noexcept;
 ```
@@ -53,7 +53,7 @@ Convert UTF-8 to native wide text.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool exUtf8ToWide(std::string_view src, std::wstring& out);
 ```
@@ -90,7 +90,7 @@ Convert native wide text to UTF-8.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool exWideToUtf8(std::wstring_view src, std::string& out);
 ```
@@ -127,7 +127,7 @@ Decode UTF-8 into Unicode scalars.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool exUtf8ToU32(std::string_view src, std::u32string& out);
 ```
@@ -164,7 +164,7 @@ Encode Unicode scalars as UTF-8.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool exU32ToUtf8(std::u32string_view src, std::string& out);
 ```
@@ -201,7 +201,7 @@ Prepare a UTF-8 path for wide Win32 file APIs.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 #ifdef WIN32
 bool exWin32Path(std::string_view src, std::wstring& out);
@@ -240,7 +240,7 @@ Convert bytes to a wide buffer.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 int32 mbs2wcs(wchar* wcs, int wcslen, const char* src, int srclen, uint codepage);
 ```
@@ -259,7 +259,12 @@ int32 mbs2wcs(wchar* wcs, int wcslen, const char* src, int srclen, uint codepage
 
 **Description**
 
-Linux uses UTF-8 for `CP_ACP` and system `iconv` modules for other explicitly selected legacy encodings. Windows uses the system code page for `CP_ACP`. Valid output buffers with positive capacity always receive a terminator.
+Linux uses UTF-8 for `CP_UTF8` and `CP_ACP`.
+It validates the input and output size before writing directly to the caller's buffer without
+allocating a temporary string.
+Other explicitly selected legacy encodings use system `iconv` modules.
+Windows uses the system code page for `CP_ACP`.
+Valid output buffers with positive capacity always receive a terminator.
 
 **Returns**
 
@@ -280,7 +285,7 @@ Convert wide text to a byte buffer.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 int32 wcs2mbs(char* mbs, int mbslen, const wchar* src, int srclen, uint codepage);
 ```
@@ -299,7 +304,12 @@ int32 wcs2mbs(char* mbs, int mbslen, const wchar* src, int srclen, uint codepage
 
 **Description**
 
-Linux uses UTF-8 for `CP_ACP` and system `iconv` modules for other explicitly selected legacy encodings. Windows uses the system code page for `CP_ACP`. Valid output buffers with positive capacity always receive a terminator.
+Linux uses UTF-8 for `CP_UTF8` and `CP_ACP`.
+It validates the input and output size before writing directly to the caller's buffer without
+allocating a temporary string.
+Other explicitly selected legacy encodings use system `iconv` modules.
+Windows uses the system code page for `CP_ACP`.
+Valid output buffers with positive capacity always receive a terminator.
 
 **Returns**
 
@@ -320,7 +330,7 @@ Convert a null-terminated 16-bit or 32-bit string to UTF-8.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 const char* wcs2utf8(const ucs2_t* wcs);
 const char* wcs2utf8(const ucs4_t* wcs);
@@ -357,7 +367,7 @@ Legacy conversion with thread-local storage.
 Call `roundTrip()` to compare Korean text and a supplementary character before and after a wide-string conversion. The example also checks that a truncated UTF-8 sequence leaves the previous result intact.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool roundTrip() {
     const std::string input = u8"한글 \U0001F600";
@@ -371,4 +381,4 @@ bool roundTrip() {
 
 The expected result on Linux and Windows is `true`.
 
-[utf8.cpp](../../../../libextk/tests/utf8.cpp) · [Back to top](#exiconv-api) · [API index](README.md)
+[utf8.cpp](../../../../libex2/exux/tests/utf8.cpp) · [Back to top](#exiconv-api) · [API index](README.md)

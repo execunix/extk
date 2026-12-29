@@ -1,14 +1,17 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #ifndef __corereport_h__
 #define __corereport_h__
 
+#include "../../appcore/src/protocol.h"
+#include <algorithm>
 #include <array>
 #include <charconv>
 #include <cstdio>
+#include <iterator>
 #include <string_view>
 
 // Only consume the self-test records. Debug builds also print diagnostic lines.
@@ -19,7 +22,8 @@ struct CoreReport {
         Verdict verdict = Pass;
         char duration[16]{};
     };
-    std::array<Row, 12> rows{};
+    static constexpr size_t TestCount = std::size(core::SelfTests);
+    std::array<Row, TestCount> rows{};
     size_t used = 0;
     unsigned counts[3]{};
     bool complete = false;
@@ -27,12 +31,14 @@ struct CoreReport {
     void read(std::string_view output, int exitCode) {
         *this = {};
         std::string_view summary;
+        std::array<bool, TestCount> seen{};
         while (!output.empty()) {
             const auto end = output.find('\n');
             auto line = output.substr(0, end);
             output.remove_prefix(end == output.npos ? output.size() : end + 1);
             if (!line.empty() && line.back() == '\r') line.remove_suffix(1);
             if (line.substr(0, 8) == "SUMMARY ") {
+                if (!summary.empty() || used != rows.size()) return;
                 summary = line;
                 continue;
             }
@@ -40,9 +46,19 @@ struct CoreReport {
             if (prefix != "PASS " && prefix != "FAIL " && prefix != "SKIP ") continue;
             line.remove_prefix(5);
             const auto name = line.substr(0, line.find(' '));
-            if (used == rows.size() || name.empty() || name.size() >= sizeof(Row::name) ||
-                name.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789_-") != name.npos)
+            const auto found = std::find(std::begin(core::SelfTests), std::end(core::SelfTests), name);
+            if (found == std::end(core::SelfTests) || name.size() >= sizeof(Row::name)) return;
+            auto& present = seen[found - std::begin(core::SelfTests)];
+            if (present) return;
+            present = true;
+            // Only these tests require facilities absent from the Windows self-test.
+            if (prefix == "SKIP ") {
+#ifdef WIN32
+                if (name != "local" && name != "serial") return;
+#else
                 return;
+#endif
+            }
             Row& row = rows[used++];
             name.copy(row.name, name.size());
             row.verdict = prefix == "PASS " ? Pass : prefix == "FAIL " ? Fail : Skip;

@@ -4,9 +4,11 @@
 
 리스너를 등록하고 콜백 인자로 입력 정보를 확인합니다. 콜백의 반환 코드로 다음 리스너에게 입력을 전달할지 결정합니다.
 
-[libex2/excallback.h](../../../../libex2/excallback.h) · [libex2/extypes.h](../../../../libex2/extypes.h) · [libex2/excallback.cpp](../../../../libex2/excallback.cpp) · [libex2/exwproc.cpp](../../../../libex2/exwproc.cpp) · [libex2/exapp.h](../../../../libex2/exapp.h)
+[libex2/excu/excallback.h](../../../../libex2/excu/excallback.h) · [libex2/extk/excbfunc.h](../../../../libex2/extk/excbfunc.h) · [libex2/excu/extypes.h](../../../../libex2/excu/extypes.h) · [libex2/excu/excallback.cpp](../../../../libex2/excu/excallback.cpp) · [libex2/extk/exwproc.cpp](../../../../libex2/extk/exwproc.cpp) · [libex2/extk/exapp.h](../../../../libex2/extk/exapp.h)
 
 [`ExCallback`](#excallback) · [`ExPolyFunc`](#expolyfunc) · [`ExCallbackPool`](#excallbackpool) · [`bind`](#bind) · [`rebind`](#rebind) · [`ExCallbackList`](#excallbacklist) · [`ExListenerList`](#exlistenerlist) · [`ExDrawFunc`](#exdrawfunc) · [`ExFlushFunc`](#exflushfunc) · [`ExCbInfo`](#excbinfo) · [`ExCallbackType`](#excallbacktype) · [`ExCallbackRet`](#excallbackret) · [`Ex_CbActivate`](#ex_cbactivate)
+
+콘솔 앱은 `<excu2.h>`의 [ExCallback](#excallback)과 [ExCbInfo](#excbinfo)를 사용합니다. GUI 앱은 `<extk2.h>`를 포함해 같은 콜백과 함께 [ExDrawFunc](#exdrawfunc)와 [ExFlushFunc](#exflushfunc)를 사용합니다. [위젯의 이름 있는 이벤트](ClassHierarchy.md#libextk)는 `<exux2.h>`에서 `ExBasic::on()`으로 연결합니다.
 
 ## ExCallback
 
@@ -15,7 +17,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExCallback() noexcept;
 ExCallback(const ExCallback&) = delete;
@@ -85,7 +87,7 @@ Linux, Windows. 콜백의 호출 스레드와 수명은 등록 대상에 따릅�
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 template <typename Signature, size_t Bytes = 0>
 class ExPolyFunc;
@@ -125,7 +127,7 @@ Linux, Windows. C++17.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 template <typename T, size_t Capacity = 256> class ExCallbackPool;
 template <size_t Capacity> class ExCallbackBatch;
@@ -188,7 +190,7 @@ Linux, Windows. C++17.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static constexpr size_t capacity = 4 * sizeof(void*);
 template <typename S, typename C, typename F>
@@ -235,7 +237,7 @@ Linux, Windows. 한 객체의 등록, 호출, 해제와 소멸은 같은 스레�
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 // ExCallback
 template <typename A, typename B, typename C>
@@ -290,7 +292,7 @@ Linux와 Windows. 소유 스레드에서 호출합니다.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExCallbackList() noexcept;
 ExCallbackList(const ExCallbackList&) = delete;
@@ -347,7 +349,7 @@ Linux, Windows. 같은 목록의 등록·호출·제거는 한 스레드에서 �
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExListenerList() noexcept;
 ExListenerList(const ExListenerList&) = delete;
@@ -426,7 +428,7 @@ Linux, Windows. 같은 목록의 등록·호출·제거는 한 스레드에서 �
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExDrawFunc() noexcept;
 ExDrawFunc(ExDrawFunc&& src) noexcept;
@@ -452,11 +454,13 @@ ExDrawFunc(A* d, void (A::*f)(B*, C*, D*)) noexcept;
 
 **Library**
 
-`libex2`
+`libex2` · [excbfunc.h](../../../../libex2/extk/excbfunc.h)
 
 **Description**
 
 캔버스는 `ExCanvas*`, 위젯과 변경 영역은 `const ExWgtRes*`와 `const ExRegion*`로 받습니다. 변경 영역으로 그리기를 제한합니다.
+
+위젯의 Draw 콜백에서는 현재 위젯과 다른 위젯을 조작할 수 없습니다. 캡처한 포인터나 멤버 함수를 통해서도 위젯을 생성·삭제하거나 상태, 배치, 표시 여부, 포커스를 바꾸면 안 됩니다. 위젯 상태를 읽고 전달받은 영역에만 그립니다. 상태 변경과 [`damage()`](ExWidget.md#damage) 호출은 입력 처리기나 타이머 등 그리기 콜백 밖에서 합니다.
 
 `ExDrawFunc`는 복사를 금지합니다. 이동하면 원본은 비워집니다. 캡처는 포인터 네 개 크기까지 저장하며 예외 없이 이동할 수 있어야 합니다. 이미 등록된 그리기 함수를 바꿀 때는 호출이 끝난 뒤 `reset()`을 먼저 호출합니다.
 
@@ -470,7 +474,7 @@ Linux, Windows. 콜백의 호출 스레드와 수명은 등록 대상에 따릅�
 
 **See also**
 
-[`ExCairo::ExCairo`](ExCairo.md#excairo) · [`ExRender::render`](ExRender.md#render) · [`ExFlushFunc`](#exflushfunc) · [예제](#examples)
+[`AppCr::AppCr`](AppCr.md#appcr) · [`ExRender::render`](ExRender.md#render) · [`ExFlushFunc`](#exflushfunc) · [예제](#examples)
 
 ## ExFlushFunc
 
@@ -479,7 +483,7 @@ Linux, Windows. 콜백의 호출 스레드와 수명은 등록 대상에 따릅�
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExFlushFunc() noexcept;
 template <typename A, typename W>
@@ -495,7 +499,7 @@ ExFlushFunc(A* d, void (A::*f)(W*, const ExRegion*)) noexcept;
 
 **Library**
 
-`libex2`
+`libex2` · [excbfunc.h](../../../../libex2/extk/excbfunc.h)
 
 **Description**
 
@@ -520,7 +524,7 @@ Linux, Windows. 콜백의 호출 스레드와 수명은 등록 대상에 따릅�
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 uint32 type;
 uint32 subtype;
@@ -572,7 +576,7 @@ Linux, Windows. 콜백의 호출 스레드와 수명은 등록 대상에 따릅�
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 enum class ExCallbackType : uint32;
 const uint32 Ex_CbActivate = static_cast<uint32>(ExCallbackType::Ex_CbActivate);
@@ -616,7 +620,7 @@ Linux, Windows. 콜백의 호출 스레드와 수명은 등록 대상에 따릅�
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 enum class ExCallbackRet : uint32;
 inline bool ExIsHalt(const uint32 r);
@@ -661,7 +665,7 @@ Linux, Windows. 콜백의 호출 스레드와 수명은 등록 대상에 따릅�
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 // ExApp
 static uint32 double_click_time;
@@ -691,7 +695,7 @@ extern uint32 ex_but_timer_default_repeat;
 
 **Value**
 
-기본 반복은 250밀리초 뒤부터 100밀리초 간격입니다. 기본값이 0인 더블클릭 기준은 두 값 모두 설정해야 합니다. 같은 `ExWindow`와 위젯에서 두 번 누를 때 경과 시간이 `double_click_time`(마이크로초, 0.3초는 `300000U`) 미만이고 가로·세로 거리의 합이 `double_click_distance`(픽셀) 미만이면 두 번째 메시지가 `WM_LBUTTONDBLCLK`로 바뀝니다.
+기본 반복은 250밀리초 뒤부터 100밀리초 간격입니다. 기본값이 0인 더블클릭 기준은 두 값 모두 설정해야 합니다. 같은 `ExWindow`와 위젯에서 두 번 누를 때 경과 시간이 `double_click_time`(마이크로초, 0.3초는 `300000U`) 미만이고 가로·세로 거리의 합이 `double_click_distance`(픽셀) 미만이면 두 번째 메시지가 `WM_LBUTTONDBLCLK`로 바뀝니다. 두 입력의 시간 차이는 `ExMsg::time`(밀리초)을 기준으로 계산합니다. 값이 0이면 메시지를 처리할 때 `ExGetTickCount()`로 시간을 구합니다.
 
 **Classification**
 
@@ -706,7 +710,7 @@ Linux, Windows. GUI 스레드에서 입력을 처리합니다.
 한 번 등록한 리스너를 `header()`에서 `body()`로 교체합니다. 중첩 호출과 다음 이벤트를 처리한 결과는 `1232`입니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 struct Reader {
     ExCallback receive{this, &Reader::header};
@@ -740,7 +744,7 @@ bool checkRebind() {
 `fits()`로 저장 조건을 확인한 뒤 같은 콜백을 두 목록에 복사해 등록합니다. 원본을 초기화한 뒤에도 두 복사본은 같은 `calls`를 참조합니다. 두 목록에서 마지막 호출이 끝날 때까지 `calls`를 유지해주세요.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool checkPool() {
     ExCallbackPool<ExCallback, 4> pool("events");
@@ -763,7 +767,7 @@ bool checkPool() {
 호출 형식을 지정하고 포인터 한 개 크기 안에 증가량을 저장합니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool checkIncrement() {
     ExPolyFunc<uint32(uint32), sizeof(void*)> add;
@@ -778,9 +782,9 @@ bool checkIncrement() {
 ```cpp
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
-#include <ex2.h>
+#include <extk2.h>
 
 int main() {
     uint32 total = 0U;
@@ -811,9 +815,9 @@ int main() {
 ```cpp
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
-#include <ex2.h>
+#include <extk2.h>
 
 struct Observer {
     int calls = 0;
@@ -850,7 +854,7 @@ int main() {
 첫 클릭에서만 위젯 상태를 바꿉니다. 다음 예제는 `Ex_CbActivate`를 두 번 전달하고 실제로 등록이 해제되는지 확인합니다. `first=1 second=0`이 출력됩니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 
 static uint32 onFirstClick(void*, ExWidget* wgt, ExCbInfo* cbinfo) {
@@ -885,7 +889,7 @@ int main() {
 다음 조각은 GUI 스레드에서 사용합니다. `trackFocus()`는 자식이 없는 입력 위젯에 연결해주세요. 부모에서 자식으로 포커스를 옮기면 부모는 경로에 남아 `Ex_CbLostFocus`를 받지 않을 수 있습니다. 직접 포커스 대상은 `window->getFocused()`로 확인해주세요. `notifySelection()`은 앱이 정한 항목 번호를 동기적으로 전달합니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static uint32 onFocus(void*, ExWidget* wgt, ExCbInfo* cbinfo) {
     if (cbinfo->subtype == 1U) {
@@ -912,7 +916,7 @@ void notifySelection(ExWidget* list, int32* index) {
 `Draggable::attach()`로 한 위젯에 리스너를 연결해주세요. 누른 위치와 위젯 원점의 차이를 유지하면 끌기 시작할 때 위젯이 튀지 않습니다. 수신자가 먼저 소멸하면 리스너도 해제되도록 `link()`를 사용합니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 struct Draggable {
     ExLife life;
@@ -942,12 +946,13 @@ struct Draggable {
 `Chart`를 그리기 객체로 연결합니다. `drawFunc`는 수신자의 수명을 추적하지 않으므로 `Chart`를 없애기 전에 `detach()`를 호출해주세요.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
+#include <appcr.h>
 
 class Chart {
     void onDraw(ExCanvas* canvas, const ExWgtRes* wgt, const ExRegion* damage) {
-        ExCairo cr(canvas, damage);
-        cr.fill_rect_rgba(ExCairo::Rect(wgt->calcRect()), ExCairo::Color(.1, .1, .1));
+        AppCr cr(canvas, damage);
+        cr.fill_rect_rgba(AppCr::Rect(wgt->calcRect()), AppCr::Color(.1, .1, .1));
     }
 public:
     void attach(ExWidget* wgt) {
@@ -962,14 +967,15 @@ public:
 색상 값을 캡처하고 그리기 함수를 위젯에 이동합니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
+#include <appcr.h>
 #include <utility>
 
 bool setShade(ExWidget& widget, double shade) {
     ExDrawFunc draw;
     if (!draw.bind([shade](ExCanvas* canvas, const ExWgtRes* wgt, const ExRegion* damage) {
-        ExCairo cr(canvas, damage);
-        cr.fill_rect_rgba(ExCairo::Rect(wgt->calcRect()), ExCairo::Color(shade, shade, shade));
+        AppCr cr(canvas, damage);
+        cr.fill_rect_rgba(AppCr::Rect(wgt->calcRect()), AppCr::Color(shade, shade, shade));
     })) return false;
     widget.drawFunc = std::move(draw);
     return true;

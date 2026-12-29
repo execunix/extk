@@ -1,6 +1,12 @@
 #
 # Copyleft 2007 C.H Park <execunix@gmail.com>
+# SPDX-License-Identifier: MPL-2.0
 #
+
+# Keep console, basic GUI and extended GUI header searches separate.
+EXCU_INCS = -I$(TOPDIR)/libex2/excu
+EXTK_INCS = $(EXCU_INCS) -I$(TOPDIR)/libex2/exgl -I$(TOPDIR)/libex2/extk
+EXUX_INCS = $(EXTK_INCS) -I$(TOPDIR)/libex2/exux
 
 # Overridden by command line, e.g., make CONF_SDK=MX8 -j$(nproc)
 

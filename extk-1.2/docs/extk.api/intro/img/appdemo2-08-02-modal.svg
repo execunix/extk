@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="920" height="620" viewBox="0 0 920 620" role="img" aria-labelledby="title desc" xml:lang="ko">
   <title id="title">사용자 리스트뷰 위에 편집기가 열릴 때의 모달 스택</title>
-  <desc id="desc">EtDialog::exec()를 마치면 유효한 이전 포커스를 복원하고 사용자 리스트뷰로 돌아갑니다.</desc>
+  <desc id="desc">ExDialog::exec()를 마치면 유효한 이전 포커스를 복원하고 사용자 리스트뷰로 돌아갑니다.</desc>
   <defs><marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
   <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
   <rect x="1" y="1" width="918" height="618" rx="15" fill="#fff" stroke="#D2E0EC" stroke-width="2"/>
@@ -42,6 +42,6 @@
   <polyline points="260,499 260,518" fill="none" stroke="#8DB2EB" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
   <text x="280" y="513.77" font-size="15.2" font-weight="400" fill="#172E48" text-anchor="start">중첩한 루프에서도 타이머와 그리기, 명령 실행을 처리합니다.</text>
   <polyline points="38,552 882,552" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="460" y="589.27" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">EtDialog::exec()를 마치면 유효한 이전 포커스를 복원하고 사용자 리스트뷰로 돌아갑니다.</text>
+  <text x="460" y="589.27" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">ExDialog::exec()를 마치면 유효한 이전 포커스를 복원하고 사용자 리스트뷰로 돌아갑니다.</text>
   </g>
 </svg>

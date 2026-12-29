@@ -4,7 +4,7 @@
 
 점과 크기로 위젯을 배치하고, 네 변으로 그릴 범위를 자릅니다.
 
-[libex2/exgeomet.h](../../../../libex2/exgeomet.h) · [libex2/exgeomet.cpp](../../../../libex2/exgeomet.cpp)
+[libex2/extk/exgeomet.h](../../../../libex2/extk/exgeomet.h) · [libex2/extk/exgeomet.cpp](../../../../libex2/extk/exgeomet.cpp)
 
 [`ExPoint`](#expoint) · [`ExSize`](#exsize) · [`ExRect`](#exrect) · [`ExBox`](#exbox) · [`set`](#set) · [`move`](#move) · [`inset`](#inset) · [`offset`](#offset) · [`center`](#center) · [`contain`](#contain) · [`valid`](#valid) · [`empty`](#empty) · [`intersect`](#intersect) · [`isIntersect`](#isintersect) · [`join`](#join)
 
@@ -13,7 +13,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExPoint() noexcept;
 ExPoint(int32 i) noexcept;
@@ -50,7 +50,7 @@ Linux와 Windows의 정수 좌표 연산. 어느 스레드에서나 사용할 �
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExSize() noexcept;
 ExSize(int32 i) noexcept;
@@ -87,7 +87,7 @@ Linux와 Windows의 정수 좌표 연산. 어느 스레드에서나 사용할 �
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExRect() noexcept;
 ExRect(int32 i) noexcept;
@@ -129,7 +129,7 @@ Linux와 Windows의 정수 좌표 연산. 어느 스레드에서나 사용할 �
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExBox() noexcept;
 ExBox(int32 i) noexcept;
@@ -171,7 +171,7 @@ Linux와 Windows의 정수 좌표 연산. 어느 스레드에서나 사용할 �
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 // ExPoint
 ExPoint& set(int32 x, int32 y) noexcept;
@@ -218,7 +218,7 @@ Linux와 Windows의 정수 좌표 연산. 어느 스레드에서나 사용할 �
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 // ExRect, ExBox
 void move(int32 dx, int32 dy) noexcept;
@@ -254,7 +254,7 @@ Linux와 Windows의 정수 좌표 연산. 어느 스레드에서나 사용할 �
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 // ExRect, ExBox
 void inset(int32 dx, int32 dy) noexcept;
@@ -290,7 +290,7 @@ Linux와 Windows의 정수 좌표 연산. 어느 스레드에서나 사용할 �
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 // ExRect, ExBox
 void offset(int32 l, int32 t, int32 r, int32 b) noexcept;
@@ -325,7 +325,7 @@ Linux와 Windows의 정수 좌표 연산. 어느 스레드에서나 사용할 �
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 // ExRect, ExBox
 ExPoint center() const noexcept;
@@ -362,7 +362,7 @@ Linux와 Windows의 정수 좌표 연산. 어느 스레드에서나 사용할 �
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 // ExRect, ExBox
 bool contain(const ExPoint& pt) const noexcept;
@@ -406,7 +406,7 @@ Linux와 Windows의 정수 좌표 연산. 어느 스레드에서나 사용할 �
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 // ExRect, ExBox
 bool valid() const noexcept;
@@ -437,7 +437,7 @@ Linux와 Windows의 정수 좌표 연산. 어느 스레드에서나 사용할 �
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 // ExSize, ExRect, ExBox
 bool empty() const noexcept;
@@ -468,7 +468,7 @@ Linux와 Windows의 정수 좌표 연산. 어느 스레드에서나 사용할 �
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool intersect(const ExBox& bx) noexcept;
 bool intersect(int32 l, int32 t, int32 r, int32 b) noexcept;
@@ -505,7 +505,7 @@ Linux와 Windows의 정수 좌표 연산. 어느 스레드에서나 사용할 �
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static bool isIntersect(const ExBox& b1, const ExBox& b2) noexcept;
 ```
@@ -539,7 +539,7 @@ Linux와 Windows의 정수 좌표 연산. 어느 스레드에서나 사용할 �
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void join(const ExBox& bx) noexcept;
 void join(int32 l, int32 t, int32 r, int32 b) noexcept;
@@ -574,7 +574,7 @@ Linux와 Windows의 정수 좌표 연산. 어느 스레드에서나 사용할 �
 너비 80, 높이 24인 제목 표시줄에서 네 변에 4픽셀씩 여백을 두고 오른쪽을 64픽셀 경계에서 자릅니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 
 int main() {

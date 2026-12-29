@@ -1,8 +1,9 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
+#include "../../../appcommon/appcr.h"
 #include "osal/osal.h"
 #include "wndtest.h"
 #include "message.h"
@@ -19,23 +20,23 @@ void WndTest::onDrawBkgd(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
 }
 
 void WndTest::onDrawBtns(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
-    ExCairo cr(canvas, damage);
-    ExCairo::Rect rc(wgtres->calcRect());
-    ExCairo::Point p2(rc.p2());
+    AppCr cr(canvas, damage);
+    AppCr::Rect rc(wgtres->calcRect());
+    AppCr::Point p2(rc.p2());
 
-    cr_new_path(cr);
-    cr_move_to(cr, rc.x + 4, rc.y + 1);
-    cr_line_to(cr, p2.x - 4, rc.y + 1);
-    cr_line_to(cr, p2.x - 1, rc.y + 4);
-    cr_line_to(cr, p2.x - 1, p2.y - 4);
-    cr_line_to(cr, p2.x - 4, p2.y - 1);
-    cr_line_to(cr, rc.x + 4, p2.y - 1);
-    cr_line_to(cr, rc.x + 1, p2.y - 4);
-    cr_line_to(cr, rc.x + 1, rc.y + 4);
-    cr_close_path(cr);
+    cr.new_path();
+    cr.move_to(rc.x + 4, rc.y + 1);
+    cr.line_to(p2.x - 4, rc.y + 1);
+    cr.line_to(p2.x - 1, rc.y + 4);
+    cr.line_to(p2.x - 1, p2.y - 4);
+    cr.line_to(p2.x - 4, p2.y - 1);
+    cr.line_to(rc.x + 4, p2.y - 1);
+    cr.line_to(rc.x + 1, p2.y - 4);
+    cr.line_to(rc.x + 1, rc.y + 4);
+    cr.close_path();
 
-    ExCairo::Color pc0; // pattern color offset 0.f
-    ExCairo::Color pc1; // pattern color offset 1.f
+    AppCr::Color pc0; // pattern color offset 0.f
+    AppCr::Color pc1; // pattern color offset 1.f
     if (wgtres->getFlags(Ex_PtrEntered)) {
         pc0.setv(112, 224, 224, 255);
         pc1.setv(64, 128, 128, 128);
@@ -43,13 +44,13 @@ void WndTest::onDrawBtns(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
         pc0.setv(64, 128, 128, 255);
         pc1.setv(16, 64, 64, 128);
     }
-    cr_pattern_t* crp = cr.linear(rc.x, rc.y, p2.x, p2.y);
-    cr_pattern_add_color_stop_rgba(crp, 0.f, pc0.r, pc0.g, pc0.b, pc0.a);
-    cr_pattern_add_color_stop_rgba(crp, 1.f, pc1.r, pc1.g, pc1.b, pc1.a);
-    cr_set_source(cr, crp);
-    cr_fill_preserve(cr);
+    auto* crp = cr.linear(rc.x, rc.y, p2.x, p2.y);
+    cr.pattern_add_color_stop_rgba(crp, 0.f, pc0.r, pc0.g, pc0.b, pc0.a);
+    cr.pattern_add_color_stop_rgba(crp, 1.f, pc1.r, pc1.g, pc1.b, pc1.a);
+    cr.set_source(crp);
+    cr.fill_preserve();
 
-    ExCairo::Color lc; // line color
+    AppCr::Color lc; // line color
     if (wgtres->getFlags(Ex_Focused)) {
         lc.setv(64, 255, 64, 255);
     } else if (wgtres->getFlags(Ex_ButPressed)) {
@@ -58,18 +59,16 @@ void WndTest::onDrawBtns(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
         uint32 c = ((uint64)wgtres) & 0xffffff;
         lc.setv(ExRValue(c), ExGValue(c), ExBValue(c), 255);
     }
-    cr_set_line_width(cr, wgtres->getFlags(Ex_Focused) ? 3.6f : 1.2f);
-    cr_set_line_join(cr, CR_LINE_JOIN_ROUND);
-    cr_set_line_cap(cr, CR_LINE_CAP_ROUND);
-    cr_set_antialias(cr, CR_ANTIALIAS_GRAY);
-    cr_set_source_rgba(cr, lc.r, lc.g, lc.b, lc.a);
-    cr_stroke(cr);
+    cr.set_line_width(wgtres->getFlags(Ex_Focused) ? 3.6f : 1.2f);
+    cr.round_stroke();
+    cr.set_source_rgba(lc.r, lc.g, lc.b, lc.a);
+    cr.stroke();
 
     const char* text = wgtres == &btns0[4] ? "Close" : wgtres->getName();
     cr.set_font(res.f.gothic.crf, 12.f);
-    cr.show_text(text, ExCairo::Color(0.f), rc);
+    cr.show_text(text, AppCr::Color(0.f), rc);
 
-    cr_pattern_destroy(crp);
+    cr.pattern_destroy(crp);
 }
 
 uint32 WndTest::onLayout(WndTest* widget, ExCbInfo* cbinfo) {
@@ -212,7 +211,7 @@ void WndTest::initEdit(int x, int y, int w, int h)
 int WndTest::start() {
     this->init("WndTest", 1280, 720);
 
-#ifndef EX_RENDER_EXGL
+#if CONF_CAIRO
     // On Linux this timer demo has no native window or drawing callbacks
     // dispatched to a display. EXGL does not create a late, unused surface.
     canvas = new ExCanvas;

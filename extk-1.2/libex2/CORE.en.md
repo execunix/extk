@@ -1,6 +1,6 @@
 # Using libec2 in console applications
 
-[한국어](CORE.md)
+[한국어](CORE.md) · [Source SDK and distribution checklist](SDK.en.md)
 
 `libec2` is a static library for building console applications on Linux and Windows.
 [appcore](../appcore/README.en.md) accepts commands, runs communication tests, and prints results
@@ -31,9 +31,7 @@ Apps that need common widgets, such as `appdemo2` and `appcai`, also link agains
 | `make -C libex2` | Both configurations |
 
 With `make -C libex2`, the `all`, `release`, `install`, and `clean` targets apply to both libraries.
-The Linux default is `RENDERER=exgl`.
-Set `RENDERER=cairo` to select Cairo or `RENDERER=both` to build both renderers.
-The renderer and `CONF_X11` settings apply only to `libex2`.
+`libex2` uses EXGL. Only GUI builds use `CONF_X11`.
 
 On Linux, run these commands from `extk-1.2/` to build and test only `libec2` in release mode.
 
@@ -50,20 +48,19 @@ make -j4 CONF_SDK=MSYS64 test-core RELEASE_BUILD=y
 ```
 
 In the same shell, `make -C libex2 CONF_SDK=MSYS64` builds two static libraries,
-`out/dbg/libec2_win32_x64.a` and `out/dbg/libex2_win32_x64_exgl.a`.
-Add `RENDERER=cairo` to build the UX library with Cairo.
+`out/dbg/libec2_win32_x64.a` and `out/dbg/libex2_win32_x64.a`.
 
-[core.mk](core.mk) selects 15 existing source files.
-On Windows, it also includes [exwatch_w32.cpp](exwatch_w32.cpp).
+[core.mk](core.mk) builds the 14 shared sources in [excu](excu/).
+On Windows, it also includes [exwatch_w32.cpp](excu/exwatch_w32.cpp).
 The core build excludes renderers, widgets, windows, GUI messages, and modal loops.
 Separate object directories allow both configurations to coexist in the same workspace.
 
 | Configuration | x86-64 release output | Application compiler and linker options |
 | --- | --- | --- |
-| Linux, GCC | `out/rel/libec2_linux_x64.a` | `-std=c++17 -DEX_CORE_ONLY -Ilibex2` and `-pthread` after the static library |
+| Linux, GCC | `out/rel/libec2_linux_x64.a` | `-std=c++17 -DEX_CORE_ONLY -Ilibex2/excu` and `-pthread` after the static library |
 | Windows, MSVC 2022 | `build-vs2022/libec2/x64/Release/libec2.lib` | `/std:c++17 /MT /DWIN32 /DEX_CORE_ONLY` and `Ws2_32.lib` |
 | Windows, MSVC 2026 | `build-vs2026/libec2/x64/Release/libec2.lib` | `/std:c++17 /MT /DWIN32 /DEX_CORE_ONLY` and `Ws2_32.lib` |
-| Windows, MSYS2 MinGW-w64 POSIX | `out/rel/libec2_win32_x64.a` | `-std=c++17 -DWIN32 -DEX_CORE_ONLY -Ilibex2` and `-pthread -lws2_32` after the static library |
+| Windows, MSYS2 MinGW-w64 POSIX | `out/rel/libec2_win32_x64.a` | `-std=c++17 -DWIN32 -DEX_CORE_ONLY -Ilibex2/excu` and `-pthread -lws2_32` after the static library |
 
 Specify the toolchain when cross-compiling the core for Windows on Linux.
 
@@ -80,9 +77,9 @@ Use the same runtime options for the app and the library.
 Use `/MTd` for debug builds and `/MT` for release builds.
 All platforms must support 64-bit atomic operations that are always lock-free.
 
-In core-only source files, include [ec2.h](ec2.h) as the first EXTK header.
-Source files shared by GUI and core builds include [ex2.h](ex2.h).
-Define `EX_CORE_ONLY` in every translation unit of a core build so `ex2.h` includes `ec2.h`.
+In core-only source files, include [excu2.h](excu/excu2.h) as the first EXTK header.
+Source files shared by GUI and core builds include [extk2.h](extk/extk2.h).
+Define `EX_CORE_ONLY` in every translation unit of a core build so `extk2.h` includes `excu2.h`.
 Linking both libraries into one executable duplicates classes and global state.
 Changes to the memory layout of streams and watches require rebuilding libraries, apps, and plug-ins
 together.
@@ -94,17 +91,27 @@ stays the same.
 
 ## Watch responsibilities and limits
 
+The [design guide](../docs/devnote/en/22_Integrated_Design.md) compares console and GUI linking.
+`ExEvCnt` in [exthread.h](excu/exthread.h) accumulates signals from multiple threads.
+The watch wakes on `evWake` and takes work from the post queue.
+A single wakeup can cover several posts, so the signal count does not measure pending work.
+Use `ExMutex` for recursive locking and `ExAutoLock` to release the lock at scope exit.
+
 Both operating systems support the same calls to [ExWatch](../docs/refdoc/en/api/ExWatch.md) methods
 `init`, `fini`, `process`, `ioAdd`, `ioMod`, `ioDel`, `post`, and `postBatch`, as well as the same
 `ExWatchGroup` API.
-The [shared implementation](exwatch.cpp) handles initialization, posting, timers, and shutdown.
+The [shared implementation](excu/exwatch.cpp) handles initialization, posting, timers, and shutdown.
+In `libec2`, the `ExWatch` constructor takes only a name, and the watch stores no modal state.
+`libex2` adds the [modal types](extk/exmodal.h) and the [GUI loop](extk/exmodal.cpp).
+The two builds use different `ExWatch` layouts, so use the same `EX_CORE_ONLY` setting for the app
+and its library.
 
 | Item | Linux | Windows |
 | --- | --- | --- |
 | Default wait mechanism | epoll, with ppoll available as an option | `WaitForMultipleObjects` for the core, `MsgWaitForMultipleObjectsEx` for the GUI |
 | Watch wakeup | Nonblocking `eventfd` | Manual-reset event protected by a mutex |
-| I/O slots | The default epoll configuration reserves two slots for the timer and wake event. | The core supports up to 64 slots. Watches that allow modal loops support up to 63. Both reserve one slot for the wake event. |
-| Clock | `CLOCK_MONOTONIC` | `GetTickCount64` by default. Resolution remains in milliseconds after unit conversion. |
+| I/O slots | epoll reserves two slots for the timer and wake event. ppoll reserves one for wakeup. | The core supports up to 64 slots. Watches that allow modal loops support up to 63. Both reserve one slot for the wake event. |
+| Clock | `CLOCK_MONOTONIC` | `QueryPerformanceCounter` converted to microseconds. The handle wait rounds up to milliseconds. |
 
 `init(16, 0)` uses the current thread.
 This configuration leaves 14 I/O slots for the app with the default epoll backend and 15 on Windows.
@@ -116,14 +123,11 @@ Adding, replacing, or removing a registration wakes a waiting watch.
 
 - The stream and its timer are owned by the same watch.
   Other threads send work to the owning watch with `post()`.
-- The fixed-size queue holds up to 64 pairs of callback and data addresses.
-  `postBatch()` accepts an entire batch of up to `ExWatch::PostCapacity` (64) entries or rejects the
-  entire batch.
-  The receiving watch processes up to 64 entries at a time.
-  If the queue is full, avoid retrying in a loop while waiting for the receiving watch to free a
-  slot.
-  Report failures to the caller if important work cannot be posted.
-  If only the latest status matters, coalesce updates in a separate fixed slot.
+- Each watch has a FIFO queue of callback and data pointers.
+  `postBatch()` accepts the entire batch if it fits or rejects it as a unit.
+  `postOverflows()` counts submissions rejected for lack of space, once per failed batch.
+  Report failed submissions to the caller.
+  Retrying in a tight loop can delay the receiver.
 - A successful `post()` means the work is queued.
   Wait until the callback finishes processing before reusing the data slot.
   Keep the callback and data alive until both the sender and receiver finish.
@@ -132,6 +136,28 @@ Adding, replacing, or removing a registration wakes a waiting watch.
   The group does not automatically migrate active connections.
 - In a Windows GUI, forward display updates to the display watch.
   Release the display lock before parsing messages.
+
+### Sizing the watch and scheduling work
+
+Declare `ExWatch::Storage<32, 8> storage;` before the watch.
+Call `watch.init(storage, 0)` on the registered main thread.
+To start a worker, call `watch.init(storage)`.
+This reserves 32 I/O slots including internal registrations and eight queue entries.
+Keep the storage at the same address until `fini()` succeeds.
+See the [allocation and contention tests](../appdemo/tests/watch_common.cpp).
+
+| Setting | Default | Effect |
+| --- | ---: | --- |
+| `Storage<IoSlots, Posts>` | 64 posts | Choose a power of two from 1 to 64 for the queue capacity. |
+| `setPostBudget(n)` | 64 | Dispatch at most `n` posts per turn. The queue size stays the same. |
+| `setTimerCheckInterval(n)` | 8 | Check active timers after each group of `n` post callbacks. |
+
+Call both setters before `init()` with values from 1 to 64.
+The interval counts callbacks.
+A long callback can still delay a timer.
+For a consumer that already polls, `ExWatch::Latest<T>` keeps just the most recent snapshot.
+`publish()` overwrites an unread value without waking the watch.
+`take()` consumes the pending value and `replacements()` counts unread values overwritten.
 
 ## Separating initialization from execution
 
@@ -169,7 +195,7 @@ attached successfully.
 Declare storage before the stream so reverse member destruction cleans up the stream first.
 
 ```cpp
-#include <ec2.h>
+#include <excu2.h>
 
 struct Channel {
     ExDatagram::Storage<4096, 8192, 64> memory;
@@ -204,9 +230,10 @@ struct Channel {
   the existing settings.
   The call fails with `EBUSY` while connecting or if unread input remains after closing.
   Switching from internal to external storage releases the previous allocation.
-- Separate allocations may occur for slots and queues in `ExWatch::init()`, lifetime tracking in
-  `link()` and `linkFramer()`, the string returned by `readAll()`, name resolution, long device
-  paths, FIFO names, user callbacks, and logging.
+- `ExWatch::init(n)` allocates slots and a queue.
+  Other allocations can come from lifetime tracking in `link()` and `linkFramer()`,
+  the string returned by `readAll()`, name resolution, long device paths, FIFO names,
+  user callbacks and logging.
   Servers should also prepare the sockets and buffers passed to `accept(ExSocket&)` before accepting
   connections.
   Measurements exclude operating system internals, dynamic libraries, drivers, and GUI rendering.
@@ -264,6 +291,12 @@ again.
 
 ## Verification
 
+Compare two release builds with allocation checks enabled on the same host. The script alternates execution order, excludes one warm-up pair and requires complete delivery without errors, overflow or heap activity. The CSV must be a new file.
+
+```sh
+python3 appcore/tests/compare.py earlier/appcore_linux_x64_a.bin out/rel/appcore_linux_x64_a.bin --csv samples.csv
+```
+
 - From `extk-1.2/`, run `make test-appcore` to start the [appcore](../appcore/README.en.md)
   self-tests.
   On a Linux host, `make test-appcore-full` also runs interprocess communication and stress tests.
@@ -278,6 +311,8 @@ again.
 - [watch_common.cpp](../appdemo/tests/watch_common.cpp) checks concurrent posts, batches of 64
   posts, queue reuse, registration changes from other threads, and registration removal in the
   cleanup hook.
+  With one- and four-entry queues it tests batch rejection, overflow counts, snapshot replacement
+  and storage reuse after shutdown.
 - [stream_fixed.cpp](../appdemo/tests/stream_fixed.cpp) checks ring buffer boundaries, empty
   packets, saturation, truncated datagrams, and resuming transmission.
   It also checks whether datagrams that exceed the input limit reset the idle timer.

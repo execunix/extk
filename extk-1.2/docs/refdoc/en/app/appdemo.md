@@ -58,17 +58,19 @@ On the GUI thread, [`gWatchGui`](../../../../appdemo/src/watch.cpp) uses [onXeve
 
 ### RTTI and exceptions
 
-On Linux, run `make appdemo CONF_RTTI=n CONF_EXCEPTIONS=n` from `extk-1.2/` to disable both features. Both default to `n` for EXGL and `y` for Cairo. Build the app and libraries that share a class hierarchy with matching settings. The Visual Studio 2022 and 2026 projects use the Unicode character set and `/utf-8`. Pass `/p:CONF_RTTI=n /p:CONF_EXCEPTIONS=n` to MSBuild for the same profile. Strings use UTF-8 internally and UTF-16 at the Win32 boundary.
+On Linux, run `make appdemo CONF_RTTI=n CONF_EXCEPTIONS=n` from `extk-1.2/` to disable both features. Both options default to `y`. Build the app and libraries that share a class hierarchy with matching settings. The Visual Studio 2022 and 2026 projects use the Unicode character set and `/utf-8`. Pass `/p:CONF_RTTI=n /p:CONF_EXCEPTIONS=n` to MSBuild for the same profile. Strings use UTF-8 internally and UTF-16 at the Win32 boundary.
 
 ### EXGL
 
-Linux `make appdemo` and the Visual Studio appdemo project default to [EXGL](../../../../libex2/exgl.cpp). Linux EXGL filenames include `_exgl`. EXGL draws pixels on the CPU and supports the subset of [ExCairo](../api/ExCairo.md) and `cr_*` used by the demo. Line joins and text positions may differ from Cairo.
+Linux `make appdemo` and the Visual Studio appdemo project default to [EXGL](../../../../libex2/exgl/exglapi.cpp). On Linux, the EXGL executable uses the `_exgl` suffix. The EXGL and Cairo builds of `appdemo` use the same `libex2`. On Linux, `make -C appdemo both` builds the two versions in sequence. In MSBuild, pass `/p:CONF_CAIRO=y` to select Cairo. EXGL draws pixels on the CPU and uses [Exgl](../api/AppCr.md#exgl) and its `exgl_*` drawing functions. Line joins and text positions may differ from Cairo.
 
-On the build host, [exgl_bake](../../../../appdemo/tools/exgl_bake.cpp) uses FreeType to generate glyph bitmaps. When cross-compiling, point `HOSTCXX` and `HOST_PKG_CONFIG` to the host C++ compiler and `pkg-config`. The default pack includes 95 printable ASCII characters and the seven Hangul syllables in “세계로한글콜백”. Missing glyphs appear as `?`.
+On the build host, [exgl_bake](../../../../appdemo/tools/exgl_bake.cpp) uses FreeType to generate glyph bitmaps. When you cross-compile with an SDK that sets `PKG_CONFIG_SYSROOT_DIR`, the build uses the host's `/usr/bin/pkg-config` without the SDK search paths. To select the host tools explicitly, set `HOSTCXX` and `HOST_PKG_CONFIG`. The default pack includes 95 printable ASCII characters and the seven Hangul syllables in “세계로한글콜백”. Missing glyphs appear as `?`.
 
 The application loads the font pack and background images and prepares the canvases and output buffers before entering the main loop. EXGL draws pixels, including alpha-blended images, without dynamic allocation. Widget creation, popups, and external libraries may still allocate memory. The [EXGL guide](../../../../appdemo/EXGL.en.md) describes how to add glyphs and lists the fixed storage limits.
 
-On 64-bit targets where automatic vectorization has little effect, set `EXGL_SIMD=packed` to test [image blending](../../../../libex2/exglblend.h). This path uses portable C++17 to process two ARGB32 pixels in a single 64-bit integer without CPU-specific SIMD intrinsics. The default `auto` mode never selects this path. On 32-bit targets, `packed` falls back to `scalar`.
+To supply a pack from memory, call [exglLoadFonts(data, bytes)](../../../../libex2/exgl/exglfont.h). Before starting the drawing threads, check each label with `exglHasGlyphs(text)`. Keep the bytes at a fixed address and leave them unchanged until `exglFreeFonts()`. Call that function after stopping the drawing threads and detaching the font faces. To supply the pixel memory as well, initialize [ExCanvas](../api/ExCanvas.md#init) with [ExImage::Buffer](../api/ExImage.md#init).
+
+On 64-bit targets where automatic vectorization has little effect, set `EXGL_SIMD=packed` to test [image blending](../../../../libex2/exgl/exglblend.h). This path uses portable C++17 to process two ARGB32 pixels in a single 64-bit integer without CPU-specific SIMD intrinsics. The default `auto` mode never selects this path. On 32-bit targets, `packed` falls back to `scalar`.
 
 ## Controls
 
@@ -107,11 +109,11 @@ An empty line repeats the previous command.
 
 | Variable | Description |
 | --- | --- |
-| `DISPLAY` | Selects the X server for [X11 initialization](../../../../libex2/exapp.cpp). If unset, the application tries `:0.0`. The default screen must use 24-bit or 32-bit `TrueColor`. |
+| `DISPLAY` | Selects the X server for [X11 initialization](../../../../libex2/extk/exapp.cpp). If unset, the application tries `:0.0`. The default screen must use 24-bit or 32-bit `TrueColor`. |
 | `CONF_X11` | Pass `CONF_X11=y` to `make` when [building](../../../../appdemo/Makefile) for X11. The default backend is fb0. |
-| `RENDERER` | Defaults to `exgl`. On Linux, `both` builds both configurations. Select Cairo with `RENDERER=cairo` or pass `/p:RENDERER=cairo` to MSBuild. |
-| `CONF_IMAGE_PACK` | Defaults to `y` for EXGL. Set it to `n` to use the original BMP and PNG files and both decoders. |
-| `CONF_IMAGE_BMP`, `CONF_IMAGE_PNG`, `CONF_IMAGE_JPEG` | The default EXGL build enables only BMP. Cairo enables all three. The PNG option also controls saving. |
+| `CONF_CAIRO` | In GNU Make and MSBuild, `n` (default) selects EXGL. With `y`, `appdemo` compiles [appcr.cpp](../../../../appcommon/appcr.cpp) and links Cairo. |
+| `CONF_IMAGE_PACK` | Defaults to `y` for EXGL. EXGL with `n` and all Cairo builds need the original BMP and PNG files and both decoders. GNU Make stops these builds if either decoder is disabled. |
+| `CONF_IMAGE_BMP`, `CONF_IMAGE_PNG`, `CONF_IMAGE_JPEG` | All three decoders default to `y`. The PNG option also controls saving. |
 | `EXGL_IMAGES` | Set the path to an alternative `.images` file at runtime. |
 | `EXGL_SIMD` | Select the shared bitmap and EXGL image blending implementations at build time. `auto` (default) selects ARM NEON, x86 SSE2, or portable C++ based on the compiler target. `scalar` disables explicit SIMD code. `packed` processes pixel pairs on 64-bit targets and uses `scalar` on 32-bit targets. `neon` requires an ARM NEON target and a device that supports NEON. |
 | `APPDEMO_BG_ALPHA` | Set the Linux background widget opacity at startup as a decimal integer from 0 to 255. The default is 75%. An invalid value keeps the default. |
@@ -123,7 +125,7 @@ An empty line repeats the previous command.
 
 | Path | Purpose |
 | --- | --- |
-| `./ex2demo.ini` | The [configuration loader](../../../../appdemo/src/env.cpp) reads the window size, locale, screen rotation, touch orientation, and other settings. If the file is missing, the application uses defaults. It writes the settings to the working directory on normal exit. |
+| `./ex2demo.ini` | The [configuration loader](../../../../appdemo/src/env.cpp) reads the window size, locale, screen rotation, touch orientation, and other settings. If the file is missing, the application uses defaults. It writes the settings to the working directory on normal exit. On Linux, a read error leaves the existing file intact and the application exits with `EXIT_FAILURE`. |
 | [`appdemo/res/font/`](../../../../appdemo/res/font/), [`appdemo/res/img/`](../../../../appdemo/res/img/) | The default EXGL build reads fonts and images on the build host. Cairo loads them at runtime. |
 | `.fonts`, `.images` | Keep the font pack and [image pack](../../../../appdemo/tools/exgl_images.cpp) beside the executable. Replace `_a.bin` or `.bin` on Linux or `.exe` on Windows with each extension. |
 | `/tmp/appdemo.fifo` | The [input handler](../../../../appdemo/src/watch.cpp) creates an owner-only FIFO and removes it on exit. If a file or FIFO already exists, the application leaves it in place and reads commands only from standard input. |
@@ -183,7 +185,7 @@ Select `Right Panel` at the bottom, then `Run appcore` at the top right. The [la
 
 Other widgets remain interactive. Selecting `Run appcore` during a run does not start another process. You can run the tests again after they finish or you stop them. If the tests take longer than 60 seconds, the application stops the run and reports a timeout.
 
-When the child exits, [CoreReport](../../../../appdemo/src/corereport.h) compares the counts from all 12 verdicts with the last `SUMMARY` and the exit code. It expects 1 if any test failed and 0 otherwise. The widget shows `Incomplete report` for a mismatch and `No test results` if there are no verdicts.
+When the child exits, [CoreReport](../../../../appdemo/src/corereport.h) checks that each of the 12 [self-tests](../../../../appcore/src/protocol.h) appears exactly once and compares verdict counts with one final `SUMMARY` and the exit code. Only `local` and `serial` on Windows may report `SKIP`. It expects 1 if any test failed and 0 otherwise. The widget shows `Incomplete report` for a mismatch and `No test results` if there are no verdicts.
 
 ![The results widget shows all 12 appcore self-tests passing in the X11 EXGL build](img/appdemo-selftest.png)
 
@@ -259,7 +261,11 @@ Both screenshots use an 800 × 480 window with the EXGL Release build on x86-64 
 
 The [GUI thread](../../../../appdemo/src/view/wgtchannels.cpp) checks channel state every 33 ms in normal mode and at the target frame rate during a stress test. [`WatchNet::syncChannels()`](../../../../appdemo/src/watchnet.h) passes the shared settings and copies the latest replies for all four channels under one lock. `WatchNet::applyChannels()` manages the sockets on the worker thread. The GUI thread releases the lock before drawing the terminals that changed.
 
+[gWatchNet](../../../../appdemo/src/watch.cpp) uses a static `WatchNet::Storage`. Its [watch storage](../api/ExWatch.md#init) holds 64 I/O slots and 64 queue entries. Each of the [four channels](../../../../appdemo/src/watchnet.h) has its own input ring, output ring, and [outstanding request records](appcore.md#outstanding-requests-and-deadlines). The channels share one frame buffer because the same watch processes their callbacks one at a time.
+
 In normal mode, [CoreClient](../../../../appdemo/src/coreclient.h) verifies each reply before sending the next request on that channel. The default combined target is 40 pps. The `pps` field in the server’s `status` output shows the target per channel. The terminal footer shows validated replies per second.
+
+When you change settings, all four channels stop if any channel failed to initialize or is retrying. Requests left unverified on a broken connection remain unverified after reconnection. The application also withholds new settings in this case. Select `Disconnect` and then `Connect 4` to start a new session.
 
 | Display | What to check |
 | --- | --- |
@@ -312,7 +318,7 @@ make CONF_X11=n appdemo
 On x86-64 Linux, run these commands from `extk-1.2/` to build and run the demo linked with the static `libex2` library.
 
 ```sh
-make CONF_X11=y appdemo RENDERER=exgl
+make CONF_X11=y appdemo CONF_CAIRO=n
 (cd appdemo && ../out/dbg/appdemo_x11_x64_exgl_a.bin)
 ```
 
@@ -326,11 +332,10 @@ On x86-64 Linux, use GCC to compare blending times for `scalar` and `packed`. Th
 
 ```sh
 out=$(mktemp -d)
-for renderer in cairo exgl; do
-    make appdemo CONF_X11=n RELEASE_BUILD=y RENDERER="$renderer" OUTDIR="$out/base"
-done
+out=$(realpath "$out")
+make -C appdemo both CONF_X11=n RELEASE_BUILD=y OUTDIR="$out/base"
 for mode in scalar packed; do
-    make appdemo CONF_X11=n RELEASE_BUILD=y RENDERER=exgl EXGL_SIMD="$mode" \
+    make appdemo CONF_X11=n RELEASE_BUILD=y CONF_CAIRO=n EXGL_SIMD="$mode" \
         CXX='g++ -fno-tree-vectorize' OUTDIR="$out/$mode"
 done
 APPDEMO_BG_ALPHA=173 PROFILE=1 SCALAR_BUILD="$out/scalar" PACKED_BUILD="$out/packed" \

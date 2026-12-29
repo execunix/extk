@@ -50,6 +50,8 @@ Windows skips `local` and the `serial` self-test. Use a connected pair of COM po
 
 By default, [WatchNet](../../../../appcore/src/testcase.h) monitors the [TCP server](../../../../appcore/src/test/network.cpp) listener and the sockets returned by `accept()` with one `IoMux`. The 64 `IoMux` slots include the wake event and the listening socket. Only accepted sockets count toward the limit of 16 connections. At capacity, the server closes only the new connection. When an existing connection ends, the server can reuse its slot.
 
+The [runner](../../../../appcore/src/runner.cpp) supplies separate [ExWatch::Storage](../api/ExWatch.md#init) instances for the Main Watch and the network worker. With `--workers 0` the Main Watch handles sockets directly. Each connection has separate stream buffers.
+
 The server assembles frames and checks session and sequence numbers separately for each connection. The `--count` limit applies to the total requests across all connections. On the server, `reconnects` counts how often a new connection reuses a slot. A server without a request limit closes only the connection that sent a malformed frame.
 
 ## Options
@@ -72,6 +74,11 @@ The server assembles frames and checks session and sequence numbers separately f
 | `--disconnect N` | Close each `tcp` or `local` connection before replying to its Nth request. All fault options default to 0, which disables them. |
 | `--config FILE` | Put this option first. The program reads `key=value` defaults from the file and then applies the command-line options. |
 | `--batch FILE`, `--help` | Run one command per line from a file or display help, respectively. |
+
+The runner uses separate timers for console input and the test deadline.
+It also checks the deadline just before writing each request or reply.
+If the deadline has passed, the test stops sending and reports `FAIL` with `test deadline expired`.
+Data already submitted to the stream can still arrive after the deadline.
 
 ## Controls
 
@@ -110,12 +117,20 @@ Open `Setup` → [Stress Test](appdemo.md#stress-test), enable the test, and set
 
 `appdemo` waits up to 10 seconds for `READY` and 3 seconds for `SET`. A timeout, an `ERROR` response, or a mismatch in the confirmed settings [stops all four channels](../../../../appdemo/src/coretest.cpp).
 
+### Outstanding requests and deadlines
+
+[RequestWindow](../../../../appcore/src/protocol.h) tracks up to 64 requests. The oldest unconfirmed request’s send time plus `--timeout` determines the deadline. The [network test](../../../../appcore/src/test/network.cpp) schedules the remaining delay with [startUs()](../api/ExTimer.md#startus) and checks the deadline again in the callback.
+
+With `--window 2`, suppose the second reply arrives first. TCP and `local` tests fail on the sequence error. The UDP test increments `gaps` and records the second reply but retains both slots until the first reply arrives. The later reply cannot extend the first request’s deadline.
+
 ## Results
 
 `tx` and `rx` count sends and receives. Round-trip self-tests count only the client side. `tx_bytes` and `rx_bytes` include the 24-byte [header](../../../../appcore/src/protocol.h).
 The server’s `rx_MiB_s` measures average request throughput since the test started, including headers. The `RX MiB/s` display in `appdemo` counts only verified reply payloads across all four channels over the latest measurement interval.
 `samples` counts measurements. Round-trip tests measure each request, while `post` and `batch` measure each group of messages. `min_us`, `avg_us`, and `max_us` give the minimum, mean, and maximum. `p99_upper_us` is the upper bound of the 99th-percentile bucket, capped at the observed maximum.
 Check `timeout`, `errors`, `duplicates`, and `gaps` for timeouts, errors, duplicates, and sequence gaps. `alloc` and `free` count allocations and releases during the measurement period.
+`post` and `batch` count allocations from the first post after all workers report ready.
+The total `elapsed_us` includes worker startup.
 
 ## Environment
 
@@ -156,7 +171,10 @@ out/dbg/appcore_linux_x64_a.bin --selftest tcp --count 100 --window 4 --reconnec
 ```
 
 The last command checks 200 requests across two sessions. `make test-appcore` builds the program and runs all self-tests.
+
 On Linux, `make test-appcore-full` runs the self-tests followed by communication fault, virtual serial port, and stress tests. Connecting two virtual serial ports requires `socat`. On Windows, the same target in MSYS2 MINGW64 runs the self-tests and connects two successive clients to a server over TCP, UDP, and named pipes. On both platforms, the [concurrent TCP test](../../../../appcore/tests/tcp_peers.py) uses Python 3 to open 16 connections to one server and then exchange 64 KiB payloads over four connections under load.
+
+To compare two instrumented Linux executables, pass the baseline and candidate paths in that order to [compare.py](../../../../appcore/tests/compare.py) and specify a new file with `--csv`. After a warm-up, the script alternates the run order and compares median throughput and median `p99_upper_us`. It stops on a send or receive count mismatch, errors, queue overflows, allocations, or frees.
 
 For a two-process test, start the server in the first terminal.
 
@@ -164,7 +182,7 @@ For a two-process test, start the server in the first terminal.
 out/dbg/appcore_linux_x64_a.bin --server --test tcp --port 5000 --count 20 --delay 10
 ```
 
-When the server prints `READY tcp 5000`, run the following command in the second terminal. The server delays each reply by 10 ms. After the server and client process 20 requests, both terminals show `PASS tcp tx=20 rx=20`.
+When the server prints `READY tcp 5000`, run the following command in the second terminal. Each reply becomes eligible 10 ms after the server processes its request. The delays for different requests can overlap. After the server and client process 20 requests, both terminals show `PASS tcp tx=20 rx=20`.
 
 ```sh
 out/dbg/appcore_linux_x64_a.bin --client 127.0.0.1:5000 --count 20 --window 4

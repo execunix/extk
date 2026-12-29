@@ -1,9 +1,10 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
-#include <eximage.h>
+#include "../../appcommon/appcr.h"
+#include <excanvas.h>
 #include <exglbitmap.h>
 #include <cassert>
 #include <cstdio>
@@ -36,7 +37,7 @@ static void testPremultiply()
     for (uint32 a = 0; a < 256; ++a) {
         for (uint32 x = 0; x < 258; ++x)
             row[x] = (a << 24) | ((x & 255) * 0x010101U);
-        ExGlBitmapOp::premultiply({ reinterpret_cast<uint8*>(row), 257, 1, sizeof(row) });
+        ExglBitmapOp::premultiply({ reinterpret_cast<uint8*>(row), 257, 1, sizeof(row) });
         for (uint32 x = 0; x < 257; ++x)
             assert(row[x] == ((a << 24) | (((x & 255) * a + 127) / 255 * 0x010101U)));
         assert(row[257] == ((a << 24) | 0x010101U));
@@ -135,9 +136,9 @@ static void testColor(ExImage& dst)
     std::fill_n(data, 36, 0xfeedbeefU);
     assert(dst.fill(0xff000000U));
     exglMarkReadOnly(dst);
-    assert(dst.flags & ExGlBitmapOp::Opaque);
+    assert(dst.flags & ExglBitmapOp::Opaque);
     assert(dst.setPixel(0, 0, 0x80800000U));
-    assert(!(dst.flags & ExGlBitmapOp::AlphaMask));
+    assert(!(dst.flags & ExglBitmapOp::AlphaMask));
     assert(dst.setPixel(1, 0, 0xffff0000U));
     uint32 unchanged = 42;
     assert(!dst.getPixel(-1, 0, unchanged) && unchanged == 42);
@@ -211,6 +212,94 @@ static void testGeometry(ExImage& dst, ExImage& src)
     }
 }
 
+static void testBuffers()
+{
+    constexpr uint32 argb = Ex_IMAGE_DIRECT_8888;
+    constexpr uint32 guard = 0xff012345U;
+    uint32 pixels[16];
+    std::fill_n(pixels, 16, guard);
+    ExImage image;
+    auto* const bytes = reinterpret_cast<uint8*>(pixels);
+    assert(!image.init(3, 4, argb, {nullptr, sizeof(pixels)}));
+    assert(!image.init(3, 4, argb, {bytes + 1, sizeof(pixels) - 1}));
+    assert(!image.init(3, 4, argb, {pixels, sizeof(pixels), 8}));
+    assert(!image.init(3, 4, argb, {pixels, sizeof(pixels), 13}));
+    assert(!image.init(3, 4, argb, {pixels, sizeof(pixels) - 1, 16}));
+    assert(!image.init(3, 4, argb, {pixels, sizeof(pixels), -4}));
+    assert(!image.init(3, 4, 0, {pixels, sizeof(pixels)}));
+    assert(!image.init(3, INT32_MAX, argb, {pixels, SIZE_MAX}));
+    assert(!image.init(INT32_MAX, 4, argb, {pixels, SIZE_MAX}));
+    assert(!image.bits && !image.flags && !image.bpl);
+    assert(image.init(3, 4, argb, {pixels, sizeof(pixels), 16}));
+    assert(image.bits == bytes && image.bpl == 16 && !image.crs);
+    assert(image.getBitsSize() == sizeof(pixels) && at(image, 2, 3) == guard);
+    assert(!image.init(2, 3, argb, {pixels, sizeof(pixels)}));
+    assert(!image.init(2, 3, argb));
+    assert(image.fill(0xff56789aU));
+    for (int y = 0; y < 4; ++y) {
+        assert(pixels[y * 4 + 2] == 0xff56789aU);
+        assert(pixels[y * 4 + 3] == guard);
+    }
+    {
+        ExImage alias;
+        assert(alias.init(3, 4, argb, {pixels + 1, sizeof(pixels) - 4}));
+        assert(!alias.scaleFrom(image) && !image.rotateFrom(alias, 180));
+        alias.blit(0, 0, 3, 4, &image, 0, 0);
+        assert(pixels[3] == guard && pixels[7] == guard);
+    }
+    image.clear();
+    assert(!image.bits && !image.flags && !image.bpl);
+    assert(image.init(4, 3, argb, {pixels, sizeof(pixels)}));
+    assert(image.bpl == 16 && at(image, 3, 0) == guard);
+}
+
+static void testCanvas()
+{
+    constexpr uint32 guard = 0xff012345U;
+    uint32 pixels[16];
+    std::fill_n(pixels, 16, guard);
+    const ExImage::Buffer buffer{pixels, sizeof(pixels), 16};
+#if defined(COUNT_ALLOC)
+    counting = true;
+#endif
+    ExCanvas canvas;
+    assert(!canvas.init(5, 4, buffer));
+    assert(!canvas.cr && !canvas.gc.bits && !canvas.gc.crs);
+    assert(canvas.init(3, 4, buffer) && !canvas.init(2, 2, buffer));
+    auto* const target = canvas.gc.crs;
+    auto* const context = canvas.cr;
+    assert(canvas.gc.width == 3 && canvas.gc.height == 4 && pixels[0] == guard);
+    assert(!canvas.resize(0, 4) && !canvas.resize(4, 4) && !canvas.resize(3, 5));
+    assert(canvas.resize(2, 3));
+    exgl_set_source_rgb(context, 1., 0., 0.);
+    exgl_paint(context);
+    exgl_surface_flush(target);
+    for (int y = 0; y < 4; ++y) {
+        for (int x = 0; x < 4; ++x)
+            assert(pixels[y * 4 + x] == (x < 2 && y < 3 ? 0xffff0000U : guard));
+    }
+    canvas.origin.set(12, 14);
+    for (int i = 0; i < 100; ++i) {
+        assert(canvas.resize(1, 1) && canvas.resize(3, 4));
+        assert(canvas.gc.crs == target && canvas.cr == context);
+        assert(canvas.gc.bits == reinterpret_cast<uint8*>(pixels) && canvas.gc.bpl == 16);
+        assert(canvas.update.contain(ExBox(12, 14, 15, 18)) == Ex_OverlapIn);
+    }
+    exgl_set_source_rgb(context, 0., 1., 0.);
+    exgl_paint(context);
+    exgl_surface_flush(target);
+    assert(pixels[14] == 0xff00ff00U && pixels[15] == guard);
+    canvas.deleteMemGC();
+    assert(!canvas.cr && !canvas.gc.bits && !canvas.gc.crs);
+    assert(canvas.init(2, 2, buffer));
+    canvas.deleteMemGC();
+    assert(pixels[14] == 0xff00ff00U && pixels[15] == guard);
+#if defined(COUNT_ALLOC)
+    counting = false;
+    assert(!allocations && !releases);
+#endif
+}
+
 int main()
 {
     ExImage dst, src, unsupported;
@@ -223,6 +312,7 @@ int main()
 #ifdef COUNT_ALLOC
     counting = true;
 #endif
+    testBuffers();
     testPremultiply();
     testBoxes(dst);
     testBlits(dst, src);
@@ -232,5 +322,6 @@ int main()
     counting = false;
     assert(!allocations && !releases);
 #endif
-    puts("Bitmap operations passed");
+    testCanvas();
+    puts("Bitmap operations and borrowed image and canvas buffers passed");
 }

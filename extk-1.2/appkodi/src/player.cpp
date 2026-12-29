@@ -1,11 +1,11 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #include "player.h"
 
-#include <etplat.h>
+#include <explat.h>
 
 #include <algorithm>
 #include <cerrno>
@@ -128,18 +128,18 @@ std::string Player::resolve(const Settings& s, std::string& exe) {
         const std::vector<std::string> argv = splitCommand(s.customCommand, "x");
         if (!argv.empty()) {
             if (argv[0].find('/') == std::string::npos) {
-                exe = etFindProgram(argv[0]);
+                exe = exFindProgram(argv[0]);
             } else if (access(argv[0].c_str(), X_OK) == 0) {
                 exe = argv[0];
             }
         }
-        return exe.empty() ? std::string() : "사용자 지정 (" + etBaseName(argv[0]) + ")";
+        return exe.empty() ? std::string() : "사용자 지정 (" + exBaseName(argv[0]) + ")";
     }
     for (const Cand& c : cands) {
         if (s.player != PlayerChoice::Auto && s.player != c.c) {
             continue;
         }
-        exe = etFindProgram(c.prog);
+        exe = exFindProgram(c.prog);
         if (!exe.empty()) {
             return c.label;
         }

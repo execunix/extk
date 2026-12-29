@@ -1,8 +1,9 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
+#include "../../../appcommon/appcr.h"
 #include "../osal/osal.h"
 #include "../watch.h"
 #include "wgtuserlistpopup.h"
@@ -28,14 +29,14 @@ static constexpr int32 footer_height = 36;
  */
 void WgtUserListPopup::onDraw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* damage)
 {
-    ExCairo cr(canvas, damage);
+    AppCr cr(canvas, damage);
     const ExRect bounds(widget->calcRect());
 
     ExRect dialog(drag.rect());
     dialog.move(bounds.x, bounds.y);
-    drawModalPane(cr, ExCairo::Rect(bounds), ExCairo::Rect(dialog));
-    drawText(cr, res.s.user_profiles_title, ExCairo::Rect(dialog.x + margin, dialog.y + 12, 190, 32),
-             20., res.c.fg, ExCairo::Left | ExCairo::VCenter, true);
+    drawModalPane(cr, AppCr::Rect(bounds), AppCr::Rect(dialog));
+    drawText(cr, res.s.user_profiles_title, AppCr::Rect(dialog.x + margin, dialog.y + 12, 190, 32),
+             20., res.c.fg, AppCr::Left | AppCr::VCenter, true);
 }
 
 /**
@@ -49,9 +50,9 @@ void WgtUserListPopup::onDraw(ExCanvas* canvas, const ExWgtRes* widget, const Ex
 void WgtUserListPopup::onDrawFrame(ExCanvas* canvas, const ExWgtRes* widget,
                                   const ExRegion* damage)
 {
-    ExCairo cr(canvas, damage);
+    AppCr cr(canvas, damage);
     const bool focused = widget->getFlags(Ex_Focused) != 0U;
-    drawPane(cr, ExCairo::Rect(widget->calcRect()), 6., res.c.transparent,
+    drawPane(cr, AppCr::Rect(widget->calcRect()), 6., res.c.transparent,
              focused ? res.c.accent : res.c.line);
 }
 
@@ -66,7 +67,7 @@ void WgtUserListPopup::onDrawFrame(ExCanvas* canvas, const ExWgtRes* widget,
 void WgtUserListPopup::onDrawSummary(ExCanvas* canvas, const ExWgtRes* widget,
                                     const ExRegion* damage)
 {
-    ExCairo cr(canvas, damage);
+    AppCr cr(canvas, damage);
     char text[64];
     const int32 selected = list.getSelect();
     if (selected >= 0) {
@@ -77,8 +78,8 @@ void WgtUserListPopup::onDrawSummary(ExCanvas* canvas, const ExWgtRes* widget,
     } else {
         (void)std::snprintf(text, sizeof(text), "%zu / %zu", draft.size(), max_user_profiles);
     }
-    drawText(cr, text, ExCairo::Rect(widget->calcRect()), 14., res.c.fg_dim,
-             ExCairo::Right | ExCairo::VCenter);
+    drawText(cr, text, AppCr::Rect(widget->calcRect()), 14., res.c.fg_dim,
+             AppCr::Right | AppCr::VCenter);
 }
 
 /**
@@ -305,7 +306,7 @@ uint32 WgtUserListPopup::onKeyDown(ExMsg& message, const bool shift)
     } else if ((key == VK_RETURN || key == VK_SPACE) && getWindow()->getFocused() == &list_frame) {
         activate(&list_frame);
     } else {
-        return EtDialog::onKeyDown(message, shift);
+        return ExDialog::onKeyDown(message, shift);
     }
     return Ex_Break;
 }

@@ -27,7 +27,7 @@
     <text y="192">Console · FIFO · pipes · sockets</text>
     <text y="217">Assemble commands and pause reads</text>
     <text y="242">Resume on completion</text>
-    <text y="274" class="left">I/O timers · 64-slot inbox</text>
+    <text y="274" class="left">I/O timers · inbox defaults to 64 slots</text>
     <text y="322">Windows　WaitForMultipleObjects</text>
     <text y="351">Linux　　 epoll / ppoll</text>
   </g>
@@ -37,7 +37,7 @@
     <text y="192">Win32 · X11 · fb0 input and display</text>
     <text y="217">Execute one line per cycle</text>
     <text y="242">Widgets · modals · drawing · cleanup</text>
-    <text y="274" class="right">GUI timers · 64-slot inbox</text>
+    <text y="274" class="right">GUI timers · inbox defaults to 64 slots</text>
     <text y="322">Windows　MsgWaitForMultipleObjectsEx</text>
     <text y="351">Linux　　 epoll / ppoll</text>
   </g>

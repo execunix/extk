@@ -8,8 +8,8 @@
 
 **핵심 요약**
 
-- `EtProject::load()`가 모듈을 읽고 `validLink()`가 출발 위젯과 링크 방향을 검사합니다.
-- `EtProjectView`는 클릭 콜백에서 화면과 위젯의 수명, 활성 모듈을 확인한 뒤 `openDialog()`로 모달 대화상자를 엽니다.
+- `ExProject::load()`가 모듈을 읽고 `validLink()`가 출발 위젯과 링크 방향을 검사합니다.
+- `ExProjectView`는 클릭 콜백에서 화면과 위젯의 수명, 활성 모듈을 확인한 뒤 `openDialog()`로 모달 대화상자를 엽니다.
 - 대화상자는 열 때마다 모듈에서 새로 만들어지므로, 선택한 값을 유지하려면 앱이 값을 보관해야 합니다.
 
 ## 시작 화면에서 대화상자로 이동하기
@@ -35,13 +35,13 @@ project=extkbldr/ui/settings-project/settings-demo.xml
 | [main.xml](../../../../extkbldr/ui/settings-project/main.xml) | 800 × 480 시작 화면 | `btnSettings`는 프로젝트 링크를 사용하고 `btnAction`에는 `showMessage`라는 함수 이름이 있습니다. |
 | [settings.xml](../../../../extkbldr/ui/settings-project/settings.xml) | 440 × 264 화면과 두 체크 상자 | `chkNotifications`만 `checked="true"`로 시작합니다. |
 
-[EtProject::load()](../../../../libextk/etproject.cpp)가 각 모듈의 모델을 읽고 `validLink()`가 출발 위젯 ID와 클릭 지원 여부를 확인합니다. 열기 링크는 `Window`에서 `Dialog`로 향해야 합니다. 닫기 링크는 `Dialog`에서만 쓰며 대상이 없습니다. 같은 버튼에 일반 `onClick` 함수와 링크를 중복 지정하면 검사에서 거부됩니다.
+[ExProject::load()](../../../../libex2/exux/exproject.cpp)가 각 모듈의 모델을 읽고 `validLink()`가 출발 위젯 ID와 클릭 지원 여부를 확인합니다. 열기 링크는 `Window`에서 `Dialog`로 향해야 합니다. 닫기 링크는 `Dialog`에서만 쓰며 대상이 없습니다. 같은 버튼에 일반 `onClick` 함수와 링크를 중복 지정하면 검사에서 거부됩니다.
 
 ## 클릭 처리와 포커스 수명
 
-1. [EtProjectView::build()](../../../../libextk/etprojectview.cpp)가 부모 아래에 `stage`를 만들고 시작 화면의 `EtDoc`을 붙입니다. `State::bindLinks()`는 현재 모듈의 출발 위젯에 `EtEvent::Click` 콜백을 등록합니다.
+1. [ExProjectView::build()](../../../../libex2/exux/exprojectview.cpp)가 부모 아래에 `stage`를 만들고 시작 화면의 `ExDoc`을 붙입니다. `State::bindLinks()`는 현재 모듈의 출발 위젯에 `ExEvent::Click` 콜백을 등록합니다.
 2. 클릭이 오면 콜백은 화면이 아직 연결되어 있는지, 위젯이 파괴되지 않았는지, 활성 모듈의 링크인지 검사합니다. `activeDialog`가 비어 있을 때만 시작 모듈의 링크를 받습니다.
-3. `openDialog()`는 콤보 팝업을 닫고 배경을 덮는 `EtDialog`를 만듭니다. 그 아래 새 `EtDoc`을 만들고 링크를 연결한 뒤 모달 입력을 시작합니다. 이 과정에서 다른 콜백이 대화상자를 바꾸면 `dialogRevision`이 달라져 이전 열기 작업을 중단합니다.
+3. `openDialog()`는 콤보 팝업을 닫고 배경을 덮는 `ExDialog`를 만듭니다. 그 아래 새 `ExDoc`을 만들고 링크를 연결한 뒤 모달 입력을 시작합니다. 이 과정에서 다른 콜백이 대화상자를 바꾸면 `dialogRevision`이 달라져 이전 열기 작업을 중단합니다.
 4. `closeDialog()`가 호출되면 `closeMountedDialog()`가 활성 ID를 지우고 배경을 파괴합니다. 삭제 알림이 끝날 때까지 지역 변수에 문서를 유지합니다. 모달 처리가 풀리면 다시 배경 화면을 조작할 수 있습니다.
 
 ## 화면 크기와 이벤트 결과 확인하기

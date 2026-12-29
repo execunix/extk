@@ -1,10 +1,10 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MPL-2.0
  */
 
 // Exercise XIM callbacks and long commits on Xvfb without a running IM server.
-#include <ethost.h>
+#include <exhost.h>
 #include <X11/Xlib.h>
 #include <X11/keysym.h>
 
@@ -19,20 +19,20 @@ XIMCallback draw{}, caret{}, done{};
 const std::string committed = "한글 조합 문자열이 고정 크기 버퍼보다 길어도 잘리지 않습니다.";
 int lookups = 0;
 
-struct Receiver : ExWidget, EtTextInputTarget {
-    EtTextInput last{EtTextInput::Cancel, {}};
+struct Receiver : ExWidget, ExTextInputTarget {
+    ExTextInput last{ExTextInput::Cancel, {}};
     int commits = 0;
     int cancels = 0;
-    bool textInput(const EtTextInput& input) override {
+    bool textInput(const ExTextInput& input) override {
         last = input;
-        if (input.type == EtTextInput::Commit) ++commits;
-        if (input.type == EtTextInput::Cancel) ++cancels;
+        if (input.type == ExTextInput::Commit) ++commits;
+        if (input.type == ExTextInput::Cancel) ++cancels;
         return true;
     }
     ExRect textCursorRect() const override { return ExRect(20, 40, 1, 18); }
 };
 
-bool exercise(EtHost& host) {
+bool exercise(ExHost& host) {
     auto* const window = host.window();
     Receiver first, second;
     first.init(window, "first");
@@ -40,7 +40,7 @@ bool exercise(EtHost& host) {
     first.setFlags(Ex_Selectable);
     second.setFlags(Ex_Selectable);
     window->giveFocus(&first);
-    EtInputMethod input;
+    ExInputMethod input;
     input.open(*window);
     input.update();
     if (!draw.callback || !done.callback || !caret.callback) return false;
@@ -53,7 +53,7 @@ bool exercise(EtHost& host) {
     text.string.multi_byte = bytes;
     XIMPreeditDrawCallbackStruct change{1, 0, 0, &text};
     draw.callback(nullptr, draw.client_data, reinterpret_cast<XPointer>(&change));
-    if (first.last.type != EtTextInput::Preedit || first.last.text != "한x" || first.last.cursor != 3) return false;
+    if (first.last.type != ExTextInput::Preedit || first.last.text != "한x" || first.last.cursor != 3) return false;
     wchar_t wide[] = L"글";
     text.length = 1;
     text.encoding_is_wchar = True;
@@ -88,7 +88,7 @@ bool exercise(EtHost& host) {
     lookups = 0;
     const auto utf8 = input.lookupX11(&key, symbol);
     if (symbol != NoSymbol || utf8 != committed || lookups != 2) return false;
-    if (!host.dispatchKey({EtKeyCode::Char, 0, 0, utf8}) || second.last.text != committed ||
+    if (!host.dispatchKey({ExKeyCode::Char, 0, 0, utf8}) || second.last.text != committed ||
         second.commits != 1 || first.commits) return false;
 
     // A receiver destroyed while composing must not get a late cancel.
@@ -145,7 +145,7 @@ extern "C" int __wrap_Xutf8LookupString(XIC, XKeyEvent*, char* text, int capacit
 int main(int argc, char* argv[]) {
     (void)setenv("XMODIFIERS", "@im=none", 1);
     (void)setenv("LC_ALL", "C.UTF-8", 1);
-    EtHost host(argc, argv);
+    ExHost host(argc, argv);
     const bool passed = host.open("입력기 테스트", 320, 200) && exercise(host);
     if (passed) std::puts("x11_input: preedit, focus, XIM fallback and long commit passed");
     else std::fprintf(stderr, "x11_input: XIM input checks failed\n");

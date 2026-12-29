@@ -4,7 +4,7 @@
 
 지정한 루트 안에서 포커스를 이동하고 키 입력을 전달합니다.
 
-[libex2/exfocus.h](../../../../libex2/exfocus.h) · [libex2/exfocus.cpp](../../../../libex2/exfocus.cpp)
+[libex2/extk/exfocus.h](../../../../libex2/extk/exfocus.h) · [libex2/extk/exfocus.cpp](../../../../libex2/extk/exfocus.cpp)
 
 [`ExFocusScope`](#exfocusscope) · [`available`](#available) · [`move`](#move) · [`dispatchKey`](#dispatchkey) · [`activate`](#activate)
 
@@ -15,7 +15,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 explicit ExFocusScope(ExWidget& root) noexcept;
 ```
@@ -51,7 +51,7 @@ explicit ExFocusScope(ExWidget& root) noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static bool available(const ExWidget& root, const ExWidget* widget, uint32 required = Ex_Selectable);
 ```
@@ -89,7 +89,7 @@ static bool available(const ExWidget& root, const ExWidget* widget, uint32 requi
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExWidget* move(int32 steps, std::initializer_list<ExWidget*> order = {}) const;
 ```
@@ -126,7 +126,7 @@ ExWidget* move(int32 steps, std::initializer_list<ExWidget*> order = {}) const;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool dispatchKey(ExMsg& message) const;
 ```
@@ -153,7 +153,7 @@ bool dispatchKey(ExMsg& message) const;
 
 **See also**
 
-[`ExFocusScope::available`](ExFocusScope.md#available) · [`ExFocusScope::activate`](ExFocusScope.md#activate) · [`EtDialog::onKeyDown`](EtDialog.md#onkeydown) · [예제](#examples)
+[`ExFocusScope::available`](ExFocusScope.md#available) · [`ExFocusScope::activate`](ExFocusScope.md#activate) · [`ExDialog::onKeyDown`](ExDialog.md#onkeydown) · [예제](#examples)
 
 ## activate
 
@@ -162,7 +162,7 @@ bool dispatchKey(ExMsg& message) const;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool activate(ExMsg& message) const;
 ```
@@ -189,7 +189,7 @@ bool activate(ExMsg& message) const;
 
 **See also**
 
-[`ExFocusScope::available`](ExFocusScope.md#available) · [`ExFocusScope::dispatchKey`](ExFocusScope.md#dispatchkey) · [`EtDialog::setDefaultButton`](EtDialog.md#setdefaultbutton) · [예제](#examples)
+[`ExFocusScope::available`](ExFocusScope.md#available) · [`ExFocusScope::dispatchKey`](ExFocusScope.md#dispatchkey) · [`ExDialog::setDefaultButton`](ExDialog.md#setdefaultbutton) · [예제](#examples)
 
 ## Examples
 
@@ -198,7 +198,7 @@ bool activate(ExMsg& message) const;
 폼의 윈도우 필터에서 포커스를 받은 위젯에 먼저 키를 보냅니다. 위젯이 키를 소비하면 폼에서 같은 입력을 다시 처리하지 않습니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 // 윈도우 필터에서 현재 폼의 키 메시지를 전달합니다.
 uint32 handleFormKey(ExWidget& form, ExMsg& message, bool shift) {
@@ -223,4 +223,4 @@ ExWidget* moveInOrder(ExWidget& form, bool shift,
 
 기본 탐색 순서를 바꾸려면 Tab 분기에서 `moveInOrder()`를 호출해주세요. `first`와 `last`는 포커스를 받을 수 있는 위젯이어야 합니다. `first`에 포커스가 있고 `middle`이 숨겨져 있으면 Tab을 누를 때 `last`로 이동합니다. Shift+Tab을 누르면 `first`로 돌아옵니다.
 
-[focus.cpp](../../../../libextk/tests/focus.cpp) · [test.cpp](../../../../libextk/tests/test.cpp) · [페이지 처음](#exfocusscope-api) · [API 색인](README.md)
+[focus.cpp](../../../../libex2/exux/tests/focus.cpp) · [test.cpp](../../../../libex2/exux/tests/test.cpp) · [페이지 처음](#exfocusscope-api) · [API 색인](README.md)

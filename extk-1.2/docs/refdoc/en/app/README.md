@@ -6,22 +6,24 @@
 
 | Application | Environment | Features | Quick links |
 | --- | --- | --- | --- |
-| [appcore](appcore.md) | Linux, Windows, console | Test `libec2`, exchange frames between processes, delay replies, and close connections. | [Chapter 01](appcore-01.md) · [Tests](appcore.md#description) · [Concurrent TCP connections](appcore.md#concurrent-tcp-connections) · [Options](appcore.md#options) · [Standard input commands](appcore.md#controls) · [Four-channel sequence](appcore.md#four-channel-sequence) · [Examples](appcore.md#examples) · [Connect appdemo](appdemo.md#connecting-to-appcore) |
-| [appdemo](appdemo.md) | X11, fb0, Windows | Explore the `libex2` UX example with widget input, menus, popups, and the widget tree. | [Chapters](appdemo.md#implementation-walkthrough) · [Start here](appdemo-01.md) · [Thread startup](appdemo-01.md#trace-the-first-frame) · [Screen](appdemo.md#description) · [RTTI and exceptions](appdemo.md#rtti-and-exceptions) · [EXGL / Cairo](appdemo.md#exgl) · [Blending benchmark](appdemo.md#compare-exgl-blending-performance) · [Controls](appdemo.md#controls) · [Connecting to appcore](appdemo.md#connecting-to-appcore) · [Run appcore](appdemo.md#run-appcore) · [Connect 4](appdemo.md#connect-4) · [Stress Test](appdemo.md#stress-test) · [Four-channel architecture](appdemo.md#four-channel-architecture) · [Watch pilot](appdemo.md#watch-pilot) · [X11 input](../api/Global.md#onxeventsample) · [Examples](appdemo.md#examples) |
+| [appcore](appcore.md) | Linux, Windows, console | Test `libec2`, exchange frames between processes, delay replies, and close connections. | [Chapter 01](appcore-01.md) · [Tests](appcore.md#description) · [Concurrent TCP connections](appcore.md#concurrent-tcp-connections) · [Options](appcore.md#options) · [Standard input commands](appcore.md#controls) · [Reply deadlines](appcore.md#outstanding-requests-and-deadlines) · [Measurement results](appcore.md#results) · [Four-channel sequence](appcore.md#four-channel-sequence) · [Examples](appcore.md#examples) · [Connect appdemo](appdemo.md#connecting-to-appcore) |
+| [appdemo](appdemo.md) | X11, fb0, Windows | Explore the `libex2` UX example with widget input, menus, popups, and the widget tree. | [Chapters](appdemo.md#implementation-walkthrough) · [Start here](appdemo-01.md) · [Thread startup](appdemo-01.md#trace-the-first-frame) · [Screen](appdemo.md#description) · [RTTI and exceptions](appdemo.md#rtti-and-exceptions) · [EXGL / Cairo](appdemo.md#exgl) · [Blending benchmark](appdemo.md#compare-exgl-blending-performance) · [Controls](appdemo.md#controls) · [Connecting to appcore](appdemo.md#connecting-to-appcore) · [Run appcore result checks](appdemo.md#run-appcore) · [Connect 4 settings and recovery](appdemo.md#connect-4) · [Stress Test](appdemo.md#stress-test) · [Four-channel architecture](appdemo.md#four-channel-architecture) · [Watch pilot](appdemo.md#watch-pilot) · [X11 input](../api/Global.md#onxeventsample) · [Examples](appdemo.md#examples) |
 | [appdemo2](appdemo2.md) | X11, fb0, Windows | Explore UX with `libex2` and `libextk`. Use shared widgets and Korean keyboards, edit user profiles, automate input, trace messages and callbacks, and capture the screen. | [Chapters](appdemo2.md#implementation-walkthrough) · [Start here](appdemo2-01.md) · [Thread startup and shutdown](appdemo2-01.md#state-established-before-the-first-command) · [Screen](appdemo2.md#description) · [Options](appdemo2.md#options) · [Examples](appdemo2.md#examples) · [Windows build](appdemo2.md#build-and-run-on-windows) |
 | [appcai](appcai.md) | X11, Windows, headless | Display up to 25 videos, play audio from the selected channel, and save a PNG. | [Chapter 01](appcai-01.md) · [Channels](appcai.md#files) · [Controls](appcai.md#controls) · [Examples](appcai.md#examples) |
 | [apptetris](apptetris.md) | X11, Windows, headless | Play with the keyboard and buttons, set a random seed, and save a PNG image. | [Chapters](apptetris.md#implementation-walkthrough) · [Start here](apptetris-01.md) · [Screen](apptetris.md#description) · [Controls](apptetris.md#controls) · [Examples](apptetris.md#examples) · [Windows build](apptetris.md#build-and-run-on-windows) |
-| [extkbldr](extkbldr.md) | X11, Windows, headless | Design XML screens, browse and search files, edit UTF-8 text, render PNG images, generate C++ code, and run projects. | [Chapters](extkbldr.md#implementation-walkthrough) · [Start here](extkbldr-01.md) · [Workspace](extkbldr.md#description) · [File editing](extkbldr.md#open-and-search-text-files) · [Font size and controls](extkbldr.md#controls) · [Options](extkbldr.md#options) · [Examples](extkbldr.md#examples) · [Windows build](extkbldr.md#build-and-run-on-windows) |
+| [extkbldr](extkbldr.md) | X11, Windows, headless | Design XML screens, browse and search files, edit UTF-8 text, render PNG images, generate C++ code, and run projects. | [Chapters](extkbldr.md#implementation-walkthrough) · [Start here](extkbldr-01.md) · [Workspace](extkbldr.md#description) · [File editing](extkbldr.md#open-and-search-text-files) · [Font size and controls](extkbldr.md#controls) · [Options](extkbldr.md#options) · [Generated files](extkbldr.md#files) · [Examples](extkbldr.md#examples) · [Windows build](extkbldr.md#build-and-run-on-windows) |
 
 ### Text layout by build environment
 
-`appdemo2`, `apptetris`, and `extkbldr` use [EtTextLayout](../api/EtTextLayout.md#shape). ICU handles grapheme boundaries and NFC normalization in every configuration.
+Shared widgets and the editor use [ExTextLayout](../api/ExTextLayout.md#shape) to find grapheme boundaries and measure widths with EXGL. `apptetris` draws with EXGL and links neither Cairo nor HarfBuzz on Linux. ICU handles grapheme boundaries and NFC normalization.
 
-| Environment | FreeType glyph placement | Requirements |
+In `appdemo2`, `drawText()` uses [AppTextLayout](../../../../appdemo2/src/view/drawing.cpp). The table describes how this function positions glyphs for FreeType fonts.
+
+| Environment | FreeType glyph placement in appdemo2 | Requirements |
 | --- | --- | --- |
-| Linux and i.MX8 | HarfBuzz | ICU and HarfBuzz development packages for the target |
-| [MSYS2 MINGW64](appdemo2.md#msys2-mingw64) | HarfBuzz | Matching headers, libraries, and DLLs for `appdemo2` and [extkbldr](extkbldr.md#msys2-mingw64) |
-| Distribution projects for [Visual Studio 2022 and 2026](appdemo2.md#build-and-run-on-windows) | Cairo by default, optional HarfBuzz | Windows 10 version 1903 or later and the Windows SDK for the default build. The optional build requires x64 HarfBuzz and ICU. |
+| Linux and i.MX8 | HarfBuzz | Cairo, FreeType, ICU, and HarfBuzz development packages for the target |
+| [MSYS2 MINGW64](appdemo2.md#msys2-mingw64) | HarfBuzz | Headers, libraries, and DLLs from the same environment |
+| [Visual Studio 2022 and 2026](appdemo2.md#build-and-run-on-windows) | Cairo by default, optional HarfBuzz | Windows 10 version 1903 or later and the Windows SDK for the default build. The optional build requires x64 HarfBuzz and ICU. |
 
 ## Examples
 
@@ -39,7 +41,7 @@ make test-appcore
 
 To build the X11 applications on x86-64 Linux, run the commands for the applications you need.
 
-`make CONF_X11=y` includes `apptetris`. For headless snapshots and tests in the fb0 configuration, run `make CONF_X11=n apptetris`. Build the host editor `extkbldr` separately.
+`make CONF_X11=y` builds `libex2`, `libextk`, and the EXGL version of `appdemo`. Adding `CONF_CAIRO=y` selects Cairo for `appdemo` and includes `appdemo2` and `apptetris`. To build both versions of `appdemo`, run `make -C appdemo CONF_X11=y both`. For headless snapshots and tests in the fb0 configuration, run `make CONF_X11=n apptetris`. Build the host editor `extkbldr` separately.
 
 ```sh
 make CONF_X11=y appdemo
@@ -72,4 +74,4 @@ make CONF_SDK=MX8 CONF_X11=n appdemo2
 
 ## See also
 
-[Top-level Makefile](../../../../Makefile) · [Build settings](../../../../mkcore/config.mk) · [Public headers](../api/README.md#public-headers) · [Widget properties](../../../../extkbldr/WIDGETS.md) · [Implementation notes](../../../../libextk/workmemo.en.md)
+[Top-level Makefile](../../../../Makefile) · [Build settings](../../../../mkcore/config.mk) · [Public headers](../api/README.md#public-headers) · [Widget properties](../../../../extkbldr/WIDGETS.md) · [Implementation notes](../../../../libex2/exux/workmemo.en.md)

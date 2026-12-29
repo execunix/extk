@@ -1,3 +1,8 @@
+/*
+ * Copyright (C) 2007 C.H Park <execunix@gmail.com>
+ * SPDX-License-Identifier:     MIT
+ */
+
 // ExGate size, allocation, and call-cost probe.
 // Build and run with run.sh in this directory.
 #include <exlink.h>

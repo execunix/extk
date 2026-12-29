@@ -2,7 +2,7 @@
 
 [English](en/09_ExRender_With_ExImage_And_EXGL.md)
 
-[개발 노트 목록](README.md) · [앞 글 · 품질 검증과 배포 준비](08_ExRender_Quality_Evaluation_And_Distribution_Guide.md) · [다음 글 · ExCallback의 침입형 리스트와 고정 풀 설계](10_ExListenerList_Intrusive_List_Review.md) · [ExImage API](../refdoc/ko/api/ExImage.md) · [측정 코드](../../appdemo/tests/render_bench.cpp) · [측정 결과](image/summary.csv)
+[개발 노트 목록](README.md) · [앞 글 · 품질 검증과 배포 준비](08_ExRender_Quality_Evaluation_And_Distribution_Guide.md) · [다음 글 · ExCallback의 침입형 리스트와 고정 풀 설계](10_ExListenerList_Intrusive_List_Review.md) · [ExImage API](../refdoc/ko/api/ExImage.md) · [측정 코드](../../appdemo/tests/render_bench.cpp) · [측정 결과](image/summary.csv) · [22편 · 통합 설계](22_Integrated_Design.md)
 
 2026-12-26 12:02 재측정 · `a4417c7`에 `extk-1.2/libex2/`와 `extk-1.2/appdemo/`의 작업 트리 변경을 더한 11:58 소스 · WSL Linux x86-64 · GCC 13.3 · 800×480 메모리 캔버스
 
@@ -11,7 +11,7 @@
 **설계 결론**
 
 - 크기가 같은 두 버퍼에 픽셀별 알파를 적용할 때는 `ExImage::blitAlphaOver()`가 간단합니다. 이번 시험에서 800×480 한 장을 처리하는 중앙값은 두 빌드 모두 약 135µs였고 두 렌더러의 표면 합성과 출력이 일치했습니다.
-- 위젯의 손상 영역, 원점과 전체 불투명도를 적용할 때는 `ExCairo`를 거쳐 선택한 렌더러에 맡깁니다. EXGL로 전체 장면을 그리는 시간은 Cairo의 약 39%였지만 글자와 도형이 포함된 영역에서는 픽셀 차이가 있었습니다.
+- 위젯의 손상 영역, 원점과 전체 불투명도를 적용할 때는 `AppCr`를 거쳐 선택한 렌더러에 맡깁니다. EXGL로 전체 장면을 그리는 시간은 Cairo의 약 39%였지만 글자와 도형이 포함된 영역에서는 픽셀 차이가 있었습니다.
 - 이미지를 초기화할 때 필요한 메모리를 확보합니다. 색상은 같은 버퍼에서 변환하고 확대하거나 90도 단위로 회전할 때는 별도 버퍼를 씁니다. 파일 입출력과 PNG 인코딩은 반복 그리기 구간에서 분리합니다.
 
 ---
@@ -23,7 +23,7 @@
 
 ### 1.1. 이미지, 캔버스와 렌더러의 역할
 
-[ExImage](../../libex2/eximage.h)는 픽셀 버퍼와 크기, 형식, 행 간격과 표면을 관리합니다. [ExCanvas](../../libex2/excanvas.cpp)는 `gc`라는 `ExImage` 멤버를 그리기 대상으로 사용합니다. 위젯의 콜백은 이 캔버스에 [ExCairo](../../libex2/excairo.h) 그리기 문맥을 만들고 원점과 손상 영역을 전달합니다.
+[ExImage](../../libex2/extk/eximage.h)는 픽셀 버퍼와 크기, 형식, 행 간격과 표면을 관리합니다. [ExCanvas](../../libex2/extk/excanvas.cpp)는 `gc`라는 `ExImage` 멤버를 그리기 대상으로 사용합니다. 공용 위젯은 [Exgl](../../libex2/exgl/exglapi.cpp)로 캔버스의 원점과 손상 영역을 적용합니다. `appdemo`의 그리기 콜백은 [AppCr](../../appcommon/appcr.h)를 사용합니다.
 
 | 준비 방법 | `bits` | `crs` | 사용할 때 |
 | --- | --- | --- | --- |
@@ -31,43 +31,51 @@
 | `init(w, h, Ex_IMAGE_DIRECT_8888)` | 할당, 초기값 미지정 | 없음 | 직접 픽셀을 쓰거나 변환 결과를 받습니다. |
 | `load(path)` 또는 `loadFd(fd, format)` | 디코딩한 픽셀 | 있음 | 그리기 원본으로 사용합니다. |
 | `ExCanvas::init(w, h)` | `gc`가 소유 | 있음 | 직접 연산과 표면 그리기를 함께 사용합니다. |
+| `init(w, h, type, buffer)` | 호출자 소유 | 없음 | 초기 픽셀을 유지한 채 쓰기 가능한 버퍼를 연결합니다. |
+| `ExCanvas::init(w, h, buffer)` | 호출자 소유 | 있음 | 처음 지정한 크기 안에서 크기를 바꿀 때 표면과 행 간격을 유지합니다. |
 
-Cairo 빌드에서는 `crs`가 같은 메모리를 참조하는 Cairo 이미지 표면입니다. EXGL 빌드에서는 `crs`가 이미지 자신을 가리키고 [exgl.cpp](../../libex2/exgl.cpp)가 필요한 그리기 함수를 구현합니다. 두 방식 모두 이미지 한 장을 위해 같은 크기의 표면용 픽셀 배열을 다시 복사하지 않습니다. `ExImage`의 복사와 이동을 금지한 이유도 이 소유권과 자기 참조에 있습니다.
+두 앱 구성에서 `crs`의 타입은 [`exgl_surface_t*`](../../libex2/exgl/exgltypes.h)입니다. 표면을 준비하면 `crs`는 이미지 자신을 가리키고 [exglraster.cpp](../../libex2/exgl/exglraster.cpp)는 픽셀 버퍼에 직접 그립니다. Cairo를 선택한 앱의 [AppCr::surface()](../../appcommon/appcr.cpp)는 같은 픽셀 버퍼를 빌려 별도 Cairo 이미지 표면을 만듭니다. 두 경로 모두 픽셀을 복사하지 않습니다. `ExImage`는 버퍼 소유권과 자기 참조 때문에 복사와 이동을 금지합니다.
 
-`clear()`는 표면과 저장 공간을 해제합니다. 버퍼를 유지하면서 모든 픽셀을 투명하게 만들려면 `fill(0)`을 사용합니다. 장면이 사라졌는데도 이전 알파가 남는다면 이 차이와 `fillBox()`의 기존 알파 처리 규칙을 먼저 확인하면 됩니다.
+`clear()`는 표면과 이미지가 직접 소유한 픽셀 메모리를 해제합니다. [`ExImage::Buffer`](../refdoc/ko/api/ExImage.md#init)에는 4바이트 경계에 맞춘 주소, 바이트 단위 용량과 패딩을 포함한 행 간격을 지정합니다. 행 간격을 0으로 두면 최소값을 씁니다. 이미지를 비우거나 캔버스가 버퍼를 놓을 때까지 저장소를 유지해주세요. 버퍼를 유지하며 모든 픽셀을 투명하게 만들 때는 `fill(0)`을 씁니다.
+
+[EXGL 글꼴](../../libex2/exgl/exglfont.h)은 그리기 스레드를 시작하기 전에 준비합니다. `exglLoadFonts(data, bytes)`는 비트맵 팩을 검사한 뒤 빌려 씁니다. `exglFreeFonts()`를 호출할 때까지 팩을 그대로 유지해주세요. 메인 루프에 들어가기 전에 `exglHasGlyphs()`로 표시할 문자열의 글리프를 확인합니다. [글꼴 시험](../../appdemo/tests/render_font.cpp)은 팩과 고정 버퍼의 UTF-8 변환을 검사합니다. Cairo나 앱 내부의 할당은 이 시험 범위에 포함하지 않습니다.
 
 ### 1.2. 직접 픽셀 연산과 표면 연산
 
-[eximage.cpp](../../libex2/eximage.cpp)는 호출을 검사하고 쓰기 전에 알파 분류를 지웁니다. [exglbitmap.h](../../libex2/exglbitmap.h)의 `ExGlSource`와 `ExGlBitmap`은 주소와 크기, 행 간격을 잠시 빌립니다. 읽기 전용 뷰에서는 픽셀을 바꿀 수 없습니다.
+[eximage.cpp](../../libex2/extk/eximage.cpp)는 호출을 검사하고 쓰기 전에 알파 분류를 지웁니다. [exglbitmap.h](../../libex2/exgl/exglbitmap.h)의 `ExglSource`와 `ExglBitmap`은 주소와 크기, 행 간격을 잠시 빌립니다. 읽기 전용 뷰에서는 픽셀을 바꿀 수 없습니다.
 
-- 직접 합성은 [exglbitmap.cpp](../../libex2/exglbitmap.cpp)에서 원본과 대상의 경계를 함께 자르고 행마다 합성합니다. 위젯의 원점과 손상 영역은 호출자가 반영합니다.
-- EXGL 표면 합성은 [exgl.cpp](../../libex2/exgl.cpp)에서 그리기 상태와 손상 영역, 원본 위치를 적용한 뒤 직접 합성과 같은 [exglblend.h](../../libex2/exglblend.h)의 행 연산을 사용합니다. 반 픽셀 이동은 이웃 픽셀도 읽으므로 양 끝을 따로 처리합니다.
-- Cairo 표면 합성은 [excairo.cpp](../../libex2/excairo.cpp)를 거쳐 Cairo에 맡깁니다. `ExImage`의 직접 연산은 Cairo 빌드에서도 공통 비트맵 코드를 사용합니다. 따라서 직접 연산의 두 측정값은 같은 구현을 서로 다른 실행 파일에서 잰 결과입니다.
+- 직접 합성은 [exglbitmap.cpp](../../libex2/exgl/exglbitmap.cpp)에서 원본과 대상의 경계를 함께 자르고 행마다 합성합니다. 위젯의 원점과 손상 영역은 호출자가 반영합니다.
+- EXGL 표면 합성은 [exglraster.cpp](../../libex2/exgl/exglraster.cpp)에서 그리기 상태와 손상 영역, 원본 위치를 적용한 뒤 직접 합성과 같은 [exglblend.h](../../libex2/exgl/exglblend.h)의 행 연산을 사용합니다. 반 픽셀 이동은 이웃 픽셀도 읽으므로 양 끝을 따로 처리합니다.
+- Cairo 표면 합성은 [appcr.cpp](../../appcommon/appcr.cpp)를 거쳐 Cairo에 맡깁니다. `ExImage`의 직접 연산은 Cairo 빌드에서도 공통 비트맵 코드를 사용합니다. 따라서 직접 연산의 두 측정값은 같은 구현을 서로 다른 실행 파일에서 잰 결과입니다.
 
-표면과 직접 연산을 섞을 때는 [Cairo의 표면 동기화 규칙](https://www.cairographics.org/manual/cairo-cairo-surface-t.html)을 따릅니다. `crs`가 있으면 직접 읽거나 쓰기 전에 `cr_surface_flush()`를 호출합니다. 쓴 뒤에는 `cr_surface_mark_dirty()` 또는 `cr_surface_mark_dirty_rectangle()`으로 알립니다. EXGL은 즉시 기록하며 변경 통지를 받으면 기존 알파 분류를 지웁니다.
+직접 픽셀을 읽거나 쓸 때는 먼저 `AppCr`의 그리기 범위를 끝냅니다. EXGL은 즉시 기록하며, `crs`가 있는 이미지의 픽셀을 직접 바꾼 뒤에는 `dirtySurface()`로 기존 알파 분류를 지웁니다. 별도 Cairo 표면을 유지한다면 [Cairo의 표면 동기화 규칙](https://www.cairographics.org/manual/cairo-cairo-surface-t.html)에 따라 직접 접근 전에 `cairo_surface_flush()`를, 쓴 뒤에 `cairo_surface_mark_dirty()`를 호출합니다. 이때 인자로는 `AppCr::surface()`의 반환값에서 `get()`으로 얻은 `cairo_surface_t*`를 사용합니다. `crs`를 Cairo 함수에 넘기면 안 됩니다.
 
 ---
 ## 2. ExImage API와 EXGL의 구조
 
 ### 2.1. 클래스 관계
 
-![ExCanvas가 ExImage를 소유하고 ExCairo가 캔버스를 참조하며 EXGL과 직접 연산이 같은 행 연산을 사용하는 관계](img/09-02-image-classes.svg)
+![ExCanvas가 ExImage를 소유하고 Exgl이 캔버스를 참조하며 EXGL과 직접 연산이 같은 행 연산을 사용하는 관계](img/09-02-image-classes.svg)
 
 [그림 2 원본 보기](img/09-02-image-classes.svg)
 
-픽셀을 소유하는 클래스는 `ExImage` 하나입니다. `ExCanvas`는 `gc`라는 이름으로 `ExImage`를 직접 포함하고, `ExCairo`는 캔버스를 가리키기만 합니다. 그래서 캔버스에 그린 결과를 `canvas->gc.bits`에서 바로 읽을 수 있습니다.
+`ExCanvas`는 픽셀 버퍼를 관리하는 `ExImage`를 `gc`라는 이름으로 포함합니다. `Exgl`은 캔버스를 빌리고 자체 `ExglCtx`를 사용합니다. 그린 결과는 `canvas->gc.bits`에서 읽을 수 있습니다.
 
-[excairo.h](../../libex2/excairo.h)는 빌드에 따라 `cr_*` 타입을 다르게 정의합니다. 위젯의 그리기 코드는 두 빌드에서 같은 이름을 사용합니다.
+[EXGL API](../../libex2/exgl/exglapi.h)는 `exgl_*`를 사용합니다. 선택 구성의 [앱 공용 그리기 클래스](../../appcommon/appcr.h)는 Cairo 타입을 직접 사용합니다.
 
-| 이름 | Cairo 빌드 | EXGL 빌드 |
+| 이름 | 앱의 Cairo | libex2의 EXGL |
 | --- | --- | --- |
-| `cr_t` | Cairo의 그리기 문맥 | [ExGlContext](../../libex2/exgl.h) |
-| `cr_surface_t` | Cairo의 이미지 표면 | `ExImage` |
-| `cr_pattern_t` | Cairo의 패턴 | `ExGlGradient` |
-| `cr_font_face_t` | Cairo의 글꼴 | `ExGlFontFace` |
-| `ExCairo`의 그리기 문맥 | `canvas->cr`의 상태를 저장하고 소멸할 때 복원합니다. | 객체 안의 `local`을 사용하고 함께 소멸합니다. |
+| `cairo_t` / `exgl_t` | Cairo의 그리기 문맥 | [ExglCtx](../../libex2/exgl/exglctx.h) |
+| `cairo_surface_t` / `exgl_surface_t` | Cairo의 이미지 표면 | `ExImage` |
+| `cairo_pattern_t` / `exgl_pattern_t` | Cairo의 패턴 | `ExglGradient` |
+| `cairo_font_face_t` / `exgl_font_face_t` | Cairo의 글꼴 | `ExglFontFace` |
+| 그리기 컨텍스트 수명 | `AppCr`가 빌린 픽셀 버퍼에 Cairo 컨텍스트를 만들고 소멸할 때 해제합니다. | `Exgl` 객체의 수명 동안 내부 `ExglCtx`를 사용합니다. |
 
-타입의 크기와 멤버가 달라지므로 앱과 라이브러리는 같은 렌더러 설정으로 빌드해야 합니다.
+두 앱 구성은 같은 `libex2`를 사용합니다. `ExCanvas::cr`은 준비된 캔버스의 `ExglCtx`를 가리키는 `exgl_t*`이고, `ExImage::crs`는 `exgl_surface_t*`입니다. `CONF_CAIRO=y`는 앱의 `AppCr` 구현을 선택하며 두 포인터의 타입을 바꾸지 않습니다.
+
+`appdemo`의 기본 설정(`CONF_CAIRO=n`)에서 `AppCr`는 `Exgl`의 별칭입니다. `CONF_CAIRO=y`에서는 앱이 [appcr.cpp](../../appcommon/appcr.cpp)를 컴파일하고 Cairo를 링크합니다. 앱 전용 백엔드를 [ExCanvas::dc](../refdoc/ko/api/ExCanvas.md#dc)에 연결하면 소유권은 앱에 남습니다. 그릴 때마다 현재 `gc.bits`와 `gc.bpl`을 다시 읽어야 합니다.
+
+[캔버스 구현](../../libex2/extk/excanvas.cpp)에서 `resize()`는 예약한 폭과 높이 안에서 논리 크기를 바꿉니다. 행 끝의 여유 바이트는 예약 폭에 포함하지 않습니다. 새 크기에 맞춰 알파 분류를 지우고 캔버스 원점부터 새 영역 전체를 `update`에 기록합니다. `ensureSize()`가 소유 버퍼를 교체해도 `dc` 연결은 유지합니다. [그리기 시험](../../libex2/exux/tests/exgl/drawing.h)은 외부 버퍼의 행 간격, 그리기 영역 밖의 픽셀과 버퍼 교체 후의 `dc` 연결을 검사합니다.
 
 ### 2.2. ExImage API
 
@@ -75,7 +83,7 @@ Cairo 빌드에서는 `crs`가 같은 메모리를 참조하는 Cairo 이미지 
 
 | 용도 | 함수 | 처리 방식 |
 | --- | --- | --- |
-| 준비와 해제 | `create()`, `init()`, `clear()` | `create()`는 객체와 픽셀 버퍼를, `init()`은 픽셀 버퍼를 할당합니다. 이미 준비한 객체에 `init()`을 다시 호출하면 실패합니다. |
+| 준비와 해제 | `create()`, `init()`, `clear()` | `create()`는 객체와 픽셀 메모리를 할당합니다. `init()`은 픽셀을 할당하거나 지정한 버퍼를 빌립니다. 이미 픽셀이나 표면이 있는 객체를 초기화하면 실패합니다. |
 | 파일 입출력 | `load()`, `loadFd()`, `savePng()`, `savePngFd()` | BMP, JPEG, PNG를 읽고 PNG로 저장합니다. 메모리를 할당하므로 반복 그리기에서 제외합니다. |
 | 픽셀 접근 | `getPixel()`, `setPixel()` | 좌표를 검사하고 저장된 값을 그대로 주고받습니다. |
 | 채우기 | `fill()`, `fillBox()`, `fillBoxRgb()`, `fillBoxAlpha()`, `drawBox()` | `fill()`과 `drawBox()`는 네 성분을 교체합니다. `fillBoxRgb()`와 `fillBoxAlpha()`는 이름에 적힌 성분만 바꿉니다. |
@@ -90,57 +98,63 @@ Cairo 빌드에서는 `crs`가 같은 메모리를 참조하는 Cairo 이미지 
 - **빈 상자:** `fillBox()`, `fillBoxRgb()`, `fillBoxAlpha()`, `drawBox()`에 `nullptr`나 빈 상자를 넘기면 이미지 전체를 선택합니다. `Ex`가 붙은 함수는 전체를 상자 밖으로 처리합니다.
 - **할당:** 준비와 파일 입출력을 제외한 함수는 힙을 할당하지 않습니다.
 
-직접 연산은 `ExImage`가 [ExGlBitmap과 ExGlSource](../../libex2/exglbitmap.h) 뷰를 만들어 `ExGlBitmapOp`에 넘기는 구조입니다. 이름에 `ExGl`이 붙지만 두 빌드에 모두 포함됩니다.
+직접 연산은 `ExImage`가 [ExglBitmap과 ExglSource](../../libex2/exgl/exglbitmap.h) 뷰를 만들어 `ExglBitmapOp`에 넘기는 구조입니다. 이름에 `Exgl`이 붙지만 두 빌드에 모두 포함됩니다.
 
 다음은 두 빌드에서 같은 코드로 아이콘을 캔버스에 합성하는 예입니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool drawIcon(ExCanvas& canvas, const ExImage& icon, int32 x, int32 y) {
     if (!canvas.gc.bits || !icon.bits) return false;
-    if (icon.crs) cr_surface_flush(icon.crs);
-    cr_surface_flush(canvas.gc.crs);
+    if (icon.crs) icon.flushSurface();
+    canvas.gc.flushSurface();
     canvas.gc.blitAlphaOver(x, y, icon.width, icon.height, &icon, 0, 0);
-    cr_surface_mark_dirty(canvas.gc.crs);
+    canvas.gc.dirtySurface();
     return true;
 }
 ```
 
 ### 2.3. EXGL의 구성과 그리기 순서
 
-EXGL은 `cr_*` 함수 가운데 `appdemo`에 필요한 기능을 CPU로 구현한 렌더러입니다. 이름에 GL이 들어가지만 OpenGL이나 GPU를 사용하지 않습니다. `RENDERER=exgl`로 빌드하면 `EX_RENDER_EXGL`이 정의되고 [excairo.cpp](../../libex2/excairo.cpp) 대신 아래 파일이 들어갑니다.
+EXGL은 CPU로 도형을 그립니다. 기본 빌드는 `exgl_*`를 사용하며 Cairo를 링크하지 않습니다.
 
 | 파일 | 역할 | 포함되는 빌드 |
 | --- | --- | --- |
-| [exgl.cpp](../../libex2/exgl.cpp) | `cr_*` 함수와 `ExCairo`의 그리기 함수를 구현합니다. | EXGL |
-| [exglfont.cpp](../../libex2/exglfont.cpp) | 미리 만든 글리프 팩을 검증하고 글자를 그립니다. | EXGL |
-| [exglregion.cpp](../../libex2/exglregion.cpp) | `ExRegion`의 여러 사각형을 고정 저장소에 보관합니다. | EXGL |
-| [exglpresent.cpp](../../libex2/exglpresent.cpp) | 완성한 픽셀을 90도 단위로 회전해 출력 버퍼에 합성합니다. | EXGL |
-| [exglbitmap.cpp](../../libex2/exglbitmap.cpp) | `ExImage`의 직접 연산을 처리합니다. | 공통 |
-| [exglblend.h](../../libex2/exglblend.h), [exglpixel.h](../../libex2/exglpixel.h) | 행 단위 합성과 픽셀 곱셈입니다. 대상에 따라 NEON, SSE2, 일반 C++ 순으로 고릅니다. | 공통 |
+| [exgltypes.h](../../libex2/exgl/exgltypes.h) | 색상, 좌표, 도형과 그리기 상태의 타입을 정의합니다. | EXGL |
+| [exglapi.cpp](../../libex2/exgl/exglapi.cpp) | 그리기 소스와 그라데이션을 설정하고 `Exgl`의 C++ 인터페이스를 구현합니다. | EXGL |
+| [exglctx.cpp](../../libex2/exgl/exglctx.cpp) | 표면, 그리기 상태, 좌표 변환과 사각형 클립을 관리합니다. | EXGL |
+| [exglpath.cpp](../../libex2/exgl/exglpath.cpp) | 직선, 곡선과 원호를 장치 좌표의 경로 정점으로 변환합니다. | EXGL |
+| [exglraster.cpp](../../libex2/exgl/exglraster.cpp) | 손상 영역 안에서 도형을 채우고 선을 그리며 이미지와 글리프를 합성합니다. | EXGL |
+| [exglfont.cpp](../../libex2/exgl/exglfont.cpp) | 미리 만든 글리프 팩을 검증하고 글자를 그립니다. | EXGL |
+| [exregion.cpp](../../libex2/extk/exregion.cpp) | 두 앱 구성에서 공통으로 쓰는 영역 연산과 고정 크기 풀을 관리합니다. | EXGL, Cairo |
+| [exglpresent.cpp](../../libex2/exgl/exglpresent.cpp) | 완성한 픽셀을 90도 단위로 회전해 출력 버퍼에 합성합니다. | EXGL |
+| [exglbitmap.cpp](../../libex2/exgl/exglbitmap.cpp) | `ExImage`의 직접 연산을 처리합니다. | 공통 |
+| [exglblend.h](../../libex2/exgl/exglblend.h), [exglpixel.h](../../libex2/exgl/exglpixel.h) | 행 단위 합성과 픽셀 곱셈입니다. 대상에 따라 NEON, SSE2, 일반 C++ 순으로 고릅니다. | 공통 |
 
 ![초기화에서 자원을 준비하고 손상 상자마다 합성한 뒤 출력 버퍼로 전달하는 EXGL의 그리기 순서](img/09-03-exgl-draw-flow.svg)
 
 [그림 3 원본 보기](img/09-03-exgl-draw-flow.svg)
 
-1. `ExCairo`를 만들면 `ExGlContext`에 대상 이미지, 손상 영역과 원점이 기록됩니다. 손상 영역은 포인터로 빌리므로 그리기가 끝날 때까지 유지해야 합니다.
-2. `cr_set_source_rgba()`나 `cr_set_source_surface()`는 상태만 바꿉니다. 픽셀은 `cr_paint()`, `cr_fill_preserve()`, `cr_stroke()`나 `show_text()`를 호출할 때 바뀝니다.
+1. `Exgl`을 만들면 `ExglCtx`에 대상 이미지, 손상 영역과 원점이 기록됩니다. 손상 영역은 포인터로 빌리므로 그리기가 끝날 때까지 유지해야 합니다.
+2. `exgl_set_source_rgba()`나 `exgl_set_source_surface()`는 상태만 바꿉니다. 픽셀은 `exgl_paint()`, `exgl_fill_preserve()`, `exgl_stroke()`나 `show_text()`를 호출할 때 바뀝니다.
 3. `clipped()`가 그릴 범위를 캔버스와 각 손상 상자로 자릅니다. `ExRegion`의 상자는 서로 겹치지 않으므로 반투명 색도 픽셀마다 한 번만 합성합니다.
-4. 앱은 `ExGlPresenter`로 바뀐 영역을 fb0 또는 XImage에 옮깁니다. 이 단계는 [LcdOut::onFlush()](../../appdemo/src/lcdout.cpp)에 있습니다.
+4. [LcdOut::onFlush()](../../appdemo/src/lcdout.cpp)는 `window->render(painted)`로 새로 드러난 부분까지 포함한 최종 갱신 영역을 받습니다. EXGL 구성에서는 `ExglPresenter::present()`가 `painted.extent`를 출력 좌표로 변환해 fb0 또는 XImage에 옮깁니다. 영역 풀이 부족할 때는 직전의 완성된 화면을 유지합니다.
+
+Cairo 구성의 `appdemo`는 같은 픽셀을 `AppCr::surface()`로 빌리고 출력 단계에서 회전과 클리핑을 적용합니다. fb0에서 90도나 270도로 회전할 때는 폭과 높이를 바꿔 중심을 맞춥니다. X11에서는 `XPutImage()`가 픽셀을 읽기 전에 Cairo 표면을 동기화합니다.
 
 Cairo 전체를 대체하지는 않으므로 새 화면을 그리기 전에 다음 범위를 확인합니다.
 
 | 기능 | EXGL의 지원 범위 |
 | --- | --- |
-| 다각형 채우기 | 정점 16개까지의 볼록 다각형 하나입니다. 가장자리에는 안티앨리어싱을 적용하지 않습니다. |
-| 선 | 직선만 그립니다. 끝 모양, 연결 모양과 안티앨리어싱 설정은 무시합니다. |
-| 그라데이션 | 두 색의 선형 그라데이션입니다. |
-| 이미지 | 평행 이동과 전체 불투명도를 지원합니다. 가로 소수점 이동은 보간하고 세로는 정수로 반올림합니다. |
-| 합성 연산자 | `CR_OPERATOR_CLEAR` 외의 값은 모두 일반 합성으로 처리합니다. |
+| 다각형 채우기 | 경로당 정점 64개까지 사용합니다. 여러 윤곽선에 감기 수 또는 홀짝 규칙을 적용하고 픽셀 중심을 기준으로 채웁니다. |
+| 선 | 끝 모양은 평면, 원형, 사각형 중에서 선택합니다. 연결 모양은 마이터, 원형, 베벨을 사용합니다. 곡선은 선분으로 근사합니다. |
+| 그라데이션 | 색상 지점을 최대 8개 지정하는 선형 그라데이션입니다. |
+| 이미지 | 평행 이동, 아핀 변환과 불투명도를 지원합니다. 평행 이동에 최적화한 경로는 가로 방향을 보간하고 세로 좌표를 반올림합니다. |
+| 합성 연산자 | `EXGL_OPERATOR_CLEAR`, `EXGL_OPERATOR_SOURCE`, `EXGL_OPERATOR_OVER`를 지원합니다. |
 | 글자 | 글리프 팩에 있는 문자와 크기만 사용합니다. 없는 문자는 물음표로, 크기는 가장 가까운 것으로 바꿉니다. |
 
-`cr_save()`나 `cr_clip()`처럼 구현하지 않은 함수는 EXGL 빌드에 선언하지 않아 컴파일 오류로 드러납니다. 반면 표에서 무시하거나 바꿔 처리하는 설정은 오류 없이 다른 결과를 그립니다. 글꼴 팩 생성과 `EXGL_SIMD` 설정은 [EXGL 빌드 안내](../../appdemo/EXGL.md)에서 확인하면 됩니다.
+`exgl_save()`와 `exgl_restore()`로 최대 8단계의 상태를 저장하고 복원합니다. `exgl_clip()`은 장치 좌표에서 축에 평행한 사각형을 받습니다. 상태 저장과 클립의 오류는 `exgl_status()`로 확인합니다.
 
 ---
 ## 3. 행 간격, 영역과 변환
@@ -153,7 +167,7 @@ Cairo 전체를 대체하지는 않으므로 새 화면을 그리기 전에 다�
 
 왼쪽 그림에서 두 번째 행의 첫 픽셀 4는 시작 주소에서 20바이트 떨어져 있습니다. 너비 3에 픽셀 크기 4를 곱해 12바이트만 이동하면 예약 열을 읽게 됩니다. 32비트 픽셀 `(x, y)`의 주소는 `bits + y × bpl + x × 4`입니다. `bpl`의 단위는 바이트입니다.
 
-[EXGL 캔버스의 resize()](../../libex2/excanvas.cpp)는 처음 확보한 너비와 높이 안에서 보이는 크기를 바꿉니다. 예를 들어 1,024×640으로 준비한 뒤 800×480으로 줄이면 행 간격은 4,096바이트로 남습니다. `getBitsSize()`는 현재 `bpl × height`이므로 1,966,080바이트입니다. 보이는 픽셀의 크기는 1,536,000바이트이고 최초 예약한 크기는 2,621,440바이트입니다. 세 값을 구분해야 다음 행의 시작 위치와 메모리 예산을 정확히 계산할 수 있습니다.
+[ExCanvas::resize()](../../libex2/extk/excanvas.cpp)는 예약한 너비와 높이 안에서 보이는 크기를 바꿉니다. `ensureSize()`는 예약 범위를 넘을 때 캔버스가 직접 소유한 버퍼만 새로 할당할 수 있습니다. 예를 들어 1,024×640으로 준비한 뒤 800×480으로 줄이면 행 간격은 4,096바이트로 남습니다. `getBitsSize()`는 현재 `bpl × height`이므로 1,966,080바이트입니다. 보이는 픽셀의 크기는 1,536,000바이트이고 최초 예약한 크기는 2,621,440바이트입니다. 세 값을 구분해야 다음 행의 시작 위치와 메모리 예산을 정확히 계산할 수 있습니다.
 
 ### 3.2. 확대, 잘라내기와 회전
 
@@ -176,14 +190,14 @@ sx = left + floor((2 × x + 1) × S / (2 × D))
 
 [Cairo ARGB32](https://www.cairographics.org/manual/cairo-Image-Surfaces.html)와 같이 정숫값의 상위 8비트부터 알파, 빨강, 초록, 파랑을 담습니다. RGB는 이미 알파를 곱한 값입니다. 반투명한 빨강은 `0x80800000`으로 저장합니다. `setPixel()`과 `getPixel()`은 이 저장값을 그대로 주고받습니다.
 
-[exglpixel.h](../../libex2/exglpixel.h)의 곱셈은 각 성분을 255로 나누고 반올림합니다. 원본 S에 전체 불투명도 k를 적용해 대상 D 위에 그릴 때는 다음 두 단계를 거칩니다. 식은 알파를 포함한 네 성분에 각각 적용합니다.
+[exglpixel.h](../../libex2/exgl/exglpixel.h)의 곱셈은 각 성분을 255로 나누고 반올림합니다. 원본 S에 전체 불투명도 k를 적용해 대상 D 위에 그릴 때는 다음 두 단계를 거칩니다. 식은 알파를 포함한 네 성분에 각각 적용합니다.
 
 ```text
 P = round(S × k / 255)
 결과 = min(255, P + round(D × (255 − P의 알파) / 255))
 ```
 
-예를 들어 불투명한 파랑 `0xff0000ff` 위에 반투명한 빨강 `0x80800000`을 전체 불투명도 255로 그리면 `0xff80007f`가 됩니다. `applyOpacity(128)`로 원본을 한 번 바꾸면 빨강과 알파가 각각 64가 됩니다. 그 결과를 다시 같은 파랑 위에 그리면 `0xff4000bf`가 됩니다. 프레임마다 같은 원본에 `makeGhost()`를 반복하면 원본 자체가 점점 투명해집니다. 불투명도를 매 프레임 바꿀 때는 `cr_paint_with_alpha()`로 그리는 시점에만 적용합니다.
+예를 들어 불투명한 파랑 `0xff0000ff` 위에 반투명한 빨강 `0x80800000`을 전체 불투명도 255로 그리면 `0xff80007f`가 됩니다. `applyOpacity(128)`로 원본을 한 번 바꾸면 빨강과 알파가 각각 64가 됩니다. 그 결과를 다시 같은 파랑 위에 그리면 `0xff4000bf`가 됩니다. 프레임마다 같은 원본에 `makeGhost()`를 반복하면 원본 자체가 점점 투명해집니다. 불투명도를 매 프레임 바꿀 때는 `cairo_paint_with_alpha()`로 그리는 시점에만 적용합니다.
 
 ### 4.2. 기본 연산을 고른 기준
 
@@ -206,13 +220,13 @@ P = round(S × k / 255)
 
 ### 5.1. 경로와 열린 파일
 
-[load()와 loadFd()](../../libex2/eximage.cpp)는 형식별로 같은 디코더를 사용합니다. 이 절은 BMP·PNG·JPEG를 모두 지원하도록 빌드한 경우를 다룹니다. EXGL 기본 구성에서는 [이미지 팩](../../appdemo/EXGL.md)을 사용하며 PNG·JPEG 디코더를 제외합니다. 경로를 넘기면 확장자로 형식을 고르고 한 번 열어 읽은 뒤 닫습니다. `loadFd()`에는 [ExIoFd](../../libex2/excompat.h)와 형식을 넘깁니다. 파일의 현재 위치를 저장하고 처음부터 읽은 뒤 성공과 실패 모두 위치 복원을 시도합니다. 다른 스레드에서 같은 파일 위치를 바꾸면 안 됩니다. 파이프처럼 위치를 바꿀 수 없는 입력은 거부합니다.
+[load()와 loadFd()](../../libex2/extk/eximage.cpp)는 형식별로 같은 디코더를 사용합니다. [기본 빌드](../../libex2/exgl.mk)에서 `CONF_IMAGE_BMP`, `CONF_IMAGE_PNG`, `CONF_IMAGE_JPEG`는 모두 `y`입니다. EXGL을 쓰는 `appdemo`가 기본으로 [이미지 팩](../../appdemo/EXGL.md)을 사용하는 설정과 디코더 선택은 별개입니다. 경로를 넘기면 확장자로 형식을 고르고 한 번 열어 읽은 뒤 닫습니다. `loadFd()`에는 [ExIoFd](../../libex2/excu/excompat.h)와 형식을 넘깁니다. 파일의 현재 위치를 저장하고 처음부터 읽은 뒤 성공과 실패 모두 위치 복원을 시도합니다. 다른 스레드에서 같은 파일 위치를 바꾸면 안 됩니다. 파이프처럼 위치를 바꿀 수 없는 입력은 거부합니다.
 
 | 입력 | 선택한 경로 | 확인할 내용 |
 | --- | --- | --- |
-| [BMP](../../libex2/exim-io-bmp.cpp) | 행 방향에 맞춰 읽고 같은 행 뒤쪽부터 확장합니다. | 8비트 팔레트, 16·24·32비트 비압축 입력과 행 패딩을 확인합니다. |
-| [JPEG](../../libex2/exim-io-jpg.cpp) | 4,096바이트 입력 버퍼에서 libjpeg로 전달합니다. | 가로와 세로에 1/2 배율을 요청합니다. 프로그레시브 형식과 잘린 입력은 거부합니다. |
-| [PNG](../../libex2/exim-io-png.cpp) | 팔레트와 투명도를 확장한 뒤 최종 버퍼에서 알파를 한 번 곱합니다. | 배경색을 미리 합성하지 않습니다. 인터레이스 입력은 같은 출력 행을 재사용합니다. |
+| [BMP](../../libex2/extk/exim-io-bmp.cpp) | 행 방향에 맞춰 읽고 같은 행 뒤쪽부터 확장합니다. | 8비트 팔레트, 16·24·32비트 비압축 입력과 행 패딩을 확인합니다. |
+| [JPEG](../../libex2/extk/exim-io-jpg.cpp) | 4,096바이트 입력 버퍼에서 libjpeg로 전달합니다. | 가로와 세로에 1/2 배율을 요청합니다. 프로그레시브 형식과 잘린 입력은 거부합니다. |
+| [PNG](../../libex2/extk/exim-io-png.cpp) | 팔레트와 투명도를 확장한 뒤 최종 버퍼에서 알파를 한 번 곱합니다. | 배경색을 미리 합성하지 않습니다. 인터레이스 입력은 같은 출력 행을 재사용합니다. |
 
 메타데이터 조회에 성공해도 뒤쪽 픽셀 데이터가 잘려 있을 수 있습니다. 실제로 그리기 전에 전체 디코딩의 반환값을 다시 확인합니다. 형식이 잘못되거나 읽기에 실패하면 `ExImage`는 빈 상태로 돌아갑니다.
 
@@ -245,7 +259,7 @@ PNG는 RGB와 알파를 독립적으로 기록합니다. 저장할 때는 한 �
 
 ### 6.2. 직접 합성과 표면 합성의 차이
 
-`direct`와 `surface`는 입력과 대상 배경을 같게 하고 전체 불투명도를 255로 고정합니다. 원본의 픽셀별 알파는 0부터 255까지 분포합니다. `direct`는 `blitAlphaOver()`를 호출하고 `surface`는 `ExCairo` 문맥과 원본 표면을 설정해 `cr_paint()`를 호출합니다.
+`direct`와 `surface`는 입력과 대상 배경을 같게 하고 전체 불투명도를 255로 고정합니다. 원본의 픽셀별 알파는 0부터 255까지 분포합니다. [현재 측정 코드](../../appdemo/tests/render_bench.cpp)에서 `direct`는 `blitAlphaOver()`를 호출합니다. `surface`는 `AppCr`로 원본 표면을 지정하고 `paint()`를 호출합니다. 이 호출은 앱 설정에 따라 `exgl_paint()` 또는 `cairo_paint()`로 이어집니다.
 
 | 연산 | Cairo 빌드 p50 / p95 (µs) | EXGL 빌드 p50 / p95 (µs) |
 | --- | ---: | ---: |
@@ -260,7 +274,7 @@ PNG는 RGB와 알파를 독립적으로 기록합니다. 저장할 때는 한 �
 
 EXGL 빌드에서 직접 합성은 표면 합성보다 중앙값이 25.7µs 짧았습니다. 표면 경로에는 그리기 문맥 설정, 손상 영역과 원점 처리가 포함됩니다. 두 경로의 시간 차이만으로 각 단계의 비용을 분리할 수는 없습니다. 같은 `surface` 작업의 중앙값은 Cairo가 EXGL보다 6.7µs 짧았고 p95도 Cairo가 더 짧았습니다. 27회 가운데 26회에서 중앙값의 순서가 같았습니다.
 
-전체 알파가 173이면 원본 네 성분을 먼저 조절해야 합니다. 불투명 원본에서는 대상에 곱할 계수가 일정합니다. 픽셀별 알파가 다르면 각 픽셀의 조절된 알파에서 대상의 계수도 계산합니다. EXGL의 75%와 불투명 원본의 128/255 경로는 [전용 정수 연산](../../libex2/exglblend.h)을 사용하므로 두 값의 속도를 다른 불투명도에 그대로 적용하면 안 됩니다. 회색조와 확대는 두 빌드 모두 `ExImage`의 공통 함수입니다. 두 실행 파일 사이의 시간 차이가 렌더러 고유의 확대 알고리즘 차이를 뜻하지 않습니다.
+전체 알파가 173이면 원본 네 성분을 먼저 조절해야 합니다. 불투명 원본에서는 대상에 곱할 계수가 일정합니다. 픽셀별 알파가 다르면 각 픽셀의 조절된 알파에서 대상의 계수도 계산합니다. EXGL의 75%와 불투명 원본의 128/255 경로는 [전용 정수 연산](../../libex2/exgl/exglblend.h)을 사용하므로 두 값의 속도를 다른 불투명도에 그대로 적용하면 안 됩니다. 회색조와 확대는 두 빌드 모두 `ExImage`의 공통 함수입니다. 두 실행 파일 사이의 시간 차이가 렌더러 고유의 확대 알고리즘 차이를 뜻하지 않습니다.
 
 ### 6.3. 장면을 다시 그렸을 때
 
@@ -302,7 +316,7 @@ Linux x86-64 호스트의 `extk-1.2/`에서 실행합니다. 측정 당시와 �
 
 ```sh
 out="$PWD/out/image-review"
-make -j8 appdemo CONF_X11=n RELEASE_BUILD=y OUTDIR="$out" RENDERER=both CONF_RTTI=y CONF_EXCEPTIONS=y CONF_IMAGE_PACK=n CONF_IMAGE_PNG=y CONF_IMAGE_JPEG=y
+make -j8 -C appdemo both CONF_X11=n RELEASE_BUILD=y OUTDIR="$out" CONF_RTTI=y CONF_EXCEPTIONS=y CONF_IMAGE_PACK=n CONF_IMAGE_PNG=y CONF_IMAGE_JPEG=y
 bash appdemo/tests/image_test.sh "$out" cairo
 bash appdemo/tests/render_test.sh "$out"
 PROFILE=1 CPU=8 ROUNDS=27 bash appdemo/tests/render_bench.sh "$out" "$out/results"

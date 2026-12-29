@@ -1,13 +1,13 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #ifndef __wgtuserlistpopup_h__
 #define __wgtuserlistpopup_h__
 
 #include "../env.h"
-#include <etdialog.h>
+#include <exdialog.h>
 #include "popupdrag.h"
 #include "wgtlist.h"
 
@@ -16,11 +16,11 @@ namespace demo2 {
 class WgtUserEdit;
 
 /** @brief 사용자 목록의 편집본을 관리하는 모달 팝업이다. */
-class WgtUserListPopup : public EtDialog {
+class WgtUserListPopup : public ExDialog {
 private:
     // Keep the callback receiver single-inheritance on MSVC. The list borrows
     // this model, so construct the draft and its model before the view.
-    struct DraftModel final : EtListModel {
+    struct DraftModel final : ExListModel {
         explicit DraftModel(const UserProfiles& rows) noexcept : rows(rows) {}
         int32 rowCount() const noexcept override { return static_cast<int32>(rows.size()); }
         const char* text(int32 row) const noexcept override {

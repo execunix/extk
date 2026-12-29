@@ -83,5 +83,5 @@
 
   <path d="M28 552H892" stroke="#CCDCE8"/>
   <text x="28" y="582" class="dim">기본 루프는 한 번에 최대 <tspan class="code blue">64</tspan>건을 호출합니다. 만료된 타이머가 남으면 대기 없이 I/O를 확인하고 다음 차례에 이어서 처리합니다.</text>
-  <text x="28" y="606" class="dim">다음 반복 시각이 이미 지났으면 기준 시각보다 1 µs 뒤로 미룹니다. <tspan class="code">Ex_Halt</tspan>는 워치의 종료를 요청합니다.</text>
+  <text x="28" y="606" class="dim">반복이 늦으면 start()는 기준 시각에 1 µs를 더하고 startUs()와 startAt()은 지난 주기를 건너뜁니다. <tspan class="code">Ex_Halt</tspan>는 워치의 종료를 요청합니다.</text>
 </svg>

@@ -79,11 +79,13 @@ extkbldr --help
 [위젯 갤러리](../../../../extkbldr/ui/widgets.xml)는 800 × 680 화면에 [표준 위젯 20종](../../../../extkbldr/WIDGETS.md)을 모두 보여 줍니다.
 루트 `Screen` 하나에 팔레트로 배치할 수 있는 19종을 담았습니다.
 왼쪽에서 위젯을 고른 뒤 캔버스를 드래그해주세요. 클릭만 하면 기본 크기로 배치합니다.
-오른쪽 패널에서 속성과 콜백 이름을 지정하면 앱에서 [EtDoc](../../../../libextk/etdoc.h)으로 저장한 문서를 읽거나 `gen`으로 코드를 생성할 수 있습니다.
+오른쪽 패널에서 속성과 콜백 이름을 지정하면 앱에서 [ExDoc](../../../../libex2/exux/exdoc.h)으로 저장한 문서를 읽거나 `gen`으로 코드를 생성할 수 있습니다.
 
 ![위젯 갤러리의 확인 버튼 btnOk를 선택해 오른쪽 콜백 탭에서 onClick의 okClicked를 확인하는 편집기](img/extkbldr-editor.png)
 
 왼쪽 위젯 트리에서 `Button btnOk`를 선택하면 가운데 캔버스의 **확인** 버튼에 크기 조절 핸들이 나타납니다. 오른쪽 **콜백** 탭의 `onClick` 행에서 생성할 핸들러 이름 `okClicked`를 확인해주세요.
+
+갤러리의 `Image imgThumb`과 `<Label>` 위젯은 모두 `ExLabel`로 생성됩니다. 두 태그 모두 `src`와 `fit`으로 이미지를 지정하고 배치합니다. `<Label>`은 [이미지 위에 텍스트를 표시](extkbldr-03.md#속성-행에서-xml까지)할 수 있습니다. `Button btnOk`는 `ExBasic`을 직접 상속하는 `ExXmlButton`입니다. C++에서 이미지와 텍스트를 함께 표시하는 버튼은 [ExButton](../api/ExButton.md#setsrc)입니다.
 
 ### 갤러리 아래쪽의 세 위젯
 
@@ -91,9 +93,9 @@ extkbldr --help
 
 | 태그와 ID | 속성 및 사용법 |
 | --- | --- |
-| `ListView viewFiles` | `items`는 세로줄로 구분합니다. `selected="1"`은 두 번째 항목, `-1`은 선택 해제입니다. 사용자가 선택을 바꾸면 `onChange`로 0부터 시작하는 인덱스가 전달됩니다. [EtXmlListView](../../../../libextk/etxmllistview.h)의 `view()`로 내부 [EtListView](../api/EtListView.md)를 사용할 수 있습니다. |
-| `Surface previewSurface` | `placeholder`는 첫 프레임을 표시할 때까지 보이는 문구입니다. GUI에서 [EtXmlSurface](../../../../libextk/etxmlsurface.h)의 `producer()`로 핸들을 얻어주세요. 작업자는 `publish()`로 이미지를 채우고 GUI는 `present()`로 최신 프레임을 표시합니다. [프레임 전달 예제](../api/EtSurface.md#examples)를 참고해주세요. |
-| `Dialog sampleDialog` | `title`과 자식 위젯이 화면 안에 표시됩니다. 앱에서 [EtXmlDialog](../../../../libextk/etxmldialog.h)의 `open()`을 호출하면 모달로 동작합니다. `btnApply`의 `applyClicked`에 `accept()`를 연결하면 `onChange`의 `dialogFinished`에 1이 전달됩니다. `reject()`로 취소하면 0이 전달됩니다. |
+| `ListView viewFiles` | `items`는 세로줄로 구분합니다. `selected="1"`은 두 번째 항목, `-1`은 선택 해제입니다. 사용자가 선택을 바꾸면 `onChange`로 0부터 시작하는 인덱스가 전달됩니다. [ExXmlListView](../../../../libex2/exux/exxmllistview.h)의 `view()`로 내부 [ExListView](../api/ExListView.md)를 사용할 수 있습니다. |
+| `Surface previewSurface` | `placeholder`는 첫 프레임을 표시할 때까지 보이는 문구입니다. GUI에서 [ExXmlSurface](../../../../libex2/exux/exxmlsurface.h)의 `producer()`로 핸들을 얻어주세요. 작업자는 `publish()`로 이미지를 채우고 GUI는 `present()`로 최신 프레임을 표시합니다. [프레임 전달 예제](../api/ExSurface.md#examples)를 참고해주세요. |
+| `Dialog sampleDialog` | `title`과 자식 위젯이 화면 안에 표시됩니다. 앱에서 [ExXmlDialog](../../../../libex2/exux/exxmldialog.h)의 `open()`을 호출하면 모달로 동작합니다. `btnApply`의 `applyClicked`에 `accept()`를 연결하면 `onChange`의 `dialogFinished`에 1이 전달됩니다. `reject()`로 취소하면 0이 전달됩니다. |
 
 [카메라 선택 예제](../../../../extkbldr/README.md#카메라-선택-예제)는 이 세 위젯을 C++로 연결합니다.
 `<Project>` 안의 `<Dialog file="…">`는 별도 화면 파일을 참조하는 모듈입니다.
@@ -133,8 +135,8 @@ extkbldr --help
 
 ## Environment
 
-- 편집기와 미리보기, 새로 생성한 앱은 [`EtHost::runGui()`](../api/EtHost.md#rungui)로 별도 GUI 스레드에서 윈도우를 엽니다. `DISPLAY`는 연결할 X 서버를 지정합니다. `check`, `classes`, `render`, `gen` 및 `edit --snapshot`은 디스플레이와 별도 GUI 스레드 없이 실행합니다.
-- `ET_FONT`는 사용할 수 있는 문서 글꼴이 없을 때 우선 시도할 글꼴 파일입니다. 이후 문서 기준 `font/NanumGothic.ttf`와 시스템 글꼴을 찾습니다.
+- 편집기와 미리보기, 새로 생성한 앱은 [`ExHost::runGui()`](../api/ExHost.md#rungui)로 별도 GUI 스레드에서 윈도우를 엽니다. `DISPLAY`는 연결할 X 서버를 지정합니다. `check`, `classes`, `render`, `gen` 및 `edit --snapshot`은 디스플레이와 별도 GUI 스레드 없이 실행합니다.
+- `EX_FONT`는 사용할 수 있는 문서 글꼴이 없을 때 우선 시도할 글꼴 파일입니다. 이후 문서 기준 `font/NanumGothic.ttf`와 시스템 글꼴을 찾습니다.
 - [Linux 파일 대화상자](../../../../extkbldr/src/filedlg_posix.cpp)는 빌더 윈도우 안에서 열립니다. [Windows 구현](../../../../extkbldr/src/filedlg_w32.cpp)은 시스템의 파일 열기·저장 대화상자를 사용합니다. Linux X11의 `build-run`에는 GNU Make와 C++17 컴파일러가 필요합니다.
 
 ## Files
@@ -146,6 +148,12 @@ extkbldr --help
 | `<이름>_project.h`, `<이름>_project.cpp` | 프로젝트와 모듈 XML을 포함합니다. 매번 갱신합니다. 글꼴과 이미지 파일은 별도로 배포합니다. |
 | `<이름>_main.cpp`, `<이름>.mk` | `gen --main`과 `build-run`에서 만듭니다. 기본적으로 기존 파일을 유지합니다. |
 | `build-run.log.*` | 출력 디렉터리에서 컴파일러와 생성 앱의 실행 기록을 확인합니다. |
+
+기본 설정에서는 생성 파일 경로에 사용자 파일이 있으면 쓰기를 시작하기 전에 중단합니다. 예를 들어 `panel_ui.xml`의 사용자 파일 `panel_ui.cpp`는 `panel.xml`의 생성 파일과 이름이 같습니다. `--name`으로 다른 기본 이름을 지정하거나 출력 디렉터리를 바꿔주세요. 빌더는 모든 임시 파일의 쓰기와 닫기에 성공한 뒤 원본을 교체합니다.
+
+단일 화면에서 핸들러 이름을 바꾸거나 연결을 해제하면 기존 구현은 유지하고 생성한 선언에서 `override`만 제거합니다. 같은 이름을 다시 연결하면 `override`를 복원합니다.
+
+이전 버전에서 만든 단일 화면은 같은 XML로 `gen`을 다시 실행한 뒤 사용자 핸들러의 선언과 정의를 `void name(ExBasic& sender, int32 value)` 형식으로 맞춰주세요. [코드 생성기](../../../../libex2/exux/excodegen.cpp)는 기존 사용자 함수의 매개변수 타입을 자동으로 바꾸지 않습니다. [이미지와 레이블](../api/ClassHierarchy.md#palette-and-xml-tags) 멤버는 모두 `ExLabel*`입니다. `<Image>`는 `ExLabel::createImage()`로, `<Label>`은 `ExLabel::create()`로 만듭니다.
 
 ## Exit status
 
@@ -176,11 +184,11 @@ bin=./out/dbg/extkbldr_x11_x64_a.bin
 직접 찾으려면 X11에서 첫 번째 명령의 `--snapshot out/source.png`를 빼고 실행해주세요.
 `Ctrl+F`를 누르고 `struct PropOverride`를 입력한 뒤 `Enter`를 눌러주세요. 결과 목록에서 `builder.h`를 클릭하거나 방향키로 선택하고 `Enter`를 누르면 선언으로 이동합니다.
 
-[공용 입력기](../api/EtTextInput.md)는 X11에서 XIM을, Windows에서 IME를 사용합니다. 입력기가 조합 내용을 전달하면 밑줄로 표시하고 확정할 때 선택 영역을 한 번 교체합니다. 조합을 취소하면 원문과 선택이 유지됩니다. 저장, 검색, 실행 취소 기록에는 확정된 글자만 반영합니다.
+[공용 입력기](../api/ExTextInput.md)는 X11에서 XIM을, Windows에서 IME를 사용합니다. 입력기가 조합 내용을 전달하면 밑줄로 표시하고 확정할 때 선택 영역을 한 번 교체합니다. 조합을 취소하면 원문과 선택이 유지됩니다. 저장, 검색, 실행 취소 기록에는 확정된 글자만 반영합니다.
 
-조합 중에 텍스트 편집기가 포커스를 잃으면 [포커스 처리기](../../../../extkbldr/src/texteditor.cpp)가 확정되지 않은 조합 표시를 지우고 커서가 보이도록 화면을 갱신합니다. 고정폭 편집기에서는 [반각 한글 자모도 두 칸](../api/EtTextLayout.md#etgraphemeboundaries)을 차지합니다. 아래 검색 결과의 열 번호는 화면의 칸 수와 다를 수 있습니다.
+조합 중에 텍스트 편집기가 포커스를 잃으면 [포커스 처리기](../../../../extkbldr/src/texteditor.cpp)가 확정되지 않은 조합 표시를 지우고 커서가 보이도록 화면을 갱신합니다. 고정폭 편집기에서는 [반각 한글 자모도 두 칸](../api/ExTextLayout.md#exgraphemeboundaries)을 차지합니다. 아래 검색 결과의 열 번호는 화면의 칸 수와 다를 수 있습니다.
 
-소스 편집기는 영문과 숫자에 [나눔고딕코딩](../../../../appdemo/res/font/NanumGothicCoding.ttf)을 우선 사용하며, 이 글꼴이 없으면 툴킷 기본 글꼴로 표시합니다. 예를 들어 분해형 `한`이 들어 있는 파일에서 완성형 `한`을 검색해보면 됩니다. [NFC로 정규화](../api/EtTextLayout.md#etnormalizenfc)한 뒤 비교하고 원문에서 찾은 글자로 이동합니다. 파일명과 본문은 정규화해 덮어쓰지 않습니다. 호환 자모 `ㅎㅏㄴ`은 별개로 취급합니다.
+소스 편집기는 영문과 숫자에 [나눔고딕코딩](../../../../appdemo/res/font/NanumGothicCoding.ttf)을 우선 사용하며, 이 글꼴이 없으면 툴킷 기본 글꼴로 표시합니다. 예를 들어 분해형 `한`이 들어 있는 파일에서 완성형 `한`을 검색해보면 됩니다. [NFC로 정규화](../api/ExTextLayout.md#exnormalizenfc)한 뒤 비교하고 원문에서 찾은 글자로 이동합니다. 파일명과 본문은 정규화해 덮어쓰지 않습니다. 호환 자모 `ㅎㅏㄴ`은 별개로 취급합니다.
 
 - [텍스트 편집기](../../../../extkbldr/src/texteditor.h)는 2 MiB 이하의 UTF-8 파일을 엽니다. 제어 문자는 탭과 줄바꿈만 허용하고, 파일의 기존 BOM과 줄바꿈 형식을 유지합니다. 저장하기 전에 디스크의 내용이 바뀌면 다른 이름으로 저장하도록 안내합니다.
 - 설계 화면을 저장한 뒤 **파일 → XML 소스 편집**을 선택해주세요. 원문을 수정해 저장하면 문서를 검증한 뒤 설계 탭을 갱신합니다. 같은 파일의 변경이 남아 있으면 현재 탭을 먼저 저장해주세요.
@@ -244,7 +252,7 @@ grep -F 'this->okClicked(' "$work/gallery_ui.cpp"
 grep -F 'void Gallery::okClicked(' "$work/gallery.cpp"
 ```
 
-첫 줄은 `btnOk`의 `EtEvent::Click`에 연결한 콜백이고 두 번째 줄은 `Gallery::okClicked`의 정의입니다. 버튼 동작은 `gallery.cpp`에서 수정합니다. `gallery_ui.cpp`는 코드를 생성할 때마다 다시 씁니다.
+코드 생성기는 XML 속성 `onClick`에 대응하는 `ExEvent::Click`을 [`exEventCpp()`](../../../../libex2/exux/excore.cpp)로 구합니다. 첫 줄은 `btnOk`의 클릭 이벤트에 연결한 콜백이고 두 번째 줄은 `Gallery::okClicked`의 정의입니다. 버튼 동작은 `gallery.cpp`에서 수정합니다. `gallery_ui.cpp`는 코드를 생성할 때마다 다시 씁니다.
 
 ### 단일 화면에서 실행 파일 만들기
 
@@ -271,7 +279,7 @@ project=extkbldr/ui/settings-project/settings-demo.xml
 
 #### Visual Studio 2022와 2026
 
-[Visual Studio 2022](../../../../build-vs2022/extk-1.2-x64.sln) 또는 [Visual Studio 2026](../../../../build-vs2026/extk-1.2-vs2026.sln) 솔루션을 열어주세요. 기본 구성은 Windows 10 버전 1903 이상에서 내장 ICU와 Cairo를 사용합니다. FreeType 글꼴에 HarfBuzz를 사용하려면 `ExtkUseHarfBuzz=true`를 지정하고 [appdemo2와 같은 방법](appdemo2.md#windows에서-빌드하고-실행하기)으로 HarfBuzz와 ICU의 x64 설치 경로를 설정해주세요.
+[Visual Studio 2022](../../../../build-vs2022/extk-1.2-x64.sln) 또는 [Visual Studio 2026](../../../../build-vs2026/extk-1.2-vs2026.sln) 솔루션을 열어주세요. 기본 구성은 Windows 10 버전 1903 이상에서 내장 ICU와 Cairo를 사용합니다. 공통 빌드 설정에서 `ExtkUseHarfBuzz=true`를 선택하면 [appdemo2와 같은 방법](appdemo2.md#windows에서-빌드하고-실행하기)으로 HarfBuzz와 ICU의 x64 설치 경로를 지정해주세요. 편집기의 글자 배치는 두 설정에서 모두 [ExTextLayout](../api/ExTextLayout.md#shape)을 사용합니다.
 
 `extkbldr`를 시작 프로젝트로 지정하고 `Debug | x64` 또는 `Release | x64`를 선택해주세요. `F5`를 누르면 `extk-1.2/`에서 `edit extkbldr/ui/demo.xml` 인자로 실행되어 [예제 화면](../../../../extkbldr/ui/demo.xml)이 열립니다.
 
@@ -300,4 +308,4 @@ Linux와 Windows용 XML 화면 편집기와 명령줄 도구입니다. `libextk`
 
 ## See also
 
-[편집기 사용법](../../../../extkbldr/README.md) · [명령 처리](../../../../extkbldr/src/main.cpp) · [프로젝트 빌드](../../../../extkbldr/src/projectbuild.cpp) · [PNG 저장 API 예제](../../../../libextk/README.md#디스플레이-없이-png-저장) · [ExFocusScope](../api/ExFocusScope.md) · [EtDialog](../api/EtDialog.md) · [작업 메모](../../../../libextk/workmemo.md)
+[편집기 사용법](../../../../extkbldr/README.md) · [명령 처리](../../../../extkbldr/src/main.cpp) · [프로젝트 빌드](../../../../extkbldr/src/projectbuild.cpp) · [PNG 저장 API 예제](../../../../libex2/exux/README.md#디스플레이-없이-png-저장) · [ExFocusScope](../api/ExFocusScope.md) · [ExDialog](../api/ExDialog.md) · [작업 메모](../../../../libex2/exux/workmemo.md)

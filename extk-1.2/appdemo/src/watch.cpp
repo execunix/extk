@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #include <cinttypes>
@@ -78,7 +78,9 @@ WatchDev gWatchDev;
 WatchMap gWatchMap;
 #endif // __linux__
 
-WatchNet gWatchNet;
+// Keep the four terminal rings out of thread stacks, including on Windows.
+static WatchNet::Storage channelStorage;
+WatchNet gWatchNet(channelStorage);
 
 // WatchGui
 //
@@ -375,8 +377,8 @@ bool WatchApp::startup()
     const char* const endpoint = std::getenv("APPDEMO_CORE");
 #endif
     if (endpoint && *endpoint) {
-        coreClient = std::make_unique<CoreClient>();
-        if (!coreClient->init(*this, endpoint)) {
+        coreClient.emplace();
+        if (!coreClient->init(*this, endpoint, &titleStorage)) {
             dprint1("APPDEMO_CORE requires a numeric address and port.\n");
             return false;
         }

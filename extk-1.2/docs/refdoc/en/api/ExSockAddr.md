@@ -4,7 +4,7 @@
 
 Store one IPv4, IPv6, or local (Unix domain) socket address.
 
-[libex2/exsocket.h](../../../../libex2/exsocket.h) · [libex2/exsocket.cpp](../../../../libex2/exsocket.cpp)
+[libex2/excu/exsocket.h](../../../../libex2/excu/exsocket.h) · [libex2/excu/exsocket.cpp](../../../../libex2/excu/exsocket.cpp)
 
 [`parse`](#parse) · [`resolve`](#resolve) · [`local`](#local) · [`loopback`](#loopback) · [`anyIPv4`](#anyipv4) · [`isValid`](#isvalid) · [`getFamily`](#getfamily) · [`getPort`](#getport) · [`toString`](#tostring) · [`data`](#data)
 
@@ -15,7 +15,7 @@ Create an address from a numeric host and a port.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static ExSockAddr parse(const char* host, uint16 port);
 ```
@@ -47,7 +47,7 @@ Look up a host name and create an address.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static ExSockAddr resolve(const char* host, uint16 port);
 ```
@@ -79,7 +79,7 @@ Create a local (Unix domain) socket address.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static ExSockAddr local(const char* path);
 ```
@@ -111,7 +111,7 @@ Create the IPv4 loopback address `127.0.0.1` with a port.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static ExSockAddr loopback(uint16 port);
 ```
@@ -143,7 +143,7 @@ Create the IPv4 wildcard address `0.0.0.0` with a port.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static ExSockAddr anyIPv4(uint16 port);
 ```
@@ -175,7 +175,7 @@ Check whether the object holds an address.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool isValid() const noexcept;
 ```
@@ -207,7 +207,7 @@ Return the address family.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 enum Family : int32 {
     Invalid,
@@ -225,7 +225,7 @@ Family getFamily() const noexcept;
 
 **Description**
 
-The enumeration keeps the OS socket headers out of `<ex2.h>`.
+The enumeration keeps the OS socket headers out of `<extk2.h>`.
 
 **Returns**
 
@@ -246,7 +246,7 @@ Return the port number.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 uint16 getPort() const noexcept;
 ```
@@ -278,7 +278,7 @@ Format the address for logs and messages.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 std::string toString() const;
 ```
@@ -310,7 +310,7 @@ Access the raw socket address for OS calls.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static constexpr uint32 Capacity = 128U;
 
@@ -345,7 +345,7 @@ Value. Safe on any thread.
 Create and print addresses without opening a socket.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 
 int main() {
@@ -363,4 +363,4 @@ int main() {
 
 The program prints `192.168.0.10:502 [::1]:8080 unix:/tmp/extk.sock` and then `port=502 ipv6=1 valid=0`.
 
-[Build and run this example](README.md#run-standalone-examples) · [stream.cpp](../../../../libextk/tests/stream.cpp) · [Back to top](#exsockaddr-api) · [API index](README.md)
+[Build and run this example](README.md#run-standalone-examples) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [Back to top](#exsockaddr-api) · [API index](README.md)

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="397" viewBox="0 0 920 397" role="img" aria-labelledby="title desc" lang="ko">
+  <title id="title">같은 이벤트를 같은 멤버 함수에 전달하는 세 경로</title>
+  <desc id="desc">직접 호출은 case에서 멤버 함수를 선택합니다. 두 번째 경로는 case에서 콜백을 선택합니다. 위젯 목록은 버킷의 타입을 대조해 호출하고 남은 노드도 검사합니다.</desc>
+  <style>
+    text {font:14.4px 'Noto Sans CJK KR','Malgun Gothic',sans-serif;fill:#193853}
+    .title {font-size:21.6px;font-weight:700}
+    .head {font-size:16.8px;font-weight:700}
+    .code {font:bold 14.4px 'Liberation Mono',Consolas,monospace}
+    .blue {fill:#165d9c} .green {fill:#006958} .orange {fill:#a04b10} .dim {fill:#455f77}
+  </style>
+  <rect width="920" height="397" rx="14" fill="#f5f8fb"/>
+  <text x="28" y="40" class="title" text-anchor="start">같은 이벤트를 같은 멤버 함수에 전달하는 세 경로</text>
+  <text x="28" y="73" class="dim" text-anchor="start">예시 입력  Ex_CbUser + 42  ·  송신 위젯과 수신 객체는 서로 다릅니다.</text>
+  <text x="28" y="136" class="code blue" text-anchor="start">A   switch</text>
+  <rect x="170" y="96" width="236" height="66" rx="9" fill="#e6f2ff" stroke="#adcee9"/>
+  <text x="288" y="122" class="code blue" text-anchor="middle">case Ex_CbUser + 42</text>
+  <text x="288" y="145" class="dim" text-anchor="middle">대상과 함수를 지정</text>
+  <path d="M410 129H435m-6 -5l6 5 -6 5" fill="none" stroke="#567990" stroke-width="2"/>
+  <rect x="440" y="96" width="219" height="66" rx="9" fill="#ffffff" stroke="#cbd8e4"/>
+  <text x="549" y="134" class="dim" text-anchor="middle">멤버 함수를 직접 호출</text>
+  <path d="M663 129H688m-6 -5l6 5 -6 5" fill="none" stroke="#567990" stroke-width="2"/>
+  <rect x="693" y="96" width="198" height="66" rx="9" fill="#e6f2ff" stroke="#adcee9"/>
+  <text x="792" y="122" class="code blue" text-anchor="middle">objects[42]</text>
+  <text x="792" y="146" class="code blue" text-anchor="middle">hit&lt;42&gt;()</text>
+  <text x="28" y="222" class="code green" text-anchor="start">B   switch_cb</text>
+  <rect x="170" y="182" width="236" height="66" rx="9" fill="#e1f6ef" stroke="#9accbe"/>
+  <text x="288" y="208" class="code green" text-anchor="middle">case Ex_CbUser + 42</text>
+  <text x="288" y="231" class="dim" text-anchor="middle">연결한 콜백을 선택</text>
+  <path d="M410 215H435m-6 -5l6 5 -6 5" fill="none" stroke="#567990" stroke-width="2"/>
+  <rect x="440" y="182" width="219" height="66" rx="9" fill="#ffffff" stroke="#cbd8e4"/>
+  <text x="549" y="220" class="code" text-anchor="middle">slots[42](widget, info)</text>
+  <path d="M663 215H688m-6 -5l6 5 -6 5" fill="none" stroke="#567990" stroke-width="2"/>
+  <rect x="693" y="182" width="198" height="66" rx="9" fill="#e1f6ef" stroke="#9accbe"/>
+  <text x="792" y="208" class="code green" text-anchor="middle">objects[42]</text>
+  <text x="792" y="232" class="code green" text-anchor="middle">hit&lt;42&gt;()</text>
+  <text x="28" y="308" class="code orange" text-anchor="start">C   widget</text>
+  <rect x="170" y="268" width="236" height="66" rx="9" fill="#fff2df" stroke="#efc79a"/>
+  <text x="288" y="294" class="code orange" text-anchor="middle">(type &amp; 3) == 2</text>
+  <text x="288" y="317" class="dim" text-anchor="middle">버킷 2의 각 타입을 대조</text>
+  <path d="M410 301H435m-6 -5l6 5 -6 5" fill="none" stroke="#567990" stroke-width="2"/>
+  <rect x="440" y="268" width="219" height="66" rx="9" fill="#ffffff" stroke="#cbd8e4"/>
+  <text x="549" y="306" class="dim" text-anchor="middle">일치하는 콜백을 호출</text>
+  <path d="M663 301H688m-6 -5l6 5 -6 5" fill="none" stroke="#567990" stroke-width="2"/>
+  <rect x="693" y="268" width="198" height="66" rx="9" fill="#fff2df" stroke="#efc79a"/>
+  <text x="792" y="294" class="code orange" text-anchor="middle">objects[42]</text>
+  <text x="792" y="318" class="code orange" text-anchor="middle">hit&lt;42&gt;()</text>
+  <text x="28" y="372" class="orange" text-anchor="start">경로 C에서 Ex_Continue를 반환하면 같은 타입의 다른 리스너가 있는지 버킷 끝까지 확인합니다.</text>
+</svg>

@@ -4,7 +4,7 @@
 
 [Development notes](README.md) · [ExCallback API](../../refdoc/en/api/ExCallback.md) · [Fixed pool API](../../refdoc/en/api/ExCallback.md#excallbackpool) · [Previous article · ExImage and EXGL](09_ExRender_With_ExImage_And_EXGL.md) · [Next article · Window message thread design](11_Window_Message_Thread_Design.md)
 
-2026-12-26 · Based on [excallback.h](../../../libex2/excallback.h) and [excallback.cpp](../../../libex2/excallback.cpp). Measurements were taken on x86-64 Linux under WSL.
+2026-12-26 · Based on [excallback.h](../../../libex2/excu/excallback.h) and [excallback.cpp](../../../libex2/excu/excallback.cpp). Measurements were taken on x86-64 Linux under WSL.
 
 Open the **Edit** menu in `appdemo` and expand **Find and Replace**. Together the two menus show 11 items. Each item needs a listener for layout, activation, and focus acquisition. Registering three functions for each of 11 items gives 33 registrations. Closing the menus releases the storage for reuse. The design has to answer two questions. Where should we store the three functions, and how can we distinguish all 33 registrations?
 
@@ -59,7 +59,7 @@ On Linux, [watch Q](../../refdoc/en/api/ExWatch.md#post) only copies the address
 If A in the list calls B directly, you can only change the function of B without re-registering A. How to connect multiple implementations to the same input format. In the example below, the first call increases `subtype` by 1, and the second call increases by 2.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 struct Controller {
     ExCallback action{this, &Controller::step};
@@ -103,14 +103,14 @@ Direct calls do not check for type filters, priority, or delete queues in the li
 ---
 ## 2. State held by lists and entries
 
-[`ExCallback::List<BucketCount>`](../../../libex2/excallback.h) is equal to bucket 1, 2, 4, 8 to the power of 2. Each list has a pointer pointing to the first node in each bucket. The number of registrations and nested call states are shared throughout the list.
+[`ExCallback::List<BucketCount>`](../../../libex2/excu/excallback.h) is equal to bucket 1, 2, 4, 8 to the power of 2. Each list has a pointer pointing to the first node in each bucket. The number of registrations and nested call states are shared throughout the list.
 
 | Where you own the list | Number of buckets | Direct registration | Paste Copy |
 | --- | ---: | --- | --- |
 | [ExCallbackList](../../refdoc/en/api/ExCallback.md#excallbacklist) | 1 | `add(cb, prio)` | `tryAddCopy(pool, src, prio)` |
 | [ExListenerList](../../refdoc/en/api/ExCallback.md#exlistenerlist) | 4 | `add(cb, type, prio)` | `tryAddCopy(pool, src, type, prio)` |
-| `ListenerList` of [ExWidget](../../../libex2/exwidget.h) | 4 | `addListener(cb, type, prio)` | `tryAddListenerCopy(pool, src, type, prio)` |
-| Filter List of [ExWindow](../../../libex2/exwindow.h) | 1 | `addFilter(cb, prio)` | `tryAddFilterCopy(pool, src, prio)` |
+| `ListenerList` of [ExWidget](../../../libex2/extk/exwidget.h) | 4 | `addListener(cb, type, prio)` | `tryAddListenerCopy(pool, src, type, prio)` |
+| Filter List of [ExWindow](../../../libex2/extk/exwindow.h) | 1 | `addFilter(cb, prio)` | `tryAddFilterCopy(pool, src, prio)` |
 | `ExWindow`, Handler Roll | 1 | `addHandler(cb, prio)` | `tryAddHandlerCopy(pool, src, prio)` |
 
 The bucket number for the listener is `type & 3U`, which is passed to registration and calls. The same bucket to search for, even if you call `Ex_CbActivate` and it contains details such as pressing and placing in `cbinfo->type`. Your dog is the starting point of the list. You can also register more than five types.
@@ -150,7 +150,7 @@ If no changes are made, only the frame is restored at the end of the call. If `c
 
 ### 3.2. Return value and explicit removal
 
-- Of [Return codes](../../../libex2/extypes.h), `Ex_Remove` removes the registration that has just been executed, and `Ex_Break` exits the current circuit. `Ex_End` requests both actions together. Since the `Ex_Halt` check is the first one, if you return `Ex_Halt | Ex_Remove`, the return value will not remove the registration.
+- Of [Return codes](../../../libex2/excu/extypes.h), `Ex_Remove` removes the registration that has just been executed, and `Ex_Break` exits the current circuit. `Ex_End` requests both actions together. Since the `Ex_Halt` check is the first one, if you return `Ex_Halt | Ex_Remove`, the return value will not remove the registration.
 - `ExListenerList::remove()` is full, `remove(type)` removes one type of registration and returns the number of newly removed entries. `remove(type, prio)` and `remove(type, cb)` remove the first match in order. To select a specific case during duplicate registration, use `unbind()` on the node or handle.
 - When the owner node disappears and is immediately disconnected, `detach()` compensates for the current and next position of all active frames. Do not destroy the currently running capture or the list being called.
 
@@ -171,7 +171,7 @@ When you have finished reading the header of the packet, you may have reached th
 The example below reproduces the situation where the input arrives next to the nested call in `Ex_CbUser`. In figure `trace`, 1 is the start of the header processing, 2 is the body processing, and 3 is the return to the header function.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 struct Reader {
     ExCallback receive{this, &Reader::header};
@@ -242,9 +242,9 @@ If you re-register to the node where you reserved the deletion, or attempt to ch
 ```cpp
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
-#include <ex2.h>
+#include <extk2.h>
 
 int main() {
     struct Sender : ExObject {} sender;
@@ -290,7 +290,7 @@ Copy and register the listener, filter and handler in the same Main Watch and us
 
 On Linux, [run_window()](../../../appdemo/src/appdemo.cpp) loops through `WatchGui`'s `ExCallback cbcmdline[4]`, setting the call target of the `static` function to `tryCopyFrom()` and registering directly to `cmdline_callback_list.add(command)`. `dp` and `dprint` deal with the second callback, and `enum` and `scrcap` deal with the third callback. The fourth `cmdline_coverage` enters `cov` to check for priority and `rebind()`, `Ex_Break | Ex_Remove`, and `unbind()` in the separate list. If you fail during registration or end the loop, call `unbind()` and `reset()` for each callback.
 
-Pools record warnings from the first registration, where usage is over 80% of capacity. Below 70%, you must accept the following warning. The pool connected to the watch will display a full-by-full warning before or at the end of the [ExWatch](../../../libex2/exwatch.cpp) wait. The independent pool is printed out immediately.
+Pools record warnings from the first registration, where usage is over 80% of capacity. Below 70%, you must accept the following warning. The pool connected to the watch will display a full-by-full warning before or at the end of the [ExWatch](../../../libex2/excu/exwatch.cpp) wait. The independent pool is printed out immediately.
 
 In `stats()`, you can read Capacity `capacity`, Current Usage `used`, Max Usage `peak`, Cumulative Failures `failures`, Cumulous Warnings `warnings`. If there is no empty slot or the original is empty or cannot be copied, `tryAddCopy()` increases the number of failures and returns an empty handle. No additional slots in the heap.
 
@@ -361,7 +361,7 @@ This table shows the total time it took `invoke()` to process a single event. If
 
 ### 6.3. Regression checking
 
-[watch_lambda.cpp](../../../appdemo/tests/watch_lambda.cpp)'s `testCallbackPools()` checks slot reuse, previous handle rejection, warning re-enablement and depletion. In the 1,000 iterations of registration and release, the regular `new` and `delete` calls were 0 calls each. [connection.cpp](../../../libextk/tests/connection.cpp)'s `testPoolRegistration()`, `testListenerBuckets()` and `testCrossBucketDispatch()` check widgets and window registration, bucket crashes and nested calls.
+[watch_lambda.cpp](../../../appdemo/tests/watch_lambda.cpp)'s `testCallbackPools()` checks slot reuse, previous handle rejection, warning re-enablement and depletion. In the 1,000 iterations of registration and release, the regular `new` and `delete` calls were 0 calls each. [connection.cpp](../../../libex2/exux/tests/connection.cpp)'s `testPoolRegistration()`, `testListenerBuckets()` and `testCrossBucketDispatch()` check widgets and window registration, bucket crashes and nested calls.
 
 In `testRebind()`, the registration and pool registration were repeated 1,000 times each. In the C++17 build of WSL Linux x86-64, the regular `new` and `delete` calls in this section, including function replacement, nested calls, and decommissioning according to `Ex_Remove`, were 0 calls each. In `testListenerRebind()`, replace the next listener and pool handle of the same priority to see if the call order is maintained.
 
@@ -369,7 +369,7 @@ On `extk-1.2/` on a Linux host, you can run feature checks with the following co
 
 ```sh
 CONF_EXCEPTIONS=n CONF_RTTI=n bash appdemo/tests/watch_test.sh epoll
-make -C libextk CONF_X11=n test
+make -C libex2/exux CONF_X11=n test
 ```
 
 ---
@@ -401,7 +401,7 @@ Manual registrant `ExWidget::addListener()` also assigned one node when insertin
 
 Button input received from the existing `addListener()`. The experimental version called separately list `counterEvents` only when the counter value changed, running screen updates and log records with priority 1 and 5 respectively. If you press increments, initializations, and decreases at the initial value of 40, the value is 41 → 0 → 0. In the last input, both listeners were executed because the value was the same.
 
-Page has kept two nodes as members. If the second registration failed, we had to separate the first and clean up the two registrations at the end of the widget. After restoration, the [Counter handling function](../../../appdemo2/src/view/wgtpages.cpp#L196) will directly request the screen update.
+Page has kept two nodes as members. If the second registration failed, we had to separate the first and clean up the two registrations at the end of the widget. After restoration, the [Counter handling function](../../../appdemo2/src/view/wgtpages.cpp#L197) will directly request the screen update.
 
 ### 7.3. Registration and Call Costs for Initial Experiments
 
@@ -488,7 +488,7 @@ Save the following code as `copy.cpp` in an empty temporary directory. In header
 ```cpp
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 #include <excallback.h>
 #include <exobject.h>
@@ -535,7 +535,7 @@ Specify the directory path from `extk-1.2/` to `demo` on the Linux host. Checkin
 
 ```sh
 demo=/path/to/example
-g++ -std=c++17 -Ilibex2 -fsyntax-only "$demo/copy.cpp"
+g++ -std=c++17 -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk -fsyntax-only "$demo/copy.cpp"
 ```
 
 To reproduce the behavior before the change in the table above, `36224a9` must remain in the initial experimental history. Only the repository that has the history can resolve the current source to a temporary directory with the following command:
@@ -564,7 +564,7 @@ The guide at the time of the experiment was removed with the restoration. Below 
 ```sh
 git log --reverse --oneline 81fe94e..36224a9
 git show 1cd683d:extk-1.2/extk.api/intro/listener.md
-git diff 81fe94e 4dd2e4c -- libex2/excallback.h libex2/excallback.cpp
+git diff 81fe94e 4dd2e4c -- libex2/excu/excallback.h libex2/excu/excallback.cpp
 git diff --exit-code 81fe94e 36224a9
 ```
 

@@ -313,12 +313,12 @@ extk-1.2/appdemo2/
       drawing.h/.cpp      Shared drawing helpers (panels, buttons, menu items, list view rows,
                           scrollbars, text, and gauges)
       popupdrag.h/.cpp    Dragging modal titles and keeping dialogs on screen
-      wgtbutton.h/.cpp    WgtButton using EtButton
+      wgtbutton.h/.cpp    WgtButton using ExButton
       wgtmenu.h/.cpp      WgtMenu, a table-driven two-level menu
-      wgtlist.h/.cpp      WgtList based on EtListView
+      wgtlist.h/.cpp      WgtList based on ExListView
       wgtlistpopup.h/.cpp WgtListPopup, a modal dialog containing a list view
       wgtpages.h/.cpp     Three content pages (widgets, animation, and information)
-      wgtpopup.h/.cpp     Modal message box based on EtDialog
+      wgtpopup.h/.cpp     Modal message box based on ExDialog
       wgtsettings.h/.cpp  Modal dialog for choosing a skin and language
       wgtuseredit.h/.cpp  Modal dialog for editing a name and role
       wgtuserlistpopup.h/.cpp User profile list view with add, edit, and delete actions

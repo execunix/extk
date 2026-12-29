@@ -20,7 +20,7 @@ Common properties (all widgets):
 | `font` | font | default | font resource id |
 | `fontSize` | int [0..512] | theme | font size in pixels |
 
-## Screen (`EtScreen`)
+## Screen (`ExScreen`)
 
 root element of a UI document.
 Container: yes.
@@ -30,30 +30,32 @@ Events: -.
 |---|---|---|---|
 | `title` | string |  | window title |
 
-## Panel (`EtPanel`)
+## Panel (`ExPanel`)
 
 container with optional background and border.
 Container: yes.
 Events: -.
 
-## Group (`EtGroup`)
+## Group (`ExGroup`)
 
 lightweight container for organizing child widgets.
 Container: yes.
 Events: -.
 
-## Label (`EtLabel`)
+## Label (`ExLabel`)
 
-static text.
+static text over an optional image.
 Container: no. Events: -.
 
 | property | type | default | description |
 |---|---|---|---|
+| `src` | image |  | image resource id |
+| `fit` | enum (none\|stretch\|contain\|center) | contain | scaling mode |
 | `text` | string |  | text |
 | `align` | enum (left\|center\|right) | left | horizontal alignment |
 | `valign` | enum (top\|middle\|bottom) | middle | vertical alignment |
 
-## Button (`EtXmlButton`)
+## Button (`ExXmlButton`)
 
 push button.
 Container: no. Events: onClick, onPress, onRelease.
@@ -62,7 +64,7 @@ Container: no. Events: onClick, onPress, onRelease.
 |---|---|---|---|
 | `text` | string |  | caption |
 
-## Image (`EtImage`)
+## Image (`ExLabel`)
 
 bitmap image.
 Container: no. Events: -.
@@ -72,7 +74,7 @@ Container: no. Events: -.
 | `src` | image |  | image resource id |
 | `fit` | enum (none\|stretch\|contain\|center) | contain | scaling mode |
 
-## CheckBox (`EtCheckBox`)
+## CheckBox (`ExCheckBox`)
 
 check box with label; onChange value is 0 or 1.
 Container: no. Events: onClick, onChange.
@@ -82,7 +84,7 @@ Container: no. Events: onClick, onChange.
 | `text` | string |  | label |
 | `checked` | bool | false | state |
 
-## Switch (`EtSwitch`)
+## Switch (`ExSwitch`)
 
 on/off toggle; onChange value is 0 or 1.
 Container: no. Events: onChange.
@@ -91,7 +93,7 @@ Container: no. Events: onChange.
 |---|---|---|---|
 | `checked` | bool | false | state |
 
-## Slider (`EtSlider`)
+## Slider (`ExSlider`)
 
 horizontal slider; onChange value is the new value.
 Container: no. Events: onChange.
@@ -102,7 +104,7 @@ Container: no. Events: onChange.
 | `max` | int [-1000000..1000000] | 100 | maximum value |
 | `value` | int [-1000000..1000000] | 0 | current value |
 
-## ProgressBar (`EtProgressBar`)
+## ProgressBar (`ExProgressBar`)
 
 read-only progress bar.
 Container: no. Events: -.
@@ -113,7 +115,7 @@ Container: no. Events: -.
 | `max` | int [-1000000..1000000] | 100 | maximum value |
 | `value` | int [-1000000..1000000] | 0 | current value |
 
-## RadioButton (`EtRadioButton`)
+## RadioButton (`ExRadioButton`)
 
 one choice of a group; onChange value is 1 for the newly checked button.
 Container: no. Events: onClick, onChange.
@@ -124,7 +126,7 @@ Container: no. Events: onClick, onChange.
 | `checked` | bool | false | state; checking one clears the others of its group |
 | `group` | string |  | group name; buttons with the same parent and group are exclusive |
 
-## SpinBox (`EtSpinBox`)
+## SpinBox (`ExSpinBox`)
 
 number with -/+ buttons; onChange value is the new value.
 Container: no. Events: onChange.
@@ -137,7 +139,7 @@ Container: no. Events: onChange.
 | `value` | int [-1000000..1000000] | 0 | current value |
 | `suffix` | string |  | unit shown after the value |
 
-## ListBox (`EtListBox`)
+## ListBox (`ExListBox`)
 
 scrollable list; drag to scroll; onClick value is the tapped row, onChange the new selection.
 Container: no. Events: onClick, onChange.
@@ -148,7 +150,7 @@ Container: no. Events: onClick, onChange.
 | `selected` | int [-1..32767] | -1 | selected row, -1 for none |
 | `itemHeight` | int [0..1024] | 0 | row height; 0 derives it from the font size |
 
-## ComboBox (`EtComboBox`)
+## ComboBox (`ExComboBox`)
 
 drop-down selector; onChange value is the new index.
 Container: no. Events: onChange.
@@ -160,7 +162,7 @@ Container: no. Events: onChange.
 | `placeholder` | string |  | text shown when nothing is selected |
 | `maxVisible` | int [1..50] | 6 | rows shown in the drop-down before it scrolls |
 
-## TabBar (`EtTabBar`)
+## TabBar (`ExTabBar`)
 
 row of equal-width tabs (segmented control); onChange value is the new index.
 Container: no. Events: onChange.
@@ -170,7 +172,7 @@ Container: no. Events: onChange.
 | `items` | string |  | tab captions separated by '\|' |
 | `selected` | int [-1..32767] | 0 | selected tab, -1 for none |
 
-## Gauge (`EtGauge`)
+## Gauge (`ExGauge`)
 
 read-only arc gauge with the value in the center; fg colors the arc.
 Container: no. Events: -.
@@ -183,7 +185,7 @@ Container: no. Events: -.
 | `thickness` | int [0..512] | 0 | arc width; 0 derives it from the size |
 | `suffix` | string |  | unit shown after the value |
 
-## TextField (`EtTextField`)
+## TextField (`ExTextField`)
 
 single-line UTF-8 editor; onChange fires on commit, read the text with getText().
 Container: no. Events: onChange.
@@ -193,9 +195,9 @@ Container: no. Events: onChange.
 | `text` | string |  | initial text |
 | `placeholder` | string |  | hint displayed when the field is empty |
 
-## ListView (`EtXmlListView`)
+## ListView (`ExXmlListView`)
 
-scrollable EtListView with seven reusable rows. onChange receives the selected index.
+scrollable ExListView with seven reusable rows. onChange receives the selected index.
 Container: no. Events: onChange.
 
 | property | type | default | description |
@@ -203,9 +205,9 @@ Container: no. Events: onChange.
 | `items` | string |  | items separated by \| |
 | `selected` | int [-1..2147483647] | -1 | zero-based selection, -1 for no selection |
 
-## Surface (`EtXmlSurface`)
+## Surface (`ExXmlSurface`)
 
-EtSurface frame display.
+ExSurface frame display.
 Publish through producer() and call present() on the GUI thread.
 Container: no. Events: -.
 
@@ -213,7 +215,7 @@ Container: no. Events: -.
 |---|---|---|---|
 | `placeholder` | string |  | caption displayed until present() accepts the first frame |
 
-## Dialog (`EtXmlDialog`)
+## Dialog (`ExXmlDialog`)
 
 editable dialog content. open() starts a modal session. onChange receives 1 for accept and 0 for
 cancel.

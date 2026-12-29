@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="920" height="704" viewBox="0 0 920 704" role="img" aria-labelledby="title desc" lang="ko">
   <title id="title">완료 콜백의 분기 순서도</title>
-  <desc id="desc">EtDialog는 세션 정리 후 소유 ExWindow가 살아 있을 때만 리스너를 호출합니다. onPopupDone은 모든 응답을 기록하고 승인한 경우에만 팝업 ID로 분기해 종료 또는 설정 저장 횟수를 늘립니다.</desc>
+  <desc id="desc">ExDialog는 세션 정리 후 소유 ExWindow가 살아 있을 때만 리스너를 호출합니다. onPopupDone은 모든 응답을 기록하고 승인한 경우에만 팝업 ID로 분기해 종료 또는 설정 저장 횟수를 늘립니다.</desc>
   <defs>
     <style>
       text {font:14.4px 'Noto Sans CJK KR','Malgun Gothic',sans-serif;fill:#17334C}
@@ -18,7 +18,7 @@
   </defs>
   <rect width="920" height="704" rx="14" fill="#F5F8FB"/>
   <text x="28" y="41" class="title">완료 콜백은 어떤 순서로 결과를 판단할까?</text>
-  <text x="892" y="40" text-anchor="end" class="code dim">EtDialog::CbCompleted · ExCbInfo</text>
+  <text x="892" y="40" text-anchor="end" class="code dim">ExDialog::CbCompleted · ExCbInfo</text>
   <g text-anchor="middle">
     <rect x="32" y="97" width="209" height="46" rx="23" fill="#234967"/>
     <text x="136" y="126" class="name white">세션 정리 후</text>

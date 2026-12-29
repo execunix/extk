@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="694" viewBox="0 0 960 694" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">GUI 메시지가 화면에 반영되는 과정</title>
+  <desc id="desc">ExPostMessage가 메시지를 복사합니다. GUI 워치는 메시지와 만료 타이머를 처리한 뒤 화면을 그리며 수거할 위젯을 정리합니다. 워치에 게시한 콜백은 별도 큐에서 처리합니다.</desc>
+  <rect width="960" height="694" fill="#fff"/>
+  <g font-family="Liberation Sans, Noto Sans CJK KR, Malgun Gothic, sans-serif">
+    <text x="26" y="40" fill="#12344e" font-size="25" font-weight="700" text-anchor="start">GUI 메시지가 화면에 반영되는 과정</text>
+    <text x="933" y="38" fill="#076c64" font-size="16" font-weight="700" text-anchor="end">EXTK 1.2    /    GUI</text>
+    <path d="M26 58H934" fill="none" stroke="#d8e4ec" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="27" y="93" fill="#174870" font-size="18" font-weight="700" text-anchor="start">1   메시지 게시</text>
+    <text x="932" y="93" fill="#34516a" font-size="15" font-weight="400" text-anchor="end">잠금 안에서 복사하고 알림은 합칩니다.</text>
+    <rect x="27" y="111" width="270" height="108" rx="10" fill="#edf4fb" stroke="#afc7de" stroke-width="1.5"/>
+    <text x="162" y="141" fill="#174870" font-size="19" font-weight="700" text-anchor="middle">ExPostMessage()</text>
+    <text x="162" y="172" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">발신자가 ExMsg를 전달</text>
+    <text x="162" y="197" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">필요하면 수명 토큰을 첨부</text>
+    <rect x="345" y="111" width="270" height="108" rx="10" fill="#edf4fb" stroke="#afc7de" stroke-width="1.5"/>
+    <text x="480" y="141" fill="#174870" font-size="19" font-weight="700" text-anchor="middle">ExMsgFifo</text>
+    <text x="480" y="172" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">256칸 · 메시지 값 복사</text>
+    <text x="480" y="197" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">만료된 수신자는 건너뜀</text>
+    <rect x="663" y="111" width="270" height="108" rx="10" fill="#edf4fb" stroke="#afc7de" stroke-width="1.5"/>
+    <text x="798" y="141" fill="#174870" font-size="19" font-weight="700" text-anchor="middle">exWatchDisp</text>
+    <text x="798" y="172" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">GUI 워치에 알림</text>
+    <text x="798" y="197" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">대기 중인 알림은 재사용</text>
+    <path d="M297 165H336" fill="none" stroke="#6989a3" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M345 165l-9 -5v10Z" fill="#6989a3"/>
+    <path d="M615 165H654" fill="none" stroke="#6989a3" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M663 165l-9 -5v10Z" fill="#6989a3"/>
+    <text x="27" y="263" fill="#076c64" font-size="18" font-weight="700" text-anchor="start">2   GUI 루프 한 회차</text>
+    <text x="932" y="263" fill="#34516a" font-size="15" font-weight="400" text-anchor="end">메인 윈도우가 있고 종료 요청이 없는 경우</text>
+    <rect x="27" y="282" width="270" height="108" rx="10" fill="#e4f6f2" stroke="#7ebdaf" stroke-width="1.5"/>
+    <text x="162" y="312" fill="#076c64" font-size="19" font-weight="700" text-anchor="middle">dispatch()</text>
+    <text x="162" y="343" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">메시지 최대 64건</text>
+    <text x="162" y="368" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">입력 처리기에서 상태 변경</text>
+    <rect x="345" y="282" width="270" height="108" rx="10" fill="#e4f6f2" stroke="#7ebdaf" stroke-width="1.5"/>
+    <text x="480" y="312" fill="#076c64" font-size="19" font-weight="700" text-anchor="middle">timerset.invoke()</text>
+    <text x="480" y="343" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">만료 타이머 최대 64건</text>
+    <text x="480" y="368" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">필요한 영역에 damage() 요청</text>
+    <rect x="663" y="282" width="270" height="108" rx="10" fill="#e4f6f2" stroke="#7ebdaf" stroke-width="1.5"/>
+    <text x="798" y="312" fill="#076c64" font-size="19" font-weight="700" text-anchor="middle">flush()</text>
+    <text x="798" y="343" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">노출 영역 계산과 그리기</text>
+    <text x="798" y="368" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">Draw 콜백은 위젯을 읽기만 함</text>
+    <path d="M297 336H336" fill="none" stroke="#076c64" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M345 336l-9 -5v10Z" fill="#076c64"/>
+    <path d="M615 336H654" fill="none" stroke="#076c64" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M663 336l-9 -5v10Z" fill="#076c64"/>
+    <path d="M798 390V415" fill="none" stroke="#076c64" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M798 424l-5 -9h10Z" fill="#076c64"/>
+    <rect x="663" y="424" width="270" height="108" rx="10" fill="#e4f6f2" stroke="#7ebdaf" stroke-width="1.5"/>
+    <text x="798" y="454" fill="#076c64" font-size="19" font-weight="700" text-anchor="middle">ExApp::collect()</text>
+    <text x="798" y="485" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">파기 통지 중에는 수거를 보류</text>
+    <text x="798" y="510" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">객체 해제 또는 소유자에게 반환</text>
+    <rect x="345" y="424" width="270" height="108" rx="10" fill="#e4f6f2" stroke="#7ebdaf" stroke-width="1.5"/>
+    <text x="480" y="454" fill="#076c64" font-size="19" font-weight="700" text-anchor="middle">iomuxmap.invoke()</text>
+    <text x="480" y="485" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">다음 기한까지 I/O 대기</text>
+    <text x="480" y="510" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">메시지가 남으면 대기 시간 0</text>
+    <path d="M663 478H624" fill="none" stroke="#076c64" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M615 478l9 -5v10Z" fill="#076c64"/>
+    <path d="M345 478H162V415" fill="none" stroke="#076c64" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M162 391l-5 10h10Z" fill="#076c64"/><path d="M162 401V416" stroke="#076c64" stroke-width="2"/>
+    <text x="180" y="449" fill="#076c64" font-size="15" font-weight="700" text-anchor="start">다음 회차</text>
+    <rect x="27" y="563" width="906" height="103" rx="10" fill="#fff7e9" stroke="#e5bc78" stroke-width="1.5"/>
+    <text x="47" y="592" fill="#784305" font-size="18" font-weight="700" text-anchor="start">별도 경로   ·   ExWatch::post()</text>
+    <text x="47" y="620" fill="#34516a" font-size="16" font-weight="400" text-anchor="start">수신 워치의 게시 큐는 기본 64칸입니다. 콜백과 데이터의 주소를 실행이 끝날 때까지 유지합니다.</text>
+    <text x="47" y="646" fill="#34516a" font-size="16" font-weight="400" text-anchor="start">기본 설정에서는 콜백 8건마다 타이머 기한을 확인합니다. GUI 메시지 256칸과 별도로 관리합니다.</text>
+  </g>
+</svg>

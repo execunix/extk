@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #include "exwatch.h"
@@ -20,7 +20,7 @@ enum class Mode { Normal, MainStops, Full, Failure, Throw };
 struct Session {
     ExWatch main{"main"};
     ExWatch gui{"gui"};
-    ExEvent input;
+    ExEvCnt input;
     ExTimer timer;
     ExTimer guiTimer;
     ExCallback ready{this, &Session::onReady};

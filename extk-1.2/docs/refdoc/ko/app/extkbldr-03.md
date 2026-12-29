@@ -9,7 +9,7 @@
 **핵심 요약**
 
 - `applyAttr()`는 속성 이름과 값을 문자열로 받습니다. `UiEditor::setAttr()` 또는 `setAttrs()`가 새 값을 검사합니다.
-- 편집기는 수정한 XML 전체를 `EtModel`로 읽을 수 있을 때만 이전 XML을 실행 취소 목록에 넣습니다. 거부된 변경은 목록에 남지 않습니다.
+- 편집기는 수정한 XML 전체를 `ExModel`로 읽을 수 있을 때만 이전 XML을 실행 취소 목록에 넣습니다. 거부된 변경은 목록에 남지 않습니다.
 - 편집기는 `savedXml`로 저장하지 않은 변경을 확인하고, `originalXml`과 디스크의 내용을 비교해 외부 변경을 감지합니다.
 
 ## 정상 입력과 거부되는 입력 비교하기
@@ -34,15 +34,17 @@ bin=./out/dbg/extkbldr_x11_x64_a.bin
 | 검사 대상 | 판정 | 실패했을 때의 단서 |
 | --- | --- | --- |
 | 노드와 클래스 | `node()`와 `classOf()`로 편집 대상을 찾습니다. 동일한 기존 값은 바로 반환합니다. | 잘못된 경로이면 위젯을 다시 고릅니다. |
-| 이벤트 | `etEventFromAttr()`로 분류한 뒤 `hasEvent()`와 `etIsIdentifier()`로 검사합니다. | `apply-clicked`처럼 하이픈이 든 함수 이름은 거부됩니다. |
-| 일반 속성 | `findProp()`로 정의를 찾고 `etParseValue()`로 형식을 검사합니다. | 필수인 루트의 `w`와 `h`는 지울 수 없습니다. |
+| 이벤트 | `exEventFromAttr()`로 분류한 뒤 `hasEvent()`와 `exIsIdentifier()`로 검사합니다. | `apply-clicked`처럼 하이픈이 든 함수 이름은 거부됩니다. |
+| 일반 속성 | `findProp()`로 정의를 찾고 `exParseValue()`로 형식을 검사합니다. | 필수인 루트의 `w`와 `h`는 지울 수 없습니다. |
 | ID | 식별자 규칙을 확인하고 문서의 ID 목록에서 중복을 찾습니다. | 다른 부모의 자식도 같은 문서 안에서는 ID가 달라야 합니다. |
+
+[demo.xml](../../../../extkbldr/ui/demo.xml)에서 `<Resources>` 안의 `<Image id="photo" …/>`는 리소스를 등록합니다. 화면의 `<Image id="preview" …/>`와 `<Label id="title" …/>`은 모두 `ExLabel`로 생성됩니다. `preview`는 `photo`를 그립니다. `title`의 `src`를 `photo`로, `fit`을 `contain`으로 설정하면 이미지 위에 제목이 표시됩니다. `src`를 지우면 제목만 남습니다. `btnApply`는 [XML 버튼](../api/ClassHierarchy.md#palette-and-xml-tags)인 `ExXmlButton`이므로 `src`와 `fit`을 지원하지 않습니다.
 
 빈 값은 선택 속성을 제거해 기본값을 사용하게 합니다. 입력이 실패하면 `needPanels`를 세워 다음 프레임에 문서 값을 다시 보여 줍니다.
 
 ## 문서 전체를 되돌리는 방법
 
-`before = toXml()`로 변경 직전의 XML을 보관한 다음 속성을 수정합니다. `commitOrRevert()`가 새 문서 전체를 `EtModel`로 읽을 수 있으면 `before`를 `undoStack`에 넣고 `redoStack`을 비웁니다. 200개를 넘으면 가장 오래된 항목을 버립니다. 모델 검사가 실패하면 첫 오류를 전달하고 `restore(before)`로 트리를 복구합니다.
+`before = toXml()`로 변경 직전의 XML을 보관한 다음 속성을 수정합니다. `commitOrRevert()`가 새 문서 전체를 `ExModel`로 읽을 수 있으면 `before`를 `undoStack`에 넣고 `redoStack`을 비웁니다. 200개를 넘으면 가장 오래된 항목을 버립니다. 모델 검사가 실패하면 첫 오류를 전달하고 `restore(before)`로 트리를 복구합니다.
 
 `undo()`는 현재 XML을 다시 실행할 목록에 넣고 이전 XML을 복구합니다. `redo()`는 두 목록을 반대로 사용합니다. 프로젝트에서는 `cmdUndo()`가 복구한 화면으로 전체 프로젝트 링크를 다시 검사합니다. 링크가 끊어지면 방금 되돌린 변경을 다시 적용하고 이유를 표시합니다.
 

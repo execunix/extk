@@ -33,7 +33,7 @@
   <polyline points="460,423 460,443 166,443 166,463" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
   <rect x="40.0" y="465" width="253.33" height="78" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
   <text x="166.67" y="496.93" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">WndMain::onLayout</text>
-  <text x="166.67" y="524.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">EtStackLayout and popups</text>
+  <text x="166.67" y="524.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">ExStackLayout and popups</text>
   <polyline points="296.33,504.0 330.33,504.0" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
   <rect x="333.33" y="465" width="253.33" height="78" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
   <text x="460.0" y="496.93" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">Child layout()</text>

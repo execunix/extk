@@ -1,23 +1,24 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #ifndef __lcdout_h__
 #define __lcdout_h__
 
+#include "../../appcommon/appcr.h"
 #include "view/wndmain.h"
-#ifdef EX_RENDER_EXGL
+#if !CONF_CAIRO
 #include <exglpresent.h>
 #endif
 
 class LcdOut {
 protected:
-#ifdef EX_RENDER_EXGL
-    ExGlPresenter presenter;
+#if !CONF_CAIRO
+    ExglPresenter presenter;
 #else
-    cr_surface_t* crs;
-    cr_t*         cr;
+    cairo_surface_t* crs;
+    cairo_t*         cr;
 #endif
 public:
     void onFlush(WndMain* window, const ExRegion* updateRgn);

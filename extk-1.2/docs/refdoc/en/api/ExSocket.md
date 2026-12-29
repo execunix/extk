@@ -4,9 +4,9 @@
 
 Connect a nonblocking TCP or local stream socket, then exchange data with the `ExStream` read and write functions.
 
-[libex2/exsocket.h](../../../../libex2/exsocket.h) · [libex2/exsocket.cpp](../../../../libex2/exsocket.cpp)
+[libex2/excu/exsocket.h](../../../../libex2/excu/exsocket.h) · [libex2/excu/exsocket.cpp](../../../../libex2/excu/exsocket.cpp)
 
-For a console app, link `libec2` and include `<ec2.h>` before other EXTK headers. The example using `ExMainLoop()` below uses `<ex2.h>` and `libex2`.
+For a console app, link `libec2` and include `<excu2.h>` before other EXTK headers. The example using `ExMainLoop()` below uses `<extk2.h>` and `libex2`.
 
 [`connect`](#connect) · [`adopt`](#adopt) · [`localAddress`](#localaddress) · [`peerAddress`](#peeraddress) · [`setNoDelay`](#setnodelay) · [`setKeepAlive`](#setkeepalive)
 
@@ -19,7 +19,7 @@ Start connecting to an address.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static constexpr size_t DefaultSocketOutputCapacity = 256U * 1024U;
 
@@ -37,9 +37,11 @@ bool connect(ExWatch* watch, const ExSockAddr& address);
 
 **Description**
 
-Closes any open socket and starts a nonblocking connection. The socket enters `Opening`. Even if the connection completes immediately, the watch reports `Opened` later. If the pending connection fails, the watch reports `Failed` with an error such as `ECONNREFUSED` or `ETIMEDOUT`. The socket queues data written before `Opened` and sends it once connected. To limit the wait, start an [ExTimer](ExTimer.md) and call `close()` when it expires. On Windows, the socket selects events before connecting and checks the result on `FD_CONNECT`.
+Closes any open socket and starts a nonblocking connection. The socket enters `Opening`. Even if the connection completes immediately, the watch reports `Opened` later. If the pending connection fails, the watch reports `Failed` with an error such as `ECONNREFUSED` or [`EX_TIMEDOUT`](ExIoHandle.md#exioevent). The socket queues data written before `Opened` and sends it once connected. To limit the wait, start an [ExTimer](ExTimer.md) and call `close()` when it expires. On Windows, the socket selects events before connecting and checks the result on `FD_CONNECT`.
 
 The default input and output rings share one 320 KiB allocation, with 64 KiB for input and 256 KiB for output. To choose capacities, prepare both directions with [prepareBuffers](ExStream.md#preparebuffers) before `connect()`, [adopt](#adopt), or [ExServer::accept](ExServer.md#accept). When supplying `ExStream::Storage<In, Out>`, dedicate one instance to each socket and keep it alive until socket destruction. Windows sockets do not need `Async`.
+
+On Windows, `connect()` creates the socket with both `WSA_FLAG_OVERLAPPED` and `WSA_FLAG_NO_HANDLE_INHERIT`. The watch still uses `WSAEventSelect()` and the [Readiness model](ExIoHandle.md#getmodel). After `FD_CONNECT` completes the connection, a change to the event mask triggers one retry for each selected direction.
 
 **Returns**
 
@@ -60,7 +62,7 @@ Take ownership of a connected socket.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool adopt(ExWatch* watch, ExIoFd socket);
 ```
@@ -97,7 +99,7 @@ Return the local address of the socket.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExSockAddr localAddress() const;
 ```
@@ -129,7 +131,7 @@ Return the address of the connected peer.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExSockAddr peerAddress() const;
 ```
@@ -161,7 +163,7 @@ Turn off Nagle's algorithm for a TCP socket.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool setNoDelay(bool enable);
 ```
@@ -193,7 +195,7 @@ Send TCP keepalive probes on an idle connection.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool setKeepAlive(bool enable);
 ```
@@ -225,7 +227,7 @@ Run a loopback echo server and a client on the same watch. The client writes `pi
 Each socket has 4 KiB of caller storage in each direction. The example uses `link()`, `readAll()`, and `toString()`, which can allocate.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 
 // Connect to a loopback echo server and print the reply.
@@ -297,4 +299,4 @@ int main() {
 
 The program prints `connected to 127.0.0.1:` followed by the server port, and then `reply: ping`. To connect to another host, replace the server with an address from [ExSockAddr::parse](ExSockAddr.md#parse).
 
-[Build and run this example](README.md#run-standalone-examples) · [stream.cpp](../../../../libextk/tests/stream.cpp) · [Back to top](#exsocket-api) · [API index](README.md)
+[Build and run this example](README.md#run-standalone-examples) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [Back to top](#exsocket-api) · [API index](README.md)

@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MPL-2.0
  */
 
 // Xlib moves incoming events into its own queue whenever it waits on the
@@ -8,8 +8,9 @@
 // longer make the connection readable. The host must still handle them before
 // the event loop blocks, instead of waiting for unrelated X input.
 
-#include <ethost.h>
-#include <etwidget.h>
+#include <exhost.h>
+#include <extextfield.h>
+#include <exbasic.h>
 
 #include <X11/Xlib.h>
 #include <X11/XKBlib.h>
@@ -106,6 +107,32 @@ bool queueKeyPresses(Display* display, Window window) {
     return true;
 }
 
+// Queue a click and typing ahead of the shortcuts, with enough motion samples
+// between press and release to fill the GUI message queue.
+void prependClickAndType(Display* display, Window window) {
+    XEvent event{};
+    event.xkey.type = KeyPress;
+    event.xkey.display = display;
+    event.xkey.window = window;
+    event.xkey.keycode = XKeysymToKeycode(display, XK_a);
+    XPutBackEvent(display, &event);
+    event.xbutton.type = ButtonRelease;
+    event.xbutton.button = Button1;
+    event.xbutton.x = 33;
+    event.xbutton.y = 95;
+    XPutBackEvent(display, &event);
+    event.xmotion.type = MotionNotify;
+    event.xmotion.state = Button1Mask;
+    for (size_t i = 1; i < exMsgList.capacity(); ++i) {
+        event.xmotion.x = 35 + static_cast<int>(i % 200);
+        XPutBackEvent(display, &event);
+    }
+    event.xbutton.type = ButtonPress;
+    event.xbutton.state = 0;
+    event.xbutton.button = Button1;
+    XPutBackEvent(display, &event);
+}
+
 int runWindow() {
     if (!exWatchDisp || ExThread::self() != exWatchDisp || exWatchDisp == exWatchMain ||
         exWatchLast != exWatchDisp || !exWatchDisp->isOwner()) {
@@ -113,7 +140,7 @@ int runWindow() {
         return EXIT_FAILURE;
     }
 
-    EtHost host;
+    ExHost host;
     if (!host.open("libextk X11 queued event test", width, height)) {
         return host.finish(EXIT_FAILURE);
     }
@@ -121,23 +148,48 @@ int runWindow() {
     Display* display = ExApp::x11.display;
     if (!waitForWindow(display, window->getHwnd())) return host.finish(EXIT_FAILURE);
 
-    auto* screen = EtScreen::create(window);
+    auto* screen = ExScreen::create(window);
     screen->setGeometry(0, 0, width, height);
+    auto* const first = ExTextField::create(screen);
+    auto* const second = ExTextField::create(screen);
+    first->setGeometry(20, 10, 240, 50);
+    second->setGeometry(20, 80, 240, 50);
+    window->giveFocus(first);
     (void)window->flush();
 
     size_t received = 0;
-    (void)host.onKey.link(host.lifetime(), [&host, &received](EtHost*, EtHostKey* offer) {
+    // Keep unrelated application messages in the FIFO after the release.
+    // Waiting for an empty queue here would starve the buffered key.
+    window->addFilter([](void* data, ExWindow*, ExCbInfo* info) -> uint32 {
+        const auto type = info->exmsg->message;
+        if ((type == WM_LBUTTONUP || type == WM_APP) && !*static_cast<size_t*>(data)) {
+            (void)ExPostMessage(ExMsg(None, WM_APP));
+        }
+        return Ex_Continue;
+    }, &received);
+    (void)host.onKey.link(host.lifetime(), [&](ExHost*, ExHostKey* offer) {
         if (ExThread::self() != exWatchDisp || !exWatchDisp->isOwner()) {
             std::fprintf(stderr, "x11_queued: key delivered outside the GUI watch\n");
             host.quit(EXIT_FAILURE);
             return;
         }
-        const EtKey& key = offer->key;
+        const ExKey& key = offer->key;
+        if (window->getFocused() != second || window->getPressed() || window->getCapture()) {
+            std::fprintf(stderr, "x11_queued: key overtook pointer press or release\n");
+            host.quit(EXIT_FAILURE);
+            return;
+        }
+        if (key.text == "a") return; // let the focused field handle it
+        if (!first->getText().empty() || second->getText() != "a") {
+            std::fprintf(stderr, "x11_queued: wrong field received the text\n");
+            host.quit(EXIT_FAILURE);
+            return;
+        }
         offer->consumed = true;
         if (received < shortcuts.size()) {
             const auto& expected = shortcuts[received];
-            const auto mods = EtModCtrl | ((expected.state & ShiftMask) ? EtModShift : 0U);
-            if (key.code != EtKeyCode::Char || key.ch != expected.ch || key.mods != mods || !key.text.empty()) {
+            const auto mods = ExModCtrl | ((expected.state & ShiftMask) ? ExModShift : 0U);
+            if (key.code != ExKeyCode::Char || key.ch != expected.ch || key.mods != mods || !key.text.empty()) {
                 std::fprintf(stderr, "x11_queued: wrong translation for shortcut %zu (ch=%u mods=%u)\n",
                              received, static_cast<unsigned>(key.ch), key.mods);
                 host.quit(EXIT_FAILURE);
@@ -146,12 +198,13 @@ int runWindow() {
             ++received;
             return;
         }
-        const bool handled = key.code == EtKeyCode::Down;
+        const bool handled = key.code == ExKeyCode::Down;
         if (handled) std::puts("x11_queued: queued shortcuts and arrow key handled without further X input");
         else std::fprintf(stderr, "x11_queued: unexpected key code %d\n", static_cast<int>(key.code));
         host.quit(handled ? EXIT_SUCCESS : EXIT_FAILURE);
     });
     if (!queueKeyPresses(display, window->getHwnd())) return host.finish(EXIT_FAILURE);
+    prependClickAndType(display, window->getHwnd());
 
     // Without a wakeup the loop sleeps on the X socket, which nothing makes
     // readable again; the alarm turns that hang into a failure.
@@ -168,8 +221,8 @@ int main(int argc, char* argv[]) {
         std::fprintf(stderr, "x11_queued: DISPLAY is required\n");
         return EXIT_FAILURE;
     }
-    EtHost app(argc, argv);
-    const int rc = EtHost::runGui(runWindow);
+    ExHost app(argc, argv);
+    const int rc = ExHost::runGui(runWindow);
     alarm(0);
     if (ExThread::self() != exWatchMain || ExApp::mainWnd || ExApp::x11.display) {
         std::fprintf(stderr, "x11_queued: incomplete GUI teardown\n");

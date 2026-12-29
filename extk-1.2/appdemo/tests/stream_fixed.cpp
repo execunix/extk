@@ -1,10 +1,10 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 // Deferred packet delivery, fixed storage and fairness. No display required.
-#include <ec2.h>
+#include <excu2.h>
 #include "watch_alloc.h"
 #include <cassert>
 #include <cerrno>
@@ -43,6 +43,7 @@ struct Sink {
     ExLife life;
     ExWeakLife lifetime() const { return life.weak(); }
     size_t drained = 0, dropped = 0, received = 0, timeouts = 0;
+    size_t expirations = 0;
     char copy[16]{};
     uint32 whole(ExStream*, ExIoPacket* packet) {
         packet->length = packet->available;
@@ -57,6 +58,8 @@ struct Sink {
             ++drained;
         } else if (e->type == ExIoEvent::Timeout) {
             ++timeouts;
+        } else if (e->type == ExIoEvent::Expired) {
+            ++expirations;
         } else {
             assert(e->type == ExIoEvent::Dropped && e->error == EMSGSIZE);
             ++dropped;
@@ -137,20 +140,58 @@ void testPeers(TestWatch& watch) {
         while (ExGetTickCount() - start < idleMs * 1000U) (void)exmsleep(5U);
     };
     a.setWaitTimeout(idleMs);
+    assert(a.getExpireTime() == 0U);
+    a.setExpireTime(idleMs);
     waitIdle();
     assert(out.sendTo("abcdefghi", 9, one) == 9);
     a.receive(first, 7, 1);
     watch.timersOnly();
-    assert(!first.timeouts);
+    watch.timersOnly(); // the idle deadline must have moved
+    assert(!first.timeouts && first.expirations == 1);
     waitIdle();
+    // refresh() postpones Expired but leaves the idle deadline unchanged.
+    a.refresh();
     watch.timersOnly();
-    assert(first.timeouts == 1);
+    watch.timersOnly(); // the previous expiration deadline no longer applies
+    assert(first.timeouts == 1 && first.expirations == 1);
     a.setWaitTimeout(0);
     a.setBufferLimits(3, 8);
     assert(out.sendTo("abcd", 4, one) == 4);
     assert(out.sendTo("OK", 2, one) == 2);
     a.receive(first, 9, 2);
     assert(memcmp(first.copy, "1237890OK", 9) == 0 && a.isOpen());
+    waitIdle();
+    // Neither a successful send nor an unvalidated Readable moves the deadline.
+    assert(a.sendTo("tx", 2, two) == 2);
+    assert(out.sendTo("?", 1, one) == 1);
+    a.receive(first, 10, 2);
+    watch.timersOnly();
+    assert(first.expirations == 2);
+    a.close();
+    waitIdle();
+    watch.timersOnly();
+    assert(a.getExpireTime() == idleMs && first.expirations == 2);
+    assert(a.open(&watch, ExSockAddr::loopback(0)));
+    watch.timersOnly();
+    assert(first.expirations == 2);
+    a.setWaitTimeout(idleMs);
+    waitIdle();
+    // A shared timer must still deliver both elapsed deadlines.
+    watch.timersOnly();
+    watch.timersOnly();
+    assert(first.expirations == 3 && first.timeouts == 2);
+    waitIdle(); // without refresh(), both events repeat
+    watch.timersOnly();
+    watch.timersOnly();
+    assert(first.expirations == 4 && first.timeouts == 3);
+    a.setExpireTime(0);
+    assert(!a.getExpireTime() && a.getWaitTimeout() == idleMs);
+    a.refresh(); // a disabled interval stays disabled
+    waitIdle();
+    watch.timersOnly();
+    watch.timersOnly();
+    assert(first.expirations == 4 && first.timeouts == 4);
+    a.setWaitTimeout(0);
     stopCounting();
 }
 

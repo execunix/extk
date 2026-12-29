@@ -44,7 +44,7 @@
   <text x="166.67" y="522.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">Change state · damage()</text>
   <polyline points="296.33,502.0 330.33,502.0" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
   <rect x="333.33" y="463" width="253.33" height="78" rx="10" fill="#F2EDFF" stroke="#B4A0DE" stroke-width="1.5"/>
-  <text x="460.0" y="494.93" font-size="16.8" font-weight="700" fill="#5D369B" text-anchor="middle">ExRender · ExCairo</text>
+  <text x="460.0" y="494.93" font-size="16.8" font-weight="700" fill="#5D369B" text-anchor="middle">ExRender · AppCr</text>
   <text x="460.0" y="522.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">Draw visible region</text>
   <polyline points="589.67,502.0 623.67,502.0" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
   <rect x="626.67" y="463" width="253.33" height="78" rx="10" fill="#F2EDFF" stroke="#B4A0DE" stroke-width="1.5"/>

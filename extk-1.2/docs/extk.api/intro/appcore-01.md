@@ -46,11 +46,11 @@ PASS tcp tx=2 rx=2 tx_bytes=80 rx_bytes=80
 
 장치가 보낸 데이터를 해석하고 정해진 시간 안에 응답했는지 판단하는 작업은 화면을 그리지 않는 동안에도 계속됩니다. 예를 들어 개발 PC에서는 왕복 시간을 윈도우에 표시하고, 장치에서는 같은 데이터를 읽어 로그로 남길 수 있습니다. 이때 양쪽에서 공통으로 쓸 수 있는 부분이 이벤트 처리와 통신입니다.
 
-[libex2/core.mk](../../../libex2/core.mk)는 `libex2/`에서 워치, 타이머, 콜백, 스트림과 소켓 등에 필요한 소스를 골라 `libec2` 정적 라이브러리를 만듭니다. [ec2.h](../../../libex2/ec2.h)는 이 구성에서 사용하는 공개 헤더를 모아 둡니다. 위젯, 윈도우, 렌더러와 GUI 메시지 루프는 빌드에서 제외됩니다.
+[libex2/core.mk](../../../libex2/core.mk)는 `libex2/`에서 워치, 타이머, 콜백, 스트림과 소켓 등에 필요한 소스를 골라 `libec2` 정적 라이브러리를 만듭니다. [excu2.h](../../../libex2/excu/excu2.h)는 이 구성에서 사용하는 공개 헤더를 모아 둡니다. 위젯, 윈도우, 렌더러와 GUI 메시지 루프는 빌드에서 제외됩니다.
 
 | 구분 | 담당하는 일 | 코드에서 확인할 위치 |
 | --- | --- | --- |
-| `libec2` | 이벤트가 도착하면 등록된 콜백을 호출하고 타이머와 입출력을 처리합니다. | [ExWatch](../../../libex2/exwatch.cpp) · [ExStream](../../../libex2/exstream.cpp) |
+| `libec2` | 이벤트가 도착하면 등록된 콜백을 호출하고 타이머와 입출력을 처리합니다. | [ExWatch](../../../libex2/excu/exwatch.cpp) · [ExStream](../../../libex2/excu/exstream.cpp) |
 | `appcore` | 시험 조건을 읽고 요청을 만들며 응답을 검증하고 결과를 출력합니다. | [명령 해석](../../../appcore/src/command.cpp) · [실행기](../../../appcore/src/runner.cpp) |
 | `appdemo` | UX 라이브러리 `libex2`로 메인 윈도우를 만듭니다. `APPDEMO_CORE`로 지정한 서버와의 통신 상태는 제목 위젯에, `Connect 4`로 시작한 서버의 응답은 네 터미널에 표시합니다. | [CoreClient](../../../appdemo/src/coreclient.h) · [WndMain](../../../appdemo/src/view/wndmain.cpp) |
 
@@ -71,7 +71,7 @@ PASS tcp tx=2 rx=2 tx_bytes=80 rx_bytes=80
 
 서버와 클라이언트의 기본 주소는 `127.0.0.1`입니다. 다른 장치에서 접속하려면 서버에서 `--host`에 서버의 실제 IP 주소를, 클라이언트에서 `--client`에 같은 주소와 포트를 지정해주세요. 예를 들어 서버 주소가 `192.168.1.20`이면 클라이언트에서는 `--client 192.168.1.20:5000`으로 연결합니다. 한 세션의 결과를 양쪽에서 바로 확인하려면 `--count`에 같은 건수를 지정하면 됩니다.
 
-`appdemo`는 [일반 libex2](../../../libex2/ex2.h)로 화면을 그립니다. `appcore`와 공유하는 것은 [프레임을 만들고 검사하는 코드](../../../appcore/src/protocol.h)입니다. 두 프로그램은 TCP로 시험 데이터를 주고받으므로 한 실행 파일에 두 종류의 라이브러리를 함께 링크할 필요가 없습니다.
+`appdemo`는 [일반 libex2](../../../libex2/extk/extk2.h)로 화면을 그립니다. `appcore`와 공유하는 것은 [프레임을 만들고 검사하는 코드](../../../appcore/src/protocol.h)입니다. 두 프로그램은 TCP로 시험 데이터를 주고받으므로 한 실행 파일에 두 종류의 라이브러리를 함께 링크할 필요가 없습니다.
 
 ## 4. 열두 가지 자체 시험
 
@@ -121,7 +121,7 @@ out/dbg/appcore_linux_x64_a.bin --client 127.0.0.1:5101 --test udp --count 3 --t
 
 ![세 번째 UDP 요청 뒤에 응답이 없어도 입출력 대기 시간이 지나면 Main Watch가 타이머를 다시 검사합니다. 요청 후 500ms가 지나면 실패를 기록하고 이벤트 루프를 종료합니다.](img/appcore-01-03-event-loop.svg)
 
-응답이 없는데 어떻게 시험이 끝날까요? [ExWatch::process()](../../../libex2/exwatch.cpp)는 만료된 타이머를 처리하고 다음 타이머까지 남은 시간을 입출력 대기의 상한으로 씁니다. 소켓에 데이터가 오지 않아도 대기 시간이 지나면 다시 타이머를 확인합니다.
+응답이 없는데 어떻게 시험이 끝날까요? [ExWatch::process()](../../../libex2/excu/exwatch.cpp)는 만료된 타이머를 처리하고 다음 타이머까지 남은 시간을 입출력 대기의 상한으로 씁니다. 소켓에 데이터가 오지 않아도 대기 시간이 지나면 다시 타이머를 확인합니다.
 
 클라이언트의 [checkDeadline()](../../../appcore/src/test/network.cpp)은 요청 시각을 기준으로 남은 시간을 계산합니다. 아직 시간이 남았으면 타이머를 다시 시작합니다. 기한이 지났으면 `timeout()`을 거쳐 [Run::fail()](../../../appcore/src/runner.cpp)이 실패를 기록하고 `setHalt()`로 루프를 끝냅니다.
 

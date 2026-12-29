@@ -4,13 +4,13 @@
 
 입력과 출력 버퍼의 크기를 제한한 비차단 바이트 스트림을 읽고 쓰며, 필요하면 패킷으로 나눕니다.
 
-[libex2/exstream.h](../../../../libex2/exstream.h) · [libex2/exstream.cpp](../../../../libex2/exstream.cpp)
+[libex2/excu/exstream.h](../../../../libex2/excu/exstream.h) · [libex2/excu/exstream.cpp](../../../../libex2/excu/exstream.cpp)
 
-콘솔 앱은 `libec2`를 링크하고 다른 EXTK 헤더보다 `<ec2.h>`를 먼저 포함합니다. 아래 `ExMainLoop()` 예제는 `<ex2.h>`와 `libex2`를 사용합니다.
+콘솔 앱은 `libec2`를 링크하고 다른 EXTK 헤더보다 `<excu2.h>`를 먼저 포함합니다. 아래 `ExMainLoop()` 예제는 `<extk2.h>`와 `libex2`를 사용합니다.
 
 [`prepareBuffers`](#preparebuffers) · [`adopt`](#adopt) · [`open`](#open) · [`write`](#write) · [`linkFramer`](#linkframer) · [`read`](#read) · [`readAll`](#readall) · [`skip`](#skip) · [`peek`](#peek) · [`available`](#available) · [`pending`](#pending) · [`flushAndClose`](#flushandclose) · [`close`](#close) · [`getState`](#getstate) · [`isPacket`](#ispacket) · [`setBufferLimits`](#setbufferlimits) · [파생 스트림](#파생-스트림)
 
-`ExStream`은 [ExIoHandle](ExIoHandle.md)을 상속합니다. [link](ExIoHandle.md#link)로 수신자를 연결하면 `Readable`, `Drained`, `Closed`, `Failed` 이벤트를 받습니다. [ExSerial](ExSerial.md), [ExSocket](ExSocket.md), [ExDatagram](ExDatagram.md)이 이 클래스를 상속하므로 `ExStream*`을 받는 수신자와 [framer](#linkframer) 하나로 모두 처리할 수 있습니다. [prepareBuffers](#preparebuffers)로 입력과 출력 원형 버퍼의 용량을 미리 정할 수 있습니다. [exserial.h](../../../../libex2/exserial.h) 끝의 사용 예 주석에서 세 클래스를 함께 쓰는 방법을 볼 수 있습니다.
+`ExStream`은 [ExIoHandle](ExIoHandle.md)을 상속합니다. [link](ExIoHandle.md#link)로 수신자를 연결하면 `Readable`, `Drained`, `Closed`, `Failed` 이벤트를 받습니다. [ExSerial](ExSerial.md), [ExSocket](ExSocket.md), [ExDatagram](ExDatagram.md)이 이 클래스를 상속하므로 `ExStream*`을 받는 수신자와 [framer](#linkframer) 하나로 모두 처리할 수 있습니다. [prepareBuffers](#preparebuffers)로 입력과 출력 원형 버퍼의 용량을 미리 정할 수 있습니다. [exserial.h](../../../../libex2/excu/exserial.h) 끝의 사용 예 주석에서 세 클래스를 함께 쓰는 방법을 볼 수 있습니다. `Readable` 수신자가 스트림을 다시 열면 이전 연결의 EOF나 오류로 새 연결이 닫히지 않습니다.
 
 ## prepareBuffers
 
@@ -19,7 +19,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static constexpr size_t InputCapacity = 64U * 1024U;
 static constexpr size_t DefaultOutputCapacity = 64U * 1024U;
@@ -118,7 +118,7 @@ size_t recordCapacity() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 enum : uint32 {
     ReadOnly  = 0x1U,
@@ -166,7 +166,7 @@ Windows에서는 [`Overlapped` 모델](ExIoHandle.md#getmodel)을 사용합니�
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool open(ExWatch* watch, const char* path, uint32 mode = ReadWrite);
 ```
@@ -204,7 +204,7 @@ Linux에서는 `O_CLOEXEC`와 `O_NOCTTY`를 지정해 비차단 모드로 열고
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool write(const void* data, size_t size);
 bool write(const std::string& data);
@@ -217,6 +217,8 @@ bool write(const std::string& data);
 **Description**
 
 큐가 비어 있으면 바로 씁니다. 나머지는 큐에 넣고 연결 중이면 `Opened` 뒤에 보냅니다. 즉시 쓰기 한 번과 대기열을 비우는 호출 한 번은 각각 최대 `FlushBytes`(64 KiB), `writeSome()` 시도 `FlushRecords`(64회)까지 처리합니다. Linux에서는 처리 한도에 걸려 자발적으로 멈춘 경우 쓰기 알림이 늦어져도 계속 전송할 수 있도록 스트림에 내장한 타이머로 1ms 뒤에 재시도를 예약합니다. 남은 출력은 다음 쓰기 기회에 처리하고, 큐를 다 비우면 `Drained`를 전달합니다. 즉시 바이트 쓰기 오류는 `Failed`를 알리지 않고 스트림을 닫습니다.
+
+Windows에서는 전송 한도에 도달해 양보할 때 이벤트에 다시 신호를 보냅니다. [TCP 소켓](ExSocket.md#connect)의 입력 링이 가득 찼다가 수신 처리로 공간이 생기면 다음 차례에 다시 읽습니다. 이때 새 `FD_READ` 알림이 올 때까지 기다리지 않습니다.
 
 [데이터그램 스트림](#ispacket)에서는 호출마다 빈 데이터그램을 포함해 데이터그램 하나를 보내고, 큐에 넣은 데이터그램도 경계를 유지합니다. OS가 바로 거부한 데이터그램은 `write()`가 `false`를 반환하고 오류를 남깁니다. 큐에 있다가 나중에 거부된 데이터그램은 `Dropped`로 알립니다. 두 경우 모두 스트림은 열린 상태로 남습니다.
 
@@ -243,7 +245,7 @@ bool write(const std::string& data);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 struct ExIoPacket {
     size_t available;
@@ -276,7 +278,7 @@ void unlinkFramer() noexcept;
 
 framer는 입력이 도착할 때마다 호출됩니다. `available`에는 버퍼에 있는 바이트 수가 들어 있습니다. [peek](#peek)으로 내용을 확인한 뒤, 시작 표시 앞의 잡음처럼 앞에서 버릴 바이트 수를 `skip`에, 그 뒤에 오는 완성된 패킷의 크기를 `length`에 지정합니다. 입력이 더 필요하면 `length`를 `0`으로 둡니다. 스트림은 완성된 패킷마다 `size`가 패킷 크기인 `Readable`을 하나씩 전달한 뒤 framer를 다시 호출합니다. 이 이벤트 동안 [read](#read)는 패킷 끝에서 멈추고, 수신자가 읽지 않은 나머지는 버립니다. 입력 한도보다 긴 패킷은 완성될 수 없으므로 입력을 버리고 `EMSGSIZE`를 담은 [`Dropped`](ExIoHandle.md#exioevent)를 전달합니다. framer가 `skip`으로 건너뛴 바이트는 알리지 않습니다.
 
-framer는 입력을 확인만 합니다. framer 안에서 `read()`, `readAll()`, `skip()`은 아무것도 꺼내지 않고 `getError()`에 `EBUSY`를 남기며 assertion 메시지를 출력합니다. `close()`는 framer가 반환한 뒤에 적용되며, 그 뒤로는 패킷을 전달하지 않습니다. framer 안에서 스트림을 소멸시키거나 쓰는 것은 허용됩니다.
+framer는 입력을 확인만 합니다. framer 안에서 `read()`, `readAll()`, `skip()`은 아무것도 꺼내지 않고 `getError()`에 `EBUSY`를 남기며 assertion 메시지를 출력합니다. `close()`는 framer가 반환한 뒤에 적용되며, 그 뒤로는 패킷을 전달하지 않습니다. framer 안에서 스트림을 소멸시키거나 쓰는 것은 허용됩니다. framer 실행 중에는 새 핸들을 연결할 수 없습니다. framer가 예외를 던져도 예약한 `close()`를 처리합니다. 패킷 수신자가 예외를 던지면 현재 패킷의 나머지를 버리고 예외를 전파합니다.
 
 framer가 없으면 바이트 스트림은 버퍼의 입력 전체를 `Readable`로 알립니다. [데이터그램 스트림](#ispacket)은 데이터그램마다 따로 패킷을 나누고 남은 부분을 버리므로 framer가 필요합니다. framer가 없으면 입력을 버리고 assertion 메시지를 출력하며 `ENOMSG`를 담은 `Dropped`를 전달합니다. 데이터그램에서 framer가 나누지 못한 나머지는 `EBADMSG`로, 데이터그램보다 긴 패킷은 `EMSGSIZE`로 알립니다.
 
@@ -305,7 +307,7 @@ framer가 없으면 바이트 스트림은 버퍼의 입력 전체를 `Readable`
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 size_t read(void* buffer, size_t size);
 ```
@@ -337,7 +339,7 @@ size_t read(void* buffer, size_t size);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 std::string readAll();
 ```
@@ -369,7 +371,7 @@ std::string readAll();
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 size_t skip(size_t size);
 ```
@@ -401,7 +403,7 @@ size_t skip(size_t size);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 size_t peek(void* buffer, size_t size, size_t offset = 0) const;
 ```
@@ -433,7 +435,7 @@ size_t peek(void* buffer, size_t size, size_t offset = 0) const;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 size_t available() const noexcept;
 ```
@@ -465,7 +467,7 @@ size_t available() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 size_t pending() const noexcept;
 size_t pendingRecords() const noexcept;
@@ -501,7 +503,7 @@ uint64 outputOverflows() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void flushAndClose();
 ```
@@ -533,7 +535,7 @@ void flushAndClose();
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void close() noexcept override;
 ```
@@ -565,7 +567,7 @@ void close() noexcept override;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 enum State : uint8 {
     Idle,
@@ -609,7 +611,7 @@ State getState() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool isPacket() const noexcept;
 ```
@@ -641,7 +643,7 @@ bool isPacket() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void setBufferLimits(size_t inputLimit, size_t outputLimit);
 ```
@@ -677,7 +679,7 @@ void setBufferLimits(size_t inputLimit, size_t outputLimit);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 protected:
     explicit ExStream(bool packets) noexcept;
@@ -730,7 +732,7 @@ protected:
 출력 한도를 256 KiB로 정한 소켓 쌍으로 1 MiB를 보냅니다. 큐가 가득 차면 `write()`가 데이터를 거부하고, `Drained`가 오면 전송을 이어 갑니다. 마지막 바이트를 쓴 뒤 `flushAndClose()`가 보내는 쪽을 닫고, 받는 쪽은 파일 끝에서 `Closed`를 받습니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <algorithm>
 #include <cstdio>
 #include <string>
@@ -805,7 +807,7 @@ int main() {
 다음은 `libec2`에서 입출력 버퍼를 각각 4 KiB와 8 KiB로 준비하는 독립 예제입니다. Windows에서 파일이나 파이프를 열 수 있도록 `Async`도 함께 둡니다. 준비에 성공하면 `0`을 반환합니다.
 
 ```cpp
-#include <ec2.h>
+#include <excu2.h>
 
 int main() {
     ExStream::Storage<4096, 8192> storage;
@@ -819,4 +821,4 @@ int main() {
 }
 ```
 
-[이 예제 빌드와 실행](README.md#독립-예제-실행) · [stream.cpp](../../../../libextk/tests/stream.cpp) · [페이지 처음](#exstream-api) · [API 색인](README.md)
+[이 예제 빌드와 실행](README.md#독립-예제-실행) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [페이지 처음](#exstream-api) · [API 색인](README.md)

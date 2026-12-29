@@ -31,11 +31,11 @@ AppDemoWndMain
 └─ pan2  panes[2] ─ btns2[0] … btns2[5]
 ```
 
-[터미널의 on_enum()](../../../../appdemo/src/appdemo.cpp)은 `Ex_CbEnumEnter`마다 `subtype`을 하나씩 늘리고 `isFlagVisible()`로 현재 노드의 표시 상태를 출력합니다. [버튼의 onEnum()](../../../../appdemo/src/view/wndmain.cpp)은 표시 플래그가 꺼진 노드를 만나면 `Ex_Discard`를 반환합니다. [순회 함수](../../../../libex2/exwidget.cpp)는 이때 그 노드의 자식과 이탈 콜백을 건너뜁니다. 두 순회 방향은 형제 목록의 어느 끝부터 방문하는지도 다릅니다.
+[터미널의 on_enum()](../../../../appdemo/src/appdemo.cpp)은 `Ex_CbEnumEnter`마다 `subtype`을 하나씩 늘리고 `isFlagVisible()`로 현재 노드의 표시 상태를 출력합니다. [버튼의 onEnum()](../../../../appdemo/src/view/wndmain.cpp)은 표시 플래그가 꺼진 노드를 만나면 `Ex_Discard`를 반환합니다. [순회 함수](../../../../libex2/extk/exwidget.cpp)는 이때 그 노드의 자식과 이탈 콜백을 건너뜁니다. 두 순회 방향은 형제 목록의 어느 끝부터 방문하는지도 다릅니다.
 
 ## 800×480 윈도우의 좌표 계산하기
 
-[WndMain::onLayout()](../../../../appdemo/src/view/wndmain.cpp)은 제목 36픽셀과 메뉴 30픽셀을 위에서 빼고 네 변에 16픽셀씩 여백을 둡니다. [ExRect::offset()과 inset()](../../../../libex2/exgeomet.h)을 적용한 작업 영역은 `(16, 82, 768, 382)`입니다. 아래 값은 부모 기준 `(x, y, 너비, 높이)`이며 비율 계산마다 정수 나눗셈을 합니다.
+[WndMain::onLayout()](../../../../appdemo/src/view/wndmain.cpp)은 제목 36픽셀과 메뉴 30픽셀을 위에서 빼고 네 변에 16픽셀씩 여백을 둡니다. [ExRect::offset()과 inset()](../../../../libex2/extk/exgeomet.h)을 적용한 작업 영역은 `(16, 82, 768, 382)`입니다. 아래 값은 부모 기준 `(x, y, 너비, 높이)`이며 비율 계산마다 정수 나눗셈을 합니다.
 
 | 대상 | 작업 영역에서의 위치와 크기 | 시작 로그 |
 | --- | --- | --- |
@@ -47,7 +47,7 @@ AppDemoWndMain
 
 ## 위치 변경과 표시 변경 구분하기
 
-`Move Left`로 패널을 옮긴 뒤 윈도우의 너비를 바꿔보면 됩니다. [WM_SIZE 처리](../../../../libex2/exwproc.cpp)에서 새 크기로 배치를 다시 계산하므로 수동으로 더한 이동량이 초기 위치 계산에 남지 않습니다. 같은 크기로 유지하면 재배치를 건너뜁니다.
+`Move Left`로 패널을 옮긴 뒤 윈도우의 너비를 바꿔보면 됩니다. [WM_SIZE 처리](../../../../libex2/extk/exwproc.cpp)에서 새 크기로 배치를 다시 계산하므로 수동으로 더한 이동량이 초기 위치 계산에 남지 않습니다. 같은 크기로 유지하면 재배치를 건너뜁니다.
 
 `setVisible(false)`는 입력 상태를 해제하고 `visualRgn`을 비운 뒤 영역 재계산을 요청합니다. 자식의 표시 플래그는 유지됩니다. 따라서 `[*]`가 붙은 버튼이 보이지 않으면 부모부터 확인해주세요. `isVisible()`은 독립 `ExWindow`까지 조상의 플래그를 따라가며, 다른 위젯에 가려지는 범위는 이후 그리기 단계에서 결정됩니다.
 

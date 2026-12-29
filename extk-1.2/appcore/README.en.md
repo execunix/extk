@@ -174,6 +174,9 @@ When you change the settings, `appdemo` sends a single `set` command after all f
 verified their outstanding replies.
 All four channels resume transmission with the new settings once the server's `SET tcp` response
 matches the request.
+A settings change stops all four channels if any channel failed to initialize, is retrying,
+or has unverified requests from a previous session.
+Select `Disconnect` and then `Connect 4` to start again.
 Enable [Stress Test](../docs/refdoc/en/app/appdemo.md#stress-test) to see the measured receive rate
 and average round-trip time across all four channels.
 `Run appcore` sends a single `selftest` line to the child process and closes its input.
@@ -215,3 +218,23 @@ Linux also requires Bash and GNU coreutils.
 Without `socat`, only the virtual serial port test that connects two processes is skipped.
 With large UDP payloads and many outstanding requests, the kernel receive queue may drop packets.
 Lower `--size` or `--window` and compare the results.
+
+## Comparing throughput and latency across builds
+
+The [comparison tool](tests/compare.py) tests single and batch posts across watches, local
+batch posts, and the TCP and UDP self-tests.
+Use two allocation-instrumented builds with the same options on x86-64 Linux.
+From `extk-1.2/`, place the baseline executable in `out/baseline/` and run these commands.
+
+```sh
+make appcore RELEASE_BUILD=y OUTDIR="$PWD/out/candidate"
+python3 appcore/tests/compare.py out/baseline/appcore_linux_x64_a.bin \
+    out/candidate/appcore_linux_x64_a.bin --rounds 11 --csv out/pairs.csv
+```
+
+For each test, the tool warms up both builds once, then measures 11 pairs in alternating order.
+It writes per-run data to a new CSV file and prints median throughput and the median p99 latency
+upper bound to standard output.
+The comparison stops if message counts differ from the target or a run reports errors, queue
+overflows, allocations, or frees.
+The tool rejects builds that report `alloc=unmeasured`.

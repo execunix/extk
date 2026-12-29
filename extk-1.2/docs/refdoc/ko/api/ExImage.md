@@ -2,11 +2,11 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExImage.md)
 
-이미지 파일을 읽거나 직접 픽셀을 채우고 복사합니다. `crs`가 있으면 직접 읽고 쓰기 전에 [`cr_surface_flush()`](ExCairo.md#cr_surface_flush)를 호출하고, 쓴 뒤에는 `cr_surface_mark_dirty()`로 변경을 알려주세요.
+이미지를 읽고 픽셀을 채우거나 복사합니다. `crs`는 EXGL 표면입니다. 픽셀을 직접 수정하면 `exgl_surface_mark_dirty()`로 알려주세요.
 
-기본 EXGL 구성은 BMP 읽기를 지원합니다. PNG 입출력은 `CONF_IMAGE_PNG=y`, JPEG 읽기는 `CONF_IMAGE_JPEG=y`로 켭니다. 비활성화한 형식의 읽기와 쓰기는 `false`를 반환합니다. GIF와 TIFF는 형식 상수만으로 디코딩할 수 없습니다. [appdemo 빌드 옵션](../app/appdemo.md#exgl)에서 팩과 디코더 설정을 확인하면 됩니다.
+기본 빌드는 BMP·PNG·JPEG 읽기와 PNG 쓰기를 지원합니다. `CONF_IMAGE_BMP`, `CONF_IMAGE_PNG`, `CONF_IMAGE_JPEG`로 각 코덱을 끌 수 있습니다.
 
-[libex2/eximage.h](../../../../libex2/eximage.h) · [libex2/eximage.cpp](../../../../libex2/eximage.cpp) · [libex2/exglbitmap.cpp](../../../../libex2/exglbitmap.cpp) · [libex2/exim-io-jpg.cpp](../../../../libex2/exim-io-jpg.cpp)
+[libex2/extk/eximage.h](../../../../libex2/extk/eximage.h) · [libex2/extk/eximage.cpp](../../../../libex2/extk/eximage.cpp) · [libex2/exgl/exglbitmap.cpp](../../../../libex2/exgl/exglbitmap.cpp) · [libex2/extk/exim-io-jpg.cpp](../../../../libex2/extk/exim-io-jpg.cpp)
 
 [`create`](#create) · [`init`](#init) · [`clear`](#clear) · [`load`](#load) · [`loadFd`](#loadfd) · [`savePng`](#savepng) · [`savePngFd`](#savepngfd) · [`getPixel`](#getpixel) · [`setPixel`](#setpixel) · [`fill`](#fill) · [`makeTrans`](#maketrans) · [`makeGhost`](#makeghost) · [`applyOpacity`](#applyopacity) · [`grayscale`](#grayscale) · [`invert`](#invert) · [`flip`](#flip) · [`scaleFrom`](#scalefrom) · [`rotateFrom`](#rotatefrom) · [`exglMarkReadOnly`](#exglmarkreadonly) · [`fillBox`](#fillbox) · [`fillBoxRgb`](#fillboxrgb) · [`fillBoxAlpha`](#fillboxalpha) · [`drawBox`](#drawbox) · [`blit`](#blit) · [`blitRgb`](#blitrgb) · [`blitAlpha`](#blitalpha) · [`blitAlphaOver`](#blitalphaover)
 
@@ -15,7 +15,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static ExImage* create(int32 width, int32 height, uint32 type);
 ```
@@ -27,7 +27,7 @@ static ExImage* create(int32 width, int32 height, uint32 type);
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -50,27 +50,54 @@ Linux와 Windows의 이미지 처리. 같은 이미지에는 한 번에 한 스�
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
+struct Buffer {
+    void* data;
+    size_t bytes;
+    int32 stride = 0;
+};
 bool init(int32 width, int32 height, uint32 type);
+bool init(int32 width, int32 height, uint32 type, Buffer buffer);
 ```
 
 **Arguments**
 
 - `width`, `height` — 양수인 픽셀 너비와 높이입니다.
 - `type` — 픽셀 형식입니다. 아래 그리기와 복사에는 32비트 ARGB인 `Ex_IMAGE_DIRECT_8888`을 사용해주세요.
+- `buffer` — 호출자가 제공하는 쓰기 가능한 픽셀 버퍼입니다.
+  `bytes`는 사용할 수 있는 바이트 수입니다.
+  `stride`가 0이면 최소 행 크기를 사용하고 양수이면 행 끝 여백까지 포함한 바이트 수입니다.
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
-빈 객체에 픽셀 버퍼를 할당합니다. `bits + y * bpl`은 y번째 행의 시작 주소입니다. `bpp`는 픽셀당 비트 수, `bpl`은 행당 바이트 수입니다. `crs`는 만들지 않습니다. 객체를 복사하거나 이동할 수 없습니다. 재사용할 때는 먼저 `clear()`를 호출해주세요.
+인자가 세 개이면 픽셀을 저장할 메모리를 할당합니다.
+`Buffer`를 넘기면 별도로 할당하지 않고 배열을 빌리며 기존 픽셀을 유지합니다.
+시작 주소와 행 간격은 4바이트 경계에 맞춰주세요.
+행 간격은 `getBytesPerLine(width, getBitsPerPixel(type))` 이상이어야 합니다.
+마지막 행의 여백까지 포함한 `행 간격 × 높이` 바이트가 필요합니다.
+전체 바이트 수는 `INT32_MAX` 이하여야 합니다.
+
+`bits + y * bpl`은 y번째 행의 시작 주소입니다.
+`bpp`는 픽셀당 비트 수, `bpl`은 행당 바이트 수입니다.
+두 방식 모두 `crs`를 만들지 않습니다.
+`clear()` 호출 또는 소멸 전까지 빌려준 저장소의 수명과 주소를 유지해주세요.
+읽기 전용 플래그 `Ex_ShmemBits`를 바꾸면 안 됩니다.
+행 끝 여백을 포함한 버퍼가 서로 겹치면 복사를 건너뛰고
+`scaleFrom()`과 `rotateFrom()`은 `false`를 반환합니다.
+객체를 복사하거나 이동할 수 없습니다.
+재사용할 때는 먼저 `clear()`를 호출해주세요.
 
 **Returns**
 
-할당에 성공하면 `true`입니다. 이미 버퍼나 표면이 있거나 크기와 형식이 유효하지 않으면 기존 상태를 유지하고 `false`를 반환합니다. 전체 바이트 수는 `INT32_MAX` 이하여야 합니다. 메모리 할당에 실패하면 객체를 비우고 `false`를 반환합니다.
+초기화에 성공하면 `true`입니다.
+이미 버퍼나 표면이 있거나 크기, 형식, 주소, 행 간격, 용량이 유효하지 않으면
+기존 상태를 유지하고 `false`를 반환합니다.
+인자가 세 개일 때 할당에 실패하면 객체를 비우고 `false`를 반환합니다.
 
 **Classification**
 
@@ -85,18 +112,22 @@ Linux와 Windows의 이미지 처리. 같은 이미지에는 한 번에 한 스�
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void clear();
 ```
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
-표면과 픽셀 버퍼를 차례로 해제하고 `crs`와 `bits`를 `nullptr`로, 크기와 형식을 0으로 초기화합니다. 객체 자체는 남습니다. 빌려 둔 주소나 이전 표면을 참조하는 그리기 컨텍스트를 먼저 정리해주세요.
+표면을 해제하고 이미지가 직접 할당한 픽셀 버퍼만 반환합니다.
+빌린 저장소의 소유권은 호출자에게 있습니다.
+`crs`와 `bits`를 `nullptr`로, 크기와 형식을 0으로 초기화합니다.
+빌려 둔 주소나 이전 표면을 참조하는 그리기 컨텍스트를 먼저 정리해주세요.
+파일에서 새 이미지를 읽을 때도 기존 저장소의 연결을 먼저 해제합니다.
 
 **Returns**
 
@@ -115,7 +146,7 @@ Linux와 Windows의 이미지 처리. 같은 이미지에는 한 번에 한 스�
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool load(const char* fname, bool query = false);
 ```
@@ -127,7 +158,7 @@ bool load(const char* fname, bool query = false);
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -147,14 +178,14 @@ Linux와 Windows의 이미지 처리. 같은 이미지에는 한 번에 한 스�
 
 **See also**
 
-[`clear`](#clear) · [`blitAlphaOver`](#blitalphaover) · [`ExCairo::cr_surface_flush`](ExCairo.md#cr_surface_flush) · [예제](#examples)
+[`clear`](#clear) · [`blitAlphaOver`](#blitalphaover) · [`cairo_surface_flush()`](AppCr.md#cairo_surface_flush) · [예제](#examples)
 
 ## loadFd
 
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool loadFd(ExIoFd file, uint32 imageFormat, bool query = false);
 ```
@@ -167,7 +198,7 @@ bool loadFd(ExIoFd file, uint32 imageFormat, bool query = false);
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -190,7 +221,7 @@ Linux와 Windows의 이미지 처리. 호출하는 동안 이미지와 파일 �
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool savePng(const char* fname) const;
 ```
@@ -201,7 +232,7 @@ bool savePng(const char* fname) const;
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -224,7 +255,7 @@ Linux와 Windows의 파일 출력. libpng와 변환 행에 메모리를 할당�
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool savePngFd(ExIoFd file) const;
 ```
@@ -235,7 +266,7 @@ bool savePngFd(ExIoFd file) const;
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -258,7 +289,7 @@ Linux와 Windows의 파일 출력. libpng와 변환 행에 메모리를 할당�
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool getPixel(int32 x, int32 y, uint32& argb) const noexcept;
 ```
@@ -270,7 +301,7 @@ bool getPixel(int32 x, int32 y, uint32& argb) const noexcept;
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -293,7 +324,7 @@ Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool setPixel(int32 x, int32 y, uint32 argb) noexcept;
 ```
@@ -305,7 +336,7 @@ bool setPixel(int32 x, int32 y, uint32 argb) noexcept;
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -328,7 +359,7 @@ Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool fill(uint32 argb) noexcept;
 ```
@@ -339,7 +370,7 @@ bool fill(uint32 argb) noexcept;
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -362,7 +393,7 @@ Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool makeTrans(uint32 transColor) noexcept;
 ```
@@ -373,7 +404,7 @@ bool makeTrans(uint32 transColor) noexcept;
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -396,7 +427,7 @@ Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool makeGhost() noexcept;
 ```
@@ -407,7 +438,7 @@ bool makeGhost() noexcept;
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -430,7 +461,7 @@ Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool applyOpacity(uint8 opacity) noexcept;
 ```
@@ -441,11 +472,11 @@ bool applyOpacity(uint8 opacity) noexcept;
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
-알파와 사전 곱한 RGB 각각에 `opacity / 255`를 곱하고 가장 가까운 정수로 반올림합니다. 원본을 보존하면서 합성하려면 그리기 시점에 `cr_paint_with_alpha()`를 사용합니다.
+알파와 사전 곱한 RGB 각각에 `opacity / 255`를 곱하고 가장 가까운 정수로 반올림합니다. 원본을 보존하면서 합성하려면 그리기 시점에 `exgl_paint_with_alpha()`를 사용합니다.
 
 **Returns**
 
@@ -464,7 +495,7 @@ Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool grayscale() noexcept;
 ```
@@ -475,7 +506,7 @@ bool grayscale() noexcept;
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -498,7 +529,7 @@ Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool invert() noexcept;
 ```
@@ -509,7 +540,7 @@ bool invert() noexcept;
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -532,7 +563,7 @@ Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool flip(bool horizontal, bool vertical) noexcept;
 ```
@@ -544,7 +575,7 @@ bool flip(bool horizontal, bool vertical) noexcept;
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -567,7 +598,7 @@ Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool scaleFrom(const ExImage& src, const ExBox* area = nullptr) noexcept;
 ```
@@ -579,7 +610,7 @@ bool scaleFrom(const ExImage& src, const ExBox* area = nullptr) noexcept;
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -602,7 +633,7 @@ Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool rotateFrom(const ExImage& src, int32 degrees) noexcept;
 ```
@@ -614,7 +645,7 @@ bool rotateFrom(const ExImage& src, int32 degrees) noexcept;
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -637,7 +668,7 @@ Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void exglMarkReadOnly(ExImage& src) noexcept;
 ```
@@ -648,7 +679,7 @@ void exglMarkReadOnly(ExImage& src) noexcept;
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -671,7 +702,7 @@ Linux와 Windows의 이미지 처리. 같은 이미지에는 한 번에 한 스�
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void fillBox(const ExBox* box, uint32 color);
 ```
@@ -683,7 +714,7 @@ void fillBox(const ExBox* box, uint32 color);
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -708,7 +739,7 @@ Linux와 Windows의 이미지 처리. 같은 이미지에는 한 번에 한 스�
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void fillBoxRgb(const ExBox* box, uint32 rgb);
 ```
@@ -720,7 +751,7 @@ void fillBoxRgb(const ExBox* box, uint32 rgb);
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -743,7 +774,7 @@ Linux와 Windows의 이미지 처리. 같은 이미지에는 한 번에 한 스�
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void fillBoxAlpha(const ExBox* box, uint8 alpha);
 ```
@@ -755,7 +786,7 @@ void fillBoxAlpha(const ExBox* box, uint8 alpha);
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -778,7 +809,7 @@ Linux와 Windows의 이미지 처리. 같은 이미지에는 한 번에 한 스�
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void drawBox(const ExBox* box, uint32 color);
 ```
@@ -790,7 +821,7 @@ void drawBox(const ExBox* box, uint32 color);
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -813,7 +844,7 @@ Linux와 Windows의 이미지 처리. 같은 이미지에는 한 번에 한 스�
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void blit(int32 dx, int32 dy, int32 w, int32 h,
           const ExImage* srcimg, int32 sx, int32 sy);
@@ -828,7 +859,7 @@ void blit(int32 dx, int32 dy, int32 w, int32 h,
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -851,7 +882,7 @@ Linux와 Windows의 이미지 처리. 같은 이미지에는 한 번에 한 스�
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void blitRgb(int32 dx, int32 dy, int32 w, int32 h,
              const ExImage* srcimg, int32 sx, int32 sy);
@@ -866,7 +897,7 @@ void blitRgb(int32 dx, int32 dy, int32 w, int32 h,
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -889,7 +920,7 @@ Linux와 Windows의 이미지 처리. 같은 이미지에는 한 번에 한 스�
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void blitAlpha(int32 dx, int32 dy, int32 w, int32 h,
                const ExImage* srcimg, int32 sx, int32 sy);
@@ -904,7 +935,7 @@ void blitAlpha(int32 dx, int32 dy, int32 w, int32 h,
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -927,7 +958,7 @@ Linux와 Windows의 이미지 처리. 같은 이미지에는 한 번에 한 스�
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void blitAlphaOver(int32 dx, int32 dy, int32 w, int32 h,
                    const ExImage* srcimg, int32 sx, int32 sy);
@@ -942,7 +973,7 @@ void blitAlphaOver(int32 dx, int32 dy, int32 w, int32 h,
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -965,13 +996,15 @@ Linux와 Windows의 이미지 처리. 같은 이미지에는 한 번에 한 스�
 투명한 32 × 32 아이콘에 주황색 사각형을 넣고 바둑판 위에 합성합니다. 왼쪽 위의 배경색과 중앙 색을 확인합니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 
 int main() {
+    uint32 iconPixels[32 * 32], background[32 * 36];
     ExImage icon, dst;
-    if (!icon.init(32, 32, Ex_IMAGE_DIRECT_8888) ||
-        !dst.init(32, 32, Ex_IMAGE_DIRECT_8888)) return 1;
+    if (!icon.init(32, 32, Ex_IMAGE_DIRECT_8888, {iconPixels, sizeof(iconPixels)}) ||
+        !dst.init(32, 32, Ex_IMAGE_DIRECT_8888, {background, sizeof(background), 36 * 4}))
+        return 1;
     if (!icon.fill(0) || !dst.fill(0)) return 1;
     const ExBox dot(8, 8, 24, 24);
     icon.fillBox(&dot, 0xFFE08020U);
@@ -997,19 +1030,19 @@ int main() {
 원본의 왼쪽 위 32×32 영역을 미리 준비한 대상 크기에 맞춰 비활성 아이콘으로 만듭니다. 원본과 대상의 버퍼는 달라야 합니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool prepareIcon(ExImage& dst, const ExImage& src) {
     const ExBox crop(0, 0, 32, 32);
     if (src.crs)
-        cr_surface_flush(src.crs);
+        exgl_surface_flush(src.crs);
     if (dst.crs)
-        cr_surface_flush(dst.crs);
+        exgl_surface_flush(dst.crs);
     if (!dst.scaleFrom(src, &crop))
         return false;
     const bool ok = dst.grayscale() && dst.makeGhost();
     if (dst.crs)
-        cr_surface_mark_dirty(dst.crs);
+        exgl_surface_mark_dirty(dst.crs);
     return ok;
 }
 ```
@@ -1017,7 +1050,7 @@ bool prepareIcon(ExImage& dst, const ExImage& src) {
 한 줄에 정사각형 아이콘이 나열된 파일에서 하나를 골라 위젯 위치에 그립니다. 먼저 `Icon icon;`을 만들고 `icon.load("strip.png", 1)`로 두 번째 아이콘을 선택해주세요. 성공하면 `widget.drawFunc = icon.callback();`과 `widget.setSize(ExSize(icon.image.height));`로 그리기와 크기를 설정합니다. 등록한 `Icon` 객체와 이미지는 콜백을 사용하는 동안 유지합니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 struct Icon {
     ExImage image;
@@ -1031,9 +1064,9 @@ struct Icon {
         ExRegion clip(ExBox(rect.x, rect.y, rect.x + size, rect.y + size));
         clip.intersect(*damage);
         if (clip.empty()) return;
-        ExCairo cr(canvas, &clip);
-        cr_set_source_surface(cr, icon->image.crs, rect.x - icon->index * size, rect.y);
-        cr_paint(cr);
+        Exgl cr(canvas, &clip);
+        exgl_set_source_surface(cr, icon->image.crs, rect.x - icon->index * size, rect.y);
+        exgl_paint(cr);
     }
 
     ExDrawFunc callback() { return ExDrawFunc(draw, this); }

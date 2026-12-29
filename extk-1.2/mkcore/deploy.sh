@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: MPL-2.0
 # Copyleft
 #
 # Copy a program to a local or remote directory and start gdbserver for it.
@@ -45,10 +46,15 @@ case $program in
     *) arch=x64; user=${DEPLOY_USER:-${USER:-root}} ;;
 esac
 files="$outdir/$program"
-suffix=
+# Run appcore and Connect 4 look next to appdemo for the optional console app.
+case $program in
+    appdemo_*)
+        core="$outdir/appcore_linux_${arch}_a.bin"
+        if [ -f "$core" ]; then files="$files $core"; fi
+        ;;
+esac
 case $program in
     appdemo_*_exgl_a.bin|appdemo_*_exgl.bin)
-        suffix=_exgl
         base=${program%.bin}
         base=$outdir/${base%_a}
         files="$files $base.fonts"
@@ -57,8 +63,8 @@ case $program in
 esac
 case $program in
     *_a.bin) ;;
-    *_x11_*) files="$files $outdir/libex2_x11_${arch}$suffix.so" ;;
-    *_fb0_*) files="$files $outdir/libex2_fb0_${arch}$suffix.so" ;;
+    *_x11_*) files="$files $outdir/libex2_x11_${arch}.so" ;;
+    *_fb0_*) files="$files $outdir/libex2_fb0_${arch}.so" ;;
 esac
 files="$files ${DEPLOY_FILES:-}"
 for file in $files; do

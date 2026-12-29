@@ -1,5 +1,6 @@
 #
 # Copyleft 2007 C.H Park <execunix@gmail.com>
+# SPDX-License-Identifier: MIT
 #
 
 #############################################################################
@@ -37,19 +38,17 @@ endif
 CXXSRCS += $(sort $(wildcard src/*.cpp))
 CXXOBJS := $(addprefix $(OBJDIR)/, $(addsuffix .o, $(basename $(CXXSRCS))))
 
-INCS += -I../libex2 -I../libextk -Isrc
+INCS += $(EXUX_INCS) -Isrc
 ifeq ($(CONF_X11), y)
 INCS += -I$(SDKTARGETSYSROOT)/usr/include/X11
 endif
-INCS += -I$(SDKTARGETSYSROOT)/usr/include/cairo
-INCS += -I$(SDKTARGETSYSROOT)/usr/include/pixman-1
 
 ifeq ($(CONF_X11), y)
 LIBS += -lX11
 endif
-LIBS += -lcairo -lpthread -lm
-LIBS += -lz -lpng16 -ljpeg -lpixman-1 -lfreetype -lfontconfig
-LIBS += -lharfbuzz -licui18n -licuuc -licudata
+LIBS += -lpthread -lm
+LIBS += -lz -lpng16 -ljpeg -lfreetype
+LIBS += -licui18n -licuuc -licudata
 ALIBS += $(TK_FILE) $(OUTDIR)/libex2$(CONF)$(MACH).a
 
 STRIP ?= $(CCPREFIX)strip
@@ -70,7 +69,7 @@ $(OBJDIR)/%.o: %.cpp $(OBJDIR)/%.d Makefile $(TOPDIR)/mkcore/config.mk
 
 # libextk refreshes the matching core archive before the final link.
 $(TK_FILE): force-libextk
-	$(MAKE) -C $(TOPDIR)/libextk RENDERER=cairo target-ar CONF_X11=$(CONF_X11) OUTDIR="$(abspath $(OUTDIR))"
+	$(MAKE) -C $(TOPDIR)/libex2/exux target-ar CONF_X11=$(CONF_X11) OUTDIR="$(abspath $(OUTDIR))"
 
 $(TARGET): $(CXXOBJS) $(TK_FILE)
 	$(CXX) $(CXXOBJS) $(ALIBS) $(LDFLAGS) -o $@

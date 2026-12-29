@@ -1,10 +1,10 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MPL-2.0
  */
 
-#include <ethost.h>
-#include <etwidget.h>
+#include <exhost.h>
+#include <exbasic.h>
 
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
@@ -36,9 +36,9 @@ void hardTimeout(int) {
     _exit(EXIT_FAILURE);
 }
 
-class PointerProbe final : public EtWidget {
+class PointerProbe final : public ExBasic {
 public:
-    static PointerProbe* create(EtScreen* parent) {
+    static PointerProbe* create(ExScreen* parent) {
         auto* probe = new PointerProbe;
         (void)probe->setFlags(Ex_FreeMemory | Ex_Selectable);
         probe->uiInit(parent);
@@ -63,10 +63,10 @@ private:
     unsigned observed = 0U;
 };
 
-class ResizeTest final : public EtHost {
+class ResizeTest final : public ExHost {
 public:
     ResizeTest() = default;
-    ResizeTest(int argc, char* argv[]) : EtHost(argc, argv) {}
+    ResizeTest(int argc, char* argv[]) : ExHost(argc, argv) {}
 
     bool checkTitle(const std::string& expected) const {
         Display* display = ExApp::x11.display;
@@ -113,16 +113,16 @@ public:
         sender = peer;
         fixedSize = fixed;
         nativeWindow = window()->getHwnd();
-        screen = EtScreen::create(window());
+        screen = ExScreen::create(window());
         screen->setGeometry(0, 0, sizes[0].w, sizes[0].h);
         pointer = PointerProbe::create(screen);
-        (void)onResize.link(lifetime(), [this](EtHost*, const EtHostSize* size) {
+        (void)onResize.link(lifetime(), [this](ExHost*, const ExHostSize* size) {
             if (size->width == wanted().w && size->height == wanted().h) {
                 resized = true;
                 callbackCanvasOK = clientMatches();
             }
         });
-        (void)onCloseRequest.link(lifetime(), [this](EtHost*, EtHostClose*) {
+        (void)onCloseRequest.link(lifetime(), [this](ExHost*, ExHostClose*) {
             passed = closeQueued;
             if (!passed) std::fprintf(stderr, "x11_resize: test window was closed before completion\n");
         });
@@ -130,7 +130,7 @@ public:
         ExTimer timer;
         timer.init(exWatchDisp, this, &ResizeTest::poll);
         timer.start(25U, 25U);
-        const int rc = EtHost::mainLoop();
+        const int rc = ExHost::mainLoop();
         timer.stop();
         onResize.unlink();
         onCloseRequest.unlink();
@@ -278,7 +278,7 @@ private:
 
     Display* sender = nullptr;
     Window nativeWindow = None;
-    EtScreen* screen = nullptr;
+    ExScreen* screen = nullptr;
     PointerProbe* pointer = nullptr;
     std::size_t step = 0;
     Clock::time_point deadline;
@@ -294,7 +294,7 @@ private:
 int runWindow(ResizeTest& host, const char* display, bool fixed) {
     const std::string initial = "extkbldr X11 창 크기";
     const std::string changed = "extkbldr - 편집 — 새 문서 *";
-    if (!host.open(initial, sizes[0].w, sizes[0].h, fixed ? 0U : EtHost::Resizable) ||
+    if (!host.open(initial, sizes[0].w, sizes[0].h, fixed ? 0U : ExHost::Resizable) ||
         !host.checkSelection(fixed) || !host.checkTitle(initial)) {
         return host.finish(EXIT_FAILURE);
     }
@@ -329,8 +329,8 @@ int main(int argc, char* argv[]) {
         ResizeTest host(argc, argv); // Exercise the original owning host as well.
         return runWindow(host, display, true);
     }
-    EtHost app(argc, argv);
-    return app.finish(EtHost::runGui([display] {
+    ExHost app(argc, argv);
+    return app.finish(ExHost::runGui([display] {
         ResizeTest host;
         return runWindow(host, display, false);
     }));

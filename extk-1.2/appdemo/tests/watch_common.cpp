@@ -1,19 +1,20 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 // Shared Linux and Windows watch tests. No display or native window needed.
 #include "exwatch.h"
+#include "extimer.h"
 #if defined(WIN32) && !defined(EX_CORE_ONLY)
 #include "exmessage.h"
-#include "extimer.h"
 #endif
 #include "watch_alloc.h"
 #include <atomic>
 #include <cassert>
 #include <cstdio>
 #include <thread>
+#include <type_traits>
 
 #ifdef NDEBUG
 #error Run with assertions enabled
@@ -22,6 +23,12 @@
 namespace {
 constexpr size_t capacity = ExWatch::PostCapacity;
 static_assert(capacity == 64U);
+static_assert(std::is_nothrow_constructible_v<ExWatch, const char*>);
+#ifdef EX_CORE_ONLY
+static_assert(!std::is_constructible_v<ExWatch, const char*, size_t>);
+#else
+static_assert(std::is_nothrow_constructible_v<ExWatch, const char*, size_t>);
+#endif
 
 template <typename Done>
 void waitUntil(Done done) {
@@ -75,6 +82,109 @@ void capacityAndReuse(ExWatch& owner) {
     }
 }
 
+void callerStorage(ExWatch& owner) {
+    ExWatch::Storage<8, 4> small;
+    ExWatch::Storage<8, 1> single;
+    static_assert(sizeof(small) < sizeof(ExWatch::Storage<8>));
+    ExWatch other("other");
+    ExWatch::Latest<unsigned> sample;
+    ExCallback callback;
+    unsigned calls = 0;
+    assert((callback.bind<ExWatch, const unsigned>([&](ExWatch*, const unsigned* item) {
+        assert(*item == calls++);
+        return calls == 4U ? Ex_Halt : Ex_Continue;
+    })));
+    const unsigned values[] = {0, 1, 2, 3};
+    ExWatch::Post batch[4];
+    for (unsigned i = 0; i < 4; ++i) batch[i] = {callback, &values[i]};
+#ifdef COUNT_ALLOC
+    watch_alloc::start();
+#endif
+    for (unsigned cycle = 0; cycle < 3; ++cycle) {
+        assert(owner.init(small, 0) && owner.enter());
+        assert(!other.init(small));
+        assert(!owner.postOverflows() && owner.postBatch(batch, 3));
+        assert(!owner.postBatch(batch, 2) && owner.postOverflows() == 1U);
+        assert(owner.post(callback, values + 3) && !owner.post(callback));
+        assert(owner.postOverflows() == 2U);
+        // A state update needs no FIFO space. Only the newest value survives.
+        sample.publish(1);
+        sample.publish(2);
+        unsigned item = 0;
+        assert(sample.take(item) && item == 2 && !sample.take(item));
+        assert(sample.replacements() == cycle + 1);
+        calls = 0;
+        if (cycle != 0) owner.process(); // first shutdown discards an entire queue
+        assert(owner.leave() && owner.fini());
+        assert(calls == (cycle ? 4U : 0U));
+    }
+    assert(owner.init(single, 0) && owner.enter());
+    calls = 3;
+    assert(!owner.postBatch(batch, 2) && owner.post(callback, values + 3));
+    owner.process();
+    assert(calls == 4 && owner.leave() && owner.fini());
+#if defined(__linux__) && !defined(IOMUX_PPOLL)
+    // Wake event plus timerfd cannot fit. Failure must release the lease.
+    ExWatch::Storage<1> tooSmall;
+    assert(!owner.init(tooSmall, 0) && !owner.init(tooSmall, 0));
+#endif
+#ifdef COUNT_ALLOC
+    watch_alloc::stop();
+    assert(!watch_alloc::requests && !watch_alloc::releases);
+#endif
+    assert(other.init(small) && other.fini());
+}
+
+void timedBatch(ExWatch& owner) {
+    struct Probe {
+        ExTimer timer;
+        size_t calls = 0;
+        size_t onTime = 0;
+        uint32 due(ExTimer*, ExCbInfo*) {
+            onTime = calls;
+            return Ex_Break;
+        }
+        uint32 consume(ExWatch*, const size_t* index) {
+            assert(*index == calls);
+            if (!calls++) timer.start(0);
+            return calls == capacity ? Ex_Halt : Ex_Continue;
+        }
+    } probe;
+    ExCallback callback{&probe, &Probe::consume};
+    ExWatch::Post items[capacity];
+    size_t values[capacity];
+    for (size_t i = 0; i < capacity; ++i) {
+        values[i] = i;
+        items[i] = {callback, &values[i]};
+    }
+    assert(owner.getPostBudget() == capacity);
+    assert(!owner.setPostBudget(0) && !owner.setPostBudget(capacity + 1));
+    assert(owner.getTimerCheckInterval() == 8U);
+    assert(!owner.setTimerCheckInterval(0) && !owner.setTimerCheckInterval(capacity + 1));
+    for (const size_t limit : {capacity, size_t(3), size_t(17)}) {
+        const size_t interval = limit == 17 ? 5U : 8U;
+        assert(owner.setTimerCheckInterval(interval));
+        probe.calls = probe.onTime = 0;
+        assert(owner.setPostBudget(limit) && owner.getPostBudget() == limit);
+        assert(owner.init(8, 0) && owner.enter());
+        assert(!owner.setPostBudget(1) && !owner.setTimerCheckInterval(1));
+        probe.timer.init(&owner, &probe, &Probe::due);
+#ifdef COUNT_ALLOC
+        watch_alloc::start();
+#endif
+        assert(owner.postBatch(items, capacity));
+        owner.process();
+#ifdef COUNT_ALLOC
+        watch_alloc::stop();
+        assert(!watch_alloc::requests && !watch_alloc::releases);
+#endif
+        assert(probe.onTime == (limit < interval ? limit : interval) && probe.calls == capacity);
+        probe.timer.fini();
+        assert(owner.leave() && owner.fini());
+    }
+    assert(owner.setPostBudget(capacity) && owner.setTimerCheckInterval(8));
+}
+
 void manySenders(ExWatch& owner) {
     // Keep these constants out of the inline capture on MSVC in C++17 mode.
     static constexpr size_t producers = 3, perProducer = 256;
@@ -87,7 +197,8 @@ void manySenders(ExWatch& owner) {
         assert(item->source < producers && item->sequence == next[item->source]++);
         return ++received == producers * perProducer ? Ex_Halt : Ex_Continue;
     })));
-    assert(owner.init(8, 0) && owner.enter());
+    ExWatch::Storage<8, 8> storage;
+    assert(owner.init(storage, 0) && owner.enter());
     std::thread threads[producers];
     std::atomic<size_t> ready{0};
     std::atomic<bool> start{false};
@@ -126,8 +237,8 @@ void remoteRegistration() {
     ExWatch worker("registration");
     ExWatchGroup::Worker members[] = {{&worker}};
     ExWatchGroup group(members, 1);
-    ExEvent event;
-    assert(event.init());
+    ExEvCnt evcnt;
+    assert(evcnt.init());
     std::atomic<unsigned> count{0};
     ExCallback first, second, posted;
     assert((posted.bind<ExWatch, const unsigned>([&](ExWatch* w, const unsigned*) {
@@ -135,11 +246,11 @@ void remoteRegistration() {
         assert(++count == 1);
     })));
     assert((first.bind<ExWatch, const epoll_event>([&](ExWatch* w, const epoll_event*) {
-        assert(ExThread::self() == w && event.reset());
+        assert(ExThread::self() == w && evcnt.reset());
         assert(++count == 2);
     })));
     assert((second.bind<ExWatch, const epoll_event>([&](ExWatch* w, const epoll_event*) {
-        assert(ExThread::self() == w && event.reset());
+        assert(ExThread::self() == w && evcnt.reset());
         assert(++count == 3);
     })));
     assert(worker.init(8) && group.acquire(4) == &worker);
@@ -147,20 +258,20 @@ void remoteRegistration() {
     waitUntil([&] { return count == 1; });
     // Taking the watch lock waits for the worker to release it for the
     // native wait. A ready handle added now must wake the old snapshot.
-    assert(worker.enter() && event.signal() && worker.ioAdd(first, event));
+    assert(worker.enter() && evcnt.signal() && worker.ioAdd(first, evcnt));
     assert(worker.leave());
     waitUntil([&] { return count == 2; });
-    assert(worker.ioMod(second, event) && event.signal());
+    assert(worker.ioMod(second, evcnt) && evcnt.signal());
     waitUntil([&] { return count == 3; });
-    assert(worker.ioDel(event));
-    event.fini(); // the stale native wait must no longer touch this handle
+    assert(worker.ioDel(evcnt));
+    evcnt.fini(); // the stale native wait must no longer touch this handle
     assert(worker.fini() && !worker.post(posted));
     assert(!group.acquire(1) && group.release(&worker, 4));
 }
 
 void earlyReturn() {
     struct Worker : ExWatch {
-        ExEvent event;
+        ExEvCnt evcnt;
         ExCallback input{this, &Worker::onEvent};
         bool removed = false;
         Worker() : ExWatch("early-return") {}
@@ -169,13 +280,13 @@ void earlyReturn() {
             return Ex_Continue;
         }
         uint32 setup(uint32) {
-            assert(event.init() && ioAdd(input, event));
+            assert(evcnt.init() && ioAdd(input, evcnt));
             return Ex_Continue;
         }
         uint32 run(uint32) { return 0; }
         uint32 cleanup(uint32) {
-            removed = ioDel(event);
-            if (removed) event.fini();
+            removed = ioDel(evcnt);
+            if (removed) evcnt.fini();
             return Ex_Continue;
         }
     } worker;
@@ -211,7 +322,8 @@ void internalMessages(ExWatch& owner) {
     timer.init(&owner, &probe, &Probe::onTimer);
     timer.start(0);
     (void)owner.guiloop();
-    assert(probe.remaining == 1 && exMsgList.getMessage() && exMsgList.empty());
+    ExMsg last;
+    assert(probe.remaining == 1 && exMsgList.getMessage(last) && exMsgList.empty());
     timer.fini();
     assert(owner.leave() && owner.fini());
 }
@@ -243,7 +355,17 @@ void interruptedBatch(ExWatch& owner) {
 int main(int, char** argv) {
     ExWatch owner("main");
     assert(ExInitProcess(&owner, argv[0]));
+#if defined(COUNT_ALLOC) && defined(__cpp_aligned_new)
+    watch_alloc::start();
+    void* block = ::operator new(64, std::align_val_t{64}, std::nothrow);
+    assert(block);
+    ::operator delete(block, std::align_val_t{64});
+    watch_alloc::stop();
+    assert(watch_alloc::requests == 1 && watch_alloc::releases == 1);
+#endif
     capacityAndReuse(owner);
+    callerStorage(owner);
+    timedBatch(owner);
     manySenders(owner);
     remoteRegistration();
 #if defined(WIN32) && !defined(EX_CORE_ONLY)

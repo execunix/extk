@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #ifndef __watch_alloc_h__
@@ -12,6 +12,9 @@
 #include <cstdlib>
 #include <new>
 #include <stddef.h>
+#ifdef WIN32
+#include <malloc.h>
+#endif
 
 #ifdef COUNT_ALLOC
 // This executable is separate from the timing executable. Linker wrapping
@@ -72,6 +75,49 @@ void operator delete(void* p) noexcept { __wrap_free(p); }
 void operator delete(void* p, size_t) noexcept { __wrap_free(p); }
 void operator delete[](void* p) noexcept { __wrap_free(p); }
 void operator delete[](void* p, size_t) noexcept { __wrap_free(p); }
+
+void* operator new(size_t n, const std::nothrow_t&) noexcept { return __wrap_malloc(n ? n : 1U); }
+void* operator new[](size_t n, const std::nothrow_t& tag) noexcept { return ::operator new(n, tag); }
+void operator delete(void* p, const std::nothrow_t&) noexcept { __wrap_free(p); }
+void operator delete[](void* p, const std::nothrow_t&) noexcept { __wrap_free(p); }
+
+#if defined(__cpp_aligned_new)
+void* operator new(size_t n, std::align_val_t alignment, const std::nothrow_t&) noexcept {
+    watch_alloc::record(n);
+    const auto a = static_cast<size_t>(alignment);
+#ifdef WIN32
+    return _aligned_malloc(n ? n : 1U, a);
+#else
+    void* p = nullptr;
+    return posix_memalign(&p, a < sizeof(p) ? sizeof(p) : a, n ? n : 1U) ? nullptr : p;
+#endif
+}
+void* operator new[](size_t n, std::align_val_t alignment, const std::nothrow_t& tag) noexcept {
+    return ::operator new(n, alignment, tag);
+}
+void* operator new(size_t n, std::align_val_t alignment) {
+    if (void* p = ::operator new(n, alignment, std::nothrow)) return p;
+#if defined(__cpp_exceptions) || defined(_CPPUNWIND)
+    throw std::bad_alloc();
+#else
+    std::abort();
+#endif
+}
+void* operator new[](size_t n, std::align_val_t a) { return ::operator new(n, a); }
+void operator delete(void* p, std::align_val_t) noexcept {
+#ifdef WIN32
+    if (p && watch_alloc::measuring) ++watch_alloc::releases;
+    _aligned_free(p);
+#else
+    __wrap_free(p);
+#endif
+}
+void operator delete[](void* p, std::align_val_t a) noexcept { ::operator delete(p, a); }
+void operator delete(void* p, size_t, std::align_val_t a) noexcept { ::operator delete(p, a); }
+void operator delete[](void* p, size_t, std::align_val_t a) noexcept { ::operator delete(p, a); }
+void operator delete(void* p, std::align_val_t a, const std::nothrow_t&) noexcept { ::operator delete(p, a); }
+void operator delete[](void* p, std::align_val_t a, const std::nothrow_t&) noexcept { ::operator delete(p, a); }
+#endif // __cpp_aligned_new
 #endif // COUNT_ALLOC
 
 #endif//__watch_alloc_h__

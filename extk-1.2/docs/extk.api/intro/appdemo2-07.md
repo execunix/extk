@@ -57,7 +57,7 @@ GUI 스레드의 [`WatchGui::runGui()`](../../../appdemo2/src/appdemo2.cpp)에�
 글꼴과 이미지는 각 객체의 로드 상태를 확인해야 합니다.
 [`initRes()`](../../../appdemo2/src/res.cpp)는 디렉터리를 찾지 못해도 `applyUiSettings(env.ui)`로 색상표와 문자열을 준비합니다. 이때 반환값은 `false`이지만 `WatchApp::runApp()`은 실행을 계속합니다.
 
-- **글꼴**은 `ExCairo::Face::initFtLib()` 호출 후 `font/NanumGothic.ttf`와
+- **글꼴**은 `AppCr::Face::initFtLib()` 호출 후 `font/NanumGothic.ttf`와
   `font/NanumGothicBold.ttf`에서 읽습니다. [`drawText()`](../../../appdemo2/src/view/drawing.cpp)는
   일반체와 굵은체 중 하나를 선택합니다. 글꼴 객체의 `crf`가 비어 있으면 Cairo가 기본 글꼴을 사용합니다.
   한글이 네모로 표시될 때는 정보 화면의 리소스 경로와 두 파일을 먼저 확인해주세요.
@@ -69,8 +69,8 @@ GUI 스레드의 [`WatchGui::runGui()`](../../../appdemo2/src/appdemo2.cpp)에�
 
 ### 한글의 폭과 위치를 결정하는 설정
 
-[`drawText()`](../../../appdemo2/src/view/drawing.cpp)는 글꼴을 선택한 뒤 [`EtTextLayout::shape()`](../../refdoc/ko/api/EtTextLayout.md#shape)로 글자를 배치하고 `align()`으로 시작 위치를 구한 다음 `draw()`로 그립니다.
-[사용자 이름 입력란](../../../appdemo2/src/view/wgtuseredit.cpp)에서도 같은 배치 결과를 사용해 커서 위치를 계산합니다.
+[`drawText()`](../../../appdemo2/src/view/drawing.cpp)는 글꼴을 선택한 뒤 앱의 [`AppTextLayout::shape()`](../../../appdemo2/src/view/drawing.h)로 글자를 배치하고 `align()`으로 시작 위치를 구한 다음 `draw()`로 그립니다.
+[사용자 이름 입력란](../../../appdemo2/src/view/wgtuseredit.cpp)에서도 `AppTextLayout`으로 글자를 배치하고 `xAt()`으로 커서의 가로 위치를 구합니다.
 
 - **배포판의 Visual Studio 기본 구성**은 Windows 내장 ICU로 글자 경계를 구하고 글자마다 NFC 정규화를 적용한 뒤 Cairo로 배치합니다.
 - **Linux·i.MX8·MSYS2 MINGW64**와 **HarfBuzz를 켠 Visual Studio 구성**에서는 FreeType 글꼴을 HarfBuzz로 배치합니다. 다른 글꼴에는 Cairo를 사용합니다.
@@ -106,7 +106,7 @@ setStatus(res.s.settings_saved);
 
 `applyUiSettings()`가 [색상표](../../../appdemo2/src/res.cpp)와 [언어별 문구](../../../appdemo2/src/res.cpp)를 다시 만들면,
 `setTitle()`이 선택한 언어로 윈도우 제목을 갱신합니다. [메뉴](../../../appdemo2/src/view/wgtmenu.cpp)는 다음에 그릴 때 `res.s.*e.label`로 새 문자열을 읽습니다.
-[`EtButton::setText()`](../../../libextk/etbutton.cpp)는 문구를 버튼의 `label`에 복사합니다.
+[`ExButton::setText()`](../../../libex2/exux/exbutton.cpp)는 버튼에 표시할 문구를 [ExLabel](../../../libex2/exux/exbasic.h)에서 상속한 `text` 멤버에 복사합니다.
 그래서 각 페이지의 `refreshStrings()`가 이미 만든 버튼에 새 문구를 넣어야 합니다.
 [로봇 페이지](../../../appdemo2/src/view/wgtpages.cpp)는 재생 상태까지 확인해 ‘시작’과 ‘정지’ 중 하나를 표시합니다.
 
@@ -162,16 +162,16 @@ Linux에서는 `gWatchGui.postFrame()`으로, Windows에서는 `PostMessageW()`�
 | `init(watch, receiver, callback)` | 타이머를 등록할 워치와 콜백을 받을 객체, 호출할 함수를 지정합니다. | `WndMain`의 표시 타이머를 `gWatchApp`에 등록해 메인 스레드에서 `WndMain::onDisplay()`를 호출합니다. |
 | `initBound(watch, life, receiver, callback)` | 콜백을 받는 객체와 타이머의 수명을 결정하는 객체를 따로 지정합니다. | [입력 재생](../../../appdemo2/src/inputrecording.cpp)은 `exWatchDisp`에서 실행하고 `window.lifetime()`에 맞춰 멈춥니다. |
 | `start(initial)` | 일정 시간 뒤 한 번 호출합니다. | 표시 타이머는 다음 시계·로봇·커서 갱신 중 가장 이른 시각에 맞춰 다시 예약합니다. |
-| [`start(initial, repeat)`](../../../libex2/extimer.cpp) | 처음 기다릴 시간과 이후 주기를 밀리초로 받습니다. 기존 예약이 있으면 교체합니다. | [대기 명령 타이머](../../../appdemo2/src/watch.cpp)는 `gWatchGui`에서 `start(1U, 1U)`로 예약합니다. |
+| [`start(initial, repeat)`](../../../libex2/excu/extimer.cpp) | 처음 기다릴 시간과 이후 주기를 밀리초로 받습니다. 기존 예약이 있으면 교체합니다. | [대기 명령 타이머](../../../appdemo2/src/watch.cpp)는 `gWatchGui`에서 `start(1U, 1U)`로 예약합니다. |
 | `stop()` | 대기 중인 예약을 지웁니다. | Linux에서 표준 입력으로 연결한 일반 파일을 끝까지 읽으면 읽기 타이머를 멈춥니다. |
 | `Ex_Continue` | 반복 주기가 있고 콜백에서 중지하거나 다시 예약하지 않았으면 다음 호출을 예약합니다. | 대기 명령이나 완료 알림이 남아 있으면 다음 호출에서 이어서 처리합니다. |
-| `Ex_Break`, `Ex_Remove` | [타이머 실행기](../../../libex2/extimer.cpp)가 자동 반복을 생략합니다. | 대기 명령을 모두 처리하고 완료 알림을 보내면 `Ex_Break`를 반환합니다. |
-| [`fini()`](../../../libex2/extimer.cpp) | 워치와의 연결까지 해제합니다. | `WndMain::stopDisplay()`에서 Main Watch의 잠금을 잡고 표시 타이머를 해제합니다. |
+| `Ex_Break`, `Ex_Remove` | [타이머 실행기](../../../libex2/excu/extimer.cpp)가 자동 반복을 생략합니다. | 대기 명령을 모두 처리하고 완료 알림을 보내면 `Ex_Break`를 반환합니다. |
+| [`fini()`](../../../libex2/excu/extimer.cpp) | 워치와의 연결까지 해제합니다. | `WndMain::stopDisplay()`에서 Main Watch의 잠금을 잡고 표시 타이머를 해제합니다. |
 
-[GUI 루프](../../../libex2/exwatch.cpp)는 메시지, 만료된 GUI 타이머, 화면 출력 순으로 실행합니다.
+[GUI 루프](../../../libex2/extk/exmodal.cpp)는 메시지, 만료된 GUI 타이머, 화면 출력 순으로 실행합니다.
 콜백이 오래 걸리면 다음 입력과 출력도 늦어질 수 있습니다. 표시 타이머의 주기는 계산의 기준이며 실제 표시 간격은 달라질 수 있습니다.
 반복 콜백 안에서 자동 재예약을 끝낼 때는 `Ex_Break`를 반환할 수 있습니다.
-콜백 안에서 `stop()`을 호출해도 [타이머 실행기](../../../libex2/extimer.cpp)가 자동 재예약을 취소합니다. 이때 `Ex_Continue`를 반환해도 멈춘 예약은 되살아나지 않습니다.
+콜백 안에서 `stop()`을 호출해도 [타이머 실행기](../../../libex2/excu/extimer.cpp)가 자동 재예약을 취소합니다. 이때 `Ex_Continue`를 반환해도 멈춘 예약은 되살아나지 않습니다.
 
 ## 4. 같은 1초를 세 가지 방식으로 사용하기
 
@@ -202,13 +202,13 @@ Linux에서는 `gWatchGui.postFrame()`으로, Windows에서는 `PostMessageW()`�
 ### 로봇을 그리는 스레드와 표시하는 스레드
 
 F2를 누른 뒤 `enum` 명령으로 `PageAnim/stage/robot`을 찾아보면 됩니다.
-무대인 `stage`는 배경과 바닥선을 그립니다. 자식인 [EtSurface](../../../libextk/etsurface.h)는
+무대인 `stage`는 배경과 바닥선을 그립니다. 자식인 [ExSurface](../../../libex2/exux/exsurface.h)는
 투명한 이미지에 그린 로봇과 그림자를 그 위에 합성합니다.
 
 1. GUI 스레드에서 [prepareFrame()](../../../appdemo2/src/view/wgtpages.cpp)이 다음 위상의 위치, 배율, 색상 값을 복사합니다.
    재생 속도나 스킨, 윈도우 크기가 바뀌거나 재생을 멈추면 요청 번호 `revision`이 바뀝니다. 작업 중이던 이전 요청의 결과는 버립니다.
-2. 작업 스레드의 [RobotWorker](../../../appdemo2/src/view/wgtpages.cpp)는 `EtSurface::Producer`로
-   [publish()](../../../libextk/etsurface.cpp)를 호출합니다. 콜백 안에서만 빌린 이미지에 그리며 위젯이나 전역 리소스에는 접근하지 않습니다.
+2. 작업 스레드의 [RobotWorker](../../../appdemo2/src/view/wgtpages.cpp)는 `ExSurface::Producer`로
+   [publish()](../../../libex2/exux/exsurface.cpp)를 호출합니다. 콜백 안에서만 빌린 이미지에 그리며 위젯이나 전역 리소스에는 접근하지 않습니다.
 3. GUI 스레드의 `applyMotion()`은 틱 번호가 한 단계 진행했을 때만 준비된 프레임을 `robot.present()`로 표시하고 위치를 조절합니다.
    [이전 위치와 새 위치](appdemo2-06.md)를 함께 갱신하므로 로봇이 지나간 자리에 잔상이 남지 않습니다.
 4. 첫 화면이나 스킨·크기 변경 직후에는 무대에 직접 그립니다. 틱을 건너뛰거나 다음 프레임이 늦어도 작업 완료를 기다리지 않고
@@ -229,7 +229,7 @@ F2를 누른 뒤 `enum` 명령으로 `PageAnim/stage/robot`을 찾아보면 됩�
 4. 표시 시간이 지나면 마커를 숨기고 커서 갱신을 끝냅니다.
    `PTR_CANCELLED`를 받으면 마커를 즉시 숨기고 대기 중인 불투명도 값을 지웁니다.
 
-[`ExGetTickCount()`](../../../libex2/exwatch.cpp)의 반환값은 마이크로초 단위입니다.
+[`ExGetTickCount()`](../../../libex2/excu/exwatch.cpp)의 반환값은 마이크로초 단위입니다.
 [`WndMain::onDisplay()`](../../../appdemo2/src/view/wndmain.cpp)는 이 값을 1000으로 나눠 밀리초 단위로 계산합니다.
 `start()`에도 다음 갱신까지 남은 시간을 밀리초로 넘깁니다.
 
@@ -286,7 +286,7 @@ F2로 돌아가면 애니메이션은 초기 속도로 다시 재생됩니다. `
 페이지가 소멸할 때 [로봇 작업 스레드](../../../appdemo2/src/view/wgtpages.cpp)도 종료합니다.
 [GUI 스레드가 위젯과 캔버스, 출력 장치를 정리하고 종료하면](../../../appdemo2/src/appdemo2.cpp) 메인 스레드가 GUI 스레드와 합류합니다.
 메인 스레드에서 명령 입력을 정리한 뒤 [`finiRes()`](../../../appdemo2/src/res.cpp)가 글꼴 객체를 해제하고 FreeType 라이브러리를 닫습니다. 전역 `Res`의 수명이 끝날 때
-[`ExImage` 소멸자](../../../libex2/eximage.cpp)가 이미지 표면과 픽셀 저장 공간을 해제합니다.
+[`ExImage` 소멸자](../../../libex2/extk/eximage.cpp)가 이미지 표면과 픽셀 저장 공간을 해제합니다.
 
 ## 마치며
 

@@ -1,8 +1,9 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
+#include "../../../appcommon/appcr.h"
 #include "../osal/osal.h"
 #include "../watch.h"
 #include "wgtlistpopup.h"
@@ -31,27 +32,27 @@ static constexpr int32 gap = 12;
  */
 void WgtListPopup::onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
-    ExCairo cr(canvas, damage);
-    const ExCairo::Rect all(wgtres->calcRect());
+    AppCr cr(canvas, damage);
+    const AppCr::Rect all(wgtres->calcRect());
 
     ExRect dlg(drag.rect());
     dlg.move(static_cast<int32>(all.x), static_cast<int32>(all.y));
-    const ExCairo::Rect box(dlg);
+    const AppCr::Rect box(dlg);
 
     drawModalPane(cr, all, box);
 
-    ExCairo::Rect rc(box);
+    AppCr::Rect rc(box);
     rc.x += static_cast<float64>(margin);
     rc.w -= static_cast<float64>(margin * 2);
     rc.y += 10.;
     rc.h = static_cast<float64>(title_h);
-    drawText(cr, &title[0], rc, 19., res.c.fg, ExCairo::Left | ExCairo::VCenter, true);
+    drawText(cr, &title[0], rc, 19., res.c.fg, AppCr::Left | AppCr::VCenter, true);
 
     // The hint line sits between the list and the buttons and reports what
     // the list has selected; the list notifies it with WgtList::CbSelect.
     rc.y = ((box.y + box.h) - static_cast<float64>(margin + btn_h + gap + hint_h));
     rc.h = static_cast<float64>(hint_h);
-    drawText(cr, &hint[0], rc, 14., res.c.fg_dim, ExCairo::Left | ExCairo::VCenter);
+    drawText(cr, &hint[0], rc, 14., res.c.fg_dim, AppCr::Left | AppCr::VCenter);
 }
 
 /**
@@ -172,7 +173,7 @@ uint32 WgtListPopup::onKeyDown(ExMsg& message, const bool shift)
         ExFocusScope(*this).move(reverse ? -1 : 1, { &btn_ok, &btn_cancel });
         return Ex_Break;
     }
-    return EtDialog::onKeyDown(message, shift);
+    return ExDialog::onKeyDown(message, shift);
 }
 
 /**

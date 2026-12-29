@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MPL-2.0
  */
 
 // Drives the GUI builder headlessly: places widgets from the palette, edits properties by
@@ -48,18 +48,18 @@ static void typeInto(EditorView& view, const std::string& key, const std::string
     }
     view.focusField(f);
     for (size_t i = 0; i < 64 && !f->getText().empty(); ++i) {
-        EtKey bs;
-        bs.code = EtKeyCode::End;
+        ExKey bs;
+        bs.code = ExKeyCode::End;
         (void)view.key(bs);
-        bs.code = EtKeyCode::BackSpace;
+        bs.code = ExKeyCode::BackSpace;
         (void)view.key(bs);
     }
-    EtKey k;
-    k.code = EtKeyCode::Char;
+    ExKey k;
+    k.code = ExKeyCode::Char;
     k.text = text;
     (void)view.key(k);
-    EtKey ret;
-    ret.code = EtKeyCode::Return;
+    ExKey ret;
+    ret.code = ExKeyCode::Return;
     (void)view.key(ret);
     view.frame();
 }
@@ -68,8 +68,8 @@ static void testModel() {
     UiEditor ed;
     std::string err;
     UiPath btn;
-    expect(!ed.addWidget({}, &EtScreen::klass, 0, 0, 800, 480, btn, err), "Screen cannot be nested");
-    expect(ed.addWidget(UiPath(), &EtXmlButton::klass, 10, 20, 100, 40, btn, err), "addWidget");
+    expect(!ed.addWidget({}, &ExScreen::klass, 0, 0, 800, 480, btn, err), "Screen cannot be nested");
+    expect(ed.addWidget(UiPath(), &ExXmlButton::klass, 10, 20, 100, 40, btn, err), "addWidget");
     expect(UiEditor::attr(ed.node(btn), "id") == "button1" && UiEditor::attr(ed.node(btn), "text") == "Button",
            "new widget gets an id and defaults");
     expect(!ed.setAttr(btn, "x", "abc", err), "non-integer x rejected");
@@ -79,7 +79,7 @@ static void testModel() {
     expect(!ed.setAttr(btn, "onClick", "1abc", err), "bad handler rejected");
     expect(ed.setAttr(btn, "onClick", "okClicked", err), "handler accepted");
     UiPath lbl;
-    expect(!ed.addWidget(btn, &EtLabel::klass, 0, 0, 10, 10, lbl, err), "button is not a container");
+    expect(!ed.addWidget(btn, &ExLabel::klass, 0, 0, 10, 10, lbl, err), "button is not a container");
     expect(!ed.setAttr(btn, "id", "mainScreen", err), "duplicate id rejected");
     UiPath dup;
     expect(ed.duplicate(btn, dup, err) && UiEditor::attr(ed.node(dup), "id") == "button2", "duplicate gets a new id");
@@ -94,11 +94,11 @@ static void testReparenting() {
     UiEditor ed;
     std::string err;
     UiPath a, b, panel, group, label;
-    if (!ed.addWidget({}, &EtXmlButton::klass, 8, 8, 80, 32, a, err) ||
-        !ed.addWidget({}, &EtXmlButton::klass, 8, 48, 80, 32, b, err) ||
-        !ed.addWidget({}, &EtPanel::klass, 100, 8, 200, 160, panel, err) ||
-        !ed.addWidget(panel, &EtGroup::klass, 8, 8, 160, 120, group, err) ||
-        !ed.addWidget(group, &EtLabel::klass, 8, 8, 80, 24, label, err)) {
+    if (!ed.addWidget({}, &ExXmlButton::klass, 8, 8, 80, 32, a, err) ||
+        !ed.addWidget({}, &ExXmlButton::klass, 8, 48, 80, 32, b, err) ||
+        !ed.addWidget({}, &ExPanel::klass, 100, 8, 200, 160, panel, err) ||
+        !ed.addWidget(panel, &ExGroup::klass, 8, 8, 160, 120, group, err) ||
+        !ed.addWidget(group, &ExLabel::klass, 8, 8, 80, 24, label, err)) {
         expect(false, "set up reparenting document");
         return;
     }
@@ -154,24 +154,24 @@ static void testDefaultFonts(const std::string& work) {
 }
 
 static void choosePreview(EditorView& view, ExWindow& win, int32 index) {
-    EtComboBox* combo = view.previewControl();
+    ExComboBox* combo = view.previewControl();
     expect(combo != nullptr, "preview control exists");
     if (combo == nullptr) return;
     combo->open();
     (void)win.render();
     ExWidget* root = combo;
-    while (root->getParent() != nullptr && ExIsBase<EtWidget>(root->getParent())) root = root->getParent();
-    EtListBox* list = nullptr;
+    while (root->getParent() != nullptr && ExIsBase<ExBasic>(root->getParent())) root = root->getParent();
+    ExListBox* list = nullptr;
     for (ExWidget* c = root->getChildHead(); c != nullptr; c = c->getBroNext()) {
-        if (ExIsBase<EtComboPopup>(c)) list = static_cast<EtComboPopup*>(c)->getList();
+        if (ExIsBase<ExComboPopup>(c)) list = static_cast<ExComboPopup*>(c)->getList();
     }
     expect(list != nullptr, "preview dropdown opens");
     if (list == nullptr) return;
 
     int32 x = list->getW() / 2;
     int32 y = 1 + index * list->getItemHeight() + list->getItemHeight() / 2;
-    for (ExWidget* p = list; p != nullptr && ExIsBase<EtWidget>(p); p = p->getParent()) {
-        EtWidget* widget = static_cast<EtWidget*>(p);
+    for (ExWidget* p = list; p != nullptr && ExIsBase<ExBasic>(p); p = p->getParent()) {
+        ExBasic* widget = static_cast<ExBasic*>(p);
         x += widget->getX();
         y += widget->getY();
     }
@@ -193,18 +193,18 @@ static void testViewRegressions() {
     UiEditor ed;
     std::string err;
     UiPath panel, child, a, b;
-    if (!ed.addWidget({}, &EtPanel::klass, 40, 40, 180, 120, panel, err) ||
-        !ed.addWidget(panel, &EtGroup::klass, 8, 8, 40, 32, child, err) ||
-        !ed.addWidget({}, &EtXmlButton::klass, 24, 200, 80, 32, a, err) ||
-        !ed.addWidget({}, &EtXmlButton::klass, 680, 200, 80, 32, b, err) ||
+    if (!ed.addWidget({}, &ExPanel::klass, 40, 40, 180, 120, panel, err) ||
+        !ed.addWidget(panel, &ExGroup::klass, 8, 8, 40, 32, child, err) ||
+        !ed.addWidget({}, &ExXmlButton::klass, 24, 200, 80, 32, a, err) ||
+        !ed.addWidget({}, &ExXmlButton::klass, 680, 200, 80, 32, b, err) ||
         !ed.setAttr(a, "anchor", "left", err) || !ed.setAttr(b, "anchor", "right", err)) {
         expect(false, "set up editor regression document");
         return;
     }
     int32 w, h;
     EditorView::windowSizeFor(800, 480, w, h);
-    EtHost host;
-    if (!host.open("editor_regressions", w, h, EtHost::Headless)) {
+    ExHost host;
+    if (!host.open("editor_regressions", w, h, ExHost::Headless)) {
         expect(false, "open editor regression host");
         return;
     }
@@ -231,14 +231,14 @@ static void testViewRegressions() {
                "property edits apply only to the remaining selection");
 
         // The host sends unhandled keys to the focused control after EditorView::key().
-        (void)host.onKey.link(view.lifetime(), [&view](EtHost*, EtHostKey* e) { e->consumed = view.key(e->key); });
+        (void)host.onKey.link(view.lifetime(), [&view](ExHost*, ExHostKey* e) { e->consumed = view.key(e->key); });
         int resized = 0;
-        (void)host.onResize.link(view.lifetime(), [&](EtHost*, const EtHostSize* s) {
+        (void)host.onResize.link(view.lifetime(), [&](ExHost*, const ExHostSize* s) {
             ++resized;
             view.resize(s->width, s->height);
         });
-        auto press = [&host](EtKeyCode code, const std::string& text = {}) {
-            return host.dispatchKey(EtKey{code, 0U, 0, text});
+        auto press = [&host](ExKeyCode code, const std::string& text = {}) {
+            return host.dispatchKey(ExKey{code, 0U, 0, text});
         };
         auto* id = view.rowEditor("id");
         auto* x = view.rowEditor("x");
@@ -248,38 +248,38 @@ static void testViewRegressions() {
             host.window()->giveFocus(view.toolButton("테스트"));
             id->setEnabled(false);
             x->setVisible(false);
-            expect(press(EtKeyCode::Tab) && view.focusedField() == view.rowEditor("y") &&
+            expect(press(ExKeyCode::Tab) && view.focusedField() == view.rowEditor("y") &&
                    host.window()->getFocused() == view.focusedField(),
                    "Tab moves window focus past unavailable inspector fields");
-            press(EtKeyCode::Escape);
-            press(EtKeyCode::Return);
+            press(ExKeyCode::Escape);
+            press(ExKeyCode::Return);
             expect(!view.inTestMode(), "Enter after cancelling a field cannot activate the old toolbar button");
             if (view.inTestMode()) view.cmdTest(false);
             id->setEnabled(true);
             x->setVisible(true);
             view.focusField(draft);
-            press(EtKeyCode::Home);
-            press(EtKeyCode::Char, "가나");
-            press(EtKeyCode::Left);
+            press(ExKeyCode::Home);
+            press(ExKeyCode::Char, "가나");
+            press(ExKeyCode::Left);
             const auto* screen = view.design().screen();
             const int32 screenSize = screen->getFontSize();
-            expect(host.dispatchKey({EtKeyCode::Char, EtModCtrl | EtModShift, U'=', {}}) &&
+            expect(host.dispatchKey({ExKeyCode::Char, ExModCtrl | ExModShift, U'=', {}}) &&
                    view.menuBar()->getFontSize() == 14 && draft->getFontSize() == 14 &&
                    screen->getFontSize() == screenSize && view.focusedField() == draft &&
                    UiEditor::attr(ed.node(a), "text") == "changed", "zoom keeps focus and leaves the design untouched");
-            expect(host.dispatchKey({EtKeyCode::Char, EtModCtrl, U'0', {}}) &&
+            expect(host.dispatchKey({ExKeyCode::Char, ExModCtrl, U'0', {}}) &&
                    draft->getFontSize() == 13, "reset the builder font");
             const int32 pathWidth = view.pathField()->getW();
             const int32 treeHeight = view.tree()->getH();
             expect(host.resizeHeadless(w + 50, h + 30) && host.resizeHeadless(w + 50, h + 30) &&
                    resized == 1, "a changed viewport size notifies the editor once");
             view.frame();
-            press(EtKeyCode::Char, "다");
+            press(ExKeyCode::Char, "다");
             expect(view.focusedField() == draft && host.window()->getFocused() == draft &&
                    draft->getText() == "가다나changed", "resize preserves pending text, UTF-8 caret and focus");
             expect(view.pathField()->getW() == pathWidth + 50 && view.tree()->getH() == treeHeight + 30 &&
                    view.menuBar()->getW() == w + 50, "resizing stretches the toolbar, tree and menu");
-            press(EtKeyCode::Escape);
+            press(ExKeyCode::Escape);
             expect(UiEditor::attr(ed.node(a), "text") == "changed", "resizing does not commit the draft");
             expect(host.resizeHeadless(w, h) && resized == 2, "restore the editor viewport");
             view.frame();
@@ -287,25 +287,25 @@ static void testViewRegressions() {
         const std::string beforePopup = ed.toXml();
         auto* combo = view.previewControl();
         host.window()->giveFocus(combo);
-        press(EtKeyCode::Return);
+        press(ExKeyCode::Return);
         expect(combo->isOpen(), "Enter opens the preview scale list");
-        press(EtKeyCode::Down);
-        press(EtKeyCode::Escape);
+        press(ExKeyCode::Down);
+        press(ExKeyCode::Escape);
         expect(!combo->isOpen() && combo->getSelected() == 0 && view.selection() == a && ed.toXml() == beforePopup,
                "preview list navigation and cancellation leave the selected design widget alone");
         host.onKey.unlink();
         host.onResize.unlink();
 
-        EtWidget* chip = view.rowEditor("anchor");
+        ExBasic* chip = view.rowEditor("anchor");
         expect(chip != nullptr, "anchor edge editor exists");
         if (chip != nullptr) {
-            chip->emit(EtEvent::Click, 0);
+            chip->emit(ExEvent::Click, 0);
             view.frame();
             expect(UiEditor::attr(ed.node(a), "anchor") == "none", "turning off the last anchor stores none");
             chip = view.rowEditor("anchor");
             expect(chip != nullptr, "anchor editor remains available for none");
             if (chip != nullptr) {
-                chip->emit(EtEvent::Click, 0);
+                chip->emit(ExEvent::Click, 0);
                 view.frame();
                 expect(UiEditor::attr(ed.node(a), "anchor") == "left", "an anchor can be added to none");
             }
@@ -318,7 +318,7 @@ static void testViewRegressions() {
         chip = view.rowEditor("anchor"); // first chip is left
         expect(chip != nullptr, "multi-selection anchor editor exists");
         if (chip != nullptr) {
-            chip->emit(EtEvent::Click, 0);
+            chip->emit(ExEvent::Click, 0);
             view.frame();
             expect(UiEditor::attr(ed.node(a), "anchor") == "left,bottom" &&
                    UiEditor::attr(ed.node(b), "anchor") == "left,right",
@@ -331,8 +331,8 @@ static void testViewRegressions() {
         const std::string authored = ed.toXml();
         const std::string bId = UiEditor::attr(ed.node(b), "id");
         auto previewMatches = [&view, &bId](int32 width, int32 height, int32 x) {
-            const EtScreen* screen = view.design().screen();
-            const EtWidget* widget = view.design().find(bId);
+            const ExScreen* screen = view.design().screen();
+            const ExBasic* widget = view.design().find(bId);
             return screen != nullptr && widget != nullptr &&
                    screen->getW() == width && screen->getH() == height && widget->getX() == x;
         };
@@ -346,7 +346,7 @@ static void testViewRegressions() {
 }
 
 static ExPoint widgetPoint(ExWidget* widget, int32 x, int32 y) {
-    for (ExWidget* w = widget; w != nullptr && ExIsBase<EtWidget>(w); w = w->getParent()) {
+    for (ExWidget* w = widget; w != nullptr && ExIsBase<ExBasic>(w); w = w->getParent()) {
         x += w->area.x;
         y += w->area.y;
     }
@@ -366,9 +366,9 @@ static void testPalette(const std::string& work) {
     options.snapshot = work + "/invalid.png";
     expect(cmdEdit("", options) == EXIT_FAILURE, "--arm rejects the document root");
 
-    std::vector<const EtClass*> classes;
-    for (const EtClass* k : EtRegistry::all()) {
-        if (k->create != nullptr && k != &EtScreen::klass) classes.push_back(k);
+    std::vector<const ExClass*> classes;
+    for (const ExClass* k : ExRegistry::all()) {
+        if (k->create != nullptr && k != &ExScreen::klass) classes.push_back(k);
     }
     if (classes.size() < 19U) {
         expect(false, "all standard palette classes are registered");
@@ -376,15 +376,15 @@ static void testPalette(const std::string& work) {
     }
     int32 w, h;
     EditorView::windowSizeFor(800, 480, w, h);
-    EtHost host;
-    if (!host.open("editor_palette", w, h, EtHost::Headless)) {
+    ExHost host;
+    if (!host.open("editor_palette", w, h, ExHost::Headless)) {
         expect(false, "open palette editor");
         return;
     }
     UiEditor ed;
     {
         EditorView view(ed, host);
-        (void)host.onResize.link(view.lifetime(), [&view](EtHost*, const EtHostSize* s) { view.resize(s->width, s->height); });
+        (void)host.onResize.link(view.lifetime(), [&view](ExHost*, const ExHostSize* s) { view.resize(s->width, s->height); });
         view.frame();
         ExWindow& win = *host.window();
         ExWidget* left = view.tree()->getParent();
@@ -392,7 +392,7 @@ static void testPalette(const std::string& work) {
             (void)win.render();
             const ExPoint pt = widgetPoint(left, x, y);
             view.pointerDown(pt.x, pt.y);
-            auto* button = dynamic_cast<EtXmlButton*>(win.getSelectable(pt));
+            auto* button = dynamic_cast<ExXmlButton*>(win.getSelectable(pt));
             if (!button || button->getText() != label || !button->getEnabled()) return false;
             dispatchPointer(*button, pt, Ex_CbButPress, 0);
             dispatchPointer(*button, pt, Ex_CbButRelease, 0);
@@ -400,22 +400,22 @@ static void testPalette(const std::string& work) {
             view.frame();
             return true;
         };
-        const auto choose = [&](int32 slot, const EtClass* k) {
+        const auto choose = [&](int32 slot, const ExClass* k) {
             return click(56 + 98 * (slot % 2), 49 + 36 * (slot / 2), k->tag);
         };
-        view.arm(&EtScreen::klass);
+        view.arm(&ExScreen::klass);
         expect(!view.armed(), "Screen is never a placement tool");
         const int32 count = static_cast<int32>(classes.size());
         for (int32 i = 0; i < count; ++i) {
-            const EtClass* k = classes[i];
+            const ExClass* k = classes[i];
             expect(choose(i, k) && view.armed() == k, k->tag);
             // Work right to left so new controls stay outside the preceding containers.
             const int32 x = 480 - i * 20;
             view.canvasPress(x, 32);
             view.canvasRelease(x, 32);
             view.frame();
-            const EtXmlNode* node = ed.node({ i });
-            const EtWidget* live = view.design().find(UiEditor::attr(node, "id"));
+            const ExXmlNode* node = ed.node({ i });
+            const ExBasic* live = view.design().find(UiEditor::attr(node, "id"));
             expect(!view.armed() && UiEditor::classOf(node) == k && live && live->uiClass() == k,
                    "palette placement creates a live control and disarms");
         }
@@ -445,7 +445,7 @@ static void testPalette(const std::string& work) {
         expect(choose(0, classes[0]) && click(154, 18, "+ Screen") && view.statusIsError() && ed.toXml() == unsaved,
                "new Screen protects unsaved work");
         expect(click(154, 18, "+ Screen") && view.isUntitled() && !view.armed() && !ed.canUndo() &&
-               UiEditor::classOf(ed.root()) == &EtScreen::klass && ed.children(ed.root()).empty(),
+               UiEditor::classOf(ed.root()) == &ExScreen::klass && ed.children(ed.root()).empty(),
                "confirmed new Screen starts a fresh document");
         host.onResize.unlink();
         view.shutdown();
@@ -457,18 +457,18 @@ static void testCanvasAndTreeSelection() {
     UiEditor ed;
     UiPath a, b, hidden, inner;
     std::string err;
-    if (!ed.addWidget({}, &EtXmlButton::klass, 40, 40, 80, 40, a, err) ||
-        !ed.addWidget({}, &EtXmlButton::klass, 170, 40, 80, 40, b, err) ||
-        !ed.addWidget({}, &EtPanel::klass, 320, 100, 200, 120, hidden, err) ||
-        !ed.addWidget(hidden, &EtGroup::klass, 0, 0, 200, 120, inner, err) ||
+    if (!ed.addWidget({}, &ExXmlButton::klass, 40, 40, 80, 40, a, err) ||
+        !ed.addWidget({}, &ExXmlButton::klass, 170, 40, 80, 40, b, err) ||
+        !ed.addWidget({}, &ExPanel::klass, 320, 100, 200, 120, hidden, err) ||
+        !ed.addWidget(hidden, &ExGroup::klass, 0, 0, 200, 120, inner, err) ||
         !ed.setAttr(hidden, "visible", "false", err)) {
         expect(false, "set up pointer selection and hidden drop target");
         return;
     }
     int32 w, h;
     EditorView::windowSizeFor(800, 480, w, h);
-    EtHost host;
-    if (!host.open("editor_pointer_selection", w, h, EtHost::Headless)) {
+    ExHost host;
+    if (!host.open("editor_pointer_selection", w, h, ExHost::Headless)) {
         expect(false, "open pointer-selection editor");
         return;
     }
@@ -489,7 +489,7 @@ static void testCanvasAndTreeSelection() {
         view.select(a);
         view.frame();
         (void)host.window()->render();
-        EtListBox& tree = *view.tree();
+        ExListBox& tree = *view.tree();
         const ExPoint row = widgetPoint(&tree, 15, 1 + 2 * tree.getItemHeight() + tree.getItemHeight() / 2);
         expect(host.window()->getSelectable(row) == &tree, "tree receives the pointer event");
         dispatchPointer(tree, row, Ex_CbButPress, Ex_PtrModCtrl);
@@ -512,8 +512,8 @@ static void testCanvasAndTreeSelection() {
         expect(ed.setAttr(a, "w", "0", err), "author a zero-width widget");
         view.select(b, true);
         view.frame();
-        EtKey nudge;
-        nudge.code = EtKeyCode::Right;
+        ExKey nudge;
+        nudge.code = ExKeyCode::Right;
         (void)view.key(nudge);
         view.frame();
         expect(UiEditor::intAttr(ed.node(a), "x") == 325 && UiEditor::intAttr(ed.node(b), "x") == 171 &&
@@ -548,8 +548,8 @@ static bool pointAtMenu(EditorView& view, ExWindow& win, int32 x, int32 y, bool 
     return true;
 }
 
-static bool editorKey(EditorView& view, EtKeyCode code, uint32 mods = 0U, char32_t ch = 0) {
-    EtKey key;
+static bool editorKey(EditorView& view, ExKeyCode code, uint32 mods = 0U, char32_t ch = 0) {
+    ExKey key;
     key.code = code;
     key.mods = mods;
     key.ch = ch;
@@ -588,17 +588,17 @@ static void testWorkspace(const std::string& work) {
     expect(ed.load(xml, error), "load workspace design");
     int32 w, h;
     EditorView::windowSizeFor(800, 480, w, h);
-    EtHost host;
-    if (!host.open("workspace", w, h, EtHost::Headless)) {
+    ExHost host;
+    if (!host.open("workspace", w, h, ExHost::Headless)) {
         expect(false, "open workspace");
         return;
     }
     {
         EditorView view(ed, host);
-        (void)host.onKey.link(view.lifetime(), [&view](EtHost*, EtHostKey* e) { e->consumed = view.key(e->key); });
-        (void)host.onResize.link(view.lifetime(), [&view](EtHost*, const EtHostSize* s) { view.resize(s->width, s->height); });
+        (void)host.onKey.link(view.lifetime(), [&view](ExHost*, ExHostKey* e) { e->consumed = view.key(e->key); });
+        (void)host.onResize.link(view.lifetime(), [&view](ExHost*, const ExHostSize* s) { view.resize(s->width, s->height); });
         view.frame();
-        const auto click = [&](EtWidget* widget) {
+        const auto click = [&](ExBasic* widget) {
             host.window()->render();
             const auto pt = widget->getRect().center();
             if (host.window()->getSelectable(pt) != widget) return false;
@@ -612,8 +612,8 @@ static void testWorkspace(const std::string& work) {
         const auto page = [&](SideView p) {
             return click(view.activityButton(p)) && view.sideView() == p;
         };
-        const auto key = [&](EtKeyCode code, uint32 mods = 0U, char32_t ch = 0, const std::string& value = {}) {
-            const bool consumed = host.dispatchKey(EtKey{code, mods, ch, value});
+        const auto key = [&](ExKeyCode code, uint32 mods = 0U, char32_t ch = 0, const std::string& value = {}) {
+            const bool consumed = host.dispatchKey(ExKey{code, mods, ch, value});
             view.frame();
             return consumed;
         };
@@ -621,30 +621,30 @@ static void testWorkspace(const std::string& work) {
                "explorer lists the screen directory");
         const auto* design = view.design().screen();
         expect(page(SideView::Search) && view.focusedField(), "search focuses the query");
-        expect(host.dispatchTextInput({EtTextInput::Preedit, "한", 3}) &&
+        expect(host.dispatchTextInput({ExTextInput::Preedit, "한", 3}) &&
                view.focusedField()->getText().empty(), "search preedit is not part of the query");
-        expect(host.dispatchTextInput({EtTextInput::Cancel, {}}), "cancel search composition");
-        expect(host.dispatchTextInput({EtTextInput::Commit, "한글"}), "IME commit to inspector field");
-        key(EtKeyCode::Char, EtModCtrl, 'a');
-        key(EtKeyCode::Char, 0U, 0, "needle42");
-        key(EtKeyCode::Return);
+        expect(host.dispatchTextInput({ExTextInput::Cancel, {}}), "cancel search composition");
+        expect(host.dispatchTextInput({ExTextInput::Commit, "한글"}), "IME commit to inspector field");
+        key(ExKeyCode::Char, ExModCtrl, 'a');
+        key(ExKeyCode::Char, 0U, 0, "needle42");
+        key(ExKeyCode::Return);
         expect(view.sideList() && view.sideList()->getItemCount() == 1, "one matching line");
-        key(EtKeyCode::Return);
+        key(ExKeyCode::Return);
         expect(view.editingText() && view.textView()->line() == 2 && view.textView()->column() == 4 &&
                view.design().screen() == design, "search opens the UTF-8 match and retains the design");
-        key(EtKeyCode::Char, 0U, 0, "A");
+        key(ExKeyCode::Char, 0U, 0, "A");
         expect(view.textView()->isDirty() && !ed.isModified(), "text undo history is separate");
-        key(EtKeyCode::Char, EtModCtrl, U'+');
-        key(EtKeyCode::Char, EtModCtrl, U'=');
-        key(EtKeyCode::Char, EtModCtrl, U'-');
+        key(ExKeyCode::Char, ExModCtrl, U'+');
+        key(ExKeyCode::Char, ExModCtrl, U'=');
+        key(ExKeyCode::Char, ExModCtrl, U'-');
         expect(view.textView()->getFontSize() == 14 && view.menuBar()->getFontSize() == 13 &&
                view.textView()->column() == 5 && view.textView()->canUndo(), "zoom the source independently");
-        key(EtKeyCode::Char, EtModCtrl, U'0');
+        key(ExKeyCode::Char, ExModCtrl, U'0');
         expect(view.textView()->getFontSize() == 13, "reset the source font");
         expect(page(SideView::Widgets) && !view.editingText(), "switch back to design without losing text");
         expect(!view.closeRequest(), "closing checks hidden dirty text");
         expect(view.openText(text) && view.textView()->isDirty(), "switch back to the edited buffer");
-        key(EtKeyCode::Char, EtModCtrl, 's');
+        key(ExKeyCode::Char, ExModCtrl, 's');
         expect(readAll(text) == "first\n한글 Aneedle42\nlast" && !view.textView()->isDirty(),
                "Ctrl+S writes the active buffer only");
         expect(page(SideView::Preview) && view.inTestMode(), "preview is interactive");
@@ -652,12 +652,12 @@ static void testWorkspace(const std::string& work) {
         expect(page(SideView::Widgets), "return to the palette");
         view.cmdOpen();
         expect(view.dialogOpen(), "Linux uses its own dialog without a display");
-        expect(host.resizeHeadless(780, 430) && key(EtKeyCode::Escape) && !view.dialogOpen(),
+        expect(host.resizeHeadless(780, 430) && key(ExKeyCode::Escape) && !view.dialogOpen(),
                "modal Escape after resize returns to the editor");
         host.resizeHeadless(w, h);
         expect(view.openText(xml), "open XML source");
-        key(EtKeyCode::Char, EtModCtrl, 'a');
-        key(EtKeyCode::Char, 0U, 0, "<Screen id=\"other\" w=\"620\" h=\"320\"/>");
+        key(ExKeyCode::Char, ExModCtrl, 'a');
+        key(ExKeyCode::Char, 0U, 0, "<Screen id=\"other\" w=\"620\" h=\"320\"/>");
         view.showDesigner();
         expect(view.editingText(), "protect unsaved XML source");
         view.cmdSave();
@@ -665,21 +665,21 @@ static void testWorkspace(const std::string& work) {
         view.frame();
         expect(!view.editingText() && view.design().screen()->getId() == "other" &&
                view.design().screen()->getW() == 620, "saving valid XML refreshes the designer");
-        expect(key(EtKeyCode::Char, EtModCtrl | EtModShift, 'n') && view.editingText() &&
+        expect(key(ExKeyCode::Char, ExModCtrl | ExModShift, 'n') && view.editingText() &&
                view.textView()->path().empty(), "new text document");
-        key(EtKeyCode::Char, 0U, 0, "draft");
+        key(ExKeyCode::Char, 0U, 0, "draft");
         view.cmdSave();
-        expect(view.dialogOpen() && key(EtKeyCode::Escape) && view.textView()->text() == "draft" &&
+        expect(view.dialogOpen() && key(ExKeyCode::Escape) && view.textView()->text() == "draft" &&
                view.textView()->isDirty(), "cancel Save As preserves the new buffer");
-        key(EtKeyCode::Char, EtModCtrl, 'w');
+        key(ExKeyCode::Char, ExModCtrl, 'w');
         expect(view.editingText() && view.statusIsError(), "first close warns");
-        expect(host.dispatchTextInput({EtTextInput::Commit, "추가"}), "IME edits after close warning");
-        key(EtKeyCode::Char, EtModCtrl, 'w');
+        expect(host.dispatchTextInput({ExTextInput::Commit, "추가"}), "IME edits after close warning");
+        key(ExKeyCode::Char, ExModCtrl, 'w');
         expect(view.editingText() && view.statusIsError(), "new IME edits invalidate the pending discard");
-        key(EtKeyCode::Char, EtModCtrl, 'w');
+        key(ExKeyCode::Char, ExModCtrl, 'w');
         expect(!view.editingText() && view.closeRequest(), "second close discards the text only");
         view.newText();
-        key(EtKeyCode::Char, 0U, 0, "keep draft");
+        key(ExKeyCode::Char, 0U, 0, "keep draft");
         view.showSide(SideView::Search);
         view.search("needle42");
         auto* hits = view.sideList();
@@ -696,10 +696,10 @@ static void testWorkspace(const std::string& work) {
         tapResult();
         expect(view.statusIsError() && view.textView()->text() == "keep draft",
                "double-clicking a search result cannot discard unsaved text");
-        key(EtKeyCode::Escape);
+        key(ExKeyCode::Escape);
         expect(view.textView()->isDirty(), "Escape cancels the switch");
         tapResult();
-        key(EtKeyCode::Return);
+        key(ExKeyCode::Return);
         expect(view.textView()->path() == text && !view.textView()->isDirty(),
                "Enter explicitly confirms the switch");
         host.onKey.unlink();
@@ -713,16 +713,16 @@ static void testCommandMenus(const std::string& work) {
     UiEditor ed;
     std::string err;
     UiPath a, b, c;
-    if (!ed.addWidget({}, &EtXmlButton::klass, 20, 20, 116, 31, a, err) ||
-        !ed.addWidget({}, &EtXmlButton::klass, 200, 80, 73, 57, b, err) ||
-        !ed.addWidget({}, &EtLabel::klass, 240, 140, 61, 60, c, err)) {
+    if (!ed.addWidget({}, &ExXmlButton::klass, 20, 20, 116, 31, a, err) ||
+        !ed.addWidget({}, &ExXmlButton::klass, 200, 80, 73, 57, b, err) ||
+        !ed.addWidget({}, &ExLabel::klass, 240, 140, 61, 60, c, err)) {
         expect(false, "set up menu test widgets");
         return;
     }
     int32 w, h;
     EditorView::windowSizeFor(800, 480, w, h);
-    EtHost host;
-    if (!host.open("editor_menu_test", w, h, EtHost::Headless)) {
+    ExHost host;
+    if (!host.open("editor_menu_test", w, h, ExHost::Headless)) {
         expect(false, "open menu test host");
         return;
     }
@@ -735,7 +735,7 @@ static void testCommandMenus(const std::string& work) {
         expect(pointAtMenu(view, win, 25, barY) && !view.menuIsOpen(), "the logo is outside the File menu");
         expect(pointAtMenu(view, win, fileX, barY) && view.menuIsOpen(), "menu bar is hit-testable above the toolbar");
         expect(win.getSelectable(ExPoint(fileX, 47)) == view.menuBar(), "an opened popup receives input before the next paint");
-        expect(editorKey(view, EtKeyCode::Escape) && !view.menuIsOpen(), "Esc closes the menu without changing selection");
+        expect(editorKey(view, ExKeyCode::Escape) && !view.menuIsOpen(), "Esc closes the menu without changing selection");
 
         view.select(a);
         view.select(b, true);
@@ -749,10 +749,10 @@ static void testCommandMenus(const std::string& work) {
         expect(pointAtMenu(view, win, fileX, barY) && pointAtMenu(view, win, widgetX, barY, false) && view.menuIsOpen(),
                "moving over another menu title switches an open popup");
         (void)win.render();
-        expect(cr_surface_write_to_png(cr_get_target(win.canvas->cr), (work + "/editor_menu.png").c_str()) ==
-               CR_STATUS_SUCCESS, "open menu snapshot written");
-        (void)editorKey(view, EtKeyCode::Home);
-        expect(editorKey(view, EtKeyCode::Return) && !view.menuIsOpen(), "Return runs the highlighted menu command");
+        expect(exgl_surface_write_to_png(exgl_get_target(win.canvas->cr), (work + "/editor_menu.png").c_str()) ==
+               EXGL_STATUS_SUCCESS, "open menu snapshot written");
+        (void)editorKey(view, ExKeyCode::Home);
+        expect(editorKey(view, ExKeyCode::Return) && !view.menuIsOpen(), "Return runs the highlighted menu command");
         expect(win.getSelectable(ExPoint(widgetX, 73)) != view.menuBar(), "a dismissed popup stops receiving input before repaint");
         expect(UiEditor::intAttr(ed.node(a), "w") == 116 && UiEditor::intAttr(ed.node(b), "w") == 116 &&
                UiEditor::intAttr(ed.node(c), "w") == 116 && UiEditor::intAttr(ed.node(b), "h") == 57 &&
@@ -766,8 +766,8 @@ static void testCommandMenus(const std::string& work) {
                UiEditor::intAttr(ed.node(c), "y") == 140, "match height preserves widths and positions");
 
         expect(pointAtMenu(view, win, editX, barY) && view.menuIsOpen(), "open Edit menu to undo a match");
-        (void)editorKey(view, EtKeyCode::Home);
-        (void)editorKey(view, EtKeyCode::Return);
+        (void)editorKey(view, ExKeyCode::Home);
+        (void)editorKey(view, ExKeyCode::Return);
         expect(ed.toXml() == matchedWidth, "menu undo restores all changed heights in one step");
         view.cmdUndo();
         view.frame();
@@ -777,10 +777,10 @@ static void testCommandMenus(const std::string& work) {
                ed.toXml() == before, "clicking outside dismisses the menu without editing the document");
 
         expect(pointAtMenu(view, win, viewX, barY) && view.menuIsOpen(), "open View menu to resize the preview");
-        (void)editorKey(view, EtKeyCode::Home);
-        (void)editorKey(view, EtKeyCode::Down);
-        (void)editorKey(view, EtKeyCode::Down);
-        (void)editorKey(view, EtKeyCode::Return);
+        (void)editorKey(view, ExKeyCode::Home);
+        (void)editorKey(view, ExKeyCode::Down);
+        (void)editorKey(view, ExKeyCode::Down);
+        (void)editorKey(view, ExKeyCode::Return);
         expect(view.previewControl()->getSelected() == 1 && view.design().screen()->getW() == 600 &&
                ed.toXml() == before, "menu preview reflows the design and updates the toolbar control");
 
@@ -788,12 +788,12 @@ static void testCommandMenus(const std::string& work) {
         view.frame();
         expect(pointAtMenu(view, win, widgetX, barY) && pointAtMenu(view, win, widgetX, 47) &&
                view.menuIsOpen() && ed.toXml() == before, "disabled menu commands do not modify the design");
-        (void)editorKey(view, EtKeyCode::Escape);
-        (void)editorKey(view, EtKeyCode::Delete);
-        (void)editorKey(view, EtKeyCode::Char, EtModCtrl, 'd');
+        (void)editorKey(view, ExKeyCode::Escape);
+        (void)editorKey(view, ExKeyCode::Delete);
+        (void)editorKey(view, ExKeyCode::Char, ExModCtrl, 'd');
         expect(ed.toXml() == before, "edit shortcuts do not change the document in test mode");
         const std::string testStatus = view.statusText();
-        view.toolButton("저장")->emit(EtEvent::Press, 0);
+        view.toolButton("저장")->emit(ExEvent::Press, 0);
         expect(view.statusText() == testStatus, "editor chrome does not produce document test logs");
         view.cmdTest(false);
         view.frame();
@@ -821,10 +821,10 @@ static void testProjectEditing(const std::string& work) {
     std::ofstream(dialogFile) << originalDialog;
 
     UiEditor ed;
-    EtHost host;
+    ExHost host;
     int32 w = 0, h = 0;
     EditorView::windowSizeFor(800, 480, w, h);
-    if (!host.open("editor_project_test", w, h, EtHost::Headless)) {
+    if (!host.open("editor_project_test", w, h, ExHost::Headless)) {
         expect(false, "open headless project editor");
         return;
     }
@@ -846,9 +846,9 @@ static void testProjectEditing(const std::string& work) {
             typeInto(view, "id", "btnFinish");
             view.setTab(1);
             view.frame();
-            auto* action = dynamic_cast<EtComboBox*>(view.rowEditor("projectLink"));
+            auto* action = dynamic_cast<ExComboBox*>(view.rowEditor("projectLink"));
             expect(action != nullptr && action->getSelected() == 0, "unlinked dialog button has a project link editor");
-            if (action != nullptr) action->emit(EtEvent::Change, 1);
+            if (action != nullptr) action->emit(ExEvent::Change, 1);
             view.frame();
             const std::string renamed = ed.toXml();
             view.cmdUndo();
@@ -863,33 +863,33 @@ static void testProjectEditing(const std::string& work) {
 
             view.cmdTest(true);
             view.frame();
-            EtProjectView* runtime = view.projectTestView();
-            EtWidget* launch = runtime != nullptr ? runtime->find("main", "btnOpen") : nullptr;
+            ExProjectView* runtime = view.projectTestView();
+            ExBasic* launch = runtime != nullptr ? runtime->find("main", "btnOpen") : nullptr;
             expect(launch != nullptr, "project test starts with the Window even when editing a Dialog");
             if (launch != nullptr) {
-                launch->emit(EtEvent::Click, 0);
-                EtXmlButton* close = dynamic_cast<EtXmlButton*>(runtime->find("settings", "btnFinish"));
+                launch->emit(ExEvent::Click, 0);
+                ExXmlButton* close = dynamic_cast<ExXmlButton*>(runtime->find("settings", "btnFinish"));
                 expect(runtime->dialogId() == "settings" && close != nullptr && close->getText() == "Finish",
                        "test open link uses the unsaved dialog screen");
                 if (close != nullptr) {
                     close->setText("Live preview value");
-                    (void)host.onResize.link(view.lifetime(), [&view](EtHost*, const EtHostSize* s) { view.resize(s->width, s->height); });
+                    (void)host.onResize.link(view.lifetime(), [&view](ExHost*, const ExHostSize* s) { view.resize(s->width, s->height); });
                     expect(host.resizeHeadless(w - 12, h - 12), "shrink the project test viewport");
                     host.onResize.unlink();
                     view.frame();
-                    EtProjectView* mounted = view.projectTestView();
-                    auto* after = mounted != nullptr ? dynamic_cast<EtXmlButton*>(mounted->find("settings", "btnFinish"))
+                    ExProjectView* mounted = view.projectTestView();
+                    auto* after = mounted != nullptr ? dynamic_cast<ExXmlButton*>(mounted->find("settings", "btnFinish"))
                                                     : nullptr;
                     expect(mounted == runtime && after == close && after != nullptr &&
                            after->getText() == "Live preview value", "resizing preserves live modal state and controls");
-                    if (after != nullptr) after->emit(EtEvent::Click, 0);
+                    if (after != nullptr) after->emit(ExEvent::Click, 0);
                     expect(mounted != nullptr && mounted->dialogId().empty(), "unsaved close link works in project test");
-                    EtWidget* reopen = mounted != nullptr ? mounted->find("main", "btnOpen") : nullptr;
+                    ExBasic* reopen = mounted != nullptr ? mounted->find("main", "btnOpen") : nullptr;
                     if (reopen != nullptr) {
-                        reopen->emit(EtEvent::Click, 0);
-                        (void)editorKey(view, EtKeyCode::Tab);
+                        reopen->emit(ExEvent::Click, 0);
+                        (void)editorKey(view, ExKeyCode::Tab);
                         expect(view.focusedField() == nullptr, "test mode does not focus disabled inspector rows");
-                        (void)editorKey(view, EtKeyCode::Escape);
+                        (void)editorKey(view, ExKeyCode::Escape);
                         expect(mounted->dialogId().empty(), "the first Escape after Tab closes the project dialog");
                     }
                 }
@@ -900,9 +900,9 @@ static void testProjectEditing(const std::string& work) {
                    "exiting project test returns to the edited Dialog");
             view.cmdSave();
             view.frame();
-            EtProject read;
+            ExProject read;
             std::string err;
-            expect(EtProject::load(manifest, read, err) && read.links.size() == 2U &&
+            expect(ExProject::load(manifest, read, err) && read.links.size() == 2U &&
                    readAll(dialogFile).find("Finish") != std::string::npos && !ed.isModified(),
                    "project save persists both the staged link and edited module");
         }
@@ -935,8 +935,8 @@ int main(int argc, char* argv[]) {
     UiEditor ed;
     int32 w = 0, h = 0;
     EditorView::windowSizeFor(800, 480, w, h);
-    EtHost host;
-    expect(host.open("editor_test", w, h, EtHost::Headless), "headless host");
+    ExHost host;
+    expect(host.open("editor_test", w, h, ExHost::Headless), "headless host");
     {
         EditorView view(ed, host);
         view.frame();
@@ -950,13 +950,13 @@ int main(int argc, char* argv[]) {
                !view.toolButton("실행 취소")->getEnabled(), "screen selected: duplicate/delete/undo disabled");
 
         // palette -> drag on the canvas: a Panel, then a Button inside it
-        view.arm(&EtPanel::klass);
+        view.arm(&ExPanel::klass);
         view.canvasPress(40, 40);
         view.canvasMove(200, 150);
         view.canvasMove(301, 241);
         view.canvasRelease(301, 241);
         view.frame();
-        EtXmlNode* panel = ed.node(UiPath{ 0 });
+        ExXmlNode* panel = ed.node(UiPath{ 0 });
         expect(panel != nullptr && panel->name == "Panel", "panel placed");
         expect(UiEditor::intAttr(panel, "x") == 40 && UiEditor::intAttr(panel, "w") == 260 &&
                UiEditor::intAttr(panel, "h") == 200, "panel rectangle (snapped)");
@@ -966,11 +966,11 @@ int main(int argc, char* argv[]) {
         expect(!view.toolButton("앞으로")->getEnabled() && !view.toolButton("뒤로")->getEnabled(),
                "only child: no z-order change");
 
-        view.arm(&EtXmlButton::klass);
+        view.arm(&ExXmlButton::klass);
         view.canvasPress(60, 60); // click without drag: default size, inside the panel
         view.canvasRelease(60, 60);
         view.frame();
-        EtXmlNode* b = ed.node(UiPath{ 0, 0 });
+        ExXmlNode* b = ed.node(UiPath{ 0, 0 });
         expect(b != nullptr && b->name == "Button", "button placed in the panel");
         expect(UiEditor::intAttr(b, "x") == 20 && UiEditor::intAttr(b, "y") == 20 &&
                UiEditor::intAttr(b, "w") == 120, "button position relative to the panel, default size");
@@ -984,15 +984,15 @@ int main(int argc, char* argv[]) {
         typeInto(view, "x", "oops");
         expect(view.statusIsError() && UiEditor::intAttr(ed.node(UiPath{ 0, 0 }), "x") == 20, "bad value rejected");
         typeInto(view, "bg", "#2E7D32");
-        EtXmlButton* liveBtn = view.design().get<EtXmlButton>("btnOk");
+        ExXmlButton* liveBtn = view.design().get<ExXmlButton>("btnOk");
         expect(liveBtn != nullptr && liveBtn->getText() == "확인" && liveBtn->getBg() == 0xFF2E7D32U,
                "design shows the edited properties");
 
         // boolean via the switch editor
-        EtSwitch* sw = dynamic_cast<EtSwitch*>(view.rowEditor("enabled"));
+        ExSwitch* sw = dynamic_cast<ExSwitch*>(view.rowEditor("enabled"));
         expect(sw != nullptr, "bool editor is a switch");
         if (sw != nullptr) {
-            sw->emit(EtEvent::Change, 0);
+            sw->emit(ExEvent::Change, 0);
             view.frame();
             expect(UiEditor::attr(ed.node(UiPath{ 0, 0 }), "enabled") == "false", "switch edits the bool");
         }
@@ -1000,10 +1000,10 @@ int main(int argc, char* argv[]) {
         // callbacks: + fills a suggested name, typing sets another
         view.setTab(1);
         view.frame();
-        EtWidget* plus = view.rowEditor("onClick+");
+        ExBasic* plus = view.rowEditor("onClick+");
         expect(plus != nullptr, "+ button for onClick");
         if (plus != nullptr) {
-            plus->emit(EtEvent::Click, 0);
+            plus->emit(ExEvent::Click, 0);
             view.frame();
         }
         expect(UiEditor::attr(ed.node(UiPath{ 0, 0 }), "onClick") == "btnOkClicked", "callback added with +");
@@ -1026,9 +1026,9 @@ int main(int argc, char* argv[]) {
                UiEditor::intAttr(ed.node(UiPath{ 0, 0 }), "h") == 64, "resized by handle");
 
         // keyboard nudge, undo/redo
-        EtKey right;
-        right.code = EtKeyCode::Right;
-        right.mods = EtModShift;
+        ExKey right;
+        right.code = ExKeyCode::Right;
+        right.mods = ExModShift;
         (void)view.key(right);
         view.frame();
         expect(UiEditor::intAttr(ed.node(UiPath{ 0, 0 }), "x") == 50, "shift+right nudges by 10");
@@ -1040,7 +1040,7 @@ int main(int argc, char* argv[]) {
         expect(UiEditor::intAttr(ed.node(UiPath{ 0, 0 }), "x") == 50, "redo");
 
         // tree selection
-        view.tree()->emit(EtEvent::Click, 0);
+        view.tree()->emit(ExEvent::Click, 0);
         view.frame();
         expect(view.selection().empty(), "tree selects the screen");
 
@@ -1053,7 +1053,7 @@ int main(int argc, char* argv[]) {
         view.cmdGenerate();
         expect(!view.statusIsError(), "generate");
         expect(readAll(work + "/panel.cpp").find("Panel::btnOkClicked") != std::string::npos, "stub has the handler");
-        expect(readAll(work + "/panel_main.cpp").find("EtHost host") != std::string::npos, "main written");
+        expect(readAll(work + "/panel_main.cpp").find("ExHost host") != std::string::npos, "main written");
 
         // user edits the stub, then a new callback is added in the builder
         {
@@ -1068,7 +1068,7 @@ int main(int argc, char* argv[]) {
         const std::string hdr = readAll(work + "/panel.h");
         expect(src.find("// user code stays") != std::string::npos, "user code kept");
         expect(src.find("Panel::okReleased(") != std::string::npos, "new handler appended to the stub");
-        expect(hdr.find("void okReleased(EtWidget& sender, int32 value) override;") != std::string::npos,
+        expect(hdr.find("void okReleased(ExBasic& sender, int32 value) override;") != std::string::npos,
                "new handler declared in the stub header");
         expect(view.statusText().find("okReleased") != std::string::npos, "status reports the added handler");
 
@@ -1080,9 +1080,9 @@ int main(int argc, char* argv[]) {
         // test mode routes widget events to the status line
         view.cmdTest(true);
         view.frame();
-        EtXmlButton* tb = view.design().get<EtXmlButton>("btnOk");
+        ExXmlButton* tb = view.design().get<ExXmlButton>("btnOk");
         if (tb != nullptr) {
-            tb->emit(EtEvent::Click, 0);
+            tb->emit(ExEvent::Click, 0);
         }
         expect(view.statusText().find("btnOkClicked") != std::string::npos, "test mode logs the handler");
         view.cmdTest(false);

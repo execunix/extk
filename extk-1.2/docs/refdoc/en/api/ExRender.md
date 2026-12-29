@@ -4,7 +4,7 @@
 
 Compute the occluded and damaged regions of an `ExWindow` and repaint the affected areas on the canvas.
 
-[libex2/exrender.h](../../../../libex2/exrender.h) · [libex2/exrender.cpp](../../../../libex2/exrender.cpp)
+[libex2/extk/exrender.h](../../../../libex2/extk/exrender.h) · [libex2/extk/exrender.cpp](../../../../libex2/extk/exrender.cpp)
 
 [`render`](#render)
 
@@ -15,7 +15,7 @@ Determine the final update region for the widget tree and draw it to the canvas.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static void render(ExCanvas* canvas, ExWidget* widget);
 
@@ -36,7 +36,14 @@ static void render(ExCanvas* canvas, ExWidget* widget, ExRegion* painted);
 
 When geometry or stacking changes set `Ex_Rebuild`, the renderer recomputes occlusion from front to back. It draws from back to front, clipping each widget to the intersection of its visible region and the update region. It clips updates to the window bounds and copies the final region to `painted` before drawing consumes the update list. It skips drawing if the region is empty.
 
-For a private canvas (`Ex_HasOwnGC`), the renderer draws the owner's background and children first. The copy to the parent includes the pixels drawn by opaque children. A move can reuse the existing image if the content is unchanged and no new pixels become visible. The compatibility entry point `render4MT()` uses the same GUI thread path. Use [EtSurface](EtSurface.md) to receive frames from a worker.
+The renderer traverses the widget tree using the current update region and clears the region at the end of the pass. A [drawing callback](ExCallback.md#exdrawfunc) must never modify widgets or call `damage()` to request another frame.
+
+If the [fixed storage](ExRegion.md#exregion) attached to `canvas->update` overflows,
+the renderer repaints the full extent. Check `painted->overflowed()` on a separate
+output region and present the whole frame if its capacity was insufficient.
+This storage applies only to the bound `ExRegion`. Other regions and the app’s [Cairo context](AppCr.md#appcr) manage their storage separately.
+
+For a private canvas (`Ex_HasOwnGC`), the renderer draws the owner's background and children first. The copy to the parent includes the pixels drawn by opaque children. A move can reuse the existing image if the content is unchanged and no new pixels become visible. The compatibility entry point `render4MT()` uses the same GUI thread path. Use [ExSurface](ExSurface.md) to receive frames from a worker.
 
 **Returns**
 
@@ -57,7 +64,7 @@ Widgets and display. Use on the GUI thread.
 Render the first frame to an in-memory canvas, then move an 8 × 6 widget. Print the rectangles updated in the second frame and render again without changing the tree.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 
 int main() {
@@ -89,4 +96,4 @@ The output includes both the old position `[10, 18) x [20, 26)` and the new posi
 
 The renderer clears `canvas->update` as it draws. Read the region to copy to the display from the separate `painted` object.
 
-[Build and run this example](README.md#run-standalone-examples) · [render.cpp](../../../../libextk/tests/render.cpp) · [Back to top](#exrender-api) · [API index](README.md)
+[Build and run this example](README.md#run-standalone-examples) · [render.cpp](../../../../libex2/exux/tests/render.cpp) · [Back to top](#exrender-api) · [API index](README.md)

@@ -1,12 +1,13 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #ifndef __lcdout_h__
 #define __lcdout_h__
 
-#include <ex2.h>
+#include "../../appcommon/appcr.h"
+#include <extk2.h>
 
 namespace demo2 {
 
@@ -20,8 +21,8 @@ namespace demo2 {
 class LcdOut {
 private:
 #ifdef __linux__
-    cr_surface_t* crs = nullptr;  // the display surface, wraps env.fb0_bits
-    cr_t*         cr = nullptr;
+    cairo_surface_t* crs = nullptr;  // the display surface, wraps env.fb0_bits
+    cairo_t*         cr = nullptr;
 #endif
     ExRegion painted;   // reuse the damage rectangle buffer across frames
 #ifdef CONF_X11

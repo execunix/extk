@@ -2,9 +2,15 @@
 
 [English](README.en.md)
 
-`appcai`는 [libex2](../libex2/ex2.h)와 [libextk](../libextk/extk.h)로 만든 다채널 영상 모니터입니다.
+`appcai`는 [libex2](../libex2/extk/extk2.h)와 [libextk](../libex2/exux/exux2.h)로 만든
+다채널 영상 모니터입니다.
 최대 25개의 영상을 격자에 표시하고 선택한 채널의 소리만 재생합니다.
 윈도우를 열지 않고 격자 전체를 PNG로 저장할 수도 있습니다.
+
+각 채널을 표시하는 [CameraTile](src/view/wndmain.cpp)은 `ExXmlButton`을 상속합니다.
+`ExEvent::Click`으로 채널을 선택하고 `update()`에서 영상이나 상태가 바뀌면 `damage()`를
+호출합니다.
+`paint()`는 상태를 읽어 EXGL로 테두리와 채널 이름을 그리고 `AppCr`로 영상을 합성합니다.
 
 [한국어 설명서](../docs/refdoc/ko/app/appcai.md) ·
 [English manual](../docs/refdoc/en/app/appcai.md) ·

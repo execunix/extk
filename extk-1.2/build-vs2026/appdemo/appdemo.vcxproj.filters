@@ -160,4 +160,8 @@
   <ItemGroup>
     <Text Include="ReadMe.txt" />
   </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="../../appcommon/appcr.h" />
+    <ClCompile Include="../../appcommon/appcr.cpp" />
+  </ItemGroup>
 </Project>

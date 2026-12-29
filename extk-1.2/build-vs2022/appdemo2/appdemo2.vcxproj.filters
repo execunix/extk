@@ -182,4 +182,8 @@
       <Filter>Resource Files</Filter>
     </Image>
   </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="../../appcommon/appcr.h" />
+    <ClCompile Include="../../appcommon/appcr.cpp" />
+  </ItemGroup>
 </Project>

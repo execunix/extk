@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #include "osal/osal.h"
@@ -8,7 +8,7 @@
 #include <cinttypes>
 #include <exwatch.h>
 #include <exwindow.h>
-#include <etlistview.h>
+#include <exlistview.h>
 #include "message.h"
 #include "env.h"
 #include "widgetcommand.h"
@@ -79,7 +79,7 @@ static const char* callback_type_name(const uint32 type) noexcept
     case Ex_CbButRepeat:  return "Ex_CbButRepeat";
     case Ex_CbButRelease: return "Ex_CbButRelease";
     case Ex_CbActivate:   return "Ex_CbActivate";
-    case EtListView::CbSelect: return "EtListView::CbSelect";
+    case ExListView::CbSelect: return "ExListView::CbSelect";
     default:              return "listener";
     }
 }

@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 // appkodi - a Kodi-style media center on libex2 + libextk.
@@ -31,22 +31,22 @@ static std::string findSkin(const std::string& given) {
     if (!given.empty()) {
         return given;
     }
-    const std::string exe = etExeDir();
+    const std::string exe = exExeDir();
     const std::string cands[] = {
-        etJoinPath(exe, "skin"),
-        etJoinPath(exe, "../appkodi/skin"),
+        exJoinPath(exe, "skin"),
+        exJoinPath(exe, "../appkodi/skin"),
         "skin",
         "appkodi/skin",
     };
     for (const std::string& c : cands) {
-        if (etFileExists(etJoinPath(c, "home.xml"))) {
-            return etAbsolutePath(c);
+        if (exFileExists(exJoinPath(c, "home.xml"))) {
+            return exAbsolutePath(c);
         }
     }
     return "skin";
 }
 
-static int runApp(EtHost& host, const std::string& skin, const std::string& config,
+static int runApp(ExHost& host, const std::string& skin, const std::string& config,
                   const std::string& snapshot, const std::string& checkSkin);
 
 int main(int argc, char* argv[]) {
@@ -84,18 +84,18 @@ int main(int argc, char* argv[]) {
         config = Settings::defaultPath();
     }
 
-    EtHost process(argc, argv);
+    ExHost process(argc, argv);
     if (!snapshot.empty() || !checkSkin.empty()) return runApp(process, skin, config, snapshot, checkSkin);
-    return process.finish(EtHost::runGui([&] {
-        EtHost host;
+    return process.finish(ExHost::runGui([&] {
+        ExHost host;
         return runApp(host, skin, config, snapshot, checkSkin);
     }));
 }
 
-static int runApp(EtHost& host, const std::string& skin, const std::string& config,
+static int runApp(ExHost& host, const std::string& skin, const std::string& config,
                   const std::string& snapshot, const std::string& checkSkin) {
     const bool headless = !snapshot.empty() || !checkSkin.empty();
-    if (!host.open("appkodi", 1280, 720, headless ? EtHost::Headless : 0U)) {
+    if (!host.open("appkodi", 1280, 720, headless ? ExHost::Headless : 0U)) {
         fprintf(stderr, "appkodi: cannot open a window (X11 build with DISPLAY needed; try --snapshot DIR)\n");
         return host.finish(1);
     }
@@ -134,5 +134,5 @@ static int runApp(EtHost& host, const std::string& skin, const std::string& conf
         app.shutdown();
         return host.finish(1);
     }
-    return EtHost::mainLoop(); // Drop the input links and stop playback before closing the host.
+    return ExHost::mainLoop(); // Drop the input links and stop playback before closing the host.
 }

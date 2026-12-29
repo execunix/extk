@@ -17,8 +17,8 @@
 
 `0c60d2c`에서는 `setVisible(false)`가 `vanish()`를 호출해 보이던 위젯의
 이전 `extent`를 곧바로 갱신 목록에 넣었습니다. `8eb306e`에서 입력 해제와 화면 복원을 분리했습니다.
-현재 [setVisible(false)](../../libex2/exwidget.cpp)로 숨긴 위젯이 트리에 남아 있으면
-[Culling4ST::visit()](../../libex2/exrender.cpp)이 앞쪽 형제의 불투명 영역을 확인한 뒤 복원할 픽셀을 결정합니다.
+현재 [setVisible(false)](../../libex2/extk/exwidget.cpp)로 숨긴 위젯이 트리에 남아 있으면
+[Culling4ST::visit()](../../libex2/extk/exrender.cpp)이 앞쪽 형제의 불투명 영역을 확인한 뒤 복원할 픽셀을 결정합니다.
 **분리할 위젯은 다음 순회에서 만날 수 없어 이전 위치를 미리 기록합니다.**
 
 | 시점 | 위젯 상태 | 다음 단계에 필요한 정보 |
@@ -30,13 +30,13 @@
 | 숨김이 확정됩니다. | `hide()`가 하위 트리의 `extent`와 `visualRgn`을 비우고 `Ex_Rebuild`, `Ex_Exposed`, `Ex_Damaged`를 끕니다. | 다음 순회에서는 변경이 없고 자기 표시 비트가 꺼져 있으며 이전 영역도 비어 있으면 그 가지를 건너뜁니다. |
 
 `hide()`는 자식의 `Ex_Visible` 비트를 바꾸지 않습니다. 부모만 숨기면 자식의 `isFlagVisible()`은 참이어도
-독립 `ExWindow`까지 조상을 확인하는 [isVisible()](../../libex2/exwidget.cpp)은 거짓입니다.
+독립 `ExWindow`까지 조상을 확인하는 [isVisible()](../../libex2/extk/exwidget.cpp)은 거짓입니다.
 반면 앞쪽 형제에 완전히 가려진 일반 위젯은 두 값이 모두 참이고 `extent`도 유효할 수 있습니다.
 이때 그리기 콜백이 생략되는 이유는 `visualRgn`이 비기 때문입니다.
 
 ### 1.1. 복원할 위치와 직접 요청한 갱신
 
-이전 구현의 `stackExpose()`와 `stackOpaque()` 두 순회를 현재는 [visit()과 contents()](../../libex2/exrender.cpp)가
+이전 구현의 `stackExpose()`와 `stackOpaque()` 두 순회를 현재는 [visit()과 contents()](../../libex2/extk/exrender.cpp)가
 앞에서 뒤로 한 번에 처리합니다. 각 캔버스에서 다음 순서로 영역을 확인하면 됩니다.
 
 1. `getChildTail()`부터 앞쪽 형제를 방문해 `opaqueAcc`에 가림을 누적합니다. 바뀌지 않은 형제는
@@ -45,17 +45,17 @@
    숨기면 이전 `extent`, 표시하면 새 `extent`, 이동하면 두 영역의 합집합에서 `opaqueAcc`를 뺍니다.
    중간에 렌더링하지 않고 숨겼다 표시했다면 마지막 화면의 이전 영역도 남아 있습니다.
 3. `startCull()`은 이렇게 모은 `exposeAcc`를 기존 `canvas->update`에 합칩니다.
-   [render(painted)](../../libex2/exwindow.cpp)는 윈도우 경계로 자른 결과를 그리기 전에 `painted`에 복사합니다.
+   [render(painted)](../../libex2/extk/exwindow.cpp)는 윈도우 경계로 자른 결과를 그리기 전에 `painted`에 복사합니다.
 
 따라서 완전히 가려진 패널을 숨겨도 **기존 갱신 요청은 남습니다.** 아래 예제의 첫 번째 숨김 직전에
 `pane.damage(ExBox(2, 2, 3, 3))`를 추가하고 첫 검사를 `painted.equal(ExRegion(ExBox(2, 2, 3, 3)))`으로
-바꿔보면 됩니다. [damage(const ExBox&)](../../libex2/exwidget.cpp)가 요청한 한 픽셀에는 빨간 덮개를 다시 그립니다.
+바꿔보면 됩니다. [damage(const ExBox&)](../../libex2/extk/exwidget.cpp)가 요청한 한 픽셀에는 빨간 덮개를 다시 그립니다.
 인자가 없는 `pane.damage()`는 이 장면에서 `visualRgn`이 비어 있어 갱신을 추가하지 않습니다.
 
 ---
 ## 2. 불투명하다고 선언할 수 있는 범위
 
-[calcOpaque()](../../libex2/exwidget.cpp)는 먼저 `extent`에서 앞서 누적한 불투명 영역을 빼
+[calcOpaque()](../../libex2/extk/exwidget.cpp)는 먼저 `extent`에서 앞서 누적한 불투명 영역을 빼
 그 위젯의 `visualRgn`을 구합니다. 그런 다음 뒤쪽 위젯을 얼마나 가릴지 결정합니다.
 
 | 그리기 조건 | 뒤쪽 그림을 생략하는 범위 |
@@ -66,7 +66,7 @@
 | 두 선언이 모두 비어 있습니다. | 뒤쪽 그림을 남겨 두므로 반투명한 색을 배경에 섞을 수 있습니다. |
 
 **전체 불투명에서 부분 불투명으로 바꿀 때는 `setOpaque(false)`도 호출해주세요.**
-[setOpaqueRegion()](../../libex2/exwidget.cpp)은 전체 불투명 비트를 끄지 않습니다. 반대로 `setOpaque(false)`도
+[setOpaqueRegion()](../../libex2/extk/exwidget.cpp)은 전체 불투명 비트를 끄지 않습니다. 반대로 `setOpaque(false)`도
 기존의 부분 영역을 지우지 않습니다. 이전 부분 영역까지 없애려면 `setOpaqueRegion(ExRegion())`을 사용해주세요.
 두 함수는 값이 실제로 달라졌을 때 `Ex_Exposed`를 설정하고 재계산을 요청합니다.
 그리기 색만 바뀌고 이 두 값이 같다면 별도로 `damage()`를 호출해주세요.
@@ -75,9 +75,9 @@
   가로와 세로 직사각형을 합쳐 네 모서리를 제외합니다. 채움색이 반투명하거나 반경이 너비 또는 높이의
   절반을 넘으면 빈 영역을 등록합니다.
   [테마 변경 처리](../../appdemo2/src/view/wndmain.cpp)에서도 새 색을 기준으로 영역을 다시 계산합니다.
-- [EtWidget::updateOpaque()](../../libextk/etwidget.cpp)는 배경 알파가 `0xFF`이고 반경이 0인 경우에
-  전체 불투명을 검토합니다. `EtXmlButton`은 이 판정에서 제외합니다.
-- [testTranslucent()](../../libextk/tests/render.cpp)의 패널은 `ExWindow`에서 `(1, 1)`에 있습니다.
+- [ExBasic::updateOpaque()](../../libex2/exux/exbasic.cpp)는 배경 알파가 `0xFF`이고 반경이 0인 경우에
+  전체 불투명을 검토합니다. `ExXmlButton`은 이 판정에서 제외합니다.
+- [testTranslucent()](../../libex2/exux/tests/render.cpp)의 패널은 `ExWindow`에서 `(1, 1)`에 있습니다.
   로컬 `ExBox(2, 2, 18, 13)`의 시작점은 `ExWindow`에서 `(3, 3)`입니다.
   검은 배경 위의 `(2, 2)`는 반투명 빨강 `0xff800000`, `(3, 3)`은 불투명 초록 `0xff00ff00`입니다.
   세 번 다시 그려도 두 값이 유지돼야 합니다.
@@ -93,15 +93,16 @@
 ```cpp
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
-#include <ex2.h>
+#include <extk2.h>
+#include <appcr.h>
 #include <cassert>
 
 void fill(void*, ExCanvas* canvas, const ExWgtRes* w, const ExRegion* damage) {
-    ExCairo cr(canvas, damage);
-    cr_set_source_rgb(cr, w->value == 2, w->value == 1, 0.);
-    cr_paint(cr);
+    AppCr cr(canvas, damage);
+    cairo_set_source_rgb(cr, w->value == 2, w->value == 1, 0.);
+    cairo_paint(cr);
 }
 
 int main() {
@@ -147,11 +148,12 @@ int main() {
 ```sh
 (
     set -eu
-    make -j4 -C libex2/target-ar CONF_X11=n RENDERER=cairo RELEASE_BUILD=n
+    make -j4 -C libex2/target-ar CONF_X11=n RELEASE_BUILD=n
     work=$(mktemp -d)
     awk '/^```cpp$/ {code=1; next} code && /^```$/ {exit} code {print}' \
         docs/devnote/07_ExRender_ShowHide_OpaqueCaching_Analysis.md > "$work/hide-pane.cpp"
-    g++ -std=c++17 -Ilibex2 "$work/hide-pane.cpp" out/dbg/libex2_fb0_x64.a \
+    g++ -std=c++17 -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk \
+        -DCONF_CAIRO=1 -Iappcommon $(pkg-config --cflags cairo freetype2) appcommon/appcr.cpp "$work/hide-pane.cpp" out/dbg/libex2_fb0_x64.a \
         $(pkg-config --cflags --libs cairo libpng freetype2 libjpeg fontconfig pixman-1) \
         -lz -lpthread -lm -o "$work/hide-pane"
     "$work/hide-pane"
@@ -170,7 +172,7 @@ int main() {
 | `ExBox(1, 6, 11, 16)` | 10 × 10 = 100픽셀 | `(10, 6)`은 복원하고 `(11, 6)`은 덮개가 가리므로 그대로 둡니다. |
 
 `painted.extent`는 두 사각형과 덮개에 가려진 100픽셀까지 포함하므로 면적이 300픽셀입니다.
-실제 복원 범위는 예제처럼 [ExRegion::equal()](../../libex2/exregion.cpp)로 비교해주세요.
+실제 복원 범위는 예제처럼 [ExRegion::equal()](../../libex2/extk/exregion.cpp)로 비교해주세요.
 
 ---
 ## 4. 한 프레임 안의 변경
@@ -179,15 +181,15 @@ int main() {
 
 | 조작 | 주의할 점 | 검사 위치 |
 | --- | --- | --- |
-| 패널 숨김, 자식 색 변경, 패널 표시 | 숨겨진 조상 때문에 자식의 `damage()`가 `ExWindow`에 도달하지 않을 수 있습니다. 부모의 변경을 물려받은 전용 캔버스에는 `visit()`이 빈 이전 영역을 넘겨 전체를 다시 그리게 합니다. | [exercise()](../../libextk/tests/render.cpp)의 연속된 `setVisible()` 호출 |
-| 덮개 숨김 직후 트리에서 분리 | [vanish()](../../libex2/exwidget.cpp)가 아직 유효한 이전 `extent`를 부모의 갱신 목록에 넣습니다. 이미 표시 비트가 꺼진 덮개를 거치지 않고 부모에서 요청을 시작합니다. | [testRender()](../../libextk/tests/render.cpp)의 `covered.cover.detachParent()` |
-| 같은 부모에서 형제 순서만 변경 | [unlinkParent()](../../libex2/exwidget.cpp)가 지나가는 형제들과 이전 `extent`가 겹치는 부분만 모읍니다. 위 그림에서는 `10 × 10`픽셀입니다. 포커스와 포인터 캡처 등 입력 상태를 유지합니다. | [픽셀 검사](../../libextk/tests/render.cpp)와 [포커스 검사](../../libextk/tests/focus.cpp) |
-| 같은 사각형을 전용 캔버스에 다시 요청 | 자식의 `update`에 이미 포함된 사각형도 부모에는 없을 수 있습니다. [addUpdateRegion()](../../libex2/exwidget.cpp)은 현재 캔버스에서 합치기를 생략해도 조상까지 계속 확인합니다. | [testRender()](../../libextk/tests/render.cpp)에서 `ExWindow`의 `update`만 비운 뒤 `damage(a)`를 반복하는 검사 |
+| 패널 숨김, 자식 색 변경, 패널 표시 | 숨겨진 조상 때문에 자식의 `damage()`가 `ExWindow`에 도달하지 않을 수 있습니다. 부모의 변경을 물려받은 전용 캔버스에는 `visit()`이 빈 이전 영역을 넘겨 전체를 다시 그리게 합니다. | [exercise()](../../libex2/exux/tests/render.cpp)의 연속된 `setVisible()` 호출 |
+| 덮개 숨김 직후 트리에서 분리 | [vanish()](../../libex2/extk/exwidget.cpp)가 아직 유효한 이전 `extent`를 부모의 갱신 목록에 넣습니다. 이미 표시 비트가 꺼진 덮개를 거치지 않고 부모에서 요청을 시작합니다. | [testRender()](../../libex2/exux/tests/render.cpp)의 `covered.cover.detachParent()` |
+| 같은 부모에서 형제 순서만 변경 | [unlinkParent()](../../libex2/extk/exwidget.cpp)가 지나가는 형제들과 이전 `extent`가 겹치는 부분만 모읍니다. 위 그림에서는 `10 × 10`픽셀입니다. 포커스와 포인터 캡처 등 입력 상태를 유지합니다. | [픽셀 검사](../../libex2/exux/tests/render.cpp)와 [포커스 검사](../../libex2/exux/tests/focus.cpp) |
+| 같은 사각형을 전용 캔버스에 다시 요청 | 자식의 `update`에 이미 포함된 사각형도 부모에는 없을 수 있습니다. [addUpdateRegion()](../../libex2/extk/exwidget.cpp)은 현재 캔버스에서 합치기를 생략해도 조상까지 계속 확인합니다. | [testRender()](../../libex2/exux/tests/render.cpp)에서 `ExWindow`의 `update`만 비운 뒤 `damage(a)`를 반복하는 검사 |
 
 ---
 ## 5. 추가 캐시를 검토할 때
 
-현재 [렌더러](../../libex2/exrender.cpp)에서 이미 재사용하는 값과 다시 계산하는 값을 구분해주세요.
+현재 [렌더러](../../libex2/extk/exrender.cpp)에서 이미 재사용하는 값과 다시 계산하는 값을 구분해주세요.
 
 | 조건 | 재사용하는 값 | 다시 계산하는 값 |
 | --- | --- | --- |

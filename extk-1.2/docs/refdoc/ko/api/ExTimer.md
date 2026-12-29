@@ -4,9 +4,9 @@
 
 이벤트 루프에 일회성 또는 반복 콜백을 예약합니다.
 
-[libex2/extimer.h](../../../../libex2/extimer.h) · [libex2/extimer.cpp](../../../../libex2/extimer.cpp)
+[libex2/excu/extimer.h](../../../../libex2/excu/extimer.h) · [libex2/excu/extimer.cpp](../../../../libex2/excu/extimer.cpp)
 
-[`ExTimer`](#extimer) · [`setup`](#setup) · [`init`](#init) · [`initBound`](#initbound) · [`fini`](#fini) · [`start`](#start) · [`stop`](#stop) · [`isActive`](#isactive) · [`tick`](#tick) · [`operator uint64`](#operator-uint64)
+[`ExTimer`](#extimer) · [`setup`](#setup) · [`init`](#init) · [`initBound`](#initbound) · [`fini`](#fini) · [`start`](#start) · [`startUs`](#startus) · [`startAt`](#startat) · [`stop`](#stop) · [`isActive`](#isactive) · [`tick`](#tick) · [`operator uint64`](#operator-uint64)
 
 ## ExTimer
 
@@ -15,7 +15,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 explicit ExTimer() noexcept;
 ```
@@ -47,7 +47,7 @@ explicit ExTimer() noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void setup(ExWatch* watch, const ExCallback& callback, const void* object = nullptr);
 ```
@@ -87,7 +87,7 @@ void setup(ExWatch* watch, const ExCallback& callback, const void* object = null
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void init(ExWatch* watch, uint32(*f)(void*, ExWidget*, ExCbInfo*), void* d, ExWidget* widget);
 
@@ -147,7 +147,7 @@ void init(ExWatch* watch, A* d, uint32 (A::*f)(B*, C*), B* obj);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 template <typename A, typename B, typename C>
 void initBound(ExWatch* watch, A* receiver, uint32(A::*method)(B*, C*));
@@ -190,7 +190,7 @@ void initBound(ExWatch* watch, const ExWeakLife& life, A* receiver, uint32(A::*m
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void fini();
 ```
@@ -222,7 +222,7 @@ void fini();
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void start(uint32 initial, uint32 repeat = 0U);
 ```
@@ -248,7 +248,7 @@ void start(uint32 initial, uint32 repeat = 0U);
 
 Linux와 Windows의 기본 워치 루프는 한 번에 만료된 타이머 콜백을 최대 64개 실행합니다. 만료된 타이머가 남아 있으면 대기 없이 입출력을 확인한 뒤 다음 차례에 이어서 처리합니다.
 
-반복 타이머의 콜백이 `Ex_Continue`를 반환하면 워치는 이전 만료 시각에 반복 간격을 더해 다음 만료 시각을 정합니다. 계산한 시각이 이번 타이머 처리의 기준 시각과 같거나 더 이르면 다음 만료 시각을 기준 시각보다 1마이크로초 뒤로 조정합니다. 놓친 주기마다 콜백을 다시 호출하지 않습니다. `Ex_Halt`는 그 워치의 종료도 요청합니다. 각 코드의 의미는 [콜백 반환 코드](ExCallback.md#excallbackret)에서 확인하면 됩니다.
+`start()`로 예약한 반복 타이머의 콜백이 `Ex_Continue`를 반환하면 워치는 이전 만료 시각에 반복 간격을 더해 다음 만료 시각을 정합니다. 계산한 시각이 이번 타이머 처리의 기준 시각과 같거나 더 이르면 다음 만료 시각을 기준 시각보다 1마이크로초 뒤로 조정합니다. 놓친 주기마다 콜백을 다시 호출하지 않습니다. `Ex_Halt`는 그 워치의 종료도 요청합니다. 각 코드의 의미는 [콜백 반환 코드](ExCallback.md#excallbackret)에서 확인하면 됩니다.
 
 **Returns**
 
@@ -262,6 +262,101 @@ Linux와 Windows의 기본 워치 루프는 한 번에 만료된 타이머 콜�
 
 [`ExTimer::init`](ExTimer.md#init) · [`ExTimer::initBound`](ExTimer.md#initbound) · [`ExTimer::stop`](ExTimer.md#stop) · [`ExTimer::isActive`](ExTimer.md#isactive) · [예제](#examples)
 
+## startUs
+
+첫 실행까지의 시간과 반복 간격을 마이크로초 단위로 지정합니다.
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+bool startUs(uint64 initial, uint64 repeat = 0U);
+```
+
+**Arguments**
+
+- `initial` — 예약 시점부터 첫 실행까지의 시간입니다. `0`이면 바로 실행 대상이 됩니다.
+- `repeat` — 마이크로초 단위의 반복 간격입니다. `0`이면 한 번만 실행합니다.
+
+**Library**
+
+`libec2` / `libex2`
+
+**Description**
+
+예약할 때 `ExGetTickCount()`로 읽은 현재 시각에 `initial`을 더합니다.
+밀리초 단위로 내리지 않으므로 현재 시각이 12,345,678 µs이면
+`startUs(125)`의 만료 시각은 12,345,803 µs입니다.
+두 인자는 각각 `2^62` µs 미만이어야 합니다.
+
+워치는 만료 시각에 도달했는지 확인하고 콜백을 실행합니다.
+시계 해상도, 운영체제의 대기 해제 지연, 앞선 콜백의 실행 시간에 따라 늦어질 수 있습니다. Windows에서는 [워치의 시계](ExWatch.md#gettick)가 마이크로초 단위여도 핸들 대기 시간은 밀리초 단위로 올립니다.
+콜백이 `Ex_Continue`를 반환하면 [startAt()](#startat)과 같이 첫 만료 시각을 기준으로
+놓친 주기를 건너뜁니다.
+침입형 타이머와 콜백 반환 코드, 재예약 규칙은 [start()](#start)와 같습니다.
+재예약할 때 타이머 노드를 새로 할당하지 않습니다.
+
+**Returns**
+
+예약하면 `true`를 반환합니다.
+연결된 콜백이 없거나 인자가 범위를 벗어나면 기존 예약을 유지하고 `false`를 반환합니다.
+
+**Classification**
+
+타이머. 수신자와 연결된 작업은 그 워치의 이벤트 루프에서 실행합니다.
+
+**See also**
+
+[`ExTimer::start`](ExTimer.md#start) · [`ExTimer::startAt`](ExTimer.md#startat) · [`ExTimer::stop`](ExTimer.md#stop) · [예제](#examples)
+
+## startAt
+
+단조 시계의 절대 시각을 마이크로초 단위로 지정해 콜백을 예약합니다.
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+bool startAt(uint64 deadline, uint64 repeat = 0U);
+```
+
+**Arguments**
+
+- `deadline` — `ExGetTickCount()` 기준의 시각입니다. 이미 지난 시각이면 다음 타이머 처리 때 실행 대상이 됩니다.
+- `repeat` — 마이크로초 단위의 반복 간격입니다. `0`이면 한 번만 실행합니다.
+
+**Library**
+
+`libec2` / `libex2`
+
+**Description**
+
+[tick()](#tick)과 같은 단조 시계의 시각을 전달합니다.
+예를 들어 `startAt(12345678, 500)`의 첫 만료 시각은 12,345,678 µs입니다.
+워치가 12,346,900 µs에 타이머 처리를 시작하면 놓친 주기를 건너뛰고
+다음 만료 시각을 12,347,178 µs로 정합니다.
+계산에는 이번 타이머 처리를 시작한 시각을 사용합니다.
+
+시각 카운터가 최댓값에서 0으로 넘어가는 경우를 포함해 만료 시각과 현재 시각의
+차이는 앞뒤로 각각 `2^62` µs 미만이어야 합니다.
+반복 간격도 `2^62` µs 미만이어야 합니다.
+예약과 취소, 대기에 관한 규칙은 [startUs()](#startus)와 같습니다.
+
+**Returns**
+
+예약하면 `true`를 반환합니다.
+연결된 콜백이 없거나 인자가 범위를 벗어나면 기존 예약을 유지하고 `false`를 반환합니다.
+
+**Classification**
+
+타이머. 수신자와 연결된 작업은 그 워치의 이벤트 루프에서 실행합니다.
+
+**See also**
+
+[`ExTimer::start`](ExTimer.md#start) · [`ExTimer::startUs`](ExTimer.md#startus) · [`ExTimer::stop`](ExTimer.md#stop) · [예제](#examples)
+
 ## stop
 
 타이머 예약을 취소하고 자동 반복을 중단합니다.
@@ -269,7 +364,7 @@ Linux와 Windows의 기본 워치 루프는 한 번에 만료된 타이머 콜�
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void stop();
 ```
@@ -303,7 +398,7 @@ void stop();
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool isActive() const noexcept;
 ```
@@ -335,7 +430,7 @@ bool isActive() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 uint64 tick() const;
 ```
@@ -367,7 +462,7 @@ uint64 tick() const;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 operator uint64 () const;
 ```
@@ -378,7 +473,7 @@ operator uint64 () const;
 
 **Description**
 
-`start()`나 자동 반복으로 예약할 때 갱신한 `value`를 반환합니다. 생성 직후에는 `0`이며 정지하거나 만료된 뒤에도 마지막 값이 남을 수 있습니다. 실제 예약 여부는 `isActive()`로 확인합니다. 워치는 두 만료 시각을 `uint64`로 뺀 결과의 최상위 비트로 선후를 판단합니다. 현재 시각과 예약된 모든 타이머의 만료 시각이 `2^63`마이크로초 미만의 한 구간에 있으면 카운터가 최댓값에서 0으로 넘어가도 순서를 유지합니다.
+`start()`, `startUs()`, `startAt()` 또는 자동 반복으로 예약할 때 갱신한 `value`를 반환합니다. 생성 직후에는 `0`이며 정지하거나 만료된 뒤에도 마지막 값이 남을 수 있습니다. 실제 예약 여부는 `isActive()`로 확인합니다. 워치는 두 만료 시각을 `uint64`로 뺀 결과의 최상위 비트로 선후를 판단합니다. 현재 시각과 예약된 모든 타이머의 만료 시각이 `2^63`마이크로초 미만의 한 구간에 있으면 카운터가 최댓값에서 0으로 넘어가도 순서를 유지합니다.
 
 **Returns**
 
@@ -399,7 +494,7 @@ operator uint64 () const;
 현재 스레드에서 이벤트 루프를 실행하고 수신 위젯에 연결된 타이머로 세 번 카운트합니다. `start(100, 100)`의 첫 번째 인자는 첫 호출까지의 지연 시간이고 두 번째는 반복 간격입니다. 단위는 모두 밀리초입니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 
 struct Countdown : ExWidget {
@@ -444,7 +539,7 @@ int main() {
 실행 중인 GUI에서 다음 위젯을 초기화하고 `begin()`을 호출하면 500밀리초마다 표시 상태를 바꿉니다. `pause()` 후 `resume()`으로 재개해주세요. 열 번째 호출에서 `Ex_Remove`를 반환해 반복을 끝냅니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 struct Blinker : ExWidget {
     ExTimer timer;
@@ -463,4 +558,4 @@ struct Blinker : ExWidget {
 };
 ```
 
-[이 예제 빌드와 실행](README.md#독립-예제-실행) · [connection.cpp](../../../../libextk/tests/connection.cpp) · [페이지 처음](#extimer-api) · [API 색인](README.md)
+[이 예제 빌드와 실행](README.md#독립-예제-실행) · [connection.cpp](../../../../libex2/exux/tests/connection.cpp) · [페이지 처음](#extimer-api) · [API 색인](README.md)

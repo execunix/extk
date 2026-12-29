@@ -12,13 +12,18 @@ extk is a C++17 toolkit for console and graphical applications on embedded Linux
 
 | Purpose | Library and public header | What to try |
 | --- | --- | --- |
-| Console | **libec2** · [`<ec2.h>`](extk-1.2/libex2/ec2.h) | Run communication tests with [appcore](extk-1.2/docs/refdoc/en/app/appcore.md) and check send and receive counts and round-trip times. |
-| User experience (UX) | **libex2** · [`<ex2.h>`](extk-1.2/libex2/ex2.h) | Hold a button in [appdemo](extk-1.2/docs/refdoc/en/app/appdemo.md) to move a panel. [appdemo2](extk-1.2/docs/refdoc/en/app/appdemo2.md) also uses libextk for list views and Korean text input. |
+| Console | **libec2** · [`<excu2.h>`](extk-1.2/libex2/excu/excu2.h) | Run communication tests with [appcore](extk-1.2/docs/refdoc/en/app/appcore.md) and check send and receive counts and round-trip times. |
+| GUI foundation | **libex2** · [`<extk2.h>`](extk-1.2/libex2/extk/extk2.h) | Hold a button in [appdemo](extk-1.2/docs/refdoc/en/app/appdemo.md) to move a panel. |
+| Common widgets | **libextk** · [`<exux2.h>`](extk-1.2/libex2/exux/exux2.h) | Scroll a list view and enter Korean text in [appdemo2](extk-1.2/docs/refdoc/en/app/appdemo2.md). |
+| XML screens and code generation | **libextk** · [`<exbuilder.h>`](extk-1.2/libex2/exux/exbuilder.h) | Place widgets and generate C++ code in [extkbldr](extk-1.2/extkbldr/README.en.md). |
 
-The two libraries share the same APIs for callbacks, event loops, timers, and communication.
-Link each executable with either `libec2` or `libex2`.
-`appcore` links with `libec2`, and the other apps link with `libex2`.
-Apps that use shared widgets, such as `appdemo2` and `appcai`, also link with `libextk`.
+`libec2` and `libex2` each compile the callback, event loop, timer, and communication code.
+Link each executable with only one of the two libraries.
+For apps that use common widgets or XML screens, link `libextk` first, followed by `libex2` and
+the system libraries.
+
+[Design and migration guide](extk-1.2/docs/devnote/en/22_Integrated_Design.md) ·
+[Widget hierarchy](extk-1.2/docs/devnote/en/img/22-01-widget-hierarchy.svg)
 
 ![appdemo main window](extk-1.2/docs/extk.api/intro/img/appdemo-01-main.png)
 
@@ -31,16 +36,27 @@ Apps that use shared widgets, such as `appdemo2` and `appcai`, also link with `l
   A callback controls event flow by returning `Ex_Continue`, `Ex_Break`, `Ex_Remove`, or `Ex_Halt`.
   The toolkit needs no separate code generator such as moc.
 - **Region-based rendering** redraws only changed regions and skips areas hidden by opaque widgets.
-  By default, appdemo uses EXGL and apps built with libextk use Cairo.
+  libex2 and the widgets use EXGL.
+  Applications can use Cairo in their own callbacks.
+  Draw callbacks read widget state and draw only in the supplied region.
+  Change widgets and call `damage()` in input handlers or timers.
+  [Caller-owned GUI storage](DESIGN.en.md#35-caller-owned-gui-storage) lets you plan memory for
+  region operations, widget reclamation, and screen updates before entering the main loop.
 - **Per-thread event loops (`ExWatch`)** process timers and messages and monitor file descriptors
   or handles.
-  On Windows and Linux, `post()` and `postBatch()` send work to another watch's 64-slot queue.
+  On Windows and Linux, `post()` and `postBatch()` send work to another watch.
+  The default queue has 64 slots.
+  With [caller storage](extk-1.2/docs/refdoc/en/api/ExWatch.md#init), choose any power of two
+  from 1 to 64.
+  [Timers](extk-1.2/docs/refdoc/en/api/ExTimer.md) support microsecond delays and absolute
+  deadlines alongside the existing millisecond API.
   When `runGui()` starts a separate GUI thread, the main thread handles common I/O.
   The GUI thread manages windows, widgets, modal loops, and rendering.
   In `appdemo` and `appdemo2`, `WndMain` registers its animation timers with `WatchApp`.
   `WatchGui` applies the latest values to widgets on the GUI thread.
 - **[libec2](extk-1.2/libex2/CORE.en.md)** is a console library that runs without a display.
   Run `make libec2` and `make test-core` from `extk-1.2/`.
+  Run `make sdk-core` to create the [source SDK](extk-1.2/libex2/SDK.en.md) in `out/libec2.zip`.
   [appcore](extk-1.2/docs/refdoc/en/app/appcore.md) also tests communication between
   processes and between devices.
 - **Output targets** include X11 windows, the Linux framebuffer (`/dev/fb0`), and Win32 windows.
@@ -62,15 +78,24 @@ These screenshots show appdemo running on x86-64 Linux with X11.
 ```
 ./
 ├── README.md        # Korean introduction (English: README.en.md)
-├── LICENSE
+├── LICENSE          # MPL-2.0
+├── LICENSE-MIT      # MIT
+├── NOTICE           # Previous ExRegion implementation
 ├── .vscode/         # build and debug settings for VS Code opened at the repository root
 └── extk-1.2/
-    ├── libex2/          # shared sources for libec2 and libex2, plus UX-specific sources
+    ├── libex2/          # library sources
+    │   ├── excu/        #   console and shared core, excu2.h
+    │   ├── exgl/        #   built-in EXGL renderer
+    │   ├── extk/        #   base toolkit, extk2.h
+    │   ├── exux/        #   extended widgets and builder runtime, exux2.h and exbuilder.h
+    │   │   ├── Makefile #     libextk build rules
+    │   │   ├── tests/   #     widget and integration tests
+    │   │   └── *.md     #     libextk guides and change log
     │   ├── Makefile     #   builds the two libraries together or separately
     │   ├── core.mk      #   static libec2 library for console apps
     │   ├── target-ar/   #   static libex2 library for UX
     │   └── target-so/   #   shared libex2 library for UX
-    ├── libextk/         # toolkit library (buttons, common and extended widgets, layouts, list views, dialogs, resources, and the builder runtime)
+    ├── appcommon/       # Cairo implementation linked by GUI applications
     ├── extkbldr/        # screen editor and command-line tool (host tool, built separately with make extkbldr)
     ├── appcore/         # console app for testing event handling and communication in libec2
     ├── appdemo/         # libex2 UX example and shared fonts and images (res/)
@@ -107,13 +132,15 @@ Run these commands from the repository root to build the X11 apps with the host 
 
 ```sh
 cd extk-1.2
+make CONF_X11=y CONF_CAIRO=y -j$(nproc)     # enable Cairo
 make CONF_X11=y -j$(nproc)                  # debug build
 make CONF_X11=y RELEASE_BUILD=y -j$(nproc)  # -O2 build
 ```
 
 Debug builds write to `extk-1.2/out/dbg/` and release builds to `extk-1.2/out/rel/`.
 Both builds use the same filenames.
-To clean the X11 debug build, run `make CONF_X11=y clean` from `extk-1.2/`.
+In `extk-1.2/`, `make CONF_X11=y clean` removes X11 debug outputs from both the default and
+`CONF_CAIRO=y` builds, including both versions of appdemo.
 
 On Linux, run these commands from `extk-1.2/` to build the libraries without the apps.
 
@@ -130,35 +157,42 @@ Display settings do not affect the console library.
 | File | Contents |
 |---|---|
 | `out/dbg/libec2_linux_x64.a` | Static libec2 library for console apps |
-| `out/dbg/libex2_x11_x64.a` | Static libex2 library for Cairo |
-| `out/dbg/libex2_x11_x64.so` | Shared libex2 library for Cairo |
+| `out/dbg/libex2_x11_x64.a` | Static EXGL library for libex2 |
+| `out/dbg/libex2_x11_x64.so` | Shared EXGL library for libex2 |
 | `out/dbg/appcore_linux_x64_a.bin` | Optional appcore executable (statically linked with libec2) |
 | `out/dbg/appdemo_x11_x64_a.bin` | Optional Cairo appdemo executable (static link) |
-| `out/dbg/libex2_x11_x64_exgl.a`, `out/dbg/libex2_x11_x64_exgl.so` | EXGL static and shared libraries |
 | `out/dbg/appdemo_x11_x64_exgl_a.bin`, `out/dbg/appdemo_x11_x64_exgl.fonts`, `out/dbg/appdemo_x11_x64_exgl.images` | Default EXGL executable, font pack, and image pack |
-| `out/dbg/libextk_x11_x64_exgl.a`, `out/dbg/libextk_x11_x64_exgl.so` | Optional EXGL button, layout, and list view libraries |
+| `out/dbg/libextk_x11_x64.a`, `out/dbg/libextk_x11_x64.so` | EXGL widget libraries |
 | `out/dbg/appdemo2_x11_x64_a.bin` | appdemo2 executable (statically linked) |
 | `out/dbg/appcai_x11_x64_a.bin` | Optional appcai executable (statically linked with libextk and libex2) |
+
+The default [EXGL API](extk-1.2/libex2/exgl/exglapi.h) uses `exgl_*` functions.
+With `CONF_CAIRO=y`, [AppCr](extk-1.2/appcommon/appcr.h) calls Cairo directly.
+Set `-DCONF_CAIRO=1` when compiling this configuration outside the project Makefiles.
+
+For Cairo builds, the executable compiles [appcommon/appcr.cpp](extk-1.2/appcommon/appcr.cpp)
+and links Cairo and FreeType with either static or shared toolkit libraries.
+Applications can reuse the same libex2 and libextk binaries whether or not they use Cairo.
+Console apps and EXGL-only apps omit the adapter.
 
 - Omitting `CONF_X11` from the default build selects the framebuffer (`_fb0`).
 - Use `CONF_SDK=MX6|MX8|MX9|ZYNQ|RPI4|RPI5` to cross compile.
 - In an MSYS2 shell on Windows, `make CONF_SDK=MSYS64` selects 64-bit MinGW-w64 GCC
   and builds `libec2` and `out/dbg/appcore_win32_x64_a.exe`.
   In the same `extk-1.2/` directory, `make -C libex2 CONF_SDK=MSYS64` builds
-  `out/dbg/libec2_win32_x64.a` and `out/dbg/libex2_win32_x64_exgl.a`.
+  `out/dbg/libec2_win32_x64.a` and `out/dbg/libex2_win32_x64.a`.
   MSYS64 builds only static libraries.
-  Use `RENDERER=cairo` to select Cairo.
 - On Linux and Visual Studio, appdemo defaults to EXGL.
-  On Linux, use `make appdemo RENDERER=cairo` for Cairo or `RENDERER=both` for both builds.
-  With Visual Studio, pass `/p:RENDERER=cairo` to MSBuild to select Cairo.
-- libextk and its existing apps use Cairo by default.
-  The [EXGL build](extk-1.2/libextk/README.en.md) includes buttons, button groups,
-  layouts, and list views.
-  On Linux, run `make -C libextk RENDERER=exgl CONF_X11=y all test`.
-  Use `RENDERER=both` to build both variants.
-  In Visual Studio, use `libextk_exgl` with `libex2_exgl`.
-- EXGL disables RTTI and exceptions by default.
-  Cairo enables both.
+  On Linux, run `make appdemo CONF_CAIRO=n` for EXGL or `make appdemo CONF_CAIRO=y` for Cairo
+  from `extk-1.2/`.
+  Run `make -C appdemo both` to build both configurations in sequence.
+  With Visual Studio, pass `/p:CONF_CAIRO=y` to MSBuild to select Cairo.
+- The default Linux build includes libex2, libextk, and appdemo with built-in EXGL.
+  [Extended widgets](extk-1.2/libex2/exux/README.en.md) use EXGL and ICU for grapheme boundaries.
+  With no explicit target, `make CONF_CAIRO=y` enables Cairo in appdemo and builds appdemo2.
+  Adding `CONF_X11=y` also builds apptetris.
+  Visual Studio uses the same `libextk` and `libex2` projects for all apps.
+- RTTI and exceptions are enabled by default.
   Use matching `CONF_RTTI` and `CONF_EXCEPTIONS` settings for the app and core.
   The Linux build host needs a C++17 compiler, pkg-config, FreeType, and libpng.
   The default EXGL app loads `.fonts` and `.images` next to the executable at startup.
@@ -196,7 +230,11 @@ cd extk-1.2/appdemo
 | `Draw Trace` | Turn redrawn-region outlines on/off |
 | Terminal input or `echo halt > /tmp/appdemo.fifo` | Runtime commands (`halt`, `enum`, `dp <n>`) |
 
-Build `appcore` separately, then click `Right Panel` at the bottom.
+On Linux, pressing F5 in VS Code to debug `appdemo` also builds `appcore`.
+For a Linux terminal build, also run `make appcore` in `extk-1.2/`.
+On Windows, build `appcore` in the same Visual Studio configuration as `appdemo`.
+
+Click `Right Panel` at the bottom.
 The first button on the right is `Run appcore` and the second is
 [`Connect 4`](extk-1.2/docs/refdoc/en/app/appdemo.md#connect-4).
 If the executable is elsewhere, set
@@ -206,6 +244,9 @@ Each button starts `appcore` without arguments and sends
 [standard input commands](extk-1.2/docs/refdoc/en/app/appcore.md#controls) over a private pipe.
 `Run appcore` sends `selftest`. `Connect 4` sends `tcp listen 0` and `set`.
 Once the server confirms the settings, the four channels connect to the same server port.
+Each channel matches replies by session and sequence number.
+All four channels verify outstanding replies before changing settings.
+After a reconnect, the client rejects late replies from the previous session.
 In `appcore`, `WatchNet` registers up to 16 connected sockets with its `IoMux`.
 The [architecture diagram](extk-1.2/docs/refdoc/en/app/appdemo.md#four-channel-architecture)
 shows the communication paths.
@@ -293,7 +334,7 @@ cd extk-1.2/appdemo2
 
 Run the following commands from `extk-1.2/` to install appdemo2, its two fonts, and its About image
 in `pkg/bin_x11_x64/` and start the app from that directory.
-Use `make install CONF_X11=y` to install the complete package.
+Use `make install CONF_X11=y CONF_CAIRO=y` to install the complete package.
 
 ```sh
 make -C appdemo2 install CONF_X11=y
@@ -351,5 +392,12 @@ The following links open articles 09–15 on the blog in Korean.
 
 ## License
 
-Source files are GPL-2.0-or-later (`SPDX-License-Identifier: GPL-2.0+`).
-The repository's [LICENSE](LICENSE) contains the full text of the GNU GPL v3.
+| ExTk code | License |
+| --- | --- |
+| `libex2` (including `libec2` and EXGL), `libextk`, `extkbldr`, `appcommon`, and shared build rules | [MPL-2.0](LICENSE) |
+| `appcore`, `appdemo`, `appdemo2`, `apptetris`, `appcai`, `appkodi`, and documentation examples | [MIT](LICENSE-MIT) |
+| ExTk templates in C++ files and makefiles generated by `extkbldr` | [MIT](LICENSE-MIT) |
+
+The template license does not cover user code, input data, or linked libraries.
+Third-party code, fonts, images, and other resources retain their original terms.
+The [NOTICE](NOTICE) file retains the third-party notices for the previous ExRegion implementation.

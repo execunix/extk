@@ -1,12 +1,13 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
+#include "../../../appcommon/appcr.h"
 #include "../osal/osal.h"
 #include "../watch.h"
 #include "wgtsettings.h"
-#include <etlayout.h>
+#include <exlayout.h>
 #include "../message.h"
 #include "drawing.h"
 
@@ -31,19 +32,19 @@ static constexpr int32 action_width = 110;
  */
 void WgtSettings::onDraw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* damage)
 {
-    ExCairo cr(canvas, damage);
+    AppCr cr(canvas, damage);
     const ExRect bounds(widget->calcRect());
     ExRect dialog(drag.rect());
     dialog.move(bounds.x, bounds.y);
-    drawModalPane(cr, ExCairo::Rect(bounds), ExCairo::Rect(dialog));
+    drawModalPane(cr, AppCr::Rect(bounds), AppCr::Rect(dialog));
 
     const int32 x = dialog.x + margin;
-    drawText(cr, res.s.settings_title, ExCairo::Rect(x, dialog.y + 12, dialog.w - 2 * margin, 32),
-             20., res.c.fg, ExCairo::Left | ExCairo::VCenter, true);
-    drawText(cr, res.s.settings_theme, ExCairo::Rect(x, dialog.y + theme_y, label_width, option_height),
-             16., res.c.fg, ExCairo::Left | ExCairo::VCenter);
-    drawText(cr, res.s.settings_language, ExCairo::Rect(x, dialog.y + language_y, label_width, option_height),
-             16., res.c.fg, ExCairo::Left | ExCairo::VCenter);
+    drawText(cr, res.s.settings_title, AppCr::Rect(x, dialog.y + 12, dialog.w - 2 * margin, 32),
+             20., res.c.fg, AppCr::Left | AppCr::VCenter, true);
+    drawText(cr, res.s.settings_theme, AppCr::Rect(x, dialog.y + theme_y, label_width, option_height),
+             16., res.c.fg, AppCr::Left | AppCr::VCenter);
+    drawText(cr, res.s.settings_language, AppCr::Rect(x, dialog.y + language_y, label_width, option_height),
+             16., res.c.fg, AppCr::Left | AppCr::VCenter);
 }
 
 /**
@@ -59,7 +60,7 @@ uint32 WgtSettings::onLayout(ExWidget* /*widget*/, ExCbInfo* info)
     const ExRect dialog(drag.layout(area.u.sz, 480, 240, 12));
     const int32 right = dialog.right() - margin;
     const int32 left = dialog.x + margin + label_width;
-    EtGridLayout options(2);
+    ExGridLayout options(2);
     options.setSpacing(gap);
     options.setRowSpacing(language_y - theme_y - option_height);
     for (int32 i = Day; i <= Korean; ++i) {
@@ -67,7 +68,7 @@ uint32 WgtSettings::onLayout(ExWidget* /*widget*/, ExCbInfo* info)
     }
     options.apply({left, dialog.y + theme_y, right - left, language_y - theme_y + option_height});
 
-    EtHBoxLayout actions;
+    ExHBoxLayout actions;
     actions.setSpacing(gap);
     actions.addWidget(&buttons[Save]);
     actions.addWidget(&buttons[Cancel]);
@@ -119,7 +120,7 @@ uint32 WgtSettings::onKeyDown(ExMsg& message, const bool shift)
         case VK_RIGHT: scope.move(1); break;
         case VK_UP:    scope.move(-2); break;
         case VK_DOWN:  scope.move(2); break;
-        default: return EtDialog::onKeyDown(message, shift);
+        default: return ExDialog::onKeyDown(message, shift);
     }
     return Ex_Break;
 }

@@ -9,7 +9,7 @@
 ---
 ## 1. 어떤 개선을 측정하나요?
 
-`8eb306e`에서 [ExRender](../../libex2/exrender.cpp)는 전용 캔버스 안에서 그릴 영역과 부모에 합성할 `copyRgn`을 분리했습니다. [ExWindow::render(painted)](../../libex2/exwindow.cpp#L625)로 이번 프레임에서 `ExWindow`에 반영한 영역도 얻을 수 있습니다. 이 예제는 현재 구현에서 같은 패널에 전용 캔버스를 사용할 때와 직접 그릴 때를 비교합니다.
+`8eb306e`에서 [ExRender](../../libex2/extk/exrender.cpp)는 전용 캔버스 안에서 그릴 영역과 부모에 합성할 `copyRgn`을 분리했습니다. [ExWindow::render(painted)](../../libex2/extk/exwindow.cpp#L630)로 이번 프레임에서 `ExWindow`에 반영한 영역도 얻을 수 있습니다. 이 예제는 현재 구현에서 같은 패널에 전용 캔버스를 사용할 때와 직접 그릴 때를 비교합니다.
 
 핵심은 **같은 거리만큼 이동해도 내용이 바뀌면 재사용 조건이 달라진다**는 점입니다. `move`와 `color+move`의 윈도우 갱신 면적은 같습니다. 두 경우의 `fills`를 비교하면 저장한 내용을 다시 그렸는지 알 수 있습니다. [패널의 재사용 조건](02_ExRender_OwnGC_Analysis.md#4-재사용이-깨지는-조건)과 [겹친 위젯의 예](04_ExRender_Visual_Analysis.md)도 함께 확인해주세요.
 
@@ -25,7 +25,7 @@
 | `color+move` | 색상을 바꾸고 `damage()`를 호출한 다음 같은 프레임에 이동합니다. | `move`와 같은 2,048픽셀입니다. 새 위치에 변경된 색이 보여야 합니다. |
 | `idle` | 첫 화면을 그린 뒤 아무것도 바꾸지 않습니다. | 빈 영역입니다. 두 방식 모두 패널을 그리거나 합성하지 않습니다. |
 
-`plain`은 윈도우 캔버스에 직접 그리고 `own`은 패널에 `Ex_HasOwnGC`와 전용 캔버스를 추가합니다. 두 경우 모두 같은 [그리기 경로](../../libex2/exrender.cpp)를 사용합니다. `render4MT()`도 `render()`를 호출하는 호환용 진입점입니다.
+`plain`은 윈도우 캔버스에 직접 그리고 `own`은 패널에 `Ex_HasOwnGC`와 전용 캔버스를 추가합니다. 두 경우 모두 같은 [그리기 경로](../../libex2/extk/exrender.cpp)를 사용합니다. `render4MT()`도 `render()`를 호출하는 호환용 진입점입니다.
 
 ---
 ## 3. 빌드와 실행
@@ -37,11 +37,12 @@ Linux x86-64 호스트의 `extk-1.2/`에서 실행해주세요. SDK를 활성화
 ```sh
 (
     set -eu
-    make -C libex2/target-ar -j4 CONF_X11=y RENDERER=cairo RELEASE_BUILD=y all
+    make -C libex2/target-ar -j4 CONF_X11=y RELEASE_BUILD=y all
     work=$(mktemp -d)
     awk '/^```cpp$/ {code=1; next} code && /^```$/ {exit} code {print}' \
         docs/devnote/03_ExRender_Performance_Guide.md > "$work/bench.cpp"
-    g++ -std=c++17 -Wall -O2 -DCONF_X11 -Ilibex2 $(pkg-config --cflags cairo) \
+    g++ -std=c++17 -Wall -O2 -DCONF_X11 -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk \
+        -DCONF_CAIRO=1 -Iappcommon $(pkg-config --cflags cairo freetype2) appcommon/appcr.cpp \
         "$work/bench.cpp" out/rel/libex2_x11_x64.a \
         $(pkg-config --libs cairo x11 libjpeg libpng freetype2) -pthread \
         -o "$work/bench"
@@ -61,9 +62,10 @@ Linux x86-64 호스트의 `extk-1.2/`에서 실행해주세요. SDK를 활성화
 ```cpp
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
-#include <ex2.h>
+#include <extk2.h>
+#include <appcr.h>
 #include <cairo/cairo.h>
 #include <algorithm>
 #include <array>
@@ -79,18 +81,18 @@ struct Scene {
     ~Scene() { window.destroy(); }
 
     void draw(ExCanvas* target, const ExWgtRes* w, const ExRegion* damage) {
-        ExCairo cr(target, damage);
+        AppCr cr(target, damage);
         if (w == &window) {
-            cr_set_source_rgb(cr, 0, 0, 0);
+            cairo_set_source_rgb(cr, 0, 0, 0);
         } else if (panel.canvas && target != panel.canvas) {
             ++copies;
             const auto r = panel.calcRect();
-            cr_set_source_surface(cr, panel.canvas->gc.crs, r.x, r.y);
+            cr.set_source_surface(&panel.canvas->gc, r.x, r.y);
         } else {
             ++fills;
-            cr_set_source_rgb(cr, panel.value, 1 - panel.value, 0);
+            cairo_set_source_rgb(cr, panel.value, 1 - panel.value, 0);
         }
-        cr_paint(cr);
+        cairo_paint(cr);
     }
 
     bool init(bool own) {
@@ -114,7 +116,7 @@ struct Scene {
 
     bool check() const {
         const auto& image = window.canvas->gc;
-        cairo_surface_flush(image.crs);
+        exgl_surface_flush(image.crs);
         const ExBox box(panel.area);
         const uint32 color = panel.value ? 0xffff0000U : 0xff00ff00U;
         for (int y = 0; y < image.height; ++y) {
@@ -195,11 +197,11 @@ int main() {
 
 - 측정값 256개를 오름차순으로 정렬했을 때 `p50`은 128번째 값이고 `p95`는 244번째 값입니다. 단위는 호출당 나노초(ns)입니다. 나노초 표기는 시계의 실제 분해능을 보장하지 않습니다.
 - `fills`는 패널의 색을 직접 채운 횟수이고 `copies`는 패널의 전용 이미지를 부모에 합성한 횟수입니다. 배경 그리기는 두 카운터에서 제외하지만 렌더링 시간에는 포함됩니다.
-- `extra`는 패널 전용 [`ExImage::getBitsSize()`](../../libex2/eximage.h)의 바이트(B) 수입니다. 한 행의 실제 길이 `bpl`에 높이를 곱합니다. 공통으로 쓰는 윈도우 이미지, Cairo 객체, 영역 배열과 할당기 비용은 제외합니다.
+- `extra`는 패널 전용 [`ExImage::getBitsSize()`](../../libex2/extk/eximage.h)의 바이트(B) 수입니다. 한 행의 실제 길이 `bpl`에 높이를 곱합니다. 공통으로 쓰는 윈도우 이미지, Cairo 객체, 영역 배열과 할당기 비용은 제외합니다.
 
 ### 5.1. 현재 구현의 측정 결과
 
-2026-12-21에 `dev-test`의 `36224a9`를 기준으로 리스너 변경이 포함된 작업 트리에서 측정했습니다. [렌더러 소스](../../libex2/exrender.cpp)는 `8eb306e`와 같습니다. Linux x86-64, Intel Xeon Gold 5420+, g++ 14.2.0, Cairo 1.18.4, C++17, `-O2`, X11용 정적 라이브러리에서 메모리 캔버스만 사용했습니다.
+2026-12-21에 `dev-test`의 `36224a9`를 기준으로 리스너 변경이 포함된 작업 트리에서 측정했습니다. [렌더러 소스](../../libex2/extk/exrender.cpp)는 `8eb306e`와 같습니다. Linux x86-64, Intel Xeon Gold 5420+, g++ 14.2.0, Cairo 1.18.4, C++17, `-O2`, X11용 정적 라이브러리에서 메모리 캔버스만 사용했습니다.
 
 위 빌드 명령의 `DISPLAY= "$work/bench"` 한 줄을 다음 반복문으로 바꾸면 같은 순서로 9회 실행합니다. Linux의 `taskset`으로 이 호스트에서 사용 가능한 논리 CPU 7에 고정했습니다. 다른 환경에서는 `taskset -cp $$`로 사용할 수 있는 CPU 번호를 확인해주세요.
 
@@ -223,8 +225,8 @@ done
 | `own idle` | 34 | 36 | 0 | 0 | 6,144 |
 
 - **위치만 변경** — `own move`에서 패널을 다시 채우는 작업은 256회 모두 생략했습니다. 그래도 부모에 256회 합성하고 이전 자리를 복원합니다. 이 단색 장면에서는 직접 그릴 때보다 p50이 900 ns 길었습니다.
-- **색상과 위치를 함께 변경** — [이동 전에 요청한 갱신](../../libex2/exrender.cpp#L97)이 남아 있으면 새 위치에 맞게 전용 캔버스를 다시 그립니다. `own color+move`는 `own move`와 같은 2,048픽셀을 `ExWindow`에 반영하면서 패널도 매번 채웠습니다. 두 행의 차이에는 전용 버퍼 지우기와 그리기 등 여러 작업이 포함됩니다.
-- **변경 없음** — [렌더링 진입점](../../libex2/exrender.cpp#L172)에서 가림 재계산과 그리기를 모두 건너뜁니다. 빈 프레임에서도 호출과 시계 읽기 비용이 남으며, 전용 캔버스는 6,144 B의 버퍼를 계속 보유합니다.
+- **색상과 위치를 함께 변경** — [이동 전에 요청한 갱신](../../libex2/extk/exrender.cpp#L97)이 남아 있으면 새 위치에 맞게 전용 캔버스를 다시 그립니다. `own color+move`는 `own move`와 같은 2,048픽셀을 `ExWindow`에 반영하면서 패널도 매번 채웠습니다. 두 행의 차이에는 전용 버퍼 지우기와 그리기 등 여러 작업이 포함됩니다.
+- **변경 없음** — [렌더링 진입점](../../libex2/extk/exrender.cpp#L173)에서 가림 재계산과 그리기를 모두 건너뜁니다. 빈 프레임에서도 호출과 시계 읽기 비용이 남으며, 전용 캔버스는 6,144 B의 버퍼를 계속 보유합니다.
 
 이전 기록은 AMD Ryzen 7 PRO 4750G, Linux x86-64, g++ 13.3.0, Cairo 1.18.0, `-O2`, X11 정적 빌드에서 CPU 주파수와 부하를 고정하지 않고 한 번 실행한 값입니다. 이동 시 직접 그리기와 전용 캔버스의 p50/p95는 각각 1,854/1,913 ns, 2,715/3,036 ns였고, 색상 변경 시에는 902/932 ns, 3,156/3,196 ns였습니다. 두 호스트의 시간 차이로 코드 변경에 따른 속도 향상을 계산할 수는 없습니다.
 
@@ -235,4 +237,4 @@ done
 2. **비용의 원인을 좁혀주세요.** 이동 경로와 패널 크기는 그대로 두고 단색으로 채우던 자리에 실제 앱의 텍스트와 도형을 그려보면 됩니다. 그때는 `check()`도 새 그림에 맞춰 수정하거나 직접 그린 기준 이미지와 비교해주세요. 측정 기준은 [영역과 그리기 비용을 분리하는 방법](06_ExRender_Performance_Code_Recommendations.md)에서 확인하면 됩니다.
 3. **화면 출력 시간은 따로 측정해주세요.** 이 예제에서 측정한 시간은 메모리 캔버스에 그리는 데 걸린 시간입니다. [`LcdOut::onFlush()`](../../appdemo2/src/lcdout.cpp)는 렌더링 뒤 클리핑과 화면별 출력을 처리합니다. 실제 앱에서 이 전체 구간과 `render(painted)`를 따로 재면 전송 비용을 구분할 수 있습니다. 출력 요청이 반환되는 시각과 패널에 표시가 끝나는 시각도 다를 수 있으므로 이 예제의 역수를 기기 FPS로 보고하지 말아주세요.
 
-[ExRender API](../refdoc/ko/api/ExRender.md) · [픽셀 회귀 테스트](../../libextk/tests/render.cpp) · [OwnGC 적용과 진단](05_ExRender_Advanced_Guide.md)
+[ExRender API](../refdoc/ko/api/ExRender.md) · [픽셀 회귀 테스트](../../libex2/exux/tests/render.cpp) · [OwnGC 적용과 진단](05_ExRender_Advanced_Guide.md)

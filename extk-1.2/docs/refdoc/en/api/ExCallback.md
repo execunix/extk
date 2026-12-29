@@ -4,9 +4,11 @@
 
 Register listeners and inspect input data in the callback arguments. The callback’s return code determines whether the next listener receives the input.
 
-[libex2/excallback.h](../../../../libex2/excallback.h) · [libex2/extypes.h](../../../../libex2/extypes.h) · [libex2/excallback.cpp](../../../../libex2/excallback.cpp) · [libex2/exwproc.cpp](../../../../libex2/exwproc.cpp) · [libex2/exapp.h](../../../../libex2/exapp.h)
+[libex2/excu/excallback.h](../../../../libex2/excu/excallback.h) · [libex2/extk/excbfunc.h](../../../../libex2/extk/excbfunc.h) · [libex2/excu/extypes.h](../../../../libex2/excu/extypes.h) · [libex2/excu/excallback.cpp](../../../../libex2/excu/excallback.cpp) · [libex2/extk/exwproc.cpp](../../../../libex2/extk/exwproc.cpp) · [libex2/extk/exapp.h](../../../../libex2/extk/exapp.h)
 
 [`ExCallback`](#excallback) · [`ExPolyFunc`](#expolyfunc) · [`ExCallbackPool`](#excallbackpool) · [`bind`](#bind) · [`rebind`](#rebind) · [`ExCallbackList`](#excallbacklist) · [`ExListenerList`](#exlistenerlist) · [`ExDrawFunc`](#exdrawfunc) · [`ExFlushFunc`](#exflushfunc) · [`ExCbInfo`](#excbinfo) · [`ExCallbackType`](#excallbacktype) · [`ExCallbackRet`](#excallbackret) · [`Ex_CbActivate`](#ex_cbactivate)
+
+Console apps use [ExCallback](#excallback) and [ExCbInfo](#excbinfo) from `<excu2.h>`. GUI apps include `<extk2.h>` for the same callbacks plus [ExDrawFunc](#exdrawfunc) and [ExFlushFunc](#exflushfunc). To connect [named widget events](ClassHierarchy.md#libextk), include `<exux2.h>` and call `ExBasic::on()`.
 
 ## ExCallback
 
@@ -15,7 +17,7 @@ Wrap a filter, handler, timer, or tree traversal callback.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExCallback() noexcept;
 ExCallback(const ExCallback&) = delete;
@@ -85,7 +87,7 @@ Select the call signature and capture capacity at compile time.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 template <typename Signature, size_t Bytes = 0>
 class ExPolyFunc;
@@ -125,7 +127,7 @@ Reserve a fixed number of slots and copy a target into multiple lists.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 template <typename T, size_t Capacity = 256> class ExCallbackPool;
 template <size_t Capacity> class ExCallbackBatch;
@@ -188,7 +190,7 @@ Construct a capturing lambda directly in an `ExCallback`.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static constexpr size_t capacity = 4 * sizeof(void*);
 template <typename S, typename C, typename F>
@@ -235,7 +237,7 @@ Replace an existing target while keeping its position in the list.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 // ExCallback
 template <typename A, typename B, typename C>
@@ -290,7 +292,7 @@ Invoke callbacks in priority order without filtering by event type.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExCallbackList() noexcept;
 ExCallbackList(const ExCallbackList&) = delete;
@@ -347,7 +349,7 @@ Register and invoke callbacks by event type. Remove one registration, all regist
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExListenerList() noexcept;
 ExListenerList(const ExListenerList&) = delete;
@@ -426,7 +428,7 @@ Bind a drawing function to a widget’s `drawFunc`.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExDrawFunc() noexcept;
 ExDrawFunc(ExDrawFunc&& src) noexcept;
@@ -452,11 +454,13 @@ ExDrawFunc(A* d, void (A::*f)(B*, C*, D*)) noexcept;
 
 **Library**
 
-`libex2`
+`libex2` · [excbfunc.h](../../../../libex2/extk/excbfunc.h)
 
 **Description**
 
 Use `ExCanvas*` for the canvas and `const ExWgtRes*` and `const ExRegion*` for the widget and damage region. Clip drawing to the supplied region.
+
+A drawing callback must never modify any widget, including the one being drawn. This rule also applies to captured pointers and member functions. Do not create or destroy widgets or change their state, geometry, visibility, or focus. Read widget state and draw only within the supplied region. Change state and call [`damage()`](ExWidget.md#damage) outside the drawing callback, for example in an input handler or timer callback.
 
 `ExDrawFunc` is move-only. Moving empties the source. A capture must fit in four pointer widths and support nonthrowing movement. To replace an installed drawing function, call `reset()` after the current invocation returns.
 
@@ -470,7 +474,7 @@ Linux and Windows. The registration target determines the callback thread and li
 
 **See also**
 
-[`ExCairo::ExCairo`](ExCairo.md#excairo) · [`ExRender::render`](ExRender.md#render) · [`ExFlushFunc`](#exflushfunc) · [Examples](#examples)
+[`AppCr::AppCr`](AppCr.md#appcr) · [`ExRender::render`](ExRender.md#render) · [`ExFlushFunc`](#exflushfunc) · [Examples](#examples)
 
 ## ExFlushFunc
 
@@ -479,7 +483,7 @@ Bind the window’s `flushFunc` and `paintFunc`.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExFlushFunc() noexcept;
 template <typename A, typename W>
@@ -495,7 +499,7 @@ ExFlushFunc(A* d, void (A::*f)(W*, const ExRegion*)) noexcept;
 
 **Library**
 
-`libex2`
+`libex2` · [excbfunc.h](../../../../libex2/extk/excbfunc.h)
 
 **Description**
 
@@ -520,7 +524,7 @@ Describe the event that triggered a callback.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 uint32 type;
 uint32 subtype;
@@ -572,7 +576,7 @@ Select the listener category and identify the delivered event.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 enum class ExCallbackType : uint32;
 const uint32 Ex_CbActivate = static_cast<uint32>(ExCallbackType::Ex_CbActivate);
@@ -616,7 +620,7 @@ Use return flags to control further processing.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 enum class ExCallbackRet : uint32;
 inline bool ExIsHalt(const uint32 r);
@@ -661,7 +665,7 @@ Track input from pointer press through release.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 // ExApp
 static uint32 double_click_time;
@@ -691,7 +695,7 @@ Releasing elsewhere or canceling with `Ex_PtrCancelled`, for instance on focus l
 
 **Value**
 
-Repeats default to 250 ms initially and 100 ms thereafter. Both double-click thresholds default to zero. For two presses on the same window and widget, the second message becomes `WM_LBUTTONDBLCLK` when the elapsed time is below `double_click_time` (microseconds, `300000U` for 0.3 seconds) and the sum of horizontal and vertical distances is below `double_click_distance` in pixels.
+Repeats default to 250 ms initially and 100 ms thereafter. Both double-click thresholds default to zero. For two presses on the same window and widget, the second message becomes `WM_LBUTTONDBLCLK` when the elapsed time is below `double_click_time` (microseconds, `300000U` for 0.3 seconds) and the sum of horizontal and vertical distances is below `double_click_distance` in pixels. The elapsed time uses the `ExMsg::time` timestamps in milliseconds. For a zero timestamp, the handler reads `ExGetTickCount()` when it processes the message.
 
 **Classification**
 
@@ -706,7 +710,7 @@ Linux and Windows. Dispatch input on the GUI thread.
 Switch a registered listener from `header()` to `body()`. The nested call and the next event produce the trace `1232`.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 struct Reader {
     ExCallback receive{this, &Reader::header};
@@ -740,7 +744,7 @@ bool checkRebind() {
 Check the closure with `fits()` before registering copies of the callback in two lists. After resetting the original, both copies still refer to the same `calls` variable. Keep it alive through the last invocation in either list.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool checkPool() {
     ExCallbackPool<ExCallback, 4> pool("events");
@@ -763,7 +767,7 @@ bool checkPool() {
 Specify the call signature and store the increment in one pointer width.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool checkIncrement() {
     ExPolyFunc<uint32(uint32), sizeof(void*)> add;
@@ -778,9 +782,9 @@ After removing the registration, reset both owners. The program returns 0 if the
 ```cpp
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
-#include <ex2.h>
+#include <extk2.h>
 
 int main() {
     uint32 total = 0U;
@@ -811,9 +815,9 @@ First remove the priority 1 registration for `a`. At priority 5, the more recent
 ```cpp
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
-#include <ex2.h>
+#include <extk2.h>
 
 struct Observer {
     int calls = 0;
@@ -850,7 +854,7 @@ int main() {
 Change the widget state only on the first click. Dispatch `Ex_CbActivate` twice to verify that the listener unregisters itself. Expect `first=1 second=0`.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 
 static uint32 onFirstClick(void*, ExWidget* wgt, ExCbInfo* cbinfo) {
@@ -885,7 +889,7 @@ int main() {
 Use these fragments on the GUI thread. Attach `trackFocus()` to a leaf input widget. When focus moves to a child, the parent can stay on the focus path without receiving `Ex_CbLostFocus`. Check `window->getFocused()` for the direct target. `notifySelection()` synchronously passes an application-defined selection index.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static uint32 onFocus(void*, ExWidget* wgt, ExCbInfo* cbinfo) {
     if (cbinfo->subtype == 1U) {
@@ -912,7 +916,7 @@ void notifySelection(ExWidget* list, int32* index) {
 Call `Draggable::attach()` on one widget. Keeping the offset from the widget origin prevents a jump at the start of a drag. `link()` removes the listener if the receiver expires first.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 struct Draggable {
     ExLife life;
@@ -942,12 +946,13 @@ struct Draggable {
 Attach a `Chart` as a drawing callback. Call `detach()` before destroying it because `drawFunc` does not track its receiver.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
+#include <appcr.h>
 
 class Chart {
     void onDraw(ExCanvas* canvas, const ExWgtRes* wgt, const ExRegion* damage) {
-        ExCairo cr(canvas, damage);
-        cr.fill_rect_rgba(ExCairo::Rect(wgt->calcRect()), ExCairo::Color(.1, .1, .1));
+        AppCr cr(canvas, damage);
+        cr.fill_rect_rgba(AppCr::Rect(wgt->calcRect()), AppCr::Color(.1, .1, .1));
     }
 public:
     void attach(ExWidget* wgt) {
@@ -962,14 +967,15 @@ public:
 Capture the shade by value and move the drawing function into the widget.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
+#include <appcr.h>
 #include <utility>
 
 bool setShade(ExWidget& widget, double shade) {
     ExDrawFunc draw;
     if (!draw.bind([shade](ExCanvas* canvas, const ExWgtRes* wgt, const ExRegion* damage) {
-        ExCairo cr(canvas, damage);
-        cr.fill_rect_rgba(ExCairo::Rect(wgt->calcRect()), ExCairo::Color(shade, shade, shade));
+        AppCr cr(canvas, damage);
+        cr.fill_rect_rgba(AppCr::Rect(wgt->calcRect()), AppCr::Color(shade, shade, shade));
     })) return false;
     widget.drawFunc = std::move(draw);
     return true;

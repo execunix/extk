@@ -9,7 +9,7 @@ Press **Faster** three times. The robot takes half as long to complete a round t
 **Key points**
 
 - The main thread calculates the phase from elapsed time in 50 ms ticks. The speed buttons change the angle `step` advanced per tick.
-- When the GUI thread requests the next pose, the worker thread draws it into the `EtSurface` `back` image and swaps it with `middle`.
+- When the GUI thread requests the next pose, the worker thread draws it into the `ExSurface` `back` image and swaps it with `middle`.
 - The GUI thread calls `present()` to swap `middle` and `front` only on the predicted tick. If the GUI skips a tick or no image is ready, the stage draws the current pose directly.
 
 ## Compare speed and pause behavior
@@ -37,7 +37,7 @@ When playback starts or the speed changes, `WgtPageAnim::updateMotion()` sends t
 ## Render the next pose ahead of time
 
 1. On the GUI thread, `prepareFrame()` copies the next tick’s pose and palette into a request for `RobotWorker::request()`. Each new request or cancellation on pause increments `revision`, updates the pending `next` slot, and clears the previous result’s `ready` rectangle.
-2. When the condition variable wakes the worker, it takes the request and releases the lock. [`EtSurface::Producer::publish()`](../../../../libextk/etsurface.cpp) paints the `back` image, then swaps it with `middle` under lock. If `revision` changed during painting, the worker leaves the obsolete pose's rectangle out of `ready`.
+2. When the condition variable wakes the worker, it takes the request and releases the lock. [`ExSurface::Producer::publish()`](../../../../libex2/exux/exsurface.cpp) paints the `back` image, then swaps it with `middle` under lock. If `revision` changed during painting, the worker leaves the obsolete pose's rectangle out of `ready`.
 3. On the GUI thread, `applyMotion()` calls `take()` for the prepared rectangle only if the tick number has advanced by exactly one. If `present()` swaps `middle` with `front`, the GUI positions and shows the robot widget. It then requests work for the following tick.
 
 ## Check what happens when no image is ready

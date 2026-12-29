@@ -2,10 +2,13 @@
 
 [한국어](SDD.md)
 
+[Integrated design](../docs/devnote/en/22_Integrated_Design.md) ·
+[appcore design](../appcore/SDD.en.md)
+
 [User guide](../docs/refdoc/en/app/appdemo.md) ·
 [appcore integration](#56-four-tcp-channels-with-appcore) ·
 [Message API](../docs/refdoc/en/api/Global.md#onxeventsample) ·
-[Cairo API](../docs/refdoc/en/api/ExCairo.md) · [Verification](#11-verification-procedure)
+[AppCr API](../docs/refdoc/en/api/AppCr.md) · [Verification](#11-verification-procedure)
 
 ## 1. Purpose and scope
 
@@ -29,16 +32,23 @@ Product-specific menu actions, settings persistence, and performance targets rem
 ### 2.1 Host build
 
 Run these commands from `extk-1.2/` on an x86-64 Linux host.
-The rendering and resource descriptions in this design use the Cairo configuration.
-Omitting `RENDERER` builds [EXGL](EXGL.en.md) and adds `_exgl` to the filename.
-The top-level [Makefile](../Makefile) first builds `libex2` with the same configuration.
-EXGL is the default renderer.
-With `RENDERER=cairo`, the executable name omits `_exgl`.
+The app selects the drawing API.
+Both builds include [extk2.h](../libex2/extk/extk2.h) and link `libex2` with built-in EXGL.
+Omitting `CONF_CAIRO` or setting it to `n` builds [EXGL](EXGL.en.md) and adds `_exgl` to the
+executable name.
+Setting `CONF_CAIRO=y` selects Cairo and omits `_exgl` from the executable name.
+Run [`make -C appdemo both`](Makefile) to build both configurations in sequence with the same
+`libex2`.
 
 ```sh
-make CONF_X11=y RENDERER=cairo appdemo
-(cd appdemo && ../out/dbg/appdemo_x11_x64_a.bin)
+make CONF_X11=y appdemo
+(cd appdemo && ../out/dbg/appdemo_x11_x64_exgl_a.bin)
 ```
+
+In the same directory, `make CONF_X11=y CONF_CAIRO=y appdemo` produces
+`out/dbg/appdemo_x11_x64_a.bin`.
+Visual Studio 2022 and 2026 also default to EXGL.
+Use `/p:CONF_CAIRO=y` to select Cairo with MSBuild.
 
 | Setting | Behavior |
 | --- | --- |
@@ -54,13 +64,18 @@ The statically linked Cairo executable is `out/dbg/appdemo_fb0_a64_a.bin`.
 
 ```sh
 . /opt/fslc-xwayland/3.3/environment-setup-cortexa53-crypto-fslc-linux
-make CONF_SDK=MX8 CONF_X11=n RENDERER=cairo appdemo
+make CONF_SDK=MX8 CONF_X11=n CONF_CAIRO=y appdemo
 ```
 
 ### 2.3 Initial settings
 
 [initEnv()](src/env.cpp) sets defaults, reads `ex2demo.ini` from the working directory if present,
 and applies the locale.
+On Linux, a read error stops startup and leaves the existing configuration file intact.
+[loadEnv()](src/env.cpp) reads whole lines, so settings after long comments still take effect.
+It ignores numbers that do not parse completely as `int32` and nonpositive values of `wnd.w` and
+`wnd.h`.
+It accepts only valid UTF-8 strings that fit the `locale` buffer.
 The default window size is 800×480.
 The X11 display buffer is 1280×720.
 For fb0, the application uses the resolution and bytes per row reported by the driver.
@@ -74,7 +89,9 @@ When restarting maximized, it shows the title bar so the Restore button is avail
 
 ## 3. Modules and threads
 
-![Input from the X11 socket and Xlib queue becomes GUI messages. The application checks the queue again after rendering.](img/x11-events.en.svg)
+![The GUI thread handles X11 input and rechecks the Xlib queue after presenting or skipping a frame](img/x11-events.en.svg)
+
+[View the original X11 input and display diagram](img/x11-events.en.svg)
 
 | Object and source | Role |
 | --- | --- |
@@ -98,7 +115,7 @@ When restarting maximized, it shows the title bar so the Restore button is avail
    In GUI mode, `gWatchApp.runApp()` initializes the Main Watch with `init(16U, 0U)`.
    It prepares the environment and resources with `initEnv()` and [initRes()](src/res.cpp), then
    registers shared I/O and timers in `startup()`.
-2. The main thread calls [ExApp::runGui()](../libex2/exapp.cpp) without holding the Main Watch lock.
+2. The main thread calls [ExApp::runGui()](../libex2/extk/exapp.cpp) without holding the Main Watch lock.
    The new GUI thread locks `gWatchGui` and runs `gWatchGui.runGui()`.
 3. On Linux, [WatchGui::startup()](src/watch.cpp) opens the display device.
    On X11, `ExApp::initX11()` opens the connection and registers the input callback.
@@ -109,7 +126,7 @@ When restarting maximized, it shows the title bar so the Restore button is avail
    On Linux, it registers the command callback and binds `LcdOut::onFlush()` to `flushFunc`.
 5. [`gWndMain->start(gWatchApp)`](src/view/wndmain.cpp) sets up widgets and canvases.
    It calls `startFrames(app)` last to start the text and backbuffer timers.
-   After the first frame, [ExMainLoop()](../libex2/exapp.cpp) repeatedly processes messages and
+   After the first frame, [ExMainLoop()](../libex2/extk/exapp.cpp) repeatedly processes messages and
    timers, updates the display, and waits for I/O.
 6. `gWndMain->stopFrames()` locks the Main Watch and releases the animation timers.
    After releasing the lock, the GUI thread cleans up remaining windows and objects pending deferred
@@ -140,6 +157,10 @@ The body contains the bottom, left, and right panels and a `toy` widget that ani
 The right panel starts hidden.
 You can drag the background, bottom panel, and backbuffer viewer.
 The bottom panel has its own canvas.
+The EXGL build reserves space for the largest [bottom panel](src/view/wndmain.cpp) layout and
+calls `resize()` to adjust the logical size when the layout changes.
+The Cairo build calls `ensureSize()` when the panel exceeds the canvas width or height.
+Both paths stop the panel layout with `Ex_Break` if resizing fails.
 
 On Windows and X11, drag the title widget with the left mouse button to move the main window.
 Double-click to show or hide the native title bar and border.
@@ -148,6 +169,13 @@ On X11, the window manager may ignore requests to change the window decorations.
 Neither gesture is available on fb0.
 
 ### 5.2 Buttons and actions
+
+[WndMain::initBtn()](src/view/wndmain.cpp) sets `Ex_Selectable`, `Ex_AutoHighlight`, and
+`Ex_FocusRender` on each button in the [ExWidget arrays](src/view/wndmain.h).
+It copies the `Ex_CbActivate` listener into the GUI thread’s `cbpool`.
+The [widget hierarchy](../docs/extk.api/intro/en/libex2-05.md#11-widget-inheritance) includes
+`ExButton` from `libextk`.
+This app implements its buttons with `libex2` alone.
 
 [WndMain::onDrawBtns()](src/view/wndmain.cpp) labels each button according to its function.
 The `enum` command and callback logs identify buttons by widget name.
@@ -251,8 +279,10 @@ The application continues to handle input and redraws during the test.
 Pressing the same button again leaves the running process in place.
 If the test runs for more than 60 seconds, the application stops the process and reports a timeout.
 
-[CoreReport](src/corereport.h) checks that the 12 verdicts, the totals in `SUMMARY`, and the exit
-code agree.
+[CoreReport](src/corereport.h) checks that each of the 12 [self-tests](../appcore/src/protocol.h)
+appears exactly once.
+Only `local` and `serial` on Windows may report `SKIP`.
+The report must have one final `SUMMARY` with matching verdict counts and exit code.
 The widget displays totals by verdict at the top and individual results in two columns below.
 During a test, select `Stop` or press `Esc` to stop the test and close the widget.
 After the test, select `Close` or press `Esc` to dismiss it.
@@ -318,13 +348,34 @@ The [server](../appcore/src/test/network.cpp) supports up to 16 simultaneous con
    position.
    A GUI timer checks for server exit, so the button callback returns without waiting for it.
 
+[WatchNet storage](src/watchnet.h) contains 64 watch I/O slots and 64 post slots,
+four pairs of I/O buffers and one scratch buffer.
+[appdemo](src/watch.cpp) reserves this storage statically and reuses it across sessions.
+Each channel reserves 65,536 input bytes and 131,120 output bytes.
+The four channels run sequentially on the same worker and share one 65,560-byte frame.
+Before returning, `write()` copies unsent bytes into that channel’s output ring.
+The next channel can overwrite the scratch buffer without changing queued data.
+The title widget connection on the Main Watch uses a separate [TitleStorage](src/coreclient.h)
+with 8,192 bytes each for input and output and 4,120 bytes for a frame.
+The demo reserves these buffers and the `Connect 4` storage in advance.
+Initializing the Main Watch and the GUI thread's watch, starting a child process, and storing
+result strings can still allocate memory.
+
 ### 5.7 Settings and channel status
 
 Select the settings shared by all four channels on
 [TCP, the first Setup tab](src/view/wgtsetup.cpp).
-When the settings change, `WatchNet::pauseChannels()` pauses new requests on all four channels.
-After all four channels have verified the replies to outstanding requests, the application sends
-`set` once.
+When the settings change, `WatchNet::pauseStatus()` pauses new requests on all four channels.
+It returns `Pending` while waiting and `Verified` once all four channels validate their replies.
+The existing `pauseChannels()` returns `true` only for `Verified`.
+No requests precede the initial settings, so the first check returns `Verified` immediately.
+A channel that failed to initialize or is retrying causes `Aborted`.
+[CoreClient::retry()](src/coreclient.h) adds unanswered requests and any request that failed
+during transmission to `unverified`.
+Reconnection starts a new session at sequence number 1 and preserves the previous count.
+A nonzero count causes `Aborted` on a settings change.
+In that case the application stops all four channels without sending `set`.
+It sends `set` once only for `Verified`.
 All four resume transmission when the `SET tcp` acknowledgment matches the request.
 `appdemo` uses the target rate to set the request interval.
 [appcore](../docs/refdoc/en/app/appcore.md#controls) checks the request payload size and displays
@@ -377,9 +428,20 @@ In the popup, `F2` → `Home` turns off the stress test.
 
 [CoreTest](src/coretest.cpp) checks that all three values in `SET tcp` match the request.
 A `pps` value of 0 removes the rate limit.
-[CoreClient](src/coreclient.h) keeps up to 64 request headers in order.
-The three-second reply timeout starts when the oldest outstanding request was sent.
-Even with an unlimited rate, the client respects the remaining socket output space and the
+[CoreClient](src/coreclient.h) uses the same [RequestWindow](../appcore/src/protocol.h) as appcore
+to keep send times and payload sizes for up to 64 requests.
+It accepts replies in order after checking the session, sequence number, and payload.
+The reply deadline is three seconds after the oldest outstanding request was sent.
+`schedule()` passes the time remaining until the next send or the reply deadline, whichever
+comes first, to [ExTimer::startUs()](../docs/refdoc/en/api/ExTimer.md#startus).
+The deadline still applies while sending is paused.
+`canSend()` checks for enough output space for the header and payload together.
+`record()` registers a request only after all writes succeed, including split writes.
+After validating the reply, the client calls `socket.refresh()` and updates the receive count and
+latency.
+Each channel sends at most 16 frames per timer callback and starts no further frame once
+the bytes sent in that callback reach 64 KiB.
+Even at an unlimited rate, the client respects the available socket output space and the
 outstanding request limit.
 For a 64 KiB payload, the client sends the 24-byte header and payload separately.
 The receiver reads the header first to make room for the payload in the input buffer.
@@ -417,16 +479,16 @@ It increases by one if the shared server stops.
 
 [WatchGui::startup()](src/watch.cpp) registers the X11 connection's file descriptor with
 `gWatchGui`.
-[onXeventSample()](../libex2/exapp.cpp) converts Xlib events to [ExMsg](../libex2/exmessage.h)
+[onXeventSample()](../libex2/extk/exapp.cpp) converts Xlib events to [ExMsg](../libex2/extk/exmessage.h)
 messages.
 It preserves each event's window ID so input for a secondary window stays with that window.
-`appdemo2` and `EtHost` each use a dedicated input method.
+`appdemo2` and `ExHost` each use a dedicated input method.
 Register only one event-reading callback per X11 connection.
 
 | X11 event | Message and handling rules |
 | --- | --- |
 | `KeyPress`, `KeyRelease` | Send letters, digits, navigation keys, function keys, symbols, and keypad input as `WM_KEYDOWN` and `WM_KEYUP`. `lParam` carries Shift, Ctrl, Alt, repeat, and release states. |
-| XIM text commit | After `XFilterEvent()`, read the UTF-8 text committed by the input method. If the buffer is too small, enlarge it and read again. Post `WM_CHAR` for each printable Unicode character. [EtTextInput](../docs/refdoc/en/api/EtTextInput.md) displays text being composed in an editor. |
+| XIM text commit | After `XFilterEvent()`, read the UTF-8 text committed by the input method. If the buffer is too small, enlarge it and read again. Post `WM_CHAR` for each printable Unicode character. [ExTextInput](../docs/refdoc/en/api/ExTextInput.md) displays text being composed in an editor. |
 | `MappingNotify` | Reload the keyboard mapping. |
 | `ButtonPress`, `ButtonRelease` | Buttons 1, 2, and 3 correspond to the left, middle, and right buttons. `pt` and `lParam` hold window-relative coordinates. |
 | Wheel buttons 4–7 | Handle presses only. Use `WM_MOUSEWHEEL` for vertical motion and `WM_MOUSEHWHEEL` for horizontal motion. The upper 16 bits of `wParam` carry +120 per notch up or right and −120 per notch down or left. |
@@ -438,17 +500,34 @@ Register only one event-reading callback per X11 connection.
 | `ClientMessage` | Check `WM_PROTOCOLS` and the 32-bit format. `WM_TAKE_FOCUS` requests focus for a viewable window. `WM_DELETE_WINDOW` sends `WM_CLOSE` to that window. |
 | `DestroyNotify` | Detach the window that the server already removed from the GUI thread's tracking. Avoid sending a second destroy request for the same window. |
 
-[ExMsgFifo](../libex2/exmessage.cpp) holds 256 messages.
+[ExMsgFifo](../libex2/extk/exmessage.cpp) holds 256 messages.
+`ExPostMessage()` copies the `ExMsg` under a lock.
+Posts share a wakeup until the queue empties.
+[ExWatch::dispatch()](../libex2/extk/exmodal.cpp) handles up to 64 messages per call and wakes the
+watch again when it reaches that limit.
+The GUI loop then handles up to 64 expired timers.
+The queue discards entries whose receiver lifetime tokens have expired.
+When full, it reclaims expired entries and preserves the order of the remaining messages.
+The sender manages the memory referenced by pointers in `ExMsg`.
+The [watch post queue](../libex2/excu/exwatch.h) stores callback and data addresses separately.
+
 When the queue fills, the application retains the remaining messages for the current event and sends
 them first on the next call.
 Input that moves into Xlib during a display transfer may generate no further socket notification.
 After the transfer, [LcdOut::onFlush()](src/lcdout.cpp) checks the queue again with
 `onXeventSample(exWatchDisp, nullptr)`.
+It also checks the queue when the window is hidden or the painted region is empty.
 
-[DefWndProc()](../libex2/exwproc.cpp) checks the window handle and lifetime, then dispatches to
+[DefWndProc()](../libex2/extk/exwproc.cpp) checks the window handle and lifetime, then dispatches to
 filters, default processing, and handlers in that order.
 A filter can cancel the default close action by returning `Ex_Break`.
-[ExWindow](../libex2/exwindow.cpp) posts `WM_QUIT` when the main window is destroyed.
+[ExWindow](../libex2/extk/exwindow.cpp) posts `WM_QUIT` when the main window is destroyed.
+Even if the X11 server destroys the window first, widget reclamation waits for the destroy
+filters and handlers to finish.
+[ExApp::collect()](../libex2/extk/exapp.cpp) uses links embedded in widgets to process window
+detachment and widget reclamation.
+It deletes widgets created with `create()` and returns owner-managed widgets to the function
+registered with `setReclaimer()`.
 
 ### 6.2 Touch input on fb0
 
@@ -498,30 +577,43 @@ It requests 5,000 seconds when `_DEBUG` is defined and 5 seconds otherwise.
 The supported timeout depends on the device.
 The demo continues running if it cannot open the device.
 
-## 7. Rendering and the Cairo wrapper
+## 7. Rendering and the AppCr
+
+In the default EXGL build, `AppCr` aliases `Exgl`.
+With `CONF_CAIRO=y`, the app manages a Cairo context that draws into the same pixel buffer.
+Draw callbacks read widget state and paint only within the supplied region.
+Create or delete widgets, change layout, visibility, or focus, and call `damage()` outside these
+callbacks.
 
 1. A widget's `damage()` records the changed region.
-   [ExRender](../libex2/exrender.cpp) draws widgets on [ExCanvas](../libex2/excanvas.cpp).
-2. [ExCairo](../libex2/excairo.h) manages clipping and drawing state in drawing callbacks.
+   [ExRender](../libex2/extk/exrender.cpp) draws widgets on [ExCanvas](../libex2/extk/excanvas.cpp).
+2. [AppCr](../appcommon/appcr.h) manages clipping and drawing state in drawing callbacks.
    EXGL draws each character in `toy` from a prebuilt bitmap, and Cairo transforms and draws glyphs.
 3. [LcdOut::onFlush()](src/lcdout.cpp) gets the painted region from `render(painted)`.
    An empty region skips the transfer.
    For a changed region, the function clips to the bounding rectangle, rotates as needed, and
    composites onto the output surface.
-4. EXGL copies pixels with its [output code](../libex2/exglpresent.cpp).
-   If region storage runs out, the last frame stays on screen until the application restarts.
-   The Cairo build applies changes with `cr_surface_flush()` on X11.
+4. EXGL copies pixels with its [output code](../libex2/exgl/exglpresent.cpp).
+   If the shared EXGL region pool runs out, the last frame stays on screen until the application
+   restarts.
+   The Cairo build applies changes with `cairo_surface_flush()` on X11.
    Both builds transfer updated regions with `XPutImage()` on X11.
    With screen rotation, Cairo transfers the entire image.
    EXGL transfers the region returned by its output code.
    `XFlush()` sends the X requests.
    On fb0, the output surface uses mapped device memory.
 
+For [fb0 output](src/lcdout.cpp), `fb0_rotate` controls pixel rotation.
+EXGL accepts multiples of 90 degrees.
+For 90- and 270-degree rotations on fb0, Cairo swaps width and height to align the rotation center.
+[Touch input](src/message.cpp) applies `tch_rotate`, `tch_flip_h`, and `tch_flip_v` separately.
+Check that input coordinates match the rotated output on the actual panel.
+
 X11 windows can resize from 640×360 to 1280×720.
 If the window manager ignores the size hints, the window filter requests a size within the range
 again.
 [WndMain](src/view/wndmain.h) keeps timers for text, popups, the backbuffer, and panels.
-Each [ExTimer](../libex2/extimer.h) receives a [WatchApp](src/watch.h) instance in `init()`.
+Each [ExTimer](../libex2/excu/extimer.h) receives a [WatchApp](src/watch.h) instance in `init()`.
 On the main thread, [sampleToy()](src/view/wndmain.h) uses elapsed time to calculate the display
 string, each character's vertical displacement, horizontal spacing scale, and opacity.
 The initial delay is 1 ms and the repeat interval is 50 ms.
@@ -542,14 +634,9 @@ The timer interval and the actual display interval can differ.
 The following details apply only to Cairo builds.
 See the [EXGL guide](EXGL.en.md) for supported functions and shape restrictions.
 
-[excairo.cpp](../libex2/excairo.cpp) exposes Cairo's public API under `cr_*` names.
-The wrappers cover surfaces, devices, PNG streams, recording surfaces, patterns, meshes, fonts,
-glyphs, clusters, and matrices.
-Both the original seven-argument `cr_scaled_font_text_to_glyphs()` and the ten-argument form
-accepting clusters are available.
-`CR_VERSION` guards APIs specific to Cairo 1.18.
-Build the application and library with the same headers so that structure layouts for paths, clip
-lists, and glyphs match.
+[AppCr](../appcommon/appcr.h) saves and restores the native drawing context.
+The app uses `cairo_*` functions directly and links [appcr.cpp](../appcommon/appcr.cpp)
+with Cairo and FreeType.
 
 ## 8. Files and resource lifetimes
 
@@ -576,15 +663,16 @@ lists, and glyphs match.
 
 | ID | Verified functionality in the current implementation | Related checks |
 | --- | --- | --- |
-| FR-01 | Environment and resource initialization and GUI loop startup | VT-01, VT-02, VT-09 |
+| FR-01 | Environment and resource initialization and GUI loop startup | VT-01, VT-02, VT-09, VT-17 |
 | FR-02 | Title, menus, panels, and demonstration content | VT-01, VT-03, VT-12 |
 | FR-03 | Panel movement and animation controls | VT-05, VT-10, VT-13 |
 | FR-04 | Pointer and keyboard input, focus, and modal dialogs | VT-03, VT-04, VT-06, VT-07, VT-11 |
 | FR-05 | Touch device and FIFO commands | VT-02, VT-08 |
 | FR-06 | Watchdog refresh | VT-10 |
-| FR-07 | Window and device cleanup and saving settings on exit | VT-09, VT-11 |
+| FR-07 | Window and device cleanup and saving settings on exit | VT-09, VT-11, VT-18 |
 | FR-08 | Running external `appcore` self-tests and displaying results | VT-14 |
-| FR-09 | Four TCP channels to one local server, per-channel replies, and configuration changes during operation | VT-15 |
+| FR-09 | Four TCP channels to one local server, per-channel replies, and configuration changes during operation | VT-15, VT-16 |
+| FR-10 | Rotated output in both builds and damage recovery | VT-17, VT-18 |
 
 For a product, decide which commands each menu runs, how widely settings apply, which devices and
 screen rotations to support, how to manage the FIFO, and whether to support multiple instances.
@@ -597,25 +685,37 @@ Run these commands from `extk-1.2/` on an x86-64 Linux host.
 The X11 tests use Xvfb and xauth.
 
 ```sh
-make -C libextk CONF_X11=n test
-make -C libextk CONF_X11=y test
-xvfb-run -a -s '-screen 0 1680x1050x24' make -C libextk CONF_X11=y test-x11
-make CONF_X11=n RENDERER=exgl RELEASE_BUILD=y appdemo
+make -C libex2/exux CONF_X11=n test
+make -C libex2/exux CONF_X11=y test
+xvfb-run -a -s '-screen 0 1680x1050x24' make -C libex2/exux CONF_X11=y test-x11
+make -C appdemo CONF_X11=n RELEASE_BUILD=y both
 bash appdemo/tests/render_test.sh out/rel
 make RELEASE_BUILD=y appcore
-g++ -std=c++17 -Iappdemo/src -Ilibex2 appdemo/tests/coretest.cpp appdemo/src/coretest.cpp \
-    out/rel/libex2_fb0_x64_exgl.a -pthread -o out/rel/appdemo_coretest
+g++ -std=c++17 -fno-rtti -fno-exceptions -DCOUNT_ALLOC \
+    -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=free \
+    -Iappdemo/src -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk \
+    appdemo/tests/coretest.cpp appdemo/src/coretest.cpp \
+    out/rel/libex2_fb0_x64.a -pthread -o out/rel/appdemo_coretest
 out/rel/appdemo_coretest
 ```
 
+The [rendering tests](tests/render_test.sh) exercise the fb0 output paths from both the EXGL
+and Cairo builds above with a memory buffer.
+The EXGL tests also check font and image packs, bitmap operations, region capacity, and widget
+lifetimes.
+
 The [appcore integration test](tests/coretest.cpp) uses the static fb0 EXGL library built above.
-It first checks that one external `appcore` server replies on four connections to the same port and
+It first supplies timestamps to check expiration at the deadline, reordered and duplicate
+replies, saturation at 64 slots, missing replies, and rejection of replies from a prior session.
+It then checks that one external `appcore` server replies on four connections to the same port and
 that the packet rate and payload size can change during communication.
 On the same connections, it tests 10,000 packets per second, unlimited throughput with 64 KiB
 payloads and 64 outstanding requests, and a return to normal mode, in that order.
 Each stage checks sequence numbers and cumulative payload sizes.
-The test then checks all 12 self-test verdicts, totals, and handling of invalid executable paths and
-ports.
+Once the worker is ready, the test checks heap activity during channel creation, configuration
+changes, and the first exchanges after restart.
+It also checks that a broken connection while waiting for replies cancels a settings change.
+The test then checks duplicate or missing self-tests, totals, invalid executable paths, and ports.
 It also checks fragmented `READY` and `SET` responses, rejected settings, and mismatched
 acknowledgments.
 See VT-14 and VT-15 below for the on-screen checks.
@@ -632,12 +732,16 @@ See VT-14 and VT-15 below for the on-screen checks.
 | VT-08 | Send `enum`, `dp`, a blank line, and `halt` one line at a time from the terminal or FIFO. |
 | VT-09 | Set `DISPLAY` to an unreachable display and check for a failure exit and FIFO cleanup. |
 | VT-10 | Run on hardware for an extended period and measure CPU usage, memory, refresh rate, input latency, and watchdog behavior. |
-| VT-11 | The [X11 tests](../libextk/tests/x11/events.cpp) check input targeting across two windows, wheel direction, focus cancellation, queue saturation, close refusal, and external destruction. |
-| VT-12 | The [Cairo tests](../libextk/tests/cairo.cpp) and [text and path tests](../libextk/tests/utf8.cpp) check pixels, PNG stream errors, matrices, patterns, glyphs, and file paths containing Korean characters. |
+| VT-11 | The [X11 tests](../libex2/exux/tests/x11/events.cpp) check input targeting across two windows, wheel direction, focus cancellation, queue saturation, close refusal, external destruction, and reentry into `collect()` during a destroy callback. |
+| VT-12 | The [Cairo tests](../libex2/exux/tests/cairo.cpp) and [text and path tests](../libex2/exux/tests/utf8.cpp) check pixels, PNG stream errors, matrices, patterns, glyphs, and file paths containing Korean characters. |
 | VT-13 | The [animation tests](tests/animation.cpp) check pauses in text movement, string replacement, final popup opacity, and backbuffer and panel movement boundaries. |
 | VT-14 | Select `Right Panel` and then `Run appcore` to check the 12 verdicts and totals. Try pressing the button again during the test, stopping and restarting the test, and checking the message when the executable is missing. |
 | VT-15 | Select `Connect 4` and check that all four terminals display the same server port and their own replies. Change the rate and size on the `TCP` tab of `Setup` and check the `pps` and `B` displays. Select `Disconnect` and verify that the server exits and the panel returns to its previous position. |
 | VT-16 | In `Setup`, press `F2` → `End` to enable the stress test. Select 64 outstanding requests, a target of 120 FPS, and 32 layers. Return to `F1`, select unlimited transmission and 65,536 bytes, and check `RX MiB/s` and `ERR`. Turn the test off with `F2` → `Home` and verify that the port and reply sequences persist while the transmission settings revert. |
+| VT-17 | The [fb0 rotation test](tests/render_fb0.cpp) reads `fb0_rotate` after a long comment and rotates an 80×48 memory display by 0°, 90°, 180°, 270°, and −90°. It checks the red pixel’s position and the remaining pixels in both builds. |
+| VT-18 | The [GUI storage tests](tests/gui_storage.cpp) check that damage storage overflow repaints the entire 8×8 area and that widgets return to their owner only after all subtree destruction callbacks finish. |
+
+### 11.1 Previous test runs
 
 Tests on a Linux host with Xvfb covered resizing, hiding and restoring the window, and shutdown.
 The EXGL tests used an 800×480 window with two settings per channel, 10 packets per second at 256

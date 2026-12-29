@@ -105,7 +105,7 @@ Save the [complete example from Part 03](appcore-03.md#2-complete-example-for-a-
 On Linux, run these commands from `extk-1.2/`.
 
 ```sh
-g++ -std=c++17 -Wall -Wextra -DEX_CORE_ONLY -Ilibex2 -Iappcore/src \
+g++ -std=c++17 -Wall -Wextra -DEX_CORE_ONLY -Ilibex2/excu -Iappcore/src \
     out/udp_once.cpp out/dbg/libec2_linux_x64.a -pthread -o out/udp_once
 ```
 
@@ -114,11 +114,11 @@ g++ -std=c++17 -Wall -Wextra -DEX_CORE_ONLY -Ilibex2 -Iappcore/src \
 In the MSYS2 MINGW64 shell, run these commands from `extk-1.2/`.
 
 ```sh
-g++ -std=c++17 -Wall -Wextra -DWIN32 -DEX_CORE_ONLY -Ilibex2 -Iappcore/src \
+g++ -std=c++17 -Wall -Wextra -DWIN32 -DEX_CORE_ONLY -Ilibex2/excu -Iappcore/src \
     out/udp_once.cpp out/dbg/libec2_win32_x64.a -pthread -lws2_32 -o out/udp_once.exe
 ```
 
-The compiler uses `-Ilibex2` to find `<ec2.h>` and `-Iappcore/src` to find the test header `protocol.h`. Place the static library after the example source that references it. On Windows, follow it with the Winsock library, `-lws2_32`.
+The compiler uses `-Ilibex2/excu` to find `<excu2.h>` and `-Iappcore/src` to find the test header `protocol.h`. Place the static library after the example source that references it. On Windows, follow it with the Winsock library, `-lws2_32`.
 
 ### 3.3. Running the client and server in separate terminals
 
@@ -223,7 +223,7 @@ The [main window](../../../../appdemo/src/view/wndmain.cpp) uses `frameSession` 
 2. The Main Watch lock is released once the copy is complete. The GUI thread calls `setTitle()` and `damage()` only if the title has changed. The Main Watch can now process the next reply.
 3. If the main window still exists, `finishFrame()` briefly locks the Main Watch again, clears the presentation flag, and sends another notification if the frame changed in the meantime.
 
-The same lock order matters during shutdown. The GUI thread may need to reacquire the Main Watch lock to finish displaying the frame. [ExApp::runGui()](../../../../libex2/exapp.cpp) releases the Main Watch lock before waiting for the GUI thread to exit in `gui.fini()`.
+The same lock order matters during shutdown. The GUI thread may need to reacquire the Main Watch lock to finish displaying the frame. [ExApp::runGui()](../../../../libex2/extk/exapp.cpp) releases the Main Watch lock before waiting for the GUI thread to exit in `gui.fini()`.
 
 ### 6.2. Connecting four channels and changing their settings
 

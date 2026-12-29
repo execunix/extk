@@ -11,8 +11,10 @@
             ],
             "includePath": [
                 "${workspaceFolder}/appdemo/**",
-                "${workspaceFolder}/libex2/**",
-                "${workspaceFolder}/libextk/**",
+                "${workspaceFolder}/libex2/excu",
+                "${workspaceFolder}/libex2/exgl",
+                "${workspaceFolder}/libex2/extk",
+                "${workspaceFolder}/libex2/exux",
                 "${config:EXTK.SDKTARGETSYSROOT}/usr/include/**"
             ],
             // "configurationProvider": "ms-vscode.makefile-tools",

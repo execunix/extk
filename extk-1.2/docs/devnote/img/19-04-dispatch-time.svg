@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="472" viewBox="0 0 920 472" role="img" aria-labelledby="title desc" lang="ko">
+  <title id="title">위젯당 등록 수에 따른 이벤트 한 건의 처리 시간</title>
+  <desc id="desc">가로축은 위젯당 등록 건수, 세로축은 로그 눈금의 나노초입니다. 위젯 목록은 29.79ns에서 3,092.84ns로 증가합니다.</desc>
+  <style>
+    text {font:14.4px 'Noto Sans CJK KR','Malgun Gothic',sans-serif;fill:#193853}
+    .title {font-size:21.6px;font-weight:700}
+    .head {font-size:16.8px;font-weight:700}
+    .code {font:bold 14.4px 'Liberation Mono',Consolas,monospace}
+    .blue {fill:#165d9c} .green {fill:#006958} .orange {fill:#a04b10} .dim {fill:#455f77}
+  </style>
+  <rect width="920" height="472" rx="14" fill="#f5f8fb"/>
+  <text x="28" y="40" class="title" text-anchor="start">위젯당 등록 수에 따른 이벤트 한 건의 처리 시간</text>
+  <text x="28" y="70" class="dim" text-anchor="start">Linux x86-64  ·  GCC 13.3  ·  연속 ID 5,000개  ·  9회 중앙값  ·  세로축은 로그 눈금입니다.</text>
+  <path d="M86 388.0H890" fill="none" stroke="#ccd9e5" stroke-width="1"/>
+  <text x="78" y="393.0" class="dim" text-anchor="end">10</text>
+  <path d="M86 344.1H890" fill="none" stroke="#ccd9e5" stroke-width="1"/>
+  <text x="78" y="349.1" class="dim" text-anchor="end">30</text>
+  <path d="M86 296.0H890" fill="none" stroke="#ccd9e5" stroke-width="1"/>
+  <text x="78" y="301.0" class="dim" text-anchor="end">100</text>
+  <path d="M86 252.1H890" fill="none" stroke="#ccd9e5" stroke-width="1"/>
+  <text x="78" y="257.1" class="dim" text-anchor="end">300</text>
+  <path d="M86 204.0H890" fill="none" stroke="#ccd9e5" stroke-width="1"/>
+  <text x="78" y="209.0" class="dim" text-anchor="end">1,000</text>
+  <path d="M86 160.1H890" fill="none" stroke="#ccd9e5" stroke-width="1"/>
+  <text x="78" y="165.1" class="dim" text-anchor="end">3,000</text>
+  <text x="36" y="130" class="code" text-anchor="start">ns</text>
+  <text x="102" y="414" class="dim" text-anchor="middle">1</text>
+  <text x="199" y="414" class="dim" text-anchor="middle">5</text>
+  <text x="296" y="414" class="dim" text-anchor="middle">10</text>
+  <text x="393" y="414" class="dim" text-anchor="middle">20</text>
+  <text x="490" y="414" class="dim" text-anchor="middle">50</text>
+  <text x="587" y="414" class="dim" text-anchor="middle">100</text>
+  <text x="684" y="414" class="dim" text-anchor="middle">500</text>
+  <text x="781" y="414" class="dim" text-anchor="middle">5,000</text>
+  <text x="460" y="451" class="dim" text-anchor="middle">위젯당 등록 건수  ·  측정한 구성을 같은 간격으로 배치했습니다.</text>
+  <path d="M74 103h34" fill="none" stroke="#165d9c" stroke-width="3"/>
+  <text x="120" y="108" class="head blue" text-anchor="start">A   switch → 멤버 함수</text>
+  <path d="M102 360.5L199 360.5L296 360.2L393 360.1L490 360.0L587 360.7L684 360.4L781 355.5" fill="none" stroke="#165d9c" stroke-width="2.8"/>
+  <circle cx="102" cy="360.5" r="4.5" fill="#165d9c" stroke="#fff"/>
+  <circle cx="199" cy="360.5" r="4.5" fill="#165d9c" stroke="#fff"/>
+  <circle cx="296" cy="360.2" r="4.5" fill="#165d9c" stroke="#fff"/>
+  <circle cx="393" cy="360.1" r="4.5" fill="#165d9c" stroke="#fff"/>
+  <circle cx="490" cy="360.0" r="4.5" fill="#165d9c" stroke="#fff"/>
+  <circle cx="587" cy="360.7" r="4.5" fill="#165d9c" stroke="#fff"/>
+  <circle cx="684" cy="360.4" r="4.5" fill="#165d9c" stroke="#fff"/>
+  <circle cx="781" cy="355.5" r="4.5" fill="#165d9c" stroke="#fff"/>
+  <text x="804" y="360.5" class="code blue" text-anchor="start">22.53</text>
+  <path d="M359 103h34" fill="none" stroke="#006958" stroke-width="3"/>
+  <text x="405" y="108" class="head green" text-anchor="start">B   switch → 콜백</text>
+  <path d="M102 343.4L199 343.4L296 342.7L393 342.3L490 343.4L587 343.2L684 342.8L781 342.2" fill="none" stroke="#006958" stroke-width="2.8"/>
+  <rect x="97" y="338.4" width="10" height="10" fill="#006958"/>
+  <rect x="194" y="338.4" width="10" height="10" fill="#006958"/>
+  <rect x="291" y="337.7" width="10" height="10" fill="#006958"/>
+  <rect x="388" y="337.3" width="10" height="10" fill="#006958"/>
+  <rect x="485" y="338.4" width="10" height="10" fill="#006958"/>
+  <rect x="582" y="338.2" width="10" height="10" fill="#006958"/>
+  <rect x="679" y="337.8" width="10" height="10" fill="#006958"/>
+  <rect x="776" y="337.2" width="10" height="10" fill="#006958"/>
+  <text x="804" y="347.2" class="code green" text-anchor="start">31.47</text>
+  <path d="M644 103h34" fill="none" stroke="#a04b10" stroke-width="3"/>
+  <text x="690" y="108" class="head orange" text-anchor="start">C   위젯 목록</text>
+  <path d="M102 344.4L199 341.3L296 332.0L393 324.1L490 313.8L587 298.0L684 243.6L781 158.9" fill="none" stroke="#a04b10" stroke-width="2.8"/>
+  <circle cx="102" cy="344.4" r="4.5" fill="#a04b10" stroke="#fff"/>
+  <circle cx="199" cy="341.3" r="4.5" fill="#a04b10" stroke="#fff"/>
+  <circle cx="296" cy="332.0" r="4.5" fill="#a04b10" stroke="#fff"/>
+  <circle cx="393" cy="324.1" r="4.5" fill="#a04b10" stroke="#fff"/>
+  <circle cx="490" cy="313.8" r="4.5" fill="#a04b10" stroke="#fff"/>
+  <circle cx="587" cy="298.0" r="4.5" fill="#a04b10" stroke="#fff"/>
+  <circle cx="684" cy="243.6" r="4.5" fill="#a04b10" stroke="#fff"/>
+  <circle cx="781" cy="158.9" r="4.5" fill="#a04b10" stroke="#fff"/>
+  <text x="804" y="163.9" class="code orange" text-anchor="start">3,092.84</text>
+</svg>

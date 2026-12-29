@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 // Standalone C++17 row tests. The reference keeps each rounding step separate.
@@ -55,7 +55,7 @@ void exhaustive()
                 dst[d] = sample(d, 255);
                 want[d] = over(scale(src[d], a), dst[d]);
             }
-            ExGlBlend::composite(dst, src, 256, a, true);
+            ExglBlend::composite(dst, src, 256, a, true);
             check("exhaustive", dst, want, 256, 256, a, true);
         }
     }
@@ -80,7 +80,7 @@ void stress(bool opaque, uint32 a, int srcOffset, int dstOffset)
         std::copy_n(before, count, want);
         for (int i = 0; i < width; ++i)
             want[dstOffset+i] = over(scale(s[i], a), d[i]);
-        ExGlBlend::composite(d, s, width, a, opaque);
+        ExglBlend::composite(d, s, width, a, opaque);
         check("composite", dst, want, count, width, a, opaque);
 
         std::copy_n(before, count, dst);
@@ -88,7 +88,7 @@ void stress(bool opaque, uint32 a, int srcOffset, int dstOffset)
             const uint32 mixed = scale(s[i], 128) + scale(s[i+1], 127);
             want[dstOffset+i] = over(scale(mixed, a), d[i]);
         }
-        ExGlBlend::halfPixel(d, s, width, a, opaque);
+        ExglBlend::halfPixel(d, s, width, a, opaque);
         check("halfPixel", dst, want, count, width, a, opaque);
 
         if (opaque) continue;
@@ -96,7 +96,7 @@ void stress(bool opaque, uint32 a, int srcOffset, int dstOffset)
         std::copy_n(before, count, dst);
         for (int i = 0; i < width; ++i)
             want[dstOffset+i] = over(color, d[i]);
-        ExGlBlend::solid(d, width, color);
+        ExglBlend::solid(d, width, color);
         check("solid", dst, want, count, width, a, false);
     }
 }

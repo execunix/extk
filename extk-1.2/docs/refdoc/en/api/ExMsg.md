@@ -4,7 +4,7 @@
 
 Set the arguments and coordinates for a window message. Use `clear()` to reset the fields before reusing the message.
 
-[libex2/exmessage.h](../../../../libex2/exmessage.h) · [libex2/exmessage.cpp](../../../../libex2/exmessage.cpp)
+[libex2/extk/exmessage.h](../../../../libex2/extk/exmessage.h) · [libex2/extk/exmessage.cpp](../../../../libex2/extk/exmessage.cpp)
 
 [`ExMsg`](#exmsg) · [`set`](#set) · [`clear`](#clear)
 
@@ -15,7 +15,7 @@ Initialize a message or copy an existing one.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 HWND hwnd;
 int32 message;
@@ -24,7 +24,7 @@ int64 lParam, lResult;
 uint32 time, flag;
 ExPoint pt;
 ExSize sz;
-uint64 u64[8];
+uint64 u64[2];
 ExObject* emitter;
 ExObject* collector;
 void* data;
@@ -57,7 +57,7 @@ Default construction is equivalent to `ExMsg(None)`. The constructor that takes 
 | `wParam`, `lParam` | Key messages carry a `VK_*` code in `wParam`. The default X11 handler puts `Ex_KeyModShift`, `Ex_KeyModCtrl`, and `Ex_KeyModAlt` in the key’s `lParam`, and `Ex_PtrModShift` and `Ex_PtrModCtrl` in the pointer’s `wParam`. |
 | `pt`, `sz` | Window-relative pointer position and window size for `WM_SIZE`. |
 | `lResult`, `time`, `flag` | Processing result, timestamp, and status bits. Test `Ex_PtrCancelled` for canceled input. |
-| `u64[8]`, `emitter`, `collector`, `data` | Extra values and object pointers supplied by the sender. The queue does not take ownership of the pointed-to objects. |
+| `u64[2]`, `emitter`, `collector`, `data` | `u64[0]` and `u64[1]` store two 64-bit values (16 bytes in total). The queue copies the pointers without taking ownership of the objects. |
 
 The internal queue retains the entire `ExMsg` on Linux and Windows. Converting to a native Windows `MSG` with [ExPeekMessage](Global.md#expeekmessage) transfers only `hwnd`, `message`, `wParam`, `lParam`, `time`, and `pt`.
 
@@ -80,7 +80,7 @@ Replace only the target, message number, and two arguments.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExMsg& set(HWND wnd, int32 msg, int32 wpa, int64 lpa) noexcept;
 ```
@@ -119,7 +119,7 @@ Reset all message fields to their defaults.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void clear() noexcept;
 ```
@@ -151,7 +151,7 @@ Message values. Finish constructing the message before passing it to another thr
 Create a message that cancels a pointer gesture. On the GUI thread, call `postCancel(window, ExPoint(12, 8))` to post `WM_LBUTTONUP` to the window. With `Ex_PtrCancelled` set, the pressed widget receives `Ex_CbButRelease` and the dispatcher skips the final `Ex_CbActivate` event.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 
 ExMsg cancelRelease(HWND hwnd, ExPoint logical) {
@@ -185,7 +185,7 @@ int main() {
 While `exWatchDisp` is active, post a progress report by value using a job identifier and two counters.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool sendProgress(uint32 job, uint64 done, uint64 total) {
     ExMsg progress(None, WM_APP + 20, job);
@@ -195,4 +195,4 @@ bool sendProgress(uint32 job, uint64 done, uint64 total) {
 }
 ```
 
-[Build and run this example](README.md#run-standalone-examples) · [test.cpp](../../../../libextk/tests/test.cpp) · [Back to top](#exmsg-api) · [API index](README.md)
+[Build and run this example](README.md#run-standalone-examples) · [test.cpp](../../../../libex2/exux/tests/test.cpp) · [Back to top](#exmsg-api) · [API index](README.md)

@@ -19,18 +19,22 @@ Threads and command input
     WndMain owns the animation timers and registers them with WatchApp (gWatchApp).
     The main thread handles common I/O and computes animation frames.
     WatchGui (gWatchGui) applies the latest frame and runs widget callbacks on the GUI thread.
+    Draw callbacks read widget state and paint only within the supplied region.
+    Update widgets and call damage() outside Draw callbacks.
     On Linux, the main thread forwards commands from standard input and /tmp/appdemo.fifo
     to the GUI thread.
     Enter halt to save settings and exit.
     To test two workers without a display on Linux, use --watch-pilot or --watch-pilot-batch.
 
 Running the appcore self-tests from appdemo
-    Build appcore separately with make appcore on Linux or in the same Visual Studio configuration
-    as appdemo on Windows.
+    On Linux, pressing F5 in VS Code to debug appdemo also builds appcore.
+    For a Linux terminal build, also run make appcore.
+    On Windows, build appcore in the same Visual Studio configuration as appdemo.
     Select Right Panel at the bottom, then Run appcore at the top right.
     appdemo starts appcore without arguments and writes selftest and a newline to its stdin.
     It closes the write end of the pipe to signal EOF and reads the results from stdout.
     The results widget shows the verdict for each of the 12 tests and the totals.
+    Duplicate or missing test names and inconsistent totals invalidate the report.
     Select Stop or press Esc to cancel a run and close the widget.
     After the run, select Close or press Esc to dismiss the results.
     Set APPDEMO_APPCORE to the executable path if appcore is in another location.
@@ -41,11 +45,18 @@ Four local TCP channels with appcore
     The same executable path is used for both buttons.
     One appcore process listens on 127.0.0.1 at a port assigned by the operating system.
     The appdemo WatchNet worker connects four sockets to that port.
+    Its owner supplies a 64-slot I/O table, a 64-slot post queue, four pairs of socket buffers,
+    and one shared frame buffer before the worker starts.
+    Each channel checks the session, sequence, send time, payload size, and payload contents.
+    The oldest outstanding request sets a three-second deadline.
+    Later replies cannot extend it.
     In appcore, one WatchNet worker monitors up to 16 connected sockets with its IoMux.
     Four translucent terminals show the replies over the animation.
     In normal mode, use Setup > TCP to choose a rate per channel (1 to 1000 packets/s, default 10)
     and a payload size (1 to 4096 bytes, default 256, excluding the 24-byte header).
     Check the payload size in bytes and the measured reply rate in pps on each terminal.
+    A settings change stops all four channels if any request remains unverified after a
+    disconnect, a channel is retrying, or a channel failed to initialize.
     If a channel shows Stopped, read the error in that terminal before reconnecting.
     Select Disconnect to close all four connections and stop the server.
     APPDEMO_CORE controls the independent connection shown in the title widget.
@@ -59,7 +70,7 @@ Controlling the local server
     SET tcp <pps> <payload_bytes> before applying the rate and payload size to all four channels.
     The data travels over TCP. Each client sets its pace, and the server checks payload sizes.
     Disconnect sends halt to the server.
-    See appdemo/SDD.md, sections 5.6 and 5.7 (Korean), for diagrams and channel states.
+    See sections 5.6 and 5.7 of appdemo/SDD.en.md for diagrams and channel states.
 
 Stress testing
     Build appdemo and appcore from the same revision.
@@ -80,11 +91,13 @@ Optional TCP test with appcore on x86-64 Linux
     (cd appdemo && APPDEMO_CORE=127.0.0.1:5000 ../out/dbg/appdemo_x11_x64_exgl_a.bin)
     The title widget shows request and reply counts, round-trip time, and errors.
 
-CPU rendering on Linux (see appdemo/EXGL.md, Korean)
-    EXGL is the default.
-    Set RENDERER=cairo to build with Cairo or RENDERER=both to build both versions.
+CPU rendering on Linux (see appdemo/EXGL.en.md)
+    Run make appdemo CONF_CAIRO=n for EXGL (default) or make appdemo CONF_CAIRO=y for Cairo.
+    Run make -C appdemo both to build both versions in sequence with the same libex2.
     The host tools require a C++17 compiler, pkg-config, FreeType, and libpng.
-    Keep the matching .fonts and .images files beside the executable.
+    EXGL uses the matching .fonts and .images files beside the executable by default.
+    Cairo requires the original BMP and PNG files and both decoders.
+    For caller-owned font packs, pixels, and regions, see Caller-owned storage in appdemo/EXGL.en.md.
     With CONF_IMAGE_PACK=n, install the .fonts file and copy S01090.bmp and S01051.PNG
     to res/img/ under the working directory. The install target omits these two images.
     Use EXGL_SIMD=scalar for portable C++ or neon to require ARM NEON.
@@ -93,13 +106,13 @@ CPU rendering on Linux (see appdemo/EXGL.md, Korean)
 
 Linux without compiler RTTI or C++ exceptions
     make appdemo CONF_RTTI=n CONF_EXCEPTIONS=n
-    Both options default to n for EXGL and y for Cairo.
+    Both options default to y for EXGL and Cairo.
     Use the same settings for libex2 and appdemo.
 
 Windows with Visual Studio 2022 or 2026
     Build the Unicode appdemo project.
     The library API uses UTF-8 strings.
-    Use appdemo.exe with appdemo.fonts and appdemo.images or pass /p:RENDERER=cairo.
+    Use appdemo.exe with appdemo.fonts and appdemo.images or pass /p:CONF_CAIRO=y.
     WatchApp::initIomux() in src/watch.cpp starts the Win32 I/O sample.
     In a Debug build, the Visual Studio Output window shows hWakeupNoti signaled...
     about every five seconds and hStorageNoti root fs changed... on directory changes.

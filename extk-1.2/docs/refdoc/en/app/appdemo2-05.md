@@ -8,7 +8,7 @@
 
 **Key points**
 
-- `EtHangulInput` composes the jamo from the on-screen keyboard. The name field stores committed text separately from preedit text.
+- `ExHangulInput` composes the jamo from the on-screen keyboard. The name field stores committed text separately from preedit text.
 - Saving in the editor adds a user to the draft. The settings file changes only when you also save in the user list view.
 - When saving a modified user list, `saveEnv()` acquires the file lock and rereads the latest list. If that list differs from both the original and the edited list, `saveEnv()` returns `UserConflict`.
 
@@ -24,9 +24,9 @@ Prepare a debug build in a Linux x86-64 X11 session using the [launch instructio
 
 With focus in A's name field, press F6 once to select **Dubeolsik**. Press ㅎ, ㅏ, ㄴ, ㄱ, ㅡ, ㄹ on the on-screen keyboard, corresponding to `gksrmf` on an English keyboard. Press Backspace once while the last syllable is underlined. You should see `한그`. Enter ㄹ again, press End to commit the composition, then press Backspace. Only `한` remains. Enter ㄱ, ㅡ, ㄹ again.
 
-[`WgtUserEdit::inputCharacter()`](../../../../appdemo2/src/view/wgtuseredit.cpp) passes one jamo to [`EtHangulInput::inputJamo()`](../../../../libextk/ethangulinput.cpp). The composer's `dispatch()` sends finalized text as `Commit` and pending text as `Preedit`. `NameField::textInput()` inserts committed text into the UTF-8 string `draft_name` and keeps the composition in `preview` for display at the caret.
+[`WgtUserEdit::inputCharacter()`](../../../../appdemo2/src/view/wgtuseredit.cpp) passes one jamo to [`ExHangulInput::inputJamo()`](../../../../libex2/exux/exhangulinput.cpp). The composer's `dispatch()` sends finalized text as `Commit` and pending text as `Preedit`. `NameField::textInput()` inserts committed text into the UTF-8 string `draft_name` and keeps the composition in `preview` for display at the caret.
 
-`backspace()` first checks whether the composer can undo one step. After composition ends, [`etPrevGrapheme()`](../../../../libextk/ettextlayout.cpp) finds the preceding grapheme boundary so the editor can erase the intervening bytes. [Name validation](../../../../appdemo2/src/env.cpp) allows up to 32 code points drawn from printable ASCII, supported Hangul jamo, and precomposed syllables. A name containing only spaces cannot be saved.
+`backspace()` first checks whether the composer can undo one step. After composition ends, [`exPrevGrapheme()`](../../../../libex2/exux/extextlayout.cpp) finds the preceding grapheme boundary so the editor can erase the intervening bytes. [Name validation](../../../../appdemo2/src/env.cpp) allows up to 32 code points drawn from printable ASCII, supported Hangul jamo, and precomposed syllables. A name containing only spaces cannot be saved.
 
 ## Save in the editor and then in the user list view
 

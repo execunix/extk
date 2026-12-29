@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: MPL-2.0
 
 cd "$(dirname "$0")" || exit 1
 CORES=$(nproc)

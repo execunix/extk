@@ -8,13 +8,13 @@
 
 **appdemo** shows how to build a user experience (UX) with windows and widgets in `libex2`. Press `Right Panel` at the bottom of the screen to show the panel, then hold `Move Left` or `Move Right`. The panel moves 10 pixels on each repeat. See [Building your own app from the example patterns](appdemo-03.md#1-creating-member-widgets-and-buttons) for the callback that implements this behavior.
 
-For `libextk` widgets such as `EtButton`, see [appdemo2](appdemo2-01.md). The two apps use different build targets and commands. The `appdemo` example in this article uses `ex2demo.ini` and `/tmp/appdemo.fifo`.
+For `libextk` widgets such as `ExButton`, see [appdemo2](appdemo2-01.md). The two apps use different build targets and commands. The `appdemo` example in this article uses `ex2demo.ini` and `/tmp/appdemo.fifo`.
 
 See the [libex2 API reference (extk 1.2)](libex2-01.md) for function signatures and arguments.
 
 **Key points**
 
-- `appdemo` uses EXGL by default. Setting `RENDERER=cairo` as in the examples here builds both `libex2` and `appdemo` with Cairo.
+- `appdemo` uses EXGL by default. With `CONF_CAIRO=y`, `appdemo` links Cairo and uses the same `libex2` as the EXGL build.
 - On Linux, send `enum`, `dp`, and `halt` to the running app from the terminal where you started it or via `/tmp/appdemo.fifo` to inspect the app and shut it down.
 - Hold a movement button to move the right panel 10 pixels on each repeat.
 
@@ -29,39 +29,41 @@ See the [libex2 API reference (extk 1.2)](libex2-01.md) for function signatures 
 
 ### Building for X11 on Linux
 
-Let's build and run it in the X11 environment on x86-64 Linux with Cairo. Get [libex2 development package required for build](libex2-06.md#2-default-build-settings) ready for Debian and Ubuntu. [Basic EXGL configuration](../../../../appdemo/EXGL.en.md) builds with `make CONF_X11=y appdemo`, and the executable is `out/dbg/appdemo_x11_x64_exgl_a.bin`.
+Let's build and run it in the X11 environment on x86-64 Linux with Cairo. On Debian and Ubuntu, install the [development packages for libex2](libex2-06.md#2-default-build-settings) and `libcairo2-dev`. [Basic EXGL configuration](../../../../appdemo/EXGL.en.md) builds with `make CONF_X11=y appdemo`, and the executable is `out/dbg/appdemo_x11_x64_exgl_a.bin`.
 
 The build command in this article runs on the distribution `extk-1.2/`. If you specify only [Top Makefile](../../../../Makefile) to `appdemo`, or build directly with `make -C appdemo`, [libex2](../../../../libex2/Makefile) will be ready for the way [App Makefile](../../../../appdemo/Makefile) chose the link. Even if the output directory is empty, `-j` compiles apps and libraries in parallel and creates executables when both are done. This app does not link `libec2` and `libextk`.
 
 ```sh
-make -j"$(nproc)" CONF_X11=y RENDERER=cairo appdemo
+make -j"$(nproc)" CONF_X11=y CONF_CAIRO=y appdemo
 ```
 
-| Options to specify with `RENDERER=cairo` | How to connect to executables |
+To compare the two versions, run `make -C appdemo CONF_X11=y both`. GNU Make builds each version in turn and places both executables in the same output directory.
+
+| Options with `CONF_CAIRO=y` | Executable and linkage |
 | --- | --- |
 | `CONF_X11=y` | Link `out/dbg/appdemo_x11_x64_a.bin` to `libex2_x11_x64.a` statically. |
 | `CONF_X11=y LINK_LIBEX2_AR=n` | Load `libex2_x11_x64.so` when `out/dbg/appdemo_x11_x64.bin` runs. |
 | `CONF_X11=y RELEASE_BUILD=y` | Build `out/rel/appdemo_x11_x64_a.bin` with `-O2`. |
 | `CONF_X11=n` | If you build on a host, you get `out/dbg/appdemo_fb0_x64_a.bin`. |
 
-The default option for debug build is `-O0 -g`. Even if the `libex2` is statically linked, the execution environment requires a system-shared library such as Cairo, GTK 3, etc. The following figure shows how the settings are reflected in the filename. The second example specified `LINK_LIBEX2_AR=n` in the release build for i.MX8 so that we could compare it to the link method.
+The default option for debug build is `-O0 -g`. With `CONF_CAIRO=y`, the application requires the Cairo and FreeType shared libraries at runtime even when linked statically to `libex2`. The following figure shows how the settings are reflected in the filename. The second example specified `LINK_LIBEX2_AR=n` in the release build for i.MX8 so that we could compare it to the link method.
 
 ![Compare the path of the X11 debug executable and the i.MX8 framebuffer release executable to build configuration, destination, output method, architecture and link.](img/appdemo-01-01-build-paths.svg)
 
 The app's Makefile attaches `$(RENDER_SUFFIX)` to [Common Object Paths](libex2-06.md#33-output-names-and-paths). In the X11 debug build, objects and header dependencies are created in `out/dbg/appdemo_x11_x64/` by Cairo and EXGL by `out/dbg/appdemo_x11_x64_exgl/`.
 
-To separate the default build from the output, specify `OUTDIR` in [Common build settings](../../../../mkcore/config.mk). For example, if you run `make CONF_X11=y OUTDIR=out/demo RENDERER=cairo appdemo`, both the library and the executable will be in `out/demo/`. specify a separate path for debug and release.
+To separate the default build from the output, specify `OUTDIR` in [Common build settings](../../../../mkcore/config.mk). For example, if you run `make CONF_X11=y OUTDIR=out/demo CONF_CAIRO=y appdemo`, both the library and the executable will be in `out/demo/`. specify a separate path for debug and release.
 
 ### Static and shared linking
 
-[appdemo/Makefile](../../../../appdemo/Makefile) compiles 9 `appdemo/src/*.cpp` and 6 `appdemo/src/view/*.cpp` into C++17. Find the header with `-I../libex2 -Isrc` and define `-DEX2DEMO -DLOG_BACKTRACE=1`. The location of `wndmain.o` is `out/dbg/appdemo_x11_x64/src/view/wndmain.o`, as it maintains the subdirectory structure of the source.
+[appdemo/Makefile](../../../../appdemo/Makefile) compiles `appdemo/src/*.cpp` and `appdemo/src/view/*.cpp` as C++17. With `CONF_CAIRO=y`, [cairo.mk](../../../../mkcore/cairo.mk) adds [appcr.cpp](../../../../appcommon/appcr.cpp) to the build and sets `CAIRO_OBJ` to the resulting object file. Find the header with `-I../libex2/excu -I../libex2/exgl -I../libex2/extk -Isrc` and define `-DEX2DEMO -DLOG_BACKTRACE=1`. The location of `wndmain.o` is `out/dbg/appdemo_x11_x64/src/view/wndmain.o`, as it maintains the subdirectory structure of the source.
 
 ```makefile
-$(TARGET): $(COBJS) $(CXXOBJS) $(EX2_FILE) Makefile
-	$(CXX) $(COBJS) $(CXXOBJS) $(ALIBS) $(LDFLAGS) -o $@
+$(TARGET): $(COBJS) $(CXXOBJS) $(CAIRO_OBJ) $(EX2_FILE) Makefile
+	$(CXX) $(COBJS) $(CXXOBJS) $(CAIRO_OBJ) $(ALIBS) $(LDFLAGS) -o $@
 ```
 
-- `LINK_LIBEX2_AR=y` specifies a static core with `ALIBS`, and the app links the necessary system libraries such as Cairo, FreeType, Fontconfig, GTK 3, and HarfBuzz. `_a.bin` means to include `libex2` statically.
+- `LINK_LIBEX2_AR=y` specifies a static core with `ALIBS`, and the Cairo build links Cairo, Pixman, FreeType, and Fontconfig. `_a.bin` means to include `libex2` statically.
 - If `LINK_LIBEX2_AR=n`, specify a shared library path to `EX2_FILE` and connect to `-L$(OUTDIR) -lex2_x11_x64`. When running, specify a path for the dynamic loader to find `.so`.
 
 ![static linking puts the necessary objects into the executable, and the shared link finds libex2_x11_x64.so when the loader executes.](img/appdemo-01-02-linkage.svg)
@@ -74,7 +76,7 @@ If `CONF_X11` is omitted, build it for framebuffer. The example below uses stati
 
 ```sh
 . /opt/fslc-xwayland/3.3/environment-setup-cortexa53-crypto-fslc-linux
-make -j"$(nproc)" CONF_SDK=MX8 CONF_X11=n RENDERER=cairo appdemo
+make -j"$(nproc)" CONF_SDK=MX8 CONF_X11=n CONF_CAIRO=y appdemo
 file out/dbg/appdemo_fb0_a64_a.bin
 ```
 
@@ -83,7 +85,7 @@ If `CONF_X11=n`, `-lX11` will be run out of the app's link options. The SDK's he
 
 ### Building on Windows
 
-On Windows, open the [Visual Studio 2022](../../../../build-vs2022/extk-1.2-x64.sln) or [Visual Studio 2026](../../../../build-vs2026/extk-1.2-vs2026.sln) solution and specify `appdemo` as your startup project. Visual Studio's default renderer is EXGL. To use Cairo, pass `/p:RENDERER=cairo` to MSBuild. The following terminal commands, FIFO, and device paths are for Linux.
+On Windows, open the [Visual Studio 2022](../../../../build-vs2022/extk-1.2-x64.sln) or [Visual Studio 2026](../../../../build-vs2026/extk-1.2-vs2026.sln) solution and specify `appdemo` as your startup project. Visual Studio's default renderer is EXGL. To use Cairo, pass `/p:CONF_CAIRO=y` to MSBuild. The following terminal commands, FIFO, and device paths are for Linux.
 
 ## 2. Running appdemo
 
@@ -96,7 +98,7 @@ Open a terminal that can connect to the X server on Linux and run the following 
 You can create an additional shared link executable and then compare the two files with `readelf`. Only the `NEEDED` entry in the shared build shows `libex2_x11_x64.so`. The last command specifies the shared library search path and runs the app.
 
 ```sh
-make -j"$(nproc)" CONF_X11=y LINK_LIBEX2_AR=n RENDERER=cairo appdemo
+make -j"$(nproc)" CONF_X11=y LINK_LIBEX2_AR=n CONF_CAIRO=y appdemo
 readelf -d out/dbg/appdemo_x11_x64_a.bin | grep NEEDED
 readelf -d out/dbg/appdemo_x11_x64.bin | grep NEEDED
 (cd appdemo && LD_LIBRARY_PATH="$PWD/../out/dbg" ../out/dbg/appdemo_x11_x64.bin)
@@ -107,8 +109,8 @@ readelf -d out/dbg/appdemo_x11_x64.bin | grep NEEDED
 To install only release executables, first build cores and apps at the top and call `install` in your app. If you specify only `RELEASE_BUILD=y`, build the optimized file into `out/rel/`. The second command below removes the debug information with `strip -d` and copies the executable to `pkg/bin_x11_x64/`.
 
 ```sh
-make -j"$(nproc)" CONF_X11=y RELEASE_BUILD=y RENDERER=cairo appdemo
-make -C appdemo CONF_X11=y RELEASE_BUILD=y RENDERER=cairo install
+make -j"$(nproc)" CONF_X11=y RELEASE_BUILD=y CONF_CAIRO=y appdemo
+make -C appdemo CONF_X11=y RELEASE_BUILD=y CONF_CAIRO=y install
 (cd appdemo && ../pkg/bin_x11_x64/appdemo_x11_x64_a.bin)
 ```
 
@@ -260,7 +262,7 @@ The app creates a FIFO that can only be read and written by the owner with `mkfi
 
 ## Wrapping up
 
-In the `RENDERER=cairo` build of appdemo, we moved the panel, inspected the widget tree with `enum`, and exited with `halt`. As you interact with the screen, terminal commands let you compare widget visibility with what you see.
+In the `CONF_CAIRO=y` build of appdemo, we moved the panel, inspected the widget tree with `enum`, and exited with `halt`. As you interact with the screen, terminal commands let you compare widget visibility with what you see.
 
 The next article shows how the main and GUI threads share the work of handling input and commands. Thank you for reading.
 
@@ -271,4 +273,4 @@ The next article shows how the main and GUI threads share the work of handling i
 - [[libex2-06] Configuring CONF_SDK and CONF_X11 in the mkcore build system](libex2-06.md)
 - [[appdemo-02] Starting and stopping two threads](appdemo-02.md)
 - [[appdemo-03] Building your own app from the example patterns](appdemo-03.md)
-- License: GPL-2.0+
+- License: MIT

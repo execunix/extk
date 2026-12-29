@@ -1,0 +1,337 @@
+# ExHost API
+
+[API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExHost.md)
+
+Open a desktop window and forward key and composition events to the editor. Select `Headless` to render without a display.
+
+[libex2/exux/exhost.h](../../../../libex2/exux/exhost.h) · [libex2/exux/exhost.cpp](../../../../libex2/exux/exhost.cpp)
+
+[`open`](#open) · [`renderPng`](#renderpng) · [`dispatchKey`](#dispatchkey) · [`dispatchTextInput`](#dispatchtextinput) · [`Input gates`](#input-gates) · [`runGui`](#rungui) · [`run`](#run)
+
+## open
+
+**Synopsis**
+
+```cpp
+#include <exhost.h>
+
+ExHost(int argc, char* argv[]);
+ExHost();
+enum Flags : uint32 { Resizable = 1U, Headless = 2U };
+bool open(const std::string& title, int32 w, int32 h, uint32 flags = 0U);
+ExWindow* window() const noexcept;
+bool hasDisplay() const noexcept;
+std::string displayName() const;
+void setTitle(const std::string& title);
+void setBackdrop(uint32 argb);
+uint32 getBackdrop() const noexcept;
+```
+
+**Arguments**
+
+`argc` and `argv` are program arguments. `title` is a UTF-8 title without embedded NUL. `w` and `h` are positive pixel dimensions. `flags` controls window behavior. `argb` sets the backdrop color.
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+`ExHost(argc, argv)` initializes `ExApp` and the Main Watch. Use the default constructor in an initialized application or in the [`runGui()`](#rungui) callback. `Resizable` permits resizing on X11 and Windows. The fb0 build requires `Headless`. Display windows forward title changes to [ExWindow::setTitle()](ExWindow.md#settitle).
+
+Call `setBackdrop()` before opening the host to set the initial background color. Changing the color after opening requests a full redraw. Setting the same color skips the request.
+
+**Returns**
+
+`open()` returns `true` on success and `false` for an already open host, invalid arguments, or initialization failure. `window()` returns the host-owned window or `nullptr`. Other getters return display availability, display name, or backdrop color.
+
+**Classification**
+
+Call `ExHost(argc, argv)` once on the main thread. Open the window on the GUI thread. Run headless operations on the thread that created the host.
+
+**See also**
+
+[`renderPng`](#renderpng) · [`run`](#run) · [Examples](#examples)
+
+## renderPng
+
+**Synopsis**
+
+```cpp
+#include <exhost.h>
+
+bool resizeHeadless(int32 w, int32 h);
+bool renderPng(const std::string& path);
+ExGateOf<ExHost, ExHostSize> onResize;
+```
+
+**Arguments**
+
+`w` and `h` specify the new size. `path` is the UTF-8 output path.
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+For PNG input and output in an EXGL-only build, set `CONF_IMAGE_PNG=y`.
+
+Open with `Headless`, arrange the widgets, and call `renderPng()`. A size change calls the receiver linked to [`onResize`](#input-gates) with the new size. The image uses the current viewport size.
+
+Resizing preserves the application’s `ExCanvas::dc` pointer even if the host reallocates the canvas. The application manages the lifetime of the object it points to.
+
+Calling `resizeHeadless()` with the current size returns `true` without calling that receiver. `renderPng()` renders pending changes and writes the current viewport. It rejects empty paths, invalid UTF-8, and embedded NULs. Create the parent directory before saving the image. See the [game snapshot example](../app/apptetris.md#examples).
+
+**Returns**
+
+Both functions return `true` on success and `false` if no headless window is open or if resizing or saving fails.
+
+**Classification**
+
+Call on the thread that created the headless host. A separate GUI thread is unnecessary.
+
+**See also**
+
+[`open`](#open) · [`buttons.cpp`](README.md#examples) · [Examples](#examples)
+
+## dispatchKey
+
+**Synopsis**
+
+```cpp
+#include <exhost.h>
+
+bool dispatchKey(const ExKey& key);
+static bool dispatchKeyTo(ExWidget& boundary, const ExKey& key);
+ExGateOf<ExHost, ExHostKey> onKey;
+```
+
+**Arguments**
+
+Use `ExKeyCode` in `key.code` and a combination of `ExModShift`, `ExModCtrl`, and `ExModAlt` in `key.mods`. `boundary` is the root of the input scope.
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+Routing stops when the receiver linked to [`onKey`](#input-gates) sets `consumed`. Use `key.ch` for shortcuts. A `Char` event can carry several committed UTF-8 characters in `key.text`. Set `consumed` after direct insertion to prevent duplicate input. Default handling forwards text to the input target and routes navigation within the focus scope. `dispatchKeyTo()` skips the host gates.
+
+On X11, the host processes the focus change from a pointer event before routing the next key. If the message queue is full, the host keeps the pointer message and retries when space is available.
+
+**Returns**
+
+Returns `true` if the event was handled.
+
+**Classification**
+
+Call on the GUI thread.
+
+**See also**
+
+[`dispatchTextInput`](#dispatchtextinput) · [`ExFocusScope`](ExFocusScope.md) · [Examples](#examples)
+
+## dispatchTextInput
+
+**Synopsis**
+
+```cpp
+#include <exhost.h>
+
+bool dispatchTextInput(const ExTextInput& input);
+static bool dispatchTextInputTo(ExWidget& boundary, const ExTextInput& input);
+std::function<ExTextInputTarget*()> textTarget;
+```
+
+**Arguments**
+
+`input` is a [composition event](ExTextInput.md). `boundary` sets the root for target lookup.
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+Return a custom editor from `textTarget` to receive text independently of widget focus. Returning `nullptr` requests normal focus lookup. A custom target’s rejection ends routing. `dispatchTextInputTo()` looks up the focus target in the active dialog or supplied subtree.
+
+**Returns**
+
+Returns `true` when the input target handles the event.
+
+**Classification**
+
+Call on the GUI thread.
+
+**See also**
+
+[`ExTextInputTarget`](ExTextInput.md#extextinputtarget) · [`ExTextField`](ExTextField.md) · [Examples](#examples)
+
+## Input gates
+
+Link receivers for keys, mouse buttons, close requests, frames, and size changes.
+
+**Synopsis**
+
+```cpp
+#include <exhost.h>
+
+struct ExHostKey    { const ExKey& key; bool consumed; };
+struct ExHostButton { int button; int32 x; int32 y; };
+struct ExHostPoint  { int32 x; int32 y; };
+struct ExHostClose  { bool allow; };
+struct ExHostFrame  {};
+struct ExHostSize   { int32 width; int32 height; };
+
+ExGateOf<ExHost, ExHostKey> onKey;
+ExGateOf<ExHost, ExHostButton> onButton;
+ExGateOf<ExHost, ExHostPoint> onPointerDown;
+ExGateOf<ExHost, ExHostClose> onCloseRequest;
+ExGateOf<ExHost, ExHostFrame> onFrame;
+ExGateOf<ExHost, ExHostSize> onResize;
+ExWeakLife lifetime() const;
+```
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+Each gate is an [ExGateOf](ExGate.md#exgateof) with one receiver. Link a member function, or a lambda bound to the lifetime of what it uses. The link ends when that lifetime ends, so the host never calls a destroyed view. A receiver takes the host and the argument, and answers in the out fields.
+
+```cpp
+host.onKey.link(view.lifetime(), [&view](ExHost*, ExHostKey* e) {
+    e->consumed = view.key(e->key);
+});
+```
+
+- `onKey` gets each key first. Set `consumed` to end the routing. See [dispatchKey](#dispatchkey) for the dispatch order.
+- `onButton` gets the mouse buttons other than the left one: 2 middle, 3 right, 4 and 5 wheel up and down.
+- `onPointerDown` runs before a left press is dispatched.
+- `onCloseRequest` runs when the window manager asks to close the window. Set `allow` to `false` to keep it open.
+- `onFrame` runs before each render.
+- `onResize` runs after the canvas was resized, with the new size.
+
+`lifetime()` ends with the host. Bind lambdas that use only the host, or what outlives it, to it. [block()](ExGate.md#block) stops a gate for a while without dropping the link.
+
+**Returns**
+
+`lifetime()` returns a token that expires when the host is destroyed.
+
+**Classification**
+
+Call on the GUI thread.
+
+**See also**
+
+[`ExGate`](ExGate.md) · [`dispatchKey`](#dispatchkey) · [`renderPng`](#renderpng)
+
+## runGui
+
+**Synopsis**
+
+```cpp
+#include <exhost.h>
+
+static int runGui(std::function<int()> entry);
+```
+
+**Arguments**
+
+`entry` creates the host, opens the window, runs the event loop on the GUI thread, and returns the exit code.
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+Initialize the application on the main thread with `ExHost app(argc, argv)`, then call `ExHost::runGui(entry)`. The Main Watch handles common I/O. On a separate GUI thread, [`ExApp::runGui()`](ExApp.md#rungui) calls `entry` while holding that thread’s `ExWatch` lock.
+
+Inside `entry`, create the host with `ExHost host;` and call `open()` and [`run()`](#run). The GUI thread handles window input, drawing, and timers. Release the window and widgets before `entry` returns. Then `runGui()` releases shared resources on the GUI thread. After the GUI thread exits, the main thread ends the process with `app.finish(rc)`.
+
+**Returns**
+
+Returns the result of `entry` after the GUI thread exits. Returns `EXIT_FAILURE` if `entry` is empty, a precondition is unmet, or the GUI thread’s `ExWatch` fails to start. If `entry` throws an exception, `runGui()` rethrows it on the main thread after the GUI thread exits.
+
+**Classification**
+
+Call once on the main thread after initializing the Main Watch and before opening the window. Leave the Main Watch unlocked.
+
+**See also**
+
+[`open`](#open) · [`run`](#run) · [`ExWatch`](ExWatch.md) · [Examples](#examples)
+
+## run
+
+**Synopsis**
+
+```cpp
+#include <exhost.h>
+
+static int mainLoop();
+int run();
+void quit(int rc = 0);
+void close();
+int finish(int rc);
+```
+
+**Arguments**
+
+`rc` is the exit code.
+
+**Library**
+
+`libextk` → `libex2`
+
+**Description**
+
+After opening the window, start the event loop with `run()` and request loop exit with `quit()`. When the loop ends, `run()` calls `close()` to release the input method and window. Callers using `mainLoop()` directly handle cleanup. Inside the [`runGui()`](#rungui) callback, `mainLoop()` uses the `ExWatch` that the GUI thread has already locked. Call `finish()` after headless work or initialization failure.
+
+**Returns**
+
+`mainLoop()` returns the loop result. With the default constructor, `run()` and `finish()` return the exit code. With `ExHost(argc, argv)`, both end the process with `ExApp::fini()`.
+
+**Classification**
+
+Run the event loop and release the window on the GUI thread. For a host created with `ExHost(argc, argv)`, call `finish()` on the main thread.
+
+**See also**
+
+[`open`](#open) · [`ExMainLoop`](Global.md#exmainloop) · [Examples](#examples)
+
+## Examples
+
+On X11 or Windows, closing the window ends the GUI thread and returns the exit code to the main thread.
+
+```cpp
+#include <exhost.h>
+
+int main(int argc, char* argv[]) {
+    ExHost app(argc, argv);
+    const int rc = ExHost::runGui([] {
+        ExHost host;
+        if (!host.open("Demo", 800, 480, ExHost::Resizable)) return 1;
+        return host.run();
+    });
+    return app.finish(rc);
+}
+```
+
+![The original selection survives preedit. Committing 한 replaces it. Cancellation restores the selection.](img/ExTextInput.svg)
+
+Call after placing and focusing a field in an open window. The provisional text stays out of the stored value and only “한” is inserted.
+
+```cpp
+#include <exhost.h>
+
+bool sendSyllable(ExHost& host) {
+    if (!host.dispatchTextInput({ExTextInput::Preedit, "하", 3})) return false;
+    return host.dispatchTextInput({ExTextInput::Commit, "한"});
+}
+```
+
+[libex2/exux/exhost.cpp](../../../../libex2/exux/exhost.cpp) · [Back to top](#exhost-api) · [API index](README.md)

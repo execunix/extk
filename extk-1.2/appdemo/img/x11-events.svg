@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="306" viewBox="0 0 960 306" role="img" aria-labelledby="title desc">
-  <title id="title">AppDemo의 X11 입력과 화면 갱신</title>
-  <desc id="desc">WatchGui이 X11 소켓과 Xlib 대기열을 읽고 ExMsg를 보냅니다. GUI가 메시지를 처리한 뒤 Cairo로 렌더링합니다. 화면 전송 후 Xlib에 남은 입력을 다시 확인합니다.</desc>
+  <title id="title">appdemo의 X11 입력과 화면 갱신</title>
+  <desc id="desc">WatchGui가 X11 소켓과 Xlib 대기열을 읽고 ExMsg를 보냅니다. GUI 스레드가 메시지를 처리한 뒤 EXGL 또는 Cairo로 그립니다. 화면을 전송한 뒤, 윈도우가 숨겨졌을 때와 그릴 영역이 없을 때 Xlib 대기열을 다시 확인합니다.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M0 0L10 5 0 10z" fill="#385e79"/>
@@ -14,7 +14,7 @@
     </style>
   </defs>
   <rect width="960" height="306" fill="#f9fcff" rx="12"/>
-  <text class="label" x="480" y="31">AppDemo · X11에서 한 프레임을 표시하는 과정</text>
+  <text class="label" x="480" y="31">appdemo · X11에서 한 프레임을 표시하는 과정</text>
   <g transform="translate(22,52)">
     <rect class="step" width="188" height="72" rx="9"/>
     <text class="label" x="94" y="29">WatchGui</text><text x="94" y="53">X11 소켓 · epoll</text>
@@ -23,14 +23,16 @@
     <text class="label" x="345" y="29">onXeventSample()</text><text x="345" y="53">윈도우 ID · 좌표 · 키 · 확정 문자</text>
     <path class="flow" d="M458 36h36"/>
     <rect class="step" x="498" width="161" height="72" rx="9"/>
-    <text class="label" x="578" y="29">ExMsgFifo</text><text x="578" y="53">순서대로 전달</text>
+    <text class="label" x="578" y="29">ExMsgFifo</text><text x="578" y="53">256칸 · 순서 유지</text>
     <path class="flow" d="M659 36h36"/>
     <rect class="step" x="699" width="217" height="72" rx="9"/>
     <text class="label" x="807" y="29">DefWndProc()</text><text x="807" y="53">필터 · 기본 처리 · 핸들러</text>
     <path class="flow" d="M807 72v54"/>
     <text x="706" y="104">타이머와 손상 영역</text>
     <rect class="draw" x="699" y="130" width="217" height="72" rx="9"/>
-    <text class="label" x="807" y="159">LcdOut::onFlush()</text><text x="807" y="183">ExCanvas · Cairo</text>
+    <text class="label" x="807" y="159">LcdOut::onFlush()</text><text x="807" y="183">EXGL / Cairo</text>
+    <path class="flow" stroke-dasharray="5 4" d="M699 145H679V119H376V76"/>
+    <text x="502" y="108">윈도우 숨김 또는 빈 영역</text>
     <path class="flow" d="M699 166h-36"/>
     <rect class="draw" x="498" y="130" width="161" height="72" rx="9"/>
     <text class="label" x="578" y="159">XPutImage()</text><text x="578" y="183">XFlush()</text>

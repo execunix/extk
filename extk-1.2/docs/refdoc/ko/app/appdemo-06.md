@@ -42,7 +42,7 @@ Gui   acknowledgments.send(*input) → post() → Main  resume() → ioAdd()
 
 입력마다 512바이트 버퍼를 두고 한 번에 최대 511바이트를 읽습니다. GUI 스레드의 `WatchGui::onCommand()`는 표준 입력을 줄 단위로 조립하고 FIFO에서 한 번 읽은 내용은 한 명령으로 처리합니다. 표준 입력이 끝나면 줄바꿈이 없는 마지막 명령도 처리하고 감시를 끝냅니다. FIFO에는 한 명령의 로그를 확인한 뒤 다음 명령을 보내주세요. `dispatchCommand()`는 앞뒤 공백을 지우고 빈 줄이면 직전 명령을 복원합니다. `strsplit()`으로 분리한 인자는 `argv`에 최대 32개까지 담습니다.
 
-[WatchGui](../../../../appdemo/src/watch.h)는 명령 콜백 네 개를 `ExCallback cbcmdline[4]`에 보관합니다. [명령 등록 코드](../../../../appdemo/src/appdemo.cpp)는 배열의 각 콜백을 같은 우선순위로 직접 등록합니다. 공용 풀의 슬롯은 사용하지 않습니다. [ExCallbackList](../../../../libex2/excallback.cpp)는 네 번째로 등록한 `cmdline_coverage`부터 `cmdline_window`, `cmdline_dprint`, `cmdline_halt` 순으로 호출합니다. 명령을 처리한 콜백이 `Ex_Break`를 반환하면 그 입력의 순회가 끝납니다.
+[WatchGui](../../../../appdemo/src/watch.h)는 명령 콜백 네 개를 `ExCallback cbcmdline[4]`에 보관합니다. [명령 등록 코드](../../../../appdemo/src/appdemo.cpp)는 배열의 각 콜백을 같은 우선순위로 직접 등록합니다. 공용 풀의 슬롯은 사용하지 않습니다. [ExCallbackList](../../../../libex2/excu/excallback.cpp)는 네 번째로 등록한 `cmdline_coverage`부터 `cmdline_window`, `cmdline_dprint`, `cmdline_halt` 순으로 호출합니다. 명령을 처리한 콜백이 `Ex_Break`를 반환하면 그 입력의 순회가 끝납니다.
 
 | 명령 | 확인할 결과 |
 | --- | --- |
@@ -54,7 +54,7 @@ Gui   acknowledgments.send(*input) → post() → Main  resume() → ioAdd()
 
 ## 종료와 정리 확인하기
 
-첫 번째 터미널에 `halt`를 입력해주세요. [GUI 루프](../../../../libex2/exwatch.cpp)가 반환하면 GUI 스레드가 `gWndMain->stopFrames()`로 애니메이션을 중지한 뒤 남은 윈도우를 파괴하고 명령 콜백과 터치 기록을 정리합니다. 이어서 출력 표면을 해제하고 `WatchGui::cleanup()`으로 화면 장치를 정리합니다.
+첫 번째 터미널에 `halt`를 입력해주세요. [GUI 루프](../../../../libex2/extk/exmodal.cpp)가 반환하면 GUI 스레드가 `gWndMain->stopFrames()`로 애니메이션을 중지한 뒤 남은 윈도우를 파괴하고 명령 콜백과 터치 기록을 정리합니다. 이어서 출력 표면을 해제하고 `WatchGui::cleanup()`으로 화면 장치를 정리합니다.
 
 `ExApp::runGui()`가 GUI 스레드 종료를 기다린 뒤 반환하면 메인 스레드가 `WatchApp::cleanup()`으로 표준 입력 감시와 FIFO, 워치독을 정리합니다. `finiRes()`로 리소스를 해제한 뒤 화면 장치 초기화에 성공했다면 [saveEnv()](../../../../appdemo/src/env.cpp)로 `appdemo/ex2demo.ini`에 설정을 저장합니다. 마지막으로 `gWatchApp.fini()`와 `ExApp::fini()`를 차례로 호출합니다. 정상 종료 로그에서 `WatchGui::cleanup`과 `fini(0)`을 확인해주세요.
 

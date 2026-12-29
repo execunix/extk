@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #ifndef __windows_h__
@@ -17,7 +17,7 @@ public:
 
     void onInit() override;
     void onActivate() override;
-    bool onKey(const EtKey& key) override;
+    bool onKey(const ExKey& key) override;
     bool onWheel(int32 rows) override;
     void onTick() override;
     void onPlayerChanged() override;
@@ -33,20 +33,20 @@ private:
     void updateNowPlaying();
     void updateNowPlayingTime();
 
-    EtListBox* lstMenu = nullptr;
-    EtListBox* lstRecent = nullptr;
-    EtLabel* lblClock = nullptr;
-    EtLabel* lblDate = nullptr;
-    EtLabel* lblSection = nullptr;
-    EtLabel* lblSourceInfo = nullptr;
-    EtLabel* lblEmpty = nullptr;
-    EtPanel* pnlNowPlaying = nullptr;
-    EtLabel* lblNpGlyph = nullptr;
-    EtImage* imgNpCover = nullptr;
-    EtLabel* lblNpState = nullptr;
-    EtLabel* lblNpTitle = nullptr;
-    EtLabel* lblNpTime = nullptr;
-    EtProgressBar* prgNp = nullptr;
+    ExListBox* lstMenu = nullptr;
+    ExListBox* lstRecent = nullptr;
+    ExLabel* lblClock = nullptr;
+    ExLabel* lblDate = nullptr;
+    ExLabel* lblSection = nullptr;
+    ExLabel* lblSourceInfo = nullptr;
+    ExLabel* lblEmpty = nullptr;
+    ExPanel* pnlNowPlaying = nullptr;
+    ExLabel* lblNpGlyph = nullptr;
+    ExLabel* imgNpCover = nullptr;
+    ExLabel* lblNpState = nullptr;
+    ExLabel* lblNpTitle = nullptr;
+    ExLabel* lblNpTime = nullptr;
+    ExProgressBar* prgNp = nullptr;
 
     bool focusMenu = true;
     int32 section = -1;
@@ -74,7 +74,7 @@ public:
     void onReady() override;
     void onActivate() override;
     void onDeactivate() override;
-    bool onKey(const EtKey& key) override;
+    bool onKey(const ExKey& key) override;
     bool onWheel(int32 rows) override;
     void onPlayerChanged() override;
     void onSettingsChanged(const SettingsChange& change) override;
@@ -91,19 +91,19 @@ private:
     void loadThumb();
     uint32 onThumbTimer(ExTimer* timer, ExCbInfo* cbinfo);
 
-    EtLabel* lblTitle = nullptr;
-    EtLabel* lblPath = nullptr;
-    EtTabBar* tabSort = nullptr;
-    EtListBox* lstItems = nullptr;
-    EtLabel* lblEmpty = nullptr;
-    EtLabel* lblGlyph = nullptr;
-    EtImage* imgThumb = nullptr;
-    EtLabel* lblName = nullptr;
-    EtLabel* lblType = nullptr;
-    EtLabel* lblDetail[3] = { nullptr, nullptr, nullptr };
-    EtXmlButton* btnOpen = nullptr;
-    EtXmlButton* btnQueue = nullptr;
-    EtLabel* lblNowPlaying = nullptr;
+    ExLabel* lblTitle = nullptr;
+    ExLabel* lblPath = nullptr;
+    ExTabBar* tabSort = nullptr;
+    ExListBox* lstItems = nullptr;
+    ExLabel* lblEmpty = nullptr;
+    ExLabel* lblGlyph = nullptr;
+    ExLabel* imgThumb = nullptr;
+    ExLabel* lblName = nullptr;
+    ExLabel* lblType = nullptr;
+    ExLabel* lblDetail[3] = { nullptr, nullptr, nullptr };
+    ExXmlButton* btnOpen = nullptr;
+    ExXmlButton* btnQueue = nullptr;
+    ExLabel* lblNowPlaying = nullptr;
 
     MediaKind kind = MediaKind::Music;
     std::string dir;                    // "" = sources root
@@ -120,7 +120,7 @@ public:
 
     void onInit() override;
     void onActivate() override;
-    bool onKey(const EtKey& key) override;
+    bool onKey(const ExKey& key) override;
     bool onWheel(int32 rows) override;
     void onTick() override;
     void onPlayerChanged() override;
@@ -131,20 +131,20 @@ private:
     void updateTime();
     void syncPlaybackSettings();
 
-    EtLabel* lblGlyph = nullptr;
-    EtImage* imgCover = nullptr;
-    EtLabel* lblQueueInfo = nullptr;
-    EtLabel* lblState = nullptr;
-    EtLabel* lblTitle = nullptr;
-    EtLabel* lblSub = nullptr;
-    EtLabel* lblBackend = nullptr;
-    EtProgressBar* prgPos = nullptr;
-    EtLabel* lblElapsed = nullptr;
-    EtLabel* lblTotal = nullptr;
-    EtXmlButton* btnPause = nullptr;
-    EtSwitch* swRepeat = nullptr;
-    EtSwitch* swShuffle = nullptr;
-    EtListBox* lstPlaylist = nullptr;
+    ExLabel* lblGlyph = nullptr;
+    ExLabel* imgCover = nullptr;
+    ExLabel* lblQueueInfo = nullptr;
+    ExLabel* lblState = nullptr;
+    ExLabel* lblTitle = nullptr;
+    ExLabel* lblSub = nullptr;
+    ExLabel* lblBackend = nullptr;
+    ExProgressBar* prgPos = nullptr;
+    ExLabel* lblElapsed = nullptr;
+    ExLabel* lblTotal = nullptr;
+    ExXmlButton* btnPause = nullptr;
+    ExSwitch* swRepeat = nullptr;
+    ExSwitch* swShuffle = nullptr;
+    ExListBox* lstPlaylist = nullptr;
     bool playlistBuilt = false;
     uint64 shownPlaylistRevision = 0;
     int32 shownTrack = -1;
@@ -165,7 +165,7 @@ public:
     void onReady() override;
     void onActivate() override;
     void onDeactivate() override;
-    bool onKey(const EtKey& key) override;
+    bool onKey(const ExKey& key) override;
     bool onWheel(int32 rows) override;
     void onSettingsChanged(const SettingsChange& change) override;
 
@@ -175,13 +175,13 @@ private:
     void updateState();
     uint32 onSlideTimer(ExTimer* timer, ExCbInfo* cbinfo);
 
-    EtImage* imgSlide = nullptr;
-    EtLabel* lblError = nullptr;
-    EtPanel* pnlInfo = nullptr;
-    EtLabel* lblName = nullptr;
-    EtLabel* lblMeta = nullptr;
-    EtLabel* lblIndex = nullptr;
-    EtLabel* lblState = nullptr;
+    ExLabel* imgSlide = nullptr;
+    ExLabel* lblError = nullptr;
+    ExPanel* pnlInfo = nullptr;
+    ExLabel* lblName = nullptr;
+    ExLabel* lblMeta = nullptr;
+    ExLabel* lblIndex = nullptr;
+    ExLabel* lblState = nullptr;
 
     std::vector<MediaEntry> pictures;
     int32 cur = -1;
@@ -199,7 +199,7 @@ public:
     void onReady() override;
     void onActivate() override;
     void onDeactivate() override;
-    bool onKey(const EtKey& key) override;
+    bool onKey(const ExKey& key) override;
     void onSettingsChanged(const SettingsChange& change) override;
 
 private:
@@ -211,20 +211,20 @@ private:
     void reloadLibrary();
     void restoreDefaults();
 
-    EtLabel* lblConfig = nullptr;
-    EtPanel* pnlFocus = nullptr;
-    EtLabel* lblPlayerInfo = nullptr;
-    EtComboBox* cmbPlayer = nullptr;
-    EtSlider* sldVolume = nullptr;
-    EtLabel* lblVolume = nullptr;
-    EtSpinBox* spnSlide = nullptr;
-    EtSwitch* swHidden = nullptr;
-    EtSwitch* swRepeat = nullptr;
-    EtSwitch* swShuffle = nullptr;
-    EtSwitch* swTheme = nullptr;
-    EtLabel* lblTheme = nullptr;
-    EtLabel* lblSrc[3] = { nullptr, nullptr, nullptr };
-    EtXmlButton* actionButtons[2] = { nullptr, nullptr };
+    ExLabel* lblConfig = nullptr;
+    ExPanel* pnlFocus = nullptr;
+    ExLabel* lblPlayerInfo = nullptr;
+    ExComboBox* cmbPlayer = nullptr;
+    ExSlider* sldVolume = nullptr;
+    ExLabel* lblVolume = nullptr;
+    ExSpinBox* spnSlide = nullptr;
+    ExSwitch* swHidden = nullptr;
+    ExSwitch* swRepeat = nullptr;
+    ExSwitch* swShuffle = nullptr;
+    ExSwitch* swTheme = nullptr;
+    ExLabel* lblTheme = nullptr;
+    ExLabel* lblSrc[3] = { nullptr, nullptr, nullptr };
+    ExXmlButton* actionButtons[2] = { nullptr, nullptr };
     int32 actionBorderWidth[2] = { 0, 0 };
     uint32 actionBorderColor[2] = { 0U, 0U }; // authored Night colors
     int32 row = 0;

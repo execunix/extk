@@ -1,5 +1,6 @@
 #
 # Copyleft 2007 C.H Park <execunix@gmail.com>
+# SPDX-License-Identifier: MPL-2.0
 #
 
 #############################################################################
@@ -32,14 +33,14 @@ ifeq ($(CONF_X11), y)
 DFLAG += -DCONF_X11
 endif
 # Generated applications also need the source root when OUTDIR is external.
-DFLAG += -DET_SOURCE_ROOT=\"$(abspath $(TOPDIR))\" -DET_BUILD_OUT=\"$(abspath $(OUTDIR))\"
-DFLAG += -DET_BUILD_CONF=\"$(CONF)\" -DET_BUILD_MACH=\"$(MACH)\"
-DFLAG += -DET_BUILD_RELEASE=$(if $(filter y,$(RELEASE_BUILD)),1,0)
+DFLAG += -DEX_SOURCE_ROOT=\"$(abspath $(TOPDIR))\" -DEX_BUILD_OUT=\"$(abspath $(OUTDIR))\"
+DFLAG += -DEX_BUILD_CONF=\"$(CONF)\" -DEX_BUILD_MACH=\"$(MACH)\"
+DFLAG += -DEX_BUILD_RELEASE=$(if $(filter y,$(RELEASE_BUILD)),1,0)
 
 CXXSRCS += $(sort $(wildcard src/*.cpp))
 CXXOBJS := $(addprefix $(OBJDIR)/, $(addsuffix .o, $(basename $(CXXSRCS))))
 
-INCS += -I../libex2 -I../libextk -Isrc
+INCS += $(EXUX_INCS) -Isrc
 
 ifeq ($(CONF_X11), y)
 LIBS += -lX11
@@ -47,7 +48,8 @@ endif
 LIBS += -lcairo -lpthread -lm
 LIBS += -lz -lpng16 -ljpeg -lpixman-1 -lfreetype -lfontconfig
 LIBS += -lharfbuzz -licui18n -licuuc -licudata
-ALIBS += $(TK_FILE) $(OUTDIR)/libex2$(CONF)$(MACH).a
+include $(TOPDIR)/mkcore/cairo.mk
+ALIBS += $(CAIRO_OBJ) $(TK_FILE) $(OUTDIR)/libex2$(CONF)$(MACH).a
 
 STRIP ?= $(CCPREFIX)strip
 
@@ -67,9 +69,9 @@ $(OBJDIR)/%.o: %.cpp $(OBJDIR)/%.d Makefile $(TOPDIR)/mkcore/config.mk
 
 # libextk refreshes the matching core archive before the final link.
 $(TK_FILE): force-libextk
-	$(MAKE) -C $(TOPDIR)/libextk RENDERER=cairo target-ar CONF_X11=$(CONF_X11) OUTDIR="$(abspath $(OUTDIR))"
+	$(MAKE) -C $(TOPDIR)/libex2/exux target-ar CONF_X11=$(CONF_X11) OUTDIR="$(abspath $(OUTDIR))"
 
-$(TARGET): $(CXXOBJS) $(TK_FILE)
+$(TARGET): $(CXXOBJS) $(CAIRO_OBJ) $(TK_FILE)
 	$(CXX) $(CXXOBJS) $(ALIBS) $(LDFLAGS) -o $@
 
 .PHONY: all strip clean release install force-libextk test test-x11
@@ -86,7 +88,7 @@ vpath x11_%.cpp test
 CXXSRCS += $(notdir $(wildcard test/x11_*.cpp))
 $(XTEST)/present: LDFLAGS += -Wl,--wrap=XPutImage
 $(XTEST)/input: LDFLAGS += -Wl,--wrap=XGetIMValues,--wrap=XVaCreateNestedList,--wrap=Xutf8LookupString
-$(XTESTS): $(XTEST)/%: $(OBJDIR)/x11_%.o $(TK_FILE)
+$(XTESTS): $(XTEST)/%: $(OBJDIR)/x11_%.o $(CAIRO_OBJ) $(TK_FILE)
 	@mkdir -p $(dir $@)
 	$(CXX) $< $(ALIBS) $(LDFLAGS) -o $@
 

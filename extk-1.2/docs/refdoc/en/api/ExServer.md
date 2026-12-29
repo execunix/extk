@@ -4,7 +4,7 @@
 
 Listen on a TCP or local socket address. After accepting a connection, use an `ExSocket` to exchange data.
 
-[libex2/exsocket.h](../../../../libex2/exsocket.h) · [libex2/exsocket.cpp](../../../../libex2/exsocket.cpp)
+[libex2/excu/exsocket.h](../../../../libex2/excu/exsocket.h) · [libex2/excu/exsocket.cpp](../../../../libex2/excu/exsocket.cpp)
 
 [`listen`](#listen) · [`accept`](#accept) · [`localAddress`](#localaddress)
 
@@ -17,7 +17,7 @@ Bind a listening socket to an address.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool listen(ExWatch* watch, const ExSockAddr& address, int32 backlog = 16);
 ```
@@ -55,7 +55,7 @@ Hand one waiting connection to a socket.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool accept(ExSocket& socket, ExWatch* watch = nullptr);
 ```
@@ -92,7 +92,7 @@ Return the address the server listens on.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExSockAddr localAddress() const;
 ```
@@ -122,7 +122,7 @@ I/O. Call on the thread of the server's watch.
 Greet each client and close its connection after the greeting is sent. The server keeps accepted sockets in a vector; `flushAndClose()` closes each one once its output is written.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 #include <memory>
 #include <string>
@@ -191,4 +191,4 @@ int main() {
 
 The program prints `hello 127.0.0.1:` followed by the client port. A long-running server should also remove closed sockets from the vector, for example in a receiver linked to each one.
 
-[Build and run this example](README.md#run-standalone-examples) · [stream.cpp](../../../../libextk/tests/stream.cpp) · [Back to top](#exserver-api) · [API index](README.md)
+[Build and run this example](README.md#run-standalone-examples) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [Back to top](#exserver-api) · [API index](README.md)

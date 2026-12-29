@@ -46,11 +46,11 @@ With `--window 2`, the client can send a second request before receiving the fir
 
 Reading device data and checking response deadlines continue even when the application has nothing to draw. A development PC might show round-trip times in a window while a device reads the same data and logs it. Both can share the same event handling and communication code.
 
-[libex2/core.mk](../../../../libex2/core.mk) selects sources for watches, timers, callbacks, streams, sockets, and related features from `libex2/` to build the static `libec2` library. [ec2.h](../../../../libex2/ec2.h) gathers the public headers for this configuration. The build excludes widgets, windows, renderers, and the GUI message loop.
+[libex2/core.mk](../../../../libex2/core.mk) selects sources for watches, timers, callbacks, streams, sockets, and related features from `libex2/` to build the static `libec2` library. [excu2.h](../../../../libex2/excu/excu2.h) gathers the public headers for this configuration. The build excludes widgets, windows, renderers, and the GUI message loop.
 
 | Component | Responsibility | Source |
 | --- | --- | --- |
-| `libec2` | Invokes registered callbacks when events arrive and handles timers and I/O. | [ExWatch](../../../../libex2/exwatch.cpp) · [ExStream](../../../../libex2/exstream.cpp) |
+| `libec2` | Invokes registered callbacks when events arrive and handles timers and I/O. | [ExWatch](../../../../libex2/excu/exwatch.cpp) · [ExStream](../../../../libex2/excu/exstream.cpp) |
 | `appcore` | Reads test options, builds requests, verifies replies, and prints results. | [Command parser](../../../../appcore/src/command.cpp) · [Runner](../../../../appcore/src/runner.cpp) |
 | `appdemo` | Creates the main window with the `libex2` UX library. The title widget shows the status of the server specified by `APPDEMO_CORE`. Four terminals show replies from the server started with `Connect 4`. | [CoreClient](../../../../appdemo/src/coreclient.h) · [WndMain](../../../../appdemo/src/view/wndmain.cpp) |
 
@@ -71,7 +71,7 @@ Start with `--selftest tcp`. The operating system assigns a free loopback port, 
 
 The server and client default to `127.0.0.1`. To connect from another device, pass the server's IP address to `--host` on the server and the same address and port to `--client` on the client. For example, if the server address is `192.168.1.20`, use `--client 192.168.1.20:5000`. Set the same `--count` on both sides to see results for a single session immediately.
 
-`appdemo` draws the interface with [libex2](../../../../libex2/ex2.h). It shares the [frame encoding and validation code](../../../../appcore/src/protocol.h) with `appcore`. The two programs exchange test data over TCP, so each executable needs only one of the libraries.
+`appdemo` draws the interface with [libex2](../../../../libex2/extk/extk2.h). It shares the [frame encoding and validation code](../../../../appcore/src/protocol.h) with `appcore`. The two programs exchange test data over TCP, so each executable needs only one of the libraries.
 
 ## 4. The twelve self-tests
 
@@ -121,7 +121,7 @@ out/dbg/appcore_linux_x64_a.bin --client 127.0.0.1:5101 --test udp --count 3 --t
 
 ![Even when the third UDP request gets no reply, the Main Watch checks timers again after the I/O wait. After 500 ms, it records a failure and ends the event loop.](img/appcore-01-03-event-loop.svg)
 
-How can the test end without a reply? [ExWatch::process()](../../../../libex2/exwatch.cpp) runs expired timers and limits the I/O wait to the time remaining until the next timer expires. The loop checks timers again when the wait ends, even if the socket receives no data.
+How can the test end without a reply? [ExWatch::process()](../../../../libex2/excu/exwatch.cpp) runs expired timers and limits the I/O wait to the time remaining until the next timer expires. The loop checks timers again when the wait ends, even if the socket receives no data.
 
 The client's [checkDeadline()](../../../../appcore/src/test/network.cpp) calculates the remaining time from the request timestamp. If time remains, it restarts the timer. Once the deadline passes, `timeout()` calls [Run::fail()](../../../../appcore/src/runner.cpp) to record the failure and `setHalt()` ends the loop.
 

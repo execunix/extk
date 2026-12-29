@@ -1,8 +1,9 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
+#include "../../../appcommon/appcr.h"
 #include "../osal/osal.h"
 #include "../watch.h"
 #include "wgtpopup.h"
@@ -24,25 +25,25 @@ static constexpr int32 dialog_h = 190;
  */
 void WgtPopup::onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
-    ExCairo cr(canvas, damage);
-    const ExCairo::Rect all(wgtres->calcRect());
+    AppCr cr(canvas, damage);
+    const AppCr::Rect all(wgtres->calcRect());
 
     ExRect dlg(drag.rect());
     dlg.move(static_cast<int32>(all.x), static_cast<int32>(all.y));
-    const ExCairo::Rect box(dlg);
+    const AppCr::Rect box(dlg);
 
     drawModalPane(cr, all, box);
 
-    ExCairo::Rect rc(box);
+    AppCr::Rect rc(box);
     rc.x += 16.;
     rc.w -= 32.;
     rc.y += 12.;
     rc.h = 30.;
-    drawText(cr, &title[0], rc, 19., res.c.fg, ExCairo::Left | ExCairo::VCenter, true);
+    drawText(cr, &title[0], rc, 19., res.c.fg, AppCr::Left | AppCr::VCenter, true);
 
     rc.y += 44.;
     rc.h = 44.;
-    drawText(cr, &message[0], rc, 15., res.c.fg_dim, ExCairo::Left | ExCairo::Top);
+    drawText(cr, &message[0], rc, 15., res.c.fg_dim, AppCr::Left | AppCr::Top);
 }
 
 /**
@@ -116,7 +117,7 @@ uint32 WgtPopup::onKeyDown(ExMsg& message, const bool shift)
     if (message.wParam == VK_LEFT || message.wParam == VK_RIGHT) {
         ExFocusScope(*this).move(message.wParam == VK_LEFT ? -1 : 1);
     } else {
-        return EtDialog::onKeyDown(message, shift);
+        return ExDialog::onKeyDown(message, shift);
     }
     return Ex_Break;
 }

@@ -1,10 +1,10 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MPL-2.0
  */
 
 #include "workfiles.h"
-#include <ettextlayout.h>
+#include <extextlayout.h>
 #include <exiconv.h>
 
 #include <algorithm>
@@ -115,7 +115,7 @@ std::string snippet(std::string_view line, const std::vector<size_t>& breaks, si
 void findLines(const std::string& path, const std::string& text, const std::string& needle,
                std::vector<SearchHit>& out) {
     std::string folded;
-    if (!etNormalizeNfc(text, folded)) return;
+    if (!exNormalizeNfc(text, folded)) return;
     folded = lowerAscii(std::move(folded));
     size_t begin = text.compare(0, 3, "\xEF\xBB\xBF") == 0 ? 3U : 0U;
     size_t original = begin;
@@ -132,14 +132,14 @@ void findLines(const std::string& path, const std::string& text, const std::stri
             ++line;
         }
         const auto normalized = std::string_view(folded).substr(begin, next - begin);
-        const auto boundaries = etGraphemeBoundaries(normalized);
+        const auto boundaries = exGraphemeBoundaries(normalized);
         if (boundaries.empty()) return;
         const size_t index = std::upper_bound(boundaries.begin(), boundaries.end(), pos - begin)
                              - boundaries.begin() - 1;
         const size_t end = text.find('\n', original);
         auto raw = std::string_view(text).substr(original, end - original);
         if (!raw.empty() && raw.back() == '\r') raw.remove_suffix(1);
-        const auto offsets = etGraphemeBoundaries(raw);
+        const auto offsets = exGraphemeBoundaries(raw);
         if (index < offsets.size()) {
             out.push_back({path, snippet(raw, offsets, index), line, static_cast<int32>(index + 1)});
         }
@@ -229,7 +229,7 @@ bool searchWorkFiles(const std::string& dir, const std::string& query,
         return false;
     }
     std::string needle;
-    if (!etNormalizeNfc(query, needle)) return false;
+    if (!exNormalizeNfc(query, needle)) return false;
     needle = lowerAscii(std::move(needle));
     size_t remaining = entryLimit;
     size_t budget = searchLimit;

@@ -1,10 +1,10 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MPL-2.0
  */
 
-#include <ethost.h>
-#include <etwidget.h>
+#include <exhost.h>
+#include <exbasic.h>
 
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
@@ -88,11 +88,11 @@ bool expectFrame(Display* display, Window window, Colors expected, const char* w
     return true;
 }
 
-EtScreen* makeScreen(ExWindow* window, Colors colors) {
-    auto* screen = EtScreen::create(window);
+ExScreen* makeScreen(ExWindow* window, Colors colors) {
+    auto* screen = ExScreen::create(window);
     screen->setGeometry(0, 0, width, height);
     const auto panel = [screen](int y, uint32 color) {
-        auto* p = EtPanel::create(screen);
+        auto* p = ExPanel::create(screen);
         p->setGeometry(0, y, width, height / 2);
         p->setBg(color);
     };
@@ -101,8 +101,8 @@ EtScreen* makeScreen(ExWindow* window, Colors colors) {
     return screen;
 }
 
-EtPanel* makePatch(EtScreen* screen, int y, uint32 color) {
-    auto* patch = EtPanel::create(screen);
+ExPanel* makePatch(ExScreen* screen, int y, uint32 color) {
+    auto* patch = ExPanel::create(screen);
     patch->setGeometry((width - patchSize) / 2, y - patchSize / 2, patchSize, patchSize);
     patch->setBg(color);
     return patch;
@@ -144,7 +144,7 @@ int main(int argc, char* argv[]) {
     std::signal(SIGALRM, hardTimeout);
     alarm(15);
 
-    EtHost host(argc, argv);
+    ExHost host(argc, argv);
     if (!host.open("libextk X11 presentation test", width, height)) {
         return host.finish(EXIT_FAILURE);
     }
@@ -153,8 +153,8 @@ int main(int argc, char* argv[]) {
     probe.window = window->getHwnd();
     if (!waitForWindow(display, probe.window)) return host.finish(EXIT_FAILURE);
 
-    EtScreen* first = makeScreen(window, oldFrame);
-    EtScreen* second = makeScreen(window, newFrame);
+    ExScreen* first = makeScreen(window, oldFrame);
+    ExScreen* second = makeScreen(window, newFrame);
     auto* upper = makePatch(second, height / 4, newFrame.upper);
     auto* lower = makePatch(second, height * 3 / 4, newFrame.lower);
     second->setVisible(false);

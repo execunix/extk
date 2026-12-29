@@ -1,13 +1,13 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #ifndef __wgtpopup_h__
 #define __wgtpopup_h__
 
-#include <ex2.h>
-#include <etdialog.h>
+#include <extk2.h>
+#include <exdialog.h>
 #include "popupdrag.h"
 #include "wgtbutton.h"
 
@@ -15,10 +15,10 @@ namespace demo2 {
 
 // WgtPopup - a modal message box.
 //
-// The overlay swallows outside clicks. EtDialog::exec() registers a local
+// The overlay swallows outside clicks. ExDialog::exec() registers a local
 // control before focus changes and runs the Main Watch until accept/reject.
 /** @brief 메시지와 확인 응답을 처리하는 모달 팝업이다. */
-class WgtPopup : public EtDialog {
+class WgtPopup : public ExDialog {
 private:
     WgtButton   btn_ok;
     WgtButton   btn_cancel;

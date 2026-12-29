@@ -105,7 +105,7 @@ VS2022의 출력 경로는 `build-vs2022/appcore/x64/Release/appcore.exe`입니�
 Linux의 `extk-1.2/`에서 실행합니다.
 
 ```sh
-g++ -std=c++17 -Wall -Wextra -DEX_CORE_ONLY -Ilibex2 -Iappcore/src \
+g++ -std=c++17 -Wall -Wextra -DEX_CORE_ONLY -Ilibex2/excu -Iappcore/src \
     out/udp_once.cpp out/dbg/libec2_linux_x64.a -pthread -o out/udp_once
 ```
 
@@ -114,11 +114,11 @@ g++ -std=c++17 -Wall -Wextra -DEX_CORE_ONLY -Ilibex2 -Iappcore/src \
 MSYS2 MINGW64 셸의 `extk-1.2/`에서 실행합니다.
 
 ```sh
-g++ -std=c++17 -Wall -Wextra -DWIN32 -DEX_CORE_ONLY -Ilibex2 -Iappcore/src \
+g++ -std=c++17 -Wall -Wextra -DWIN32 -DEX_CORE_ONLY -Ilibex2/excu -Iappcore/src \
     out/udp_once.cpp out/dbg/libec2_win32_x64.a -pthread -lws2_32 -o out/udp_once.exe
 ```
 
-`-Ilibex2`는 `<ec2.h>`를 찾고, `-Iappcore/src`는 시험용 `protocol.h`를 찾습니다. 정적 라이브러리는 이를 참조하는 예제 소스 뒤에 둡니다. Windows에서는 그 뒤에 Winsock 라이브러리 `-lws2_32`를 추가합니다.
+`-Ilibex2/excu`는 `<excu2.h>`를 찾고, `-Iappcore/src`는 시험용 `protocol.h`를 찾습니다. 정적 라이브러리는 이를 참조하는 예제 소스 뒤에 둡니다. Windows에서는 그 뒤에 Winsock 라이브러리 `-lws2_32`를 추가합니다.
 
 ### 3.3. 두 터미널에서 실행
 
@@ -223,7 +223,7 @@ make -j4 CONF_X11=y appdemo
 2. 복사 구간이 끝나면 Main Watch의 잠금이 풀립니다. 제목이 바뀌었을 때만 `setTitle()`과 `damage()`를 호출합니다. 이때 Main Watch는 다음 응답을 처리할 수 있습니다.
 3. 메인 윈도우가 남아 있으면 `finishFrame()`이 Main Watch를 잠시 다시 잠급니다. 표시 중 상태를 해제하고 그 사이에 바뀐 프레임이 있으면 다시 알립니다.
 
-종료할 때도 같은 잠금 순서를 고려합니다. GUI 스레드가 표시를 마치려면 Main Watch의 잠금을 다시 잡아야 할 수 있습니다. [ExApp::runGui()](../../../libex2/exapp.cpp)는 Main Watch의 잠금을 먼저 풀고 `gui.fini()`에서 GUI 스레드가 끝나기를 기다립니다.
+종료할 때도 같은 잠금 순서를 고려합니다. GUI 스레드가 표시를 마치려면 Main Watch의 잠금을 다시 잡아야 할 수 있습니다. [ExApp::runGui()](../../../libex2/extk/exapp.cpp)는 Main Watch의 잠금을 먼저 풀고 `gui.fini()`에서 GUI 스레드가 끝나기를 기다립니다.
 
 ### 6.2. 4채널 연결과 설정 변경
 

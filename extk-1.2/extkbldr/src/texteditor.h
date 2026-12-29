@@ -1,13 +1,13 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MPL-2.0
  */
 
 #ifndef __texteditor_h__
 #define __texteditor_h__
 
-#include <ethost.h>
-#include <etwidget.h>
+#include <exhost.h>
+#include <exbasic.h>
 
 #include <deque>
 #include <functional>
@@ -15,7 +15,7 @@
 #include <vector>
 
 // One UTF-8 document. EditorView routes file commands, text input and wheel events.
-class TextEditor final : public EtWidget, public EtTextInputTarget {
+class TextEditor final : public ExBasic, public ExTextInputTarget {
 public:
     static constexpr int32 defaultFontSize = 13;
     static TextEditor* create(ExWidget* parent);
@@ -33,8 +33,8 @@ public:
 
     std::function<void(const std::string&)> onError;
     std::function<void()> onEdit;
-    bool key(const EtKey& key);
-    bool textInput(const EtTextInput& input) override;
+    bool key(const ExKey& key);
+    bool textInput(const ExTextInput& input) override;
     ExRect textCursorRect() const override;
     void scroll(int32 lines);
     // Line and column are one-based. A tab and each grapheme count as one column.
@@ -42,10 +42,10 @@ public:
     int32 line() const noexcept;
     int32 column() const;
     void setGeometry(int32 x, int32 y, int32 w, int32 h) override;
-    Ex_DECLARE_TYPEINFO(TextEditor, EtWidget);
+    Ex_DECLARE_TYPEINFO(TextEditor, ExBasic);
 
 protected:
-    void paint(ExCairo& cr, const ExCairo::Rect& rc) override;
+    void paint(Exgl& cr, const Exgl::Rect& rc) override;
     uint32 onInput(ExCbInfo* cbinfo) override;
 
 private:

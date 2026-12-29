@@ -10,9 +10,15 @@ Partial updates in `libex2` redraw only the regions that changed.
 [TetrisGame](src/tetris.h) implements the game rules. [GameView](src/gameview.cpp) draws the current
 piece and the landing position calculated by the model.
 In [interactive mode](src/main.cpp), the GUI thread started by
-[EtHost::runGui()](../docs/refdoc/en/api/EtHost.md#rungui) handles keyboard input and the gravity
+[ExHost::runGui()](../docs/refdoc/en/api/ExHost.md#rungui) handles keyboard input and the gravity
 timer.
 With `--snapshot`, the main thread draws the opening screen and saves it as a PNG.
+
+`GameView::build()` creates an `ExLabel` for the score and two `ExXmlButton` widgets for pause and
+restart.
+Both `ExEvent::Click` callbacks receive the sending widget as an `ExBasic&`.
+Input handlers and timers change the state and request an update.
+`GameView::paint()` reads that state and draws with EXGL.
 
 ## Build and run
 
@@ -33,10 +39,10 @@ The debug executable for Visual Studio 2026 is `build-vs2026/apptetris/x64/Debug
 For Visual Studio 2022, use the `build-vs2022` directory. For a release build, use the `Release`
 directory.
 
-The default configuration uses Cairo and the ICU library included with Windows 10 version 1903 and
-later.
+The game draws with EXGL and uses the built-in ICU library by default on Windows 10 version 1903
+and later.
 See [Build and run on Windows](../docs/refdoc/en/app/apptetris.md#build-and-run-on-windows) for
-instructions on selecting HarfBuzz and saving a PNG without opening a window.
+instructions on saving a PNG without opening a window.
 
 ### Linux
 

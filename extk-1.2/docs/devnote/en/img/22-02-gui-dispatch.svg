@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="694" viewBox="0 0 960 694" role="img" aria-labelledby="title desc" xml:lang="en">
+  <title id="title">From a GUI message to a frame</title>
+  <desc id="desc">ExPostMessage copies a message. The GUI watch processes messages and due timers before drawing and collecting widgets. Posted callbacks use a separate queue.</desc>
+  <rect width="960" height="694" fill="#fff"/>
+  <g font-family="Liberation Sans, Noto Sans CJK KR, Malgun Gothic, sans-serif">
+    <text x="26" y="40" fill="#12344e" font-size="25" font-weight="700" text-anchor="start">From a GUI message to a frame</text>
+    <text x="933" y="38" fill="#076c64" font-size="16" font-weight="700" text-anchor="end">EXTK 1.2    /    GUI</text>
+    <path d="M26 58H934" fill="none" stroke="#d8e4ec" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="27" y="93" fill="#174870" font-size="18" font-weight="700" text-anchor="start">1   Message delivery</text>
+    <text x="932" y="93" fill="#34516a" font-size="15" font-weight="400" text-anchor="end">Copy under the queue lock and coalesce wakeups.</text>
+    <rect x="27" y="111" width="270" height="108" rx="10" fill="#edf4fb" stroke="#afc7de" stroke-width="1.5"/>
+    <text x="162" y="141" fill="#174870" font-size="19" font-weight="700" text-anchor="middle">ExPostMessage()</text>
+    <text x="162" y="172" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">The sender supplies an ExMsg</text>
+    <text x="162" y="197" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">Optional receiver lifetime token</text>
+    <rect x="345" y="111" width="270" height="108" rx="10" fill="#edf4fb" stroke="#afc7de" stroke-width="1.5"/>
+    <text x="480" y="141" fill="#174870" font-size="19" font-weight="700" text-anchor="middle">ExMsgFifo</text>
+    <text x="480" y="172" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">256 slots · copy the message</text>
+    <text x="480" y="197" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">Skip expired receivers</text>
+    <rect x="663" y="111" width="270" height="108" rx="10" fill="#edf4fb" stroke="#afc7de" stroke-width="1.5"/>
+    <text x="798" y="141" fill="#174870" font-size="19" font-weight="700" text-anchor="middle">exWatchDisp</text>
+    <text x="798" y="172" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">Signal the GUI watch</text>
+    <text x="798" y="197" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">Reuse a pending wakeup</text>
+    <path d="M297 165H336" fill="none" stroke="#6989a3" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M345 165l-9 -5v10Z" fill="#6989a3"/>
+    <path d="M615 165H654" fill="none" stroke="#6989a3" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M663 165l-9 -5v10Z" fill="#6989a3"/>
+    <text x="27" y="263" fill="#076c64" font-size="18" font-weight="700" text-anchor="start">2   One GUI iteration</text>
+    <text x="932" y="263" fill="#34516a" font-size="15" font-weight="400" text-anchor="end">With a main window and no exit request</text>
+    <rect x="27" y="282" width="270" height="108" rx="10" fill="#e4f6f2" stroke="#7ebdaf" stroke-width="1.5"/>
+    <text x="162" y="312" fill="#076c64" font-size="19" font-weight="700" text-anchor="middle">dispatch()</text>
+    <text x="162" y="343" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">Up to 64 messages</text>
+    <text x="162" y="368" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">Input handlers update state</text>
+    <rect x="345" y="282" width="270" height="108" rx="10" fill="#e4f6f2" stroke="#7ebdaf" stroke-width="1.5"/>
+    <text x="480" y="312" fill="#076c64" font-size="19" font-weight="700" text-anchor="middle">timerset.invoke()</text>
+    <text x="480" y="343" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">Up to 64 due timers</text>
+    <text x="480" y="368" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">Call damage() where needed</text>
+    <rect x="663" y="282" width="270" height="108" rx="10" fill="#e4f6f2" stroke="#7ebdaf" stroke-width="1.5"/>
+    <text x="798" y="312" fill="#076c64" font-size="19" font-weight="700" text-anchor="middle">flush()</text>
+    <text x="798" y="343" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">Compute visibility and draw</text>
+    <text x="798" y="368" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">Draw callbacks only read widgets</text>
+    <path d="M297 336H336" fill="none" stroke="#076c64" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M345 336l-9 -5v10Z" fill="#076c64"/>
+    <path d="M615 336H654" fill="none" stroke="#076c64" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M663 336l-9 -5v10Z" fill="#076c64"/>
+    <path d="M798 390V415" fill="none" stroke="#076c64" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M798 424l-5 -9h10Z" fill="#076c64"/>
+    <rect x="663" y="424" width="270" height="108" rx="10" fill="#e4f6f2" stroke="#7ebdaf" stroke-width="1.5"/>
+    <text x="798" y="454" fill="#076c64" font-size="19" font-weight="700" text-anchor="middle">ExApp::collect()</text>
+    <text x="798" y="485" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">Defer during destruction callbacks</text>
+    <text x="798" y="510" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">Free or return to the owner</text>
+    <rect x="345" y="424" width="270" height="108" rx="10" fill="#e4f6f2" stroke="#7ebdaf" stroke-width="1.5"/>
+    <text x="480" y="454" fill="#076c64" font-size="19" font-weight="700" text-anchor="middle">iomuxmap.invoke()</text>
+    <text x="480" y="485" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">Wait for I/O up to the deadline</text>
+    <text x="480" y="510" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">No wait if messages remain</text>
+    <path d="M663 478H624" fill="none" stroke="#076c64" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M615 478l9 -5v10Z" fill="#076c64"/>
+    <path d="M345 478H162V415" fill="none" stroke="#076c64" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M162 391l-5 10h10Z" fill="#076c64"/><path d="M162 401V416" stroke="#076c64" stroke-width="2"/>
+    <text x="180" y="449" fill="#076c64" font-size="15" font-weight="700" text-anchor="start">Next iteration</text>
+    <rect x="27" y="563" width="906" height="103" rx="10" fill="#fff7e9" stroke="#e5bc78" stroke-width="1.5"/>
+    <text x="47" y="592" fill="#784305" font-size="18" font-weight="700" text-anchor="start">Separate queue   ·   ExWatch::post()</text>
+    <text x="47" y="620" fill="#34516a" font-size="16" font-weight="400" text-anchor="start">The receiving watch defaults to 64 post slots. Keep the callback and its payload alive until the call returns.</text>
+    <text x="47" y="646" fill="#34516a" font-size="16" font-weight="400" text-anchor="start">By default, the watch checks timers every eight callbacks. Posts do not occupy the 256 GUI message slots.</text>
+  </g>
+</svg>

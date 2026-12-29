@@ -38,7 +38,7 @@ Linux x86-64의 X11 세션에서 `extk-1.2/`의 [앱 실행 안내](appdemo2.md#
 
 ## 선택 변경과 스크롤 구분하기
 
-[`EtListView::onKeyDown()`](../../../../libextk/etlistview.cpp)은 [탐색 규칙](../../../../libextk/etlist_p.h)으로 다음 인덱스를 구합니다. `setSelect()`는 그 항목이 보이도록 오프셋을 먼저 고칩니다. 선택이 바뀌면 `notifySelect()`가 `CbSelect`를 보내고 팝업의 `onSelect()`가 안내 줄을 갱신합니다.
+[`ExListView::onKeyDown()`](../../../../libex2/exux/exlistview.cpp)은 [탐색 규칙](../../../../libex2/exux/exlist_p.h)으로 다음 인덱스를 구합니다. `setSelect()`는 그 항목이 보이도록 오프셋을 먼저 고칩니다. 선택이 바뀌면 `notifySelect()`가 `CbSelect`를 보내고 팝업의 `onSelect()`가 안내 줄을 갱신합니다.
 
 휠 입력은 윈도우의 `onFilter()`에서 활성 대화상자의 `onWheel()`로 전달됩니다. 포인터가 리스트뷰 안에 있으면 `scrollBy()`가 오프셋을 0~29로 제한합니다. 선택 변경 통지는 발생하지 않습니다. 휠이 반응하지 않으면 제목 위에 포인터가 있는지, 이미 스크롤 한계에 도달했는지 확인해주세요.
 
@@ -46,7 +46,7 @@ Linux x86-64의 X11 세션에서 `extk-1.2/`의 [앱 실행 안내](appdemo2.md#
 
 ## 모달을 닫고 포커스 복원하기
 
-`askModal()`은 `exec(gWatchGui, &btn_ok)`로 중첩 이벤트 루프를 시작합니다. 팝업의 `onKeyDown()`은 탐색 키를 리스트뷰에 먼저 전달하고 Tab과 좌우 키로 두 응답 버튼 사이를 이동합니다. [`EtDialog::onKeyDown()`](../../../../libextk/etdialog.cpp)은 Enter로 포커스가 있는 버튼을 실행하고, 실행할 대상이 없으면 기본 버튼을 시도합니다.
+`askModal()`은 `exec(gWatchGui, &btn_ok)`로 중첩 이벤트 루프를 시작합니다. 팝업의 `onKeyDown()`은 탐색 키를 리스트뷰에 먼저 전달하고 Tab과 좌우 키로 두 응답 버튼 사이를 이동합니다. [`ExDialog::onKeyDown()`](../../../../libex2/exux/exdialog.cpp)은 Enter로 포커스가 있는 버튼을 실행하고, 실행할 대상이 없으면 기본 버튼을 시도합니다.
 
 Esc로 취소하면 `askModal()`이 `-1`을 반환합니다. F4를 누른 직후 아무것도 고르지 않고 확인해도 `getSelect()`가 `-1`이므로 상태 바에는 같은 취소 결과가 나타납니다. 닫을 때는 대화상자를 열기 전의 포커스 대상이 살아 있고 상위 범위에서 여전히 사용할 수 있는지 검사한 뒤 그 대상으로 복원합니다.
 

@@ -4,9 +4,9 @@
 
 Linux에서는 POSIX FIFO로, Windows에서는 명명된 파이프로 두 프로세스를 연결합니다.
 
-[libex2/exstream.h](../../../../libex2/exstream.h) · [libex2/exstream.cpp](../../../../libex2/exstream.cpp)
+[libex2/excu/exstream.h](../../../../libex2/excu/exstream.h) · [libex2/excu/exstream.cpp](../../../../libex2/excu/exstream.cpp)
 
-콘솔 앱은 `libec2`를 링크하고 다른 EXTK 헤더보다 `<ec2.h>`를 먼저 포함합니다. 아래 `ExMainLoop()` 예제는 `<ex2.h>`와 `libex2`를 사용합니다.
+콘솔 앱은 `libec2`를 링크하고 다른 EXTK 헤더보다 `<excu2.h>`를 먼저 포함합니다. 아래 `ExMainLoop()` 예제는 `<extk2.h>`와 `libex2`를 사용합니다.
 
 [`create`](#create) · [`open`](#open) · [`close`](#close) · [`path`](#path) · [파생 스트림 참고](#파생-스트림-참고)
 
@@ -21,7 +21,7 @@ FIFO를 만들고 서버 쪽 끝을 엽니다.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool create(ExWatch* watch, const char* name, uint32 mode = ReadOnly);
 ```
@@ -61,7 +61,7 @@ Windows에서는 명명된 파이프의 인스턴스 하나를 만들고 클라�
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool open(ExWatch* watch, const char* name, uint32 mode = WriteOnly);
 ```
@@ -99,7 +99,7 @@ bool open(ExWatch* watch, const char* name, uint32 mode = WriteOnly);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void close() noexcept override;
 ```
@@ -131,7 +131,7 @@ FIFO 이름의 OS 경로를 반환합니다.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static std::string path(const char* name);
 const std::string& getPath() const noexcept;
@@ -168,7 +168,7 @@ const std::string& getPath() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 protected:
     int32 completeOpen() override;
@@ -205,7 +205,7 @@ private:
 이 예제에서는 양 끝에 별도 저장소를 제공합니다. `link()`와 `readAll()` 및 문자열 누적에는 동적 할당이 발생할 수 있습니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 #include <string>
 
@@ -267,4 +267,4 @@ int main() {
 
 프로그램은 `path: /tmp/extk-fifo-example`과 `got: hello`를 출력하고, 종료 전에 FIFO 파일을 삭제합니다.
 
-[이 예제 빌드와 실행](README.md#독립-예제-실행) · [stream.cpp](../../../../libextk/tests/stream.cpp) · [페이지 처음](#exiofifo-api) · [API 색인](README.md)
+[이 예제 빌드와 실행](README.md#독립-예제-실행) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [페이지 처음](#exiofifo-api) · [API 색인](README.md)

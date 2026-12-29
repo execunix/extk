@@ -8,7 +8,7 @@
 
 **핵심 요약**
 
-- `EtHangulInput`이 화면 자판의 자모를 조합합니다. 이름 입력란은 확정한 글자와 조합 중인 글자를 따로 보관합니다.
+- `ExHangulInput`이 화면 자판의 자모를 조합합니다. 이름 입력란은 확정한 글자와 조합 중인 글자를 따로 보관합니다.
 - 편집기에서 저장하면 사용자 한 명이 편집본에 추가됩니다. 사용자 리스트뷰에서도 저장해야 설정 파일이 바뀝니다.
 - 사용자 목록을 수정한 뒤 저장할 때 `saveEnv()`는 파일을 잠그고 최신 목록을 읽습니다. 최신 목록이 처음 읽은 목록과 편집본 모두와 다르면 `saveEnv()`가 `UserConflict`를 반환합니다.
 
@@ -24,9 +24,9 @@ Linux x86-64의 X11 세션에서 `extk-1.2/`의 [앱 실행 안내](appdemo2.md#
 
 A의 이름 필드에서 F6으로 **두벌식**을 선택하고 화면 자판의 ㅎ, ㅏ, ㄴ, ㄱ, ㅡ, ㄹ(영문 `gksrmf`)을 눌러주세요. 마지막 글자에 밑줄이 있는 상태에서 지우기를 한 번 누르면 `한그`가 됩니다. ㄹ을 다시 누르고 End로 조합을 확정한 뒤 Backspace를 누르면 `한`이 남습니다. ㄱ, ㅡ, ㄹ을 다시 입력해주세요.
 
-[`WgtUserEdit::inputCharacter()`](../../../../appdemo2/src/view/wgtuseredit.cpp)는 자모 하나를 [`EtHangulInput::inputJamo()`](../../../../libextk/ethangulinput.cpp)에 넘깁니다. `dispatch()`가 보낸 글자를 `NameField::textInput()`이 받습니다. 확정한 글자(`Commit`)는 UTF-8 문자열 `draft_name`에 넣고, 조합 중인 글자(`Preedit`)는 `preview`에 두어 커서 위치에 그립니다.
+[`WgtUserEdit::inputCharacter()`](../../../../appdemo2/src/view/wgtuseredit.cpp)는 자모 하나를 [`ExHangulInput::inputJamo()`](../../../../libex2/exux/exhangulinput.cpp)에 넘깁니다. `dispatch()`가 보낸 글자를 `NameField::textInput()`이 받습니다. 확정한 글자(`Commit`)는 UTF-8 문자열 `draft_name`에 넣고, 조합 중인 글자(`Preedit`)는 `preview`에 두어 커서 위치에 그립니다.
 
-`backspace()`는 조합 중이면 한 단계를 되돌립니다. 확정 후에는 [`etPrevGrapheme()`](../../../../libextk/ettextlayout.cpp)으로 이전 문자 경계를 찾아 그 구간의 바이트를 지웁니다. [이름 검증](../../../../appdemo2/src/env.cpp)은 출력 가능한 ASCII와 지원하는 한글 자모·완성형을 합해 32개 코드 포인트까지 허용합니다. 공백만 입력한 이름은 저장할 수 없습니다.
+`backspace()`는 조합 중이면 한 단계를 되돌립니다. 확정 후에는 [`exPrevGrapheme()`](../../../../libex2/exux/extextlayout.cpp)으로 이전 문자 경계를 찾아 그 구간의 바이트를 지웁니다. [이름 검증](../../../../appdemo2/src/env.cpp)은 출력 가능한 ASCII와 지원하는 한글 자모·완성형을 합해 32개 코드 포인트까지 허용합니다. 공백만 입력한 이름은 저장할 수 없습니다.
 
 ## 편집기와 리스트뷰에서 차례로 저장하기
 

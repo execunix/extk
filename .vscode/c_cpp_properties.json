@@ -11,8 +11,10 @@
             ],
             "includePath": [
                 "${workspaceFolder}/extk-1.2/appdemo/**",
-                "${workspaceFolder}/extk-1.2/libex2/**",
-                "${workspaceFolder}/extk-1.2/libextk/**"
+                "${workspaceFolder}/extk-1.2/libex2/excu",
+                "${workspaceFolder}/extk-1.2/libex2/exgl",
+                "${workspaceFolder}/extk-1.2/libex2/extk",
+                "${workspaceFolder}/extk-1.2/libex2/exux"
             ],
             "compilerPath": "/usr/bin/g++",
             "cppStandard": "gnu++17",

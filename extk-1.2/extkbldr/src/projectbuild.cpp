@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MPL-2.0
  */
 
 #include "projectbuild.h"
@@ -34,8 +34,8 @@ namespace {
 namespace fs = std::filesystem;
 
 std::string nativeMachine() {
-#if defined(ET_BUILD_MACH)
-    return ET_BUILD_MACH;
+#if defined(EX_BUILD_MACH)
+    return EX_BUILD_MACH;
 #elif defined(__x86_64__)
     return "_x64";
 #elif defined(__i386__)
@@ -268,12 +268,12 @@ bool ProjectBuildJob::start(const std::string& projectFile, const std::string& o
     const fs::path manifest = fs::absolute(fs::u8path(projectFile), ec);
     if (ec) return job.finish(Stage::Failed, 1, "validation: cannot resolve project path: " + ec.message());
 
-    EtProject project;
+    ExProject project;
     std::string err;
-    if (!EtProject::load(manifest.u8string(), project, err)) {
+    if (!ExProject::load(manifest.u8string(), project, err)) {
         return job.finish(Stage::Failed, 1, "validation: " + err);
     }
-    EtCodegenOptions options;
+    ExCodegenOptions options;
     options.baseName = baseName;
     options.className = className;
     ProjectCodegenNames names;
@@ -313,7 +313,7 @@ bool ProjectBuildJob::start(const std::string& projectFile, const std::string& o
 
     options.outDir = job.directory;
     options.mainFile = true;
-    EtCodegenResult result;
+    ExCodegenResult result;
     if (!generateProject(project, options, result, err)) {
         return job.finish(Stage::Failed, 1, "generation: " + err);
     }
@@ -322,14 +322,14 @@ bool ProjectBuildJob::start(const std::string& projectFile, const std::string& o
                                       "CONF=_x11" };
     const std::string machine = nativeMachine();
     if (!machine.empty()) args.push_back("MACH=" + machine);
-#ifdef ET_BUILD_RELEASE
-    args.push_back(ET_BUILD_RELEASE ? "RELEASE_BUILD=y" : "RELEASE_BUILD=n");
+#ifdef EX_BUILD_RELEASE
+    args.push_back(EX_BUILD_RELEASE ? "RELEASE_BUILD=y" : "RELEASE_BUILD=n");
 #endif
     // Resolve explicit relative overrides before make changes to the generated directory.
     for (const char* key : {"EXTK", "OUTDIR"}) {
         const char* value = std::getenv(key);
-        if (value && *value && !etIsAbsolutePath(value)) {
-            args.push_back(std::string(key) + "=" + etAbsolutePath(value));
+        if (value && *value && !exIsAbsolutePath(value)) {
+            args.push_back(std::string(key) + "=" + exAbsolutePath(value));
         }
     }
     args.push_back(base);

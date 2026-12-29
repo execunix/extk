@@ -36,7 +36,7 @@ printf '%s\n' "$work"
 
 | 녹화할 때 보낸 명령 | 파일에 남는 이벤트 | 녹화 직후 값 | 재생 중 값 |
 | --- | --- | ---: | ---: |
-| `key f1` | `key_down`, [키 값 112](../../../../libex2/exmessage.h) | 40 | 40 |
+| `key f1` | `key_down`, [키 값 112](../../../../libex2/extk/exmessage.h) | 40 | 40 |
 | `widget PageWidgets/btn_inc` | 없음 | 41 | 40 |
 | `click 350 210` | `down` 다음 `up` | 42 | 41 |
 | `capture both.png`와 `quit` | 없음 | 42 | 41 |

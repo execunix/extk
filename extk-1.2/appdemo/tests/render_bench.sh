@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Native Linux, GNU binutils, glibc. Build static fb0 Release appdemo for
-# RENDERER=cairo and RENDERER=exgl into the same OUTDIR, then run
+# SPDX-License-Identifier: MIT
+# Native Linux, GNU binutils, glibc. From extk-1.2/appdemo:
+# make both CONF_X11=n RELEASE_BUILD=y OUTDIR=/path/to/OUTDIR
 # CPU=8 ROUNDS=9 bash tests/render_bench.sh /path/to/OUTDIR /path/to/results
 # PROFILE=1 adds isolated operations. SCALAR_BUILD, PACKED_BUILD, OLD_BUILD, PRIOR_BUILD
 # can point to other ABI-compatible EXGL builds. Use MACH=a64 or arm on ARM.
@@ -69,16 +70,17 @@ with tempfile.TemporaryDirectory() as temp:
         suffix = "_fb0_" + mach + ("_exgl" if v != "cairo" else "")
         obj = root / ("appdemo" + suffix) / "src"
         exe = root / ("appdemo" + suffix + "_a.bin")
-        core = root / ("libex2" + suffix + ".a")
+        core = root / ("libex2_fb0_" + mach + ".a")
         # Preserve the app's globals and compiled callbacks. Replace just main.
         renamed = bench / (v + ".o")
         run(["objcopy", "--redefine-sym", "main=appdemo_original_main", obj / "appdemo.o", renamed])
         objs = [renamed] + sorted(p for p in obj.rglob("*.o") if p.name != "appdemo.o")
-        stamp = root / "libex2" / ("target-ar" + suffix) / "_" / ".cxx-profile"
+        if v == "cairo": objs.append(obj.parent / "appcommon/appcr.o")
+        stamp = root / "libex2" / ("target-ar_fb0_" + mach) / "_" / ".cxx-profile"
         settings = stamp.read_text().split() if stamp.exists() else ["y", "y"]
         rtti, exceptions, *_ = settings
         for mode in ("time", "audit"):
-            extra = ["-DEX_RENDER_EXGL"] if v != "cairo" else []
+            extra = ["-DCONF_CAIRO=1"] if v == "cairo" else []
             if rtti == "n": extra.append("-fno-rtti")
             if exceptions == "n": extra.append("-fno-exceptions")
             if mach in ("a64", "arm"):
@@ -89,7 +91,7 @@ with tempfile.TemporaryDirectory() as temp:
                 extra.append("-DRENDER_COUNT")
             libs = [] if v != "cairo" else ["-lcairo", "-lfreetype"]
             run(["g++", "-std=c++17", "-Wall", "-O2", "-D_DEBUG", "-DDPRINT",
-                 "-DEX2DEMO", "-I../libex2", "-Isrc", *extra, "tests/render_bench.cpp",
+                 "-DEX2DEMO", "-I../libex2/excu", "-I../libex2/exgl", "-I../libex2/extk", "-Isrc", *extra, "tests/render_bench.cpp",
                  *objs, core, "-rdynamic", "-lpng16", "-ljpeg", "-lz", "-lpthread", "-lm",
                  *libs, "-o", bench / (v + "-" + mode)])
         stripped = bench / (v + ".stripped")

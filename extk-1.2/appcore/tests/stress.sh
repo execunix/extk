@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Copyleft 2007 C.H Park <execunix@gmail.com>
+# SPDX-License-Identifier: MIT
 # Linux, from extk-1.2: bash appcore/tests/stress.sh out/dbg/appcore_linux_x64_a.bin
 set -euo pipefail
 binary=$(realpath -- "$1")
@@ -42,5 +43,26 @@ grep -q '^PASS tcp tx=3 rx=3 tx_bytes=132 ' "$tmp/result"
 status=0
 timeout 5s "$binary" --selftest timer --count 1 --interval 3000 --deadline 25 >"$tmp/result" || status=$?
 [[ $status == 1 ]]
-grep -q '^FAIL timer .*timeout=1 .*deadline' "$tmp/result"
+grep -Eq '^FAIL timer .*timeout=1 .*alloc=(0 free=0|unmeasured) .*deadline' "$tmp/result"
+
+# The second request falls after the test deadline but before the next
+# 20 ms console poll. Even a late timer dispatch must not issue it.
+for kind in tcp udp stream fifo serial; do
+    status=0
+    timeout 5s "$binary" --selftest "$kind" --count 2 --interval 12 --deadline 5 \
+        >"$tmp/result" || status=$?
+    [[ $status == 1 ]]
+    grep -Eq "^FAIL $kind tx=[01] .* timeout=1 errors=1 .* alloc=(0 free=0|unmeasured) .*deadline" "$tmp/result"
+done
+
+# Keep the queue busy across expiration on both the Main Watch and workers.
+for kind in post batch; do
+    for workers in 0 2; do
+        status=0
+        timeout 5s "$binary" --selftest "$kind" --count 1000000000 --workers "$workers" \
+            --window 64 --deadline 20 >"$tmp/result" || status=$?
+        [[ $status == 1 ]]
+        grep -Eq "^FAIL $kind .* timeout=1 errors=1 .* alloc=(0 free=0|unmeasured) .*deadline" "$tmp/result"
+    done
+done
 echo "PASS: stress, batch, console, config override and deadline"

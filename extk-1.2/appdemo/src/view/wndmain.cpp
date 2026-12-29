@@ -1,8 +1,9 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
+#include "../../../appcommon/appcr.h"
 #include "osal/osal.h"
 #include <algorithm>
 #include <cstring>
@@ -14,7 +15,7 @@
 #include "watch.h"
 #include "env.h"
 #include "res.h"
-#ifdef EX_RENDER_EXGL
+#if !CONF_CAIRO
 #include <exglfont.h>
 #endif
 
@@ -35,28 +36,28 @@ uint32 WgtTitle::onLayout(WgtTitle* widget, ExCbInfo* cbinfo) {
 }
 
 void WgtTitle::onDrawTitle(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
-    ExCairo cr(canvas, damage);
-    ExCairo::Rect rc(wgtres->calcRect());
+    AppCr cr(canvas, damage);
+    AppCr::Rect rc(wgtres->calcRect());
 
     if (meter && meter->active()) {
         meter->drawTitle(cr, rc);
         return;
     }
-    cr.fill_rect_rgba(rc, ExCairo::Color(.2f, .2f, .2f, .5f));
+    cr.fill_rect_rgba(rc, AppCr::Color(.2f, .2f, .2f, .5f));
 
     rc.w -= 48.f;
     cr.set_font(res.f.gothic_B.crf, rc.h * .5f);
-    ExCairo::Point pt = cr.text_align(title, rc, ExCairo::Right | ExCairo::VCenter);
+    AppCr::Point pt = cr.text_align(title, rc, AppCr::Right | AppCr::VCenter);
 #if 0
-    cr_move_to(cr, pt.x + 2.f, pt.y + 2.f);
-    cr_set_source_rgb(cr, .2f, .2f, .2f);
-    cr_text_path(cr, title);
-    cr_set_line_width(cr, 2.f);
-    cr_stroke(cr);
+    cr.move_to(pt.x + 2.f, pt.y + 2.f);
+    cr.set_source_rgb(.2f, .2f, .2f);
+    cairo_text_path(cr, title);
+    cr.set_line_width(2.f);
+    cr.stroke();
 #else
-    cr.show_text(title, ExCairo::Color(.2f), ExCairo::Point(pt.x + 2.f, pt.y + 2.f));
+    cr.show_text(title, AppCr::Color(.2f), AppCr::Point(pt.x + 2.f, pt.y + 2.f));
 #endif
-    cr.show_text(title, ExCairo::Color(1.f), pt);
+    cr.show_text(title, AppCr::Color(1.f), pt);
 }
 
 static uint32
@@ -107,10 +108,10 @@ void WndMain::onDrawBkgd(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
                                     &res.i.bg1, bx.l - pt.x, bx.t - pt.y);
             }
         } else if (res.i.bg1.crs) {
-            ExCairo::Rect rc(wgtres->calcRect());
-            ExCairo cr(canvas, damage);
-            cr_set_source_surface(cr, res.i.bg1.crs, rc.x, rc.y);
-            cr_paint_with_alpha(cr, Res::backgroundAlpha);
+            AppCr::Rect rc(wgtres->calcRect());
+            AppCr cr(canvas, damage);
+            cr.set_source_surface(res.i.bg1.crs, rc.x, rc.y);
+            cr.paint_with_alpha(Res::backgroundAlpha);
         }
     }
 }
@@ -130,23 +131,23 @@ void WndMain::onDrawTrap(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
 #define USE_ALPHA_BTN 1
 
 void WndMain::onDrawBtns(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
-    ExCairo cr(canvas, damage);
-    ExCairo::Rect rc(wgtres->calcRect());
-    ExCairo::Point p2(rc.p2());
+    AppCr cr(canvas, damage);
+    AppCr::Rect rc(wgtres->calcRect());
+    AppCr::Point p2(rc.p2());
 
-    cr_new_path(cr);
-    cr_move_to(cr, rc.x + 4, rc.y + 1);
-    cr_line_to(cr, p2.x - 4, rc.y + 1);
-    cr_line_to(cr, p2.x - 1, rc.y + 4);
-    cr_line_to(cr, p2.x - 1, p2.y - 4);
-    cr_line_to(cr, p2.x - 4, p2.y - 1);
-    cr_line_to(cr, rc.x + 4, p2.y - 1);
-    cr_line_to(cr, rc.x + 1, p2.y - 4);
-    cr_line_to(cr, rc.x + 1, rc.y + 4);
-    cr_close_path(cr);
+    cr.new_path();
+    cr.move_to(rc.x + 4, rc.y + 1);
+    cr.line_to(p2.x - 4, rc.y + 1);
+    cr.line_to(p2.x - 1, rc.y + 4);
+    cr.line_to(p2.x - 1, p2.y - 4);
+    cr.line_to(p2.x - 4, p2.y - 1);
+    cr.line_to(rc.x + 4, p2.y - 1);
+    cr.line_to(rc.x + 1, p2.y - 4);
+    cr.line_to(rc.x + 1, rc.y + 4);
+    cr.close_path();
 
-    ExCairo::Color pc0; // pattern color offset 0.f
-    ExCairo::Color pc1; // pattern color offset 1.f
+    AppCr::Color pc0; // pattern color offset 0.f
+    AppCr::Color pc1; // pattern color offset 1.f
     if (wgtres->getFlags(Ex_PtrEntered)) {
         pc0.setv(112, 224, 224, 255);
         pc1.setv(64, 128, 128, 128);
@@ -155,25 +156,25 @@ void WndMain::onDrawBtns(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
         pc1.setv(16, 64, 64, 128);
     }
 #if USE_PATTERN_BTN
-    cr_pattern_t* crp = cr.linear(rc.x, rc.y, p2.x, p2.y);
+    auto* crp = cr.linear(rc.x, rc.y, p2.x, p2.y);
 #if USE_ALPHA_BTN
-    cr_pattern_add_color_stop_rgba(crp, 0.f, pc0.r, pc0.g, pc0.b, pc0.a);
-    cr_pattern_add_color_stop_rgba(crp, 1.f, pc1.r, pc1.g, pc1.b, pc1.a);
+    cr.pattern_add_color_stop_rgba(crp, 0.f, pc0.r, pc0.g, pc0.b, pc0.a);
+    cr.pattern_add_color_stop_rgba(crp, 1.f, pc1.r, pc1.g, pc1.b, pc1.a);
 #else
-    cr_pattern_add_color_stop_rgb(crp, 0.f, pc0.r, pc0.g, pc0.b);
-    cr_pattern_add_color_stop_rgb(crp, 1.f, pc1.r, pc1.g, pc1.b);
+    cr.pattern_add_color_stop_rgb(crp, 0.f, pc0.r, pc0.g, pc0.b);
+    cr.pattern_add_color_stop_rgb(crp, 1.f, pc1.r, pc1.g, pc1.b);
 #endif
-    cr_set_source(cr, crp);
+    cr.set_source(crp);
 #else//USE_PATTERN_BTN
 #if USE_ALPHA_BTN
-    cr_set_source_rgba(cr, pc0.r, pc0.g, pc0.b, .75f);
+    cr.set_source_rgba(pc0.r, pc0.g, pc0.b, .75f);
 #else
-    cr_set_source_rgb(cr, pc0.r, pc0.g, pc0.b);
+    cr.set_source_rgb(pc0.r, pc0.g, pc0.b);
 #endif
 #endif//USE_PATTERN_BTN
-    cr_fill_preserve(cr);
+    cr.fill_preserve();
 
-    ExCairo::Color lc; // line color
+    AppCr::Color lc; // line color
     if (wgtres->getFlags(Ex_Focused)) {
         lc.setv(64, 255, 64, 255);
     } else if (wgtres->getFlags(Ex_ButPressed)) {
@@ -182,16 +183,14 @@ void WndMain::onDrawBtns(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
         uint32 c = ((uint64)wgtres) & 0xffffff;
         lc.setv(ExRValue(c), ExGValue(c), ExBValue(c), 255);
     }
-    cr_set_line_width(cr, wgtres->getFlags(Ex_Focused) ? 3.6f : 1.2f);
-    cr_set_line_join(cr, CR_LINE_JOIN_ROUND);
-    cr_set_line_cap(cr, CR_LINE_CAP_ROUND);
-    cr_set_antialias(cr, CR_ANTIALIAS_GRAY);
+    cr.set_line_width(wgtres->getFlags(Ex_Focused) ? 3.6f : 1.2f);
+    cr.round_stroke();
 #if USE_ALPHA_BTN
-    cr_set_source_rgba(cr, lc.r, lc.g, lc.b, lc.a);
+    cr.set_source_rgba(lc.r, lc.g, lc.b, lc.a);
 #else
-    cr_set_source_rgb(cr, lc.r, lc.g, lc.b);
+    cr.set_source_rgb(lc.r, lc.g, lc.b);
 #endif
-    cr_stroke(cr);
+    cr.stroke();
 
     // Keep the widget names stable for enum output and callback tracing.
     static constexpr const char* bottom[] = {"List Widgets", "Right Panel", "Move Left", "Move Right", "Exit"};
@@ -205,37 +204,37 @@ void WndMain::onDrawBtns(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
     if (wgtres == &btns2[1]) text = channels.active() ? "Disconnect" : "Connect 4";
     cr.set_font(res.f.gothic.crf, 12.f);
     const auto pt = cr.text_align(text, rc);
-    cr.show_text(text, ExCairo::Color(0.f), ExCairo::Point(pt.x + 1, pt.y + 1));
-    cr.show_text(text, ExCairo::Color(1.f), pt);
+    cr.show_text(text, AppCr::Color(0.f), AppCr::Point(pt.x + 1, pt.y + 1));
+    cr.show_text(text, AppCr::Color(1.f), pt);
 
 #if USE_PATTERN_BTN
-    cr_pattern_destroy(crp);
+    cr.pattern_destroy(crp);
 #endif//USE_PATTERN_BTN
 }
 
 void WndMain::onDrawPane(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
-    ExCairo cr(canvas, damage);
-    ExCairo::Rect rc(wgtres->calcRect());
+    AppCr cr(canvas, damage);
+    AppCr::Rect rc(wgtres->calcRect());
     if (wgtres->canvas != nullptr && wgtres->canvas != canvas) {
-        cr_set_source_surface(cr, wgtres->canvas->gc.crs, rc.x, rc.y);
-        cr_paint(cr);
+        cr.set_source_surface(wgtres->canvas->gc.crs, rc.x, rc.y);
+        cr.paint();
         return;
     }
-    ExCairo::Point p2(rc.p2());
+    AppCr::Point p2(rc.p2());
 
-    cr_new_path(cr);
-    cr_move_to(cr, rc.x + 4, rc.y + 1);
-    cr_line_to(cr, p2.x - 4, rc.y + 1);
-    cr_line_to(cr, p2.x - 1, rc.y + 4);
-    cr_line_to(cr, p2.x - 1, p2.y - 4);
-    cr_line_to(cr, p2.x - 4, p2.y - 1);
-    cr_line_to(cr, rc.x + 4, p2.y - 1);
-    cr_line_to(cr, rc.x + 1, p2.y - 4);
-    cr_line_to(cr, rc.x + 1, rc.y + 4);
-    cr_close_path(cr);
+    cr.new_path();
+    cr.move_to(rc.x + 4, rc.y + 1);
+    cr.line_to(p2.x - 4, rc.y + 1);
+    cr.line_to(p2.x - 1, rc.y + 4);
+    cr.line_to(p2.x - 1, p2.y - 4);
+    cr.line_to(p2.x - 4, p2.y - 1);
+    cr.line_to(rc.x + 4, p2.y - 1);
+    cr.line_to(rc.x + 1, p2.y - 4);
+    cr.line_to(rc.x + 1, rc.y + 4);
+    cr.close_path();
 
-    ExCairo::Color pc0; // pattern color offset 0.f
-    ExCairo::Color pc1; // pattern color offset 1.f
+    AppCr::Color pc0; // pattern color offset 0.f
+    AppCr::Color pc1; // pattern color offset 1.f
     pc0.setv(128, 128, 128, 255);
     pc1.setv(77, 77, 77, 128);
     if (wgtres == &panes[0]) {
@@ -246,41 +245,39 @@ void WndMain::onDrawPane(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
         pc1.b = FD8V(177);
     }
 #if USE_PATTERN_BTN
-    cr_pattern_t* crp = cr.linear(rc.x, rc.y, p2.x, p2.y);
+    auto* crp = cr.linear(rc.x, rc.y, p2.x, p2.y);
     if (wgtres->isOpaque()) {
-        cr_pattern_add_color_stop_rgb(crp, 0.f, pc0.r, pc0.g, pc0.b);
-        cr_pattern_add_color_stop_rgb(crp, 1.f, pc1.r, pc1.g, pc1.b);
+        cr.pattern_add_color_stop_rgb(crp, 0.f, pc0.r, pc0.g, pc0.b);
+        cr.pattern_add_color_stop_rgb(crp, 1.f, pc1.r, pc1.g, pc1.b);
     } else {
-        cr_pattern_add_color_stop_rgba(crp, 0.f, pc0.r, pc0.g, pc0.b, pc0.a);
-        cr_pattern_add_color_stop_rgba(crp, 1.f, pc1.r, pc1.g, pc1.b, pc1.a);
+        cr.pattern_add_color_stop_rgba(crp, 0.f, pc0.r, pc0.g, pc0.b, pc0.a);
+        cr.pattern_add_color_stop_rgba(crp, 1.f, pc1.r, pc1.g, pc1.b, pc1.a);
     }
-    cr_set_source(cr, crp);
+    cr.set_source(crp);
 #else//USE_PATTERN_BTN
     if (wgtres->isOpaque())
-        cr_set_source_rgb(cr, pc1.r, pc1.g, pc1.b);
+        cr.set_source_rgb(pc1.r, pc1.g, pc1.b);
     else
-        cr_set_source_rgba(cr, pc1.r, pc1.g, pc1.b, pc1.a);
+        cr.set_source_rgba(pc1.r, pc1.g, pc1.b, pc1.a);
 #endif//USE_PATTERN_BTN
-    cr_fill_preserve(cr);
+    cr.fill_preserve();
 
-    ExCairo::Color lc; // line color
+    AppCr::Color lc; // line color
     if (wgtres->getFlags(Ex_Focused)) {
         lc.setv(160, 255, 160, 224);
     } else {
         lc.setv(160, 160, 160, 128);
     }
-    cr_set_line_width(cr, wgtres->getFlags(Ex_Focused) ? 3.f : 1.f);
-    cr_set_line_join(cr, CR_LINE_JOIN_ROUND);
-    cr_set_line_cap(cr, CR_LINE_CAP_ROUND);
-    cr_set_antialias(cr, CR_ANTIALIAS_GRAY);
+    cr.set_line_width(wgtres->getFlags(Ex_Focused) ? 3.f : 1.f);
+    cr.round_stroke();
     if (wgtres->isOpaque())
-        cr_set_source_rgb(cr, lc.r, lc.g, lc.b);
+        cr.set_source_rgb(lc.r, lc.g, lc.b);
     else
-        cr_set_source_rgba(cr, lc.r, lc.g, lc.b, lc.a);
-    cr_stroke(cr);
+        cr.set_source_rgba(lc.r, lc.g, lc.b, lc.a);
+    cr.stroke();
 
 #if USE_PATTERN_BTN
-    cr_pattern_destroy(crp);
+    cr.pattern_destroy(crp);
 #endif//USE_PATTERN_BTN
 }
 
@@ -534,7 +531,7 @@ void WndMain::onDrawToy(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion
     const ExBox& bx = wgtres->calcBox();
     const char* const str = strtbl[toyFrame.text];
 
-#ifdef EX_RENDER_EXGL
+#if !CONF_CAIRO
     // Both strings are ASCII. Match Cairo's 16x layout matrix without
     // building a scaled font or a temporary glyph array on every tick.
     double width = fs * .5;
@@ -543,62 +540,62 @@ void WndMain::onDrawToy(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion
     const auto center = bx.center();
     const double delta = toyFrame.delta * (bx.height()/2 * .9f);
     double x = center.x - width * .5;
-    ExCairo cr(canvas, damage);
+    AppCr cr(canvas, damage);
     cr.set_font(res.f.gothic_B.crf, fs);
-    cr_set_source_rgba(cr, 1, 1, 1, toyFrame.alpha);
+    cr.set_source_rgba(1, 1, 1, toyFrame.alpha);
     for (int i = 0; str[i]; ++i) {
         const char glyph[] = {str[i], 0};
         exglText(cr, glyph, x, center.y + fs * .5 + (i % 2 ? delta : -delta));
         x += exglAdvance16(res.f.gothic_B.crf, str[i]) * toyFrame.scale;
     }
 #else
-    cr_status_t status;
-    cr_matrix_t font_matrix, ctm;
-    cr_matrix_init_scale(&ctm, fs, fs);
-    cr_matrix_init_scale(&font_matrix, fs, fs);
-    cr_font_options_t* options = cr_font_options_create();
-    cr_glyph_t* glyphs = NULL;
+    cairo_status_t status;
+    cairo_matrix_t font_matrix, ctm;
+    cairo_matrix_init_scale(&ctm, fs, fs);
+    cairo_matrix_init_scale(&font_matrix, fs, fs);
+    cairo_font_options_t* options = cairo_font_options_create();
+    cairo_glyph_t* glyphs = NULL;
     int num_glyphs = 0;
     int len = (int)strlen(str);
     float delta = bx.height()/2 * .9f;
-    cr_scaled_font_t* scaled_font = cr_scaled_font_create(res.f.gothic_B.crf,
+    cairo_scaled_font_t* scaled_font = cairo_scaled_font_create(res.f.gothic_B.crf,
         &font_matrix, &ctm, options);
-    status = cr_scaled_font_text_to_glyphs(scaled_font, 0, 0, str, len,
-                    &glyphs, &num_glyphs);
-    if (status == CR_STATUS_SUCCESS) {
+    status = cairo_scaled_font_text_to_glyphs(scaled_font, 0, 0, str, len,
+                    &glyphs, &num_glyphs, nullptr, nullptr, nullptr);
+    if (status == CAIRO_STATUS_SUCCESS) {
         for (int i = 0; i < num_glyphs; i++) {
             glyphs[i].y += toyFrame.delta * (i % 2 ? delta : -delta);
             glyphs[i].x *= toyFrame.scale;
         }
         ExPoint p = bx.center();
         double w = glyphs[num_glyphs - 1].x + fs / 2.f;
-        ExCairo cr(canvas, damage);
-        cr_translate(cr, p.x - w / 2.f, p.y + fs / 2.f);
+        AppCr cr(canvas, damage);
+        cairo_translate(cr, p.x - w / 2.f, p.y + fs / 2.f);
         cr.set_font(res.f.gothic_B.crf, fs);
-        cr_set_source_rgba(cr, 1, 1, 1, toyFrame.alpha);
-        cr_show_glyphs(cr, glyphs, num_glyphs);
-        cr_glyph_free(glyphs);
+        cr.set_source_rgba(1, 1, 1, toyFrame.alpha);
+        cairo_show_glyphs(cr, glyphs, num_glyphs);
+        cairo_glyph_free(glyphs);
     }
-    cr_scaled_font_destroy(scaled_font);
-    cr_font_options_destroy(options);
+    cairo_scaled_font_destroy(scaled_font);
+    cairo_font_options_destroy(options);
 #endif
 }
 
 void WndMain::onDrawBackBuf(ExCanvas* canvas, const ExWgtRes* w, const ExRegion* damage) {
     if (w == &wgtBackViewer &&
         wndBackBuf.canvas->gc.crs) {
-        ExCairo cr(canvas, damage);
-        ExCairo::Rect rc(w->calcRect());
-        cr_set_source_surface(cr, wndBackBuf.canvas->gc.crs, rc.x, rc.y);
-        cr_paint_with_alpha(cr, .75); // for alpha blend
+        AppCr cr(canvas, damage);
+        AppCr::Rect rc(w->calcRect());
+        cr.set_source_surface(wndBackBuf.canvas->gc.crs, rc.x, rc.y);
+        cr.paint_with_alpha(.75); // for alpha blend
         return;
     }
     if (w == &wndBackBuf &&
         res.i.bg1.crs) { // draw to wndBackBuf canvas
-        ExCairo cr(canvas, damage);
-        ExCairo::Point pt(-backBufCnt, -backBufCnt);
-        cr_set_source_surface(cr, res.i.bg1.crs, 1.5f * pt.x, pt.y);
-        cr_paint_with_alpha(cr, .75); // for alpha blend
+        AppCr cr(canvas, damage);
+        AppCr::Point pt(-backBufCnt, -backBufCnt);
+        cr.set_source_surface(res.i.bg1.crs, 1.5f * pt.x, pt.y);
+        cr.paint_with_alpha(.75); // for alpha blend
         return;
     }
 }
@@ -636,7 +633,7 @@ uint32 WndMain::onLayout(WndMain* widget, ExCbInfo* cbinfo) {
         //panes[0].setFlags(Ex_Opaque);
 #endif
     } else if (widget == &panes[0]) {
-#ifdef EX_RENDER_EXGL
+#if !CONF_CAIRO
         if (!panes[0].canvas || !panes[0].canvas->resize(ar.w, ar.h)) return Ex_Break;
 #else
         if (panes[0].canvas == nullptr) {
@@ -644,7 +641,7 @@ uint32 WndMain::onLayout(WndMain* widget, ExCbInfo* cbinfo) {
         }
         if (panes[0].canvas->gc.width < ar.w ||
             panes[0].canvas->gc.height < ar.h) {
-            panes[0].canvas->resize(ar.w, ar.h);
+            if (!panes[0].canvas->ensureSize(ar.w, ar.h)) return Ex_Break;
         }
 #endif
         float margin_w = ar.w * 2 / 100.f; // 2 %
@@ -1217,7 +1214,7 @@ int WndMain::start(WatchApp& app) {
     panes[1].setFlags(Ex_FocusRender);
     panes[2].setFlags(Ex_FocusRender);
 
-#ifdef EX_RENDER_EXGL
+#if !CONF_CAIRO
     // Reserve the largest layout (12% bottom pane) and the initial 760x60.
     panes[0].canvas = new ExCanvas;
     if (!panes[0].canvas->init(std::max(760, env.sm_w),

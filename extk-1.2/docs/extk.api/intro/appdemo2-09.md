@@ -147,8 +147,8 @@ Windows에서는 [명령 파이프](../../../appdemo2/src/watch.cpp)에 다음 �
 ## 4. 명령과 처리 함수 찾아보기
 
 [명령 콜백 등록](../../../appdemo2/src/appdemo2.cpp) 순서는 앱 동작, 합성 입력, 로그·도움말입니다.
-세 콜백의 [기본 우선순위](../../../libex2/excallback.h)는 모두 5입니다.
-[같은 우선순위에서는 새 콜백을 앞에 삽입](../../../libex2/excallback.cpp)하므로
+세 콜백의 [기본 우선순위](../../../libex2/excu/excallback.h)는 모두 5입니다.
+[같은 우선순위에서는 새 콜백을 앞에 삽입](../../../libex2/excu/excallback.cpp)하므로
 [명령을 실행할 때](../../../appdemo2/src/watch.cpp)는 **로그·도움말 → 합성 입력 → 앱 동작** 순으로 검사합니다.
 예를 들어 `capture`는 앞의 두 콜백이 `Ex_Continue`로 넘기고, 앱 동작 콜백이 캡처를 요청한 뒤 `Ex_Break`를 반환합니다.
 
@@ -186,7 +186,7 @@ Windows에서는 [명령 파이프](../../../appdemo2/src/watch.cpp)에 다음 �
 
 [지원 키 이름](../../../appdemo2/src/appdemo2.cpp)은 `up`, `down`, `left`, `right`, `tab`, `shift+tab`, `home`, `end`,
 `pgup`, `pgdn`, `backspace`, `delete`, `enter`, `space`, `esc`, `f1`, `f2`, `f3`, `f4`, `f6`입니다.
-숫자로 보낼 때는 [atoi32()](../../../libex2/extools.h)가 10진수로 읽으므로 F4에 해당하는 값은 `key 115`입니다.
+숫자로 보낼 때는 [atoi32()](../../../libex2/excu/extools.h)가 10진수로 읽으므로 F4에 해당하는 값은 `key 115`입니다.
 
 ### 로그 설정
 
@@ -270,7 +270,7 @@ Linux x86-64 X11 또는 Windows의 [MSYS2 MINGW64](appdemo2-01.md#windows에서-
 
 **녹화 당시**에는 `widget PageWidgets/btn_reset`이 카운터를 0으로 만듭니다.
 F4로 [리스트뷰 데모](../../../appdemo2/src/view/wgtlistpopup.cpp)를 열면 확인 버튼에 포커스가 있습니다.
-[End](../../../libextk/etlistview.cpp)로 마지막 항목을 선택하고 [Enter](../../../libextk/etdialog.cpp)로 확정한 뒤 `original.png`를 저장합니다.
+[End](../../../libex2/exux/exlistview.cpp)로 마지막 항목을 선택하고 [Enter](../../../libex2/exux/exdialog.cpp)로 확정한 뒤 `original.png`를 저장합니다.
 
 ![녹화 당시 original.png에서 카운터는 0이고 Reset이 비활성 상태입니다. 상태 바에는 36 Developer options가 표시됩니다.](img/appdemo2-09-03-original.png)
 
@@ -309,7 +309,7 @@ appdemo2-input-v1
 
 [파일 검사](../../../appdemo2/src/inputrecording.cpp)에서는 버전, 열 수, 이벤트 종류와 플래그를 확인하고 기록 시각이 이전보다 빨라진 곳이 있는지 검사합니다.
 [재생 타이머](../../../appdemo2/src/inputrecording.cpp)는 다음 입력까지 남은 시간을 1~60,000ms로 제한해 예약합니다.
-같은 시각에 기록된 입력도 한 건씩 나누어 보냅니다. 이렇게 하면 팝업이 열릴 때 [EtDialog::begin()이 대기 중인 포인터 메시지를 정리](../../../libextk/etdialog.cpp)하는 과정에서
+같은 시각에 기록된 입력도 한 건씩 나누어 보냅니다. 이렇게 하면 팝업이 열릴 때 [ExDialog::begin()이 대기 중인 포인터 메시지를 정리](../../../libex2/exux/exdialog.cpp)하는 과정에서
 다음 클릭까지 사라지는 일을 피할 수 있습니다.
 
 큐에 여유가 없으면 1ms 뒤 같은 입력을 다시 시도합니다. 마지막 이벤트 뒤에도 누름 상태가 남아 있으면 취소 메시지를 보냅니다.
@@ -346,7 +346,7 @@ Cairo 대상 표면을 PNG로 씁니다. 캡처 크기는 현재 캔버스 크�
 [로봇 화면](appdemo2-07.md)이라면 작업 스레드가 준비 중인 다음 프레임을 기다리지 않고 현재 자세를 저장합니다.
 쓰기나 닫기에 실패하면 이번 요청에서 만든 파일의 삭제를 시도합니다.
 
-[메시지 복사](../../../libex2/exmessage.cpp) · [GUI 스레드 깨우기](../../../libex2/exmessage.cpp) · [캡처 요청 처리](../../../appdemo2/src/view/wndmain.cpp)
+[메시지 복사](../../../libex2/extk/exmessage.cpp) · [GUI 스레드 깨우기](../../../libex2/extk/exmessage.cpp) · [캡처 요청 처리](../../../appdemo2/src/view/wndmain.cpp)
 
 ### 실습으로 주간 스킨과 한국어 화면 저장하기
 

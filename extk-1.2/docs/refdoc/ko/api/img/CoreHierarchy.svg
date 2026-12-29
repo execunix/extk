@@ -4,7 +4,7 @@
 <g font-family="Liberation Sans, Noto Sans CJK KR, Malgun Gothic, sans-serif">
 <rect x="1" y="1" width="946" height="762" rx="14" fill="#ffffff" stroke="#c9d9e4" stroke-width="1.3"/>
 <text x="28" y="39" font-size="23" font-weight="700" text-anchor="start" fill="#152f48">코어 클래스 계층도</text>
-<text x="920" y="37" font-size="17" font-weight="700" text-anchor="end" fill="#155685">libex2   /   ex2.h</text>
+<text x="920" y="37" font-size="17" font-weight="700" text-anchor="end" fill="#155685">libex2   /   extk2.h</text>
 <path d="M28 56H920" fill="none" stroke="#cfdee9" stroke-width="1.5" stroke-linejoin="round"/>
 <text x="28" y="82" font-size="14" font-weight="700" text-anchor="start" fill="#466178">기반 클래스</text>
 <path d="M116 77H147" fill="none" stroke="#66859d" stroke-width="1.8" stroke-linejoin="round"/>
@@ -59,8 +59,7 @@
 <path d="M462 360.5l8 4.5 -8 4.5Z" fill="#66859d"/>
 <rect x="470" y="327.0" width="450" height="76" rx="7" fill="#fff5e5" stroke="#d5a45e" stroke-width="1.3"/>
 <path d="M482 365.0h426" fill="none" stroke="#d5a45e" stroke-width="0.7" stroke-linejoin="round"/>
-<text x="582.5" y="351.28" font-size="16" font-weight="700" text-anchor="middle" fill="#80470e" data-base="ExCanvas">ExCairoCanvas</text>
-<text x="807.5" y="351.28" font-size="16" font-weight="700" text-anchor="middle" fill="#80470e" data-base="ExCanvas">ExImageCanvas</text>
+<text x="695" y="351.28" font-size="16" font-weight="700" text-anchor="middle" fill="#80470e" data-base="ExCanvas">ExImageCanvas</text>
 <text x="582.5" y="389.28" font-size="16" font-weight="700" text-anchor="middle" fill="#80470e" data-base="ExCanvas">ExGdiCanvas</text>
 <text x="807.5" y="389.28" font-size="16" font-weight="700" text-anchor="middle" fill="#80470e" data-base="ExCanvas">ExTripleCanvas</text>
 <rect x="244" y="421.0" width="676" height="76" rx="7" fill="#fff5e5" stroke="#d5a45e" stroke-width="1.3"/>

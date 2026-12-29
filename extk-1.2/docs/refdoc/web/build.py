@@ -97,9 +97,10 @@ def parse(path):
     if section == "api" and name not in ("README", "ClassHierarchy"):
         # Use the Library fields, including pages with both shared and UX-only entries.
         paragraphs = [t for t in tokens if t.type == "inline"]
-        shared = any(label.content == "**Library**" and "`libec2`" in value.content
-                     for label, value in zip(paragraphs, paragraphs[1:]))
-        group = SHARED_API if shared else ("libextk" if name.startswith("Et") else UX_API)
+        libs = [value.content for label, value in zip(paragraphs, paragraphs[1:]) if label.content == "**Library**"]
+        shared = any("`libec2`" in value for value in libs)
+        toolkit = any("`libextk`" in value for value in libs)
+        group = SHARED_API if shared else ("libextk" if toolkit else UX_API)
     elif section == "app" and name != "README":
         group, sep, number = name.partition("-")
         if group not in APPS or (sep and not re.fullmatch(r"[0-9]{2}", number)):
@@ -139,7 +140,7 @@ def intro_posts(intro):
     return posts
 
 
-def resolve_link(page, href, pages, revision):
+def resolve_link(page, href, pages):
     url = urlsplit(href)
     if url.scheme in {"http", "https"}:
         return href
@@ -160,8 +161,7 @@ def resolve_link(page, href, pages, revision):
         link = intro_posts(dest.parent)[dest.name]
     else:
         kind = "tree" if dest.is_dir() else "blob"
-        ref = "main" if dest.parent in (INTRO, INTRO / "en") else revision
-        link = f"{GITHUB}/{kind}/{ref}/" + quote(dest.relative_to(REPO).as_posix())
+        link = f"{GITHUB}/{kind}/main/" + quote(dest.relative_to(REPO).as_posix())
     return link.replace(os.sep, "/") + ("#" + anchor if anchor else "")
 
 
@@ -203,7 +203,7 @@ md.renderer.rules.update({
 })
 
 
-def render(page, other, pages, revision, versions):
+def render(page, other, pages, versions):
     ko = page.lang == "ko"
     tokens = page.tokens
     ctx = {"ko": ko, "source_dir": page.source.parent}
@@ -222,7 +222,7 @@ def render(page, other, pages, revision, versions):
                 raise ValueError(f"Unexpected HTML: {child.content}")
             if child.type in ("link_open", "image"):
                 key = "href" if child.type == "link_open" else "src"
-                child.attrSet(key, resolve_link(page, child.attrGet(key), pages, revision))
+                child.attrSet(key, resolve_link(page, child.attrGet(key), pages))
         if tok.children and tok.children[0].type == "strong_open" and len(tok.children) == 3:
             if tokens[i-1].type == "paragraph_open":
                 tokens[i-1].attrSet("class", "field")
@@ -298,13 +298,11 @@ def check_chapters(pages):
                     raise ValueError(f"Check previous, contents and next links in {path}")
 
 
-def build(out, revision):
+def build(out):
     files = sorted(path for lang in LANGS for kind in SECTIONS
                    for path in (DOC/lang/kind).glob('*.md'))
     pages = {p: parse(p) for p in files}
     check_chapters(pages)
-    if not re.fullmatch(r"[0-9a-f]{40}", revision):
-        raise ValueError("Pass a complete Git commit ID with --revision")
     assets = out/'assets'
     assets.mkdir(parents=True, exist_ok=True)
     versions = {}
@@ -322,7 +320,7 @@ def build(out, revision):
         other = pages[DOC/('en' if page.lang == 'ko' else 'ko')/page.section/page.source.name]
         if page.group != other.group:
             raise ValueError(f"Translation groups out of sync: {page.source}")
-        html = render(page, other, pages, revision, versions)
+        html = render(page, other, pages, versions)
         (out/page.path).write_text(html, encoding='utf-8')
     (out/'index.html').write_text(
         '<!doctype html><html lang="ko"><meta charset="utf-8"><title>EXTK.API</title>'
@@ -345,17 +343,13 @@ def package(target):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--revision', help='Published Git commit for external source links')
     parser.add_argument('--zip', action='store_true', help='Package the site, theme patch and deployment guide')
     args = parser.parse_args()
-    commit = args.revision or subprocess.check_output(
-        ['git', 'log', '-1', '--format=%H', '--', 'docs/refdoc/ko', 'docs/refdoc/en'],
-        cwd=ROOT, text=True).strip()
     target = ROOT/'out'/'refdoc'
     target.parent.mkdir(exist_ok=True)
     with TemporaryDirectory(dir=target.parent) as work:
         staged = Path(work)/'refdoc'
-        build(staged, commit)
+        build(staged)
         subprocess.run([sys.executable, str(HERE/'check.py'), str(staged)], check=True)
         if target.exists():
             target.rename(Path(work)/'previous')

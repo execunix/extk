@@ -2,11 +2,13 @@
 
 [English](en/16_ExGate_Design.md)
 
-[개발 노트 목록](README.md) · [ExGate API](../refdoc/ko/api/ExGate.md) · [EtHost 입력 게이트](../refdoc/ko/api/EtHost.md#입력-게이트) · [앞선 글: ExStream 설계](15_ExStream_Design.md) · [측정 코드](gate/probe.cpp) · [측정 기록](gate/results.txt)
+[개발 노트 목록](README.md) · [ExGate API](../refdoc/ko/api/ExGate.md) · [ExHost 입력 게이트](../refdoc/ko/api/ExHost.md#입력-게이트) · [앞선 글: exstream 설계](15_ExStream_Design.md) · [측정 코드](gate/probe.cpp) · [측정 기록](gate/results.txt)
 
 2026-12-24 · `dev-test`의 `0767241`에 커밋하지 않은 작업 트리 기준 · Linux x86-64 호스트에서 측정했습니다.
 
-[ExStream](15_ExStream_Design.md)에서 나온 단일 수신자 저장소가 `ExSlot`을 거쳐 `ExGate`가 되고, 람다를 연결해 `EtHost`의 입력 콜백을 대신하기까지의 설계 과정을 기록합니다. 컴파일러는 연결할 때만 타입을 검사하고, 저장과 호출에는 타입을 지운 공통 코드를 씁니다. 임베디드 환경에서 호출 비용을 줄이기 위해 힙 할당은 연결할 때만 하고 호출 경로에서는 잠금, 원자 연산과 RTTI를 사용하지 않습니다.
+> **현재 API와의 차이** · 아래 크기와 할당 횟수는 측정 당시 구현에 해당합니다. 소유자가 수신자 수명을 직접 관리할 때는 [ExStream](../refdoc/ko/api/ExStream.md)의 `linkDirect()`와 `linkFramerDirect()`를 사용할 수 있습니다. [ExTimer](../refdoc/ko/api/ExTimer.md)에서 타이머 콜백을 직접 연결할 때는 `init()`을, 수신자의 수명을 추적할 때는 `initBound()`를 사용합니다.
+
+[exstream](15_ExStream_Design.md)에서 나온 단일 수신자 저장소가 `ExSlot`을 거쳐 `ExGate`가 되고, 람다를 연결해 `ExHost`의 입력 콜백을 대신하기까지의 설계 과정을 기록합니다. 컴파일러는 연결할 때만 타입을 검사하고, 저장과 호출에는 타입을 지운 공통 코드를 씁니다. 임베디드 환경에서 호출 비용을 줄이기 위해 힙 할당은 연결할 때만 하고 호출 경로에서는 잠금, 원자 연산과 RTTI를 사용하지 않습니다.
 
 **설계 결론** — 저장소와 호출 경로는 `ExGate` 하나로 유지하고, 타입 검사와 람다 연결은 `ExGate`와 크기가 같은 템플릿 `ExGateOf<S, C>`에 맡겼습니다. 람다는 반드시 수명 토큰과 함께 연결하며, 결과는 반환값이 아니라 인자 구조체의 출력 필드로 받습니다. 멤버 함수와 람다가 저장 공간을 공유해 측정 당시 게이트 크기는 64 B였고, 람다 보관 객체는 원자 연산이 없는 참조 카운트로 관리합니다. [측정](#43-호출-시간)에서 다른 스레드가 있는 프로세스에서도 람다 호출은 7.73 ns, 멤버 함수 호출은 7.68 ns였고 호출 중 할당은 0건이었습니다. 공유 포인터를 쓰던 이전 보관 방식은 같은 조건에서 호출 부분에만 23~32 ns가 들었습니다. `ExTimer`도 콜백과 수명 연결을 게이트로 관리하도록 정리했습니다.
 
@@ -22,7 +24,7 @@
     - [2.3. Qt signal/slot과 비교](#23-qt-signalslot과-비교)
     - [2.4. 이름을 ExGate로 정하기](#24-이름을-exgate로-정하기)
     - [2.5. block과 unblock](#25-block과-unblock)
-    - [2.6. EtHost 전환에서 정한 두 가지](#26-ethost-전환에서-정한-두-가지)
+    - [2.6. ExHost 전환에서 정한 두 가지](#26-exhost-전환에서-정한-두-가지)
     - [2.7. 람다 연결의 검토와 보완](#27-람다-연결의-검토와-보완)
     - [2.8. 게이트 크기 줄이기](#28-게이트-크기-줄이기)
     - [2.9. 비원자 참조 카운트](#29-비원자-참조-카운트)
@@ -43,7 +45,7 @@
 
 ### 1.1. 약한 타입 검사
 
-[ExGate](../../libex2/exlink.h#L73)는 `ExCallback`과 같은 방식으로 송신자와 인자를 `const void*`로, 결과를 `uint32` 플래그로 다룹니다. 게이트마다 시그니처가 달라도 저장소와 [invoke()](../../libex2/exlink.cpp#L197)는 하나입니다. 이 위에 [ExGateOf](../../libex2/exlink.h#L205)가 연결 함수만 템플릿으로 덧씌웁니다.
+[ExGate](../../libex2/excu/exlink.h#L73)는 `ExCallback`과 같은 방식으로 송신자와 인자를 `const void*`로, 결과를 `uint32` 플래그로 다룹니다. 게이트마다 시그니처가 달라도 저장소와 [invoke()](../../libex2/excu/exlink.cpp#L180-L209)는 하나입니다. 이 위에 [ExGateOf](../../libex2/excu/exlink.h#L216)가 연결 함수만 템플릿으로 덧씌웁니다.
 
 - **연결할 때만 검사합니다.** 멤버 함수가 `S*`(또는 기반 클래스)와 `C*`를 받는지, 람다를 `S*`와 `C*`로 호출할 수 있는지, 반환 타입이 `void`나 `Ex_` 코드인지를 `static_assert`로 확인합니다.
 - **호출할 때는 검사하지 않습니다.** `ExGateOf::invoke(S*, C*)`는 `ExGate::invoke()`로 그대로 넘기는 인라인 함수입니다. 람다 보관 객체는 `void*`를 `S*`와 `C*`로 되돌릴 때 이 계약을 믿습니다.
@@ -61,7 +63,7 @@
 | 수신자 목록을 두지 않습니다. | 게이트 하나에 콜백 하나입니다. 새로 연결하면 이전 연결을 대체합니다. |
 | 막기는 할당 없이 처리합니다. | `block()`은 `bool` 하나를 바꾸고, 막힌 게이트의 호출은 2.2 ns 만에 돌아옵니다. 연결을 풀었다가 다시 연결하면 할당이 2~3건 생깁니다. |
 
-측정 당시에는 `exassert2()`에서 `throw`를 사용해 `-fno-exceptions`로 빌드할 수 없었습니다. [5장](#5-남은-과제)에 기록한 이 제약은 이후 [exdebug.h](../../libex2/exdebug.h#L60-L70)에서 `throw`를 제거하면서 해소됐습니다.
+측정 당시에는 `exassert2()`에서 `throw`를 사용해 `-fno-exceptions`로 빌드할 수 없었습니다. [5장](#5-남은-과제)에 기록한 이 제약은 이후 [exdebug.h](../../libex2/excu/exdebug.h#L60-L70)에서 `throw`를 제거하면서 해소됐습니다.
 
 ---
 ## 2. 설계 과정
@@ -76,13 +78,13 @@
 
 | 대상 | 판정 | 이유 |
 | --- | --- | --- |
-| `EtHost`의 입력 콜백 6개 | 적합 | 모두 콜백 하나만 받는 `std::function`입니다. extkbldr의 `editwin.cpp`는 `[&view]`를 캡처한 람다 6개를 등록하고 정리할 때 2개만 지워, 나머지 4개가 소멸한 `view`를 가리킨 채 남았습니다. |
+| `ExHost`의 입력 콜백 6개 | 적합 | 모두 콜백 하나만 받는 `std::function`입니다. extkbldr의 `editwin.cpp`는 `[&view]`를 캡처한 람다 6개를 등록하고 정리할 때 2개만 지워, 나머지 4개가 소멸한 `view`를 가리킨 채 남았습니다. |
 | `ExTimer` | 적합(확장 필요) | 콜백, 연결, 호출 중 소멸 검사를 직접 구현하고 있습니다. 수명 없이 연결하는 `init()`이 24곳이고, 타이머의 `Ex_Remove`는 "반복하지 않음"이라는 다른 뜻입니다. |
-| `EtButtonGroup::changed` | 적합 | 콜백 하나, 사용처 하나입니다. 효과는 API 일관성 정도입니다. |
-| `EtTextField::onCommit`, extkbldr 내부 콜백 | 조건부 | 결과로 커밋을 거부해야 하거나, 송신자를 수신자가 소유해 수명 문제가 없습니다. |
-| `EtWidget::on()`, 그리기 함수, `ExThread`, 조회 함수 | 부적합 | 캡처 람다가 48곳이거나, 그리기 경로에서 자주 불리거나, 다른 스레드에서 실행되거나, 이벤트가 아니라 값을 돌려줍니다. |
+| `ExButtonGroup::changed` | 적합 | 콜백 하나, 사용처 하나입니다. 효과는 API 일관성 정도입니다. |
+| `ExTextField::onCommit`, extkbldr 내부 콜백 | 조건부 | 결과로 커밋을 거부해야 하거나, 송신자를 수신자가 소유해 수명 문제가 없습니다. |
+| `ExBasic::on()`, 그리기 함수, `ExThread`, 조회 함수 | 부적합 | 캡처 람다가 48곳이거나, 그리기 경로에서 자주 불리거나, 다른 스레드에서 실행되거나, 이벤트가 아니라 값을 돌려줍니다. |
 
-조사 결론은 `ExSlot`이 람다와 결과를 다룰 수 있어야 `EtHost`를 바꿀 수 있다는 것이었습니다.
+조사 결론은 `ExSlot`이 람다와 결과를 다룰 수 있어야 `ExHost`를 바꿀 수 있다는 것이었습니다.
 
 ### 2.3. Qt signal/slot과 비교
 
@@ -109,22 +111,22 @@ Qt에서 slot은 수신 쪽 함수인데, `ExSlot`은 송신자가 멤버로 갖
 | `ExGate` | 송신자 쪽 출구라는 방향이 분명합니다. 로직 게이트를 조금 연상시킵니다. 열고 닫는 동작을 기대하게 만듭니다. |
 | `ExDoor` | 충돌하는 용어는 없지만 API 용어로 거의 쓰이지 않아 역할을 짐작하기 어렵습니다. |
 | `ExRing` | 벨 비유는 맞지만 프로그래밍에서 ring은 원형 버퍼를 뜻합니다. `tmemfifo`와 스트림 입력 버퍼를 이미 ring으로 설명하고 있어 권하지 않았습니다. |
-| `ExHook`, `ExDelegate` | `EtWidget::Hook`과 겹치거나, C#에서 수신자 여럿을 뜻합니다. |
+| `ExHook`, `ExDelegate` | `ExBasic::Hook`과 겹치거나, C#에서 수신자 여럿을 뜻합니다. |
 
 로직 게이트를 연상시킨다는 점은 오히려 하는 일과 비슷하다고 보았습니다. 앱이 동작하는 동안 게이트들이 열리고 닫히며 신호를 통과시키는 모습입니다. `ExSlot`은 아직 커밋하지 않았으므로 호환용 별칭 없이 `ExGate`로 바꾸었습니다.
 
 ### 2.5. block과 unblock
 
-Gate라는 이름에 맞춰 연결을 유지한 채 호출을 막는 [block()](../../libex2/exlink.h#L178)과 `unblock()`, `blocked()`를 추가했습니다. Qt의 `blockSignals()`에 해당합니다.
+Gate라는 이름에 맞춰 연결을 유지한 채 호출을 막는 [block()](../../libex2/excu/exlink.h#L189-L195)과 `unblock()`, `blocked()`를 추가했습니다. Qt의 `blockSignals()`에 해당합니다.
 
 - `block()`은 이전 상태를 반환합니다. 중첩해서 막는 쪽이 원래 상태를 되돌릴 수 있습니다.
 - 막힘은 연결 해제와 재연결 뒤에도 남습니다. 막은 쪽의 의도가 다른 연결 작업으로 풀리지 않게 하기 위해서입니다.
 - `linked()`는 막힌 동안에도 `true`입니다.
 - `invoke()`는 막힘을 가장 먼저 검사합니다.
 
-### 2.6. EtHost 전환에서 정한 두 가지
+### 2.6. ExHost 전환에서 정한 두 가지
 
-`EtHost` 콜백의 호출부 약 40곳은 대부분 지역 변수를 캡처한 람다였습니다. 전환하기 전에 두 가지를 정했습니다.
+`ExHost` 콜백의 호출부 약 40곳은 대부분 지역 변수를 캡처한 람다였습니다. 전환하기 전에 두 가지를 정했습니다.
 
 | 결정할 내용 | 채택한 안 | 채택하지 않은 안 |
 | --- | --- | --- |
@@ -135,9 +137,9 @@ Gate라는 이름에 맞춰 연결을 유지한 채 호출을 막는 [block()](.
 
 전환 결과는 다음과 같습니다.
 
-- `onKey`, `onButton`, `onPointerDown`, `onCloseRequest`, `onFrame`, `onResize`는 `ExGateOf<EtHost, 인자 구조체>`가 되었습니다.
-- 키는 [EtHostKey](../../libextk/ethost.h#L42)의 `consumed`로, 닫기 요청은 [EtHostClose](../../libextk/ethost.h#L55)의 `allow`(기본값 `true`)로 결과를 받습니다. 쓰이지 않던 `onButton`의 반환값은 없앴습니다.
-- `EtHost`, `EtProjectView`, extkbldr의 `EditorView`에 `lifetime()`을 추가했습니다. `EditorView::shutdown()`이 처음에 수명을 끝내므로 게이트를 하나씩 지우던 코드는 필요 없어졌습니다.
+- `onKey`, `onButton`, `onPointerDown`, `onCloseRequest`, `onFrame`, `onResize`는 `ExGateOf<ExHost, 인자 구조체>`가 되었습니다.
+- 키는 [ExHostKey](../../libex2/exux/exhost.h#L42)의 `consumed`로, 닫기 요청은 [ExHostClose](../../libex2/exux/exhost.h#L55)의 `allow`(기본값 `true`)로 결과를 받습니다. 쓰이지 않던 `onButton`의 반환값은 없앴습니다.
+- `ExHost`, `ExProjectView`, extkbldr의 `EditorView`에 `lifetime()`을 추가했습니다. `EditorView::shutdown()`이 처음에 수명을 끝내므로 게이트를 하나씩 지우던 코드는 필요 없어졌습니다.
 - 값을 묻는 조회 함수 `textTarget`은 이벤트가 아니므로 `std::function`으로 두었습니다.
 - `host.onResize = ...` 형식은 더 이상 컴파일되지 않습니다. 이전에 생성한 프로젝트의 `_main.cpp`도 새 형식으로 바꿔야 합니다.
 
@@ -148,8 +150,8 @@ Gate라는 이름에 맞춰 연결을 유지한 채 호출을 막는 [block()](.
 | 문제 | 재현 | 보완 |
 | --- | --- | --- |
 | `bool`을 반환하는 람다가 첫 호출 뒤 끊깁니다. | `Ex_Remove`가 `0x01`이므로 예전 `onKey` 습관대로 `return true;`를 쓰면 연결 해제로 해석됩니다. 실험 결과 호출 1번 뒤 `linked()`가 `false`였습니다. | `bool` 반환을 `static_assert`로 거부하고, 오류 메시지에서 출력 필드를 쓰도록 안내합니다. `void`, 정수 `Ex_` 코드, `ExCallbackRet`만 받습니다. |
-| 이동만 가능한 람다를 연결할 수 없습니다. | `unique_ptr`을 캡처하면 "std::function target must be copy-constructible" 오류가 납니다. | `std::function` 대신 가상 `call()`을 가진 보관 객체 [Hold](../../libex2/exlink.h#L211)를 둡니다. 이때는 보관 객체를 공유 포인터로 관리했습니다. |
-| `ExLife`를 넘기면 "no matching function" 오류가 납니다. | 연결 함수가 `ExWeakLife`만 받았습니다. | `ExWeakLife`에 `ExLife`를 받는 [암시적 생성자](../../libex2/exlink.h#L45)를 추가했습니다. 멤버 함수 연결에도 함께 적용됩니다. |
+| 이동만 가능한 람다를 연결할 수 없습니다. | `unique_ptr`을 캡처하면 "std::function target must be copy-constructible" 오류가 납니다. | `std::function` 대신 가상 `call()`을 가진 보관 객체 [Hold](../../libex2/excu/exlink.h#L222-L236)를 둡니다. 이때는 보관 객체를 공유 포인터로 관리했습니다. |
+| `ExLife`를 넘기면 "no matching function" 오류가 납니다. | 연결 함수가 `ExWeakLife`만 받았습니다. | `ExWeakLife`에 `ExLife`를 받는 [암시적 생성자](../../libex2/excu/exlink.h#L45)를 추가했습니다. 멤버 함수 연결에도 함께 적용됩니다. |
 
 함께 고친 작은 점도 있습니다. 타입 검사 없이 감싸지던 `ExCallback` 직접 전달은 거부하고, 널 함수 포인터는 연결하지 않고 현재 콜백을 유지합니다. 호출은 `std::invoke`를 거치므로 일반 함수도 연결됩니다.
 
@@ -169,13 +171,13 @@ Gate라는 이름에 맞춰 연결을 유지한 채 호출을 막는 [block()](.
 - **X11 매크로:** 종류 이름을 처음에 `None`으로 지었다가 X11의 `None` 매크로와 충돌해 X11 빌드가 실패했습니다. `Empty`, `Member`, `Object`로 바꿨습니다.
 - **확인:** 멤버 함수와 람다를 오가며 연결하는 테스트와, 람다를 연결한 게이트를 파괴하면 람다도 소멸하는지 확인하는 테스트를 추가했습니다. 람다가 다른 콜백을 연결하는 경우와 람다가 자기 게이트를 파괴하는 경우를 1,000번 반복하는 시험을 AddressSanitizer와 UndefinedBehaviorSanitizer로 실행해 오류가 없었습니다.
 
-`EtHost`의 게이트 6개는 480 B에서 384 B가 되었습니다.
+`ExHost`의 게이트 6개는 480 B에서 384 B가 되었습니다.
 
 ### 2.9. 비원자 참조 카운트
 
 `invoke()`는 람다가 실행 중에 다른 콜백을 연결해도 반환할 때까지 살아 있도록 보관 객체의 참조를 하나 더 잡습니다. 공유 포인터로 관리하던 때는 이 증감이 원자 연산이었습니다. libstdc++는 프로세스에 스레드가 하나뿐인 동안에는 원자 연산을 생략하지만, 다른 스레드가 한 번이라도 생기면 원자 연산을 씁니다. EXTK 앱은 워치 스레드를 함께 쓰는 경우가 많으므로 실제 앱에서는 원자 연산 비용을 치르게 됩니다.
 
-- **구조:** [Thunk](../../libex2/exlink.h#L78)에 일반 정수 카운트 `refs`를 두고, 게이트 내부 핸들 [Ref](../../libex2/exlink.h#L90)가 복사할 때 늘리고 소멸할 때 줄여 0이 되면 삭제합니다. 게이트는 한 스레드에서만 쓰므로 원자 연산이 필요 없습니다.
+- **구조:** [Thunk](../../libex2/excu/exlink.h#L89-L96)에 일반 정수 카운트 `refs`를 두고, 게이트 내부 핸들 [Ref](../../libex2/excu/exlink.h#L101-L120)가 복사할 때 늘리고 소멸할 때 줄여 0이 되면 삭제합니다. 게이트는 한 스레드에서만 쓰므로 원자 연산이 필요 없습니다.
 - **소유권:** `linkFunction()`은 보관 객체의 소유권을 받고, 수명이 이미 끝나 연결에 실패해도 그 객체를 삭제합니다. 연결 노드를 할당하다 예외가 나도 새지 않도록, 함수에 들어가자마자 `Ref`로 감쌉니다.
 - **크기:** 공유 포인터의 제어 블록이 없어져, 참조 하나를 캡처한 람다의 보관 객체가 32 B에서 24 B로 줄었습니다. 게이트의 크기는 `ExCallback`이 정하므로 64 B 그대로입니다.
 - **효과:** 다른 스레드가 생긴 뒤에 호출 부분만 비교하면 공유 포인터 방식은 23~32 ns, 일반 카운트는 3~4 ns였습니다. 스레드가 하나뿐일 때는 둘 다 4 ns 안팎이었습니다. 이전 게이트를 그대로 다시 측정하지는 않았지만, 이 차이로 보아 워치 스레드가 있는 앱에서 람다 호출 한 번에 20 ns 이상이 들었던 것으로 추정합니다.
@@ -208,19 +210,29 @@ Gate라는 이름에 맞춰 연결을 유지한 채 호출을 막는 [block()](.
 | `ExLife`, `ExWeakLife` | 수신자의 수명입니다. 수명이 끝나면 그 수명에 묶인 모든 연결이 풀립니다. |
 | `ExGate` | 콜백 하나와 연결, Guard 목록, 막힘 상태를 보관하고 호출합니다. 타입을 지운 저장소입니다. |
 | `ExGateOf<S, C>` | 연결할 때 타입을 검사하고 람다를 보관 객체로 감쌉니다. 데이터 멤버가 없습니다. |
-| `EtHost`, `ExIoHandle`, `ExStream` 등 송신자 | 게이트를 멤버로 갖고 인자 구조체를 만들어 `invoke()`를 호출합니다. |
+| `ExHost`, `ExIoHandle`, `ExStream` 등 송신자 | 게이트를 멤버로 갖고 인자 구조체를 만들어 `invoke()`를 호출합니다. |
+
+**게이트를 쓰는 쪽에 따라 연결 해제의 책임이 달라집니다.**
+
+| 등록 방식 | 수명과 해제 |
+| --- | --- |
+| [`ExIoHandle::link()`](../../libex2/excu/exstream.h#L93-L116), [`ExStream::linkFramer()`](../../libex2/excu/exstream.h#L327-L353) | `ExLink`가 수신자의 수명을 추적합니다. 수신자가 먼저 사라지면 연결이 풀립니다. |
+| `linkDirect()`, `linkFramerDirect()` | 멤버 함수 호출 정보만 복사하므로 연결 노드를 할당하지 않습니다. 소유자가 마지막 호출까지 수신자를 유지하고 해제 전에 `unlinkReceiver()` 또는 `unlinkFramer()`를 호출합니다. |
+| [`ExTimer::init()`, `initBound()`](../../libex2/excu/extimer.h) | `init()`은 호출자가 수명을 관리합니다. `initBound()`는 수신자 수명이 끝나면 예약과 연결을 해제합니다. 두 방식 모두 `Ex_Remove`가 자동 반복만 중단하므로 같은 콜백으로 다시 예약할 수 있습니다. |
+
+[`ExGateOf<S, C>`](../../libex2/excu/exlink.h#L245-L256)에 연결한 멤버 함수가 `S`의 기반 클래스 포인터를 받으면 먼저 `S*`를 복원한 다음 기반 클래스로 변환합니다. 다중 상속에서는 이때 포인터의 주소가 달라질 수 있습니다. [연결 시험](../../libex2/exux/tests/connection.cpp#L1021-L1038)은 두 번째 기반 클래스를 받는 경우를 확인합니다.
 | `ExTimer` | 게이트를 멤버로 갖고 `dispatch()`로 호출한 뒤 결과를 타이머의 뜻으로 해석합니다. |
 
 ```cpp
 // 수신자의 수명에 묶어 연결하고, 결과는 출력 필드로 돌려줍니다.
-host.onKey.link(view.lifetime(), [&view](EtHost*, EtHostKey* e) {
+host.onKey.link(view.lifetime(), [&view](ExHost*, ExHostKey* e) {
     e->consumed = view.key(e->key);
 });
 ```
 
 ### 3.2. 저장과 호출 경로
 
-현재 `ExGate`의 [공용체](../../libex2/exlink.h)는 함수의 호출 정보, `ExCallback`의 캡처를 가리키는 참조, 람다 보관 객체의 `Ref` 중 하나를 저장합니다. 연결할 때 저장할 값과 종류를 정합니다. [invoke()](../../libex2/exlink.cpp#L197)의 순서는 다음과 같습니다.
+현재 `ExGate`의 [공용체](../../libex2/excu/exlink.h)는 함수의 호출 정보, `ExCallback`의 캡처를 가리키는 참조, 람다 보관 객체의 `Ref` 중 하나를 저장합니다. 연결할 때 저장할 값과 종류를 정합니다. [invoke()](../../libex2/excu/exlink.cpp#L180-L209)의 순서는 다음과 같습니다.
 
 1. 호출에 앞서 연결이 바뀔 때마다 증가하는 `serial`을 저장합니다.
 2. `dispatch()`는 게이트가 차단됐거나 콜백이 없으면 `true`를 반환합니다. 호출할 대상이 있으면 스택에 `Guard`를 만듭니다.
@@ -236,7 +248,9 @@ host.onKey.link(view.lifetime(), [&view](EtHost*, EtHostKey* e) {
 
 - 람다는 캡처한 대상의 수명에 묶어야 합니다. `[this]`를 캡처하고 다른 객체의 수명에 묶는 실수는 컴파일러가 막을 수 없습니다.
 - 수명이 끝나면 게이트가 람다를 즉시 소멸시킵니다. 호출 중에 연결이 풀리면 호출이 끝날 때 소멸합니다.
-- 콜백 안에서 게이트를 막거나, 다시 연결하거나, 송신자를 파괴해도 안전합니다. [연결 테스트](../../libextk/tests/connection.cpp#L894-L1043)와 [입력 테스트](../../libextk/tests/input.cpp#L40)가 각각을 검사합니다.
+- 콜백 안에서 게이트를 막거나, 다시 연결하거나, 송신자를 파괴해도 안전합니다. [연결 테스트](../../libex2/exux/tests/connection.cpp#L894-L1043)와 [입력 테스트](../../libex2/exux/tests/input.cpp#L40)가 각각을 검사합니다.
+
+[`ExCallback`의 캡처를 빌린 게이트](../../libex2/excu/exlink.cpp#L104-L121)는 원본에 연결됩니다. 빌려 준 동안 원본의 [재연결과 `reset()`](../../libex2/excu/excallback.cpp#L145-L187)은 실패합니다. 실행이 끝난 원본을 소멸시키면 게이트의 연결이 풀리고 타이머가 빌린 경우에는 `fini()`가 예약도 취소합니다. 실행 중인 캡처 자체를 소멸시키면 프로그램이 중단되므로 콜백이 복귀한 뒤에 해제합니다.
 
 ---
 ## 4. 비용 측정
@@ -246,12 +260,14 @@ host.onKey.link(view.lifetime(), [&view](EtHost*, EtHostKey* e) {
 | 항목 | 값 |
 | --- | --- |
 | 호스트 | Intel Xeon Gold 5420+, Linux x86-64 |
-| 컴파일러 | g++ 14.2.0, `-std=c++17 -O2 -pthread`. [probe.cpp](gate/probe.cpp)와 `extk-1.2/libex2/exlink.cpp`를 함께 빌드했습니다. |
+| 컴파일러 | g++ 14.2.0, `-std=c++17 -O2 -pthread`. [probe.cpp](gate/probe.cpp)와 `extk-1.2/libex2/excu/exlink.cpp`를 함께 빌드했습니다. |
 | 시간 | 같은 호출을 1,000만 번 반복한 묶음 7개 가운데 가장 빠른 값의 호출당 평균(ns)입니다. 스레드가 하나뿐일 때와 두 번째 스레드를 한 번 실행한 뒤를 각각 잽니다. 같은 실행 파일을 세 번 더 실행해 변동을 확인했습니다. |
 | 할당 | 전역 `operator new`를 바꿔 할당 횟수와 요청 바이트를 셉니다. 수신자 토큰은 미리 만들어 두었습니다. |
-| 실행 | 측정 당시 `extk-1.2/`에서 `sh docs/devnote/gate/run.sh`로 [측정 결과](gate/results.txt)를 얻었습니다. 현재는 `exlink.cpp`만으로 링크할 수 없으므로 `probe.cpp`를 빌드할 때 `libex2` 정적 라이브러리와 연결해야 합니다. |
+| 실행 | 측정 당시 `extk-1.2/`에서 `sh docs/devnote/gate/run.sh`로 [측정 결과](gate/results.txt)를 얻었습니다. 현재 스크립트는 콜백과 타이머 구현을 포함하도록 `probe.cpp`에 `libec2` 정적 라이브러리를 링크합니다. |
 
 ### 4.2. 크기와 할당
+
+아래 표는 당시 할당 시험의 기록입니다. 현재 헤더로 x86-64 Linux에서 다시 확인한 `sizeof`는 `ExGate` 64 B, `ExCallback` 80 B, `ExLink`·`ExWeakLife`·`ExLife` 각각 16 B입니다. GCC 13.3, C++17 디버그 구성으로 [콘솔](../../libex2/excu/excu2.h)과 [GUI](../../libex2/extk/extk2.h)의 fb0·X11 빌드에서 같은 크기를 확인했습니다.
 
 | 대상 | 측정 당시 크기 또는 할당 |
 | --- | --- |
@@ -277,7 +293,7 @@ host.onKey.link(view.lifetime(), [&view](EtHost*, EtHostKey* e) {
 | 호출 부분만: 일반 카운트(현재) | 4.00 | 3.96 | 2.92~3.98 |
 | 호출 부분만: 공유 포인터 보관 객체(이전) | 3.84 | 23.48 | 23.35~31.78 |
 | 호출 부분만: 공유 `std::function`(처음) | 3.74 | 23.46 | — |
-| 참고: 전환 전 `EtHost`의 `std::function` 직접 호출 | 3.61 | 2.53 | — |
+| 참고: 전환 전 `ExHost`의 `std::function` 직접 호출 | 3.61 | 2.53 | — |
 
 람다와 멤버 함수의 호출 시간 차이는 두 번째 스레드를 실행하기 전과 후 모두 측정 변동 범위 안에 있었습니다. 공유 포인터를 쓰는 두 방식만 다른 스레드가 생긴 뒤 6배 이상 느려졌습니다. 게이트로 호출할 때는 수명을 관리하지 않는 `std::function`을 직접 호출할 때보다 약 4~5 ns 더 걸렸습니다. Guard, 연결 노드 확인, `Ex_Remove` 처리, 다른 번역 단위의 함수 호출 비용이며, 입력 이벤트 하나에서는 무시할 만한 크기입니다.
 
@@ -287,7 +303,7 @@ host.onKey.link(view.lifetime(), [&view](EtHost*, EtHostKey* e) {
 | 과제 | 내용 |
 | --- | --- |
 | `ExTimer` 람다 연결 | 타이머 콜백이 게이트를 거치므로 `initBound()`에 수명과 람다를 받는 형태를 추가할 수 있습니다. |
-| `EtButtonGroup::changed` | `{id, checked}` 인자 구조체로 바꿀 수 있습니다. 효과는 API 일관성입니다. |
-| `EtWidget::on()` | 캡처 람다가 많아 바꾸지 않았습니다. 수명에 묶는 오버로드를 하나 추가하는 정도는 검토할 만합니다. |
+| `ExButtonGroup::changed` | `{id, checked}` 인자 구조체로 바꿀 수 있습니다. 효과는 API 일관성입니다. |
+| `ExBasic::on()` | 캡처 람다가 많아 바꾸지 않았습니다. 수명에 묶는 오버로드를 하나 추가하는 정도는 검토할 만합니다. |
 | 예외 없는 빌드 | 측정 당시 `-fno-exceptions` 빌드를 막던 `exassert2()`의 `throw`는 이후 제거했습니다. |
 | 실제 장치 측정 | 이번 수치는 x86-64 호스트 값입니다. 원자 연산 비용은 CPU마다 크게 다르므로 ARM 장치에서 크기, 할당, 호출 시간을 다시 측정해야 합니다. |

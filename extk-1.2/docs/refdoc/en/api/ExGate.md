@@ -4,7 +4,7 @@
 
 When the sender calls `invoke()`, the gate delivers the event to the connected listener. The gate holds one callback bound to the receiver’s lifetime.
 
-[libex2/exlink.h](../../../../libex2/exlink.h) · [libex2/exlink.cpp](../../../../libex2/exlink.cpp)
+[libex2/excu/exlink.h](../../../../libex2/excu/exlink.h) · [libex2/excu/exlink.cpp](../../../../libex2/excu/exlink.cpp)
 
 [`ExGate`](#exgate) · [`link`](#link) · [`linked`](#linked) · [`unlink`](#unlink) · [`block`](#block) · [`invoke`](#invoke) · [`ExGateOf`](#exgateof)
 
@@ -15,7 +15,7 @@ Create an empty gate.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExGate() noexcept;
 ~ExGate() noexcept;
@@ -50,7 +50,7 @@ Link the callback, replacing the previous one.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 template <typename A, typename B, typename C>
 ExLink link(A* receiver, uint32 (A::*method)(B*, C*));
@@ -97,7 +97,7 @@ Check whether the gate holds a callback.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool linked() const noexcept;
 ```
@@ -129,7 +129,7 @@ Drop the callback.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void unlink() noexcept;
 ```
@@ -161,7 +161,7 @@ Stop calls without dropping the link.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool block() noexcept;
 void unblock() noexcept;
@@ -195,7 +195,7 @@ Call the callback.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool invoke(const void* source, const void* argument);
 ```
@@ -232,7 +232,7 @@ Check the types of a gate's callbacks, and link lambdas.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 template <typename S, typename C>
 class ExGateOf : public ExGate {
@@ -260,7 +260,7 @@ public:
 
 **Description**
 
-A member function that does not take `S*` (or a base of `S`) and `C*` (with or without `const`) fails to compile. The gate binds a function object to `life`. Pass the captured object’s lifetime as `life` to prevent calls after that object is gone. It may return an `Ex_` code such as `Ex_Remove`, or nothing, which counts as `Ex_Continue`. A function object that returns `bool` fails to compile, because `true` would mean `Ex_Remove`: report a result in a field of the argument, such as [`EtHostKey::consumed`](EtHost.md#input-gates). A null function pointer is not linked, and the current callback stays. A running lambda that links another one stays alive until it returns. Linking a lambda allocates its storage on the heap once. The gate destroys the lambda when it is unlinked. Blocking, `linked()`, and `unlink()` work as in [ExGate](#exgate). The [input gates of EtHost](EtHost.md#input-gates) use this class.
+A member function that does not take `S*` (or a base of `S`) and `C*` (with or without `const`) fails to compile. The gate binds a function object to `life`. Pass the captured object’s lifetime as `life` to prevent calls after that object is gone. It may return an `Ex_` code such as `Ex_Remove`, or nothing, which counts as `Ex_Continue`. A function object that returns `bool` fails to compile, because `true` would mean `Ex_Remove`: report a result in a field of the argument, such as [`ExHostKey::consumed`](ExHost.md#input-gates). A null function pointer is not linked, and the current callback stays. A running lambda that links another one stays alive until it returns. Linking a lambda allocates its storage on the heap once. The gate destroys the lambda when it is unlinked. Blocking, `linked()`, and `unlink()` work as in [ExGate](#exgate). The [input gates of ExHost](ExHost.md#input-gates) use this class. When a member function takes a pointer to a base class of `S`, the gate stores a lambda that converts the pointer in the same way.
 
 **Returns**
 
@@ -272,14 +272,14 @@ Lifetime management. Use in the owner's event loop.
 
 **See also**
 
-[`ExGate::link`](#link) · [`ExGate::block`](#block) · [`EtHost`](EtHost.md#input-gates)
+[`ExGate::link`](#link) · [`ExGate::block`](#block) · [`ExHost`](ExHost.md#input-gates)
 
 ## Examples
 
 A sensor reports changes to one gauge. The gauge unlinks itself with `Ex_Remove`, and destroying the gauge after it links again leaves the gate empty.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 
 // A sender with one listener.
@@ -323,4 +323,4 @@ int main() {
 
 The program prints `value 1`, `value -1`, `linked 0`, and `gate 0`.
 
-[connection.cpp](../../../../libextk/tests/connection.cpp) · [Back to top](#exgate-api) · [API index](README.md)
+[connection.cpp](../../../../libex2/exux/tests/connection.cpp) · [Back to top](#exgate-api) · [API index](README.md)

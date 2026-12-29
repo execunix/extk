@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # Linux x86-64 from extk-1.2: bash appdemo/tests/stream_bench.sh 8f6c6bb [cpu]
 # HEADLESS=y compares the old EXGL library to the new headless build.
 # OWNER_BUFFERS=y supplies tuned storage from the test fixture on the new side.
@@ -30,7 +31,7 @@ cp -R "$src/libex2" "$src/mkcore" "$work/current/"
     echo "release -O2 C++17 -fno-rtti -fno-exceptions baseline=fb0_EXGL headless_candidate=$headless"
     uname -srmo
     g++ -dumpfullversion
-    (cd "$work/current/libex2" && sha256sum ex{stream,socket,watch}.{cpp,h})
+    (cd "$work/current/libex2/excu" && sha256sum ex{stream,socket,watch}.{cpp,h})
     (cd "$kit" && sha256sum stream_bench.cpp watch_alloc.h)
 } >"$work/conditions.txt"
 echo 'variant,test,phase,operations,allocations,releases,requested_bytes' >"$work/alloc.csv"
@@ -54,11 +55,15 @@ for v in old new; do
             archive="$work/$v/libec2_linux_x64.a"
         fi
     else
-        flags+=(-DEX_RENDER_EXGL -DEX_IMAGE_PACK -DEX_NO_PNG -DEX_NO_JPEG)
+        flags+=(-DEX_IMAGE_PACK -DEX_NO_PNG -DEX_NO_JPEG)
         if [[ -z $archive ]]; then
             make -s -C "$tree/libex2/target-ar" -j"${JOBS:-4}" CONF_X11=n RELEASE_BUILD=y \
-                RENDERER=exgl OUTDIR="$work/$v" all
-            archive="$work/$v/libex2_fb0_x64_exgl.a"
+                CONF_RTTI=n CONF_EXCEPTIONS=n CONF_IMAGE_PNG=n CONF_IMAGE_JPEG=n OUTDIR="$work/$v" all
+            archive="$work/$v/libex2_fb0_x64.a"
+            # Older EXGL baselines, including 8f6c6bb, used a separate archive.
+            if [[ $v == old && -f $work/$v/libex2_fb0_x64_exgl.a ]]; then
+                archive="$work/$v/libex2_fb0_x64_exgl.a"
+            fi
         fi
     fi
     sha256sum "$archive" >>"$work/conditions.txt"
@@ -66,7 +71,7 @@ for v in old new; do
         if [[ $mode == count ]]; then
             flags+=(-DCOUNT_ALLOC -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=free)
         fi
-        g++ "${flags[@]}" -I"$tree/libex2" "$kit/stream_bench.cpp" "$archive" -pthread -o "$work/$v-$mode"
+        g++ "${flags[@]}" -I"$tree/libex2" -I"$tree/libex2/"{excu,exgl,extk} "$kit/stream_bench.cpp" "$archive" -pthread -o "$work/$v-$mode"
     done
     timeout 15s "${pin[@]}" "$work/$v-count" | sed "s/^/$v,/" >>"$work/alloc.csv"
 done

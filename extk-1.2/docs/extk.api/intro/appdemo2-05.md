@@ -42,7 +42,7 @@ for (WgtButton* button : { &btn_dec, &btn_inc, &btn_reset, &btn_toggle, &hit_tar
 그림처럼 480ms 동안 누르면 기본 주기에서 250ms, 350ms, 450ms에 세 번 반복됩니다.
 같은 버튼 위에서 놓으면 놓기와 최종 활성화가 이어집니다.
 
-윈도우 필터를 통과한 포인터 메시지는 [ProcWndEvent()](../../../libex2/exwproc.cpp)에서 처리합니다.
+윈도우 필터를 통과한 포인터 메시지는 [ProcWndEvent()](../../../libex2/extk/exwproc.cpp)에서 처리합니다.
 짧은 클릭에서도 진입, 누름, 놓기, 최종 활성화가 차례로 발생할 수 있습니다.
 값을 바꾸는 코드를 넣기 전에 어느 단계에서 실행할지 먼저 정해주세요.
 
@@ -57,12 +57,12 @@ for (WgtButton* button : { &btn_dec, &btn_inc, &btn_reset, &btn_toggle, &hit_tar
 
 ### 길게 누르면 값이 몇 번 바뀔까요?
 
-[누름 처리기](../../../libex2/exwproc.cpp)는 누름 콜백에서 대상이 유지되면 반복 타이머를 시작합니다.
-[기본 지연 시간](../../../libex2/exapp.cpp)은 첫 반복까지 250ms, 이후 100ms입니다.
+[누름 처리기](../../../libex2/extk/exwproc.cpp)는 누름 콜백에서 대상이 유지되면 반복 타이머를 시작합니다.
+[기본 지연 시간](../../../libex2/extk/exapp.cpp)은 첫 반복까지 250ms, 이후 100ms입니다.
 실제 호출 시점은 다른 메시지 처리와 그리기에 걸리는 시간에 따라 달라집니다.
 
-[반복 콜백](../../../libex2/exwindow.cpp)은 `subtype`에 1부터 시작하는 반복 횟수를 넣습니다.
-[놓기 처리기](../../../libex2/exwproc.cpp)는 타이머를 멈추고 누른 위젯에 놓기를 전달한 뒤, 놓은 좌표에서 대상을 다시 찾습니다.
+[반복 콜백](../../../libex2/extk/exwindow.cpp)은 `subtype`에 1부터 시작하는 반복 횟수를 넣습니다.
+[놓기 처리기](../../../libex2/extk/exwproc.cpp)는 타이머를 멈추고 누른 위젯에 놓기를 전달한 뒤, 놓은 좌표에서 대상을 다시 찾습니다.
 최종 활성화까지 이어지면 그동안의 반복 횟수가 `subtype`에 들어갑니다.
 
 | 예제 | 반복 콜백마다 | 같은 버튼 안에서 놓아 최종 활성화될 때 | 반복이 3회였다면 |
@@ -72,7 +72,7 @@ for (WgtButton* button : { &btn_dec, &btn_inc, &btn_reset, &btn_toggle, &hit_tar
 | 토글 버튼 | 무시 | 한 번 전환 | 한 번 전환 |
 
 위 예는 값이나 스크롤이 상한에 도달하지 않고, 아래 버튼을 끌지 않은 경우입니다.
-[카운터 처리](../../../appdemo2/src/view/wgtpages.cpp)와 [리스트뷰 스크롤 버튼 처리](../../../libextk/etlistview.cpp)를 비교하면 됩니다.
+[카운터 처리](../../../appdemo2/src/view/wgtpages.cpp)와 [리스트뷰 스크롤 버튼 처리](../../../libex2/exux/exlistview.cpp)를 비교하면 됩니다.
 리스트뷰에서는 다음 조건으로 자동 반복이 끝난 뒤 한 행을 더 이동하는 일을 막습니다.
 
 ```cpp
@@ -82,13 +82,13 @@ const bool step = (((cbinfo->type == Ex_CbActivate) && (cbinfo->subtype == 0U)) 
 
 ### 반복 콜백에서 메시지의 수명 지키기
 
-[누름 처리기](../../../libex2/exwproc.cpp)는 반복 타이머가 사용할 메시지를 윈도우에 복사합니다.
-[onRepeatBut()](../../../libex2/exwindow.cpp)는 이 값을 복사한 지역 변수를 `Ex_CbButRepeat`의 `cbinfo->exmsg`로 전달합니다.
+[누름 처리기](../../../libex2/extk/exwproc.cpp)는 반복 타이머가 사용할 메시지를 윈도우에 복사합니다.
+[onRepeatBut()](../../../libex2/extk/exwindow.cpp)는 이 값을 복사한 지역 변수를 `Ex_CbButRepeat`의 `cbinfo->exmsg`로 전달합니다.
 콜백 안에서 누른 좌표를 읽을 수 있습니다. 이후에도 필요하면 `ExPoint` 값을 따로 복사해 둬주세요.
 
 ## 2. 화면에 그린 버튼보다 넓은 입력 영역 만들기
 
-[WgtButton::init()](../../../appdemo2/src/view/wgtbutton.cpp)은 [EtButton::init()](../../../libextk/etbutton.cpp)으로 버튼을 초기화한 뒤 앱의 그리기 함수를 등록합니다.
+[WgtButton::init()](../../../appdemo2/src/view/wgtbutton.cpp)은 [ExButton::init()](../../../libex2/exux/exbutton.cpp)으로 버튼을 초기화한 뒤 앱의 그리기 함수를 등록합니다.
 포인터로 고를 때, Tab으로 찾을 때, 명령으로 포커스를 줄 때는 각각 검사하는 조건이 다릅니다.
 
 | 상태 | 포인터로 대상을 찾을 때 | 일반 화면에서 Tab으로 이동할 때 |
@@ -99,8 +99,8 @@ const bool step = (((cbinfo->type == Ex_CbActivate) && (cbinfo->subtype == 0U)) 
 | `Ex_Ghost` | 리스너까지 입력이 올 수 있어 동작 전에 활성 여부를 확인합니다. | 후보에서 제외합니다. |
 | `Ex_Blocked` | 적중한 위젯이나 조상이 차단되면 대상 없이 끝납니다. | 그 분기를 건너뜁니다. |
 
-[getSelectable()](../../../libex2/exwidget.cpp)은 화면 앞쪽의 자식부터 탐색하며 숨긴 분기를 건너뜁니다.
-기본 [isSelectable()](../../../libex2/exwidget.h)은 부모 경계로 잘린 `extent`가 비어 있지 않을 때 [네 방향 여백을 적용한 사각형](../../../libex2/exwidget.h)을 검사합니다.
+[getSelectable()](../../../libex2/extk/exwidget.cpp)은 화면 앞쪽의 자식부터 탐색하며 숨긴 분기를 건너뜁니다.
+기본 [isSelectable()](../../../libex2/extk/exwidget.h)은 부모 경계로 잘린 `extent`가 비어 있지 않을 때 [네 방향 여백을 적용한 사각형](../../../libex2/extk/exwidget.h)을 검사합니다.
 비활성 버튼을 처리하는 방법은 [초기화 버튼의 isEnabled() 검사](../../../appdemo2/src/view/wgtpages.cpp)에서 확인하면 됩니다.
 
 ![가운데 28×22 버튼과 좌우 22픽셀, 상하 10픽셀의 여백. 점선으로 둘러싼 전체 입력 영역은 72×42입니다.](img/appdemo2-05-02-hit-area.svg)
@@ -122,7 +122,7 @@ hit_target.setSelect(ExBox(hit_margin_x, hit_margin_y, hit_margin_x, hit_margin_
 | 그려진 작은 버튼 | (413, 260) | 413~440 | 260~281 |
 | 확장된 입력 영역 | (391, 250) | 391~462 | 250~291 |
 
-[ExBox::contain()](../../../libex2/exgeomet.h)은 왼쪽과 위쪽 경계를 포함하고 오른쪽과 아래쪽 경계를 제외합니다.
+[ExBox::contain()](../../../libex2/extk/exgeomet.h)은 왼쪽과 위쪽 경계를 포함하고 오른쪽과 아래쪽 경계를 제외합니다.
 따라서 `(400, 270)`은 버튼 그림 바깥이면서 입력 영역 안입니다.
 이 지점에서 눌렀다 놓으면 `hit_count`가 1 증가합니다.
 
@@ -131,10 +131,10 @@ hit_target.setSelect(ExBox(hit_margin_x, hit_margin_y, hit_margin_x, hit_margin_
 ![위젯을 누른 시점에 캡처하고 이동량을 적용한 뒤 놓기나 취소에서 캡처를 해제하는 흐름](img/appdemo2-05-03-drag.svg)
 
 윈도우는 포인터가 진입한 위젯(`getEntered()`), 누르기 시작한 위젯(`getPressed()`), 이동을 계속 받을 위젯(`getCapture()`)을 각각 보관합니다.
-[이동 처리기](../../../libex2/exwproc.cpp)는 캡처 대상이 표시되어 있고 누름·진입 대상과 같으면 새 좌표에서 다른 위젯을 찾는 과정을 건너뜁니다.
+[이동 처리기](../../../libex2/extk/exwproc.cpp)는 캡처 대상이 표시되어 있고 누름·진입 대상과 같으면 새 좌표에서 다른 위젯을 찾는 과정을 건너뜁니다.
 이 조건이 깨지면 캡처를 풀고 기본 탐색으로 돌아갑니다.
 
-[리스트뷰 행의 누름 처리](../../../libextk/etlistview.cpp)에서는 행을 캡처하고 시작 위치를 기록합니다.
+[리스트뷰 행의 누름 처리](../../../libex2/exux/exlistview.cpp)에서는 행을 캡처하고 시작 위치를 기록합니다.
 
 ```cpp
 ExWindow* const window = getWindow();
@@ -148,41 +148,41 @@ drag_moved = false;
 
 | 대상 | 이동 계산 | 놓기 또는 전환 처리 |
 | --- | --- | --- |
-| [팝업 제목](../../../appdemo2/src/view/popupdrag.cpp) | 제목에서 잡은 상대 위치를 유지하고 패널을 윈도우 안에 제한합니다. | 버튼을 놓으면 캡처를 해제합니다. 팝업을 열고 닫을 때 [EtDialog](../../../libextk/etdialog.cpp)가 누름과 진입 상태도 지웁니다. |
+| [팝업 제목](../../../appdemo2/src/view/popupdrag.cpp) | 제목에서 잡은 상대 위치를 유지하고 패널을 윈도우 안에 제한합니다. | 버튼을 놓으면 캡처를 해제합니다. 팝업을 열고 닫을 때 [ExDialog](../../../libex2/exux/exdialog.cpp)가 누름과 진입 상태도 지웁니다. |
 | [정보 페이지 이미지](../../../appdemo2/src/view/wgtpages.cpp) | 윈도우 좌표에서 페이지 원점과 잡은 위치를 빼고 [setPos()](../../../appdemo2/src/view/wgtpages.cpp)로 이동합니다. | 놓거나 [다른 페이지로 전환](../../../appdemo2/src/view/wndmain.cpp)할 때 정리합니다. |
-| [리스트뷰 행](../../../libextk/etlistview.cpp) | 시작 y에서 현재 y를 빼고 행 높이로 나눈 값을 시작 오프셋에 더합니다. | 한 행 이상 끌었다면 같은 행 위에서 놓아도 새 선택을 만들지 않습니다. |
-| [스크롤 트랙](../../../libextk/etlistview.cpp) | 손잡이를 잡은 위치를 유지합니다. 빈 트랙을 누르면 손잡이 중앙을 그 지점으로 옮깁니다. | 캡처를 풀고 취소되지 않은 마지막 y 좌표가 바뀌었으면 이동량을 반영합니다. |
-| [아래 버튼](../../../libextk/etlistview.cpp) | 세로 이동이 4픽셀에 도달하면 반복 타이머를 끄고 손잡이 이동으로 전환합니다. | 드래그가 끝날 때 한 행을 더 이동하지 않습니다. |
+| [리스트뷰 행](../../../libex2/exux/exlistview.cpp) | 시작 y에서 현재 y를 빼고 행 높이로 나눈 값을 시작 오프셋에 더합니다. | 한 행 이상 끌었다면 같은 행 위에서 놓아도 새 선택을 만들지 않습니다. |
+| [스크롤 트랙](../../../libex2/exux/exlistview.cpp) | 손잡이를 잡은 위치를 유지합니다. 빈 트랙을 누르면 손잡이 중앙을 그 지점으로 옮깁니다. | 캡처를 풀고 취소되지 않은 마지막 y 좌표가 바뀌었으면 이동량을 반영합니다. |
+| [아래 버튼](../../../libex2/exux/exlistview.cpp) | 세로 이동이 4픽셀에 도달하면 반복 타이머를 끄고 손잡이 이동으로 전환합니다. | 드래그가 끝날 때 한 행을 더 이동하지 않습니다. |
 
 예를 들어 evdev 입력에서 `SYN_DROPPED`를 받으면 [WatchGui::cancel_touch()](../../../appdemo2/src/watch.cpp)가 터치 상태를 초기화합니다.
 이미 누름을 전달한 경우에만 [CancelPtrEvent()](../../../appdemo2/src/message.cpp)를 호출해 좌표 `(-1, -1)`과 [`PTR_CANCELLED`](../../../appdemo2/src/message.h)(`Ex_PtrCancelled`)가 든 놓기 메시지를 보냅니다.
 각 드래그 처리기는 취소 좌표로 이동하는 일을 건너뛰고 캡처를 정리합니다.
-X11에서 포커스 이동만으로 이 취소 경로를 시험할 수는 없습니다. [appdemo2의 입력 처리기](../../../appdemo2/src/watch.cpp)는 [libex2의 X11 예제](../../../libex2/exapp.cpp)와 달리 `FocusOut`을 `WM_KILLFOCUS`로, `UnmapNotify`를 `WM_SHOWWINDOW`로 변환하지 않습니다.
-[ExWindow::setCapture()](../../../libex2/exwindow.h)는 libex2 윈도우 내부의 대상 포인터를 지정합니다.
+X11에서 포커스 이동만으로 이 취소 경로를 시험할 수는 없습니다. [appdemo2의 입력 처리기](../../../appdemo2/src/watch.cpp)는 [libex2의 X11 예제](../../../libex2/extk/exapp.cpp)와 달리 `FocusOut`을 `WM_KILLFOCUS`로, `UnmapNotify`를 `WM_SHOWWINDOW`로 변환하지 않습니다.
+[ExWindow::setCapture()](../../../libex2/extk/exwindow.h)는 libex2 윈도우 내부의 대상 포인터를 지정합니다.
 운영체제가 윈도우 바깥의 입력도 이 윈도우에 전달한다는 보장은 없습니다.
 
 ### 리스트뷰에서 행, 선택, 포커스 구분하기
 
-[WgtList](../../../appdemo2/src/view/wgtlist.cpp)는 [EtListView](../../../libextk/etlistview.cpp)를 상속하고 화면에 보이는 7개 행을 만듭니다.
+[WgtList](../../../appdemo2/src/view/wgtlist.cpp)는 [ExListView](../../../libex2/exux/exlistview.cpp)를 상속하고 화면에 보이는 7개 행을 만듭니다.
 첫 데이터 인덱스가 10이면 `row_0`은 데이터 10을, `row_2`는 데이터 12를 표시합니다.
-[setOffset()](../../../libextk/etlistview.cpp)은 첫 인덱스를 범위 안으로 제한한 뒤 [행과 트랙의 갱신](../../../libextk/etlistview.cpp)을 요청합니다.
+[setOffset()](../../../libex2/exux/exlistview.cpp)은 첫 인덱스를 범위 안으로 제한한 뒤 [행과 트랙의 갱신](../../../libex2/exux/exlistview.cpp)을 요청합니다.
 
-[setSelect(int32)](../../../libextk/etlistview.cpp)는 데이터 인덱스를 선택합니다.
-선택이 바뀌면 `EtListView::CbSelect`의 `subtype`에 새 인덱스를 넣어 알립니다.
+[setSelect(int32)](../../../libex2/exux/exlistview.cpp)는 데이터 인덱스를 선택합니다.
+선택이 바뀌면 `ExListView::CbSelect`의 `subtype`에 새 인덱스를 넣어 알립니다.
 앞 절의 `ExWidget::setSelect(ExBox)`와 이름이 같으므로 인자의 타입과 수신 객체를 함께 확인해주세요.
 
 [X11 이벤트 처리기](../../../appdemo2/src/watch.cpp)는 휠을 굴리면 `WM_APP_LIST_WHEEL`에 윈도우 좌표와 이동할 행 수를 담아 게시합니다.
 [Windows 입력 필터](../../../appdemo2/src/view/wndmain.cpp)는 리스트뷰 데모나 사용자 리스트뷰가 열려 있고 포인터가 그 리스트뷰 안에 있을 때만 `WM_MOUSEWHEEL`을 이 메시지로 바꿉니다.
-[현재 모달의 onWheel()](../../../appdemo2/src/view/wgtlistpopup.cpp)은 포인터가 리스트뷰 안에 있을 때 [EtListView::scrollBy()](../../../libextk/etlistview.cpp)로 한 눈금에 세 행씩 표시 범위를 옮깁니다. 선택은 유지합니다.
+[현재 모달의 onWheel()](../../../appdemo2/src/view/wgtlistpopup.cpp)은 포인터가 리스트뷰 안에 있을 때 [ExListView::scrollBy()](../../../libex2/exux/exlistview.cpp)로 한 눈금에 세 행씩 표시 범위를 옮깁니다. 선택은 유지합니다.
 두 플랫폼의 좌표 변환과 이벤트 처리 위치는 [10편](appdemo2-10.md)에서 설명합니다.
 
 ## 4. 키보드 포커스와 모달 입력 경로 읽기
 
 ![윈도우 필터에서 열린 모달을 먼저 검사하고, 일반 화면에서는 포커스 이동과 현재 대상 활성화를 구분하는 키보드 처리 경로](img/appdemo2-05-04-focus.svg)
 
-[WndMain::onFilter()](../../../appdemo2/src/view/wndmain.cpp)는 [EtDialog::active()](../../../libextk/etdialog.cpp)로 현재 모달을 찾습니다.
+[WndMain::onFilter()](../../../appdemo2/src/view/wndmain.cpp)는 [ExDialog::active()](../../../libex2/exux/exdialog.cpp)로 현재 모달을 찾습니다.
 모달이 열려 있으면 그 팝업으로 포커스 범위를 제한합니다.
-[ExFocusScope::dispatchKey()](../../../libex2/exfocus.cpp)는 키 누름과 뗌을 포커스 위젯에 먼저 전달합니다. 처리되지 않으면 포커스 범위의 루트까지 부모를 차례로 찾아갑니다.
+[ExFocusScope::dispatchKey()](../../../libex2/extk/exfocus.cpp)는 키 누름과 뗌을 포커스 위젯에 먼저 전달합니다. 처리되지 않으면 포커스 범위의 루트까지 부모를 차례로 찾아갑니다.
 그래도 처리되지 않은 키 누름(`WM_KEYDOWN`)은 현재 모달의 `onKeyDown()`이나 메인 윈도우의 키 처리기로 넘어갑니다.
 
 | 입력 | 일반 화면 | 리스트뷰 데모를 열었을 때 |
@@ -194,15 +194,15 @@ X11에서 포커스 이동만으로 이 취소 경로를 시험할 수는 없습
 | Enter / Space | 포커스 대상의 활성화 리스너를 호출합니다. | 포커스된 버튼에 따라 선택을 확정하거나 취소합니다. |
 | Esc | 임시 입력 필터를 해제합니다. 필터가 없으면 종료합니다. | 리스트뷰 팝업을 닫고 선택을 취소합니다. |
 
-일반 화면에서 Tab이나 방향키를 누르면 [moveFocus()](../../../appdemo2/src/view/wndmain.cpp)가 [ExFocusScope::move()](../../../libex2/exfocus.cpp)를 호출합니다.
+일반 화면에서 Tab이나 방향키를 누르면 [moveFocus()](../../../appdemo2/src/view/wndmain.cpp)가 [ExFocusScope::move()](../../../libex2/extk/exfocus.cpp)를 호출합니다.
 선택 가능 위젯을 순회하면서 자신이나 조상이 숨겨졌거나 `Ex_Ghost`, `Ex_Blocked`, `Ex_Destroyed` 상태이면 후보에서 제외합니다.
 마지막 후보에서 앞으로 이동하면 첫 후보로 돌아갑니다.
 Home은 후보를 순회하지 않고 `giveFocus(menu.getPageItem(cur_page))`로 현재 페이지의 메뉴 행에 바로 포커스를 줍니다.
-[giveFocus()](../../../libex2/exwindow.cpp)는 이전 경로와 새 경로를 비교해 포커스 플래그와 콜백을 갱신합니다.
+[giveFocus()](../../../libex2/extk/exwindow.cpp)는 이전 경로와 새 경로를 비교해 포커스 플래그와 콜백을 갱신합니다.
 
 [리스트뷰 데모](../../../appdemo2/src/view/wgtlistpopup.cpp)에서는 확인 버튼에 포커스를 둔 채 방향키로 항목을 바꿀 수 있습니다.
-[각 행](../../../libextk/etlistview.cpp)은 포인터로 선택할 수 있지만 개별 키보드 포커스를 표시하지 않습니다.
-리스트뷰 데모와 설정 팝업을 닫을 때 [EtDialog](../../../libextk/etdialog.cpp)가 이전 포커스 대상의 유효성을 확인하고 복원합니다.
+[각 행](../../../libex2/exux/exlistview.cpp)은 포인터로 선택할 수 있지만 개별 키보드 포커스를 표시하지 않습니다.
+리스트뷰 데모와 설정 팝업을 닫을 때 [ExDialog](../../../libex2/exux/exdialog.cpp)가 이전 포커스 대상의 유효성을 확인하고 복원합니다.
 
 ## 5. 실습으로 입력 경로 비교하기
 

@@ -1,9 +1,9 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
-#include "ex2.h"
+#include "extk2.h"
 #include "../src/watchpilot.h"
 #include "watch_alloc.h"
 #include <atomic>
@@ -437,6 +437,43 @@ void modalCases(Watch& loop) {
     assert(loop.leave() && loop.fini());
 }
 
+void nestedMessage(Watch& loop) {
+    struct Probe {
+        Watch& loop;
+        ExModalHandle inner;
+        ExTimer start, signal;
+        ExCallback cancel{this, &Probe::cancelNow};
+        explicit Probe(Watch& loop) : loop(loop) {}
+        uint32 cancelNow(ExWatch*, const void*) {
+            assert(loop.cancelModal(inner));
+            return Ex_Continue;
+        }
+        uint32 send(ExTimer*, ExCbInfo*) {
+            assert(ExEmitMessage(WM_QUIT, EXIT_SUCCESS) && loop.post(cancel));
+            return Ex_Remove;
+        }
+        uint32 enter(ExTimer*, ExCbInfo*) {
+            ExModalCtrl ctrl;
+            inner = loop.beginModal(ctrl);
+            assert(inner);
+            signal.start(1);
+            assert(loop.runModal(ctrl).end == ExModalEnd::Cancelled);
+            // The post consumed the shared wakeup. No timers remain to
+            // rescue the outer loop if it sleeps before dispatching.
+            assert(exMsgList.size() == 1);
+            return Ex_Remove;
+        }
+    } probe(loop);
+    assert(loop.init(8, 0) && loop.enter());
+    probe.start.init(&loop, &probe, &Probe::enter);
+    probe.signal.init(&loop, &probe, &Probe::send);
+    probe.start.start(0);
+    assert(loop.guiloop() == EXIT_SUCCESS && exMsgList.empty());
+    probe.start.fini();
+    probe.signal.fini();
+    assert(loop.leave() && loop.fini());
+}
+
 void nestedIO(Watch& loop) {
     assert(loop.init(80, 0));
     assert(loop.enter());
@@ -517,6 +554,7 @@ int main(int, char** argv) {
     closeWhilePosting(loop);
     modal(loop);
     modalCases(loop);
+    nestedMessage(loop);
     nestedIO(loop);
     balance();
     pilot(loop, false);

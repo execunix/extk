@@ -35,12 +35,12 @@ With the same executable and fonts, the commands print `OK` if the two PNG files
 
 | Stage | Interactive run | With `--snapshot` |
 | --- | --- | --- |
-| `runGame()` | Runs on the GUI thread started by [`EtHost::runGui()`](../api/EtHost.md#rungui). | Runs directly on the main thread. |
-| `EtHost::open()` | `Resizable` opens a canvas and a window. | `Headless` creates a memory canvas. |
+| `runGame()` | Runs on the GUI thread started by [`ExHost::runGui()`](../api/ExHost.md#rungui). | Runs directly on the main thread. |
+| `ExHost::open()` | `Resizable` opens a canvas and a window. | `Headless` creates a memory canvas. |
 | `GameView::create()` | Prepares fonts, the model, widgets, input, and the timer. | Uses the same screen setup. |
 | Output | `run()` enters the event loop. | `renderPng()` draws once and `finish()` exits. |
 
-For file output, [EtHost](../../../../libextk/ethost.cpp) crops the Cairo surface to the current window dimensions. This path registers the timer but never enters the loop that dispatches expirations. The first piece stays at its initial height.
+[ExHost::renderPng()](../../../../libex2/exux/exhost.cpp) creates an `ExImage` view of the current viewport in the canvas pixel buffer and saves it as a PNG. This path registers the timer but never enters the loop that dispatches expirations. The first piece stays at its initial height.
 
 ## Explain the sequence after a restart
 
@@ -50,7 +50,7 @@ Pressing `R` draws the next two piece numbers from the existing generator. Relau
 
 ## Diagnose output failures
 
-`--seed 7x`, duplicate value options, missing arguments, and an output argument beginning with `-` print usage and return status 1. Choose an existing output directory. Saving overwrites a file with the same name. For font errors, check `ET_FONT` and the bundled font search in [GameView::create()](../../../../apptetris/src/gameview.cpp). A font change alone can break byte equality even if both pieces occupy identical cells.
+`--seed 7x`, duplicate value options, missing arguments, and an output argument beginning with `-` print usage and return status 1. Choose an existing output directory. Saving overwrites a file with the same name. For font errors, check `EX_FONT` and the bundled font search in [GameView::create()](../../../../apptetris/src/gameview.cpp). A font change alone can break byte equality even if both pieces occupy identical cells.
 
 ## Wrapping up
 

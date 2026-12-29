@@ -11,14 +11,14 @@ This note distinguishes [changes to try in the app](#3-changes-to-try-in-the-app
 ---
 ## 1. Inspecting the update region
 
-The example marks two 4 × 3 pixel regions on a stationary panel. It requests the first region a second time, then processes all requests in one frame. Because [`ExWidget::damage(const ExBox&)`](../../../libex2/exwidget.cpp) takes window coordinates, `markLocal()` converts panel-local coordinates. The last two arguments of `ExBox` are the exclusive right and bottom bounds.
+The example marks two 4 × 3 pixel regions on a stationary panel. It requests the first region a second time, then processes all requests in one frame. Because [`ExWidget::damage(const ExBox&)`](../../../libex2/extk/exwidget.cpp) takes window coordinates, `markLocal()` converts panel-local coordinates. The last two arguments of `ExBox` are the exclusive right and bottom bounds.
 
 ```cpp
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 
 void markLocal(ExWidget& panel, ExBox clip) {
@@ -64,11 +64,12 @@ Run on Linux x86-64 host `extk-1.2/`. [Environments such as performance measurem
 ```sh
 (
     set -eu
-    make -C libex2/target-ar -j4 CONF_X11=y RENDERER=cairo RELEASE_BUILD=y all
+    make -C libex2/target-ar -j4 CONF_X11=y RELEASE_BUILD=y all
     work=$(mktemp -d)
     awk '/^```cpp$/ {code=1; next} code && /^```$/ {exit} code {print}' \
         docs/devnote/06_ExRender_Performance_Code_Recommendations.md > "$work/damage.cpp"
-    g++ -std=c++17 -O2 -Wall -DCONF_X11 -Ilibex2 $(pkg-config --cflags cairo) \
+    g++ -std=c++17 -O2 -Wall -DCONF_X11 -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk \
+        -DCONF_CAIRO=1 -Iappcommon $(pkg-config --cflags cairo freetype2) appcommon/appcr.cpp \
         "$work/damage.cpp" out/rel/libex2_x11_x64.a \
         $(pkg-config --libs cairo x11 libjpeg libpng freetype2) -pthread \
         -o "$work/damage"
@@ -78,14 +79,14 @@ Run on Linux x86-64 host `extk-1.2/`. [Environments such as performance measurem
 )
 ```
 
-Expect `boxes=2 pixels=24 bounds=364`. The `boxes` value counts rectangles. The `pixels` value sums the areas of all rectangles in [`ExRegion::boxes`](../../../libex2/exregion.h), and `bounds` gives the area of their bounding rectangle, `extent`. Both areas are in pixels. The example also verifies that the update excludes window coordinate (20, 10) and that the next frame has an empty update region.
+Expect `boxes=2 pixels=24 bounds=364`. The `boxes` value counts rectangles. The `pixels` value sums the areas of all rectangles in [`ExRegion::boxes`](../../../libex2/extk/exregion.h), and `bounds` gives the area of their bounding rectangle, `extent`. Both areas are in pixels. The example also verifies that the update excludes window coordinate (20, 10) and that the next frame has an empty update region.
 
 This example checks **region accumulation** without changing the content or sending pixels to a device. `markLocal()` clips only to the panel bounds. Moving or resizing a panel also requires restoring its old position, so follow the [`setPos()` and `setSize()` paths](05_ExRender_Advanced_Guide.md#3-checking-when-the-cache-can-be-reused).
 
 ---
 ## 2. Existing renderer optimizations
 
-**Implemented** · In `8eb306e`, [`ExRender`](../../../libex2/exrender.cpp) integrated the exposure and opaque regions into `stackExpose()` and `stackOpaque()`, which were computed twice, into `visit()`, which was visited from the front. [`ExWidget`](../../../libex2/exwidget.cpp) sets the range for recovery according to the type of change. The following actions can be found in the current code and [Rendering regression test](../../../libextk/tests/render.cpp).
+**Implemented** · In `8eb306e`, [`ExRender`](../../../libex2/extk/exrender.cpp) integrated the exposure and opaque regions into `stackExpose()` and `stackOpaque()`, which were computed twice, into `visit()`, which was visited from the front. [`ExWidget`](../../../libex2/extk/exwidget.cpp) sets the range for recovery according to the type of change. The following actions can be found in the current code and [Rendering regression test](../../../libex2/exux/tests/render.cpp).
 
 | Location | Current Action | Conditions to be observed when making changes |
 | --- | --- | --- |
@@ -95,7 +96,7 @@ This example checks **region accumulation** without changing the content or send
 | `unlinkParent()` | Reordering siblings with `toFront()` or `toBack()` adds only the overlap with siblings the widget passes to the update request. | In `exercise()`, a frame that changes only the stacking order updates just the 10 × 10 pixel overlap between the panels. Preserve regions from any other changes in the same frame. |
 | `setPos()` and `Culling4ST::layer()` | If both the relative position and the calculated origin point are equal, omit the child's movement process. Moving the dedicated panel will also cover the new range of existing images and reuse the pixel if there is no self-recomputing or unprocessed update. | see [Backgrounds in dedicated images and areas to be synthesized for parents](05_ExRender_Advanced_Guide.md#2-canvas-ownership-and-draw-callbacks). `copyRgn`, which is copied to the parent, also contains the part drawn by the opaque child. |
 | `Drawing4ST` | Clears the changed part of the dedicated image first. `drawWidget()` only finds the actual intersection when the outer boundary overlaps and executes callback without being empty. | Repeating the same translucent region as `testTranslucent()` should not accumulate the color of the previous frame. |
-| `addUpdateRegion()` | If there are more than two squares in the target canvas and one new square is completely included in that area, omit the combination. When the target is one, [`ExRegion::combine()`](../../../libex2/exregion.cpp) handles the containing relationship. | Keep checking the ancestor canvas even after the child's duplicate determination. `testRender()` The last test will restore one missing parent while maintaining the two rectangles of the child. |
+| `addUpdateRegion()` | If there are more than two squares in the target canvas and one new square is completely included in that area, omit the combination. When the target is one, [`ExRegion::combine()`](../../../libex2/extk/exregion.cpp) handles the containing relationship. | Keep checking the ancestor canvas even after the child's duplicate determination. `testRender()` The last test will restore one missing parent while maintaining the two rectangles of the child. |
 
 The third request in [Two indicator examples](#1-inspecting-the-update-region) above corresponds to the last row. `damage(clip)` passes a valid window coordinate area and does not set `Ex_Damaged`. Therefore, the second light can be added to the same frame, and the area does not increase if the first light is requested again.
 
@@ -115,22 +116,22 @@ When changing the layout, use the API to represent those changes: `setPos()`, `s
 
 Multiple changes that should be displayed at the same time should be processed together in the GUI thread and rendered at the time of the app's existing output. Calling `flush()` every time you change can handle the same area multiple times. On the other hand, do not apply any combination to animations that must show a middle state. Compare the delay from input to first screen with the callback number.
 
-[`ExWindow::flush()`](../../../libex2/exwindow.cpp) passes the address of `canvas->update` to callback. This area changes during rendering and is empty after drawing. `LcdOut::onFlush()` from both apps takes and uses the final area that reflects the movement to and from `window->render(painted)`.
+[`ExWindow::flush()`](../../../libex2/extk/exwindow.cpp) passes the address of `canvas->update` to callback. This area changes during rendering and is empty after drawing. `LcdOut::onFlush()` from both apps takes and uses the final area that reflects the movement to and from `window->render(painted)`.
 
 | App | Update range on normal output |
 | --- | --- |
-| [`appdemo`](../../../appdemo/src/lcdout.cpp) | Limit Cairo output to one `painted.extent` on Linux. X11 transmits this square when there is no rotation and it is within the boundary, otherwise it transmits the entire image. |
+| [`appdemo`](../../../appdemo/src/lcdout.cpp) | Both Linux builds use `painted.extent`. On X11, the EXGL build sends the area returned by `present()`. The Cairo build sends the bounding box if it is within the image and there is no rotation. Otherwise, it sends the entire image. |
 | [`appdemo2`](../../../appdemo2/src/lcdout.cpp) | Create a clip from Linux to `painted.boxes` and draw it at once. X11 calls `XPutImage()` for every square in `blit_x11()`. Windows calls `InvalidateRect()` for each square. |
 
 If you copy 4 bytes per pixel in the example above, 96 bytes is required for sending two squares apart, and 1,456 bytes for sending one square that wraps two areas. Measure the actual amount of transmission per device and the call time separately.
 
 ### 3.3. Preserving draw order and transparency
 
-[The `ExCairo` constructor](../../../libex2/excairo.cpp) applies clips to canvas origin and update region. In one callback, you can draw a shape that doesn't overlap with the same color and operator. Reordering the entire widget by color changes the order of its forwards and backwards. The overlap of translucent shapes is different when you synthesize the same color twice and fill it once.
+[The `AppCr` constructor](../../../appcommon/appcr.cpp) applies clips to canvas origin and update region. In one callback, you can draw a shape that doesn't overlap with the same color and operator. Reordering the entire widget by color changes the order of its forwards and backwards. The overlap of translucent shapes is different when you synthesize the same color twice and fill it once.
 
 ### 3.4. Separating image generation from GUI compositing
 
-If it takes a long time to create a video, you can just move the independent image to the worker thread with [`EtSurface::Producer`](../../../libextk/etsurface.h). `render4MT()` also currently uses the same path as `render()`. Separate [Worker thread and GUI roles](05_ExRender_Advanced_Guide.md#4-producing-images-on-a-worker-thread) and measure the number of frames submitted and the actual number of displays.
+If it takes a long time to create a video, you can just move the independent image to the worker thread with [`ExSurface::Producer`](../../../libex2/exux/exsurface.h). `render4MT()` also currently uses the same path as `render()`. Separate [Worker thread and GUI roles](05_ExRender_Advanced_Guide.md#4-producing-images-on-a-worker-thread) and measure the number of frames submitted and the actual number of displays.
 
 ---
 ## 4. Evaluating renderer changes
@@ -141,12 +142,12 @@ If it takes a long time to create a video, you can just move the independent ima
 | --- | --- | --- |
 | Repeat visits the subtree of the regular widget that has not changed in the dimming calculation. | Compare `startCull()` time, `visit()` number of visits and extra memory when reusing an opaque area of a subtree without a dedicated canvas. | Make sure the saved values are valid if the parent move/clip, sibling order, child mark, and opaque area change. You must also update the visible area of the rear widget that is newly hidden. |
 | There are many small squares, and the output calls increase. | Combine squares that are only close to the app's output stage and compare them with the original list, one external square. Write down the number of calls and the number of additional pixels. | Save `painted` for renderer. There must be a valid final image in the gaps in the combined area. Check the rotation and screen boundaries. |
-| The panel size changes frequently and reassignments are repeated. | Experiment with reusing buffers in [`ExCanvas::resize()`](../../../libex2/excanvas.cpp) and compare location count, image-specific `bpl × height` byte and maximum resident memory. | Verify image size, line spacing, clear pixel initialization, release time and recovery after `testResizeRetry()` fails. |
+| Frequent panel size changes cause repeated reallocations. | Compare reserving the maximum size and reusing the buffer with [`ExCanvas::resize()`](../../../libex2/extk/excanvas.cpp) against growing it on demand with `ensureSize()`. Record allocation counts, `bpl × height` bytes per image, and peak resident memory. | Verify dimensions, stride, transparent pixel initialization, release timing, and recovery after a failed allocation in `testResizeRetry()`. |
 
 ---
 ## 5. How to assess a proposed change
 
-1. **Verify the image first.** In [`testRender()`](../../../libextk/tests/render.cpp), updating the screen by copying only `painted` must reproduce every pixel of the full canvas. Include dedicated image reallocation failures and translucent regions in the checks.
+1. **Verify the image first.** In [`testRender()`](../../../libex2/exux/tests/render.cpp), updating the screen by copying only `painted` must reproduce every pixel of the full canvas. Include dedicated image reallocation failures and translucent regions in the checks.
 2. **Change one condition at a time.** Measure occlusion at `startCull()` and drawing at `Drawing4ST::startDraw()`. A dedicated layer's `startDraw()` runs inside its parent's call, so avoid counting that time twice. Logging each frame includes the cost of I/O.
 3. **Compare results for identical inputs.** Record per-call p50 and p95 from the [benchmark](03_ExRender_Performance_Guide.md#4-benchmark-code), the number of updated pixels, extra memory, and display latency in the app. Set performance targets according to the frame and memory budgets of the app and device.
 

@@ -1,20 +1,20 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #ifndef __watch_h__
 #define __watch_h__
 
 #include <exdebug.h>
-#include <exevent.h>
+#include <exthread.h>
 #include <exwproc.h>
 #include <extimer.h>
 #include <exwatch.h>
 #include "message.h"
 #include "tools.h"
 #include "watchnet.h"
-#include <memory>
+#include <optional>
 
 // WatchDev
 //
@@ -105,7 +105,8 @@ extern WatchGui gWatchGui;
 // Common I/O and the optional APPDEMO_CORE connection on the initial thread.
 class WatchApp : public ExWatch {
     ExTimer timerTest;
-    std::unique_ptr<CoreClient> coreClient;
+    CoreClient::TitleStorage titleStorage;
+    std::optional<CoreClient> coreClient;
 #ifdef __linux__
     struct CommandInput {
         int fd = -1;

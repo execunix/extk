@@ -4,9 +4,11 @@
 
 메시지를 순서대로 저장하고 수신자 수명과 이동 병합 규칙을 적용합니다.
 
-[libex2/exmessage.h](../../../../libex2/exmessage.h) · [libex2/exmessage.cpp](../../../../libex2/exmessage.cpp)
+[libex2/extk/exmessage.h](../../../../libex2/extk/exmessage.h) · [libex2/extk/exmessage.cpp](../../../../libex2/extk/exmessage.cpp)
 
 [`post`](#post) · [`seekMessage`](#seekmessage) · [`getMessage`](#getmessage) · [`filter`](#filter)
+
+[ExWatch::post()](ExWatch.md#post)는 지정한 워치에 콜백과 데이터의 주소를 보냅니다. GUI 스레드에 [ExMsg](ExMsg.md#exmsg) 값을 보내고 `exWatchDisp`를 깨울 때는 [ExPostMessage()](Global.md#expostmessage)를 사용합니다.
 
 ## post
 
@@ -15,16 +17,17 @@
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
-bool post(const ExMsg& em, bool mergeMoves = false, const ExWeakLife* context = nullptr);
+bool post(const ExMsg& em, bool mergeMoves = false);
+bool post(const ExMsg& em, const ExWeakLife& receiver);
 ```
 
 **Arguments**
 
 - `em` — 복사해서 게시할 완성된 메시지입니다. 포인터가 가리키는 데이터는 복사하지 않으므로 사용이 끝날 때까지 호출자가 수명을 유지합니다.
 - `mergeMoves` — `true`이면 조건이 맞는 연속된 `WM_MOUSEMOVE`를 병합합니다. 기본값은 `false`입니다.
-- `context` — 선택적인 수명 토큰의 주소입니다. 큐는 토큰 값을 복사합니다. `nullptr`이면 수명을 검사하지 않습니다.
+- `receiver` — 수신자의 수명 토큰입니다. 큐는 토큰을 복사하고 이 메시지의 이동 병합을 비활성화합니다.
 
 **Library**
 
@@ -33,6 +36,8 @@ bool post(const ExMsg& em, bool mergeMoves = false, const ExWeakLife* context = 
 **Description**
 
 내부 잠금으로 보호하는 256칸짜리 큐입니다. 마지막 메시지와 새 메시지가 모두 병합을 허용한 `WM_MOUSEMOVE`이고, 양쪽 모두 수명 토큰과 `data`, `collector`가 없으며 `hwnd`, `emitter`, `wParam`, `flag`가 같을 때만 마지막 값을 새 메시지로 교체합니다. 토큰을 지정하면 만료된 메시지를 조회와 인출에서 건너뜁니다. 이 함수는 이벤트 루프를 깨우지 않습니다.
+
+`size()`, `empty()`, `spare()`, `is_full()`은 만료된 메시지를 제외하고 계산합니다. 실제 저장 공간이 가득 차면 새 메시지를 거절하기 전에 만료된 항목을 정리합니다. `clear()`는 모든 메시지와 수명 토큰을 버립니다. 각 연산은 내부에서 잠급니다. 여러 연산을 한 번에 보호하려면 `enter()`와 `leave()`를 짝지어 사용합니다.
 
 **Returns**
 
@@ -53,14 +58,15 @@ bool post(const ExMsg& em, bool mergeMoves = false, const ExWeakLife* context = 
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
-ExMsg* seekMessage(const size_t seek = 0UL);
+bool seekMessage(ExMsg& em, size_t index = 0) const;
 ```
 
 **Arguments**
 
-- `seek` — 만료된 수신자의 메시지를 제외한 순번입니다. `0`은 `getMessage()`가 현재 꺼낼 첫 메시지입니다.
+- `em` — 메시지를 복사할 호출자 소유의 객체입니다. 실패하면 값을 바꾸지 않습니다.
+- `index` — 만료된 수신자의 메시지를 제외한 순번입니다. `0`은 `getMessage()`가 현재 꺼낼 첫 메시지입니다.
 
 **Library**
 
@@ -68,11 +74,11 @@ ExMsg* seekMessage(const size_t seek = 0UL);
 
 **Description**
 
-만료된 항목도 큐에 그대로 남으므로 실제 큐에 들어 있는 항목 수보다 조회 가능한 수가 작을 수 있습니다. `filter()`로 `WM_NULL`이 된 항목은 순번에 포함됩니다. 반환 후에는 내부 잠금이 풀리므로 다른 스레드가 큐를 변경할 수 있습니다. 값이 필요하면 큐를 잠근 상태에서 복사합니다.
+큐를 잠근 상태에서 만료된 항목을 건너뛰고 `index` 위치의 메시지를 `em`에 복사합니다. 조회 후 다른 스레드가 큐를 바꿔도 이미 복사한 메시지 값은 유지됩니다. 포인터가 가리키는 객체의 수명은 연장되지 않습니다.
 
 **Returns**
 
-큐 내부 메시지를 가리키는 비소유 포인터입니다. `seek`가 가리키는 위치에 유효한 메시지가 없으면 `nullptr`을 반환합니다.
+복사하면 `true`, 해당 순번에 유효한 메시지가 없으면 `false`입니다.
 
 **Classification**
 
@@ -89,14 +95,14 @@ ExMsg* seekMessage(const size_t seek = 0UL);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
-ExMsg* getMessage(ExMsg* const em = nullptr);
+bool getMessage(ExMsg& em);
 ```
 
 **Arguments**
 
-- `em` — 꺼낸 메시지를 복사할 호출자 소유의 출력 버퍼입니다. `nullptr`이면 복사를 생략합니다. 반환할 항목이 없으면 버퍼를 변경하지 않습니다.
+- `em` — 메시지를 복사할 호출자 소유의 객체입니다. 실패하면 값을 바꾸지 않습니다.
 
 **Library**
 
@@ -104,11 +110,11 @@ ExMsg* getMessage(ExMsg* const em = nullptr);
 
 **Description**
 
-큐를 잠근 상태에서 수신자 토큰이 만료된 항목을 건너뛰고 첫 번째 유효한 항목을 제거합니다. 필터가 표시한 `WM_NULL`도 반환할 수 있습니다. 반환 포인터는 이미 비워진 큐의 칸을 가리켜 다른 게시자가 즉시 덮어쓸 수 있으므로 처리할 때는 `em`에 복사한 값을 사용합니다.
+큐를 잠근 상태에서 앞쪽의 만료된 메시지를 버리고 첫 유효 메시지를 `em`에 복사한 뒤 제거합니다. 직접 게시한 `WM_NULL`은 일반 메시지와 같은 순서로 꺼냅니다.
 
 **Returns**
 
-꺼낸 메시지가 있던 큐 내부 주소입니다. 유효한 메시지가 남아 있지 않으면 `nullptr`입니다.
+메시지를 꺼내면 `true`, 유효한 메시지가 없으면 `false`입니다.
 
 **Classification**
 
@@ -120,14 +126,14 @@ ExMsg* getMessage(ExMsg* const em = nullptr);
 
 ## filter
 
-지정한 메시지 번호 범위에 속하는 대기 메시지를 무효화합니다.
+지정한 번호 범위에 속하는 대기 메시지를 제거합니다.
 
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
-uint32 filter(const int32 msg_min, const int32 msg_max);
+uint32 filter(int32 msg_min, int32 msg_max);
 
 uint32 filter(int32 msg_min, int32 msg_max, HWND hwnd);
 ```
@@ -144,13 +150,13 @@ uint32 filter(int32 msg_min, int32 msg_max, HWND hwnd);
 
 **Description**
 
-GUI 스레드에서 `exWatchDisp`를 잠근 상태로 호출합니다. 지정한 핸들이 메인 윈도우이면 `hwnd`가 `None`인 메시지도 포함합니다. 내부 큐에서는 대상 메시지의 번호만 `WM_NULL`로 바꿉니다. 인출할 때까지 그 칸을 유지하고 GUI에서 `WM_NULL`을 건너뜁니다.
+GUI 스레드에서 `exWatchDisp`를 잠근 상태로 호출합니다. 지정한 핸들이 메인 윈도우이면 `hwnd`가 `None`인 메시지도 포함합니다. 조건에 맞는 메시지와 만료된 항목을 즉시 제거하고 나머지 메시지의 순서와 수명 토큰을 유지합니다.
 
 Windows에서는 내부 큐의 잠금을 푼 뒤 `exWatchDisp`의 잠금을 유지한 채 `PeekMessageW()`로 운영체제 큐에서 대상 메시지를 제거합니다. 이때 같은 GUI 스레드에서 윈도우 프로시저가 실행될 수 있습니다. 지정한 범위 밖의 `WM_QUIT`를 받으면 다시 게시하고 필터링을 마칩니다.
 
 **Returns**
 
-내부 큐에서 조건에 맞은 메시지 수입니다. Windows에서는 운영체제 큐에서 제거한 건수도 더합니다.
+조건에 맞아 제거된 유효 메시지 수입니다. 만료된 항목은 제외합니다. Windows에서는 운영체제 큐에서 제거한 메시지도 더합니다.
 
 **Classification**
 
@@ -167,7 +173,7 @@ Windows에서는 내부 큐의 잠금을 푼 뒤 `exWatchDisp`의 잠금을 유�
 지역 큐에 포인터 이동 두 건, 버튼 뗌 한 건, 이동 한 건을 차례로 넣습니다. 이동 메시지에만 병합을 허용하고 수신할 때는 호출자가 소유한 `copy`에 메시지를 복사합니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 
 int main() {
@@ -185,7 +191,7 @@ int main() {
     if (!queue.post(move, true)) return 1;
 
     ExMsg copy;
-    while (queue.getMessage(&copy)) {
+    while (queue.getMessage(copy)) {
         std::printf("%s (%d, %d)\n",
                     copy.message == WM_MOUSEMOVE ? "move" : "up",
                     copy.pt.x, copy.pt.y);
@@ -197,4 +203,4 @@ int main() {
 
 그리기나 입력 재생처럼 모든 좌표가 필요한 경우에는 `queue.post(move)`를 사용합니다. 큐에 더 넣을 수 없으면 `post()`가 `false`를 반환합니다.
 
-[이 예제 빌드와 실행](README.md#독립-예제-실행) · [connection.cpp](../../../../libextk/tests/connection.cpp) · [test.cpp](../../../../libextk/tests/test.cpp) · [페이지 처음](#exmsgfifo-api) · [API 색인](README.md)
+[이 예제 빌드와 실행](README.md#독립-예제-실행) · [connection.cpp](../../../../libex2/exux/tests/connection.cpp) · [test.cpp](../../../../libex2/exux/tests/test.cpp) · [페이지 처음](#exmsgfifo-api) · [API 색인](README.md)

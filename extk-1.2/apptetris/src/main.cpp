@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #include "gameview.h"
@@ -12,7 +12,7 @@
 #include <string_view>
 
 #ifdef _MSC_VER
-#include <etplat.h>
+#include <explat.h>
 #include <string>
 #include <vector>
 #endif
@@ -24,14 +24,14 @@ void usage(FILE* stream, const char* program) {
                          "       %s --help\n", program, program);
 }
 
-int runGame(EtHost& host, std::optional<uint32_t> seed, const char* snapshot);
+int runGame(ExHost& host, std::optional<uint32_t> seed, const char* snapshot);
 
 } // namespace
 
 #ifdef _MSC_VER
 int wmain(int argc, wchar_t* wide[]) {
     // The host and PNG writer expect UTF-8, including for non-ASCII paths.
-    etConsoleUtf8();
+    exConsoleUtf8();
     std::vector<std::string> args(static_cast<size_t>(argc));
     std::vector<char*> pointers(args.size() + 1, nullptr);
     for (size_t i = 0; i < args.size(); ++i) {
@@ -71,19 +71,19 @@ int main(int argc, char* argv[]) {
         return EXIT_FAILURE;
     }
 
-    EtHost app(argc, argv);
+    ExHost app(argc, argv);
     if (snapshot) return runGame(app, seed, snapshot);
-    return app.finish(EtHost::runGui([seed] {
-        EtHost host;
+    return app.finish(ExHost::runGui([seed] {
+        ExHost host;
         return runGame(host, seed, nullptr);
     }));
 }
 
 namespace {
 
-int runGame(EtHost& host, std::optional<uint32_t> seed, const char* snapshot) {
+int runGame(ExHost& host, std::optional<uint32_t> seed, const char* snapshot) {
     if (!host.open("libextk Tetris", GameView::Size, GameView::Size,
-                   snapshot ? EtHost::Headless : EtHost::Resizable)) {
+                   snapshot ? ExHost::Headless : ExHost::Resizable)) {
 #ifdef WIN32
         std::fputs("apptetris: cannot open the Win32 window or canvas.\n", stderr);
 #else
@@ -92,7 +92,7 @@ int runGame(EtHost& host, std::optional<uint32_t> seed, const char* snapshot) {
         return host.finish(EXIT_FAILURE);
     }
     if (!GameView::create(host, seed ? *seed : std::random_device{}())) {
-        std::fprintf(stderr, "apptetris: cannot load a font. Set ET_FONT to a font file.\n");
+        std::fprintf(stderr, "apptetris: cannot load a font. Set EX_FONT to a font file.\n");
         return host.finish(EXIT_FAILURE);
     }
     if (!snapshot) return host.run();

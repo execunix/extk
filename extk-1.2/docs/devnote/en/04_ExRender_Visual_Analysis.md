@@ -2,12 +2,12 @@
 
 [한국어](../04_ExRender_Visual_Analysis.md)
 
-[Development notes](README.md) · [Dedicated canvases](02_ExRender_OwnGC_Analysis.md) · [Visibility and occlusion](07_ExRender_ShowHide_OpaqueCaching_Analysis.md) · [ExRender API](../../refdoc/en/api/ExRender.md)
+[Development notes](README.md) · [Dedicated canvases](02_ExRender_OwnGC_Analysis.md) · [Visibility and occlusion](07_ExRender_ShowHide_OpaqueCaching_Analysis.md) · [ExRender API](../../refdoc/en/api/ExRender.md) · [Note 22 · Integrated design](22_Integrated_Design.md)
 
 Moving the green panel down and to the right updates **219 pixels in `ExWindow`. Only 186 of them change color.**
 Drawing directly onto `ExWindow` and using a dedicated canvas produce the same update region. The number of panel background draws differs.
 Direct drawing repaints the background once more. Reusing the image saved in the dedicated canvas skips that step.
-Follow [Scene in the regression test](../../../libextk/tests/render.cpp) to see why.
+Follow [Scene in the regression test](../../../libex2/exux/tests/render.cpp) to see why.
 
 ---
 ## 1. Four colors in the initial frame
@@ -17,7 +17,7 @@ Follow [Scene in the regression test](../../../libextk/tests/render.cpp) to see 
 [View original](img/04-01-render-canvas-path.svg)
 
 The `ExWindow` measures 64 × 40 pixels. The diagram enlarges the area containing the widgets and adjusts brightness to make the colors easier to distinguish.
-[ExRect](../../../libex2/exgeomet.h) specifies `(x, y, width, height)` relative to the parent.
+[ExRect](../../../libex2/extk/exgeomet.h) specifies `(x, y, width, height)` relative to the parent.
 Window coordinates in the table use `ExBox(left, top, right, bottom)`, excluding the right and bottom edges.
 
 | Screen element | Parent-relative `ExRect` | Window-relative `ExBox` | Result |
@@ -27,7 +27,7 @@ Window coordinates in the table use `ExBox(left, top, right, bottom)`, excluding
 | Blue child `child` | `(2, 2, 6, 6)` | `(3, 3, 9, 9)` | Add the panel's origin `(1, 1)`. |
 | Red overlay `cover` | `(11, 6, 20, 15)` | `(11, 6, 31, 21)` | Attached later to the same parent, it covers the lower-right part of the panel. |
 
-[Occlusion calculations](../../../libex2/exrender.cpp) start at `getChildTail()` and follow previous siblings.
+[Occlusion calculations](../../../libex2/extk/exrender.cpp) start at `getChildTail()` and follow previous siblings.
 The renderer encounters the overlay first and uses its opaque region to compute the visible portion of the panel behind it.
 Drawing starts with the parent background, then visits children from `getChildHead()` in sibling order.
 The renderer thus computes the area hidden by the overlay first and draws the overlay last.
@@ -42,22 +42,22 @@ The renderer thus computes the area hidden by the overlay first and draws the ov
 The first frame is updated throughout `ExWindow`, so you can immediately compare the area of the clip you receive from each callback.
 The panel is 300 pixels, and the opaque child 36 pixels and the cover 100 pixels do not overlap with each other.
 
-| [Scene Configuration](../../../libextk/tests/render.cpp) | The value that determines the clip | First frame panel callback |
+| [Scene Configuration](../../../libex2/exux/tests/render.cpp) | The value that determines the clip | First frame panel callback |
 | --- | --- | --- |
 | `Scene(false)` | `ExWindow` to `visualRgn` | Draws a green background on 164 pixels minus both the child and the cover. |
 | Internal drawing of `Scene(true)` | `visualRgn` computed from a panel-only canvas | Draws a green background on the 264 pixels minus the inner child. The child then fills in 36 pixels. |
-| Parental synthesis of `Scene(true)` | [ExCanvas::copyRgn](../../../libex2/excanvas.h) | Get 200 pixels minus the outer cover only. This includes the blue child 36 pixels. |
+| Parental synthesis of `Scene(true)` | [ExCanvas::copyRgn](../../../libex2/extk/excanvas.h) | Get 200 pixels minus the outer cover only. This includes the blue child 36 pixels. |
 
 Previous implementations used `visualRgn` both when drawing inside the panel and when composing in `ExWindow`.
-`8eb306e` to [`Culling4ST::layer()`](../../../libex2/exrender.cpp) first store the outer cover minus the area to `copyRgn`,
+`8eb306e` to [`Culling4ST::layer()`](../../../libex2/extk/exrender.cpp) first store the outer cover minus the area to `copyRgn`,
 The screen inside the panel has been changed to calculate separately. Compare the two window coordinates.
 
 - **`(4, 4)`** is in the blue child. When you paint the panel background, you must include it in the `ExWindow` to see the blue color.
 - **`(12, 7)`** is under the red cover. If you draw the green on a dedicated canvas, you can get that pixel right when you send the panel forward with `pane.toFront()`.
 
-[`Drawing4ST::drawWidget()`](../../../libex2/exrender.cpp) and **Current `update` of destination canvas** each time
+[`Drawing4ST::drawWidget()`](../../../libex2/extk/exrender.cpp) and **Current `update` of destination canvas** each time
 Crossing. The table above shows the clip area of the first frame. If the next frame does not have a pixel to update, the drawing callback is not called.
-To check the actual clip, see whether [Panel::draw()](../../../libextk/tests/render.cpp) to `target == canvas`
+To check the actual clip, see whether [Panel::draw()](../../../libex2/exux/tests/render.cpp) to `target == canvas`
 Let's look at `damage->boxes`. `visualRgn` is a visible area managed by the widget.
 
 ---
@@ -67,7 +67,7 @@ Let's look at `damage->boxes`. `visualRgn` is a visible area managed by the widg
 
 [View original](img/04-03-render-frame-damage.svg)
 
-Each operation starts on the first screen where the red cover is above. [`render(painted)`](../../../libex2/exwindow.cpp) Yellow
+Each operation starts on the first screen where the red cover is above. [`render(painted)`](../../../libex2/extk/exwindow.cpp) Yellow
 The update range recorded in output argument `painted`. It also includes pixel repainted in the same color.
 
 1. **Bring to front.** Calling `pane.toFront()` changes the stacking order only in `ExBox(11, 6, 21, 16)`,
@@ -79,7 +79,7 @@ The update range recorded in output argument `painted`. It also includes pixel r
    The update therefore covers `457 − 238 = 219` pixels.
 
 `painted.extent` is the bounding box around the disjoint rectangles. In the movement example, it covers
-`27 × 19 = 513` pixels. To obtain the actual updated area, sum the rectangles in [ExRegion](../../../libex2/exregion.h) as follows.
+`27 × 19 = 513` pixels. To obtain the actual updated area, sum the rectangles in [ExRegion](../../../libex2/extk/exregion.h) as follows.
 
 | Row range | Column range | Pixels |
 | --- | --- | ---: |
@@ -104,8 +104,8 @@ The 513 pixels is the area of the outer box that the app used as the power range
 
 | Processing steps | Before | After |
 | --- | --- | --- |
-| [Reordering siblings](../../../libex2/exwidget.cpp) | Detaching and reattaching the panel added all 300 pixels of its old position to the update list. | Within the same parent, `unlinkParent()` collects only the intersections with siblings the widget passes. This scene updates 100 pixels. |
-| [Restore as Moved](../../../libex2/exrender.cpp) | After `stackExpose()` assembled the combined 457 pixels of the two locations, `stackOpaque()` calculated the drawing region. | `visit()` loops from the front and turns on the opaque area that has already been identified. There are 219 pixels under the cover, with the exception of 238 pixels. |
+| [Reordering siblings](../../../libex2/extk/exwidget.cpp) | Detaching and reattaching the panel added all 300 pixels of its old position to the update list. | Within the same parent, `unlinkParent()` collects only the intersections with siblings the widget passes. This scene updates 100 pixels. |
+| [Restore as Moved](../../../libex2/extk/exrender.cpp) | After `stackExpose()` assembled the combined 457 pixels of the two locations, `stackOpaque()` calculated the drawing region. | `visit()` loops from the front and turns on the opaque area that has already been identified. There are 219 pixels under the cover, with the exception of 238 pixels. |
 | [Linux output of the app](../../../appdemo2/src/lcdout.cpp) | `LcdOut::onFlush()` specified a copy range for the remaining `update.extent` after rendering. In the move example, it is 513 pixels. | Use the squares received by `render(painted)` as clips. In this example, the total is 219 pixels. |
 
 The memory canvas for Linux x86-64, GCC 14.2.0, and fb0 debug configurations have identified two paths.
@@ -114,24 +114,26 @@ If we change the sibling order, we restore it to 300 pixels, then move the panel
 In the current code, we have identified 100 pixels when we change the order, and 219 pixels when we move.
 The app's output range was calculated based on the clip specified by `LcdOut::onFlush()`. The actual volume of the device must be measured separately.
 
-[`ExRender::render()`](../../../libex2/exrender.cpp) combines the results of the screening calculation with the existing damage region and cuts it to the window boundary.
-Copy to `painted` before drawing emptys `update`. Pass [Separate `ExRegion`](../../../libex2/exrender.h),
-Make sure you have `painted.empty()` left to print. [`setEmpty()`](../../../libex2/exregion.h)
-Only `n_boxes` can be changed to 0, leaving the previous `extent` value.
+[`ExRender::render()`](../../../libex2/extk/exrender.cpp) combines the results of the screening calculation with the existing damage region and cuts it to the window boundary.
+The renderer copies the result to `painted` before drawing clears `update`. Pass a [separate `ExRegion`](../../../libex2/extk/exrender.h).
+Check `painted.empty()` to see whether any pixels remain to present. Depending on the storage, [setEmpty()](../../../libex2/extk/exregion.h#L127-L135) calls `clear()` or sets only `n_boxes` to zero.
+The old `extent` may remain.
+
+If the update region exceeds caller-supplied storage, [ExRender](../../../libex2/extk/exrender.cpp#L145-L185) replaces `update` with the full widget extent for a private canvas or the full window extent for a window canvas. Check [ExRegion::overflowed()](../../../libex2/extk/exregion.h#L37-L71) for overflow in other regions.
 
 ---
 ## 4. Reproducing the test scene
 
-The code below shows [render.cpp](../../../libextk/tests/render.cpp) to use `Scene` in the test.
-A separate diagnostic program that includes once. `Scene` is defined only inside the test file.
-Use `<ex2.h>` as the [Independent examples of dedicated canvases](02_ExRender_OwnGC_Analysis.md#3-standalone-example).
+The diagnostic program below includes [render.cpp](../../../libex2/exux/tests/render.cpp) once to reuse `Scene`, which is local to the test file.
+
+The test includes `<exux2.h>` from [drawing.h](../../../libex2/exux/tests/exgl/drawing.h) and uses `ExButton` and `ExHost`, so link `libextk` before `libex2`. For an application, use `<extk2.h>` as in the [standalone example](02_ExRender_OwnGC_Analysis.md#3-standalone-example).
 
 ```cpp
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
-#include "libextk/tests/render.cpp"
+#include "libex2/exux/tests/render.cpp"
 #include <cstdio>
 
 int pixels(const ExRegion& r) {
@@ -163,7 +165,7 @@ int main() {
         s.pane.setVisible(true);
         s.check();
         const auto previous = s.display;
-        const int before = s.pane.draws;
+        const int before = s.paneDraws;
         s.pane.setPos(ExPoint(8, 5));
         s.check();
         int changed = 0;
@@ -174,7 +176,7 @@ int main() {
         assert(bounds.width() * bounds.height() == 513);
         assert(pixels(s.painted) == 219 && changed == 186);
         std::printf("own=%d pixels=%d changed=%d paints=%d\n",
-                    own, pixels(s.painted), changed, s.pane.draws - before);
+                    own, pixels(s.painted), changed, s.paneDraws - before);
     }
 }
 ```
@@ -187,14 +189,14 @@ The diagnostic program runs on memory canvas using the static library for fb0.
 ```sh
 (
     set -eu
-    make -j4 -C libextk CONF_X11=n RELEASE_BUILD=n test
-    make -j4 -C libextk CONF_X11=y RELEASE_BUILD=n test
+    make -j4 -C libex2/exux CONF_X11=n RELEASE_BUILD=n test
+    make -j4 -C libex2/exux CONF_X11=y RELEASE_BUILD=n test
     work=$(mktemp -d)
     awk '/^```cpp$/ {code=1; next} code && /^```$/ {exit} code {print}' \
-        docs/devnote/04_ExRender_Visual_Analysis.md > "$work/frame.cpp"
-    g++ -std=c++17 -I. -Ilibex2 "$work/frame.cpp" out/dbg/libex2_fb0_x64.a \
-        $(pkg-config --cflags --libs cairo libpng freetype2 libjpeg fontconfig pixman-1) \
-        -lz -lpthread -lm -o "$work/frame"
+        docs/devnote/en/04_ExRender_Visual_Analysis.md > "$work/frame.cpp"
+    g++ -std=c++17 -I. -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk -Ilibex2/exux \
+        "$work/frame.cpp" out/dbg/libextk_fb0_x64.a out/dbg/libex2_fb0_x64.a \
+        $(pkg-config --libs libpng libjpeg freetype2 icu-uc) -lpthread -lm -lz -o "$work/frame"
     "$work/frame"
     rm "$work/frame.cpp" "$work/frame"
     rmdir "$work"
@@ -214,17 +216,17 @@ own=1 pixels=219 changed=186 paints=0
 `Scene::check()` calculates the expected color separately based on the widget geometry and order,
 Checks whether the window canvas matches the mock screen that only copied the pixel in `painted`.
 
-There are also two boundary cases in [`testRender()`](../../../libextk/tests/render.cpp).
+There are also two boundary cases in [`testRender()`](../../../libex2/exux/tests/render.cpp).
 If you move the cover to `(1, 1)`, completely cover the panel and hide the panel, `painted` must be empty.
 On the other hand, if you hide the cover up and remove it to `detachParent()` on the same frame, you will not be able to visit the cover on the next circuit.
-At this time [`vanish()`](../../../libex2/exwidget.cpp) informs parents of the previous area of the cover before separation and restores the black background.
+At this time [`vanish()`](../../../libex2/extk/exwidget.cpp) informs parents of the previous area of the cover before separation and restores the black background.
 
 ---
 ## 5. Buffer size and measurement scope
 
-[ExCanvas::createMemGC()](../../../libex2/excanvas.cpp) creates an ARGB32 image surface.
+[ExCanvas::createMemGC()](../../../libex2/extk/excanvas.cpp#L70-L94) attaches an EXGL drawing context to an `Ex_IMAGE_DIRECT_8888` image.
 The pixel buffer occupies `gc.bpl × gc.height` bytes. In the test scene below, each row occupies four bytes per pixel.
-The calculation excludes Cairo objects, region lists, allocator metadata, and the device's output buffer.
+The calculation excludes EXGL contexts, region lists, allocator metadata, and the device's output buffer.
 
 | Configuration | Pixel buffers | Total |
 | --- | --- | ---: |
@@ -238,7 +240,7 @@ or about 14.06 MiB. Adding a dedicated canvas leaves the `ExWindow` pixel buffer
 For performance comparisons in a real app, record the following conditions.
 
 - On the same board with the same build settings and output resolution, test idle frames, moves, content changes, and resizes separately.
-  In [exercise()](../../../libextk/tests/render.cpp), a random seed of 42 drives three operations per frame for 300 frames.
+  In [exercise()](../../../libex2/exux/tests/render.cpp), a random seed of 42 drives three operations per frame for 300 frames.
   Under the same build environment, both drawing paths receive the same inputs.
 - Record the clip area and call count per callback, `painted.n_boxes`, and the sum of the rectangle areas.
   Time [ExWindow::render(painted)](../../refdoc/en/api/ExWindow.md#render) separately for initial allocation and steady-state operation after warm-up.

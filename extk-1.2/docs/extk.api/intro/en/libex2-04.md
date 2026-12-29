@@ -8,7 +8,7 @@
 
 Change a button behind a transparent panel and the renderer redraws the window background, the button, and the panel in that order. If the panel completely covers the button and marks that area as opaque, the same update request invokes no drawing callbacks.
 
-In libex2, [ExRender](../../../../libex2/exrender.cpp) starts with the region that changed (**damage**), removes portions hidden by opaque widgets in front (**occlusion culling**), and paints the rest from back to front (**painter's algorithm**). We'll vary the opaque region of overlapping widgets without moving them and compare the area redrawn and the number of drawing calls.
+In libex2, [ExRender](../../../../libex2/extk/exrender.cpp) starts with the region that changed (**damage**), removes portions hidden by opaque widgets in front (**occlusion culling**), and paints the rest from back to front (**painter's algorithm**). We'll vary the opaque region of overlapping widgets without moving them and compare the area redrawn and the number of drawing calls.
 
 **Key points**
 
@@ -31,12 +31,14 @@ In libex2, [ExRender](../../../../libex2/exrender.cpp) starts with the region th
 
 ## 1. How ExRender works
 
-[`ExRender`](../../../../libex2/exrender.h) traverses the widget tree to determine which regions to repaint on the canvas. When `Ex_Rebuild` is set, `Culling4ST` computes the exposed and opaque regions in a single traversal. When only the contents change, it can reuse the previous visible region.
+[`ExRender`](../../../../libex2/extk/exrender.h) traverses the widget tree to determine which regions to repaint on the canvas. When `Ex_Rebuild` is set, `Culling4ST` computes the exposed and opaque regions in a single traversal. When only the contents change, it can reuse the previous visible region.
 
-The output function passes **a separate region object** to [`render(painted)`](../../../../libex2/exwindow.cpp) to receive the updated region for this frame. In the following example, the app's `send` function transfers one rectangle from the canvas to the display device.
+The examples use [`<extk2.h>`](../../../../libex2/extk/extk2.h) and `libex2`. Its [`Exgl`](../../../../libex2/exgl/exglapi.cpp) drawing context takes a canvas and a damage region. Both `libex2` and `libextk` use EXGL. An app that uses Cairo also compiles [appcr.cpp](../../../../appcommon/appcr.cpp) and links Cairo.
+
+The output function passes **a separate region object** to [`render(painted)`](../../../../libex2/extk/exwindow.cpp) to receive the updated region for this frame. In the following example, the app's `send` function transfers one rectangle from the canvas to the display device.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void present(ExWindow& window, void (*send)(ExCanvas*, const ExBox&)) {
     ExRegion painted;
@@ -46,9 +48,9 @@ void present(ExWindow& window, void (*send)(ExCanvas*, const ExBox&)) {
 }
 ```
 
-The initial region passed to [`flushFunc`](../../../../libex2/exwindow.cpp) points to `canvas->update`. Always run the renderer, even when that region starts out empty, because culling can add more rectangles. The renderer clips the final region to the root's `extent`, copies it to `painted`, and draws it. It then clears `update`.
+The initial region passed to [`flushFunc`](../../../../libex2/extk/exwindow.cpp) points to `canvas->update`. Always run the renderer, even when that region starts out empty, because culling can add more rectangles. The renderer clips the final region to the root's `extent`, copies it to `painted`, and draws it. It then clears `update`.
 
-Zone calculations are handled by [`ExRegion`](../../../../libex2/exregion.cpp). It is based on the X Window System's Region Code (The Open Group / DEC). Quickly calculate aggregates, intersections, and differentials by representing a list of non-overlapping square bands.
+Zone calculations are handled by [`ExRegion`](../../../../libex2/extk/exregion.cpp). It is based on the X Window System's Region Code (The Open Group / DEC). Quickly calculate aggregates, intersections, and differentials by representing a list of non-overlapping square bands.
 
 ## 2. Rendering data
 
@@ -69,7 +71,7 @@ Zone calculations are handled by [`ExRegion`](../../../../libex2/exregion.cpp). 
 | --- | --- |
 | `Ex_Rebuild` | Areas need to be recalculated (placement of themselves or their offspring, display status change) |
 | `Ex_Exposed` | Change the position, size, and display status. Redraw all old and new areas |
-| `Ex_Damaged` | `damage()` registered the content change. The actual grille is crossed with the final update |
+| `Ex_Damaged` | `damage()` marked a content change. Drawing uses the intersection of the visible and updated regions. |
 | `Ex_Opaque` | The whole thing is opaque |
 | `Ex_HasOwnGC` | Layer with a dedicated canvas (section 9) |
 
@@ -77,13 +79,18 @@ Zone calculations are handled by [`ExRegion`](../../../../libex2/exregion.cpp). 
 
 | Members | Meaning |
 | --- | --- |
-| `update` | This time back to the area. Copy and draw to `painted` before drawing, then empty. |
+| `origin` | Position of the canvas's top left corner in window coordinates. |
+| `gc` | The [`ExImage`](../../../../libex2/extk/eximage.h) that holds the pixels. Read `gc.bits` and the row stride `gc.bpl` on each draw because resizing can replace the buffer. |
+| `dc` | Optional pointer to an app-owned drawing object (`ExAppGdc*`). |
+| `update` | The renderer copies the region to `painted` before drawing and clears `update` afterward. |
 | `opaque` | Opaque region accumulated during the last culling pass |
 | `copyRgn` | Region that can be copied from a layer's dedicated canvas to the parent canvas |
 
+Use [ExRegion::Storage](../../../../libex2/extk/exregion.h) to fix the capacity of an update region. If a window or a layer with its own canvas exceeds the capacity of `update`, [ExRender](../../../../libex2/extk/exrender.cpp) redraws the full bounds as one rectangle. For other regions, the caller checks `overflowed()`.
+
 ## 3. From a change to a screen update
 
-[The widget API](../../../../libex2/exwidget.cpp) displays the flags and changes in the `update` area. The actual calculations and drawing are done at once in the next `render()`.
+[The widget API](../../../../libex2/extk/exwidget.cpp) displays the flags and changes in the `update` area. The actual calculations and drawing are done at once in the next `render()`.
 
 | API | Displaying | Result |
 | --- | --- | --- |
@@ -97,13 +104,13 @@ Zone calculations are handled by [`ExRegion`](../../../../libex2/exregion.cpp). 
 
 ![The order in which the visible area registered as content changes and the exposed area as location changes are output together](img/libex2-04-01-update-flow.svg)
 
-[`ExWindow::flush()`](../../../../libex2/exwindow.cpp) calls the registered `flushFunc`. In the output function, you need to check `painted` after `render(painted)` is returned to output the newly revealed part.
+[`ExWindow::flush()`](../../../../libex2/extk/exwindow.cpp) calls the registered `flushFunc`. In the output function, you need to check `painted` after `render(painted)` is returned to output the newly revealed part.
 
-[GUI Loop](../../../../libex2/exwatch.cpp) calls `mainWnd->flush()` once every lap (after processing the accumulated message and the expired timer). So if you change a few widgets in between, they're drawn tied together at once.
+In `ExApp::runGui()`, `exWatchDisp` runs the [GUI loop](../../../../libex2/extk/exmodal.cpp). Each pass handles up to 64 messages and invokes up to 64 expired timers. If the loop is still running and the main window exists, it calls `mainWnd->flush()` once to draw the accumulated changes.
 
 ## 4. Computing the exposed region
 
-[`Culling4ST::visit()`](../../../../libex2/exrender.cpp) stores the old `extent` when entering the widget. If you inherit a change from an ancestor, or if you have `Ex_Exposed`, re-calculate the range you want to display as `calcExtent()`. They cut off the part of their parents.
+[`Culling4ST::visit()`](../../../../libex2/extk/exrender.cpp) stores the old `extent` when entering the widget. If you inherit a change from an ancestor, or if you have `Ex_Exposed`, re-calculate the range you want to display as `calcExtent()`. They cut off the part of their parents.
 
 - In the widget where the change started, combine the old and new positions, then turn on the front `opaqueAcc`. Add the remaining area to `exposeAcc`.
 - The child inherits the change and recalculates its position. Areas already processed by the ancestor are not duplicated and added.
@@ -111,7 +118,7 @@ Zone calculations are handled by [`ExRegion`](../../../../libex2/exregion.cpp). 
 
 ## 5. Computing the opaque region
 
-During the same traversal, [`contents()`](../../../../libex2/exrender.cpp) visits children from front to back and calls the parent's [`calcOpaque()`](../../../../libex2/exwidget.cpp) on the way back up. Moving a widget in front can change the visible area of an unchanged widget behind it.
+During the same traversal, [`contents()`](../../../../libex2/extk/exrender.cpp) visits children from front to back and calls the parent's [`calcOpaque()`](../../../../libex2/extk/exwidget.cpp) on the way back up. Moving a widget in front can change the visible area of an unchanged widget behind it.
 
 1. In `extent`, the result is `visualRgn` minus the cumulative opaque region `opaqueAcc`.
 2. Without `drawFunc`, we don't add any hiding areas. If you have a drawing function and `Ex_Opaque` is on, add the entire `extent`.
@@ -121,9 +128,13 @@ After traversal, the renderer copies `opaqueAcc` to `canvas->opaque` and adds `e
 
 ## 6. Drawing the visible regions
 
-[`Drawing4ST::drawRecurs()`](../../../../libex2/exrender.cpp) draws the parent first, then its children from head to tail. `drawWidget()` intersects the supplied visible region with `canvas->update`. It skips the callback when the intersection is empty or `drawFunc` is unset.
+[`Drawing4ST::drawRecurs()`](../../../../libex2/extk/exrender.cpp) draws the parent first, then its children from head to tail. `drawWidget()` intersects the supplied visible region with `canvas->update`. It skips the callback when the intersection is empty or `drawFunc` is unset.
 
-The `damage` that the drawing function receives is this intersection. If you have `Ex_Exposed` or `Ex_Damaged`, you do the same calculation. For normal widgets, use `visualRgn` as a visible area and `copyRgn` as a layer copy to the parent.
+The [`ExDrawFunc`](../../../../libex2/extk/excbfunc.h) callback receives that intersection as `damage`, even when `Ex_Exposed` or `Ex_Damaged` is set. The visible region is `visualRgn` for a regular widget and `copyRgn` when copying a layer to its parent.
+
+For [standard widgets](libex2-05.md#1-tree-structure), [`ExBasic::onDraw()`](../../../../libex2/exux/exbasic.cpp) creates `Exgl cr(canvas, damage)` and calls the widget's virtual `paint()` method. [`ExButton::paint()`](../../../../libex2/exux/exbutton.cpp) draws the background for the current button state and calls `ExLabel::paintContent()` to draw the image and text.
+
+**Draw callbacks and `paint()` must never modify any widget.** Read widget state and draw only inside `damage`. Create or delete widgets, change geometry, visibility, or focus, and call `damage()` in an input handler or timer callback.
 
 ## 7. Which areas does the renderer redraw?
 
@@ -132,7 +143,7 @@ The following is an experiment with three widgets on a 300×200 `ExWindow`. Curr
 You can connect the example below to libex2. Writes only names and squares that are passed to drawing callbacks without opening the window on the screen.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 
 void initLayers(ExWindow& wnd, ExWidget& back, ExWidget& front, ExWidget& glass) {
@@ -221,30 +232,27 @@ specify only the opaque part inside. `isOpaque()` is only a partial opaque regio
 
 ### 8.3 Take the fast path for opaque drawing
 
-If the background image is completely opaque and the size and format match, you can copy the pixel. `blitRgb()` also copies alpha bytes, so first determine if alpha synthesis is required for partial opaque or translucent images. Below is the top left of the image in `origin`, and the entire damage region is within the image range.
+[`ExImage::blitRgb()`](../../../../libex2/extk/eximage.cpp) copies 32-bit pixels including the alpha byte. Use it for an opaque background at its original size. The source and destination buffers must be disjoint. The example places the top left corner of the image at `origin` in window coordinates and assumes that the image covers all of `damage`.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void copyBackground(ExCanvas& canvas, const ExRegion& damage,
                     const ExImage& image, ExPoint origin) {
-    cr_surface_flush(image.crs);
-    cr_surface_flush(canvas.gc.crs);
     for (int i = 0; i < damage.n_boxes; ++i) {
         const ExBox& b = damage.boxes[i];
         canvas.gc.blitRgb(b.l - canvas.origin.x, b.t - canvas.origin.y,
                           b.width(), b.height(), &image,
                           b.l - origin.x, b.t - origin.y);
     }
-    cr_surface_mark_dirty(canvas.gc.crs);
 }
 ```
 
-When mixing the pixel approach directly with Cairo, we call `cr_surface_flush()` before reading or writing, and after writing, we call it `cr_surface_mark_dirty()`. The translucent background can take a reference argument like the example above, set the clip to `ExCairo cr(&canvas, &damage)`, and then synthesize it with `cr_set_source_surface()` and `cr_paint_with_alpha()`.
+[EXGL](../../../../libex2/exgl/exglctx.cpp) writes synchronously, and `blitRgb()` invalidates the destination's cached alpha information. After writing directly to `gc.bits`, call `gc.dirtySurface()` to invalidate that information. In apps using Cairo, end the [`AppCr`](../../../../appcommon/appcr.h) scope before accessing the pixels directly.
 
 ### 8.4 Draw one damage box at a time
 
-The `damage` argument is multiple squares (`boxes`, `n_boxes`). If you don't leave the Cairo clippings to you, you can copy them directly to each box, eliminating the cost of calculating pixels outside the area.
+`damage->boxes` contains `damage->n_boxes` rectangles in window coordinates. Copy each rectangle separately to skip pixels in the gaps. For the destination, subtract `canvas.origin` from the rectangle's top left corner. For the source, subtract the image origin.
 
 For example, when you draw an image with a solid-color margin, subtract the image-covered `ExBox` from `ExRegion margin(*damage)` from `subtract()`. Only the remaining squares in `margin.boxes` are filled in solid color, and only the intersection of the original `damage` and the image is copied as shown in the example above. `fillBox()` ORs the existing alpha bit and input color, so the alpha in the opaque margin is specified as 0xff.
 
@@ -266,7 +274,7 @@ Redraw the transparent widget, and the widget that appears overlapping below wil
 
 ### 8.7 Omit drawFunc on containers that draw nothing
 
-For a container that only groups children, clear the [default test drawing function](../../../../libex2/exwidget.cpp) with `container.drawFunc = ExDrawFunc();` before the first draw. The renderer skips the container's draw callback and adds no occlusion for it during culling. It also skips drawing hidden widgets (`setVisible(false)`) and widgets entirely outside their parents. Hiding or moving a widget can still require culling and restoring its old position.
+For a container that only groups children, clear the [default test drawing function](../../../../libex2/extk/exwidget.cpp) with `container.drawFunc = ExDrawFunc();` before the first draw. The renderer skips the container's draw callback and adds no occlusion for it during culling. It also skips drawing hidden widgets (`setVisible(false)`) and widgets entirely outside their parents. Hiding or moving a widget can still require culling and restoring its old position.
 
 ### 8.8 Place opaque widgets in front
 
@@ -284,33 +292,33 @@ In debug build(`_DEBUG` → `DEBUG`), if you specify a drawing function for the 
 
 If you set `Ex_HasOwnGC` to widget and connect `ExCanvas` separately, renderer will prepare buffer according to widget size. `Culling4ST::layer()` subtracts the opaque area outside the layer from `extent` and obtains `copyRgn`. It curls separately inside the layer, so you can copy the child to the parent.
 
-If a layer has a region to update, the renderer clears it with `CR_OPERATOR_CLEAR` and redraws the layer and its descendants. It then invokes the layer's draw function on the parent canvas. The following function returns true once the copy is complete. If it returns false, the caller draws the layer contents.
+If a layer has a region to update, the renderer clears it with `EXGL_OPERATOR_CLEAR` and redraws the layer and its descendants. It then invokes the layer's draw function on the parent canvas. The following function returns true once the copy is complete. If it returns false, the caller draws the layer contents.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool copyLayer(ExCanvas* target, const ExWgtRes* w, const ExRegion* damage) {
     if (!w->canvas || w->canvas == target) return false;
-    ExCairo cr(target, damage);
-    ExCairo::Rect rc(w->calcRect());
-    cr_set_source_surface(cr, w->canvas->gc.crs, rc.x, rc.y);
-    cr_paint(cr);
+    Exgl cr(target, damage);
+    const Exgl::Rect rc(w->calcRect());
+    cr.set_source_surface(&w->canvas->gc, rc.x, rc.y);
+    cr.paint();
     return true;
 }
 ```
 
-If only the position changes and the previous display range you moved includes a new range, you can reuse the existing pixel. If there is a newly revealed section, or if there is a `Ex_Rebuild` or update request left on the layer, draw it again. If the content changes with the move, call `damage()`.
+If only the position changes and the previous display range you moved includes a new range, you can reuse the existing pixel. If there is a newly revealed section, or if there is a `Ex_Rebuild` or update request left on the layer, draw it again. If the content changes with the move, call `damage()` outside the Draw callback.
 
 ### render4MT
 
-[Compatible with `render4MT()`](../../../../libex2/exrender.cpp) calls `render()`. Use this function to create a separate drawing thread.
+The compatibility function [`render4MT()`](../../../../libex2/extk/exrender.cpp) calls `render()`. It does not create a separate drawing thread.
 
 ## 10. Pitfalls
 
 | Item | Description |
 | --- | --- |
 | Error specifying opaque area | If you don't draw in the opaque area, or if you have a pixel drawn with translucent, the previous frame remains. If you're not sure, don't mark it. |
-| Drawing bounds | Keep all painting inside `damage`. `ExCairo` clips automatically. When writing directly to `canvas->gc`, draw only inside `damage->boxes`. |
+| Drawing bounds | `Exgl cr(canvas, damage)` clips drawing to `damage`. When writing directly to `canvas->gc`, limit writes to the rectangles in `damage->boxes`. |
 | Return value of `damage()` | Returns `uint32(-1)` for a hidden widget, 1 for an update already pending or an empty `visualRgn`, and 0 for a new update. A moving widget with its own canvas can request recalculation even when it returns 1. |
 | Coordinate systems | `area` is relative to the parent. `extent`, `visualRgn`, and `damage` use window coordinates. `opaqueRgn` uses widget coordinates. Subtract `canvas->origin` when accessing canvas memory. |
 | Power range | If you send each square in `painted.boxes`, the pixels to print will be reduced. Once you send `painted.extent`, it will send you to the empty part between the squares, but you can reduce the number of calls. |
@@ -323,7 +331,7 @@ The next article compares the widget tree that the renderer traverses with trees
 
 ## References
 
-- Source: [github.com/execunix/extk](https://github.com/execunix/extk)(`extk-1.2/libex2/exrender.cpp`,`exwidget.cpp`,`exregion.cpp`)
+- Source: [github.com/execunix/extk](https://github.com/execunix/extk)(`extk-1.2/libex2/extk/exrender.cpp`,`exwidget.cpp`,`exregion.cpp`)
 - [[libex2-01] libex2 API reference (extk 1.2)](libex2-01.md)
 - [Screen output in appdemo](appdemo-03.md#8-display-output-with-lcdout) · [Partial updates in appdemo2](appdemo2-06.md)
-- License: GPL-2.0+
+- License: MPL-2.0

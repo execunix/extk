@@ -24,7 +24,7 @@ appkodi는 `libex2`와 `libextk`로 만든 Linux 미디어 플레이어입니다
 
 | Kodi | appkodi |
 |---|---|
-| 스킨 XML (`Home.xml`, `MyMusicNav.xml` …) | `skin/*.xml`: libextk UI 문서. 시작할 때 `EtDoc`으로 로드하므로 XML을 수정한 뒤 재실행하면 재컴파일 없이 반영됩니다 |
+| 스킨 XML (`Home.xml`, `MyMusicNav.xml` …) | `skin/*.xml`: libextk UI 문서. 시작할 때 `ExDoc`으로 로드하므로 XML을 수정한 뒤 재실행하면 재컴파일 없이 반영됩니다 |
 | 윈도우 매니저 (윈도우 ID, 뒤로 가기 스택) | `App`: `activate()` / `goHome()` / `back()` 스택, 전역 키 맵, 알림(토스트) |
 | 홈 메뉴 + 최근 추가 위젯 | `HomeWindow`: 동영상/음악/사진/파일/설정/종료, 최근 추가된 미디어, 시계, 재생 중 바 |
 | 파일 모드 미디어 화면, 소스 (`sources.xml`) | `MediaWindow`: 소스 → 폴더 → 파일, 종류별 필터, 이름/날짜/크기 정렬, 커버 아트 |
@@ -143,13 +143,13 @@ source.pictures=~/Pictures
 
 ## 소스 구성
 
-[일반 실행](src/main.cpp)에서는 [EtHost::runGui()](../docs/refdoc/ko/api/EtHost.md#rungui)가
+[일반 실행](src/main.cpp)에서는 [ExHost::runGui()](../docs/refdoc/ko/api/ExHost.md#rungui)가
 시작한 GUI 스레드에서 윈도우를 열고 입력과 재생 상태를 처리합니다.
 `--snapshot`과 `--check-skin`은 별도 GUI 스레드 없이 메인 스레드에서 실행합니다.
 
 | 파일 | 내용 |
 |---|---|
-| `src/main.cpp` | 인자 처리, `EtHost` 윈도우, 입력 콜백 연결 |
+| `src/main.cpp` | 인자 처리, `ExHost` 윈도우, 입력 콜백 연결 |
 | `src/gui.h/.cpp` | `GuiWindow`(스킨 로드, 핸들러 바인딩), `App`(화면 스택, 키 맵, 토스트, 동적 이미지, 스냅샷), 텍스트 말줄임 등 공용 헬퍼 |
 | `src/windows.h/.cpp` | 홈, 미디어, 재생 화면, 슬라이드쇼, 설정 화면 |
 | `src/player.h/.cpp` | 외부 플레이어 프로세스 관리, 재생 목록, 반복/셔플 |
@@ -180,6 +180,14 @@ out/dbg/appkodi_x11_x64_a.bin --check-skin appkodi/skin         # 앱이 요구�
 `extkbldr check`는 일반 UI 문서를 검사합니다.
 `--check-skin`은 앱이 요구하는 위젯 ID, 타입, 이벤트와 핸들러 연결까지 확인합니다.
 예를 들어 `tabSort`는 `TabBar`여야 하며 `onChange="sortChanged"`를 유지해야 합니다.
+[GuiWindow::bind()](src/gui.cpp)는 이 이름을 확인한 뒤 `ExEvent::Change`에 콜백을 연결합니다.
+콜백은 이벤트를 보낸 위젯을 `ExBasic&`로 받습니다.
+
+[미디어 화면](skin/media.xml)의 `<Image id="imgThumb">`과 `<Label>`은 모두 `ExLabel`을 만듭니다.
+[화면 코드](src/windows.cpp)는 `req<ExLabel>("imgThumb")`으로 위젯을 찾아 `setSrc()`로
+썸네일을 지정합니다.
+`<Button>`은 `ExBasic`을 직접 상속한 `ExXmlButton`을 만듭니다.
+
 색·글꼴·문구는 교체할 수 있습니다.
 설정의 키보드 포커스는 첫 행 `y=8`, 행 간격 72px에 맞춰 이동합니다.
 
@@ -198,7 +206,7 @@ XML에는 야간 색을 적습니다.
 기본 스킨은 저장소에 포함된 `MaterialIcons-Regular.ttf`를 참조하며, 이 아이콘 글꼴이 없으면
 appkodi에서 `홈`과 `←`로 표시합니다.
 
-`EtDoc::build()`는 문서마다 공유 리소스(`EtRes`)를 다시 읽으므로 모든 스킨 문서에 같은 폰트를
+`ExDoc::build()`는 문서마다 공유 리소스(`ExRes`)를 다시 읽으므로 모든 스킨 문서에 같은 폰트를
 선언합니다.
 썸네일, 커버, 슬라이드 이미지(`thumb`, `cover`, `slide`)는 문서를 모두 로드한 뒤 appkodi가
 등록합니다.
@@ -236,7 +244,7 @@ UI 스레드에서 실행됩니다.
 Linux X11에서는 libextk가 갱신 영역을 화면 밖 Pixmap에 먼저 전송한 뒤 윈도우에 한 번에 반영합니다.
 이는 전환 중 윈도우 아래쪽에 이전 화면이 남는 문제를 막는 수정이며, 목록이나 이미지 준비 자체를
 비동기로 바꾸지는 않습니다.
-라이브러리의 실제 윈도우 전송 검증은 [libextk 테스트 안내](../libextk/README.md#빌드와-검증)를
+라이브러리의 실제 윈도우 전송 검증은 [libextk 테스트 안내](../libex2/exux/README.md#빌드와-검증)를
 확인하면 됩니다.
 
 두 빌드에서 모두 디스플레이 없이 `test`를 실행할 수 있습니다.

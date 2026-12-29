@@ -4,7 +4,7 @@
 
 화면을 회전하거나 반전할 때 그리기 좌표를 변환하고 터치 위치를 논리 좌표로 되돌립니다.
 
-[libex2/exscreen.h](../../../../libex2/exscreen.h) · [libex2/exscreen.cpp](../../../../libex2/exscreen.cpp)
+[libex2/extk/exscreen.h](../../../../libex2/extk/exscreen.h) · [libex2/extk/exscreen.cpp](../../../../libex2/extk/exscreen.cpp)
 
 [`ExScreenTransform`](#exscreentransform) · [`setPhysicalSize`](#setphysicalsize) · [`setRotation`](#setrotation) · [`setFlip`](#setflip) · [`physicalSize`](#physicalsize) · [`logicalSize`](#logicalsize) · [`toPhysical`](#tophysical) · [`toLogical`](#tological) · [`matrix`](#matrix)
 
@@ -15,7 +15,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExScreenTransform() noexcept = default;
 
@@ -55,7 +55,7 @@ ExScreenTransform(int32 width, int32 height, int32 degrees = 0) noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void setPhysicalSize(int32 width, int32 height) noexcept;
 ```
@@ -92,7 +92,7 @@ void setPhysicalSize(int32 width, int32 height) noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool setRotation(int32 degrees) noexcept;
 ```
@@ -128,7 +128,7 @@ bool setRotation(int32 degrees) noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void setFlip(bool horizontal, bool vertical) noexcept;
 ```
@@ -165,7 +165,7 @@ void setFlip(bool horizontal, bool vertical) noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExSize physicalSize() const noexcept;
 ```
@@ -197,7 +197,7 @@ ExSize physicalSize() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExSize logicalSize() const noexcept;
 ```
@@ -229,7 +229,7 @@ ExSize logicalSize() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExPoint toPhysical(const ExPoint& pixel) const noexcept;
 
@@ -268,7 +268,7 @@ ExBox toPhysical(const ExBox& box) const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExPoint toLogical(const ExPoint& pixel) const noexcept;
 
@@ -307,9 +307,9 @@ ExBox toLogical(const ExBox& box) const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
-cr_matrix_t matrix() const noexcept;
+exgl_matrix_t matrix() const noexcept;
 ```
 
 **Library**
@@ -322,7 +322,7 @@ cr_matrix_t matrix() const noexcept;
 
 **Returns**
 
-변환 계수와 이동량을 담은 `cr_matrix_t` 값입니다.
+변환 계수와 이동량을 담은 `exgl_matrix_t` 값입니다.
 
 **Classification**
 
@@ -339,7 +339,7 @@ cr_matrix_t matrix() const noexcept;
 800×480 패널을 시계 방향으로 90도 회전합니다. 첫 픽셀의 출력 위치와 그 자리를 터치했을 때 돌아오는 논리 좌표를 확인합니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cassert>
 
 void checkRotation() {
@@ -355,11 +355,11 @@ void checkRotation() {
 
     const auto matrix = screen.matrix();
     float64 x = 0.0, y = 0.0;
-    cr_matrix_transform_point(&matrix, &x, &y);
+    exgl_matrix_transform_point(&matrix, &x, &y);
     assert(x == 800.0 && y == 0.0);
 }
 ```
 
 픽셀 열은 `0`부터 `799`까지입니다. 마지막 열의 오른쪽 경계는 `800`이므로 같은 원점도 픽셀 변환 결과는 `(799, 0)`이고 Cairo 행렬로 변환한 경계는 `(800, 0)`입니다. 터치 좌표에는 `toLogical(ExPoint)`를 사용합니다.
 
-[screen.cpp](../../../../libextk/tests/screen.cpp) · [페이지 처음](#exscreentransform-api) · [API 색인](README.md)
+[screen.cpp](../../../../libex2/exux/tests/screen.cpp) · [페이지 처음](#exscreentransform-api) · [API 색인](README.md)

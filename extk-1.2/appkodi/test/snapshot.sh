@@ -1,6 +1,7 @@
 #!/bin/sh
 #
 # Copyleft 2026 C.H Park <execunix@gmail.com>
+# SPDX-License-Identifier: MIT
 #
 # Renders every appkodi window without a display, using generated sample media.
 # usage: sh test/snapshot.sh <appkodi binary> <output dir>

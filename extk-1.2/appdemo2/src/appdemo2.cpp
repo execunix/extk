@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 // appdemo2.cpp : the entry point of the application.
@@ -10,6 +10,7 @@
 // WatchGui owns the display, window and input recording.
 
 #include "osal/osal.h"
+#include <charconv>
 #include <cstdio>
 #include <cstring>
 #include <exception>
@@ -322,7 +323,14 @@ static uint32 cmdline_input(void* /*data*/, const int32* argc, const char** argv
                 }
             }
             if (vkey == 0U) {
-                vkey = static_cast<uint32>(atoi32(argv[1]));
+                const char* const key = argv[1];
+                const char* const end = key + std::strlen(key);
+                const bool hex = key[0] == '0' && (key[1] == 'x' || key[1] == 'X');
+                const auto result = std::from_chars(hex ? key + 2 : key, end, vkey, hex ? 16 : 10);
+                if (result.ec != std::errc() || result.ptr != end || vkey == 0U) {
+                    dprint1("key: invalid key %s\n", key);
+                    return Ex_Break;
+                }
             }
             dprint1("key: %s -> 0x%02x\n", argv[1], vkey);
             const int64 modifiers = (0 == exstrcmp(argv[1], "shift+tab")) ? KEY_MOD_SHIFT : 0LL;

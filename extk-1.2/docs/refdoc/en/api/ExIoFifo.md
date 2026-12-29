@@ -4,9 +4,9 @@
 
 Connect two processes with a POSIX FIFO on Linux or a named pipe on Windows.
 
-[libex2/exstream.h](../../../../libex2/exstream.h) · [libex2/exstream.cpp](../../../../libex2/exstream.cpp)
+[libex2/excu/exstream.h](../../../../libex2/excu/exstream.h) · [libex2/excu/exstream.cpp](../../../../libex2/excu/exstream.cpp)
 
-For a console app, link `libec2` and include `<ec2.h>` before other EXTK headers. The example using `ExMainLoop()` below uses `<ex2.h>` and `libex2`.
+For a console app, link `libec2` and include `<excu2.h>` before other EXTK headers. The example using `ExMainLoop()` below uses `<extk2.h>` and `libex2`.
 
 [`create`](#create) · [`open`](#open) · [`close`](#close) · [`path`](#path) · [Reference for derived streams](#reference-for-derived-streams)
 
@@ -21,7 +21,7 @@ Create the FIFO and open its server end.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool create(ExWatch* watch, const char* name, uint32 mode = ReadOnly);
 ```
@@ -61,7 +61,7 @@ Open the client end of a FIFO that `create()` made.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool open(ExWatch* watch, const char* name, uint32 mode = WriteOnly);
 ```
@@ -99,7 +99,7 @@ Close the stream and remove the FIFO file it created.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void close() noexcept override;
 ```
@@ -131,7 +131,7 @@ Return the OS path for a FIFO name.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static std::string path(const char* name);
 const std::string& getPath() const noexcept;
@@ -168,7 +168,7 @@ How `ExIoFifo` uses the [hooks of ExStream](ExStream.md#derived-streams).
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 protected:
     int32 completeOpen() override;
@@ -205,7 +205,7 @@ One process creates a FIFO, opens it as a client, and reads what the client writ
 The example gives each end separate storage. Calling `link()`, calling `readAll()`, and appending to a string can allocate.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 #include <string>
 
@@ -267,4 +267,4 @@ int main() {
 
 The program prints `path: /tmp/extk-fifo-example` and then `got: hello`, and removes the FIFO file before it exits.
 
-[Build and run this example](README.md#run-standalone-examples) · [stream.cpp](../../../../libextk/tests/stream.cpp) · [Back to top](#exiofifo-api) · [API index](README.md)
+[Build and run this example](README.md#run-standalone-examples) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [Back to top](#exiofifo-api) · [API index](README.md)

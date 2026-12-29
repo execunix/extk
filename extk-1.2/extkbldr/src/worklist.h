@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MPL-2.0
  */
 
 #ifndef __worklist_h__
@@ -16,9 +16,9 @@ namespace EditorStyle {
 
 // Display labels are independent of filenames. A literal '|' must not create
 // another row or change which result is opened.
-class WorkList final : public EtListBox {
+class WorkList final : public ExListBox {
 public:
-    static WorkList* create(EtPanel* parent) {
+    static WorkList* create(ExPanel* parent) {
         auto* box = new WorkList;
         box->setFlags(Ex_FreeMemory);
         box->uiInit(parent);
@@ -28,10 +28,10 @@ public:
     }
 
     // Sidebar lists fill the available space below the heading.
-    static WorkList* create(EtPanel* parent, int32 top, int32 height) {
+    static WorkList* create(ExPanel* parent, int32 top, int32 height) {
         auto* box = create(parent);
         box->setGeometry(0, top, kLeftW, std::max(1, parent->getH() - top));
-        box->setAnchor(EtAnchorLeft | EtAnchorTop | EtAnchorBottom);
+        box->setAnchor(ExAnchorLeft | ExAnchorTop | ExAnchorBottom);
         box->setItemHeight(height);
         return box;
     }
@@ -61,7 +61,7 @@ private:
     int32 folderCount = 0;
     std::vector<std::string> details;
 
-    void paint(ExCairo& cr, const ExCairo::Rect& rc) override {
+    void paint(Exgl& cr, const Exgl::Rect& rc) override {
         auto* c = cr.cr();
         paintFrame(cr, rc);
         const int32 h = rowHeight();
@@ -73,22 +73,22 @@ private:
             const bool detail = i < static_cast<int32>(details.size());
             const double top = y + (detail ? 7. : (h - 12) * .5);
             source(c, folder ? 0xFFE7BC68U : 0xFF75BEFFU);
-            cr_set_line_width(c, 1.25);
+            exgl_set_line_width(c, 1.25);
             if (folder) {
-                cr_move_to(c, rc.x + 14., top + 1.); cr_line_to(c, rc.x + 19., top + 1.);
-                cr_line_to(c, rc.x + 21., top + 3.); cr_line_to(c, rc.x + 27., top + 3.);
-                cr_line_to(c, rc.x + 27., top + 12.); cr_line_to(c, rc.x + 14., top + 12.);
-                cr_close_path(c);
+                exgl_move_to(c, rc.x + 14., top + 1.); exgl_line_to(c, rc.x + 19., top + 1.);
+                exgl_line_to(c, rc.x + 21., top + 3.); exgl_line_to(c, rc.x + 27., top + 3.);
+                exgl_line_to(c, rc.x + 27., top + 12.); exgl_line_to(c, rc.x + 14., top + 12.);
+                exgl_close_path(c);
             } else {
-                cr_rectangle(c, rc.x + 15., top, 10., 12.);
-                cr_move_to(c, rc.x + 18., top + 4.); cr_line_to(c, rc.x + 22., top + 4.);
-                cr_move_to(c, rc.x + 18., top + 7.); cr_line_to(c, rc.x + 22., top + 7.);
+                exgl_rectangle(c, rc.x + 15., top, 10., 12.);
+                exgl_move_to(c, rc.x + 18., top + 4.); exgl_line_to(c, rc.x + 22., top + 4.);
+                exgl_move_to(c, rc.x + 18., top + 7.); exgl_line_to(c, rc.x + 22., top + 7.);
             }
-            cr_stroke(c);
+            exgl_stroke(c);
             drawText(cr, list[i], {rc.x + 35., y, rc.w - 44., detail ? 26. : double(h)},
-                     EtAlignLeft, EtAlignMiddle, selected == i ? 0xFFFFFFFFU : cText);
+                     ExAlignLeft, ExAlignMiddle, selected == i ? 0xFFFFFFFFU : cText);
             if (detail) drawText(cr, details[i], {rc.x + 35., y + 24., rc.w - 44., 19.},
-                                 EtAlignLeft, EtAlignMiddle, cDim, 12.);
+                                 ExAlignLeft, ExAlignMiddle, cDim, 12.);
         }
         if (maxScroll() > 0) {
             const double thumb = std::min(rc.h, std::max(14., rc.h * rc.h / (maxScroll() + rc.h)));

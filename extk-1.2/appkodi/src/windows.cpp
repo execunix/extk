@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #include "windows.h"
@@ -54,25 +54,25 @@ std::string coverOf(const MediaEntry& e) {
 // HomeWindow
 //
 void HomeWindow::onInit() {
-    lstMenu = req<EtListBox>("lstMenu");
-    lstRecent = req<EtListBox>("lstRecent");
-    lblClock = req<EtLabel>("lblClock");
-    lblDate = req<EtLabel>("lblDate");
-    lblSection = req<EtLabel>("lblSection");
-    lblSourceInfo = req<EtLabel>("lblSourceInfo");
-    lblEmpty = req<EtLabel>("lblEmpty");
-    pnlNowPlaying = req<EtPanel>("pnlNowPlaying");
-    lblNpGlyph = req<EtLabel>("lblNpGlyph");
-    imgNpCover = req<EtImage>("imgNpCover");
-    lblNpState = req<EtLabel>("lblNpState");
-    lblNpTitle = req<EtLabel>("lblNpTitle");
-    lblNpTime = req<EtLabel>("lblNpTime");
-    prgNp = req<EtProgressBar>("prgNp");
-    (void)req<EtXmlButton>("btnNpOpen");
-    bind("lstMenu", EtEvent::Click, "menuClicked", [this](EtWidget&, int32 v) { setFocus(true); openItem(v); });
-    bind("lstMenu", EtEvent::Change, "menuChanged", [this](EtWidget&, int32 v) { showSection(v); });
-    bind("lstRecent", EtEvent::Click, "recentClicked", [this](EtWidget&, int32 v) { setFocus(false); openRecent(v); });
-    bind("btnNpOpen", EtEvent::Click, "nowPlayingClicked", [this](EtWidget&, int32) { app.activate(WinId::NowPlaying); });
+    lstMenu = req<ExListBox>("lstMenu");
+    lstRecent = req<ExListBox>("lstRecent");
+    lblClock = req<ExLabel>("lblClock");
+    lblDate = req<ExLabel>("lblDate");
+    lblSection = req<ExLabel>("lblSection");
+    lblSourceInfo = req<ExLabel>("lblSourceInfo");
+    lblEmpty = req<ExLabel>("lblEmpty");
+    pnlNowPlaying = req<ExPanel>("pnlNowPlaying");
+    lblNpGlyph = req<ExLabel>("lblNpGlyph");
+    imgNpCover = req<ExLabel>("imgNpCover");
+    lblNpState = req<ExLabel>("lblNpState");
+    lblNpTitle = req<ExLabel>("lblNpTitle");
+    lblNpTime = req<ExLabel>("lblNpTime");
+    prgNp = req<ExProgressBar>("prgNp");
+    (void)req<ExXmlButton>("btnNpOpen");
+    bind("lstMenu", ExEvent::Click, "menuClicked", [this](ExBasic&, int32 v) { setFocus(true); openItem(v); });
+    bind("lstMenu", ExEvent::Change, "menuChanged", [this](ExBasic&, int32 v) { showSection(v); });
+    bind("lstRecent", ExEvent::Click, "recentClicked", [this](ExBasic&, int32 v) { setFocus(false); openRecent(v); });
+    bind("btnNpOpen", ExEvent::Click, "nowPlayingClicked", [this](ExBasic&, int32) { app.activate(WinId::NowPlaying); });
     if (lstMenu != nullptr && lstMenu->getItemCount() != ItQuit + 1) {
         missing.push_back("lstMenu needs six items (Video, Music, Pictures, Files, Settings, Quit)");
     }
@@ -120,7 +120,7 @@ void HomeWindow::showSection(int32 item) {
             Gui::setText(lblSection, std::string("최근 추가된 ") + Library::kindTitle(kind));
             Gui::setText(lblSourceInfo, "소스: " + joinSources(s.sourcesOf(kind)));
             for (const MediaEntry& e : recentItems) {
-                rows.push_back(stem(e.name) + "   ·   " + etBaseName(Library::parentDir(e.path)));
+                rows.push_back(stem(e.name) + "   ·   " + exBaseName(Library::parentDir(e.path)));
             }
             empty = std::string(Library::kindTitle(kind)) + " 파일이 없습니다. 소스 폴더에 파일을 넣거나 설정 파일에서 경로를 바꾸세요.";
             break;
@@ -206,13 +206,13 @@ void HomeWindow::openRecent(int32 index) {
     }
 }
 
-bool HomeWindow::onKey(const EtKey& key) {
+bool HomeWindow::onKey(const ExKey& key) {
     if (focusMenu) {
-        if (key.code == EtKeyCode::Return) {
+        if (key.code == ExKeyCode::Return) {
             openItem(lstMenu->getSelected());
             return true;
         }
-        if (key.code == EtKeyCode::Right) {
+        if (key.code == ExKeyCode::Right) {
             if (lstRecent->getItemCount() > 0) {
                 setFocus(false);
             }
@@ -220,11 +220,11 @@ bool HomeWindow::onKey(const EtKey& key) {
         }
         return Gui::listKey(lstMenu, key);
     }
-    if (key.code == EtKeyCode::Return) {
+    if (key.code == ExKeyCode::Return) {
         openRecent(lstRecent->getSelected());
         return true;
     }
-    if (key.code == EtKeyCode::Left || key.code == EtKeyCode::Escape || key.code == EtKeyCode::BackSpace) {
+    if (key.code == ExKeyCode::Left || key.code == ExKeyCode::Escape || key.code == ExKeyCode::BackSpace) {
         setFocus(true);
         return true;
     }
@@ -305,26 +305,26 @@ void HomeWindow::onSettingsChanged(const SettingsChange& change) {
 // MediaWindow
 //
 void MediaWindow::onInit() {
-    lblTitle = req<EtLabel>("lblTitle");
-    lblPath = req<EtLabel>("lblPath");
-    tabSort = req<EtTabBar>("tabSort");
-    lstItems = req<EtListBox>("lstItems");
-    lblEmpty = req<EtLabel>("lblEmpty");
-    lblGlyph = req<EtLabel>("lblGlyph");
-    imgThumb = req<EtImage>("imgThumb");
-    lblName = req<EtLabel>("lblName");
-    lblType = req<EtLabel>("lblType");
-    lblDetail[0] = req<EtLabel>("lblDetail1");
-    lblDetail[1] = req<EtLabel>("lblDetail2");
-    lblDetail[2] = req<EtLabel>("lblDetail3");
-    btnOpen = req<EtXmlButton>("btnOpen");
-    btnQueue = req<EtXmlButton>("btnQueue");
-    lblNowPlaying = req<EtLabel>("lblNowPlaying");
-    bind("lstItems", EtEvent::Click, "itemClicked", [this](EtWidget&, int32 v) { activateEntry(v); });
-    bind("lstItems", EtEvent::Change, "itemChanged", [this](EtWidget&, int32) { updateInfo(); });
-    bind("tabSort", EtEvent::Change, "sortChanged", [this](EtWidget&, int32 v) { setSort(static_cast<SortMode>(v)); });
-    bind("btnOpen", EtEvent::Click, "openClicked", [this](EtWidget&, int32) { activateEntry(lstItems->getSelected()); });
-    bind("btnQueue", EtEvent::Click, "queueClicked", [this](EtWidget&, int32) { enqueueEntry(lstItems->getSelected()); });
+    lblTitle = req<ExLabel>("lblTitle");
+    lblPath = req<ExLabel>("lblPath");
+    tabSort = req<ExTabBar>("tabSort");
+    lstItems = req<ExListBox>("lstItems");
+    lblEmpty = req<ExLabel>("lblEmpty");
+    lblGlyph = req<ExLabel>("lblGlyph");
+    imgThumb = req<ExLabel>("imgThumb");
+    lblName = req<ExLabel>("lblName");
+    lblType = req<ExLabel>("lblType");
+    lblDetail[0] = req<ExLabel>("lblDetail1");
+    lblDetail[1] = req<ExLabel>("lblDetail2");
+    lblDetail[2] = req<ExLabel>("lblDetail3");
+    btnOpen = req<ExXmlButton>("btnOpen");
+    btnQueue = req<ExXmlButton>("btnQueue");
+    lblNowPlaying = req<ExLabel>("lblNowPlaying");
+    bind("lstItems", ExEvent::Click, "itemClicked", [this](ExBasic&, int32 v) { activateEntry(v); });
+    bind("lstItems", ExEvent::Change, "itemChanged", [this](ExBasic&, int32) { updateInfo(); });
+    bind("tabSort", ExEvent::Change, "sortChanged", [this](ExBasic&, int32 v) { setSort(static_cast<SortMode>(v)); });
+    bind("btnOpen", ExEvent::Click, "openClicked", [this](ExBasic&, int32) { activateEntry(lstItems->getSelected()); });
+    bind("btnQueue", ExEvent::Click, "queueClicked", [this](ExBasic&, int32) { enqueueEntry(lstItems->getSelected()); });
     if (tabSort != nullptr && tabSort->getItemCount() != 3) {
         missing.push_back("tabSort needs three items (Name, Date, Size)");
     }
@@ -465,7 +465,7 @@ void MediaWindow::updateInfo() {
         lblGlyph->setText("");
         lblName->setText("");
         lblType->setText("");
-        for (EtLabel* l : lblDetail) {
+        for (ExLabel* l : lblDetail) {
             l->setText("");
         }
         btnOpen->setEnabled(false);
@@ -617,20 +617,20 @@ void MediaWindow::setSort(SortMode mode) {
     app.settingsChanged(); // saves, and refreshes this list through onSettingsChanged
 }
 
-bool MediaWindow::onKey(const EtKey& key) {
+bool MediaWindow::onKey(const ExKey& key) {
     if (Gui::listKey(lstItems, key)) {
         return true;
     }
     switch (key.code) {
-        case EtKeyCode::Return:
+        case ExKeyCode::Return:
             activateEntry(lstItems->getSelected());
             return true;
-        case EtKeyCode::BackSpace:
+        case ExKeyCode::BackSpace:
             goUp();
             return true;
-        case EtKeyCode::Left:
-        case EtKeyCode::Right: {
-            const int32 d = (key.code == EtKeyCode::Left) ? 2 : 1;
+        case ExKeyCode::Left:
+        case ExKeyCode::Right: {
+            const int32 d = (key.code == ExKeyCode::Left) ? 2 : 1;
             setSort(static_cast<SortMode>((static_cast<int32>(app.settings.sort) + d) % 3));
             return true;
         }
@@ -683,36 +683,36 @@ void MediaWindow::onSettingsChanged(const SettingsChange& change) {
 // NowPlayingWindow
 //
 void NowPlayingWindow::onInit() {
-    lblGlyph = req<EtLabel>("lblGlyph");
-    imgCover = req<EtImage>("imgCover");
-    lblQueueInfo = req<EtLabel>("lblQueueInfo");
-    lblState = req<EtLabel>("lblState");
-    lblTitle = req<EtLabel>("lblTitle");
-    lblSub = req<EtLabel>("lblSub");
-    lblBackend = req<EtLabel>("lblBackend");
-    prgPos = req<EtProgressBar>("prgPos");
-    lblElapsed = req<EtLabel>("lblElapsed");
-    lblTotal = req<EtLabel>("lblTotal");
-    btnPause = req<EtXmlButton>("btnPause");
-    swRepeat = req<EtSwitch>("swRepeat");
-    swShuffle = req<EtSwitch>("swShuffle");
-    lstPlaylist = req<EtListBox>("lstPlaylist");
-    (void)req<EtXmlButton>("btnPrev");
-    (void)req<EtXmlButton>("btnStop");
-    (void)req<EtXmlButton>("btnNext");
-    bind("btnPrev", EtEvent::Click, "prevClicked", [this](EtWidget&, int32) { app.player.prev(); });
-    bind("btnPause", EtEvent::Click, "pauseClicked", [this](EtWidget&, int32) { app.player.togglePause(); });
-    bind("btnStop", EtEvent::Click, "stopClicked", [this](EtWidget&, int32) { app.player.stop(); });
-    bind("btnNext", EtEvent::Click, "nextClicked", [this](EtWidget&, int32) { app.player.next(); });
-    bind("swRepeat", EtEvent::Change, "repeatChanged", [this](EtWidget&, int32 v) {
+    lblGlyph = req<ExLabel>("lblGlyph");
+    imgCover = req<ExLabel>("imgCover");
+    lblQueueInfo = req<ExLabel>("lblQueueInfo");
+    lblState = req<ExLabel>("lblState");
+    lblTitle = req<ExLabel>("lblTitle");
+    lblSub = req<ExLabel>("lblSub");
+    lblBackend = req<ExLabel>("lblBackend");
+    prgPos = req<ExProgressBar>("prgPos");
+    lblElapsed = req<ExLabel>("lblElapsed");
+    lblTotal = req<ExLabel>("lblTotal");
+    btnPause = req<ExXmlButton>("btnPause");
+    swRepeat = req<ExSwitch>("swRepeat");
+    swShuffle = req<ExSwitch>("swShuffle");
+    lstPlaylist = req<ExListBox>("lstPlaylist");
+    (void)req<ExXmlButton>("btnPrev");
+    (void)req<ExXmlButton>("btnStop");
+    (void)req<ExXmlButton>("btnNext");
+    bind("btnPrev", ExEvent::Click, "prevClicked", [this](ExBasic&, int32) { app.player.prev(); });
+    bind("btnPause", ExEvent::Click, "pauseClicked", [this](ExBasic&, int32) { app.player.togglePause(); });
+    bind("btnStop", ExEvent::Click, "stopClicked", [this](ExBasic&, int32) { app.player.stop(); });
+    bind("btnNext", ExEvent::Click, "nextClicked", [this](ExBasic&, int32) { app.player.next(); });
+    bind("swRepeat", ExEvent::Change, "repeatChanged", [this](ExBasic&, int32 v) {
         app.settings.repeat = (v != 0);
         app.settingsChanged();
     });
-    bind("swShuffle", EtEvent::Change, "shuffleChanged", [this](EtWidget&, int32 v) {
+    bind("swShuffle", ExEvent::Change, "shuffleChanged", [this](ExBasic&, int32 v) {
         app.settings.shuffle = (v != 0);
         app.settingsChanged();
     });
-    bind("lstPlaylist", EtEvent::Click, "playlistClicked", [this](EtWidget&, int32 v) { (void)app.player.play(v); });
+    bind("lstPlaylist", ExEvent::Click, "playlistClicked", [this](ExBasic&, int32 v) { (void)app.player.play(v); });
 }
 
 void NowPlayingWindow::onActivate() {
@@ -792,15 +792,15 @@ void NowPlayingWindow::updateTime() {
     Gui::setText(lblTotal, Library::formatTime(d));
 }
 
-bool NowPlayingWindow::onKey(const EtKey& key) {
+bool NowPlayingWindow::onKey(const ExKey& key) {
     switch (key.code) {
-        case EtKeyCode::Left:
+        case ExKeyCode::Left:
             app.player.prev();
             return true;
-        case EtKeyCode::Right:
+        case ExKeyCode::Right:
             app.player.next();
             return true;
-        case EtKeyCode::Return:
+        case ExKeyCode::Return:
             (void)app.player.play(lstPlaylist->getSelected());
             return true;
         default:
@@ -841,13 +841,13 @@ void NowPlayingWindow::syncPlaybackSettings() {
 // SlideshowWindow
 //
 void SlideshowWindow::onInit() {
-    imgSlide = req<EtImage>("imgSlide");
-    lblError = req<EtLabel>("lblError");
-    pnlInfo = req<EtPanel>("pnlInfo");
-    lblName = req<EtLabel>("lblName");
-    lblMeta = req<EtLabel>("lblMeta");
-    lblIndex = req<EtLabel>("lblIndex");
-    lblState = req<EtLabel>("lblState");
+    imgSlide = req<ExLabel>("imgSlide");
+    lblError = req<ExLabel>("lblError");
+    pnlInfo = req<ExPanel>("pnlInfo");
+    lblName = req<ExLabel>("lblName");
+    lblMeta = req<ExLabel>("lblMeta");
+    lblIndex = req<ExLabel>("lblIndex");
+    lblState = req<ExLabel>("lblState");
 }
 
 void SlideshowWindow::onReady() {
@@ -931,25 +931,25 @@ void SlideshowWindow::onDeactivate() {
     slideTimer.stop();
 }
 
-bool SlideshowWindow::onKey(const EtKey& key) {
+bool SlideshowWindow::onKey(const ExKey& key) {
     switch (key.code) {
-        case EtKeyCode::Left:
-        case EtKeyCode::Up:
-        case EtKeyCode::PageUp:
+        case ExKeyCode::Left:
+        case ExKeyCode::Up:
+        case ExKeyCode::PageUp:
             step(-1);
             return true;
-        case EtKeyCode::Right:
-        case EtKeyCode::Down:
-        case EtKeyCode::PageDown:
+        case ExKeyCode::Right:
+        case ExKeyCode::Down:
+        case ExKeyCode::PageDown:
             step(1);
             return true;
-        case EtKeyCode::Home:
+        case ExKeyCode::Home:
             step(-cur);
             return true;
-        case EtKeyCode::End:
+        case ExKeyCode::End:
             step(static_cast<int32>(pictures.size()) - 1 - cur);
             return true;
-        case EtKeyCode::Return:
+        case ExKeyCode::Return:
             pnlInfo->setVisible(!pnlInfo->getVisible());
             return true;
         default:
@@ -996,26 +996,26 @@ void SlideshowWindow::onSettingsChanged(const SettingsChange& change) {
 // SettingsWindow
 //
 void SettingsWindow::onInit() {
-    lblConfig = req<EtLabel>("lblConfig");
-    pnlFocus = req<EtPanel>("pnlFocus");
-    lblPlayerInfo = req<EtLabel>("lblPlayerInfo");
-    cmbPlayer = req<EtComboBox>("cmbPlayer");
-    sldVolume = req<EtSlider>("sldVolume");
-    lblVolume = req<EtLabel>("lblVolume");
-    spnSlide = req<EtSpinBox>("spnSlide");
-    swHidden = req<EtSwitch>("swHidden");
-    swRepeat = req<EtSwitch>("swRepeat");
-    swShuffle = req<EtSwitch>("swShuffle");
+    lblConfig = req<ExLabel>("lblConfig");
+    pnlFocus = req<ExPanel>("pnlFocus");
+    lblPlayerInfo = req<ExLabel>("lblPlayerInfo");
+    cmbPlayer = req<ExComboBox>("cmbPlayer");
+    sldVolume = req<ExSlider>("sldVolume");
+    lblVolume = req<ExLabel>("lblVolume");
+    spnSlide = req<ExSpinBox>("spnSlide");
+    swHidden = req<ExSwitch>("swHidden");
+    swRepeat = req<ExSwitch>("swRepeat");
+    swShuffle = req<ExSwitch>("swShuffle");
     const bool themeRowDeclared = app.hasDayTheme() || doc.find("swTheme") != nullptr || doc.find("lblTheme") != nullptr;
     if (themeRowDeclared) {
-        swTheme = req<EtSwitch>("swTheme");
-        lblTheme = req<EtLabel>("lblTheme");
+        swTheme = req<ExSwitch>("swTheme");
+        lblTheme = req<ExLabel>("lblTheme");
     }
-    lblSrc[0] = req<EtLabel>("lblSrcVideo");
-    lblSrc[1] = req<EtLabel>("lblSrcMusic");
-    lblSrc[2] = req<EtLabel>("lblSrcPictures");
-    actionButtons[0] = req<EtXmlButton>("btnRescan");
-    actionButtons[1] = req<EtXmlButton>("btnDefaults");
+    lblSrc[0] = req<ExLabel>("lblSrcVideo");
+    lblSrc[1] = req<ExLabel>("lblSrcMusic");
+    lblSrc[2] = req<ExLabel>("lblSrcPictures");
+    actionButtons[0] = req<ExXmlButton>("btnRescan");
+    actionButtons[1] = req<ExXmlButton>("btnDefaults");
     if (cmbPlayer != nullptr && cmbPlayer->getItemCount() != static_cast<int32>(PlayerChoice::Max)) {
         missing.push_back("cmbPlayer needs five items (Auto, mpv, ffplay, GStreamer, Custom)");
     }
@@ -1027,37 +1027,37 @@ void SettingsWindow::onInit() {
             app.settingsChanged();
         }
     };
-    bind("cmbPlayer", EtEvent::Change, "playerChanged", [&s, changed](EtWidget&, int32 v) {
+    bind("cmbPlayer", ExEvent::Change, "playerChanged", [&s, changed](ExBasic&, int32 v) {
         s.player = static_cast<PlayerChoice>(std::max(0, std::min(v, static_cast<int32>(PlayerChoice::Max) - 1)));
         changed(RowPlayer);
     });
-    bind("sldVolume", EtEvent::Change, "volumeChanged", [&s, changed](EtWidget&, int32 v) {
+    bind("sldVolume", ExEvent::Change, "volumeChanged", [&s, changed](ExBasic&, int32 v) {
         s.volume = std::clamp(v, 0, 100);
         changed(RowVolume);
     });
-    bind("spnSlide", EtEvent::Change, "slideChanged", [&s, changed](EtWidget&, int32 v) {
+    bind("spnSlide", ExEvent::Change, "slideChanged", [&s, changed](ExBasic&, int32 v) {
         s.slideshowSec = std::clamp(v, 1, 60);
         changed(RowSlide);
     });
-    bind("swHidden", EtEvent::Change, "hiddenChanged", [&s, changed](EtWidget&, int32 v) {
+    bind("swHidden", ExEvent::Change, "hiddenChanged", [&s, changed](ExBasic&, int32 v) {
         s.showHidden = (v != 0); changed(RowHidden);
     });
-    bind("swRepeat", EtEvent::Change, "repeatChanged", [&s, changed](EtWidget&, int32 v) {
+    bind("swRepeat", ExEvent::Change, "repeatChanged", [&s, changed](ExBasic&, int32 v) {
         s.repeat = (v != 0); changed(RowRepeat);
     });
-    bind("swShuffle", EtEvent::Change, "shuffleChanged", [&s, changed](EtWidget&, int32 v) {
+    bind("swShuffle", ExEvent::Change, "shuffleChanged", [&s, changed](ExBasic&, int32 v) {
         s.shuffle = (v != 0); changed(RowShuffle);
     });
     if (themeRowDeclared) {
-        bind("swTheme", EtEvent::Change, "themeChanged", [this, &s, changed](EtWidget&, int32 v) {
+        bind("swTheme", ExEvent::Change, "themeChanged", [this, &s, changed](ExBasic&, int32 v) {
             if (app.hasDayTheme()) {
                 s.theme = (v != 0) ? SkinTheme::Day : SkinTheme::Night;
                 changed(RowTheme);
             }
         });
     }
-    bind("btnRescan", EtEvent::Click, "rescanClicked", [this](EtWidget&, int32) { reloadLibrary(); });
-    bind("btnDefaults", EtEvent::Click, "defaultsClicked", [this](EtWidget&, int32) { restoreDefaults(); });
+    bind("btnRescan", ExEvent::Click, "rescanClicked", [this](ExBasic&, int32) { reloadLibrary(); });
+    bind("btnDefaults", ExEvent::Click, "defaultsClicked", [this](ExBasic&, int32) { restoreDefaults(); });
 }
 
 void SettingsWindow::onReady() {
@@ -1150,7 +1150,7 @@ void SettingsWindow::setRow(int32 r) {
     for (int i = 0; i < 2; ++i) {
         const bool focus = row == RowRescan + i;
         actionButtons[i]->setBorderWidth(focus ? std::max(2, actionBorderWidth[i]) : actionBorderWidth[i]);
-        actionButtons[i]->setBorderColor(focus ? EtTheme::get().accent : app.themeColor(actionBorderColor[i]));
+        actionButtons[i]->setBorderColor(focus ? ExTheme::get().accent : app.themeColor(actionBorderColor[i]));
     }
 }
 
@@ -1195,19 +1195,19 @@ void SettingsWindow::adjust(int32 r, int32 dir) {
     app.settingsChanged();
 }
 
-bool SettingsWindow::onKey(const EtKey& key) {
+bool SettingsWindow::onKey(const ExKey& key) {
     if (cmbPlayer->isOpen()) {
-        if (key.code == EtKeyCode::Escape || key.code == EtKeyCode::BackSpace) {
+        if (key.code == ExKeyCode::Escape || key.code == ExKeyCode::BackSpace) {
             cmbPlayer->close();
             return true;
         }
-        // EtComboBox mounts the mouse-open popup last under the owning Screen.
+        // ExComboBox mounts the mouse-open popup last under the owning Screen.
         ExWidget* layer = doc.screen()->getChildTail();
-        if (layer != nullptr && ExIsBase<EtComboPopup>(layer)) {
-            auto* list = static_cast<EtComboPopup*>(layer)->getList();
-            if (key.code == EtKeyCode::Return) {
+        if (layer != nullptr && ExIsBase<ExComboPopup>(layer)) {
+            auto* list = static_cast<ExComboPopup*>(layer)->getList();
+            if (key.code == ExKeyCode::Return) {
                 const int32 selected = list->getSelected();
-                if (selected >= 0) list->emit(EtEvent::Click, selected);
+                if (selected >= 0) list->emit(ExEvent::Click, selected);
                 else cmbPlayer->close();
             } else {
                 (void)Gui::listKey(list, key);
@@ -1216,13 +1216,13 @@ bool SettingsWindow::onKey(const EtKey& key) {
         return true;
     }
     switch (key.code) {
-        case EtKeyCode::Up: setRow(row - 1); return true;
-        case EtKeyCode::Down: setRow(row + 1); return true;
-        case EtKeyCode::Home: setRow(RowPlayer); return true;
-        case EtKeyCode::End: setRow(RowDefaults); return true;
-        case EtKeyCode::Left: adjust(row, -1); return true;
-        case EtKeyCode::Right: adjust(row, 1); return true;
-        case EtKeyCode::Return: adjust(row, 0); return true;
+        case ExKeyCode::Up: setRow(row - 1); return true;
+        case ExKeyCode::Down: setRow(row + 1); return true;
+        case ExKeyCode::Home: setRow(RowPlayer); return true;
+        case ExKeyCode::End: setRow(RowDefaults); return true;
+        case ExKeyCode::Left: adjust(row, -1); return true;
+        case ExKeyCode::Right: adjust(row, 1); return true;
+        case ExKeyCode::Return: adjust(row, 0); return true;
         default: break;
     }
     if (Gui::isKey(key, 'r')) { reloadLibrary(); return true; }

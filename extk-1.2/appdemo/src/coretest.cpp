@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #include "coretest.h"
@@ -106,6 +106,7 @@ bool CoreTest::launch(bool asServer) {
     parsed = 0;
     text.clear();
     failure.clear();
+    failure.reserve(64); // Keep diagnostics allocation-free during polling and configuration.
     const auto path = findAppcore();
     if (!executable(path)) return fail("appcore not found. Set APPDEMO_APPCORE.");
     text.reserve(maxOutput);

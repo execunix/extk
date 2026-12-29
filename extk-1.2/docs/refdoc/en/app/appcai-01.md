@@ -14,7 +14,7 @@ Run the [2×2 configuration](appcai.md#files) and click the top-right tile. Its 
 
 ## Dividing the grid
 
-When the [configuration parser](../../../../appcai/src/env.cpp) finds `COL=2` and `ROW=2`, `Config::count()` returns 4. [CameraView::build()](../../../../appcai/src/view/wndmain.cpp) creates four `CameraTile` widgets on an `EtScreen` and selects channel 0. Each `CameraTile` derives from `EtXmlButton`.
+When the [configuration parser](../../../../appcai/src/env.cpp) finds `COL=2` and `ROW=2`, `Config::count()` returns 4. [CameraView::build()](../../../../appcai/src/view/wndmain.cpp) creates four `CameraTile` widgets on an `ExScreen` and selects channel 0. Each `CameraTile` derives from `ExXmlButton`.
 
 `setGeometry()` numbers rows and columns from zero and uses `row * columns + col` to locate each tile. At 1280×720, a 44-pixel header and a 4-pixel outer gap leave 1276×672 pixels to divide. Calculating each boundary separately keeps the last tile aligned with the right edge even at odd widths.
 
@@ -27,7 +27,7 @@ When the [configuration parser](../../../../appcai/src/env.cpp) finds `COL=2` an
 
 ## How clicks and keys select a channel
 
-Click the top-right tile and the `EtEvent::Click` callback calls `select(1)`. Pressing the right arrow from channel 0 has the same effect. `CameraView::onKey()` adds 1 to the initial channel number and calls the same function. From channel 1, the down arrow adds the column count of 2 to select channel 3.
+Click the top-right tile and the `ExEvent::Click` callback calls `select(1)`. Pressing the right arrow from channel 0 has the same effect. `CameraView::onKey()` adds 1 to the initial channel number and calls the same function. From channel 1, the down arrow adds the column count of 2 to select channel 3.
 
 `select()` passes the channel number to [Monitor::select()](../../../../appcai/src/ffctx.cpp), updates the audio label in the header, and calls `refresh()`. When the channel changes during playback, `Monitor` locks a mutex, clears the audio queue, and updates the selection. MSVC builds use WinMM, and GNU Make builds on Linux and MSYS2 use SDL2. Before queuing audio, the worker locks the same mutex and checks the selection again. That check keeps late samples from the previous channel out of the queue.
 
@@ -35,7 +35,7 @@ Click the top-right tile and the `EtEvent::Click` callback calls `select(1)`. Pr
 
 [Monitor::start()](../../../../appcai/src/ffctx.cpp) starts one worker thread for each tile with an input. Each worker publishes the latest decoded frame as a `std::shared_ptr<const Frame>`. [CameraView::tick()](../../../../appcai/src/view/wndmain.cpp) calls `refresh()` whenever the timer expires. `CameraTile::update()` calls `damage()` to request a redraw if the frame, playback state, or selection changes.
 
-The [snapshot code](../../../../appcai/src/camee.cpp) skips the display timer. Once every tile with an input has a frame, the app calls `refresh()` once and saves the grid with `EtHost::renderPng()`. All tiles share a single five-second deadline.
+The [snapshot code](../../../../appcai/src/camee.cpp) skips the display timer. Once every tile with an input has a frame, the app calls `refresh()` once and saves the grid with `ExHost::renderPng()`. All tiles share a single five-second deadline.
 
 ## Wrapping up
 

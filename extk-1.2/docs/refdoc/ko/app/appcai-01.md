@@ -14,7 +14,7 @@
 
 ## 격자를 나누는 기준
 
-[설정 처리 코드](../../../../appcai/src/env.cpp)가 `COL=2`, `ROW=2`를 읽으면 `Config::count()`는 4를 반환합니다. [CameraView::build()](../../../../appcai/src/view/wndmain.cpp)는 `EtScreen`에 `CameraTile` 네 개를 만들고 0번 채널을 선택합니다. 각 `CameraTile`은 `EtXmlButton`을 상속합니다.
+[설정 처리 코드](../../../../appcai/src/env.cpp)가 `COL=2`, `ROW=2`를 읽으면 `Config::count()`는 4를 반환합니다. [CameraView::build()](../../../../appcai/src/view/wndmain.cpp)는 `ExScreen`에 `CameraTile` 네 개를 만들고 0번 채널을 선택합니다. 각 `CameraTile`은 `ExXmlButton`을 상속합니다.
 
 `setGeometry()`는 행과 열을 0부터 세어 `row * columns + col`로 칸을 찾습니다. 1280×720에서 상단 44픽셀과 바깥 여백 4픽셀을 반영한 분할 기준은 가로 1276픽셀, 세로 672픽셀입니다. 각 칸의 양쪽 경계를 따로 계산하므로 가로 크기가 홀수여도 마지막 칸의 오른쪽 경계까지 맞출 수 있습니다.
 
@@ -27,7 +27,7 @@
 
 ## 클릭과 키 입력의 공통 경로
 
-오른쪽 위 칸을 클릭하면 `EtEvent::Click`에 등록한 콜백이 `select(1)`을 호출합니다. 처음 선택된 0번 채널에서 오른쪽 방향키를 누르면 `CameraView::onKey()`도 0에 1을 더해 같은 함수를 호출합니다. 1번 채널에서 아래 방향키를 누르면 열 개수인 2를 더해 3번 채널로 이동합니다.
+오른쪽 위 칸을 클릭하면 `ExEvent::Click`에 등록한 콜백이 `select(1)`을 호출합니다. 처음 선택된 0번 채널에서 오른쪽 방향키를 누르면 `CameraView::onKey()`도 0에 1을 더해 같은 함수를 호출합니다. 1번 채널에서 아래 방향키를 누르면 열 개수인 2를 더해 3번 채널로 이동합니다.
 
 `select()`는 [Monitor::select()](../../../../appcai/src/ffctx.cpp)에 채널 번호를 전달하고 상단의 오디오 표시를 바꾼 뒤 `refresh()`를 호출합니다. 재생 중에 채널을 바꾸면 `Monitor`는 뮤텍스를 잠그고 오디오 대기열을 비운 뒤 선택 번호를 바꿉니다. MSVC 빌드는 WinMM을, Linux와 MSYS2의 GNU Make 빌드는 SDL2를 사용합니다. 오디오를 대기열에 넣을 때도 같은 뮤텍스를 잠그고 선택 번호를 다시 검사하므로 이전 채널에서 변환을 마친 소리가 뒤늦게 들어가지 않습니다.
 
@@ -35,7 +35,7 @@
 
 [Monitor::start()](../../../../appcai/src/ffctx.cpp)는 입력이 있는 칸마다 작업 스레드를 하나씩 시작합니다. 작업 스레드는 디코딩한 최신 영상을 `std::shared_ptr<const Frame>`으로 공개합니다. [CameraView::tick()](../../../../appcai/src/view/wndmain.cpp)은 타이머가 만료될 때마다 `refresh()`를 호출합니다. `CameraTile::update()`는 프레임, 재생 상태, 선택 여부 중 하나라도 변하면 `damage()`로 다시 그리기를 요청합니다.
 
-[캡처 경로](../../../../appcai/src/camee.cpp)는 화면 갱신 타이머를 시작하지 않습니다. 입력이 있는 칸마다 첫 프레임이 준비되면 `refresh()`를 한 번 호출하고 `EtHost::renderPng()`로 저장합니다. 모든 칸에 하나의 5초 제한을 적용합니다.
+[캡처 경로](../../../../appcai/src/camee.cpp)는 화면 갱신 타이머를 시작하지 않습니다. 입력이 있는 칸마다 첫 프레임이 준비되면 `refresh()`를 한 번 호출하고 `ExHost::renderPng()`로 저장합니다. 모든 칸에 하나의 5초 제한을 적용합니다.
 
 ## 마치며
 

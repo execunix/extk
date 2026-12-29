@@ -1,10 +1,10 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #include "gameview.h"
-#include <etplat.h>
+#include <explat.h>
 
 #include <algorithm>
 #include <cmath>
@@ -23,7 +23,7 @@ constexpr uint32 Colors[] = {
     0xFFFF7189U, 0xFF668CFFU, 0xFFFFA466U
 };
 
-void setNumber(EtLabel* label, int value, int digits) {
+void setNumber(ExLabel* label, int value, int digits) {
     char text[24];
     std::snprintf(text, sizeof(text), "%0*d", digits, value);
     if (label->getText() != text) label->setText(text);
@@ -31,31 +31,31 @@ void setNumber(EtLabel* label, int value, int digits) {
 
 } // namespace
 
-GameView* GameView::create(EtHost& host, uint32_t seed) {
+GameView* GameView::create(ExHost& host, uint32_t seed) {
     if (!host.window()) return nullptr;
-    const auto exe = etExeDir();
-    auto root = etDirName(exe);
-    if (etBaseName(root) == "out" && (etBaseName(exe) == "dbg" || etBaseName(exe) == "rel")) {
-        root = etDirName(root);
+    const auto exe = exExeDir();
+    auto root = exDirName(exe);
+    if (exBaseName(root) == "out" && (exBaseName(exe) == "dbg" || exBaseName(exe) == "rel")) {
+        root = exDirName(root);
     }
 #ifdef WIN32
     // Visual Studio places the executable under build-vs*/apptetris/x64/<configuration>.
-    if (etBaseName(root) == "x64" && etBaseName(etDirName(root)) == "apptetris") {
-        root = etJoinPath(root, "../../..");
+    if (exBaseName(root) == "x64" && exBaseName(exDirName(root)) == "apptetris") {
+        root = exJoinPath(root, "../../..");
     }
 #endif
-    const std::string resources = etJoinPath(root, "appdemo/res");
-    EtRes& res = EtRes::get();
+    const std::string resources = exJoinPath(root, "appdemo/res");
+    ExRes& res = ExRes::get();
 #ifdef WIN32
-    const bool hasFontOverride = GetEnvironmentVariableW(L"ET_FONT", nullptr, 0) > 1;
+    const bool hasFontOverride = GetEnvironmentVariableW(L"EX_FONT", nullptr, 0) > 1;
 #else
-    const char* const font = std::getenv("ET_FONT");
+    const char* const font = std::getenv("EX_FONT");
     const bool hasFontOverride = font && *font;
 #endif
     if (!res.font("") && !hasFontOverride) {
-        const auto path = etJoinPath(resources, "font/NanumSquareEB.ttf");
+        const auto path = exJoinPath(resources, "font/NanumSquareEB.ttf");
         std::string error;
-        if (etFileExists(path)) (void)res.loadFont("scoreboard", path, error);
+        if (exFileExists(path)) (void)res.loadFont("scoreboard", path, error);
     }
     if (!res.ensureDefaultFont(resources)) return nullptr;
     auto* view = new GameView(seed);
@@ -69,8 +69,8 @@ GameView* GameView::create(EtHost& host, uint32_t seed) {
     return view;
 }
 
-uint32 GameView::onKey(EtHost* sender, EtHostKey* offer) {
-    if (offer->key.code == EtKeyCode::Escape) {
+uint32 GameView::onKey(ExHost* sender, ExHostKey* offer) {
+    if (offer->key.code == ExKeyCode::Escape) {
         sender->quit();
         offer->consumed = true;
     } else {
@@ -82,7 +82,7 @@ uint32 GameView::onKey(EtHost* sender, EtHostKey* offer) {
 void GameView::build(const ExWindow* window) {
     setBg(Background);
     const auto counter = [this](const char* id, uint32 color) {
-        auto* label = EtLabel::create(this);
+        auto* label = ExLabel::create(this);
         label->setId(id);
         label->setFg(color);
         return label;
@@ -90,22 +90,22 @@ void GameView::build(const ExWindow* window) {
     score = counter("score", Accent);
     lines = counter("lines", Ink);
     level = counter("level", Ink);
-    progress = EtProgressBar::create(this);
+    progress = ExProgressBar::create(this);
     progress->setId("progress");
     progress->setMax(10);
     progress->setFg(Accent);
 
-    pause = EtXmlButton::create(this);
+    pause = ExXmlButton::create(this);
     pause->setId("pause");
     pause->setBg(Accent);
     pause->setFg(Background);
-    pause->on(EtEvent::Click, [this](EtWidget&, int32) { togglePause(); });
-    reset = EtXmlButton::create(this);
+    pause->on(ExEvent::Click, [this](ExBasic&, int32) { togglePause(); });
+    reset = ExXmlButton::create(this);
     reset->setId("restart");
     reset->setText("Restart   R");
     reset->setFg(Ink);
     reset->setBg(0xFF30394FU);
-    reset->on(EtEvent::Click, [this](EtWidget&, int32) { restart(); });
+    reset->on(ExEvent::Click, [this](ExBasic&, int32) { restart(); });
     buttons.addWidget(pause);
     buttons.addWidget(reset);
 
@@ -116,14 +116,14 @@ void GameView::build(const ExWindow* window) {
 }
 
 void GameView::setGeometry(int32 x, int32 y, int32 w, int32 h) {
-    EtScreen::setGeometry(x, y, w, h);
+    ExScreen::setGeometry(x, y, w, h);
     // Keep square cells and center the entire play area, including the controls.
     const int side = std::max(1, std::min(w, h));
     scale = static_cast<double>(side) / Size;
     left = (w - side) / 2;
     top = (h - side) / 2;
     const auto px = [this](int n) { return std::max(1, static_cast<int>(std::lround(scale * n))); };
-    const auto place = [&](EtLabel* label, int lx, int ly, int width, int height, int font) {
+    const auto place = [&](ExLabel* label, int lx, int ly, int width, int height, int font) {
         label->setGeometry(left + px(lx), top + px(ly), px(width), px(height));
         label->setFontSize(px(font));
     };
@@ -206,10 +206,10 @@ uint32 GameView::tick(ExTimer*, ExCbInfo*) {
     return Ex_Continue;
 }
 
-bool GameView::handleKey(const EtKey& key) {
-    if (key.mods & (EtModCtrl | EtModAlt)) return false;
+bool GameView::handleKey(const ExKey& key) {
+    if (key.mods & (ExModCtrl | ExModAlt)) return false;
     switch (key.code) {
-        case EtKeyCode::Char:
+        case ExKeyCode::Char:
             // Win32 WM_CHAR delivers printable keys as UTF-8 text without a key code.
             if (!key.ch && key.text.size() != 1) return false;
             switch (key.ch ? key.ch : static_cast<char32_t>(key.text.front())) {
@@ -218,16 +218,16 @@ bool GameView::handleKey(const EtKey& key) {
                 case U' ': descend(true); return true;
                 default: return false;
             }
-        case EtKeyCode::Down:
+        case ExKeyCode::Down:
             descend(false);
             return true;
-        case EtKeyCode::Left:
-        case EtKeyCode::Right:
-        case EtKeyCode::Up: {
+        case ExKeyCode::Left:
+        case ExKeyCode::Right:
+        case ExKeyCode::Up: {
             const auto before = model.activeCells();
             const auto ghost = model.landingCells();
-            const bool moved = key.code == EtKeyCode::Up ? model.rotate()
-                : model.move(key.code == EtKeyCode::Left ? -1 : 1);
+            const bool moved = key.code == ExKeyCode::Up ? model.rotate()
+                : model.move(key.code == ExKeyCode::Left ? -1 : 1);
             if (moved) {
                 damageShape(before);
                 damageShape(ghost);
@@ -240,9 +240,9 @@ bool GameView::handleKey(const EtKey& key) {
     }
 }
 
-void GameView::block(cr_t* cr, double x, double y, double size, int piece, bool ghost) const {
+void GameView::block(exgl_t* cr, double x, double y, double size, int piece, bool ghost) const {
     const uint32 color = Colors[piece];
-    const ExCairo::Rect face(x + 1.5, y + 1.5, size - 3., size - 3.);
+    const Exgl::Rect face(x + 1.5, y + 1.5, size - 3., size - 3.);
     if (ghost) {
         fillRoundRect(cr, face, 4., color & 0x20FFFFFFU);
         strokeRoundRect(cr, face, 4., 1.5, color & 0xACFFFFFFU);
@@ -253,28 +253,28 @@ void GameView::block(cr_t* cr, double x, double y, double size, int piece, bool 
     fillRoundRect(cr, {x + 4., y + 3., size - 8., 3.}, 1.5, 0x70FFFFFFU);
 }
 
-void GameView::paintBoard(ExCairo& canvas) const {
-    cr_t* const cr = canvas.cr();
-    const ExCairo::Rect frame(BoardX - 12, BoardY - 12, BoardW + 24, BoardH + 24);
+void GameView::paintBoard(Exgl& canvas) const {
+    exgl_t* const cr = canvas.cr();
+    const Exgl::Rect frame(BoardX - 12, BoardY - 12, BoardW + 24, BoardH + 24);
     fillRoundRect(cr, frame, 18., Surface);
     strokeRoundRect(cr, frame, 18., 1., 0xFF333D56U);
-    cr_save(cr);
-    cr_translate(cr, BoardX, BoardY);
-    cr_rectangle(cr, 0, 0, BoardW, BoardH);
-    cr_clip(cr);
-    cr_set_source_rgb(cr, .045, .060, .102);
-    cr_paint(cr);
-    cr_set_line_width(cr, 1.);
-    cr_set_source_rgba(cr, .56, .65, .84, .12);
+    exgl_save(cr);
+    exgl_translate(cr, BoardX, BoardY);
+    exgl_rectangle(cr, 0, 0, BoardW, BoardH);
+    exgl_clip(cr);
+    exgl_set_source_rgb(cr, .045, .060, .102);
+    exgl_paint(cr);
+    exgl_set_line_width(cr, 1.);
+    exgl_set_source_rgba(cr, .56, .65, .84, .12);
     for (int x = 1; x < TetrisGame::Width; ++x) {
-        cr_move_to(cr, Cell * x + .5, 0);
-        cr_line_to(cr, Cell * x + .5, BoardH);
+        exgl_move_to(cr, Cell * x + .5, 0);
+        exgl_line_to(cr, Cell * x + .5, BoardH);
     }
     for (int y = 1; y < TetrisGame::Height; ++y) {
-        cr_move_to(cr, 0, Cell * y + .5);
-        cr_line_to(cr, BoardW, Cell * y + .5);
+        exgl_move_to(cr, 0, Cell * y + .5);
+        exgl_line_to(cr, BoardW, Cell * y + .5);
     }
-    cr_stroke(cr);
+    exgl_stroke(cr);
 
     const auto& board = model.board();
     for (int y = 0; y < TetrisGame::Height; ++y) {
@@ -288,29 +288,29 @@ void GameView::paintBoard(ExCairo& canvas) const {
     }
     if (model.paused() || model.gameOver()) {
         const bool over = model.gameOver();
-        cr_set_source_rgba(cr, .02, .03, .06, .68);
-        cr_paint(cr);
+        exgl_set_source_rgba(cr, .02, .03, .06, .68);
+        exgl_paint(cr);
         fillRoundRect(cr, {24, 259, BoardW - 48, 122}, 14., Surface);
         drawText(canvas, over ? "GAME OVER" : "PAUSED", {0, 275, BoardW, 50},
-                 EtAlignCenter, EtAlignMiddle, over ? Colors[4] : Accent, 29.);
+                 ExAlignCenter, ExAlignMiddle, over ? Colors[4] : Accent, 29.);
         drawText(canvas, over ? "Press R to restart" : "Press P to resume", {0, 327, BoardW, 32},
-                 EtAlignCenter, EtAlignMiddle, Ink, 16.);
+                 ExAlignCenter, ExAlignMiddle, Ink, 16.);
     }
-    cr_restore(cr);
+    exgl_restore(cr);
 }
 
-void GameView::paintDashboard(ExCairo& canvas) const {
-    cr_t* const cr = canvas.cr();
-    cr_save(cr);
-    cr_translate(cr, Side, 0);
+void GameView::paintDashboard(Exgl& canvas) const {
+    exgl_t* const cr = canvas.cr();
+    exgl_save(cr);
+    exgl_translate(cr, Side, 0);
     const auto caption = [&](const char* title, int x, int y) {
-        drawText(canvas, title, {x, y, 108, 22}, EtAlignLeft, EtAlignMiddle, Muted, 13.);
+        drawText(canvas, title, {x, y, 108, 22}, ExAlignLeft, ExAlignMiddle, Muted, 13.);
     };
 
     // A small block motif heads the score column.
     for (int i = 0; i < 3; ++i) fillRoundRect(cr, {4 + i * 17, 38, 15, 15}, 3., Accent);
     fillRoundRect(cr, {21, 55, 15, 15}, 3., Accent);
-    drawText(canvas, "TETRIS", {74, 21, 210, 64}, EtAlignLeft, EtAlignMiddle, Ink, 38.);
+    drawText(canvas, "TETRIS", {74, 21, 210, 64}, ExAlignLeft, ExAlignMiddle, Ink, 38.);
 
     fillRoundRect(cr, {0, 94, SideW, 204}, 16., Surface);
     caption("SCORE", 22, 112);
@@ -337,24 +337,24 @@ void GameView::paintDashboard(ExCairo& canvas) const {
     static constexpr const char* keys[] = {"Left  /  Right", "Up", "Down", "Space"};
     for (int i = 0; i < 4; ++i) {
         const int y = 452 + i * 42;
-        drawText(canvas, commands[i], {4, y, 144, 30}, EtAlignLeft, EtAlignMiddle, Muted, 16.);
+        drawText(canvas, commands[i], {4, y, 144, 30}, ExAlignLeft, ExAlignMiddle, Muted, 16.);
         const int w = i == 0 ? 112 : 76;
-        const ExCairo::Rect box(SideW - w - 3, y, w, 30);
+        const Exgl::Rect box(SideW - w - 3, y, w, 30);
         fillRoundRect(cr, box, 7., Surface);
-        drawText(canvas, keys[i], box, EtAlignCenter, EtAlignMiddle, Ink, 14.);
+        drawText(canvas, keys[i], box, ExAlignCenter, ExAlignMiddle, Ink, 14.);
     }
-    cr_restore(cr);
+    exgl_restore(cr);
 }
 
-void GameView::paint(ExCairo& canvas, const ExCairo::Rect& rc) {
+void GameView::paint(Exgl& canvas, const Exgl::Rect& rc) {
     paintFrame(canvas, rc);
-    cr_t* const cr = canvas.cr();
-    cr_save(cr);
-    cr_translate(cr, rc.x + left, rc.y + top);
-    cr_scale(cr, scale, scale);
+    exgl_t* const cr = canvas.cr();
+    exgl_save(cr);
+    exgl_translate(cr, rc.x + left, rc.y + top);
+    exgl_scale(cr, scale, scale);
     double x1, y1, x2, y2;
-    cr_clip_extents(cr, &x1, &y1, &x2, &y2);
+    exgl_clip_extents(cr, &x1, &y1, &x2, &y2);
     if (x1 < Side) paintBoard(canvas);
     if (x2 > Side) paintDashboard(canvas);
-    cr_restore(cr);
+    exgl_restore(cr);
 }

@@ -2,7 +2,7 @@
 
 [한국어](../01_libex2_API_Reference.md)
 
-[Development notes](README.md) · [libex2 hierarchy](../../refdoc/en/api/ClassHierarchy.md#libex2) · [Toolkit hierarchy](../../refdoc/en/api/ClassHierarchy.md#libextk) · [API reference by function](../../refdoc/en/api/README.md) · [Korean and English API indexes](../../refdoc/README.en.md)
+[Development notes](README.md) · [libex2 hierarchy](../../refdoc/en/api/ClassHierarchy.md#libex2) · [Toolkit hierarchy](../../refdoc/en/api/ClassHierarchy.md#libextk) · [API reference by function](../../refdoc/en/api/README.md) · [Korean and English API indexes](../../refdoc/README.en.md) · [Note 22 · Integrated design](22_Integrated_Design.md)
 
 [libex2](../../../libex2/) provides the widget tree, `ExWindow`, rendering, and the event loop. In the first example, activate a widget and check the color change on an in-memory canvas. Use the table to jump to the exercises, class declarations, and build instructions.
 
@@ -19,7 +19,7 @@
 
 Give the green area focus and activate it. The area turns red. After you destroy the receiver, repeating the input leaves the area red and creates no new damage region. Reproducing these steps in memory shows how the **widget tree, listener lifetime, and update region** interact.
 
-The project header contains only [ex2.h](../../../libex2/ex2.h). Give focus to a widget selectable with [ExFocusScope](../../../libex2/exfocus.h) and check the connection status with [ExLink](../../../libex2/exlink.h). Scans colors and coordinates in Cairo images without opening the window on the screen, such as [Regression tests](../../../libextk/tests/render.cpp).
+The example includes [extk2.h](../../../libex2/extk/extk2.h) for widgets and events, and [appcr.h](../../../appcommon/appcr.h) and `<cairo/cairo.h>` for drawing. It uses [ExFocusScope](../../../libex2/extk/exfocus.h) to focus a selectable widget and [ExLink](../../../libex2/excu/exlink.h) to check the connection. Like the [regression test](../../../libex2/exux/tests/render.cpp), it checks colors and coordinates on a memory canvas without opening a window.
 
 | Step | Controls | Confirm Results |
 | --- | --- | --- |
@@ -31,9 +31,10 @@ The project header contains only [ex2.h](../../../libex2/ex2.h). Give focus to a
 ```cpp
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
-#include <ex2.h>
+#include <extk2.h>
+#include <appcr.h>
 #include <cairo/cairo.h>
 #include <cassert>
 #include <cstdio>
@@ -50,9 +51,9 @@ struct Receiver : ExWidget {
 };
 
 void paint(void*, ExCanvas* target, const ExWgtRes* widget, const ExRegion* clip) {
-    ExCairo cr(target, clip);
-    cr_set_source_rgb(cr, widget->value == 2, widget->value == 1, 0);
-    cr_paint(cr);
+    AppCr cr(target, clip);
+    cairo_set_source_rgb(cr, widget->value == 2, widget->value == 1, 0);
+    cairo_paint(cr);
 }
 
 int main() {
@@ -83,7 +84,7 @@ int main() {
 
     const auto pixel = [&window](int x, int y) {
         const auto& gc = window.canvas->gc;
-        cairo_surface_flush(gc.crs);
+        exgl_surface_flush(gc.crs);
         return reinterpret_cast<const uint32*>(gc.bits + y * gc.bpl)[x];
     };
     ExRegion painted;
@@ -110,16 +111,17 @@ int main() {
 }
 ```
 
-On the Linux x86-64 host, run the following command in `extk-1.2/`: Use the default debug path and fb0 configuration on a shell that has not enabled the SDK. In our example, we read the Cairo surface directly, so we specify `RENDERER=cairo`. With `pkg-config`, you should be able to find Cairo, JPEG, PNG, and FreeType development packages.
+On the Linux x86-64 host, run the following command in `extk-1.2/`: Use the default debug path and fb0 configuration on a shell that has not enabled the SDK. The example calls Cairo drawing functions with `AppCr`, so compile it with `-DCONF_CAIRO=1` and `appcommon/appcr.cpp`. With `pkg-config`, you should be able to find Cairo, JPEG, PNG, and FreeType development packages.
 
 ```sh
 (
     set -eu
-    make -C libex2/target-ar CONF_X11=n RENDERER=cairo all
+    make -C libex2/target-ar CONF_X11=n all
     work=$(mktemp -d)
     awk '/^```cpp$/ {code=1; next} code && /^```$/ {exit} code {print}' \
         docs/devnote/01_libex2_API_Reference.md > "$work/field.cpp"
-    g++ -std=c++17 -Wall -Ilibex2 $(pkg-config --cflags cairo) \
+    g++ -std=c++17 -Wall -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk \
+        -DCONF_CAIRO=1 -Iappcommon $(pkg-config --cflags cairo freetype2) appcommon/appcr.cpp \
         "$work/field.cpp" out/dbg/libex2_fb0_x64.a \
         $(pkg-config --libs cairo libjpeg libpng freetype2) -pthread \
         -o "$work/field"
@@ -136,29 +138,29 @@ This example creates a key message itself and calls `activate()`. In a real app,
 ---
 ## 2. Creating and destroying widgets
 
-It is derived from [ExObject](../../../libex2/exobject.h) in the order `ExWgtRes`, [ExWidget](../../refdoc/en/api/ExWidget.md) and [ExWindow](../../refdoc/en/api/ExWindow.md). `field` and `receiver` both provide the API for `ExWidget`, but in the example, the child of `ExWindow` is one `field`. The behavior of connecting the listener does not change the parent.
+It is derived from [ExObject](../../../libex2/excu/exobject.h) in the order `ExWgtRes`, [ExWidget](../../refdoc/en/api/ExWidget.md) and [ExWindow](../../refdoc/en/api/ExWindow.md). `field` and `receiver` both provide the API for `ExWidget`, but in the example, the child of `ExWindow` is one `field`. The behavior of connecting the listener does not change the parent.
 
 | Tasks | How to use and how to live |
 | --- | --- |
 | Put the widget on the stack. | Connect to `init(parent, name, &area)`. Call the parent or the widget's `destroy()` before the local object is out of range and remove it from the tree. |
-| Create dynamically. | Objects created by `ExWidget::create()` are set to `Ex_FreeMemory`. do not release the destroyed object directly as [ExApp::collect()](../../../libex2/exapp.cpp) will recover it. |
+| Create dynamically. | Objects created by `ExWidget::create()` are set to `Ex_FreeMemory`. do not release the destroyed object directly as [ExApp::collect()](../../../libex2/extk/exapp.cpp) will recover it. |
 | Change the child order. | Find both ends with `getChildHead()` and `getChildTail()` and change the overlap order with `toFront()` or `toBack()`. |
 | Sets the display and input. | Switch the mark to `setVisible()` and allow selection to `setFlags(Ex_Selectable)`. [available()](../../refdoc/en/api/ExFocusScope.md#available) also checks hidden, `Ex_Ghost`, `Ex_Blocked`, and `Ex_Destroyed` paths to `ExWindow`. |
 | Destroys the object. | [destroy()](../../refdoc/en/api/ExWidget.md#destroy) invalidates the lifetime token from the child and separates it from the parent. `onWidgetDestroyed()` and `Ex_CbDestroyed` notices to clean up the connection. |
 
-In the example `window.canvas`, we specified a dedicated object that `ExWindow` owns. Since [The ExWgtRes Destroyer](../../../libex2/exwidget.cpp) deletes `canvas`, do not substitute the address of the local variable or substitute one pointer into two widgets together.
+In the example `window.canvas`, we specified a dedicated object that `ExWindow` owns. Since [The ExWgtRes Destroyer](../../../libex2/extk/exwidget.cpp) deletes `canvas`, do not substitute the address of the local variable or substitute one pointer into two widgets together.
 
 ---
 ## 3. Coordinates and regions
 
-The coordinates and sizes of [Geometric Type](../../../libex2/exgeomet.h) are `int32`. In the example, `field` is the direct child of `ExWindow` at the origin, so you can compare `ExBox(area)` directly to its update region.
+The coordinates and sizes of [Geometric Type](../../../libex2/extk/exgeomet.h) are `int32`. In the example, `field` is the direct child of `ExWindow` at the origin, so you can compare `ExBox(area)` directly to its update region.
 
 | Type | Meaning of Value | Results in examples |
 | --- | --- | --- |
 | `ExPoint(x, y)`, `ExSize(w, h)` | Describe the location and size of each. | Position (10, 12), size is 48×24. |
 | `ExRect(x, y, w, h)` | The widget's `area` is the parent-based location and size. | `ExRect(10, 12, 48, 24)`. |
 | `ExBox(l, t, r, b)` | Excluding the right and bottom boundaries. | The last pixel of `ExBox(10, 12, 58, 36)` is (57, 35). |
-| [ExRegion](../../../libex2/exregion.h) | Combine or subtract multiple squares to represent a discontinuous area. | A square can be compared to a `painted == ExBox(area)`. |
+| [ExRegion](../../../libex2/extk/exregion.h) | Combine or subtract multiple squares to represent a discontinuous area. | A square can be compared to a `painted == ExBox(area)`. |
 
 - If the parent is a panel at (20, 5), the upper left-hand corner of the same `field` is at `ExWindow` (30, 17). Send **Window Coordinates** to [damage(clip)](../../refdoc/en/api/ExWidget.md#damage). When the whole widget is changed, `damage()` without arguments is enough.
 - `combine()` joins together, `intersect()` joins together and `subtract()` stores the difference in the current area. `contain(x, y)` returns the inclusion of points, and `contain(box)` returns the degree of overlap. An empty space between the separated areas can only be included in [External square](06_ExRender_Performance_Code_Recommendations.md).
@@ -172,11 +174,11 @@ The coordinates and sizes of [Geometric Type](../../../libex2/exgeomet.h) are `i
 | Step | Checked Value |
 | --- | --- |
 | Change request | For details, use `damage()`, `setPos()`, `setSize()`, and `setArea()` for location and size. You can use it directly on the `area` to skip the calculation of the area required for changing the position. |
-| Calculation of visible areas | [Culling4ST](../../../libex2/exrender.cpp) accumulates the opaque area of the widget in front of it. Apply `setOpaque(true)` only to the widget that fills the entire opaque. The partially covered range is set to the widget reference `setOpaqueRegion()`. |
-| Drawing | `Drawing4ST` calls forward `drawFunc` from the back. When you apply a callback clip to `ExCairo cr(target, clip)`, `cr_paint()` only draws within that area. |
-| Deliver Results | `window.render(painted)` updates the back buffer and writes the final area to `painted`. Pass `ExRegion`, which is separate from [Canvas](../../../libex2/excanvas.h)'s `update`. Check the [flush()](../../refdoc/en/api/ExWindow.md#flush) and `flushFunc` of the app for the actual display path. |
+| Calculation of visible areas | [Culling4ST](../../../libex2/extk/exrender.cpp) accumulates the opaque area of the widget in front of it. Apply `setOpaque(true)` only to the widget that fills the entire opaque. The partially covered range is set to the widget reference `setOpaqueRegion()`. |
+| Drawing | `Drawing4ST` calls forward `drawFunc` from the back. When you apply a callback clip to `AppCr cr(target, clip)`, `cairo_paint()` only draws within that area. |
+| Deliver Results | `window.render(painted)` updates the back buffer and writes the final area to `painted`. Pass `ExRegion`, which is separate from [Canvas](../../../libex2/extk/excanvas.h)'s `update`. Check the [flush()](../../refdoc/en/api/ExWindow.md#flush) and `flushFunc` of the app for the actual display path. |
 
-[ExRender](../../refdoc/en/api/ExRender.md)'s `render4MT()` is a compatible function that connects to `render()`. The widget callback runs in the GUI thread. When moving the content fixed panel, check the pixel to synthesize to the parent with `copyRgn` in [OwnGC](02_ExRender_OwnGC_Analysis.md). In worker thread, you can use [EtSurface](../../refdoc/en/api/EtSurface.md) to create the following images:
+[ExRender](../../refdoc/en/api/ExRender.md)'s `render4MT()` is a compatible function that connects to `render()`. The widget callback runs in the GUI thread. When moving the content fixed panel, check the pixel to synthesize to the parent with `copyRgn` in [OwnGC](02_ExRender_OwnGC_Analysis.md). In worker thread, you can use [ExSurface](../../refdoc/en/api/ExSurface.md) to create the following images:
 
 ### 4.1. Requesting a full-screen update
 
@@ -185,31 +187,31 @@ The `bool showFullScreen(ulong type = 0UL, ...)` can be used for the first displ
 | Configuration | Reference size and verification method |
 | --- | --- |
 | fb0 | Use the logical size specified in `ExApp::smSize`. Retains the initialized logical size when unset. |
-| X11 | Request based on root window size. You can check the window manager's asynchronous response in [Check Code](../../../libextk/tests/x11/fullscreen.cpp). |
+| X11 | Request based on root window size. You can check the window manager's asynchronous response in [Check Code](../../../libex2/exux/tests/x11/fullscreen.cpp). |
 | Windows | Fits to the entire area of the target monitor. Check the build and execution environment in [appdemo2 Manual](../../refdoc/en/app/appdemo2.md). |
 
 ---
 ## 5. Colors and images
 
-Comes with color macro and `ExImage` in [eximage.h](../../../libex2/eximage.h). When checking a pixel, distinguish between channel order of integers, row spacing of memory, and alpha processing.
+Comes with color macro and `ExImage` in [eximage.h](../../../libex2/extk/eximage.h). When checking a pixel, distinguish between channel order of integers, row spacing of memory, and alpha processing.
 
 | Purpose | API and Caution to Check |
 | --- | --- |
 | Combine Channels | `ExRGB(255, 0, 0)` is `0x00ff0000`. Make opaque red in `ExRGBA(255, 0, 0, 255)` or `ExARGB(255, 255, 0, 0)`. |
 | Channel Extraction and Conversion | It reads channels `ExAValue`, `ExRValue`, `ExGValue` and `ExBValue`. With `Ex8888to565` and `Ex565to8888`, the low bit and alpha information disappears. |
-| translucent color | The channel combination macro does not multiply the RGB by alpha. When writing directly to the Cairo ARGB32 buffer, use the alpha multiplier. When drawing with Cairo, you can use `cr_set_source_rgba()`. |
-| Read Image File | [load(path, true)](../../../libex2/eximage.cpp) is used for information inquiry. If you need a pixel, check the success of `load(path)` and `bits`. When you reload an existing image, the previous buffer may be turned off. |
-| The buffer approach | `getBitsSize()` is `bpl × height` byte. Find a row in `bits + y * bpl` as an example. Call `cairo_surface_flush()` before reading the Cairo surface directly, write it yourself, and then let `cairo_surface_mark_dirty()` know. |
+| translucent color | The channel combination macro does not multiply the RGB by alpha. When writing directly to the Cairo ARGB32 buffer, use the alpha multiplier. When drawing with Cairo, you can use `cairo_set_source_rgba()`. |
+| Read Image File | [load(path, true)](../../../libex2/extk/eximage.cpp) is used for information inquiry. If you need a pixel, check the success of `load(path)` and `bits`. When you reload an existing image, the previous buffer may be turned off. |
+| Buffer access | `getBitsSize()` returns `bpl × height` bytes. After `AppCr` finishes drawing, locate a row at `bits + y * bpl` as shown in the example. `ExImage::crs` is an EXGL surface. If you keep a separate Cairo surface, call `cairo_surface_flush()` on that surface before direct access and `cairo_surface_mark_dirty()` after writing. |
 | Drawing and Copy | Fill the area with `fillBox()` and copy it to `blit()`. `clear()` disables the image resource, so use the Fill function when painting the screen in solid color. |
 
 ---
 ## 6. Callbacks and lifetimes
 
-[link()](../../refdoc/en/api/ExWidget.md#link) returns `ExLink`, which represents the registered case. You can register the same event multiple times. The smaller the priority value, the earlier it is called, and in the same order the recently registered listener will be executed first.
+[link()](../../refdoc/en/api/ExWidget.md#link) returns an `ExLink` for one registration. You can register multiple listeners for an event. Lower priority numbers run first. At equal priority the most recent registration runs first.
 
-- If the receiver is a widget, `link()` calls `lifetime()`. If you are a regular C++ object, put [ExLife](../../refdoc/en/api/ExLife.md) in the receiver and pass the [ExWeakLife](../../refdoc/en/api/ExWeakLife.md) from `weak()` to `link()`. Weak tokens do not extend the life of the object.
-- To check the connection status with [linked()](../../refdoc/en/api/ExLink.md#linked) and cancel while the receiver is alive, call `unlink()`. If you drop the handle, the listener remains. Connect and disconnect in the owner's event loop.
-- [invokeListener()](../../refdoc/en/api/ExWidget.md#invokelistener) is a synchronous call. `Ex_Continue` continues and `Ex_Remove` removes the current entry. `Ex_Break` stops the circuit, while `Ex_End` removes and stops. `Ex_Halt` requests the end of the watch if `exWatchDisp` is set.
+- If the receiver is a widget, `link()` calls `lifetime()`. For an ordinary C++ receiver, embed [ExLife](../../refdoc/en/api/ExLife.md) in the receiver and pass the [ExWeakLife](../../refdoc/en/api/ExWeakLife.md) from `weak()` to `link()`. Weak tokens do not extend the life of the object.
+- Check [linked()](../../refdoc/en/api/ExLink.md#linked) for connection status. Call `unlink()` to disconnect explicitly. Discarding the handle leaves the listener connected. Register and disconnect listeners on the owner’s event loop.
+- [invokeListener()](../../refdoc/en/api/ExWidget.md#invokelistener) is a synchronous call. `Ex_Continue` continues and `Ex_Remove` removes the current entry. `Ex_Break` stops traversal, while `Ex_End` removes the current entry and stops traversal. `Ex_Halt` requests the end of the watch if `exWatchDisp` is set.
 
 ---
 ## 7. Messages, timers, and worker threads
@@ -218,10 +220,10 @@ Comes with color macro and `ExImage` in [eximage.h](../../../libex2/eximage.h). 
 | --- | --- |
 | Message Configuration | `set()` in [ExMsg](../../refdoc/en/api/ExMsg.md) only replaces the target, message number, and two arguments. Call `clear()` first when dropping the previous coordinates and flags. |
 | Notifications from other threads | After securing the target handle and the lifetime token in the GUI thread, the worker passes the completed value to [ExPostMessage()](../../refdoc/en/api/Global.md#expostmessage). Return value to fail. Manage the life of the data pointed by the pointer separately. |
-| Queue Queue | [ExMsgFifo](../../refdoc/en/api/ExMsgFifo.md) is a queue of 256. Subtract the value from `getMessage(&copy)`. The message of the expired receiver skips and merges only when the conditions are correct, such as the destination and the input state. |
-| Repeated Actions | Connect [ExTimer](../../refdoc/en/api/ExTimer.md) to `init()` or `initBound()` to [ExWatch](../../../libex2/exwatch.h). `start(100, 20)` requests 100 ms for the first standby and 20 ms for subsequent cycles. If the repetition value is 0, it is executed only once. |
-| _Other Organiser | Check out [ExThread](../../../libex2/exthread.h)'s `create()`. After requesting an exit, the joinable worker can check the success of `join()` and then release the task data and the synchronization object. |
-| Synchronization | Limit access to shared data with [ExMutex and ExAutoLock](../../../libex2/exevent.h). [ExEvent](../../refdoc/en/api/ExEvent.md) on Linux can accumulate and read signals after `init()`. |
+| Queue access | [ExMsgFifo](../../refdoc/en/api/ExMsgFifo.md) holds 256 messages. Use `seekMessage(copy, index)` to inspect or `getMessage(copy)` to dequeue. Both return `true` on a successful copy. |
+| Repeated Actions | Connect [ExTimer](../../refdoc/en/api/ExTimer.md) to `init()` or `initBound()` to [ExWatch](../../../libex2/excu/exwatch.h). `start(100, 20)` requests 100 ms for the first standby and 20 ms for subsequent cycles. If the repetition value is 0, it is executed only once. |
+| _Other Organiser | Check out [ExThread](../../../libex2/excu/exthread.h)'s `create()`. After requesting an exit, the joinable worker can check the success of `join()` and then release the task data and the synchronization object. |
+| Synchronization | Limit access to shared data with [ExMutex and ExAutoLock](../../../libex2/excu/exthread.h#L56-L94). [ExEvCnt](../../refdoc/en/api/ExEvCnt.md) accumulates signals after `init()` on Linux and Windows. You can read the accumulated count with `getEvent(&count)`. |
 
 ---
 ## 8. Troubleshooting steps
@@ -232,16 +234,16 @@ Comes with color macro and `ExImage` in [eximage.h](../../../libex2/eximage.h). 
 | When activated, the color does not change. | `getFocused()`, `link.linked()`, `activate()`, and the receiver's `damage()` call. |
 | There are still traces left after the move. | If you compare it to [Updated Region](04_ExRender_Visual_Analysis.md), you can see if the previous position is restored and whether [Opaque area](07_ExRender_ShowHide_OpaqueCaching_Analysis.md) is wider than it actually is. |
 | Callback is slow. | Measure content drawing, parent synthesis, additional memory and elapsed time separately with [Performance measurement examples](03_ExRender_Performance_Guide.md). |
-| Access error when exiting. | Compare the destroying order of widgets, `Ex_FreeMemory`, scheduled timer, message, and worker exit with [Life Test](../../../libextk/tests/connection.cpp). |
+| Access error when exiting. | Compare the destroying order of widgets, `Ex_FreeMemory`, scheduled timer, message, and worker exit with [Life Test](../../../libex2/exux/tests/connection.cpp). |
 
-When using buttons, layouts, and XML widgets, check the required header in [Toolkit class hierarchy](../../refdoc/en/api/ClassHierarchy.md#libextk). You can check the static linking order in [Toolkit and Builder](#922-toolkit-and-builder-extkh-etbuilderh) and [Build and run](#9233-build-and-run).
+When using buttons, layouts, and XML widgets, check the required header in [Toolkit class hierarchy](../../refdoc/en/api/ClassHierarchy.md#libextk). You can check the static linking order in [Toolkit and Builder](#922-toolkit-and-builder-exux2h-exbuilderh) and [Build and run](#9233-build-and-run).
 
 ---
 ## 9. Detailed API reference
 
 - 9.1–9.22 The declaration is a reference to the members and overloads needed in the open header. Inline implementation, omitted some fields and platform-specific branches. Check the actual memory placement and build conditions of the class associated header.
 - The two examples in [Section 9.23](#923-examples-and-a-minimal-app) each build into a separate C++17 source file. In the `libex2` example, check the initialization, update region, and exit processing of `ExWindow` and timer, display a button in the toolkit app, or save it as PNG. Use the same header, preprocessing options and libraries as the configuration to test.
-- `EXTK2LIBNAME` and `EXTK2LIBVER` of [ex2.h](../../../libex2/ex2.h) are `"libextk2"` and `0x20050101`, respectively. Check the filenames for links in [Build settings](../../../mkcore/config.mk) and [Library Makefile](../../../libex2/Makefile). The source's SPDX identifier is `GPL-2.0+`.
+- `EXTK2LIBNAME` and `EXTK2LIBVER` of [extk2.h](../../../libex2/extk/extk2.h) are `"libextk2"` and `0x20050101`, respectively. Check the filenames for links in [Build settings](../../../mkcore/config.mk) and [Library Makefile](../../../libex2/Makefile). The source's SPDX identifier is `MPL-2.0`.
 
 ### Contents
 
@@ -250,7 +252,7 @@ When using buttons, layouts, and XML widgets, check the required header in [Tool
 - [9.3. ExObject and runtime type information (exobject.h)](#93-exobject-and-runtime-type-information-exobjecth)
 - [9.4. Geometry types (exgeomet.h)](#94-geometry-types-exgeometh)
 - [9.5. ExRegion (exregion.h)](#95-exregion-exregionh)
-- [9.6. Callback system (excallback.h)](#96-callback-system-excallbackh)
+- [9.6. Callback system (excallback.h, excbfunc.h)](#96-callback-system-excallbackh-excbfunch)
 - [9.7. ExWidget (exwidget.h)](#97-exwidget-exwidgeth)
 - [9.8. ExWindow (exwindow.h)](#98-exwindow-exwindowh)
 - [9.9. ExCanvas (excanvas.h)](#99-excanvas-excanvash)
@@ -259,57 +261,57 @@ When using buttons, layouts, and XML widgets, check the required header in [Tool
 - [9.12. ExWatch (exwatch.h)](#912-exwatch-exwatchh)
 - [9.13. ExTimer (extimer.h)](#913-extimer-extimerh)
 - [9.14. Messages (exmessage.h)](#914-messages-exmessageh)
-- [9.15 Thread and Synchronization](#915-threads-and-synchronization-exthreadh-exeventh)
+- [9.15. Threads and synchronization](#915-threads-and-synchronization-exthreadh)
 - [9.16. ExImage and color macros (eximage.h)](#916-eximage-and-color-macros-eximageh)
-- [9.17. Cairo wrapper (excairo.h)](#917-cairo-wrapper-excairoh)
+- [9.17. Graphics API (appcr.h)](#917-graphics-api-appcrh)
 - [9.18. Memory utilities (exmemory.h)](#918-memory-utilities-exmemoryh)
 - [9.19. Strings, encoding, and tools (exiconv.h, extools.h)](#919-strings-encoding-and-tools-exiconvh-extoolsh)
 - [9.20. Debugging (exdebug.h)](#920-debugging-exdebugh)
 - [9.21. Other APIs](#921-other-apis)
-- [9.22. Toolkit and builder (extk.h, etbuilder.h)](#922-toolkit-and-builder-extkh-etbuilderh)
+- [9.22. Toolkit and builder (exux2.h, exbuilder.h)](#922-toolkit-and-builder-exux2h-exbuilderh)
 - [9.23. Examples and a minimal app](#923-examples-and-a-minimal-app)
 - [9.24. Pitfalls](#924-pitfalls)
 
 ---
 ### 9.1. Header layout
 
-The default widget-only apps use `#include <ex2.h>` and `libex2`. [ex2.h](../../../libex2/ex2.h) brings together the main headers, including [extools.h](../../../libex2/extools.h). If you need a separate interface like [exwproc.h](../../../libex2/exwproc.h), include that header yourself.
+The default widget-only apps use `#include <extk2.h>` and `libex2`. [extk2.h](../../../libex2/extk/extk2.h) brings together the main headers, including [extools.h](../../../libex2/excu/extools.h). If you need a separate interface like [exwproc.h](../../../libex2/extk/exwproc.h), include that header yourself.
 
-Button group, dialog, layout, list view, and text input are used in [extk.h](../../../libextk/extk.h). For example, [EtButton](../../refdoc/en/api/EtButton.md) inherits [ExWidget](../../refdoc/en/api/ExWidget.md). [EtHost](../../../libextk/ethost.h) manages the display and input per platform. include [etbuilder.h](../../../libextk/etbuilder.h) in your XML project and builder API. The static linking sequence is `libextk`, `libex2`, and the system library.
+Button group, dialog, layout, list view, and text input are used in [exux2.h](../../../libex2/exux/exux2.h). For example, [ExButton](../../refdoc/en/api/ExButton.md) derives from `ExLabel`, which derives from [ExWidget](../../refdoc/en/api/ExWidget.md) through `ExBasic`. [ExHost](../../../libex2/exux/exhost.h) manages the display and input per platform. include [exbuilder.h](../../../libex2/exux/exbuilder.h) in your XML project and builder API. The static linking sequence is `libextk`, `libex2`, and the system library.
 
 | Header | Description |
 |---|---|
-| [`ex2.h`](../../../libex2/ex2.h) | `libex2` Integrated header |
-| [`exconfig.h`](../../../libex2/exconfig.h) | Platform configuration, integer/error typedef |
-| [`extypes.h`](../../../libex2/extypes.h) | forward declaration, callback return value/type constant, direction·scroll enum, time function |
-| [`excompat.h`](../../../libex2/excompat.h) | Win32 compatible typedef for Linux(`HWND`, `DWORD` ...), `ExOsFd` |
-| [`exmacro.h`](../../../libex2/exmacro.h) | stringing·Offset macro, `_func_`, `_fileline_` |
-| [`exobject.h`](../../../libex2/exobject.h) | `ExObject`, `ExTypeInfo`, `ExIsBase`, `ExIsType` |
-| [`exgeomet.h`](../../../libex2/exgeomet.h) | `ExPoint`, `ExSize`, `ExRect`, `ExBox`, `ExArc`, `ExSpan`, `ExTile` |
-| [`exregion.h`](../../../libex2/exregion.h) | `ExRegion`, `ExOverlap` |
-| [`excallback.h`](../../../libex2/excallback.h) | `ExCbInfo`, `ExPolyFunc`, `ExCallback`, `ExDrawFunc`, `ExFlushFunc`, `ExCallbackList`, `ExListenerList` |
-| [`exlink.h`](../../../libex2/exlink.h) | `ExLife`, `ExWeakLife`, `ExLink` |
-| [`exfocus.h`](../../../libex2/exfocus.h) | `ExFocusScope`, focus movement and key transfer |
-| [`exscreen.h`](../../../libex2/exscreen.h) | `ExScreenTransform`, Logical and Physical Coordinates Conversion |
-| [`exwidget.h`](../../../libex2/exwidget.h) | `ExWgtRes`, `ExWidget`, and widget flags |
-| [`exwindow.h`](../../../libex2/exwindow.h) | `ExWindow`, full screen display, focus, input and update |
-| [`excanvas.h`](../../../libex2/excanvas.h) | `ExCanvas` (with Win32 dedicated subclass) |
-| [`exrender.h`](../../../libex2/exrender.h) | `ExRender`, dimming calculation and drawing, return change zone |
-| [`exapp.h`](../../../libex2/exapp.h) | `ExApp`, `ExMainLoop`, `ExQuitMainLoop` |
-| [`exwatch.h`](../../../libex2/exwatch.h) | `ExWatch`, `ExModalCtrl`, `ExModalHandle`, `ExModalResult`, `ExHookProc` |
-| [`extimer.h`](../../../libex2/extimer.h) | `ExTimer`, Life integration and repeat execution |
-| [`exmessage.h`](../../../libex2/exmessage.h) | `ExMsg`, `ExMsgFifo`, `WM_*`/`VK_*` constants for Linux |
-| [`exthread.h`](../../../libex2/exthread.h) | `ExThread`, `ExMutex` compatible alias, process initialization |
-| [`exevent.h`](../../../libex2/exevent.h) | `ExEvent`, `ExMutex`, `ExAutoLock` |
-| [`eximage.h`](../../../libex2/eximage.h) | `ExImage`, color/pixel format macro |
-| [`excairo.h`](../../../libex2/excairo.h) | Cairo API alias (`cr_*`), `ExCairo` helper |
-| [`exmemory.h`](../../../libex2/exmemory.h) | `tmemfifo`, heap/memory function |
-| [`exiconv.h`](../../../libex2/exiconv.h) | Converting code pages, string Separation/trim |
-| [`extools.h`](../../../libex2/extools.h) | `systemf`, `atoi32` series, `tstring`, `ttocken` |
-| [`exdebug.h`](../../../libex2/exdebug.h) | `dprint`, `exassert`, `exerror` |
-| [`exwproc.h`](../../../libex2/exwproc.h) | `ExWindowMap`, `DefWndProc` |
-| [`exgdiobj.h`](../../../libex2/exgdiobj.h) | Win32 GDI wrapper (Win32 only) |
-| [`exregion_p.h`](../../../libex2/exregion_p.h) | Internal (not public API) |
+| [`extk2.h`](../../../libex2/extk/extk2.h) | `libex2` Integrated header |
+| [`exconfig.h`](../../../libex2/excu/exconfig.h) | Platform configuration, integer/error typedef |
+| [`extypes.h`](../../../libex2/excu/extypes.h) | forward declaration, callback return value/type constant, direction·scroll enum, time function |
+| [`excompat.h`](../../../libex2/excu/excompat.h) | Win32 compatible typedef for Linux(`HWND`, `DWORD` ...), `ExIoFd` |
+| [`exmacro.h`](../../../libex2/excu/exmacro.h) | stringing·Offset macro, `_func_`, `_fileline_` |
+| [`exobject.h`](../../../libex2/excu/exobject.h) | `ExObject`, `ExTypeInfo`, `ExIsBase`, `ExIsType` |
+| [`exgeomet.h`](../../../libex2/extk/exgeomet.h) | `ExPoint`, `ExSize`, `ExRect`, `ExBox`, `ExArc`, `ExSpan`, `ExTile` |
+| [`exregion.h`](../../../libex2/extk/exregion.h) | `ExRegion`, `ExOverlap` |
+| [`excallback.h`](../../../libex2/excu/excallback.h) | `ExCbInfo`, `ExPolyFunc`, `ExCallback`, `ExCallbackList`, `ExListenerList` |
+| [`excbfunc.h`](../../../libex2/extk/excbfunc.h) | `ExDrawFunc`, `ExFlushFunc` |
+| [`exlink.h`](../../../libex2/excu/exlink.h) | `ExLife`, `ExWeakLife`, `ExLink` |
+| [`exfocus.h`](../../../libex2/extk/exfocus.h) | `ExFocusScope`, focus movement and key transfer |
+| [`exscreen.h`](../../../libex2/extk/exscreen.h) | `ExScreenTransform`, Logical and Physical Coordinates Conversion |
+| [`exwidget.h`](../../../libex2/extk/exwidget.h) | `ExWgtRes`, `ExWidget`, and widget flags |
+| [`exwindow.h`](../../../libex2/extk/exwindow.h) | `ExWindow`, full screen display, focus, input and update |
+| [`excanvas.h`](../../../libex2/extk/excanvas.h) | `ExCanvas` (with Win32 dedicated subclass) |
+| [`exrender.h`](../../../libex2/extk/exrender.h) | `ExRender`, dimming calculation and drawing, return change zone |
+| [`exapp.h`](../../../libex2/extk/exapp.h) | `ExApp`, `ExMainLoop`, `ExQuitMainLoop` |
+| [`exwatch.h`](../../../libex2/excu/exwatch.h) | `ExWatch`, `ExHookProc` |
+| [`exmodal.h`](../../../libex2/extk/exmodal.h) | `ExModalEnd`, `ExModalCtrl`, `ExModalHandle`, `ExModalResult` |
+| [`extimer.h`](../../../libex2/excu/extimer.h) | `ExTimer`, Life integration and repeat execution |
+| [`exmessage.h`](../../../libex2/extk/exmessage.h) | `ExMsg`, `ExMsgFifo`, `WM_*`/`VK_*` constants for Linux |
+| [`exthread.h`](../../../libex2/excu/exthread.h) | `ExThread`, `ExEvCnt`, `ExMutex`, `ExAutoLock`, and process initialization |
+| [`eximage.h`](../../../libex2/extk/eximage.h) | `ExImage`, color/pixel format macro |
+| [`appcr.h`](../../../appcommon/appcr.h) | Application `AppCr` class and native Cairo calls |
+| [`exmemory.h`](../../../libex2/excu/exmemory.h) | `tmemfifo`, heap/memory function |
+| [`exiconv.h`](../../../libex2/excu/exiconv.h) | Converting code pages, string Separation/trim |
+| [`extools.h`](../../../libex2/excu/extools.h) | `systemf`, `atoi32` series, `tstring`, `ttocken` |
+| [`exdebug.h`](../../../libex2/excu/exdebug.h) | `dprint`, `exassert`, `exerror` |
+| [`exwproc.h`](../../../libex2/extk/exwproc.h) | `ExWindowMap`, `DefWndProc` |
+| [`exgdiobj.h`](../../../libex2/extk/exgdiobj.h) | Win32 GDI wrapper (Win32 only) |
 
 ---
 ### 9.2. Basic data types and common constants (exconfig.h, extypes.h, and excompat.h)
@@ -343,10 +345,10 @@ typedef void* HDC;
 typedef void* HRGN;
 typedef void* HINSTANCE;
 typedef void* ATOM;
-typedef int32 ExOsFd;
+typedef int32 ExIoFd;
 ```
 
-On Linux, `HWND` contains an X11 window ID or fb0 registration handle. On Linux that does not use X11, `None` is `0UL`. On Windows, `ExOsFd` is `HANDLE`.
+On Linux, `HWND` contains an X11 window ID or fb0 registration handle. On Linux that does not use X11, `None` is `0UL`. On Windows, `ExIoFd` is `HANDLE`.
 
 `LOWORD`, `HIWORD`, `MAKELONG`, `MAKEWPARAM` and `MAKELPARAM` macros are also available on Linux.
 
@@ -593,7 +595,7 @@ struct ExTile { ExBox box; ExTile* next; };
 
 #### 9.4.5. Screen Coordinate Conversion (exscreen.h)
 
-[ExScreenTransform](../../refdoc/en/api/ExScreenTransform.md) converts input coordinates and drawing regions based on physical screen size and rotation. Public member of [exscreen.h](../../../libex2/exscreen.h).
+[ExScreenTransform](../../refdoc/en/api/ExScreenTransform.md) converts input coordinates and drawing regions based on physical screen size and rotation. Public member of [exscreen.h](../../../libex2/extk/exscreen.h).
 
 ```text
 class ExScreenTransform {
@@ -609,7 +611,7 @@ public:
     ExPoint toLogical(const ExPoint& pixel) const noexcept;
     ExBox toPhysical(const ExBox& box) const noexcept;
     ExBox toLogical(const ExBox& box) const noexcept;
-    cr_matrix_t matrix() const noexcept;
+    exgl_matrix_t matrix() const noexcept;
 };
 ```
 
@@ -644,6 +646,11 @@ struct ExRegion {
     void copy(const ExRegion& srcrgn);
     void getClipRect(ExBox& box) const noexcept;
     void getRects(ExBox** boxes, int32* n_boxes) const;
+    template<size_t Count> class Storage;
+    template<size_t Count> [[nodiscard]] bool bindStorage(Storage<Count>& buffer) noexcept;
+    bool overflowed() const noexcept;
+    static bool poolFailed() noexcept;
+    [[nodiscard]] bool getRects(ExBox* out, int32 capacity, int32& required) const noexcept;
     void setRect(const ExBox& box) noexcept;
     void setEmpty() noexcept;
     void move(int32 dx, int32 dy) noexcept;
@@ -671,12 +678,14 @@ struct ExRegion {
 };
 ```
 
-The array returned by `getRects()` is disabled by the caller to `free()`. `setEmpty()` maintains storage space and clears areas. `move()` is a parallel shift, `shrink()` is a contraction when it is positive, and an expansion when it is negative. Each of the `combine()`, `intersect()`, `subtract()`, and `x_or()` are used. The dot-included check returns `bool`, and the box-included checks return `ExOverlap`.
+Release the copy returned by `getRects(&boxes, &n)` with `free()`. For fixed storage, bind an empty region to exclusive `Storage<N>` and use `getRects(out, capacity, required)`. Check `overflowed()` before using the result. `setEmpty()` resets the error and keeps the binding.
+
+`move()` translates the region. A positive `shrink()` argument contracts it and a negative one expands it. Use `combine()` for union, `intersect()` for intersection, `subtract()` for difference and `x_or()` for symmetric difference. A point test returns `bool` and a box test returns `ExOverlap`.
 
 Since the copy constructor is `explicit`, it cannot be passed to a value or copied in `ExRegion r = other;` form. I use the `ExRegion r(other);`.
 
 ---
-### 9.6. Callback system (excallback.h)
+### 9.6. Callback system (excallback.h, excbfunc.h)
 
 #### 9.6.1. ExCbInfo
 
@@ -714,6 +723,10 @@ The member function and the general function are specified as follows.
 | `ExFlushFunc` | `void f(A*, W*, const ExRegion*)` | `ExWindow::flushFunc`, `paintFunc` |
 | `ExCallback` | `uint32 f(A*, ExWatch*, const epoll_event*)` | `ExWatch::ioAdd` |
 | `ExHookProc` | `uint32 f(A*, uint32)` | `ExWatch::hook*` |
+
+[excallback.h](../../../libex2/excu/excallback.h) defines the common callbacks. [excbfunc.h](../../../libex2/extk/excbfunc.h) defines `ExDrawFunc` and `ExFlushFunc` for GUI builds. The last argument to `ExDrawFunc` specifies the drawing region. A member function takes three arguments. A free function takes an additional user pointer as its first argument.
+
+A draw callback reads the state of the current widget and other widgets and draws only in the supplied region. Create or destroy widgets, change geometry, visibility, or focus, and call `damage()` in an input handler or timer callback.
 
 `ExThread::Proc` is a star type. Calls the `uint32 f(A*, B*)` or member function pointer as the original type.
 
@@ -772,7 +785,7 @@ public:
 
 #### 9.6.4. Lifespan and connection (exlink.h)
 
-[exlink.h](../../../libex2/exlink.h) and [exlink.cpp](../../../libex2/exlink.cpp) provide the lifetime management and listener connections that widget, timer, and message use together.
+[exlink.h](../../../libex2/excu/exlink.h) and [exlink.cpp](../../../libex2/excu/exlink.cpp) provide the lifetime management and listener connections that widget, timer, and message use together.
 
 ```text
 class ExWeakLife {
@@ -851,7 +864,7 @@ uint32 setFlags(uint32 masks, uint32 value = Ex_BitTrue) noexcept;
 
 #### 9.7.3. ExWgtRes (widget resource)
 
-`ExWgtRes` is the base class of [ExWidget](../../refdoc/en/api/ExWidget.md). `area` is for parents, and `calcBox()` and `calcRect()` calculate the drawing range from window-based origin to widget size. When using [Dedicated canvases](02_ExRender_OwnGC_Analysis.md), `ExCairo` reflects the origin of the canvas. `userdata` is 256 bytes of public storage. `userdata_of<T>()` returns a reference, so check the size, alignment, and object life.
+`ExWgtRes` is the base class of [ExWidget](../../refdoc/en/api/ExWidget.md). `area` is for parents, and `calcBox()` and `calcRect()` calculate the drawing range from window-based origin to widget size. When using [Dedicated canvases](02_ExRender_OwnGC_Analysis.md), `AppCr` reflects the origin of the canvas. `userdata` is 256 bytes of public storage. `userdata_of<T>()` returns a reference, so check the size, alignment, and object life.
 
 ```text
 class ExWgtRes : public ExObject {
@@ -873,7 +886,8 @@ public:
     ~ExWgtRes() noexcept override;
     explicit ExWgtRes() noexcept;
     const char* getName() const noexcept;
-    void setName(const char* text);
+    bool setName(const char* text);
+    [[nodiscard]] bool bindNameBuffer(char* buffer, size_t capacity) noexcept;
     void* getData() const noexcept;
     void setData(void* p) noexcept;
     bool isOpaque() const noexcept;
@@ -893,6 +907,8 @@ The name, display range, selection margin, coordinates origin, visible and opaqu
 explicit ExWidget() noexcept;
 uint32 init(ExWidget* parent, const char* name = nullptr, const ExRect* area = nullptr);
 static ExWidget* create(ExWidget* parent, const char* name = nullptr, const ExRect* area = nullptr);
+using Reclaimer = void (*)(void*, ExWidget*) noexcept;
+[[nodiscard]] bool setReclaimer(void* owner, Reclaimer fn) noexcept;
 virtual uint32 destroy();
 virtual uint32 realize();
 virtual uint32 unrealize();
@@ -902,7 +918,9 @@ The new widget is set to `Ex_Visible` by default. `Ex_Destroyed` is also set bef
 
 `destroy()` indicates the state of destruction from the subwidget and invalidates the lifetime token. Clean up input references and parent connections, and then call `onWidgetDestroyed()` and `Ex_CbDestroyed`. If you need to be notified of your own destruction, use `addListener()` with no lifetime linkage and ensure the receiver's survival.
 
-If there is a `Ex_FreeMemory` flag set by `create()`, [ExApp::collect()](../../../libex2/exapp.cpp) will collect the object. do not set this flag for local variables and member objects. If you need to call a delay without saving your address, first take `lifetime()` and check for expiration before accessing it.
+[ExApp::collect()](../../../libex2/extk/exapp.cpp) deletes widgets marked `Ex_FreeMemory` by `create()`. Never set this flag on local variables or members. For deferred access, obtain a `lifetime()` token in advance and check it before dereferencing the widget.
+
+To use a fixed name buffer, call `bindNameBuffer()` before initialization and check the return value of `setName()` when renaming. For owner-managed widgets, `setReclaimer()` registers a callback that can return storage to a pool during collection.
 
 #### 9.7.5. Tier Structure
 
@@ -1123,7 +1141,7 @@ Returns `false` when an invalid window or a request to create or display fails. 
 ---
 ### 9.9. ExCanvas (excanvas.h)
 
-The drawing buffer. `gc`(ExImage) has a pixel memory, and `cr` has a Cairo context above it.
+Once the canvas is ready, the EXGL context `cr` points to `base` and draws into `gc`. The application can attach its own backend to [`dc`](../../refdoc/en/api/ExCanvas.md#dc) and draw into the same `gc` in a callback.
 
 ```text
 class ExCanvas : public ExObject {
@@ -1134,22 +1152,28 @@ public:
     ExRegion copyRgn;
     ExImage gc;
 #ifdef WIN32
-    ExMemDC* dc;
+    ExMemDC* memDC = nullptr;
 #endif
-    cr_t* cr;
-    mutable cr_font_extents_t fe;
+    ExglCtx base;
+    int32 reservedHeight = 0;
+    int32 reservedWidth = 0;
+    exgl_t* cr;
+    mutable exgl_font_extents_t fe;
+    ExAppGdc* dc = nullptr;
 public:
     ~ExCanvas() noexcept override;
     explicit ExCanvas() noexcept;
     bool init(ExWidget* widget);
     bool init(int32 w, int32 h);
+    bool init(int32 w, int32 h, ExImage::Buffer buffer);
     bool resize(int32 w, int32 h);
+    bool ensureSize(int32 w, int32 h);
     virtual void deleteMemGC();
     virtual bool createMemGC(int32 width, int32 height);
 };
 ```
 
-`init(ExWidget*)` uses the widget size, and `nullptr` uses `ExApp::smSize` when passing. `resize()` recreates the surface in Cairo, and in EXGL only changes the width and height within [Pre-supply](09_ExRender_With_ExImage_And_EXGL.md). `update` records the grill area, `opaque` the opaque area, and `copyRgn` the area to be synthesized. On Windows, you can also see the `ExCairoCanvas`, `ExImageCanvas`, `ExGdiCanvas`, `ExTripleCanvas` and `ExRegionToGdi()` declarations.
+`init(ExWidget*)` uses the widget size or `ExApp::smSize` for a null pointer. `resize()` changes dimensions within [the reserved space](09_ExRender_With_ExImage_And_EXGL.md). `ensureSize()` can replace an undersized buffer owned by the canvas. `update` tracks damage, `opaque` records opaque pixels, and `copyRgn` marks the area to composite. The Windows-only `memDC` defaults to `nullptr`.
 
 ---
 ### 9.10. ExRender (exrender.h)
@@ -1157,7 +1181,7 @@ public:
 [ExRender](../../refdoc/en/api/ExRender.md) draws widget tree in GUI thread. `render4MT()` is a compatible entry point calling the same `render()`.
 
 1. When `Ex_Rebuild` is set, it calculates the front-to-back relationship. Reflects newly exposed areas and opaque areas.
-2. Cut the change area to the window boundary, and copy the result to that area if `painted` is present. forward `canvas->update` and separate objects.
+2. Clip damage to the window bounds and copy the result to `painted` if supplied. Pass an object distinct from `canvas->update`. If `update` overflows, the renderer repaints the entire window. If `painted` overflows, present the entire window.
 3. If the change area remains, draw forward from the back. When outputting, you can check `painted` to omit the copy of the blank frame.
 
 ```text
@@ -1185,11 +1209,11 @@ struct ExRender {
 };
 ```
 
-The widget with its own canvas distinguishes between the content update of that canvas and the process of synthesizing it with the parent canvas. Check with [exrender.cpp](../../../libex2/exrender.cpp). To publish the finished Cairo frame in the worker thread, you can use the [EtSurface](../../refdoc/en/api/EtSurface.md) in the toolkit.
+The widget with its own canvas distinguishes between the content update of that canvas and the process of synthesizing it with the parent canvas. Check with [exrender.cpp](../../../libex2/extk/exrender.cpp). To publish the finished Cairo frame in the worker thread, you can use the [ExSurface](../../refdoc/en/api/ExSurface.md) in the toolkit.
 
 #### 9.10.1. By drawFunc
 
-Find the window reference coordinates with `self->calcRect()` or `self->calcBox()` in callback and limit the drawing range to `ExCairo cr(canvas, damage)`. See how to connect [9.23 for example.](#923-examples-and-a-minimal-app) to `ExDrawFunc` with member functions.
+In the drawing callback, use `self->calcRect()` or `self->calcBox()` to obtain window coordinates and `AppCr cr(canvas, damage)` to restrict drawing. Treat widget state as read-only. Change layout or visibility and call `damage()` outside the drawing callback, for example in an input handler or timer. [Section 9.23](#923-examples-and-a-minimal-app) shows how to bind `ExDrawFunc` to a member function.
 
 ---
 ### 9.11. ExApp and the main loop (exapp.h)
@@ -1283,16 +1307,18 @@ inline uint32 ExRegAppMessage();
 
 #### 9.11.3. Flush in the main loop
 
-[GUI Loops in ExWatch](../../../libex2/exwatch.cpp) processes up to 64 messages in `dispatch()` and executes up to 64 expired timer on a single iteration. If the main window exists, call `ExApp::mainWnd->flush()` and `ExApp::collect()`. At the end of the output, the next timer deadline is recalculated to set the I/O wait time. Call `ExApp::collect()` at the end of loop.
+The [ExWatch GUI loop](../../../libex2/extk/exmodal.cpp) handles up to 64 messages in `dispatch()` and invokes up to 64 due timer callbacks per iteration. If a main window exists, the loop calls `ExApp::mainWnd->flush()` and `ExApp::collect()`. If internal messages remain, the loop polls I/O without blocking. Otherwise, it recalculates the wait from the next timer deadline. The loop calls `ExApp::collect()` again on exit.
 
 When handling the native windows of X11 directly, initialize the watch, prepare the display connection to `ExApp::initX11(&watch)`, clean up the window, and disconnect to `ExApp::finiX11(&watch)`.
 
-The default `onExFlush()` in Windows handles GDI output after rendering. When outputting from Linux to a physical window, the app specifies `flushFunc` and passes the change area to X11 or framebuffer. With [EtHost](../../../libextk/ethost.h), you can leave this task to platform-specific implementations.
+The default `onExFlush()` in Windows handles GDI output after rendering. When outputting from Linux to a physical window, the app specifies `flushFunc` and passes the change area to X11 or framebuffer. With [ExHost](../../../libex2/exux/exhost.h), you can leave this task to platform-specific implementations.
 
 ---
 ### 9.12. ExWatch (exwatch.h)
 
 `ExWatch` inherits `ExThread` and manages timer sets and I/O monitoring. Linux uses epoll by default. There is also a handle standby path for `IOMUX_PPOLL` and Windows.
+
+For GUI builds, [exmodal.h](../../../libex2/extk/exmodal.h) defines the modal control types, and [exmodal.cpp](../../../libex2/extk/exmodal.cpp) implements the GUI loop and response handling. The `libec2` build defines `EX_CORE_ONLY` and omits the modal state and GUI loop from `ExWatch`.
 
 ```text
 static uint64 tickAppLaunch;
@@ -1300,10 +1326,27 @@ ExHookProc hookStartup;
 ExHookProc hookProcess;
 ExHookProc hookCleanup;
 ~ExWatch() noexcept override;
+#ifdef EX_CORE_ONLY
+explicit ExWatch(const char* name) noexcept;
+#else
 static constexpr size_t DefaultModalLimit = 8U;
 explicit ExWatch(const char* name, size_t modalLimit = DefaultModalLimit) noexcept;
+#endif
 bool fini();
 bool init(size_t max_iomux = 256UL, size_t stacksize = 1048576UL);
+static constexpr size_t PostCapacity = 64U;
+template<size_t IoSlots, size_t Posts = PostCapacity> class Storage;
+template<size_t IoSlots, size_t Posts>
+bool init(Storage<IoSlots, Posts>& store, size_t stacksize = 1048576UL);
+struct Post;
+bool post(ExCallback& callback, const void* payload = nullptr);
+bool postBatch(const Post* items, size_t count);
+bool setPostBudget(size_t limit) noexcept;
+size_t getPostBudget() const noexcept;
+bool setTimerCheckInterval(size_t count) noexcept;
+size_t getTimerCheckInterval() const noexcept;
+uint64 postOverflows() const noexcept;
+template<typename T> class Latest;
 bool leave() const;
 bool enter() const;
 bool isOwner() const noexcept;
@@ -1315,6 +1358,7 @@ uint32 getTickMs() const;
 uint32 onWake(ExWatch*, const epoll_event* ev);
 uint32 proc(const ExThread* const self);
 uint32 process(uint32 hook = ExHookProc::Process);
+#ifndef EX_CORE_ONLY
 uint32 guiloop(uint32 hook = ExHookProc::Process);
 [[nodiscard]] ExModalHandle beginModal(ExModalCtrl& ctrl);
 [[nodiscard]] ExModalResult runModal(ExModalCtrl& ctrl);
@@ -1323,6 +1367,7 @@ uint32 guiloop(uint32 hook = ExHookProc::Process);
 size_t modalDepth() const noexcept;
 size_t modalLimit() const noexcept;
 size_t modalPeak() const noexcept;
+#endif
 bool ioAdd(ExCallback& callback, ExIoFd mux_fd, uint32 events = EPOLLIN | EPOLLERR);
 bool ioMod(ExCallback& callback, ExIoFd mux_fd, uint32 events = EPOLLIN | EPOLLERR);
 bool ioDel(const ExIoFd mux_fd);
@@ -1330,6 +1375,7 @@ bool ioDel(const ExIoFd mux_fd);
 extern ExWatch* exWatchMain;
 extern ExWatch* exWatchLast;
 extern ExWatch* exWatchDisp;
+#ifndef EX_CORE_ONLY
 enum class ExModalEnd : uint8 {
     Pending, Answered, Cancelled, Halted, Invalid, DepthLimit
 };
@@ -1339,9 +1385,12 @@ struct ExModalCtrl {
     ~ExModalCtrl() noexcept;
     ExModalEnd status() const noexcept;
 };
+#endif
 ```
 
-`ExHookProc`, `Startup`, `Process`, `Cleanup` are the steps of each hook. The default for `hookProcess` is `ExWatch::process`. The default event for `ioAdd()` and `ioMod()` is `EPOLLIN | EPOLLERR`. Turn off surveillance with `ioDel()`.
+The `ExHookProc` phases are `Startup`, `Process` and `Cleanup`. `hookProcess` defaults to `ExWatch::process`. Both `ioAdd()` and `ioMod()` default to `EPOLLIN | EPOLLERR`. Use `ioDel()` to unregister a descriptor.
+
+Keep `Storage<IoSlots, Posts>` at a fixed address for one watch through `fini()`. `Posts` is a power of two from 1 to 64. Before `init()`, choose a post budget (default 64) and a timer check interval in posts (default 8). Both accept 1–64. `postBatch()` enqueues all items or none. `postOverflows()` counts one failure per request rejected for insufficient space. Keep callback and payload objects alive until dispatch completes. `Latest<T>` stores a single snapshot and does not wake the watch.
 
 `ExApp::init()` registers the first thread in Main Watch. When calling [`ExApp::runGui()`](../../refdoc/en/api/ExApp.md#rungui), `exWatchMain` handles a common input and output, and `exWatchLast` and `exWatchDisp` point to the GUI thread's watch. The GUI entry function already holds the watch lock. [`isOwner()`](../../refdoc/en/api/ExWatch.md#isowner) checks whether the call thread holds the lock. `getTick()` is in microseconds and `getTickMs()` is in milliseconds.
 
@@ -1384,6 +1433,8 @@ void initBound(ExWatch* watch, const ExWeakLife& life, A* receiver,
 bool isActive() const noexcept;
 void stop();
 void start(uint32 initial, uint32 repeat = 0U);
+bool startUs(uint64 initial, uint64 repeat = 0U);
+bool startAt(uint64 deadline, uint64 repeat = 0U);
 uint64 tick() const;
 operator uint64 () const;
 ```
@@ -1391,7 +1442,8 @@ operator uint64 () const;
 - `init()` and `setup()` register their own managed callbacks. If `watch` is `nullptr`, use `exWatchLast`. If you omit an object from `init()`, callback receives `ExTimer*` or `ExObject*`. If you specify an object, you must be able to convert it to the pointer format of callback, and if you pass an empty pointer, you unregister with `fini()`. `setup()` requires the caller to match the type of the object.
 - `ExCbInfo::timer()` returns the timer contained in `Ex_CbTimer` to `data`, and other events return `nullptr`. [timer regression test](../../../appdemo/tests/watch_timer.cpp) checks to see if it can distinguish the expired timer even if it passes a widget to the same callback.
 - `initBound()` uses the receiver's `lifetime()` or the weakest token specified. Callback gets `ExTimer*` and `ExCbInfo*`. If the receiver is invalidated, the reservation will be cancelled and it will not work if you call `start()` until you reset it.
-- `start(initial, repeat)`'s argument is milliseconds. If `repeat` is 0, run only once. The `tick()` is the time of the connected watch, the `uint64` conversion is the stored expiry time, and they are all microseconds. Use the `tick()` only while the watch is connected.
+- `start(initial, repeat)` takes milliseconds. A zero repeat requests a single invocation. `tick()` returns the connected watch’s time and conversion to `uint64` gives the stored deadline, both in microseconds. Use `tick()` only while the timer is attached to a watch.
+- `startUs()` takes a relative delay. `startAt()` uses an absolute `ExGetTickCount()` deadline. Both use microseconds and skip missed periods without changing phase. A delay, deadline distance or repeat period of 2⁶² µs or more returns `false` and leaves the old schedule intact.
 - Make sure that `isActive()` is registered in the timer set. The registration will be unregistered just before executing the expiry callback. Calling `stop()`, `start()`, or `fini()` in callback cancels an existing recurring reservation.
 - If you return `Ex_Remove` or `Ex_Break`, the auto-repeat ends and `Ex_Halt` requests to stop watching. You can also use local timer if you clean it up before watch. `stop()` cancels bookings only, and `fini()` also unlinks lifetime connections and watch references.
 
@@ -1411,7 +1463,7 @@ struct ExMsg {
     uint32 flag;
     ExPoint pt;
     ExSize sz;
-    uint64 u64[8];
+    uint64 u64[2];
     ExObject* emitter;
     ExObject* collector;
     void* data;
@@ -1424,7 +1476,7 @@ struct ExMsg {
 };
 ```
 
-`ExMsg()` initializes the field into `None` and 0, the board pointer. `set()` only updates the target, type, `wParam`, `lParam`, so call `clear()` to reuse the entire message.
+The `u64` array in [ExMsg](../../../libex2/extk/exmessage.h#L234-L278) stores two 64-bit values (16 bytes). `ExMsg()` initializes fields to `None`, zero, and null pointers. `set()` updates only the target, type, `wParam`, and `lParam`. Call `clear()` to reset the array and pointers as well.
 
 Linux defines the `WM_CREATE`, `WM_DESTROY`, `WM_SIZE`, `WM_PAINT`, `WM_CLOSE`, `WM_QUIT`, `WM_KEYDOWN`, `WM_KEYUP`, `WM_CHAR`, `WM_MOUSEMOVE`, `WM_LBUTTONDOWN` ... `WM_MBUTTONDBLCLK`, `WM_APP` and `VK_*` key codes as the same values as Win32. `MSG` structure is also defined.
 
@@ -1433,45 +1485,51 @@ Internal messages are `WM_CbRemove`, `WM_ExEvEmit` and `WM_ExEvWake`. `flag`'s `
 #### 9.14.2. Message Queue
 
 ```text
-class ExMsgFifo : public tmemfifo<ExMsg, 256U> {
+class ExMsgFifo : private tmemfifo<ExMsg, 256U> {
 public:
     bool enter() const;
     bool leave() const;
-    ~ExMsgFifo() noexcept;
+    size_t capacity() const;
+    size_t size() const;
+    size_t spare() const;
+    bool empty() const;
+    bool is_full() const;
+    void clear();
     ExMsgFifo() noexcept;
-    bool post(const ExMsg& em, bool mergeMoves = false, const ExWeakLife* context = nullptr);
-    ExMsg* getMessage(ExMsg* const em = nullptr);
-    ExMsg* seekMessage(const size_t seek = 0UL);
-    ExMsg* emitMessage(const ExMsg* const em = nullptr);
-    ExMsg* emitMessage(HWND hwnd, int32 message, uint32 wParam = 0U, int64 lParam = 0LL);
+    bool post(const ExMsg& em, bool mergeMoves = false);
+    bool post(const ExMsg& em, const ExWeakLife& receiver);
+    bool getMessage(ExMsg& em);
+    bool seekMessage(ExMsg& em, size_t index = 0) const;
+    // Remove matching messages and reclaim expired entries.
     uint32 filter(const int32 msg_min, const int32 msg_max);
     uint32 filter(int32 msg_min, int32 msg_max, HWND hwnd);
 };
 extern ExMsgFifo exMsgList;
 bool ExPostMessage(const ExMsg& em, bool mergeMoves = false);
 bool ExPostMessage(const ExMsg& em, const ExWeakLife& receiver);
-ExMsg* ExEmitMessage(const ExMsg* const em = nullptr);
-ExMsg* ExEmitMessage(int32 message, uint32 wParam, int64 lParam = 0LL);
-ExMsg* ExEmitPtrMsg(int32 message, int32 pt_x, int32 pt_y);
-ExMsg* ExEmitPtrMsg(int32 message, int32 pt_x, int32 pt_y, uint32 pointerModifiers);
+bool ExEmitMessage(const ExMsg& em);
+bool ExEmitMessage(int32 message, uint32 wParam, int64 lParam = 0LL);
+bool ExEmitPtrMsg(int32 message, int32 pt_x, int32 pt_y);
+bool ExEmitPtrMsg(int32 message, int32 pt_x, int32 pt_y, uint32 pointerModifiers);
 #ifdef __linux__
 bool PostMessage(HWND hwnd, int32 message, uint32 wparam = 0U, int64 lparam = 0LL);
 #endif
 #ifdef WIN32
-MSG* ExPeekMessage(MSG* msg = nullptr);
+bool ExPeekMessage(MSG& msg);
 #endif
 #ifdef __linux__
-ExMsg* ExPeekMessage(ExMsg* em = nullptr);
+bool ExPeekMessage(ExMsg& em);
 #endif
 ```
 
-- The [ExMsgFifo](../../refdoc/en/api/ExMsgFifo.md) uses 256 slots. `post()` returns `false` if it cannot be copied or if the passed token has already expired. [ExPostMessage()](../../refdoc/en/api/Global.md#expostmessage) will fail if `exWatchDisp` is empty. When you put a message in the queue, it wakes up `exWatchDisp`.
+- [ExMsgFifo](../../refdoc/en/api/ExMsgFifo.md) uses 256 slots. `size()` counts only live messages. A full queue reclaims slots with expired receivers before checking for space. `post()` returns `false` if the message cannot be queued or the lifetime token has expired. A local `post()` does not signal a watch.
+- [ExPostMessage()](../../refdoc/en/api/Global.md#expostmessage) fails if `exWatchDisp` is null. Consecutive posts share one notification to `exWatchDisp` until the queue drains. During `ExApp::runGui()`, the watch on the GUI thread receives this notification.
 - You can only merge successive `WM_MOUSEMOVE`s that allow `mergeMoves`. The window, generator, helper key, button status, and flag must be the same, and there must be no life-time token, separate data, and no object to be collected. The second `ExPostMessage()` overload checks the lifetime and does not merge the movement.
-- `seekMessage()` skips expired items and looks up in a valid order. `getMessage(&copy)` copies the valid items out. do not store return pointers pointing to internal slots.
-- `filter()` contains both ends of the range and replaces the target message with `WM_NULL`. Passing a handle is limited to that window, and the main window also includes messages sent to `None`. `ExEmitMessage()` and `ExEmitPtrMsg()` are ready for `exWatchDisp`.
+- `seekMessage(copy, index)` and `getMessage(copy)` skip expired entries and copy the value under lock. Both return `false` without changing the output when the requested message is unavailable.
+- `filter()` immediately removes matches in the inclusive range. The main window also matches messages posted to `None`. The queue reclaims expired entries and keeps remaining messages in order.
 
 ---
-### 9.15. Threads and synchronization (exthread.h, exevent.h)
+### 9.15. Threads and synchronization (exthread.h)
 
 #### 9.15.1. ExThread
 
@@ -1484,7 +1542,6 @@ public:
     class Proc;
     enum class State : uint8 { Idle, Borrowed, Joinable, Detached };
     State getState() const noexcept;
-    using Mutex = ExMutex;
 
     explicit ExThread(const char* name) noexcept;
     bool create(const Proc& proc, size_t stacksize = 1048576UL, bool joinable = true);
@@ -1502,7 +1559,6 @@ public:
     static ExThread* getTlsSelf() noexcept;
     static void setTlsSelf(ExThread* self) noexcept;
 };
-using ExThreadMutex = ExMutex;
 #define ExThreadExit ExThread::exit
 #define ExThreadSelf ExThread::self
 
@@ -1518,13 +1574,13 @@ Create `ExThread worker("worker")` and start with `worker.create(ExThread::Proc(
 
 On Windows, if `join()` returns `false` with timeout, it retains the handle, so you can wait again. Linux ignores `wait`. You can check the status transition and the process registration and release conditions in [ExThread API](../../refdoc/en/api/ExThread.md).
 
-#### 9.15.2. ExEvent / ExMutex / ExAutoLock
+#### 9.15.2. ExEvCnt / ExMutex / ExAutoLock
 
 ```text
-class ExEvent {
+class ExEvCnt {
 public:
-    explicit ExEvent() noexcept;
-    ~ExEvent() noexcept;
+    explicit ExEvCnt() noexcept;
+    ~ExEvCnt() noexcept;
     bool init() noexcept;
     void fini() noexcept;
     bool signal() const;                    // setEvent(1)
@@ -1558,9 +1614,9 @@ public:
 };
 ```
 
-[ExEvent](../../refdoc/en/api/ExEvent.md) uses the `eventfd` event handle on Linux and Windows. `signal()` adds 1 and `setEvent(n)` adds the specified value. `isSignaled()` checks the status without consuming. `getEvent(&count)` reads the cumulative value, emptys the signal, and `reset()` discards the value. On Linux, when you read with no signal, you wait, so check the ready state and configure it to be handled by one consumer.
+[ExEvCnt](../../refdoc/en/api/ExEvCnt.md) uses `eventfd` on Linux and a manual-reset event with a counter on Windows. `signal()` adds 1, and `setEvent(n)` adds the specified value. `isSignaled()` checks the state without consuming the signal. `getEvent(&count)` reads and clears the accumulated count, and `reset()` discards it. With no pending signal, a read waits for a signal on Linux and returns without waiting for a signal on Windows. On Linux, check for readiness and use a single consumer.
 
-[ExMutex](../../refdoc/en/api/ExMutex.md) allows reentry of proprietary thread. `ExThread::Mutex` and `ExThreadMutex` are the same. Use `trylock()` when trying to lock without waiting. The range-based lock uses `ExAutoLock` and stops running if the lock or release fails.
+[ExMutex](../../refdoc/en/api/ExMutex.md) lets the owning thread acquire the same lock again. Use `trylock()` to attempt to acquire the lock without waiting. `ExAutoLock` manages a lock for the duration of a scope and stops execution if locking or unlocking fails.
 
 ---
 ### 9.16. ExImage and color macros (eximage.h)
@@ -1579,11 +1635,13 @@ public:
     uint32 chroma;
     uint32 flags;
     uint8* bits;
-    cr_surface_t* crs;
+    exgl_surface_t* crs;
     ~ExImage() noexcept override;
     explicit ExImage() noexcept;
+    struct Buffer { void* data; size_t bytes; int32 stride = 0; };
     static ExImage* create(int32 width, int32 height, uint32 type);
     bool init(int32 width, int32 height, uint32 type);
+    bool init(int32 width, int32 height, uint32 type, Buffer buffer);
     bool load(const char* fname, bool query = false);
     size_t getBitsSize() const noexcept;
     bool loadFd(ExIoFd file, uint32 imageFormat, bool query = false);
@@ -1623,7 +1681,9 @@ public:
 
 `bits` is the pixel data, `bpl` is the number of bytes in a row aligned to the 32-bit boundary, and `crs` is the surface used by renderer. `getBitsSize()` returns the product of `bpl` and `height`. `blitRgb()` copies the entire ARGB, `blitAlpha()` copies only the alpha, and `blitAlphaOver()` composites the alpha.
 
-[eximage.cpp](../../../libex2/eximage.cpp)'s `load()` selects PNG, BMP, and JPEG loaders based on their extension. `query = true` will only search for information. After reading the pixel, apply the alpha dictionary multiplication to the 32bpp `Ex_IMAGE_DIRECT_8888` PNG. `loadFd()` and `savePngFd()` are used by the caller to open `ExIoFd`. `makeTrans()` makes the color key transparent, and `makeGhost()` multiplies all components by 128/255. Compare conversion and performance in [ExImage and EXGL](09_ExRender_With_ExImage_And_EXGL.md).
+The `Buffer` overload borrows pixel storage. Keep it valid through image teardown. The renderer may still allocate surface metadata.
+
+[eximage.cpp](../../../libex2/extk/eximage.cpp)'s `load()` selects PNG, BMP, and JPEG loaders based on their extension. `query = true` will only search for information. After reading the pixel, apply the alpha dictionary multiplication to the 32bpp `Ex_IMAGE_DIRECT_8888` PNG. `loadFd()` and `savePngFd()` are used by the caller to open `ExIoFd`. `makeTrans()` makes the color key transparent, and `makeGhost()` multiplies all components by 128/255. Compare conversion and performance in [ExImage and EXGL](09_ExRender_With_ExImage_And_EXGL.md).
 
 #### 9.16.2. Pixel Format
 
@@ -1651,118 +1711,71 @@ public:
 | Other | `_ExSWAPRGB(c)` (R  B exchange), `ExCalcPercentage(a,b)` (16.16 fixed point a/b percentage) |
 
 ---
-### 9.17. Cairo wrapper (excairo.h)
+### 9.17. Graphics API (appcr.h)
 
-#### 9.17.1. `cr_*` Alias
+#### 9.17.1. EXGL and Cairo
 
-This is the declaration that replaced the `cairo_` prefix of the Cairo API with `cr_` (`cr_t`, `cr_surface_t`, `cr_pattern_t`, `cr_matrix_t`, `cr_region_t`, `cr_font_face_t`, etc.).
-Provides context, path, fill/line, clip, font/text, surface, pattern, matrix, and region functions in the same sense as Cairo.
+The default build exposes `exgl_*` in [exglapi.h](../../../libex2/exgl/exglapi.h). The optional app-side [AppCr](../../../appcommon/appcr.h) uses Cairo directly. The following calls draw with EXGL.
 
 ```text
-cr_t* cr_create(cr_surface_t* target);
-void cr_set_source_rgb(cr_t* cr, float64 red, float64 green, float64 blue);
-void cr_rectangle(cr_t* cr, float64 x, float64 y, float64 width, float64 height);
-void cr_fill(cr_t* cr);
-bool cr_write_to_png(cr_t* cr, const char* filename);
+exgl_t* exgl_create(exgl_surface_t* target);
+void exgl_set_source_rgb(exgl_t* c, double red, double green, double blue);
+void exgl_rectangle(exgl_t* c, double x, double y, double width, double height);
+void exgl_fill(exgl_t* c);
+void exgl_destroy(exgl_t* c);
 ```
 
 `FD8V()` divides the value of `int32` or `uint32` by 255. Returns `float32` on Windows and `float64` on Linux.
 
-#### 9.17.2. ExCairo
+#### 9.17.2. AppCr
 
-This is a helper in `drawFunc`. When creating, move `cairo_save` to `-canvas->origin` and clip to the damage region. Return to `cairo_restore` when destroyed.
+In the default build, `AppCr` is an alias for `Exgl`. The following declarations apply to apps compiled with `CONF_CAIRO=1`. The [AppCr constructor](../../../appcommon/appcr.cpp) creates a separate Cairo surface and context over pixels borrowed from `canvas->gc`, translates by `-canvas->origin`, and clips drawing to the supplied `damage` region. The destructor flushes the surface, releases the context, and notifies EXGL of the pixel changes. `ExCanvas::cr` and `ExImage::crs` remain EXGL pointers.
 
 ```text
-class ExCairo {
+class AppCr {
 public:
     struct Face {
-        cr_font_face_t* crf;
-        ft_face_t* ftFace;
+        cairo_font_face_t* crf = nullptr;
+        struct FT_FaceRec_* ftFace = nullptr;
         static void finiFtLib();
         static void initFtLib();
         bool load(const char* path, const char* name);
         void destroy();
     };
-    struct Color {
-        float64 a, r, g, b;
-        Color() noexcept;
-        Color(float64 f) noexcept;
-        Color(float64 r, float64 g, float64 b) noexcept;
-        Color(float64 r, float64 g, float64 b, float64 a) noexcept;
-        void set(float64 r, float64 g, float64 b) noexcept;
-        void set(float64 r, float64 g, float64 b, float64 a) noexcept;
-        void setv(int32 r, int32 g, int32 b) noexcept;
-        void setv(int32 r, int32 g, int32 b, int32 a) noexcept;
-        void setv(uint32 rgb) noexcept;
-    };
-    struct Point {
-        float64 x, y;
-        Point() noexcept;
-        Point(float64 f) noexcept;
-        Point(float64 x, float64 y) noexcept;
-        Point(int32 x, int32 y) noexcept;
-        void set(float64 x, float64 y) noexcept;
-        void set(int32 x, int32 y) noexcept;
-    };
-    struct Size {
-        float64 w, h;
-        Size() noexcept;
-        Size(float64 f) noexcept;
-        Size(float64 w, float64 h) noexcept;
-        Size(int32 w, int32 h) noexcept;
-        void set(float64 w, float64 h) noexcept;
-        void set(int32 w, int32 h) noexcept;
-    };
-    struct Rect {
-        union {
-            struct { float64 x, y, w, h; };
-            struct { Point pt; Size sz; } u;
-        };
-        Rect() noexcept;
-        Rect(ExRect rc) noexcept;
-        Rect(int32 x, int32 y, int32 w, int32 h) noexcept;
-        Rect(float64 x, float64 y, float64 w, float64 h) noexcept;
-        void set(ExRect rc) noexcept;
-        void set(int32 x, int32 y, int32 w, int32 h) noexcept;
-        void set(float64 x, float64 y, float64 w, float64 h) noexcept;
-        Point p2() const;
-    };
-    struct Box {
-        union {
-            struct { float64 l, t, r, b; };
-            struct { Point p1, p2; } u;
-        };
-        Box() noexcept;
-        Box(ExBox bx) noexcept;
-        Box(int32 l, int32 t, int32 r, int32 b) noexcept;
-        Box(float64 l, float64 t, float64 r, float64 b) noexcept;
-        float64 width() const;
-        float64 height() const;
-        void set(ExBox bx) noexcept;
-        void set(int32 l, int32 t, int32 r, int32 b) noexcept;
-        void set(float64 l, float64 t, float64 r, float64 b) noexcept;
-    };
-    ~ExCairo() noexcept;
-    ExCairo(const ExCanvas* const canvas, const ExRegion* const damage) noexcept;
-    operator cr_t* () const noexcept;
-    cr_t* cr() const noexcept;
+    using Rect = Exgl::Rect;
+    using Point = Exgl::Point;
+    using Box = Exgl::Box;
+    using Color = Exgl::Color;
+    using Size = Exgl::Size;
+    using Context = cairo_t;
+    using FontFace = cairo_font_face_t;
+    using Surface = cairo_surface_t;
+    using FontExtents = cairo_font_extents_t;
+    using TextExtents = cairo_text_extents_t;
+    using Pattern = cairo_pattern_t;
+    using ImageSurface = std::unique_ptr<cairo_surface_t, decltype(&cairo_surface_destroy)>;
+    static ImageSurface surface(const ExImage& image) noexcept;
+    ~AppCr() noexcept;
+    AppCr(const ExCanvas* const canvas, const ExRegion* const damage) noexcept;
+    operator cairo_t* () const noexcept;
+    cairo_t* cr() const noexcept;
     void fill_rect_rgba(const Rect& r, const Color& c);
     void fill_rect_rgba(float64 x, float64 y, float64 w, float64 h, const Color& c);
-    static void text_extent(cr_t* cr, cr_font_face_t* crf, float64 size,
-                            const char* utf8, cr_text_extents_t* te);
+    static void text_extent(cairo_t* cr, cairo_font_face_t* crf, float64 size,
+                            const char* utf8, cairo_text_extents_t* te);
     static const uint32 Left = (1U << 0);
     static const uint32 Right = (2U << 0);
     static const uint32 Center = (0U << 0);
     static const uint32 Top = (1U << 2);
     static const uint32 Bottom = (2U << 2);
     static const uint32 VCenter = (0U << 2);
-    static Point text_align(const cr_font_extents_t& fe, const cr_text_extents_t& te,
+    static Point text_align(const cairo_font_extents_t& fe, const cairo_text_extents_t& te,
                             const Rect& r, uint32 align = 0U);
     Point text_align(const char* utf8, const Rect& r, uint32 align = 0U);
     void show_text(const char* utf8, const Color& c, const Rect& r, uint32 align = 0U);
     void show_text(const char* utf8, const Color& c, const Point& p);
     void show_text(const char* utf8, float64 r, float64 g, float64 b, float64 x, float64 y);
-    void set_font(cr_font_face_t* font, float64 size);
+    void set_font(cairo_font_face_t* font, float64 size);
 };
 ```
 
@@ -1940,14 +1953,14 @@ void debug_print(int32 lvl, const wchar* fmt, ...);
 void debug_print(int32 lvl, const char* fmt, ...);
 void debug_print(const wchar* fmt, ...);
 void debug_print(const char* fmt, ...);
-inline void exassert2(bool expr, const char* msg = "THROW");
+inline void exassert2(bool expr, const char* msg = "internal error");
 extern int32 (*ex_error_handler)(const char* mbs);
 int32 exerror(const wchar* fmt, ...);
 int32 exerror(const char* fmt, ...);
 const char* exstrerr();
 ```
 
-Set the log level and output path in [exdebug.h](../../../libex2/exdebug.h). `dprint_charset` defaults to `CP_UTF8` and `dprint_verbose` defaults to 999. Changed `dprint_verbose` to an atomic type so that both threads can read and write log levels. Use `dprint_verbose.load()` to copy values or pass them to a variable argument.
+Set the log level and output path in [exdebug.h](../../../libex2/excu/exdebug.h). `dprint_charset` defaults to `CP_UTF8` and `dprint_verbose` defaults to 999. Changed `dprint_verbose` to an atomic type so that both threads can read and write log levels. Use `dprint_verbose.load()` to copy values or pass them to a variable argument.
 
 | Item | Behavior |
 |---|---|
@@ -1981,26 +1994,37 @@ LRESULT CALLBACK DefWndProc(HWND, UINT, WPARAM, LPARAM);
 
 #### 9.21.2. Win32 GDI wrapper (exgdiobj.h, WIN32 only)
 
-There are `ExGdiObj`, `ExGdiBmp`, `ExGdiBrush`, `ExGdiFont`, `ExGdiPen`, `ExGdiDC`, `ExWndDC` and `ExMemDC`. Check [exgdiobj.h](../../../libex2/exgdiobj.h) for overloading of handle connections, object creation and release, and bitmap copy function `ExBmpBlt()`.
+There are `ExGdiObj`, `ExGdiBmp`, `ExGdiBrush`, `ExGdiFont`, `ExGdiPen`, `ExGdiDC`, `ExWndDC` and `ExMemDC`. Check [exgdiobj.h](../../../libex2/extk/exgdiobj.h) for overloading of handle connections, object creation and release, and bitmap copy function `ExBmpBlt()`.
 
 ---
-### 9.22. Toolkit and builder (extk.h, etbuilder.h)
+### 9.22. Toolkit and builder (exux2.h, exbuilder.h)
 
-Select the widget for [libextk's Class Layer](../../refdoc/en/api/ClassHierarchy.md#libextk). [EtButton](../../refdoc/en/api/EtButton.md) and XML's `<Button>`, `EtXmlButton` is a separate type. The default C++ button inherits directly from `ExWidget`, and the XML button uses the properties and events of [EtWidget](../../../libextk/etwidget.h).
+In the [libextk class hierarchy](../../refdoc/en/api/ClassHierarchy.md#libextk), the C++ button follows the chain `ExWidget` → [ExBasic → ExLabel](../../../libex2/exux/exbasic.h) → [ExButton](../../refdoc/en/api/ExButton.md). Both XML `<Image>` and `<Label>` create an [ExLabel](../../../libex2/exux/exbasic.cpp#L601-L612). `<Image>` displays only the image specified by `src`, positions it according to `fit`, and draws a placeholder if the image is missing. `<Label>` draws text over the image or just the text when `src` is empty. `ExButton` inherits the image and text properties from `ExLabel`. XML `<Button>` creates an `ExXmlButton`, which derives directly from `ExBasic`.
 
 | Tasks | header and entry point |
 |---|---|
-| Button creation and selection | [etbutton.h](../../../libextk/etbutton.h) `EtButton::init()` and [etbuttongroup.h](../../../libextk/etbuttongroup.h) `EtButtonGroup::addButton()`. |
-| Display Layout | [EtLayout](../../refdoc/en/api/EtLayout.md) places the borrowed widget. There is a stack of horizontal/vertical/stack placements. |
-| Dialogue and list view | [EtDialog](../../refdoc/en/api/EtDialog.md), [EtListView](../../refdoc/en/api/EtListView.md) and [EtListModel](../../refdoc/en/api/EtListModel.md). |
-| Text input and worker thread output | [EtTextField](../../../libextk/ettextfield.h) gets one line input. [EtSurface](../../refdoc/en/api/EtSurface.md) passes the finished frame from the worker thread to the GUI. |
-| XML validation and widget generation | [etdoc.h](../../../libextk/etdoc.h)'s `EtModel` checks the document and `EtDoc` creates a screen under the parent widget. |
-| Project display and code generation | [EtProject](../../../libextk/etproject.h) reads the project and [EtProjectView](../../../libextk/etprojectview.h) configures the screen. Create a C++ output file with [EtCodegen](../../../libextk/etcodegen.h). |
+| Button creation and selection | Call [ExButton::init()](../../../libex2/exux/exbutton.cpp#L30-L39) on a button you own. [ExButton::create(parent)](../../../libex2/exux/exbutton.cpp#L22-L28) creates, initializes, and returns a new `ExButton`. Register the button with a group using [ExButtonGroup::addButton()](../../../libex2/exux/exbuttongroup.h). |
+| Button image | Pass the image ID registered with [ExRes::loadImage()](../../../libex2/exux/excore.h#L112-L118) to [ExLabel::setSrc()](../../../libex2/exux/exbasic.h#L208-L214). Use `setFit()` to change the fit. The default, `ExFitContain`, preserves the aspect ratio and fits the entire image inside the button. |
+| XML widget events | Pass an [ExEvent](../../../libex2/exux/excore.h#L59-L65) value and a handler to [ExBasic::on()](../../../libex2/exux/exbasic.h#L84-L90). The XML attribute `onClick` maps to `ExEvent::Click` in C++. |
+| Display Layout | [ExLayout](../../refdoc/en/api/ExLayout.md) places the borrowed widget. There is a stack of horizontal/vertical/stack placements. |
+| Dialogue and list view | [ExDialog](../../refdoc/en/api/ExDialog.md), [ExListView](../../refdoc/en/api/ExListView.md) and [ExListModel](../../refdoc/en/api/ExListModel.md). |
+| Text input and worker thread output | [ExTextField](../../../libex2/exux/extextfield.h) gets one line input. [ExSurface](../../refdoc/en/api/ExSurface.md) passes the finished frame from the worker thread to the GUI. |
+| XML validation and widget generation | [exdoc.h](../../../libex2/exux/exdoc.h)'s `ExModel` checks the document and `ExDoc` creates a screen under the parent widget. |
+| Project display and code generation | [ExProject](../../../libex2/exux/exproject.h) reads the project and [ExProjectView](../../../libex2/exux/exprojectview.h) configures the screen. Create a C++ output file with [ExCodegen](../../../libex2/exux/excodegen.h). |
 
-The following are the button API provided by [extk.h](../../../libextk/extk.h) and the host API of [ethost.h](../../../libextk/ethost.h).
+The following image and button APIs come from [exux2.h](../../../libex2/exux/exux2.h) and the host API comes from [exhost.h](../../../libex2/exux/exhost.h).
 
 ```text
-// EtButton
+// ExLabel
+static ExLabel* create(ExWidget* parent);
+static ExLabel* createImage(ExWidget* parent);
+const std::string& getSrc() const noexcept;
+void setSrc(const std::string& v);
+int32 getFit() const noexcept;
+void setFit(int32 v);
+
+// ExButton
+static ExButton* create(ExWidget* parent);
 uint32 init(ExWidget* parent, const char* name, const char* text, int32 id = 0);
 const char* getText() const noexcept;
 void setText(const char* text);
@@ -2010,14 +2034,14 @@ template <typename A>
 ExLink linkGroup(const ExWeakLife& life, A* receiver,
                  uint32(A::*method)(ExWidget*, ExCbInfo*));
 
-// EtButtonGroup
-bool addButton(EtButton* button, int32 id);
+// ExButtonGroup
+bool addButton(ExButton* button, int32 id);
 void setExclusive(bool enabled);
 bool setCheckedId(int32 id, bool checked = true);
 int32 checkedId() const noexcept;
 bool isChecked(int32 id) const noexcept;
 
-// EtHost
+// ExHost
 bool open(const std::string& title, int32 w, int32 h, uint32 flags = 0U);
 ExWindow* window() const noexcept;
 bool resizeHeadless(int32 w, int32 h);
@@ -2027,38 +2051,38 @@ void quit(int rc = 0);
 int finish(int rc);
 ```
 
-General apps register in groups with [addButton()](../../refdoc/en/api/EtButtonGroup.md#addbutton). Custom groups are available with [linkGroup()](../../refdoc/en/api/EtButton.md#linkgroup). If a button has a valid group connection, the second registration returns an empty handle.
+General apps register in groups with [addButton()](../../refdoc/en/api/ExButtonGroup.md#addbutton). Custom groups are available with [linkGroup()](../../refdoc/en/api/ExButton.md#linkgroup). If a button has a valid group connection, the second registration returns an empty handle.
 
-[etbuilder.h](../../../libextk/etbuilder.h) includes `extk.h` and a host, XML, project, and code generation header. Below are the declarations used for screen loading and project configuration.
+[exbuilder.h](../../../libex2/exux/exbuilder.h) includes `exux2.h` and a host, XML, project, and code generation header. Below are the declarations used for screen loading and project configuration.
 
 ```text
-// EtModel
-static bool parseFile(const std::string& path, EtModel& out);
-static bool parseString(const std::string& xml, const std::string& baseDir, EtModel& out);
+// ExModel
+static bool parseFile(const std::string& path, ExModel& out);
+static bool parseString(const std::string& xml, const std::string& baseDir, ExModel& out);
 bool ok() const noexcept;
 std::string report() const;
 
-// EtDoc
+// ExDoc
 bool load(const std::string& path, ExWidget* parent);
-bool build(const EtModel& model, ExWidget* parent);
-bool buildIsolated(const EtModel& model, ExWidget* parent);
+bool build(const ExModel& model, ExWidget* parent);
+bool buildIsolated(const ExModel& model, ExWidget* parent);
 void unload();
-EtScreen* screen() const noexcept;
-EtWidget* find(const std::string& id) const;
+ExScreen* screen() const noexcept;
+ExBasic* find(const std::string& id) const;
 template <typename T> T* get(const std::string& id) const;
 
-// EtProject
-static bool load(const std::string& file, EtProject& out, std::string& err);
+// ExProject
+static bool load(const std::string& file, ExProject& out, std::string& err);
 
-// EtProjectView
-bool build(const EtProject& project, ExWidget* parent, std::string& err,
+// ExProjectView
+bool build(const ExProject& project, ExWidget* parent, std::string& err,
            int32 width = 0, int32 height = 0);
 bool openDialog(const std::string& id, std::string& err);
 void reset();
 
-// EtCodegen
-static bool generate(const EtModel& model, const EtCodegenOptions& opt,
-                     std::vector<EtCodegenFile>& files, std::string& err);
+// ExCodegen
+static bool generate(const ExModel& model, const ExCodegenOptions& opt,
+                     std::vector<ExCodegenFile>& files, std::string& err);
 ```
 
 When using the `buildIsolated()`, pass the parents connected to the live `ExWindow`. Manage resource ranges in the generated screen tree. Check out [extkbldr Manual](../../refdoc/en/app/extkbldr.md) to edit and preview your files.
@@ -2073,9 +2097,9 @@ This example draws three frames from the memory canvas and exits. No need for a 
 ```cpp
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 
 struct Demo : ExWindow {
@@ -2083,8 +2107,8 @@ struct Demo : ExWindow {
     int frames = 0;
 
     void draw(ExCanvas* target, const ExWgtRes* self, const ExRegion* damage) {
-        ExCairo cr(target, damage);
-        cr.fill_rect_rgba(self->calcRect(), ExCairo::Color(0.1, 0.1, frames * 0.2));
+        Exgl cr(target, damage);
+        cr.fill_rect_rgba(self->calcRect(), Exgl::Color(0.1, 0.1, frames * 0.2));
     }
 
     uint32 onTick(ExTimer*, ExCbInfo*) {
@@ -2140,20 +2164,22 @@ frame=3 painted=1
 
 #### 9.23.2. Show X11 window with toolkit and save PNG
 
-[EtHost](../../../libextk/ethost.h) is responsible for display, input and platform-specific output processing of normal windows. Run without argument and press the Exit button, the listener registered with `ExWidget::link()` will request to exit. If you specify `--png`, it stores the `button.png` in the current directory in the size of 240×96 without a display connection.
+[ExHost](../../../libex2/exux/exhost.h) handles window display, input, and platform-specific output. Pass a font file as the first argument so `ExRes` can load the font for the Exit button. Clicking the button invokes the listener registered with `ExWidget::link()` to request shutdown. With `--png` as the second argument, the program saves a 240×96 `button.png` with the Exit label in the current directory without connecting to a display.
 
 ```cpp
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
-#include <extk.h>
-#include <ethost.h>
+#include <exux2.h>
+#include <exhost.h>
+#include <cstdio>
 #include <cstring>
+#include <string>
 
-struct ExitButton : EtButton {
-    EtHost& host;
-    explicit ExitButton(EtHost& host) : host(host) {}
+struct ExitButton : ExButton {
+    ExHost& host;
+    explicit ExitButton(ExHost& host) : host(host) {}
 
     uint32 activate(ExWidget*, ExCbInfo* info) {
         if (info->type == Ex_CbActivate && isEnabled()) host.quit();
@@ -2162,10 +2188,22 @@ struct ExitButton : EtButton {
 };
 
 int main(int argc, char* argv[]) {
-    const bool snapshot = argc > 1 && std::strcmp(argv[1], "--png") == 0;
-    EtHost host(argc, argv);
-    if (!host.open("Demo", 240, 96, snapshot ? EtHost::Headless : 0U))
+    const bool snapshot = argc == 3 && std::strcmp(argv[2], "--png") == 0;
+    if (argc != 2 && !snapshot) {
+        std::fprintf(stderr, "Usage: button FONT_FILE [--png]\n");
+        return 1;
+    }
+    ExHost host(argc, argv);
+    if (!host.open("Demo", 240, 96, snapshot ? ExHost::Headless : 0U))
         return host.finish(1);
+
+    ExRes& resources = ExRes::get();
+    std::string error;
+    if (!resources.loadFont("gothic", argv[1], error)) {
+        std::fprintf(stderr, "%s\n", error.c_str());
+        return host.finish(1);
+    }
+    resources.setDefaultFont("gothic");
 
     ExitButton button(host);
     button.init(host.window(), "exit", "Exit");
@@ -2178,14 +2216,14 @@ int main(int argc, char* argv[]) {
 }
 ```
 
-Hosts initialized with `EtHost(argc, argv)` exit the process from `run()` or `finish()`. When connecting to an already initialized GUI environment, use the default constructor and caller-side cleanup procedure.
+Hosts initialized with `ExHost(argc, argv)` exit the process from `run()` or `finish()`. When connecting to an already initialized GUI environment, use the default constructor and caller-side cleanup procedure.
 
 #### 9.23.3. Build and run
 
-Run from `extk-1.2/` on a Linux x86-64 host that does not have the SDK configured. The command below extracts only the code in clauses 9.23.1 and 9.23.2, respectively, into `core.cpp` and `button.cpp` and links to the static library of the default debug configuration. Toolkit examples also require HarfBuzz and ICU development packages. Sources, executables, and PNGs are stored in the `demo` temporary directory.
+Run these commands in `extk-1.2/` on a Linux x86-64 host without an SDK. They extract the examples in sections 9.23.1 and 9.23.2 into `core.cpp` and `button.cpp`, respectively, and link them with the default debug static libraries. Both examples use EXGL. The toolkit example also needs the ICU development package. The temporary directory `demo` holds the sources, executables, and PNG.
 
 ```sh
-make CONF_X11=y RENDERER=cairo libextk
+make CONF_X11=y libextk
 demo=$(mktemp -d)
 awk -v dir="$demo" '
     /^#### 9[.]23[.]1[.] / {file = dir "/core.cpp"}
@@ -2193,24 +2231,24 @@ awk -v dir="$demo" '
     /^```cpp$/ && file {code = 1; next}
     /^```$/ && code {close(file); file = ""; code = 0; next}
     code {print > file}
-' docs/devnote/01_libex2_API_Reference.md
-g++ -std=c++17 -DCONF_X11 -Ilibex2 "$demo/core.cpp" \
-    out/dbg/libex2_x11_x64.a -lX11 -lcairo -lpthread -lm -lz -lpng16 -ljpeg \
-    -lpixman-1 -lfreetype -lfontconfig -o "$demo/core"
-g++ -std=c++17 -DCONF_X11 -Ilibex2 -Ilibextk "$demo/button.cpp" \
-    out/dbg/libextk_x11_x64.a out/dbg/libex2_x11_x64.a \
-    -lX11 -lcairo -lpthread -lm -lz -lpng16 -ljpeg -lpixman-1 -lfreetype -lfontconfig \
-    -lharfbuzz -licui18n -licuuc -licudata -o "$demo/button"
-(cd "$demo" && ./core && ./button --png && file button.png)
+' docs/devnote/en/01_libex2_API_Reference.md
+g++ -std=c++17 -DCONF_X11 -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk \
+    "$demo/core.cpp" out/dbg/libex2_x11_x64.a -lX11 -lpthread -lm -lz -lpng16 -ljpeg \
+    -lfreetype -o "$demo/core"
+g++ -std=c++17 -DCONF_X11 -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk -Ilibex2/exux \
+    "$demo/button.cpp" out/dbg/libextk_x11_x64.a out/dbg/libex2_x11_x64.a \
+    -lX11 -lpthread -lm -lz -lpng16 -ljpeg -lfreetype -licuuc -o "$demo/button"
+font="$PWD/appdemo/res/font/NanumGothic.ttf"
+(cd "$demo" && ./core && ./button "$font" --png && file button.png)
 ```
 
-If you run `"$demo/button"` with the same shell in an X server-connected environment, you can press the button directly. Prepare fb0 host build with `make CONF_X11=n RENDERER=cairo libextk`, subtract `-DCONF_X11` and `-lX11` from the compilation command, and replace `_x11_x64.a` with `_fb0_x64.a`. Run the toolkit example in fb0 configuration with `--png`.
+If you run `"$demo/button" "$font"` in the same shell with an X server available, you can press the button directly. Prepare fb0 host build with `make CONF_X11=n libextk`, subtract `-DCONF_X11` and `-lX11` from the compilation command, and replace `_x11_x64.a` with `_fb0_x64.a`. Run the toolkit example in fb0 configuration with `--png`.
 
 | Configuration | Selection method and output |
 |---|---|
-| Build the `libex2` | Build the necessary libraries for the memory canvas example in Section 9.23.1 with `make CONF_X11=y RENDERER=cairo libex2`. |
+| Build the `libex2` | Build the necessary libraries for the memory canvas example in Section 9.23.1 with `make CONF_X11=y libex2`. |
 | debug·Release | The base is `out/dbg/`. If you choose `make release`, `RELEASE_BUILD=y`, `BUILD_VARIANT=release`, or `VARIANT=release`, use `out/rel/`. If you specify `OUTDIR`, the path takes precedence. |
-| i.MX8 | Set up the SDK from the separate shell to `. /opt/fslc-xwayland/3.3/environment-setup-cortexa53-crypto-fslc-linux` and run `make CONF_SDK=MX8 CONF_X11=n RENDERER=cairo libextk`. The architecture suffix is `_a64`. |
+| i.MX8 | Set up the SDK from the separate shell to `. /opt/fslc-xwayland/3.3/environment-setup-cortexa53-crypto-fslc-linux` and run `make CONF_SDK=MX8 CONF_X11=n libextk`. The architecture suffix is `_a64`. |
 | App Link | `LINK_LIBEX2_AR` selects one method for setting or specifying the target Makefile. The static linking app is `_a.bin`, and the shared link app is `.bin` after the architecture. The library file name does not include the `_a` suffix of the app. |
 
 ---
@@ -2220,9 +2258,9 @@ If you run `"$demo/button"` with the same shell in an X server-connected environ
 |---|---|
 | Widget lifetime | A stored pointer may be invalid after `destroy()`. Use `lifetime()`, `link()`, `initBound()`, and the overload of `ExPostMessage()` that accepts a lifetime token. |
 | Tree queries | `getBroPrev()` and `getBroNext()` return `nullptr` for a widget without a parent. Query the window handle only on a valid object. |
-| Visibility and input | Use `setVisible()` and `damage()` for managed flags such as `Ex_Visible` and `Ex_Damaged`. Even with `Ex_Ghost` set, [EtButton](../../refdoc/en/api/EtButton.md#setenabled) may receive raw input. Check `isEnabled()` before processing a command. |
+| Visibility and input | Use `setVisible()` and `damage()` for managed flags such as `Ex_Visible` and `Ex_Damaged`. Even with `Ex_Ghost` set, [ExButton](../../refdoc/en/api/ExButton.md#setenabled) may receive raw input. Check `isEnabled()` before processing a command. |
 | Callback return values | `Ex_Remove` and `Ex_Discard` both equal `0x01`. Context determines whether the value removes a registration, skips part of a tree traversal, or has another meaning. |
-| Time and events | Timers accept milliseconds and track time internally in microseconds. On Linux, `ExEvent::reset()` reads the event and blocks if it has no signal. |
+| Time and events | `start()` accepts milliseconds. `startUs()`, `startAt()` and internal deadlines use microseconds. On Linux, `ExEvCnt::reset()` reads the event and blocks if it has no signal. |
 | Damage region | `ExRegion` has an explicit copy constructor. Pass a region separate from the canvas's `update` object to `render(painted)`. |
 | Rendering | `render4MT()` calls `render()` on the calling thread. On Linux, use a display callback or host to show the result in a real window. |
 | Images | `ExImage::load()` selects PNG, BMP, or JPEG. `ExAAverageColor(a,b)` averages the two pixels component by component, including alpha. |

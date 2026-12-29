@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MPL-2.0
  */
 
 #include "editor.h"
@@ -17,8 +17,8 @@ namespace {
 
 constexpr size_t kUndoLimit = 200U;
 
-std::unique_ptr<EtXmlNode> cloneNode(const EtXmlNode& n) {
-    std::unique_ptr<EtXmlNode> c(new EtXmlNode());
+std::unique_ptr<ExXmlNode> cloneNode(const ExXmlNode& n) {
+    std::unique_ptr<ExXmlNode> c(new ExXmlNode());
     c->name = n.name;
     c->text = n.text;
     c->line = n.line;
@@ -29,7 +29,7 @@ std::unique_ptr<EtXmlNode> cloneNode(const EtXmlNode& n) {
     return c;
 }
 
-bool isWidgetNode(const EtXmlNode* n) noexcept {
+bool isWidgetNode(const ExXmlNode* n) noexcept {
     return n->name != "Resources";
 }
 
@@ -57,8 +57,8 @@ Node* findWidget(Node* parent, const UiPath& path) noexcept {
     return parent;
 }
 
-EtXmlAttr* findAttrMutable(EtXmlNode* n, const std::string& name) noexcept {
-    for (EtXmlAttr& a : n->attrs) {
+ExXmlAttr* findAttrMutable(ExXmlNode* n, const std::string& name) noexcept {
+    for (ExXmlAttr& a : n->attrs) {
         if (a.name == name) {
             return &a;
         }
@@ -66,8 +66,8 @@ EtXmlAttr* findAttrMutable(EtXmlNode* n, const std::string& name) noexcept {
     return nullptr;
 }
 
-void setRaw(EtXmlNode* n, const std::string& name, const std::string& value) {
-    EtXmlAttr* a = findAttrMutable(n, name);
+void setRaw(ExXmlNode* n, const std::string& name, const std::string& value) {
+    ExXmlAttr* a = findAttrMutable(n, name);
     if (a != nullptr) {
         a->value = value;
     } else {
@@ -75,13 +75,13 @@ void setRaw(EtXmlNode* n, const std::string& name, const std::string& value) {
     }
 }
 
-void eraseRaw(EtXmlNode* n, const std::string& name) {
+void eraseRaw(ExXmlNode* n, const std::string& name) {
     n->attrs.erase(std::remove_if(n->attrs.begin(), n->attrs.end(),
-                                  [&name](const EtXmlAttr& a) { return a.name == name; }),
+                                  [&name](const ExXmlAttr& a) { return a.name == name; }),
                    n->attrs.end());
 }
 
-void setDefaultFontNode(EtXmlNode& root, const EtXmlNode* font) {
+void setDefaultFontNode(ExXmlNode& root, const ExXmlNode* font) {
     for (const auto& block : root.children) {
         if (block->name != "Resources") continue;
         for (const auto& r : block->children) {
@@ -129,7 +129,7 @@ const Defaults kDefaults[] = {
     { "Dialog", 320, 200, { { "title", "Dialog" }, { "bg", "#303440" }, { "radius", "8" } } },
 };
 
-const Defaults* defaultsFor(const EtClass* k) noexcept {
+const Defaults* defaultsFor(const ExClass* k) noexcept {
     for (const Defaults& d : kDefaults) {
         if (strcmp(d.tag, k->tag) == 0) {
             return &d;
@@ -145,7 +145,7 @@ UiEditor::UiEditor() {
 }
 
 void UiEditor::newDocument(int32 w, int32 h) {
-    doc.reset(new EtXmlNode());
+    doc.reset(new ExXmlNode());
     doc->name = "Screen";
     doc->line = 1;
     doc->attrs.push_back({ "id", "mainScreen", 0 });
@@ -165,14 +165,14 @@ bool UiEditor::load(const std::string& file, std::string& err) {
         err = "cannot read " + file;
         return false;
     }
-    EtXmlError xerr;
-    std::unique_ptr<EtXmlNode> x = EtXml::parse(raw, xerr);
+    ExXmlError xerr;
+    std::unique_ptr<ExXmlNode> x = ExXml::parse(raw, xerr);
     if (!x) {
         err = file + ":" + std::to_string(xerr.line) + ": " + xerr.message;
         return false;
     }
-    EtModel m;
-    if (!EtModel::parseString(raw, etDirName(file), m)) {
+    ExModel m;
+    if (!ExModel::parseString(raw, exDirName(file), m)) {
         err = m.report();
         return false;
     }
@@ -199,7 +199,7 @@ bool UiEditor::save(const std::string& file, std::string& err) {
         }
     }
     const std::string xml = toXml();
-    if (!etWriteTextFile(target, xml, err)) return false;
+    if (!exWriteTextFile(target, xml, err)) return false;
     path = target;
     savedXml = originalXml = xml;
     return true;
@@ -207,26 +207,26 @@ bool UiEditor::save(const std::string& file, std::string& err) {
 
 std::string UiEditor::toXml() const {
     std::string out = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
-    EtXml::write(*doc, out);
+    ExXml::write(*doc, out);
     return out;
 }
 
 std::string UiEditor::baseDir() const {
-    return etDirName(path);
+    return exDirName(path);
 }
 
 // structure
 //
-EtXmlNode* UiEditor::node(const UiPath& p) noexcept {
+ExXmlNode* UiEditor::node(const UiPath& p) noexcept {
     return findWidget(root(), p);
 }
 
-const EtXmlNode* UiEditor::node(const UiPath& p) const noexcept {
+const ExXmlNode* UiEditor::node(const UiPath& p) const noexcept {
     return findWidget(root(), p);
 }
 
-std::vector<const EtXmlNode*> UiEditor::children(const EtXmlNode* n) const {
-    std::vector<const EtXmlNode*> out;
+std::vector<const ExXmlNode*> UiEditor::children(const ExXmlNode* n) const {
+    std::vector<const ExXmlNode*> out;
     if (n == nullptr) {
         return out;
     }
@@ -238,21 +238,21 @@ std::vector<const EtXmlNode*> UiEditor::children(const EtXmlNode* n) const {
     return out;
 }
 
-const EtClass* UiEditor::classOf(const EtXmlNode* n) {
-    return (n != nullptr) ? EtRegistry::find(n->name.c_str()) : nullptr;
+const ExClass* UiEditor::classOf(const ExXmlNode* n) {
+    return (n != nullptr) ? ExRegistry::find(n->name.c_str()) : nullptr;
 }
 
-std::string UiEditor::attr(const EtXmlNode* n, const std::string& name) {
-    const EtXmlAttr* a = (n != nullptr) ? n->findAttr(name.c_str()) : nullptr;
+std::string UiEditor::attr(const ExXmlNode* n, const std::string& name) {
+    const ExXmlAttr* a = (n != nullptr) ? n->findAttr(name.c_str()) : nullptr;
     return (a != nullptr) ? a->value : std::string();
 }
 
-bool UiEditor::hasAttr(const EtXmlNode* n, const std::string& name) noexcept {
+bool UiEditor::hasAttr(const ExXmlNode* n, const std::string& name) noexcept {
     return n != nullptr && n->findAttr(name.c_str()) != nullptr;
 }
 
-int32 UiEditor::intAttr(const EtXmlNode* n, const char* name, int32 def) noexcept {
-    const EtXmlAttr* a = (n != nullptr) ? n->findAttr(name) : nullptr;
+int32 UiEditor::intAttr(const ExXmlNode* n, const char* name, int32 def) noexcept {
+    const ExXmlAttr* a = (n != nullptr) ? n->findAttr(name) : nullptr;
     return (a != nullptr) ? static_cast<int32>(strtol(a->value.c_str(), nullptr, 10)) : def;
 }
 
@@ -299,7 +299,7 @@ std::vector<UiResource> UiEditor::resources() const {
 
 bool UiEditor::addResource(bool font, const std::string& id, const std::string& file, bool isDefault,
                            std::string& err) {
-    if (!etIsIdentifier(id) || file.empty()) {
+    if (!exIsIdentifier(id) || file.empty()) {
         err = "resource id must be a C++ identifier and file must not be empty";
         return false;
     }
@@ -309,7 +309,7 @@ bool UiEditor::addResource(bool font, const std::string& id, const std::string& 
         return false;
     }
     const std::string before = toXml();
-    EtXmlNode* resourcesNode = nullptr;
+    ExXmlNode* resourcesNode = nullptr;
     for (const auto& c : doc->children) {
         if (c->name == "Resources") {
             resourcesNode = c.get();
@@ -317,30 +317,30 @@ bool UiEditor::addResource(bool font, const std::string& id, const std::string& 
         }
     }
     if (resourcesNode == nullptr) {
-        std::unique_ptr<EtXmlNode> created(new EtXmlNode());
+        std::unique_ptr<ExXmlNode> created(new ExXmlNode());
         created->name = "Resources";
         created->line = 0;
         resourcesNode = created.get();
         doc->children.insert(doc->children.begin(), std::move(created));
     }
-    std::unique_ptr<EtXmlNode> resource(new EtXmlNode());
+    std::unique_ptr<ExXmlNode> resource(new ExXmlNode());
     resource->name = font ? "Font" : "Image";
     resource->attrs.push_back({ "id", id, 0 });
     resource->attrs.push_back({ "file", file, 0 });
-    EtXmlNode* added = resource.get();
+    ExXmlNode* added = resource.get();
     resourcesNode->children.push_back(std::move(resource));
     if (font && isDefault) setDefaultFontNode(*doc, added);
     return commitOrRevert(before, err);
 }
 
 bool UiEditor::setDefaultFont(const std::string& id, std::string& err) {
-    const EtXmlNode* font = nullptr;
+    const ExXmlNode* font = nullptr;
     bool hasResources = false;
     for (const auto& block : doc->children) {
         if (block->name != "Resources") continue;
         hasResources = true;
         const auto found = std::find_if(block->children.begin(), block->children.end(),
-                                        [&id](const std::unique_ptr<EtXmlNode>& r) {
+                                        [&id](const std::unique_ptr<ExXmlNode>& r) {
                                             return r->name == "Font" && UiEditor::attr(r.get(), "id") == id;
                                         });
         if (found != block->children.end()) {
@@ -361,13 +361,13 @@ bool UiEditor::setDefaultFont(const std::string& id, std::string& err) {
 bool UiEditor::removeResource(bool font, const std::string& id, std::string& err) {
     const std::string type = font ? "Font" : "Image";
     bool referenced = false;
-    walk([&](const UiPath&, const EtXmlNode* n, int) {
-        const EtClass* k = classOf(n);
+    walk([&](const UiPath&, const ExXmlNode* n, int) {
+        const ExClass* k = classOf(n);
         if (k == nullptr) return;
-        std::vector<const EtProp*> props;
+        std::vector<const ExProp*> props;
         k->collectProps(props);
-        for (const EtProp* p : props) {
-            const bool matchingType = font ? p->type == EtType::Font : p->type == EtType::Image;
+        for (const ExProp* p : props) {
+            const bool matchingType = font ? p->type == ExType::Font : p->type == ExType::Image;
             if (matchingType && attr(n, p->name) == id) {
                 referenced = true;
                 return;
@@ -381,9 +381,9 @@ bool UiEditor::removeResource(bool font, const std::string& id, std::string& err
     const std::string before = toXml();
     for (auto it = doc->children.begin(); it != doc->children.end(); ++it) {
         if ((*it)->name != "Resources") continue;
-        EtXmlNode* resourcesNode = it->get();
+        ExXmlNode* resourcesNode = it->get();
         auto found = std::find_if(resourcesNode->children.begin(), resourcesNode->children.end(),
-                                  [&type, &id](const std::unique_ptr<EtXmlNode>& r) {
+                                  [&type, &id](const std::unique_ptr<ExXmlNode>& r) {
                                       return r->name == type && UiEditor::attr(r.get(), "id") == id;
                                   });
         if (found == resourcesNode->children.end()) continue;
@@ -395,8 +395,8 @@ bool UiEditor::removeResource(bool font, const std::string& id, std::string& err
     return false;
 }
 
-void UiEditor::walk(const std::function<void(const UiPath&, const EtXmlNode*, int)>& fn) const {
-    std::function<void(const EtXmlNode*, UiPath&, int)> rec = [&](const EtXmlNode* n, UiPath& p, int depth) {
+void UiEditor::walk(const std::function<void(const UiPath&, const ExXmlNode*, int)>& fn) const {
+    std::function<void(const ExXmlNode*, UiPath&, int)> rec = [&](const ExXmlNode* n, UiPath& p, int depth) {
         fn(p, n, depth);
         const auto ch = children(n);
         for (size_t i = 0; i < ch.size(); ++i) {
@@ -420,8 +420,8 @@ void UiEditor::pushUndo() {
 }
 
 bool UiEditor::restore(const std::string& xml) {
-    EtXmlError xerr;
-    std::unique_ptr<EtXmlNode> x = EtXml::parse(xml, xerr);
+    ExXmlError xerr;
+    std::unique_ptr<ExXmlNode> x = ExXml::parse(xml, xerr);
     if (!x) {
         return false;
     }
@@ -431,7 +431,7 @@ bool UiEditor::restore(const std::string& xml) {
 
 // After a structural change: keep it only if the document still parses without errors.
 bool UiEditor::commitOrRevert(const std::string& before, std::string& err) {
-    EtModel m;
+    ExModel m;
     if (model(m)) {
         undoStack.push_back(before);
         if (undoStack.size() > kUndoLimit) {
@@ -440,8 +440,8 @@ bool UiEditor::commitOrRevert(const std::string& before, std::string& err) {
         redoStack.clear();
         return true;
     }
-    for (const EtDiag& d : m.diags) {
-        if (d.level == EtDiag::Error) {
+    for (const ExDiag& d : m.diags) {
+        if (d.level == ExDiag::Error) {
             err = d.message;
             break;
         }
@@ -453,9 +453,9 @@ bool UiEditor::commitOrRevert(const std::string& before, std::string& err) {
     return false;
 }
 
-void UiEditor::sortAttrs(EtXmlNode* n) const {
-    const EtClass* k = classOf(n);
-    std::vector<const EtProp*> props;
+void UiEditor::sortAttrs(ExXmlNode* n) const {
+    const ExClass* k = classOf(n);
+    std::vector<const ExProp*> props;
     if (k != nullptr) {
         k->collectProps(props);
     }
@@ -469,26 +469,26 @@ void UiEditor::sortAttrs(EtXmlNode* n) const {
         // class properties first (in table order), then the common ones, then events
         for (size_t i = 0; i < props.size(); ++i) {
             if (name == props[i]->name) {
-                const bool common = EtWidget::klass.findProp(props[i]->name) != nullptr;
+                const bool common = ExBasic::klass.findProp(props[i]->name) != nullptr;
                 return (common ? 100 : 10) + static_cast<int>(i);
             }
         }
-        EtEvent ev;
-        if (etEventFromAttr(name.c_str(), ev)) {
+        ExEvent ev;
+        if (exEventFromAttr(name.c_str(), ev)) {
             return 300 + static_cast<int>(ev);
         }
         return 400;
     };
     std::stable_sort(n->attrs.begin(), n->attrs.end(),
-                     [&rank](const EtXmlAttr& a, const EtXmlAttr& b) { return rank(a.name) < rank(b.name); });
+                     [&rank](const ExXmlAttr& a, const ExXmlAttr& b) { return rank(a.name) < rank(b.name); });
 }
 
-void UiEditor::collectIds(const EtXmlNode* n, std::vector<std::string>& out) const {
-    const EtXmlAttr* a = n->findAttr("id");
+void UiEditor::collectIds(const ExXmlNode* n, std::vector<std::string>& out) const {
+    const ExXmlAttr* a = n->findAttr("id");
     if (a != nullptr && !a->value.empty()) {
         out.push_back(a->value);
     }
-    for (const EtXmlNode* c : children(n)) {
+    for (const ExXmlNode* c : children(n)) {
         collectIds(c, out);
     }
 }
@@ -506,20 +506,20 @@ std::string UiEditor::uniqueId(const std::string& base) const {
     }
 }
 
-bool UiEditor::canPlace(const EtClass* k) noexcept {
-    return k != nullptr && k->create != nullptr && k != &EtScreen::klass;
+bool UiEditor::canPlace(const ExClass* k) noexcept {
+    return k != nullptr && k->create != nullptr && k != &ExScreen::klass;
 }
 
-void UiEditor::defaultSize(const EtClass* k, int32& w, int32& h) noexcept {
+void UiEditor::defaultSize(const ExClass* k, int32& w, int32& h) noexcept {
     const Defaults* d = defaultsFor(k);
     w = (d != nullptr) ? d->w : 120;
     h = (d != nullptr) ? d->h : 40;
 }
 
-bool UiEditor::addWidget(const UiPath& parent, const EtClass* k, int32 x, int32 y, int32 w, int32 h,
+bool UiEditor::addWidget(const UiPath& parent, const ExClass* k, int32 x, int32 y, int32 w, int32 h,
                          UiPath& out, std::string& err) {
-    EtXmlNode* pn = node(parent);
-    const EtClass* pk = classOf(pn);
+    ExXmlNode* pn = node(parent);
+    const ExClass* pk = classOf(pn);
     if (pn == nullptr || pk == nullptr || !pk->container) {
         err = "the parent cannot contain widgets";
         return false;
@@ -531,7 +531,7 @@ bool UiEditor::addWidget(const UiPath& parent, const EtClass* k, int32 x, int32 
     const std::string before = toXml();
     std::string base(k->tag);
     base[0] = static_cast<char>(tolower(static_cast<unsigned char>(base[0])));
-    std::unique_ptr<EtXmlNode> n(new EtXmlNode());
+    std::unique_ptr<ExXmlNode> n(new ExXmlNode());
     n->name = k->tag;
     n->line = 0;
     n->attrs.push_back({ "id", uniqueId(base), 0 });
@@ -560,8 +560,8 @@ bool UiEditor::addWidget(const UiPath& parent, const EtClass* k, int32 x, int32 
 }
 
 bool UiEditor::setAttr(const UiPath& p, const std::string& name, const std::string& value, std::string& err) {
-    EtXmlNode* n = node(p);
-    const EtClass* k = classOf(n);
+    ExXmlNode* n = node(p);
+    const ExClass* k = classOf(n);
     if (n == nullptr || k == nullptr) {
         err = "no such widget";
         return false;
@@ -569,18 +569,18 @@ bool UiEditor::setAttr(const UiPath& p, const std::string& name, const std::stri
     if (attr(n, name) == value && (hasAttr(n, name) || value.empty())) {
         return true; // no change
     }
-    EtEvent ev;
-    if (etEventFromAttr(name.c_str(), ev)) {
+    ExEvent ev;
+    if (exEventFromAttr(name.c_str(), ev)) {
         if (!k->hasEvent(ev)) {
             err = std::string(k->tag) + " has no event " + name;
             return false;
         }
-        if (!value.empty() && !etIsIdentifier(value)) {
+        if (!value.empty() && !exIsIdentifier(value)) {
             err = "handler '" + value + "' must be a C++ identifier";
             return false;
         }
     } else {
-        const EtProp* prop = k->findProp(name.c_str());
+        const ExProp* prop = k->findProp(name.c_str());
         if (prop == nullptr) {
             err = std::string(k->tag) + " has no property '" + name + "'";
             return false;
@@ -590,13 +590,13 @@ bool UiEditor::setAttr(const UiPath& p, const std::string& name, const std::stri
             return false;
         }
         if (!value.empty()) {
-            EtValue v;
-            if (!etParseValue(*prop, value, v, err)) {
+            ExValue v;
+            if (!exParseValue(*prop, value, v, err)) {
                 err = name + ": " + err;
                 return false;
             }
             if (name == "id") {
-                if (!etIsIdentifier(value)) {
+                if (!exIsIdentifier(value)) {
                     err = "id '" + value + "' must be a C++ identifier";
                     return false;
                 }
@@ -630,24 +630,24 @@ bool UiEditor::setAttrs(const std::vector<UiPath>& paths, const std::string& nam
         if (!unique.insert(p).second) {
             continue;
         }
-        EtXmlNode* n = node(p);
-        const EtClass* k = classOf(n);
+        ExXmlNode* n = node(p);
+        const ExClass* k = classOf(n);
         if (n == nullptr || k == nullptr) {
             err = "no such widget";
             return false;
         }
-        EtEvent ev;
-        if (etEventFromAttr(name.c_str(), ev)) {
+        ExEvent ev;
+        if (exEventFromAttr(name.c_str(), ev)) {
             if (!k->hasEvent(ev)) {
                 err = std::string(k->tag) + " has no event " + name;
                 return false;
             }
-            if (!value.empty() && !etIsIdentifier(value)) {
+            if (!value.empty() && !exIsIdentifier(value)) {
                 err = "handler '" + value + "' must be a C++ identifier";
                 return false;
             }
         } else {
-            const EtProp* prop = k->findProp(name.c_str());
+            const ExProp* prop = k->findProp(name.c_str());
             if (prop == nullptr) {
                 err = std::string(k->tag) + " has no property '" + name + "'";
                 return false;
@@ -657,8 +657,8 @@ bool UiEditor::setAttrs(const std::vector<UiPath>& paths, const std::string& nam
                 return false;
             }
             if (!value.empty()) {
-                EtValue parsed;
-                if (!etParseValue(*prop, value, parsed, err)) {
+                ExValue parsed;
+                if (!exParseValue(*prop, value, parsed, err)) {
                     err = name + ": " + err;
                     return false;
                 }
@@ -666,7 +666,7 @@ bool UiEditor::setAttrs(const std::vector<UiPath>& paths, const std::string& nam
         }
     }
     for (const UiPath& p : unique) {
-        EtXmlNode* n = node(p);
+        ExXmlNode* n = node(p);
         if (value.empty()) {
             eraseRaw(n, name);
         } else {
@@ -683,13 +683,13 @@ bool UiEditor::setAttrs(const std::vector<UiPath>& paths, const std::string& nam
 bool UiEditor::setFlag(const std::vector<UiPath>& paths, const std::string& name, const std::string& flag,
                        bool enabled, std::string& err) {
     std::set<UiPath> unique;
-    std::vector<std::pair<EtXmlNode*, std::string>> changes;
+    std::vector<std::pair<ExXmlNode*, std::string>> changes;
     for (const UiPath& path : paths) {
         if (!unique.insert(path).second) continue;
-        EtXmlNode* n = node(path);
-        const EtClass* klass = classOf(n);
-        const EtProp* prop = (klass != nullptr) ? klass->findProp(name.c_str()) : nullptr;
-        if (prop == nullptr || prop->type != EtType::Flags || prop->enumNames == nullptr) {
+        ExXmlNode* n = node(path);
+        const ExClass* klass = classOf(n);
+        const ExProp* prop = (klass != nullptr) ? klass->findProp(name.c_str()) : nullptr;
+        if (prop == nullptr || prop->type != ExType::Flags || prop->enumNames == nullptr) {
             err = "widget has no flags property '" + name + "'";
             return false;
         }
@@ -705,11 +705,11 @@ bool UiEditor::setFlag(const std::vector<UiPath>& paths, const std::string& name
             return false;
         }
         const std::string value = hasAttr(n, name) ? attr(n, name) : (prop->defval != nullptr ? prop->defval : "");
-        EtValue parsed;
-        if (!etParseValue(*prop, value, parsed, err)) return false;
+        ExValue parsed;
+        if (!exParseValue(*prop, value, parsed, err)) return false;
         const uint32 bits = static_cast<uint32>(parsed.i);
         const uint32 next = enabled ? (bits | bit) : (bits & ~bit);
-        if (next != bits) changes.emplace_back(n, etFormatValue(*prop, EtValue::ofInt(next)));
+        if (next != bits) changes.emplace_back(n, exFormatValue(*prop, ExValue::ofInt(next)));
     }
     if (changes.empty()) return true;
     const std::string before = toXml();
@@ -721,7 +721,7 @@ bool UiEditor::setFlag(const std::vector<UiPath>& paths, const std::string& name
 }
 
 bool UiEditor::setGeometry(const UiPath& p, int32 x, int32 y, int32 w, int32 h, std::string& err) {
-    EtXmlNode* n = node(p);
+    ExXmlNode* n = node(p);
     if (n == nullptr) {
         err = "no such widget";
         return false;
@@ -759,7 +759,7 @@ bool UiEditor::setGeometries(const std::vector<UiGeometry>& geometries, std::str
         }
     }
     for (const UiGeometry& g : geometries) {
-        EtXmlNode* n = node(g.path);
+        ExXmlNode* n = node(g.path);
         if (!g.path.empty()) {
             setRaw(n, "x", std::to_string(std::max(-32768, std::min(32767, g.x))));
             setRaw(n, "y", std::to_string(std::max(-32768, std::min(32767, g.y))));
@@ -780,8 +780,8 @@ bool UiEditor::remove(const UiPath& p, std::string& err) {
         return false;
     }
     UiPath pp(p.begin(), p.end() - 1);
-    EtXmlNode* parent = node(pp);
-    EtXmlNode* n = node(p);
+    ExXmlNode* parent = node(pp);
+    ExXmlNode* n = node(p);
     if (parent == nullptr || n == nullptr) {
         err = "no such widget";
         return false;
@@ -826,16 +826,16 @@ bool UiEditor::removeMany(const std::vector<UiPath>& paths, std::string& err) {
         }
     }
     std::sort(ordered.begin(), ordered.end(), std::greater<UiPath>());
-    EtXmlNode* parent = node(parentPath);
+    ExXmlNode* parent = node(parentPath);
     if (parent == nullptr) {
         err = "no such parent";
         return false;
     }
     const std::string before = toXml();
     for (const UiPath& p : ordered) {
-        EtXmlNode* target = node(p);
+        ExXmlNode* target = node(p);
         auto it = std::find_if(parent->children.begin(), parent->children.end(),
-                               [target](const std::unique_ptr<EtXmlNode>& c) { return c.get() == target; });
+                               [target](const std::unique_ptr<ExXmlNode>& c) { return c.get() == target; });
         if (it != parent->children.end()) {
             parent->children.erase(it);
         }
@@ -858,7 +858,7 @@ bool UiEditor::moveMany(const std::vector<UiPath>& paths, const UiPath& newParen
     }
     UiPath sourceParentPath;
     bool first = true;
-    std::vector<EtXmlNode*> sourceNodes;
+    std::vector<ExXmlNode*> sourceNodes;
     std::vector<UiGeometry> orderedGeometries;
     for (const UiPath& p : originals) {
         if (p.empty()) {
@@ -873,7 +873,7 @@ bool UiEditor::moveMany(const std::vector<UiPath>& paths, const UiPath& newParen
             err = "multi-move requires siblings";
             return false;
         }
-        EtXmlNode* n = node(p);
+        ExXmlNode* n = node(p);
         if (n == nullptr) {
             err = "no such widget";
             return false;
@@ -891,9 +891,9 @@ bool UiEditor::moveMany(const std::vector<UiPath>& paths, const UiPath& newParen
             return false;
         }
     }
-    EtXmlNode* sourceParent = node(sourceParentPath);
-    EtXmlNode* destination = node(newParentPath);
-    const EtClass* destinationClass = classOf(destination);
+    ExXmlNode* sourceParent = node(sourceParentPath);
+    ExXmlNode* destination = node(newParentPath);
+    const ExClass* destinationClass = classOf(destination);
     if (sourceParent == nullptr || destination == nullptr || destinationClass == nullptr || !destinationClass->container) {
         err = "the destination cannot contain widgets";
         return false;
@@ -922,11 +922,11 @@ bool UiEditor::moveMany(const std::vector<UiPath>& paths, const UiPath& newParen
     }
 
     const std::string before = toXml();
-    std::vector<std::unique_ptr<EtXmlNode>> moved;
+    std::vector<std::unique_ptr<ExXmlNode>> moved;
     moved.reserve(sourceNodes.size());
-    for (EtXmlNode* source : sourceNodes) {
+    for (ExXmlNode* source : sourceNodes) {
         auto it = std::find_if(sourceParent->children.begin(), sourceParent->children.end(),
-                               [source](const std::unique_ptr<EtXmlNode>& c) { return c.get() == source; });
+                               [source](const std::unique_ptr<ExXmlNode>& c) { return c.get() == source; });
         if (it == sourceParent->children.end()) {
             err = "source widget disappeared during move";
             (void)restore(before);
@@ -937,7 +937,7 @@ bool UiEditor::moveMany(const std::vector<UiPath>& paths, const UiPath& newParen
     }
     for (size_t i = 0; i < moved.size(); ++i) {
         const UiGeometry& g = orderedGeometries[i];
-        EtXmlNode* n = moved[i].get();
+        ExXmlNode* n = moved[i].get();
         setRaw(n, "x", std::to_string(std::max(-32768, std::min(32767, g.x))));
         setRaw(n, "y", std::to_string(std::max(-32768, std::min(32767, g.y))));
         setRaw(n, "w", std::to_string(std::min(32767, g.w)));
@@ -945,7 +945,7 @@ bool UiEditor::moveMany(const std::vector<UiPath>& paths, const UiPath& newParen
         sortAttrs(n);
     }
     int childIndex = static_cast<int>(children(destination).size());
-    for (std::unique_ptr<EtXmlNode>& n : moved) {
+    for (std::unique_ptr<ExXmlNode>& n : moved) {
         destination->children.push_back(std::move(n));
         UiPath newPath = destinationPath;
         newPath.push_back(childIndex++);
@@ -977,7 +977,7 @@ bool UiEditor::duplicateMany(const std::vector<UiPath>& paths, std::vector<UiPat
     std::vector<UiPath> originals = paths;
     std::sort(originals.begin(), originals.end());
     originals.erase(std::unique(originals.begin(), originals.end()), originals.end());
-    std::vector<EtXmlNode*> sources;
+    std::vector<ExXmlNode*> sources;
     for (const UiPath& p : originals) {
         if (p.empty()) {
             err = "the screen cannot be duplicated";
@@ -991,14 +991,14 @@ bool UiEditor::duplicateMany(const std::vector<UiPath>& paths, std::vector<UiPat
             err = "multi-duplicate requires siblings";
             return false;
         }
-        EtXmlNode* source = node(p);
+        ExXmlNode* source = node(p);
         if (source == nullptr) {
             err = "no such widget";
             return false;
         }
         sources.push_back(source);
     }
-    EtXmlNode* parent = node(parentPath);
+    ExXmlNode* parent = node(parentPath);
     if (parent == nullptr) {
         err = "no such parent";
         return false;
@@ -1010,13 +1010,13 @@ bool UiEditor::duplicateMany(const std::vector<UiPath>& paths, std::vector<UiPat
         const UiPath& p = originals[sourceIndex];
         const int originalIndex = p.back();
         const int insertionIndex = originalIndex + static_cast<int>(insertedCount) + 1;
-        EtXmlNode* source = sources[sourceIndex];
-        std::unique_ptr<EtXmlNode> copy = cloneNode(*source);
+        ExXmlNode* source = sources[sourceIndex];
+        std::unique_ptr<ExXmlNode> copy = cloneNode(*source);
         setRaw(copy.get(), "x", std::to_string(intAttr(source, "x") + 16));
         setRaw(copy.get(), "y", std::to_string(intAttr(source, "y") + 16));
 
-        std::vector<EtXmlNode*> renames;
-        std::function<void(EtXmlNode*)> collect = [&](EtXmlNode* c) {
+        std::vector<ExXmlNode*> renames;
+        std::function<void(ExXmlNode*)> collect = [&](ExXmlNode* c) {
             if (hasAttr(c, "id")) {
                 renames.push_back(c);
             }
@@ -1027,7 +1027,7 @@ bool UiEditor::duplicateMany(const std::vector<UiPath>& paths, std::vector<UiPat
             }
         };
         collect(copy.get());
-        for (EtXmlNode* c : renames) {
+        for (ExXmlNode* c : renames) {
             eraseRaw(c, "id");
         }
         const size_t rawIndex = [&]() {
@@ -1042,9 +1042,9 @@ bool UiEditor::duplicateMany(const std::vector<UiPath>& paths, std::vector<UiPat
             }
             return parent->children.size();
         }();
-        EtXmlNode* inserted = copy.get();
+        ExXmlNode* inserted = copy.get();
         parent->children.insert(parent->children.begin() + static_cast<long>(rawIndex), std::move(copy));
-        for (EtXmlNode* c : renames) {
+        for (ExXmlNode* c : renames) {
             std::string base = stripDigits(c->name);
             base[0] = static_cast<char>(tolower(static_cast<unsigned char>(base[0])));
             setRaw(c, "id", uniqueId(base));
@@ -1068,7 +1068,7 @@ bool UiEditor::reorder(const UiPath& p, int delta, UiPath& out) {
         return false;
     }
     UiPath pp(p.begin(), p.end() - 1);
-    EtXmlNode* parent = node(pp);
+    ExXmlNode* parent = node(pp);
     const auto sib = children(parent);
     const int i = p.back();
     const int j = i + (delta > 0 ? 1 : -1);
@@ -1110,14 +1110,14 @@ bool UiEditor::redo() {
 
 // derived
 //
-bool UiEditor::model(EtModel& out) const {
-    const bool ok = EtModel::parseString(toXml(), baseDir(), out);
+bool UiEditor::model(ExModel& out) const {
+    const bool ok = ExModel::parseString(toXml(), baseDir(), out);
     out.path = path.empty() ? std::string("untitled.xml") : path;
     return ok;
 }
 
-std::string UiEditor::suggestHandler(const UiPath& p, EtEvent ev) const {
-    const EtXmlNode* n = node(p);
+std::string UiEditor::suggestHandler(const UiPath& p, ExEvent ev) const {
+    const ExXmlNode* n = node(p);
     std::string base = attr(n, "id");
     if (base.empty() && n != nullptr) {
         base = n->name;
@@ -1135,9 +1135,9 @@ std::string UiEditor::suggestHandler(const UiPath& p, EtEvent ev) const {
 
 std::vector<std::string> UiEditor::handlerNames() const {
     std::vector<std::string> out;
-    walk([&out](const UiPath&, const EtXmlNode* n, int) {
-        for (int e = 0; e < static_cast<int>(EtEvent::Max); ++e) {
-            const std::string h = attr(n, etEventAttr(static_cast<EtEvent>(e)));
+    walk([&out](const UiPath&, const ExXmlNode* n, int) {
+        for (int e = 0; e < static_cast<int>(ExEvent::Max); ++e) {
+            const std::string h = attr(n, exEventAttr(static_cast<ExEvent>(e)));
             if (!h.empty() && std::find(out.begin(), out.end(), h) == out.end()) {
                 out.push_back(h);
             }
@@ -1148,12 +1148,12 @@ std::vector<std::string> UiEditor::handlerNames() const {
 
 // code
 //
-bool UiEditor::generate(const EtCodegenOptions& opt, EtCodegenResult& res, std::string& err) const {
+bool UiEditor::generate(const ExCodegenOptions& opt, ExCodegenResult& res, std::string& err) const {
     if (path.empty()) {
         err = "save the document first";
         return false;
     }
-    EtModel m;
+    ExModel m;
     if (!model(m)) {
         err = m.report();
         return false;

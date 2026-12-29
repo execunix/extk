@@ -6,19 +6,19 @@
 
 ## Overview
 
-Attach three overlapping buttons A, B, and C in that order. C appears in front. Call `A.toFront()` and A now covers the other two buttons. [ExWidget](../../../../libex2/exwidget.h) changes the order of the sibling links without creating new buttons or copying pixels.
+Attach three overlapping buttons A, B, and C in that order. C appears in front. Call `A.toFront()` and A now covers the other two buttons. [ExWidget](../../../../libex2/extk/exwidget.h) changes the order of the sibling links without creating new buttons or copying pixels.
 
 In libex2, pointers in each widget link siblings into an **intrusive circular doubly linked list**. This article examines how the widgets link together and how to traverse them, then compares measurements for the same tree built with `std::list`, `std::vector`, `std::set`, and `std::map`.
 
 **Key points**
 
 - The circular doubly linked list lets a parent find both its first and last child in O(1) time using a single `childHead` pointer.
-- Z-order operations such as `toFront()` change only the order of the links. Inserting or removing a sibling leaves pointers to other widgets valid.
+- `ExButton` inherits from `ExLabel`. Changing the button’s parent with `attachTail()` or its Z-order with `toFront()` preserves its type.
 - Recursion was the fastest of the three `ExWidget` traversal methods tested on 286 nodes. On 127,551 nodes, `std::vector` was the fastest of all the methods tested.
 
 **Contents**
 
-1. [Tree structure](#1-tree-structure)
+1. [Tree structure](#1-tree-structure) · [Widget inheritance](#11-widget-inheritance)
 2. [Attaching and detaching widgets](#2-attaching-and-detaching-widgets)
 3. [Traversing back to front and front to back](#3-traversing-back-to-front-and-front-to-back)
 4. [API summary](#4-api-summary)
@@ -31,16 +31,81 @@ In libex2, pointers in each widget link siblings into an **intrusive circular do
 
 ## 1. Tree structure
 
-[ExWidget](../../../../libex2/exwidget.h) has four link fields. `parent` points to the parent and `childHead` to the first child. `broNext` and `broPrev` point to adjacent siblings toward the front and back, respectively.
+### 1.1 Widget inheritance
 
-![The two-way sibling link from parent P's first child A through B and C back to A](img/libex2-05-01-sibling-ring.svg)
+Attach a button to a panel and the button’s parent is an `ExPanel`. The base class of `ExButton` is `ExLabel`. The **class hierarchy** shows which features each class inherits. The **widget tree** shows where each object is attached at runtime.
+
+![The five direct subclasses of ExWidget, the path from ExBasic via ExLabel to ExButton, and the parent and child objects at runtime](img/libex2-05-01-widget-hierarchy.svg)
+
+[Figure 05-01 · View original](img/libex2-05-01-widget-hierarchy.svg)
+
+The arrows at the top lead from each base class to its direct subclasses. In `libex2`, [ExWidget](../../../../libex2/extk/exwidget.h) inherits geometry and drawing resources from `ExWgtRes` and manages tree links and input listeners. [ExWindow](../../../../libex2/extk/exwindow.h) adds focus and window input handling. The other four branches, `ExDialog`, `ExListView`, `ExSurface`, and [ExBasic](../../../../libex2/exux/exbasic.h), come from `libextk`.
+
+`ExBasic` provides `findById()` to search the widget and its descendants by ID and `on()` to register a handler for an `ExEvent`. The inheritance path determines which additional features each widget supports.
+
+| Widget | Inheritance path from `ExBasic` | Behavior |
+| --- | --- | --- |
+| C++ [ExButton](../../../../libex2/exux/exbutton.h) | `ExBasic → ExLabel → ExButton` | Use `setSrc()` and `setFit()` from `ExLabel` to specify and fit an image. The button draws text over the image and handles the pressed and selected states. |
+| XML `<Label>` and `<Image>` | `ExBasic → ExLabel` | `<Label>` can display text and an image together. `<Image>` uses `ExLabel::createImage()` to create an image-only label. |
+| XML `<Button>` | `ExBasic → ExXmlButton` | The button uses [XML properties and events](../../../refdoc/en/api/ClassHierarchy.md#libextk). Use `ExXmlButton` when checking the type of a button loaded from XML. |
+| Panel | `ExBasic → ExContainer → ExPanel` | `ExContainer` lays out its children when resized. `ExPanel` draws the background and border. |
+
+The example connects `panel` and `button` as shown at the bottom of the diagram. Calling `button.detachParent()` empties the panel’s child list and makes `button.getParent()` return `nullptr`. The detached button still passes the `ExIsBase<ExLabel>(&button)` check.
+
+```cpp
+/*
+ * Copyright (C) 2007 C.H Park <execunix@gmail.com>
+ * SPDX-License-Identifier:     MIT
+ */
+
+#include <exux2.h>
+#include <cassert>
+#include <cstdio>
+
+int main() {
+    ExPanel panel;
+    ExButton button;
+    if (button.init(&panel, "apply", "Apply") != 0U)
+        return 1;
+
+    assert(button.getParent() == &panel);
+    assert(panel.getChildHead() == &button);
+    assert(ExIsBase<ExLabel>(&button));
+
+    button.detachParent();
+    assert(button.getParent() == nullptr);
+    assert(panel.getChildHead() == nullptr);
+    assert(ExIsBase<ExLabel>(&button));
+
+    button.destroy();
+    panel.destroy();
+    std::printf("sizeof(ExWidget) = %zu\n", sizeof(ExWidget));
+}
+```
+
+On x86-64 Linux, save the example as `extk-1.2/hierarchy.cpp` and run these commands from `extk-1.2/`. The program uses the X11 libraries without opening a window. After checking the links and types, it prints `sizeof(ExWidget)` in bytes for comparison with [Section 6](#6-benchmark-setup).
+
+```sh
+make -j4 CONF_X11=y libextk
+c++ -std=c++17 -O0 -g -D_DEBUG -DDPRINT -DCONF_X11 \
+    -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk -Ilibex2/exux \
+    $(pkg-config --cflags freetype2) hierarchy.cpp -Lout/dbg \
+    -lextk_x11_x64 -lex2_x11_x64 -pthread -Wl,-rpath,'$ORIGIN/out/dbg' -o hierarchy
+./hierarchy
+```
+
+### 1.2 Parent and sibling links
+
+[ExWidget](../../../../libex2/extk/exwidget.h) uses four pointers for the widget tree. `parent` points to the parent and `childHead` to the first child. `broNext` and `broPrev` point to adjacent siblings toward the front and back, respectively.
+
+![The two-way sibling link from parent P's first child A through B and C back to A](img/libex2-05-02-sibling-ring.svg)
 
 Siblings form a **circular doubly linked list**. The last sibling's `broNext` points to the first, and the first sibling's `broPrev` points to the last. A parent can thus find the last child in O(1) time using only `childHead`.
 
-The [public accessors](../../../../libex2/exwidget.h) stop at the ends of the list. Pass parent P from the diagram as `parent` in the following example.
+The [public accessors](../../../../libex2/extk/exwidget.h) stop at the ends of the list. Pass parent P from the diagram as `parent` in the following example.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cassert>
 
 void checkSiblings(ExWidget& parent) {
@@ -60,16 +125,16 @@ void checkSiblings(ExWidget& parent) {
 
 ## 2. Attaching and detaching widgets
 
-[`attachTail()`](../../../../libex2/exwidget.cpp) places the child in front and `attachHead()` places it at the back. When a widget changes parents, `unlinkParent()` uses `vanish()` on the old `ExWindow` to clean up input state and mark the area for repainting. If a focus callback destroys the widget or moves it elsewhere, the original move stops. Reordering siblings with `toFront()` or `toBack()` preserves input state and checks for overlap with the siblings the widget passes.
+[`attachTail()`](../../../../libex2/extk/exwidget.cpp) places the child in front and `attachHead()` places it at the back. When a widget changes parents, `unlinkParent()` uses `vanish()` on the old `ExWindow` to clean up input state and mark the area for repainting. If a focus callback destroys the widget or moves it elsewhere, the original move stops. Reordering siblings with `toFront()` or `toBack()` preserves input state and checks for overlap with the siblings the widget passes.
 
-Moving A to the front changes the order to B, C, A. [`unlinkParent()`](../../../../libex2/exwidget.cpp) combines the regions where A overlapped B and C in the last frame and asks the parent to update that area. Calling `toFront()` again on A returns immediately.
+Moving A to the front changes the order to B, C, A. [`unlinkParent()`](../../../../libex2/extk/exwidget.cpp) combines the regions where A overlapped B and C in the last frame and asks the parent to update that area. Calling `toFront()` again on A returns immediately.
 
-![How detaching or destroying the panel affects the item's parent and lifetime](img/libex2-05-02-detach.svg)
+![How detaching or destroying the panel affects the item's parent and lifetime](img/libex2-05-03-detach.svg)
 
 `detachParent()` preserves links to descendants. `detachAll()` severs every link in the subtree, including the link to the parent. Both operations leave the widgets alive. The example below checks whether destroying a detached panel also destroys its child. If you call `panel.detachAll()` first, `item` is no longer a descendant of the panel, so you must destroy it separately.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cassert>
 
 int main() {
@@ -91,27 +156,29 @@ int main() {
 }
 ```
 
-Starting with the descendants, [`destroy()`](../../../../libex2/exwidget.cpp) sets `Ex_Destroyed`, invalidates each lifetime, and unlinks each widget from the tree. Once the entire subtree is detached, it invokes `onWidgetDestroyed()` and `Ex_CbDestroyed` and cleans up managed connections. `ExApp::collect()` frees widgets created by `create()` with `Ex_FreeMemory`. The owner manages the memory of objects initialized directly with `init()`, as in the example.
+Starting with the descendants, [`destroy()`](../../../../libex2/extk/exwidget.cpp) sets `Ex_Destroyed`, invalidates each lifetime, and unlinks each widget from the tree. Once the entire subtree is detached, it invokes `onWidgetDestroyed()` and `Ex_CbDestroyed` and cleans up managed connections. `ExApp::collect()` frees widgets created by `create()` with `Ex_FreeMemory`. The owner manages the memory of objects initialized directly with `init()`, as in the example.
+
+The destruction, reclamation, and window-detachment queues use separate links embedded in each object. Duplicate requests do not add another entry. For objects from a pool, register [`setReclaimer(owner, fn)`](../../../refdoc/en/api/ExWidget.md#destroy) before destruction. After the destruction callbacks finish, [ExApp::collect()](../../../../libex2/extk/exapp.cpp) invokes the registered callback to return the slot to its owner. Register the callback again before reusing the slot. Calling `collect()` inside a destruction callback defers collection.
 
 ## 3. Traversing back to front and front to back
 
-The [renderer](../../../../libex2/exrender.cpp) traverses the tree in both directions. See [the article on ExRender](libex2-04.md).
+The [renderer](../../../../libex2/extk/exrender.cpp) traverses the tree in both directions. See [the article on ExRender](libex2-04.md).
 
 - **Front to back.** Compute exposed and opaque regions in a single traversal. Visit children from tail to head, then add the parent's opaque region.
 - **Back to front.** Draw the parent first, then visit children from head to tail.
 
 There are three ways to traverse the tree.
 
-![The order of callbacks that are enumerated from the front to the next and prev when traversing the root P and the two children A and B, A and X and Y](img/libex2-05-03-traversal.svg)
+![Traversal order for next(), prev(), and front-to-back callbacks on root P, its children A and B, and A’s children X and Y](img/libex2-05-04-traversal.svg)
 
 ### 3.1 Recursion as used by ExRender
 
-The following function shows the order in which branches are not skipped. In the drawing order, before the child, in the order of combining the opaque regions, the child is processed and then visited the current widget.
+When no branches are skipped, drawing visits the parent before its children. Accumulating opaque regions visits the parent after its children.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
-void walk(ExWidget& w, bool frontFirst, void (*visit)(ExWidget&)) {
+void walk(const ExWidget& w, bool frontFirst, void (*visit)(const ExWidget&)) {
     if (frontFirst) {
         for (auto* c = w.getChildTail(); c; c = c->getBroPrev())
             walk(*c, true, visit);
@@ -133,7 +200,7 @@ You can use the parent pointer to do the **Without stack** translocation and rev
 If you only tour the subtree of A in the figure, you will visit `A.last()`, Y. `Y.next()` is B, so the last widget must be set when touring the partial tree. If you cross this boundary, `next()` or `prev()` can move to another branch.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 int countSubtree(ExWidget& root, bool reverse) {
     ExWidget* const last = root.last();
@@ -148,20 +215,20 @@ int countSubtree(ExWidget& root, bool reverse) {
 }
 ```
 
-[Existing compatible API](../../../../libex2/exwidget.h), `realize()`, also transverses this range, setting `Ex_Realized` to an unhandled widget, and then sending `Ex_CbRealized`. `unrealize()` reverses and turns off if the hidden widget is realized. If both functions are already requested by the start widget, return 1, and 0 when the circuit is finished.
+[`realize()`](../../../../libex2/extk/exwidget.h) traverses this subtree in preorder. For each visible widget that has yet to be realized, it sets `Ex_Realized` and sends `Ex_CbRealized`. `unrealize()` walks in reverse and clears the flag even on hidden widgets. Both functions return 1 if the starting widget already has the requested state and 0 after traversal.
 
 ### 3.3 Callback traversal with enumBackToFront and enumFrontToBack
 
-[`enumBackToFront()` and `enumFrontToBack()`](../../../../libex2/exwidget.cpp) send `Ex_CbEnumEnter` on entry to each widget and `Ex_CbEnumLeave` on exit. Both enter the parent first and leave it after visiting every child. They differ only in sibling order. To reproduce the order of `prev()` with `enumFrontToBack()`, process each widget **on exit**.
+[`enumBackToFront()` and `enumFrontToBack()`](../../../../libex2/extk/exwidget.cpp) send `Ex_CbEnumEnter` on entry to each widget and `Ex_CbEnumLeave` on exit. Both enter the parent first and leave it after visiting every child. They differ only in sibling order. To reproduce the order of `prev()` with `enumFrontToBack()`, process each widget **on exit**.
 
-- Returning `Ex_Discard` from the entry callback will skip both the offspring and the exit callback from that widget.
-- If you return `Ex_Break` from an incoming or outgoing callback, the widget stops touring.
+- Return `Ex_Discard` on entry to skip the widget’s descendants and its exit callback.
+- Return `Ex_Break` on entry or exit to stop the traversal.
 - To enumerate only one subtree, pass the same widget as the start and end arguments. You don't need a recursion call to use the parent pointer.
 
 If you increase `subtype` once in the entry callback, you get the number of widgets in the subtree, including the root. The same goes for [Example checking the number of widgets with the console command](appdemo-03.md#counting-widgets).
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static uint32 onEnter(void*, const ExWidget*, ExCbInfo* info) {
     if (info->type == Ex_CbEnumEnter) ++info->subtype;
@@ -192,23 +259,23 @@ int countByCallback(ExWidget& root) {
 
 ## 5. Building the tree with STL containers
 
-If you make the same tree STL, each parent will have one child container. The comparison is yours. Memory is an example of a 64-bit environment, depending on the STL implementation and build options. The connection cost of the table did not include the area calculation and focus treatment of `ExWindow`.
+Each parent in the STL versions owns a container of pointers to its children. The memory figures are examples for a 64-bit system and vary with the STL implementation and build options. The link costs exclude region calculations and focus handling in `ExWindow`.
 
-| Structure | Child Storage | Take care of yourself | Back to Top | Memory |
+| Structure | Child storage | Detach a child | Move to front | Memory |
 | --- | --- | --- | --- | --- |
-| **ExWidget** (intrusive) | Links in widget | Change Link O(1) | Change Link O(1) | Link 32B per widget, no separate node |
-| `std::list<W*>` | List Nodes | If you have an iterator, O(1) | O(1) (`splice`) | 24B per parent + node per child (hip) |
-| `std::vector<W*>` | Continuous Array | O(n) (Find + Clear) | O(n) (`rotate`) | 24B per parent + 8B per child, reassigned |
-| `std::set<W*, z순>` | Red-black tree, with Z key order value | If iterator is removed, the division is repaid O(1) | O(log n) (Clear and reload with new key) | 48B per parent + RB node per child (hip) |
-| `std::map<z, W*>` | Red-Black Tree | If iterator is removed, the division is repaid O(1) | O(log n) | 48B per parent + RB node per child (hip) |
+| **ExWidget** (intrusive) | Embedded links | O(1) link updates | O(1) link updates | 32 B per widget for tree links, no separate node |
+| `std::list<W*>` | List nodes | O(1) with a saved iterator | O(1) (`splice`) | 24 B per parent and one heap node per child |
+| `std::vector<W*>` | Contiguous array | O(n) to find and erase | O(n) (`rotate`) | 24 B per parent and 8 B per slot, subject to reallocation |
+| `std::set<W*, ZOrder>` | Red-black tree ordered by Z value | Amortized O(1) with an iterator | O(log n) to erase and reinsert | 48 B per parent and one heap node per child |
+| `std::map<z, W*>` | Red-black tree | Amortized O(1) with an iterator | O(log n) | 48 B per parent and one heap node per child |
 
-set/map must represent the sibling sequence as an alignment key (Z value). If you give a new key (`++counter`) every time you send it to the front, it will overflow one day, and you will need the opposite direction key to send it back, so you need to reposition the key separately.
+Ordered sets and maps need keys that encode sibling order. Assigning a larger key (`++counter`) for each move to the front eventually exhausts the key range. Moving to the back requires smaller keys, so the implementation also needs a way to renumber them.
 
 ## 6. Benchmark setup
 
-- The timings in sections 7 and 8 use **536-byte** nodes, matching the size of `ExWidget` when measured. With the current headers, `sizeof(ExWidget)` is **592 bytes** in an X11 debug build on x86-64 Linux with GCC 13.3 and C++17.
-- **ExWidget** builds the actual class of libex2 into `-O2`. I added another **Pure Intrusive** here. Subtract from the 4pointer algorithm, such as ExWidget, just the same as `vanish()`.
-- Trees are two things.
+- The timings in Sections 7 and 8 use **536-byte** nodes, matching the size of `ExWidget` at the time of the benchmark. With the current headers, the example in Section 1 reports **672 bytes** for `sizeof(ExWidget)` in both fb0 and X11 debug builds on x86-64 Linux with GCC 13.3 and C++17.
+- **ExWidget** uses the actual libex2 class compiled with `-O2`. **Pure Intrusive** uses the same four links and omits work such as `vanish()`.
+- The benchmark uses two tree sizes.
   - GUI workload with 1 + 5 + 5×8 + 5×8×6 = 286 nodes, which fit in cache. Repeat 20,000 times.
   - Large tree with 1 + 50 + 50² + 50³ = 127,551 nodes, which exceed the cache capacity. Repeat five times.
 - We timed back-to-front traversal (B2F, preorder) and its exact reverse, front-to-back traversal (F2B), separately.
@@ -218,7 +285,7 @@ set/map must represent the sibling sequence as an alignment key (Z value). If yo
 
 The time it took to visit one node (ns).
 
-![ExWidget recursion and four STL containers on the GUI scale for time per node from front to back](img/libex2-05-04-traversal-times.svg)
+![Time per node for recursive ExWidget traversal and four STL containers in both directions on the GUI tree](img/libex2-05-05-traversal-times.svg)
 
 | Structure / Method | GUI Scale B2F | GUI Scale F2B | Big Tree B2F | Big Tree F2B |
 | --- | --- | --- | --- | --- |
@@ -240,10 +307,10 @@ The time it took to visit one node (ns).
 
 ### Comparing ExWidget traversal methods
 
-- In GUI scale, **Recursion** was the fastest of the three methods in ExWidget. [ExRender](../../../../libex2/exrender.cpp) also uses this method.
-- [`next()` and `prev()`](../../../../libex2/exwidget.h) calls [`seekNext()` and `seekPrev()`](../../../../libex2/exwidget.cpp) in the header, respectively. The GUI took about 40% longer than the recursion, but the difference was small in the big tree.
-- The **Callback opens** took about 2.4 to 2.7 times the recursion of the GUI. You can specify the action at both entry and exit points, which is convenient for tree output.
-- In large trees, pure integral `seekNext` and `seekPrev` took longer than a recursion. When you check the end of a sibling list, you may be involved in reading your parent's `childHead`, but it's difficult to see the impact of this table alone.
+- In GUI scale, **Recursion** was the fastest of the three methods in ExWidget. [ExRender](../../../../libex2/extk/exrender.cpp) also uses this method.
+- The inline [`next()` and `prev()`](../../../../libex2/extk/exwidget.h) wrappers call [`seekNext()` and `seekPrev()`](../../../../libex2/extk/exwidget.cpp), respectively. They took about 40% longer than recursion on the GUI tree. The gap narrowed on the large tree.
+- **Callback enumeration** took about 2.4 to 2.7 times as long as recursion on the GUI tree. Separate entry and exit callbacks are useful for printing a tree.
+- On the large tree, the pure intrusive `seekNext` and `seekPrev` took longer than recursion. Checking the parent’s `childHead` at sibling boundaries may contribute, but the table cannot isolate the effect of cache misses.
 
 ### Large trees
 
@@ -272,7 +339,7 @@ The table reports nanoseconds per operation over 1,000,000 iterations. Each oper
 ### Advantages
 
 1. **No separate sibling nodes.** The list uses links embedded in the widgets.
-2. **Direct access to neighbors.** A widget pointer suffices to find adjacent siblings. Region calculations and lists of widgets awaiting destruction may still need additional memory.
+2. **Direct access to neighbors.** A widget pointer suffices to find adjacent siblings. The destruction and reclamation queues also use embedded links. Region calculations may require additional memory.
 3. **Symmetric access.** Finding either the first or last child takes O(1) time.
 4. **Nonrecursive traversal.** `next()`, `prev()`, and `enum*` traverse even deep trees with O(1) extra space.
 5. **Stable pointers.** Adding or removing a sibling leaves pointers to other widgets valid.
@@ -291,11 +358,12 @@ The table reports nanoseconds per operation over 1,000,000 iterations. Each oper
 
 | Item | Description |
 | --- | --- |
-| `next()`/`prev()` Inline | Moving `seekNext()`/`seekPrev()` to the header will result in a near-recursion speed. (not measured) |
-| `detachParent()` Cost | You may need to restore the area of the previous screen immediately after hiding it. Do not leave the `vanish()` unattended. |
-| Browse Ancestors | `getWindow()`, `isVisible()`, and `getBox()` go up (O (deep)) each time. It is effective to cache the results in the most common places. |
+| Inlining `next()` and `prev()` | The wrappers are already inline. Moving `seekNext()` and `seekPrev()` to the header might reduce call overhead. The benchmark did not measure this change. |
+| Cost of `detachParent()` | Detaching a widget can expose an area of its old window. Keep the `vanish()` step so the window can repaint that area. |
+| Ancestor lookups | `getWindow()`, `isVisible()`, and `getBox()` walk the ancestor chain in O(depth) time. Reuse results only while the tree and relevant state remain unchanged. |
 | Looking up siblings of the root | With no parent, both `getBroNext()` and `getBroPrev()` return `nullptr`. |
-| Modifications in Circuit | You can also destroy other widgets in callback. If possible, make changes after completing the tour, and check the validity of the saved items with `lifetime()`. |
+| Changes during traversal | A listener can destroy another widget. Save a `lifetime()` token before calling the listener and check `expired()` before accessing the widget again. |
+| Draw callbacks | Read the `const ExWgtRes*` and draw on the canvas. Move changes to the tree or widget properties and calls to `damage()` to input listeners or timers. |
 
 ## Wrapping up
 
@@ -305,7 +373,7 @@ The next article looks at mkcore, the build system used for this library and its
 
 ## References
 
-- Source: [github.com/execunix/extk](https://github.com/execunix/extk) (`extk-1.2/libex2/exwidget.h`, `exwidget.cpp`)
+- Source: [github.com/execunix/extk](https://github.com/execunix/extk) (`extk-1.2/libex2/extk/exwidget.h`, `exwidget.cpp`)
 - [[libex2-01] libex2 API reference (extk 1.2)](libex2-01.md)
 - [[libex2-04] Region culling and opaque and transparent drawing in ExRender](libex2-04.md)
-- License: GPL-2.0+
+- License: MPL-2.0

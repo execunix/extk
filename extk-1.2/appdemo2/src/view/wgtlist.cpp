@@ -1,8 +1,9 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
+#include "../../../appcommon/appcr.h"
 #include "../watch.h"
 #include "wgtlist.h"
 #include "drawing.h"
@@ -25,15 +26,15 @@ namespace demo2 {
  */
 void WgtList::onDrawSelf(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
-    ExCairo cr(canvas, damage);
-    const ExCairo::Rect rc(wgtres->calcRect());
+    AppCr cr(canvas, damage);
+    const AppCr::Rect rc(wgtres->calcRect());
 
     // Use the enclosing popup panel as the list background.
     drawPane(cr, rc, 6., res.c.transparent, res.c.line);
 
     if (getCount() == 0) {
         drawText(cr, res.s.list_empty, rc, 15., res.c.fg_dim,
-                 ExCairo::Center | ExCairo::VCenter);
+                 AppCr::Center | AppCr::VCenter);
     }
 }
 
@@ -49,7 +50,7 @@ void WgtList::onDrawSelf(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
  */
 void WgtList::onDrawRow(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
-    ExCairo cr(canvas, damage);
+    AppCr cr(canvas, damage);
     const int32 index = getOffset() + wgtres->id;
 
     drawListRow(cr, wgtres, getItemText(index), (index == getSelect()));
@@ -67,20 +68,20 @@ void WgtList::onDrawRow(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion
  */
 void WgtList::onDrawTrack(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
-    ExCairo cr(canvas, damage);
+    AppCr cr(canvas, damage);
     const ExRect rc(wgtres->calcRect());
     const ExRect thumb(thumbRect());
 
-    drawScrollBar(cr, ExCairo::Rect(rc), ExCairo::Rect(thumb));
+    drawScrollBar(cr, AppCr::Rect(rc), AppCr::Rect(thumb));
 }
 
 void WgtList::drawScrollButton(ExCanvas* canvas, const ExWgtRes* button, const ExRegion* damage)
 {
-    ExCairo cr(canvas, damage);
+    AppCr cr(canvas, damage);
     drawButton(cr, button, button == &btn_up ? res.s.scroll_up : res.s.scroll_down, 15.);
 }
 
-// Observe input before EtListView handles it, without changing its result.
+// Observe input before ExListView handles it, without changing its result.
 uint32 WgtList::traceInput(const ExWidget* widget, const ExCbInfo* info)
 {
     LogViewCallback("WgtList::traceInput", widget, *info);
@@ -105,7 +106,7 @@ bool WgtList::onWheel(const ExMsg& message)
 
 bool WgtList::init(ExWidget* parent)
 {
-    EtListView::init(parent, "WgtList", 7);
+    ExListView::init(parent, "WgtList", 7);
     drawFunc = ExDrawFunc(this, &WgtList::onDrawSelf);
     const ExCallback trace(this, &WgtList::traceInput);
     for (int32 i = 0; i < visible_rows; ++i) {

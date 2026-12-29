@@ -1,8 +1,9 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
+#include "../../../appcommon/appcr.h"
 #include "wndmain.h"
 
 #include <cairo.h>
@@ -27,7 +28,7 @@ const char* statusText(State state) noexcept
     return "";
 }
 
-void paintVideo(cairo_t* cr, const Frame& frame, const ExCairo::Rect& rc)
+void paintVideo(cairo_t* cr, const Frame& frame, const AppCr::Rect& rc)
 {
     // Cairo accepts a mutable pointer even for a read-only source surface.
     // Restore the previous source before releasing the frame's backing storage.
@@ -49,9 +50,9 @@ void paintVideo(cairo_t* cr, const Frame& frame, const ExCairo::Rect& rc)
 
 } // namespace
 
-class CameraTile final : public EtXmlButton {
+class CameraTile final : public ExXmlButton {
 public:
-    CameraTile(EtScreen* screen, int id)
+    CameraTile(ExScreen* screen, int id)
     {
         setFlags(Ex_FreeMemory);
         uiInit(screen);
@@ -71,31 +72,32 @@ public:
     }
 
 private:
-    void paint(ExCairo& canvas, const ExCairo::Rect& rc) override
+    void paint(Exgl& canvas, const AppCr::Rect& rc) override
     {
         auto* const cr = canvas.cr();
         paintFrame(canvas, rc);
         if (rc.w < 6. || rc.h < 6.) return;
-        const ExCairo::Rect body(rc.x + 2., rc.y + 2., rc.w - 4., rc.h - 4.);
+        const AppCr::Rect body(rc.x + 2., rc.y + 2., rc.w - 4., rc.h - 4.);
         if (frame) {
             fillRoundRect(cr, body, 0., 0xFF05080DU);
-            paintVideo(cr, *frame, body);
+            AppCr painter(canvas);
+            paintVideo(painter.cr(), *frame, body);
         }
         const uint32 color = active ? Accent : Border;
         strokeRoundRect(cr, rc, 0., 2., color);
         if (rc.w < 76. || rc.h < 30.) return;
-        const ExCairo::Rect badge(rc.x + 7., rc.y + 7., 62., 19.);
+        const AppCr::Rect badge(rc.x + 7., rc.y + 7., 62., 19.);
         fillRoundRect(cr, badge, 4., active ? Accent : 0xD70B111BU);
-        drawText(canvas, getText(), badge, EtAlignCenter, EtAlignMiddle, active ? Background : Ink, 11.);
+        drawText(canvas, getText(), badge, ExAlignCenter, ExAlignMiddle, active ? Background : Ink, 11.);
         if (rc.w < 100. || rc.h < 64.) return;
         const uint32 tone = status == State::Error ? 0xFFFFA998U : Muted;
         if (!frame) {
             drawText(canvas, statusText(status), {body.x, body.y + 11., body.w, body.h - 11.},
-                     EtAlignCenter, EtAlignMiddle, tone, 13.);
+                     ExAlignCenter, ExAlignMiddle, tone, 13.);
         } else if (status == State::Ended || status == State::Error) {
-            const ExCairo::Rect notice(rc.x + 7., rc.y + rc.h - 28., 86., 21.);
+            const AppCr::Rect notice(rc.x + 7., rc.y + rc.h - 28., 86., 21.);
             fillRoundRect(cr, notice, 4., 0xE00B111BU);
-            drawText(canvas, statusText(status), notice, EtAlignCenter, EtAlignMiddle, tone, 12.);
+            drawText(canvas, statusText(status), notice, ExAlignCenter, ExAlignMiddle, tone, 12.);
         }
     }
 
@@ -109,9 +111,9 @@ CameraView::CameraView(const Config& config, Monitor& source)
 {
 }
 
-CameraView* CameraView::create(EtHost& host, const Config& config, Monitor& monitor)
+CameraView* CameraView::create(ExHost& host, const Config& config, Monitor& monitor)
 {
-    if (!host.window() || !EtRes::get().ensureDefaultFont("appdemo/res")) return nullptr;
+    if (!host.window() || !ExRes::get().ensureDefaultFont("appdemo/res")) return nullptr;
     auto* view = new CameraView(config, monitor);
     view->setFlags(Ex_FreeMemory);
     view->uiInit(host.window());
@@ -123,11 +125,11 @@ CameraView* CameraView::create(EtHost& host, const Config& config, Monitor& moni
     return view;
 }
 
-void CameraView::build(EtHost& host, int fps)
+void CameraView::build(ExHost& host, int fps)
 {
     setBg(Background);
     const auto label = [this](uint32 color, int size) {
-        auto* item = EtLabel::create(this);
+        auto* item = ExLabel::create(this);
         item->setFg(color);
         item->setFontSize(size);
         return item;
@@ -136,18 +138,18 @@ void CameraView::build(EtHost& host, int fps)
     title->setText("CamEE");
     audio = label(Accent, 14);
     clockLabel = label(Muted, 14);
-    clockLabel->setAlign(EtAlignRight);
-    closeButton = EtXmlButton::create(this);
+    clockLabel->setAlign(ExAlignRight);
+    closeButton = ExXmlButton::create(this);
     closeButton->setText("Close");
     closeButton->setId("close");
     closeButton->setBg(Border);
     closeButton->setFg(Ink);
     closeButton->setFontSize(13);
-    closeButton->on(EtEvent::Click, [&host](EtWidget&, int32) { host.quit(); });
+    closeButton->on(ExEvent::Click, [&host](ExBasic&, int32) { host.quit(); });
 
     for (int id = 0; id < columns * rows; ++id) {
         auto* tile = new CameraTile(this, id);
-        tile->on(EtEvent::Click, [this, id](EtWidget&, int32) { select(id); });
+        tile->on(ExEvent::Click, [this, id](ExBasic&, int32) { select(id); });
         tiles.push_back(tile);
     }
     const auto bounds = host.window()->getRect();
@@ -162,7 +164,7 @@ void CameraView::build(EtHost& host, int fps)
 
 void CameraView::setGeometry(int32 x, int32 y, int32 w, int32 h)
 {
-    EtScreen::setGeometry(x, y, w, h);
+    ExScreen::setGeometry(x, y, w, h);
     const int header = h >= 100 ? 44 : 0;
     title->setVisible(header && w >= 172);
     audio->setVisible(header && w >= 316);
@@ -196,24 +198,24 @@ void CameraView::select(int id)
     refresh();
 }
 
-uint32 CameraView::onKey(EtHost* host, EtHostKey* offer)
+uint32 CameraView::onKey(ExHost* host, ExHostKey* offer)
 {
     const auto& key = offer->key;
-    if (key.mods & (EtModCtrl | EtModAlt)) return Ex_Continue;
+    if (key.mods & (ExModCtrl | ExModAlt)) return Ex_Continue;
     const int count = columns * rows;
     int id = monitor.selected();
     switch (key.code) {
-        case EtKeyCode::Escape:
+        case ExKeyCode::Escape:
             host->quit();
             offer->consumed = true;
             return Ex_Continue;
-        case EtKeyCode::Tab: id += (key.mods & EtModShift) ? -1 : 1; break;
-        case EtKeyCode::Left: --id; break;
-        case EtKeyCode::Right: ++id; break;
-        case EtKeyCode::Up: id -= columns; break;
-        case EtKeyCode::Down: id += columns; break;
-        case EtKeyCode::Home: id = 0; break;
-        case EtKeyCode::End: id = count - 1; break;
+        case ExKeyCode::Tab: id += (key.mods & ExModShift) ? -1 : 1; break;
+        case ExKeyCode::Left: --id; break;
+        case ExKeyCode::Right: ++id; break;
+        case ExKeyCode::Up: id -= columns; break;
+        case ExKeyCode::Down: id += columns; break;
+        case ExKeyCode::Home: id = 0; break;
+        case ExKeyCode::End: id = count - 1; break;
         default: return Ex_Continue;
     }
     id = (id + count) % count;

@@ -8,9 +8,14 @@ apptetris는 `libextk`로 윈도우와 위젯을 만들고 키 입력을 처리�
 `libex2`의 부분 갱신 기능으로 화면에서 달라진 영역만 다시 그립니다.
 게임 규칙은 [TetrisGame](src/tetris.h)이 처리하고, [GameView](src/gameview.cpp)는 현재 블록과
 모델이 계산한 착지 위치를 그립니다.
-[일반 실행](src/main.cpp)에서는 [EtHost::runGui()](../docs/refdoc/ko/api/EtHost.md#rungui)가
+[일반 실행](src/main.cpp)에서는 [ExHost::runGui()](../docs/refdoc/ko/api/ExHost.md#rungui)가
 시작한 GUI 스레드에서 키 입력과 낙하 타이머를 처리합니다.
 `--snapshot`을 지정하면 메인 스레드에서 초기 화면을 그려 PNG로 저장합니다.
+
+`GameView::build()`는 점수 표시용 `ExLabel`과 일시 정지·재시작용 `ExXmlButton`을 만듭니다.
+두 버튼의 `ExEvent::Click` 콜백은 이벤트를 보낸 위젯을 `ExBasic&`로 받습니다.
+입력 처리기와 타이머에서 상태를 바꾸고 갱신을 요청합니다.
+`GameView::paint()`는 그 상태를 읽어 EXGL로 그립니다.
 
 ## 빌드와 실행
 
@@ -30,9 +35,9 @@ R로 새 게임을 시작하고 Esc로 종료합니다.
 Visual Studio 2026의 디버그 실행 파일은 `build-vs2026/apptetris/x64/Debug/apptetris.exe`입니다.
 Visual Studio 2022는 `build-vs2022`, 릴리스 구성은 `Release` 폴더를 사용합니다.
 
-기본 구성은 Windows 10 버전 1903 이상에서 내장 ICU와 Cairo를 사용합니다.
-[Windows 실행 예제](../docs/refdoc/ko/app/apptetris.md#windows에서-빌드하고-실행하기)에서 HarfBuzz
-선택 방법과 윈도우 없이 PNG를 저장하는 명령을 확인하면 됩니다.
+게임은 EXGL로 그리고 Windows 10 버전 1903 이상에서 기본적으로 내장 ICU를 사용합니다.
+[Windows 실행 예제](../docs/refdoc/ko/app/apptetris.md#windows에서-빌드하고-실행하기)에서
+윈도우 없이 PNG를 저장하는 방법을 확인하면 됩니다.
 
 ### Linux
 

@@ -4,7 +4,7 @@
 
 경로를 분리하거나 결합합니다. 실행 파일의 경로와 현재 작업 디렉터리도 조회할 수 있습니다.
 
-[libex2/extools.h](../../../../libex2/extools.h) · [libex2/extools.cpp](../../../../libex2/extools.cpp)
+[libex2/excu/extools.h](../../../../libex2/excu/extools.h) · [libex2/excu/extools.cpp](../../../../libex2/excu/extools.cpp)
 
 [`isSeparator`](#isseparator) · [`normalizeSeparators`](#isseparator) · [`lastSeparator`](#isseparator) · [`isAbsolute`](#isseparator) · [`joinSeparator`](#isseparator) · [`dirName`](#dirname) · [`baseName`](#dirname) · [`fileStem`](#dirname) · [`extension`](#dirname) · [`join`](#join) · [`executablePath`](#executablepath) · [`currentDirectory`](#executablepath)
 
@@ -13,7 +13,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 namespace ExPath {
 constexpr bool isSeparator(char ch) noexcept;
@@ -54,7 +54,7 @@ const char* joinSeparator(std::string_view dir) noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 namespace ExPath {
 std::string_view dirName(std::string_view path) noexcept;
@@ -93,7 +93,7 @@ std::string_view extension(std::string_view path) noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 namespace ExPath {
 bool join(char* dst, size_t capacity, std::string_view dir, std::string_view file) noexcept;
@@ -130,7 +130,7 @@ std::string join(std::string_view dir, std::string_view file);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 namespace ExPath {
 bool executablePath(std::string& result);
@@ -165,7 +165,7 @@ bool currentDirectory(std::string& result);
 ## Examples
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 
 int main()

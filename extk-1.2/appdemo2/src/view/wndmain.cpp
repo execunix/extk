@@ -1,11 +1,12 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
+#include "../../../appcommon/appcr.h"
 #include "../osal/osal.h"
 #include "wndmain.h"
-#include <etlayout.h>
+#include <exlayout.h>
 #include "drawing.h"
 #include "wgtlist.h"
 #include "../message.h"
@@ -43,8 +44,8 @@ static constexpr int32 gap = 8;
  */
 void WndMain::onDrawBkgd(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
-    ExCairo cr(canvas, damage);
-    const ExCairo::Rect rc(wgtres->calcRect());
+    AppCr cr(canvas, damage);
+    const AppCr::Rect rc(wgtres->calcRect());
 
     if (wgtres == this) {
         cr.fill_rect_rgba(rc, res.c.bg);
@@ -53,33 +54,33 @@ void WndMain::onDrawBkgd(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
     if (wgtres == &wgtTitle) {
         drawPane(cr, rc, 0., res.c.bar, res.c.line);
 
-        ExCairo::Rect tr(rc);
+        AppCr::Rect tr(rc);
         tr.x += 16.;
         tr.w -= 32.;
         drawText(cr, res.s.title, tr, 22., res.c.fg,
-                 ExCairo::Left | ExCairo::VCenter, true);
+                 AppCr::Left | AppCr::VCenter, true);
         drawText(cr, clock_text.data(), tr, 20., res.c.accent,
-                 ExCairo::Right | ExCairo::VCenter);
+                 AppCr::Right | AppCr::VCenter);
         return;
     }
     if (wgtres == &wgtStatus) {
         drawPane(cr, rc, 0., res.c.bar, res.c.line);
 
-        ExCairo::Rect sr(rc);
+        AppCr::Rect sr(rc);
         sr.x += 16.;
         sr.w -= 32.;
-        cr_save(cr.cr());
-        cr_rectangle(cr.cr(), sr.x, sr.y, sr.w - 152., sr.h);
-        cr_clip(cr.cr());
+        cairo_save(cr.cr());
+        cairo_rectangle(cr.cr(), sr.x, sr.y, sr.w - 152., sr.h);
+        cairo_clip(cr.cr());
         drawText(cr, &status_text[0], sr, 14., res.c.fg_dim,
-                 ExCairo::Left | ExCairo::VCenter);
-        cr_restore(cr.cr());
+                 AppCr::Left | AppCr::VCenter);
+        cairo_restore(cr.cr());
 
         char line[96];
         (void)snprintf(&line[0], sizeof(line), res.s.status_performance_fmt,
                        env.flush_count, env.gui_tick / 1000000UL);
         drawText(cr, &line[0], sr, 14., res.c.fg_dim,
-                 ExCairo::Right | ExCairo::VCenter);
+                 AppCr::Right | AppCr::VCenter);
         return;
     }
 }
@@ -111,7 +112,7 @@ uint32 WndMain::onLayout(ExWidget* widget, ExCbInfo* cbinfo)
         // is ready to be shown without a new layout pass.
         ExRect content((gap + nav_w) + gap, body_y,
                        ((area.w - nav_w) - (gap * 3)), body_h);
-        EtStackLayout stack;
+        ExStackLayout stack;
         for (auto* page : pages) {
             stack.addWidget(page);
         }
@@ -355,7 +356,7 @@ uint32 WndMain::normalizeInput(ExWindow* window, ExCbInfo* cbinfo)
         return Ex_Continue;
     }
     ExMsg& em = *cbinfo->exmsg;
-    if (wheelTarget && wheelTarget != EtDialog::active(*window)) {
+    if (wheelTarget && wheelTarget != ExDialog::active(*window)) {
         wheelTarget = nullptr;
     }
     switch (em.message) {
@@ -369,7 +370,7 @@ uint32 WndMain::normalizeInput(ExWindow* window, ExCbInfo* cbinfo)
         break;
     case WM_MOUSEWHEEL: {
         POINT point{em.pt.x, em.pt.y};
-        EtDialog* const modal = EtDialog::active(*window);
+        ExDialog* const modal = ExDialog::active(*window);
         if (!modal || !ScreenToClient(window->getHwnd(), &point)) {
             wheelTarget = nullptr;
             return Ex_Continue;
@@ -428,7 +429,7 @@ uint32 WndMain::onFilter(ExWindow* window, ExCbInfo* cbinfo)
     }
     em->lParam = parameter;
 #endif
-    EtDialog* const modal = EtDialog::active(*window);
+    ExDialog* const modal = ExDialog::active(*window);
     if (em->message == WM_APP_WIDGET_COMMAND) {
         return handleWidgetCommand(*em, modal);
     }
@@ -451,8 +452,8 @@ uint32 WndMain::onFilter(ExWindow* window, ExCbInfo* cbinfo)
             || em->lParam == 1
 #endif
         ) {
-            if (auto* target = EtTextInputTarget::focused(*window)) {
-                if (!text.empty()) (void)target->textInput({EtTextInput::Commit, text});
+            if (auto* target = ExTextInputTarget::focused(*window)) {
+                if (!text.empty()) (void)target->textInput({ExTextInput::Commit, text});
                 return Ex_Break;
             }
         }
@@ -591,7 +592,7 @@ uint32 WndMain::onHandler(ExWindow* window, ExCbInfo* cbinfo)
  */
 uint32 WndMain::openPopup(const uint32 popupId)
 {
-    if (EtDialog::active(*this)) {
+    if (ExDialog::active(*this)) {
         return Ex_Break;
     }
 
@@ -644,7 +645,7 @@ void WndMain::showPage(const int32 index)
         pages[i]->setVisible(i == index);
     }
     menu.setCurrentPage(index);
-    if (!EtDialog::active(*this) && getFocused() && !ExFocusScope::available(*this, getFocused())) {
+    if (!ExDialog::active(*this) && getFocused() && !ExFocusScope::available(*this, getFocused())) {
         (void)giveFocus(menu.getPageItem(index));
     }
     // The animation only runs while its page is on screen.

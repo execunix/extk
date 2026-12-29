@@ -4,9 +4,9 @@
 
 직렬 포트를 raw 모드로 엽니다. 포트를 연 뒤에는 `ExStream`의 읽기와 쓰기 함수로 바이트를 주고받습니다.
 
-[libex2/exserial.h](../../../../libex2/exserial.h) · [libex2/exserial.cpp](../../../../libex2/exserial.cpp)
+[libex2/excu/exserial.h](../../../../libex2/excu/exserial.h) · [libex2/excu/exserial.cpp](../../../../libex2/excu/exserial.cpp)
 
-콘솔 앱은 `libec2`를 링크하고 다른 EXTK 헤더보다 `<ec2.h>`를 먼저 포함합니다. 아래 `ExMainLoop()` 예제는 `<ex2.h>`와 `libex2`를 사용합니다.
+콘솔 앱은 `libec2`를 링크하고 다른 EXTK 헤더보다 `<excu2.h>`를 먼저 포함합니다. 아래 `ExMainLoop()` 예제는 `<extk2.h>`와 `libex2`를 사용합니다.
 
 [`ExSerialConfig`](#exserialconfig) · [`open`](#open) · [`configure`](#configure)
 
@@ -19,7 +19,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 struct ExSerialConfig {
     uint32 baud = 115200U;
@@ -63,7 +63,7 @@ struct ExSerialConfig {
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool open(ExWatch* watch, const char* path, const ExSerialConfig& config = ExSerialConfig());
 ```
@@ -105,7 +105,7 @@ Windows에서는 포트가 overlapped I/O를 사용합니다. `config`로 `DCB`�
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool configure(const ExSerialConfig& config);
 ```
@@ -137,7 +137,7 @@ bool configure(const ExSerialConfig& config);
 Linux 예제는 방향마다 4 KiB를 제공합니다. `link()`, `readAll()`과 문자열 처리에는 동적 할당이 발생할 수 있습니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 #include <fcntl.h>
 #include <stdlib.h>
@@ -204,4 +204,4 @@ int main() {
 
 `command: AT`와 `reply: OK`를 출력합니다. raw 모드이므로 명령 끝의 CR이 그대로 남습니다.
 
-[이 예제 빌드와 실행](README.md#독립-예제-실행) · [stream.cpp](../../../../libextk/tests/stream.cpp) · [페이지 처음](#exserial-api) · [API 색인](README.md)
+[이 예제 빌드와 실행](README.md#독립-예제-실행) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [페이지 처음](#exserial-api) · [API 색인](README.md)

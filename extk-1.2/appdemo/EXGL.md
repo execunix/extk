@@ -3,25 +3,30 @@
 [English](EXGL.en.md)
 
 Linux의 `make appdemo`와 Visual Studio의 appdemo 프로젝트는 EXGL을 기본으로 사용합니다.
-Linux에서는 `RENDERER=cairo`로 Cairo만 빌드하거나 `RENDERER=both`로 두 렌더러를 모두 빌드합니다.
-Visual Studio 2022·2026에서는 MSBuild에 `/p:RENDERER=cairo`를 전달하면 Cairo로 바뀝니다.
+Linux의 `extk-1.2/`에서 `make appdemo CONF_CAIRO=n`은 EXGL 구성을,
+`make appdemo CONF_CAIRO=y`는 Cairo 구성을 빌드합니다.
+`make -C appdemo both`는 두 구성을 차례로 빌드합니다.
+`make -C appdemo both install`은 두 구성을 설치하고,
+`make -C appdemo both clean`은 두 구성의 빌드 산출물을 정리합니다.
+Visual Studio 2022·2026의 MSBuild에서도 `CONF_CAIRO`를 사용합니다.
+`/p:CONF_CAIRO=n`(기본값)은 EXGL을, `/p:CONF_CAIRO=y`는 Cairo를 선택합니다.
 EXGL은 CPU로 ARGB32 픽셀을 직접 그리며 OpenGL 컨텍스트가 필요하지 않습니다.
-두 구성은 [비트맵 연산](../libex2/exglbitmap.cpp)을 공유합니다.
+두 구성은 [비트맵 연산](../libex2/exgl/exglbitmap.cpp)을 공유합니다.
 
 ## 빌드와 실행
 
-x86-64 Linux에서 `extk-1.2/`로 이동해 `appdemo` 타깃을 빌드합니다.
-EXGL 구성은 라이브러리와 오브젝트 디렉터리, 실행 파일 이름에 `_exgl`을 붙입니다.
-두 구성의 결과를 같은 출력 디렉터리에 보관할 수 있습니다.
-렌더러에 따라 일부 API와 자료형의 메모리 배치가 달라지므로 앱과 라이브러리에 같은 옵션을
-사용해주세요.
-EXGL을 직접 컴파일할 때는 `-DEX_RENDER_EXGL`을 지정해주세요.
+x86-64 Linux에서 `extk-1.2/`로 이동해 두 구성을 빌드합니다.
+EXGL 구성은 앱 오브젝트 디렉터리와 실행 파일 이름에 `_exgl`을 붙입니다.
+두 구성은 같은 `libex2`를 사용하며 같은 출력 디렉터리에 보관할 수 있습니다.
+GNU Make의 `CONF_CAIRO`는 앱의 그리기 코드와 링크할 외부 라이브러리를 선택합니다.
+직접 컴파일할 때는 `CONF_CAIRO`를 생략하거나 `-DCONF_CAIRO=0`으로 지정하면 EXGL을 사용합니다.
+Cairo를 사용하려면 `-DCONF_CAIRO=1`을 지정합니다.
 
 ```bash
 out="$PWD/out/rel"
 for mode in n y; do
-    make -j6 appdemo RELEASE_BUILD=y CONF_X11="$mode" OUTDIR="$out" \
-        RENDERER=both CONF_IMAGE_PNG=y CONF_IMAGE_JPEG=y
+    make -j6 -C appdemo both RELEASE_BUILD=y CONF_X11="$mode" OUTDIR="$out" \
+        CONF_IMAGE_PNG=y CONF_IMAGE_JPEG=y
 done
 # X11, x86-64
 (cd appdemo && "$out/appdemo_x11_x64_exgl_a.bin")
@@ -35,22 +40,25 @@ done
 
 Linux에서 `extk-1.2/`를 기준으로 `make appdemo CONF_X11=y`를 실행하면 EXGL만 빌드합니다.
 빌드 호스트에 C++17 컴파일러, pkg-config, FreeType과 libpng가 필요합니다.
-교차 빌드에서는 `HOSTCXX`와 `HOST_PKG_CONFIG`에 호스트 도구를 지정합니다.
+SDK가 `PKG_CONFIG_SYSROOT_DIR`을 설정하면 팩 생성기는 SDK 검색 경로를 빼고
+호스트의 `/usr/bin/pkg-config`를 사용합니다.
+호스트 도구를 직접 선택하려면 `HOSTCXX`와 `HOST_PKG_CONFIG`를 지정합니다.
 Visual Studio에서는 `exgl_bake` 프로젝트가 저장소의 라이브러리로 생성기를 빌드합니다.
 
 | 옵션 | EXGL 기본값 | 동작 |
 | --- | --- | --- |
-| `CONF_RTTI`, `CONF_EXCEPTIONS` | `n` | Cairo의 기본값은 모두 `y`입니다. |
+| `CONF_RTTI`, `CONF_EXCEPTIONS` | `y` | 앱과 라이브러리의 설정을 맞춥니다. |
 | `CONF_IMAGE_PACK` | `y` | 빌드 호스트에서 BMP와 PNG를 하나의 픽셀 팩으로 변환합니다. |
 | `CONF_IMAGE_BMP` | `y` | BMP 읽기입니다. 팩이 있으면 끌 수 있습니다. |
-| `CONF_IMAGE_PNG` | `n` | PNG 읽기와 쓰기입니다. 팩을 끄면 기본값이 `y`로 바뀝니다. |
-| `CONF_IMAGE_JPEG` | `n` | JPEG 읽기입니다. |
+| `CONF_IMAGE_PNG` | `y` | PNG 읽기와 쓰기입니다. |
+| `CONF_IMAGE_JPEG` | `y` | JPEG 읽기입니다. |
 
-이미지 팩을 끄면 appdemo는 원본 BMP·PNG 두 장과 두 디코더가 필요합니다.
+`CONF_CAIRO=y`에서는 앱이 원본 BMP·PNG 파일을 직접 읽으므로 두 디코더가 필요합니다.
+EXGL에서 이미지 팩을 끈 경우에도 원본 두 장과 두 디코더가 필요합니다.
 `CONF_IMAGE_PACK=n`으로 빌드하면 `make -C appdemo install`이 원본 이미지를 복사하지 않습니다.
 앱을 실행할 디렉터리의 `res/img/`에 `S01090.bmp`와 `S01051.PNG`를 함께 배포해주세요.
 글꼴 팩은 이 구성에서도 필요합니다.
-Cairo는 기본으로 세 디코더를 모두 켭니다.
+
 Visual Studio에서 EXGL 옵션을 전달할 때는 `/p:CONF_IMAGE_PNG=y` 형식을 사용합니다.
 
 기본 EXGL 구성에서는 실행 파일 옆에 `.fonts`와 `.images`를 함께 배포합니다.
@@ -61,12 +69,12 @@ Windows에서는 `appdemo.exe`, `appdemo.fonts`와 `appdemo.images`를 함께 �
 
 [이미지 생성기](tools/exgl_images.cpp)는 두 배경 이미지의 색상 채널에 알파를 미리 곱해
 ARGB32 형식으로 저장합니다.
-[로더](../libex2/exglpack.cpp)는 초기화 중에 크기와 체크섬을 검사합니다.
+[로더](../libex2/exgl/exglpack.cpp)는 초기화 중에 크기와 체크섬을 검사합니다.
 파일을 읽지 못하거나 잘못된 팩을 만나면 초기화가 실패합니다.
 
 ## 이미지 합성 경로
 
-`EXGL_SIMD`로 두 구성의 [공통 픽셀 연산](../libex2/exglblend.h)을 선택합니다.
+`EXGL_SIMD`로 두 구성의 [공통 픽셀 연산](../libex2/exgl/exglblend.h)을 선택합니다.
 이 설정은 Cairo 라이브러리 자체의 연산에는 영향을 주지 않습니다.
 
 | 값 | 선택 기준 |
@@ -88,7 +96,7 @@ ARGB32 형식으로 저장합니다.
 런타임 CPU 검출은 하지 않습니다.
 ARMv7은 NEON을 지원하는 프로세서에 맞춰 SDK의 `-mfpu=neon`과 ABI를 확인합니다.
 AArch64도 툴체인의 NEON 지원을 확인합니다.
-모드를 바꾸면 코어의 `exgl.o`를 다시 빌드합니다.
+모드를 바꾸면 코어의 `exglraster.o`와 `exglbitmap.o`를 다시 빌드합니다.
 파일명에는 모두 `_exgl`이 붙으므로 두 결과를 보관할 때는 서로 다른 `OUTDIR`를 지정합니다.
 
 - 이미지는 각 색 채널에 알파를 미리 곱한 ARGB32 형식입니다.
@@ -135,22 +143,57 @@ Linux에서 앱을 시작할 때 `APPDEMO_BG_ALPHA=173`을 지정하면 기본 �
   예약 범위를 벗어나면 `false`를 반환합니다.
   주 화면, 하단 패널 자체 캔버스, 360×240 백버퍼와 출력 버퍼를 먼저 준비합니다.
   Linux의 `WndTest` 타이머 예제는 윈도우를 띄우지 않으며 EXGL에서는 별도의 캔버스도 만들지 않습니다.
-- EXGL은 `ExCairo`와 `cr_*` 함수 중 데모에서 쓰는 기능을 구현합니다.
-  정점이 최대 16개인 볼록 다각형, 2색 선형 그라데이션, 고정된 회색조 선 처리, 평행 이동과 알파
-  합성을 지원합니다.
+- 기본 구성의 `AppCr`는 `Exgl`을 가리킵니다.
+  `exgl_*` API는 경로당 정점 64개, 여러 윤곽선, 감기 수와 홀짝 채우기를 지원합니다.
+  선형 그라데이션의 색상 지점은 최대 8개이며 그리기 상태도 8단계까지 저장합니다.
+  클립은 좌표축에 평행한 사각형으로 지정합니다.
   선 모서리와 글자 위치의 소수점 처리는 Cairo와 차이가 있습니다.
-  가로 방향 이미지 보간을 지원하고 세로 이동은 픽셀 단위로 반올림합니다.
-  경로와 색상표는 호출 스택을 사용합니다.
-- `ExRegion`의 단일 사각형은 객체에 직접 저장합니다.
+  한 번의 `exgl_stroke()`에서 선분이 겹치면 픽셀마다 가장 큰 덮임 값을 한 번만 합성합니다.
+  이미지를 평행 이동할 때 `OVER`와 `SOURCE` 모두 가로로 보간하고 세로로는 픽셀 단위로 반올림합니다.
+  경로, 색상표와 선을 그릴 때 쓰는 256픽셀 단위의 임시 버퍼는 호출 스택을 사용합니다.
+- 별도 저장소를 연결하지 않은 `ExRegion`은 단일 사각형을 객체에 직접 저장합니다.
   사각형이 여러 개면 프로세스 안에서 공유하는 60KiB 고정 저장소를 사용합니다.
   12칸 블록 64개, 64칸 블록 16개, 256칸 블록 8개입니다.
   중간 연산도 이 한도에 포함됩니다.
-  한도를 넘으면 진단을 기록하며 이후 `exglRegionFailed()`는 계속 `true`를 반환합니다.
+  한도를 넘으면 진단을 기록하며 이후 `ExRegion::poolFailed()`는 계속 `true`를 반환합니다.
   앱은 재시작 전까지 마지막 완성 화면을 유지합니다.
   실제 제품에서는 장치의 최대 레이아웃으로 한도를 검증해야 합니다.
-- `getRects()`가 힙에 할당해 반환한 배열은 호출자가 해제합니다.
-  그리기 중에는 `boxes`를 직접 순회합니다.
-  새 위젯 생성, 팝업, 외부 라이브러리, 일반 이벤트 처리 등의 할당은 별도입니다.
+
+### 소유자가 저장소를 제공하는 구성
+
+appdemo는 기본적으로 [initRes()](src/res.cpp)에서 파일 경로를 넘겨 글꼴 팩을 읽습니다.
+팩을 미리 메모리에 준비한 앱은 파일 로딩 대신 [exglLoadFonts(data, bytes)](../libex2/exgl/exglfont.h)를
+호출할 수 있습니다.
+로더는 최대 4 MiB의 팩을 검사한 뒤 원본 데이터를 직접 참조합니다.
+한 번에 한 팩만 등록할 수 있습니다.
+그리기 스레드를 시작하기 전에 `exglHasGlyphs(text)`로 UTF-8 표시에 필요한 문자를 확인합니다.
+스레드를 종료하고 `exglFreeFonts()`를 호출할 때까지 팩의 주소와 내용을 유지해주세요.
+
+[ExImage::Buffer](../docs/refdoc/ko/api/ExImage.md#init)에 픽셀 주소, 전체 바이트 수와
+행 간격을 담아 [ExCanvas::init(w, h, buffer)](../docs/refdoc/ko/api/ExCanvas.md#init)에
+넘기면 기존 픽셀을 지우지 않습니다.
+주소와 행 간격은 4바이트 단위로 정렬하고, 행 간격에 높이를 곱한 크기만큼 확보합니다.
+행 간격이 0이면 최소 행 간격을 사용합니다.
+예약한 너비와 높이 안에서 `resize()`를 호출할 수 있습니다.
+행 끝의 여유 공간은 추가로 그릴 수 있는 너비에 포함하지 않습니다.
+앱은 `deleteMemGC()`를 호출하거나 캔버스를 파괴할 때까지 픽셀 주소와 행 간격을 유지합니다.
+[ExCanvas::dc](../libex2/extk/excanvas.h)에 그리기 객체를 연결하면 앱이 수명을 관리하고
+그릴 때마다 `gc.bits`와 `gc.bpl`을 다시 읽습니다.
+
+[ExRegion::bindStorage()](../docs/refdoc/ko/api/ExRegion.md#exregion)로 빈 영역에
+`ExRegion::Storage<N>`을 연결합니다.
+`N`칸짜리 배열 두 개를 입력과 출력에 번갈아 사용합니다.
+용량을 넘으면 영역이 비고 `overflowed()`가 `true`를 반환합니다.
+공유 풀은 영향을 받지 않습니다.
+[렌더러](../libex2/extk/exrender.cpp)는 `canvas->update`의 용량을 넘기면 전체 영역을 다시 그립니다.
+출력용 `painted`가 넘치면 호출자가 화면 전체를 전송해야 합니다.
+
+- `getRects(out, capacity, required)`는 필요한 개수를 알려주고 공간이 부족하면 복사하지 않습니다.
+  기존 `getRects(&boxes, &count)`가 힙에 할당한 배열은 호출자가 해제합니다.
+- 위젯을 초기화하기 전에 [bindNameBuffer()](../docs/refdoc/ko/api/ExWidget.md#init)로 이름
+  버퍼를 연결하면 `setName()`은 버퍼가 작을 때 이전 이름을 유지하고 `false`를 반환합니다.
+- 위젯을 만들거나 팝업을 열 때, 이벤트 처리 중이나 Cairo 등 외부 라이브러리 안에서는
+  메모리를 할당할 수 있습니다.
 
 ## 검증
 
@@ -159,7 +202,10 @@ Linux x86-64에서 위의 fb0 및 X11 릴리스 빌드를 준비한 뒤 `extk-1.
 두 번째 명령은 EXGL에서도 같은 이미지 디코더를 검사합니다.
 두 구성에서 [비트맵 검사](tests/image_bitmap.cpp)로 행 간격, 클리핑, 알파와 할당을 확인합니다.
 두 검사 모두 PNG의 색상과 투명도, BMP의 행 방향, JPEG 동시 로딩을 확인합니다.
-일부러 끝부분을 잘라 낸 PNG를 읽을 때는 libpng가 읽기 오류를 한 번 출력합니다.
+끝부분을 잘라 낸 PNG를 읽을 때는 libpng가 읽기 오류를 출력합니다.
+EXGL은 [글꼴 시험](tests/render_font.cpp)으로 외부 팩, 글리프와 고정 버퍼 UTF-8 변환을,
+[GUI 저장소 시험](tests/gui_storage.cpp)으로 영역 용량 초과 후 전체 갱신, 타입별 콜백 충돌과
+위젯 수거를 검사합니다.
 
 ```bash
 bash appdemo/tests/image_test.sh "$out" cairo
@@ -186,7 +232,7 @@ GCC의 자동 벡터화를 끈 일반 C++ 두 경로를 비교합니다.
 
 ```bash
 for mode in scalar packed; do
-    make -j6 appdemo CONF_X11=n RELEASE_BUILD=y RENDERER=exgl EXGL_SIMD="$mode" \
+    make -j6 appdemo CONF_X11=n RELEASE_BUILD=y CONF_CAIRO=n EXGL_SIMD="$mode" \
         CXX='g++ -fno-tree-vectorize' OUTDIR="$PWD/out/plain-$mode"
 done
 APPDEMO_BG_ALPHA=173 PROFILE=1 ROUNDS=12 \
@@ -208,7 +254,7 @@ AArch64 또는 ARMv7 Linux에서 직접 실행할 때는 환경 변수 `MACH=a64
   `varying`은 프레임마다 가중치를 변경합니다.
 - `mixed`와 `mixed173`은 픽셀마다 알파가 다른 사전 생성 이미지에 각각 75%와 173/255를 적용합니다.
   `scroll`은 불투명한 이미지를 가로 반 픽셀 이동하며 75%로 합성합니다.
-- `direct`는 `ExImage::blitAlphaOver()`, `surface`는 `cr_paint()`로 같은 이미지를 합성합니다.
+- `direct`는 `ExImage::blitAlphaOver()`, `surface`는 `exgl_paint()`로 같은 이미지를 합성합니다.
   `gray`는 전체 배경을 회색조로 바꾸고 `zoom`은 400×240 영역을 800×480으로 확대합니다.
 - 단독 합성 시험은 매회 같은 배경을 복원한 뒤 시간을 잽니다.
   화면 전송 시간은 제외합니다.

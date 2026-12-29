@@ -6,9 +6,9 @@
 
 ## Overview
 
-In a GUI app, `ExWatch` handles timers, I/O, window messages, and screen updates on a single thread. This article compares the GUI loop with the default loop, traces input on Windows and Linux, and shows how a worker thread passes its results to the GUI.
+When `ExApp::runGui()` starts a GUI thread, the Main Watch handles shared I/O and timers on the main thread. The GUI thread’s `ExWatch` handles window messages, screen updates, and the timers and I/O registered on that watch. This article compares the loops, traces input on Windows and Linux, and shows how a worker thread passes results to the GUI.
 
-GUI and console apps share the default loop, locking rules, I/O registration, and platform-specific waits. See [The ExWatch event loop and platform-specific waits](libec2-03.md) for these shared mechanisms and [Connecting worker threads with ExTimer and ExEvent](libec2-04.md) for a worker thread example.
+GUI and console apps share the default loop, locking rules, I/O registration, and platform-specific waits. See [The ExWatch event loop and platform-specific waits](libec2-03.md) for these shared mechanisms and [Connecting worker threads with ExTimer and ExEvCnt](libec2-04.md) for a worker thread example.
 
 **Key points**
 
@@ -26,29 +26,36 @@ GUI and console apps share the default loop, locking rules, I/O registration, an
 
 ## 1. The default loop and the GUI loop
 
-![The default loop starts with the timer, the GUI loop starts with a message, and when both loops are queued, the lock is unlocked and locked again before I/O callback.](img/libex2-03-01-watch-loop.svg)
+![The default loop starts with timers and the GUI loop with messages. Both loops release the watch lock before waiting and reacquire it before invoking I/O callbacks.](img/libex2-03-01-watch-loop.svg)
 
-[Default Loop `process()`](libec2-03.md#3-default-event-loop) manages timer and input and output. [GUI Loop](../../../../libex2/exwatch.cpp) enters `ExMainLoop()` → `guiloop()` → `beginModal()` → `runModal()`. **Message Processing**(`dispatch()`) → **Run timer** → **Screen update and cleanup**(`mainWnd->flush()`, `ExApp::collect()`) → **Atmosphere and I/O processing** every cycle. If you don't have a window, skip the screen update step.
+The [default loop `process()`](libec2-03.md#3-default-event-loop) handles timers and I/O. The [GUI loop](../../../../libex2/extk/exmodal.cpp) starts with `ExMainLoop()` → `guiloop()` → `beginModal()` → `runModal()`. Each cycle dispatches messages with `dispatch()`, invokes timers, updates the display and reclaims widgets with `mainWnd->flush()` and `ExApp::collect()`, then waits for I/O. The loop skips the display step when there is no main window.
 
-`dispatch()` handles up to 64 messages at a time. When the message is left, it wakes up the watch and continues to the next cycle. In the meantime, you can run timer and update the screen. The GUI loop calculates the wait time back to [`TimerSet::waitAt()`](../../../../libex2/extimer.cpp) after drawing. If the timer's expiry time is past during the drawing, the wait time is set to 0, processing the ready input and output, and then moving on to the next cycle.
+Each cycle handles up to 64 messages followed by up to 64 expired timers. When `dispatch()` reaches its message limit, it wakes the watch again. Pending messages force a zero timeout even if a nested loop consumed the wakeup. If the queue is empty, [`TimerSet::waitAt()`](../../../../libex2/excu/extimer.cpp) recomputes the timeout after drawing. If a timer is already due, the loop polls for ready I/O and starts the next cycle.
 
-Rehandling the event in a callback like a modal loop may result in another callback before the end of the first callback. The current control object and nested depth are stored in `modalTop` and `modalCount`, and the depth is retrieved from the outside with `modalDepth()`.
+A callback that opens a modal loop waits for the dialog to close. The GUI thread continues to handle input and update the screen, so another callback can run before the first returns. Only GUI builds include the [modal control types](../../../../libex2/extk/exmodal.h) and modal state in `ExWatch`.
 
 ## 2. APIs used by the GUI loop
 
 | API | Description |
 | --- | --- |
-| `uint32 guiloop(hook)` | GUI loop. `ExMainLoop()` calls from dispatch Watch |
-| `beginModal(ctrl)` / `runModal(ctrl)` | Register and run local control objects |
-| `endModal(handle, result)` / `cancelModal(handle)` | First response or cancellation record |
+| `uint32 guiloop(hook)` | GUI loop that [ExMainLoop()](../../../../libex2/extk/exapp.cpp) calls on `exWatchDisp` |
+| `beginModal(ctrl)` | Registers a fresh local `ExModalCtrl` for each call and returns an `ExModalHandle` for replies. An empty handle indicates failure. |
+| `runModal(ctrl)` | Runs the loop on the registering thread and returns an `ExModalResult` with the end reason and value. |
+| `endModal(handle, value)` / `cancelModal(handle)` | Any thread can respond or cancel. Only the first accepted request for a handle takes effect. |
+
+[ExDialog::exec()](../../../../libex2/exux/exdialog.cpp) calls `beginModal()` before showing the dialog. Calling `dialog.exec(*exWatchDisp)` in a GUI input handler lets you open another dialog inside a dialog. Even if the outer loop receives its reply first, the innermost `runModal()` call returns first.
+
+[`modalDepth()`](../../../../libex2/excu/exwatch.h) includes the loop started by `ExMainLoop()`. The default depth limit is eight. To receive the result without nesting loops, pass a completion callback to [`ExDialog::open()`](../../../../libex2/exux/exdialog.h).
 
 ### Global pointers
 
 | Name | Value |
 | --- | --- |
-| `exWatchMain` | `ExApp::init()` / `ExInitProcess()` Main Watch |
-| `exWatchDisp` | Watch to handle GUI messages. At first, it points to Main Watch and the Watch of the GUI thread during `ExApp::runGui()` execution. |
-| `exWatchLast` | Basics of `ExTimer::init(nullptr, …)`. It first points to Main Watch, and then changes with `exWatchDisp` when `runGui()` starts the GUI thread. |
+| `exWatchMain` | The Main Watch passed to `ExApp::init()` or `ExInitProcess()` |
+| `exWatchDisp` | The watch that handles GUI messages. After initialization it points to the Main Watch and switches to the GUI thread’s watch during `ExApp::runGui()`. |
+| `exWatchLast` | Default watch for `ExTimer::init(nullptr, …)`. After initialization it points to the Main Watch and changes along with `exWatchDisp` when `runGui()` starts the GUI thread. |
+
+When the GUI entry function returns, [`ExApp::runGui()`](../../../../libex2/extk/exapp.cpp) asks the Main Watch to stop. The main thread releases the Main Watch lock, waits for the GUI thread to finish, and clears `exMsgList`. `exWatchDisp` returns to the Main Watch and `exWatchLast` regains its previous value.
 
 ## 3. Windows and Linux compared
 
@@ -56,38 +63,43 @@ Rehandling the event in a callback like a modal loop may result in another callb
 
 | Common | Description |
 | --- | --- |
-| Message Queue | `ExEmitMessage()` wakes up `exWatchDisp` by putting both sides in the libex2 inner queue (`exMsgList`). |
+| Message queue | On both platforms, `ExEmitMessage()` copies the message into `exMsgList`. Subsequent posts share a notification until the queue drains. |
 | Modal Loop | `beginModal()`, `runModal()`, and `endModal()` are the same name and argument. |
 
 | Item | Linux | Windows |
 | --- | --- | --- |
 | Wait for GUI loop | Monitors the fd of an X11 connection or input device along with other input and output. | Wait for the handle and window message together with `MsgWaitForMultipleObjectsEx()`. |
-| [`dispatch()`](../../../../libex2/exwatch.cpp)'s message processing | Eject the message from the inner queue with `ExPeekMessage()`. | Remove the `ExMsg` from the inner queue and also check the Windows message queue with `PeekMessageW()`. |
+| [`dispatch()`](../../../../libex2/extk/exmodal.cpp)'s message processing | Eject the message from the inner queue with `ExPeekMessage()`. | Remove the `ExMsg` from the inner queue and also check the Windows message queue with `PeekMessageW()`. |
 | `PostMessage` | Compatible functions provided by libex2 (put into internal queue and wake up) | Win32 API (Win32 Message Queue) |
 | GUI input path | Converts X11 or device input to `ExMsg`. | `DispatchMessageW()` calls the window procedure. |
 
-The difference between the number of registrations, time resolution and `ExEvent` can be found in [Difference between Linux and Windows](libec2-03.md#5-linux-and-windows-compared).
+The difference between the number of registrations, time resolution and `ExEvCnt` can be found in [Difference between Linux and Windows](libec2-03.md#5-linux-and-windows-compared).
 
-> On Windows, the `ExMsg` is ejected from the internal queue, including coordinates and cancellation marks, while maintaining the watch lock of the GUI thread. If the inner queue is empty or the eighth turn of processing occurs, `PeekMessageW()` will check the Windows message.
+> On Windows, the GUI thread holds its watch lock while retrieving the full `ExMsg`, including coordinates and cancellation flags. If the internal queue is empty or on every eighth turn, `PeekMessageW()` checks the Windows message queue.
 
 ## 4. Notifying the GUI from a worker thread
 
 | Method | When to use it |
 | --- | --- |
-| `ExPostMessage(msg, life)` | When the window or widget announces the result. Do not pass when the target's lifespan is over |
-| `ExEmitMessage()`, `ExEmitPtrMsg()` | When `exWatchDisp` publishes a message to the Watch pointed to |
-| `exWatchDisp->post(callback, payload)` | When passing callback and data address to run in GUI thread |
+| `ExPostMessage(msg, life)` | Notify a window or widget of a result. Delivery stops if the receiver expires. |
+| `ExEmitMessage()`, `ExEmitPtrMsg()` | Queue a general message or pointer input with coordinates on the internal queue. |
+| `exWatchDisp->post(callback, payload)` | Pass a callback and a data pointer to the GUI thread. |
 
-When reading data from a worker thread from a GUI thread, lock the worker thread's watch to `enter()`. The worker thread sends notifications in the manner described above without locking the GUI thread's watch directly. You can see how to pass a lock order in [Avoid deadlocks](libec2-04.md#5-avoiding-deadlocks), a life token in [Send Message](libex2-01.md#10-messages-with-exmsg-and-exemitmessage) and [Sending thread between](libex2-02.md#89-passing-work-between-threads), and the result of processing the command that ended its life in standby.
+[ExMsgFifo](../../../../libex2/extk/exmessage.h) has 256 slots and copies each `ExMsg`. The queue copies the `data` pointer without copying the object it points to. `ExPostMessage(msg, life)` returns `false` if the token has expired at posting time. If the token expires in the queue, the reader skips the message.
 
-In the GUI app, you can see examples of splitting input and screen update into two threads in [appdemo's thread](appdemo-02.md#2-responsibilities-of-each-thread) and [Targeted by platform](appdemo-02.md#4-what-each-platform-monitors).
+[`ExWatch::post()`](libec2-03.md#4-api-summary) stores the **addresses** of the callback and data in the watch’s own queue, which has 64 slots by default. Keep both objects alive until the GUI thread finishes calling `callback(exWatchDisp, payload)`. On entry, [`runModal()`](../../../../libex2/extk/exmodal.cpp) checks for pending work with `drainPosts()`. A nested loop opened by a posted callback can process the remaining work in the same batch.
+
+When reading data protected by a worker’s watch, call `enter()` on that watch and pair each successful call with `leave()`. The worker uses the methods above to notify the GUI thread without locking its watch directly. See [Avoiding deadlocks](libec2-04.md#5-avoiding-deadlocks) for the lock order. [Posting messages](libex2-01.md#10-messages-with-exmsg-and-exemitmessage) and [Passing work between threads](libex2-02.md#89-passing-work-between-threads) show how to pass a lifetime token and what happens if the receiver expires while a command is queued.
+
+In [appdemo on Linux](appdemo-02.md#2-responsibilities-of-each-thread), the Main Watch monitors standard input and the command FIFO. The GUI thread handles both [X11 or touch input](appdemo-02.md#4-what-each-platform-monitors) and screen updates.
 
 ## 5. Pitfalls
 
 | Item | Description |
 | --- | --- |
-| Lock before entering the loop | When calling `process()` or `ExMainLoop()` directly, lock the watch first. `ExApp::runGui()` unlocks and calls Main Watch's lock. In the GUI entry function, the watch of the GUI thread is already locked. |
-| `exWatchLast` | When running `ExApp::runGui()`, it points to the Watch in the GUI thread. specify the timer to run in the main thread as `ExTimer::init(exWatchMain, …)`. |
+| Lock before entering the loop | Lock the watch before calling `process()` or `ExMainLoop()` directly. [ExApp::runGui()](../../../../libex2/extk/exapp.cpp) returns `EXIT_FAILURE` if the caller holds the Main Watch lock. The GUI thread already holds its watch lock when the entry function starts. |
+| Modal loop ownership | During `runGui()`, only the GUI thread can start a modal loop on `exWatchDisp`. Other threads can request a dialog with `post()`. |
+| `exWatchLast` | During `ExApp::runGui()`, this pointer refers to the GUI thread’s watch. Use `ExTimer::init(exWatchMain, …)` for a timer that must run on the main thread. |
 
 The re-registration of the fd and handle, the registration limit and the end order can be checked in [Note of libec2-03](libec2-03.md#7-precautions-and-known-issues).
 
@@ -99,10 +111,10 @@ The next article looks at `ExRender` and how it redraws only the regions that ha
 
 ## References
 
-- Source: [github.com/execunix/extk](https://github.com/execunix/extk)(`extk-1.2/libex2/exwatch.h`, `exwatch.cpp`, `exwatch_w32.cpp`, `exevent.cpp`, `exthread.cpp`)
+- [ExWatch](../../../../libex2/excu/exwatch.h) · [Modal control types](../../../../libex2/extk/exmodal.h) · [GUI loop](../../../../libex2/extk/exmodal.cpp) · [Message queue](../../../../libex2/extk/exmessage.cpp)
 - [[libec2-03] The ExWatch event loop and platform-specific waits](libec2-03.md)
-- [[libec2-04] Connecting worker threads with ExTimer and ExEvent](libec2-04.md)
+- [[libec2-04] Connecting worker threads with ExTimer and ExEvCnt](libec2-04.md)
 - [[libex2-01] libex2 API reference (extk 1.2)](libex2-01.md)
 - [[appdemo-02] Starting and stopping two threads](appdemo-02.md)
 - [[libex2-02] ExCallback design compared with Photon callbacks and Qt signals and slots](libex2-02.md)
-- License: GPL-2.0+
+- License: MPL-2.0

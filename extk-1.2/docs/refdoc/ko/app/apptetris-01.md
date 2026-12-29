@@ -35,12 +35,12 @@ cmp "$work/first.png" "$work/again.png" && printf 'OK\n'
 
 | 단계 | 일반 실행 | `--snapshot` 지정 |
 | --- | --- | --- |
-| `runGame()` | [`EtHost::runGui()`](../api/EtHost.md#rungui)가 시작한 GUI 스레드에서 실행합니다. | 메인 스레드에서 바로 실행합니다. |
-| `EtHost::open()` | `Resizable`로 캔버스와 윈도우를 엽니다. | `Headless`로 메모리 캔버스를 만듭니다. |
+| `runGame()` | [`ExHost::runGui()`](../api/ExHost.md#rungui)가 시작한 GUI 스레드에서 실행합니다. | 메인 스레드에서 바로 실행합니다. |
+| `ExHost::open()` | `Resizable`로 캔버스와 윈도우를 엽니다. | `Headless`로 메모리 캔버스를 만듭니다. |
 | `GameView::create()` | 글꼴, 게임 모델, 위젯, 입력과 타이머를 준비합니다. | 같은 화면 구성 과정을 거칩니다. |
 | 출력 | `run()`이 이벤트 루프에 들어갑니다. | `renderPng()`로 한 번 그린 뒤 `finish()`로 종료합니다. |
 
-[EtHost](../../../../libextk/ethost.cpp)는 파일 출력 시 윈도우의 현재 크기만큼 Cairo 표면을 잘라 저장합니다. 이 경로에서는 타이머를 등록하더라도 루프에서 만료를 처리하지 않아 첫 블록의 높이가 일정합니다.
+[ExHost::renderPng()](../../../../libex2/exux/exhost.cpp)는 캔버스 픽셀 버퍼에서 현재 화면 크기에 맞는 영역을 `ExImage`로 참조해 PNG로 저장합니다. 이 경로에서는 타이머를 등록하더라도 루프에서 만료를 처리하지 않아 첫 블록의 높이가 일정합니다.
 
 ## 다시 시작할 때 달라지는 순서
 
@@ -50,7 +50,7 @@ cmp "$work/first.png" "$work/again.png" && printf 'OK\n'
 
 ## 출력 실패 구분하기
 
-`--seed 7x`, 같은 옵션의 중복, 값 누락, `-`로 시작하는 출력 인자는 사용법을 출력하고 종료 코드 1을 반환합니다. 파일은 기존 디렉터리에 지정해주세요. 같은 이름의 파일은 덮어씁니다. 글꼴 오류라면 [GameView::create()](../../../../apptetris/src/gameview.cpp)의 `ET_FONT`와 번들 글꼴 탐색을 확인해주세요. 블록 위치는 같고 글꼴만 달라져도 PNG의 바이트 비교는 실패합니다.
+`--seed 7x`, 같은 옵션의 중복, 값 누락, `-`로 시작하는 출력 인자는 사용법을 출력하고 종료 코드 1을 반환합니다. 파일은 기존 디렉터리에 지정해주세요. 같은 이름의 파일은 덮어씁니다. 글꼴 오류라면 [GameView::create()](../../../../apptetris/src/gameview.cpp)의 `EX_FONT`와 번들 글꼴 탐색을 확인해주세요. 블록 위치는 같고 글꼴만 달라져도 PNG의 바이트 비교는 실패합니다.
 
 ## 마치며
 

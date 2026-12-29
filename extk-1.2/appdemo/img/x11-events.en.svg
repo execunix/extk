@@ -1,6 +1,6 @@
 <svg xml:lang="en" xmlns="http://www.w3.org/2000/svg" width="960" height="306" viewBox="0 0 960 306" role="img" aria-labelledby="title desc">
-  <title id="title">AppDemo input and screen updates on X11</title>
-  <desc id="desc">WatchGui reads the X11 socket and the Xlib queue, then dispatches ExMsg events. The GUI processes the messages, renders with Cairo, and checks Xlib for pending input after presenting the frame.</desc>
+  <title id="title">appdemo input and screen updates on X11</title>
+  <desc id="desc">WatchGui reads the X11 socket and the Xlib queue, then dispatches ExMsg events. The GUI processes the messages, renders with EXGL or Cairo, and checks Xlib for pending input after presenting the frame, when the window is hidden, or when there is no damage.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M0 0L10 5 0 10z" fill="#385e79"/>
@@ -14,7 +14,7 @@
     </style>
   </defs>
   <rect width="960" height="306" fill="#f9fcff" rx="12"/>
-  <text class="label" x="480" y="31">AppDemo · Displaying a frame on X11</text>
+  <text class="label" x="480" y="31">appdemo · Displaying a frame on X11</text>
   <g transform="translate(22,52)">
     <rect class="step" width="188" height="72" rx="9"/>
     <text class="label" x="94" y="29">WatchGui</text><text x="94" y="53">X11 socket · epoll</text>
@@ -23,14 +23,16 @@
     <text class="label" x="345" y="29">onXeventSample()</text><text x="345" y="53">ID · coordinates · key · text</text>
     <path class="flow" d="M458 36h36"/>
     <rect class="step" x="498" width="161" height="72" rx="9"/>
-    <text class="label" x="578" y="29">ExMsgFifo</text><text x="578" y="53">FIFO order</text>
+    <text class="label" x="578" y="29">ExMsgFifo</text><text x="578" y="53">256 slots · FIFO</text>
     <path class="flow" d="M659 36h36"/>
     <rect class="step" x="699" width="217" height="72" rx="9"/>
     <text class="label" x="807" y="29">DefWndProc()</text><text x="807" y="53">Filters · default · handler</text>
     <path class="flow" d="M807 72v54"/>
     <text x="706" y="104">Timers and damage</text>
     <rect class="draw" x="699" y="130" width="217" height="72" rx="9"/>
-    <text class="label" x="807" y="159">LcdOut::onFlush()</text><text x="807" y="183">ExCanvas · Cairo</text>
+    <text class="label" x="807" y="159">LcdOut::onFlush()</text><text x="807" y="183">EXGL / Cairo</text>
+    <path class="flow" stroke-dasharray="5 4" d="M699 145H679V119H376V76"/>
+    <text x="502" y="108">Hidden window or empty region</text>
     <path class="flow" d="M699 166h-36"/>
     <rect class="draw" x="498" y="130" width="161" height="72" rx="9"/>
     <text class="label" x="578" y="159">XPutImage()</text><text x="578" y="183">XFlush()</text>

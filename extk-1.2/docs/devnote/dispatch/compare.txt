@@ -1,0 +1,8 @@
+libex2 nested    A(A)/AC
+libex2 direct, pool reuse, link expiry: OK
+Wayland nested   A(AC)/AC
+libex2 code 0    CAB/CAB
+libex2 code 1    CAB/CB
+libex2 code 2    CA/CA
+libex2 code 3    CA/CB
+GLib check       AB/B

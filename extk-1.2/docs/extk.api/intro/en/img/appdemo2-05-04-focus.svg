@@ -9,7 +9,7 @@
   <text x="144" y="52.61" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">Finding the widget that handles a key</text>
   <polyline points="38,88 882,88" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
   <rect x="233" y="116" width="454" height="70" rx="10" fill="#EAF2FF" stroke="#8DB2EB" stroke-width="1.5"/>
-  <text x="460.0" y="143.83" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">WndMain::onFilter() · EtDialog::active()</text>
+  <text x="460.0" y="143.83" font-size="16.8" font-weight="700" fill="#174998" text-anchor="middle">WndMain::onFilter() · ExDialog::active()</text>
   <text x="460.0" y="171.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">ExFocusScope::dispatchKey() · Focused widget to parents</text>
   <polyline points="460,186 460,210.5" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
   <polyline points="241,210.5 679,210.5" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>

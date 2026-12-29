@@ -1,20 +1,45 @@
 #
 # Copyleft 2007 C.H Park <execunix@gmail.com>
+# SPDX-License-Identifier: MIT
 #
 
 #############################################################################
 # Tool Chain
 TOPDIR := ..
-# Keep the Cairo ABI and ship a separate EXGL executable and font pack.
-RENDERER ?= exgl
-ifeq ($(RENDERER),both)
-all clean release install strip: cairo exgl
-cairo exgl:
-	$(MAKE) $(or $(MAKECMDGOALS),all) RENDERER=$@
-.PHONY: all clean release install strip cairo exgl
+CONF_CAIRO ?= n
+ifneq ($(CONF_CAIRO),n)
+ifneq ($(CONF_CAIRO),y)
+$(error CONF_CAIRO must be y or n)
+endif
+endif
+
+ifneq ($(filter both,$(MAKECMDGOALS)),)
+# Both variants check the same libex2 output. Run their submakes in sequence.
+BOTH_GOALS := $(or $(filter-out both,$(MAKECMDGOALS)),all)
+.PHONY: both all clean release install strip
+all clean release install strip: both
+both:
+	$(MAKE) $(BOTH_GOALS) CONF_CAIRO=y
+	$(MAKE) $(BOTH_GOALS) CONF_CAIRO=n
 else
 include $(TOPDIR)/mkcore/config.mk
-include $(TOPDIR)/libex2/renderer.mk
+include $(TOPDIR)/libex2/exgl.mk
+ifeq ($(CONF_CAIRO),n)
+RENDER_SUFFIX := _exgl
+CONF_IMAGE_PACK ?= y
+ifeq ($(CONF_IMAGE_PACK),y)
+DFLAG += -DEX_IMAGE_PACK
+else ifneq ($(CONF_IMAGE_PACK),n)
+$(error CONF_IMAGE_PACK must be y or n)
+endif
+endif
+ifneq ($(MAKECMDGOALS),clean)
+ifneq ($(CONF_CAIRO)$(CONF_IMAGE_PACK),ny)
+ifneq ($(CONF_IMAGE_BMP)$(CONF_IMAGE_PNG),yy)
+$(error appdemo requires BMP and PNG for Cairo or EXGL without an image pack)
+endif
+endif
+endif
 
 # Should be setup first the toolchain.
 # . /opt/fsl-imx-xwayland/5.15-kirkstone/environment-setup-cortexa9t2hf-neon-poky-linux-gnueabi
@@ -54,7 +79,7 @@ COBJS = $(addprefix $(OBJDIR)/, $(addsuffix .o, $(basename $(CSRCS))))
 CXXOBJS = $(addprefix $(OBJDIR)/, $(addsuffix .o, $(basename $(CCSRCS))))
 CXXOBJS += $(addprefix $(OBJDIR)/, $(addsuffix .o, $(basename $(CXXSRCS))))
 
-INCS += -I../libex2 -Isrc
+INCS += $(EXTK_INCS) -Isrc
 ifeq ($(CONF_X11), y)
 INCS += -I$(SDKTARGETSYSROOT)/usr/include/X11
 endif
@@ -65,18 +90,22 @@ ifeq ($(CONF_X11), y)
 LIBS += -lX11
 endif
 LIBS += -lpthread -lm
+ifeq ($(CONF_CAIRO),y)
+include $(TOPDIR)/mkcore/cairo.mk
+endif
 ifeq ($(LINK_LIBEX2_AR), y)
 TARGET := $(OBJDIR)_a.bin
 LIBS += $(RENDER_LIBS)
 EX2_TARGET := target-ar
-EX2_FILE := $(OUTDIR)/libex2$(CONF)$(MACH)$(RENDER_SUFFIX).a
+EX2_FILE := $(OUTDIR)/libex2$(CONF)$(MACH).a
 ALIBS += $(EX2_FILE)
 else
 TARGET := $(OBJDIR).bin
 EX2_TARGET := target-so
-EX2_FILE := $(OUTDIR)/libex2$(CONF)$(MACH)$(RENDER_SUFFIX).so
-LIBS += -lex2$(CONF)$(MACH)$(RENDER_SUFFIX)
+EX2_FILE := $(OUTDIR)/libex2$(CONF)$(MACH).so
+LIBS += -lex2$(CONF)$(MACH) -Wl,-rpath,'$$ORIGIN'
 endif
+LIBS += $(CAIRO_LIBS)
 #LIBS += -ltemplate # Keep the line.
 
 #VPATH = . # deprecated
@@ -93,31 +122,27 @@ include $(TOPDIR)/libex2/profile.mk
 
 all: $(TARGET)
 
-ifeq ($(RENDERER),exgl)
-# Native tool, even when the application is cross-compiled.
-HOSTCXX ?= g++
-HOST_PKG_CONFIG ?= pkg-config
+ifeq ($(CONF_CAIRO),n)
 FONT_TOOL := $(OBJDIR)/tools/exgl_bake
 FONT_PACK := $(OBJDIR).fonts
 BAKE_SOURCES := tools/exgl_bake.cpp
 BAKE_PACKAGES := freetype2
 ifeq ($(CONF_IMAGE_PACK),y)
 IMAGE_PACK := $(OBJDIR).images
-BAKE_SOURCES += tools/exgl_images.cpp $(addprefix ../libex2/,eximage.cpp exim-io-bmp.cpp \
-    exim-io-png.cpp exim-io-jpg.cpp exglbitmap.cpp exgeomet.cpp extools.cpp exiconv.cpp exobject.cpp)
-BAKE_FLAGS := -DEX_BAKE_IMAGES -DEX_RENDER_EXGL -DEX_NO_JPEG
+BAKE_SOURCES += tools/exgl_images.cpp $(addprefix ../libex2/extk/,eximage.cpp exim-io-bmp.cpp \
+    exim-io-png.cpp exim-io-jpg.cpp exgeomet.cpp) ../libex2/exgl/exglbitmap.cpp \
+    $(addprefix ../libex2/excu/,extools.cpp exiconv.cpp exobject.cpp)
+BAKE_FLAGS := -DEX_BAKE_IMAGES -DEX_NO_JPEG
 BAKE_PACKAGES += libpng
 $(TARGET): $(IMAGE_PACK)
 $(IMAGE_PACK): $(FONT_TOOL) res/img/S01090.bmp res/img/S01051.PNG
 	$(FONT_TOOL) --images $@.tmp $(filter-out $<,$^)
 	mv -f $@.tmp $@
-else ifneq ($(CONF_IMAGE_BMP)$(CONF_IMAGE_PNG),yy)
-$(error appdemo without an image pack requires BMP and PNG)
 endif
 $(TARGET): $(FONT_PACK)
-$(FONT_TOOL): $(BAKE_SOURCES) $(wildcard ../libex2/*.h) Makefile $(PROFILE_STAMP)
+$(FONT_TOOL): $(BAKE_SOURCES) $(wildcard ../libex2/excu/*.h ../libex2/exgl/*.h ../libex2/extk/*.h) Makefile $(PROFILE_STAMP)
 	@mkdir -p $(dir $@)
-	$(HOSTCXX) -std=c++17 -O2 $(BAKE_FLAGS) $(BAKE_SOURCES) $$($(HOST_PKG_CONFIG) --cflags --libs $(BAKE_PACKAGES)) -o $@
+	$(HOSTCXX) -std=c++17 -O2 $(EXTK_INCS) $(BAKE_FLAGS) $(BAKE_SOURCES) $$($(HOST_PKG_CONFIG) --cflags --libs $(BAKE_PACKAGES)) -o $@
 
 $(FONT_PACK): $(FONT_TOOL) res/font/NanumGothic.ttf res/font/NanumGothicBold.ttf
 	$(FONT_TOOL) res $@.tmp
@@ -140,13 +165,13 @@ $(OBJDIR)/%.o: %.cpp $(OBJDIR)/%.d
 	$(CXX) $(DEPFLAGS) $(CXXFLAGS) -c $< -o $@
 
 # Also support standalone builds in a fresh OUTDIR. Request only the library
-# that matches the selected renderer and link mode.
+# that matches the selected link mode.
 .PHONY: force-libex2
 $(EX2_FILE): force-libex2
-	$(MAKE) -C $(TOPDIR)/libex2/$(EX2_TARGET) all RENDERER=$(RENDERER) OUTDIR="$(OUTDIR)"
+	$(MAKE) -C $(TOPDIR)/libex2/$(EX2_TARGET) all OUTDIR="$(OUTDIR)"
 
-$(TARGET): $(COBJS) $(CXXOBJS) $(EX2_FILE) Makefile
-	$(CXX) $(COBJS) $(CXXOBJS) $(ALIBS) $(LDFLAGS) -o $@
+$(TARGET): $(COBJS) $(CXXOBJS) $(CAIRO_OBJ) $(EX2_FILE) Makefile
+	$(CXX) $(COBJS) $(CXXOBJS) $(CAIRO_OBJ) $(ALIBS) $(LDFLAGS) -o $@
 
 strip: all
 	$(STRIP) -d $(TARGET)

@@ -28,7 +28,7 @@ printf 'A\xe1\x84\x92\xe1\x85\xa1\xe1\x86\xabB\nA한B\nAㅎㅏㄴB\n' > "$work/w
 
 ## 검색용 문자열에서 원문 위치 찾기
 
-[EditorView::search()](../../../../extkbldr/src/workbench.cpp)는 작업 폴더와 검색어를 [searchWorkFiles()](../../../../extkbldr/src/workfiles.cpp)에 넘깁니다. 검색어와 각 파일을 [NFC로 정규화](../api/EtTextLayout.md#etnormalizenfc)하고 ASCII를 소문자로 바꿉니다. `findLines()`는 줄마다 첫 일치 위치를 찾은 다음 `etGraphemeBoundaries()`가 돌려준 글자 경계에서 이 위치가 몇 번째 글자에 속하는지 이진 탐색합니다.
+[EditorView::search()](../../../../extkbldr/src/workbench.cpp)는 작업 폴더와 검색어를 [searchWorkFiles()](../../../../extkbldr/src/workfiles.cpp)에 넘깁니다. 검색어와 각 파일을 [NFC로 정규화](../api/ExTextLayout.md#exnormalizenfc)하고 ASCII를 소문자로 바꿉니다. `findLines()`는 줄마다 첫 일치 위치를 찾은 다음 `exGraphemeBoundaries()`가 돌려준 글자 경계에서 이 위치가 몇 번째 글자에 속하는지 이진 탐색합니다.
 
 | 첫 줄의 표현 | 글자 경계의 바이트 오프셋 | `B`를 가리키는 값 |
 | --- | --- | --- |
@@ -40,7 +40,7 @@ printf 'A\xe1\x84\x92\xe1\x85\xa1\xe1\x86\xabB\nA한B\nAㅎㅏㄴB\n' > "$work/w
 
 ## 조합과 확정 사이의 선택 영역
 
-`B`를 선택하고 한글 입력기로 한 글자를 조합해보면 됩니다. [EtTextInput](../api/EtTextInput.md)의 `Preedit`가 도착하면 `textInput()`은 `preedit`와 조합 커서만 바꿉니다. 조합이 취소되거나 포커스가 사라지면 임시 표시가 지워지고 원문은 남습니다. 확정 입력은 `anchor`와 `caret` 중 작은 값부터 큰 값까지 한 번에 교체합니다.
+`B`를 선택하고 한글 입력기로 한 글자를 조합해보면 됩니다. [ExTextInput](../api/ExTextInput.md)의 `Preedit`가 도착하면 `textInput()`은 `preedit`와 조합 커서만 바꿉니다. 조합이 취소되거나 포커스가 사라지면 임시 표시가 지워지고 원문은 남습니다. 확정 입력은 `anchor`와 `caret` 중 작은 값부터 큰 값까지 한 번에 교체합니다.
 
 `replace()`는 [Edit 기록](../../../../extkbldr/src/texteditor.h)에 교체 전 커서, 시작 위치, 삭제한 문자열과 삽입한 문자열을 넣습니다. `apply()`는 버퍼를 수정하고 `indexLines()`로 줄 시작점을 다시 만듭니다. 편집으로 이웃 글자가 합쳐질 수 있어 커서를 글자 경계에 맞춥니다. `Ctrl+Z`는 삭제한 문자열과 이전 선택을 복구하고 `Ctrl+Y`는 삽입을 재적용합니다.
 

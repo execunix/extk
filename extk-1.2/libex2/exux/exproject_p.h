@@ -1,0 +1,22 @@
+/*
+ * Copyright (C) 2007 C.H Park <execunix@gmail.com>
+ * SPDX-License-Identifier:     MPL-2.0
+ */
+
+#ifndef __exproject_p_h__
+#define __exproject_p_h__
+
+#include <string>
+#include <vector>
+
+// Shared by project saves and code generation. Stage all files before replacing any.
+struct ExTextFile {
+    std::string path;
+    std::string text;
+};
+
+bool exReadTextFile(const std::string& file, std::string& text);
+bool exSameFile(const std::string& a, const std::string& b);
+bool exWriteTextFiles(const std::vector<ExTextFile>& files, std::string& err);
+
+#endif//__exproject_p_h__

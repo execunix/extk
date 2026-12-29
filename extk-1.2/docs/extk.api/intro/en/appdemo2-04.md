@@ -56,7 +56,7 @@ The order to open the two modals is covered in [Part 08](appdemo2-08.md).
 | --- | --- | --- |
 | First Menu Row | `menu/menu_0` | All 8 rows are direct children of `menu`. |
 | Counter Increase Button | `PageWidgets/btn_inc` | The page takes care of the placement and input of buttons. |
-| Animation stage and robots | `PageAnim/stage/robot` | [The robot widget](../../../../appdemo2/src/view/wgtpages.cpp) displays the finished frame in `EtSurface`. If the frame is not ready, the parent `stage` will draw it. |
+| Animation stage and robots | `PageAnim/stage/robot` | [The robot widget](../../../../appdemo2/src/view/wgtpages.cpp) displays the finished frame in `ExSurface`. If the frame is not ready, the parent `stage` will draw it. |
 | Info Page Images | `PageAbout/about_image` | You can drag in the text. |
 | First row of user list view | `WgtUserListPopup/user_profiles_list/WgtList/row_0` | In frame(`user_profiles_list`), there is a list view(`WgtList`). |
 | Name field | `WgtUserEdit/user_name` | Since the editor is a direct child of the window, the path starts here. |
@@ -82,7 +82,7 @@ pages[2] = &pageAbout;
 ```
 
 `pages[]` is an array that finds three pages that have already been created by number.
-The connection to the tree is made when each page of [ExWidget::init()](../../../../libex2/exwidget.cpp) calls its parent `attachTail(this)`.
+The connection to the tree is made when each page of [ExWidget::init()](../../../../libex2/extk/exwidget.cpp) calls its parent `attachTail(this)`.
 Pass `nullptr` as the last argument to defer the initial rectangle until `layout()`.
 
 ### Trace the increment button
@@ -110,7 +110,9 @@ When you add a new button, look for the code on the page to put the button in th
 | Show changes | [Update the counter](../../../../appdemo2/src/view/wgtpages.cpp) | Request `damage()` on the page that draws the gauge and counter. |
 
 If you separate the button name from the label on the screen, you can use the same automated commands even if you change the display language.
-[WgtButton::init()](../../../../appdemo2/src/view/wgtbutton.cpp) sets the default flag in [EtButton](../../../../libextk/etbutton.cpp) and then connects the app's drawing function.
+The [WgtButton](../../../../appdemo2/src/view/wgtbutton.h) on this page follows the inheritance chain `ExWidget` → [ExBasic → ExLabel](../../../../libex2/exux/exbasic.h) → [ExButton](../../../../libex2/exux/exbutton.h) → `WgtButton`.
+Both XML `<Image>` and `<Label>` create an `ExLabel`. XML `<Button>` creates an `ExXmlButton`, which derives directly from `ExBasic`.
+[WgtButton::init()](../../../../appdemo2/src/view/wgtbutton.cpp) calls [ExButton::init()](../../../../libex2/exux/exbutton.cpp) to set the default flags, then installs the app’s drawing function.
 
 ## 3. Convert parent coordinates to window coordinates
 
@@ -130,7 +132,7 @@ When the coordinates change, the width and height are the same.
 | `visualRgn` | Subtract the front opaque area from `extent` | Areas that can actually be drawn |
 | `setSelect(ExBox)` | Four-way margin to apply to non-empty `extent` | Set display size and other input areas |
 
-[Coordinate Calculation](../../../../libex2/exwidget.cpp) · [Crossing the Parent Area](../../../../libex2/exwidget.cpp) · [Opaque area excluded](../../../../libex2/exwidget.cpp) · [Determining input range](../../../../libex2/exwidget.h) · [Pointer Comparison](../../../../appdemo2/src/view/wgtpages.cpp)
+[Coordinate Calculation](../../../../libex2/extk/exwidget.cpp) · [Crossing the Parent Area](../../../../libex2/extk/exwidget.cpp) · [Opaque area excluded](../../../../libex2/extk/exwidget.cpp) · [Determining input range](../../../../libex2/extk/exwidget.h) · [Pointer Comparison](../../../../appdemo2/src/view/wgtpages.cpp)
 
 **In the layout callback, calculate each child’s position from the new `area`.** The `calcRect()` method uses the stored origin.
 The previous point may remain until the next curling is performed immediately after the parent is moved.
@@ -144,19 +146,19 @@ At startup and on resize, each parent passes a new rectangle to its children. On
 
 ### Lay out the tree on the first WM_CREATE
 
-1. `ExWindow::init()` stores [Initial size of window](../../../../libex2/exwindow.cpp) in `area`.
+1. `ExWindow::init()` stores [Initial size of window](../../../../libex2/extk/exwindow.cpp) in `area`.
 2. [One-time filter](../../../../appdemo2/src/view/wndmain.cpp) reads `self->area.w` and `self->area.h` in `WM_CREATE` and calls `window->layout(ar)`. return value `Ex_Break | Ex_Remove` terminates the current message process and removes this filter.
-3. [ExWidget::layout()](../../../../libex2/exwidget.cpp) saves the new `area` and calls the `Ex_CbLayout` listener to `Ex_LayoutInit` status. In the window, you can place a request from the menu to each row.
-4. The container displays `cbinfo->subtype = Ex_LayoutDone` when all child widgets are placed. Currently, `layout()` calls the listener without checking this value, and then sets `Ex_Exposed`. In the visible tree, [setRebuildFlag()](../../../../libex2/exwidget.cpp) requests a recalculation on ancestors with canvas.
-5. Collect areas before and after movement in [Curling steps of the next render](../../../../libex2/exrender.cpp) and calculate new origin and visible areas.
+3. [ExWidget::layout()](../../../../libex2/extk/exwidget.cpp) saves the new `area` and calls the `Ex_CbLayout` listener to `Ex_LayoutInit` status. In the window, you can place a request from the menu to each row.
+4. The container displays `cbinfo->subtype = Ex_LayoutDone` when all child widgets are placed. Currently, `layout()` calls the listener without checking this value, and then sets `Ex_Exposed`. In the visible tree, [setRebuildFlag()](../../../../libex2/extk/exwidget.cpp) requests a recalculation on ancestors with canvas.
+5. Collect areas before and after movement in [Curling steps of the next render](../../../../libex2/extk/exrender.cpp) and calculate new origin and visible areas.
 
-The [main window](../../../../appdemo2/src/view/wndmain.cpp) uses `EtStackLayout` to position hidden pages in the same rectangle.
+The [main window](../../../../appdemo2/src/view/wndmain.cpp) uses `ExStackLayout` to position hidden pages in the same rectangle.
 So when you switch pages, you don't need to create a new window or re-calculate the payload size.
 
 ```cpp
 ExRect content((gap + nav_w) + gap, body_y,
                ((area.w - nav_w) - (gap * 3)), body_h);
-EtStackLayout stack;
+ExStackLayout stack;
 for (auto* page : pages) {
     stack.addWidget(page);
 }
@@ -180,7 +182,7 @@ X11 and Windows return `Ex_Break` after [LcdOut::onSize()](../../../../appdemo2/
 If the replacement is successful, update the screen size and the upper limit of the input coordinates, call `window->layout()`, and specify the entire window as the update region.
 Popup restricts panel size and drag position within an overlay that covers the entire window.
 
-[X11 buffer replacement](../../../../appdemo2/src/lcdout.cpp) · [fb0 Initial Size](../../../../appdemo2/src/watch.cpp) · [Rotate Conversion](../../../../libex2/exscreen.cpp) · [Popup Location Limitation](../../../../appdemo2/src/view/popupdrag.cpp)
+[X11 buffer replacement](../../../../appdemo2/src/lcdout.cpp) · [fb0 Initial Size](../../../../appdemo2/src/watch.cpp) · [Rotate Conversion](../../../../libex2/extk/exscreen.cpp) · [Popup Location Limitation](../../../../appdemo2/src/view/popupdrag.cpp)
 
 ## 5. Show and hide menus and pages
 
@@ -229,14 +231,14 @@ EOF
 
 **note the output interpretation.** [enum output function](../../../../appdemo2/src/appdemo2.cpp) will only display each widget's own `isFlagVisible()`.
 The button's display flag may be on, even within a hidden page.
-Visibility considered even by ancestors is checked with [isVisible()](../../../../libex2/exwidget.cpp).
+Visibility considered even by ancestors is checked with [isVisible()](../../../../libex2/extk/exwidget.cpp).
 If the window manager changed the initial size, substitute the actual root dimensions into the formula in Section 1.
 
 ### What to check when closing the window
 
 When you hide a page, you keep the object for the next display.
 When you exit the app, [Deleting objects with destroy() in the window](../../../../appdemo2/src/appdemo2.cpp) follows.
-[ExWidget::destroy()](../../../../libex2/exwidget.cpp) terminates the widget's lifetime, disconnects the tree, and passes `Ex_CbDestroyed`.
+[ExWidget::destroy()](../../../../libex2/extk/exwidget.cpp) terminates the widget's lifetime, disconnects the tree, and passes `Ex_CbDestroyed`.
 [`WndMain::stopDisplay()`](../../../../appdemo2/src/view/wndmain.cpp) grabs Main Watch's lock and cleans up the display timer and pending values until the callback is finished.
 [`WndMain::onDestroyed()`](../../../../appdemo2/src/view/wndmain.cpp) calls `stopDisplay()`, closes the input method, cleans up pointer marks and temporary input filters, and stops playing the robot. If you've already turned off the display timer while exiting `run_window()`, `stopDisplay()` will return immediately.
 If the new widget registers a timer or window filter, also specify where to turn it off.

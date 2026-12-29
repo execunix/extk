@@ -1,12 +1,13 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #ifndef __wgtmenu_h__
 #define __wgtmenu_h__
 
-#include <ex2.h>
+#include "../../../appcommon/appcr.h"
+#include <extk2.h>
 #include <list>
 
 class WndMain;
@@ -32,7 +33,7 @@ public:
     void attach(Menu* menu);
 public:
     ExWidget* view; // ref
-    cr_text_extents_t extents;
+    AppCr::TextExtents extents;
 public:
     ~Menu();
     Menu();

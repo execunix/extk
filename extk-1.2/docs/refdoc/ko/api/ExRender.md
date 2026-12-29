@@ -4,7 +4,7 @@
 
 `ExWindow`에서 가려진 영역과 바뀐 영역을 계산하고 다시 그릴 부분을 캔버스에 그립니다.
 
-[libex2/exrender.h](../../../../libex2/exrender.h) · [libex2/exrender.cpp](../../../../libex2/exrender.cpp)
+[libex2/extk/exrender.h](../../../../libex2/extk/exrender.h) · [libex2/extk/exrender.cpp](../../../../libex2/extk/exrender.cpp)
 
 [`render`](#render)
 
@@ -15,7 +15,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static void render(ExCanvas* canvas, ExWidget* widget);
 
@@ -36,7 +36,13 @@ static void render(ExCanvas* canvas, ExWidget* widget, ExRegion* painted);
 
 배치나 형제 순서가 바뀌어 `Ex_Rebuild`가 설정되면 앞쪽 위젯부터 가림 영역을 다시 계산합니다. 그릴 때는 뒤쪽부터 각 위젯의 가시 영역과 갱신 영역이 겹치는 부분을 그립니다. 윈도우 경계를 벗어난 부분은 잘라내고 갱신 목록을 비우기 전에 `painted`에 최종 영역을 복사합니다. 영역이 비어 있으면 그리기를 생략합니다.
 
-전용 캔버스(`Ex_HasOwnGC`)가 있으면 위젯의 배경과 자식을 먼저 그립니다. 부모에 복사할 때는 불투명한 자식이 그린 픽셀도 포함합니다. 이동 후 새로 드러나는 부분이 없고 내용이 그대로라면 기존 이미지를 재사용합니다. 호환용 `render4MT()`도 GUI 스레드에서 같은 경로를 사용합니다. 별도 스레드에서 생성한 영상은 [EtSurface](EtSurface.md)로 전달해주세요.
+렌더러는 위젯 트리를 순회하면서 현재 프레임의 갱신 영역을 사용하고 그리기가 끝나면 비웁니다. [Draw 콜백](ExCallback.md#exdrawfunc)에서는 위젯을 조작하거나 `damage()`로 다음 프레임을 요청하면 안 됩니다.
+
+`canvas->update`에 연결한 [고정 저장소](ExRegion.md#exregion)가 넘치면 렌더러가 전체 영역을 다시 그립니다.
+별도로 전달한 `painted`의 용량이 부족하면 `painted->overflowed()`로 확인하고 화면 전체를 전송해주세요.
+이 저장소는 연결한 `ExRegion` 하나에만 적용됩니다. 다른 영역의 저장소와 앱의 [Cairo 컨텍스트](AppCr.md#appcr)는 별도로 관리합니다.
+
+전용 캔버스(`Ex_HasOwnGC`)가 있으면 위젯의 배경과 자식을 먼저 그립니다. 부모에 복사할 때는 불투명한 자식이 그린 픽셀도 포함합니다. 이동 후 새로 드러나는 부분이 없고 내용이 그대로라면 기존 이미지를 재사용합니다. 호환용 `render4MT()`도 GUI 스레드에서 같은 경로를 사용합니다. 별도 스레드에서 생성한 영상은 [ExSurface](ExSurface.md)로 전달해주세요.
 
 **Returns**
 
@@ -57,7 +63,7 @@ static void render(ExCanvas* canvas, ExWidget* widget, ExRegion* painted);
 메모리 캔버스에 첫 프레임을 렌더링한 뒤 8 × 6 크기의 위젯을 이동합니다. 두 번째 프레임에서 갱신할 사각형을 출력하고 변경 없이 한 번 더 렌더링합니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 
 int main() {
@@ -89,4 +95,4 @@ int main() {
 
 그리기가 끝나면 렌더러가 `canvas->update`를 비웁니다. 화면에 복사할 영역은 별도 객체인 `painted`에서 읽어주세요.
 
-[이 예제 빌드와 실행](README.md#독립-예제-실행) · [render.cpp](../../../../libextk/tests/render.cpp) · [페이지 처음](#exrender-api) · [API 색인](README.md)
+[이 예제 빌드와 실행](README.md#독립-예제-실행) · [render.cpp](../../../../libex2/exux/tests/render.cpp) · [페이지 처음](#exrender-api) · [API 색인](README.md)

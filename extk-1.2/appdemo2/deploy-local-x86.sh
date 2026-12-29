@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: MIT
 #
 # Clear the leftovers of the former run on this host.
 # Called by the "deploy" task of .vscode/tasks.json before a local launch.

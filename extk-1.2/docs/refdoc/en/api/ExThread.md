@@ -4,7 +4,7 @@
 
 Run computations or read files on a worker thread.
 
-[libex2/exthread.h](../../../../libex2/exthread.h) · [libex2/exthread.cpp](../../../../libex2/exthread.cpp)
+[libex2/excu/exthread.h](../../../../libex2/excu/exthread.h) · [libex2/excu/exthread.cpp](../../../../libex2/excu/exthread.cpp)
 
 [`create`](#create) · [`join`](#join) · [`self`](#self) · [`getState`](#getstate) · [`ExInitProcess`](#exinitprocess) · [`ExFiniProcess`](#exfiniprocess) · [`ExGetCurrentTime`](#exgetcurrenttime) · [`ExThreadGetTime`](#exthreadgettime)
 
@@ -15,7 +15,7 @@ Run a procedure on a new thread.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 explicit ExThread(const char* name) noexcept;
 bool create(const Proc& proc, size_t stacksize = 1048576UL, bool joinable = true);
@@ -36,7 +36,7 @@ bool create(const Proc& proc, size_t stacksize = 1048576UL, bool joinable = true
 
 Bind a member function with `Proc(this, &Loader::run)` or a free function with `Proc(&run, data)`. `Proc` stores the original function pointer inline and invokes it with its original type. Use `ExThread*` or `const ExThread*` for the thread argument. A derived argument requires the receiver and the thread to be the same object. The function returns `0U`.
 
-`ExThread::Mutex` and `ExThreadMutex` are aliases for [ExMutex](ExMutex.md#lock). Neither `ExThread` nor `ExMutex` can be copied or moved. The `ExThread` destructor does not wait for the thread to finish. The owner keeps the thread object and receiver alive and prevents concurrent calls to `create()` and `join()`. For a detached worker, keep both objects alive until `getState()` returns `Idle` again. On Linux, `create()` leaves scheduling priority at its default. Use [ExWatch](ExWatch.md) for timers and I/O.
+Neither `ExThread` nor [ExMutex](ExMutex.md#lock) can be copied or moved. The `ExThread` destructor does not wait for the thread to finish. The owner keeps the thread object and receiver alive and prevents concurrent calls to `create()` and `join()`. For a detached worker, keep both objects alive until `getState()` returns `Idle` again. On Linux, `create()` leaves scheduling priority at its default. Use [ExWatch](ExWatch.md) for timers and I/O.
 
 **Returns**
 
@@ -57,7 +57,7 @@ Wait for a started thread to finish.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool join(uint wait = 4000U);
 ```
@@ -93,7 +93,7 @@ Find the object registered for the calling thread.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static ExThread* self() noexcept;
 ```
@@ -123,7 +123,7 @@ Linux and Windows. Callable from any thread.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 enum class State : uint8 { Idle, Borrowed, Joinable, Detached };
 State getState() const noexcept;
@@ -154,7 +154,7 @@ Linux, Windows.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool ExInitProcess(ExWatch* self, const char* pathname = nullptr);
 ```
@@ -189,7 +189,7 @@ Linux, Windows.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void ExFiniProcess();
 ```
@@ -219,7 +219,7 @@ Linux, Windows.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void ExGetCurrentTime(ExTimeVal* result) noexcept;
 ```
@@ -253,7 +253,7 @@ Linux, Windows.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 uint64 ExThreadGetTime() noexcept;
 ```
@@ -283,7 +283,7 @@ Linux, Windows.
 The worker compares its argument with the current thread. After `join()`, the program prints `same=1`.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 
 struct Loader : ExThread {

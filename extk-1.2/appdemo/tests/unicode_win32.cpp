@@ -1,9 +1,9 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
-#include <ex2.h>
+#include <extk2.h>
 #include <exiconv.h>
 #include <exwproc.h>
 #include <exgdiobj.h>

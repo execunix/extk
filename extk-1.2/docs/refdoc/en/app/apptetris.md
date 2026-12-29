@@ -33,7 +33,7 @@ On X11 or Windows, move the falling pieces to fill rows. You can also save the o
 | `--snapshot FILE.png` | Save the initial screen as a 720 × 720 PNG and exit without opening a game window. The output directory must exist. An existing file with the same name is overwritten. |
 | `-h`, `--help` | Print usage information and exit. |
 
-In the Visual Studio distribution builds, `wmain()` converts UTF-16 arguments to UTF-8. A conversion failure exits with status `1` before option parsing. Quote paths containing spaces, for example `--snapshot "첫 화면.png"`. See [PNG output requirements](../api/EtHost.md#renderpng).
+In the Visual Studio distribution builds, `wmain()` converts UTF-16 arguments to UTF-8. A conversion failure exits with status `1` before option parsing. Quote paths containing spaces, for example `--snapshot "첫 화면.png"`. See [PNG output requirements](../api/ExHost.md#renderpng).
 
 ## Description
 
@@ -67,12 +67,12 @@ The distribution’s Windows build also handles single-character input from `WM_
 
 ## Environment
 
-The build requires a C++17 compiler, Cairo, FreeType, and other libraries. The Linux X11 build also requires the X11 development files. See `LIBS` and `ALIBS` in the [application Makefile](../../../../apptetris/Makefile) for the link dependencies. The [default Windows build](#build-and-run-on-windows) uses Cairo and the ICU library included in Windows 10 version 1903 and later.
+The game draws with EXGL. Linux builds require a C++17 compiler and development files for FreeType, ICU, zlib, libpng, and libjpeg. X11 builds also require the X11 development files. See `LIBS` and `ALIBS` in the [application Makefile](../../../../apptetris/Makefile) for the link dependencies. The [default Windows build](#build-and-run-on-windows) uses the ICU library included in Windows 10 version 1903 and later.
 
 | Variable | Description |
 | --- | --- |
-| `DISPLAY` | Selects the X server for [`ExApp::initX11()`](../../../../libex2/exapp.cpp). If unset, the application tries `:0.0`. The default screen must have a color depth of 24 or 32 bits and a `TrueColor` default visual. |
-| `ET_FONT` | Set a font file path. With an empty or unset value, a standard build looks for [NanumSquare](../../../../appdemo/res/font/NanumSquareEB.ttf) first. If the requested or bundled font is unavailable, [EtRes](../../../../libextk/etcore.cpp) tries other candidates. |
+| `DISPLAY` | Selects the X server for [`ExApp::initX11()`](../../../../libex2/extk/exapp.cpp). If unset, the application tries `:0.0`. The default screen must have a color depth of 24 or 32 bits and a `TrueColor` default visual. |
+| `EX_FONT` | Set a font file path. With an empty or unset value, a standard build looks for [NanumSquare](../../../../appdemo/res/font/NanumSquareEB.ttf) first. If the requested or bundled font is unavailable, [ExRes](../../../../libex2/exux/excore.cpp) tries other candidates. |
 | `CONF_X11` | On Linux, set to `y` for windowed and headless output, or `n` to generate PNG images without opening a window. Both configurations support the model and UI tests. |
 
 ## Files
@@ -80,9 +80,9 @@ The build requires a C++17 compiler, Cairo, FreeType, and other libraries. The L
 | Path | Purpose |
 | --- | --- |
 | [`apptetris/README.md`](../../../../apptetris/README.en.md) | Describes the build and basic controls. |
-| [`apptetris/src/main.cpp`](../../../../apptetris/src/main.cpp) | Parses command-line arguments. On X11 and Windows, [`EtHost::runGui()`](../api/EtHost.md#rungui) opens the window on the GUI thread. With `--snapshot`, the main thread writes the PNG. |
+| [`apptetris/src/main.cpp`](../../../../apptetris/src/main.cpp) | Parses command-line arguments. On X11 and Windows, [`ExHost::runGui()`](../api/ExHost.md#rungui) opens the window on the GUI thread. With `--snapshot`, the main thread writes the PNG. |
 | [VS2022 project](../../../../build-vs2022/apptetris/apptetris.vcxproj) · [VS2026 project](../../../../build-vs2026/apptetris/apptetris.vcxproj) | Build `apptetris.exe` for x64. |
-| [`apptetris/src/gameview.cpp`](../../../../apptetris/src/gameview.cpp) | Lays out the score, progress bar, and buttons as child widgets of [EtScreen](../../../../libextk/etwidget.h). Calls [ExTimer::initBound()](../api/ExTimer.md#initbound) to bind the timer to the screen's lifetime and [damage()](../api/ExWidget.md#damage) to mark areas for repainting. |
+| [`apptetris/src/gameview.cpp`](../../../../apptetris/src/gameview.cpp) | Lays out the score, progress bar, and buttons as child widgets of [ExScreen](../../../../libex2/exux/exbasic.h). Calls [ExTimer::initBound()](../api/ExTimer.md#initbound) to bind the timer to the screen's lifetime and [damage()](../api/ExWidget.md#damage) to mark areas for repainting. |
 | [`apptetris/src/tetris.h`](../../../../apptetris/src/tetris.h) · [`tetris.cpp`](../../../../apptetris/src/tetris.cpp) | Implement game state, piece movement, collision detection, line clearing, and scoring. |
 | [`apptetris/tests/tetris_test.cpp`](../../../../apptetris/tests/tetris_test.cpp) | Tests the initial state, movement, rotation, hard drops, pausing, and restarting. |
 | [`apptetris/tests/view_test.cpp`](../../../../apptetris/tests/view_test.cpp) | Tests keyboard and mouse input, window resizing, repaint regions, pixel equality with a full redraw, and callbacks after screen destruction. |
@@ -112,7 +112,7 @@ msbuild .\build-vs2026\extk-1.2-vs2026.sln /t:apptetris /p:Configuration=Debug /
 
 The application saves `initial.png` beside the executable. In Visual Studio 2022, build `build-vs2022\extk-1.2-x64.sln` and use the executable under `build-vs2022`. For a release build, replace `Debug` with `Release` in both commands.
 
-To use HarfBuzz with FreeType fonts, add `/p:ExtkUseHarfBuzz=true` to the MSBuild command and specify the x64 installation directory for HarfBuzz and ICU as described in the [shared settings](appdemo2.md#build-and-run-on-windows).
+Selecting `ExtkUseHarfBuzz=true` in the [shared settings](../../../../mkcore/extk-text.props) changes the link dependencies. Both configurations draw the game with EXGL. Saving a PNG requires neither Cairo nor HarfBuzz.
 
 ### Run on X11
 
@@ -155,7 +155,7 @@ make -C apptetris CONF_X11=y test-ui
 make -C apptetris CONF_X11=n test-ui
 ```
 
-The `test` target builds only the game model and requires no GUI libraries. The `test-ui` target runs in a [headless `ExWindow`](../../../../libextk/README.en.md#saving-a-png-without-a-display).
+The `test` target builds only the game model and requires no GUI libraries. The `test-ui` target runs in a [headless `ExWindow`](../../../../libex2/exux/README.en.md#saving-a-png-without-a-display).
 
 ## Classification
 

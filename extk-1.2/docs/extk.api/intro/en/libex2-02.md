@@ -6,7 +6,7 @@
 
 ## Overview
 
-In `libex2`, pressing and releasing a button invokes the callback attached to its widget. This article explains how [`ExCallback`](../../../../libex2/excallback.h) works and how to use it in widgets. Its design draws on **the QNX Photon widget library's callback model** and **Qt signals and slots**, adapting callback invocation to embedded systems.
+In `libex2`, pressing and releasing a button invokes the callback attached to its widget. This article explains how [`ExCallback`](../../../../libex2/excu/excallback.h) works and how to use it in widgets. Its design draws on **the QNX Photon widget library's callback model** and **Qt signals and slots**, adapting callback invocation to embedded systems.
 
 Suppose you want a button to gain focus on press and trigger an action only if the user releases it over the same button. The listener must distinguish a press from activation. After comparing the design with Photon and Qt, we'll see how one listener handles both events.
 
@@ -14,7 +14,7 @@ Suppose you want a button to gain focus on press and trigger an action only if t
 
 - `ExCallback` binds a member function directly to a widget. Its return code determines whether the next callback runs.
 - When a settings dialog filter consumes the Enter key, any new command it posts during that call is delivered separately.
-- One listener registered for `Ex_CbActivate` receives press, release, and activation events. Check `cbinfo->type` to distinguish them.
+- One listener registered for `Ex_CbActivate` receives press, release, and activation events. Check `info->type` to distinguish them.
 
 **Contents**
 
@@ -79,13 +79,13 @@ In [An example connecting two buttons to a function](#83-handling-multiple-widge
 
 ### Callback types by signature
 
-`Counter::change(ExWidget*, ExCbInfo*)` receives buttons and motion information. The drawing function receives the draw target and area, and the output function reflects the completed screen into the window. You can compare three things in [widget and window callback circle](libex2-01.md#callback-structures).
+`Counter::change(ExWidget*, ExCbInfo*)` receives the button and the action details via `ExCallback`. GUI builds add [`ExDrawFunc` and `ExFlushFunc`](../../../../libex2/extk/excbfunc.h) for drawing a widget and presenting the updated region of a window. Both return `void`. See [Callback structures](libex2-01.md#callback-structures) for the three signatures.
 
 See [ExPolyFunc](libec2-02.md#1-how-expolyfunc-stores-functions-and-captures) for how callbacks store free functions, member functions, and capturing lambdas. [Core callback types](libec2-02.md#4-core-callback-types) lists the signatures for I/O notifications and thread hooks.
 
 ## 4. Controlling the callback chain with return codes
 
-[Window message handler](../../../../libex2/exwproc.cpp) forwards the general message in the order of filters, defaults, and handlers. You can see the difference by returning `Ex_Continue` and `Ex_Break` corresponding to Photon's `Pt_CONTINUE` and `Pt_END` from the window filter.
+[Window message handler](../../../../libex2/extk/exwproc.cpp) forwards the general message in the order of filters, defaults, and handlers. You can see the difference by returning `Ex_Continue` and `Ex_Break` corresponding to Photon's `Pt_CONTINUE` and `Pt_END` from the window filter.
 
 | Filter's return value | Next processing of the same message | this filter in the following message |
 | --- | --- | --- |
@@ -94,7 +94,7 @@ See [ExPolyFunc](libec2-02.md#1-how-expolyfunc-stores-functions-and-captures) fo
 | `Ex_Remove` | Pass to the next filter. | Registration is unlocked. |
 | `Ex_End` | Stop forwarding with `Ex_Break`. | Registration is unlocked. |
 
-When the button listener returns `Ex_Break`, the remaining calls to that listener list are aborted. [Button Pressing Processing](../../../../libex2/exwproc.cpp) calls the listener and checks if the object is still valid. You can find out how to combine the return value and the range of processing in `Ex_Halt` in [callback return code](libec2-02.md#5-return-codes).
+When the button listener returns `Ex_Break`, the remaining calls to that listener list are aborted. [Button Pressing Processing](../../../../libex2/extk/exwproc.cpp) calls the listener and checks if the object is still valid. You can find out how to combine the return value and the range of processing in `Ex_Halt` in [callback return code](libec2-02.md#5-return-codes).
 
 ## 5. ExCbInfo
 
@@ -117,7 +117,7 @@ widget->invokeListener(Ex_CbActivate, &ci(Ex_CbActivate, 0, msg));   // Fill wit
 cb(obj, ci.set(Ex_CbUser + 1));                                      // set() returns a pointer
 ```
 
-[`set(type)` and `set(type, subtype)`](../../../../libex2/excallback.h) only replaces the specified field. To delete the previous message and data, specify a third argument like `ci.set(type, 0U, nullptr)`.
+[`set(type)` and `set(type, subtype)`](../../../../libex2/excu/excallback.h) only replaces the specified field. To delete the previous message and data, specify a third argument like `ci.set(type, 0U, nullptr)`.
 
 When timer expires, `exmsg` is empty. In [An example of distinguishing two timers](#87-timers), look for the timer that has expired with `info->timer()`.
 
@@ -134,7 +134,7 @@ When timer expires, `exmsg` is empty. In [An example of distinguishing two timer
 | Independent list | `ExCallbackList::add` / `remove` / `invoke` | When the app directly `invoke()` (self event bus) |
 | Independent list by type | `ExListenerList::add(…, type)` / `invoke(type, …)` | The app calls directly. Just like the widget listener |
 
-[Callback list](../../../../libex2/excallback.h) connects nodes to the pointer in `ExCallback`. Independent callback lists and window filters and handlers each use a bucket. The widget listener selects one of four buckets depending on the type and compares the whole type within it.
+[Callback list](../../../../libex2/excu/excallback.h) connects nodes to the pointer in `ExCallback`. Independent callback lists and window filters and handlers each use a bucket. The widget listener selects one of four buckets depending on the type and compares the whole type within it.
 
 ## 7. Invocation order and priority
 
@@ -142,7 +142,7 @@ Press `Setup` in [appdemo](appdemo-01.md) to open the configuration dialog and p
 
 ![If the configuration filter receives the Enter key and publishes the command 12345 and returns Ex_Break, the main filter does not receive the same key. A successful post command is passed to the configuration handler through filter and default handling with a separate message.](img/libex2-02-01-enter-command.svg)
 
-1. [`WgtSetup::init()`](../../../../appdemo/src/view/wgtsetup.cpp) registers the configuration filter as Priority 4. It is called before [Primary Priority 5](../../../../libex2/exwindow.h) in [`WndMain::onFilter()`](../../../../appdemo/src/view/wndmain.cpp).
+1. [`WgtSetup::init()`](../../../../appdemo/src/view/wgtsetup.cpp) registers the configuration filter as Priority 4. It is called before [Primary Priority 5](../../../../libex2/extk/exwindow.h) in [`WndMain::onFilter()`](../../../../appdemo/src/view/wndmain.cpp).
 2. When the dialog is open, `WgtSetup::onFilter()` publishes `WM_COMMAND` as `PostMessage()` and returns `Ex_Break` if `WM_KEYDOWN` has `wParam` as `VK_RETURN` What ends here is the processing of the current key message.
 3. The successful post command will later re-examine the filter. If the dialog is open and passes through the default processing, [`WgtSetup::onHandler()`](../../../../appdemo/src/view/wgtsetup.cpp) leaves the `wParam` value 12345 in the debug log.
 
@@ -158,10 +158,10 @@ You can register a member function, a static member function, a free function, o
 
 ### 8.2 Lambda expressions
 
-To log the widget name and callback type when the button is activated, pass a noncapturing lambda to `addListener()` and specify `Ex_CbActivate`. This example passes `nullptr` because the first parameter requires no additional data.
+To log the widget name and callback type for each stage of a button press, pass a noncapturing lambda to `addListener()` and specify `Ex_CbActivate`. This example passes `nullptr` because the first parameter requires no additional data.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 
 void traceButton(ExWidget& button) {
@@ -176,12 +176,12 @@ The lambda above converts to a function pointer. To capture state, store the clo
 
 ### 8.3 Handling multiple widgets with one listener
 
-![When you press and release the button, callback and pushback are only activated if the target is retained and not cancelled.](img/libex2-02-02-activation.svg)
+![The pressed button receives a release callback. Activation requires the same target under the pointer and no cancellation flag.](img/libex2-02-02-activation.svg)
 
-The listener below moves the focus to either button. Change the value only when the button is enabled. `bind()` initializes the two buttons and calls them once.
+The listener moves focus to the button you press and changes the value only on activation. Call `bind()` once after initializing both buttons.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 struct Counter : ExWindow {
     ExWidget plus, minus;
@@ -204,14 +204,20 @@ struct Counter : ExWindow {
 };
 ```
 
-A listener registered in `Ex_CbActivate` includes pressing, moving, releasing, and activating. The actual movement is separated by `cbinfo->type`. If you have a `cbinfo->exmsg`, also check whether to cancel with `cbinfo->exmsg->flag`'s `Ex_PtrCancelled`. The template only checks if the type of the first argument inherits `ExWidget`. When writing a derivative type as the first argument, make sure that the widget to register the listener is actually that type.
+A listener registered for `Ex_CbActivate` receives press, move, release, and activation callbacks. Check `info->type` for the current action. On release, if `info->exmsg` is present, check `info->exmsg->flag` for `Ex_PtrCancelled`. The template only checks that the first parameter uses `ExWidget` or a derived type. If you use a derived type, register the listener only on widgets of that type.
+
+**C++ buttons and XML events**
+
+In `libextk`, the C++ [ExButton](../../../../libex2/exux/exbutton.h) derives from `ExLabel` and accepts the same `Ex_CbActivate` listeners. The XML `<Button>` tag creates an [ExXmlButton](../../../../libex2/exux/exbasic.cpp). Its `onInput()` maps `Ex_CbButPress`, `Ex_CbButRelease`, and `Ex_CbActivate` to [`ExEvent`](../../../../libex2/exux/excore.h) values `Press`, `Release`, and `Click`, respectively.
+
+In [widgets.xml](../../../../extkbldr/ui/widgets.xml), `btnOk` specifies `onClick="okClicked"`. The [generated code](../../../../libex2/exux/excodegen.cpp) uses `on(ExEvent::Click, …)` to call `void okClicked(ExBasic& sender, int32 value)`. A click sets `value` to `0`. For `spnTemp`, `onChange` maps to `ExEvent::Change` and passes the new temperature. [ExBasic::on()](../../../../libex2/exux/exbasic.h) keeps one handler per event on each widget. Registering another handler for the same event replaces the previous one.
 
 ### 8.4 Intercepting keyboard input with a window filter
 
 The filter receives the original message before the widget. Just as Qt's `eventFilter()` returns `true` to prevent the event, returning `Ex_Break` does not go to the widget.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void blockEscape(ExWindow& window) {
     window.addFilter([](void*, ExWindow*, ExCbInfo* info) -> uint32 {
@@ -233,7 +239,7 @@ If the filter returns `Ex_Remove` when it receives the message it was waiting fo
 Connect the `link()` to the panel that can disappear before the button. The example below shows if the buttons and panels are independent of each other. When you destroy a panel, you no longer call the listener for that panel.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cassert>
 
 struct Panel : ExWidget {
@@ -265,14 +271,14 @@ General `addListener()`, `addFilter()`, `addHandler()` do not track the life of 
 
 ### 8.7 Timers
 
-If you book a display and hide separately on a widget, two timers can call the same callback. The first argument `widget` is the same widget twice. If you check [`info->timer()`](../../../../libex2/excallback.h), you will know which booking has expired.
+If you book a display and hide separately on a widget, two timers can call the same callback. The first argument `widget` is the same widget twice. If you check [`info->timer()`](../../../../libex2/excu/excallback.h), you will know which booking has expired.
 
 ![show and hide pass the same widget and call Feedback::onEvent(). When the show expires, schedule a hide and end the loop when the hide expires.](img/libex2-02-04-timer-sender.svg)
 
 The following example examines only the order of calls in Main Watch. Create a window, or actually show and hide widgets. `show` and `hide` only run once, respectively.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 
 static ExWatch mainWatch("Main");
@@ -322,15 +328,16 @@ int main(int, char* argv[])
 }
 ```
 
-Save the above code to `extk-1.2/feedback.cpp` on Linux x86-64. You can build [01st X11 library](libex2-01.md#1-headers-and-a-minimal-app) and run it on `extk-1.2/`.
+On Linux x86-64, save the code as `extk-1.2/feedback.cpp`. Build the [X11 library from part 01](libex2-01.md#1-headers-and-a-minimal-app) and run the commands in `extk-1.2/`. The timer and message examples use only `<extk2.h>` and `libex2` from the toolkit.
 
 ```sh
-c++ -std=c++17 -DCONF_X11 -Ilibex2 feedback.cpp -Lout/dbg -lex2_x11_x64 \
+c++ -std=c++17 -DCONF_X11 -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk \
+    feedback.cpp -Lout/dbg -lex2_x11_x64 \
     -lX11 -pthread -Wl,-rpath,'$ORIGIN/out/dbg' -o feedback
 ./feedback
 ```
 
-`same widget: show` followed by `same widget: hide`. Call the two timer `fini()` before releasing the widget and receiver passed to the fourth argument in [`init()`](../../../../libex2/extimer.h). Use GUI thread to change the actual screen. [01 The widget](libex2-01.md#8-scheduling-timers-with-extimer) connects the lifetime and booking of widgets with `initBound()`.
+`same widget: show` followed by `same widget: hide`. Call the two timer `fini()` before releasing the widget and receiver passed to the fourth argument in [`init()`](../../../../libex2/excu/extimer.h). Use GUI thread to change the actual screen. [01 The widget](libex2-01.md#8-scheduling-timers-with-extimer) connects the lifetime and booking of widgets with `initBound()`.
 
 ### 8.8 I/O notifications and watch hooks
 
@@ -338,16 +345,16 @@ Callbacks registered with `ioAdd()` are called when the target is ready to be mo
 
 ### 8.9 Passing work between threads
 
-After the worker thread is [Post a message](libex2-01.md#10-messages-with-exmsg-and-exemitmessage), the receiver may disappear before the GUI thread is ejected. The following example puts two commands into the local [`ExMsgFifo`](../../../../libex2/exmessage.h) with different lifetime tokens so that they are not affected at the time of execution for both threads, and ends only the first lifetime.
+After the worker thread is [Post a message](libex2-01.md#10-messages-with-exmsg-and-exemitmessage), the receiver may disappear before the GUI thread is ejected. The following example puts two commands into the local [`ExMsgFifo`](../../../../libex2/extk/exmessage.h) with different lifetime tokens so that they are not affected at the time of execution for both threads, and ends only the first lifetime.
 
 | When | First column | Second column |
 | --- | --- | --- |
 | Both were successful. | Command 1, token `a` valid | Command 2, token `b` valid |
 | After the `first.invalidate()` | Command 1, Token `a` expires | Command 2, token `b` valid |
-| First `getMessage(&msg)` | Skips an expired item. | Remove command 2. |
+| First `getMessage(msg)` | Skips an expired item. | Remove command 2. |
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 
 static bool checkMessages()
@@ -356,14 +363,14 @@ static bool checkMessages()
     ExLife first, second;
     const ExWeakLife a = first.weak();
     const ExWeakLife b = second.weak();
-    if (!queue.post(ExMsg(None, WM_COMMAND, 1U), false, &a)
-        || !queue.post(ExMsg(None, WM_COMMAND, 2U), false, &b))
+    if (!queue.post(ExMsg(None, WM_COMMAND, 1U), a)
+        || !queue.post(ExMsg(None, WM_COMMAND, 2U), b))
         return false;
     first.invalidate();
     ExMsg msg;
-    if (!queue.getMessage(&msg))
+    if (!queue.getMessage(msg))
         return false;
-    const bool empty = queue.getMessage() == nullptr;
+    const bool empty = !queue.getMessage(msg);
     std::printf("posted: 1 2, delivered: %u, empty=%d\n",
         static_cast<unsigned>(msg.wParam), empty);
     return msg.message == WM_COMMAND && msg.wParam == 2U && empty;
@@ -377,12 +384,13 @@ int main() {
 On Linux x86-64, save the code as `extk-1.2/commands.cpp` and run it on `extk-1.2/` in the same environment as [timer examples](#87-timers).
 
 ```sh
-c++ -std=c++17 -DCONF_X11 -Ilibex2 commands.cpp -Lout/dbg -lex2_x11_x64 \
+c++ -std=c++17 -DCONF_X11 -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk \
+    commands.cpp -Lout/dbg -lex2_x11_x64 \
     -lX11 -pthread -Wl,-rpath,'$ORIGIN/out/dbg' -o commands
 ./commands
 ```
 
-`posted: 1 2, delivered: 2, empty=1` is displayed. The second call returns `nullptr`, as the first [`getMessage()`](../../../../libex2/exmessage.cpp) passed the expired item to the valid command. In this experiment, we only check until we get the command from queue. Use `ExPostMessage(msg, life)` to wake up the GUI thread in the real app.
+The example prints `posted: 1 2, delivered: 2, empty=1`. The first [`getMessage(msg)`](../../../../libex2/extk/exmessage.cpp) skips the expired entry and copies the second command. The next call returns `false` and leaves `msg` unchanged. `ExMsgFifo::post()` only enqueues the message. In an app, [`ExPostMessage(msg, life)`](libex2-03.md#4-notifying-the-gui-from-a-worker-thread) also wakes `exWatchDisp` when needed. While `ExApp::runGui()` is running, the GUI thread handles the message.
 
 ### 8.10 Building a command handler with ExCallbackList
 
@@ -390,9 +398,11 @@ c++ -std=c++17 -DCONF_X11 -Ilibex2 commands.cpp -Lout/dbg -lex2_x11_x64 \
 
 ### 8.11 Drawing and output functions
 
-Specify [ExDrawFunc](../../../../libex2/excallback.h) for widget `drawFunc` and `ExFlushFunc` for window `flushFunc`. In [Display Example](appdemo-03.md#8-display-output-with-lcdout), you can check the connection between the two functions.
+Specify [ExDrawFunc](../../../../libex2/extk/excbfunc.h) for widget `drawFunc` and `ExFlushFunc` for window `flushFunc`. In [Display Example](appdemo-03.md#8-display-output-with-lcdout), you can check the connection between the two functions.
 
 Each widget has one `drawFunc`. To write the same function in multiple widgets, substitute a new `ExDrawFunc` for each widget and distinguish the widget from the `wgtres` in the function.
+
+A drawing callback must never modify any widget. Read widget state and draw only within the supplied region. Move widgets, change their visibility, and call `damage()` in an input handler or timer callback.
 
 ## 9. Pitfalls and limitations
 
@@ -415,14 +425,14 @@ When you use the same function in multiple places, you can also leave a separate
 
 ## Wrapping up
 
-Pressing the button moves focus. Releasing it changes the counter if the activation conditions are met. A single listener can check `cbinfo->type` to distinguish those actions and use its return code to control whether the next listener receives the input.
+Pressing the button moves focus. Releasing it changes the counter if the activation conditions are met. A single listener can check `info->type` to distinguish those actions and use its return code to control whether the next listener receives the input.
 
 The next article explores `ExWatch`, which runs callbacks in the event loop and synchronizes threads. Thank you for reading.
 
 ## References
 
-- Source: [github.com/execunix/extk](https://github.com/execunix/extk) (`extk-1.2/libex2/excallback.h`, `excallback.cpp`)
+- Source: [github.com/execunix/extk](https://github.com/execunix/extk) (`extk-1.2/libex2/excu/excallback.h`, `excallback.cpp`, `extk-1.2/libex2/extk/excbfunc.h`)
 - [[libec2-02] ExCallback structure and invocation order](libec2-02.md)
 - [[libex2-01] libex2 API reference (extk 1.2)](libex2-01.md)
 - [Creating member widgets and buttons in appdemo](appdemo-03.md#1-creating-member-widgets-and-buttons)
-- License: GPL-2.0+
+- License: MPL-2.0

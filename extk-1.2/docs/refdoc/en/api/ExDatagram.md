@@ -4,9 +4,9 @@
 
 Send and receive UDP or local datagrams without a connection.
 
-[libex2/exsocket.h](../../../../libex2/exsocket.h) · [libex2/exsocket.cpp](../../../../libex2/exsocket.cpp)
+[libex2/excu/exsocket.h](../../../../libex2/excu/exsocket.h) · [libex2/excu/exsocket.cpp](../../../../libex2/excu/exsocket.cpp)
 
-For a console app, link `libec2` and include `<ec2.h>` before other EXTK headers. The examples using `ExMainLoop()` below use `<ex2.h>` and `libex2`.
+For a console app, link `libec2` and include `<excu2.h>` before other EXTK headers. The examples using `ExMainLoop()` below use `<extk2.h>` and `libex2`.
 
 [`open`](#open) · [`setPeer`](#setpeer) · [`sendTo`](#sendto) · [`receiveFrom`](#receivefrom) · [`localAddress`](#localaddress)
 
@@ -19,7 +19,7 @@ Bind a datagram socket to a local address.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 template <size_t In, size_t Out, size_t Records = DefaultRecordCapacity>
 struct Storage {
@@ -73,7 +73,7 @@ Set the destination of `write()`.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void setPeer(const ExSockAddr& address) noexcept;
 const ExSockAddr& getPeer() const noexcept;
@@ -111,7 +111,7 @@ Send one datagram.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 int64 sendTo(const void* data, size_t size, const ExSockAddr& to);
 ```
@@ -143,7 +143,7 @@ Take the packet being delivered.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 int64 receiveFrom(void* buffer, size_t size, ExSockAddr* from = nullptr);
 ```
@@ -180,7 +180,7 @@ Return the address the socket is bound to.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExSockAddr localAddress() const;
 ```
@@ -210,7 +210,7 @@ I/O. Call on the thread of the socket's watch.
 Exchange one datagram between two loopback sockets and print the sender's address.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 
 // Exchange one UDP datagram between two loopback sockets.
@@ -275,7 +275,7 @@ The framer and receiver below take `ExStream*`, so they would serve an `ExSerial
 The following example uses managed links from `link()` and `linkFramer()` and a string returned by `readAll()`. These operations can allocate.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 #include <string>
 
@@ -346,4 +346,4 @@ int main() {
 
 The program prints `got: hello` and `got: world`: one datagram carried two packets.
 
-[Build and run this example](README.md#run-standalone-examples) · [stream.cpp](../../../../libextk/tests/stream.cpp) · [Back to top](#exdatagram-api) · [API index](README.md)
+[Build and run this example](README.md#run-standalone-examples) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [Back to top](#exdatagram-api) · [API index](README.md)

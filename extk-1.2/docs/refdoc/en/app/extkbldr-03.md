@@ -9,7 +9,7 @@ Change the caption of **적용** (Apply), then enter an ID already in use on the
 **Key points**
 
 - `applyAttr()` receives the property name and value as strings. `UiEditor::setAttr()` or `setAttrs()` validates the new value.
-- The editor adds the previous XML to the undo stack only if the revised document loads as an `EtModel`. Rejected changes leave the stack intact.
+- The editor adds the previous XML to the undo stack only if the revised document loads as an `ExModel`. Rejected changes leave the stack intact.
 - The editor uses `savedXml` to identify unsaved edits and compares `originalXml` with the file on disk to detect external changes.
 
 ## Compare an accepted edit with a rejected edit
@@ -34,15 +34,17 @@ A single selection goes to [UiEditor::setAttr()](../../../../extkbldr/src/editor
 | Input | Check | What a failure means |
 | --- | --- | --- |
 | Node and class | `node()` and `classOf()` locate the target. An unchanged value returns immediately. | Select the widget again if its path is invalid. |
-| Event | `etEventFromAttr()` classifies it, then `hasEvent()` and `etIsIdentifier()` check support and syntax. | A hyphen in a handler name such as `apply-clicked` is invalid. |
-| Property | `findProp()` looks up its definition and `etParseValue()` checks the type. | The required root `w` and `h` cannot be cleared. |
+| Event | `exEventFromAttr()` classifies it, then `hasEvent()` and `exIsIdentifier()` check support and syntax. | A hyphen in a handler name such as `apply-clicked` is invalid. |
+| Property | `findProp()` looks up its definition and `exParseValue()` checks the type. | The required root `w` and `h` cannot be cleared. |
 | ID | Check identifier syntax and search the document’s list of IDs. | Even children of different parents need unique IDs in one document. |
+
+In [demo.xml](../../../../extkbldr/ui/demo.xml), `<Image id="photo" …/>` inside `<Resources>` registers a resource. On the screen, `<Image id="preview" …/>` and `<Label id="title" …/>` both create `ExLabel` widgets. The `preview` widget displays `photo`. Set `src` to `photo` and `fit` to `contain` on `title` to display the title over the image. Clear `src` to show just the title. The [XML button](../api/ClassHierarchy.md#palette-and-xml-tags) `btnApply` is an `ExXmlButton`, which supports neither `src` nor `fit`.
 
 An empty value removes an optional attribute so its default applies. On failure the view sets `needPanels` to show the document value again on the next frame.
 
 ## Restore an entire document
 
-The editor captures `before = toXml()` immediately before mutating an attribute. If `commitOrRevert()` can read the entire new document as an `EtModel`, it pushes `before` onto `undoStack` and clears `redoStack`. Above 200 entries it drops the oldest one. If validation fails, it reports the first error and calls `restore(before)` to recover the tree.
+The editor captures `before = toXml()` immediately before mutating an attribute. If `commitOrRevert()` can read the entire new document as an `ExModel`, it pushes `before` onto `undoStack` and clears `redoStack`. Above 200 entries it drops the oldest one. If validation fails, it reports the first error and calls `restore(before)` to recover the tree.
 
 `undo()` puts the current XML on the redo stack and restores the previous XML. `redo()` reverses the roles of the stacks. For a project, `cmdUndo()` also checks project links against the restored screen. If the change would break a link, it reapplies the edit and reports why.
 

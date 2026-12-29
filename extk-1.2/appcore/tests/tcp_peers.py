@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # Copyleft 2007 C.H Park <execunix@gmail.com>
-"""Exercise a single TCP listener on Linux or Windows with real loopback sockets."""
+# SPDX-License-Identifier: MIT
+"""Exercise TCP sessions on Linux or Windows with real loopback sockets."""
 
 from contextlib import ExitStack, contextmanager
 import socket
@@ -17,12 +18,17 @@ def frame(session, seq, size):
     return header + body
 
 
-def reply(peer, request):
+def receive(peer, length):
     data = bytearray()
-    while len(data) < len(request):
-        part = peer.recv(len(request) - len(data))
-        assert part, "TCP peer closed before sending its complete reply"
+    while len(data) < length:
+        part = peer.recv(length - len(data))
+        assert part, "TCP peer closed before sending its complete frame"
         data.extend(part)
+    return data
+
+
+def reply(peer, request):
+    data = receive(peer, len(request))
     assert data == request[:3] + b"\x02" + request[4:], "wrong TCP session, sequence or data"
 
 
@@ -109,8 +115,61 @@ def console_channels(binary):
     print("PASS TCP four channels, split frames, peer isolation and reuse")
 
 
+def wrapped_frames(binary):
+    # Each burst exceeds both of the ordinary server's two-frame rings.
+    # Mix short and maximum frames to put headers across ring boundaries.
+    with server(binary, "--server", "--port", "0", "--delay", "10",
+                "--count", "128") as (proc, connect):
+        peers = [connect() for _ in range(2)]
+        bursts = [[frame(i + 1, seq, 4096 if seq % 3 else 307 + i)
+                   for seq in range(1, 65)] for i in range(len(peers))]
+        for peer, packets in zip(peers, bursts):
+            peer.sendall(b"".join(packets))
+        for peer, packets in zip(peers, bursts):
+            for packet in packets:
+                reply(peer, packet)
+        line = response(proc)
+        assert line.startswith("PASS tcp tx=128 rx=128 ") and " overflows=0 " in line, line
+        assert " alloc=unmeasured" in line or " alloc=0 free=0" in line, line
+    print("PASS TCP delayed bursts, bounded rings and ordered replies")
+
+
+def stale_reply(binary):
+    # Reuse sequence one on a fresh socket and replay the old session's
+    # complete, valid frame. The client must leave its new request unverified.
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        listener.listen()
+        listener.settimeout(10)
+        args = [binary, "--client", "--port", str(listener.getsockname()[1]),
+                "--count", "1", "--reconnect", "1", "--size", "32", "--deadline", "10000"]
+        with subprocess.Popen(args, stdout=subprocess.PIPE, text=True) as proc:
+            try:
+                with listener.accept()[0] as first:
+                    first.settimeout(5)
+                    old = receive(first, 24 + 32)
+                    old[3] = 2
+                    first.sendall(old)
+                with listener.accept()[0] as second:
+                    second.settimeout(5)
+                    new = receive(second, 24 + 32)
+                    assert new[8:12] == old[8:12] and new[12:16] != old[12:16]
+                    second.sendall(old)
+                    out, _ = proc.communicate(timeout=5)
+                assert proc.returncode == 1, out
+                line = next(line for line in out.splitlines() if line.startswith("FAIL tcp "))
+                assert " tx=2 rx=1 " in line and "unexpected reply" in line, line
+                assert " alloc=unmeasured" in line or " alloc=0 free=0" in line, line
+            finally:
+                if proc.poll() is None:
+                    proc.kill()
+    print("PASS TCP stale reply rejected after reconnect")
+
+
 if __name__ == "__main__":
     if not __debug__:
         sys.exit("TCP peer tests require Python assertions")
     full_listener(sys.argv[1])
+    wrapped_frames(sys.argv[1])
+    stale_reply(sys.argv[1])
     console_channels(sys.argv[1])

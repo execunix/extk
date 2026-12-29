@@ -1,10 +1,10 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 // Caller-owned storage, including construction, direct binding and reopen.
-#include <ec2.h>
+#include <excu2.h>
 #include "watch_alloc.h"
 #include <cassert>
 #include <cerrno>

@@ -25,7 +25,7 @@ Use the executable from the [first exercise](apptetris-01.md) on a Linux x86-64 
 | Board cell | 32 × scale | About 22.36 px |
 | Score label origin | Scale `(422, 133)`, round, and add the margins | `(446, 93)` |
 
-The three numeric labels and progress bar are child widgets. An `EtHBoxLayout` places the two buttons. Widget dimensions and font sizes use `lround` with a one-pixel minimum. The board drawing uses Cairo translation and equal horizontal and vertical scale factors.
+The three numeric labels and progress bar are child widgets. An `ExHBoxLayout` places the two buttons. Widget dimensions and font sizes use `lround` with a one-pixel minimum. The board uses EXGL’s `exgl_translate()` for translation and `exgl_scale()` with equal horizontal and vertical scale factors.
 
 ## Trace board and dashboard painting
 
@@ -48,7 +48,7 @@ Each locked cell uses `board[y][x] − 1` as its color index. Drawing the outlin
 | Lock | The entire board because rows can shift, plus the `NEXT` area. Changed labels update separately. |
 | Pause, resume, or restart | Pause and resume update the board and button appearance. Restart invalidates the entire screen. |
 
-`damageShape()` skips cells with negative y. `invalidate()` rounds the left and top edges down and the right and bottom edges up to cover fractional pixels. In this window the first cell spans `[44, 76) × [40, 72)` in logical coordinates and `[181, 205) × [27, 51)` in window coordinates. The [renderer](../../../../libex2/exrender.cpp) intersects the update with the visible region before drawing.
+`damageShape()` skips cells with negative y. `invalidate()` rounds the left and top edges down and the right and bottom edges up to cover fractional pixels. In this window the first cell spans `[44, 76) × [40, 72)` in logical coordinates and `[181, 205) × [27, 51)` in window coordinates. The [renderer](../../../../libex2/extk/exrender.cpp) intersects the update with the visible region before drawing.
 
 ## Compare with a full redraw
 

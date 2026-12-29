@@ -12,8 +12,8 @@
 
 | 관심 주제 | 라이브러리 | 첫 실습 |
 | --- | --- | --- |
-| 콘솔 · 01~08번 | [libec2](libec2-01.md) · `<ec2.h>` | [appcore](appcore-04.md)를 빌드하고 TCP 요청 두 건의 송수신 결과를 확인합니다. |
-| 사용자 경험(UX) · 09~28번 | [libex2](libex2-01.md) · `<ex2.h>` | [appdemo](appdemo-01.md)에서 버튼을 길게 눌러 패널을 움직이고, [appdemo2](appdemo2-01.md)에서 리스트뷰 항목을 선택합니다. |
+| 콘솔 · 01~08번 | [libec2](libec2-01.md) · `<excu2.h>` | [appcore](appcore-04.md)를 빌드하고 TCP 요청 두 건의 송수신 결과를 확인합니다. |
+| 사용자 경험(UX) · 09~28번 | [libex2](libex2-01.md) · `<extk2.h>` | [appdemo](appdemo-01.md)에서 버튼을 길게 눌러 패널을 움직이고, [appdemo2](appdemo2-01.md)에서 리스트뷰 항목을 선택합니다. |
 
 `libec2`와 `libex2`는 이벤트 루프, 콜백, 타이머와 통신 API를 공유합니다. [appcore와 appdemo를 연결](../../refdoc/ko/app/appdemo.md#appcore)하면 콘솔 서버와 통신하는 동안 `appdemo` 화면에서 송수신 건수와 왕복 시간을 확인할 수 있습니다.
 
@@ -26,7 +26,7 @@
 | 01 | [[libec2-01] libec2 시작하기와 기본 API](libec2-01.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=1) | [블로그 원문](https://www.execunix.net/2026/12/libex2-api-extk-12.html) |
 | 02 | [[libec2-02] ExCallback의 구조와 호출 순서](libec2-02.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=2) | [블로그 원문](https://www.execunix.net/2026/12/extk-appdemo-extk-12.html) |
 | 03 | [[libec2-03] ExWatch 이벤트 루프와 플랫폼별 대기](libec2-03.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=3) | [블로그 원문](https://www.execunix.net/2026/12/excallback-photon-qt-signalslot-extk-12.html) |
-| 04 | [[libec2-04] ExTimer와 ExEvent로 작업 스레드 연결하기](libec2-04.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=4) | [블로그 원문](https://www.execunix.net/2026/12/exwatch-windows-linux-extk-12.html) |
+| 04 | [[libec2-04] ExTimer와 ExEvCnt로 작업 스레드 연결하기](libec2-04.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=4) | [블로그 원문](https://www.execunix.net/2026/12/exwatch-windows-linux-extk-12.html) |
 
 ## appcore
 
@@ -65,7 +65,7 @@
 ## appdemo2 실습
 
 [빌드와 출력 경로](libex2-06.md)와 [appdemo2 빌드와 실행](../../../appdemo2/README.md)을 확인하고 [01편 소개와 사용법](appdemo2-01.md)부터 실습해보면 됩니다.
-한글 편집을 시험하려면 [글자 배치 설정](../../refdoc/ko/app/README.md#글자-배치와-빌드-환경)을 확인하고 [한글 자모와 NFC 예제](../../refdoc/ko/api/EtTextLayout.md#한글-자모와-nfc-확인하기)를 실행해보면 됩니다.
+한글 편집을 시험하려면 [글자 배치 설정](../../refdoc/ko/app/README.md#글자-배치와-빌드-환경)을 확인하고 [한글 자모와 NFC 예제](../../refdoc/ko/api/ExTextLayout.md#한글-자모와-nfc-확인하기)를 실행해보면 됩니다.
 [02편 목차](appdemo2-02.md#목차)에서 전체 11편의 주제와 예제를 확인할 수 있습니다.
 게시글 18~28번의 원고 파일명은 `appdemo2-01.md`부터 `appdemo2-11.md`까지입니다.
 

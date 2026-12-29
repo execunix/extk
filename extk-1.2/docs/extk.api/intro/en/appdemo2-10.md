@@ -42,7 +42,7 @@ If the window message contains the required information, you can check it in the
 
 ### Register an application handler for the X11 connection
 
-When [ExApp::initX11()](../../../../libex2/exapp.cpp) prepares to connect to the X server, the app registers the event reader in one place.
+When [ExApp::initX11()](../../../../libex2/extk/exapp.cpp) prepares to connect to the X server, the app registers the event reader in one place.
 [appdemo](../../../../appdemo/src/watch.cpp) uses the [onXeventSample()](../../../refdoc/en/api/Global.md#onxeventsample) of the core.
 the appdemo2 After [Register the main window](../../../../appdemo2/src/appdemo2.cpp)
 Connect callbacks directly from [WatchGui::startX11Events()](../../../../appdemo2/src/watch.cpp).
@@ -55,32 +55,33 @@ if (!ioAdd(x11Handler, fd)) {
 }
 ```
 
-Call `on_x11(this, nullptr)` once immediately after registration. The event that Xlib read during window creation is in the file descriptor
-Readable notifications must be processed even if they do not come back. After the [X11 Screen Transfer](../../../../appdemo2/src/lcdout.cpp) for the same reason.
-[drainBufferedX11Events()](../../../../appdemo2/src/watch.cpp) checks the remaining events in Xlib.
+Call `on_x11(this, nullptr)` once after registration. Xlib may have buffered events during window creation without another read notification.
+After [presenting the X11 display](../../../../appdemo2/src/lcdout.cpp), or when there is nothing to draw,
+[drainBufferedX11Events()](../../../../appdemo2/src/watch.cpp) checks for pending messages and events buffered in Xlib.
+If the queue fills up, `postX11()` retains the remaining messages from the current event. The handler retries them in order before reading another X11 event.
 
 ### Button numbers, presses, and releases
 
-[Core Processor](../../../../libex2/exapp.cpp) distinguishes the left, middle and right buttons from the vertical and vertical wheels.
-The vertical wheel delivers ±120 per scale to the `WM_MOUSEWHEEL`'s `wParam` top 16 bits.
-The list view demo turns one scale into three rows and passes it to the modal.
-[appdemo2 Processor](../../../../appdemo2/src/watch.cpp) issues the left button only when `Button1`.
-In `Button4` or `Button5` **Press**, run the following:
+The [core handler](../../../../libex2/extk/exapp.cpp) distinguishes left, middle, and right mouse buttons and vertical and horizontal wheel events.
+For the vertical wheel, each notch sends ±120 in the high 16 bits of `wParam` in `WM_MOUSEWHEEL`.
+The list view demo converts each notch into three rows and sends the result to the modal dialog.
+The [appdemo2 handler](../../../../appdemo2/src/watch.cpp) sends left-button messages only for `Button1`.
+It runs the following code on a **press** of `Button4` or `Button5`.
 
 ```cpp
 const int64 rows = event.xbutton.button == Button4 ? -3LL : 3LL;
 ExMsg message(window, WM_APP_LIST_WHEEL, 0U, rows);
 message.pt = ExPoint(event.xbutton.x, event.xbutton.y);
-(void)ExPostMessage(message);
+postX11(message);
 ```
 
-Ignoring the wheel's width, do not count the same scale twice.
-[WM_APP_LIST_WHEEL](../../../../appdemo2/src/message.h) holds the window reference coordinates on `pt`, the number of lines signed on `lParam`.
+The handler ignores wheel button releases so each notch counts only once.
+[WM_APP_LIST_WHEEL](../../../../appdemo2/src/message.h) stores window-relative coordinates in `pt` and the signed row count in `lParam`.
 When [WndMain::onFilter()](../../../../appdemo2/src/view/wndmain.cpp) receives this message, it passes it to the current modal and returns `Ex_Break`.
 
 ## 3. Receive wheel messages in the window filter
 
-[WndMain::onFilter()](../../../../appdemo2/src/view/wndmain.cpp) finds the current modal with `EtDialog::active(*window)`.
+[WndMain::onFilter()](../../../../appdemo2/src/view/wndmain.cpp) finds the current modal with `ExDialog::active(*window)`.
 
 ```cpp
 if (em->message == WM_APP_LIST_WHEEL) {
@@ -97,7 +98,7 @@ Call `onWheel()` only when modal is present. The handle of the wheel message end
 
 [List view Demo](../../../../appdemo2/src/view/wgtlistpopup.cpp) checks the pointer position from [WgtList::onWheel()](../../../../appdemo2/src/view/wgtlist.cpp) to `calcRect().contain(message.pt)`.
 [User list view](../../../../appdemo2/src/view/wgtuserlistpopup.cpp) also checks if it is in display and active.
-Both popup move the list to [EtListView::scrollBy()](../../../../libextk/etlistview.cpp).
+Both popup move the list to [ExListView::scrollBy()](../../../../libex2/exux/exlistview.cpp).
 
 The table below shows the result when `WM_APP_LIST_WHEEL` arrived at the window filter. If you roll the actual wheel outside of the list view on Windows, `normalizeInput()` does not convert to this message, so the `onWheel()` in the modal is also not called.
 
@@ -121,10 +122,10 @@ The index of the first data to be displayed is `offset` and the index of the ite
 | 0 | 3 rows down | +3 | 3 | 04~10 |
 | 28 | 3 rows down | +1 | 29 | 30~36 |
 
-[setOffset()](../../../../libextk/etlistview.cpp) calls [updateRows()](../../../../libextk/etlistview.cpp) only if the value has changed.
+[setOffset()](../../../../libex2/exux/exlistview.cpp) calls [updateRows()](../../../../libex2/exux/exlistview.cpp) only if the value has changed.
 Reuse the seven rows widget, and set the data index of each row to `offset + 행 번호`. The line number starts at 0.
 Request `damage()` for rows and scroll tracks and reflect it in the following drawing.
-If you roll the wheel, the `select` does not change, and the [Select Change Notifications](../../../../libextk/etlistview.cpp) does not.
+If you roll the wheel, the `select` does not change, and the [Select Change Notifications](../../../../libex2/exux/exlistview.cpp) does not.
 
 ## 5. Exercise · Verify wheel behavior
 
@@ -153,7 +154,7 @@ Now move the pointer over the title to roll the wheel. The first row stays at 04
 ### Replay input without a mouse on Linux with X11
 
 The following example starts with the default size 800×480 in the new practice directory.
-The first input is `VK_F4` [Decimal value 115](../../../../libex2/exmessage.h), the second input is 720 ms
+The first input is `VK_F4` [Decimal value 115](../../../../libex2/extk/exmessage.h), the second input is 720 ms
 Window coordinates `(360, 200)` to `wheel` to move 3 rows down.
 
 ```sh
@@ -240,7 +241,7 @@ em.flag = PTR_CANCELLED;
 return queue_pointer_event(em, false);
 ```
 
-[Default Button Handling](../../../../libex2/exwproc.cpp) cleans up the iteration timer and pressing state, and does not call the final click callback if there is a `Ex_PtrCancelled` flag corresponding to `PTR_CANCELLED`.
+[Default Button Handling](../../../../libex2/extk/exwproc.cpp) cleans up the iteration timer and pressing state, and does not call the final click callback if there is a `Ex_PtrCancelled` flag corresponding to `PTR_CANCELLED`.
 [Popup Drag](../../../../appdemo2/src/view/popupdrag.cpp) looks at `PTR_CANCELLED` and releases the capture without moving the panel to its coordinates.
 If the device disconnects, the app [cancels the current touch](../../../../appdemo2/src/watch.cpp) and stops monitoring the device.
 
@@ -258,7 +259,7 @@ Change priority 0 from `normalizeInput()` to `WM_KEYDOWN`. This keeps the Shift 
 | `key space` | Sends a space `WM_CHAR` one more time after `WM_KEYDOWN`. |
 | Shift + Tab | X11 checks `ShiftMask` and `XK_ISO_Left_Tab`, and Windows checks `GetKeyState(VK_SHIFT)`. |
 
-When editing a name, the name field must have a focus to enter a space. If the button has focus, [Editor](../../../../appdemo2/src/view/wgtuseredit.cpp) turns the key on [EtDialog::onKeyDown()](../../../../libextk/etdialog.cpp) to activate the button.
+When editing a name, the name field must have a focus to enter a space. If the button has focus, [Editor](../../../../appdemo2/src/view/wgtuseredit.cpp) turns the key on [ExDialog::onKeyDown()](../../../../libex2/exux/exdialog.cpp) to activate the button.
 When focus is changed with the button action, [Window Filters](../../../../appdemo2/src/view/wndmain.cpp) compares `spaceOwner` with the current focus when pressing the key, so that the following spaces do not enter the new field.
 
 If you've added a new handler, check out **Based on input coordinates**, **Value in message**, and **Flags to return after processing** together.

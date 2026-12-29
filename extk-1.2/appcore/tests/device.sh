@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Copyleft 2007 C.H Park <execunix@gmail.com>
+# SPDX-License-Identifier: MIT
 # Linux, from extk-1.2: bash appcore/tests/device.sh out/dbg/appcore_linux_x64_a.bin
 set -euo pipefail
 

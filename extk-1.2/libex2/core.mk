@@ -1,5 +1,6 @@
 #
 # Copyleft 2007 C.H Park <execunix@gmail.com>
+# SPDX-License-Identifier: MPL-2.0
 #
 
 #############################################################################
@@ -14,10 +15,10 @@ include $(TOPDIR)/mkcore/config.mk
 PLATFORM := $(if $(findstring mingw,$(shell $(CXX) -dumpmachine)),win32,linux)
 OBJDIR := $(OUTDIR)/libex2/target-core_$(PLATFORM)$(MACH)
 TARGET := $(OUTDIR)/libec2_$(PLATFORM)$(MACH).a
-CXXSRCS := excallback.cpp exdebug.cpp exevent.cpp exiconv.cpp exlink.cpp \
+CXXSRCS := excallback.cpp exdebug.cpp exiconv.cpp exlink.cpp \
            exmemory.cpp exobject.cpp exoverlap.cpp exserial.cpp exsocket.cpp \
            exstream.cpp exthread.cpp extimer.cpp extools.cpp exwatch.cpp
-CORE_FLAGS := -std=c++17 -Wall -I. -DEX_CORE_ONLY -pthread
+CORE_FLAGS := -std=c++17 -Wall -Iexcu -DEX_CORE_ONLY -pthread
 ifeq ($(PLATFORM),win32)
 CXXSRCS += exwatch_w32.cpp
 CORE_FLAGS += -DWIN32
@@ -52,7 +53,7 @@ $(CORE_STAMP) $(TEST_STAMP): check-core-flags
 	@printf '%s\n' '$(subst ','"'"',$(BUILD_FLAGS))' > $@.tmp
 	@if cmp -s $@.tmp $@; then $(RM) $@.tmp; else mv -f $@.tmp $@; fi
 
-$(OBJDIR)/%.o: %.cpp core.mk $(CORE_STAMP)
+$(OBJDIR)/%.o: excu/%.cpp core.mk $(CORE_STAMP)
 	@mkdir -p $(@D)
 	$(CORE_CXX) -DLIBEX2 $(DEPFLAGS) -c $< -o $@
 

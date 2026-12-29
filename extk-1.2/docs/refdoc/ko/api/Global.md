@@ -4,7 +4,7 @@
 
 메시지를 게시하고 메인 이벤트 루프를 시작하거나 종료를 요청합니다.
 
-[libex2/exmessage.h](../../../../libex2/exmessage.h) · [libex2/exapp.h](../../../../libex2/exapp.h) · [libex2/exmessage.cpp](../../../../libex2/exmessage.cpp) · [libex2/exapp.cpp](../../../../libex2/exapp.cpp) · [libex2/exwatch.cpp](../../../../libex2/exwatch.cpp)
+[libex2/extk/exmessage.h](../../../../libex2/extk/exmessage.h) · [libex2/extk/exapp.h](../../../../libex2/extk/exapp.h) · [libex2/extk/exmessage.cpp](../../../../libex2/extk/exmessage.cpp) · [libex2/extk/exapp.cpp](../../../../libex2/extk/exapp.cpp) · [libex2/excu/exwatch.cpp](../../../../libex2/excu/exwatch.cpp) · [libex2/extk/exmodal.cpp](../../../../libex2/extk/exmodal.cpp)
 
 [`onXeventSample`](#onxeventsample) · [`Ex_PtrCancelled`](#ex_ptrcancelled) · [`ExMainLoop`](#exmainloop) · [`ExQuitMainLoop`](#exquitmainloop) · [`ExPostMessage`](#expostmessage) · [`ExEmitMessage`](#exemitmessage) · [`ExEmitPtrMsg`](#exemitptrmsg) · [`PostMessage`](#postmessage) · [`ExPeekMessage`](#expeekmessage)
 
@@ -15,7 +15,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #ifdef CONF_X11
 uint32 onXeventSample(void* data, const epoll_event* ev);
 #endif
@@ -35,7 +35,7 @@ uint32 onXeventSample(void* data, const epoll_event* ev);
 [appdemo](../app/appdemo.md)는 `exWatchDisp`에 X11 연결을 한 번 등록합니다.
 [등록 코드](../../../../appdemo/src/watch.cpp)와 [표시 코드](../../../../appdemo/src/lcdout.cpp)가 같은 콜백을 사용합니다.
 Xlib가 소켓을 먼저 읽으면 추가 통지 없이도 대기열에 입력이 남을 수 있습니다. 윈도우를 표시하거나 화면을 전송한 후에도 콜백을 호출해주세요.
-[EtHost](EtHost.md)와 appdemo2처럼 전용 리더를 둔 연결에는 중복 등록하지 말아주세요.
+[ExHost](ExHost.md)와 appdemo2처럼 전용 리더를 둔 연결에는 중복 등록하지 말아주세요.
 
 메시지는 대상 윈도우 ID를 유지합니다. `WM_KEYDOWN`과 `WM_KEYUP`의 `lParam`에는 `Ex_KeyModShift`, `Ex_KeyModCtrl`, `Ex_KeyModAlt`를 조합합니다.
 XIM이 확정한 출력 가능한 문자마다 `WM_CHAR`를 보냅니다. 휠은 세로 `WM_MOUSEWHEEL`과 가로 `WM_MOUSEHWHEEL`을 구분합니다.
@@ -62,7 +62,7 @@ Linux X11의 단일 이벤트 리더에서 사용합니다. 윈도우 필터와 
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 constexpr uint32 Ex_PtrCancelled = 1U;
 ```
@@ -94,7 +94,7 @@ constexpr uint32 Ex_PtrCancelled = 1U;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 int32 ExMainLoop();
 ```
@@ -135,7 +135,7 @@ Windows에서 GUI 루프는 `PeekMessageW()`로 메시지를 확인하고 `Dispa
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void ExQuitMainLoop();
 ```
@@ -164,12 +164,12 @@ void ExQuitMainLoop();
 
 ## ExPostMessage
 
-완성한 메시지를 GUI 큐에 복사하고 디스패치 담당 이벤트 루프를 깨웁니다.
+완성한 메시지를 GUI 큐에 복사하고 필요한 경우 `exWatchDisp`를 깨웁니다. [ExApp::runGui()](ExApp.md#rungui)를 실행하는 동안 `exWatchDisp`는 GUI 스레드의 워치를 가리킵니다.
 
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool ExPostMessage(const ExMsg& em, bool mergeMoves = false);
 
@@ -188,7 +188,9 @@ bool ExPostMessage(const ExMsg& em, const ExWeakLife& receiver);
 
 **Description**
 
-`exWatchDisp`가 유효한 동안 작업 스레드에서도 호출할 수 있습니다. 수신자 토큰을 넘기면 이동을 병합하지 않습니다. 토큰이 나중에 만료되면 큐에서 메시지를 꺼낼 때 건너뜁니다. 중간 이동을 보존해야 하는 드래그나 입력 재생에는 병합을 끕니다. 게시에 성공하면 이벤트 루프에 깨우기를 요청합니다.
+`exWatchDisp`가 유효한 동안 작업 스레드에서도 호출할 수 있습니다. 수신자 토큰을 넘기면 이동을 병합하지 않습니다. 토큰이 나중에 만료되면 큐에서 메시지를 꺼낼 때 건너뜁니다. 중간 이동을 보존해야 하는 드래그나 입력 재생에는 병합을 끕니다.
+
+큐가 비워질 때까지 연속 게시와 이동 병합은 알림 하나를 공유합니다. 사용자 정의 루프에서는 다시 대기하기 전에 메시지를 모두 꺼냅니다. 기본 루프는 한 번에 최대 64건을 처리하고 처리 한도에 도달하면 다시 알립니다.
 
 Windows에서도 내부 큐는 `pt`와 `flag`를 포함한 메시지를 그대로 전달합니다. 키를 재생할 때는 문자 입력에 해당하는 `WM_CHAR`도 별도로 게시해주세요. 네이티브 키 입력에만 `TranslateMessage()`를 적용합니다.
 
@@ -210,21 +212,21 @@ Windows의 네이티브 `WM_CHAR`에서 UTF-16 서로게이트 쌍은 윈도우�
 
 ## ExEmitMessage
 
-기존 포인터 반환 방식으로 전역 GUI 큐에 메시지를 게시합니다.
+완성한 메시지나 메시지 번호와 인자를 전역 GUI 큐에 게시합니다.
 
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
-ExMsg* ExEmitMessage(const ExMsg* const em = nullptr);
+bool ExEmitMessage(const ExMsg& em);
 
-ExMsg* ExEmitMessage(int32 message, uint32 wParam, int64 lParam = 0LL);
+bool ExEmitMessage(int32 message, uint32 wParam, int64 lParam = 0LL);
 ```
 
 **Arguments**
 
-- `em`은 복사할 메시지의 주소입니다. 메시지 안의 포인터가 가리키는 데이터는 호출자가 관리합니다. `nullptr`을 전달하면 빈 메시지가 들어갑니다.
+- `em` — 복사할 메시지입니다. 포인터가 가리키는 데이터의 수명은 호출자가 관리합니다.
 - `message`는 메인 윈도우로 전달할 메시지 번호입니다. 이 오버로드는 윈도우 핸들을 `None`으로 설정합니다.
 - `wParam`은 메시지별 의미를 갖는 32비트 부호 없는 인자입니다.
 - `lParam`은 메시지별 의미를 갖는 64비트 부호 있는 인자입니다. 기본값은 `0`입니다.
@@ -235,13 +237,13 @@ ExMsg* ExEmitMessage(int32 message, uint32 wParam, int64 lParam = 0LL);
 
 **Description**
 
-이동 병합과 수명 검사 없이 메시지를 게시하고 성공하면 이벤트 루프를 깨웁니다. `em`을 생략하면 슬롯을 초기화하므로 이전 키나 포인터가 남지 않습니다. 다른 스레드에서 즉시 메시지를 꺼낼 수 있으므로 반환 포인터로 내용을 수정하지 말아주세요. 새 코드에서는 완성한 메시지를 `ExPostMessage()`로 전달해주세요.
+이동 병합과 수명 검사 없이 `ExPostMessage()`로 게시합니다.
 
 일반 메시지의 `hwnd`가 `None`이면 전달 시점의 `ExApp::mainWnd`를 사용합니다. 등록된 메인 윈도우 핸들이 없으면 윈도우로 전달되지 않습니다. 앱 전용 메시지 번호는 `WM_APP + 1`처럼 기존 번호와 겹치지 않게 정해주세요. 갱신이 잦으면 256칸 큐가 찰 수 있습니다. 최신 값을 별도로 동기화해 보관하고 처리 대기 중인 알림을 하나만 유지해주세요.
 
 **Returns**
 
-성공하면 큐 내부의 비소유 포인터를 반환합니다. 표시용 이벤트 루프가 준비되지 않았거나 큐가 가득 차면 `nullptr`을 반환합니다. 반환값은 성공 여부를 확인할 때만 사용해주세요.
+게시하면 `true`, `exWatchDisp`가 없거나 큐에 빈칸이 없으면 `false`입니다.
 
 **Classification**
 
@@ -258,11 +260,11 @@ ExMsg* ExEmitMessage(int32 message, uint32 wParam, int64 lParam = 0LL);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
-ExMsg* ExEmitPtrMsg(int32 message, int32 pt_x, int32 pt_y);
+bool ExEmitPtrMsg(int32 message, int32 pt_x, int32 pt_y);
 
-ExMsg* ExEmitPtrMsg(int32 message, int32 pt_x, int32 pt_y, uint32 pointerModifiers);
+bool ExEmitPtrMsg(int32 message, int32 pt_x, int32 pt_y, uint32 pointerModifiers);
 ```
 
 **Arguments**
@@ -284,7 +286,7 @@ ExMsg* ExEmitPtrMsg(int32 message, int32 pt_x, int32 pt_y, uint32 pointerModifie
 
 **Returns**
 
-성공하면 큐 내부의 비소유 포인터를 반환합니다. 표시용 이벤트 루프가 준비되지 않았거나 큐가 가득 차면 `nullptr`을 반환합니다. 반환값은 성공 여부를 확인할 때만 사용해주세요.
+게시하면 `true`, `exWatchDisp`가 없거나 큐에 빈칸이 없으면 `false`입니다.
 
 **Classification**
 
@@ -301,7 +303,7 @@ Linux에서 지정한 윈도우로 보낼 메시지를 비동기로 게시합니
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 #ifdef __linux__
 bool PostMessage(HWND hwnd, int32 message, uint32 wparam = 0U, int64 lparam = 0LL);
@@ -343,20 +345,20 @@ Linux에서 큐에 넣으면 `true`입니다. `exWatchDisp`가 없거나 큐가 
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 #ifdef WIN32
-MSG* ExPeekMessage(MSG* msg = nullptr);
+bool ExPeekMessage(MSG& msg);
 #endif
 #ifdef __linux__
-ExMsg* ExPeekMessage(ExMsg* em = nullptr);
+bool ExPeekMessage(ExMsg& em);
 #endif
 ```
 
 **Arguments**
 
-- `msg` — Windows에서 메시지를 받을 `MSG`입니다. 생략하면 스레드별 임시 저장소를 사용합니다.
-- `em` — Linux에서 복사본을 받을 `ExMsg`입니다. 생략해도 큐에서 제거됩니다.
+- `msg` — Windows에서 결과를 받을 `MSG` 객체입니다.
+- `em` — Linux에서 결과를 받을 `ExMsg` 객체입니다.
 
 **Library**
 
@@ -364,13 +366,13 @@ ExMsg* ExPeekMessage(ExMsg* em = nullptr);
 
 **Description**
 
-사용자 정의 루프에서만 직접 호출해주세요. 내부 큐에서 수신자 토큰이 만료된 항목은 건너뜁니다. 꺼낸 메시지는 자동으로 윈도우에 전달되지 않습니다. `WM_QUIT`까지 꺼낼 수 있으므로 종료 처리를 놓치지 말아주세요. 제거하지 않고 내부 큐를 살피려면 `exMsgList.seekMessage()`를, 번호 범위를 무효화하려면 `exMsgList.filter()`를 사용해주세요.
+사용자 정의 루프에서만 직접 호출해주세요. 내부 큐에서 수신자 토큰이 만료된 항목은 건너뜁니다. 꺼낸 메시지는 자동으로 윈도우에 전달되지 않습니다. `WM_QUIT`까지 꺼낼 수 있으므로 종료 처리를 놓치지 말아주세요. 제거하지 않고 내부 큐를 살피려면 `exMsgList.seekMessage(copy)`를, 번호 범위로 제거하려면 `exMsgList.filter()`를 사용해주세요. 다시 대기하기 전에 큐를 비웁니다.
 
 Windows에서는 내부 메시지의 `hwnd`, `message`, `wParam`, `lParam`, `time`, `pt`를 복사합니다. `None`은 메인 윈도우가 있으면 그 핸들로 바뀌며 `ExMsg::flag` 등은 보존되지 않습니다. 내부 큐가 비면 `exWatchDisp`의 잠금을 유지한 채 `PeekMessageW(..., PM_REMOVE)`를 호출합니다. 이 호출이 반환되기 전에 같은 GUI 스레드에서 윈도우 프로시저가 실행될 수 있습니다.
 
 **Returns**
 
-메시지가 없으면 `nullptr`입니다. Windows에서는 전달한 `msg` 또는 스레드별 저장소의 주소를 반환합니다. Linux에서는 재사용 가능한 큐 슬롯의 주소를 반환하므로 성공 여부만 확인하고 `em`에 복사한 값을 사용해주세요.
+메시지를 꺼내면 `true`, 메시지가 없으면 `false`입니다.
 
 **Classification**
 
@@ -385,7 +387,7 @@ Windows에서는 내부 메시지의 `hwnd`, `message`, `wParam`, `lParam`, `tim
 `ExApp::initX11()`과 `exWatchDisp` 초기화 후 한 번 호출해주세요.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 #ifdef CONF_X11
 bool registerReader(ExWatch& gui)
@@ -407,7 +409,7 @@ bool registerReader(ExWatch& gui)
 작업 스레드가 진행률을 보내고 GUI 스레드가 `ExWindow`를 갱신합니다. `ProgressWindow`를 초기화하고 `showWindow()`가 성공한 뒤 GUI 스레드에서 `auto target = window.connectProgress()`를 한 번 호출합니다. 작업 스레드에는 `target`을 값으로 복사해 전달합니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 
 constexpr uint32 progressCommand = 1001U;
@@ -454,16 +456,16 @@ struct ProgressWindow : ExWindow {
 다른 생산자가 없고 큐가 비어 있는 테스트에서만 실행해주세요. `exWatchDisp`를 초기화하고 잠근 뒤 메인 루프에 들어가기 전에 호출합니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 #ifdef __linux__
 bool testQueueCopy() {
     constexpr int32 request = WM_APP + 2;
     if (!PostMessage(None, request, 7U, 42LL)) return false;
     ExMsg copy(None);
-    if (!ExPeekMessage(&copy)) return false;
+    if (!ExPeekMessage(copy)) return false;
     return copy.message == request && copy.wParam == 7U &&
-           copy.lParam == 42LL && ExPeekMessage(&copy) == nullptr;
+           copy.lParam == 42LL && !ExPeekMessage(copy);
 }
 #endif
 ```
@@ -475,14 +477,14 @@ bool testQueueCopy() {
 메인 윈도우를 등록한 뒤 입력 장치에서 얻은 좌표를 보냅니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool postSample(int32 x, int32 y, uint32 sequence) {
     if (!ExEmitPtrMsg(WM_MOUSEMOVE, x, y, Ex_PtrModShift)) return false;
-    return ExEmitMessage(WM_APP + 3, sequence) != nullptr;
+    return ExEmitMessage(WM_APP + 3, sequence);
 }
 ```
 
-`true`이면 두 메시지를 모두 게시했습니다. 두 번째 게시가 실패해도 앞선 이동은 큐에 남거나 이미 처리됐을 수 있습니다. 반환된 큐 포인터는 저장하지 않습니다.
+`true`이면 두 메시지를 모두 게시했습니다. 두 번째 게시가 실패해도 앞선 이동은 큐에 남거나 이미 처리됐을 수 있습니다.
 
-[test.cpp](../../../../libextk/tests/test.cpp) · [dialog.cpp](../../../../libextk/tests/dialog.cpp) · [페이지 처음](#global-api) · [API 색인](README.md)
+[test.cpp](../../../../libex2/exux/tests/test.cpp) · [dialog.cpp](../../../../libex2/exux/tests/dialog.cpp) · [페이지 처음](#global-api) · [API 색인](README.md)

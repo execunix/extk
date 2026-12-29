@@ -4,9 +4,9 @@
 
 비차단 TCP 소켓이나 로컬 스트림 소켓을 연결합니다. 연결한 뒤에는 `ExStream`의 읽기와 쓰기 함수로 데이터를 주고받습니다.
 
-[libex2/exsocket.h](../../../../libex2/exsocket.h) · [libex2/exsocket.cpp](../../../../libex2/exsocket.cpp)
+[libex2/excu/exsocket.h](../../../../libex2/excu/exsocket.h) · [libex2/excu/exsocket.cpp](../../../../libex2/excu/exsocket.cpp)
 
-콘솔 앱은 `libec2`를 링크하고 다른 EXTK 헤더보다 `<ec2.h>`를 먼저 포함합니다. 아래 `ExMainLoop()` 예제는 `<ex2.h>`와 `libex2`를 사용합니다.
+콘솔 앱은 `libec2`를 링크하고 다른 EXTK 헤더보다 `<excu2.h>`를 먼저 포함합니다. 아래 `ExMainLoop()` 예제는 `<extk2.h>`와 `libex2`를 사용합니다.
 
 [`connect`](#connect) · [`adopt`](#adopt) · [`localAddress`](#localaddress) · [`peerAddress`](#peeraddress) · [`setNoDelay`](#setnodelay) · [`setKeepAlive`](#setkeepalive)
 
@@ -19,7 +19,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static constexpr size_t DefaultSocketOutputCapacity = 256U * 1024U;
 
@@ -37,9 +37,11 @@ bool connect(ExWatch* watch, const ExSockAddr& address);
 
 **Description**
 
-기존 소켓이 열려 있으면 닫고 비차단 연결을 시작합니다. 소켓은 `Opening` 상태가 됩니다. 연결이 즉시 완료돼도 워치는 나중에 `Opened`를 전달합니다. 진행 중인 연결이 실패하면 `Failed`와 함께 `ECONNREFUSED`, `ETIMEDOUT` 같은 오류 코드를 전달합니다. `Opened` 전에 쓴 데이터는 큐에 넣었다가 연결이 열리면 보냅니다. 대기 시간을 제한하려면 [ExTimer](ExTimer.md)를 시작하고 만료되면 `close()`를 호출합니다. Windows에서는 연결을 시작하기 전에 감시할 이벤트를 지정하고 `FD_CONNECT`로 연결 결과를 확인합니다.
+기존 소켓이 열려 있으면 닫고 비차단 연결을 시작합니다. 소켓은 `Opening` 상태가 됩니다. 연결이 즉시 완료돼도 워치는 나중에 `Opened`를 전달합니다. 진행 중인 연결이 실패하면 `Failed`와 함께 `ECONNREFUSED`, [`EX_TIMEDOUT`](ExIoHandle.md#exioevent) 같은 오류 코드를 전달합니다. `Opened` 전에 쓴 데이터는 큐에 넣었다가 연결이 열리면 보냅니다. 대기 시간을 제한하려면 [ExTimer](ExTimer.md)를 시작하고 만료되면 `close()`를 호출합니다. Windows에서는 연결을 시작하기 전에 감시할 이벤트를 지정하고 `FD_CONNECT`로 연결 결과를 확인합니다.
 
 기본 입력은 64 KiB, 출력은 256 KiB이며 두 원형 버퍼를 합쳐 320 KiB를 한 번에 할당합니다. 용량을 바꾸려면 `connect()`, [adopt](#adopt) 또는 [ExServer::accept](ExServer.md#accept) 전에 양방향을 모두 [prepareBuffers](ExStream.md#preparebuffers)로 준비합니다. 소유자가 제공한 `ExStream::Storage<In, Out>`를 쓰면 소켓마다 독립된 버퍼를 두고 소켓이 소멸할 때까지 유지합니다. Windows 소켓에는 `Async`가 필요 없습니다.
+
+Windows에서 `connect()`가 만드는 소켓에는 `WSA_FLAG_OVERLAPPED`와 `WSA_FLAG_NO_HANDLE_INHERIT`를 함께 지정합니다. 소켓은 계속 `WSAEventSelect()`를 쓰는 [Readiness 방식](ExIoHandle.md#getmodel)으로 감시합니다. `FD_CONNECT`로 연결이 끝난 뒤 감시 항목을 바꾸면 선택한 읽기와 쓰기를 한 번씩 다시 시도합니다.
 
 **Returns**
 
@@ -60,7 +62,7 @@ bool connect(ExWatch* watch, const ExSockAddr& address);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool adopt(ExWatch* watch, ExIoFd socket);
 ```
@@ -97,7 +99,7 @@ bool adopt(ExWatch* watch, ExIoFd socket);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExSockAddr localAddress() const;
 ```
@@ -129,7 +131,7 @@ ExSockAddr localAddress() const;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExSockAddr peerAddress() const;
 ```
@@ -161,7 +163,7 @@ TCP 소켓의 Nagle 알고리즘을 끕니다.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool setNoDelay(bool enable);
 ```
@@ -193,7 +195,7 @@ bool setNoDelay(bool enable);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool setKeepAlive(bool enable);
 ```
@@ -225,7 +227,7 @@ bool setKeepAlive(bool enable);
 각 소켓에 입출력 버퍼를 4 KiB씩 제공합니다. 이 예제의 `link()`, `readAll()`, `toString()`은 동적 할당을 할 수 있습니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 
 // 루프백 에코 서버에 연결하고 응답을 출력합니다.
@@ -297,4 +299,4 @@ int main() {
 
 `connected to 127.0.0.1:` 뒤에 서버 포트를, 이어서 `reply: ping`을 출력합니다. 다른 호스트에 연결하려면 서버 대신 [ExSockAddr::parse](ExSockAddr.md#parse)로 만든 주소를 사용하면 됩니다.
 
-[이 예제 빌드와 실행](README.md#독립-예제-실행) · [stream.cpp](../../../../libextk/tests/stream.cpp) · [페이지 처음](#exsocket-api) · [API 색인](README.md)
+[이 예제 빌드와 실행](README.md#독립-예제-실행) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [페이지 처음](#exsocket-api) · [API 색인](README.md)

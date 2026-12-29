@@ -4,7 +4,7 @@
 
 최상위 윈도우의 표시와 전체 화면 전환, 포인터 캡처, 키보드 포커스와 화면 갱신을 관리합니다.
 
-[libex2/exwindow.h](../../../../libex2/exwindow.h) · [libex2/exwindow.cpp](../../../../libex2/exwindow.cpp) · [libex2/exwproc.cpp](../../../../libex2/exwproc.cpp) · [libex2/excallback.cpp](../../../../libex2/excallback.cpp)
+[libex2/extk/exwindow.h](../../../../libex2/extk/exwindow.h) · [libex2/extk/exwindow.cpp](../../../../libex2/extk/exwindow.cpp) · [libex2/extk/exwproc.cpp](../../../../libex2/extk/exwproc.cpp) · [libex2/excu/excallback.cpp](../../../../libex2/excu/excallback.cpp)
 
 [ExWidget](ExWidget.md)을 상속합니다.
 
@@ -17,7 +17,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static ExWindow* create(const char* name, int32 w, int32 h);
 ```
@@ -56,7 +56,7 @@ static ExWindow* create(const char* name, int32 w, int32 h);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 uint32 init(const char* name, int32 w, int32 h);
 ```
@@ -77,7 +77,8 @@ uint32 init(const char* name, int32 w, int32 h);
 
 **Returns**
 
-현재 구현은 `0`을 반환합니다.
+성공하면 `0`, 이름을 저장하지 못하면 `1`을 반환합니다.
+호출자가 준비한 버퍼 사용 방법은 [ExWidget::init](ExWidget.md#init)에서 확인하면 됩니다.
 
 **Classification**
 
@@ -94,7 +95,7 @@ uint32 init(const char* name, int32 w, int32 h);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 #ifdef WIN32
 bool showWindow(DWORD dwExStyle, DWORD dwStyle,
@@ -149,7 +150,7 @@ Windows에서는 윈도우 크기 계산, 생성, 핸들 연결 또는 화면 �
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool hideWindow();
 ```
@@ -181,7 +182,7 @@ Windows에서는 윈도우가 이전에 보였을 때만 `true`입니다. 숨겨
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool setTitle(const std::string& title);
 ```
@@ -223,7 +224,7 @@ Windows에서는 제목을 설정하면 `true`를 반환합니다. X11에서는 
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool showFullScreen(ulong type = 0UL, ...);
 ```
@@ -268,7 +269,7 @@ Linux에서 윈도우를 처음 만들 때는 `WM_CREATE`를 처리한 다음 �
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool isFullScreen() const noexcept;
 ```
@@ -300,7 +301,7 @@ bool isFullScreen() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 HWND getHwnd() const noexcept;
 ```
@@ -332,7 +333,7 @@ Windows에서는 등록한 `HWND`를, X11에서는 생성한 윈도우 ID를 사
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 uint32 destroy() override;
 ```
@@ -368,7 +369,7 @@ Linux에서는 핸들을 분리할 때 `WM_DESTROY`를 필터에 보내며 필�
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExWidget* getCapture() const noexcept;
 ```
@@ -400,7 +401,7 @@ ExWidget* getCapture() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void setCapture(ExWidget* wgt) noexcept;
 ```
@@ -438,7 +439,7 @@ void setCapture(ExWidget* wgt) noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 uint32 render();
 
@@ -457,7 +458,7 @@ uint32 render(ExRegion& painted);
 
 초기화한 캔버스가 필요합니다. `ExRender::render()`를 호출합니다. 이동 전과 후 위치가 모두 포함될 수 있으므로 그리기 후 화면에 복사할 영역은 출력 인자에서 읽습니다. 장치 전송은 호출자가 담당합니다.
 
-위치, 크기, 표시 여부나 불투명 설정이 바뀌면 보이는 영역을 다시 계산합니다. 갱신 영역과 겹치는 위젯의 `drawFunc`를 뒤에서 앞으로 호출하며 불투명 위젯에 완전히 가려진 곳은 건너뜁니다. 네 번째 인자가 이번에 그릴 영역입니다. 그리는 중에는 위젯을 이동하거나 파괴하지 말아주세요.
+위치, 크기, 표시 여부나 불투명 설정이 바뀌면 보이는 영역을 다시 계산합니다. 갱신 영역과 겹치는 위젯의 `drawFunc`를 뒤에서 앞으로 호출하며 불투명 위젯에 완전히 가려진 곳은 건너뜁니다. [Draw 콜백](ExCallback.md#exdrawfunc)의 마지막 인자 `damage`가 이번에 그릴 영역입니다. 콜백에서는 현재 위젯과 다른 위젯의 상태를 읽고 그 영역에만 그립니다. 위젯을 조작하거나 [`damage()`](ExWidget.md#damage)를 호출하면 안 됩니다. 상태 변경과 갱신 요청은 입력 처리기나 타이머에서 합니다.
 
 **Returns**
 
@@ -478,7 +479,7 @@ uint32 render(ExRegion& painted);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 uint32 flush();
 ```
@@ -512,7 +513,7 @@ uint32 flush();
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 uint32 paint();
 ```
@@ -546,7 +547,7 @@ Windows의 기본 `onWmPaint()`는 `render()` 후 `BeginPaint()`와 `EndPaint()`
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void addFilter(uint32 (*f)(void*, ExWindow*, ExCbInfo*), void* d,
                 const uint8 prio = 5U);
@@ -603,7 +604,7 @@ bool addFilter(ExCallback&&, uint8 prio = 5U) = delete;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void removeFilter(const ExCallback& cb);
 ```
@@ -639,7 +640,7 @@ void removeFilter(const ExCallback& cb);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void addHandler(uint32 (*f)(void*, ExWindow*, ExCbInfo*), void* d,
                 const uint8 prio = 5U);
@@ -698,7 +699,7 @@ bool addHandler(ExCallback&&, uint8 prio = 5U) = delete;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void removeHandler(const ExCallback& cb);
 ```
@@ -734,7 +735,7 @@ void removeHandler(const ExCallback& cb);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExMsg* exmsg;
 ```
@@ -766,7 +767,7 @@ ExMsg* exmsg;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExMsg repeatMsg{None};
 ```
@@ -798,7 +799,7 @@ ExMsg repeatMsg{None};
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 uint32 onRepeatBut(ExTimer* timer, ExCbInfo* cbinfo);
 ```
@@ -835,7 +836,7 @@ uint32 onRepeatBut(ExTimer* timer, ExCbInfo* cbinfo);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExWidget* giveFocus(ExWidget* newFocus);
 ```
@@ -854,7 +855,7 @@ ExWidget* giveFocus(ExWidget* newFocus);
 
 이전 대상에서 부모 방향으로 포커스 상실을 알리고 새 경로에서는 부모에서 대상 방향으로 획득을 알립니다. 공통 조상은 그대로 유지하되 조상 자체가 새 대상이 되면 `Ex_CbGotFocus`를 받습니다. `cbinfo->subtype`은 직접 대상이면 `1`, 경로의 조상이면 `0`입니다. `cbinfo->data`에는 요청한 새 대상이 들어갑니다.
 
-포커스 전환 중에는 스레드마다 노드 256개를 경로 저장소로 사용합니다. 재진입한 호출과 이전·새 경로의 합이 한도를 넘으면 경고를 출력하고 기존 포커스를 유지합니다.
+포커스 전환 중에는 스레드마다 노드 256개를 경로 저장소로 사용합니다. 재진입한 호출과 이전·새 경로의 합이 한도를 넘으면 경고를 출력하고 기존 포커스를 유지합니다. 콜백 안에서 `giveFocus()`로 포커스를 바꾸거나 해제하면 그 결과를 유지하고 바깥 전환을 중단합니다.
 
 **Returns**
 
@@ -875,7 +876,7 @@ ExWidget* giveFocus(ExWidget* newFocus);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExWidget* moveFocus(uint32 dir);
 ```
@@ -911,7 +912,7 @@ ExWidget* moveFocus(uint32 dir);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExWidget* getFocused() const noexcept;
 ```
@@ -943,7 +944,7 @@ ExWidget* getFocused() const noexcept;
 검색 필드가 포커스를 받을 수 있는지 검사한 뒤 `ExWindow`의 포커스를 옮깁니다. 메모리 캔버스에 두 번 렌더링하고 화면에 전달할 영역이 있을 때만 `present`를 호출합니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 
 bool focusSearchField(ExWindow& window, ExWidget& field) {
@@ -993,7 +994,7 @@ int main() {
 다음 함수는 GUI 실행 환경에서 `init()`을 마친 `ExWindow`에 사용해주세요. 처음 호출하면 전체 화면으로 윈도우를 만들고, 기존 윈도우에 호출하면 같은 핸들이 유지되는지 확인합니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool requestFullScreen(ExWindow& window) {
     const auto previous = window.getHwnd();
@@ -1009,7 +1010,7 @@ bool requestFullScreen(ExWindow& window) {
 X11 또는 Windows에서 이미 표시한 윈도우에 `showFileTitle(window)`를 호출해주세요. 제목 표시줄에는 `한글 문서.xml`이 표시되며, 위젯 이름으로 `ExWindow`를 찾는 기존 코드도 계속 사용할 수 있습니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool showFileTitle(ExWindow& window) {
     return window.setTitle(u8"한글 문서.xml");
@@ -1021,7 +1022,7 @@ bool showFileTitle(ExWindow& window) {
 윈도우를 표시하지 않고 두 형제 위젯과 `ExWindow`의 수명을 확인합니다. 콜백 밖에서 실행해주세요.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool testSiblingFocus() {
     ExWindow* window = ExWindow::create("settings", 800, 480);
@@ -1043,7 +1044,7 @@ bool testSiblingFocus() {
 윈도우를 표시하기 전에 `attach()`를 한 번 호출해주세요. 필터는 마우스 메시지를 막고 핸들러는 애플리케이션의 갱신 요청을 처리합니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 constexpr int32 refreshMessage = WM_APP + 1;
 
@@ -1078,19 +1079,22 @@ struct WindowActions {
 초기화한 윈도우 캔버스와 같은 논리 크기의 출력용 Cairo 컨텍스트를 준비해주세요.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
+#include <appcr.h>
 
 struct ScreenOutput {
-    cr_t* out;
+    cairo_t* out;
 
     void present(ExWindow* window, const ExRegion*) {
         ExRegion painted;
         window->render(painted);
         if (painted.empty()) return;
-        cr_save(out);
-        cr_set_source_surface(out, cr_get_target(window->canvas->cr), 0., 0.);
-        cr_paint(out);
-        cr_restore(out);
+        const auto image = AppCr::surface(window->canvas->gc);
+        if (cairo_surface_status(image.get()) != CAIRO_STATUS_SUCCESS) return;
+        cairo_save(out);
+        cairo_set_source_surface(out, image.get(), 0., 0.);
+        cairo_paint(out);
+        cairo_restore(out);
     }
 
     void attach(ExWindow& window) {
@@ -1101,4 +1105,4 @@ struct ScreenOutput {
 
 `ScreenOutput screen{out};`으로 만들고 `screen.attach(window)`를 호출해주세요. 변경이 있는 프레임만 표면 전체를 복사합니다. 콜백을 사용하는 동안 `screen`과 출력 컨텍스트를 유지해주세요.
 
-[x11/fullscreen.cpp](../../../../libextk/tests/x11/fullscreen.cpp) · [screen.cpp](../../../../libextk/tests/screen.cpp) · [test.cpp](../../../../libextk/tests/test.cpp) · [focus.cpp](../../../../libextk/tests/focus.cpp) · [페이지 처음](#exwindow-api) · [API 색인](README.md)
+[x11/fullscreen.cpp](../../../../libex2/exux/tests/x11/fullscreen.cpp) · [screen.cpp](../../../../libex2/exux/tests/screen.cpp) · [test.cpp](../../../../libex2/exux/tests/test.cpp) · [focus.cpp](../../../../libex2/exux/tests/focus.cpp) · [페이지 처음](#exwindow-api) · [API 색인](README.md)

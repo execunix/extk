@@ -25,7 +25,7 @@ We’ll trace the messages, the return values of the nested modal dialogs, and t
 
 ![Window filters run in ascending priority order. Ex_Break stops processing before the remaining filters, default event handler, or window handler can run.](img/appdemo2-08-01-filters.svg)
 
-[`DefWndProc()` to `dispatchWindowMessage()`](../../../../libex2/exwproc.cpp) passes a normal window message in the order of filters, default event handlers, and handlers.
+[`DefWndProc()` to `dispatchWindowMessage()`](../../../../libex2/extk/exwproc.cpp) passes a normal window message in the order of filters, default event handlers, and handlers.
 If the return value of the previous step has a `Ex_Break` bit, then the message's processing ends there.
 If a window is destroyed during callback execution, it will not go to the next step. Before calling the handler, the window handle will still check if the message is the same as the target.
 The next message that arrives applies the filter again from the beginning.
@@ -33,16 +33,16 @@ The next message that arrives applies the filter again from the beginning.
 | Step | Call Point | Examples of appdemo2 |
 | --- | --- | --- |
 | Window Filters | `window->invokeFilter()` | [Key and Name command](../../../../appdemo2/src/view/wndmain.cpp) passes to the current input target, and [Temporary Filter](../../../../appdemo2/src/view/wgtpages.cpp) intercepts a specific push. |
-| Basic event handling | `procWndEvent()` | Call the widget callback, such as [Find the button with the pointer coordinates](../../../../libex2/exwproc.cpp) `Ex_CbButPress`. |
+| Basic event handling | `procWndEvent()` | Call the widget callback, such as [Find the button with the pointer coordinates](../../../../libex2/extk/exwproc.cpp) `Ex_CbButPress`. |
 | Window Handler | `window->invokeHandler()` | [WndMain::onHandler()](../../../../appdemo2/src/view/wndmain.cpp) executes page switching, popup opening, PNG capture, and exit requests. |
 
 **First, check which callback list returned the value.** For example, if a widget listener and window filter return the same value when you press a pointer, the caller that handles the value is different.
-[Push processing code](../../../../libex2/exwproc.cpp) discards the return value of the widget listener and checks to see if the pressing target is maintained.
+[Push processing code](../../../../libex2/extk/exwproc.cpp) discards the return value of the widget listener and checks to see if the pressing target is maintained.
 
 ### Call order for filters with equal priority
 
-[ExWindow::tryAddFilterCopy()](../../../../libex2/exwindow.h)'s primary priority is 5.
-[ExCallback::ListBase::insert()](../../../../libex2/excallback.cpp) puts a small number in front of it and inserts it to call **First the registered items** if the number is identical.
+[ExWindow::tryAddFilterCopy()](../../../../libex2/extk/exwindow.h)'s primary priority is 5.
+[ExCallback::ListBase::insert()](../../../../libex2/excu/excallback.cpp) puts a small number in front of it and inserts it to call **First the registered items** if the number is identical.
 In the table below, the registration conditions are also included with other items.
 
 | Rankings | Filter | Registration time and processing result |
@@ -75,7 +75,7 @@ After the initial placement, only the two filters remain.
 The layout filter combines the flags to lay out the window once and prevent later stages from handling the same `WM_CREATE` again.
 The X11 configuration filter returns only `Ex_Remove` so the layout filter can receive the same message.
 
-[Definition in Thai_](../../../../libex2/extypes.h) · [Remove marks and end of circuit](../../../../libex2/excallback.cpp) · [Invoking filters while creating windows in Linux](../../../../libex2/exwindow.cpp)
+[Definition in Thai_](../../../../libex2/excu/extypes.h) · [Remove marks and end of circuit](../../../../libex2/excu/excallback.cpp) · [Invoking filters while creating windows in Linux](../../../../libex2/extk/exwindow.cpp)
 
 ## 2. Intercept presses and remove the temporary filter
 
@@ -107,7 +107,7 @@ Call [damage()](appdemo2-06.md) to redraw only the cards that display the input 
 | Press the menu outside the page | `Ex_Continue` | You can change pages in the menu or open popup. |
 
 `inputFilter.unbind()` unlocks the filter with the handle it received when registering.
-If you turn off while processing Esc, [Filter List](../../../../libex2/excallback.cpp) leaves a delete mark and skips the filter in the nested call.
+If you turn off while processing Esc, [Filter List](../../../../libex2/excu/excallback.cpp) leaves a delete mark and skips the filter in the nested call.
 At the end of the outermost circuit, return the slot to the pool.
 If you try the same slot again, you cannot release the new filter with the old handle.
 
@@ -147,24 +147,24 @@ You can check the order of the commands in [Part 09](appdemo2-09.md).
 
 ### What does askModal() do?
 
-[The popup message](../../../../appdemo2/src/view/wgtpopup.cpp) prepares location and stationery, etc., and calls [EtDialog::exec(gWatchGui, &btn_ok)](../../../../libextk/etdialog.cpp).
+[The popup message](../../../../appdemo2/src/view/wgtpopup.cpp) prepares location and stationery, etc., and calls [ExDialog::exec(gWatchGui, &btn_ok)](../../../../libex2/exux/exdialog.cpp).
 
 1. Return the drag offset to 0 with [PopupDrag::reset()](../../../../appdemo2/src/view/popupdrag.h).
-2. Registers a region control object with `gWatchGui.beginModal()`. Check the status of windows and popup in `EtDialog::begin()` and remember the previous focus.
-3. `etResetPointer()` cleans up previous press, entry, capture, and button loops and brings the overlay to the front.
-4. Use [filter() of message queue](../../../../libex2/exmessage.cpp) to filter the remaining mouse messages in the window. Reduces the amount of input that popup opens to a new button.
+2. Registers a region control object with `gWatchGui.beginModal()`. Check the status of windows and popup in `ExDialog::begin()` and remember the previous focus.
+3. `exResetPointer()` cleans up previous press, entry, capture, and button loops and brings the overlay to the front.
+4. Use [filter() of message queue](../../../../libex2/extk/exmessage.cpp) to filter the remaining mouse messages in the window. Reduces the amount of input that popup opens to a new button.
 5. Start with the initial focus. `exec()` waits for response with `gWatchGui.runModal()`. If you call `accept()` or `reject()` in the confirmation/cancel callback, the wait is over.
 6. Hide popup and restore if the previous focus is valid. When returning from the nested popup, the focus range of the outer modal is also checked.
 
 The overlay is a selectable widget of the same size as the entire window.
-Since [`EtDialog::initDialog()`](../../../../libextk/etdialog.cpp), which [The popup message](../../../../appdemo2/src/view/wgtpopup.cpp) calls, specifies `Ex_Selectable`, the dark areas outside the panel also receive pointer input.
+Since [`ExDialog::initDialog()`](../../../../libex2/exux/exdialog.cpp), which [The popup message](../../../../appdemo2/src/view/wgtpopup.cpp) calls, specifies `Ex_Selectable`, the dark areas outside the panel also receive pointer input.
 Use [Capture of 05 pointers](appdemo2-05.md) to turn off the title.
 
 ## 4. Open the editor over the user list view
 
 ![The main loop, user list view, and editor add modal controls to the same GUI thread’s stack. Closing the editor and then the list restores focus in reverse order.](img/appdemo2-08-02-modal.svg)
 
-The function calling `gWatchGui.runModal()` waits for a response, but [Modal Loops of `gWatchGui`](../../../../libex2/exwatch.cpp) continues to process messages, timer, drawing, and I/O.
+The function calling `gWatchGui.runModal()` waits for a response, but [Modal Loops of `gWatchGui`](../../../../libex2/extk/exmodal.cpp) continues to process messages, timer, drawing, and I/O.
 While the user list view is open, the title bar clock keeps ticking and the app can still receive screen capture commands.
 
 [openPopup()](../../../../appdemo2/src/view/wndmain.cpp) will consume a new `WM_APP_SHOW` request if it is already visible.
@@ -173,7 +173,7 @@ The editor's `askModal()` is executed in `askModal()` of the user's list view po
 
 In [The widget tree](appdemo2-04.md), the user list view popup and editor are the [`WndMain` as a parent](../../../../appdemo2/src/view/wndmain.cpp) sibling widgets.
 [`WgtList`](../../../../appdemo2/src/view/wgtuserlistpopup.cpp), which displays rows, belongs to the frame in popup.
-[EtDialog](../../../../libextk/etdialog.cpp) moves the editor to `toFront()` before the user list view popup.
+[ExDialog](../../../../libex2/exux/exdialog.cpp) moves the editor to `toFront()` before the user list view popup.
 
 | When | Waiting for a response from the inside out | Focus and input processing |
 | --- | --- | --- |
@@ -183,13 +183,13 @@ In [The widget tree](appdemo2-04.md), the user list view popup and editor are th
 | Save Editor | `WgtUserListPopup` | Reflect your profile into the compilation and select the row you've added or edited. |
 | Close user list view | Main Window | In the main window, scan and restore the previously used focus. |
 
-[endModal()](../../../../libex2/exwatch.cpp) finds pending calls with the handle and records the first response. When `runModal()` is returned, each call separates its own control object.
-In the same `ExWindow`, `EtDialog` receives only the input from the top dialog, so you have to close the editor first to close the user list view popup.
+[endModal()](../../../../libex2/extk/exmodal.cpp) finds pending calls with the handle and records the first response. When `runModal()` is returned, each call separates its own control object.
+In the same `ExWindow`, `ExDialog` receives only the input from the top dialog, so you have to close the editor first to close the user list view popup.
 
 ### When an open modal dialog receives input
 
-[Main Filter](../../../../appdemo2/src/view/wndmain.cpp) finds the current modal with `EtDialog::active()`. When you open the editor, the name command and key input are handled within this popup.
-The English key is handled according to the keyboard selected in [onChar()](../../../../appdemo2/src/view/wgtuseredit.cpp). The Hangul that is confirmed on the operating system is only reflected as long as the name field has focus through [Common input methods](../../../../libextk/ettextinput.h).
+[Main Filter](../../../../appdemo2/src/view/wndmain.cpp) finds the current modal with `ExDialog::active()`. When you open the editor, the name command and key input are handled within this popup.
+The English key is handled according to the keyboard selected in [onChar()](../../../../appdemo2/src/view/wgtuseredit.cpp). The Hangul that is confirmed on the operating system is only reflected as long as the name field has focus through [Common input methods](../../../../libex2/exux/extextinput.h).
 The user list view after the editor does not move, as the wheel input is currently only delivered to the modal.
 
 Each month has a different meaning of return value. check the return data type and cancellation conditions of `askModal()`.
@@ -209,7 +209,7 @@ Each month has a different meaning of return value. check the return data type a
 The editor starts in English mode.
 Select Dubeolsik and press ㅎ, ㅏ, ㄴ, ㄱ, ㅡ, and ㄹ on the on-screen keyboard. The name field shows “한글” as in the screenshot.
 On X11 and Windows, type `gksrmf` on an English keyboard.
-See the [key map](../../../../libextk/ethangulinput.cpp) and the [character input function](../../../../appdemo2/src/view/wgtuseredit.cpp) for the conversion steps.
+See the [key map](../../../../libex2/exux/exhangulinput.cpp) and the [character input function](../../../../appdemo2/src/view/wgtuseredit.cpp) for the conversion steps.
 
 | Control | Editor behavior |
 | --- | --- |
@@ -224,14 +224,14 @@ The [profile definition](../../../../appdemo2/src/env.h) allows up to 100 users 
 [Allowed characters](../../../../appdemo2/src/env.cpp) include printable ASCII, Hangul jamo, compatibility jamo, and precomposed Hangul syllables.
 A name consisting entirely of whitespace cannot be saved.
 
-The [built-in keyboard](../../../../libextk/ethangulinput.h) tracks committed text separately from the syllable being composed.
+The [built-in keyboard](../../../../libex2/exux/exhangulinput.h) tracks committed text separately from the syllable being composed.
 Typing `gkrry` commits “학” and uses the second ㄱ as the initial consonant of “교”, producing “학교”.
 Using Shift+R to enter ㄲ, as in `gkRy`, produces “하꾜”. On the Cheonjiin keyboard, tapping the same consonant button again within 750 ms cycles to another consonant.
 
 To use the operating system’s Korean input method, leave the name field in English mode and switch input languages with the Hangul/English key.
 X11 uses XIM and Windows uses an IME. The [name field](../../../../appdemo2/src/view/wgtuseredit.cpp) underlines text being composed.
 If the input method does not supply a preview, the field receives only committed text.
-Commit the composition and press Backspace once at the end of the decomposed syllable `한`. The [grapheme boundaries determined by ICU](../../../../libextk/ettextlayout.cpp) cause all three jamo to be deleted together.
+Commit the composition and press Backspace once at the end of the decomposed syllable `한`. The [grapheme boundaries determined by ICU](../../../../libex2/exux/extextlayout.cpp) cause all three jamo to be deleted together.
 The profile length check still counts three code points. Normalization during [text layout](appdemo2-07.md#settings-that-determine-hangul-glyph-widths-and-positions) leaves the stored name bytes unchanged.
 
 ## 6. What the two Save buttons do

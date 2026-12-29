@@ -4,7 +4,7 @@
 
 Issue tokens that track the receiver’s lifetime. Calling `invalidate()` expires all tokens issued so far.
 
-[libex2/exlink.h](../../../../libex2/exlink.h) · [libex2/exlink.cpp](../../../../libex2/exlink.cpp)
+[libex2/excu/exlink.h](../../../../libex2/excu/exlink.h) · [libex2/excu/exlink.cpp](../../../../libex2/excu/exlink.cpp)
 
 [`ExLife`](#exlife) · [`weak`](#weak) · [`invalidate`](#invalidate)
 
@@ -15,7 +15,7 @@ Create a token owner to bind callbacks or timers to the lifetime of an ordinary 
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExLife() noexcept = default;
 ```
@@ -47,7 +47,7 @@ Issue a token that observes the current lifetime.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExWeakLife weak() const;
 ```
@@ -79,7 +79,7 @@ Expire all outstanding tokens.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void invalidate() noexcept;
 ```
@@ -111,7 +111,7 @@ Lifetime management. Use in the owner's event loop.
 Observe layout changes on two widgets with one lifetime token. `watchPair()` starts a fresh session and removes the first registration if the second one fails.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 struct LayoutObserver {
     ExLife session;
@@ -144,4 +144,4 @@ struct LayoutObserver {
 
 After registration, calling `layout()` on either widget sets `changed` to `true`. After `stopAll()`, it stays `false` even if both widgets run layout again. To resume observation, call `watchPair()` to register both listeners again.
 
-[connection.cpp](../../../../libextk/tests/connection.cpp) · [Back to top](#exlife-api) · [API index](README.md)
+[connection.cpp](../../../../libex2/exux/tests/connection.cpp) · [Back to top](#exlife-api) · [API index](README.md)

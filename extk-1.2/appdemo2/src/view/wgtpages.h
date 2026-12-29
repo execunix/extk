@@ -1,13 +1,13 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #ifndef __wgtpages_h__
 #define __wgtpages_h__
 
-#include <ex2.h>
-#include <etsurface.h>
+#include <extk2.h>
+#include <exsurface.h>
 #include <memory>
 #include "wgtbutton.h"
 
@@ -76,7 +76,7 @@ private:
     WgtButton btn_slower;
     WgtButton btn_faster;
     ExWidget  stage;
-    EtSurface robot;
+    ExSurface robot;
     struct RobotWorker;
     std::unique_ptr<RobotWorker> worker;
     void updateMotion();

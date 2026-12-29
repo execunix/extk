@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="620" viewBox="0 0 960 620" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">앱이 링크하는 라이브러리와 소스 구성</title>
+  <desc id="desc">appcore는 libec2, appdemo는 libex2를 사용합니다. appdemo2와 빌더는 libextk와 libex2를 함께 링크합니다. 공통 소스인 excu는 콘솔과 GUI 설정으로 각각 컴파일합니다.</desc>
+  <rect width="960" height="620" rx="10" fill="#fff"/>
+  <g font-family="Liberation Sans, Noto Sans CJK KR, Malgun Gothic, sans-serif">
+    <text x="28" y="41" fill="#12344e" font-size="24" font-weight="700" text-anchor="start">앱이 링크하는 라이브러리와 소스 구성</text>
+    <text x="932" y="38" fill="#08756a" font-size="16" font-weight="700" text-anchor="end">EXTK 1.2    /    Linux</text>
+    <path d="M28 62H932" stroke="#d8e4ec" stroke-width="1.5"/>
+    <text x="171" y="98" fill="#344d66" font-size="17" font-weight="700" text-anchor="middle">앱과 공개 헤더</text>
+    <text x="471" y="98" fill="#344d66" font-size="17" font-weight="700" text-anchor="middle">링크 대상</text>
+    <text x="780" y="98" fill="#344d66" font-size="17" font-weight="700" text-anchor="middle">컴파일할 소스</text>
+    <rect x="28" y="118" width="286" height="96" rx="9" stroke="#b8d0e4" stroke-width="1.4" fill="#eff5fb"/>
+    <text x="171" y="158" fill="#244f79" font-size="20" font-weight="700" text-anchor="middle">appcore</text>
+    <text x="171" y="188" fill="#244f79" font-size="16" font-weight="400" text-anchor="middle">&lt;excu2.h&gt;</text>
+    <path d="M315 166H358" stroke="#708ba3" stroke-width="2.2"/><path d="M357 161l10 5 -10 5Z" fill="#708ba3"/>
+    <rect x="368" y="118" width="206" height="96" rx="9" stroke="none" stroke-width="1.4" fill="#244f79"/>
+    <text x="471" y="158" fill="#ffffff" font-size="22" font-weight="700" text-anchor="middle">libec2</text>
+    <text x="471" y="188" fill="#ffffff" font-size="16" font-weight="400" text-anchor="middle">EX_CORE_ONLY</text>
+    <path d="M575 166H617" stroke="#708ba3" stroke-width="2.2"/><path d="M616 161l10 5 -10 5Z" fill="#708ba3"/>
+    <rect x="627" y="118" width="305" height="96" rx="9" stroke="#b8d0e4" stroke-width="1.4" fill="#eff5fb"/>
+    <text x="779" y="158" fill="#244f79" font-size="19" font-weight="700" text-anchor="middle">excu/</text>
+    <text x="779" y="188" fill="#244f79" font-size="15" font-weight="400" text-anchor="middle">콘솔과 통신</text>
+    <rect x="28" y="247" width="286" height="96" rx="9" stroke="#9cd2c9" stroke-width="1.4" fill="#ecf8f6"/>
+    <text x="171" y="287" fill="#07665f" font-size="20" font-weight="700" text-anchor="middle">appdemo</text>
+    <text x="171" y="317" fill="#07665f" font-size="16" font-weight="400" text-anchor="middle">&lt;extk2.h&gt;</text>
+    <path d="M315 295H358" stroke="#708ba3" stroke-width="2.2"/><path d="M357 290l10 5 -10 5Z" fill="#708ba3"/>
+    <rect x="368" y="247" width="206" height="96" rx="9" stroke="none" stroke-width="1.4" fill="#07665f"/>
+    <text x="471" y="287" fill="#ffffff" font-size="22" font-weight="700" text-anchor="middle">libex2</text>
+    <text x="471" y="317" fill="#ffffff" font-size="16" font-weight="400" text-anchor="middle">GUI 기반</text>
+    <path d="M575 295H617" stroke="#708ba3" stroke-width="2.2"/><path d="M616 290l10 5 -10 5Z" fill="#708ba3"/>
+    <rect x="627" y="247" width="305" height="96" rx="9" stroke="#9cd2c9" stroke-width="1.4" fill="#ecf8f6"/>
+    <text x="779" y="287" fill="#07665f" font-size="19" font-weight="700" text-anchor="middle">excu/ + exgl/ + extk/</text>
+    <text x="779" y="317" fill="#07665f" font-size="15" font-weight="400" text-anchor="middle">이벤트 루프, EXGL, 위젯 트리</text>
+    <rect x="28" y="405" width="286" height="96" rx="9" stroke="#c9c3e5" stroke-width="1.4" fill="#f5f3fd"/>
+    <text x="171" y="445" fill="#514693" font-size="20" font-weight="700" text-anchor="middle">appdemo2   ·   extkbldr</text>
+    <text x="171" y="475" fill="#514693" font-size="16" font-weight="400" text-anchor="middle">&lt;exux2.h&gt;   ·   &lt;exbuilder.h&gt;</text>
+    <path d="M315 453H358" stroke="#708ba3" stroke-width="2.2"/><path d="M357 448l10 5 -10 5Z" fill="#708ba3"/>
+    <rect x="368" y="405" width="206" height="96" rx="9" stroke="none" stroke-width="1.4" fill="#514693"/>
+    <text x="471" y="445" fill="#ffffff" font-size="22" font-weight="700" text-anchor="middle">libextk</text>
+    <text x="471" y="475" fill="#ffffff" font-size="16" font-weight="400" text-anchor="middle">공용 위젯</text>
+    <path d="M575 453H617" stroke="#708ba3" stroke-width="2.2"/><path d="M616 448l10 5 -10 5Z" fill="#708ba3"/>
+    <rect x="627" y="405" width="305" height="96" rx="9" stroke="#c9c3e5" stroke-width="1.4" fill="#f5f3fd"/>
+    <text x="779" y="445" fill="#514693" font-size="19" font-weight="700" text-anchor="middle">exux/</text>
+    <text x="779" y="475" fill="#514693" font-size="15" font-weight="400" text-anchor="middle">표준 위젯과 빌더 런타임</text>
+    <path d="M471 405V354" stroke="#276864" stroke-width="2.3"/><path d="M465 355l6 -11 6 11Z" fill="#276864"/>
+    <text x="486" y="380" fill="#075950" font-size="15" font-weight="700" text-anchor="start">의존</text>
+    <rect x="28" y="529" width="904" height="72" rx="9" stroke="none" stroke-width="1.4" fill="#f0f5f9"/>
+    <text x="48" y="557" fill="#12344e" font-size="16" font-weight="700" text-anchor="start">정적 링크 순서</text>
+    <text x="224" y="557" fill="#12344e" font-size="16" font-weight="700" text-anchor="start">앱 오브젝트   →   libextk   →   libex2   →   시스템 라이브러리</text>
+    <text x="48" y="583" fill="#405c71" font-size="15" font-weight="400" text-anchor="start">libextk가 필요한 앱의 순서입니다. 콘솔과 GUI에서 excu/는 서로 다른 설정으로 컴파일합니다.</text>
+  </g>
+</svg>

@@ -38,7 +38,7 @@ The gray row under the pointer is item 31. The hint and the OK button still refe
 
 ## Separate selection from scrolling
 
-[`EtListView::onKeyDown()`](../../../../libextk/etlistview.cpp) computes the next index using the [navigation rules](../../../../libextk/etlist_p.h). First, `setSelect()` adjusts the offset to reveal the item. When the selection changes, `notifySelect()` sends `CbSelect` and the popup's `onSelect()` refreshes the hint.
+[`ExListView::onKeyDown()`](../../../../libex2/exux/exlistview.cpp) computes the next index using the [navigation rules](../../../../libex2/exux/exlist_p.h). First, `setSelect()` adjusts the offset to reveal the item. When the selection changes, `notifySelect()` sends `CbSelect` and the popup's `onSelect()` refreshes the hint.
 
 The window's `onFilter()` routes wheel input to the active dialog's `onWheel()`. When the pointer is inside the list view, `scrollBy()` clamps the offset to 0–29. This emits no selection notification. If the wheel appears to do nothing, check whether the pointer is over the title or the list has reached a limit.
 
@@ -46,7 +46,7 @@ Press a row, drag at least one row height, return to the starting point, and rel
 
 ## Close the modal and restore focus
 
-`askModal()` calls `exec(gWatchGui, &btn_ok)` to start a nested event loop. The popup's `onKeyDown()` passes navigation keys to the list view first. Tab and the left and right arrows move between the response buttons. [`EtDialog::onKeyDown()`](../../../../libextk/etdialog.cpp) uses Enter to activate the focused button and tries the default button if activation fails.
+`askModal()` calls `exec(gWatchGui, &btn_ok)` to start a nested event loop. The popup's `onKeyDown()` passes navigation keys to the list view first. Tab and the left and right arrows move between the response buttons. [`ExDialog::onKeyDown()`](../../../../libex2/exux/exdialog.cpp) uses Enter to activate the focused button and tries the default button if activation fails.
 
 Canceling with Esc makes `askModal()` return `-1`. If you confirm immediately after F4 without selecting anything, `getSelect()` also returns `-1`, producing the same cancellation message. On dismissal the dialog checks that the previous focus target is still alive and available in the enclosing scope before restoring focus to it.
 

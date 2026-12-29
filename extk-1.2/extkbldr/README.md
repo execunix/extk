@@ -3,7 +3,8 @@
 [English](README.en.md)
 
 [명령과 실행 예제](../docs/refdoc/ko/app/extkbldr.md) · [위젯 레퍼런스](WIDGETS.md) ·
-[작업 메모](../libextk/workmemo.md)
+[작업 메모](../libex2/exux/workmemo.md) ·
+[위젯 계층도](../docs/devnote/img/22-01-widget-hierarchy.svg)
 
 ![빨강 E, 초록 x, 파랑 T, 빨강 k를 겹쳐 그린 ExTk 윈도우 아이콘](img/extk.png)
 
@@ -15,7 +16,7 @@ extkbldr에서 XML 화면을 설계하고 소스 파일을 편집할 수 있습�
 같은 XML을 명령줄에서 검증하고 PNG로 만들 수도 있습니다.
 한 프로젝트에서 시작 화면과 그 안에 표시할 대화상자를 함께 편집할 수 있습니다.
 Linux X11에서는 생성한 앱을 빌드해 별도 윈도우에서 실행할 수 있습니다.
-위젯과 프로퍼티 리플렉션은 [libextk](../libextk/README.md)에 있습니다.
+위젯과 프로퍼티 리플렉션은 [libextk](../libex2/exux/README.md)에 있습니다.
 
 ![왼쪽 세로 도구 모음과 위젯 팔레트, 가운데 설계 캔버스, 오른쪽 속성 편집 패널](img/editor.png)
 
@@ -30,7 +31,7 @@ Windows 빌드 방법은 [Visual Studio와 MSYS2 빌드 안내](#windows)에서 
 
 ### Linux
 
-편집기와 XML 런타임은 Cairo를 사용합니다.
+편집기는 Cairo를 링크하고, 공용 위젯과 XML 화면은 EXGL로 그립니다.
 Linux에서는 Cairo와 FreeType 외에 ICU와 HarfBuzz 개발 패키지도 설치해주세요.
 소스 편집기는 [나눔고딕코딩](../appdemo/res/font/NanumGothicCoding.ttf)을 우선 사용합니다.
 이 파일이 없으면 등록된 기본 글꼴로 표시합니다.
@@ -39,7 +40,7 @@ Linux에서는 Cairo와 FreeType 외에 ICU와 HarfBuzz 개발 패키지도 설�
 Linux 데스크톱에서 편집기는 X11을 기본으로 사용합니다.
 `extk-1.2/`에서 `make extkbldr`를 실행하면 편집기와 같은 구성으로 `libex2`와 `libextk`의
 정적 라이브러리도 빌드합니다.
-`make -C extkbldr`와 `make -C libextk extkbldr`도 같은 [편집기 Makefile](Makefile)을 사용합니다.
+`make -C extkbldr`와 `make -C libex2/exux extkbldr`도 같은 [편집기 Makefile](Makefile)을 사용합니다.
 기본 장치 빌드와 설치에는 편집기 실행 파일이 포함되지 않습니다.
 
 ```sh
@@ -74,7 +75,7 @@ xvfb-run -a -s '-screen 0 1600x1200x24' make -C extkbldr test-x11
 Xlib 큐에 남은 입력을 별도 X 서버에서 확인합니다.
 `CONF_X11=n`으로 만든 `out/dbg/extkbldr_fb0_x64_a.bin`은 `check`, `render`, `gen`,
 `edit --snapshot`을 지원합니다.
-이 설정에서 `EtHost`는 화면 장치를 열지 않습니다.
+이 설정에서 `ExHost`는 화면 장치를 열지 않습니다.
 실제 프레임버퍼의 출력과 입력 연결은 앱이 담당합니다.
 
 ### Windows
@@ -87,9 +88,10 @@ Visual Studio에서 `F5`를 누르면 편집기에 [예제 화면](ui/demo.xml)�
    `F5`로 실행하면 작업 디렉터리는 `extk-1.2/`, 인자는 `edit extkbldr/ui/demo.xml`입니다.
 
 기본 구성은 Windows 10 버전 1903 이상에서 내장 ICU와 Cairo를 사용합니다.
-FreeType 글꼴에 HarfBuzz를 사용하려면 `ExtkUseHarfBuzz=true`를 지정하고
-[appdemo2와 같은 방법](../appdemo2/README.md#windows에서-빌드하기)으로 HarfBuzz와 ICU의 x64 설치
-경로를 설정해주세요.
+[공통 빌드 설정](../mkcore/extk-text.props)에서 `ExtkUseHarfBuzz=true`를 선택하면
+[appdemo2와 같은 방법](../appdemo2/README.md#windows에서-빌드하기)으로 HarfBuzz와 ICU의
+x64 설치 경로를 지정해주세요.
+편집기의 [글자 배치](src/texteditor.cpp)는 두 설정에서 모두 `ExTextLayout`을 사용합니다.
 
 Visual Studio 2022의 디버그 실행 파일은 `build-vs2022/extkbldr/x64/Debug/extkbldr.exe`입니다.
 Visual Studio 2026은 `build-vs2026`, 릴리스 구성은 `Release` 폴더를 사용합니다.
@@ -99,25 +101,30 @@ Visual Studio 2026은 `build-vs2026`, 릴리스 구성은 `Release` 폴더를 �
 
 ## 런타임 API
 
-[extk.h](../libextk/extk.h)는 `libextk/` 최상위의 [etcore.h](../libextk/etcore.h)와
-[etwidget.h](../libextk/etwidget.h)를 포함합니다.
-C++에서 `<extk.h>`만 포함해도 `EtWidget`, `EtLabel`, `EtSlider` 등 표준 위젯을 만들 수 있습니다.
-XML의 `<Button>`은 `EtXmlButton`으로 생성됩니다.
-같은 프로그램의 C++ 코드에서 [EtButton](../libextk/etbutton.h)도 사용할 수 있습니다.
+[exux2.h](../libex2/exux/exux2.h)는 `libex2/exux/`의 [excore.h](../libex2/exux/excore.h)와
+[exbasic.h](../libex2/exux/exbasic.h)를 포함합니다.
+C++에서 `<exux2.h>`를 포함하면 `ExBasic`을 상속한 `ExLabel`, `ExSlider` 등을 만들 수 있습니다.
+빌더는 XML의 `<Image>`와 `<Label>`을 모두 `ExLabel`로 생성합니다.
+두 태그 모두 `src`로 이미지 리소스를 선택하고 `fit`으로 배치합니다.
+`<Image>`는 이미지가 없으면 빈 이미지 표식을 표시합니다.
+`<Label>`은 이미지 위에 텍스트를 표시하며 `src`를 생략하면 텍스트만 표시합니다.
+XML의 `<Button>`은 `ExBasic`을 직접 상속하는 `ExXmlButton`으로 생성됩니다.
+C++에서 버튼에 이미지와 텍스트를 함께 표시하려면 `ExLabel`을 상속한
+[ExButton](../libex2/exux/exbutton.h)을 사용합니다.
 
-[etbuilder.h](../libextk/etbuilder.h)는 `extk.h`를 포함하고 `libextk/` 최상위의
-[XML 문서 모델](../libextk/etdoc.h), [화면 프로젝트](../libextk/etproject.h),
-[코드 생성](../libextk/etcodegen.h)과 [윈도우 관리](../libextk/ethost.h)를 제공합니다.
-경로·파일·프로세스 함수는 [etplat.h](../libextk/etplat.h)를 직접 포함하거나 `<etbuilder.h>`를 거쳐
+[exbuilder.h](../libex2/exux/exbuilder.h)는 `exux2.h`를 포함하고 `libex2/exux/`의
+[XML 문서 모델](../libex2/exux/exdoc.h), [화면 프로젝트](../libex2/exux/exproject.h),
+[코드 생성](../libex2/exux/excodegen.h)과 [윈도우 관리](../libex2/exux/exhost.h)를 제공합니다.
+경로·파일·프로세스 함수는 [explat.h](../libex2/exux/explat.h)를 직접 포함하거나 `<exbuilder.h>`를 거쳐
 사용합니다.
-편집기와 미리보기는 [EtHost::runGui()](../docs/refdoc/ko/api/EtHost.md#rungui)가 시작한 GUI
+편집기와 미리보기는 [ExHost::runGui()](../docs/refdoc/ko/api/ExHost.md#rungui)가 시작한 GUI
 스레드에서 윈도우를 엽니다.
 단일 화면과 프로젝트의 `render`, 편집기의 `--snapshot`은 메인 스레드에서
-[EtHost](../libextk/ethost.h)의 헤드리스 캔버스에 그립니다.
-문서 로드와 생성 앱은 [EtRes::ensureDefaultFont()](../libextk/etcore.h)를 사용해 선언한 글꼴을 우선
+[ExHost](../libex2/exux/exhost.h)의 헤드리스 캔버스에 그립니다.
+문서 로드와 생성 앱은 [ExRes::ensureDefaultFont()](../libex2/exux/excore.h)를 사용해 선언한 글꼴을 우선
 적용하고, 사용 가능한 글꼴이 없으면 대체 글꼴을 찾습니다.
 XML 태그별 속성과 이벤트는 [위젯 레퍼런스](WIDGETS.md)에서 확인할 수 있습니다.
-여러 화면을 함께 유지하려면 `EtDoc::buildIsolated()`로 화면별 리소스를 분리합니다.
+여러 화면을 함께 유지하려면 `ExDoc::buildIsolated()`로 화면별 리소스를 분리합니다.
 
 ## GUI 빌더
 
@@ -184,13 +191,13 @@ X11에서는 한글 파일명과 프로젝트 제목을 UTF-8로 전달합니다
 
 [TextEditor](src/texteditor.h)는 줄 번호와 현재 줄을 표시하고 C++ 키워드, XML 태그, 문자열과 주석을
 줄 단위로 구분해 표시합니다.
-[공용 입력기](../docs/refdoc/ko/api/EtTextInput.md)는 X11에서 XIM을, Windows에서 IME를 사용합니다.
+[공용 입력기](../docs/refdoc/ko/api/ExTextInput.md)는 X11에서 XIM을, Windows에서 IME를 사용합니다.
 입력기가 조합 내용을 전달하면 밑줄로 표시하고 확정할 때 선택 영역을 한 번 교체합니다.
 조합을 취소하면 원문과 선택이 유지됩니다.
 저장, 검색, 실행 취소 기록에는 확정된 글자만 반영합니다.
 
 분해형 `한`이 들어 있는 파일에서 완성형 `한`을 검색해보면 됩니다.
-[ICU로 NFC 정규화](../docs/refdoc/ko/api/EtTextLayout.md#etnormalizenfc)한 뒤 비교하고 원문에서 찾은
+[ICU로 NFC 정규화](../docs/refdoc/ko/api/ExTextLayout.md#exnormalizenfc)한 뒤 비교하고 원문에서 찾은
 글자로 이동합니다.
 파일명과 본문은 정규화해 덮어쓰지 않습니다.
 호환 자모 `ㅎㅏㄴ`은 별개로 취급합니다.
@@ -267,7 +274,7 @@ X11에서는 한글 파일명과 프로젝트 제목을 UTF-8로 전달합니다
 - **여러 위젯의 앵커:** 가장자리 버튼의 파란 배경은 모두 켜짐, 파란 테두리는 일부만 켜짐을 뜻합니다.
   누르면 선택한 가장자리만 모두 켜거나 끄고 나머지 가장자리는 유지합니다.
   `Ctrl+Z` 한 번으로 이 변경 전체를 되돌릴 수 있습니다.
-- **X11 원시 입력:** X11 빌드의 `EtHost::onX11Event(const void*)` 가상 핸들러는 `const XEvent*`를
+- **X11 원시 입력:** X11 빌드의 `ExHost::onX11Event(const void*)` 가상 핸들러는 `const XEvent*`를
   받아 키 누름/해제, 버튼 누름/해제, 포인터 이동·진입·이탈 등 원시 이벤트를 처리할 수 있습니다.
   `false`를 반환하면 XIM과 기본 입력 처리를 계속하고 `true`를 반환하면 그 이벤트를 소비합니다.
   이 포인터는 콜백 실행 중에만 유효합니다.
@@ -293,13 +300,23 @@ X11에서는 한글 파일명과 프로젝트 제목을 UTF-8로 전달합니다
 
 | 파일 | 내용 | 다시 생성하면 |
 |---|---|---|
-| `<이름>_ui.h/.cpp` | 위젯 멤버, `build()`, 빈 가상 핸들러 | 항상 덮어씀 |
-| `<이름>.h/.cpp` | 핸들러 override (사용자 코드) | 덮어쓰지 않음. 그 사이 새로 추가한 콜백만 선언과 빈 함수로 덧붙임 |
-| `<이름>_main.cpp` | `main()`에서 `EtHost::runGui()`를 호출하고 GUI 스레드에서 `runWindow()`로 윈도우와 UI를 생성해 실행 | 없을 때만 생성 |
+| `<이름>_ui.h/.cpp` | 위젯 멤버, `build()`, 빈 가상 핸들러 | 기존 생성 파일만 갱신 |
+| `<이름>.h/.cpp` | 핸들러 override (사용자 코드) | 구현을 보존하고 새 콜백을 추가하며 생성한 선언의 `override`를 갱신 |
+| `<이름>_main.cpp` | `main()`에서 `ExHost::runGui()`를 호출하고 GUI 스레드에서 `runWindow()`로 윈도우와 UI를 생성해 실행 | 없을 때만 생성 |
 | `<이름>.mk` | 빌드 파일 | 없을 때만 생성 |
+
+이전 버전에서 생성한 프로젝트는 같은 XML로 `gen`을 다시 실행해주세요.
+빌더가 보존하는 `<이름>_main.cpp`와 사용자 코드에서는 `EtHost`를 `ExHost`로,
+`<etbuilder.h>`를 [`<exbuilder.h>`](../libex2/exux/exbuilder.h)로 직접 바꿔주세요.
+다른 툴킷 타입과 독립 함수의 접두어도 각각 `Ex`와 `ex`로 바꿔주세요.
+사용자 위젯의 [선언 매크로](../libex2/exux/exbasic.h)는 `EX_DECLARE_CLASS`,
+`EX_DECLARE_CLASS_BASE`, `EX_DECLARE_CONTAINER_CLASS`로 바꾼 뒤 다시 빌드해주세요.
 
 `gen -o`는 지정한 출력 디렉터리가 없으면 하위 경로까지 만듭니다.
 그 경로에 일반 파일이 있으면 오류를 출력하고 파일을 그대로 유지합니다.
+생성 파일 경로에 사용자 파일이 있으면 쓰기를 시작하기 전에 중단합니다.
+`--name`으로 다른 기본 이름을 정하거나 출력 디렉터리를 바꿔주세요.
+모든 파일을 임시 위치에 쓰고 닫은 뒤 원본을 교체합니다.
 
 ```sh
 out/dbg/extkbldr_x11_x64_a.bin gen extkbldr/ui/demo.xml --main -o out/demo-ui
@@ -309,6 +326,9 @@ out/demo-ui/demo
 
 콜백 함수 본문은 `<이름>.cpp`에 작성합니다.
 빌더에서 콜백을 추가하고 다시 코드를 생성해도 작성한 코드는 유지됩니다.
+콜백 이름을 바꾸거나 연결을 해제하면 기존 함수 본문은 그대로 두고 빌더가 생성한
+선언에서 `override`만 제거합니다.
+같은 이름을 다시 연결하면 `override`를 복원합니다.
 
 ## 프로젝트와 대화상자
 
@@ -409,7 +429,7 @@ out/dbg/extkbldr_x11_x64_a.bin build-run "$proj" -o out/settings-demo --build-on
 | `extkbldr check <파일>` | 화면 또는 프로젝트와 링크를 검증하고 `파일:줄: error/warning:` 형식으로 출력합니다. 오류가 있으면 종료 코드 1 |
 | `extkbldr preview <파일> [--outline]` | 미리보기 윈도우를 엽니다. 단일 화면은 저장하면 자동으로 다시 로드됩니다(X11). 프로젝트는 시작 화면과 대화상자 링크를 실행하며 자동 다시 로드는 하지 않습니다 |
 | `extkbldr render <파일> -o out.png [--outline]` | 디스플레이 없이 PNG로 렌더링합니다. 프로젝트는 시작 화면을 렌더링합니다 |
-| `extkbldr gen <파일> [-o dir] [--name base] [--class Name] [--no-stub] [--main] [--force]` | C++ 코드를 생성합니다. `--main`은 실행 진입점도 만듭니다. 단일 화면의 기존 사용자 스텁에는 새 핸들러만 덧붙입니다(`updated`) |
+| `extkbldr gen <파일> [-o dir] [--name base] [--class Name] [--no-stub] [--main] [--force]` | C++ 코드를 생성합니다. `--main`은 실행 진입점도 만듭니다. 단일 화면에서 사용자 구현을 보존하고 핸들러 선언과 새 함수를 갱신합니다(`updated`) |
 | `extkbldr build-run <project.xml> [-o dir] [--name base] [--class Name] [--build-only]` | Linux X11 프로젝트를 검증·생성·컴파일·실행합니다. `--build-only`는 앱을 실행하지 않습니다 |
 | `extkbldr classes [--md]` | 위젯과 프로퍼티 목록을 출력합니다 ([WIDGETS.md](WIDGETS.md)는 이 출력으로 만든 파일입니다) |
 
@@ -460,11 +480,11 @@ out/dbg/extkbldr_x11_x64_a.bin build-run "$proj" -o out/settings-demo --build-on
   간격을 유지하며 이동합니다.
   `anchor="none"`은 가장자리를 고정하지 않습니다.
   속성 탭에서 모든 앵커를 끄면 `none`이 저장되고, ×를 누르면 기본값으로 돌아갑니다.
-  크기 조절을 지원하는 `EtHost` 윈도우에서는 윈도우 크기가 바뀔 때 루트 `Screen`이 호스트 캔버스
+  크기 조절을 지원하는 `ExHost` 윈도우에서는 윈도우 크기가 바뀔 때 루트 `Screen`이 호스트 캔버스
   크기를 따릅니다.
 - **리소스:** `<Resources>`는 `<Screen>` 바로 아래에만 둘 수 있습니다.
   파일 경로는 문서 위치를 기준으로 합니다.
-  - 사용할 수 있는 폰트가 없으면 `ET_FONT` 환경 변수, `<문서>/font/NanumGothic.ttf`, 시스템 폰트
+  - 사용할 수 있는 폰트가 없으면 `EX_FONT` 환경 변수, `<문서>/font/NanumGothic.ttf`, 시스템 폰트
     순으로 찾습니다.
     생성 코드도 같은 순서로 검색합니다.
 - **색:** `#RGB`, `#RRGGBB`, `#RRGGBBAA` 형식이나 이름(`white`, `transparent` 등)을 씁니다.
@@ -528,34 +548,34 @@ out/dbg/extkbldr_x11_x64_a.bin classes --md > extkbldr/WIDGETS.md
 
 | 위젯과 ID | XML 속성 및 동작 | 앱에서 사용할 API |
 | --- | --- | --- |
-| `ListView viewFiles` | `items`에 세로줄로 구분한 카메라 9개가 있습니다. `selected="1"`은 두 번째 항목이고 `-1`은 선택 해제입니다. 사용자가 선택을 바꾸면 `onChange`가 0부터 시작하는 인덱스를 전달합니다. | [EtXmlListView](../libextk/etxmllistview.h)의 `getSelected()`로 선택 인덱스를 읽고 `view()`로 내부 [EtListView](../libextk/etlistview.h)에 접근합니다. |
-| `Surface previewSurface` | 첫 프레임을 표시할 때까지 `placeholder`의 문구 **프레임 대기 중**이 보입니다. | GUI에서 [EtXmlSurface](../libextk/etxmlsurface.h)의 `producer()`로 핸들을 얻어주세요. 작업자는 핸들 사본의 `publish()`로 ARGB32 이미지를 채우고 GUI는 `present()`로 최신 완성본을 채택합니다. [프레임 전달 예제](../docs/refdoc/ko/api/EtSurface.md#examples)를 참고하면 됩니다. |
-| `Dialog sampleDialog` | `title`은 **카메라 설정**입니다. 화면 안에 자식 위젯과 함께 표시됩니다. `btnApply`의 `onClick`에는 `applyClicked`가 지정되어 있습니다. | [EtXmlDialog](../libextk/etxmldialog.h)의 `open()`으로 모달 세션을 시작해주세요. `accept()`는 1, `reject()`는 0을 `onChange`의 `dialogFinished`에 전달합니다. |
+| `ListView viewFiles` | `items`에 세로줄로 구분한 카메라 9개가 있습니다. `selected="1"`은 두 번째 항목이고 `-1`은 선택 해제입니다. 사용자가 선택을 바꾸면 `onChange`가 0부터 시작하는 인덱스를 전달합니다. | [ExXmlListView](../libex2/exux/exxmllistview.h)의 `getSelected()`로 선택 인덱스를 읽고 `view()`로 내부 [ExListView](../libex2/exux/exlistview.h)에 접근합니다. |
+| `Surface previewSurface` | 첫 프레임을 표시할 때까지 `placeholder`의 문구 **프레임 대기 중**이 보입니다. | GUI에서 [ExXmlSurface](../libex2/exux/exxmlsurface.h)의 `producer()`로 핸들을 얻어주세요. 작업자는 핸들 사본의 `publish()`로 ARGB32 이미지를 채우고 GUI는 `present()`로 최신 완성본을 채택합니다. [프레임 전달 예제](../docs/refdoc/ko/api/ExSurface.md#examples)를 참고하면 됩니다. |
+| `Dialog sampleDialog` | `title`은 **카메라 설정**입니다. 화면 안에 자식 위젯과 함께 표시됩니다. `btnApply`의 `onClick`에는 `applyClicked`가 지정되어 있습니다. | [ExXmlDialog](../libex2/exux/exxmldialog.h)의 `open()`으로 모달 세션을 시작해주세요. `accept()`는 1, `reject()`는 0을 `onChange`의 `dialogFinished`에 전달합니다. |
 
-아래 코드는 `EtDoc::load("extkbldr/ui/widgets.xml", parent)`에 성공한 뒤 GUI 스레드에서 한 번
+아래 코드는 `ExDoc::load("extkbldr/ui/widgets.xml", parent)`에 성공한 뒤 GUI 스레드에서 한 번
 호출하는 예제입니다.
 왼쪽 열의 **확인**을 누르면 숨겨 둔 대화상자가 열리고 `btnApply`로 포커스가 이동합니다.
 **적용**을 누르면 선택한 카메라 이름이 첫 프레임을 기다리는 영역에 나타납니다.
 문서를 내릴 때까지 연결한 위젯을 함께 유지해주세요.
 
 ```cpp
-#include <etbuilder.h>
+#include <exbuilder.h>
 
-bool connectGallery(EtDoc& doc) {
-    auto* list = doc.get<EtXmlListView>("viewFiles");
-    auto* preview = doc.get<EtXmlSurface>("previewSurface");
-    auto* dialog = doc.get<EtXmlDialog>("sampleDialog");
-    auto* apply = doc.get<EtXmlButton>("btnApply");
+bool connectGallery(ExDoc& doc) {
+    auto* list = doc.get<ExXmlListView>("viewFiles");
+    auto* preview = doc.get<ExXmlSurface>("previewSurface");
+    auto* dialog = doc.get<ExXmlDialog>("sampleDialog");
+    auto* apply = doc.get<ExXmlButton>("btnApply");
     if (!list || !preview || !dialog || !apply) return false;
 
     dialog->setVisible(false);
-    const int show = doc.bind("okClicked", [dialog, apply](EtWidget&, int32) {
+    const int show = doc.bind("okClicked", [dialog, apply](ExBasic&, int32) {
         dialog->open(apply);
     });
-    const int accept = doc.bind("applyClicked", [dialog](EtWidget&, int32) {
+    const int accept = doc.bind("applyClicked", [dialog](ExBasic&, int32) {
         dialog->accept();
     });
-    const int done = doc.bind("dialogFinished", [list, preview](EtWidget&, int32 accepted) {
+    const int done = doc.bind("dialogFinished", [list, preview](ExBasic&, int32 accepted) {
         if (!accepted) return;
         const char* name = list->view().getItemText(list->getSelected());
         if (name) preview->setPlaceholder(name);
@@ -567,7 +587,7 @@ bool connectGallery(EtDoc& doc) {
 ## 입력과 포커스
 
 편집기의 테스트 모드, 미리보기와 생성 앱은 같은 위젯을 사용합니다.
-앱에서 `EtHost::onKey`에 연결한 수신자가 `consumed`를 설정하면 그 키의 처리가 끝납니다.
+앱에서 `ExHost::onKey`에 연결한 수신자가 `consumed`를 설정하면 그 키의 처리가 끝납니다.
 그 밖의 키는 `ExFocusScope`가 포커스를 가진 위젯부터 부모 방향으로 전달합니다.
 
 | 조작 | 동작 |
@@ -578,7 +598,7 @@ bool connectGallery(EtDoc& doc) {
 | 콤보 목록에서 `Enter`, `Esc` | 선택을 확정하거나 취소합니다. |
 | 대화상자에서 `Esc` | 위젯이 먼저 처리하지 않은 경우 대화상자를 닫고 이전 포커스를 복원합니다. |
 
-한 줄 입력에는 [EtTextField](../libextk/ettextfield.h)를 사용합니다.
+한 줄 입력에는 [ExTextField](../libex2/exux/extextfield.h)를 사용합니다.
 
 ```xml
 <TextField id="txtName" x="20" y="60" w="208" h="36" placeholder="이름 입력" onChange="nameChanged"/>
@@ -591,6 +611,11 @@ C++에서 `onCommit`이 `false`를 반환하면 변경을 거부합니다.
 
 ## 생성 코드 사용
 
+빌더와 런타임 라이브러리에는 [MPL-2.0](../../LICENSE)을 적용합니다.
+새로 생성하는 C++ 파일과 Makefile에는 ExTk 템플릿의 [MIT 고지](../../LICENSE-MIT)를 넣습니다.
+사용자가 작성한 코드와 XML, 리소스의 이용 조건은 그대로 유지됩니다.
+기존 사용자 파일을 다시 사용할 때는 고지를 자동으로 추가하지 않습니다.
+
 단일 화면을 기존 앱에 넣으려면 `--main`을 생략합니다.
 
 ```sh
@@ -599,10 +624,17 @@ out/dbg/extkbldr_x11_x64_a.bin gen extkbldr/ui/demo.xml -o out/demo-code
 
 | 파일 | 내용 | 재생성 시 |
 |---|---|---|
-| `demo_ui.h/.cpp` | `class DemoUi`: 위젯 멤버, `build()`, 빈 가상 핸들러 | **항상 덮어씀.** 수정 금지 |
-| `demo.h/.cpp` | `class Demo : public DemoUi`의 핸들러 구현 | 기존 사용자 코드를 유지하고 새 핸들러만 추가 |
+| `demo_ui.h/.cpp` | `class DemoUi`: 위젯 멤버, `build()`, 빈 가상 핸들러 | 기존 생성 파일만 갱신하므로 직접 수정하지 않습니다. |
+| `demo.h/.cpp` | `class Demo : public DemoUi`의 핸들러 구현 | 기존 구현을 유지하고 핸들러 선언과 새 함수를 갱신 |
 
-`libextk/`의 헤더와 생성 헤더는 `__파일명_h__` 형식의 인클루드 가드를 씁니다.
+기존 프로젝트를 옮길 때는 `demo.h`와 `demo.cpp`의 이벤트 핸들러 선언과 정의에서
+첫 번째 인자 타입을 `ExBasic&`로 맞춥니다.
+이미지의 `src`와 `fit`을 다루는 코드에서는 `doc.get<ExLabel>("preview")`처럼 위젯을 조회합니다.
+사용자 코드에서는 위젯 이벤트를 `ExEvent::Click`처럼 표기합니다.
+XML의 `onClick` 등 이벤트 속성은 그대로 두고 `gen`을 다시 실행합니다.
+기반 클래스의 헤더를 직접 포함한 곳은 `<exbasic.h>`로 바꿉니다.
+
+`libex2/exux/`의 헤더와 생성 헤더는 `__파일명_h__` 형식의 인클루드 가드를 씁니다.
 `demo_ui.h`는 `__demo_ui_h__`, `demo.h`는 `__demo_h__`를 사용합니다.
 프로젝트의 `settings-demo_project.h`처럼 파일명에 하이픈이 있으면 가드에서 밑줄로 바꿉니다.
 
@@ -619,14 +651,14 @@ bool setupDemo(Demo& ui, ExWidget* parent, const std::string& resDir) {
 }
 
 // demo.cpp에 생성된 핸들러 본문을 작성합니다.
-void Demo::applyClicked(EtWidget&, int32) {
+void Demo::applyClicked(ExBasic&, int32) {
     prgDownload->setValue(0);
 }
 ```
 
 `--main`을 지정하면 Linux용 진입점과 Makefile도 생성됩니다.
-빌더는 실행 파일의 상위 디렉터리에서 `libextk/etbuilder.h`와 `libex2/ex2.h`가 함께 있는 소스 트리를
-찾습니다.
+빌더는 실행 파일의 상위 디렉터리에서 `libex2/exux/exbuilder.h`와 `libex2/extk/extk2.h`가
+함께 있는 소스 트리를 찾습니다.
 외부 `OUTDIR`에서는 컴파일할 때 지정한 소스 트리를 사용합니다.
 생성된 Makefile을 다른 위치에서 사용할 때는 `EXTK`에 `extk-1.2/`의 절대 경로를 지정해주세요.
 `CONF`, `MACH`, `RELEASE_BUILD`로 빌드 구성을 선택합니다.
@@ -634,26 +666,28 @@ void Demo::applyClicked(EtWidget&, int32) {
 별도 경로의 라이브러리를 쓸 때는 `OUTDIR`에 그 디렉터리를 지정해주세요.
 생성 앱의 실행 파일은 예제의 `out/demo-ui/`처럼 생성된 Makefile을 실행한 디렉터리에 만들어집니다.
 
-직접 컴파일할 때는 `-I libextk -I libex2`를 추가하고 X11 빌드에는 `-DCONF_X11`을 지정합니다.
-생성된 `.mk`에 맞춰 같은 구성의 libextk, libex2 정적 라이브러리와 시스템 라이브러리를 순서대로
-링크합니다.
+Linux에서 생성한 C++17 코드를 `extk-1.2/`에서 직접 컴파일할 때는
+`-Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk -Ilibex2/exux`를 지정합니다.
+X11 빌드에는 `-DCONF_X11`을 추가합니다.
+[생성한 Makefile](src/projectgen.cpp)에 맞춰 같은 구성의 `libextk`, `libex2` 정적
+라이브러리와 시스템 라이브러리를 순서대로 링크합니다.
 실제 예시는 [test/gen_main.cpp](test/gen_main.cpp)에 있습니다.
 런타임 로드와 위젯 입력 처리 예시는 [test/widgets_main.cpp](test/widgets_main.cpp)에 있습니다.
 
 ## 런타임 로드 (코드 생성 없이)
 
-`EtDoc`의 소멸자가 위젯 트리를 해제하므로 문서 객체를 화면과 함께 유지합니다.
+`ExDoc`의 소멸자가 위젯 트리를 해제하므로 문서 객체를 화면과 함께 유지합니다.
 
 ```cpp
-#include <etbuilder.h>
+#include <exbuilder.h>
 
-bool loadDemo(EtDoc& doc, ExWidget* parent) {
+bool loadDemo(ExDoc& doc, ExWidget* parent) {
     if (!doc.load("extkbldr/ui/demo.xml", parent)) return false;
-    auto* slider = doc.get<EtSlider>("sldBright");
-    auto* progress = doc.get<EtProgressBar>("prgDownload");
+    auto* slider = doc.get<ExSlider>("sldBright");
+    auto* progress = doc.get<ExProgressBar>("prgDownload");
     if (!slider || !progress) return false;
     slider->setValue(50);
-    return doc.bind("applyClicked", [progress](EtWidget&, int32) {
+    return doc.bind("applyClicked", [progress](ExBasic&, int32) {
         progress->setValue(0);
     }) > 0;
 }
@@ -661,13 +695,17 @@ bool loadDemo(EtDoc& doc, ExWidget* parent) {
 
 ## 위젯 추가
 
-1. `<extk.h>`를 포함하고 [EtWidget](../libextk/etwidget.h)을 상속한 클래스에
-   `ET_DECLARE_CLASS(MyWidget)`를 선언합니다.
-2. `paint()`를 구현하고, 입력이 필요하면 `onInput()`도 구현합니다.
-3. `EtProp` 테이블을 만듭니다.
-   [etwidget.cpp](../libextk/etwidget.cpp)의 `ET_P_*` 매크로를 참고하면 됩니다.
-4. `const EtClass MyWidget::klass`를 정의합니다.
-5. `main()`에서 `EtRegistry::add(&MyWidget::klass)`를 호출합니다.
+1. `<exux2.h>`를 포함하고 [ExBasic](../libex2/exux/exbasic.h)을 상속한 클래스에
+   `EX_DECLARE_CLASS(MyWidget)`를 선언합니다.
+2. `paint()`에서는 위젯 상태를 읽고 지정된 영역에만 그립니다.
+   위젯 조작은 `onInput()`이나 타이머에서 합니다.
+3. `ExProp` 테이블을 만듭니다.
+   [exbasic.cpp](../libex2/exux/exbasic.cpp)의 `EX_P_*` 매크로를 참고하면 됩니다.
+4. `const ExClass MyWidget::klass`를 정의합니다.
+   `MyWidget::create()`를 구현하고 `create` 필드에 생성 함수를 등록합니다.
+   생성 코드에서 다른 이름의 함수를 호출해야 하면 `cppFactory`에 그 이름을 지정합니다.
+   기본값은 `"create"`입니다.
+5. `main()`에서 `ExRegistry::add(&MyWidget::klass)`를 호출합니다.
 
 이렇게 하면 check, preview, render, gen, classes가 새 위젯을 자동으로 인식합니다.
 
@@ -676,7 +714,7 @@ bool loadDemo(EtDoc& doc, ExWidget* parent) {
 - **레이아웃:** 절대 좌표와 고정 오프셋 앵커를 지원합니다.
   자동 Row/Column/Grid/Flex 배치는 아직 없습니다.
   Group은 현재 자식 컨테이너이며 자동 배치 레이아웃은 아닙니다.
-- **스타일:** 위젯별 색과 테마(`EtTheme`)만 있습니다.
+- **스타일:** 위젯별 색과 테마(`ExTheme`)만 있습니다.
   스타일 클래스나 상태별 스타일은 없습니다.
 - XML의 `TextField` 위젯은 한 줄을 입력받습니다.
   빌더의 [텍스트 편집기](#텍스트-편집)에서는 여러 줄을 편집할 수 있습니다.

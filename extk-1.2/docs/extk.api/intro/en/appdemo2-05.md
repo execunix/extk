@@ -42,7 +42,7 @@ If the same name, `Ex_CbActivate`, enters `type`, then that is the final activat
 Pressing for 480 ms, as shown, repeats three times over 250 ms, 350 ms, 450 ms in the default cycle.
 Place it on the same button and the final activation will follow.
 
-Pointer messages that pass through the window filter are handled by [ProcWndEvent()](../../../../libex2/exwproc.cpp).
+Pointer messages that pass through the window filter are handled by [ProcWndEvent()](../../../../libex2/extk/exwproc.cpp).
 Even a short click can result in entry, push, release, and final activation.
 specify at which stage you want to run the code before entering a value change.
 
@@ -57,12 +57,12 @@ specify at which stage you want to run the code before entering a value change.
 
 ### How many times does a long press change the value?
 
-[Push Handler](../../../../libex2/exwproc.cpp) starts the iteration timer when the target is kept in the push callback.
-[Default delay time](../../../../libex2/exapp.cpp) is 250 ms until the first iteration, then 100 ms after.
+[Push Handler](../../../../libex2/extk/exwproc.cpp) starts the iteration timer when the target is kept in the push callback.
+[Default delay time](../../../../libex2/extk/exapp.cpp) is 250 ms until the first iteration, then 100 ms after.
 The actual time of the call depends on how long it takes to process and draw different messages.
 
-[Repeated callback](../../../../libex2/exwindow.cpp) adds the number of iterations starting with 1 to `subtype`.
-[Set Handler](../../../../libex2/exwproc.cpp) stops the timer, then passes the release to the widget, then finds the target again at the set coordinates.
+[Repeated callback](../../../../libex2/extk/exwindow.cpp) adds the number of iterations starting with 1 to `subtype`.
+[Set Handler](../../../../libex2/extk/exwproc.cpp) stops the timer, then passes the release to the widget, then finds the target again at the set coordinates.
 If it continues until final activation, the number of iterations will enter `subtype`.
 
 | Example | Repeat Callback | When the same button is activated, | 3 repetitions. |
@@ -72,7 +72,7 @@ If it continues until final activation, the number of iterations will enter `sub
 | Toggle button | Ignore | Switch once | Switch once |
 
 The above example shows if the value or scroll does not reach the upper limit and does not drag the button below.
-Compare [Counter Handling](../../../../appdemo2/src/view/wgtpages.cpp) and [list view Scroll button processing](../../../../libextk/etlistview.cpp).
+Compare [Counter Handling](../../../../appdemo2/src/view/wgtpages.cpp) and [list view Scroll button processing](../../../../libex2/exux/exlistview.cpp).
 The list view prevents you from moving one row further after auto-repeat with the following conditions:
 
 ```cpp
@@ -82,13 +82,13 @@ const bool step = (((cbinfo->type == Ex_CbActivate) && (cbinfo->subtype == 0U)) 
 
 ### Message lifetime in repeat callbacks
 
-[Push Handler](../../../../libex2/exwproc.cpp) copies the message to the window that iterative timer will use.
-[onRepeatBut()](../../../../libex2/exwindow.cpp) passes the local variable copied from this value to `cbinfo->exmsg` in `Ex_CbButRepeat`.
+[Push Handler](../../../../libex2/extk/exwproc.cpp) copies the message to the window that iterative timer will use.
+[onRepeatBut()](../../../../libex2/extk/exwindow.cpp) passes the local variable copied from this value to `cbinfo->exmsg` in `Ex_CbButRepeat`.
 You can read the coordinates in the callback. If necessary, copy the `ExPoint` value separately.
 
 ## 2. Extend the hit area beyond the visible button
 
-[WgtButton::init()](../../../../appdemo2/src/view/wgtbutton.cpp) initializes the button with [EtButton::init()](../../../../libextk/etbutton.cpp) and registers the app's drawing function.
+[WgtButton::init()](../../../../appdemo2/src/view/wgtbutton.cpp) initializes the button with [ExButton::init()](../../../../libex2/exux/exbutton.cpp) and registers the app's drawing function.
 When you select pointers, when you search with Tab, when you focus with the command, each check is different.
 
 | Status | When looking for a pointer | When you move to Tab on the normal screen |
@@ -99,8 +99,8 @@ When you select pointers, when you search with Tab, when you focus with the comm
 | `Ex_Ghost` | The input can be up to the listener, so check whether it is active before the action. | Except for the nomination. |
 | `Ex_Blocked` | If the target widget or ancestor is blocked, it ends without a target. | Skip that branch. |
 
-[getSelectable()](../../../../libex2/exwidget.cpp) skips hidden branches by navigating from the front of the screen.
-If the parent-clipped `extent` is nonempty, the default [isSelectable()](../../../../libex2/exwidget.h) checks the [rectangle extended by the four margins](../../../../libex2/exwidget.h).
+[getSelectable()](../../../../libex2/extk/exwidget.cpp) skips hidden branches by navigating from the front of the screen.
+If the parent-clipped `extent` is nonempty, the default [isSelectable()](../../../../libex2/extk/exwidget.h) checks the [rectangle extended by the four margins](../../../../libex2/extk/exwidget.h).
 You can see how to handle inactive buttons in [Check isEnabled() for initialization buttons](../../../../appdemo2/src/view/wgtpages.cpp).
 
 ![The 28×22 button has margins of 22 pixels on either side and 10 pixels above and below. The dotted outline encloses a 72×42 hit area.](img/appdemo2-05-02-hit-area.svg)
@@ -122,7 +122,7 @@ Applying the [04 Coordinate calculation](appdemo2-04.md) in the default 800×480
 | Drawn small buttons | (413, 260) | 413~440 | 260~281 |
 | Extended input area | (391, 250) | 391~462 | 250~291 |
 
-[ExBox::contain()](../../../../libex2/exgeomet.h) includes the left and top boundaries and excludes the right and bottom boundaries.
+[ExBox::contain()](../../../../libex2/extk/exgeomet.h) includes the left and top boundaries and excludes the right and bottom boundaries.
 Therefore, `(400, 270)` is outside the button picture and inside the input area.
 If you press at this point, `hit_count` increases by 1.
 
@@ -131,10 +131,10 @@ If you press at this point, `hit_count` increases by 1.
 ![The widget captures the pointer on press, applies the movement delta, and releases capture on release or cancellation.](img/appdemo2-05-03-drag.svg)
 
 The window stores the widget (`getEntered()`) that the pointer has entered, the widget(`getPressed()`) that has started pressing, and the widget( `getCapture()`) that will continue to receive movement.
-[Mobile Handler](../../../../libex2/exwproc.cpp) skips the process of finding another widget in the new coordinate if the capture target is shown and is the same as the push/entry target.
+[Mobile Handler](../../../../libex2/extk/exwproc.cpp) skips the process of finding another widget in the new coordinate if the capture target is shown and is the same as the push/entry target.
 If this condition breaks, release the capture and return to default navigation.
 
-[list view Push processing of rows](../../../../libextk/etlistview.cpp) captures the rows and records the starting position.
+[list view Push processing of rows](../../../../libex2/exux/exlistview.cpp) captures the rows and records the starting position.
 
 ```cpp
 ExWindow* const window = getWindow();
@@ -148,41 +148,41 @@ drag_moved = false;
 
 | Target | Move Calculation | Displace or Convert Processing |
 | --- | --- | --- |
-| [Popup Title](../../../../appdemo2/src/view/popupdrag.cpp) | Keeps the opponent position in the title and restricts the panel to the window. | When you release the button, release the capture. When you open and close popup, [EtDialog](../../../../libextk/etdialog.cpp) also clears pressing and entering. |
+| [Popup Title](../../../../appdemo2/src/view/popupdrag.cpp) | Keeps the opponent position in the title and restricts the panel to the window. | When you release the button, release the capture. When you open and close popup, [ExDialog](../../../../libex2/exux/exdialog.cpp) also clears pressing and entering. |
 | [Info Page Images](../../../../appdemo2/src/view/wgtpages.cpp) | Move to [setPos()](../../../../appdemo2/src/view/wgtpages.cpp), subtracting the page origin and position from the window coordinates. | Set it to [Switch to another page](../../../../appdemo2/src/view/wndmain.cpp). |
-| [List of views](../../../../libextk/etlistview.cpp) | Subtract the current y from the start y and add the value divided by the row height to the start offset. | If you drag more than one row, you don't make a new choice if you place it on the same row. |
-| [Scroll Track](../../../../libextk/etlistview.cpp) | Keep the handle in place. Press the empty track to move the center of the handle to that point. | If you uncapture and change the last non-cancelled y-coordinate, it reflects the amount of movement. |
-| [Bottom Button](../../../../libextk/etlistview.cpp) | When the vertical shift reaches 4 pixels, turn the iteration timer off and switch to the handle shift. | Do not move one more row when the drag ends. |
+| [List of views](../../../../libex2/exux/exlistview.cpp) | Subtract the current y from the start y and add the value divided by the row height to the start offset. | If you drag more than one row, you don't make a new choice if you place it on the same row. |
+| [Scroll Track](../../../../libex2/exux/exlistview.cpp) | Keep the handle in place. Press the empty track to move the center of the handle to that point. | If you uncapture and change the last non-cancelled y-coordinate, it reflects the amount of movement. |
+| [Bottom Button](../../../../libex2/exux/exlistview.cpp) | When the vertical shift reaches 4 pixels, turn the iteration timer off and switch to the handle shift. | Do not move one more row when the drag ends. |
 
 For example, if you receive `SYN_DROPPED` from the evdev input, [WatchGui::cancel_touch()](../../../../appdemo2/src/watch.cpp) initializes the touch state.
 Only if you have already passed the push, you can call [CancelPtrEvent()](../../../../appdemo2/src/message.cpp) to send a release message with coordinates `(-1, -1)` and [`PTR_CANCELLED`](../../../../appdemo2/src/message.h)(`Ex_PtrCancelled`).
 Each drag handler skips the move to the cancel coordinates and cleans up the capture.
-You can't test this cancellation route just by focusing on X11. [appdemo2 Input Processor](../../../../appdemo2/src/watch.cpp) does not convert `FocusOut` to `WM_KILLFOCUS` and `UnmapNotify` to `WM_SHOWWINDOW`, unlike [libex2 X11 examples](../../../../libex2/exapp.cpp).
-[ExWindow::setCapture()](../../../../libex2/exwindow.h) specifies the target pointer inside the libex2 window.
+You can't test this cancellation route just by focusing on X11. [appdemo2 Input Processor](../../../../appdemo2/src/watch.cpp) does not convert `FocusOut` to `WM_KILLFOCUS` and `UnmapNotify` to `WM_SHOWWINDOW`, unlike [libex2 X11 examples](../../../../libex2/extk/exapp.cpp).
+[ExWindow::setCapture()](../../../../libex2/extk/exwindow.h) specifies the target pointer inside the libex2 window.
 There is no guarantee that the operating system will pass input outside the window to this window.
 
 ### Rows, selection, and focus in a list view
 
-[WgtList](../../../../appdemo2/src/view/wgtlist.cpp) inherits [EtListView](../../../../libextk/etlistview.cpp) and creates the seven rows that you see on the screen.
+[WgtList](../../../../appdemo2/src/view/wgtlist.cpp) inherits [ExListView](../../../../libex2/exux/exlistview.cpp) and creates the seven rows that you see on the screen.
 If the first data index is 10, `row_0` will display 10 data and `row_2` will display 12 data.
-[setOffset()](../../../../libextk/etlistview.cpp) limits the first index to the range and then requests [Update Lines and Tracks](../../../../libextk/etlistview.cpp).
+[setOffset()](../../../../libex2/exux/exlistview.cpp) limits the first index to the range and then requests [Update Lines and Tracks](../../../../libex2/exux/exlistview.cpp).
 
-[setSelect(int32)](../../../../libextk/etlistview.cpp) selects the data index.
-If the selection changes, a new index is added to `EtListView::CbSelect`'s `subtype`.
+[setSelect(int32)](../../../../libex2/exux/exlistview.cpp) selects the data index.
+If the selection changes, a new index is added to `ExListView::CbSelect`'s `subtype`.
 Since the name of the `ExWidget::setSelect(ExBox)` in the previous section is the same, check the type of argument and the receiving object together.
 
 When the [X11 event handler](../../../../appdemo2/src/watch.cpp) rolls the wheel, it posts the `WM_APP_LIST_WHEEL` with the window coordinates and the number of rows to move.
 [Windows Input Filters](../../../../appdemo2/src/view/wndmain.cpp) replaces `WM_MOUSEWHEEL` with this message only when the list view demo or user list view is open and the pointer is in that list view.
-[Currently onWheel()](../../../../appdemo2/src/view/wgtlistpopup.cpp) moves the display range by three rows per scale to [EtListView::scrollBy()](../../../../libextk/etlistview.cpp) when the pointer is in the list view. The choice remains.
+[Currently onWheel()](../../../../appdemo2/src/view/wgtlistpopup.cpp) moves the display range by three rows per scale to [ExListView::scrollBy()](../../../../libex2/exux/exlistview.cpp) when the pointer is in the list view. The choice remains.
 Coordinate transformation and event processing locations for both platforms are described in [Part 10](appdemo2-10.md).
 
 ## 4. Trace keyboard focus and modal input
 
 ![The window filter checks for an active modal dialog first. On the main screen it distinguishes moving focus from activating the focused widget.](img/appdemo2-05-04-focus.svg)
 
-[WndMain::onFilter()](../../../../appdemo2/src/view/wndmain.cpp) finds the current modal with [EtDialog::active()](../../../../libextk/etdialog.cpp).
+[WndMain::onFilter()](../../../../appdemo2/src/view/wndmain.cpp) finds the current modal with [ExDialog::active()](../../../../libex2/exux/exdialog.cpp).
 If modal is open, limit the focus range to that popup.
-[ExFocusScope::dispatchKey()](../../../../libex2/exfocus.cpp) passes the keypress and    to the focus widget first. If not processed, the parent will be visited one after another to the root of the focus range.
+[ExFocusScope::dispatchKey()](../../../../libex2/extk/exfocus.cpp) passes the keypress and    to the focus widget first. If not processed, the parent will be visited one after another to the root of the focus range.
 Still, the unprocessed keypress (`WM_KEYDOWN`) is now passed to either Modal's `onKeyDown()` or the main window's key handler.
 
 | Input | Normal Screen | When you open the list view demo |
@@ -194,15 +194,15 @@ Still, the unprocessed keypress (`WM_KEYDOWN`) is now passed to either Modal's `
 | Enter / Space | Call the activation listener for the focus target. | Confirm or cancel the selection based on the focused button. |
 | Esc | Turn off the temporary input filter. If there are no filters, exit. | Close the list view popup and uncheck it. |
 
-On the normal screen, press Tab or the arrow keys, and [moveFocus()](../../../../appdemo2/src/view/wndmain.cpp) calls [ExFocusScope::move()](../../../../libex2/exfocus.cpp).
+On the normal screen, press Tab or the arrow keys, and [moveFocus()](../../../../appdemo2/src/view/wndmain.cpp) calls [ExFocusScope::move()](../../../../libex2/extk/exfocus.cpp).
 If you have hidden yourself or an ancestor, or if you have `Ex_Ghost`, `Ex_Blocked`, or `Ex_Destroyed`, you are not eligible to do so.
 If you move forward from the last candidate, you return to the first candidate.
 Home does not tour candidates, instead gives `giveFocus(menu.getPageItem(cur_page))` a focus directly on the menu line of the current page.
-[giveFocus()](../../../../libex2/exwindow.cpp) updates the focus flag and callback by comparing the old and new paths.
+[giveFocus()](../../../../libex2/extk/exwindow.cpp) updates the focus flag and callback by comparing the old and new paths.
 
 In [List view Demo](../../../../appdemo2/src/view/wgtlistpopup.cpp), you can change the item with the arrow keys with focus on the confirmation button.
-[Each row](../../../../libextk/etlistview.cpp) can be selected as a pointer, but does not display individual keyboard focus.
-When you close the list view demo and the settings popup, [EtDialog](../../../../libextk/etdialog.cpp) validates and restores the previous focus target.
+[Each row](../../../../libex2/exux/exlistview.cpp) can be selected as a pointer, but does not display individual keyboard focus.
+When you close the list view demo and the settings popup, [ExDialog](../../../../libex2/exux/exdialog.cpp) validates and restores the previous focus target.
 
 ## 5. Exercise · Compare input paths
 

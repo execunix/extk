@@ -4,17 +4,18 @@
 
 [API 레퍼런스](../refdoc/ko/api/README.md)와 [Embedded GUI 툴킷 소개 30편](intro/README.md)의 원고를 Markdown으로 읽을 수 있습니다. [29번 API 레퍼런스](intro/ref-api.md)와 [30번 APP 예제](intro/ref-app.md)에는 각 문서의 한국어판과 영어판 링크를 나란히 실었습니다.
 
-**콘솔**에서 장치와 통신하고 처리 결과를 확인하려면 [libec2](intro/libec2-01.md)와 [appcore](intro/appcore-01.md)부터 읽으면 됩니다. **사용자 경험(UX)**에 관심이 있다면 [libex2](intro/libex2-01.md)와 [appdemo](intro/appdemo-01.md)에서 버튼 입력이 화면 변화로 이어지는 과정을 따라가면 됩니다. [appdemo2](intro/appdemo2-01.md)는 [libextk](../../libextk/extk.h)의 버튼, 리스트뷰와 레이아웃을 함께 사용합니다.
+**콘솔**에서 장치와 통신하고 처리 결과를 확인하려면 [libec2](intro/libec2-01.md)와 [appcore](intro/appcore-01.md)부터 읽으면 됩니다. **사용자 경험(UX)**에 관심이 있다면 [libex2](intro/libex2-01.md)와 [appdemo](intro/appdemo-01.md)에서 버튼 입력이 화면 변화로 이어지는 과정을 따라가면 됩니다. [appdemo2](intro/appdemo2-01.md)는 [libextk](../../libex2/exux/exux2.h)의 버튼, 리스트뷰와 레이아웃을 함께 사용합니다.
 
 | 주제 | 한국어 | English |
 |---|---|---|
+| 통합 설계 | [라이브러리와 위젯 구조](../devnote/22_Integrated_Design.md) | [Library and widget design](../devnote/en/22_Integrated_Design.md) |
 | API와 예제 | [API 색인](../refdoc/ko/api/README.md) · [클래스 계층도](../refdoc/ko/api/ClassHierarchy.md) | [API index](../refdoc/en/api/README.md) · [Class hierarchy](../refdoc/en/api/ClassHierarchy.md) |
-| 버튼과 그룹 | [EtButton](../refdoc/ko/api/EtButton.md) · [EtButtonGroup](../refdoc/ko/api/EtButtonGroup.md) | [EtButton](../refdoc/en/api/EtButton.md) · [EtButtonGroup](../refdoc/en/api/EtButtonGroup.md) |
+| 버튼과 그룹 | [ExButton](../refdoc/ko/api/ExButton.md) · [ExButtonGroup](../refdoc/ko/api/ExButtonGroup.md) | [ExButton](../refdoc/en/api/ExButton.md) · [ExButtonGroup](../refdoc/en/api/ExButtonGroup.md) |
 | 콘솔 통신 시험 | [appcore](../refdoc/ko/app/appcore.md) · [개발 개요](intro/appcore-01.md) | [appcore](../refdoc/en/app/appcore.md) · [Development overview](intro/en/appcore-01.md) |
 | UX 예제와 게임 | [appdemo](../refdoc/ko/app/appdemo.md) · [appdemo2](../refdoc/ko/app/appdemo2.md) · [apptetris](../refdoc/ko/app/apptetris.md) | [appdemo](../refdoc/en/app/appdemo.md) · [appdemo2](../refdoc/en/app/appdemo2.md) · [apptetris](../refdoc/en/app/apptetris.md) |
 | XML 화면 편집기 | [extkbldr](../refdoc/ko/app/extkbldr.md) | [extkbldr](../refdoc/en/app/extkbldr.md) |
 
-[libextk 빌드와 사용법](../../libextk/README.md) · [변경 이력](../refdoc/libextk.md) · [빌더 위젯 목록](../../extkbldr/WIDGETS.md)
+[libextk 빌드와 사용법](../../libex2/exux/README.md) · [변경 이력](../refdoc/libextk.md) · [빌더 위젯 목록](../../extkbldr/WIDGETS.md)
 
 ## 코드와 예제를 함께 읽기
 
@@ -22,10 +23,14 @@
 | --- | --- | --- |
 | 부모 안에 있는 버튼의 위치와 표시 순서 | [위젯 트리와 레이아웃](intro/appdemo2-04.md) | [getRect](../refdoc/ko/api/ExWidget.md#getrect) · [getBox](../refdoc/ko/api/ExWidget.md#getbox) · [destroy](../refdoc/ko/api/ExWidget.md#destroy) |
 | 이미지를 그리기 전에 크기만 확인하기 | [리소스와 타이머](intro/appdemo2-07.md) | [ExImage::load](../refdoc/ko/api/ExImage.md#load) · [ExTimer::start](../refdoc/ko/api/ExTimer.md#start) |
-| 한글 이름을 입력하고 저장하거나 취소하기 | [모달 팝업](intro/appdemo2-08.md) | [입력란 검증](../refdoc/ko/api/EtTextField.md#commit) · [한글 자모와 NFC 예제](../refdoc/ko/api/EtTextLayout.md#한글-자모와-nfc-확인하기) |
+| 한글 이름을 입력하고 저장하거나 취소하기 | [모달 팝업](intro/appdemo2-08.md) | [입력란 검증](../refdoc/ko/api/ExTextField.md#commit) · [한글 자모와 NFC 예제](../refdoc/ko/api/ExTextLayout.md#한글-자모와-nfc-확인하기) |
 | 입력 재생과 화면 갱신 확인하기 | [명령과 입력 자동화](intro/appdemo2-09.md) · [동작 검증](intro/appdemo2-11.md) | [appdemo2 명령](../refdoc/ko/app/appdemo2.md#controls) · [그리기](../refdoc/ko/api/ExWindow.md#render) |
 
-[빌드 환경별 글자 배치](../refdoc/ko/app/README.md#글자-배치와-빌드-환경)에서 ICU와 HarfBuzz 설정을 확인하면 됩니다. Linux·i.MX8·MSYS2는 기본적으로 FreeType 글꼴에 HarfBuzz를 사용합니다. 배포판의 Visual Studio 2022·2026 프로젝트는 Windows 내장 ICU와 Cairo를 기본으로 사용하며, [HarfBuzz 선택 방법](../refdoc/ko/app/appdemo2.md#windows에서-빌드하고-실행하기)도 제공합니다.
+[빌드 환경별 글자 배치](../refdoc/ko/app/README.md#글자-배치와-빌드-환경)에서 ICU와 HarfBuzz
+설정을 확인하면 됩니다.
+Linux·i.MX8·MSYS2는 기본적으로 FreeType 글꼴에 HarfBuzz를 사용합니다.
+`appdemo2`의 Visual Studio 2022·2026 프로젝트는 Windows 내장 ICU와 Cairo를 기본으로 사용하며,
+[HarfBuzz 선택 방법](../refdoc/ko/app/appdemo2.md#windows에서-빌드하고-실행하기)도 제공합니다.
 
 ## Linux에서 빌드와 실행
 
@@ -37,7 +42,7 @@ make CONF_X11=y -j"$(nproc)" extkbldr
 (cd appdemo2 && ../out/dbg/appdemo2_x11_x64_a.bin)
 ```
 
-`appdemo`는 기본적으로 EXGL로 빌드합니다. Cairo 예제를 실행하려면 `make CONF_X11=y RENDERER=cairo appdemo`로 빌드해주세요. 기본 출력 경로는 `out/dbg/`입니다. `RELEASE_BUILD=y`를 지정하면 같은 이름으로 `out/rel/`에 빌드합니다. 정적 링크 실행 파일은 `_a.bin`, 공유 링크 실행 파일은 `.bin`으로 끝납니다. [appdemo 설계서](../../appdemo/SDD.md)와 [appdemo2 빌드 안내](../../appdemo2/README.md#빌드)에서 플랫폼별 옵션을 확인하면 됩니다.
+`appdemo`는 기본적으로 EXGL로 빌드합니다. Cairo 구성은 `make CONF_X11=y CONF_CAIRO=y appdemo`로, 두 구성은 `make -C appdemo CONF_X11=y both`로 빌드합니다. 기본 출력 경로는 `out/dbg/`입니다. `RELEASE_BUILD=y`를 지정하면 같은 이름으로 `out/rel/`에 빌드합니다. 정적 링크 실행 파일은 `_a.bin`, 공유 링크 실행 파일은 `.bin`으로 끝납니다. [appdemo 설계서](../../appdemo/SDD.md)와 [appdemo2 빌드 안내](../../appdemo2/README.md#빌드)에서 플랫폼별 옵션을 확인하면 됩니다.
 
 ## 게시용 문서
 
@@ -45,6 +50,8 @@ make CONF_X11=y -j"$(nproc)" extkbldr
 |---|---|---|
 | [../refdoc/](../refdoc/README.md) | 한영 API 레퍼런스와 APP 예제, [웹페이지 생성과 게시](../refdoc/web/README.md) | api.execunix.net의 `board/refdoc/` |
 | [intro/](intro/README.md) | 콘솔(libec2, appcore), UX(libex2, appdemo, appdemo2), 한영 레퍼런스 목록 | [Embedded GUI 툴킷 소개](https://api.execunix.net/board/bbs/board.php?bo_table=free) 게시판 및 [ExeCUnix 블로그](https://www.execunix.net/) |
+
+원고를 고친 뒤에는 [게시용 파일 만들기](#게시용-파일-만들기)에 따라 한영 문서와 그림을 함께 확인합니다.
 
 ## libec2와 libex2 API 레퍼런스
 
@@ -124,6 +131,7 @@ python3 -B docs/extk.api/intro/tools/build_blog.py
 `links.md`에는 글 번호와 제목, 블로그와 게시판 주소가 있습니다.
 `posts/NN.txt`와 `posts/NN.html`은 제목과 본문이며 `blog.zip`에 미리보기와 함께 담깁니다.
 [그림 주소 목록](intro/tools/blog_images.json)은 본문과 원본 보기에 같은 공개 PNG를 연결합니다.
+목록에 없는 소개 글 도식은 `blog.zip`의 `images/`에 PNG로 담습니다. 게시할 때는 이 PNG를 올리고 그림과 원본 보기의 상대 주소를 같은 공개 주소로 바꿔주세요.
 
 기본 명령은 한국어판 소개 글 목록과 개발 노트 목록에서 주소를 읽습니다.
 누락된 주소를 추가하려면 `urls.json`을 `extk-1.2/blog-urls.json`으로 복사하고 두 자리 번호의 빈 값에 실제 고유 주소를 적습니다.

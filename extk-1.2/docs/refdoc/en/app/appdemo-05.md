@@ -45,13 +45,13 @@ updateFrame() → postFrame() → presentFrame() → wgtBackBtn.setArea()
   → wgtBackViewer.damage() → onDrawBackBuf()
 ```
 
-`wndBackBuf` uses a separate 360 × 240 `ExWindow` and `ExCanvas`. The main thread calculates the button position and background offset. After the GUI thread moves the button and draws it into the back buffer, the viewer in the main window calls `cr_paint_with_alpha(cr, .75)` to composite the result at 75% opacity. During a drag, `onBackViewMove()` captures the pointer and moves the viewer by the difference between the previous and current pointer coordinates.
+`wndBackBuf` uses a separate 360 × 240 `ExWindow` and `ExCanvas`. The main thread calculates the button position and background offset. After the GUI thread moves the button and draws it into the back buffer, the viewer in the main window calls `cairo_paint_with_alpha(cr, .75)` to composite the result at 75% opacity. During a drag, `onBackViewMove()` captures the pointer and moves the viewer by the difference between the previous and current pointer coordinates.
 
 ## Compare the outlines with the transfer area
 
-`onDrawTrap()` iterates over `damage->boxes` and subtracts the canvas origin to draw each outline. [ExRender::render()](../../../../libex2/exrender.cpp) recalculates visibility when needed and copies the final region into `painted` before drawing consumes `canvas->update`.
+`onDrawTrap()` iterates over `damage->boxes` and subtracts the canvas origin to draw each outline. [ExRender::render()](../../../../libex2/extk/exrender.cpp) recalculates visibility when needed and copies the final region into `painted` before drawing consumes `canvas->update`.
 
-[LcdOut::onFlush()](../../../../appdemo/src/lcdout.cpp) skips copying when `painted` is empty. In the default EXGL build, [ExGlPresenter::present()](../../../../libex2/exglpresent.cpp) clips `painted.extent` to the canvas and output bounds and applies the rotation. On X11, `XPutImage()` transfers the resulting rectangle if it is nonempty. The Cairo build transfers only the bounding rectangle when there is no rotation and the rectangle fits inside the image. Otherwise, Cairo transfers the full image. Click `Draw Trace` again to remove the tracing function and request `damage()` on the window to clear the outlines.
+[LcdOut::onFlush()](../../../../appdemo/src/lcdout.cpp) skips copying when `painted` is empty. In the default EXGL build, [ExglPresenter::present()](../../../../libex2/exgl/exglpresent.cpp) clips `painted.extent` to the canvas and output bounds and applies the rotation. On X11, `XPutImage()` transfers the resulting rectangle if it is nonempty. The Cairo build transfers only the bounding rectangle when there is no rotation and the rectangle fits inside the image. Otherwise, Cairo transfers the full image. Click `Draw Trace` again to remove the tracing function and request `damage()` on the window to clear the outlines.
 
 ## Wrapping up
 

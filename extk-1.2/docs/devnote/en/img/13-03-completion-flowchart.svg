@@ -1,6 +1,6 @@
 <svg xml:lang="en" xmlns="http://www.w3.org/2000/svg" width="920" height="704" viewBox="0 0 920 704" role="img" aria-labelledby="title desc" lang="en">
   <title id="title">Completion callback flow</title>
-  <desc id="desc">After cleaning up the session, EtDialog calls the listener only if the owning ExWindow still exists. onPopupDone logs every reply. For accepted replies, it uses the popup ID to increment the exit or settings-save count.</desc>
+  <desc id="desc">After cleaning up the session, ExDialog calls the listener only if the owning ExWindow still exists. onPopupDone logs every reply. For accepted replies, it uses the popup ID to increment the exit or settings-save count.</desc>
   <defs>
     <style>
       text {font:14.4px 'Noto Sans CJK KR','Malgun Gothic',sans-serif;fill:#17334C}
@@ -18,7 +18,7 @@
   </defs>
   <rect width="920" height="704" rx="14" fill="#F5F8FB"/>
   <text x="28" y="41" class="title">How does the completion callback evaluate a result?</text>
-  <text x="892" y="40" text-anchor="end" class="code dim">EtDialog::CbCompleted · ExCbInfo</text>
+  <text x="892" y="40" text-anchor="end" class="code dim">ExDialog::CbCompleted · ExCbInfo</text>
   <g text-anchor="middle">
     <rect x="32" y="97" width="209" height="46" rx="23" fill="#234967"/>
     <text x="136" y="126" class="name white">After session cleanup</text>

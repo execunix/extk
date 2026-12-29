@@ -8,13 +8,13 @@
 
 **appdemo**는 `libex2`만으로 윈도우와 위젯을 구성해 사용자 경험(UX)을 구현한 예제입니다. 아래쪽 `Right Panel`을 눌러 오른쪽 패널을 표시한 뒤 `Move Left`나 `Move Right`를 길게 눌러보면 됩니다. 버튼 입력이 반복될 때마다 패널이 10픽셀씩 움직입니다. 이 동작을 콜백에서 처리하는 방법은 [예제 패턴과 내 앱 만들기](appdemo-03.md#1-멤버-위젯과-버튼-만들기)에서 확인하면 됩니다.
 
-`EtButton` 같은 `libextk` 위젯의 사용법은 [appdemo2](appdemo2-01.md)에서 확인하면 됩니다. 두 앱은 빌드 대상과 명령이 다릅니다. 이 글의 `appdemo`는 `ex2demo.ini`와 `/tmp/appdemo.fifo`를 사용합니다.
+`ExButton` 같은 `libextk` 위젯의 사용법은 [appdemo2](appdemo2-01.md)에서 확인하면 됩니다. 두 앱은 빌드 대상과 명령이 다릅니다. 이 글의 `appdemo`는 `ex2demo.ini`와 `/tmp/appdemo.fifo`를 사용합니다.
 
 함수 원형과 인자는 [libex2 API 레퍼런스 (extk 1.2)](libex2-01.md)에서 확인하면 됩니다.
 
 **핵심 요약**
 
-- `appdemo`의 기본 렌더러는 EXGL입니다. 이 글의 예제처럼 `RENDERER=cairo`를 지정하면 `libex2`와 `appdemo`를 모두 Cairo로 빌드합니다.
+- `appdemo`의 기본 렌더러는 EXGL입니다. `CONF_CAIRO=y`를 지정하면 `appdemo`가 Cairo를 링크합니다. 두 구성은 같은 `libex2`를 사용합니다.
 - Linux에서는 실행한 터미널이나 `/tmp/appdemo.fifo`로 `enum`, `dp`, `halt` 명령을 보내 실행 중인 앱을 조회하고 종료할 수 있습니다.
 - 이동 버튼을 길게 누르면 반복 입력이 들어올 때마다 오른쪽 패널이 10픽셀씩 움직입니다.
 
@@ -29,39 +29,41 @@
 
 ### Linux에서 X11용으로 빌드하기
 
-x86-64 Linux의 X11 환경에서 Cairo로 빌드해 실행해보겠습니다. Debian과 Ubuntu에서는 [libex2 빌드에 필요한 개발 패키지](libex2-06.md#2-기본-빌드-설정)를 준비해주세요. [기본 EXGL 구성](../../../appdemo/EXGL.md)은 `make CONF_X11=y appdemo`로 빌드하며, 실행 파일은 `out/dbg/appdemo_x11_x64_exgl_a.bin`입니다.
+x86-64 Linux의 X11 환경에서 Cairo로 빌드해 실행해보겠습니다. Debian과 Ubuntu에서는 [libex2 빌드에 필요한 개발 패키지](libex2-06.md#2-기본-빌드-설정)와 `libcairo2-dev`를 설치해주세요. [기본 EXGL 구성](../../../appdemo/EXGL.md)은 `make CONF_X11=y appdemo`로 빌드하며, 실행 파일은 `out/dbg/appdemo_x11_x64_exgl_a.bin`입니다.
 
 이 글의 빌드 명령은 배포판의 `extk-1.2/`에서 실행합니다. [최상위 Makefile](../../../Makefile)에서 `appdemo`만 지정하거나 `make -C appdemo`로 직접 빌드하면 [앱의 Makefile](../../../appdemo/Makefile)이 선택한 링크 방식에 맞춰 [libex2](../../../libex2/Makefile)를 준비합니다. 출력 디렉터리가 비어 있어도 `-j`로 앱과 라이브러리를 병렬 컴파일하고, 두 작업이 끝나면 실행 파일을 만듭니다. 이 앱은 `libec2`와 `libextk`를 링크하지 않습니다.
 
 ```sh
-make -j"$(nproc)" CONF_X11=y RENDERER=cairo appdemo
+make -j"$(nproc)" CONF_X11=y CONF_CAIRO=y appdemo
 ```
 
-| `RENDERER=cairo`와 함께 지정할 옵션 | 실행 파일과 연결 방식 |
+두 구성을 비교하려면 `make -C appdemo CONF_X11=y both`를 실행해주세요. GNU Make가 두 구성을 차례로 빌드하고 실행 파일 두 개를 같은 출력 디렉터리에 저장합니다.
+
+| `CONF_CAIRO=y`와 함께 지정할 옵션 | 실행 파일과 연결 방식 |
 | --- | --- |
 | `CONF_X11=y` | `out/dbg/appdemo_x11_x64_a.bin`에 `libex2_x11_x64.a`를 정적으로 링크합니다. |
 | `CONF_X11=y LINK_LIBEX2_AR=n` | `out/dbg/appdemo_x11_x64.bin`이 실행할 때 `libex2_x11_x64.so`를 불러옵니다. |
 | `CONF_X11=y RELEASE_BUILD=y` | `out/rel/appdemo_x11_x64_a.bin`을 `-O2`로 빌드합니다. |
 | `CONF_X11=n` | 호스트에서 빌드하면 `out/dbg/appdemo_fb0_x64_a.bin`이 생깁니다. |
 
-디버그 빌드의 기본 옵션은 `-O0 -g`입니다. `libex2`를 정적으로 링크해도 실행 환경에 Cairo, GTK 3 등의 시스템 공유 라이브러리가 필요합니다. 다음 그림은 파일명에 설정이 어떻게 반영되는지 보여 줍니다. 두 번째 예는 링크 방식까지 비교할 수 있도록 i.MX8용 릴리스 빌드에서 `LINK_LIBEX2_AR=n`을 지정했습니다.
+디버그 빌드의 기본 옵션은 `-O0 -g`입니다. `CONF_CAIRO=y`에서는 `libex2`를 정적으로 링크해도 실행 환경에 Cairo와 FreeType 공유 라이브러리가 필요합니다. 다음 그림은 파일명에 설정이 어떻게 반영되는지 보여 줍니다. 두 번째 예는 링크 방식까지 비교할 수 있도록 i.MX8용 릴리스 빌드에서 `LINK_LIBEX2_AR=n`을 지정했습니다.
 
 ![Cairo로 빌드한 X11 디버그 실행 파일과 i.MX8 프레임버퍼 릴리스 실행 파일의 경로를 빌드 구성, 대상, 출력 방식, 아키텍처와 링크 방식으로 나눠 비교합니다.](img/appdemo-01-01-build-paths.svg)
 
 앱의 Makefile은 [공통 오브젝트 경로](libex2-06.md#33-출력-이름과-경로)에 `$(RENDER_SUFFIX)`를 붙입니다. X11 디버그 빌드에서 오브젝트와 헤더 의존성 파일은 Cairo를 쓰면 `out/dbg/appdemo_x11_x64/`에, EXGL을 쓰면 `out/dbg/appdemo_x11_x64_exgl/`에 생깁니다.
 
-기본 빌드와 결과물을 분리하려면 [공통 빌드 설정](../../../mkcore/config.mk)의 `OUTDIR`를 지정해주세요. 예를 들어 `make CONF_X11=y OUTDIR=out/demo RENDERER=cairo appdemo`를 실행하면 라이브러리와 실행 파일이 모두 `out/demo/`에 생깁니다. 이때는 디버그용과 릴리스용 경로를 따로 지정해주세요.
+기본 빌드와 결과물을 분리하려면 [공통 빌드 설정](../../../mkcore/config.mk)의 `OUTDIR`를 지정해주세요. 예를 들어 `make CONF_X11=y OUTDIR=out/demo CONF_CAIRO=y appdemo`를 실행하면 라이브러리와 실행 파일이 모두 `out/demo/`에 생깁니다. 이때는 디버그용과 릴리스용 경로를 따로 지정해주세요.
 
 ### 정적 링크와 공유 링크
 
-[appdemo/Makefile](../../../appdemo/Makefile)은 `appdemo/src/*.cpp` 9개와 `appdemo/src/view/*.cpp` 6개를 C++17로 컴파일합니다. `-I../libex2 -Isrc`로 헤더를 찾고 `-DEX2DEMO -DLOG_BACKTRACE=1`을 정의합니다. 소스의 하위 디렉터리 구조를 유지하므로 `wndmain.o`의 위치는 `out/dbg/appdemo_x11_x64/src/view/wndmain.o`입니다.
+[appdemo/Makefile](../../../appdemo/Makefile)은 `appdemo/src/*.cpp`와 `appdemo/src/view/*.cpp`를 C++17로 컴파일합니다. `CONF_CAIRO=y`이면 [cairo.mk](../../../mkcore/cairo.mk)가 [appcr.cpp](../../../appcommon/appcr.cpp)를 추가로 컴파일하고 오브젝트 경로를 `CAIRO_OBJ`에 지정합니다. `-I../libex2/excu -I../libex2/exgl -I../libex2/extk -Isrc`로 헤더를 찾고 `-DEX2DEMO -DLOG_BACKTRACE=1`을 정의합니다. 소스의 하위 디렉터리 구조를 유지하므로 `wndmain.o`의 위치는 `out/dbg/appdemo_x11_x64/src/view/wndmain.o`입니다.
 
 ```makefile
-$(TARGET): $(COBJS) $(CXXOBJS) $(EX2_FILE) Makefile
-	$(CXX) $(COBJS) $(CXXOBJS) $(ALIBS) $(LDFLAGS) -o $@
+$(TARGET): $(COBJS) $(CXXOBJS) $(CAIRO_OBJ) $(EX2_FILE) Makefile
+	$(CXX) $(COBJS) $(CXXOBJS) $(CAIRO_OBJ) $(ALIBS) $(LDFLAGS) -o $@
 ```
 
-- `LINK_LIBEX2_AR=y`이면 `ALIBS`로 정적 코어를 지정하고 앱이 Cairo, FreeType, Fontconfig, GTK 3, HarfBuzz 등 필요한 시스템 라이브러리를 링크합니다. `_a.bin`은 `libex2`를 정적으로 포함한다는 뜻입니다.
+- `LINK_LIBEX2_AR=y`이면 `ALIBS`로 정적 코어를 지정하고 Cairo 구성에서는 앱이 Cairo, Pixman, FreeType과 Fontconfig를 링크합니다. `_a.bin`은 `libex2`를 정적으로 포함한다는 뜻입니다.
 - `LINK_LIBEX2_AR=n`이면 `EX2_FILE`에 공유 라이브러리 경로를 지정하고 `-L$(OUTDIR) -lex2_x11_x64`로 연결합니다. 실행할 때도 동적 로더가 `.so`를 찾도록 경로를 지정해주세요.
 
 ![정적 링크는 필요한 오브젝트를 실행 파일에 넣고 공유 링크는 실행할 때 로더가 libex2_x11_x64.so를 찾습니다.](img/appdemo-01-02-linkage.svg)
@@ -74,7 +76,7 @@ X11 빌드에서는 두 방식 모두 앱이 `-lX11`을 직접 지정합니다. 
 
 ```sh
 . /opt/fslc-xwayland/3.3/environment-setup-cortexa53-crypto-fslc-linux
-make -j"$(nproc)" CONF_SDK=MX8 CONF_X11=n RENDERER=cairo appdemo
+make -j"$(nproc)" CONF_SDK=MX8 CONF_X11=n CONF_CAIRO=y appdemo
 file out/dbg/appdemo_fb0_a64_a.bin
 ```
 
@@ -83,7 +85,7 @@ file out/dbg/appdemo_fb0_a64_a.bin
 
 ### Windows에서 빌드하기
 
-Windows에서는 [Visual Studio 2022](../../../build-vs2022/extk-1.2-x64.sln) 또는 [Visual Studio 2026](../../../build-vs2026/extk-1.2-vs2026.sln) 솔루션을 열고 `appdemo`를 시작 프로젝트로 지정해주세요. Visual Studio의 기본 렌더러도 EXGL입니다. Cairo를 사용하려면 MSBuild에 `/p:RENDERER=cairo`를 전달해주세요. 아래 터미널 명령과 FIFO, 장치 경로는 Linux용입니다.
+Windows에서는 [Visual Studio 2022](../../../build-vs2022/extk-1.2-x64.sln) 또는 [Visual Studio 2026](../../../build-vs2026/extk-1.2-vs2026.sln) 솔루션을 열고 `appdemo`를 시작 프로젝트로 지정해주세요. Visual Studio의 기본 렌더러도 EXGL입니다. Cairo를 사용하려면 MSBuild에 `/p:CONF_CAIRO=y`를 전달해주세요. 아래 터미널 명령과 FIFO, 장치 경로는 Linux용입니다.
 
 ## 2. 실행
 
@@ -96,7 +98,7 @@ Linux에서 X 서버에 접속할 수 있는 터미널을 열고 `extk-1.2/`에�
 공유 링크 실행 파일을 추가로 만든 뒤 `readelf`로 두 파일을 비교하면 됩니다. 공유 빌드의 `NEEDED` 항목에만 `libex2_x11_x64.so`가 표시됩니다. 마지막 명령은 공유 라이브러리 검색 경로를 지정하고 앱을 실행합니다.
 
 ```sh
-make -j"$(nproc)" CONF_X11=y LINK_LIBEX2_AR=n RENDERER=cairo appdemo
+make -j"$(nproc)" CONF_X11=y LINK_LIBEX2_AR=n CONF_CAIRO=y appdemo
 readelf -d out/dbg/appdemo_x11_x64_a.bin | grep NEEDED
 readelf -d out/dbg/appdemo_x11_x64.bin | grep NEEDED
 (cd appdemo && LD_LIBRARY_PATH="$PWD/../out/dbg" ../out/dbg/appdemo_x11_x64.bin)
@@ -107,8 +109,8 @@ readelf -d out/dbg/appdemo_x11_x64.bin | grep NEEDED
 릴리스 실행 파일만 설치하려면 먼저 최상위에서 코어와 앱을 빌드하고 앱의 `install`을 호출합니다. `RELEASE_BUILD=y`만 지정하면 최적화한 파일을 `out/rel/`에 빌드합니다. 아래 두 번째 명령이 `strip -d`로 디버그 정보를 제거한 뒤 실행 파일을 `pkg/bin_x11_x64/`에 복사합니다.
 
 ```sh
-make -j"$(nproc)" CONF_X11=y RELEASE_BUILD=y RENDERER=cairo appdemo
-make -C appdemo CONF_X11=y RELEASE_BUILD=y RENDERER=cairo install
+make -j"$(nproc)" CONF_X11=y RELEASE_BUILD=y CONF_CAIRO=y appdemo
+make -C appdemo CONF_X11=y RELEASE_BUILD=y CONF_CAIRO=y install
 (cd appdemo && ../pkg/bin_x11_x64/appdemo_x11_x64_a.bin)
 ```
 
@@ -260,7 +262,7 @@ Linux에서는 `extk-1.2/`에서 `make appcore`로 콘솔 앱을 따로 빌드�
 
 ## 마치며
 
-`RENDERER=cairo`로 빌드한 appdemo에서 패널을 옮기고 `enum`으로 위젯 트리를 확인한 뒤 `halt`로 종료해봤습니다. 화면을 조작하면서 터미널 명령으로 위젯의 표시 상태를 바로 대조할 수 있습니다.
+`CONF_CAIRO=y`로 빌드한 appdemo에서 패널을 옮기고 `enum`으로 위젯 트리를 확인한 뒤 `halt`로 종료해봤습니다. 화면을 조작하면서 터미널 명령으로 위젯의 표시 상태를 바로 대조할 수 있습니다.
 
 다음 글에서는 메인 스레드와 GUI 스레드가 이 입력과 명령을 나눠 처리하는 과정을 살펴봅니다. 읽어 주셔서 감사합니다.
 
@@ -271,4 +273,4 @@ Linux에서는 `extk-1.2/`에서 `make appcore`로 콘솔 앱을 따로 빌드�
 - [[libex2-06] mkcore 빌드 시스템과 CONF_SDK, CONF_X11 설정](libex2-06.md)
 - [[appdemo-02] 두 스레드의 시작과 종료](appdemo-02.md)
 - [[appdemo-03] 예제 패턴과 내 앱 만들기](appdemo-03.md)
-- 라이선스: GPL-2.0+
+- 라이선스: MIT

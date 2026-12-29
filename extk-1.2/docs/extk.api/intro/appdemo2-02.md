@@ -29,11 +29,11 @@
 | 03 | [프로그램 시작과 입력 메시지](appdemo2-03.md) | F4로 리스트뷰 데모를 열고 시계가 계속 움직이는지 확인합니다. | `ExApp`, `ExWatch`, `ioAdd()`, `ExMsg` |
 | 04 | [위젯 트리와 레이아웃](appdemo2-04.md) | 메뉴를 펼치고 `enum`에 표시된 위치를 윈도우 좌표로 바꿉니다. | `ExWidget::init()`, `layout()`, `Ex_CbLayout` |
 | 05 | [위젯 이벤트와 포커스](appdemo2-05.md) | 짧은 클릭과 길게 누르기를 비교하고 버튼 바깥의 터치 영역을 찾습니다. | `tryAddListenerCopy()`, `setSelect()`, `setCapture()`, `giveFocus()` |
-| 06 | [그리기와 부분 갱신](appdemo2-06.md) | 시계와 로봇 무대가 갱신될 때 그리는 영역과 전송하는 범위를 비교합니다. | `damage()`, `ExRender`, `ExCairo`, `flush()` |
-| 07 | [리소스와 타이머](appdemo2-07.md) | 두 앱에서 따로 저장한 스킨과 언어를 확인하고 로봇을 멈춘 뒤 시계와 커서를 관찰합니다. | `initRes()`, `saveEnv()`, `ExTimer`, `EtSurface` |
-| 08 | [메시지 필터와 모달 팝업](appdemo2-08.md) | 필터로 버튼 누름을 가로채고 사용자 편집본을 저장할 때 생긴 충돌을 해결합니다. | `tryAddFilterCopy()`, `unbind()`, `addHandler()`, `EtDialog::exec()` |
+| 06 | [그리기와 부분 갱신](appdemo2-06.md) | 시계와 로봇 무대가 갱신될 때 그리는 영역과 전송하는 범위를 비교합니다. | `damage()`, `ExRender`, `AppCr`, `flush()` |
+| 07 | [리소스와 타이머](appdemo2-07.md) | 두 앱에서 따로 저장한 스킨과 언어를 확인하고 로봇을 멈춘 뒤 시계와 커서를 관찰합니다. | `initRes()`, `saveEnv()`, `ExTimer`, `ExSurface` |
+| 08 | [메시지 필터와 모달 팝업](appdemo2-08.md) | 필터로 버튼 누름을 가로채고 사용자 편집본을 저장할 때 생긴 충돌을 해결합니다. | `tryAddFilterCopy()`, `unbind()`, `addHandler()`, `ExDialog::exec()` |
 | 09 | [명령과 입력 자동화](appdemo2-09.md) | 녹화와 재생 모두 36번을 선택해도 카운터가 0과 40으로 달라지는 이유를 확인합니다. | `WatchApp`, `WatchGui`, `WndMain::handleWidgetCommand()`, `capturePng()` |
-| 10 | [특수 이벤트 처리기](appdemo2-10.md) | 휠 한 눈금으로 리스트뷰의 첫 행이 01에서 04로 바뀌어도 선택 항목이 유지되는 이유를 확인합니다. | `on_x11()`, `EtDialog::onWheel()`, `EtListView::scrollBy()`, `on_ev2dev()` |
+| 10 | [특수 이벤트 처리기](appdemo2-10.md) | 휠 한 눈금으로 리스트뷰의 첫 행이 01에서 04로 바뀌어도 선택 항목이 유지되는 이유를 확인합니다. | `on_x11()`, `ExDialog::onWheel()`, `ExListView::scrollBy()`, `on_ev2dev()` |
 | 11 | [동작 검증과 성능 분석](appdemo2-11.md) | 클릭 대상이 바뀌는 경계, 다시 실행한 뒤의 사용자 역할, 장면별 전송 면적을 확인합니다. | `dp cbtrk`, `dp fps`, `onFlush()`, `XPutImage()` |
 
 **리스트뷰**는 항목을 행으로 표시하고 선택과 스크롤을 처리하는 위젯입니다.
@@ -49,10 +49,10 @@ F4로 여는 **리스트뷰 데모**와 `user` 명령으로 여는 **사용자 �
 
 | 단계 | 소스에서 확인할 동작 |
 | --- | --- |
-| 마우스로 클릭 | [기본 이벤트 처리기](../../../libex2/exwproc.cpp)가 누른 위젯을 기억합니다. 같은 버튼 안에서 [놓으면](../../../libex2/exwproc.cpp) 취소 여부를 확인하고 활성화합니다. |
+| 마우스로 클릭 | [기본 이벤트 처리기](../../../libex2/extk/exwproc.cpp)가 누른 위젯을 기억합니다. 같은 버튼 안에서 [놓으면](../../../libex2/extk/exwproc.cpp) 취소 여부를 확인하고 활성화합니다. |
 | 이름으로 실행 | [위젯 명령 처리기](../../../appdemo2/src/widgetcommand.cpp)는 `PageWidgets/btn_inc` 경로를 보관하고 `WM_APP_WIDGET_COMMAND`에 경로 식별자를 담아 보냅니다. 메시지를 처리할 때 현재 화면에서 버튼을 찾아 누름과 반복 단계를 건너뛰고 활성화 리스너를 직접 호출합니다. |
 | 두 경로가 만나는 지점 | [버튼에 등록된 리스너](../../../appdemo2/src/view/wgtpages.cpp)인 [`onActivate()`](../../../appdemo2/src/view/wgtpages.cpp)가 증가 버튼을 식별하고 `addCounter(+1)`을 호출합니다. |
-| 값과 화면 갱신 | [`addCounter()`](../../../appdemo2/src/view/wgtpages.cpp)가 0~100 범위에서 값을 바꾸고 게이지와 페이지에 `damage()`를 요청합니다. [`flush()`](../../../libex2/exwindow.cpp)에서 모아 둔 변경 사항을 화면에 반영합니다. |
+| 값과 화면 갱신 | [`addCounter()`](../../../appdemo2/src/view/wgtpages.cpp)가 0~100 범위에서 값을 바꾸고 게이지와 페이지에 `damage()`를 요청합니다. [`flush()`](../../../libex2/extk/exwindow.cpp)에서 모아 둔 변경 사항을 화면에 반영합니다. |
 
 ## 첫 실습
 

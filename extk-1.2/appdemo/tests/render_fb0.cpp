@@ -1,0 +1,58 @@
+/*
+ * Copyright (C) 2007 C.H Park <execunix@gmail.com>
+ * SPDX-License-Identifier:     MIT
+ */
+
+// Exercise the application's real fb0 flush path with an in-memory display.
+#include "lcdout.h"
+#include "env.h"
+#include <algorithm>
+#include <cassert>
+#include <cstdio>
+#include <fstream>
+#include <string>
+#include <vector>
+
+static void paint(void*, ExCanvas* canvas, const ExWgtRes*, const ExRegion* damage)
+{
+    Exgl cr(canvas, damage);
+    exgl_set_source_rgb(cr, 1., 1., 1.);
+    exgl_paint(cr);
+    exgl_set_source_rgb(cr, 1., 0., 0.);
+    exgl_rectangle(cr, 2., 3., 1., 1.);
+    exgl_fill(cr);
+}
+
+extern "C" int __wrap_main(int argc, char** argv)
+{
+    assert(argc == 2);
+    env.fb0_w = 80;
+    env.fb0_h = 48;
+    env.fb0_bpl = 4 * env.fb0_w;
+    env.fb0_bpp = 32;
+    for (const int angle : {0, 90, 180, 270, -90}) {
+        const ExScreenTransform transform(env.fb0_w, env.fb0_h, angle);
+        const ExSize size = transform.logicalSize();
+        std::vector<uint32> panel(env.fb0_w * env.fb0_h);
+        env.fb0_bits = reinterpret_cast<uint8*>(panel.data());
+        // A long INI comment must not hide subsequent settings.
+        std::ofstream(argv[1]) << '#' << std::string(300, 'x') << "\nfb0_rotate=" << angle << '\n';
+        assert(loadEnv(argv[1]) && env.fb0_rotate == angle);
+        WndMain window;
+        assert(window.init("memory", size.w, size.h) == 0);
+        window.canvas = new ExCanvas;
+        assert(window.canvas->init(size.w, size.h));
+        window.drawFunc = ExDrawFunc(paint, static_cast<void*>(nullptr));
+        window.setOpaque(true);
+        assert(gLcdOut.init());
+        gLcdOut.onFlush(&window, nullptr);
+        assert(gLcdOut.fini());
+        const ExPoint red = transform.toPhysical(ExPoint(2, 3));
+        assert(panel[red.y * env.fb0_w + red.x] == 0xffff0000U);
+        assert(std::count(panel.begin(), panel.end(), 0xffffffffU) == env.fb0_w * env.fb0_h - 1);
+        window.destroy();
+        env.fb0_bits = nullptr;
+    }
+    std::puts("appdemo fb0 rotation PASS");
+    return 0;
+}

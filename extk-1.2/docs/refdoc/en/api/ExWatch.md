@@ -4,11 +4,11 @@
 
 On Linux and Windows, each watch runs timer and I/O callbacks one at a time on a single thread. The same watch also runs [work posted](#post) from other threads.
 
-[libex2/exwatch.h](../../../../libex2/exwatch.h) · [libex2/exwatch.cpp](../../../../libex2/exwatch.cpp) · [libex2/exwatch_w32.cpp](../../../../libex2/exwatch_w32.cpp) · [libex2/extypes.h](../../../../libex2/extypes.h)
+[libex2/excu/exwatch.h](../../../../libex2/excu/exwatch.h) · [libex2/excu/exwatch.cpp](../../../../libex2/excu/exwatch.cpp) · [libex2/excu/exwatch_w32.cpp](../../../../libex2/excu/exwatch_w32.cpp) · [libex2/extk/exmodal.h](../../../../libex2/extk/exmodal.h) · [libex2/extk/exmodal.cpp](../../../../libex2/extk/exmodal.cpp) · [libex2/excu/extypes.h](../../../../libex2/excu/extypes.h)
 
-For a console app, link `libec2` and include `<ec2.h>` before other EXTK headers. The declarations below use `<ex2.h>` from the UX library `libex2`. Only `libex2` provides the [modal loop API](#beginmodal).
+For a console app, link `libec2` and include `<excu2.h>` before other EXTK headers. GUI apps link `libex2` and include `<extk2.h>`. The two builds use different `ExWatch` layouts, so use the same `EX_CORE_ONLY` setting for the app and its library. Only `libex2` provides the [modal loop API](#beginmodal).
 
-[`init`](#init) · [`fini`](#fini) · [`ioAdd`](#ioadd) · [`ioMod`](#iomod) · [`ioDel`](#iodel) · [`post`](#post) · [`postBatch`](#post) · [`beginModal`](#beginmodal) · [`runModal`](#beginmodal) · [`endModal`](#beginmodal) · [`cancelModal`](#beginmodal) · [`modalDepth`](#beginmodal) · [`modalLimit`](#beginmodal) · [`modalPeak`](#beginmodal) · [`ExWatchGroup`](#exwatchgroup) · [`enter`](#enter) · [`leave`](#leave) · [`isOwner`](#isowner) · [`wakeup`](#wakeup) · [`setHalt`](#sethalt) · [`getTick`](#gettick)
+[`init`](#init) · [`fini`](#fini) · [`ioAdd`](#ioadd) · [`ioMod`](#iomod) · [`ioDel`](#iodel) · [`post`](#post) · [`postBatch`](#post) · [`setPostBudget`](#post) · [`getPostBudget`](#post) · [`setTimerCheckInterval`](#post) · [`getTimerCheckInterval`](#post) · [`postOverflows`](#post) · [`Latest`](#post) · [`beginModal`](#beginmodal) · [`runModal`](#beginmodal) · [`endModal`](#beginmodal) · [`cancelModal`](#beginmodal) · [`modalDepth`](#beginmodal) · [`modalLimit`](#beginmodal) · [`modalPeak`](#beginmodal) · [`ExWatchGroup`](#exwatchgroup) · [`enter`](#enter) · [`leave`](#leave) · [`isOwner`](#isowner) · [`wakeup`](#wakeup) · [`setHalt`](#sethalt) · [`getTick`](#gettick)
 
 ## init
 
@@ -17,11 +17,18 @@ Prepare a watch to dispatch I/O and timer callbacks.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
+#ifdef EX_CORE_ONLY
+explicit ExWatch(const char* name) noexcept;
+#else
 static constexpr size_t DefaultModalLimit = 8U;
 explicit ExWatch(const char* name, size_t modalLimit = DefaultModalLimit) noexcept;
+#endif
 bool init(size_t max_iomux = 256UL, size_t stacksize = 1048576UL);
+template <size_t IoSlots, size_t Posts = PostCapacity> class Storage;
+template <size_t IoSlots, size_t Posts>
+bool init(Storage<IoSlots, Posts>& store, size_t stacksize = 1048576UL);
 
 ExHookProc hookStartup;
 ExHookProc hookProcess;
@@ -31,8 +38,9 @@ void flushCallbackWarnings() noexcept;
 
 **Arguments**
 
-- `modalLimit` — Maximum depth of modal registration in a GUI build, including the main loop. The default is 8. Zero disables registration. The headless build ignores this argument.
+- `modalLimit` — Maximum depth of modal registration in a GUI build, including the main loop. The default is 8. Zero disables registration. The `libec2` constructor accepts only `name`, and the watch stores no modal state.
 - `name` — Name for diagnostics. The object stores the pointer, so use a string literal or other long-lived storage.
+- `store` — Exclusive caller storage. `ExWatch::Storage<32, 8>` provides 32 I/O slots including internal descriptors, eight posts, and the Linux wait array. `Posts` must be a power of two from 1 to 64. The default is 64. Keep the storage at a stable address through successful `fini()`. A second watch cannot use it concurrently. Reinitialization discards old queue contents. The watch allocates no heap for these resources. Thread creation, OS handles and user code are separate.
 - `max_iomux` — Maximum number of I/O registrations, including internal ones. The default Linux epoll backend needs two slots, one for the timer and one for wakeup. A value of 16 leaves 14 slots for the application. On Windows, `libec2` watches and `libex2` watches with `modalLimit` set to zero support up to `MAXIMUM_WAIT_OBJECTS` slots (64). A `libex2` watch that allows modal loops reserves one slot for the message queue, leaving up to 63 slots. Both limits include one slot for wakeup. Both systems reuse slots after removal.
 - `stacksize` — Stack size in bytes. Specify `0` for the already registered current thread.
 
@@ -42,7 +50,7 @@ void flushCallbackWarnings() noexcept;
 
 **Description**
 
-On both platforms, `init()` reserves the registration slots and a 64-entry inbox. Linux also allocates an array for wait results. The watch can then add and remove registrations, dispatch ready events, post work, and reschedule timers without further heap allocation. User callbacks and rendering may allocate memory.
+The size-based `init()` reserves registration slots and a 64-entry inbox. Linux also allocates an array for wait results. The watch can then add and remove registrations, dispatch ready events, post work, and reschedule timers without further heap allocation. User callbacks and rendering may allocate memory.
 
 The watch links each active [ExTimer](ExTimer.md#start) into an intrusive red-black tree. With n active timers, the earliest deadline is available in O(1) time. Insertion and removal each take O(log n) time in the worst case. The default loop runs up to 64 due timer callbacks per pass. If more timers are due, the watch checks I/O without blocking before the next pass.
 
@@ -73,7 +81,7 @@ Stop a worker and release the watch resources.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool fini();
 ```
@@ -107,7 +115,7 @@ Register a callback for I/O readiness.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool ioAdd(ExCallback& callback, ExIoFd mux_fd, uint32 events = EPOLLIN | EPOLLERR);
 ```
@@ -126,7 +134,7 @@ bool ioAdd(ExCallback& callback, ExIoFd mux_fd, uint32 events = EPOLLIN | EPOLLE
 
 The watch borrows `callback`. Keep the object at a stable address until the registration is replaced or removed and all active calls finish. A compatible [rebind](ExCallback.md#rebind) on the receiving watch takes effect on the next call. Empty targets are rejected.
 
-On Linux, monitor sockets, serial ports, pipes, or an `ExEvent`. epoll rejects regular files. The watch thread passes the descriptor in `ev->data.fd` and the mask in `ev->events`. Windows supplies the handle in `ev->data` and reports `EPOLLIN`. Read the input or clear the signal to avoid repeated notifications.
+On Linux, monitor sockets, serial ports, pipes, or an `ExEvCnt`. epoll rejects regular files. The watch thread passes the descriptor in `ev->data.fd` and the mask in `ev->events`. Windows supplies the handle in `ev->data` and reports `EPOLLIN`. Read the input or clear the signal to avoid repeated notifications.
 
 `Ex_Halt` stops the watch. `Ex_Remove` drops the registration. If a callback calls `ioMod()` or removes and adds the handle again, its `Ex_Remove` leaves the new registration intact. Call `ioDel()` explicitly before closing the descriptor.
 
@@ -140,7 +148,7 @@ Linux and Windows. Registration takes the watch lock and may wait for callbacks 
 
 **See also**
 
-[`ioMod`](#iomod) · [`ioDel`](#iodel) · [`ExEvent::getEvent`](ExEvent.md#getevent) · [`ExCallbackRet`](ExCallback.md#excallbackret) · [Examples](#examples)
+[`ioMod`](#iomod) · [`ioDel`](#iodel) · [`ExEvCnt::getEvent`](ExEvCnt.md#getevent) · [`ExCallbackRet`](ExCallback.md#excallbackret) · [Examples](#examples)
 
 ## ioMod
 
@@ -149,7 +157,7 @@ Update a callback and its readiness mask.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool ioMod(ExCallback& callback, ExIoFd mux_fd, uint32 events = EPOLLIN | EPOLLERR);
 ```
@@ -189,7 +197,7 @@ Remove an I/O registration.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool ioDel(const ExIoFd mux_fd);
 ```
@@ -225,9 +233,20 @@ Enqueue a callback on a watch using its preallocated inbox.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static constexpr size_t PostCapacity = 64U;
+bool setPostBudget(size_t limit) noexcept;
+size_t getPostBudget() const noexcept;
+bool setTimerCheckInterval(size_t count) noexcept;
+size_t getTimerCheckInterval() const noexcept;
+uint64 postOverflows() const noexcept;
+template <typename T> class Latest {
+public:
+    void publish(const T& item) noexcept;
+    bool take(T& item) noexcept;
+    uint64 replacements() const noexcept;
+};
 bool post(ExCallback& callback, const void* payload = nullptr);
 struct Post {
     Post() noexcept = default;
@@ -240,7 +259,10 @@ bool postBatch(const Post* items, size_t count);
 
 - `callback`, `cb` — An `ExCallback` accepting the destination watch and payload.
 - `payload`, `data` — A borrowed pointer matching the type accepted by the callback.
-- `items`, `count` — An array of `ExWatch::Post` descriptors with payload pointers. Supply between 1 and `PostCapacity` items.
+- `limit` — Maximum number of posted callbacks per drain, from 1 through `PostCapacity`.
+- `items`, `count` — Array of `Post` descriptors for `postBatch()` and the number of items, from 1 through `PostCapacity`. The watch rejects the entire batch if fewer than `count` slots are free.
+- `count` — In `setTimerCheckInterval()`, the number of posted callbacks between deadline checks. The default is 8. Valid values range from 1 to 64.
+- `item` — Value for `Latest<T>` to copy or variable to receive the latest value. Use a default-constructible, trivially copyable, and trivially copy-assignable `T`.
 
 **Library**
 
@@ -250,9 +272,16 @@ bool postBatch(const Post* items, size_t count);
 
 `post(cb, payload)` and `Post{cb, payload}` store the address of a named `ExCallback`. The receiving watch calls `cb(this, payload)`. Bind the callback before producers post any work. Wait until all producers, queued work, and active calls have finished before calling `reset()` or destroying the callback. Never run the same capture concurrently on multiple watches. A [rebind](ExCallback.md#rebind) on the receiving watch with matching argument types also affects queued work. The watch rejects entries created from empty callbacks.
 
-Multiple producers reserve slots atomically from a pool of 64. They publish a batch to the fixed ring after writing its descriptors. A paused producer holds only its reserved slots. The single consumer returns one slot at a time and starts callbacks in publication order under the watch lock. A drain processes at most 64 entries and signals again for any remainder. Nested calls can finish out of order.
+Multiple producers reserve slots atomically from the configured pool. They publish a batch to the fixed ring after writing its descriptors. A paused producer holds only its reserved slots. The single consumer returns one slot at a time and starts callbacks in publication order under the watch lock. The default limit is 64 entries per drain.
+Call `setPostBudget(16)` before `init()` to process up to 16 entries per turn without changing the queue capacity.
+With active timers, the watch checks for deadlines at the configured interval and returns to the loop when a timer is due. A shorter interval increases the number of clock reads.
+It signals again for any remaining entries, preserving their order.
+A running callback cannot be preempted. Nested calls can finish out of order.
 
 On Linux and Windows, the queue requires 64-bit atomic operations that are always lock-free. Posting uses no queue mutex. Under contention, neither the retry count nor the delivery time has an upper bound. Linux wakes an idle watch with a nonblocking `eventfd`. Windows uses a manual-reset event protected by a mutex.
+
+`postOverflows()` counts submissions rejected for insufficient slots since the last successful initialization. In the [four-slot queue test](../../../../appdemo/tests/watch_common.cpp), a two-item batch arrives with three slots occupied. The count increases by one, and the last slot remains free. Invalid input and shutdown rejections do not count.
+For state sampled by a periodic consumer, `ExWatch::Latest<T>` provides one separate mutex-protected slot. `publish(value)` overwrites the pending value and `take(out)` consumes it, returning false when empty. `replacements()` counts overwritten unread snapshots. This channel does not post work or wake the receiver.
 
 During shutdown, `fini()` waits for in-flight publishers to release the inbox. First ask the producer threads to stop and join them. Do not force a thread to terminate or cancel it asynchronously while it is posting. Wait for the receiving loop to exit before shutting down or reinitializing the watch.
 
@@ -262,7 +291,10 @@ The queue copies only the descriptor and pointer. Keep the receiver, capture, re
 
 **Returns**
 
-Returns `true` when the watch accepts the work. Returns `false` if the watch is uninitialized or stopped, the input is invalid, or the queue has insufficient space. If waking the watch fails irrecoverably after publication, the function requests a stop and still returns `true`. Do not post the accepted entries again. A callback that returns `Ex_Halt` also stops the watch.
+`setPostBudget()` and `setTimerCheckInterval()` return `true` for a valid setting before initialization. Otherwise, they return `false` and leave the setting unchanged.
+`getPostBudget()` returns the processing limit. `getTimerCheckInterval()` returns the interval between timer checks. Both settings persist across `fini()`.
+
+`post()` and `postBatch()` return `true` when the watch accepts the work. They return `false` if the watch is uninitialized or stopped, the input is invalid, or the queue has insufficient space. If waking the watch fails irrecoverably after publication, the function requests a stop and still returns `true`. Do not post the accepted entries again. A callback that returns `Ex_Halt` also stops the watch.
 
 **Classification**
 
@@ -277,7 +309,7 @@ Linux and Windows. Multiple threads may post to an initialized watch.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 enum class ExModalEnd : uint8 {
     Pending, Answered, Cancelled, Halted, Invalid, DepthLimit
@@ -323,7 +355,7 @@ GUI builds on Linux and Windows. Register, run, and inspect depth on the owning 
 
 **See also**
 
-[`ExMainLoop`](Global.md#exmainloop) · [`EtDialog::exec`](EtDialog.md#exec) · [Examples](#examples)
+[`ExMainLoop`](Global.md#exmainloop) · [`ExDialog::exec`](ExDialog.md#exec) · [Examples](#examples)
 
 ## ExWatchGroup
 
@@ -332,7 +364,7 @@ Select a worker with the smallest total assigned cost.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 struct Worker { ExWatch* watch; uint64 load = 0U; };
 ExWatchGroup(Worker* workers, size_t count) noexcept;
@@ -373,7 +405,7 @@ Acquire the recursive watch lock.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool enter() const;
 ```
@@ -409,7 +441,7 @@ Release one level of the watch lock.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool leave() const;
 ```
@@ -441,7 +473,7 @@ Check whether the current thread holds the watch lock.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool isOwner() const noexcept;
 ```
@@ -473,7 +505,7 @@ Signal a waiting watch.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool wakeup() const;
 ```
@@ -496,7 +528,7 @@ Linux and Windows. Callable from any thread.
 
 **See also**
 
-[`ExEvent::signal`](ExEvent.md#signal) · [`ExTimer::start`](ExTimer.md#start) · [`ExEmitMessage`](Global.md#exemitmessage) · [Examples](#examples)
+[`ExEvCnt::signal`](ExEvCnt.md#signal) · [`ExTimer::start`](ExTimer.md#start) · [`ExEmitMessage`](Global.md#exemitmessage) · [Examples](#examples)
 
 ## setHalt
 
@@ -505,7 +537,7 @@ Request a stop and read the stop flags.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 uint32 setHalt(uint32 r = Ex_Halt);
 uint32 getHalt() const;
@@ -542,7 +574,7 @@ Read the loop timestamp or sample the current clock.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 uint64 getTick() const;
 uint32 getTickMs() const;
@@ -557,7 +589,7 @@ uint64 ExGetTickCount();
 
 **Description**
 
-`getTick()` reads a timestamp cached at initialization, before handling timers, and after I/O callbacks. An I/O callback can still see the time from before the wait. The watch uses the timestamp at the start of a timer pass to determine which timers are due. The watch compares deadlines directly to determine the [order of timer callbacks](ExTimer.md#start). `tickAppLaunch` records the timestamp at library startup. For elapsed time, call the global `ExGetTickCount()` before and after the operation. Linux uses `CLOCK_MONOTONIC`. The default Windows build multiplies the millisecond value of `GetTickCount64()` by 1,000.
+`getTick()` reads a timestamp cached at initialization, before handling timers, and after I/O callbacks. An I/O callback can still see the time from before the wait. The watch uses the timestamp at the start of a timer pass to determine which timers are due. The watch compares deadlines directly to determine the [order of timer callbacks](ExTimer.md#start). `tickAppLaunch` records the timestamp at library startup. For elapsed time, call the global `ExGetTickCount()` before and after the operation. Linux uses `CLOCK_MONOTONIC`. Windows converts `QueryPerformanceCounter()` ticks to microseconds. A Windows handle wait rounds up to whole milliseconds.
 
 **Returns**
 
@@ -578,7 +610,7 @@ Linux and Windows. Read cached time on the owning loop.
 Call on the GUI thread with `exWatchDisp` locked. The timer replies with the same watch and handle. `timer.fini()` releases the binding before the local objects leave scope.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 struct TimedReply {
     ExWatch& watch;
@@ -608,7 +640,7 @@ bool waitForTimer(ExWatch& watch) {
 Initialize `Reply` before starting producers. Keep `Reply` and its array alive until the Main Watch processes both entries or finishes shutdown. Only the Main Watch updates `total`.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 struct Reply {
     unsigned total = 0;
@@ -626,14 +658,14 @@ struct Reply {
 };
 ```
 
-The worker registers an already signaled event at startup. The callback reads the count and returns `Ex_Halt`. After joining the thread, check for `count=3`.
+The caller supplies eight I/O slots and four queue entries. Declare the storage before the worker so it outlives the watch. The worker registers an already signaled event at startup. The callback reads the count and returns `Ex_Halt`. After joining the thread, check for `count=3`.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 
 struct DeviceWatch : ExWatch {
-    ExEvent ready;
+    ExEvCnt evcnt;
     ExCallback input{this, &DeviceWatch::readReady};
     uint64 count = 0;
     DeviceWatch() : ExWatch("device") {
@@ -641,15 +673,16 @@ struct DeviceWatch : ExWatch {
         hookCleanup = ExHookProc(this, &DeviceWatch::close);
     }
     uint32 open(uint32) {
-        if (!ioAdd(input, ready)) setHalt();
+        if (!ioAdd(input, evcnt)) setHalt();
         return Ex_Continue;
     }
     uint32 readReady(ExWatch*, const epoll_event*) {
-        ready.getEvent(&count);
+        evcnt.getEvent(&count);
         return Ex_Halt;
     }
     uint32 close(uint32) {
-        ready.fini();
+        ioDel(evcnt);
+        evcnt.fini();
         return Ex_Continue;
     }
 };
@@ -657,8 +690,9 @@ struct DeviceWatch : ExWatch {
 int main() {
     ExWatch mainWatch("main");
     ExInitProcess(&mainWatch, "./device");
+    ExWatch::Storage<8, 4> storage;
     DeviceWatch worker;
-    const bool started = worker.ready.init() && worker.ready.setEvent(3) && worker.init();
+    const bool started = worker.evcnt.init() && worker.evcnt.setEvent(3) && worker.init(storage);
 #ifdef WIN32
     const bool ok = started && worker.join(INFINITE);
 #else
@@ -675,7 +709,7 @@ int main() {
 This Linux fragment monitors a nonblocking descriptor. Enable write notifications with `writePending()` and turn them off once output is drained. `detach()` unregisters the descriptor before closing it.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <unistd.h>
 #include <cerrno>
 
@@ -720,7 +754,7 @@ struct SerialPort {
 Call the first function from a worker while the widget is guaranteed to live, and the second from the GUI thread. The first requests a redraw. The second measures rendering in microseconds.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void requestRedraw(ExWidget& gauge, int32 value) {
     if (!exWatchDisp->enter()) return;

@@ -56,7 +56,7 @@ Linux에서는 기본값 `CONF_X11=y`로 빌드한 뒤 `DISPLAY`로 지정한 X 
 
 패키지의 `include/`에 헤더를, `bin/`에 임포트 라이브러리와 DLL을 둡니다. 빌드할 때 필요한 DLL을 실행 파일 옆에 복사합니다. MSBuild에서 `/p:AppcaiMediaDir=C:\sdk\ffmpeg`로 다른 패키지를 지정할 수 있습니다. 패키지가 불완전하면 빌드를 중단합니다. 외부 패키지가 하나도 없거나 `/p:AppcaiMedia=false`를 지정하면 재생 기능을 끕니다.
 
-윈도우와 캡처에 사용할 글꼴은 환경 변수 `ET_FONT`에 파일 경로로 지정합니다. 생략하면 [EtRes::ensureDefaultFont()](../../../../libextk/etcore.cpp)가 `appdemo/res/font/NanumGothic.ttf`와 시스템 글꼴을 차례로 찾습니다.
+윈도우와 캡처에 사용할 글꼴은 환경 변수 `EX_FONT`에 파일 경로로 지정합니다. 생략하면 [ExRes::ensureDefaultFont()](../../../../libex2/exux/excore.cpp)가 `appdemo/res/font/NanumGothic.ttf`와 시스템 글꼴을 차례로 찾습니다.
 
 Linux와 MSYS2의 GNU Make 빌드에서 재생하려면 FFmpeg 5.1 이상과 SDL2 2.0.16 이상이 필요합니다. [Makefile](../../../../appcai/Makefile)은 `pkg-config`로 `libavformat`, `libavcodec`, `libavutil`, `libswscale`, `libswresample`과 `sdl2`를 찾습니다.
 
@@ -130,4 +130,4 @@ build-vs2026\appcai\x64\Debug\appcai.exe --config caminfo.ini --snapshot grid.pn
 
 ## See also
 
-[appcai 빌드와 첫 실행](../../../../appcai/README.md) · [설정 읽기](../../../../appcai/src/env.cpp) · [EtHost](../api/EtHost.md) · [ExCanvas](../api/ExCanvas.md)
+[appcai 빌드와 첫 실행](../../../../appcai/README.md) · [설정 읽기](../../../../appcai/src/env.cpp) · [ExHost](../api/ExHost.md) · [ExCanvas](../api/ExCanvas.md)

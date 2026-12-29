@@ -4,7 +4,7 @@
 
 계산이나 파일 읽기 작업을 별도 스레드에서 실행합니다.
 
-[libex2/exthread.h](../../../../libex2/exthread.h) · [libex2/exthread.cpp](../../../../libex2/exthread.cpp)
+[libex2/excu/exthread.h](../../../../libex2/excu/exthread.h) · [libex2/excu/exthread.cpp](../../../../libex2/excu/exthread.cpp)
 
 [`create`](#create) · [`join`](#join) · [`self`](#self) · [`getState`](#getstate) · [`ExInitProcess`](#exinitprocess) · [`ExFiniProcess`](#exfiniprocess) · [`ExGetCurrentTime`](#exgetcurrenttime) · [`ExThreadGetTime`](#exthreadgettime)
 
@@ -15,7 +15,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 explicit ExThread(const char* name) noexcept;
 bool create(const Proc& proc, size_t stacksize = 1048576UL, bool joinable = true);
@@ -36,7 +36,7 @@ bool create(const Proc& proc, size_t stacksize = 1048576UL, bool joinable = true
 
 `Proc(this, &Loader::run)`으로 멤버 함수와 수신자를 연결합니다. 일반 함수는 `Proc(&run, data)`로 연결합니다. `Proc`은 원래 함수 포인터를 객체 안에 저장하고 원래 타입으로 호출합니다. 스레드 인자는 `ExThread*`나 `const ExThread*`를 사용합니다. 파생 타입을 지정하면 수신자와 실행할 스레드가 같은 객체여야 합니다. 작업 함수는 `0U`를 반환합니다.
 
-`ExThread::Mutex`와 `ExThreadMutex`는 [ExMutex](ExMutex.md#lock)의 별칭입니다. `ExThread`와 `ExMutex`는 복사하거나 이동할 수 없습니다. `ExThread` 소멸자는 스레드 종료를 기다리지 않습니다. 소유자는 스레드 객체와 수신자를 유지하고 `create()`와 `join()`이 동시에 실행되지 않도록 관리합니다. 분리한 스레드라면 `getState()`가 `Idle`로 돌아올 때까지 두 객체를 유지해주세요. Linux에서는 우선순위를 별도로 지정하지 않습니다. 타이머와 입출력 감시에는 [ExWatch](ExWatch.md)를 사용합니다.
+`ExThread`와 [ExMutex](ExMutex.md#lock)는 복사하거나 이동할 수 없습니다. `ExThread` 소멸자는 스레드 종료를 기다리지 않습니다. 소유자는 스레드 객체와 수신자를 유지하고 `create()`와 `join()`이 동시에 실행되지 않도록 관리합니다. 분리한 스레드라면 `getState()`가 `Idle`로 돌아올 때까지 두 객체를 유지해주세요. Linux에서는 우선순위를 별도로 지정하지 않습니다. 타이머와 입출력 감시에는 [ExWatch](ExWatch.md)를 사용합니다.
 
 **Returns**
 
@@ -57,7 +57,7 @@ Linux, Windows. 실행 중인 객체를 다시 시작하지 말아주세요.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool join(uint wait = 4000U);
 ```
@@ -93,7 +93,7 @@ Linux, Windows. 대상과 다른 스레드에서 호출합니다.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static ExThread* self() noexcept;
 ```
@@ -123,7 +123,7 @@ Linux, Windows. 어느 스레드에서나 호출할 수 있습니다.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 enum class State : uint8 { Idle, Borrowed, Joinable, Detached };
 State getState() const noexcept;
@@ -154,7 +154,7 @@ Linux, Windows.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool ExInitProcess(ExWatch* self, const char* pathname = nullptr);
 ```
@@ -189,7 +189,7 @@ Linux, Windows.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void ExFiniProcess();
 ```
@@ -219,7 +219,7 @@ Linux, Windows.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void ExGetCurrentTime(ExTimeVal* result) noexcept;
 ```
@@ -253,7 +253,7 @@ Linux, Windows.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 uint64 ExThreadGetTime() noexcept;
 ```
@@ -283,7 +283,7 @@ Linux, Windows.
 작업 함수에서 현재 스레드가 인자로 받은 객체와 같은지 확인합니다. `join()` 후 `same=1`이 출력됩니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 
 struct Loader : ExThread {

@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # Linux x86-64, after an EXGL Release build. Pass the output directory.
 set -euo pipefail
 out=$(cd -- "$1" && pwd)
 cd -- "$(dirname -- "$0")/../.."
 tmp=$(mktemp -d)
-cxx=(g++ -O2 -std=c++17 -Wall -Wextra -Werror -Wno-deprecated-copy -DEX_RENDER_EXGL -Ilibex2)
-read -r rtti exceptions bmp png jpeg packed < "$out/libex2/target-ar_fb0_x64_exgl/_/.cxx-profile"
+cxx=(g++ -O2 -std=c++17 -Wall -Wextra -Werror -Wno-deprecated-copy -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk)
+read -r rtti exceptions bmp png jpeg packed < "$out/appdemo_fb0_x64_exgl/.cxx-profile"
 if [[ $rtti == n ]]; then cxx+=(-fno-rtti); fi
 if [[ $exceptions == n ]]; then cxx+=(-fno-exceptions); fi
 flags=(-lm -lpthread)
 if [[ $png == y ]]; then flags+=(-lpng16 -lz); else cxx+=(-DEX_NO_PNG); fi
 if [[ $jpeg == y ]]; then flags+=(-ljpeg); fi
-core="$out/libex2_fb0_x64_exgl.a"
+core="$out/libex2_fb0_x64.a"
 fonts="$out/appdemo_fb0_x64_exgl.fonts"
 "${cxx[@]}" -Iappdemo/src appdemo/tests/animation.cpp -o "$tmp/animation"
 "$tmp/animation"
@@ -42,6 +43,9 @@ if [[ $packed == y ]]; then
 fi
 "${cxx[@]}" appdemo/tests/render_exgl.cpp "$core" "${flags[@]}" -o "$tmp/draw"
 "$tmp/draw" "$fonts"
+"${cxx[@]}" -DCOUNT_ALLOC appdemo/tests/render_font.cpp "$core" "${flags[@]}" \
+    -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=free -o "$tmp/font"
+"$tmp/font" "$fonts"
 for mode in auto scalar packed; do
     extra=()
     if [[ $mode != auto ]]; then extra+=(-DEXGL_SCALAR); fi
@@ -50,15 +54,34 @@ for mode in auto scalar packed; do
     "$tmp/blend"
 done
 # Also exercise the portable pixel fallback.
-"${cxx[@]}" -DEXGL_SCALAR appdemo/tests/render_exgl.cpp libex2/{exgl,exglbitmap}.cpp "$core" "${flags[@]}" -o "$tmp/scalar"
+"${cxx[@]}" -DEXGL_SCALAR appdemo/tests/render_exgl.cpp libex2/exgl/{exglraster,exglbitmap}.cpp "$core" "${flags[@]}" -o "$tmp/scalar"
 "$tmp/scalar" "$fonts"
-"${cxx[@]}" appdemo/tests/render_present.cpp libex2/{exglpresent,exscreen,exgeomet}.cpp \
+"${cxx[@]}" appdemo/tests/render_present.cpp libex2/exgl/exglpresent.cpp libex2/extk/{exscreen,exgeomet}.cpp \
     $(pkg-config --cflags --libs cairo) -o "$tmp/present"
 "$tmp/present"
-"${cxx[@]}" -DCOUNT_ALLOC -pthread appdemo/tests/render_region.cpp libex2/{exglregion,exregion,exgeomet}.cpp \
+# Replace only main to check the real fb0 path, including Cairo after a both build.
+for mode in exgl cairo; do
+    obj="$out/appdemo_fb0_x64"
+    extra=()
+    if [[ $mode == exgl ]]; then
+        obj+="_exgl"
+    else
+        [[ -f $obj/src/lcdout.o && -f $obj/.cxx-profile ]] || continue
+        read -r rt ex bm pn jp _ < "$obj/.cxx-profile"
+        [[ $rt$ex$bm$pn$jp == "$rtti$exceptions$bmp$png$jpeg" ]] || continue
+        extra=("$obj/appcommon/appcr.o" -DCONF_CAIRO=1 -lcairo -lfreetype)
+    fi
+    "${cxx[@]}" -Iappdemo/src -D_DEBUG -DDPRINT -DEX2DEMO -Wl,--wrap=main \
+        appdemo/tests/render_fb0.cpp "$obj"/src/{,view/}*.o "${extra[@]}" "$core" "${flags[@]}" -o "$tmp/flush-$mode"
+    "$tmp/flush-$mode" "$tmp/fb0.ini"
+done
+"${cxx[@]}" -DCOUNT_ALLOC -pthread appdemo/tests/render_region.cpp libex2/extk/{exregion,exgeomet}.cpp \
     -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=free -o "$tmp/region"
 "$tmp/region"
 # These two negative tests should each report one capacity diagnostic.
 "$tmp/region" overflow
 "$tmp/region" exhaust
+"${cxx[@]}" -DCOUNT_ALLOC appdemo/tests/gui_storage.cpp "$core" "${flags[@]}" \
+    -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=free -o "$tmp/gui_storage"
+"$tmp/gui_storage"
 echo "Renderer tests passed. Test executables in $tmp"

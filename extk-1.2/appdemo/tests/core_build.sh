@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # Linux host, from extk-1.2: bash appdemo/tests/core_build.sh
 set -euo pipefail
 src=$(cd -- "$(dirname -- "$0")/../.." && pwd)
@@ -30,11 +31,11 @@ for file in out/rel/libec2_linux_*.a out/rel/libex2/target-core_linux_*/*-count;
 done
 
 # Only the consumers of the public umbrella header need to be rebuilt.
-touch libex2/ec2.h
+touch libex2/excu/excu2.h
 build
 for name in core_runtime stream_fixed stream_storage; do
     for file in out/rel/libex2/target-core_linux_*/"$name-count"; do
-        [[ $file -nt libex2/ec2.h ]] || { echo "Stale $name after ec2.h changed" >&2; exit 1; }
+        [[ $file -nt libex2/excu/excu2.h ]] || { echo "Stale $name after excu2.h changed" >&2; exit 1; }
     done
 done
 

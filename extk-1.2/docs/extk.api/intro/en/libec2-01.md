@@ -12,9 +12,9 @@ In this article, you'll write a program that prints `tick 1` through `tick 3` at
 
 **Key points**
 
-- `ec2.h` exposes the entire public core API. You can use it without X11, Cairo, or font libraries.
+- `excu2.h` exposes the entire public core API. You can use it without X11, Cairo, or font libraries.
 - Register the Main Watch with `ExInitProcess()` and initialize it with `init(n, 0)` to run the loop on the current thread without creating another thread.
-- The console library `libec2` omits `ExMsg`, widgets, windows, and modal loops. Use `post()` or `ExEvent` to notify another watch of pending work.
+- The console library `libec2` omits `ExMsg`, widgets, windows, and modal loops. Use `post()` or `ExEvCnt` to notify another watch of pending work.
 
 **Contents**
 
@@ -28,21 +28,23 @@ In this article, you'll write a program that prints `tick 1` through `tick 3` at
 
 [appcore](appcore-01.md) prints communication test results to the console. Connect [appdemo](appcore-04.md#6-checking-the-round-trip-time-in-appdemo) to the appcore server to see send and receive counts and round-trip times in the title widget. Both applications communicate over sockets. `appdemo` uses `libex2` to process input and redraw widgets.
 
-![The same sources build separate libraries for console applications (libec2) and user interfaces (libex2). appcore prints results, and appdemo exchanges data with the server and updates the title widget.](img/libec2-01-01-console-ux.svg)
+![The same sources build separate libraries for console applications (libec2) and GUI applications (libex2). appcore prints results, and appdemo exchanges data with the server and updates the title widget.](img/libec2-01-01-console-ux.svg)
 
-[core.mk](../../../../libex2/core.mk) builds `libec2` from the files in `extk-1.2/libex2/` that have no display dependencies. Both libraries provide the features in the table below.
+[core.mk](../../../../libex2/core.mk) compiles the [excu](../../../../libex2/excu/) sources with `EX_CORE_ONLY` for `libec2`. The [GUI build](../../../../libex2/target-ar/Makefile) compiles the same sources without that definition and adds [exgl](../../../../libex2/exgl/) and [extk](../../../../libex2/extk/) to produce `libex2`. Both libraries implement `ExWatch`, so link each executable with only one of them.
+
+`appcore` includes [`<excu2.h>`](../../../../libex2/excu/excu2.h), and `appdemo` includes [`<extk2.h>`](../../../../libex2/extk/extk2.h). Both provide access to the features in the table below.
 
 | Feature | Classes and functions | Where to look |
 | --- | --- | --- |
 | Callbacks and lifetimes | `ExCallback`, `ExCallbackList`, `ExListenerList`, `ExLink`, `ExLife` | [libec2-02](libec2-02.md) |
 | Event loop | `ExWatch`, `ExWatchGroup` | [libec2-03](libec2-03.md) · [ExWatchGroup reference](../../../refdoc/en/api/ExWatch.md#exwatchgroup) |
-| Time, signals, and threads | `ExTimer`, `ExEvent`, `ExMutex`, `ExAutoLock`, `ExThread` | [libec2-04](libec2-04.md) |
+| Time, signals, and threads | `ExTimer`, `ExEvCnt`, `ExMutex`, `ExAutoLock`, `ExThread` | [libec2-04](libec2-04.md) |
 | Streams and communication | `ExStream`, `ExIoFifo`, `ExSerial`, `ExSocket`, `ExDatagram`, `ExServer` | [ExStream reference](../../../refdoc/en/api/ExStream.md) |
 | Type checks | `ExObject`, `ExIsBase()`, `ExIsType()` | [Section 5](#5-checking-types-without-rtti) |
 
 The following features are only available in `libex2`.
 
-- Widgets, windows, canvases, renderers, and images
+- The `ExWidget` base class, windows, canvases, rendering, and images
 - `ExApp`, `ExMainLoop()`, and modal loops
 - `ExMsg`, `ExPostMessage()`, `ExEmitMessage()`, and `WM_*` message handling
 
@@ -53,13 +55,17 @@ For details on sizing buffers and opening streams without heap allocation, see [
 The following program prints three lines at 100 ms intervals and then exits.
 
 ```cpp
-#include <ec2.h>
+#include <excu2.h>
 #include <cstdio>
 
 static ExWatch gMain("Main");
 
 int main(int argc, char* argv[]) {
-    if (!ExInitProcess(&gMain, argv[0]) || !gMain.init(16U, 0U)) return 1;
+    if (!ExInitProcess(&gMain, argv[0])) return 1;
+    if (!gMain.init(16U, 0U)) {
+        ExFiniProcess();
+        return 2;
+    }
     gMain.enter();
 
     ExTimer tick;
@@ -84,7 +90,7 @@ On x86-64 Linux, install GCC with C++17 support and GNU Make. Save the example a
 
 ```sh
 make -j"$(nproc)" libec2
-g++ -std=c++17 -DEX_CORE_ONLY -Ilibex2 /tmp/first.cpp \
+g++ -std=c++17 -DEX_CORE_ONLY -Ilibex2/excu /tmp/first.cpp \
     out/dbg/libec2_linux_x64.a -pthread -o /tmp/first
 /tmp/first
 ```
@@ -97,11 +103,13 @@ tick 2
 tick 3
 ```
 
-Including [ec2.h](../../../../libex2/ec2.h) as your first EXTK header defines `EX_CORE_ONLY` automatically. If your program spans multiple source files, compile all of them with `-DEX_CORE_ONLY` as shown above. Even `#include <ex2.h>` in code shared with a GUI application will then expose only the core API. Link each executable with just one library, either `libex2` or `libec2`.
+Including [excu2.h](../../../../libex2/excu/excu2.h) as your first EXTK header defines `EX_CORE_ONLY` automatically. If your console program spans multiple source files, compile all of them with `-DEX_CORE_ONLY` as shown above. The definition changes the layout of [ExWatch](../../../../libex2/excu/exwatch.h) by excluding the GUI modal loop state.
+
+To build the [source SDK](../../../../libex2/SDK.en.md) on Linux with Python 3.8 or later, run `make sdk-core` in `extk-1.2/`. The default archive, `out/libec2.zip`, includes the core sources, build rules, and tests. Use `<excu2.h>` in the SDK because it omits GUI headers such as `<extk2.h>`.
 
 ## 3. Process startup and shutdown
 
-The core program starts with [ExInitProcess()](../../../../libex2/exthread.cpp) instead of `ExApp::init()`.
+The core program starts with [ExInitProcess()](../../../../libex2/excu/exthread.cpp) instead of `ExApp::init()`.
 
 ```text
 ExInitProcess(&gMain, argv[0])   // Register the current thread as the Main Watch
@@ -127,7 +135,7 @@ The integer types are `int32`, `uint32`, `int64`, and `uint64`. The floating-poi
 
 | Function | Description |
 | --- | --- |
-| `ExGetTickCount()` | Returns elapsed time since system startup in µs. Timers and watches use this clock. |
+| `ExGetTickCount()` | Returns the monotonic clock value in µs. Timers and watches use the same clock. |
 | `ExGetCurrentTime(ExTimeVal*)` | Reads the current date and time. |
 | `exmsleep(ms)`, `exusleep(us)` | Suspend the calling thread briefly. |
 
@@ -135,10 +143,10 @@ Calling `exmsleep()` inside a callback blocks other timers and I/O on that watch
 
 ## 5. Checking types without RTTI
 
-[ExObject](../../../../libex2/exobject.h) provides its own type information so that type checks work even when RTTI is disabled. `ExWatch` and `ExThread` use the same mechanism.
+[ExObject](../../../../libex2/excu/exobject.h) provides its own type information so that type checks work even when RTTI is disabled. `ExWatch` and `ExThread` use the same mechanism.
 
 ```cpp
-#include <ec2.h>
+#include <excu2.h>
 #include <cassert>
 
 class Sensor : public ExWatch {
@@ -166,7 +174,8 @@ The next article examines `ExCallback`, the callback type shared by timers and I
 
 ## References
 
-- Source code on [github.com/execunix/extk](https://github.com/execunix/extk) (`extk-1.2/libex2/core.mk`, `ec2.h`, `exthread.cpp`, `exobject.h`)
+- [Integrated design and migration guide](../../../devnote/en/22_Integrated_Design.md)
+- Source code on [github.com/execunix/extk](https://github.com/execunix/extk) (`extk-1.2/libex2/core.mk`, `excu2.h`, `exthread.cpp`, `exobject.h`)
 - [Using libec2 in console applications](../../../../libex2/CORE.en.md)
 - [API reference](../../../refdoc/en/api/README.md)
-- License: GPL-2.0+
+- License: MPL-2.0

@@ -4,11 +4,11 @@
 
 `ExWatch`에 등록한 OS 디스크립터 하나를 소유하고, 입출력 이벤트를 연결된 수신자 하나에 알립니다.
 
-[libex2/exstream.h](../../../../libex2/exstream.h) · [libex2/exstream.cpp](../../../../libex2/exstream.cpp)
+[libex2/excu/exstream.h](../../../../libex2/excu/exstream.h) · [libex2/excu/exstream.cpp](../../../../libex2/excu/exstream.cpp)
 
-콘솔 앱은 `libec2`를 링크하고 다른 EXTK 헤더보다 `<ec2.h>`를 먼저 포함합니다. 아래 `ExMainLoop()` 예제는 `<ex2.h>`와 `libex2`를 사용합니다.
+콘솔 앱은 `libec2`를 링크하고 다른 EXTK 헤더보다 `<excu2.h>`를 먼저 포함합니다. 아래 `ExMainLoop()` 예제는 `<extk2.h>`와 `libex2`를 사용합니다.
 
-[`ExIoEvent`](#exioevent) · [`link`](#link) · [`close`](#close) · [`isOpen`](#isopen) · [`getError`](#geterror) · [`getHandle`](#gethandle) · [`getWatch`](#getwatch) · [`lifetime`](#lifetime) · [`setWaitTimeout`](#setwaittimeout) · [`getModel`](#getmodel) · [파생 핸들](#파생-핸들)
+[`ExIoEvent`](#exioevent) · [`link`](#link) · [`close`](#close) · [`isOpen`](#isopen) · [`getError`](#geterror) · [`getHandle`](#gethandle) · [`getWatch`](#getwatch) · [`lifetime`](#lifetime) · [`setWaitTimeout`](#setwaittimeout) · [`setExpireTime`](#setexpiretime) · [`getExpireTime`](#setexpiretime) · [`refresh`](#setexpiretime) · [`getModel`](#getmodel) · [파생 핸들](#파생-핸들)
 
 ## ExIoEvent
 
@@ -17,7 +17,9 @@
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
+
+inline constexpr int32 EX_TIMEDOUT = static_cast<int32>(std::errc::timed_out);
 
 struct ExIoEvent {
     enum : uint32 {
@@ -28,6 +30,7 @@ struct ExIoEvent {
         Failed   = 0x10U,
         Timeout  = 0x20U,
         Dropped  = 0x40U,
+        Expired  = 0x80U,
     };
     uint32 type;
     int32 error;
@@ -47,6 +50,8 @@ struct ExIoEvent {
 
 `type`에는 다음 값 중 하나가 들어 있습니다. `error`는 `Failed`일 때 `errno` 값, `Dropped`일 때 버린 이유이고, 그 밖에는 `0`입니다. `size`는 스트림의 `Readable`에서 `read()`가 반환할 수 있는 바이트 수입니다. 평소에는 버퍼의 입력 전체이고, [framer](ExStream.md#linkframer)가 입력을 나눌 때는 패킷 크기입니다. `Dropped`에서는 버린 바이트 수입니다. 다만 Windows에서 [입력 한도를 넘긴 데이터그램](ExDatagram.md#open)을 버리면 Winsock이 원래 길이를 알려 주지 않으므로 수신 버퍼에 지정한 크기를 기록합니다. 그 밖의 이벤트에서는 `0`입니다.
 
+진행 중인 작업이 시간 초과로 실패하면 `type`은 `ExIoEvent::Failed`이고 `error`는 `EX_TIMEDOUT`입니다. `EX_TIMEDOUT`은 `std::errc::timed_out`에 해당하는 운영체제 오류 코드입니다. 핸들이 유휴 상태여서 `ExIoEvent::Timeout`이 발생하면 `error`는 `0`입니다.
+
 | 값 | 전달 시점 |
 | --- | --- |
 | `Opened` | 진행 중이던 연결이 완료됐습니다. 이 이벤트 전에 쓴 데이터는 이어서 전송합니다. |
@@ -56,6 +61,7 @@ struct ExIoEvent {
 | `Failed` | 입출력 오류로 핸들이 닫혔습니다. |
 | `Timeout` | [대기 시간](#setwaittimeout) 동안 입출력이 없었습니다. 유휴 상태가 이어지면 반복합니다. |
 | `Dropped` | 스트림이 전달하거나 보낼 수 없는 데이터를 버렸습니다. 완성될 수 없는 패킷이나 입력 한도를 넘긴 데이터그램은 `EMSGSIZE`, 데이터그램에서 framer가 나누지 못한 나머지는 `EBADMSG`, framer가 없는 데이터그램 스트림은 `ENOMSG`, OS가 거부한 큐의 데이터그램은 그 `errno` 값입니다. 스트림은 열린 상태로 남습니다. |
+| `Expired` | 앱이 [유효 기간](#setexpiretime) 안에 `refresh()`를 호출하지 않았습니다. 갱신하지 않으면 같은 간격으로 반복합니다. |
 
 **Classification**
 
@@ -72,7 +78,7 @@ struct ExIoEvent {
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 template <typename A, typename W, typename C>
 ExLink link(A* receiver, uint32 (A::*method)(W*, C*));
@@ -122,7 +128,7 @@ void unlinkReceiver() noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 virtual void close() noexcept;
 ```
@@ -154,7 +160,7 @@ virtual void close() noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool isOpen() const noexcept;
 ```
@@ -186,7 +192,7 @@ bool isOpen() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 int32 getError() const noexcept;
 ```
@@ -218,7 +224,7 @@ int32 getError() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExIoFd getHandle() const noexcept;
 ```
@@ -250,7 +256,7 @@ ExIoFd getHandle() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExWatch* getWatch() const noexcept;
 ```
@@ -282,7 +288,7 @@ ExWatch* getWatch() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExWeakLife lifetime() const;
 ```
@@ -314,7 +320,7 @@ ExWeakLife lifetime() const;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void setWaitTimeout(uint32 ms);
 uint32 getWaitTimeout() const noexcept;
@@ -332,7 +338,7 @@ uint32 getWaitTimeout() const noexcept;
 
 `ms` 밀리초 동안 데이터가 오가지 않으면 핸들이 대기 프로시저를 실행하고, 유휴 상태가 이어지면 `ms`마다 다시 실행합니다. OS에서 읽거나 OS에 쓴 데이터, 완료된 연결, 들어온 연결이 시간을 다시 세게 하므로 꾸준히 오가는 데이터는 시간 초과에 닿지 않습니다. [데이터그램](ExDatagram.md#open)이 입력 한도를 넘어 버려져도 수신 시각부터 다시 셉니다. 아무것도 옮기지 않은 깨어남은 시간을 다시 세지 않으며, 상대가 계속 보내더라도 수신자가 가득 찬 버퍼에 남겨 둔 입력도 마찬가지입니다. 전송은 새 마감 시각만 기록하고, 마감 전에 깨어난 타이머가 남은 시간만큼 다시 잠들므로 전송마다 드는 비용은 시계를 한 번 읽는 것뿐입니다. 기본 대기 프로시저는 수신자에게 `Timeout`을 전달하며, 수신자는 그 안에서 핸들을 닫거나 파괴해도 됩니다. 설정은 `close()` 뒤에도 남아 핸들을 다시 열면 적용되며, 타이머는 핸들이 열려 있을 때만 동작합니다. [파생 핸들](#파생-핸들)은 대기 프로시저를 바꿀 수 있습니다.
 
-송신이 계속되거나 빈 데이터그램만 수신해도 대기 시간이 갱신됩니다. 수신 두절을 감지하려면 검증된 입력을 마지막으로 받은 시각을 따로 기록합니다.
+송신이 계속되거나 빈 데이터그램만 수신해도 대기 시간이 갱신됩니다. 유효한 입력이 끊겼는지 확인하려면 [setExpireTime()](#setexpiretime)을 사용합니다.
 
 **Returns**
 
@@ -346,6 +352,48 @@ uint32 getWaitTimeout() const noexcept;
 
 [`ExIoEvent`](#exioevent) · [`ExTimer`](ExTimer.md) · [파생 핸들](#파생-핸들)
 
+## setExpireTime
+
+앱이 유효한 입력을 확인한 뒤 `refresh()`로 갱신할 유효 기간을 설정합니다.
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+void setExpireTime(uint32 ms);
+uint32 getExpireTime() const noexcept;
+void refresh() noexcept;
+```
+
+**Arguments**
+
+- `ms` — 유효 기간(밀리초)입니다. 기본값은 `0`이며, `0`으로 설정하면 만료 검사를 끕니다.
+
+**Library**
+
+`libec2` / `libex2`
+
+**Description**
+
+핸들을 열거나 열린 핸들에서 `setExpireTime(ms)`를 호출하면 유효 기간이 시작됩니다. 기간 안에 앱이 `refresh()`를 호출하지 않으면 수신자에게 `Expired` 이벤트를 전달합니다. 갱신하지 않으면 같은 간격으로 다시 알립니다. 수신자는 이벤트를 처리하면서 핸들을 닫거나 파괴해도 됩니다.
+
+`Readable`에서 송신자, 세션, 메시지 형식과 순번 등을 확인한 뒤 유효한 메시지에만 `refresh()`를 호출합니다. 하트비트가 필요한 경우에는 하트비트를 확인했을 때만 호출합니다. 송신, 연결 완료, 폐기한 데이터그램, `Readable` 이벤트 자체는 유효 기간을 갱신하지 않습니다. 여러 상대가 소켓 하나를 공유한다면 앱이 상대별로 시각을 관리합니다.
+
+`refresh()`를 호출하면 호출 시점부터 유효 기간을 다시 셉니다. [setWaitTimeout()](#setwaittimeout)으로 설정한 입출력 대기 시간에는 영향을 주지 않습니다. 두 기한은 핸들에 내장된 타이머 하나를 공유하며, `refresh()`는 새 만료 시각만 기록합니다. `close()`는 만료 검사를 멈추고 설정값은 유지합니다. 다시 열면 새 유효 기간이 시작됩니다. 핸들이 닫혀 있거나 만료 검사를 껐을 때는 `refresh()`를 호출해도 아무 일도 일어나지 않습니다.
+
+**Returns**
+
+`getExpireTime()`은 설정한 유효 기간(밀리초)을 반환합니다. 만료 검사를 껐으면 `0`을 반환합니다. 나머지 두 함수는 반환값이 없습니다.
+
+**Classification**
+
+입출력. 핸들이 속한 워치의 스레드에서 호출합니다.
+
+**See also**
+
+[`ExIoEvent`](#exioevent) · [`ExIoHandle::setWaitTimeout`](#setwaittimeout) · [`ExStream::read`](ExStream.md#read) · [stream_fixed.cpp](../../../../appdemo/tests/stream_fixed.cpp)
+
 ## getModel
 
 워치가 핸들을 알리는 방식을 반환합니다.
@@ -353,7 +401,7 @@ uint32 getWaitTimeout() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 enum Model : uint8 {
     Readiness,
@@ -390,7 +438,7 @@ Model getModel() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 protected:
     using IoProc = uint32 (ExIoHandle::*)(uint32 events);
@@ -434,7 +482,7 @@ protected:
 현재 스레드에서 파이프를 읽습니다. 일반 객체가 `ExLife` 멤버로 `lifetime()`을 제공하고 `Readable`과 `Closed`를 차례로 받습니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 #include <fcntl.h>
 #include <unistd.h>
@@ -486,4 +534,4 @@ int main() {
 
 `read: hello`와 `closed`를 차례로 출력합니다. 핸들을 안쪽 블록에 두어 `loop.fini()`보다 먼저 소멸시킵니다.
 
-[이 예제 빌드와 실행](README.md#독립-예제-실행) · [stream.cpp](../../../../libextk/tests/stream.cpp) · [페이지 처음](#exiohandle-api) · [API 색인](README.md)
+[이 예제 빌드와 실행](README.md#독립-예제-실행) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [페이지 처음](#exiohandle-api) · [API 색인](README.md)

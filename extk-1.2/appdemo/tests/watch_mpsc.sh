@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # Linux x86-64. Build the current tree and optionally a pre-change tree.
 # PREV_SRC points to the extk-1.2 directory of the sender-mutex version.
 # CORE and PREV_CORE may name matching prebuilt static archives.
@@ -14,7 +15,6 @@ fi
 rounds=${ROUNDS:-12}
 [[ $rounds =~ ^[1-9][0-9]*$ ]] || exit 2
 for cpu in "$@"; do [[ $cpu =~ ^[0-9]+$ ]] || exit 2; done
-read -ra libs <<< "$(pkg-config --libs gtk+-3.0 cairo freetype2 pixman-1 libpng libjpeg fontconfig)"
 echo 'variant,round,method,load,senders,window,items,wall_ns_per_item,items_per_sec,send_cpu_ns_per_item,recv_cpu_ns_per_item,p50_us,p99_us,retries' > "$out/times.csv"
 echo 'variant,method,load,senders,window,items,producer_mutex_calls,producer_writes,alloc_calls,free_calls' > "$out/alloc.csv"
 {
@@ -34,14 +34,24 @@ for variant in "${variants[@]}"; do
         tree=$PREV_SRC
         core=${PREV_CORE:-}
     fi
+    # Benchmark archived trees with their original layout and renderer.
+    includes=(-I"$tree/libex2")
+    headers="$tree/libex2"
+    if [[ -d $tree/libex2/excu ]]; then
+        headers="$tree/libex2/excu"
+        includes=(-I"$headers" -I"$tree/libex2/exgl" -I"$tree/libex2/extk")
+        read -ra libs <<< "$(pkg-config --libs libpng libjpeg)"
+    else
+        read -ra libs <<< "$(pkg-config --libs gtk+-3.0 cairo freetype2 pixman-1 libpng libjpeg fontconfig)"
+    fi
     if [[ -z $core ]]; then
-        make -s -C "$tree/libex2/target-ar" RENDERER=cairo -j"${JOBS:-4}" CONF_X11=n RELEASE_BUILD=y OUTDIR="$out/$variant" all
+        make -s -C "$tree/libex2/target-ar" -j"${JOBS:-4}" CONF_X11=n RELEASE_BUILD=y OUTDIR="$out/$variant" all
         core="$out/$variant/libex2_fb0_x64.a"
     fi
     test -f "$core"
     {
         echo "[$variant]"
-        (cd "$tree/libex2" && sha256sum exwatch.h exwatch.cpp)
+        (cd "$headers" && sha256sum exwatch.h exwatch.cpp)
         sha256sum "$core" | sed 's/  .*/  libex2_fb0_x64.a/'
     } >> "$out/conditions.txt"
     for kind in time count; do
@@ -51,7 +61,7 @@ for variant in "${variants[@]}"; do
                    -Wl,--wrap=write,--wrap=eventfd_write,--wrap=pthread_mutex_lock)
         fi
         if [[ $variant == mutex ]]; then extra+=(-DPREVIOUS); fi
-        g++ -std=c++17 -Wall -Wextra -Werror -Wno-deprecated-copy -O2 "${extra[@]}" -I"$tree/libex2" \
+        g++ -std=c++17 -Wall -Wextra -Werror -Wno-deprecated-copy -O2 "${extra[@]}" "${includes[@]}" \
             "$kit/watch_mpsc.cpp" "$core" "${libs[@]}" -lpthread -lm -lz -o "$out/$variant-$kind"
     done
     timeout 60s "$out/$variant-count" 0 "$@" | sed "s/^/$variant,/" >> "$out/alloc.csv"

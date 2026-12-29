@@ -1,8 +1,9 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
+#include "../../../appcommon/appcr.h"
 #include "../osal/osal.h"
 #include <algorithm>
 #include "../watch.h"
@@ -44,8 +45,8 @@ static constexpr int32 gap = 4;
  */
 void WgtMenu::onDrawSelf(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
-    ExCairo cr(canvas, damage);
-    const ExCairo::Rect rc(wgtres->calcRect());
+    AppCr cr(canvas, damage);
+    const AppCr::Rect rc(wgtres->calcRect());
 
     drawPane(cr, rc, 8., res.c.pane, res.c.line);
 }
@@ -62,7 +63,7 @@ void WgtMenu::onDrawSelf(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
  */
 void WgtMenu::onDrawItem(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
-    ExCairo cr(canvas, damage);
+    AppCr cr(canvas, damage);
     const Entry& e = entries[wgtres->id];
     const int32 caret = ((e.act != NavGroup) ? CaretNone :
                          (expanded ? CaretExpanded : CaretCollapsed));

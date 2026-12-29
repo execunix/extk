@@ -50,6 +50,8 @@ Windows에서는 `local`과 `serial` 자체 시험을 건너뜁니다. Windows�
 
 기본 설정으로 [TCP 서버](../../../../appcore/src/test/network.cpp)를 실행하면 [WatchNet](../../../../appcore/src/testcase.h)이 수신 대기 소켓과 `accept()`로 받은 연결 소켓을 하나의 `IoMux`에서 감시합니다. `IoMux`의 64칸에는 깨우기 이벤트와 수신 대기 소켓이 포함됩니다. 연결 한도 16개는 수락한 소켓만 셉니다. 16개가 모두 사용 중이면 새 연결만 닫습니다. 기존 연결이 끝나면 빈자리를 다시 사용합니다.
 
+[실행기](../../../../appcore/src/runner.cpp)는 Main Watch와 네트워크 워커에 각각 [ExWatch::Storage](../api/ExWatch.md#init)를 제공합니다. `--workers 0`이면 Main Watch가 직접 소켓을 처리합니다. 연결별 스트림 버퍼는 별도로 준비합니다.
+
 서버는 연결별로 프레임을 복원하고 세션과 순번을 확인합니다. `--count`는 모든 연결의 요청 수를 합산한 값에 적용합니다. 서버의 `reconnects`는 사용했던 자리에 새 연결을 받은 횟수입니다. 건수 제한이 없는 서버는 잘못된 프레임을 보낸 소켓만 닫고 나머지 연결을 유지합니다.
 
 ## Options
@@ -72,6 +74,11 @@ Windows에서는 `local`과 `serial` 자체 시험을 건너뜁니다. Windows�
 | `--disconnect N` | `tcp`와 `local` 서버가 연결별로 N번째 요청에 응답하기 전에 연결을 닫습니다. 장애 옵션의 기본값 0은 동작을 끕니다. |
 | `--config FILE` | 첫 옵션으로 지정합니다. 파일의 `key=value` 기본값을 읽은 뒤 명령줄 옵션을 적용합니다. |
 | `--batch FILE`, `--help` | 각각 파일에서 한 줄에 한 명령씩 실행하거나 도움말을 표시합니다. |
+
+실행기는 콘솔 입력을 확인하는 타이머와 시험 기한을 관리하는 타이머를 따로 둡니다.
+요청이나 응답을 쓰기 직전에도 기한을 확인합니다.
+기한이 지났으면 전송을 중단하고 `FAIL`과 `test deadline expired`를 출력합니다.
+이미 스트림에 넘긴 데이터는 기한이 지난 뒤에도 도착할 수 있습니다.
 
 ## Controls
 
@@ -110,12 +117,20 @@ Windows에서는 `local`과 `serial` 자체 시험을 건너뜁니다. Windows�
 
 `appdemo`는 `READY`를 최대 10초, `SET`을 최대 3초 동안 기다립니다. 응답 시간이 초과되거나 `ERROR`를 받거나 확인한 설정값이 다르면 [네 채널을 모두 중지](../../../../appdemo/src/coretest.cpp)합니다.
 
+### 미확인 요청과 응답 기한
+
+[RequestWindow](../../../../appcore/src/protocol.h)는 최대 64건을 기록합니다. 가장 오래된 미확인 요청의 송신 시각에 `--timeout`을 더해 응답 기한을 정합니다. [통신 시험](../../../../appcore/src/test/network.cpp)은 남은 시간을 [startUs()](../api/ExTimer.md#startus)로 예약하고 콜백에서 기한을 다시 확인합니다.
+
+`--window 2`로 두 건을 보냈을 때 두 번째 응답이 먼저 도착하면 TCP와 `local` 시험은 순서 오류로 실패합니다. UDP 시험은 `gaps`를 늘리고 두 번째 응답을 기록하지만 첫 응답을 확인할 때까지 두 칸을 모두 유지합니다. 뒤의 응답이 먼저 도착해도 첫 요청의 기한은 연장되지 않습니다.
+
 ## Results
 
 `tx`와 `rx`는 송수신 건수입니다. 자체 왕복 시험에서는 클라이언트 쪽만 집계합니다. `tx_bytes`와 `rx_bytes`는 [헤더](../../../../appcore/src/protocol.h) 24바이트를 포함합니다.
 서버의 `rx_MiB_s`는 시험 시작부터 헤더를 포함해 수신한 요청의 초당 평균 크기입니다. `appdemo`의 `RX MiB/s`는 최근 측정 구간에 네 채널에서 검증한 응답 본문의 초당 수신량입니다.
 `samples`는 표본 수입니다. 왕복 시험은 요청별로, `post`와 `batch`는 게시 묶음별로 측정합니다. `min_us`, `avg_us`, `max_us`는 최솟값, 평균과 최댓값이며 `p99_upper_us`는 99백분위 구간의 상한을 관측 최댓값으로 제한한 값입니다.
 `timeout`, `errors`, `duplicates`, `gaps`에서 시간 초과, 오류, 중복과 순번 차이를 확인합니다. `alloc`과 `free`는 계측 구간의 할당과 해제 횟수입니다.
+`post`와 `batch`는 모든 워커가 준비된 뒤 첫 게시부터 할당을 계측합니다.
+워커 시작 시간은 전체 경과 시간인 `elapsed_us`에 포함합니다.
 
 ## Environment
 
@@ -156,7 +171,10 @@ out/dbg/appcore_linux_x64_a.bin --selftest tcp --count 100 --window 4 --reconnec
 ```
 
 마지막 명령은 두 세션에서 총 200건을 확인합니다. `make test-appcore`는 빌드와 전체 자체 시험을 함께 실행합니다.
+
 `make test-appcore-full`은 자체 시험에 이어 Linux에서 통신 장애, 가상 직렬 포트와 부하 시험을 실행합니다. 가상 직렬 포트 두 개를 연결하려면 `socat`이 필요합니다. Windows의 MSYS2 MINGW64에서는 TCP, UDP와 명명된 파이프로 서버에 클라이언트 두 개를 차례로 연결합니다. 두 플랫폼에서 [TCP 동시 접속 시험](../../../../appcore/tests/tcp_peers.py)은 Python 3으로 서버 하나에 연결 16개를 열고, 부하 시험에서는 네 연결로 64 KiB씩 송수신합니다.
+
+계측을 켠 Linux 실행 파일 두 개를 비교하려면 [compare.py](../../../../appcore/tests/compare.py)에 기준 파일과 변경한 파일 순으로 경로를 넘기고 `--csv`로 새 파일을 지정합니다. 스크립트는 예열 뒤 실행 순서를 바꾸어 가며 처리량과 `p99_upper_us`의 중앙값을 비교합니다. 송수신 수가 다르거나 오류, 큐 초과, 할당 또는 해제가 기록되면 중단합니다.
 
 두 프로세스로 시험할 때는 첫 번째 터미널에서 서버를 시작해주세요.
 
@@ -164,7 +182,7 @@ out/dbg/appcore_linux_x64_a.bin --selftest tcp --count 100 --window 4 --reconnec
 out/dbg/appcore_linux_x64_a.bin --server --test tcp --port 5000 --count 20 --delay 10
 ```
 
-`READY tcp 5000`이 나오면 두 번째 터미널에서 다음 명령을 실행해주세요. 서버는 응답을 보낼 때마다 10 ms씩 기다립니다. 서버와 클라이언트가 요청 20건을 처리하면 두 터미널에 모두 `PASS tcp tx=20 rx=20`이 표시됩니다.
+`READY tcp 5000`이 나오면 두 번째 터미널에서 다음 명령을 실행해주세요. 서버는 각 요청을 처리한 시점부터 10 ms가 지나면 응답을 보낼 수 있습니다. 여러 요청의 대기 시간은 겹칠 수 있습니다. 서버와 클라이언트가 요청 20건을 처리하면 두 터미널에 모두 `PASS tcp tx=20 rx=20`이 표시됩니다.
 
 ```sh
 out/dbg/appcore_linux_x64_a.bin --client 127.0.0.1:5000 --count 20 --window 4

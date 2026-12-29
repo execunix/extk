@@ -22,15 +22,15 @@ Prepare a debug build in `extk-1.2/` using the [launch instructions](appdemo2.md
 
 ## Track the pressed and current targets
 
-The [`WM_LBUTTONDOWN` handler](../../../../libex2/exwproc.cpp) finds a widget by coordinates and processes pointer leave and enter events. If the enter callback leaves the target unchanged, the handler records it with `setPressed()` and sets `Ex_ButPressed`. It starts the repeat timer only if the same target remains after the press listener returns.
+The [`WM_LBUTTONDOWN` handler](../../../../libex2/extk/exwproc.cpp) finds a widget by coordinates and processes pointer leave and enter events. If the enter callback leaves the target unchanged, the handler records it with `setPressed()` and sets `Ex_ButPressed`. It starts the repeat timer only if the same target remains after the press listener returns.
 
 | Window state | Question during processing |
 | --- | --- |
 | `getPressed()` | Is the widget that received the original press still the target? |
-| `getEntered()` | Is the pointer over that widget now? [`onRepeatBut()`](../../../../libex2/exwindow.cpp) increments the repeat count only when the targets match. |
+| `getEntered()` | Is the pointer over that widget now? [`onRepeatBut()`](../../../../libex2/extk/exwindow.cpp) increments the repeat count only when the targets match. |
 | `repeatMsg` | What input does the repeat callback receive after the press handler returns? The window passes the copy of the press message it saved. |
 
-The [default timer](../../../../libex2/exapp.cpp) fires after 250 ms and repeats at 100 ms intervals. Other work on the GUI thread can delay a callback, so elapsed time alone may give an inaccurate count. Read the actual repeat count from `subtype` in the trace.
+The [default timer](../../../../libex2/extk/exapp.cpp) fires after 250 ms and repeats at 100 ms intervals. Other work on the GUI thread can delay a callback, so elapsed time alone may give an inaccurate count. Read the actual repeat count from `subtype` in the trace.
 
 ## Determine whether the last click counts
 

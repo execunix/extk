@@ -39,7 +39,7 @@ printf 'selftest tcp --size 16 --count 2 --window 2\npost batch 64 129\nhalt\n' 
 | --- | --- | --- |
 | 시작 | [appcore.cpp의 main()](../../../appcore/src/appcore.cpp) | `ExWatch mainWatch`를 만들고 `ExInitProcess()`로 등록합니다. 프로세스가 끝날 때까지 이 객체를 유지합니다. |
 | 명령 해석 | [command.cpp의 parse()](../../../appcore/src/command.cpp) | 인자와 기본값을 [Options](../../../appcore/src/testcase.h)에 담습니다. 전체 자체 시험이면 항목별로 조건을 만듭니다. |
-| 시험 시작 | [runner.cpp의 execute()](../../../appcore/src/runner.cpp) | `main.init(WatchNet::IoCapacity, 0)`과 `main.enter()`를 호출하고 새 `Stats`와 `Run`을 만듭니다. |
+| 시험 시작 | [runner.cpp의 execute()](../../../appcore/src/runner.cpp) | `main.init(mainStorage, 0)`과 `main.enter()`를 호출하고 새 `Stats`와 `Run`을 만듭니다. |
 | 처리 | [network.cpp](../../../appcore/src/test/network.cpp) · [watch.cpp](../../../appcore/src/test/watch.cpp) | 각 시험이 소켓, 타이머 또는 게시용 저장소를 준비합니다. 기본 TCP 자체 시험은 Main Watch에서, `tcp listen`은 `WatchNet`에서 `Run::process()`를 실행합니다. |
 | 결과 출력 | [runner.cpp의 execute()와 summary()](../../../appcore/src/runner.cpp) | 워커가 있으면 종료를 기다립니다. Main Watch에서 `leave()`와 `fini()`를 마친 뒤 판정과 통계를 출력합니다. |
 | 종료 | [appcore.cpp의 main()](../../../appcore/src/appcore.cpp) | `halt`로 명령 입력을 끝내고 `ExFiniProcess()`로 프로세스 등록을 해제합니다. |
@@ -58,24 +58,26 @@ printf 'tcp listen 0\nset 10 256\nstats\nhalt\n' | out/dbg/appcore_linux_x64_a.b
 
 ### 2.1. Main Watch와 추가 Watch의 차이
 
-`appcore`가 시작되면 이미 메인 스레드가 `main()`을 실행하고 있습니다. [ExInitProcess()](../../../libex2/exthread.cpp)는 이 스레드의 ID를 `mainWatch`에 기록하고, 스레드 로컬 저장소에 `mainWatch`의 주소를 등록합니다. 이때부터 메인 스레드에서 `ExThread::self()`를 호출하면 Main Watch를 가리킵니다.
+`appcore`가 시작되면 이미 메인 스레드가 `main()`을 실행하고 있습니다. [ExInitProcess()](../../../libex2/excu/exthread.cpp)는 이 스레드의 ID를 `mainWatch`에 기록하고, 스레드 로컬 저장소에 `mainWatch`의 주소를 등록합니다. 이때부터 메인 스레드에서 `ExThread::self()`를 호출하면 Main Watch를 가리킵니다.
 
-[ExWatch::init()](../../../libex2/exwatch.cpp)의 두 번째 인자는 새 스레드에 할당할 스택 크기입니다. `appcore`는 Main Watch와 뒤이어 만드는 워커를 다음과 같이 초기화합니다.
+[ExWatch::init()](../../../libex2/excu/exwatch.cpp)의 두 번째 인자는 새 스레드에 할당할 스택 크기입니다. `appcore`는 Main Watch와 뒤이어 만드는 워커를 다음과 같이 초기화합니다.
 
 | 구분 | Main Watch | 네트워크 워커 `WatchNet` |
 | --- | --- | --- |
 | 스레드 연결 | `ExInitProcess(&mainWatch, …)`로 기존 메인 스레드에 연결합니다. | [execute()](../../../appcore/src/runner.cpp)가 [WatchNet](../../../appcore/src/testcase.h) 인스턴스를 만듭니다. |
-| 초기화 | `main.init(WatchNet::IoCapacity, 0)`으로 메인 스레드에서 입출력과 타이머를 준비합니다. | `worker->init(capacity, 4U * 1024U * 1024U)`으로 스택 크기를 4 MiB로 지정해 새 스레드를 시작합니다. |
+| 초기화 | `main.init(mainStorage, 0)`으로 메인 스레드에서 입출력과 타이머를 준비합니다. | `worker->init(workerStorage, 4U * 1024U * 1024U)`으로 스택 크기를 4 MiB로 지정해 새 스레드를 시작합니다. |
 | 실행 | 메인 스레드에서 `main.enter()`로 잠금을 잡고 이벤트 루프를 실행합니다. | 새 스레드가 `ExWatch::proc()`에 진입해 잠금을 잡고 `IoWorker::process()`를 호출합니다. |
 | 종료 | 시험마다 `leave()`와 `fini()`로 정리합니다. 메인 스레드와의 연결은 `ExFiniProcess()`에서 해제합니다. | `worker->fini()`가 스레드의 종료를 기다린 뒤 입출력 자원을 정리합니다. |
 
-`ExWatch` 객체를 만드는 시점과 스레드를 시작하는 시점은 다릅니다. [일괄 게시 시험](../../../appcore/src/test/watch.cpp)에서 호출하는 `lane.worker.init(8)`도 두 번째 인자에 [기본 스택 크기](../../../libex2/exwatch.h)를 사용하므로 워커마다 새 스레드가 하나씩 생깁니다.
+`mainStorage`와 `workerStorage`는 각각 별도의 `ExWatch::Storage<WatchNet::IoCapacity>`입니다. 메인 스레드는 시험마다 정적 저장소를 재사용합니다. 워커는 `execute()`가 끝나기 전에 저장소 사용을 마칩니다.
+
+`ExWatch` 객체를 만드는 시점과 스레드를 시작하는 시점은 다릅니다. [일괄 게시 시험](../../../appcore/src/test/watch.cpp)에서 호출하는 `lane.worker.init(8)`도 두 번째 인자에 [기본 스택 크기](../../../libex2/excu/exwatch.h)를 사용하므로 워커마다 새 스레드가 하나씩 생깁니다.
 
 ### 2.2. 네 소켓을 처리하는 한 스레드
 
 [Connect 4](../../refdoc/ko/app/appdemo.md#connect-4)를 누르면 `appdemo`가 `appcore` 한 개를 실행하고 표준 입력으로 `tcp listen 0`을 한 번 보냅니다. `appdemo`의 [WatchNet](../../../appdemo/src/watchnet.h)은 `READY tcp`로 받은 같은 포트에 소켓 네 개를 연결합니다.
 
-`appcore`의 [Network::accept()](../../../appcore/src/test/network.cpp)는 연결마다 빈 `Peer`를 하나 골라 [ExServer::accept()](../../../libex2/exsocket.cpp)를 호출합니다. 수락한 네 소켓은 모두 서버 쪽 `WatchNet`의 `IoMux`에 등록됩니다. 이 스레드 하나가 준비된 소켓의 콜백을 차례로 실행합니다. 각 소켓은 수신 중인 헤더, 세션 번호, 순번과 응답 대기열을 따로 관리합니다. 수신 대기 소켓은 별도로 유지합니다.
+`appcore`의 [Network::accept()](../../../appcore/src/test/network.cpp)는 연결마다 빈 `Peer`를 하나 골라 [ExServer::accept()](../../../libex2/excu/exsocket.cpp)를 호출합니다. 수락한 네 소켓은 모두 서버 쪽 `WatchNet`의 `IoMux`에 등록됩니다. 이 스레드 하나가 준비된 소켓의 콜백을 차례로 실행합니다. 각 소켓은 수신 중인 헤더, 세션 번호, 순번과 응답 대기열을 따로 관리합니다. 수신 대기 소켓은 별도로 유지합니다.
 
 [WatchNet의 두 상수](../../../appcore/src/testcase.h)는 용도가 다릅니다. `IoCapacity`는 이벤트를 감시할 공간 64칸을 정합니다. 여기에는 깨우기 이벤트와 수신 대기 소켓도 들어갑니다. `MaxTcpPeers`는 동시에 수락해 유지할 TCP 연결 수를 정합니다. 현재 값은 16개이고, `Connect 4`에서 이 중 네 자리를 사용합니다.
 
@@ -114,6 +116,8 @@ printf 'tcp listen 0\nset 10 256\nstats\nhalt\n' | out/dbg/appcore_linux_x64_a.b
 | 12~15 | 4바이트 | 세션 번호 |
 | 16~23 | 8바이트 | 요청자가 기록한 단조 시각(µs) |
 
+
+콘솔 부하 시험에서는 본문만으로 입력 원형 버퍼 전체를 차지하는 64 KiB 요청도 받습니다. 이 모드에서는 서버가 24바이트 헤더를 먼저 소비하고 헤더 값을 보관한 채 본문을 기다립니다.
 `Network::frame()`은 헤더 전체가 들어오면 `peek()`로 내용을 꺼내 봅니다. 이때 입력 위치는 그대로입니다. 헤더가 유효하면 `packet->length`에 헤더와 본문을 합친 길이를 적습니다. 본문이 16바이트일 때 `ExStream`은 40바이트가 모인 다음에 `Readable`을 전달합니다.
 
 ### 3.2. 쓰기 두 번과 프레임 두 건
@@ -126,7 +130,7 @@ printf 'tcp listen 0\nset 10 256\nstats\nhalt\n' | out/dbg/appcore_linux_x64_a.b
 
 `Network::request()`는 요청을 확인하고 종류를 응답으로 바꿔 대기열에 넣습니다. `drainReplies()`는 보낼 시각이 된 응답을 인코딩해 전송합니다. 본문은 세션 번호, 순번과 바이트 위치로 계산한 패턴입니다. 양쪽에서 이 패턴을 검사하므로 길이는 맞아도 값이 달라진 프레임을 가려낼 수 있습니다.
 
-클라이언트의 `receiveReply()`는 세션, 순번, 본문 길이와 요청 시각을 대조합니다. TCP에서 순서가 뒤바뀌면 실패합니다. UDP에서는 뒤의 응답이 먼저 와도 받은 사실을 기록하고 앞의 빈 순번을 기다립니다.
+클라이언트와 `appdemo`는 [`RequestWindow`](../../../appcore/src/protocol.h)를 함께 사용합니다. 전송을 수락한 요청마다 64칸 중 한 칸을 씁니다. `acknowledge()`는 세션, 순번, 본문 길이, 요청 시각과 기한을 검사합니다. TCP는 응답 순서를 지켜야 합니다. UDP에서는 뒤의 응답이 먼저 와도 앞의 빈 순번을 채울 때까지 그 칸을 유지합니다. 나중 응답이 가장 오래된 요청의 기한을 늦출 수 없습니다. 재접속하면 세션이 바뀌므로 순번이 같아도 이전 연결의 응답을 새 요청의 결과로 받지 않습니다.
 
 ![본문이 16바이트인 요청과 응답은 각각 40바이트입니다. 클라이언트가 Ticket에 기록한 시각과 응답의 요청 시각을 대조하고 경과 시간을 표본으로 기록합니다.](img/appcore-02-02-tcp-roundtrip.svg)
 
@@ -159,13 +163,13 @@ out/dbg/appcore_linux_x64_a.bin --selftest tcp --size 16 --count 2 --window 2 --
 
 ### 4.2. Main Watch와 워커의 뮤텍스 잠금 순서
 
-Main Watch와 워커는 각각 자기 [ExMutex](../../../libex2/exwatch.h)를 사용합니다. 아래 그림은 워커가 대기할 때 Main Watch가 작업 한 묶음을 게시하는 과정입니다. 각 스레드의 동작을 위에서 아래로 따라가면 됩니다. 가로 화살표는 큐를 통해 전달되는 작업과 완료 통지를 나타냅니다. `leave()`와 `enter()` 사이의 운영체제별 동작은 [03편의 입출력 대기 순서](appcore-03.md#33-입출력을-기다리는-동안의-잠금-순서)에서 확인하면 됩니다.
+Main Watch와 워커는 각각 자기 [ExMutex](../../../libex2/excu/exwatch.h)를 사용합니다. 아래 그림은 워커가 대기할 때 Main Watch가 작업 한 묶음을 게시하는 과정입니다. 각 스레드의 동작을 위에서 아래로 따라가면 됩니다. 가로 화살표는 큐를 통해 전달되는 작업과 완료 통지를 나타냅니다. `leave()`와 `enter()` 사이의 운영체제별 동작은 [03편의 입출력 대기 순서](appcore-03.md#33-입출력을-기다리는-동안의-잠금-순서)에서 확인하면 됩니다.
 
 ![Main Watch는 자기 잠금을 유지한 채 워커 큐에 게시합니다. 워커는 자기 잠금을 다시 잡고 작업을 검사한 뒤 완료 통지를 게시합니다. Main Watch는 자기 잠금을 다시 잡고 통지를 처리합니다.](img/appcore-02-04-lock-order.svg)
 
-[postBatch()와 post()](../../../libex2/exwatch.cpp)는 수신 워치의 뮤텍스를 잡지 않습니다. 큐에 필요한 칸을 원자 연산으로 확보하고 콜백과 데이터 주소를 기록한 뒤 수신 측에 알립니다. 수신 스레드가 이미 실행 중이면 게시 함수가 반환되기 전에 콜백을 시작할 수도 있습니다.
+[postBatch()와 post()](../../../libex2/excu/exwatch.cpp)는 수신 워치의 뮤텍스를 잡지 않습니다. 큐에 필요한 칸을 원자 연산으로 확보하고 콜백과 데이터 주소를 기록한 뒤 수신 측에 알립니다. 수신 스레드가 이미 실행 중이면 게시 함수가 반환되기 전에 콜백을 시작할 수도 있습니다.
 
-[drainPosts()](../../../libex2/exwatch.cpp)는 큐에서 항목을 복사하고 **콜백을 부르기 전에 큐의 칸을 반환합니다.** 워커는 복사한 주소로 `Lane::values`의 값을 읽습니다. [onReceipt()](../../../appcore/src/test/watch.cpp)가 마지막 항목까지 처리됐는지 확인해야 배열을 다시 쓸 수 있습니다. 이때 `group.release()`가 줄이는 값은 워커에 배정한 작업 비용입니다.
+[drainPosts()](../../../libex2/excu/exwatch.cpp)는 큐에서 항목을 복사하고 **콜백을 부르기 전에 큐의 칸을 반환합니다.** 워커는 복사한 주소로 `Lane::values`의 값을 읽습니다. [onReceipt()](../../../appcore/src/test/watch.cpp)가 마지막 항목까지 처리됐는지 확인해야 배열을 다시 쓸 수 있습니다. 이때 `group.release()`가 줄이는 값은 워커에 배정한 작업 비용입니다.
 
 시험을 중단해 완료 통지를 받지 못해도 `Exchange::run()`은 워커의 `fini()`로 스레드가 끝날 때까지 기다린 뒤 배열을 정리합니다. 워커는 Main Watch의 뮤텍스를 잡지 않고 종료할 수 있습니다. 종료 경로를 변경할 때는 `join()`을 호출한 쪽이 워커의 종료에 필요한 잠금을 쥐고 있지 않은지 확인해주세요.
 
@@ -191,4 +195,4 @@ TCP에서는 헤더에서 계산한 프레임 길이만큼 데이터가 모여�
 
 - [appcore 상세 설계서](../../../appcore/SDD.md)
 - [TCP 요청 한 건의 왕복 코드 해설](../../refdoc/ko/app/appcore-01.md)
-- [ExWatch 이벤트 루프와 플랫폼별 대기](libec2-03.md) · [ExTimer와 ExEvent로 작업 스레드 연결하기](libec2-04.md)
+- [ExWatch 이벤트 루프와 플랫폼별 대기](libec2-03.md) · [ExTimer와 ExEvCnt로 작업 스레드 연결하기](libec2-04.md)

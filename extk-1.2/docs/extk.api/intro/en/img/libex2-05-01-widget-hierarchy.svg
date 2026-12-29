@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="942" viewBox="0 0 920 942" role="img" aria-labelledby="title desc" xml:lang="en">
+  <title id="title">Widget inheritance and the parent–child relationship</title>
+  <desc id="desc">ExWindow, ExDialog, ExListView, ExSurface, and ExBasic derive directly from ExWidget. ExButton derives from ExLabel. An ExPanel can be its parent in the widget tree.</desc>
+  <g font-family="Liberation Sans, Noto Sans CJK KR, Malgun Gothic, sans-serif">
+  <rect x="1" y="1" width="918" height="940" rx="15" fill="#fff" stroke="#D2E0EC" stroke-width="2"/>
+  <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48"/>
+  <text x="82" y="51.04" font-size="14.4" font-weight="700" fill="white" text-anchor="middle">05 · 01</text>
+  <text x="144" y="52.56" font-size="21.6" font-weight="700" fill="#172E48">Widget inheritance and the parent–child relationship</text>
+  <path d="M38 88H882" stroke="#D7E1EC" stroke-width="1.5"/>
+  <g transform="translate(10 37) scale(0.9375)">
+    <rect x="27" y="76.0" width="168" height="38" rx="8" fill="#edf4fb" stroke="#afc7de" stroke-width="1.4" />
+    <text x="111.0" y="101.03" font-weight="700" text-anchor="middle" font-size="18" fill="#17496b" data-base="">ExObject</text>
+    <path d="M195 95H227" fill="none" stroke="#8099af" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M226 90.5l8 4.5 -8 4.5Z" fill="#8099af"/>
+    <rect x="234" y="76.0" width="168" height="38" rx="8" fill="#edf4fb" stroke="#afc7de" stroke-width="1.4" />
+    <text x="318.0" y="101.03" font-weight="700" text-anchor="middle" font-size="18" fill="#17496b" data-base="ExObject">ExWgtRes</text>
+    <path d="M402 95H434" fill="none" stroke="#8099af" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M433 90.5l8 4.5 -8 4.5Z" fill="#8099af"/>
+    <rect x="441" y="76.0" width="168" height="38" rx="8" fill="#174870" stroke="#174870" stroke-width="1.4" />
+    <text x="525.0" y="101.70" font-weight="700" text-anchor="middle" font-size="20" fill="#ffffff" data-base="ExWgtRes">ExWidget</text>
+    <text x="929" y="99.03" font-weight="500" text-anchor="end" font-size="15" fill="#496780" >Base class  →  Direct subclass</text>
+    <path d="M525 114V132H48V370" fill="none" stroke="#8099af" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M48 162H71" fill="none" stroke="#8099af" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M70 157.5l8 4.5 -8 4.5Z" fill="#8099af"/>
+    <rect x="78" y="143.0" width="180" height="38" rx="8" fill="#edf4fb" stroke="#afc7de" stroke-width="1.4" />
+    <text x="168.0" y="168.37" font-weight="700" text-anchor="middle" font-size="19" fill="#17496b" data-base="ExWidget">ExWindow</text>
+    <path d="M48 214H71" fill="none" stroke="#8099af" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M70 209.5l8 4.5 -8 4.5Z" fill="#8099af"/>
+    <rect x="78" y="195.0" width="180" height="38" rx="8" fill="#edf4fb" stroke="#afc7de" stroke-width="1.4" />
+    <text x="168.0" y="220.37" font-weight="700" text-anchor="middle" font-size="19" fill="#17496b" data-base="ExWidget">ExDialog</text>
+    <path d="M48 266H71" fill="none" stroke="#8099af" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M70 261.5l8 4.5 -8 4.5Z" fill="#8099af"/>
+    <rect x="78" y="247.0" width="180" height="38" rx="8" fill="#edf4fb" stroke="#afc7de" stroke-width="1.4" />
+    <text x="168.0" y="272.37" font-weight="700" text-anchor="middle" font-size="19" fill="#17496b" data-base="ExWidget">ExListView</text>
+    <path d="M48 318H71" fill="none" stroke="#8099af" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M70 313.5l8 4.5 -8 4.5Z" fill="#8099af"/>
+    <rect x="78" y="299.0" width="180" height="38" rx="8" fill="#edf4fb" stroke="#afc7de" stroke-width="1.4" />
+    <text x="168.0" y="324.37" font-weight="700" text-anchor="middle" font-size="19" fill="#17496b" data-base="ExWidget">ExSurface</text>
+    <path d="M48 370H71" fill="none" stroke="#8099af" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M70 365.5l8 4.5 -8 4.5Z" fill="#8099af"/>
+    <rect x="78" y="351.0" width="180" height="38" rx="8" fill="#076c64" stroke="#076c64" stroke-width="1.4" />
+    <text x="168.0" y="376.37" font-weight="700" text-anchor="middle" font-size="19" fill="#fff" data-base="ExWidget">ExBasic</text>
+    <path d="M258 162H307" fill="none" stroke="#8099af" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M306 157.5l8 4.5 -8 4.5Z" fill="#8099af"/>
+    <rect x="314" y="143.0" width="218" height="38" rx="8" fill="#fff" stroke="#8fa8be" stroke-width="1.4" stroke-dasharray="5 4"/>
+    <text x="423.0" y="168.03" font-weight="700" text-anchor="middle" font-size="18" fill="#34516a" data-base="ExWindow">ExHostWindow</text>
+    <text x="556" y="167.03" font-weight="400" text-anchor="start" font-size="15" fill="#47627a" >Window used by ExHost</text>
+    <path d="M258 214H307" fill="none" stroke="#8099af" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M306 209.5l8 4.5 -8 4.5Z" fill="#8099af"/>
+    <rect x="314" y="195.0" width="218" height="38" rx="8" fill="#fff" stroke="#8fa8be" stroke-width="1.4" stroke-dasharray="5 4"/>
+    <text x="423.0" y="220.03" font-weight="700" text-anchor="middle" font-size="18" fill="#34516a" data-base="ExDialog">ExDialogBackdrop</text>
+    <text x="556" y="219.03" font-weight="400" text-anchor="start" font-size="15" fill="#47627a" >Backdrop behind the dialog</text>
+    <text x="315" y="271.36" font-weight="400" text-anchor="start" font-size="16" fill="#526e83" >List view with row selection and scrolling</text>
+    <text x="315" y="323.36" font-weight="400" text-anchor="start" font-size="16" fill="#526e83" >Displays frames supplied by a producer</text>
+    <path d="M258 370H285V734" fill="none" stroke="#8099af" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M285 370H307" fill="none" stroke="#128377" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M306 365.5l8 4.5 -8 4.5Z" fill="#128377"/>
+    <rect x="314" y="351.0" width="172" height="38" rx="8" fill="#dbf4ef" stroke="#73b8aa" stroke-width="1.4" />
+    <text x="400.0" y="376.37" font-weight="700" text-anchor="middle" font-size="19" fill="#075950" data-base="ExBasic">ExLabel</text>
+    <path d="M486 370H530" fill="none" stroke="#128377" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M529 365.5l8 4.5 -8 4.5Z" fill="#128377"/>
+    <rect x="537" y="351.0" width="172" height="38" rx="8" fill="#076c64" stroke="#076c64" stroke-width="1.4" />
+    <text x="623.0" y="376.37" font-weight="700" text-anchor="middle" font-size="19" fill="#fff" data-base="ExLabel">ExButton</text>
+    <text x="733" y="375.36" font-weight="500" text-anchor="start" font-size="16" fill="#075950" >Image and text</text>
+    <path d="M285 440H307" fill="none" stroke="#8099af" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M306 435.5l8 4.5 -8 4.5Z" fill="#8099af"/>
+    <rect x="314" y="421.0" width="172" height="38" rx="8" fill="#f6f9fc" stroke="#b8cadb" stroke-width="1.4" />
+    <text x="400.0" y="446.03" font-weight="700" text-anchor="middle" font-size="18" fill="#193951" data-base="ExBasic">ExContainer</text>
+    <path d="M486 440H519" fill="none" stroke="#8099af" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M518 435.5l8 4.5 -8 4.5Z" fill="#8099af"/>
+    <rect x="526" y="408" width="407" height="64" rx="8" fill="#f6f9fc" stroke="#b8cadb" stroke-width="1.4" />
+    <text x="625" y="431.69" font-weight="700" text-anchor="middle" font-size="17" fill="#173551" data-base="ExContainer">ExPanel</text>
+    <text x="826" y="431.69" font-weight="700" text-anchor="middle" font-size="17" fill="#173551" data-base="ExContainer">ExGroup</text>
+    <text x="625" y="459.69" font-weight="700" text-anchor="middle" font-size="17" fill="#173551" data-base="ExContainer">ExScreen</text>
+    <text x="826" y="459.69" font-weight="700" text-anchor="middle" font-size="17" fill="#173551" data-base="ExContainer">ExXmlDialog</text>
+    <path d="M285 510H307" fill="none" stroke="#8099af" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M306 505.5l8 4.5 -8 4.5Z" fill="#8099af"/>
+    <rect x="314" y="490" width="619" height="40" rx="8" fill="#f6f9fc" stroke="#b8cadb" stroke-width="1.4" />
+    <text x="417" y="515.70" font-weight="700" text-anchor="middle" font-size="17" fill="#173551" data-base="ExBasic">ExXmlButton</text>
+    <text x="625" y="515.70" font-weight="700" text-anchor="middle" font-size="17" fill="#173551" data-base="ExBasic">ExXmlListView</text>
+    <text x="828" y="515.70" font-weight="700" text-anchor="middle" font-size="17" fill="#173551" data-base="ExBasic">ExXmlSurface</text>
+    <path d="M285 566H307" fill="none" stroke="#8099af" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M306 561.5l8 4.5 -8 4.5Z" fill="#8099af"/>
+    <rect x="314" y="546" width="619" height="40" rx="8" fill="#f6f9fc" stroke="#b8cadb" stroke-width="1.4" />
+    <text x="417" y="571.70" font-weight="700" text-anchor="middle" font-size="17" fill="#173551" data-base="ExBasic">ExCheckBox</text>
+    <text x="625" y="571.70" font-weight="700" text-anchor="middle" font-size="17" fill="#173551" data-base="ExBasic">ExRadioButton</text>
+    <text x="828" y="571.70" font-weight="700" text-anchor="middle" font-size="17" fill="#173551" data-base="ExBasic">ExSwitch</text>
+    <path d="M285 622H307" fill="none" stroke="#8099af" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M306 617.5l8 4.5 -8 4.5Z" fill="#8099af"/>
+    <rect x="314" y="602" width="619" height="40" rx="8" fill="#f6f9fc" stroke="#b8cadb" stroke-width="1.4" />
+    <text x="417" y="627.70" font-weight="700" text-anchor="middle" font-size="17" fill="#173551" data-base="ExBasic">ExSlider</text>
+    <text x="625" y="627.70" font-weight="700" text-anchor="middle" font-size="17" fill="#173551" data-base="ExBasic">ExSpinBox</text>
+    <text x="828" y="627.70" font-weight="700" text-anchor="middle" font-size="17" fill="#173551" data-base="ExBasic">ExGauge</text>
+    <path d="M285 678H307" fill="none" stroke="#8099af" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M306 673.5l8 4.5 -8 4.5Z" fill="#8099af"/>
+    <rect x="314" y="658" width="619" height="40" rx="8" fill="#f6f9fc" stroke="#b8cadb" stroke-width="1.4" />
+    <text x="417" y="683.70" font-weight="700" text-anchor="middle" font-size="17" fill="#173551" data-base="ExBasic">ExListBox</text>
+    <text x="625" y="683.70" font-weight="700" text-anchor="middle" font-size="17" fill="#173551" data-base="ExBasic">ExComboBox</text>
+    <text x="828" y="683.70" font-weight="700" text-anchor="middle" font-size="17" fill="#173551" data-base="ExBasic">ExTabBar</text>
+    <path d="M285 734H307" fill="none" stroke="#8099af" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M306 729.5l8 4.5 -8 4.5Z" fill="#8099af"/>
+    <rect x="314" y="714" width="619" height="40" rx="8" fill="#f6f9fc" stroke="#b8cadb" stroke-width="1.4" />
+    <text x="417" y="739.70" font-weight="700" text-anchor="middle" font-size="17" fill="#173551" data-base="ExBasic">ExProgressBar</text>
+    <text x="625" y="739.70" font-weight="700" text-anchor="middle" font-size="17" fill="#173551" data-base="ExBasic ExTextInputTarget">ExTextField</text>
+    <rect x="741" y="719.0" width="177" height="30" rx="8" fill="#fff" stroke="#8fa8be" stroke-width="1.4" stroke-dasharray="5 4"/>
+    <text x="829.5" y="739.70" font-weight="700" text-anchor="middle" font-size="17" fill="#34516a" data-base="ExBasic">ExComboPopup</text>
+    <text x="30" y="448.69" font-weight="700" text-anchor="start" font-size="17" fill="#193951" >Reading the diagram</text>
+    <text x="30" y="480.69" font-weight="400" text-anchor="start" font-size="15" fill="#526e83" >Classes in one box share</text>
+    <text x="30" y="503.69" font-weight="400" text-anchor="start" font-size="15" fill="#526e83" >the same base class.</text>
+    <rect x="30" y="527" width="22" height="15" rx="4" fill="white" stroke="#8fa8be" stroke-width="1.4" stroke-dasharray="5 4"/>
+    <text x="64" y="538.69" font-weight="500" text-anchor="start" font-size="15" fill="#526e83" >Internal class</text>
+    <rect x="30" y="563" width="22" height="15" rx="4" fill="#dbf4ef" stroke="#73b8aa" stroke-width="1.4" />
+    <text x="64" y="574.69" font-weight="500" text-anchor="start" font-size="15" fill="#526e83" >Inheritance path for</text>
+    <text x="64" y="596.69" font-weight="500" text-anchor="start" font-size="15" fill="#526e83" >images and text</text>
+    <path d="M27 776H933" fill="none" stroke="#d8e4ec" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="29" y="802.02" font-weight="500" text-anchor="start" font-size="15" fill="#34516a" >ExTextField inherits from both ExBasic and ExTextInputTarget.</text>
+  </g>
+  <rect x="36" y="815" width="848" height="99" rx="9" fill="#FFF7E9" stroke="#E5BC78" stroke-width="1.4"/>
+  <text x="58" y="846" fill="#764205" font-size="16.8" font-weight="700">Widget tree at runtime</text>
+  <text x="58" y="883" fill="#764205" font-size="14.4">button.getParent() == &amp;panel</text>
+  <rect x="334" y="841" width="222" height="47" rx="8" fill="#fff" stroke="#D69F4D" stroke-width="1.5"/>
+  <rect x="641" y="841" width="222" height="47" rx="8" fill="#fff" stroke="#D69F4D" stroke-width="1.5"/>
+  <path d="M556 864.5H632" fill="none" stroke="#AA681A" stroke-width="2"/>
+  <path d="M631 859.5l9 5 -9 5Z" fill="#AA681A"/>
+  <g text-anchor="middle" font-size="16.8" font-weight="700" fill="#764205">
+    <text x="445" y="870">Parent · panel (ExPanel)</text>
+    <text x="752" y="870">Child · button (ExButton)</text>
+  </g>
+  </g>
+</svg>

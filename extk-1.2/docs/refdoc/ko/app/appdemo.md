@@ -59,17 +59,19 @@ X11 윈도우 크기는 640×360부터 1280×720까지 조절할 수 있습니�
 
 ### RTTI와 예외
 
-Linux에서는 `extk-1.2/`에서 `make appdemo CONF_RTTI=n CONF_EXCEPTIONS=n`을 실행하면 두 기능을 끕니다. 두 옵션의 기본값은 EXGL에서 `n`, Cairo에서 `y`입니다. 같은 클래스 계층을 쓰는 앱과 라이브러리는 설정을 맞춰 빌드해주세요. Windows의 Visual Studio 2022·2026 프로젝트는 유니코드 문자 집합과 `/utf-8`을 사용합니다. MSBuild에서 `/p:CONF_RTTI=n /p:CONF_EXCEPTIONS=n`을 지정하면 같은 구성을 선택합니다. 일반 문자열은 UTF-8이며 Win32 호출에는 UTF-16을 사용합니다.
+Linux에서는 `extk-1.2/`에서 `make appdemo CONF_RTTI=n CONF_EXCEPTIONS=n`을 실행하면 두 기능을 끕니다. 두 옵션의 기본값은 모두 `y`입니다. 같은 클래스 계층을 쓰는 앱과 라이브러리는 설정을 맞춰 빌드해주세요. Windows의 Visual Studio 2022·2026 프로젝트는 유니코드 문자 집합과 `/utf-8`을 사용합니다. MSBuild에서 `/p:CONF_RTTI=n /p:CONF_EXCEPTIONS=n`을 지정하면 같은 구성을 선택합니다. 일반 문자열은 UTF-8이며 Win32 호출에는 UTF-16을 사용합니다.
 
 ### EXGL
 
-Linux의 `make appdemo`와 Visual Studio의 appdemo 프로젝트는 [EXGL](../../../../libex2/exgl.cpp)을 기본으로 사용합니다. Linux에서 EXGL 파일명에는 `_exgl`을 붙입니다. EXGL은 CPU로 픽셀을 그리며 데모에 필요한 [ExCairo](../api/ExCairo.md)와 `cr_*` 기능을 지원합니다. 선의 연결과 텍스트 위치는 Cairo와 다를 수 있습니다.
+Linux의 `make appdemo`와 Visual Studio의 appdemo 프로젝트는 [EXGL](../../../../libex2/exgl/exglapi.cpp)을 기본으로 사용합니다. Linux에서 EXGL용 앱 실행 파일에는 `_exgl`을 붙입니다. `appdemo`의 EXGL 구성과 Cairo 구성은 같은 `libex2`를 사용합니다. Linux에서는 `make -C appdemo both`로 두 구성을 차례로 빌드합니다. MSBuild에서는 `/p:CONF_CAIRO=y`로 Cairo를 선택합니다. EXGL은 CPU로 픽셀을 그리며 [Exgl](../api/AppCr.md#exgl)과 `exgl_*` 함수로 그립니다. 선의 연결과 텍스트 위치는 Cairo와 다를 수 있습니다.
 
-빌드 호스트에서 [exgl_bake](../../../../appdemo/tools/exgl_bake.cpp)가 FreeType으로 글꼴 비트맵을 만듭니다. 교차 빌드할 때는 `HOSTCXX`와 `HOST_PKG_CONFIG`가 호스트의 C++ 컴파일러와 `pkg-config`를 가리키도록 설정해주세요. 기본 팩에는 인쇄 가능한 ASCII 95자와 ‘세계로한글콜백’ 7자가 들어 있습니다. 팩에 없는 글자는 `?`로 표시합니다.
+빌드 호스트에서 [exgl_bake](../../../../appdemo/tools/exgl_bake.cpp)가 FreeType으로 글꼴 비트맵을 만듭니다. 교차 빌드할 때 SDK가 `PKG_CONFIG_SYSROOT_DIR`을 설정하면 SDK 검색 경로를 빼고 호스트의 `/usr/bin/pkg-config`를 사용합니다. 호스트 도구를 직접 선택하려면 `HOSTCXX`와 `HOST_PKG_CONFIG`를 지정합니다. 기본 팩에는 인쇄 가능한 ASCII 95자와 ‘세계로한글콜백’ 7자가 들어 있습니다. 팩에 없는 글자는 `?`로 표시합니다.
 
 앱은 메인 루프에 들어가기 전에 글꼴 팩과 배경 이미지를 읽고 캔버스와 출력 버퍼를 준비합니다. EXGL은 이미지를 알파 합성하거나 픽셀을 그릴 때 메모리를 동적으로 할당하지 않습니다. 위젯 생성, 팝업, 외부 라이브러리 호출에서는 별도 할당이 생길 수 있습니다. 글자 추가 방법과 고정 저장소의 한도는 [EXGL 안내서](../../../../appdemo/EXGL.md)에서 확인하면 됩니다.
 
-자동 벡터화 효과가 작은 64비트 대상에서는 `EXGL_SIMD=packed`를 지정해 [이미지 합성](../../../../libex2/exglblend.h)을 시험할 수 있습니다. 이 경로는 CPU별 SIMD 내장 함수 없이 C++17의 64비트 정수 하나에 ARGB32 픽셀 두 개를 담아 계산합니다. `auto`는 이 경로를 선택하지 않습니다. 32비트 대상에서 `packed`를 지정하면 `scalar` 경로를 사용합니다.
+소유자가 미리 준비한 팩은 [exglLoadFonts(data, bytes)](../../../../libex2/exgl/exglfont.h)로 연결합니다. 그리기 스레드를 시작하기 전에 `exglHasGlyphs(text)`로 문구에 필요한 글자가 모두 있는지 확인해주세요. 팩의 주소와 내용을 유지하고, 그리기 스레드를 종료하고 글꼴 연결을 해제한 뒤 `exglFreeFonts()`를 호출합니다. 픽셀 메모리도 직접 제공하려면 [ExImage::Buffer](../api/ExImage.md#init)로 [ExCanvas](../api/ExCanvas.md#init)를 초기화하면 됩니다.
+
+자동 벡터화 효과가 작은 64비트 대상에서는 `EXGL_SIMD=packed`를 지정해 [이미지 합성](../../../../libex2/exgl/exglblend.h)을 시험할 수 있습니다. 이 경로는 CPU별 SIMD 내장 함수 없이 C++17의 64비트 정수 하나에 ARGB32 픽셀 두 개를 담아 계산합니다. `auto`는 이 경로를 선택하지 않습니다. 32비트 대상에서 `packed`를 지정하면 `scalar` 경로를 사용합니다.
 
 ## Controls
 
@@ -108,11 +110,11 @@ Windows에서 일반 크기로 시작하면 제목 표시줄과 테두리를 숨
 
 | 항목 | 설명 |
 | --- | --- |
-| `DISPLAY` | [X11 초기화](../../../../libex2/exapp.cpp)에 사용할 X 서버를 지정합니다. 설정하지 않으면 `:0.0`에 접속을 시도합니다. 기본 화면은 24비트 또는 32비트 `TrueColor`여야 합니다. |
+| `DISPLAY` | [X11 초기화](../../../../libex2/extk/exapp.cpp)에 사용할 X 서버를 지정합니다. 설정하지 않으면 `:0.0`에 접속을 시도합니다. 기본 화면은 24비트 또는 32비트 `TrueColor`여야 합니다. |
 | `CONF_X11` | [빌드](../../../../appdemo/Makefile)할 때 `make`에 `CONF_X11=y`를 전달하면 X11을 사용합니다. 기본값은 fb0입니다. |
-| `RENDERER` | 기본값은 `exgl`입니다. Linux에서 `both`는 두 구성을 빌드합니다. Cairo를 선택하려면 `RENDERER=cairo`를 지정합니다. MSBuild에서는 `/p:RENDERER=cairo`를 사용합니다. |
-| `CONF_IMAGE_PACK` | EXGL 기본값은 `y`입니다. `n`이면 원본 BMP·PNG 파일과 두 디코더가 필요합니다. |
-| `CONF_IMAGE_BMP`, `CONF_IMAGE_PNG`, `CONF_IMAGE_JPEG` | 기본 EXGL에서는 BMP만 켜며 Cairo에서는 세 디코더를 모두 켭니다. PNG 설정은 저장에도 적용합니다. |
+| `CONF_CAIRO` | GNU Make와 MSBuild에서 기본값 `n`은 EXGL을 선택합니다. `y`이면 `appdemo`가 [appcr.cpp](../../../../appcommon/appcr.cpp)를 컴파일하고 Cairo를 링크합니다. |
+| `CONF_IMAGE_PACK` | EXGL 기본값은 `y`입니다. EXGL에서 `n`을 지정하거나 Cairo로 빌드하면 원본 BMP·PNG 파일과 두 디코더가 필요합니다. GNU Make에서는 이때 디코더를 하나라도 끄면 빌드를 중단합니다. |
+| `CONF_IMAGE_BMP`, `CONF_IMAGE_PNG`, `CONF_IMAGE_JPEG` | 기본값은 세 디코더 모두 `y`입니다. PNG 설정은 저장에도 적용합니다. |
 | `EXGL_IMAGES` | 실행할 때 기본 이미지 팩 대신 사용할 `.images` 경로를 지정합니다. |
 | `EXGL_SIMD` | 공통 비트맵 연산과 EXGL 이미지 합성 경로를 빌드할 때 선택합니다. `auto`(기본값)는 컴파일 대상에 따라 ARM NEON, x86 SSE2 또는 일반 C++을 사용합니다. `scalar`는 명시적 SIMD 코드를 끕니다. `packed`는 64비트 대상에서 두 픽셀을 함께 처리하고 32비트 대상에서는 `scalar`를 사용합니다. `neon`은 ARM NEON을 지원하는 컴파일 대상과 실행 장치가 필요합니다. |
 | `APPDEMO_BG_ALPHA` | Linux에서 시작할 때 배경 위젯의 불투명도를 0부터 255까지의 십진 정수로 설정합니다. 기본값은 75%입니다. 범위를 벗어나면 기본값을 유지합니다. |
@@ -124,7 +126,7 @@ Windows에서 일반 크기로 시작하면 제목 표시줄과 테두리를 숨
 
 | 경로 | 용도 |
 | --- | --- |
-| `./ex2demo.ini` | [환경 설정](../../../../appdemo/src/env.cpp)에서 윈도우 크기, 로캘, 화면 회전과 터치 방향 등을 읽습니다. 파일이 없으면 기본값을 사용하고 정상 종료 시 작업 디렉터리에 설정을 다시 씁니다. |
+| `./ex2demo.ini` | [환경 설정](../../../../appdemo/src/env.cpp)에서 윈도우 크기, 로캘, 화면 회전과 터치 방향 등을 읽습니다. 파일이 없으면 기본값을 사용하고 정상 종료 시 작업 디렉터리에 설정을 다시 씁니다. Linux에서 기존 파일을 읽는 중 오류가 발생하면 파일을 그대로 두고 `EXIT_FAILURE`로 종료합니다. |
 | [`appdemo/res/font/`](../../../../appdemo/res/font/), [`appdemo/res/img/`](../../../../appdemo/res/img/) | 기본 EXGL은 빌드 호스트에서, Cairo는 실행할 때 원본 글꼴과 이미지를 읽습니다. |
 | `.fonts`, `.images` | 실행 파일 옆에 글꼴 팩과 [이미지 팩](../../../../appdemo/tools/exgl_images.cpp)을 둡니다. Linux에서는 `_a.bin` 또는 `.bin`을, Windows에서는 `.exe`를 각 확장자로 바꿉니다. |
 | `/tmp/appdemo.fifo` | [입력 처리기](../../../../appdemo/src/watch.cpp)는 경로가 비어 있으면 사용자 전용 FIFO를 만들고 종료할 때 삭제합니다. 기존 파일이나 FIFO가 있으면 그대로 두고 표준 입력만 사용합니다. |
@@ -184,7 +186,7 @@ make CONF_X11=y appdemo
 
 시험 중에도 다른 위젯을 조작할 수 있습니다. 시험 중에는 `Run appcore`를 다시 눌러도 새 프로세스를 시작하지 않습니다. 시험을 마치거나 중지한 뒤에는 다시 실행할 수 있습니다. 시험이 60초를 넘기면 실행을 중지하고 시간 초과를 알립니다.
 
-자식 프로세스가 종료되면 [CoreReport](../../../../appdemo/src/corereport.h)가 판정 12개의 집계와 마지막 `SUMMARY`, 종료 코드를 대조합니다. 실패가 있으면 종료 코드 1, 없으면 0을 기대합니다. 결과가 맞지 않으면 `Incomplete report`, 판정이 한 건도 없으면 `No test results`가 표시됩니다.
+자식 프로세스가 종료되면 [CoreReport](../../../../appdemo/src/corereport.h)가 [자체 시험 목록](../../../../appcore/src/protocol.h)의 12개 항목이 각각 한 번씩 나왔는지 검사하고 판정별 합계와 마지막 `SUMMARY` 한 줄, 종료 코드를 대조합니다. `SKIP`은 Windows에서 `local`과 `serial`만 허용합니다. 실패가 있으면 종료 코드 1, 없으면 0을 기대합니다. 결과가 맞지 않으면 `Incomplete report`, 판정이 한 건도 없으면 `No test results`가 표시됩니다.
 
 ![X11 EXGL 빌드에서 appcore 자체 시험 12개를 모두 통과한 결과 위젯](img/appdemo-selftest.png)
 
@@ -260,7 +262,11 @@ make CONF_X11=y appdemo
 
 [GUI 스레드](../../../../appdemo/src/view/wgtchannels.cpp)는 일반 모드에서 33 ms 간격으로, 부하 시험 중에는 목표 FPS에 맞춰 상태를 확인합니다. [`WatchNet::syncChannels()`](../../../../appdemo/src/watchnet.h)는 한 번의 잠금으로 네 채널에 공통 설정을 전달하고 최신 응답을 복사합니다. `WatchNet::applyChannels()`가 작업 스레드에서 소켓을 관리합니다. GUI 스레드는 잠금을 풀고 변경된 터미널을 그립니다.
 
+[gWatchNet](../../../../appdemo/src/watch.cpp)은 정적 `WatchNet::Storage`를 사용합니다. [워치 저장소](../api/ExWatch.md#init)는 입출력 슬롯 64개와 게시 큐 64칸을 제공합니다. [네 채널](../../../../appdemo/src/watchnet.h)은 각각 독립된 송수신 링과 [미확인 요청 목록](appcore.md#미확인-요청과-응답-기한)을 사용합니다. 같은 워치에서 한 번에 한 채널씩 처리하므로 프레임 조립 버퍼는 하나를 공유합니다.
+
 [CoreClient](../../../../appdemo/src/coreclient.h)는 일반 모드에서 채널마다 요청 한 건의 응답을 검증한 뒤 다음 요청을 보냅니다. 기본 목표는 합계 40 pps입니다. 서버의 `status`에 나오는 `pps`는 채널당 목표값이고, 터미널 하단의 `pps`는 초당 수신한 유효 응답 수입니다.
+
+설정을 바꿀 때 초기화에 실패했거나 재시도 중인 채널이 있으면 네 채널을 모두 중지합니다. 통신이 끊겨 응답을 검증하지 못한 요청은 재접속 뒤에도 미확인 상태로 남습니다. 이 경우에도 새 설정을 보내지 않습니다. `Disconnect`와 `Connect 4`를 차례로 눌러 새 세션을 시작해주세요.
 
 | 화면 표시 | 확인할 내용 |
 | --- | --- |
@@ -313,7 +319,7 @@ make CONF_X11=n appdemo
 Linux x86-64의 `extk-1.2/`에서 다음 명령으로 정적 `libex2`를 링크한 데모를 실행해보면 됩니다.
 
 ```sh
-make CONF_X11=y appdemo RENDERER=exgl
+make CONF_X11=y appdemo CONF_CAIRO=n
 (cd appdemo && ../out/dbg/appdemo_x11_x64_exgl_a.bin)
 ```
 
@@ -327,11 +333,10 @@ x86-64 Linux에서 GCC를 사용해 `scalar`와 `packed`의 합성 시간을 비
 
 ```sh
 out=$(mktemp -d)
-for renderer in cairo exgl; do
-    make appdemo CONF_X11=n RELEASE_BUILD=y RENDERER="$renderer" OUTDIR="$out/base"
-done
+out=$(realpath "$out")
+make -C appdemo both CONF_X11=n RELEASE_BUILD=y OUTDIR="$out/base"
 for mode in scalar packed; do
-    make appdemo CONF_X11=n RELEASE_BUILD=y RENDERER=exgl EXGL_SIMD="$mode" \
+    make appdemo CONF_X11=n RELEASE_BUILD=y CONF_CAIRO=n EXGL_SIMD="$mode" \
         CXX='g++ -fno-tree-vectorize' OUTDIR="$out/$mode"
 done
 APPDEMO_BG_ALPHA=173 PROFILE=1 SCALAR_BUILD="$out/scalar" PACKED_BUILD="$out/packed" \

@@ -2,41 +2,95 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExCanvas.md)
 
-Manage the drawing buffer and the Cairo or EXGL context used to draw in a window or an offscreen image.
+Manage the drawing buffer and the EXGL context used to draw in a window or an offscreen image.
 
-[libex2/excanvas.h](../../../../libex2/excanvas.h) · [libex2/excanvas.cpp](../../../../libex2/excanvas.cpp) · [libex2/exwidget.cpp](../../../../libex2/exwidget.cpp)
+[libex2/extk/excanvas.h](../../../../libex2/extk/excanvas.h) · [libex2/extk/excanvas.cpp](../../../../libex2/extk/excanvas.cpp) · [libex2/extk/exwidget.cpp](../../../../libex2/extk/exwidget.cpp)
 
-[`init`](#init) · [`resize`](#resize)
+[`dc`](#dc) · [`init`](#init) · [`resize`](#resize)
+
+## dc
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+struct ExAppGdc;
+ExAppGdc* dc = nullptr; // ExCanvas public member
+```
+
+**Library**
+
+`libex2`
+
+**Description**
+
+The application defines `ExAppGdc` and owns the object.
+`libex2` forward-declares the type and stores the pointer.
+The application checks `dc` in its `drawFunc` to choose a drawing method.
+Default widgets continue to draw with EXGL.
+
+`init()`, `resize()`, `ensureSize()`, and `deleteMemGC()` preserve the binding.
+Use the current pixel pointer and stride of `gc` on each draw.
+For Cairo, create [`AppCr`](AppCr.md#appcr) inside the callback and finish drawing before resizing.
+Bind each canvas separately. Set `dc` to `nullptr` on every attached canvas before destroying the backend if the canvases remain alive.
+
+**Value**
+
+Pointer to the object attached by the application. Defaults to `nullptr`.
+
+**Classification**
+
+Public member for use on the GUI thread on Linux and Windows.
+
+**See also**
+
+[`init`](#init) · [`AppCr`](AppCr.md#appcr) · [Examples](#examples)
 
 ## init
 
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool init(ExWidget* widget);
 bool init(int32 w, int32 h);
+bool init(int32 w, int32 h, ExImage::Buffer buffer);
 ```
 
 **Arguments**
 
 - `widget` — Widget providing `area.u.sz`. Passing `nullptr` selects `ExApp::smSize`.
 - `w`, `h` — Positive width and height in pixels.
+- `buffer` — Optional [caller-owned pixels](ExImage.md#init) with a fixed row stride.
+  In this overload `w` and `h` specify the maximum drawing area.
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
-Releases the old buffer, creates a 32-bit ARGB image `gc`, a surface `gc.crs`, and a drawing context `cr`, then adds the full box to `update`. Initial pixel values are unspecified, so paint the entire background. On Linux, screen dimensions may be zero. Pass explicit dimensions or a widget whose layout is complete.
+Without `buffer`, releases any old buffer and sets up a 32-bit ARGB image `gc`,
+a surface `gc.crs` and a drawing context `cr`. Adds the full box to `update`.
+Paint the entire background. On Linux, screen dimensions may be zero.
+Pass explicit dimensions or a widget whose layout is complete.
 
-The widget destructor deletes `canvas`. Allocate the canvas dynamically and transfer ownership to the window only after initialization succeeds.
+The `buffer` overload requires an empty canvas. It retains the caller's pixels, including
+row padding, and sets `update` to the full image. Keep the pixels at a fixed address
+until `deleteMemGC()` or destruction. Prepare the maximum size before entering the event loop.
+EXGL keeps the drawing context in the canvas and uses fixed storage for drawing operations.
+`cr` points to the canvas’s [`ExglCtx`](../../../../libex2/exgl/exglctx.h). `exgl_t` is an alias for `ExglCtx`. The application owns any Cairo context through `AppCr`.
+
+The widget destructor deletes `canvas`. Allocate a canvas dynamically before transferring
+it to a window, and keep borrowed pixels alive until the window releases the canvas.
 
 **Returns**
 
-Returns `true` when the buffer and context are ready. Returns `false` if either dimension is zero or negative or if buffer or context setup fails.
+Returns `true` when ready. Returns `false` if either dimension is nonpositive,
+the supplied buffer is invalid, the canvas is already in use when binding a buffer,
+or setup fails.
 
 **Classification**
 
@@ -44,16 +98,17 @@ Window canvases on Linux and Windows. Use the GUI thread or serialize access wit
 
 **See also**
 
-[`resize`](#resize) · [`ExImage::init`](ExImage.md#init) · [`ExCairo::ExCairo`](ExCairo.md#excairo) · [Examples](#examples)
+[`resize`](#resize) · [`ExImage::init`](ExImage.md#init) · [`AppCr::AppCr`](AppCr.md#appcr) · [Examples](#examples)
 
 ## resize
 
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool resize(int32 w, int32 h);
+bool ensureSize(int32 w, int32 h);
 ```
 
 **Arguments**
@@ -62,17 +117,17 @@ bool resize(int32 w, int32 h);
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
-Cairo releases the old context and pixel buffer before creating replacements. Discard any pointers to the old resources. Cairo combines the new full box with the existing `update`, so previous bounds can remain after shrinking.
+`resize()` keeps the pixels and stride within the reserved dimensions and sets `update` to the new area at `origin`. Row padding does not count toward the maximum width.
 
-EXGL retains the buffer and row stride from `init()`. On resize, EXGL sets `update` to the entire new area starting at `origin`. With either renderer, update the `ExWindow` layout separately and repaint the background.
+`ensureSize()` allocates storage if an owned buffer is absent or too small. It never replaces a borrowed buffer. Finish using application painters and surfaces before resizing.
 
 **Returns**
 
-Returns `true` on success and `false` on failure. A failed Cairo resize discards the old buffer. EXGL leaves the canvas unchanged if it is uninitialized or if the requested dimensions are invalid or exceed the reserved capacity.
+Returns `true` on success. `resize()` rejects oversized requests without changing the dimensions. A failed allocation in `ensureSize()` may discard the previous owned buffer.
 
 **Classification**
 
@@ -84,18 +139,22 @@ Window canvases on Linux and Windows. Use the GUI thread or serialize access wit
 
 ## Examples
 
-In a Cairo build, grow an offscreen canvas from 32 × 16 to 64 × 32 and repaint its entire background. To test the same size change with EXGL, reserve space with `init(64, 32)`, shrink the canvas with `resize(32, 16)`, and then enlarge it again.
+Reserve a 64 × 32 offscreen canvas on either renderer.
+Shrink to 32 × 16, grow to the maximum and repaint the background.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 
 int main() {
+    uint32 pixels[64 * 32]{};
     ExCanvas canvas;
-    if (!canvas.init(32, 16) || !canvas.resize(64, 32)) return 1;
-    cr_set_source_rgb(canvas.cr, 0.1, 0.2, 0.3);
-    cr_paint(canvas.cr);
-    if (cr_status(canvas.cr) != CR_STATUS_SUCCESS) return 2;
+    if (!canvas.init(64, 32, {pixels, sizeof(pixels)}) ||
+        !canvas.resize(32, 16) || !canvas.resize(64, 32)) return 1;
+    Exgl gl(&canvas, nullptr);
+    exgl_set_source_rgb(gl, 0.1, 0.2, 0.3);
+    exgl_paint(gl);
+    if (exgl_status(gl) != EXGL_STATUS_SUCCESS) return 2;
     std::printf("%d x %d\n", canvas.gc.width, canvas.gc.height);
     return canvas.update.contain(ExBox(0, 0, 64, 32)) == Ex_OverlapIn ? 0 : 3;
 }
@@ -108,7 +167,7 @@ Set `example=ExCanvas` in [Run standalone examples](README.md#run-standalone-exa
 Attach a canvas once to a window that has none. After resizing, use `layout()` to reposition the children.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <memory>
 
 bool attachCanvas(ExWindow& window) {
@@ -125,6 +184,39 @@ bool resizeWindow(ExWindow& window, int32 w, int32 h) {
     ExRect area(0, 0, w, h);
     window.layout(area);
     return true;
+}
+```
+
+The same callback draws with EXGL first and with `AppCr` after the application attaches its backend.
+Compile the example with `-DCONF_CAIRO=1` and link the [app’s Cairo implementation](AppCr.md#appcr) to draw with Cairo into the same `gc` on the second call.
+
+```cpp
+#include <extk2.h>
+#include <appcr.h>
+
+struct ExAppGdc {
+    void draw(ExCanvas* canvas, const ExRegion* damage) {
+        AppCr app(canvas, damage);
+        app.fill_rect_rgba(0, 0, 8, 8, AppCr::Color(0., 1., 0.));
+    }
+};
+
+void drawTile(ExCanvas* canvas, const ExWgtRes*, const ExRegion* damage) {
+    if (canvas->dc) return canvas->dc->draw(canvas, damage);
+    Exgl gl(canvas, damage);
+    gl.fill_rect_rgba(0, 0, 8, 8, Exgl::Color(1., 0., 0.));
+}
+
+int main() {
+    ExAppGdc backend;
+    ExCanvas canvas;
+    if (!canvas.init(8, 8)) return 1;
+    drawTile(&canvas, nullptr, nullptr);
+    canvas.dc = &backend;
+    drawTile(&canvas, nullptr, nullptr);
+    canvas.dc = nullptr;
+    uint32 pixel = 0;
+    return canvas.gc.getPixel(0, 0, pixel) && pixel == 0xff00ff00U ? 0 : 2;
 }
 ```
 

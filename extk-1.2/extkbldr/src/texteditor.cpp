@@ -1,13 +1,13 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MPL-2.0
  */
 
 #include "texteditor.h"
 #include "workfiles.h"
 #include "editorstyle.h"
-#include <etplat.h>
-#include <ettextlayout.h>
+#include <explat.h>
+#include <extextlayout.h>
 
 #include <algorithm>
 #include <cctype>
@@ -27,7 +27,7 @@ class Row {
 public:
     explicit Row(std::string_view value) : text(value) {
         if (std::any_of(text.begin(), text.end(), [](unsigned char c) { return c >= 0x80; })) {
-            breaks = etGraphemeBoundaries(text);
+            breaks = exGraphemeBoundaries(text);
         }
     }
 
@@ -36,7 +36,7 @@ public:
 
     int32 advance(int32 cell, size_t i) const noexcept {
         if (text[byte(i)] == '\t') return cell + tabSize - cell % tabSize;
-        return cell + etGraphemeCells(text.substr(byte(i), byte(i + 1) - byte(i)));
+        return cell + exGraphemeCells(text.substr(byte(i), byte(i + 1) - byte(i)));
     }
 
     int32 cellAt(size_t end) const noexcept {
@@ -147,7 +147,7 @@ bool TextEditor::saveFile(const std::string& path, std::string& err) {
     }
     const std::string prefix = bom ? utf8Bom : "";
     const bool same = sameWorkFile(file, target);
-    if (same || etFileExists(target)) {
+    if (same || exFileExists(target)) {
         std::string disk;
         if (!readWorkText(target, disk, err)) return false;
         if (same && disk != prefix + original) {
@@ -155,7 +155,7 @@ bool TextEditor::saveFile(const std::string& path, std::string& err) {
             return false;
         }
     }
-    if (!etWriteTextFile(target, prefix + buffer, err)) return false;
+    if (!exWriteTextFile(target, prefix + buffer, err)) return false;
     file = target;
     original = buffer;
     changed();
@@ -173,7 +173,7 @@ int32 TextEditor::rowOf(size_t offset) const noexcept {
 }
 
 size_t TextEditor::endOf(int32 row) const noexcept {
-    return row + 1 < static_cast<int32>(lines.size()) ? etPrevGrapheme(buffer, lines[row + 1]) : buffer.size();
+    return row + 1 < static_cast<int32>(lines.size()) ? exPrevGrapheme(buffer, lines[row + 1]) : buffer.size();
 }
 
 int32 TextEditor::line() const noexcept {
@@ -226,15 +226,15 @@ ExRect TextEditor::textCursorRect() const {
                   rc.y + topPad + (row - top) * rowHeight, 2, rowHeight);
 }
 
-bool TextEditor::textInput(const EtTextInput& input) {
-    if (input.type == EtTextInput::Cancel) {
+bool TextEditor::textInput(const ExTextInput& input) {
+    if (input.type == ExTextInput::Cancel) {
         if (preedit.empty()) return true;
         preedit.clear();
         reveal();
         return true;
     }
     if (!isWorkText(input.text)) return false;
-    if (input.type == EtTextInput::Preedit) {
+    if (input.type == ExTextInput::Preedit) {
         if (input.text.size() > workFileLimit || input.text.find_first_of("\r\n") != std::string::npos) return false;
         preedit = input.text;
         preeditCursor = std::min(input.cursor, preedit.size());
@@ -249,7 +249,7 @@ bool TextEditor::textInput(const EtTextInput& input) {
 
 void TextEditor::setGeometry(int32 x, int32 y, int32 w, int32 h) {
     const bool resized = getW() != w || getH() != h;
-    EtWidget::setGeometry(x, y, w, h);
+    ExBasic::setGeometry(x, y, w, h);
     if (resized) reveal();
 }
 
@@ -293,7 +293,7 @@ void TextEditor::apply(const Edit& edit, bool forward) {
     preedit.clear();
     size_t end = edit.start + to.size();
     // Inserting or removing text can join the two neighbouring clusters.
-    if (forward && end && end < buffer.size()) end = etNextGrapheme(buffer, etPrevGrapheme(buffer, end));
+    if (forward && end && end < buffer.size()) end = exNextGrapheme(buffer, exPrevGrapheme(buffer, end));
     cursor = forward ? Cursor{end, end} : edit.before;
     preferredCell = -1;
     reveal();
@@ -366,18 +366,18 @@ void TextEditor::indent(bool outdent) {
     }
 }
 
-bool TextEditor::key(const EtKey& k) {
-    if (k.mods & EtModAlt) return false;
-    if (!preedit.empty() && !(k.mods & EtModCtrl) && k.code != EtKeyCode::Char) {
-        if (k.code == EtKeyCode::Escape) return textInput({EtTextInput::Cancel, {}});
+bool TextEditor::key(const ExKey& k) {
+    if (k.mods & ExModAlt) return false;
+    if (!preedit.empty() && !(k.mods & ExModCtrl) && k.code != ExKeyCode::Char) {
+        if (k.code == ExKeyCode::Escape) return textInput({ExTextInput::Cancel, {}});
         return true;
     }
-    const bool ctrl = (k.mods & EtModCtrl) != 0;
-    const bool shift = (k.mods & EtModShift) != 0;
+    const bool ctrl = (k.mods & ExModCtrl) != 0;
+    const bool shift = (k.mods & ExModShift) != 0;
     const size_t p = cursor.caret;
     const size_t start = std::min(cursor.anchor, p), end = std::max(cursor.anchor, p);
     const int32 row = rowOf(p);
-    if (ctrl && k.code == EtKeyCode::Char) {
+    if (ctrl && k.code == ExKeyCode::Char) {
         switch (k.ch) {
             case U'a': cursor.anchor = 0; move(buffer.size(), true); break;
             case U'x':
@@ -395,28 +395,28 @@ bool TextEditor::key(const EtKey& k) {
         return true;
     }
     switch (k.code) {
-        case EtKeyCode::Char:
-            (void)textInput({EtTextInput::Commit, k.text});
+        case ExKeyCode::Char:
+            (void)textInput({ExTextInput::Commit, k.text});
             break;
-        case EtKeyCode::Return: {
+        case ExKeyCode::Return: {
             const size_t from = lines[rowOf(start)];
             const size_t until = std::min(start, buffer.find_first_not_of(" \t", from));
             replace(start, end, newline + buffer.substr(from, until - from));
             break;
         }
-        case EtKeyCode::Tab: indent(shift); break;
-        case EtKeyCode::Delete: replace(start, start < end ? end : etNextGrapheme(buffer, p), ""); break;
-        case EtKeyCode::BackSpace: replace(start < end ? start : etPrevGrapheme(buffer, p), end, ""); break;
-        case EtKeyCode::Left: move(!shift && start < end ? start : etPrevGrapheme(buffer, p), shift); break;
-        case EtKeyCode::Right: move(!shift && start < end ? end : etNextGrapheme(buffer, p), shift); break;
-        case EtKeyCode::Home: move(ctrl ? 0 : lines[row], shift); break;
-        case EtKeyCode::End: move(ctrl ? buffer.size() : endOf(row), shift); break;
-        case EtKeyCode::Up:
-        case EtKeyCode::Down:
-        case EtKeyCode::PageUp:
-        case EtKeyCode::PageDown: {
-            const bool up = k.code == EtKeyCode::Up || k.code == EtKeyCode::PageUp;
-            const bool page = k.code == EtKeyCode::PageUp || k.code == EtKeyCode::PageDown;
+        case ExKeyCode::Tab: indent(shift); break;
+        case ExKeyCode::Delete: replace(start, start < end ? end : exNextGrapheme(buffer, p), ""); break;
+        case ExKeyCode::BackSpace: replace(start < end ? start : exPrevGrapheme(buffer, p), end, ""); break;
+        case ExKeyCode::Left: move(!shift && start < end ? start : exPrevGrapheme(buffer, p), shift); break;
+        case ExKeyCode::Right: move(!shift && start < end ? end : exNextGrapheme(buffer, p), shift); break;
+        case ExKeyCode::Home: move(ctrl ? 0 : lines[row], shift); break;
+        case ExKeyCode::End: move(ctrl ? buffer.size() : endOf(row), shift); break;
+        case ExKeyCode::Up:
+        case ExKeyCode::Down:
+        case ExKeyCode::PageUp:
+        case ExKeyCode::PageDown: {
+            const bool up = k.code == ExKeyCode::Up || k.code == ExKeyCode::PageUp;
+            const bool page = k.code == ExKeyCode::PageUp || k.code == ExKeyCode::PageDown;
             const int32 delta = (up ? -1 : 1) * (page ? visibleRows() : 1);
             const int32 target = std::clamp(row + delta, 0, static_cast<int32>(lines.size()) - 1);
             const int32 cell = preferredCell < 0 ? cellOf(buffer, lines[row], p) : preferredCell;
@@ -424,7 +424,7 @@ bool TextEditor::key(const EtKey& k) {
             preferredCell = cell;
             break;
         }
-        case EtKeyCode::Escape:
+        case ExKeyCode::Escape:
             if (start == end) return false;
             move(p, false);
             break;
@@ -516,9 +516,9 @@ uint32 token(std::string_view row, size_t& pos) {
 
 } // namespace
 
-void TextEditor::paint(ExCairo& cr, const ExCairo::Rect& rc) {
+void TextEditor::paint(Exgl& cr, const Exgl::Rect& rc) {
     paintFrame(cr, rc);
-    cr_t* c = cr.cr();
+    exgl_t* c = cr.cr();
     const int32 count = static_cast<int32>(lines.size());
     const int32 last = std::min(count, top + visibleRows() + 1);
     const int32 current = rowOf(displayOffset());
@@ -528,18 +528,18 @@ void TextEditor::paint(ExCairo& cr, const ExCairo::Rect& rc) {
     const int32 right = left + width / cellWidth + 1;
     auto* const face = fontFace();
 
-    cr_save(c);
+    exgl_save(c);
     // The system monospace alias can be missing on embedded targets.
-    // EtRes falls back to the registered UI face when the code font is absent.
+    // ExRes falls back to the registered UI face when the code font is absent.
     auto* const codeFace = resources().font("__editorCode");
-    if (codeFace) cr_set_font_face(c, codeFace);
-    else cr_select_font_face(c, "monospace", CR_FONT_SLANT_NORMAL, CR_FONT_WEIGHT_NORMAL);
-    cr_set_font_size(c, getFontSize());
-    cr_font_extents_t metrics{};
-    cr_font_extents(c, &metrics);
+    if (codeFace) exgl_set_font_face(c, codeFace);
+    else exgl_set_font_face(c, fontFace());
+    exgl_set_font_size(c, getFontSize());
+    exgl_font_extents_t metrics{};
+    exgl_font_extents(c, &metrics);
     const int32 baseline = static_cast<int32>((rowHeight + metrics.ascent - metrics.descent + 1.) / 2.);
-    cr_text_extents_t glyph{};
-    cr_text_extents(c, "0", &glyph);
+    exgl_text_extents_t glyph{};
+    exgl_text_extents(c, "0", &glyph);
     const bool fixed = glyph.x_advance == cellWidth && resources().hasFont("__editorCode");
     for (int32 row = top; row < last; ++row) {
         const auto y = rc.y + topPad + (row - top) * rowHeight;
@@ -548,13 +548,13 @@ void TextEditor::paint(ExCairo& cr, const ExCairo::Rect& rc) {
         }
         const auto number = std::to_string(row + 1);
         EditorStyle::source(c, row == current ? 0xffc6c6c6U : 0xff858585U);
-        cr_move_to(c, rc.x + margin - 18 - number.size() * glyph.x_advance, y + baseline);
-        cr_show_text(c, number.c_str());
+        exglText(c, number.c_str(), rc.x + margin - 18 - number.size() * glyph.x_advance, y + baseline);
     }
 
-    cr_save(c);
-    cr_rectangle(c, rc.x + margin, rc.y, width, rc.h);
-    cr_clip(c);
+    exgl_save(c);
+    exgl_new_path(c);
+    exgl_rectangle(c, rc.x + margin, rc.y, width, rc.h);
+    exgl_clip(c);
     for (int32 row = top; row < last; ++row) {
         const auto y = rc.y + topPad + (row - top) * rowHeight;
         const size_t start = lines[row], end = endOf(row);
@@ -601,18 +601,17 @@ void TextEditor::paint(ExCairo& cr, const ExCairo::Rect& rc) {
             const auto run = text.substr(first, grid.byte(i) - first);
             EditorStyle::source(c, color);
             if (!documentFont && fixed) {
-                cr_move_to(c, x, y + baseline);
-                cr_show_text(c, std::string(run).c_str());
+                exglText(c, std::string(run).c_str(), x, y + baseline);
                 continue;
             }
             const bool switchFace = documentFont && face && face != codeFace;
             if (switchFace) {
-                cr_save(c);
-                cr_set_font_face(c, face);
+                exgl_save(c);
+                exgl_set_font_face(c, face);
             }
-            EtTextLayout layout;
+            ExTextLayout layout;
             if (layout.shape(c, run, tabSize * cellWidth, cellWidth)) layout.draw(c, x, y + baseline);
-            if (switchFace) cr_restore(c);
+            if (switchFace) exgl_restore(c);
         }
         if (row == current && getFlags(Ex_Focused)) {
             if (!preedit.empty()) {
@@ -625,11 +624,11 @@ void TextEditor::paint(ExCairo& cr, const ExCairo::Rect& rc) {
             cr.fill_rect_rgba({x, y + 1, 2., rowHeight - 2.}, toColor(0xffaeafadU));
         }
     }
-    cr_restore(c);
+    exgl_restore(c);
     const auto thumb = scrollbar(getH(), count, visibleRows(), top);
     if (thumb.travel > 0) {
         cr.fill_rect_rgba({rc.x + rc.w - barWidth, rc.y + thumb.y, double(barWidth), double(thumb.height)},
                           toColor(0xff484848U));
     }
-    cr_restore(c);
+    exgl_restore(c);
 }

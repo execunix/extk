@@ -1,5 +1,6 @@
 #
 # Copyleft 2007 C.H Park <execunix@gmail.com>
+# SPDX-License-Identifier: MPL-2.0
 #
 
 #############################################################################
@@ -22,7 +23,6 @@ SUBDIRS := target-ar
 ifneq ($(CONF_SDK),MSYS64)
 SUBDIRS += target-so
 endif
-RENDERER ?= exgl
 SUBGOALS := $(or $(filter all clean release install,$(MAKECMDGOALS)),all)
 DIR_OPTIONS := $(if $(OUTDIR),OUTDIR="$(abspath $(OUTDIR))") $(if $(PKGDIR),PKGDIR="$(abspath $(PKGDIR))")
 
@@ -38,11 +38,6 @@ libec2:
 libex2: $(SUBDIRS)
 
 $(SUBDIRS):
-ifeq ($(RENDERER),both)
-	$(MAKE) -C $@ $(SUBGOALS) RENDERER=cairo $(DIR_OPTIONS)
-	$(MAKE) -C $@ $(SUBGOALS) RENDERER=exgl $(DIR_OPTIONS)
-else
-	$(MAKE) -C $@ $(SUBGOALS) RENDERER=$(RENDERER) $(DIR_OPTIONS)
-endif
+	$(MAKE) -C $@ $(SUBGOALS) $(DIR_OPTIONS)
 
 .PHONY: all clean release install libec2 libex2 $(SUBDIRS)

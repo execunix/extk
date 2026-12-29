@@ -1,12 +1,13 @@
 #
 # Copyleft 2007 C.H Park <execunix@gmail.com>
+# SPDX-License-Identifier: MPL-2.0
 #
 
 #############################################################################
 # Tool Chain
 TOPDIR := ../..
 include $(TOPDIR)/mkcore/config.mk
-include $(TOPDIR)/libex2/renderer.mk
+include $(TOPDIR)/libex2/exgl.mk
 
 # Should be setup first the toolchain.
 # . /opt/fsl-imx-xwayland/5.15-kirkstone/environment-setup-cortexa9t2hf-neon-poky-linux-gnueabi
@@ -18,8 +19,8 @@ include $(TOPDIR)/libex2/renderer.mk
 # make RELEASE_BUILD=y -j$(nproc)
 # make CONF_X11=y -j$(nproc)
 
-OBJDIR := $(OUTDIR)/$(TGTDIR)$(CONF)$(MACH)$(RENDER_SUFFIX)/_
-TARGET := $(OUTDIR)/libex2$(CONF)$(MACH)$(RENDER_SUFFIX).so
+OBJDIR := $(OUTDIR)/$(TGTDIR)$(CONF)$(MACH)/_
+TARGET := $(OUTDIR)/libex2$(CONF)$(MACH).so
 
 DFLAG += -Wall
 #DFLAG += -fshort-wchar
@@ -36,64 +37,35 @@ DFLAG += -DLIBEX2
 DFLAG += -DGTK3_CFLAGS -DLINUX -DWL_EGL_PLATFORM
 #DFLAG += -D_ADD_DEF_TEMPLATE_ # Keep the line.
 
-CSRCS += $(sort $(wildcard ../*.c))
-CCSRCS += $(sort $(wildcard ../*.cc))
-CXXSRCS += $(sort $(wildcard ../*.cpp))
-ifeq ($(RENDERER),exgl)
-CXXSRCS := $(filter-out ../excairo.cpp,$(CXXSRCS))
-else
-CXXSRCS := $(filter-out ../exgl%.cpp,$(CXXSRCS)) ../exglbitmap.cpp
-endif
+GUI_DIRS := ../excu ../exgl ../extk
+CSRCS += $(sort $(wildcard $(addsuffix /*.c,$(GUI_DIRS))))
+CCSRCS += $(sort $(wildcard $(addsuffix /*.cc,$(GUI_DIRS))))
+CXXSRCS += $(sort $(wildcard $(addsuffix /*.cpp,$(GUI_DIRS))))
 #CXXSRCS += $(sort $(wildcard template/*.cpp)) # Keep the line.
 
 COBJS = $(addprefix $(OBJDIR)/, $(addsuffix .o, $(basename $(CSRCS))))
 CXXOBJS = $(addprefix $(OBJDIR)/, $(addsuffix .o, $(basename $(CCSRCS))))
 CXXOBJS += $(addprefix $(OBJDIR)/, $(addsuffix .o, $(basename $(CXXSRCS))))
 
-INCS += -I..
+INCS += $(EXTK_INCS)
 ifeq ($(CONF_X11), y)
 INCS += -I$(SDKTARGETSYSROOT)/usr/include/X11
 endif
-ifeq ($(RENDERER),exgl)
 INCS += -I$(SDKTARGETSYSROOT)/usr/include/libpng16
-else
-INCS += -I$(SDKTARGETSYSROOT)/usr/include/gtk-3.0
-INCS += -I$(SDKTARGETSYSROOT)/usr/include/gio-unix-2.0
-INCS += -I$(SDKTARGETSYSROOT)/usr/include/libdrm
-INCS += -I$(SDKTARGETSYSROOT)/usr/include/pango-1.0
-INCS += -I$(SDKTARGETSYSROOT)/usr/include/harfbuzz
-INCS += -I$(SDKTARGETSYSROOT)/usr/include/fribidi
-INCS += -I$(SDKTARGETSYSROOT)/usr/include/atk-1.0
-INCS += -I$(SDKTARGETSYSROOT)/usr/include/uuid
-INCS += -I$(SDKTARGETSYSROOT)/usr/include/libpng16
-INCS += -I$(SDKTARGETSYSROOT)/usr/include/gdk-pixbuf-2.0
-INCS += -I$(SDKTARGETSYSROOT)/usr/include/libmount
-INCS += -I$(SDKTARGETSYSROOT)/usr/include/blkid
-INCS += -I$(SDKTARGETSYSROOT)/usr/include/glib-2.0
-ifeq ($(if $(filter _a64 _arm,$(MACH)),y,), y)
-INCS += -I$(SDKTARGETSYSROOT)/usr/lib/glib-2.0/include
-else
-INCS += -I/usr/lib/x86_64-linux-gnu/glib-2.0/include
-endif
-INCS += -I$(SDKTARGETSYSROOT)/usr/include/cairo
-INCS += -I$(SDKTARGETSYSROOT)/usr/include/pixman-1
-INCS += -I$(SDKTARGETSYSROOT)/usr/include/freetype2
-INCS += -I$(SDKTARGETSYSROOT)/usr/src/debug/libpng/1.6.37-r0/libpng-1.6.37
-INCS += -I../pdupdfr-24.03.0
-INCS += -I../pdupdfr-24.03.0/fofi -I../pdupdfr-24.03.0/goo
-INCS += -I../pdupdfr-24.03.0/pdupdfr -I../pdupdfr-24.03.0/spladt
-endif
 #INCS += -Itemplate/include # Keep the line.
 
 LIBS += -L..
 LIBS += -lpthread -lm
+ifeq ($(CONF_X11),y)
+LIBS += -lX11
+endif
 LIBS += $(RENDER_LIBS)
 #LIBS += -ltemplate # Keep the line.
 
 #VPATH = . # deprecated
 STRIP ?= $(CCPREFIX)strip
 
-CFLAGS = $(DFLAG) $(INCS) -fPIC
+CFLAGS = $(DFLAG) $(INCS) $(CPPFLAGS) -fPIC
 SDFLAGS = $(LIBS) -shared
 CXXFLAGS = $(CFLAGS) -std=c++17
 include $(TOPDIR)/libex2/profile.mk
@@ -119,7 +91,7 @@ $(OBJDIR)/%.o: %.cpp $(OBJDIR)/%.d
 	@mkdir -p $(dir $@)
 	$(CXX) $(DEPFLAGS) $(CXXFLAGS) -c $< -o $@
 
-$(TARGET): $(COBJS) $(CXXOBJS) ../ex2.h Makefile
+$(TARGET): $(COBJS) $(CXXOBJS) ../extk/extk2.h Makefile
 	$(CXX) $(filter %.o,$^) $(SDFLAGS) -o $@
 
 strip: all

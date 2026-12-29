@@ -8,7 +8,7 @@
     <ClCompile>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
-      <AdditionalIncludeDirectories>..\..\libex2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\..\libex2\excu;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>WIN32;EX_CORE_ONLY;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <PreprocessorDefinitions Condition="'$(Configuration)'=='Debug'">_DEBUG;DPRINT;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <PreprocessorDefinitions Condition="'$(Configuration)'=='Release'">NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
@@ -25,40 +25,38 @@
     </ClCompile>
   </ItemDefinitionGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)'=='libec2'">
-    <ClCompile Include="..\..\libex2\excallback.cpp" />
-    <ClCompile Include="..\..\libex2\exdebug.cpp" />
-    <ClCompile Include="..\..\libex2\exevent.cpp" />
-    <ClCompile Include="..\..\libex2\exiconv.cpp" />
-    <ClCompile Include="..\..\libex2\exlink.cpp" />
-    <ClCompile Include="..\..\libex2\exmemory.cpp" />
-    <ClCompile Include="..\..\libex2\exobject.cpp" />
-    <ClCompile Include="..\..\libex2\exoverlap.cpp" />
-    <ClCompile Include="..\..\libex2\exserial.cpp" />
-    <ClCompile Include="..\..\libex2\exsocket.cpp" />
-    <ClCompile Include="..\..\libex2\exstream.cpp" />
-    <ClCompile Include="..\..\libex2\exthread.cpp" />
-    <ClCompile Include="..\..\libex2\extimer.cpp" />
-    <ClCompile Include="..\..\libex2\extools.cpp" />
-    <ClCompile Include="..\..\libex2\exwatch.cpp" />
-    <ClCompile Include="..\..\libex2\exwatch_w32.cpp" />
-    <ClInclude Include="..\..\libex2\ec2.h" />
-    <ClInclude Include="..\..\libex2\excallback.h" />
-    <ClInclude Include="..\..\libex2\exconfig.h" />
-    <ClInclude Include="..\..\libex2\exdebug.h" />
-    <ClInclude Include="..\..\libex2\exevent.h" />
-    <ClInclude Include="..\..\libex2\exiconv.h" />
-    <ClInclude Include="..\..\libex2\exlink.h" />
-    <ClInclude Include="..\..\libex2\exmemory.h" />
-    <ClInclude Include="..\..\libex2\exobject.h" />
-    <ClInclude Include="..\..\libex2\exoverlap.h" />
-    <ClInclude Include="..\..\libex2\exserial.h" />
-    <ClInclude Include="..\..\libex2\exsocket.h" />
-    <ClInclude Include="..\..\libex2\exstream.h" />
-    <ClInclude Include="..\..\libex2\exthread.h" />
-    <ClInclude Include="..\..\libex2\extimer.h" />
-    <ClInclude Include="..\..\libex2\extools.h" />
-    <ClInclude Include="..\..\libex2\extypes.h" />
-    <ClInclude Include="..\..\libex2\exwatch.h" />
+    <ClCompile Include="..\..\libex2\excu\excallback.cpp" />
+    <ClCompile Include="..\..\libex2\excu\exdebug.cpp" />
+    <ClCompile Include="..\..\libex2\excu\exiconv.cpp" />
+    <ClCompile Include="..\..\libex2\excu\exlink.cpp" />
+    <ClCompile Include="..\..\libex2\excu\exmemory.cpp" />
+    <ClCompile Include="..\..\libex2\excu\exobject.cpp" />
+    <ClCompile Include="..\..\libex2\excu\exoverlap.cpp" />
+    <ClCompile Include="..\..\libex2\excu\exserial.cpp" />
+    <ClCompile Include="..\..\libex2\excu\exsocket.cpp" />
+    <ClCompile Include="..\..\libex2\excu\exstream.cpp" />
+    <ClCompile Include="..\..\libex2\excu\exthread.cpp" />
+    <ClCompile Include="..\..\libex2\excu\extimer.cpp" />
+    <ClCompile Include="..\..\libex2\excu\extools.cpp" />
+    <ClCompile Include="..\..\libex2\excu\exwatch.cpp" />
+    <ClCompile Include="..\..\libex2\excu\exwatch_w32.cpp" />
+    <ClInclude Include="..\..\libex2\excu\excu2.h" />
+    <ClInclude Include="..\..\libex2\excu\excallback.h" />
+    <ClInclude Include="..\..\libex2\excu\exconfig.h" />
+    <ClInclude Include="..\..\libex2\excu\exdebug.h" />
+    <ClInclude Include="..\..\libex2\excu\exiconv.h" />
+    <ClInclude Include="..\..\libex2\excu\exlink.h" />
+    <ClInclude Include="..\..\libex2\excu\exmemory.h" />
+    <ClInclude Include="..\..\libex2\excu\exobject.h" />
+    <ClInclude Include="..\..\libex2\excu\exoverlap.h" />
+    <ClInclude Include="..\..\libex2\excu\exserial.h" />
+    <ClInclude Include="..\..\libex2\excu\exsocket.h" />
+    <ClInclude Include="..\..\libex2\excu\exstream.h" />
+    <ClInclude Include="..\..\libex2\excu\exthread.h" />
+    <ClInclude Include="..\..\libex2\excu\extimer.h" />
+    <ClInclude Include="..\..\libex2\excu\extools.h" />
+    <ClInclude Include="..\..\libex2\excu\extypes.h" />
+    <ClInclude Include="..\..\libex2\excu\exwatch.h" />
   </ItemGroup>
 
   <PropertyGroup Condition="'$(MSBuildProjectName)'=='appcore'">

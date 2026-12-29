@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #include "testcase.h"
@@ -8,6 +8,9 @@
 #include <algorithm>
 #include <cerrno>
 #include <cstring>
+#ifdef WIN32
+#include <winsock2.h>
+#endif
 
 namespace core {
 namespace {
@@ -65,6 +68,7 @@ struct StreamProbe {
         const size_t n = encode(bytes, h);
         // Alternate a split inside the header and one before the last byte.
         writer.quota = prefix = (h.seq & 1U) ? HeaderSize / 2 : n - 1;
+        if (r.cancelled()) return Ex_Break;
         if (!writer.write(bytes, n) || writer.pending() != n - prefix ||
             std::memcmp(output.output.data(), bytes + prefix, n - prefix)) {
             r.fail("short write did not preserve the suffix", writer.getError());
@@ -88,7 +92,7 @@ struct StreamProbe {
         if (prefix && packet->available >= prefix) {
             if (packet->available != prefix || !writer.pending()) {
                 r.fail("stream did not stop at the requested split");
-            } else {
+            } else if (!r.cancelled()) {
                 prefix = 0;
                 writer.resume();
             }
@@ -122,6 +126,11 @@ struct StreamProbe {
     }
 
     void run() {
+#ifdef WIN32
+        if (exErrnoFromWin32(ERROR_SEM_TIMEOUT) != EX_TIMEDOUT ||
+            exErrnoFromWinsock(WSAETIMEDOUT) != EX_TIMEDOUT)
+            return r.fail("stream timeout error mapping failed");
+#endif
         if (!reader.prepareBuffers(input.buffers()) || !writer.prepareBuffers(output.buffers()) ||
             !reader.linkFramerDirect(this, &StreamProbe::frame) ||
             !reader.linkDirect(this, &StreamProbe::onIo) ||
@@ -130,6 +139,7 @@ struct StreamProbe {
             return r.fail("stream buffer or callback preparation failed");
         if (!server.listen(&r.watch, ExSockAddr::loopback(0)))
             return r.fail("stream listen", server.getError());
+        if (r.cancelled()) return;
         if (!writer.connect(&r.watch, server.localAddress()))
             return r.fail("stream connect", writer.getError());
         next.init(&r.watch, this, &StreamProbe::send);

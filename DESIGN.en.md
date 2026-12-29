@@ -2,10 +2,24 @@
 
 [한국어](DESIGN.md)
 
-This document records design decisions for [extk-1.2/libex2/](extk-1.2/libex2/) and
-[extk-1.2/appdemo/](extk-1.2/appdemo/) as of 2026-12-27.
-Measurements began at `a4417c7`.
-The description includes the default renderer and modal API changes in `8f6c6bb`.
+[Design and migration guide](extk-1.2/docs/devnote/en/22_Integrated_Design.md) ·
+[Widget hierarchy](extk-1.2/docs/devnote/en/img/22-01-widget-hierarchy.svg)
+
+[Branch history](#14-branch-history-and-implementation) ·
+[Public interfaces](#142-public-interfaces-and-project-migration) ·
+[Type sizes](#143-current-type-sizes-and-rebuild-scope) ·
+[Verification](#144-verification-by-area)
+
+Console and GUI builds each compile the [common sources](extk-1.2/libex2/excu/) with their own
+settings.
+`libex2` includes [graphics operations](extk-1.2/libex2/exgl/) and the
+[GUI foundation](extk-1.2/libex2/extk/).
+Apps using common widgets or the builder runtime add [libextk](extk-1.2/libex2/exux/README.en.md).
+Rebuild libraries and apps together when public headers, type layouts, or generated code change.
+
+Measurements began at `a4417c7` and apply to the configurations identified in each section.
+The default renderer and modal API changed in `8f6c6bb`.
+
 The callback migration also covers `libextk` and the other applications in the current build.
 [appcai](extk-1.2/appcai/README.en.md) was ported to `libex2` and `libextk` after the measurements.
 
@@ -14,839 +28,954 @@ The callback migration also covers `libextk` and the other applications in the c
 | Capturing lambdas | Implemented | The owner supplies fixed-size storage for the callable. |
 | Fixed callback pool | Implemented | The GUI thread’s watch has one fixed pool. It warns when usage reaches 80%. |
 | Callback list | Implemented | The owner links its `ExCallback` directly and removes it with `unbind()`. |
-| Communication between watches | Implemented | Linux and Windows share a 64-entry work queue design. Each platform uses its own wake mechanism. |
+| Communication between watches | Implemented | The queue holds 64 posts by default. Caller storage accepts powers of two from 1 to 64. A separate slot can hold the latest state. |
 | [libec2](extk-1.2/libex2/CORE.en.md) | Console | Handle I/O and timers without a display. Use appcore to verify communication. |
-| [libex2](extk-1.2/libex2/ex2.h) | User experience (UX) | Add widgets, focus navigation, and rendering to common event handling to update the screen in response to user input. |
-| I/O and timers | Implemented | Reserve I/O slots at initialization. Each timer stores its own links. |
-| CPU renderer | EXGL by default | appdemo uses font and image packs. libextk separates its default Cairo configuration from its EXGL configuration for fixed text. |
+| [libex2](extk-1.2/libex2/extk/extk2.h) | User experience (UX) | Add widgets, focus navigation, and rendering to common event handling to update the screen in response to user input. |
+| [libextk](extk-1.2/libex2/exux/Makefile) | Extended widgets | Use [`<exux2.h>`](extk-1.2/libex2/exux/exux2.h) for common widgets and [`<exbuilder.h>`](extk-1.2/libex2/exux/exbuilder.h) for XML and code generation. |
+| I/O and timers | Implemented | The owner can supply I/O slots. Timers accept millisecond or microsecond delays and absolute deadlines. |
+| GUI queue | `ExMsgFifo` | Copy messages under the lock and reclaim expired slots. A GUI message and a post to a watch use separate queues. |
+| Modal loops | GUI only | Register the control before showing the widget. Record the first response and return from the innermost call first. |
+| Widgets and XML | `ExBasic` | `ExLabel` draws an image and text. The C++ button inherits this behavior. XML has its own button class. |
+| CPU renderer | EXGL by default | libex2 and libextk use EXGL. appdemo uses EXGL font and image packs or draws with Cairo. |
 | Image decoders | Implemented | Preserve PNG colors and alpha and use smaller temporary buffers for BMP and JPEG. |
 | Bitmap operations | Implemented | Both renderers share pixel operations. `ExImage` cannot be copied or moved. |
-| C++ RTTI and exceptions | Implemented | Both options default to `n` for EXGL and `y` for Cairo. |
+| C++ RTTI and exceptions | Implemented | Both options default to `y` regardless of the renderer. |
 | Windows Unicode | Implemented | Keep strings in UTF-8 and convert to UTF-16 at the Win32 API boundary. |
 | Image file input | Implemented | All three decoders use `ExIoFd`. The caller that opens the file closes it. |
 
 ## 1. Initialization and ownership
 
-After the embedded app enters the main loop, the goal is to process iterations without additional
-memory allocation.
-Allows image decoding, font bitmap loading, back buffer and watch storage during initialization.
-If you run out of space, reject the new request or keep the last completed screen.
-There is no way to increase the space in the heap to continue processing.
+The goal is to run recurring work without allocating memory after startup.
+Decode images, load bitmap fonts, and prepare back buffers and watch storage before the main loop.
+Fixed queues and regions never grow on the heap.
+On exhaustion, the application may have to reject work or retain the last complete frame.
 
-This condition is limited to the verified route.
-[Menu popup](extk-1.2/appdemo/src/view/wgtmenu.cpp) registers callbacks in the fixed pool, but popup
-objects and menu item arrays are dynamically assigned each time they are opened.
-You should also check the lifetime connection, lambda internal code and the allocation of external
-libraries separately.
-When the app calls `ExImage::load()` again during execution, it can allocate new memory for decoding
-and pixel storage.
+Allocation counts apply only to the paths tested.
+The [menu popup](extk-1.2/appdemo/src/view/wgtmenu.cpp) uses a fixed callback pool but allocates
+the popup and its item array each time it opens.
+Lifetime tracking, code inside lambdas, and third-party libraries may also allocate.
+Calling `ExImage::load()` again can allocate decoder and pixel storage.
 
 ## 2. Callbacks and ExWatch
 
-### 2.1. Save callback and register a list
+### 2.1. Callback storage and list registration
 
-[ExCallback and ExDrawFunc](extk-1.2/libex2/excallback.h) creates captures directly in a fixed
-repository and shares calls and death codes.
-`ExCallback` binds function call information and pointer four-size capture storage to the public.
-Confirm with `ExCallback::fits<S, C, F>()` and save with `cb.bind<S, C>(fn)`.
-Compiling fails when the capacity and alignment limit are exceeded.
-Use `ExCallback` for watch notifications and I/O capture.
+[ExCallback](extk-1.2/libex2/excu/excallback.h) and [ExDrawFunc](extk-1.2/libex2/extk/excbfunc.h)
+construct captures in fixed storage and share the code that invokes and destroys them.
+`ExCallback` uses a union to hold either function call metadata or a capture no larger than
+four pointers.
+Check the fit with `ExCallback::fits<S, C, F>()` and bind the target with `cb.bind<S, C>(fn)`.
+Exceeding either the size or alignment limit causes a compile-time error.
+Watch notifications and I/O callbacks also use `ExCallback` for captures.
 
-[Callback list](extk-1.2/libex2/excallback.h) sets a separate instance for normal callback,
-type-specific listener, widget listener, window filter and handler.
-[List Templates](extk-1.2/libex2/excallback.h) shares
-[Connections and Call Codes](extk-1.2/libex2/excallback.cpp) with only the head pointer for each
-bucket.
-`ExCallback::List<N>`'s default bucket count is 1, and it allows for 2 to the power greater than 0.
+Ordinary callbacks, typed listeners, widget listeners, window filters, and window handlers
+each have a separate [callback list](extk-1.2/libex2/excu/excallback.h).
+The [list template](extk-1.2/libex2/excu/excallback.h) stores only a head pointer per bucket.
+All buckets share the [linking and dispatch code](extk-1.2/libex2/excu/excallback.cpp).
+The bucket count in `ExCallback::List<N>` defaults to 1 and must be a positive power of two.
 
-| List | Number of buckets | x64 roll size |
+| List | Buckets | List size on x64 |
 | --- | ---: | ---: |
-| `ExCallbackList`, `ExWindow` filter and handler respectively | 1 | 32 B |
-| `ExListenerList`, `ExWidget`, listener each | 4 | 56 B |
+| `ExCallbackList` and each `ExWindow` filter or handler list | 1 | 32 B |
+| `ExListenerList` and each `ExWidget` listener list | 4 | 56 B |
 
-Your bucket will be selected as the `type & 3U` you specified when you registered and when you
-called.
-The `cbinfo->type` can deliver detailed gestures, such as pressing or moving.
-In the same bucket, the total type is compared, so there is no effect on the number of event types
-that can be registered.
-If you call nested with another bucket, the pending changes clean up at the end of the outermost
-call.
-Complete removal and unlink management checks all buckets.
+With four buckets, both registration and dispatch select the bucket using `type & 3U`.
+`cbinfo->type` can carry a more specific action, such as a press or a move.
+Dispatch compares the full type within the bucket, so the number of buckets does not limit the
+number of event types.
+Pending changes take effect when the outermost call returns, even if nested calls use other buckets.
+Clearing the list and disconnecting managed links both check every bucket.
 
-`ExCallback` keeps the registration list, the address of the pointer pointing to itself, the next
-node, type, priority, and flag directly.
-The pointer pointing to itself is the head of the bucket or the `next` of the front node.
-`unbind()` unregisters without finding nodes in the bucket.
-Prevent both copying and moving so that the address changes or the link doesn't replicate.
-I don't have a `ExCallbackRef`.
-When you register the same function in multiple places at the same time, you prepare a separate
-object for each registration.
-To share the same capture state in multiple lists, the owner prepares a separate state and
-references it in each callback.
-The owner retains the reference target until the end of the last call.
+Each `ExCallback` stores its list, the address of the pointer that refers to it, the next node,
+the type, the priority, and the flags.
+The incoming pointer is either the bucket head or the preceding node’s `next` field.
+This lets `unbind()` remove the registration without searching the bucket.
+Disabling both copy and move operations keeps addresses stable and prevents duplicate links.
+There is no separate `ExCallbackRef`.
+To register the same function in several places at once, provide one object per registration.
+To share captured state across lists, store it separately and reference it from each callback.
+The owner must keep that state alive until the last call returns.
 
-- The registration function that receives objects such as `add(cb)` rejects duplicate registration
-  with empty objects.
-  The compatible paths that receive function pointers and receivers, the list assigns nodes.
-  To avoid additional assignments after initialization, use an object that is pre-prepared by the
-  caller.
-- `cb.unbind()` keeps functions and receivers and unregisters only lists of those objects.
-  Existing `remove()`s looking for functions and receivers remove the first match from the call
-  sequence.
-  Since the function addresses can be the same, it also distinguishes between regular and member
+- Registration functions that take objects, such as `add(cb)`, reject empty objects and duplicates.
+  In the compatibility overloads that take a function pointer and a receiver, the list allocates
+  a node.
+  To avoid allocations after initialization, supply a callback object prepared in advance.
+- `cb.unbind()` removes the list registration and preserves the function and receiver.
+  The existing `remove()` overload that takes a function and receiver removes the first match in
+  dispatch order.
+  It distinguishes free functions from member functions even if their addresses
+  coincide.
+- At equal priority, the most recently registered item runs first.
+  Dispatch skips removed items immediately.
+  New registrations take effect only after the outermost
+  call returns.
+  Removed objects can then be registered again.
+  If a node is destroyed earlier, the list adjusts the current and next positions of nested calls.
+  Keep the list, receiver, and captures alive until dispatch completes.
+- [ExGate](extk-1.2/libex2/excu/exlink.cpp) and timers store only call metadata for free and member
   functions.
-- If priority is available, call the registered item at a later time.
-  Items removed during the tour are skipped immediately and new registrations are valid from the end
-  of the outermost call.
-  Objects that have been unregistered can also be re-registered from then on.
-  If the object dies first, adjust the current and next entries in the nested call.
-  The list itself and receiver, capture, keep until the end of the call.
-- [ExGate](extk-1.2/libex2/exlink.cpp) and timer only store general and member function call
-  information.
-  The capturing lambda references the original object and places the referenced gate in a single
-  linked list.
-  Adding references takes a constant amount of time and may be proportional to the number of
-  connections when you turn them off.
-  Release references to `ExGate::unlink()` and `ExTimer::fini()`.
-  `ExTimer::stop()` only cancels reservations.
-  If the capture owner dies first, disconnect and clean up the timer.
-- `reset()` succeeds only after the list registration and release wait, capture generation,
-  call-out, and timer capture references have been completed.
-  If you destroy the owner itself during the capture execution, the program stops.
-  Owner destruction is postponed after the call is complete.
-- `ExWatch`'s I/O and `post()` only accept `ExCallback&` with a name.
-  Queues and I/O registrations borrow the owner-managed callback address.
-  Unregister, complete any pending or pending calls, and reuse the repository.
+  For a capturing lambda, they refer to the original object, which tracks the gates
+  that reference it in a singly linked list.
+  Adding a reference takes constant time.
+  Removing one may take time proportional to the number
+  of connections. Release references with `ExGate::unlink()` and `ExTimer::fini()`.
+  `ExTimer::stop()` only cancels the scheduled expiration.
+  Destroying the capture owner first disconnects the gates and cleans up the timer.
+- `reset()` requires the callback to be off the list with no pending removal, no capture under
+  construction, invocation, or destruction, and no gate or timer references to the capture.
+  Destroying the owner while its capture is running terminates the program.
+  Defer destruction until the call returns.
+- The `ExWatch` I/O and `post()` APIs take a named callback by `ExCallback&`.
+  The queue and I/O registrations borrow the address of the owner’s callback.
+  Unregister it and finish all running and pending calls before reusing its storage.
 
-The memory placement of public objects varies, so we rebuild libraries and apps together.
-From [The callback test](extk-1.2/appdemo/tests/watch_lambda.cpp) to Linux x86-64 GCC, C++17,
-`-O2 -fno-rtti -fno-exceptions`, we repeated capture creation, node registration, call, release, and
-destruction 1,000 times, and normal `new` and `delete` calls were 0 times, respectively.
-[Timer Test](extk-1.2/appdemo/tests/watch_timer.cpp) confirms the refusal to reset during capture
-and cancellation of the reservation in the event of the owner's death.
+Rebuild the libraries and applications together because the public object layouts have changed.
+The [callback test](extk-1.2/appdemo/tests/watch_lambda.cpp) ran on Linux x86-64 with GCC,
+C++17, and `-O2 -fno-rtti -fno-exceptions`. It repeated capture construction, registration,
+invocation, removal, and destruction 1,000 times with zero calls to ordinary `new` or `delete`.
+The [timer test](extk-1.2/appdemo/tests/watch_timer.cpp) verifies that resetting a capture in
+use fails and that destroying its owner cancels the scheduled expiration.
 
 | x64 object size | Linux GCC | Windows MSVC |
 | --- | ---: | ---: |
-| General `ExCallback` before integration | 64 B | 48 B |
-| Integrated pre-registration node and 32 B capture owner total | 112 B | 96 B |
+| Ordinary `ExCallback` before integration | 64 B | 48 B |
+| Registration node plus owner of a 32 B capture before integration | 112 B | 96 B |
 | `ExCallback` after list integration | 80 B | 80 B |
-| Pre-standardization of call method `ExNotify` | 32 B | 16 B |
+| `ExNotify` before call standardization | 32 B | 16 B |
 
-Normal callbacks grew and the total size of listing registrations, including captures, decreased.
-`WndTest` and `WatchPilot` of `appdemo` directly register the timer that captured `this` only as a
-member function, so they do not maintain a separate capture store.
+Ordinary callbacks grew, while the total size of a list registration with a capture decreased.
+In `appdemo`, `WndTest` and `WatchPilot` now register member functions directly for timers that
+previously captured only `this`. This eliminates separate capture storage.
 
-#### 2.1.1. Call type and capture capacity
+#### 2.1.1. Call signatures and capture capacity
 
-[ExPolyFunc](extk-1.2/libex2/excallback.h) receives `Signature` and `Bytes`.
-The pointer values of regular and member functions are stored in bytes and restored in the
-registered format.
-Since the type-specific call function uses `std::invoke`, there is no need for a platform-specific
-call protocol branch.
-When comparing, check the pointer type and receiver, and compare the pointer value to the original
-format.
-The sender and argument of the event are forwarded to the format registered by the caller.
+[ExPolyFunc](extk-1.2/libex2/excu/excallback.h) takes `Signature` and `Bytes` as template arguments.
+It stores pointers to free and member functions as bytes and restores their types for calls.
+Using `std::invoke` for each type eliminates branches for platform-specific calling conventions.
+Comparison checks the pointer type and receiver, then compares the original typed pointers.
+The sender and event argument are passed using the types specified at registration.
 
-- `ExHookProc` and `ExFlushFunc`, with a capacity of 0, copy the call information.
-  The watch queue and I/O slots refer to the capture owner and do not extend their life.
-- `ExCallback` and `ExDrawFunc` limit capture to the four pointer sizes.
-  `ExCallback`, which is linked to the list, fixes the address, and `ExDrawFunc` only allows
-  movement.
-  The drawing capture must be able to move without exception.
-  [appdemo](extk-1.2/appdemo/src/view/wndmain.cpp)'s `toy.drawFunc` captures `this`.
-- The first argument of watch is receive `ExWatch*` and the second argument is data or
-  `const epoll_event*`.
-  Only the second argument is passed to an existing argument function.
+- `ExHookProc` and `ExFlushFunc` have zero capture capacity and copy the call metadata.
+  Watch queues and I/O slots reference the capture owner without extending its lifetime.
+- `ExCallback` and `ExDrawFunc` limit each capture to the size of four pointers.
+  `ExCallback` has a stable address for list links.
+  `ExDrawFunc` supports moves and can attempt a copy into an empty target with `tryCopyFrom()`.
+  Drawing captures must support nonthrowing moves.
+  In [appdemo](extk-1.2/appdemo/src/view/wndmain.cpp), `toy.drawFunc` captures `this`.
+- A widget drawing callback (`ExDrawFunc`) must never modify any widget.
+  Read widget state and draw only within the supplied region of the canvas.
+  The renderer uses the widget tree and update region during this pass.
+  Change state and call `damage()` in an input handler or timer callback.
+- The first argument to a watch callback is the receiving `ExWatch*`.
+  The second is the payload or a `const epoll_event*`.
+  During migration, legacy single-argument functions received only the second argument.
 
-| x64 size after standardization | Linux GCC | Windows MSVC |
+| Historical x64 size after call standardization | Linux GCC | Windows MSVC |
 | --- | ---: | ---: |
 | `ExCallback` | 80 B | 88 B |
 | `ExDrawFunc` | 48 B | 48 B |
-| `ExHookProc` and `ExFlushFunc` respectively | 32 B | 32 B |
+| `ExHookProc` and `ExFlushFunc`, each | 32 B | 32 B |
 | `ExWidget` | 592 B | 592 B |
 
-For the same unallocated test on Linux x86-64, when the drawing capture was created, moved, invoked,
-and decommissioned 1,000 times, the normal `new` and `delete` were 0 times, respectively.
-The size and alignment change, so we build libraries and apps together without mixing the previous
-objects.
+See [current type sizes](#143-current-type-sizes-and-rebuild-scope) for a separate measurement
+after adding embedded destruction and reclamation links.
 
-#### 2.1.2. Listener Bucket Comparison
+The same allocation test on Linux x86-64 repeated drawing capture construction, movement,
+invocation, and destruction 1,000 times with zero calls to ordinary `new` or `delete`.
+Size and alignment changed, so rebuild libraries and applications together using fresh object files.
 
-In Linux x86-64, `ExWidget` increased from 552 B to 576 B, and `ExCallback` maintained 80 B.
-[Fixed Storage Test](extk-1.2/appdemo/tests/watch_lambda.cpp) registers eight types in four buckets,
-calls them, and then repeats the individual release and total removal 1,000 times.
-In this section, the regular `new` and `delete` calls were 0 calls each.
+#### 2.1.2. Listener bucket comparison
 
-[appdemo Registration Code](extk-1.2/appdemo/src/view/wndmain.cpp)'s event combination was
-reproduced into `ExListenerList`, comparing it to a single list before the change.
-Fixed on one logical CPU under WSL Linux x86-64, Ryzen 7 5700G, GCC 13.3, C++17,
-`-O2 -fno-rtti -fno-exceptions` conditions.
-Each callback increases the counter and returns `Ex_Continue`.
-Measured 1 million thread CPU times after 10,000 prep calls and reordered the two versions 11 times.
+Before call standardization, adding buckets on Linux x86-64 increased `ExWidget` from 552 B to
+576 B. `ExCallback` remained at 80 B.
+The [fixed storage test](extk-1.2/appdemo/tests/watch_lambda.cpp) registered eight types in four
+buckets, dispatched them, removed individual items, and cleared the list.
+Across 1,000 iterations, the test recorded zero calls to ordinary `new` or `delete`.
 
-| Registration Configuration and Call Type | ns/call before change | 4Bulk ns/call |
+The benchmark reproduced the [appdemo event mix](extk-1.2/appdemo/src/view/wndmain.cpp) in
+`ExListenerList` and compared it with the previous single list.
+It ran on one logical CPU of a Ryzen 7 5700G under WSL Linux x86-64 with GCC 13.3, C++17,
+and `-O2 -fno-rtti -fno-exceptions`.
+Each callback incremented a counter and returned `Ex_Continue`.
+After 10,000 warm-up calls, each run measured thread CPU time over 1 million calls.
+The table gives medians from 11 runs, alternating the order of the two versions.
+
+| Registrations and event type | Single list (ns/call) | 4 buckets (ns/call) |
 | --- | ---: | ---: |
-| One of them is `Ex_CbActivate` | 5.56 | 5.52 |
-| Panel four, `Ex_CbActivate` | 7.13 | 5.38 |
-| Seven main windows, `Ex_CbActivate` | 10.00 | 8.58 |
-| Seven main windows, `Ex_CbLayout` | 8.71 | 6.03 |
-| Seven main windows, `Ex_CbGotFocus` | 8.65 | 5.73 |
-| If eight types collide in one bucket | 9.34 | 9.33 |
+| One registration, `Ex_CbActivate` | 5.56 | 5.52 |
+| Panel, four registrations, `Ex_CbActivate` | 7.13 | 5.38 |
+| Main window, seven registrations, `Ex_CbActivate` | 10.00 | 8.58 |
+| Main window, seven registrations, `Ex_CbLayout` | 8.71 | 6.03 |
+| Main window, seven registrations, `Ex_CbGotFocus` | 8.65 | 5.73 |
+| Eight types in the same bucket | 9.34 | 9.33 |
 
-The cost of touring was reduced when different types were distributed in different buckets.
-The difference is small if only one thing is registered or if all types are conflicted.
-Actual screen processing time and ARM board performance require separate measurements.
+Traversal cost fell when types were spread across buckets.
+The difference was small with a single registration or when all types mapped to the same bucket.
+Screen update time and performance on ARM boards require separate measurements.
 
-#### 2.1.3. Callback Type Fixed Pool and Copy Review
 
-The numbers below are the results of a replica of [Callback code](extk-1.2/libex2/excallback.h)
-outside the repository.
-The difference in size and performance between the prototype and the actual implementation was
-recorded in the next section.
+#### 2.1.3. Evaluating fixed pools and callback copies
 
-**Criteria for storing**
+The following measurements come from a prototype built outside the repository using a copy of
+the [callback code](extk-1.2/libex2/excu/excallback.h).
+The next section reports size and performance for the actual implementation.
 
-| Target | Suggestions | Basis |
+**Choosing storage**
+
+| Target | Proposed storage | Rationale |
 | --- | --- | --- |
-| Fixed listener and filter | Reuse the `ExCallback` prepared by the owner | You can register without a separate slot or copy. |
-| Change of listener and handler | `ExCallback` pool for every watch you own and separate only the type you need | You can share the same node type and get free space for important paths. |
-| `ExDrawFunc` | Retain storage in widget | We already have one for every widget. |
-| `ExFlushFunc`, `ExHookProc` | Keep copy of existing values | Windows and watch have a repository. |
-| `ExCallback` capture of watch and timer | Maintenance of Ownership | Cannot be recycled while referenced by queue, I/O, gate and timer. |
+| Fixed listeners and filters | Reuse the owner’s `ExCallback` | Direct registration needs no extra slot or copy. |
+| Variable numbers of listeners and handlers | One `ExCallback` pool per watch, split by type only when necessary | A common node type supports sharing, with separate capacity for critical paths. |
+| `ExDrawFunc` | Keep storage in the widget | Each widget already has one. |
+| `ExFlushFunc`, `ExHookProc` | Continue copying by value | The window and watch already provide storage. |
+| `ExCallback` captures for watches and timers | Keep ownership with the caller | Queues, I/O slots, gates, and timers can hold references that prevent reuse. |
 
-Your listener bucket determines the list you want to search.
-If you split each bucket to the store, certain types of registrations fail, even if you have room
-for other buckets.
-Only one watch changes the pool, and the other thread forwards the request to that watch.
-The pool will stay longer than the registration list and all handles.
+The four listener buckets determine which list to search.
+Dividing storage by bucket as well could cause registrations to fail while other buckets had room.
+Only the owning watch modifies the pool.
+Other threads send requests to that watch.
+The pool must outlive the registration lists and all handles.
 
-**Copy and Collect**
+**Copying and reclaiming slots**
 
-- Copy generation and substitution of nodes are still prohibited.
-  Suggestion API `tryAddCopy()` copies only the call targets to the empty slot and re-prioritizes
-  the type.
-  The connection pointer, gate, registration status and flag during the call do not replicate.
-- General and member functions copy the call information.
-  The capture had a type-specific copy function and limited it to a format that allowed simple copy
-  generation and simple extinction.
-  The state captured by the value is shared by the pointer and the object referenced by each copy
-  separately.
-  A mobile-only capture rejects replication and is registered directly by the owner.
-- The delete handle keeps the slot address and the 64-bit generation number.
-  Delete the pool and generation must match, and reject the previous handle after slot reuse.
-  Connect the `next` of the empty slot and treat the acquisition and return as O(1).
-- Return to pool in [Clearing the list](extk-1.2/libex2/excallback.cpp)'s `detach()`.
-  Direct deletion, `Ex_Remove`, full deletion and list extinction use the same path.
-  The slots deleted during nested calls are aggregated in use until the outermost call is finished
-  and actually separated.
-  Return the slot in the event of a registration failure and secure all or cancel all group
-  registrations.
+- Nodes still prohibit copy construction and assignment.
+  The proposed `tryAddCopy()` API copied only the target into a free slot and assigned a new type
+  and priority.
+  It excluded link pointers, gates, registration state, and active-call flags.
+- For free and member functions, the prototype copied the call metadata.
+  A type-specific copy function accepted only trivially copy-constructible and trivially
+  destructible captures.
+  Each copy had its own state for values captured by value.
+  Pointers and references continued
+  to share the objects they referred to.
+  Move-only captures required direct registration by the owner.
+- A removal handle held a slot address and a 64-bit generation number.
+  Removal required both pool and generation to match, so stale handles failed after slot reuse.
+  Linking free slots through `next` kept acquisition and return at O(1).
+- The [list implementation](extk-1.2/libex2/excu/excallback.cpp) returned slots in `detach()`.
+  Explicit removal, `Ex_Remove`, clearing the list, and list destruction all used this path.
+  Slots removed during nested calls counted as occupied until the outermost call returned and
+  the nodes detached.
+  Failed registrations returned their slots.
+  Batch registration either acquired every slot or rolled back the entire batch.
 
-**Capacity and Warning**
+**Capacity and warnings**
 
-[Popup Menu](extk-1.2/appdemo/src/view/wgtmenu.cpp) registers three listeners for each item.
-If you have 7 `Edit`s and 4 `Find and Replace`s, you need 33.
-There are 48 test capacities for popup-only pools except for menu bars and other widgets.
-On Linux x86-64, the slots are `ExCallback` 80 B, full pointer 8 B, and the generation number 8 B,
-96 B.
-The total management information 32 B is 4,640 B, and the handle that is stored outside is 16 B
-each.
-This is not the maximum concurrent usage of the entire app.
+The [popup menu](extk-1.2/appdemo/src/view/wgtmenu.cpp) registers three listeners per item.
+Displaying 7 `Edit` items and 4 `Find and Replace` items together requires 33 listeners.
+The prototype reserved 48 slots for popups, excluding the menu bar and other widgets.
+On Linux x86-64, each 96 B slot held an 80 B `ExCallback`, an 8 B pool pointer, and an 8 B
+generation number.
+With 32 B of pool metadata, the total was 4,640 B.
+Each externally stored handle added 16 B.
+These figures cover the popup pool alone.
+Peak usage for the entire application can differ.
 
-- Each pool uses a warning when it reaches the first `N - N / 5`.
-  If your usage drops below 70%, you may be warned again.
-  A pool with 48 slots will warn you when you write 39, and if you use less than 33, you will be
-  allowed the following warning.
-- The enrollment path only updates usage, maximum usage, number of failures, and usage at the time
-  of warning.
-  The output is handled by a fixed length buffer at a safe time for the watch.
-  In the test, 39 hits, reductions to 33 or less, were warned twice in the re-doing order.
-- If it is full, it will refuse new registration without switching to the heap.
-  Preserves the registration being used and increases the number of failures.
-  Existing `void` registration functions do not have a way to pass a failure, so a separate result
-  return API is required.
+- Each pool records a warning when usage first reaches `N - N / 5`.
+  Usage must fall to 70% or less to enable another warning.
+  A 48-slot pool warns at 39 occupied slots and rearms at 33 or fewer.
+- Registration updates only current and peak usage, the failure count, and usage at the warning.
+  The watch writes the warning to a fixed-length buffer at a safe point.
+  The test triggered two warnings by reaching 39 slots, dropping to 33 or fewer, and reaching
+  39 again.
+- A full pool rejects new registrations without falling back to the heap.
+  It preserves existing registrations and increments the failure count.
+  The existing `void` registration functions cannot report failure, so callers need a separate
+  API that returns a result.
 
-**Add and remove costs**
+**Registration and removal costs**
 
-Fixed on one logical CPU under WSL Linux x86-64, Ryzen 7 5700G, GCC 13.3, C++17,
-`-O2 -fno-rtti -fno-exceptions` conditions.
-I registered with `ExCallback::List<4>` with the same type and priority and deleted it in reverse
-order.
-They processed one or 32 at a time, measuring 131,072 pairs per session.
-This is the median of 11 times the elapsed time after the prep run and excludes the actual log
-output.
-The individual hours of registration and deletion are divided into 32, which includes timer costs.
+The benchmark ran on one logical CPU of a Ryzen 7 5700G under WSL Linux x86-64 with GCC 13.3,
+C++17, and `-O2 -fno-rtti -fno-exceptions`.
+It registered items of equal type and priority in `ExCallback::List<4>` and removed them in
+reverse order.
+Each run measured 131,072 registration and removal pairs, singly or in groups of 32.
+The table gives median elapsed times over 11 runs after warm-up, excluding log output.
+Separate registration and removal timings for groups of 32 include timer overhead.
 
-| Method | Dangun registration·Delete ns/pair | 32 registrations ns/pcs | 32 deletions ns/piece | 32 registration, deletion ns/pair |
+| Method | Single (ns/pair) | Add 32 (ns/item) | Remove 32 (ns/item) | Both, 32 (ns/pair) |
 | --- | ---: | ---: | ---: | ---: |
-| Reuse Owner Nodes | 6.53 | 3.17 | 3.69 | 6.13 |
-| Delete existing `emplace()` and prioritization | 19.80 | 8.18 | 11.83 | 19.40 |
-| Copy member function from pool | 11.32 | 5.13 | 6.76 | 10.62 |
-| Add maximum usage and warning judgments to the pool above | 11.39 | 5.58 | 6.29 | 10.81 |
-| 16 B capture copy and warning judgment in the pool | 13.97 | 6.30 | 10.64 | 13.27 |
+| Reuse owner’s node | 6.53 | 3.17 | 3.69 | 6.13 |
+| Existing `emplace()` and removal by priority | 19.80 | 8.18 | 11.83 | 19.40 |
+| Copy member function into pool | 11.32 | 5.13 | 6.76 | 10.62 |
+| Same pool with peak tracking and warning checks | 11.39 | 5.58 | 6.29 | 10.81 |
+| Copy 16 B capture into pool with warning checks | 13.97 | 6.30 | 10.64 | 13.27 |
 
-Copying member functions, including warning judgments, in 32 groups was about 44% faster than the
-traditional allocation path and took about 76% longer than reusing the owner node.
-During the registration and deletion of pools in separate allocation measurements, the regular `new`
-and `delete` were 0 times each.
-In the same bucket, inserting 64 nodes ahead of priority has increased the registration and deletion
-of the pool to 82.64 ns.
-After a change between prioritization and invocation, the cleanup is still linear.
+In groups of 32, copying a member function with warning checks took about 44% less time than
+the existing allocation path and about 76% more time than reusing the owner’s node.
+Separate allocation measurements recorded zero calls to ordinary `new` or `delete` during pool
+registration and removal.
+When insertion had to pass 64 higher-priority nodes in the same bucket, a single pool registration
+and removal pair took 82.64 ns.
+Priority insertion and cleanup after changes during dispatch still take linear time.
 
-In 48 pools, three types were registered one by one, and the total release behavior was measured 11
-times 10,000 times per session.
-The median was 665 ns, 387 ns.
-Except for widgets and rendering.
-Output of [Default Log](extk-1.2/libex2/exdebug.cpp) to `/dev/null` on the same host took about 488
-ns per case.
-The output delay and ARM board performance of the actual device should be checked separately.
+A second test used a 48-slot pool to register three types in each of 11 lists, then clear them all.
+It ran 10,000 cycles per run for 11 runs.
+Median times were 665 ns for the existing method and 387 ns for the pool.
+The test excluded widget creation and rendering.
+On the same host, even writing a [default log entry](extk-1.2/libex2/excu/exdebug.cpp) to `/dev/null`
+took about 488 ns.
+Output latency on the target device and performance on ARM boards require separate measurements.
 
-The connection status and popup widget arrays of managed [ExLink](extk-1.2/libex2/exlink.cpp) are
-allocated separately.
-Additional design is required to make this route undisturbed.
+Managed [ExLink](extk-1.2/libex2/excu/exlink.cpp) connection state and popup widget arrays still require
+separate allocations.
+Eliminating these allocations requires additional design work.
 
-#### 2.1.4. Test Results of Initial Detachable Fixed Pool
+#### 2.1.4. Test results for the initial separate pools
 
-[ExCallbackPool](extk-1.2/libex2/excallback.h) pre-creates a slot inside the object.
-[ExCallbackPoolBase](extk-1.2/libex2/excallback.cpp) manages empty slots and generation numbers.
-`tryCopyFrom()` copies only the call targets to an empty object and prevents regular copy generation
-and substitution.
-`ExDrawFunc` can also be copied this way.
-Direct registration and compatible registration APIs are maintained.
+[ExCallbackPool](extk-1.2/libex2/excu/excallback.h) preallocates slots inside the pool object.
+[ExCallbackPoolBase](extk-1.2/libex2/excu/excallback.cpp) manages free slots and generation numbers.
+`tryCopyFrom()` copies only the call target into an empty object.
+Ordinary copy construction and assignment remain disabled.
+`ExDrawFunc` also supports this form of copying.
+The direct and compatibility registration APIs remain available.
 
-Below is a separate configuration of the [appdemo](extk-1.2/appdemo/src/watch.h) before integration.
-You can check the current configuration in Section 2.1.8.
-No other watch will automatically create a pool.
-On Linux x86-64 GCC, the slot is 96 B and the administrative space, including the name, statistics
-and watch connections, is 128 B per pool.
-The total pool is 20,992 B and the handle is 16 B each.
+The table shows the separate pools in [appdemo](extk-1.2/appdemo/src/watch.h) before integration.
+Section 2.1.8 describes the current configuration.
+Other watches do not automatically acquire pools.
+On Linux x86-64 with GCC, each slot occupied 96 B.
+Each pool needed 128 B for its name,
+statistics, watch link, and other metadata.
+The pools together occupied 20,992 B.
+Each separately stored handle took 16 B.
 
-| Type | Slot Count | Warning | Relicense | Linux x86-64 size |
+| Type | Slots | Warn at | Rearm at or below | Linux x86-64 size |
 | --- | ---: | ---: | ---: | ---: |
 | Listener | 128 | 103 | 89 | 12,416 B |
-| popup-only listener | 48 | 39 | 33 | 4,736 B |
+| Popup-only listener | 48 | 39 | 33 | 4,736 B |
 | Filter | 16 | 13 | 11 | 1,664 B |
 | Handler | 16 | 13 | 11 | 1,664 B |
 | Command callback, Linux only | 4 | 4 | 2 | 512 B |
 
-The pool associated with the watch accumulates the number of warnings and prints them in a line
-before the next wait.
-The independent pool prints out immediately when it exceeds the standard.
-The warning message is written to the stack buffer.
-Returns an empty handle and records the number of failures when the slot is low or uncopyable.
-Handles registered to `ExCallbackBatch` are unpacked if they fail or are not confirmed in the
-middle.
-Do not call events during group registration on the same watch.
+A pool attached to a watch accumulates warnings and reports them in one line before the next wait.
+A standalone pool reports warnings immediately.
+Both format messages in a stack buffer.
+If no slot is free or the target cannot be copied, registration returns an empty handle and
+increments the failure count.
+`ExCallbackBatch` rolls back all registrations if any step fails or the batch remains uncommitted.
+Avoid dispatching events on the same watch during batch registration.
 
-[Popup Menu](extk-1.2/appdemo/src/view/wgtmenu.cpp) and
-[Setting the widget](extk-1.2/appdemo/src/view/wgtsetup.cpp) are registered in groups.
-In Xvfb, we opened and closed Cairo and EXGL popup 20 times, and set widget 3 times each.
-The initial listener was 53, and the nested popup used 33 in a separate pool.
-In both cases, they were closed and returned to their existing usage.
-In a test that added 21 with 30 slots in the popup pool, 39 warnings were recorded and 48 were
-rejected for the next registration.
-I have removed all 18 and saved 30.
+The [popup menu](extk-1.2/appdemo/src/view/wgtmenu.cpp) and
+[settings widget](extk-1.2/appdemo/src/view/wgtsetup.cpp) use batch registration.
+Under Xvfb, tests opened and closed the popup 20 times and the settings widget 3 times for each
+renderer, Cairo and EXGL.
+The initial listener count was 53.
+Nested popups used 33 slots in a separate pool.
+In both tests, closing the widgets restored the original usage.
+With 30 popup slots already occupied, a batch of 21 triggered a warning at 39 and failed on the
+next registration after reaching 48.
+Rollback released all 18 new entries and preserved the
+original 30.
 
-We measured the actual implementation again with a Linux host, such as the preceding paragraph, and
-in the measurement conditions.
-Contains a warning judgment and excludes watch's delay output.
+The implementation was measured on the same Linux host under the conditions in the preceding
+section.
+Timings include warning checks and exclude deferred log output by the watch.
 
-| Method | Dangun registration·Delete ns/pair | 32 groups registered/deleted ns/pair | 32 bundle calls ns/pcs |
+| Method | Single (ns/pair) | Add and remove 32 (ns/pair) | Dispatch 32 (ns/item) |
 | --- | ---: | ---: | ---: |
-| Reuse Owner Nodes | 6.85 | 6.32 | 2.81 |
-| Delete existing `emplace()` and prioritization | 25.17 | 20.98 | 2.91 |
-| Copy member function from pool | 12.53 | 11.90 | 2.85 |
-| Copy 16 B capture from the pool | 14.40 | 13.60 | 2.95 |
+| Reuse owner’s node | 6.85 | 6.32 | 2.81 |
+| Existing `emplace()` and removal by priority | 25.17 | 20.98 | 2.91 |
+| Copy member function into pool | 12.53 | 11.90 | 2.85 |
+| Copy 16 B capture into pool | 14.40 | 13.60 | 2.95 |
 
-When the registration and release were repeated 1,000 times in
-[Unpaid Tests](extk-1.2/appdemo/tests/watch_lambda.cpp), the normal `new` and `delete` were 0 times,
-respectively.
-The path to repeatedly writing a once-registered object is the cheapest to register directly.
-The undiscounted range of the new pool is copy, register, and release callback.
-Registration of existing function pointers, administrative connections, and allocation of popup
-widgets themselves are separate.
+The [allocation test](extk-1.2/appdemo/tests/watch_lambda.cpp) recorded zero calls to ordinary
+`new` or `delete` over 1,000 registration and removal cycles.
+Direct registration costs the least for an object registered once and used repeatedly.
+The pool avoids allocations when copying, registering, and removing callbacks.
+Legacy function-pointer registration, managed connections, and popup widgets can still allocate.
 
-#### 2.1.5. Replace the target call and delete the delay
+#### 2.1.5. Replacing call targets and deferring removal
 
-Use `ExCallback::rebind()` to change the processing steps while maintaining registration.
-Registrations copied to the pool will be replaced by `ExCallbackHandle::rebind()`.
-General and member functions are replaced during execution, but the original function is executed to
-the end.
-Since we use a new function from the next call, it is also immediately reflected in nested calls.
-Registration order and full generation remain and `Ex_Remove` removes the same registration.
+Use `ExCallback::rebind()` to change the processing step while keeping the registration.
+For registrations copied into a pool, use `ExCallbackHandle::rebind()`.
+Replacing a free or member function during execution lets the original call run to completion.
+The next call uses the replacement, even when nested inside the original call.
+Registration order and pool generation stay unchanged. `Ex_Remove` removes the same registration.
 
-Captures that are running or referenced by the gate and timer will refuse replacement.
-Reuse of the node that is scheduled to be deleted is warned once and refuses until the outermost
-call is completed.
-Check the status with `registered()` and `pendingRemoval()`.
-[Development Note No. 10][listener-review] lists replacement order and regression test results.
+Replacement fails for a capture that is executing or referenced by a gate or timer.
+Trying to reuse a node pending removal triggers one warning.
+Reuse remains blocked until the
+outermost call returns.
+Check `registered()` and `pendingRemoval()` for the current state.
+[Development Note 10][listener-review] describes replacement order and regression test results.
 
 [listener-review]: extk-1.2/docs/devnote/en/10_ExListenerList_Intrusive_List_Review.md#34-replacing-the-callback-target-at-runtime
 
-#### 2.1.6. Direct call with watch callback
+#### 2.1.6. Watch callbacks and direct calls
 
-[ExWatch](extk-1.2/libex2/exwatch.h)'s I/O and publishing API are unified with `ExCallback&`.
-In the first step, we removed `ExInlineNotify` and in the second step we removed `ExNotify` and one
-argument registration.
-Only tests compared to the previous version use the old header's registration method.
-The public type changes in size, so we rebuild libraries and apps together.
+The I/O and posting APIs in [ExWatch](extk-1.2/libex2/excu/exwatch.h) now take `ExCallback&`.
+Stage 1 removed `ExInlineNotify`. Stage 2 removed `ExNotify` and single-argument registration.
+Only tests comparing earlier versions still use the registration API from the old headers.
+Rebuild libraries and applications together because public type sizes changed.
 
-- `ioAdd(cb, fd)` and `ioMod(cb, fd)` call `cb(watch, &event)` when running.
-  Multiple fds on the same watch can share the same callback.
-  Both Linux and Windows reject duplicate enrollment and use `ioMod()` for replacement.
-  If you replace registration during execution, `Ex_Remove` of the previous call will not apply to
-  new registration.
-- `post(cb, payload)` and `Post{cb, payload}` only copy two pointers.
-  The sender only checks `watchReady`, which is an address and separate byte.
-  The `rebind()` of the incoming watch also applies to calls that are already waiting.
-  Do not run the same capture on multiple incoming threads at the same time.
-- Stopping, unregistering, or reusing storage after processing or canceling and executing standby
-  tasks.
-  `registered()` and `pendingRemoval()` show only list status.
-  Queues do not track lifetime.
-- If A calls B directly, it executes the current function of B in the same thread.
-  If A passes the return value as it is, the list where A is executed applies `Ex_Remove` to A.
-  The argument format, lifetime, and anti-circulation calls are the responsibility of the owner.
-  In [Development Note 10](extk-1.2/docs/devnote/en/10_ExListenerList_Intrusive_List_Review.md), you
-  can check for delegations and function replacements.
+- `ioAdd(cb, fd)` and `ioMod(cb, fd)` arrange for dispatch to call `cb(watch, &event)`.
+  Several descriptors on one watch can share a callback.
+  Linux and Windows both reject duplicate registrations. Use `ioMod()` to replace a registration.
+  If the registration changes during dispatch, an `Ex_Remove` returned by the previous call
+  leaves the new registration intact.
+- `post(cb, payload)` and `Post{cb, payload}` copy only two pointers.
+  The sender checks only the callback address and the separate `watchReady` byte.
+  Calling `rebind()` on the receiving watch changes the target even for calls already queued.
+  Never execute the same capture concurrently on multiple receiving threads.
+- Before reusing storage, stop senders, unregister the callback, process or cancel queued work,
+  and wait for running calls to return.
+  `registered()` and `pendingRemoval()` describe only list membership.
+  The queue does not track callback lifetime.
+- When A calls B directly, B’s current target runs on the same thread.
+  If A forwards B’s return value unchanged, the list dispatching A applies `Ex_Remove` to A.
+  The owner must match argument types, manage lifetimes, and prevent call cycles.
+  [Development Note 10](extk-1.2/docs/devnote/en/10_ExListenerList_Intrusive_List_Review.md)
+  gives examples of delegation and target replacement.
 
-We compared object sizes in WSL Linux x86-64, GCC 13.3, C++17, and epoll.
+These measurements used WSL Linux x86-64, GCC 13.3, C++17, and epoll during callback migration.
+Both stages predate caller-supplied watch storage.
 
-| Object | Level 1 | Level 2 |
+| Object | Stage 1 | Stage 2 |
 | --- | ---: | ---: |
 | `ExCallback` | 80 B | 80 B |
 | `ExWatch::Post` | 40 B | 16 B |
-| `Inbox` All | 1,696 B | 928 B |
+| Entire `Inbox` | 1,696 B | 928 B |
 | One I/O slot | 72 B | 48 B |
-| `ExWatch` Body | 456 B | 624 B |
+| `ExWatch` object | 456 B | 624 B |
 | `ExIoHandle` | 320 B | 416 B |
 | `WatchPilot` | 1,584 B | 1,392 B |
 
-Wake up and leave a dedicated callback in timerfd.
-The sum of the watch body, the cue and the 16 slots was reduced from 3,304 B to 2,320 B.
-This sum misses the event array and the external owner's callback.
-From 11 to 96 B's per `ExIoHandle`, the increase alone has saved more than 984 B's.
-The internal-only lightweight call path checks and reviews the usage of the actual configuration.
+Dedicated callbacks handle wakeups and timerfd events.
+The watch, queue, and 16 slots shrank from 3,304 B to 2,320 B, excluding the event array and
+externally owned callbacks.
+Each `ExIoHandle` grew by 96 B, so the extra space for 11 handles exceeds the 984 B saving.
+Evaluate actual handle counts before considering a lighter internal call path.
 
-[Windows](extk-1.2/libex2/exwatch_w32.cpp) secures a maximum of `MAXIMUM_WAIT_OBJECTS - 1` slots at
-initialization.
-Waking up takes a place.
-Keeps the handle, slot number, and registration generation in the stack to distinguish nested calls
-per standby.
+On [Windows](extk-1.2/libex2/excu/exwatch_w32.cpp), core watches support up to 64 slots.
+GUI watches that allow modal loops reserve one wait position for native messages, leaving 63 slots.
+In both cases, one slot holds the wake handle.
+Each wait keeps handles, slot numbers, and generation numbers on the stack for nested calls.
 
-[watch test](extk-1.2/appdemo/tests/watch_runtime.cpp)'s Linux epoll, timerfd, and popoll assigned
-and unassigned a single and batch measurement intervals 0 times each.
-[Registration Replacement and Commissioning Tests](extk-1.2/appdemo/tests/watch_lambda.cpp) was
-checked on Linux x86-64 and Windows x64 MSVC.
-In both environments, `new` and `delete` each repeated I/O registration, replacement and deletion
-1,000 times.
-In both Cairo and EXGL on Linux fb0, we have identified 512 responses and 14 loads per watch.
+The [watch tests](extk-1.2/appdemo/tests/watch_runtime.cpp) measured no allocations or releases
+during single and batch posting with epoll, timerfd, or ppoll on Linux.
+The [registration and delegation tests](extk-1.2/appdemo/tests/watch_lambda.cpp) ran on
+Linux x86-64 and Windows x64 with MSVC.
+Both platforms reported zero `new` and `delete` calls over 1,000 I/O registration, replacement,
+and removal cycles.
+Linux fb0 tests with Cairo and EXGL verified 512 replies and a load of 14 per watch for both
+single and batch posting.
 
-WSL Linux x86-64, GCC 13.3, `-O2` ran [Transmission Test](extk-1.2/appdemo/tests/watch_post.sh)
-three times without fixing the CPU.
-This is the median of the CPU time for each repeat transfer and processing on the same thread 2,048
-times.
-We compared the registration of the argument function in step 1 with the `ExCallback` registration
-in step 2.
+The [posting benchmark](extk-1.2/appdemo/tests/watch_post.sh) ran three times on WSL Linux x86-64
+with GCC 13.3 and `-O2`, without CPU pinning.
+Each run repeated posting and processing on the same thread 2,048 times.
+The table gives median CPU time per post for single-argument functions in stage 1 and
+`ExCallback` registrations in stage 2.
 
-| Number of times to call a single `post()` at a time | Level 1 | Level 2 |
+| Consecutive calls to `post()` | Stage 1 (ns/post) | Stage 2 (ns/post) |
 | --- | ---: | ---: |
-| 1 time | 1,438 ns/gun | 1,469 ns/gun |
-| 8 times | 200 ns/case | 197 ns/case |
-| 32nd | 63 ns/gun | 61 ns/gun |
+| 1 | 1,438 | 1,469 |
+| 8 | 200 | 197 |
+| 32 | 63 | 61 |
 
-We haven't seen a consistent speed improvement that differs in the direction of change in simple and
-continuous calls.
-The size, alignment, actual load and latency of the 32-bit and ARM boards need to be checked
-separately.
+Single calls took slightly longer in stage 2, while consecutive calls took slightly less time.
+The measurements show no consistent speedup.
+Object size, alignment, actual load, and latency on 32-bit and ARM boards need separate checks.
 
-#### 2.1.7. Callback ownership of other apps
+#### 2.1.7. Callback ownership in other applications
 
-`gWatchGui` in [appdemo2](extk-1.2/appdemo2/src/watch.h) registers the listener and filter in the
-same pool.
-When multiple buttons share a call target, they use one slot for each button.
-Enrollment failure is passed to the initializer, and the temporary input filter is released by the
-handle.
-Input recording, pointer marking, drag and main handlers register the callback of the owned object
-directly.
-The command handler places the main loop wrapped in a local variable and checks the remaining
-registrations at the end.
+In [appdemo2](extk-1.2/appdemo2/src/watch.h), `gWatchGui` uses one pool for listeners and filters.
+Buttons sharing a target each use one slot.
+Initialization reports registration failures to its caller.
+A handle removes the temporary input
+filter.
+Input recording, pointer display, dragging, and the main handler use directly registered callbacks
+stored in their owning objects.
+A local command handler outlives the main loop.
+The application checks for remaining registrations
+at shutdown.
 
-[appkodi](extk-1.2/appkodi/src/player.h) passes playback changes and errors directly to the member
-callback.
-Host input for [apptetris](extk-1.2/apptetris/src/gameview.cpp) and
-[Editor](extk-1.2/extkbldr/src/editwin.cpp), preview, and create projects maintains existing
-lifetime tracking and checks for the success of member function connections.
-[EtDoc](extk-1.2/libextk/etdoc.h) prohibits copying because it owns the root destruction listener
-directly.
-Existing managed connections, widget creation, and dynamic allocation of string and app data remain
-separate.
+[appkodi](extk-1.2/appkodi/src/player.h) forwards playback changes and errors directly to member
+callbacks.
+Host input in [apptetris](extk-1.2/apptetris/src/gameview.cpp), the
+[editor](extk-1.2/extkbldr/src/editwin.cpp), previews, and generated projects retains lifetime
+tracking and checks whether each member function connects successfully.
+[ExDoc](extk-1.2/libex2/exux/exdoc.h) disables copying because it owns the root destruction listener.
+Managed connections, widget creation, strings, and application data can still allocate separately.
 
-#### 2.1.8. GUI thread's single callback pool
+#### 2.1.8. One callback pool per GUI thread
 
-[appdemo](extk-1.2/appdemo/src/watch.h) and [appdemo2](extk-1.2/appdemo2/src/watch.h) directly
-inherit `ExWatch`.
-The animation timer and display values are placed in `WndMain` on both apps.
-`WatchApp` has a common input output and timer execution, and `WatchGui` has widget callback and
-drawing.
-The method of transfer between threads can be seen in
-[Renew Path](extk-1.2/docs/devnote/en/11_Window_Message_Thread_Design.md#5-animation-updates).
-In the `WatchGui` class definition, set the capacity with the template argument of the `cbpool`
-member.
-If you omit the capacity like `ExCallbackPool<ExCallback>`, it's 256 spaces.
-The task watch does not automatically add pools.
-I/O callbacks receive `ExWatch*`.
-When registering, forward the `ExCallback` that the caller keeps as a reference.
+The watch classes in [appdemo](extk-1.2/appdemo/src/watch.h) and
+[appdemo2](extk-1.2/appdemo2/src/watch.h) derive directly from `ExWatch`.
+In both applications, `WndMain` owns the animation timer and the values shown on screen.
+`WatchApp` handles common I/O and timers. `WatchGui` handles widget callbacks and drawing.
+See the
+[animation](extk-1.2/docs/devnote/en/11_Window_Message_Thread_Design.md#5-animation-updates)
+section for details on passing updates between threads.
+Set capacity through the template argument of the `cbpool` member in `WatchGui`.
+Omitting the capacity, as in `ExCallbackPool<ExCallback>`, selects 256 slots.
+Worker watches do not automatically acquire pools.
+I/O callbacks receive an `ExWatch*`. The caller retains the `ExCallback` and registers it
+by reference.
 
-- Only items that are copied and registered in `gWatchGui` share slots.
-  Keeps the list of filters and handlers in the widget-specific listener bucket and window
-  respectively.
-  Callbacks borrowed from registered members, timer, I/O and `post()` are not included in the pool
-  capacity.
-- Prepare the slot at initialization and pull it out or back in front of the empty list during
-  execution.
-  The order of the calls is the same as the route of finding the registration location.
-  We didn't measure whether the call speed improved.
-- Usage and warnings are aggregated in one pool.
-  If you use all the pools, other types of copy registration will also fail and will not be replaced
-  with heaps.
-  [Popup](extk-1.2/appdemo/src/view/wgtmenu.cpp) registers three entries per entry.
-  The group limit was kept at 16 items and 48 at a time, separating the total pool size.
-  On Linux x86-64 GCC, `ExCallbackBatch<48>` is 784 B and 256 is 4,112 B.
-- Pools and registration lists are managed by the same thread.
-  Ends all calls and delay deletions, ends use of the handle, and destroys the pool.
-  [appdemo](extk-1.2/appdemo/src/appdemo.cpp) on Linux registers four callbacks to
-  `WatchGui::cbcmdline[4]` in order: `halt`, `dp` and `dprint`, `enum` and `scrcap` and `cov`.
-  [watch.h](extk-1.2/appdemo/src/watch.h) has a `WatchGui` constructor and the command handler
-  defines it as a `static` function in `appdemo.cpp`.
-  Set the call target for each array element from `run_window()` to `tryCopyFrom()`, then register
-  directly to the command list.
-  The fourth `cmdline_coverage` is a separate list, which checks the order of calls, function
-  replacement, circuit interruptions and release.
-  If you fail or exit during registration, you will unregister with `unbind()` and empty the
-  destination of the call with `reset()`.
-  Both apps check for remaining slots and command registration at the end.
+- Only registrations copied into `gWatchGui` share pool slots.
+  Each widget keeps its listener buckets, and each window keeps its own filter and handler lists.
+  Directly registered members and callbacks borrowed by timers, I/O, and `post()` consume no slots.
+- Initialization prepares the slots.
+  At runtime, acquisition and return use the head of the free
+  list.
+  The search for an insertion point and the order of dispatch are unchanged.
+  The tests did not measure changes in dispatch speed.
+- One pool tracks usage and warnings across all types.
+  When the pool is full, copy registration fails for every type without a heap fallback.
+  Each [popup menu](extk-1.2/appdemo/src/view/wgtmenu.cpp) item needs three registrations.
+  The batch limit remains 16 items or 48 registrations, independent of pool capacity.
+  On Linux x86-64 with GCC, `ExCallbackBatch<48>` occupies 784 B. A batch of 256 takes 4,112 B.
+- The same thread manages the pool and its registration lists.
+  Finish all calls and deferred removals and stop using handles before destroying the pool.
+  On Linux, [appdemo](extk-1.2/appdemo/src/appdemo.cpp) uses `WatchGui::cbcmdline[4]`.
+  Its four callbacks handle, in order, `halt`, the pair `dp` and `dprint`, the pair `enum` and
+  `scrcap`, and finally `cov`.
+  [watch.h](extk-1.2/appdemo/src/watch.h) defines the `WatchGui` constructor.
+  The command handlers are `static` functions in `appdemo.cpp`.
+  `run_window()` uses `tryCopyFrom()` to set each array element’s target and registers the
+  element directly in the command list.
+  The fourth callback, `cmdline_coverage`, uses a separate list to test dispatch order,
+  target replacement, early termination of traversal, and removal.
+  On registration failure or normal shutdown, `unbind()` removes each registration and
+  `reset()` clears its target.
+  Both applications check for occupied slots and remaining command registrations at shutdown.
 
-Compared to WSL Linux x86-64, GCC 13.3, C++17, `-O0`, Cairo, X11 and Xvfb.
-The size is the `sizeof` value of the `WatchApp` (currently `WatchGui`), which was the GUI at the
-time of the measurement, and the maximum usage is `stats().peak` of the integrated pool.
+The comparison used WSL Linux x86-64, GCC 13.3, C++17, `-O0`, Cairo, X11, and Xvfb.
+Sizes are `sizeof` values for the watch that ran the GUI at the time, then named `WatchApp`
+and now named `WatchGui`. Peak usage comes from `stats().peak` on the shared pool.
 
-| App and test conditions | Capacity | Split Size | Integrated size | Reduced | Max Usage |
+| Application and test | Slots | Separate pools | Shared pool | Saving | Peak slots |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `halt` after starting appdemo, 3 copies of the command when registered | 212 cans | 21,808 B | 21,296 B | 512 B | 62 cans |
-| appdemo After starting `halt`, register 4 commands directly | 212 cans | 21,808 B | 21,616 B | 192 B | 59 cans |
-| appdemo2 Temporary filter registration and Esc release 24 times | 184 cans | 20,512 B | 20,256 B | 256 B | 121 rooms |
+| appdemo, `halt` after startup, 3 copied commands | 212 | 21,808 B | 21,296 B | 512 B | 62 |
+| appdemo, `halt` after startup, 4 direct commands | 212 | 21,808 B | 21,616 B | 192 B | 59 |
+| appdemo2, register filter and remove with Esc 24 times | 184 | 20,512 B | 20,256 B | 256 B | 121 |
 
-The number of slots in an existing Linux configuration has been maintained.
-At the time, we added four command callbacks to `appdemo`'s `WatchGui` as members, which increased
-the integrated size to 320 B.
-Immediately after registering the four commands, the public pool usage is zero, and the maximum
-usage for the above tests has been reduced by three.
-96 B per slot, management space including sorting is 128 B per pool.
-Both apps had zero usage and cumulative enrollment failures at the end of the test.
-The maximum usage of `appdemo` does not include nested popup.
-The maximum simultaneous use of the actual board must be checked separately.
+Total slot counts matched the earlier Linux configuration.
+Adding four command callbacks as members of `appdemo`’s GUI watch increased its size by 320 B.
+The four direct registrations occupied zero shared slots, reducing peak usage by three in this test.
+Each slot took 96 B.
+Pool metadata, including alignment padding, took 128 B per pool.
+Both applications ended the tests with zero occupied slots and zero registration failures.
+The `appdemo` peak excludes nested popups.
+Measure peak concurrent usage separately on the target board.
 
-The base 256-car pool itself is 24,704 B in size.
-A separate boundary test alerted 205 spaces, returned 179 spaces, and checked for rewarning.
-If you fill in 256 spaces, you will not be able to register on another list, and you can re-register
-if you return one.
-Can not delete re-registered items with the handle of previous generations.
+The default 256-slot pool occupied 24,704 B in this test.
+The boundary test filled 205 slots to trigger the warning, reduced usage to 179 slots, and
+verified that the warning could fire again.
+A full pool rejects registrations even on a different list.
+Returning a slot allows reuse, and an older handle cannot remove a new registration.
 
-### 2.2. Communication and load balancing between watch
+### 2.2. Communication and load balancing between watches
 
-[ExWatch](extk-1.2/libex2/exwatch.cpp) puts the address of the callback and data into the 64 fixed
-queue used by multiple senders and one receiver.
-The blanks are managed with a 64-bit mask and the spaces needed for a group are reserved at once.
-Each item in the ring has a lower seven-bit distinction between an empty state(0) and the first slot
-number in the group (1-64).
-The number of active senders is managed separately.
-Stops new postings when exiting, and releases queue and wake resources when all senders exit.
-The way you wake up a pending watch depends on the operating system.
-Linux uses a manual reset event that protects `eventfd` and Windows with mutex.
-Removed mutex from the send-side queue.
-If you already have notifications, you won't wake up the incoming watch again.
-It is used by Linux and Windows build, where 64-bit atomic operations are always lock-free.
-We do not guarantee the number of retrys and delivery times during competitions.
+[ExWatch](extk-1.2/libex2/excu/exwatch.cpp) accepts callback and payload addresses from multiple
+producers in a FIFO with a single consumer.
+`init(n, stacksize)` allocates 64 slots internally.
+With [caller storage](extk-1.2/docs/refdoc/en/api/ExWatch.md#init), choose the I/O and queue
+capacities independently with `ExWatch::Storage<IoSlots, Posts>`.
+`Posts` must be a power of two from 1 to 64 and defaults to 64.
+Give each watch its own storage and keep its address stable until `fini()` succeeds.
+A 64-bit mask tracks free slots and lets a producer reserve a whole batch in one operation.
+The low seven bits of a ring entry distinguish an empty cell (0) from the first slot ID (1–64).
 
-- The group that goes to `post()`, the same watch, uses `postBatch()`.
-  If you can't accept all the groups, reject them altogether.
-- The sender manages the call target and data.
-  Stops sending when exiting and reuses the repositories after receiving watch's `fini()` succeeds.
-- [ExWatchGroup](extk-1.2/docs/refdoc/en/api/ExWatch.md#exwatchgroup) assigns a new I/O to the watch
-  with the lowest cumulative cost on a thread.
-  Failure to register and release will cost the owner back.
-  Excluded movement of running file descriptors and CPU utilization-based relocation.
+Shutdown rejects new posts and waits for active producers before releasing wake resources and
+detaching the queue.
+Linux signals an `eventfd`. Windows uses a manual-reset event protected by a mutex.
+Producers reserve slots without a mutex and coalesce wakeups.
+The build requires always-lock-free 64-bit atomics.
+Contention can still increase the number of retries and delivery latency without a fixed bound.
 
-### 2.3. I/O registration and timer
+- Send one item with `post()` or an entire batch with `postBatch()`.
+  The watch accepts or rejects the whole batch.
+  `postOverflows()` counts submissions rejected for lack of space.
+  The caller must handle rejected commands.
+- `ExWatch::Latest<T>` protects one snapshot with a lock.
+  Overwriting an unread value with `publish()` increments `replacements()`.
+  A periodic consumer calls `take()` to retrieve a new value.
+  Publishing a snapshot bypasses the FIFO and leaves the watch asleep.
+- Before initialization, set the per-turn callback limit with `setPostBudget()` and the number
+  of callbacks between timer checks with `setTimerCheckInterval()`.
+  Both accept 1 to 64 callbacks and default to 64 and 8, respectively.
+  Neither setting changes the queue capacity.
+- The sender owns the callback and payload.
+  At shutdown, stop sending and wait for the receiving watch's `fini()` to succeed before reuse.
+- Manage [ExWatchGroup](extk-1.2/docs/refdoc/en/api/ExWatch.md#exwatchgroup) on one thread.
+  Assign each new I/O registration to the watch with the lowest total cost.
+  Return the cost after failed registration or removal.
+  The group neither migrates existing descriptors nor rebalances them by CPU use.
 
-I/O registration slots and event arrays are secured at watch initialization.
-Internal descriptors for wake and timer are also included in the registration limit.
-[ExTimer](extk-1.2/libex2/extimer.cpp) keeps the parent/child link directly.
-watch aligns expiry times with the intrusive red-black tree and stores both end nodes separately.
-Set the order by the difference between the two expiration times and call them in the scheduled
-order at the same time.
-The minimum time limit is O(1), and the insertion and deletion are the worst O(log n).
-[Development Note 18](extk-1.2/docs/devnote/en/18_ExTimer_Intrusive_Red_Black_Tree.md) compares the
-registration location and the cost of the iteration cycle.
+### 2.3. I/O registration and timers
 
-### 2.4. GUI-less build and fixed buffer
+The watch reserves I/O slots and event buffers at initialization.
+On Linux, epoll uses two slots for wakeup and timer events.
+The ppoll backend uses one for wakeup.
+A Windows watch also reserves one slot for wakeup.
+[ExTimer](extk-1.2/libex2/excu/extimer.cpp) stores its own parent and child links.
+An intrusive red-black tree orders timers by deadline and caches both ends.
+Timers with equal deadlines fire in registration order.
+Looking up the earliest deadline takes O(1).
+Insertion and deletion each take O(log n) worst case.
 
-Console app [appcore](extk-1.2/appcore/SDD.en.md) tests communication with `libec2` and outputs
-results.
-The UX example [appdemo](extk-1.2/appdemo/SDD.en.md) processes the input with `libex2` and draws the
-screen.
-By connecting the two apps via TCP, you can see the number of incoming and return times in the title
-widget of appdemo.
+| API | First deadline | Missed periods |
+| --- | --- | --- |
+| `start(ms, repeatMs)` | Round the current time down to milliseconds and add the delay. | Retry at the next tick. |
+| `startUs(us, repeatUs)` | Add a microsecond delay to the current time. | Skip missed periods and keep the original phase. |
+| `startAt(deadline, repeatUs)` | Use an absolute time on the `ExGetTickCount()` clock. | Same as `startUs()`. |
 
-[core.mk](extk-1.2/libex2/core.mk) selects the source required for watch and input output and
-creates `libec2`.
-`libex2` also builds this source directly, so it links one of two libraries to each executable.
-On Linux, go to `extk-1.2/` and run `make -C libex2` to build the two libraries together.
-When you run `make libec2` or `make libex2` in the same location, only the specified library is
-built.
-`appcore` only links to `libec2`, and the rest of the apps link to `libex2`.
-Apps that require a shared widget, such as `appdemo2` and `appcai`, also link to `libextk`.
+A zero repeat interval selects a one-shot timer.
+The microsecond APIs return `false` on failure and preserve the current schedule.
+Windows reads `QueryPerformanceCounter` and rounds handle waits up to milliseconds.
+A microsecond deadline does not guarantee microsecond callback latency.
+[Note 18](extk-1.2/docs/devnote/en/18_ExTimer_Intrusive_Red_Black_Tree.md)
+compares costs by insertion position and repeat period.
 
-[ExStream](extk-1.2/docs/refdoc/en/api/ExStream.md#preparebuffers)'s byte ring, packet length and
-destination storage and transmission limits are applied to both configurations in the same way.
-In [Stream Test](extk-1.2/appdemo/tests/stream_fixed.cpp), use a single space for empty packets, and
-when you reach either byte or slot limits, make sure that you retain your existing data and reject
-it with `ENOBUFS`.
-The default UDP output is 8 KiB and 64 bytes streams are 64 KiB and TCP is 256 KiB.
-Datagram inputs use the default 64 KiB to maintain maximum reception size.
-If the owner connects an array to `ExStream::Buffers`, it will not use the heap when preparing the
-buffer.
-In [External Storage Testing](extk-1.2/appdemo/tests/stream_storage.cpp), make sure that the
-existing array and usage are maintained even if the buffer is overlapping or fails to replace due to
-insufficient capacity.
-One transmission is limited to up to 64 KiB and 64 write attempts.
-In Linux, the retry timer is used for each stream if the write opportunity has yielded processing
-before coming back.
-In [watch test](extk-1.2/appdemo/tests/watch_common.cpp), handle the remaining post-exceptions and
-ensure that the finished worker is excluded from the load balancing and posting target.
+### 2.4. Headless builds and fixed buffers
+
+The console app [appcore](extk-1.2/appcore/SDD.en.md) uses `libec2` to test communication.
+The GUI example [appdemo](extk-1.2/appdemo/SDD.en.md) uses `libex2` for input and rendering.
+Connect them over TCP to see transmit counts, receive counts, and round-trip times in appdemo.
+
+[core.mk](extk-1.2/libex2/core.mk) selects the watch and I/O sources for `libec2`.
+Since `libex2` compiles the same sources, link only one library into each executable.
+On Linux, run `make -C libex2` from `extk-1.2/` to build both libraries.
+Run `make libec2` or `make libex2` in that directory to build one.
+Only `appcore` links `libec2`. The other apps link `libex2`.
+Apps using shared widgets, including `appdemo2` and `appcai`, also link `libextk`.
+
+Both libraries share [ExStream](extk-1.2/docs/refdoc/en/api/ExStream.md#preparebuffers)
+byte rings, packet metadata, and output limits.
+The [stream tests](extk-1.2/appdemo/tests/stream_fixed.cpp) check that even an empty datagram
+occupies a slot and that `ENOBUFS` leaves queued data intact.
+UDP defaults to 8 KiB and 64 output slots, byte streams to 64 KiB, and TCP to 256 KiB.
+The default datagram input capacity is 64 KiB.
+Supply arrays in `ExStream::Buffers` to avoid heap allocation during buffer preparation.
+The [storage tests](extk-1.2/appdemo/tests/stream_storage.cpp) check that overlapping or
+undersized replacement buffers leave existing arrays and usage counts intact.
+A send cycle yields after 64 KiB or 64 write attempts, whichever comes first.
+Linux schedules a retry when a stream yields before the next write notification.
+The [watch tests](extk-1.2/appdemo/tests/watch_common.cpp) check delivery after an exception and
+exclude stopped workers from load balancing and posting.
+
+Both apps use [`RequestWindow`](extk-1.2/appcore/src/protocol.h).
+Record requests only after a successful send.
+Match the session, sequence, size, and timestamp.
+TCP replies must arrive in order.
+For UDP, a later reply cannot extend the deadline of an
+earlier unanswered request.
+A response from a previous session cannot complete a new request after reconnecting.
+The [integration tests](extk-1.2/appdemo/tests/coretest.cpp) cover deadline boundaries, missing
+replies, and duplicates.
+
+Windows sockets retain `WSA_FLAG_OVERLAPPED` and use `WSAEventSelect` for readiness.
+[ExStream](extk-1.2/libex2/excu/exstream.cpp) rechecks selected directions after a mask change.
+When a framer frees space in a full byte ring, reading resumes on the next turn.
+
+Run `make sdk-core` from `extk-1.2/` to package the Linux and Windows core sources.
+See the [source SDK guide](extk-1.2/libex2/SDK.en.md) for standalone builds and distribution checks.
+
+### 2.5. Connection changes during a callback
+
+One read can yield several frames, and the first callback can close and reopen the stream.
+[ExGate](extk-1.2/docs/devnote/en/16_ExGate_Design.md) detects a target destroyed during a call.
+[ExStream](extk-1.2/libex2/excu/exstream.cpp) compares `attachment` before and after the callback.
+Processing of the old connection stops even if the new one uses the same object address.
+
+The [stream tests](extk-1.2/libex2/exux/tests/stream.cpp) distinguish reopening at end of file
+from closing inside a callback.
+Each [datagram](extk-1.2/docs/devnote/en/15_ExStream_Design.md) retains the destination it had
+when queued, so `setPeer()` affects subsequent packets.
+The operation timeout error `EX_TIMEDOUT` is distinct from an idle notification.
 
 ## 3. Renderers and image decoders
 
-### 3.1. Renderer Selection
+### 3.1. Renderer selection
 
-`make libex2` and `make appdemo` on Linux build EXGL by default.
-Select Cairo as `RENDERER=cairo` and build two configurations as `RENDERER=both`.
-On Windows, appdemo uses `libex2_exgl` by default.
-When you specify `/p:RENDERER=cairo` in MSBuild, you use an existing `libex2` project.
-[Common Settings](extk-1.2/libex2/renderer.mk) will rebuild the relevant source when you change the
-SIMD option.
-The `RENDERER=exgl` handles the drawing functions required for the demo on the CPU.
-The OpenGL context is not used.
-Glyphs are created as bitmaps during build and read during app initialization.
-Use libpng on the build host when creating the default image pack.
-If you change the renderer, the usage conditions for external libraries and fonts included in the
-deployment are checked separately.
-The limits for supported shapes, glyphs and area storage are outlined in
-[EXGL Guide](extk-1.2/appdemo/EXGL.en.md).
+On Linux, `make appdemo` in `extk-1.2/` builds EXGL with the default `CONF_CAIRO=n`.
+Run `make appdemo CONF_CAIRO=y` to build the Cairo version.
+Run `make -C appdemo both` to build both configurations in sequence with the same `libex2`.
+On Windows, appdemo always uses `libex2`.
+In MSBuild, `/p:CONF_CAIRO=n` (the default) selects EXGL.
+Passing `/p:CONF_CAIRO=y` adds Cairo to the app only.
+The [EXGL build rules](extk-1.2/libex2/exgl.mk) rebuild affected files when SIMD
+options change.
 
-### 3.2. Selected Actions in Decoder
+EXGL implements the drawing operations needed by the demo on the CPU.
+It requires no OpenGL context.
+The build generates bitmap glyphs and the app loads them at startup.
+Generating the default image pack requires libpng on the build host.
+Check the licenses of the libraries and fonts you ship for each configuration.
+The [EXGL guide](extk-1.2/appdemo/EXGL.en.md) covers limits on shapes, glyphs and region storage.
 
-| Type | Applied Processing | Rationale |
+### 3.2. Decoder behavior
+
+| Format | Behavior | Rationale |
 | --- | --- | --- |
-| [PNG](extk-1.2/libex2/exim-io-png.cpp) | Keep the color value of the file and pre-multiply the alpha only once. | Fixing the screen gamma to 1.0 darkens the background image. We haven’t even adopted the 2.2. |
-| PNG background and transparency | Expand `tRNS` to Alpha and do not pre-synthesize with `bKGD`. | The actual background is set at the drawing point. |
-| [BMP](extk-1.2/libex2/exim-io-bmp.cpp) | Supports 8·16·24·32-bit uncompressed image and distinguishes the line direction and height. | Images of negative height must also return the same size in the lookup and decoding. |
-| [JPEG](extk-1.2/libex2/exim-io-jpg.cpp) | If the error recovery status is separated from each call and the end of the file is cut, it is treated as a failure. | You cannot share global recovery buffers for simultaneous loading of different images. |
+| [PNG](extk-1.2/libex2/extk/exim-io-png.cpp) | Preserve the file’s color values and premultiply by alpha once. | Forcing display gamma to 1.0 darkens the background. The decoder also avoids forcing 2.2 on every image. |
+| PNG transparency | Expand `tRNS` to alpha and skip compositing against `bKGD`. | The background is known only at draw time. |
+| [BMP](extk-1.2/libex2/extk/exim-io-bmp.cpp) | Support uncompressed 8-, 16-, 24- and 32-bit images. Handle row order separately from height. | A size query and a full decode must agree even for a negative height. |
+| [JPEG](extk-1.2/libex2/extk/exim-io-jpg.cpp) | Isolate error recovery per call and reject truncated files. | Concurrent loads cannot share a global recovery buffer. |
 
-BMP and JPEG extend the pixel read from the output line to 32-bit from the back.
-PNG also reuses the output row for interlacing.
-JPEG maintains the traditional landscape and portrait 1/2 reduction and progressive type rejection
-policies.
-GIF support was not added.
+The BMP and JPEG decoders expand rows to 32 bits per pixel, working backwards in place.
+The PNG decoder reuses output rows for interlaced images.
+JPEG retains half-size decoding in both dimensions and rejects progressive images.
+GIF decoding remains unsupported.
 
-Compare [S01051.PNG](extk-1.2/appdemo/res/img/S01051.PNG) to Cairo 1.18.0 and libpng 1.6.43 on WSL
-Linux x86-64.
-Among 1024×640 pixels, Cairo's direct loading and other pixels were reduced from 654,532 to 0.
-This result shows that the color of the resource used in the test has been preserved.
+We compared [S01051.PNG](extk-1.2/appdemo/res/img/S01051.PNG) with the image loaded directly by
+Cairo 1.18.0 on WSL Linux x86-64 with libpng 1.6.43.
+Out of 1024×640 pixels, the number of mismatches fell from 654,532 to zero.
+This confirms color preservation for this test image.
 
-### 3.3. EXGL image pack and optional decoder
+### 3.3. EXGL image pack and optional decoders
 
-[Host Generator](extk-1.2/appdemo/tools/exgl_images.cpp) reads both backgrounds with `ExImage` and
-writes the pre-alpha multiplied ARGB32 into one file.
-[Reading Path](extk-1.2/libex2/exglpack.cpp) checks the number of `XGI1` marks, checksums, and end
-of files on the Little Endian device.
-The upper limit for the entire pixel data is 64 MiB.
-At startup, assign one buffer for each `ExImage` and read the pixel right away.
-If it fails, release the image buffer that you have prepared this time.
+The [host tool](extk-1.2/appdemo/tools/exgl_images.cpp) loads both backgrounds through `ExImage`
+and writes premultiplied ARGB32 pixels to a single file.
+On little-endian devices, the [reader](extk-1.2/libex2/exgl/exglpack.cpp) checks the `XGI1` signature,
+image count, size and checksum of each entry, and end of file.
+Pixel data is limited to 64 MiB in total.
+At startup, the reader allocates one buffer per `ExImage` and reads directly into it.
+If loading fails, it frees all buffers allocated for that load.
 
 | Option | EXGL Default | Rationale |
 | --- | --- | --- |
 | `CONF_IMAGE_PACK` | `y` | Reads two backgrounds in `.images` next to the executable. |
 | `CONF_IMAGE_BMP` | `y` | Can be used without external decoder. |
-| `CONF_IMAGE_PNG` | `n` | When turned off, both PNG reading and saving will fail. |
-| `CONF_IMAGE_JPEG` | `n` | The default resource does not contain JPEG. |
+| `CONF_IMAGE_PNG` | `y` | When turned off, both PNG reading and saving will fail. |
+| `CONF_IMAGE_JPEG` | `y` | You can disable this decoder because the default resources contain no JPEG images. |
 
-To use the original build with `CONF_IMAGE_PACK=n`.
-appdemo requires both BMP and PNG, and the PNG defaults to `y`.
-I have a [Function to return failure](extk-1.2/libex2/exim-io-gif.cpp).
-TIFF only has [Type Constants](extk-1.2/libex2/eximage.h).
-Both formats do not decode in [loadFd()](extk-1.2/libex2/eximage.cpp).
-The libtiff project in Windows remained external build dependencies.
+Build with `CONF_IMAGE_PACK=n` to load the original files.
+In this mode appdemo requires both BMP and PNG decoders.
+GIF has a [stub that returns failure](extk-1.2/libex2/extk/exim-io-gif.cpp).
+TIFF has only a [format constant](extk-1.2/libex2/extk/eximage.h).
+[loadFd()](extk-1.2/libex2/extk/eximage.cpp) cannot decode either format.
+The Windows build retains the external libtiff project as a dependency.
 
-Fixed statically linking `libex2` to fb0 Release on WSL Linux x86-64.
-The shared library displayed by `ldd` in the default executable file is four, except for loaders and
-virtual DSOs: `libstdc++`, `libm`, `libgcc_s`, and `libc`.
-The pack of two 1024×640 backgrounds is 5,242,920 bytes and the font pack is 31,557 bytes.
-The disk usage is higher than the original BMP and PNG, but there is no need to decode the two
-images on the device.
-[Pack Test](extk-1.2/appdemo/tests/image_pack.cpp) contrasts all pixels in both backgrounds in the
-configuration on which the decoder is turned on, rejects the damaged pack, and then reuses the same
-image object.
+The fb0 release build on WSL Linux x86-64 linked `libex2` statically.
+Excluding the loader and virtual DSO, `ldd` listed four shared libraries for the default executable
+at the time (`libstdc++`, `libm`, `libgcc_s`, and `libc`).
+The two 1024×640 backgrounds occupied 5,242,920 bytes in the image pack.
+The font pack occupied 31,557 bytes.
+The image pack takes more space than the original BMP and PNG files but saves decoding
+on the device.
+With decoders enabled, the [pack test](extk-1.2/appdemo/tests/image_pack.cpp) compares every pixel
+of both backgrounds, rejects a damaged pack, then reuses the same image objects.
 
-### 3.4. libextk Transition Range
+### 3.4. Renderer support in libextk
 
-The basic configuration of [libextk](extk-1.2/libextk/Makefile) is Cairo.
-18 out of 27 failed in the initial survey, compiling the entire source as EXGL.
-We have separated build from public header so that you can select EXGL only for products that
-maintain the FreeType, HarfBuzz, and ICU paths for input and editing and draw fixed phrases.
+[libextk](extk-1.2/libex2/exux/Makefile) now builds with EXGL regardless of `CONF_CAIRO`.
+[ExBasic](extk-1.2/libex2/exux/exbasic.h) provides properties, events, and the drawing entry point.
+`ExLabel` handles image placement and text, which [ExButton](extk-1.2/libex2/exux/exbutton.h)
+inherits.
+The XML `<Button>` tag uses `ExXmlButton`, a direct subclass of `ExBasic`.
+[AppCr](extk-1.2/appcommon/appcr.h) wraps Cairo when the app selects it and aliases `Exgl` in
+an EXGL build.
 
-| Target | Decision |
+The following design decisions and measurements date from the separate Cairo and EXGL builds.
+
+In the initial EXGL build, 18 of 27 source files failed to compile.
+Separate build rules and public headers allowed products with fixed labels to select EXGL.
+The Cairo configuration retained FreeType, HarfBuzz, and ICU for text input and editing.
+
+| Component | Decision at the time |
 | --- | --- |
-| [Button](extk-1.2/libextk/etbutton.cpp) | In Cairo, each widget reuses one recent glyph placement. |
-| [The list view](extk-1.2/libextk/etlistview.cpp) | Sets the slot to the rest of the model index divided by the number of rows displayed. When you move one row, you replace only one new line that looks like it. |
-| [EXGL Configuration](extk-1.2/libextk/extk.h) | Includes buttons, button group, layout, and list view only. font bitmap reads before entering the loop. |
-| Surface, Input, XML and Builder | Keep up the Cairo. appdemo2, apptetris, appkodi and extkbldr also link to Cairo. |
+| [Button](extk-1.2/libex2/exux/exbutton.cpp) | Each widget caches its most recent glyph layout in Cairo. |
+| [List view](extk-1.2/libex2/exux/exlistview.cpp) | Use the model index modulo the visible row count as the cache slot. Scrolling one row replaces only the newly visible row. |
+| [EXGL configuration](extk-1.2/libex2/exux/exux2.h) | Include only buttons, button groups, layouts and list views. Load bitmap fonts before the main loop. |
+| Surfaces, input, XML and builder | Keep Cairo. appdemo2, apptetris, appkodi and extkbldr also link against Cairo. |
 
-[Glyph Batch Cache](extk-1.2/libextk/etlabel_p.h) compares the UTF-8 content with the Cairo font
-object that reflects the size and options.
-Replace the font and rewrite the same address to keep references from the font object so that you
-can distinguish between the two.
-Placement failure results are not saved, and phrases over 256 bytes are drawn as temporary objects.
-Cairo can have dynamic allocations in the drawing process, even if it has a cache.
+The former Cairo glyph layout cache compared UTF-8 text and font objects.
+It skipped failed layouts and used temporary objects for text longer than 256 bytes.
+The current [font helper](extk-1.2/libex2/exux/exlabel_p.h) uses EXGL and `ExRes`.
 
-EXGL's `XGT1` pack stores regular 14·15px and thick 16px.
-Reads from the same core, distinguishing it from the existing `XGF1` pack of appdemo.
-[Opaque Solid Color Fill](extk-1.2/libex2/exglblend.h) is written in SSE2 and NEON in 16 pixels and
-4 pixels increments and the rest is treated as normal C++.
-Because the object layout of the two renderers is different, one program links between libraries of
-the same configuration.
+EXGL's `XGT1` pack stores regular glyphs at 14 and 15 px and bold glyphs at 16 px.
+The same core distinguishes this format from appdemo's `XGF1`.
+[Opaque fills](extk-1.2/libex2/exgl/exglblend.h) use SSE2 or NEON to write groups of 16 and 4 pixels,
+then handle the remaining pixels in scalar C++.
+At the time, object layouts differed between renderers, so each program linked libraries
+with matching configurations.
 
-#### 3.4.1. Widget drawing measurement
+#### 3.4.1. Widget rendering measurements
 
-Measured on WSL Linux x86-64, Ryzen 7 5700G, GCC 13.3 `-O2`, single logical CPU, 800×480 memory
-canvas.
-The median value measured 12 times per 220 frames after drawing 130 frames first, and the unit is
-s/frame.
-A single button is 3,000 frames per session.
-Excluded window output and input processing.
+The benchmark used one logical CPU on a Ryzen 7 5700G, WSL Linux x86-64, GCC 13.3 `-O2`,
+and an 800×480 in-memory canvas.
+After 130 warm-up frames, we measured 12 runs of 220 frames each, or 3,000 for the single button.
+The table reports medians in µs per frame and excludes window presentation and input processing.
 
-| Scene | Cairo International Airport | Apply Cache Cairo | EXGL |
+| Scene | Original Cairo | Cairo with caching | EXGL |
 | --- | ---: | ---: | ---: |
 | One button | 14.80 | 2.88 | 1.69 |
-| 24 Buttons | 361.18 | 72.40 | 41.01 |
-| Hangul 10 | 209.17 | 58.97 | 55.30 |
-| Scroll 10 of 110 Hangul | 212.71 | 82.18 | 55.06 |
-| Binh 10 | 29.09 | 27.86 | 20.57 |
-| ASCII Line 10 | 134.32 | 70.90 | 52.53 |
+| 24 buttons | 361.18 | 72.40 | 41.01 |
+| 10 rows of Korean text | 209.17 | 58.97 | 55.30 |
+| Scroll 10 visible rows of 110 Korean text rows | 212.71 | 82.18 | 55.06 |
+| 10 empty rows | 29.09 | 27.86 | 20.57 |
+| 10 rows of ASCII text | 134.32 | 70.90 | 52.53 |
 
-The Cairo result of the six scenes matched the pixel units before the change.
-EXGL differs in glyph placement and kerning between Cairo and pixel.
-By measuring the glibc allocation function in separate executions, the allocation count per 24
-frames of buttons was reduced from 1,344 to 48 in Cairo.
-EXGL did not have an assignment during each of the six pre-arranged scenes 100 times.
-It does not include model changes, widget creation, random user callback and the cost of the actual
-board.
+Cairo produced pixel-identical output before and after caching in all six scenes.
+EXGL differs from Cairo in glyph placement and kerning.
+In a separate run with glibc allocation counters, the Cairo allocation count for 24 buttons
+fell from 1,344 to 48 per frame.
+EXGL made no measured allocations over 100 redraws of each prepared scene.
+These results exclude model changes, widget creation, arbitrary user callbacks and
+board-level costs.
+
+#### 3.4.2. Standard widgets and generated screen code
+
+The [class hierarchy](extk-1.2/docs/refdoc/en/api/ClassHierarchy.md#libextk) describes inheritance.
+Runtime parent links determine containment.
+`ExContainer` lays out child widgets when its size changes.
+Detaching a button from a panel preserves its image and text properties inherited from `ExLabel`.
+`ExButton::id` is a numeric command ID, and `ExBasic::getId()` returns a string widget ID.
+
+| Stage | Required behavior | Source |
+| --- | --- | --- |
+| XML loading | Screen tags use `ExLabel::createImage()` for `<Image>` and `ExLabel::create()` for `<Label>`. Image declarations in `<Resources>` register resources. | [Widget registry](extk-1.2/libex2/exux/exbasic.cpp) |
+| Property assignment | Assign the radio group before setting the selected state. XML attribute order does not affect group membership. | [Document loader](extk-1.2/libex2/exux/exdoc.cpp) |
+| Event binding | Select the factory from `ExClass::cppFactory`. Generated handlers take `ExBasic& sender, int32 value`. When merging existing user files, update `override` to match the active events. | [Code generator](extk-1.2/libex2/exux/excodegen.cpp) · [Generated code tests](extk-1.2/extkbldr/test/gen_main.cpp) |
+| File replacement | Stage changed files and backups first. Replace files individually. If a later replacement fails, try to restore earlier files in reverse order and report any rollback errors. | [Project saves](extk-1.2/libex2/exux/exproject.cpp) |
+
+Each file replacement is atomic.
+A group of replacements can fail partway through.
+[appkodi](extk-1.2/appkodi/src/settings.cpp) builds the full settings string before
+calling `exWriteTextFile()` to replace one file.
+The [builder tests](extk-1.2/extkbldr/test/run.sh) also check that a failed build of a generated
+app does not launch an older executable.
+
+### 3.5. Caller-owned GUI storage
+
+Choose capacities and decide how to handle exhaustion before the main loop.
+The caller retains ownership of all borrowed buffers.
+
+| Resource | Setup | Runtime behavior |
+| --- | --- | --- |
+| [Widget name](extk-1.2/docs/refdoc/en/api/ExWidget.md#init) | Call `bindNameBuffer()` before assigning the first name. | A failed `setName()` preserves the previous name. |
+| [Widget reclamation](extk-1.2/docs/refdoc/en/api/ExWidget.md#destroy) | Register a return function with `setReclaimer()`. | Reuse the slot when that function runs. Calling `destroy()` alone does not release it. |
+| [Region](extk-1.2/docs/refdoc/en/api/ExRegion.md#exregion) | Bind `Storage<N>` to an empty region. | Check `overflowed()`. `getRects(out, capacity, required)` never exports a partial result. |
+| [Image](extk-1.2/docs/refdoc/en/api/ExImage.md#init) and [canvas](extk-1.2/docs/refdoc/en/api/ExCanvas.md#init) | Supply the address, byte count, and stride in `ExImage::Buffer`. | Resizing stays within the initial canvas dimensions. |
+| [EXGL fonts](extk-1.2/libex2/exgl/exglfont.h) | Bind a pack with `exglLoadFonts(data, bytes)` and check labels with `exglHasGlyphs()`. | Keep the pack intact until all drawing ends and `exglFreeFonts()` returns. |
+
+[Destruction notifications](extk-1.2/libex2/extk/exwidget.cpp),
+[window detachment, and deferred collection](extk-1.2/libex2/extk/exapp.cpp) use separate links
+embedded in each object.
+Reentrant collection during subtree destruction or an X11 close callback cannot reclaim the sender
+before notification ends.
+Objects created with `create()` still follow the original deletion rules.
+
+`ExRegion::Storage<N>` holds two arrays of `N` rectangles each.
+[Region operations](extk-1.2/libex2/extk/exregion.cpp) scan the Y boundaries and X intervals in order.
+Each sweep reads one array and writes to the other, then switches their roles.
+XOR combines both inputs directly, and `shrink()` reads translated coordinates without a copy.
+Even an intermediate overflow clears the destination and sets the error flag.
+The [renderer](extk-1.2/libex2/extk/exrender.cpp) repaints the entire extent if
+`canvas->update` overflows.
+If the separate `painted` region overflows, the app must present the entire frame.
+Recompute precise clips with enough space.
+Exhaustion of the shared EXGL pool and temporary allocations in Cairo require separate handling.
+
+On Linux, `mbs2wcs()` and `wcs2mbs()` write directly into caller buffers for UTF-8 and `CP_ACP`.
+Check other code pages and APIs returning string objects separately for allocations.
+
+### 3.6. Matching drawing and input coordinates
+
+`CONF_X11` selects the Linux output path, and `CONF_CAIRO` selects how appdemo draws.
+The library renderer option and the top-level dual-build target were removed.
+Use `make -C appdemo both` from Section 3.1 to compare the two appdemo builds.
+[appdemo2](extk-1.2/appdemo2/Makefile) uses Cairo in the app.
+Both apps update widget state outside drawing callbacks regardless of their output path.
+
+| Boundary | Behavior | Implementation or test |
+| --- | --- | --- |
+| Pixels and clipping | EXGL writes pixels synchronously. Invalidate cached alpha information after another drawing object modifies the same buffer. Read the current pixel address and stride again after a canvas change. | [Context](extk-1.2/libex2/exgl/exglctx.cpp) · [App adapter](extk-1.2/appcommon/appcr.cpp) |
+| Stroke edges | Adding an off-canvas segment must preserve the pixels covered by the original stroke at the edge. | [Rasterizer](extk-1.2/libex2/exgl/exglraster.cpp) · [Pixel tests](extk-1.2/appdemo/tests/render_exgl.cpp) |
+| fb0 rotation | In appdemo, rotations of 90 or 270 degrees swap the width and height. Rotated pixels and damage regions use the same output coordinates. | [Output](extk-1.2/appdemo/src/lcdout.cpp) · [Memory tests](extk-1.2/appdemo/tests/render_fb0.cpp) |
+| Text input | The appdemo2 user editor shares `NameLayout` for drawing the name, hit testing, and positioning the input method cursor. The output stage updates the input method position. | [User editor](extk-1.2/appdemo2/src/view/wgtuseredit.cpp) · [Output stage](extk-1.2/appdemo2/src/lcdout.cpp) |
+| X11 display and input | Check pending input even when the damage region is empty and no pixels need transfer. The editor tests resizing, presentation, and queued input separately. | [Editor X11 tests](extk-1.2/extkbldr/Makefile) · [Queued input tests](extk-1.2/extkbldr/test/x11_queued.cpp) |
 
 ## 4. Moving bitmap operations to ExImage
 
-### 4.1. Implementation and scope of responsibility
+### 4.1. Responsibilities and implementation
 
-Maintain image ownership, file loading, surface management, and existing call formats in
-[ExImage](extk-1.2/libex2/eximage.h).
-The operation of the existing `exim-draw.cpp` was moved to
-[exglbitmap.cpp](extk-1.2/libex2/exglbitmap.cpp).
-Copying and moving of the `ExImage` to prevent buffer and deduplication of the surface is
-prohibited.
-[bitmap See](extk-1.2/libex2/exglbitmap.h) distinguishes between the original and the target write
-permission.
+[ExImage](extk-1.2/libex2/extk/eximage.h) keeps its public API and manages image ownership, file loading
+and surfaces. The pixel operations moved from `exim-draw.cpp` to
+[exglbitmap.cpp](extk-1.2/libex2/exgl/exglbitmap.cpp).
+Disabling copy and move prevents the same buffer or surface from being freed twice.
+[Bitmap views](extk-1.2/libex2/exgl/exglbitmap.h) distinguish read-only sources from writable
+destinations.
 
-The bitmap reference leaves only the pixel address, width, height, and line spacing.
-Lend source only during invocation and retain the size and ownership of the `ExImage` object.
-The EXGL back buffer keeps row spacing even if you shrink it, so the row address is always
-calculated as `bpl`.
-The damage region, the origin shift and the half pixel interpolation remain in
-[EXGL Renderer](extk-1.2/libex2/exgl.cpp).
+A view stores only the pixel address, width, height and stride.
+It borrows the source for the duration of the call without changing `ExImage` size or ownership.
+Always compute row addresses using `bpl`. Shrinking an EXGL back buffer preserves its stride.
+The [EXGL renderer](extk-1.2/libex2/exgl/exglraster.cpp) handles damage regions, origin shifts and
+half-pixel interpolation.
 
-| Operation | Implemented | Actions to Keep |
+| Operation | Implementation | Preserved behavior |
 | --- | --- | --- |
-| `Blit()`, `BlitRgb()` | After the meeting, `memcpy()` | Both existing functions are copied up to alpha, and the original and target are different images. |
-| `BlitAlpha()` | Copy only alpha channels | Preserves the target RGB. |
-| `fillBox*()`, `drawBox()` | Share coordinate cropping and separate write rules by operation | `fillBox()` OR computes the existing alpha and input colors. It is different from `solid()`. |
-| `fillBox*Ex()` | Handles dividing of internal and external areas | If a valid box is outside the image, fill it with an external color. |
-| `preMultiply()` | Convert RGB to [exglScale()](extk-1.2/libex2/exglpixel.h) | Restores the original alpha so that the alpha itself does not multiply again. |
-| `BlitAlphaOver()` | Share common C++ branches with [ExGlBlend::composite()](extk-1.2/libex2/exglblend.h) | Maintain rounding and transparent pixel processing results on pre-multiplied ARGB32. |
+| `Blit()`, `BlitRgb()` | Compute the intersection and call `memcpy()` per row. | Both copy alpha as well as RGB. Source and destination must be distinct images. |
+| `BlitAlpha()` | Copy only the alpha channel. | Preserve destination RGB. |
+| `fillBox*()`, `drawBox()` | Share clipping logic and apply separate write rules. | `fillBox()` uses a bitwise OR of the existing alpha and input color. `solid()` uses compositing. |
+| `fillBox*Ex()` | Process the inside and outside separately. | A valid box entirely outside the image fills the whole image with the outside color. |
+| `preMultiply()` | Scale RGB with [exglScale()](extk-1.2/libex2/exgl/exglpixel.h). | Restore the original alpha to avoid multiplying it by itself. |
+| `BlitAlphaOver()` | Share the scalar path with [ExglBlend::composite()](extk-1.2/libex2/exgl/exglblend.h). | Keep rounding and transparent pixel handling consistent for premultiplied ARGB32. |
 
-If you change only alpha, you may have a pixel whose color content is greater than alpha.
-Limit the addition result by color to 255 as usual.
-In normal C++, skip the transparent pixel and copy the opaque pixel directly.
-Only the read-only resource is fully transparent, opaque, or binary alpha.
-`ExImage`'s write operation clears the record.
-Images written directly to `bits` from the outside are not read-only.
+Changing only alpha can leave color components larger than alpha.
+Clamp each component sum to 255 even in this case.
+The scalar path skips transparent pixels and copies opaque pixels directly.
+Only read-only resources cache classifications for transparent, opaque or binary alpha.
+`ExImage` writes invalidate this information.
+Keep images writable if external code modifies `bits` directly.
 
-`CR_OPERATOR_CLEAR` leaves the remaining portion of the existing pixel according to the entire
-alpha.
-Apply two-color linear gradients to `cr_paint()` and `cr_paint_with_alpha()`.
+`EXGL_OPERATOR_CLEAR` retains a fraction of the original pixel according to the global alpha.
+Both `exgl_paint()` and `exgl_paint_with_alpha()` support linear gradients with up to eight stops.
 
-### 4.2. Temporary implementation measurement and selection
+### 4.2. Comparing prototype implementations
 
-Measured on WSL Linux x86-64, Ryzen 7 5700G, CPU 8 fixed, GCC 13.3, `-O2`.
-The 1024×640 ARGB32 buffer was processed nine times in a row, and the median of the hour was
-obtained.
-For general C++ candidates, we applied `-DEXGL_SCALAR -fno-tree-vectorize`.
-Except for the pixel buffer allocation and decoding.
+We pinned the benchmark to CPU 8 on a Ryzen 7 5700G running WSL Linux x86-64 and used
+GCC 13.3 `-O2`.
+Each of nine runs processed a 1024×640 ARGB32 buffer 20 times.
+The table shows median time per operation, excluding buffer allocation and decoding.
+Scalar builds used `-DEXGL_SCALAR -fno-tree-vectorize`.
 
-| Test configuration | Operation | Conventional ExImage (  s) | Common Operational Candidates (  s) |
+| Implementation | Operation | Original ExImage (µs) | Shared prototype (µs) |
 | --- | --- | ---: | ---: |
-| General C++ | Copy Row Units | 234.8 | 88.2 |
-| General C++ | Random alpha synthesis | 2,296.7 | 1,251.9 |
-| General C++ | Transparent pixel 90% | 1,020.0 | 1,221.1 |
-| General C++ | opaque image, no pre-determined | 261.6 | 1,226.2 |
-| SSE2 | Random alpha synthesis | 2,221.3 | 257.2 |
-| SSE2 | Transparent pixel 90% | 893.9 | 261.9 |
+| Scalar C++ | Row copy | 234.8 | 88.2 |
+| Scalar C++ | Random alpha blending | 2,296.7 | 1,251.9 |
+| Scalar C++ | 90% transparent pixels | 1,020.0 | 1,221.1 |
+| Scalar C++ | Opaque image, no prior classification | 261.6 | 1,226.2 |
+| SSE2 | Random alpha blending | 2,221.3 | 257.2 |
+| SSE2 | 90% transparent pixels | 893.9 | 261.9 |
 
-Maintaining a branch that skips transparent pixels in normal C++ reduces the processing time of
-transparent pixels by 90% to 852.8   s.
-Thus, we maintained a transparent, opaque pixel branch of regular C++ with a copy of the row units.
-If the original is opaque and the full alpha is 255, you can copy it to `memcpy()`.
+Skipping transparent pixels reduced scalar time to 852.8 µs for the 90% transparent case.
+The final implementation kept row copies and the scalar branches for transparent and opaque pixels.
+When the source is opaque and the global alpha is 255, the renderer can use `memcpy()`.
 
-This is the result of the computation units tested outside the repository.
-[appdemo Background drawing](extk-1.2/appdemo/src/view/wndmain.cpp) uses `blitRgb()` and
-`cr_paint_with_alpha()`, so full screen performance must be measured separately.
+These isolated operations were measured outside the repository.
+[appdemo background rendering](extk-1.2/appdemo/src/view/wndmain.cpp) uses `blitRgb()` and
+`exgl_paint_with_alpha()`, so full-screen performance needs a separate measurement.
 
-### 4.3. appdemo Measurement after Transfer
+### 4.3. appdemo after the migration
 
-On the Ryzen 7 5700G on WSL Linux x86-64, CPU 8 was fixed and measured at GCC 13.3.
-Both EXGL configurations are fb0 release build using the same decoder and `EXGL_SIMD=auto`.
-In the 800×480 memory canvas with [Measurement tool](extk-1.2/appdemo/tests/render_bench.sh), each
-scene was taken five times, 96 times, and the median of each turn was retrieved again.
+We used GCC 13.3 and pinned both fb0 release builds to CPU 8 on a Ryzen 7 5700G running WSL Linux
+x86-64. Both EXGL configurations used the same decoder and `EXGL_SIMD=auto`.
+The [benchmark](extk-1.2/appdemo/tests/render_bench.sh) drew each scene 96 times per run on an
+800×480 in-memory canvas.
+The table reports the median of the five run medians.
 
-| Item | Formerly EXGL | EXGL after the transfer |
+| Metric | EXGL before migration | EXGL after migration |
 | --- | ---: | ---: |
-| Full Screen Drawing | 855.7 µs | 760.2 µs |
-| Image Scene Drawing | 199.3 µs | 144.2 µs |
-| static linking executable that removes symbols | 351,224 bytes | 355,320 bytes |
-| Full screen Allotment/unrelease of 64 times drawing | 0th·0th | 0th·0th |
+| Full-screen rendering | 855.7 µs | 760.2 µs |
+| Image scene rendering | 199.3 µs | 144.2 µs |
+| Stripped statically linked executable | 351,224 bytes | 355,320 bytes |
+| Allocations and frees over 64 full-screen redraws | 0 and 0 | 0 and 0 |
 
-The pixel of the EXGL screen compared matched.
-This figure does not include the time to transfer to a real device and the performance of the board.
-If you build both libraries and executables, you can select only the configuration to use when
-deploying them.
+All pixels matched in the EXGL frames we compared.
+The timings exclude transfer to a physical display and do not measure performance on the board.
+Even if you build both configurations, deploy only the libraries and executable you need.
 
 ## 5. Verification and remaining work
 
-Linux x86-64 uses `extk-1.2/` as the working directory.
-Regression checks for decoders, renderer, and watch run with the following command:
+Run the decoder, renderer and watch regression tests from `extk-1.2/` on Linux x86-64.
 
 ```bash
 out="$PWD/out/rel"
-make -j6 appdemo CONF_X11=n RELEASE_BUILD=y OUTDIR="$out" \
-    RENDERER=both CONF_IMAGE_PNG=y CONF_IMAGE_JPEG=y
+make -j6 -C appdemo both CONF_X11=n RELEASE_BUILD=y OUTDIR="$out" \
+    CONF_IMAGE_PNG=y CONF_IMAGE_JPEG=y
 bash appdemo/tests/image_test.sh "$out" cairo
 bash appdemo/tests/render_test.sh "$out"
 for mode in epoll ppoll timerfd; do
@@ -854,332 +983,363 @@ for mode in epoll ppoll timerfd; do
 done
 ```
 
-[Scan Image](extk-1.2/appdemo/tests/image_decode.cpp) uses real background and generated samples.
-[Renderer Scan](extk-1.2/appdemo/tests/render_test.sh) also performs image inspection of EXGL.
-WSL has passed the ASAN/UBSan test of fb0 and X11 build and decoder of two configurations.
-[Bitmap Scan](extk-1.2/appdemo/tests/image_bitmap.cpp) checks for different line spacings and
-boundary coordinates, alpha retention, and allocation count during write operations.
-I checked for general C++, packed and SSE2 with ASan·UBSan.
-The NEON operation, which was cross-build with AArch64, contrasted the results in QEMU.
-Windows build and execution results are outlined in Section 12, and unresolved tasks and validation
-conditions in Section 13.
-The ARM board's screen, touch, and performance verification remains.
+The [decoder test](extk-1.2/appdemo/tests/image_decode.cpp) uses real backgrounds and generated
+samples. The [renderer test](extk-1.2/appdemo/tests/render_test.sh) also checks EXGL image output.
+Both configurations built for fb0 and X11 on WSL.
+The decoder passed ASan and UBSan checks.
 
-`ExWatch`, `ExTimer`, and `ExModalCtrl` memory placements have changed.
-Replacing only shared libraries with existing apps is incompatible with new memory deployments.
-You need to build the app and its related libraries back into the same header and distribute them
-together.
+The [bitmap tests](extk-1.2/appdemo/tests/image_bitmap.cpp) check strides, boundary coordinates,
+alpha preservation, and allocation counts during writes.
+ASan and UBSan covered scalar C++, packed operations, and SSE2.
+AArch64 NEON output was compared in QEMU.
+Sections 12 and 13 cover Windows tests and outstanding checks.
+Display, touch input, and performance still need testing on ARM hardware.
+
+The [GUI storage tests](extk-1.2/appdemo/tests/gui_storage.cpp) cover overflow, full repaint,
+renaming, type bucket collisions, and nested collection.
+The [font tests](extk-1.2/appdemo/tests/render_font.cpp) cover borrowed packs and UTF-8 conversion.
+
+Object layouts have changed for `ExWatch`, `ExTimer`, `ExModalCtrl`, `ExRegion`, `ExCanvas`,
+`ExWidget`, and `ExWindow`.
+Replacing a shared library alone can leave incompatible objects in the same process.
+Rebuild the app, libraries, and plug-ins with matching headers and deploy them together.
 
 ## 6. C++ RTTI and exception handling
 
-### 6.1. Scope of application and selection methods
+### 6.1. Build options and scope
 
-[Common build settings](extk-1.2/libex2/profile.mk) is applied to static/shared libraries and apps.
-The default values for both options are EXGL to `n` and `y` to Cairo.
-Libraries and apps that use the same class hierarchy build with the same settings.
-Reusing the output directory recompiles the C++ object when the options change.
+The [common build settings](extk-1.2/libex2/profile.mk) apply to static and shared libraries
+and applications.
+Both options default to `y` regardless of the renderer.
+Use the same settings for all libraries and applications that share a class hierarchy.
+Changing either option recompiles the C++ objects even if you reuse the output directory.
 
-Run on `extk-1.2/` on a Linux host.
+Run this command from `extk-1.2/` on a Linux host.
 
 ```sh
 make -j8 appdemo CONF_RTTI=n CONF_EXCEPTIONS=n RELEASE_BUILD=y
 ```
 
-| Settings | GCC | MSVC |
+| Setting | GCC | MSVC |
 | --- | --- | --- |
 | `CONF_RTTI=n` | `-fno-rtti` | `/GR-` |
 | `CONF_EXCEPTIONS=n` | `-fno-exceptions` | `/EHs-c-`, `_HAS_EXCEPTIONS=0` |
 
-`ExIsType()` and `ExIsBase()` in [ExObject](extk-1.2/libex2/exobject.h) use `ExTypeInfo`, so you can
-also use C++ RTTI off.
+[ExObject](extk-1.2/libex2/excu/exobject.h) uses `ExTypeInfo` for `ExIsType()` and `ExIsBase()`,
+so both functions work with C++ RTTI disabled.
 In MSBuild, specify `/p:CONF_RTTI=n /p:CONF_EXCEPTIONS=n` for the `appdemo` project.
-When deploying with other libraries, build again by matching the header and compilation settings.
+Before deploying with other libraries, rebuild with matching headers and compiler settings.
 
-### 6.2. Failed handling
+### 6.2. Error handling
 
-- [exassert2()](extk-1.2/libex2/exdebug.h) diagnoses and terminates internal errors.
-  Removed the code that threw string as an exception.
-- [Settings](extk-1.2/appdemo/src/env.cpp) ignores values that are outside the wrong number and
-  range.
-  [Initialization](extk-1.2/appdemo/src/appdemo.cpp) checks for mandatory resource loading and
-  worker startup results.
-  If it fails, clean up the resources you have prepared and return `EXIT_FAILURE`.
-  Use `catch` of the entry point only in the configuration with the exception turned on.
-- `ExImage`, `ExWindow`, `ExWidget`, and `create()` return `nullptr` if they do not get the object
-  storage space.
-  String, the internal allocation of containers and managed connections remains a separate
-  constraint.
-  Turning off exceptions does not mean that you can recover from all memory shortages.
-  Callbacks called from the main loop are designed to avoid throwing exceptions.
-- Decoding error recovery in libpng and libjpeg keeps it independent of the C++ exception.
+- [exassert2()](extk-1.2/libex2/excu/exdebug.h) reports internal errors and terminates the process.
+  It no longer throws a string.
+- The [settings parser](extk-1.2/appdemo/src/env.cpp) ignores malformed numbers and values
+  outside the allowed range.
+  [Startup code](extk-1.2/appdemo/src/appdemo.cpp) checks that all required resources load
+  and the workers start successfully.
+  On failure, it releases the resources acquired so far and returns `EXIT_FAILURE`.
+  The entry point includes a `catch` block only when exceptions are enabled.
+- The `create()` functions of `ExImage`, `ExWindow`, and `ExWidget` return `nullptr` if they
+  cannot allocate storage for the object.
+  Strings, containers, and managed connections have their own internal allocation constraints.
+  Disabling exceptions does not guarantee recovery from every allocation failure.
+  Design callbacks that run in the main loop to avoid throwing exceptions.
+- Error recovery in the libpng and libjpeg decoders works independently of C++ exceptions.
 
-### 6.3. Linux Test Results
+### 6.3. Linux test results
 
-Built with fb0 release and `-O2` in GCC 13.3 on WSL Linux x86-64.
-Below is a static link to `libex2` from the same source and the size applied to GNU `strip -s`.
+The fb0 release builds used GCC 13.3 with `-O2` on x86-64 Linux under WSL.
+The table shows executable sizes after statically linking `libex2` and running GNU `strip -s`
+on builds from the same source.
 
-| RTTI | Exceptions | Cairo (byte) | EXGL (byte) |
+| RTTI | Exceptions | Cairo (bytes) | EXGL (bytes) |
 | --- | --- | ---: | ---: |
-| Shh! | Shh! | 416,760 | 359,416 |
-| Off | Shh! | 412,664 | 351,224 |
-| Shh! | Off | 400,296 | 342,952 |
+| On | On | 416,760 | 359,416 |
+| Off | On | 412,664 | 351,224 |
+| On | Off | 400,296 | 342,952 |
 | Off | Off | 392,104 | 334,760 |
 
-We changed your settings on the same output path, returned to the first setting, and re-checked the
-size.
-Both renderers responded to 512 tests for watch guns and bundles in each setting.
-Both functions are checked for the type of `ExWindow` and the inheritance of `ExWidget` in the
-string fb0 static and shared links.
-Both renderer returned exit code 1 if there were no required resources.
-Both functions have passed the watch test even on the trailing X11 shared link.
-This test does not open the X11 screen.
+The test cycled through all four configurations in one output directory, then restored the
+first configuration and rechecked the sizes.
+With either renderer, each configuration produced 512 replies in the single-post watch test
+and 512 in the batch test.
+With both options off, static and shared fb0 builds passed the checks for the `ExWindow`
+type and its inheritance from `ExWidget`.
+Both renderers returned exit code 1 when required resources were missing.
+The shared X11 build also passed the watch tests with both options off.
+These tests do not open an X11 display.
 
-In the epoll, popol, and timerfd configurations, we passed the watch, timer, and inline callback
-tests.
-The assignment and release of the measurement intervals of the guns and bundles were zero,
-respectively.
-This does not mean an allocation count for the entire app or an external library.
+The epoll, ppoll, and timerfd configurations passed the watch, timer, and inline callback tests.
+The single-post and batch tests each recorded zero allocations and zero frees during measurement.
+These counts exclude work outside the measured intervals and do not cover external libraries.
 
 ## 7. Windows Unicode builds and UTF-8
 
-Visual Studio 2022·2026 `libex2` and `appdemo` `Unicode` and `/utf-8` were applied.
-Replace command line [Entry point](extk-1.2/appdemo/src/appdemo.cpp) to UTF-8 in `wWinMain`
-Maintains the public argument format of `ExApp::init()` and keeps string until exit.
+The Visual Studio 2022 and 2026 projects for `libex2` and `appdemo` use `Unicode` and `/utf-8`.
+The [entry point](extk-1.2/appdemo/src/appdemo.cpp) converts the `wWinMain` command line to UTF-8.
+It preserves the public argument types of `ExApp::init()` and keeps the strings alive until exit.
 
-[Module Paths](extk-1.2/libex2/exthread.cpp) reads to `GetModuleFileNameW()`.
-The path to [Resources](extk-1.2/appdemo/src/res.cpp) and the configuration file is not cut to a
-fixed length.
-GDI font, shared memory name and debug output are converted from fixed buffer.
-[Window Title](extk-1.2/libex2/exwindow.cpp) uses a fixed buffer when less than 512 bytes and a long
-title uses the existing string transformation path.
+The [module path code](extk-1.2/libex2/excu/exthread.cpp) calls `GetModuleFileNameW()`.
+The application does not truncate [resource](extk-1.2/appdemo/src/res.cpp) or configuration
+file paths to a fixed length.
+Conversions for GDI font names, shared memory names, and debug output use fixed buffers.
+[Window titles](extk-1.2/libex2/extk/exwindow.cpp) shorter than 512 bytes use a fixed buffer.
+Longer titles use the existing string conversion routine.
 
-[Enter Native Character](extk-1.2/libex2/exwproc.cpp) keeps the top gate for each window.
-When the pair is complete, it passes one code point to the filter and handler.
-If you lose focus or destroy a window, it clears the standby state.
-The self-published `ExMsg` uses code points as they are.
+The [native character input handler](extk-1.2/libex2/extk/exwproc.cpp) saves a pending UTF-16 high
+surrogate separately for each window.
+When the pair is complete, it passes a single code point to the filter and handler.
+Losing focus or destroying the window clears the pending surrogate.
+An `ExMsg` posted directly carries the code point unchanged.
 
-On Windows, code page 949, we linked the Debug default configuration of Visual Studio 2026 x64 and
-the Release configuration that turned off RTTI and exceptions.
-With [Unicode Test](extk-1.2/appdemo/tests/unicode_win32.cpp), we have identified Hangul, Imoji,
-Combined characters, invalid UTF-8 and UTF-16, cross character input with window title, and shared
-memory with font.
-In a separate test, we saw how to save and read the INI file, initialize the font and background
-image.
-Visual Studio 2022 runs and the actual IME combination, device screen and touch verification remain.
+On Windows with code page 949, the default Debug build and a Release build with RTTI and
+exceptions disabled both linked successfully in Visual Studio 2026 x64.
+The [Unicode tests](extk-1.2/appdemo/tests/unicode_win32.cpp) covered Hangul, emoji, combining
+characters, invalid UTF-8 and UTF-16, window titles, interleaved character input across windows,
+fonts, and shared memory.
+A separate test covered saving and reading INI files with Hangul and emoji, loading fonts,
+and initializing the background image.
+The tests did not cover execution under Visual Studio 2022, real IME composition, the target
+display, or touch input.
 
-## 8. Sharing the image file input code
+## 8. Shared image file input
 
-[ExImage::loadFd()](extk-1.2/docs/refdoc/en/api/ExImage.md#loadfd) receives the file descriptor on
-Linux and the sync file handle on Windows as `ExIoFd`.
-`load(path, query)` selects the format as an extension and calls `loadFd()` by opening the file
-once.
-In Windows, we distinguished function names so that they are not obscured when passing `nullptr` to
-handles and paths.
+[ExImage::loadFd()](extk-1.2/docs/refdoc/en/api/ExImage.md#loadfd) accepts a Linux file
+descriptor or a synchronous Windows file handle as an `ExIoFd`.
+`load(path, query)` selects the format by extension, opens the file once, and calls `loadFd()`.
+Separate function names avoid ambiguity on Windows when passing `nullptr` as a handle or path.
 
-The file is owned by the caller.
-Decodes from scratch and attempts to restore file location even from lookup and failure paths.
-Do not use or pass pipes at the same time as other threads that share the file location.
-JPEG reads the same handle as 4,096 bytes input buffer and `jpeg_source_mgr`.
-The pixel storage and external decoder allocate memory, so it is read at the initialization stage.
+The caller owns the file.
+`loadFd()` decodes from the beginning and attempts to restore the original file position,
+even after a query or a failure.
+Do not pass a pipe or use the file concurrently with another thread that shares its position.
+The JPEG decoder reads from the same handle using `jpeg_source_mgr` and a 4,096-byte input buffer.
+Load images during initialization because pixel storage and external decoders allocate memory.
 
-[Image Test](extk-1.2/appdemo/tests/image_decode.cpp) contrasted Linux's Cairo·EXGL with Windows'
-Cairo's pixel read by path and handle, lookup and location of the file after failure.
-Checked for truncated input, large JPEG annotations and invalid formats.
-I also passed the Cairo decoder test with ASan and UBSan on Linux.
-On Windows, PNGs of more than 260 characters in the Hangul and Imoji paths were also read in two
-ways.
+The [image tests](extk-1.2/appdemo/tests/image_decode.cpp) compared pixels loaded by path and
+by handle on Linux with Cairo and EXGL and on Windows with Cairo.
+They checked the file position after queries and failures and covered truncated input,
+large JPEG comments, and invalid formats.
+The Cairo decoder tests also passed under ASan and UBSan on Linux.
+On Windows, both methods loaded a PNG from a path longer than 260 characters containing
+Hangul and emoji.
 
 ## 9. Basic image operations and output
 
-[ExImage and EXGL development notes](extk-1.2/docs/devnote/en/09_ExRender_With_ExImage_And_EXGL.md)
-recorded input, memory placement, synthesis paths and measurement conditions.
-[Default operation](extk-1.2/libex2/exglbitmap.cpp) is shared in two builds.
+The [ExImage and EXGL notes](extk-1.2/docs/devnote/en/09_ExRender_With_ExImage_And_EXGL.md)
+describe input, memory layout, compositing paths, and measurement conditions.
+Both builds share the [basic operations](extk-1.2/libex2/exgl/exglbitmap.cpp).
 
-- Pixel read/write and `fill()` use the pre-multiplied 32-bit ARGB storage values.
-  Maintains alpha-binding rules for existing `fillBox()`.
-- `makeTrans()` compares RGB keys that reflect the original alpha.
-  `makeGhost()` is defined as `applyOpacity(128)`.
-  Grayscale, invert and invert are handled in place.
-- `scaleFrom()` fills the target in the original area in a recent fashion.
-  The `rotateFrom()` rotates at a 90 degree multiple.
-  Both functions are called separately by the caller to prepare the target buffer.
-- PNG storage supports paths and open files.
-  You need a row of conversion space and libpng workspace to exclude it from looping in the main
-  loop.
-  `savePngFd()` does not record and close from the current location.
+- Pixel reads, writes, and `fill()` use the stored premultiplied 32-bit ARGB values directly.
+  The alpha blending rules for `fillBox()` are unchanged.
+- `makeTrans()` accounts for the original alpha when comparing RGB color keys.
+  `makeGhost()` is equivalent to `applyOpacity(128)`.
+  Grayscale conversion, color inversion, and flipping operate in place.
+- `scaleFrom()` fills the destination using nearest-neighbor sampling of the source region.
+  `rotateFrom()` rotates in multiples of 90 degrees.
+  Both functions require the caller to supply a separate destination buffer.
+- PNG output accepts a path or an open file.
+  Keep PNG encoding outside the main loop because it requires a row buffer and libpng workspace.
+  `savePngFd()` writes from the current file position and leaves the file open.
 
-The direct and surface synthesis of [Results](extk-1.2/docs/devnote/image/summary.csv) uses the same
-mixed alpha image and the output byte was matched.
-In the entire scene, [Pixel Differences](extk-1.2/docs/devnote/image/quality.csv) is used to check
-the pre-deployment letters and shapes together.
+In the [benchmark](extk-1.2/docs/devnote/image/summary.csv), direct and surface compositing
+produced identical output bytes for the same image with mixed alpha values.
+Full scenes showed [pixel differences](extk-1.2/docs/devnote/image/quality.csv), so check
+both text and shapes before deployment.
 
 ## 10. ExThread lifetime and module paths
 
-In
-[Run two threads](extk-1.2/docs/devnote/en/11_Window_Message_Thread_Design.md#4-implemented-architecture),
-the first thread handles the common input and output with `exWatchMain`.
-`ExApp::runGui()` connects `exWatchDisp` and `exWatchLast` to a separate GUI thread.
-Manage the lifetime, modal, display and GUI timer of windows and widgets in this thread.
-The two loops hold each other’s locks and don’t wait to finish.
-Exit requests are forwarded to `setHalt()` even if the queue is full.
-`libec2` does not have a GUI thread, and `exWatchDisp` is `nullptr`.
+In the two-thread
+[model](extk-1.2/docs/devnote/en/11_Window_Message_Thread_Design.md#4-implemented-architecture),
+the initial thread handles common I/O with `exWatchMain`.
+`ExApp::runGui()` binds `exWatchDisp` and `exWatchLast` to a separate GUI thread.
+The GUI thread manages window and widget lifetimes, modal loops, display updates, and GUI timers.
+Neither loop holds the other loop's lock while waiting for it to finish.
+Shutdown requests reach `setHalt()` even when the queue is full.
+`libec2` has no GUI thread and sets `exWatchDisp` to `nullptr`.
 
-[ExThread](extk-1.2/libex2/exthread.h) and [Implementation](extk-1.2/libex2/exthread.cpp) maintain
-the life of thread objects and callback receivers as they are managed by the caller.
-The creation and exit waits are handled by one owner in order.
-The detector does not automatically wait.
+The [ExThread interface](extk-1.2/libex2/excu/exthread.h) and
+[implementation](extk-1.2/libex2/excu/exthread.cpp) leave the lifetimes of thread objects and
+callback receivers to the caller.
+For a joinable thread, the same owner creates the thread and later waits for it to exit.
+The destructor does not wait automatically.
 
-| Status | Entry Point | Now back to `Idle`. |
+| State | Entry condition | Return to `Idle` |
 | --- | --- | --- |
-| `Borrowed` | `ExInitProcess()` registers Main Watch. | `ExFiniProcess()` unregisters. |
-| `Joinable` | Create a worker thread to wait for the end. | The owner of the `join()` succeeds. |
-| `Detached` | Creates a thread to run separately. | worker thread is the last to use the object. |
+| `Borrowed` | `ExInitProcess()` registers the Main Watch. | `ExFiniProcess()` unregisters it. |
+| `Joinable` | The owner creates a joinable worker thread. | The owner's `join()` succeeds. |
+| `Detached` | The owner creates a detached thread. | The worker finishes its last access to the object. |
 
-`Idle` means that the library has finished using the object.
-The task of waiting for the operating system to close is using `Joinable`.
-`ExWatch::fini()` requests a stop on the secondary watch and cleans up the resources after
-successful shutdown.
-If you wait for self-exit, it returns `false`, so the owner cleans it up again.
+For a detached thread, `Idle` means the library has finished using the object.
+Use `Joinable` if you must also wait for the operating system to finish thread cleanup.
+`ExWatch::fini()` asks a secondary watch to stop and releases its resources after a successful join.
+If the worker tries to join itself, `fini()` returns `false` and the owner must retry cleanup.
 
-- Record handles and IDs on the side of the thread.
-  Use mutex only at startup to see the initialized value of the task function.
-  The Windows handle on the Run Separate closes on the creation side.
-  The Main Watch holds a cloning handle pointing to the same object in another thread.
-- After a wait time on Windows, the `join()` returns the `false` and maintains the handle.
-  Linux ignores `wait` as it is, and you can wait for `pthread_join()` to fail again.
-  If the stack size is `create()` to 0, the operating system defaults.
-  If the second argument `stacksize` in `ExWatch::init()` is 0, use the current thread.
-- `Proc` stores the function pointer in a fixed space and calls it as its original type.
-  When you receive a derived thread pointer, it checks if the object you want to run with is the
-  same as the receiver.
-  `thread_local` pointer manages your registration information, so you don't create TLS keys
-  separately.
-- The system time is read in nanoseconds from the Unix reference time, and the seconds in
-  `ExTimeVal` are stored in 64-bits.
-  The elapsed time uses `ExGetTickCount()`.
-  `ExIsValidAddress()`, which has always been successful on Linux, has been removed.
+- The creating thread records the handle and thread ID.
+  A startup mutex ensures that the worker function sees the initialized values.
+  On Windows, the creator closes the handle for a detached thread.
+  The Main Watch keeps a duplicate handle that refers to the same thread even when used from
+  another thread.
+- On Windows, `join()` returns `false` on timeout and retains the handle.
+  Linux ignores `wait` and lets the owner retry if `pthread_join()` fails.
+  A stack size of zero in `create()` selects the operating system default.
+  Setting `stacksize`, the second argument of `ExWatch::init()`, to zero uses the current thread.
+- `Proc` stores the function pointer in fixed storage and invokes it with its original type.
+  If the function takes a pointer to a derived thread class, `Proc` checks that the thread object
+  and the callback receiver are the same object.
+  A `thread_local` pointer tracks registration without a separate TLS key.
+- The system clock reports nanoseconds since the Unix epoch.
+  `ExTimeVal` stores seconds in a 64-bit field.
+  Use `ExGetTickCount()` to measure elapsed time.
+  The library no longer provides `ExIsValidAddress()`, which always succeeded on Linux.
 
-The module path writes
-[preferred_separator](https://en.cppreference.com/cpp/filesystem/path/make_preferred) in C++17.
-[Windows Path](https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file) converts to
-UTF-8 and uses a backslash to keep the delimiter of the drive root.
-Linux interprets only slash separators and preserves backslash in filenames.
-Registration and release logs link paths and filenames in the same function.
+Module paths use the C++17
+[preferred_separator](https://en.cppreference.com/cpp/filesystem/path/make_preferred).
+After conversion to UTF-8,
+[Windows paths](https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file)
+use backslashes and retain the separator at the drive root.
+Linux treats only forward slashes as separators and preserves backslashes in filenames.
+Registration and deregistration logs use the same function to join the path and filename.
 
-`ExInitProcess()` returns `false` when it fails.
-`ExApp::init()` without return value will stop when registration fails.
-The memory placement of thread and watch changes, so we rebuild the libraries and apps we use
-together.
-[Regression tests](extk-1.2/appdemo/tests/thread_runtime.cpp) checks the thread state, retry, and
-log output of both TLS and the operating system.
+`ExInitProcess()` returns `false` on failure.
+`ExApp::init()` has no return value and terminates the process if registration fails.
+Rebuild the libraries and applications together because the thread and watch object layouts changed.
+The [regression tests](extk-1.2/appdemo/tests/thread_runtime.cpp) check thread states, retries,
+TLS, and log output on both operating systems.
 
-### 10.1. Recursion mutex integration
+### 10.1. A shared recursive mutex implementation
 
-Write [ExMutex](extk-1.2/libex2/exevent.h) as a common lock for thread start, watch, and message
-queues.
-`ExThread::Mutex` and `ExThreadMutex` are aliases for existing callers.
-The object size and symbol change, so we rebuild the library and apps together.
+[exthread.h](extk-1.2/libex2/excu/exthread.h) provides threads, locks, and a signal counter.
+`ExWatch` uses [ExEvCnt](extk-1.2/libex2/excu/exthread.cpp) for its `evWake` signal counter.
+[ExEvent](extk-1.2/libex2/exux/excore.h) identifies the type of event emitted by a widget.
+Thread startup, watches, and message queues use `ExMutex` for recursive locking.
+Rebuild the libraries and applications together because object sizes and symbols changed.
 
-- [Lock implementation](extk-1.2/libex2/exevent.cpp) uses `PTHREAD_MUTEX_RECURSIVE` on Linux and
-  `CRITICAL_SECTION` on Windows.
-  There are no special conditions for recursion processing.
-  Each lock does not allocate or release memory from the library.
-- Own thread identifies with the address of the TLS variable so that it can be distinguished even
-  before `ExThread` registration.
-  The owner lookup uses an atomic variable and the number of recursion updates only within the lock.
-  Synchronization of shared data is handled by native mutex.
-- `trylock()` is not waiting.
-  If you unpack a mutex that you don't own, diagnose it with `exassert` and return `false`.
-  `ExAutoLock` will also stop running when acquisition or release fails.
-  The caller that has to deal with failure and keep running locks itself and checks the return
-  value.
-- The owner must release all locks before the thread is finished.
-  Mutex will only expire when there is no thread waiting or using it.
-  [ExMsgFifo](extk-1.2/libex2/exmessage.cpp) uses a range guard and unlocks the queue before
-  handling Windows messages.
+- The [implementation](extk-1.2/libex2/excu/exthread.cpp) uses `PTHREAD_MUTEX_RECURSIVE` on Linux
+  and `CRITICAL_SECTION` on Windows.
+  Recursion requires no separate condition variable.
+  The library neither allocates nor frees memory for individual lock operations.
+- The address of a TLS variable identifies the owning thread even before `ExThread` registration.
+  Ownership checks read an atomic variable.
+  The recursion count changes only while the lock is held.
+  The native mutex synchronizes access to shared data.
+- `trylock()` returns without waiting.
+  If a thread attempts to unlock a mutex it does not own, `exassert` reports the error and
+  the unlock operation returns `false`.
+  `ExAutoLock` terminates the process if locking or unlocking fails, even in release builds.
+  Callers that need to recover from a failure must lock and unlock directly and check the results.
+- The owner must release all locks before the thread exits.
+  Destroy the mutex only when no thread is using it or waiting for it.
+  [ExMsgFifo](extk-1.2/libex2/extk/exmessage.cpp) uses a scope guard and releases the queue lock
+  before processing Windows messages.
+- [ExMsgFifo](extk-1.2/libex2/extk/exmessage.h) now copies messages.
+  `post()`, `seekMessage()`, and `getMessage()` return a `bool` indicating success.
+  A successful lookup or removal copies the message into the caller’s `ExMsg&` before unlocking.
+  The `u64[2]` array holds 16 bytes of additional data.
+  A full queue reclaims slots with expired receivers and preserves the order of remaining messages.
+  `ExPostMessage()` coalesces wakeups while a wake request for the queue is pending.
+  The copy survives slot reuse. The owner manages the lifetime of external pointers in the message.
+  [Regression tests](extk-1.2/libex2/exux/tests/connection.cpp) cover wraparound and receiver
+  expiry.
 
-On Ryzen 7 5700G, Linux compared WSL x86-64 to GCC 13.3 `-O2` and Windows to Visual Studio 2026 x64
-Release `/O2`.
-Each thread increased the shared integer 200,000 times and recorded the median measured seven times.
-Units are ns/times divided by the total number of increments.
-The recursion test is closed twice by one thread, and the competition test is unlocked once by two
-threads.
+The benchmarks ran on a Ryzen 7 5700G with GCC 13.3 `-O2` on x86-64 Linux under WSL and
+Visual Studio 2026 x64 Release `/O2` on Windows.
+Each thread incremented a shared integer 200,000 times.
+Each run reports elapsed nanoseconds divided by the total number of increments.
+The table reports the median of seven runs.
+In the recursive test, one thread locked twice and unlocked twice per increment.
+In the contention test, two threads each acquired the same lock once per increment.
 
-| Environment | Implementation | Object Size (B) | Single | Recursion | Competitions |
+| Environment | Implementation | Object size (B) | Single thread | Recursive | Contended |
 | --- | --- | ---: | ---: | ---: | ---: |
 | Linux | Original `ExMutex` | 104 | 22.54 | 39.55 | 22.82 |
-| Linux | Original `ExThread::Mutex` | 40 | 12.10 | 19.57 | 34.91 |
+| Linux | Original mutex in `ExThread` | 40 | 12.10 | 19.57 | 34.91 |
 | Linux | Integrated `ExMutex` | 56 | 13.09 | 23.04 | 43.01 |
 | Windows | Original `ExMutex` | 16 | 614.72 | 1226.90 | 4196.79 |
-| Windows | Original `ExThread::Mutex` | 40 | 8.26 | 12.68 | 9.90 |
+| Windows | Original mutex in `ExThread` | 40 | 8.26 | 12.68 | 9.90 |
 | Windows | Integrated `ExMutex` | 56 | 9.13 | 15.81 | 12.34 |
 
-Existing Windows object sizes do not include the cost of resources for the kernel mutex.
-Compared to the existing `ExThread::Mutex`, the number of owners and recursion management has
-increased by 16 bytes.
-Compared to the existing `ExMutex`, both environments have reduced the lock cost of a single thread.
-On Linux, if two threads continue to compete over a short threshold, costs have increased.
-This test is affected by thread scheduling in addition to lock competitions and does not show watch
-response times or actual embedded board throughput.
+The original Windows object sizes exclude the resources used by the kernel mutex.
+Tracking ownership and recursion adds 16 bytes compared with the original mutex in `ExThread`.
+The new mutex reduced single-threaded locking costs on both platforms compared with the
+original `ExMutex`.
+On Linux, the cost rose when two threads competed continuously for a short critical section.
+Thread scheduling also affects these results.
+They do not measure watch response times or throughput on an embedded board.
 
 ## 11. Registering nested modal loops and handling responses
 
-[ExWatch](extk-1.2/libex2/exwatch.h) only registers `ExModalCtrl` once the caller has placed it on
-the stack.
-After registering with `beginModal()`, display the widget and wait with `runModal()`.
-If you have already responded to the initial focus callback, return immediately.
-If an error is returned before execution, the destructor of the control object cleans up the
-registration.
+The GUI build includes [modal types](extk-1.2/libex2/extk/exmodal.h) and the
+[nested loop](extk-1.2/libex2/extk/exmodal.cpp).
+In the console library `libec2`, `ExWatch` holds no modal state.
+In GUI builds, [ExWatch](extk-1.2/libex2/excu/exwatch.h) registers each stack-allocated
+`ExModalCtrl` only once.
+Call `beginModal()` to register it, display the widget, then call `runModal()` to wait.
+If the initial focus callback has already responded, `runModal()` returns immediately.
+If an error causes an early return before the loop starts, the control object's destructor
+removes the registration.
 
-Copies the `ExModalHandle` identifying the watch and the registration number to the respondent.
-Only the first response of `endModal()` and `cancelModal()` can be recorded in other threads.
-When an external call receives a response first, it returns from the inside call, and each call
-releases only its own registration.
-Keep watch until the respondent completes the task, and the life of the response pointer is managed
-by the caller.
-Removed a compatible API that responded with a modal control global function and a control object
-pointer.
-Use the same watch for registration, execution, response and cancellation.
-The message handling function and modal stack are placed inside `ExWatch` and the exit state is
-managed by `ExModalEnd`.
-The final response is read from `ExModalResult`, which is returned by `runModal()`.
-`ExMainLoop()` and `ExQuitMainLoop()` are responsible for running and exiting apps.
+Give the responder a copy of the `ExModalHandle` identifying the watch and registration number.
+Only the first response from `endModal()` or `cancelModal()` takes effect, even across threads.
+The innermost call returns first, regardless of which call receives a response first.
+Each call removes only its own registration.
+Keep the watch alive until the responder finishes.
+The caller manages the lifetime of the object referenced by the response pointer.
+The global modal control functions and the compatibility API for responding with a control
+object pointer have been removed.
+Use the same watch to register, run, answer, and cancel a modal loop.
+`ExWatch` contains the message handler and modal stack, and `ExModalEnd` records the exit state.
+Read the final response from the `ExModalResult` returned by `runModal()`.
+`ExMainLoop()` and `ExQuitMainLoop()` start and stop the application loop.
 
-The default depth is 8 steps including the main loop and is adjusted by the constructor.
-When you reach the first 80%, you will output a warning and reject registrations that exceed the
-limit.
-[EtDialog](extk-1.2/libextk/etdialog.cpp)'s synchronous session uses the caller's stack.
-`exec(ExWatch&, ExWidget*)` fails before the display if the watch received as argument is different
-from `exWatchDisp`.
-This is because `exWatchDisp` manages input queues and screen updates.
-`accept()` and `reject()` respond with the watch and handle stored by the sync session.
-Asynchronous sessions share 8 slots per thread and return the slot before calling the completion
-function.
-The small capture is stored in `openInline()`.
-Within the `open()`'s creation of `std::function` and the user callback, separate assignments can
-occur.
+The default depth limit is eight levels, including the main loop.
+The constructor lets you change the limit.
+The watch warns the first time usage reaches 80% and rejects registrations beyond the limit.
+Synchronous [ExDialog](extk-1.2/libex2/exux/exdialog.cpp) sessions use the caller's stack.
+`exec(ExWatch&, ExWidget*)` fails before displaying the dialog if the watch differs from
+`exWatchDisp`, which manages the input queue and display updates.
+`accept()` and `reject()` respond using the watch and handle stored in the synchronous session.
+Asynchronous sessions share eight slots per thread and release their slot before invoking
+the completion callback.
+`openInline()` stores small captures inline.
+Constructing a `std::function` for `open()` and running user callbacks can allocate memory.
 
-Check for nesting recursion and reuse in [watch test](extk-1.2/appdemo/tests/watch_runtime.cpp) and
-[The Dialog Test](extk-1.2/libextk/tests/dialog.cpp).
-`ExWatch` and `ExModalCtrl` change their memory placement, so we build libraries and apps together
-again.
+The [watch tests](extk-1.2/appdemo/tests/watch_runtime.cpp) and
+[dialog tests](extk-1.2/libex2/exux/tests/dialog.cpp) check that nested loops return in the correct
+order and that subsequent calls can reuse the available slots.
+Rebuild the libraries and applications together because the layouts of `ExWatch` and
+`ExModalCtrl` changed.
+
+### 11.1. Dispatch and return from nested calls
+
+[One GUI iteration](extk-1.2/docs/devnote/en/img/22-02-gui-dispatch.svg) processes up to
+64 messages and invokes up to 64 due timers.
+If messages remain, the loop checks I/O with a zero timeout.
+Section 2.2 describes the separate dispatch limit for posted watch callbacks.
+
+| Condition | State preserved | Related code |
+| --- | --- | --- |
+| The X11 message queue fills | appdemo2 retries pending input first. If one input method commit produces several characters, the remaining characters stay ahead of later input. | [Input handling](extk-1.2/appdemo2/src/watch.cpp) · [X11 tests](extk-1.2/libex2/exux/tests/appdemo2/x11.cpp) |
+| A handler dispatches another message | On return, restore the previous `exmsg` if the receiver is still alive. Double-click detection uses input timestamps and accounts for rollover of 32-bit millisecond values. | [Window procedure](extk-1.2/libex2/extk/exwproc.cpp) |
+| A focus listener changes or clears focus | A change to `focusRevision` stops the previous traversal and preserves the listener’s choice. | [Focus changes](extk-1.2/libex2/extk/exwindow.cpp) · [Tests](extk-1.2/libex2/exux/tests/focus.cpp) |
+| An asynchronous completion callback opens the next dialog | Release the session slot first so the completion callback can reuse it. | [Asynchronous completion](extk-1.2/docs/devnote/en/13_Async_Popup_Completion.md) |
 
 ## 12. Build and runtime tests on Windows
 
-Tested on Windows 11 Pro x64 on 2026-12-26 (build 26300.10253, code page 949).
-The base commit `ecb1dbd` copied the source to a separate directory, including changes to the
-workspace.
-No previous build outputs were used.
-I used MSBuild 18.13.2 and MSVC 14.52 in Visual Studio Community 2026.
+Tests ran on 2026-12-26 on Windows 11 Pro x64 (build 26300.10253, code page 949).
+The tests used a separate copy of the source at commit `ecb1dbd` plus working tree changes.
+No output from earlier builds was reused.
+The toolchain was Visual Studio Community 2026 with MSBuild 18.13.2 and MSVC 14.52.
 
-### 12.1. Build Configuration
+### 12.1. Build configuration
 
-The 13 project results below are the record before the EXGL default transition.
-After the conversion, build and execution can be found in Section 12.3.
+The results for the 13 projects below predate the switch to EXGL as the default renderer.
+Section 12.3 covers build and runtime tests after the switch.
 
-Visual Studio 2026 developer uses `extk-1.2/` as working directory in PowerShell.
-Tests that turn off RTTI and exceptions run on separate copies to avoid mixing the base
-configuration with the output.
+In Developer PowerShell for Visual Studio 2026, use `extk-1.2/` as the working directory.
+Run the build with RTTI and exceptions disabled in a separate source copy to keep its outputs
+separate from those of the default configuration.
 
 ```powershell
 $solution = 'build-vs2026\extk-1.2-vs2026.sln'
@@ -1196,179 +1356,217 @@ MSBuild.exe build-vs2026\extk-1.2-vs2026.sln /t:appdemo /m:6 /p:Platform=x64 `
 
 | Target | Configuration | Result |
 | --- | --- | --- |
-| [Solutions](extk-1.2/build-vs2026/extk-1.2-vs2026.sln) All | x64 Debug·Release | Both have built 13 projects. |
-| appdemo and Dependency Project | x64 Release, RTTI·Exception off | We passed the link and we checked `/GR-` and `/EHs-c-` in the compilation records of appdemo and libex2. |
+| [Full solution](extk-1.2/build-vs2026/extk-1.2-vs2026.sln) | x64 Debug and Release | Both configurations built all 13 projects. |
+| appdemo and its dependencies | x64 Release, RTTI and exceptions disabled | The build linked successfully. The compiler logs for appdemo and libex2 showed `/GR-` and `/EHs-c-`. |
 
-In the default configuration, we built appdemo, appdemo2, apptetris and extkbldr.
-In `libex2`, both configurations had one C4244 and C4996 warnings, respectively.
+The default builds included appdemo, appdemo2, apptetris, and extkbldr.
+Each configuration produced one C4244 warning and one C4996 warning in `libex2`.
 
-### 12.2. Scope of execution and results
+### 12.2. Runtime coverage and results
 
-Build [appdemo2 Execution Test](extk-1.2/libextk/tests/appdemo2/win32.cpp) with MSVC and run it in
-Debug and Release in appdemo2 respectively.
-Both components passed the next test.
+The [appdemo2 runtime test](extk-1.2/libex2/exux/tests/appdemo2/win32.cpp) was built with MSVC
+and run against the Debug and Release builds of appdemo2.
+Both builds passed the following checks.
 
-- Verify the ID of the process executed by the command pipe and resize it from 800×480 to 736×416.
-- Open list view to send Shift+Tab and check Hangul `WM_CHAR`, wheel input accumulation and mouse
-  capture release.
-- Save the screen and text with the Unicode path and check that the process exits normally after the
-  exit request.
+- Check that the command pipe belongs to the launched process, then resize the window
+  from 800×480 to 736×416.
+- Open the list view, send Shift+Tab, and check Hangul `WM_CHAR` input, accumulated wheel input,
+  and mouse capture release.
+- Save a screenshot and text to Unicode paths and verify that the process exits normally after
+  a shutdown request.
 
-The following tests were run separately with MSVC x64 Debug.
+The following tests were built and run separately with MSVC x64 Debug.
 
-| Tests | Passed Scope and Conditions |
+| Tests | Verified behavior and conditions |
 | --- | --- |
-| [thread](extk-1.2/appdemo/tests/thread_runtime.cpp) and [timer](extk-1.2/appdemo/tests/watch_timer.cpp) | thread life, timer and nested modal processing |
-| [Callback](extk-1.2/appdemo/tests/watch_lambda.cpp) and [The Dialog](extk-1.2/libextk/tests/dialog.cpp) | Capture, re-registration, callback pool and `testDialog()` called from a separate entry point |
-| [Unicode](extk-1.2/appdemo/tests/unicode_win32.cpp) and [IME](extk-1.2/libextk/tests/win32/ime.cpp) | Character conversion and mock combination input, focus processing |
-| [Text](extk-1.2/libextk/tests/win32/text.cpp) | I turned on `/Zc:lambda` and checked the event, UTF-8, Hangul input and placement in `extk-1.2/appdemo2/`. |
-| [Bitmap](extk-1.2/appdemo/tests/image_bitmap.cpp) and [Decoder](extk-1.2/appdemo/tests/image_decode.cpp) | In the empty working directory, we checked the pixel operation, BMP·PNG·JPEG, and the long Unicode path. |
+| [Thread](extk-1.2/appdemo/tests/thread_runtime.cpp) and [timer](extk-1.2/appdemo/tests/watch_timer.cpp) | Thread lifetime, timers, and nested modal loops |
+| [Callback](extk-1.2/appdemo/tests/watch_lambda.cpp) and [dialog](extk-1.2/libex2/exux/tests/dialog.cpp) | Lambda captures, registration after removal, the callback pool, and `testDialog()` invoked from a separate entry point |
+| [Unicode](extk-1.2/appdemo/tests/unicode_win32.cpp) and [IME](extk-1.2/libex2/exux/tests/win32/ime.cpp) | Character conversion, simulated IME composition, and focus handling |
+| [Text](extk-1.2/libex2/exux/tests/win32/text.cpp) | Events, UTF-8, Hangul input, and layout in `extk-1.2/appdemo2/` with `/Zc:lambda` enabled |
+| [Bitmap](extk-1.2/appdemo/tests/image_bitmap.cpp) and [decoder](extk-1.2/appdemo/tests/image_decode.cpp) | Pixel operations, BMP, PNG, JPEG, and long Unicode paths in an empty working directory |
 
-The test results were recorded at 02·13·14 in verse 13.
-The screen behavior of Visual Studio 2022 and MSYS2, the actual IME combination, touch devices and
-three other apps was not checked at this time.
+Items 02, 13, and 14 in Section 13 describe the issues found during watch load testing.
+This test run did not cover Visual Studio 2022, MSYS2, real IME composition, touch devices,
+or how the other three applications render their windows.
 
-### 12.3. EXGL Retest after Basic Conversion
+### 12.3. Retesting after EXGL became the default renderer
 
-Visual Studio 2026 identified x64 Debug and Release build of solutions, including `libex2_exgl` and
-`exgl_bake`.
-Only `appdemo.exe`, `appdemo.fonts` and `appdemo.images` were copied to an empty directory
-containing Hangul.
-Both configurations created a window and returned exit code 0 after the close request.
-In Debug, we also built the Cairo transition and the original image configuration of EXGL.
-The solution for Visual Studio 2022 was to check the appdemo Release build with the v145 tool in
-2026.
-It was not verified by the v143 tool of 2022.
+In Visual Studio 2026, the full solution, including `libex2_exgl` and `exgl_bake`, built
+successfully in x64 Debug and Release.
+The runtime test copied only `appdemo.exe`, `appdemo.fonts`, and `appdemo.images` into an
+empty directory with Hangul in its name and launched the executable there.
+In both configurations, the application created a window and exited with code 0 after a
+close request.
+Additional Debug builds covered the Cairo renderer and EXGL with the original image files.
+The appdemo Release build of the Visual Studio 2022 solution used the v145 toolset from
+Visual Studio 2026.
+The v143 toolset from Visual Studio 2022 remains unverified.
 
 ## 13. Open issues for libex2
 
-Unresolved items investigated at 2026-12-26.
-If you resolve each item and verify with fewer conditions below, remove it from this list.
-If only part is resolved, only the remaining tasks and validation conditions are reduced and the
-item number is retained.
-Items that decide to maintain the current design after the measurement leave the basis in the text
-and remove it.
+The original work items keep their numbers and priorities from the 2026-12-26 review.
+These numbers identify open checks independently of the delivery order of the storage, timer,
+and GUI changes.
 
-When introducing a fixed repository, it records its capacity, current and maximum usage, and number
-of failures, like the callback pool.
-80% usage warning and slot reuse are also checked.
+### 13.1. P0 · Shutdown, event delivery, and resource exhaustion
 
-Linux tests were run on WSL x86-64 with GCC 13.3 and fb0 static linking configurations.
-The allocation count and cumulative request amount are measured by the test program and static
-library.
-The Windows watch test was run in the x64 Debug configuration in verse 12.
+- **01 · Nested shutdown on Linux**
+  [ExQuitMainLoop()](extk-1.2/libex2/extk/exapp.cpp) halts a separate GUI watch directly.
+  On the same thread, it calls `setHalt()` if posting `WM_QUIT` fails.
+  The [split-thread test](extk-1.2/appdemo/tests/watch_gui.cpp) fills all 256 internal messages
+  and all 64 post slots before requesting shutdown.
+  Test destruction of the main window during a nested loop with full queues on a single thread.
 
-### 13.1. P0 · End and event delivery, resource depletion
+- **02 · Registration changes on Windows**
+  The [Windows backend](extk-1.2/libex2/excu/exwatch_w32.cpp) wakes on registration changes.
+  Removal waits for the active wait to finish.
+  On Windows hardware, measure add, replace, and remove latency and check for stale callbacks.
 
-- **01 · Linux Shutdown Request Guarantee** [ExQuitMainLoop()](extk-1.2/libex2/exapp.cpp) and
-  [Main Window Destruction](extk-1.2/libex2/exwindow.cpp) publish `WM_QUIT` in the general message
-  queue.
-  The queue ended with 255, but the spare timer stopped watching after 50 ms with 256.
-  Separate from the queue, keep the exit request and exit code and wake the pending watch.
-  With a queue full, make sure both paths exit the nested loop and the main loop.
+- **04 · Recover from exhaustion of the shared EXGL region pool**
+  Intersecting 17 vertical and 16 horizontal strips exceeds the 256 rectangles per block in the
+  [shared pool](extk-1.2/libex2/extk/exregion.cpp).
+  Returning all blocks does not clear the error, so [presentation](extk-1.2/appdemo/src/lcdout.cpp)
+  stops. A full repaint can recover overflow in a caller-supplied `canvas->update`.
+  Discard frames when precise clipping fails.
+  Exceed the block size and block count separately.
+  Verify that the next valid frame appears
+  without restarting and that pixels outside the clip remain unchanged.
 
-- **02 · Reflect Windows I/O registration changes**
-  [Windows implementations](extk-1.2/libex2/exwatch_w32.cpp) wakes up when registration changes.
-  Wait for the pending queue to finish before deleting your registration.
-  Measure add, replace, and delete delays in Windows Live and check if previous callbacks are not
-  running.
+- **13 · Native messages under continuous internal traffic**
+  [dispatch()](extk-1.2/libex2/extk/exmodal.cpp) also checks the Windows queue during internal dispatch.
+  Replenish 64 and 128 messages continuously in separate tests.
+  Verify input, nested modal responses, and shutdown without a fallback timer.
 
-- In **04 · Recover Screen after EXGL Area Storage Depletion**
-  [Fixed Storage](extk-1.2/libex2/exglregion.cpp), crossing 17 vertical and 16 horizontal zones will
-  exceed 256 limits per block.
-  Returning all blocks will keep [Display](extk-1.2/appdemo/src/lcdout.cpp) from stopping.
-  The update region can be zoomed in to the full screen, but discards the frame that failed to clip
-  correctly.
-  Exceed block size and number limits respectively, and make sure that the next normal frame is
-  displayed without restarting, and that the pixels outside of the clipping do not change.
+### 13.2. P1 · Runtime allocation and latency
 
-- **13 · Handle exit requests when an internal message is pushed on Windows**
-  [dispatch()](extk-1.2/libex2/exwatch.cpp) checks the OS queue even during internal queue
-  processing.
-  In Windows GUI build, continue to replenish 64 internal messages and 128 internal messages to see
-  if you can exit without a spare timer and handle input and nested modal responses.
+- **06 · Prepare lifetime tracking before the first focus change**
+  The [focus path](extk-1.2/libex2/extk/exwindow.cpp) reserves 256 slots per thread.
+  [Candidate selection](extk-1.2/libex2/extk/exfocus.cpp) traverses the tree twice.
+  In the original test, the first pass over 32 widgets and the root allocated 1,320 bytes in
+  33 calls.
+  The second pass allocated nothing.
+  Prepare [ExLife](extk-1.2/libex2/excu/exlink.cpp) state during initialization.
+  Check allocation counts on both passes, including nested calls and target destruction.
 
-### 13.2. P1 · Runtime allocation and processing delays
+- **07 · Bound work per ExStream send cycle**
+  Each call has byte and write-attempt limits.
+  Measure maximum I/O and timer latency on the device while multiple senders refill their queues.
 
-- In the **05 · widget Destruction and delay collection list**
-  [The widget is destroyed](extk-1.2/libex2/exwidget.cpp) test, 792 bytes were assigned to destroy
-  the root and 32 children, 33 times.
-  Use a separate intrusive list in [Delayed collection](extk-1.2/libex2/exapp.cpp) with destruction
-  notices.
-  Keep notification sequences in the nested destruction and ensure that each is collected only once
-  and that no list assignments are available.
+- **14 · Watch capacity and reinitialization on Windows**
+  Both platforms share initialization checks.
+  On Windows hardware, repeat zero-capacity and
+  duplicate initialization tests, recovery after failure, wakeup, shutdown, and reinitialization.
 
-- **06 · Prepare for the first focus movement and life state**
-  [The focus path](extk-1.2/libex2/exwindow.cpp) has 256 spaces per thread, and
-  [Browse Candidates](extk-1.2/libex2/exfocus.cpp) will circle the tree twice.
-  In this state, we allocated 1,320 bytes across 33 tours, including the root, for the first 32
-  widgets, and there was no assignment in the second tour.
-  Prepare the lifetime status of the [ExLife](extk-1.2/libex2/exlink.cpp) in the initialization
-  step.
-  Make sure that both initial and recurring moves are unallocated and that the action is maintained
-  during nested calls and target destruction.
+### 13.3. P2 · Platform parity and performance
 
-- **07 · ExStream's Reciprocal Transmission Limit** Limits the number of bytes and write attempts
-  per call.
-  When multiple senders continue to fill the queue, the maximum delay of different I/Os and timer is
-  measured by equipment.
+- **10 · Posting between watches on Windows**
+  [ExWatch](extk-1.2/libex2/excu/exwatch.h) shares `post()`, `postBatch()`, and `ExWatchGroup`.
+  Repeat concurrent posting, ordering, batch rejection, slot reuse, and shutdown on
+  Windows hardware.
 
-- In **08 · Area Storage Policy of Cairo and EXGL** [ExRegion](extk-1.2/libex2/exregion.cpp), after
-  100 repetitions of combining 16 squares, the Cairo configuration allocated 768,000 bytes over
-  1,500 times, and the EXGL configuration was unallocated.
-  Allows you to select fixed storage independently of renderer.
-  If the two configurations have the same area operation results and you select a fixed storage,
-  make sure that you don't allocate memory during the operation.
+- **11 · Load balancing**
+  [ExWatchGroup](extk-1.2/libex2/excu/exwatch.cpp) selects the lowest total registration cost.
+  Mix callbacks of different durations with equal registration counts.
+  Compare timer latency and measurement overhead before basing new assignments on observed load.
 
-- **09 · message Queue inner pointer return cleanup** [ExMsgFifo](extk-1.2/libex2/exmessage.h)'s
-  search, withdrawal and posting results can point to the queue slot.
-  Toggles the caller with message copy and success or not.
-  If the queue is rotated one turn, the copied value is retained and the receiver expiration and
-  merge of the movement message are checked to make sure it is normal.
-  The life of the external pointer in the message is managed by the owner.
+- **12 · Timer latency on the board**
+  The cost of middle insertions in [TimerSet](extk-1.2/libex2/excu/extimer.cpp) has decreased.
+  [Tests](extk-1.2/docs/devnote/en/18_ExTimer_Intrusive_Red_Black_Tree.md#4-performance-comparison)
+  in development note 18 report the host measurements.
+  Record the active timer count, fraction of middle insertions, and turns that process 64 timers.
+  Compare the 99th percentile and maximum delay from deadline to callback entry under different
+  display and I/O loads.
 
-- **14 · Check I/O capacity and duplicate initialization of Windows watch** Linux and Windows use
-  the same initialization check.
-  Test capacity 0 and redundancy wipe rejection, normal wipe after failure, wake and shut down, and
-  restart over and over again in Windows Live.
+- **16 · Repeatable Windows tests**
+  In the [text test](extk-1.2/libex2/exux/tests/win32/text.cpp), MSVC reported C3493 for
+  `iterations` inside a lambda with `/std:c++17`. Adding `/Zc:lambda` fixed that build.
+  The [JPEG test](extk-1.2/appdemo/tests/image_decode.cpp) encountered Windows error 80 in
+  `copy_file()` on a second run because `short.jpg` still existed.
+  Specify the lambda setting and font directory, give each image test an empty directory,
+  and run both tests twice to check reproducibility.
 
-### 13.3. P2 · Platform Commons and Performance Review
+- **17 · Conversion and string duplication warnings on x64**
+  [Region merging](extk-1.2/libex2/extk/exregion.cpp) produced C4244 when assigning a pointer
+  difference to a 32-bit index.
+  Check the range or widen the index, then test large regions.
+  [Widget naming](extk-1.2/libex2/extk/exwidget.cpp) triggers C4996 for `strdup()`.
+  The previous name is now freed only after a successful copy.
+  Check `_strdup()` on Windows, renaming, and allocation failure in both build configurations.
 
-- **10 · Communication between Windows watch** [ExWatch](extk-1.2/libex2/exwatch.h)'s `post()`,
-  `postBatch()` and `ExWatchGroup` are common.
-  Test multiple senders' posting order, batch registration failure, reuse after queue saturation,
-  and repeat posting during shutdown.
+## 14. Branch history and implementation
 
-- **11 · watch Load Distribution Standard** [ExWatchGroup](extk-1.2/libex2/exwatch.cpp) selects
-  watch as the sum of registration costs.
-  Mix different I/O processing times with the same number of registrations to measure callback run
-  times and timer delays.
-  Determine how the new registration reflects the actual load and compares the current delay and
-  measurement costs.
+The 2026-12-29 review covers `dev-fix01` from its branch point at `2048839d`.
+The table lists the commits since that point in application order.
+Section 14.2 covers the working tree changes after the last commit, `cbb32ed3`.
+Earlier names and measurements describe their respective revisions.
+For migration, follow the
+[design and migration guide](extk-1.2/docs/devnote/en/22_Integrated_Design.md).
 
-- Reduced the interim insertion cost of the **12 · Timer expiration delay measurement on board**
-  [TimerSet](extk-1.2/libex2/extimer.cpp) and measured the
-  [Reservation Fee](extk-1.2/docs/devnote/en/18_ExTimer_Intrusive_Red_Black_Tree.md#4-performance-comparison)
-  on the host.
-  The board records the number of active timer, the percentage of intermediate insertions, and the
-  number of times it has processed 64 at a time.
-  Change the screen update and input/output load and compare the maximum value with the 99th
-  percentile of the delay from the scheduled time to callback entry.
+### 14.1. Design decisions by commit
 
-- The default setting for `/std:c++17` in MSVC in lambda in **16 · Windows Repeat Test Environment**
-  [Text Test](extk-1.2/libextk/tests/win32/text.cpp) was C3493 when referring to `iterations`.
-  When you add `/Zc:lambda`, it passes through the same source.
-  [JPEG Test](extk-1.2/appdemo/tests/image_decode.cpp) had an exception from `copy_file()` to
-  Windows Error 80 when `short.jpg` was still running the second time in the same directory.
-  The test command for MSVC specifies lambda options and font reference paths, and prepares an empty
-  directory for each image test.
-  Run two tests in a row to see if you get the same result.
+| Date | Commit | Reason and outcome | Implementation and verification |
+| --- | --- | --- | --- |
+| 12-28 | `5c92cde2` | Bounded dispatch lets the watch check expired timers under continuous posting. On Windows, reads resume when space becomes available in a full input ring. Channels distinguish I/O activity from validated responses and reject settings changes based on late or unverified replies. | [Watch](extk-1.2/libex2/excu/exwatch.cpp) · [Channels](extk-1.2/appdemo/SDD.en.md) |
+| 12-28 | `c3d6a8f2` | Callers can supply I/O slots and a post queue. Timers accept relative delays and absolute deadlines in microseconds. Both apps share the same rules for bounding and validating outstanding requests. | [Timers](extk-1.2/docs/devnote/en/18_ExTimer_Intrusive_Red_Black_Tree.md) · [Request tracking](extk-1.2/appcore/src/protocol.h) |
+| 12-28 | `22b7f8b6` | Regions, names, images, and canvases accept caller storage. Apps can prepare fonts and conversion buffers in advance. Widget reclamation waits for destruction callbacks to finish. The console source SDK includes build rules and tests. | [GUI storage tests](extk-1.2/appdemo/tests/gui_storage.cpp) · [SDK contents](extk-1.2/libex2/core_sdk.py) |
+| 12-28 | `b64aeb92` | Bilingual guides and API indexes document capacity, lifetime, and rejection rules for the core and GUI. Historical results identify the implementation measured. | [Core guide](extk-1.2/libex2/CORE.en.md) · [API index](extk-1.2/docs/refdoc/en/api/README.md) |
+| 12-29 | `53c02304` | The queue copies messages under the lock, reclaims expired or filtered slots, and preserves the order of remaining messages. Consecutive posts share a wakeup. | [Queue](extk-1.2/libex2/extk/exmessage.cpp) · [Receiver tests](extk-1.2/libex2/exux/tests/connection.cpp) |
+| 12-29 | `9d8a82d4` | Four directories separate the common core, graphics, GUI foundation, and shared widgets. Region handling is shared, and GUI callbacks have a dedicated header. `ExMsg::u64` now has two elements. Widgets draw with EXGL. | [Library layout](extk-1.2/docs/devnote/en/21_ExTk_Library_Layout.md) · [GUI callbacks](extk-1.2/libex2/extk/excbfunc.h) |
+| 12-29 | `f1619b2d` | `Exgl` groups drawing types. Context, path, and raster operations have separate implementations. The canvas borrows an app drawing object, and Cairo can draw into the same image pixels. | [EXGL](extk-1.2/libex2/exgl/) · [Canvas](extk-1.2/libex2/extk/excanvas.h) |
+| 12-29 | `2472d359` | Modal types and the modal loop moved to the GUI. Console watches run without window messages or a modal stack. | [Modal loop](extk-1.2/libex2/extk/exmodal.cpp) · [Console tests](extk-1.2/appdemo/tests/core_runtime.cpp) |
+| 12-29 | `cbb32ed3` | Drawing selection moved to the app, with `AppCr` and shared EXGL build rules. Widget changes moved outside draw callbacks. Fixes cover input, focus, stream reentry, rotation, strokes, resizing, file saves, and generated event bindings. | [Rendering tests](extk-1.2/appdemo/tests/render_test.sh) · [Builder tests](extk-1.2/extkbldr/test/run.sh) |
 
-- In **17 · Type conversion and string replication warning in x64 build**
-  [Merge regions](extk-1.2/libex2/exregion.cpp), C4244 occurs when the pointer difference is applied
-  to a 32-bit index.
-  Check the range, convert it, expand the index format, and see the result of merging large areas.
-  C4996 occurs when [Set widget name](extk-1.2/libex2/exwidget.cpp) calls `strdup()`.
-  Use `_strdup()` on Windows and review it to release an existing name after successful replication.
-  Test the name reset and allocation failures and see if the warning is gone in both build
-  configurations.
+### 14.2. Public interfaces and project migration
+
+| Scope | Current design | Changes for consumers |
+| --- | --- | --- |
+| Headers and linking | Use [excu2.h](extk-1.2/libex2/excu/excu2.h) for the console, [extk2.h](extk-1.2/libex2/extk/extk2.h) for the GUI, [exux2.h](extk-1.2/libex2/exux/exux2.h) for shared widgets, and [exbuilder.h](extk-1.2/libex2/exux/exbuilder.h) for the builder. | Link each executable with one core, either `libec2` or `libex2`. For a static GUI link, put `libextk` before `libex2` when needed. |
+| Sources and distribution | [exux](extk-1.2/libex2/exux/) now holds the `libextk` build rules, tests, guides, and change log. Library output names stay the same. | Update search paths, source lists, and dependencies together in GNU Make, MSYS2, Visual Studio projects, and the SDK. |
+| Synchronization and events | [exthread.h](extk-1.2/libex2/excu/exthread.h) groups `ExEvCnt`, `ExMutex`, and `ExAutoLock`. The separate thread mutex and nested mutex types were removed. | Use `ExEvCnt` to accumulate signals, [ExEvent](extk-1.2/libex2/exux/excore.h) for widget events, and [EX_TIMEDOUT](extk-1.2/libex2/excu/exstream.h) for stream timeout errors. |
+| Names and external settings | Classes and types use `Ex`. Source files and standalone functions for shared widgets use `ex`. The font path variable is `EX_FONT`. | Update apps, generated code, test tools, scripts, and calls to [platform functions](extk-1.2/libex2/exux/explat.h) together. |
+| Widget hierarchy | `ExBasic` is the common base. Image support moved to `ExLabel`. `ExButton` derives from `ExLabel`, and `ExXmlButton` derives from `ExBasic`. | Compare the [widget hierarchy](extk-1.2/docs/devnote/en/img/22-01-widget-hierarchy.svg) with the [XML tags](extk-1.2/extkbldr/WIDGETS.md). Regenerate screen code and check user handler parameters. |
+| Documentation and examples | Development notes, bilingual API and app walkthroughs, introductory articles, source links, diagrams, and screenshots track the same version. | Build examples from the [four console and six GUI articles](extk-1.2/docs/extk.api/intro/en/README.md) with the current headers. The [widget tree example](extk-1.2/docs/extk.api/intro/en/libex2-05.md#11-widget-inheritance) checks inheritance and runtime parent links separately. |
+
+### 14.3. Current type sizes and rebuild scope
+
+We measured `sizeof` after including `<exbuilder.h>` on x86-64 Linux with GCC 13.3 and C++17
+in debug builds (`-O0 -g -D_DEBUG -DDPRINT`).
+The fb0 and X11 builds yielded the same sizes.
+Values are in bytes and exclude separate storage referenced by pointers.
+
+| Use | Types and sizes |
+| --- | --- |
+| Callbacks | `ExCallback` 80, `ExDrawFunc` 48, `ExHookProc` 32, `ExFlushFunc` 32 |
+| GUI messages and watch | `ExMsg` 96, `ExMsgFifo` 30,800, `ExWatch` 704, `ExModalCtrl` 40 |
+| Widget foundation | `ExWgtRes` 512, `ExWidget` 672, `ExWindow` 976 |
+| Shared widgets | `ExBasic` 1,040, `ExLabel` 1,136, `ExButton` 1,152 |
+
+The 592 bytes in Section 2.1.1 describe `ExWidget` when callback invocation was standardized.
+The [tree traversal benchmark](extk-1.2/docs/extk.api/intro/en/libex2-05.md#6-benchmark-setup)
+used 536-byte nodes.
+Neither set of timings predicts performance for the current layout.
+Under the same conditions, a console-only build with `<excu2.h>` yields a 640-byte `ExWatch`.
+The GUI version occupies 704 bytes, so the two configurations cannot share object files.
+Use matching headers and rebuild generated code, static and shared libraries, and apps together.
+
+### 14.4. Verification by area
+
+The following checks ran on an x86-64 Linux host on 2026-12-29.
+Run the [rendering and watch tests](#5-verification-and-remaining-work) and
+[app tests](extk-1.2/docs/devnote/en/22_Integrated_Design.md#5-migrating-an-existing-project)
+from `extk-1.2/`.
+
+| Area | Checks and results |
+| --- | --- |
+| Core and communication | `make test-core` and `make test-appcore` passed. Watch regression tests passed with `epoll`, `ppoll`, and `timerfd`. |
+| Source SDK | Generating the [SDK](extk-1.2/libex2/SDK.en.md) in two directories produced byte-identical ZIP files containing 47 files and `REVIEW.json`. The standalone release build and tests passed in the extracted `libec2/` directory. |
+| Graphics and shared widgets | Image and rendering tests passed for both fb0 release configurations of appdemo. The `libextk` widget tests, XML and generated code tests in extkbldr, and apptetris model and UI tests passed for fb0 and X11. |
+| Input and output | The appdemo2 fb0 input test passed. X11 tests for appdemo2, shared widgets, and the editor passed under Xvfb. The appcai environment and view tests and the appkodi snapshot, self-test, and command-line checks also passed. |
+| Documentation | We built and ran 40 examples and checked the syntax of 40 snippets in the Korean and English `libec2` and `libex2` articles. All 20 previews displayed their diagrams and supported section navigation at browser widths of 390 and 1,240 px. |
+
+The fb0 tests used memory canvases and simulated input.
+X11 tests ran on virtual displays.
+Rotated output, touch input, and timer latency on the board and native Windows behavior
+still need separate verification.
+[Section 12](#12-build-and-runtime-tests-on-windows) records earlier Windows tests.
+[Section 13](#13-open-issues-for-libex2) retains the open issues and reproduction conditions.

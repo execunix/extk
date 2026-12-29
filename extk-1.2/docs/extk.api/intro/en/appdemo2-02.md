@@ -29,11 +29,11 @@ Follow the [first exercise](#first-exercise) to activate a button with a command
 | 03 | [Program startup and input messages](appdemo2-03.md) | Open the list view demo with F4 and check that the clock is still moving. | `ExApp`, `ExWatch`, `ioAdd()`, `ExMsg` |
 | 04 | [Widget tree and layout](appdemo2-04.md) | Expand the menu and replace the position shown in `enum` with the window coordinates. | `ExWidget::init()`, `layout()`, `Ex_CbLayout` |
 | 05 | [Widget events and focus](appdemo2-05.md) | Compare short clicks and long presses, and find the touch area outside the button. | `tryAddListenerCopy()`, `setSelect()`, `setCapture()`, `giveFocus()` |
-| 06 | [Drawing and partial updates](appdemo2-06.md) | Compare the regions updated for the clock and the robot stage. | `damage()`, `ExRender`, `ExCairo`, `flush()` |
-| 07 | [Resources and timers](appdemo2-07.md) | Check the skins and language stored separately in both apps, stop the robot, and observe the clock and cursor. | `initRes()`, `saveEnv()`, `ExTimer`, `EtSurface` |
-| 08 | [Message filters and modal popups](appdemo2-08.md) | Use the filter to intercept button presses and resolve conflicts when saving user edits. | `tryAddFilterCopy()`, `unbind()`, `addHandler()`, `EtDialog::exec()` |
+| 06 | [Drawing and partial updates](appdemo2-06.md) | Compare the regions updated for the clock and the robot stage. | `damage()`, `ExRender`, `AppCr`, `flush()` |
+| 07 | [Resources and timers](appdemo2-07.md) | Check the skins and language stored separately in both apps, stop the robot, and observe the clock and cursor. | `initRes()`, `saveEnv()`, `ExTimer`, `ExSurface` |
+| 08 | [Message filters and modal popups](appdemo2-08.md) | Use the filter to intercept button presses and resolve conflicts when saving user edits. | `tryAddFilterCopy()`, `unbind()`, `addHandler()`, `ExDialog::exec()` |
 | 09 | [Commands and input automation](appdemo2-09.md) | Select 36 times for both recording and playback to see why the counter changes to 0 and 40. | `WatchApp`, `WatchGui`, `WndMain::handleWidgetCommand()`, `capturePng()` |
-| 10 | [Special event handlers](appdemo2-10.md) | If the first row of the list view changes from 01 to 04 with a scale of one wheel, see why the selection is retained. | `on_x11()`, `EtDialog::onWheel()`, `EtListView::scrollBy()`, `on_ev2dev()` |
+| 10 | [Special event handlers](appdemo2-10.md) | If the first row of the list view changes from 01 to 04 with a scale of one wheel, see why the selection is retained. | `on_x11()`, `ExDialog::onWheel()`, `ExListView::scrollBy()`, `on_ev2dev()` |
 | 11 | [Testing behavior and analyzing performance](appdemo2-11.md) | Checks the boundaries on which click targets change, the user role after rerun, and the scene-specific transmission area. | `dp cbtrk`, `dp fps`, `onFlush()`, `XPutImage()` |
 
 **The list view** is a widget that marks items as rows and handles selection and scrolling.
@@ -49,10 +49,10 @@ The path to the listener is different when you click the button directly and whe
 
 | Step | Actions to be checked from source |
 | --- | --- |
-| Click with mouse | [Basic event handler](../../../../libex2/exwproc.cpp) remembers the widget. Check and activate whether [Squirrel](../../../../libex2/exwproc.cpp) is cancelled within the same button. |
+| Click with mouse | [Basic event handler](../../../../libex2/extk/exwproc.cpp) remembers the widget. Check and activate whether [Squirrel](../../../../libex2/extk/exwproc.cpp) is cancelled within the same button. |
 | Run As | [widget command handler](../../../../appdemo2/src/widgetcommand.cpp) keeps the `PageWidgets/btn_inc` path and sends the path identifier to `WM_APP_WIDGET_COMMAND`. When processing a message, look for a button on the current screen, skip the press and repeat steps, and call the activation listener directly. |
 | Where the two paths meet | [`onActivate()`](../../../../appdemo2/src/view/wgtpages.cpp), [The listener on the button](../../../../appdemo2/src/view/wgtpages.cpp), identifies the Increase button and calls `addCounter(+1)`. |
-| Update value and screen | [`addCounter()`](../../../../appdemo2/src/view/wgtpages.cpp) changes the value in the range from 0 to 100 and requests `damage()` on the gauge and page. The changes collected in [`flush()`](../../../../libex2/exwindow.cpp) are reflected on the screen. |
+| Update value and screen | [`addCounter()`](../../../../appdemo2/src/view/wgtpages.cpp) changes the value in the range from 0 to 100 and requests `damage()` on the gauge and page. The changes collected in [`flush()`](../../../../libex2/extk/exwindow.cpp) are reflected on the screen. |
 
 ## First exercise
 

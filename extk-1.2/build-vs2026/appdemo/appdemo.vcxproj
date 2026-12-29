@@ -39,7 +39,7 @@
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup>
-    <RENDERER Condition="'$(RENDERER)'==''">exgl</RENDERER>
+    <CONF_CAIRO Condition="'$(CONF_CAIRO)'==''">n</CONF_CAIRO>
   </PropertyGroup>
   <PropertyGroup>
     <_ProjectFileVersion>15.0.28307.799</_ProjectFileVersion>
@@ -52,11 +52,11 @@
     <OutDir>$(Platform)\$(Configuration)\</OutDir>
     <IntDir>$(Platform)\$(Configuration)\</IntDir>
   </PropertyGroup>
-  <Import Project="..\..\mkcore\exgl.props" Condition="'$(RENDERER)'=='exgl'" />
+  <Import Project="..\..\mkcore\exgl.props" Condition="'$(CONF_CAIRO)'=='n'" />
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <ClCompile>
       <Optimization>Disabled</Optimization>
-      <AdditionalIncludeDirectories>.;../../appdemo/src;../../libex2;../extk/include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>.;../../appdemo/src;../../libex2/excu;../../libex2/exgl;../../libex2/extk;../extk/include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
       <PreprocessorDefinitions>NOMINMAX;DPRINT;CAIRO_WIN32_STATIC_BUILD;WIN32;_DEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
@@ -71,8 +71,8 @@
       <DisableSpecificWarnings>4819</DisableSpecificWarnings>
     </ClCompile>
     <Link>
-      <AdditionalDependencies Condition="'$(RENDERER)'=='exgl'">msimg32.lib;dwmapi.lib;$(ExglLibs)%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalDependencies Condition="'$(RENDERER)'=='cairo'">dwmapi.lib;libex2.lib;libpng.lib;libz.lib;libcairo.lib;libpixman.lib;libft.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies Condition="'$(CONF_CAIRO)'=='n'">msimg32.lib;dwmapi.lib;libex2.lib;libjpeg.lib;libpng.lib;libz.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies Condition="'$(CONF_CAIRO)'=='y'">dwmapi.lib;libex2.lib;libjpeg.lib;libpng.lib;libz.lib;libcairo.lib;libpixman.lib;libft.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <OutputFile>$(OutDir)appdemo.exe</OutputFile>
       <AdditionalLibraryDirectories>../extk/$(OutDir);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <SubSystem>Windows</SubSystem>
@@ -81,7 +81,7 @@
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile>
       <Optimization>MinSpace</Optimization>
-      <AdditionalIncludeDirectories>.;../../appdemo/src;../../libex2;../extk/include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>.;../../appdemo/src;../../libex2/excu;../../libex2/exgl;../../libex2/extk;../extk/include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
       <PreprocessorDefinitions>NOMINMAX;CAIRO_WIN32_STATIC_BUILD;WIN32;NDEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
@@ -96,8 +96,8 @@
       <DisableSpecificWarnings>4819</DisableSpecificWarnings>
     </ClCompile>
     <Link>
-      <AdditionalDependencies Condition="'$(RENDERER)'=='exgl'">msimg32.lib;dwmapi.lib;$(ExglLibs)%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalDependencies Condition="'$(RENDERER)'=='cairo'">dwmapi.lib;libex2.lib;libpng.lib;libz.lib;libcairo.lib;libpixman.lib;libft.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies Condition="'$(CONF_CAIRO)'=='n'">msimg32.lib;dwmapi.lib;libex2.lib;libjpeg.lib;libpng.lib;libz.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies Condition="'$(CONF_CAIRO)'=='y'">dwmapi.lib;libex2.lib;libjpeg.lib;libpng.lib;libz.lib;libcairo.lib;libpixman.lib;libft.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <OutputFile>$(OutDir)appdemo.exe</OutputFile>
       <AdditionalLibraryDirectories>../extk/$(OutDir);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <SubSystem>Windows</SubSystem>
@@ -160,27 +160,35 @@
     <Text Include="ReadMe.txt" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\libex2_exgl\libex2_exgl.vcxproj" Condition="'$(RENDERER)'=='exgl'">
-      <Project>{7B20A076-DB87-4823-AA85-0114C96C9BB1}</Project>
-    </ProjectReference>
-    <ProjectReference Include="..\exgl_bake\exgl_bake.vcxproj" Condition="'$(RENDERER)'=='exgl'">
+    <ProjectReference Include="..\exgl_bake\exgl_bake.vcxproj" Condition="'$(CONF_CAIRO)'=='n'">
       <Project>{82D167AA-3EAB-44BC-ACFC-2DC0A65CC14F}</Project>
       <LinkLibraryDependencies>false</LinkLibraryDependencies>
       <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
     </ProjectReference>
-    <ProjectReference Include="..\libex2\libex2.vcxproj" Condition="'$(RENDERER)'=='cairo'">
+    <ProjectReference Include="..\libex2\libex2.vcxproj">
       <Project>{e432e305-55c1-4d55-82c2-81d9e1424d6b}</Project>
       <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
     </ProjectReference>
   </ItemGroup>
-  <ItemDefinitionGroup Condition="'$(RENDERER)'=='cairo'">
+  <ItemDefinitionGroup Condition="'$(CONF_CAIRO)'=='y'">
     <ClCompile>
+      <PreprocessorDefinitions>CONF_CAIRO=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <RuntimeTypeInfo Condition="'$(CONF_RTTI)'=='n'">false</RuntimeTypeInfo>
       <ExceptionHandling Condition="'$(CONF_EXCEPTIONS)'=='n'">false</ExceptionHandling>
       <AdditionalOptions Condition="'$(CONF_EXCEPTIONS)'=='n'">/EHs-c- %(AdditionalOptions)</AdditionalOptions>
       <PreprocessorDefinitions Condition="'$(CONF_EXCEPTIONS)'=='n'">_HAS_EXCEPTIONS=0;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
   </ItemDefinitionGroup>
+  <ItemGroup Condition="'$(CONF_CAIRO)'=='y'">
+    <ClInclude Include="../../appcommon/appcr.h" />
+    <ClCompile Include="../../appcommon/appcr.cpp">
+      <AdditionalIncludeDirectories>../extk/include/cairo;../extk/include/freetype2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ProjectReference Include="..\libcairo\libcairo.vcxproj">
+      <Project>{AE2D85F9-A52A-4FAA-B28E-70A73C4D9BE1}</Project>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
+  </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <Import Project="..\..\mkcore\exgl-packs.targets" />
   <ImportGroup Label="ExtensionTargets">

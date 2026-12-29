@@ -36,12 +36,12 @@
     <ClCompile>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
-      <AdditionalIncludeDirectories>../../libextk;../../libex2;../extk/include/freetype2;../extk/include/cairo;../extk/include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>../../libex2/exux;../../libex2/excu;../../libex2/exgl;../../libex2/extk;../../freetype-2.10.1/include;../extk/include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <WarningLevel>Level3</WarningLevel>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
     </ClCompile>
     <PostBuildEvent>
-      <Command>xcopy ..\..\libextk\*.h ..\extk\include\et /d /y /i
+      <Command>xcopy ..\..\libex2\exux\*.h ..\extk\include\exux /d /y /i
 xcopy "$(OutDir)$(TargetFileName)" "..\extk\$(OutDir)" /d /y</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
@@ -62,65 +62,71 @@ xcopy "$(OutDir)$(TargetFileName)" "..\extk\$(OutDir)" /d /y</Command>
     </ClCompile>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClInclude Include="../../libextk/extk.h" />
-    <ClInclude Include="../../libextk/etbuilder.h" />
-    <ClInclude Include="../../libextk/etbutton.h" />
-    <ClInclude Include="../../libextk/etlabel_p.h" />
-    <ClInclude Include="../../libextk/etbuttongroup.h" />
-    <ClInclude Include="../../libextk/etcodegen.h" />
-    <ClInclude Include="../../libextk/etcore.h" />
-    <ClInclude Include="../../libextk/etdialog.h" />
-    <ClInclude Include="../../libextk/etdoc.h" />
-    <ClInclude Include="../../libextk/ethangulinput.h" />
-    <ClInclude Include="../../libextk/ethost.h" />
-    <ClInclude Include="../../libextk/ethost_p.h" />
-    <ClInclude Include="../../libextk/etlayout.h" />
-    <ClInclude Include="../../libextk/etlist_p.h" />
-    <ClInclude Include="../../libextk/etlistview.h" />
-    <ClInclude Include="../../libextk/etplat.h" />
-    <ClInclude Include="../../libextk/etproject.h" />
-    <ClInclude Include="../../libextk/etprojectview.h" />
-    <ClInclude Include="../../libextk/etsurface.h" />
-    <ClInclude Include="../../libextk/ettextfield.h" />
-    <ClInclude Include="../../libextk/ettextinput.h" />
-    <ClInclude Include="../../libextk/ettextlayout.h" />
-    <ClInclude Include="../../libextk/etwidget.h" />
-    <ClInclude Include="../../libextk/etwidget_p.h" />
-    <ClInclude Include="../../libextk/etxml.h" />
-    <ClInclude Include="../../libextk/etxmldialog.h" />
-    <ClInclude Include="../../libextk/etxmllistview.h" />
-    <ClInclude Include="../../libextk/etxmlsurface.h" />
+    <ClInclude Include="../../libex2/exux/extemplatenotice_p.h" />
+    <ClInclude Include="../../libex2/exux/exux2.h" />
+    <ClInclude Include="../../libex2/exux/exbuilder.h" />
+    <ClInclude Include="../../libex2/exux/exbutton.h" />
+    <ClInclude Include="../../libex2/exux/exlabel_p.h" />
+    <ClInclude Include="../../libex2/exux/exbuttongroup.h" />
+    <ClInclude Include="../../libex2/exux/excodegen.h" />
+    <ClInclude Include="../../libex2/exux/excore.h" />
+    <ClInclude Include="../../libex2/exux/exdialog.h" />
+    <ClInclude Include="../../libex2/exux/exdoc.h" />
+    <ClInclude Include="../../libex2/exux/exhangulinput.h" />
+    <ClInclude Include="../../libex2/exux/exhost.h" />
+    <ClInclude Include="../../libex2/exux/exhost_p.h" />
+    <ClInclude Include="../../libex2/exux/exlayout.h" />
+    <ClInclude Include="../../libex2/exux/exlist_p.h" />
+    <ClInclude Include="../../libex2/exux/exlistview.h" />
+    <ClInclude Include="../../libex2/exux/explat.h" />
+    <ClInclude Include="../../libex2/exux/exproject.h" />
+    <ClInclude Include="../../libex2/exux/exproject_p.h" />
+    <ClInclude Include="../../libex2/exux/exprojectview.h" />
+    <ClInclude Include="../../libex2/exux/exsurface.h" />
+    <ClInclude Include="../../libex2/exux/extextfield.h" />
+    <ClInclude Include="../../libex2/exux/extextinput.h" />
+    <ClInclude Include="../../libex2/exux/extextlayout.h" />
+    <ClInclude Include="../../libex2/exux/exbasic.h" />
+    <ClInclude Include="../../libex2/exux/exbasic_p.h" />
+    <ClInclude Include="../../libex2/exux/exxml.h" />
+    <ClInclude Include="../../libex2/exux/exxmldialog.h" />
+    <ClInclude Include="../../libex2/exux/exxmllistview.h" />
+    <ClInclude Include="../../libex2/exux/exxmlsurface.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="../../libextk/etbutton.cpp" />
-    <ClCompile Include="../../libextk/etbuttongroup.cpp" />
-    <ClCompile Include="../../libextk/etcodegen.cpp" />
-    <ClCompile Include="../../libextk/etcore.cpp" />
-    <ClCompile Include="../../libextk/etdialog.cpp" />
-    <ClCompile Include="../../libextk/etdoc.cpp" />
-    <ClCompile Include="../../libextk/ethangulinput.cpp" />
-    <ClCompile Include="../../libextk/ethost.cpp" />
-    <ClCompile Include="../../libextk/ethost_none.cpp" />
-    <ClCompile Include="../../libextk/ethost_w32.cpp" />
-    <ClCompile Include="../../libextk/ethost_x11.cpp" />
-    <ClCompile Include="../../libextk/etlayout.cpp" />
-    <ClCompile Include="../../libextk/etlistview.cpp" />
-    <ClCompile Include="../../libextk/etplat.cpp" />
-    <ClCompile Include="../../libextk/etplat_posix.cpp" />
-    <ClCompile Include="../../libextk/etplat_w32.cpp" />
-    <ClCompile Include="../../libextk/etproject.cpp" />
-    <ClCompile Include="../../libextk/etprojectview.cpp" />
-    <ClCompile Include="../../libextk/etsurface.cpp" />
-    <ClCompile Include="../../libextk/ettextfield.cpp" />
-    <ClCompile Include="../../libextk/ettextinput.cpp" />
-    <ClCompile Include="../../libextk/ettextlayout.cpp" />
-    <ClCompile Include="../../libextk/etwidget.cpp" />
-    <ClCompile Include="../../libextk/etxml.cpp" />
-    <ClCompile Include="../../libextk/etxmldialog.cpp" />
-    <ClCompile Include="../../libextk/etxmllistview.cpp" />
-    <ClCompile Include="../../libextk/etxmlsurface.cpp" />
+    <ClCompile Include="../../libex2/exux/exbutton.cpp" />
+    <ClCompile Include="../../libex2/exux/exbuttongroup.cpp" />
+    <ClCompile Include="../../libex2/exux/excodegen.cpp" />
+    <ClCompile Include="../../libex2/exux/excore.cpp" />
+    <ClCompile Include="../../libex2/exux/exdialog.cpp" />
+    <ClCompile Include="../../libex2/exux/exdoc.cpp" />
+    <ClCompile Include="../../libex2/exux/exhangulinput.cpp" />
+    <ClCompile Include="../../libex2/exux/exhost.cpp" />
+    <ClCompile Include="../../libex2/exux/exhost_none.cpp" />
+    <ClCompile Include="../../libex2/exux/exhost_w32.cpp" />
+    <ClCompile Include="../../libex2/exux/exhost_x11.cpp" />
+    <ClCompile Include="../../libex2/exux/exlayout.cpp" />
+    <ClCompile Include="../../libex2/exux/exlistview.cpp" />
+    <ClCompile Include="../../libex2/exux/explat.cpp" />
+    <ClCompile Include="../../libex2/exux/explat_posix.cpp" />
+    <ClCompile Include="../../libex2/exux/explat_w32.cpp" />
+    <ClCompile Include="../../libex2/exux/exproject.cpp" />
+    <ClCompile Include="../../libex2/exux/exprojectview.cpp" />
+    <ClCompile Include="../../libex2/exux/exsurface.cpp" />
+    <ClCompile Include="../../libex2/exux/extextfield.cpp" />
+    <ClCompile Include="../../libex2/exux/extextinput.cpp" />
+    <ClCompile Include="../../libex2/exux/extextlayout.cpp" />
+    <ClCompile Include="../../libex2/exux/exbasic.cpp" />
+    <ClCompile Include="../../libex2/exux/exxml.cpp" />
+    <ClCompile Include="../../libex2/exux/exxmldialog.cpp" />
+    <ClCompile Include="../../libex2/exux/exxmllistview.cpp" />
+    <ClCompile Include="../../libex2/exux/exxmlsurface.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\libft\libft.vcxproj">
+      <Project>{10EB310C-0C66-4327-AA1D-9418589FCCCA}</Project>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
     <ProjectReference Include="..\libex2\libex2.vcxproj">
       <Project>{e432e305-55c1-4d55-82c2-81d9e1424d6b}</Project>
       <ReferenceOutputAssembly>false</ReferenceOutputAssembly>

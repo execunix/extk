@@ -11,24 +11,27 @@
 			"type": "pickString",
 			"description": "Program to debug (x86-64, out/dbg/)",
 			"options": [
+				"appdemo_x11_x64_exgl_a.bin",
 				"appdemo_x11_x64_a.bin",
 				"appdemo2_x11_x64_a.bin",
 				"appdemo2_x11_x64.bin",
 				"apptetris_x11_x64_a.bin",
 				"extkbldr_x11_x64_a.bin"
 			],
-			"default": "appdemo_x11_x64_a.bin"
+			"default": "appdemo_x11_x64_exgl_a.bin"
 		},
 		{
 			"id": "programArm",
 			"type": "pickString",
 			"description": "Program to debug (AArch64, out/dbg/)",
 			"options": [
+				"appdemo_x11_a64_exgl_a.bin",
 				"appdemo_x11_a64_a.bin",
+				"appdemo_fb0_a64_exgl_a.bin",
 				"appdemo_fb0_a64_a.bin",
 				"appdemo2_fb0_a64_a.bin"
 			],
-			"default": "appdemo_x11_a64_a.bin"
+			"default": "appdemo_x11_a64_exgl_a.bin"
 		}
 	],
 	"configurations": [

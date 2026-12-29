@@ -1,12 +1,13 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MPL-2.0
  */
 
 #ifndef __editorstyle_h__
 #define __editorstyle_h__
 
-#include <etbuilder.h>
+#include <exbuilder.h>
+#include "../../appcommon/appcr.h"
 
 // Local to the builder. Never change the theme of the screen being designed.
 namespace EditorStyle {
@@ -35,20 +36,20 @@ inline constexpr uint32 cError = 0xFFFFCBCBU;
 inline constexpr uint32 cSet = 0xFF9CDCFEU;
 inline constexpr uint32 cField = 0xFF3C3C3CU;
 
-void drawLogo(cr_t* c, const ExCairo::Rect& r);
-void setBuilderIcon(EtHost& host);
+void drawLogo(cairo_t* c, const Exgl::Rect& r);
+void setBuilderIcon(ExHost& host);
 
 // Keep the original size differences between labels, buttons and headings.
-inline void shiftFonts(EtWidget* root, int32 delta) {
+inline void shiftFonts(ExBasic* root, int32 delta) {
     if (delta == 0) return;
     if (root->getFontSize() > 0) root->setFontSize(root->getFontSize() + delta);
     for (auto* child = root->getChildHead(); child; child = child->getBroNext()) {
-        if (ExIsBase<EtWidget>(child)) shiftFonts(static_cast<EtWidget*>(child), delta);
+        if (ExIsBase<ExBasic>(child)) shiftFonts(static_cast<ExBasic*>(child), delta);
     }
 }
 
-inline void source(cr_t* c, uint32 argb) {
-    cr_set_source_rgba(c, FD8V((argb >> 16) & 0xFFU), FD8V((argb >> 8) & 0xFFU), FD8V(argb & 0xFFU),
+inline void source(exgl_t* c, uint32 argb) {
+    exgl_set_source_rgba(c, FD8V((argb >> 16) & 0xFFU), FD8V((argb >> 8) & 0xFFU), FD8V(argb & 0xFFU),
                        FD8V(argb >> 24));
 }
 
@@ -58,18 +59,18 @@ W* chrome(W* w, int32 size = 13) {
     return w;
 }
 
-inline EtLabel* mkLabel(ExWidget* parent, int32 x, int32 y, int32 w, int32 h, const std::string& text,
+inline ExLabel* mkLabel(ExWidget* parent, int32 x, int32 y, int32 w, int32 h, const std::string& text,
                  uint32 fg = cDim, int32 size = 13) {
-    EtLabel* l = chrome(EtLabel::create(parent), size);
+    ExLabel* l = chrome(ExLabel::create(parent), size);
     l->setGeometry(x, y, w, h);
     l->setText(text);
     l->setFg(fg);
     return l;
 }
 
-inline EtXmlButton* mkButton(ExWidget* parent, int32 x, int32 y, int32 w, int32 h, const std::string& text,
+inline ExXmlButton* mkButton(ExWidget* parent, int32 x, int32 y, int32 w, int32 h, const std::string& text,
                    uint32 bg = cButton, int32 size = 13) {
-    EtXmlButton* b = chrome(EtXmlButton::create(parent), size);
+    ExXmlButton* b = chrome(ExXmlButton::create(parent), size);
     b->setGeometry(x, y, w, h);
     b->setText(text);
     b->setBg(bg);

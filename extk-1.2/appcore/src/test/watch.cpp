@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #include "testcase.h"
@@ -24,7 +24,7 @@ void finishMeasurement(Run& r) {
 // cannot disappear between the rejected batch and the successful single post.
 struct WatchProbe {
     Run& r;
-    ExEvent event;
+    ExEvCnt evcnt;
     ExCallback input{this, &WatchProbe::onInput};
     ExCallback delivery{this, &WatchProbe::onPost};
     uint32 values[capacity]{};
@@ -39,10 +39,12 @@ struct WatchProbe {
             values[i] = static_cast<uint32>(i);
             batch[i] = {delivery, &values[i]};
         }
-        published = ExThread::self() == thread && !thread->join() &&
+        // The coordinator waits in join() before inspecting the verdict.
+        published = ExThread::self() == thread && !thread->join() && !r.cancelled() &&
                     r.watch.postBatch(batch, capacity - 1) && !r.watch.postBatch(batch, 2) &&
-                    r.watch.post(delivery, &values[capacity - 1]) && !r.watch.post(delivery) &&
-                    event.setEvent(2) && event.signal();
+                    !r.cancelled() && r.watch.post(delivery, &values[capacity - 1]) &&
+                    !r.watch.post(delivery) &&
+                    evcnt.setEvent(2) && evcnt.signal();
         return Ex_Continue;
     }
 
@@ -57,12 +59,13 @@ struct WatchProbe {
     }
 
     uint32 onInput(ExWatch* owner, const epoll_event*) {
+        if (r.cancelled()) return Ex_Remove;
         uint64 n = 0;
-        if (owner != &r.watch || !event.getEvent(&n) || n != 3 || event.isSignaled()) {
+        if (owner != &r.watch || !evcnt.getEvent(&n) || n != 3 || evcnt.isSignaled()) {
             r.fail("event counter mismatch");
         } else if (++r.stats.rx == r.opt.count) {
             if (received == capacity) (void)owner->setHalt();
-        } else if (!owner->ioMod(input, event) || !event.setEvent(3)) {
+        } else if (!owner->ioMod(input, evcnt) || !evcnt.setEvent(3)) {
             r.fail("event rearm failed");
         } else {
             ++r.stats.tx;
@@ -73,18 +76,18 @@ struct WatchProbe {
 
     void run() {
         ExThread thread("producer");
-        if (!event.init() || !r.watch.ioAdd(input, event))
+        if (!evcnt.init() || !r.watch.ioAdd(input, evcnt))
             return r.fail("event registration failed");
         if (!thread.create(ExThread::Proc(this, &WatchProbe::produce)) ||
             !thread.join(UINT32_MAX) || !published) {
-            (void)r.watch.ioDel(event);
+            (void)r.watch.ioDel(evcnt);
             return r.fail("thread or atomic batch admission failed");
         }
         r.stats.tx = 1;
         startAllocations();
         r.process();
         finishMeasurement(r);
-        (void)r.watch.ioDel(event);
+        (void)r.watch.ioDel(evcnt);
         if (r.done()) return;
         if (received != capacity || r.stats.rx != r.opt.count || r.watch.post(delivery))
             return r.fail("incomplete queue drain or post accepted after halt");
@@ -165,10 +168,34 @@ struct Exchange {
     const uint32 width;
     ExWatchGroup group;
     ExCallback receipt{this, &Exchange::onReceipt};
+    ExCallback ready{this, &Exchange::onReady};
     std::atomic<bool> failed{false}, rejected{false};
+    uint32 workersReady = 0;
+    bool measuring = false;
 
     explicit Exchange(Run& run)
         : r(run), width(std::max(1U, run.opt.workers)), group(members, width) {}
+
+    // init() returns after thread creation. Wait for every worker's startup
+    // hook before counting dispatch allocations, including on static MinGW.
+    uint32 onStartup(uint32) {
+        if (!r.watch.post(ready)) {
+            rejected.store(true);
+            (void)r.watch.setHalt();
+        }
+        return Ex_Continue;
+    }
+
+    uint32 onReady(ExWatch*, const void*) {
+        if (++workersReady == width) begin();
+        return Ex_Continue;
+    }
+
+    void begin() {
+        startAllocations();
+        measuring = true;
+        for (uint32 i = 0; i < width && !r.done(); ++i) send();
+    }
 
     void send() {
         const size_t count = std::min<uint64>(r.opt.window, r.opt.count - r.stats.tx);
@@ -188,19 +215,19 @@ struct Exchange {
             batch[i] = {lane.consume, &lane.values[i]};
         }
         lane.started = measurementTick();
-        bool sent = true;
+        size_t sent = 0;
         if (r.opt.test == "batch") {
-            sent = target->postBatch(batch, count);
+            if (!r.cancelled() && target->postBatch(batch, count)) sent = count;
         } else {
-            for (size_t i = 0; i < count && sent; ++i)
-                sent = target->post(lane.consume, &lane.values[i]);
+            while (sent < count && !r.cancelled() && target->post(lane.consume, &lane.values[sent]))
+                ++sent;
         }
-        if (!sent) {
-            ++r.stats.postFailures;
-            return r.fail("message admission failed");
-        }
-        r.stats.tx += count;
+        r.stats.tx += sent;
         r.stats.peakPending = std::max(r.stats.peakPending, r.stats.tx - r.stats.rx);
+        if (sent < count && !r.done()) {
+            ++r.stats.postFailures;
+            r.fail("message admission failed");
+        }
     }
 
     uint32 onReceipt(ExWatch* owner, const Lane* lane) {
@@ -224,6 +251,7 @@ struct Exchange {
             lane.exchange = this;
             members[i].watch = lane.target = r.opt.workers ? &lane.worker : &r.watch;
             if (r.opt.workers) {
+                lane.worker.hookStartup = ExHookProc(this, &Exchange::onStartup);
                 if (!lane.worker.init(8)) {
                     r.fail("worker initialization failed");
                     break;
@@ -231,12 +259,9 @@ struct Exchange {
                 ++started;
             }
         }
-        if (!r.done()) {
-            startAllocations();
-            for (uint32 i = 0; i < width && !r.done(); ++i) send();
-            if (!r.done()) r.process();
-            finishMeasurement(r);
-        }
+        if (!r.opt.workers) begin();
+        if (!r.done()) r.process();
+        if (measuring) finishMeasurement(r);
         for (uint32 i = 0; i < started; ++i)
             if (!lanes[i].worker.fini()) r.fail("worker shutdown failed");
         if (r.done()) return;

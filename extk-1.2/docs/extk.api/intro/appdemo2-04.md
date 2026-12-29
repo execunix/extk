@@ -56,7 +56,7 @@
 | --- | --- | --- |
 | 첫 메뉴 행 | `menu/menu_0` | 8개 행이 모두 `menu`의 직계 자식입니다. |
 | 카운터 증가 버튼 | `PageWidgets/btn_inc` | 페이지가 버튼의 배치와 입력 처리를 맡습니다. |
-| 애니메이션 무대와 로봇 | `PageAnim/stage/robot` | [로봇 위젯](../../../appdemo2/src/view/wgtpages.cpp)은 `EtSurface`로 완성된 프레임을 표시합니다. 프레임이 준비되지 않으면 부모인 `stage`가 직접 그립니다. |
+| 애니메이션 무대와 로봇 | `PageAnim/stage/robot` | [로봇 위젯](../../../appdemo2/src/view/wgtpages.cpp)은 `ExSurface`로 완성된 프레임을 표시합니다. 프레임이 준비되지 않으면 부모인 `stage`가 직접 그립니다. |
 | 정보 페이지 이미지 | `PageAbout/about_image` | 본문 안에서 드래그할 수 있습니다. |
 | 사용자 리스트뷰의 첫 행 | `WgtUserListPopup/user_profiles_list/WgtList/row_0` | 프레임(`user_profiles_list`) 안에 리스트뷰(`WgtList`)가 있습니다. |
 | 이름 입력란 | `WgtUserEdit/user_name` | 편집기가 윈도우의 직계 자식이므로 여기서 경로가 시작됩니다. |
@@ -82,7 +82,7 @@ pages[2] = &pageAbout;
 ```
 
 `pages[]`는 이미 만든 세 페이지를 번호로 찾는 배열입니다.
-트리의 연결은 각 페이지의 [ExWidget::init()](../../../libex2/exwidget.cpp)이 부모의 `attachTail(this)`를 호출할 때 만들어집니다.
+트리의 연결은 각 페이지의 [ExWidget::init()](../../../libex2/extk/exwidget.cpp)이 부모의 `attachTail(this)`를 호출할 때 만들어집니다.
 마지막 인자로 `nullptr`을 넘기면 초기 사각형을 생략하고 나중에 `layout()`에서 정할 수 있습니다.
 
 ### 증가 버튼 하나를 따라가기
@@ -110,7 +110,9 @@ if (!tryAddListenerCopy(gWatchGui.cbpool,
 | 변경 표시 | [카운터 갱신](../../../appdemo2/src/view/wgtpages.cpp) | 게이지와 숫자를 그리는 페이지에 `damage()`를 요청합니다. |
 
 버튼 이름과 화면의 레이블을 분리해 두면 표시 언어를 바꿔도 같은 자동화 명령을 사용할 수 있습니다.
-[WgtButton::init()](../../../appdemo2/src/view/wgtbutton.cpp)은 [EtButton](../../../libextk/etbutton.cpp)에서 기본 플래그를 설정한 뒤 앱의 그리기 함수를 연결합니다.
+이 페이지의 [WgtButton](../../../appdemo2/src/view/wgtbutton.h)까지 이어지는 상속 순서는 `ExWidget` → [ExBasic → ExLabel](../../../libex2/exux/exbasic.h) → [ExButton](../../../libex2/exux/exbutton.h) → `WgtButton`입니다.
+XML `<Image>`와 `<Label>`은 모두 `ExLabel`을 만듭니다. XML `<Button>`은 `ExBasic`을 직접 상속하는 `ExXmlButton`을 만듭니다.
+[WgtButton::init()](../../../appdemo2/src/view/wgtbutton.cpp)은 [ExButton::init()](../../../libex2/exux/exbutton.cpp)으로 기본 플래그를 설정한 뒤 앱의 그리기 함수를 연결합니다.
 
 ## 3. 부모 좌표를 윈도우 좌표로 바꾸기
 
@@ -130,7 +132,7 @@ if (!tryAddListenerCopy(gWatchGui.cbpool,
 | `visualRgn` | `extent`에서 앞쪽 불투명 영역을 뺀 결과 | 실제로 그릴 수 있는 영역 |
 | `setSelect(ExBox)` | 비어 있지 않은 `extent`에 적용할 네 방향의 여백 | 표시 크기와 다른 입력 영역 설정 |
 
-[좌표 계산](../../../libex2/exwidget.cpp) · [부모 영역과 교차](../../../libex2/exwidget.cpp) · [불투명 영역 제외](../../../libex2/exwidget.cpp) · [입력 범위 판정](../../../libex2/exwidget.h) · [포인터 비교 사례](../../../appdemo2/src/view/wgtpages.cpp)
+[좌표 계산](../../../libex2/extk/exwidget.cpp) · [부모 영역과 교차](../../../libex2/extk/exwidget.cpp) · [불투명 영역 제외](../../../libex2/extk/exwidget.cpp) · [입력 범위 판정](../../../libex2/extk/exwidget.h) · [포인터 비교 사례](../../../appdemo2/src/view/wgtpages.cpp)
 
 **배치 콜백 안에서는 새로 받은 `area`를 기준으로 자식 위젯의 위치를 계산해주세요.** `calcRect()`는 저장된 원점을 사용합니다.
 부모를 옮긴 직후 다음 컬링이 실행되기 전까지는 이전 원점이 남아 있을 수 있습니다.
@@ -144,19 +146,19 @@ if (!tryAddListenerCopy(gWatchGui.cbpool,
 
 ### 첫 WM_CREATE에서 트리 배치
 
-1. `ExWindow::init()`이 [윈도우의 초기 크기](../../../libex2/exwindow.cpp)를 `area`에 저장합니다.
+1. `ExWindow::init()`이 [윈도우의 초기 크기](../../../libex2/extk/exwindow.cpp)를 `area`에 저장합니다.
 2. [일회성 필터](../../../appdemo2/src/view/wndmain.cpp)가 `WM_CREATE`에서 `self->area.w`와 `self->area.h`를 읽고 `window->layout(ar)`를 호출합니다. 반환값 `Ex_Break | Ex_Remove`는 현재 메시지 처리를 끝내고 이 필터를 제거합니다.
-3. [ExWidget::layout()](../../../libex2/exwidget.cpp)이 새 `area`를 저장한 뒤 `Ex_CbLayout` 리스너를 `Ex_LayoutInit` 상태로 호출합니다. 윈도우에서 메뉴로, 메뉴에서 각 행으로 배치 요청이 이어집니다.
-4. 컨테이너는 자식 위젯을 모두 배치하면 `cbinfo->subtype = Ex_LayoutDone`으로 표시합니다. 현재 `layout()`은 이 값을 검사하지 않고 리스너를 호출한 뒤 `Ex_Exposed`를 설정합니다. 가시 트리에서는 [setRebuildFlag()](../../../libex2/exwidget.cpp)가 캔버스를 가진 조상에 재계산을 요청합니다.
-5. [다음 렌더의 컬링 단계](../../../libex2/exrender.cpp)에서 이동 전후 영역을 모으고 새 원점과 가시 영역을 계산합니다.
+3. [ExWidget::layout()](../../../libex2/extk/exwidget.cpp)이 새 `area`를 저장한 뒤 `Ex_CbLayout` 리스너를 `Ex_LayoutInit` 상태로 호출합니다. 윈도우에서 메뉴로, 메뉴에서 각 행으로 배치 요청이 이어집니다.
+4. 컨테이너는 자식 위젯을 모두 배치하면 `cbinfo->subtype = Ex_LayoutDone`으로 표시합니다. 현재 `layout()`은 이 값을 검사하지 않고 리스너를 호출한 뒤 `Ex_Exposed`를 설정합니다. 가시 트리에서는 [setRebuildFlag()](../../../libex2/extk/exwidget.cpp)가 캔버스를 가진 조상에 재계산을 요청합니다.
+5. [다음 렌더의 컬링 단계](../../../libex2/extk/exrender.cpp)에서 이동 전후 영역을 모으고 새 원점과 가시 영역을 계산합니다.
 
-[메인 윈도우](../../../appdemo2/src/view/wndmain.cpp)는 `EtStackLayout`을 사용해 숨겨진 페이지까지 같은 사각형으로 배치합니다.
+[메인 윈도우](../../../appdemo2/src/view/wndmain.cpp)는 `ExStackLayout`을 사용해 숨겨진 페이지까지 같은 사각형으로 배치합니다.
 따라서 페이지를 전환할 때 새 윈도우를 만들거나 본문 크기를 다시 계산할 필요가 없습니다.
 
 ```cpp
 ExRect content((gap + nav_w) + gap, body_y,
                ((area.w - nav_w) - (gap * 3)), body_h);
-EtStackLayout stack;
+ExStackLayout stack;
 for (auto* page : pages) {
     stack.addWidget(page);
 }
@@ -180,7 +182,7 @@ X11과 Windows에서는 [LcdOut::onSize()](../../../appdemo2/src/lcdout.cpp)가 
 교체에 성공하면 화면 크기와 입력 좌표의 상한을 갱신하고 `window->layout()`을 호출한 뒤 윈도우 전체를 갱신 영역으로 지정합니다.
 팝업은 윈도우 전체를 덮는 오버레이 안에서 패널 크기와 드래그 위치를 제한합니다.
 
-[X11 버퍼 교체](../../../appdemo2/src/lcdout.cpp) · [fb0 초기 크기](../../../appdemo2/src/watch.cpp) · [회전 변환](../../../libex2/exscreen.cpp) · [팝업 위치 제한](../../../appdemo2/src/view/popupdrag.cpp)
+[X11 버퍼 교체](../../../appdemo2/src/lcdout.cpp) · [fb0 초기 크기](../../../appdemo2/src/watch.cpp) · [회전 변환](../../../libex2/extk/exscreen.cpp) · [팝업 위치 제한](../../../appdemo2/src/view/popupdrag.cpp)
 
 ## 5. 메뉴와 페이지의 표시 상태 바꾸기
 
@@ -229,14 +231,14 @@ EOF
 
 **출력 해석에 주의해주세요.** [enum 출력 함수](../../../appdemo2/src/appdemo2.cpp)는 각 위젯 자신의 `isFlagVisible()`만 표시합니다.
 숨겨진 페이지 안에서도 버튼의 표시 플래그는 켜져 있을 수 있습니다.
-조상까지 고려한 가시성은 [isVisible()](../../../libex2/exwidget.cpp)로 검사합니다.
+조상까지 고려한 가시성은 [isVisible()](../../../libex2/extk/exwidget.cpp)로 검사합니다.
 윈도우 관리자가 시작 크기를 바꾼 경우에는 실제 루트 크기를 1절의 식에 대입해주세요.
 
 ### 윈도우를 닫을 때 확인할 점
 
 페이지를 숨길 때는 다음 표시를 위해 객체를 유지합니다.
 앱을 종료할 때는 [윈도우의 destroy()와 객체 해제](../../../appdemo2/src/appdemo2.cpp)가 이어집니다.
-[ExWidget::destroy()](../../../libex2/exwidget.cpp)는 위젯의 수명을 끝내고 트리 연결을 끊은 뒤 `Ex_CbDestroyed`를 전달합니다.
+[ExWidget::destroy()](../../../libex2/extk/exwidget.cpp)는 위젯의 수명을 끝내고 트리 연결을 끊은 뒤 `Ex_CbDestroyed`를 전달합니다.
 [`WndMain::stopDisplay()`](../../../appdemo2/src/view/wndmain.cpp)는 Main Watch의 잠금을 잡아 실행 중인 콜백이 끝날 때까지 기다리고 표시 타이머와 대기 중인 값을 정리합니다.
 [`WndMain::onDestroyed()`](../../../appdemo2/src/view/wndmain.cpp)는 `stopDisplay()`를 호출하고 입력기를 닫은 뒤 포인터 표시와 임시 입력 필터를 정리하고 로봇 재생을 중지합니다. `run_window()`를 벗어나면서 표시 타이머를 이미 해제했다면 `stopDisplay()`는 바로 반환합니다.
 새 위젯이 타이머나 윈도우 필터를 등록한다면 해제할 위치도 함께 정해 둬주세요.

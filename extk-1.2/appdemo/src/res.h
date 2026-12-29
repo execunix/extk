@@ -1,23 +1,24 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #ifndef __res_h__
 #define __res_h__
 
+#include "../../appcommon/appcr.h"
 #include <string>
-#include <ex2.h>
+#include <extk2.h>
 
 struct Res {
     std::string path;
     static double backgroundAlpha;
 
     struct Fonts {
-        ExCairo::Face gothic;        // NanumGothic.ttf
-        ExCairo::Face gothic_B;      // NanumGothicBold.ttf
-        ExCairo::Face square;        // NanumSquareB.ttf
-        ExCairo::Face square_B;      // NanumSquareEB.ttf
+        AppCr::Face gothic;        // NanumGothic.ttf
+        AppCr::Face gothic_B;      // NanumGothicBold.ttf
+        AppCr::Face square;        // NanumSquareB.ttf
+        AppCr::Face square_B;      // NanumSquareEB.ttf
     } f;
 
     struct Colors {
@@ -27,15 +28,15 @@ struct Res {
         // common button pattern color
         // [0] pattern color offset 0.f
         // [1] pattern color offset 1.f
-        ExCairo::Color cbtn_pc_N[2]; // normal
-        ExCairo::Color cbtn_pc_H[2]; // highlight
+        AppCr::Color cbtn_pc_N[2]; // normal
+        AppCr::Color cbtn_pc_H[2]; // highlight
 
-        ExCairo::Color cam_info_pc[2];
+        AppCr::Color cam_info_pc[2];
 
         // common button line color
-        ExCairo::Color cbtn_lc_N; // normal
-        ExCairo::Color cbtn_lc_P; // pressed
-        ExCairo::Color cbtn_lc_F; // focused
+        AppCr::Color cbtn_lc_N; // normal
+        AppCr::Color cbtn_lc_P; // pressed
+        AppCr::Color cbtn_lc_F; // focused
 
     } c;
 

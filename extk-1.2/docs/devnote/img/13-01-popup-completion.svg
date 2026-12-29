@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="920" height="462" viewBox="0 0 920 462" role="img" aria-labelledby="title desc" lang="ko">
   <title id="title">종료 확인과 설정 팝업의 완료 조건을 한 함수에서 판단하는 흐름</title>
-  <desc id="desc">EtDialog가 소유 ExWindow에 CbCompleted를 알립니다. onPopupDone은 ExCbInfo의 data에서 결과를 읽고, 승인한 경우에만 subtype으로 앱 종료와 설정 저장을 구분합니다.</desc>
+  <desc id="desc">ExDialog가 소유 ExWindow에 CbCompleted를 알립니다. onPopupDone은 ExCbInfo의 data에서 결과를 읽고, 승인한 경우에만 subtype으로 앱 종료와 설정 저장을 구분합니다.</desc>
   <defs>
     <style>
       text {font:14.4px 'Noto Sans CJK KR','Malgun Gothic',sans-serif;fill:#17334C}
@@ -19,7 +19,7 @@
   </defs>
   <rect width="920" height="462" rx="14" fill="#F5F8FB"/>
   <text x="28" y="41" class="title">두 팝업의 완료 조건을 한 함수에서 판단합니다</text>
-  <text x="28" y="70" class="dim">EtDialog가 소유 ExWindow에 CbCompleted를 알립니다. 화면은 초기화할 때 리스너를 한 번 연결합니다.</text>
+  <text x="28" y="70" class="dim">ExDialog가 소유 ExWindow에 CbCompleted를 알립니다. 화면은 초기화할 때 리스너를 한 번 연결합니다.</text>
   <g stroke="#B2CEE8" fill="#E9F3FF">
     <rect x="28" y="114" width="209" height="88" rx="10"/>
     <rect x="28" y="258" width="209" height="88" rx="10"/>

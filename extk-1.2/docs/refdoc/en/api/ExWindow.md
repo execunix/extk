@@ -4,7 +4,7 @@
 
 Manage top-level windows, full-screen mode, pointer capture, keyboard focus, and display updates.
 
-[libex2/exwindow.h](../../../../libex2/exwindow.h) · [libex2/exwindow.cpp](../../../../libex2/exwindow.cpp) · [libex2/exwproc.cpp](../../../../libex2/exwproc.cpp) · [libex2/excallback.cpp](../../../../libex2/excallback.cpp)
+[libex2/extk/exwindow.h](../../../../libex2/extk/exwindow.h) · [libex2/extk/exwindow.cpp](../../../../libex2/extk/exwindow.cpp) · [libex2/extk/exwproc.cpp](../../../../libex2/extk/exwproc.cpp) · [libex2/excu/excallback.cpp](../../../../libex2/excu/excallback.cpp)
 
 The base class is [ExWidget](ExWidget.md).
 
@@ -17,7 +17,7 @@ Allocate and initialize a top-level window object.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static ExWindow* create(const char* name, int32 w, int32 h);
 ```
@@ -56,7 +56,7 @@ Initialize a top-level widget at the origin with the specified size.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 uint32 init(const char* name, int32 w, int32 h);
 ```
@@ -77,7 +77,8 @@ Calls `ExWidget::init()` without a parent and sets `Ex_Rebuild`. The native wind
 
 **Returns**
 
-The current implementation returns `0`.
+Returns `0` on success and `1` if storing the name failed.
+For caller-owned name storage see [ExWidget::init](ExWidget.md#init).
 
 **Classification**
 
@@ -94,7 +95,7 @@ Create a window or show a previously registered window.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 #ifdef WIN32
 bool showWindow(DWORD dwExStyle, DWORD dwStyle,
@@ -149,7 +150,7 @@ Hide an existing window and keep its handle.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool hideWindow();
 ```
@@ -181,7 +182,7 @@ Update the title of an existing window using UTF-8 text.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool setTitle(const std::string& title);
 ```
@@ -223,7 +224,7 @@ Create a full-screen window or switch an existing window to full screen.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool showFullScreen(ulong type = 0UL, ...);
 ```
@@ -268,7 +269,7 @@ Check whether full-screen mode has been requested for the current window.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool isFullScreen() const noexcept;
 ```
@@ -300,7 +301,7 @@ Get the window handle used to address messages.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 HWND getHwnd() const noexcept;
 ```
@@ -332,7 +333,7 @@ Destroy the window and its descendants.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 uint32 destroy() override;
 ```
@@ -368,7 +369,7 @@ Get the widget that holds pointer capture in this window.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExWidget* getCapture() const noexcept;
 ```
@@ -400,7 +401,7 @@ Specify the widget that receives captured pointer movements within the window.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void setCapture(ExWidget* wgt) noexcept;
 ```
@@ -438,7 +439,7 @@ Draw the damaged parts of the window into the back buffer.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 uint32 render();
 
@@ -457,7 +458,7 @@ uint32 render(ExRegion& painted);
 
 Requires an initialized canvas and calls `ExRender::render()`. The result may include both the old and new positions of a moved widget. After drawing, read the output argument to determine the region to copy to the display. The caller transfers that region to the device.
 
-A change to position, size, visibility, or opacity triggers a new calculation of visible regions. Drawing calls `drawFunc` from back to front for widgets intersecting the update region, skipping areas fully covered by opaque widgets. The fourth argument gives the region to draw. Avoid moving or destroying widgets while drawing.
+A change to position, size, visibility, or opacity triggers a new calculation of visible regions. Drawing calls `drawFunc` from back to front for widgets intersecting the update region, skipping areas fully covered by opaque widgets. The last argument of the [draw callback](ExCallback.md#exdrawfunc), `damage`, specifies the region to draw. The callback may read the state of any widget and draw only inside that region. The callback must never modify a widget or call [`damage()`](ExWidget.md#damage). Change widget state and request updates in an input handler or a timer callback.
 
 **Returns**
 
@@ -478,7 +479,7 @@ Run the display update function registered with the window.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 uint32 flush();
 ```
@@ -512,7 +513,7 @@ Run the presentation callback for `WM_PAINT`.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 uint32 paint();
 ```
@@ -546,7 +547,7 @@ Register a filter to receive window messages before default processing.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void addFilter(uint32 (*f)(void*, ExWindow*, ExCbInfo*), void* d,
                 const uint8 prio = 5U);
@@ -603,7 +604,7 @@ Remove one registered window filter.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void removeFilter(const ExCallback& cb);
 ```
@@ -639,7 +640,7 @@ Register a handler to receive window messages after default processing.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void addHandler(uint32 (*f)(void*, ExWindow*, ExCbInfo*), void* d,
                 const uint8 prio = 5U);
@@ -698,7 +699,7 @@ Remove one registered window handler.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void removeHandler(const ExCallback& cb);
 ```
@@ -734,7 +735,7 @@ Point to the message currently being dispatched.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExMsg* exmsg;
 ```
@@ -766,7 +767,7 @@ Store the button press message in the window.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExMsg repeatMsg{None};
 ```
@@ -798,7 +799,7 @@ Deliver repeated input from the button auto-repeat timer.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 uint32 onRepeatBut(ExTimer* timer, ExCbInfo* cbinfo);
 ```
@@ -835,7 +836,7 @@ Move keyboard focus to a widget in the window or clear focus.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExWidget* giveFocus(ExWidget* newFocus);
 ```
@@ -854,7 +855,7 @@ Focus stays where it is if the target is hidden, destroyed, marked `Ex_Blocked`,
 
 Loss notifications travel from the previous target toward its parents. Gain notifications travel down the new path to the target. Shared ancestors keep focus, but an ancestor that becomes the direct target receives `Ex_CbGotFocus`. `cbinfo->subtype` is `1` for a direct target and `0` for an ancestor. `cbinfo->data` carries the requested new target.
 
-Each thread has room for 256 focus path nodes. If the old and new paths together with any reentrant calls exceed that limit, the function logs a warning and keeps the current focus.
+Each thread has room for 256 focus path nodes. If the old and new paths together with any reentrant calls exceed that limit, the function logs a warning and keeps the current focus. If a callback changes or clears focus with `giveFocus()`, the outer transition stops and preserves the new focus state.
 
 **Returns**
 
@@ -875,7 +876,7 @@ Request focus one step away in the widget tree.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExWidget* moveFocus(uint32 dir);
 ```
@@ -911,7 +912,7 @@ Get the widget recorded as the window's current focus target.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExWidget* getFocused() const noexcept;
 ```
@@ -943,7 +944,7 @@ Widgets and display. Use on the GUI thread.
 Check whether a search field can take focus before asking the window to move focus. Render twice to an in-memory canvas and call `present` only when there is a region to display.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 
 bool focusSearchField(ExWindow& window, ExWidget& field) {
@@ -993,7 +994,7 @@ The first frame updates the entire window and prints `present=1` once. The secon
 Use this function in a GUI application after calling `init()`. It creates a full-screen window on the first display request. For an existing window, it checks that the handle is preserved.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool requestFullScreen(ExWindow& window) {
     const auto previous = window.getHwnd();
@@ -1009,7 +1010,7 @@ Call `requestFullScreen(window)` twice. If both requests succeed, both calls ret
 Call `showFileTitle(window)` on a window that already exists on X11 or Windows. The caption shows `한글 문서.xml`. Code that looks up the widget by name can keep using its original name.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool showFileTitle(ExWindow& window) {
     return window.setTitle(u8"한글 문서.xml");
@@ -1021,7 +1022,7 @@ bool showFileTitle(ExWindow& window) {
 Check the lifetime of a window and two siblings without opening a native window. Run outside callbacks.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool testSiblingFocus() {
     ExWindow* window = ExWindow::create("settings", 800, 480);
@@ -1043,7 +1044,7 @@ A `true` result confirms that focus reached the second widget. `collect()` delet
 Call `attach()` once before showing the window. The filter blocks mouse messages, and the handler accepts a refresh request from the application.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 constexpr int32 refreshMessage = WM_APP + 1;
 
@@ -1078,19 +1079,22 @@ After showing the window, call `ExPostMessage(ExMsg(window.getHwnd(), refreshMes
 Prepare a Cairo output context with the same logical dimensions as the initialized window canvas.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
+#include <appcr.h>
 
 struct ScreenOutput {
-    cr_t* out;
+    cairo_t* out;
 
     void present(ExWindow* window, const ExRegion*) {
         ExRegion painted;
         window->render(painted);
         if (painted.empty()) return;
-        cr_save(out);
-        cr_set_source_surface(out, cr_get_target(window->canvas->cr), 0., 0.);
-        cr_paint(out);
-        cr_restore(out);
+        const auto image = AppCr::surface(window->canvas->gc);
+        if (cairo_surface_status(image.get()) != CAIRO_STATUS_SUCCESS) return;
+        cairo_save(out);
+        cairo_set_source_surface(out, image.get(), 0., 0.);
+        cairo_paint(out);
+        cairo_restore(out);
     }
 
     void attach(ExWindow& window) {
@@ -1101,4 +1105,4 @@ struct ScreenOutput {
 
 Construct `ScreenOutput screen{out};` and call `screen.attach(window)`. A changed frame copies the entire surface. Keep `screen` and the output context alive while the callback is installed.
 
-[x11/fullscreen.cpp](../../../../libextk/tests/x11/fullscreen.cpp) · [screen.cpp](../../../../libextk/tests/screen.cpp) · [test.cpp](../../../../libextk/tests/test.cpp) · [focus.cpp](../../../../libextk/tests/focus.cpp) · [Back to top](#exwindow-api) · [API index](README.md)
+[x11/fullscreen.cpp](../../../../libex2/exux/tests/x11/fullscreen.cpp) · [screen.cpp](../../../../libex2/exux/tests/screen.cpp) · [test.cpp](../../../../libex2/exux/tests/test.cpp) · [focus.cpp](../../../../libex2/exux/tests/focus.cpp) · [Back to top](#exwindow-api) · [API index](README.md)

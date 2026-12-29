@@ -36,7 +36,7 @@ Linux x86-64의 X11 데스크톱에서 [01편](apptetris-01.md)의 디버그 빌
                                        └─ 잠금 → updateState() → start() 또는 stop()
 ```
 
-[ExWatch::TimerSet::invoke()](../../../../libex2/extimer.cpp)는 콜백 실행 전에 타이머를 예약 트리에서 빼고 비활성 상태로 바꿉니다. `tick()`이 `Ex_Continue`를 반환하더라도 다음 예약은 화면 코드에서 직접 넣어야 합니다.
+[ExWatch::TimerSet::invoke()](../../../../libex2/excu/extimer.cpp)는 콜백 실행 전에 타이머를 예약 트리에서 빼고 비활성 상태로 바꿉니다. `tick()`이 `Ex_Continue`를 반환하더라도 다음 예약은 화면 코드에서 직접 넣어야 합니다.
 
 | 상황 | `descend()` 또는 `updateState()`의 판단 |
 | --- | --- |
@@ -51,7 +51,7 @@ Linux x86-64의 X11 데스크톱에서 [01편](apptetris-01.md)의 디버그 빌
 
 ## 화면을 닫은 뒤의 입력
 
-`Esc`를 누르면 `EtHost::quit()`이 GUI 루프 종료를 요청합니다. [EtHost::close()](../../../../libextk/ethost.cpp)는 종료 중 재진입을 막고 윈도우와 자식 위젯을 파괴합니다. 화면의 수명이 끝나면 타이머가 정리되고 `GameView::onKey()` 연결도 끊어집니다. GUI 스레드가 끝나면 [메인 스레드](../../../../apptetris/src/main.cpp)가 `EtHost::runGui()`의 반환값을 `app.finish(rc)`에 넘깁니다.
+`Esc`를 누르면 `ExHost::quit()`이 GUI 루프 종료를 요청합니다. [ExHost::close()](../../../../libex2/exux/exhost.cpp)는 종료 중 재진입을 막고 윈도우와 자식 위젯을 파괴합니다. 화면의 수명이 끝나면 타이머가 정리되고 `GameView::onKey()` 연결도 끊어집니다. GUI 스레드가 끝나면 [메인 스레드](../../../../apptetris/src/main.cpp)가 `ExHost::runGui()`의 반환값을 `app.finish(rc)`에 넘깁니다.
 
 [화면 테스트](../../../../apptetris/tests/view_test.cpp)는 `close()` 뒤에 수명 토큰이 만료되고 `dispatchKey(Down)`이 `false`를 반환하는지 확인합니다. 실제 자동 낙하 간격은 앞의 실습에서 윈도우를 열고 확인하면 됩니다.
 

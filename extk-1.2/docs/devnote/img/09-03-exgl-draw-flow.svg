@@ -28,8 +28,8 @@
   <path d="M460 164V206" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
   <text x="30" y="196" text-anchor="start" class="label">그리기 콜백   /   힙을 할당하지 않습니다.</text>
   <rect x="30" y="212" width="860" height="76" rx="10" fill="#eaf0fa" stroke="#b6cbd9"/>
-  <text x="460" y="240" text-anchor="middle" class="b">ExCairo cr(canvas, damage)</text>
-  <text x="460" y="263" text-anchor="middle" class="label">스택에 ExGlContext를 만들고, cr_* 호출로 색 · 이미지 · 경로 · 글꼴 상태를 기록합니다.</text>
+  <text x="460" y="240" text-anchor="middle" class="b">Exgl cr(canvas, damage)</text>
+  <text x="460" y="263" text-anchor="middle" class="label">스택에 ExglCtx를 만들고, exgl_* 호출로 색 · 이미지 · 경로 · 글꼴 상태를 기록합니다.</text>
   <path d="M460 288V318" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
   <rect x="30" y="324" width="860" height="76" rx="10" fill="#eaf0fa" stroke="#b6cbd9"/>
   <text x="460" y="352" text-anchor="middle" class="b">clipped()</text>
@@ -37,12 +37,12 @@
   <rect x="30" y="436" width="200" height="97" rx="10" fill="#fff" stroke="#b6cbd9"/>
   <text x="130" y="464" text-anchor="middle" class="b">이미지</text>
   <text x="130" y="487" text-anchor="middle" class="label">imageOver()</text>
-  <text x="130" y="508" text-anchor="middle" class="label">ExGlBlend로 합성</text>
+  <text x="130" y="508" text-anchor="middle" class="label">ExglBlend로 합성</text>
   <path d="M130 400V430" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
   <path d="M130 533V552" fill="none" stroke="#4b677f" stroke-width="2"/>
   <rect x="250" y="436" width="200" height="97" rx="10" fill="#fff" stroke="#b6cbd9"/>
   <text x="350" y="464" text-anchor="middle" class="b">단색</text>
-  <text x="350" y="487" text-anchor="middle" class="label">ExGlBlend::solid()</text>
+  <text x="350" y="487" text-anchor="middle" class="label">ExglBlend::solid()</text>
   <text x="350" y="508" text-anchor="middle" class="label">사각형 · 다각형 · 선</text>
   <path d="M350 400V430" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
   <path d="M350 533V552" fill="none" stroke="#4b677f" stroke-width="2"/>
@@ -62,7 +62,7 @@
   <text x="155" y="600" text-anchor="middle" class="b">ExCanvas::gc</text>
   <text x="155" y="623" text-anchor="middle" class="label">완성한 ARGB32 픽셀</text>
   <rect x="335" y="572" width="250" height="76" rx="10" fill="#eaf0fa" stroke="#b6cbd9"/>
-  <text x="460" y="600" text-anchor="middle" class="b">ExGlPresenter::present()</text>
+  <text x="460" y="600" text-anchor="middle" class="b">ExglPresenter::present()</text>
   <text x="460" y="623" text-anchor="middle" class="label">바뀐 영역만 회전 · 합성</text>
   <rect x="640" y="572" width="250" height="76" rx="10" fill="#fff" stroke="#b6cbd9"/>
   <text x="765" y="600" text-anchor="middle" class="b">출력 버퍼</text>

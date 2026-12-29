@@ -1,8 +1,9 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
+#include "../../../appcommon/appcr.h"
 #include "../osal/osal.h"
 #include "wgtbutton.h"
 #include "drawing.h"
@@ -21,13 +22,13 @@ namespace demo2 {
  */
 void WgtButton::onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
-    ExCairo cr(canvas, damage);
+    AppCr cr(canvas, damage);
     drawButton(cr, wgtres, getText(), 15.);
 }
 
 uint32 WgtButton::init(ExWidget* parent, const char* name, const char* text, int32 id)
 {
-    const uint32 result = EtButton::init(parent, name, text, id);
+    const uint32 result = ExButton::init(parent, name, text, id);
     drawFunc = ExDrawFunc(this, &WgtButton::onDraw);
     return result;
 }

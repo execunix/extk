@@ -29,10 +29,6 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "apptetris", "apptetris\appt
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "extkbldr", "extkbldr\extkbldr.vcxproj", "{921FEF79-BA5C-4D7A-B15C-C68D1A79A36D}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "libex2_exgl", "libex2_exgl\libex2_exgl.vcxproj", "{7B20A076-DB87-4823-AA85-0114C96C9BB1}"
-EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "libextk_exgl", "libextk_exgl\libextk_exgl.vcxproj", "{9471059A-E31E-4EEF-9609-778E03BB9712}"
-EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "exgl_bake", "exgl_bake\exgl_bake.vcxproj", "{82D167AA-3EAB-44BC-ACFC-2DC0A65CC14F}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "libec2", "libec2\libec2.vcxproj", "{B31D7B56-76F9-4871-9BB7-8B0BE570DB27}"
@@ -111,14 +107,6 @@ Global
 		{921FEF79-BA5C-4D7A-B15C-C68D1A79A36D}.Debug|x64.Build.0 = Debug|x64
 		{921FEF79-BA5C-4D7A-B15C-C68D1A79A36D}.Release|x64.ActiveCfg = Release|x64
 		{921FEF79-BA5C-4D7A-B15C-C68D1A79A36D}.Release|x64.Build.0 = Release|x64
-		{7B20A076-DB87-4823-AA85-0114C96C9BB1}.Debug|x64.ActiveCfg = Debug|x64
-		{7B20A076-DB87-4823-AA85-0114C96C9BB1}.Debug|x64.Build.0 = Debug|x64
-		{7B20A076-DB87-4823-AA85-0114C96C9BB1}.Release|x64.ActiveCfg = Release|x64
-		{7B20A076-DB87-4823-AA85-0114C96C9BB1}.Release|x64.Build.0 = Release|x64
-		{9471059A-E31E-4EEF-9609-778E03BB9712}.Debug|x64.ActiveCfg = Debug|x64
-		{9471059A-E31E-4EEF-9609-778E03BB9712}.Debug|x64.Build.0 = Debug|x64
-		{9471059A-E31E-4EEF-9609-778E03BB9712}.Release|x64.ActiveCfg = Release|x64
-		{9471059A-E31E-4EEF-9609-778E03BB9712}.Release|x64.Build.0 = Release|x64
 		{82D167AA-3EAB-44BC-ACFC-2DC0A65CC14F}.Debug|x64.ActiveCfg = Debug|x64
 		{82D167AA-3EAB-44BC-ACFC-2DC0A65CC14F}.Debug|x64.Build.0 = Debug|x64
 		{82D167AA-3EAB-44BC-ACFC-2DC0A65CC14F}.Release|x64.ActiveCfg = Release|x64

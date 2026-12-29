@@ -1,5 +1,6 @@
 #
 # Copyleft 2007 C.H Park <execunix@gmail.com>
+# SPDX-License-Identifier: MIT
 #
 
 #############################################################################
@@ -15,7 +16,7 @@ CORE := $(OUTDIR)/libec2_$(PLATFORM)$(MACH).a
 TARGET := $(OBJDIR)_a.$(if $(filter win32,$(PLATFORM)),exe,bin)
 CXXSRCS := $(sort $(wildcard src/*.cpp src/test/*.cpp))
 CXXOBJS := $(addprefix $(OBJDIR)/,$(CXXSRCS:.cpp=.o))
-FLAGS := -std=c++17 -Wall -Wextra -I../libex2 -Isrc -DEX_CORE_ONLY -pthread
+FLAGS := -std=c++17 -Wall -Wextra $(EXCU_INCS) -Isrc -DEX_CORE_ONLY -pthread
 ifeq ($(PLATFORM),win32)
 FLAGS += -DWIN32
 LDLIBS += -lws2_32

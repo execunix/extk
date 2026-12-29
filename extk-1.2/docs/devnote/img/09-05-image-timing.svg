@@ -36,7 +36,7 @@
   <rect x="240" y="146" width="196.6" height="18" rx="4" fill="#087e76" stroke="none"/>
   <text x="444.6" y="160" text-anchor="start" class="number">134.7</text>
   <text x="32" y="212" text-anchor="start" class="b">표면 합성</text>
-  <text x="32" y="234" text-anchor="start" class="label">cr_paint</text>
+  <text x="32" y="234" text-anchor="start" class="label">cairo_paint</text>
   <rect x="240" y="194" width="224.3" height="18" rx="4" fill="#245381" stroke="none"/>
   <text x="472.3" y="208" text-anchor="start" class="number">153.7</text>
   <rect x="240" y="217" width="234.2" height="18" rx="4" fill="#087e76" stroke="none"/>

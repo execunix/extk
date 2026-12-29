@@ -4,7 +4,7 @@
 
 트리 연결, 영역 배치, 표시 상태와 이벤트 리스너를 관리합니다.
 
-[libex2/exwidget.h](../../../../libex2/exwidget.h) · [libex2/exwidget.cpp](../../../../libex2/exwidget.cpp)
+[libex2/extk/exwidget.h](../../../../libex2/extk/exwidget.h) · [libex2/extk/exwidget.cpp](../../../../libex2/extk/exwidget.cpp)
 
 [`init`](#init) · [`create`](#create) · [`getParent`](#getparent) · [`getWindow`](#getwindow) · [`getChildHead`](#getchildhead) · [`getChildTail`](#getchildtail) · [`getBroPrev`](#getbroprev) · [`getBroNext`](#getbronext)
 
@@ -27,9 +27,11 @@
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 uint32 init(ExWidget* parent, const char* name = nullptr, const ExRect* area = nullptr);
+[[nodiscard]] bool bindNameBuffer(char* buffer, size_t capacity) noexcept;
+bool setName(const char* text);
 ```
 
 **Arguments**
@@ -37,6 +39,9 @@ uint32 init(ExWidget* parent, const char* name = nullptr, const ExRect* area = n
 - `parent` — 부모로 연결할 위젯입니다. `nullptr`이면 연결 단계를 건너뜁니다.
 - `name` — 복사할 이름입니다. `nullptr`이면 객체 주소를 사용합니다.
 - `area` — 부모 기준 영역입니다. `nullptr`이면 기존 영역을 유지합니다.
+- `buffer` — 위젯이 소멸할 때까지 유지할 이름 버퍼입니다.
+- `capacity` — 종료 문자를 포함한 바이트 수입니다. 1부터 `UINT32_MAX`까지 지정합니다.
+- `text` — 새 이름입니다. `nullptr`을 전달하면 객체 주소를 기록합니다.
 
 **Library**
 
@@ -50,7 +55,11 @@ uint32 init(ExWidget* parent, const char* name = nullptr, const ExRect* area = n
 
 **Returns**
 
-현재 구현은 `0`을 반환합니다.
+`init()`은 성공하면 `0`, 이름을 저장하지 못하면 `1`을 반환합니다.
+최초 이름 지정 전에 `bindNameBuffer()`를 호출하면 이름 저장에 힙을 사용하지 않습니다.
+이미 이름이나 버퍼가 있거나 인자가 잘못되었으면 `false`를 반환합니다.
+`setName()`은 이름을 저장하면 `true`를 반환합니다.
+고정 버퍼가 작거나 메모리 할당에 실패하면 이전 이름을 유지하고 `false`를 반환합니다.
 
 **Classification**
 
@@ -67,7 +76,7 @@ uint32 init(ExWidget* parent, const char* name = nullptr, const ExRect* area = n
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static ExWidget* create(ExWidget* parent, const char* name = nullptr, const ExRect* area = nullptr);
 ```
@@ -107,7 +116,7 @@ static ExWidget* create(ExWidget* parent, const char* name = nullptr, const ExRe
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExWidget* getParent() const noexcept;
 ```
@@ -139,7 +148,7 @@ ExWidget* getParent() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExWindow* getWindow() const;
 ```
@@ -171,7 +180,7 @@ ExWindow* getWindow() const;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExWidget* getChildHead() noexcept;
 
@@ -205,7 +214,7 @@ const ExWidget* getChildHead() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExWidget* getChildTail() noexcept;
 
@@ -239,7 +248,7 @@ const ExWidget* getChildTail() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExWidget* getBroPrev() noexcept;
 
@@ -273,7 +282,7 @@ const ExWidget* getBroPrev() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExWidget* getBroNext() noexcept;
 
@@ -307,7 +316,7 @@ const ExWidget* getBroNext() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void attachHead(ExWidget* child);
 ```
@@ -343,7 +352,7 @@ void attachHead(ExWidget* child);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void attachTail(ExWidget* child);
 ```
@@ -379,7 +388,7 @@ void attachTail(ExWidget* child);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void detachParent();
 ```
@@ -413,7 +422,7 @@ void detachParent();
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void detachAll();
 ```
@@ -445,7 +454,7 @@ void detachAll();
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void toFront();
 ```
@@ -477,7 +486,7 @@ void toFront();
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void toBack();
 ```
@@ -509,7 +518,7 @@ void toBack();
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExWidget* next() noexcept;
 ```
@@ -541,7 +550,7 @@ ExWidget* next() noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExWidget* prev() noexcept;
 ```
@@ -573,7 +582,7 @@ ExWidget* prev() noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExWidget* last() noexcept;
 ```
@@ -605,7 +614,7 @@ ExWidget* last() noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static ExWidget* seekNext(ExWidget* seek) noexcept;
 ```
@@ -641,7 +650,7 @@ static ExWidget* seekNext(ExWidget* seek) noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static ExWidget* seekPrev(ExWidget* seek) noexcept;
 ```
@@ -677,7 +686,7 @@ static ExWidget* seekPrev(ExWidget* seek) noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static ExWidget* seekLast(ExWidget* seek) noexcept;
 ```
@@ -713,7 +722,7 @@ static ExWidget* seekLast(ExWidget* seek) noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static ExWidget* enumBackToFront(ExWidget* begin, ExWidget* end,
                                   const ExCallback& cb, ExCbInfo* cbinfo);
@@ -755,7 +764,7 @@ static ExWidget* enumBackToFront(ExWidget* begin, ExWidget* end,
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static ExWidget* enumFrontToBack(ExWidget* begin, ExWidget* end,
                                   const ExCallback& cb, ExCbInfo* cbinfo);
@@ -795,7 +804,7 @@ static ExWidget* enumFrontToBack(ExWidget* begin, ExWidget* end,
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 uint32 layout(ExRect& ar);
 ```
@@ -824,7 +833,7 @@ uint32 layout(ExRect& ar);
 
 **See also**
 
-[`EtLayout::addWidget`](EtLayout.md#addwidget) · [`ExWidget::getRect`](ExWidget.md#getrect) · [`ExWidget::damage`](ExWidget.md#damage) · [`ExWidget::setArea`](ExWidget.md#setarea) · [예제](#examples)
+[`ExLayout::addWidget`](ExLayout.md#addwidget) · [`ExWidget::getRect`](ExWidget.md#getrect) · [`ExWidget::damage`](ExWidget.md#damage) · [`ExWidget::setArea`](ExWidget.md#setarea) · [예제](#examples)
 
 ## setArea
 
@@ -833,7 +842,7 @@ uint32 layout(ExRect& ar);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void setArea(const ExRect& area);
 ```
@@ -869,7 +878,7 @@ void setArea(const ExRect& area);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void setPos(const ExPoint& pos);
 ```
@@ -905,7 +914,7 @@ void setPos(const ExPoint& pos);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void setSize(const ExSize& size);
 ```
@@ -941,7 +950,7 @@ void setSize(const ExSize& size);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExBox& getBox(ExBox& bx) const;
 
@@ -981,7 +990,7 @@ ExBox getBox() const;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExRect& getRect(ExRect& rc) const;
 
@@ -1021,7 +1030,7 @@ ExRect getRect() const;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExRect& calcRect(ExRect& rc) const noexcept;
 
@@ -1059,7 +1068,7 @@ ExRect calcRect() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExBox& calcBox(ExBox& bx) const noexcept;
 
@@ -1097,7 +1106,7 @@ ExBox calcBox() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void dumpImage(ExCanvas* canvas);
 ```
@@ -1133,7 +1142,7 @@ Linux, Windows. `exWatchDisp`.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 uint32 damage();
 
@@ -1151,6 +1160,8 @@ uint32 damage(const ExBox& clip);
 **Description**
 
 인자 없는 호출은 위젯의 가시 영역을, `clip`을 넘긴 호출은 지정 영역을 갱신 목록에 추가합니다. 위젯과 조상이 모두 표시될 때 경로상의 캔버스마다 갱신 영역을 따로 관리합니다. 여러 사각형이 대기 중이면 이미 포함된 사각형의 중복 병합을 생략합니다. 실제 그리기는 렌더링 단계에서 합니다.
+
+[Draw 콜백](ExCallback.md#exdrawfunc) 안에서는 어떤 위젯에도 `damage()`를 호출하면 안 됩니다. 입력 처리기나 타이머에서 위젯 상태를 바꾼 뒤 갱신을 요청합니다.
 
 첫 렌더링에서는 새 위젯을 그리므로 생성 직후에는 호출할 필요가 없습니다. 유효하지 않은 `clip`은 무시합니다. 갱신 영역이 겹치면 뒤쪽 위젯도 필요에 따라 다시 그립니다.
 
@@ -1175,7 +1186,7 @@ uint32 damage(const ExBox& clip);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void setOpaque(bool set);
 ```
@@ -1211,7 +1222,7 @@ void setOpaque(bool set);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void setOpaqueRegion(const ExRegion& op);
 ```
@@ -1247,7 +1258,7 @@ void setOpaqueRegion(const ExRegion& op);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 uint32 setFlags(uint32 masks, uint32 value = Ex_BitTrue) noexcept;
 ```
@@ -1263,7 +1274,7 @@ uint32 setFlags(uint32 masks, uint32 value = Ex_BitTrue) noexcept;
 
 **Description**
 
-마스크 밖의 비트는 유지합니다. 포커스를 이동하거나 다시 그리기를 요청하지 않습니다. 모양이 달라지면 `damage()`를 호출해주세요. 표시와 불투명 상태는 영역을 다시 계산하는 `setVisible()`과 `setOpaque()`로 바꿉니다. `EtButton`의 입력 허용 여부는 `setEnabled()`로 지정합니다.
+마스크 밖의 비트는 유지합니다. 포커스를 이동하거나 다시 그리기를 요청하지 않습니다. 모양이 달라지면 `damage()`를 호출해주세요. 표시와 불투명 상태는 영역을 다시 계산하는 `setVisible()`과 `setOpaque()`로 바꿉니다. `ExButton`의 입력 허용 여부는 `setEnabled()`로 지정합니다.
 
 | 플래그 | 동작 |
 | --- | --- |
@@ -1283,7 +1294,7 @@ uint32 setFlags(uint32 masks, uint32 value = Ex_BitTrue) noexcept;
 
 **See also**
 
-[`ExWidget::setVisible`](ExWidget.md#setvisible) · [`EtButton::setEnabled`](EtButton.md#setenabled) · [`ExWidget::getFlags`](ExWidget.md#getflags) · [`ExWidget::setOpaque`](ExWidget.md#setopaque) · [`ExWidget::damage`](ExWidget.md#damage) · [예제](#examples)
+[`ExWidget::setVisible`](ExWidget.md#setvisible) · [`ExButton::setEnabled`](ExButton.md#setenabled) · [`ExWidget::getFlags`](ExWidget.md#getflags) · [`ExWidget::setOpaque`](ExWidget.md#setopaque) · [`ExWidget::damage`](ExWidget.md#damage) · [예제](#examples)
 
 ## getFlags
 
@@ -1292,7 +1303,7 @@ uint32 setFlags(uint32 masks, uint32 value = Ex_BitTrue) noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 uint32 getFlags(uint32 masks) const noexcept;
 ```
@@ -1330,7 +1341,7 @@ uint32 getFlags(uint32 masks) const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void setSelect(const ExBox& box) noexcept;
 ```
@@ -1366,7 +1377,7 @@ void setSelect(const ExBox& box) noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 virtual bool isSelectable(const ExPoint& pt);
 ```
@@ -1402,7 +1413,7 @@ virtual bool isSelectable(const ExPoint& pt);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExWidget* getPointOwner(const ExPoint& pt);
 ```
@@ -1438,7 +1449,7 @@ ExWidget* getPointOwner(const ExPoint& pt);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExWidget* getSelectable(const ExPoint& pt);
 ```
@@ -1467,7 +1478,7 @@ ExWidget* getSelectable(const ExPoint& pt);
 
 **See also**
 
-[`ExWindow::setCapture`](ExWindow.md#setcapture) · [`EtButton::setEnabled`](EtButton.md#setenabled) · [`ExScreenTransform::toLogical`](ExScreenTransform.md#tological) · [`ExWidget::getPointOwner`](ExWidget.md#getpointowner) · [`ExWidget::setSelect`](ExWidget.md#setselect) · [`ExWidget::isSelectable`](ExWidget.md#isselectable) · [예제](#examples)
+[`ExWindow::setCapture`](ExWindow.md#setcapture) · [`ExButton::setEnabled`](ExButton.md#setenabled) · [`ExScreenTransform::toLogical`](ExScreenTransform.md#tological) · [`ExWidget::getPointOwner`](ExWidget.md#getpointowner) · [`ExWidget::setSelect`](ExWidget.md#setselect) · [`ExWidget::isSelectable`](ExWidget.md#isselectable) · [예제](#examples)
 
 ## realize
 
@@ -1476,7 +1487,7 @@ ExWidget* getSelectable(const ExPoint& pt);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 virtual uint32 realize();
 ```
@@ -1510,7 +1521,7 @@ virtual uint32 realize();
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 virtual uint32 unrealize();
 ```
@@ -1544,7 +1555,7 @@ virtual uint32 unrealize();
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 virtual void setVisible(bool show);
 ```
@@ -1571,7 +1582,7 @@ virtual void setVisible(bool show);
 
 **See also**
 
-[`ExWidget::isVisible`](ExWidget.md#isvisible) · [`ExWidget::isFlagVisible`](ExWidget.md#isflagvisible) · [`EtDialog::setVisible`](EtDialog.md#setvisible) · [예제](#examples)
+[`ExWidget::isVisible`](ExWidget.md#isvisible) · [`ExWidget::isFlagVisible`](ExWidget.md#isflagvisible) · [`ExDialog::setVisible`](ExDialog.md#setvisible) · [예제](#examples)
 
 ## isVisible
 
@@ -1580,7 +1591,7 @@ virtual void setVisible(bool show);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool isVisible() const;
 ```
@@ -1612,7 +1623,7 @@ bool isVisible() const;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool isFlagVisible() const noexcept;
 ```
@@ -1644,9 +1655,11 @@ bool isFlagVisible() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 virtual uint32 destroy();
+using Reclaimer = void (*)(void*, ExWidget*) noexcept;
+[[nodiscard]] bool setReclaimer(void* owner, Reclaimer fn) noexcept;
 ```
 
 **Library**
@@ -1661,9 +1674,20 @@ virtual uint32 destroy();
 
 `Ex_CbDestroyed`에서는 모든 대상의 `getParent()`가 `nullptr`입니다. `ExWindow` 자체의 `getWindow()`는 여전히 자신을 반환합니다. 위젯을 참조하는 외부 포인터를 정리하고 직접 관리하는 타이머를 중지해주세요.
 
+하위 트리 파괴와 수거에는 독립된 침입형 큐를 사용합니다.
+소유자가 관리하는 위젯은 파괴 전에 `setReclaimer(owner, fn)`을 호출합니다.
+`Ex_FreeMemory`가 설정되었거나 이미 파괴·수거 목록에 들어간 위젯은 등록에 실패합니다.
+`fn`에 `nullptr`을 전달하면 등록을 취소합니다.
+파괴 후 [ExApp::collect()](ExApp.md#collect)가 등록을 해제한 뒤
+`fn(owner, widget)`을 한 번 호출합니다.
+이때까지 소유자와 위젯의 수명을 유지해주세요.
+저장소를 재사용하기 전에 외부 리스너와 타이머를 해제합니다.
+회수 함수에서 소유 자원을 정리하고 다음 등록을 준비합니다.
+
 **Returns**
 
 기본 구현은 파괴 처리를 마치면 `0`, 이미 `Ex_Destroyed`가 설정되어 있으면 `1`을 반환합니다.
+`setReclaimer()`는 성공하면 `true`를 반환합니다.
 
 **Classification**
 
@@ -1671,7 +1695,7 @@ virtual uint32 destroy();
 
 **See also**
 
-[`ExWidget::lifetime`](ExWidget.md#lifetime) · [`ExWidget::setVisible`](ExWidget.md#setvisible) · [`EtDialog::reject`](EtDialog.md#reject) · [`ExWidget::create`](ExWidget.md#create) · [`ExWidget::detachParent`](ExWidget.md#detachparent) · [예제](#examples)
+[`ExWidget::lifetime`](ExWidget.md#lifetime) · [`ExWidget::setVisible`](ExWidget.md#setvisible) · [`ExDialog::reject`](ExDialog.md#reject) · [`ExWidget::create`](ExWidget.md#create) · [`ExWidget::detachParent`](ExWidget.md#detachparent) · [예제](#examples)
 
 ## lifetime
 
@@ -1680,7 +1704,7 @@ virtual uint32 destroy();
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExWeakLife lifetime() const;
 ```
@@ -1712,7 +1736,7 @@ GUI 스레드에서 초기화된 위젯에 호출합니다. 위젯 자신이나 
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 template <typename A, typename W, typename C>
 ExLink link(A* receiver, uint32(A::*method)(W*, C*), uint32 type, uint8 prio = 5U);
@@ -1758,7 +1782,7 @@ GUI 스레드에서 호출합니다. 수신자의 토큰이 만료되거나 송�
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool addListener(ExCallback& cb, uint32 type, uint8 prio = 5U) noexcept;
 [[nodiscard]] ExCallbackHandle tryAddListenerCopy(ExCallbackPoolBase& pool, const ExCallback& src,
@@ -1814,7 +1838,7 @@ GUI 스레드에서 등록합니다. `d`의 소멸을 감지하지 않으므로 
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void removeListener(const uint32 type, const uint8 prio = 5U);
 ```
@@ -1853,7 +1877,7 @@ GUI 스레드에서 호출합니다. `addListener()`와 `link()`로 등록한 �
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 uint32 invokeListener(const uint32 type);
 
@@ -1896,7 +1920,7 @@ GUI 스레드에서 실행하며 현재 위젯을 송신자로 전달합니다. 
 패널 안에 입력 필드를 배치하고 부모가 숨겨진 동안 필드의 표시 설정을 바꿉니다. `layout()`에 넘기는 위치는 부모 기준이고 `getBox()`가 돌려주는 위치는 윈도우 기준입니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <algorithm>
 #include <cstdio>
 
@@ -1935,7 +1959,7 @@ int main() {
 `ExWindow`의 자식인 `popup`을 버튼 바로 아래에 표시합니다. `switchPage()`는 이전 페이지의 자식 연결을 유지합니다. 분리한 페이지는 호출자가 보관했다가 다시 붙이거나 파괴합니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void switchPage(ExWidget& frame, ExWidget*& current, ExWidget& page) {
     if (current == &page) return;
@@ -1957,7 +1981,7 @@ void showBelow(ExWidget& popup, const ExWidget& button) {
 `countWidgets()`는 루트와 숨긴 위젯도 셉니다. `findVisible()`은 트리의 루트에서 시작해 숨긴 가지를 건너뜁니다. 일치하는 ID가 여러 개면 앞쪽 형제부터 방문해 처음 만난 항목을 반환합니다. `enumFrontToBack()`의 반환값과 검색 결과를 구분합니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 int32 countWidgets(ExWidget& root) {
     int32 count = 0;
@@ -1994,7 +2018,7 @@ ExWidget* findVisible(ExWidget& root, int32 id) {
 패널의 자식을 높이 40픽셀로 배치합니다. `installColumn()`을 한 번 호출하고 해제할 때는 `panel.removeListener(Ex_CbLayout, columnPriority)`를 호출해주세요. 우선순위 20은 이 리스너 전용으로 둡니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 constexpr uint8 columnPriority = 20U;
 
@@ -2021,13 +2045,14 @@ void installColumn(ExWidget& panel) {
 `makeButton()`은 누른 동안 색이 바뀌는 버튼을 만듭니다. 그리기 함수가 전체를 채우므로 전체 영역을 불투명하게 지정합니다. 첫 렌더링 후에는 버튼 경계 밖 8픽셀까지 입력을 받습니다. 다른 위젯과 겹치면 앞쪽 후보를 먼저 검사합니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
+#include <appcr.h>
 
 void drawButton(void*, ExCanvas* canvas, const ExWgtRes* w, const ExRegion* damage) {
-    ExCairo cr(canvas, damage);
+    AppCr cr(canvas, damage);
     const bool pressed = w->getFlags(Ex_ButPressed) != 0U;
-    const auto color = pressed ? ExCairo::Color(.9, .5, .1) : ExCairo::Color(.4, .4, .4);
-    cr.fill_rect_rgba(ExCairo::Rect(w->calcRect()), color);
+    const auto color = pressed ? AppCr::Color(.9, .5, .1) : AppCr::Color(.4, .4, .4);
+    cr.fill_rect_rgba(AppCr::Rect(w->calcRect()), color);
 }
 
 ExWidget* makeButton(ExWidget& parent, const ExRect& bounds) {
@@ -2045,7 +2070,7 @@ ExWidget* makeButton(ExWidget& parent, const ExRect& bounds) {
 둥근 패널은 배치할 때마다 완전히 채우는 가운데 띠를 다시 계산합니다. `redrawTail()`은 렌더링된 그래프의 오른쪽 끝만 갱신합니다. 폭을 전체 너비 이내로 제한합니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <algorithm>
 
 void updateCoverage(ExWidget& panel, int32 radius) {
@@ -2071,7 +2096,7 @@ void redrawTail(ExWidget& graph, int32 width) {
 `Counter`를 초기화한 뒤 `counter.listen(button)`으로 연결합니다. 누름·해제 중간 통지는 건너뛰고 활성화가 완료되면 값을 한 번 올립니다. `valueChanged` 리스너는 콜백 안에서 `info->data`를 `const int32*`로 읽을 수 있습니다. `counter.destroy()`를 호출하면 연결이 해제됩니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <limits>
 
 constexpr uint32 valueChanged = Ex_CbUser + 1U;
@@ -2092,4 +2117,4 @@ struct Counter : ExWidget {
 };
 ```
 
-[이 예제 빌드와 실행](README.md#독립-예제-실행) · [connection.cpp](../../../../libextk/tests/connection.cpp) · [페이지 처음](#exwidget-api) · [API 색인](README.md)
+[이 예제 빌드와 실행](README.md#독립-예제-실행) · [connection.cpp](../../../../libex2/exux/tests/connection.cpp) · [페이지 처음](#exwidget-api) · [API 색인](README.md)

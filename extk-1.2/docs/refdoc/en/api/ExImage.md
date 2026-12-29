@@ -2,11 +2,11 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExImage.md)
 
-Load images or fill and copy pixels directly. If `crs` exists, call [`cr_surface_flush()`](ExCairo.md#cr_surface_flush) before direct reads or writes and `cr_surface_mark_dirty()` after writes.
+Load, fill, or copy pixels. `crs` is an EXGL surface. Call `exgl_surface_mark_dirty()` after writing pixels directly.
 
-The default EXGL build reads BMP. Set `CONF_IMAGE_PNG=y` for PNG input and output or `CONF_IMAGE_JPEG=y` to read JPEG. Reading or writing a disabled format returns `false`. The GIF and TIFF format constants have no working decoders. See [appdemo build options](../app/appdemo.md#exgl) for pack and codec settings.
+The default build reads BMP, PNG, and JPEG and writes PNG. Set `CONF_IMAGE_BMP`, `CONF_IMAGE_PNG`, or `CONF_IMAGE_JPEG` to `n` to disable a codec.
 
-[libex2/eximage.h](../../../../libex2/eximage.h) · [libex2/eximage.cpp](../../../../libex2/eximage.cpp) · [libex2/exglbitmap.cpp](../../../../libex2/exglbitmap.cpp) · [libex2/exim-io-jpg.cpp](../../../../libex2/exim-io-jpg.cpp)
+[libex2/extk/eximage.h](../../../../libex2/extk/eximage.h) · [libex2/extk/eximage.cpp](../../../../libex2/extk/eximage.cpp) · [libex2/exgl/exglbitmap.cpp](../../../../libex2/exgl/exglbitmap.cpp) · [libex2/extk/exim-io-jpg.cpp](../../../../libex2/extk/exim-io-jpg.cpp)
 
 [`create`](#create) · [`init`](#init) · [`clear`](#clear) · [`load`](#load) · [`loadFd`](#loadfd) · [`savePng`](#savepng) · [`savePngFd`](#savepngfd) · [`getPixel`](#getpixel) · [`setPixel`](#setpixel) · [`fill`](#fill) · [`makeTrans`](#maketrans) · [`makeGhost`](#makeghost) · [`applyOpacity`](#applyopacity) · [`grayscale`](#grayscale) · [`invert`](#invert) · [`flip`](#flip) · [`scaleFrom`](#scalefrom) · [`rotateFrom`](#rotatefrom) · [`exglMarkReadOnly`](#exglmarkreadonly) · [`fillBox`](#fillbox) · [`fillBoxRgb`](#fillboxrgb) · [`fillBoxAlpha`](#fillboxalpha) · [`drawBox`](#drawbox) · [`blit`](#blit) · [`blitRgb`](#blitrgb) · [`blitAlpha`](#blitalpha) · [`blitAlphaOver`](#blitalphaover)
 
@@ -15,7 +15,7 @@ The default EXGL build reads BMP. Set `CONF_IMAGE_PNG=y` for PNG input and outpu
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static ExImage* create(int32 width, int32 height, uint32 type);
 ```
@@ -27,7 +27,7 @@ static ExImage* create(int32 width, int32 height, uint32 type);
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -50,27 +50,50 @@ Image processing on Linux and Windows. Only one thread may access the same image
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
+struct Buffer {
+    void* data;
+    size_t bytes;
+    int32 stride = 0;
+};
 bool init(int32 width, int32 height, uint32 type);
+bool init(int32 width, int32 height, uint32 type, Buffer buffer);
 ```
 
 **Arguments**
 
 - `width`, `height` — Positive width and height in pixels.
 - `type` — Pixel format. Use 32-bit ARGB, `Ex_IMAGE_DIRECT_8888`, for the drawing and copy operations below.
+- `buffer` — Optional writable pixel storage. `bytes` is the available size in bytes.
+  A zero `stride` selects the minimum row size. A positive stride includes row padding.
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
-Allocates pixel storage on an empty object. Row y starts at `bits + y * bpl`. The fields `bpp` and `bpl` give bits per pixel and bytes per row. No `crs` surface is created. The object cannot be copied or moved. Call `clear()` before reuse.
+The three-argument overload allocates pixels.
+The `Buffer` overload borrows the array without allocating or changing its contents.
+Align the starting address and stride to four bytes. The stride must be at least
+`getBytesPerLine(width, getBitsPerPixel(type))`.
+Provide at least `stride × height` bytes including padding in the last row.
+The total must fit in `INT32_MAX` bytes.
+
+`bits + y * bpl` points to row y. `bpp` gives bits per pixel and `bpl` gives bytes per row.
+Neither overload creates a `crs` surface.
+Keep borrowed storage alive and stable until `clear()` or destruction.
+Do not change the read-only `Ex_ShmemBits` flag.
+Blits skip overlapping buffers and `scaleFrom()` and `rotateFrom()` reject them.
+The overlap check includes row padding.
+The object cannot be copied or moved. Call `clear()` before reuse.
 
 **Returns**
 
-Returns `true` on success. An existing buffer or surface, an invalid size or format, or a buffer larger than `INT32_MAX` bytes returns `false` without changing the object. Allocation failure clears the object and returns `false`.
+Returns `true` on success. Returns `false` and preserves the object if it already holds a
+buffer or surface, or if the dimensions, format, pointer, stride or capacity are invalid.
+If allocation fails, the three-argument overload clears the object and returns `false`.
 
 **Classification**
 
@@ -85,18 +108,22 @@ Image processing on Linux and Windows. Only one thread may access the same image
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void clear();
 ```
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
-Releases the surface and then the pixels, sets `crs` and `bits` to `nullptr`, and resets dimensions and format to zero. The object remains. Finish using borrowed addresses and contexts that reference the old surface first.
+Releases the surface and frees only pixels allocated by the image.
+The caller retains any borrowed storage.
+Resets `crs` and `bits` to `nullptr` and dimensions and format to zero.
+Finish using all addresses and contexts referencing the old surface first.
+Loading a file also detaches borrowed storage before reading the new image.
 
 **Returns**
 
@@ -115,7 +142,7 @@ Image processing on Linux and Windows. Only one thread may access the same image
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool load(const char* fname, bool query = false);
 ```
@@ -127,7 +154,7 @@ bool load(const char* fname, bool query = false);
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -147,14 +174,14 @@ Image processing on Linux and Windows. Only one thread may access the same image
 
 **See also**
 
-[`clear`](#clear) · [`blitAlphaOver`](#blitalphaover) · [`ExCairo::cr_surface_flush`](ExCairo.md#cr_surface_flush) · [Examples](#examples)
+[`clear`](#clear) · [`blitAlphaOver`](#blitalphaover) · [`cairo_surface_flush()`](AppCr.md#cairo_surface_flush) · [Examples](#examples)
 
 ## loadFd
 
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool loadFd(ExIoFd file, uint32 imageFormat, bool query = false);
 ```
@@ -167,7 +194,7 @@ bool loadFd(ExIoFd file, uint32 imageFormat, bool query = false);
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -190,7 +217,7 @@ Image processing on Linux and Windows. Keep exclusive access to the image and fi
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool savePng(const char* fname) const;
 ```
@@ -201,7 +228,7 @@ bool savePng(const char* fname) const;
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -224,7 +251,7 @@ File output on Linux and Windows. Run outside the real-time loop because libpng 
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool savePngFd(ExIoFd file) const;
 ```
@@ -235,7 +262,7 @@ bool savePngFd(ExIoFd file) const;
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -258,7 +285,7 @@ File output on Linux and Windows. Run outside the real-time loop because libpng 
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool getPixel(int32 x, int32 y, uint32& argb) const noexcept;
 ```
@@ -270,7 +297,7 @@ bool getPixel(int32 x, int32 y, uint32& argb) const noexcept;
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -293,7 +320,7 @@ Linux and Windows. No additional heap allocation. The caller synchronizes access
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool setPixel(int32 x, int32 y, uint32 argb) noexcept;
 ```
@@ -305,7 +332,7 @@ bool setPixel(int32 x, int32 y, uint32 argb) noexcept;
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -328,7 +355,7 @@ Linux and Windows. No additional heap allocation. The caller synchronizes access
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool fill(uint32 argb) noexcept;
 ```
@@ -339,7 +366,7 @@ bool fill(uint32 argb) noexcept;
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -362,7 +389,7 @@ Linux and Windows. No additional heap allocation. The caller synchronizes access
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool makeTrans(uint32 transColor) noexcept;
 ```
@@ -373,7 +400,7 @@ bool makeTrans(uint32 transColor) noexcept;
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -396,7 +423,7 @@ Linux and Windows. No additional heap allocation. The caller synchronizes access
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool makeGhost() noexcept;
 ```
@@ -407,7 +434,7 @@ None.
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -430,7 +457,7 @@ Linux and Windows. No additional heap allocation. The caller synchronizes access
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool applyOpacity(uint8 opacity) noexcept;
 ```
@@ -441,11 +468,11 @@ bool applyOpacity(uint8 opacity) noexcept;
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
-Scales alpha and premultiplied RGB by `opacity / 255`, rounding to the nearest integer. For non-destructive compositing use `cr_paint_with_alpha()` when drawing.
+Scales alpha and premultiplied RGB by `opacity / 255`, rounding to the nearest integer. For non-destructive compositing use `exgl_paint_with_alpha()` when drawing.
 
 **Returns**
 
@@ -464,7 +491,7 @@ Linux and Windows. No additional heap allocation. The caller synchronizes access
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool grayscale() noexcept;
 ```
@@ -475,7 +502,7 @@ None.
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -498,7 +525,7 @@ Linux and Windows. No additional heap allocation. The caller synchronizes access
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool invert() noexcept;
 ```
@@ -509,7 +536,7 @@ None.
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -532,7 +559,7 @@ Linux and Windows. No additional heap allocation. The caller synchronizes access
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool flip(bool horizontal, bool vertical) noexcept;
 ```
@@ -544,7 +571,7 @@ bool flip(bool horizontal, bool vertical) noexcept;
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -567,7 +594,7 @@ Linux and Windows. No additional heap allocation. The caller synchronizes access
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool scaleFrom(const ExImage& src, const ExBox* area = nullptr) noexcept;
 ```
@@ -579,7 +606,7 @@ bool scaleFrom(const ExImage& src, const ExBox* area = nullptr) noexcept;
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -602,7 +629,7 @@ Linux and Windows. No additional heap allocation. The caller synchronizes access
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool rotateFrom(const ExImage& src, int32 degrees) noexcept;
 ```
@@ -614,7 +641,7 @@ bool rotateFrom(const ExImage& src, int32 degrees) noexcept;
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -637,7 +664,7 @@ Linux and Windows. No additional heap allocation. The caller synchronizes access
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void exglMarkReadOnly(ExImage& src) noexcept;
 ```
@@ -648,7 +675,7 @@ void exglMarkReadOnly(ExImage& src) noexcept;
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -671,7 +698,7 @@ Image processing on Linux and Windows. Only one thread may access the same image
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void fillBox(const ExBox* box, uint32 color);
 ```
@@ -683,7 +710,7 @@ void fillBox(const ExBox* box, uint32 color);
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -708,7 +735,7 @@ Image processing on Linux and Windows. Only one thread may access the same image
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void fillBoxRgb(const ExBox* box, uint32 rgb);
 ```
@@ -720,7 +747,7 @@ void fillBoxRgb(const ExBox* box, uint32 rgb);
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -743,7 +770,7 @@ Image processing on Linux and Windows. Only one thread may access the same image
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void fillBoxAlpha(const ExBox* box, uint8 alpha);
 ```
@@ -755,7 +782,7 @@ void fillBoxAlpha(const ExBox* box, uint8 alpha);
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -778,7 +805,7 @@ Image processing on Linux and Windows. Only one thread may access the same image
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void drawBox(const ExBox* box, uint32 color);
 ```
@@ -790,7 +817,7 @@ void drawBox(const ExBox* box, uint32 color);
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -813,7 +840,7 @@ Image processing on Linux and Windows. Only one thread may access the same image
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void blit(int32 dx, int32 dy, int32 w, int32 h,
           const ExImage* srcimg, int32 sx, int32 sy);
@@ -828,7 +855,7 @@ void blit(int32 dx, int32 dy, int32 w, int32 h,
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -851,7 +878,7 @@ Image processing on Linux and Windows. Only one thread may access the same image
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void blitRgb(int32 dx, int32 dy, int32 w, int32 h,
              const ExImage* srcimg, int32 sx, int32 sy);
@@ -866,7 +893,7 @@ void blitRgb(int32 dx, int32 dy, int32 w, int32 h,
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -889,7 +916,7 @@ Image processing on Linux and Windows. Only one thread may access the same image
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void blitAlpha(int32 dx, int32 dy, int32 w, int32 h,
                const ExImage* srcimg, int32 sx, int32 sy);
@@ -904,7 +931,7 @@ void blitAlpha(int32 dx, int32 dy, int32 w, int32 h,
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -927,7 +954,7 @@ Image processing on Linux and Windows. Only one thread may access the same image
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void blitAlphaOver(int32 dx, int32 dy, int32 w, int32 h,
                    const ExImage* srcimg, int32 sx, int32 sy);
@@ -942,7 +969,7 @@ void blitAlphaOver(int32 dx, int32 dy, int32 w, int32 h,
 
 **Library**
 
-`libex2` · Cairo / EXGL
+`libex2` · EXGL
 
 **Description**
 
@@ -965,13 +992,15 @@ Image processing on Linux and Windows. Only one thread may access the same image
 Create a transparent 32 × 32 icon with an orange square and composite it over a checkerboard. Check the upper-left background pixel and the center.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 
 int main() {
+    uint32 iconPixels[32 * 32], background[32 * 36];
     ExImage icon, dst;
-    if (!icon.init(32, 32, Ex_IMAGE_DIRECT_8888) ||
-        !dst.init(32, 32, Ex_IMAGE_DIRECT_8888)) return 1;
+    if (!icon.init(32, 32, Ex_IMAGE_DIRECT_8888, {iconPixels, sizeof(iconPixels)}) ||
+        !dst.init(32, 32, Ex_IMAGE_DIRECT_8888, {background, sizeof(background), 36 * 4}))
+        return 1;
     if (!icon.fill(0) || !dst.fill(0)) return 1;
     const ExBox dot(8, 8, 24, 24);
     icon.fillBox(&dot, 0xFFE08020U);
@@ -997,19 +1026,19 @@ Set `example=ExImage` in [Run standalone examples](README.md#run-standalone-exam
 Create a disabled icon from the top-left 32×32 pixels. Prepare a separate destination at the desired size before calling this function.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool prepareIcon(ExImage& dst, const ExImage& src) {
     const ExBox crop(0, 0, 32, 32);
     if (src.crs)
-        cr_surface_flush(src.crs);
+        exgl_surface_flush(src.crs);
     if (dst.crs)
-        cr_surface_flush(dst.crs);
+        exgl_surface_flush(dst.crs);
     if (!dst.scaleFrom(src, &crop))
         return false;
     const bool ok = dst.grayscale() && dst.makeGhost();
     if (dst.crs)
-        cr_surface_mark_dirty(dst.crs);
+        exgl_surface_mark_dirty(dst.crs);
     return ok;
 }
 ```
@@ -1017,7 +1046,7 @@ bool prepareIcon(ExImage& dst, const ExImage& src) {
 Draw a single square icon from a horizontal strip at the widget position. Create `Icon icon;` and select the second icon with `icon.load("strip.png", 1)`. On success, use `widget.drawFunc = icon.callback();` and `widget.setSize(ExSize(icon.image.height));` to set the callback and size. Keep the registered `Icon` and its image alive while the callback is in use.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 struct Icon {
     ExImage image;
@@ -1031,9 +1060,9 @@ struct Icon {
         ExRegion clip(ExBox(rect.x, rect.y, rect.x + size, rect.y + size));
         clip.intersect(*damage);
         if (clip.empty()) return;
-        ExCairo cr(canvas, &clip);
-        cr_set_source_surface(cr, icon->image.crs, rect.x - icon->index * size, rect.y);
-        cr_paint(cr);
+        Exgl cr(canvas, &clip);
+        exgl_set_source_surface(cr, icon->image.crs, rect.x - icon->index * size, rect.y);
+        exgl_paint(cr);
     }
 
     ExDrawFunc callback() { return ExDrawFunc(draw, this); }

@@ -2,10 +2,12 @@
 
 [English](SDD.en.md)
 
+[통합 설계](../docs/devnote/22_Integrated_Design.md) · [appcore 상세 설계](../appcore/SDD.md)
+
 [실행 안내](../docs/refdoc/ko/app/appdemo.md) ·
 [appcore 연동 구조](#56-appcore-4채널-통신) ·
 [메시지 API](../docs/refdoc/ko/api/Global.md#onxeventsample) ·
-[Cairo API](../docs/refdoc/ko/api/ExCairo.md) · [검증 절차](#11-검증-절차)
+[AppCr API](../docs/refdoc/ko/api/AppCr.md) · [검증 절차](#11-검증-절차)
 
 ## 1. 목적과 범위
 
@@ -28,16 +30,22 @@ Windows에만 있는 동작은 별도로 표시합니다.
 ### 2.1 호스트 빌드
 
 Linux x86-64 호스트의 `extk-1.2/`에서 다음 명령을 실행해주세요.
-이 설계서의 렌더링과 리소스 설명은 Cairo 구성을 기준으로 합니다.
-`RENDERER`를 생략하면 [EXGL](EXGL.md)로 빌드하며 파일명에 `_exgl`이 붙습니다.
-상위 [Makefile](../Makefile)은 같은 구성의 `libex2`를 먼저 준비합니다.
-기본 렌더러는 EXGL입니다.
-`RENDERER=cairo`를 지정하면 실행 파일명에서 `_exgl`이 빠집니다.
+그리기 방식은 앱에서 선택합니다.
+두 구성 모두 [extk2.h](../libex2/extk/extk2.h)를 포함하고 EXGL을 내장한 `libex2`를 링크합니다.
+`CONF_CAIRO`를 생략하거나 `n`으로 지정하면 [EXGL](EXGL.md)로 빌드하며
+실행 파일명에 `_exgl`이 붙습니다.
+`CONF_CAIRO=y`를 지정하면 Cairo로 빌드하며 실행 파일명에서 `_exgl`이 빠집니다.
+[`make -C appdemo both`](Makefile)는 같은 `libex2`로 두 구성을 차례로 빌드합니다.
 
 ```sh
-make CONF_X11=y RENDERER=cairo appdemo
-(cd appdemo && ../out/dbg/appdemo_x11_x64_a.bin)
+make CONF_X11=y appdemo
+(cd appdemo && ../out/dbg/appdemo_x11_x64_exgl_a.bin)
 ```
+
+같은 경로에서 `make CONF_X11=y CONF_CAIRO=y appdemo`로 빌드하면 실행 파일은
+`out/dbg/appdemo_x11_x64_a.bin`입니다.
+Visual Studio 2022·2026에서도 기본값은 EXGL입니다.
+MSBuild에서는 `/p:CONF_CAIRO=y`로 Cairo를 선택합니다.
 
 | 설정 | 동작 |
 | --- | --- |
@@ -53,13 +61,17 @@ Cairo로 정적 링크한 실행 파일은 `out/dbg/appdemo_fb0_a64_a.bin`입니
 
 ```sh
 . /opt/fslc-xwayland/3.3/environment-setup-cortexa53-crypto-fslc-linux
-make CONF_SDK=MX8 CONF_X11=n RENDERER=cairo appdemo
+make CONF_SDK=MX8 CONF_X11=n CONF_CAIRO=y appdemo
 ```
 
 ### 2.3 초기 설정
 
 [initEnv()](src/env.cpp)는 기본값을 설정하고 작업 디렉터리의 `ex2demo.ini`가 있으면 설정을 읽은 뒤
 로캘을 적용합니다.
+Linux에서 기존 설정 파일을 읽는 중 오류가 발생하면 파일을 그대로 두고 시작을 중단합니다.
+[loadEnv()](src/env.cpp)는 줄 전체를 읽으므로 긴 주석 뒤의 설정도 처리합니다.
+숫자 전체가 `int32`로 변환되지 않거나 `wnd.w`와 `wnd.h`가 양수가 아니면 그 값을 무시합니다.
+`locale`은 버퍼에 들어가는 유효한 UTF-8 문자열만 사용합니다.
 기본 윈도우 크기는 800×480입니다.
 X11의 표시 버퍼는 1280×720입니다.
 fb0에서는 드라이버가 보고한 해상도와 한 줄의 바이트 수를 사용합니다.
@@ -72,7 +84,9 @@ Windows에서는 프로필에서 클라이언트 영역의 위치와 크기, 최
 
 ## 3. 모듈과 스레드
 
-![X11 소켓과 Xlib 대기열에서 받은 입력을 GUI 메시지로 처리하고 그리기 후 다시 확인하는 경로](img/x11-events.svg)
+![GUI 스레드가 X11 입력을 처리하고 화면을 전송한 뒤 또는 전송을 생략할 때 Xlib 대기열을 다시 확인하는 경로](img/x11-events.svg)
+
+[X11 입력과 화면 갱신 원본 보기](img/x11-events.svg)
 
 | 객체와 소스 | 역할 |
 | --- | --- |
@@ -96,7 +110,7 @@ Windows에서는 프로필에서 클라이언트 영역의 위치와 크기, 최
    GUI 모드에서 `gWatchApp.runApp()`은 `init(16U, 0U)`로 Main Watch를 초기화합니다.
    `initEnv()`와 [initRes()](src/res.cpp)로 환경과 리소스를 준비한 뒤 `startup()`에서
    공통 I/O와 타이머를 등록합니다.
-2. 메인 스레드는 Main Watch를 잠그지 않은 상태에서 [ExApp::runGui()](../libex2/exapp.cpp)를
+2. 메인 스레드는 Main Watch를 잠그지 않은 상태에서 [ExApp::runGui()](../libex2/extk/exapp.cpp)를
    호출합니다.
    새 GUI 스레드는 `gWatchGui`를 잠그고 `gWatchGui.runGui()`를 실행합니다.
 3. Linux에서는 [WatchGui::startup()](src/watch.cpp)이 화면 장치를 엽니다.
@@ -107,7 +121,7 @@ Windows에서는 프로필에서 클라이언트 영역의 위치와 크기, 최
    Linux에서는 명령 콜백을 등록하고 `flushFunc`에 `LcdOut::onFlush()`를 연결합니다.
 5. [`gWndMain->start(gWatchApp)`](src/view/wndmain.cpp)이 위젯과 캔버스를 구성합니다.
    마지막에 `startFrames(app)`을 호출해 글자와 백버퍼 타이머를 시작합니다.
-   첫 화면을 그린 뒤 [ExMainLoop()](../libex2/exapp.cpp)에서 메시지, 타이머, 화면
+   첫 화면을 그린 뒤 [ExMainLoop()](../libex2/extk/exapp.cpp)에서 메시지, 타이머, 화면
    갱신, 입출력 대기를 반복합니다.
 6. `gWndMain->stopFrames()`에서 Main Watch의 잠금을 잡고 애니메이션 타이머를 해제합니다.
    잠금을 푼 뒤 남은 윈도우와 지연 해제 대상을 정리합니다.
@@ -135,6 +149,10 @@ GUI 스레드에서 윈도우와 등록한 콜백, 장치를 정리하고 `EXIT_
 오른쪽 패널은 처음에 숨겨져 있습니다.
 배경과 하단 패널, 백버퍼 뷰어는 드래그할 수 있습니다.
 하단 패널은 별도 캔버스를 사용합니다.
+[하단 패널](src/view/wndmain.cpp)은 EXGL 구성에서 최대 배치 크기를 미리 확보하고,
+레이아웃이 바뀌면 `resize()`로 논리 크기를 조정합니다.
+Cairo 구성에서는 기존 캔버스보다 넓거나 높을 때 `ensureSize()`를 호출합니다.
+두 경로 모두 크기 조정이 실패하면 `Ex_Break`로 패널 배치를 중단합니다.
 
 Windows와 X11에서 제목 위젯을 마우스 왼쪽 버튼으로 끌면 메인 윈도우가 이동합니다.
 더블클릭하면 운영체제의 제목 표시줄과 테두리를 표시하거나 숨깁니다.
@@ -143,6 +161,12 @@ X11에서는 윈도우 관리자가 표시 상태 변경 요청을 무시할 수
 fb0에서는 두 동작을 지원하지 않습니다.
 
 ### 5.2 버튼과 동작
+
+[WndMain::initBtn()](src/view/wndmain.cpp)은 [ExWidget 배열](src/view/wndmain.h)의 각 버튼에
+`Ex_Selectable`, `Ex_AutoHighlight`와 `Ex_FocusRender`를 설정합니다.
+`Ex_CbActivate` 리스너는 GUI 스레드의 `cbpool`에 복사합니다.
+[공용 위젯 계층](../docs/extk.api/intro/libex2-05.md#11-위젯-상속-계층도)의 `ExButton`은
+`libextk`에서 제공하며 이 앱의 버튼은 `libex2`만으로 구현합니다.
 
 [WndMain::onDrawBtns()](src/view/wndmain.cpp)는 연결된 기능에 맞춰 버튼의 문구를 그립니다.
 `enum` 명령과 콜백 로그에서는 위젯 이름으로 구분합니다.
@@ -237,8 +261,10 @@ GUI 스레드의 타이머가 표준 출력을 읽고 자식 프로세스가 종
 시작하지 않습니다.
 시험이 60초를 넘기면 프로세스를 중지하고 시간 초과를 알립니다.
 
-[CoreReport](src/corereport.h)는 12개 항목의 판정과 `SUMMARY`의 합계, 종료 코드가
-일치하는지 확인합니다.
+[CoreReport](src/corereport.h)는 [자체 시험 목록](../appcore/src/protocol.h)의 12개 항목이
+각각 한 번씩 나왔는지 확인합니다.
+`SKIP`은 Windows에서 `local`과 `serial`만 허용합니다.
+마지막 `SUMMARY`는 한 번만 나와야 하며 판정별 합계와 종료 코드도 일치해야 합니다.
 위젯 상단에 판정별 합계를 표시하고 그 아래에 항목별 결과를 두 열로 배치합니다.
 시험 중 `Stop` 또는 `Esc`를 누르면 시험을 중지하고 위젯을 닫습니다.
 시험이 끝난 뒤에는 `Close` 또는 `Esc`로 닫습니다.
@@ -295,11 +321,33 @@ GUI 스레드는 전용 파이프로 서버의 시작과 설정을 확인합니�
    터미널을 위젯 트리에서 분리하고 패널을 저장한 위치로 돌려놓습니다.
    GUI 타이머가 서버 종료를 확인하므로 버튼 콜백은 서버 종료를 기다리지 않습니다.
 
+[WatchNet의 저장소](src/watchnet.h)는 워치용 I/O 슬롯 64개와 게시 큐 64칸,
+네 쌍의 송수신 버퍼와 작업 버퍼 하나로 구성됩니다.
+[appdemo](src/watch.cpp)는 이 저장소를 정적으로 확보하고 연결을 다시 시작할 때 재사용합니다.
+채널마다 수신 65,536바이트, 송신 131,120바이트를 예약합니다.
+같은 작업 스레드에서 순차 실행하는 네 채널이 프레임 65,560바이트를 공유합니다.
+`write()`는 반환 전에 보내지 못한 바이트를 그 채널의 출력 링에 복사합니다.
+따라서 다음 채널이 작업 버퍼를 덮어써도 대기 중인 데이터는 유지됩니다.
+Main Watch의 제목 위젯 연결은 [TitleStorage](src/coreclient.h)를 따로 씁니다.
+수신과 송신에 각각 8,192바이트, 프레임에 4,120바이트를 사용합니다.
+이 구성은 `Connect 4`의 저장소와 제목 위젯의 버퍼를 미리 준비합니다.
+Main Watch와 GUI 스레드의 워치 초기화, 자식 프로세스 실행과 결과 문자열 저장 중에는
+별도 할당이 발생할 수 있습니다.
+
 ### 5.7 설정 변경과 채널 상태 확인
 
 [Setup의 첫 탭 TCP](src/view/wgtsetup.cpp)에서 네 채널에 공통으로 적용할 값을 선택합니다.
-설정을 바꾸면 `WatchNet::pauseChannels()`로 네 채널의 새 요청을 보류합니다.
-이미 보낸 요청의 응답을 네 채널 모두 검증한 뒤 `set`을 한 번 보냅니다.
+설정을 바꾸면 `WatchNet::pauseStatus()`로 네 채널의 새 요청을 보류합니다.
+응답을 기다리는 동안은 `Pending`이고 네 채널 모두 응답을 검증하면 `Verified`입니다.
+기존 `pauseChannels()`는 `Verified`일 때만 `true`를 반환합니다.
+첫 설정 전에는 보낸 요청이 없으므로 즉시 `Verified`가 됩니다.
+초기화에 실패했거나 재시도 중인 채널이 있으면 `Aborted`입니다.
+[CoreClient::retry()](src/coreclient.h)는 응답을 확인하지 못한 요청 수에 전송 중 실패한
+요청까지 더해 `unverified`에 누적합니다.
+재접속하면 새 세션에서 순번을 1부터 시작하지만 이전 미확인 건수는 지우지 않습니다.
+미확인 건수가 0보다 크면 설정을 바꿀 때 `Aborted`를 반환합니다.
+이때는 네 채널을 중지하고 `set`을 보내지 않습니다.
+`Verified`일 때만 `set`을 한 번 보냅니다.
 확인 응답 `SET tcp`가 요청과 일치하면 네 채널에서 전송을 재개합니다.
 목표 전송률은 `appdemo`가 요청 간격에 적용합니다.
 [appcore](../docs/refdoc/ko/app/appcore.md#controls)는 요청의 데이터 크기를 검사하고
@@ -347,9 +395,19 @@ GUI 스레드는 전용 파이프로 서버의 시작과 설정을 확인합니�
 
 [CoreTest](src/coretest.cpp)는 `SET tcp`의 세 값이 요청과 일치하는지 확인합니다.
 `pps`가 0이면 전송률 제한을 해제합니다.
-[CoreClient](src/coreclient.h)는 최대 64개의 요청 헤더를 순서대로 보관합니다.
-응답을 기다릴 때는 가장 오래된 요청의 전송 시각부터 3초를 셉니다.
-전송률이 무제한이어도 소켓의 남은 출력 공간과 동시 요청 수를 지킵니다.
+[CoreClient](src/coreclient.h)는 appcore와 같은 [RequestWindow](../appcore/src/protocol.h)에
+최대 64건의 전송 시각과 본문 크기를 보관합니다.
+세션과 순번이 일치하고 본문 검증까지 마친 응답만 전송 순서대로 처리합니다.
+응답 기한은 가장 오래된 미확인 요청을 보낸 시각부터 3초입니다.
+`schedule()`은 다음 전송 시각과 응답 기한 중 더 이른 시각까지 남은 시간을
+[ExTimer::startUs()](../docs/refdoc/ko/api/ExTimer.md#startus)에 전달합니다.
+전송이 보류된 동안에도 응답 기한은 그대로 적용합니다.
+`canSend()`는 헤더와 본문을 합친 크기만큼 출력 공간이 남았는지 먼저 확인합니다.
+분할 쓰기까지 모두 성공해야 `record()`로 요청을 등록합니다.
+응답 검증을 통과하면 `socket.refresh()`를 호출하고 수신 건수와 지연 시간을 갱신합니다.
+각 채널은 타이머 콜백 한 번에 프레임을 최대 16개 보냅니다.
+해당 콜백에서 이미 보낸 데이터가 64 KiB 이상이면 다음 호출까지 기다립니다.
+전송률을 제한하지 않아도 소켓의 남은 출력 공간과 동시 요청 수의 한도는 지킵니다.
 요청의 본문이 64 KiB이면 24바이트 헤더와 본문을 나눠 보내고 수신 쪽도 헤더를 먼저
 읽어 입력 버퍼에 본문이 들어갈 공간을 확보합니다.
 설정을 바꾸거나 일반 모드로 돌아가면 이미 보낸 요청의 응답을 모두 검증한 뒤
@@ -383,15 +441,15 @@ Windows에서는 고해상도 타이머를 GUI 스레드의 입출력 감시에 
 ### 6.1 X11 콜백
 
 [WatchGui::startup()](src/watch.cpp)은 X11 연결의 파일 디스크립터를 `gWatchGui`에 등록합니다.
-[onXeventSample()](../libex2/exapp.cpp)은 Xlib 이벤트를 [ExMsg](../libex2/exmessage.h)로 변환합니다.
+[onXeventSample()](../libex2/extk/exapp.cpp)은 Xlib 이벤트를 [ExMsg](../libex2/extk/exmessage.h)로 변환합니다.
 이벤트의 윈도우 ID를 유지하므로 보조 윈도우의 입력이 메인 윈도우로 전달되지 않습니다.
-`appdemo2`와 `EtHost`는 각각 전용 입력기를 사용합니다.
+`appdemo2`와 `ExHost`는 각각 전용 입력기를 사용합니다.
 X11 연결 하나에는 이벤트를 읽는 콜백을 하나만 등록해주세요.
 
 | X11 이벤트 | 메시지와 처리 규칙 |
 | --- | --- |
 | `KeyPress`, `KeyRelease` | 영문, 숫자, 탐색 키, 기능 키, 기호와 숫자 키패드 입력을 `WM_KEYDOWN`, `WM_KEYUP`으로 전달합니다. `lParam`에는 Shift·Ctrl·Alt 및 반복·뗌 상태를 담습니다. |
-| XIM 문자 확정 | `XFilterEvent()`를 거쳐 입력기가 확정한 UTF-8을 읽습니다. 버퍼가 작으면 늘려 다시 읽고, 출력 가능한 유니코드 문자마다 `WM_CHAR`를 게시합니다. 조합 중인 문자열을 편집기에 표시하는 기능은 [EtTextInput](../docs/refdoc/ko/api/EtTextInput.md)에서 제공합니다. |
+| XIM 문자 확정 | `XFilterEvent()`를 거쳐 입력기가 확정한 UTF-8을 읽습니다. 버퍼가 작으면 늘려 다시 읽고, 출력 가능한 유니코드 문자마다 `WM_CHAR`를 게시합니다. 조합 중인 문자열을 편집기에 표시하는 기능은 [ExTextInput](../docs/refdoc/ko/api/ExTextInput.md)에서 제공합니다. |
 | `MappingNotify` | 키보드 매핑을 새로 읽습니다. |
 | `ButtonPress`, `ButtonRelease` | 버튼 1·2·3은 각각 왼쪽·가운데·오른쪽 버튼입니다. `pt`와 `lParam`에 윈도우 기준 좌표를 담습니다. |
 | 휠 버튼 4∼7 | 누름만 처리합니다. 세로는 `WM_MOUSEWHEEL`, 가로는 `WM_MOUSEHWHEEL`입니다. `wParam`의 상위 16비트에 한 눈금당 위·오른쪽은 +120, 아래·왼쪽은 −120을 넣습니다. |
@@ -403,16 +461,32 @@ X11 연결 하나에는 이벤트를 읽는 콜백을 하나만 등록해주세�
 | `ClientMessage` | `WM_PROTOCOLS`와 32비트 형식을 확인합니다. `WM_TAKE_FOCUS`는 표시 가능한 윈도우에 포커스를 요청하고 `WM_DELETE_WINDOW`는 그 윈도우에 `WM_CLOSE`를 보냅니다. |
 | `DestroyNotify` | 서버가 이미 제거한 윈도우를 GUI 스레드에서 분리합니다. 같은 윈도우에 파괴 요청을 다시 보내지 않습니다. |
 
-[ExMsgFifo](../libex2/exmessage.cpp)의 용량은 256개입니다.
+[ExMsgFifo](../libex2/extk/exmessage.cpp)의 용량은 256개입니다.
+`ExPostMessage()`는 잠금을 잡고 `ExMsg`를 복사하며 큐가 빌 때까지 깨우기 알림을 공유합니다.
+[ExWatch::dispatch()](../libex2/extk/exmodal.cpp)는 한 번에 메시지를 최대 64개 처리하고
+한도에 이르면 다시 워치를 깨웁니다.
+GUI 루프는 이어서 만료된 타이머를 최대 64개 처리합니다.
+수신자 수명 토큰을 붙인 항목은 만료되면 버립니다.
+큐가 찼을 때는 만료된 항목을 회수하고 나머지 메시지의 순서를 유지합니다.
+`ExMsg`에 담긴 포인터가 가리키는 메모리는 송신자가 별도로 관리합니다.
+[워치의 게시 큐](../libex2/excu/exwatch.h)는 콜백과 데이터 주소를 보관하는 별도 큐입니다.
+
 큐가 가득 차면 현재 이벤트의 남은 메시지를 보관하고 다음 호출에서 먼저 보냅니다.
 화면 전송 중 Xlib로 이동한 입력에는 소켓 통지가 다시 오지 않을 수 있습니다.
-[LcdOut::onFlush()](src/lcdout.cpp)는 전송 후 `onXeventSample(exWatchDisp, nullptr)`로 대기열을 다시
-확인합니다.
+[LcdOut::onFlush()](src/lcdout.cpp)는 전송 후 `onXeventSample(exWatchDisp, nullptr)`로
+대기열을 다시 확인합니다.
+윈도우가 숨겨졌거나 그린 영역이 비어 전송하지 않을 때도 대기열을 확인합니다.
 
-[DefWndProc()](../libex2/exwproc.cpp)는 윈도우 핸들과 수명을 검사하고 필터, 기본 처리, 핸들러 순으로
+[DefWndProc()](../libex2/extk/exwproc.cpp)는 윈도우 핸들과 수명을 검사하고 필터, 기본 처리, 핸들러 순으로
 전달합니다.
 필터가 `Ex_Break`를 반환하면 기본 닫기 처리를 취소할 수 있습니다.
-[ExWindow](../libex2/exwindow.cpp)는 메인 윈도우가 파괴될 때 `WM_QUIT`를 게시합니다.
+[ExWindow](../libex2/extk/exwindow.cpp)는 메인 윈도우가 파괴될 때 `WM_QUIT`를 게시합니다.
+X11 서버에서 먼저 윈도우를 없앤 경우에도 종료 필터와 핸들러가 끝나기 전에 위젯을
+회수하지 않습니다.
+[ExApp::collect()](../libex2/extk/exapp.cpp)는 위젯에 내장한 연결 노드로 윈도우 분리와 위젯
+수거를 처리합니다.
+수거 시 `create()`로 만든 위젯은 삭제하고 `setReclaimer()`를 등록한 위젯은 소유자가
+지정한 함수에 넘깁니다.
 
 ### 6.2 fb0 터치
 
@@ -454,28 +528,39 @@ Linux 호스트의 `extk-1.2/`에서 `bash appdemo/tests/command_gui.sh`를 실�
 실제 지원 값은 장치에 따라 달라집니다.
 장치를 열지 못해도 데모는 계속 실행됩니다.
 
-## 7. 렌더링과 Cairo 래퍼
+## 7. 렌더링과 AppCr
+
+기본 EXGL 구성의 `AppCr`는 `Exgl`의 별칭입니다.
+`CONF_CAIRO=y`에서는 앱이 같은 픽셀 버퍼에 그리는 Cairo 컨텍스트를 관리합니다.
+Draw 콜백은 위젯 상태를 읽고 전달받은 영역에만 그립니다.
+위젯 생성·삭제, 배치·표시·포커스 변경과 `damage()` 호출은 콜백 밖에서 처리합니다.
 
 1. 위젯의 `damage()`가 변경 영역을 기록합니다.
-   [ExRender](../libex2/exrender.cpp)는 [ExCanvas](../libex2/excanvas.cpp)에 위젯을 그립니다.
-2. [ExCairo](../libex2/excairo.h)는 그리기 콜백에서 클리핑과 그리기 상태를 관리합니다.
+   [ExRender](../libex2/extk/exrender.cpp)는 [ExCanvas](../libex2/extk/excanvas.cpp)에 위젯을 그립니다.
+2. [AppCr](../appcommon/appcr.h)는 그리기 콜백에서 클리핑과 그리기 상태를 관리합니다.
    EXGL은 `toy`의 각 글자를 미리 만든 비트맵으로 그리고, Cairo는 글리프를 변환해 그립니다.
 3. [LcdOut::onFlush()](src/lcdout.cpp)는 `render(painted)`로 실제 그린 영역을 받습니다.
    영역이 비어 있으면 전송을 건너뜁니다.
    변경이 있으면 외접 사각형으로 클립하고 필요하면 회전한 뒤 출력 표면에 합성합니다.
-4. EXGL은 [출력 코드](../libex2/exglpresent.cpp)로 픽셀을 복사합니다.
-   영역 저장소가 고갈되면 앱을 다시 시작할 때까지 마지막 화면을 유지합니다.
-   Cairo 구성은 X11에서 `cr_surface_flush()`로 변경을 반영합니다.
+4. EXGL은 [출력 코드](../libex2/exgl/exglpresent.cpp)로 픽셀을 복사합니다.
+   EXGL의 공유 영역 풀이 고갈되면 앱을 다시 시작할 때까지 마지막 화면을 유지합니다.
+   Cairo 구성은 X11에서 `cairo_surface_flush()`로 변경을 반영합니다.
    두 구성 모두 X11에서는 `XPutImage()`로 갱신 영역을 전송합니다.
    Cairo 구성에서는 화면을 회전하면 전체 이미지를 전송합니다.
    EXGL 구성에서는 출력 코드가 반환한 영역을 전송합니다.
    `XFlush()`로 X 요청을 내보냅니다.
    fb0에서는 출력 표면이 매핑한 장치 메모리를 사용합니다.
 
+[fb0 출력](src/lcdout.cpp)의 `fb0_rotate`는 표시할 픽셀의 회전을 정합니다.
+EXGL은 90도 단위 회전만 허용합니다.
+Cairo는 fb0에서 90도나 270도로 회전할 때 가로와 세로를 바꿔 회전 중심을 맞춥니다.
+[터치 보정](src/message.cpp)은 `tch_rotate`, `tch_flip_h`와 `tch_flip_v`를 따로 적용합니다.
+출력 회전과 입력 좌표가 일치하는지는 실제 패널에서 확인해야 합니다.
+
 X11 윈도우는 640×360부터 1280×720까지 조절할 수 있습니다.
 윈도우 관리자가 크기 힌트를 따르지 않으면 윈도우 필터가 범위 안의 크기를 다시 요청합니다.
 [WndMain](src/view/wndmain.h)은 글자, 팝업, 백버퍼와 패널을 움직이는 타이머를 보관합니다.
-각 [ExTimer](../libex2/extimer.h)의 `init()`에 [WatchApp](src/watch.h) 인스턴스를 전달합니다.
+각 [ExTimer](../libex2/excu/extimer.h)의 `init()`에 [WatchApp](src/watch.h) 인스턴스를 전달합니다.
 메인 스레드는 [sampleToy()](src/view/wndmain.h)에서 경과 시간에 맞춰 표시할 문자열과 글자별
 상하 변위, 가로 간격 배율, 불투명도를 계산합니다.
 첫 지연은 1ms, 반복 간격은 50ms입니다.
@@ -494,12 +579,9 @@ Windows에서는 `PostMessageW()`로 `WM_APP_FRAME`과 세션 번호를 보냅�
 아래 설명은 Cairo 구성에만 적용됩니다.
 [EXGL 안내](EXGL.md)에서 호환 함수와 도형의 제약을 확인하면 됩니다.
 
-[excairo.cpp](../libex2/excairo.cpp)는 Cairo의 공용 API를 `cr_*` 이름으로 제공합니다.
-표면과 장치, PNG 스트림, 기록 표면, 패턴과 메시, 글꼴과 글리프, 클러스터와 행렬 처리를 포함합니다.
-기존 7인자 `cr_scaled_font_text_to_glyphs()`와 클러스터를 받는 10인자 형식을 모두 사용할 수
-있습니다.
-Cairo 1.18 전용 API는 `CR_VERSION`으로 구분합니다.
-경로, 클립 목록과 글리프의 구조체 배치가 일치하도록 앱과 라이브러리를 같은 헤더로 빌드해주세요.
+[AppCr](../appcommon/appcr.h)는 Cairo 컨텍스트의 상태를 저장하고 복원합니다.
+앱에서 `cairo_*` 함수를 직접 호출하고 [appcr.cpp](../appcommon/appcr.cpp)를
+Cairo, FreeType과 함께 링크합니다.
 
 ## 8. 파일과 자원 수명
 
@@ -525,15 +607,16 @@ Cairo 1.18 전용 API는 `CR_VERSION`으로 구분합니다.
 
 | 식별자 | 현재 구현에서 확인한 기능 | 관련 검증 |
 | --- | --- | --- |
-| FR-01 | 환경·리소스 초기화와 GUI 루프 시작 | VT-01, VT-02, VT-09 |
+| FR-01 | 환경·리소스 초기화와 GUI 루프 시작 | VT-01, VT-02, VT-09, VT-17 |
 | FR-02 | 제목·메뉴·패널·시연 콘텐츠 표시 | VT-01, VT-03, VT-12 |
 | FR-03 | 패널 이동과 애니메이션 제어 | VT-05, VT-10, VT-13 |
 | FR-04 | 포인터·키보드 입력, 포커스와 모달 처리 | VT-03, VT-04, VT-06, VT-07, VT-11 |
 | FR-05 | 터치 장치와 FIFO 명령 | VT-02, VT-08 |
 | FR-06 | 워치독 갱신 | VT-10 |
-| FR-07 | 종료 시 윈도우·장치 정리와 환경 저장 | VT-09, VT-11 |
+| FR-07 | 종료 시 윈도우·장치 정리와 환경 저장 | VT-09, VT-11, VT-18 |
 | FR-08 | 외부 `appcore` 자체 시험 실행과 결과 표시 | VT-14 |
-| FR-09 | 로컬 서버 하나와 4채널 TCP 통신, 채널별 응답 표시와 실행 중 설정 변경 | VT-15 |
+| FR-09 | 로컬 서버 하나와 4채널 TCP 통신, 채널별 응답 표시와 실행 중 설정 변경 | VT-15, VT-16 |
+| FR-10 | 두 그리기 구성의 회전 출력과 손상 영역 복구 | VT-17, VT-18 |
 
 제품 적용 시에는 메뉴별 명령과 설정 적용 범위, 지원 장치와 화면 회전, FIFO 운영 정책과 복수 인스턴스
 지원 여부를 결정해야 합니다.
@@ -545,23 +628,34 @@ Linux x86-64 호스트의 `extk-1.2/`에서 실행해주세요.
 X11 시험은 Xvfb와 xauth를 사용합니다.
 
 ```sh
-make -C libextk CONF_X11=n test
-make -C libextk CONF_X11=y test
-xvfb-run -a -s '-screen 0 1680x1050x24' make -C libextk CONF_X11=y test-x11
-make CONF_X11=n RENDERER=exgl RELEASE_BUILD=y appdemo
+make -C libex2/exux CONF_X11=n test
+make -C libex2/exux CONF_X11=y test
+xvfb-run -a -s '-screen 0 1680x1050x24' make -C libex2/exux CONF_X11=y test-x11
+make -C appdemo CONF_X11=n RELEASE_BUILD=y both
 bash appdemo/tests/render_test.sh out/rel
 make RELEASE_BUILD=y appcore
-g++ -std=c++17 -Iappdemo/src -Ilibex2 appdemo/tests/coretest.cpp appdemo/src/coretest.cpp \
-    out/rel/libex2_fb0_x64_exgl.a -pthread -o out/rel/appdemo_coretest
+g++ -std=c++17 -fno-rtti -fno-exceptions -DCOUNT_ALLOC \
+    -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=free \
+    -Iappdemo/src -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk \
+    appdemo/tests/coretest.cpp appdemo/src/coretest.cpp \
+    out/rel/libex2_fb0_x64.a -pthread -o out/rel/appdemo_coretest
 out/rel/appdemo_coretest
 ```
 
+[렌더링 시험](tests/render_test.sh)은 위에서 빌드한 EXGL과 Cairo의 fb0 출력 코드를
+메모리 버퍼에 연결합니다.
+EXGL의 하위 시험에서는 글꼴과 이미지 팩, 비트맵 연산, 영역 용량과 위젯 수명도 확인합니다.
+
 [appcore 연동 시험](tests/coretest.cpp)은 위에서 빌드한 fb0용 EXGL 정적 라이브러리를 사용합니다.
-먼저 외부 `appcore` 서버 한 개가 같은 포트에서 네 연결의 요청에 응답하는지,
+먼저 시각을 지정해 기한 경계에서의 만료, 응답 순서 변경과 중복, 64건 포화, 응답 누락과
+이전 세션의 응답 거부를 재현합니다.
+이어서 외부 `appcore` 서버 한 개가 같은 포트에서 네 연결의 요청에 응답하는지,
 통신 중에 초당 패킷 수와 데이터 크기를 바꿀 수 있는지 확인합니다.
 같은 연결에서 초당 10,000개, 무제한·64 KiB·동시 요청 64개와 일반 모드를 차례로 시험하고
 각 단계에서 순번과 누적 본문 크기를 대조합니다.
-이어서 자체 시험 12개 판정과 합계, 잘못된 실행 파일 경로와 포트 처리도 검사합니다.
+작업 스레드 준비 후 채널 생성, 설정 변경과 재시작 시점의 첫 통신에서 힙 사용을 검사합니다.
+응답 대기 중 한 연결이 끊기면 설정 변경을 중단하는지도 확인합니다.
+이어서 자체 시험 항목의 중복과 누락, 합계, 잘못된 실행 파일 경로와 포트를 검사합니다.
 `READY`와 `SET` 응답이 여러 번에 나뉘어 도착하는 경우와 설정 거절, 응답 불일치도 검사합니다.
 화면에서 확인할 항목은 아래의 VT-14와 VT-15에 정리했습니다.
 
@@ -577,12 +671,16 @@ out/rel/appdemo_coretest
 | VT-08 | 터미널 또는 FIFO에서 `enum`, `dp`, 빈 줄과 `halt`를 한 줄씩 전달해주세요. |
 | VT-09 | 접속할 수 없는 `DISPLAY`를 지정하고 실패 반환과 FIFO 정리를 확인해주세요. |
 | VT-10 | 실기에서 장시간 실행하며 CPU, 메모리, 갱신율, 입력 지연과 워치독 동작을 측정해주세요. |
-| VT-11 | [X11 시험](../libextk/tests/x11/events.cpp)으로 두 윈도우의 입력 대상, 휠 방향, 포커스 취소, 큐 포화, 닫기 거부와 외부 파괴를 검사합니다. |
-| VT-12 | [Cairo 시험](../libextk/tests/cairo.cpp)과 [문자·경로 시험](../libextk/tests/utf8.cpp)으로 픽셀, PNG 스트림 오류, 행렬·패턴, 글리프와 한글 파일 경로를 확인합니다. |
+| VT-11 | [X11 시험](../libex2/exux/tests/x11/events.cpp)으로 두 윈도우의 입력 대상, 휠 방향, 포커스 취소, 큐 포화, 닫기 거부, 외부 파괴와 종료 콜백 중 `collect()` 재진입을 검사합니다. |
+| VT-12 | [Cairo 시험](../libex2/exux/tests/cairo.cpp)과 [문자·경로 시험](../libex2/exux/tests/utf8.cpp)으로 픽셀, PNG 스트림 오류, 행렬·패턴, 글리프와 한글 파일 경로를 확인합니다. |
 | VT-13 | [애니메이션 시험](tests/animation.cpp)으로 글자의 정지 구간, 문자열 교체, 팝업의 최종 불투명도, 백버퍼와 패널의 이동 경계를 확인합니다. |
 | VT-14 | `Right Panel`과 `Run appcore`를 차례로 눌러 12개 판정과 합계를 확인해주세요. 시험 중 다시 누르기, 중지와 재실행, 실행 파일이 없을 때의 안내를 확인해주세요. |
 | VT-15 | `Connect 4`를 누르고 네 터미널에 같은 서버 포트와 채널별 응답이 표시되는지 확인해주세요. `Setup`의 `TCP` 탭에서 전송률과 크기를 바꾸고 `pps`와 `B` 표시를 확인해주세요. `Disconnect`를 누르면 서버가 종료되고 패널 위치가 복원되는지 확인해주세요. |
 | VT-16 | `Setup`에서 `F2` → `End`로 부하 시험을 켜고 동시 요청을 64개, 목표를 120 FPS, 레이어를 32개로 설정해주세요. `F1`로 돌아가 무제한 전송과 65,536바이트를 선택한 뒤 `RX MiB/s`와 `ERR`를 확인해주세요. `F2` → `Home`으로 껐을 때 포트와 응답 순번은 유지되고 전송 설정은 복원되는지 확인해주세요. |
+| VT-17 | [fb0 회전 시험](tests/render_fb0.cpp)에서 긴 주석 뒤의 `fb0_rotate` 값을 읽고 80×48 메모리 화면을 0°, 90°, 180°, 270°, −90°로 각각 회전합니다. 두 구성에서 빨간 점의 위치와 나머지 픽셀을 확인합니다. |
+| VT-18 | [GUI 저장소 시험](tests/gui_storage.cpp)에서 손상 영역 저장소가 넘치면 8×8 전체가 갱신되는지, 하위 트리의 파기 통지가 모두 끝난 뒤에만 소유자에게 위젯이 반환되는지 확인합니다. |
+
+### 11.1 이전 실행 기록
 
 Linux 호스트에서는 Xvfb로 윈도우 크기 변경, 숨김·복원과 종료를 확인했습니다.
 EXGL 구성의 800×480 윈도우에서 채널당 초당 10개·256바이트와 초당 1,000개·4,096바이트로

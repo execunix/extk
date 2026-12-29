@@ -28,7 +28,7 @@ printf 'A\xe1\x84\x92\xe1\x85\xa1\xe1\x86\xabB\nA한B\nAㅎㅏㄴB\n' > "$work/w
 
 ## Map a search match back to the source
 
-[EditorView::search()](../../../../extkbldr/src/workbench.cpp) passes the current directory and query to [searchWorkFiles()](../../../../extkbldr/src/workfiles.cpp). Both the query and file contents undergo [NFC normalization](../api/EtTextLayout.md#etnormalizenfc) and ASCII lowercasing. `findLines()` locates the first match per line. A binary search over the offsets from `etGraphemeBoundaries()` determines which grapheme contains the match.
+[EditorView::search()](../../../../extkbldr/src/workbench.cpp) passes the current directory and query to [searchWorkFiles()](../../../../extkbldr/src/workfiles.cpp). Both the query and file contents undergo [NFC normalization](../api/ExTextLayout.md#exnormalizenfc) and ASCII lowercasing. `findLines()` locates the first match per line. A binary search over the offsets from `exGraphemeBoundaries()` determines which grapheme contains the match.
 
 | Representation of line one | Byte offsets of boundaries | Location of `B` |
 | --- | --- | --- |
@@ -40,7 +40,7 @@ Using the same grapheme ordinal in the source recovers the position even when by
 
 ## Preserve a selection during composition
 
-Select `B` and compose a syllable with a Korean input method. On a [`Preedit` event](../api/EtTextInput.md), `textInput()` updates `preedit` and its cursor. Cancellation or loss of focus clears the temporary display and preserves the source. A commit replaces the range between the smaller and larger of `anchor` and `caret` in a single operation.
+Select `B` and compose a syllable with a Korean input method. On a [`Preedit` event](../api/ExTextInput.md), `textInput()` updates `preedit` and its cursor. Cancellation or loss of focus clears the temporary display and preserves the source. A commit replaces the range between the smaller and larger of `anchor` and `caret` in a single operation.
 
 `replace()` records the old cursor, start offset, removed text, and inserted text in an [Edit record](../../../../extkbldr/src/texteditor.h). `apply()` updates the buffer and calls `indexLines()` to rebuild line starts. It adjusts the caret to a grapheme boundary because the edit may join neighboring clusters. `Ctrl+Z` restores the removed text and previous selection. `Ctrl+Y` applies the insertion again.
 

@@ -39,15 +39,15 @@ Set up the receiver and timer before sending the request. When you call `watch.p
 
 ## 2. Complete example for a single request
 
-After building `appcore` as described in [Part 04](appcore-04.md), save this code as `extk-1.2/out/udp_once.cpp`. Include `<ec2.h>` as the first EXTK header. The compiler uses `-Iappcore/src` to find `protocol.h`.
+After building `appcore` as described in [Part 04](appcore-04.md), save this code as `extk-1.2/out/udp_once.cpp`. Include `<excu2.h>` as the first EXTK header. The compiler uses `-Iappcore/src` to find `protocol.h`.
 
 ```cpp
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
-#include <ec2.h>
+#include <excu2.h>
 #include "protocol.h"
 #include <cstdio>
 #include <cstring>
@@ -165,7 +165,7 @@ In `main()`, call `watch.enter()` once to acquire the lock, then call `watch.pro
 
 ![Linux releases the Main Watch lock before waiting and reacquires it afterward. Windows first locks the snapshot and releases the Main Watch lock. After the wait, Windows unlocks the snapshot before locking the Main Watch again.](img/appcore-03-02-io-locks.svg)
 
-On Linux, [invoke()](../../../../libex2/exwatch.cpp) checks whether the registration is still valid after the wait returns. On Windows, [waitReady()](../../../../libex2/exwatch_w32.cpp) uses a separate `snapshot` lock (`SRWLOCK`) to protect the list of handles during the wait.
+On Linux, [invoke()](../../../../libex2/excu/exwatch.cpp) checks whether the registration is still valid after the wait returns. On Windows, [waitReady()](../../../../libex2/excu/exwatch_w32.cpp) uses a separate `snapshot` lock (`SRWLOCK`) to protect the list of handles during the wait.
 
 On Windows, the order of lock release matters when one thread calls `ioDel()` while another is waiting. The thread calling `ioDel()` holds the Main Watch mutex, wakes the waiting thread, and waits for `snapshot` to be released. To avoid deadlock, the waiting thread must **release `snapshot` before reacquiring the Main Watch mutex**. If a different handle takes the same slot in the meantime, the registration generation number changes and the old event is skipped.
 

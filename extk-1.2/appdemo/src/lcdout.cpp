@@ -1,8 +1,9 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
+#include "../../appcommon/appcr.h"
 #include "lcdout.h"
 #include "env.h"
 
@@ -30,8 +31,8 @@ void LcdOut::onFlush(WndMain* window, const ExRegion* /*updateRgn*/)
         return;
     }
 
-#ifdef EX_RENDER_EXGL
-    if (exglRegionFailed())
+#if !CONF_CAIRO
+    if (ExRegion::poolFailed())
         return; // Keep the last complete frame on a region capacity fault.
     const ExImage& gc = window->canvas->gc;
     const ExBox area = presenter.present(gc.bits, gc.width, gc.height, gc.bpl, painted.extent);
@@ -42,34 +43,33 @@ void LcdOut::onFlush(WndMain* window, const ExRegion* /*updateRgn*/)
         return;
     }
 #else
-    cr_save(cr);
+    cairo_save(cr);
 
     if (env.fb0_rotate != 0) {
 #ifdef CONF_X11
-        cr_translate(cr, static_cast<float64>(env.fb0_w) / 2., static_cast<float64>(env.fb0_h) / 2.);
-        cr_rotate(cr, (static_cast<float64>(env.fb0_rotate) * M_PI) / 180.);
-        cr_translate(cr, -static_cast<float64>(env.fb0_w) / 2., -static_cast<float64>(env.fb0_h) / 2.);
+        constexpr bool swap = false;
 #else
-        cr_translate(cr, static_cast<float64>(env.fb0_w) / 2., static_cast<float64>(env.fb0_h) / 2.);
-        cr_rotate(cr, (static_cast<float64>(env.fb0_rotate) * M_PI) / 180.);
-        cr_translate(cr, -static_cast<float64>(env.fb0_h) / 2., -static_cast<float64>(env.fb0_w) / 2.);
+        const bool swap = env.fb0_rotate % 180 != 0;
 #endif
+        cairo_translate(cr, env.fb0_w * .5, env.fb0_h * .5);
+        cairo_rotate(cr, (static_cast<float64>(env.fb0_rotate) * M_PI) / 180.);
+        cairo_translate(cr, (swap ? env.fb0_h : env.fb0_w) * -.5, (swap ? env.fb0_w : env.fb0_h) * -.5);
     }
 
     const ExBox& clip = painted.extent;
-    cr_rectangle(cr, clip.u.ul.x, clip.u.ul.y, clip.width(), clip.height());
-    cr_clip(cr);
+    cairo_rectangle(cr, clip.u.ul.x, clip.u.ul.y, clip.width(), clip.height());
+    cairo_clip(cr);
 
-    cr_set_source_surface(cr, cr_get_target(window->canvas->cr), 0., 0.);
-    cr_paint(cr);
+    cairo_set_source_surface(cr, AppCr::surface(window->canvas->gc).get(), 0., 0.);
+    cairo_paint(cr);
 
-    cr_restore(cr);
+    cairo_restore(cr);
 #endif
 
 #ifdef CONF_X11
     ExApp::EnvX11& x11 = ExApp::x11;
-#ifndef EX_RENDER_EXGL
-    cr_surface_flush(crs); // XPutImage reads the backing pixels directly.
+#if CONF_CAIRO
+    cairo_surface_flush(crs); // XPutImage reads the backing pixels directly.
     const ExBox full(0, 0, x11.ximg->width, x11.ximg->height);
     const ExBox& area = env.fb0_rotate == 0 && full.contain(clip) ? clip : full;
 #endif
@@ -88,15 +88,15 @@ void LcdOut::onFlush(WndMain* window, const ExRegion* /*updateRgn*/)
 
 bool LcdOut::fini()
 {
-#ifdef EX_RENDER_EXGL
-    presenter = ExGlPresenter{};
+#if !CONF_CAIRO
+    presenter = ExglPresenter{};
 #else
     if (cr != nullptr) {
-        cr_destroy(cr);
+        cairo_destroy(cr);
         cr = nullptr;
     }
     if (crs != nullptr) {
-        cr_surface_destroy(crs);
+        cairo_surface_destroy(crs);
         crs = nullptr;
     }
 #endif
@@ -117,7 +117,7 @@ bool LcdOut::fini()
 
 bool LcdOut::init()
 {
-#ifndef EX_RENDER_EXGL
+#if CONF_CAIRO
     bool result = false;
 
     cr = nullptr;
@@ -138,10 +138,10 @@ bool LcdOut::init()
         dprint("XCreateImage() error.\n");
         return false;
     }
-#ifdef EX_RENDER_EXGL
+#if !CONF_CAIRO
     const bool validStride = ximage->bytes_per_line % 4 == 0 && ximage->bytes_per_line / 4 >= env.fb0_w;
 #else
-    const bool validStride = ximage->bytes_per_line == cr_format_stride_for_width(CR_FORMAT_ARGB32, env.fb0_w);
+    const bool validStride = ximage->bytes_per_line == cairo_format_stride_for_width(CAIRO_FORMAT_ARGB32, env.fb0_w);
 #endif
     if (ximage->bits_per_pixel != 32 || !validStride) {
         dprint("XImage format is incompatible with the ARGB32 buffer.\n");
@@ -162,7 +162,7 @@ bool LcdOut::init()
     x11.ximg = ximage;
 #endif // CONF_X11
 
-#ifdef EX_RENDER_EXGL
+#if !CONF_CAIRO
 #ifdef CONF_X11
     constexpr bool centered = true;
 #else
@@ -175,19 +175,19 @@ bool LcdOut::init()
     }
     return true;
 #else
-    cr_status_t status;
-    const cr_format_t format = CR_FORMAT_ARGB32;
-    crs = cr_image_surface_create_for_data(env.fb0_bits, format,
+    cairo_status_t status;
+    const cairo_format_t format = CAIRO_FORMAT_ARGB32;
+    crs = cairo_image_surface_create_for_data(env.fb0_bits, format,
                                            env.fb0_w, env.fb0_h, env.fb0_bpl);
-    //static const cr_user_data_key_t key;
-    //cr_surface_set_user_data(gc.crs, &key, gc.bits, (cr_destroy_func_t)free);
-    //cr_content_t crc_image = cr_surface_get_content(gc.crs);
-    //exassert2(crc_image == CR_CONTENT_COLOR_ALPHA, _fileline_);
-    status = cr_surface_status(crs);
-    if (status == CR_STATUS_SUCCESS) {
-        cr = cr_create(crs);
-        status = cr_status(cr);
-        if (status == CR_STATUS_SUCCESS) {
+    //static const cairo_user_data_key_t key;
+    //cairo_surface_set_user_data(gc.crs, &key, gc.bits, (cairo_destroy_func_t)free);
+    //cairo_content_t crc_image = cairo_surface_get_content(gc.crs);
+    //exassert2(crc_image == CAIRO_CONTENT_COLOR_ALPHA, _fileline_);
+    status = cairo_surface_status(crs);
+    if (status == CAIRO_STATUS_SUCCESS) {
+        cr = cairo_create(crs);
+        status = cairo_status(cr);
+        if (status == CAIRO_STATUS_SUCCESS) {
             result = true;
         }
     }

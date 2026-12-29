@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MPL-2.0
  */
 
 #ifndef __editwin_h__
@@ -10,31 +10,32 @@
 #include "filedlg.h"
 #include "texteditor.h"
 #include "workfiles.h"
-#include "etproject.h"
-#include "ettextfield.h"
+#include "exproject.h"
+#include "extextfield.h"
 
 #include <array>
 #include <map>
 
 class EditorView;
 class EditorMenuBar;
-class EtProjectView;
+class ExProjectView;
 class ProjectBuildJob;
 
-// EdField - single line text field of the builder (keys come from EtHost through EditorView).
+// EdField - single line text field of the builder (keys come from ExHost through EditorView).
 //
-class EdField : public EtTextField {
+class EdField : public ExTextField {
 public:
     static EdField* create(ExWidget* parent, EditorView* view);
     void setSwatch(bool on) { swatch = on; changed(); }
     bool acceptsHostInput() const noexcept override { return false; }
     std::string key; // inspector row key (property or event attribute)
 
-    Ex_DECLARE_TYPEINFO(EdField, EtTextField);
+    Ex_DECLARE_TYPEINFO(EdField, ExTextField);
 
 protected:
     EdField() noexcept;
-    void paint(ExCairo& cr, const ExCairo::Rect& rc) override;
+    float64 textWidth() const override;
+    void paint(Exgl& cr, const Exgl::Rect& rc) override;
     uint32 onInput(ExCbInfo* cbinfo) override;
 
     EditorView* view;
@@ -43,20 +44,20 @@ protected:
 
 // DesignOverlay - covers the design area in edit mode: selection, handles and all canvas input.
 //
-class DesignOverlay : public EtWidget {
+class DesignOverlay : public ExBasic {
 public:
     static DesignOverlay* create(ExWidget* parent, EditorView* view);
     void refresh() { changed(); }
     // paint helpers for EditorView::paintOverlay
-    void textAt(ExCairo& cr, const std::string& s, const ExCairo::Rect& r, EtHAlign ha, EtVAlign va, uint32 argb) const {
+    void textAt(Exgl& cr, const std::string& s, const Exgl::Rect& r, ExHAlign ha, ExVAlign va, uint32 argb) const {
         drawText(cr, s, r, ha, va, argb);
     }
-    void fill(cr_t* c, const ExCairo::Rect& r, float64 rad, uint32 argb) const { fillRoundRect(c, r, rad, argb); }
-    Ex_DECLARE_TYPEINFO(DesignOverlay, EtWidget);
+    void fill(exgl_t* c, const Exgl::Rect& r, float64 rad, uint32 argb) const { fillRoundRect(c, r, rad, argb); }
+    Ex_DECLARE_TYPEINFO(DesignOverlay, ExBasic);
 
 protected:
     DesignOverlay() noexcept;
-    void paint(ExCairo& cr, const ExCairo::Rect& rc) override;
+    void paint(Exgl& cr, const Exgl::Rect& rc) override;
     uint32 onInput(ExCbInfo* cbinfo) override;
     EditorView* view;
 };
@@ -64,10 +65,10 @@ protected:
 // A widget of the design as laid out on the canvas (screen coordinates).
 struct EditorItem {
     UiPath path;
-    const EtClass* klass;
+    const ExClass* klass;
     ExRect rc;      // widget rectangle
     ExRect clip;    // visible part (clipped by its ancestors)
-    EtWidget* live;
+    ExBasic* live;
     int depth;
 };
 
@@ -78,7 +79,7 @@ class EditorView {
 public:
     static void windowSizeFor(int32 sw, int32 sh, int32& w, int32& h) noexcept;
 
-    EditorView(UiEditor& editor, EtHost& host, std::unique_ptr<EtProject> initialProject = {});
+    EditorView(UiEditor& editor, ExHost& host, std::unique_ptr<ExProject> initialProject = {});
     ~EditorView();
     void shutdown(); // destroy the design before the window goes away
     // Ends at shutdown(); the host gates linked to the view stop there.
@@ -87,7 +88,7 @@ public:
     // host hooks
     [[nodiscard]] bool connectHost();
     void frame();
-    bool key(const EtKey& k);
+    bool key(const ExKey& k);
     void pointerDown(int32 x, int32 y);
     bool button(int b, int32 x, int32 y);
     bool closeRequest();
@@ -104,8 +105,8 @@ public:
     bool editingText() const noexcept { return textMode; }
     TextEditor* textView() const noexcept { return textEditor; }
     SideView sideView() const noexcept { return side; }
-    EtListBox* sideList() const noexcept;
-    EtXmlButton* activityButton(SideView page) const noexcept { return activities[static_cast<size_t>(page)]; }
+    ExListBox* sideList() const noexcept;
+    ExXmlButton* activityButton(SideView page) const noexcept { return activities[static_cast<size_t>(page)]; }
 
     // commands (toolbar / shortcuts)
     void cmdNew();
@@ -132,8 +133,8 @@ public:
     void select(const UiPath& p, bool extend = false);
     const UiPath& selection() const noexcept { return sel; }
     const std::vector<UiPath>& selections() const noexcept { return selectedPaths; }
-    void arm(const EtClass* k);
-    const EtClass* armed() const noexcept { return armedClass; }
+    void arm(const ExClass* k);
+    const ExClass* armed() const noexcept { return armedClass; }
     void canvasPress(int32 x, int32 y, bool extend = false);
     void canvasMove(int32 x, int32 y);
     void canvasRelease(int32 x, int32 y);
@@ -149,32 +150,32 @@ public:
     // inspection (tests, snapshot)
     const std::string& statusText() const noexcept { return statusMsg; }
     bool statusIsError() const noexcept { return statusErr; }
-    EtDoc& design() noexcept { return doc; }
-    const EtDoc& design() const noexcept { return doc; }
-    EtWidget* rowEditor(const std::string& key) const;
+    ExDoc& design() noexcept { return doc; }
+    const ExDoc& design() const noexcept { return doc; }
+    ExBasic* rowEditor(const std::string& key) const;
     EdField* pathField() const noexcept { return fldPath; }
-    EtListBox* tree() const noexcept { return lstTree; }
-    EtComboBox* previewControl() const noexcept { return cbPreview; }
-    EtWidget* menuBar() const noexcept;
+    ExListBox* tree() const noexcept { return lstTree; }
+    ExComboBox* previewControl() const noexcept { return cbPreview; }
+    ExBasic* menuBar() const noexcept;
     bool menuIsOpen() const noexcept;
     bool inTestMode() const noexcept { return testMode; }
     bool hasProject() const noexcept { return project != nullptr; }
     const std::string& activeModuleId() const noexcept { return activeModule; }
-    EtProjectView* projectTestView() const noexcept { return projectPreview.get(); }
+    ExProjectView* projectTestView() const noexcept { return projectPreview.get(); }
     bool isUntitled() const noexcept { return untitled; }
-    EtXmlButton* toolButton(const std::string& name) const;
+    ExXmlButton* toolButton(const std::string& name) const;
     bool dialogAvailable() const { return fileDlg.available(); }
     bool dialogOpen() const noexcept { return fileDlg.isOpen(); }
     void status(const std::string& msg, bool error = false);
-    void paintOverlay(ExCairo& cr, const ExCairo::Rect& rc);
+    void paintOverlay(Exgl& cr, const Exgl::Rect& rc);
 
 private:
-    uint32 onKey(EtHost*, EtHostKey* e);
-    uint32 onPointerDown(EtHost*, const EtHostPoint* p);
-    uint32 onButton(EtHost*, const EtHostButton* b);
-    uint32 onClose(EtHost*, EtHostClose* c);
-    uint32 onFrame(EtHost*, EtHostFrame*);
-    uint32 onResize(EtHost*, const EtHostSize* s);
+    uint32 onKey(ExHost*, ExHostKey* e);
+    uint32 onPointerDown(ExHost*, const ExHostPoint* p);
+    uint32 onButton(ExHost*, const ExHostButton* b);
+    uint32 onClose(ExHost*, ExHostClose* c);
+    uint32 onFrame(ExHost*, ExHostFrame*);
+    uint32 onResize(ExHost*, const ExHostSize* s);
 
     enum DragMode { DragNone, DragMove, DragResize, DragCreate };
     enum class HitMode { Widget, Container, DropParent };
@@ -189,9 +190,9 @@ private:
     void updateWorkbench();
     void updateSettings();
     int32 contentLeft() const noexcept;
-    bool workbenchKey(const EtKey& key);
+    bool workbenchKey(const ExKey& key);
     void changeFontSize(int32 step);
-    void openSideItem(EtListBox* list, int32 index, bool enter = false);
+    void openSideItem(ExListBox* list, int32 index, bool enter = false);
     void activateText();
     bool chooseFile(const std::string& path);
     bool saveText(const std::string& path);
@@ -202,17 +203,17 @@ private:
     void refreshFiles();
     void refreshText();
     void buildMenuBar();
-    EtComboBox* openCombo() const;
+    ExComboBox* openCombo() const;
     EdField* nextField(int dir) const;
     EdField* releaseField();
     void rebuildDesign();
     void rebuildItems();
     void rebuildTree();
     void rebuildInspector();
-    void addPropRow(EtWidget* rows, int32 y, const EtProp* p, const EtXmlNode* n,
-                    const EtWidget* live, bool mixed = false);
-    void addEventRow(EtWidget* rows, int32 y, EtEvent ev, const EtXmlNode* n);
-    void addProjectLinkRow(EtWidget* rows, int32& y, const EtXmlNode* n);
+    void addPropRow(ExBasic* rows, int32 y, const ExProp* p, const ExXmlNode* n,
+                    const ExBasic* live, bool mixed = false);
+    void addEventRow(ExBasic* rows, int32 y, ExEvent ev, const ExXmlNode* n);
+    void addProjectLinkRow(ExBasic* rows, int32& y, const ExXmlNode* n);
     void setProjectLink(const std::string& widget, const std::string& action, const std::string& target);
     bool applyAttr(const std::string& name, const std::string& value);
     void edited();
@@ -229,8 +230,8 @@ private:
     ExRect localRect(const UiPath& p) const;    // x, y, w, h from the document
     bool confirmDiscard(const char* what);
     bool isDirty() const;
-    void setProject(std::unique_ptr<EtProject> loaded, const std::string& module = {});
-    bool snapshotProject(EtProject& out, std::string& err) const;
+    void setProject(std::unique_ptr<ExProject> loaded, const std::string& module = {});
+    bool snapshotProject(ExProject& out, std::string& err) const;
     bool saveProject();
     bool projectBuildBusy() const noexcept;
     void reportProjectBuild();
@@ -248,16 +249,16 @@ private:
     static std::string untitledPath(const std::string& dir);
 
     UiEditor& ed;
-    EtHost& host;
-    EtDoc doc;
-    std::unique_ptr<EtProject> project;
+    ExHost& host;
+    ExDoc doc;
+    std::unique_ptr<ExProject> project;
     std::string activeModule;
     std::string savedManifest;
     std::string manifestOnDisk;
     std::string moduleOnDisk;
-    std::unique_ptr<EtProject> testProject;
-    std::unique_ptr<EtProjectView> projectPreview;
-    EtPanel* projectTestHost = nullptr;
+    std::unique_ptr<ExProject> testProject;
+    std::unique_ptr<ExProjectView> projectPreview;
+    ExPanel* projectTestHost = nullptr;
     int32 winW;
     int32 winH;
     int32 screenW;
@@ -269,32 +270,32 @@ private:
 
     // chrome
     int32 fontOffset = 0;
-    EtPanel* chromeRoot;
+    ExPanel* chromeRoot;
     EditorMenuBar* menus;
-    EtPanel* pnlTool;
-    EtPanel* pnlLeft;
-    EtPanel* pnlDesign;
-    EtPanel* pnlRight;
-    EtPanel* designHost;
+    ExPanel* pnlTool;
+    ExPanel* pnlLeft;
+    ExPanel* pnlDesign;
+    ExPanel* pnlRight;
+    ExPanel* designHost;
     DesignOverlay* overlay;
-    EtLabel* lblStatus;
-    EtLabel* lblHeader;
-    EtTabBar* tabInspector;
-    EtPanel* inspClip;
-    EtPanel* inspRows;
-    EtLabel* lblPalette = nullptr;
-    EtXmlButton* btnPalettePrev = nullptr;
-    EtXmlButton* btnPaletteNext = nullptr;
+    ExLabel* lblStatus;
+    ExLabel* lblHeader;
+    ExTabBar* tabInspector;
+    ExPanel* inspClip;
+    ExPanel* inspRows;
+    ExLabel* lblPalette = nullptr;
+    ExXmlButton* btnPalettePrev = nullptr;
+    ExXmlButton* btnPaletteNext = nullptr;
     int32 paletteFirst = 0;
-    EtLabel* lblTree = nullptr;
-    EtListBox* lstTree;
-    EtComboBox* cbPreview;
-    EtXmlButton* btnTest;
+    ExLabel* lblTree = nullptr;
+    ExListBox* lstTree;
+    ExComboBox* cbPreview;
+    ExXmlButton* btnTest;
     EdField* fldPath;
-    std::vector<std::pair<const EtClass*, EtXmlButton*>> palette;
-    std::map<std::string, EtXmlButton*> toolButtons;
+    std::vector<std::pair<const ExClass*, ExXmlButton*>> palette;
+    std::map<std::string, ExXmlButton*> toolButtons;
     std::vector<EdField*> fields; // inspector fields in tab order
-    std::map<std::string, EtWidget*> editors;           // inspector editor per key
+    std::map<std::string, ExBasic*> editors;           // inspector editor per key
     std::vector<UiPath> treePaths;
 
     // The activity bar and the five adjacent views share one content area.
@@ -302,28 +303,28 @@ private:
     bool sideVisible = true;
     bool textMode = false;
     bool hasText = false;
-    std::array<EtXmlButton*, 5> activities{};
-    std::array<EtPanel*, 5> panes{};
+    std::array<ExXmlButton*, 5> activities{};
+    std::array<ExPanel*, 5> panes{};
     TextEditor* textEditor = nullptr;
-    EtXmlButton* designTab = nullptr;
-    EtXmlButton* textTab = nullptr;
-    EtLabel* lblPosition = nullptr;
-    EtLabel* folderLabel = nullptr;
-    EtLabel* searchScope = nullptr;
-    EtLabel* resultLabel = nullptr;
+    ExXmlButton* designTab = nullptr;
+    ExXmlButton* textTab = nullptr;
+    ExLabel* lblPosition = nullptr;
+    ExLabel* folderLabel = nullptr;
+    ExLabel* searchScope = nullptr;
+    ExLabel* resultLabel = nullptr;
     EdField* queryField = nullptr;
     EdField* titleField = nullptr;
     EdField* widthField = nullptr;
     EdField* heightField = nullptr;
-    EtLabel* projectLabel = nullptr;
-    EtLabel* startupLabel = nullptr;
-    EtListBox* fileList = nullptr;
-    EtListBox* hitList = nullptr;
-    EtListBox* moduleList = nullptr;
-    EtLabel* previewLabel = nullptr;
-    EtLabel* previewSize = nullptr;
-    EtXmlButton* previewToggle = nullptr;
-    std::array<EtXmlButton*, 3> scaleButtons{};
+    ExLabel* projectLabel = nullptr;
+    ExLabel* startupLabel = nullptr;
+    ExListBox* fileList = nullptr;
+    ExListBox* hitList = nullptr;
+    ExListBox* moduleList = nullptr;
+    ExLabel* previewLabel = nullptr;
+    ExLabel* previewSize = nullptr;
+    ExXmlButton* previewToggle = nullptr;
+    std::array<ExXmlButton*, 3> scaleButtons{};
     std::string workDir;
     std::vector<WorkEntry> entries;
     std::vector<SearchHit> matches;
@@ -332,7 +333,7 @@ private:
     std::vector<EditorItem> items;
     UiPath sel;
     std::vector<UiPath> selectedPaths;
-    const EtClass* armedClass;
+    const ExClass* armedClass;
     EdField* focus;
     std::string refocusKey;
     int tab;

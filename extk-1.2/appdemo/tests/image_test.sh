@@ -1,17 +1,19 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # Linux fb0 Release build. Pass the output directory and cairo or exgl.
 set -euo pipefail
 out=$(cd -- "$1" && pwd)
 cd -- "$(dirname -- "$0")/../.."
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
-cxx=(g++ -std=c++17 -O2 -Wall -Wextra -Werror -Wno-deprecated-copy -Ilibex2)
+cxx=(g++ -std=c++17 -O2 -Wall -Wextra -Werror -Wno-deprecated-copy -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk)
 if [[ ${CONF_RTTI:-y} == n ]]; then cxx+=(-fno-rtti); fi
 if [[ ${CONF_EXCEPTIONS:-y} == n ]]; then cxx+=(-fno-exceptions); fi
 libs=(-lpng16 -ljpeg -lz -pthread)
+core="$out/libex2_fb0_x64.a"
 case "$2" in
-    cairo) core="$out/libex2_fb0_x64.a"; libs+=(-lcairo -lfreetype) ;;
-    exgl) core="$out/libex2_fb0_x64_exgl.a"; cxx+=(-DEX_RENDER_EXGL) ;;
+    cairo) cxx+=(-DCONF_CAIRO=1 $(pkg-config --cflags cairo freetype2) appcommon/appcr.cpp); libs+=(-lcairo -lfreetype) ;;
+    exgl) ;;
     *) echo "Expected cairo or exgl" >&2; exit 2 ;;
 esac
 "${cxx[@]}" appdemo/tests/image_decode.cpp "$core" "${libs[@]}" -o "$tmp/image"

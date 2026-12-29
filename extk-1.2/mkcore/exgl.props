@@ -1,21 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-  <!-- Shared by the embedded core and its consumers, never the host baker. -->
+  <!-- App-only resource options for the EXGL demo. -->
   <PropertyGroup>
     <CONF_IMAGE_PACK Condition="'$(CONF_IMAGE_PACK)'==''">y</CONF_IMAGE_PACK>
     <CONF_IMAGE_BMP Condition="'$(CONF_IMAGE_BMP)'==''">y</CONF_IMAGE_BMP>
     <CONF_IMAGE_PNG Condition="'$(CONF_IMAGE_PNG)'=='' and '$(CONF_IMAGE_PACK)'=='n'">y</CONF_IMAGE_PNG>
-    <CONF_IMAGE_PNG Condition="'$(CONF_IMAGE_PNG)'==''">n</CONF_IMAGE_PNG>
-    <CONF_IMAGE_JPEG Condition="'$(CONF_IMAGE_JPEG)'==''">n</CONF_IMAGE_JPEG>
-    <CONF_RTTI Condition="'$(CONF_RTTI)'==''">n</CONF_RTTI>
-    <CONF_EXCEPTIONS Condition="'$(CONF_EXCEPTIONS)'==''">n</CONF_EXCEPTIONS>
-    <ExglDefines>EX_RENDER_EXGL;</ExglDefines>
+    <CONF_IMAGE_PNG Condition="'$(CONF_IMAGE_PNG)'==''">y</CONF_IMAGE_PNG>
+    <CONF_IMAGE_JPEG Condition="'$(CONF_IMAGE_JPEG)'==''">y</CONF_IMAGE_JPEG>
+    <CONF_RTTI Condition="'$(CONF_RTTI)'==''">y</CONF_RTTI>
+    <CONF_EXCEPTIONS Condition="'$(CONF_EXCEPTIONS)'==''">y</CONF_EXCEPTIONS>
     <ExglDefines Condition="'$(CONF_IMAGE_PACK)'=='y'">$(ExglDefines)EX_IMAGE_PACK;</ExglDefines>
     <ExglDefines Condition="'$(CONF_IMAGE_BMP)'=='n'">$(ExglDefines)EX_NO_BMP;</ExglDefines>
     <ExglDefines Condition="'$(CONF_IMAGE_PNG)'=='n'">$(ExglDefines)EX_NO_PNG;</ExglDefines>
     <ExglDefines Condition="'$(CONF_IMAGE_JPEG)'=='n'">$(ExglDefines)EX_NO_JPEG;</ExglDefines>
-    <ExglLibs Condition="'$(CONF_IMAGE_PNG)'=='y'">libpng.lib;libz.lib;</ExglLibs>
-    <ExglLibs Condition="'$(CONF_IMAGE_JPEG)'=='y'">$(ExglLibs)libjpeg.lib;</ExglLibs>
   </PropertyGroup>
   <ItemDefinitionGroup>
     <ClCompile>

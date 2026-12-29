@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #include "osal/osal.h"
@@ -95,22 +95,21 @@ static uint32 x11_key(const KeySym key) noexcept
     }
 }
 
-/**
- * @brief X11 윈도우 좌표와 시각을 libex2 포인터 메시지로 발행한다.
- *
- * 윈도우 기준 좌표를 `pt`와 `lParam`에 함께 넣고 GUI Watch의 밀리초 단위
- * 시각을 기록한다.
- * @param window 입력을 받을 X11 윈도우 핸들.
- * @param message 누름, 뗌 또는 이동을 나타내는 메시지 코드.
- * @param x 윈도우의 가로 좌표.
- * @param y 윈도우의 세로 좌표.
- */
-static void post_x11_pointer(const Window window, const int32 message, const int32 x, const int32 y)
+// Keep the untranslated tail in Xlib and buffer at most one translated event,
+// including the rest of a multi-character XIM commit.
+void WatchGui::postX11(const ExMsg& message)
+{
+    if (!x11_pending.empty() || !ExPostMessage(message)) {
+        x11_pending.push_back(message);
+    }
+}
+
+static ExMsg x11_pointer(const Window window, const int32 message, const int32 x, const int32 y, const Time time)
 {
     ExMsg em(window, message, 0U, MAKELPARAM(x, y));
     em.pt = ExPoint(x, y);
-    em.time = exWatchDisp->getTickMs();
-    (void)ExPostMessage(em);
+    em.time = static_cast<uint32>(time ? time : ExGetTickCount() / 1000U);
+    return em;
 }
 
 /**
@@ -125,7 +124,12 @@ uint32 WatchGui::on_x11(ExWatch*, const epoll_event* /*ev*/)
 {
     const ExApp::EnvX11& x11 = ExApp::x11;
     const Window window = ExApp::mainWnd->getHwnd();
-    while (XPending(x11.display) > 0) {
+    while (!x11_pending.empty() || XPending(x11.display) > 0) {
+        if (!x11_pending.empty()) {
+            if (!ExPostMessage(x11_pending.front())) break;
+            x11_pending.pop_front();
+            continue;
+        }
         XEvent event;
         XNextEvent(x11.display, &event);
         if (inputMethod.filterX11(&event)) continue;
@@ -145,7 +149,7 @@ uint32 WatchGui::on_x11(ExWatch*, const epoll_event* /*ev*/)
                 if (key != 0U) {
                     const bool shift = (event.xkey.state & ShiftMask) || (keysym == XK_ISO_Left_Tab);
                     const int32 message = event.type == KeyPress ? WM_KEYDOWN : WM_KEYUP;
-                    (void)PostMessage(window, message, key, shift ? KEY_MOD_SHIFT : 0LL);
+                    postX11(ExMsg(window, message, key, shift ? KEY_MOD_SHIFT : 0LL));
                 }
                 if (!text.empty() && (keysym == NoSymbol || !(event.xkey.state & (ControlMask | Mod1Mask)))) {
                     std::u32string chars;
@@ -153,7 +157,7 @@ uint32 WatchGui::on_x11(ExWatch*, const epoll_event* /*ev*/)
                         // Keep the queue order with key events. XIM commits bypass the local keyboard.
                         const bool direct = keysym == NoSymbol || chars.size() > 1;
                         for (char32_t ch : chars) {
-                            (void)PostMessage(window, WM_CHAR, ch, direct ? 1LL : 0LL);
+                            postX11(ExMsg(window, WM_CHAR, ch, direct ? 1LL : 0LL));
                         }
                     }
                 }
@@ -163,13 +167,13 @@ uint32 WatchGui::on_x11(ExWatch*, const epoll_event* /*ev*/)
             case ButtonRelease:
                 if (event.xbutton.button == Button1) {
                     const int32 message = (event.type == ButtonPress) ? WM_LBUTTONDOWN : WM_LBUTTONUP;
-                    post_x11_pointer(window, message, event.xbutton.x, event.xbutton.y);
+                    postX11(x11_pointer(window, message, event.xbutton.x, event.xbutton.y, event.xbutton.time));
                 } else if ((event.type == ButtonPress) &&
                            ((event.xbutton.button == Button4) || (event.xbutton.button == Button5))) {
                     const int64 rows = event.xbutton.button == Button4 ? -3LL : 3LL;
                     ExMsg message(window, WM_APP_LIST_WHEEL, 0U, rows);
                     message.pt = ExPoint(event.xbutton.x, event.xbutton.y);
-                    (void)ExPostMessage(message);
+                    postX11(message);
                 }
                 break;
             case MotionNotify: {
@@ -182,12 +186,12 @@ uint32 WatchGui::on_x11(ExWatch*, const epoll_event* /*ev*/)
                     }
                     XNextEvent(x11.display, &event);
                 }
-                post_x11_pointer(window, WM_MOUSEMOVE, event.xmotion.x, event.xmotion.y);
+                postX11(x11_pointer(window, WM_MOUSEMOVE, event.xmotion.x, event.xmotion.y, event.xmotion.time));
                 break;
             }
             case Expose:
                 if (event.xexpose.count == 0) {
-                    (void)PostMessage(window, WM_PAINT, 0U, 0LL);
+                    postX11(ExMsg(window, WM_PAINT));
                 }
                 break;
             case ConfigureNotify: {
@@ -214,7 +218,7 @@ uint32 WatchGui::on_x11(ExWatch*, const epoll_event* /*ev*/)
                 x11_min_size_request = ExSize(0);
                 ExMsg message(window, WM_SIZE);
                 message.sz = size;
-                (void)ExPostMessage(message);
+                postX11(message);
                 break;
             }
             case ClientMessage:
@@ -297,7 +301,7 @@ void WatchGui::drainBufferedX11Events()
 {
     // Xlib can read input while it sends drawing requests. Those events have
     // already left the socket, so epoll no longer sees them as readable.
-    if (XEventsQueued(ExApp::x11.display, QueuedAlready) > 0) {
+    if (!x11_pending.empty() || XEventsQueued(ExApp::x11.display, QueuedAlready) > 0) {
         (void)on_x11(this, nullptr);
     }
 }
@@ -604,6 +608,7 @@ void WatchGui::cleanup()
     if (ExApp::x11.display != nullptr) {
         (void)ioDel(ConnectionNumber(ExApp::x11.display));
     }
+    x11_pending.clear();
     inputMethod.close();
     (void)ExApp::finiX11(this);
 #else // CONF_X11

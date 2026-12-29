@@ -36,15 +36,15 @@ After [`runEdit()`](../../../../extkbldr/src/main.cpp) parses the options, [cmdE
 
 | Stage | Data | Locating the button |
 | --- | --- | --- |
-| [UiEditor](../../../../extkbldr/src/editor.h) | An `EtXmlNode` tree with string attributes | `selectById()` compares `id` values and selects a `UiPath`. |
-| [UiEditor::model()](../../../../extkbldr/src/editor.cpp) | An `EtModel` parsed from the serialized XML | The model checks property types and events and resolves resources relative to the document directory. |
-| [EtDoc::buildIsolated()](../../../../libextk/etdoc.cpp) | Live widgets attached to the preview host | `rebuildItems()` pairs the path with a widget pointer and a rectangle on the screen. |
+| [UiEditor](../../../../extkbldr/src/editor.h) | An `ExXmlNode` tree with string attributes | `selectById()` compares `id` values and selects a `UiPath`. |
+| [UiEditor::model()](../../../../extkbldr/src/editor.cpp) | An `ExModel` parsed from the serialized XML | The model checks property types and events and resolves resources relative to the document directory. |
+| [ExDoc::buildIsolated()](../../../../libex2/exux/exdoc.cpp) | Live widgets attached to the preview host | `rebuildItems()` pairs the path with a widget pointer and a rectangle on the screen. |
 
 A `UiPath` is an array of zero-based child indices starting at the root. Count **only widget children**. Skip `Resources`. The `controls` panel follows `header` at index 1. Within the panel, `btnApply` follows the slider at index 7. Its path is `[1, 7]`. Inserting an earlier sibling changes the index. Use the ID to select the same button after reopening a file.
 
 ## The initial frame and the selection update
 
-1. On the GUI thread started by [`EtHost::runGui()`](../api/EtHost.md#rungui), `cmdEdit()` creates an `EtHost` and an `EditorView` and calls `frame()`. With `--snapshot`, the same work runs on the main thread. When `needDesign` is set, `rebuildDesign()` reads the model and builds the preview root.
+1. On the GUI thread started by [`ExHost::runGui()`](../api/ExHost.md#rungui), `cmdEdit()` creates an `ExHost` and an `EditorView` and calls `frame()`. With `--snapshot`, the same work runs on the main thread. When `needDesign` is set, `rebuildDesign()` reads the model and builds the preview root.
 2. The editor applies `--select` and calls `setTab()` to show callbacks, then calls `frame()` again. `needPanels` triggers updates to the tree and inspector. `needOverlay` refreshes the selection marks.
 3. Snapshot mode saves a PNG with `renderPng()` and exits. Interactive mode links receivers bound to the view's lifetime to gates including `onKey`, `onPointerDown`, and `onResize`. The host calls the same `frame()` from `onFrame` as events arrive.
 

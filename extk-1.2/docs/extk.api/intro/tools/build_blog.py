@@ -12,7 +12,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 from blog_notes import NOTES, note_parts
 from build import HERE, INTRO, MD, Edition, article_url, local_target, render, resolve, sections
-from render_diagrams import OUT
+from render_diagrams import OUT, render as render_png
 
 
 BOARD = "https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id="
@@ -175,6 +175,17 @@ def build_blog(root, urls, require_complete=False):
     if require_complete and pending:
         raise ValueError("Missing Blogger URLs: " + ", ".join(pending))
 
+    # New and renumbered diagrams have no published URL yet. Keep their
+    # image and original links usable from both posts/ and preview/.
+    local_images = {}
+    for source in sorted((INTRO / "img").glob("*.svg")):
+        name = source.with_suffix(".png").name
+        if name not in edition.blog_images:
+            path = render_png(source, root / "images")
+            relative = path.relative_to(root).as_posix()
+            edition.blog_images[name] = "../" + relative
+            local_images[relative] = path
+
     css = (HERE / "blog.css").read_text(encoding="utf-8")
     head = ('<!doctype html><html lang="ko"><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -208,6 +219,9 @@ def build_blog(root, urls, require_complete=False):
             path.parent.mkdir(exist_ok=True, parents=True)
             path.write_bytes(text.encode("utf-8"))
             archive.write(path, name)
+        for name, path in local_images.items():
+            archive.write(path, name)
+            files[name] = path.read_bytes()
     print(f"{root / 'blog.zip'}: {len(posts)} posts, {len(pending)} pending permalinks")
     return files
 

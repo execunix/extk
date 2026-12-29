@@ -4,7 +4,7 @@
 
 송신자가 `invoke()`를 호출하면 게이트는 연결된 리스너에게 이벤트를 전달합니다. 게이트는 수신자의 수명에 연결된 콜백 하나를 보관합니다.
 
-[libex2/exlink.h](../../../../libex2/exlink.h) · [libex2/exlink.cpp](../../../../libex2/exlink.cpp)
+[libex2/excu/exlink.h](../../../../libex2/excu/exlink.h) · [libex2/excu/exlink.cpp](../../../../libex2/excu/exlink.cpp)
 
 [`ExGate`](#exgate) · [`link`](#link) · [`linked`](#linked) · [`unlink`](#unlink) · [`block`](#block) · [`invoke`](#invoke) · [`ExGateOf`](#exgateof)
 
@@ -15,7 +15,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExGate() noexcept;
 ~ExGate() noexcept;
@@ -50,7 +50,7 @@ ExGate& operator=(const ExGate&) = delete;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 template <typename A, typename B, typename C>
 ExLink link(A* receiver, uint32 (A::*method)(B*, C*));
@@ -97,7 +97,7 @@ ExLink link(const ExWeakLife& life, const ExCallback& callback);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool linked() const noexcept;
 ```
@@ -129,7 +129,7 @@ bool linked() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void unlink() noexcept;
 ```
@@ -161,7 +161,7 @@ void unlink() noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool block() noexcept;
 void unblock() noexcept;
@@ -195,7 +195,7 @@ bool blocked() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool invoke(const void* source, const void* argument);
 ```
@@ -232,7 +232,7 @@ bool invoke(const void* source, const void* argument);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 template <typename S, typename C>
 class ExGateOf : public ExGate {
@@ -260,7 +260,7 @@ public:
 
 **Description**
 
-`S*`(또는 `S`의 기반 클래스)와 `C*`(`const` 여부는 무관)를 받지 않는 멤버 함수는 컴파일되지 않습니다. 함수 객체는 `life`에 연결됩니다. 캡처한 객체의 수명을 `life`로 지정하면 그 객체가 사라진 뒤에는 게이트가 함수 객체를 호출하지 않습니다. 함수 객체는 `Ex_Remove` 같은 `Ex_` 코드를 반환하거나 아무것도 반환하지 않을 수 있으며, 반환값이 없으면 `Ex_Continue`로 처리합니다. `true`가 `Ex_Remove`로 해석되므로 `bool`을 반환하는 함수 객체는 컴파일되지 않습니다. 결과는 [`EtHostKey::consumed`](EtHost.md#입력-게이트)처럼 인자의 필드로 전달합니다. 널 함수 포인터는 연결하지 않으며 현재 콜백이 유지됩니다. 실행 중인 람다가 다른 콜백을 연결해도 그 람다는 반환할 때까지 유지됩니다. 람다를 연결하면 저장 공간을 힙에 한 번 할당하며, 연결이 해제되면 게이트가 람다를 소멸시킵니다. 막기, `linked()`, `unlink()`는 [ExGate](#exgate)와 같습니다. [EtHost의 입력 게이트](EtHost.md#입력-게이트)가 이 클래스를 사용합니다.
+`S*`(또는 `S`의 기반 클래스)와 `C*`(`const` 여부는 무관)를 받지 않는 멤버 함수는 컴파일되지 않습니다. 함수 객체는 `life`에 연결됩니다. 캡처한 객체의 수명을 `life`로 지정하면 그 객체가 사라진 뒤에는 게이트가 함수 객체를 호출하지 않습니다. 함수 객체는 `Ex_Remove` 같은 `Ex_` 코드를 반환하거나 아무것도 반환하지 않을 수 있으며, 반환값이 없으면 `Ex_Continue`로 처리합니다. `true`가 `Ex_Remove`로 해석되므로 `bool`을 반환하는 함수 객체는 컴파일되지 않습니다. 결과는 [`ExHostKey::consumed`](ExHost.md#입력-게이트)처럼 인자의 필드로 전달합니다. 널 함수 포인터는 연결하지 않으며 현재 콜백이 유지됩니다. 실행 중인 람다가 다른 콜백을 연결해도 그 람다는 반환할 때까지 유지됩니다. 람다를 연결하면 저장 공간을 힙에 한 번 할당하며, 연결이 해제되면 게이트가 람다를 소멸시킵니다. 막기, `linked()`, `unlink()`는 [ExGate](#exgate)와 같습니다. [ExHost의 입력 게이트](ExHost.md#입력-게이트)가 이 클래스를 사용합니다. `S`의 기반 클래스 포인터를 받는 멤버 함수를 연결하면 포인터를 변환하는 람다도 같은 방식으로 저장합니다.
 
 **Returns**
 
@@ -272,14 +272,14 @@ public:
 
 **See also**
 
-[`ExGate::link`](#link) · [`ExGate::block`](#block) · [`EtHost`](EtHost.md#입력-게이트)
+[`ExGate::link`](#link) · [`ExGate::block`](#block) · [`ExHost`](ExHost.md#입력-게이트)
 
 ## Examples
 
 센서가 변경을 계기 하나에 알립니다. 계기는 `Ex_Remove`로 스스로 연결을 해제하며, 다시 연결한 뒤 계기가 소멸하면 게이트는 비게 됩니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 
 // 리스너가 하나인 송신자
@@ -323,4 +323,4 @@ int main() {
 
 프로그램은 `value 1`, `value -1`, `linked 0`, `gate 0`을 출력합니다.
 
-[connection.cpp](../../../../libextk/tests/connection.cpp) · [페이지 처음](#exgate-api) · [API 색인](README.md)
+[connection.cpp](../../../../libex2/exux/tests/connection.cpp) · [페이지 처음](#exgate-api) · [API 색인](README.md)

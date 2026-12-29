@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MPL-2.0
  */
 
 // Screen designer, inspector and commands. See workbench.cpp for the
@@ -9,7 +9,7 @@
 #include "editorstyle.h"
 #include "editwin.h"
 #include "builder.h"
-#include "etprojectview.h"
+#include "exprojectview.h"
 #include "projectbuild.h"
 
 #include <algorithm>
@@ -25,18 +25,18 @@ using namespace EditorStyle;
 namespace {
 
 bool isProjectFile(const std::string& path) {
-    EtXmlError err;
-    const auto root = EtXml::parseFile(path, err);
+    ExXmlError err;
+    const auto root = ExXml::parseFile(path, err);
     return root != nullptr && root->name == "Project";
 }
 
-uint32 nodeFlags(const EtXmlNode* node, const EtProp& prop) {
+uint32 nodeFlags(const ExXmlNode* node, const ExProp& prop) {
     const std::string value = UiEditor::hasAttr(node, prop.name)
                                   ? UiEditor::attr(node, prop.name)
                                   : (prop.defval != nullptr ? prop.defval : "");
-    EtValue parsed;
+    ExValue parsed;
     std::string err;
-    return etParseValue(prop, value, parsed, err) ? static_cast<uint32>(parsed.i) : 0U;
+    return exParseValue(prop, value, parsed, err) ? static_cast<uint32>(parsed.i) : 0U;
 }
 
 int32 snap(int32 v, bool enabled = true) noexcept {
@@ -53,7 +53,7 @@ bool extendsSelection(const ExCbInfo* input) noexcept {
 
 // ListBox emits its row Click on release. Carry this gesture's press modifiers
 // only while that synchronous callback runs, never from the latest native event.
-class EditorTreeList final : public EtListBox {
+class EditorTreeList final : public ExListBox {
 public:
     static EditorTreeList* create(ExWidget* parent) {
         auto* tree = new EditorTreeList();
@@ -67,10 +67,10 @@ public:
 protected:
     uint32 onInput(ExCbInfo* info) override {
         if (info->type == Ex_CbButPress) extendPress = extendsSelection(info);
-        if (info->type != Ex_CbButRelease) return EtListBox::onInput(info);
+        if (info->type != Ex_CbButRelease) return ExListBox::onInput(info);
         extendClick = extendPress;
         extendPress = false;
-        const uint32 result = EtListBox::onInput(info);
+        const uint32 result = ExListBox::onInput(info);
         extendClick = false;
         return result;
     }
@@ -101,7 +101,7 @@ std::string joinNames(const std::vector<std::string>& v) {
 // Like appdemo's WgtMenu, keep command data separate from the horizontal headers
 // and vertical popup rows. Use one transparent widget over the window chrome
 // while open so the popup is not clipped by the menu strip or toolbar.
-class EditorMenuBar final : public EtWidget {
+class EditorMenuBar final : public ExBasic {
 public:
     struct Item {
         std::string label; // empty is a separator
@@ -158,23 +158,23 @@ public:
         changed();
     }
 
-    bool key(const EtKey& key) {
+    bool key(const ExKey& key) {
         if (!isOpen()) return false;
-        if ((key.mods & EtModCtrl) != 0U && key.code == EtKeyCode::Char) {
+        if ((key.mods & ExModCtrl) != 0U && key.code == ExKeyCode::Char) {
             dismiss();
             return false; // keep the builder's existing shortcut handling
         }
         const int count = static_cast<int>(groups.size());
         switch (key.code) {
-            case EtKeyCode::Escape: dismiss(); break;
-            case EtKeyCode::Left: show((active + count - 1) % count); break;
-            case EtKeyCode::Right: show((active + 1) % count); break;
-            case EtKeyCode::Up: step(-1); break;
-            case EtKeyCode::Down: step(1); break;
-            case EtKeyCode::Home: focusRow = -1; step(1); break;
-            case EtKeyCode::End: focusRow = -1; step(-1); break;
-            case EtKeyCode::Return: activate(focusRow); break;
-            case EtKeyCode::Char:
+            case ExKeyCode::Escape: dismiss(); break;
+            case ExKeyCode::Left: show((active + count - 1) % count); break;
+            case ExKeyCode::Right: show((active + 1) % count); break;
+            case ExKeyCode::Up: step(-1); break;
+            case ExKeyCode::Down: step(1); break;
+            case ExKeyCode::Home: focusRow = -1; step(1); break;
+            case ExKeyCode::End: focusRow = -1; step(-1); break;
+            case ExKeyCode::Return: activate(focusRow); break;
+            case ExKeyCode::Char:
                 if (key.ch == ' ' || key.text == " ") activate(focusRow);
                 break;
             default: break;
@@ -183,22 +183,22 @@ public:
     }
 
 protected:
-    void paint(ExCairo& cr, const ExCairo::Rect& rc) override {
+    void paint(Exgl& cr, const Exgl::Rect& rc) override {
         const auto rect = [&rc](const ExRect& r) {
-            return ExCairo::Rect(rc.x + r.x, rc.y + r.y, static_cast<float64>(r.w), static_cast<float64>(r.h));
+            return Exgl::Rect(rc.x + r.x, rc.y + r.y, static_cast<float64>(r.w), static_cast<float64>(r.h));
         };
         fillRoundRect(cr.cr(), rect(ExRect(0, 0, getW(), kMenuH)), 0., cPanel);
         fillRoundRect(cr.cr(), rect(ExRect(0, kMenuH - 1, getW(), 1)), 0., cButton);
-        drawLogo(cr.cr(), rect(ExRect(6, 5, kRailW - 12, 20)));
+        drawLogo(AppCr(cr).cr(), rect(ExRect(6, 5, kRailW - 12, 20)));
         for (int i = 0; i < static_cast<int>(groups.size()); ++i) {
             const auto h = rect(header(i));
             if (i == active || i == hoverHeader) {
                 fillRoundRect(cr.cr(), h, 3., i == active ? cAccent : cButton);
             }
-            drawText(cr, groups[static_cast<size_t>(i)].label, h, EtAlignCenter, EtAlignMiddle, cText);
+            drawText(cr, groups[static_cast<size_t>(i)].label, h, ExAlignCenter, ExAlignMiddle, cText);
         }
         if (getW() > 650) {
-            drawText(cr, "extkbldr", rect(ExRect(getW() - 150, 0, 134, kMenuH)), EtAlignRight, EtAlignMiddle, cDim);
+            drawText(cr, "extkbldr", rect(ExRect(getW() - 150, 0, 134, kMenuH)), ExAlignRight, ExAlignMiddle, cDim);
         }
         if (!isOpen()) return;
         const ExRect box = popup();
@@ -222,20 +222,20 @@ protected:
                     // The default Korean font does not always include a check mark.
                     const double x = rc.x + box.x + 14., cy = rc.y + y + h * .5;
                     auto* c = cr.cr();
-                    cr_save(c);
+                    exgl_save(c);
                     source(c, fg);
-                    cr_set_line_width(c, 1.8);
-                    cr_move_to(c, x - 5., cy);
-                    cr_line_to(c, x - 1., cy + 4.);
-                    cr_line_to(c, x + 6., cy - 4.);
-                    cr_stroke(c);
-                    cr_restore(c);
+                    exgl_set_line_width(c, 1.8);
+                    exgl_move_to(c, x - 5., cy);
+                    exgl_line_to(c, x - 1., cy + 4.);
+                    exgl_line_to(c, x + 6., cy - 4.);
+                    exgl_stroke(c);
+                    exgl_restore(c);
                 }
                 drawText(cr, item.label, rect(ExRect(box.x + 26, y, box.w - 34 - shortcutW, h)),
-                         EtAlignLeft, EtAlignMiddle, fg);
+                         ExAlignLeft, ExAlignMiddle, fg);
                 if (shortcutW > 0) {
                     drawText(cr, item.shortcut, rect(ExRect(box.x + box.w - shortcutW - 8, y, shortcutW, h)),
-                             EtAlignRight, EtAlignMiddle, enabled && i != focusRow ? cDim : fg);
+                             ExAlignRight, ExAlignMiddle, enabled && i != focusRow ? cDim : fg);
                 }
             }
             y += h;
@@ -396,25 +396,33 @@ EdField* EdField::create(ExWidget* parent, EditorView* v) {
     return f;
 }
 
-void EdField::paint(ExCairo& cr, const ExCairo::Rect& rc) {
-    cr_t* c = cr.cr();
+static constexpr float64 swatchWidth = 22.;
+
+float64 EdField::textWidth() const {
+    uint32 color = 0U;
+    const bool show = swatch && exParseColor(getText().empty() ? getPlaceholder() : getText(), color);
+    return std::max(1., ExTextField::textWidth() - (show ? swatchWidth : 0.));
+}
+
+void EdField::paint(Exgl& cr, const Exgl::Rect& rc) {
+    exgl_t* c = cr.cr();
     fillRoundRect(c, rc, radius, bg);
     strokeRoundRect(c, rc, radius, 1., isFocused() ? cAccent : bg);
     float64 right = rc.x + rc.w - 6.;
     if (swatch) {
         uint32 col = 0U;
         const std::string& v = getText().empty() ? getPlaceholder() : getText();
-        if (etParseColor(v, col)) {
-            const ExCairo::Rect sw(right - 16., rc.y + (rc.h - 16.) / 2., 16., 16.);
+        if (exParseColor(v, col)) {
+            const Exgl::Rect sw(right - 16., rc.y + (rc.h - 16.) / 2., 16., 16.);
             fillRoundRect(c, sw, 2., 0xFFFFFFFFU);
-            fillRoundRect(c, ExCairo::Rect(sw.x, sw.y, 8., 8.), 0., 0xFFC0C0C0U);
-            fillRoundRect(c, ExCairo::Rect(sw.x + 8., sw.y + 8., 8., 8.), 0., 0xFFC0C0C0U);
+            fillRoundRect(c, Exgl::Rect(sw.x, sw.y, 8., 8.), 0., 0xFFC0C0C0U);
+            fillRoundRect(c, Exgl::Rect(sw.x + 8., sw.y + 8., 8., 8.), 0., 0xFFC0C0C0U);
             fillRoundRect(c, sw, 2., col);
             strokeRoundRect(c, sw, 2., 1., 0xFF5A5A5AU);
-            right -= 22.;
+            right -= swatchWidth;
         }
     }
-    const ExCairo::Rect in(rc.x + 6., rc.y, std::max(1., right - (rc.x + 6.)), rc.h);
+    const Exgl::Rect in(rc.x + 6., rc.y, std::max(1., right - (rc.x + 6.)), rc.h);
     paintText(cr, in, getEnabled() ? cText : cDim, 0xFF929292U);
 }
 
@@ -422,7 +430,7 @@ uint32 EdField::onInput(ExCbInfo* cbinfo) {
     if (cbinfo->type == Ex_CbButPress && view != nullptr) {
         view->focusField(this);
     }
-    return EtTextField::onInput(cbinfo);
+    return ExTextField::onInput(cbinfo);
 }
 
 // DesignOverlay
@@ -440,7 +448,7 @@ DesignOverlay* DesignOverlay::create(ExWidget* parent, EditorView* v) {
     return o;
 }
 
-void DesignOverlay::paint(ExCairo& cr, const ExCairo::Rect& rc) {
+void DesignOverlay::paint(Exgl& cr, const Exgl::Rect& rc) {
     view->paintOverlay(cr, rc);
 }
 
@@ -474,7 +482,7 @@ void EditorView::windowSizeFor(int32 sw, int32 sh, int32& w, int32& h) noexcept 
     h = kChromeTop + std::max(sh + 2 * kPad, 640) + kStatusH;
 }
 
-EditorView::EditorView(UiEditor& editor, EtHost& h, std::unique_ptr<EtProject> initialProject)
+EditorView::EditorView(UiEditor& editor, ExHost& h, std::unique_ptr<ExProject> initialProject)
     : ed(editor), host(h), winW(0), winH(0), screenW(0), screenH(0)
     , documentW(0), documentH(0), previewScale(100), gridEnabled(true)
     , chromeRoot(nullptr), menus(nullptr), pnlTool(nullptr), pnlLeft(nullptr), pnlDesign(nullptr), pnlRight(nullptr)
@@ -500,21 +508,21 @@ EditorView::EditorView(UiEditor& editor, EtHost& h, std::unique_ptr<EtProject> i
         setProject(std::move(initialProject), startup);
     }
     selectedPaths.push_back(UiPath());
-    // The editor and document use separate registries. Keep an explicit ET_FONT.
+    // The editor and document use separate registries. Keep an explicit EX_FONT.
     std::string fallback;
-    auto& fonts = EtRes::get();
-    const auto base = etJoinPath(etBuilderSourceDir(), "appdemo/res");
+    auto& fonts = ExRes::get();
+    const auto base = exJoinPath(exBuilderSourceDir(), "appdemo/res");
     if (fonts.ensureDefaultFont(base, &fallback) && !fallback.empty()) {
-        (void)etSetEnv("ET_FONT", fallback, false);
+        (void)exSetEnv("EX_FONT", fallback, false);
     }
-    const auto coding = etJoinPath(base, "font/NanumGothicCoding.ttf");
-    if (!fonts.hasFont("__editorCode") && etFileExists(coding)) {
+    const auto coding = exJoinPath(base, "font/NanumGothicCoding.ttf");
+    if (!fonts.hasFont("__editorCode") && exFileExists(coding)) {
         std::string error;
         (void)fonts.loadFont("__editorCode", coding, error);
     }
-    workDir = project ? etDirName(project->path) : ed.baseDir();
+    workDir = project ? exDirName(project->path) : ed.baseDir();
     buildChrome();
-    host.textTarget = [this]() -> EtTextInputTarget* {
+    host.textTarget = [this]() -> ExTextInputTarget* {
         if (!dialogOpen() && focus && host.window()->getFocused() == focus) return focus;
         return nullptr;
     };
@@ -532,7 +540,7 @@ void EditorView::shutdown() {
     projectBuildTimer.stop();
     projectBuild.reset();
     fileDlg.cancel();
-    EtWidget::globalHook = nullptr;
+    ExBasic::globalHook = nullptr;
     if (menus != nullptr) menus->dismiss();
     clearProjectTestWidgets();
     testProject.reset();
@@ -544,16 +552,16 @@ void EditorView::buildChrome() {
     const int32 midW = winW - kRailW - kLeftW - kRightW;
     const int32 midH = winH - kChromeTop - kStatusH;
 
-    // Combo boxes attach their popups to the highest EtWidget ancestor. Give the
+    // Combo boxes attach their popups to the highest ExBasic ancestor. Give the
     // toolbar combo a full-window ancestor so its list can open below the bar.
-    chromeRoot = EtPanel::create(host.window());
+    chromeRoot = ExPanel::create(host.window());
     chromeRoot->setGeometry(0, 0, winW, winH);
     chromeRoot->setBg(cDesign);
 
     // toolbar
-    pnlTool = EtPanel::create(chromeRoot);
+    pnlTool = ExPanel::create(chromeRoot);
     pnlTool->setGeometry(0, kMenuH, winW, kToolH);
-    pnlTool->setAnchor(EtAnchorLeft | EtAnchorRight | EtAnchorTop);
+    pnlTool->setAnchor(ExAnchorLeft | ExAnchorRight | ExAnchorTop);
     pnlTool->setBg(cBar);
     struct Tool {
         const char* text;
@@ -579,21 +587,21 @@ void EditorView::buildChrome() {
     for (const Tool& t : tools) {
         if (!t.text) continue;
         auto* b = mkButton(pnlTool, 0, 6, 60, 28, t.text, cBar, 12);
-        b->on(EtEvent::Click, [fn = t.fn](EtWidget&, int32) { fn(); });
+        b->on(ExEvent::Click, [fn = t.fn](ExBasic&, int32) { fn(); });
         toolButtons[t.text] = b;
     }
     btnTest = toolButton("테스트");
     btnTest->setBg(cAccent);
     btnTest->setFg(0xFFFFFFFFU);
     toolButton("격자/스냅")->setBg(0xFF094771U);
-    cbPreview = chrome(EtComboBox::create(pnlTool));
+    cbPreview = chrome(ExComboBox::create(pnlTool));
     cbPreview->setGeometry(0, 6, 86, 28);
     cbPreview->setBg(cField);
     cbPreview->setRadius(2);
     cbPreview->setItems("100%|75%|50%");
     cbPreview->setSelected(previewScale == 100 ? 0 : (previewScale == 75 ? 1 : 2));
     cbPreview->setMaxVisible(3);
-    cbPreview->on(EtEvent::Change, [this](EtWidget&, int32 v) {
+    cbPreview->on(ExEvent::Change, [this](ExBasic&, int32 v) {
         static constexpr int32 scales[] = { 100, 75, 50 };
         if (v >= 0 && v < 3) setPreviewScale(scales[v]);
     });
@@ -605,24 +613,24 @@ void EditorView::buildChrome() {
     fldPath->key = "__path";
 
     // left: palette and tree
-    pnlLeft = EtPanel::create(chromeRoot);
+    pnlLeft = ExPanel::create(chromeRoot);
     pnlLeft->setGeometry(kRailW, kMenuH, kLeftW, midH + kToolH);
-    pnlLeft->setAnchor(EtAnchorLeft | EtAnchorTop | EtAnchorBottom);
+    pnlLeft->setAnchor(ExAnchorLeft | ExAnchorTop | ExAnchorBottom);
     pnlLeft->setBg(cPanel);
     const int32 bw = (kLeftW - 26) / 2;
     lblPalette = mkLabel(pnlLeft, 10, 6, bw, 24, "");
     btnPalettePrev = mkButton(pnlLeft, 10, 6, 24, 24, "<");
     btnPaletteNext = mkButton(pnlLeft, 10 + bw - 24, 6, 24, 24, ">");
-    btnPalettePrev->on(EtEvent::Click, [this](EtWidget&, int32) { updatePalette(-1); });
-    btnPaletteNext->on(EtEvent::Click, [this](EtWidget&, int32) { updatePalette(1); });
+    btnPalettePrev->on(ExEvent::Click, [this](ExBasic&, int32) { updatePalette(-1); });
+    btnPaletteNext->on(ExEvent::Click, [this](ExBasic&, int32) { updatePalette(1); });
     // Screen is a document root. Use the same unsaved-change check as File > New.
     auto* newScreen = mkButton(pnlLeft, 16 + bw, 6, bw, 24, "+ Screen", cButton, 12);
-    newScreen->on(EtEvent::Click, [this](EtWidget&, int32) { cmdNew(); });
-    for (const EtClass* k : EtRegistry::all()) {
+    newScreen->on(ExEvent::Click, [this](ExBasic&, int32) { cmdNew(); });
+    for (const ExClass* k : ExRegistry::all()) {
         if (!UiEditor::canPlace(k)) continue;
         const int32 column = static_cast<int32>(palette.size() % 2);
         auto* b = mkButton(pnlLeft, 10 + column * (bw + 6), 0, bw, 30, k->tag, cButton, 12);
-        b->on(EtEvent::Click, [this, k](EtWidget&, int32) { arm(armedClass == k ? nullptr : k); });
+        b->on(ExEvent::Click, [this, k](ExBasic&, int32) { arm(armedClass == k ? nullptr : k); });
         palette.emplace_back(k, b);
     }
     lblTree = mkLabel(pnlLeft, 10, 0, kLeftW - 20, 24, "위젯 트리");
@@ -632,18 +640,18 @@ void EditorView::buildChrome() {
     lstTree->setBorderWidth(0);
     lstTree->setBorderColor(0xFF454545U);
     lstTree->setItemHeight(22);
-    lstTree->on(EtEvent::Click, [this](EtWidget& sender, int32 v) {
+    lstTree->on(ExEvent::Click, [this](ExBasic& sender, int32 v) {
         if (v >= 0 && v < static_cast<int32>(treePaths.size())) {
             select(treePaths[static_cast<size_t>(v)], static_cast<EditorTreeList&>(sender).extendsClick());
         }
     });
 
     // center: design canvas
-    pnlDesign = EtPanel::create(chromeRoot);
+    pnlDesign = ExPanel::create(chromeRoot);
     pnlDesign->setGeometry(kRailW + kLeftW, kChromeTop, midW, midH);
-    pnlDesign->setAnchor(EtAnchorLeft | EtAnchorRight | EtAnchorTop | EtAnchorBottom);
+    pnlDesign->setAnchor(ExAnchorLeft | ExAnchorRight | ExAnchorTop | ExAnchorBottom);
     pnlDesign->setBg(cDesign);
-    designHost = EtPanel::create(pnlDesign);
+    designHost = ExPanel::create(pnlDesign);
     designHost->setGeometry(kPad, kPad, 1, 1);
     overlay = DesignOverlay::create(pnlDesign, this);
     overlay->setGeometry(0, 0, midW, midH);
@@ -651,31 +659,31 @@ void EditorView::buildChrome() {
     overlay->setVisible(!testMode);
 
     // right: inspector
-    pnlRight = EtPanel::create(chromeRoot);
+    pnlRight = ExPanel::create(chromeRoot);
     pnlRight->setGeometry(winW - kRightW, kChromeTop, kRightW, midH);
-    pnlRight->setAnchor(EtAnchorRight | EtAnchorTop | EtAnchorBottom);
+    pnlRight->setAnchor(ExAnchorRight | ExAnchorTop | ExAnchorBottom);
     pnlRight->setBg(cPanel);
     lblHeader = mkLabel(pnlRight, 12, 6, kRightW - 24, 30, "", cText, 15);
-    tabInspector = chrome(EtTabBar::create(pnlRight));
+    tabInspector = chrome(ExTabBar::create(pnlRight));
     tabInspector->setGeometry(12, 40, kRightW - 24, 32);
     tabInspector->setItems("속성|콜백|리소스");
     tabInspector->setBg(cDesign);
     tabInspector->setRadius(2);
     tabInspector->setSelected(tab);
-    tabInspector->on(EtEvent::Change, [this](EtWidget&, int32 v) { setTab(v); });
-    inspClip = EtPanel::create(pnlRight);
+    tabInspector->on(ExEvent::Change, [this](ExBasic&, int32 v) { setTab(v); });
+    inspClip = ExPanel::create(pnlRight);
     inspClip->setGeometry(0, 80, kRightW, midH - 80);
-    inspClip->setAnchor(EtAnchorLeft | EtAnchorTop | EtAnchorBottom);
+    inspClip->setAnchor(ExAnchorLeft | ExAnchorTop | ExAnchorBottom);
 
     buildWorkbench();
 
     // status
     lblStatus = mkLabel(chromeRoot, 0, winH - kStatusH, winW, kStatusH, statusMsg, statusErr ? cError : cDim, 12);
-    lblStatus->setAnchor(EtAnchorLeft | EtAnchorRight | EtAnchorBottom);
+    lblStatus->setAnchor(ExAnchorLeft | ExAnchorRight | ExAnchorBottom);
     lblStatus->setBg(cAccent);
     lblPosition = mkLabel(chromeRoot, winW - 214, winH - kStatusH, 202, kStatusH, "", 0xFFFFFFFFU, 12);
-    lblPosition->setAlign(EtAlignRight);
-    lblPosition->setAnchor(EtAnchorRight | EtAnchorBottom);
+    lblPosition->setAlign(ExAlignRight);
+    lblPosition->setAnchor(ExAnchorRight | ExAnchorBottom);
     layoutWorkbench();
     buildMenuBar();
 
@@ -767,9 +775,9 @@ void EditorView::buildMenuBar() {
             { "프로젝트 테스트", "Ctrl+T", [this] { cmdTest(!testMode); }, {}, [this] { return testMode; } },
             {},
         } };
-        for (const EtProjectModule& module : project->modules) {
+        for (const ExProjectModule& module : project->modules) {
             const std::string id = module.id;
-            const char* kind = module.kind == EtProjectModule::Dialog ? "Dialog" : "Window";
+            const char* kind = module.kind == ExProjectModule::Dialog ? "Dialog" : "Window";
             group.items.emplace_back(id, kind, [this, id] { cmdSwitchModule(id); },
                                      [this] { return !dialogOpen(); }, [this, id] { return activeModule == id; });
         }
@@ -780,7 +788,7 @@ void EditorView::buildMenuBar() {
     shiftFonts(menus, fontOffset);
 }
 
-EtWidget* EditorView::menuBar() const noexcept {
+ExBasic* EditorView::menuBar() const noexcept {
     return menus;
 }
 
@@ -788,11 +796,11 @@ bool EditorView::menuIsOpen() const noexcept {
     return menus != nullptr && menus->isOpen();
 }
 
-EtComboBox* EditorView::openCombo() const {
+ExComboBox* EditorView::openCombo() const {
     if (cbPreview->isOpen()) return cbPreview;
     for (const auto& row : editors) {
-        if (row.second && ExIsBase<EtComboBox>(row.second)) {
-            auto* combo = static_cast<EtComboBox*>(row.second);
+        if (row.second && ExIsBase<ExComboBox>(row.second)) {
+            auto* combo = static_cast<ExComboBox*>(row.second);
             if (combo->isOpen()) return combo;
         }
     }
@@ -838,32 +846,32 @@ bool EditorView::connectHost() {
            host.onResize.link(this, &EditorView::onResize).linked();
 }
 
-uint32 EditorView::onKey(EtHost*, EtHostKey* e) {
+uint32 EditorView::onKey(ExHost*, ExHostKey* e) {
     e->consumed = key(e->key);
     return Ex_Continue;
 }
 
-uint32 EditorView::onPointerDown(EtHost*, const EtHostPoint* p) {
+uint32 EditorView::onPointerDown(ExHost*, const ExHostPoint* p) {
     pointerDown(p->x, p->y);
     return Ex_Continue;
 }
 
-uint32 EditorView::onButton(EtHost*, const EtHostButton* b) {
+uint32 EditorView::onButton(ExHost*, const ExHostButton* b) {
     (void)button(b->button, b->x, b->y);
     return Ex_Continue;
 }
 
-uint32 EditorView::onClose(EtHost*, EtHostClose* c) {
+uint32 EditorView::onClose(ExHost*, ExHostClose* c) {
     c->allow = closeRequest();
     return Ex_Continue;
 }
 
-uint32 EditorView::onFrame(EtHost*, EtHostFrame*) {
+uint32 EditorView::onFrame(ExHost*, ExHostFrame*) {
     frame();
     return Ex_Continue;
 }
 
-uint32 EditorView::onResize(EtHost*, const EtHostSize* s) {
+uint32 EditorView::onResize(ExHost*, const ExHostSize* s) {
     resize(s->width, s->height);
     return Ex_Continue;
 }
@@ -889,14 +897,14 @@ void EditorView::frame() {
     updateTitle();
 }
 
-EtXmlButton* EditorView::toolButton(const std::string& name) const {
+ExXmlButton* EditorView::toolButton(const std::string& name) const {
     auto it = toolButtons.find(name);
     return (it != toolButtons.end()) ? it->second : nullptr;
 }
 
 void EditorView::toggleGrid() {
     gridEnabled = !gridEnabled;
-    if (EtXmlButton* b = toolButton("격자/스냅")) b->setBg(gridEnabled ? 0xFF094771U : cBar);
+    if (ExXmlButton* b = toolButton("격자/스냅")) b->setBg(gridEnabled ? 0xFF094771U : cBar);
     if (overlay != nullptr) overlay->refresh();
     status(gridEnabled ? "격자 표시와 스냅 켬" : "격자 표시와 스냅 끔");
 }
@@ -909,7 +917,7 @@ void EditorView::setPreviewScale(int32 scale) {
         if (cbPreview->getSelected() != i) cbPreview->setSelected(i);
     }
     if (projectPreview != nullptr && projectTestHost != nullptr) {
-        const EtProjectModule* startup = testProject->module(testProject->startup);
+        const ExProjectModule* startup = testProject->module(testProject->startup);
         const int32 w = std::max(1, (startup->model.root->intProp("w", 0) * previewScale + 50) / 100);
         const int32 h = std::max(1, (startup->model.root->intProp("h", 0) * previewScale + 50) / 100);
         projectTestHost->setGeometry(kPad, kPad, w, h);
@@ -959,7 +967,7 @@ void EditorView::updateToolbar() {
 
 void EditorView::updateTitle() {
     const std::string name = textMode ? (textEditor->path().empty() ? "새 텍스트 파일" : textEditor->path()) : project != nullptr
-        ? (project->title.empty() ? etBaseName(project->path) : project->title) + " [" + activeModule + "] — " + ed.getPath()
+        ? (project->title.empty() ? exBaseName(project->path) : project->title) + " [" + activeModule + "] — " + ed.getPath()
         : (ed.getPath().empty() ? std::string("새 문서") : ed.getPath() + (untitled ? " (저장 안 됨)" : ""));
     const std::string t = "extkbldr - " + name + (isDirty() || textEditor->isDirty() ? " *" : "");
     if (t != lastTitle) {
@@ -984,10 +992,10 @@ void EditorView::edited() {
 }
 
 void EditorView::rebuildDesign() {
-    EtModel m;
+    ExModel m;
     if (!ed.model(m)) {
-        for (const EtDiag& d : m.diags) {
-            if (d.level == EtDiag::Error) {
+        for (const ExDiag& d : m.diags) {
+            if (d.level == ExDiag::Error) {
                 status("문서 오류: " + d.message, true);
                 break;
             }
@@ -1014,12 +1022,12 @@ void EditorView::rebuildDesign() {
 
 void EditorView::rebuildItems() {
     items.clear();
-    EtWidget* screen = doc.screen();
+    ExBasic* screen = doc.screen();
     if (screen == nullptr) {
         return;
     }
-    std::function<void(const EtXmlNode*, EtWidget*, UiPath&, int32, int32, const ExRect&, int)> rec =
-        [&](const EtXmlNode* n, EtWidget* live, UiPath& p, int32 ox, int32 oy, const ExRect& clip, int depth) {
+    std::function<void(const ExXmlNode*, ExBasic*, UiPath&, int32, int32, const ExRect&, int)> rec =
+        [&](const ExXmlNode* n, ExBasic* live, UiPath& p, int32 ox, int32 oy, const ExRect& clip, int depth) {
             EditorItem it;
             it.path = p;
             it.klass = UiEditor::classOf(n);
@@ -1037,11 +1045,11 @@ void EditorView::rebuildItems() {
             const auto ch = ed.children(n);
             ExWidget* lc = (live != nullptr) ? live->getChildHead() : nullptr;
             for (size_t i = 0; i < ch.size(); ++i) {
-                while (lc != nullptr && (!ExIsBase<EtWidget>(lc) || ExIsBase<EtComboPopup>(lc))) {
+                while (lc != nullptr && (!ExIsBase<ExBasic>(lc) || ExIsBase<ExComboPopup>(lc))) {
                     lc = lc->getBroNext();
                 }
                 p.push_back(static_cast<int>(i));
-                rec(ch[i], static_cast<EtWidget*>(lc), p, rc.x, rc.y, cl, depth + 1);
+                rec(ch[i], static_cast<ExBasic*>(lc), p, rc.x, rc.y, cl, depth + 1);
                 p.pop_back();
                 if (lc != nullptr) {
                     lc = lc->getBroNext();
@@ -1056,7 +1064,7 @@ void EditorView::rebuildTree() {
     std::string text;
     treePaths.clear();
     int selIndex = -1;
-    ed.walk([&](const UiPath& p, const EtXmlNode* n, int depth) {
+    ed.walk([&](const UiPath& p, const ExXmlNode* n, int depth) {
         std::string id = UiEditor::attr(n, "id");
         if (id.empty()) {
             const int idx = itemIndex(p);
@@ -1089,7 +1097,7 @@ void EditorView::setTab(int t) {
     needPanels = true;
 }
 
-EtWidget* EditorView::rowEditor(const std::string& key) const {
+ExBasic* EditorView::rowEditor(const std::string& key) const {
     auto it = editors.find(key);
     return (it != editors.end()) ? it->second : nullptr;
 }
@@ -1118,15 +1126,15 @@ void EditorView::rebuildInspector() {
     fields.clear();
     editors.clear();
 
-    const EtXmlNode* n = ed.node(sel);
+    const ExXmlNode* n = ed.node(sel);
     if (n == nullptr) {
         sel.clear();
         selectedPaths.assign(1U, sel);
         n = ed.root();
     }
-    const EtClass* k = UiEditor::classOf(n);
+    const ExClass* k = UiEditor::classOf(n);
     const int idx = itemIndex(sel);
-    const EtWidget* live = (idx >= 0) ? items[static_cast<size_t>(idx)].live : nullptr;
+    const ExBasic* live = (idx >= 0) ? items[static_cast<size_t>(idx)].live : nullptr;
     std::string id = UiEditor::attr(n, "id");
     if (id.empty() && live != nullptr) {
         id = live->getId() + " (자동)";
@@ -1135,16 +1143,16 @@ void EditorView::rebuildInspector() {
                             ? std::to_string(selectedPaths.size()) + "개 선택  "
                             : std::string("<") + n->name + ">  ") + id);
 
-    inspRows = EtPanel::create(inspClip);
+    inspRows = ExPanel::create(inspClip);
     inspRows->setEnabled(!testMode);
     int32 y = 4;
     if (tab == 0) {
-        std::vector<const EtProp*> all;
+        std::vector<const ExProp*> all;
         k->collectProps(all);
-        std::vector<const EtProp*> order;
+        std::vector<const ExProp*> order;
         static const char* const kFirst[] = { "id", "x", "y", "w", "h" };
         for (const char* f : kFirst) {
-            const EtProp* p = k->findProp(f);
+            const ExProp* p = k->findProp(f);
             if (p != nullptr) {
                 order.push_back(p);
             }
@@ -1152,12 +1160,12 @@ void EditorView::rebuildInspector() {
         for (size_t i = 0; i < k->nprops; ++i) {
             order.push_back(&k->props[i]);
         }
-        for (const EtProp* p : all) {
+        for (const ExProp* p : all) {
             if (std::find(order.begin(), order.end(), p) == order.end()) {
                 order.push_back(p);
             }
         }
-        for (const EtProp* p : order) {
+        for (const ExProp* p : order) {
             if (selectedPaths.size() > 1U) {
                 if (strcmp(p->name, "id") == 0) {
                     continue;
@@ -1166,8 +1174,8 @@ void EditorView::rebuildInspector() {
                 bool mixed = false;
                 const std::string first = UiEditor::attr(ed.node(selectedPaths.front()), p->name);
                 for (size_t i = 1; i < selectedPaths.size(); ++i) {
-                    const EtClass* other = UiEditor::classOf(ed.node(selectedPaths[i]));
-                    const EtProp* op = (other != nullptr) ? other->findProp(p->name) : nullptr;
+                    const ExClass* other = UiEditor::classOf(ed.node(selectedPaths[i]));
+                    const ExProp* op = (other != nullptr) ? other->findProp(p->name) : nullptr;
                     if (op == nullptr || op->type != p->type) {
                         common = false;
                         break;
@@ -1193,21 +1201,21 @@ void EditorView::rebuildInspector() {
     } else if (tab == 1) {
         bool any = selectedPaths.size() > 1U;
         const bool single = selectedPaths.size() == 1U;
-        const EtProjectLink* projectClick = project != nullptr && single
+        const ExProjectLink* projectClick = project != nullptr && single
             ? project->link(activeModule, UiEditor::attr(n, "id")) : nullptr;
-        if (project != nullptr && single && k->hasEvent(EtEvent::Click)) {
+        if (project != nullptr && single && k->hasEvent(ExEvent::Click)) {
             addProjectLinkRow(inspRows, y, n);
         }
         if (selectedPaths.size() > 1U) {
             (void)mkLabel(inspRows, 12, y, kRightW - 24, 40, "콜백은 한 위젯씩 편집하세요. 트리에서 Shift+클릭으로 단일 선택할 수 있습니다.", 0xFF929292U, 11);
             y += 44;
         }
-        for (int e = 0; single && e < static_cast<int>(EtEvent::Max); ++e) {
-            if (k->hasEvent(static_cast<EtEvent>(e))) {
-                if (static_cast<EtEvent>(e) == EtEvent::Click && projectClick != nullptr) {
+        for (int e = 0; single && e < static_cast<int>(ExEvent::Max); ++e) {
+            if (k->hasEvent(static_cast<ExEvent>(e))) {
+                if (static_cast<ExEvent>(e) == ExEvent::Click && projectClick != nullptr) {
                     (void)mkLabel(inspRows, 12, y, kRightW - 24, 26, "onClick은 프로젝트 링크가 사용합니다.", cDim, 12);
                 } else {
-                    addEventRow(inspRows, y, static_cast<EtEvent>(e), n);
+                    addEventRow(inspRows, y, static_cast<ExEvent>(e), n);
                 }
                 y += kRowH;
                 any = true;
@@ -1232,24 +1240,24 @@ void EditorView::rebuildInspector() {
             y += 24;
         }
         for (const std::string& h : hs) {
-            (void)mkLabel(inspRows, 20, y, kRightW - 32, 22, "void " + h + "(EtWidget& sender, int32 value)", cDim, 12);
+            (void)mkLabel(inspRows, 20, y, kRightW - 32, 22, "void " + h + "(ExBasic& sender, int32 value)", cDim, 12);
             y += 24;
         }
         y += 10;
-        EtXmlButton* gen = mkButton(inspRows, 12, y, 140, 34, "코드 생성", cAccent);
-        gen->on(EtEvent::Click, [this](EtWidget&, int32) { cmdGenerate(); });
+        ExXmlButton* gen = mkButton(inspRows, 12, y, 140, 34, "코드 생성", cAccent);
+        gen->on(ExEvent::Click, [this](ExBasic&, int32) { cmdGenerate(); });
         y += 44;
         const std::string where = project != nullptr
-            ? etJoinPath(etDirName(project->path), std::string(ExPath::fileStem(project->path)) + "_project.{h,cpp}")
+            ? exJoinPath(exDirName(project->path), std::string(ExPath::fileStem(project->path)) + "_project.{h,cpp}")
             : (ed.getPath().empty() ? std::string("(먼저 저장하세요)")
-                                    : etJoinPath(ed.baseDir(), std::string(ExPath::fileStem(ed.getPath())) + "*.{h,cpp}"));
+                                    : exJoinPath(ed.baseDir(), std::string(ExPath::fileStem(ed.getPath())) + "*.{h,cpp}"));
         (void)mkLabel(inspRows, 12, y, kRightW - 24, 20, "위치: " + where, 0xFF929292U, 11);
         y += 24;
     } else {
-        EtXmlButton* addFont = mkButton(inspRows, 12, y, 132, 30, "폰트 추가", cAccent, 12);
-        addFont->on(EtEvent::Click, [this](EtWidget&, int32) { cmdAddResource(true); });
-        EtXmlButton* addImage = mkButton(inspRows, 150, y, 132, 30, "이미지 추가", cButton, 12);
-        addImage->on(EtEvent::Click, [this](EtWidget&, int32) { cmdAddResource(false); });
+        ExXmlButton* addFont = mkButton(inspRows, 12, y, 132, 30, "폰트 추가", cAccent, 12);
+        addFont->on(ExEvent::Click, [this](ExBasic&, int32) { cmdAddResource(true); });
+        ExXmlButton* addImage = mkButton(inspRows, 150, y, 132, 30, "이미지 추가", cButton, 12);
+        addImage->on(ExEvent::Click, [this](ExBasic&, int32) { cmdAddResource(false); });
         y += 40;
         const std::vector<UiResource> resources = ed.resources();
         if (resources.empty()) {
@@ -1261,13 +1269,13 @@ void EditorView::rebuildInspector() {
                           std::string(resource.font ? "Font  " : "Image  ") + resource.id +
                               (resource.isDefault ? "  (기본)" : ""), cText, 12);
             if (resource.font && !resource.isDefault) {
-                EtXmlButton* makeDefault = mkButton(inspRows, kRightW - 116, y, 48, 22, "기본", cButton, 11);
-                makeDefault->on(EtEvent::Click, [this, id = resource.id](EtWidget&, int32) {
+                ExXmlButton* makeDefault = mkButton(inspRows, kRightW - 116, y, 48, 22, "기본", cButton, 11);
+                makeDefault->on(ExEvent::Click, [this, id = resource.id](ExBasic&, int32) {
                     cmdSetDefaultFont(id);
                 });
             }
-            EtXmlButton* remove = mkButton(inspRows, kRightW - 62, y, 48, 22, "삭제", cButton, 11);
-            remove->on(EtEvent::Click, [this, resource](EtWidget&, int32) {
+            ExXmlButton* remove = mkButton(inspRows, kRightW - 62, y, 48, 22, "삭제", cButton, 11);
+            remove->on(ExEvent::Click, [this, resource](ExBasic&, int32) {
                 cmdRemoveResource(resource.font, resource.id);
             });
             y += 22;
@@ -1293,8 +1301,8 @@ void EditorView::rebuildInspector() {
     }
 }
 
-void EditorView::addPropRow(EtWidget* rows, int32 y, const EtProp* p, const EtXmlNode* n,
-                            const EtWidget* live, bool mixed) {
+void EditorView::addPropRow(ExBasic* rows, int32 y, const ExProp* p, const ExXmlNode* n,
+                            const ExBasic* live, bool mixed) {
     const std::string name = p->name;
     bool set = UiEditor::hasAttr(n, name);
     if (selectedPaths.size() > 1U) {
@@ -1316,18 +1324,18 @@ void EditorView::addPropRow(EtWidget* rows, int32 y, const EtProp* p, const EtXm
             liveVal = authored;
         }
     }
-    EtWidget* editor = nullptr;
+    ExBasic* editor = nullptr;
     switch (p->type) {
-        case EtType::Boolean: {
-            EtSwitch* sw = EtSwitch::create(rows);
+        case ExType::Boolean: {
+            ExSwitch* sw = ExSwitch::create(rows);
             sw->setGeometry(ex, y + 3, 44, 22);
             sw->setChecked(!mixed && liveVal == "true");
-            sw->on(EtEvent::Change, [this, name](EtWidget&, int32 v) { (void)applyAttr(name, v ? "true" : "false"); });
+            sw->on(ExEvent::Change, [this, name](ExBasic&, int32 v) { (void)applyAttr(name, v ? "true" : "false"); });
             editor = sw;
             break;
         }
-        case EtType::Enum: {
-            EtComboBox* cb = chrome(EtComboBox::create(rows));
+        case ExType::Enum: {
+            ExComboBox* cb = chrome(ExComboBox::create(rows));
             cb->setGeometry(ex, y + 1, ew, 26);
             std::string itemsText;
             int32 selIdx = -1;
@@ -1341,16 +1349,16 @@ void EditorView::addPropRow(EtWidget* rows, int32 y, const EtProp* p, const EtXm
             cb->setSelected(selIdx);
             cb->setMaxVisible(8);
             const char* const* names = p->enumNames;
-            cb->on(EtEvent::Change, [this, name, names](EtWidget&, int32 v) { (void)applyAttr(name, names[v]); });
+            cb->on(ExEvent::Change, [this, name, names](ExBasic&, int32 v) { (void)applyAttr(name, names[v]); });
             editor = cb;
             break;
         }
-        case EtType::Font:
-        case EtType::Image: {
-            EtComboBox* cb = chrome(EtComboBox::create(rows));
+        case ExType::Font:
+        case ExType::Image: {
+            ExComboBox* cb = chrome(ExComboBox::create(rows));
             cb->setGeometry(ex, y + 1, ew, 26);
-            const std::vector<std::string> ids = ed.resourceIds(p->type == EtType::Font);
-            std::string itemsText = (p->type == EtType::Font) ? "(기본 폰트)" : "(없음)";
+            const std::vector<std::string> ids = ed.resourceIds(p->type == ExType::Font);
+            std::string itemsText = (p->type == ExType::Font) ? "(기본 폰트)" : "(없음)";
             int32 selIdx = mixed ? -1 : 0;
             const std::string cur = mixed ? std::string() : UiEditor::attr(n, name);
             for (size_t i = 0; i < ids.size(); ++i) {
@@ -1362,13 +1370,13 @@ void EditorView::addPropRow(EtWidget* rows, int32 y, const EtProp* p, const EtXm
             cb->setItems(itemsText);
             cb->setSelected(selIdx);
             cb->setMaxVisible(8);
-            cb->on(EtEvent::Change, [this, name, ids](EtWidget&, int32 v) {
+            cb->on(ExEvent::Change, [this, name, ids](ExBasic&, int32 v) {
                 (void)applyAttr(name, (v <= 0) ? std::string() : ids[static_cast<size_t>(v - 1)]);
             });
             editor = cb;
             break;
         }
-        case EtType::Flags: {
+        case ExType::Flags: {
             uint32 all = ~0U, any = 0U;
             for (const UiPath& path : selectedPaths) {
                 const uint32 flags = nodeFlags(ed.node(path), *p);
@@ -1386,13 +1394,13 @@ void EditorView::addPropRow(EtWidget* rows, int32 y, const EtProp* p, const EtXm
                 const uint32 bit = 1U << i;
                 const bool checked = (all & bit) != 0U;
                 const std::string flag = p->enumNames[i];
-                EtXmlButton* chip = mkButton(rows, ex + static_cast<int32>(i) * (chipW + gap), y + 1,
+                ExXmlButton* chip = mkButton(rows, ex + static_cast<int32>(i) * (chipW + gap), y + 1,
                                           chipW, 26, flag, checked ? cAccent : cButton, 10);
                 if (!checked && (any & bit) != 0U) {
                     chip->setBorderWidth(1);
                     chip->setBorderColor(cSet);
                 }
-                chip->on(EtEvent::Click, [this, p, name, flag, bit](EtWidget&, int32) {
+                chip->on(ExEvent::Click, [this, p, name, flag, bit](ExBasic&, int32) {
                     if (testMode) return;
                     const bool enable = !std::all_of(selectedPaths.begin(), selectedPaths.end(),
                         [this, p, bit](const UiPath& path) { return (nodeFlags(ed.node(path), *p) & bit) != 0U; });
@@ -1420,7 +1428,7 @@ void EditorView::addPropRow(EtWidget* rows, int32 y, const EtProp* p, const EtXm
                 ph = live->getId() + " (자동)";
             }
             f->setPlaceholder(ph);
-            f->setSwatch(p->type == EtType::Color);
+            f->setSwatch(p->type == ExType::Color);
             f->key = name;
             f->onCommit = [this, name](const std::string& v) { return applyAttr(name, v); };
             fields.push_back(f);
@@ -1430,13 +1438,13 @@ void EditorView::addPropRow(EtWidget* rows, int32 y, const EtProp* p, const EtXm
     }
     editors[name] = editor;
     if (set && !fixed) {
-        EtXmlButton* rb = mkButton(rows, kRightW - 34, y + 2, 24, 24, "×", cButton, 14);
-        rb->on(EtEvent::Click, [this, name](EtWidget&, int32) { (void)applyAttr(name, std::string()); });
+        ExXmlButton* rb = mkButton(rows, kRightW - 34, y + 2, 24, 24, "×", cButton, 14);
+        rb->on(ExEvent::Click, [this, name](ExBasic&, int32) { (void)applyAttr(name, std::string()); });
     }
 }
 
-void EditorView::addEventRow(EtWidget* rows, int32 y, EtEvent ev, const EtXmlNode* n) {
-    const std::string attrName = etEventAttr(ev);
+void EditorView::addEventRow(ExBasic* rows, int32 y, ExEvent ev, const ExXmlNode* n) {
+    const std::string attrName = exEventAttr(ev);
     const std::string cur = UiEditor::attr(n, attrName);
     (void)mkLabel(rows, 12, y, 104, 26, attrName, cur.empty() ? 0xFFC8CCD4U : cSet, 13);
     EdField* f = EdField::create(rows, this);
@@ -1448,9 +1456,9 @@ void EditorView::addEventRow(EtWidget* rows, int32 y, EtEvent ev, const EtXmlNod
     fields.push_back(f);
     editors[attrName] = f;
     if (cur.empty()) {
-        EtXmlButton* add = mkButton(rows, kRightW - 34, y + 2, 24, 24, "+", cAccent, 15);
+        ExXmlButton* add = mkButton(rows, kRightW - 34, y + 2, 24, 24, "+", cAccent, 15);
         const UiPath p = sel;
-        add->on(EtEvent::Click, [this, attrName, ev, p](EtWidget&, int32) {
+        add->on(ExEvent::Click, [this, attrName, ev, p](ExBasic&, int32) {
             const std::string h = ed.suggestHandler(p, ev);
             if (applyAttr(attrName, h)) {
                 status("콜백 추가: " + attrName + " → " + h + "()  (코드 생성 시 함수가 만들어집니다)");
@@ -1458,12 +1466,12 @@ void EditorView::addEventRow(EtWidget* rows, int32 y, EtEvent ev, const EtXmlNod
         });
         editors[attrName + "+"] = add;
     } else {
-        EtXmlButton* rb = mkButton(rows, kRightW - 34, y + 2, 24, 24, "×", cButton, 14);
-        rb->on(EtEvent::Click, [this, attrName](EtWidget&, int32) { (void)applyAttr(attrName, std::string()); });
+        ExXmlButton* rb = mkButton(rows, kRightW - 34, y + 2, 24, 24, "×", cButton, 14);
+        rb->on(ExEvent::Click, [this, attrName](ExBasic&, int32) { (void)applyAttr(attrName, std::string()); });
     }
 }
 
-void EditorView::addProjectLinkRow(EtWidget* rows, int32& y, const EtXmlNode* n) {
+void EditorView::addProjectLinkRow(ExBasic* rows, int32& y, const ExXmlNode* n) {
     const std::string widget = UiEditor::attr(n, "id");
     if (widget.empty() || !UiEditor::attr(n, "onClick").empty()) {
         const char* help = widget.empty() ? "프로젝트 링크를 쓰려면 위젯의 id를 지정하세요."
@@ -1472,30 +1480,30 @@ void EditorView::addProjectLinkRow(EtWidget* rows, int32& y, const EtXmlNode* n)
         y += kRowH;
         return;
     }
-    const EtProjectModule* source = project->module(activeModule);
-    const EtProjectLink* link = project->link(activeModule, widget);
-    const bool isDialog = source->kind == EtProjectModule::Dialog;
+    const ExProjectModule* source = project->module(activeModule);
+    const ExProjectLink* link = project->link(activeModule, widget);
+    const bool isDialog = source->kind == ExProjectModule::Dialog;
     std::string items = "(없음)";
     std::vector<std::string> targets;
     int32 selected = 0;
     if (isDialog) {
         items += "|대화상자 닫기";
-        if (link != nullptr && link->action == EtProjectLink::Close) selected = 1;
+        if (link != nullptr && link->action == ExProjectLink::Close) selected = 1;
     } else {
-        for (const EtProjectModule& module : project->modules) {
-            if (module.kind != EtProjectModule::Dialog) continue;
+        for (const ExProjectModule& module : project->modules) {
+            if (module.kind != ExProjectModule::Dialog) continue;
             targets.push_back(module.id);
             items += "|" + module.id + " 열기";
             if (link != nullptr && link->target == module.id) selected = static_cast<int32>(targets.size());
         }
     }
     (void)mkLabel(rows, 12, y, 104, 26, "프로젝트 링크", cText, 12);
-    EtComboBox* pick = chrome(EtComboBox::create(rows));
+    ExComboBox* pick = chrome(ExComboBox::create(rows));
     pick->setGeometry(116, y + 1, kRightW - 128, 26);
     pick->setItems(items);
     pick->setSelected(selected);
     pick->setMaxVisible(8);
-    pick->on(EtEvent::Change, [this, widget, module = activeModule, isDialog, targets](EtWidget&, int32 i) {
+    pick->on(ExEvent::Change, [this, widget, module = activeModule, isDialog, targets](ExBasic&, int32 i) {
         if (project == nullptr || module != activeModule || i < 0) return;
         if (i == 0) setProjectLink(widget, "", "");
         else if (isDialog && i == 1) setProjectLink(widget, "close", "");
@@ -1511,7 +1519,7 @@ void EditorView::addProjectLinkRow(EtWidget* rows, int32& y, const EtXmlNode* n)
 
 void EditorView::setProjectLink(const std::string& widget, const std::string& action, const std::string& target) {
     if (testMode || project == nullptr) return;
-    EtProject validated;
+    ExProject validated;
     std::string err;
     if (!snapshotProject(validated, err) || !validated.setLink(activeModule, widget, action, target, err)) {
         status("프로젝트 링크 변경 실패: " + err, true);
@@ -1564,7 +1572,7 @@ int EditorView::itemIndex(const UiPath& p) const {
 
 bool EditorView::selectById(const std::string& id) {
     bool found = false;
-    ed.walk([&](const UiPath& p, const EtXmlNode* n, int) {
+    ed.walk([&](const UiPath& p, const ExXmlNode* n, int) {
         if (!found && UiEditor::attr(n, "id") == id) {
             select(p);
             found = true;
@@ -1646,7 +1654,7 @@ ExRect EditorView::displayLocalRect(const UiPath& p) const {
     return ExRect(live.x - parent.x, live.y - parent.y, live.w, live.h);
 }
 
-void EditorView::arm(const EtClass* k) {
+void EditorView::arm(const ExClass* k) {
     if (!UiEditor::canPlace(k) || testMode) k = nullptr;
     if (drag == DragCreate && k != armedClass) {
         drag = DragNone;
@@ -1681,7 +1689,7 @@ void EditorView::updatePalette(int32 pageDelta) {
     btnPaletteNext->setVisible(pages > 1);
     btnPalettePrev->setEnabled(page > 0);
     btnPaletteNext->setEnabled(page + 1 < pages);
-    lblPalette->setAlign(pages > 1 ? EtAlignCenter : EtAlignLeft);
+    lblPalette->setAlign(pages > 1 ? ExAlignCenter : ExAlignLeft);
     lblPalette->setText(pages > 1 ? std::to_string(page + 1) + "/" + std::to_string(pages) : "위젯 팔레트");
     for (int32 i = 0; i < count; ++i) {
         const auto& [klass, button] = palette[i];
@@ -1702,7 +1710,7 @@ void EditorView::updatePalette(int32 pageDelta) {
 }
 
 ExRect EditorView::localRect(const UiPath& p) const {
-    const EtXmlNode* n = ed.node(p);
+    const ExXmlNode* n = ed.node(p);
     return ExRect(UiEditor::intAttr(n, "x"), UiEditor::intAttr(n, "y"), UiEditor::intAttr(n, "w"),
                   UiEditor::intAttr(n, "h"));
 }
@@ -1929,7 +1937,7 @@ void EditorView::canvasRelease(int32 x, int32 y) {
         }
         if (!reparented) edited();
     } else if (mode == DragCreate) {
-        const EtClass* k = armedClass;
+        const ExClass* k = armedClass;
         ExRect r = rubber;
         if (r.w < 6 && r.h < 6) {
             int32 w = 0, h = 0;
@@ -1953,38 +1961,38 @@ void EditorView::canvasRelease(int32 x, int32 y) {
     needOverlay = true;
 }
 
-void EditorView::paintOverlay(ExCairo& cr, const ExCairo::Rect& rc) {
-    cr_t* c = cr.cr();
+void EditorView::paintOverlay(Exgl& cr, const Exgl::Rect& rc) {
+    exgl_t* c = cr.cr();
     const float64 ox = rc.x + kPad;
     const float64 oy = rc.y + kPad;
     if (gridEnabled) {
         source(c, 0x1CFFFFFFU);
-        cr_set_line_width(c, 1.);
-        cr_new_path(c);
+        exgl_set_line_width(c, 1.);
+        exgl_new_path(c);
         for (int32 x = 16; x < screenW; x += 16) {
-            cr_move_to(c, ox + x + .5, oy);
-            cr_line_to(c, ox + x + .5, oy + screenH);
+            exgl_move_to(c, ox + x + .5, oy);
+            exgl_line_to(c, ox + x + .5, oy + screenH);
         }
         for (int32 y = 16; y < screenH; y += 16) {
-            cr_move_to(c, ox, oy + y + .5);
-            cr_line_to(c, ox + screenW, oy + y + .5);
+            exgl_move_to(c, ox, oy + y + .5);
+            exgl_line_to(c, ox + screenW, oy + y + .5);
         }
-        cr_stroke(c);
+        exgl_stroke(c);
     }
     // every widget gets a faint outline so empty panels and labels stay visible
-    cr_set_line_width(c, 1.);
+    exgl_set_line_width(c, 1.);
     for (const EditorItem& it : items) {
         if (it.path.empty() || it.clip.w <= 0 || it.clip.h <= 0) {
             continue;
         }
         source(c, 0x30FFFFFFU);
-        cr_new_path(c);
-        cr_rectangle(c, ox + it.rc.x + .5, oy + it.rc.y + .5, std::max(0, it.rc.w - 1), std::max(0, it.rc.h - 1));
-        cr_stroke(c);
+        exgl_new_path(c);
+        exgl_rectangle(c, ox + it.rc.x + .5, oy + it.rc.y + .5, std::max(0, it.rc.w - 1), std::max(0, it.rc.h - 1));
+        exgl_stroke(c);
     }
     // screen size under the screen
     overlay->textAt(cr, std::to_string(screenW) + " × " + std::to_string(screenH),
-             ExCairo::Rect(ox, oy + screenH + 2., 200., 18.), EtAlignLeft, EtAlignTop, 0xFF929292U);
+             Exgl::Rect(ox, oy + screenH + 2., 200., 18.), ExAlignLeft, ExAlignTop, 0xFF929292U);
 
     // Multi-selection outlines and one shared resize frame.
     const bool rootSelected = selectedPaths.size() == 1U && selectedPaths.front().empty();
@@ -2002,38 +2010,38 @@ void EditorView::paintOverlay(ExCairo& cr, const ExCairo::Rect& rc) {
                 member = ExRect(po.x + local.x, po.y + local.y, local.w, local.h);
             }
             source(c, selectedPaths[i] == sel ? cAccent : cSet);
-            cr_set_line_width(c, 1.5);
-            cr_new_path(c);
-            cr_rectangle(c, ox + member.x - .5, oy + member.y - .5, member.w + 1., member.h + 1.);
-            cr_stroke(c);
+            exgl_set_line_width(c, 1.5);
+            exgl_new_path(c);
+            exgl_rectangle(c, ox + member.x - .5, oy + member.y - .5, member.w + 1., member.h + 1.);
+            exgl_stroke(c);
 
             if (!selectedPaths[i].empty()) {
-                const EtProp* anchor = EtWidget::klass.findProp("anchor");
+                const ExProp* anchor = ExBasic::klass.findProp("anchor");
                 const uint32 anchors = nodeFlags(ed.node(selectedPaths[i]), *anchor);
                 UiPath parentPath(selectedPaths[i].begin(), selectedPaths[i].end() - 1);
                 const int parentIdx = itemIndex(parentPath);
                 if (parentIdx >= 0) {
                     const ExRect parent = items[static_cast<size_t>(parentIdx)].rc;
                     source(c, 0xD050E3C2U);
-                    cr_set_line_width(c, 1.);
-                    cr_new_path(c);
-                    if ((anchors & EtAnchorLeft) != 0U) {
-                        cr_move_to(c, ox + parent.x, oy + member.y + member.h / 2.);
-                        cr_line_to(c, ox + member.x, oy + member.y + member.h / 2.);
+                    exgl_set_line_width(c, 1.);
+                    exgl_new_path(c);
+                    if ((anchors & ExAnchorLeft) != 0U) {
+                        exgl_move_to(c, ox + parent.x, oy + member.y + member.h / 2.);
+                        exgl_line_to(c, ox + member.x, oy + member.y + member.h / 2.);
                     }
-                    if ((anchors & EtAnchorRight) != 0U) {
-                        cr_move_to(c, ox + member.x + member.w, oy + member.y + member.h / 2.);
-                        cr_line_to(c, ox + parent.x + parent.w, oy + member.y + member.h / 2.);
+                    if ((anchors & ExAnchorRight) != 0U) {
+                        exgl_move_to(c, ox + member.x + member.w, oy + member.y + member.h / 2.);
+                        exgl_line_to(c, ox + parent.x + parent.w, oy + member.y + member.h / 2.);
                     }
-                    if ((anchors & EtAnchorTop) != 0U) {
-                        cr_move_to(c, ox + member.x + member.w / 2., oy + parent.y);
-                        cr_line_to(c, ox + member.x + member.w / 2., oy + member.y);
+                    if ((anchors & ExAnchorTop) != 0U) {
+                        exgl_move_to(c, ox + member.x + member.w / 2., oy + parent.y);
+                        exgl_line_to(c, ox + member.x + member.w / 2., oy + member.y);
                     }
-                    if ((anchors & EtAnchorBottom) != 0U) {
-                        cr_move_to(c, ox + member.x + member.w / 2., oy + member.y + member.h);
-                        cr_line_to(c, ox + member.x + member.w / 2., oy + parent.y + parent.h);
+                    if ((anchors & ExAnchorBottom) != 0U) {
+                        exgl_move_to(c, ox + member.x + member.w / 2., oy + member.y + member.h);
+                        exgl_line_to(c, ox + member.x + member.w / 2., oy + parent.y + parent.h);
                     }
-                    cr_stroke(c);
+                    exgl_stroke(c);
                 }
             }
         }
@@ -2044,10 +2052,10 @@ void EditorView::paintOverlay(ExCairo& cr, const ExCairo::Rect& rc) {
         }
         const ExRect r(po.x + localBounds.x, po.y + localBounds.y, localBounds.w, localBounds.h);
         source(c, cAccent);
-        cr_set_line_width(c, rootSelected ? 2. : 1.5);
-        cr_new_path(c);
-        cr_rectangle(c, ox + r.x - .5, oy + r.y - .5, r.w + 1., r.h + 1.);
-        cr_stroke(c);
+        exgl_set_line_width(c, rootSelected ? 2. : 1.5);
+        exgl_new_path(c);
+        exgl_rectangle(c, ox + r.x - .5, oy + r.y - .5, r.w + 1., r.h + 1.);
+        exgl_stroke(c);
         if (!rootSelected && previewScale == 100) {
             const float64 xs[3] = { ox + r.x, ox + r.x + r.w / 2., ox + r.x + r.w };
             const float64 ys[3] = { oy + r.y, oy + r.y + r.h / 2., oy + r.y + r.h };
@@ -2057,36 +2065,36 @@ void EditorView::paintOverlay(ExCairo& cr, const ExCairo::Rect& rc) {
                 const float64 hx = std::round(xs[kPos[h][0]] - hs / 2.);
                 const float64 hy = std::round(ys[kPos[h][1]] - hs / 2.);
                 source(c, 0xFFFFFFFFU);
-                cr_new_path(c);
-                cr_rectangle(c, hx, hy, hs, hs);
-                cr_fill(c);
+                exgl_new_path(c);
+                exgl_rectangle(c, hx, hy, hs, hs);
+                exgl_fill(c);
                 source(c, cAccent);
-                cr_set_line_width(c, 1.);
-                cr_new_path(c);
-                cr_rectangle(c, hx + .5, hy + .5, hs - 1., hs - 1.);
-                cr_stroke(c);
+                exgl_set_line_width(c, 1.);
+                exgl_new_path(c);
+                exgl_rectangle(c, hx + .5, hy + .5, hs - 1., hs - 1.);
+                exgl_stroke(c);
             }
             if (draggingSelection) {
                 const std::string tip = std::to_string(dragLocal.x) + ", " + std::to_string(dragLocal.y) + "  " +
                                         std::to_string(dragLocal.w) + "×" + std::to_string(dragLocal.h);
-                const ExCairo::Rect tr(ox + r.x, oy + r.y - 22., 150., 18.);
+                const Exgl::Rect tr(ox + r.x, oy + r.y - 22., 150., 18.);
                 overlay->fill(c, tr, 3., 0xE0000000U);
-                overlay->textAt(cr, tip, ExCairo::Rect(tr.x + 6., tr.y, tr.w - 12., tr.h), EtAlignLeft, EtAlignMiddle, cText);
+                overlay->textAt(cr, tip, Exgl::Rect(tr.x + 6., tr.y, tr.w - 12., tr.h), ExAlignLeft, ExAlignMiddle, cText);
             }
         }
     }
     // rubber band while placing a new widget
     if (drag == DragCreate && moved) {
-        const ExCairo::Rect rr(ox + rubber.x, oy + rubber.y, static_cast<float64>(rubber.w), static_cast<float64>(rubber.h));
+        const Exgl::Rect rr(ox + rubber.x, oy + rubber.y, static_cast<float64>(rubber.w), static_cast<float64>(rubber.h));
         overlay->fill(c, rr, 0., 0x303D7EFFU);
         source(c, cAccent);
-        cr_set_line_width(c, 1.);
-        cr_new_path(c);
-        cr_rectangle(c, rr.x + .5, rr.y + .5, std::max(0., rr.w - 1.), std::max(0., rr.h - 1.));
-        cr_stroke(c);
+        exgl_set_line_width(c, 1.);
+        exgl_new_path(c);
+        exgl_rectangle(c, rr.x + .5, rr.y + .5, std::max(0., rr.w - 1.), std::max(0., rr.h - 1.));
+        exgl_stroke(c);
         if (armedClass != nullptr) {
             overlay->textAt(cr, std::string(armedClass->tag) + "  " + std::to_string(rubber.w) + "×" + std::to_string(rubber.h),
-                     ExCairo::Rect(rr.x, rr.y - 20., 200., 18.), EtAlignLeft, EtAlignMiddle, cText);
+                     Exgl::Rect(rr.x, rr.y - 20., 200., 18.), ExAlignLeft, ExAlignMiddle, cText);
         }
     }
 }
@@ -2143,17 +2151,17 @@ void EditorView::revertFocused() {
 void EditorView::pointerDown(int32 x, int32 y) {
     if (dialogOpen() || !focus) return;
     int32 ax = 0, ay = 0;
-    for (ExWidget* w = focus; w != nullptr && ExIsBase<EtWidget>(w); w = w->getParent()) {
-        ax += static_cast<EtWidget*>(w)->getX();
-        ay += static_cast<EtWidget*>(w)->getY();
+    for (ExWidget* w = focus; w != nullptr && ExIsBase<ExBasic>(w); w = w->getParent()) {
+        ax += static_cast<ExBasic*>(w)->getX();
+        ay += static_cast<ExBasic*>(w)->getY();
     }
     if (!contains(ExRect(ax, ay, focus->getW(), focus->getH()), x, y)) {
         (void)commitFocused();
     }
 }
 
-bool EditorView::key(const EtKey& k) {
-    if (k.code == EtKeyCode::Char && (k.mods & (EtModCtrl | EtModAlt)) == EtModCtrl) {
+bool EditorView::key(const ExKey& k) {
+    if (k.code == ExKeyCode::Char && (k.mods & (ExModCtrl | ExModAlt)) == ExModCtrl) {
         switch (k.ch) {
             case U'+': case U'=': changeFontSize(1); return true;
             case U'-': changeFontSize(-1); return true;
@@ -2163,12 +2171,12 @@ bool EditorView::key(const EtKey& k) {
     }
     if (dialogOpen()) return fileDlg.key(k);
     if (menus != nullptr && menus->key(k)) return true;
-    const bool ctrl = (k.mods & EtModCtrl) != 0U;
-    const bool shift = (k.mods & EtModShift) != 0U;
+    const bool ctrl = (k.mods & ExModCtrl) != 0U;
+    const bool shift = (k.mods & ExModShift) != 0U;
     if (auto* combo = openCombo()) {
-        if (!ctrl && k.code != EtKeyCode::Tab) {
+        if (!ctrl && k.code != ExKeyCode::Tab) {
             // Let the popup handle navigation and Escape before any canvas shortcuts.
-            (void)EtHost::dispatchKeyTo(*chromeRoot, k);
+            (void)ExHost::dispatchKeyTo(*chromeRoot, k);
             return true;
         }
         combo->close();
@@ -2176,7 +2184,7 @@ bool EditorView::key(const EtKey& k) {
     if (workbenchKey(k)) return true;
     if (focus != nullptr) {
         EdField* f = focus;
-        if (ctrl && k.code == EtKeyCode::Char) {
+        if (ctrl && k.code == ExKeyCode::Char) {
             if (k.ch == 'a') {
                 f->selectAll();
             } else if (k.ch == 'g') {
@@ -2188,19 +2196,19 @@ bool EditorView::key(const EtKey& k) {
             return true;
         }
         switch (k.code) {
-            case EtKeyCode::Char: f->textInput({EtTextInput::Commit, k.text}); break;
-            case EtKeyCode::BackSpace: f->backspace(); break;
-            case EtKeyCode::Delete: f->erase(); break;
-            case EtKeyCode::Left: f->moveCaret(-1, shift); break;
-            case EtKeyCode::Right: f->moveCaret(1, shift); break;
-            case EtKeyCode::Home: f->home(shift); break;
-            case EtKeyCode::End: f->end(shift); break;
-            case EtKeyCode::Return: (void)commitFocused(); break;
-            case EtKeyCode::Escape: revertFocused(); break;
-            case EtKeyCode::Tab:
-            case EtKeyCode::Down:
-            case EtKeyCode::Up: {
-                const int dir = (k.code == EtKeyCode::Up || shift) ? -1 : 1;
+            case ExKeyCode::Char: f->textInput({ExTextInput::Commit, k.text}); break;
+            case ExKeyCode::BackSpace: f->backspace(); break;
+            case ExKeyCode::Delete: f->erase(); break;
+            case ExKeyCode::Left: f->moveCaret(-1, shift); break;
+            case ExKeyCode::Right: f->moveCaret(1, shift); break;
+            case ExKeyCode::Home: f->home(shift); break;
+            case ExKeyCode::End: f->end(shift); break;
+            case ExKeyCode::Return: (void)commitFocused(); break;
+            case ExKeyCode::Escape: revertFocused(); break;
+            case ExKeyCode::Tab:
+            case ExKeyCode::Down:
+            case ExKeyCode::Up: {
+                const int dir = (k.code == ExKeyCode::Up || shift) ? -1 : 1;
                 EdField* next = nextField(dir);
                 const bool ok = commitFocused();
                 if (next != nullptr) {
@@ -2217,7 +2225,7 @@ bool EditorView::key(const EtKey& k) {
         }
         return true;
     }
-    if (ctrl && k.code == EtKeyCode::Char) {
+    if (ctrl && k.code == ExKeyCode::Char) {
         const char ch = static_cast<char>(std::tolower(static_cast<unsigned char>(k.ch)));
         if (shift) {
             switch (ch) {
@@ -2243,38 +2251,38 @@ bool EditorView::key(const EtKey& k) {
     if (testMode) {
         // Test the mounted screen without allowing Tab or activation to reach the editor.
         ExWidget* root = projectTestHost ? static_cast<ExWidget*>(projectTestHost) : doc.screen();
-        if (root) (void)EtHost::dispatchKeyTo(*root, k);
+        if (root) (void)ExHost::dispatchKeyTo(*root, k);
         return true;
     }
     const int32 step = shift ? 10 : 1;
     switch (k.code) {
-        case EtKeyCode::Delete:
-        case EtKeyCode::BackSpace:
+        case ExKeyCode::Delete:
+        case ExKeyCode::BackSpace:
             cmdDelete();
             return true;
-        case EtKeyCode::Escape:
+        case ExKeyCode::Escape:
             if (armedClass != nullptr) {
                 arm(nullptr);
             } else if (!sel.empty()) {
                 select(UiPath(sel.begin(), sel.end() - 1));
             }
             return true;
-        case EtKeyCode::PageUp: cmdRaise(1); return true;
-        case EtKeyCode::PageDown: cmdRaise(-1); return true;
-        case EtKeyCode::Left:
-        case EtKeyCode::Right:
-        case EtKeyCode::Up:
-        case EtKeyCode::Down: {
+        case ExKeyCode::PageUp: cmdRaise(1); return true;
+        case ExKeyCode::PageDown: cmdRaise(-1); return true;
+        case ExKeyCode::Left:
+        case ExKeyCode::Right:
+        case ExKeyCode::Up:
+        case ExKeyCode::Down: {
             if (sel.empty()) {
                 return true;
             }
             std::vector<UiGeometry> changes;
             for (const UiPath& p : selectedPaths) {
                 ExRect r = localRect(p);
-                if (k.code == EtKeyCode::Left) r.x -= step;
-                if (k.code == EtKeyCode::Right) r.x += step;
-                if (k.code == EtKeyCode::Up) r.y -= step;
-                if (k.code == EtKeyCode::Down) r.y += step;
+                if (k.code == ExKeyCode::Left) r.x -= step;
+                if (k.code == ExKeyCode::Right) r.x += step;
+                if (k.code == ExKeyCode::Up) r.y -= step;
+                if (k.code == ExKeyCode::Down) r.y += step;
                 changes.push_back({ p, r.x, r.y, r.w, r.h });
             }
             std::string err;
@@ -2287,7 +2295,7 @@ bool EditorView::key(const EtKey& k) {
             }
             return true;
         }
-        case EtKeyCode::Tab: {
+        case ExKeyCode::Tab: {
             focusField(nextField(shift ? -1 : 1));
             return true;
         }
@@ -2354,7 +2362,7 @@ bool EditorView::isDirty() const {
     return ed.isModified() || (project != nullptr && project->toXml() != savedManifest);
 }
 
-void EditorView::setProject(std::unique_ptr<EtProject> loaded, const std::string& module) {
+void EditorView::setProject(std::unique_ptr<ExProject> loaded, const std::string& module) {
     project = std::move(loaded);
     activeModule = project != nullptr ? module : std::string();
     savedManifest.clear();
@@ -2363,21 +2371,21 @@ void EditorView::setProject(std::unique_ptr<EtProject> loaded, const std::string
     if (project != nullptr) {
         savedManifest = project->toXml();
         (void)readDesignFile(project->path, manifestOnDisk);
-        const EtProjectModule* current = project->module(activeModule);
+        const ExProjectModule* current = project->module(activeModule);
         moduleOnDisk = current->xml;
     }
     if (chromeRoot != nullptr) buildMenuBar();
 }
 
-bool EditorView::snapshotProject(EtProject& out, std::string& err) const {
-    const EtProjectModule* current = project->module(activeModule);
-    return EtProject::parse(project->toXml(), project->path, out, err,
+bool EditorView::snapshotProject(ExProject& out, std::string& err) const {
+    const ExProjectModule* current = project->module(activeModule);
+    return ExProject::parse(project->toXml(), project->path, out, err,
         [this, current](const std::string& file, std::string& xml) {
             if (file == current->file) {
                 xml = ed.toXml();
                 return true;
             }
-            for (const EtProjectModule& module : project->modules) {
+            for (const ExProjectModule& module : project->modules) {
                 if (module.file == file) return readDesignFile(module.path, xml);
             }
             return false;
@@ -2395,7 +2403,7 @@ bool EditorView::saveProject() {
         status("현재 모듈 파일이 디스크에서 바뀌었습니다. 다시 열어 변경 내용을 확인하세요.", true);
         return false;
     }
-    EtProject validated;
+    ExProject validated;
     std::string err;
     if (!snapshotProject(validated, err)) {
         status("프로젝트 저장 실패: " + err, true);
@@ -2429,12 +2437,12 @@ void EditorView::cmdSwitchModule(const std::string& id) {
     const std::string next = id;
     if (!confirmDiscard(("module:" + next).c_str())) return;
     std::string err;
-    auto fresh = std::make_unique<EtProject>();
-    if (!EtProject::load(project->path, *fresh, err)) {
+    auto fresh = std::make_unique<ExProject>();
+    if (!ExProject::load(project->path, *fresh, err)) {
         status("프로젝트를 다시 읽을 수 없습니다: " + err, true);
         return;
     }
-    const EtProjectModule* module = fresh->module(next);
+    const ExProjectModule* module = fresh->module(next);
     if (module == nullptr) {
         status("프로젝트에서 모듈을 찾을 수 없습니다: " + next, true);
         return;
@@ -2455,11 +2463,11 @@ void EditorView::cmdSwitchModule(const std::string& id) {
 std::string EditorView::untitledPath(const std::string& dir) {
     std::string d = dir.empty() ? std::string(".") : dir;
     if (d == ".") {
-        d = etCurrentDir();
+        d = exCurrentDir();
     }
     for (int i = 1;; ++i) {
-        const std::string f = etJoinPath(d, "untitled" + (i == 1 ? std::string() : std::to_string(i)) + ".xml");
-        if (!etFileExists(f)) {
+        const std::string f = exJoinPath(d, "untitled" + (i == 1 ? std::string() : std::to_string(i)) + ".xml");
+        if (!exFileExists(f)) {
             return f;
         }
     }
@@ -2487,12 +2495,12 @@ void EditorView::cmdNew() {
 }
 
 bool EditorView::openFile(const std::string& file) {
-    std::unique_ptr<EtProject> loaded;
+    std::unique_ptr<ExProject> loaded;
     std::string moduleId, path = file;
     std::string err;
     if (isProjectFile(file)) {
-        loaded = std::make_unique<EtProject>();
-        if (!EtProject::load(file, *loaded, err)) {
+        loaded = std::make_unique<ExProject>();
+        if (!ExProject::load(file, *loaded, err)) {
             status("프로젝트를 열 수 없습니다: " + err, true);
             return false;
         }
@@ -2524,7 +2532,7 @@ bool EditorView::openFile(const std::string& file) {
 bool EditorView::saveFile(const std::string& file, bool confirmed) {
     if (project != nullptr) return saveProject();
     if (!canSaveDesign(file)) return false;
-    if (!confirmed && (file != ed.getPath() || untitled) && etFileExists(file)) {
+    if (!confirmed && (file != ed.getPath() || untitled) && exFileExists(file)) {
         if (!startFileDialog(true, file)) status("파일을 덮어쓰려면 다른 이름으로 저장하세요.", true);
         return false;
     }
@@ -2613,10 +2621,10 @@ void EditorView::dialogDone(bool save, bool chosen, std::string file) {
         return;
     }
     if (!save) {
-        if (chooseFile(file)) browse(etDirName(file));
+        if (chooseFile(file)) browse(exDirName(file));
         return;
     }
-    if (etBaseName(file).find('.') == std::string::npos) {
+    if (exBaseName(file).find('.') == std::string::npos) {
         file += ".xml";
     }
     if (saveFile(file, true) && after) {
@@ -2632,7 +2640,7 @@ void EditorView::cmdUndo() {
         return;
     }
     if (project != nullptr) {
-        EtProject validated;
+        ExProject validated;
         std::string err;
         if (!snapshotProject(validated, err)) {
             (void)ed.redo();
@@ -2657,7 +2665,7 @@ void EditorView::cmdRedo() {
         return;
     }
     if (project != nullptr) {
-        EtProject validated;
+        ExProject validated;
         std::string err;
         if (!snapshotProject(validated, err)) {
             (void)ed.undo();
@@ -2683,7 +2691,7 @@ void EditorView::cmdDelete() {
     }
     if (project != nullptr) {
         bool linked = false;
-        ed.walk([this, &linked](const UiPath& p, const EtXmlNode* n, int) {
+        ed.walk([this, &linked](const UiPath& p, const ExXmlNode* n, int) {
             if (linked || project->link(activeModule, UiEditor::attr(n, "id")) == nullptr) return;
             linked = std::any_of(selectedPaths.begin(), selectedPaths.end(), [&p](const UiPath& selected) {
                 return selected.size() <= p.size() && std::equal(selected.begin(), selected.end(), p.begin());
@@ -2841,10 +2849,10 @@ void EditorView::cmdGenerate() {
     }
     if (project != nullptr) {
         if (!saveProject()) return;
-        EtProject validated;
-        EtCodegenResult result;
-        EtCodegenOptions options;
-        options.outDir = etDirName(project->path);
+        ExProject validated;
+        ExCodegenResult result;
+        ExCodegenOptions options;
+        options.outDir = exDirName(project->path);
         options.mainFile = true;
         std::string err;
         if (!snapshotProject(validated, err) || !generateProject(validated, options, result, err)) {
@@ -2852,7 +2860,7 @@ void EditorView::cmdGenerate() {
             return;
         }
         std::vector<std::string> files;
-        for (const auto& path : result.written) files.push_back(etBaseName(path));
+        for (const auto& path : result.written) files.push_back(exBaseName(path));
         status("프로젝트 코드 생성 (" + options.outDir + "): " +
                (files.empty() ? std::string("새 파일 없음") : joinNames(files)));
         return;
@@ -2874,10 +2882,10 @@ void EditorView::cmdGenerate() {
             return;
         }
     }
-    EtCodegenOptions opt;
+    ExCodegenOptions opt;
     opt.outDir = ed.baseDir();
     opt.mainFile = true;
-    EtCodegenResult res;
+    ExCodegenResult res;
     std::string err;
     if (!ed.generate(opt, res, err)) {
         status("코드 생성 실패: " + err, true);
@@ -2885,7 +2893,7 @@ void EditorView::cmdGenerate() {
     }
     std::vector<std::string> names;
     for (const std::string& f : res.written) {
-        names.push_back(etBaseName(f));
+        names.push_back(exBaseName(f));
     }
     std::string msg = "코드 생성 (" + opt.outDir + "): " + (names.empty() ? std::string("새 파일 없음") : joinNames(names));
     if (!res.added.empty()) {
@@ -2948,7 +2956,7 @@ void EditorView::reportProjectBuild() {
     fprintf(stderr, "extkbldr: %s\n", detail.empty() ? brief.c_str() : detail.c_str());
     if (!log.empty()) {
         fprintf(stderr, "extkbldr: 로그 %s\n", log.c_str());
-        brief += "  |  로그 " + etJoinPath(etBaseName(etDirName(log)), etBaseName(log));
+        brief += "  |  로그 " + exJoinPath(exBaseName(exDirName(log)), exBaseName(log));
     }
     status(brief, failed);
     if (menus != nullptr && menus->isOpen()) (void)menus->damage();
@@ -2973,23 +2981,23 @@ void EditorView::cmdBuildRun() {
 }
 
 bool EditorView::buildProjectTest(std::string& err) {
-    const EtProjectModule* startup = testProject->module(testProject->startup);
+    const ExProjectModule* startup = testProject->module(testProject->startup);
     const int32 w = std::max(1, (startup->model.root->intProp("w", 0) * previewScale + 50) / 100);
     const int32 h = std::max(1, (startup->model.root->intProp("h", 0) * previewScale + 50) / 100);
-    projectTestHost = EtPanel::create(pnlDesign);
+    projectTestHost = ExPanel::create(pnlDesign);
     projectTestHost->setGeometry(kPad, kPad, w, h);
-    projectPreview = std::make_unique<EtProjectView>();
-    projectPreview->onModule = [this](const std::string& module, EtDoc& previewDoc) {
+    projectPreview = std::make_unique<ExProjectView>();
+    projectPreview->onModule = [this](const std::string& module, ExDoc& previewDoc) {
         for (const std::string& handler : previewDoc.handlerNames()) {
-            previewDoc.bind(handler, [this, module, handler](EtWidget& widget, int32 value) {
+            previewDoc.bind(handler, [this, module, handler](ExBasic& widget, int32 value) {
                 status("[프로젝트 테스트] " + module + "." + widget.getId() + " → " + handler
                        + "()  value=" + std::to_string(value));
             });
         }
     };
-    projectPreview->onLink = [this](const EtProjectLink& link) {
+    projectPreview->onLink = [this](const ExProjectLink& link) {
         status("[프로젝트 테스트] " + link.module + "." + link.widget +
-               (link.action == EtProjectLink::Open ? " → " + link.target + " 열기" : " → 대화상자 닫기"));
+               (link.action == ExProjectLink::Open ? " → " + link.target + " 열기" : " → 대화상자 닫기"));
     };
     projectPreview->onError = [this](const std::string& message) {
         status("프로젝트 테스트 실패: " + message, true);
@@ -3023,7 +3031,7 @@ void EditorView::cmdTest(bool on) {
     }
     if (!commitFocused()) return;
     if (on && project != nullptr) {
-        auto validated = std::make_unique<EtProject>();
+        auto validated = std::make_unique<ExProject>();
         std::string err;
         if (!snapshotProject(*validated, err)) {
             status("프로젝트 테스트 실패: " + err, true);
@@ -3041,13 +3049,13 @@ void EditorView::cmdTest(bool on) {
     needPanels = true;
     if (on) {
         arm(nullptr);
-        if (projectPreview == nullptr) EtWidget::globalHook = [this](EtWidget& w, EtEvent ev, int32 v) {
-            const EtWidget* screen = doc.screen();
+        if (projectPreview == nullptr) ExBasic::globalHook = [this](ExBasic& w, ExEvent ev, int32 v) {
+            const ExBasic* screen = doc.screen();
             const ExWidget* part = &w;
             while (part != nullptr && part != screen) part = part->getParent();
             if (part == nullptr) return;
             const std::string& h = w.getHandlerName(ev);
-            status("[테스트] " + w.getId() + "." + etEventAttr(ev) + " value=" + std::to_string(v) + " → " +
+            status("[테스트] " + w.getId() + "." + exEventAttr(ev) + " value=" + std::to_string(v) + " → " +
                    (h.empty() ? std::string("(핸들러 없음)") : h + "()"));
         };
         overlay->setVisible(false);
@@ -3057,7 +3065,7 @@ void EditorView::cmdTest(bool on) {
             ? "프로젝트 테스트: " + testProject->startup + "에서 시작합니다. Ctrl+T로 편집으로 돌아갑니다."
             : "테스트 모드: 위젯을 직접 눌러 보세요. 이벤트와 호출될 핸들러가 여기 표시됩니다.");
     } else {
-        EtWidget::globalHook = nullptr;
+        ExBasic::globalHook = nullptr;
         clearProjectTestWidgets();
         testProject.reset();
         overlay->setVisible(true);
@@ -3131,12 +3139,12 @@ void EditorView::cmdSetDefaultFont(const std::string& id) {
 // cmdEdit
 //
 int cmdEdit(const std::string& file, const EditOptions& opt) {
-    const EtClass* armed = opt.arm.empty() ? nullptr : EtRegistry::find(opt.arm.c_str());
+    const ExClass* armed = opt.arm.empty() ? nullptr : ExRegistry::find(opt.arm.c_str());
     if (!opt.arm.empty() && !UiEditor::canPlace(armed)) {
         fprintf(stderr, "edit: cannot place widget '%s' with --arm\n", opt.arm.c_str());
         return EXIT_FAILURE;
     }
-    const bool existing = !file.empty() && etFileExists(file);
+    const bool existing = !file.empty() && exFileExists(file);
     const bool xml = file.size() >= 4 && (file.compare(file.size() - 4, 4, ".xml") == 0 ||
                                          file.compare(file.size() - 4, 4, ".XML") == 0);
     const bool text = opt.text || (!file.empty() && !xml);
@@ -3146,14 +3154,14 @@ int cmdEdit(const std::string& file, const EditOptions& opt) {
         return EXIT_FAILURE;
     }
     UiEditor ed;
-    std::unique_ptr<EtProject> project;
+    std::unique_ptr<ExProject> project;
     std::string err;
     if (!text && !file.empty()) {
         if (existing) {
             std::string path = file;
             if (isProjectFile(file)) {
-                project = std::make_unique<EtProject>();
-                if (!EtProject::load(file, *project, err)) {
+                project = std::make_unique<ExProject>();
+                if (!ExProject::load(file, *project, err)) {
                     fprintf(stderr, "%s\n", err.c_str());
                     return EXIT_FAILURE;
                 }
@@ -3171,8 +3179,8 @@ int cmdEdit(const std::string& file, const EditOptions& opt) {
     EditorView::windowSizeFor(UiEditor::intAttr(ed.root(), "w", 800), UiEditor::intAttr(ed.root(), "h", 480), w, h);
 
     const bool snapshot = !opt.snapshot.empty();
-    EtHost host;
-    if (!host.open("extkbldr", w, h, snapshot ? EtHost::Headless : EtHost::Resizable)) {
+    ExHost host;
+    if (!host.open("extkbldr", w, h, snapshot ? ExHost::Headless : ExHost::Resizable)) {
         if (!snapshot) {
             fprintf(stderr, "edit: no display. Use --snapshot out.png to render the editor to a file.\n");
         }
@@ -3191,7 +3199,7 @@ int cmdEdit(const std::string& file, const EditOptions& opt) {
         }
         view.setTab(opt.tab);
         if (text) {
-            if (!file.empty()) view.browse(etDirName(file));
+            if (!file.empty()) view.browse(exDirName(file));
             if (file.empty()) view.newText();
             else if (!view.openText(file)) rc = EXIT_FAILURE;
         }
@@ -3211,7 +3219,7 @@ int cmdEdit(const std::string& file, const EditOptions& opt) {
             } else {
                 printf("[edit] %s\n", file.empty() ? "(new document)" : file.c_str());
                 fflush(stdout);
-                rc = EtHost::mainLoop();
+                rc = ExHost::mainLoop();
             }
         }
         view.shutdown(); // unlinks every gate above

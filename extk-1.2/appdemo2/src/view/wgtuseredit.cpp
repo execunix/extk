@@ -1,12 +1,13 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
+#include "../../../appcommon/appcr.h"
 #include "../osal/osal.h"
 #include "wgtuseredit.h"
-#include <etlayout.h>
-#include <ettextlayout.h>
+#include <exlayout.h>
+#include <extextlayout.h>
 #include "../watch.h"
 #include <algorithm>
 #include <cstdio>
@@ -27,7 +28,7 @@ static constexpr const char* input_mode_names[] = {
     "user_mode_english", "user_mode_dubeolsik", "user_mode_cheonjiin",
 };
 
-using CheonjiinKey = EtHangulInput::CheonjiinKey;
+using CheonjiinKey = ExHangulInput::CheonjiinKey;
 static constexpr struct {
     CheonjiinKey key;
     const char* label;
@@ -47,9 +48,9 @@ static constexpr uint64 cheonjiin_tap_window = 750000; // ExGetTickCount() uses 
  * @param widget 이름 필드의 영역을 제공하는 위젯.
  * @return 윈도우 기준 좌표의 텍스트 영역.
  */
-static ExCairo::Rect nameTextRect(const ExWgtRes& widget)
+static AppCr::Rect nameTextRect(const ExRect& widget)
 {
-    ExCairo::Rect rc(widget.calcRect());
+    AppCr::Rect rc(widget);
     rc.x += 10.;
     rc.w -= 20.;
     rc.y += 21.;
@@ -67,37 +68,63 @@ static ExCairo::Rect nameTextRect(const ExWgtRes& widget)
  */
 void WgtUserEdit::onDraw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* damage)
 {
-    ExCairo cr(canvas, damage);
+    AppCr cr(canvas, damage);
     const ExRect area_rect(widget->calcRect());
 
     ExRect dialog(drag.rect());
     dialog.move(area_rect.x, area_rect.y);
-    drawModalPane(cr, ExCairo::Rect(area_rect), ExCairo::Rect(dialog));
-    drawText(cr, res.s.user_edit_title, ExCairo::Rect(dialog.x + margin, dialog.y + 12, 180, 32),
-             20., res.c.fg, ExCairo::Left | ExCairo::VCenter, true);
+    drawModalPane(cr, AppCr::Rect(area_rect), AppCr::Rect(dialog));
+    drawText(cr, res.s.user_edit_title, AppCr::Rect(dialog.x + margin, dialog.y + 12, 180, 32),
+             20., res.c.fg, AppCr::Left | AppCr::VCenter, true);
 }
+
+// Drawing, hit testing and IME positioning use the same text metrics.
+struct WgtUserEdit::NameLayout {
+    AppTextLayout line;
+    AppCr::Point at;
+    double advance;
+
+    bool shape(AppCr& cr, const WgtUserEdit& edit, const AppCr::Rect& text)
+    {
+        cr.set_font(res.f.gothic.crf, name_font_size);
+        std::string visible = edit.draft_name;
+        visible.insert(edit.cursor, edit.name_field.preview);
+        if (!line.shape(cr.cr(), visible)) return false;
+        advance = line.xAt(edit.cursor + edit.name_field.preview_cursor);
+        at = line.align(cr.cr(), text, AppCr::Left | AppCr::VCenter);
+        at.x -= std::max(0., advance - (text.w - 2.));
+        return true;
+    }
+};
 
 ExRect WgtUserEdit::NameField::textCursorRect() const
 {
-    return caret;
+    const auto* const window = getWindow();
+    if (!window || !window->canvas || !window->canvas->cr) return ExRect(0);
+    AppCr cr(window->canvas, nullptr);
+    const auto text = nameTextRect(getRect());
+    NameLayout layout;
+    if (!layout.shape(cr, editor, text)) return ExRect(0);
+    return ExRect(static_cast<int32>(layout.at.x + layout.advance), static_cast<int32>(text.y + 4.),
+                  2, static_cast<int32>(text.h - 8.));
 }
 
-bool WgtUserEdit::NameField::textInput(const EtTextInput& input)
+bool WgtUserEdit::NameField::textInput(const ExTextInput& input)
 {
-    if (!editor.local_input && input.type != EtTextInput::Cancel && !editor.commitComposition()) {
+    if (!editor.local_input && input.type != ExTextInput::Cancel && !editor.commitComposition()) {
         return false;
     }
-    if (input.type == EtTextInput::Preedit) {
+    if (input.type == ExTextInput::Preedit) {
         if (!exValidUtf8(input.text)) return false;
         preview = input.text;
         preview_cursor = std::min(input.cursor, preview.size());
     } else {
-        if (input.type == EtTextInput::Cancel && !editor.local_input && !editor.hangul.preedit().empty()) {
+        if (input.type == ExTextInput::Cancel && !editor.local_input && !editor.hangul.preedit().empty()) {
             return true; // A native focus change does not discard a touch-keyboard stroke.
         }
         preview.clear();
         preview_cursor = 0;
-        if (input.type == EtTextInput::Commit && !input.text.empty()) {
+        if (input.type == ExTextInput::Commit && !input.text.empty()) {
             auto next = editor.draft_name;
             next.insert(editor.cursor, input.text);
             if (userNameFromUtf8(next).empty()) {
@@ -107,7 +134,7 @@ bool WgtUserEdit::NameField::textInput(const EtTextInput& input)
             editor.cursor += input.text.size();
             editor.draft_name = std::move(next);
             if (editor.cursor && editor.cursor < editor.draft_name.size()) {
-                editor.cursor = etNextGrapheme(editor.draft_name, editor.cursor - 1);
+                editor.cursor = exNextGrapheme(editor.draft_name, editor.cursor - 1);
             }
         }
     }
@@ -125,38 +152,29 @@ bool WgtUserEdit::NameField::textInput(const EtTextInput& input)
  */
 void WgtUserEdit::onDrawName(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* damage)
 {
-    ExCairo cr(canvas, damage);
-    const ExCairo::Rect box(widget->calcRect());
+    AppCr cr(canvas, damage);
+    const AppCr::Rect box(widget->calcRect());
     const bool focused = (widget->getFlags(Ex_Focused) != 0U);
     drawPane(cr, box, 5., res.c.bg, focused ? res.c.accent : res.c.line);
-    drawText(cr, res.s.user_display_name, ExCairo::Rect(box.x + 10., box.y + 3., box.w - 20., 16.),
-             12., res.c.fg_dim, ExCairo::Left | ExCairo::VCenter);
+    drawText(cr, res.s.user_display_name, AppCr::Rect(box.x + 10., box.y + 3., box.w - 20., 16.),
+             12., res.c.fg_dim, AppCr::Left | AppCr::VCenter);
 
-    const ExCairo::Rect text(nameTextRect(*widget));
-    cr_rectangle(cr.cr(), text.x, text.y, text.w, text.h);
-    cr_clip(cr.cr());
-    cr.set_font(res.f.gothic.crf, name_font_size);
+    const AppCr::Rect text(nameTextRect(widget->calcRect()));
+    cairo_rectangle(cr.cr(), text.x, text.y, text.w, text.h);
+    cairo_clip(cr.cr());
     const auto& preview = name_field.preview;
-    std::string visible = draft_name;
-    visible.insert(cursor, preview);
-    EtTextLayout layout;
-    if (!layout.shape(cr.cr(), visible)) return;
-    const double advance = layout.xAt(cursor + name_field.preview_cursor);
-    const double scroll = std::max(0., advance - (text.w - 2.));
-    auto at = layout.align(cr.cr(), text, ExCairo::Left | ExCairo::VCenter);
-    at.x -= scroll;
+    NameLayout layout;
+    if (!layout.shape(cr, *this, text)) return;
+    const auto& at = layout.at;
     setSourceColor(cr.cr(), res.c.fg);
-    layout.draw(cr.cr(), at.x, at.y);
+    layout.line.draw(cr.cr(), at.x, at.y);
     if (!preview.empty()) {
-        const double start = layout.xAt(cursor);
-        const double end = layout.xAt(cursor + preview.size());
+        const double start = layout.line.xAt(cursor);
+        const double end = layout.line.xAt(cursor + preview.size());
         cr.fill_rect_rgba(at.x + start, text.y + text.h - 2., end - start, 1., res.c.accent);
     }
     if (focused) {
-        name_field.caret.set(static_cast<int32>(at.x + advance), static_cast<int32>(text.y + 4.),
-                             2, static_cast<int32>(text.h - 8.));
-        cr.fill_rect_rgba(at.x + advance, text.y + 4., 1.5, text.h - 8., res.c.accent);
-        gWatchGui.inputMethod.update();
+        cr.fill_rect_rgba(at.x + layout.advance, text.y + 4., 1.5, text.h - 8., res.c.accent);
     }
 }
 
@@ -194,7 +212,7 @@ uint32 WgtUserEdit::onLayout(ExWidget* /*widget*/, ExCbInfo* info)
         y += key_h + gap;
     }
     constexpr int32 modifier_w = 110;
-    EtHBoxLayout modifiers;
+    ExHBoxLayout modifiers;
     modifiers.setSpacing(gap);
     modifiers.addWidget(&shift_button, 0, modifier_w);
     modifiers.addWidget(&space_button);
@@ -236,7 +254,7 @@ void WgtUserEdit::updateName()
  * @param committed 현재 조합 처리에서 확정된 UTF-32 문자열.
  * @return 변경을 적용했으면 true, 이름 길이 상한에 걸리면 false.
  */
-bool WgtUserEdit::applyComposition(EtHangulInput& next, const std::u32string& committed)
+bool WgtUserEdit::applyComposition(ExHangulInput& next, const std::u32string& committed)
 {
     const size_t length = userNameFromUtf8(draft_name).size() + committed.size();
     if (length + next.preedit().size() > UserProfile::name_length) return false;
@@ -259,7 +277,7 @@ bool WgtUserEdit::commitComposition()
     if (hangul.preedit().empty()) {
         return true;
     }
-    EtHangulInput next = hangul;
+    ExHangulInput next = hangul;
     const std::u32string committed = next.commit();
     return applyComposition(next, committed);
 }
@@ -277,7 +295,7 @@ void WgtUserEdit::inputCheonjiin(const char32_t digit)
     const uint64 now = ExGetTickCount();
     const bool cycle = index >= 3 && index == last_cheonjiin_key &&
                        now - last_cheonjiin_tick <= cheonjiin_tap_window;
-    EtHangulInput next = hangul;
+    ExHangulInput next = hangul;
     const std::u32string committed = next.inputCheonjiin(key, cycle);
     if (applyComposition(next, committed)) {
         last_cheonjiin_key = index;
@@ -296,8 +314,8 @@ void WgtUserEdit::inputCharacter(const char32_t ch)
     if ((mode == InputMode::Cheonjiin) && (ch >= U'0') && (ch <= U'9')) {
         inputCheonjiin(ch);
     } else if (mode == InputMode::Dubeolsik) {
-        if (const char32_t jamo = EtHangulInput::dubeolsikJamo(ch)) {
-            EtHangulInput next = hangul;
+        if (const char32_t jamo = ExHangulInput::dubeolsikJamo(ch)) {
+            ExHangulInput next = hangul;
             const std::u32string committed = next.inputJamo(jamo);
             (void)applyComposition(next, committed);
         } else {
@@ -317,7 +335,7 @@ void WgtUserEdit::inputCharacter(const char32_t ch)
 void WgtUserEdit::insertChar(const char32_t ch)
 {
     if (isUserNameCharacter(ch)) {
-        (void)name_field.textInput({EtTextInput::Commit, userNameToUtf8({&ch, 1})});
+        (void)name_field.textInput({ExTextInput::Commit, userNameToUtf8({&ch, 1})});
     }
 }
 
@@ -334,7 +352,7 @@ void WgtUserEdit::backspace()
         (void)hangul.dispatch(name_field);
         local_input = false;
     } else if (cursor != 0) {
-        const size_t start = etPrevGrapheme(draft_name, cursor);
+        const size_t start = exPrevGrapheme(draft_name, cursor);
         draft_name.erase(start, cursor - start);
         cursor = start;
         updateName();
@@ -429,7 +447,7 @@ void WgtUserEdit::setShift(const bool upper)
     for (WgtButton& key : keys) {
         const char lower = static_cast<char>(key.id);
         const char32_t ch = upper && lower >= 'a' && lower <= 'z' ? lower - 'a' + 'A' : lower;
-        const char32_t jamo = mode == InputMode::Dubeolsik ? EtHangulInput::dubeolsikJamo(ch) : 0;
+        const char32_t jamo = mode == InputMode::Dubeolsik ? ExHangulInput::dubeolsikJamo(ch) : 0;
         const char32_t label = jamo != 0 ? jamo : ch;
         key.setText(userNameToUtf8(std::u32string_view(&label, 1)).c_str());
     }
@@ -458,20 +476,15 @@ void WgtUserEdit::focusNameAt(const int32 x)
 {
     ExWindow* const window = getWindow();
     (void)window->giveFocus(&name_field);
-    if (!commitComposition() || (window->canvas == nullptr) || (window->canvas->cr == nullptr)) {
+    if (!commitComposition() || !name_field.preview.empty() ||
+        (window->canvas == nullptr) || (window->canvas->cr == nullptr)) {
         return;
     }
-    cr_t* const cr = window->canvas->cr;
-    cr_save(cr);
-    const ExCairo::Rect text(nameTextRect(name_field));
-    cr_set_font_face(cr, res.f.gothic.crf);
-    cr_set_font_size(cr, name_font_size);
-    EtTextLayout layout;
-    if (layout.shape(cr, draft_name)) {
-        const double where = x - text.x + std::max(0., layout.xAt(cursor) - (text.w - 2.));
-        cursor = layout.byteAt(where);
+    AppCr painter(window->canvas, nullptr);
+    NameLayout layout;
+    if (layout.shape(painter, *this, nameTextRect(name_field.getRect()))) {
+        cursor = layout.line.byteAt(x - layout.at.x);
     }
-    cr_restore(cr);
     (void)name_field.damage();
 }
 
@@ -551,7 +564,7 @@ uint32 WgtUserEdit::onKeyDown(ExMsg& message, const bool shift)
     }
     const uint32 key = message.wParam;
     if (!name_field.preview.empty() && hangul.preedit().empty() && key != VK_TAB) {
-        if (key == VK_ESCAPE) (void)name_field.textInput({EtTextInput::Cancel, {}});
+        if (key == VK_ESCAPE) (void)name_field.textInput({ExTextInput::Cancel, {}});
         return Ex_Break;
     }
     if (key == VK_TAB) {
@@ -560,7 +573,7 @@ uint32 WgtUserEdit::onKeyDown(ExMsg& message, const bool shift)
         setMode(static_cast<InputMode>((static_cast<int>(mode) + 1) % 3));
         (void)window->giveFocus(&name_field);
     } else if (key == VK_ESCAPE || window->getFocused() != &name_field) {
-        return EtDialog::onKeyDown(message, shift);
+        return ExDialog::onKeyDown(message, shift);
     } else {
         switch (key) {
             case VK_RETURN:
@@ -571,19 +584,19 @@ uint32 WgtUserEdit::onKeyDown(ExMsg& message, const bool shift)
                 break;
             case VK_DELETE:
                 if (commitComposition()) {
-                    draft_name.erase(cursor, etNextGrapheme(draft_name, cursor) - cursor);
+                    draft_name.erase(cursor, exNextGrapheme(draft_name, cursor) - cursor);
                     updateName();
                 }
                 break;
             case VK_LEFT:
                 if (commitComposition() && (cursor != 0)) {
-                    cursor = etPrevGrapheme(draft_name, cursor);
+                    cursor = exPrevGrapheme(draft_name, cursor);
                 }
                 (void)name_field.damage();
                 break;
             case VK_RIGHT:
                 if (commitComposition()) {
-                    cursor = etNextGrapheme(draft_name, cursor);
+                    cursor = exNextGrapheme(draft_name, cursor);
                 }
                 (void)name_field.damage();
                 break;

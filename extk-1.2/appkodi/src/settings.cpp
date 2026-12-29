@@ -1,9 +1,10 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #include "settings.h"
+#include <explat.h>
 #include <extools.h>
 
 #include <algorithm>
@@ -138,11 +139,7 @@ bool Settings::save(std::string& err) const {
         err = "cannot create " + Library::parentDir(path);
         return false;
     }
-    std::ofstream out(path, std::ios::trunc);
-    if (!out) {
-        err = "cannot write " + path;
-        return false;
-    }
+    std::ostringstream out;
     out << "# appkodi settings (written by appkodi; edit while it is not running)\n"
         << "player=" << kPlayerKeys[static_cast<int>(player)] << "\n"
         << "player.custom=" << customCommand << "\n"
@@ -164,7 +161,7 @@ bool Settings::save(std::string& err) const {
         err = "write failed: " + path;
         return false;
     }
-    return true;
+    return exWriteTextFile(path, out.str(), err);
 }
 
 const std::vector<std::string>& Settings::sourcesOf(MediaKind kind) const {

@@ -11,171 +11,177 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="../../libextk/extk.h">
+    <ClInclude Include="../../libex2/exux/extemplatenotice_p.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="../../libextk/etbuilder.h">
+    <ClInclude Include="../../libex2/exux/exux2.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="../../libextk/etbutton.h">
+    <ClInclude Include="../../libex2/exux/exbuilder.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="../../libextk/etlabel_p.h">
+    <ClInclude Include="../../libex2/exux/exbutton.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="../../libextk/etbuttongroup.h">
+    <ClInclude Include="../../libex2/exux/exlabel_p.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="../../libextk/etcodegen.h">
+    <ClInclude Include="../../libex2/exux/exbuttongroup.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="../../libextk/etcore.h">
+    <ClInclude Include="../../libex2/exux/excodegen.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="../../libextk/etdialog.h">
+    <ClInclude Include="../../libex2/exux/excore.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="../../libextk/etdoc.h">
+    <ClInclude Include="../../libex2/exux/exdialog.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="../../libextk/ethangulinput.h">
+    <ClInclude Include="../../libex2/exux/exdoc.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="../../libextk/ethost.h">
+    <ClInclude Include="../../libex2/exux/exhangulinput.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="../../libextk/ethost_p.h">
+    <ClInclude Include="../../libex2/exux/exhost.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="../../libextk/etlayout.h">
+    <ClInclude Include="../../libex2/exux/exhost_p.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="../../libextk/etlist_p.h">
+    <ClInclude Include="../../libex2/exux/exlayout.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="../../libextk/etlistview.h">
+    <ClInclude Include="../../libex2/exux/exlist_p.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="../../libextk/etplat.h">
+    <ClInclude Include="../../libex2/exux/exlistview.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="../../libextk/etproject.h">
+    <ClInclude Include="../../libex2/exux/explat.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="../../libextk/etprojectview.h">
+    <ClInclude Include="../../libex2/exux/exproject.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="../../libextk/etsurface.h">
+    <ClInclude Include="../../libex2/exux/exproject_p.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="../../libextk/ettextfield.h">
+    <ClInclude Include="../../libex2/exux/exprojectview.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="../../libextk/ettextinput.h">
+    <ClInclude Include="../../libex2/exux/exsurface.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="../../libextk/ettextlayout.h">
+    <ClInclude Include="../../libex2/exux/extextfield.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="../../libextk/etwidget.h">
+    <ClInclude Include="../../libex2/exux/extextinput.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="../../libextk/etwidget_p.h">
+    <ClInclude Include="../../libex2/exux/extextlayout.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="../../libextk/etxml.h">
+    <ClInclude Include="../../libex2/exux/exbasic.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="../../libextk/etxmldialog.h">
+    <ClInclude Include="../../libex2/exux/exbasic_p.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="../../libextk/etxmllistview.h">
+    <ClInclude Include="../../libex2/exux/exxml.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="../../libextk/etxmlsurface.h">
+    <ClInclude Include="../../libex2/exux/exxmldialog.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../libex2/exux/exxmllistview.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../libex2/exux/exxmlsurface.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="../../libextk/etbutton.cpp">
+    <ClCompile Include="../../libex2/exux/exbutton.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="../../libextk/etbuttongroup.cpp">
+    <ClCompile Include="../../libex2/exux/exbuttongroup.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="../../libextk/etcodegen.cpp">
+    <ClCompile Include="../../libex2/exux/excodegen.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="../../libextk/etcore.cpp">
+    <ClCompile Include="../../libex2/exux/excore.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="../../libextk/etdialog.cpp">
+    <ClCompile Include="../../libex2/exux/exdialog.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="../../libextk/etdoc.cpp">
+    <ClCompile Include="../../libex2/exux/exdoc.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="../../libextk/ethangulinput.cpp">
+    <ClCompile Include="../../libex2/exux/exhangulinput.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="../../libextk/ethost.cpp">
+    <ClCompile Include="../../libex2/exux/exhost.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="../../libextk/ethost_none.cpp">
+    <ClCompile Include="../../libex2/exux/exhost_none.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="../../libextk/ethost_w32.cpp">
+    <ClCompile Include="../../libex2/exux/exhost_w32.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="../../libextk/ethost_x11.cpp">
+    <ClCompile Include="../../libex2/exux/exhost_x11.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="../../libextk/etlayout.cpp">
+    <ClCompile Include="../../libex2/exux/exlayout.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="../../libextk/etlistview.cpp">
+    <ClCompile Include="../../libex2/exux/exlistview.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="../../libextk/etplat.cpp">
+    <ClCompile Include="../../libex2/exux/explat.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="../../libextk/etplat_posix.cpp">
+    <ClCompile Include="../../libex2/exux/explat_posix.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="../../libextk/etplat_w32.cpp">
+    <ClCompile Include="../../libex2/exux/explat_w32.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="../../libextk/etproject.cpp">
+    <ClCompile Include="../../libex2/exux/exproject.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="../../libextk/etprojectview.cpp">
+    <ClCompile Include="../../libex2/exux/exprojectview.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="../../libextk/etsurface.cpp">
+    <ClCompile Include="../../libex2/exux/exsurface.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="../../libextk/ettextfield.cpp">
+    <ClCompile Include="../../libex2/exux/extextfield.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="../../libextk/ettextinput.cpp">
+    <ClCompile Include="../../libex2/exux/extextinput.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="../../libextk/ettextlayout.cpp">
+    <ClCompile Include="../../libex2/exux/extextlayout.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="../../libextk/etwidget.cpp">
+    <ClCompile Include="../../libex2/exux/exbasic.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="../../libextk/etxml.cpp">
+    <ClCompile Include="../../libex2/exux/exxml.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="../../libextk/etxmldialog.cpp">
+    <ClCompile Include="../../libex2/exux/exxmldialog.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="../../libextk/etxmllistview.cpp">
+    <ClCompile Include="../../libex2/exux/exxmllistview.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="../../libextk/etxmlsurface.cpp">
+    <ClCompile Include="../../libex2/exux/exxmlsurface.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

@@ -25,7 +25,7 @@
 
 ![작은 우선순위부터 윈도우 필터를 호출하고 Ex_Break 여부에 따라 기본 이벤트 처리와 윈도우 핸들러로 진행하거나 종료하는 경로](img/appdemo2-08-01-filters.svg)
 
-[`DefWndProc()`에서 호출하는 `dispatchWindowMessage()`](../../../libex2/exwproc.cpp)는 일반 윈도우 메시지를 필터, 기본 이벤트 처리기, 핸들러 순서로 전달합니다.
+[`DefWndProc()`에서 호출하는 `dispatchWindowMessage()`](../../../libex2/extk/exwproc.cpp)는 일반 윈도우 메시지를 필터, 기본 이벤트 처리기, 핸들러 순서로 전달합니다.
 앞 단계의 반환값에 `Ex_Break` 비트가 있으면 그 메시지의 처리가 거기서 끝납니다.
 콜백 실행 중 윈도우가 파괴되면 다음 단계로 넘어가지 않습니다. 핸들러를 호출하기 전에는 윈도우 핸들이 여전히 메시지의 대상과 같은지도 확인합니다.
 이어서 도착하는 다른 메시지에는 다시 처음부터 필터를 적용합니다.
@@ -33,16 +33,16 @@
 | 단계 | 호출 지점 | appdemo2의 예 |
 | --- | --- | --- |
 | 윈도우 필터 | `window->invokeFilter()` | [키와 이름 명령](../../../appdemo2/src/view/wndmain.cpp)을 현재 입력 대상에 전달하고, [임시 필터](../../../appdemo2/src/view/wgtpages.cpp)가 특정 누름을 가로챕니다. |
-| 기본 이벤트 처리 | `procWndEvent()` | [포인터 좌표로 버튼을 찾고](../../../libex2/exwproc.cpp) `Ex_CbButPress` 등의 위젯 콜백을 호출합니다. |
+| 기본 이벤트 처리 | `procWndEvent()` | [포인터 좌표로 버튼을 찾고](../../../libex2/extk/exwproc.cpp) `Ex_CbButPress` 등의 위젯 콜백을 호출합니다. |
 | 윈도우 핸들러 | `window->invokeHandler()` | [WndMain::onHandler()](../../../appdemo2/src/view/wndmain.cpp)가 페이지 전환, 팝업 열기, PNG 캡처, 종료 요청을 실행합니다. |
 
 **어느 콜백 목록에서 값을 반환했는지 먼저 확인해주세요.** 예를 들어 포인터를 누를 때 위젯 리스너와 윈도우 필터가 같은 값을 반환해도 그 값을 처리하는 호출자가 다릅니다.
-[누름 처리 코드](../../../libex2/exwproc.cpp)는 위젯 리스너의 반환값을 버리고 누름 대상이 유지되는지를 검사합니다.
+[누름 처리 코드](../../../libex2/extk/exwproc.cpp)는 위젯 리스너의 반환값을 버리고 누름 대상이 유지되는지를 검사합니다.
 
 ### 우선순위가 같은 필터의 호출 순서
 
-[ExWindow::tryAddFilterCopy()](../../../libex2/exwindow.h)의 기본 우선순위는 5입니다.
-[ExCallback::ListBase::insert()](../../../libex2/excallback.cpp)는 숫자가 작은 항목을 앞에 넣고, 숫자가 같으면 **나중에 등록한 항목을 먼저** 호출하도록 삽입합니다.
+[ExWindow::tryAddFilterCopy()](../../../libex2/extk/exwindow.h)의 기본 우선순위는 5입니다.
+[ExCallback::ListBase::insert()](../../../libex2/excu/excallback.cpp)는 숫자가 작은 항목을 앞에 넣고, 숫자가 같으면 **나중에 등록한 항목을 먼저** 호출하도록 삽입합니다.
 아래 표에는 등록 조건이 다른 항목도 함께 실었습니다.
 
 | 순위 | 필터 | 등록 시점과 처리 결과 |
@@ -75,7 +75,7 @@
 배치 필터에서 두 플래그를 함께 쓰는 이유는 첫 배치를 한 번만 실행하고 같은 `WM_CREATE`를 다른 단계에서 다시 다루지 않도록 하기 위해서입니다.
 X11 구성 필터는 뒤의 배치 필터가 같은 메시지를 받아야 하므로 `Ex_Remove`만 반환합니다.
 
-[반환 플래그 정의](../../../libex2/extypes.h) · [제거 표시와 순회 종료](../../../libex2/excallback.cpp) · [Linux에서 윈도우 생성 중 필터 호출](../../../libex2/exwindow.cpp)
+[반환 플래그 정의](../../../libex2/excu/extypes.h) · [제거 표시와 순회 종료](../../../libex2/excu/excallback.cpp) · [Linux에서 윈도우 생성 중 필터 호출](../../../libex2/extk/exwindow.cpp)
 
 ## 2. 임시 필터로 누름을 가로채고 해제하기
 
@@ -107,7 +107,7 @@ if ((event->message == WM_LBUTTONDOWN) && calcRect().contain(event->pt) &&
 | 페이지 바깥의 메뉴 누름 | `Ex_Continue` | 메뉴에서 페이지를 바꾸거나 팝업을 열 수 있습니다. |
 
 `inputFilter.unbind()`는 등록할 때 받은 핸들로 그 필터 한 건을 해제합니다.
-Esc를 처리하는 도중 해제하면 [필터 목록](../../../libex2/excallback.cpp)은 삭제 표시를 남겨 중첩 호출에서 그 필터를 건너뜁니다.
+Esc를 처리하는 도중 해제하면 [필터 목록](../../../libex2/excu/excallback.cpp)은 삭제 표시를 남겨 중첩 호출에서 그 필터를 건너뜁니다.
 가장 바깥쪽 순회가 끝나면 슬롯을 풀에 돌려줍니다.
 같은 슬롯을 다시 사용해도 이전 핸들로 새 필터를 해제할 수 없습니다.
 
@@ -147,24 +147,24 @@ make CONF_X11=y -j"$(nproc)"
 
 ### askModal()이 하는 일
 
-[메시지 팝업](../../../appdemo2/src/view/wgtpopup.cpp)은 위치와 문구 등을 준비하고 [EtDialog::exec(gWatchGui, &btn_ok)](../../../libextk/etdialog.cpp)를 호출합니다.
+[메시지 팝업](../../../appdemo2/src/view/wgtpopup.cpp)은 위치와 문구 등을 준비하고 [ExDialog::exec(gWatchGui, &btn_ok)](../../../libex2/exux/exdialog.cpp)를 호출합니다.
 
 1. [PopupDrag::reset()](../../../appdemo2/src/view/popupdrag.h)으로 드래그 오프셋을 0으로 되돌립니다.
-2. `gWatchGui.beginModal()`로 지역 제어 객체를 등록합니다. `EtDialog::begin()`에서 윈도우와 팝업의 상태를 확인하고 이전 포커스를 기억합니다.
-3. `etResetPointer()`로 이전 누름, 진입, 캡처와 버튼 반복을 정리한 뒤 오버레이를 맨 앞으로 가져와 표시합니다.
-4. [메시지 큐의 filter()](../../../libex2/exmessage.cpp)로 윈도우에 남은 마우스 메시지를 걸러 냅니다. 팝업을 열었던 입력이 새 버튼에 전달되는 일을 줄입니다.
+2. `gWatchGui.beginModal()`로 지역 제어 객체를 등록합니다. `ExDialog::begin()`에서 윈도우와 팝업의 상태를 확인하고 이전 포커스를 기억합니다.
+3. `exResetPointer()`로 이전 누름, 진입, 캡처와 버튼 반복을 정리한 뒤 오버레이를 맨 앞으로 가져와 표시합니다.
+4. [메시지 큐의 filter()](../../../libex2/extk/exmessage.cpp)로 윈도우에 남은 마우스 메시지를 걸러 냅니다. 팝업을 열었던 입력이 새 버튼에 전달되는 일을 줄입니다.
 5. 초기 포커스를 지정합니다. `exec()`는 `gWatchGui.runModal()`으로 응답을 기다립니다. 확인·취소 콜백에서 `accept()` 또는 `reject()`를 호출하면 대기가 끝납니다.
 6. 팝업을 숨기고 이전 포커스가 유효하면 복원합니다. 중첩 팝업에서 돌아올 때는 바깥 모달의 포커스 범위도 검사합니다.
 
 오버레이는 윈도우 전체와 같은 크기의 선택 가능 위젯입니다.
-[메시지 팝업](../../../appdemo2/src/view/wgtpopup.cpp)이 호출하는 [`EtDialog::initDialog()`](../../../libextk/etdialog.cpp)가 `Ex_Selectable`을 지정하므로 패널 바깥의 어두운 부분도 포인터 입력을 받습니다.
+[메시지 팝업](../../../appdemo2/src/view/wgtpopup.cpp)이 호출하는 [`ExDialog::initDialog()`](../../../libex2/exux/exdialog.cpp)가 `Ex_Selectable`을 지정하므로 패널 바깥의 어두운 부분도 포인터 입력을 받습니다.
 제목을 끌 때는 [05편의 포인터 캡처](appdemo2-05.md)를 사용합니다.
 
 ## 4. 사용자 리스트뷰 위에 편집기 열기
 
 ![같은 GUI 스레드에서 메인 루프, 사용자 리스트뷰 팝업, 편집기의 모달 제어 객체가 차례로 쌓입니다. 편집기와 팝업이 차례로 닫히면서 이전 포커스가 복원됩니다.](img/appdemo2-08-02-modal.svg)
 
-`gWatchGui.runModal()`을 호출한 함수는 응답을 기다리지만 [`gWatchGui`의 모달 루프](../../../libex2/exwatch.cpp)는 계속 메시지, 타이머, 그리기, I/O를 처리합니다.
+`gWatchGui.runModal()`을 호출한 함수는 응답을 기다리지만 [`gWatchGui`의 모달 루프](../../../libex2/extk/exmodal.cpp)는 계속 메시지, 타이머, 그리기, I/O를 처리합니다.
 사용자 리스트뷰를 열어 둔 상태에서 제목 바의 시계가 움직이고 명령을 받아 화면을 캡처할 수 있는 이유입니다.
 
 [openPopup()](../../../appdemo2/src/view/wndmain.cpp)은 이미 모달이 보이면 새 `WM_APP_SHOW` 요청을 소비합니다.
@@ -173,7 +173,7 @@ make CONF_X11=y -j"$(nproc)"
 
 [위젯 트리](appdemo2-04.md)에서 사용자 리스트뷰 팝업과 편집기는 [`WndMain`을 부모로 둔](../../../appdemo2/src/view/wndmain.cpp) 형제 위젯입니다.
 행을 표시하는 [`WgtList`](../../../appdemo2/src/view/wgtuserlistpopup.cpp)는 팝업 안의 프레임에 속합니다.
-[EtDialog](../../../libextk/etdialog.cpp)가 `toFront()`로 편집기를 사용자 리스트뷰 팝업 앞으로 옮깁니다.
+[ExDialog](../../../libex2/exux/exdialog.cpp)가 `toFront()`로 편집기를 사용자 리스트뷰 팝업 앞으로 옮깁니다.
 
 | 시점 | 가장 안쪽에서 응답을 기다리는 대상 | 포커스 및 입력 처리 |
 | --- | --- | --- |
@@ -183,13 +183,13 @@ make CONF_X11=y -j"$(nproc)"
 | 편집기 저장 | `WgtUserListPopup` | 프로필을 편집본에 반영하고 추가하거나 편집한 행을 선택합니다. |
 | 사용자 리스트뷰 닫기 | 메인 윈도우 | 메인 윈도우에서 이전에 사용하던 포커스를 검사해 복원합니다. |
 
-[endModal()](../../../libex2/exwatch.cpp)은 핸들로 대기 중인 호출을 찾아 첫 응답을 기록합니다. `runModal()`이 반환될 때 각 호출이 자신의 제어 객체를 분리합니다.
-같은 `ExWindow`에서는 `EtDialog`가 맨 위 대화상자의 입력만 받으므로 편집기를 먼저 닫아야 사용자 리스트뷰 팝업을 닫을 수 있습니다.
+[endModal()](../../../libex2/extk/exmodal.cpp)은 핸들로 대기 중인 호출을 찾아 첫 응답을 기록합니다. `runModal()`이 반환될 때 각 호출이 자신의 제어 객체를 분리합니다.
+같은 `ExWindow`에서는 `ExDialog`가 맨 위 대화상자의 입력만 받으므로 편집기를 먼저 닫아야 사용자 리스트뷰 팝업을 닫을 수 있습니다.
 
 ### 열린 모달이 입력을 받는 조건
 
-[메인 필터](../../../appdemo2/src/view/wndmain.cpp)는 `EtDialog::active()`로 현재 모달을 찾습니다. 편집기를 열면 이름 명령과 키 입력은 이 팝업 안에서 처리합니다.
-영문 키는 [onChar()](../../../appdemo2/src/view/wgtuseredit.cpp)에서 선택한 자판에 맞게 처리합니다. 운영체제에서 확정한 한글은 [공용 입력기](../../../libextk/ettextinput.h)를 거쳐 이름 입력란이 포커스를 가진 동안에만 반영합니다.
+[메인 필터](../../../appdemo2/src/view/wndmain.cpp)는 `ExDialog::active()`로 현재 모달을 찾습니다. 편집기를 열면 이름 명령과 키 입력은 이 팝업 안에서 처리합니다.
+영문 키는 [onChar()](../../../appdemo2/src/view/wgtuseredit.cpp)에서 선택한 자판에 맞게 처리합니다. 운영체제에서 확정한 한글은 [공용 입력기](../../../libex2/exux/extextinput.h)를 거쳐 이름 입력란이 포커스를 가진 동안에만 반영합니다.
 휠 입력도 현재 모달에만 전달되므로 편집기 뒤의 사용자 리스트뷰는 움직이지 않습니다.
 
 모달마다 반환값의 의미도 다릅니다. 호출하는 쪽에서는 `askModal()`의 반환 자료형과 취소 조건을 함께 확인해주세요.
@@ -209,7 +209,7 @@ make CONF_X11=y -j"$(nproc)"
 편집기는 영문 모드로 시작합니다.
 두벌식을 선택하고 화면 자판에서 ㅎ, ㅏ, ㄴ, ㄱ, ㅡ, ㄹ을 차례로 누르면 그림처럼 ‘한글’이 표시됩니다.
 X11과 Windows에서 영문 키를 사용할 때는 `gksrmf` 순서입니다.
-[키 변환 표](../../../libextk/ethangulinput.cpp)와 [문자 입력 함수](../../../appdemo2/src/view/wgtuseredit.cpp)에서 변환 과정을 확인할 수 있습니다.
+[키 변환 표](../../../libex2/exux/exhangulinput.cpp)와 [문자 입력 함수](../../../appdemo2/src/view/wgtuseredit.cpp)에서 변환 과정을 확인할 수 있습니다.
 
 | 조작 | 편집기 동작 |
 | --- | --- |
@@ -224,14 +224,14 @@ X11과 Windows에서 영문 키를 사용할 때는 `gksrmf` 순서입니다.
 [허용 문자](../../../appdemo2/src/env.cpp)는 출력 가능한 ASCII, 한글 자모·호환 자모와 완성형 한글입니다.
 공백만 있는 이름은 저장할 수 없습니다.
 
-[내장 자판](../../../libextk/ethangulinput.h)은 입력한 자모 중 완성된 부분과 조합 중인 부분을 구분합니다.
+[내장 자판](../../../libex2/exux/exhangulinput.h)은 입력한 자모 중 완성된 부분과 조합 중인 부분을 구분합니다.
 `gkrry`를 누르면 먼저 ‘학’을 확정하고, 두 번째 ㄱ을 ‘교’의 초성으로 사용해 ‘학교’가 됩니다.
 `gkRy`처럼 Shift와 R로 ㄲ을 입력하면 ‘하꾜’가 됩니다. 천지인은 같은 자음 버튼을 750ms 안에 다시 눌러 자음을 바꿉니다.
 
 운영체제의 한국어 입력기를 사용할 때는 이름 입력란을 영문 모드에 두고 한영 키로 전환해보면 됩니다.
 X11은 XIM을, Windows는 IME를 사용합니다. [이름 입력란](../../../appdemo2/src/view/wgtuseredit.cpp)은 조합 중인 글자를 밑줄로 표시합니다.
 입력기가 조합 내용을 제공하지 않으면 확정된 문자열만 전달받습니다.
-조합을 확정한 뒤 분해형 한글 `한` 끝에서 Backspace를 한 번 눌러보면 됩니다. [ICU로 구한 글자 경계](../../../libextk/ettextlayout.cpp)에 따라 세 자모가 함께 지워집니다.
+조합을 확정한 뒤 분해형 한글 `한` 끝에서 Backspace를 한 번 눌러보면 됩니다. [ICU로 구한 글자 경계](../../../libex2/exux/extextlayout.cpp)에 따라 세 자모가 함께 지워집니다.
 반면 프로필 길이를 검사할 때는 원문의 코드 포인트 3개로 계산됩니다. [화면에 글자를 배치할 때](appdemo2-07.md#한글의-폭과-위치를-결정하는-설정) 적용하는 정규화는 저장할 이름의 바이트를 바꾸지 않습니다.
 
 ## 6. 편집기와 사용자 리스트뷰의 저장 동작 구분하기

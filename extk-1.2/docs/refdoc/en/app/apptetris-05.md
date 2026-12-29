@@ -36,7 +36,7 @@ Expiry → TimerSet::invoke() → GameView::tick()
                                     └─ Lock → updateState() → start() or stop()
 ```
 
-[ExWatch::TimerSet::invoke()](../../../../libex2/extimer.cpp) removes the timer from the deadline tree and marks it inactive before invoking the callback. Even though `tick()` returns `Ex_Continue`, the screen must explicitly schedule the next expiration.
+[ExWatch::TimerSet::invoke()](../../../../libex2/excu/extimer.cpp) removes the timer from the deadline tree and marks it inactive before invoking the callback. Even though `tick()` returns `Ex_Continue`, the screen must explicitly schedule the next expiration.
 
 | Event | Decision in `descend()` or `updateState()` |
 | --- | --- |
@@ -51,7 +51,7 @@ Expiry → TimerSet::invoke() → GameView::tick()
 
 ## Check input after closing the screen
 
-Pressing `Esc` calls `EtHost::quit()` to stop the GUI loop. [EtHost::close()](../../../../libextk/ethost.cpp) prevents reentry while destroying the window and its children. When the view’s lifetime ends, the bound timer stops and the connection to `GameView::onKey()` closes. After the GUI thread exits, the [main thread](../../../../apptetris/src/main.cpp) passes the result of `EtHost::runGui()` to `app.finish(rc)`.
+Pressing `Esc` calls `ExHost::quit()` to stop the GUI loop. [ExHost::close()](../../../../libex2/exux/exhost.cpp) prevents reentry while destroying the window and its children. When the view’s lifetime ends, the bound timer stops and the connection to `GameView::onKey()` closes. After the GUI thread exits, the [main thread](../../../../apptetris/src/main.cpp) passes the result of `ExHost::runGui()` to `app.finish(rc)`.
 
 The [view test](../../../../apptetris/tests/view_test.cpp) checks that the lifetime token expires after `close()` and that `dispatchKey(Down)` then returns `false`. Use the earlier window exercise to observe actual gravity intervals.
 

@@ -9,7 +9,7 @@ When a panel moves, its dedicated canvas (OwnGC) lets the renderer composite sav
 ---
 ## 1. What does the benchmark measure?
 
-In `8eb306e`, [ExRender](../../../libex2/exrender.cpp) separated the region to redraw inside a dedicated canvas from `copyRgn`, the region to composite onto the parent. [ExWindow::render(painted)](../../../libex2/exwindow.cpp#L625) also reports the region updated in `ExWindow` for the current frame. This example uses the current implementation to compare direct drawing and a dedicated canvas for the same panel.
+In `8eb306e`, [ExRender](../../../libex2/extk/exrender.cpp) separated the region to redraw inside a dedicated canvas from `copyRgn`, the region to composite onto the parent. [ExWindow::render(painted)](../../../libex2/extk/exwindow.cpp#L630) also reports the region updated in `ExWindow` for the current frame. This example uses the current implementation to compare direct drawing and a dedicated canvas for the same panel.
 
 **Even when a panel moves the same distance, a change in its contents affects reuse.** The `move` and `color+move` cases update the same area in the window. Compare `fills` to see whether the renderer redrew the saved contents. See also [when a panel's cached pixels can be reused](02_ExRender_OwnGC_Analysis.md#4-when-cached-pixels-can-no-longer-be-reused) and the [example of overlapping widgets](04_ExRender_Visual_Analysis.md).
 
@@ -25,7 +25,7 @@ Place one opaque 48 × 32 pixel panel on a black 128 × 80 pixel `ExWindow`. The
 | `color+move` | Change the color, call `damage()`, and move on to the same frame. | Same as `move` is 2,048 pixels. You should see the changed color in the new location. |
 | `idle` | Draw the first screen and don't change anything. | Empty area. Neither method draws or composites panels. |
 
-`plain` directly to the window canvas and `own` to add `Ex_HasOwnGC` and dedicated canvas to the panel. Both use the same [The drawing path.](../../../libex2/exrender.cpp). `render4MT()` is also a compatible entry point to call `render()`.
+`plain` directly to the window canvas and `own` to add `Ex_HasOwnGC` and dedicated canvas to the panel. Both use the same [The drawing path.](../../../libex2/extk/exrender.cpp). `render4MT()` is also a compatible entry point to call `render()`.
 
 ---
 ## 3. Building and running the example
@@ -37,11 +37,12 @@ The command below extracts the first C++ code block from this document into a te
 ```sh
 (
     set -eu
-    make -C libex2/target-ar -j4 CONF_X11=y RENDERER=cairo RELEASE_BUILD=y all
+    make -C libex2/target-ar -j4 CONF_X11=y RELEASE_BUILD=y all
     work=$(mktemp -d)
     awk '/^```cpp$/ {code=1; next} code && /^```$/ {exit} code {print}' \
         docs/devnote/03_ExRender_Performance_Guide.md > "$work/bench.cpp"
-    g++ -std=c++17 -Wall -O2 -DCONF_X11 -Ilibex2 $(pkg-config --cflags cairo) \
+    g++ -std=c++17 -Wall -O2 -DCONF_X11 -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk \
+        -DCONF_CAIRO=1 -Iappcommon $(pkg-config --cflags cairo freetype2) appcommon/appcr.cpp \
         "$work/bench.cpp" out/rel/libex2_x11_x64.a \
         $(pkg-config --libs cairo x11 libjpeg libpng freetype2) -pthread \
         -o "$work/bench"
@@ -61,9 +62,10 @@ Measure 256 frames after the first rendering and after the preparatory interval 
 ```cpp
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
-#include <ex2.h>
+#include <extk2.h>
+#include <appcr.h>
 #include <cairo/cairo.h>
 #include <algorithm>
 #include <array>
@@ -79,18 +81,18 @@ struct Scene {
     ~Scene() { window.destroy(); }
 
     void draw(ExCanvas* target, const ExWgtRes* w, const ExRegion* damage) {
-        ExCairo cr(target, damage);
+        AppCr cr(target, damage);
         if (w == &window) {
-            cr_set_source_rgb(cr, 0, 0, 0);
+            cairo_set_source_rgb(cr, 0, 0, 0);
         } else if (panel.canvas && target != panel.canvas) {
             ++copies;
             const auto r = panel.calcRect();
-            cr_set_source_surface(cr, panel.canvas->gc.crs, r.x, r.y);
+            cr.set_source_surface(&panel.canvas->gc, r.x, r.y);
         } else {
             ++fills;
-            cr_set_source_rgb(cr, panel.value, 1 - panel.value, 0);
+            cairo_set_source_rgb(cr, panel.value, 1 - panel.value, 0);
         }
-        cr_paint(cr);
+        cairo_paint(cr);
     }
 
     bool init(bool own) {
@@ -114,7 +116,7 @@ struct Scene {
 
     bool check() const {
         const auto& image = window.canvas->gc;
-        cairo_surface_flush(image.crs);
+        exgl_surface_flush(image.crs);
         const ExBox box(panel.area);
         const uint32 color = panel.value ? 0xffff0000U : 0xff00ff00U;
         for (int y = 0; y < image.height; ++y) {
@@ -195,11 +197,11 @@ int main() {
 
 - Sort the 256 measurements in ascending order. `p50` is the 128th value and `p95` is the 244th. The unit is nanoseconds (ns) per call. Reporting nanoseconds does not guarantee that the clock has nanosecond resolution.
 - `fills` counts direct color fills of the panel and `copies` counts composites of its dedicated image onto the parent. Rendering time includes background drawing, which neither counter tracks.
-- `extra` reports the panel's dedicated image size in bytes (B), as returned by [`ExImage::getBitsSize()`](../../../libex2/eximage.h). It equals the actual row stride `bpl` times the height. It excludes the shared window image, Cairo objects, region arrays, and allocator overhead.
+- `extra` reports the panel's dedicated image size in bytes (B), as returned by [`ExImage::getBitsSize()`](../../../libex2/extk/eximage.h). It equals the actual row stride `bpl` times the height. It excludes the shared window image, Cairo objects, region arrays, and allocator overhead.
 
 ### 5.1. Measurements for the current implementation
 
-Measurements on December 21, 2026 used a working tree based on `36224a9` on `dev-test`, including listener changes. The [renderer source](../../../libex2/exrender.cpp) matches `8eb306e`. The test ran entirely on an in-memory canvas with the static X11 library on x86-64 Linux, Intel Xeon Gold 5420+, g++ 14.2.0, Cairo 1.18.4, C++17, and `-O2`.
+Measurements on December 21, 2026 used a working tree based on `36224a9` on `dev-test`, including listener changes. The [renderer source](../../../libex2/extk/exrender.cpp) matches `8eb306e`. The test ran entirely on an in-memory canvas with the static X11 library on x86-64 Linux, Intel Xeon Gold 5420+, g++ 14.2.0, Cairo 1.18.4, C++17, and `-O2`.
 
 Replace `DISPLAY= "$work/bench"` in the build commands above with the following loop to run the same sequence nine times. We used Linux `taskset` to pin the benchmark to logical CPU 7 on this host. Run `taskset -cp $$` to see which CPUs are available on another system.
 
@@ -223,8 +225,8 @@ Each timing column reports the median of the corresponding per-run p50 or p95 va
 | `own idle` | 34 | 36 | 0 | 0 | 6,144 |
 
 - **Movement only.** The `own move` case skipped all 256 fills. It still composited the panel onto the parent 256 times and restored the background at the old position. In this solid-color scene, p50 was 900 ns higher than with direct drawing.
-- **Color and position changed together.** A pending [update requested before the move](../../../libex2/exrender.cpp#L97) makes the renderer redraw the dedicated canvas at the new position. Both `own color+move` and `own move` updated 2,048 pixels in `ExWindow`, but `own color+move` also filled the panel every time. Several operations contribute to the difference, including clearing and repainting the dedicated buffer.
-- **No changes.** The [renderer entry point](../../../libex2/exrender.cpp#L172) skips both occlusion calculations and drawing. A call and a clock read still take time on an empty frame. The dedicated canvas retains its 6,144 B buffer.
+- **Color and position changed together.** A pending [update requested before the move](../../../libex2/extk/exrender.cpp#L97) makes the renderer redraw the dedicated canvas at the new position. Both `own color+move` and `own move` updated 2,048 pixels in `ExWindow`, but `own color+move` also filled the panel every time. Several operations contribute to the difference, including clearing and repainting the dedicated buffer.
+- **No changes.** The [renderer entry point](../../../libex2/extk/exrender.cpp#L173) skips both occlusion calculations and drawing. A call and a clock read still take time on an empty frame. The dedicated canvas retains its 6,144 B buffer.
 
 The previous results came from a single run on an AMD Ryzen 7 PRO 4750G with x86-64 Linux, g++ 13.3.0, Cairo 1.18.0, `-O2`, and a static X11 build. CPU frequency and load varied. For movement, p50/p95 was 1,854/1,913 ns with direct drawing and 2,715/3,036 ns with a dedicated canvas. For color changes, the corresponding results were 902/932 ns and 3,156/3,196 ns. The difference between hosts cannot establish a speedup from code changes.
 
@@ -235,4 +237,4 @@ The previous results came from a single run on an AMD Ryzen 7 PRO 4750G with x86
 2. **Isolate the source of the cost.** Keep the movement path and panel size fixed and replace the solid fill with text and shapes from the actual app. Adapt `check()` to the new drawing or compare with a reference image drawn directly. See [separating region calculations from drawing costs](06_ExRender_Performance_Code_Recommendations.md).
 3. **Time display output separately.** This example measures drawing to an in-memory canvas. After rendering, [`LcdOut::onFlush()`](../../../appdemo2/src/lcdout.cpp) clips the output and sends it to the display. Measure the entire operation and `render(painted)` separately in the app to isolate the transfer cost. An output request may return before the display finishes updating, so do not report the reciprocal of the measured time as device FPS.
 
-[ExRender API](../../refdoc/en/api/ExRender.md) · [Pixel regression test](../../../libextk/tests/render.cpp) · [OwnGC Application and Diagnosis](05_ExRender_Advanced_Guide.md)
+[ExRender API](../../refdoc/en/api/ExRender.md) · [Pixel regression test](../../../libex2/exux/tests/render.cpp) · [OwnGC Application and Diagnosis](05_ExRender_Advanced_Guide.md)

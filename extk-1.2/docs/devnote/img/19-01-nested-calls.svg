@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="336" viewBox="0 0 920 336" role="img" aria-labelledby="title desc" lang="ko">
+  <title id="title">A가 추가한 C는 언제 처음 실행될까요?</title>
+  <desc id="desc">A가 B를 해제하고 C를 연결한 뒤 같은 목록을 다시 호출합니다. libex2는 다음 최상위 호출에서, Wayland 1.22.0은 중첩 호출에서 C를 처음 실행합니다.</desc>
+  <style>
+    text {font:14.4px 'Noto Sans CJK KR','Malgun Gothic',sans-serif;fill:#193853}
+    .title {font-size:21.6px;font-weight:700}
+    .head {font-size:16.8px;font-weight:700}
+    .code {font:bold 14.4px 'Liberation Mono',Consolas,monospace}
+    .blue {fill:#165d9c} .green {fill:#006958} .orange {fill:#a04b10} .dim {fill:#455f77}
+  </style>
+  <rect width="920" height="336" rx="14" fill="#f5f8fb"/>
+  <text x="28" y="40" class="title" text-anchor="start">A가 추가한 C는 언제 처음 실행될까요?</text>
+  <text x="28" y="73" class="dim" text-anchor="start">처음에는 A와 B를 등록합니다. A가 첫 호출에서만 B를 해제하고 C를 추가한 뒤 다시 호출합니다.</text>
+  <text x="288" y="112" class="head" text-anchor="middle">바깥 호출</text>
+  <text x="530" y="112" class="head" text-anchor="middle">중첩 호출</text>
+  <text x="774" y="112" class="head" text-anchor="middle">다음 최상위 호출</text>
+  <text x="28" y="160" class="head" text-anchor="start">libex2</text>
+  <text x="28" y="186" class="code dim" text-anchor="start">A(A)/AC</text>
+  <rect x="184" y="128" width="208" height="80" rx="9" fill="#e6f2ff" stroke="#adcee9"/>
+  <text x="288" y="160" class="head blue" text-anchor="middle">A</text>
+  <text x="288" y="187" class="dim" text-anchor="middle">B 해제 · C 추가</text>
+  <path d="M396 168H421m-6 -5l6 5 -6 5" fill="none" stroke="#567990" stroke-width="2"/>
+  <rect x="426" y="128" width="208" height="80" rx="9" fill="#fff2df" stroke="#efc79a"/>
+  <text x="530" y="160" class="head orange" text-anchor="middle">A</text>
+  <text x="530" y="187" class="dim" text-anchor="middle">C는 호출 보류</text>
+  <path d="M638 168H663m-6 -5l6 5 -6 5" fill="none" stroke="#567990" stroke-width="2"/>
+  <rect x="670" y="128" width="208" height="80" rx="9" fill="#e1f6ef" stroke="#9accbe"/>
+  <text x="774" y="160" class="head green" text-anchor="middle">A → C</text>
+  <text x="774" y="187" class="dim" text-anchor="middle">C가 처음 실행됩니다.</text>
+  <text x="28" y="259" class="head" text-anchor="start">Wayland 1.22.0</text>
+  <text x="28" y="285" class="code dim" text-anchor="start">A(AC)/AC</text>
+  <rect x="184" y="227" width="208" height="80" rx="9" fill="#e6f2ff" stroke="#adcee9"/>
+  <text x="288" y="259" class="head blue" text-anchor="middle">A</text>
+  <text x="288" y="286" class="dim" text-anchor="middle">B 해제 · C 추가</text>
+  <path d="M396 267H421m-6 -5l6 5 -6 5" fill="none" stroke="#567990" stroke-width="2"/>
+  <rect x="426" y="227" width="208" height="80" rx="9" fill="#e1f6ef" stroke="#9accbe"/>
+  <text x="530" y="259" class="head green" text-anchor="middle">A → C</text>
+  <text x="530" y="286" class="dim" text-anchor="middle">C가 처음 실행됩니다.</text>
+  <path d="M638 267H663m-6 -5l6 5 -6 5" fill="none" stroke="#567990" stroke-width="2"/>
+  <rect x="670" y="227" width="208" height="80" rx="9" fill="#e1f6ef" stroke="#9accbe"/>
+  <text x="774" y="259" class="head green" text-anchor="middle">A → C</text>
+  <text x="774" y="286" class="dim" text-anchor="middle">C가 다시 실행됩니다.</text>
+</svg>

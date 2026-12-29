@@ -7,6 +7,7 @@
     <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48" stroke="none" stroke-width="1.5"/>
     <text x="82" y="51" text-anchor="middle" font-size="14.4" font-weight="700" fill="#FFFFFF">01 · 01</text>
     <text x="144" y="53" text-anchor="start" font-size="21.6" font-weight="700" fill="#172E48">Reading output paths from build options</text>
+    <text x="880" y="52" text-anchor="end" font-size="16.8" font-weight="700" fill="#006553">CONF_CAIRO=y</text>
     <path d="M38 88H882 M38 475H882" fill="none" stroke="#D6E2EB" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/>
     <text x="112.5" y="126" text-anchor="middle" font-size="16.8" font-weight="700" fill="#174998">Build</text>
     <text x="281.0" y="126" text-anchor="middle" font-size="16.8" font-weight="700" fill="#425C76">Target</text>

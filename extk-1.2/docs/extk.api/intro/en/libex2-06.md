@@ -6,7 +6,7 @@
 
 ## Overview
 
-When you run `make CONF_X11=y RENDERER=cairo libex2` on Linux, which files does GNU make build, and in what order? In extk 1.2, `mkcore/config.mk` selects the compiler and output paths, and `mkcore/depend.mk` tracks header changes. We'll follow the rules in both files on an x86-64 development PC, then look at framebuffer and cross-compilation settings.
+When you run `make CONF_X11=y libex2` on Linux, which files does GNU make build, and in what order? In extk 1.2, `mkcore/config.mk` selects the compiler and output paths, and `mkcore/depend.mk` tracks header changes. We'll follow the rules in both files on an x86-64 development PC, then look at framebuffer and cross-compilation settings.
 
 **Key points**
 
@@ -29,22 +29,32 @@ When you run `make CONF_X11=y RENDERER=cairo libex2` on Linux, which files does 
 
 ## 1. Build file layout
 
-`make libex2` builds UX libraries, including widgets and renderers. `make libec2`, written in the console app, uses [core.mk](../../../../libex2/core.mk) in the same source directory. You can check the console build and link methods in [appcore 04 Flight](appcore-04.md).
+On Linux, `make libec2` runs [core.mk](../../../../libex2/core.mk) to compile the console sources from `libex2/excu/` with `EX_CORE_ONLY`. The `make libex2` target compiles the common sources again for the GUI, together with the graphics code in [exgl](../../../../libex2/exgl/exglapi.h) and the widget tree and window code in [extk](../../../../libex2/extk/). Each executable links just one of these two libraries. See [appcore part 04](appcore-04.md) for the console build.
 
-When you run `make -C libex2` in `extk-1.2/`, you build the two libraries together. `appcore` only links to `libec2`, and the GUI app links to `libex2`. `appdemo2` and `appcai`, which use a shared widget, put `libextk` in front of `libex2` when static linking.
+Running `make -C libex2` from `extk-1.2/` builds both libraries. The separate `libextk` target builds the standard widgets and the builder runtime in `libex2/exux/`. The table shows the header search paths in [config.mk](../../../../mkcore/config.mk) and the order of the static libraries. Place system libraries last.
+
+| Application | Public header | Include flags | Static link order |
+| --- | --- | --- | --- |
+| `appcore` | [`<excu2.h>`](../../../../libex2/excu/excu2.h) | `$(EXCU_INCS)` | `libec2` |
+| `appdemo` | [`<extk2.h>`](../../../../libex2/extk/extk2.h) | `$(EXTK_INCS)` | `libex2` |
+| `appdemo2`, `apptetris`, `appcai` | [`<exux2.h>`](../../../../libex2/exux/exux2.h) | `$(EXUX_INCS)` | `libextk` → `libex2` |
+| `appkodi`, `extkbldr` | [`<exbuilder.h>`](../../../../libex2/exux/exbuilder.h) | `$(EXUX_INCS)` | `libextk` → `libex2` |
 
 ```text
 extk-1.2/
 ├── Makefile                 Full build and module build order
 ├── mkcore/
 │   ├── config.mk            Toolchain, build configuration, and output paths
-│   └── depend.mk            Dependencies between .o and .d files
+│   ├── depend.mk            Dependencies between .o and .d files
+│   └── cairo.mk             AppCr build and Cairo link flags for apps
 ├── libex2/
 │   ├── Makefile             Console and UX target selection
 │   ├── core.mk              Static libec2 library for console applications
+│   ├── exgl.mk              Image codecs and EXGL SIMD options
+│   ├── profile.mk           C++ and image codec configuration tracking
 │   ├── target-ar/Makefile   Static libex2 library for UX applications
-│   └── target-so/Makefile   Shared libex2 library for UX applications
-├── libextk/Makefile         Controls and text handling built on libex2
+│   ├── target-so/Makefile   Shared libex2 library for UX applications
+│   └── exux/Makefile        libextk widgets, text, and builder runtime
 ├── appdemo/Makefile         libex2 example
 ├── appdemo2/Makefile        libextk and libex2 example
 ├── apptetris/Makefile       Game included in the full X11 build
@@ -53,29 +63,27 @@ extk-1.2/
 └── pkg/                     Installation output
 ```
 
-Makefile, which is responsible for compiling, sets `TOPDIR` in front and reads `$(TOPDIR)/mkcore/config.mk`. `libextk` is `TOPDIR := ..`, and `libex2/target-ar` is `TOPDIR := ../..`. Then, put a list of module-specific sources and compile-link rules, and finally read `$(TOPDIR)/mkcore/depend.mk`.
+Each module Makefile sets `TOPDIR` before including `$(TOPDIR)/mkcore/config.mk`. Both `libex2/exux` and `libex2/target-ar` use `TOPDIR := ../..`. The Makefiles list the sources and compilation and link rules, then include `$(TOPDIR)/mkcore/depend.mk`.
 
 ## 2. Default build settings
 
-On Linux, run this command in `extk-1.2/`. The example below shows the path to the Cairo configuration. If you omit `RENDERER`, build it with [Basic EXGL configuration](../../../../libex2/renderer.mk) to create `libex2_x11_x64_exgl.a` and `libex2_x11_x64_exgl.so`. For Debian and Ubuntu, prepare the following development packages.
+Run these commands from `extk-1.2/` on Linux. Both `libex2` and `libextk` use EXGL. Install the following packages on Debian and Ubuntu.
 
 ```sh
-sudo apt install build-essential pkg-config libx11-dev libcairo2-dev libpixman-1-dev \
-    libfreetype-dev libfontconfig1-dev libpng-dev libjpeg-dev zlib1g-dev \
-    libgtk-3-dev libharfbuzz-dev
+sudo apt install build-essential pkg-config libx11-dev libpng-dev libjpeg-dev zlib1g-dev
 ```
 
-In the entire build, install the ICU development package (`libicu-dev`) for text processing on the `libextk`. Let's start with the X11 `libex2`.
+For the default build, also install `libicu-dev` and `libfreetype-dev`. The full build with `CONF_CAIRO=y` includes `appdemo2` and requires `libcairo2-dev`, `libharfbuzz-dev`, and `libgtk-3-dev`. Let's start with the X11 `libex2`.
 
 ```sh
-make -j"$(nproc)" CONF_X11=y RENDERER=cairo libex2
+make -j"$(nproc)" CONF_X11=y libex2
 ```
 
 | Variable | When the environment and command line are omitted | Settings in this example |
 | --- | --- | --- |
 | `CONF_SDK` | Host Toolchain | Not specified. |
 | `CONF_X11` | framebuffer(`_fb0`) | Select X11(`_x11`) to specify `y`. |
-| `RENDERER` | EXGL(`exgl`) | `cairo` is specified. |
+| `CONF_CAIRO` | `n` selects EXGL for `appdemo`. | The setting has no effect on `make libex2`. |
 | `RELEASE_BUILD` | `all` build is debug (`out/dbg`). | Use defaults. |
 
 The variables specified in the command line are passed by GNU make to the sub make. If you specify `CONF_X11=y` at the top, the static/shared library uses the same output method. If there are any environment variables or SDK scripts left, this can affect the host build, so work in a separate shell.
@@ -102,7 +110,7 @@ CC = $(CCPREFIX)gcc $(SDKFLAGS) --sysroot=$(SDKTARGETSYSROOT)
 ARCH = aarch64
 ```
 
-When you run `make -C libex2 CONF_SDK=MSYS64` on the MSYS2 MINGW64 shell on Windows, it creates `libec2_win32_x64.a` and `libex2_win32_x64_exgl.a` on the `out/dbg/`. In this configuration, only static libraries are built. You can see the default targets and commands for the topmost `make CONF_SDK=MSYS64` in [appcore's Windows build](appcore-04.md#2-building-on-windows).
+When you run `make -C libex2 CONF_SDK=MSYS64` on the MSYS2 MINGW64 shell on Windows, it creates `libec2_win32_x64.a` and `libex2_win32_x64.a` on the `out/dbg/`. In this configuration, only static libraries are built. You can see the default targets and commands for the topmost `make CONF_SDK=MSYS64` in [appcore's Windows build](appcore-04.md#2-building-on-windows).
 
 If `CCPREFIX` is present, the static library tool will also be aligned with `AR := $(CCPREFIX)ar`. If `CONF_SDK` is empty and does not specify compilers in the environment, use the GNU make defaults `cc` and `g++`.
 
@@ -132,7 +140,15 @@ OBJDIR := $(OUTDIR)/$(TGTDIR)$(CONF)$(MACH)
 PKGDIR := $(TOPDIR)/pkg/bin$(CONF)$(MACH)
 ```
 
-On Linux, `_x11` and `_fb0` represent output methods, and `_x64` and `_a64` represent architectures. Makefiles in both libraries attach [Renderer suffix](../../../../libex2/renderer.mk) `$(RENDER_SUFFIX)` here. In Cairo, it's an empty string, and in EXGL it's `_exgl`.
+On Linux, `_x11` and `_fb0` identify the display backend, and `_x64` and `_a64` identify the architecture. The EXGL build of `appdemo` adds `_exgl` to the executable name and app build paths. The table shows the executable names under `out/dbg/` for an X11 debug build on x86-64.
+
+| App and drawing option | Static link (default) | Shared link (`LINK_LIBEX2_AR=n`) |
+| --- | --- | --- |
+| `appdemo CONF_CAIRO=n` | `appdemo_x11_x64_exgl_a.bin` | `appdemo_x11_x64_exgl.bin` |
+| `appdemo CONF_CAIRO=y` | `appdemo_x11_x64_a.bin` | `appdemo_x11_x64.bin` |
+| `appdemo2` | `appdemo2_x11_x64_a.bin` | `appdemo2_x11_x64.bin` |
+
+The `libex2/exux` Makefile sets `OBJDIR := $(TARGET)`. For an X11 debug build on x86-64, it stores the object files in `out/dbg/libextk_x11_x64/` and writes the static library to `out/dbg/libextk_x11_x64.a`.
 
 Changing `OUTDIR` to an absolute path matches the target name of `.d` when you build it yourself and call recursion from the top.
 
@@ -140,11 +156,11 @@ If you specify a `release` target or a `BUILD_VARIANT=release` or `VARIANT=relea
 
 ### 3.4 Why OBJDIR ends in `/_`
 
-The core source is in the upper directory, as in `libex2/target-ar` and `target-so`, like `../exwidget.cpp`. The two Makefiles add `/_` to the end of `OBJDIR` so that the `..` in the source path offsets only this one step.
+Both Makefiles look for sources in `../excu`, `../exgl`, and `../extk`. For example, the widget source path from either `libex2/target-ar` or `libex2/target-so` is `../extk/exwidget.cpp`. Both Makefiles append `/_` to `OBJDIR` so the `..` in the source path cancels only that extra directory.
 
 ```text
-Path passed to compiler    out/dbg/libex2/target-ar_x11_x64/_/../exwidget.o
-Actual file location       out/dbg/libex2/target-ar_x11_x64/exwidget.o
+Path passed to compiler    out/dbg/libex2/target-ar_x11_x64/_/../extk/exwidget.o
+Actual file location       out/dbg/libex2/target-ar_x11_x64/extk/exwidget.o
 ```
 
 Without `/_`, objects in the static/shared library may be placed in the same directory because of `..`.
@@ -158,7 +174,7 @@ ifneq ($(MAKECMDGOALS),clean)
 DEPFILES := $(CSRCS:%.c=$(OBJDIR)/%.d)
 DEPFILES += $(CCSRCS:%.cc=$(OBJDIR)/%.d)
 DEPFILES += $(CXXSRCS:%.cpp=$(OBJDIR)/%.d)
-DEPFLAGS = -MT $@ -MMD -MP -MF $(OBJDIR)/$*.d
+DEPFLAGS = -MT$@ -MMD -MP -MF $(OBJDIR)/$*.d
 $(addprefix $(OBJDIR)/,$(CXXSRCS:%.cpp=%.o)): $(TOPDIR)/mkcore/config.mk
 $(DEPFILES):
 -include $(wildcard $(DEPFILES))
@@ -167,7 +183,7 @@ endif
 
 | Options or rules | Role |
 | --- | --- |
-| `-MT $@` | Targets to be recorded in `.d` as the actual `.o` path. |
+| `-MT$@` | Targets to be recorded in `.d` as the actual `.o` path. |
 | `-MMD` | Logs dependencies with compilation. Exclude files classified by compiler as system header. |
 | `-MP` | Create an empty rule for each header. Even if the header you deleted is still in the old `.d`, make doesn't stop at that stage. If you still include that header in the source, the compilation fails. |
 | `-MF $(OBJDIR)/$*.d` | Creates a dependency file next to the object. |
@@ -183,60 +199,75 @@ $(OBJDIR)/%.o: %.cpp $(OBJDIR)/%.d
 	$(CXX) $(DEPFLAGS) $(CXXFLAGS) -c $< -o $@
 ```
 
-After the first build, check the header list with the following command and see what your next build plans are. The headers such as Cairo, FreeType, etc. added with `-I` can also be entered into `.d`.
+After the first build, check the header list and the next build plan with these commands.
 
 ```sh
-head -n 8 out/dbg/libex2/target-ar_x11_x64/exwidget.d
-make -n CONF_X11=y RENDERER=cairo libex2
+head -n 8 out/dbg/libex2/target-ar_x11_x64/extk/exwidget.d
+make -n CONF_X11=y libex2
 ```
 
-Use `-n` and `-W` together while maintaining the output folder of the previous X11 debug build. `-W` assumes that the specified header has just changed without changing the revision time of the file. When you use `-n` together, you can see a list of commands to which sources to recompile.
+Keep the output of the X11 debug build and run the three commands below in order. The first command shows the build plan with no changes. The next two use `-W` to simulate a change to the specified file without modifying its timestamp. With `-n`, make prints the commands that would recompile the affected sources.
 
 ```sh
-make -C libex2/target-ar CONF_X11=y RENDERER=cairo -n \
-    -o check-cxx-profile -o exgl-check-mode -W ../exwidget.h
-make -C libex2/target-ar CONF_X11=y RENDERER=cairo -n \
+make -C libex2/target-ar CONF_X11=y -n \
+    -o check-cxx-profile -o exgl-check-mode
+make -C libex2/target-ar CONF_X11=y -n \
+    -o check-cxx-profile -o exgl-check-mode -W ../extk/exwidget.h
+make -C libex2/target-ar CONF_X11=y -n \
     -o check-cxx-profile -o exgl-check-mode -W ../../mkcore/config.mk
 ```
 
-The command above compares only the influence of header when the build and compilation options are the same. `-n` also does not execute shell commands that compare [C++ Settings](../../../../libex2/profile.mk) to [Renderer Settings](../../../../libex2/renderer.mk), so compile commands from all sources can be displayed. Both `-o` options skip this test target only in this comparison.
+Use the same compiler options as in the previous build. With `-n`, make skips the shell commands that check for changes to the [C++ settings](../../../../libex2/profile.mk) and the [EXGL settings](../../../../libex2/exgl.mk). As a result, make may print compilation commands for all files. The two `-o` options skip those checks for this comparison only.
 
-![If there are no changes, say 0, say 11 changes to exclude.h, or 31 changes to config.mk.](img/libex2-06-01-dependencies.svg)
+![The build recompiles no files with no changes, 10 after a simulated change to exwidget.h, and all 41 after a simulated change to config.mk.](img/libex2-06-01-dependencies.svg)
 
-This is from the x86-64 host, December 21, 2026. At the time, there were 11 sources that read `exwidget.h` directly or indirectly. If the source's header dependency changes, the file to be recompiled will also change. [depend.mk](../../../../mkcore/depend.mk), on the other hand, specifies `config.mk` as the prerequisite for all C++ objects. The above values are only for compile-only commands, except for archive updates that will be executed later.
+On December 29, 2026, we built the X11 debug static library on x86-64 Linux and counted only compilation commands containing `-c`. We excluded the archive update. Of the 41 C++ sources, 10 include `exwidget.h` directly or indirectly. [depend.mk](../../../../mkcore/depend.mk) makes `config.mk` a prerequisite for all C++ objects. On December 21, 2026, 11 of 31 sources included `exwidget.h` in the same host configuration. The number of files to recompile changes as sources and header dependencies change.
 
 > The record before the `libextk` integration states that there were 28 core sources, and `make -n` announced a recompilation of five files after the FreeType header update. The date of the measurement is not recorded at that time. Recompile targets actually depend on the changed header and build environment.
 
 ## 5. Step 1. Running make at the top level
 
-The following are the main rules of [Top Makefile](../../../../Makefile). If you skip the target and run the entire build with `CONF_X11=y`, follow the steps below.
+The [top-level Makefile](../../../../Makefile) builds `libex2`, `libextk`, and the EXGL version of `appdemo` by default. The diagram shows the full build order for `make CONF_X11=y CONF_CAIRO=y`.
 
 ![When the static/shared library of libex2 is complete, appdemo and libextk can be created in parallel, and when libextk is complete, build appdemo2 and apptetris.](img/libex2-06-02-targets.svg)
 
 ```makefile
-SUBDIRS := libex2 libextk appdemo appdemo2
-all clean release install: $(SUBDIRS) $(if $(filter y,$(CONF_X11)),apptetris)
+CONF_CAIRO ?= n
+SUBGOALS := $(or $(filter all clean release install,$(MAKECMDGOALS)),all)
+CLEAN_ONLY := $(if $(filter-out clean,$(SUBGOALS)),,y)
+SUBDIRS := libex2 libextk appdemo
+ifneq ($(filter y,$(CONF_CAIRO) $(CLEAN_ONLY)),)
+SUBDIRS += appdemo2 $(if $(filter y,$(CONF_X11)),apptetris)
+endif
+all clean release install: $(SUBDIRS)
 libex2: private LIB_OPTIONS := LIB_TARGETS=libex2
 libextk: libex2
 ```
 
 The top-level `libex2` target passes [libex2/Makefile](../../../../libex2/Makefile) to `LIB_TARGETS=libex2` to select only UX configurations. On Linux, `target-ar` and `target-so` create static and shared libraries. If you specify `-j`, the two builds will proceed in parallel. In the entire build, `appdemo` and `libextk` start after both files are completed. If you only request an app, the app's Makefile prepares the required files for the link.
 
-| Top-level command | Build Range |
+The top-level Makefile uses `$(patsubst libextk,libex2/exux,$@)` to select the build directory. The `libextk` target runs [libex2/exux/Makefile](../../../../libex2/exux/Makefile). To build just the static widget library and its dependencies, run `make -C libex2/exux CONF_X11=y target-ar` from `extk-1.2/`.
+
+[appdemo](../../../../appdemo/Makefile) includes [cairo.mk](../../../../mkcore/cairo.mk) only when `CONF_CAIRO=y`. The app compiles [appcr.cpp](../../../../appcommon/appcr.cpp) with `-DCONF_CAIRO=1` and links Cairo. [appdemo2](../../../../appdemo2/Makefile) always includes `cairo.mk`, even when built on its own. In a full X11 build, `CONF_CAIRO=y` also adds `apptetris` to the build, but [apptetris](../../../../apptetris/Makefile) still draws with EXGL.
+
+| Command from `extk-1.2/` | Build scope |
 | --- | --- |
-| `make -C libex2 CONF_X11=y` | Build `libec2` for console and `libex2` for X11 together. Even if you specify `RENDERER=both`, `libec2` will only be created once. |
+| `make -C libex2 CONF_X11=y` | Build `libec2` for console and `libex2` for X11 together. |
 | `make libec2` | Creates only static libraries for the console without renderer. |
-| `make CONF_X11=y libex2` | Builds the static/shared library of the selected renderer. |
+| `make CONF_X11=y libex2` | Build the static and shared versions of `libex2` with EXGL. |
+| `make CONF_X11=y libextk` | Build `libex2` first, then the static and shared versions of `libextk` from `libex2/exux/`. |
 | `make CONF_X11=y appdemo` | The app only prepares `libex2` to link to. The default is static linking, and `LINK_LIBEX2_AR=n` is a shared link. |
-| `make CONF_X11=y` | Build `libex2`, `libextk`, `appdemo`, `appdemo2` and `apptetris`. |
-| `make CONF_X11=n` | Build two libraries and two demos for framebuffer. |
-| `make CONF_X11=y appdemo2` | If requested alone, prepare a pair of `libextk` and `libex2` that you have selected during static or sharing. |
+| `make CONF_X11=y CONF_CAIRO=y appdemo` | Build the Cairo version of `appdemo` with the same `libex2`. |
+| `make -C appdemo CONF_X11=y both` | Build the Cairo and EXGL versions of `appdemo` in sequence. |
+| `make CONF_X11=y CONF_CAIRO=y` | Build `libex2`, `libextk`, the Cairo version of `appdemo`, `appdemo2`, and `apptetris`. |
+| `make CONF_X11=n CONF_CAIRO=y` | Build both libraries and both demos for the framebuffer. |
+| `make CONF_X11=y appdemo2` | Build `appdemo2` with static `libextk` and `libex2` by default, or both shared libraries with `LINK_LIBEX2_AR=n`. |
 | `make CONF_X11=y apptetris` | If requested alone, use a static version of both libraries. |
 | `make CONF_X11=y extkbldr` | Builds the host editor separately. Not included in the top-level `all` and `install`. |
 
 In the entire build, we order `appdemo2` and `apptetris` to build after `libextk`. To ensure that the module Makefile does not create the same library at the same time, even if it checks the library update itself.
 
-When the target is one, such as `make CONF_X11=y appdemo2`, [appdemo2/Makefile](../../../../appdemo2/Makefile) requests `target-ar` or `target-so` depending on the `LINK_LIBEX2_AR` value. If you request multiple targets, like `make CONF_X11=y libex2 appdemo2`, the top `appdemo2: libextk` rules also apply.
+When you request only `make CONF_X11=y appdemo2`, [appdemo2/Makefile](../../../../appdemo2/Makefile) requests `target-ar` or `target-so` according to `LINK_LIBEX2_AR`. With `make CONF_X11=y libex2 appdemo2`, the top-level Makefile builds `libex2` first. If you also request `libextk`, `appdemo2` waits for it to finish.
 
 ## 6. Step 2. Building the static libex2 library (target-ar)
 
@@ -244,30 +275,31 @@ When the target is one, such as `make CONF_X11=y appdemo2`, [appdemo2/Makefile](
 
 | Option | Source | Meaning |
 | --- | --- | --- |
-| `-MT … -MMD -MP -MF ….d` | depend.mk | Create dependency files |
+| `-MT… -MMD -MP -MF ….d` | depend.mk | Create dependency files |
 | `-Wall` | Makefile | Warning |
 | `-O0 -g -D_FORTIFY_SOURCE=0` | Makefile (debug) | No optimizations, debug information |
 | `-D_DEBUG -DDPRINT` | Makefile | Enable debug code and log output (`dprint`). `exconfig.h` sees `_DEBUG` and defines `DEBUG` |
 | `-DCONF_X11` | Makefile (`CONF_X11=y`) | X11 code path (`ExApp::initX11`, `showWindow`, X11 implementation, etc.) |
 | `-DLIBEX2 -DGTK3_CFLAGS -DLINUX -DWL_EGL_PLATFORM` | Makefile | Library build display and platform definition |
-| `-I.. -I/usr/include/X11 -I/usr/include/gtk-3.0 … -I/usr/include/cairo -I/usr/include/freetype2 …` | Makefile (`-I$(SDKTARGETSYSROOT)/usr/include/...`) | sysroot points to host `/usr/include` because it is empty |
-| `-I/usr/lib/x86_64-linux-gnu/glib-2.0/include` | Makefile (when `MACH` is not ARM) | glib configuration header |
+| `-I/usr/include/X11` | Makefile (`-I$(SDKTARGETSYSROOT)/usr/include/...`) | sysroot points to host `/usr/include` because it is empty |
+| `$(EXTK_INCS)` | mkcore/config.mk | Header search paths for `libex2/excu`, `libex2/exgl`, and `libex2/extk` |
+| `-I/usr/include/libpng16` | Makefile | Search path for the host libpng headers |
 | `-std=c++17` | Makefile | C++17 |
 
 The actual compilation commands and variables can be identified as follows: `-nB` prints the command assuming that all targets are subject to update, and `-p` also prints the variables and rules for make.
 
 ```sh
-make -nB CONF_X11=y RENDERER=cairo libex2
-make -C libex2/target-ar -pn CONF_X11=y RENDERER=cairo |
+make -nB CONF_X11=y libex2
+make -C libex2/target-ar -pn CONF_X11=y |
     grep -E '^(CXX|OBJDIR|OUTDIR|PKGDIR|TARGET) (:=|=)'
 ```
 
 ### Creating the archive
 
-On December 21, 2026, in the distribution Linux build, `libex2` compiled 31 C++ sources. The following rule binds the entire current object to a temporary file and replaces it with `libex2_x11_x64.a`.
+The following rule archives all current object files in a temporary file and replaces `libex2_x11_x64.a` with it.
 
 ```makefile
-$(TARGET): $(COBJS) $(CXXOBJS) ../ex2.h Makefile
+$(TARGET): $(COBJS) $(CXXOBJS) ../extk/extk2.h Makefile
 	$(RM) $@.tmp
 	$(AR) rcs $@.tmp $(filter %.o,$^)
 	mv -f $@.tmp $@
@@ -280,19 +312,23 @@ $(TARGET): $(COBJS) $(CXXOBJS) ../ex2.h Makefile
 `libex2/target-so/Makefile` compiles the same source separately into `-fPIC` and puts it in `out/dbg/libex2/target-so_x11_x64/`. Link to `-shared` to create `out/dbg/libex2_x11_x64.so`.
 
 ```makefile
-CFLAGS = $(DFLAG) $(INCS) -fPIC
+CFLAGS = $(DFLAG) $(INCS) $(CPPFLAGS) -fPIC
 SDFLAGS = $(LIBS) -shared
 CXXFLAGS = $(CFLAGS) -std=c++17
 
-$(TARGET): $(COBJS) $(CXXOBJS) ../ex2.h Makefile
+$(TARGET): $(COBJS) $(CXXOBJS) ../extk/extk2.h Makefile
 	$(CXX) $(filter %.o,$^) $(SDFLAGS) -o $@
 ```
 
-The core's shared library link command does not have `-lX11`. Add this option when linking executable files for X11. You can compare two executables in [static linking and sharing links](appdemo-01.md#static-and-shared-linking).
+With `CONF_X11=y`, the [shared library Makefile](../../../../libex2/target-so/Makefile) adds `-lX11` to `LIBS`. The command below shows the dependency on `libX11.so.6`. The X11 build of `appdemo` also specifies `-lX11` for both [static and shared linking](appdemo-01.md#static-and-shared-linking).
+
+```sh
+readelf -d out/dbg/libex2_x11_x64.so | grep libX11
+```
 
 ## 8. Build outputs and additional targets
 
-| Results of `make CONF_X11=y RENDERER=cairo libex2` | Location |
+| Results of `make CONF_X11=y libex2` | Location |
 | --- | --- |
 | Static Library | `out/dbg/libex2_x11_x64.a` |
 | Shared Library | `out/dbg/libex2_x11_x64.so` |
@@ -302,17 +338,17 @@ The core's shared library link command does not have `-lX11`. Add this option wh
 To install `libec2` for console and `libex2` for UX together in a release configuration, run the following command on `extk-1.2/` on Linux:
 
 ```sh
-make -C libex2 CONF_X11=y RELEASE_BUILD=y RENDERER=cairo install
+make -C libex2 CONF_X11=y RELEASE_BUILD=y install
 ```
 
 `core.mk` copies `libec2_linux_x64.a`. `target-ar` and `target-so` remove debug information from `out/rel/`'s UX library to `strip -d` and copy it. The installation path for all three files is `pkg/bin_x11_x64/`. If you add `LIB_TARGETS=libex2` to the command above, only two UX libraries are installed.
 
 | Command | Application Scope |
 | --- | --- |
-| `make CONF_X11=y RELEASE_BUILD=y RENDERER=cairo libex2` | Build two libraries in `out/rel/`. This command itself does not call `strip`. |
-| `make CONF_X11=y release` | Build the entire X11 configuration as a release and run `strip` for each module. |
-| `make CONF_X11=y RELEASE_BUILD=y install` | Copy the entire X11 release configuration according to the module-specific installation rules. `install` alone does not select the release. |
-| `make CONF_X11=y clean` | Executes a module-specific cleanup rule in the X11 debug configuration. Add `RELEASE_BUILD=y` to the release cleanup. |
+| `make CONF_X11=y RELEASE_BUILD=y libex2` | Build two libraries in `out/rel/`. This command itself does not call `strip`. |
+| `make CONF_X11=y CONF_CAIRO=y release` | Build the entire X11 configuration as a release and run `strip` for each module. |
+| `make CONF_X11=y CONF_CAIRO=y RELEASE_BUILD=y install` | Copy the entire X11 release configuration according to the module-specific installation rules. `install` alone does not select the release. |
+| `make CONF_X11=y clean` | Clean the X11 debug build, including both versions of `appdemo`, `appdemo2`, and `apptetris`. Add `RELEASE_BUILD=y` to the release cleanup. |
 
 There is no independent `strip` target. To disconnect the installation folder, specify it from the command line like `PKGDIR="$PWD/pkg/release-x11"`.
 
@@ -322,7 +358,7 @@ If you installed the SDK for i.MX8, you can go from the separate shell of Linux 
 
 ```sh
 . /opt/fslc-xwayland/3.3/environment-setup-cortexa53-crypto-fslc-linux
-make -j"$(nproc)" CONF_SDK=MX8 CONF_X11=n RENDERER=cairo libex2
+make -j"$(nproc)" CONF_SDK=MX8 CONF_X11=n libex2
 file out/dbg/libex2_fb0_a64.so
 ```
 
@@ -336,7 +372,7 @@ In the results of `file`, you can verify that the architecture of the shared lib
 | --- | --- |
 | SDK and Architecture | If `CONF_SDK` is misspelled, you can use the environment or host tools without applying the SDK rules. Check the compiler and `--sysroot` with `make -nB`, check the architecture of the shared library with `file`. |
 | Path Crash | `MX8`, `MX9`, `RPI4` and `RPI5` all use `_a64`. Disconnect `OUTDIR` when switching to another SDK or compilation option. `OUTDIR` does not automatically attach `dbg` and `rel`. |
-| The lib header | The host's configuration header path is specified as `/usr/lib/x86_64-linux-gnu/glib-2.0/include`. If the distribution is different, contrast it with the `pkg-config --cflags gtk+-3.0` output. |
+| Public types | When the layout of a public type changes, rebuild the affected libraries and apps with the same headers and settings. |
 | Logs in Release | `libex2` also retains `-D_DEBUG -DDPRINT` in its release. `libextk` and `appdemo2` only add these two options in the debug configuration. |
 
 ## Wrapping up
@@ -350,4 +386,4 @@ This concludes the libex2 series. The next three articles explore appdemo, an ex
 - Source: [github.com/execunix/extk](https://github.com/execunix/extk)(`extk-1.2/mkcore/`,`Makefile`,`libex2/target-ar/Makefile`,`libex2/target-so/Makefile`)
 - [[libex2-01] libex2 API reference (extk 1.2)](libex2-01.md)
 - [[appdemo-01] Using the appdemo example (extk 1.2)](appdemo-01.md)
-- License: GPL-2.0+
+- License: MPL-2.0

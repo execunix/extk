@@ -63,12 +63,14 @@ uint32 WndMain::onActBtns(ExWidget* widget, ExCbInfo* cbinfo) {
 
 오른쪽 두 번째 버튼 `btns2[1]`도 같은 리스너를 사용합니다. [onActBtns()](../../../appdemo/src/view/wndmain.cpp)는 활성화될 때 [WgtChannels](../../../appdemo/src/view/wgtchannels.cpp)의 `open()` 또는 `close()`를 호출하고 버튼에 `damage()`를 요청합니다. `onDrawBtns()`는 연결 동작을 시작하면 `Disconnect`, 종료하면 `Connect 4`를 그립니다.
 
+Draw 콜백은 위젯 상태를 읽고 전달받은 `damage` 영역에만 그립니다. 버튼 문구나 위치를 바꾸고 `damage()`를 요청하는 일은 입력 리스너나 타이머에서 처리합니다.
+
 ### 길게 누를 때와 짧게 누를 때
 
 아래는 오른쪽 패널을 왼쪽으로 옮기는 동작만 따로 뽑은 예입니다. 초기화한 버튼과 패널을 넘겨주세요. 패널은 버튼의 콜백이 실행되는 동안 유효해야 합니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void bindMoveLeft(ExWidget& button, ExWidget& panel) {
     button.setFlags(Ex_FocusRender | Ex_Selectable | Ex_AutoHighlight);
@@ -92,7 +94,7 @@ void bindMoveLeft(ExWidget& button, ExWidget& panel) {
 [WndMain::start()](../../../appdemo/src/view/wndmain.cpp)가 등록한 첫 배치 필터는 `WM_CREATE`를 한 번만 처리합니다. Linux에서는 설정에서 읽은 크기를, Windows에서는 `GetClientRect()`로 얻은 크기를 사용합니다. 아래는 Linux 경로에서 람다 본문을 따로 옮긴 예입니다. `env.h`는 [extk-1.2/appdemo/src/](../../../appdemo/src/env.h)에 있습니다. `Ex_Break`로 현재 메시지 처리를 끝내고 `Ex_Remove`로 필터를 제거합니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include "env.h"
 
 uint32 firstLayout(void*, ExWindow* window, ExCbInfo* info) {
@@ -112,7 +114,7 @@ uint32 firstLayout(void*, ExWindow* window, ExCbInfo* info) {
 [아래 패널](../../../appdemo/src/view/wndmain.cpp)은 모서리를 4픽셀씩 깎은 팔각형입니다. `onLayout()`은 좌우 8픽셀, 위아래 2픽셀을 뺀 사각형만 불투명 영역으로 지정합니다. 아래 예제는 `panes[0]`과 `a0`을 인자로 받고, 패널이 너무 작아 사각형을 만들 수 없으면 이전 영역을 지웁니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void setPaneOpaqueRegion(ExWidget& pane, const ExRect& area) {
     const ExBox inside(8, 2, area.w - 8, area.h - 2);
@@ -145,7 +147,7 @@ backBufUpdater.init(&app, this, &WndMain::updateFrame);
 backBufUpdater.start(DemoAnimation::backDelayMs, DemoAnimation::motionPeriodMs);
 ```
 
-메인 스레드가 25ms 간격으로 버튼의 가로 위치와 배경 오프셋을 계산합니다. GUI 스레드의 [presentFrame()](../../../appdemo/src/view/wndmain.cpp)은 버튼을 옮긴 뒤 `wndBackBuf.damage()`와 `wndBackBuf.flush()`를 호출합니다. `onFlushBackBuf()`가 `wndBackBuf.render()`를 마치면 `wgtBackViewer.damage()`로 뷰어를 갱신합니다. 메인 윈도우를 그릴 때 `onDrawBackBuf()`가 뷰어의 현재 위치에 표면을 놓고 `cr_paint_with_alpha(cr, .75)`로 합성합니다.
+메인 스레드가 25ms 간격으로 버튼의 가로 위치와 배경 오프셋을 계산합니다. GUI 스레드의 [presentFrame()](../../../appdemo/src/view/wndmain.cpp)은 버튼을 옮긴 뒤 `wndBackBuf.damage()`와 `wndBackBuf.flush()`를 호출합니다. `onFlushBackBuf()`가 `wndBackBuf.render()`를 마치면 `wgtBackViewer.damage()`로 뷰어를 갱신합니다. 메인 윈도우를 그릴 때 `onDrawBackBuf()`가 뷰어의 현재 위치에 표면을 놓고 `AppCr::paint_with_alpha(.75)`로 합성합니다. [AppCr](../../../appcommon/appcr.h)는 기본 구성에서 `Exgl`의 별칭이고, `CONF_CAIRO=y`에서는 같은 픽셀 버퍼를 사용하는 Cairo 그리기 객체입니다.
 
 글자 애니메이션의 20Hz와 백버퍼의 40Hz는 타이머 설정에서 계산한 호출 빈도입니다. 실제 초당 화면 갱신 횟수는 그리기 비용과 이벤트 처리 시간에 따라 달라집니다.
 
@@ -186,10 +188,11 @@ ExRegion painted
 디버그 빌드에서 `Draw Trace`를 누르면 다시 그린 영역에 색이 바뀌는 테두리가 나타납니다. 한 번 더 누르면 테두리가 사라집니다. [WndMain::onDrawTrap()과 버튼 콜백](../../../appdemo/src/view/wndmain.cpp)을 독립 함수로 옮긴 예입니다. 표시를 끌 때는 `damage()`로 마지막 테두리가 그려진 자리를 갱신합니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
+#include <appcr.h>
 
 static void drawTrap(void*, ExCanvas* canvas, const ExWgtRes*, const ExRegion* damage) {
-    cr_surface_flush(canvas->gc.crs);
+    exgl_surface_flush(canvas->gc.crs);
     static int id = 0;
     static const uint32 color[] = { 0xff, 0xff00, 0xff0000, 0xffff,
                                     0xff00ff, 0xffff00, 0xffffff };
@@ -198,7 +201,7 @@ static void drawTrap(void*, ExCanvas* canvas, const ExWgtRes*, const ExRegion* d
         box.move(-canvas->origin.x, -canvas->origin.y);
         canvas->gc.drawBox(&box, color[id]);
     }
-    cr_surface_mark_dirty(canvas->gc.crs);
+    exgl_surface_mark_dirty(canvas->gc.crs);
     id = (id + 1) % 7;
 }
 
@@ -253,7 +256,7 @@ Linux에서 `enum`을 입력하면 위젯 트리의 마지막에 `enum: total �
 Linux에서 [`run_window(WatchGui& gui)`](../../../appdemo/src/appdemo.cpp)가 기존 명령을 등록한 직후 아래 예제의 `registerHello(cmdline_callback_list)`를 호출해주세요. 이 함수는 명령 이름까지 포함해 인수 개수를 셉니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 #include <cstring>
 
@@ -290,4 +293,4 @@ void registerHello(ExCallbackList& commands) {
 - 소스: [github.com/execunix/extk](https://github.com/execunix/extk) (`extk-1.2/appdemo/src/`)
 - [[libex2-02] ExCallback 설계와 Photon 콜백, Qt Signal/Slot 비교](libex2-02.md)
 - [[appdemo-02] 두 스레드의 시작과 종료](appdemo-02.md)
-- 라이선스: GPL-2.0+
+- 라이선스: MIT

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Check generated EXTK manuals and their local references without network access."""
 import argparse
+import re
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -57,6 +58,10 @@ def check_links(root, path, pages):
             continue
         url = urlsplit(href)
         if url.scheme or url.netloc:
+            if url.hostname == "github.com":
+                source = re.fullmatch(r"/execunix/extk/(?:blob|tree)/(.*)", unquote(url.path))
+                if source and (url.scheme != "https" or not re.fullmatch(r"main/.+", source[1])):
+                    yield f"expected a public main link: {href}"
             continue
         target = (path.parent / unquote(url.path)).resolve() if url.path else path
         if target.is_dir():

@@ -1,11 +1,12 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 // appdemo.cpp : Defines the entry point for the application.
 //
 
+#include "../../appcommon/appcr.h"
 #include <new>
 #include <exiconv.h>
 #include "osal/osal.h"
@@ -168,7 +169,7 @@ void exwindow_apitest() {
 #endif
 
 #define MAGIC_NUMBER_FIXED_16_16 (103079215104.0)
-#define MAGIC_NUMBER_FIXED ((1LL << (52 - 8/*CR_FIXED_FRAC_BITS*/)) * 1.5)
+#define MAGIC_NUMBER_FIXED ((1LL << (52 - 8/*CAIRO_FIXED_FRAC_BITS*/)) * 1.5)
 
 static inline int32
 _fixed_from_float(float d)

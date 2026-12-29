@@ -1,11 +1,11 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MPL-2.0
  */
 
 #include "texteditor.h"
 #include "workfiles.h"
-#include <etplat.h>
+#include <explat.h>
 
 #include <cstdio>
 #include <cstdlib>
@@ -24,16 +24,16 @@ void expect(bool ok, const char* what) {
     }
 }
 
-EtKey key(EtKeyCode code, uint32 mods = 0) {
+ExKey key(ExKeyCode code, uint32 mods = 0) {
     return {code, mods, 0, {}};
 }
 
-EtKey command(char32_t ch, uint32 mods = 0) {
-    return {EtKeyCode::Char, EtModCtrl | mods, ch, {}};
+ExKey command(char32_t ch, uint32 mods = 0) {
+    return {ExKeyCode::Char, ExModCtrl | mods, ch, {}};
 }
 
-EtKey insert(const std::string& text) {
-    return {EtKeyCode::Char, 0, 0, text};
+ExKey insert(const std::string& text) {
+    return {ExKeyCode::Char, 0, 0, text};
 }
 
 void write(const std::string& file, const std::string& contents) {
@@ -44,8 +44,8 @@ void write(const std::string& file, const std::string& contents) {
 }
 
 void files(TextEditor& editor, const std::string& dir) {
-    const std::string file = etJoinPath(dir, "문서.cpp");
-    const std::string copy = etJoinPath(dir, "saved.cpp");
+    const std::string file = exJoinPath(dir, "문서.cpp");
+    const std::string copy = exJoinPath(dir, "saved.cpp");
     const std::string bom = "\xef\xbb\xbf";
     const std::string sample = "a한b\r\n    2\r\n";
     std::string err, disk;
@@ -53,16 +53,16 @@ void files(TextEditor& editor, const std::string& dir) {
     expect(editor.loadFile(file, err) && editor.path() == file && editor.text() == sample && !editor.isDirty(),
            "load UTF-8 with BOM");
     editor.goTo(1, 3);
-    editor.key(key(EtKeyCode::BackSpace));
+    editor.key(key(ExKeyCode::BackSpace));
     expect(editor.text() == "ab\r\n    2\r\n" && editor.line() == 1 && editor.column() == 2,
            "erase one Korean code point");
     editor.goTo(2);
-    editor.key(key(EtKeyCode::BackSpace));
+    editor.key(key(ExKeyCode::BackSpace));
     expect(editor.text() == "ab    2\r\n" && editor.line() == 1 && editor.column() == 3,
            "erase CRLF as one unit");
     editor.undo();
-    editor.key(key(EtKeyCode::End));
-    editor.key(key(EtKeyCode::Return));
+    editor.key(key(ExKeyCode::End));
+    editor.key(key(ExKeyCode::Return));
     expect(editor.line() == 3 && editor.column() == 5 && editor.text() == "ab\r\n    2\r\n    \r\n",
            "Enter preserves line endings and indentation");
     expect(editor.saveFile("", err) && readWorkText(file, disk, err) && disk == bom + editor.text() &&
@@ -84,10 +84,10 @@ void files(TextEditor& editor, const std::string& dir) {
     fs::remove(fs::u8path(copy));
     expect(!editor.saveFile("", err), "refuse to silently recreate a removed file");
 #ifndef WIN32
-    const std::string side = etJoinPath(dir, "linked.txt");
+    const std::string side = exJoinPath(dir, "linked.txt");
     fs::remove(fs::u8path(side));
     fs::create_symlink("saved.cpp", fs::u8path(side));
-    expect(!etWriteTextFile(side, "x", err) && fs::is_symlink(side), "preserve a dangling symlink");
+    expect(!exWriteTextFile(side, "x", err) && fs::is_symlink(side), "preserve a dangling symlink");
     write(copy, "before");
     fs::permissions(copy, fs::perms::owner_exec, fs::perm_options::add);
     expect(editor.loadFile(side, err) && editor.key(insert("!")) && editor.saveFile(side, err) &&
@@ -103,16 +103,16 @@ void editing(TextEditor& e) {
     e.key(insert("한e\u0301👨‍👩‍👧한"));
     expect(e.column() == 5, "count extended graphemes, including Hangul Jamo");
     e.goTo(1, 2);
-    e.key(key(EtKeyCode::Delete));
+    e.key(key(ExKeyCode::Delete));
     expect(e.text() == "한👨‍👩‍👧한", "delete a combined character");
-    e.key(key(EtKeyCode::BackSpace));
+    e.key(key(ExKeyCode::BackSpace));
     expect(e.text() == "👨‍👩‍👧한" && e.column() == 1, "erase a decomposed syllable");
-    e.key(key(EtKeyCode::Right, EtModShift));
-    e.textInput({EtTextInput::Preedit, "ㅎ", 3});
-    e.textInput({EtTextInput::Preedit, "하", 3});
+    e.key(key(ExKeyCode::Right, ExModShift));
+    e.textInput({ExTextInput::Preedit, "ㅎ", 3});
+    e.textInput({ExTextInput::Preedit, "하", 3});
     expect(e.text() == "👨‍👩‍👧한", "preedit does not change the selected bytes");
-    e.textInput({EtTextInput::Cancel, {}});
-    e.textInput({EtTextInput::Commit, "학교"});
+    e.textInput({ExTextInput::Cancel, {}});
+    e.textInput({ExTextInput::Commit, "학교"});
     expect(e.text() == "학교한" && e.column() == 3, "commit after cancel replaces original selection");
     e.undo();
     expect(e.text() == "👨‍👩‍👧한", "undo one IME transaction");
@@ -121,24 +121,24 @@ void editing(TextEditor& e) {
     expect(!e.key(command('s')) && !e.key(command('o')), "file shortcuts go to the builder");
     e.key(insert("abc한글\nx\nabc한글"));
     e.goTo(1, 4);
-    e.key(key(EtKeyCode::Down));
+    e.key(key(ExKeyCode::Down));
     expect(e.line() == 2 && e.column() == 2, "clip navigation to short line");
-    e.key(key(EtKeyCode::Down));
+    e.key(key(ExKeyCode::Down));
     expect(e.line() == 3 && e.column() == 4, "restore preferred horizontal position");
-    e.key(key(EtKeyCode::End, EtModShift));
+    e.key(key(ExKeyCode::End, ExModShift));
     e.key(command('x'));
     expect(e.text() == "abc한글\nx\nabc", "cut a UTF-8 selection");
     e.key(command('z'));
-    e.key(command('z', EtModShift));
+    e.key(command('z', ExModShift));
     e.key(command('v'));
     expect(e.text() == "abc한글\nx\nabc한글", "redo cut and paste");
     e.key(command('a'));
-    e.key(key(EtKeyCode::Tab));
+    e.key(key(ExKeyCode::Tab));
     expect(e.text() == "    abc한글\n    x\n    abc한글", "indent a selection");
-    e.key(key(EtKeyCode::Tab, EtModShift));
+    e.key(key(ExKeyCode::Tab, ExModShift));
     expect(e.text() == "abc한글\nx\nabc한글", "unindent a selection");
     e.key(command('c'));
-    e.key(key(EtKeyCode::Delete));
+    e.key(key(ExKeyCode::Delete));
     expect(e.text().empty(), "delete the selected block");
     e.key(command('v'));
     e.key(command('z'));
@@ -151,24 +151,38 @@ void editing(TextEditor& e) {
     expect(warned && e.text() == "다른 편집", "oversize input is reported without a partial insertion");
 }
 
-void pointer(EtHost& host, TextEditor& editor, const std::string& dir) {
+void pointer(ExHost& host, TextEditor& editor, const std::string& dir) {
     expect(editor.getFontSize() == 13, "initial editor font");
     editor.newFile();
     host.window()->giveFocus(&editor);
-    expect(host.dispatchTextInput({EtTextInput::Preedit, "한", 9}), "dispatch to focused editor");
+    expect(host.dispatchTextInput({ExTextInput::Preedit, "한", 9}), "dispatch to focused editor");
     expect(!editor.isDirty() && !editor.canUndo(), "preedit is presentation only");
     const auto after = editor.textCursorRect();
-    expect(host.renderPng(etJoinPath(dir, "preedit.png")), "render preedit");
+    expect(host.renderPng(exJoinPath(dir, "preedit.png")), "render preedit");
     host.window()->giveFocus(nullptr);
     expect(editor.textCursorRect().x == after.x - 16, "focus loss clears two-cell Hangul");
     host.window()->giveFocus(&editor);
     const std::string longCommit(512, 'a');
-    expect(host.dispatchTextInput({EtTextInput::Commit, longCommit + "한글"}) &&
+    expect(host.dispatchTextInput({ExTextInput::Commit, longCommit + "한글"}) &&
            editor.text() == longCommit + "한글", "long IME commit");
     editor.newFile();
     editor.key(insert("int main() {\n    // UTF-8 편집기\n    return 0;\n}\n"));
     editor.goTo(1);
     host.window()->render();
+    // A failed clip after the line numbers leaves the document area blank.
+    // Check the first line away from the gutter, caret and right scrollbar.
+    bool hasInk = false;
+    const auto& image = host.window()->canvas->gc;
+    for (int y = 8; y < 29 && !hasInk; ++y) {
+        for (int x = 64; x < 180; ++x) {
+            uint32 pixel;
+            if (image.getPixel(x, y, pixel) && (pixel & 0xffU) > 100) {
+                hasInk = true;
+                break;
+            }
+        }
+    }
+    expect(hasInk, "source text is visible after painting line numbers");
     auto send = [&](uint32 type, int32 x, int32 y = 18) {
         ExMsg msg(static_cast<HWND>(0));
         msg.pt = ExPoint(x, y);
@@ -181,16 +195,16 @@ void pointer(EtHost& host, TextEditor& editor, const std::string& dir) {
     expect(host.window()->getFocused() == &editor && !host.window()->getCapture(), "mouse selection and focus");
     editor.key(insert("void"));
     expect(editor.text().find("void main()") == 0, "replace the dragged selection");
-    expect(host.renderPng(etJoinPath(dir, "texteditor.png")), "render code in a headless window");
-    editor.key(key(EtKeyCode::End, EtModCtrl));
+    expect(host.renderPng(exJoinPath(dir, "texteditor.png")), "render code in a headless window");
+    editor.key(key(ExKeyCode::End, ExModCtrl));
     editor.key(insert(std::string(100, '\n')));
     editor.scroll(-1000);
     send(Ex_CbButPress, 56);
     send(Ex_CbButRelease, 56);
     expect(editor.line() == 1, "scroll and mouse hit testing use the same first row");
-    editor.key(key(EtKeyCode::PageDown));
+    editor.key(key(ExKeyCode::PageDown));
     expect(editor.line() > 1, "next page");
-    editor.key(key(EtKeyCode::PageUp));
+    editor.key(key(ExKeyCode::PageUp));
     expect(editor.line() == 1, "page navigation clamps at start");
 
     editor.newFile();
@@ -236,9 +250,9 @@ int main(int argc, char** argv) {
     if (argc != 2) return EXIT_FAILURE;
     const std::string dir = argv[1];
     fs::create_directories(fs::u8path(dir));
-    EtHost host(argc, argv);
-    if (!host.open("texteditor_test", 540, 240, EtHost::Headless)) return host.finish(EXIT_FAILURE);
-    (void)EtRes::get().ensureDefaultFont(etJoinPath("..", "appdemo/res"));
+    ExHost host(argc, argv);
+    if (!host.open("texteditor_test", 540, 240, ExHost::Headless)) return host.finish(EXIT_FAILURE);
+    (void)ExRes::get().ensureDefaultFont(exJoinPath("..", "appdemo/res"));
     auto* editor = TextEditor::create(host.window());
     editor->setGeometry(0, 0, 540, 240);
     files(*editor, dir);

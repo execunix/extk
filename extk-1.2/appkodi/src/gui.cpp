@@ -1,8 +1,9 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
+#include "../../appcommon/appcr.h"
 #include "gui.h"
 #include "windows.h"
 
@@ -20,7 +21,7 @@ constexpr uint32 kRgbMask = 0xFFFFFFU;
 
 bool paletteRgb(const std::string& token, uint32& rgb) {
     uint32 color;
-    if (token.size() != 7U || token.front() != '#' || !etParseColor(token, color)) {
+    if (token.size() != 7U || token.front() != '#' || !exParseColor(token, color)) {
         return false;
     }
     rgb = color & kRgbMask;
@@ -36,7 +37,7 @@ GuiWindow::GuiWindow(App& a, WinId id, const char* skinFile) noexcept
 }
 
 bool GuiWindow::load(const std::string& skinDir, ExWidget* parent, std::string& report) {
-    const std::string path = etJoinPath(skinDir, skin);
+    const std::string path = exJoinPath(skinDir, skin);
     const bool ok = doc.load(path, parent);
     report = doc.report();
     if (!ok) {
@@ -59,10 +60,10 @@ bool GuiWindow::isShown() const {
     return doc.screen() != nullptr && doc.screen()->getVisible();
 }
 
-void GuiWindow::bind(const char* id, EtEvent event, const char* handler, EtWidget::Handler fn) {
-    EtWidget* widget = doc.find(id);
+void GuiWindow::bind(const char* id, ExEvent event, const char* handler, ExBasic::Handler fn) {
+    ExBasic* widget = doc.find(id);
     if (widget == nullptr || widget->getHandlerName(event) != handler) {
-        missing.push_back(std::string(id) + "." + etEventAttr(event) + "=\"" + handler + "\"");
+        missing.push_back(std::string(id) + "." + exEventAttr(event) + "=\"" + handler + "\"");
     } else {
         widget->on(event, std::move(fn));
     }
@@ -72,16 +73,16 @@ void GuiWindow::bindNavigation() {
     // Existing custom layouts can omit header navigation. If one button is present,
     // validate both, including their handlers, before enabling the screen.
     if (doc.find("btnNavHome") == nullptr && doc.find("btnNavBack") == nullptr) return;
-    navHome = req<EtXmlButton>("btnNavHome");
-    navBack = req<EtXmlButton>("btnNavBack");
-    bind("btnNavHome", EtEvent::Click, "navHomeClicked", [this](EtWidget&, int32) { app.goHome(); });
-    bind("btnNavBack", EtEvent::Click, "navBackClicked", [this](EtWidget&, int32) { app.back(); });
+    navHome = req<ExXmlButton>("btnNavHome");
+    navBack = req<ExXmlButton>("btnNavBack");
+    bind("btnNavHome", ExEvent::Click, "navHomeClicked", [this](ExBasic&, int32) { app.goHome(); });
+    bind("btnNavBack", ExEvent::Click, "navBackClicked", [this](ExBasic&, int32) { app.back(); });
 }
 
 void GuiWindow::prepareNavigation() {
-    if (EtRes::get().hasFont("navIcons")) return;
+    if (ExRes::get().hasFont("navIcons")) return;
     // For deployed skins without the optional icon font, use standard text labels.
-    const auto fallback = [](EtXmlButton* button, const char* text) {
+    const auto fallback = [](ExXmlButton* button, const char* text) {
         if (button == nullptr || button->getFont() != "navIcons") return;
         button->setFont("bold");
         button->setFontSize(18);
@@ -97,16 +98,6 @@ namespace Gui {
 
 namespace {
 
-cr_t* measureContext() {
-    static cr_surface_t* surface = nullptr;
-    static cr_t* cr = nullptr;
-    if (cr == nullptr) {
-        surface = cr_image_surface_create(CR_FORMAT_ARGB32, 1, 1);
-        cr = cr_create(surface);
-    }
-    return cr;
-}
-
 size_t prevCodepoint(const std::string& s, size_t end) {
     size_t i = end;
     while (i > 0U) {
@@ -120,19 +111,17 @@ size_t prevCodepoint(const std::string& s, size_t end) {
 
 } // namespace
 
-std::string fit(const EtWidget* w, const std::string& text, int32 width) {
+std::string fit(const ExBasic* w, const std::string& text, int32 width) {
     if (width <= 0) {
         width = w->getW() - 2 * w->getBorderWidth();
     }
-    cr_font_face_t* face = EtRes::get().font(w->getFont());
+    auto* face = ExRes::get().font(w->getFont());
     if (face == nullptr || width <= 0 || text.empty()) {
         return text;
     }
-    cr_t* cr = measureContext();
-    cr_set_font_face(cr, face);
-    cr_set_font_size(cr, static_cast<float64>((w->getFontSize() > 0) ? w->getFontSize() : EtTheme::get().fontSize));
-    cr_text_extents_t te;
-    cr_text_extents(cr, text.c_str(), &te);
+    const double size = w->getFontSize() > 0 ? w->getFontSize() : ExTheme::get().fontSize;
+    exgl_text_extents_t te{};
+    exglTextExtents(face, size, text.c_str(), &te);
     if (te.x_advance <= width) {
         return text;
     }
@@ -141,7 +130,7 @@ std::string fit(const EtWidget* w, const std::string& text, int32 width) {
     while (end > 0U) {
         end = prevCodepoint(text, end);
         const std::string t = text.substr(0, end) + ell;
-        cr_text_extents(cr, t.c_str(), &te);
+        exglTextExtents(face, size, t.c_str(), &te);
         if (te.x_advance <= width) {
             return t;
         }
@@ -149,7 +138,7 @@ std::string fit(const EtWidget* w, const std::string& text, int32 width) {
     return ell;
 }
 
-std::string items(const EtListBox* list, const std::vector<std::string>& rows) {
+std::string items(const ExListBox* list, const std::vector<std::string>& rows) {
     const int32 width = list->getW() - 2 * list->getBorderWidth() - 28; // row padding + scroll bar
     std::string out;
     for (size_t i = 0; i < rows.size(); ++i) {
@@ -163,14 +152,14 @@ std::string items(const EtListBox* list, const std::vector<std::string>& rows) {
     return out;
 }
 
-void setText(EtLabel* label, const std::string& text) {
+void setText(ExLabel* label, const std::string& text) {
     const std::string t = fit(label, text);
     if (label->getText() != t) {
         label->setText(t);
     }
 }
 
-bool listKey(EtListBox* list, const EtKey& key) {
+bool listKey(ExListBox* list, const ExKey& key) {
     const int32 n = list->getItemCount();
     if (n <= 0) {
         return false;
@@ -179,22 +168,22 @@ bool listKey(EtListBox* list, const EtKey& key) {
     const int32 page = std::max(1, list->getH() / rh - 1);
     int32 sel = list->getSelected();
     switch (key.code) {
-        case EtKeyCode::Up: sel = (sel <= 0) ? n - 1 : sel - 1; break; // wraps like Kodi lists
-        case EtKeyCode::Down: sel = (sel < 0 || sel >= n - 1) ? 0 : sel + 1; break;
-        case EtKeyCode::PageUp: sel = std::max(0, sel - page); break;
-        case EtKeyCode::PageDown: sel = std::min(n - 1, sel + page); break;
-        case EtKeyCode::Home: sel = 0; break;
-        case EtKeyCode::End: sel = n - 1; break;
+        case ExKeyCode::Up: sel = (sel <= 0) ? n - 1 : sel - 1; break; // wraps like Kodi lists
+        case ExKeyCode::Down: sel = (sel < 0 || sel >= n - 1) ? 0 : sel + 1; break;
+        case ExKeyCode::PageUp: sel = std::max(0, sel - page); break;
+        case ExKeyCode::PageDown: sel = std::min(n - 1, sel + page); break;
+        case ExKeyCode::Home: sel = 0; break;
+        case ExKeyCode::End: sel = n - 1; break;
         default: return false;
     }
     if (sel != list->getSelected()) {
         list->setSelected(sel);
-        list->emit(EtEvent::Change, sel);
+        list->emit(ExEvent::Change, sel);
     }
     return true;
 }
 
-void listWheel(EtListBox* list, int32 rows) {
+void listWheel(ExListBox* list, int32 rows) {
     list->scrollTo(list->getScroll() + rows * std::max(1, list->getItemHeight()));
 }
 
@@ -219,8 +208,8 @@ const char* entryGlyph(EntryType t) {
     }
 }
 
-bool isKey(const EtKey& key, char c) {
-    if (key.code != EtKeyCode::Char || (key.mods & (EtModCtrl | EtModAlt)) != 0U) {
+bool isKey(const ExKey& key, char c) {
+    if (key.code != ExKeyCode::Char || (key.mods & (ExModCtrl | ExModAlt)) != 0U) {
         return false;
     }
     if (!key.text.empty()) {
@@ -233,7 +222,7 @@ bool isKey(const EtKey& key, char c) {
 
 // App
 //
-App::App(EtHost& h) noexcept
+App::App(ExHost& h) noexcept
     : host(h), toast(nullptr), toastTitle(nullptr), toastMsg(nullptr) {
 }
 
@@ -254,7 +243,7 @@ SettingsWindow& App::settingsWin() {
 }
 
 bool App::loadDayPalette(const std::string& dir, std::string& err) {
-    const std::string path = etJoinPath(dir, "day.palette");
+    const std::string path = exJoinPath(dir, "day.palette");
     std::error_code ec;
     dayPalette.clear();
     if (!std::filesystem::exists(path, ec) && !ec) {
@@ -299,15 +288,15 @@ uint32 App::themeColor(uint32 nightColor) const {
     return nightColor;
 }
 
-void App::captureSkinColors(EtWidget& widget) {
+void App::captureSkinColors(ExBasic& widget) {
     skinColors.push_back({&widget, widget.getBg(), widget.getFg(), widget.getBorderColor()});
     for (ExWidget* child = widget.getChildHead(); child != nullptr; child = child->getBroNext()) {
-        if (ExIsBase<EtWidget>(child)) captureSkinColors(*static_cast<EtWidget*>(child));
+        if (ExIsBase<ExBasic>(child)) captureSkinColors(*static_cast<ExBasic*>(child));
     }
 }
 
 void App::applyTheme() {
-    EtTheme::get() = {
+    ExTheme::get() = {
         themeColor(0xFFE0E6EBU), themeColor(0xFF8B949EU), themeColor(0xFFB6EF62U),
         themeColor(0xFF182116U), themeColor(0xFF252C35U), themeColor(0xFF3D4752U), 18, 6
     };
@@ -316,7 +305,7 @@ void App::applyTheme() {
     // Recolor the existing screen trees, not the documents or shared image resources.
     // Keep the authored baseline so repeated switches cannot accumulate palette changes.
     for (const SkinColors& original : skinColors) {
-        EtWidget& widget = *original.widget;
+        ExBasic& widget = *original.widget;
         const uint32 bg = themeColor(original.bg);
         const uint32 fg = themeColor(original.fg);
         const uint32 border = themeColor(original.border);
@@ -325,7 +314,7 @@ void App::applyTheme() {
         if (widget.getBorderColor() != border) widget.setBorderColor(border);
     }
     toast->setBg(themeColor(0xF0252C34U));
-    toast->setBorderColor(EtTheme::get().accent);
+    toast->setBorderColor(ExTheme::get().accent);
     toastMsg->setFg(themeColor(0xFFBCC8D2U));
 
     // Controls using theme defaults (and uncovered backdrop) also need repainting.
@@ -342,20 +331,20 @@ bool App::loadSkin(const std::string& dir, std::string& err) {
     windows[static_cast<int>(WinId::Slideshow)].reset(new SlideshowWindow(*this));
     windows[static_cast<int>(WinId::Settings)].reset(new SettingsWindow(*this));
 
-    // Each document reloads the shared resources (EtDoc::build clears EtRes), so every
+    // Each document reloads the shared resources (ExDoc::build clears ExRes), so every
     // skin file declares the same fonts; dynamic images are registered after this loop.
     err.clear();
     for (auto& w : windows) {
         std::string report;
         if (!w->load(skinDir, host.window(), report)) {
-            err += "\nskin error: " + etJoinPath(skinDir, w->skinFile()) + "\n" + report;
+            err += "\nskin error: " + exJoinPath(skinDir, w->skinFile()) + "\n" + report;
             continue;
         }
         if (!report.empty()) {
             fputs(report.c_str(), stderr);
         }
         if (!w->missing.empty()) {
-            err += "\nskin " + etJoinPath(skinDir, w->skinFile()) + " lacks:";
+            err += "\nskin " + exJoinPath(skinDir, w->skinFile()) + " lacks:";
             for (const std::string& m : w->missing) {
                 err += "\n  " + m;
             }
@@ -388,16 +377,16 @@ bool App::init(const std::string& dir, const std::string& configFile, bool dryRu
     }
 
     // notification toast, above every window (Kodi: top right)
-    toast = EtPanel::create(host.window());
+    toast = ExPanel::create(host.window());
     const int32 screenW = windows[static_cast<int>(WinId::Home)]->doc.screen()->getW();
     toast->setGeometry(screenW - 440, 24, 416, 84);
     toast->setBorderWidth(2);
     toast->setRadius(10);
-    toastTitle = EtLabel::create(toast);
+    toastTitle = ExLabel::create(toast);
     toastTitle->setGeometry(20, 10, 376, 34);
     toastTitle->setFont("bold");
     toastTitle->setFontSize(18);
-    toastMsg = EtLabel::create(toast);
+    toastMsg = ExLabel::create(toast);
     toastMsg->setGeometry(20, 44, 376, 28);
     toastMsg->setFontSize(15);
     toast->setVisible(false);
@@ -425,17 +414,17 @@ bool App::init(const std::string& dir, const std::string& configFile, bool dryRu
     return true;
 }
 
-uint32 App::hostKey(EtHost*, EtHostKey* offer) {
+uint32 App::hostKey(ExHost*, ExHostKey* offer) {
     offer->consumed = onKey(offer->key);
     return Ex_Continue;
 }
 
-uint32 App::hostButton(EtHost*, EtHostButton* event) {
+uint32 App::hostButton(ExHost*, ExHostButton* event) {
     (void)onButton(event->button, event->x, event->y);
     return Ex_Continue;
 }
 
-uint32 App::hostClose(EtHost*, EtHostClose* request) {
+uint32 App::hostClose(ExHost*, ExHostClose* request) {
     shutdown();
     request->allow = true;
     return Ex_Continue;
@@ -489,17 +478,17 @@ void App::quit() {
     host.quit(0);
 }
 
-bool App::onKey(const EtKey& key) {
+bool App::onKey(const ExKey& key) {
     GuiWindow* w = windows[static_cast<int>(active())].get();
     if (w->onKey(key)) {
         return true;
     }
     // global key map (Kodi keyboard.xml defaults)
-    if (key.code == EtKeyCode::Escape || key.code == EtKeyCode::BackSpace) {
+    if (key.code == ExKeyCode::Escape || key.code == ExKeyCode::BackSpace) {
         back();
         return true;
     }
-    if (key.code == EtKeyCode::Tab) { // Kodi: fullscreen/visualisation of what plays
+    if (key.code == ExKeyCode::Tab) { // Kodi: fullscreen/visualisation of what plays
         if (player.active() || !player.playlist().empty()) {
             activate(WinId::NowPlaying);
         }
@@ -542,8 +531,8 @@ bool App::onButton(int button, int32 x, int32 y) {
         return w->onWheel((button == 4) ? -3 : 3);
     }
     if (button == 3) { // right click: back, like Kodi
-        EtKey escape;
-        escape.code = EtKeyCode::Escape;
+        ExKey escape;
+        escape.code = ExKeyCode::Escape;
         if (!w->onKey(escape)) back();
         return true;
     }
@@ -635,7 +624,7 @@ bool App::setImage(const std::string& id, const std::string& file) {
         return false;
     }
     std::string err;
-    if (!EtRes::get().loadImage(id, file, err)) {
+    if (!ExRes::get().loadImage(id, file, err)) {
         imageFiles[id].clear();
         return false;
     }
@@ -645,7 +634,7 @@ bool App::setImage(const std::string& id, const std::string& file) {
 bool App::render(const std::string& file) {
     ExWindow* win = host.window();
     (void)win->render();
-    return cr_surface_write_to_png(cr_get_target(win->canvas->cr), file.c_str()) == CR_STATUS_SUCCESS;
+    return AppCr::writePng(AppCr::surface(win->canvas->gc).get(), file.c_str()) == CAIRO_STATUS_SUCCESS;
 }
 
 bool App::snapshot(const std::string& dir, std::string& err) {
@@ -662,7 +651,7 @@ bool App::snapshot(const std::string& dir, std::string& err) {
         }
         toastTimer.stop();
         toast->setVisible(false); // notifications of the previous step
-        const std::string path = etJoinPath(dir, name);
+        const std::string path = exJoinPath(dir, name);
         if (!render(path)) {
             err = "cannot write " + path;
             return false;

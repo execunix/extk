@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: MPL-2.0
 # Resolve the build directory for launch and deployment scripts.
 # Relative OUTDIR values follow the caller's working directory.
 set -eu

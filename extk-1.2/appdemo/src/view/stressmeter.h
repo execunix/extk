@@ -1,12 +1,13 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #ifndef __stressmeter_h__
 #define __stressmeter_h__
 
-#include <ex2.h>
+#include "../../../appcommon/appcr.h"
+#include <extk2.h>
 
 // Owned and sampled on the GUI thread. No drawing takes the Main Watch lock.
 class StressMeter {
@@ -17,7 +18,7 @@ public:
     void reset();
     bool active() const noexcept { return target != 0; }
     unsigned refresh(unsigned fps, unsigned layers, const Totals& totals);
-    void drawTitle(ExCairo& cr, const ExCairo::Rect& box);
+    void drawTitle(AppCr& cr, const AppCr::Rect& box);
     void drawLayers(ExCanvas* canvas, const ExRegion* damage, const ExRect& box) const;
 
 private:

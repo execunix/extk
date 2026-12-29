@@ -1,12 +1,12 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MPL-2.0
  */
 
 #ifndef __editor_h__
 #define __editor_h__
 
-#include <etbuilder.h>
+#include <exbuilder.h>
 
 #include <functional>
 #include <memory>
@@ -55,21 +55,21 @@ public:
     void markSaved() { savedXml = originalXml = toXml(); } // project save persisted this screen
 
     // structure
-    EtXmlNode* root() noexcept { return doc.get(); }
-    const EtXmlNode* root() const noexcept { return doc.get(); }
-    EtXmlNode* node(const UiPath& p) noexcept;
-    const EtXmlNode* node(const UiPath& p) const noexcept;
-    std::vector<const EtXmlNode*> children(const EtXmlNode* n) const; // widget elements only
-    static const EtClass* classOf(const EtXmlNode* n);
-    static std::string attr(const EtXmlNode* n, const std::string& name);
-    static bool hasAttr(const EtXmlNode* n, const std::string& name) noexcept;
-    static int32 intAttr(const EtXmlNode* n, const char* name, int32 def = 0) noexcept;
+    ExXmlNode* root() noexcept { return doc.get(); }
+    const ExXmlNode* root() const noexcept { return doc.get(); }
+    ExXmlNode* node(const UiPath& p) noexcept;
+    const ExXmlNode* node(const UiPath& p) const noexcept;
+    std::vector<const ExXmlNode*> children(const ExXmlNode* n) const; // widget elements only
+    static const ExClass* classOf(const ExXmlNode* n);
+    static std::string attr(const ExXmlNode* n, const std::string& name);
+    static bool hasAttr(const ExXmlNode* n, const std::string& name) noexcept;
+    static int32 intAttr(const ExXmlNode* n, const char* name, int32 def = 0) noexcept;
     std::vector<std::string> resourceIds(bool fonts) const;
     std::vector<UiResource> resources() const;
-    void walk(const std::function<void(const UiPath&, const EtXmlNode*, int depth)>& fn) const; // pre-order
+    void walk(const std::function<void(const UiPath&, const ExXmlNode*, int depth)>& fn) const; // pre-order
 
     // edits
-    bool addWidget(const UiPath& parent, const EtClass* k, int32 x, int32 y, int32 w, int32 h,
+    bool addWidget(const UiPath& parent, const ExClass* k, int32 x, int32 y, int32 w, int32 h,
                    UiPath& out, std::string& err);
     bool setAttr(const UiPath& p, const std::string& name, const std::string& value, std::string& err); // "" removes
     bool setAttrs(const std::vector<UiPath>& paths, const std::string& name, const std::string& value,
@@ -94,24 +94,24 @@ public:
     bool canRedo() const noexcept { return !redoStack.empty(); }
 
     // derived
-    bool model(EtModel& out) const; // parse the current document (diagnostics in out.diags)
+    bool model(ExModel& out) const; // parse the current document (diagnostics in out.diags)
     std::string uniqueId(const std::string& base) const;
-    std::string suggestHandler(const UiPath& p, EtEvent ev) const;
+    std::string suggestHandler(const UiPath& p, ExEvent ev) const;
     std::vector<std::string> handlerNames() const;
-    static bool canPlace(const EtClass* k) noexcept;
-    static void defaultSize(const EtClass* k, int32& w, int32& h) noexcept;
+    static bool canPlace(const ExClass* k) noexcept;
+    static void defaultSize(const ExClass* k, int32& w, int32& h) noexcept;
 
     // code
-    bool generate(const EtCodegenOptions& opt, EtCodegenResult& res, std::string& err) const;
+    bool generate(const ExCodegenOptions& opt, ExCodegenResult& res, std::string& err) const;
 
 private:
     void pushUndo();
     bool restore(const std::string& xml);
     bool commitOrRevert(const std::string& before, std::string& err);
-    void sortAttrs(EtXmlNode* n) const;
-    void collectIds(const EtXmlNode* n, std::vector<std::string>& out) const;
+    void sortAttrs(ExXmlNode* n) const;
+    void collectIds(const ExXmlNode* n, std::vector<std::string>& out) const;
 
-    std::unique_ptr<EtXmlNode> doc;
+    std::unique_ptr<ExXmlNode> doc;
     std::string path;
     std::string savedXml;    // normalized for undo and dirty checks
     std::string originalXml; // exact bytes loaded from or saved to disk

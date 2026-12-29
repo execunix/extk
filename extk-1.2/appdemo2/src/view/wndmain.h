@@ -1,12 +1,12 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #ifndef __wndmain_h__
 #define __wndmain_h__
 
-#include <ex2.h>
+#include <extk2.h>
 #include <array>
 #include <map>
 #include <string>
@@ -73,7 +73,7 @@ private:
     uint32          nextCapture = 0;
 #ifdef WIN32
     int32           wheelRemainder = 0;
-    EtDialog*       wheelTarget = nullptr;
+    ExDialog*       wheelTarget = nullptr;
     uint32 normalizeInput(ExWindow* window, ExCbInfo* cbinfo);
 #endif
     int32           cur_page = 0;

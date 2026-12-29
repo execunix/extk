@@ -4,13 +4,13 @@
 
 Read and write a nonblocking byte stream with bounded input and output buffers, optionally split into packets.
 
-[libex2/exstream.h](../../../../libex2/exstream.h) · [libex2/exstream.cpp](../../../../libex2/exstream.cpp)
+[libex2/excu/exstream.h](../../../../libex2/excu/exstream.h) · [libex2/excu/exstream.cpp](../../../../libex2/excu/exstream.cpp)
 
-For a console app, link `libec2` and include `<ec2.h>` before other EXTK headers. The examples using `ExMainLoop()` below use `<ex2.h>` and `libex2`.
+For a console app, link `libec2` and include `<excu2.h>` before other EXTK headers. The examples using `ExMainLoop()` below use `<extk2.h>` and `libex2`.
 
 [`prepareBuffers`](#preparebuffers) · [`adopt`](#adopt) · [`open`](#open) · [`write`](#write) · [`linkFramer`](#linkframer) · [`read`](#read) · [`readAll`](#readall) · [`skip`](#skip) · [`peek`](#peek) · [`available`](#available) · [`pending`](#pending) · [`flushAndClose`](#flushandclose) · [`close`](#close) · [`getState`](#getstate) · [`isPacket`](#ispacket) · [`setBufferLimits`](#setbufferlimits) · [Derived streams](#derived-streams)
 
-`ExStream` derives from [ExIoHandle](ExIoHandle.md). Link a receiver with [link](ExIoHandle.md#link) to get `Readable`, `Drained`, `Closed`, and `Failed` events. [ExSerial](ExSerial.md), [ExSocket](ExSocket.md), and [ExDatagram](ExDatagram.md) derive from this class, so one receiver and one [framer](#linkframer) that take `ExStream*` serve all of them. Use [prepareBuffers](#preparebuffers) to reserve fixed input and output rings. The usage comment at the end of [exserial.h](../../../../libex2/exserial.h) shows the three side by side.
+`ExStream` derives from [ExIoHandle](ExIoHandle.md). Link a receiver with [link](ExIoHandle.md#link) to get `Readable`, `Drained`, `Closed`, and `Failed` events. [ExSerial](ExSerial.md), [ExSocket](ExSocket.md), and [ExDatagram](ExDatagram.md) derive from this class, so one receiver and one [framer](#linkframer) that take `ExStream*` serve all of them. Use [prepareBuffers](#preparebuffers) to reserve fixed input and output rings. The usage comment at the end of [exserial.h](../../../../libex2/excu/exserial.h) shows the three side by side. If a `Readable` receiver reopens the stream, EOF or an error on the previous connection leaves the new connection open.
 
 ## prepareBuffers
 
@@ -19,7 +19,7 @@ Prepare the I/O rings and datagram queue in advance. The stream can allocate sto
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static constexpr size_t InputCapacity = 64U * 1024U;
 static constexpr size_t DefaultOutputCapacity = 64U * 1024U;
@@ -118,7 +118,7 @@ Take ownership of an open descriptor.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 enum : uint32 {
     ReadOnly  = 0x1U,
@@ -166,7 +166,7 @@ Open a device node or FIFO.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool open(ExWatch* watch, const char* path, uint32 mode = ReadWrite);
 ```
@@ -204,7 +204,7 @@ Write data, queuing what the OS does not accept at once.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool write(const void* data, size_t size);
 bool write(const std::string& data);
@@ -217,6 +217,8 @@ bool write(const std::string& data);
 **Description**
 
 With an empty queue, the stream writes immediately and queues the remainder. A pending connection sends queued output after `Opened`. Each immediate write and each flush handles up to `FlushBytes` (64 KiB) and `FlushRecords` (64 attempts at `writeSome()`). Pending output resumes when writable. On Linux, yielding at a dispatch limit also schedules a retry in 1 ms with an embedded timer in case the write notification is delayed. Emptying the queue reports `Drained`. An immediate byte stream write error closes the stream without reporting `Failed`.
+
+On Windows, the stream signals its event again when it yields at the write limit. When a [TCP socket](ExSocket.md#connect) fills its input ring and the receiver frees space during delivery, the stream retries the read on the next turn without waiting for another `FD_READ` notification.
 
 On a [datagram stream](#ispacket), each call sends one datagram, an empty one included, and queued datagrams keep their boundaries. A datagram the OS refuses at once makes `write()` return `false` with its error; one refused later from the queue is reported with `Dropped`. The stream stays open in both cases.
 
@@ -243,7 +245,7 @@ Link the callback that finds where packets end.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 struct ExIoPacket {
     size_t available;
@@ -276,7 +278,7 @@ void unlinkFramer() noexcept;
 
 The framer runs whenever input arrives. `available` holds the number of buffered bytes. Inspect them with [peek](#peek), set `skip` to discard leading bytes, such as noise before a start mark, and set `length` to the size of the complete packet that follows. Leave `length` at `0` to wait for more input. The stream delivers each complete packet as one `Readable` whose `size` is the packet size, then calls the framer again. During that event [read](#read) stops at the packet's end, and what the receiver leaves of the packet is discarded. A packet longer than the input limit can never complete; the stream drops its input and reports [`Dropped`](ExIoHandle.md#exioevent) with `EMSGSIZE`. Bytes the framer skips are not reported.
 
-The framer only inspects the input. `read()`, `readAll()`, and `skip()` return nothing there and leave `EBUSY` in `getError()`, with an assertion message. `close()` takes effect after the framer returns, and no packet is delivered afterwards. The framer may destroy the stream, and may write to it.
+The framer only inspects the input. `read()`, `readAll()`, and `skip()` return nothing there and leave `EBUSY` in `getError()`, with an assertion message. `close()` takes effect after the framer returns, and no packet is delivered afterwards. The framer may destroy the stream, and may write to it. The stream cannot attach a new handle while the framer runs. A pending `close()` takes effect even if the framer throws. If a packet receiver throws, the stream discards the rest of the current packet and propagates the exception.
 
 Without a framer, a byte stream reports all buffered input with `Readable`. A [datagram stream](#ispacket) frames each datagram on its own and discards its unframed rest, so it needs a framer: without one, its input is dropped, an assertion message is logged, and `Dropped` reports `ENOMSG`. The unframed rest of a datagram is reported with `EBADMSG`, and a packet longer than its datagram with `EMSGSIZE`.
 
@@ -305,7 +307,7 @@ Copy buffered input.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 size_t read(void* buffer, size_t size);
 ```
@@ -337,7 +339,7 @@ Take all readable input.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 std::string readAll();
 ```
@@ -369,7 +371,7 @@ Discard readable input.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 size_t skip(size_t size);
 ```
@@ -401,7 +403,7 @@ Copy readable input without taking it.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 size_t peek(void* buffer, size_t size, size_t offset = 0) const;
 ```
@@ -433,7 +435,7 @@ Return the number of bytes `read()` can return now.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 size_t available() const noexcept;
 ```
@@ -465,7 +467,7 @@ Return the number of queued output bytes.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 size_t pending() const noexcept;
 size_t pendingRecords() const noexcept;
@@ -501,7 +503,7 @@ Close after the queued output has been written.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void flushAndClose();
 ```
@@ -533,7 +535,7 @@ Drop the queued output and close at once.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void close() noexcept override;
 ```
@@ -565,7 +567,7 @@ Return the state of the stream.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 enum State : uint8 {
     Idle,
@@ -609,7 +611,7 @@ Check whether the stream carries datagrams.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool isPacket() const noexcept;
 ```
@@ -641,7 +643,7 @@ Set the logical input and output limits.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void setBufferLimits(size_t inputLimit, size_t outputLimit);
 ```
@@ -677,7 +679,7 @@ A derived class can replace the OS calls and the I/O procedure of the stream.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 protected:
     explicit ExStream(bool packets) noexcept;
@@ -730,7 +732,7 @@ I/O. Called on the thread of the stream's watch.
 Send 1 MiB through a socket pair with a 256 KiB output limit. `write()` refuses data when the queue is full, and `Drained` resumes the transfer. `flushAndClose()` reports `Closed` to the sender after the last byte, and the receiver sees `Closed` at end of file.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <algorithm>
 #include <cstdio>
 #include <string>
@@ -805,7 +807,7 @@ The program prints `received 1048576 bytes`. The socket pair uses `ExSocket` so 
 This standalone `libec2` example supplies 4 KiB of input and 8 KiB of output storage. On Windows it also supplies `Async` for a file or pipe. The program returns `0` on success.
 
 ```cpp
-#include <ec2.h>
+#include <excu2.h>
 
 int main() {
     ExStream::Storage<4096, 8192> storage;
@@ -819,4 +821,4 @@ int main() {
 }
 ```
 
-[Build and run this example](README.md#run-standalone-examples) · [stream.cpp](../../../../libextk/tests/stream.cpp) · [Back to top](#exstream-api) · [API index](README.md)
+[Build and run this example](README.md#run-standalone-examples) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [Back to top](#exstream-api) · [API index](README.md)

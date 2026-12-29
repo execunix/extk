@@ -4,11 +4,16 @@ The workspace tasks use X11 (CONF_X11=y).
 Run the equivalent shell commands below from the same directory.
 appdemo uses EXGL by default.
 For a static EXGL build, select the executable ending in _exgl_a.bin.
-The launch settings in appdemo/.vscode/ list Cairo executables.
+The launch settings in appdemo/.vscode/ also default to EXGL.
 
 [ Debugging with F5 ]
-* Press F5 and select the program.
-  mkcore/deploy.sh copies the program to EXTK.DEPLOY_DIR and starts gdbserver on EXTK.GDB_PORT.
+* The F5 list in .vscode/launch.json selects a file from out/dbg/.
+  The pre-launch task in .vscode/tasks.json runs the same build for every choice on that CPU.
+  For a file outside the default build, run the matching command below before pressing F5.
+  Rebuild that file after changing its sources.
+* mkcore/deploy.sh copies the program to EXTK.DEPLOY_DIR and starts gdbserver on EXTK.GDB_PORT.
+  Both pre-launch tasks also build appcore for the selected architecture.
+  When deploying appdemo, the script copies appcore alongside it for Run appcore and Connect 4.
 * To debug in several VS Code windows at once, open a different folder
   in each window and give each one its own EXTK.GDB_PORT in
   .vscode/settings.json.
@@ -16,18 +21,34 @@ The launch settings in appdemo/.vscode/ list Cairo executables.
 
 [ i.MX8 / AArch64 ]
 * In .vscode/settings.json, set EXTK.TARGET_IP to the board address.
-* Run "build arm" or start "ARM Remote GDB Debug" and pick the program.
-* For a shell build, use a separate terminal with the i.MX8 SDK.
+* "ARM Remote GDB Debug" runs "build arm" for X11 appdemo (EXGL), appdemo2, and appcore.
+  The default selection is appdemo_x11_a64_exgl_a.bin.
+  The appdemo2 entry in the F5 list uses fb0.
+* In a separate terminal, load the i.MX8 SDK and run the command for the selected file.
 
     . /opt/fslc-xwayland/3.3/environment-setup-cortexa53-crypto-fslc-linux
-    make CONF_SDK=MX8 CONF_X11=y appdemo
+
+    appdemo_x11_a64_a.bin       make CONF_SDK=MX8 CONF_X11=y CONF_CAIRO=y appdemo
+    appdemo_fb0_a64_exgl_a.bin  make CONF_SDK=MX8 CONF_X11=n appdemo
+    appdemo_fb0_a64_a.bin       make CONF_SDK=MX8 CONF_X11=n CONF_CAIRO=y appdemo
+    appdemo2_fb0_a64_a.bin      make CONF_SDK=MX8 CONF_X11=n appdemo2
 
 [ x86-64 host ]
 * Use a host shell with CONF_SDK unset.
   For remote debugging, set EXTK.TARGET_IP to the address of the x86-64 machine.
-* Run "build debug" for the workspace or build just appdemo in a shell.
+* Both x86-64 configurations run "build debug" for X11 appdemo (EXGL) and appcore.
+  The default selection is appdemo_x11_x64_exgl_a.bin.
+  For other files, run the matching command before pressing F5.
 
-    make CONF_X11=y appdemo
+    appdemo_x11_x64_a.bin   make CONF_X11=y CONF_CAIRO=y appdemo
+    appdemo2_x11_x64_a.bin  make CONF_X11=y appdemo2
+    appdemo2_x11_x64.bin    make CONF_X11=y LINK_LIBEX2_AR=n appdemo2
+    apptetris_x11_x64_a.bin make CONF_X11=y apptetris
+    extkbldr_x11_x64_a.bin  make CONF_X11=y extkbldr
+
+* For the shared appdemo2 build, deploy.sh copies libex2_x11_x64.so with the executable.
+  Also place the matching out/dbg/libextk_x11_x64.so in EXTK.DEPLOY_DIR or include its absolute
+  path in DEPLOY_FILES in the environment that starts VS Code.
 
 [ Output directories ]
 * Debug builds use out/dbg/.

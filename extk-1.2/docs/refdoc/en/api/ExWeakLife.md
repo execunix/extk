@@ -4,7 +4,7 @@
 
 Check whether a token has expired without keeping the receiver alive.
 
-[libex2/exlink.h](../../../../libex2/exlink.h) · [libex2/exlink.cpp](../../../../libex2/exlink.cpp)
+[libex2/excu/exlink.h](../../../../libex2/excu/exlink.h) · [libex2/excu/exlink.cpp](../../../../libex2/excu/exlink.cpp)
 
 [`ExWeakLife`](#exweaklife) · [`expired`](#expired)
 
@@ -15,7 +15,7 @@ Create an expired token, or take the token of a lifetime.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExWeakLife() noexcept;
 ExWeakLife(const ExLife& life);
@@ -52,7 +52,7 @@ Check whether the lifetime token has expired.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool expired() const noexcept;
 ```
@@ -84,7 +84,7 @@ Lifetime management. Use in the owner's event loop.
 Save the widget and its lifetime token together for a deferred redraw. If the widget is destroyed before `run()` executes on the GUI thread, the expired token causes the request to be skipped.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 // Create and run this on the GUI thread.
 struct DeferredRedraw {
@@ -107,7 +107,7 @@ After opening the window, create the callback on the GUI thread with `auto send 
 If posting fails, `send()` returns `false`. If the window is destroyed after posting, the queue skips the message. Finish posting before the GUI event loop exits.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 auto makeResultPoster(ExWindow& window) {
     return [handle = window.getHwnd(), life = window.lifetime()](int32 result) {
@@ -117,4 +117,4 @@ auto makeResultPoster(ExWindow& window) {
 }
 ```
 
-[connection.cpp](../../../../libextk/tests/connection.cpp) · [Back to top](#exweaklife-api) · [API index](README.md)
+[connection.cpp](../../../../libex2/exux/tests/connection.cpp) · [Back to top](#exweaklife-api) · [API index](README.md)

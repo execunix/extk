@@ -18,7 +18,7 @@
   </defs>
   <rect width="920" height="363" rx="14" fill="#f5f8fc"/>
   <text x="28" y="39" class="title">바깥 대화상자 A를 먼저 승인하면 대기 목록에 무엇이 남을까요?</text>
-  <text x="28" y="67" class="note">A는 EtDialog::exec(), R은 그 안에서 직접 호출한 ExModalBlock()입니다. 대괄호의 왼쪽이 목록의 맨 앞입니다.</text>
+  <text x="28" y="67" class="note">A는 ExDialog::exec(), R은 그 안에서 직접 호출한 ExModalBlock()입니다. 대괄호의 왼쪽이 목록의 맨 앞입니다.</text>
   <rect x="28" y="88" width="864" height="182" rx="10" fill="white" stroke="#ccdae5"/>
   <path d="M28 146H892 M28 207H892 M177 88V270" class="line"/>
   <g text-anchor="middle">

@@ -18,9 +18,9 @@ We scheduled 512 timers to expire together every 10 ms. With the original circul
 | 2026-10-21 · `d13df2b` | A `std::multiset` stored timer pointers. Before comparing two deadlines, `TickCompare` subtracted the watch’s `tickCount` from each. | Reinserting a timer allocated a new container node. |
 | 2026-12-25 · `595c5b0` | [ExGate unified callback dispatch](16_ExGate_Design.md#210-extimer-internal-cleanup). `Invocation` tracked stops, restarts, and destruction during a callback. The expiry queue still used `multiset`. | Cancellation required finding the range for a deadline and searching it for the matching timer pointer. |
 | 2026-12-26 · `a4417c7` | Each `ExTimer` gained links to the next and previous nodes in a circular doubly linked list. Deadlines were compared directly. The default loop processed up to 64 events per iteration. | Insertion at either end and removal of a known node took O(1), but insertion in the middle could take O(n). |
-| 2026-12-27 · Based on `8f6c6bb` | An [intrusive red-black tree](../../../libex2/exwatch.h#L107-L127) stores scheduled timers. Sorting, expiry checks, and periodic rescheduling all use the same timestamp comparison. | Middle insertion has a bounded cost and needs no separate node allocation. Rebalancing adds work and the objects are larger. |
+| 2026-12-27 · Based on `8f6c6bb` | An [intrusive red-black tree](../../../libex2/excu/exwatch.h#L65-L85) stores scheduled timers. Sorting, expiry checks, and periodic rescheduling all use the same timestamp comparison. | Middle insertion has a bounded cost and needs no separate node allocation. Rebalancing adds work and the objects are larger. |
 
-An intrusive queue stores its links in the timer itself. Both the circular list and the new tree do this. Only the data structure used to find timers changed. The [gate that manages receiver lifetime and invocation](../../../libex2/exlink.cpp#L209-L225) stays the same.
+An intrusive queue stores its links in the timer itself. Both the circular list and the new tree do this. Only the data structure used to find timers changed. The [gate that manages receiver lifetime and invocation](../../../libex2/excu/exlink.cpp#L192-L209) stays the same.
 
 ---
 ## 2. How timers invoke callbacks
@@ -38,28 +38,32 @@ An intrusive queue stores its links in the timer itself. Both the circular list 
 | Call | Watch and Timer. |
 | --- | --- |
 | `init()` · `setup()` | Select the watch and callback target. The caller manages the sender and receiver lifetimes. |
-| `initBound()` | Bind the callback to the receiver’s lifetime. When that lifetime ends, [cancel the timer and disconnect the callback](../../../libex2/extimer.cpp#L315-L341). |
+| `initBound()` | Bind the callback to the receiver’s lifetime. When that lifetime ends, [cancel the timer and disconnect the callback](../../../libex2/excu/extimer.cpp#L319-L345). |
 | `start(50)` | Cancel any existing deadline. Round the monotonic time down to whole milliseconds and schedule a single expiry 50 ms later. |
 | `start(50, 10)` | Wait 50 ms initially and repeat every 10 ms. Each automatic repeat adds the period to the previous deadline. |
+| `startUs(500, 100)` | Wait 500 µs, then repeat every 100 µs. |
+| `startAt(deadline, period)` | Use an absolute deadline on the `ExGetTickCount()` clock. Both arguments are in microseconds. |
 | `stop()` · `fini()` | `stop()` cancels the pending deadline and prevents an active callback from rescheduling automatically. The connection remains active. `fini()` also disconnects it. |
 
-[`start()`](../../../libex2/extimer.cpp#L354-L369) reads the clock again even when the watch has just returned from waiting for I/O. A stale `tickCount` could subtract time already spent waiting from the initial delay. Delay and period arguments use milliseconds. Internal deadlines and periods use microseconds.
+[`start()`](../../../libex2/excu/extimer.cpp#L358-L395) reads the clock again even when the watch has just returned from waiting for I/O. A stale `tickCount` could subtract time already spent waiting from the initial delay. `start()` rounds the current time down to whole milliseconds before adding the delay. All three APIs store deadlines and periods in microseconds.
 
 ### 2.2. Changing the schedule inside a callback
 
-[`TimerSet::invoke()`](../../../libex2/extimer.cpp#L238-L274) takes only one expired timer and turns it into inactive, then calls it `ExGate::dispatch()`. If no caller is specified, the timer passes itself. If you specify widget as the caller, you can see the timer that expired this time in `Ex_CbTimer`'s `info->timer()`.
+[`TimerSet::invoke()`](../../../libex2/excu/extimer.cpp#L238-L278) removes one expired timer, marks it inactive and invokes its callback through `ExGate::dispatch()`. The default sender is the timer itself. Even with a widget as sender, `info->timer()` identifies the expired timer in an `Ex_CbTimer` callback.
 
-| What happened in callback? | Processing after returning |
+| Callback action or outcome | Effect on the timer |
 | --- | --- |
-| Reserve again with `start()` | Keep a new timer entry. Auto-repeat of previous calls is canceled. |
-| `stop()`, receiver lifetime expires or timer expires | The previous call does not schedule the next cycle. Do not access the expired timer again. |
-| Return to `Ex_Break` or `Ex_Remove` | Stop this auto-repeat. The callback connection remains, so you can start again. |
-| Return `Ex_Continue` | A periodic timer automatically repeats if the current invocation is still valid. If the next expiry would fall at or before the current reference time, move it to 1 µs after that time. |
-| Return to `Ex_Halt` | Request an end to that watch and end timer processing. |
+| Reschedule with `start()`, `startUs()` or `startAt()` | A successful call replaces the previous repeat schedule. |
+| Call `stop()`, lose the tracked receiver or destroy the timer | Cancel the pending repeat. The loop never accesses a destroyed timer again. |
+| Return `Ex_Break` or `Ex_Remove` | Stop automatic repeats. The callback stays connected for the next start. |
+| Return `Ex_Continue` | A periodic timer repeats if the invocation is still valid. See the missed deadline rule below. |
+| Return `Ex_Halt` | Request watch shutdown and stop processing timers. |
 
-[`Invocation`](../../../libex2/extimer.cpp#L9-L28) tracks running calls on the stack. Callback can also remove another timer or enter a nested modal loop, so it re-reads the earliest timer entry each time it returns. When the first callback finishes modal processing, any scheduled timers that have not yet been called remain in the queue.
+[`Invocation`](../../../libex2/excu/extimer.cpp#L9-L28) tracks running calls on the stack. Callback can also remove another timer or enter a nested modal loop, so it re-reads the earliest timer entry each time it returns. When the first callback finishes modal processing, any scheduled timers that have not yet been called remain in the queue.
 
-[Default Loop](../../../libex2/exwatch.cpp#L626-L641) and [GUI thread modal loop](../../../libex2/exwatch.cpp#L802-L818) call up to 64 timer callbacks at a time. This limit is set separately from the capacity of [Communication between watch queues](../../refdoc/en/api/ExWatch.md#post). The GUI will update and clean the screen, then re-read the forging time to find the wait time with [`waitAt()`](../../../libex2/extimer.cpp#L226-L236). If you have an expired timer entry, check the input and output with zero, and if you have no scheduled timers or more than 60 seconds left, put 60 seconds at the standby limit.
+The [default loop](../../../libex2/excu/exwatch.cpp#L684-L699) and [GUI thread modal loop](../../../libex2/extk/exmodal.cpp#L168-L184) call up to 64 timer callbacks at a time. This limit is set separately from the capacity of [the watch inbox](../../refdoc/en/api/ExWatch.md#post). If internal messages remain after rendering and cleanup, the GUI loop polls I/O without blocking. Otherwise it reads the monotonic clock again and computes the wait with [`waitAt()`](../../../libex2/excu/extimer.cpp#L226-L236). The loop polls I/O without blocking if any timers are due. It waits at most 60 seconds, even when no timers are scheduled.
+
+A timer can expire while the watch [drains posted work](../../../libex2/excu/exwatch.cpp#L547-L600). Before `init()`, [`setPostBudget()` and `setTimerCheckInterval()`](../../../libex2/excu/exwatch.h#L225-L240) set the maximum callbacks per pass and the interval between deadline checks. Each accepts 1–64, with defaults of 64 and 8 callbacks, respectively. The [watch test](../../../appdemo/tests/watch_common.cpp#L138-L186) posts 64 items in one batch and calls `start(0)` in the first callback. The timer runs after eight callbacks by default or after three with the budget set to three. These limits bound the number of callbacks. The time spent inside each callback depends on the app.
 
 In both demos, `WndMain` keeps the animation timer and `WatchApp` passes it to `init()` to run the expiry callback in MainThread. The path for GUI Thread to update the screen with a value can be checked in [The diagram of the development note 11](11_Window_Message_Thread_Design.md#51-recommended-structures).
 
@@ -76,28 +80,32 @@ Set the period of B expiring at 0 ms to 30 ms, and assume that A is already sche
 
 The differences from the two ends of the circular list were 20 ms and 970 ms, so the search began at the front. Hundreds of entries can fall in even a short interval. Repeating this search while reinserting a batch of n timers with the same period takes O(n²) in the worst case.
 
-In the picture tree, first go to the right at square 22. A and expiry time are the same, go back to the right and put B on the left, because it is less than 1,000. If you go to the right at the same value as [When inserting](../../../libex2/extimer.cpp#L76-L129), it is placed behind the existing equivalent node. After the rotation, the same value can also come to the left, but it doesn't change the fact that A comes before B in the mid-range circuit.
+In the picture tree, first go to the right at square 22. A and expiry time are the same, go back to the right and put B on the left, because it is less than 1,000. If you go to the right at the same value as [When inserting](../../../libex2/excu/extimer.cpp#L76-L129), it is placed behind the existing equivalent node. After the rotation, the same value can also come to the left, but it doesn't change the fact that A comes before B in the mid-range circuit.
 
 ### 3.2. Why the tree caches both endpoints
 
 - Find the middle insertion position in `root`. `head` points to the first expiration time, and `tail` points to the node with the last expiration time. When a new deadline enters both ends, it skips the navigation from the root. Color changes and rotations still have the worst O(log n).
-- [`ExTimer`](../../../libex2/extimer.h#L19-L36) keeps a distinction between the pointer of the parents and their two children, unregistered, red, and black. Root is active without parents.
-- When [Delete](../../../libex2/extimer.cpp#L168-L211) has two children, it moves the next node in the order of lieutenants. Keeps the deadlines and callbacks of each object intact. If the number of black nodes per path changes by removing the black node, it will be aligned with [Color change and rotation](../../../libex2/extimer.cpp#L132-L166).
-- [When your new timer entry comes in front of you](../../../libex2/extimer.cpp#L213-L224) Wakes the waiting watch. On Linux, if your watch's own thread registers, it will check the deadline again just before waiting, thus omitting the wake.
+- [`ExTimer`](../../../libex2/excu/extimer.h#L19-L39) keeps a distinction between the pointer of the parents and their two children, unregistered, red, and black. Root is active without parents.
+- When [removing a node](../../../libex2/excu/extimer.cpp#L168-L211) with two children, the tree moves its in-order successor into place. Each timer retains its deadline and callback. After removing a black node, [recoloring and rotation](../../../libex2/excu/extimer.cpp#L132-L166) restore equal black height across paths.
+- [When your new timer entry comes in front of you](../../../libex2/excu/extimer.cpp#L213-L224) Wakes the waiting watch. On Linux, if your watch's own thread registers, it will check the deadline again just before waiting, thus omitting the wake.
 
 ### 3.3. Preserving order across counter wraparound
 
-[`exTimerBefore(a, b)`](../../../libex2/extimer.cpp#L30-L37) calculates `a - b` with `uint64` and determines that a is first if the top bit is 1. Subtract the two values by a sign, and the subtraction itself can overflow. Checking the bit of difference does not rely on converting signed integers outside of the range in C++17.
+[`exTimerBefore(a, b)`](../../../libex2/excu/extimer.cpp#L30-L37) calculates `a - b` with `uint64` and determines that a is first if the top bit is 1. Subtract the two values by a sign, and the subtraction itself can overflow. Checking the bit of difference does not rely on converting signed integers outside of the range in C++17.
 
 | To be judged | How to compare |
 | --- | --- |
-| Location of new timer entry | Compare new and existing expiry times directly. I have not read `tickCount`. |
-| Whether to page this time | Call if the reference time is no earlier than the first expiration time. |
-| Adjusting the next expiry | If the reference time is at or after the next deadline, reschedule for 1 µs after the reference time. |
+| Position of a new entry | Compare the new deadline directly with existing deadlines without reading `tickCount`. |
+| When to invoke a timer | Invoke the first timer once the reference time reaches or passes its deadline. |
+| Next deadline at or before the reference time | `start()` schedules the next invocation 1 µs after the reference time. `startUs()` and `startAt()` skip missed periods and retain the original phase. |
 
 For example, with `a = UINT64_MAX - 9` and `b = 10`, a precedes b by 20 µs. Equal times give a difference of 0, so neither comes first.
 
 This comparison is valid when the current time and all deadlines, unwrapped across the counter boundary, span **less than 2⁶³ µs**. At exactly half the counter range, subtraction gives the same sign bit in both directions. An assertion checks for this case. The maximum delay for `start()` is `UINT32_MAX` ms, or about 49.71 days.
+
+For `startUs()` and `startAt()`, both the distance from now to the first deadline and the repeat period must be **less than 2⁶² µs**. A rejected request returns `false` and preserves any existing schedule.
+
+The [microsecond scheduling test](../../../appdemo/tests/watch_timer.cpp#L182-L215) calls `startAt(due, 101)` and processes the first callback at `due + 347` µs. The next deadline is `due + 404` µs. The timer skips three missed periods and returns to its original phase 57 µs later. The test supplies the reference time explicitly and checks deadline arithmetic. Actual OS dispatch latency can differ.
 
 ---
 ## 4. Performance comparison
@@ -106,13 +114,15 @@ This comparison is valid when the current time and all deadlines, unwrapped acro
 
 n is the scheduled timer number and k is the number of scheduled timers with the specified timer and expiration time. The time complexity of a table is based on the queue operations except for watch lock waits and user callback.
 
-| Item | `std::multiset` | Intrusive Round Roll | Intrusive Red-black tree |
+The table reports object sizes from the original comparison. With the current headers on x86-64 Linux, GCC 13.3 in C++17 debug mode reports 176 bytes for `sizeof(ExTimer)`. The value of `sizeof(ExWatch)` is 640 bytes in the [console build](../../../libex2/excu/excu2.h) and 704 bytes in both fb0 and X11 [GUI builds](../../../libex2/extk/extk2.h). The console build omits [modal watch state](../../../libex2/excu/exwatch.h#L194-L224). Separately allocated queue and I/O slot storage falls outside `sizeof(ExWatch)`.
+
+| Operation | `std::multiset` | Intrusive circular list | Intrusive red-black tree |
 | --- | --- | --- | --- |
 | First Expiration Time Lookup | O(1) | O(1) | O(1) |
-| Insert the front and back | O(log n) | O(1) | Check location O(1), balance recovery including worst O(log n) |
-| Middle Insert | O(log n) | The worst o(n) | The worst o(log n) |
-| Cancel the specified timer | O(log n + k) | O(1) | The worst o(log n) |
-| External Nodes by Reservation | Assign when inserting | None | None |
+| Insert at either end | O(log n) | O(1) | O(1) position check, O(log n) worst case including rebalancing |
+| Insert in the middle | O(log n) | O(n) worst case | O(log n) worst case |
+| Cancel a specific timer | O(log n + k) | O(1) | O(log n) worst case |
+| External nodes per scheduled timer | Allocated on insertion | None | None |
 | `sizeof(ExTimer)` | 152 bytes | 160 bytes | 176 bytes |
 | `sizeof(ExWatch)` | 448 bytes | 656 bytes | 672 bytes |
 
@@ -125,9 +135,9 @@ Compared to the previous list, the `ExTimer` and `ExWatch` are 16 bytes larger, 
 | Item | Conditions |
 | --- | --- |
 | Host | AMD Ryzen 7 5700G, WSL 2 Linux x86-64, GCC 13.3.0, C++17 |
-| Configuration | `CONF_X11=n`, `RENDERER=cairo`, `RELEASE_BUILD=y`, `-O2`, `libex2` static linking |
+| Configuration | `CONF_X11=n`, Cairo build used at the time of measurement, `RELEASE_BUILD=y`, `-O2`, `libex2` static linking |
 | Execution | Pin the benchmark thread to logical CPU 4. Alternate the order of the baseline and the new implementation over nine runs. |
-| Unit | The median of the number of operations divided by the number of threads CPU time measured by `CLOCK_THREAD_CPUTIME_ID`. Table units are ns. |
+| Unit | Divide thread CPU time from `CLOCK_THREAD_CPUTIME_ID` by the operation count in each run and take the median, in ns. |
 | Standard version | `3fa3ee9`'s `multiset` and `8f6c6bb`'s circular list were compared to the new tree, respectively. |
 | Measurement data | [Test code](../../../appdemo/tests/watch_bench.cpp) · [Compare Scripts](../../../appdemo/tests/watch_bench.sh) · [9 Measurements and Allocation Count](../timer/results.csv) |
 
@@ -193,16 +203,16 @@ for mode in epoll timerfd ppoll sanitize; do
     bash appdemo/tests/watch_test.sh "$mode"
 done
 for mode in n y; do
-    make -C libextk CONF_X11="$mode" test
+    make -C libex2/exux CONF_X11="$mode" test
 done
 ```
 
 | Tests | Confirmed Results |
 | --- | --- |
 | [Timer ordering and wraparound](../../../appdemo/tests/watch_timer.cpp) | A timer rescheduled at `UINT64_MAX - 1` with a 2 µs period ran after the timer already scheduled for 0. |
-| [Reservation·Stop·Expiration Mixed](../../../appdemo/tests/watch_timer.cpp) | 4,096 times for 96 timers. Both the expiration time and registration order found directly in the array and the callback order, wait time, and active state were matched. |
-| [Overlay Modal Handling](../../../appdemo/tests/watch_runtime.cpp) and [Connect with Life](../../../libextk/tests/connection.cpp) | The remaining scheduled timers were pscheduled when you cancelled modal in callback. I also checked the timer's restart and expiration, and the receiver's lifetime expiration. |
-| Linux Host | Passed epoll·timerfd·popoll and ASan·UBSan scan, fb0·X11 memory canvas test. Xvfb also passed the window test of `libextk`, `appdemo2`, `extkbldr`. |
+| [Scheduling, stopping and expiring timers](../../../appdemo/tests/watch_timer.cpp) | The test ran 4,096 operations on 96 timers. Callback order, wait times and active states matched an array-based reference ordered by deadline and registration sequence. |
+| [Nested modal loops](../../../appdemo/tests/watch_runtime.cpp) and [receiver lifetime](../../../libex2/exux/tests/connection.cpp) | Cancelling a modal loop from a callback preserved pending timers. The tests also covered restarting and destroying timers and handling expired receivers. |
+| Linux host | The epoll, timerfd, ppoll, ASan and UBSan checks passed, as did the fb0 and X11 memory canvas tests. Window tests for `libextk`, `appdemo2` and `extkbldr` passed under Xvfb. |
 | Windows x64 | We rebuilt `libex2` and `watch_timer.cpp` with MSVC 19.52 in Visual Studio 2026. All four runs on native Windows passed, including the modal event test. |
 
 A separate test build executed 100,000 operations in each of three cases, covering ordinary timestamps, the sign boundary, and 64-bit counter wraparound. Each operation checked the root color, children of red nodes, black height of each path, parent links, in-order traversal, and both endpoint caches. All 300,000 operations matched the reference. This extra check is separate from the regression scripts above.

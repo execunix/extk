@@ -27,7 +27,7 @@
     <text y="192">콘솔 · FIFO · 파이프 · 소켓</text>
     <text y="217">명령을 조립하고 다음 읽기 보류</text>
     <text y="242">완료 통지를 받으면 읽기 재개</text>
-    <text y="274" class="left">통신 타이머 · 64칸 수신 큐</text>
+    <text y="274" class="left">통신 타이머 · 수신 큐 기본 64칸</text>
     <text y="322">Windows　WaitForMultipleObjects</text>
     <text y="351">Linux　　 epoll / ppoll</text>
   </g>
@@ -37,7 +37,7 @@
     <text y="192">Win32 · X11 · fb0 입력과 화면 출력</text>
     <text y="217">한 주기에 한 줄씩 명령 실행</text>
     <text y="242">위젯 · 모달 · 그리기 · 자원 회수</text>
-    <text y="274" class="right">GUI 타이머 · 64칸 수신 큐</text>
+    <text y="274" class="right">GUI 타이머 · 수신 큐 기본 64칸</text>
     <text y="322">Windows　MsgWaitForMultipleObjectsEx</text>
     <text y="351">Linux　　 epoll / ppoll</text>
   </g>

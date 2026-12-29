@@ -32,8 +32,8 @@ Draw a widget when the combined `update` is not empty.
 | Step | Code in charge | Checked Value |
 | --- | --- | --- |
 | Register output path | [`run_window()`](../../../../appdemo2/src/appdemo2.cpp) | `window.flushFunc` points to `LcdOut::onFlush`. |
-| Request output | [GUI loop](../../../../libex2/exwatch.cpp) and [`ExWindow::flush()`](../../../../libex2/exwindow.cpp) | Pass the window and `&canvas->update` to the callback. |
-| Drawing | [`ExWindow::render(painted)`](../../../../libex2/exwindow.cpp) and [`ExRender::render()`](../../../../libex2/exrender.cpp) | Check `Ex_Rebuild` and `canvas->update.empty()` in turn. |
+| Request output | [GUI loop](../../../../libex2/extk/exmodal.cpp) and [`ExWindow::flush()`](../../../../libex2/extk/exwindow.cpp) | Pass the window and `&canvas->update` to the callback. |
+| Drawing | [`ExWindow::render(painted)`](../../../../libex2/extk/exwindow.cpp) and [`ExRender::render()`](../../../../libex2/extk/exrender.cpp) | Check `Ex_Rebuild` and `canvas->update.empty()` in turn. |
 | Device output | [LcdOut::onFlush()](../../../../appdemo2/src/lcdout.cpp) | X11 copies pixels to `XImage`. fb0 copies them to mapped memory. Windows registers rectangles for repainting. |
 
 The first screen is drawn once with the [`window.flush()`](../../../../appdemo2/src/appdemo2.cpp) after the window is created.
@@ -45,70 +45,74 @@ Later normal updates are handled by GUI loops, so buttons or timer callbacks can
 
 | Change | Call | Range to be handled by renderer |
 | --- | --- | --- |
-| [The Robot's Position](../../../../appdemo2/src/view/wgtpages.cpp) | [EtSurface::present()](../../../../libextk/etsurface.cpp) and `robot.layout()` when changing position | Combine the previous and new areas of the robot |
+| [The Robot's Position](../../../../appdemo2/src/view/wgtpages.cpp) | [ExSurface::present()](../../../../libex2/exux/exsurface.cpp) and `robot.layout()` when changing position | Combine the previous and new areas of the robot |
 | The frame of the worker thread is delayed or drawn directly to the stage and the first frame is displayed | `stage.damage()` | All existing visible areas of the stage |
 | The clock digits change | `wgtTitle.damage(box)` | Intersection of the rectangle in window coordinates with each widget’s visible region |
 | Cursor Mark Moved | `marker.setPos(position)` | Backgrounds and new locations from the previous location |
 | Open or close popup | `setVisible()` | New or unshaded area |
 | The window changes size | `layout(rect)` | The previous region and the region calculated for the new layout |
 
-Check the difference in [Two implementations of `damage()`](../../../../libex2/exwidget.cpp).
+Check the difference in [Two implementations of `damage()`](../../../../libex2/extk/exwidget.cpp).
 
 - `damage()` displays `Ex_Damaged` in the widget and merges `visualRgn` into the update region.
   The widget skips duplicate requests if a redraw is pending, it was just exposed, or its visible region is empty.
-- `damage(const ExBox&)` is [Add the specified area](../../../../libex2/exwidget.cpp) without setting up `Ex_Damaged`.
+- `damage(const ExBox&)` is [Add the specified area](../../../../libex2/extk/exwidget.cpp) without setting up `Ex_Damaged`.
   A drawing function for the entire title bar can therefore write pixels only within the clock area.
   In appdemo2's public canvas, the upper left corner of the window is `(0, 0)`.
 
 ### How moving a widget clears its old image
 
 If you move the cursor widget to the right, the border of the circle in the previous position should also disappear.
-[`setPos()` and Placement/Display Change Function](../../../../libex2/exwidget.cpp)
-Request a recalculation with the widget's `Ex_Exposed` and the canvas owner's `Ex_Rebuild`.
-Curling is the process of actually covering the grille of a nested widget.
+[`setPos()` and other layout and visibility functions](../../../../libex2/extk/exwidget.cpp)
+request recalculation by setting `Ex_Exposed` on the widget and `Ex_Rebuild` on the canvas owner.
+Culling determines which parts of overlapping widgets need to be drawn.
 
-1. [`Culling4ST::visit()`](../../../../libex2/exrender.cpp) calculates the new boundary with [`calcExtent()`](../../../../libex2/exwidget.cpp). Subtract the front opaque area from the previous boundary of the changed widget and the new boundary, and add it to `exposeAcc`. The range that the ancestor has already dealt with does not add up again.
-2. `contents()` visits the front child and [`calcOpaque()`](../../../../libex2/exwidget.cpp) finds the visible area of each widget. At this point, the accumulated opaque region `opaqueAcc` reduces the drawing of the back widget.
+1. [`Culling4ST::visit()`](../../../../libex2/extk/exrender.cpp) calculates the new boundary with [`calcExtent()`](../../../../libex2/extk/exwidget.cpp). Subtract the front opaque area from the previous boundary of the changed widget and the new boundary, and add it to `exposeAcc`. The range that the ancestor has already dealt with does not add up again.
+2. `contents()` visits the front child and [`calcOpaque()`](../../../../libex2/extk/exwidget.cpp) finds the visible area of each widget. At this point, the accumulated opaque region `opaqueAcc` reduces the drawing of the back widget.
 3. `startCull()` merges `exposeAcc` into the update region of canvas. `drawRecurs()` draws from the background to the front to restore the previous position and display the cursor in the new position.
 
 appdemo2 uses the canvas of the window together. If you have a child (`Ex_HasOwnGC`) who owns a separate canvas, renderer distinguishes between the two ranges in `layer()`.
-When calculating the visible areas inside the layer, consider the child widget. `gc->copyRgn`, which is copied to the parent, will only turn the opaque area that covers the entire layer. This will also copy the opaque children inside the layer to the parent screen.
+Within a layer, a child can obscure part of its parent. For the copy to the parent canvas, `gc->copyRgn` covers the layer’s bounds minus opaque regions in front of the layer. This preserves the layer’s opaque children in the copy.
 
 ## 3. Drawing callbacks and translucent popups
 
 ### Where clipping takes effect when drawing a button
 
-[`WgtButton::init()`](../../../../appdemo2/src/view/wgtbutton.cpp) `drawFunc` `ExDrawFunc(this, &WgtButton::onDraw)`
-Register. [Button drawing function](../../../../appdemo2/src/view/wgtbutton.cpp) divides the task into two lines:
+[ExButton::paint()](../../../../libex2/exux/exbutton.cpp) draws the background and calls [ExLabel::paintContent()](../../../../libex2/exux/exbasic.cpp).
+The button inherits `src` and `fit` from [ExLabel](../../../../libex2/exux/exbasic.h). When `src` specifies an image resource ID, the button uses `fit` to position the image and draws the text over it.
+In `appdemo2`, [`WgtButton::init()`](../../../../appdemo2/src/view/wgtbutton.cpp) replaces `drawFunc` with `ExDrawFunc(this, &WgtButton::onDraw)`.
+The [app’s drawing function](../../../../appdemo2/src/view/wgtbutton.cpp) skips the image step and passes the current text to `drawButton()`.
+
+The default [`ExBasic::onDraw()`](../../../../libex2/exux/exbasic.cpp) uses EXGL. The `appdemo2` button uses Cairo on the same canvas. In both paths, the Draw callback reads widget state and paints only within `damage`. Change widget state and call `damage()` before drawing.
 
 ```cpp
 void WgtButton::onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
-    ExCairo cr(canvas, damage);
+    AppCr cr(canvas, damage);
     drawButton(cr, wgtres, getText(), 15.);
 }
 ```
 
-[The `ExCairo` constructor](../../../../libex2/excairo.cpp) stores the Cairo state and calibrates the canvas origin.
-Next, [`set_region()`](../../../../libex2/excairo.cpp) builds a path from the supplied rectangles
+[The `AppCr` constructor](../../../../appcommon/appcr.cpp) stores the Cairo state and calibrates the canvas origin.
+Next, [`set_region()`](../../../../appcommon/appcr.cpp) builds a path from the supplied rectangles
 and `cairo_clip()` restricts drawing to that region. [`drawButton()`](../../../../appdemo2/src/view/drawing.cpp)
-Save the entire position of the button with `calcRect()` to draw the background and labels. When the function ends
-The `ExCairo` constructor restores the state, leaving no clip of the button in the next widget.
+uses `calcRect()` to locate the whole button and draws its background and label.
+When the function returns, the `AppCr` destructor restores the previous state so that the clip does not affect the next widget.
 
-| Terms of [`drawWidget()`](../../../../libex2/exrender.cpp) | `damage` to callback |
+| Condition in [`drawWidget()`](../../../../libex2/extk/exrender.cpp) | `damage` passed to the callback |
 | --- | --- |
-| Ordinary widget drawing | `visualRgn` and `canvas->update` |
-| Copy the canvas to the parents separately | `gc->copyRgn` and parent `canvas->update` |
-| Missing drawing function or empty grille area | Crossing the callback. |
+| Ordinary widget | Intersection of `visualRgn` and `canvas->update` |
+| Copying a layer to the parent canvas | Intersection of `gc->copyRgn` and the parent’s `canvas->update` |
+| No drawing function or empty intersection | The renderer skips the callback. |
 
 ### When the robot moves behind a popup
 
 ![An opaque foreground region excludes the covered area from background drawing. With a translucent panel, the renderer draws the stage first and blends the overlap again.](img/appdemo2-06-02-compositing.svg)
 
-libex2 is an opaque range registered as [`Ex_Opaque` or `opaqueRgn`](../../../../libex2/exwidget.cpp)
-Excludes the visible area of the rear widget. The alpha value of the selected color in the drawing function
-It is used by Cairo to synthesize pixels. So just change the color of the panel to fully opaque
-The libex2's screen calculation does not automatically pass that information.
+libex2 subtracts the area marked with [`Ex_Opaque` or `opaqueRgn`](../../../../libex2/extk/exwidget.cpp)
+from the visible region of the widget behind it. Cairo uses the drawing color’s alpha value
+when compositing pixels. Setting the panel color to fully opaque does not automatically
+update the occlusion calculation in libex2.
 
 [setPaneOpaque()](../../../../appdemo2/src/view/drawing.cpp) registers the safe-covered part of `setOpaqueRegion()` only when the fill color is fully opaque.
 The title bar and status bar, three pages with menu, two cards on the widget page and apply to the robot stage. Remove the corners from the rounded panel.
@@ -150,9 +154,9 @@ X11 sends the two rectangles separately, skipping the pixels between them.
 
 The area when there are no other changes in the same frame. Pixels overlapping multiple widgets can be drawn multiple times during the synthesis process, making it difficult to estimate CPU usage with only the update area.
 
-When [`window->render(painted)`](../../../../appdemo2/src/lcdout.cpp) is called, [Renderer](../../../../libex2/exrender.cpp) copies the update region to `painted` at the end of the curling.
+When [`window->render(painted)`](../../../../appdemo2/src/lcdout.cpp) is called, [Renderer](../../../../libex2/extk/exrender.cpp) copies the update region to `painted` at the end of the curling.
 After drawing, the canvas update region is empty.
-The output code clips `painted` to the screen bounds. On Linux, it adds each rectangle to the Cairo path and calls `cr_clip()` and `cr_paint()` once each.
+The output code clips `painted` to the screen bounds. On Linux, it adds each rectangle to the Cairo path and calls `cairo_clip()` and `cairo_paint()` once each.
 On X11, the app calls `XPutImage()` once per rectangle, then sends the queued requests with `XFlush()`.
 The input that Xlib has read ahead of time is not in the socket, so `epoll` will not let you know.
 Immediately after the transfer, [`drainBufferedX11Events()`](../../../../appdemo2/src/watch.cpp) processes any events still buffered in Xlib.
@@ -173,7 +177,7 @@ Compare the range represented by the `clip` log in `dp fps 0`.
 > **fb0 Rotate caution**
 >
 > If [output initialization](../../../../appdemo2/src/watch.cpp) reports a physical resolution of 800×480, the logical canvas is 480×800 at rotations of 90° and 270°.
-> The [ExScreenTransform](../../../../libex2/exscreen.cpp) matrix transforms the clip and pixels together, so updates reach all four corners.
+> The [ExScreenTransform](../../../../libex2/extk/exscreen.cpp) matrix transforms the clip and pixels together, so updates reach all four corners.
 > Touch coordinates are inverted. PNG capture stores the logical canvas before rotation.
 
 ### What happens when a window is exposed or resized?

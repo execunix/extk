@@ -42,7 +42,7 @@ Windows에서는 [WndMain::normalizeInput()](../../../appdemo2/src/view/wndmain.
 
 ### X11 연결에 앱 전용 처리기 등록하기
 
-[ExApp::initX11()](../../../libex2/exapp.cpp)이 X 서버 연결을 준비하면 앱이 한 곳에서 이벤트 리더를 등록합니다.
+[ExApp::initX11()](../../../libex2/extk/exapp.cpp)이 X 서버 연결을 준비하면 앱이 한 곳에서 이벤트 리더를 등록합니다.
 [appdemo](../../../appdemo/src/watch.cpp)는 코어의 [onXeventSample()](../../refdoc/ko/api/Global.md#onxeventsample)을 사용합니다.
 appdemo2는 [메인 윈도우를 등록](../../../appdemo2/src/appdemo2.cpp)한 뒤
 [WatchGui::startX11Events()](../../../appdemo2/src/watch.cpp)에서 직접 콜백을 연결합니다.
@@ -56,12 +56,13 @@ if (!ioAdd(x11Handler, fd)) {
 ```
 
 등록 직후 `on_x11(this, nullptr)`을 한 번 호출합니다. 윈도우 생성 중에 Xlib가 읽어 놓은 이벤트는 파일 디스크립터에서
-읽기 가능 통지가 다시 오지 않아도 처리해야 합니다. 같은 이유로 [X11 화면 전송](../../../appdemo2/src/lcdout.cpp)을 마친 뒤에도
-[drainBufferedX11Events()](../../../appdemo2/src/watch.cpp)가 Xlib에 남은 이벤트를 확인합니다.
+읽기 가능 통지가 다시 오지 않아도 처리해야 합니다. [X11 화면 전송](../../../appdemo2/src/lcdout.cpp)을 마친 뒤나 그릴 영역이 없을 때도
+[drainBufferedX11Events()](../../../appdemo2/src/watch.cpp)가 보류한 메시지와 Xlib에 남은 이벤트를 확인합니다.
+메시지 큐가 가득 차면 `postX11()`은 현재 이벤트에서 아직 넣지 못한 메시지를 보관합니다. 다음 X11 이벤트를 읽기 전에 이 메시지부터 순서대로 다시 넣습니다.
 
 ### 버튼 번호와 누름·뗌 구분하기
 
-[코어 처리기](../../../libex2/exapp.cpp)는 왼쪽·가운데·오른쪽 버튼과 세로·가로 휠을 구분합니다.
+[코어 처리기](../../../libex2/extk/exapp.cpp)는 왼쪽·가운데·오른쪽 버튼과 세로·가로 휠을 구분합니다.
 세로 휠은 `WM_MOUSEWHEEL`의 `wParam` 상위 16비트에 한 눈금당 ±120을 전달합니다.
 리스트뷰 데모는 한 눈금을 세 행으로 바꿔 모달에 전달합니다.
 [appdemo2의 처리기](../../../appdemo2/src/watch.cpp)는 `Button1`일 때만 왼쪽 버튼을 발행하고,
@@ -71,7 +72,7 @@ if (!ioAdd(x11Handler, fd)) {
 const int64 rows = event.xbutton.button == Button4 ? -3LL : 3LL;
 ExMsg message(window, WM_APP_LIST_WHEEL, 0U, rows);
 message.pt = ExPoint(event.xbutton.x, event.xbutton.y);
-(void)ExPostMessage(message);
+postX11(message);
 ```
 
 휠의 뗌은 무시하므로 같은 눈금을 두 번 세지 않습니다.
@@ -80,7 +81,7 @@ message.pt = ExPoint(event.xbutton.x, event.xbutton.y);
 
 ## 3. 윈도우 필터에서 휠 메시지 받기
 
-[WndMain::onFilter()](../../../appdemo2/src/view/wndmain.cpp)는 `EtDialog::active(*window)`로 현재 모달을 찾습니다.
+[WndMain::onFilter()](../../../appdemo2/src/view/wndmain.cpp)는 `ExDialog::active(*window)`로 현재 모달을 찾습니다.
 
 ```cpp
 if (em->message == WM_APP_LIST_WHEEL) {
@@ -97,7 +98,7 @@ if (em->message == WM_APP_LIST_WHEEL) {
 
 [리스트뷰 데모](../../../appdemo2/src/view/wgtlistpopup.cpp)는 [WgtList::onWheel()](../../../appdemo2/src/view/wgtlist.cpp)에서 `calcRect().contain(message.pt)`로 포인터 위치를 검사합니다.
 [사용자 리스트뷰](../../../appdemo2/src/view/wgtuserlistpopup.cpp)는 자신이 표시 중이고 활성 상태인지도 확인합니다.
-두 팝업 모두 [EtListView::scrollBy()](../../../libextk/etlistview.cpp)로 목록을 움직입니다.
+두 팝업 모두 [ExListView::scrollBy()](../../../libex2/exux/exlistview.cpp)로 목록을 움직입니다.
 
 아래 표는 `WM_APP_LIST_WHEEL`이 윈도우 필터에 도착했을 때의 결과입니다. Windows에서 실제 휠을 리스트뷰 밖에서 굴리면 `normalizeInput()`이 이 메시지로 변환하지 않으므로 모달의 `onWheel()`도 호출되지 않습니다.
 
@@ -121,10 +122,10 @@ if (em->message == WM_APP_LIST_WHEEL) {
 | 0 | 아래로 3행 | +3 | 3 | 04~10 |
 | 28 | 아래로 3행 | +1 | 29 | 30~36 |
 
-[setOffset()](../../../libextk/etlistview.cpp)은 값이 바뀐 경우에만 [updateRows()](../../../libextk/etlistview.cpp)를 호출합니다.
+[setOffset()](../../../libex2/exux/exlistview.cpp)은 값이 바뀐 경우에만 [updateRows()](../../../libex2/exux/exlistview.cpp)를 호출합니다.
 행 위젯 일곱 개를 재사용하고, 각 행의 데이터 인덱스를 `offset + 행 번호`로 정합니다. 여기서 행 번호는 0부터 시작합니다.
 행과 스크롤 트랙에 `damage()`를 요청해 다음 그리기에서 반영합니다.
-휠을 굴려도 `select`는 변하지 않으며 [선택 변경 알림](../../../libextk/etlistview.cpp)도 발생하지 않습니다.
+휠을 굴려도 `select`는 변하지 않으며 [선택 변경 알림](../../../libex2/exux/exlistview.cpp)도 발생하지 않습니다.
 
 ## 5. 실습으로 휠 동작 검증하기
 
@@ -153,7 +154,7 @@ make CONF_X11=y -j"$(nproc)"
 ### Linux X11에서 마우스 없이 재생하기
 
 다음 예제는 새 실습 디렉터리에서 기본 크기 800×480으로 시작합니다.
-첫 입력은 `VK_F4`의 [10진수 값 115](../../../libex2/exmessage.h)이고, 두 번째 입력은 720ms 뒤
+첫 입력은 `VK_F4`의 [10진수 값 115](../../../libex2/extk/exmessage.h)이고, 두 번째 입력은 720ms 뒤
 윈도우 좌표 `(360, 200)`에서 아래로 3행 이동하는 `wheel`입니다.
 
 ```sh
@@ -240,7 +241,7 @@ em.flag = PTR_CANCELLED;
 return queue_pointer_event(em, false);
 ```
 
-[기본 버튼 처리](../../../libex2/exwproc.cpp)는 반복 타이머와 누름 상태를 정리하고, `PTR_CANCELLED`에 해당하는 `Ex_PtrCancelled` 플래그가 있으면 최종 클릭 콜백을 호출하지 않습니다.
+[기본 버튼 처리](../../../libex2/extk/exwproc.cpp)는 반복 타이머와 누름 상태를 정리하고, `PTR_CANCELLED`에 해당하는 `Ex_PtrCancelled` 플래그가 있으면 최종 클릭 콜백을 호출하지 않습니다.
 [팝업 드래그](../../../appdemo2/src/view/popupdrag.cpp)는 `PTR_CANCELLED`를 보고 패널을 그 좌표로 옮기지 않고 캡처를 해제합니다.
 장치 읽기가 끊겼을 때는 [진행 중인 터치를 취소](../../../appdemo2/src/watch.cpp)한 뒤 그 장치를 감시 목록에서 제거합니다.
 
@@ -258,7 +259,7 @@ Linux에서는 합성 키를 `WM_KEYDOWN`으로 보냅니다. Windows에서는 `
 | `key space` | `WM_KEYDOWN` 뒤에 공백 `WM_CHAR`를 한 번 더 보냅니다. |
 | 실제 Shift+Tab | X11에서는 `ShiftMask`와 `XK_ISO_Left_Tab`을 검사하고 Windows에서는 `GetKeyState(VK_SHIFT)`로 확인합니다. |
 
-이름을 편집할 때는 이름 필드에 포커스가 있어야 공백이 입력됩니다. 버튼에 포커스가 있으면 [편집기](../../../appdemo2/src/view/wgtuseredit.cpp)가 [EtDialog::onKeyDown()](../../../libextk/etdialog.cpp)에 키를 넘겨 그 버튼을 활성화합니다.
+이름을 편집할 때는 이름 필드에 포커스가 있어야 공백이 입력됩니다. 버튼에 포커스가 있으면 [편집기](../../../appdemo2/src/view/wgtuseredit.cpp)가 [ExDialog::onKeyDown()](../../../libex2/exux/exdialog.cpp)에 키를 넘겨 그 버튼을 활성화합니다.
 버튼 동작으로 포커스가 바뀌면 [윈도우 필터](../../../appdemo2/src/view/wndmain.cpp)가 키를 눌렀을 때의 `spaceOwner`와 현재 포커스를 비교해 뒤따르는 공백이 새 입력란에 들어가지 않도록 합니다.
 
 새 처리기를 추가했다면 **입력 좌표의 기준**, **메시지에 담는 값**, **처리 후 반환할 플래그**를 함께 확인해주세요.

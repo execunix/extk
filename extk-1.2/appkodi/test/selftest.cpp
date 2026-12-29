@@ -1,8 +1,8 @@
 //
 // Copyright (C) 2007 C.H Park <execunix@gmail.com>
-// SPDX-License-Identifier:     GPL-2.0+
+// SPDX-License-Identifier:     MIT
 //
-// Drives appkodi without a display: keys go through App::onKey exactly as EtHost delivers
+// Drives appkodi without a display: keys go through App::onKey exactly as ExHost delivers
 // them, and the player runs a real child process (a silent custom command) so start, pause,
 // automatic next track, skip and stop are exercised end to end.
 // usage: selftest <skin dir> <appkodi.ini> <out.png>   (the ini points at test/mkmedia.py output)
@@ -20,6 +20,7 @@
 #include <sstream>
 
 #include <cairo/cairo.h>
+#include <sys/resource.h>
 #include <unistd.h>
 
 static int failures = 0;
@@ -31,25 +32,47 @@ static void expect(bool cond, const char* what) {
     }
 }
 
-static EtKey key(EtKeyCode code) {
-    EtKey k;
+static void checkFailedSave(Settings settings, const std::string& original) {
+    // The complete INI fits in the stream buffer. The write fails on close.
+    settings.volume = 42;
+    std::string error;
+    struct rlimit limit{};
+    if (getrlimit(RLIMIT_FSIZE, &limit) != 0) {
+        expect(false, "read file size limit");
+        return;
+    }
+    const auto previous = std::signal(SIGXFSZ, SIG_IGN);
+    const struct rlimit small{32, limit.rlim_max};
+    const bool limited = setrlimit(RLIMIT_FSIZE, &small) == 0;
+    const bool saved = limited && settings.save(error);
+    const bool restored = setrlimit(RLIMIT_FSIZE, &limit) == 0;
+    std::signal(SIGXFSZ, previous);
+    expect(limited && restored && !saved && !error.empty(), "short settings write reports failure");
+    std::ifstream in(settings.path);
+    std::ostringstream contents;
+    contents << in.rdbuf();
+    expect(contents.str() == original, "short settings write preserves the complete original file");
+}
+
+static ExKey key(ExKeyCode code) {
+    ExKey k;
     k.code = code;
     return k;
 }
 
-static EtKey chr(char c) {
-    EtKey k;
-    k.code = EtKeyCode::Char;
+static ExKey chr(char c) {
+    ExKey k;
+    k.code = ExKeyCode::Char;
     k.ch = static_cast<char32_t>(c);
     k.text = std::string(1, c);
     return k;
 }
 
 template <typename T>
-static T* skinWidget(EtHost& host, const char* screenId, const char* widgetId) {
+static T* skinWidget(ExHost& host, const char* screenId, const char* widgetId) {
     for (ExWidget* w = host.window()->getChildHead(); w != nullptr; w = w->getBroNext()) {
-        if (!ExIsBase<EtScreen>(w)) continue;
-        auto* screen = static_cast<EtScreen*>(w);
+        if (!ExIsBase<ExScreen>(w)) continue;
+        auto* screen = static_cast<ExScreen*>(w);
         if (screen->getId() != screenId) continue;
         auto* widget = screen->findById(widgetId);
         return widget != nullptr && ExIsBase<T>(widget) ? static_cast<T*>(widget) : nullptr;
@@ -57,20 +80,20 @@ static T* skinWidget(EtHost& host, const char* screenId, const char* widgetId) {
     return nullptr;
 }
 
-static bool clickNavigation(EtHost& host, const char* screenId, const char* widgetId) {
-    auto* button = skinWidget<EtXmlButton>(host, screenId, widgetId);
+static bool clickNavigation(ExHost& host, const char* screenId, const char* widgetId) {
+    auto* button = skinWidget<ExXmlButton>(host, screenId, widgetId);
     if (button == nullptr || !button->isVisible() || !button->getEnabled()) return false;
-    button->emit(EtEvent::Click, 0);
+    button->emit(ExEvent::Click, 0);
     return true;
 }
 
-static uint32 screenCorner(EtHost& host) {
+static uint32 screenCorner(ExHost& host) {
     ExWindow* window = host.window();
     (void)window->render();
-    auto* surface = cr_get_target(window->canvas->cr);
-    cairo_surface_flush(surface);
+    auto* surface = window->canvas->gc.crs;
+    exgl_surface_flush(surface);
     uint32 color = 0U;
-    std::memcpy(&color, cr_image_surface_get_data(surface), sizeof(color));
+    std::memcpy(&color, exgl_image_surface_get_data(surface), sizeof(color));
     return color;
 }
 
@@ -118,8 +141,8 @@ int main(int argc, char* argv[]) {
         fprintf(stderr, "usage: selftest <skin dir> <appkodi.ini> <out.png>\n");
         return EXIT_FAILURE;
     }
-    EtHost host(argc, argv);
-    if (!host.open("appkodi selftest", 1280, 720, EtHost::Headless)) {
+    ExHost host(argc, argv);
+    if (!host.open("appkodi selftest", 1280, 720, ExHost::Headless)) {
         return host.finish(1);
     }
     App app(host);
@@ -151,22 +174,22 @@ int main(int argc, char* argv[]) {
 
     printf("home\n");
     expect(app.active() == WinId::Home, "starts at home");
-    const auto* rootBack = skinWidget<EtXmlButton>(host, "home", "btnNavBack");
+    const auto* rootBack = skinWidget<ExXmlButton>(host, "home", "btnNavBack");
     expect(!app.canGoBack() && rootBack != nullptr && !rootBack->getVisible(),
            "the Home screen hides Back at the root");
     expect(clickNavigation(host, "home", "btnNavHome") && app.active() == WinId::Home && !app.canGoBack(),
            "clicking Home at the root is a no-op");
     expect(app.hasDayTheme() && app.settings.theme == SkinTheme::Night && pixelLightness(screenCorner(host)) < 100U,
            "stock skin defaults to a dark Night canvas");
-    (void)app.onKey(key(EtKeyCode::Down));
-    (void)app.onKey(key(EtKeyCode::Return));
+    (void)app.onKey(key(ExKeyCode::Down));
+    (void)app.onKey(key(ExKeyCode::Return));
     expect(app.active() == WinId::Media && app.media().currentKind() == MediaKind::Music, "Down, Enter opens music");
 
     printf("media\n");
     expect(app.media().entryCount() == 3, "single source opened directly: .., 2 albums");
-    (void)app.onKey(key(EtKeyCode::Return)); // first album is preselected
+    (void)app.onKey(key(ExKeyCode::Return)); // first album is preselected
     expect(app.media().entryCount() == 6, "album: .. + 5 tracks");
-    (void)app.onKey(key(EtKeyCode::Return)); // first track is preselected
+    (void)app.onKey(key(ExKeyCode::Return)); // first track is preselected
     expect(app.player.state() == Player::State::Playing && app.player.index() == 0, "Enter plays track 1");
     expect(app.player.playlist().size() == 5U, "playlist holds the folder's tracks");
     const pid_t first = app.player.childPid();
@@ -183,9 +206,9 @@ int main(int argc, char* argv[]) {
     expect(app.player.index() == 2, "'.' skips to track 3");
     (void)app.onKey(chr(','));
     expect(app.player.index() == 1, "',' goes back to track 2");
-    (void)app.onKey(key(EtKeyCode::Tab));
+    (void)app.onKey(key(ExKeyCode::Tab));
     expect(app.active() == WinId::NowPlaying, "Tab opens now playing");
-    (void)app.onKey(key(EtKeyCode::Right));
+    (void)app.onKey(key(ExKeyCode::Right));
     expect(app.player.index() == 2, "Right in now playing: next");
     expect(waitFor(app, [&]() { return app.player.state() == Player::State::Playing && app.player.childPid() > 0; }, 1500),
            "rapid track changes start the last requested track");
@@ -194,26 +217,26 @@ int main(int argc, char* argv[]) {
     expect(app.player.state() == Player::State::Stopped, "X makes the transport stop immediately");
     expect(waitFor(app, [&]() { return app.player.childPid() <= 0 && procState(last) == 0; }, 1500),
            "poll reaps the stopped child");
-    (void)app.onKey(key(EtKeyCode::Escape));
+    (void)app.onKey(key(ExKeyCode::Escape));
     expect(app.active() == WinId::Media, "Esc returns to the media window");
 
     printf("theme\n");
-    auto* mediaList = skinWidget<EtListBox>(host, "media", "lstItems");
+    auto* mediaList = skinWidget<ExListBox>(host, "media", "lstItems");
     expect(mediaList != nullptr, "media list is present before theme changes");
     if (mediaList != nullptr) {
         const int32 originalRowHeight = mediaList->getItemHeight();
         mediaList->setItemHeight(120); // force actual scrolling even with the small media fixture
-        (void)app.onKey(key(EtKeyCode::End));
+        (void)app.onKey(key(ExKeyCode::End));
         const int32 selected = mediaList->getSelected(), scroll = mediaList->getScroll();
         expect(selected > 1 && scroll > 0, "theme test has a nondefault selection and scroll position");
         app.settings.customCommand = "sh -c 'sleep 10' {file}";
         expect(app.settingsChanged(), "theme fixture finishes configuring the player before toggling the palette");
-        (void)app.onKey(key(EtKeyCode::Return));
+        (void)app.onKey(key(ExKeyCode::Return));
         const pid_t themePid = app.player.childPid();
         const int32 playing = app.player.index();
         const uint64 revision = app.player.playlistRevision();
         const auto directory = app.media().currentDir();
-        const auto* cover = EtRes::get().image("cover");
+        const auto* cover = ExRes::get().image("cover");
         const uint32 night = screenCorner(host);
         expect(themePid > 0 && playing > 0 && app.player.state() == Player::State::Playing && cover != nullptr,
                "theme test starts real playback with a loaded cover");
@@ -225,43 +248,43 @@ int main(int argc, char* argv[]) {
         expect(app.themeColor(0U) == 0U &&
                    app.themeColor((night & 0x00FFFFFFU) | 0x7A000000U) == ((day & 0x00FFFFFFU) | 0x7A000000U),
                "Day keeps the inherited-color sentinel and authored alpha");
-        auto* themedList = skinWidget<EtListBox>(host, "media", "lstItems");
+        auto* themedList = skinWidget<ExListBox>(host, "media", "lstItems");
         expect(app.active() == WinId::Media && themedList == mediaList &&
                    themedList->getSelected() == selected && themedList->getScroll() == scroll &&
                    app.media().currentDir() == directory,
                "theme change keeps the active Media view, selection and scroll position");
         expect(app.player.state() == Player::State::Playing && app.player.childPid() == themePid &&
                    app.player.index() == playing && app.player.playlistRevision() == revision &&
-                   procState(themePid) != 0 && EtRes::get().image("cover") == cover,
+                   procState(themePid) != 0 && ExRes::get().image("cover") == cover,
                "theme change keeps playback, the playlist and the cover resource");
 
         (void)app.onKey(chr('s'));
-        (void)app.onKey(key(EtKeyCode::Home));
-        for (int i = 0; i < 6; ++i) (void)app.onKey(key(EtKeyCode::Down));
+        (void)app.onKey(key(ExKeyCode::Home));
+        for (int i = 0; i < 6; ++i) (void)app.onKey(key(ExKeyCode::Down));
         const auto themeLabel = [&]() {
-            const auto* label = skinWidget<EtLabel>(host, "settings", "lblTheme");
+            const auto* label = skinWidget<ExLabel>(host, "settings", "lblTheme");
             return label != nullptr ? label->getText() : std::string();
         };
-        (void)app.onKey(key(EtKeyCode::Left));
+        (void)app.onKey(key(ExKeyCode::Left));
         expect(app.settings.theme == SkinTheme::Night && themeLabel() == "야간", "Left selects Night in Settings");
-        (void)app.onKey(key(EtKeyCode::Right));
-        const auto* themeSwitch = skinWidget<EtSwitch>(host, "settings", "swTheme");
+        (void)app.onKey(key(ExKeyCode::Right));
+        const auto* themeSwitch = skinWidget<ExSwitch>(host, "settings", "swTheme");
         Settings persisted;
         expect(app.settings.theme == SkinTheme::Day && themeLabel() == "주간" &&
                    themeSwitch != nullptr && themeSwitch->getChecked() &&
                    persisted.load(argv[2]) && persisted.theme == SkinTheme::Day,
                "Right selects Day, reflects it in Settings and persists it to the INI");
-        (void)app.onKey(key(EtKeyCode::Return));
+        (void)app.onKey(key(ExKeyCode::Return));
         expect(app.settings.theme == SkinTheme::Night && themeLabel() == "야간", "Enter toggles the theme back to Night");
-        (void)app.onKey(key(EtKeyCode::Home));
-        (void)app.onKey(key(EtKeyCode::Escape));
+        (void)app.onKey(key(ExKeyCode::Home));
+        (void)app.onKey(key(ExKeyCode::Escape));
         expect(app.active() == WinId::Media && screenCorner(host) == night,
                "returning to Night restores the live Media canvas");
         expect(app.player.childPid() == themePid && app.player.state() == Player::State::Playing,
                "keyboard toggles keep the same player process");
 
         printf("screen navigation\n");
-        (void)app.onKey(key(EtKeyCode::Tab)); // Home → Media → Now Playing
+        (void)app.onKey(key(ExKeyCode::Tab)); // Home → Media → Now Playing
         expect(app.active() == WinId::NowPlaying && app.canGoBack(), "Now Playing is stacked over Media");
         (void)app.onKey(chr('s')); // Home → Media → Now Playing → Settings
         expect(app.active() == WinId::Settings && app.canGoBack(), "Settings opens over Now Playing");
@@ -275,16 +298,16 @@ int main(int argc, char* argv[]) {
                "clicking Back on Media returns to Home, not the parent folder");
 
         app.activate(WinId::Media);
-        (void)app.onKey(key(EtKeyCode::Tab));
+        (void)app.onKey(key(ExKeyCode::Tab));
         (void)app.onKey(chr('s'));
         expect(app.active() == WinId::Settings && clickNavigation(host, "settings", "btnNavHome") &&
                    app.active() == WinId::Home && !app.canGoBack(),
                "clicking Home from a deep stack skips directly to its root");
-        const auto* homeBack = skinWidget<EtXmlButton>(host, "home", "btnNavBack");
-        (void)app.onKey(key(EtKeyCode::Escape));
+        const auto* homeBack = skinWidget<ExXmlButton>(host, "home", "btnNavBack");
+        (void)app.onKey(key(ExKeyCode::Escape));
         expect(app.active() == WinId::Home && homeBack != nullptr && !homeBack->getVisible(),
                "Back remains hidden and Escape cannot restore the discarded stack");
-        (void)app.onKey(key(EtKeyCode::Tab));
+        (void)app.onKey(key(ExKeyCode::Tab));
         app.activate(WinId::Media);
         expect(clickNavigation(host, "media", "btnNavBack") && app.active() == WinId::NowPlaying,
                "Media Back follows the previous view even when it isn't Home");
@@ -296,16 +319,16 @@ int main(int argc, char* argv[]) {
                "Home and Back preserve the playing process, track and playlist");
 
         app.activate(WinId::Media); // restore the view needed by the existing queue tests
-        if (auto* list = skinWidget<EtListBox>(host, "media", "lstItems")) list->setItemHeight(originalRowHeight);
+        if (auto* list = skinWidget<ExListBox>(host, "media", "lstItems")) list->setItemHeight(originalRowHeight);
         app.player.stop();
         expect(waitFor(app, [&]() { return app.player.childPid() <= 0; }, 1500), "theme test player is reaped");
         app.settings.customCommand = "sh -c 'sleep 0.3' {file}";
     }
 
     printf("queue\n");
-    (void)app.onKey(key(EtKeyCode::BackSpace));
+    (void)app.onKey(key(ExKeyCode::BackSpace));
     expect(app.media().entryCount() == 3, "Backspace goes up to the album list");
-    (void)app.onKey(key(EtKeyCode::Down)); // second album
+    (void)app.onKey(key(ExKeyCode::Down)); // second album
     int changes = 0;
     ExCallback dispatch;
     auto& changed = app.player.onChanged;
@@ -373,17 +396,17 @@ int main(int argc, char* argv[]) {
     app.settings.customCommand = "sh -c 'sleep 0.3' {file}";
 
     printf("pictures\n");
-    (void)app.onKey(key(EtKeyCode::Escape));
+    (void)app.onKey(key(ExKeyCode::Escape));
     expect(app.active() == WinId::Home, "Esc returns home");
-    (void)app.onKey(key(EtKeyCode::Down));
-    (void)app.onKey(key(EtKeyCode::Return));
+    (void)app.onKey(key(ExKeyCode::Down));
+    (void)app.onKey(key(ExKeyCode::Return));
     expect(app.active() == WinId::Media && app.media().currentKind() == MediaKind::Pictures, "pictures window");
-    (void)app.onKey(key(EtKeyCode::Return)); // first set ("Home")
-    (void)app.onKey(key(EtKeyCode::Return)); // first picture
+    (void)app.onKey(key(ExKeyCode::Return)); // first set ("Home")
+    (void)app.onKey(key(ExKeyCode::Return)); // first picture
     expect(app.active() == WinId::Slideshow && app.slideshow().count() == 2, "Enter starts the slideshow");
-    (void)app.onKey(key(EtKeyCode::Right));
+    (void)app.onKey(key(ExKeyCode::Right));
     expect(app.slideshow().index() == 1, "Right shows the next picture");
-    (void)app.onKey(key(EtKeyCode::Right));
+    (void)app.onKey(key(ExKeyCode::Right));
     expect(app.slideshow().index() == 0, "slideshow wraps around");
     expect(clickNavigation(host, "slideshow", "btnNavBack") && app.active() == WinId::Media,
            "clicking Back leaves the slideshow");
@@ -392,25 +415,26 @@ int main(int argc, char* argv[]) {
     (void)app.onKey(chr('s'));
     expect(app.active() == WinId::Settings, "S opens settings");
     const int32 vol = app.settings.volume;
-    (void)app.onKey(key(EtKeyCode::Down));
-    (void)app.onKey(key(EtKeyCode::Right));
+    (void)app.onKey(key(ExKeyCode::Down));
+    (void)app.onKey(key(ExKeyCode::Right));
     expect(app.settings.volume == vol + 5, "Down, Right raises the volume");
     std::ifstream ini(argv[2]);
     std::stringstream ss;
     ss << ini.rdbuf();
     expect(ss.str().find("volume=" + std::to_string(vol + 5)) != std::string::npos, "settings saved to the ini file");
+    checkFailedSave(app.settings, ss.str());
 
-    (void)app.onKey(key(EtKeyCode::Escape));
-    (void)app.onKey(key(EtKeyCode::Escape));
-    (void)app.onKey(key(EtKeyCode::Up));
-    (void)app.onKey(key(EtKeyCode::Return)); // music; the selected album is first on opening
-    (void)app.onKey(key(EtKeyCode::Return)); // first album
+    (void)app.onKey(key(ExKeyCode::Escape));
+    (void)app.onKey(key(ExKeyCode::Escape));
+    (void)app.onKey(key(ExKeyCode::Up));
+    (void)app.onKey(key(ExKeyCode::Return)); // music; the selected album is first on opening
+    (void)app.onKey(key(ExKeyCode::Return)); // first album
     expect(app.media().entryCount() == 6, "hidden track is filtered before changing settings");
     (void)app.onKey(chr('s'));
-    (void)app.onKey(key(EtKeyCode::Down));
-    (void)app.onKey(key(EtKeyCode::Down));
-    (void)app.onKey(key(EtKeyCode::Return));
-    (void)app.onKey(key(EtKeyCode::Escape));
+    (void)app.onKey(key(ExKeyCode::Down));
+    (void)app.onKey(key(ExKeyCode::Down));
+    (void)app.onKey(key(ExKeyCode::Return));
+    (void)app.onKey(key(ExKeyCode::Escape));
     expect(app.media().entryCount() == 7, "returning to Media reloads the list with the hidden track");
     const auto sources = app.settings.sourcesOf(MediaKind::Music);
     const std::string refreshFile = sources.front() + "/Night Drive/.rescan.wav";
@@ -418,18 +442,18 @@ int main(int argc, char* argv[]) {
     (void)app.onKey(chr('s'));
     std::ofstream(refreshFile).close();
     for (int i = 0; i < 4; ++i) {
-        (void)app.onKey(key(EtKeyCode::Down));
+        (void)app.onKey(key(ExKeyCode::Down));
     }
-    (void)app.onKey(key(EtKeyCode::Return)); // library rescan row
-    (void)app.onKey(key(EtKeyCode::Escape));
+    (void)app.onKey(key(ExKeyCode::Return)); // library rescan row
+    (void)app.onKey(key(ExKeyCode::Escape));
     expect(app.media().entryCount() == 8, "keyboard library rescan refreshes a directory opened earlier");
     unlink(refreshFile.c_str());
     (void)app.onKey(chr('s'));
-    (void)app.onKey(key(EtKeyCode::Down));
-    (void)app.onKey(key(EtKeyCode::Return)); // defaults row
+    (void)app.onKey(key(ExKeyCode::Down));
+    (void)app.onKey(key(ExKeyCode::Return)); // defaults row
     expect(app.settings.volume == 80 && !app.settings.showHidden && app.settings.sourcesOf(MediaKind::Music) == sources,
            "keyboard defaults restore settings without discarding media sources");
-    (void)app.onKey(key(EtKeyCode::Escape));
+    (void)app.onKey(key(ExKeyCode::Escape));
     expect(app.media().entryCount() == 6, "defaults invalidate Media when the hidden flag changes");
 
     printf("errors\n");
@@ -443,7 +467,7 @@ int main(int argc, char* argv[]) {
            "failed playback is reported and stops");
 
     (void)host.window()->render();
-    (void)cr_surface_write_to_png(cr_get_target(host.window()->canvas->cr), argv[3]);
+    (void)exgl_surface_write_to_png(host.window()->canvas->gc.crs, argv[3]);
     app.shutdown();
     printf("selftest: %s (%d failure(s))\n", failures == 0 ? "OK" : "FAILED", failures);
     return host.finish(failures == 0 ? 0 : 1);

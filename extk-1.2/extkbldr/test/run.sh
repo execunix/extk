@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: MPL-2.0
 #
 # extkbldr regression test.
 # usage: run.sh <extkbldr binary> <work dir>
@@ -16,6 +17,14 @@ FAILS=0
 fail() {
     echo "FAIL: $*"
     FAILS=$((FAILS + 1))
+}
+
+check_template_notice() {
+    for file do
+        # Compare the complete grant, including its copyright notice.
+        sed -n '/MIT License$/,/SOFTWARE[.]$/p' "$file" | sed -E 's@^(//|#) ?@@' |
+            cmp -s - "$HERE/../../../LICENSE-MIT" || fail "MIT notice mismatch in $file"
+    done
 }
 
 check_guard() {
@@ -50,20 +59,61 @@ done
 
 # 3. headless render
 "$BIN" render "$DEMO" -o "$WORK/demo.png" >/dev/null 2>&1 && [ -s "$WORK/demo.png" ] || fail "render"
+"$BIN" render "$DEMO" -o "$WORK/label.png" --set title.src=photo --set title.fit=stretch >/dev/null 2>&1 &&
+    [ -s "$WORK/label.png" ] || fail "render inherited Label image properties"
+cmp -s "$WORK/demo.png" "$WORK/label.png" && fail "Label image has no effect"
 "$BIN" render "$DEMO" -o "$WORK/x.png" --set nosuch.text=x >/dev/null 2>&1 && fail "--set accepted an unknown id"
 
 # 4. code generation; a second run must keep the user stub
 "$BIN" gen "$DEMO" -o "$WORK" >/dev/null 2>&1 || fail "gen"
 check_guard "$WORK/demo_ui.h" demo_ui
 check_guard "$WORK/demo.h" demo
+check_template_notice "$WORK/demo_ui.h" "$WORK/demo_ui.cpp" "$WORK/demo.h" "$WORK/demo.cpp"
 echo "// user edit" >> "$WORK/demo.cpp"
 "$BIN" gen "$DEMO" -o "$WORK" 2>&1 | grep -q "kept.*demo.cpp" || fail "second gen did not keep demo.cpp"
 grep -q "// user edit" "$WORK/demo.cpp" || fail "user edit lost"
 
+# A screen's stub files can have the exact names of another screen's generated files.
+collision="$WORK/collision"
+"$BIN" gen "$DEMO" --name panel_ui -o "$collision" >/dev/null || fail "generate panel_ui"
+printf '%s\n' '// keep my code' >> "$collision/panel_ui.cpp"
+cp "$collision/panel_ui.cpp" "$collision/original.cpp"
+if "$BIN" gen "$DEMO" --name panel -o "$collision" > "$collision/conflict.log" 2>&1; then
+    fail "generated files replaced another screen's user files"
+fi
+grep -q "output conflict" "$collision/conflict.log" &&
+    cmp -s "$collision/original.cpp" "$collision/panel_ui.cpp" && [ ! -e "$collision/panel.h" ] ||
+    fail "generation conflict did not preserve all files"
+
+# Renaming and removing events keeps their implementations and updates the
+# generated declarations. Adding an old name again must not duplicate a method.
+events="$WORK/events"
+mkdir -p "$events"
+for handler in onRun onStart '' onRun; do
+    click=
+    if [ -n "$handler" ]; then click="onClick=\"$handler\""; fi
+    echo "<Screen w=\"80\" h=\"60\"><Button w=\"60\" h=\"30\" $click/></Screen>" > "$events/form.xml"
+    "$BIN" gen "$events/form.xml" -o "$events" >/dev/null || fail "sync handler $handler"
+    if [ -n "${CXX:-}" ]; then
+        # shellcheck disable=SC2086
+        $CXX $CXXFLAGS -fsyntax-only "$events/form.cpp" || fail "invalid override after changing to $handler"
+    fi
+    if [ -e "$events/edited" ]; then
+        grep -q '// custom' "$events/form.cpp" || fail "lost user handler code"
+    else
+        echo '// custom' >> "$events/form.cpp"
+        touch "$events/edited"
+    fi
+done
+[ "$(grep -c 'Form::onRun(' "$events/form.cpp")" = 1 ] &&
+    grep -q 'void onRun(.*) override;' "$events/form.h" &&
+    grep -q 'void onStart(.*);' "$events/form.h" &&
+    grep -q 'Form::onStart(' "$events/form.cpp" || fail "event history was lost"
+
 # A copied tool should use its adjacent public headers, even with the original tree present.
 copy_root="$(cd "$WORK" && pwd)/copy tree"
-mkdir -p "$copy_root/out/dbg" "$copy_root/out/rel" "$copy_root/libex2" "$copy_root/libextk"
-touch "$copy_root/libex2/ex2.h" "$copy_root/libextk/etbuilder.h"
+mkdir -p "$copy_root/out/dbg" "$copy_root/out/rel" "$copy_root/libex2/extk" "$copy_root/libex2/exux"
+touch "$copy_root/libex2/extk/extk2.h" "$copy_root/libex2/exux/exbuilder.h"
 for variant in dbg rel; do
     tool="$copy_root/out/$variant/extkbldr"
     cp "$BIN" "$tool"
@@ -89,6 +139,7 @@ if [ -n "${CXX:-}" ]; then
     "$BIN" gen "$DEMO" --main --class runWindow -o "$WORK/entry" >/dev/null &&
         $CXX $CXXFLAGS -fsyntax-only "$WORK/entry/demo_main.cpp" ||
         fail "generated GUI entry hides the requested class"
+    check_template_notice "$WORK/entry/demo_main.cpp" "$WORK/entry/demo.mk"
 else
     echo "skip: CXX not set, generated code not compiled (use make test)"
 fi
@@ -197,6 +248,8 @@ fi
     [ -s "$WORK/project/editor.png" ] || fail "edit project snapshot"
 "$BIN" gen "$PROJECT" -o "$WORK/project" --name settings_demo --main >/dev/null || fail "gen project"
 check_guard "$WORK/project/settings_demo_project.h" settings_demo_project
+check_template_notice "$WORK/project/settings_demo_project.h" "$WORK/project/settings_demo_project.cpp" \
+    "$WORK/project/settings_demo_main.cpp" "$WORK/project/settings_demo.mk"
 if [ -n "${CXX:-}" ]; then
     echo "// user project logic" >> "$WORK/project/settings_demo_main.cpp"
     "$BIN" gen "$PROJECT" -o "$WORK/project" --name settings_demo --main >/dev/null || fail "regenerate project"
@@ -323,9 +376,9 @@ CPP
     # synthetic timestamps and fake archives so the test never modifies the real libraries.
     dependency_out="$WORK/build-run-dependencies"
     dependency_extk="$(cd "$WORK" && pwd)/toolkit archives"
-    mkdir -p "$dependency_out" "$dependency_extk/out/dbg" "$dependency_extk/out/rel"
+    mkdir -p "$dependency_out" "$dependency_extk/appcommon" "$dependency_extk/out/dbg" "$dependency_extk/out/rel"
     cp "$named_out/preferred.mk" "$dependency_out"
-    touch -t 202001010000 "$dependency_out/preferred_project.cpp" "$dependency_out/preferred_project.h" \
+    touch -t 202001010000 "$dependency_extk/appcommon/appcr.cpp" "$dependency_out/preferred_project.cpp" "$dependency_out/preferred_project.h" \
         "$dependency_out/preferred_main.cpp"
     touch -t 202001020000 "$dependency_out/preferred"
     touch -t 202001030000 "$dependency_extk/out/dbg/libextk_x11_x64.a" "$dependency_extk/out/dbg/libex2_x11_x64.a"

@@ -40,6 +40,6 @@
   <text x="668.5" y="406.88" font-size="16.8" font-weight="700" fill="#9E2F38" text-anchor="middle">Skip activation</text>
   <text x="668.5" y="433.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">Released outside or canceled</text>
   <polyline points="38,471 882,471" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="460" y="506.32" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">Register the listener for Ex_CbActivate. Check cbinfo-&gt;type in each callback to identify the current stage.</text>
+  <text x="460" y="506.32" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">Register the listener for Ex_CbActivate. Check info-&gt;type in each callback to identify the current stage.</text>
   </g>
 </svg>

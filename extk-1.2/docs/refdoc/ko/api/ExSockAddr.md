@@ -4,7 +4,7 @@
 
 IPv4 주소, IPv6 주소 또는 로컬 소켓 주소(Unix 도메인) 하나를 저장합니다.
 
-[libex2/exsocket.h](../../../../libex2/exsocket.h) · [libex2/exsocket.cpp](../../../../libex2/exsocket.cpp)
+[libex2/excu/exsocket.h](../../../../libex2/excu/exsocket.h) · [libex2/excu/exsocket.cpp](../../../../libex2/excu/exsocket.cpp)
 
 [`parse`](#parse) · [`resolve`](#resolve) · [`local`](#local) · [`loopback`](#loopback) · [`anyIPv4`](#anyipv4) · [`isValid`](#isvalid) · [`getFamily`](#getfamily) · [`getPort`](#getport) · [`toString`](#tostring) · [`data`](#data)
 
@@ -15,7 +15,7 @@ IPv4 주소, IPv6 주소 또는 로컬 소켓 주소(Unix 도메인) 하나를 �
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static ExSockAddr parse(const char* host, uint16 port);
 ```
@@ -47,7 +47,7 @@ static ExSockAddr parse(const char* host, uint16 port);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static ExSockAddr resolve(const char* host, uint16 port);
 ```
@@ -79,7 +79,7 @@ static ExSockAddr resolve(const char* host, uint16 port);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static ExSockAddr local(const char* path);
 ```
@@ -111,7 +111,7 @@ IPv4 루프백 주소 `127.0.0.1`과 포트로 주소를 만듭니다.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static ExSockAddr loopback(uint16 port);
 ```
@@ -143,7 +143,7 @@ IPv4 와일드카드 주소 `0.0.0.0`과 포트로 주소를 만듭니다.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static ExSockAddr anyIPv4(uint16 port);
 ```
@@ -175,7 +175,7 @@ static ExSockAddr anyIPv4(uint16 port);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool isValid() const noexcept;
 ```
@@ -207,7 +207,7 @@ bool isValid() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 enum Family : int32 {
     Invalid,
@@ -225,7 +225,7 @@ Family getFamily() const noexcept;
 
 **Description**
 
-열거형을 사용해 OS 소켓 헤더가 `<ex2.h>`에 노출되지 않게 합니다.
+열거형을 사용해 OS 소켓 헤더가 `<extk2.h>`에 노출되지 않게 합니다.
 
 **Returns**
 
@@ -246,7 +246,7 @@ Family getFamily() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 uint16 getPort() const noexcept;
 ```
@@ -278,7 +278,7 @@ uint16 getPort() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 std::string toString() const;
 ```
@@ -310,7 +310,7 @@ OS 호출에 넘길 원래의 소켓 주소에 접근합니다.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static constexpr uint32 Capacity = 128U;
 
@@ -345,7 +345,7 @@ void setSize(uint32 size) noexcept;
 소켓을 열지 않고 주소를 만들어 출력합니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 
 int main() {
@@ -363,4 +363,4 @@ int main() {
 
 `192.168.0.10:502 [::1]:8080 unix:/tmp/extk.sock`과 `port=502 ipv6=1 valid=0`을 출력합니다.
 
-[이 예제 빌드와 실행](README.md#독립-예제-실행) · [stream.cpp](../../../../libextk/tests/stream.cpp) · [페이지 처음](#exsockaddr-api) · [API 색인](README.md)
+[이 예제 빌드와 실행](README.md#독립-예제-실행) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [페이지 처음](#exsockaddr-api) · [API 색인](README.md)

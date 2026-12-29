@@ -1,17 +1,17 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #ifndef __watch_h__
 #define __watch_h__
 
 #include <exdebug.h>
-#include <exevent.h>
+#include <exthread.h>
 #include <exwproc.h>
 #include <extimer.h>
 #include <exwatch.h>
-#include <ettextinput.h>
+#include <extextinput.h>
 #include <deque>
 #include <string>
 #include "inputrecording.h"
@@ -38,6 +38,8 @@ private:
 #ifdef __linux__
 #ifdef CONF_X11
     uint32 on_x11(ExWatch*, const epoll_event* ev);
+    void postX11(const ExMsg& message);
+    std::deque<ExMsg> x11_pending;
     ExCallback x11Handler{this, &WatchGui::on_x11};
     bool x11_window_configured = false;
     ExSize x11_min_size_request{0};
@@ -69,7 +71,7 @@ public:
 public:
     bool postCommands() { return post(commandsHandler); }
     ExCallbackPool<ExCallback, 184> cbpool{*this, "cbpool"};
-    EtInputMethod inputMethod;
+    ExInputMethod inputMethod;
     // Prepared before the GUI thread starts, then used only by that thread.
     InputRecording recording;
 #ifdef WIN32

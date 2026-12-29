@@ -1,12 +1,13 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #ifndef __res_h__
 #define __res_h__
 
-#include <ex2.h>
+#include "../../appcommon/appcr.h"
+#include <extk2.h>
 
 namespace demo2 {
 
@@ -24,42 +25,42 @@ struct Res {
 
     /** @brief 일반체와 굵은체를 그리는 데 재사용하는 Cairo 글꼴 자원. */
     struct Fonts {
-        ExCairo::Face gothic;       // NanumGothic.ttf
-        ExCairo::Face gothic_B;     // NanumGothicBold.ttf
+        AppCr::Face gothic;       // NanumGothic.ttf
+        AppCr::Face gothic_B;     // NanumGothicBold.ttf
     } f;
 
     /** @brief 스킨과 위젯 상태별 색상 및 불투명도. */
     struct Colors {
-        ExCairo::Color bg;          // window background
-        ExCairo::Color bar;         // title and status bar background
-        ExCairo::Color pane;        // content pane background
-        ExCairo::Color line;        // pane and widget border
-        ExCairo::Color fg;          // normal text
-        ExCairo::Color fg_dim;      // secondary text
-        ExCairo::Color accent;      // focus ring, gauge, selected nav item
+        AppCr::Color bg;          // window background
+        AppCr::Color bar;         // title and status bar background
+        AppCr::Color pane;        // content pane background
+        AppCr::Color line;        // pane and widget border
+        AppCr::Color fg;          // normal text
+        AppCr::Color fg_dim;      // secondary text
+        AppCr::Color accent;      // focus ring, gauge, selected nav item
 
         // Button face, indexed by the state the widget is in.
         // [0] pattern color at offset 0.f, [1] at offset 1.f
-        ExCairo::Color btn_N[2];    // normal
-        ExCairo::Color btn_H[2];    // highlighted (pointer entered)
-        ExCairo::Color btn_P[2];    // pressed
-        ExCairo::Color btn_G[2];    // ghost (disabled)
+        AppCr::Color btn_N[2];    // normal
+        AppCr::Color btn_H[2];    // highlighted (pointer entered)
+        AppCr::Color btn_P[2];    // pressed
+        AppCr::Color btn_G[2];    // ghost (disabled)
 
-        ExCairo::Color modal_scrim;
-        ExCairo::Color modal_pane;
-        ExCairo::Color accent_tint;
-        ExCairo::Color row_selected;
-        ExCairo::Color row_hover;
-        ExCairo::Color row_line;
-        ExCairo::Color scroll_thumb;
-        ExCairo::Color transparent;
-        ExCairo::Color toy_stage;
-        ExCairo::Color toy_floor;
-        ExCairo::Color toy_shadow;
-        ExCairo::Color toy_outline;
-        ExCairo::Color toy_joint;
-        ExCairo::Color toy_gold;
-        ExCairo::Color toy_light;
+        AppCr::Color modal_scrim;
+        AppCr::Color modal_pane;
+        AppCr::Color accent_tint;
+        AppCr::Color row_selected;
+        AppCr::Color row_hover;
+        AppCr::Color row_line;
+        AppCr::Color scroll_thumb;
+        AppCr::Color transparent;
+        AppCr::Color toy_stage;
+        AppCr::Color toy_floor;
+        AppCr::Color toy_shadow;
+        AppCr::Color toy_outline;
+        AppCr::Color toy_joint;
+        AppCr::Color toy_gold;
+        AppCr::Color toy_light;
         float64 image_alpha;
     } c;
 

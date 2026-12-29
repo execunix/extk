@@ -6,7 +6,7 @@
 
 ## Overview
 
-Register four callbacks in the order 2, 3, 1, 9. They run in the order 1, 3, 2, 9, and callback 9 disappears on the second invocation. What determines this order? Start with [`ExCallback`](../../../../libex2/excallback.h), which stores a function and its data in a single object.
+Register four callbacks in the order 2, 3, 1, 9. They run in the order 1, 3, 2, 9, and callback 9 disappears on the second invocation. What determines this order? Start with [`ExCallback`](../../../../libex2/excu/excallback.h), which stores a function and its data in a single object.
 
 Timers, I/O notifications, posted work, and widget listeners all use this structure. For the ideas behind the widget callback design, see [ExCallback design compared with Photon callbacks and Qt signals and slots](libex2-02.md).
 
@@ -30,7 +30,7 @@ Timers, I/O notifications, posted work, and widget listeners all use this struct
 
 ![A member function uses a receiver and method, a free function uses a data pointer and function pointer, and a capturing lambda stores its closure. All three paths receive object and info at invocation.](img/libec2-02-01-binding.svg)
 
-The first template parameter of [ExPolyFunc](../../../../libex2/excallback.h) specifies the function signature. The second, `Bytes`, sets the storage capacity for a closure and defaults to 0. The zero-capacity specialization supports free and member functions. `ExCallback` sets `Bytes` to `4 * sizeof(void*)` to support all three paths below.
+The first template parameter of [ExPolyFunc](../../../../libex2/excu/excallback.h) specifies the function signature. The second, `Bytes`, sets the storage capacity for a closure and defaults to 0. The zero-capacity specialization supports free and member functions. `ExCallback` sets `Bytes` to `4 * sizeof(void*)` to support all three paths below.
 
 | Binding | What `ExCallback` stores | Invocation |
 | --- | --- | --- |
@@ -42,7 +42,15 @@ For example, a free function that adds 2 to a running total receives the address
 
 ## 2. Lifetimes of callbacks and their targets
 
-An `ExCallback` stores its own list links, so it cannot be copied or moved. Direct registration with `list.add(cb)` stores the address of `cb`. Use a separate object for each registration when adding the same function to multiple lists.
+An `ExCallback` stores its own list links, so it cannot be copied or moved. A single object can belong to only one list at a time. The [registration method](../../../../libex2/excu/excallback.h) determines where the list entry lives.
+
+| `ExCallbackList` registration | Storage and lifetime |
+| --- | --- |
+| `list.add(cb)` | The caller keeps `cb` at a fixed address. Registration uses the links in `cb` and allocates no extra node. |
+| `list.add(func, data)` or `list.add(obj, &C::method)` | The list allocates and owns a node. The caller keeps the data or receiver alive. |
+| `list.tryAddCopy(pool, cb)` | The list uses a copy of the target in a pool slot. Keep the pool alive while using the registration or its handle. A full pool or a target that cannot be copied yields an empty handle. |
+
+The following operations apply to a caller-owned `cb`.
 
 | State or action | API |
 | --- | --- |
@@ -94,11 +102,11 @@ For a free function, the first argument `A*` is the data pointer supplied at reg
 
 The return type `R` of a lambda passed to `bind<S, C>()` can be `uint32`, `ExCallbackRet`, or `void`. The callback converts `ExCallbackRet` to `uint32` and treats `void` as `Ex_Continue`. Since `return 0;` deduces `int`, use `return Ex_Continue;` or specify the return type explicitly.
 
-For a timer that passes itself as the sender, use `bind<ExTimer, ExCbInfo>()`. To pass a read-only `const T*` payload with `ExWatch::post()`, use `bind<ExWatch, const T>()`. [ExWatch](../../../../libex2/exwatch.h) stores only the addresses of the posted callback and payload. Keep both objects alive until all queued calls finish.
+For a timer that passes itself as the sender, use `bind<ExTimer, ExCbInfo>()`. To pass a read-only `const T*` payload with `ExWatch::post()`, use `bind<ExWatch, const T>()`. [ExWatch](../../../../libex2/excu/exwatch.h) stores only the addresses of the posted callback and payload. Keep both objects alive until all queued calls finish.
 
-The [timer dispatcher](../../../../libex2/extimer.cpp) passes `ExCbInfo(Ex_CbTimer, 0, nullptr, timer)`. The core has no GUI messages, so `exmsg` is always null.
+The [timer dispatcher](../../../../libex2/excu/extimer.cpp) passes `ExCbInfo(Ex_CbTimer, 0, nullptr, timer)`. Even if you supply a custom sender, [`info->timer()`](../../../refdoc/en/api/ExCallback.md#excbinfo) returns the timer that fired. Copying `ExCbInfo` does not extend the timer’s lifetime.
 
-`ExThread::Proc` stores the original typed function pointer separately in [exthread.h](../../../../libex2/exthread.h). The other types inherit from `ExPolyFunc`.
+`ExThread::Proc` stores the original typed function pointer separately in [exthread.h](../../../../libex2/excu/exthread.h). `ExCallback` and [ExHookProc](../../../../libex2/excu/exwatch.h) derive from `ExPolyFunc`. The GUI library defines `ExDrawFunc` and `ExFlushFunc` separately in [excbfunc.h](../../../../libex2/extk/excbfunc.h).
 
 ## 5. Return codes
 
@@ -112,11 +120,11 @@ The [timer dispatcher](../../../../libex2/extimer.cpp) passes `ExCbInfo(Ex_CbTim
 | `Ex_End` (0x03) | `Ex_Remove \| Ex_Break` |
 | `Ex_Halt` (0x80) | In a widget or timer callback, request that the owning watch stop. A standalone list ends the chain and returns to the caller. Check with `ExIsHalt(r)`. |
 
-You can combine flags as in `return Ex_Break | Ex_Remove;`. In a timer callback, returning `Ex_Remove` or `Ex_Break` skips automatic rescheduling but preserves the timer object. When a [standalone callback list](../../../../libex2/excallback.cpp) receives `Ex_Halt`, it adds the `Ex_End` bits to its return value and leaves stopping the watch to the caller.
+You can combine flags as in `return Ex_Break | Ex_Remove;`. In a timer callback, returning `Ex_Remove` or `Ex_Break` skips automatic rescheduling but preserves the timer object. When a [standalone callback list](../../../../libex2/excu/excallback.cpp) receives `Ex_Halt`, it adds the `Ex_End` bits to its return value and leaves stopping the watch to the caller.
 
 ## 6. Call order and priority
 
-Use `ExCallbackList` for a standalone callback list and `ExListenerList` to group listeners by type. Both provide `add()`, `remove()`, `invoke()`, and `size()`. The following [callback list rules](../../../../libex2/excallback.cpp) also apply to widget listeners and window filters.
+Use `ExCallbackList` for a standalone callback list and `ExListenerList` to group listeners by type. Both provide `add()`, `remove()`, `invoke()`, and `size()`. The following [callback list rules](../../../../libex2/excu/excallback.cpp) also apply to widget listeners and window filters.
 
 - The last registration argument, `prio`, ranges from 0 to 255 and defaults to 5. **Lower values run first.**
 - When priorities match, **the most recently registered callback runs first**.
@@ -128,7 +136,7 @@ The following example invokes the list twice to check the order of equal-priorit
 ![Callbacks registered in the order 2, 3, 1, 9 run first in the order 1, 3, 2, 9. After 9 removes itself, only 1, 3, and 2 run.](img/libec2-02-02-priority.svg)
 
 ```cpp
-#include <ec2.h>
+#include <excu2.h>
 #include <cassert>
 
 struct Step {
@@ -160,7 +168,7 @@ On x86-64 Linux, save the code as `/tmp/priority.cpp` and run these commands fro
 
 ```sh
 make -j"$(nproc)" libec2
-g++ -std=c++17 -DEX_CORE_ONLY -Ilibex2 /tmp/priority.cpp \
+g++ -std=c++17 -DEX_CORE_ONLY -Ilibex2/excu /tmp/priority.cpp \
     out/dbg/libec2_linux_x64.a -pthread -o /tmp/priority
 /tmp/priority
 ```
@@ -174,7 +182,7 @@ Section 1 grouped callbacks by their three storage paths. Here we look at the fo
 This example copies the member function target with `tryCopyFrom()` and checks that all three callbacks update the same counter.
 
 ```cpp
-#include <ec2.h>
+#include <excu2.h>
 #include <cassert>
 
 struct CbTest {
@@ -217,10 +225,10 @@ The example passes `timer` as the target of the invocation. Calling `list.invoke
 
 ### Noncapturing lambdas
 
-First, pass the address of `total` separately. A noncapturing lambda converts to a function pointer. For `ExCallbackList::add()` and `ExCallback(func, data)`, assign it to a function pointer variable or use `+fn` as shown below. [`ExTimer::init()`](../../../../libex2/extimer.h) has an overload for a function pointer whose first parameter is `void*`. It accepts a noncapturing lambda with that signature directly.
+First, pass the address of `total` separately. A noncapturing lambda converts to a function pointer. For `ExCallbackList::add()` and `ExCallback(func, data)`, assign it to a function pointer variable or use `+fn` as shown below. [`ExTimer::init()`](../../../../libex2/excu/extimer.h) has an overload for a function pointer whose first parameter is `void*`. It accepts a noncapturing lambda with that signature directly.
 
 ```cpp
-#include <ec2.h>
+#include <excu2.h>
 #include <cassert>
 
 int main() {
@@ -244,7 +252,7 @@ int main() {
 Now use `[&total, step = 2]` to capture the state. The closure refers to the original `total` and stores `step` by value. Calling `list.invoke()` twice prints `total = 4`.
 
 ```cpp
-#include <ec2.h>
+#include <excu2.h>
 #include <cstdio>
 
 int main() {
@@ -283,7 +291,7 @@ If `cb` already has a target, `bind()` returns `false`. Use [`rebind()`](../../.
 The next example transfers ownership of a counter to the lambda. Capturing a `std::unique_ptr` by value makes the closure move-only. The two `static_assert` checks cover moving and copying, respectively. `std::make_unique` allocates the counter on the heap. `ExCallback` stores the closure itself inline.
 
 ```cpp
-#include <ec2.h>
+#include <excu2.h>
 #include <cstdio>
 #include <memory>
 #include <utility>
@@ -319,7 +327,7 @@ int main(int, char* argv[]) {
 }
 ```
 
-[`timer.setup(&gMain, cb)`](../../../../libex2/extimer.h) borrows the closure stored in `cb`. `timer.start(10U, 10U)` sets both the initial delay and the period to 10 ms. Since `tick` returns `void`, the timer treats its first result as `Ex_Continue` and schedules the next call. The second call ends the loop with `gMain.setHalt()`. Since `timer.stop()` only cancels scheduling, use `timer.fini()` to release the reference before calling `cb.reset()` to destroy the closure and its counter.
+[`timer.setup(&gMain, cb)`](../../../../libex2/excu/extimer.h) borrows the closure stored in `cb`. `timer.start(10U, 10U)` sets both the initial delay and the period to 10 ms. Since `tick` returns `void`, the timer treats its first result as `Ex_Continue` and schedules the next call. The second call ends the loop with `gMain.setHalt()`. Since `timer.stop()` only cancels scheduling, use `timer.fini()` to release the reference before calling `cb.reset()` to destroy the closure and its counter.
 
 ### Building and running the capture examples
 
@@ -328,7 +336,7 @@ On x86-64 Linux, save the value and reference capture example as `/tmp/capture.c
 ```sh
 make -j"$(nproc)" libec2
 for name in capture capture_timer; do
-    g++ -std=c++17 -DEX_CORE_ONLY -Ilibex2 "/tmp/$name.cpp" \
+    g++ -std=c++17 -DEX_CORE_ONLY -Ilibex2/excu "/tmp/$name.cpp" \
         out/dbg/libec2_linux_x64.a -pthread -o "/tmp/$name" || exit 1
     "/tmp/$name" || exit 1
 done
@@ -344,7 +352,7 @@ The next article explores how `ExWatch` runs these callbacks in sequence on one 
 
 ## References
 
-- Source: [github.com/execunix/extk](https://github.com/execunix/extk) (`extk-1.2/libex2/excallback.h`, `excallback.cpp`)
+- Source: [github.com/execunix/extk](https://github.com/execunix/extk) (`extk-1.2/libex2/excu/excallback.h`, `excallback.cpp`)
 - [[libex2-02] ExCallback design compared with Photon callbacks and Qt signals and slots](libex2-02.md)
 - [ExCallback reference](../../../refdoc/en/api/ExCallback.md)
-- License: GPL-2.0+
+- License: MPL-2.0

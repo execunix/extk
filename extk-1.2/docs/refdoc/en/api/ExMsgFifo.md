@@ -4,9 +4,11 @@
 
 Queue messages in order, track receiver lifetimes, and coalesce pointer movements.
 
-[libex2/exmessage.h](../../../../libex2/exmessage.h) · [libex2/exmessage.cpp](../../../../libex2/exmessage.cpp)
+[libex2/extk/exmessage.h](../../../../libex2/extk/exmessage.h) · [libex2/extk/exmessage.cpp](../../../../libex2/extk/exmessage.cpp)
 
 [`post`](#post) · [`seekMessage`](#seekmessage) · [`getMessage`](#getmessage) · [`filter`](#filter)
+
+[ExWatch::post()](ExWatch.md#post) sends the addresses of a callback and its data to a specific watch. Use [ExPostMessage()](Global.md#expostmessage) to send an [ExMsg](ExMsg.md#exmsg) by value to the GUI thread and wake `exWatchDisp`.
 
 ## post
 
@@ -15,16 +17,17 @@ Copy a message into the specified queue or update the last pointer movement.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
-bool post(const ExMsg& em, bool mergeMoves = false, const ExWeakLife* context = nullptr);
+bool post(const ExMsg& em, bool mergeMoves = false);
+bool post(const ExMsg& em, const ExWeakLife& receiver);
 ```
 
 **Arguments**
 
 - `em` — Complete message to copy into the queue. The caller must keep referenced data alive until processing finishes because the queue copies only the pointers.
 - `mergeMoves` — Set to `true` to coalesce consecutive `WM_MOUSEMOVE` messages that meet the merge criteria. The default is `false`.
-- `context` — Address of an optional lifetime token. The queue copies the token value. Pass `nullptr` to skip lifetime checks.
+- `receiver` — Receiver lifetime token. The queue copies the token and disables move merging for this message.
 
 **Library**
 
@@ -33,6 +36,8 @@ bool post(const ExMsg& em, bool mergeMoves = false, const ExWeakLife* context = 
 **Description**
 
 An internal lock protects the 256-slot queue. The new message replaces the last one only if both are `WM_MOUSEMOVE` messages that allow merging, neither has a lifetime token, `data`, or `collector`, and their `hwnd`, `emitter`, `wParam`, and `flag` fields match. With a token, both lookup and retrieval skip expired messages. This function does not wake the event loop.
+
+`size()`, `empty()`, `spare()`, and `is_full()` exclude expired messages. When all physical slots are occupied, the queue reclaims expired entries before rejecting a new message. `clear()` discards all messages and lifetime tokens. Each operation locks internally. Pair `enter()` with `leave()` to protect a sequence of operations.
 
 **Returns**
 
@@ -53,14 +58,15 @@ Look up a message by position without removing it from the queue.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
-ExMsg* seekMessage(const size_t seek = 0UL);
+bool seekMessage(ExMsg& em, size_t index = 0) const;
 ```
 
 **Arguments**
 
-- `seek` — Index among messages whose receivers are still alive. Index `0` selects the first message that `getMessage()` would retrieve now.
+- `em` — Caller-owned destination. A failed operation leaves it unchanged.
+- `index` — Index among messages whose receivers are still alive. Index `0` selects the first message that `getMessage()` would retrieve now.
 
 **Library**
 
@@ -68,11 +74,11 @@ ExMsg* seekMessage(const size_t seek = 0UL);
 
 **Description**
 
-Expired entries still occupy slots, so fewer messages may be visible than the queue contains. Entries marked `WM_NULL` by `filter()` count toward the index. The internal lock is released on return, allowing other threads to modify the queue. Copy any value you need while holding the queue lock.
+The queue skips expired entries and copies the message at `index` into `em` under the lock. Later queue changes do not affect the copy. The copy does not extend the lifetime of objects referenced by pointers.
 
 **Returns**
 
-A non-owning pointer to the message in the queue, or `nullptr` if there is no valid message at index `seek`.
+Returns `true` for a successful copy or `false` if there is no live message at that index.
 
 **Classification**
 
@@ -89,14 +95,14 @@ Discard expired entries at the front of the queue and retrieve the next message.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
-ExMsg* getMessage(ExMsg* const em = nullptr);
+bool getMessage(ExMsg& em);
 ```
 
 **Arguments**
 
-- `em` — Caller-owned buffer for a copy of the retrieved message. Pass `nullptr` to skip the copy. If no message is available, the buffer remains unchanged.
+- `em` — Caller-owned destination. A failed operation leaves it unchanged.
 
 **Library**
 
@@ -104,11 +110,11 @@ ExMsg* getMessage(ExMsg* const em = nullptr);
 
 **Description**
 
-While holding the queue lock, the function skips entries with expired receiver tokens and removes the first valid entry. It may return a `WM_NULL` message marked by a filter. The returned pointer refers to a freed slot that another producer can immediately overwrite. Process the copy in `em`.
+Under the lock, the queue discards expired messages at the head and copies and removes the first live message. Explicitly posted `WM_NULL` messages retain their position in the queue.
 
 **Returns**
 
-The address of the slot that held the retrieved message, or `nullptr` if no valid messages remain.
+Returns `true` if a message was retrieved or `false` if no live message remains.
 
 **Classification**
 
@@ -120,22 +126,22 @@ Message queue. The internal lock is held only during queue access.
 
 ## filter
 
-Invalidate pending messages in a specified range of message numbers.
+Remove queued messages in the specified range.
 
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
-uint32 filter(const int32 msg_min, const int32 msg_max);
+uint32 filter(int32 msg_min, int32 msg_max);
 
 uint32 filter(int32 msg_min, int32 msg_max, HWND hwnd);
 ```
 
 **Arguments**
 
-- `msg_min` — Lowest message number to invalidate, inclusive.
-- `msg_max` — Highest message number to invalidate, inclusive.
+- `msg_min` — Lowest message number to remove, inclusive.
+- `msg_max` — Highest message number to remove, inclusive.
 - `hwnd` — Target window handle. Omit this argument to select all windows. Passing `None` explicitly has no effect.
 
 **Library**
@@ -144,13 +150,13 @@ uint32 filter(int32 msg_min, int32 msg_max, HWND hwnd);
 
 **Description**
 
-Call on the GUI thread with `exWatchDisp` locked. If the handle specifies the main window, the filter also includes messages whose `hwnd` is `None`. The internal queue changes only the message number to `WM_NULL`. Each entry occupies its slot until retrieval, and GUI dispatch skips `WM_NULL`.
+Call on the GUI thread with `exWatchDisp` locked. Filtering the main window also matches messages whose `hwnd` is `None`. The queue immediately removes matching messages and expired entries, preserving the order and lifetime tokens of the survivors.
 
 On Windows, the filter releases the internal queue lock and keeps `exWatchDisp` locked while calling `PeekMessageW()` to remove matching native messages. The window procedure may run on the same GUI thread during the call. If the filter receives `WM_QUIT` outside the specified range, it reposts the quit request and stops filtering.
 
 **Returns**
 
-The number of matching messages in the internal queue. On Windows, the total also includes messages removed from the operating system queue.
+Returns the number of matching live messages removed. Expired entries do not count. On Windows, the total includes messages removed from the native queue.
 
 **Classification**
 
@@ -167,7 +173,7 @@ Message queue. The internal lock is held only during queue access.
 Post two pointer moves, a button release, and one more move to a local queue. Enable merging only for moves and read each message into the caller's own `copy`.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 
 int main() {
@@ -185,7 +191,7 @@ int main() {
     if (!queue.post(move, true)) return 1;
 
     ExMsg copy;
-    while (queue.getMessage(&copy)) {
+    while (queue.getMessage(copy)) {
         std::printf("%s (%d, %d)\n",
                     copy.message == WM_MOUSEMOVE ? "move" : "up",
                     copy.pt.x, copy.pt.y);
@@ -197,4 +203,4 @@ The output, in order, is `move (30, 40)`, `up (30, 40)`, and `move (50, 60)`. Th
 
 Use `queue.post(move)` when drawing or replaying input requires every sample. `post()` returns `false` if the queue cannot accept another message.
 
-[Build and run this example](README.md#run-standalone-examples) · [connection.cpp](../../../../libextk/tests/connection.cpp) · [test.cpp](../../../../libextk/tests/test.cpp) · [Back to top](#exmsgfifo-api) · [API index](README.md)
+[Build and run this example](README.md#run-standalone-examples) · [connection.cpp](../../../../libex2/exux/tests/connection.cpp) · [test.cpp](../../../../libex2/exux/tests/test.cpp) · [Back to top](#exmsgfifo-api) · [API index](README.md)

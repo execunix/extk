@@ -81,7 +81,7 @@ If the window width is `W`, then [Text Width](../../../../appdemo2/src/view/wndm
 Subtract the three spacings between the two margins 40 pixels and the button 36 pixels, divided by 4 is [One button width](../../../../appdemo2/src/view/wgtpages.cpp) `b`.
 
 - `b = ⌊(W − 250) ÷ 4⌋`, the y range of both buttons is 195-230.
-- The `−` button starts at x=186. The last pixel of [It doesn't include the right boundary.](../../../../libex2/exgeomet.h) is `185 + b`.
+- The `−` button starts at x=186. The last pixel of [It doesn't include the right boundary.](../../../../libex2/extk/exgeomet.h) is `185 + b`.
 - The `+` button starts at `198 + b` with a spacing of 12 pixels. If the window width changes from 861 to 862, `b` will stretch from 152 to 153, and the first pixel will move from 350 to 351.
 
 When you apply the same calculation, x=350 is placed between the two buttons in the **862~909 pixels** section.
@@ -116,7 +116,7 @@ When the window width is 862 pixels and 909 pixels, only `WM_APP_WIDGET_COMMAND`
 | Inputs executed in 800×480 windows | Judging basis | Confirmed Results |
 | --- | --- | --- |
 | `click 400 270` Next `click 463 270` | The [Extended horizontal input range](../../../../appdemo2/src/view/wgtpages.cpp) of the small button is 391-462. | Only the first input enabled callback in `hit_target`. |
-| `list` Next `drag 362 280 362 181` | Divide 99 pixels by [Line height calculated by EtListView](../../../../libextk/etlistview.cpp) 33 pixels. | The offset changed from 0 to 3, and the first row moved from 01 to 04. |
+| `list` Next `drag 362 280 362 181` | Divide 99 pixels by [Line height calculated by ExListView](../../../../libex2/exux/exlistview.cpp) 33 pixels. | The offset changed from 0 to 3, and the first row moved from 01 to 04. |
 
 The [Information Image Drag](../../../../appdemo2/src/view/wgtpages.cpp) also reflects the position first caught in the image.
 For example, if the pointer is `(250, 160)`, the page origin is `(166, 52)`, and the point caught is `(20, 10)` inside the image, the image position before the boundary limit is `(64, 98)`.
@@ -179,7 +179,7 @@ If you increase the window from 640×360 to 1280×720, the proportion of this ar
 [Robot Stage](../../../../appdemo2/src/view/wgtpages.cpp), on the other hand, grows to `(W − 214) × (H − 256)`, depending on the width `W` inside the window and the height `H`.
 
 The ratio of a table is the number of pixels that a frame transmits divided by the number of pixel throughout the window.
-The stage column is the value of the entire stage. When displaying a frame on [EtSurface](appdemo2-07.md) in a row, only the previous and new positions of the robot are updated.
+The stage column is the value of the entire stage. When displaying a frame on [ExSurface](appdemo2-07.md) in a row, only the previous and new positions of the robot are updated.
 
 | Window size | Clock and status display | Stage update |
 | --- | ---: | ---: |
@@ -297,7 +297,7 @@ The [current X11 output code](../../../../appdemo2/src/lcdout.cpp) calls `XPutIm
 | 960×600 | 280×600 = 168,000 pixels | 17,200 pixels | 150,800 pixels |
 
 At 800×480, the transmission area is reduced by 87.2%. The running time depends on the cost of additional calls.
-Both X11 and fb0 combine the rectangles into a Cairo clip and copy them with a single `cr_paint()` call. The table counts calls to the X11 transfer function in the next step.
+Both X11 and fb0 combine the rectangles into a Cairo clip and copy them with a single `cairo_paint()` call. The table counts calls to the X11 transfer function in the next step.
 
 ![In a 960×600 window, transferring the clock and status display together sends 168,000 pixels. Two separate rectangles send 17,200 pixels.](img/appdemo2-11-04-transfer-methods.svg)
 

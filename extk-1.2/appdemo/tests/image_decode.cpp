@@ -1,8 +1,9 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
+#include "../../appcommon/appcr.h"
 #include <eximage.h>
 #include <cassert>
 #include <cstdio>
@@ -62,10 +63,10 @@ static void load(ExImage& image, const char* path, int w, int h, uint32 format)
     assert(close(file) == 0);
 #endif
     assert(image.format == format && image.bpp == 32 && image.bpl == w * 4);
-#ifdef EX_RENDER_EXGL
+#if !CONF_CAIRO
     assert(image.crs == &image);
 #else
-    assert(cr_image_surface_get_data(image.crs) == image.bits);
+    assert(exgl_image_surface_get_data(image.crs) == image.bits);
 #endif
 }
 
@@ -75,23 +76,23 @@ static void reject(ExImage& image, const char* path, bool query = false)
     assert(!image.bits && !image.crs && !image.width && !image.height && !image.bpl);
 }
 
-#ifndef EX_RENDER_EXGL
+#if CONF_CAIRO
 static void comparePng(const ExImage& image, const char* path)
 {
-    auto* ref = cr_image_surface_create_from_png(path);
-    assert(cr_surface_status(ref) == CR_STATUS_SUCCESS);
-    assert(cr_image_surface_get_width(ref) == image.width);
-    assert(cr_image_surface_get_height(ref) == image.height);
-    const uint32 alpha = cr_image_surface_get_format(ref) == CR_FORMAT_RGB24 ? 0xff000000U : 0U;
-    cr_surface_flush(ref);
-    const auto* data = cr_image_surface_get_data(ref);
-    const int stride = cr_image_surface_get_stride(ref);
+    auto* ref = AppCr::readPng(path);
+    assert(cairo_surface_status(ref) == CAIRO_STATUS_SUCCESS);
+    assert(cairo_image_surface_get_width(ref) == image.width);
+    assert(cairo_image_surface_get_height(ref) == image.height);
+    const uint32 alpha = cairo_image_surface_get_format(ref) == CAIRO_FORMAT_RGB24 ? 0xff000000U : 0U;
+    cairo_surface_flush(ref);
+    const auto* data = cairo_image_surface_get_data(ref);
+    const int stride = cairo_image_surface_get_stride(ref);
     for (int y = 0; y < image.height; ++y) {
         const auto* row = reinterpret_cast<const uint32*>(data + y * stride);
         for (int x = 0; x < image.width; ++x)
             assert(pixel(image, x, y) == (row[x] | alpha));
     }
-    cr_surface_destroy(ref);
+    cairo_surface_destroy(ref);
 }
 #endif
 
@@ -197,7 +198,7 @@ static void testPng()
     for (const int color : { PNG_COLOR_TYPE_RGBA, PNG_COLOR_TYPE_PALETTE, PNG_COLOR_TYPE_GRAY }) {
         writePng(color);
         load(image, "test.png", 2, 2, Ex_IMM_PNG);
-#ifndef EX_RENDER_EXGL
+#if CONF_CAIRO
         comparePng(image, "test.png");
 #endif
         for (int y = 0; y < 2; ++y) {
@@ -324,7 +325,7 @@ int main(int argc, char** argv)
     const std::string base(argv[1]);
     load(image, (base + "/S01051.PNG").c_str(), 1024, 640, Ex_IMM_PNG);
     assert(pixel(image, 0, 0) == 0xff9f6b7e);
-#ifndef EX_RENDER_EXGL
+#if CONF_CAIRO
     comparePng(image, (base + "/S01051.PNG").c_str());
 #endif
     load(image, (base + "/S01090.bmp").c_str(), 1024, 640, Ex_IMM_BMP);

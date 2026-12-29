@@ -4,9 +4,9 @@
 
 Schedule a one-shot or repeating callback on an event loop.
 
-[libex2/extimer.h](../../../../libex2/extimer.h) · [libex2/extimer.cpp](../../../../libex2/extimer.cpp)
+[libex2/excu/extimer.h](../../../../libex2/excu/extimer.h) · [libex2/excu/extimer.cpp](../../../../libex2/excu/extimer.cpp)
 
-[`ExTimer`](#extimer) · [`setup`](#setup) · [`init`](#init) · [`initBound`](#initbound) · [`fini`](#fini) · [`start`](#start) · [`stop`](#stop) · [`isActive`](#isactive) · [`tick`](#tick) · [`operator uint64`](#operator-uint64)
+[`ExTimer`](#extimer) · [`setup`](#setup) · [`init`](#init) · [`initBound`](#initbound) · [`fini`](#fini) · [`start`](#start) · [`startUs`](#startus) · [`startAt`](#startat) · [`stop`](#stop) · [`isActive`](#isactive) · [`tick`](#tick) · [`operator uint64`](#operator-uint64)
 
 ## ExTimer
 
@@ -15,7 +15,7 @@ Construct a timer with no pending expiry or callback.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 explicit ExTimer() noexcept;
 ```
@@ -47,7 +47,7 @@ Configure the timer with an existing `ExCallback` and event loop.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void setup(ExWatch* watch, const ExCallback& callback, const void* object = nullptr);
 ```
@@ -87,7 +87,7 @@ Set a function or member function as the timer callback.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void init(ExWatch* watch, uint32(*f)(void*, ExWidget*, ExCbInfo*), void* d, ExWidget* widget);
 
@@ -147,7 +147,7 @@ Configure a timer that stops automatically when its receiver's lifetime ends.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 template <typename A, typename B, typename C>
 void initBound(ExWatch* watch, A* receiver, uint32(A::*method)(B*, C*));
@@ -190,7 +190,7 @@ Cancel the schedule, release the lifetime binding, and clear the timer's referen
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void fini();
 ```
@@ -222,7 +222,7 @@ Schedule a timer with an initial delay and repeat interval.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void start(uint32 initial, uint32 repeat = 0U);
 ```
@@ -248,7 +248,7 @@ The watch invokes callbacks in scheduling order when timers have the same deadli
 
 On Linux and Windows, the default watch loops run up to 64 due timer callbacks per pass. If any timers are still due, the watch checks I/O without blocking before the next pass.
 
-When a repeating timer’s callback returns `Ex_Continue`, the watch calculates the next deadline by adding the interval to the previous deadline. If the result is at or before the timestamp for the current timer pass, the watch sets the next deadline one microsecond after that timestamp. It skips missed periods. `Ex_Halt` also requests shutdown of the owning watch. See [callback return codes](ExCallback.md#excallbackret) for the meaning of each code.
+When the callback of a repeating timer scheduled with `start()` returns `Ex_Continue`, the watch calculates the next deadline by adding the interval to the previous deadline. If the result is at or before the timestamp for the current timer pass, the watch sets the next deadline one microsecond after that timestamp. It skips missed periods. `Ex_Halt` also requests shutdown of the owning watch. See [callback return codes](ExCallback.md#excallbackret) for the meaning of each code.
 
 **Returns**
 
@@ -262,6 +262,98 @@ Timers. Operations bound to a receiver run on the associated watch's event loop.
 
 [`ExTimer::init`](ExTimer.md#init) · [`ExTimer::initBound`](ExTimer.md#initbound) · [`ExTimer::stop`](ExTimer.md#stop) · [`ExTimer::isActive`](ExTimer.md#isactive) · [Examples](#examples)
 
+## startUs
+
+Specify the first delay and repeat interval in microseconds.
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+bool startUs(uint64 initial, uint64 repeat = 0U);
+```
+
+**Arguments**
+
+- `initial` — Delay from the time of scheduling. A zero delay makes the timer due immediately.
+- `repeat` — Repeat interval in microseconds. Zero schedules one callback.
+
+**Library**
+
+`libec2` / `libex2`
+
+**Description**
+
+The timer adds `initial` to a fresh `ExGetTickCount()` reading without rounding to
+a millisecond. If the reading is 12,345,678 µs, `startUs(125)` sets a deadline of
+12,345,803 µs. Both arguments must be less than `2^62` µs.
+
+The watch checks the deadline before invoking the callback. Clock resolution, OS wakeup latency, and other callbacks can delay execution. On Windows, the [watch clock](ExWatch.md#gettick) reports microseconds, but handle waits round up to whole milliseconds.
+When the callback returns `Ex_Continue`, the watch skips missed periods while
+preserving the original phase as described under [startAt()](#startat).
+The same intrusive timer, callback return codes and restart rules apply as for
+[start()](#start). Rescheduling allocates no new timer node.
+
+**Returns**
+
+Returns `true` when scheduled. An unbound timer or an out-of-range argument returns
+`false` and leaves any previous schedule intact.
+
+**Classification**
+
+Timers. Operations bound to a receiver run on the associated watch's event loop.
+
+**See also**
+
+[`ExTimer::start`](ExTimer.md#start) · [`ExTimer::startAt`](ExTimer.md#startat) · [`ExTimer::stop`](ExTimer.md#stop) · [Examples](#examples)
+
+## startAt
+
+Schedule a callback at an absolute monotonic deadline in microseconds.
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+bool startAt(uint64 deadline, uint64 repeat = 0U);
+```
+
+**Arguments**
+
+- `deadline` — Absolute timestamp on the `ExGetTickCount()` clock. A past timestamp is due on the next timer pass.
+- `repeat` — Repeat interval in microseconds. Zero schedules one callback.
+
+**Library**
+
+`libec2` / `libex2`
+
+**Description**
+
+Pass a timestamp from the same monotonic clock as [tick()](#tick).
+For example, `startAt(12345678, 500)` sets the first deadline to 12,345,678 µs.
+If the watch processes the callback at 12,346,900 µs, it skips the missed periods and
+sets the next deadline to 12,347,178 µs.
+The watch uses the timestamp at the start of the timer pass for this calculation.
+
+The deadline must be less than `2^62` µs from now in either direction, accounting for
+unsigned wraparound. The repeat interval must also be less than `2^62` µs.
+The scheduling, cancellation and wakeup rules of [startUs()](#startus) apply.
+
+**Returns**
+
+Returns `true` when scheduled. An unbound timer or an out-of-range argument returns
+`false` and leaves any previous schedule intact.
+
+**Classification**
+
+Timers. Operations bound to a receiver run on the associated watch's event loop.
+
+**See also**
+
+[`ExTimer::start`](ExTimer.md#start) · [`ExTimer::startUs`](ExTimer.md#startus) · [`ExTimer::stop`](ExTimer.md#stop) · [Examples](#examples)
+
 ## stop
 
 Cancel a pending timer and stop automatic repetition.
@@ -269,7 +361,7 @@ Cancel a pending timer and stop automatic repetition.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void stop();
 ```
@@ -303,7 +395,7 @@ Check whether the event loop has a pending entry for the timer.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool isActive() const noexcept;
 ```
@@ -335,7 +427,7 @@ Read the last timestamp recorded by the associated event loop.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 uint64 tick() const;
 ```
@@ -367,7 +459,7 @@ Read the timer's stored absolute expiry time as an integer.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 operator uint64 () const;
 ```
@@ -378,7 +470,7 @@ operator uint64 () const;
 
 **Description**
 
-Returns the `value` set by `start()` or automatic rescheduling. The value is `0` immediately after construction and may retain its last setting after the timer stops or expires. Use `isActive()` to check whether the timer is still scheduled. The watch compares deadlines using the high bit of their `uint64` difference. The order remains valid across counter wraparound as long as the current time and all scheduled deadlines span less than `2^63` microseconds.
+Returns the `value` set by `start()`, `startUs()`, `startAt()` or automatic rescheduling. The value is `0` immediately after construction and may retain its last setting after the timer stops or expires. Use `isActive()` to check whether the timer is still scheduled. The watch compares deadlines using the high bit of their `uint64` difference. The order remains valid across counter wraparound as long as the current time and all scheduled deadlines span less than `2^63` microseconds.
 
 **Returns**
 
@@ -399,7 +491,7 @@ Timers. Operations bound to a receiver run on the associated watch's event loop.
 Run the event loop on the current thread and count down three ticks with a timer bound to a widget. In `start(100, 100)`, the first argument sets the initial delay and the second sets the repeat interval. Both values are in milliseconds.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 
 struct Countdown : ExWidget {
@@ -444,7 +536,7 @@ This program calls `ExQuitMainLoop()` to exit its own event loop. In a running G
 In a running GUI, initialize the following widget and call `begin()` to toggle visibility every 500 ms. Use `pause()` and `resume()` to suspend and restart it. The tenth callback returns `Ex_Remove` to end the sequence.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 struct Blinker : ExWidget {
     ExTimer timer;
@@ -463,4 +555,4 @@ struct Blinker : ExWidget {
 };
 ```
 
-[Build and run this example](README.md#run-standalone-examples) · [connection.cpp](../../../../libextk/tests/connection.cpp) · [Back to top](#extimer-api) · [API index](README.md)
+[Build and run this example](README.md#run-standalone-examples) · [connection.cpp](../../../../libex2/exux/tests/connection.cpp) · [Back to top](#extimer-api) · [API index](README.md)

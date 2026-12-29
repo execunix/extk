@@ -52,11 +52,11 @@
 `Esc`를 누르면 리스트뷰를 연 뒤의 변경을 버립니다. 다른 인스턴스가 먼저 프로필을 수정해 저장 충돌이
 표시되면 리스트뷰를 다시 열어 최신 내용을 확인합니다.
 
-[사용자 리스트뷰](../../../../appdemo2/src/view/wgtuserlistpopup.cpp)는 편집본을 `draft`에 보관합니다. [EtListView](../api/EtListView.md#setmodel)는 편집 중인 이름을 모델에서 읽습니다. 리스트뷰를 닫으면 `setModel(nullptr)`로 연결을 끊은 뒤 편집본을 비웁니다. [모달 팝업 실습](../../../extk.api/intro/appdemo2-08.md)에서 저장과 취소를 비교하면 됩니다.
+[사용자 리스트뷰](../../../../appdemo2/src/view/wgtuserlistpopup.cpp)는 편집본을 `draft`에 보관합니다. [ExListView](../api/ExListView.md#setmodel)는 편집 중인 이름을 모델에서 읽습니다. 리스트뷰를 닫으면 `setModel(nullptr)`로 연결을 끊은 뒤 편집본을 비웁니다. [모달 팝업 실습](../../../extk.api/intro/appdemo2-08.md)에서 저장과 취소를 비교하면 됩니다.
 
-`F2`를 눌러 로봇을 재생한 뒤 정지하거나 속도를 바꿔보면 됩니다. [애니메이션 페이지](../../../../appdemo2/src/view/wgtpages.cpp)는 `ExTimer`로 메인 스레드에서 경과 시간에 맞는 위상을 50 ms 단위로 계산합니다. 작업 스레드는 다음 자세와 색상의 복사본으로 [EtSurface](../api/EtSurface.md)에 로봇을 그립니다. GUI 스레드는 현재 위상에 맞는 프레임만 표시합니다. 첫 화면이나 크기 변경 직후처럼 프레임이 준비되지 않았거나 표시할 틱을 건너뛰면 무대에 현재 자세를 직접 그립니다.
+`F2`를 눌러 로봇을 재생한 뒤 정지하거나 속도를 바꿔보면 됩니다. [애니메이션 페이지](../../../../appdemo2/src/view/wgtpages.cpp)는 `ExTimer`로 메인 스레드에서 경과 시간에 맞는 위상을 50 ms 단위로 계산합니다. 작업 스레드는 다음 자세와 색상의 복사본으로 [ExSurface](../api/ExSurface.md)에 로봇을 그립니다. GUI 스레드는 현재 위상에 맞는 프레임만 표시합니다. 첫 화면이나 크기 변경 직후처럼 프레임이 준비되지 않았거나 표시할 틱을 건너뛰면 무대에 현재 자세를 직접 그립니다.
 
-사용자 편집기에서 [내장 자판](../api/EtHangulInput.md)을 두벌식으로 바꾸고 영문 키로 `gkrry`를 입력하면 ‘학교’, `gkRy`를 입력하면 ‘하꾜’가 됩니다. 운영체제의 한국어 입력기는 영문 모드에서 사용해주세요. [공용 입력기](../api/EtTextInput.md)가 XIM과 Windows IME의 조합 중인 글자를 미리 보여 주고 확정된 글자만 이름에 넣습니다. 이름 길이는 유니코드 코드 포인트 32개까지이며 커서 이동과 삭제는 [글자 경계](../api/EtTextLayout.md#etgraphemeboundaries)를 따릅니다.
+사용자 편집기에서 [내장 자판](../api/ExHangulInput.md)을 두벌식으로 바꾸고 영문 키로 `gkrry`를 입력하면 ‘학교’, `gkRy`를 입력하면 ‘하꾜’가 됩니다. 운영체제의 한국어 입력기는 영문 모드에서 사용해주세요. [공용 입력기](../api/ExTextInput.md)가 XIM과 Windows IME의 조합 중인 글자를 미리 보여 주고 확정된 글자만 이름에 넣습니다. 이름 길이는 유니코드 코드 포인트 32개까지이며 커서 이동과 삭제는 [글자 경계](../api/ExTextLayout.md#exgraphemeboundaries)를 따릅니다.
 
 ## Controls
 
@@ -81,7 +81,7 @@ Linux에서는 표준 입력이나 FIFO로, Windows에서는 리디렉션한 표
 | `dp msg [LEVEL]`, `dp cbtrk [LEVEL]` | 앱 메시지와 콜백을 추적합니다. 항목 뒤의 레벨을 생략하면 0으로 설정합니다. |
 | `dp evt [LEVEL]`, `dp fps [LEVEL]` | 디버그 빌드에서 입력과 출력 클립을 추적합니다. |
 | `widget [activate] PATH`, `widget focus PATH` | 위젯을 활성화하거나 포커스를 옮깁니다. `menu/menu_6`처럼 이름을 `/`로 연결한 1~255바이트 경로를 사용해주세요. |
-| `key NAME`, `click X Y`, `drag X1 Y1 X2 Y2` | 키 입력이나 윈도우 좌표 기준의 탭·드래그를 보냅니다. 이 입력은 녹화에 포함됩니다. `page`와 `widget` 같은 직접 명령은 별도 스크립트로 보관합니다. |
+| `key NAME`, `click X Y`, `drag X1 Y1 X2 Y2` | 키 입력이나 윈도우 좌표 기준의 탭·드래그를 보냅니다. 키 이름과 10진수·16진수 키 코드를 사용할 수 있습니다. `key down`, `key 40`, `key 0x28`은 같은 입력입니다. 이 입력은 녹화에 포함됩니다. `page`와 `widget` 같은 직접 명령은 별도 스크립트로 보관합니다. |
 | `capture FILE` | 대기 중인 그리기를 반영한 뒤 윈도우의 캔버스를 새 PNG 파일에 저장합니다. 경로에 공백이 있으면 명령 뒤에 그대로 써주세요. |
 | `quit`, `halt` | 정상 종료를 요청합니다. 표준 입력을 파일이나 파이프로 보낼 때는 마지막 줄에 넣어 자동 종료합니다. |
 
@@ -90,7 +90,7 @@ Linux에서는 표준 입력이나 FIFO로, Windows에서는 리디렉션한 표
 ## Environment
 
 - Windows에서는 기본 800×480 클라이언트 영역에 그립니다. 윈도우 크기가 바뀌면 캔버스를 교체합니다. 가려졌던 영역은 `WM_PAINT`에서 마지막 프레임으로 복원합니다. 리스트뷰에서 휠 한 눈금은 세 행이며, 작은 회전량은 한 눈금까지 누적합니다.
-- X11 빌드는 `DISPLAY`가 지정한 X 서버에 연결합니다. 변수가 없으면 `:0.0`을 사용합니다. [X11 초기화](../../../../libex2/exapp.cpp)에는 색 깊이가 24비트 또는 32비트인 `TrueColor` 화면이 필요합니다. 기본 윈도우 크기는 800×480이며 최소 크기는 640×360입니다.
+- X11 빌드는 `DISPLAY`가 지정한 X 서버에 연결합니다. 변수가 없으면 `:0.0`을 사용합니다. [X11 초기화](../../../../libex2/extk/exapp.cpp)에는 색 깊이가 24비트 또는 32비트인 `TrueColor` 화면이 필요합니다. 기본 윈도우 크기는 800×480이며 최소 크기는 640×360입니다.
 - fb0 빌드는 32비트 픽셀을 사용하는 `/dev/fb0`에 읽기·쓰기 권한이 필요합니다. `/dev/input/event2`에서 터치를 읽을 수 없으면 명령으로 조작합니다.
 - fb0에서 90도나 270도로 회전하면 논리 화면의 너비와 높이가 바뀝니다. PNG에는 회전하기 전의 캔버스가 저장됩니다.
 
@@ -183,9 +183,9 @@ Windows에서도 `--record FILE`과 `--replay FILE`을 사용할 수 있습니�
 
 [Visual Studio 2022](../../../../build-vs2022/extk-1.2-x64.sln) 또는 [Visual Studio 2026](../../../../build-vs2026/extk-1.2-vs2026.sln) 솔루션에서 `appdemo2`를 시작 프로젝트로 지정해주세요. `Debug | x64` 또는 `Release | x64`를 선택하고 `F5`를 눌러주세요. 기본 구성은 Windows 10 버전 1903 이상에서 내장 ICU와 Cairo를 사용합니다.
 
-FreeType 글꼴에 [HarfBuzz](../api/EtTextLayout.md#shape)를 사용하려면 MSBuild에 `/p:ExtkUseHarfBuzz=true`를 추가하거나 Visual Studio를 시작하기 전에 환경 변수 `ExtkUseHarfBuzz`를 `true`로 설정해주세요. FreeType을 지원하는 HarfBuzz와 ICU의 x64 설치 경로를 [EXTK_TEXT_ROOT](../../../../mkcore/extk-text.props)에 지정해주세요. 경로를 지정하지 않으면 솔루션의 `extk/include/harfbuzz/hb-ft.h`를 찾아 그 `extk` 디렉터리를 사용합니다.
+`drawText()`는 [AppTextLayout](../../../../appdemo2/src/view/drawing.cpp)으로 글자를 배치합니다. FreeType 글꼴에 HarfBuzz를 사용하려면 MSBuild에 `/p:ExtkUseHarfBuzz=true`를 추가하거나 Visual Studio를 시작하기 전에 환경 변수 `ExtkUseHarfBuzz`를 `true`로 설정해주세요. FreeType을 지원하는 HarfBuzz와 ICU의 x64 설치 경로를 [EXTK_TEXT_ROOT](../../../../mkcore/extk-text.props)에 지정해주세요. 경로를 지정하지 않으면 솔루션의 `extk/include/harfbuzz/hb-ft.h`를 찾아 그 `extk` 디렉터리를 사용합니다.
 
-기본 구성은 `ExtkUseHarfBuzz=false`이며 Windows SDK의 `icu.h`와 `icu.lib`를 사용합니다. `true`로 바꿀 때는 FreeType을 지원하는 `harfbuzz.lib`와 `icuuc.lib`, `icuin.lib`가 필요합니다. 설정을 바꾸면 라이브러리와 앱을 같은 구성으로 다시 빌드해주세요. [글자 배치 예제](../api/EtTextLayout.md#examples)에서 한글 자모의 경계와 정규화 결과를 비교할 수 있습니다.
+기본 구성은 `ExtkUseHarfBuzz=false`이며 Windows SDK의 `icu.h`와 `icu.lib`를 사용합니다. `true`로 바꿀 때는 FreeType을 지원하는 `harfbuzz.lib`와 `icuuc.lib`, `icuin.lib`가 필요합니다. 설정을 바꾸면 라이브러리와 앱을 같은 구성으로 다시 빌드해주세요. [글자 배치 예제](../api/ExTextLayout.md#examples)에서 한글 자모의 경계와 정규화 결과를 비교할 수 있습니다.
 
 #### MSYS2 MINGW64
 
@@ -208,4 +208,4 @@ GUI 데모 및 입력 자동화 도구입니다. Linux에서는 [Makefile](../..
 
 [실행 옵션과 명령](../../../../appdemo2/src/appdemo2.cpp) · [입력 녹화와 재생](../../../../appdemo2/src/inputrecording.cpp) · [화면 캡처](../../../../appdemo2/src/lcdout.cpp) · [개발자 안내서](../../../../appdemo2/README.md) · [실습 안내서](../../../extk.api/intro/appdemo2-02.md)
 
-[EtSurface](../api/EtSurface.md) · [ExFocusScope](../api/ExFocusScope.md) · [EtDialog](../api/EtDialog.md) · [EtListView](../api/EtListView.md) · [ExScreenTransform](../api/ExScreenTransform.md)
+[ExSurface](../api/ExSurface.md) · [ExFocusScope](../api/ExFocusScope.md) · [ExDialog](../api/ExDialog.md) · [ExListView](../api/ExListView.md) · [ExScreenTransform](../api/ExScreenTransform.md)

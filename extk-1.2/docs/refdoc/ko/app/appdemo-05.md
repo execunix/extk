@@ -45,13 +45,13 @@ updateFrame() → postFrame() → presentFrame() → wgtBackBtn.setArea()
   → wgtBackViewer.damage() → onDrawBackBuf()
 ```
 
-`wndBackBuf`는 360×240 크기의 별도 `ExWindow`와 `ExCanvas`를 사용합니다. 메인 스레드가 버튼 위치와 배경 오프셋을 계산합니다. GUI 스레드가 버튼을 옮기고 백버퍼에 그리면 메인 윈도우의 뷰어가 `cr_paint_with_alpha(cr, .75)`를 호출해 그 결과를 불투명도 75%로 합성합니다. `onBackViewMove()`에서는 포인터를 캡처하고 직전 좌표와 현재 좌표의 차이만큼 뷰어를 옮깁니다.
+`wndBackBuf`는 360×240 크기의 별도 `ExWindow`와 `ExCanvas`를 사용합니다. 메인 스레드가 버튼 위치와 배경 오프셋을 계산합니다. GUI 스레드가 버튼을 옮기고 백버퍼에 그리면 메인 윈도우의 뷰어가 `cairo_paint_with_alpha(cr, .75)`를 호출해 그 결과를 불투명도 75%로 합성합니다. `onBackViewMove()`에서는 포인터를 캡처하고 직전 좌표와 현재 좌표의 차이만큼 뷰어를 옮깁니다.
 
 ## 테두리와 실제 전송 영역 대조하기
 
-`onDrawTrap()`은 `damage->boxes`를 순회하고 캔버스 원점을 빼서 각 테두리를 그립니다. [ExRender::render()](../../../../libex2/exrender.cpp)는 가려짐을 다시 계산한 뒤 그리기가 `canvas->update`를 소비하기 전에 최종 영역을 `painted`에 복사합니다.
+`onDrawTrap()`은 `damage->boxes`를 순회하고 캔버스 원점을 빼서 각 테두리를 그립니다. [ExRender::render()](../../../../libex2/extk/exrender.cpp)는 가려짐을 다시 계산한 뒤 그리기가 `canvas->update`를 소비하기 전에 최종 영역을 `painted`에 복사합니다.
 
-[LcdOut::onFlush()](../../../../appdemo/src/lcdout.cpp)는 `painted`가 비어 있으면 복사를 건너뜁니다. 기본 EXGL에서는 [ExGlPresenter::present()](../../../../libex2/exglpresent.cpp)가 `painted.extent`를 캔버스와 출력 범위에 맞게 자르고 회전을 반영합니다. X11에서는 반환된 사각형이 비어 있지 않으면 `XPutImage()`로 전송합니다. Cairo 빌드는 회전하지 않고 경계 사각형이 이미지 안에 있을 때만 그 사각형을 전송하고, 그 밖에는 전체 이미지를 전송합니다. `Draw Trace`를 다시 누르면 추적 함수를 해제하고 윈도우에 `damage()`를 요청해 테두리를 지웁니다.
+[LcdOut::onFlush()](../../../../appdemo/src/lcdout.cpp)는 `painted`가 비어 있으면 복사를 건너뜁니다. 기본 EXGL에서는 [ExglPresenter::present()](../../../../libex2/exgl/exglpresent.cpp)가 `painted.extent`를 캔버스와 출력 범위에 맞게 자르고 회전을 반영합니다. X11에서는 반환된 사각형이 비어 있지 않으면 `XPutImage()`로 전송합니다. Cairo 빌드는 회전하지 않고 경계 사각형이 이미지 안에 있을 때만 그 사각형을 전송하고, 그 밖에는 전체 이미지를 전송합니다. `Draw Trace`를 다시 누르면 추적 함수를 해제하고 윈도우에 `damage()`를 요청해 테두리를 지웁니다.
 
 ## 마치며
 

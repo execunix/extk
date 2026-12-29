@@ -1,17 +1,17 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 // Host tool. Only the resulting A8 pack is needed on the target.
-#include "../../libex2/exglfont.h"
+#include "../../libex2/exgl/exglfont.h"
 #include <ft2build.h>
 #include FT_FREETYPE_H
 #include <set>
 #include <string>
 #include <vector>
 
-using namespace ExGLFontData;
+using namespace ExglFontData;
 
 static void put32(uint8* dst, uint32 v) {
     for (int i = 0; i < 4; ++i) dst[i] = static_cast<uint8>(v >> (8 * i));

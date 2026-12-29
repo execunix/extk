@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 #
 # Copyright (C) 2026 C.H Park <execunix@gmail.com>
-# SPDX-License-Identifier: GPL-2.0+
+# SPDX-License-Identifier: MIT
 
 """Exercise skin contracts, themes and snapshot failures independently of X11."""
 

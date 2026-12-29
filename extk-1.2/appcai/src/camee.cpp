@@ -1,11 +1,11 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #include "view/wndmain.h"
 
-#include <etplat.h>
+#include <explat.h>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -22,7 +22,7 @@ void usage(FILE* out)
                "Default configuration: caminfo.ini in the working directory.\n", out);
 }
 
-bool snapshot(EtHost& host, cai::CameraView& view, const cai::Config& config,
+bool snapshot(ExHost& host, cai::CameraView& view, const cai::Config& config,
               const cai::Monitor& monitor, const std::string& path)
 {
     using namespace std::chrono_literals;
@@ -43,9 +43,9 @@ bool snapshot(EtHost& host, cai::CameraView& view, const cai::Config& config,
     return false;
 }
 
-int runViewer(EtHost& host, const cai::Config& config, const char* output)
+int runViewer(ExHost& host, const cai::Config& config, const char* output)
 {
-    if (!host.open("appcai - CamEE", 1280, 720, output ? EtHost::Headless : EtHost::Resizable)) {
+    if (!host.open("appcai - CamEE", 1280, 720, output ? ExHost::Headless : ExHost::Resizable)) {
         std::fputs("appcai: cannot open the window or canvas. For headless use try --snapshot.\n", stderr);
         return EXIT_FAILURE;
     }
@@ -53,7 +53,7 @@ int runViewer(EtHost& host, const cai::Config& config, const char* output)
     cai::Monitor monitor(!output);
     auto* view = cai::CameraView::create(host, config, monitor);
     if (!view) {
-        std::fputs("appcai: cannot create the screen. Check the ET_FONT setting.\n", stderr);
+        std::fputs("appcai: cannot create the screen. Check the EX_FONT setting.\n", stderr);
         host.close();
         return EXIT_FAILURE;
     }
@@ -76,7 +76,7 @@ int runViewer(EtHost& host, const cai::Config& config, const char* output)
 #ifdef WIN32
 int wmain(int argc, wchar_t* wide[])
 {
-    etConsoleUtf8();
+    exConsoleUtf8();
     std::vector<std::string> args(argc);
     std::vector<char*> pointers(args.size() + 1, nullptr);
     for (int i = 0; i < argc; ++i) {
@@ -120,10 +120,10 @@ int main(int argc, char* argv[])
         }
     }
 
-    EtHost app(argc, argv);
+    ExHost app(argc, argv);
     if (output) return app.finish(runViewer(app, config, output));
-    return app.finish(EtHost::runGui([&config] {
-        EtHost host;
+    return app.finish(ExHost::runGui([&config] {
+        ExHost host;
         return runViewer(host, config, nullptr);
     }));
 }

@@ -1,9 +1,9 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
-#include <ex2.h>
+#include <extk2.h>
 #include <cassert>
 #include <cstdio>
 #include <cstdlib>
@@ -575,28 +575,28 @@ void testWatchIO() {
             assert(leave());
         }
     } watch;
-    ExEvent event;
+    ExEvCnt evcnt;
     ExCallback input, updated;
     unsigned count = 0;
-    assert(event.init() && !watch.ioAdd(input, event));
+    assert(evcnt.init() && !watch.ioAdd(input, evcnt));
     assert((input.bind<ExWatch, const epoll_event>(
         [](ExWatch*, const epoll_event*) { assert(false); })));
-    assert(watch.ioAdd(input, event) && !watch.ioMod(updated, event));
-    assert(!watch.ioAdd(input, event));
+    assert(watch.ioAdd(input, evcnt) && !watch.ioMod(updated, evcnt));
+    assert(!watch.ioAdd(input, evcnt));
     assert((updated.bind<ExWatch, const epoll_event>(
         [&](ExWatch* sender, const epoll_event* ev) {
             assert(sender == &watch && (ev->events & EPOLLIN));
             ++count;
             return Ex_Continue;
         })));
-    assert(watch.ioMod(updated, event) && input.reset() && event.signal());
+    assert(watch.ioMod(updated, evcnt) && input.reset() && evcnt.signal());
     watch.dispatchReady();
-    assert(count == 1 && watch.ioDel(event) && updated.reset());
+    assert(count == 1 && watch.ioDel(evcnt) && updated.reset());
     ExCallback first, second;
     assert((first.bind<ExWatch, const epoll_event>(
         [&](ExWatch* sender, const epoll_event*) {
-            assert(event.reset());
-            assert(sender->ioMod(second, event));
+            assert(evcnt.reset());
+            assert(sender->ioMod(second, evcnt));
             return Ex_Remove;
         })));
     assert((second.bind<ExWatch, const epoll_event>(
@@ -604,39 +604,39 @@ void testWatchIO() {
             ++count;
             return Ex_Remove;
         })));
-    assert(watch.ioAdd(first, event) && event.signal());
+    assert(watch.ioAdd(first, evcnt) && evcnt.signal());
     watch.dispatchReady();
-    assert(first.reset() && event.signal());
+    assert(first.reset() && evcnt.signal());
     watch.dispatchReady();
-    assert(count == 2 && !watch.ioDel(event));
+    assert(count == 2 && !watch.ioDel(evcnt));
 
     // Reusing the same handle and callback still creates a new registration.
     assert((first.bind<ExWatch, const epoll_event>(
         [&](ExWatch* sender, const epoll_event*) {
-            assert(event.reset() && sender->ioDel(event));
-            assert(sender->ioAdd(first, event));
+            assert(evcnt.reset() && sender->ioDel(evcnt));
+            assert(sender->ioAdd(first, evcnt));
             return Ex_Remove;
         })));
-    assert(watch.ioAdd(first, event) && event.signal());
+    assert(watch.ioAdd(first, evcnt) && evcnt.signal());
     watch.dispatchReady();
-    assert(watch.ioDel(event));
+    assert(watch.ioDel(evcnt));
 #ifdef EX_MEASURE_ALLOCATIONS
     allocations = releases = 0;
     for (unsigned i = 0; i < 1000; ++i) {
-        assert(watch.ioAdd(first, event));
-        assert(watch.ioMod(second, event));
-        assert(watch.ioDel(event));
+        assert(watch.ioAdd(first, evcnt));
+        assert(watch.ioMod(second, evcnt));
+        assert(watch.ioDel(evcnt));
     }
     assert(!allocations && !releases);
     std::puts("watch ioAdd/ioMod/ioDel x1000: new=0 delete=0");
 #endif
 #ifdef WIN32
-    ExEvent more[4];
+    ExEvCnt more[4];
     for (auto& item : more) assert(item.init());
     for (unsigned i = 0; i < 4; ++i) assert(watch.ioAdd(second, more[i]));
-    assert(!watch.ioAdd(second, event));
-    assert(watch.ioDel(more[1]) && watch.ioAdd(second, event));
-    assert(watch.ioDel(event));
+    assert(!watch.ioAdd(second, evcnt));
+    assert(watch.ioDel(more[1]) && watch.ioAdd(second, evcnt));
+    assert(watch.ioDel(evcnt));
     for (unsigned i = 0; i < 4; ++i) {
         if (i != 1) assert(watch.ioDel(more[i]));
     }

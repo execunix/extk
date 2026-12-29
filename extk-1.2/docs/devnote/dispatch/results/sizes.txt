@@ -1,0 +1,97 @@
+dense.o  :
+section                                      size   addr
+.group                                          8      0
+.group                                          8      0
+.group                                          8      0
+.group                                         12      0
+.group                                         12      0
+.text                                       59990      0
+.data                                           0      0
+.bss                                            0      0
+.text._ZN8ExWidget7PendingD2Ev                 19      0
+.rodata                                     20000      0
+.text.startup                                 100      0
+.init_array                                     8      0
+.bss._ZGVN5ExApp13detachWindowsE                8      0
+.bss._ZGVN5ExApp13deleteWidgetsE                8      0
+.data.rel.local._ZN5ExApp13detachWindowsE      24      0
+.data.rel.local._ZN5ExApp13deleteWidgetsE      24      0
+.comment                                       46      0
+.note.GNU-stack                                 0      0
+.note.gnu.property                             32      0
+.eh_frame                                      96      0
+Total                                       80403
+
+
+skew.o  :
+section                                       size   addr
+.group                                           8      0
+.group                                           8      0
+.group                                           8      0
+.group                                          12      0
+.group                                          12      0
+.text                                        74983      0
+.data                                            0      0
+.bss                                             0      0
+.text._ZN8ExWidget7PendingD2Ev                  19      0
+.rodata                                      79988      0
+.text.startup                                  100      0
+.init_array                                      8      0
+.bss._ZGVN5ExApp13detachWindowsE                 8      0
+.bss._ZGVN5ExApp13deleteWidgetsE                 8      0
+.data.rel.local._ZN5ExApp13detachWindowsE       24      0
+.data.rel.local._ZN5ExApp13deleteWidgetsE       24      0
+.comment                                        46      0
+.note.GNU-stack                                  0      0
+.note.gnu.property                              32      0
+.eh_frame                                       96      0
+Total                                       155384
+
+
+sparse.o  :
+section                                       size   addr
+.group                                           8      0
+.group                                           8      0
+.group                                           8      0
+.group                                          12      0
+.group                                          12      0
+.text                                       143300      0
+.data                                            0      0
+.bss                                             0      0
+.text._ZN8ExWidget7PendingD2Ev                  19      0
+.text.startup                                  100      0
+.init_array                                      8      0
+.bss._ZGVN5ExApp13detachWindowsE                 8      0
+.bss._ZGVN5ExApp13deleteWidgetsE                 8      0
+.data.rel.local._ZN5ExApp13detachWindowsE       24      0
+.data.rel.local._ZN5ExApp13deleteWidgetsE       24      0
+.comment                                        46      0
+.note.GNU-stack                                  0      0
+.note.gnu.property                              32      0
+.eh_frame                                       96      0
+Total                                       143713
+
+
+bound.o  :
+section                                      size   addr
+.group                                          8      0
+.group                                          8      0
+.group                                          8      0
+.group                                         12      0
+.group                                         12      0
+.text                                       60036      0
+.data                                           0      0
+.bss                                            0      0
+.text._ZN8ExWidget7PendingD2Ev                 19      0
+.rodata                                     20000      0
+.text.startup                                 100      0
+.init_array                                     8      0
+.bss._ZGVN5ExApp13detachWindowsE                8      0
+.bss._ZGVN5ExApp13deleteWidgetsE                8      0
+.data.rel.local._ZN5ExApp13detachWindowsE      24      0
+.data.rel.local._ZN5ExApp13deleteWidgetsE      24      0
+.comment                                       46      0
+.note.GNU-stack                                 0      0
+.note.gnu.property                             32      0
+.eh_frame                                      96      0
+Total                                       80449

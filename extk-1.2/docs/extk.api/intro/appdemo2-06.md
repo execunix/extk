@@ -32,8 +32,8 @@
 | 단계 | 담당 코드 | 확인할 값 |
 | --- | --- | --- |
 | 출력 경로 등록 | [`run_window()`](../../../appdemo2/src/appdemo2.cpp) | `window.flushFunc`가 `LcdOut::onFlush`를 가리킵니다. |
-| 출력 요청 | [GUI 루프](../../../libex2/exwatch.cpp)와 [`ExWindow::flush()`](../../../libex2/exwindow.cpp) | 콜백에 윈도우와 `&canvas->update`를 전달합니다. |
-| 그리기 | [`ExWindow::render(painted)`](../../../libex2/exwindow.cpp)와 [`ExRender::render()`](../../../libex2/exrender.cpp) | `Ex_Rebuild`와 `canvas->update.empty()`를 차례로 검사합니다. |
+| 출력 요청 | [GUI 루프](../../../libex2/extk/exmodal.cpp)와 [`ExWindow::flush()`](../../../libex2/extk/exwindow.cpp) | 콜백에 윈도우와 `&canvas->update`를 전달합니다. |
+| 그리기 | [`ExWindow::render(painted)`](../../../libex2/extk/exwindow.cpp)와 [`ExRender::render()`](../../../libex2/extk/exrender.cpp) | `Ex_Rebuild`와 `canvas->update.empty()`를 차례로 검사합니다. |
 | 장치 출력 | [LcdOut::onFlush()](../../../appdemo2/src/lcdout.cpp) | X11은 `XImage`, fb0는 매핑한 메모리에 복사합니다. Windows는 갱신할 사각형을 등록합니다. |
 
 최초 화면은 윈도우를 만든 직후 [`window.flush()`](../../../appdemo2/src/appdemo2.cpp)로 한 번 그립니다.
@@ -45,30 +45,30 @@
 
 | 변화 | 호출 | 렌더러가 처리할 범위 |
 | --- | --- | --- |
-| [로봇의 자세가 바뀜](../../../appdemo2/src/view/wgtpages.cpp) | [EtSurface::present()](../../../libextk/etsurface.cpp)와 위치 변경 시 `robot.layout()` | 로봇의 이전 영역과 새 영역을 합친 부분 |
+| [로봇의 자세가 바뀜](../../../appdemo2/src/view/wgtpages.cpp) | [ExSurface::present()](../../../libex2/exux/exsurface.cpp)와 위치 변경 시 `robot.layout()` | 로봇의 이전 영역과 새 영역을 합친 부분 |
 | 작업 스레드의 프레임이 늦거나 무대에 직접 그린 뒤 첫 프레임을 표시함 | `stage.damage()` | 무대의 기존 가시 영역 전체 |
 | 시계의 숫자가 바뀜 | `wgtTitle.damage(box)` | 지정한 윈도우 좌표 사각형과 각 위젯의 가시 영역이 겹치는 부분 |
 | 커서 표시가 이동함 | `marker.setPos(position)` | 이전 위치에 드러난 배경과 새 위치 |
 | 팝업을 열거나 닫음 | `setVisible()` | 새로 보이거나 가려짐이 풀린 영역 |
 | 윈도우 크기가 바뀜 | `layout(rect)` | 새 배치에 맞춰 다시 계산한 범위와 이전 범위 |
 
-[`damage()`의 두 구현](../../../libex2/exwidget.cpp)에서 차이를 확인하면 됩니다.
+[`damage()`의 두 구현](../../../libex2/extk/exwidget.cpp)에서 차이를 확인하면 됩니다.
 
 - `damage()`는 위젯에 `Ex_Damaged`를 표시하고 `visualRgn`을 갱신 영역에 합칩니다.
   이미 갱신을 요청했거나 새로 노출된 위젯, 가시 영역이 비어 있는 위젯은 중복 요청을 생략합니다.
-- `damage(const ExBox&)`는 `Ex_Damaged`를 설정하지 않고 [지정한 영역을 추가](../../../libex2/exwidget.cpp)합니다.
+- `damage(const ExBox&)`는 `Ex_Damaged`를 설정하지 않고 [지정한 영역을 추가](../../../libex2/extk/exwidget.cpp)합니다.
   따라서 제목 바 전체에 걸친 그리기 함수도 시계 부분에만 픽셀을 쓸 수 있습니다.
   appdemo2의 공용 캔버스에서는 윈도우의 왼쪽 위가 `(0, 0)`입니다.
 
 ### 이동 후에 이전 그림이 지워지는 이유
 
 커서 위젯을 오른쪽으로 옮기면 이전 위치에 있던 원의 테두리도 사라져야 합니다.
-[`setPos()`와 배치·표시 변경 함수](../../../libex2/exwidget.cpp)는
+[`setPos()`와 배치·표시 변경 함수](../../../libex2/extk/exwidget.cpp)는
 위젯의 `Ex_Exposed`와 캔버스 소유자의 `Ex_Rebuild`로 재계산을 요청합니다.
 컬링은 겹친 위젯 가운데 실제로 그릴 부분을 가려내는 과정입니다.
 
-1. [`Culling4ST::visit()`](../../../libex2/exrender.cpp)가 [`calcExtent()`](../../../libex2/exwidget.cpp)로 새 경계를 계산합니다. 변경된 위젯의 이전 경계와 새 경계에서 앞쪽의 불투명 영역을 뺀 뒤 `exposeAcc`에 더합니다. 조상이 이미 처리한 범위는 다시 더하지 않습니다.
-2. `contents()`가 맨 앞의 자식부터 방문하고 [`calcOpaque()`](../../../libex2/exwidget.cpp)가 각 위젯의 가시 영역을 구합니다. 이때 누적한 불투명 영역 `opaqueAcc`가 뒤쪽 위젯의 그리기를 줄입니다.
+1. [`Culling4ST::visit()`](../../../libex2/extk/exrender.cpp)가 [`calcExtent()`](../../../libex2/extk/exwidget.cpp)로 새 경계를 계산합니다. 변경된 위젯의 이전 경계와 새 경계에서 앞쪽의 불투명 영역을 뺀 뒤 `exposeAcc`에 더합니다. 조상이 이미 처리한 범위는 다시 더하지 않습니다.
+2. `contents()`가 맨 앞의 자식부터 방문하고 [`calcOpaque()`](../../../libex2/extk/exwidget.cpp)가 각 위젯의 가시 영역을 구합니다. 이때 누적한 불투명 영역 `opaqueAcc`가 뒤쪽 위젯의 그리기를 줄입니다.
 3. `startCull()`은 `exposeAcc`를 캔버스의 갱신 영역에 합칩니다. `drawRecurs()`가 배경부터 앞쪽으로 그려 이전 위치를 복원하고 새 위치에 커서를 표시합니다.
 
 appdemo2는 윈도우의 캔버스를 함께 사용합니다. 별도 캔버스를 소유한 자식(`Ex_HasOwnGC`)이 있으면 렌더러가 `layer()`에서 두 범위를 구분합니다.
@@ -78,24 +78,28 @@ appdemo2는 윈도우의 캔버스를 함께 사용합니다. 별도 캔버스�
 
 ### 버튼이 그려질 때 클립이 적용되는 지점
 
-[`WgtButton::init()`](../../../appdemo2/src/view/wgtbutton.cpp)은 `drawFunc`에 `ExDrawFunc(this, &WgtButton::onDraw)`를
-등록합니다. [버튼 그리기 함수](../../../appdemo2/src/view/wgtbutton.cpp)는 다음 두 줄로 작업을 나눕니다.
+[ExButton::paint()](../../../libex2/exux/exbutton.cpp)는 배경을 그린 뒤 [ExLabel::paintContent()](../../../libex2/exux/exbasic.cpp)를 호출합니다.
+버튼은 [ExLabel](../../../libex2/exux/exbasic.h)에서 `src`와 `fit`을 상속합니다. `src`에 이미지 리소스 ID를 지정하면 `fit`에 따라 이미지를 배치하고 그 위에 문구를 그립니다.
+`appdemo2`의 [`WgtButton::init()`](../../../appdemo2/src/view/wgtbutton.cpp)은 `drawFunc`를 `ExDrawFunc(this, &WgtButton::onDraw)`로
+교체합니다. [앱의 그리기 함수](../../../appdemo2/src/view/wgtbutton.cpp)는 이미지 배치 단계를 건너뛰고 현재 문구를 `drawButton()`에 전달합니다.
+
+기본 위젯의 [`ExBasic::onDraw()`](../../../libex2/exux/exbasic.cpp)는 EXGL로 그립니다. `appdemo2`의 버튼은 같은 캔버스에 Cairo로 그립니다. 두 경로 모두 Draw 콜백 안에서 위젯 상태를 읽고 `damage` 영역에만 그립니다. 상태 변경과 `damage()` 호출은 그리기 전에 마칩니다.
 
 ```cpp
 void WgtButton::onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
-    ExCairo cr(canvas, damage);
+    AppCr cr(canvas, damage);
     drawButton(cr, wgtres, getText(), 15.);
 }
 ```
 
-[`ExCairo` 생성자](../../../libex2/excairo.cpp)는 Cairo 상태를 저장하고 캔버스 원점을 보정합니다.
-그다음 [`set_region()`](../../../libex2/excairo.cpp)이 전달받은 사각형들로 경로를 만들고
+[`AppCr` 생성자](../../../appcommon/appcr.cpp)는 Cairo 상태를 저장하고 캔버스 원점을 보정합니다.
+그다음 [`set_region()`](../../../appcommon/appcr.cpp)이 전달받은 사각형들로 경로를 만들고
 `cairo_clip()`이 그릴 수 있는 영역을 제한합니다. [`drawButton()`](../../../appdemo2/src/view/drawing.cpp)은
 `calcRect()`로 버튼의 전체 위치를 구해 배경과 레이블을 그립니다. 함수가 끝나면
-`ExCairo` 소멸자가 상태를 복원하므로 다음 위젯에 버튼의 클립이 남지 않습니다.
+`AppCr` 소멸자가 상태를 복원하므로 다음 위젯에 버튼의 클립이 남지 않습니다.
 
-| [`drawWidget()`](../../../libex2/exrender.cpp)의 조건 | 콜백에 전달하는 `damage` |
+| [`drawWidget()`](../../../libex2/extk/exrender.cpp)의 조건 | 콜백에 전달하는 `damage` |
 | --- | --- |
 | 일반 위젯 그리기 | `visualRgn`과 `canvas->update`의 교집합 |
 | 별도 캔버스를 부모로 복사 | `gc->copyRgn`과 부모 `canvas->update`의 교집합 |
@@ -105,7 +109,7 @@ void WgtButton::onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion*
 
 ![앞 위젯이 불투명 영역을 선언하면 뒤쪽 그리기에서 겹친 곳을 제외하고, 반투명 패널이면 아래 무대를 그린 뒤 겹치는 곳을 다시 합성하는 차이](img/appdemo2-06-02-compositing.svg)
 
-libex2는 [`Ex_Opaque` 또는 `opaqueRgn`](../../../libex2/exwidget.cpp)으로 등록한 불투명 범위를
+libex2는 [`Ex_Opaque` 또는 `opaqueRgn`](../../../libex2/extk/exwidget.cpp)으로 등록한 불투명 범위를
 뒤쪽 위젯의 가시 영역에서 제외합니다. 그리기 함수에서 선택한 색상의 알파 값은
 Cairo가 픽셀을 합성할 때 사용합니다. 따라서 패널의 색상만 완전 불투명으로 바꿔도
 libex2의 가림 계산에는 그 정보가 자동으로 전달되지 않습니다.
@@ -150,9 +154,9 @@ X11은 두 사각형을 따로 보내므로 그 사이의 픽셀을 전송하지
 
 같은 프레임에 다른 변화가 없을 때의 면적입니다. 여러 위젯이 겹치는 픽셀은 합성 과정에서 여러 번 그릴 수 있으므로 갱신 면적만으로 CPU 사용률을 추정하기는 어렵습니다.
 
-[`window->render(painted)`](../../../appdemo2/src/lcdout.cpp)를 호출하면 [렌더러](../../../libex2/exrender.cpp)가 컬링을 마친 시점의 갱신 영역을 `painted`에 복사합니다.
+[`window->render(painted)`](../../../appdemo2/src/lcdout.cpp)를 호출하면 [렌더러](../../../libex2/extk/exrender.cpp)가 컬링을 마친 시점의 갱신 영역을 `painted`에 복사합니다.
 그리기가 끝나면 캔버스의 갱신 영역은 비워집니다.
-출력 코드는 `painted`를 화면 경계로 자릅니다. Linux에서는 각 사각형을 Cairo 경로에 추가한 뒤 `cr_clip()`과 `cr_paint()`를 한 번씩 호출합니다.
+출력 코드는 `painted`를 화면 경계로 자릅니다. Linux에서는 각 사각형을 Cairo 경로에 추가한 뒤 `cairo_clip()`과 `cairo_paint()`를 한 번씩 호출합니다.
 X11에서는 사각형마다 `XPutImage()`를 호출한 다음 `XFlush()`로 모아서 보냅니다.
 이때 Xlib가 미리 읽은 입력은 소켓에 남아 있지 않아 `epoll`이 알려 주지 못합니다.
 그래서 전송 직후 [`drainBufferedX11Events()`](../../../appdemo2/src/watch.cpp)로 Xlib에 남은 이벤트를 처리합니다.
@@ -173,7 +177,7 @@ X11에서는 사각형마다 `XPutImage()`를 호출한 다음 `XFlush()`로 모
 > **fb0 회전 시 주의**
 >
 > [출력 초기화](../../../appdemo2/src/watch.cpp)에서 읽은 물리 해상도가 800×480이면 90도와 270도에서 논리 캔버스 크기는 480×800입니다.
-> [ExScreenTransform](../../../libex2/exscreen.cpp)의 변환 행렬을 클립과 픽셀에 함께 적용하므로 네 모서리까지 갱신할 수 있습니다.
+> [ExScreenTransform](../../../libex2/extk/exscreen.cpp)의 변환 행렬을 클립과 픽셀에 함께 적용하므로 네 모서리까지 갱신할 수 있습니다.
 > 터치 좌표에는 역변환을 적용합니다. PNG 캡처에는 회전 전의 논리 캔버스가 저장됩니다.
 
 ### 윈도우가 가려졌다가 드러나거나 크기가 바뀌면

@@ -4,11 +4,11 @@
 
 Own one OS descriptor on an `ExWatch` and report its I/O events to one linked receiver.
 
-[libex2/exstream.h](../../../../libex2/exstream.h) · [libex2/exstream.cpp](../../../../libex2/exstream.cpp)
+[libex2/excu/exstream.h](../../../../libex2/excu/exstream.h) · [libex2/excu/exstream.cpp](../../../../libex2/excu/exstream.cpp)
 
-For a console app, link `libec2` and include `<ec2.h>` before other EXTK headers. The examples using `ExMainLoop()` below use `<ex2.h>` and `libex2`.
+For a console app, link `libec2` and include `<excu2.h>` before other EXTK headers. The examples using `ExMainLoop()` below use `<extk2.h>` and `libex2`.
 
-[`ExIoEvent`](#exioevent) · [`link`](#link) · [`close`](#close) · [`isOpen`](#isopen) · [`getError`](#geterror) · [`getHandle`](#gethandle) · [`getWatch`](#getwatch) · [`lifetime`](#lifetime) · [`setWaitTimeout`](#setwaittimeout) · [`getModel`](#getmodel) · [Derived handles](#derived-handles)
+[`ExIoEvent`](#exioevent) · [`link`](#link) · [`close`](#close) · [`isOpen`](#isopen) · [`getError`](#geterror) · [`getHandle`](#gethandle) · [`getWatch`](#getwatch) · [`lifetime`](#lifetime) · [`setWaitTimeout`](#setwaittimeout) · [`setExpireTime`](#setexpiretime) · [`getExpireTime`](#setexpiretime) · [`refresh`](#setexpiretime) · [`getModel`](#getmodel) · [Derived handles](#derived-handles)
 
 ## ExIoEvent
 
@@ -17,7 +17,9 @@ Describe an event reported to the receiver of a handle.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
+
+inline constexpr int32 EX_TIMEDOUT = static_cast<int32>(std::errc::timed_out);
 
 struct ExIoEvent {
     enum : uint32 {
@@ -28,6 +30,7 @@ struct ExIoEvent {
         Failed   = 0x10U,
         Timeout  = 0x20U,
         Dropped  = 0x40U,
+        Expired  = 0x80U,
     };
     uint32 type;
     int32 error;
@@ -47,6 +50,8 @@ Events report only work that completes later. A call that fails immediately retu
 
 `type` holds one of the following values. `error` holds the `errno` value for `Failed`, the reason for `Dropped`, and `0` otherwise. `size` holds, for `Readable` on a stream, the number of bytes `read()` can return: all buffered input, or the packet size when a [framer](ExStream.md#linkframer) splits the input. For `Dropped`, it holds the number of bytes discarded. When Windows discards a [datagram over the input limit](ExDatagram.md#open), Winsock does not report the original length, so `size` holds the supplied receive buffer size. For other events it is `0`.
 
+When a pending operation fails because it timed out, `type` is `ExIoEvent::Failed` and `error` is `EX_TIMEDOUT`, the platform error code for `std::errc::timed_out`. An idle handle reports `ExIoEvent::Timeout` with `error` set to `0`.
+
 | Value | Reported when |
 | --- | --- |
 | `Opened` | A pending connect completed. Output written before this event is sent next. |
@@ -56,6 +61,7 @@ Events report only work that completes later. A call that fails immediately retu
 | `Failed` | An I/O error closed the handle. |
 | `Timeout` | The handle stayed idle for the [wait timeout](#setwaittimeout). The event repeats while idle. |
 | `Dropped` | A stream discarded data it could not deliver or send: `EMSGSIZE` for an incomplete packet that can never fit or an oversized datagram, `EBADMSG` for the unframed rest of a datagram, `ENOMSG` for a datagram stream without a framer, or the `errno` value of a queued datagram the OS refused. The stream stays open. |
+| `Expired` | The app did not call `refresh()` within the [expiration interval](#setexpiretime). The event repeats at the same interval until the app calls `refresh()`. |
 
 **Classification**
 
@@ -72,7 +78,7 @@ Link the receiver that handles the events of this handle.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 template <typename A, typename W, typename C>
 ExLink link(A* receiver, uint32 (A::*method)(W*, C*));
@@ -122,7 +128,7 @@ Release the descriptor at once.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 virtual void close() noexcept;
 ```
@@ -154,7 +160,7 @@ Check whether the handle owns a descriptor.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool isOpen() const noexcept;
 ```
@@ -186,7 +192,7 @@ Return the `errno` value of the last failure.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 int32 getError() const noexcept;
 ```
@@ -218,7 +224,7 @@ Return the descriptor owned by the handle.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExIoFd getHandle() const noexcept;
 ```
@@ -250,7 +256,7 @@ Return the watch that dispatches the events of the handle.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExWatch* getWatch() const noexcept;
 ```
@@ -282,7 +288,7 @@ Return a token that expires when the handle is destroyed.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExWeakLife lifetime() const;
 ```
@@ -314,7 +320,7 @@ Run the wait procedure when the handle stays idle.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void setWaitTimeout(uint32 ms);
 uint32 getWaitTimeout() const noexcept;
@@ -332,7 +338,7 @@ uint32 getWaitTimeout() const noexcept;
 
 After `ms` milliseconds in which no data moved, the handle runs its wait procedure, and again every `ms` while it stays idle. Data read from or written to the OS, a completed connect, and an incoming connection restart the count, so steady traffic never reaches the timeout. Receiving a [datagram](ExDatagram.md#open) restarts the count even when the stream discards it for exceeding the input limit. A wakeup that moves nothing does not restart it, and neither does input the receiver leaves in a full buffer while the peer keeps sending. A transfer only records a new deadline; the timer that wakes before the deadline sleeps again for the rest, so traffic costs one clock read per transfer. The default wait procedure reports `Timeout` to the receiver, which may close or destroy the handle there. The setting survives `close()` and applies again when the handle is opened; the timer runs only while the handle is open. A [derived handle](#derived-handles) can replace the wait procedure.
 
-Successful sends and empty incoming datagrams also restart the timeout. To detect a loss of incoming data, track the last valid receive time separately.
+Successful sends and empty incoming datagrams also restart the timeout. Use [setExpireTime()](#setexpiretime) to detect a lack of valid input.
 
 **Returns**
 
@@ -346,6 +352,48 @@ I/O. Call on the thread of the handle's watch.
 
 [`ExIoEvent`](#exioevent) · [`ExTimer`](ExTimer.md) · [Derived handles](#derived-handles)
 
+## setExpireTime
+
+Set the expiration interval that the app restarts with `refresh()` after validating input.
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+void setExpireTime(uint32 ms);
+uint32 getExpireTime() const noexcept;
+void refresh() noexcept;
+```
+
+**Arguments**
+
+- `ms` — Expiration interval in milliseconds. The default is `0`, which disables this check.
+
+**Library**
+
+`libec2` / `libex2`
+
+**Description**
+
+The interval starts when the handle opens or the app calls `setExpireTime(ms)` on an open handle. If the app does not call `refresh()` within the interval, the receiver gets an `Expired` event. The event repeats at the same interval until the app calls `refresh()`. The receiver may close or destroy the handle during the callback.
+
+In `Readable`, call `refresh()` only after validating the sender, session, message format, and sequence as appropriate. To monitor a heartbeat, call `refresh()` only after verifying a heartbeat. Sending data, connecting, dropping a datagram, and reporting `Readable` do not restart the expiration interval. If multiple peers share a socket, track the time separately for each peer in the app.
+
+Calling `refresh()` restarts the expiration interval from the time of the call. The idle deadline set with [setWaitTimeout()](#setwaittimeout) stays unchanged. Both deadlines share one timer embedded in the handle. `refresh()` only records a new expiration deadline. `close()` stops the expiration check and keeps the setting. Reopening starts a fresh interval. Calling `refresh()` while the handle is closed or the check is disabled has no effect.
+
+**Returns**
+
+`getExpireTime()` returns the configured interval in milliseconds, or `0` if expiration is disabled. The other two functions return no value.
+
+**Classification**
+
+I/O. Call on the thread of the handle's watch.
+
+**See also**
+
+[`ExIoEvent`](#exioevent) · [`ExIoHandle::setWaitTimeout`](#setwaittimeout) · [`ExStream::read`](ExStream.md#read) · [stream_fixed.cpp](../../../../appdemo/tests/stream_fixed.cpp)
+
 ## getModel
 
 Return how the watch reports the handle.
@@ -353,7 +401,7 @@ Return how the watch reports the handle.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 enum Model : uint8 {
     Readiness,
@@ -390,7 +438,7 @@ A derived class installs the procedures the watch calls.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 protected:
     using IoProc = uint32 (ExIoHandle::*)(uint32 events);
@@ -434,7 +482,7 @@ I/O. Called on the thread of the handle's watch.
 Read from a pipe on the current thread. A plain object provides `lifetime()` with an `ExLife` member and receives `Readable` and then `Closed`.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 #include <fcntl.h>
 #include <unistd.h>
@@ -486,4 +534,4 @@ int main() {
 
 The program prints `read: hello` and then `closed`. The handles live in an inner block so that they are destroyed before `loop.fini()`.
 
-[Build and run this example](README.md#run-standalone-examples) · [stream.cpp](../../../../libextk/tests/stream.cpp) · [Back to top](#exiohandle-api) · [API index](README.md)
+[Build and run this example](README.md#run-standalone-examples) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [Back to top](#exiohandle-api) · [API index](README.md)

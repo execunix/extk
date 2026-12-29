@@ -42,7 +42,7 @@ Gui   acknowledgments.send(*input) → post() → Main  resume() → ioAdd()
 
 Each source has a 512-byte buffer and reads up to 511 bytes at a time. On the GUI thread, `WatchGui::onCommand()` assembles lines from standard input and treats each FIFO read as one command. At EOF the GUI thread processes any final command without a newline, and monitoring of standard input ends. Wait for a log entry before sending the next FIFO command. `dispatchCommand()` trims whitespace and restores the previous command for a blank line. `strsplit()` stores up to 32 arguments in `argv`.
 
-[WatchGui](../../../../appdemo/src/watch.h) stores four command callbacks in `ExCallback cbcmdline[4]`. The [command registration code](../../../../appdemo/src/appdemo.cpp) registers each callback directly at the same priority without using shared pool slots. [ExCallbackList](../../../../libex2/excallback.cpp) calls them in reverse registration order, starting with the fourth callback, `cmdline_coverage`, followed by `cmdline_window`, `cmdline_dprint`, and `cmdline_halt`. A handler returning `Ex_Break` ends traversal for that input.
+[WatchGui](../../../../appdemo/src/watch.h) stores four command callbacks in `ExCallback cbcmdline[4]`. The [command registration code](../../../../appdemo/src/appdemo.cpp) registers each callback directly at the same priority without using shared pool slots. [ExCallbackList](../../../../libex2/excu/excallback.cpp) calls them in reverse registration order, starting with the fourth callback, `cmdline_coverage`, followed by `cmdline_window`, `cmdline_dprint`, and `cmdline_halt`. A handler returning `Ex_Break` ends traversal for that input.
 
 | Command | Expected result |
 | --- | --- |
@@ -54,7 +54,7 @@ Each source has a 512-byte buffer and reads up to 511 bytes at a time. On the GU
 
 ## Verify shutdown and cleanup
 
-Enter `halt` in the first terminal. After the [GUI loop](../../../../libex2/exwatch.cpp) returns, the GUI thread calls `gWndMain->stopFrames()` to stop the animation, destroys any remaining window, removes command handlers, and stops touch recording. It then releases the output surface and calls `WatchGui::cleanup()` to close the display devices.
+Enter `halt` in the first terminal. After the [GUI loop](../../../../libex2/extk/exmodal.cpp) returns, the GUI thread calls `gWndMain->stopFrames()` to stop the animation, destroys any remaining window, removes command handlers, and stops touch recording. It then releases the output surface and calls `WatchGui::cleanup()` to close the display devices.
 
 Once `ExApp::runGui()` joins the GUI thread and returns, the main thread calls `WatchApp::cleanup()` to stop monitoring standard input and clean up the FIFO and watchdog. It releases resources with `finiRes()` and, if display initialization succeeded, calls [saveEnv()](../../../../appdemo/src/env.cpp) to write the settings to `appdemo/ex2demo.ini`. Finally, it calls `gWatchApp.fini()` and `ExApp::fini()` in that order. Look for `WatchGui::cleanup` and `fini(0)` in the normal shutdown log.
 

@@ -4,7 +4,7 @@
 
 Post messages, start the main event loop, and request that the loop exit.
 
-[libex2/exmessage.h](../../../../libex2/exmessage.h) · [libex2/exapp.h](../../../../libex2/exapp.h) · [libex2/exmessage.cpp](../../../../libex2/exmessage.cpp) · [libex2/exapp.cpp](../../../../libex2/exapp.cpp) · [libex2/exwatch.cpp](../../../../libex2/exwatch.cpp)
+[libex2/extk/exmessage.h](../../../../libex2/extk/exmessage.h) · [libex2/extk/exapp.h](../../../../libex2/extk/exapp.h) · [libex2/extk/exmessage.cpp](../../../../libex2/extk/exmessage.cpp) · [libex2/extk/exapp.cpp](../../../../libex2/extk/exapp.cpp) · [libex2/excu/exwatch.cpp](../../../../libex2/excu/exwatch.cpp) · [libex2/extk/exmodal.cpp](../../../../libex2/extk/exmodal.cpp)
 
 [`onXeventSample`](#onxeventsample) · [`Ex_PtrCancelled`](#ex_ptrcancelled) · [`ExMainLoop`](#exmainloop) · [`ExQuitMainLoop`](#exquitmainloop) · [`ExPostMessage`](#expostmessage) · [`ExEmitMessage`](#exemitmessage) · [`ExEmitPtrMsg`](#exemitptrmsg) · [`PostMessage`](#postmessage) · [`ExPeekMessage`](#expeekmessage)
 
@@ -15,7 +15,7 @@ Read the monotonic clock with [`ExGetTickCount()`](ExWatch.md#gettick) and test 
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #ifdef CONF_X11
 uint32 onXeventSample(void* data, const epoll_event* ev);
 #endif
@@ -35,7 +35,7 @@ uint32 onXeventSample(void* data, const epoll_event* ev);
 [appdemo](../app/appdemo.md) registers the connection once on `exWatchDisp`.
 The [registration code](../../../../appdemo/src/watch.cpp) and [presentation code](../../../../appdemo/src/lcdout.cpp) use the same callback.
 Xlib can read input before the socket generates another notification. Call the reader after mapping the window and after sending pixels.
-[EtHost](EtHost.md) and appdemo2 have their own readers. Keep a single reader on each connection.
+[ExHost](ExHost.md) and appdemo2 have their own readers. Keep a single reader on each connection.
 
 Messages retain their target window ID. `WM_KEYDOWN` and `WM_KEYUP` combine `Ex_KeyModShift`, `Ex_KeyModCtrl`, and `Ex_KeyModAlt` in `lParam`.
 Each printable scalar committed by XIM generates a `WM_CHAR`. Vertical and horizontal wheel messages use `WM_MOUSEWHEEL` and `WM_MOUSEHWHEEL`.
@@ -62,7 +62,7 @@ Marks a release message as part of a canceled pointer gesture.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 constexpr uint32 Ex_PtrCancelled = 1U;
 ```
@@ -94,7 +94,7 @@ Run the display event loop.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 int32 ExMainLoop();
 ```
@@ -135,7 +135,7 @@ Request termination of the main event loop.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void ExQuitMainLoop();
 ```
@@ -164,12 +164,12 @@ Event loop. In a two-thread application, either the main or the GUI thread can c
 
 ## ExPostMessage
 
-Copy a complete message into the GUI queue and wake the event loop that dispatches it.
+Copy a complete message into the GUI queue and wake `exWatchDisp` when needed. While [ExApp::runGui()](ExApp.md#rungui) runs, `exWatchDisp` points to the watch on the GUI thread.
 
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool ExPostMessage(const ExMsg& em, bool mergeMoves = false);
 
@@ -188,7 +188,9 @@ bool ExPostMessage(const ExMsg& em, const ExWeakLife& receiver);
 
 **Description**
 
-Worker threads can call this function while `exWatchDisp` is valid. Passing a receiver token disables move merging. If the token expires after posting, the queue skips the message at dispatch time. Disable merging for drags or input playback that require intermediate positions. A successful post requests a wakeup of the event loop.
+Worker threads can call this function while `exWatchDisp` is valid. Passing a receiver token disables move merging. If the token expires after posting, the queue skips the message at dispatch time. Disable merging for drags or input playback that require intermediate positions.
+
+Successive posts and merged moves share one notification until the queue drains. Custom loops must drain messages before waiting again. The default loop processes up to 64 messages per pass and signals again when it reaches that limit.
 
 On Windows, the internal queue preserves the entire message, including `pt` and `flag`. Post `WM_CHAR` separately when replaying text. Only native keyboard events go through `TranslateMessage()`.
 
@@ -210,21 +212,21 @@ Message posting. Worker threads may call this function while `exWatchDisp` is va
 
 ## ExEmitMessage
 
-Post a message to the global GUI queue using the legacy pointer-returning interface.
+Post a complete message or a message number and its arguments to the global GUI queue.
 
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
-ExMsg* ExEmitMessage(const ExMsg* const em = nullptr);
+bool ExEmitMessage(const ExMsg& em);
 
-ExMsg* ExEmitMessage(int32 message, uint32 wParam, int64 lParam = 0LL);
+bool ExEmitMessage(int32 message, uint32 wParam, int64 lParam = 0LL);
 ```
 
 **Arguments**
 
-- `em` — Address of the message to copy. The caller owns any data referenced by pointers in the message. Passing `nullptr` queues an empty message.
+- `em` — Message to copy. The caller manages the lifetime of data referenced by pointers.
 - `message` — Message number for the main window. This overload sets the window handle to `None`.
 - `wParam` — An unsigned 32-bit value whose meaning depends on the message.
 - `lParam` — A signed 64-bit value whose meaning depends on the message. Defaults to `0`.
@@ -235,13 +237,13 @@ ExMsg* ExEmitMessage(int32 message, uint32 wParam, int64 lParam = 0LL);
 
 **Description**
 
-The function queues the message without merging moves or checking lifetimes, and wakes the event loop on success. Omitting `em` clears the slot, including any previous key or pointer data. Another thread can consume the message immediately. Never fill in the message with the returned pointer. In new code, prepare the complete message first and call `ExPostMessage()`.
+Posts with `ExPostMessage()` without merging moves or checking receiver lifetimes.
 
 An ordinary message with `hwnd` set to `None` uses `ExApp::mainWnd` at dispatch. It cannot reach a window without a registered main window handle. Choose an unused application message number such as `WM_APP + 1`. Frequent updates can fill the 256-slot queue. Store the latest value separately with synchronization and keep at most one notification outstanding.
 
 **Returns**
 
-Returns a non-owning pointer into the queue on success or `nullptr` if `exWatchDisp` is unavailable or the queue is full. Use the pointer only to check whether the call succeeded.
+Returns `true` on success or `false` when `exWatchDisp` is unavailable or the queue is full.
 
 **Classification**
 
@@ -258,11 +260,11 @@ Send pointer coordinates and the modifier keys active at the time of the event t
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
-ExMsg* ExEmitPtrMsg(int32 message, int32 pt_x, int32 pt_y);
+bool ExEmitPtrMsg(int32 message, int32 pt_x, int32 pt_y);
 
-ExMsg* ExEmitPtrMsg(int32 message, int32 pt_x, int32 pt_y, uint32 pointerModifiers);
+bool ExEmitPtrMsg(int32 message, int32 pt_x, int32 pt_y, uint32 pointerModifiers);
 ```
 
 **Arguments**
@@ -284,7 +286,7 @@ For a tap, post `WM_MOUSEMOVE`, `WM_LBUTTONDOWN`, and `WM_LBUTTONUP` in order. T
 
 **Returns**
 
-Returns a non-owning pointer into the queue on success or `nullptr` if `exWatchDisp` is unavailable or the queue is full. Use the pointer only to check whether the call succeeded.
+Returns `true` on success or `false` when `exWatchDisp` is unavailable or the queue is full.
 
 **Classification**
 
@@ -301,7 +303,7 @@ Post an asynchronous message to a specified window on Linux.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 #ifdef __linux__
 bool PostMessage(HWND hwnd, int32 message, uint32 wparam = 0U, int64 lparam = 0LL);
@@ -343,20 +345,20 @@ Remove the next queued message without waiting.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 #ifdef WIN32
-MSG* ExPeekMessage(MSG* msg = nullptr);
+bool ExPeekMessage(MSG& msg);
 #endif
 #ifdef __linux__
-ExMsg* ExPeekMessage(ExMsg* em = nullptr);
+bool ExPeekMessage(ExMsg& em);
 #endif
 ```
 
 **Arguments**
 
-- `msg` — Windows `MSG` destination. Omitting it uses thread-local storage.
-- `em` — Linux `ExMsg` destination for a copy. Omitting it still removes the message.
+- `msg` — Destination `MSG` object on Windows.
+- `em` — Destination `ExMsg` object on Linux.
 
 **Library**
 
@@ -364,13 +366,13 @@ ExMsg* ExPeekMessage(ExMsg* em = nullptr);
 
 **Description**
 
-Use directly only in a custom loop. Expired receiver tokens are skipped in the internal queue. The loop does not automatically dispatch retrieved messages. Check for `WM_QUIT` so a quit request is not lost. To inspect the internal queue without removing entries, use `exMsgList.seekMessage()`. To invalidate a range of message numbers, use `exMsgList.filter()`.
+Use directly only in a custom loop. Expired receiver tokens are skipped in the internal queue. The loop does not automatically dispatch retrieved messages. Check for `WM_QUIT` so a quit request is not lost. To inspect the internal queue without removing entries, use `exMsgList.seekMessage(copy)`. To remove a range of message numbers, use `exMsgList.filter()`. Drain the queue before waiting again.
 
 On Windows, the function copies `hwnd`, `message`, `wParam`, `lParam`, `time`, and `pt` from an internal message. It substitutes the main window handle for `None` when available. Fields such as `ExMsg::flag` are lost. When the internal queue is empty, the function calls `PeekMessageW(..., PM_REMOVE)` with `exWatchDisp` locked. The window procedure can run on the same GUI thread before that call returns.
 
 **Returns**
 
-Returns `nullptr` if no message is available. On Windows, it returns `msg` or the address of thread-local storage. On Linux, it returns a reusable queue slot. Test the pointer for success and process the copy in `em`.
+Returns `true` if a message was retrieved or `false` when none is available.
 
 **Classification**
 
@@ -385,7 +387,7 @@ Message retrieval. Call on the GUI thread while holding `exWatchDisp` lock.
 Call this once after initializing `exWatchDisp` and calling `ExApp::initX11()`.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 #ifdef CONF_X11
 bool registerReader(ExWatch& gui)
@@ -407,7 +409,7 @@ bool registerReader(ExWatch& gui)
 Send progress from a worker thread and update the window on the GUI thread. After initializing a `ProgressWindow` and successfully calling `showWindow()`, call `auto target = window.connectProgress()` once on the GUI thread. Pass `target` to the worker by value.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 
 constexpr uint32 progressCommand = 1001U;
@@ -454,16 +456,16 @@ Even if `post()` returns `true`, the queue skips the message if the window is de
 Run only in an isolated test with an empty queue and no other producers. Initialize and lock `exWatchDisp`, then call before entering the main loop.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 #ifdef __linux__
 bool testQueueCopy() {
     constexpr int32 request = WM_APP + 2;
     if (!PostMessage(None, request, 7U, 42LL)) return false;
     ExMsg copy(None);
-    if (!ExPeekMessage(&copy)) return false;
+    if (!ExPeekMessage(copy)) return false;
     return copy.message == request && copy.wParam == 7U &&
-           copy.lParam == 42LL && ExPeekMessage(&copy) == nullptr;
+           copy.lParam == 42LL && !ExPeekMessage(copy);
 }
 #endif
 ```
@@ -475,14 +477,14 @@ Returns `true` if the first retrieval copied the arguments and the second found 
 After registering the main window, forward coordinates from an input device.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool postSample(int32 x, int32 y, uint32 sequence) {
     if (!ExEmitPtrMsg(WM_MOUSEMOVE, x, y, Ex_PtrModShift)) return false;
-    return ExEmitMessage(WM_APP + 3, sequence) != nullptr;
+    return ExEmitMessage(WM_APP + 3, sequence);
 }
 ```
 
-A `true` result means that both posts succeeded. If the second post fails, the move can still be queued or already processed. The example retains no queue pointers.
+A `true` result means that both posts succeeded. If the second post fails, the move can still be queued or already processed.
 
-[test.cpp](../../../../libextk/tests/test.cpp) · [dialog.cpp](../../../../libextk/tests/dialog.cpp) · [Back to top](#global-api) · [API index](README.md)
+[test.cpp](../../../../libex2/exux/tests/test.cpp) · [dialog.cpp](../../../../libex2/exux/tests/dialog.cpp) · [Back to top](#global-api) · [API index](README.md)

@@ -1,14 +1,15 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #include "appcore.h"
+#include <algorithm>
 #include <csignal>
 #include <cinttypes>
 #include <cstdio>
 #include <iomanip>
-#include <memory>
+#include <optional>
 #include <sstream>
 
 namespace core {
@@ -105,16 +106,32 @@ void Run::skip(const char* why) {
     (void)watch.setHalt();
 }
 
+// Keep the full test budget in milliseconds. Inferred limits for large
+// batches may exceed both the timer's uint32 range and UINT64_MAX / 1000.
+uint64 Run::remaining() const noexcept {
+    const uint64 elapsed = (measurementTick() - started) / 1000U;
+    return elapsed < opt.deadline ? opt.deadline - elapsed : 0;
+}
+
 bool Run::cancelled() {
     if (!done() && interrupted()) {
         result = Result::Stopped;
         (void)watch.setHalt();
     }
-    if (!done() && opt.deadline && (measurementTick() - started) / 1000 >= opt.deadline) {
+    if (!done() && opt.deadline && !remaining()) {
         ++stats.timeouts;
         fail("test deadline expired");
     }
     return done();
+}
+
+uint32 Run::checkDeadline(ExTimer* timer, ExCbInfo*) {
+    // A millisecond-aligned timer can wake early. Always recheck the
+    // monotonic clock rather than treating a wakeup as expiration.
+    const uint64 left = remaining();
+    if (left) timer->start(static_cast<uint32>(std::min<uint64>(left, UINT32_MAX)));
+    else (void)cancelled();
+    return Ex_Continue;
 }
 
 bool Run::checkControl() {
@@ -129,13 +146,18 @@ uint32 Run::poll(ExTimer*, ExCbInfo*) {
 
 void Run::process() {
     if (cancelled()) return;
-    ExTimer control;
+    ExTimer control, limit;
     control.init(&watch, this, &Run::poll);
     control.start(1, 20);
+    if (opt.deadline) {
+        limit.init(&watch, this, &Run::checkDeadline);
+        checkDeadline(&limit, nullptr);
+    }
     const bool measure = isNetwork(opt.test) || isDevice(opt.test);
     if (measure) startAllocations();
     (void)watch.process();
     if (measure) stopAllocations(stats);
+    limit.fini();
     control.fini();
 }
 
@@ -153,7 +175,8 @@ void reportLive(const Run& run) {
 int execute(ExWatch& main, const Options& options, std::string& last) {
     stop.store(false, std::memory_order_relaxed);
     // Main Watch also owns the listener when --workers 0 is selected.
-    if (!main.init(WatchNet::IoCapacity, 0) || !main.enter()) {
+    static ExWatch::Storage<WatchNet::IoCapacity> mainStorage;
+    if (!main.init(mainStorage, 0) || !main.enter()) {
         (void)main.fini();
         std::fputs("Cannot initialize Main Watch\n", stderr);
         return 1;
@@ -162,17 +185,20 @@ int execute(ExWatch& main, const Options& options, std::string& last) {
     const bool device = isDevice(options.test);
     const bool threaded = (network || device) && options.workers;
     Stats stats;
-    std::unique_ptr<ExWatch> worker;
+    // Storage must outlive the worker even when startup fails.
+    ExWatch::Storage<WatchNet::IoCapacity> workerStorage;
+    std::optional<WatchNet> net;
+    std::optional<ExWatch> dev;
+    ExWatch* worker = nullptr;
     if (threaded) {
-        if (network) worker = std::make_unique<WatchNet>();
-        else worker = std::make_unique<ExWatch>("Dev");
+        if (network) worker = &net.emplace();
+        else worker = &dev.emplace("Dev");
     }
     Run run(worker ? *worker : main, options, stats);
     if (worker) {
         IoWorker task{run, main};
         worker->hookProcess = ExHookProc(&task, &IoWorker::process);
-        const size_t capacity = network ? WatchNet::IoCapacity : 32;
-        if (!worker->init(capacity, 4U * 1024U * 1024U)) run.fail("worker startup");
+        if (!worker->init(workerStorage, 4U * 1024U * 1024U)) run.fail("worker startup");
         else {
             (void)main.process();
             if (!worker->fini()) run.fail("worker shutdown");

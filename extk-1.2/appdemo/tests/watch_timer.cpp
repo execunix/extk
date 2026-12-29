@@ -1,9 +1,9 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
-#include "ex2.h"
+#include "extk2.h"
 #include <cassert>
 #include <cstdio>
 #include <optional>
@@ -177,6 +177,42 @@ void ordering(Watch& watch) {
         assert(!timer.isActive());
     }
     assert(watch.waitAt(50) == idle);
+}
+
+void precision(Watch& watch) {
+    Recorder sink;
+    ExTimer timer;
+    assert(!timer.startUs(0) && !timer.startAt(0));
+    timer.init(&watch, &sink, &Recorder::record);
+    const uint64 before = ExGetTickCount();
+    assert(timer.startUs(125));
+    const uint64 due = timer;
+    assert(due >= before + 125 && due <= ExGetTickCount() + 125);
+    assert(watch.fire(due - 1) == 1 && !sink.count);
+    assert(watch.fire(due) == idle && sink.count == 1);
+
+    // Reject ambiguous timestamps without replacing the valid schedule.
+    constexpr uint64 span = uint64{1} << 62;
+    assert(timer.startAt(due, 101));
+    assert(!timer.startUs(span) && !timer.startAt(due, span));
+    assert(!timer.startAt(ExGetTickCount() + 2 * span) && timer.isActive());
+    assert(static_cast<uint64>(timer) == due);
+    assert(watch.fire(due + 347) == 57 && sink.count == 2);
+    assert(static_cast<uint64>(timer) == due + 404);
+    assert(watch.fire(due + 505) == 101 && sink.count == 3);
+    assert(static_cast<uint64>(timer) == due + 606);
+
+    // A late first dispatch can skip across wrap without a catch-up loop.
+    assert(timer.startAt(~uint64{0} - 13, 7));
+    assert(watch.fire(2) == 5 && sink.count == 4);
+    assert(static_cast<uint64>(timer) == 7);
+    assert(timer.startUs(span - 1));
+    assert(watch.waitAt(ExGetTickCount()) == idle);
+    timer.start(1, 1);
+    const uint64 ms = timer;
+    assert(ms % 1000 == 0 && watch.fire(ms + 1500) == 1 && sink.count == 5);
+    timer.fini();
+    assert(!timer.startAt(due) && watch.waitAt(ms) == idle);
 }
 
 void wraparound(Watch& watch) {
@@ -378,6 +414,7 @@ int main(int, char** argv) {
     Watch watch;
     ExInitProcess(&watch, argv[0]);
     ordering(watch);
+    precision(watch);
     wraparound(watch);
     mixedOrdering(watch);
     senders(watch);

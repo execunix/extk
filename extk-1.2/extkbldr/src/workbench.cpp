@@ -1,10 +1,10 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MPL-2.0
  */
 
 #include "editwin.h"
-#include <ettextlayout.h>
+#include <extextlayout.h>
 #include "editorstyle.h"
 #include "worklist.h"
 
@@ -33,12 +33,12 @@ void label(T* control, const std::string& text) {
 }
 
 std::string displayName(const std::string& path) {
-    const auto name = etBaseName(path);
+    const auto name = exBaseName(path);
     return name.empty() ? path : name;
 }
 
 // Use line art so the icons do not depend on a particular symbol font.
-class ActivityButton final : public EtXmlButton {
+class ActivityButton final : public ExXmlButton {
 public:
     static ActivityButton* create(ExWidget* parent, SideView page, const char* title) {
         auto* b = new ActivityButton;
@@ -53,7 +53,7 @@ public:
 private:
     SideView page = SideView::Files;
 
-    void paint(ExCairo& cr, const ExCairo::Rect& rc) override {
+    void paint(Exgl& cr, const Exgl::Rect& rc) override {
         auto* c = cr.cr();
         const bool active = bg == activeColor;
         const bool hover = getFlags(Ex_PtrEntered) != 0U;
@@ -62,54 +62,54 @@ private:
         if (active) fillRoundRect(c, {rc.x, rc.y, 3., rc.h}, 0., activeColor);
         const bool caption = rc.h >= 47.;
         const double cy = rc.y + (rc.h - (caption ? 15. : 0.)) * .5;
-        cr_save(c);
-        cr_translate(c, rc.x + rc.w * .5 - 12., std::floor(cy) - 12.);
-        cr_set_line_width(c, 1.65);
-        cr_set_line_cap(c, CR_LINE_CAP_ROUND);
-        cr_set_line_join(c, CR_LINE_JOIN_ROUND);
+        exgl_save(c);
+        exgl_translate(c, rc.x + rc.w * .5 - 12., std::floor(cy) - 12.);
+        exgl_set_line_width(c, 1.65);
+        exgl_set_line_cap(c, EXGL_LINE_CAP_ROUND);
+        exgl_set_line_join(c, EXGL_LINE_JOIN_ROUND);
         source(c, ink);
         switch (page) {
             case SideView::Files:
-                cr_move_to(c, 5., 18.); cr_line_to(c, 2., 18.); cr_line_to(c, 2., 2.);
-                cr_line_to(c, 14., 2.); cr_line_to(c, 14., 4.);
-                cr_move_to(c, 7., 6.); cr_line_to(c, 16., 6.); cr_line_to(c, 22., 12.);
-                cr_line_to(c, 22., 22.); cr_line_to(c, 7., 22.); cr_close_path(c);
-                cr_move_to(c, 16., 6.); cr_line_to(c, 16., 12.); cr_line_to(c, 22., 12.);
+                exgl_move_to(c, 5., 18.); exgl_line_to(c, 2., 18.); exgl_line_to(c, 2., 2.);
+                exgl_line_to(c, 14., 2.); exgl_line_to(c, 14., 4.);
+                exgl_move_to(c, 7., 6.); exgl_line_to(c, 16., 6.); exgl_line_to(c, 22., 12.);
+                exgl_line_to(c, 22., 22.); exgl_line_to(c, 7., 22.); exgl_close_path(c);
+                exgl_move_to(c, 16., 6.); exgl_line_to(c, 16., 12.); exgl_line_to(c, 22., 12.);
                 break;
             case SideView::Search:
-                cr_arc(c, 14., 10., 8., 0., 6.2831853);
-                cr_move_to(c, 8., 16.); cr_line_to(c, 2., 22.);
+                exgl_arc(c, 14., 10., 8., 0., 6.2831853);
+                exgl_move_to(c, 8., 16.); exgl_line_to(c, 2., 22.);
                 break;
             case SideView::Widgets:
-                cr_rectangle(c, 2., 3., 8., 8.); cr_rectangle(c, 2., 14., 8., 8.);
-                cr_rectangle(c, 13., 14., 8., 8.);
-                cr_move_to(c, 17.5, 1.); cr_line_to(c, 23., 6.5);
-                cr_line_to(c, 17.5, 12.); cr_line_to(c, 12., 6.5); cr_close_path(c);
+                exgl_rectangle(c, 2., 3., 8., 8.); exgl_rectangle(c, 2., 14., 8., 8.);
+                exgl_rectangle(c, 13., 14., 8., 8.);
+                exgl_move_to(c, 17.5, 1.); exgl_line_to(c, 23., 6.5);
+                exgl_line_to(c, 17.5, 12.); exgl_line_to(c, 12., 6.5); exgl_close_path(c);
                 break;
             case SideView::Settings:
                 for (int i = 0; i < 3; ++i) {
                     const double x = i == 1 ? 16. : 8., y = 5. + i * 7.;
-                    cr_move_to(c, 2., y); cr_line_to(c, x - 2.5, y);
-                    cr_move_to(c, x + 2.5, y); cr_line_to(c, 22., y);
-                    cr_move_to(c, x + 2.5, y); cr_arc(c, x, y, 2.5, 0., 6.2831853);
+                    exgl_move_to(c, 2., y); exgl_line_to(c, x - 2.5, y);
+                    exgl_move_to(c, x + 2.5, y); exgl_line_to(c, 22., y);
+                    exgl_move_to(c, x + 2.5, y); exgl_arc(c, x, y, 2.5, 0., 6.2831853);
                 }
                 break;
             case SideView::Preview:
-                cr_rectangle(c, 1., 3., 22., 15.);
-                cr_move_to(c, 12., 18.); cr_line_to(c, 12., 22.);
-                cr_move_to(c, 7., 22.); cr_line_to(c, 17., 22.);
-                cr_move_to(c, 10., 7.); cr_line_to(c, 15., 10.5); cr_line_to(c, 10., 14.); cr_close_path(c);
+                exgl_rectangle(c, 1., 3., 22., 15.);
+                exgl_move_to(c, 12., 18.); exgl_line_to(c, 12., 22.);
+                exgl_move_to(c, 7., 22.); exgl_line_to(c, 17., 22.);
+                exgl_move_to(c, 10., 7.); exgl_line_to(c, 15., 10.5); exgl_line_to(c, 10., 14.); exgl_close_path(c);
                 break;
         }
-        cr_stroke(c);
-        cr_restore(c);
-        if (caption) drawText(cr, text, {rc.x, rc.y + rc.h - 21., rc.w, 16.}, EtAlignCenter, EtAlignMiddle, ink);
+        exgl_stroke(c);
+        exgl_restore(c);
+        if (caption) drawText(cr, text, {rc.x, rc.y + rc.h - 21., rc.w, 16.}, ExAlignCenter, ExAlignMiddle, ink);
     }
 };
 
-class DocumentTab final : public EtXmlButton {
+class DocumentTab final : public ExXmlButton {
 public:
-    static DocumentTab* create(EtWidget* parent, bool source) {
+    static DocumentTab* create(ExBasic* parent, bool source) {
         auto* tab = new DocumentTab;
         tab->setFlags(Ex_FreeMemory);
         tab->uiInit(parent);
@@ -122,44 +122,44 @@ public:
 private:
     bool isSource = false;
 
-    std::string tabTitle(ExCairo& cr, float64 width) const {
+    std::string tabTitle(Exgl& cr, float64 width) const {
         auto* face = fontFace();
         if (!face) return {};
         cr.set_font(face, fontPx());
-        EtTextLayout title, dots;
+        ExTextLayout title, dots;
         if (!title.shape(cr.cr(), text)) return {};
         if (title.width() <= width) return text;
         dots.shape(cr.cr(), "...");
         const double available = width - dots.width();
         size_t end = title.byteAt(available);
-        if (title.xAt(end) > available) end = etPrevGrapheme(text, end);
+        if (title.xAt(end) > available) end = exPrevGrapheme(text, end);
         return text.substr(0, end) + "...";
     }
 
-    void paint(ExCairo& cr, const ExCairo::Rect& rc) override {
+    void paint(Exgl& cr, const Exgl::Rect& rc) override {
         const bool active = bg == cDesign;
         const bool hover = getFlags(Ex_PtrEntered) != 0;
         fillRoundRect(cr.cr(), rc, 0., active || !hover ? bg : cButton);
         if (active) fillRoundRect(cr.cr(), {rc.x, rc.y, rc.w, 2.}, 0., activeColor);
-        drawText(cr, isSource ? "</>" : "UI", {rc.x + 6., rc.y, 24., rc.h}, EtAlignCenter, EtAlignMiddle,
+        drawText(cr, isSource ? "</>" : "UI", {rc.x + 6., rc.y, 24., rc.h}, ExAlignCenter, ExAlignMiddle,
                  isSource ? 0xFF4EC9B0U : cSet, 12.);
-        const ExCairo::Rect title{rc.x + 35., rc.y, rc.w - (isSource ? 61. : 40.), rc.h};
-        cr_save(cr.cr());
-        cr_rectangle(cr.cr(), title.x, title.y, title.w, title.h);
-        cr_clip(cr.cr());
-        drawText(cr, tabTitle(cr, title.w), title, EtAlignLeft, EtAlignMiddle, active || hover ? white : cDim);
-        cr_restore(cr.cr());
+        const Exgl::Rect title{rc.x + 35., rc.y, rc.w - (isSource ? 61. : 40.), rc.h};
+        exgl_save(cr.cr());
+        exgl_rectangle(cr.cr(), title.x, title.y, title.w, title.h);
+        exgl_clip(cr.cr());
+        drawText(cr, tabTitle(cr, title.w), title, ExAlignLeft, ExAlignMiddle, active || hover ? white : cDim);
+        exgl_restore(cr.cr());
         if (isSource) drawText(cr, "×", {rc.x + rc.w - 24., rc.y, 24., rc.h},
-                               EtAlignCenter, EtAlignMiddle, cText, 16.);
+                               ExAlignCenter, ExAlignMiddle, cText, 16.);
     }
 
     uint32 onInput(ExCbInfo* info) override {
         if (isSource && info->type == Ex_CbActivate && info->exmsg &&
             info->exmsg->message == WM_LBUTTONUP && localX(info) >= getW() - 24) {
-            emit(EtEvent::Click, 1);
+            emit(ExEvent::Click, 1);
             return Ex_Break;
         }
-        return EtXmlButton::onInput(info);
+        return ExXmlButton::onInput(info);
     }
 };
 
@@ -167,16 +167,16 @@ private:
 
 void EditorView::buildWorkbench() {
     const int32 height = winH - kMenuH - kStatusH;
-    auto* rail = EtPanel::create(chromeRoot);
+    auto* rail = ExPanel::create(chromeRoot);
     rail->setGeometry(0, kMenuH, kRailW, height);
-    rail->setAnchor(EtAnchorLeft | EtAnchorTop | EtAnchorBottom);
+    rail->setAnchor(ExAnchorLeft | ExAnchorTop | ExAnchorBottom);
     rail->setBg(railColor);
     const char* names[] = {"파일", "검색", "위젯", "설정", "미리보기"};
     for (size_t i = 0; i < activities.size(); ++i) {
         const auto page = static_cast<SideView>(i);
         auto* button = ActivityButton::create(rail, page, names[i]);
         activities[i] = button;
-        button->on(EtEvent::Click, [this, page](EtWidget&, int32) {
+        button->on(ExEvent::Click, [this, page](ExBasic&, int32) {
             if (side == page && sideVisible && !(textMode && page >= SideView::Widgets)) {
                 if (!commitFocused()) return;
                 sideVisible = false;
@@ -189,23 +189,23 @@ void EditorView::buildWorkbench() {
             panes[i] = pnlLeft;
             continue;
         }
-        auto* pane = EtPanel::create(chromeRoot);
+        auto* pane = ExPanel::create(chromeRoot);
         panes[i] = pane;
         pane->setBg(cPanel);
         pane->setGeometry(kRailW, kMenuH, kLeftW, height);
-        pane->setAnchor(EtAnchorLeft | EtAnchorTop | EtAnchorBottom);
+        pane->setAnchor(ExAnchorLeft | ExAnchorTop | ExAnchorBottom);
         pane->setVisible(false);
     }
     buildFilePane();
     buildSettingsPane();
     buildPreviewPane();
     for (auto* list : {fileList, hitList, moduleList}) {
-        list->on(EtEvent::Click, [this, list](EtWidget&, int32 i) { openSideItem(list, i); });
+        list->on(ExEvent::Click, [this, list](ExBasic&, int32 i) { openSideItem(list, i); });
     }
     designTab = DocumentTab::create(pnlTool, false);
-    designTab->on(EtEvent::Click, [this](EtWidget&, int32) { showDesigner(); });
+    designTab->on(ExEvent::Click, [this](ExBasic&, int32) { showDesigner(); });
     textTab = DocumentTab::create(pnlTool, true);
-    textTab->on(EtEvent::Click, [this](EtWidget&, int32 close) {
+    textTab->on(ExEvent::Click, [this](ExBasic&, int32 close) {
         if (close) closeText();
         else if (commitFocused()) activateText();
     });
@@ -220,9 +220,9 @@ void EditorView::buildFilePane() {
     mkLabel(pane, margin, 6, inner, 24, "파일 탐색기", cText);
     const auto action = [&](int x, int w, const char* text, auto run) {
         auto* b = mkButton(pane, x, 39, w, 26, text, cButton, 12);
-        b->on(EtEvent::Click, [run](EtWidget&, int32) { run(); });
+        b->on(ExEvent::Click, [run](ExBasic&, int32) { run(); });
     };
-    action(12, 44, "상위", [this] { browse(etJoinPath(workDir, "..")); });
+    action(12, 44, "상위", [this] { browse(exJoinPath(workDir, "..")); });
     action(60, 62, "새로고침", [this] { refreshFiles(); });
     action(126, 44, "열기", [this] { cmdOpen(); });
     action(174, 58, "새 파일", [this] { newText(); });
@@ -235,7 +235,7 @@ void EditorView::buildFilePane() {
     queryField->setGeometry(margin, 39, inner - 57, 28);
     queryField->setPlaceholder("검색어 입력");
     auto* find = mkButton(pane, 181, 39, 51, 28, "검색", cAccent);
-    find->on(EtEvent::Click, [this](EtWidget&, int32) { search(queryField->getText()); });
+    find->on(ExEvent::Click, [this](ExBasic&, int32) { search(queryField->getText()); });
     searchScope = mkLabel(pane, margin, 74, inner, 20, "", cDim, 12);
     resultLabel = mkLabel(pane, margin, 96, inner, 25, "하위 폴더를 포함합니다.", cSet, 12);
     hitList = WorkList::create(pane, 124, 48);
@@ -282,14 +282,14 @@ void EditorView::buildSettingsPane() {
     widthField = dimension(margin, "화면 너비", "w");
     heightField = dimension(127, "화면 높이", "h");
     auto* save = mkButton(pane, margin, 195, 105, 28, "저장", cAccent);
-    save->on(EtEvent::Click, [this](EtWidget&, int32) { cmdSave(); });
+    save->on(ExEvent::Click, [this](ExBasic&, int32) { cmdSave(); });
     auto* load = mkButton(pane, 127, 195, 105, 28, "프로젝트 열기");
-    load->on(EtEvent::Click, [this](EtWidget&, int32) { cmdOpen(); });
+    load->on(ExEvent::Click, [this](ExBasic&, int32) { cmdOpen(); });
     startupLabel = mkLabel(pane, margin, 235, inner, 26, "", cDim, 12);
     moduleList = WorkList::create(pane, 268, 28);
 }
 
-void EditorView::openSideItem(EtListBox* list, int32 index, bool enter) {
+void EditorView::openSideItem(ExListBox* list, int32 index, bool enter) {
     if (index < 0 || index >= list->getItemCount()) return;
     // A double click must never count as confirmation to discard edits.
     if (!enter) confirmPending.clear();
@@ -324,7 +324,7 @@ void EditorView::updateSettings() {
     if (project) {
         for (const auto& module : project->modules) {
             if (module.id == activeModule) active = static_cast<int32>(modules.size());
-            modules.push_back(module.id + (module.kind == EtProjectModule::Window ? "   ·   Window" : "   ·   Dialog"));
+            modules.push_back(module.id + (module.kind == ExProjectModule::Window ? "   ·   Window" : "   ·   Dialog"));
         }
     }
     static_cast<WorkList*>(moduleList)->populate(std::move(modules));
@@ -339,11 +339,11 @@ void EditorView::buildPreviewPane() {
     mkLabel(pane, margin, 104, inner, 20, "화면 크기", cDim, 12);
     for (size_t i = 0; i < scaleButtons.size(); ++i) {
         auto* b = mkButton(pane, margin + int32(i) * 75, 130, 70, 28, std::to_string(scales[i]) + "%");
-        b->on(EtEvent::Click, [this, i](EtWidget&, int32) { setPreviewScale(scales[i]); });
+        b->on(ExEvent::Click, [this, i](ExBasic&, int32) { setPreviewScale(scales[i]); });
         scaleButtons[i] = b;
     }
     previewToggle = mkButton(pane, margin, 176, inner, 30, "", cAccent);
-    previewToggle->on(EtEvent::Click, [this](EtWidget&, int32) { cmdTest(!testMode); });
+    previewToggle->on(ExEvent::Click, [this](ExBasic&, int32) { cmdTest(!testMode); });
     mkLabel(pane, margin, 218, inner, 20, "화면을 조작하면 아래 상태 표시줄에", cDim, 12);
     mkLabel(pane, margin, 238, inner, 20, "이벤트와 연결된 함수가 표시됩니다.", cDim, 12);
 }
@@ -352,7 +352,7 @@ int32 EditorView::contentLeft() const noexcept {
     return kRailW + (sideVisible ? kLeftW : 0);
 }
 
-EtListBox* EditorView::sideList() const noexcept {
+ExListBox* EditorView::sideList() const noexcept {
     if (!sideVisible) return nullptr;
     switch (side) {
         case SideView::Files: return fileList;
@@ -510,7 +510,7 @@ bool EditorView::browse(const std::string& path) {
     label(folderLabel, displayName(workDir) + "    " + std::to_string(entries.size()));
     static_cast<WorkList*>(fileList)->populateFiles(entries);
     const auto& current = textMode ? textEditor->path() : ed.getPath();
-    const auto name = etBaseName(current);
+    const auto name = exBaseName(current);
     for (size_t i = 0; i < entries.size(); ++i) {
         if (entries[i].name == name && sameWorkFile(entries[i].path, current)) {
             fileList->setSelected(static_cast<int32>(i));
@@ -645,15 +645,15 @@ bool EditorView::chooseFile(const std::string& path) {
     if (dialogOpen() || !commitFocused()) return false;
     const auto extension = ExPath::extension(path);
     if (extension != "xml" && extension != "XML") return openText(path);
-    EtXmlError parseError;
-    auto root = EtXml::parseFile(path, parseError);
+    ExXmlError parseError;
+    auto root = ExXml::parseFile(path, parseError);
     if (!root || (root->name != "Screen" && root->name != "Project")) return openText(path);
     if (!canSaveDesign(path) || !confirmDiscard(("open:" + path).c_str())) return false;
     return openFile(path);
 }
 
 void EditorView::saveTextAs() {
-    const auto initial = textEditor->path().empty() ? etJoinPath(workDir, "untitled.txt") : textEditor->path();
+    const auto initial = textEditor->path().empty() ? exJoinPath(workDir, "untitled.txt") : textEditor->path();
     if (!fileDlg.start(true, initial, [this](bool chosen, const std::string& name) {
         if (chosen) saveText(name);
         else status("저장을 취소했습니다.");
@@ -671,10 +671,10 @@ bool EditorView::saveText(const std::string& path) {
         // Never invalidate the mounted document. Check links against the edited
         // source before committing either a manifest or one of its screens.
         if (project) {
-            EtProject checked;
+            ExProject checked;
             const auto xml = sameWorkFile(path, project->path) ? textEditor->text() : project->toXml();
-            if (!EtProject::parse(xml, project->path, checked, error, [&](const std::string& file, std::string& data) {
-                    const auto resolved = EtModel::resolve(etDirName(project->path), file);
+            if (!ExProject::parse(xml, project->path, checked, error, [&](const std::string& file, std::string& data) {
+                    const auto resolved = ExModel::resolve(exDirName(project->path), file);
                     if (!sameWorkFile(path, resolved)) return readWorkText(resolved, data, error);
                     data = textEditor->text();
                     return true;
@@ -683,8 +683,8 @@ bool EditorView::saveText(const std::string& path) {
                 return false;
             }
         } else {
-            EtModel checked;
-            if (!EtModel::parseString(textEditor->text(), ed.baseDir(), checked)) {
+            ExModel checked;
+            if (!ExModel::parseString(textEditor->text(), ed.baseDir(), checked)) {
                 status(checked.report(), true);
                 return false;
             }
@@ -719,8 +719,8 @@ void EditorView::changeFontSize(int32 step) {
         if (auto* combo = openCombo()) combo->close();
         // The preview and its widgets use the sizes specified by the document.
         for (auto* child = chromeRoot->getChildHead(); child; child = child->getBroNext()) {
-            if (child == pnlDesign || child == textEditor || !ExIsBase<EtWidget>(child)) continue;
-            shiftFonts(static_cast<EtWidget*>(child), next - fontOffset);
+            if (child == pnlDesign || child == textEditor || !ExIsBase<ExBasic>(child)) continue;
+            shiftFonts(static_cast<ExBasic*>(child), next - fontOffset);
         }
         fontOffset = next;
         fileDlg.setFontOffset(next);
@@ -728,10 +728,10 @@ void EditorView::changeFontSize(int32 step) {
     status("빌더 글자 크기 " + std::to_string(kFontSize + fontOffset) + " px   ·   기본값 Ctrl+0");
 }
 
-bool EditorView::workbenchKey(const EtKey& k) {
-    const bool ctrl = (k.mods & EtModCtrl) != 0U;
-    const bool shift = (k.mods & EtModShift) != 0U;
-    if (ctrl && k.code == EtKeyCode::Char) {
+bool EditorView::workbenchKey(const ExKey& k) {
+    const bool ctrl = (k.mods & ExModCtrl) != 0U;
+    const bool shift = (k.mods & ExModShift) != 0U;
+    if (ctrl && k.code == ExKeyCode::Char) {
         switch (k.ch) {
             case U'f': showSide(SideView::Search); return true;
             case U'o': cmdOpen(); return true;
@@ -747,12 +747,12 @@ bool EditorView::workbenchKey(const EtKey& k) {
                 return true;
         }
     }
-    if (focus && ctrl && k.code == EtKeyCode::Char && k.ch == U'u') {
+    if (focus && ctrl && k.code == ExKeyCode::Char && k.ch == U'u') {
         focus->selectAll();
         focus->backspace();
         return true;
     }
-    if (focus == queryField && k.code == EtKeyCode::Return) {
+    if (focus == queryField && k.code == ExKeyCode::Return) {
         if (commitFocused()) {
             search(queryField->getText());
             if (!matches.empty()) {
@@ -764,7 +764,7 @@ bool EditorView::workbenchKey(const EtKey& k) {
     }
     if (focus) return false;
     if (auto* list = sideList(); list && list != lstTree && host.window()->getFocused() == list && !ctrl) {
-        if (k.code == EtKeyCode::Return) {
+        if (k.code == ExKeyCode::Return) {
             openSideItem(list, list->getSelected(), true);
             return true;
         }
@@ -772,12 +772,12 @@ bool EditorView::workbenchKey(const EtKey& k) {
             confirmPending.clear();
             status("열기를 취소했습니다.");
         }
-        if (k.code == EtKeyCode::Escape) {
+        if (k.code == ExKeyCode::Escape) {
             if (textMode) host.window()->giveFocus(textEditor);
             else host.window()->giveFocus(nullptr);
             return true;
         }
-        (void)EtHost::dispatchKeyTo(*panes[indexOf(side)], k);
+        (void)ExHost::dispatchKeyTo(*panes[indexOf(side)], k);
         return true;
     }
     if (!textMode) return false;

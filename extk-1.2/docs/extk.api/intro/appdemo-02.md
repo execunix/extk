@@ -68,6 +68,8 @@ GUI 스레드는 [CoreTest](../../../appdemo/src/coretest.cpp)로 `appcore`를 �
 
 GUI 스레드는 일반 모드에서는 [33밀리초 간격의 타이머](../../../appdemo/src/view/wgtchannels.cpp)로, [부하 시험](../../refdoc/ko/app/appdemo.md#stress-test)에서는 목표 FPS에 맞춰 터미널을 갱신합니다. [WatchNet::syncChannels()](../../../appdemo/src/watchnet.h)는 한 번의 잠금으로 네 채널에 공통 설정을 전달하고 응답 기록을 복사합니다. 작업 스레드에서 `applyChannels()`가 TCP 클라이언트에 설정을 적용합니다. GUI 스레드는 잠금을 풀고 파이프 입출력과 그리기를 처리합니다.
 
+[`WatchNet::Storage`](../../../appdemo/src/watchnet.h)는 워치 저장소, 채널별 입출력 원형 버퍼와 네 클라이언트가 공유하는 프레임 한 개를 담습니다. 워커는 클라이언트를 순서대로 처리합니다. 다음 클라이언트가 프레임을 다시 쓰기 전에 각 소켓이 보내지 못한 바이트를 자체 버퍼로 복사합니다. 설정을 바꾸면 `pauseStatus()`가 새 요청을 멈추고 네 채널의 응답을 모두 검증할 때까지 기다립니다. 검증하지 못한 요청이 남으면 연결을 끊고 다시 연결한 뒤 설정을 바꿔주세요.
+
 `Disconnect`를 누르면 `WatchNet`이 네 소켓을 정리하고 작업 스레드를 종료합니다. 메인 스레드와 GUI 스레드는 계속 동작합니다. [4채널 구조도](../../refdoc/ko/app/appdemo.md#4채널-연동-구조)와 [설정 변경 예제](appcore-04.md#62-4채널-연결과-설정-변경)에서 제어 명령과 응답을 확인하면 됩니다.
 
 ### 2.1. 워치 시험의 시작과 종료 훅
@@ -83,7 +85,7 @@ hookCleanup = ExHookProc(this, &WatchDev::cleanup);
 return ExWatch::init(16UL, 32U*1024U*1024UL);
 ```
 
-[ExWatch::proc()](../../../libex2/exwatch.cpp)는 작업 스레드에서 시작, 처리, 종료 훅을 차례로 호출합니다. [WatchDev::process()](../../../appdemo/src/watch.cpp)는 `ExWatch::process()`를 호출하므로 준비와 정리 과정만 바꿔도 기본 이벤트 루프를 그대로 사용할 수 있습니다.
+[ExWatch::proc()](../../../libex2/excu/exwatch.cpp)는 작업 스레드에서 시작, 처리, 종료 훅을 차례로 호출합니다. [WatchDev::process()](../../../appdemo/src/watch.cpp)는 `ExWatch::process()`를 호출하므로 준비와 정리 과정만 바꿔도 기본 이벤트 루프를 그대로 사용할 수 있습니다.
 
 ## 3. 시작 순서
 
@@ -117,7 +119,7 @@ wdtimer.start(1000U, 1000U);
 
 ## 4. 플랫폼별 감시 대상
 
-[ioAdd()](../../../libex2/exwatch.h)는 Linux에서 파일 디스크립터(fd)를, Windows에서 핸들(`HANDLE`)을 감시합니다. `appdemo`는 아래와 같이 입력을 처리할 스레드의 워치에 콜백을 등록합니다.
+[ioAdd()](../../../libex2/excu/exwatch.h)는 Linux에서 파일 디스크립터(fd)를, Windows에서 핸들(`HANDLE`)을 감시합니다. `appdemo`는 아래와 같이 입력을 처리할 스레드의 워치에 콜백을 등록합니다.
 
 | 환경과 입력 | 등록하는 워치 | 처리 함수 |
 | --- | --- | --- |
@@ -270,7 +272,7 @@ Main  Main Watch의 process() 종료
         → ExApp::fini(retCode)
 ```
 
-위 순서는 Linux에서 `halt` 명령으로 GUI 루프를 끝냈을 때의 예입니다. `gWatchGui.startup()`이나 `gLcdOut.init()`이 실패하면 메인 스레드는 `saveEnv()`와 `sync()`를 건너뜁니다. `LOG_BACKTRACE`를 켠 빌드에서 `SIGTERM`을 받으면 `exWatchMain->setHalt()`가 메인 스레드를 깨웁니다. [ExApp::runGui()](../../../libex2/exapp.cpp)는 메인 스레드가 잠금을 푼 뒤 GUI 스레드에 정지를 요청하고 종료를 기다립니다.
+위 순서는 Linux에서 `halt` 명령으로 GUI 루프를 끝냈을 때의 예입니다. `gWatchGui.startup()`이나 `gLcdOut.init()`이 실패하면 메인 스레드는 `saveEnv()`와 `sync()`를 건너뜁니다. `LOG_BACKTRACE`를 켠 빌드에서 `SIGTERM`을 받으면 `exWatchMain->setHalt()`가 메인 스레드를 깨웁니다. [ExApp::runGui()](../../../libex2/extk/exapp.cpp)는 메인 스레드가 잠금을 푼 뒤 GUI 스레드에 정지를 요청하고 종료를 기다립니다.
 
 ## 마치며
 
@@ -283,4 +285,4 @@ Main  Main Watch의 process() 종료
 - 소스: [github.com/execunix/extk](https://github.com/execunix/extk) (`extk-1.2/appdemo/src/appdemo.cpp`, `watch.h`, `watch.cpp`)
 - [[appdemo-01] extk appdemo 예제 사용법 (extk 1.2)](appdemo-01.md)
 - [[libex2-03] ExWatch의 Windows와 Linux 이벤트 루프 및 동기화](libex2-03.md)
-- 라이선스: GPL-2.0+
+- 라이선스: MIT

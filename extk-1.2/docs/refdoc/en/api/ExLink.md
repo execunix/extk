@@ -4,7 +4,7 @@
 
 Check whether a listener is still connected or disconnect that listener.
 
-[libex2/exlink.h](../../../../libex2/exlink.h) · [libex2/exlink.cpp](../../../../libex2/exlink.cpp)
+[libex2/excu/exlink.h](../../../../libex2/excu/exlink.h) · [libex2/excu/exlink.cpp](../../../../libex2/excu/exlink.cpp)
 
 [`ExLink`](#exlink) · [`linked`](#linked) · [`unlink`](#unlink)
 
@@ -15,7 +15,7 @@ Create an empty handle with no listener.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExLink() noexcept = default;
 ```
@@ -38,7 +38,7 @@ Lifetime management. Use in the owner's event loop.
 
 **See also**
 
-[`ExWidget::link`](ExWidget.md#link) · [`EtButton::linkGroup`](EtButton.md#linkgroup) · [`ExLink::linked`](ExLink.md#linked) · [`ExLink::unlink`](ExLink.md#unlink) · [Examples](#examples)
+[`ExWidget::link`](ExWidget.md#link) · [`ExButton::linkGroup`](ExButton.md#linkgroup) · [`ExLink::linked`](ExLink.md#linked) · [`ExLink::unlink`](ExLink.md#unlink) · [Examples](#examples)
 
 ## linked
 
@@ -47,7 +47,7 @@ Check whether the listener associated with this handle is still linked.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool linked() const noexcept;
 ```
@@ -79,7 +79,7 @@ Unlink the listener associated with this handle.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool unlink() const noexcept;
 ```
@@ -111,7 +111,7 @@ Lifetime management. Use in the owner's event loop.
 This counter tracks activations of one `ExWidget` at a time. `observe()` unlinks the previous listener before linking the next one, so observing the same widget twice never counts a single activation twice.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 struct ClickCounter {
     uint32 clicks = 0;
@@ -138,4 +138,4 @@ struct ClickCounter {
 
 Start with two initialized widgets. Call `observe(first)` and then `first.invokeListener(Ex_CbActivate)`. The value of `clicks` is now `1`. Call `observe(second)` and invoke the listener once on each widget. Only the second widget increments `clicks`, bringing it to `2`. Two consecutive calls to `stop()` return `true` and then `false`.
 
-[connection.cpp](../../../../libextk/tests/connection.cpp) · [Back to top](#exlink-api) · [API index](README.md)
+[connection.cpp](../../../../libex2/exux/tests/connection.cpp) · [Back to top](#exlink-api) · [API index](README.md)

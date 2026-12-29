@@ -33,7 +33,7 @@ X11이나 Windows에서 떨어지는 블록을 움직여 가로줄을 채우는 
 | `--snapshot FILE.png` | 게임 윈도우를 열지 않고 초기 화면을 720 × 720 PNG로 저장한 뒤 종료합니다. 출력 디렉터리가 있어야 하며 같은 이름의 파일은 덮어씁니다. |
 | `-h`, `--help` | 실행 방법을 출력하고 종료합니다. |
 
-배포판의 Visual Studio 빌드에서는 `wmain()`이 UTF-16 명령줄을 UTF-8로 변환합니다. 변환에 실패하면 사용법을 처리하기 전에 종료 코드 `1`을 반환합니다. 한글이나 공백이 있는 출력 경로는 `--snapshot "첫 화면.png"`처럼 따옴표로 묶어주세요. [PNG 저장 조건](../api/EtHost.md#renderpng)을 확인해주세요.
+배포판의 Visual Studio 빌드에서는 `wmain()`이 UTF-16 명령줄을 UTF-8로 변환합니다. 변환에 실패하면 사용법을 처리하기 전에 종료 코드 `1`을 반환합니다. 한글이나 공백이 있는 출력 경로는 `--snapshot "첫 화면.png"`처럼 따옴표로 묶어주세요. [PNG 저장 조건](../api/ExHost.md#renderpng)을 확인해주세요.
 
 ## Description
 
@@ -67,12 +67,12 @@ X11이나 Windows에서 떨어지는 블록을 움직여 가로줄을 채우는 
 
 ## Environment
 
-앱 빌드에는 C++17 컴파일러와 Cairo, FreeType 등이 필요합니다. Linux의 X11 구성에는 X11 개발 파일도 필요합니다. 링크 목록은 [앱 Makefile](../../../../apptetris/Makefile)의 `LIBS`와 `ALIBS`에 있습니다. [Windows 기본 구성](#windows에서-빌드하고-실행하기)은 Windows 10 버전 1903 이상에서 내장 ICU와 Cairo를 사용합니다.
+게임 화면은 EXGL로 그립니다. Linux에서는 C++17 컴파일러와 FreeType, ICU, zlib, libpng, libjpeg 개발 파일이 필요합니다. X11 구성에는 X11 개발 파일도 필요합니다. [앱 Makefile](../../../../apptetris/Makefile)의 `LIBS`와 `ALIBS`에서 링크할 라이브러리를 확인하면 됩니다. [Windows 기본 구성](#windows에서-빌드하고-실행하기)은 Windows 10 버전 1903 이상에서 내장 ICU를 사용합니다.
 
 | 항목 | 설명 |
 | --- | --- |
-| `DISPLAY` | X11에서 [`ExApp::initX11()`](../../../../libex2/exapp.cpp)이 접속할 X 서버를 지정합니다. 변수가 설정되지 않으면 `:0.0`에 접속을 시도합니다. 기본 화면의 색 깊이는 24비트 또는 32비트이고 기본 비주얼은 `TrueColor`여야 합니다. |
-| `ET_FONT` | 글꼴 파일을 지정합니다. 비워 두면 기본 빌드 위치를 기준으로 [나눔스퀘어](../../../../appdemo/res/font/NanumSquareEB.ttf)를 먼저 찾습니다. 지정한 글꼴을 열 수 없거나 기본 글꼴이 없으면 [EtRes](../../../../libextk/etcore.cpp)가 다른 후보를 찾습니다. |
+| `DISPLAY` | X11에서 [`ExApp::initX11()`](../../../../libex2/extk/exapp.cpp)이 접속할 X 서버를 지정합니다. 변수가 설정되지 않으면 `:0.0`에 접속을 시도합니다. 기본 화면의 색 깊이는 24비트 또는 32비트이고 기본 비주얼은 `TrueColor`여야 합니다. |
+| `EX_FONT` | 글꼴 파일을 지정합니다. 비워 두면 기본 빌드 위치를 기준으로 [나눔스퀘어](../../../../appdemo/res/font/NanumSquareEB.ttf)를 먼저 찾습니다. 지정한 글꼴을 열 수 없거나 기본 글꼴이 없으면 [ExRes](../../../../libex2/exux/excore.cpp)가 다른 후보를 찾습니다. |
 | `CONF_X11` | Linux에서 `y`는 윈도우와 헤드리스 출력을 지원합니다. `n`은 윈도우 없이 PNG를 생성할 때 사용합니다. 두 구성에서 모두 모델과 UI 테스트를 실행할 수 있습니다. |
 
 ## Files
@@ -80,9 +80,9 @@ X11이나 Windows에서 떨어지는 블록을 움직여 가로줄을 채우는 
 | 경로 | 용도 |
 | --- | --- |
 | [`apptetris/README.md`](../../../../apptetris/README.md) | 빌드와 기본 조작법을 설명합니다. |
-| [`apptetris/src/main.cpp`](../../../../apptetris/src/main.cpp) | 명령줄을 해석합니다. X11과 Windows에서는 [`EtHost::runGui()`](../api/EtHost.md#rungui)로 GUI 스레드에서 윈도우를 열고, `--snapshot`을 지정하면 메인 스레드에서 PNG를 저장합니다. |
+| [`apptetris/src/main.cpp`](../../../../apptetris/src/main.cpp) | 명령줄을 해석합니다. X11과 Windows에서는 [`ExHost::runGui()`](../api/ExHost.md#rungui)로 GUI 스레드에서 윈도우를 열고, `--snapshot`을 지정하면 메인 스레드에서 PNG를 저장합니다. |
 | [VS2022 프로젝트](../../../../build-vs2022/apptetris/apptetris.vcxproj) · [VS2026 프로젝트](../../../../build-vs2026/apptetris/apptetris.vcxproj) | x64용 `apptetris.exe`를 빌드합니다. |
-| [`apptetris/src/gameview.cpp`](../../../../apptetris/src/gameview.cpp) | [EtScreen](../../../../libextk/etwidget.h)의 하위 위젯으로 점수, 진행 막대와 버튼을 배치합니다. [ExTimer::initBound()](../api/ExTimer.md#initbound)로 타이머를 화면 수명에 연결하고 [damage()](../api/ExWidget.md#damage)로 갱신할 영역을 지정합니다. |
+| [`apptetris/src/gameview.cpp`](../../../../apptetris/src/gameview.cpp) | [ExScreen](../../../../libex2/exux/exbasic.h)의 하위 위젯으로 점수, 진행 막대와 버튼을 배치합니다. [ExTimer::initBound()](../api/ExTimer.md#initbound)로 타이머를 화면 수명에 연결하고 [damage()](../api/ExWidget.md#damage)로 갱신할 영역을 지정합니다. |
 | [`apptetris/src/tetris.h`](../../../../apptetris/src/tetris.h) · [`tetris.cpp`](../../../../apptetris/src/tetris.cpp) | 게임 상태와 블록 이동, 충돌, 줄 삭제, 점수 계산을 구현합니다. |
 | [`apptetris/tests/tetris_test.cpp`](../../../../apptetris/tests/tetris_test.cpp) | 초기 상태, 이동과 회전, 즉시 낙하, 일시 정지, 재시작을 검사합니다. |
 | [`apptetris/tests/view_test.cpp`](../../../../apptetris/tests/view_test.cpp) | 키와 마우스 입력, 윈도우 크기 변경, 갱신 영역, 전체 렌더링과의 픽셀 일치, 화면 파괴 후 콜백을 검사합니다. |
@@ -112,7 +112,7 @@ msbuild .\build-vs2026\extk-1.2-vs2026.sln /t:apptetris /p:Configuration=Debug /
 
 실행 파일과 같은 폴더에 `initial.png`가 생깁니다. Visual Studio 2022에서는 `build-vs2022\extk-1.2-x64.sln`을 빌드하고 `build-vs2022` 아래의 실행 파일을 사용합니다. 릴리스 구성에서는 명령의 `Debug`를 `Release`로 바꿔주세요.
 
-FreeType 글꼴에 HarfBuzz를 사용하려면 MSBuild에 `/p:ExtkUseHarfBuzz=true`를 추가하고 [공통 설정](appdemo2.md#windows에서-빌드하고-실행하기)에 따라 HarfBuzz와 ICU의 x64 설치 경로를 지정해주세요.
+[공통 설정](../../../../mkcore/extk-text.props)에서 `ExtkUseHarfBuzz=true`를 선택하면 링크할 라이브러리가 바뀝니다. 게임은 두 설정 모두에서 EXGL로 그리며 PNG 저장에도 Cairo와 HarfBuzz가 필요하지 않습니다.
 
 ### X11에서 실행하기
 
@@ -155,7 +155,7 @@ make -C apptetris CONF_X11=y test-ui
 make -C apptetris CONF_X11=n test-ui
 ```
 
-`test`는 GUI 라이브러리 없이 게임 모델만 빌드합니다. `test-ui`는 [헤드리스 `ExWindow`](../../../../libextk/README.md#디스플레이-없이-png-저장)에서 실행합니다.
+`test`는 GUI 라이브러리 없이 게임 모델만 빌드합니다. `test-ui`는 [헤드리스 `ExWindow`](../../../../libex2/exux/README.md#디스플레이-없이-png-저장)에서 실행합니다.
 
 ## Classification
 

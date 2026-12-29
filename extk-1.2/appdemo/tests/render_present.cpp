@@ -1,11 +1,12 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 // Cairo is linked only into this host-side test as a reference.
 // From extk-1.2, compile with
-// g++ -std=c++17 -DEX_RENDER_EXGL -Ilibex2 appdemo/tests/render_present.cpp libex2/{exglpresent,exscreen,exgeomet}.cpp $(pkg-config --cflags --libs cairo) -o /tmp/render_present
+// g++ -std=c++17 -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk appdemo/tests/render_present.cpp libex2/exgl/exglpresent.cpp libex2/extk/{exscreen,exgeomet}.cpp $(pkg-config --cflags --libs cairo) -o /tmp/render_present
+#include "../../appcommon/appcr.h"
 #include <exglpresent.h>
 #include <cairo.h>
 #include <cassert>
@@ -30,7 +31,7 @@ int main()
         {-4, -5, 40, 32}, {1, 2, 11, 6}, {15, 1, 25, 20}, {10, 8, 11, 9},
         {0, 0, 1, 1}, {20, 21, 22, 23}, {0, 0, 0, 0}
     };
-    ExGlPresenter presenter;
+    ExglPresenter presenter;
     unsigned count = 0;
     for (int degrees : {0, 90, 180, 270, -90}) {
         for (bool centered : {false, true}) {

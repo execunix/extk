@@ -2,7 +2,7 @@
 
 [English](README.en.md)
 
-appdemo2는 [libex2와 libextk](../libextk/README.md)를 함께 사용하는 UX 예제입니다.
+appdemo2는 [libex2와 libextk](../libex2/exux/README.md)를 함께 사용하는 UX 예제입니다.
 `libex2`가 입력과 그리기를 처리하고 `libextk`가 리스트뷰와 대화상자 등 공용 위젯을 제공합니다.
 왼쪽 2단 메뉴에서 페이지를 선택하면 본문이 바뀝니다.
 본문의 버튼으로 카운터를 조절하거나 애니메이션을 재생할 수 있습니다.
@@ -42,12 +42,12 @@ appdemo2/
       drawing.h/.cpp      공통 그리기 도우미(패널, 버튼, 메뉴 항목, 리스트뷰 행,
                           스크롤바, 텍스트, 게이지)
       popupdrag.h/.cpp    모달 제목 드래그와 화면 안에서의 위치 제한
-      wgtbutton.h/.cpp    WgtButton, EtButton에 앱 스킨 적용
+      wgtbutton.h/.cpp    WgtButton, ExButton에 앱 스킨 적용
       wgtmenu.h/.cpp      WgtMenu, 표로 정의한 2단 메뉴
-      wgtlist.h/.cpp      WgtList, EtListView에 앱 스킨 적용
+      wgtlist.h/.cpp      WgtList, ExListView에 앱 스킨 적용
       wgtlistpopup.h/.cpp WgtListPopup, 리스트뷰를 담은 모달 대화상자
       wgtpages.h/.cpp     본문 페이지 3개 (위젯, 애니메이션, 정보)
-      wgtpopup.h/.cpp     모달 메시지 상자 (EtDialog)
+      wgtpopup.h/.cpp     모달 메시지 상자 (ExDialog)
       wgtsettings.h/.cpp 스킨과 언어를 선택하는 모달 대화상자
       wgtuseredit.h/.cpp  이름과 역할을 편집하는 모달 대화상자
       wgtuserlistpopup.h/.cpp 사용자 프로필 목록과 추가·편집·삭제
@@ -108,7 +108,7 @@ Cancel이나 Esc를 누르면 변경 사항이 취소됩니다.
 F2로 태엽 로봇을 열어 **Start/Stop**과 **Slower/Faster**로 재생과 속도를 조절해보면 됩니다.
 다른 페이지로 이동하면 애니메이션이 멈추며, 수동으로 정지한 상태는 돌아온 뒤에도 유지됩니다.
 
-[로봇 페이지](src/view/wgtpages.cpp)는 [EtSurface](../libextk/etsurface.h)를 무대의 자식으로 둡니다.
+[로봇 페이지](src/view/wgtpages.cpp)는 [ExSurface](../libex2/exux/exsurface.h)를 무대의 자식으로 둡니다.
 메인 스레드는 경과 시간을 50ms 단위로 나눠 현재 위상을 계산합니다.
 작업 스레드는 GUI 스레드에서 받은 다음 자세와 색상의 복사본으로 로봇과 그림자를 그립니다.
 GUI 스레드는 현재 위상에 맞는 프레임만 표시하고, 준비되지 않았으면 무대에 직접 그립니다.
@@ -133,7 +133,7 @@ Add와 Edit는 이름·역할 편집기를 엽니다.
 역할 버튼으로 Operator와 Observer 사이를 전환합니다.
 
 - **English**는 일반 영문 키보드입니다.
-- **두벌식**은 [EtHangulInput](../libextk/ethangulinput.h)을 사용합니다.
+- **두벌식**은 [ExHangulInput](../libex2/exux/exhangulinput.h)을 사용합니다.
   영문 키보드에서 `gkrry`는 ‘학교’, Shift를 사용한 `gkRy`는 ‘하꾜’가 됩니다.
 - **운영체제의 한국어 입력기**를 사용할 때는 영문 모드에서 한영을 전환해주세요.
   X11과 Windows에서 조합 중인 문자열은 미리보기로 표시하고, 확정한 글자만 편집 중인 이름에
@@ -223,9 +223,9 @@ make -C appdemo2 -f win32.mk
 외부 라이브러리의 DLL은 실행 환경의 `PATH`에서 찾을 수 있어야 합니다.
 글꼴과 이미지는 [appdemo/res](../appdemo/res/)를 사용합니다.
 앱을 종료한 뒤 같은 셸에서 `make -C appdemo2 -f win32.mk test`를 실행해주세요.
-[메시지 처리 시험](../libextk/tests/win32/message.cpp)은 단일 스레드와 두 스레드에서
+[메시지 처리 시험](../libex2/exux/tests/win32/message.cpp)은 단일 스레드와 두 스레드에서
 메시지 조회 중의 잠금 소유권, 대화상자 재진입과 종료 코드 보존을 확인합니다.
-[Windows 회귀 시험](../libextk/tests/appdemo2/win32.cpp)은 임시 작업 디렉터리에서 앱을 실행해
+[Windows 회귀 시험](../libex2/exux/tests/appdemo2/win32.cpp)은 임시 작업 디렉터리에서 앱을 실행해
 윈도우 소유 스레드, 크기 변경, 파이프, 입력 기록, 캡처와 종료를 확인합니다.
 실제 이동·크기 조절 중에도 시계가 바뀌는지 확인하려면 다른 appdemo2를 모두 종료한 뒤
 같은 셸에서 `make -C appdemo2 -f win32.mk test WIN32_TEST_ARGS=--move-size`를 실행해주세요.
@@ -407,7 +407,7 @@ GUI 타이머가 한 줄씩 실행하고 마지막 줄까지 처리하면 Main W
 | `enum` | 위젯 트리와 각 위젯의 기하 정보 출력 |
 | `widget [activate] <경로>` | 이름으로 위젯을 찾아 활성화 |
 | `widget focus <경로>` | 이름으로 위젯을 찾아 키보드 포커스 이동 |
-| `key <이름>` | 합성 키 입력. up, down, left, right, tab, shift+tab, home, end, pgup, pgdn, backspace, delete, enter, space, esc, f1~f4, f6, 또는 숫자 |
+| `key <이름>` | 합성 키 입력. up, down, left, right, tab, shift+tab, home, end, pgup, pgdn, backspace, delete, enter, space, esc, f1~f4, f6 또는 10진수·16진수 키 코드가 가능합니다. `key down`, `key 40`, `key 0x28`은 같은 입력입니다. |
 | `click <x> <y>` | 합성 터치 한 번(누름 + 뗌) |
 | `drag <x> <y> <x2> <y2>` | 합성 드래그. 누름 + 이동 8회 + 뗌 |
 | `dp`, `dp <level>` | 현재 로그 설정 조회 또는 전체 상세도 변경 |
@@ -504,12 +504,12 @@ appdemo2는 팝업 패널을 불투명도 95%, 패널 바깥의 어두운 배경
 1. `ExWidget::damage()`는 위젯의 가시 영역을 캔버스 갱신 영역에 합칩니다.
    레이아웃이나 표시 상태가 바뀌면 `ExRender`의 컬링 단계가 변경 전후 영역을 포함하고, 위젯에 불투명
    영역이 지정되어 있으면 그 뒤의 가시 영역을 제외합니다.
-   [ExWidget::damage](../libex2/exwidget.cpp) · [ExRender 컬링](../libex2/exrender.cpp) ·
-   [불투명 영역 계산](../libex2/exwidget.cpp)
+   [ExWidget::damage](../libex2/extk/exwidget.cpp) · [ExRender 컬링](../libex2/extk/exrender.cpp) ·
+   [불투명 영역 계산](../libex2/extk/exwidget.cpp)
 2. 그리기 단계는 변경 영역과 겹치지 않는 위젯의 그리기 콜백을 건너뜁니다.
-   `ExCairo`는 콜백에 전달된 영역의 사각형들을 `cairo_clip()`에 적용합니다.
+   `AppCr`는 콜백에 전달된 영역의 사각형들을 `cairo_clip()`에 적용합니다.
    겹치는 반투명 위젯은 그 클립 안에서만 아래 레이어와 합성됩니다.
-   [ExRender 그리기](../libex2/exrender.cpp) · [ExCairo 클립](../libex2/excairo.cpp) ·
+   [ExRender 그리기](../libex2/extk/exrender.cpp) · [AppCr 클립](../appcommon/appcr.cpp) ·
    [Cairo 클립 문서](https://www.cairographics.org/manual/cairo-cairo-t.html#cairo-clip)
 3. `LcdOut::onFlush()`는 `render(painted)`로 받은 사각형들을 Cairo 클립에 합쳐 복사합니다.
    X11에서는 각 사각형을 `XPutImage()`로 전송합니다.
@@ -539,8 +539,17 @@ X11 노출 이벤트에서는 준비된 마지막 프레임을 전체 전송하�
 
 ## 참고한 libex2 패턴
 
-- `ExDrawFunc(this, &C::onDraw)`로 그리기 콜백을 연결하고, 한 번의 그리기에 `ExCairo`를 하나만
+[WgtButton](src/view/wgtbutton.h)의 상속 순서는
+`ExWidget → ExBasic → ExLabel → ExButton → WgtButton`입니다.
+[ExButton](../libex2/exux/exbutton.cpp)은 기본적으로 `ExLabel::paintContent()`로 이미지와
+텍스트를 그립니다.
+[WgtButton::init()](src/view/wgtbutton.cpp)은 그리기 콜백을 교체합니다.
+앱의 `onDraw()`는 Cairo로 버튼 배경과 텍스트를 그립니다.
+
+- `ExDrawFunc(this, &C::onDraw)`로 그리기 콜백을 연결하고, 한 번의 그리기에 `AppCr`를 하나만
   만듭니다(생성자가 `cairo_save`, 소멸자가 `cairo_restore`).
+  Draw 콜백은 위젯 상태를 읽고 전달받은 영역에만 그립니다.
+  위젯 조작과 `damage()` 호출은 Draw 콜백 밖에서 처리합니다.
 - 버튼마다 `tryAddListenerCopy(gWatchGui.cbpool, activate, Ex_CbActivate)`로 활성화 리스너를
   GUI 스레드의 고정 풀에 복사해 등록합니다.
   콜백은 `Ex_Continue`, `Ex_Break`, `Ex_Remove`를 조합해 반환합니다.
@@ -552,8 +561,11 @@ X11 노출 이벤트에서는 준비된 마지막 프레임을 전체 전송하�
 - `flushFunc`에서는 `render(painted)`를 호출하고 `painted`가 비어 있으면 전송을 생략합니다.
 - X11 이벤트는 메인 윈도우를 만든 뒤 `gWatchGui`에 등록합니다.
   `Expose`는 `WM_PAINT`로 보내고, `paintFunc`는 마지막 프레임을 재전송합니다.
-- 포인터 메시지는 필드를 채운 뒤 `ExPostMessage(em, throttle)`로 발행합니다.
-  큐가 메시지를 복사하고 GUI 스레드를 깨웁니다.
+  큐가 가득 차면 [WatchGui::postX11()](src/watch.cpp)이 남은 메시지를 `x11_pending`에 보관합니다.
+  다음 X11 이벤트를 읽기 전에 이 메시지부터 다시 보냅니다.
+- 터치와 합성 포인터 메시지는 `ExPostMessage(em, throttle)`로 발행합니다.
+  큐에서 메시지를 복사하고 GUI 스레드를 깨웁니다.
+  큐가 빌 때까지 후속 메시지는 같은 깨우기 알림을 사용합니다.
   evdev는 원시 좌표와 접촉 상태를 유지하고 `SYN_REPORT`에서 보정된 메시지를 발행합니다.
 - [`WndMain`](src/view/wndmain.h)의 `displayTimer`는 메인 스레드에서 시각과 로봇 위상,
   커서 불투명도를 계산합니다.
@@ -574,7 +586,7 @@ X11 노출 이벤트에서는 준비된 마지막 프레임을 전체 전송하�
 - 위젯 페이지의 임시 입력 필터는 `tryAddFilterCopy()`로 설치하고 `inputFilter.unbind()`로
   해제합니다.
   녹화와 커서 표시가 입력을 먼저 관찰합니다.
-- [EtListView](../libextk/etlistview.cpp)의 `etScrollThumbRect()`는 스크롤 손잡이 그리기와 끌기에
+- [ExListView](../libex2/exux/exlistview.cpp)의 `exScrollThumbRect()`는 스크롤 손잡이 그리기와 끌기에
   같은 계산식을 적용합니다.
 
 [windows-icu]: https://learn.microsoft.com/en-us/windows/win32/intl/international-components-for-unicode--icu-

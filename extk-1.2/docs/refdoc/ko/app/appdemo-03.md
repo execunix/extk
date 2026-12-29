@@ -34,9 +34,9 @@ WM_LBUTTONUP   → Ex_CbButRelease
                  └─ Ex_CbActivate (subtype = N)
 ```
 
-[DefWndProc()](../../../../libex2/exwproc.cpp)는 누른 위젯을 `wgtPressed`에 기록하고 `Ex_ButPressed`를 설정합니다. 누름 콜백 뒤에도 대상이 같으면 메시지를 `repeatMsg`에 복사하고 타이머를 시작합니다. [기본 설정](../../../../libex2/exapp.cpp)은 첫 반복까지 250 ms, 이후 간격 100 ms입니다.
+[DefWndProc()](../../../../libex2/extk/exwproc.cpp)는 누른 위젯을 `wgtPressed`에 기록하고 `Ex_ButPressed`를 설정합니다. 누름 콜백 뒤에도 대상이 같으면 메시지를 `repeatMsg`에 복사하고 타이머를 시작합니다. [기본 설정](../../../../libex2/extk/exapp.cpp)은 첫 반복까지 250 ms, 이후 간격 100 ms입니다.
 
-[ExWindow::onRepeatBut()](../../../../libex2/exwindow.cpp)은 누른 위젯이 포인터 아래의 `wgtEntered`와 같을 때 카운터를 늘리고 메시지 사본으로 콜백을 호출합니다. 놓으면 타이머를 멈추고 누름 상태를 해제합니다. 같은 위젯 위에서 놓고 취소 표시가 없을 때만 마지막 활성화를 전달합니다. 이동 버튼은 반복마다, 또는 최종 활성화의 `subtype`이 0일 때만 `setPos()`를 호출합니다.
+[ExWindow::onRepeatBut()](../../../../libex2/extk/exwindow.cpp)은 누른 위젯이 포인터 아래의 `wgtEntered`와 같을 때 카운터를 늘리고 메시지 사본으로 콜백을 호출합니다. 놓으면 타이머를 멈추고 누름 상태를 해제합니다. 같은 위젯 위에서 놓고 취소 표시가 없을 때만 마지막 활성화를 전달합니다. 이동 버튼은 반복마다, 또는 최종 활성화의 `subtype`이 0일 때만 `setPos()`를 호출합니다.
 
 ## 키보드로 같은 동작 재현하기
 

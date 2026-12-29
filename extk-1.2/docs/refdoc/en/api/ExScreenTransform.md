@@ -4,7 +4,7 @@
 
 Map drawing coordinates to a rotated or flipped display and touch positions back to logical coordinates.
 
-[libex2/exscreen.h](../../../../libex2/exscreen.h) · [libex2/exscreen.cpp](../../../../libex2/exscreen.cpp)
+[libex2/extk/exscreen.h](../../../../libex2/extk/exscreen.h) · [libex2/extk/exscreen.cpp](../../../../libex2/extk/exscreen.cpp)
 
 [`ExScreenTransform`](#exscreentransform) · [`setPhysicalSize`](#setphysicalsize) · [`setRotation`](#setrotation) · [`setFlip`](#setflip) · [`physicalSize`](#physicalsize) · [`logicalSize`](#logicalsize) · [`toPhysical`](#tophysical) · [`toLogical`](#tological) · [`matrix`](#matrix)
 
@@ -15,7 +15,7 @@ Create a transform between logical and physical screen coordinates.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExScreenTransform() noexcept = default;
 
@@ -55,7 +55,7 @@ Set the actual size of the output device.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void setPhysicalSize(int32 width, int32 height) noexcept;
 ```
@@ -92,7 +92,7 @@ Change the rotation used to display the logical screen.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool setRotation(int32 degrees) noexcept;
 ```
@@ -128,7 +128,7 @@ Flip the rotated output along the physical screen axes.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void setFlip(bool horizontal, bool vertical) noexcept;
 ```
@@ -165,7 +165,7 @@ Get the actual size of the output device.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExSize physicalSize() const noexcept;
 ```
@@ -197,7 +197,7 @@ Get the logical screen size for widget layout.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExSize logicalSize() const noexcept;
 ```
@@ -229,7 +229,7 @@ Convert logical coordinates to physical coordinates.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExPoint toPhysical(const ExPoint& pixel) const noexcept;
 
@@ -268,7 +268,7 @@ Convert physical coordinates to logical coordinates.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExPoint toLogical(const ExPoint& pixel) const noexcept;
 
@@ -307,9 +307,9 @@ Create a Cairo matrix that maps logical boundaries to physical boundaries.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
-cr_matrix_t matrix() const noexcept;
+exgl_matrix_t matrix() const noexcept;
 ```
 
 **Library**
@@ -322,7 +322,7 @@ The matrix combines the current rotation and physical axis flips. It maps pixel 
 
 **Returns**
 
-A `cr_matrix_t` containing the transformation coefficients and translation offsets.
+A `exgl_matrix_t` containing the transformation coefficients and translation offsets.
 
 **Classification**
 
@@ -339,7 +339,7 @@ Coordinate conversion. No display device or event loop is required.
 Rotate an 800 × 480 panel 90° clockwise. Check where the first pixel appears and which logical coordinates a touch at that position returns.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cassert>
 
 void checkRotation() {
@@ -355,11 +355,11 @@ void checkRotation() {
 
     const auto matrix = screen.matrix();
     float64 x = 0.0, y = 0.0;
-    cr_matrix_transform_point(&matrix, &x, &y);
+    exgl_matrix_transform_point(&matrix, &x, &y);
     assert(x == 800.0 && y == 0.0);
 }
 ```
 
 Pixel columns run from `0` through `799`. The right edge of the last column is `800`, so the origin maps to pixel `(799, 0)` but the Cairo matrix places the boundary at `(800, 0)`. Use `toLogical(ExPoint)` for touch coordinates.
 
-[screen.cpp](../../../../libextk/tests/screen.cpp) · [Back to top](#exscreentransform-api) · [API index](README.md)
+[screen.cpp](../../../../libex2/exux/tests/screen.cpp) · [Back to top](#exscreentransform-api) · [API index](README.md)

@@ -25,7 +25,7 @@ appkodi supports keyboard and mouse input and uses no Winamp assets or `.wsz` fi
 
 | Kodi | appkodi |
 |---|---|
-| Skin XML (`Home.xml`, `MyMusicNav.xml`, …) | `EtDoc` loads the libextk UI documents in `skin/*.xml` at startup. Restart appkodi to apply XML edits without recompiling. |
+| Skin XML (`Home.xml`, `MyMusicNav.xml`, …) | `ExDoc` loads the libextk UI documents in `skin/*.xml` at startup. Restart appkodi to apply XML edits without recompiling. |
 | Window manager (window IDs and back stack) | `App` manages the navigation stack with `activate()`, `goHome()`, and `back()`, handles global key bindings, and shows toast notifications. |
 | Home menu and Recently Added widget | `HomeWindow` provides Video, Music, Photos, Files, Settings, and Exit, plus recent media, a clock, and a Now Playing bar. |
 | File view and media sources (`sources.xml`) | `MediaWindow` browses sources, folders, and files, filters by type, sorts by name, date, or size, and displays cover art. |
@@ -149,13 +149,13 @@ source.pictures=~/Pictures
 
 ## Source layout
 
-During [normal startup](src/main.cpp), [EtHost::runGui()](../docs/refdoc/en/api/EtHost.md#rungui)
+During [normal startup](src/main.cpp), [ExHost::runGui()](../docs/refdoc/en/api/ExHost.md#rungui)
 starts the GUI thread, which opens the window and handles input and playback status.
 `--snapshot` and `--check-skin` run on the main thread without a separate GUI thread.
 
 | File | Description |
 |---|---|
-| `src/main.cpp` | Command-line arguments, the `EtHost` window, and input callbacks |
+| `src/main.cpp` | Command-line arguments, the `ExHost` window, and input callbacks |
 | `src/gui.h/.cpp` | `GuiWindow` loads skins and binds handlers. `App` manages the screen stack, key bindings, toast notifications, dynamic images, and snapshots. Shared helpers handle tasks such as truncating text with an ellipsis. |
 | `src/windows.h/.cpp` | Home, media, playback, slideshow, and settings screens |
 | `src/player.h/.cpp` | External player processes, playlists, repeat, and shuffle |
@@ -187,6 +187,14 @@ out/dbg/appkodi_x11_x64_a.bin --check-skin appkodi/skin         # Check required
 `--check-skin` also verifies the widget IDs, types, events, and handler bindings that appkodi
 requires.
 For example, `tabSort` must be a `TabBar` with `onChange="sortChanged"`.
+[GuiWindow::bind()](src/gui.cpp) verifies this name and binds the callback to `ExEvent::Change`.
+The callback receives the sending widget as an `ExBasic&`.
+
+In [media.xml](skin/media.xml), both `<Image id="imgThumb">` and `<Label>` create an `ExLabel`.
+The [screen code](src/windows.cpp) finds the widget with `req<ExLabel>("imgThumb")` and sets the
+thumbnail with `setSrc()`.
+`<Button>` creates an `ExXmlButton`, which derives directly from `ExBasic`.
+
 You can change the colors, fonts, and text.
 Keyboard focus in Settings follows rows starting at `y=8` and spaced 72 px apart.
 
@@ -205,8 +213,8 @@ Existing custom skins that omit both buttons still support keyboard navigation.
 The default skin uses `MaterialIcons-Regular.ttf` from the repository. If the font is missing,
 appkodi displays `홈` and `←` instead.
 
-Declare the same fonts in every skin document because `EtDoc::build()` reloads shared resources
-(`EtRes`) for each document.
+Declare the same fonts in every skin document because `ExDoc::build()` reloads shared resources
+(`ExRes`) for each document.
 After loading all documents, appkodi registers the thumbnail, cover, and slide images (`thumb`,
 `cover`, and `slide`).
 
@@ -246,8 +254,8 @@ On Linux with X11, libextk first copies the updated region to an off-screen Pixm
 it to the window in one operation.
 This prevents the previous screen from lingering at the bottom of the window during transitions.
 List and image preparation remain synchronous.
-See the [libextk test guide](../libextk/README.en.md#building-and-testing) for details on verifying
-transfers to a real window.
+See the [libextk test guide](../libex2/exux/README.en.md#building-and-testing) for details on
+verifying transfers to a real window.
 
 Both builds support running `test` without a display.
 Generating samples and running CLI checks require Python 3.

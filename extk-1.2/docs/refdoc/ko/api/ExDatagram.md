@@ -4,9 +4,9 @@
 
 연결 없이 UDP·로컬 데이터그램을 주고받습니다.
 
-[libex2/exsocket.h](../../../../libex2/exsocket.h) · [libex2/exsocket.cpp](../../../../libex2/exsocket.cpp)
+[libex2/excu/exsocket.h](../../../../libex2/excu/exsocket.h) · [libex2/excu/exsocket.cpp](../../../../libex2/excu/exsocket.cpp)
 
-콘솔 앱은 `libec2`를 링크하고 다른 EXTK 헤더보다 `<ec2.h>`를 먼저 포함합니다. 아래 `ExMainLoop()` 예제는 `<ex2.h>`와 `libex2`를 사용합니다.
+콘솔 앱은 `libec2`를 링크하고 다른 EXTK 헤더보다 `<excu2.h>`를 먼저 포함합니다. 아래 `ExMainLoop()` 예제는 `<extk2.h>`와 `libex2`를 사용합니다.
 
 [`open`](#open) · [`setPeer`](#setpeer) · [`sendTo`](#sendto) · [`receiveFrom`](#receivefrom) · [`localAddress`](#localaddress)
 
@@ -19,7 +19,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 template <size_t In, size_t Out, size_t Records = DefaultRecordCapacity>
 struct Storage {
@@ -73,7 +73,7 @@ bool open(ExWatch* watch, const ExSockAddr& address);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void setPeer(const ExSockAddr& address) noexcept;
 const ExSockAddr& getPeer() const noexcept;
@@ -111,7 +111,7 @@ const ExSockAddr& getSender() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 int64 sendTo(const void* data, size_t size, const ExSockAddr& to);
 ```
@@ -143,7 +143,7 @@ int64 sendTo(const void* data, size_t size, const ExSockAddr& to);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 int64 receiveFrom(void* buffer, size_t size, ExSockAddr* from = nullptr);
 ```
@@ -180,7 +180,7 @@ int64 receiveFrom(void* buffer, size_t size, ExSockAddr* from = nullptr);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExSockAddr localAddress() const;
 ```
@@ -210,7 +210,7 @@ ExSockAddr localAddress() const;
 루프백 소켓 두 개가 데이터그램 하나를 주고받고, 보낸 쪽의 주소를 출력합니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 
 // 루프백 소켓 두 개가 UDP 데이터그램 하나를 주고받습니다.
@@ -275,7 +275,7 @@ int main() {
 이 예제의 `link()`와 `linkFramer()`는 관리형 연결을 만들고 `readAll()`은 문자열을 반환합니다. 이 과정에서 동적 할당이 발생할 수 있습니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 #include <string>
 
@@ -346,4 +346,4 @@ int main() {
 
 `got: hello`와 `got: world`를 출력합니다. 데이터그램 하나에 패킷 두 개가 들어 있습니다.
 
-[이 예제 빌드와 실행](README.md#독립-예제-실행) · [stream.cpp](../../../../libextk/tests/stream.cpp) · [페이지 처음](#exdatagram-api) · [API 색인](README.md)
+[이 예제 빌드와 실행](README.md#독립-예제-실행) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [페이지 처음](#exdatagram-api) · [API 색인](README.md)

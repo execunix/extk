@@ -1,8 +1,9 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
+#include "../../../appcommon/appcr.h"
 #include "osal/osal.h"
 #include "wgtchannels.h"
 #include "wgtsetup.h"
@@ -56,9 +57,9 @@ void WgtChannels::open(WatchNet& net) {
         term.pps = 0;
         term.lastSample = term.lastCount = 0;
     }
-    watchFailed = false;
+    watchError = nullptr;
     if (server.startServer() && !owner->init()) {
-        watchFailed = true;
+        watchError = "WatchNet failed";
         server.stop();
     }
     if (options->stress()) meter.reset();
@@ -135,9 +136,14 @@ bool WgtChannels::updateTerminals() {
     const unsigned rate = options->rate(), bytes = options->packetSize();
     const unsigned window = options->stress() ? options->inFlight() : 0;
     if (rate != server.rate() || bytes != server.packetSize() || window != server.window()) {
-        if (owner->pauseChannels(views) && !server.configure(rate, bytes, window)) return false;
+        const auto state = owner->pauseStatus(views);
+        if (state == WatchNet::Pause::Aborted) {
+            watchError = "Unverified requests. Disconnect and reconnect.";
+            return false;
+        }
+        if (state == WatchNet::Pause::Verified && !server.configure(rate, bytes, window)) return false;
     } else if (!owner->syncChannels(server.port(), rate, bytes, std::max(1U, window), views)) {
-        watchFailed = true;
+        watchError = "WatchNet failed";
         return false;
     }
     for (size_t i = 0; i < terminals.size(); ++i) terminals[i].sync(views[i]);
@@ -200,10 +206,10 @@ void WgtChannels::Terminal::sync(const CoreClient::Trace& next) {
 }
 
 void WgtChannels::Terminal::draw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* damage) {
-    using Color = ExCairo::Color;
-    using Rect = ExCairo::Rect;
+    using Color = AppCr::Color;
+    using Rect = AppCr::Rect;
     using Trace = CoreClient::Trace;
-    ExCairo cr(canvas, damage);
+    AppCr cr(canvas, damage);
     const Rect box(widget->calcRect());
     const double x = box.x, y = box.y, w = box.w, h = box.h;
     const Color white(.97, .99, 1.), muted(.78, .87, .92), warning(1., .70, .52);
@@ -217,7 +223,7 @@ void WgtChannels::Terminal::draw(ExCanvas* canvas, const ExWgtRes* widget, const
     char text[64];
     std::snprintf(text, sizeof(text), "CH %02u", number);
     cr.set_font(res.f.gothic_B.crf, 16.);
-    cr.show_text(text, accent, Rect(x + 8, y, w - 16, 25.), ExCairo::Left);
+    cr.show_text(text, accent, Rect(x + 8, y, w - 16, 25.), AppCr::Left);
     cr.set_font(res.f.gothic.crf, 12.);
     const auto& group = *static_cast<const WgtChannels*>(getParent());
     const auto& server = group.server;
@@ -230,9 +236,9 @@ void WgtChannels::Terminal::draw(ExCanvas* canvas, const ExWgtRes* widget, const
         std::snprintf(text, sizeof(text), "TCP  %u", unsigned(server.port()));
         status = text;
     }
-    cr.show_text(status, failed || retry ? warning : white, Rect(x + 8, y, w - 16, 25.), ExCairo::Right);
+    cr.show_text(status, failed || retry ? warning : white, Rect(x + 8, y, w - 16, 25.), AppCr::Right);
     if (failed) {
-        const char* reason = group.watchFailed ? "WatchNet failed" :
+        const char* reason = group.watchError ? group.watchError :
             server.error().empty() ? "Socket init failed" : server.error().c_str();
         int row = 0;
         while (*reason && 25 + (row + 1) * 16 <= h) {
@@ -242,7 +248,7 @@ void WgtChannels::Terminal::draw(ExCanvas* canvas, const ExWgtRes* widget, const
                 if (!len) len = 19;
             }
             std::snprintf(text, sizeof(text), "%.*s", int(len), reason);
-            cr.show_text(text, warning, Rect(x + 7, y + 25 + row * 16, w - 14, 16.), ExCairo::Left);
+            cr.show_text(text, warning, Rect(x + 7, y + 25 + row * 16, w - 14, 16.), AppCr::Left);
             reason += len;
             while (*reason == ' ') ++reason;
             ++row;
@@ -254,14 +260,14 @@ void WgtChannels::Terminal::draw(ExCanvas* canvas, const ExWgtRes* widget, const
     const bool compact = w < 184 || (w < 242 && view.received >= 1000000U);
     const Rect footer(x + 7, y + h - 21, w - 14, 21.);
     std::snprintf(text, sizeof(text), "%u pps", pps);
-    cr.show_text(text, accent, footer, ExCairo::Left);
+    cr.show_text(text, accent, footer, AppCr::Left);
     if (compact && view.received) {
         const auto& last = view.replies[(view.received - 1) % view.replies.size()];
         std::snprintf(text, sizeof(text), "%u B", last.bytes);
         cr.show_text(text, white, Rect(footer.x + 14, footer.y, footer.w - 14, footer.h));
     }
     std::snprintf(text, sizeof(text), "ERR  %llu", static_cast<unsigned long long>(view.errors));
-    cr.show_text(text, view.errors ? warning : muted, footer, ExCairo::Right);
+    cr.show_text(text, view.errors ? warning : muted, footer, AppCr::Right);
     const int rows = std::max(0, int((h - 48) / 16));
     const size_t count = std::min<uint64>(view.received, std::min<size_t>(rows, view.replies.size()));
     for (size_t i = 0; i < count; ++i) {
@@ -270,13 +276,13 @@ void WgtChannels::Terminal::draw(ExCanvas* canvas, const ExWgtRes* widget, const
         const bool newest = i + 1 == count;
         if (newest) cr.fill_rect_rgba(x, row.y, w, row.h, Color(accent.r, accent.g, accent.b, .13));
         std::snprintf(text, sizeof(text), "RX %u", reply.seq);
-        cr.show_text(text, newest ? accent : white, row, ExCairo::Left);
+        cr.show_text(text, newest ? accent : white, row, AppCr::Left);
         if (!compact) {
             std::snprintf(text, sizeof(text), "%u B", reply.bytes);
             cr.show_text(text, muted, row);
         }
         if (reply.us >= 10000U) std::snprintf(text, sizeof(text), "%u ms", (reply.us + 500U) / 1000U);
         else std::snprintf(text, sizeof(text), "%u us", reply.us);
-        cr.show_text(text, white, row, ExCairo::Right);
+        cr.show_text(text, white, row, AppCr::Right);
     }
 }

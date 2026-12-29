@@ -4,7 +4,7 @@
 
 완료 기반 입출력으로 읽기와 쓰기를 각각 한 건씩 진행합니다. 작업이 끝날 때까지 호출 스레드를 차단하지 않습니다.
 
-[libex2/exoverlap.h](../../../../libex2/exoverlap.h) · [libex2/exoverlap.cpp](../../../../libex2/exoverlap.cpp)
+[libex2/excu/exoverlap.h](../../../../libex2/excu/exoverlap.h) · [libex2/excu/exoverlap.cpp](../../../../libex2/excu/exoverlap.cpp)
 
 [`ExIoOverlap`](#exiooverlap) · [`Port`](#port) · [`wake`](#wake) · [`read`](#read) · [`write`](#write) · [`cancel`](#cancel) · [`isReading`](#isreading) · [`ExIoOverlapWin32`](#exiooverlapwin32)
 
@@ -15,7 +15,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 explicit ExIoOverlap(Port& port) noexcept;
 ~ExIoOverlap() noexcept;
@@ -60,7 +60,7 @@ enum Op : uint8 { Read = 0, Write = 1 };
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 class ExIoOverlap::Port {
 public:
@@ -108,7 +108,7 @@ public:
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 int32 wake() noexcept;
 void collect() noexcept;
@@ -143,7 +143,7 @@ void collect() noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 int64 read(void* buffer, size_t size) noexcept;
 void setZeroReadEof(bool on) noexcept;
@@ -181,7 +181,7 @@ void setZeroReadEof(bool on) noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 int64 write(const void* data, size_t size) noexcept;
 ```
@@ -218,7 +218,7 @@ int64 write(const void* data, size_t size) noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void cancel() noexcept;
 void reset() noexcept;
@@ -253,7 +253,7 @@ void reset() noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool isReading() const noexcept;
 bool isWriting() const noexcept;
@@ -288,7 +288,7 @@ Windows 핸들 위에서 엔진을 실행합니다.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 #ifdef WIN32
 class ExIoOverlapWin32 final : public ExIoOverlap::Port {
@@ -329,7 +329,7 @@ public:
 메모리 위의 포트가 모든 작업을 시작하자마자 끝냅니다. 엔진은 이 포트로 문자열을 8바이트씩 읽은 뒤 다시 씁니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <algorithm>
 #include <cerrno>
 #include <cstdio>
@@ -395,4 +395,4 @@ int main() {
 
 프로그램은 `read "hello, overlapped"`와 `wrote 17 bytes, error 0, output 0`을 출력합니다.
 
-[overlap.cpp](../../../../libextk/tests/overlap.cpp) · [페이지 처음](#exiooverlap-api) · [API 색인](README.md)
+[overlap.cpp](../../../../libex2/exux/tests/overlap.cpp) · [페이지 처음](#exiooverlap-api) · [API 색인](README.md)

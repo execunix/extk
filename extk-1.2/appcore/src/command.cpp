@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #include "appcore.h"
@@ -13,11 +13,6 @@
 
 namespace core {
 namespace {
-
-constexpr const char* names[] = {
-    "watch", "callback", "timer", "post", "batch", "stream", "memory",
-    "tcp", "udp", "local", "fifo", "serial"
-};
 
 bool number(std::string_view arg, uint32& value, uint32 lo, uint32 hi) {
     const auto end = arg.data() + arg.size();
@@ -204,7 +199,7 @@ bool parse(Args args, std::vector<Options>& tests) {
     if (o.test.empty()) o.test = o.role == Role::Self ? "all" : "tcp";
     if (o.test == "all" && (o.role != Role::Self || !o.path.empty())) return false;
     if (o.role != Role::Server && (o.delay || o.skipEvery || o.disconnect)) return false;
-    for (const std::string name : names) {
+    for (const std::string name : SelfTests) {
         if (o.test != "all" && o.test != name) continue;
         Options t = o;
         t.test = name;

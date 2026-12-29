@@ -63,12 +63,14 @@ uint32 WndMain::onActBtns(ExWidget* widget, ExCbInfo* cbinfo) {
 
 The right second button `btns2[1]` also uses the same listener. [onActBtns()](../../../../appdemo/src/view/wndmain.cpp) calls `open()` or `close()` of [WgtChannels](../../../../appdemo/src/view/wgtchannels.cpp) when activated and requests `damage()` on the button. `onDrawBtns()` draws `Disconnect` when you start the connection operation, and `Connect 4` when you quit.
 
+A Draw callback reads widget state and paints only within the supplied `damage` region. Use an input listener or a timer to change the button text or position and request an update with `damage()`.
+
 ### Long and short presses
 
 Below is an example of moving the right panel to the left. Pass in the initialized buttons and panels. The panel must be valid while the button's callback is running.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void bindMoveLeft(ExWidget& button, ExWidget& panel) {
     button.setFlags(Ex_FocusRender | Ex_Selectable | Ex_AutoHighlight);
@@ -92,7 +94,7 @@ Press and hold the button to move the panel each time `Ex_CbButRepeat` appears. 
 The first batch filter registered by [WndMain::start()](../../../../appdemo/src/view/wndmain.cpp) only processes `WM_CREATE` once. Linux uses the size you read in the settings, and Windows uses the size obtained with `GetClientRect()`. Below is an example of moving the lambda text from the Linux path. `env.h` is in [extk-1.2/appdemo/src/](../../../../appdemo/src/env.h). `Ex_Break` finishes processing the current message and `Ex_Remove` removes the filter.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include "env.h"
 
 uint32 firstLayout(void*, ExWindow* window, ExCbInfo* info) {
@@ -112,7 +114,7 @@ The windows and panels each have a `Ex_CbLayout` listener. If you call `panes[0]
 [Under Panel](../../../../appdemo/src/view/wndmain.cpp) is an octagon with 4 pixels edges. `onLayout()` specifies that only squares minus 8 pixels and 2 pixels above and below are opaque regions. The example below takes `panes[0]` and `a0` as arguments, and clears the previous area if the panel is too small to make a square.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void setPaneOpaqueRegion(ExWidget& pane, const ExRect& area) {
     const ExBox inside(8, 2, area.w - 8, area.h - 2);
@@ -145,7 +147,7 @@ backBufUpdater.init(&app, this, &WndMain::updateFrame);
 backBufUpdater.start(DemoAnimation::backDelayMs, DemoAnimation::motionPeriodMs);
 ```
 
-The main thread calculates the button's horizontal position and background offset at 25 ms intervals. [presentFrame()](../../../../appdemo/src/view/wndmain.cpp) in GUI thread moves the button and calls `wndBackBuf.damage()` and `wndBackBuf.flush()`. When `onFlushBackBuf()` finishes `wndBackBuf.render()`, update the viewer to `wgtBackViewer.damage()`. When drawing the main window, the `onDrawBackBuf()` places the surface at the viewer's current position and composites it with `cr_paint_with_alpha(cr, .75)`.
+The main thread calculates the button's horizontal position and background offset at 25 ms intervals. [presentFrame()](../../../../appdemo/src/view/wndmain.cpp) in GUI thread moves the button and calls `wndBackBuf.damage()` and `wndBackBuf.flush()`. When `onFlushBackBuf()` finishes `wndBackBuf.render()`, update the viewer to `wgtBackViewer.damage()`. When drawing the main window, the `onDrawBackBuf()` places the surface at the viewer's current position and composites it with `AppCr::paint_with_alpha(.75)`. [AppCr](../../../../appcommon/appcr.h) aliases `Exgl` by default. With `CONF_CAIRO=y`, it wraps a Cairo context that draws into the same pixel buffer.
 
 The 20 Hz of the character animation and 40 Hz of the back buffer are the frequency of calls calculated in the timer setting. The actual number of screen updates per second depends on the cost of drawing and the time it takes to process the event.
 
@@ -186,10 +188,11 @@ If the default EXGL configuration lacks space to store the area, it retains the 
 When you press `Draw Trace` in the debug build, the color-changing border appears in the green area again. Press once more to remove the border. This is an example of moving [WndMain::onDrawTrap() and button callback](../../../../appdemo/src/view/wndmain.cpp) to an independent function. When you turn off markings, update the last border with `damage()`.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
+#include <appcr.h>
 
 static void drawTrap(void*, ExCanvas* canvas, const ExWgtRes*, const ExRegion* damage) {
-    cr_surface_flush(canvas->gc.crs);
+    exgl_surface_flush(canvas->gc.crs);
     static int id = 0;
     static const uint32 color[] = { 0xff, 0xff00, 0xff0000, 0xffff,
                                     0xff00ff, 0xffff00, 0xffffff };
@@ -198,7 +201,7 @@ static void drawTrap(void*, ExCanvas* canvas, const ExWgtRes*, const ExRegion* d
         box.move(-canvas->origin.x, -canvas->origin.y);
         canvas->gc.drawBox(&box, color[id]);
     }
-    cr_surface_mark_dirty(canvas->gc.crs);
+    exgl_surface_mark_dirty(canvas->gc.crs);
     id = (id + 1) % 7;
 }
 
@@ -253,7 +256,7 @@ When you type `enum` in Linux, the widget tree displays `enum: total … widgets
 On Linux, immediately after [`run_window(WatchGui& gui)`](../../../../appdemo/src/appdemo.cpp) registers an existing command, call `registerHello(cmdline_callback_list)` in the example below. This function counts the number of arguments, including the command name.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 #include <cstring>
 
@@ -290,4 +293,4 @@ This concludes the appdemo series. The next 11 articles explore appdemo2, which 
 - Source: [github.com/execunix/extk](https://github.com/execunix/extk)(`extk-1.2/appdemo/src/`)
 - [[libex2-02] ExCallback design compared with Photon callbacks and Qt signals and slots](libex2-02.md)
 - [[appdemo-02] Starting and stopping two threads](appdemo-02.md)
-- License: GPL-2.0+
+- License: MIT

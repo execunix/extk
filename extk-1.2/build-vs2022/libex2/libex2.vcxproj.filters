@@ -15,237 +15,264 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="..\..\libex2\ec2.h">
+    <ClInclude Include="..\..\libex2\excu\excu2.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\ex2.h">
+    <ClInclude Include="..\..\libex2\extk\extk2.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\exapp.h">
+    <ClInclude Include="..\..\libex2\extk\exapp.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\excairo.h">
+    <ClInclude Include="..\..\libex2\excu\excallback.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\excallback.h">
+    <ClInclude Include="..\..\libex2\excu\excompat.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\excompat.h">
+    <ClInclude Include="..\..\libex2\excu\exconfig.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\exconfig.h">
+    <ClInclude Include="..\..\libex2\excu\exdebug.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\exdebug.h">
+    <ClInclude Include="..\..\libex2\extk\exfocus.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\exevent.h">
+    <ClInclude Include="..\..\libex2\extk\exgdiobj.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\exfocus.h">
+    <ClInclude Include="..\..\libex2\extk\exgeomet.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\exgdiobj.h">
+    <ClInclude Include="..\..\libex2\exgl\exglapi.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\exgeomet.h">
+    <ClInclude Include="..\..\libex2\exgl\exgltypes.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\exglbitmap.h">
+    <ClInclude Include="..\..\libex2\exgl\exglbitmap.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\exglblend.h">
+    <ClInclude Include="..\..\libex2\exgl\exglblend.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\exglpixel.h">
+    <ClInclude Include="..\..\libex2\exgl\exglfont.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\exim-io.h">
+    <ClInclude Include="..\..\libex2\exgl\exglpack.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\eximage.h">
+    <ClInclude Include="..\..\libex2\exgl\exglpresent.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\exlink.h">
+    <ClInclude Include="..\..\libex2\exgl\exglpixel.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\exmacro.h">
+    <ClInclude Include="..\..\libex2\extk\exim-io.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\exmemory.h">
+    <ClInclude Include="..\..\libex2\extk\eximage.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\exmessage.h">
+    <ClInclude Include="..\..\libex2\excu\exlink.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\exobject.h">
+    <ClInclude Include="..\..\libex2\excu\exmacro.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\exoverlap.h">
+    <ClInclude Include="..\..\libex2\excu\exmemory.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\expackpop.h">
+    <ClInclude Include="..\..\libex2\extk\exmessage.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\expackpush.h">
+    <ClInclude Include="..\..\libex2\excu\exobject.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\exregion.h">
+    <ClInclude Include="..\..\libex2\excu\exoverlap.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\exregion_p.h">
+    <ClInclude Include="..\..\libex2\extk\exregion.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\exscreen.h">
+    <ClInclude Include="..\..\libex2\extk\exscreen.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\exserial.h">
+    <ClInclude Include="..\..\libex2\excu\exserial.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\exsocket.h">
+    <ClInclude Include="..\..\libex2\excu\exsocket.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\exstream.h">
+    <ClInclude Include="..\..\libex2\excu\exstream.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\exthread.h">
+    <ClInclude Include="..\..\libex2\excu\exthread.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\extimer.h">
+    <ClInclude Include="..\..\libex2\excu\extimer.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\extypes.h">
+    <ClInclude Include="..\..\libex2\excu\extypes.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\exwidget.h">
+    <ClInclude Include="..\..\libex2\extk\exwidget.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\exwindow.h">
+    <ClInclude Include="..\..\libex2\extk\exwindow.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\excanvas.h">
+    <ClInclude Include="..\..\libex2\extk\excanvas.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\exrender.h">
+    <ClInclude Include="..\..\libex2\extk\excbfunc.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\exwatch.h">
+    <ClInclude Include="..\..\libex2\exgl\exglctx.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\exiconv.h">
+    <ClInclude Include="..\..\libex2\extk\exrender.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\exwproc.h">
+    <ClInclude Include="..\..\libex2\excu\exwatch.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\extools.h">
+    <ClInclude Include="..\..\libex2\extk\exmodal.h">
+      <Filter>Source Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libex2\excu\exiconv.h">
+      <Filter>Source Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libex2\extk\exwproc.h">
+      <Filter>Source Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libex2\excu\extools.h">
       <Filter>Source Files</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="..\..\libex2\exapp.cpp">
+    <ClCompile Include="..\..\libex2\extk\exapp.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\libex2\excairo.cpp">
+    <ClCompile Include="..\..\libex2\excu\excallback.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\libex2\excallback.cpp">
+    <ClCompile Include="..\..\libex2\excu\exdebug.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\libex2\exdebug.cpp">
+    <ClCompile Include="..\..\libex2\extk\exfocus.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\libex2\exevent.cpp">
+    <ClCompile Include="..\..\libex2\extk\exgdiobj.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\libex2\exfocus.cpp">
+    <ClCompile Include="..\..\libex2\extk\exgeomet.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\libex2\exgdiobj.cpp">
+    <ClCompile Include="..\..\libex2\exgl\exglapi.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\libex2\exgeomet.cpp">
+    <ClCompile Include="..\..\libex2\exgl\exglpath.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\libex2\exglbitmap.cpp">
+    <ClCompile Include="..\..\libex2\exgl\exglraster.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\libex2\exim-io-bmp.cpp">
+    <ClCompile Include="..\..\libex2\exgl\exglfont.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\libex2\exim-io-gif.cpp">
+    <ClCompile Include="..\..\libex2\exgl\exglpack.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\libex2\exim-io-jpg.cpp">
+    <ClCompile Include="..\..\libex2\exgl\exglpresent.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\libex2\exim-io-png.cpp">
+    <ClCompile Include="..\..\libex2\exgl\exglbitmap.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\libex2\eximage.cpp">
+    <ClCompile Include="..\..\libex2\extk\exim-io-bmp.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\libex2\exlink.cpp">
+    <ClCompile Include="..\..\libex2\extk\exim-io-gif.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\libex2\exmemory.cpp">
+    <ClCompile Include="..\..\libex2\extk\exim-io-jpg.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\libex2\exmessage.cpp">
+    <ClCompile Include="..\..\libex2\extk\exim-io-png.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\libex2\exobject.cpp">
+    <ClCompile Include="..\..\libex2\extk\eximage.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\libex2\exoverlap.cpp">
+    <ClCompile Include="..\..\libex2\excu\exlink.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\libex2\exregion.cpp">
+    <ClCompile Include="..\..\libex2\excu\exmemory.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\libex2\exscreen.cpp">
+    <ClCompile Include="..\..\libex2\extk\exmessage.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\libex2\exserial.cpp">
+    <ClCompile Include="..\..\libex2\excu\exobject.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\libex2\exsocket.cpp">
+    <ClCompile Include="..\..\libex2\excu\exoverlap.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\libex2\exstream.cpp">
+    <ClCompile Include="..\..\libex2\extk\exregion.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\libex2\exthread.cpp">
+    <ClCompile Include="..\..\libex2\extk\exscreen.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\libex2\extimer.cpp">
+    <ClCompile Include="..\..\libex2\excu\exserial.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\libex2\exwidget.cpp">
+    <ClCompile Include="..\..\libex2\excu\exsocket.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\libex2\exwindow.cpp">
+    <ClCompile Include="..\..\libex2\excu\exstream.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\libex2\excanvas.cpp">
+    <ClCompile Include="..\..\libex2\excu\exthread.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\libex2\exrender.cpp">
+    <ClCompile Include="..\..\libex2\excu\extimer.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\libex2\exwatch.cpp">
+    <ClCompile Include="..\..\libex2\extk\exwidget.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\libex2\exwatch_w32.cpp">
+    <ClCompile Include="..\..\libex2\extk\exwindow.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\libex2\exiconv.cpp">
+    <ClCompile Include="..\..\libex2\extk\excanvas.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\libex2\exwproc.cpp">
+    <ClCompile Include="..\..\libex2\exgl\exglctx.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\libex2\extools.cpp">
+    <ClCompile Include="..\..\libex2\extk\exrender.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libex2\excu\exwatch.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libex2\extk\exmodal.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libex2\excu\exwatch_w32.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libex2\excu\exiconv.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libex2\extk\exwproc.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libex2\excu\extools.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

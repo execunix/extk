@@ -54,7 +54,7 @@ patch -R --fuzz=0 -p1 < "$bundle/theme/refdoc-links.patch"
 
 ## Rebuilding from the repository
 
-On Linux, start in `extk-1.2/` with Python 3.10 or later and Git. Only the build step needs the Python packages.
+On Linux, start in `extk-1.2/` with Python 3.10 or later. Only the build step needs the Python packages.
 
 ```sh
 python3 -m venv out/refdoc-venv
@@ -70,6 +70,8 @@ For entries 01–28 it checks each published board URL against the navigation li
 For entry 29, `ref-api.md`, and entry 30, `ref-app.md`, only the index records the board URL.
 Links to unpublished articles and individual sections point to `main` in the public repository.
 
-Source links default to the most recent Git revision that changed the source documents in either language. Make sure the commit is public on GitHub. To target a different public revision, supply its 40-character commit ID with `--revision`. External sites are not contacted during validation.
+Links to source files and directories point to `main` in the public repository.
+The generator uses `blob/main/` for files and `tree/main/` for directories.
+The checker verifies the URL format without contacting external sites.
 
 Keep filenames, heading order, and heading levels in sync between editions. When adding an application, update both app indexes and register its preview image in `APPS` in `build.py`.

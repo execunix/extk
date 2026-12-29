@@ -4,7 +4,7 @@
 
 리스너 하나가 아직 연결되어 있는지 확인하거나 그 연결을 해제합니다.
 
-[libex2/exlink.h](../../../../libex2/exlink.h) · [libex2/exlink.cpp](../../../../libex2/exlink.cpp)
+[libex2/excu/exlink.h](../../../../libex2/excu/exlink.h) · [libex2/excu/exlink.cpp](../../../../libex2/excu/exlink.cpp)
 
 [`ExLink`](#exlink) · [`linked`](#linked) · [`unlink`](#unlink)
 
@@ -15,7 +15,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExLink() noexcept = default;
 ```
@@ -38,7 +38,7 @@ ExLink() noexcept = default;
 
 **See also**
 
-[`ExWidget::link`](ExWidget.md#link) · [`EtButton::linkGroup`](EtButton.md#linkgroup) · [`ExLink::linked`](ExLink.md#linked) · [`ExLink::unlink`](ExLink.md#unlink) · [예제](#examples)
+[`ExWidget::link`](ExWidget.md#link) · [`ExButton::linkGroup`](ExButton.md#linkgroup) · [`ExLink::linked`](ExLink.md#linked) · [`ExLink::unlink`](ExLink.md#unlink) · [예제](#examples)
 
 ## linked
 
@@ -47,7 +47,7 @@ ExLink() noexcept = default;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool linked() const noexcept;
 ```
@@ -79,7 +79,7 @@ bool linked() const noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool unlink() const noexcept;
 ```
@@ -111,7 +111,7 @@ bool unlink() const noexcept;
 이 카운터는 `ExWidget` 하나의 활성화 횟수를 셉니다. `observe()`는 새 위젯에 연결하기 전에 이전 연결을 해제하므로 같은 위젯을 두 번 지정해도 중복 집계하지 않습니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 struct ClickCounter {
     uint32 clicks = 0;
@@ -138,4 +138,4 @@ struct ClickCounter {
 
 초기화한 위젯 두 개로 확인하면 됩니다. `observe(first)`로 연결한 뒤 `first.invokeListener(Ex_CbActivate)`를 호출하면 `clicks`는 `1`이 됩니다. `observe(second)`로 연결을 바꾸고 두 위젯에서 한 번씩 더 호출하면 두 번째 위젯만 집계되어 `clicks`는 `2`가 됩니다. `stop()`을 두 번 연속 호출하면 차례로 `true`와 `false`를 반환합니다.
 
-[connection.cpp](../../../../libextk/tests/connection.cpp) · [페이지 처음](#exlink-api) · [API 색인](README.md)
+[connection.cpp](../../../../libex2/exux/tests/connection.cpp) · [페이지 처음](#exlink-api) · [API 색인](README.md)

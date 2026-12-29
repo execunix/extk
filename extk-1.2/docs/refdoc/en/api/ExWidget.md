@@ -4,7 +4,7 @@
 
 Manage widget tree relationships, geometry, visibility, and event listeners.
 
-[libex2/exwidget.h](../../../../libex2/exwidget.h) · [libex2/exwidget.cpp](../../../../libex2/exwidget.cpp)
+[libex2/extk/exwidget.h](../../../../libex2/extk/exwidget.h) · [libex2/extk/exwidget.cpp](../../../../libex2/extk/exwidget.cpp)
 
 [`init`](#init) · [`create`](#create) · [`getParent`](#getparent) · [`getWindow`](#getwindow) · [`getChildHead`](#getchildhead) · [`getChildTail`](#getchildtail) · [`getBroPrev`](#getbroprev) · [`getBroNext`](#getbronext)
 
@@ -27,9 +27,11 @@ Set the widget's name, parent, and initial bounds.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 uint32 init(ExWidget* parent, const char* name = nullptr, const ExRect* area = nullptr);
+[[nodiscard]] bool bindNameBuffer(char* buffer, size_t capacity) noexcept;
+bool setName(const char* text);
 ```
 
 **Arguments**
@@ -37,6 +39,9 @@ uint32 init(ExWidget* parent, const char* name = nullptr, const ExRect* area = n
 - `parent` — Parent widget to attach to. Pass `nullptr` to skip attachment.
 - `name` — Name to copy. Pass `nullptr` to use the object's address.
 - `area` — Bounds relative to the parent. Pass `nullptr` to retain the current bounds.
+- `buffer` — Writable name storage that outlives the widget.
+- `capacity` — Byte count including the terminator, from 1 to `UINT32_MAX`.
+- `text` — New name or `nullptr` to format the object address.
 
 **Library**
 
@@ -50,7 +55,11 @@ A freshly constructed widget has `area` equal to `(0, 0, 0, 0)`. Calling `init()
 
 **Returns**
 
-The current implementation returns `0`.
+`init()` returns `0` on success and `1` if storing the name failed.
+Call `bindNameBuffer()` before the first name assignment to avoid heap allocation for names.
+It returns `false` if a buffer or name already exists or the arguments are invalid.
+`setName()` returns `true` when it stores the name.
+If the fixed buffer is too small or memory allocation fails, `setName()` preserves the previous name and returns `false`.
 
 **Classification**
 
@@ -67,7 +76,7 @@ Allocate a widget and append it to the parent’s child list.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static ExWidget* create(ExWidget* parent, const char* name = nullptr, const ExRect* area = nullptr);
 ```
@@ -107,7 +116,7 @@ Find the immediate parent.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExWidget* getParent() const noexcept;
 ```
@@ -139,7 +148,7 @@ Find the window that contains the widget.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExWindow* getWindow() const;
 ```
@@ -171,7 +180,7 @@ Find the backmost direct child.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExWidget* getChildHead() noexcept;
 
@@ -205,7 +214,7 @@ Find the frontmost direct child.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExWidget* getChildTail() noexcept;
 
@@ -239,7 +248,7 @@ Find the sibling immediately behind this widget.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExWidget* getBroPrev() noexcept;
 
@@ -273,7 +282,7 @@ Find the sibling immediately in front of this widget.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExWidget* getBroNext() noexcept;
 
@@ -307,7 +316,7 @@ Attach a child at the back of the sibling order.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void attachHead(ExWidget* child);
 ```
@@ -343,7 +352,7 @@ Attach a child at the front of the sibling order.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void attachTail(ExWidget* child);
 ```
@@ -379,7 +388,7 @@ Detach this widget from its parent while keeping its subtree intact.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void detachParent();
 ```
@@ -413,7 +422,7 @@ Separate this widget and every descendant into individual widgets.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void detachAll();
 ```
@@ -445,7 +454,7 @@ Move this subtree to the front of its siblings.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void toFront();
 ```
@@ -477,7 +486,7 @@ Move this subtree to the back of its siblings.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void toBack();
 ```
@@ -509,7 +518,7 @@ Find the next widget in depth-first order.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExWidget* next() noexcept;
 ```
@@ -541,7 +550,7 @@ Find the preceding widget in depth-first order.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExWidget* prev() noexcept;
 ```
@@ -573,7 +582,7 @@ Find the last widget in a depth-first traversal of the subtree.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExWidget* last() noexcept;
 ```
@@ -605,7 +614,7 @@ Find the next widget in depth-first order relative to a supplied widget.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static ExWidget* seekNext(ExWidget* seek) noexcept;
 ```
@@ -641,7 +650,7 @@ Find the preceding widget in depth-first order relative to a supplied widget.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static ExWidget* seekPrev(ExWidget* seek) noexcept;
 ```
@@ -677,7 +686,7 @@ Find the last widget in a depth-first traversal of the subtree relative to a sup
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static ExWidget* seekLast(ExWidget* seek) noexcept;
 ```
@@ -713,7 +722,7 @@ Visit siblings from back to front, calling a function on entry and exit.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static ExWidget* enumBackToFront(ExWidget* begin, ExWidget* end,
                                   const ExCallback& cb, ExCbInfo* cbinfo);
@@ -755,7 +764,7 @@ Visit siblings from front to back, calling a function on entry and exit.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static ExWidget* enumFrontToBack(ExWidget* begin, ExWidget* end,
                                   const ExCallback& cb, ExCbInfo* cbinfo);
@@ -795,7 +804,7 @@ Apply bounds relative to the parent and invoke the layout callback.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 uint32 layout(ExRect& ar);
 ```
@@ -824,7 +833,7 @@ Widgets and display. Use on the GUI thread.
 
 **See also**
 
-[`EtLayout::addWidget`](EtLayout.md#addwidget) · [`ExWidget::getRect`](ExWidget.md#getrect) · [`ExWidget::damage`](ExWidget.md#damage) · [`ExWidget::setArea`](ExWidget.md#setarea) · [Examples](#examples)
+[`ExLayout::addWidget`](ExLayout.md#addwidget) · [`ExWidget::getRect`](ExWidget.md#getrect) · [`ExWidget::damage`](ExWidget.md#damage) · [`ExWidget::setArea`](ExWidget.md#setarea) · [Examples](#examples)
 
 ## setArea
 
@@ -833,7 +842,7 @@ Change the position and size relative to the parent.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void setArea(const ExRect& area);
 ```
@@ -869,7 +878,7 @@ Change the top-left position relative to the parent.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void setPos(const ExPoint& pos);
 ```
@@ -905,7 +914,7 @@ Change the width and height.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void setSize(const ExSize& size);
 ```
@@ -941,7 +950,7 @@ Get the widget's bounds as left, top, right, and bottom edges.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExBox& getBox(ExBox& bx) const;
 
@@ -981,7 +990,7 @@ Get the widget's top-left position, width, and height.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExRect& getRect(ExRect& rc) const;
 
@@ -1021,7 +1030,7 @@ Get the drawing position and size.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExRect& calcRect(ExRect& rc) const noexcept;
 
@@ -1059,7 +1068,7 @@ Get the four edges of the drawing rectangle.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExBox& calcBox(ExBox& bx) const noexcept;
 
@@ -1097,7 +1106,7 @@ Draw a widget and its visible children on a temporary canvas.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void dumpImage(ExCanvas* canvas);
 ```
@@ -1133,7 +1142,7 @@ Request a redraw of the entire widget or a specified region.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 uint32 damage();
 
@@ -1151,6 +1160,8 @@ uint32 damage(const ExBox& clip);
 **Description**
 
 The no-argument overload requests that the visible region be added to the update list. Passing `clip` selects the specified region instead. Each canvas on the path maintains its own update region when the widget and its ancestors are visible. If several rectangles are pending, the renderer skips merging rectangles already covered by that canvas. Drawing takes place during rendering.
+
+Never call `damage()` on any widget from a [drawing callback](ExCallback.md#exdrawfunc). Request a redraw after changing widget state in an input handler or timer callback.
 
 The first render already paints new widgets. Invalid `clip` rectangles are ignored. The renderer also repaints underlying widgets where needed.
 
@@ -1175,7 +1186,7 @@ Declare whether the widget paints its entire area opaquely.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void setOpaque(bool set);
 ```
@@ -1211,7 +1222,7 @@ Declare the part of a widget that is always painted opaquely.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void setOpaqueRegion(const ExRegion& op);
 ```
@@ -1247,7 +1258,7 @@ Change only the selected widget flags.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 uint32 setFlags(uint32 masks, uint32 value = Ex_BitTrue) noexcept;
 ```
@@ -1263,7 +1274,7 @@ uint32 setFlags(uint32 masks, uint32 value = Ex_BitTrue) noexcept;
 
 **Description**
 
-Bits outside the mask remain unchanged. Focus and the redraw queue are unaffected. Call `damage()` after a visual change. Use `setVisible()` and `setOpaque()` for state changes that require region updates. Control input on an `EtButton` with `setEnabled()`.
+Bits outside the mask remain unchanged. Focus and the redraw queue are unaffected. Call `damage()` after a visual change. Use `setVisible()` and `setOpaque()` for state changes that require region updates. Control input on an `ExButton` with `setEnabled()`.
 
 | Flag | Effect |
 | --- | --- |
@@ -1283,7 +1294,7 @@ Widgets and display. Use on the GUI thread.
 
 **See also**
 
-[`ExWidget::setVisible`](ExWidget.md#setvisible) · [`EtButton::setEnabled`](EtButton.md#setenabled) · [`ExWidget::getFlags`](ExWidget.md#getflags) · [`ExWidget::setOpaque`](ExWidget.md#setopaque) · [`ExWidget::damage`](ExWidget.md#damage) · [Examples](#examples)
+[`ExWidget::setVisible`](ExWidget.md#setvisible) · [`ExButton::setEnabled`](ExButton.md#setenabled) · [`ExWidget::getFlags`](ExWidget.md#getflags) · [`ExWidget::setOpaque`](ExWidget.md#setopaque) · [`ExWidget::damage`](ExWidget.md#damage) · [Examples](#examples)
 
 ## getFlags
 
@@ -1292,7 +1303,7 @@ Read selected state bits.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 uint32 getFlags(uint32 masks) const noexcept;
 ```
@@ -1330,7 +1341,7 @@ Set margins on the four sides of the default hit area.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void setSelect(const ExBox& box) noexcept;
 ```
@@ -1366,7 +1377,7 @@ Test a point against one widget’s hit area.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 virtual bool isSelectable(const ExPoint& pt);
 ```
@@ -1402,7 +1413,7 @@ Find the frontmost widget at a point.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExWidget* getPointOwner(const ExPoint& pt);
 ```
@@ -1438,7 +1449,7 @@ Find the frontmost input target at the pointer position.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExWidget* getSelectable(const ExPoint& pt);
 ```
@@ -1467,7 +1478,7 @@ Widgets and display. Use on the GUI thread.
 
 **See also**
 
-[`ExWindow::setCapture`](ExWindow.md#setcapture) · [`EtButton::setEnabled`](EtButton.md#setenabled) · [`ExScreenTransform::toLogical`](ExScreenTransform.md#tological) · [`ExWidget::getPointOwner`](ExWidget.md#getpointowner) · [`ExWidget::setSelect`](ExWidget.md#setselect) · [`ExWidget::isSelectable`](ExWidget.md#isselectable) · [Examples](#examples)
+[`ExWindow::setCapture`](ExWindow.md#setcapture) · [`ExButton::setEnabled`](ExButton.md#setenabled) · [`ExScreenTransform::toLogical`](ExScreenTransform.md#tological) · [`ExWidget::getPointOwner`](ExWidget.md#getpointowner) · [`ExWidget::setSelect`](ExWidget.md#setselect) · [`ExWidget::isSelectable`](ExWidget.md#isselectable) · [Examples](#examples)
 
 ## realize
 
@@ -1476,7 +1487,7 @@ Notify visible widgets that realization is complete.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 virtual uint32 realize();
 ```
@@ -1510,7 +1521,7 @@ Unrealize descendants before their parent.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 virtual uint32 unrealize();
 ```
@@ -1544,7 +1555,7 @@ Change the widget's own visibility flag and request a display update.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 virtual void setVisible(bool show);
 ```
@@ -1571,7 +1582,7 @@ Widgets and display. Use on the GUI thread.
 
 **See also**
 
-[`ExWidget::isVisible`](ExWidget.md#isvisible) · [`ExWidget::isFlagVisible`](ExWidget.md#isflagvisible) · [`EtDialog::setVisible`](EtDialog.md#setvisible) · [Examples](#examples)
+[`ExWidget::isVisible`](ExWidget.md#isvisible) · [`ExWidget::isFlagVisible`](ExWidget.md#isflagvisible) · [`ExDialog::setVisible`](ExDialog.md#setvisible) · [Examples](#examples)
 
 ## isVisible
 
@@ -1580,7 +1591,7 @@ Check the widget's visibility, taking its ancestors into account.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool isVisible() const;
 ```
@@ -1612,7 +1623,7 @@ Read the widget's own visibility flag.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool isFlagVisible() const noexcept;
 ```
@@ -1644,9 +1655,11 @@ Detach the widget and its descendants from the tree and send destruction notific
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 virtual uint32 destroy();
+using Reclaimer = void (*)(void*, ExWidget*) noexcept;
+[[nodiscard]] bool setReclaimer(void* owner, Reclaimer fn) noexcept;
 ```
 
 **Library**
@@ -1661,9 +1674,20 @@ Starting with the children, the function sets `Ex_Destroyed`, invalidates lifeti
 
 In `Ex_CbDestroyed`, every affected widget returns `nullptr` from `getParent()`. A window still returns itself from `getWindow()`. Clear any external pointers to the widgets and stop timers you manage manually.
 
+Destruction and deferred collection use independent intrusive queues.
+For an owner-managed widget, call `setReclaimer(owner, fn)` before destruction.
+Registration fails for `Ex_FreeMemory` or widgets already in the destruction or reclamation queue.
+A null `fn` cancels the registration.
+After destruction, [ExApp::collect()](ExApp.md#collect) removes the registration
+and calls `fn(owner, widget)` once.
+Keep both objects alive until this call.
+Release external listeners and timers before reusing a slot.
+The reclaimer must handle any owned resources and prepare the next registration.
+
 **Returns**
 
 The default implementation returns `0` after completing destruction or `1` if `Ex_Destroyed` is already set.
+`setReclaimer()` returns `true` on success.
 
 **Classification**
 
@@ -1671,7 +1695,7 @@ Widgets and display. Use on the GUI thread.
 
 **See also**
 
-[`ExWidget::lifetime`](ExWidget.md#lifetime) · [`ExWidget::setVisible`](ExWidget.md#setvisible) · [`EtDialog::reject`](EtDialog.md#reject) · [`ExWidget::create`](ExWidget.md#create) · [`ExWidget::detachParent`](ExWidget.md#detachparent) · [Examples](#examples)
+[`ExWidget::lifetime`](ExWidget.md#lifetime) · [`ExWidget::setVisible`](ExWidget.md#setvisible) · [`ExDialog::reject`](ExDialog.md#reject) · [`ExWidget::create`](ExWidget.md#create) · [`ExWidget::detachParent`](ExWidget.md#detachparent) · [Examples](#examples)
 
 ## lifetime
 
@@ -1680,7 +1704,7 @@ Get a token that tracks the widget's current lifetime.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExWeakLife lifetime() const;
 ```
@@ -1712,7 +1736,7 @@ Register an event listener that is unlinked automatically when the receiver's li
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 template <typename A, typename W, typename C>
 ExLink link(A* receiver, uint32(A::*method)(W*, C*), uint32 type, uint8 prio = 5U);
@@ -1758,7 +1782,7 @@ Register a function or member function as a listener for a specified event.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool addListener(ExCallback& cb, uint32 type, uint8 prio = 5U) noexcept;
 [[nodiscard]] ExCallbackHandle tryAddListenerCopy(ExCallbackPoolBase& pool, const ExCallback& src,
@@ -1814,7 +1838,7 @@ Remove the first listener matching the event type and priority.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void removeListener(const uint32 type, const uint8 prio = 5U);
 ```
@@ -1853,7 +1877,7 @@ Invoke listeners of the specified type synchronously in priority order.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 uint32 invokeListener(const uint32 type);
 
@@ -1896,7 +1920,7 @@ Widgets and display. Use on the GUI thread.
 Lay out a field inside a panel and toggle the field's visibility while its parent is hidden. `layout()` takes a position relative to the parent. `getBox()` reports coordinates relative to the window.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <algorithm>
 #include <cstdio>
 
@@ -1935,7 +1959,7 @@ While the panel is hidden, enabling the field's own visibility gives `flag=1 vis
 Place `popup`, a direct child of the window, just below a button. `switchPage()` keeps the old page’s descendants attached to it. Retain that page so you can reattach or destroy it.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void switchPage(ExWidget& frame, ExWidget*& current, ExWidget& page) {
     if (current == &page) return;
@@ -1957,7 +1981,7 @@ void showBelow(ExWidget& popup, const ExWidget& button) {
 `countWidgets()` includes the root and hidden widgets. Start `findVisible()` at the tree root to skip hidden branches. If an ID occurs more than once, the first match wins, with frontmost siblings visited first. The match is stored separately from the return value of `enumFrontToBack()`.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 int32 countWidgets(ExWidget& root) {
     int32 count = 0;
@@ -1994,7 +2018,7 @@ ExWidget* findVisible(ExWidget& root, int32 id) {
 Give each direct child a 40-pixel row. Call `installColumn()` once. To remove the listener, call `panel.removeListener(Ex_CbLayout, columnPriority)`. Reserve priority 20 for this listener.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 constexpr uint8 columnPriority = 20U;
 
@@ -2021,13 +2045,14 @@ void installColumn(ExWidget& panel) {
 `makeButton()` creates a button whose color changes while pressed. The drawing callback fills the entire widget, so the button declares full opaque coverage. After rendering, its hit area extends eight pixels beyond each edge. Where targets overlap, the frontmost candidate is tested first.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
+#include <appcr.h>
 
 void drawButton(void*, ExCanvas* canvas, const ExWgtRes* w, const ExRegion* damage) {
-    ExCairo cr(canvas, damage);
+    AppCr cr(canvas, damage);
     const bool pressed = w->getFlags(Ex_ButPressed) != 0U;
-    const auto color = pressed ? ExCairo::Color(.9, .5, .1) : ExCairo::Color(.4, .4, .4);
-    cr.fill_rect_rgba(ExCairo::Rect(w->calcRect()), color);
+    const auto color = pressed ? AppCr::Color(.9, .5, .1) : AppCr::Color(.4, .4, .4);
+    cr.fill_rect_rgba(AppCr::Rect(w->calcRect()), color);
 }
 
 ExWidget* makeButton(ExWidget& parent, const ExRect& bounds) {
@@ -2045,7 +2070,7 @@ ExWidget* makeButton(ExWidget& parent, const ExRect& bounds) {
 Recompute the fully filled center strip of a rounded panel after each layout. `redrawTail()` requests an update at the right edge of a rendered graph, limiting the strip to the graph width.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <algorithm>
 
 void updateCoverage(ExWidget& panel, int32 radius) {
@@ -2071,7 +2096,7 @@ void redrawTail(ExWidget& graph, int32 width) {
 Initialize a `Counter` and call `counter.listen(button)`. Intermediate press and release notifications are ignored. Each completed activation increments the value once. A `valueChanged` listener can read `info->data` as a `const int32*` during the call. Calling `counter.destroy()` unlinks the listener.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <limits>
 
 constexpr uint32 valueChanged = Ex_CbUser + 1U;
@@ -2092,4 +2117,4 @@ struct Counter : ExWidget {
 };
 ```
 
-[Build and run this example](README.md#run-standalone-examples) · [connection.cpp](../../../../libextk/tests/connection.cpp) · [Back to top](#exwidget-api) · [API index](README.md)
+[Build and run this example](README.md#run-standalone-examples) · [connection.cpp](../../../../libex2/exux/tests/connection.cpp) · [Back to top](#exwidget-api) · [API index](README.md)

@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #include "testcase.h"
@@ -166,6 +166,7 @@ struct Exchange {
 
     bool send(ExStream& stream, const Header& h) {
         const size_t n = encode(bytes, h);
+        if (r.cancelled()) return false;
         if (!n || !stream.write(bytes, n)) {
             r.stats.overflows += stream.outputOverflows();
             r.fail("write device", stream.getError());
@@ -224,7 +225,7 @@ struct Exchange {
 
     void timedOut() {
         ++r.stats.timeouts;
-        r.fail(finishing ? "device transmit timeout" : "device reply timeout", ETIMEDOUT);
+        r.fail(finishing ? "device transmit timeout" : "device reply timeout", EX_TIMEDOUT);
     }
 
     uint32 timeout(ExTimer*, ExCbInfo*) {
@@ -290,7 +291,7 @@ struct Exchange {
     }
 
     uint32 onIo(ExStream* stream, const ExIoEvent* event) {
-        if (r.done()) return Ex_Continue;
+        if (r.cancelled()) return Ex_Continue;
         if (event->type == ExIoEvent::Readable) {
             if (!finishing) receive(stream, event->size);
         } else if (event->type == ExIoEvent::Closed || event->type == ExIoEvent::Failed ||

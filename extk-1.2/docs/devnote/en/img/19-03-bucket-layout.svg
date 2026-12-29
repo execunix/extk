@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="380" viewBox="0 0 920 380" role="img" aria-labelledby="title desc" lang="en">
+  <title id="title">How the same 5,000 registrations change the scan length</title>
+  <desc id="desc">For event offset 42, bucket 2 contains 1,250 nodes with one widget, 12 with 100 widgets, and one with 5,000 widgets.</desc>
+  <style>
+    text {font:14.4px 'Noto Sans CJK KR','Malgun Gothic',sans-serif;fill:#193853}
+    .title {font-size:21.6px;font-weight:700}
+    .head {font-size:16.8px;font-weight:700}
+    .code {font:bold 14.4px 'Liberation Mono',Consolas,monospace}
+    .blue {fill:#165d9c} .green {fill:#006958} .orange {fill:#a04b10} .dim {fill:#455f77}
+  </style>
+  <rect width="920" height="380" rx="14" fill="#f5f8fb"/>
+  <text x="28" y="40" class="title" text-anchor="start">How the same 5,000 registrations change the scan length</text>
+  <text x="28" y="73" class="dim" text-anchor="start">Consecutive IDs are grouped by widget. Only bucket 2 of the widget for Ex_CbUser + 42 is scanned.</text>
+  <text x="35" y="117" class="head" text-anchor="start">Widgets × entries</text>
+  <text x="310" y="117" class="head dim" text-anchor="middle">Bucket 0</text>
+  <text x="434" y="117" class="head dim" text-anchor="middle">Bucket 1</text>
+  <text x="558" y="117" class="head orange" text-anchor="middle">Bucket 2</text>
+  <text x="682" y="117" class="head dim" text-anchor="middle">Bucket 3</text>
+  <text x="815" y="117" class="head" text-anchor="middle">Nodes visited</text>
+  <text x="35" y="158" class="head" text-anchor="start">1 × 5,000</text>
+  <text x="35" y="181" class="dim" text-anchor="start">Offset range  0 – 4,999</text>
+  <rect x="255" y="138" width="110" height="50" rx="9" fill="#ffffff" stroke="#cbd8e4"/>
+  <text x="310" y="169" class="dim" text-anchor="middle">1,250</text>
+  <rect x="379" y="138" width="110" height="50" rx="9" fill="#ffffff" stroke="#cbd8e4"/>
+  <text x="434" y="169" class="dim" text-anchor="middle">1,250</text>
+  <rect x="503" y="138" width="110" height="50" rx="9" fill="#fff2df" stroke="#efc79a"/>
+  <text x="558" y="169" class="head orange" text-anchor="middle">1,250</text>
+  <rect x="627" y="138" width="110" height="50" rx="9" fill="#ffffff" stroke="#cbd8e4"/>
+  <text x="682" y="169" class="dim" text-anchor="middle">1,250</text>
+  <path d="M739 163H764m-6 -5l6 5 -6 5" fill="none" stroke="#567990" stroke-width="2"/>
+  <text x="815" y="169" class="head orange" text-anchor="middle">1,250</text>
+  <text x="35" y="226" class="head" text-anchor="start">100 × 50</text>
+  <text x="35" y="249" class="dim" text-anchor="start">Offset range  0 – 49</text>
+  <rect x="255" y="206" width="110" height="50" rx="9" fill="#ffffff" stroke="#cbd8e4"/>
+  <text x="310" y="237" class="dim" text-anchor="middle">13</text>
+  <rect x="379" y="206" width="110" height="50" rx="9" fill="#ffffff" stroke="#cbd8e4"/>
+  <text x="434" y="237" class="dim" text-anchor="middle">13</text>
+  <rect x="503" y="206" width="110" height="50" rx="9" fill="#fff2df" stroke="#efc79a"/>
+  <text x="558" y="237" class="head orange" text-anchor="middle">12</text>
+  <rect x="627" y="206" width="110" height="50" rx="9" fill="#ffffff" stroke="#cbd8e4"/>
+  <text x="682" y="237" class="dim" text-anchor="middle">12</text>
+  <path d="M739 231H764m-6 -5l6 5 -6 5" fill="none" stroke="#567990" stroke-width="2"/>
+  <text x="815" y="237" class="head orange" text-anchor="middle">12</text>
+  <text x="35" y="294" class="head" text-anchor="start">5,000 × 1</text>
+  <text x="35" y="317" class="dim" text-anchor="start">Offset range  42</text>
+  <rect x="255" y="274" width="110" height="50" rx="9" fill="#ffffff" stroke="#cbd8e4"/>
+  <text x="310" y="305" class="dim" text-anchor="middle">0</text>
+  <rect x="379" y="274" width="110" height="50" rx="9" fill="#ffffff" stroke="#cbd8e4"/>
+  <text x="434" y="305" class="dim" text-anchor="middle">0</text>
+  <rect x="503" y="274" width="110" height="50" rx="9" fill="#fff2df" stroke="#efc79a"/>
+  <text x="558" y="305" class="head orange" text-anchor="middle">1</text>
+  <rect x="627" y="274" width="110" height="50" rx="9" fill="#ffffff" stroke="#cbd8e4"/>
+  <text x="682" y="305" class="dim" text-anchor="middle">0</text>
+  <path d="M739 299H764m-6 -5l6 5 -6 5" fill="none" stroke="#567990" stroke-width="2"/>
+  <text x="815" y="305" class="head orange" text-anchor="middle">1</text>
+  <text x="28" y="359" class="dim" text-anchor="start">Each cell shows a bucket size for the selected widget. All three layouts invoke the same handler exactly once.</text>
+</svg>

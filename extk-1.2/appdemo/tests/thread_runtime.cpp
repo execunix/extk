@@ -1,9 +1,9 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
-#include <ex2.h>
+#include <extk2.h>
 #include <extools.h>
 #ifdef NDEBUG
 #error Thread tests require assertions
@@ -34,8 +34,8 @@ extern "C" int __wrap_pthread_join(pthread_t id, void** result) {
 namespace {
 using State = ExThread::State;
 static_assert(!std::is_copy_constructible_v<ExThread> && !std::is_move_assignable_v<ExThread>);
-static_assert(!std::is_copy_assignable_v<ExThreadMutex> && !std::is_move_constructible_v<ExThreadMutex>);
-static_assert(std::is_same_v<ExThread::Mutex, ExMutex> && std::is_same_v<ExThreadMutex, ExMutex>);
+static_assert(!std::is_copy_constructible_v<ExMutex> && !std::is_copy_assignable_v<ExMutex>);
+static_assert(!std::is_move_constructible_v<ExMutex> && !std::is_move_assignable_v<ExMutex>);
 static_assert(!std::is_copy_constructible_v<ExAutoLock> && !std::is_move_constructible_v<ExAutoLock>);
 static_assert(noexcept(ExMutex{}.trylock()) && noexcept(ExMutex{}.isowner()));
 static_assert(std::is_trivially_copyable_v<ExThread::Proc>);
@@ -187,7 +187,7 @@ struct Worker : Other, ExThread {
 };
 
 void mutexes() {
-    const ExThreadMutex mutex;
+    const ExMutex mutex;
     assert(!mutex.isowner() && !mutex.unlock());
     {
         const ExAutoLock first(mutex);
@@ -227,10 +227,10 @@ void mutexes() {
     std::thread one(send, 0U), two(send, 1U);
     one.join();
     two.join();
-    assert(fifo.enter() && fifo.seekMessage(127));
-    int next[2]{};
     ExMsg msg;
-    while (fifo.getMessage(&msg)) {
+    assert(fifo.enter() && fifo.seekMessage(msg, 127));
+    int next[2]{};
+    while (fifo.getMessage(msg)) {
         assert(msg.wParam < 2 && msg.lParam == next[msg.wParam]);
         ++next[msg.wParam];
     }

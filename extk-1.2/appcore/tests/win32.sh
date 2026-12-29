@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Copyleft 2007 C.H Park <execunix@gmail.com>
+# SPDX-License-Identifier: MIT
 # Windows, from extk-1.2: bash appcore/tests/win32.sh out/dbg/appcore_win32_x64_a.exe
 # For MSVC, pass build-vs2026/appcore/x64/Release/appcore.exe instead.
 set -euo pipefail
@@ -19,6 +20,14 @@ cleanup() {
     rmdir -- "$tmp"
 }
 trap cleanup EXIT
+
+# Count dispatch only after every worker has reported readiness. Static
+# MinGW observes CRT startup allocations that DLL builds can miss.
+for kind in post batch; do
+    "$binary" --selftest "$kind" --workers 8 --count 1024 --window 64 >"$tmp/client.log" 2>&1
+    grep -Eq "^PASS $kind tx=1024 rx=1024 .* alloc=(0 free=0|unmeasured) " "$tmp/client.log"
+done
+echo "PASS Windows worker startup and message delivery"
 
 # An unlimited server must accept console commands before returning to idle.
 printf '%s\r\n' '--server --test tcp --port 0 --deadline 3000' status stop \

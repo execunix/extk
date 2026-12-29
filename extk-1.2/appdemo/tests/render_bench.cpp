@@ -1,10 +1,11 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 // Offscreen, single-threaded appdemo drawing benchmark. See render_bench.sh.
 
+#include "../../appcommon/appcr.h"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -57,16 +58,16 @@ struct Scene {
             res.i.bg1.width < width || res.i.bg1.height < height) return false;
 #ifdef RENDER_PROFILE
         if (!mixed.init(width, height) || mixed.gc.bpl != width * 4) return false;
-#ifndef EX_RENDER_EXGL
-        cr_surface_flush(mixed.gc.crs);
+#if CONF_CAIRO
+        mixed.gc.flushSurface();
 #endif
         auto* pixels = reinterpret_cast<uint32*>(mixed.gc.bits);
         for (unsigned i = 0; i < width*height; ++i) {
             const unsigned a = (73*i + i/width) & 255;
             pixels[i] = (a << 24) | ((a/2) << 16) | ((a/3) << 8) | a;
         }
-#ifndef EX_RENDER_EXGL
-        cr_surface_mark_dirty_rectangle(mixed.gc.crs, 0, 0, width, height);
+#if CONF_CAIRO
+        mixed.gc.dirtySurface();
 #endif
 #endif
         win.area.set(0, 0, width, height);
@@ -77,7 +78,7 @@ struct Scene {
         const char* labels[] = {"File", "Edit", "View", "Window", "Help"};
         for (int i = 0; i < 5; ++i) {
             Menu* m = win.wgtMenu.rootMenu.add(labels[i], i);
-            ExCairo::text_extent(canvas.cr, res.f.gothic.crf, 12., labels[i], &m->extents);
+            AppCr::text_extent(AppCr(&canvas, nullptr).cr(), res.f.gothic.crf, 12., labels[i], &m->extents);
             place(menu[i], i * 80, 36, 80, 30);
             menu[i].setData(m);
         }
@@ -127,9 +128,9 @@ struct Scene {
 #ifdef RENDER_PROFILE
         // Isolate one operation. The measured draw does not reset the target.
         if (kind == Direct || kind == Gray || kind == Zoom) {
-            cr_surface_flush(canvas.gc.crs);
+            canvas.gc.flushSurface();
             if (kind == Direct) {
-                cr_surface_flush(mixed.gc.crs);
+                mixed.gc.flushSurface();
                 canvas.gc.blitAlphaOver(0, 0, width, height, &mixed.gc, 0, 0);
             } else if (kind == Gray) {
                 if (!canvas.gc.grayscale())
@@ -139,15 +140,15 @@ struct Scene {
                 if (!canvas.gc.scaleFrom(res.i.bg1, &crop))
                     std::abort();
             }
-            cr_surface_mark_dirty(canvas.gc.crs);
+            canvas.gc.dirtySurface();
             return;
         }
         if (kind > Copy) {
             {
-                ExCairo cr(&canvas, &full);
+                AppCr cr(&canvas, &full);
                 const bool perPixel = kind == Mixed || kind == Mixed173 || kind == Surface;
                 auto* src = perPixel ? mixed.gc.crs : res.i.bg1.crs;
-                cr_set_source_surface(cr, src, kind == Scroll ? -.5 : 0., 0.);
+                cr.set_source_surface(src, kind == Scroll ? -.5 : 0., 0.);
                 double opacity = .75;
                 switch (kind) {
                 case Low: opacity = 37./255; break;
@@ -159,12 +160,12 @@ struct Scene {
                 default: break;
                 }
                 if (kind == Surface)
-                    cr_paint(cr);
+                    cr.paint();
                 else
-                    cr_paint_with_alpha(cr, opacity);
+                    cr.paint_with_alpha(opacity);
             }
-#ifndef EX_RENDER_EXGL
-            cr_surface_flush(canvas.gc.crs);
+#if CONF_CAIRO
+            canvas.gc.flushSurface();
 #endif
             return;
         }
@@ -172,12 +173,12 @@ struct Scene {
         const ExRegion& clip = kind == Button ? keys[5] : kind == Title ? title :
                                kind == Toy ? toy : full;
         const ExBox& b = clip.extent;
-#ifndef EX_RENDER_EXGL
-        cr_surface_flush(canvas.gc.crs);
+#if CONF_CAIRO
+        canvas.gc.flushSurface();
 #endif
         canvas.gc.blitRgb(b.l, b.t, b.width(), b.height(), &res.i.bg0, b.l, b.t);
-#ifndef EX_RENDER_EXGL
-        cr_surface_mark_dirty_rectangle(canvas.gc.crs, b.l, b.t, b.width(), b.height());
+#if CONF_CAIRO
+        canvas.gc.dirtySurface();
 #endif
 #ifdef RENDER_PROFILE
         if (kind == Copy) return;
@@ -205,8 +206,8 @@ struct Scene {
             win.toyFrame.delta = (frame % 9 - 4) * .125f;
             win.onDrawToy(&canvas, &win.toy, &toy);
         }
-#ifndef EX_RENDER_EXGL
-        cr_surface_flush(canvas.gc.crs);
+#if CONF_CAIRO
+        canvas.gc.flushSurface();
 #endif
     }
 };
@@ -326,10 +327,10 @@ bool measure(Scene& s, const char* path) {
         if (fclose(f)) return false;
     }
 #endif
-#ifdef EX_RENDER_EXGL
-    return !exglRegionFailed() && s.canvas.cr->target == &s.canvas.gc;
+#if !CONF_CAIRO
+    return !ExRegion::poolFailed() && s.canvas.cr->target == &s.canvas.gc;
 #else
-    return cr_status(s.canvas.cr) == CR_STATUS_SUCCESS;
+    return exgl_status(s.canvas.cr) == EXGL_STATUS_SUCCESS;
 #endif
 }
 } // namespace

@@ -1,5 +1,6 @@
 #
 # Copyleft 2007 C.H Park <execunix@gmail.com>
+# SPDX-License-Identifier: MIT
 #
 
 #############################################################################
@@ -36,7 +37,7 @@ DFLAG += -DAPPKODI
 CXXSRCS += $(sort $(wildcard src/*.cpp))
 CXXOBJS := $(addprefix $(OBJDIR)/, $(addsuffix .o, $(basename $(CXXSRCS))))
 
-INCS += -I../libex2 -I../libextk -Isrc
+INCS += $(EXUX_INCS) -Isrc
 ifeq ($(CONF_X11), y)
 INCS += -I$(SDKTARGETSYSROOT)/usr/include/X11
 endif
@@ -49,7 +50,8 @@ endif
 LIBS += -lcairo -lpthread -lm
 LIBS += -lz -lpng16 -ljpeg -lpixman-1 -lfreetype -lfontconfig
 LIBS += -lharfbuzz -licui18n -licuuc -licudata
-ALIBS += $(TK_FILE) $(OUTDIR)/libex2$(CONF)$(MACH).a
+include $(TOPDIR)/mkcore/cairo.mk
+ALIBS += $(CAIRO_OBJ) $(TK_FILE) $(OUTDIR)/libex2$(CONF)$(MACH).a
 
 STRIP ?= $(CCPREFIX)strip
 
@@ -69,9 +71,9 @@ $(OBJDIR)/%.o: %.cpp $(OBJDIR)/%.d Makefile $(TOPDIR)/mkcore/config.mk
 
 # libextk refreshes the matching core archive before the final link.
 $(TK_FILE): force-libextk
-	$(MAKE) -C $(TOPDIR)/libextk RENDERER=cairo target-ar CONF_X11=$(CONF_X11) OUTDIR="$(abspath $(OUTDIR))"
+	$(MAKE) -C $(TOPDIR)/libex2/exux target-ar CONF_X11=$(CONF_X11) OUTDIR="$(abspath $(OUTDIR))"
 
-$(TARGET): $(CXXOBJS) $(TK_FILE)
+$(TARGET): $(CXXOBJS) $(CAIRO_OBJ) $(TK_FILE)
 	$(CXX) $(CXXOBJS) $(ALIBS) $(LDFLAGS) -o $@
 
 .PHONY: all strip clean release install force-libextk snapshot test
@@ -83,7 +85,7 @@ snapshot: $(TARGET)
 # Key-driven regression test: window navigation and a real (silent) player process.
 CXXSRCS += test/selftest.cpp
 TESTOBJS := $(filter-out $(OBJDIR)/src/main.o,$(CXXOBJS)) $(OBJDIR)/test/selftest.o
-$(TESTBIN): $(TESTOBJS) $(TK_FILE)
+$(TESTBIN): $(TESTOBJS) $(CAIRO_OBJ) $(TK_FILE)
 	$(CXX) $(TESTOBJS) $(ALIBS) $(LDFLAGS) -o $@
 
 test: snapshot $(TESTBIN)

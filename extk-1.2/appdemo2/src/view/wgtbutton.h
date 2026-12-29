@@ -1,18 +1,18 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #ifndef __wgtbutton_h__
 #define __wgtbutton_h__
 
-#include <etbutton.h>
+#include <exbutton.h>
 
 namespace demo2 {
 
 // WgtButton - a push button widget.
 //
-// EtButton owns the label and handles selection. WgtButton supplies the
+// ExButton owns the label and handles selection. WgtButton supplies the
 // application skin through its draw function. Add an Ex_CbActivate
 // listener to handle user input.
 //
@@ -30,7 +30,7 @@ namespace demo2 {
 //   Ex_CbButRelease - the button went up
 //   Ex_CbActivate   - released inside the widget, this is the click
 // Event pointers are only valid for the duration of the callback.
-class WgtButton : public EtButton {
+class WgtButton : public ExButton {
     void onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage);
 public:
     uint32 init(ExWidget* parent, const char* name, const char* text, int32 id);

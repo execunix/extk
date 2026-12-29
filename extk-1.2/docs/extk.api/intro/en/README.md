@@ -12,8 +12,8 @@ Posts 01–20 reuse the original blog URLs in publication order. The [developmen
 
 | Topic | Library | First exercise |
 | --- | --- | --- |
-| Console, articles 01–08 | [libec2](libec2-01.md) · `<ec2.h>` | Build [appcore](appcore-04.md) and check the replies to two TCP requests. |
-| User experience (UX), articles 09–28 | [libex2](libex2-01.md) · `<ex2.h>` | Hold down a button to move a panel in [appdemo](appdemo-01.md), then select a list view row in [appdemo2](appdemo2-01.md). |
+| Console, articles 01–08 | [libec2](libec2-01.md) · `<excu2.h>` | Build [appcore](appcore-04.md) and check the replies to two TCP requests. |
+| User experience (UX), articles 09–28 | [libex2](libex2-01.md) · `<extk2.h>` | Hold down a button to move a panel in [appdemo](appdemo-01.md), then select a list view row in [appdemo2](appdemo2-01.md). |
 
 `libec2` and `libex2` share the event loop, callback, timer, and communication APIs. [Connect appdemo to appcore](../../../refdoc/en/app/appdemo.md#appcore) to see message counts and round-trip times on screen as the GUI exchanges data with the console server.
 
@@ -26,7 +26,7 @@ Use the `libec2` console library to print a line each time a timer fires and sen
 | 01 | [[libec2-01] Getting started with libec2 and its core API](libec2-01.md) | Unpublished | Unpublished |
 | 02 | [[libec2-02] ExCallback structure and invocation order](libec2-02.md) | Unpublished | Unpublished |
 | 03 | [[libec2-03] The ExWatch event loop and platform-specific waits](libec2-03.md) | Unpublished | Unpublished |
-| 04 | [[libec2-04] Connecting worker threads with ExTimer and ExEvent](libec2-04.md) | Unpublished | Unpublished |
+| 04 | [[libec2-04] Connecting worker threads with ExTimer and ExEvCnt](libec2-04.md) | Unpublished | Unpublished |
 
 ## appcore
 
@@ -65,7 +65,7 @@ These three articles show how to build and operate `appdemo` with `libex2`, how 
 ## appdemo2 tutorials
 
 Review the [build and output paths](libex2-06.md) and [appdemo2 build instructions](../../../../appdemo2/README.en.md), then start with [part 01](appdemo2-01.md).
-To test Korean text editing, check the [text layout settings](../../../refdoc/en/app/README.md#text-layout-by-build-environment) and run the [Hangul and NFC example](../../../refdoc/en/api/EtTextLayout.md#check-hangul-and-nfc).
+To test Korean text editing, check the [text layout settings](../../../refdoc/en/app/README.md#text-layout-by-build-environment) and run the [Hangul and NFC example](../../../refdoc/en/api/ExTextLayout.md#check-hangul-and-nfc).
 The [contents in part 02](appdemo2-02.md#contents) list the topics and examples for all 11 parts.
 Articles 18–28 use the filenames `appdemo2-01.md` through `appdemo2-11.md`.
 

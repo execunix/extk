@@ -4,7 +4,7 @@
 
 Represents a damaged area as nonoverlapping rectangles. Set operations modify the receiving region.
 
-[libex2/exregion.h](../../../../libex2/exregion.h) · [libex2/exregion.cpp](../../../../libex2/exregion.cpp) · [libex2/exgeomet.h](../../../../libex2/exgeomet.h)
+[libex2/extk/exregion.h](../../../../libex2/extk/exregion.h) · [libex2/extk/exregion.cpp](../../../../libex2/extk/exregion.cpp) · [libex2/extk/exgeomet.h](../../../../libex2/extk/exgeomet.h)
 
 [`ExRegion`](#exregion) · [`combine`](#combine) · [`intersect`](#intersect) · [`subtract`](#subtract) · [`x_or`](#x_or) · [`contain`](#contain) · [`empty`](#empty) · [`equal`](#equal) · [`getClipRect`](#getcliprect) · [`getRects`](#getrects) · [`move`](#move) · [`shrink`](#shrink) · [`setRect`](#setrect) · [`setEmpty`](#setempty) · [`copy`](#copy) · [`clear`](#clear)
 
@@ -13,18 +13,24 @@ Represents a damaged area as nonoverlapping rectangles. Set operations modify th
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 explicit ExRegion() noexcept;
 explicit ExRegion(const ExBox& box) noexcept;
 explicit ExRegion(const ExRegion& srcrgn);
 ~ExRegion() noexcept;
+template<size_t Count> class Storage;
+template<size_t Count> [[nodiscard]] bool bindStorage(Storage<Count>& buffer) noexcept;
+bool overflowed() const noexcept;
+static bool poolFailed() noexcept;
 ```
 
 **Arguments**
 
 - `box` — Input box with exclusive right and bottom edges.
 - `srcrgn` — Input region.
+- `buffer` — Exclusive storage for at most `Count` boxes per band array.
+  Keep it alive until the region is destroyed.
 
 **Library**
 
@@ -34,9 +40,28 @@ explicit ExRegion(const ExRegion& srcrgn);
 
 The default constructor creates an empty region. A valid box produces one rectangle, and an empty box produces none. Copy construction gives an independent region. Read the count from `n_boxes`, each rectangle from `boxes[i]`, and the bounds from `extent`. Treat these fields as read-only. Modifying the region may relocate the array.
 
+Call `bindStorage()` once on an empty region.
+The storage has two arrays of `Count` boxes each.
+A sweep reads one array and writes to the other.
+The binding survives `clear()`, `setEmpty()`, and assignment.
+Copy construction uses the default allocator.
+For a bounded copy, bind the destination before calling `copy()`.
+
+If even an intermediate array exceeds capacity, the destination becomes empty
+and `overflowed()` returns `true`.
+The fault is local to this storage.
+Discard the failed result and request a complete redraw with `setRect(bounds)`.
+Only use a larger rectangle for damage tracking.
+Recompute exact clipping or opacity with sufficient storage.
+`clear()`, `setEmpty()`, and `setRect()` reset the fault.
+
 **Returns**
 
-Constructors have no return value.
+`bindStorage()` returns `false` for a nonempty or already bound destination,
+or if another region holds the same storage.
+`overflowed()` reports a capacity fault on a bound region.
+`ExRegion::poolFailed()` stays `true` if the shared pool cannot supply a block of the requested size.
+The EXGL build of `appdemo` stops presenting frames until restart. A bound region’s local overflow does not set this flag.
 
 **Classification**
 
@@ -51,7 +76,7 @@ Region operations on Linux and Windows. Synchronize access so that no other thre
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void combine(const ExRegion& srcrgn);
 void combine(const ExBox& box);
@@ -87,7 +112,7 @@ Region operations on Linux and Windows. Synchronize access so that no other thre
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void intersect(const ExRegion& srcrgn);
 void intersect(const ExBox& box);
@@ -123,7 +148,7 @@ Region operations on Linux and Windows. Synchronize access so that no other thre
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void subtract(const ExRegion& srcrgn);
 void subtract(const ExBox& box);
@@ -159,7 +184,7 @@ Region operations on Linux and Windows. Synchronize access so that no other thre
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void x_or(const ExRegion& srcrgn);
 ```
@@ -174,7 +199,7 @@ void x_or(const ExRegion& srcrgn);
 
 **Description**
 
-Replaces this region with pixels in exactly one operand. Equal regions give an empty result. Convert a single box explicitly with `rgn.x_or(ExRegion(box))`.
+Replaces this region with pixels in exactly one operand. Equal regions give an empty result. The sweep reads both inputs directly, so the source need not fit in the destination storage if the result fits. Convert a single box explicitly with `rgn.x_or(ExRegion(box))`.
 
 **Returns**
 
@@ -193,7 +218,7 @@ Region operations on Linux and Windows. Synchronize access so that no other thre
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool contain(int32 x, int32 y) const noexcept;
 ExOverlap contain(const ExBox& box) const noexcept;
@@ -229,7 +254,7 @@ Region operations on Linux and Windows. Synchronize access so that no other thre
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool empty() const noexcept;
 ```
@@ -259,7 +284,7 @@ Region operations on Linux and Windows. Synchronize access so that no other thre
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool equal(const ExRegion& rgn) const noexcept;
 bool operator==(const ExRegion& rgn) const noexcept;
@@ -296,7 +321,7 @@ Region operations on Linux and Windows. Synchronize access so that no other thre
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void getClipRect(ExBox& box) const noexcept;
 ```
@@ -311,7 +336,7 @@ void getClipRect(ExBox& box) const noexcept;
 
 **Description**
 
-Copies the smallest enclosing box, `extent`. It also spans holes. Check `empty()` first because `setEmpty()` retains the previous bounds.
+Copies the smallest enclosing box, `extent`. It also spans holes. Check `empty()` first because `setEmpty()` may leave the previous bounds in place.
 
 **Returns**
 
@@ -330,15 +355,19 @@ Region operations on Linux and Windows. Synchronize access so that no other thre
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void getRects(ExBox** boxes, int32* n_boxes) const;
+[[nodiscard]] bool getRects(ExBox* out, int32 capacity, int32& required) const noexcept;
 ```
 
 **Arguments**
 
 - `boxes` — Address of the pointer that receives a new array.
 - `n_boxes` — Address that receives the count.
+- `out` — Caller-owned array. Pass `nullptr` for a size query.
+- `capacity` — Available entries in `out`.
+- `required` — Destination for the number of boxes.
 
 **Library**
 
@@ -346,11 +375,17 @@ void getRects(ExBox** boxes, int32* n_boxes) const;
 
 **Description**
 
-Supply both output addresses. The copied array remains valid after the region changes. Read the reported number of entries and release the copy with `std::free()`. The region owns its separate `rgn.boxes` array.
+The two-argument overload allocates a copy on the heap, even for a bound region.
+Release the copy with `std::free()`.
+The three-argument overload copies to caller storage without allocating.
 
 **Returns**
 
-No return value.
+The first overload returns no value.
+The second writes `n_boxes` to `required`.
+It returns `false` without copying on overflow, insufficient capacity,
+or a null output with nonempty input.
+An empty, valid region accepts a null output and zero capacity.
 
 **Classification**
 
@@ -365,7 +400,7 @@ Region operations on Linux and Windows. Synchronize access so that no other thre
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void move(int32 dx, int32 dy) noexcept;
 void move(const ExPoint& pt) noexcept;
@@ -381,7 +416,7 @@ void move(const ExPoint& pt) noexcept;
 
 **Description**
 
-Translates the rectangles and their bounds. Copy a local widget region, then call `rgn.move(wgt->calcRect().u.pt)` to convert it to window coordinates.
+Translates the rectangles and their bounds, clipping at the limits of `int32`. Copy a local widget region, then call `rgn.move(wgt->calcRect().u.pt)` to convert it to window coordinates.
 
 **Returns**
 
@@ -400,7 +435,7 @@ Region operations on Linux and Windows. Synchronize access so that no other thre
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void shrink(int32 dx, int32 dy);
 void shrink(const ExPoint& pt);
@@ -435,7 +470,7 @@ Region operations on Linux and Windows. Synchronize access so that no other thre
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void setRect(const ExBox& box) noexcept;
 ```
@@ -469,7 +504,7 @@ Region operations on Linux and Windows. Synchronize access so that no other thre
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void setEmpty() noexcept;
 ```
@@ -480,7 +515,7 @@ void setEmpty() noexcept;
 
 **Description**
 
-Sets the count to zero while retaining storage and prior bounds. Retaining the storage lets the next frame reuse the allocation.
+Sets the rectangle count to zero. With [caller storage](#exregion), the region clears its bounds and overflow flag and keeps the binding. With default storage, the region returns any borrowed block to the shared pool. Use [empty()](#empty) to test for an empty region regardless of its bounds.
 
 **Returns**
 
@@ -499,7 +534,7 @@ Region operations on Linux and Windows. Synchronize access so that no other thre
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void copy(const ExRegion& srcrgn);
 ExRegion& operator=(const ExRegion& srcrgn);
@@ -516,6 +551,8 @@ ExRegion& operator=(const ExRegion& srcrgn);
 **Description**
 
 Copies rectangles and bounds. Changes to the copy leave the source intact. Self-assignment has no effect.
+
+If the destination uses fixed storage, check `overflowed()` after the copy. If either region already reports overflow or the destination cannot hold all rectangles, the destination becomes empty and reports overflow. Call [clear()](#clear) to reset it before reuse.
 
 **Returns**
 
@@ -534,7 +571,7 @@ Region operations on Linux and Windows. Synchronize access so that no other thre
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void clear() noexcept;
 ```
@@ -545,7 +582,7 @@ void clear() noexcept;
 
 **Description**
 
-Releases the dynamic array and zeroes the bounds and count. Discard any borrowed `boxes` pointer.
+Resets the bounds and count to zero. The region keeps caller storage and clears its overflow flag. With default storage, the region returns any borrowed block to the shared pool. Read `boxes` again after the operation.
 
 **Returns**
 
@@ -561,10 +598,27 @@ Region operations on Linux and Windows. Synchronize access so that no other thre
 
 ## Examples
 
+Subtract the center box and export all four bands without heap allocation.
+
+```cpp
+#include <extk2.h>
+
+int main() {
+    ExRegion::Storage<8> storage;
+    ExRegion damage;
+    if (!damage.bindStorage(storage)) return 1;
+    damage.setRect(ExBox(0, 0, 20, 12));
+    damage.subtract(ExBox(2, 2, 18, 10));
+    ExBox boxes[4];
+    int32 count = 0;
+    return damage.getRects(boxes, 4, count) && count == 4 ? 0 : 1;
+}
+```
+
 Subtract the interior of a 20 × 12 box and count pixels in the two-pixel border. Copy the rectangles before emptying the original region.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 #include <cstdlib>
 

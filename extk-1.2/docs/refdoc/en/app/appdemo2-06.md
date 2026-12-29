@@ -36,7 +36,7 @@ When the terminal prints `replay finished`, read the counter and press Esc to ex
 
 | Command during recording | Recorded events | Counter while recording | Counter on replay |
 | --- | --- | ---: | ---: |
-| `key f1` | `key_down`, [key value 112](../../../../libex2/exmessage.h) | 40 | 40 |
+| `key f1` | `key_down`, [key value 112](../../../../libex2/extk/exmessage.h) | 40 | 40 |
 | `widget PageWidgets/btn_inc` | None | 41 | 40 |
 | `click 350 210` | `down` followed by `up` | 42 | 41 |
 | `capture both.png` and `quit` | None | 42 | 41 |

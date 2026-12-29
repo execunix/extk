@@ -47,8 +47,8 @@ Linux fb0 빌드는 터치와 명령 입력을 사용합니다. 키보드가 없
 
 [`WatchApp`과 `WatchGui`](../../../appdemo2/src/watch.h)는 모두 `ExWatch`를 상속합니다.
 [Linux의 `main()`과 Windows의 `WinMain()`](../../../appdemo2/src/appdemo2.cpp)은 `ExApp::init()`에 `&gWatchApp`을 넘깁니다.
-[ExInitProcess()](../../../libex2/exthread.cpp)는 이 Main Watch를 메인 스레드에 연결합니다.
-[ExApp::runGui()](../../../libex2/exapp.cpp)가 실행되는 동안 `exWatchMain`은 `gWatchApp`을, `exWatchDisp`와 `exWatchLast`는 `gWatchGui`를 가리킵니다.
+[ExInitProcess()](../../../libex2/excu/exthread.cpp)는 이 Main Watch를 메인 스레드에 연결합니다.
+[ExApp::runGui()](../../../libex2/extk/exapp.cpp)가 실행되는 동안 `exWatchMain`은 `gWatchApp`을, `exWatchDisp`와 `exWatchLast`는 `gWatchGui`를 가리킵니다.
 메인 스레드는 표준 입력과 명령용 FIFO 또는 파이프를 읽고, GUI 스레드는 `ExMainLoop()`에서 명령과 화면 입력을 처리합니다.
 
 [앱 진입점](../../../appdemo2/src/appdemo2.cpp) · [장치 초기화](../../../appdemo2/src/watch.cpp)
@@ -68,7 +68,7 @@ Linux fb0 빌드는 터치와 명령 입력을 사용합니다. 키보드가 없
 `WatchApp::runApp()`에서 호출하는 `init(16U, 0U)`의 두 번째 인자 `0U`는 현재 스레드에서 실행한다는 뜻입니다. Main Watch의 잠금을 풀어 둔 상태로 `ExApp::runGui()`를 호출합니다.
 `ExApp::runGui()`는 `gWatchGui`를 초기화하고 GUI 스레드에서 이 워치의 잠금을 잡은 채 진입 함수로 넘긴 람다를 실행합니다. 람다는 `gWatchGui.runGui()`를 호출합니다. 각 워치는 I/O를 기다리는 동안 자신의 잠금을 풀었다가 대기가 끝나면 다시 잠급니다.
 
-[앱 초기화](../../../appdemo2/src/appdemo2.cpp) · [ExWatch::init](../../../libex2/exwatch.cpp) · [잠금과 깨우기](../../../libex2/exwatch.h)
+[앱 초기화](../../../appdemo2/src/appdemo2.cpp) · [ExWatch::init](../../../libex2/excu/exwatch.cpp) · [잠금과 깨우기](../../../libex2/excu/exwatch.h)
 
 ### 위젯 캔버스와 출력 장치 구별하기
 
@@ -113,9 +113,9 @@ Xlib에 쌓인 이벤트까지 처리합니다.
 
 ![F4를 처리하던 GUI 스레드가 안쪽 모달 루프에서 Main Watch가 읽은 시각을 표시합니다. Esc로 팝업을 닫으면 이전 포커스를 복원하고 바깥쪽 키 처리로 돌아갑니다.](img/appdemo2-03-02-event-loop.svg)
 
-[ExMainLoop()](../../../libex2/exapp.cpp)에서 시작한 바깥쪽 루프가 F4를 전달하면 [WndMain::onFilter()](../../../appdemo2/src/view/wndmain.cpp)가 `openPopup(POPUP_LIST)`를 호출합니다.
-[WgtListPopup::askModal()](../../../appdemo2/src/view/wgtlistpopup.cpp)이 호출하는 [EtDialog::exec(gWatchGui, &btn_ok)](../../../libextk/etdialog.cpp)는 `beginModal()`로 별도의 `ExModalCtrl`을 등록합니다.
-이어서 확인 버튼에 포커스를 주고 **같은 GUI 스레드**에서 [runModal()](../../../libex2/exwatch.cpp)을 한 번 더 호출합니다.
+[ExMainLoop()](../../../libex2/extk/exapp.cpp)에서 시작한 바깥쪽 루프가 F4를 전달하면 [WndMain::onFilter()](../../../appdemo2/src/view/wndmain.cpp)가 `openPopup(POPUP_LIST)`를 호출합니다.
+[WgtListPopup::askModal()](../../../appdemo2/src/view/wgtlistpopup.cpp)이 호출하는 [ExDialog::exec(gWatchGui, &btn_ok)](../../../libex2/exux/exdialog.cpp)는 `beginModal()`로 별도의 `ExModalCtrl`을 등록합니다.
+이어서 확인 버튼에 포커스를 주고 **같은 GUI 스레드**에서 [runModal()](../../../libex2/extk/exmodal.cpp)을 한 번 더 호출합니다.
 한 주기의 처리 순서와 메시지·타이머의 처리 한도는 [libex2의 기본 루프와 GUI 루프](libex2-03.md#1-기본-루프와-gui-루프)에서 확인하면 됩니다.
 
 ### 리스트뷰 팝업이 열려 있어도 시계가 움직이는 이유
@@ -124,13 +124,13 @@ Xlib에 쌓인 이벤트까지 처리합니다.
 Linux에서는 [WatchGui::postFrame()](../../../appdemo2/src/watch.cpp)으로, Windows에서는 [`WM_APP_FRAME`](../../../appdemo2/src/view/wndmain.cpp)으로 GUI 스레드에 새 표시 값이 있음을 알립니다.
 F4 처리가 끝나기 전에도 안쪽 루프에서 이 알림을 받을 수 있습니다. [presentFrame()](../../../appdemo2/src/view/wndmain.cpp)이 최신 시각을 꺼내 `onClock()`에 넘기면 제목 바의 시계와 상태 표시가 갱신됩니다.
 
-Esc를 누르면 [EtDialog::onKeyDown()](../../../libextk/etdialog.cpp)이 [취소 버튼의 콜백](../../../appdemo2/src/view/wgtlistpopup.cpp)을 호출합니다.
+Esc를 누르면 [ExDialog::onKeyDown()](../../../libex2/exux/exdialog.cpp)이 [취소 버튼의 콜백](../../../appdemo2/src/view/wgtlistpopup.cpp)을 호출합니다.
 `reject()`를 거쳐 `gWatchGui.endModal()`이 안쪽 루프에 응답하면 `exec()`가 팝업을 숨기고 이전 포커스가 유효한지 확인해 복원합니다.
 이제 `askModal()`이 `-1`을 반환하고, 바깥쪽의 [WndMain::showListDemo()](../../../appdemo2/src/view/wndmain.cpp)가 상태 바에 취소 결과를 표시합니다.
 [메시지 필터와 모달 팝업](appdemo2-08.md)에서 사용자 리스트뷰 위에 편집기를 열 때의 동작도 확인하면 됩니다.
 
 두 스레드가 입력을 기다리는 방법은 운영체제에 따라 다릅니다.
-Linux에서는 [파일 디스크립터](../../../libex2/exwatch.cpp)를 기다립니다. [Windows](../../../libex2/exwatch_w32.cpp)에서 Main Watch는 `WaitForMultipleObjects()`로 이벤트 핸들을 기다리고, GUI 스레드는 `MsgWaitForMultipleObjectsEx()`로 핸들과 윈도우 메시지를 함께 기다립니다.
+Linux에서는 [파일 디스크립터](../../../libex2/excu/exwatch.cpp)를 기다립니다. [Windows](../../../libex2/excu/exwatch_w32.cpp)에서 Main Watch는 `WaitForMultipleObjects()`로 이벤트 핸들을 기다리고, GUI 스레드는 `MsgWaitForMultipleObjectsEx()`로 핸들과 윈도우 메시지를 함께 기다립니다.
 Windows에서 윈도우를 옮기거나 크기를 조절하는 동안 GUI 루프가 지연돼도 Main Watch는 명령을 읽고 표시할 값을 계산합니다. GUI 스레드는 루프가 다시 진행될 때 그 명령을 실행합니다. 이동·크기 조절 중에도 Windows가 `WM_APP_FRAME`을 배달하면 GUI 스레드가 시계와 로봇, 커서 표시를 갱신합니다.
 
 ## 4. 장치 입력이 윈도우에 도착하는 경로
@@ -143,7 +143,7 @@ X11에서 F4를 누르거나 표준 입력으로 `key f4` 명령을 보내보면
 
 | 입력 | 변환 | 윈도우에서 확인할 값 |
 | --- | --- | --- |
-| [X11 키보드](../../../appdemo2/src/watch.cpp) | 지원하는 키 심벌은 `WM_KEYDOWN`과 `WM_KEYUP`으로 보냅니다. [XIM 입력기](../../../libextk/ettextinput.cpp)가 반환한 UTF-8 확정 문자열은 유니코드 문자마다 `WM_CHAR`로 보냅니다. | `wParam`에 가상 키 또는 문자 코드가 들어갑니다. 키 메시지는 Shift 여부를 `lParam`에 담습니다. |
+| [X11 키보드](../../../appdemo2/src/watch.cpp) | 지원하는 키 심벌은 `WM_KEYDOWN`과 `WM_KEYUP`으로 보냅니다. [XIM 입력기](../../../libex2/exux/extextinput.cpp)가 반환한 UTF-8 확정 문자열은 유니코드 문자마다 `WM_CHAR`로 보냅니다. | `wParam`에 가상 키 또는 문자 코드가 들어갑니다. 키 메시지는 Shift 여부를 `lParam`에 담습니다. |
 | [X11 포인터](../../../appdemo2/src/watch.cpp) | 왼쪽 버튼의 누름·뗌을 보존하고 연속된 이동은 최신 좌표로 합칩니다. | `pt`는 윈도우 좌표입니다. 휠은 `WM_APP_LIST_WHEEL`의 `lParam`에 위로 −3행, 아래로 +3행을 담습니다. |
 | [Windows 키보드와 휠](../../../appdemo2/src/view/wndmain.cpp) | 녹화 전에 Shift 상태와 휠 좌표를 변환합니다. IME가 전달한 조합과 확정 문자열은 [이름 입력란](../../../appdemo2/src/view/wgtuseredit.cpp)에 보냅니다. | 키 메시지의 `lParam`은 Shift 상태를, `WM_APP_LIST_WHEEL`의 `lParam`은 이동할 행 수를 담습니다. |
 | fb0 터치 | `SYN_REPORT`에서 축과 접촉 상태를 비교해 누름·이동·뗌으로 변환합니다. | [TouchCalib()](../../../appdemo2/src/message.cpp)가 축 교환과 반전을 적용한 물리 좌표를 화면 회전에 맞춰 논리 좌표로 역변환합니다. |
@@ -155,16 +155,19 @@ X11에서 F4를 누르거나 표준 입력으로 `key f4` 명령을 보내보면
 [터치와 합성 포인터 처리기](../../../appdemo2/src/message.cpp)는 `ExPostMessage(em, throttle)`로 전송합니다.
 터치와 합성 드래그에는 `false`를 넘겨 연속된 이동을 합치지 않습니다. `click`은 [기본값](../../../appdemo2/src/message.h)인 `true`를 쓰지만 누름과 뗌만 보내므로 합칠 이동이 없습니다.
 
-[메시지 큐](../../../libex2/exmessage.cpp)는 메시지를 복사하고 `exWatchDisp`가 가리키는 `gWatchGui`를 깨웁니다.
+[메시지 큐](../../../libex2/extk/exmessage.cpp)는 메시지를 복사하고 `exWatchDisp`가 가리키는 `gWatchGui`를 깨웁니다. 큐가 빌 때까지 후속 메시지는 같은 알림을 사용합니다.
 [ExPostMessage()](../../refdoc/ko/api/Global.md#expostmessage)의 반환값은 게시 성공 여부입니다. 윈도우 콜백의 실행 결과는 나중에 결정됩니다.
-[ExWatch::dispatch()](../../../libex2/exwatch.cpp)가 메시지를 꺼내는 방식은 플랫폼마다 다릅니다.
 
-- Linux에서는 [ExPeekMessage(&msg)](../../refdoc/ko/api/Global.md#expeekmessage)가 내부 큐에서 다음 메시지를 꺼내 `msg`에 복사합니다.
-- Windows에서는 `exMsgList.getMessage(&msg)`로 내부 메시지의 `pt`와 취소 플래그를 보존합니다. 매 여덟 번째 차례에는 `PeekMessageW()`로 운영체제 큐를 먼저 확인하고, 비어 있으면 내부 메시지를 처리합니다. 다른 차례에도 내부 큐가 비면 운영체제 큐를 확인합니다. `WM_QUIT` 이외의 네이티브 메시지에는 `TranslateMessage()`와 `DispatchMessageW()`를 호출합니다.
+큐가 가득 차면 [`WatchGui::postX11()`](../../../appdemo2/src/watch.cpp)이 현재 X11 이벤트에서 아직 보내지 못한 메시지를 `x11_pending`에 보관합니다. 다음 호출에서 이 메시지부터 보냅니다. [`LcdOut::onFlush()`](../../../appdemo2/src/lcdout.cpp)는 그릴 영역이 없어도 대기 중인 메시지와 Xlib에 남은 입력을 확인합니다.
 
-일반 내부 메시지는 [DefWndProc()](../../../libex2/exwproc.cpp)가 처리합니다. `hwnd`가 `None`이면 등록된 메인 윈도우를 사용합니다.
+[ExWatch::dispatch()](../../../libex2/extk/exmodal.cpp)가 메시지를 꺼내는 방식은 플랫폼마다 다릅니다.
 
-윈도우를 찾은 뒤에는 [윈도우 필터 → 기본 처리 → 윈도우 핸들러](../../../libex2/exwproc.cpp) 순서로 진행합니다.
+- Linux에서는 [ExPeekMessage(msg)](../../refdoc/ko/api/Global.md#expeekmessage)가 내부 큐에서 다음 메시지를 꺼내 `msg`에 복사합니다.
+- Windows에서는 `exMsgList.getMessage(msg)`로 내부 메시지의 `pt`와 취소 플래그를 보존합니다. 매 여덟 번째 차례에는 `PeekMessageW()`로 운영체제 큐를 먼저 확인하고, 비어 있으면 내부 메시지를 처리합니다. 다른 차례에도 내부 큐가 비면 운영체제 큐를 확인합니다. `WM_QUIT` 이외의 네이티브 메시지에는 `TranslateMessage()`와 `DispatchMessageW()`를 호출합니다.
+
+일반 내부 메시지는 [DefWndProc()](../../../libex2/extk/exwproc.cpp)가 처리합니다. `hwnd`가 `None`이면 등록된 메인 윈도우를 사용합니다.
+
+윈도우를 찾은 뒤에는 [윈도우 필터 → 기본 처리 → 윈도우 핸들러](../../../libex2/extk/exwproc.cpp) 순서로 진행합니다.
 필터가 `Ex_Break`를 반환하면 그 메시지의 다음 처리는 생략됩니다.
 예를 들어 F4는 `WndMain::onFilter()`가 직접 처리합니다. `list` 명령은 `WM_APP_SHOW`를 발행하고
 [WndMain::onHandler()](../../../appdemo2/src/view/wndmain.cpp)가 받아 같은 `openPopup()`에 도착합니다.
@@ -173,16 +176,16 @@ X11에서 F4를 누르거나 표준 입력으로 `key f4` 명령을 보내보면
 
 | 동작 | 처리 방식 | 종료 범위 |
 | --- | --- | --- |
-| 리스트뷰 데모에서 Esc | [EtDialog](../../../libextk/etdialog.cpp)가 현재 모달 루프를 종료하고 이전 포커스를 복원합니다. | 현재 리스트뷰 팝업 |
-| 일반 화면에서 Esc 또는 `quit` | [ExQuitMainLoop()](../../../libex2/exapp.cpp)가 `gWatchGui.setHalt()`를 호출합니다. | GUI 루프 전체 |
-| `halt` | [setHalt()](../../../libex2/exwatch.cpp)를 `gWatchGui`에 직접 호출합니다. | GUI 루프 전체 |
+| 리스트뷰 데모에서 Esc | [ExDialog](../../../libex2/exux/exdialog.cpp)가 현재 모달 루프를 종료하고 이전 포커스를 복원합니다. | 현재 리스트뷰 팝업 |
+| 일반 화면에서 Esc 또는 `quit` | [ExQuitMainLoop()](../../../libex2/extk/exapp.cpp)가 `gWatchGui.setHalt()`를 호출합니다. | GUI 루프 전체 |
+| `halt` | [setHalt()](../../../libex2/excu/exwatch.cpp)를 `gWatchGui`에 직접 호출합니다. | GUI 루프 전체 |
 
 [앱의 정리 코드](../../../appdemo2/src/appdemo2.cpp)는 다음 순서를 지킵니다.
 
 1. `run_window()`를 벗어날 때 [`WndMain::stopDisplay()`](../../../appdemo2/src/view/wndmain.cpp)가 Main Watch의 잠금을 잡고 표시 타이머를 해제합니다. 이어 [InputRecording::finish()](../../../appdemo2/src/inputrecording.cpp)에서 녹화 스트림을 닫고 재생 타이머를 해제합니다.
 2. 출력 장치와 `gWatchGui`가 유효한 동안 `window->destroy()`와 `ExApp::collect()`를 호출하고 윈도우 객체를 해제합니다. 이때 [로봇 페이지](../../../appdemo2/src/view/wgtpages.cpp)의 작업 스레드도 종료합니다.
 3. 고정 풀과 명령 목록에 등록이 남아 있으면 종료 코드를 `EXIT_FAILURE`로 설정합니다. GUI 스레드에서 `gLcdOut.fini()`와 [`WatchGui::cleanup()`](../../../appdemo2/src/watch.cpp)을 호출합니다. fb0에서는 Cairo 표면을 먼저 해제한 뒤 프레임버퍼 매핑을 해제합니다.
-4. `WatchGui::runGui()`가 반환하면 Main Watch가 멈춥니다. 메인 스레드는 `ExApp::runGui()`에서 GUI 스레드와 합류한 뒤 [`WatchApp::cleanup()`](../../../appdemo2/src/watch.cpp)과 [`finiRes()`](../../../appdemo2/src/res.cpp)로 명령 입력과 리소스를 정리합니다. 앱이 정상적으로 종료될 때만 `saveEnv()`로 변경한 항목을 최신 INI 파일에 반영합니다. 이어서 `gWatchApp.fini()`로 Main Watch를 정리하고 [ExApp::fini()](../../../libex2/exapp.cpp)로 프로세스 정리를 마칩니다.
+4. `WatchGui::runGui()`가 반환하면 Main Watch가 멈춥니다. 메인 스레드는 `ExApp::runGui()`에서 GUI 스레드와 합류한 뒤 [`WatchApp::cleanup()`](../../../appdemo2/src/watch.cpp)과 [`finiRes()`](../../../appdemo2/src/res.cpp)로 명령 입력과 리소스를 정리합니다. 앱이 정상적으로 종료될 때만 `saveEnv()`로 변경한 항목을 최신 INI 파일에 반영합니다. 이어서 `gWatchApp.fini()`로 Main Watch를 정리하고 [ExApp::fini()](../../../libex2/extk/exapp.cpp)로 프로세스 정리를 마칩니다.
 
 ## 6. 실습으로 메시지 경로 비교하기
 
@@ -200,7 +203,7 @@ printf '%s\n' 'key f4' 'enum' 'key esc' 'enum' 'list' 'enum' 'key esc' 'quit' |
 
 | 증상 | 먼저 확인할 곳 |
 | --- | --- |
-| X11 윈도우가 뜨지 않습니다. | [X11 연결](../../../libex2/exapp.cpp)에서 `DISPLAY`, 화면 깊이 24 또는 32, TrueColor 지원 여부를 확인해주세요. |
+| X11 윈도우가 뜨지 않습니다. | [X11 연결](../../../libex2/extk/exapp.cpp)에서 `DISPLAY`, 화면 깊이 24 또는 32, TrueColor 지원 여부를 확인해주세요. |
 | fb0에서 화면만 보입니다. | [장치 경로](../../../appdemo2/src/watch.cpp)가 실제 터치 장치와 맞는지, [축 조회](../../../appdemo2/src/watch.cpp)가 성공하는지 확인해주세요. |
 | X11 윈도우 크기 변경이나 다시 그리기가 예상과 다릅니다. | [ConfigureNotify·Expose 변환](../../../appdemo2/src/watch.cpp)과 [그리기와 부분 갱신](appdemo2-06.md)을 따라가주세요. |
 | 휠 방향이나 터치 취소 동작이 궁금합니다. | [특수 이벤트 처리기](appdemo2-10.md)에서 휠 좌표 판정과 [터치 취소 메시지](../../../appdemo2/src/message.cpp)를 확인해주세요. |

@@ -2,10 +2,16 @@
 
 [한국어](README.md)
 
-`appcai` is a multichannel video monitor built with [libex2](../libex2/ex2.h) and
-[libextk](../libextk/extk.h).
+`appcai` is a multichannel video monitor built with [libex2](../libex2/extk/extk2.h) and
+[libextk](../libex2/exux/exux2.h).
 It displays up to 25 video streams in a grid and plays audio from the selected channel.
 You can save the entire grid as a PNG without opening a window.
+
+Each channel has a [CameraTile](src/view/wndmain.cpp) that derives from `ExXmlButton`.
+The `ExEvent::Click` handler selects the channel.
+When the frame or state changes, `update()` calls `damage()`.
+`paint()` reads that state, draws the border and channel name with EXGL, and composites the video
+with `AppCr`.
 
 [Manual (Korean)](../docs/refdoc/ko/app/appcai.md) ·
 [Manual (English)](../docs/refdoc/en/app/appcai.md) ·

@@ -1,10 +1,10 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 // Host-only pack writer. Use the normal ExImage decoders without a GUI loop.
-#include "../../libex2/exglpack.h"
+#include "../../libex2/exgl/exglpack.h"
 #include <cstdarg>
 
 static int report(const char* fmt, va_list args)
@@ -41,7 +41,7 @@ static bool writeImages(FILE* file, uint32 count, char** inputs)
 {
     if (fwrite("XGI1", 1, 4, file) != 4 || fwrite(&count, 4, 1, file) != 1)
         return false;
-    uint32 left = ExGlPack::maxBytes;
+    uint32 left = ExglPack::maxBytes;
     for (uint32 i = 0; i < count; ++i) {
         ExImage image;
         if (!image.load(inputs[i]) || image.bpp != 32 || image.bpl != image.width * 4 ||
@@ -51,7 +51,7 @@ static bool writeImages(FILE* file, uint32 count, char** inputs)
         }
         const auto size = static_cast<uint32>(image.getBitsSize());
         const uint32 header[] = { static_cast<uint32>(image.width), static_cast<uint32>(image.height),
-                                  size, ExGlPack::checksum(image.bits, size) };
+                                  size, ExglPack::checksum(image.bits, size) };
         if (fwrite(header, 4, 4, file) != 4 || fwrite(image.bits, 1, size, file) != size)
             return false;
         left -= size;
@@ -61,7 +61,7 @@ static bool writeImages(FILE* file, uint32 count, char** inputs)
 
 int bakeImages(int argc, char** argv)
 {
-    if (argc < 4 || !ExGlPack::littleEndian()) return 1;
+    if (argc < 4 || !ExglPack::littleEndian()) return 1;
     FILE* file = fopen(argv[2], "wb");
     if (!file) return 1;
     const bool ok = writeImages(file, static_cast<uint32>(argc - 3), argv + 3);

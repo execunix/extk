@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Copyleft 2007 C.H Park <execunix@gmail.com>
+# SPDX-License-Identifier: MIT
 # Linux, from extk-1.2: bash appcore/tests/network.sh out/dbg/appcore_linux_x64_a.bin
 set -euo pipefail
 
@@ -142,6 +143,16 @@ finish 0
 grep -q '^PASS udp tx=12 rx=12 tx_bytes=3372 rx_bytes=3372 ' "$client"
 awk '/^PASS / {for (i=1; i<=NF; i++) if ($i ~ /^min_us=/) ok=substr($i,8)+0 >= 10000}
      END {exit !ok}' "$client"
+
+# Two clients share the delayed UDP responder. Its destination array must
+# wrap together with the 64 reply tickets and keep the original addresses.
+serve udp --count 160 --delay 15
+timeout 8s "$binary" --client "${peer[@]}" --count 80 --window 8 --size 33 >>"$client" &
+first=$!
+timeout 8s "$binary" --client "${peer[@]}" --count 80 --window 8 --size 333 >>"$client"
+wait "$first"
+finish 0
+grep -q '^PASS udp tx=160 rx=160 .* errors=0 .* overflows=0 ' "$server"
 
 # The last datagram has no reply. The per-request timer must expire first.
 serve udp --count 3 --skip-every 3

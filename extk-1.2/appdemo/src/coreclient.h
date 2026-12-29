@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #ifndef __coreclient_h__
@@ -14,18 +14,27 @@
 #include <cstring>
 #include <memory>
 #include <new>
-#include <string>
+#include <string_view>
 
 // WatchNet owns the four terminal clients. The optional APPDEMO_CORE
 // client stays on the Main Watch. The GUI copies data under the owner lock.
 class CoreClient {
 public:
+    enum class Pause { Verified, Pending, Aborted };
+    using Rings = ExStream::Storage<core::StressMaxPayload, 2 * core::StressMaxFrame>;
+    using Frame = std::array<uint8_t, core::StressMaxFrame>;
+    struct TitleStorage {
+        ExStream::Storage<8192, 8192> io;
+        std::array<uint8_t, core::MaxFrame> frame;
+    };
     struct Reply {
         uint32 seq, bytes, us;
     };
     struct Trace {
         enum State { Connecting, Online, Retrying, Failed } state = Connecting;
         uint64 received = 0, errors = 0, receivedBytes = 0, totalUs = 0;
+        // A reconnect cannot prove the outcome of an earlier request.
+        uint64 unverified = 0;
         std::array<Reply, 64> replies{};
     };
 private:
@@ -34,16 +43,13 @@ private:
     unsigned payload = 256, periodUs = 100000, window = 1;
     uint64 nextSend = 0;
     ExWatch* owner = nullptr;
+    std::unique_ptr<uint8_t[]> ownedFrame;
+    uint8_t* data = nullptr;
     ExSocket socket;
     ExSockAddr address;
     ExTimer timer;
-    // Only the headers must survive until the replies arrive. The watch
-    // reuses a single scratch buffer for encoding and payload validation.
-    std::array<core::Header, core::StressMaxWindow> requests{};
-    std::unique_ptr<uint8_t[]> data;
+    core::RequestWindow requests;
     core::Header reply{};
-    uint32 session = 0, seq = 0;
-    size_t head = 0, waiting = 0;
     static constexpr uint32 timeoutMs = 3000;
     uint64 openDeadline = 0;
     bool paused = false;
@@ -58,11 +64,11 @@ private:
                       static_cast<unsigned long long>(trace.errors));
     }
 
-    void retry() {
+    void retry(bool writeFailed = false) {
         timer.stop();
         socket.close();
         (void)socket.skip(socket.available());
-        head = waiting = 0;
+        trace.unverified += requests.abandon() + (writeFailed ? 1U : 0U);
         reply = {};
         ++trace.errors;
         trace.state = Trace::Retrying;
@@ -71,38 +77,35 @@ private:
     }
 
     bool canSend() const noexcept {
-        return !paused && waiting < window &&
+        return !paused && requests.occupied() < window &&
                core::HeaderSize + payload <= socket.outputCapacity() - socket.pending();
-    }
-
-    uint64 deadline() const noexcept {
-        return requests[head].stamp + timeoutMs * 1000U;
     }
 
     // The oldest request keeps its deadline even while sending a burst,
     // waiting for Drained or pausing for the next configuration.
     void schedule() {
         const bool send = canSend();
-        if (!send && !waiting) {
+        if (!send && !requests.occupied()) {
             timer.stop();
             return;
         }
-        const uint64 due = send && (!waiting || nextSend < deadline()) ? nextSend : deadline();
-        timer.start(core::remainingMs(due, core::measurementTick()));
+        const uint64 deadline = requests.deadline();
+        const uint64 due = send && (!deadline || nextSend < deadline) ? nextSend : deadline;
+        const uint64 now = core::measurementTick();
+        if (!timer.startUs(due > now ? due - now : 0)) retry();
     }
 
     bool sendRequest(uint64 now) {
-        auto& request = requests[(head + waiting) % requests.size()];
-        request = {core::Kind::Request, payload, ++seq, session, now};
-        const size_t length = core::encode(data.get(), request, core::StressMaxPayload);
+        const core::Header request{core::Kind::Request, payload, requests.sent() + 1U, requests.session(), now};
+        const size_t length = core::encode(data, request, core::StressMaxPayload);
         // The largest frame exceeds one direct write by its header. Reserve
         // space for both parts before starting either, even on a slow peer.
         if (length > ExStream::FlushBytes) {
-            if (!socket.write(data.get(), core::HeaderSize) ||
-                !socket.write(data.get() + core::HeaderSize, payload)) return false;
-        } else if (!socket.write(data.get(), length)) return false;
+            if (!socket.write(data, core::HeaderSize) ||
+                !socket.write(data + core::HeaderSize, payload)) return false;
+        } else if (!socket.write(data, length)) return false;
+        if (!requests.record(request)) return false;
         ++sent;
-        ++waiting;
         if (periodUs) {
             if (!nextSend || now > nextSend + 50000U) nextSend = now;
             nextSend += periodUs;
@@ -113,16 +116,14 @@ private:
     uint32 tick(ExTimer*, ExCbInfo*) {
         const uint64 now = core::measurementTick();
         if (socket.getState() == ExStream::Opening) {
-            const uint32 left = core::remainingMs(openDeadline, now);
-            if (left) timer.start(left);
-            else retry();
+            if (now >= openDeadline || !timer.startUs(openDeadline - now)) retry();
         } else if (!socket.isOpen()) {
             trace.state = Trace::Connecting;
             describe("connecting");
             openDeadline = now + timeoutMs * 1000U;
             if (!socket.connect(owner, address)) retry();
             else timer.start(timeoutMs);
-        } else if (waiting && now >= deadline()) {
+        } else if (requests.expired(now)) {
             retry();
         } else {
             // Catch up across coarse timer ticks, but bound each turn on the
@@ -130,9 +131,9 @@ private:
             size_t bytes = 0;
             for (unsigned i = 0; i < 16 && bytes < ExStream::FlushBytes && canSend(); ++i) {
                 const uint64 stamp = core::measurementTick();
-                if (stamp < nextSend) break;
+                if (stamp < nextSend || requests.expired(stamp)) break;
                 if (!sendRequest(stamp)) {
-                    retry();
+                    retry(true);
                     return Ex_Continue;
                 }
                 bytes += core::HeaderSize + payload;
@@ -170,22 +171,17 @@ private:
         if (event->type == ExIoEvent::Opened) {
             if (terminal) (void)socket.setNoDelay(true);
             nextSend = 0;
-            ++session;
-            seq = 0;
-            if (!paused) timer.start(1);
+            if (!requests.begin(timeoutMs)) retry();
+            else if (!paused) timer.start(1);
         } else if (event->type == ExIoEvent::Readable) {
-            const auto& request = requests[head];
             const auto h = reply;
             reply = {};
-            if (!waiting || now >= deadline() ||
-                h.kind != core::Kind::Reply || h.size != request.size || h.seq != request.seq ||
-                h.session != request.session || h.stamp != request.stamp ||
-                socket.read(data.get(), event->size) != h.size ||
-                !core::verifyPayload(data.get(), h.size, h, core::StressMaxPayload)) {
+            if (event->size != h.size || socket.read(data, event->size) != h.size ||
+                !core::verifyPayload(data, h.size, h, terminal ? core::StressMaxPayload : core::MaxPayload) ||
+                requests.acknowledge(h, now) != core::RequestWindow::Reply::Accepted) {
                 retry();
             } else {
-                head = (head + 1) % requests.size();
-                --waiting;
+                socket.refresh();
                 elapsed = now - h.stamp;
                 trace.state = Trace::Online;
                 if (terminal) {
@@ -206,28 +202,11 @@ private:
         return Ex_Continue;
     }
 
-public:
-    bool init(ExWatch& watch, const char* endpoint) {
-        const char* const colon = std::strrchr(endpoint, ':');
-        if (!colon || endpoint == colon) return false;
-        const char* const end = endpoint + std::strlen(endpoint);
-        uint16 port = 0;
-        const auto parsed = std::from_chars(colon + 1, end, port);
-        if (parsed.ec != std::errc() || parsed.ptr != end || !port) return false;
-        std::string host(endpoint, colon);
-        if (host.size() > 2 && host.front() == '[' && host.back() == ']')
-            host = host.substr(1, host.size() - 2);
-        return init(watch, ExSockAddr::parse(host.c_str(), port));
-    }
-
-    bool init(ExWatch& watch, const ExSockAddr& target, bool monitor = false) {
-        terminal = monitor;
-        paused = monitor; // Wait for the first confirmed terminal settings.
+    bool start(ExWatch& watch, const ExSockAddr& target, bool monitor, uint8_t* frameBytes) {
+        terminal = paused = monitor;
         address = target;
-        data.reset(new (std::nothrow) uint8_t[monitor ? core::StressMaxFrame : core::MaxFrame]);
+        data = frameBytes;
         if (!address.isValid() || !data ||
-            !socket.prepareBuffers(monitor ? core::StressMaxPayload : 8192,
-                                   monitor ? 2 * core::StressMaxFrame : 8192) ||
             !socket.linkFramerDirect(this, &CoreClient::frame) ||
             !socket.linkDirect(this, &CoreClient::onIo)) return false;
         owner = &watch;
@@ -236,16 +215,57 @@ public:
         return timer.isActive();
     }
 
+public:
+    bool init(ExWatch& watch, const char* endpoint) {
+        return init(watch, endpoint, nullptr);
+    }
+
+    bool init(ExWatch& watch, const char* endpoint, TitleStorage* storage) {
+        if (!endpoint) return false;
+        const char* const colon = std::strrchr(endpoint, ':');
+        if (!colon || endpoint == colon) return false;
+        const char* const end = endpoint + std::strlen(endpoint);
+        uint16 port = 0;
+        const auto parsed = std::from_chars(colon + 1, end, port);
+        if (parsed.ec != std::errc() || parsed.ptr != end || !port) return false;
+        std::string_view host(endpoint, static_cast<size_t>(colon - endpoint));
+        if (host.size() > 2 && host.front() == '[' && host.back() == ']')
+            host = host.substr(1, host.size() - 2);
+        char numeric[64]{};
+        if (host.size() >= sizeof(numeric)) return false;
+        std::memcpy(numeric, host.data(), host.size());
+        const auto target = ExSockAddr::parse(numeric, port);
+        if (!storage) return init(watch, target);
+        return socket.prepareBuffers(storage->io.buffers()) &&
+               start(watch, target, false, storage->frame.data());
+    }
+
+    // Standalone callers without storage allocate only during initialization.
+    bool init(ExWatch& watch, const ExSockAddr& target, bool monitor = false) {
+        if (!socket.prepareBuffers(monitor ? core::StressMaxPayload : 8192,
+                                   monitor ? 2 * core::StressMaxFrame : 8192)) return false;
+        ownedFrame.reset(new (std::nothrow) uint8_t[monitor ? core::StressMaxFrame : core::MaxFrame]);
+        return start(watch, target, monitor, ownedFrame.get());
+    }
+
+    // The owner keeps the rings and the watch-local frame alive across retries.
+    bool init(ExWatch& watch, const ExSockAddr& target, Rings& io, Frame& scratch) {
+        return socket.prepareBuffers(io.buffers()) && start(watch, target, true, scratch.data());
+    }
+
     // Do not let a new command overtake an old request on the TCP socket.
     // Each in-flight request still needs validation under the old settings.
-    bool pause() noexcept {
+    Pause pauseStatus() noexcept {
         paused = true;
-        return !waiting;
+        if (trace.unverified || trace.state == Trace::Retrying) return Pause::Aborted;
+        return requests.occupied() ? Pause::Pending : Pause::Verified;
     }
+
+    bool pause() noexcept { return pauseStatus() == Pause::Verified; }
 
     void configure(unsigned rate, unsigned bytes, unsigned limit = 1) {
         if (!terminal || rate > core::StressMaxRate || !bytes || bytes > core::StressMaxPayload ||
-            !limit || limit > requests.size()) return;
+            !limit || limit > core::StressMaxWindow) return;
         const unsigned period = rate ? 1000000U / rate : 0;
         if (!paused && payload == bytes && periodUs == period && window == limit) return;
         paused = false;

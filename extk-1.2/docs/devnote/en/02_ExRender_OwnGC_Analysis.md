@@ -17,18 +17,18 @@ When using `Ex_HasOwnGC`, **count the draws inside the panel separately from the
 
 In [appdemo's WndMain](../../../appdemo/src/view/wndmain.cpp), compare the initialization of `panes[0]` with `onLayout()`.
 All three panels register the same `onDrawPane()` callback. Only the first panel sets `Ex_HasOwnGC`.
-The Cairo build creates an `ExCanvas` when laying out the first panel and calls `resize()` if it needs more space. The EXGL build allocates the maximum size at initialization and adjusts the panel within that space during layout.
+With Cairo enabled, `appdemo` creates an `ExCanvas` when laying out the first panel and calls `ensureSize()` if the current width or height is too small. The default EXGL build reserves the maximum size at initialization and calls `resize()` within that capacity during layout.
 The [standalone example](#3-standalone-example) below starts with `init(&pane)` because the size is known in advance.
 
 1. Size the panel after attaching it to the parent, then initialize its dedicated `ExCanvas`. `init(&pane)` uses the current size of `area`.
 2. Give the panel's `drawFunc` two paths, **drawing its own background and compositing onto the parent**.
    If `w->canvas` exists and differs from the callback target, paint the completed surface onto the parent.
    If the panel has no dedicated canvas or the target is its own canvas, draw the panel itself.
-3. Set the clip with `ExCairo cr(target, damage)`. The [ExCairo constructor](../../../libex2/excairo.cpp) translates by the negative
-   of the target canvas's `origin`. Position the surface at the window coordinates returned by [calcRect()](../../../libex2/exwidget.cpp).
+3. Set the clip with `AppCr cr(target, damage)`. The [AppCr constructor](../../../appcommon/appcr.cpp) translates by the negative
+   of the target canvas's `origin`. Position the surface at the window coordinates returned by [calcRect()](../../../libex2/extk/exwidget.cpp).
    This also works for nested panels. Subtracting the parent's position again would apply the offset twice.
 
-Setting `Ex_HasOwnGC` alone allocates no buffer. The [ExWgtRes destructor](../../../libex2/exwidget.cpp)
+Setting `Ex_HasOwnGC` alone allocates no buffer. The [ExWgtRes destructor](../../../libex2/extk/exwidget.cpp)
 deletes `canvas`. Never assign the parent's canvas to the child's `canvas` or store the address of a local object there.
 If your child's dedicated canvas is finished with no synthetic callback in its own widget, it won't appear on the parent screen.
 Look at the order you want to check when a picture falls out of [Application and Diagnosis Guide](05_ExRender_Advanced_Guide.md).
@@ -36,26 +36,26 @@ Look at the order you want to check when a picture falls out of [Application and
 ---
 ## 2. Which operations can a move skip?
 
-[ExWindow::render()](../../../libex2/exwindow.cpp) passes windows canvas and root to [ExRender::render()](../../../libex2/exrender.cpp).
-[The renderer declaration](../../../libex2/exrender.h)'s `render4MT()` is a compatible entry point and calls the same `render()`.
+[ExWindow::render()](../../../libex2/extk/exwindow.cpp) passes windows canvas and root to [ExRender::render()](../../../libex2/extk/exrender.cpp).
+[The renderer declaration](../../../libex2/extk/exrender.h)'s `render4MT()` is a compatible entry point and calls the same `render()`.
 The widget tree navigation and drawing callback runs on a GUI thread.
 
 In `0c60d2c`, if the `update` of the dedicated canvas is empty, it skipped the internal drawing.
 Back then, we used the same `visualRgn` for panel background and parent synthesis.
-`8eb306e` [ExCanvas::copyRgn](../../../libex2/excanvas.h) **The extent to which the completed panel will be synthesized to the parent**
-Calculate separately, and check in [layer()](../../../libex2/exrender.cpp) to see if you can fill a new area with the old pixel after the move.
+`8eb306e` [ExCanvas::copyRgn](../../../libex2/extk/excanvas.h) **The extent to which the completed panel will be synthesized to the parent**
+Calculate separately, and check in [layer()](../../../libex2/extk/exrender.cpp) to see if you can fill a new area with the old pixel after the move.
 
 | Step | Terms to check in code | Effects on dedicated canvas |
 | --- | --- | --- |
-| Move request | [setPos()](../../../libex2/exwidget.cpp) returns immediately if there are parents and the relative position and the calculated origin are all equal. | If the mobile panel is showing and `Ex_Exposed` is off, request `Ex_Rebuild` from the parent canvas and set `Ex_Exposed` on the panel. The panel itself does not set the `Ex_Rebuild` by movement alone. |
+| Move request | [setPos()](../../../libex2/extk/exwidget.cpp) returns immediately if there are parents and the relative position and the calculated origin are all equal. | If the mobile panel is showing and `Ex_Exposed` is off, request `Ex_Rebuild` from the parent canvas and set `Ex_Exposed` on the panel. The panel itself does not set the `Ex_Rebuild` by movement alone. |
 | Calculation of Screening of `ExWindow` | If `ExWindow`'s `Ex_Rebuild` is on, `Culling4ST::startCull()` will run. | Find where `visit()` will restore the front opaque widget in the previous and new regions. |
 | Dedicated canvases Bound | `visit()` calls `layer()` from a panel that has `Ex_HasOwnGC` and currently has a different canvas than the target. | `copyRgn` is the area of the panel minus the outer covering in `extent`. The inner screen is calculated as a separate `opaqueAcc`, which also stores the child pixel behind the outer cover. |
 | Reuse Decisions | Move the old `extent` by the origin to compare it to the new `extent`. | If the previous area you moved contains a new area and does not have its own recalculation request and pending update, the panel surface will be left blank. |
-| Drawing And Composite | If `ExWindow` has an area to renew, `Drawing4ST::drawRecurs()` checks the `update` of the child canvas. | If there is an update, just delete that part and draw it back to `CR_OPERATOR_CLEAR`. In parents, only the `copyRgn` and the `update` overlap. |
+| Drawing and compositing | When `ExWindow` has damage, `Drawing4ST::drawRecurs()` checks the child canvas’s `update`. | It clears only the damaged area with `EXGL_OPERATOR_CLEAR` and redraws it. On the parent it composites the intersection of `copyRgn` and the parent’s `update`. |
 
 ### 2.1. Did the panel or the overlay move?
 
-[Regression test scene (true)](../../../libextk/tests/render.cpp) to `extent` of the panel is 300 pixels.
+[Regression test scene (true)](../../../libex2/exux/tests/render.cpp) to `extent` of the panel is 300 pixels.
 The opaque child 36 pixels falls out of the `visualRgn` in the panel background, and the 100 pixels under the outer cover falls out of `copyRgn`.
 200 pixels synthesized by parents include 36 pixels drawn by children.
 Compare the three areas in [Calculation of pixels per clip](04_ExRender_Visual_Analysis.md#2-comparing-the-three-clips).
@@ -68,7 +68,7 @@ Compare the three areas in [Calculation of pixels per clip](04_ExRender_Visual_A
 
 The third case can be checked across two frames. Move the child to the panel standard `(10, 5)` once and
 Move to `(11, 5)` again. Both positions are behind the cover, so window `painted` on the second frame is empty.
-[render()](../../../libex2/exrender.cpp) does not go into the drawing, but into the `update` of the canvas
+[render()](../../../libex2/extk/exrender.cpp) does not go into the drawing, but into the `update` of the canvas
 The `7 × 6` Pixel remains. Later, when the cover is moved to draw `ExWindow`, it is processed from the internal update and synthesized to the parent.
 
 ---
@@ -77,38 +77,39 @@ The `7 × 6` Pixel remains. Later, when the cover is moved to draw `ExWindow`, i
 Open the shell on the Linux x86-64 host that has not enabled the SDK and use `extk-1.2/` as the working directory.
 The command uses [Default debug output path](../../../mkcore/config.mk).
 The build command below extracts the examples into the temporary directory. Runs from memory without window manager and screen device.
-We have omitted the outer cover and child to make it easier to count how many calls callbacks are made in both paths.
+The example omits the cover and child to isolate the two call counts. The Draw callback reads widget state and draws only within `damage`. A separate `PanelPainter` object records the paint and composite counts.
 
 ```cpp
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
-#include <ex2.h>
+#include <extk2.h>
+#include <appcr.h>
 #include <cassert>
 
-struct Panel : ExWidget {
+struct PanelPainter {
     int paints = 0;
     int copies = 0;
 
     void draw(ExCanvas* target, const ExWgtRes* w, const ExRegion* damage) {
-        ExCairo cr(target, damage);
-        if (target == canvas) {
+        AppCr cr(target, damage);
+        if (target == w->canvas) {
             ++paints;
-            cr_set_source_rgb(cr, 0., 1., 0.);
+            cairo_set_source_rgb(cr, 0., 1., 0.);
         } else {
             ++copies;
             const ExRect r = w->calcRect();
-            cr_set_source_surface(cr, canvas->gc.crs, r.x, r.y);
+            cr.set_source_surface(&w->canvas->gc, r.x, r.y);
         }
-        cr_paint(cr);
+        cairo_paint(cr);
     }
 };
 
 void background(void*, ExCanvas* target, const ExWgtRes*, const ExRegion* damage) {
-    ExCairo cr(target, damage);
-    cr_set_source_rgb(cr, 0., 0., 0.);
-    cr_paint(cr);
+    AppCr cr(target, damage);
+    cairo_set_source_rgb(cr, 0., 0., 0.);
+    cairo_paint(cr);
 }
 
 int main() {
@@ -118,24 +119,25 @@ int main() {
     if (!window.canvas->init(&window)) return 1;
     window.drawFunc = ExDrawFunc(background, static_cast<void*>(nullptr));
 
-    Panel pane;
+    PanelPainter painter;
+    ExWidget pane;
     const ExRect box(1, 1, 20, 15);
     pane.init(&window, "pane", &box);
     pane.canvas = new ExCanvas;
     if (!pane.canvas->init(&pane)) return 1;
     pane.setFlags(Ex_HasOwnGC);
     pane.setOpaque(true);
-    pane.drawFunc = ExDrawFunc(&pane, &Panel::draw);
+    pane.drawFunc = ExDrawFunc(&painter, &PanelPainter::draw);
 
     ExRegion painted;
     window.render(painted);
-    assert(pane.paints == 1 && pane.copies == 1);
+    assert(painter.paints == 1 && painter.copies == 1);
     pane.setPos(ExPoint(8, 5));
     window.render(painted);
-    assert(pane.paints == 1 && pane.copies == 2);
+    assert(painter.paints == 1 && painter.copies == 2);
     assert(painted.contain(1, 1) && painted.contain(27, 19));
     window.render(painted);
-    assert(painted.empty() && pane.paints == 1 && pane.copies == 2);
+    assert(painted.empty() && painter.paints == 1 && painter.copies == 2);
     window.destroy();
 }
 ```
@@ -143,11 +145,12 @@ int main() {
 ```sh
 (
     set -eu
-    make -j4 -C libex2/target-ar CONF_X11=n RENDERER=cairo RELEASE_BUILD=n
+    make -j4 -C libex2/target-ar CONF_X11=n RELEASE_BUILD=n
     work=$(mktemp -d)
     awk '/^```cpp$/ {code=1; next} code && /^```$/ {exit} code {print}' \
-        docs/devnote/02_ExRender_OwnGC_Analysis.md > "$work/own-gc.cpp"
-    g++ -std=c++17 -Ilibex2 "$work/own-gc.cpp" out/dbg/libex2_fb0_x64.a \
+        docs/devnote/en/02_ExRender_OwnGC_Analysis.md > "$work/own-gc.cpp"
+    g++ -std=c++17 -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk \
+        -DCONF_CAIRO=1 -Iappcommon $(pkg-config --cflags cairo freetype2) appcommon/appcr.cpp "$work/own-gc.cpp" out/dbg/libex2_fb0_x64.a \
         $(pkg-config --cflags --libs cairo libpng freetype2 libjpeg fontconfig pixman-1) \
         -lz -lpthread -lm -o "$work/own-gc"
     "$work/own-gc"
@@ -169,27 +172,27 @@ It's `300 + 300 − 143 = 457`pixel. Of these, 157 pixels restores the backgroun
 Combine the panels. The re-drawn pixel in a dedicated canvas is 0.
 `render(painted)` copies the window `update` just before drawing, so you can separate these three values.
 
-Just call `pane.damage()` in front of the second `render()`.
-The number of internal drawing is also equal to 2. The two `paints == 1` tests are
-Switch to `paints == 2`. The [damage()](../../../libex2/exwidget.cpp) is on the display panel
-`Ex_Exposed` is set to call `setRebuildFlag()` and return 1.
-Conversely, if you first call `damage()` and move the panel, `update` remains in the previous window coordinates to redraw it.
+Call `pane.damage()` after moving the panel and before the second `render()`.
+This requests a repaint of the contents. Change the last two `painter.paints == 1` checks to `painter.paints == 2`.
+The visible panel already has `Ex_Exposed` set, so [damage()](../../../libex2/extk/exwidget.cpp)
+calls `setRebuildFlag()` and returns 1.
+Calling `damage()` before moving the panel also causes a repaint because `update` still uses the old window coordinates.
 
 ---
 ## 4. When cached pixels can no longer be reused
 
 | Change | Expected Actions and Validation Location |
 | --- | --- |
-| `ExWindow` is out and back. | In [exercise()](../../../libextk/tests/render.cpp)'s `(-6, 0)`, the left column is cut. If you move to `(3, 2)`, the previous area can only fill 14 columns, redrawing the entire new `extent`. |
+| `ExWindow` is out and back. | In [exercise()](../../../libex2/exux/tests/render.cpp)'s `(-6, 0)`, the left column is cut. If you move to `(3, 2)`, the previous area can only fill 14 columns, redrawing the entire new `extent`. |
 | The child's content changes and panel moves occur on the same frame. | Check `setPos()` after `child.change()` in `exercise()`. If the `update` of the previous coordinates remains, `layer()` replaces the entire new `extent`. |
 | Change the contents under Hidden Ancestors and display them again immediately. | If you inherit the ancestral change, `visit()` passes empty `ExBox(0)` to the previous region. The processing order can be checked in [Hide and display the same frame](07_ExRender_ShowHide_OpaqueCaching_Analysis.md#4-changes-within-a-single-frame). |
-| The canvas size change in Cairo build fails. | [resize()](../../../libex2/excanvas.cpp) releases the existing surface first. `layer()` emptys `copyRgn`, `update`, and `opaque`, and skips panels without `cr` in drawing. |
-| Repeat for the translucent panel. | Clear the internal update region first so that it does not continue to mix over existing colors. [testTranslucent()](../../../libextk/tests/render.cpp) checks the color of the same boundary pixel across three frames. |
+| Allocation of a larger dedicated canvas fails. | If `resize()` cannot accommodate the new size, [ensureSize()](../../../libex2/extk/excanvas.cpp) releases the buffer owned by the canvas before allocating a replacement. If allocation fails, `layer()` clears `copyRgn`, `update`, and `opaque`. Drawing skips panels without `cr`. The canvas cannot expand an external buffer. |
+| Repeat for the translucent panel. | Clear the internal update region first so that it does not continue to mix over existing colors. [testTranslucent()](../../../libex2/exux/tests/render.cpp) checks the color of the same boundary pixel across three frames. |
 
-In [testResizeRetry()](../../../libextk/tests/render.cpp), when you increase the width to 22 pixels, the allocation fails.
-`pane.damage()` requests recovery. [addUpdateRegion()](../../../libex2/exwidget.cpp) without `cr`
-If you meet a dedicated canvas and call `resetArea()`, then in the next dimming calculation, `layer()` will try the assignment again.
-If you repeat only `render()` without any changes after failure, `ExWindow`'s `Ex_Rebuild` is turned off and will not enter this path.
+[testResizeRetry()](../../../libex2/exux/tests/render.cpp) forces allocation to fail when the width grows to 22 pixels.
+It then calls `pane.damage()` to request recovery. When [addUpdateRegion()](../../../libex2/extk/exwidget.cpp) finds
+a dedicated canvas without `cr`, it calls `resetArea()` so `layer()` can retry allocation during the next culling pass.
+Calling `render()` repeatedly without another change skips this path because `ExWindow` no longer has `Ex_Rebuild` set.
 
 ---
 ## 5. When to use a dedicated canvas
@@ -199,11 +202,11 @@ If you repeat only `render()` without any changes after failure, `ExWindow`'s `E
   Compare movement alone with movement plus a color change in the [performance example](03_ExRender_Performance_Guide.md#51-measurements-for-the-current-implementation).
 - **A panel that changes size and contents every frame** incurs the cost of clearing and redrawing its image as well as compositing it onto the parent.
   Check the [memory calculations and comparison conditions](04_ExRender_Visual_Analysis.md#5-buffer-size-and-measurement-scope) first.
-- For **images produced on a separate thread**, consider [EtSurface](../../refdoc/en/api/EtSurface.md).
-  The [implementation](../../../libextk/etsurface.cpp) swaps three buffers. The worker writes to `back`, `middle` holds the latest completed frame or a spare buffer,
+- For **images produced on a separate thread**, consider [ExSurface](../../refdoc/en/api/ExSurface.md).
+  The [implementation](../../../libex2/exux/exsurface.cpp) swaps three buffers. The worker writes to `back`, `middle` holds the latest completed frame or a spare buffer,
   and the GUI reads `front`. The worker fills an image by calling `publish()` on a handle obtained from `producer()`.
   The GUI adopts the latest frame with `present()`. See [RobotWorker in appdemo2](../../../appdemo2/src/view/wgtpages.cpp) and
-  the [concurrency tests](../../../libextk/tests/surface.cpp) for usage examples and a test that destroys the widget while the worker is active.
+  the [concurrency tests](../../../libex2/exux/tests/surface.cpp) for usage examples and a test that destroys the widget while the worker is active.
 
 Drawing widgets on a worker thread with two alternating dedicated canvases requires a separate design.
 First define the immutable drawing data passed to the worker, buffer ownership, and when to discard a completed frame

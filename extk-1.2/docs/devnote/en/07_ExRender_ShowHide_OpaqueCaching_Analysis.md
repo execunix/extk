@@ -17,8 +17,8 @@ Even with the same number of calls to `setVisible(false)`, **the area redrawn de
 
 In `0c60d2c`, `setVisible(false)` called `vanish()` to add the visible widget's
 old `extent` immediately to the update list. Revision `8eb306e` separated input cleanup from background restoration.
-If the widget hidden by [setVisible(false)](../../../libex2/exwidget.cpp) remains in the tree,
-[Culling4ST::visit()](../../../libex2/exrender.cpp) checks the opaque regions of siblings in front before deciding which pixels to restore.
+If the widget hidden by [setVisible(false)](../../../libex2/extk/exwidget.cpp) remains in the tree,
+[Culling4ST::visit()](../../../libex2/extk/exrender.cpp) checks the opaque regions of siblings in front before deciding which pixels to restore.
 **Record a widget's old position before detaching it. The next traversal cannot reach a detached widget.**
 
 | When | Widget state | Information needed for the next step |
@@ -30,13 +30,13 @@ If the widget hidden by [setVisible(false)](../../../libex2/exwidget.cpp) remain
 | Hiding completes. | `hide()` clears `extent`, `visualRgn`, `Ex_Rebuild`, `Ex_Exposed`, and `Ex_Damaged` throughout the subtree. | The next traversal skips this branch if it is unchanged, its own visibility flag is off, and the old region is empty. |
 
 `hide()` does not change your child's `Ex_Visible` bit. If you hide your parents, your child's `isFlagVisible()` is true.
-[isVisible()](../../../libex2/exwidget.cpp), which identifies ancestors up to independent `ExWindow`, is false.
+[isVisible()](../../../libex2/extk/exwidget.cpp), which identifies ancestors up to independent `ExWindow`, is false.
 On the other hand, a regular widget that is completely hidden from the previous sibling can be both true and `extent` is valid.
 The reason for this is because the `visualRgn` is empty.
 
 ### 1.1. Restoring the old position and requesting updates directly
 
-The `stackExpose()` and `stackOpaque()` circuits of the previous implementation are currently [visit() and contents()](../../../libex2/exrender.cpp)
+The `stackExpose()` and `stackOpaque()` circuits of the previous implementation are currently [visit() and contents()](../../../libex2/extk/exrender.cpp)
 Handle from front to back once. In each canvas, check the area in the following order.
 
 1. Visit siblings from front to back, starting at `getChildTail()`, and accumulate occlusion in `opaqueAcc`. Unchanged siblings
@@ -45,17 +45,17 @@ Handle from front to back once. In each canvas, check the area in the following 
    Use the old `extent` when hiding, the new `extent` when showing, or their union when moving. Subtract `opaqueAcc`.
    If a widget hides and reappears without an intervening render, its old region from the last frame remains available.
 3. `startCull()` merges the resulting `exposeAcc` into the existing `canvas->update`.
-   Before drawing, [render(painted)](../../../libex2/exwindow.cpp) clips the result to the window bounds and copies it to `painted`.
+   Before drawing, [render(painted)](../../../libex2/extk/exwindow.cpp) clips the result to the window bounds and copies it to `painted`.
 
 So just before hiding the first of the examples below **Existing update requests remain.** even if you're hiding the fully obscured panel
 Add `pane.damage(ExBox(2, 2, 3, 3))` and first scan to `painted.equal(ExRegion(ExBox(2, 2, 3, 3)))`
-Let's change that. In one pixel requested by [damage(const ExBox&)](../../../libex2/exwidget.cpp), redraw the red cover.
+Let's change that. In one pixel requested by [damage(const ExBox&)](../../../libex2/extk/exwidget.cpp), redraw the red cover.
 `pane.damage()` without arguments does not add updates because `visualRgn` is empty in this scene.
 
 ---
 ## 2. Which areas qualify as opaque?
 
-[calcOpaque()](../../../libex2/exwidget.cpp) first subtract the opaque area from `extent`
+[calcOpaque()](../../../libex2/extk/exwidget.cpp) first subtract the opaque area from `extent`
 Find the widget's `visualRgn`. Then you decide how much to cover the back widget.
 
 | Drawing conditions | To the back of the picture, |
@@ -66,7 +66,7 @@ Find the widget's `visualRgn`. Then you decide how much to cover the back widget
 | Both statements are empty. | You can mix translucent colors into the background by leaving the back picture. |
 
 **Call `setOpaque(false)` to switch from whole opaque to partial opaque.**
-[setOpaqueRegion()](../../../libex2/exwidget.cpp) does not turn off the entire opaque bit. Anti - `setOpaque(false)`
+[setOpaqueRegion()](../../../libex2/extk/exwidget.cpp) does not turn off the entire opaque bit. Anti - `setOpaque(false)`
 Do not erase existing sub-regions. Use `setOpaqueRegion(ExRegion())` to remove the previous section.
 The two functions set `Ex_Exposed` when the value is actually different and ask for a recalculation.
 If only the drawing color changes and these two values are the same, call `damage()` separately.
@@ -75,9 +75,9 @@ If only the drawing color changes and these two values are the same, call `damag
   Combine horizontal and vertical rectangles to exclude the four corners. Whether the color is translucent or the radius is width or height
   Over half of it, you register an empty area.
   [Handle theme changes](../../../appdemo2/src/view/wndmain.cpp) also recalculates the area based on the new color.
-- [EtWidget::updateOpaque()](../../../libextk/etwidget.cpp) if the background alpha is `0xFF` and the radius is 0
-  Review the entire opaque. `EtXmlButton` is excluded from this decision.
-- The panels of [testTranslucent()](../../../libextk/tests/render.cpp) are from `ExWindow` to `(1, 1)`.
+- [ExBasic::updateOpaque()](../../../libex2/exux/exbasic.cpp) if the background alpha is `0xFF` and the radius is 0
+  Review the entire opaque. `ExXmlButton` is excluded from this decision.
+- The panels of [testTranslucent()](../../../libex2/exux/tests/render.cpp) are from `ExWindow` to `(1, 1)`.
   The starting point for the local `ExBox(2, 2, 18, 13)` is `ExWindow` to `(3, 3)`.
   `(2, 2)` above black background is translucent red `0xff800000`, `(3, 3)` is opaque green `0xff00ff00`.
   If you draw it three times again, you have to keep the two values.
@@ -93,15 +93,16 @@ The build command extracts the examples to the temporary directory. The shell th
 ```cpp
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
-#include <ex2.h>
+#include <extk2.h>
+#include <appcr.h>
 #include <cassert>
 
 void fill(void*, ExCanvas* canvas, const ExWgtRes* w, const ExRegion* damage) {
-    ExCairo cr(canvas, damage);
-    cr_set_source_rgb(cr, w->value == 2, w->value == 1, 0.);
-    cr_paint(cr);
+    AppCr cr(canvas, damage);
+    cairo_set_source_rgb(cr, w->value == 2, w->value == 1, 0.);
+    cairo_paint(cr);
 }
 
 int main() {
@@ -147,11 +148,12 @@ Run the following command in `extk-1.2/`: You don't need a star screen device.
 ```sh
 (
     set -eu
-    make -j4 -C libex2/target-ar CONF_X11=n RENDERER=cairo RELEASE_BUILD=n
+    make -j4 -C libex2/target-ar CONF_X11=n RELEASE_BUILD=n
     work=$(mktemp -d)
     awk '/^```cpp$/ {code=1; next} code && /^```$/ {exit} code {print}' \
         docs/devnote/07_ExRender_ShowHide_OpaqueCaching_Analysis.md > "$work/hide-pane.cpp"
-    g++ -std=c++17 -Ilibex2 "$work/hide-pane.cpp" out/dbg/libex2_fb0_x64.a \
+    g++ -std=c++17 -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk \
+        -DCONF_CAIRO=1 -Iappcommon $(pkg-config --cflags cairo freetype2) appcommon/appcr.cpp "$work/hide-pane.cpp" out/dbg/libex2_fb0_x64.a \
         $(pkg-config --cflags --libs cairo libpng freetype2 libjpeg fontconfig pixman-1) \
         -lz -lpthread -lm -o "$work/hide-pane"
     "$work/hide-pane"
@@ -170,7 +172,7 @@ In the second cover, 100 of the panel 300 pixels are covered.
 | `ExBox(1, 6, 11, 16)` | 10×10 = 100 pixels | `(10, 6)` is restored, and `(11, 6)` is covered, so leave it alone. |
 
 `painted.extent` contains two squares and up to 100 pixels on the cover, so the area is 300 pixels.
-Compare the actual restore range to [ExRegion::equal()](../../../libex2/exregion.cpp) as in the example.
+Compare the actual restore range to [ExRegion::equal()](../../../libex2/extk/exregion.cpp) as in the example.
 
 ---
 ## 4. Changes within a single frame
@@ -179,15 +181,15 @@ If multiple actions overlap before calling `render()`, the last display bit alon
 
 | Controls | Caution | Validation Location |
 | --- | --- | --- |
-| Hide panel, change child color, display panel | Because of the hidden ancestry, your child's `damage()` may not reach `ExWindow`. A dedicated canvas, which inherits the parent change, allows `visit()` to redraw the entire area over the empty previous region. | [exercise()](../../../libextk/tests/render.cpp)'s serial `setVisible()` call |
-| Remove from tree immediately after hiding the cover | [vanish()](../../../libex2/exwidget.cpp) puts the old `extent` that is still valid on your parent’s update list. Starts the request from the parent without already having the display bit go through the off cover. | `covered.cover.detachParent()` of [testRender()](../../../libextk/tests/render.cpp) |
-| Reordering siblings under the same parent | [unlinkParent()](../../../libex2/exwidget.cpp) collects only the overlap of the old `extent` with the siblings the widget passes. In the diagram above, this is `10 × 10` pixels. Input state, including focus and pointer capture, stays intact. | [Pixel tests](../../../libextk/tests/render.cpp) and [focus tests](../../../libextk/tests/focus.cpp) |
-| Request back to the canvas dedicated to the same rectangle | The squares already included in the child's `update` may not be present in the parent. [addUpdateRegion()](../../../libex2/exwidget.cpp) will continue to check for ancestors even if the current canvas omits the join. | Scan to repeat [testRender()](../../../libextk/tests/render.cpp) to `ExWindow`, `update` only empty back `damage(a)` |
+| Hide panel, change child color, display panel | Because of the hidden ancestry, your child's `damage()` may not reach `ExWindow`. A dedicated canvas, which inherits the parent change, allows `visit()` to redraw the entire area over the empty previous region. | [exercise()](../../../libex2/exux/tests/render.cpp)'s serial `setVisible()` call |
+| Remove from tree immediately after hiding the cover | [vanish()](../../../libex2/extk/exwidget.cpp) puts the old `extent` that is still valid on your parent’s update list. Starts the request from the parent without already having the display bit go through the off cover. | `covered.cover.detachParent()` of [testRender()](../../../libex2/exux/tests/render.cpp) |
+| Reordering siblings under the same parent | [unlinkParent()](../../../libex2/extk/exwidget.cpp) collects only the overlap of the old `extent` with the siblings the widget passes. In the diagram above, this is `10 × 10` pixels. Input state, including focus and pointer capture, stays intact. | [Pixel tests](../../../libex2/exux/tests/render.cpp) and [focus tests](../../../libex2/exux/tests/focus.cpp) |
+| Request back to the canvas dedicated to the same rectangle | The squares already included in the child's `update` may not be present in the parent. [addUpdateRegion()](../../../libex2/extk/exwidget.cpp) will continue to check for ancestors even if the current canvas omits the join. | Scan to repeat [testRender()](../../../libex2/exux/tests/render.cpp) to `ExWindow`, `update` only empty back `damage(a)` |
 
 ---
 ## 5. Evaluating additional caching
 
-Distinguish the values that the [renderer](../../../libex2/exrender.cpp) already reuses from those it recomputes.
+Distinguish the values that the [renderer](../../../libex2/extk/exrender.cpp) already reuses from those it recomputes.
 
 | Condition | What the renderer reuses | What it recomputes |
 | --- | --- | --- |

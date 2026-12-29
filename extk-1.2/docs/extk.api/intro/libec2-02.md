@@ -6,7 +6,7 @@
 
 ## 개요
 
-콜백 네 개를 2, 3, 1, 9 순서로 등록해도 1, 3, 2, 9 순서로 실행됩니다. 두 번째 호출부터는 9가 빠집니다. 어떤 규칙이 이 순서를 정할까요? 함수와 데이터를 한 객체에 담는 [`ExCallback`](../../../libex2/excallback.h)의 구조부터 살펴봅니다.
+콜백 네 개를 2, 3, 1, 9 순서로 등록해도 1, 3, 2, 9 순서로 실행됩니다. 두 번째 호출부터는 9가 빠집니다. 어떤 규칙이 이 순서를 정할까요? 함수와 데이터를 한 객체에 담는 [`ExCallback`](../../../libex2/excu/excallback.h)의 구조부터 살펴봅니다.
 
 타이머와 I/O 알림, 게시한 작업, 위젯 리스너가 모두 이 구조를 사용합니다. QNX Photon과 Qt에서 어떤 점을 참고해 위젯 콜백을 설계했는지는 [ExCallback 설계와 Photon 콜백, Qt Signal/Slot 비교](libex2-02.md)에서 확인하면 됩니다.
 
@@ -30,7 +30,7 @@
 
 ![멤버 함수는 수신자와 메서드를, 일반 함수는 데이터와 함수 포인터를, 캡처 람다는 람다 객체를 저장합니다. 세 경로 모두 호출할 때 object와 info를 받습니다.](img/libec2-02-01-binding.svg)
 
-[ExPolyFunc](../../../libex2/excallback.h)의 첫 번째 템플릿 인자는 함수 원형입니다. 두 번째 인자 `Bytes`는 람다 객체를 저장할 공간의 크기이며 기본값은 0입니다. `Bytes`가 0이면 일반 함수나 멤버 함수를 연결할 수 있습니다. `ExCallback`은 `Bytes`를 `4 * sizeof(void*)`로 지정해 아래 세 경로를 모두 지원합니다.
+[ExPolyFunc](../../../libex2/excu/excallback.h)의 첫 번째 템플릿 인자는 함수 원형입니다. 두 번째 인자 `Bytes`는 람다 객체를 저장할 공간의 크기이며 기본값은 0입니다. `Bytes`가 0이면 일반 함수나 멤버 함수를 연결할 수 있습니다. `ExCallback`은 `Bytes`를 `4 * sizeof(void*)`로 지정해 아래 세 경로를 모두 지원합니다.
 
 | 연결 방법 | `ExCallback`이 보관하는 값 | 호출 형태 |
 | --- | --- | --- |
@@ -42,7 +42,15 @@
 
 ## 2. 콜백 객체와 호출 대상의 수명
 
-`ExCallback`은 목록 연결 정보를 직접 보관하므로 복사하거나 이동할 수 없습니다. `list.add(cb)`로 직접 등록하면 목록은 `cb`의 주소를 기억합니다. 같은 함수를 여러 목록에 등록하려면 등록마다 별도 객체를 준비합니다.
+`ExCallback`은 목록 연결 정보를 직접 보관하므로 복사하거나 이동할 수 없습니다. 한 객체를 한 번에 한 목록에만 등록할 수 있습니다. [등록 방법](../../../libex2/excu/excallback.h)에 따라 목록 항목을 저장하는 위치가 달라집니다.
+
+| `ExCallbackList` 등록 방법 | 저장 위치와 수명 |
+| --- | --- |
+| `list.add(cb)` | 호출자가 `cb`를 같은 주소에 유지합니다. `cb`의 연결 정보를 사용하므로 노드를 따로 할당하지 않습니다. |
+| `list.add(func, data)` 또는 `list.add(obj, &C::method)` | 목록이 노드를 동적으로 할당해 소유합니다. 데이터나 수신자는 호출자가 유지합니다. |
+| `list.tryAddCopy(pool, cb)` | 풀의 한 칸에 호출 대상을 복사해 등록합니다. 등록이나 핸들을 사용하는 동안 풀을 유지합니다. 풀이 가득 찼거나 복사할 수 없는 대상이면 빈 핸들을 반환합니다. |
+
+다음은 호출자가 직접 보관하는 `cb`의 상태를 확인하고 바꾸는 방법입니다.
 
 | 확인하거나 바꿀 상태 | 방법 |
 | --- | --- |
@@ -94,11 +102,11 @@
 
 `bind<S, C>()`에 넘기는 람다의 반환형 `R`은 `uint32`, `ExCallbackRet` 또는 `void`입니다. `ExCallbackRet`은 `uint32`로 변환하고, `void`이면 `Ex_Continue`로 처리합니다. `return 0;`으로 끝내면 반환형이 `int`로 추론되므로 `return Ex_Continue;`를 쓰거나 반환형을 명시해주세요.
 
-예를 들어 타이머 자신을 전달할 때는 `bind<ExTimer, ExCbInfo>()`를 사용합니다. `ExWatch::post()`로 읽기 전용 데이터 `const T*`를 전달하려면 `bind<ExWatch, const T>()`로 연결합니다. [ExWatch](../../../libex2/exwatch.h)는 게시한 콜백과 데이터의 주소만 보관하므로 대기 중인 작업의 호출이 끝날 때까지 두 객체를 유지해주세요.
+예를 들어 타이머 자신을 전달할 때는 `bind<ExTimer, ExCbInfo>()`를 사용합니다. `ExWatch::post()`로 읽기 전용 데이터 `const T*`를 전달하려면 `bind<ExWatch, const T>()`로 연결합니다. [ExWatch](../../../libex2/excu/exwatch.h)는 게시한 콜백과 데이터의 주소만 보관하므로 대기 중인 작업의 호출이 끝날 때까지 두 객체를 유지해주세요.
 
-[타이머 실행기](../../../libex2/extimer.cpp)는 `ExCbInfo(Ex_CbTimer, 0, nullptr, timer)`를 전달합니다. 코어에는 GUI 메시지가 없으므로 `exmsg`는 항상 비어 있습니다.
+[타이머 실행기](../../../libex2/excu/extimer.cpp)는 `ExCbInfo(Ex_CbTimer, 0, nullptr, timer)`를 전달합니다. 발신 객체를 따로 지정해도 [`info->timer()`](../../refdoc/ko/api/ExCallback.md#excbinfo)로 만료된 타이머를 확인할 수 있습니다. `ExCbInfo`를 복사해도 타이머의 수명은 늘어나지 않습니다.
 
-`ExThread::Proc`은 [exthread.h](../../../libex2/exthread.h)에서 원래 타입의 함수 포인터를 별도로 보관합니다. 나머지 타입은 `ExPolyFunc`을 상속합니다.
+`ExThread::Proc`은 [exthread.h](../../../libex2/excu/exthread.h)에서 원래 타입의 함수 포인터를 별도로 보관합니다. `ExCallback`과 [ExHookProc](../../../libex2/excu/exwatch.h)은 `ExPolyFunc`을 상속합니다. GUI에서 쓰는 `ExDrawFunc`와 `ExFlushFunc`는 [excbfunc.h](../../../libex2/extk/excbfunc.h)에 따로 정의합니다.
 
 ## 5. 반환 코드
 
@@ -112,11 +120,11 @@
 | `Ex_End` (0x03) | `Ex_Remove \| Ex_Break` |
 | `Ex_Halt` (0x80) | 위젯, 타이머 콜백 등에서는 담당 Watch의 종료 요청. 독립 목록에서는 체인을 끝내고 호출자에게 반환. `ExIsHalt(r)`로 검사 |
 
-`return Ex_Break | Ex_Remove;`처럼 조합할 수 있습니다. 타이머에서는 `Ex_Remove`나 `Ex_Break`를 반환하면 다음 자동 반복을 생략합니다. 타이머 객체는 그대로 남습니다. [독립 콜백 목록](../../../libex2/excallback.cpp)은 `Ex_Halt`를 받으면 `Ex_End` 비트를 더해 반환하며 Watch를 직접 중지하지 않습니다.
+`return Ex_Break | Ex_Remove;`처럼 조합할 수 있습니다. 타이머에서는 `Ex_Remove`나 `Ex_Break`를 반환하면 다음 자동 반복을 생략합니다. 타이머 객체는 그대로 남습니다. [독립 콜백 목록](../../../libex2/excu/excallback.cpp)은 `Ex_Halt`를 받으면 `Ex_End` 비트를 더해 반환하며 Watch를 직접 중지하지 않습니다.
 
 ## 6. 호출 순서와 우선순위
 
-독립 콜백 목록은 `ExCallbackList`와 타입별로 나눈 `ExListenerList`를 씁니다. 메서드는 `add()`, `remove()`, `invoke()`, `size()`입니다. [콜백 목록](../../../libex2/excallback.cpp)은 다음 규칙을 따르며, 위젯 리스너와 윈도우 필터에도 같은 규칙을 적용합니다.
+독립 콜백 목록은 `ExCallbackList`와 타입별로 나눈 `ExListenerList`를 씁니다. 메서드는 `add()`, `remove()`, `invoke()`, `size()`입니다. [콜백 목록](../../../libex2/excu/excallback.cpp)은 다음 규칙을 따르며, 위젯 리스너와 윈도우 필터에도 같은 규칙을 적용합니다.
 
 - 등록 함수의 마지막 인자 `prio`(0~255, 기본값 5)가 **작을수록 먼저** 호출됩니다.
 - 우선순위가 같으면 **나중에 등록한 콜백이 먼저** 호출됩니다.
@@ -128,7 +136,7 @@
 ![2, 3, 1, 9 순서로 등록한 콜백을 처음에는 1, 3, 2, 9 순서로 호출하고 9가 스스로 제거된 뒤에는 1, 3, 2만 호출합니다.](img/libec2-02-02-priority.svg)
 
 ```cpp
-#include <ec2.h>
+#include <excu2.h>
 #include <cassert>
 
 struct Step {
@@ -160,7 +168,7 @@ Linux x86-64에서 코드를 `/tmp/priority.cpp`로 저장한 뒤 `extk-1.2/`에
 
 ```sh
 make -j"$(nproc)" libec2
-g++ -std=c++17 -DEX_CORE_ONLY -Ilibex2 /tmp/priority.cpp \
+g++ -std=c++17 -DEX_CORE_ONLY -Ilibex2/excu /tmp/priority.cpp \
     out/dbg/libec2_linux_x64.a -pthread -o /tmp/priority
 /tmp/priority
 ```
@@ -174,7 +182,7 @@ g++ -std=c++17 -DEX_CORE_ONLY -Ilibex2 /tmp/priority.cpp \
 `tryCopyFrom()`으로 멤버 함수의 호출 대상을 복사한 뒤 세 콜백이 같은 카운터를 갱신하는지 확인합니다.
 
 ```cpp
-#include <ec2.h>
+#include <excu2.h>
 #include <cassert>
 
 struct CbTest {
@@ -217,10 +225,10 @@ int main() {
 
 ### 캡처 없는 람다
 
-먼저 누적값 `total`의 주소를 따로 넘겨보겠습니다. 캡처 없는 람다는 함수 포인터로 변환할 수 있습니다. `ExCallbackList::add()`와 `ExCallback(func, data)`에서는 함수 포인터 변수에 담거나 아래처럼 `+fn`으로 변환합니다. [`ExTimer::init()`](../../../libex2/extimer.h)에는 첫 인자로 `void*`를 받는 함수 포인터용 오버로드가 있어서 그 원형에 맞는 캡처 없는 람다는 바로 넘길 수 있습니다.
+먼저 누적값 `total`의 주소를 따로 넘겨보겠습니다. 캡처 없는 람다는 함수 포인터로 변환할 수 있습니다. `ExCallbackList::add()`와 `ExCallback(func, data)`에서는 함수 포인터 변수에 담거나 아래처럼 `+fn`으로 변환합니다. [`ExTimer::init()`](../../../libex2/excu/extimer.h)에는 첫 인자로 `void*`를 받는 함수 포인터용 오버로드가 있어서 그 원형에 맞는 캡처 없는 람다는 바로 넘길 수 있습니다.
 
 ```cpp
-#include <ec2.h>
+#include <excu2.h>
 #include <cassert>
 
 int main() {
@@ -244,7 +252,7 @@ int main() {
 이번에는 `total`의 주소를 따로 넘기지 않고 `[&total, step = 2]`로 연결합니다. `total`은 바깥 변수를 참조하고 `step`은 람다 안에 값으로 저장됩니다. `list.invoke()`를 두 번 호출하면 `total = 4`가 출력됩니다.
 
 ```cpp
-#include <ec2.h>
+#include <excu2.h>
 #include <cstdio>
 
 int main() {
@@ -283,7 +291,7 @@ int main() {
 카운터의 소유권을 람다에 넘겨보겠습니다. `std::unique_ptr`를 값으로 캡처하면 람다도 이동만 할 수 있습니다. 두 `static_assert`는 이동과 복사 조건을 각각 확인합니다. `std::make_unique`가 카운터를 힙에 할당하고, `ExCallback`은 람다 자체를 내부 공간에 저장합니다.
 
 ```cpp
-#include <ec2.h>
+#include <excu2.h>
 #include <cstdio>
 #include <memory>
 #include <utility>
@@ -319,7 +327,7 @@ int main(int, char* argv[]) {
 }
 ```
 
-[`timer.setup(&gMain, cb)`](../../../libex2/extimer.h)는 `cb`에 저장한 람다를 참조합니다. `timer.start(10U, 10U)`는 첫 지연과 반복 주기를 각각 10ms로 지정합니다. `tick`의 반환형이 `void`이므로 첫 호출 결과를 `Ex_Continue`로 처리해 다음 주기를 예약합니다. 두 번째 호출에서 `gMain.setHalt()`로 루프를 끝냅니다. `timer.stop()`은 예약만 취소하므로 `timer.fini()`로 참조를 해제한 뒤 `cb.reset()`으로 람다와 카운터를 정리합니다.
+[`timer.setup(&gMain, cb)`](../../../libex2/excu/extimer.h)는 `cb`에 저장한 람다를 참조합니다. `timer.start(10U, 10U)`는 첫 지연과 반복 주기를 각각 10ms로 지정합니다. `tick`의 반환형이 `void`이므로 첫 호출 결과를 `Ex_Continue`로 처리해 다음 주기를 예약합니다. 두 번째 호출에서 `gMain.setHalt()`로 루프를 끝냅니다. `timer.stop()`은 예약만 취소하므로 `timer.fini()`로 참조를 해제한 뒤 `cb.reset()`으로 람다와 카운터를 정리합니다.
 
 ### 캡처 예제 빌드와 실행
 
@@ -328,7 +336,7 @@ Linux x86-64에서 값과 참조를 캡처하는 예제를 `/tmp/capture.cpp`로
 ```sh
 make -j"$(nproc)" libec2
 for name in capture capture_timer; do
-    g++ -std=c++17 -DEX_CORE_ONLY -Ilibex2 "/tmp/$name.cpp" \
+    g++ -std=c++17 -DEX_CORE_ONLY -Ilibex2/excu "/tmp/$name.cpp" \
         out/dbg/libec2_linux_x64.a -pthread -o "/tmp/$name" || exit 1
     "/tmp/$name" || exit 1
 done
@@ -344,7 +352,7 @@ done
 
 ## 참고
 
-- 소스: [github.com/execunix/extk](https://github.com/execunix/extk) (`extk-1.2/libex2/excallback.h`, `excallback.cpp`)
+- 소스: [github.com/execunix/extk](https://github.com/execunix/extk) (`extk-1.2/libex2/excu/excallback.h`, `excallback.cpp`)
 - [[libex2-02] ExCallback 설계와 Photon 콜백, Qt Signal/Slot 비교](libex2-02.md)
 - [ExCallback 레퍼런스](../../refdoc/ko/api/ExCallback.md)
-- 라이선스: GPL-2.0+
+- 라이선스: MPL-2.0

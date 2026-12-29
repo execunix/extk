@@ -1,10 +1,10 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 // One outstanding sequence number. No GUI, application resources or remote peers.
-#include <ec2.h>
+#include <excu2.h>
 #include "watch_alloc.h"
 #include <cassert>
 #include <cerrno>
@@ -142,6 +142,48 @@ struct Probe {
     }
 };
 
+void precisionTimer(ExWatch& watch) {
+    struct Receiver {
+        uint64 due = 0;
+        unsigned calls = 0;
+        uint32 fire(ExTimer* timer, ExCbInfo* info) {
+            assert(timer == info->timer() && static_cast<uint64>(*timer) == due);
+            const uint64 now = ExGetTickCount();
+            assert(now >= due);
+            if (++calls == 1) {
+                due = now + 753;
+                assert(timer->startAt(due, 350));
+                return Ex_Remove; // keep the explicit new schedule
+            }
+            if (calls == 2) {
+                const uint64 tick = timer->tick();
+                due += ((tick - due) / 350 + 1) * 350;
+                return Ex_Continue;
+            }
+            return Ex_Halt;
+        }
+        uint32 timeout(ExTimer*, ExCbInfo*) { return Ex_Halt; }
+    } receiver;
+    ExTimer timer, limit;
+    timer.init(&watch, &receiver, &Receiver::fire);
+    limit.init(&watch, &receiver, &Receiver::timeout);
+#ifdef COUNT_ALLOC
+    watch_alloc::start();
+#endif
+    limit.start(3000);
+    const uint64 begin = ExGetTickCount();
+    assert(timer.startUs(1250));
+    receiver.due = timer;
+    assert(receiver.due >= begin + 1250);
+    watch.process();
+    assert(receiver.calls == 3 && !timer.isActive());
+    limit.stop();
+#ifdef COUNT_ALLOC
+    watch_alloc::stop();
+    assert(!watch_alloc::requests && !watch_alloc::releases);
+#endif
+}
+
 void reopenFifo(ExWatch& w) {
     char name[64];
 #ifdef WIN32
@@ -171,7 +213,7 @@ void reopenFifo(ExWatch& w) {
 }
 
 // Run on a newly initialized, locked watch. Both messages fill the input ring.
-void ownedFifo(ExWatch& w) {
+void ownedFifo(ExWatch& w, bool deferred) {
 #ifdef WIN32
     const auto pid = GetCurrentProcessId();
 #else
@@ -182,8 +224,12 @@ void ownedFifo(ExWatch& w) {
     std::snprintf(name, sizeof(name), "q%05lx", static_cast<unsigned long>(pid) & 0xfffffUL);
     struct Receiver {
         ExWatch& owner;
+        const bool defer;
         ExStream* sender = nullptr;
+        ExStream* pending = nullptr;
+        ExTimer later;
         unsigned received = 0;
+        Receiver(ExWatch& w, bool delay) : owner(w), defer(delay) {}
         uint32 frame(ExStream*, ExIoPacket* packet) {
             packet->length = 4;
             return Ex_Continue;
@@ -191,6 +237,21 @@ void ownedFifo(ExWatch& w) {
         uint32 onIo(ExStream* stream, ExIoEvent* event) {
             if (event->type == ExIoEvent::Opened) return Ex_Continue;
             assert(event->type == ExIoEvent::Readable && event->size == 4 && received < 2);
+            assert(!pending);
+            if (!received && defer) {
+                pending = stream;
+                later.start(10);
+            } else {
+                take(stream);
+            }
+            return Ex_Continue;
+        }
+        uint32 resume(ExTimer*, ExCbInfo*) {
+            take(pending);
+            pending = nullptr;
+            return Ex_Continue;
+        }
+        void take(ExStream* stream) {
             uint8 bytes[4]{};
             assert(stream->read(bytes, sizeof(bytes)) == sizeof(bytes));
             assert(bytes[0] == received + 1 && bytes[1] == 2 && bytes[2] == 3 && bytes[3] == 4);
@@ -201,10 +262,9 @@ void ownedFifo(ExWatch& w) {
             } else {
                 (void)owner.setHalt();
             }
-            return Ex_Continue;
         }
         uint32 timeout(ExTimer*, ExCbInfo*) { return Ex_Halt; }
-    } sink{w};
+    } sink{w, deferred};
 #ifdef COUNT_ALLOC
     watch_alloc::start();
 #endif
@@ -229,7 +289,8 @@ void ownedFifo(ExWatch& w) {
         assert(!server.prepareBuffers(overlap) && server.getError() == EINVAL);
 #endif
         assert(server.prepareBuffers(rx) && client.prepareBuffers(tx));
-        assert(server.linkFramerDirect(&sink, &Receiver::frame));
+        if (deferred) sink.later.init(&w, &sink, &Receiver::resume);
+        else assert(server.linkFramerDirect(&sink, &Receiver::frame));
         assert(server.linkDirect(&sink, &Receiver::onIo));
         assert(server.create(&w, name) && client.open(&w, name));
         sink.sender = &client;
@@ -257,10 +318,15 @@ int main(int, char** argv) {
     ExWatch mainWatch("probe");
     assert(ExInitProcess(&mainWatch, argv[0]));
     assert(exWatchMain == &mainWatch && exWatchLast == &mainWatch && !exWatchDisp);
-    assert(mainWatch.init(16, 0) && mainWatch.enter());
-    assert(mainWatch.isOwner());
-    ownedFifo(mainWatch);
+    assert(mainWatch.init(8, 0) && mainWatch.enter());
+    precisionTimer(mainWatch);
     assert(mainWatch.leave() && mainWatch.fini());
+    for (const bool deferred : {false, true}) {
+        assert(mainWatch.init(16, 0) && mainWatch.enter());
+        assert(mainWatch.isOwner());
+        ownedFifo(mainWatch, deferred);
+        assert(mainWatch.leave() && mainWatch.fini());
+    }
     for (const bool change : {false, true}) {
         assert(mainWatch.init(16, 0) && mainWatch.enter());
         if (!change) reopenFifo(mainWatch);

@@ -36,15 +36,15 @@ echo "$work"
 
 | 편집 단계 | 보관하는 정보 | 버튼을 찾는 방법 |
 | --- | --- | --- |
-| [UiEditor](../../../../extkbldr/src/editor.h) | `EtXmlNode` 트리와 문자열 속성 | `selectById()`가 `id`를 비교하고 `UiPath`를 선택합니다. |
-| [UiEditor::model()](../../../../extkbldr/src/editor.cpp) | 직렬화한 XML에서 읽은 `EtModel` | 속성 값의 형식과 이벤트를 검사하고 문서 폴더를 기준으로 리소스를 해석합니다. |
-| [EtDoc::buildIsolated()](../../../../libextk/etdoc.cpp) | 미리보기 영역에 붙인 실제 위젯 | `rebuildItems()`가 경로와 위젯 포인터, 화면 사각형을 한 항목으로 묶습니다. |
+| [UiEditor](../../../../extkbldr/src/editor.h) | `ExXmlNode` 트리와 문자열 속성 | `selectById()`가 `id`를 비교하고 `UiPath`를 선택합니다. |
+| [UiEditor::model()](../../../../extkbldr/src/editor.cpp) | 직렬화한 XML에서 읽은 `ExModel` | 속성 값의 형식과 이벤트를 검사하고 문서 폴더를 기준으로 리소스를 해석합니다. |
+| [ExDoc::buildIsolated()](../../../../libex2/exux/exdoc.cpp) | 미리보기 영역에 붙인 실제 위젯 | `rebuildItems()`가 경로와 위젯 포인터, 화면 사각형을 한 항목으로 묶습니다. |
 
 `UiPath`는 루트에서부터 **위젯 자식만** 0부터 세는 인덱스 배열입니다. `Resources`는 건너뜁니다. `header` 다음의 `controls`가 1번이고 그 안에서 슬라이더 다음의 `btnApply`가 7번이므로 경로는 `[1, 7]`입니다. 앞쪽에 형제를 추가하면 번호가 달라집니다. 다시 열 때 같은 버튼을 고르려면 ID를 사용해주세요.
 
 ## 첫 프레임과 선택 후 프레임
 
-1. [`EtHost::runGui()`](../api/EtHost.md#rungui)가 시작한 GUI 스레드에서 `cmdEdit()`가 `EtHost`와 `EditorView`를 만들고 `frame()`을 호출합니다. `--snapshot`을 지정하면 메인 스레드에서 같은 작업을 처리합니다. `needDesign`이 켜져 있으면 `rebuildDesign()`이 모델을 읽고 미리보기 루트를 만듭니다.
+1. [`ExHost::runGui()`](../api/ExHost.md#rungui)가 시작한 GUI 스레드에서 `cmdEdit()`가 `ExHost`와 `EditorView`를 만들고 `frame()`을 호출합니다. `--snapshot`을 지정하면 메인 스레드에서 같은 작업을 처리합니다. `needDesign`이 켜져 있으면 `rebuildDesign()`이 모델을 읽고 미리보기 루트를 만듭니다.
 2. `--select`로 경로를 정하고 `setTab()`으로 콜백 탭을 고른 다음 `frame()`을 다시 부릅니다. `needPanels`는 트리와 속성 패널을, `needOverlay`는 선택 표시를 갱신합니다.
 3. 스냅샷은 `renderPng()`로 저장하고 종료합니다. 대화형 실행에서는 뷰의 수명에 묶은 수신자를 `onKey`, `onPointerDown`, `onResize` 등의 게이트에 연결하고 `onFrame`에서 같은 `frame()`을 반복 호출합니다.
 

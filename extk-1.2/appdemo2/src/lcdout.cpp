@@ -1,8 +1,9 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
+#include "../../appcommon/appcr.h"
 #include "osal/osal.h"
 #include "lcdout.h"
 #include "env.h"
@@ -12,9 +13,9 @@
 #include <limits>
 #include <memory>
 #endif
-#ifdef CONF_X11
+#if defined(CONF_X11) || defined(WIN32)
 #include "watch.h"
-#endif // CONF_X11
+#endif
 
 namespace demo2 {
 
@@ -74,7 +75,7 @@ bool LcdOut::initX11(const ExSize& size)
     std::unique_ptr<XImage, decltype(destroy_image)> image(
         XCreateImage(x11.display, x11.visual, x11.depth, ZPixmap, 0, nullptr,
                      size.w, size.h, 32, 0), destroy_image);
-    const int32 stride = cr_format_stride_for_width(CR_FORMAT_ARGB32, size.w);
+    const int32 stride = cairo_format_stride_for_width(CAIRO_FORMAT_ARGB32, size.w);
     if (!image || (image->bits_per_pixel != 32) || (image->bytes_per_line < stride)) {
         return false;
     }
@@ -85,14 +86,14 @@ bool LcdOut::initX11(const ExSize& size)
     if (image->data == nullptr) {
         return false;
     }
-    std::unique_ptr<cr_surface_t, decltype(&cr_surface_destroy)> surface(
-        cr_image_surface_create_for_data(reinterpret_cast<uint8*>(image->data), CR_FORMAT_ARGB32,
-                                         size.w, size.h, image->bytes_per_line), cr_surface_destroy);
-    if (cr_surface_status(surface.get()) != CR_STATUS_SUCCESS) {
+    std::unique_ptr<cairo_surface_t, decltype(&cairo_surface_destroy)> surface(
+        cairo_image_surface_create_for_data(reinterpret_cast<uint8*>(image->data), CAIRO_FORMAT_ARGB32,
+                                         size.w, size.h, image->bytes_per_line), cairo_surface_destroy);
+    if (cairo_surface_status(surface.get()) != CAIRO_STATUS_SUCCESS) {
         return false;
     }
-    std::unique_ptr<cr_t, decltype(&cr_destroy)> context(cr_create(surface.get()), cr_destroy);
-    if (cr_status(context.get()) != CR_STATUS_SUCCESS) {
+    std::unique_ptr<cairo_t, decltype(&cairo_destroy)> context(cairo_create(surface.get()), cairo_destroy);
+    if (cairo_status(context.get()) != CAIRO_STATUS_SUCCESS) {
         return false;
     }
 
@@ -141,7 +142,7 @@ void LcdOut::onPaint(ExWindow* const window, const ExRegion* const updateRgn)
             bitmap.bmiHeader.biPlanes = 1;
             bitmap.bmiHeader.biBitCount = 32;
             bitmap.bmiHeader.biCompression = BI_RGB;
-            cairo_surface_flush(image.crs);
+            exgl_surface_flush(image.crs);
             const uint8* const bits = image.bits + static_cast<size_t>(clip.t) * image.bpl;
             if (!SetDIBitsToDevice(dc, clip.l, clip.t, clip.width(), clip.height(),
                                    clip.l, 0, 0, clip.height(), bits, &bitmap, DIB_RGB_COLORS)) {
@@ -164,7 +165,7 @@ void LcdOut::onPaint(ExWindow* const window, const ExRegion* const updateRgn)
  */
 static bool valid_canvas_size(const ExSize& size) noexcept
 {
-    const int32 stride = cr_format_stride_for_width(CR_FORMAT_ARGB32, size.w);
+    const int32 stride = cairo_format_stride_for_width(CAIRO_FORMAT_ARGB32, size.w);
     // ExCanvas calculates the allocation size using a signed stride and height.
     return (stride > 0) && (size.h > 0) && (size.h <= std::numeric_limits<int32>::max() / stride);
 }
@@ -198,6 +199,9 @@ bool LcdOut::resizeCanvas(ExWindow* const window, const ExSize& size)
     env.fb0_bpl = canvas->gc.bpl;
 #endif
     frame_ready = false;
+    if (window->canvas) {
+        canvas->dc = window->canvas->dc;
+    }
     delete window->canvas;
     window->canvas = canvas.release();
     env.sm_w = env.wnd.w = size.w;
@@ -244,10 +248,9 @@ void LcdOut::onFlush(ExWindow* window, const ExRegion* /*updateRgn*/)
     }
 
     (void)window->render(painted);
-    if (painted.empty()) {
-        return;
-    }
-
+#if defined(CONF_X11) || defined(WIN32)
+    gWatchGui.inputMethod.update();
+#endif
 #ifdef WIN32
     const ExBox bounds(0, 0, window->canvas->gc.width, window->canvas->gc.height);
 #else
@@ -255,11 +258,15 @@ void LcdOut::onFlush(ExWindow* window, const ExRegion* /*updateRgn*/)
     const ExSize size = screen.logicalSize();
     const ExBox bounds(0, 0, size.w, size.h);
 #endif
-    if (!bounds.contain(painted.extent)) {
+    if (!painted.empty() && !bounds.contain(painted.extent)) {
         painted.intersect(bounds);
-        if (painted.empty()) {
-            return;
-        }
+    }
+    if (painted.empty()) {
+#ifdef CONF_X11
+        // A full GUI queue can leave input pending even on an idle frame.
+        gWatchGui.drainBufferedX11Events();
+#endif
+        return;
     }
 
 #ifdef WIN32
@@ -275,21 +282,22 @@ void LcdOut::onFlush(ExWindow* window, const ExRegion* /*updateRgn*/)
         }
     }
 #else
-    cr_save(cr);
-    const cr_matrix_t transform = screen.matrix();
-    cr_transform(cr, &transform);
+    cairo_save(cr);
+    const auto mtx = screen.matrix();
+    const cairo_matrix_t transform{mtx.xx, mtx.yx, mtx.xy, mtx.yy, mtx.x0, mtx.y0};
+    cairo_transform(cr, &transform);
     for (int32 i = 0; i < painted.n_boxes; ++i) {
         const ExBox& clip = painted.boxes[i];
         dprint(env.dp_fps, "%s: clip %d,%d-%dx%d\n", _func_,
                clip.l, clip.t, clip.width(), clip.height());
-        cr_rectangle(cr, clip.l, clip.t, clip.width(), clip.height());
+        cairo_rectangle(cr, clip.l, clip.t, clip.width(), clip.height());
     }
-    cr_clip(cr);
+    cairo_clip(cr);
 
-    cr_set_source_surface(cr, cr_get_target(window->canvas->cr), 0., 0.);
-    cr_paint(cr);
+    cairo_set_source_surface(cr, AppCr::surface(window->canvas->gc).get(), 0., 0.);
+    cairo_paint(cr);
 
-    cr_restore(cr);
+    cairo_restore(cr);
 
 #ifdef CONF_X11
     frame_ready = true;
@@ -341,7 +349,7 @@ bool LcdOut::capturePng(ExWindow& window, const char* filename)
     // Flush pending widget changes before reading the unrotated window canvas.
     (void)window.flush();
     const cairo_status_t status = cairo_surface_write_to_png_stream(
-        cairo_get_target(window.canvas->cr), &write_png_chunk, output);
+        AppCr::surface(window.canvas->gc).get(), &write_png_chunk, output);
     const bool closed = (std::fclose(output) == 0);
     if (status != CAIRO_STATUS_SUCCESS) {
         std::fprintf(stderr, "capture: %s: %s\n", filename, cairo_status_to_string(status));
@@ -371,7 +379,7 @@ bool LcdOut::init()
     env.fb0_w = env.sm_w;
     env.fb0_h = env.sm_h;
     env.fb0_bpp = 32;
-    env.fb0_bpl = cr_format_stride_for_width(CR_FORMAT_ARGB32, env.sm_w);
+    env.fb0_bpl = cairo_format_stride_for_width(CAIRO_FORMAT_ARGB32, env.sm_w);
     return true;
 #elif defined(CONF_X11)
     const ExSize size(env.fb0_w, env.fb0_h);
@@ -382,22 +390,22 @@ bool LcdOut::init()
         return false;
     }
 
-    const cr_format_t format = CR_FORMAT_ARGB32;
-    const int32 stride = cr_format_stride_for_width(format, env.fb0_w);
+    const cairo_format_t format = CAIRO_FORMAT_ARGB32;
+    const int32 stride = cairo_format_stride_for_width(format, env.fb0_w);
     if (stride != env.fb0_bpl) {
         // A padded frame buffer line needs its own stride, cairo accepts it
         // as long as it is a multiple of 4 bytes.
         dprint("%s: cairo stride %d, display stride %d\n", _func_, stride, env.fb0_bpl);
     }
-    crs = cr_image_surface_create_for_data(env.fb0_bits, format,
+    crs = cairo_image_surface_create_for_data(env.fb0_bits, format,
                                            env.fb0_w, env.fb0_h, env.fb0_bpl);
-    if (cr_surface_status(crs) != CR_STATUS_SUCCESS) {
-        dprint("%s: cr_image_surface_create_for_data fail.\n", _func_);
+    if (cairo_surface_status(crs) != CAIRO_STATUS_SUCCESS) {
+        dprint("%s: cairo_image_surface_create_for_data fail.\n", _func_);
         return false;
     }
-    cr = cr_create(crs);
-    if (cr_status(cr) != CR_STATUS_SUCCESS) {
-        dprint("%s: cr_create fail.\n", _func_);
+    cr = cairo_create(crs);
+    if (cairo_status(cr) != CAIRO_STATUS_SUCCESS) {
+        dprint("%s: cairo_create fail.\n", _func_);
         return false;
     }
     return true;
@@ -415,11 +423,11 @@ bool LcdOut::fini()
 {
 #ifdef __linux__
     if (cr != nullptr) {
-        cr_destroy(cr);
+        cairo_destroy(cr);
         cr = nullptr;
     }
     if (crs != nullptr) {
-        cr_surface_destroy(crs);
+        cairo_surface_destroy(crs);
         crs = nullptr;
     }
 #ifdef CONF_X11

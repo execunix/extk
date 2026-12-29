@@ -35,6 +35,8 @@ out/dbg/appcore_linux_x64_a.bin --selftest tcp --count 1 --size 256
 | 4. 응답 | `request()`가 순번을 확인하고 `drainReplies()`가 응답을 보냅니다. [프레임 형식](../../../../appcore/src/protocol.h)에서 요청 종류만 응답으로 바뀝니다. |
 | 5. 검증 | `receiveReply()`가 요청과 응답을 대조하고 클라이언트의 현재 시각에서 요청 시각을 빼서 [왕복 시간](../../../../appcore/src/stats.cpp)을 기록합니다. |
 
+[RequestWindow](../../../../appcore/src/protocol.h)는 응답의 세션, 순번, 본문 크기와 송신 시각을 미확인 요청과 대조합니다. 재접속 뒤에는 순번이 다시 1부터 시작해도 이전 세션의 응답을 거부합니다. [appdemo의 CoreClient](../../../../appdemo/src/coreclient.h)도 같은 검사를 거칩니다.
+
 마지막 응답을 확인하면 클라이언트가 소켓을 닫습니다. 서버에서 `Closed`를 확인하면 `nextSession()`이 자체 시험을 마칩니다. 실행기는 워치 정리를 마치고 결과를 출력합니다.
 
 [appdemo의 4채널 통신](appdemo.md#connect-4)에서는 서버 프로세스 하나가 같은 포트로 들어오는 연결 네 개를 받습니다. 서버의 [WatchNet](appcore.md#tcp-동시-접속)이 소켓 네 개를 `IoMux`에 등록하고 [`set` 명령](appcore.md#controls)으로 받은 본문 크기를 모든 연결에 적용합니다. 예를 들어 서버가 `SET tcp 10 256`을 출력한 뒤에는 [`request()`](../../../../appcore/src/test/network.cpp)가 순번을 확인하기 전에 본문이 256바이트인지 검사합니다. 헤더를 포함한 프레임 크기는 위 자체 시험과 같은 280바이트입니다.

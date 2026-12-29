@@ -4,7 +4,7 @@
 
 윈도우에 전달할 메시지에 인자와 좌표를 설정합니다. 같은 객체를 다시 쓸 때는 `clear()`로 이전 값을 지울 수 있습니다.
 
-[libex2/exmessage.h](../../../../libex2/exmessage.h) · [libex2/exmessage.cpp](../../../../libex2/exmessage.cpp)
+[libex2/extk/exmessage.h](../../../../libex2/extk/exmessage.h) · [libex2/extk/exmessage.cpp](../../../../libex2/extk/exmessage.cpp)
 
 [`ExMsg`](#exmsg) · [`set`](#set) · [`clear`](#clear)
 
@@ -15,7 +15,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 HWND hwnd;
 int32 message;
@@ -24,7 +24,7 @@ int64 lParam, lResult;
 uint32 time, flag;
 ExPoint pt;
 ExSize sz;
-uint64 u64[8];
+uint64 u64[2];
 ExObject* emitter;
 ExObject* collector;
 void* data;
@@ -57,7 +57,7 @@ ExMsg(const ExMsg&) noexcept = default;
 | `wParam`, `lParam` | 키 입력은 `wParam`에 `VK_*` 키 코드를 담습니다. X11 기본 처리기는 키의 `lParam`에 `Ex_KeyModShift`, `Ex_KeyModCtrl`, `Ex_KeyModAlt`를, 포인터의 `wParam`에는 `Ex_PtrModShift`와 `Ex_PtrModCtrl`을 기록합니다. |
 | `pt`, `sz` | 포인터의 윈도우 기준 좌표와 `WM_SIZE`의 윈도우 크기입니다. |
 | `lResult`, `time`, `flag` | 처리 결과, 메시지 시각과 상태 비트입니다. 입력 취소는 `Ex_PtrCancelled`로 확인합니다. |
-| `u64[8]`, `emitter`, `collector`, `data` | 발신자가 추가한 값과 객체 포인터입니다. 큐에 복사해도 포인터의 대상은 소유하지 않습니다. |
+| `u64[2]`, `emitter`, `collector`, `data` | `u64[0]`과 `u64[1]`에 64비트 값 두 개(총 16바이트)를 저장합니다. 큐는 포인터를 복사하지만 대상 객체를 소유하지 않습니다. |
 
 Linux와 Windows의 내부 큐는 `ExMsg` 전체를 보관합니다. Windows에서 [ExPeekMessage](Global.md#expeekmessage)로 네이티브 `MSG`로 변환할 때는 `hwnd`, `message`, `wParam`, `lParam`, `time`, `pt`만 전달됩니다.
 
@@ -80,7 +80,7 @@ Linux와 Windows의 내부 큐는 `ExMsg` 전체를 보관합니다. Windows에�
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExMsg& set(HWND wnd, int32 msg, int32 wpa, int64 lpa) noexcept;
 ```
@@ -119,7 +119,7 @@ ExMsg& set(HWND wnd, int32 msg, int32 wpa, int64 lpa) noexcept;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void clear() noexcept;
 ```
@@ -151,7 +151,7 @@ void clear() noexcept;
 포인터 입력을 취소하는 메시지를 만듭니다. GUI 스레드에서 `postCancel(window, ExPoint(12, 8))`을 호출하면 대상 윈도우에 버튼을 뗐다는 `WM_LBUTTONUP` 메시지를 보냅니다. `Ex_PtrCancelled`를 지정하면 누른 위젯에 `Ex_CbButRelease`를 전달하지만 최종 클릭 이벤트인 `Ex_CbActivate`는 생략합니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 
 ExMsg cancelRelease(HWND hwnd, ExPoint logical) {
@@ -185,7 +185,7 @@ int main() {
 진행률을 알릴 때는 `exWatchDisp`가 유효한 동안 작업 번호와 두 카운터를 값으로 게시할 수 있습니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool sendProgress(uint32 job, uint64 done, uint64 total) {
     ExMsg progress(None, WM_APP + 20, job);
@@ -195,4 +195,4 @@ bool sendProgress(uint32 job, uint64 done, uint64 total) {
 }
 ```
 
-[이 예제 빌드와 실행](README.md#독립-예제-실행) · [test.cpp](../../../../libextk/tests/test.cpp) · [페이지 처음](#exmsg-api) · [API 색인](README.md)
+[이 예제 빌드와 실행](README.md#독립-예제-실행) · [test.cpp](../../../../libex2/exux/tests/test.cpp) · [페이지 처음](#exmsg-api) · [API 색인](README.md)

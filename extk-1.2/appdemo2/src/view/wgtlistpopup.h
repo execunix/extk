@@ -1,13 +1,13 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #ifndef __wgtlistpopup_h__
 #define __wgtlistpopup_h__
 
-#include <ex2.h>
-#include <etdialog.h>
+#include <extk2.h>
+#include <exdialog.h>
 #include "popupdrag.h"
 #include "wgtbutton.h"
 #include "wgtlist.h"
@@ -17,12 +17,12 @@ namespace demo2 {
 // WgtListPopup - a modal dialog that shows a WgtList and returns the item the
 // user picked.
 //
-// EtDialog::exec() keeps the Main Watch running while the caller waits.
+// ExDialog::exec() keeps the Main Watch running while the caller waits.
 // The overlay covers the window. The dialog is bigger than the
 // message box, so its rect is clamped to the window; the list lays its rows
 // out for whatever height is left.
 /** @brief 스크롤 목록과 선택 결과를 제공하는 모달 팝업이다. */
-class WgtListPopup : public EtDialog {
+class WgtListPopup : public ExDialog {
 private:
     WgtList     list;
     WgtButton   btn_ok;

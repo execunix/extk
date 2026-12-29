@@ -1,12 +1,14 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #ifndef __watchnet_h__
 #define __watchnet_h__
 
 #include "coreclient.h"
+#include <memory>
+#include <new>
 #include <optional>
 
 // One worker owns the four client sockets for one Connect 4 session.
@@ -14,12 +16,22 @@ class WatchNet : public ExWatch {
 public:
     static constexpr size_t Count = 4;
     using Snapshots = std::array<CoreClient::Trace, Count>;
+    using Pause = CoreClient::Pause;
+    struct Storage {
+        ExWatch::Storage<64> watch;
+        std::array<CoreClient::Rings, Count> io;
+        // All four clients run serially on this watch. Writes copy any
+        // unsent bytes into that channel's own output ring before return.
+        CoreClient::Frame scratch;
+    };
 
 private:
     struct Channel {
         CoreClient client;
         bool ready = false;
     };
+    std::unique_ptr<Storage> owned;
+    Storage* storage = nullptr;
     std::optional<std::array<Channel, Count>> channels;
     uint16 port = 0;
     unsigned rate = 0, bytes = 0, window = 0;
@@ -55,8 +67,10 @@ private:
         if (!channels) {
             channels.emplace();
             const auto target = ExSockAddr::loopback(port);
-            for (auto& ch : *channels)
-                ch.ready = ch.client.init(*this, target, true);
+            for (size_t i = 0; i < Count; ++i) {
+                auto& ch = (*channels)[i];
+                ch.ready = ch.client.init(*this, target, storage->io[i], storage->scratch);
+            }
         }
         for (auto& ch : *channels)
             if (ch.ready) ch.client.configure(rate, bytes, window);
@@ -88,21 +102,38 @@ public:
     WatchNet() noexcept : ExWatch("Net", 0) {
         hookCleanup = ExHookProc(this, &WatchNet::cleanup);
     }
+    // Borrow exclusive storage for this watch's lifetime.
+    explicit WatchNet(Storage& buffers) noexcept : WatchNet() { storage = &buffers; }
     ~WatchNet() noexcept override { (void)fini(); }
-    bool init() { return ExWatch::init(64U); }
+    bool init() {
+        // The default constructor also supports stack-local watches. Reserve
+        // the buffers before launching the worker and reuse them on restart.
+        if (!storage) {
+            owned.reset(new (std::nothrow) Storage);
+            storage = owned.get();
+        }
+        return storage && ExWatch::init(storage->watch);
+    }
 
     // Stop all senders in the same turn. The shared set command must
     // follow the last verified reply on every socket, including slow ones.
-    bool pauseChannels(Snapshots& views) {
+    Pause pauseStatus(Snapshots& views) {
         const Guard lock(*this);
+        if (getState() != State::Joinable || ExIsHalt(getHalt())) return Pause::Aborted;
         window = 0;
-        bool drained = true;
-        if (channels) {
-            for (auto& ch : *channels)
-                if (ch.ready && !ch.client.pause()) drained = false;
+        // Before the first SET there are no sockets or requests to drain.
+        if (!channels) return Pause::Verified;
+        Pause result = Pause::Verified;
+        for (auto& ch : *channels) {
+            const auto status = ch.ready ? ch.client.pauseStatus() : Pause::Aborted;
+            if (status == Pause::Aborted || result == Pause::Verified) result = status;
         }
         snapshot(views);
-        return drained;
+        return result;
+    }
+
+    bool pauseChannels(Snapshots& views) {
+        return pauseStatus(views) == Pause::Verified;
     }
 
     bool syncChannels(uint16 target, unsigned pps, unsigned size, unsigned limit, Snapshots& views) {
@@ -113,7 +144,10 @@ public:
             rate = pps;
             bytes = size;
             window = limit;
-            if (!post(apply)) return false;
+            if (!post(apply)) {
+                window = 0; // Allow the caller to retry the same configuration.
+                return false;
+            }
         }
         snapshot(views);
         return true;

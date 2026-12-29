@@ -8,8 +8,8 @@ In the [settings example](../../../../extkbldr/ui/settings-project/settings-demo
 
 **Key points**
 
-- `EtProject::load()` reads the modules, and `validLink()` checks the source widget and link direction.
-- In its click callback `EtProjectView` checks the view and widget lifetimes and the active module, then opens a modal dialog with `openDialog()`.
+- `ExProject::load()` reads the modules, and `validLink()` checks the source widget and link direction.
+- In its click callback `ExProjectView` checks the view and widget lifetimes and the active module, then opens a modal dialog with `openDialog()`.
 - Each opening creates the dialog anew from its module, so the application must keep any values it wants to show again.
 
 ## Navigate from the startup screen to the dialog
@@ -35,13 +35,13 @@ Clicking the background leaves the startup button inactive. On reopening, Notifi
 | [main.xml](../../../../extkbldr/ui/settings-project/main.xml) | The 800 × 480 startup screen | `btnSettings` uses a project link. `btnAction` names the handler `showMessage`. |
 | [settings.xml](../../../../extkbldr/ui/settings-project/settings.xml) | A 440 × 264 screen with two check boxes | Only `chkNotifications` begins with `checked="true"`. |
 
-[EtProject::load()](../../../../libextk/etproject.cpp) reads each module’s model. `validLink()` checks the source widget ID and support for clicks. An open link must lead from a `Window` to a `Dialog`. A close link belongs to a `Dialog` and takes no target. Validation rejects an ordinary `onClick` handler and a link on the same button.
+[ExProject::load()](../../../../libex2/exux/exproject.cpp) reads each module’s model. `validLink()` checks the source widget ID and support for clicks. An open link must lead from a `Window` to a `Dialog`. A close link belongs to a `Dialog` and takes no target. Validation rejects an ordinary `onClick` handler and a link on the same button.
 
 ## Follow the click and modal focus
 
-1. [EtProjectView::build()](../../../../libextk/etprojectview.cpp) creates a `stage` under the parent and attaches the startup `EtDoc`. `State::bindLinks()` registers an `EtEvent::Click` callback on each link source in the module.
+1. [ExProjectView::build()](../../../../libex2/exux/exprojectview.cpp) creates a `stage` under the parent and attaches the startup `ExDoc`. `State::bindLinks()` registers an `ExEvent::Click` callback on each link source in the module.
 2. On a click, the callback checks that the view is still mounted, the widget is alive, and the link belongs to the active module. The startup links are eligible only when `activeDialog` is empty.
-3. `openDialog()` dismisses combo popups and creates an `EtDialog` backdrop. It builds a new `EtDoc` underneath, binds its links, and starts modal input. If a callback changes the dialog during this sequence, the changed `dialogRevision` stops the older open operation.
+3. `openDialog()` dismisses combo popups and creates an `ExDialog` backdrop. It builds a new `ExDoc` underneath, binds its links, and starts modal input. If a callback changes the dialog during this sequence, the changed `dialogRevision` stops the older open operation.
 4. When `closeDialog()` runs, `closeMountedDialog()` clears the active ID and destroys the backdrop. A local reference keeps the document alive with destruction notifications. Releasing modal input makes the startup screen interactive again.
 
 ## Check placement and event results

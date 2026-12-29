@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # From extk-1.2, run: bash appdemo/tests/watch_test.sh [epoll|timerfd|ppoll|sanitize]
 set -euo pipefail
 kit=$(cd -- "$(dirname -- "$0")" && pwd)
 src=$(cd -- "$kit/../.." && pwd)
 out=$(mktemp -d)
 echo "Build and result directory: $out"
-defs=(-Wall -O2 -D_FORTIFY_SOURCE=2 -D_DEBUG -DDPRINT -DLIBEX2 -DGTK3_CFLAGS -DLINUX -DWL_EGL_PLATFORM)
-flags=(-std=c++17 -Wall -Wextra -Werror -O2 -I"$src/libex2")
+defs=()
+flags=(-std=c++17 -Wall -Wextra -Werror -O2 -I"$src/libex2/excu" -I"$src/libex2/exgl" -I"$src/libex2/extk")
 if [[ ${CONF_RTTI:-y} == n ]]; then flags+=(-fno-rtti); fi
 if [[ ${CONF_EXCEPTIONS:-y} == n ]]; then flags+=(-fno-exceptions); fi
 case ${1:-epoll} in
@@ -21,15 +22,15 @@ case ${1:-epoll} in
         ;;
     *) echo "Expected epoll, timerfd, ppoll or sanitize" >&2; exit 2 ;;
 esac
-make -s -C "$src/libex2/target-ar" RENDERER=cairo -j"${JOBS:-4}" CONF_X11=n RELEASE_BUILD=y \
-    DFLAG="${defs[*]}" OUTDIR="$out" all
-read -ra libs <<< "$(pkg-config --libs gtk+-3.0 cairo freetype2 pixman-1 libpng libjpeg fontconfig)"
-for name in thread_runtime watch_runtime watch_timer watch_lambda watch_gui; do
+make -s -C "$src/libex2/target-ar" -j"${JOBS:-4}" CONF_X11=n RELEASE_BUILD=y \
+    CPPFLAGS="${defs[*]}" OUTDIR="$out" all
+read -ra libs <<< "$(pkg-config --libs libpng libjpeg)"
+for name in thread_runtime watch_runtime watch_timer watch_lambda watch_gui gui_storage; do
     extra=()
     if [[ ${1:-epoll} != sanitize ]]; then
         case $name in
             thread_runtime) extra=(-DEX_THREAD_FAULTS -Wl,--wrap=pthread_create,--wrap=pthread_join) ;;
-            watch_runtime) extra=(-DCOUNT_ALLOC -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=free) ;;
+            watch_runtime|gui_storage) extra=(-DCOUNT_ALLOC -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=free) ;;
             watch_lambda) extra=(-DEX_MEASURE_ALLOCATIONS) ;;
         esac
     fi

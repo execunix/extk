@@ -2,10 +2,22 @@
 
 [English](DESIGN.en.md)
 
-2026-12-27 기준으로 [extk-1.2/libex2/](extk-1.2/libex2/)와
-[extk-1.2/appdemo/](extk-1.2/appdemo/)에서 검토한 내용을 기록합니다.
-측정은 `a4417c7`에서 시작했습니다.
-이 문서에는 `8f6c6bb`에서 바뀐 기본 렌더러와 모달 API까지 반영했습니다.
+[통합 설계와 이관 안내](extk-1.2/docs/devnote/22_Integrated_Design.md) ·
+[위젯 상속 계층도](extk-1.2/docs/devnote/img/22-01-widget-hierarchy.svg)
+
+[브랜치 작업 이력](#14-브랜치-작업-이력과-적용-결과) ·
+[공개 인터페이스](#142-공개-인터페이스와-프로젝트-이관) ·
+[타입 크기](#143-현재-타입-크기와-재빌드-범위) · [검증 결과](#144-변경-범위별-검증)
+
+콘솔과 GUI는 [공통 소스](extk-1.2/libex2/excu/)를 각자의 설정으로 빌드합니다.
+`libex2`는 [그래픽 연산](extk-1.2/libex2/exgl/)과 [GUI 기반](extk-1.2/libex2/extk/)을
+포함합니다.
+공용 위젯과 빌더 런타임이 필요한 앱은 [libextk](extk-1.2/libex2/exux/README.md)를 추가합니다.
+공개 헤더, 타입 배치나 생성 코드가 바뀌면 라이브러리와 앱을 함께 다시 빌드합니다.
+
+`a4417c7`에서 시작한 단계별 측정값은 각 절에 적힌 당시 구성의 결과입니다.
+`8f6c6bb`에서 기본 렌더러와 모달 API가 바뀌었습니다.
+
 콜백 전환은 `libextk`와 현재 빌드하는 다른 앱까지 확장했습니다.
 [appcai](extk-1.2/appcai/README.md)는 측정 이후 `libex2`와 `libextk`로 이식했습니다.
 
@@ -14,14 +26,18 @@
 | 캡처 람다 | 적용 | 소유자가 고정 크기 저장소를 제공해 호출 대상을 보관합니다. |
 | 고정 콜백 풀 | 적용 | GUI 스레드의 워치에 고정 풀 하나를 두고 사용량이 80%에 이르면 경고합니다. |
 | 콜백 목록 | 적용 | 소유자가 준비한 `ExCallback`을 직접 연결하고 `unbind()`로 해제합니다. |
-| 워치 간 통신 | 적용 | Linux와 Windows에서 64칸 작업 큐를 공유하고 운영체제별로 워치를 깨웁니다. |
+| 워치 간 통신 | 적용 | 기본값은 64칸입니다. 외부 큐는 1~64 사이에서 2의 거듭제곱으로 선택합니다. 최신 상태는 별도 슬롯에서 읽습니다. |
 | [libec2](extk-1.2/libex2/CORE.md) | 콘솔 | 화면 장치 없이 입출력과 타이머를 처리합니다. appcore에서 통신 결과를 검증합니다. |
-| [libex2](extk-1.2/libex2/ex2.h) | 사용자 경험(UX) | 공통 이벤트 처리에 위젯, 포커스 이동과 렌더링을 결합해 사용자 입력에 따라 화면을 갱신합니다. |
-| I/O와 타이머 | 적용 | I/O 등록 공간은 초기화할 때 확보하고 타이머는 객체 안에 연결 정보를 둡니다. |
-| CPU 렌더러 | EXGL 기본 | appdemo는 글꼴과 이미지 팩을 사용합니다. libextk는 기본 Cairo 구성과 고정 문구용 EXGL 구성을 분리합니다. |
+| [libex2](extk-1.2/libex2/extk/extk2.h) | 사용자 경험(UX) | 공통 이벤트 처리에 위젯, 포커스 이동과 렌더링을 결합해 사용자 입력에 따라 화면을 갱신합니다. |
+| [libextk](extk-1.2/libex2/exux/Makefile) | 확장 위젯 | [`<exux2.h>`](extk-1.2/libex2/exux/exux2.h)로 공용 위젯을, [`<exbuilder.h>`](extk-1.2/libex2/exux/exbuilder.h)로 XML과 코드 생성 기능을 사용합니다. |
+| I/O와 타이머 | 적용 | 소유자가 I/O 슬롯을 제공할 수 있습니다. 타이머는 밀리초, 상대 마이크로초와 절대 시각 예약을 지원합니다. |
+| GUI 큐 | `ExMsgFifo` | 잠금 안에서 메시지를 복사하고 만료된 칸을 회수합니다. GUI 메시지와 워치 게시 작업은 서로 다른 큐를 사용합니다. |
+| 모달 루프 | GUI 전용 | 위젯을 표시하기 전에 제어 객체를 등록합니다. 첫 응답을 기록하고 가장 안쪽 호출부터 복귀합니다. |
+| 위젯과 XML | `ExBasic` | `ExLabel`이 이미지와 텍스트를 그리고 C++ 버튼이 이를 상속합니다. XML은 별도의 버튼 클래스를 사용합니다. |
+| CPU 렌더러 | EXGL 기본 | libex2와 libextk는 EXGL을 사용합니다. appdemo는 EXGL의 글꼴·이미지 팩을 사용하거나 Cairo로 그립니다. |
 | 이미지 디코더 | 적용 | PNG 색상과 알파를 보존하고 BMP와 JPEG의 임시 버퍼 사용을 줄였습니다. |
 | 비트맵 연산 이관 | 적용 | 두 렌더러가 픽셀 연산을 공유하며 `ExImage`의 복사와 이동을 금지합니다. |
-| C++ RTTI와 예외 | 적용 | 두 옵션의 기본값은 EXGL에서 `n`, Cairo에서 `y`입니다. |
+| C++ RTTI와 예외 | 적용 | 두 옵션의 기본값은 렌더러와 관계없이 `y`입니다. |
 | Windows 유니코드 | 적용 | 일반 문자열은 UTF-8로 유지하고 Win32 호출 경계에서 UTF-16으로 변환합니다. |
 | 이미지 파일 입력 | 적용 | 세 디코더가 `ExIoFd`를 사용하며 파일을 연 쪽에서 닫습니다. |
 
@@ -31,7 +47,7 @@
 처리하는 것이 목표입니다.
 초기화 중에는 이미지 디코딩, 폰트 비트맵 로딩, 백버퍼와 워치 저장소 확보를 허용합니다.
 실행 중에 용량이 부족하면 새 요청을 거부하거나 마지막으로 완성한 화면을 유지합니다.
-힙에서 공간을 늘려 계속 처리하는 경로는 두지 않습니다.
+고정 저장소를 지정한 큐와 영역 연산은 용량을 넘겨도 힙에서 공간을 늘리지 않습니다.
 
 이 조건은 검증한 경로에 한정합니다.
 [메뉴 팝업](extk-1.2/appdemo/src/view/wgtmenu.cpp)은 콜백을 고정 풀에 등록하지만
@@ -44,17 +60,18 @@
 
 ### 2.1. 콜백 저장과 목록 등록
 
-[ExCallback과 ExDrawFunc](extk-1.2/libex2/excallback.h)는 고정 저장소에 캡처를
-직접 생성하고 호출과 소멸 코드를 공유합니다.
+[ExCallback](extk-1.2/libex2/excu/excallback.h)과
+[ExDrawFunc](extk-1.2/libex2/extk/excbfunc.h)는 고정 저장소에 캡처를 직접 생성하고
+호출과 소멸 코드를 공유합니다.
 `ExCallback`은 함수 호출 정보와 포인터 네 개 크기의 캡처 저장소를 공용체로 묶습니다.
 `ExCallback::fits<S, C, F>()`로 확인하고 `cb.bind<S, C>(fn)`으로 저장합니다.
 용량과 정렬 한도를 넘으면 컴파일이 실패합니다.
 워치 통지와 I/O 캡처에도 `ExCallback`을 사용합니다.
 
-[콜백 목록](extk-1.2/libex2/excallback.h)은 일반 콜백, 타입별 리스너, 위젯 리스너,
+[콜백 목록](extk-1.2/libex2/excu/excallback.h)은 일반 콜백, 타입별 리스너, 위젯 리스너,
 윈도우 필터와 핸들러마다 별도 인스턴스를 둡니다.
-[목록 템플릿](extk-1.2/libex2/excallback.h)은 버킷마다 헤드 포인터만 두고
-[연결과 호출 코드](extk-1.2/libex2/excallback.cpp)를 공유합니다.
+[목록 템플릿](extk-1.2/libex2/excu/excallback.h)은 버킷마다 헤드 포인터만 두고
+[연결과 호출 코드](extk-1.2/libex2/excu/excallback.cpp)를 공유합니다.
 `ExCallback::List<N>`의 기본 버킷 수는 1이고, 0보다 큰 2의 거듭제곱을 허용합니다.
 
 | 목록 | 버킷 수 | x64 목록 크기 |
@@ -92,7 +109,7 @@
   등록을 해제한 객체도 그때부터 재등록할 수 있습니다.
   객체가 먼저 소멸하면 중첩 호출의 현재 항목과 다음 항목을 조정합니다.
   목록 자체와 수신자, 캡처는 호출이 끝날 때까지 유지합니다.
-- [ExGate](extk-1.2/libex2/exlink.cpp)와 타이머는 일반 함수와 멤버 함수의
+- [ExGate](extk-1.2/libex2/excu/exlink.cpp)와 타이머는 일반 함수와 멤버 함수의
   호출 정보만 저장합니다.
   캡처 람다는 원래 객체를 참조하고, 참조 중인 게이트를 단일 연결 목록에 둡니다.
   참조를 추가할 때는 상수 시간이 걸리며 해제할 때는 연결 수에 비례할 수 있습니다.
@@ -127,7 +144,7 @@ C++17, `-O2 -fno-rtti -fno-exceptions`로 캡처 생성, 노드 등록, 호출, 
 
 #### 2.1.1. 호출 형식과 캡처 용량
 
-[ExPolyFunc](extk-1.2/libex2/excallback.h)는 `Signature`와 `Bytes`를 받습니다.
+[ExPolyFunc](extk-1.2/libex2/excu/excallback.h)는 `Signature`와 `Bytes`를 받습니다.
 일반 함수와 멤버 함수의 포인터 값은 바이트 단위로 저장하고 등록한 형식으로 복원합니다.
 형식별 호출 함수가 `std::invoke`를 사용하므로 플랫폼별 호출 규약 분기가 필요 없습니다.
 비교할 때도 포인터 형식과 수신자를 확인한 뒤 원래 형식으로 포인터 값을 비교합니다.
@@ -136,18 +153,26 @@ C++17, `-O2 -fno-rtti -fno-exceptions`로 캡처 생성, 노드 등록, 호출, 
 - 용량이 0인 `ExHookProc`, `ExFlushFunc`는 호출 정보를 복사합니다.
   워치 큐와 I/O 슬롯은 캡처 소유자를 참조하며 수명을 연장하지 않습니다.
 - `ExCallback`과 `ExDrawFunc`는 포인터 네 개 크기로 캡처를 제한합니다.
-  목록에 연결되는 `ExCallback`은 주소를 고정하고 `ExDrawFunc`는 이동만 허용합니다.
+  목록에 연결되는 `ExCallback`은 주소를 고정합니다.
+  `ExDrawFunc`는 이동을 지원하며 빈 대상에 복사를 시도할 때는 `tryCopyFrom()`을 씁니다.
   그리기 캡처는 예외 없이 이동할 수 있어야 합니다.
   [appdemo](extk-1.2/appdemo/src/view/wndmain.cpp)의 `toy.drawFunc`는 `this`를 캡처합니다.
+- 위젯의 Draw 콜백(`ExDrawFunc`)에서는 위젯 조작을 금지합니다.
+  위젯 상태를 읽고 캔버스의 지정된 영역에만 그립니다.
+  렌더러가 위젯 트리와 갱신 영역을 사용하므로 상태 변경과 `damage()` 호출은 입력 처리기나
+  타이머에서 합니다.
 - 워치의 첫 인자는 수신 `ExWatch*`이고 둘째 인자는 데이터 또는 `const epoll_event*`입니다.
   기존 한 인자 함수에는 둘째 인자만 전달합니다.
 
-| 표준화 후 x64 크기 | Linux GCC | Windows MSVC |
+| 호출 형식 표준화 당시 x64 크기 | Linux GCC | Windows MSVC |
 | --- | ---: | ---: |
 | `ExCallback` | 80 B | 88 B |
 | `ExDrawFunc` | 48 B | 48 B |
 | `ExHookProc`, `ExFlushFunc` 각각 | 32 B | 32 B |
 | `ExWidget` | 592 B | 592 B |
+
+파기와 수거 목록용 링크를 내장한 뒤의 값은
+[현재 타입 크기](#143-현재-타입-크기와-재빌드-범위)에서 따로 확인합니다.
 
 Linux x86-64의 같은 무할당 시험에서 그리기 캡처 생성, 이동, 호출과 해제를
 1,000회 반복했을 때도 일반 `new`와 `delete`는 각각 0회였습니다.
@@ -184,7 +209,7 @@ WSL Linux x86-64, Ryzen 7 5700G, GCC 13.3, C++17, `-O2 -fno-rtti -fno-exceptions
 
 #### 2.1.3. 콜백 종류별 고정 풀과 복사 검토
 
-아래 수치는 저장소 밖에서 [콜백 코드](extk-1.2/libex2/excallback.h)를 복제해
+아래 수치는 저장소 밖에서 [콜백 코드](extk-1.2/libex2/excu/excallback.h)를 복제해
 시험한 결과입니다.
 시제품과 실제 구현의 크기 및 성능 차이는 다음 절에 기록했습니다.
 
@@ -217,7 +242,7 @@ WSL Linux x86-64, Ryzen 7 5700G, GCC 13.3, C++17, `-O2 -fno-rtti -fno-exceptions
 - 삭제용 핸들은 슬롯 주소와 64비트 세대 번호를 보관합니다.
   풀과 세대가 일치해야 삭제하고, 슬롯 재사용 후 이전 핸들은 거부합니다.
   비어 있는 슬롯의 `next`를 연결해 확보와 반환을 O(1)로 처리합니다.
-- [목록 해제](extk-1.2/libex2/excallback.cpp)의 `detach()`에서 풀로 반환합니다.
+- [목록 해제](extk-1.2/libex2/excu/excallback.cpp)의 `detach()`에서 풀로 반환합니다.
   직접 삭제, `Ex_Remove`, 전체 삭제와 목록 소멸이 같은 경로를 사용합니다.
   중첩 호출 중 삭제한 슬롯은 가장 바깥쪽 호출이 끝나 실제로 분리될 때까지
   사용 중으로 집계합니다.
@@ -271,18 +296,18 @@ WSL Linux x86-64, Ryzen 7 5700G, GCC 13.3, C++17, `-O2 -fno-rtti -fno-exceptions
 회당 1만 번씩 11회 측정했습니다.
 중앙값은 기존 방식 665 ns, 풀 387 ns였습니다.
 위젯 생성과 렌더링은 제외했습니다.
-같은 호스트에서 [기본 로그](extk-1.2/libex2/exdebug.cpp)를 `/dev/null`로 출력하는 데도
+같은 호스트에서 [기본 로그](extk-1.2/libex2/excu/exdebug.cpp)를 `/dev/null`로 출력하는 데도
 건당 약 488 ns가 걸렸습니다.
 실제 장치의 출력 지연과 ARM 보드 성능은 별도로 확인해야 합니다.
 
-관리형 [ExLink](extk-1.2/libex2/exlink.cpp)의 연결 상태와 팝업 위젯 배열은 따로
+관리형 [ExLink](extk-1.2/libex2/excu/exlink.cpp)의 연결 상태와 팝업 위젯 배열은 따로
 할당합니다.
 이 경로까지 무할당으로 만들려면 추가 설계가 필요합니다.
 
 #### 2.1.4. 초기 분리형 고정 풀의 시험 결과
 
-[ExCallbackPool](extk-1.2/libex2/excallback.h)은 객체 안에 슬롯을 미리 생성합니다.
-[ExCallbackPoolBase](extk-1.2/libex2/excallback.cpp)가 빈 슬롯과 세대 번호를 관리합니다.
+[ExCallbackPool](extk-1.2/libex2/excu/excallback.h)은 객체 안에 슬롯을 미리 생성합니다.
+[ExCallbackPoolBase](extk-1.2/libex2/excu/excallback.cpp)가 빈 슬롯과 세대 번호를 관리합니다.
 `tryCopyFrom()`은 빈 객체에 호출 대상만 복사하고 일반 복사 생성과 대입은 막습니다.
 `ExDrawFunc`도 이 방식으로 복사할 수 있습니다.
 직접 등록과 호환 등록 API는 유지합니다.
@@ -351,7 +376,7 @@ Xvfb에서 Cairo와 EXGL 각각 팝업을 20회, 설정 위젯을 3회 열고 �
 
 #### 2.1.6. 워치 콜백과 직접 호출
 
-[ExWatch](extk-1.2/libex2/exwatch.h)의 I/O와 게시 API는 `ExCallback&`으로 통일합니다.
+[ExWatch](extk-1.2/libex2/excu/exwatch.h)의 I/O와 게시 API는 `ExCallback&`으로 통일합니다.
 첫 단계에서는 `ExInlineNotify`를 없앴고 두 번째 단계에서 `ExNotify`와 한 인자 등록을 제거했습니다.
 이전 버전과 비교하는 시험만 과거 헤더의 등록 방식을 사용합니다.
 공개 타입의 크기가 바뀌므로 라이브러리와 앱을 함께 다시 빌드합니다.
@@ -373,7 +398,8 @@ Xvfb에서 Cairo와 EXGL 각각 팝업을 20회, 설정 위젯을 3회 열고 �
   [개발 노트 10](extk-1.2/docs/devnote/10_ExListenerList_Intrusive_List_Review.md)에서
   위임과 함수 교체 예제를 확인하면 됩니다.
 
-WSL Linux x86-64, GCC 13.3, C++17, epoll에서 객체 크기를 비교했습니다.
+콜백 전환 당시 WSL Linux x86-64, GCC 13.3, C++17, epoll에서 객체 크기를 비교했습니다.
+두 단계 모두 소유자 제공 워치 저장소를 도입하기 전의 결과입니다.
 
 | 객체 | 1단계 | 2단계 |
 | --- | ---: | ---: |
@@ -391,10 +417,10 @@ WSL Linux x86-64, GCC 13.3, C++17, epoll에서 객체 크기를 비교했습니�
 `ExIoHandle`당 96 B가 늘어 11개부터는 그 증가분만으로도 984 B의 절감량을 넘습니다.
 내부 전용 경량 호출 경로는 실제 구성의 사용량을 확인한 뒤 검토합니다.
 
-[Windows](extk-1.2/libex2/exwatch_w32.cpp)는 초기화 때 최대
-`MAXIMUM_WAIT_OBJECTS - 1`개의 슬롯을 확보합니다.
-깨우기가 한 자리를 사용합니다.
-대기마다 핸들과 슬롯 번호, 등록 세대를 스택에 보관해 중첩 호출을 구분합니다.
+[Windows](extk-1.2/libex2/excu/exwatch_w32.cpp)의 코어 워치는 최대 64칸을 사용합니다.
+모달 루프를 허용한 GUI 워치는 OS 메시지 대기에 한 자리를 남겨 최대 63칸을 사용합니다.
+두 경우 모두 깨우기 핸들이 한 칸을 차지합니다.
+대기마다 핸들, 슬롯 번호와 등록 세대를 스택에 보관해 중첩 호출을 구분합니다.
 
 [워치 시험](extk-1.2/appdemo/tests/watch_runtime.cpp)의 Linux epoll, timerfd, ppoll에서
 단건과 배치 측정 구간의 할당과 해제는 각각 0회였습니다.
@@ -430,7 +456,7 @@ WSL Linux x86-64, GCC 13.3, `-O2`에서 CPU를 고정하지 않고
 [apptetris](extk-1.2/apptetris/src/gameview.cpp)와
 [편집기](extk-1.2/extkbldr/src/editwin.cpp), 미리 보기, 생성 프로젝트의 호스트 입력은
 기존 수명 추적을 유지하며 멤버 함수 연결의 성공 여부를 검사합니다.
-[EtDoc](extk-1.2/libextk/etdoc.h)은 루트 파괴 리스너를 직접 소유하므로 복사를 금지합니다.
+[ExDoc](extk-1.2/libex2/exux/exdoc.h)은 루트 파괴 리스너를 직접 소유하므로 복사를 금지합니다.
 기존 관리형 연결, 위젯 생성, 문자열과 앱 데이터의 동적 할당은 별도로 남습니다.
 
 #### 2.1.8. GUI 스레드의 단일 콜백 풀
@@ -498,10 +524,16 @@ WSL Linux x86-64, GCC 13.3, C++17, `-O0`, Cairo, X11과 Xvfb에서 비교했습�
 
 ### 2.2. 워치 간 통신과 부하 분산
 
-[ExWatch](extk-1.2/libex2/exwatch.cpp)는 여러 송신자와 하나의 수신자가 사용하는
-64칸 고정 큐에 콜백과 데이터의 주소를 넣습니다.
-빈칸은 64비트 마스크로 관리하고 한 묶음에 필요한 칸을 한 번에 예약합니다.
-링의 각 항목은 하위 7비트로 빈 상태(0)와 묶음의 첫 슬롯 번호(1~64)를 구분합니다.
+[ExWatch](extk-1.2/libex2/excu/exwatch.cpp)는 여러 송신자가 보낸 콜백과 데이터의 주소를
+한 수신 워치의 FIFO에 넣습니다.
+`init(n, stacksize)`는 내부에 64칸을 마련합니다.
+[외부 저장소](extk-1.2/docs/refdoc/ko/api/ExWatch.md#init)를 쓰면
+`ExWatch::Storage<IoSlots, Posts>`에서 I/O 슬롯 수와 게시 큐 용량을 정합니다.
+`Posts`는 1부터 64까지 2의 거듭제곱이며 기본값은 64입니다.
+워치마다 전용 저장소를 준비하고 `fini()`가 성공할 때까지 주소를 유지합니다.
+빈칸은 64비트 마스크로 관리하고 묶음에 필요한 칸을 한 번에 예약합니다.
+링 항목의 하위 7비트는 빈 상태(0)와 묶음의 첫 슬롯 번호(1~64)를 구분합니다.
+
 진행 중인 송신자 수는 별도로 관리합니다.
 종료 시에는 새 게시를 막고 송신자가 모두 빠져나오면 큐와 깨우기 자원을 해제합니다.
 대기 중인 워치를 깨우는 방식은 운영체제에 따라 다릅니다.
@@ -513,6 +545,16 @@ Linux는 `eventfd`를, Windows는 뮤텍스로 보호하는 수동 리셋 이벤
 
 - 단건은 `post()`, 같은 워치로 보내는 묶음은 `postBatch()`를 사용합니다.
   묶음을 전부 접수할 수 없으면 전체를 거부합니다.
+  `postOverflows()`는 공간 부족으로 거부한 제출 횟수를 셉니다.
+  명령을 게시하지 못하면 호출자가 실패를 처리해야 합니다.
+- `ExWatch::Latest<T>`는 주기적으로 읽는 상태값 하나를 잠금으로 보호합니다.
+  `publish()`가 아직 읽지 않은 값을 덮어쓰면 `replacements()`가 증가합니다.
+  `take()`로 새 값을 꺼냅니다.
+  이 경로는 FIFO에 넣거나 워치를 깨우지 않습니다.
+- 초기화 전에 `setPostBudget()`으로 한 차례에 실행할 게시 콜백 수를,
+  `setTimerCheckInterval()`로 타이머 확인 간격을 정합니다.
+  각각 1~64건이며 기본값은 64건과 8건입니다.
+  두 설정은 게시 큐의 크기를 바꾸지 않습니다.
 - 송신자가 호출 대상과 데이터를 관리합니다.
   종료할 때 송신을 멈추고 수신 워치의 `fini()`가 성공한 뒤 저장소를 재사용합니다.
 - [ExWatchGroup](extk-1.2/docs/refdoc/ko/api/ExWatch.md#exwatchgroup)은 한 스레드에서
@@ -523,11 +565,23 @@ Linux는 `eventfd`를, Windows는 뮤텍스로 보호하는 수동 리셋 이벤
 ### 2.3. I/O 등록과 타이머
 
 I/O 등록 슬롯과 이벤트 배열은 워치 초기화 시 확보합니다.
-깨우기와 타이머용 내부 디스크립터도 등록 한도에 포함합니다.
-[ExTimer](extk-1.2/libex2/extimer.cpp)는 부모·자식 링크를 직접 보관합니다.
+Linux의 기본 epoll은 깨우기와 타이머에 두 칸, ppoll은 깨우기에 한 칸을 씁니다.
+Windows의 등록 한도에서도 깨우기 한 칸을 뺀 나머지를 앱이 사용합니다.
+[ExTimer](extk-1.2/libex2/excu/extimer.cpp)는 부모·자식 링크를 직접 보관합니다.
 워치는 침입형 레드블랙 트리로 만료 시각을 정렬하고 양 끝 노드를 따로 보관합니다.
 두 만료 시각의 차이로 순서를 정하고 같은 시각에는 예약한 순서대로 호출합니다.
 최소 기한 조회는 O(1), 삽입·삭제는 각각 최악 O(log n)입니다.
+
+| 예약 API | 첫 만료 시각 | 반복 주기를 놓친 경우 |
+| --- | --- | --- |
+| `start(ms, repeatMs)` | 현재 시각을 밀리초 단위로 내린 뒤 지연을 더합니다. | 다음 틱에 다시 시도합니다. |
+| `startUs(us, repeatUs)` | 현재 시각에 마이크로초 단위 지연을 더합니다. | 지난 주기를 건너뛰고 원래 주기를 유지합니다. |
+| `startAt(deadline, repeatUs)` | `ExGetTickCount()`와 같은 기준의 절대 시각을 지정합니다. | `startUs()`와 같습니다. |
+
+반복값이 0이면 한 번만 호출합니다.
+마이크로초 API는 예약에 실패하면 `false`를 반환하고 기존 예약을 유지합니다.
+Windows는 `QueryPerformanceCounter`로 시각을 읽고 핸들 대기는 밀리초로 올림합니다.
+예약 단위만으로 실제 콜백의 실행 지연을 보장할 수 없습니다.
 [개발 노트 18편](extk-1.2/docs/devnote/18_ExTimer_Intrusive_Red_Black_Tree.md)에서
 등록 위치와 반복 주기에 따른 비용을 비교합니다.
 
@@ -553,21 +607,51 @@ Linux에서 `extk-1.2/`로 이동한 뒤 `make -C libex2`를 실행하면 두 �
 소유자가 `ExStream::Buffers`에 배열을 연결하면 버퍼를 준비할 때도 힙을 쓰지 않습니다.
 [외부 저장소 시험](extk-1.2/appdemo/tests/stream_storage.cpp)에서는
 버퍼가 겹치거나 용량이 부족해 교체에 실패해도 기존 배열과 사용량이 유지되는지 확인합니다.
-송신 한 번은 최대 64 KiB와 쓰기 시도 64회로 제한합니다.
+송신 처리는 64 KiB 전송이나 쓰기 시도 64회 중 한쪽 한도에 도달하면 양보합니다.
 Linux에서는 쓰기 기회가 다시 오기 전에 처리를 양보한 경우를 위해 스트림마다 재시도 타이머를 둡니다.
 [워치 시험](extk-1.2/appdemo/tests/watch_common.cpp)에서 예외 후 남은 게시 작업을 처리하고
 종료한 워커를 부하 분산과 게시 대상에서 제외하는지 확인합니다.
+
+[요청 관리 코드](extk-1.2/appcore/src/protocol.h)의 `RequestWindow`를 두 앱이 공유합니다.
+송신이 성공한 요청을 기록하고 응답의 세션, 순번, 크기와 시각을 대조합니다.
+TCP는 순서가 맞아야 합니다.
+UDP는 뒤에 보낸 요청의 응답이 먼저 와도 가장 오래된 미확인 요청의 기한을 유지합니다.
+재접속 전 세션의 응답은 새 요청을 완료할 수 없습니다.
+[연동 시험](extk-1.2/appdemo/tests/coretest.cpp)에서 기한 경계와 누락·중복 응답을 확인합니다.
+
+Windows 소켓은 `WSA_FLAG_OVERLAPPED`를 유지하고 `WSAEventSelect`로 준비 상태를 받습니다.
+[ExStream](extk-1.2/libex2/excu/exstream.cpp)은 감시 항목을 바꾼 뒤 선택한 방향을 다시 확인합니다.
+가득 찬 바이트 링을 프레이머가 비우면 다음 회차에 읽기를 재개합니다.
+
+Linux와 Windows용 코어 소스를 한 묶음으로 만들려면 `extk-1.2/`에서 `make sdk-core`를 실행합니다.
+[소스 SDK 안내](extk-1.2/libex2/SDK.md)에서 독립 빌드와 배포 전 확인 사항을 설명합니다.
+
+### 2.5. 통신 콜백이 연결을 바꾸는 경우
+
+한 번의 읽기에서 여러 프레임을 얻더라도 첫 콜백이 스트림을 닫고 다시 열 수 있습니다.
+[ExGate](extk-1.2/docs/devnote/16_ExGate_Design.md)는 호출 중에 대상이 사라졌는지 확인합니다.
+[ExStream](extk-1.2/libex2/excu/exstream.cpp)은 콜백 전후의 `attachment` 값도 비교합니다.
+같은 주소의 객체에 새 연결을 열어도 이전 연결의 처리는 거기서 끝납니다.
+
+[스트림 시험](extk-1.2/libex2/exux/tests/stream.cpp)은 파일 끝에서 다시 열기와
+콜백 안에서 닫기를 구분합니다.
+[데이터그램](extk-1.2/docs/devnote/15_ExStream_Design.md)은 송신 큐에 넣을 때의
+목적지를 보관하므로 이후의 `setPeer()`는 새로 넣을 패킷에 적용됩니다.
+작업 시간 초과를 뜻하는 `EX_TIMEDOUT`과 유휴 상태를 알리는 이벤트도 구분합니다.
 
 ## 3. 렌더러와 이미지 디코더
 
 ### 3.1. 렌더러 선택
 
-Linux의 `make libex2`와 `make appdemo`는 EXGL을 기본으로 빌드합니다.
-`RENDERER=cairo`로 Cairo를 선택하고 `RENDERER=both`로 두 구성을 빌드합니다.
-Windows에서 appdemo는 기본으로 `libex2_exgl`을 사용합니다.
-MSBuild에서 `/p:RENDERER=cairo`를 지정하면 기존 `libex2` 프로젝트를 사용합니다.
-[공통 설정](extk-1.2/libex2/renderer.mk)은 SIMD 옵션을 바꾸면 관련 소스를 다시 빌드합니다.
-`RENDERER=exgl`은 데모에 필요한 그리기 기능을 CPU에서 처리합니다.
+Linux의 `extk-1.2/`에서 `make appdemo`는 기본값인 `CONF_CAIRO=n`으로 EXGL 구성을 빌드합니다.
+`make appdemo CONF_CAIRO=y`는 Cairo 구성을 빌드합니다.
+`make -C appdemo both`는 같은 `libex2`로 두 구성을 차례로 빌드합니다.
+Windows에서 appdemo는 항상 `libex2`를 사용합니다.
+MSBuild에서 `/p:CONF_CAIRO=n`(기본값)은 EXGL을 선택하고,
+`/p:CONF_CAIRO=y`는 앱에만 Cairo를 추가합니다.
+[EXGL 빌드 규칙](extk-1.2/libex2/exgl.mk)은 SIMD 옵션을 바꾸면 관련 소스를 다시 빌드합니다.
+
+EXGL은 데모에 필요한 그리기 기능을 CPU에서 처리합니다.
 OpenGL 컨텍스트는 사용하지 않습니다.
 글리프는 빌드할 때 비트맵으로 만들어 앱 초기화 중에 읽습니다.
 기본 이미지 팩을 생성할 때 빌드 호스트에서 libpng를 사용합니다.
@@ -579,10 +663,10 @@ OpenGL 컨텍스트는 사용하지 않습니다.
 
 | 형식 | 적용한 처리 | 선택 근거 |
 | --- | --- | --- |
-| [PNG](extk-1.2/libex2/exim-io-png.cpp) | 파일의 색상 값을 유지하고 알파를 한 번만 미리 곱합니다. | 화면 감마를 1.0으로 고정하면 배경 이미지가 어두워집니다. 2.2를 일괄 적용하는 방안도 채택하지 않았습니다. |
+| [PNG](extk-1.2/libex2/extk/exim-io-png.cpp) | 파일의 색상 값을 유지하고 알파를 한 번만 미리 곱합니다. | 화면 감마를 1.0으로 고정하면 배경 이미지가 어두워집니다. 2.2를 일괄 적용하는 방안도 채택하지 않았습니다. |
 | PNG 배경과 투명도 | `tRNS`를 알파로 확장하고 `bKGD`와 미리 합성하지 않습니다. | 실제 배경은 그리기 시점에 정해집니다. |
-| [BMP](extk-1.2/libex2/exim-io-bmp.cpp) | 8·16·24·32비트 비압축 이미지를 지원하고 행 방향과 높이를 구분합니다. | 음수 높이의 이미지도 조회와 디코딩에서 같은 크기를 반환해야 합니다. |
-| [JPEG](extk-1.2/libex2/exim-io-jpg.cpp) | 호출마다 오류 복구 상태를 분리하고 파일 끝이 잘리면 실패로 처리합니다. | 서로 다른 이미지의 동시 로딩에 전역 복구 버퍼를 공유할 수 없습니다. |
+| [BMP](extk-1.2/libex2/extk/exim-io-bmp.cpp) | 8·16·24·32비트 비압축 이미지를 지원하고 행 방향과 높이를 구분합니다. | 음수 높이의 이미지도 조회와 디코딩에서 같은 크기를 반환해야 합니다. |
+| [JPEG](extk-1.2/libex2/extk/exim-io-jpg.cpp) | 호출마다 오류 복구 상태를 분리하고 파일 끝이 잘리면 실패로 처리합니다. | 서로 다른 이미지의 동시 로딩에 전역 복구 버퍼를 공유할 수 없습니다. |
 
 BMP와 JPEG는 출력 행에 읽은 픽셀을 뒤에서부터 32비트로 확장합니다.
 PNG는 인터레이스 처리에도 출력 행을 재사용합니다.
@@ -598,7 +682,7 @@ WSL Linux x86-64에서 Cairo 1.18.0과 libpng 1.6.43으로
 
 [호스트 생성기](extk-1.2/appdemo/tools/exgl_images.cpp)는 `ExImage`로 두 배경을 읽고
 알파를 미리 곱한 ARGB32를 파일 하나에 기록합니다.
-[읽기 경로](extk-1.2/libex2/exglpack.cpp)는 리틀 엔디언 장치에서 `XGI1` 표식과 개수,
+[읽기 경로](extk-1.2/libex2/exgl/exglpack.cpp)는 리틀 엔디언 장치에서 `XGI1` 표식과 개수,
 각 항목의 크기와 체크섬, 파일 끝을 확인합니다.
 전체 픽셀 데이터의 상한은 64MiB입니다.
 시작할 때 각 `ExImage`의 버퍼를 한 번 할당하고 픽셀을 바로 읽습니다.
@@ -608,18 +692,18 @@ WSL Linux x86-64에서 Cairo 1.18.0과 libpng 1.6.43으로
 | --- | --- | --- |
 | `CONF_IMAGE_PACK` | `y` | 실행 파일 옆의 `.images`에서 두 배경을 읽습니다. |
 | `CONF_IMAGE_BMP` | `y` | 외부 디코더 없이 사용할 수 있습니다. |
-| `CONF_IMAGE_PNG` | `n` | 꺼진 상태에서는 PNG 읽기와 저장이 모두 실패합니다. |
-| `CONF_IMAGE_JPEG` | `n` | 기본 리소스에 JPEG가 없습니다. |
+| `CONF_IMAGE_PNG` | `y` | 꺼진 상태에서는 PNG 읽기와 저장이 모두 실패합니다. |
+| `CONF_IMAGE_JPEG` | `y` | 기본 리소스에 JPEG가 없어 필요에 따라 끌 수 있습니다. |
 
 원본을 쓰려면 `CONF_IMAGE_PACK=n`으로 빌드합니다.
-이때 appdemo는 BMP와 PNG를 모두 요구하며 PNG 기본값이 `y`로 바뀝니다.
-GIF는 [실패를 반환하는 함수](extk-1.2/libex2/exim-io-gif.cpp)만 있습니다.
-TIFF는 [형식 상수](extk-1.2/libex2/eximage.h)만 있습니다.
-두 형식 모두 [loadFd()](extk-1.2/libex2/eximage.cpp)에서 디코딩하지 않습니다.
+이때 appdemo는 BMP와 PNG 디코더가 모두 필요합니다.
+GIF는 [실패를 반환하는 함수](extk-1.2/libex2/extk/exim-io-gif.cpp)만 있습니다.
+TIFF는 [형식 상수](extk-1.2/libex2/extk/eximage.h)만 있습니다.
+두 형식 모두 [loadFd()](extk-1.2/libex2/extk/eximage.cpp)에서 디코딩하지 않습니다.
 Windows의 libtiff 프로젝트는 외부 빌드 의존성으로 유지했습니다.
 
 WSL Linux x86-64의 fb0 Release에서 `libex2`를 정적으로 링크해 확인했습니다.
-기본 실행 파일에 `ldd`가 표시한 공유 라이브러리는 로더와 가상 DSO를 제외하고
+당시 기본 실행 파일에 `ldd`가 표시한 공유 라이브러리는 로더와 가상 DSO를 제외하고
 `libstdc++`, `libm`, `libgcc_s`, `libc` 네 개입니다.
 1024×640 배경 두 장의 팩은 5,242,920바이트이고 글꼴 팩은 31,557바이트입니다.
 원본 BMP와 PNG보다 디스크 사용량이 늘지만 장치에서 두 이미지를 디코딩할 필요가 없습니다.
@@ -628,29 +712,36 @@ WSL Linux x86-64의 fb0 Release에서 `libex2`를 정적으로 링크해 확인�
 
 ### 3.4. libextk 전환 범위
 
-[libextk](extk-1.2/libextk/Makefile)의 기본 구성은 Cairo입니다.
+현재 [libextk](extk-1.2/libex2/exux/Makefile)는 `CONF_CAIRO`와 관계없이 EXGL로 빌드합니다.
+[ExBasic](extk-1.2/libex2/exux/exbasic.h)은 속성, 이벤트와 그리기 진입점을 제공합니다.
+이미지 배치와 텍스트 표시는 `ExLabel`이 맡고 [ExButton](extk-1.2/libex2/exux/exbutton.h)이
+그 기능을 상속합니다.
+XML `<Button>`은 `ExBasic`을 직접 상속한 `ExXmlButton`을 사용합니다.
+[AppCr](extk-1.2/appcommon/appcr.h)는 앱에서 Cairo를 선택할 때 사용하며,
+EXGL 구성에서는 `Exgl`의 별칭입니다.
+
+아래는 Cairo와 EXGL로 라이브러리를 따로 빌드하던 시기의 설계와 측정 기록입니다.
+
 전체 소스를 그대로 EXGL로 컴파일한 초기 조사에서 27개 중 18개가 실패했습니다.
 입력과 편집에 필요한 FreeType, HarfBuzz, ICU 경로를 유지하고 고정 문구를 그리는
 제품에 한해 EXGL을 선택할 수 있도록 빌드와 공개 헤더를 분리했습니다.
 
-| 대상 | 결정 |
+| 대상 | 당시 결정 |
 | --- | --- |
-| [버튼](extk-1.2/libextk/etbutton.cpp) | Cairo에서는 위젯마다 최근 글리프 배치 한 개를 재사용합니다. |
-| [리스트뷰](extk-1.2/libextk/etlistview.cpp) | 모델 인덱스를 표시 행 수로 나눈 나머지로 슬롯을 정합니다. 한 행 이동하면 새로 보이는 한 행만 교체합니다. |
-| [EXGL 구성](extk-1.2/libextk/extk.h) | 버튼, 버튼 그룹, 레이아웃과 리스트뷰만 포함합니다. 글꼴 비트맵은 루프 진입 전에 읽습니다. |
+| [버튼](extk-1.2/libex2/exux/exbutton.cpp) | Cairo에서는 위젯마다 최근 글리프 배치 한 개를 재사용합니다. |
+| [리스트뷰](extk-1.2/libex2/exux/exlistview.cpp) | 모델 인덱스를 표시 행 수로 나눈 나머지로 슬롯을 정합니다. 한 행 이동하면 새로 보이는 한 행만 교체합니다. |
+| [EXGL 구성](extk-1.2/libex2/exux/exux2.h) | 버튼, 버튼 그룹, 레이아웃과 리스트뷰만 포함합니다. 글꼴 비트맵은 루프 진입 전에 읽습니다. |
 | 표면, 입력, XML과 빌더 | Cairo를 유지합니다. appdemo2, apptetris, appkodi와 extkbldr도 Cairo로 링크합니다. |
 
-[글리프 배치 캐시](extk-1.2/libextk/etlabel_p.h)는 UTF-8 내용과 크기·옵션을 반영한
-Cairo 글꼴 객체를 비교합니다.
-글꼴을 교체한 뒤 같은 주소를 다시 써도 두 글꼴을 구별할 수 있도록 글꼴 객체의 참조를 유지합니다.
-배치 실패 결과는 저장하지 않고 256바이트를 넘는 문구는 임시 객체로 그립니다.
-Cairo는 캐시가 있어도 그리기 과정에서 동적 할당이 발생할 수 있습니다.
+당시 Cairo의 글리프 배치 캐시는 UTF-8 내용과 글꼴 객체를 비교했습니다.
+배치 실패 결과는 저장하지 않고 256바이트를 넘는 문구는 임시 객체로 그렸습니다.
+현재 [글꼴 설정](extk-1.2/libex2/exux/exlabel_p.h)은 EXGL과 `ExRes`를 사용합니다.
 
 EXGL의 `XGT1` 팩은 일반 14·15px와 굵은 16px를 저장합니다.
 appdemo의 기존 `XGF1` 팩과 구분하여 같은 코어에서 읽습니다.
-[불투명 단색 채우기](extk-1.2/libex2/exglblend.h)는 SSE2와 NEON에서 16픽셀과
+[불투명 단색 채우기](extk-1.2/libex2/exgl/exglblend.h)는 SSE2와 NEON에서 16픽셀과
 4픽셀 단위로 쓰고 나머지는 일반 C++로 처리합니다.
-두 렌더러의 객체 배치가 다르므로 한 프로그램에는 같은 구성의 라이브러리끼리 링크합니다.
+당시에는 두 렌더러의 객체 배치가 달라 한 프로그램에 같은 구성의 라이브러리끼리 링크했습니다.
 
 #### 3.4.1. 위젯 그리기 측정
 
@@ -676,20 +767,89 @@ Cairo에서 1,344회에서 48회로 줄었습니다.
 EXGL은 미리 준비한 여섯 장면을 각각 100회 그리는 동안 할당이 없었습니다.
 모델 변경, 위젯 생성, 임의의 사용자 콜백과 실제 보드의 비용은 포함하지 않습니다.
 
+#### 3.4.2. 표준 위젯과 화면 코드 생성
+
+[상속 계층](extk-1.2/docs/refdoc/ko/api/ClassHierarchy.md#libextk)과 실행 중 부모 연결은
+서로 다른 관계입니다.
+`ExContainer`는 크기가 바뀌면 자식 위젯을 배치합니다.
+패널에서 버튼을 분리해도 버튼이 `ExLabel`에서 물려받은 이미지와 텍스트 속성은 유지됩니다.
+`ExButton::id`는 정수 명령 번호이고 `ExBasic::getId()`는 문자열 위젯 ID를 반환합니다.
+
+| 처리 단계 | 일치시킬 동작 | 확인할 소스 |
+| --- | --- | --- |
+| XML 로딩 | 화면의 `<Image>`는 `ExLabel::createImage()`, `<Label>`은 `ExLabel::create()`로 만듭니다. `<Resources>`의 이미지 선언은 리소스를 등록합니다. | [위젯 등록표](extk-1.2/libex2/exux/exbasic.cpp) |
+| 속성 설정 | 라디오 버튼의 그룹을 먼저 지정한 뒤 선택 상태를 적용합니다. XML 속성의 나열 순서로 그룹이 달라지지 않습니다. | [문서 로더](extk-1.2/libex2/exux/exdoc.cpp) |
+| 이벤트 연결 | `ExClass::cppFactory`에 따라 생성 함수를 선택합니다. 생성한 핸들러는 `ExBasic& sender, int32 value`를 받습니다. 기존 사용자 파일을 병합할 때 현재 이벤트에 맞춰 `override`를 갱신합니다. | [코드 생성기](extk-1.2/libex2/exux/excodegen.cpp) · [생성 결과 시험](extk-1.2/extkbldr/test/gen_main.cpp) |
+| 파일 교체 | 바뀐 파일과 백업을 먼저 준비합니다. 파일별로 교체하며 뒤의 교체가 실패하면 앞서 교체한 파일부터 역순으로 복구를 시도합니다. 복구 오류도 호출자에게 전달합니다. | [프로젝트 저장](extk-1.2/libex2/exux/exproject.cpp) |
+
+파일 하나의 교체는 원자적이지만 여러 파일의 교체를 한 번에 확정할 수는 없습니다.
+[appkodi](extk-1.2/appkodi/src/settings.cpp)는 설정 문자열을 완성한 뒤
+`exWriteTextFile()`로 한 파일을 교체합니다.
+[빌더 시험](extk-1.2/extkbldr/test/run.sh)은 생성한 앱의 컴파일이 실패했을 때
+기존 실행 파일을 시작하지 않는지도 확인합니다.
+
+### 3.5. 소유자가 제공하는 GUI 저장소
+
+메인 루프에 들어가기 전에 최대 크기와 실패 시 동작을 정합니다.
+외부 버퍼를 받는 API는 저장소의 소유권을 넘겨받지 않습니다.
+
+| 대상 | 준비 방법 | 실행 중 확인할 조건 |
+| --- | --- | --- |
+| [위젯 이름](extk-1.2/docs/refdoc/ko/api/ExWidget.md#init) | 첫 이름을 지정하기 전에 `bindNameBuffer()`를 호출합니다. | `setName()`이 실패하면 이전 이름을 유지합니다. |
+| [위젯 수거](extk-1.2/docs/refdoc/ko/api/ExWidget.md#destroy) | 소유자가 `setReclaimer()`로 반환 함수를 등록합니다. | `destroy()` 직후가 아니라 반환 함수가 호출될 때 슬롯을 회수합니다. |
+| [영역](extk-1.2/docs/refdoc/ko/api/ExRegion.md#exregion) | 빈 영역에 `Storage<N>`을 연결합니다. | `overflowed()`를 확인합니다. `getRects(out, capacity, required)`는 일부만 내보내지 않습니다. |
+| [이미지](extk-1.2/docs/refdoc/ko/api/ExImage.md#init)와 [캔버스](extk-1.2/docs/refdoc/ko/api/ExCanvas.md#init) | `ExImage::Buffer`에 주소, 바이트 수와 행 간격을 지정합니다. | 캔버스는 초기화한 최대 크기 안에서만 크기를 바꿉니다. |
+| [EXGL 글꼴](extk-1.2/libex2/exgl/exglfont.h) | `exglLoadFonts(data, bytes)`로 팩을 연결하고 `exglHasGlyphs()`로 문구를 검사합니다. | 모든 그리기를 마치고 `exglFreeFonts()`를 호출할 때까지 원본을 유지합니다. |
+
+[파괴 통지](extk-1.2/libex2/extk/exwidget.cpp), [윈도우 분리와 지연 수거](extk-1.2/libex2/extk/exapp.cpp)는
+각각 객체 안에 둔 연결 노드를 사용합니다.
+하위 트리 파괴나 X11 종료 통지 도중에 다시 수거를 요청해도 통지 중인 객체를 반환하지 않습니다.
+`create()`로 만든 객체는 기존 규칙에 따라 삭제합니다.
+
+`ExRegion::Storage<N>`은 사각형 `N`개를 담는 배열 두 벌을 사용합니다.
+[영역 연산](extk-1.2/libex2/extk/exregion.cpp)은 두 입력의 Y 경계와 X 구간을 순서대로 읽습니다.
+한 배열을 읽는 동안 다른 배열에 결과를 쓰고 연산이 끝나면 두 배열의 역할을 바꿉니다.
+대칭차는 두 입력에서 바로 계산하고 `shrink()`는 이동한 좌표를 읽어 별도 복사본을 만들지 않습니다.
+중간에라도 한도를 넘으면 대상 영역을 비우고 오류를 기록합니다.
+[렌더러](extk-1.2/libex2/extk/exrender.cpp)는 `canvas->update`가 넘치면 전체 영역을 다시 그립니다.
+출력용 `painted`가 넘치면 앱이 화면 전체를 전송해야 합니다.
+정확한 클리핑에 필요한 영역은 용량을 확보해 다시 계산합니다.
+EXGL 공용 풀 고갈과 Cairo 내부의 임시 할당은 별도로 다룹니다.
+
+Linux에서 `mbs2wcs()`와 `wcs2mbs()`는 UTF-8 또는 `CP_ACP`를 지정하면
+임시 문자열 없이 호출자가 제공한 버퍼에 기록합니다.
+다른 코드 페이지와 문자열 객체를 돌려주는 API의 할당 여부는 따로 확인합니다.
+
+### 3.6. 그리기와 입력의 좌표 일치
+
+`CONF_X11`은 Linux 출력 경로를 선택하고 `CONF_CAIRO`는 appdemo의 그리기 방식을 선택합니다.
+라이브러리의 렌더러 선택 옵션과 최상위 이중 빌드 대상은 제거했습니다.
+appdemo의 두 구성을 비교할 때는 3.1절의 `make -C appdemo both`를 사용합니다.
+[appdemo2](extk-1.2/appdemo2/Makefile)는 앱에서 Cairo를 사용합니다.
+두 앱의 출력 경로가 달라도 위젯을 조작하는 시점과 그리는 시점은 구분합니다.
+
+| 경계 | 처리 기준 | 구현 또는 시험 |
+| --- | --- | --- |
+| 픽셀과 클리핑 | EXGL은 픽셀을 동기적으로 씁니다. 다른 그리기 객체에서 같은 버퍼를 수정하면 알파 상태를 무효화합니다. 캔버스가 바뀌면 현재 픽셀 주소와 행 간격을 다시 읽습니다. | [컨텍스트](extk-1.2/libex2/exgl/exglctx.cpp) · [앱 어댑터](extk-1.2/appcommon/appcr.cpp) |
+| 선의 경계 | 캔버스 밖에 선분을 추가해도 기존 선이 가장자리에서 덮는 픽셀이 바뀌지 않아야 합니다. | [래스터 처리](extk-1.2/libex2/exgl/exglraster.cpp) · [픽셀 검사](extk-1.2/appdemo/tests/render_exgl.cpp) |
+| fb0 회전 | appdemo에서 90도 또는 270도 회전하면 폭과 높이가 바뀝니다. 회전한 픽셀과 갱신 영역을 같은 출력 좌표에 맞춥니다. | [출력](extk-1.2/appdemo/src/lcdout.cpp) · [메모리 시험](extk-1.2/appdemo/tests/render_fb0.cpp) |
+| 텍스트 입력 | appdemo2 사용자 편집기의 이름 그리기, 클릭 위치 판정과 입력기 커서 위치에 같은 `NameLayout`을 사용합니다. 입력기 위치 갱신은 출력 단계에서 처리합니다. | [사용자 편집기](extk-1.2/appdemo2/src/view/wgtuseredit.cpp) · [출력 단계](extk-1.2/appdemo2/src/lcdout.cpp) |
+| X11 표시와 입력 | 갱신 영역이 비어 출력할 픽셀이 없어도 대기 중인 입력을 다시 확인합니다. 편집기는 크기 변경과 전송, 보류된 입력을 각각 시험합니다. | [편집기 X11 시험](extk-1.2/extkbldr/Makefile) · [보류 입력 시험](extk-1.2/extkbldr/test/x11_queued.cpp) |
+
 ## 4. ExImage 비트맵 연산 이관
 
 ### 4.1. 구현과 책임 범위
 
-[ExImage](extk-1.2/libex2/eximage.h)에 이미지 소유권, 파일 로딩, 표면 관리와
+[ExImage](extk-1.2/libex2/extk/eximage.h)에 이미지 소유권, 파일 로딩, 표면 관리와
 기존 호출 형식을 유지합니다.
-기존 `exim-draw.cpp`의 연산은 [exglbitmap.cpp](extk-1.2/libex2/exglbitmap.cpp)로 옮겼습니다.
+기존 `exim-draw.cpp`의 연산은 [exglbitmap.cpp](extk-1.2/libex2/exgl/exglbitmap.cpp)로 옮겼습니다.
 버퍼와 표면의 중복 해제를 방지하기 위해 `ExImage`의 복사와 이동은 금지합니다.
-[비트맵 참조](extk-1.2/libex2/exglbitmap.h)는 원본과 대상의 쓰기 권한을 구분합니다.
+[비트맵 참조](extk-1.2/libex2/exgl/exglbitmap.h)는 원본과 대상의 쓰기 권한을 구분합니다.
 
 비트맵 참조에는 픽셀 주소, 너비, 높이와 행 간격만 둡니다.
 호출 중에만 원본을 빌려 쓰고 `ExImage` 객체의 크기와 소유권은 유지합니다.
 EXGL 백버퍼는 크기를 줄여도 행 간격이 유지되므로 행 주소는 항상 `bpl`로 계산합니다.
-손상 영역, 원점 이동과 반 픽셀 보간은 [EXGL 렌더러](extk-1.2/libex2/exgl.cpp)에 남깁니다.
+손상 영역, 원점 이동과 반 픽셀 보간은 [EXGL 렌더러](extk-1.2/libex2/exgl/exglraster.cpp)에 남깁니다.
 
 | 연산 | 적용한 구현 | 유지할 동작 |
 | --- | --- | --- |
@@ -697,8 +857,8 @@ EXGL 백버퍼는 크기를 줄여도 행 간격이 유지되므로 행 주소�
 | `BlitAlpha()` | 알파 채널만 복사 | 대상 RGB를 보존합니다. |
 | `fillBox*()`, `drawBox()` | 좌표 자르기를 공유하고 연산별 쓰기 규칙을 분리 | `fillBox()`는 기존 알파와 입력 색상을 OR 연산합니다. `solid()`의 합성과 다릅니다. |
 | `fillBox*Ex()` | 내부와 외부 영역을 나누어 처리 | 유효한 상자가 이미지 밖에 있으면 전체를 외부 색상으로 채웁니다. |
-| `preMultiply()` | [exglScale()](extk-1.2/libex2/exglpixel.h)로 RGB를 변환 | 원래 알파를 복원해 알파 자체가 다시 곱해지지 않도록 합니다. |
-| `BlitAlphaOver()` | [ExGlBlend::composite()](extk-1.2/libex2/exglblend.h)와 일반 C++ 분기를 공유 | 사전 곱셈된 ARGB32에서 반올림과 투명 픽셀 처리 결과를 유지합니다. |
+| `preMultiply()` | [exglScale()](extk-1.2/libex2/exgl/exglpixel.h)로 RGB를 변환 | 원래 알파를 복원해 알파 자체가 다시 곱해지지 않도록 합니다. |
+| `BlitAlphaOver()` | [ExglBlend::composite()](extk-1.2/libex2/exgl/exglblend.h)와 일반 C++ 분기를 공유 | 사전 곱셈된 ARGB32에서 반올림과 투명 픽셀 처리 결과를 유지합니다. |
 
 알파만 변경하면 색상 성분이 알파보다 큰 픽셀이 생길 수 있습니다.
 이때도 기존처럼 색상 성분별로 덧셈 결과를 255까지로 제한합니다.
@@ -707,8 +867,8 @@ EXGL 백버퍼는 크기를 줄여도 행 간격이 유지되므로 행 주소�
 `ExImage`의 쓰기 연산은 기록을 지웁니다.
 외부에서 `bits`에 직접 쓰는 이미지는 읽기 전용으로 지정하지 않습니다.
 
-`CR_OPERATOR_CLEAR`는 전체 알파에 따라 기존 픽셀의 잔여분을 남깁니다.
-`cr_paint()`와 `cr_paint_with_alpha()`에도 두 색 선형 그라데이션을 적용합니다.
+`EXGL_OPERATOR_CLEAR`는 전체 알파에 따라 기존 픽셀의 잔여분을 남깁니다.
+`exgl_paint()`와 `exgl_paint_with_alpha()`에도 색상 지점이 최대 8개인 선형 그라데이션을 적용합니다.
 
 ### 4.2. 임시 구현 측정과 선택
 
@@ -733,7 +893,7 @@ WSL Linux x86-64, Ryzen 7 5700G, CPU 8 고정, GCC 13.3, `-O2`에서 측정했�
 
 이 수치는 저장소 밖에서 시험한 연산 단위의 결과입니다.
 [appdemo 배경 그리기](extk-1.2/appdemo/src/view/wndmain.cpp)는 `blitRgb()`와
-`cr_paint_with_alpha()`를 사용하므로 전체 화면 성능은 따로 측정해야 합니다.
+`exgl_paint_with_alpha()`를 사용하므로 전체 화면 성능은 따로 측정해야 합니다.
 
 ### 4.3. 이관 후 appdemo 측정
 
@@ -760,8 +920,8 @@ Linux x86-64에서 `extk-1.2/`를 작업 디렉터리로 사용합니다.
 
 ```bash
 out="$PWD/out/rel"
-make -j6 appdemo CONF_X11=n RELEASE_BUILD=y OUTDIR="$out" \
-    RENDERER=both CONF_IMAGE_PNG=y CONF_IMAGE_JPEG=y
+make -j6 -C appdemo both CONF_X11=n RELEASE_BUILD=y OUTDIR="$out" \
+    CONF_IMAGE_PNG=y CONF_IMAGE_JPEG=y
 bash appdemo/tests/image_test.sh "$out" cairo
 bash appdemo/tests/render_test.sh "$out"
 for mode in epoll ppoll timerfd; do
@@ -779,7 +939,12 @@ AArch64로 교차 빌드한 NEON 연산은 QEMU에서 결과를 대조했습니�
 Windows 빌드와 실행 결과는 12절에, 미해결 과제와 검증 조건은 13절에 정리했습니다.
 ARM 보드의 화면·터치·성능 검증은 남아 있습니다.
 
-`ExWatch`, `ExTimer`, `ExModalCtrl`의 메모리 배치가 변경됐습니다.
+[고정 저장소 시험](extk-1.2/appdemo/tests/gui_storage.cpp)은 영역 용량 초과, 전체 갱신 복구,
+이름 변경, 타입 버킷 충돌과 중첩 수거를 검사합니다.
+[글꼴 시험](extk-1.2/appdemo/tests/render_font.cpp)은 외부 팩과 UTF-8 변환을 검사합니다.
+
+`ExWatch`, `ExTimer`, `ExModalCtrl`, `ExRegion`, `ExCanvas`, `ExWidget`과
+`ExWindow` 등의 메모리 배치가 변경됐습니다.
 기존 앱에 공유 라이브러리만 교체하면 새 메모리 배치와 호환되지 않습니다.
 앱과 관련 라이브러리를 같은 헤더로 다시 빌드해 함께 배포해야 합니다.
 
@@ -788,7 +953,7 @@ ARM 보드의 화면·터치·성능 검증은 남아 있습니다.
 ### 6.1. 적용 범위와 선택 방법
 
 [공통 빌드 설정](extk-1.2/libex2/profile.mk)을 정적·공유 라이브러리와 앱에 적용했습니다.
-두 옵션의 기본값은 EXGL에서 `n`, Cairo에서 `y`입니다.
+두 옵션의 기본값은 렌더러와 관계없이 `y`입니다.
 같은 클래스 계층을 쓰는 라이브러리와 앱은 같은 설정으로 빌드합니다.
 출력 디렉터리를 재사용해도 옵션이 바뀌면 C++ 오브젝트를 다시 컴파일합니다.
 
@@ -803,14 +968,14 @@ make -j8 appdemo CONF_RTTI=n CONF_EXCEPTIONS=n RELEASE_BUILD=y
 | `CONF_RTTI=n` | `-fno-rtti` | `/GR-` |
 | `CONF_EXCEPTIONS=n` | `-fno-exceptions` | `/EHs-c-`, `_HAS_EXCEPTIONS=0` |
 
-[ExObject](extk-1.2/libex2/exobject.h)의 `ExIsType()`과 `ExIsBase()`는
+[ExObject](extk-1.2/libex2/excu/exobject.h)의 `ExIsType()`과 `ExIsBase()`는
 `ExTypeInfo`를 사용하므로 C++ RTTI를 꺼도 사용할 수 있습니다.
 MSBuild에서는 `appdemo` 프로젝트에 `/p:CONF_RTTI=n /p:CONF_EXCEPTIONS=n`을 지정합니다.
 다른 라이브러리와 함께 배포할 때는 헤더와 컴파일 설정을 일치시켜 다시 빌드합니다.
 
 ### 6.2. 실패 처리
 
-- [exassert2()](extk-1.2/libex2/exdebug.h)는 내부 오류를 진단하고 종료합니다.
+- [exassert2()](extk-1.2/libex2/excu/exdebug.h)는 내부 오류를 진단하고 종료합니다.
   문자열을 예외로 던지던 코드를 제거했습니다.
 - [설정](extk-1.2/appdemo/src/env.cpp)은 잘못된 숫자와 범위를 벗어난 값을 무시합니다.
   [초기화](extk-1.2/appdemo/src/appdemo.cpp)는 필수 자원 로딩과 워커 시작 결과를 확인합니다.
@@ -852,13 +1017,13 @@ Visual Studio 2022·2026의 `libex2`와 `appdemo`에 `Unicode`와 `/utf-8`을 �
 [진입점](extk-1.2/appdemo/src/appdemo.cpp)에서 `wWinMain`의 명령행을 UTF-8로 바꿉니다.
 `ExApp::init()`의 공개 인자 형식을 유지하고 종료까지 문자열을 보관합니다.
 
-[모듈 경로](extk-1.2/libex2/exthread.cpp)는 `GetModuleFileNameW()`로 읽습니다.
+[모듈 경로](extk-1.2/libex2/excu/exthread.cpp)는 `GetModuleFileNameW()`로 읽습니다.
 [리소스](extk-1.2/appdemo/src/res.cpp)와 설정 파일의 경로는 고정 길이로 자르지 않습니다.
 GDI 글꼴, 공유 메모리 이름과 디버그 출력은 고정 버퍼에서 변환합니다.
-[윈도우 제목](extk-1.2/libex2/exwindow.cpp)은 512바이트 미만일 때 고정 버퍼를 쓰고
+[윈도우 제목](extk-1.2/libex2/extk/exwindow.cpp)은 512바이트 미만일 때 고정 버퍼를 쓰고
 긴 제목은 기존 문자열 변환 경로를 사용합니다.
 
-[네이티브 문자 입력](extk-1.2/libex2/exwproc.cpp)은 윈도우마다 상위 서로게이트를 보관합니다.
+[네이티브 문자 입력](extk-1.2/libex2/extk/exwproc.cpp)은 윈도우마다 상위 서로게이트를 보관합니다.
 쌍이 완성되면 필터와 핸들러에 코드 포인트 하나를 전달합니다.
 포커스를 잃거나 윈도우를 파괴하면 대기 상태를 지웁니다.
 직접 게시한 `ExMsg`는 코드 포인트를 그대로 사용합니다.
@@ -893,7 +1058,7 @@ Windows에서는 260자를 넘는 한글·이모지 경로의 PNG도 두 방식�
 
 [ExImage와 EXGL 개발 노트](extk-1.2/docs/devnote/09_ExRender_With_ExImage_And_EXGL.md)에
 입력, 메모리 배치, 합성 경로와 측정 조건을 기록했습니다.
-[기본 연산](extk-1.2/libex2/exglbitmap.cpp)은 두 빌드에서 공유합니다.
+[기본 연산](extk-1.2/libex2/exgl/exglbitmap.cpp)은 두 빌드에서 공유합니다.
 
 - 픽셀 읽기·쓰기와 `fill()`은 사전 곱한 32비트 ARGB 저장값을 그대로 사용합니다.
   기존 `fillBox()`의 알파 결합 규칙을 유지합니다.
@@ -922,7 +1087,7 @@ Windows에서는 260자를 넘는 한글·이모지 경로의 PNG도 두 방식�
 종료 요청은 큐가 가득 차도 `setHalt()`로 전달합니다.
 `libec2`에는 GUI 스레드가 없고 `exWatchDisp`는 `nullptr`입니다.
 
-[ExThread](extk-1.2/libex2/exthread.h)와 [구현](extk-1.2/libex2/exthread.cpp)은
+[ExThread](extk-1.2/libex2/excu/exthread.h)와 [구현](extk-1.2/libex2/excu/exthread.cpp)은
 스레드 객체와 콜백 수신자의 수명을 호출자가 관리하는 방식을 유지합니다.
 생성과 종료 대기는 한 소유자가 순서대로 처리합니다.
 소멸자에서 자동으로 대기하지 않습니다.
@@ -968,11 +1133,13 @@ Linux는 슬래시만 구분자로 해석하고 파일명에 들어 있는 역�
 
 ### 10.1. 재귀 뮤텍스 통합
 
-[ExMutex](extk-1.2/libex2/exevent.h)를 스레드 시작, 워치, 메시지 큐의 공통 잠금으로 씁니다.
-`ExThread::Mutex`와 `ExThreadMutex`는 기존 호출부를 위한 별칭입니다.
+[exthread.h](extk-1.2/libex2/excu/exthread.h)는 스레드, 잠금과 신호 누적을 함께 제공합니다.
+`ExWatch`의 `evWake`는 [ExEvCnt](extk-1.2/libex2/excu/exthread.cpp)로 워치를 깨웁니다.
+[ExEvent](extk-1.2/libex2/exux/excore.h)는 위젯이 전달하는 이벤트 종류입니다.
+스레드 시작, 워치와 메시지 큐의 재귀 잠금에는 `ExMutex`를 사용합니다.
 객체 크기와 심벌이 바뀌므로 라이브러리와 앱을 함께 다시 빌드합니다.
 
-- [잠금 구현](extk-1.2/libex2/exevent.cpp)은 Linux에서 `PTHREAD_MUTEX_RECURSIVE`를,
+- [잠금 구현](extk-1.2/libex2/excu/exthread.cpp)은 Linux에서 `PTHREAD_MUTEX_RECURSIVE`를,
   Windows에서 `CRITICAL_SECTION`을 사용합니다.
   재귀 처리를 위해 별도 조건 변수를 두지 않습니다.
   잠금마다 라이브러리에서 메모리를 할당하거나 해제하지 않습니다.
@@ -985,8 +1152,16 @@ Linux는 슬래시만 구분자로 해석하고 파일명에 들어 있는 역�
   실패를 처리하고 계속 실행해야 하는 호출부는 직접 잠그고 반환값을 검사합니다.
 - 소유자는 스레드가 끝나기 전에 모든 잠금을 풀어야 합니다.
   대기 중이거나 사용하는 스레드가 없을 때만 뮤텍스를 소멸합니다.
-  [ExMsgFifo](extk-1.2/libex2/exmessage.cpp)는 범위 가드를 사용하고
+  [ExMsgFifo](extk-1.2/libex2/extk/exmessage.cpp)는 범위 가드를 사용하고
   Windows 메시지를 처리하기 전에 큐 잠금을 풉니다.
+- [ExMsgFifo의 메시지 복사 방식](extk-1.2/libex2/extk/exmessage.h)으로 전환을 마쳤습니다.
+  `post()`, `seekMessage()`와 `getMessage()`는 성공 여부를 `bool`로 반환합니다.
+  조회와 인출에 성공하면 잠금을 풀기 전에 호출자가 넘긴 `ExMsg&`에 메시지를 복사합니다.
+  `u64[2]`에는 추가 데이터 16바이트를 담습니다.
+  큐가 가득 차면 수신자가 만료된 칸을 회수하고 남은 메시지 순서를 유지합니다.
+  `ExPostMessage()`는 깨우기 요청이 남아 있으면 같은 큐에 이어지는 알림을 합칩니다.
+  큐 슬롯을 재사용해도 복사본은 유지되며 메시지에 담긴 외부 포인터의 수명은 소유자가 관리합니다.
+  [회귀 시험](extk-1.2/libex2/exux/tests/connection.cpp)에서 큐 순환과 수신자 만료를 검증합니다.
 
 Ryzen 7 5700G에서 Linux는 WSL x86-64와 GCC 13.3 `-O2`,
 Windows는 Visual Studio 2026 x64 Release `/O2`로 비교했습니다.
@@ -998,14 +1173,14 @@ Windows는 Visual Studio 2026 x64 Release `/O2`로 비교했습니다.
 | 환경 | 구현 | 객체 크기(B) | 단일 | 재귀 | 경합 |
 | --- | --- | ---: | ---: | ---: | ---: |
 | Linux | 기존 `ExMutex` | 104 | 22.54 | 39.55 | 22.82 |
-| Linux | 기존 `ExThread::Mutex` | 40 | 12.10 | 19.57 | 34.91 |
+| Linux | 통합 전 `ExThread`의 내부 뮤텍스 | 40 | 12.10 | 19.57 | 34.91 |
 | Linux | 통합 `ExMutex` | 56 | 13.09 | 23.04 | 43.01 |
 | Windows | 기존 `ExMutex` | 16 | 614.72 | 1226.90 | 4196.79 |
-| Windows | 기존 `ExThread::Mutex` | 40 | 8.26 | 12.68 | 9.90 |
+| Windows | 통합 전 `ExThread`의 내부 뮤텍스 | 40 | 8.26 | 12.68 | 9.90 |
 | Windows | 통합 `ExMutex` | 56 | 9.13 | 15.81 | 12.34 |
 
 기존 Windows 객체 크기에는 커널 뮤텍스의 자원 비용이 포함되지 않습니다.
-기존 `ExThread::Mutex`에 비해 소유자와 재귀 횟수를 관리하는 공간이 16바이트 늘었습니다.
+통합 전 `ExThread`의 내부 뮤텍스보다 소유자와 재귀 횟수 관리에 16바이트를 더 씁니다.
 기존 `ExMutex`와 비교하면 두 환경 모두 단일 스레드의 잠금 비용이 줄었습니다.
 Linux에서 두 스레드가 짧은 임계 구역을 놓고 계속 경합하면 비용이 늘었습니다.
 이 시험은 잠금 경합 외에 스레드 스케줄링의 영향을 받으며 워치 응답 시간이나
@@ -1013,7 +1188,10 @@ Linux에서 두 스레드가 짧은 임계 구역을 놓고 계속 경합하면 
 
 ## 11. 중첩 모달 루프의 등록과 응답
 
-[ExWatch](extk-1.2/libex2/exwatch.h)는 호출자가 스택에 둔 `ExModalCtrl`을 한 번만 등록합니다.
+GUI 구성은 [모달 타입](extk-1.2/libex2/extk/exmodal.h)과
+[중첩 루프](extk-1.2/libex2/extk/exmodal.cpp)를 포함합니다.
+콘솔용 `libec2`에서는 `ExWatch`에 모달 상태를 두지 않습니다.
+GUI의 [ExWatch](extk-1.2/libex2/excu/exwatch.h)는 스택에 둔 `ExModalCtrl`을 한 번만 등록합니다.
 `beginModal()`로 등록한 뒤 위젯을 표시하고 `runModal()`로 기다립니다.
 초기 포커스 콜백에서 이미 응답했으면 바로 복귀합니다.
 실행 전에 오류를 반환하면 제어 객체의 소멸자가 등록을 정리합니다.
@@ -1030,7 +1208,7 @@ Linux에서 두 스레드가 짧은 임계 구역을 놓고 계속 경합하면 
 
 기본 깊이는 메인 루프를 포함해 8단계이며 생성자에서 조정합니다.
 처음 80%에 도달하면 경고를 출력하고 한도를 초과하는 등록은 거절합니다.
-[EtDialog](extk-1.2/libextk/etdialog.cpp)의 동기 세션은 호출자의 스택을 사용합니다.
+[ExDialog](extk-1.2/libex2/exux/exdialog.cpp)의 동기 세션은 호출자의 스택을 사용합니다.
 `exec(ExWatch&, ExWidget*)`는 인자로 받은 워치가 `exWatchDisp`와 다르면 표시 전에 실패합니다.
 입력 큐와 화면 갱신을 `exWatchDisp`가 관리하기 때문입니다.
 `accept()`와 `reject()`는 동기 세션이 보관한 워치와 핸들로 응답합니다.
@@ -1039,8 +1217,22 @@ Linux에서 두 스레드가 짧은 임계 구역을 놓고 계속 경합하면 
 `open()`의 `std::function` 생성과 사용자 콜백 내부에서는 별도 할당이 생길 수 있습니다.
 
 [워치 시험](extk-1.2/appdemo/tests/watch_runtime.cpp)과
-[대화상자 시험](extk-1.2/libextk/tests/dialog.cpp)에서 중첩 복귀와 재사용을 확인합니다.
+[대화상자 시험](extk-1.2/libex2/exux/tests/dialog.cpp)에서 중첩 복귀와 재사용을 확인합니다.
 `ExWatch`와 `ExModalCtrl`의 메모리 배치가 바뀌므로 라이브러리와 앱을 함께 다시 빌드합니다.
+
+### 11.1. 메시지 처리와 중첩 호출의 복귀
+
+[GUI 루프의 한 회차](extk-1.2/docs/devnote/img/22-02-gui-dispatch.svg)에서는
+메시지를 최대 64건 처리하고, 만료 타이머를 최대 64건 호출합니다.
+메시지가 남아 있으면 대기 시간을 0으로 정해 I/O를 확인합니다.
+워치 게시 큐의 처리 한도는 2.2절에서 별도로 설정합니다.
+
+| 상황 | 구현이 보존하는 상태 | 관련 코드 |
+| --- | --- | --- |
+| X11 메시지 큐 포화 | appdemo2는 게시하지 못한 입력을 먼저 다시 보냅니다. 한 번의 입력기 확정으로 여러 문자가 도착해도 남은 문자가 뒤의 입력에 밀리지 않습니다. | [입력 처리](extk-1.2/appdemo2/src/watch.cpp) · [X11 시험](extk-1.2/libex2/exux/tests/appdemo2/x11.cpp) |
+| 이벤트 처리 도중 다른 메시지 전달 | 수신 객체가 살아 있으면 안쪽 호출에서 돌아올 때 이전 `exmsg`를 복원합니다. 더블 클릭 판정에는 입력 시각을 사용하며 32비트 밀리초 값의 순환을 고려합니다. | [윈도우 프로시저](extk-1.2/libex2/extk/exwproc.cpp) |
+| 포커스 리스너가 대상을 변경하거나 해제 | `focusRevision`이 바뀌면 이전 탐색을 중단하고 리스너에서 선택한 상태를 유지합니다. | [포커스 변경](extk-1.2/libex2/extk/exwindow.cpp) · [시험](extk-1.2/libex2/exux/tests/focus.cpp) |
+| 비동기 완료 함수가 다음 대화상자를 표시 | 세션 슬롯을 먼저 반환합니다. 완료 함수에서 같은 슬롯을 다시 쓸 수 있습니다. | [비동기 완료](extk-1.2/docs/devnote/13_Async_Popup_Completion.md) |
 
 ## 12. Windows 빌드와 실행 시험
 
@@ -1080,7 +1272,7 @@ MSBuild.exe build-vs2026\extk-1.2-vs2026.sln /t:appdemo /m:6 /p:Platform=x64 `
 
 ### 12.2. 실행 범위와 결과
 
-[appdemo2 실행 시험](extk-1.2/libextk/tests/appdemo2/win32.cpp)을 MSVC로 빌드해
+[appdemo2 실행 시험](extk-1.2/libex2/exux/tests/appdemo2/win32.cpp)을 MSVC로 빌드해
 Debug와 Release의 appdemo2에서 각각 실행했습니다.
 두 구성 모두 다음 검사를 통과했습니다.
 
@@ -1093,9 +1285,9 @@ Debug와 Release의 appdemo2에서 각각 실행했습니다.
 | 시험 | 통과한 범위와 조건 |
 | --- | --- |
 | [스레드](extk-1.2/appdemo/tests/thread_runtime.cpp)와 [타이머](extk-1.2/appdemo/tests/watch_timer.cpp) | 스레드 수명, 타이머와 중첩 모달 처리 |
-| [콜백](extk-1.2/appdemo/tests/watch_lambda.cpp)과 [대화상자](extk-1.2/libextk/tests/dialog.cpp) | 캡처, 재등록, 콜백 풀과 별도 진입점에서 호출한 `testDialog()` |
-| [유니코드](extk-1.2/appdemo/tests/unicode_win32.cpp)와 [IME](extk-1.2/libextk/tests/win32/ime.cpp) | 문자 변환과 모의 조합 입력, 포커스 처리 |
-| [텍스트](extk-1.2/libextk/tests/win32/text.cpp) | `/Zc:lambda`를 켜고 `extk-1.2/appdemo2/`에서 이벤트, UTF-8, 한글 입력과 배치를 확인했습니다. |
+| [콜백](extk-1.2/appdemo/tests/watch_lambda.cpp)과 [대화상자](extk-1.2/libex2/exux/tests/dialog.cpp) | 캡처, 재등록, 콜백 풀과 별도 진입점에서 호출한 `testDialog()` |
+| [유니코드](extk-1.2/appdemo/tests/unicode_win32.cpp)와 [IME](extk-1.2/libex2/exux/tests/win32/ime.cpp) | 문자 변환과 모의 조합 입력, 포커스 처리 |
+| [텍스트](extk-1.2/libex2/exux/tests/win32/text.cpp) | `/Zc:lambda`를 켜고 `extk-1.2/appdemo2/`에서 이벤트, UTF-8, 한글 입력과 배치를 확인했습니다. |
 | [비트맵](extk-1.2/appdemo/tests/image_bitmap.cpp)과 [디코더](extk-1.2/appdemo/tests/image_decode.cpp) | 빈 작업 디렉터리에서 픽셀 연산, BMP·PNG·JPEG와 긴 유니코드 경로를 확인했습니다. |
 
 워치 부하 시험에서 확인한 문제는 13절의 02·13·14번에 기록했습니다.
@@ -1113,79 +1305,53 @@ Debug에서 Cairo 전환과 EXGL의 원본 이미지 구성도 빌드했습니�
 Visual Studio 2022용 솔루션은 2026의 v145 도구로 appdemo Release 빌드를 확인했습니다.
 2022의 v143 도구로는 검증하지 않았습니다.
 
-## 13. TBD · libex2 개선 과제
+## 13. libex2에 남은 개선 과제
 
-2026-12-26에 조사한 미해결 항목입니다.
-각 항목을 해결하고 아래에 적은 조건으로 검증하면 이 목록에서 제거합니다.
-일부만 해결한 경우 남은 작업과 검증 조건만 적고 항목 번호는 유지합니다.
-측정 후 현행 설계를 유지하기로 결정한 항목은 그 근거를 본문에 남기고 제거합니다.
-
-고정 저장소를 도입할 때는 콜백 풀처럼 용량, 현재·최대 사용량과 실패 횟수를 기록합니다.
-사용률 80% 경고와 슬롯 재사용도 함께 확인합니다.
-
-Linux 시험은 WSL x86-64에서 GCC 13.3과 fb0 정적 링크 구성으로 실행했습니다.
-할당 횟수와 누적 요청량은 시험 프로그램과 정적 라이브러리에서 계측한 값입니다.
-Windows 워치 시험은 12절의 x64 Debug 구성에서 실행했습니다.
+2026-12-26에 분류한 항목 번호와 우선순위를 유지하고 남은 검증 조건을 정리했습니다.
+아래 번호는 개발 과제 번호입니다.
+저장소와 타이머, GUI 변경을 묶어 배포한 순서와 구분합니다.
 
 ### 13.1. P0 · 종료와 이벤트 전달, 자원 고갈
 
-- **01 · Linux 종료 요청 보장**
-  [ExQuitMainLoop()](extk-1.2/libex2/exapp.cpp)와
-  [메인 윈도우 파괴](extk-1.2/libex2/exwindow.cpp)는 일반 메시지 큐에 `WM_QUIT`를 게시합니다.
-  큐에 255개가 있을 때는 종료했지만 256개일 때는 50ms 후 예비 타이머가 워치를 중단했습니다.
-  큐와 별도로 종료 요청과 종료 코드를 보관하고 대기 중인 워치를 깨웁니다.
-  큐가 가득 찬 상태에서 두 경로 모두 중첩 루프와 메인 루프를 빠져나오는지 확인합니다.
+- **01 · Linux 종료 경로의 중첩 루프 검증**
+  [ExQuitMainLoop()](extk-1.2/libex2/extk/exapp.cpp)는 분리된 GUI 워치를 직접 중단합니다.
+  같은 스레드에서는 `WM_QUIT` 게시에 실패하면 `setHalt()`를 호출합니다.
+  [분리 실행 시험](extk-1.2/appdemo/tests/watch_gui.cpp)은 내부 메시지 256칸과
+  게시 큐 64칸을 모두 채워 종료를 확인합니다.
+  단일 스레드에서도 포화 중 메인 윈도우 파괴와 중첩 루프 종료를 함께 검증해야 합니다.
 
 - **02 · Windows I/O 등록 변경 반영**
-  [Windows 구현](extk-1.2/libex2/exwatch_w32.cpp)은 등록이 바뀌면 대기를 깨웁니다.
+  [Windows 구현](extk-1.2/libex2/excu/exwatch_w32.cpp)은 등록이 바뀌면 대기를 깨웁니다.
   등록을 삭제하기 전에는 진행 중인 대기가 끝날 때까지 기다립니다.
   Windows 실기에서 추가·교체·삭제 지연을 측정하고 이전 콜백이 실행되지 않는지 확인합니다.
 
 - **04 · EXGL 영역 저장소 고갈 후 화면 복구**
-  [고정 저장소](extk-1.2/libex2/exglregion.cpp)에서 수직 17개와 수평 16개 영역을 교차하면
+  [고정 저장소](extk-1.2/libex2/extk/exregion.cpp)에서 수직 17개와 수평 16개 영역을 교차하면
   블록당 256개 한도를 넘습니다.
   모든 블록을 반납해도 오류가 유지되어 [화면 출력](extk-1.2/appdemo/src/lcdout.cpp)이 멈춥니다.
-  갱신 영역은 전체 화면으로 확대할 수 있지만 정확한 클리핑에 실패한 프레임은 폐기합니다.
+  이는 외부 `canvas->update`의 용량 초과를 전체 갱신으로 복구하는 경로와 다릅니다.
+  정확한 클리핑에 실패한 프레임은 폐기해야 합니다.
   블록 크기와 개수 한도를 각각 초과한 뒤 재시작 없이 다음 정상 프레임이 표시되고
   클리핑 밖의 픽셀이 바뀌지 않는지 확인합니다.
 
 - **13 · Windows에서 내부 메시지가 밀릴 때 종료 요청 처리**
-  [dispatch()](extk-1.2/libex2/exwatch.cpp)가 내부 큐 처리 중에도 OS 큐를 확인합니다.
+  [dispatch()](extk-1.2/libex2/extk/exmodal.cpp)가 내부 큐 처리 중에도 OS 큐를 확인합니다.
   Windows GUI 빌드에서 내부 메시지 64개와 128개를 계속 보충하며 예비 타이머 없이 종료할 수 있는지,
   입력과 중첩 모달 응답을 처리하는지 확인합니다.
 
 ### 13.2. P1 · 런타임 할당과 처리 지연
 
-- **05 · 위젯 파괴와 지연 수거 목록**
-  [위젯 파괴](extk-1.2/libex2/exwidget.cpp) 시험에서 루트와 자식 32개를 파괴할 때
-  33회에 걸쳐 792바이트를 할당했습니다.
-  파괴 통지와 [지연 수거](extk-1.2/libex2/exapp.cpp)에 별도의 침입형 목록을 사용합니다.
-  중첩 파괴에서도 통지 순서를 유지하고 각각 한 번만 수거하며 목록 할당이 없는지 확인합니다.
-
 - **06 · 최초 포커스 이동과 수명 상태 준비**
-  [포커스 경로](extk-1.2/libex2/exwindow.cpp)는 스레드별로 256칸을 확보하고
-  [후보 탐색](extk-1.2/libex2/exfocus.cpp)은 트리를 두 번 순회합니다.
+  [포커스 경로](extk-1.2/libex2/extk/exwindow.cpp)는 스레드별로 256칸을 확보하고
+  [후보 탐색](extk-1.2/libex2/extk/exfocus.cpp)은 트리를 두 번 순회합니다.
   이 상태에서 위젯 32개를 처음 순회할 때 루트를 포함해
   33회에 걸쳐 1,320바이트를 할당했고 두 번째 순회에서는 할당이 없었습니다.
-  [ExLife](extk-1.2/libex2/exlink.cpp)의 수명 상태를 초기화 단계에서 준비합니다.
+  [ExLife](extk-1.2/libex2/excu/exlink.cpp)의 수명 상태를 초기화 단계에서 준비합니다.
   최초 이동과 반복 이동 모두 할당이 없고 중첩 호출과 대상 파괴 시 동작이 유지되는지 확인합니다.
 
 - **07 · ExStream의 회차별 송신량 제한**
   호출당 바이트 수와 쓰기 시도 횟수를 제한했습니다.
   여러 송신자가 계속 큐를 채울 때 다른 I/O와 타이머의 최대 지연을 장비별로 측정합니다.
-
-- **08 · Cairo와 EXGL의 영역 저장소 정책 공용화**
-  [ExRegion](extk-1.2/libex2/exregion.cpp)에서 사각형 16개를 합치는 작업을 100회 반복하자
-  Cairo 구성은 1,500회에 걸쳐 768,000바이트를 할당했고 EXGL 구성은 할당이 없었습니다.
-  렌더러와 독립적으로 고정 저장소를 선택할 수 있게 합니다.
-  두 구성에서 영역 연산 결과가 같고 고정 저장소를 선택하면 연산 중에 메모리를 할당하지 않는지
-  확인합니다.
-
-- **09 · 메시지 큐 내부 포인터 반환 정리**
-  [ExMsgFifo](extk-1.2/libex2/exmessage.h)의 조회·인출·게시 결과가 큐 슬롯을 가리킬 수 있습니다.
-  메시지 복사와 성공 여부 반환으로 호출부를 전환합니다.
-  큐가 한 바퀴 돌아도 복사한 값이 유지되고 수신자 만료와 이동 메시지 병합이 정상인지 확인합니다.
-  메시지에 담긴 외부 포인터의 수명은 소유자가 관리합니다.
 
 - **14 · Windows 워치의 I/O 용량과 중복 초기화 검사**
   Linux와 Windows가 같은 초기화 검사를 사용합니다.
@@ -1195,17 +1361,17 @@ Windows 워치 시험은 12절의 x64 Debug 구성에서 실행했습니다.
 ### 13.3. P2 · 플랫폼 공용화와 성능 검토
 
 - **10 · Windows 워치 간 통신**
-  [ExWatch](extk-1.2/libex2/exwatch.h)의 `post()`, `postBatch()`와 `ExWatchGroup`을 공용화했습니다.
+  [ExWatch](extk-1.2/libex2/excu/exwatch.h)의 `post()`, `postBatch()`와 `ExWatchGroup`을 공용화했습니다.
   Windows 실기에서 여러 송신자의 게시 순서, 일괄 등록 실패, 큐 포화 후 재사용과
   종료 중 게시를 반복 시험합니다.
 
 - **11 · 워치 부하분산 기준**
-  [ExWatchGroup](extk-1.2/libex2/exwatch.cpp)은 등록 비용의 합으로 워치를 선택합니다.
+  [ExWatchGroup](extk-1.2/libex2/excu/exwatch.cpp)은 등록 비용의 합으로 워치를 선택합니다.
   같은 등록 수에 처리 시간이 다른 I/O를 섞어 콜백 실행 시간과 타이머 지연을 측정합니다.
   신규 등록 시 실측 부하를 반영하는 방식과 현재 방식의 지연 및 계측 비용을 비교해 결정합니다.
 
 - **12 · 보드에서 타이머 만료 지연 측정**
-  [TimerSet](extk-1.2/libex2/extimer.cpp)의 중간 삽입 비용을 줄이고 호스트에서
+  [TimerSet](extk-1.2/libex2/excu/extimer.cpp)의 중간 삽입 비용을 줄이고 호스트에서
   [예약 비용](extk-1.2/docs/devnote/18_ExTimer_Intrusive_Red_Black_Tree.md#4-성능-비교)을
   측정했습니다.
   보드에서는 활성 타이머 수와 중간 삽입 비율, 한 차례에 64건을 처리한 횟수를 기록합니다.
@@ -1213,7 +1379,7 @@ Windows 워치 시험은 12절의 x64 Debug 구성에서 실행했습니다.
   비교합니다.
 
 - **16 · Windows 반복 시험 환경**
-  [텍스트 시험](extk-1.2/libextk/tests/win32/text.cpp)의 람다에서 MSVC의 `/std:c++17` 기본
+  [텍스트 시험](extk-1.2/libex2/exux/tests/win32/text.cpp)의 람다에서 MSVC의 `/std:c++17` 기본
   설정으로는 `iterations`를 참조할 때 C3493이 발생했습니다.
   `/Zc:lambda`를 추가하면 같은 소스로 통과했습니다.
   [JPEG 시험](extk-1.2/appdemo/tests/image_decode.cpp)은 같은 디렉터리에서 두 번째 실행 시
@@ -1223,9 +1389,85 @@ Windows 워치 시험은 12절의 x64 Debug 구성에서 실행했습니다.
   두 시험을 연속 두 번 실행해 같은 결과를 얻는지 확인합니다.
 
 - **17 · x64 빌드의 형 변환과 문자열 복제 경고**
-  [영역 병합](extk-1.2/libex2/exregion.cpp)에서 포인터 차이를 32비트 인덱스에 대입할 때
+  [영역 병합](extk-1.2/libex2/extk/exregion.cpp)에서 포인터 차이를 32비트 인덱스에 대입할 때
   C4244가 발생합니다.
   범위를 확인한 뒤 변환하거나 인덱스 형식을 넓히고 큰 영역의 병합 결과를 확인합니다.
-  [위젯 이름 설정](extk-1.2/libex2/exwidget.cpp)에서 `strdup()`을 호출할 때 C4996이 발생합니다.
-  Windows에서 `_strdup()`을 사용하고 복제에 성공한 뒤 기존 이름을 해제하도록 검토합니다.
+  [위젯 이름 설정](extk-1.2/libex2/extk/exwidget.cpp)에서 `strdup()`을 호출할 때 C4996이 발생합니다.
+  기존 이름은 복제에 성공한 뒤 해제합니다.
+  Windows에서 `_strdup()`으로 경고를 없앨 수 있는지 확인합니다.
   이름 재설정과 할당 실패를 시험하고 두 빌드 구성에서 경고가 사라졌는지 확인합니다.
+
+## 14. 브랜치 작업 이력과 적용 결과
+
+2026-12-29 기준 `dev-fix01`의 분기점은 `2048839d`입니다.
+아래 표는 분기 후의 커밋을 적용 순서로 정리합니다.
+14.2절은 마지막 커밋 `cbb32ed3` 이후 작업 트리에 반영한 변경입니다.
+중간 단계의 명칭과 측정값은 당시 기록으로 남기고, 이관할 때는
+[통합 설계와 이관 안내](extk-1.2/docs/devnote/22_Integrated_Design.md)를 기준으로 합니다.
+
+### 14.1. 커밋별 설계 결정
+
+| 적용일 | 커밋 | 변경한 이유와 적용 결과 | 구현과 검증 근거 |
+| --- | --- | --- | --- |
+| 12-28 | `5c92cde2` | 게시 작업이 계속 들어와도 만료 타이머를 확인하도록 처리량을 제한했습니다. Windows에서 가득 찬 수신 링을 비우면 읽기를 재개합니다. 채널은 실제 입출력과 응답 검증을 구분하고, 기한을 넘기거나 확인하지 못한 응답으로 설정을 바꾸지 않습니다. | [워치](extk-1.2/libex2/excu/exwatch.cpp) · [채널](extk-1.2/appdemo/SDD.md) |
+| 12-28 | `c3d6a8f2` | 워치의 I/O 슬롯과 게시 큐를 호출자가 제공할 수 있게 했습니다. 타이머의 상대 지연과 절대 기한을 마이크로초로 지정합니다. 두 앱은 미확인 요청의 수와 유효성을 같은 방식으로 관리합니다. | [타이머](extk-1.2/docs/devnote/18_ExTimer_Intrusive_Red_Black_Tree.md) · [요청 관리](extk-1.2/appcore/src/protocol.h) |
+| 12-28 | `22b7f8b6` | 영역, 이름, 이미지와 캔버스에 외부 저장소를 연결합니다. 글꼴과 문자 변환용 버퍼를 미리 준비하고, 파기 통지가 끝날 때까지 위젯 수거를 미룹니다. 콘솔 소스 SDK에 빌드 규칙과 시험을 함께 넣었습니다. | [GUI 저장소 시험](extk-1.2/appdemo/tests/gui_storage.cpp) · [SDK 구성](extk-1.2/libex2/core_sdk.py) |
+| 12-28 | `b64aeb92` | 코어와 GUI의 용량, 보관 기간, 거부 조건을 한영 안내서와 API 색인에 맞췄습니다. 예전 성능 수치는 측정 당시의 구현과 연결했습니다. | [코어 안내](extk-1.2/libex2/CORE.md) · [API 색인](extk-1.2/docs/refdoc/ko/api/README.md) |
+| 12-29 | `53c02304` | 메시지를 잠금 안에서 복사합니다. 수신자가 만료됐거나 필터로 제거한 칸을 회수하고, 남은 메시지 순서를 지킵니다. 연속 게시에서는 깨우기 알림을 공유합니다. | [큐 구현](extk-1.2/libex2/extk/exmessage.cpp) · [수신자 시험](extk-1.2/libex2/exux/tests/connection.cpp) |
+| 12-29 | `9d8a82d4` | 공통 코어, 그래픽, GUI 기반, 공용 위젯을 네 디렉터리로 나눴습니다. 영역 처리를 통합하고 GUI 콜백 선언을 분리했습니다. `ExMsg::u64`를 두 칸으로 줄이고 위젯은 EXGL로 그립니다. | [라이브러리 배치](extk-1.2/docs/devnote/21_ExTk_Library_Layout.md) · [GUI 콜백](extk-1.2/libex2/extk/excbfunc.h) |
+| 12-29 | `f1619b2d` | `Exgl`에 도형 타입을 모으고 컨텍스트, 경로와 래스터 처리를 분리했습니다. 캔버스는 앱의 그리기 객체를 빌리며 Cairo도 같은 이미지 픽셀을 사용합니다. | [EXGL](extk-1.2/libex2/exgl/) · [캔버스](extk-1.2/libex2/extk/excanvas.h) |
+| 12-29 | `2472d359` | 모달 타입과 실행 루프를 GUI 쪽으로 옮겼습니다. 콘솔 워치는 윈도우 메시지나 모달 스택 없이 동작합니다. | [모달 루프](extk-1.2/libex2/extk/exmodal.cpp) · [콘솔 시험](extk-1.2/appdemo/tests/core_runtime.cpp) |
+| 12-29 | `cbb32ed3` | 그리기 선택을 앱으로 한정하고 `AppCr`와 공통 EXGL 빌드 규칙을 적용했습니다. Draw 콜백에서 상태 변경을 옮기고 입력, 포커스, 스트림 재진입, 회전, 선 그리기와 크기 변경을 수정했습니다. 파일 저장과 생성 코드의 이벤트 연결도 보완했습니다. | [그리기 시험](extk-1.2/appdemo/tests/render_test.sh) · [빌더 시험](extk-1.2/extkbldr/test/run.sh) |
+
+### 14.2. 공개 인터페이스와 프로젝트 이관
+
+| 변경 범위 | 현재 기준 | 사용하는 쪽에서 바꿀 내용 |
+| --- | --- | --- |
+| 헤더와 링크 | 콘솔은 [excu2.h](extk-1.2/libex2/excu/excu2.h), GUI는 [extk2.h](extk-1.2/libex2/extk/extk2.h), 공용 위젯은 [exux2.h](extk-1.2/libex2/exux/exux2.h), 빌더는 [exbuilder.h](extk-1.2/libex2/exux/exbuilder.h)를 사용합니다. | 코어는 실행 파일마다 `libec2`와 `libex2` 중 하나를 선택합니다. 정적 GUI 링크에서 `libextk`가 필요하면 `libex2` 앞에 둡니다. |
+| 소스와 배포 | `libextk`의 빌드 규칙, 시험, 안내서와 변경 기록을 [exux](extk-1.2/libex2/exux/)로 모았습니다. 산출물 이름은 유지합니다. | GNU Make, MSYS2, Visual Studio 프로젝트와 SDK의 검색 경로, 소스 목록과 의존성을 함께 갱신합니다. |
+| 동기화와 이벤트 | [exthread.h](extk-1.2/libex2/excu/exthread.h)에 `ExEvCnt`, `ExMutex`와 `ExAutoLock`을 모았습니다. 별도 스레드 뮤텍스와 중첩 뮤텍스 타입을 제거했습니다. | 신호 누적에는 `ExEvCnt`를 사용합니다. 위젯 이벤트는 [ExEvent](extk-1.2/libex2/exux/excore.h), 스트림 시간 초과 오류는 [EX_TIMEDOUT](extk-1.2/libex2/excu/exstream.h)으로 구분합니다. |
+| 이름과 외부 설정 | 클래스와 타입은 `Ex`, 소스 파일과 공용 위젯의 독립 함수는 `ex`로 통일했습니다. 글꼴 경로의 환경 변수는 `EX_FONT`입니다. | 앱, 생성 코드, 테스트 도구, 스크립트와 [플랫폼 함수](extk-1.2/libex2/exux/explat.h) 호출을 함께 맞춥니다. |
+| 위젯 계층 | 공용 기반을 `ExBasic` 하나로 통합하고 이미지 기능은 `ExLabel`로 옮겼습니다. `ExButton`은 `ExLabel`을, `ExXmlButton`은 `ExBasic`을 상속합니다. | [위젯 계층도](extk-1.2/docs/devnote/img/22-01-widget-hierarchy.svg)에서 클래스와 [XML 태그](extk-1.2/extkbldr/WIDGETS.md)를 대조합니다. 화면 코드를 다시 생성하고 사용자 핸들러의 인자도 확인합니다. |
+| 문서와 예제 | 개발 노트, 한영 API와 앱 코드 해설, 소개 연재, 소스 링크, 도식과 화면 캡처를 같은 버전으로 맞췄습니다. | [콘솔 4편과 GUI 6편](extk-1.2/docs/extk.api/intro/README.md)의 예제를 현재 헤더로 빌드합니다. [위젯 트리 예제](extk-1.2/docs/extk.api/intro/libex2-05.md#11-위젯-상속-계층도)에서 상속과 실행 중의 부모 연결을 따로 확인합니다. |
+
+### 14.3. 현재 타입 크기와 재빌드 범위
+
+Linux x86-64, GCC 13.3, C++17 디버그 구성(`-O0 -g -D_DEBUG -DDPRINT`)에서
+`<exbuilder.h>`를 포함하고 `sizeof`로 측정했습니다.
+fb0와 X11에서 같은 값이 나왔습니다.
+단위는 바이트이며 포인터가 가리키는 별도 저장소는 제외합니다.
+
+| 용도 | 타입과 크기 |
+| --- | --- |
+| 콜백 | `ExCallback` 80, `ExDrawFunc` 48, `ExHookProc` 32, `ExFlushFunc` 32 |
+| GUI 메시지와 워치 | `ExMsg` 96, `ExMsgFifo` 30,800, `ExWatch` 704, `ExModalCtrl` 40 |
+| 위젯 기반 | `ExWgtRes` 512, `ExWidget` 672, `ExWindow` 976 |
+| 공용 위젯 | `ExBasic` 1,040, `ExLabel` 1,136, `ExButton` 1,152 |
+
+2.1.1절의 592바이트는 콜백 호출 형식을 통일한 시점의 `ExWidget` 크기입니다.
+[트리 순회 측정](extk-1.2/docs/extk.api/intro/libex2-05.md#6-측정-방법)에서는
+536바이트 노드를 사용했습니다.
+두 시험의 시간을 현재 타입의 성능으로 환산하지 않습니다.
+같은 조건에서 콘솔 전용 `<excu2.h>`로 빌드한 `ExWatch`는 640바이트입니다.
+GUI의 704바이트짜리 객체와 크기가 다르므로 두 설정의 오브젝트를 섞을 수 없습니다.
+헤더, 생성 코드, 정적·공유 라이브러리와 앱을 같은 구성으로 다시 빌드합니다.
+
+### 14.4. 변경 범위별 검증
+
+2026-12-29에 Linux x86-64 호스트에서 아래 항목을 확인했습니다.
+[그리기와 워치 시험 명령](#5-검증과-남은-과제)과
+[앱별 시험 명령](extk-1.2/docs/devnote/22_Integrated_Design.md#5-기존-프로젝트를-옮길-때)은
+`extk-1.2/`에서 실행합니다.
+
+| 범위 | 시험과 결과 |
+| --- | --- |
+| 코어와 통신 | `make test-core`와 `make test-appcore`를 통과했습니다. 워치 회귀 시험은 `epoll`, `ppoll`과 `timerfd`에서 통과했습니다. |
+| 소스 SDK | [SDK](extk-1.2/libex2/SDK.md)를 두 경로에 생성해 ZIP이 바이트 단위로 일치하는지 확인했습니다. 47개 파일과 `REVIEW.json`이 들어 있습니다. 압축을 푼 `libec2/`에서 독립 릴리스 빌드와 시험을 통과했습니다. |
+| 그래픽과 공용 위젯 | fb0 릴리스에서 appdemo 두 구성의 이미지와 렌더링 시험을 통과했습니다. fb0와 X11에서 `libextk` 위젯, extkbldr의 XML과 생성 코드, apptetris의 모델과 UI 시험을 통과했습니다. |
+| 입력과 출력 | appdemo2의 fb0 입력 시험과 Xvfb에서 appdemo2, 공용 위젯, 편집기의 X11 시험을 통과했습니다. appcai의 환경·화면 시험과 appkodi의 스냅샷·자체 시험·명령줄 검사도 통과했습니다. |
+| 문서 | 한영 소개 연재의 `libec2`와 `libex2` 예제 40개를 빌드해 실행했고 코드 조각 40개의 구문을 확인했습니다. 브라우저 너비 390px와 1,240px에서 20개 미리보기의 그림과 절 이동을 확인했습니다. |
+
+fb0 시험은 메모리 캔버스와 모의 입력을 사용했고, X11 시험은 가상 디스플레이에서 진행했습니다.
+실제 보드의 회전 출력, 터치, 타이머 지연과 Windows 실기 동작은 별도 확인 대상입니다.
+[12절](#12-windows-빌드와-실행-시험)은 당시의 Windows 시험 기록입니다.
+[13절](#13-libex2에-남은-개선-과제)의 재현 조건과 미해결 항목은 그대로 유지합니다.

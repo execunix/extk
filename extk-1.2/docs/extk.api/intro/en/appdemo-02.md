@@ -68,6 +68,8 @@ When you press [Connect 4](../../../refdoc/en/app/appdemo.md#connect-4), the GUI
 
 The GUI thread refreshes the terminals with a [33 ms timer](../../../../appdemo/src/view/wgtchannels.cpp) in normal mode or at the target frame rate during a [load test](../../../refdoc/en/app/appdemo.md#stress-test). With a single lock acquisition, [WatchNet::syncChannels()](../../../../appdemo/src/watchnet.h) passes the shared settings to all four channels and copies the response history. On the worker thread, `applyChannels()` applies the settings to the TCP clients. The GUI thread releases the lock before handling pipe I/O and drawing.
 
+Each [`WatchNet::Storage`](../../../../appdemo/src/watchnet.h) contains watch storage, separate input and output rings for each channel, and one frame shared by the four clients. The worker services the clients in turn. A socket copies unsent bytes into its own ring before the next client reuses the frame. On a settings change, `pauseStatus()` stops new requests and waits for all four channels to verify their replies. If a request cannot be verified, disconnect and reconnect before changing settings.
+
 When you press `Disconnect`, `WatchNet` closes all four sockets and its worker thread exits. The main and GUI threads continue running. See the [four-channel architecture diagram](../../../refdoc/en/app/appdemo.md#four-channel-architecture) and the [configuration example](appcore-04.md#62-connecting-four-channels-and-changing-their-settings) for control commands and responses.
 
 ### 2.1. Startup and shutdown hooks in the watch test
@@ -83,7 +85,7 @@ hookCleanup = ExHookProc(this, &WatchDev::cleanup);
 return ExWatch::init(16UL, 32U*1024U*1024UL);
 ```
 
-[ExWatch::proc()](../../../../libex2/exwatch.cpp) calls start, process, and end hooks in worker thread. [WatchDev::process()](../../../../appdemo/src/watch.cpp) calls `ExWatch::process()`, so you can use the default event loop just by changing the preparation and cleanup process.
+[ExWatch::proc()](../../../../libex2/excu/exwatch.cpp) calls start, process, and end hooks in worker thread. [WatchDev::process()](../../../../appdemo/src/watch.cpp) calls `ExWatch::process()`, so you can use the default event loop just by changing the preparation and cleanup process.
 
 ## 3. Startup sequence
 
@@ -117,7 +119,7 @@ Every second after 1 second, `on_alive()` calls `keep()` to send `WDIOC_KEEPALIV
 
 ## 4. What each platform monitors
 
-[ioAdd()](../../../../libex2/exwatch.h) monitors file descriptors (fd) on Linux and handles (`HANDLE`) on Windows. `appdemo` registers a callback to the thread's watch to process the input as below.
+[ioAdd()](../../../../libex2/excu/exwatch.h) monitors file descriptors (fd) on Linux and handles (`HANDLE`) on Windows. `appdemo` registers a callback to the thread's watch to process the input as below.
 
 | Environment and Input | Register to watch | Processing Function |
 | --- | --- | --- |
@@ -248,7 +250,7 @@ uint32 WatchApp::on_cmdline(ExWatch*, const epoll_event* ev)
 }
 ```
 
-`deliveries.send(input)` in the main thread requests processing in the GUI thread with `gWatchGui.post()`. Since `post()` only forwards the address of the buffer, the main thread temporarily unblocks its input with `Ex_Remove`. When the GUI thread completes the command callback and informs you with `post()`, the `WatchApp::resume()` in the main thread re-registers surveillance. When both sides are full, the timer on the send side retrys `post()` in standby order every 1 ms. After the input is finished, the last command is processed and the input is not re-enrolled.
+On the main thread, `deliveries.send(input)` uses `gWatchGui.post()` to request processing on the GUI thread. Since `post()` passes the buffer address, the main thread temporarily unregisters the input with `Ex_Remove`. After the GUI callback posts completion, `WatchApp::resume()` registers the input again on the main thread. In either direction, if the destination queue is full, a timer on the sender retries pending posts in order every 1 ms. At end of input, the last command runs and the input remains unregistered.
 
 The process by which two inputs share one command record can be verified in [appdemo Code Description 06 episodes](../../../refdoc/en/app/appdemo-06.md).
 
@@ -270,7 +272,7 @@ Main  process() on the Main Watch ends
         → ExApp::fini(retCode)
 ```
 
-The sequence above shows what happens when `halt` ends the GUI loop on Linux. If `gWatchGui.startup()` or `gLcdOut.init()` fails, the main thread skips `saveEnv()` and `sync()`. In builds with `LOG_BACKTRACE` enabled, `exWatchMain->setHalt()` wakes the main thread on `SIGTERM`. Once the main thread releases the lock, [ExApp::runGui()](../../../../libex2/exapp.cpp) asks the GUI thread to stop and waits for it to exit.
+The sequence above shows what happens when `halt` ends the GUI loop on Linux. If `gWatchGui.startup()` or `gLcdOut.init()` fails, the main thread skips `saveEnv()` and `sync()`. In builds with `LOG_BACKTRACE` enabled, `exWatchMain->setHalt()` wakes the main thread on `SIGTERM`. Once the main thread releases the lock, [ExApp::runGui()](../../../../libex2/extk/exapp.cpp) asks the GUI thread to stop and waits for it to exit.
 
 ## Wrapping up
 
@@ -283,4 +285,4 @@ The next article explores patterns you can reuse from [appdemo's widgets and com
 - Source: [github.com/execunix/extk](https://github.com/execunix/extk)(`extk-1.2/appdemo/src/appdemo.cpp`,`watch.h`,`watch.cpp`)
 - [[appdemo-01] Using the appdemo example (extk 1.2)](appdemo-01.md)
 - [[libex2-03] ExWatch event loops and synchronization on Windows and Linux](libex2-03.md)
-- License: GPL-2.0+
+- License: MIT

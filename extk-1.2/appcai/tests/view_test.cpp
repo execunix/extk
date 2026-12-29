@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #include "view/wndmain.h"
@@ -21,7 +21,7 @@ void check(bool ok, const char* what)
     }
 }
 
-void click(ExWindow& window, const EtWidget& tile)
+void click(ExWindow& window, const ExBasic& tile)
 {
     window.render();
     const auto r = tile.calcRect();
@@ -37,7 +37,7 @@ std::vector<uint8_t> pixels(ExWindow& window)
 {
     window.render();
     const auto& gc = window.canvas->gc;
-    cairo_surface_flush(gc.crs);
+    exgl_surface_flush(gc.crs);
     const auto* first = reinterpret_cast<const uint8_t*>(gc.bits);
     return {first, first + gc.height * gc.bpl};
 }
@@ -49,32 +49,32 @@ void checkRedraw(ExWindow& window, cai::CameraView& view)
     check(pixels(window) == partial, "partial and full repaint differ");
 }
 
-void checkGrid(EtHost& host, int columns, int rows)
+void checkGrid(ExHost& host, int columns, int rows)
 {
     cai::Config config;
     config.columns = columns;
     config.rows = rows;
     cai::Monitor monitor(false);
-    check(host.open("appcai test", 1280, 720, EtHost::Headless), "open canvas");
+    check(host.open("appcai test", 1280, 720, ExHost::Headless), "open canvas");
     auto* view = cai::CameraView::create(host, config, monitor);
     check(view && monitor.selected() == 0, "initial selection");
     auto& window = *host.window();
-    const auto key = [&](EtKeyCode code, uint32 mods = 0) {
-        return host.dispatchKey(EtKey{code, mods, 0, {}});
+    const auto key = [&](ExKeyCode code, uint32 mods = 0) {
+        return host.dispatchKey(ExKey{code, mods, 0, {}});
     };
     auto* first = view->findById("cam-0");
     const int lastId = config.count() - 1;
     auto* last = view->findById("cam-" + std::to_string(lastId));
     check(first && last && !view->findById("cam-" + std::to_string(config.count())), "grid size");
     window.render();
-    check(key(EtKeyCode::End) && monitor.selected() == lastId, "end");
-    check(key(EtKeyCode::Tab) && monitor.selected() == 0, "wrap");
-    check(key(EtKeyCode::Tab, EtModShift) && monitor.selected() == lastId, "reverse wrap");
-    check(key(EtKeyCode::Home) && monitor.selected() == 0, "home");
-    check(key(EtKeyCode::Up) && monitor.selected() == config.count() - columns, "row up");
-    check(key(EtKeyCode::Down) && monitor.selected() == 0, "row down");
-    check(key(EtKeyCode::Left) && monitor.selected() == lastId, "previous");
-    check(key(EtKeyCode::Right) && monitor.selected() == 0, "next");
+    check(key(ExKeyCode::End) && monitor.selected() == lastId, "end");
+    check(key(ExKeyCode::Tab) && monitor.selected() == 0, "wrap");
+    check(key(ExKeyCode::Tab, ExModShift) && monitor.selected() == lastId, "reverse wrap");
+    check(key(ExKeyCode::Home) && monitor.selected() == 0, "home");
+    check(key(ExKeyCode::Up) && monitor.selected() == config.count() - columns, "row up");
+    check(key(ExKeyCode::Down) && monitor.selected() == 0, "row down");
+    check(key(ExKeyCode::Left) && monitor.selected() == lastId, "previous");
+    check(key(ExKeyCode::Right) && monitor.selected() == 0, "next");
     checkRedraw(window, *view);
     for (const auto size : {ExSize(803, 507), ExSize(157, 84), ExSize(1117, 641)}) {
         check(host.resizeHeadless(size.w, size.h), "resize");
@@ -90,14 +90,14 @@ void checkGrid(EtHost& host, int columns, int rows)
     }
     const auto life = view->lifetime();
     host.close();
-    check(life.expired() && !key(EtKeyCode::Home), "release screen and keyboard connection");
+    check(life.expired() && !key(ExKeyCode::Home), "release screen and keyboard connection");
 }
 
 } // namespace
 
 int main(int argc, char* argv[])
 {
-    EtHost host(argc, argv);
+    ExHost host(argc, argv);
     checkGrid(host, 5, 5);
     checkGrid(host, 3, 2);
     checkGrid(host, 1, 1);

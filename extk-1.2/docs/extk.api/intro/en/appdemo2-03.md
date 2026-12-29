@@ -47,8 +47,8 @@ You can send `key f4` and `key esc` using [Commands and input automation](appdem
 
 All [`WatchApp` and `WatchGui`](../../../../appdemo2/src/watch.h) inherit `ExWatch`.
 [Linux `main()` and Windows `WinMain()`](../../../../appdemo2/src/appdemo2.cpp) passes `ExApp::init()` to `&gWatchApp`.
-[ExInitProcess()](../../../../libex2/exthread.cpp) associates the Main Watch with the main thread.
-While [ExApp::runGui()](../../../../libex2/exapp.cpp) is running, `exWatchMain` points to `gWatchApp` and `exWatchDisp` and `exWatchLast` to `gWatchGui`.
+[ExInitProcess()](../../../../libex2/excu/exthread.cpp) associates the Main Watch with the main thread.
+While [ExApp::runGui()](../../../../libex2/extk/exapp.cpp) is running, `exWatchMain` points to `gWatchApp` and `exWatchDisp` and `exWatchLast` to `gWatchGui`.
 The main thread reads the FIFO or pipe for standard input and command, and the GUI thread handles command and screen input in `ExMainLoop()`.
 
 [App Entry Point](../../../../appdemo2/src/appdemo2.cpp) · [Reset Device](../../../../appdemo2/src/watch.cpp)
@@ -68,7 +68,7 @@ The main thread reads the FIFO or pipe for standard input and command, and the G
 `init(16U, 0U)`'s second argument `0U`, which is called from `WatchApp::runApp()`, means it is currently running on thread. Call `ExApp::runGui()` with Main Watch's lock unlocked.
 `ExApp::runGui()` initializes `gWatchGui` and runs the entry lambda on the GUI thread with its watch lock held. The lambda calls `gWatchGui.runGui()`. Each watch releases its own lock while waiting for I/O and reacquires it when the wait ends.
 
-[Reset app](../../../../appdemo2/src/appdemo2.cpp) · [ExWatch::init](../../../../libex2/exwatch.cpp) · [Lock and Wake](../../../../libex2/exwatch.h)
+[Reset app](../../../../appdemo2/src/appdemo2.cpp) · [ExWatch::init](../../../../libex2/excu/exwatch.cpp) · [Lock and Wake](../../../../libex2/excu/exwatch.h)
 
 ### The widget canvas and the output device
 
@@ -113,9 +113,9 @@ The clock in the title bar keeps ticking while the popup is open. When it closes
 
 ![A nested modal loop on the GUI thread displays the time read by the Main Watch while the F4 handler is still active. Esc restores the previous focus and returns to the outer key handler.](img/appdemo2-03-02-event-loop.svg)
 
-When the outer loop starting with [ExMainLoop()](../../../../libex2/exapp.cpp) passes F4, [WndMain::onFilter()](../../../../appdemo2/src/view/wndmain.cpp) calls `openPopup(POPUP_LIST)`.
-[EtDialog::exec(gWatchGui, &btn_ok)](../../../../libextk/etdialog.cpp) called by [WgtListPopup::askModal()](../../../../appdemo2/src/view/wgtlistpopup.cpp) registers a separate `ExModalCtrl` with `beginModal()`.
-Next, focus on the confirmation button and call **The same GUI thread** to [runModal()](../../../../libex2/exwatch.cpp) again.
+When the outer loop starting with [ExMainLoop()](../../../../libex2/extk/exapp.cpp) passes F4, [WndMain::onFilter()](../../../../appdemo2/src/view/wndmain.cpp) calls `openPopup(POPUP_LIST)`.
+[ExDialog::exec(gWatchGui, &btn_ok)](../../../../libex2/exux/exdialog.cpp) called by [WgtListPopup::askModal()](../../../../appdemo2/src/view/wgtlistpopup.cpp) registers a separate `ExModalCtrl` with `beginModal()`.
+Next, focus on the confirmation button and call **The same GUI thread** to [runModal()](../../../../libex2/extk/exmodal.cpp) again.
 You can check the processing order of a period and the processing limit of message and timer in [Basic and GUI loops in libex2](libex2-03.md#1-the-default-loop-and-the-gui-loop).
 
 ### Why the clock keeps ticking while the list view is open
@@ -124,13 +124,13 @@ You can check the processing order of a period and the processing limit of messa
 On Linux, [WatchGui::postFrame()](../../../../appdemo2/src/watch.cpp), and on Windows, [`WM_APP_FRAME`](../../../../appdemo2/src/view/wndmain.cpp) informs GUI thread that there is a new display value.
 The nested loop can receive this notification before the F4 handler returns. [presentFrame()](../../../../appdemo2/src/view/wndmain.cpp) passes the latest time to `onClock()`, which updates the clock and status display.
 
-Pressing Esc calls [EtDialog::onKeyDown()](../../../../libextk/etdialog.cpp) to [Cancel button callback](../../../../appdemo2/src/view/wgtlistpopup.cpp).
+Pressing Esc calls [ExDialog::onKeyDown()](../../../../libex2/exux/exdialog.cpp) to [Cancel button callback](../../../../appdemo2/src/view/wgtlistpopup.cpp).
 After `reject()` and `gWatchGui.endModal()` responds to the inner loop, `exec()` hides the popup and restores the old focus.
 Now `askModal()` returns `-1`, and the [WndMain::showListDemo()](../../../../appdemo2/src/view/wndmain.cpp) outside shows the cancellation result in the status bar.
 You can also check the behavior of opening the editor above the user list view in [Message filters and modal popups](appdemo2-08.md).
 
 The way two threads wait for input depends on the operating system.
-On Linux, the watches wait on [file descriptors](../../../../libex2/exwatch.cpp). On [Windows](../../../../libex2/exwatch_w32.cpp), the Main Watch waits on event handles with `WaitForMultipleObjects()`. The GUI thread waits for both handles and window messages with `MsgWaitForMultipleObjectsEx()`.
+On Linux, the watches wait on [file descriptors](../../../../libex2/excu/exwatch.cpp). On [Windows](../../../../libex2/excu/exwatch_w32.cpp), the Main Watch waits on event handles with `WaitForMultipleObjects()`. The GUI thread waits for both handles and window messages with `MsgWaitForMultipleObjectsEx()`.
 Moving or resizing a window on Windows can delay the GUI loop. The Main Watch keeps reading commands and calculating display values. When the GUI loop resumes, it runs the commands. Delivery of `WM_APP_FRAME` triggers an update of the clock, robot, and cursor.
 
 ## 4. How device input reaches the window
@@ -143,7 +143,7 @@ You can press F4 on X11 or send the `key f4` command with standard input. In bot
 
 | Input | Convert | Value to check in the window |
 | --- | --- | --- |
-| [X11 keyboard](../../../../appdemo2/src/watch.cpp) | The supported key symbols are sent to `WM_KEYDOWN` and `WM_KEYUP`. The UTF-8 confirmation string returned by [XIM input method](../../../../libextk/ettextinput.cpp) is sent to `WM_CHAR` per Unicode character. | `wParam` contains a virtual key or letter code. The key message contains Shift or `lParam`. |
+| [X11 keyboard](../../../../appdemo2/src/watch.cpp) | The supported key symbols are sent to `WM_KEYDOWN` and `WM_KEYUP`. The UTF-8 confirmation string returned by [XIM input method](../../../../libex2/exux/extextinput.cpp) is sent to `WM_CHAR` per Unicode character. | `wParam` contains a virtual key or letter code. The key message contains Shift or `lParam`. |
 | [X11 pointer](../../../../appdemo2/src/watch.cpp) | Keep left-button press and release events. Coalesce consecutive moves at the latest position. | `pt` uses window coordinates. For wheel input, `WM_APP_LIST_WHEEL` carries −3 rows for up or +3 rows for down in `lParam`. |
 | [Windows keyboard and wheels](../../../../appdemo2/src/view/wndmain.cpp) | Converts the Shift state and wheel coordinates before recording. The combination and confirmation string passed by IME is sent to [Name field](../../../../appdemo2/src/view/wgtuseredit.cpp). | The `lParam` of the key message contains the Shift state, and the `WM_APP_LIST_WHEEL` of the `lParam` contains the number of rows to move. |
 | fb0 touch | At `SYN_REPORT`, compare the axis values and contact state to generate a press, move, or release. | [TouchCalib()](../../../../appdemo2/src/message.cpp) applies axis swapping and inversion, then reverses the screen rotation to convert physical coordinates to logical coordinates. |
@@ -151,20 +151,23 @@ You can press F4 on X11 or send the `key f4` command with standard input. In bot
 
 ### Adding messages to the queue and taking them out
 
-[X11 Pointer Processor](../../../../appdemo2/src/watch.cpp) merges successive `MotionNotify`s of the same window into the last **The X11 event** coordinates. The message containing the window coordinates is sent to `ExPostMessage(em)`, so it will not be merged again in the GUI queue.
-[Touch and Composite Pointer Processor](../../../../appdemo2/src/message.cpp) transfers to `ExPostMessage(em, throttle)`.
-Touch and synthetic drag do not combine successive moves over `false`. `click` uses `true`, which is [Default](../../../../appdemo2/src/message.h), but it only sends push and push, so there is no combined movement.
+The [X11 pointer handler](../../../../appdemo2/src/watch.cpp) combines consecutive `MotionNotify` events for the same window while reading X11 input. It posts the last position with `ExPostMessage(em)`, so the GUI queue preserves that sample.
+The [touch and synthetic pointer handler](../../../../appdemo2/src/message.cpp) calls `ExPostMessage(em, throttle)`.
+Touch events and synthetic drags pass `false` to preserve consecutive moves. A `click` uses the [default](../../../../appdemo2/src/message.h) of `true` but sends only a press and a release, so there are no moves to merge.
 
-[Message Queue](../../../../libex2/exmessage.cpp) copies the message and wakes up the `gWatchGui` that `exWatchDisp` points to.
+The [message queue](../../../../libex2/extk/exmessage.cpp) copies the message and wakes `gWatchGui`, the watch that `exWatchDisp` points to. Subsequent messages share that wakeup until the queue empties.
 [ExPostMessage()](../../../refdoc/en/api/Global.md#expostmessage)'s return value is whether the post was successful. The result of the window callback will be determined later.
-The way [ExWatch::dispatch()](../../../../libex2/exwatch.cpp) pulls messages varies from platform to platform.
 
-- On Linux, [ExPeekMessage(&msg)](../../../refdoc/en/api/Global.md#expeekmessage) takes the following message from the internal queue and copies it to `msg`.
-- On Windows, `exMsgList.getMessage(&msg)` preserves the `pt` and cancel flags of internal messages. On every eighth turn, `PeekMessageW()` checks the operating system queue first, and processes the internal message if it is empty. If the internal queue is empty on another turn, the operating system queue is checked. Native messages other than `WM_QUIT` call `TranslateMessage()` and `DispatchMessageW()`.
+If the queue is full, [`WatchGui::postX11()`](../../../../appdemo2/src/watch.cpp) saves unsent messages from the current X11 event in `x11_pending`. The next call processes these messages first. [`LcdOut::onFlush()`](../../../../appdemo2/src/lcdout.cpp) checks for pending messages and buffered Xlib input even when there is nothing to draw.
 
-General internal messages are handled by [DefWndProc()](../../../../libex2/exwproc.cpp). If `hwnd` is `None`, use the registered main window.
+The way [ExWatch::dispatch()](../../../../libex2/extk/exmodal.cpp) pulls messages varies from platform to platform.
 
-After finding the window, proceed in [Window filter → Basic processing → Window handler](../../../../libex2/exwproc.cpp) order.
+- On Linux, [ExPeekMessage(msg)](../../../refdoc/en/api/Global.md#expeekmessage) takes the following message from the internal queue and copies it to `msg`.
+- On Windows, `exMsgList.getMessage(msg)` preserves the `pt` and cancel flags of internal messages. On every eighth turn, `PeekMessageW()` checks the operating system queue first, and processes the internal message if it is empty. If the internal queue is empty on another turn, the operating system queue is checked. Native messages other than `WM_QUIT` call `TranslateMessage()` and `DispatchMessageW()`.
+
+General internal messages are handled by [DefWndProc()](../../../../libex2/extk/exwproc.cpp). If `hwnd` is `None`, use the registered main window.
+
+After finding the window, proceed in [Window filter → Basic processing → Window handler](../../../../libex2/extk/exwproc.cpp) order.
 If the filter returns `Ex_Break`, the next processing of that message is omitted.
 For example, F4 is handled directly by `WndMain::onFilter()`. The `list` command issues the `WM_APP_SHOW`
 [WndMain::onHandler()](../../../../appdemo2/src/view/wndmain.cpp) arrives at the same `openPopup()`.
@@ -173,16 +176,16 @@ For example, F4 is handled directly by `WndMain::onFilter()`. The `list` command
 
 | Behavior | Factory Tour | End Range |
 | --- | --- | --- |
-| Esc in list view demo | [EtDialog](../../../../libextk/etdialog.cpp) terminates the current modal loop and restores the previous focus. | Current List View Popup |
-| Esc or `quit` on the normal screen | [ExQuitMainLoop()](../../../../libex2/exapp.cpp) calls `gWatchGui.setHalt()`. | Full GUI loop |
-| `halt` | Call [setHalt()](../../../../libex2/exwatch.cpp) directly to `gWatchGui`. | Full GUI loop |
+| Esc in list view demo | [ExDialog](../../../../libex2/exux/exdialog.cpp) terminates the current modal loop and restores the previous focus. | Current List View Popup |
+| Esc or `quit` on the normal screen | [ExQuitMainLoop()](../../../../libex2/extk/exapp.cpp) calls `gWatchGui.setHalt()`. | Full GUI loop |
+| `halt` | Call [setHalt()](../../../../libex2/excu/exwatch.cpp) directly to `gWatchGui`. | Full GUI loop |
 
 [Clean code in your app](../../../../appdemo2/src/appdemo2.cpp) ensures the next order.
 
 1. On leaving `run_window()`, [`WndMain::stopDisplay()`](../../../../appdemo2/src/view/wndmain.cpp) acquires the Main Watch lock and releases the display timer. [InputRecording::finish()](../../../../appdemo2/src/inputrecording.cpp) closes the recording stream and stops the replay timer.
 2. Call `window->destroy()` and `ExApp::collect()` while the output device and `gWatchGui` are valid and release the window object. [Robot Page](../../../../appdemo2/src/view/wgtpages.cpp)'s worker thread will also be terminated.
 3. If there is any registration left in the fixed pool and command list, set the exit code to `EXIT_FAILURE`. In GUI thread, call `gLcdOut.fini()` and [`WatchGui::cleanup()`](../../../../appdemo2/src/watch.cpp). In fb0, you first release the Cairo surface and then the framebuffer mapping.
-4. When `WatchGui::runGui()` returns, the Main Watch stops. The main thread joins the GUI thread in `ExApp::runGui()`. [`WatchApp::cleanup()`](../../../../appdemo2/src/watch.cpp) and [`finiRes()`](../../../../appdemo2/src/res.cpp) release command input and resources. Only on normal exit does `saveEnv()` merge changed settings into the latest INI file. Finally, `gWatchApp.fini()` cleans up the Main Watch and [ExApp::fini()](../../../../libex2/exapp.cpp) completes process cleanup.
+4. When `WatchGui::runGui()` returns, the Main Watch stops. The main thread joins the GUI thread in `ExApp::runGui()`. [`WatchApp::cleanup()`](../../../../appdemo2/src/watch.cpp) and [`finiRes()`](../../../../appdemo2/src/res.cpp) release command input and resources. Only on normal exit does `saveEnv()` merge changed settings into the latest INI file. Finally, `gWatchApp.fini()` cleans up the Main Watch and [ExApp::fini()](../../../../libex2/extk/exapp.cpp) completes process cleanup.
 
 ## 6. Exercise · Compare message paths
 
@@ -200,7 +203,7 @@ You can see that the key input and command enter different paths and open the sa
 
 | Symptom | Where to check first |
 | --- | --- |
-| The X11 window does not open. | Check if your [X11 Connection](../../../../libex2/exapp.cpp) supports `DISPLAY`, 24 or 32 screen depth, or TrueColor. |
+| The X11 window does not open. | Check if your [X11 Connection](../../../../libex2/extk/exapp.cpp) supports `DISPLAY`, 24 or 32 screen depth, or TrueColor. |
 | Only fb0 shows. | Make sure the [Device Paths](../../../../appdemo2/src/watch.cpp) fits the real touch device and the [Axiom Lookup](../../../../appdemo2/src/watch.cpp) succeeds. |
 | Changing the size of the X11 window or drawing again is different than expected. | Follow [ConfigureNotify/Expose Conversion](../../../../appdemo2/src/watch.cpp) and [Drawing and partial updates](appdemo2-06.md). |
 | I wonder about the wheel direction or the touch cancel operation. | Check the wheel coordinate determination and [Touch Cancel message](../../../../appdemo2/src/message.cpp) in [Special event handlers](appdemo2-10.md). |

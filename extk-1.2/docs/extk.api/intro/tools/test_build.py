@@ -94,6 +94,11 @@ class PublicationTest(unittest.TestCase):
         self.assertEqual(len(set(urls.values())), 54)
         self.assertTrue(all(urls.values()))
         self.check_blog_links(files)
+        images = [link for link in Page(files["posts/13.html"].encode()).links
+                  if link.startswith("../images/libex2-05/")]
+        for link in set(images):
+            self.assertEqual(images.count(link), 2)
+            self.assertTrue(files[link[3:]].startswith(b"\x89PNG\r\n\x1a\n"))
         for key in urls:
             page = Page(files[f"posts/{key}.html"].encode())
             self.assertFalse(any("bo_table=free" in u for u in page.links))
@@ -129,7 +134,7 @@ class PublicationTest(unittest.TestCase):
             self.assertEqual(len(page.links), len(preview.links) - 1)
             for actual, local in zip(page.links, preview.links[1:]):
                 link = urlsplit(local)
-                if link.scheme or not link.path:
+                if link.scheme or not link.path or link.path.endswith(".png"):
                     self.assertEqual(actual, local)
                     continue
                 other = Path(link.path).stem

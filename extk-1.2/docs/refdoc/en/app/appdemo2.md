@@ -52,11 +52,11 @@ To write the changes to disk, press **Save** in the user list view as well. In t
 `Esc` to discard changes made since you opened it. If another instance has already updated the profiles
 and a save conflict occurs, reopen the list to see the latest data.
 
-The [user list view](../../../../appdemo2/src/view/wgtuserlistpopup.cpp) keeps a working copy in `draft`. [EtListView](../api/EtListView.md#setmodel) reads the names being edited from the model. When the list view closes, it detaches the model with `setModel(nullptr)` before clearing the draft. Try saving and canceling in the [modal dialog tutorial](../../../extk.api/intro/en/appdemo2-08.md).
+The [user list view](../../../../appdemo2/src/view/wgtuserlistpopup.cpp) keeps a working copy in `draft`. [ExListView](../api/ExListView.md#setmodel) reads the names being edited from the model. When the list view closes, it detaches the model with `setModel(nullptr)` before clearing the draft. Try saving and canceling in the [modal dialog tutorial](../../../extk.api/intro/en/appdemo2-08.md).
 
-Press `F2` to watch the robot, then pause it or change the speed. The [animation page](../../../../appdemo2/src/view/wgtpages.cpp) uses `ExTimer` to calculate the phase on the main thread from elapsed time in 50 ms ticks. A worker draws the robot into an [EtSurface](../api/EtSurface.md) using a copy of the next pose and colors. The GUI thread presents only frames that match the current phase. If no frame is ready, as at startup or after a resize, or if the GUI skips a tick, the stage draws the current pose directly.
+Press `F2` to watch the robot, then pause it or change the speed. The [animation page](../../../../appdemo2/src/view/wgtpages.cpp) uses `ExTimer` to calculate the phase on the main thread from elapsed time in 50 ms ticks. A worker draws the robot into an [ExSurface](../api/ExSurface.md) using a copy of the next pose and colors. The GUI thread presents only frames that match the current phase. If no frame is ready, as at startup or after a resize, or if the GUI skips a tick, the stage draws the current pose directly.
 
-In the name editor, select the [built-in Dubeolsik keyboard](../api/EtHangulInput.md). Type `gkrry` for 학교 or `gkRy` for 하꾜. Leave the editor in English mode to use the system Korean input method. [Text input](../api/EtTextInput.md) previews XIM and Windows IME composition and inserts committed characters into the name. Names allow up to 32 Unicode code points. Movement and deletion follow [grapheme boundaries](../api/EtTextLayout.md#etgraphemeboundaries).
+In the name editor, select the [built-in Dubeolsik keyboard](../api/ExHangulInput.md). Type `gkrry` for 학교 or `gkRy` for 하꾜. Leave the editor in English mode to use the system Korean input method. [Text input](../api/ExTextInput.md) previews XIM and Windows IME composition and inserts committed characters into the name. Names allow up to 32 Unicode code points. Movement and deletion follow [grapheme boundaries](../api/ExTextLayout.md#exgraphemeboundaries).
 
 ## Controls
 
@@ -81,7 +81,7 @@ When a dialog is open, only widgets in the frontmost dialog accept input.
 | `dp msg [LEVEL]`, `dp cbtrk [LEVEL]` | Trace app messages and callbacks. Omitting the level sets it to 0. |
 | `dp evt [LEVEL]`, `dp fps [LEVEL]` | Trace input and output clips in debug builds. |
 | `widget [activate] PATH`, `widget focus PATH` | Activate a widget or give it focus. Supply a path of 1 to 255 bytes, separating names with `/` as in `menu/menu_6`. |
-| `key NAME`, `click X Y`, `drag X1 Y1 X2 Y2` | Send a keystroke, tap, or drag. Use window coordinates for taps and drags. The recorder includes these events. Save direct commands such as `page` and `widget` in a separate script. |
+| `key NAME`, `click X Y`, `drag X1 Y1 X2 Y2` | Send a keystroke, tap, or drag. Use a key name or a decimal or hexadecimal key code. `key down`, `key 40`, and `key 0x28` send the same key. Use window coordinates for taps and drags. The recorder includes these events. Save direct commands such as `page` and `widget` in a separate script. |
 | `capture FILE` | Apply pending drawing operations and save the window canvas to a new PNG file. If the path contains spaces, type it unchanged after the command. |
 | `quit`, `halt` | Request a normal exit. When supplying input from a file or pipe, put either command on the last line to exit automatically. |
 
@@ -90,7 +90,7 @@ In a debug build, `dp fps 0` makes the [output handler](../../../../appdemo2/src
 ## Environment
 
 - On Windows the initial client area is 800 × 480 pixels by default. Resizing replaces the canvas. On exposure, `WM_PAINT` restores the last frame. The list scrolls three rows per wheel detent and accumulates smaller deltas.
-- The X11 build connects to the X server specified by `DISPLAY`. The default is `:0.0`. [X11 initialization](../../../../libex2/exapp.cpp) requires a 24-bit or 32-bit `TrueColor` screen. The default window size is 800 × 480 pixels and the minimum is 640 × 360.
+- The X11 build connects to the X server specified by `DISPLAY`. The default is `:0.0`. [X11 initialization](../../../../libex2/extk/exapp.cpp) requires a 24-bit or 32-bit `TrueColor` screen. The default window size is 800 × 480 pixels and the minimum is 640 × 360.
 - The fb0 build requires read and write access to `/dev/fb0` with 32-bit pixels. If the application cannot read touch events from `/dev/input/event2`, use commands to control it.
 - With fb0 rotation set to 90 or 270 degrees, the logical width and height swap. Captures save the canvas before rotation.
 
@@ -183,9 +183,9 @@ Both Windows builds accept `--record FILE` and `--replay FILE`. See the [automat
 
 Set `appdemo2` as the startup project in the [Visual Studio 2022](../../../../build-vs2022/extk-1.2-x64.sln) or [Visual Studio 2026](../../../../build-vs2026/extk-1.2-vs2026.sln) solution. Select `Debug | x64` or `Release | x64` and press `F5`. The default build uses Cairo and the ICU library included in Windows 10 version 1903 and later.
 
-To use [HarfBuzz](../api/EtTextLayout.md#shape) with FreeType fonts, pass `/p:ExtkUseHarfBuzz=true` to MSBuild or set the `ExtkUseHarfBuzz` environment variable to `true` before starting Visual Studio. Set [EXTK_TEXT_ROOT](../../../../mkcore/extk-text.props) to the x64 installation directory for HarfBuzz with FreeType support and ICU. If you leave it unset, the build uses the solution’s `extk` directory when it finds `extk/include/harfbuzz/hb-ft.h` there.
+`drawText()` positions glyphs with [AppTextLayout](../../../../appdemo2/src/view/drawing.cpp). To use HarfBuzz with FreeType fonts, pass `/p:ExtkUseHarfBuzz=true` to MSBuild or set the `ExtkUseHarfBuzz` environment variable to `true` before starting Visual Studio. Set [EXTK_TEXT_ROOT](../../../../mkcore/extk-text.props) to the x64 installation directory for HarfBuzz with FreeType support and ICU. If you leave it unset, the build uses the solution’s `extk` directory when it finds `extk/include/harfbuzz/hb-ft.h` there.
 
-The default `ExtkUseHarfBuzz=false` configuration uses `icu.h` and `icu.lib` from the Windows SDK. Setting the option to `true` requires `harfbuzz.lib` with FreeType support, `icuuc.lib`, and `icuin.lib`. Rebuild the library and application with the same setting. See the [text layout example](../api/EtTextLayout.md#examples) for Hangul boundaries and NFC results.
+The default `ExtkUseHarfBuzz=false` configuration uses `icu.h` and `icu.lib` from the Windows SDK. Setting the option to `true` requires `harfbuzz.lib` with FreeType support, `icuuc.lib`, and `icuin.lib`. Rebuild the library and application with the same setting. See the [text layout example](../api/ExTextLayout.md#examples) for Hangul boundaries and NFC results.
 
 #### MSYS2 MINGW64
 
@@ -208,4 +208,4 @@ GUI demo and input automation tool. Select X11 or fb0 in the Linux [Makefile](..
 
 [Options and commands](../../../../appdemo2/src/appdemo2.cpp) · [Input recording and playback](../../../../appdemo2/src/inputrecording.cpp) · [Screen capture](../../../../appdemo2/src/lcdout.cpp) · [Developer guide](../../../../appdemo2/README.en.md) · [Tutorials](../../../extk.api/intro/en/appdemo2-02.md)
 
-[EtSurface](../api/EtSurface.md) · [ExFocusScope](../api/ExFocusScope.md) · [EtDialog](../api/EtDialog.md) · [EtListView](../api/EtListView.md) · [ExScreenTransform](../api/ExScreenTransform.md)
+[ExSurface](../api/ExSurface.md) · [ExFocusScope](../api/ExFocusScope.md) · [ExDialog](../api/ExDialog.md) · [ExListView](../api/ExListView.md) · [ExScreenTransform](../api/ExScreenTransform.md)

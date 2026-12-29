@@ -1,15 +1,16 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
+#include "../../appcommon/appcr.h"
 #include "res.h"
 #include "env.h"
 #include <exiconv.h>
 #include <extools.h>
 #include <cstdio>
 #include <cstdlib>
-#ifdef EX_RENDER_EXGL
+#if !CONF_CAIRO
 #include <exglfont.h>
 #include <exglpack.h>
 
@@ -110,13 +111,13 @@ bool initRes()
     if (!hasResPath) return false;
 #endif
 
-#ifdef EX_RENDER_EXGL
+#if !CONF_CAIRO
     if (!exglLoadFonts(packPath("EXGL_FONTS", ".fonts").c_str())) {
         fprintf(stderr, "EXGL needs a valid .fonts pack (EXGL_FONTS).\n");
         return false;
     }
 #else
-    ExCairo::Face::initFtLib();
+    AppCr::Face::initFtLib();
 #endif
 
     // Balance the acquired font library or pack even if a later load throws.
@@ -129,7 +130,7 @@ bool initRes()
     if (!res.f.gothic.load(res.path.c_str(), "font/NanumGothic.ttf") ||
         !res.f.gothic_B.load(res.path.c_str(), "font/NanumGothicBold.ttf"))
         return false;
-#ifndef EX_RENDER_EXGL
+#if CONF_CAIRO
     if (!res.f.square.load(res.path.c_str(), "font/NanumSquareB.ttf") ||
         !res.f.square_B.load(res.path.c_str(), "font/NanumSquareEB.ttf"))
         return false;
@@ -158,7 +159,7 @@ bool initRes()
     //
 #ifdef EX_IMAGE_PACK
     ExImage* const images[] = { &res.i.bg0, &res.i.bg1 };
-    if (!ExGlPack::load(packPath("EXGL_IMAGES", ".images").c_str(), images, 2)) {
+    if (!ExglPack::load(packPath("EXGL_IMAGES", ".images").c_str(), images, 2)) {
         fprintf(stderr, "EXGL needs a valid .images pack (EXGL_IMAGES).\n");
 #else
     if (!img_init(&res.i.bg0, "img/S01090.bmp") ||
@@ -166,7 +167,7 @@ bool initRes()
 #endif
         return false;
     }
-#ifdef EX_RENDER_EXGL
+#if !CONF_CAIRO
     exglMarkReadOnly(res.i.bg1);
 #endif
 
@@ -184,13 +185,13 @@ bool finiRes() noexcept
     if (res.f.gothic_B.crf) res.f.gothic_B.destroy();
     res.i.bg0.clear();
     res.i.bg1.clear();
-#ifdef EX_RENDER_EXGL
+#if !CONF_CAIRO
     exglFreeFonts();
 #else
     if (res.f.square.crf) res.f.square.destroy();
     if (res.f.square_B.crf) res.f.square_B.destroy();
 
-    ExCairo::Face::finiFtLib();
+    AppCr::Face::finiFtLib();
 #endif
 
     return true;

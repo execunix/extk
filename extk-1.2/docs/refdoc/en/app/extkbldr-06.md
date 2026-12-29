@@ -9,7 +9,7 @@ In the [project from chapter 05](extkbldr-05.md), an XML link handles **설정 �
 **Key points**
 
 - When `generateProject()` runs again, it updates the code containing the project XML. By default it preserves the user-editable entry point and Makefile.
-- Binding a function with `EtDoc::bind()` in the entry point’s `onModule` callback reconnects the function to the new document whenever the dialog reopens.
+- Binding a function with `ExDoc::bind()` in the entry point’s `onModule` callback reconnects the function to the new document whenever the dialog reopens.
 - When you choose **빌드 및 실행** (Build and Run), the editor checks `ProjectBuildJob` every 100 ms. Successful `Build` and `Run` stages lead to `Done`. An error in either stage leads to `Failed`.
 
 ## Generate a project in a work directory
@@ -25,23 +25,23 @@ ls "$work"
 echo "$work"
 ```
 
-[generateProject()](../../../../extkbldr/src/projectgen.cpp) resolves the output location and names using `EtCodegenOptions`. Each `EtCodegenFile` records a path, contents, and whether the file belongs to the user. Compare the roles of the four files below.
+[generateProject()](../../../../extkbldr/src/projectgen.cpp) resolves the output location and names using `ExCodegenOptions`. Each `ExCodegenFile` records a path, contents, and whether the file belongs to the user. Compare the roles of the four files below.
 
 | File | Role | On regeneration |
 | --- | --- | --- |
 | `settings-demo_project.h` | Declares `SettingsDemoProject::load()` and `resourceDir()`. | Updated |
-| `settings-demo_project.cpp` | Embeds project and screen XML strings and supplies them to `EtProject::parse()`. | Updated |
-| `settings-demo_main.cpp` | On the GUI thread started by [`EtHost::runGui()`](../api/EtHost.md#rungui), `runWindow()` opens the window, binds module callbacks, and runs the event loop. | Existing file retained |
+| `settings-demo_project.cpp` | Embeds project and screen XML strings and supplies them to `ExProject::parse()`. | Updated |
+| `settings-demo_main.cpp` | On the GUI thread started by [`ExHost::runGui()`](../api/ExHost.md#rungui), `runWindow()` opens the window, binds module callbacks, and runs the event loop. | Existing file retained |
 | `settings-demo.mk` | Defines sources, libraries, and compiler options for the executable. | Existing file retained |
 
 Fonts and images remain separate files. By default, the generated app resolves resources from the project directory recorded during generation. If you move it, preserve the relative directory structure and pass the new base directory as the executable’s first argument.
 
 ## Bind a handler to the ordinary button
 
-In `settings-demo_main.cpp`, replace the `Use doc.bind` comment inside the `app.onModule` lambda with this code and save the file. [EtDoc::bind()](../../../../libextk/etdoc.h) connects the function to widgets that use this handler name in the current document. Each newly built module invokes `onModule`, so a reopened dialog can receive bindings for its new document.
+In `settings-demo_main.cpp`, replace the `Use doc.bind` comment inside the `app.onModule` lambda with this code and save the file. [ExDoc::bind()](../../../../libex2/exux/exdoc.h) connects the function to widgets that use this handler name in the current document. Each newly built module invokes `onModule`, so a reopened dialog can receive bindings for its new document.
 
 ```cpp
-doc.bind("showMessage", [](EtWidget&, int32) {
+doc.bind("showMessage", [](ExBasic&, int32) {
     std::fputs("showMessage clicked\n", stderr);
 });
 ```

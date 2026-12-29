@@ -4,7 +4,7 @@
 
 Associate the Main Watch with the main thread, manage the X11 connection and the lifetime of each `ExWindow`, and terminate the process.
 
-[libex2/exapp.h](../../../../libex2/exapp.h) · [libex2/exapp.cpp](../../../../libex2/exapp.cpp) · [libex2/exthread.cpp](../../../../libex2/exthread.cpp) · [libex2/exwatch.cpp](../../../../libex2/exwatch.cpp)
+[libex2/extk/exapp.h](../../../../libex2/extk/exapp.h) · [libex2/extk/exapp.cpp](../../../../libex2/extk/exapp.cpp) · [libex2/excu/exthread.cpp](../../../../libex2/excu/exthread.cpp) · [libex2/excu/exwatch.cpp](../../../../libex2/excu/exwatch.cpp) · [libex2/extk/exmodal.cpp](../../../../libex2/extk/exmodal.cpp)
 
 [`init`](#init) · [`runGui`](#rungui) · [`mainWnd`](#mainwnd) · [`initX11`](#initx11) · [`finiX11`](#finix11) · [`collect`](#collect) · [`fini`](#fini)
 
@@ -15,7 +15,7 @@ Initialize the library and associate the Main Watch with the calling thread.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 #ifdef WIN32
 static void init(ExWatch* self, HINSTANCE hInstance, HINSTANCE hPrevInstance,
@@ -63,7 +63,7 @@ Process common I/O on the main thread and run the GUI on a second thread.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static int32 runGui(ExWatch& gui, int32 (*entry)(void*), void* data = nullptr,
                     size_t maxIomux = 256U);
@@ -98,7 +98,7 @@ Linux and Windows. Call on the registered main thread.
 
 **See also**
 
-[`ExWatch::init`](ExWatch.md#init) · [`ExQuitMainLoop`](Global.md#exquitmainloop) · [`EtHost::runGui`](EtHost.md#rungui) · [Examples](#examples)
+[`ExWatch::init`](ExWatch.md#init) · [`ExQuitMainLoop`](Global.md#exquitmainloop) · [`ExHost::runGui`](ExHost.md#rungui) · [Examples](#examples)
 
 ## mainWnd
 
@@ -107,7 +107,7 @@ Select the default message destination and the window to flush automatically.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static ExWindow* mainWnd;
 ```
@@ -141,7 +141,7 @@ Open the X server connection and query the default screen.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static bool initX11(ExWatch* watch);
 ```
@@ -179,7 +179,7 @@ Release X11 input resources and close the display connection.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static bool finiX11(ExWatch* watch);
 ```
@@ -215,7 +215,7 @@ Destroy detached windows and reclaim widgets scheduled for deletion.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static void collect();
 ```
@@ -226,7 +226,12 @@ static void collect();
 
 **Description**
 
-Calls `destroy()` on each `ExWindow` pending detachment, then uses `delete` on the widgets in the deletion list. Objects allocated by `create()` have `Ex_FreeMemory` set and join this list when destroyed. The caller controls the lifetime of stack objects.
+Drains pending window closures before reclaiming each widget.
+The two intrusive queues ignore duplicate entries.
+`create()` marks objects with `Ex_FreeMemory` for deferred deletion.
+An owner-managed widget can register a [reclaimer](ExWidget.md#destroy).
+Calls to `collect()` during subtree destruction, X11 destroy callbacks or collection
+defer work to the outer or next collection pass.
 
 With a main window, the GUI loop collects after `flush()`. Collection also runs on leaving a modal loop, so recheck widget lifetimes after nested loops. Calling this function directly inside a callback can delete the object executing it. Use it for final cleanup after the loop exits and you have destroyed the remaining windows.
 
@@ -249,7 +254,7 @@ Release process-wide resources and terminate the application.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static void fini(int32 retCode);
 ```
@@ -287,7 +292,7 @@ Application startup and shutdown. Call from the main thread.
 On Linux, the Main Watch waits for I/O while a one-shot timer on the GUI thread requests shutdown. The example runs without an X display or framebuffer.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 #include <cstdio>
 #include <cstdlib>
@@ -327,7 +332,7 @@ The timer requests termination after about 10 ms. A normal run prints `status=0`
 Call `openDisplay(gui)` once with the initialized `exWatchDisp` locked. A registration failure also closes the connection.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 #ifdef CONF_X11
 bool openDisplay(ExWatch& gui) {

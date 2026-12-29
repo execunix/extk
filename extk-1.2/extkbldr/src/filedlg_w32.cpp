@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MPL-2.0
  */
 
 // FileDialog for Windows: the common file dialog (comdlg32).
@@ -21,7 +21,7 @@ struct FileDialog::Impl {
     bool open = false;
 };
 
-FileDialog::FileDialog(EtHost& h) : host(h), impl(std::make_unique<Impl>()) {}
+FileDialog::FileDialog(ExHost& h) : host(h), impl(std::make_unique<Impl>()) {}
 
 FileDialog::~FileDialog() = default;
 
@@ -37,7 +37,7 @@ void FileDialog::cancel() {
     // the dialog is modal: it is never open when the caller can run
 }
 
-bool FileDialog::key(const EtKey&) { return false; }
+bool FileDialog::key(const ExKey&) { return false; }
 bool FileDialog::button(int, int32, int32) { return false; }
 void FileDialog::resize(int32, int32) {}
 void FileDialog::setFontOffset(int32) {}

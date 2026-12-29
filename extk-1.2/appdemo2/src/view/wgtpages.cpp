@@ -1,8 +1,9 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
+#include "../../../appcommon/appcr.h"
 #include "../osal/osal.h"
 #include <algorithm>
 #include <cmath>
@@ -35,22 +36,22 @@ namespace demo2 {
  * @param heading 패널 위쪽에 배치할 제목.
  * @return 캔버스 좌표계에서 제목과 여백을 제외한 본문 사각형.
  */
-static ExCairo::Rect pageBody(ExCairo& cr, const ExWgtRes* const wgtres,
+static AppCr::Rect pageBody(AppCr& cr, const ExWgtRes* const wgtres,
                               const char* const heading)
 {
-    const ExCairo::Rect all(wgtres->calcRect());
+    const AppCr::Rect all(wgtres->calcRect());
 
     drawPane(cr, all, 8., res.c.pane, res.c.line);
 
-    ExCairo::Rect rc(all);
+    AppCr::Rect rc(all);
     rc.x += 20.;
     rc.w -= 40.;
     rc.y += 14.;
     rc.h = 28.;
-    drawText(cr, heading, rc, 20., res.c.fg, ExCairo::Left | ExCairo::VCenter, true);
+    drawText(cr, heading, rc, 20., res.c.fg, AppCr::Left | AppCr::VCenter, true);
 
     // the body, below the heading
-    ExCairo::Rect body(all);
+    AppCr::Rect body(all);
     body.x += 20.;
     body.w -= 40.;
     body.y += 54.;
@@ -76,52 +77,52 @@ static constexpr int32 hit_margin_y = 10;
  */
 void WgtPageWidgets::onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
-    ExCairo cr(canvas, damage);
+    AppCr cr(canvas, damage);
 
     if (wgtres == this) {
-        const ExCairo::Rect body(pageBody(cr, wgtres, res.s.widgets_heading));
+        const AppCr::Rect body(pageBody(cr, wgtres, res.s.widgets_heading));
 
         char line[128];
-        ExCairo::Rect rc(body);
+        AppCr::Rect rc(body);
         rc.h = 20.;
         (void)snprintf(&line[0], sizeof(line), res.s.widgets_counter_fmt,
                        counter, counter_max);
-        drawText(cr, &line[0], rc, 16., res.c.fg, ExCairo::Left | ExCairo::VCenter);
+        drawText(cr, &line[0], rc, 16., res.c.fg, AppCr::Left | AppCr::VCenter);
 
         rc.y += 19.;
         const bool set = (btn_toggle.getFlags(Ex_Set) != 0U);
         (void)snprintf(&line[0], sizeof(line), res.s.widgets_toggle_fmt,
                        (set ? res.s.state_on : res.s.state_off),
                        (btn_reset.isEnabled() ? res.s.state_enabled : res.s.state_disabled));
-        drawText(cr, &line[0], rc, 16., res.c.fg_dim, ExCairo::Left | ExCairo::VCenter);
+        drawText(cr, &line[0], rc, 16., res.c.fg_dim, AppCr::Left | AppCr::VCenter);
 
         rc.y += 19.;
         drawText(cr, res.s.widgets_hold_hint,
-                 rc, 14., res.c.fg_dim, ExCairo::Left | ExCairo::VCenter);
+                 rc, 14., res.c.fg_dim, AppCr::Left | AppCr::VCenter);
     } else if (wgtres == &gauge) {
-        drawGauge(cr, ExCairo::Rect(wgtres->calcRect()), counter, counter_max);
+        drawGauge(cr, AppCr::Rect(wgtres->calcRect()), counter, counter_max);
     } else if (wgtres == &hit_demo) {
-        const ExCairo::Rect card(wgtres->calcRect());
+        const AppCr::Rect card(wgtres->calcRect());
         drawPane(cr, card, 6., res.c.bg, res.c.line);
 
         ExRect hit_area(hit_target.calcRect());
         hit_area.inset(-hit_margin_x, -hit_margin_y);
-        const ExCairo::Rect caption(card.x + 10., card.y + 7., hit_area.x - card.x - 20., 24.);
+        const AppCr::Rect caption(card.x + 10., card.y + 7., hit_area.x - card.x - 20., 24.);
         drawText(cr, res.s.widgets_hit_heading, caption, 15., res.c.fg,
-                 ExCairo::Left | ExCairo::VCenter, true);
+                 AppCr::Left | AppCr::VCenter, true);
         char line[64];
         (void)snprintf(line, sizeof(line), res.s.widgets_hit_count_fmt, hit_count);
-        drawText(cr, line, ExCairo::Rect(caption.x, card.y + 32., caption.w, 20.),
-                 13., res.c.fg_dim, ExCairo::Left | ExCairo::VCenter);
+        drawText(cr, line, AppCr::Rect(caption.x, card.y + 32., caption.w, 20.),
+                 13., res.c.fg_dim, AppCr::Left | AppCr::VCenter);
 
         constexpr float64 dash[] = { 4., 3. };
-        cr_set_dash(cr.cr(), dash, 2, 0.);
-        cr_set_line_width(cr.cr(), 1.4);
+        cairo_set_dash(cr.cr(), dash, 2, 0.);
+        cairo_set_line_width(cr.cr(), 1.4);
         setSourceColor(cr.cr(), res.c.accent);
-        cr_rectangle(cr.cr(), hit_area.x, hit_area.y, hit_area.w, hit_area.h);
-        cr_stroke(cr.cr());
+        cairo_rectangle(cr.cr(), hit_area.x, hit_area.y, hit_area.w, hit_area.h);
+        cairo_stroke(cr.cr());
     } else if (wgtres == &filter_demo) {
-        const ExCairo::Rect card(wgtres->calcRect());
+        const AppCr::Rect card(wgtres->calcRect());
         drawPane(cr, card, 6., res.c.bg, res.c.line);
 
         char line[128];
@@ -131,8 +132,8 @@ void WgtPageWidgets::onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRe
                            filter_point.x, filter_point.y);
             caption = line;
         }
-        drawText(cr, caption, ExCairo::Rect(card.x + 10., card.y + 35., card.w - 20., 19.),
-                 12., res.c.fg_dim, ExCairo::Left | ExCairo::VCenter);
+        drawText(cr, caption, AppCr::Rect(card.x + 10., card.y + 35., card.w - 20., 19.),
+                 12., res.c.fg_dim, AppCr::Left | AppCr::VCenter);
     } else {
         // the buttons draw themselves
     }
@@ -413,13 +414,13 @@ bool WgtPageWidgets::init(ExWidget* const parent)
  * @param radius 원의 반지름.
  * @param color 내부를 채울 색상과 알파.
  */
-static void drawToyCircle(cr_t* cr, float64 x, float64 y, float64 radius,
-                          const ExCairo::Color& color)
+static void drawToyCircle(cairo_t* cr, float64 x, float64 y, float64 radius,
+                          const AppCr::Color& color)
 {
-    cr_new_path(cr);
-    cr_arc(cr, x, y, radius, 0., 2. * pi);
+    cairo_new_path(cr);
+    cairo_arc(cr, x, y, radius, 0., 2. * pi);
     setSourceColor(cr, color);
-    cr_fill(cr);
+    cairo_fill(cr);
 }
 
 // Draw the robot around its feet, so the scene can scale without changing its pose.
@@ -434,31 +435,31 @@ static void drawToyCircle(cr_t* cr, float64 x, float64 y, float64 radius,
  * @param phase 표시등과 눈 상태에 사용하는 0부터 359까지의 도 단위 위상.
  * @param colors GUI에서 복사한 현재 스킨의 색상.
  */
-static void drawWindupRobot(ExCairo& cr, float64 angle, int32 phase, const Res::Colors& colors)
+static void drawWindupRobot(AppCr& cr, float64 angle, int32 phase, const Res::Colors& colors)
 {
-    cr_t* const crp = cr.cr();
-    const ExCairo::Color& outline = colors.toy_outline;
-    const ExCairo::Color& joint = colors.toy_joint;
-    const ExCairo::Color& gold = colors.toy_gold;
-    const ExCairo::Color& light = colors.toy_light;
+    cairo_t* const crp = cr.cr();
+    const AppCr::Color& outline = colors.toy_outline;
+    const AppCr::Color& joint = colors.toy_joint;
+    const AppCr::Color& gold = colors.toy_gold;
+    const AppCr::Color& light = colors.toy_light;
     const float64 stride = 10. * sin(2. * angle);
     const float64 lift = cos(2. * angle);
 
     // The key turns behind the body and the boots alternate as it walks.
-    cr_set_line_cap(crp, CR_LINE_CAP_ROUND);
-    cr_set_line_width(crp, 4.);
+    cairo_set_line_cap(crp, CAIRO_LINE_CAP_ROUND);
+    cairo_set_line_width(crp, 4.);
     setSourceColor(crp, gold);
-    cr_move_to(crp, 23., -56.);
-    cr_line_to(crp, 46., -56.);
-    cr_stroke(crp);
-    cr_save(crp);
-    cr_translate(crp, 46., -56.);
-    cr_rotate(crp, 2. * angle);
-    cr_arc(crp, 0., -7., 6., 0., 2. * pi);
-    cr_stroke(crp);
-    cr_arc(crp, 0., 7., 6., 0., 2. * pi);
-    cr_stroke(crp);
-    cr_restore(crp);
+    cairo_move_to(crp, 23., -56.);
+    cairo_line_to(crp, 46., -56.);
+    cairo_stroke(crp);
+    cairo_save(crp);
+    cairo_translate(crp, 46., -56.);
+    cairo_rotate(crp, 2. * angle);
+    cairo_arc(crp, 0., -7., 6., 0., 2. * pi);
+    cairo_stroke(crp);
+    cairo_arc(crp, 0., 7., 6., 0., 2. * pi);
+    cairo_stroke(crp);
+    cairo_restore(crp);
 
     for (const float64 side : {-1., 1.}) {
         const float64 hip = 13. * side;
@@ -466,43 +467,43 @@ static void drawWindupRobot(ExCairo& cr, float64 angle, int32 phase, const Res::
         const float64 foot_y = -std::max(0., side * lift * 8.);
         const float64 hand = (41. * side) - (.5 * stride);
         const float64 hand_y = -36. + (side * stride);
-        cr_set_line_width(crp, 7.);
+        cairo_set_line_width(crp, 7.);
         setSourceColor(crp, joint);
-        cr_move_to(crp, hip, -26.);
-        cr_line_to(crp, foot, foot_y - 8.);
-        cr_move_to(crp, 25. * side, -50.);
-        cr_line_to(crp, hand, hand_y);
-        cr_stroke(crp);
+        cairo_move_to(crp, hip, -26.);
+        cairo_line_to(crp, foot, foot_y - 8.);
+        cairo_move_to(crp, 25. * side, -50.);
+        cairo_line_to(crp, hand, hand_y);
+        cairo_stroke(crp);
         drawToyCircle(crp, hand, hand_y, 6., gold);
-        drawPane(cr, ExCairo::Rect(foot - 10., foot_y - 10., 20., 10.), 4.,
+        drawPane(cr, AppCr::Rect(foot - 10., foot_y - 10., 20., 10.), 4.,
                  joint, outline);
     }
 
-    drawPane(cr, ExCairo::Rect(-27., -62., 54., 39.), 9., colors.accent, outline);
-    drawPane(cr, ExCairo::Rect(-17., -52., 34., 18.), 5., outline, joint);
+    drawPane(cr, AppCr::Rect(-27., -62., 54., 39.), 9., colors.accent, outline);
+    drawPane(cr, AppCr::Rect(-17., -52., 34., 18.), 5., outline, joint);
     for (int32 i = 0; i < 3; ++i) {
         drawToyCircle(crp, (i - 1) * 9., -43., 2.6,
                       (i == (phase / 120)) ? gold : joint);
     }
 
     setSourceColor(crp, joint);
-    cr_set_line_width(crp, 3.);
-    cr_move_to(crp, 0., -99.);
-    cr_line_to(crp, 5., -112.);
-    cr_stroke(crp);
+    cairo_set_line_width(crp, 3.);
+    cairo_move_to(crp, 0., -99.);
+    cairo_line_to(crp, 5., -112.);
+    cairo_stroke(crp);
     drawToyCircle(crp, 5., -115., 4., gold);
-    drawPane(cr, ExCairo::Rect(-31., -101., 62., 42.), 10., colors.accent, outline);
-    drawPane(cr, ExCairo::Rect(-23., -93., 46., 29.), 7., outline, joint);
+    drawPane(cr, AppCr::Rect(-31., -101., 62., 42.), 10., colors.accent, outline);
+    drawPane(cr, AppCr::Rect(-23., -93., 46., 29.), 7., outline, joint);
     const float64 eye_height = (phase >= 78 && phase <= 102) ? 2. : 7.;
     for (const float64 x : {-11., 11.}) {
-        drawPane(cr, ExCairo::Rect(x - 2.5, -84. - eye_height / 2., 5., eye_height),
+        drawPane(cr, AppCr::Rect(x - 2.5, -84. - eye_height / 2., 5., eye_height),
                  2.5, light, light);
     }
     setSourceColor(crp, light);
-    cr_set_line_width(crp, 1.5);
-    cr_move_to(crp, -5., -76.);
-    cr_curve_to(crp, -3., -73., 3., -73., 5., -76.);
-    cr_stroke(crp);
+    cairo_set_line_width(crp, 1.5);
+    cairo_move_to(crp, -5., -76.);
+    cairo_curve_to(crp, -3., -73., 3., -73., 5., -76.);
+    cairo_stroke(crp);
 }
 
 // Stage-local coordinates preserve subpixel positioning when the sprite moves.
@@ -533,16 +534,16 @@ struct RobotPose {
                       static_cast<int32>(std::ceil(132. * scale)) + 2);
     }
 
-    void draw(ExCairo& cr, const Res::Colors& colors) const
+    void draw(AppCr& cr, const Res::Colors& colors) const
     {
         const float64 bob = 3. - 3. * cos(4. * angle);
-        cr_translate(cr, x, floor_y);
-        cr_scale(cr, scale, scale);
-        cr_save(cr);
-        cr_scale(cr, 1., .16);
+        cairo_translate(cr, x, floor_y);
+        cairo_scale(cr, scale, scale);
+        cairo_save(cr);
+        cairo_scale(cr, 1., .16);
         drawToyCircle(cr, 0., 0., 32. - bob, colors.toy_shadow);
-        cr_restore(cr);
-        cr_translate(cr, 0., -bob);
+        cairo_restore(cr);
+        cairo_translate(cr, 0., -bob);
         drawWindupRobot(cr, angle, phase, colors);
     }
 };
@@ -554,20 +555,20 @@ struct WgtPageAnim::RobotWorker {
         RobotPose pose;
         Res::Colors colors;
 
-        bool paint(cr_surface_t* image) const
+        bool paint(ExImage* image) const
         {
             const ExRect rc = pose.bounds();
             ExCanvas canvas;
-            canvas.cr = cr_create(image); // canvas owns the context, not the image
+            if (!canvas.init(rc.w, rc.h, {image->bits, image->getBitsSize(), image->bpl})) return false;
             const ExRegion clip(ExBox(0, 0, rc.w, rc.h));
-            ExCairo cr(&canvas, &clip);
-            cr_set_operator(cr, CR_OPERATOR_CLEAR);
-            cr_paint(cr);
-            cr_set_operator(cr, CR_OPERATOR_OVER);
-            cr_set_antialias(cr, CR_ANTIALIAS_GRAY);
-            cr_translate(cr, -rc.x, -rc.y);
+            AppCr cr(&canvas, &clip);
+            cairo_set_operator(cr, CAIRO_OPERATOR_CLEAR);
+            cairo_paint(cr);
+            cairo_set_operator(cr, CAIRO_OPERATOR_OVER);
+            cairo_set_antialias(cr, CAIRO_ANTIALIAS_GRAY);
+            cairo_translate(cr, -rc.x, -rc.y);
             pose.draw(cr, colors);
-            return cr_status(cr) == CR_STATUS_SUCCESS;
+            return cairo_status(cr) == CAIRO_STATUS_SUCCESS;
         }
     };
 
@@ -579,7 +580,7 @@ struct WgtPageAnim::RobotWorker {
     ExRect ready{0};
     std::thread thread;
 
-    explicit RobotWorker(const EtSurface::Producer& producer)
+    explicit RobotWorker(const ExSurface::Producer& producer)
         : thread([this, producer] {
             std::unique_lock lock(mutex);
             for (;;) {
@@ -592,7 +593,7 @@ struct WgtPageAnim::RobotWorker {
                 next.reset();
                 lock.unlock();
                 const ExRect rc = frame.pose.bounds();
-                const bool ok = producer.publish(rc.w, rc.h, [&frame](cr_surface_t* image) {
+                const bool ok = producer.publish(rc.w, rc.h, [&frame](ExImage* image) {
                     return frame.paint(image);
                 });
                 lock.lock();
@@ -660,20 +661,20 @@ void WgtPageAnim::prepareFrame()
  */
 void WgtPageAnim::onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
-    ExCairo cr(canvas, damage);
+    AppCr cr(canvas, damage);
 
     if (wgtres == this) {
-        const ExCairo::Rect body(pageBody(cr, wgtres, res.s.animation_heading));
+        const AppCr::Rect body(pageBody(cr, wgtres, res.s.animation_heading));
 
         char line[128];
-        ExCairo::Rect rc(body);
+        AppCr::Rect rc(body);
         rc.h = 24.;
         (void)snprintf(&line[0], sizeof(line), res.s.animation_status_fmt,
                        (running ? res.s.animation_running : res.s.animation_paused), step);
-        drawText(cr, &line[0], rc, 16., res.c.fg_dim, ExCairo::Left | ExCairo::VCenter);
+        drawText(cr, &line[0], rc, 16., res.c.fg_dim, AppCr::Left | AppCr::VCenter);
     } else if (wgtres == &stage) {
-        const ExCairo::Rect rc(wgtres->calcRect());
-        cr_t* const crp = cr.cr();
+        const AppCr::Rect rc(wgtres->calcRect());
+        cairo_t* const crp = cr.cr();
 
         // The stage still covers the background when the figure cannot fit.
         drawPane(cr, rc, 6., res.c.toy_stage, res.c.line);
@@ -681,12 +682,12 @@ void WgtPageAnim::onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
         if (pose.scale <= 0.) {
             return;
         }
-        cr_translate(crp, rc.x, rc.y);
+        cairo_translate(crp, rc.x, rc.y);
         setSourceColor(crp, res.c.toy_floor);
-        cr_set_line_width(crp, 1.);
-        cr_move_to(crp, 12., pose.floor_y);
-        cr_line_to(crp, rc.w - 12., pose.floor_y);
-        cr_stroke(crp);
+        cairo_set_line_width(crp, 1.);
+        cairo_move_to(crp, 12., pose.floor_y);
+        cairo_line_to(crp, rc.w - 12., pose.floor_y);
+        cairo_stroke(crp);
 
         // First paint, resized or paused captures and missed frames use
         // the same pose without waiting for the worker.
@@ -1011,53 +1012,53 @@ uint32 WgtPageAbout::onImagePointer(ExWidget* widget, ExCbInfo* cbinfo)
  */
 void WgtPageAbout::onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
-    ExCairo cr(canvas, damage);
+    AppCr cr(canvas, damage);
 
     if (wgtres != this) {
         return; // the buttons draw themselves
     }
-    const ExCairo::Rect body(pageBody(cr, wgtres, res.s.about_heading));
+    const AppCr::Rect body(pageBody(cr, wgtres, res.s.about_heading));
 
     // Draw the image here so the hit area can move without covering the report text.
     if (image.isFlagVisible() && (res.i.logo.crs != nullptr)) {
         const ExRect rect = image.calcRect();
-        cr_t* const crp = cr.cr();
-        cr_save(crp);
-        cr_rectangle(crp, rect.x, rect.y, rect.w, rect.h);
-        cr_clip(crp);
-        cr_translate(crp, rect.x, rect.y);
-        cr_scale(crp, static_cast<float64>(rect.w) / res.i.logo.width,
+        cairo_t* const crp = cr.cr();
+        cairo_save(crp);
+        cairo_rectangle(crp, rect.x, rect.y, rect.w, rect.h);
+        cairo_clip(crp);
+        cairo_translate(crp, rect.x, rect.y);
+        cairo_scale(crp, static_cast<float64>(rect.w) / res.i.logo.width,
                       static_cast<float64>(rect.h) / res.i.logo.height);
-        cr_set_source_surface(crp, res.i.logo.crs, 0., 0.);
-        cr_paint_with_alpha(crp, res.c.image_alpha);
-        cr_restore(crp);
+        cairo_set_source_surface(crp, AppCr::surface(res.i.logo).get(), 0., 0.);
+        cairo_paint_with_alpha(crp, res.c.image_alpha);
+        cairo_restore(crp);
     }
 
     char line[640];
-    ExCairo::Rect rc(body);
+    AppCr::Rect rc(body);
     rc.h = 22.;
 
-    drawText(cr, res.s.build, rc, 16., res.c.fg, ExCairo::Left | ExCairo::VCenter);
+    drawText(cr, res.s.build, rc, 16., res.c.fg, AppCr::Left | AppCr::VCenter);
 
     rc.y += 26.;
     (void)snprintf(&line[0], sizeof(line), res.s.about_display_fmt,
                    env.fb0_w, env.fb0_h, env.fb0_bpp, env.fb0_bpl);
-    drawText(cr, &line[0], rc, 15., res.c.fg_dim, ExCairo::Left | ExCairo::VCenter);
+    drawText(cr, &line[0], rc, 15., res.c.fg_dim, AppCr::Left | AppCr::VCenter);
 
     rc.y += 26.;
     (void)snprintf(&line[0], sizeof(line), res.s.about_touch_fmt,
                    env.abs_x_min, env.abs_x_max, env.abs_y_min, env.abs_y_max,
                    env.tch_rotate);
-    drawText(cr, &line[0], rc, 15., res.c.fg_dim, ExCairo::Left | ExCairo::VCenter);
+    drawText(cr, &line[0], rc, 15., res.c.fg_dim, AppCr::Left | AppCr::VCenter);
 
     rc.y += 26.;
     (void)snprintf(&line[0], sizeof(line), res.s.about_resource_fmt,
                    ((res.path[0] != '\0') ? &res.path[0] : res.s.about_resource_missing));
-    drawText(cr, &line[0], rc, 15., res.c.fg_dim, ExCairo::Left | ExCairo::VCenter);
+    drawText(cr, &line[0], rc, 15., res.c.fg_dim, AppCr::Left | AppCr::VCenter);
 
     rc.y += 26.;
     (void)snprintf(&line[0], sizeof(line), res.s.about_fifo_fmt, APP_CMDPATH);
-    drawText(cr, &line[0], rc, 15., res.c.fg_dim, ExCairo::Left | ExCairo::VCenter);
+    drawText(cr, &line[0], rc, 15., res.c.fg_dim, AppCr::Left | AppCr::VCenter);
 }
 
 /**

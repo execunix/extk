@@ -54,7 +54,7 @@ patch -R --fuzz=0 -p1 < "$bundle/theme/refdoc-links.patch"
 
 ## 저장소에서 다시 생성하기
 
-Linux의 저장소 `extk-1.2/`에서 Python 3.10 이상과 Git을 사용합니다. Python 패키지는 생성할 때만 사용합니다.
+Linux의 저장소 `extk-1.2/`에서 Python 3.10 이상을 사용합니다. Python 패키지는 생성할 때만 사용합니다.
 
 ```sh
 python3 -m venv out/refdoc-venv
@@ -73,6 +73,8 @@ out/refdoc-venv/bin/python docs/refdoc/web/build.py --zip
 게시 전 원고나 특정 절을 가리키는 링크는 공개 저장소의 `main`으로 연결합니다.
 이때 절의 위치도 유지합니다.
 
-소스 링크에는 기본적으로 두 언어의 원고 경로에 마지막으로 커밋한 Git 리비전을 사용합니다. 그 커밋이 GitHub에 공개되었는지 확인해주세요. 다른 공개 버전에 연결하려면 생성할 때 `--revision`에 40자리 커밋 ID를 지정해주세요. 외부 사이트의 응답은 검사하지 않습니다.
+소스 파일과 디렉터리 링크는 공개 저장소의 `main`을 가리킵니다.
+생성기는 파일에 `blob/main/`, 디렉터리에 `tree/main/`을 사용합니다.
+검사기는 이 주소 형식을 확인하며 외부 사이트에는 접속하지 않습니다.
 
 번역을 편집할 때는 양쪽의 파일명, 제목 순서와 단계를 맞춰주세요. 앱을 추가할 때는 두 앱 색인의 표와 `build.py`의 `APPS`에 미리 보기 이미지도 함께 등록해주세요.

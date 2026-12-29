@@ -34,9 +34,9 @@ WM_LBUTTONUP   → Ex_CbButRelease
                  └─ Ex_CbActivate (subtype = N)
 ```
 
-[DefWndProc()](../../../../libex2/exwproc.cpp) records the pressed widget in `wgtPressed` and sets `Ex_ButPressed`. If the target survives the press callback unchanged, it copies the message into `repeatMsg` and starts a timer. The [defaults](../../../../libex2/exapp.cpp) are 250 ms before the first repeat and 100 ms between subsequent repeats.
+[DefWndProc()](../../../../libex2/extk/exwproc.cpp) records the pressed widget in `wgtPressed` and sets `Ex_ButPressed`. If the target survives the press callback unchanged, it copies the message into `repeatMsg` and starts a timer. The [defaults](../../../../libex2/extk/exapp.cpp) are 250 ms before the first repeat and 100 ms between subsequent repeats.
 
-[ExWindow::onRepeatBut()](../../../../libex2/exwindow.cpp) increments the counter when the pressed widget matches `wgtEntered` under the pointer. It invokes the callback with a copy of the message. Release stops the timer and clears the pressed state. A final activation requires release over the original widget with no cancellation flag. The movement buttons call `setPos()` on each repeat or on a final activation with `subtype` zero.
+[ExWindow::onRepeatBut()](../../../../libex2/extk/exwindow.cpp) increments the counter when the pressed widget matches `wgtEntered` under the pointer. It invokes the callback with a copy of the message. Release stops the timer and clears the pressed state. A final activation requires release over the original widget with no cancellation flag. The movement buttons call `setPos()` on each repeat or on a final activation with `subtype` zero.
 
 ## Reproduce the movement from the keyboard
 

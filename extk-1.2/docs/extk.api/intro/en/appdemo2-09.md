@@ -54,7 +54,7 @@ Recorded in **Response is the standard output on the side of the app launcher**.
 | Files or pipes connected with Windows standard input | Timer checks the input. Direct input to the console is not supported. |
 
 FIFOs and named pipes can be used only one instance each. To control additional instances separately, connect standard input at startup.
-You can look at the callback from [Input Paths and Surveillance](../../../../appdemo2/src/watch.cpp) to register for each input source.
+See [input monitoring](../../../../appdemo2/src/watch.cpp) for the callbacks registered for each input source.
 
 ### Send commands through a FIFO
 
@@ -147,8 +147,8 @@ On Windows, [Command Pipe](../../../../appdemo2/src/watch.cpp) requests the foll
 ## 4. Commands and their handlers
 
 [Command callback registration](../../../../appdemo2/src/appdemo2.cpp) order is app behavior, compositing input, log and help.
-[Default Priority](../../../../libex2/excallback.h) for all three callbacks is 5.
-the [In the same priority, insert a new callback in front of it](../../../../libex2/excallback.cpp)
+[Default Priority](../../../../libex2/excu/excallback.h) for all three callbacks is 5.
+the [In the same priority, insert a new callback in front of it](../../../../libex2/excu/excallback.cpp)
 [When executing the command](../../../../appdemo2/src/watch.cpp) checks in **Log·Help → Synthesizing → App Actions** order.
 For example, `capture` returns `Ex_Break` after the previous two callbacks have been passed to `Ex_Continue`, and the app action callback requests capture.
 
@@ -186,7 +186,7 @@ To open a new popup, close the existing popup first.
 
 [Support Key Name](../../../../appdemo2/src/appdemo2.cpp) is `up`, `down`, `left`, `right`, `tab`, `shift+tab`, `home`, `end`,
 `pgup`, `pgdn`, `backspace`, `delete`, `enter`, `space`, `esc`, `f1`, `f2`, `f3`, `f4`, `f6`.
-Since [atoi32()](../../../../libex2/extools.h) is read as a decimal number when sent as a number, the value of F4 is `key 115`.
+Since [atoi32()](../../../../libex2/excu/extools.h) is read as a decimal number when sent as a number, the value of F4 is `key 115`.
 
 ### Log settings
 
@@ -238,9 +238,9 @@ When you open the settings with `widget menu/menu_6`, [Overlay Modal Loops](../.
 
 ![A window filter records input messages. During replay, the app validates the file and uses ExTimer to issue one input event at a time.](img/appdemo2-09-02-record-replay.svg)
 
-The recording file is stored in **Inputs delivered to window filters**.
-`key`, `click` and `drag` are recorded because they create an input message. `page`, `widget`, `capture`, `quit`
-Commands that directly request app behavior should be kept separately in the command script.
+The recording file stores **input events delivered to the window filter**.
+The filter records `key`, `click`, and `drag` because they generate input messages.
+Keep direct commands such as `page`, `widget`, `capture`, and `quit` in a separate command script.
 For example, to play the process of opening a list view demo, use `key f4` instead of `list`.
 
 ### Select the last item in the list view
@@ -270,20 +270,20 @@ The script outputs the recording file after the first app is closed, and plays i
 
 In **When recording**, `widget PageWidgets/btn_reset` makes the counter 0.
 When you open [List view Demo](../../../../appdemo2/src/view/wgtlistpopup.cpp) with F4, the confirmation button has focus.
-Select the last item with [End](../../../../libextk/etlistview.cpp), confirm with [Enter](../../../../libextk/etdialog.cpp), and save `original.png`.
+Select the last item with [End](../../../../libex2/exux/exlistview.cpp), confirm with [Enter](../../../../libex2/exux/exdialog.cpp), and save `original.png`.
 
 ![The recorded run in original.png shows 0 on the counter, a disabled Reset button, and 36 Developer options in the status bar.](../img/appdemo2-09-03-original.png)
 
-**After Play** displays the same item as 36 in the status bar, but has a gauge filled and can press **Reset**.
+**After replay**, the status bar still shows item 36, but the gauge is filled and **Reset** is enabled.
 The image below is a separate capture screen after playback.
 
 ![The replay shows 40 on the counter and an enabled Reset button. The status bar still shows 36 Developer options.](../img/appdemo2-09-04-replay.png)
 
 | Checked Value | When recording | After playing in a new app |
 | --- | --- | --- |
-| Counter | `widget` initializes to 0. | The initialization command is 40. |
-| The list view | F4 → End → Enter 36. | Take the three recorded keys in the same order. |
-| File and Exit | Save PNG as `capture` and exit as `quit`. | App is open without a new PNG. |
+| Counter | `widget` resets the counter to 0. | The reset command is missing from the recording, so the counter stays at its initial value of 40. |
+| List view | F4 → End → Enter selects item 36. | The app receives the same three keys in order. |
+| File and exit | `capture` saves a PNG and `quit` closes the app. | The app stays open without creating a new PNG. |
 
 In Terminal `compare.inputs`, check the `key_down` row that corresponds to three keys, then close the app with Esc.
 `quit` is not recorded, but if you record the Esc key you used to exit from the normal screen, the app will close even while playing.
@@ -291,7 +291,7 @@ If the counter must be 0 when playing, you can click the Reset button directly i
 
 ### Read a line of the recording
 
-[Greening Filter](../../../../appdemo2/src/inputrecording.cpp) is listed as priority `1U`.
+The [input recording filter](../../../../appdemo2/src/inputrecording.cpp) registers with priority `1U`.
 The first line of the file is `appdemo2-input-v1`, and if F4 arrives first without another input, it starts with:
 
 ```text
@@ -307,12 +307,12 @@ appdemo2-input-v1
 | 5~6 | Window standard `pt.x` and `pt.y` | the `0 0` Key Input |
 | 7 | `flag` | Normal input is `0`, cancelled `up` is `1` |
 
-[Check File](../../../../appdemo2/src/inputrecording.cpp) checks for version, number of columns, event types and flags, and checks for faster recording times than ever before.
-The [Playing Timer](../../../../appdemo2/src/inputrecording.cpp) will reserve 1 to 60,000 ms of time until the next input.
-They send out one at the same time. When the popup opens, the [EtDialog::begin() cleans up the waiting pointer message](../../../../libextk/etdialog.cpp) will
-Avoid disappearing until the next click.
+The [file validator](../../../../appdemo2/src/inputrecording.cpp) checks the version, column count, event types, and flags. It rejects timestamps that go backward.
+The [replay timer](../../../../appdemo2/src/inputrecording.cpp) limits the delay before the next event to 1–60,000 ms.
+The timer sends one event at a time, even when timestamps match. When a popup opens, [`ExDialog::begin()` discards pending pointer messages](../../../../libex2/exux/exdialog.cpp).
+Sending events individually prevents the next click from being discarded.
 
-If you can't afford a queue, try the same input again after 1 ms. If you still have a push after the last event, send a cancellation message.
+If the queue is full, the timer retries the same event after 1 ms. If a button is still pressed after the last event, the app sends a cancellation message.
 [Playing Timer](../../../../appdemo2/src/inputrecording.cpp) passes the `lifetime()` of the window to `initBound()`.
 The object that executes callback is `InputRecording`, but when the window to receive input disappears, the reservation is also released.
 Play back recordings with coordinates the same size and on the initial screen. You can specify only one option during recording and playback when running once.
@@ -346,7 +346,7 @@ Cairo writes the target surface in PNG. The capture size is the current canvas s
 If [Robot Screen](appdemo2-07.md), the worker thread saves the current position without waiting for the next frame being prepared.
 If writing or closing fails, this request will attempt to delete the file created.
 
-[Copy message](../../../../libex2/exmessage.cpp) · [GUI thread wake up](../../../../libex2/exmessage.cpp) · [Capture request processing](../../../../appdemo2/src/view/wndmain.cpp)
+[Copy message](../../../../libex2/extk/exmessage.cpp) · [GUI thread wake up](../../../../libex2/extk/exmessage.cpp) · [Capture request processing](../../../../appdemo2/src/view/wndmain.cpp)
 
 ### Exercise · Capture the Day skin with Korean text
 

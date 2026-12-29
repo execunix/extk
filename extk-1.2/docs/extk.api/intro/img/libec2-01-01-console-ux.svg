@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="920" height="496" viewBox="0 0 920 496" role="img" aria-labelledby="title desc" xml:lang="ko">
-  <title id="title">콘솔과 UX에서 같은 통신 API를 사용하는 방법</title>
-  <desc id="desc">공통 소스에서 libec2와 libex2를 별도로 빌드합니다. 콘솔 앱 appcore는 시험 결과를 출력하고 UX 예제 appdemo는 appcore 서버와 통신할 때 제목 위젯에 상태를 표시합니다.</desc>
+  <title id="title">콘솔과 GUI에서 같은 통신 API를 사용하는 방법</title>
+  <desc id="desc">공통 소스에서 libec2와 libex2를 별도로 빌드합니다. 콘솔 앱 appcore는 시험 결과를 출력하고 GUI 예제 appdemo는 appcore 서버와 통신할 때 제목 위젯에 상태를 표시합니다.</desc>
   <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif" fill="#172E48" font-size="14.4">
     <rect x="1" y="1" width="918" height="494" rx="15" fill="#FFFFFF" stroke="#D2E0EC" stroke-width="1.5"/>
     <rect x="38" y="28" width="88" height="36" rx="7" fill="#172E48"/>
     <text x="82" y="51" fill="#FFFFFF" font-weight="700" text-anchor="middle">01 · 01</text>
-    <text x="144" y="52" font-size="21.6" font-weight="700">콘솔과 UX에서 같은 통신 API를 사용하는 방법</text>
+    <text x="144" y="52" font-size="21.6" font-weight="700">콘솔과 GUI에서 같은 통신 API를 사용하는 방법</text>
     <rect x="38" y="88" width="844" height="74" rx="10" fill="#F2F6FB" stroke="#CFDDE9"/>
     <g text-anchor="middle">
-      <text x="460" y="116" font-size="16.8" font-weight="700">공통 소스 · extk-1.2/libex2/</text>
+      <text x="460" y="116" font-size="16.8" font-weight="700">공통 소스 · extk-1.2/libex2/excu/</text>
       <text x="460" y="143" fill="#415A71">ExCallback　·　ExWatch　·　ExTimer　·　ExStream　·　ExSocket</text>
     </g>
     <path d="M242 162V194m-6-6 6 6 6-6M678 162V194m-6-6 6 6 6-6" stroke="#5D7792" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
@@ -26,11 +26,11 @@
     </g>
     <g font-size="16.8" font-weight="700">
       <text x="108" y="243" fill="#174998">콘솔 · libec2</text>
-      <text x="544" y="243" fill="#006553">사용자 경험(UX) · libex2</text>
+      <text x="544" y="243" fill="#006553">GUI · libex2</text>
     </g>
     <g text-anchor="end" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#415A71">
-      <text x="425" y="243">&lt;ec2.h&gt;</text>
-      <text x="861" y="243">&lt;ex2.h&gt;</text>
+      <text x="425" y="243">&lt;excu2.h&gt;</text>
+      <text x="861" y="243">&lt;extk2.h&gt;</text>
     </g>
     <text x="59" y="282">타이머와 입출력 이벤트에 따라 요청과 응답 처리</text>
     <text x="495" y="282">공통 기능에 위젯, 입력 처리와 렌더링 추가</text>

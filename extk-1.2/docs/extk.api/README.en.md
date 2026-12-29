@@ -4,17 +4,18 @@
 
 Read the [API reference](../refdoc/en/api/README.md) and the [30 articles introducing the embedded GUI toolkit](intro/en/README.md) in Markdown. Articles [29, API reference](intro/en/ref-api.md), and [30, Application examples](intro/en/ref-app.md), link to the English and Korean versions of each manual.
 
-For **console** communication with a device, start with [libec2](intro/en/libec2-01.md) and [appcore](intro/en/appcore-01.md) to see how to exchange data and check the results. For **user experience (UX)**, follow a button press from input to screen update in [libex2](intro/en/libex2-01.md) and [appdemo](intro/en/appdemo-01.md). [appdemo2](intro/en/appdemo2-01.md) also uses buttons, list views, and layouts from [libextk](../../libextk/extk.h).
+For **console** communication with a device, start with [libec2](intro/en/libec2-01.md) and [appcore](intro/en/appcore-01.md) to see how to exchange data and check the results. For **user experience (UX)**, follow a button press from input to screen update in [libex2](intro/en/libex2-01.md) and [appdemo](intro/en/appdemo-01.md). [appdemo2](intro/en/appdemo2-01.md) also uses buttons, list views, and layouts from [libextk](../../libex2/exux/exux2.h).
 
 | Topic | English | Korean |
 |---|---|---|
+| Integrated design | [Library and widget design](../devnote/en/22_Integrated_Design.md) | [라이브러리와 위젯 구조](../devnote/22_Integrated_Design.md) |
 | APIs and examples | [API index](../refdoc/en/api/README.md) · [Class hierarchy](../refdoc/en/api/ClassHierarchy.md) | [API index](../refdoc/ko/api/README.md) · [Class hierarchy](../refdoc/ko/api/ClassHierarchy.md) |
-| Buttons and groups | [EtButton](../refdoc/en/api/EtButton.md) · [EtButtonGroup](../refdoc/en/api/EtButtonGroup.md) | [EtButton](../refdoc/ko/api/EtButton.md) · [EtButtonGroup](../refdoc/ko/api/EtButtonGroup.md) |
+| Buttons and groups | [ExButton](../refdoc/en/api/ExButton.md) · [ExButtonGroup](../refdoc/en/api/ExButtonGroup.md) | [ExButton](../refdoc/ko/api/ExButton.md) · [ExButtonGroup](../refdoc/ko/api/ExButtonGroup.md) |
 | Console communication tests | [appcore](../refdoc/en/app/appcore.md) · [Development overview](intro/en/appcore-01.md) | [appcore](../refdoc/ko/app/appcore.md) · [Development overview](intro/appcore-01.md) |
 | UX examples and games | [appdemo](../refdoc/en/app/appdemo.md) · [appdemo2](../refdoc/en/app/appdemo2.md) · [apptetris](../refdoc/en/app/apptetris.md) | [appdemo](../refdoc/ko/app/appdemo.md) · [appdemo2](../refdoc/ko/app/appdemo2.md) · [apptetris](../refdoc/ko/app/apptetris.md) |
 | XML screen editor | [extkbldr](../refdoc/en/app/extkbldr.md) | [extkbldr](../refdoc/ko/app/extkbldr.md) |
 
-[Building and using libextk](../../libextk/README.en.md) · [Change log](../refdoc/libextk.en.md) · [Builder widgets](../../extkbldr/WIDGETS.md)
+[Building and using libextk](../../libex2/exux/README.en.md) · [Change log](../refdoc/libextk.en.md) · [Builder widgets](../../extkbldr/WIDGETS.md)
 
 ## Read the code alongside the examples
 
@@ -22,10 +23,16 @@ For **console** communication with a device, start with [libec2](intro/en/libec2
 | --- | --- | --- |
 | Position and stacking order of a button inside its parent | [Widget tree and layout](intro/en/appdemo2-04.md) | [getRect](../refdoc/en/api/ExWidget.md#getrect) · [getBox](../refdoc/en/api/ExWidget.md#getbox) · [destroy](../refdoc/en/api/ExWidget.md#destroy) |
 | Reading image dimensions before drawing | [Resources and timers](intro/en/appdemo2-07.md) | [ExImage::load](../refdoc/en/api/ExImage.md#load) · [ExTimer::start](../refdoc/en/api/ExTimer.md#start) |
-| Entering a Korean name, then saving or canceling | [Modal popups](intro/en/appdemo2-08.md) | [Field validation](../refdoc/en/api/EtTextField.md#commit) · [Hangul and NFC](../refdoc/en/api/EtTextLayout.md#check-hangul-and-nfc) |
+| Entering a Korean name, then saving or canceling | [Modal popups](intro/en/appdemo2-08.md) | [Field validation](../refdoc/en/api/ExTextField.md#commit) · [Hangul and NFC](../refdoc/en/api/ExTextLayout.md#check-hangul-and-nfc) |
 | Replaying input and checking screen updates | [Commands and input automation](intro/en/appdemo2-09.md) · [Testing behavior](intro/en/appdemo2-11.md) | [appdemo2 commands](../refdoc/en/app/appdemo2.md#controls) · [Rendering](../refdoc/en/api/ExWindow.md#render) |
 
-See [Text layout by build environment](../refdoc/en/app/README.md#text-layout-by-build-environment) for the ICU and HarfBuzz settings. Linux, i.MX8, and MSYS2 use HarfBuzz with FreeType fonts by default. The Visual Studio 2022 and 2026 projects use the ICU library included with Windows and Cairo by default. See [Build and run on Windows](../refdoc/en/app/appdemo2.md#build-and-run-on-windows) to enable HarfBuzz.
+See [Text layout by build environment](../refdoc/en/app/README.md#text-layout-by-build-environment)
+for the ICU and HarfBuzz settings.
+Linux, i.MX8, and MSYS2 use HarfBuzz with FreeType fonts by default.
+By default, the Visual Studio 2022 and 2026 projects for `appdemo2` use Cairo and the ICU library
+included with Windows.
+See [Build and run on Windows](../refdoc/en/app/appdemo2.md#build-and-run-on-windows) to enable
+HarfBuzz.
 
 ## Build and run on Linux
 
@@ -37,7 +44,7 @@ make CONF_X11=y -j"$(nproc)" extkbldr
 (cd appdemo2 && ../out/dbg/appdemo2_x11_x64_a.bin)
 ```
 
-`appdemo` uses EXGL by default. Run `make CONF_X11=y RENDERER=cairo appdemo` to build the Cairo version. Builds write to `out/dbg/` by default. Set `RELEASE_BUILD=y` to write the same filenames to `out/rel/`. Statically linked executables end in `_a.bin`. Dynamically linked executables end in `.bin` without the `_a` suffix. See the [appdemo design](../../appdemo/SDD.en.md) and the [appdemo2 build guide](../../appdemo2/README.en.md) for platform-specific options.
+`appdemo` uses EXGL by default. Run `make CONF_X11=y CONF_CAIRO=y appdemo` for Cairo or `make -C appdemo CONF_X11=y both` for both versions. Builds write to `out/dbg/` by default. Set `RELEASE_BUILD=y` to write the same filenames to `out/rel/`. Statically linked executables end in `_a.bin`. Dynamically linked executables end in `.bin` without the `_a` suffix. See the [appdemo design](../../appdemo/SDD.en.md) and the [appdemo2 build guide](../../appdemo2/README.en.md) for platform-specific options.
 
 ## Publications
 
@@ -45,6 +52,8 @@ make CONF_X11=y -j"$(nproc)" extkbldr
 |---|---|---|
 | [../refdoc/](../refdoc/README.en.md) | English and Korean API and application manuals, with [web publishing instructions](../refdoc/web/README.en.md) | `board/refdoc/` on api.execunix.net |
 | [intro/](intro/en/README.md) | Console programming with libec2 and appcore, UX development with libex2, appdemo, and appdemo2, and bilingual reference lists | [Discussion board (Korean)](https://api.execunix.net/board/bbs/board.php?bo_table=free) and [ExeCUnix blog (Korean)](https://www.execunix.net/) |
+
+After editing an article, [build the publication files](#build-publication-files) and check the text and diagrams in both languages.
 
 ## libec2 and libex2 API reference
 
@@ -125,6 +134,7 @@ Open `preview/index.html` under `out/extk.api/blog/` to test navigation.
 The `links.md` table lists the numbers, titles, blog URLs, and board URLs. The `blog.zip` archive
 includes the previews, titles in `posts/NN.txt`, and bodies in `posts/NN.html`.
 The [image map](intro/tools/blog_images.json) uses the same public PNG for each image and its original.
+The package includes intro diagrams missing from the map as PNGs under `images/` in `blog.zip`. Before publishing, upload each PNG and replace the relative URLs for the image and its original with the same public URL.
 
 The build reads the Korean article and note indexes. To supply missing permalinks, copy
 `urls.json` to `extk-1.2/blog-urls.json` and fill the empty entries by two-digit number.

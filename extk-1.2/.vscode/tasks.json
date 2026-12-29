@@ -19,7 +19,7 @@
 		{
 			"label": "build arm",
 			"type": "shell",
-			"command": "mkdir -p out && flock out/.build.lock make CONF_SDK=MX8 -j$(nproc) appdemo appdemo2",
+			"command": "mkdir -p out && flock out/.build.lock make CONF_SDK=MX8 -j$(nproc) appdemo appdemo2 appcore",
 			"problemMatcher": ["$gcc"],
 			"group": "build"
 		},
@@ -37,7 +37,7 @@
 		{
 			"label": "build debug",
 			"type": "shell",
-			"command": "mkdir -p out && flock out/.build.lock make -j$(nproc)",
+			"command": "mkdir -p out && flock out/.build.lock make -j$(nproc) all appcore",
 			"problemMatcher": [
 				"$gcc"
 			],

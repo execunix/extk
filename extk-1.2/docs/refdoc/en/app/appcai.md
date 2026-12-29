@@ -56,7 +56,7 @@ The x64 projects for [Visual Studio 2022](../../../../build-vs2022/appcai/appcai
 
 Place headers in the package's `include/` directory and import libraries and DLLs in `bin/`. The build copies the required DLLs next to the executable. To select another package, pass `/p:AppcaiMediaDir=C:\sdk\ffmpeg` to MSBuild. An incomplete package stops the build. The build disables playback if no external packages are present or if you specify `/p:AppcaiMedia=false`.
 
-Set `ET_FONT` to the font file path for both the window and snapshots. If unset, [EtRes::ensureDefaultFont()](../../../../libextk/etcore.cpp) looks for `appdemo/res/font/NanumGothic.ttf` and then checks system fonts.
+Set `EX_FONT` to the font file path for both the window and snapshots. If unset, [ExRes::ensureDefaultFont()](../../../../libex2/exux/excore.cpp) looks for `appdemo/res/font/NanumGothic.ttf` and then checks system fonts.
 
 Playback in GNU Make builds on Linux and MSYS2 requires FFmpeg 5.1 or later and SDL2 2.0.16 or later. The [Makefile](../../../../appcai/Makefile) uses `pkg-config` to find `libavformat`, `libavcodec`, `libavutil`, `libswscale`, `libswresample`, and `sdl2`.
 
@@ -130,4 +130,4 @@ build-vs2026\appcai\x64\Debug\appcai.exe --config caminfo.ini --snapshot grid.pn
 
 ## See also
 
-[Build and run appcai](../../../../appcai/README.en.md) · [Configuration reader](../../../../appcai/src/env.cpp) · [EtHost](../api/EtHost.md) · [ExCanvas](../api/ExCanvas.md)
+[Build and run appcai](../../../../appcai/README.en.md) · [Configuration reader](../../../../appcai/src/env.cpp) · [ExHost](../api/ExHost.md) · [ExCanvas](../api/ExCanvas.md)

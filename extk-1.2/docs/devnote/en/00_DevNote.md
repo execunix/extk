@@ -2,7 +2,7 @@
 
 [한국어](../00_DevNote.md)
 
-[Development notes](README.md) · [API index](../../refdoc/en/api/README.md) · [Implementation notes](../../../libextk/workmemo.en.md) · [Change history](../../refdoc/libextk.en.md)
+[Development notes](README.md) · [API index](../../refdoc/en/api/README.md) · [Implementation notes](../../../libex2/exux/workmemo.en.md) · [Change history](../../refdoc/libextk.en.md)
 
 Development notes record design reviews, performance measurements, and test results for the libraries and apps. The [index](README.md) groups notes by topic. Follow these conventions when writing or revising a note.
 
@@ -13,8 +13,8 @@ Development notes record design reviews, performance measurements, and test resu
 | --- | --- |
 | Development notes ([Korean](../README.md) · [English](README.md)) | Design alternatives, measurements, test results, and reasons for accepting or rejecting a design |
 | [API reference](../../refdoc/en/api/README.md) | Public function signatures, arguments, return values, and class hierarchies |
-| [Implementation notes](../../../libextk/workmemo.en.md) | What to check when changing the implementation and how to verify each change |
-| [CHANGELOG](../../../libextk/CHANGELOG.en.md) | Regression tests for each change |
+| [Implementation notes](../../../libex2/exux/workmemo.en.md) | What to check when changing the implementation and how to verify each change |
+| [CHANGELOG](../../../libex2/exux/CHANGELOG.en.md) | Regression tests for each change |
 
 ---
 ## 2. File and figure names
@@ -37,7 +37,7 @@ Development notes record design reviews, performance measurements, and test resu
 ## 4. Links and command examples
 
 - Use relative links to documents and source files in the repository. When a GitHub URL is necessary, link to the public repository's `main` branch using the prefix `https://github.com/execunix/extk/blob/main/`.
-- Specify the working directory and environment for each command. For example, run the [dedicated canvas test](05_ExRender_Advanced_Guide.md) with `make -C libextk CONF_X11=n test` from `extk-1.2/` on an x86-64 Linux host.
+- Specify the working directory and environment for each command. For example, run the [dedicated canvas test](05_ExRender_Advanced_Guide.md) with `make -C libex2/exux CONF_X11=n test` from `extk-1.2/` on an x86-64 Linux host.
 - Include the test conditions and units with every performance measurement.
 
 ---

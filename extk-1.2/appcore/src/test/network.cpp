@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #include "testcase.h"
@@ -10,6 +10,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <memory>
+#include <new>
 #include <vector>
 #ifndef WIN32
 #include <sys/stat.h>
@@ -58,9 +60,10 @@ class Network {
 
     struct Pending {
         Header header;
-        ExSockAddr to;
         uint64 ready;
     };
+    // Only the UDP responder needs an address per queued reply.
+    std::vector<ExSockAddr> destinations;
     // Size the pool before measuring. All callbacks run on one watch, so only
     // the scratch frame can be shared; partial input and replies are per peer.
     struct Peer : ExSocket {
@@ -85,11 +88,13 @@ class Network {
             blocked = false;
         }
     };
+    // Declared before the sockets so the borrowed rings outlive their users.
+    std::unique_ptr<uint8[]> peerStorage;
     std::vector<Peer> peers;
     uint64 requests = 0;
     bool clientBlocked = false;
 
-    // prepare() binds only the client, the UDP responder or a Peer socket.
+    // link() binds only the client, the UDP responder or a Peer socket.
     Peer* peerFor(ExStream* stream) {
         if (stream == &client) return nullptr;
         return datagram ? &peers.front() : static_cast<Peer*>(stream);
@@ -99,22 +104,15 @@ class Network {
         return datagram ? static_cast<ExStream&>(responder) : peer;
     }
 
-    struct Ticket {
-        uint64 stamp;
-        bool received;
-    };
-    std::array<Ticket, 64> tickets{};
-    uint32 session = 0, sent = 0, confirmed = 0;
+    RequestWindow window;
     uint64 expires = 0;
     bool awaitClose = false;
     enum class Split { None, Prefix, Tail };
     Split split = Split::None;
     Header first{};
 
-    bool prepare(ExStream& stream) {
-        const size_t capacity = opt.consoleTcp ? 2 * StressMaxFrame : ExStream::InputCapacity;
-        return stream.prepareBuffers(ExStream::InputCapacity, capacity) &&
-               stream.linkFramerDirect(this, &Network::frame) &&
+    bool link(ExStream& stream) {
+        return stream.linkFramerDirect(this, &Network::frame) &&
                stream.linkDirect(this, &Network::onIo);
     }
 
@@ -142,12 +140,28 @@ class Network {
     }
 
     bool listen() {
+        // Normal requests fit in MaxFrame. A console can switch to stress
+        // mode at any time and consumes the header before a full-size body.
+        const size_t input = opt.consoleTcp ? StressMaxPayload : 2 * MaxFrame;
+        const size_t output = opt.consoleTcp ? StressMaxFrame : 2 * MaxFrame;
+        if (!datagram) {
+            peerStorage.reset(new (std::nothrow) uint8[peers.size() * (input + output)]);
+            if (!peerStorage) {
+                run.fail("server buffers", ENOMEM);
+                return false;
+            }
+        }
+        uint8* next = peerStorage.get();
         for (auto& peer : peers) {
             auto& stream = serverStream(peer);
-            if (!prepare(stream)) {
+            const bool prepared = datagram
+                ? stream.prepareBuffers(ExStream::InputCapacity, ExStream::DefaultOutputCapacity)
+                : stream.prepareBuffers({next, input, next + input, output});
+            if (!prepared || !link(stream)) {
                 run.fail("server buffers or callbacks", stream.getError());
                 return false;
             }
+            if (!datagram) next += input + output;
             peer.owner = this;
             peer.replyTimer.init(&run.watch, &peer, &Peer::onReply);
         }
@@ -203,8 +217,8 @@ class Network {
     }
 
     void connect() {
-        sent = confirmed = 0;
-        ++session;
+        if (run.cancelled()) return;
+        if (!window.begin(opt.timeout)) return run.fail("invalid session transition");
         if (datagram) {
             const auto bind = self ? ExSockAddr::loopback(0) :
                 target.getFamily() == ExSockAddr::IPv6 ? ExSockAddr::parse("::", 0) : ExSockAddr::anyIPv4(0);
@@ -262,7 +276,7 @@ class Network {
     void reject(Peer* peer, const char* why, int error = 0) {
         if (peer && !self && !datagram && !opt.count &&
             (!local || !error || error == ECONNRESET || error == ECONNABORTED ||
-             error == EPIPE || error == ENOTCONN || error == ETIMEDOUT)) {
+             error == EPIPE || error == ENOTCONN || error == EX_TIMEDOUT)) {
             ++stats.errors;
             peer->resetSession();
             peer->close();
@@ -272,6 +286,8 @@ class Network {
     }
 
     bool write(ExStream& stream, const uint8_t* data, size_t bytes) {
+        // Timers, retries, and a busy send window can all race the deadline.
+        if (run.cancelled()) return false;
         if (stream.write(data, bytes)) {
             stats.peakPending = std::max<uint64>(stats.peakPending, stream.pending());
             return true;
@@ -289,12 +305,15 @@ class Network {
 
     void sendRequests() {
         if (run.done() || clientBlocked || awaitClose || split == Split::Prefix || sendTimer.isActive()) return;
-        while (!run.done() && sent < opt.count && sent - confirmed < opt.window) {
+        while (!run.done() && window.sent() < opt.count && window.occupied() < opt.window) {
             uint8_t bytes[2 * MaxFrame];
             const bool tail = split == Split::Tail;
-            const Header request = tail ? first : Header{Kind::Request, opt.size, sent + 1, session, measurementTick()};
+            const uint64 now = measurementTick();
+            if (window.expired(now) || (tail && now >= expires)) return timeout();
+            const Header request = tail ? first : Header{Kind::Request, opt.size, window.sent() + 1U,
+                                                          window.session(), now};
             const size_t length = encode(bytes, request);
-            if (self && !datagram && !sent && !stats.reconnects && !tail) {
+            if (self && !datagram && !window.sent() && !stats.reconnects && !tail) {
                 first = request;
                 if (!write(client, bytes, HeaderSize / 2)) return;
                 split = Split::Prefix;
@@ -305,16 +324,16 @@ class Network {
             // append another frame in the same write to exercise both cases.
             const bool pair = tail && !opt.interval && opt.window >= 2 && opt.count >= 2;
             const size_t offset = tail ? HeaderSize / 2 : 0;
-            const Header second{Kind::Request, opt.size, 2, session, pair ? measurementTick() : 0U};
+            const Header second{Kind::Request, opt.size, 2, window.session(), pair ? measurementTick() : 0U};
             const size_t total = length + (pair ? encode(bytes + length, second) : 0);
             if (!write(client, bytes + offset, total - offset)) return;
-            if (sent == confirmed && !tail) armDeadline(request.stamp);
+            if (!window.occupied() && !tail) armDeadline(request.stamp);
             split = Split::None;
-            tickets[sent++ % tickets.size()] = {request.stamp, false};
-            if (pair) tickets[sent++ % tickets.size()] = {second.stamp, false};
+            if (!window.record(request) || (pair && !window.record(second)))
+                return run.fail("invalid request window");
             stats.tx += pair ? 2 : 1;
             stats.txBytes += total;
-            if (opt.interval && sent < opt.count) {
+            if (opt.interval && window.sent() < opt.count) {
                 sendTimer.start(opt.interval);
                 return;
             }
@@ -336,14 +355,14 @@ class Network {
         ++stats.timeouts;
         const char* reason = awaitClose ? "peer close timeout" :
             client.getState() == ExStream::Opening ? "connect timeout" : "reply timeout";
-        run.fail(reason, ETIMEDOUT);
+        run.fail(reason, EX_TIMEDOUT);
     }
 
-    // ExTimer aligns to millisecond boundaries and can fire early.
+    // The measurement clock and the watch do not have to share an epoch.
     void checkDeadline() {
-        const uint32 left = remainingMs(expires, measurementTick());
-        if (left) deadline.start(left);
-        else timeout();
+        const uint64 now = measurementTick();
+        if (now >= expires) timeout();
+        else if (!deadline.startUs(expires - now)) run.fail("cannot schedule reply deadline");
     }
 
     void armDeadline(uint64 start) {
@@ -352,39 +371,26 @@ class Network {
     }
 
     void receiveReply(const Header& reply, size_t bytes) {
-        if (reply.session != session || reply.size != opt.size || !reply.seq || reply.seq > sent) {
-            run.fail("unexpected reply");
-            return;
-        }
-        Ticket& t = tickets[(reply.seq - 1) % tickets.size()];
-        if (reply.seq <= confirmed || t.received) {
-            ++stats.duplicates;
-            run.fail("duplicate reply");
-            return;
-        }
-        if (reply.seq != confirmed + 1) {
-            ++stats.gaps;
-            if (!datagram) {
-                run.fail("out-of-order stream reply");
-                return;
-            }
-        }
-        if (reply.stamp != t.stamp) {
-            run.fail("reply timestamp mismatch");
-            return;
-        }
         const uint64 now = measurementTick();
-        const uint64 budget = uint64(opt.timeout) * 1000U;
-        if (now - t.stamp >= budget) {
-            timeout();
-            return;
+        using Reply = RequestWindow::Reply;
+        switch (window.acknowledge(reply, now, datagram)) {
+            case Reply::Unexpected: return run.fail("unexpected reply");
+            case Reply::Duplicate:
+                ++stats.duplicates;
+                return run.fail("duplicate reply");
+            case Reply::Gap:
+                ++stats.gaps;
+                return run.fail("out-of-order stream reply");
+            case Reply::WrongStamp: return run.fail("reply timestamp mismatch");
+            case Reply::Expired: return timeout();
+            case Reply::Reordered: ++stats.gaps; break;
+            case Reply::Accepted: break;
         }
+        client.refresh();
         ++stats.rx;
         stats.rxBytes += bytes;
-        stats.sample(now - t.stamp);
-        t.received = true;
-        while (confirmed < sent && tickets[confirmed % tickets.size()].received) ++confirmed;
-        if (confirmed == opt.count) {
+        stats.sample(now - reply.stamp);
+        if (window.confirmed() == opt.count) {
             client.close();
             if (self && !datagram) {
                 awaitClose = true;
@@ -394,8 +400,10 @@ class Network {
             }
             return;
         }
-        if (confirmed < sent) armDeadline(tickets[confirmed % tickets.size()].stamp);
-        else deadline.stop();
+        if (window.occupied()) {
+            expires = window.deadline();
+            checkDeadline();
+        } else deadline.stop();
         sendRequests();
     }
 
@@ -416,11 +424,11 @@ class Network {
             const Pending& p = peer.replies[peer.head];
             const uint64 now = measurementTick();
             if (p.ready > now) {
-                peer.replyTimer.start(remainingMs(p.ready, now));
+                if (!peer.replyTimer.startUs(p.ready - now)) run.fail("cannot schedule delayed reply");
                 return;
             }
             const size_t n = HeaderSize + p.header.size;
-            if (opt.consoleTcp && n > server.outputCapacity() - server.pending()) {
+            if (!datagram && n > server.outputCapacity() - server.pending()) {
                 peer.blocked = true; // Keep only the ticket until Drained.
                 return;
             }
@@ -432,7 +440,7 @@ class Network {
             } else {
                 encode(bytes, p.header, frameBytes.size() - HeaderSize);
             }
-            if (datagram) responder.setPeer(p.to);
+            if (datagram) responder.setPeer(destinations[peer.head]);
             // Keep each immediate TCP write within the stream's flush budget.
             const size_t prefix = n > ExStream::FlushBytes ? HeaderSize : 0;
             if (prefix && !write(server, bytes, prefix)) return;
@@ -481,10 +489,11 @@ class Network {
                 return;
             }
             h.kind = Kind::Reply;
-            Pending& p = peer.replies[(peer.head + peer.waiting) % peer.replies.size()];
+            const size_t index = (peer.head + peer.waiting) % peer.replies.size();
+            Pending& p = peer.replies[index];
             p.header = h;
             p.ready = measurementTick() + uint64(opt.delay) * 1000U;
-            if (datagram) p.to = responder.getSender();
+            if (datagram) destinations[index] = responder.getSender();
             ++peer.waiting;
         }
         if (!peer.blocked && !peer.replyTimer.isActive())
@@ -529,7 +538,7 @@ class Network {
                     break;
                 }
                 if (!local) (void)outgoing.setNoDelay(true);
-                if (session > 1) ++stats.reconnects;
+                if (window.session() > 1) ++stats.reconnects;
                 sendRequests();
                 break;
             case ExIoEvent::Readable:
@@ -559,7 +568,7 @@ class Network {
     }
 
     uint32 onTimer(ExTimer* timer, ExCbInfo*) {
-        if (!run.done()) {
+        if (!run.cancelled()) {
             if (timer == &deadline) checkDeadline();
             else if (timer == &reconnectTimer) connect();
             else sendRequests();
@@ -573,6 +582,7 @@ public:
           datagram(opt.test == "udp"), local(opt.test == "local"),
           client(datagram ? static_cast<ExStream&>(initiator) : outgoing),
           frameBytes(opt.consoleTcp ? StressMaxFrame : MaxFrame),
+          destinations(datagram && opt.role != Role::Client ? StressMaxWindow : 0),
           peers(opt.role == Role::Client ? 0 :
                 opt.role == Role::Server && opt.test == "tcp" ? WatchNet::MaxTcpPeers : 1) {}
 
@@ -583,7 +593,7 @@ public:
             return;
         }
 #endif
-        if (opt.size > MaxPayload || !opt.window || opt.window > tickets.size()) {
+        if (opt.size > MaxPayload || !opt.window || opt.window > StressMaxWindow) {
             run.fail("invalid network frame or window size");
             return;
         }
@@ -592,7 +602,8 @@ public:
             timer->init(&run.watch, this, &Network::onTimer);
         if (opt.role != Role::Client && !listen()) return;
         if (opt.role != Role::Server) {
-            if (!prepare(client)) {
+            if (!client.prepareBuffers(ExStream::InputCapacity, ExStream::DefaultOutputCapacity) ||
+                !link(client)) {
                 run.fail("client buffers or callbacks", client.getError());
                 return;
             }

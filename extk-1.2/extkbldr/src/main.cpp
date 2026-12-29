@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MPL-2.0
  */
 
 // extkbldr - UI document tool for extk.
@@ -18,6 +18,7 @@
 #include "editwin.h"
 #include "projectbuild.h"
 
+#include <algorithm>
 #include <chrono>
 #include <csignal>
 #include <cstdio>
@@ -27,6 +28,7 @@
 #include <fstream>
 #include <memory>
 #include <thread>
+#include <vector>
 #ifdef WIN32
 #include <shellapi.h>
 #ifdef _MSC_VER
@@ -48,9 +50,9 @@ bool parseOverride(const std::string& arg, PropOverride& out) {
     return true;
 }
 
-bool applyOverrides(EtDoc& doc, const std::vector<PropOverride>& sets, std::string& err) {
+bool applyOverrides(ExDoc& doc, const std::vector<PropOverride>& sets, std::string& err) {
     for (const PropOverride& s : sets) {
-        EtWidget* w = doc.find(s.id);
+        ExBasic* w = doc.find(s.id);
         if (w == nullptr) {
             err = "--set: no widget with id '" + s.id + "'";
             return false;
@@ -172,15 +174,15 @@ int cmdBuildRun(int argc, char* argv[]) {
 } // namespace
 
 static int cmdCheck(const std::string& file) {
-    EtModel model;
-    const bool ok = EtModel::parseFile(file, model);
+    ExModel model;
+    const bool ok = ExModel::parseFile(file, model);
     fputs(model.report().c_str(), stderr);
     printf("%s: %zu error(s), %zu warning(s)\n", file.c_str(),
-           model.count(EtDiag::Error), model.count(EtDiag::Warning));
+           model.count(ExDiag::Error), model.count(ExDiag::Warning));
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }
 
-static int writeSnapshot(EtHost& host, const std::string& path) {
+static int writeSnapshot(ExHost& host, const std::string& path) {
     if (!host.renderPng(path)) {
         fprintf(stderr, "cannot write %s\n", path.c_str());
         return EXIT_FAILURE;
@@ -192,8 +194,8 @@ static int writeSnapshot(EtHost& host, const std::string& path) {
 
 static int cmdRender(const std::string& file, const std::string& out, bool outline,
                      const std::vector<PropOverride>& sets) {
-    EtModel model;
-    (void)EtModel::parseFile(file, model);
+    ExModel model;
+    (void)ExModel::parseFile(file, model);
     fputs(model.report().c_str(), stderr);
     if (!model.ok()) {
         return EXIT_FAILURE;
@@ -201,15 +203,15 @@ static int cmdRender(const std::string& file, const std::string& out, bool outli
     const int32 w = model.root->intProp("w", 0);
     const int32 h = model.root->intProp("h", 0);
 
-    EtHost host;
+    ExHost host;
     host.setBackdrop(0xFF191919U); // preserve the original 10% Cairo gray
-    if (!host.open("extkbldr-render", w, h, EtHost::Headless)) {
+    if (!host.open("extkbldr-render", w, h, ExHost::Headless)) {
         fprintf(stderr, "cannot create render canvas (%dx%d)\n", w, h);
         return EXIT_FAILURE;
     }
 
-    EtWidget::debugOutline = outline;
-    EtDoc doc;
+    ExBasic::debugOutline = outline;
+    ExDoc doc;
     const bool built = doc.buildIsolated(model, host.window());
     const std::string report = doc.report();
     if (!report.empty()) fputs(report.c_str(), stderr);
@@ -222,12 +224,12 @@ static int cmdRender(const std::string& file, const std::string& out, bool outli
     return writeSnapshot(host, out);
 }
 
-static int reportGenerated(const EtCodegenResult& res) {
+static int reportGenerated(const ExCodegenResult& res) {
     for (const std::string& f : res.written) {
         printf("wrote %s\n", f.c_str());
     }
     for (const std::string& f : res.updated) {
-        printf("updated %s (new handlers appended)\n", f.c_str());
+        printf("updated %s (handler changes)\n", f.c_str());
     }
     for (const std::string& f : res.kept) {
         printf("kept  %s (user code; --force to overwrite)\n", f.c_str());
@@ -235,12 +237,12 @@ static int reportGenerated(const EtCodegenResult& res) {
     return EXIT_SUCCESS;
 }
 
-static int cmdGen(const std::string& file, const EtCodegenOptions& opt) {
-    EtModel model;
-    (void)EtModel::parseFile(file, model);
+static int cmdGen(const std::string& file, const ExCodegenOptions& opt) {
+    ExModel model;
+    (void)ExModel::parseFile(file, model);
     fputs(model.report().c_str(), stderr);
     std::string err;
-    EtCodegenResult res;
+    ExCodegenResult res;
     if (!generateScreen(model, opt, res, err)) {
         fprintf(stderr, "gen: %s\n", err.c_str());
         return EXIT_FAILURE;
@@ -249,22 +251,22 @@ static int cmdGen(const std::string& file, const EtCodegenOptions& opt) {
 }
 
 static bool isProjectDocument(const std::string& file) {
-    EtXmlError err;
-    const auto root = EtXml::parseFile(file, err);
+    ExXmlError err;
+    const auto root = ExXml::parseFile(file, err);
     return root != nullptr && root->name == "Project";
 }
 
 static int runProject(const std::string& cmd, const std::string& file, const std::string& out,
-                      bool outline, const std::vector<PropOverride>& sets, const EtCodegenOptions& gopt) {
-    EtProject project;
+                      bool outline, const std::vector<PropOverride>& sets, const ExCodegenOptions& gopt) {
+    ExProject project;
     std::string err;
-    if (!EtProject::load(file, project, err)) {
+    if (!ExProject::load(file, project, err)) {
         fprintf(stderr, "%s\n", err.c_str());
         return EXIT_FAILURE;
     }
     size_t warnings = 0;
-    for (const EtProjectModule& module : project.modules) {
-        warnings += module.model.count(EtDiag::Warning);
+    for (const ExProjectModule& module : project.modules) {
+        warnings += module.model.count(ExDiag::Warning);
         fputs(module.model.report().c_str(), stderr);
     }
     if (cmd == "check") {
@@ -273,9 +275,9 @@ static int runProject(const std::string& cmd, const std::string& file, const std
         return EXIT_SUCCESS;
     }
     if (cmd == "gen") {
-        EtCodegenOptions opt = gopt;
+        ExCodegenOptions opt = gopt;
         if (!out.empty()) opt.outDir = out;
-        EtCodegenResult result;
+        ExCodegenResult result;
         if (!generateProject(project, opt, result, err)) {
             fprintf(stderr, "gen: %s\n", err.c_str());
             return EXIT_FAILURE;
@@ -291,23 +293,23 @@ static int runProject(const std::string& cmd, const std::string& file, const std
     const auto& startup = *project.module(project.startup)->model.root;
     const int32 width = startup.intProp("w", 0), height = startup.intProp("h", 0);
     const std::string title = project.title.empty() ? project.startup : project.title;
-    EtHost host;
-    if (!host.open(title, width, height, snapshot ? EtHost::Headless : EtHost::Resizable)) return EXIT_FAILURE;
-    EtWidget::debugOutline = outline;
-    struct ProjectView final : EtProjectView {
-        uint32 onResize(EtHost*, const EtHostSize* size) {
+    ExHost host;
+    if (!host.open(title, width, height, snapshot ? ExHost::Headless : ExHost::Resizable)) return EXIT_FAILURE;
+    ExBasic::debugOutline = outline;
+    struct ProjectView final : ExProjectView {
+        uint32 onResize(ExHost*, const ExHostSize* size) {
             resize(size->width, size->height);
             return Ex_Continue;
         }
-        uint32 onKey(EtHost* sender, EtHostKey* offer) {
-            if (offer->key.code == EtKeyCode::Escape) {
-                if (!EtHost::dispatchKeyTo(*sender->window(), offer->key)) sender->quit();
+        uint32 onKey(ExHost* sender, ExHostKey* offer) {
+            if (offer->key.code == ExKeyCode::Escape) {
+                if (!ExHost::dispatchKeyTo(*sender->window(), offer->key)) sender->quit();
                 offer->consumed = true;
             }
             return Ex_Continue;
         }
     } view;
-    view.onModule = [](const std::string&, EtDoc& doc) {
+    view.onModule = [](const std::string&, ExDoc& doc) {
         // The parse diagnostics were reported above. The mounted document now holds
         // resource diagnostics, which remain useful even if the screen can render.
         const std::string report = doc.report();
@@ -319,7 +321,7 @@ static int runProject(const std::string& cmd, const std::string& file, const std
         return EXIT_FAILURE;
     }
     for (const PropOverride& set : sets) {
-        EtWidget* widget = view.find(project.startup, set.id);
+        ExBasic* widget = view.find(project.startup, set.id);
         if (widget == nullptr || !widget->setProp(set.prop.c_str(), set.value, err)) {
             fprintf(stderr, "--set %s.%s: %s\n", set.id.c_str(), set.prop.c_str(),
                     widget == nullptr ? "no widget with that id in the startup module" : err.c_str());
@@ -329,29 +331,29 @@ static int runProject(const std::string& cmd, const std::string& file, const std
     if (snapshot) return writeSnapshot(host, out);
     if (!host.onResize.link(&view, &ProjectView::onResize).linked() ||
         !host.onKey.link(&view, &ProjectView::onKey).linked()) return EXIT_FAILURE;
-    return EtHost::mainLoop(); // view goes first, which unlinks its gate
+    return ExHost::mainLoop(); // view goes first, which unlinks its gate
 }
 
-static std::string eventList(const EtClass* k) {
+static std::string eventList(const ExClass* k) {
     std::string out;
-    for (int e = 0; e < static_cast<int>(EtEvent::Max); ++e) {
-        if (k->hasEvent(static_cast<EtEvent>(e))) {
-            out += (out.empty() ? "" : ", ") + std::string(etEventAttr(static_cast<EtEvent>(e)));
+    for (int e = 0; e < static_cast<int>(ExEvent::Max); ++e) {
+        if (k->hasEvent(static_cast<ExEvent>(e))) {
+            out += (out.empty() ? "" : ", ") + std::string(exEventAttr(static_cast<ExEvent>(e)));
         }
     }
     return out.empty() ? "-" : out;
 }
 
-static std::string typeText(const EtProp* p) {
-    std::string t = etTypeName(p->type);
-    if (p->type == EtType::Enum || p->type == EtType::Flags) {
+static std::string typeText(const ExProp* p) {
+    std::string t = exTypeName(p->type);
+    if (p->type == ExType::Enum || p->type == ExType::Flags) {
         t += " (";
         for (int i = 0; p->enumNames[i] != nullptr; ++i) {
-            const char* separator = (i == 0) ? "" : (p->type == EtType::Flags ? "," : "|");
+            const char* separator = (i == 0) ? "" : (p->type == ExType::Flags ? "," : "|");
             t += std::string(separator) + p->enumNames[i];
         }
         t += ")";
-    } else if (p->type == EtType::Int) {
+    } else if (p->type == ExType::Int) {
         t += " [" + std::to_string(p->minv) + ".." + std::to_string(p->maxv) + "]";
     }
     return t;
@@ -369,7 +371,7 @@ static std::string mdCell(const std::string& s) {
     return out;
 }
 
-static void mdPropRow(const EtProp& p) {
+static void mdPropRow(const ExProp& p) {
     printf("| `%s` | %s | %s | %s |\n", p.name, mdCell(typeText(&p)).c_str(), p.defval ? p.defval : "",
            mdCell(p.desc).c_str());
 }
@@ -378,33 +380,36 @@ static int cmdClasses(bool md) {
     if (md) {
         printf("# extk UI widget reference\n\n");
         printf("Common properties (all widgets):\n\n| property | type | default | description |\n|---|---|---|---|\n");
-        for (size_t i = 0; i < EtWidget::klass.nprops; ++i) {
-            mdPropRow(EtWidget::klass.props[i]);
+        for (size_t i = 0; i < ExBasic::klass.nprops; ++i) {
+            mdPropRow(ExBasic::klass.props[i]);
         }
     }
-    for (const EtClass* k : EtRegistry::all()) {
+    for (const ExClass* k : ExRegistry::all()) {
+        std::vector<const ExProp*> props;
+        k->collectProps(props);
+        // Common ExBasic properties are listed once for the whole registry.
+        props.erase(std::remove_if(props.begin(), props.end(), [](const ExProp* p) {
+            return ExBasic::klass.findProp(p->name) == p;
+        }), props.end());
         if (md) {
             printf("\n## %s (`%s`)\n\n%s. Container: %s. Events: %s.\n", k->tag, k->cppType, k->desc,
                    k->container ? "yes" : "no", eventList(k).c_str());
-            if (k->nprops > 0U) {
+            if (!props.empty()) {
                 printf("\n| property | type | default | description |\n|---|---|---|---|\n");
-                for (size_t i = 0; i < k->nprops; ++i) {
-                    mdPropRow(k->props[i]);
-                }
+                for (const ExProp* p : props) mdPropRow(*p);
             }
         } else {
             printf("%-12s %-16s container=%s events=%s\n", k->tag, k->cppType, k->container ? "yes" : "no",
                    eventList(k).c_str());
-            for (size_t i = 0; i < k->nprops; ++i) {
-                const EtProp& p = k->props[i];
-                printf("    %-12s %-36s %s\n", p.name, typeText(&p).c_str(), p.desc);
+            for (const ExProp* p : props) {
+                printf("    %-12s %-36s %s\n", p->name, typeText(p).c_str(), p->desc);
             }
         }
     }
     if (!md) {
         printf("(all widgets also accept:");
-        for (size_t i = 0; i < EtWidget::klass.nprops; ++i) {
-            printf(" %s", EtWidget::klass.props[i].name);
+        for (size_t i = 0; i < ExBasic::klass.nprops; ++i) {
+            printf(" %s", ExBasic::klass.props[i].name);
         }
         printf(")\n");
     }
@@ -449,7 +454,7 @@ static int runEdit(int argc, char* argv[], int first) {
         }
     }
     if (!eo.snapshot.empty()) return cmdEdit(file, eo);
-    return EtHost::runGui([&] { return cmdEdit(file, eo); });
+    return ExHost::runGui([&] { return cmdEdit(file, eo); });
 }
 
 static int run(int argc, char* argv[]) {
@@ -472,7 +477,7 @@ static int run(int argc, char* argv[]) {
     }
     if (cmd != "check" && cmd != "render" && cmd != "preview" && cmd != "gen") {
         if ((cmd.size() > 4 && cmd.compare(cmd.size() - 4, 4, ".xml") == 0) ||
-            cmd.compare(0, 2, "--") == 0 || etFileExists(cmd)) {
+            cmd.compare(0, 2, "--") == 0 || exFileExists(cmd)) {
             return runEdit(argc, argv, 1);
         }
         usage();
@@ -486,7 +491,7 @@ static int run(int argc, char* argv[]) {
     std::string out;
     bool outline = false;
     std::vector<PropOverride> sets;
-    EtCodegenOptions gopt;
+    ExCodegenOptions gopt;
     for (int i = 3; i < argc; ++i) {
         const std::string a = argv[i];
         const bool hasNext = (i + 1 < argc);
@@ -519,7 +524,7 @@ static int run(int argc, char* argv[]) {
     }
     const bool project = isProjectDocument(file);
     if (cmd == "preview") {
-        return EtHost::runGui([&] {
+        return ExHost::runGui([&] {
             if (project) return runProject(cmd, file, out, outline, sets, gopt);
             return cmdPreview(file, outline, sets);
         });
@@ -574,7 +579,7 @@ int main(int argc, char* argv[]) {
         }
     }
 #endif
-    EtHost app(argc, argv);
+    ExHost app(argc, argv);
     int rc = EXIT_FAILURE;
     try {
         rc = run(argc, argv);

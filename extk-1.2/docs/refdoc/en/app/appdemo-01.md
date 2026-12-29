@@ -29,7 +29,7 @@ The `appdemo` target in the [top-level Makefile](../../../../Makefile) uses the 
 
 ## Trace the first frame
 
-[`WatchApp::runApp()`](../../../../appdemo/src/appdemo.cpp) initializes the Main Watch and loads settings and resources on the main thread. After `startup()` registers standard input and the FIFO, [ExApp::runGui()](../../../../libex2/exapp.cpp) runs `gWatchGui.runGui()` on a new GUI thread. The main thread handles common I/O and timers in `process()`. The following steps lead to the first frame on Linux.
+[`WatchApp::runApp()`](../../../../appdemo/src/appdemo.cpp) initializes the Main Watch and loads settings and resources on the main thread. After `startup()` registers standard input and the FIFO, [ExApp::runGui()](../../../../libex2/extk/exapp.cpp) runs `gWatchGui.runGui()` on a new GUI thread. The main thread handles common I/O and timers in `process()`. The following steps lead to the first frame on Linux.
 
 | Thread | Call sequence |
 | --- | --- |
@@ -49,7 +49,7 @@ On Windows, `gWatchApp.startup()` calls [`WatchApp::initIomux()`](../../../../ap
 
 | Observation | Where to look |
 | --- | --- |
-| No window appears and the log says `Cannot start the X11 event reader.` | Check `XOpenDisplay` and `XDefaultDepth` in [X11 initialization](../../../../libex2/exapp.cpp). Without `DISPLAY` the app tries `:0.0`. The default screen must use 24-bit or 32-bit TrueColor. |
+| No window appears and the log says `Cannot start the X11 event reader.` | Check `XOpenDisplay` and `XDefaultDepth` in [X11 initialization](../../../../libex2/extk/exapp.cpp). Without `DISPLAY` the app tries `:0.0`. The default screen must use 24-bit or 32-bit TrueColor. |
 | The terminal reports `EXGL needs a valid .fonts pack` or `EXGL needs a valid .images pack`. | Check that the `.fonts` and `.images` packs used by the [loader](../../../../appdemo/src/res.cpp) are beside the executable. If `EXGL_FONTS` or `EXGL_IMAGES` is set, check the specified path. |
 | The window size changes when you launch the application from a different directory. | [initEnv()](../../../../appdemo/src/env.cpp) reads `ex2demo.ini` in the working directory. Run the application from `extk-1.2/appdemo/` again to reuse the same settings. |
 

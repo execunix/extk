@@ -1,8 +1,9 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
+#include "../../../appcommon/appcr.h"
 #include "../osal/osal.h"
 #include "cursorfeedback.h"
 #include "drawing.h"
@@ -54,23 +55,23 @@ void CursorFeedback::fini()
  */
 void CursorFeedback::onDraw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* damage)
 {
-    ExCairo cr(canvas, damage);
-    cr_t* const crp = cr.cr();
+    AppCr cr(canvas, damage);
+    cairo_t* const crp = cr.cr();
     const ExRect bounds = widget->calcRect();
     const float64 cx = bounds.x + bounds.w / 2.;
     const float64 cy = bounds.y + bounds.h / 2.;
-    ExCairo::Color outline = res.c.fg;
-    ExCairo::Color accent = res.c.accent;
+    AppCr::Color outline = res.c.fg;
+    AppCr::Color accent = res.c.accent;
     outline.a *= .85 * opacity;
     accent.a *= opacity;
 
-    cr_arc(crp, cx, cy, 11., 0., 2. * pi);
+    cairo_arc(crp, cx, cy, 11., 0., 2. * pi);
     setSourceColor(crp, outline);
-    cr_set_line_width(crp, 3.5);
-    cr_stroke_preserve(crp);
+    cairo_set_line_width(crp, 3.5);
+    cairo_stroke_preserve(crp);
     setSourceColor(crp, accent);
-    cr_set_line_width(crp, 1.75);
-    cr_stroke(crp);
+    cairo_set_line_width(crp, 1.75);
+    cairo_stroke(crp);
 }
 
 /**

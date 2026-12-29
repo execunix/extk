@@ -1,19 +1,19 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #ifndef __wgtlist_h__
 #define __wgtlist_h__
 
-#include <ex2.h>
-#include <etlistview.h>
+#include <extk2.h>
+#include <exlistview.h>
 #include "wgtbutton.h"
 
 namespace demo2 {
 
 // Keep palette, fonts and translations in the application.
-class WgtList : public EtListView {
+class WgtList : public ExListView {
     void onDrawSelf(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage);
     void onDrawRow(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage);
     void onDrawTrack(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage);

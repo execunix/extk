@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 #
 # Copyleft 2026 C.H Park <execunix@gmail.com>
+# SPDX-License-Identifier: MIT
 #
 # Writes a small sample media library for appkodi (standard library only):
 #   Music/<album>/NN <title>.wav   short sine tones (playable, duration readable)

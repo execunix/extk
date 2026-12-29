@@ -313,12 +313,12 @@ extk-1.2/appdemo2/
       drawing.h/.cpp      공통 그리기 도우미(패널, 버튼, 메뉴 항목, 리스트뷰 행,
                           스크롤바, 텍스트, 게이지)
       popupdrag.h/.cpp    모달 제목 드래그와 화면 안에서의 위치 제한
-      wgtbutton.h/.cpp    EtButton을 사용하는 WgtButton
+      wgtbutton.h/.cpp    ExButton을 사용하는 WgtButton
       wgtmenu.h/.cpp      WgtMenu, 표로 정의한 2단 메뉴
-      wgtlist.h/.cpp      EtListView 기반의 WgtList
+      wgtlist.h/.cpp      ExListView 기반의 WgtList
       wgtlistpopup.h/.cpp WgtListPopup, 리스트뷰를 담은 모달 대화상자
       wgtpages.h/.cpp     본문 페이지 3개 (위젯, 애니메이션, 정보)
-      wgtpopup.h/.cpp     EtDialog 기반의 모달 메시지 상자
+      wgtpopup.h/.cpp     ExDialog 기반의 모달 메시지 상자
       wgtsettings.h/.cpp  스킨과 언어를 선택하는 모달 대화상자
       wgtuseredit.h/.cpp  이름과 역할을 편집하는 모달 대화상자
       wgtuserlistpopup.h/.cpp 사용자 프로필 리스트뷰와 추가·편집·삭제

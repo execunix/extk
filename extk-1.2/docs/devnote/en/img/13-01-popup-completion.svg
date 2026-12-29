@@ -1,6 +1,6 @@
 <svg xml:lang="en" xmlns="http://www.w3.org/2000/svg" width="920" height="462" viewBox="0 0 920 462" role="img" aria-labelledby="title desc" lang="en">
   <title id="title">One handler for exit confirmation and settings</title>
-  <desc id="desc">EtDialog sends CbCompleted to the owning ExWindow. onPopupDone reads the result from ExCbInfo::data. For accepted requests, subtype selects exit or save.</desc>
+  <desc id="desc">ExDialog sends CbCompleted to the owning ExWindow. onPopupDone reads the result from ExCbInfo::data. For accepted requests, subtype selects exit or save.</desc>
   <defs>
     <style>
       text {font:14.4px 'Noto Sans CJK KR','Malgun Gothic',sans-serif;fill:#17334C}
@@ -19,7 +19,7 @@
   </defs>
   <rect width="920" height="462" rx="14" fill="#F5F8FB"/>
   <text x="28" y="41" class="title">One function handles both popup results</text>
-  <text x="28" y="70" class="dim">EtDialog sends CbCompleted to its owner ExWindow. The view registers the listener once at startup.</text>
+  <text x="28" y="70" class="dim">ExDialog sends CbCompleted to its owner ExWindow. The view registers the listener once at startup.</text>
   <g stroke="#B2CEE8" fill="#E9F3FF">
     <rect x="28" y="114" width="209" height="88" rx="10"/>
     <rect x="28" y="258" width="209" height="88" rx="10"/>

@@ -4,7 +4,7 @@
 
 수신자의 수명 토큰을 발급합니다. `invalidate()`를 호출하면 발급한 토큰이 한꺼번에 만료됩니다.
 
-[libex2/exlink.h](../../../../libex2/exlink.h) · [libex2/exlink.cpp](../../../../libex2/exlink.cpp)
+[libex2/excu/exlink.h](../../../../libex2/excu/exlink.h) · [libex2/excu/exlink.cpp](../../../../libex2/excu/exlink.cpp)
 
 [`ExLife`](#exlife) · [`weak`](#weak) · [`invalidate`](#invalidate)
 
@@ -15,7 +15,7 @@
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExLife() noexcept = default;
 ```
@@ -47,7 +47,7 @@ ExLife() noexcept = default;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExWeakLife weak() const;
 ```
@@ -79,7 +79,7 @@ ExWeakLife weak() const;
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 void invalidate() noexcept;
 ```
@@ -111,7 +111,7 @@ void invalidate() noexcept;
 두 위젯의 배치 변화를 같은 수명 토큰으로 관찰합니다. `watchPair()`는 등록을 새로 시작하고 두 번째 연결이 실패하면 첫 번째 연결까지 해제합니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 struct LayoutObserver {
     ExLife session;
@@ -144,4 +144,4 @@ struct LayoutObserver {
 
 등록 후 어느 한 위젯에서 `layout()`을 호출해도 `changed`가 `true`가 됩니다. `stopAll()` 후에는 두 위젯을 다시 배치해도 `false`로 남습니다. 다시 관찰하려면 `watchPair()`로 두 리스너를 새로 등록합니다.
 
-[connection.cpp](../../../../libextk/tests/connection.cpp) · [페이지 처음](#exlife-api) · [API 색인](README.md)
+[connection.cpp](../../../../libex2/exux/tests/connection.cpp) · [페이지 처음](#exlife-api) · [API 색인](README.md)

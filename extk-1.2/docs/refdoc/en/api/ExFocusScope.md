@@ -4,7 +4,7 @@
 
 Move focus and dispatch key input within a specified root widget.
 
-[libex2/exfocus.h](../../../../libex2/exfocus.h) · [libex2/exfocus.cpp](../../../../libex2/exfocus.cpp)
+[libex2/extk/exfocus.h](../../../../libex2/extk/exfocus.h) · [libex2/extk/exfocus.cpp](../../../../libex2/extk/exfocus.cpp)
 
 [`ExFocusScope`](#exfocusscope) · [`available`](#available) · [`move`](#move) · [`dispatchKey`](#dispatchkey) · [`activate`](#activate)
 
@@ -15,7 +15,7 @@ Use a widget's subtree as the scope for focus traversal and input dispatch.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 explicit ExFocusScope(ExWidget& root) noexcept;
 ```
@@ -51,7 +51,7 @@ Check whether a widget belongs to the scope and meets the input requirements.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 static bool available(const ExWidget& root, const ExWidget* widget, uint32 required = Ex_Selectable);
 ```
@@ -89,7 +89,7 @@ Move focus by the specified number of positions, wrapping at each end.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExWidget* move(int32 steps, std::initializer_list<ExWidget*> order = {}) const;
 ```
@@ -126,7 +126,7 @@ Dispatch a key event from the current focus up to the root widget.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool dispatchKey(ExMsg& message) const;
 ```
@@ -153,7 +153,7 @@ Widgets and display. Use on the GUI thread.
 
 **See also**
 
-[`ExFocusScope::available`](ExFocusScope.md#available) · [`ExFocusScope::activate`](ExFocusScope.md#activate) · [`EtDialog::onKeyDown`](EtDialog.md#onkeydown) · [Examples](#examples)
+[`ExFocusScope::available`](ExFocusScope.md#available) · [`ExFocusScope::activate`](ExFocusScope.md#activate) · [`ExDialog::onKeyDown`](ExDialog.md#onkeydown) · [Examples](#examples)
 
 ## activate
 
@@ -162,7 +162,7 @@ Send an activation event to the focused selectable descendant.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool activate(ExMsg& message) const;
 ```
@@ -189,7 +189,7 @@ Widgets and display. Use on the GUI thread.
 
 **See also**
 
-[`ExFocusScope::available`](ExFocusScope.md#available) · [`ExFocusScope::dispatchKey`](ExFocusScope.md#dispatchkey) · [`EtDialog::setDefaultButton`](EtDialog.md#setdefaultbutton) · [Examples](#examples)
+[`ExFocusScope::available`](ExFocusScope.md#available) · [`ExFocusScope::dispatchKey`](ExFocusScope.md#dispatchkey) · [`ExDialog::setDefaultButton`](ExDialog.md#setdefaultbutton) · [Examples](#examples)
 
 ## Examples
 
@@ -198,7 +198,7 @@ Widgets and display. Use on the GUI thread.
 In the window filter, offer each key to the focused widget first. If the widget consumes it, stop before applying the form shortcut.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 // Forward key messages for the current form from the window filter.
 uint32 handleFormKey(ExWidget& form, ExMsg& message, bool shift) {
@@ -223,4 +223,4 @@ ExWidget* moveInOrder(ExWidget& form, bool shift,
 
 To override the default traversal order, use `moveInOrder()` in the Tab branch. Both `first` and `last` must be focusable. With focus on `first` and `middle` hidden, Tab moves to `last`. Shift+Tab then returns to `first`.
 
-[focus.cpp](../../../../libextk/tests/focus.cpp) · [test.cpp](../../../../libextk/tests/test.cpp) · [Back to top](#exfocusscope-api) · [API index](README.md)
+[focus.cpp](../../../../libex2/exux/tests/focus.cpp) · [test.cpp](../../../../libex2/exux/tests/test.cpp) · [Back to top](#exfocusscope-api) · [API index](README.md)

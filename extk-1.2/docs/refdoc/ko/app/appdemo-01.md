@@ -29,7 +29,7 @@ make -j"$(nproc)" CONF_X11=y appdemo
 
 ## 실행 파일에서 첫 화면까지
 
-[`WatchApp::runApp()`](../../../../appdemo/src/appdemo.cpp)은 메인 스레드에서 Main Watch를 초기화하고 환경 설정과 리소스를 불러옵니다. `startup()`이 표준 입력과 FIFO를 등록하면 [ExApp::runGui()](../../../../libex2/exapp.cpp)가 새 GUI 스레드에서 `gWatchGui.runGui()`를 실행합니다. 메인 스레드는 `process()`에서 공통 I/O와 타이머를 처리합니다. Linux에서는 다음 순서로 첫 화면을 표시합니다.
+[`WatchApp::runApp()`](../../../../appdemo/src/appdemo.cpp)은 메인 스레드에서 Main Watch를 초기화하고 환경 설정과 리소스를 불러옵니다. `startup()`이 표준 입력과 FIFO를 등록하면 [ExApp::runGui()](../../../../libex2/extk/exapp.cpp)가 새 GUI 스레드에서 `gWatchGui.runGui()`를 실행합니다. 메인 스레드는 `process()`에서 공통 I/O와 타이머를 처리합니다. Linux에서는 다음 순서로 첫 화면을 표시합니다.
 
 | 스레드 | 호출 순서 |
 | --- | --- |
@@ -49,7 +49,7 @@ Windows에서는 `gWatchApp.startup()`이 [`WatchApp::initIomux()`](../../../../
 
 | 관찰 결과 | 확인할 경로 |
 | --- | --- |
-| 윈도우가 열리지 않고 `Cannot start the X11 event reader.`가 나옵니다. | [X11 초기화](../../../../libex2/exapp.cpp) 로그에서 `XOpenDisplay`와 `XDefaultDepth`를 보면 됩니다. `DISPLAY`가 없으면 `:0.0`에 접속하며 기본 화면은 24비트 또는 32비트 TrueColor여야 합니다. |
+| 윈도우가 열리지 않고 `Cannot start the X11 event reader.`가 나옵니다. | [X11 초기화](../../../../libex2/extk/exapp.cpp) 로그에서 `XOpenDisplay`와 `XDefaultDepth`를 보면 됩니다. `DISPLAY`가 없으면 `:0.0`에 접속하며 기본 화면은 24비트 또는 32비트 TrueColor여야 합니다. |
 | `EXGL needs a valid .fonts pack` 또는 `EXGL needs a valid .images pack`이 나옵니다. | [로더](../../../../appdemo/src/res.cpp)가 읽는 `.fonts`와 `.images` 팩이 실행 파일 옆에 있는지 확인해주세요. `EXGL_FONTS`나 `EXGL_IMAGES`를 설정했다면 지정한 경로를 확인해주세요. |
 | 실행 위치를 바꾸니 윈도우 크기 설정이 달라집니다. | [initEnv()](../../../../appdemo/src/env.cpp)는 작업 디렉터리의 `ex2demo.ini`를 읽습니다. 같은 설정을 쓰려면 `extk-1.2/appdemo/`에서 다시 실행해주세요. |
 

@@ -1,12 +1,12 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #ifndef __wgtchannels_h__
 #define __wgtchannels_h__
 
-#include <ex2.h>
+#include <extk2.h>
 #include "watchnet.h"
 #include "coretest.h"
 #include "stressmeter.h"
@@ -27,7 +27,7 @@ class WgtChannels : public ExWidget {
     ExTimer refresh;
     ExWindow* host = nullptr;
     WatchNet* owner = nullptr;
-    bool watchFailed = false;
+    const char* watchError = nullptr;
     const WgtPage1* options = nullptr;
 
     bool updateTerminals();

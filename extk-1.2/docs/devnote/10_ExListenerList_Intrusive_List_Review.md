@@ -4,7 +4,7 @@
 
 [개발 노트 목록](README.md) · [ExCallback API](../refdoc/ko/api/ExCallback.md) · [고정 풀 API](../refdoc/ko/api/ExCallback.md#excallbackpool) · [앞 글 · ExImage와 EXGL](09_ExRender_With_ExImage_And_EXGL.md) · [다음 글 · 윈도우 메시지 스레드 설계](11_Window_Message_Thread_Design.md)
 
-2026-12-26 · [excallback.h](../../libex2/excallback.h)와 [excallback.cpp](../../libex2/excallback.cpp) 기준 · WSL Linux x86-64에서 측정했습니다.
+2026-12-26 · [excallback.h](../../libex2/excu/excallback.h)와 [excallback.cpp](../../libex2/excu/excallback.cpp) 기준 · WSL Linux x86-64에서 측정했습니다.
 
 `appdemo`에서 **Edit** 메뉴를 연 뒤 **Find and Replace** 하위 메뉴까지 펼치면 항목 11개가 함께 표시됩니다. 각 항목에는 배치, 활성화, 포커스 획득을 처리하는 리스너가 하나씩 필요합니다. 세 함수를 11개 항목에 등록하므로 등록 건수는 총 33건입니다. 메뉴를 닫으면 등록에 썼던 공간을 다시 사용할 수 있습니다. 이때 함수 세 개를 어디에 보관할지와 등록 33건을 어떻게 구별할지가 설계의 출발점입니다.
 
@@ -59,7 +59,7 @@ Linux에서 [워치 큐](../refdoc/ko/api/ExWatch.md#post)는 콜백과 데이�
 목록에 등록한 A가 B를 직접 호출하면 A를 다시 등록하지 않고 B의 함수만 바꿀 수 있습니다. 같은 입력 형식에 여러 구현을 연결하는 방식입니다. 아래 예제에서 첫 호출은 `subtype`을 1만큼 늘리고, 두 번째 호출은 2만큼 늘립니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 struct Controller {
     ExCallback action{this, &Controller::step};
@@ -103,14 +103,14 @@ struct Controller {
 ---
 ## 2. 목록과 등록 항목이 관리하는 값
 
-[`ExCallback::List<BucketCount>`](../../libex2/excallback.h)는 버킷 수로 1, 2, 4, 8처럼 2의 거듭제곱을 받습니다. 각 목록은 버킷마다 첫 노드를 가리키는 포인터를 하나씩 둡니다. 등록 개수와 중첩 호출 상태는 목록 전체에서 공유합니다.
+[`ExCallback::List<BucketCount>`](../../libex2/excu/excallback.h)는 버킷 수로 1, 2, 4, 8처럼 2의 거듭제곱을 받습니다. 각 목록은 버킷마다 첫 노드를 가리키는 포인터를 하나씩 둡니다. 등록 개수와 중첩 호출 상태는 목록 전체에서 공유합니다.
 
 | 목록을 소유하는 곳 | 버킷 수 | 직접 등록 | 풀 복사 |
 | --- | ---: | --- | --- |
 | [ExCallbackList](../refdoc/ko/api/ExCallback.md#excallbacklist) | 1 | `add(cb, prio)` | `tryAddCopy(pool, src, prio)` |
 | [ExListenerList](../refdoc/ko/api/ExCallback.md#exlistenerlist) | 4 | `add(cb, type, prio)` | `tryAddCopy(pool, src, type, prio)` |
-| [ExWidget](../../libex2/exwidget.h)의 `ListenerList` | 4 | `addListener(cb, type, prio)` | `tryAddListenerCopy(pool, src, type, prio)` |
-| [ExWindow](../../libex2/exwindow.h)의 필터 목록 | 1 | `addFilter(cb, prio)` | `tryAddFilterCopy(pool, src, prio)` |
+| [ExWidget](../../libex2/extk/exwidget.h)의 `ListenerList` | 4 | `addListener(cb, type, prio)` | `tryAddListenerCopy(pool, src, type, prio)` |
+| [ExWindow](../../libex2/extk/exwindow.h)의 필터 목록 | 1 | `addFilter(cb, prio)` | `tryAddFilterCopy(pool, src, prio)` |
 | `ExWindow`의 핸들러 목록 | 1 | `addHandler(cb, prio)` | `tryAddHandlerCopy(pool, src, prio)` |
 
 리스너의 버킷 번호는 등록과 호출에 넘긴 `type & 3U`입니다. `Ex_CbActivate`로 호출하면서 `cbinfo->type`에 누름이나 놓음 같은 세부 동작을 담아도 검색할 버킷은 같습니다. 네 개는 목록의 시작점 수입니다. 다섯 종류 이상의 타입도 등록할 수 있습니다.
@@ -150,7 +150,7 @@ struct Controller {
 
 ### 3.2. 반환값과 명시적 제거
 
-- [반환 코드](../../libex2/extypes.h) 중 `Ex_Remove`는 방금 실행한 등록을 제거하고, `Ex_Break`는 현재 순회를 끝냅니다. `Ex_End`는 두 동작을 함께 요청합니다. `Ex_Halt` 검사가 먼저이므로 `Ex_Halt | Ex_Remove`를 반환하면 그 반환값으로는 등록이 제거되지 않습니다.
+- [반환 코드](../../libex2/excu/extypes.h) 중 `Ex_Remove`는 방금 실행한 등록을 제거하고, `Ex_Break`는 현재 순회를 끝냅니다. `Ex_End`는 두 동작을 함께 요청합니다. `Ex_Halt` 검사가 먼저이므로 `Ex_Halt | Ex_Remove`를 반환하면 그 반환값으로는 등록이 제거되지 않습니다.
 - `ExListenerList::remove()`는 전체, `remove(type)`은 한 타입의 등록을 제거하고 새로 제거한 건수를 반환합니다. `remove(type, prio)`와 `remove(type, cb)`는 순서상 처음 일치한 한 건을 제거합니다. 중복 등록 중 특정 한 건을 고르려면 노드나 핸들의 `unbind()`를 사용합니다.
 - 소유자 노드가 소멸해 즉시 분리할 때는 `detach()`가 모든 활성 프레임의 현재·다음 위치를 보정합니다. 실행 중인 캡처나 호출 중인 목록을 파괴해서는 안 됩니다.
 
@@ -171,7 +171,7 @@ struct Controller {
 아래 예제는 입력이 이어서 도착하는 상황을 `Ex_CbUser`의 중첩 호출로 재현합니다. 그림의 `trace`에서 1은 헤더 처리 시작, 2는 본문 처리, 3은 헤더 함수로 복귀한 시점입니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 struct Reader {
     ExCallback receive{this, &Reader::header};
@@ -242,9 +242,9 @@ bool checkRebind() {
 ```cpp
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
-#include <ex2.h>
+#include <extk2.h>
 
 int main() {
     struct Sender : ExObject {} sender;
@@ -290,7 +290,7 @@ WSL Linux x86-64, GCC 13.3에서 슬롯 하나는 `ExCallback` 80 B, 풀 포인�
 
 Linux에서 [run_window()](../../appdemo/src/appdemo.cpp)는 `WatchGui`의 `ExCallback cbcmdline[4]`를 순회하며 `tryCopyFrom()`으로 각 원소에 `static` 함수의 호출 대상을 설정하고 `cmdline_callback_list.add(command)`로 직접 등록합니다. `dp`와 `dprint`는 두 번째 콜백에서, `enum`과 `scrcap`은 세 번째 콜백에서 처리합니다. 네 번째 `cmdline_coverage`는 `cov`를 입력하면 별도 목록에서 우선순위와 `rebind()`, `Ex_Break | Ex_Remove`, `unbind()`를 검사합니다. 등록 도중 실패하거나 루프를 마치면 각 콜백의 `unbind()`와 `reset()`을 차례로 호출합니다.
 
-풀은 사용량이 용량의 80% 이상이 되는 첫 등록에서 경고를 기록합니다. 70% 이하로 내려가야 다음 경고를 허용합니다. 워치에 연결한 풀은 [ExWatch](../../libex2/exwatch.cpp)가 대기 전이나 종료 시점에 풀별로 경고를 모아 출력합니다. 독립 풀은 즉시 출력합니다.
+풀은 사용량이 용량의 80% 이상이 되는 첫 등록에서 경고를 기록합니다. 70% 이하로 내려가야 다음 경고를 허용합니다. 워치에 연결한 풀은 [ExWatch](../../libex2/excu/exwatch.cpp)가 대기 전이나 종료 시점에 풀별로 경고를 모아 출력합니다. 독립 풀은 즉시 출력합니다.
 
 `stats()`에서 용량 `capacity`, 현재 사용량 `used`, 최대 사용량 `peak`, 누적 실패 횟수 `failures`, 누적 경고 횟수 `warnings`를 읽을 수 있습니다. 빈 슬롯이 없거나 원본이 비었거나 복사할 수 없는 상태이면 `tryAddCopy()`는 실패 횟수를 늘리고 빈 핸들을 반환합니다. 힙에서 추가 슬롯을 확보하지 않습니다.
 
@@ -361,7 +361,7 @@ WSL Linux x86-64, Ryzen 7 5700G, GCC 13.3, C++17, `-O2 -fno-rtti -fno-exceptions
 
 ### 6.3. 회귀 검사
 
-[watch_lambda.cpp](../../appdemo/tests/watch_lambda.cpp)의 `testCallbackPools()`는 슬롯 재사용, 이전 핸들 거부, 경고 재허용과 고갈을 검사합니다. 등록·해제를 1,000회 반복한 구간에서 일반 `new`와 `delete` 호출은 각각 0회였습니다. [connection.cpp](../../libextk/tests/connection.cpp)의 `testPoolRegistration()`, `testListenerBuckets()`, `testCrossBucketDispatch()`는 위젯과 윈도우 등록, 버킷 충돌과 중첩 호출을 검사합니다.
+[watch_lambda.cpp](../../appdemo/tests/watch_lambda.cpp)의 `testCallbackPools()`는 슬롯 재사용, 이전 핸들 거부, 경고 재허용과 고갈을 검사합니다. 등록·해제를 1,000회 반복한 구간에서 일반 `new`와 `delete` 호출은 각각 0회였습니다. [connection.cpp](../../libex2/exux/tests/connection.cpp)의 `testPoolRegistration()`, `testListenerBuckets()`, `testCrossBucketDispatch()`는 위젯과 윈도우 등록, 버킷 충돌과 중첩 호출을 검사합니다.
 
 `testRebind()`에서 직접 등록과 풀 등록을 각각 1,000회 반복했습니다. WSL Linux x86-64의 C++17 빌드에서 함수 교체와 중첩 호출, `Ex_Remove`에 따른 해제를 포함한 이 구간의 일반 `new`와 `delete` 호출은 각각 0회였습니다. `testListenerRebind()`에서는 같은 우선순위의 다음 리스너와 풀 핸들을 교체해도 호출 순서가 유지되는지 확인합니다.
 
@@ -369,7 +369,7 @@ Linux 호스트의 `extk-1.2/`에서 다음 명령으로 기능 검사를 실행
 
 ```sh
 CONF_EXCEPTIONS=n CONF_RTTI=n bash appdemo/tests/watch_test.sh epoll
-make -C libextk CONF_X11=n test
+make -C libex2/exux CONF_X11=n test
 ```
 
 ---
@@ -401,7 +401,7 @@ make -C libextk CONF_X11=n test
 
 버튼 입력은 기존 `addListener()`로 받았습니다. 실험판은 카운터 값이 바뀔 때만 별도 목록 `counterEvents`를 호출해 화면 갱신과 로그 기록을 각각 우선순위 1과 5로 실행했습니다. 초깃값 40에서 증가, 초기화, 감소를 차례로 누르면 값은 41 → 0 → 0이 됩니다. 마지막 입력에서는 값이 그대로여서 두 리스너 모두 실행되지 않았습니다.
 
-페이지는 두 노드를 멤버로 보관했습니다. 두 번째 등록이 실패하면 첫 번째를 분리하고, 위젯 종료 시에도 두 등록을 정리해야 했습니다. 복원 후에는 [카운터 처리 함수](../../appdemo2/src/view/wgtpages.cpp#L196)가 화면 갱신을 직접 요청합니다.
+페이지는 두 노드를 멤버로 보관했습니다. 두 번째 등록이 실패하면 첫 번째를 분리하고, 위젯 종료 시에도 두 등록을 정리해야 했습니다. 복원 후에는 [카운터 처리 함수](../../appdemo2/src/view/wgtpages.cpp#L197)가 화면 갱신을 직접 요청합니다.
 
 ### 7.3. 초기 실험의 등록 비용과 호출 비용
 
@@ -488,7 +488,7 @@ Linux x86-64, GCC 14.2, C++17에서 기준 커밋 `36224a9`와 `remove()`만 변
 ```cpp
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 #include <excallback.h>
 #include <exobject.h>
@@ -535,7 +535,7 @@ Linux 호스트의 `extk-1.2/`에서 `demo`에 예제를 저장한 디렉터리 
 
 ```sh
 demo=/path/to/example
-g++ -std=c++17 -Ilibex2 -fsyntax-only "$demo/copy.cpp"
+g++ -std=c++17 -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk -fsyntax-only "$demo/copy.cpp"
 ```
 
 위 표의 변경 전 동작을 재현하려면 초기 실험 이력에 `36224a9`가 남아 있어야 합니다. 그 이력이 있는 저장소에서만 다음 명령으로 당시 소스를 임시 디렉터리에 풀어 확인할 수 있습니다.
@@ -564,7 +564,7 @@ g++ -std=c++17 -O2 -I"$demo/libex2" -ffunction-sections -fdata-sections \
 ```sh
 git log --reverse --oneline 81fe94e..36224a9
 git show 1cd683d:extk-1.2/extk.api/intro/listener.md
-git diff 81fe94e 4dd2e4c -- libex2/excallback.h libex2/excallback.cpp
+git diff 81fe94e 4dd2e4c -- libex2/excu/excallback.h libex2/excu/excallback.cpp
 git diff --exit-code 81fe94e 36224a9
 ```
 

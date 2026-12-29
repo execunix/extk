@@ -1,8 +1,9 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
+#include "../../appcommon/appcr.h"
 #include "osal/osal.h"
 #include "res.h"
 #include <cstring>
@@ -17,16 +18,16 @@ Res res;
 
 /**
  * @brief 8비트 색상 성분으로 그리기에 사용할 RGBA 색을 만든다.
- * @details `ExCairo::Color::setv()`가 각 성분을 0에서 1 사이의 값으로 바꾼다.
+ * @details `AppCr::Color::setv()`가 각 성분을 0에서 1 사이의 값으로 바꾼다.
  * @param[in] r 빨간색 성분. 0~255.
  * @param[in] g 녹색 성분. 0~255.
  * @param[in] b 파란색 성분. 0~255.
  * @param[in] alpha 불투명도. 기본값 255는 불투명.
  * @return 변환한 Cairo 색상 값.
  */
-static ExCairo::Color color(const int32 r, const int32 g, const int32 b, const int32 alpha = 255) noexcept
+static AppCr::Color color(const int32 r, const int32 g, const int32 b, const int32 alpha = 255) noexcept
 {
-    ExCairo::Color value;
+    AppCr::Color value;
     value.setv(r, g, b, alpha);
     return value;
 }
@@ -86,7 +87,7 @@ static Res::Colors makeColors(const UiTheme theme) noexcept
     }
 
     colors.transparent = color(0, 0, 0, 0);
-    colors.modal_scrim = ExCairo::Color(0., 0., 0., .55);
+    colors.modal_scrim = AppCr::Color(0., 0., 0., .55);
     colors.modal_pane = colors.pane;
     colors.modal_pane.a = .95;
     colors.accent_tint = colors.accent;
@@ -101,7 +102,7 @@ static Res::Colors makeColors(const UiTheme theme) noexcept
     colors.scroll_thumb.a = .70;
     colors.toy_floor = colors.accent;
     colors.toy_floor.a = .36;
-    colors.toy_shadow = ExCairo::Color(0., 0., 0., .35);
+    colors.toy_shadow = AppCr::Color(0., 0., 0., .35);
     colors.image_alpha = .85;
     return colors;
 }
@@ -354,7 +355,7 @@ bool initRes() noexcept
     const bool hasResPath = find_res_path();
     dprint("%s: res.path = %s\n", _func_, &res.path[0]);
 
-    ExCairo::Face::initFtLib();
+    AppCr::Face::initFtLib();
 
     // font
     //
@@ -385,7 +386,7 @@ bool finiRes() noexcept
     res.f.gothic.destroy();
     res.f.gothic_B.destroy();
 
-    ExCairo::Face::finiFtLib();
+    AppCr::Face::finiFtLib();
 
     return true;
 }

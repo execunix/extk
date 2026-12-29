@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # Linux x86-64, from extk-1.2: bash appdemo/tests/watch_bench.sh <baseline-revision> [main-cpu worker0-cpu worker1-cpu]
 # Optional: ROUNDS=9 JOBS=4. OLD_CORE and NEW_CORE must match their respective headers.
 set -euo pipefail
@@ -18,9 +19,11 @@ out=$(cd -- "$out" && pwd)
 echo "Build and result directory: $out"
 base=$(git -C "$src/.." rev-parse --verify --end-of-options "$ref^{commit}")
 git -C "$src/.." archive "$base" extk-1.2/libex2 extk-1.2/mkcore | tar -x -C "$out"
+if git -C "$src/.." cat-file -e "$base:extk-1.2/appcommon" 2>/dev/null; then
+    git -C "$src/.." archive "$base" extk-1.2/appcommon | tar -x -C "$out"
+fi
 mkdir -p "$out/current"
 cp -R "$src/libex2" "$src/mkcore" "$out/current/"
-libs=$(pkg-config --libs gtk+-3.0 cairo freetype2 pixman-1 libpng libjpeg fontconfig)
 {
     echo "baseline=$base"
     echo "candidate=$(git -C "$src/.." rev-parse HEAD) (working tree)"
@@ -28,7 +31,7 @@ libs=$(pkg-config --libs gtk+-3.0 cairo freetype2 pixman-1 libpng libjpeg fontco
     echo "cpus=$*"
     uname -srmo
     g++ -dumpfullversion
-    (cd "$out/current/libex2" && sha256sum exwatch.{h,cpp} extimer.{h,cpp})
+    (cd "$out/current/libex2/excu" && sha256sum exwatch.{h,cpp} extimer.{h,cpp})
 } >"$out/conditions.txt"
 ulimit -c 0
 echo 'variant,test,n,operations,alloc_calls,free_calls,requested_bytes' >"$out/alloc.csv"
@@ -37,10 +40,12 @@ for v in old new; do
     flags=()
     if [[ $v == old ]]; then
         tree="$out/extk-1.2"
+        watch="$tree/libex2/excu/exwatch.h"
+        [[ -f $watch ]] || watch="$tree/libex2/exwatch.h"
         # Select the historical I/O API independently of the queue being tested.
-        if ! grep -q '^class ExWatchGroup {' "$tree/libex2/exwatch.h"; then
+        if ! grep -q '^class ExWatchGroup {' "$watch"; then
             flags=(-DBASELINE)
-        elif ! grep -q 'bool ioAdd(ExCallback&' "$tree/libex2/exwatch.h"; then
+        elif ! grep -q 'bool ioAdd(ExCallback&' "$watch"; then
             flags=(-DPREVIOUS)
         fi
         core=${OLD_CORE:-}
@@ -48,15 +53,25 @@ for v in old new; do
         tree="$out/current"
         core=${NEW_CORE:-}
     fi
+    # Benchmark archived trees with their original layout and renderer.
+    includes=(-I"$tree/libex2")
+    headers="$tree/libex2"
+    if [[ -d $tree/libex2/excu ]]; then
+        headers="$tree/libex2/excu"
+        includes=(-I"$headers" -I"$tree/libex2/exgl" -I"$tree/libex2/extk")
+        libs=$(pkg-config --libs libpng libjpeg)
+    else
+        libs=$(pkg-config --libs gtk+-3.0 cairo freetype2 pixman-1 libpng libjpeg fontconfig)
+    fi
     if [[ -z $core ]]; then
-        make -s -C "$tree/libex2/target-ar" RENDERER=cairo -j"${JOBS:-4}" CONF_X11=n RELEASE_BUILD=y OUTDIR="$out/$v" all
+        make -s -C "$tree/libex2/target-ar" -j"${JOBS:-4}" CONF_X11=n RELEASE_BUILD=y OUTDIR="$out/$v" all
         core="$out/$v/libex2_fb0_x64.a"
     fi
     test -f "$core"
     compile() {
         local name=$1
         shift
-        g++ -std=c++17 -Wall -O2 -I"$tree/libex2" "${flags[@]}" "$@" \
+        g++ -std=c++17 -Wall -O2 "${includes[@]}" "${flags[@]}" "$@" \
             "$kit/watch_bench.cpp" "$core" $libs -lpthread -lm -lz -o "$out/$v-$name"
     }
     compile time &

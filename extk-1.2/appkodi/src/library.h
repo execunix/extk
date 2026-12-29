@@ -1,12 +1,12 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #ifndef __library_h__
 #define __library_h__
 
-#include <ex2.h>
+#include <extk2.h>
 
 #include <string>
 #include <vector>

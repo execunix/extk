@@ -3,7 +3,7 @@
 [한국어](README.md)
 
 appdemo2 demonstrates how to build a user interface with
-[libex2 and libextk](../libextk/README.en.md).
+[libex2 and libextk](../libex2/exux/README.en.md).
 `libex2` handles input and drawing, and `libextk` provides shared widgets such as list views and
 dialogs.
 Selecting a page from the two-level menu on the left changes the main content.
@@ -45,12 +45,12 @@ appdemo2/
       drawing.h/.cpp      Shared drawing helpers (panels, buttons, menu items, list view rows,
                           scrollbars, text, and gauges)
       popupdrag.h/.cpp    Dragging modal titles and keeping dialogs on screen
-      wgtbutton.h/.cpp    WgtButton applies the app skin to EtButton
+      wgtbutton.h/.cpp    WgtButton applies the app skin to ExButton
       wgtmenu.h/.cpp      WgtMenu, a table-driven two-level menu
-      wgtlist.h/.cpp      WgtList applies the app skin to EtListView
+      wgtlist.h/.cpp      WgtList applies the app skin to ExListView
       wgtlistpopup.h/.cpp WgtListPopup, a modal dialog containing a list view
       wgtpages.h/.cpp     Three content pages (widgets, animation, and information)
-      wgtpopup.h/.cpp     Modal message box (EtDialog)
+      wgtpopup.h/.cpp     Modal message box (ExDialog)
       wgtsettings.h/.cpp Modal dialog for choosing a skin and language
       wgtuseredit.h/.cpp  Modal dialog for editing a name and role
       wgtuserlistpopup.h/.cpp User profile list with add, edit, and delete actions
@@ -117,7 +117,7 @@ Press F2 to open the wind-up robot animation. Use **Start/Stop** to control play
 **Slower/Faster** to adjust the speed.
 Leaving the page stops the animation. If you paused it manually, it stays paused when you return.
 
-The [robot page](src/view/wgtpages.cpp) adds an [EtSurface](../libextk/etsurface.h) as a child of
+The [robot page](src/view/wgtpages.cpp) adds an [ExSurface](../libex2/exux/exsurface.h) as a child of
 the stage.
 The main thread computes the current phase in 50 ms steps from the elapsed time.
 The worker thread draws the robot and its shadow using a copy of the next pose and colors from the
@@ -145,7 +145,7 @@ The length of the display name is limited to 32 Unicode code points.
 Switch between Operator and Observer with the role button.
 
 - **English** uses a standard English keyboard layout.
-- **Dubeolsik** uses [EtHangulInput](../libextk/ethangulinput.h).
+- **Dubeolsik** uses [ExHangulInput](../libex2/exux/exhangulinput.h).
   On an English keyboard, `gkrry` produces ‘학교’ and `gkRy` with Shift produces ‘하꾜’.
 - To use the **system Korean input method**, select English mode in the app, then switch the system
   input language to Korean.
@@ -237,9 +237,9 @@ The executable links `libextk` and `libex2` statically.
 The runtime `PATH` must include the directories containing external library DLLs.
 The app loads fonts and images from [appdemo/res](../appdemo/res/).
 Exit the app and run `make -C appdemo2 -f win32.mk test` from the same shell.
-The [message handling test](../libextk/tests/win32/message.cpp) checks lock ownership during message
-retrieval, dialog reentry, and exit code preservation with one and two threads.
-The [Windows regression test](../libextk/tests/appdemo2/win32.cpp) runs the app in a temporary
+The [message handling test](../libex2/exux/tests/win32/message.cpp) checks lock ownership during
+message retrieval, dialog reentry, and exit code preservation with one and two threads.
+The [Windows regression test](../libex2/exux/tests/appdemo2/win32.cpp) runs the app in a temporary
 working directory and checks window thread ownership, resizing, pipe commands, input recording,
 capture, and shutdown.
 To verify that the clock updates while moving and resizing the window, close all other appdemo2
@@ -431,7 +431,7 @@ This example sends a command to an app already running on Linux.
 | `enum` | Print the widget tree and each widget's geometry |
 | `widget [activate] <path>` | Find a widget by name and activate it |
 | `widget focus <path>` | Move keyboard focus to a named widget |
-| `key <name>` | Synthesize a key press. Use up, down, left, right, tab, shift+tab, home, end, pgup, pgdn, backspace, delete, enter, space, esc, f1–f4, f6, or a digit. |
+| `key <name>` | Synthesize a key press. Use up, down, left, right, tab, shift+tab, home, end, pgup, pgdn, backspace, delete, enter, space, esc, f1–f4, f6, or a decimal or hexadecimal key code. `key down`, `key 40`, and `key 0x28` send the same key. |
 | `click <x> <y>` | Synthesize a tap with a press and release |
 | `drag <x> <y> <x2> <y2>` | Synthesize a press, eight moves, and a release |
 | `dp`, `dp <level>` | Inspect log settings or change global verbosity |
@@ -533,12 +533,12 @@ by libex2 and each widget's visible region.
 1. `ExWidget::damage()` merges the widget's visible region into the canvas update region.
    When layout or visibility changes, the `ExRender` culling pass includes both the old and new
    regions and excludes areas hidden behind any declared opaque region.
-   [ExWidget::damage](../libex2/exwidget.cpp) · [ExRender culling](../libex2/exrender.cpp) ·
-   [Opaque region calculation](../libex2/exwidget.cpp)
+   [ExWidget::damage](../libex2/extk/exwidget.cpp) · [ExRender culling](../libex2/extk/exrender.cpp) ·
+   [Opaque region calculation](../libex2/extk/exwidget.cpp)
 2. The drawing pass skips callbacks for widgets outside the dirty region.
-   `ExCairo` applies `cairo_clip()` to the rectangles in the region passed to the callback.
+   `AppCr` applies `cairo_clip()` to the rectangles in the region passed to the callback.
    Overlapping translucent widgets blend with the layer beneath them only inside the clip.
-   [ExRender drawing](../libex2/exrender.cpp) · [ExCairo clipping](../libex2/excairo.cpp) ·
+   [ExRender drawing](../libex2/extk/exrender.cpp) · [AppCr clipping](../appcommon/appcr.cpp) ·
    [Cairo clipping documentation](https://www.cairographics.org/manual/cairo-cairo-t.html#cairo-clip)
 3. `LcdOut::onFlush()` combines the rectangles from `render(painted)` into a Cairo clip for copying.
    On X11, `XPutImage()` transfers each rectangle.
@@ -569,8 +569,17 @@ The renderer redraws the underlying content when compositing rounded corners and
 
 ## libex2 patterns used in appdemo2
 
-- Bind the drawing callback with `ExDrawFunc(this, &C::onDraw)` and create one `ExCairo` per draw
+[WgtButton](src/view/wgtbutton.h) inherits along the chain
+`ExWidget → ExBasic → ExLabel → ExButton → WgtButton`.
+By default, [ExButton](../libex2/exux/exbutton.cpp) calls `ExLabel::paintContent()` to draw the
+image and text.
+[WgtButton::init()](src/view/wgtbutton.cpp) replaces the drawing callback.
+The app’s `onDraw()` draws the button background and text with Cairo.
+
+- Bind the drawing callback with `ExDrawFunc(this, &C::onDraw)` and create one `AppCr` per draw
   call. The constructor calls `cairo_save`, and the destructor calls `cairo_restore`.
+  Draw callbacks read widget state and paint only within the supplied region.
+  Change widgets and call `damage()` outside Draw callbacks.
 - For each button, `tryAddListenerCopy(gWatchGui.cbpool, activate, Ex_CbActivate)` registers a copy
   of its activation listener in the GUI thread's fixed pool.
   Callbacks return a combination of `Ex_Continue`, `Ex_Break`, and `Ex_Remove`.
@@ -583,9 +592,11 @@ The renderer redraws the underlying content when compositing rounded corners and
 - `flushFunc` calls `render(painted)` and skips the transfer if `painted` is empty.
 - After creating the main window, the app registers X11 events with `gWatchGui`.
   `Expose` maps to `WM_PAINT`, and `paintFunc` resends the last frame.
-- The app fills in the pointer message fields and posts the message with
-  `ExPostMessage(em, throttle)`.
-  The queue copies the message and wakes up the GUI thread.
+  When the queue fills, [WatchGui::postX11()](src/watch.cpp) saves unsent messages in `x11_pending`.
+  The app retries those messages before reading the next X11 event.
+- The app posts touch and synthetic pointer messages with `ExPostMessage(em, throttle)`.
+  The queue copies the message and wakes the GUI thread.
+  Subsequent messages share that wakeup until the queue empties.
   The evdev handler tracks raw coordinates and contact state, then posts a calibrated message on
   `SYN_REPORT`.
 - The `displayTimer` in [`WndMain`](src/view/wndmain.h) computes the clock time, robot phase, and
@@ -611,7 +622,7 @@ The renderer redraws the underlying content when compositing rounded corners and
 - The Widgets page installs its temporary input filter with `tryAddFilterCopy()` and removes it with
   `inputFilter.unbind()`.
   Input recording and the cursor indicator see the events first.
-- In [EtListView](../libextk/etlistview.cpp), `etScrollThumbRect()` uses the same geometry for
+- In [ExListView](../libex2/exux/exlistview.cpp), `exScrollThumbRect()` uses the same geometry for
   drawing and dragging the scrollbar thumb.
 
 [windows-icu]: https://learn.microsoft.com/en-us/windows/win32/intl/international-components-for-unicode--icu-

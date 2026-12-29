@@ -57,7 +57,7 @@ Not going to the next candidate. `initRes()`'s return value tells us if we have 
 Fonts and images must check the load status of each object.
 [`initRes()`](../../../../appdemo2/src/res.cpp) calls `applyUiSettings(env.ui)` to prepare the color palette and strings even if it cannot find the directory. It returns `false` in that case, but `WatchApp::runApp()` continues.
 
-- **font** calls `ExCairo::Face::initFtLib()` then `font/NanumGothic.ttf`
+- **font** calls `AppCr::Face::initFtLib()` then `font/NanumGothic.ttf`
   Read on `font/NanumGothicBold.ttf`. [`drawText()`](../../../../appdemo2/src/view/drawing.cpp)
   Choose between general and bold. If `crf` of the font object is empty, Cairo uses the default font.
   If Hangul characters appear as boxes, check the resource path on the About page and verify that both files exist.
@@ -69,13 +69,13 @@ The configuration file `./appdemo2.ini` is placed in **working directory**.
 
 ### Settings that determine Hangul glyph widths and positions
 
-[`drawText()`](../../../../appdemo2/src/view/drawing.cpp) selects the font, places it in [`EtTextLayout::shape()`](../../../refdoc/en/api/EtTextLayout.md#shape), finds the starting position in `align()`, and draws it in `draw()`.
-Use the same placement results in [User Name field](../../../../appdemo2/src/view/wgtuseredit.cpp) to calculate the cursor position.
+[`drawText()`](../../../../appdemo2/src/view/drawing.cpp) selects a font and calls the app’s [`AppTextLayout::shape()`](../../../../appdemo2/src/view/drawing.h) to lay out the text. It then calls `align()` to find the starting position and `draw()` to render the text.
+The [user name field](../../../../appdemo2/src/view/wgtuseredit.cpp) also uses `AppTextLayout` to lay out text and calls `xAt()` to find the horizontal cursor position.
 
-- **Visual Studio Basic Configuration of Distributions** uses Windows built-in ICU to find the letter boundary, apply NFC normalization for each letter, and place it in Cairo.
-- In **Linux·i.MX8·MSYS2 MINGW64** and **Visual Studio configuration with HarfBuzz enabled**, place the FreeType font in HarfBuzz. Other fonts use Cairo.
+- The **default Visual Studio configuration** uses the built-in ICU in Windows to find grapheme boundaries, normalizes each grapheme to NFC, and lays out the text with Cairo.
+- On **Linux, i.MX8, and MSYS2 MINGW64**, and in **Visual Studio builds with HarfBuzz enabled**, the app uses HarfBuzz for FreeType fonts and Cairo for other fonts.
 
-Depending on the placement method, even the same font may vary the spacing between letters or the location of the join sign. When comparing screens in both environments, check the [Build settings](appdemo2-01.md#get-started-on-windows) and the font you actually read.
+Even with the same font, the layout method can affect character spacing and the position of combining marks. When comparing screens, check the [build settings](appdemo2-01.md#get-started-on-windows) and the font that the app loaded.
 
 ## 2. Save settings and update the screen
 
@@ -106,8 +106,8 @@ setStatus(res.s.settings_saved);
 
 When `applyUiSettings()` rebuilds [Color palette](../../../../appdemo2/src/res.cpp) and [Text by Language](../../../../appdemo2/src/res.cpp),
 `setTitle()` updates the window title to the language of your choice. [Menu](../../../../appdemo2/src/view/wgtmenu.cpp) reads a new string with `res.s.*e.label` the next time you draw it.
-[`EtButton::setText()`](../../../../libextk/etbutton.cpp) copies the phrase to the `label` on the button.
-So you have to put a new phrase in the button that `refreshStrings()` has already created on each page.
+[`ExButton::setText()`](../../../../libex2/exux/exbutton.cpp) copies the button caption into the `text` member inherited from [ExLabel](../../../../libex2/exux/exbasic.h).
+Each page therefore calls `refreshStrings()` to update the captions on existing buttons.
 [Robot Page](../../../../appdemo2/src/view/wgtpages.cpp) checks the playback status and displays either ‘Start’ or ‘Stop’.
 
 ### When two instances edit the same INI file
@@ -162,16 +162,16 @@ On Linux, `gWatchGui.postFrame()` notifies the GUI thread. On Windows, `PostMess
 | `init(watch, receiver, callback)` | Set the watch, callback receiver, and function to call. | Register the display timer for `WndMain` with `gWatchApp` so the main thread calls `WndMain::onDisplay()`. |
 | `initBound(watch, life, receiver, callback)` | Specify the callback receiver and the object that determines the timer’s lifetime separately. | [Input replay](../../../../appdemo2/src/inputrecording.cpp) runs on `exWatchDisp` and stops when `window.lifetime()` ends. |
 | `start(initial)` | Run once after the specified delay. | Reschedule the display timer for the earliest clock, robot, or cursor update. |
-| [`start(initial, repeat)`](../../../../libex2/extimer.cpp) | Set the initial delay and repeat interval in milliseconds, replacing any existing schedule. | The [pending command timer](../../../../appdemo2/src/watch.cpp) runs on `gWatchGui` with `start(1U, 1U)`. |
+| [`start(initial, repeat)`](../../../../libex2/excu/extimer.cpp) | Set the initial delay and repeat interval in milliseconds, replacing any existing schedule. | The [pending command timer](../../../../appdemo2/src/watch.cpp) runs on `gWatchGui` with `start(1U, 1U)`. |
 | `stop()` | Clears pending bookings. | If you read the normal file that you connected to with standard input on Linux to the end, the read timer stops. |
 | `Ex_Continue` | If you have an iteration period and you haven't stopped or rescheduled the callback, schedule the next call. | If there are any pending commands or completion notifications left, the next call continues. |
-| `Ex_Break`, `Ex_Remove` | [Timer Launcher](../../../../libex2/extimer.cpp) omits auto-repeat. | When you complete all the wait commands and send a completion notification, you return `Ex_Break`. |
-| [`fini()`](../../../../libex2/extimer.cpp) | Detach the timer from its watch. | `WndMain::stopDisplay()` holds the Main Watch lock while detaching the display timer. |
+| `Ex_Break`, `Ex_Remove` | [Timer Launcher](../../../../libex2/excu/extimer.cpp) omits auto-repeat. | When you complete all the wait commands and send a completion notification, you return `Ex_Break`. |
+| [`fini()`](../../../../libex2/excu/extimer.cpp) | Detach the timer from its watch. | `WndMain::stopDisplay()` holds the Main Watch lock while detaching the display timer. |
 
-The [GUI loop](../../../../libex2/exwatch.cpp) handles messages, runs expired GUI timers, and updates the display in that order.
+The [GUI loop](../../../../libex2/extk/exmodal.cpp) handles messages, runs expired GUI timers, and updates the display in that order.
 If callback takes a long time, the next input and output may be delayed. The period of the display timer is the basis of the calculation and the actual display interval may vary.
 You can return `Ex_Break` when you finish auto-rebooking in a repeat callback.
-If you call `stop()` from within callback, [Timer Launcher](../../../../libex2/extimer.cpp) will cancel the automatic rebooking. If you return the `Ex_Continue`, the reservation will not be returned.
+If you call `stop()` from within callback, [Timer Launcher](../../../../libex2/excu/extimer.cpp) will cancel the automatic rebooking. If you return the `Ex_Continue`, the reservation will not be returned.
 
 ## 4. Three ways to use the same second
 
@@ -202,13 +202,13 @@ Change the `step` in the 1-30 degree range. The length of one tic is maintained 
 ### Which thread draws the robot and which one displays it?
 
 Press F2 and look for `PageAnim/stage/robot` with the `enum` command.
-The stage, `stage`, draws the background and floor line. The [EtSurface](../../../../libextk/etsurface.h)
+The stage, `stage`, draws the background and floor line. The [ExSurface](../../../../libex2/exux/exsurface.h)
 We synthesize the green robot and the shadow on the transparent image.
 
 1. In the GUI thread, [prepareFrame()](../../../../appdemo2/src/view/wgtpages.cpp) copies the position, magnification, and color values for the next phase.
    If the playback speed, skin, or window size changes or stops playing, the request number `revision` changes. Discard the results of previous requests that were being processed.
-2. On the worker thread, [RobotWorker](../../../../appdemo2/src/view/wgtpages.cpp) uses `EtSurface::Producer` to
-   call [publish()](../../../../libextk/etsurface.cpp). It draws on the borrowed image only inside the callback and never accesses widgets or global resources.
+2. On the worker thread, [RobotWorker](../../../../appdemo2/src/view/wgtpages.cpp) uses `ExSurface::Producer` to
+   call [publish()](../../../../libex2/exux/exsurface.cpp). It draws on the borrowed image only inside the callback and never accesses widgets or global resources.
 3. On the GUI thread, `applyMotion()` presents the prepared frame with `robot.present()` and updates the position only when the tick number advances by one.
    Updating the [old and new positions](appdemo2-06.md) together keeps the robot from leaving a trail.
 4. On the first frame or immediately after a skin or size change, draw directly on the stage. If a tick is skipped or a frame is late,
@@ -229,7 +229,7 @@ Request a phase calculation on the main thread. That's why you'll still be on th
 4. After the display time, hide the marker and end the cursor update.
    Upon receiving `PTR_CANCELLED`, the marker is immediately hidden and the pending opaque is also cleared.
 
-The return value of [`ExGetTickCount()`](../../../../libex2/exwatch.cpp) is in microseconds.
+The return value of [`ExGetTickCount()`](../../../../libex2/excu/exwatch.cpp) is in microseconds.
 [`WndMain::onDisplay()`](../../../../appdemo2/src/view/wndmain.cpp) divides this value by 1000 and calculates it in milliseconds.
 `start()` also passes the remaining time to the next update in milliseconds.
 
@@ -286,7 +286,7 @@ Check with [Part 09](appdemo2-09.md).
 [Robot worker thread](../../../../appdemo2/src/view/wgtpages.cpp) also terminates when the page expires.
 [When the GUI thread cleans up and exits the widget, canvas, and output devices](../../../../appdemo2/src/appdemo2.cpp) main thread joins GUI thread.
 Clean up command input in the main thread, then [`finiRes()`](../../../../appdemo2/src/res.cpp) releases the font object and closes the FreeType library. When the lifespan of the global `Res` is over
-[The `ExImage` Destroyer](../../../../libex2/eximage.cpp) frees the image surface and pixel storage.
+[The `ExImage` Destroyer](../../../../libex2/extk/eximage.cpp) frees the image surface and pixel storage.
 
 ## Wrapping up
 

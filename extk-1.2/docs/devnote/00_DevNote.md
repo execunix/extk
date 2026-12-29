@@ -2,7 +2,7 @@
 
 [English](en/00_DevNote.md)
 
-[개발 노트 목록](README.md) · [API 색인](../refdoc/ko/api/README.md) · [작업 메모](../../libextk/workmemo.md) · [변경 이력](../refdoc/libextk.md)
+[개발 노트 목록](README.md) · [API 색인](../refdoc/ko/api/README.md) · [작업 메모](../../libex2/exux/workmemo.md) · [변경 이력](../refdoc/libextk.md)
 
 개발 노트에는 라이브러리와 앱의 설계 검토, 성능 측정과 시험 결과를 기록합니다. [개발 노트 목록](README.md)에서 주제별로 글을 찾을 수 있습니다. 새 글을 쓰거나 기존 글을 고칠 때는 아래의 구성과 이름 규칙을 따릅니다.
 
@@ -13,8 +13,8 @@
 | --- | --- |
 | 개발 노트([한국어](README.md) · [영어](en/README.md)) | 설계 대안 비교, 측정과 시험 기록, 채택 여부를 정한 근거 |
 | [API 레퍼런스](../refdoc/ko/api/README.md) | 공개 함수의 원형, 인자와 반환값, 클래스 계층도 |
-| [작업 메모](../../libextk/workmemo.md) | 구현을 바꿀 때 함께 확인할 항목과 검증 절차 |
-| [CHANGELOG](../../libextk/CHANGELOG.md) | 변경 항목별 회귀 테스트 |
+| [작업 메모](../../libex2/exux/workmemo.md) | 구현을 바꿀 때 함께 확인할 항목과 검증 절차 |
+| [CHANGELOG](../../libex2/exux/CHANGELOG.md) | 변경 항목별 회귀 테스트 |
 
 ---
 ## 2. 파일과 그림 이름
@@ -37,7 +37,7 @@
 ## 4. 링크와 명령 예제
 
 - 저장소 안의 문서와 소스는 실제 파일 배치에 맞춘 상대 링크로 연결합니다. GitHub 주소가 필요하면 `https://github.com/execunix/extk/blob/main/`으로 시작하는 공개 저장소 `main`의 주소를 씁니다.
-- 명령 예제에는 실행 위치와 환경을 밝힙니다. 예를 들어 [전용 캔버스 검사](05_ExRender_Advanced_Guide.md)는 Linux x86-64 호스트의 `extk-1.2/`에서 `make -C libextk CONF_X11=n test`로 실행합니다.
+- 명령 예제에는 실행 위치와 환경을 밝힙니다. 예를 들어 [전용 캔버스 검사](05_ExRender_Advanced_Guide.md)는 Linux x86-64 호스트의 `extk-1.2/`에서 `make -C libex2/exux CONF_X11=n test`로 실행합니다.
 - 성능 수치에는 측정 조건과 단위를 함께 적습니다.
 
 ---

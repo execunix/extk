@@ -1,5 +1,6 @@
 #
 # Copyleft 2007 C.H Park <execunix@gmail.com>
+# SPDX-License-Identifier: MIT
 #
 
 #############################################################################
@@ -37,7 +38,7 @@ CCSRCS += $(sort $(wildcard src/*.cc))
 CXXSRCS += $(sort $(wildcard src/*.cpp))
 CXXSRCS += $(sort $(wildcard src/view/*.cpp))
 
-INCS += -I../libex2 -I../libextk -Isrc
+INCS += $(EXUX_INCS) -Isrc -I$(SDKTARGETSYSROOT)/usr/include/harfbuzz
 ifeq ($(CONF_X11), y)
 INCS += -I$(SDKTARGETSYSROOT)/usr/include/X11
 endif
@@ -45,22 +46,24 @@ endif
 ifeq ($(CONF_X11), y)
 LIBS += -lX11
 endif
-LIBS += -lcairo -lpthread -lm
+include $(TOPDIR)/mkcore/cairo.mk
+INCS += $(CAIRO_INCS)
+LIBS += $(CAIRO_LIBS) -lharfbuzz -lpthread -lm
 ifeq ($(LINK_LIBEX2_AR), y)
 TARGET := $(OBJDIR)_a.bin
-LIBS += -lz -lpng16 -ljpeg -lpixman-1 -lfreetype -lfontconfig
+LIBS += -lz -lpng16 -ljpeg
 LIBS += -lharfbuzz -licui18n -licuuc -licudata
 LIBS += -lcairo-gobject -lgio-2.0 -lgdk_pixbuf-2.0 -lgobject-2.0 -lglib-2.0
 LIBS += -lgtk-3 -lgdk-3 -lpangocairo-1.0 -lpango-1.0 -latk-1.0
 TK_TARGET := target-ar
 TK_FILE := $(OUTDIR)/libextk$(CONF)$(MACH).a
-TK_LINK := $(TK_FILE) $(OUTDIR)/libex2$(CONF)$(MACH).a
+TK_LINK := $(CAIRO_OBJ) $(TK_FILE) $(OUTDIR)/libex2$(CONF)$(MACH).a
 else
 TARGET := $(OBJDIR).bin
 TK_TARGET := target-so
 TK_FILE := $(OUTDIR)/libextk$(CONF)$(MACH).so
 SHARED_LIBS := $(TK_FILE) $(OUTDIR)/libex2$(CONF)$(MACH).so
-TK_LINK := -L$(OUTDIR) -lextk$(CONF)$(MACH) -lex2$(CONF)$(MACH) -Wl,-rpath,'$$ORIGIN'
+TK_LINK := $(CAIRO_OBJ) -L$(OUTDIR) -lextk$(CONF)$(MACH) -lex2$(CONF)$(MACH) -Wl,-rpath,'$$ORIGIN'
 endif
 
 COBJS = $(addprefix $(OBJDIR)/, $(addsuffix .o, $(basename $(CSRCS))))
@@ -95,20 +98,24 @@ $(OBJDIR)/%.o: %.cpp $(OBJDIR)/%.d
 
 # Delegate freshness checks to libextk even when building this directory alone.
 $(TK_FILE): force-libextk
-	$(MAKE) -C $(TOPDIR)/libextk RENDERER=cairo $(TK_TARGET) OUTDIR="$(abspath $(OUTDIR))"
+	$(MAKE) -C $(TOPDIR)/libex2/exux $(TK_TARGET) OUTDIR="$(abspath $(OUTDIR))"
 
-$(TARGET): $(COBJS) $(CXXOBJS) $(TK_FILE) Makefile
+$(TARGET): $(COBJS) $(CXXOBJS) $(CAIRO_OBJ) $(TK_FILE) Makefile
 	$(CXX) $(COBJS) $(CXXOBJS) $(TK_LINK) $(LDFLAGS) -o $@
 
 .PHONY: all strip clean release install force-libextk test
 
 ifeq ($(CONF_X11),y)
 test: all
-	bash $(TOPDIR)/libextk/tests/et.sh "$(TARGET)"
+	$(CXX) $(CXXFLAGS) -Wl,--wrap=main $(TOPDIR)/libex2/exux/tests/appdemo2/x11.cpp \
+	    $(COBJS) $(CXXOBJS) $(TK_LINK) $(LDFLAGS) \
+	    -Wl,-rpath,'$$ORIGIN/..' -o $(OBJDIR)/x11.bin
+	$(OBJDIR)/x11.bin
+	bash $(TOPDIR)/libex2/exux/tests/ex.sh "$(TARGET)"
 else
 # Exercise the fb0 message path without a panel or an evdev device.
 test: all
-	$(CXX) $(CXXFLAGS) $(TOPDIR)/libextk/tests/appdemo2/touch.cpp $(OBJDIR)/src/message.o \
+	$(CXX) $(CXXFLAGS) $(TOPDIR)/libex2/exux/tests/appdemo2/touch.cpp $(OBJDIR)/src/message.o \
 	    $(TK_LINK) $(LDFLAGS) -Wl,-rpath,'$$ORIGIN/..' -o $(OBJDIR)/touch.bin
 	$(OBJDIR)/touch.bin
 endif

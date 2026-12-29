@@ -35,6 +35,8 @@ The [entry point](../../../../appcore/src/appcore.cpp) registers the Main Watch 
 | 4. Reply | `request()` checks the sequence number, and `drainReplies()` sends the reply. Only the message kind changes in the [frame format](../../../../appcore/src/protocol.h). |
 | 5. Validate | `receiveReply()` compares the reply with the request, subtracts the request timestamp from the client's current time, and records the [round-trip time](../../../../appcore/src/stats.cpp). |
 
+[RequestWindow](../../../../appcore/src/protocol.h) checks each reply against the outstanding request by session, sequence number, payload size, and send timestamp. After reconnection, it rejects replies from the previous session even when numbering restarts at 1. [CoreClient in appdemo](../../../../appdemo/src/coreclient.h) uses the same checks.
+
 After validating the last reply, the client closes its socket. When the server receives `Closed`, `nextSession()` completes the self-test. The runner cleans up the watch and prints the result.
 
 In [appdemo’s four-channel test](appdemo.md#connect-4), one server process accepts four connections on the same port. Its [WatchNet](appcore.md#concurrent-tcp-connections) registers all four sockets with its `IoMux` and applies the payload size from the [`set` command](appcore.md#controls) to every connection. For example, after the server prints `SET tcp 10 256`, [`request()`](../../../../appcore/src/test/network.cpp) checks for a 256-byte payload before checking the sequence number. Including the header, the frame is 280 bytes, as in the self-test above.

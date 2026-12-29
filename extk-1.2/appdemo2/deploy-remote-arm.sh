@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: MIT
 #
 # Stage the ARM build and resources, then start its debugger on the target.
 # Usage: deploy-remote-arm.sh <target ip> <program file name in ../out/dbg or ../out/rel> [port]

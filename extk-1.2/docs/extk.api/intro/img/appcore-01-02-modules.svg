@@ -47,7 +47,7 @@
     <text x="781" y="305" font-size="14.4" fill="#415A71" text-anchor="middle">fifo · serial</text>
     <path d="M781 337V368" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
     <rect x="38" y="372" width="844" height="106" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>
-    <text x="460" y="404" font-size="16.8" fill="#006553" font-weight="700" text-anchor="middle">libec2   ·   &lt;ec2.h&gt;</text>
+    <text x="460" y="404" font-size="16.8" fill="#006553" font-weight="700" text-anchor="middle">libec2   ·   &lt;excu2.h&gt;</text>
     <text x="460" y="433" font-size="14.4" fill="#172E48" text-anchor="middle">ExWatch   ·   ExTimer   ·   ExCallback   ·   ExStream   ·   ExSocket   ·   ExDatagram   ·   ExSerial</text>
     <text x="460" y="459" font-size="14.4" fill="#415A71" text-anchor="middle">이벤트 처리와 타이머, 스트림과 장치 입출력</text>
     <path d="M460 478V499" fill="none" stroke="#5D7792" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>

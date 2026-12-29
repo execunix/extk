@@ -168,6 +168,10 @@ printf 'tcp listen 0\nset 10 256\nstatus\nhalt\n' | out/dbg/appcore_linux_x64_a.
 전용 파이프로 설정을 보낸 뒤 같은 서버 포트에 TCP 소켓 네 개를 연결합니다.
 설정을 바꾸면 네 채널 모두 이전 응답을 검증한 뒤 `appdemo`가 `set`을 한 번 보냅니다.
 서버의 `SET tcp` 응답이 요청과 일치하면 네 채널이 새 설정으로 전송을 재개합니다.
+설정을 바꿀 때 어느 한 채널이라도 초기화에 실패했거나 재접속 중이면 네 채널을 모두
+중지합니다.
+이전 세션에서 응답을 검증하지 못한 요청이 남아 있어도 마찬가지입니다.
+`Disconnect`를 누른 뒤 `Connect 4`로 시작하면 됩니다.
 [Stress Test](../docs/refdoc/ko/app/appdemo.md#stress-test)를 켜면 네 채널의 실제 수신량과
 평균 왕복 시간을 화면에서 확인할 수 있습니다.
 `Run appcore`는 자식 프로세스에 `selftest` 한 줄을 보내고 입력을 닫습니다.
@@ -205,3 +209,21 @@ Linux에서는 Bash와 GNU coreutils도 필요합니다.
 `socat`이 없으면 두 프로세스를 연결하는 가상 직렬 포트 시험만 건너뜁니다.
 UDP는 본문과 동시 요청 수가 크면 커널 수신 큐에서 패킷이 유실될 수 있습니다.
 이 경우 `--size`나 `--window`를 낮춰 결과를 비교하면 됩니다.
+
+## 두 빌드의 처리량과 지연 비교
+
+[비교 도구](tests/compare.py)는 워치 간 개별·일괄 게시, 같은 워치의 일괄 게시와 TCP·UDP
+자체 시험을 실행합니다.
+Linux x86-64에서 같은 옵션으로 빌드한 할당 계측용 실행 파일 두 개를 준비해주세요.
+`extk-1.2/`에서 기준 파일을 `out/baseline/`에 둔 뒤 다음 명령을 실행합니다.
+
+```sh
+make appcore RELEASE_BUILD=y OUTDIR="$PWD/out/candidate"
+python3 appcore/tests/compare.py out/baseline/appcore_linux_x64_a.bin \
+    out/candidate/appcore_linux_x64_a.bin --rounds 11 --csv out/pairs.csv
+```
+
+항목별로 두 빌드를 한 번씩 예비 실행한 뒤 순서를 번갈아 바꾸며 11쌍을 측정합니다.
+실행별 결과는 새 CSV 파일에 쓰고 처리량과 p99 지연 상한의 중앙값은 표준 출력에 표시합니다.
+송수신 건수가 목표와 다르거나 오류, 큐 초과, 할당 또는 해제가 있으면 비교를 중단합니다.
+`alloc=unmeasured`로 표시되는 빌드는 비교할 수 없습니다.

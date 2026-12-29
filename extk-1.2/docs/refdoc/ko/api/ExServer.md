@@ -4,7 +4,7 @@
 
 TCP 주소나 로컬 소켓 주소에서 연결을 기다립니다. 새 연결을 수락하면 `ExSocket`으로 데이터를 주고받습니다.
 
-[libex2/exsocket.h](../../../../libex2/exsocket.h) · [libex2/exsocket.cpp](../../../../libex2/exsocket.cpp)
+[libex2/excu/exsocket.h](../../../../libex2/excu/exsocket.h) · [libex2/excu/exsocket.cpp](../../../../libex2/excu/exsocket.cpp)
 
 [`listen`](#listen) · [`accept`](#accept) · [`localAddress`](#localaddress)
 
@@ -17,7 +17,7 @@ TCP 주소나 로컬 소켓 주소에서 연결을 기다립니다. 새 연결�
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool listen(ExWatch* watch, const ExSockAddr& address, int32 backlog = 16);
 ```
@@ -55,7 +55,7 @@ bool listen(ExWatch* watch, const ExSockAddr& address, int32 backlog = 16);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool accept(ExSocket& socket, ExWatch* watch = nullptr);
 ```
@@ -92,7 +92,7 @@ bool accept(ExSocket& socket, ExWatch* watch = nullptr);
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 ExSockAddr localAddress() const;
 ```
@@ -122,7 +122,7 @@ ExSockAddr localAddress() const;
 클라이언트마다 인사말을 보내고, 다 보낸 뒤 연결을 닫습니다. 서버는 받은 소켓을 벡터에 보관하고, `flushAndClose()`가 출력을 다 쓴 소켓을 닫습니다.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 #include <memory>
 #include <string>
@@ -191,4 +191,4 @@ int main() {
 
 `hello 127.0.0.1:` 뒤에 클라이언트 포트를 출력합니다. 오래 실행하는 서버라면 소켓마다 수신자를 연결해, 닫힌 소켓을 벡터에서 제거해야 합니다.
 
-[이 예제 빌드와 실행](README.md#독립-예제-실행) · [stream.cpp](../../../../libextk/tests/stream.cpp) · [페이지 처음](#exserver-api) · [API 색인](README.md)
+[이 예제 빌드와 실행](README.md#독립-예제-실행) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [페이지 처음](#exserver-api) · [API 색인](README.md)

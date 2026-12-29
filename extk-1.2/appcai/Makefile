@@ -1,5 +1,6 @@
 #
 # Copyleft 2007 C.H Park <execunix@gmail.com>
+# SPDX-License-Identifier: MIT
 #
 
 #############################################################################
@@ -28,7 +29,7 @@ APPOBJS := $(addprefix $(OBJDIR)/,$(APPSRCS:.cpp=.o))
 CXXSRCS := $(APPSRCS) $(TESTSRCS)
 DFLAG := -Wall $(if $(filter y,$(RELEASE_BUILD)),-O2 -D_FORTIFY_SOURCE=2,-O0 -g -D_DEBUG -DDPRINT)
 DFLAG += $(if $(filter _a64 _arm,$(MACH)),-DSTDCPP_EABI)
-INCS := -I../libex2 -I../libextk -Isrc -I$(SDKTARGETSYSROOT)/usr/include/cairo
+INCS := $(EXUX_INCS) -Isrc -I$(SDKTARGETSYSROOT)/usr/include/cairo
 INCS += -I$(SDKTARGETSYSROOT)/usr/include/pixman-1
 ifeq ($(CONF_X11),y)
 DFLAG += -DCONF_X11
@@ -36,6 +37,7 @@ LIBS += -lX11
 endif
 LIBS += -lcairo -lpthread -lm -lz -lpng16 -ljpeg -lpixman-1 -lfreetype -lfontconfig
 LIBS += -lharfbuzz -licui18n -licuuc -licudata
+include $(TOPDIR)/mkcore/cairo.mk
 CXXFLAGS += $(DFLAG) $(INCS) $(CPPFLAGS) -std=c++17
 endif
 
@@ -67,7 +69,7 @@ ENV_TEST := $(OBJDIR)/env_test$(EXE)
 VIEW_TEST := $(OBJDIR)/view_test$(EXE)
 MEDIA_TEST := $(OBJDIR)/media_test$(EXE)
 TESTOBJS := $(addprefix $(OBJDIR)/,$(TESTSRCS:.cpp=.o))
-GUI_LIBS = $(TOOLKIT) $(CORE) $(LIBS) $(MEDIA_LIBS) $(LDLIBS)
+GUI_LIBS = $(CAIRO_OBJ) $(TOOLKIT) $(CORE) $(LIBS) $(MEDIA_LIBS) $(LDLIBS)
 STRIP ?= $(CCPREFIX)strip
 
 #############################################################################
@@ -82,7 +84,7 @@ $(OBJDIR)/%.o: %.cpp $(OBJDIR)/%.d
 
 # libextk also refreshes the matching libex2 archive.
 $(TOOLKIT): force-libextk
-	$(MAKE) -C $(TOPDIR)/libextk RENDERER=cairo target-ar CONF_X11=$(CONF_X11) OUTDIR="$(OUTDIR)"
+	$(MAKE) -C $(TOPDIR)/libex2/exux target-ar CONF_X11=$(CONF_X11) OUTDIR="$(OUTDIR)"
 
 clean:
 	$(RM) -r $(OBJDIR) $(TARGET)
@@ -100,14 +102,14 @@ $(APPOBJS) $(TESTOBJS): Makefile
 $(OBJDIR)/src/ffctx.o $(OBJDIR)/tests/media_test.o: $(OBJDIR)/.media-$(MEDIA)
 $(OBJDIR)/src/ffctx.o $(OBJDIR)/tests/media_test.o: CXXFLAGS += $(MEDIA_FLAGS)
 
-$(TARGET): $(APPOBJS) $(TOOLKIT) $(if $(EXE),$(CORE))
+$(TARGET): $(APPOBJS) $(CAIRO_OBJ) $(TOOLKIT) $(if $(EXE),$(CORE))
 	$(CXX) $(LDFLAGS) $(if $(EXE),-municode) $(APPOBJS) $(GUI_LIBS) -o $@
 
 $(ENV_TEST): $(OBJDIR)/tests/env_test.o $(OBJDIR)/src/env.o
 	$(CXX) $(LDFLAGS) $^ -o $@
 
 VIEWOBJS := $(filter-out $(OBJDIR)/src/camee.o,$(APPOBJS)) $(OBJDIR)/tests/view_test.o
-$(VIEW_TEST): $(VIEWOBJS) $(TOOLKIT) $(if $(EXE),$(CORE))
+$(VIEW_TEST): $(VIEWOBJS) $(CAIRO_OBJ) $(TOOLKIT) $(if $(EXE),$(CORE))
 	$(CXX) $(LDFLAGS) $(VIEWOBJS) $(GUI_LIBS) -o $@
 
 $(MEDIA_TEST): $(OBJDIR)/tests/media_test.o $(OBJDIR)/src/ffctx.o

@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #include "osal/osal.h"
@@ -8,6 +8,7 @@
 #include <extools.h>
 #include <fstream>
 #include <exiconv.h>
+#include <cerrno>
 #include <charconv>
 #include <cwchar>
 #include <stdio.h>
@@ -93,7 +94,10 @@ bool initEnv()
     env.dp_isr = 999;
     env.dp_pkt = 3;
 
-    (void)loadEnv();
+    if (!loadEnv()) {
+        dprint("Cannot read %s.\n", def_envfile);
+        return false;
+    }
 
     set_env_locale(&env.locale[0]);
 
@@ -126,12 +130,13 @@ bool loadEnv(const char* const envfile)
     if (env.wnd.y < 0)
         env.wnd.y = 0;
     #else // !WIN32
+    errno = 0;
     std::ifstream fp(envfile);
     if (!fp)
-        return false;
-    char line[256];
-    while (fp.getline(line, sizeof(line))) {
-        char* const str = strtrim(line, " \t\r\n");
+        return errno == ENOENT; // The first run uses defaults.
+    std::string line;
+    while (std::getline(fp, line)) {
+        char* const str = strtrim(line.data(), " \t\r\n");
         if (!str || !*str)
             continue;
         char* token[3];

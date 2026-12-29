@@ -1,15 +1,16 @@
 /*
  * Copyright (C) 2007 C.H Park <execunix@gmail.com>
- * SPDX-License-Identifier:     GPL-2.0+
+ * SPDX-License-Identifier:     MIT
  */
 
 #ifndef __testcase_h__
 #define __testcase_h__
 
-#include <ec2.h>
+#include <excu2.h>
 #include <array>
 #include <atomic>
 #include <string>
+#include <string_view>
 #include "protocol.h"
 
 namespace core {
@@ -35,7 +36,7 @@ struct WatchNet final : ExWatch {
     static constexpr size_t IoCapacity = 64;
     static_assert(MaxTcpPeers + 3 <= IoCapacity);
 
-    WatchNet() noexcept : ExWatch("Net", 0) {}
+    WatchNet() noexcept : ExWatch("Net") {}
 };
 
 struct Stats {
@@ -62,7 +63,8 @@ struct Run {
     const Options& opt;
     Stats& stats;
     const uint64 started = measurementTick();
-    std::string detail;
+    // Diagnostics are string literals, including failures during measurement.
+    std::string_view detail;
     Result result = Result::Running;
     int error = 0;
     // Only the owning watch updates these. Zero size means no settings.
@@ -77,8 +79,10 @@ struct Run {
     void fail(const char* why, int code = 0);
     void skip(const char* why);
     bool checkControl();
-private:
     bool cancelled();
+private:
+    uint64 remaining() const noexcept;
+    uint32 checkDeadline(ExTimer*, ExCbInfo*);
     uint32 poll(ExTimer*, ExCbInfo*);
 };
 

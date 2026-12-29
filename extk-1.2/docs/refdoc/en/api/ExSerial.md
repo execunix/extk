@@ -4,9 +4,9 @@
 
 Open a serial port in raw mode, then use the `ExStream` read and write functions to exchange bytes.
 
-[libex2/exserial.h](../../../../libex2/exserial.h) · [libex2/exserial.cpp](../../../../libex2/exserial.cpp)
+[libex2/excu/exserial.h](../../../../libex2/excu/exserial.h) · [libex2/excu/exserial.cpp](../../../../libex2/excu/exserial.cpp)
 
-For a console app, link `libec2` and include `<ec2.h>` before other EXTK headers. The example using `ExMainLoop()` below uses `<ex2.h>` and `libex2`.
+For a console app, link `libec2` and include `<excu2.h>` before other EXTK headers. The example using `ExMainLoop()` below uses `<extk2.h>` and `libex2`.
 
 [`ExSerialConfig`](#exserialconfig) · [`open`](#open) · [`configure`](#configure)
 
@@ -19,7 +19,7 @@ Describe the line settings of a serial port.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 struct ExSerialConfig {
     uint32 baud = 115200U;
@@ -63,7 +63,7 @@ Open a serial port and apply the line settings.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool open(ExWatch* watch, const char* path, const ExSerialConfig& config = ExSerialConfig());
 ```
@@ -105,7 +105,7 @@ Change the line settings of an open port.
 **Synopsis**
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 
 bool configure(const ExSerialConfig& config);
 ```
@@ -137,7 +137,7 @@ Answer an `AT` command. A pseudo terminal stands in for the modem so that the pr
 This Linux example supplies 4 KiB in each direction. Calls to `link()`, `readAll()`, and string operations can allocate.
 
 ```cpp
-#include <ex2.h>
+#include <extk2.h>
 #include <cstdio>
 #include <fcntl.h>
 #include <stdlib.h>
@@ -204,4 +204,4 @@ int main() {
 
 The program prints `command: AT` and `reply: OK`. Raw mode keeps the carriage return that ends the command.
 
-[Build and run this example](README.md#run-standalone-examples) · [stream.cpp](../../../../libextk/tests/stream.cpp) · [Back to top](#exserial-api) · [API index](README.md)
+[Build and run this example](README.md#run-standalone-examples) · [stream.cpp](../../../../libex2/exux/tests/stream.cpp) · [Back to top](#exserial-api) · [API index](README.md)

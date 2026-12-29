@@ -8,9 +8,9 @@
 
 **핵심 요약**
 
-- `EtHost::dispatchKey()`는 앱의 `onKey`를 먼저 호출하고, `handleKey()`가 참을 반환하면 처리를 끝냅니다.
+- `ExHost::dispatchKey()`는 앱의 `onKey`를 먼저 호출하고, `handleKey()`가 참을 반환하면 처리를 끝냅니다.
 - `handleKey()`가 `Tab`과 `Enter`에 거짓을 반환하면 호스트는 `ExFocusScope`로 포커스 이동과 버튼 활성화를 처리합니다.
-- 클릭과 `Enter`는 `EtEvent::Click`을 거치고, `P`와 `R`은 각각 `togglePause()`와 `restart()`를 직접 호출합니다.
+- 클릭과 `Enter`는 `ExEvent::Click`을 거치고, `P`와 `R`은 각각 `togglePause()`와 `restart()`를 직접 호출합니다.
 
 ## 포커스를 둔 채 두 키 비교하기
 
@@ -32,10 +32,10 @@ Linux x86-64의 X11 데스크톱에서 [01편](apptetris-01.md)의 디버그 빌
 
 ## 키가 처리되는 순서
 
-[EtHost::dispatchKey()](../../../../libextk/ethost.cpp)는 윈도우가 유효한지 확인하고 `onKey` 게이트를 호출합니다. [GameView::create()](../../../../apptetris/src/gameview.cpp)는 이 게이트에 `GameView::onKey()`를 연결합니다. `Esc`를 누르면 `quit()`을 호출하고, 다른 키는 `handleKey()`에 넘겨 반환값을 `offer->consumed`에 기록합니다.
+[ExHost::dispatchKey()](../../../../libex2/exux/exhost.cpp)는 윈도우가 유효한지 확인하고 `onKey` 게이트를 호출합니다. [GameView::create()](../../../../apptetris/src/gameview.cpp)는 이 게이트에 `GameView::onKey()`를 연결합니다. `Esc`를 누르면 `quit()`을 호출하고, 다른 키는 `handleKey()`에 넘겨 반환값을 `offer->consumed`에 기록합니다.
 
 ```text
-EtHost::dispatchKey
+ExHost::dispatchKey
   ├─ onKey → GameView::handleKey
   │    ├─ Space → descend(true)
   │    └─ P / R → togglePause() / restart()
@@ -44,11 +44,11 @@ EtHost::dispatchKey
        └─ Enter → activate() → Ex_CbActivate
 ```
 
-`handleKey()`의 참은 그 키를 앱에서 처리했다는 뜻입니다. 일시 정지 중 `descend(true)`가 아무 작업도 하지 않아도 `Space` 처리는 여기서 끝납니다. 벽에 막힌 방향키도 마찬가지입니다. `Tab`과 `Enter`에는 `handleKey()`가 거짓을 반환하므로 호스트가 기본 처리를 이어갑니다. [ExFocusScope](../../../../libex2/exfocus.cpp)가 먼저 포커스 위젯과 조상에 키를 전달한 뒤, 소비되지 않은 키에 대해 호스트가 포커스 이동이나 활성화를 요청합니다.
+`handleKey()`의 참은 그 키를 앱에서 처리했다는 뜻입니다. 일시 정지 중 `descend(true)`가 아무 작업도 하지 않아도 `Space` 처리는 여기서 끝납니다. 벽에 막힌 방향키도 마찬가지입니다. `Tab`과 `Enter`에는 `handleKey()`가 거짓을 반환하므로 호스트가 기본 처리를 이어갑니다. [ExFocusScope](../../../../libex2/extk/exfocus.cpp)가 먼저 포커스 위젯과 조상에 키를 전달한 뒤, 소비되지 않은 키에 대해 호스트가 포커스 이동이나 활성화를 요청합니다.
 
 ## 클릭과 키보드가 만나는 지점
 
-[EtXmlButton::onInput()](../../../../libextk/etwidget.cpp)은 누름과 해제를 `Press`, `Release`로 구분하고 `Ex_CbActivate`에서 `EtEvent::Click`을 보냅니다. `GameView::build()`는 `pause`와 `restart`라는 ID의 버튼에 각각 `togglePause()`와 `restart()`를 연결합니다. 마우스로 `Resume`을 클릭해도 키보드로 실행했을 때와 같은 함수가 동작합니다. `GAME OVER`에서는 일시 정지 버튼이 비활성화되고 `R` 또는 `Restart`로 다시 시작할 수 있습니다.
+[ExXmlButton::onInput()](../../../../libex2/exux/exbasic.cpp)은 누름과 해제를 `Press`, `Release`로 구분하고 `Ex_CbActivate`에서 `ExEvent::Click`을 보냅니다. `GameView::build()`는 `pause`와 `restart`라는 ID의 버튼에 각각 `togglePause()`와 `restart()`를 연결합니다. 마우스로 `Resume`을 클릭해도 키보드로 실행했을 때와 같은 함수가 동작합니다. `GAME OVER`에서는 일시 정지 버튼이 비활성화되고 `R` 또는 `Restart`로 다시 시작할 수 있습니다.
 
 ## 입력이 무시되는 경우 확인하기
 
