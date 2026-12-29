@@ -116,16 +116,16 @@ Linux x86-64, GCC 14.2.0, fb0 디버그 구성의 메모리 캔버스에서 두 
 
 [`ExRender::render()`](../../libex2/extk/exrender.cpp)는 가림 계산 결과를 기존 손상 영역과 합치고 윈도우 경계로 자른 뒤,
 그리기가 `update`를 비우기 전에 `painted`에 복사합니다. [별도의 `ExRegion`](../../libex2/extk/exrender.h)을 전달하고,
-출력할 영역이 남았는지는 `painted.empty()`로 확인하면 됩니다. [setEmpty()](../../libex2/extk/exregion.h#L127-L135)는 저장소에 따라 `clear()`를 호출하거나 `n_boxes`만 0으로 바꿉니다.
-`extent`에는 이전 값이 남을 수 있습니다.
+성공한 프레임에서 출력할 영역이 남았는지는 `painted.empty()`로 확인하면 됩니다.
+[setEmpty()](../../libex2/extk/exregion.h#L130-L132)는 `clear()`를 호출해 사각형 개수, 경계와 용량 초과 표시를 초기화합니다.
 
-호출자가 연결한 고정 저장소에 갱신 영역을 다 담지 못하면 [ExRender](../../libex2/extk/exrender.cpp#L145-L185)는 전용 캔버스의 `update`를 그 위젯 전체로, 윈도우 캔버스의 `update`를 윈도우 전체로 바꿉니다. 다른 영역의 용량 초과는 [ExRegion::overflowed()](../../libex2/extk/exregion.h#L37-L71)로 확인합니다.
+호출자가 연결한 고정 저장소에 갱신 영역을 다 담지 못하면 [ExRender](../../libex2/extk/exrender.cpp#L146-L238)는 전용 캔버스의 `update`를 그 위젯 전체로, 윈도우 캔버스의 `update`를 윈도우 전체로 바꿉니다. 다른 영역의 용량 초과는 [ExRegion::overflowed()](../../libex2/extk/exregion.h#L74)로 확인합니다.
 
 ---
 ## 4. 테스트 장면으로 재현하기
 
-아래 코드는 테스트 안의 `Scene`을 그대로 사용하기 위해 [render.cpp](../../libex2/exux/tests/render.cpp)를
-한 번 포함하는 별도 진단 프로그램입니다. `Scene`은 테스트 파일 내부에만 정의되어 있습니다.
+아래 진단 프로그램은 테스트 파일 안에만 정의된 `Scene`을 사용합니다. [render.cpp](../../libex2/exux/tests/render.cpp)를
+한 번 포함하면 별도 프로그램에서도 `Scene`을 그대로 쓸 수 있습니다.
 이 테스트는 [drawing.h](../../libex2/exux/tests/exgl/drawing.h)에서 `<exux2.h>`를 포함하고 `ExButton`과 `ExHost`를 사용하므로 `libextk`를 `libex2` 앞에 링크합니다. 앱에서는 [전용 캔버스의 독립 예제](02_ExRender_OwnGC_Analysis.md#3-독립-예제)처럼 `<extk2.h>`를 사용하면 됩니다.
 
 ```cpp

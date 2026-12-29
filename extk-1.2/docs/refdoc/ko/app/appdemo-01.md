@@ -41,7 +41,7 @@ make -j"$(nproc)" CONF_X11=y appdemo
 
 [WatchGui::startup()](../../../../appdemo/src/watch.cpp)은 GUI 스레드에서 `ExApp::initX11(this)`로 X11 연결을 엽니다. `ioAdd()`에 연결의 파일 디스크립터와 `x11Handler`를 등록하면 입력이 올 때 `WatchGui::onX11()`이 `onXeventSample()`을 호출합니다. 같은 스레드에서 위젯 콜백도 실행합니다.
 
-[`WndMain::start(WatchApp& app)`](../../../../appdemo/src/view/wndmain.cpp)는 1280 × 720 캔버스를 준비하고 `WM_CREATE` 필터에서 실제 윈도우 크기로 `layout()`을 호출합니다. 반환 직전에 `start()`는 `startFrames(app)`을 호출해 Main Watch에서 애니메이션 타이머를 시작합니다. 첫 `flush()` 때 윈도우가 아직 매핑되지 않았다면 [출력 함수](../../../../appdemo/src/lcdout.cpp)는 전송을 미룹니다. `WM_SHOWWINDOW`를 받으면 `x11Mapped`를 바꾸고 `damage()`로 다시 그리기를 요청합니다. 예외를 지원하는 빌드에서 초기화나 콜백이 예외를 던지면 `WatchGui::runGui()`가 GUI 스레드에서 윈도우와 장치를 정리하고 `EXIT_FAILURE`를 반환합니다.
+[`WndMain::start(WatchApp& app)`](../../../../appdemo/src/view/wndmain.cpp)는 1280 × 720 캔버스를 준비합니다. `WM_CREATE` 필터는 실제 윈도우 크기를 인자로 넘겨 `layout()`을 호출합니다. `start()`는 반환 직전에 `startFrames(app)`을 호출해 Main Watch에서 애니메이션 타이머를 시작합니다. 첫 `flush()` 때 윈도우가 아직 매핑되지 않았다면 [출력 함수](../../../../appdemo/src/lcdout.cpp)는 전송을 미룹니다. `WM_SHOWWINDOW`를 받으면 `x11Mapped`를 바꾸고 `damage()`로 다시 그리기를 요청합니다. 예외를 지원하는 빌드에서 초기화나 콜백이 예외를 던지면 `WatchGui::runGui()`가 GUI 스레드에서 윈도우와 장치를 정리하고 `EXIT_FAILURE`를 반환합니다.
 
 Windows에서는 `gWatchApp.startup()`이 [`WatchApp::initIomux()`](../../../../appdemo/src/watch.cpp)를 호출합니다. 이 예제는 Main Watch에서 이벤트 신호와 디렉터리 변경 알림을 처리합니다. 디버그 빌드로 실행하면 약 5초마다 `hWakeupNoti signaled...`가 출력됩니다. 종료할 때는 `finiIomux()`에서 타이머와 감시 등록을 정리하고 핸들을 닫습니다.
 
@@ -57,7 +57,7 @@ Windows에서는 `gWatchApp.startup()`이 [`WatchApp::initIomux()`](../../../../
 
 ## 마치며
 
-첫 화면이 보이지 않으면 X11 연결과 리소스 로딩 로그부터 확인하면 됩니다. `onLayout(AppDemoWndMain)`이 기록됐다면 첫 배치까지는 진행됐으므로 윈도우 매핑과 화면 전송 단계를 살펴볼 수 있습니다.
+첫 화면이 보이지 않으면 X11 연결과 리소스 로딩 로그부터 확인하면 됩니다. `onLayout(AppDemoWndMain)`이 기록됐다면 첫 배치 단계까지 도달한 상태입니다. 다음으로 윈도우 매핑과 화면 전송 단계를 확인하면 됩니다.
 
 다음 글에서는 위젯 트리와 패널 배치를 살펴봅니다. 읽어 주셔서 감사합니다.
 

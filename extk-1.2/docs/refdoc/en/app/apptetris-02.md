@@ -44,7 +44,7 @@ ExHost::dispatchKey
        └─ Enter → activate() → Ex_CbActivate
 ```
 
-A true result from `handleKey()` means the app consumed the key. During a pause, `descend(true)` returns immediately, yet dispatch of `Space` still ends here. An arrow key blocked by a wall behaves the same way. For `Tab` and `Enter`, `handleKey()` returns false and the host continues with its default handling. [ExFocusScope](../../../../libex2/extk/exfocus.cpp) first delivers the key to the focused widget and its ancestors. The host requests focus movement or activation if the key remains unhandled.
+When `handleKey()` returns true, the app has consumed the key. During a pause, `descend(true)` returns immediately, yet dispatch of `Space` still ends here. An arrow key blocked by a wall behaves the same way. For `Tab` and `Enter`, `handleKey()` returns false and the host continues with its default handling. [ExFocusScope](../../../../libex2/extk/exfocus.cpp) first delivers the key to the focused widget and its ancestors. If none of those widgets handles the key, the host requests a focus change or activation.
 
 ## Find the common path for clicks and keys
 

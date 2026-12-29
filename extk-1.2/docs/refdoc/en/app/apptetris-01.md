@@ -8,7 +8,7 @@ The same opening piece can earn different scores depending on when you press `Sp
 
 **Key points**
 
-- Fixing the random sequence with `--seed` and naming an output file reproduces the first frame as a PNG without an X server.
+- Set the random seed with `--seed` and specify an output file to reproduce the first frame as a PNG without an X server.
 - The file output path does not process timer expiry, so the first piece always appears at the same height.
 - `TetrisGame` seeds `std::mt19937`, and restarting with `R` continues with the next values from the same generator.
 
@@ -50,7 +50,7 @@ Pressing `R` draws the next two piece numbers from the existing generator. Relau
 
 ## Diagnose output failures
 
-`--seed 7x`, duplicate value options, missing arguments, and an output argument beginning with `-` print usage and return status 1. Choose an existing output directory. Saving overwrites a file with the same name. For font errors, check `EX_FONT` and the bundled font search in [GameView::create()](../../../../apptetris/src/gameview.cpp). A font change alone can break byte equality even if both pieces occupy identical cells.
+The app prints usage information and exits with status 1 for an invalid value such as `--seed 7x`, a duplicate option that expects a value, or a missing value. The same applies if the output argument starts with `-`. Choose an existing output directory. Saving overwrites a file with the same name. For font errors, check `EX_FONT` and the bundled font search in [GameView::create()](../../../../apptetris/src/gameview.cpp). A font change alone can break byte equality even if both pieces occupy identical cells.
 
 ## Wrapping up
 

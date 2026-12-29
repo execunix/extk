@@ -8,7 +8,7 @@ In `A한B`, the letter `B` is the third visible character, and its byte of
 
 **Key points**
 
-- The query and each file are normalized to NFC with ASCII lowercased, and results are recorded as character positions.
+- The editor normalizes the query and file contents to NFC and converts uppercase ASCII letters to lowercase before comparing them. It records matches by character position.
 - `TextEditor::goTo()` converts the same character position into a byte offset in the original text and moves the caret.
 - Preedit text leaves the source unchanged. When you commit the text, `replace()` updates the buffer and edit history.
 
@@ -28,7 +28,7 @@ printf 'A\xe1\x84\x92\xe1\x85\xa1\xe1\x86\xabB\nA한B\nAㅎㅏㄴB\n' > "$work/w
 
 ## Map a search match back to the source
 
-[EditorView::search()](../../../../extkbldr/src/workbench.cpp) passes the current directory and query to [searchWorkFiles()](../../../../extkbldr/src/workfiles.cpp). Both the query and file contents undergo [NFC normalization](../api/ExTextLayout.md#exnormalizenfc) and ASCII lowercasing. `findLines()` locates the first match per line. A binary search over the offsets from `exGraphemeBoundaries()` determines which grapheme contains the match.
+[EditorView::search()](../../../../extkbldr/src/workbench.cpp) passes the current directory and query to [searchWorkFiles()](../../../../extkbldr/src/workfiles.cpp). The search function [normalizes the query and file contents to NFC](../api/ExTextLayout.md#exnormalizenfc) and converts uppercase ASCII letters to lowercase. `findLines()` locates the first match per line. A binary search over the offsets from `exGraphemeBoundaries()` determines which grapheme contains the match.
 
 | Representation of line one | Byte offsets of boundaries | Location of `B` |
 | --- | --- | --- |

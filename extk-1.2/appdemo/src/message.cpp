@@ -12,78 +12,56 @@
 
 bool TouchCalib(ExMsg& em)
 {
-    int32 pt_x = em.pt.x;
-    int32 pt_y = em.pt.y;
+    const int64 x_min = static_cast<int64>(env.abs_x_min) + env.rel_x_min;
+    const int64 x_max = static_cast<int64>(env.abs_x_max) + env.rel_x_max;
+    const int64 y_min = static_cast<int64>(env.abs_y_min) + env.rel_y_min;
+    const int64 y_max = static_cast<int64>(env.abs_y_max) + env.rel_y_max;
+    if (x_min >= x_max || y_min >= y_max || env.fb0_w <= 0 || env.fb0_h <= 0 ||
+        env.sm_w <= 0 || env.sm_h <= 0) return false;
 
-    // translate em
-    int32 raw_x;
-    int32 raw_y;
-    const int32 x_min = env.abs_x_min + env.rel_x_min;
-    const int32 x_max = env.abs_x_max + env.rel_x_max;
-    const int32 y_min = env.abs_y_min + env.rel_y_min;
-    const int32 y_max = env.abs_y_max + env.rel_y_max;
+    const auto scale = [](int64 value, int64 low, int64 high, int32 pixels) {
+        const int64 offset = value < low ? 0 : (value > high ? high - low : value - low);
+        return static_cast<int32>((static_cast<uint64>(offset) * pixels) / (high - low));
+    };
+    const int32 x = scale(em.pt.x, x_min, x_max, env.fb0_w);
+    const int32 y = scale(em.pt.y, y_min, y_max, env.fb0_h);
+    const int32 raw_x = env.tch_flip_h ? env.fb0_w - 1 - x : x;
+    const int32 raw_y = env.tch_flip_v ? env.fb0_h - 1 - y : y;
+    const auto clamp = [](int32 value, int32 size) {
+        return value < 0 ? 0 : (value >= size ? size - 1 : value);
+    };
+    em.pt.set(clamp(env.tch_rotate ? raw_y : raw_x, env.sm_w),
+              clamp(env.tch_rotate ? raw_x : raw_y, env.sm_h));
+    return true;
+}
 
-    pt_x = ((pt_x - x_min) * env.fb0_w) / (x_max - x_min);
-    pt_y = ((pt_y - y_min) * env.fb0_h) / (y_max - y_min);
-
-    if (env.tch_rotate != 0) {
-        raw_x = ((env.tch_flip_v != 0) ? ((env.fb0_h - 1) - pt_y) : pt_y);
-        raw_y = ((env.tch_flip_h != 0) ? ((env.fb0_w - 1) - pt_x) : pt_x);
-    } else {
-        raw_x = ((env.tch_flip_h != 0) ? ((env.fb0_w - 1) - pt_x) : pt_x);
-        raw_y = ((env.tch_flip_v != 0) ? ((env.fb0_h - 1) - pt_y) : pt_y);
-    }
-#if 0
-    if ((env.is_run_tchcal == 1) ||
-        (env.is_set_tchcal_dat == 0)) {
-        //dprint("%d,%d,%d,%d,%d,%d,%d,%d,%d,%d\n", origin_y, origin_x, env.abs_x_max, env.rel_x_max, env.abs_x_min, env.rel_x_min, env.abs_y_max, env.rel_y_max, env.abs_y_min, env.rel_y_min);
-        raw_x = ((raw_x < 0) ? 0 : ((raw_x >= env.sm_w) ? (env.sm_w - 1) : raw_x));
-        raw_y = ((raw_y < 0) ? 0 : ((raw_y >= env.sm_h) ? (env.sm_h - 1) : raw_y));
-        em.pt.x = raw_x;
-        em.pt.y = raw_y;
-    } else {
-        int32_t cal_y;
-        int32_t cal_x;
-        // apply calib
-        tch_apply_calib(raw_x, raw_y, &cal_x, &cal_y);
-        cal_x /= 4;
-        cal_y /= 4;
-        //dprint("%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d\n", origin_y, origin_x, cal_x, cal_y, env.abs_x_max, env.rel_x_max, env.abs_x_min, env.rel_x_min, env.abs_y_max, env.rel_y_max, env.abs_y_min, env.rel_y_min);
-        cal_x = ((cal_x < 0) ? 0 : ((cal_x >= env.sm_w) ? (env.sm_w - 1) : cal_x));
-        cal_y = ((cal_y < 0) ? 0 : ((cal_y >= env.sm_h) ? (env.sm_h - 1) : cal_y));
-        em.pt.x = cal_x;
-        em.pt.y = cal_y;
-    }
-#else
-    raw_x = ((raw_x < 0) ? 0 : ((raw_x >= env.sm_w) ? (env.sm_w - 1) : raw_x));
-    raw_y = ((raw_y < 0) ? 0 : ((raw_y >= env.sm_h) ? (env.sm_h - 1) : raw_y));
-    em.pt.x = raw_x;
-    em.pt.y = raw_y;
-#endif
-
-    #ifdef __linux__
-    (void)recordTouchEvent(&em);
-    #endif // __linux__
-    // record tick on WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE
-    touch_ic_overheat_dataset.push(1U, em.time);
-
+// A cancellation is already outside the screen. Calibration would clamp it
+// onto the first pixel and turn the recorded release back into a normal one.
+bool PostPtrEvent(ExMsg& sample)
+{
+    if (!(sample.flag & Ex_PtrCancelled)) (void)TouchCalib(sample);
+    sample.lParam = MAKELPARAM(sample.pt.x, sample.pt.y);
+    sample.time = static_cast<uint32>(ExGetTickCount() / 1000U);
+    if (!ExPostMessage(sample, true)) return false;
+    touch_ic_overheat_dataset.push(1U, sample.time);
     return true;
 }
 
 bool EmitPtrEvent(const ExMsg& em)
 {
-    // The evdev reader keeps the last raw axes across SYN packets.
     ExMsg sample = em;
-    (void)TouchCalib(sample);
-    sample.lParam = MAKELPARAM(sample.pt.x, sample.pt.y);
-    sample.time = static_cast<uint32>(ExGetTickCount() / 1000U);
-    return ExPostMessage(sample, true);
+    if (!PostPtrEvent(sample)) return false;
+#ifdef __linux__
+    (void)recordTouchEvent(&sample);
+#endif
+    return true;
 }
 
 bool EmitPtrEvent(const int32 message, const int32 pt_x, const int32 pt_y)
 {
     ExMsg em(None, message);
     em.pt.set(pt_x, pt_y);
+    if (message == WM_LBUTTONUP && pt_x == -1 && pt_y == -1) em.flag = Ex_PtrCancelled;
     return EmitPtrEvent(em);
 }
 

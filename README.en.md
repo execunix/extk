@@ -51,7 +51,8 @@ the system libraries.
   [Timers](extk-1.2/docs/refdoc/en/api/ExTimer.md) support microsecond delays and absolute
   deadlines alongside the existing millisecond API.
   When `runGui()` starts a separate GUI thread, the main thread handles common I/O.
-  The GUI thread manages windows, widgets, modal loops, and rendering.
+  The GUI thread manages windows, widgets, and rendering.
+  Only the watch responsible for the GUI can enter a modal loop.
   In `appdemo` and `appdemo2`, `WndMain` registers its animation timers with `WatchApp`.
   `WatchGui` applies the latest values to widgets on the GUI thread.
 - **[libec2](extk-1.2/libex2/CORE.en.md)** is a console library that runs without a display.
@@ -192,8 +193,18 @@ Console apps and EXGL-only apps omit the adapter.
   With no explicit target, `make CONF_CAIRO=y` enables Cairo in appdemo and builds appdemo2.
   Adding `CONF_X11=y` also builds apptetris.
   Visual Studio uses the same `libextk` and `libex2` projects for all apps.
+- On Linux, `CPPFLAGS=-DIOMUX_PPOLL` selects PPOLL for both apps and libraries.
+  Only console builds use `EX_CORE_ONLY`.
+  GNU Make recompiles objects when compiler settings change.
+  Removing a source file alone updates the library without recompiling the remaining sources.
+  When copying the Linux static archives for `libex2` and `libextk`, include the settings files
+  with `.abi` appended to the archive names.
+  The [generated Makefile](extk-1.2/extkbldr/README.en.md) checks the settings of both libraries.
+  Run `bash mkcore/test-build.sh` from `extk-1.2/` on Linux to test flag changes and file removal.
 - RTTI and exceptions are enabled by default.
-  Use matching `CONF_RTTI` and `CONF_EXCEPTIONS` settings for the app and core.
+  Use matching `CONF_RTTI` settings for the app and core.
+  `CONF_EXCEPTIONS=n` disables exception handling in the libraries and appdemo.
+  appdemo2 and extkbldr keep exception handling enabled in their code because they catch exceptions.
   The Linux build host needs a C++17 compiler, pkg-config, FreeType, and libpng.
   The default EXGL app loads `.fonts` and `.images` next to the executable at startup.
   With `CONF_IMAGE_PACK=n`, deploy the original BMP and PNG files separately.
@@ -234,15 +245,16 @@ On Linux, pressing F5 in VS Code to debug `appdemo` also builds `appcore`.
 For a Linux terminal build, also run `make appcore` in `extk-1.2/`.
 On Windows, build `appcore` in the same Visual Studio configuration as `appdemo`.
 
-Click `Right Panel` at the bottom.
-The first button on the right is `Run appcore` and the second is
-[`Connect 4`](extk-1.2/docs/refdoc/en/app/appdemo.md#connect-4).
-If the executable is elsewhere, set
+Click `Right Panel` at the bottom of the screen.
+The panel opens on the right with `Run appcore` as the first button and
+[`Connect 4`](extk-1.2/docs/refdoc/en/app/appdemo.md#connect-4) as the second.
+If the `appcore` executable is elsewhere, set
 [`APPDEMO_APPCORE`](extk-1.2/docs/refdoc/en/app/appdemo.md#connecting-to-appcore) to its path.
 
 Each button starts `appcore` without arguments and sends
 [standard input commands](extk-1.2/docs/refdoc/en/app/appcore.md#controls) over a private pipe.
-`Run appcore` sends `selftest`. `Connect 4` sends `tcp listen 0` and `set`.
+`Run appcore` sends `selftest`.
+`Connect 4` sends `tcp listen 0` and `set`.
 Once the server confirms the settings, the four channels connect to the same server port.
 Each channel matches replies by session and sequence number.
 All four channels verify outstanding replies before changing settings.
@@ -367,7 +379,8 @@ The [bilingual reference](extk-1.2/docs/refdoc/README.en.md) includes the
 [app manuals](extk-1.2/docs/refdoc/en/app/README.md).
 
 The [Embedded GUI toolkit series](extk-1.2/docs/extk.api/intro/en/README.md) lists all 30
-articles. The English and Korean indexes track board and blog publication separately.
+articles.
+The English and Korean indexes track board and blog publication separately.
 The series covers libec2 (01–04), appcore (05–08), libex2 (09–14), appdemo (15–17),
 appdemo2 (18–28), and the bilingual reference indexes (29–30), in that order.
 For all 54 Korean board and blog posts, see the

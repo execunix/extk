@@ -72,7 +72,7 @@ CXXOBJS += $(addprefix $(OBJDIR)/, $(addsuffix .o, $(basename $(CXXSRCS))))
 
 STRIP ?= $(CCPREFIX)strip
 
-CFLAGS = $(DFLAG) $(INCS)
+CFLAGS = $(DFLAG) $(INCS) $(CPPFLAGS)
 LDFLAGS = $(LIBS) -rdynamic
 CXXFLAGS = $(CFLAGS) -std=c++17
 
@@ -138,4 +138,5 @@ ifneq ($(LINK_LIBEX2_AR),y)
 	install -m 0755 $(SHARED_LIBS) "$(PKGDIR)/"
 endif
 
+GUI_TARGETS := $(TARGET)
 include $(TOPDIR)/mkcore/depend.mk

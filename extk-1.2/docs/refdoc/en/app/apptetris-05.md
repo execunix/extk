@@ -9,7 +9,7 @@ Press `↓` just before an automatic drop and the piece can move down two rows i
 **Key points**
 
 - The game reschedules a one-shot `ExTimer` after each automatic drop.
-- The interval is `max(90, 500 − (level − 1) × 35)` ms, and a level change takes effect from the next piece's first schedule.
+- The drop interval is `max(90, 500 − (level − 1) × 35)` ms. When the level changes, the game uses the new interval to schedule the next piece’s first drop.
 - `initBound()` ties the timer to the view lifetime, so closing the view cleans up the timer and later input is ignored.
 
 ## Observe the drop interval
@@ -57,7 +57,7 @@ The [view test](../../../../apptetris/tests/view_test.cpp) checks that the lifet
 
 ## Wrapping up
 
-Moving down one row with `↓` preserves the next scheduled drop. Resuming play or spawning a new piece starts a full interval. The difference depends on when the game reschedules the one-shot timer.
+Moving the piece down one row with `↓` leaves the next scheduled drop unchanged. When play resumes or a new piece appears, the game reschedules the one-shot timer, so the next automatic drop comes a full interval later.
 
 The next article covers resizing and partial redraw. Thank you for reading.
 

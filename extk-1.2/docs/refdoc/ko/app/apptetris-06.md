@@ -59,12 +59,12 @@ make -C apptetris CONF_X11=y test-ui
 make -C apptetris CONF_X11=n test-ui
 ```
 
-`checkRedraw()`는 부분 갱신 직후의 픽셀을 복사하고 `view.damage()`로 전체를 다시 그려 비교합니다. `partial and full redraw differ`가 나오면 직전 동작의 이전 영역과 배율 반올림을 확인해주세요. `partial drop damage`는 한 칸 하강의 갱신 영역이 비었거나 외곽 높이가 360픽셀 이상일 때 표시됩니다.
+`checkRedraw()`는 부분 갱신 직후의 픽셀을 복사하고 `view.damage()`로 전체를 다시 그려 비교합니다. `partial and full redraw differ`가 나오면 직전 동작에서 블록이 원래 있던 영역과 배율을 적용할 때의 반올림을 확인해주세요. `partial drop damage`는 한 칸 하강의 갱신 영역이 비었거나 외곽 높이가 360픽셀 이상일 때 표시됩니다.
 
 ## 마치며
 
 윈도우 크기가 바뀌어도 가로와 세로에 같은 배율을 적용하므로 보드의 칸은 정사각형으로 유지됩니다. 부분 갱신한 화면과 전체를 다시 그린 화면의 픽셀을 비교하면 갱신 범위가 좁아 이전 블록의 흔적이 남았는지 확인할 수 있습니다.
 
-이것으로 apptetris 코드 해설을 마칩니다. 화면 편집기 예제는 [extkbldr 코드 해설](extkbldr-01.md)에서 이어집니다. 끝까지 읽어 주셔서 감사합니다.
+apptetris 코드 해설은 여기서 마칩니다. [extkbldr 코드 해설](extkbldr-01.md)에서는 화면 편집기 예제를 살펴봅니다. 끝까지 읽어 주셔서 감사합니다.
 
 [이전 · 05](apptetris-05.md) · [앱 목차](apptetris.md) · [앱 색인](README.md)

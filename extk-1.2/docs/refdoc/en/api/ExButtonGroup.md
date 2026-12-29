@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExButtonGroup.md)
 
-Assign group IDs to buttons and manage single or multiple selection.
+Assign each button a unique ID within the group and choose whether users can select one button or several.
 
 [libex2/exux/exbuttongroup.h](../../../../libex2/exux/exbuttongroup.h) · [libex2/exux/exbuttongroup.cpp](../../../../libex2/exux/exbuttongroup.cpp)
 

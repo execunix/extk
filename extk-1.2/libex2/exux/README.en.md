@@ -60,7 +60,7 @@ feature.
 
 `<exux2.h>` includes [excore.h](excore.h) and
 [exbasic.h](exbasic.h).
-You can create child widgets under an existing `ExWidget` without an XML document.
+Create child widgets under an existing `ExWidget` without loading an XML document.
 
 ```cpp
 #include <exux2.h>
@@ -73,8 +73,8 @@ ExLabel* addTitle(ExWidget* parent) {
 }
 ```
 
-A widget's `create(parent)` method creates an object that is freed when its parent is destroyed.
-When input is routed via `ExFocusScope`, focus navigation skips children of disabled or hidden
+Destroying a parent frees the widgets created with `create(parent)`.
+When `ExFocusScope` routes input, focus navigation skips the children of disabled or hidden
 containers.
 `ExListView` and `ExListBox` share the logic for moving the selection and calculating the visible
 area.
@@ -136,7 +136,8 @@ processing every input.
 The callback also receives an `ExImage*` in applications using Cairo.
 With EGL and OpenGL ES 3 development tools, you can also run a separate 96 × 64 offscreen
 compositing test.
-The host's default EGL platform is `surfaceless`. Set the `EGL_PLATFORM` environment variable to
+The host's default EGL platform is `surfaceless`.
+Set the `EGL_PLATFORM` environment variable to
 change it.
 
 ```sh
@@ -169,7 +170,12 @@ The default device build excludes the editor executable.
   The [editor sources](../../extkbldr/src), [examples](../../extkbldr/ui), and
   [regression tests](../../extkbldr/test) are in `extkbldr/`.
 - Use `ExDoc::buildIsolated()` to keep multiple screens active in the same process.
-  The default `load()` and `build()` methods initialize shared resources.
+  The parent must belong to a live window.
+  The default `load()` and `build()` methods also accept detached parents and replace shared
+  resources once the new tree is complete.
+- [ExDoc](exdoc.h) looks up IDs in the current tree with `find()` and `get<T>()`.
+  If `ExBasic::setId()` fails, it returns `false` and preserves the previous name and ID.
+  Stop using old pointers when you replace a screen or destroy a widget.
 
 ### Connecting the palette to C++ widgets
 
@@ -292,10 +298,12 @@ xvfb-run -a make -C appdemo2 CONF_X11=y test
 - The default output directory is `out/dbg/`.
   Run `make -C libex2/exux release` or set `RELEASE_BUILD=y` in the environment or on the command
   line to use `out/rel/`.
-  Library filenames are identical in both configurations. If you set `OUTDIR` explicitly, use a
+  Library filenames are identical in both configurations.
+  If you set `OUTDIR` explicitly, use a
   separate path for each configuration.
 - `make libex2` and `make libextk` each build both static (`.a`) and shared (`.so`) libraries.
-- `appdemo2` links statically by default. The executable name ends in `_a.bin`, as in
+- `appdemo2` links statically by default.
+  The executable name ends in `_a.bin`, as in
   `appdemo2_x11_x64_a.bin`.
   With `LINK_LIBEX2_AR=n`, the executable `appdemo2_x11_x64.bin` looks for both shared libraries in
   its own directory.
@@ -346,7 +354,8 @@ If you enable multiple selection with `setExclusive(false)`, check each button's
 `ExButton` inherits image rendering from [ExLabel](exbasic.h) and copies the caption.
 On either widget, call `setSrc("photo")` to select an image resource and `setFit(ExFitContain)` to
 fit the image to the widget while preserving its aspect ratio.
-Both widgets draw text over the image. Call `setSrc("")` to display only the text.
+Both widgets draw text over the image.
+Call `setSrc("")` to display only the text.
 To customize the appearance, set `drawFunc` after initialization.
 A button's `Ex_CbActivate` listener also receives press and repeat events, so check
 `info->type == Ex_CbActivate` and `isEnabled()` before handling a click.
@@ -413,18 +422,18 @@ ExLink countActivations(ExWidget& source, Counter& counter) {
   window's keyboard shortcut handler.
   Size the modal widget to cover the entire parent.
   The completion callback for `open()` runs after focus is restored.
-  Pass `*exWatchDisp`, locked by the GUI thread, to
+  While the GUI thread holds the lock on `*exWatchDisp`, pass that watch to
   [`exec(watch, initialFocus)`](../../docs/refdoc/en/api/ExDialog.md#exec).
-  Passing another watch returns `false` without displaying the popup.
-  `accept()` and `reject()` respond to the watch supplied at registration.
-  When the nested loop ends, `exec()` returns whether the dialog was accepted.
-- Keep the `ExListModel` or the string array passed to `setItems()` alive while it is connected to
-  the view.
+  With any other watch, `exec()` returns `false` without showing the popup.
+  `accept()` and `reject()` send the response to the watch that registered the modal loop.
+  `exec()` returns `true` only if the dialog was accepted and is still alive.
+- Keep the `ExListModel` or the string array passed to `setItems()` alive while the list view
+  uses it.
   Call `refresh()` when the row count or contents change.
-  The [user list view](../../appdemo2/src/view/wgtuserlistpopup.cpp) uses the data being edited
-  directly as its model.
-- The [display code](../../appdemo2/src/lcdout.cpp) obtains the actual updated region with
-  `window.render(painted)` and copies only the rectangles in that region.
+  The [user list view](../../appdemo2/src/view/wgtuserlistpopup.cpp) uses the data
+  being edited as its model.
+- When `window.render(painted)` succeeds, the [display code](../../appdemo2/src/lcdout.cpp)
+  copies only the rectangles in `painted`.
   The [touch input handler](../../appdemo2/src/message.cpp) uses `toLogical()` to convert physical
   coordinates.
   The captured PNG retains logical coordinates.

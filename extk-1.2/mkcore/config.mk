@@ -128,3 +128,15 @@ OBJDIR := $(OUTDIR)/$(TGTDIR)$(CONF)$(MACH)
 PKGDIR := $(TOPDIR)/pkg/bin$(CONF)$(MACH)
 
 # $(info TGTDIR = $(TGTDIR))
+
+# Compare before declaring a rule so unchanged stamps also work with make -q.
+# Pass the name of a simply expanded variable to avoid reinterpreting flags.
+define exRecord
+ifneq ($(shell printf '%s\n' '$(subst ','"'"',$($(2)))' | cmp -s - '$(1)' || echo changed),)
+.PHONY: $(1)
+endif
+$(1):
+	@mkdir -p $$(@D)
+	@printf '%s\n' '$$(subst ','"'"',$$($(2)))' > $$@.tmp
+	@mv -f $$@.tmp $$@
+endef

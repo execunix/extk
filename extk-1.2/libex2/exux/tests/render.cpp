@@ -80,7 +80,7 @@ struct Scene {
 
     void check()
     {
-        window.render(painted);
+        assert(window.render(painted) == 0U && !window.canvas->frameFailed());
         const auto& gc = window.canvas->gc;
         exgl_surface_flush(gc.crs);
         // Compute the expected color from relative geometry and stacking alone.
@@ -109,6 +109,70 @@ struct Scene {
         }
     }
 };
+
+void testFrameRecovery()
+{
+    Scene scene(true, true);
+    Scene other(false);
+    scene.check();
+    other.check();
+
+    // Missing damage before a frame must survive until the owner sees it.
+    for (int i = 0; i <= 256; ++i) {
+        const int x = 2 * (i % 32), y = 2 * (i / 32);
+        scene.window.damage(ExBox(x, y, x + 1, y + 1));
+    }
+    assert(scene.window.canvas->update.overflowed());
+    scene.child.change();
+    assert(scene.window.render(scene.painted) != 0U && scene.painted.empty());
+    assert(scene.window.canvas->frameFailed());
+    other.pane.change();
+    other.check();
+    scene.check();
+    assert(scene.painted == ExBox(0, 0, width, height));
+
+    // A temporary region can also fail after some of the frame was drawn.
+    bool inject = true;
+    assert(scene.child.drawFunc.reset());
+    assert(scene.child.drawFunc.bind([&](ExCanvas* cv, const ExWgtRes* w, const ExRegion* damage) {
+        Panel::draw(&scene.childDraws, cv, w, damage);
+        if (!inject) return;
+        inject = false;
+        ExRegion v, h;
+        for (int i = 0; i < 17; ++i) v.combine(ExBox(2 * i, 0, 2 * i + 1, 32));
+        for (int i = 0; i < 16; ++i) h.combine(ExBox(0, 2 * i, 34, 2 * i + 1));
+        v.intersect(h);
+        assert(v.overflowed() && v.empty());
+    }));
+    scene.child.change();
+    assert(scene.window.render() != 0U && !inject);
+    assert(scene.window.canvas->frameFailed());
+    scene.check();
+    other.check();
+
+    // An exact visibility clip cannot expand like a damage region. Removing
+    // the occluder lets the original one-box buffer hold the whole layer.
+    {
+        ExRegion::Storage<1> clip;
+        Scene limited(true);
+        assert(limited.pane.canvas->copyRgn.bindStorage(clip));
+        assert(limited.window.render(limited.painted) != 0U && limited.painted.empty());
+        limited.cover.setVisible(false);
+        limited.check();
+    }
+
+    // A bounded output may promote presentation to a full copy. The exact
+    // drawing clip must still exclude the strip between the damaged boxes.
+    ExRegion::Storage<1> storage;
+    ExRegion painted;
+    assert(painted.bindStorage(storage));
+    scene.window.damage(ExBox(0, 0, 1, 1));
+    scene.window.damage(ExBox(50, 0, 51, 1));
+    const int before = scene.childDraws;
+    assert(scene.window.render(painted) == 0U);
+    assert(!painted.overflowed() && painted == ExBox(0, 0, width, height));
+    assert(scene.childDraws == before);
+}
 
 void testDrawingCapture()
 {
@@ -212,12 +276,22 @@ void testResizeRetry()
     s.check();
     gc->fail = true;
     s.pane.setSize(ExSize(22, 15));
-    s.window.render();
-    assert(!gc->cr);
+    assert(s.window.render(s.painted) != 0U && s.painted.empty());
+    assert(!gc->cr && s.window.canvas->frameFailed());
+    assert(s.window.render() != 0U);
     gc->fail = false;
-    s.pane.damage();
-    s.check();
+    s.check(); // The retry must not depend on a fresh damage request.
     assert(gc->cr && gc->gc.width == 22);
+
+    auto* child = new RetryCanvas;
+    s.child.canvas = child;
+    s.child.setFlags(Ex_HasOwnGC);
+    child->fail = true;
+    s.child.setSize(ExSize(7, 6));
+    assert(s.window.render(s.painted) != 0U && s.painted.empty());
+    child->fail = false;
+    s.check();
+    assert(child->cr && child->gc.width == 7);
 }
 
 void translucent(void*, ExCanvas* canvas, const ExWgtRes* w, const ExRegion* damage)
@@ -265,6 +339,7 @@ void testRender()
     testResizeRetry();
     testTranslucent();
     testDrawingCapture();
+    testFrameRecovery();
 
     Scene covered(false);
     covered.cover.setPos(ExPoint(1, 1));

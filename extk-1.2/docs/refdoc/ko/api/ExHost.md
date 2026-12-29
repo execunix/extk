@@ -77,15 +77,15 @@ ExGateOf<ExHost, ExHostSize> onResize;
 
 EXGL 단독 구성에서 PNG를 읽거나 저장하려면 `CONF_IMAGE_PNG=y`로 빌드합니다.
 
-`Headless`로 열고 위젯을 배치한 뒤 `renderPng()`를 호출해주세요. 실제 크기가 바뀌면 [`onResize`](#입력-게이트)에 연결한 수신자를 새 크기와 함께 호출합니다. 그림은 현재 윈도우 크기로 저장합니다.
+`Headless`로 열고 위젯을 배치한 뒤 `renderPng()`를 호출해주세요. 실제 크기가 바뀌면 [`onResize`](#입력-게이트)에 연결한 수신자를 새 크기와 함께 호출합니다. PNG는 현재 표시 영역의 크기로 저장합니다.
 
 크기 변경으로 캔버스를 다시 할당해도 앱이 연결한 `ExCanvas::dc` 포인터는 유지됩니다. 앱에서 이 포인터가 가리키는 객체의 수명을 관리합니다.
 
-현재 크기로 `resizeHeadless()`를 호출하면 이 수신자를 호출하지 않고 `true`를 반환합니다. `renderPng()`는 현재 변경 영역을 그린 다음 윈도우 크기만큼 잘라 저장합니다. 빈 경로, 잘못된 UTF-8이나 NUL이 포함된 경로는 거부합니다. 저장하기 전에 상위 디렉터리를 만들어주세요. [게임 초기 화면 저장](../app/apptetris.md#x-서버-없이-초기-화면-저장하기)에서 실제 사용 예를 확인할 수 있습니다.
+현재 크기로 `resizeHeadless()`를 호출하면 이 수신자를 호출하지 않고 `true`를 반환합니다. `renderPng()`는 [`ExWindow::render()`](ExWindow.md#render)를 직접 호출해 변경 영역을 그린 다음 윈도우 크기만큼 잘라 저장합니다. [`onFrame`](#입력-게이트)을 호출하지 않으므로 이미지에 반영할 상태는 `renderPng()`를 호출하기 전에 갱신해주세요. 빈 경로, 잘못된 UTF-8이나 NUL이 포함된 경로는 거부합니다. 저장하기 전에 상위 디렉터리를 만들어주세요. [게임 초기 화면 저장](../app/apptetris.md#x-서버-없이-초기-화면-저장하기)에서 실제 사용 예를 확인할 수 있습니다.
 
 **Returns**
 
-두 함수는 성공하면 `true`를 반환합니다. 헤드리스 `ExWindow`가 열려 있지 않거나 크기 변경 또는 저장에 실패하면 `false`를 반환합니다.
+두 함수는 성공하면 `true`를 반환합니다. 헤드리스 `ExWindow`가 열려 있지 않거나 크기 변경 또는 저장에 실패하면 `false`를 반환합니다. `renderPng()`는 렌더링에 실패하면 출력 파일을 열기 전에 `false`를 반환하므로 기존 파일이 유지됩니다. 다시 호출하면 화면 전체를 다시 그립니다.
 
 **Classification**
 
@@ -212,7 +212,7 @@ host.onKey.link(view.lifetime(), [&view](ExHost*, ExHostKey* e) {
 - `onButton`은 왼쪽 버튼 외의 마우스 버튼을 받습니다. 2는 가운데, 3은 오른쪽, 4와 5는 휠 위·아래입니다.
 - `onPointerDown`은 왼쪽 버튼 누름을 전달하기 전에 실행됩니다.
 - `onCloseRequest`는 윈도우 관리자가 윈도우를 닫으려 할 때 실행됩니다. `allow`를 `false`로 설정하면 윈도우가 열린 채 남습니다.
-- `onFrame`은 렌더링하기 전마다 실행됩니다.
+- [`ExWindow::flush()`](ExWindow.md#flush)가 호출되면 호스트의 [`onFlushHost()`](../../../../libex2/exux/exhost_p.h)가 `platPresent()`를 호출하기 전에 `onFrame`을 실행합니다. [`renderPng()`](#renderpng)는 이 게이트를 거치지 않습니다.
 - `onResize`는 캔버스 크기가 바뀐 뒤 새 크기와 함께 실행됩니다.
 
 `lifetime()`은 호스트가 소멸하면 끝납니다. 호스트나 호스트보다 오래 사는 대상만 쓰는 람다는 이 수명에 묶어주세요. [block()](ExGate.md#block)으로 연결을 유지한 채 게이트를 잠시 막을 수 있습니다.

@@ -18,8 +18,5 @@ endif
 .DEFAULT_GOAL := all
 PROFILE_STAMP := $(OBJDIR)/.cxx-profile
 $(CXXOBJS): $(PROFILE_STAMP) $(TOPDIR)/libex2/profile.mk
-.PHONY: check-cxx-profile
-$(PROFILE_STAMP): check-cxx-profile
-	@mkdir -p $(dir $@)
-	@printf '%s\n' '$(CONF_RTTI) $(CONF_EXCEPTIONS) $(CONF_IMAGE_BMP) $(CONF_IMAGE_PNG) $(CONF_IMAGE_JPEG) $(if $(filter appdemo,$(TGTDIR)),$(CONF_IMAGE_PACK))' | cmp -s - $@ || \
-	    printf '%s\n' '$(CONF_RTTI) $(CONF_EXCEPTIONS) $(CONF_IMAGE_BMP) $(CONF_IMAGE_PNG) $(CONF_IMAGE_JPEG) $(if $(filter appdemo,$(TGTDIR)),$(CONF_IMAGE_PACK))' > $@
+PROFILE_VALUE := $(CONF_RTTI) $(CONF_EXCEPTIONS) $(CONF_IMAGE_BMP) $(CONF_IMAGE_PNG) $(CONF_IMAGE_JPEG) $(if $(filter appdemo,$(TGTDIR)),$(CONF_IMAGE_PACK))
+$(eval $(call exRecord,$(PROFILE_STAMP),PROFILE_VALUE))

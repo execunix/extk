@@ -50,7 +50,7 @@ void present(ExWindow& window, void (*send)(ExCanvas*, const ExBox&)) {
 
 The initial region passed to [`flushFunc`](../../../../libex2/extk/exwindow.cpp) points to `canvas->update`. Always run the renderer, even when that region starts out empty, because culling can add more rectangles. The renderer clips the final region to the root's `extent`, copies it to `painted`, and draws it. It then clears `update`.
 
-Zone calculations are handled by [`ExRegion`](../../../../libex2/extk/exregion.cpp). It is based on the X Window System's Region Code (The Open Group / DEC). Quickly calculate aggregates, intersections, and differentials by representing a list of non-overlapping square bands.
+[`ExRegion`](../../../../libex2/extk/exregion.cpp) implements region operations based on the X Window System code from The Open Group and DEC. It represents a region as bands of nonoverlapping rectangles to compute unions, intersections, and differences efficiently.
 
 ## 2. Rendering data
 
@@ -61,7 +61,7 @@ Zone calculations are handled by [`ExRegion`](../../../../libex2/extk/exregion.c
 | `area` | By Parents | Location and size of the app |
 | `origin` | Window Standard | widget Coordinates in the upper left |
 | `extent` | Window Standard | Squares on the screen. **Extents of parents.** Cut out the parents |
-| `visualRgn` | Window Standard | **Really visible area** = extent    front opaque area |
+| `visualRgn` | Window coordinates | **Visible region** = extent − opaque regions in front |
 | `opaqueRgn` | widget is | within the widget (`setOpaqueRegion`) |
 | `drawFunc` | - | drawing function. If not treated as transparent container |
 
@@ -94,9 +94,9 @@ Use [ExRegion::Storage](../../../../libex2/extk/exregion.h) to fix the capacity 
 
 | API | Displaying | Result |
 | --- | --- | --- |
-| `damage()` | `Ex_Damaged`, update += visualRgn | If the content is different, use the existing visible area. If you are already planning to renew or if the visibility area is empty, duplicate registration will be skipped. |
-| `damage(clip)` | Add valid window coordinate squares to your own and ancestor's canvas | Applies when visible and does not auto-limit to widget boundaries |
-| `setPos()`, `setArea()`, `setSize()` | `Ex_Exposed`, `Ex_Rebuild` to Ancestor with canvas | Repaint the old area + new area |
+| `damage()` | `Ex_Damaged`, update += visualRgn | A content change reuses the existing visible region. The renderer skips the request if an update is already pending or the visible region is empty. |
+| `damage(clip)` | Adds a valid rectangle in window coordinates to the widget’s canvas and its ancestors’ canvases | Applies to visible widgets. The renderer does not automatically clip this request to the widget’s bounds. |
+| `setPos()`, `setArea()`, `setSize()` | `Ex_Exposed` on the widget, `Ex_Rebuild` on the ancestor with a canvas | Repaints the old and new regions. |
 | `setVisible()` | `Ex_Exposed`, `Ex_Rebuild` | Hiding a widget clears its input state. The next culling pass restores the old position. |
 | `layout()` | `Ex_Exposed`, `Ex_Rebuild` | Recalculate the area after the layout callback |
 | `setOpaque()`, `setOpaqueRegion()` | `Ex_Exposed`, `Ex_Rebuild` | opaque area recalculation |
@@ -104,25 +104,25 @@ Use [ExRegion::Storage](../../../../libex2/extk/exregion.h) to fix the capacity 
 
 ![The order in which the visible area registered as content changes and the exposed area as location changes are output together](img/libex2-04-01-update-flow.svg)
 
-[`ExWindow::flush()`](../../../../libex2/extk/exwindow.cpp) calls the registered `flushFunc`. In the output function, you need to check `painted` after `render(painted)` is returned to output the newly revealed part.
+[`ExWindow::flush()`](../../../../libex2/extk/exwindow.cpp) calls the registered `flushFunc`. After `render(painted)` returns 0, the output function checks `painted` to include newly exposed areas. If rendering fails, skip presentation. The next render redraws the full frame.
 
 In `ExApp::runGui()`, `exWatchDisp` runs the [GUI loop](../../../../libex2/extk/exmodal.cpp). Each pass handles up to 64 messages and invokes up to 64 expired timers. If the loop is still running and the main window exists, it calls `mainWnd->flush()` once to draw the accumulated changes.
 
 ## 4. Computing the exposed region
 
-[`Culling4ST::visit()`](../../../../libex2/extk/exrender.cpp) stores the old `extent` when entering the widget. If you inherit a change from an ancestor, or if you have `Ex_Exposed`, re-calculate the range you want to display as `calcExtent()`. They cut off the part of their parents.
+[`Culling4ST::visit()`](../../../../libex2/extk/exrender.cpp) saves the widget’s previous `extent`. If the widget inherits a change from an ancestor or has `Ex_Exposed` set, `calcExtent()` recomputes its bounds and clips them to the parent.
 
-- In the widget where the change started, combine the old and new positions, then turn on the front `opaqueAcc`. Add the remaining area to `exposeAcc`.
-- The child inherits the change and recalculates its position. Areas already processed by the ancestor are not duplicated and added.
-- If you hide or have no valid display range, `hide()` clears the `extent`, `visualRgn` and update flags until offspring. Skip the hidden ones that have already been dealt with.
+- At the widget where the change began, combine the old and new bounds, subtract `opaqueAcc` for widgets in front, and add the remainder to `exposeAcc`.
+- Descendants inherit the change and recalculate their positions. The renderer skips regions the ancestor has already accounted for.
+- If a widget is hidden or has no visible bounds, `hide()` clears `extent`, `visualRgn`, and the update flags throughout its subtree. The renderer skips hidden branches it has already processed.
 
 ## 5. Computing the opaque region
 
 During the same traversal, [`contents()`](../../../../libex2/extk/exrender.cpp) visits children from front to back and calls the parent's [`calcOpaque()`](../../../../libex2/extk/exwidget.cpp) on the way back up. Moving a widget in front can change the visible area of an unchanged widget behind it.
 
-1. In `extent`, the result is `visualRgn` minus the cumulative opaque region `opaqueAcc`.
-2. Without `drawFunc`, we don't add any hiding areas. If you have a drawing function and `Ex_Opaque` is on, add the entire `extent`.
-3. If partial opaque, move `opaqueRgn` to the window coordinates by `origin`, adding only the overlapping parts of `extent`.
+1. Subtract the accumulated opaque region `opaqueAcc` of the widgets in front from `extent` to obtain `visualRgn`.
+2. A widget without a `drawFunc` adds nothing to the occluded region. A widget with a drawing function and `Ex_Opaque` set adds its entire `extent`.
+3. For a partially opaque widget, translate `opaqueRgn` by `origin` into window coordinates and add only the part that intersects `extent`.
 
 After traversal, the renderer copies `opaqueAcc` to `canvas->opaque` and adds `exposeAcc` to `canvas->update`. Section 9 covers dedicated canvases.
 
@@ -232,7 +232,7 @@ specify only the opaque part inside. `isOpaque()` is only a partial opaque regio
 
 ### 8.3 Take the fast path for opaque drawing
 
-[`ExImage::blitRgb()`](../../../../libex2/extk/eximage.cpp) copies 32-bit pixels including the alpha byte. Use it for an opaque background at its original size. The source and destination buffers must be disjoint. The example places the top left corner of the image at `origin` in window coordinates and assumes that the image covers all of `damage`.
+[`ExImage::blitRgb()`](../../../../libex2/extk/eximage.h) copies 32-bit pixels including the alpha byte. Use it for an opaque background at its original size. The source and destination buffers must be disjoint. The example places the top left corner of the image at `origin` in window coordinates and assumes that the image covers all of `damage`.
 
 ```cpp
 #include <extk2.h>
@@ -317,11 +317,11 @@ The compatibility function [`render4MT()`](../../../../libex2/extk/exrender.cpp)
 
 | Item | Description |
 | --- | --- |
-| Error specifying opaque area | If you don't draw in the opaque area, or if you have a pixel drawn with translucent, the previous frame remains. If you're not sure, don't mark it. |
+| Incorrect opaque region | Pixels left unpainted or painted with partial opacity within an opaque region can retain content from the previous frame. When in doubt, leave the region unmarked. |
 | Drawing bounds | `Exgl cr(canvas, damage)` clips drawing to `damage`. When writing directly to `canvas->gc`, limit writes to the rectangles in `damage->boxes`. |
 | Return value of `damage()` | Returns `uint32(-1)` for a hidden widget, 1 for an update already pending or an empty `visualRgn`, and 0 for a new update. A moving widget with its own canvas can request recalculation even when it returns 1. |
 | Coordinate systems | `area` is relative to the parent. `extent`, `visualRgn`, and `damage` use window coordinates. `opaqueRgn` uses widget coordinates. Subtract `canvas->origin` when accessing canvas memory. |
-| Power range | If you send each square in `painted.boxes`, the pixels to print will be reduced. Once you send `painted.extent`, it will send you to the empty part between the squares, but you can reduce the number of calls. |
+| Transfer area | Sending the individual rectangles in `painted.boxes` reduces the pixel count. Sending `painted.extent` in a single call includes the gaps between rectangles but requires fewer calls. |
 
 ## Wrapping up
 

@@ -2,7 +2,7 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExButtonGroup.md)
 
-버튼에 그룹 내 ID를 부여하고 단일 또는 다중 선택을 관리합니다.
+그룹 안에서 각 버튼에 고유한 ID를 부여하고 선택 방식을 단일 선택이나 다중 선택으로 설정합니다.
 
 [libex2/exux/exbuttongroup.h](../../../../libex2/exux/exbuttongroup.h) · [libex2/exux/exbuttongroup.cpp](../../../../libex2/exux/exbuttongroup.cpp)
 

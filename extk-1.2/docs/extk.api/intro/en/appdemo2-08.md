@@ -18,7 +18,7 @@ We’ll trace the messages, the return values of the nested modal dialogs, and t
 **Key points**
 
 - A message passes through the window filter, the default event handler, and the window handler in that order. Processing stops as soon as a stage returns `Ex_Break`.
-- Among filters with the same priority, the most recently registered runs first. The temporary input filter registers at priority 3 to intercept presses.
+- Among filters of equal priority, the most recently registered filter runs first. The app registers the temporary input filter at priority 3 to intercept presses.
 - Saving in the editor changes only the working copy in the list view. To write that copy to the configuration file, save again in the user list view.
 
 ## 1. Three stages of message handling
@@ -42,7 +42,7 @@ The next message that arrives applies the filter again from the beginning.
 ### Call order for filters with equal priority
 
 [ExWindow::tryAddFilterCopy()](../../../../libex2/extk/exwindow.h)'s primary priority is 5.
-[ExCallback::ListBase::insert()](../../../../libex2/excu/excallback.cpp) puts a small number in front of it and inserts it to call **First the registered items** if the number is identical.
+[ExCallback::ListBase::insert()](../../../../libex2/excu/excallback.cpp) places entries with lower numbers first. For equal numbers, **the most recently registered entry runs first**.
 In the table below, the registration conditions are also included with other items.
 
 | Rankings | Filter | Registration time and processing result |
@@ -100,11 +100,11 @@ Call [damage()](appdemo2-06.md) to redraw only the cards that display the input 
 
 | Input while the filter is installed | Returns and Actions | Rationale |
 | --- | --- | --- |
-| Press `+` inside the page | Show coordinates and `Ex_Break` | The default handler does not start pressing the button. |
-| Press the release button | `Ex_Continue` | The [Activation callback](../../../../appdemo2/src/view/wgtpages.cpp) of the button can turn off the filter. |
-| Pointer Release | `Ex_Continue` | You can also clean up the push that started outside the page. |
-| Esc | Clear the filter and `Ex_Break` | Prevents this key from closing to the main window. |
-| Press the menu outside the page | `Ex_Continue` | You can change pages in the menu or open popup. |
+| Press `+` inside the page | Display the coordinates and return `Ex_Break` | The default handler does not put the button in the pressed state. |
+| Press the button to remove the filter | `Ex_Continue` | The button’s [activation callback](../../../../appdemo2/src/view/wgtpages.cpp) can turn off the filter. |
+| Release the pointer | `Ex_Continue` | The handler can finish processing a press that began outside the page. |
+| Esc | Remove the filter and return `Ex_Break` | Esc removes the filter without closing the main window. |
+| Press a menu item outside the page | `Ex_Continue` | You can switch pages or open a popup from the menu. |
 
 `inputFilter.unbind()` unlocks the filter with the handle it received when registering.
 If you turn off while processing Esc, [Filter List](../../../../libex2/excu/excallback.cpp) leaves a delete mark and skips the filter in the nested call.
@@ -125,7 +125,7 @@ make CONF_X11=y -j"$(nproc)"
 
 1. Press **Install Input Filter** (Install input filter) and press `+` once. The pointer display and coordinates are shown, and the counter remains at 40.
 2. Press the ESC once. The filter is released and the window is retained. Press `+` to change to 41.
-3. Reinstall the filter and open the list view demo with F4. Close popup with Esc and press `+` to get to 42. This is because temporary filters are released when popup is opened.
+3. Reinstall the filter and press F4 to open the list view demo. Opening the popup removes the temporary filter. Press Esc to close the popup, then press `+`. The value increases to 42.
 
 ## 3. Compare the paths that open a popup
 
@@ -147,14 +147,14 @@ You can check the order of the commands in [Part 09](appdemo2-09.md).
 
 ### What does askModal() do?
 
-[The popup message](../../../../appdemo2/src/view/wgtpopup.cpp) prepares location and stationery, etc., and calls [ExDialog::exec(gWatchGui, &btn_ok)](../../../../libex2/exux/exdialog.cpp).
+The [message popup](../../../../appdemo2/src/view/wgtpopup.cpp) sets its position and text, then calls [ExDialog::exec(gWatchGui, &btn_ok)](../../../../libex2/exux/exdialog.cpp).
 
 1. Return the drag offset to 0 with [PopupDrag::reset()](../../../../appdemo2/src/view/popupdrag.h).
 2. Registers a region control object with `gWatchGui.beginModal()`. Check the status of windows and popup in `ExDialog::begin()` and remember the previous focus.
 3. `exResetPointer()` cleans up previous press, entry, capture, and button loops and brings the overlay to the front.
 4. Use [filter() of message queue](../../../../libex2/extk/exmessage.cpp) to filter the remaining mouse messages in the window. Reduces the amount of input that popup opens to a new button.
 5. Start with the initial focus. `exec()` waits for response with `gWatchGui.runModal()`. If you call `accept()` or `reject()` in the confirmation/cancel callback, the wait is over.
-6. Hide popup and restore if the previous focus is valid. When returning from the nested popup, the focus range of the outer modal is also checked.
+6. Hide the popup and restore the previous focus if it remains valid. When returning from a nested popup, also check the focus scope of the outer modal dialog.
 
 The overlay is a selectable widget of the same size as the entire window.
 Since [`ExDialog::initDialog()`](../../../../libex2/exux/exdialog.cpp), which [The popup message](../../../../appdemo2/src/view/wgtpopup.cpp) calls, specifies `Ex_Selectable`, the dark areas outside the panel also receive pointer input.
@@ -164,7 +164,7 @@ Use [Capture of 05 pointers](appdemo2-05.md) to turn off the title.
 
 ![The main loop, user list view, and editor add modal controls to the same GUI thread’s stack. Closing the editor and then the list restores focus in reverse order.](img/appdemo2-08-02-modal.svg)
 
-The function calling `gWatchGui.runModal()` waits for a response, but [Modal Loops of `gWatchGui`](../../../../libex2/extk/exmodal.cpp) continues to process messages, timer, drawing, and I/O.
+While the caller of `gWatchGui.runModal()` waits for a response, [the modal loop on `gWatchGui`](../../../../libex2/extk/exmodal.cpp) continues to handle messages, timers, drawing, and I/O.
 While the user list view is open, the title bar clock keeps ticking and the app can still receive screen capture commands.
 
 [openPopup()](../../../../appdemo2/src/view/wndmain.cpp) will consume a new `WM_APP_SHOW` request if it is already visible.
@@ -189,10 +189,10 @@ In the same `ExWindow`, `ExDialog` receives only the input from the top dialog, 
 ### When an open modal dialog receives input
 
 [Main Filter](../../../../appdemo2/src/view/wndmain.cpp) finds the current modal with `ExDialog::active()`. When you open the editor, the name command and key input are handled within this popup.
-The English key is handled according to the keyboard selected in [onChar()](../../../../appdemo2/src/view/wgtuseredit.cpp). The Hangul that is confirmed on the operating system is only reflected as long as the name field has focus through [Common input methods](../../../../libex2/exux/extextinput.h).
+[onChar()](../../../../appdemo2/src/view/wgtuseredit.cpp) handles Latin letters according to the selected keyboard layout. Hangul committed by the operating system passes through the [shared input method](../../../../libex2/exux/extextinput.h) and reaches the name field only while it has focus.
 The user list view after the editor does not move, as the wheel input is currently only delivered to the modal.
 
-Each month has a different meaning of return value. check the return data type and cancellation conditions of `askModal()`.
+The meaning of the return value depends on the modal dialog. Check both the return type of `askModal()` and the conditions for cancellation.
 
 | Modal | Return value | Easy to miss conditions |
 | --- | --- | --- |
@@ -204,7 +204,7 @@ Each month has a different meaning of return value. check the return data type a
 
 ## 5. Enter a name with the two-set Korean keyboard layout
 
-![The editor above the user list shows “한글” entered on the Dubeolsik keyboard. It also shows the name, role, input mode, Save, and Cancel.](../img/appdemo2-08-03-user-edit.png)
+![The editor above the user list view shows “한글” entered on the Dubeolsik keyboard. It also shows the name, role, input mode, Save, and Cancel.](../img/appdemo2-08-03-user-edit.png)
 
 The editor starts in English mode.
 Select Dubeolsik and press ㅎ, ㅏ, ㄴ, ㄱ, ㅡ, and ㄹ on the on-screen keyboard. The name field shows “한글” as in the screenshot.
@@ -238,12 +238,12 @@ The profile length check still counts three code points. Normalization during [t
 
 ![Saving in the editor updates one profile in the working copy. Saving in the user list view attempts to write the INI file. Cancellation, conflicting edits, and file errors affect which data remains in memory.](img/appdemo2-08-04-save.svg)
 
-When you open the user list view popup, [Copy user data to `draft`](../../../../appdemo2/src/view/wgtuserlistpopup.cpp).
+When you open the user list view popup, the app [copies the user data into `draft`](../../../../appdemo2/src/view/wgtuserlistpopup.cpp).
 The list view reads and displays [Number of lines in the edit and name of each row](../../../../appdemo2/src/view/wgtuserlistpopup.h). After adding, editing, and deleting, [`refreshRows()`](../../../../appdemo2/src/view/wgtuserlistpopup.cpp) adjusts the selected row and range to be displayed.
 The role of the selected user is displayed in [popup Summary area in the upper right](../../../../appdemo2/src/view/wgtuserlistpopup.cpp).
 [Save Editor Function](../../../../appdemo2/src/view/wgtuseredit.cpp) calls `accept()` if the combination can be confirmed.
 [editProfile()](../../../../appdemo2/src/view/wgtuserlistpopup.cpp) adds the profile received in the editor to `draft` or replaces the selected profile.
-If you press **Cancel** in the user list view, you can discard all the changes so far.
+Pressing **Cancel** in the user list view at this point discards all changes made so far.
 
 When you press **Save** in the user list view, [WgtUserListPopup::askModal()](../../../../appdemo2/src/view/wgtuserlistpopup.cpp) calls `profiles.swap(draft)` to pass the edit to the caller.
 The following is where [WndMain::showUserList()](../../../../appdemo2/src/view/wndmain.cpp) receives the result.
@@ -289,7 +289,7 @@ After saving the two edits with the app command in Xvfb on Linux, `Users changed
 When the user list view was reopened, its name was **Demo Usera**, its role in the top right and its number of people was **Operator 1 / 100**.
 To continue the role change in B, edit this latest profile to become an observer, then save it in the editor and in the user list view.
 
-[Profile comparison function](../../../../appdemo2/src/env.cpp) compares **List of Users**, including name, role, and row order.
+The [profile comparison function](../../../../appdemo2/src/env.cpp) compares the **entire list of users**, including names, roles, and row order.
 If you have changed the list in this app and the latest list you read in the file is different from both the pre-editing baseline (`saved_local.users`) and the current edit (`current.users`), it is determined to be in conflict.
 Modifying different profiles can conflict. If the results of the two apps are identical, they do not conflict.
 When a crash occurs, [Save Function](../../../../appdemo2/src/env.cpp) reflects the latest list on `env.users` and `saved_local.users`, so when you reopen, you start editing from that list.

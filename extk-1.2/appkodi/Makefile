@@ -105,4 +105,5 @@ install: all strip
 	@mkdir -p $(PKGDIR)
 	cp -v $(TARGET) $(PKGDIR)/
 
+GUI_TARGETS := $(TARGET)
 include $(TOPDIR)/mkcore/depend.mk

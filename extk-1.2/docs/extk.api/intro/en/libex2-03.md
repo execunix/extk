@@ -13,7 +13,7 @@ GUI and console apps share the default loop, locking rules, I/O registration, an
 **Key points**
 
 - The GUI loop processes messages and timers, updates the screen, waits, and handles I/O in that order. It releases the lock only while waiting.
-- On Windows, the GUI loop waits for handles and window messages together. On Linux, it monitors the X connection or input device file descriptors and converts input into messages.
+- On Windows, the GUI loop waits for handles and window messages together. On Linux, it monitors the file descriptors for the X connection or input devices and converts input into messages.
 - Worker threads report results with `ExPostMessage()` and leave widget updates to the GUI thread.
 
 **Contents**
@@ -73,7 +73,7 @@ When the GUI entry function returns, [`ExApp::runGui()`](../../../../libex2/extk
 | `PostMessage` | Compatible functions provided by libex2 (put into internal queue and wake up) | Win32 API (Win32 Message Queue) |
 | GUI input path | Converts X11 or device input to `ExMsg`. | `DispatchMessageW()` calls the window procedure. |
 
-The difference between the number of registrations, time resolution and `ExEvCnt` can be found in [Difference between Linux and Windows](libec2-03.md#5-linux-and-windows-compared).
+See [Differences between Linux and Windows](libec2-03.md#5-linux-and-windows-compared) for registration limits, timer resolution, and how `ExEvCnt` differs between the two platforms.
 
 > On Windows, the GUI thread holds its watch lock while retrieving the full `ExMsg`, including coordinates and cancellation flags. If the internal queue is empty or on every eighth turn, `PeekMessageW()` checks the Windows message queue.
 
@@ -98,7 +98,7 @@ In [appdemo on Linux](appdemo-02.md#2-responsibilities-of-each-thread), the Main
 | Item | Description |
 | --- | --- |
 | Lock before entering the loop | Lock the watch before calling `process()` or `ExMainLoop()` directly. [ExApp::runGui()](../../../../libex2/extk/exapp.cpp) returns `EXIT_FAILURE` if the caller holds the Main Watch lock. The GUI thread already holds its watch lock when the entry function starts. |
-| Modal loop ownership | During `runGui()`, only the GUI thread can start a modal loop on `exWatchDisp`. Other threads can request a dialog with `post()`. |
+| Modal loop ownership | When `exWatchDisp` is set, only the watch responsible for the GUI can enter a modal loop. On any other watch, `beginModal()` returns an empty handle even in a single-threaded GUI. Other threads can request a dialog with `post()`. |
 | `exWatchLast` | During `ExApp::runGui()`, this pointer refers to the GUI thread’s watch. Use `ExTimer::init(exWatchMain, …)` for a timer that must run on the main thread. |
 
 The re-registration of the fd and handle, the registration limit and the end order can be checked in [Note of libec2-03](libec2-03.md#7-precautions-and-known-issues).

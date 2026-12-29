@@ -50,7 +50,7 @@ The editor captures `before = toXml()` immediately before mutating an attribute.
 
 ## Distinguish a save conflict from a validation error
 
-[UiEditor::save()](../../../../extkbldr/src/editor.cpp) uses two baselines. `savedXml` is the editor’s serialization of the last saved state, used for detecting edits. `originalXml` holds the original bytes read from disk. When saving an existing standalone screen back to the same file, an external change or deletion stops the write. Use `Ctrl+Shift+S` to preserve the work under a different name.
+[UiEditor::save()](../../../../extkbldr/src/editor.cpp) distinguishes edits in the editor from changes on disk. It compares the current document with `savedXml`, the serialized state at the last save. `originalXml` holds the original bytes read from disk. When saving an existing standalone screen back to the same file, an external change or deletion stops the write. Use `Ctrl+Shift+S` to preserve the work under a different name.
 
 This [duplicate ID fixture](../../../../extkbldr/test/bad/duplicate_id.xml) fails even without external changes. The checker reports the second `a` at line 4 and exits with status 1.
 

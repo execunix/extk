@@ -38,7 +38,7 @@ The XML tag `<Surface>` creates an `ExXmlSurface`. Pass the handle from `produce
 
 **Returns**
 
-Returns `0`, the result of [ExWidget::init](ExWidget.md#init) in the current implementation.
+Returns `0` if [`ExWidget::init()`](ExWidget.md#init) succeeds or `1` if it cannot store the widget name. Failure leaves the widget without a new frame queue. Both `publish()` and `present()` return `false` until initialization succeeds.
 
 **Classification**
 
@@ -204,7 +204,7 @@ struct LevelMeter {
 
     ExSurface::Producer setup(ExWidget& parent) {
         const ExRect area(12, 12, 256, 24);
-        view.init(&parent, "level", &area);
+        if (view.init(&parent, "level", &area) != 0U) return {};
         return view.producer();
     }
 

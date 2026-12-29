@@ -4,7 +4,7 @@
 
 ## Overview
 
-Compare how far the panel moves when you click a button briefly and when you hold it down. Each step moves the panel ten pixels. The number in each log entry counts repeats since you pressed the button.
+Compare how far the panel moves when you click a button briefly and when you hold it down. Each step moves the panel ten pixels. Watch the movement on screen and use `Hold to Log` on the left panel to check the repeat count.
 
 **Key points**
 
@@ -18,10 +18,10 @@ On Linux with X11, follow the [launch instructions](appdemo-01.md) from `extk-1.
 
 | Action | Expected result |
 | --- | --- |
-| Click `Move Left` briefly. | The log shows `repeat left 0` and the panel moves ten pixels left. |
-| Hold the button down and keep the pointer over it. | The log shows `repeat left 1`, then `repeat left 2`. Each repeat moves the panel ten pixels left. |
-| Release just after 3 appears and before the next repeat. | This press has moved the panel 30 pixels. Release adds no extra step. |
-| Click `Move Right` briefly. | The log shows `repeat right 0` and the panel moves ten pixels in the opposite direction. |
+| Click `Move Left` briefly. | The right panel moves ten pixels left. |
+| Keep the pointer over the same button and hold it down until movement repeats, then release. | Each repeat moves the panel ten pixels left. Release adds no extra step. |
+| Click `Move Right` briefly. | The panel moves ten pixels right. |
+| Hold down `Hold to Log` on the left panel and keep the pointer over the button. | The terminal shows the repeat count for this button as `Ex_CbButRepeat 1`, `Ex_CbButRepeat 2`, and so on. |
 
 ## Trace four input stages through one listener
 
@@ -36,7 +36,7 @@ WM_LBUTTONUP   → Ex_CbButRelease
 
 [DefWndProc()](../../../../libex2/extk/exwproc.cpp) records the pressed widget in `wgtPressed` and sets `Ex_ButPressed`. If the target survives the press callback unchanged, it copies the message into `repeatMsg` and starts a timer. The [defaults](../../../../libex2/extk/exapp.cpp) are 250 ms before the first repeat and 100 ms between subsequent repeats.
 
-[ExWindow::onRepeatBut()](../../../../libex2/extk/exwindow.cpp) increments the counter when the pressed widget matches `wgtEntered` under the pointer. It invokes the callback with a copy of the message. Release stops the timer and clears the pressed state. A final activation requires release over the original widget with no cancellation flag. The movement buttons call `setPos()` on each repeat or on a final activation with `subtype` zero.
+[ExWindow::onRepeatBut()](../../../../libex2/extk/exwindow.cpp) increments the counter when the pressed widget matches `wgtEntered` under the pointer. It invokes the callback with a copy of the message. Release stops the timer and clears the pressed state. A final activation requires release over the original widget with no cancellation flag. The movement buttons call `setPos()` on every repeat. On final activation, they make that call only if `subtype` is zero.
 
 ## Reproduce the movement from the keyboard
 
@@ -46,11 +46,11 @@ Immediately after revealing the panel with `Right Panel`, press Right once and t
 
 ## Diagnose a missed activation
 
-Move the pointer off the button and release before the first repeat. The release callback runs, but the panel stays in place. If the X11 window loses focus or becomes hidden during a press, a release message marked `Ex_PtrCancelled` cancels the gesture. Movements from earlier repeats remain in effect.
+Hold the mouse button down, move the pointer off the widget, and release the mouse button before the first repeat. The release callback runs, but the panel stays in place. If the X11 window loses focus or becomes hidden during a press, a release message marked `Ex_PtrCancelled` cancels the gesture. Movements from earlier repeats remain in effect.
 
 ## Wrapping up
 
-Hold a movement button down and the panel moves ten pixels per repeat. On the final activation, `onActBtns()` checks the repeat count in `subtype`. If the button has already repeated, releasing it adds no extra step.
+Holding a movement button down moves the panel ten pixels per repeat. On the final activation, `onActBtns()` checks the repeat count in `subtype`. After the first repeat, releasing the button adds no extra step.
 
 The next article covers popup menus and modal dialogs. Thank you for reading.
 

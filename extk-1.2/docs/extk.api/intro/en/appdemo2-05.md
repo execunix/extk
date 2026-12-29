@@ -106,7 +106,7 @@ You can see how to handle inactive buttons in [Check isEnabled() for initializat
 ![The 28×22 button has margins of 22 pixels on either side and 10 pixels above and below. The dotted outline encloses a 72×42 hit area.](img/appdemo2-05-02-hit-area.svg)
 
 The widget page **Touch Area** separates [Arrangement of small buttons](../../../../appdemo2/src/view/wgtpages.cpp) from [Input Margin Settings](../../../../appdemo2/src/view/wgtpages.cpp).
-The four values of `ExBox` below are the increments on the left, top, right, and bottom.
+In the example below, the four `ExBox` values specify how far to extend the region to the left, top, right, and bottom, respectively.
 
 ```cpp
 (void)hit_target.init(this, "hit_target", "", 0);
@@ -151,13 +151,13 @@ drag_moved = false;
 | [Popup Title](../../../../appdemo2/src/view/popupdrag.cpp) | Keeps the opponent position in the title and restricts the panel to the window. | When you release the button, release the capture. When you open and close popup, [ExDialog](../../../../libex2/exux/exdialog.cpp) also clears pressing and entering. |
 | [Info Page Images](../../../../appdemo2/src/view/wgtpages.cpp) | Move to [setPos()](../../../../appdemo2/src/view/wgtpages.cpp), subtracting the page origin and position from the window coordinates. | Set it to [Switch to another page](../../../../appdemo2/src/view/wndmain.cpp). |
 | [List of views](../../../../libex2/exux/exlistview.cpp) | Subtract the current y from the start y and add the value divided by the row height to the start offset. | If you drag more than one row, you don't make a new choice if you place it on the same row. |
-| [Scroll Track](../../../../libex2/exux/exlistview.cpp) | Keep the handle in place. Press the empty track to move the center of the handle to that point. | If you uncapture and change the last non-cancelled y-coordinate, it reflects the amount of movement. |
+| [Scroll track](../../../../libex2/exux/exlistview.cpp) | Dragging preserves the point where you grabbed the thumb. Pressing the empty track centers the thumb on that point. | The widget releases pointer capture. Unless the drag was canceled, it applies any movement since the previous y coordinate. |
 | [Bottom Button](../../../../libex2/exux/exlistview.cpp) | When the vertical shift reaches 4 pixels, turn the iteration timer off and switch to the handle shift. | Do not move one more row when the drag ends. |
 
 For example, if you receive `SYN_DROPPED` from the evdev input, [WatchGui::cancel_touch()](../../../../appdemo2/src/watch.cpp) initializes the touch state.
-Only if you have already passed the push, you can call [CancelPtrEvent()](../../../../appdemo2/src/message.cpp) to send a release message with coordinates `(-1, -1)` and [`PTR_CANCELLED`](../../../../appdemo2/src/message.h)(`Ex_PtrCancelled`).
+If the app has already delivered the press, it calls [CancelPtrEvent()](../../../../appdemo2/src/message.cpp) to send a release with coordinates `(-1, -1)` and the [`PTR_CANCELLED`](../../../../appdemo2/src/message.h) (`Ex_PtrCancelled`) flag.
 Each drag handler skips the move to the cancel coordinates and cleans up the capture.
-You can't test this cancellation route just by focusing on X11. [appdemo2 Input Processor](../../../../appdemo2/src/watch.cpp) does not convert `FocusOut` to `WM_KILLFOCUS` and `UnmapNotify` to `WM_SHOWWINDOW`, unlike [libex2 X11 examples](../../../../libex2/extk/exapp.cpp).
+On X11, changing focus alone cannot trigger this cancellation path. The [appdemo2 input handler](../../../../appdemo2/src/watch.cpp) leaves `FocusOut` and `UnmapNotify` untranslated. The [libex2 X11 example](../../../../libex2/extk/exapp.cpp) maps them to `WM_KILLFOCUS` and `WM_SHOWWINDOW`, respectively.
 [ExWindow::setCapture()](../../../../libex2/extk/exwindow.h) specifies the target pointer inside the libex2 window.
 There is no guarantee that the operating system will pass input outside the window to this window.
 
@@ -181,9 +181,9 @@ Coordinate transformation and event processing locations for both platforms are 
 ![The window filter checks for an active modal dialog first. On the main screen it distinguishes moving focus from activating the focused widget.](img/appdemo2-05-04-focus.svg)
 
 [WndMain::onFilter()](../../../../appdemo2/src/view/wndmain.cpp) finds the current modal with [ExDialog::active()](../../../../libex2/exux/exdialog.cpp).
-If modal is open, limit the focus range to that popup.
-[ExFocusScope::dispatchKey()](../../../../libex2/extk/exfocus.cpp) passes the keypress and    to the focus widget first. If not processed, the parent will be visited one after another to the root of the focus range.
-Still, the unprocessed keypress (`WM_KEYDOWN`) is now passed to either Modal's `onKeyDown()` or the main window's key handler.
+While a modal popup is open, the popup defines the focus scope.
+[ExFocusScope::dispatchKey()](../../../../libex2/extk/exfocus.cpp) sends key presses and releases to the focused widget first. If the widget leaves the event unhandled, dispatch continues up the parent chain to the root of the focus scope.
+Any unhandled key press (`WM_KEYDOWN`) then goes to `onKeyDown()` in the active modal dialog or to the main window’s key handler.
 
 | Input | Normal Screen | When you open the list view demo |
 | --- | --- | --- |
@@ -195,7 +195,7 @@ Still, the unprocessed keypress (`WM_KEYDOWN`) is now passed to either Modal's `
 | Esc | Turn off the temporary input filter. If there are no filters, exit. | Close the list view popup and uncheck it. |
 
 On the normal screen, press Tab or the arrow keys, and [moveFocus()](../../../../appdemo2/src/view/wndmain.cpp) calls [ExFocusScope::move()](../../../../libex2/extk/exfocus.cpp).
-If you have hidden yourself or an ancestor, or if you have `Ex_Ghost`, `Ex_Blocked`, or `Ex_Destroyed`, you are not eligible to do so.
+A selectable widget is ineligible for focus if the widget or any ancestor is hidden or has `Ex_Ghost`, `Ex_Blocked`, or `Ex_Destroyed` set.
 If you move forward from the last candidate, you return to the first candidate.
 Home does not tour candidates, instead gives `giveFocus(menu.getPageItem(cur_page))` a focus directly on the menu line of the current page.
 [giveFocus()](../../../../libex2/extk/exwindow.cpp) updates the focus flag and callback by comparing the old and new paths.
@@ -225,7 +225,7 @@ EOF
 printf '%s\n' "$lab"
 ```
 
-1. Check that the number of touch areas in `hit-once.png` is 1 and the counter is 40. If the window size is different from the example, check the location of `PageWidgets` and `hit_target` with `enum`, and then re-calculate the touch coordinates.
+1. Check that the number of touch areas in `hit-once.png` is 1 and the counter is 40. If the window size is different from the example, check the location of `PageWidgets` and `hit_target` with `enum`, and then recalculate the touch coordinates.
 2. In `hit-twice.png`, the touch count is 2 and the counter is 41. When the button is activated by name, it fills in the central coordinates and passes only the final activation. This command cannot test the coordinate determination of the dotted margins.
 3. Remove `key enter` and run it again in the new practice directory. `widget focus` does not change the counter.
 

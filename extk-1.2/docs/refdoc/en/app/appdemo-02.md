@@ -8,13 +8,13 @@ Hide the right panel with `Right Panel` at the bottom. Six buttons disappear, ye
 
 **Key points**
 
-- Hiding the panel leaves the `enum` count at 31, while the button-started traversals skip the hidden panel's children by returning `Ex_Discard`.
+- The `enum` count stays at 31 when you hide the panel. When you start a traversal with a button, the callback returns `Ex_Discard` at the hidden panel, so the traversal skips its children.
 - `WndMain::onLayout()` computes the work area of the 800 × 480 window, and each panel lays out its child buttons in the same callback.
 - Resizing recomputes the layout and discards manual offsets. `setVisible(false)` clears input state and `visualRgn` but keeps the children's visibility flags.
 
 ## Traverse the same tree in two ways
 
-Complete [the first run](appdemo-01.md) from `extk-1.2/` on Linux with X11. Close any popups, dialogs, and the appcore results widget. If the four channels are active, click `Disconnect`.
+On Linux with X11, start the app from `extk-1.2/` using the [first-run instructions](appdemo-01.md). Close any popups, dialogs, and the appcore results widget. If the four channels are active, click `Disconnect`.
 
 1. With the right panel hidden, enter `enum` in the launching terminal. The entry for `pan2` has `[ ]`, while `btns2-0` through `btns2-5` below it have `[*]`.
 2. Click `List Widgets`, the first button on the bottom row. Find `pan2 enter` in both the `enumBackToFront` and `enumFrontToBack` sections. The hidden panel’s children and `pan2 leave` are absent.

@@ -4,7 +4,7 @@
 
 [Development notes](README.md) · [API index](../../refdoc/en/api/README.md) · [Implementation notes](../../../libex2/exux/workmemo.en.md) · [Change history](../../refdoc/libextk.en.md)
 
-Development notes record design reviews, performance measurements, and test results for the libraries and apps. The [index](README.md) groups notes by topic. Follow these conventions when writing or revising a note.
+Development notes record design reviews, performance measurements, and test results for the libraries and apps. The [index](README.md) groups notes by topic. Use the layout and naming conventions below when writing or revising a note.
 
 ---
 ## 1. What belongs in each document
@@ -43,4 +43,4 @@ Development notes record design reviews, performance measurements, and test resu
 ---
 ## 5. Adding a note to the index
 
-Add each new note under the same topic in the [Korean index](../README.md) and [English index](README.md). If the section has a table, add a row with the question the note answers and a link to the note. Otherwise, summarize the conclusion in one or two sentences.
+Add each new note under the same topic in the [Korean index](../README.md) and the [English index](README.md). In a table, put the question the note answers and the link to the note in one row. Elsewhere, summarize the conclusion in one or two sentences.

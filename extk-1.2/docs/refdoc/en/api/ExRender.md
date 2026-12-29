@@ -39,8 +39,8 @@ When geometry or stacking changes set `Ex_Rebuild`, the renderer recomputes occl
 The renderer traverses the widget tree using the current update region and clears the region at the end of the pass. A [drawing callback](ExCallback.md#exdrawfunc) must never modify widgets or call `damage()` to request another frame.
 
 If the [fixed storage](ExRegion.md#exregion) attached to `canvas->update` overflows,
-the renderer repaints the full extent. Check `painted->overflowed()` on a separate
-output region and present the whole frame if its capacity was insufficient.
+the renderer repaints the full extent. If fixed storage bound to `painted` overflows, it returns the full extent.
+If the shared pool runs out, an exact clip exceeds its storage, or a private canvas cannot resize, the renderer empties `painted` and rebuilds visibility and private canvases on the next call. Skip presentation and saving when [`canvas->frameFailed()`](ExCanvas.md#framefailed) returns `true`.
 This storage applies only to the bound `ExRegion`. Other regions and the app’s [Cairo context](AppCr.md#appcr) manage their storage separately.
 
 For a private canvas (`Ex_HasOwnGC`), the renderer draws the owner's background and children first. The copy to the parent includes the pixels drawn by opaque children. A move can reuse the existing image if the content is unchanged and no new pixels become visible. The compatibility entry point `render4MT()` uses the same GUI thread path. Use [ExSurface](ExSurface.md) to receive frames from a worker.
@@ -78,15 +78,18 @@ int main() {
     marker.init(&window, "marker", &start);
     ExRegion painted;
     ExRender::render(window.canvas, &window, &painted);
+    if (window.canvas->frameFailed()) return 1;
 
     marker.setPos(ExPoint(300, 400));
     ExRender::render(window.canvas, &window, &painted);
+    if (window.canvas->frameFailed()) return 1;
     for (int32 i = 0; i < painted.n_boxes; ++i) {
         const ExBox& box = painted.boxes[i];
         std::printf("[%d, %d) x [%d, %d)\n", box.l, box.r, box.t, box.b);
     }
 
     ExRender::render(window.canvas, &window, &painted);
+    if (window.canvas->frameFailed()) return 1;
     std::printf("next=%d\n", painted.n_boxes);
     window.destroy();
 }

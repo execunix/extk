@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExIoHandle.md)
 
-Own one OS descriptor on an `ExWatch` and report its I/O events to one linked receiver.
+Own one OS descriptor registered with an `ExWatch` and forward its I/O events to a single receiver.
 
 [libex2/excu/exstream.h](../../../../libex2/excu/exstream.h) · [libex2/excu/exstream.cpp](../../../../libex2/excu/exstream.cpp)
 
@@ -105,7 +105,7 @@ void unlinkReceiver() noexcept;
 
 A handle has one receiver. A new link replaces the previous one, and handles returned for the previous link report `false` from `linked()`. The link ends when the token expires, when `unlink()` is called on any copy of the handle, or when the receiver returns `Ex_Remove`. The receiver may close or destroy the handle during the callback. An object other than a widget can provide `lifetime()` with an [ExLife](ExLife.md) member, as in the [example](#examples).
 
-`link()` allocates a link node. `linkDirect()` stores only the receiver address and member function, without a `lifetime()` token or a link allocation. Both forms share one receiver slot and survive `close()`. For a direct link, the owner keeps the receiver alive through the last invocation and calls `unlinkReceiver()` before releasing the receiver. Both forms honor `Ex_Remove`. See the [direct link example](ExDatagram.md#examples).
+`link()` allocates a link node. `linkDirect()` stores only the receiver address and member function, so it needs neither a `lifetime()` token nor a link node. Both forms use the same receiver slot and keep the link after `close()`. For a direct link, the owner keeps the receiver alive until the last call returns and calls `unlinkReceiver()` before releasing the receiver. Both forms support disconnection with `Ex_Remove`. The [direct link example](ExDatagram.md#examples) shows how to connect the receiver.
 
 **Returns**
 
@@ -187,7 +187,7 @@ I/O. Call on the thread of the handle's watch.
 
 ## getError
 
-Return the `errno` value of the last failure.
+Return the `errno` value from the last failed operation.
 
 **Synopsis**
 
@@ -336,7 +336,7 @@ uint32 getWaitTimeout() const noexcept;
 
 **Description**
 
-After `ms` milliseconds in which no data moved, the handle runs its wait procedure, and again every `ms` while it stays idle. Data read from or written to the OS, a completed connect, and an incoming connection restart the count, so steady traffic never reaches the timeout. Receiving a [datagram](ExDatagram.md#open) restarts the count even when the stream discards it for exceeding the input limit. A wakeup that moves nothing does not restart it, and neither does input the receiver leaves in a full buffer while the peer keeps sending. A transfer only records a new deadline; the timer that wakes before the deadline sleeps again for the rest, so traffic costs one clock read per transfer. The default wait procedure reports `Timeout` to the receiver, which may close or destroy the handle there. The setting survives `close()` and applies again when the handle is opened; the timer runs only while the handle is open. A [derived handle](#derived-handles) can replace the wait procedure.
+After `ms` milliseconds without a transfer, the handle runs its wait procedure. It repeats the call every `ms` milliseconds while idle. Idle time resets when the OS reads or writes data, a connection completes, or the handle accepts a new connection. Receiving a [datagram](ExDatagram.md#open) resets idle time even if the stream discards it for exceeding the input limit. A wakeup without a transfer leaves the timer running. If the receiver leaves its input buffer full, the timer keeps counting even if the peer keeps sending. Each transfer reads the clock once to record a new deadline. A timer that fires early waits again for the remaining time. The default wait procedure sends `Timeout` to the receiver, which can close or destroy the handle during the callback. The setting survives `close()` and applies again when the handle reopens. The timer runs only while the handle is open. A [derived handle](#derived-handles) can replace the wait procedure.
 
 Successful sends and empty incoming datagrams also restart the timeout. Use [setExpireTime()](#setexpiretime) to detect a lack of valid input.
 

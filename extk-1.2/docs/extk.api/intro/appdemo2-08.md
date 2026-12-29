@@ -18,7 +18,7 @@
 **핵심 요약**
 
 - 한 메시지는 윈도우 필터, 기본 이벤트 처리기, 윈도우 핸들러를 차례로 거치며, 앞 단계가 `Ex_Break`를 반환하면 그 자리에서 처리가 끝납니다.
-- 우선순위가 같은 필터는 나중에 등록한 것이 먼저 호출되며, 임시 입력 필터는 우선순위 3으로 등록해 누름을 가로챕니다.
+- 우선순위가 같은 필터 중에서는 나중에 등록한 필터가 먼저 호출됩니다. 임시 입력 필터는 우선순위 3으로 등록해 누름을 가로챕니다.
 - 편집기에서 저장하면 리스트뷰의 편집본에만 반영되고, 사용자 리스트뷰에서 한 번 더 저장해야 설정 파일에 기록됩니다.
 
 ## 1. 한 메시지가 통과하는 세 단계
@@ -125,7 +125,7 @@ make CONF_X11=y -j"$(nproc)"
 
 1. **입력 필터 설치**(Install input filter)를 누르고 `+`를 한 번 눌러주세요. 포인터 표시와 좌표가 보이고 카운터는 40으로 유지됩니다.
 2. Esc를 한 번 눌러주세요. 필터가 해제되고 윈도우는 유지됩니다. `+`를 누르면 41로 바뀝니다.
-3. 필터를 다시 설치한 뒤 F4로 리스트뷰 데모를 열어주세요. Esc로 팝업을 닫고 `+`를 누르면 42가 됩니다. 팝업을 열 때 임시 필터가 해제되기 때문입니다.
+3. 필터를 다시 설치한 뒤 F4로 리스트뷰 데모를 열어주세요. 팝업이 열리면 임시 필터가 해제됩니다. Esc로 팝업을 닫고 `+`를 누르면 값이 42가 됩니다.
 
 ## 3. 팝업이 열리는 경로 비교하기
 
@@ -147,7 +147,7 @@ make CONF_X11=y -j"$(nproc)"
 
 ### askModal()이 하는 일
 
-[메시지 팝업](../../../appdemo2/src/view/wgtpopup.cpp)은 위치와 문구 등을 준비하고 [ExDialog::exec(gWatchGui, &btn_ok)](../../../libex2/exux/exdialog.cpp)를 호출합니다.
+[메시지 팝업](../../../appdemo2/src/view/wgtpopup.cpp)은 위치와 표시할 문구를 정한 뒤 [ExDialog::exec(gWatchGui, &btn_ok)](../../../libex2/exux/exdialog.cpp)를 호출합니다.
 
 1. [PopupDrag::reset()](../../../appdemo2/src/view/popupdrag.h)으로 드래그 오프셋을 0으로 되돌립니다.
 2. `gWatchGui.beginModal()`로 지역 제어 객체를 등록합니다. `ExDialog::begin()`에서 윈도우와 팝업의 상태를 확인하고 이전 포커스를 기억합니다.
@@ -164,7 +164,7 @@ make CONF_X11=y -j"$(nproc)"
 
 ![같은 GUI 스레드에서 메인 루프, 사용자 리스트뷰 팝업, 편집기의 모달 제어 객체가 차례로 쌓입니다. 편집기와 팝업이 차례로 닫히면서 이전 포커스가 복원됩니다.](img/appdemo2-08-02-modal.svg)
 
-`gWatchGui.runModal()`을 호출한 함수는 응답을 기다리지만 [`gWatchGui`의 모달 루프](../../../libex2/extk/exmodal.cpp)는 계속 메시지, 타이머, 그리기, I/O를 처리합니다.
+`gWatchGui.runModal()`을 호출한 함수가 응답을 기다리는 동안에도 [`gWatchGui`의 모달 루프](../../../libex2/extk/exmodal.cpp)는 메시지, 타이머, 그리기, I/O를 계속 처리합니다.
 사용자 리스트뷰를 열어 둔 상태에서 제목 바의 시계가 움직이고 명령을 받아 화면을 캡처할 수 있는 이유입니다.
 
 [openPopup()](../../../appdemo2/src/view/wndmain.cpp)은 이미 모달이 보이면 새 `WM_APP_SHOW` 요청을 소비합니다.
@@ -219,7 +219,7 @@ X11과 Windows에서 영문 키를 사용할 때는 `gksrmf` 순서입니다.
 | 역할 버튼 | 편집 중인 역할을 Operator와 Observer 사이에서 전환합니다. |
 | 저장 | 내장 자판의 남은 조합을 확정하고 이름의 양끝 공백을 제거해 UTF-8로 저장합니다. |
 
-[프로필 정의](../../../appdemo2/src/env.h)에는 최대 100명, 표시 이름 최대 32개 유니코드 코드 포인트라는 한도가 있습니다.
+[프로필 정의](../../../appdemo2/src/env.h)에 따라 사용자는 최대 100명까지 등록할 수 있습니다. 표시 이름은 유니코드 코드 포인트 32개까지 허용합니다.
 [이름 검사](../../../appdemo2/src/view/wgtuseredit.cpp)는 이미 확정된 문자와 조합 중인 미리보기를 합쳐 길이를 확인합니다.
 [허용 문자](../../../appdemo2/src/env.cpp)는 출력 가능한 ASCII, 한글 자모·호환 자모와 완성형 한글입니다.
 공백만 있는 이름은 저장할 수 없습니다.
@@ -243,7 +243,7 @@ X11은 XIM을, Windows는 IME를 사용합니다. [이름 입력란](../../../ap
 선택한 사용자의 역할은 [팝업 오른쪽 위의 요약 영역](../../../appdemo2/src/view/wgtuserlistpopup.cpp)에 표시합니다.
 [편집기 저장 함수](../../../appdemo2/src/view/wgtuseredit.cpp)는 조합을 확정할 수 있으면 `accept()`를 호출합니다.
 [editProfile()](../../../appdemo2/src/view/wgtuserlistpopup.cpp)은 편집기에서 받은 프로필을 `draft`에 추가하거나 선택한 프로필을 교체합니다.
-이때 사용자 리스트뷰에서 **취소**를 누르면 지금까지의 변경을 모두 버릴 수 있습니다.
+이때 사용자 리스트뷰에서 **취소**를 누르면 지금까지의 변경을 모두 버립니다.
 
 사용자 리스트뷰에서 **저장**을 누르면 [WgtUserListPopup::askModal()](../../../appdemo2/src/view/wgtuserlistpopup.cpp)이 `profiles.swap(draft)`를 호출해 편집본을 호출자에게 전달합니다.
 다음은 [WndMain::showUserList()](../../../appdemo2/src/view/wndmain.cpp)가 그 결과를 받아 저장하는 부분입니다.

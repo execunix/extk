@@ -4,6 +4,7 @@
  */
 
 #include "exrender.h"
+#include <algorithm>
 
 void ExRender::render4MT(ExCanvas* canvas, ExWidget* w) {
     render(canvas, w);
@@ -64,6 +65,7 @@ void ExRender::Culling4ST::contents(ExWidget* w, bool changed, ExCanvas* target)
         visit(c, changed, target);
     }
     w->calcOpaque(opaqueAcc);
+    if (w->visualRgn.overflowed()) failed = true;
 }
 
 void ExRender::Culling4ST::layer(ExWidget* w, bool changed, ExBox oldExtent) {
@@ -72,15 +74,17 @@ void ExRender::Culling4ST::layer(ExWidget* w, bool changed, ExBox oldExtent) {
     // Inside the layer, those children can obscure the owner's own background.
     gc->copyRgn.setRect(w->extent);
     gc->copyRgn.subtract(opaqueAcc);
+    if (gc->copyRgn.overflowed()) {
+        // Enlarging this exact clip would overwrite an occluding sibling.
+        failed = true;
+        return;
+    }
     if (changed || w->getFlags(Ex_Rebuild) || !gc->cr) {
         oldExtent.move(w->origin - gc->origin);
         gc->origin = w->origin;
         if (!gc->cr || gc->gc.width != w->area.w || gc->gc.height != w->area.h) {
             if (!gc->ensureSize(w->area.w, w->area.h)) {
-                gc->copyRgn.setEmpty();
-                gc->update.setEmpty();
-                gc->opaque.setEmpty();
-                w->visualRgn.setRect(w->extent);
+                failed = true;
                 return;
             }
             if (!changed) {
@@ -90,6 +94,10 @@ void ExRender::Culling4ST::layer(ExWidget* w, bool changed, ExBox oldExtent) {
         }
         Culling4ST local;
         local.contents(w, changed, gc);
+        if (local.failed) {
+            failed = true;
+            return;
+        }
         gc->opaque.copy(local.opaqueAcc);
         if (changed) {
             // Reuse cached pixels on a pure translation. Pending damage is in
@@ -147,6 +155,10 @@ void ExRender::Drawing4ST::drawRecurs(ExWidget* w) {
             if (!gc->cr) {
                 continue;
             }
+            if (gc->update.lostSharedStorage()) {
+                ++ExRegion::capacityFailures;
+                return;
+            }
             if (gc->update.overflowed()) gc->update.setRect(c->extent);
             if (!gc->update.empty()) {
                 // Recreate translucent pixels without blending over the old frame.
@@ -169,10 +181,37 @@ void ExRender::render(ExCanvas* canvas, ExWidget* w) {
     render(canvas, w, nullptr);
 }
 
+void ExRender::discard(ExCanvas* canvas, ExWidget* root, ExRegion* painted) noexcept {
+    if (painted) painted->setEmpty();
+    canvas->retryDelay = canvas->retryDelay ? std::min<int64>(canvas->retryDelay * 2, 1000000) : 16000;
+    // Release cached blocks before trying again. A translated OwnGC must
+    // redraw too, as the failed pass may already have changed its pixels.
+    canvas->update.setEmpty();
+    canvas->opaque.setEmpty();
+    const auto* const end = root->last();
+    for (auto* w = root; w; w = w->next()) {
+        w->flags |= Ex_Rebuild | Ex_Exposed;
+        w->visualRgn.setEmpty();
+        if (auto* const layer = w->canvas) {
+            layer->opaque.setEmpty();
+            layer->copyRgn.setEmpty();
+            layer->update.setEmpty();
+        }
+        if (w == end) break;
+    }
+}
+
 void ExRender::render(ExCanvas* canvas, ExWidget* w, ExRegion* painted) {
+    if (ExRegion::invalidPool() || canvas->update.lostSharedStorage())
+        return discard(canvas, w, painted);
+    const uint64 before = ExRegion::capacityFailures;
     if ((w->flags & Ex_Rebuild) != 0U) {
         Culling4ST cull;
         cull.startCull(w, canvas);
+        if (cull.failed) {
+            if (!canvas->frameFailed()) dprint1("ExRender: cannot prepare a clipped frame\n");
+            return discard(canvas, w, painted);
+        }
     }
     // Explicit damage can extend beyond the window on frames without culling.
     if (!canvas->update.empty() && !w->extent.contain(canvas->update.extent)) {
@@ -180,15 +219,22 @@ void ExRender::render(ExCanvas* canvas, ExWidget* w, ExRegion* painted) {
     }
     // A full repaint fits even a single caller-supplied box. Only recover
     // window damage here. Other region users retain the overflow flag.
+    if (before != ExRegion::capacityFailures || canvas->update.lostSharedStorage())
+        return discard(canvas, w, painted);
     if (canvas->update.overflowed()) canvas->update.setRect(w->extent);
     if (painted != nullptr) {
         // Culling includes both old and new positions. Drawing consumes update.
         painted->copy(canvas->update);
+        if (painted->lostSharedStorage()) return discard(canvas, w, painted);
+        if (painted->overflowed()) painted->setRect(w->extent);
     }
     if (!canvas->update.empty()) {
         Drawing4ST draw(canvas);
         draw.startDraw(w);
     }
+    if (before != ExRegion::capacityFailures || ExRegion::invalidPool())
+        return discard(canvas, w, painted);
+    canvas->retryDelay = 0;
 }
 
 #if defined(EXAPITEST) // sample pseudo code

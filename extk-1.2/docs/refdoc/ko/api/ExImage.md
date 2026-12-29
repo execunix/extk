@@ -2,7 +2,7 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExImage.md)
 
-이미지를 읽고 픽셀을 채우거나 복사합니다. `crs`는 EXGL 표면입니다. 픽셀을 직접 수정하면 `exgl_surface_mark_dirty()`로 알려주세요.
+이미지를 불러오고 픽셀을 채우거나 복사합니다. `crs`는 EXGL 표면입니다. 픽셀을 직접 수정한 뒤에는 `exgl_surface_mark_dirty()`를 호출해 EXGL에 변경을 알려주세요.
 
 기본 빌드는 BMP·PNG·JPEG 읽기와 PNG 쓰기를 지원합니다. `CONF_IMAGE_BMP`, `CONF_IMAGE_PNG`, `CONF_IMAGE_JPEG`로 각 코덱을 끌 수 있습니다.
 

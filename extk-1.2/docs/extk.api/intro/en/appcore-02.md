@@ -187,7 +187,7 @@ Even if a test stops before the completion notification arrives, `Exchange::run(
 
 ## Wrapping up
 
-TCP needs all the bytes specified by the header to reconstruct a request. In batch posting, the sender must wait for the worker's acknowledgment before reusing the batch storage. Both tests illustrate why data must remain available after a single I/O or posting operation returns.
+The TCP receiver keeps incoming bytes until it has a complete frame of the length calculated from the header. The sender of a batch keeps its storage until the worker signals completion. Both tests show why the data must remain available after an I/O or posting call returns.
 
 In the next article, you'll build a client with `ExWatch`, `ExDatagram`, and `ExTimer` and verify replies from an `appcore` server. Thank you for reading.
 

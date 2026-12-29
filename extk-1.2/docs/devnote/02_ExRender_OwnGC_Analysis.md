@@ -186,13 +186,13 @@ int main() {
 | `ExWindow` 밖으로 나갔다가 다시 들어옵니다. | [exercise()](../../libex2/exux/tests/render.cpp)의 `(-6, 0)`에서는 왼쪽 6열이 잘립니다. `(3, 2)`로 옮기면 이전 영역으로는 14열만 채울 수 있어 새 `extent` 전체를 다시 그립니다. |
 | 자식의 내용 변경과 패널 이동이 같은 프레임에 일어납니다. | `exercise()`의 `child.change()` 뒤 `setPos()`를 확인해주세요. 이전 좌표의 `update`가 남아 있으면 `layer()`가 새 `extent` 전체로 교체합니다. |
 | 숨긴 조상 아래에서 내용을 바꾸고 곧바로 다시 표시합니다. | 조상의 변경을 물려받으면 `visit()`이 이전 영역으로 빈 `ExBox(0)`을 넘깁니다. 처리 순서는 [같은 프레임의 숨김과 표시](07_ExRender_ShowHide_OpaqueCaching_Analysis.md#4-한-프레임-안의-변경)에서 확인하면 됩니다. |
-| 전용 캔버스의 버퍼를 새로 할당하지 못합니다. | [ensureSize()](../../libex2/extk/excanvas.cpp)는 `resize()`로 처리할 수 없으면 직접 소유한 버퍼를 해제하고 새로 할당합니다. 할당에 실패하면 `layer()`는 `copyRgn`, `update`, `opaque`를 비우고 그리기에서는 `cr`이 없는 패널을 건너뜁니다. 외부 버퍼는 확장하지 않습니다. |
+| 전용 캔버스의 버퍼를 새로 할당하지 못합니다. | [ensureSize()](../../libex2/extk/excanvas.cpp)는 `resize()`로 처리할 수 없으면 직접 소유한 버퍼를 해제하고 새로 할당합니다. 할당이 실패하면 렌더러가 프레임을 폐기합니다. 외부 버퍼는 확장하지 않습니다. |
 | 반투명 패널을 반복 갱신합니다. | 기존 색 위에 계속 섞이지 않도록 내부 갱신 영역을 먼저 지웁니다. [testTranslucent()](../../libex2/exux/tests/render.cpp)는 같은 경계 픽셀의 색을 세 프레임에 걸쳐 확인합니다. |
 
 [testResizeRetry()](../../libex2/exux/tests/render.cpp)에서는 너비를 22픽셀로 늘릴 때 할당을 실패시킨 뒤
-`pane.damage()`로 복구를 요청합니다. [addUpdateRegion()](../../libex2/extk/exwidget.cpp)이 `cr`이 없는
-전용 캔버스를 만나 `resetArea()`를 호출하면 다음 가림 계산에서 `layer()`가 할당을 다시 시도합니다.
-실패 후 아무 변경 없이 `render()`만 반복하면 `ExWindow`의 `Ex_Rebuild`가 꺼져 있어 이 경로에 진입하지 않습니다.
+`render()`의 실패 반환값과 빈 `painted`를 확인합니다. 할당 실패가 반복되어도 `Ex_Rebuild`를 유지합니다.
+공간이 확보되면 별도의 `damage()` 호출 없이 다음 가림 계산에서 `layer()`가 버퍼를 다시 만듭니다.
+중첩된 자식의 전용 캔버스에서도 같은 경로를 검사합니다.
 
 ---
 ## 5. 도입 여부를 결정하는 기준
@@ -209,6 +209,6 @@ int main() {
   [동시성 테스트](../../libex2/exux/tests/surface.cpp)에서 실제 사용법과 작업 중 위젯이 파괴되는 경우를 확인할 수 있습니다.
 
 전용 캔버스 두 장을 번갈아 쓰며 위젯 자체를 작업 스레드에서 그리는 방식은 별도 설계가 필요합니다.
-검토할 때는 작업자에게 넘길 변경 불가능한 그리기 데이터와 버퍼 소유권, 작업 중 크기 변경·파괴 시
-완성본을 폐기하는 조건을 먼저 정의해주세요. 현재의 [코어](../refdoc/ko/api/ClassHierarchy.md#libex2)와
+먼저 작업 스레드에 넘길 그리기 데이터는 변경할 수 없도록 하고 버퍼 소유자를 정해주세요. 작업 중 위젯의 크기가 바뀌거나 위젯이 파괴될 때
+어떤 조건에서 완성된 프레임을 폐기할지도 정해야 합니다. 현재 [코어](../refdoc/ko/api/ClassHierarchy.md#libex2)와
 [툴킷](../refdoc/ko/api/ClassHierarchy.md#libextk)은 각각 위젯 렌더링과 완성 프레임 전달을 담당합니다.

@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExMsgFifo.md)
 
-Queue messages in order, track receiver lifetimes, and coalesce pointer movements.
+Queue messages in order and skip those whose receiver tokens have expired. Optionally merge consecutive pointer movement messages.
 
 [libex2/extk/exmessage.h](../../../../libex2/extk/exmessage.h) · [libex2/extk/exmessage.cpp](../../../../libex2/extk/exmessage.cpp)
 
@@ -78,7 +78,7 @@ The queue skips expired entries and copies the message at `index` into `em` unde
 
 **Returns**
 
-Returns `true` for a successful copy or `false` if there is no live message at that index.
+Returns `true` if the copy succeeds or `false` if the specified index has no live message.
 
 **Classification**
 
@@ -150,7 +150,7 @@ uint32 filter(int32 msg_min, int32 msg_max, HWND hwnd);
 
 **Description**
 
-Call on the GUI thread with `exWatchDisp` locked. Filtering the main window also matches messages whose `hwnd` is `None`. The queue immediately removes matching messages and expired entries, preserving the order and lifetime tokens of the survivors.
+Call on the GUI thread with `exWatchDisp` locked. When the handle matches the main window handle, the filter also matches messages with `hwnd` set to `None`. The queue immediately removes matching messages and expired entries, preserving the order and lifetime tokens of the survivors.
 
 On Windows, the filter releases the internal queue lock and keeps `exWatchDisp` locked while calling `PeekMessageW()` to remove matching native messages. The window procedure may run on the same GUI thread during the call. If the filter receives `WM_QUIT` outside the specified range, it reposts the quit request and stops filtering.
 

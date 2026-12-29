@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     MPL-2.0
  */
 
-#include "exdoc.h"
+#include "exdoc_p.h"
 #include "exbasic_p.h"
 #include "explat.h"
 
@@ -320,44 +320,68 @@ bool ExModel::parseFile(const std::string& path, ExModel& out) {
 bool ExDoc::load(const std::string& file, ExWidget* parent) {
     ExModel model;
     (void)ExModel::parseFile(file, model);
-    path = file;
-    diags = model.diags;
-    if (!model.ok()) {
-        return false;
-    }
-    const std::vector<ExDiag> parseDiags = diags;
-    const bool built = build(model, parent);
-    diags.insert(diags.begin(), parseDiags.begin(), parseDiags.end());
-    return built;
+    return buildWithResources(model, parent, false, true);
 }
 
 bool ExDoc::build(const ExModel& model, ExWidget* parent) {
-    return buildWithResources(model, parent, false);
+    return buildWithResources(model, parent, false, false);
 }
 
 bool ExDoc::buildIsolated(const ExModel& model, ExWidget* parent) {
-    path = model.path;
-    return buildWithResources(model, parent, true);
+    return buildWithResources(model, parent, true, false);
 }
 
-bool ExDoc::buildWithResources(const ExModel& model, ExWidget* parent, bool isolated) {
-    unload();
+bool ExDoc::buildWithResources(const ExModel& model, ExWidget* parent, bool isolated, bool includeWarnings) {
+    if (closing) return false;
+    revision.invalidate();
+    path = model.path;
     diags.clear();
-    if (path.empty()) {
-        path = model.path;
-    }
-    if (!model.ok()) {
-        diags = model.diags;
+    const bool valid = model.ok();
+    if (!valid || includeWarnings) diags = model.diags;
+    if (!valid) return false;
+    if (model.root->klass != &ExScreen::klass) {
+        diags.push_back({ ExDiag::Error, model.root->line, "expected a Screen root" });
         return false;
     }
-    if (parent == nullptr || (isolated && (parent->getWindow() == nullptr ||
-                                           parent->getFlags(Ex_Destroyed) != 0U))) {
-        diags.push_back({ ExDiag::Error, 0, "ExDoc::build needs a parent widget (a window)" });
+    if (!parent || parent->getFlags(Ex_Destroyed) || (isolated && !parent->getWindow())) {
+        diags.push_back({ ExDiag::Error, 0, isolated ? "expected a parent in a live window"
+                                                    : "expected a live parent widget" });
         return false;
     }
-    const auto scope = isolated ? ExRes::makeIsolated() : std::shared_ptr<ExRes>();
-    ExRes& res = scope ? *scope : ExRes::get();
-    if (!scope) res.clear();
+    const auto* old = screen();
+    for (auto* p = parent; p; p = p->getParent()) {
+        if (p == old) {
+            diags.push_back({ ExDiag::Error, 0, "parent belongs to the screen being replaced" });
+            return false;
+        }
+    }
+
+    // The candidate owns the partial tree on all failure paths. Keep the
+    // existing screen and the shared registry intact until every child exists.
+    const auto current = revision.weak();
+    const auto parentLife = parent->lifetime();
+    const auto resources = ExRes::makeIsolated();
+    ExDoc candidate;
+    candidate.diags.swap(diags);
+    candidate.loadResources(model, *resources);
+    const bool built = candidate.create(*model.root, parent, isolated ? resources : nullptr, current);
+    if (current.expired()) return false; // a factory or setter replaced or unloaded this document
+    diags.swap(candidate.diags);
+    if (!built) return false;
+    if (parentLife.expired() || (isolated && !parent->getWindow())) {
+        diags.push_back({ ExDiag::Error, 0, "parent unavailable after construction" });
+        return false;
+    }
+
+    if (!isolated) ExRes::get().swap(*resources);
+    std::swap(root, candidate.root);
+    std::swap(rootLife, candidate.rootLife);
+    // Destruction callbacks may unload, replace or delete this document.
+    candidate.unload();
+    return !current.expired() && screen() != nullptr;
+}
+
+void ExDoc::loadResources(const ExModel& model, ExRes& res) {
     std::string err;
     for (const ExResDecl& r : model.resources) {
         const std::string file = ExModel::resolve(model.baseDir, r.file);
@@ -375,65 +399,60 @@ bool ExDoc::buildWithResources(const ExModel& model, ExWidget* parent, bool isol
     } else if (!fallback.empty()) {
         diags.push_back({ ExDiag::Warning, 0, "no <Font> resource; using " + fallback });
     }
-    ExBasic* w = create(*model.root, parent, scope);
-    root = static_cast<ExScreen*>(w);
-    if (root && !root->addListener(rootDestroyed, Ex_CbDestroyed, 0U)) {
-        unload();
-        return false;
-    }
-    return root != nullptr;
 }
 
-ExBasic* ExDoc::create(const ExModelNode& node, ExWidget* parent, const std::shared_ptr<ExRes>& scope) {
-    ExBasic* w = node.klass->create(parent);
-    if (w == nullptr) {
-        return nullptr;
+bool ExDoc::create(const ExModelNode& node, ExWidget* parent, const std::shared_ptr<ExRes>& scope,
+                   const ExWeakLife& operation) {
+    const auto failed = [&] {
+        diags.push_back({ ExDiag::Error, node.line, "cannot create widget '" + node.id + "'" });
+        return false;
+    };
+    if (!node.klass || !node.klass->create) return failed();
+    ExBasic* const w = node.klass->create(parent);
+    if (!w) return failed();
+    const auto alive = w->lifetime();
+    if (!root) {
+        root = static_cast<ExScreen*>(w);
+        rootLife = alive;
     }
+    const auto attached = [&] {
+        return !operation.expired() && !alive.expired() && w->getParent() == parent;
+    };
+    if (!attached()) return failed();
     w->resourceScope = scope;
-    w->setId(node.id);
-    byId[node.id] = w;
-    int32 x = w->getX(), y = w->getY(), ww = w->getW(), hh = w->getH();
-    for (const auto& p : node.props) { // geometry is applied once, below
-        const char* n = p.first->name;
-        if (strcmp(n, "x") == 0) x = static_cast<int32>(p.second.i);
-        else if (strcmp(n, "y") == 0) y = static_cast<int32>(p.second.i);
-        else if (strcmp(n, "w") == 0) ww = static_cast<int32>(p.second.i);
-        else if (strcmp(n, "h") == 0) hh = static_cast<int32>(p.second.i);
-        else p.first->set(w, p.second);
-    }
-    w->setGeometry(x, y, ww, hh);
+    if (!w->setId(node.id)) return failed();
+    const bool ready = exApplyWidgetProps(node, [&](const ExProp& prop, const ExValue& value) {
+        prop.set(w, value);
+        return attached();
+    }, [&](const ExValue* x, const ExValue* y, const ExValue* width, const ExValue* height) {
+        w->setGeometry(x ? static_cast<int32>(x->i) : w->getX(), y ? static_cast<int32>(y->i) : w->getY(),
+                       width ? static_cast<int32>(width->i) : w->getW(),
+                       height ? static_cast<int32>(height->i) : w->getH());
+        return attached();
+    });
+    if (!ready) return failed();
     for (const auto& e : node.events) {
         w->setHandlerName(e.first, e.second);
     }
     for (const auto& c : node.children) {
-        (void)create(*c, w, scope);
+        if (!c) return failed();
+        if (!create(*c, w, scope, operation)) return false;
+        if (!attached()) return failed();
     }
-    return w;
-}
-
-uint32 ExDoc::onRootDestroyed(ExScreen* screen, ExCbInfo*) {
-    (void)rootDestroyed.unbind();
-    if (root == screen) {
-        root = nullptr;
-        byId.clear();
-    }
-    return Ex_Continue;
+    return true;
 }
 
 void ExDoc::unload() {
-    (void)rootDestroyed.unbind();
-    if (root != nullptr) {
-        if (root->getWindow() != nullptr) {
-            (void)root->destroy(); // freed by ExApp::collect()
-        }
-        root = nullptr;
-    }
-    byId.clear();
+    revision.invalidate();
+    auto* const old = screen();
+    root = nullptr;
+    rootLife = {};
+    if (old) (void)old->destroy(); // Detached trees also need ExApp::collect().
 }
 
 ExBasic* ExDoc::find(const std::string& id) const {
-    auto it = byId.find(id);
-    return (it != byId.end()) ? it->second : nullptr;
+    auto* const current = screen();
+    return current && !id.empty() ? current->findById(id) : nullptr;
 }
 
 void ExDoc::collect(ExBasic* w, std::vector<ExBasic*>& out) const {
@@ -446,7 +465,7 @@ void ExDoc::collect(ExBasic* w, std::vector<ExBasic*>& out) const {
 }
 
 int ExDoc::bind(const std::string& name, ExBasic::Handler fn) {
-    if (root == nullptr) {
+    if (!screen()) {
         return 0;
     }
     std::vector<ExBasic*> all;
@@ -466,7 +485,7 @@ int ExDoc::bind(const std::string& name, ExBasic::Handler fn) {
 
 std::vector<std::string> ExDoc::handlerNames() const {
     std::vector<std::string> out;
-    if (root == nullptr) {
+    if (!screen()) {
         return out;
     }
     std::vector<ExBasic*> all;

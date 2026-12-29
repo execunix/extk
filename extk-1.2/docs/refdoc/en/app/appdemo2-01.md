@@ -8,7 +8,7 @@ What does `capture` save if you send it as soon as the app starts? Capture the W
 
 **Key points**
 
-- A `capture` request travels as a window message. `LcdOut::capturePng()` applies pending changes with `flush()` and writes the canvas as a PNG.
+- The app delivers each `capture` request as a window message. `LcdOut::capturePng()` calls `flush()` to apply pending changes and saves the canvas as a PNG only if rendering succeeds.
 - `WndMain::start()` builds the canvas and widget tree and runs the initial layout in a `WM_CREATE` filter. Commands sent in advance from the shell are processed afterward in `ExMainLoop()`.
 - A repeated request for an existing file name fails instead of overwriting, so automation should check the `capture: saved` path together with the exit code.
 
@@ -54,13 +54,13 @@ The command string goes out of scope before the timer callback returns. Copying 
 
 ## Distinguish the PNG from the display
 
-[`LcdOut::capturePng()`](../../../../appdemo2/src/lcdout.cpp) creates a file exclusively, calls `flush()` to apply pending changes, and writes the window canvas as a PNG. Panel rotation on fb0 leaves the file unchanged. If writing or closing the stream fails, the function attempts to delete the new file.
+[`LcdOut::capturePng()`](../../../../appdemo2/src/lcdout.cpp) creates a file only if the path is unused. It calls `flush()` to apply pending changes and writes the window canvas as a PNG if `frameFailed()` returns `false`. The PNG shows the image before any rotation for the fb0 panel. If rendering, writing, or closing the file fails, the function tries to remove the new file.
 
-In automation, check the path reported by `capture: saved` along with the process exit status. The application can exit successfully after encountering an existing file. A test that checks only for file existence could mistake an old image for a new capture.
+In automated tests, check both the process exit status and the path reported by `capture: saved`. The app can exit successfully even if a file with that name already exists. A test that checks only for file existence could mistake an old image for a new capture.
 
 ## Wrapping up
 
-Even commands sent before startup finishes run after the initial layout. The app continues after a failed capture, so automated checks should look for a `capture: saved` entry for each requested file.
+The app waits until after the initial layout to process commands sent early from the shell. A failed capture does not stop later commands, so automated tests should check the `capture: saved` log for each requested path.
 
 The next article covers pointer input and button repeat. Thank you for reading.
 

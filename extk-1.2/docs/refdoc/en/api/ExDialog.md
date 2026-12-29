@@ -55,7 +55,7 @@ Attach the dialog to its parent and initialize it in the hidden state.
 ```cpp
 #include <exux2.h>
 
-void initDialog(ExWidget* parent, const char* name);
+uint32 initDialog(ExWidget* parent, const char* name);
 ```
 
 **Arguments**
@@ -75,7 +75,7 @@ The XML tag `<Dialog>` creates an `ExXmlDialog` that contains the child widgets.
 
 **Returns**
 
-No return value.
+Returns `0` on success. If `ExWidget::init()` cannot store the name, returns `1` and leaves the selection and visibility flags unchanged.
 
 **Classification**
 
@@ -117,7 +117,7 @@ To remove the dialog earlier, call `destroy()`. The dialog has `Ex_FreeMemory` s
 
 **Returns**
 
-A pointer to the new dialog. Do not use this pointer after destruction.
+A pointer to the new dialog, or `nullptr` if initialization fails. Do not use the pointer after destruction.
 
 **Classification**
 
@@ -571,7 +571,7 @@ bool showChoice(ExDialog& dialog, bool& result) {
 }
 ```
 
-Keep `result` alive until completion. The return value indicates whether the dialog opened.
+`showChoice()` returns whether the dialog opened. The completion callback writes the user’s response to `result`. Keep `result` alive until the callback returns.
 
 ![After open() succeeds, Enter leads to done(true) and Esc to done(false). Handle an open failure separately.](img/ExDialog.svg)
 
@@ -585,16 +585,19 @@ Ask whether to save with synchronous `ask(watch)` or asynchronous `askLater()`. 
 struct SaveDialog final : ExDialog {
     ExButton save, cancel;
 
-    void setup(ExWindow& window) {
-        initDialog(&window, "save_dialog");
-        save.init(this, "save", "Save");
-        cancel.init(this, "cancel", "Cancel");
+    bool setup(ExWindow& window) {
+        if (initDialog(&window, "save_dialog") != 0U) return false;
+        if (save.init(this, "save", "Save") || cancel.init(this, "cancel", "Cancel")) {
+            destroy();
+            return false;
+        }
         save.setArea(ExRect(16, 16, 100, 40));
         cancel.setArea(ExRect(124, 16, 100, 40));
         save.link(this, &SaveDialog::answer, Ex_CbActivate);
         cancel.link(this, &SaveDialog::answer, Ex_CbActivate);
         setDefaultButton(&save);
         setCancelButton(&cancel);
+        return true;
     }
 
     uint32 answer(ExWidget* button, ExCbInfo* info) {
@@ -624,6 +627,7 @@ void reportChoice(SaveDialog& dialog) {
 // Create once during window initialization. Call notice->open() after showing the window.
 ExDialog* createNotice(ExWindow& window) {
     auto* notice = ExDialog::createBackdrop(&window);
+    if (!notice) return nullptr;
     auto* ok = ExXmlButton::create(notice);
     ok->setGeometry(16, 16, 100, 40);
     ok->setText("OK");

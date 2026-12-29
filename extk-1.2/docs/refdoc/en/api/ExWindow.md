@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExWindow.md)
 
-Manage top-level windows, full-screen mode, pointer capture, keyboard focus, and display updates.
+Show a top-level window and switch full-screen mode on or off. Manage pointer capture, keyboard focus, and display updates.
 
 [libex2/extk/exwindow.h](../../../../libex2/extk/exwindow.h) · [libex2/extk/exwindow.cpp](../../../../libex2/extk/exwindow.cpp) · [libex2/extk/exwproc.cpp](../../../../libex2/extk/exwproc.cpp) · [libex2/excu/excallback.cpp](../../../../libex2/excu/excallback.cpp)
 
@@ -12,7 +12,7 @@ The base class is [ExWidget](ExWidget.md).
 
 ## create
 
-Allocate and initialize a top-level window object.
+Allocate and initialize an `ExWindow` object.
 
 **Synopsis**
 
@@ -35,11 +35,11 @@ static ExWindow* create(const char* name, int32 w, int32 h);
 
 Sets `Ex_FreeMemory` on a new `ExWindow` and calls `init()`. Call `destroy()` when finished. Leave deletion to `ExApp::collect()`. For a window stored as a member or an instance of a derived class, use `init()` on the object you own.
 
-The native window does not yet exist. For a regular window, attach and initialize an `ExCanvas` in `canvas`, set `flushFunc` on Linux, then call `showWindow()`. The window owns the attached canvas.
+This step creates no native window. For a regular window, attach and initialize an `ExCanvas` in `canvas`, set `flushFunc` on Linux, then call `showWindow()`. The window owns the attached canvas.
 
 **Returns**
 
-A pointer to the newly initialized `ExWindow`, or `nullptr` if allocation fails.
+A pointer to the new `ExWindow`, or `nullptr` if allocation or `init()` fails.
 
 **Classification**
 
@@ -246,7 +246,7 @@ Prepare the GUI environment and initialize the window with `init()`. This call c
 | --- | --- |
 | Windows | A new window uses the primary monitor. An existing window uses its current monitor. The window covers the entire monitor with the `WS_POPUP` style. Child windows and windows with menus cannot be switched. |
 | X11 | Uses the root window size and requests `_NET_WM_STATE_FULLSCREEN` with EWMH. The window manager may process the resize asynchronously. The window is borderless even without a window manager. |
-| fb0 | If both dimensions of `ExApp::smSize` are positive, they specify the logical size. Otherwise, the window keeps its current logical resolution, initially the size passed to `init()`. Do not swap the dimensions again to account for rotation. |
+| fb0 | If both dimensions of `ExApp::smSize` are positive, they specify the logical size. Otherwise, the window keeps its current logical resolution. The initial size is the one passed to `init()`. Do not swap the dimensions again to account for rotation. |
 
 When creating the window on Linux, the library processes `WM_CREATE` before queuing the initial `WM_SIZE`. Register message filters and handlers before making the call.
 
@@ -344,9 +344,11 @@ uint32 destroy() override;
 
 **Description**
 
-Clears the current message pointer and calls `ExWidget::destroy()` to clean up the tree. Disjoint windows attached to the tree also clear their input references and unregister their handles after each window's `Ex_CbDestroyed` notification. On X11, the function asks the server to destroy the window if a handle exists. On Windows, `DestroyWindow()` sends `WM_DESTROY` to detach the handle. A window whose lifetime has ended does not receive a new current-message pointer. Stop using the window's members after destruction. On Linux, the function unregisters any registered handle and processes `WM_DESTROY`. Releasing the registered main window handle also clears `ExApp::mainWnd` and posts `WM_QUIT`.
+Clears the current message pointer and calls `ExWidget::destroy()` to clean up the tree. Disjoint windows attached to the tree also clear their input references and unregister their handles after each window's `Ex_CbDestroyed` notification. On X11, the function asks the server to destroy the window if a handle exists. On Windows, `DestroyWindow()` sends `WM_DESTROY` to detach the handle. A window whose lifetime has ended does not receive a new current-message pointer. Stop using the window's members after destruction. On Linux, the function unregisters any registered handle and processes `WM_DESTROY`.
 
 Linux sends `WM_DESTROY` to the filters on detachment and then to the handlers unless a filter returns `Ex_Break`. Windows detaches the handle and returns directly for this message. Use `Ex_CbDestroyed` for cleanup shared by both platforms.
+
+Detaching the registered main window handle clears `ExApp::mainWnd`. On Windows, the `WM_DESTROY` handler posts `WM_QUIT` with `PostQuitMessage(EXIT_SUCCESS)`. On Linux, detachment calls [`ExQuitMainLoop()`](Global.md#exquitmainloop). With a separate GUI thread running under [`ExApp::runGui()`](ExApp.md#rungui), this function requests a stop with `exWatchDisp->setHalt()`. In a single-threaded GUI, it posts `WM_QUIT` to the internal queue and calls `setHalt()` if posting fails.
 
 `ExApp::collect()` deletes windows allocated by `create()`. Keep caller-owned windows alive until they leave the pending detachment list. Clear `ExApp::mainWnd` yourself when cleaning up a main window without a handle.
 
@@ -462,7 +464,8 @@ A change to position, size, visibility, or opacity triggers a new calculation of
 
 **Returns**
 
-Both overloads return `0`. Check `painted.empty()` to determine whether there was anything to draw.
+Both overloads return `0` on success or `1` if a shared region storage error, a clip region overflow, or a private canvas resize failure discards the frame. Check `painted.empty()` only after success.
+On failure the renderer clears `painted` and schedules a full rebuild for the next render. Skip copying and saving the pixels of the failed canvas.
 
 **Classification**
 
@@ -492,7 +495,8 @@ uint32 flush();
 
 Requires a valid canvas and `flushFunc`. Passes the window and the address of `canvas->update` to the function. An application that drives the display directly can call `render(painted)` in that function and transfer only the resulting region.
 
-Before waiting for input, the main loop calls `flush()` on `ExApp::mainWnd`. Flush other windows explicitly. The default Windows `onExFlush()` calls `render()` and copies the result to a device context. The Linux default is empty, so install a function for your display.
+Before waiting for input, the main loop calls `flush()` on `ExApp::mainWnd`. It retries a failed main window render even without new input. Consecutive failures double the idle wait limit from 16 ms to one second. Earlier timers and pending messages take precedence. Flush other windows explicitly.
+On Windows the default `onExFlush()` copies the updated region to a device context after `render(painted)` succeeds. The Linux default is empty, so install an output function for your display.
 
 **Returns**
 
@@ -526,7 +530,7 @@ uint32 paint();
 
 Default processing of `WM_PAINT` calls this method when the window has a canvas. It passes the window and update region to `paintFunc(this, &canvas->update)`. Direct calls also require a valid canvas and callback.
 
-The default Windows `onWmPaint()` calls `render()` and presents the result between `BeginPaint()` and `EndPaint()`. The Linux default is empty. Configure `paintFunc` and `flushFunc` separately for the required output paths.
+On Windows the default `onWmPaint()` presents the result between `BeginPaint()` and `EndPaint()` only if rendering succeeds. The Linux default is empty. Configure `paintFunc` and `flushFunc` separately for the required output paths.
 
 **Returns**
 
@@ -676,7 +680,7 @@ Passing `cb` links the object directly without allocating a node. Overloads taki
 
 If default processing leaves the message unconsumed and the window and handle are still valid, the callback receives `Ex_CbHandler` in `cbinfo->type`. Default processing consumes `WM_PAINT` and `WM_ERASEBKGND`, so observe them in a filter. `Ex_Break` skips the remaining handlers.
 
-`cbinfo->exmsg` is valid only during the callback. To forward keys from the focused widget up through its parents, call `ExFocusScope(*wnd).dispatchKey(*cbinfo->exmsg)` in either a filter or a handler.
+`cbinfo->exmsg` is valid only during the callback. To forward keys from the focused widget up the parent chain, call `ExFocusScope(*wnd).dispatchKey(*cbinfo->exmsg)` in either a filter or a handler.
 
 Return `Ex_Continue` to proceed, `Ex_Remove` to remove this registration and proceed, or `Ex_End` to remove it and stop the chain. A callback added to this list during dispatch becomes eligible after the outermost invocation returns.
 
@@ -954,7 +958,7 @@ bool focusSearchField(ExWindow& window, ExWidget& field) {
 
 void renderFrame(ExWindow& window, void (*present)(const ExRegion&)) {
     ExRegion painted;
-    window.render(painted);
+    if (window.render(painted) != 0U) return;
     if (!painted.empty()) present(painted);
 }
 
@@ -1087,7 +1091,7 @@ struct ScreenOutput {
 
     void present(ExWindow* window, const ExRegion*) {
         ExRegion painted;
-        window->render(painted);
+        if (window->render(painted) != 0U) return;
         if (painted.empty()) return;
         const auto image = AppCr::surface(window->canvas->gc);
         if (cairo_surface_status(image.get()) != CAIRO_STATUS_SUCCESS) return;

@@ -130,6 +130,13 @@ public:
 private:
     ExRes() = default;
     ~ExRes() = default;
+    // Publish a complete shared resource set without invalidating the registry itself.
+    friend class ExDoc;
+    void swap(ExRes& other) noexcept {
+        fonts.swap(other.fonts);
+        images.swap(other.images);
+        defaultFont.swap(other.defaultFont);
+    }
     using Font = std::shared_ptr<ExglFontFace>;
     std::map<std::string, Font> fonts;
     std::map<std::string, std::unique_ptr<ExImage>> images;

@@ -123,15 +123,15 @@ Multiple changes that should be displayed at the same time should be processed t
 | [`appdemo`](../../../appdemo/src/lcdout.cpp) | Both Linux builds use `painted.extent`. On X11, the EXGL build sends the area returned by `present()`. The Cairo build sends the bounding box if it is within the image and there is no rotation. Otherwise, it sends the entire image. |
 | [`appdemo2`](../../../appdemo2/src/lcdout.cpp) | Create a clip from Linux to `painted.boxes` and draw it at once. X11 calls `XPutImage()` for every square in `blit_x11()`. Windows calls `InvalidateRect()` for each square. |
 
-If you copy 4 bytes per pixel in the example above, 96 bytes is required for sending two squares apart, and 1,456 bytes for sending one square that wraps two areas. Measure the actual amount of transmission per device and the call time separately.
+At 4 bytes per pixel, sending the two rectangles separately in this example takes 96 bytes. Sending their bounding rectangle takes 1,456 bytes. Measure actual transfer volume and call duration on each device.
 
 ### 3.3. Preserving draw order and transparency
 
-[The `AppCr` constructor](../../../appcommon/appcr.cpp) applies clips to canvas origin and update region. In one callback, you can draw a shape that doesn't overlap with the same color and operator. Reordering the entire widget by color changes the order of its forwards and backwards. The overlap of translucent shapes is different when you synthesize the same color twice and fill it once.
+[The `AppCr` constructor](../../../appcommon/appcr.cpp) applies a clip based on the canvas origin and update region. Within one callback, group only nonoverlapping shapes that share a color and compositing operator. Sorting all shapes in a widget by color changes the stacking order. Where translucent shapes overlap, compositing the same color twice produces a different result from filling the area once.
 
 ### 3.4. Separating image generation from GUI compositing
 
-If it takes a long time to create a video, you can just move the independent image to the worker thread with [`ExSurface::Producer`](../../../libex2/exux/exsurface.h). `render4MT()` also currently uses the same path as `render()`. Separate [Worker thread and GUI roles](05_ExRender_Advanced_Guide.md#4-producing-images-on-a-worker-thread) and measure the number of frames submitted and the actual number of displays.
+If a frame takes too long to generate, use [`ExSurface::Producer`](../../../libex2/exux/exsurface.h) to generate images on a worker thread. Move only work that is independent of widgets. `render4MT()` currently follows the same path as `render()`. Keep [worker and GUI responsibilities](05_ExRender_Advanced_Guide.md#4-producing-images-on-a-worker-thread) separate and count frames submitted and frames displayed independently.
 
 ---
 ## 4. Evaluating renderer changes

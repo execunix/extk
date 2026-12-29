@@ -77,15 +77,15 @@ ExGateOf<ExHost, ExHostSize> onResize;
 
 For PNG input and output in an EXGL-only build, set `CONF_IMAGE_PNG=y`.
 
-Open with `Headless`, arrange the widgets, and call `renderPng()`. A size change calls the receiver linked to [`onResize`](#input-gates) with the new size. The image uses the current viewport size.
+Open with `Headless`, arrange the widgets, and call `renderPng()`. A size change calls the receiver linked to [`onResize`](#input-gates) with the new size. The PNG matches the current viewport size.
 
 Resizing preserves the application’s `ExCanvas::dc` pointer even if the host reallocates the canvas. The application manages the lifetime of the object it points to.
 
-Calling `resizeHeadless()` with the current size returns `true` without calling that receiver. `renderPng()` renders pending changes and writes the current viewport. It rejects empty paths, invalid UTF-8, and embedded NULs. Create the parent directory before saving the image. See the [game snapshot example](../app/apptetris.md#examples).
+Calling `resizeHeadless()` with the current size returns `true` without calling that receiver. `renderPng()` calls [`ExWindow::render()`](ExWindow.md#render) directly to render pending changes and writes the current viewport. Since `renderPng()` skips [`onFrame`](#input-gates), update the state you want to capture before calling `renderPng()`. The function rejects empty paths, invalid UTF-8, and embedded NULs. Create the parent directory before saving the image. See the [game snapshot example](../app/apptetris.md#save-the-initial-screen-without-an-x-server).
 
 **Returns**
 
-Both functions return `true` on success and `false` if no headless window is open or if resizing or saving fails.
+Both functions return `true` on success and `false` if no headless window is open or if resizing or saving fails. If rendering fails, `renderPng()` returns `false` before opening the output file, preserving any existing file. The next call repaints the full frame.
 
 **Classification**
 
@@ -212,7 +212,7 @@ host.onKey.link(view.lifetime(), [&view](ExHost*, ExHostKey* e) {
 - `onButton` gets the mouse buttons other than the left one: 2 middle, 3 right, 4 and 5 wheel up and down.
 - `onPointerDown` runs before a left press is dispatched.
 - `onCloseRequest` runs when the window manager asks to close the window. Set `allow` to `false` to keep it open.
-- `onFrame` runs before each render.
+- During [`ExWindow::flush()`](ExWindow.md#flush), the host's [`onFlushHost()`](../../../../libex2/exux/exhost_p.h) invokes `onFrame` before calling `platPresent()`. [`renderPng()`](#renderpng) skips this gate.
 - `onResize` runs after the canvas was resized, with the new size.
 
 `lifetime()` ends with the host. Bind lambdas that use only the host, or what outlives it, to it. [block()](ExGate.md#block) stops a gate for a while without dropping the link.

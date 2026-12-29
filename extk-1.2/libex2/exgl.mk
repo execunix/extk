@@ -41,15 +41,3 @@ DFLAG += -DEXGL_REQUIRE_NEON
 else ifneq ($(EXGL_SIMD),auto)
 $(error EXGL_SIMD must be auto, scalar, packed or neon)
 endif
-
-# Track mode changes in each object tree.
-ifneq ($(filter libex2/target-ar libex2/target-so,$(TGTDIR)),)
-.DEFAULT_GOAL := all
-EXGL_OBJ := $(OUTDIR)/$(TGTDIR)$(CONF)$(MACH)
-EXGL_STAMP := $(EXGL_OBJ)/.exgl-simd
-$(EXGL_OBJ)/_/../exgl/exglraster.o $(EXGL_OBJ)/_/../exgl/exglbitmap.o: $(EXGL_STAMP) ../exgl.mk
-.PHONY: exgl-check-mode
-$(EXGL_STAMP): exgl-check-mode
-	@mkdir -p $(dir $@)
-	@if ! printf '%s\n' "$(EXGL_SIMD)" | cmp -s - $@; then printf '%s\n' "$(EXGL_SIMD)" > $@; fi
-endif

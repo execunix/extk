@@ -43,7 +43,7 @@ private:
     void finish(bool accepted);
 
 public:
-    void initDialog(ExWidget* parent, const char* name);
+    uint32 initDialog(ExWidget* parent, const char* name);
     // Create a hidden, parent-owned modal layer. Attach content before open().
     static ExDialog* createBackdrop(ExWidget* parent, uint32 argb = 0x99000000U);
     // Hiding an open dialog cancels its current session.

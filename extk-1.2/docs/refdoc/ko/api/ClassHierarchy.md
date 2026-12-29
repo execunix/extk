@@ -2,7 +2,7 @@
 
 [API 색인](README.md) · [libex2](#libex2) · [툴킷](#libextk) · [사용 예제](#examples) · [English](../../en/api/ClassHierarchy.md)
 
-C++의 `ExButton`은 `ExBasic`에서 파생된 `ExLabel`을 상속해 이미지 위에 텍스트를 그립니다. XML의 `ExXmlButton`은 `ExBasic`을 직접 상속합니다.
+C++의 `ExButton`은 `ExBasic`에서 파생된 `ExLabel`을 상속합니다. 이 덕분에 이미지 위에 텍스트를 그릴 수 있습니다. XML의 `ExXmlButton`은 `ExBasic`을 직접 상속합니다.
 
 ## Synopsis
 
@@ -52,7 +52,9 @@ C++의 `ExButton`은 `ExBasic`에서 파생된 `ExLabel`을 상속해 이미지 
 | XML 속성과 이벤트 | `ExBasic`은 `setProp()`, `getProp()`, `uiClass()`를 제공합니다. `ExBasic::on()`에 `ExEvent::Click` 같은 [ExEvent](../../../../libex2/exux/excore.h) 값과 콜백을 전달합니다. `ExComboPopup`은 콤보 상자가 내부에서 생성합니다. |
 | 자식 배치와 텍스트 입력 | `ExContainer`에서 `ExPanel`, `ExGroup`, `ExScreen`, `ExXmlDialog`가 파생됩니다. 한 줄 입력을 받는 [ExTextField](ExTextField.md)는 `ExBasic`을 상속하고 [ExTextInputTarget](ExTextInput.md#extextinputtarget)을 구현합니다. |
 | 레이아웃과 선택 상태 | [ExLayout](ExLayout.md)은 위젯을 빌려 배치하며 [가로](ExHBoxLayout.md), [세로](ExVBoxLayout.md), [격자](ExGridLayout.md), [스택](ExStackLayout.md) 배치의 기반 클래스입니다. [ExButtonGroup](ExButtonGroup.md)은 버튼의 선택을 관리하고 [ExListModel](ExListModel.md)은 리스트뷰에 데이터를 제공합니다. |
-| 화면과 네이티브 윈도우 | [ExDoc](../../../../libex2/exux/exdoc.h)은 화면을 구성합니다. `ExDoc`은 루트 위젯의 파괴를 감지하는 콜백을 멤버로 보유하므로 복사할 수 없습니다. [ExProjectView](../../../../libex2/exux/exprojectview.h)는 기존 부모에 프로젝트를 연결합니다. [ExHost](ExHost.md)가 사용하는 [ExHostWindow](../../../../libex2/exux/exhost_p.h)는 `ExWindow`에서 파생된 내부 구현입니다. |
+| 화면과 네이티브 윈도우 | [ExDoc](../../../../libex2/exux/exdoc.h)은 화면을 구성합니다. `ExDoc`은 루트 위젯의 [수명 토큰](ExLife.md)을 확인하고 현재 트리에서 ID를 찾습니다. 위젯 트리를 소유하므로 복사할 수 없습니다. [ExProjectView](../../../../libex2/exux/exprojectview.h)는 기존 부모에 프로젝트를 연결합니다. [ExHost](ExHost.md)가 사용하는 [ExHostWindow](../../../../libex2/exux/exhost_p.h)는 `ExWindow`에서 파생된 내부 구현입니다. |
+
+[ExBasic](../../../../libex2/exux/exbasic.h)의 `bool setId(const std::string& v)`는 위젯 이름과 ID를 함께 바꿉니다. 같은 화면에서 이미 사용 중인 다른 위젯의 ID를 지정하거나, 이름 버퍼가 작거나 문자열 안에 널 문자가 있으면 `false`를 반환하고 이전 값을 유지합니다. `ExDoc::find()`는 빈 ID를 제외하고 루트부터 자식 순서대로 깊이 우선 탐색합니다. 분리했던 위젯을 다시 연결해 같은 ID가 생기면 첫 번째 위젯을 반환합니다. `get<T>()`는 첫 번째 위젯의 타입이 맞지 않으면 `nullptr`를 반환합니다.
 
 ### Palette and XML tags
 

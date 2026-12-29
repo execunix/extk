@@ -23,7 +23,7 @@ First save a reference image drawn with ordinary widgets. Then change one candid
 ---
 ## 2. Canvas ownership and draw callbacks
 
-[The `ExWindow` constructor](../../../libex2/extk/exwindow.cpp) sets `Ex_HasOwnGC`. When calling `window.render()` directly from memory, initialize windows canvas as well. To treat child panels as separate layers, **Exclusive canvas, `Ex_HasOwnGC`, `drawFunc` to process synthesis** is required.
+[The `ExWindow` constructor](../../../libex2/extk/exwindow.cpp) sets `Ex_HasOwnGC`. For in-memory rendering, initialize the window canvas before calling `window.render()`. To give a child panel its own layer, provide **a private canvas, `Ex_HasOwnGC`, and a `drawFunc` that composites the layer**.
 
 In [`appdemo`](../../../appdemo/src/view/wndmain.cpp), just drag and hold the button in the bottom panel of the screen. Five buttons move with the panel. `WndMain::onLayout()` lays canvas on `panes[0]` and places buttons. `onActMain()` moves the panel to `setPos()` as the pointer moves. The `onDrawPane()` draws panels according to the target or composites the finished image to the parent.
 
@@ -49,7 +49,7 @@ bool preparePanel(ExWidget& panel) {
 }
 ```
 
-`preparePanel()` is an explanation function. If `ExCanvas::init(&panel)` fails, the temporary object is cleaned up. After passing the canvas to the panel, [`ExWgtRes::~ExWgtRes()`](../../../libex2/extk/exwidget.cpp) deletes `canvas`. You should not put the same pointer in multiple widgets or pass the address of the stack object. distinguish between when you called `destroy()` and when the C++ object disappeared.
+`preparePanel()` illustrates the ownership rules. If `ExCanvas::init(&panel)` fails, the temporary object is released. Once the panel owns the canvas, [`ExWgtRes::~ExWgtRes()`](../../../libex2/extk/exwidget.cpp) deletes `canvas`. Never assign the same pointer to multiple widgets or pass the address of a stack object. Calling `destroy()` and destroying the C++ object are separate events.
 
 In the drawing callback, make the following three distinctions: [Executable `Scene::draw()`](03_ExRender_Performance_Guide.md#4-benchmark-code) shows the code in each case.
 
@@ -66,7 +66,7 @@ In all three cases, start with `AppCr cr(target, damage)`. [`AppCr`](../../../ap
 ---
 ## 3. Checking when the cache can be reused
 
-[`ExWidget::setPos()`](../../../libex2/extk/exwidget.cpp) requests the parent to recalculate the screen when moving the dedicated panel. [`Culling4ST::layer()`](../../../libex2/extk/exrender.cpp) moves the old `extent` by the origin difference to make sure it contains the new `extent`. Both ranges are window coordinates truncated to the parent boundary. If the existing image covers the new range, there is no `Ex_Rebuild` in the panel itself, and the `update` of the dedicated canvas is empty, the contents are not redrawn. Parents may still need previous spot recovery and new spot synthesis.
+[`ExWidget::setPos()`](../../../libex2/extk/exwidget.cpp) asks the parent to recalculate occlusion when a panel with its own canvas moves. [`Culling4ST::layer()`](../../../libex2/extk/exrender.cpp) translates the old `extent` by the change in origin and checks whether it contains the new `extent`. Both are in window coordinates, clipped to the parent. The renderer skips redrawing the panel if the cached image covers the new bounds, the panel’s `Ex_Rebuild` flag is clear, and the private canvas has an empty `update` region. The parent may still need to restore the old area and composite the panel at its new position.
 
 As in [`exercise()`](../../../libex2/exux/tests/render.cpp), render the first frame and call `window.render(painted)` after each change. `Scene::paneDraws` counts only calls that paint the panel’s contents. Compositing onto the parent leaves the count unchanged.
 
@@ -84,7 +84,7 @@ Hide and separate. `setVisible(false)` preserves the previous range until the ca
 
 | Symptom | Location and action to confirm |
 | --- | --- |
-| I don't see a panel or a child. | Compare the target pointer to `panel.canvas` in callback. Make sure that `canvas->cr` is valid and that the parent synthesis branch is running. |
+| The panel or a child is missing. | Compare the target pointer with `panel.canvas` in the callback. Check that `canvas->cr` is valid and that the branch for compositing onto the parent runs. |
 | The panel stays blank after its dedicated canvas is resized. | When reallocation fails, the renderer clears `copyRgn`, `update`, and `opaque` on the dedicated canvas and skips compositing. After fixing the cause, call `damage()` again on the visible panel. [`testResizeRetry()`](../../../libex2/exux/tests/render.cpp) checks `cr` and the new image width on the next render. |
 | Translucent edges darken or the background disappears. | [`Drawing4ST::drawRecurs()`](../../../libex2/extk/exrender.cpp) clears the region to redraw in the dedicated image with `EXGL_OPERATOR_CLEAR`. Set `setOpaque(false)` on the panel and pass only the fully opaque interior to `setOpaqueRegion()` in panel coordinates. [`testTranslucent()`](../../../libex2/exux/tests/render.cpp) checks that edge and interior colors remain stable across three updates. |
 | The window canvas looks correct but stale pixels remain on screen. | Use a separate `ExRegion painted` and verify that the output covers every updated rectangle after `render(painted)`. Drawing clears `canvas->update`. Compare [how the two apps handle output](06_ExRender_Performance_Code_Recommendations.md#32-batching-changes-in-one-frame). |
@@ -98,7 +98,7 @@ Hide and separate. `setVisible(false)` preserves the previous range until the ca
 Use [`ExSurface`](../../../libex2/exux/exsurface.h) for images that a worker can generate independently. The [`libextk` implementation](../../../libex2/exux/exsurface.cpp) keeps three slots. The worker writes to `back`, `middle` holds a frame awaiting delivery, and the GUI displays `front`. These slots are separate from the OwnGC panel's canvas.
 
 1. Initialize the widget in the GUI and pass a copy of the handle obtained with `producer()` to the worker thread.
-2. fill out the full ARGB32 image borrowed from the `publish(width, height, paint)` callback in the worker thread. do not keep the image address after the callback is over.
+2. On the worker thread, fill the entire borrowed ARGB32 image inside the `publish(width, height, paint)` callback. Do not retain its address after the callback returns.
 3. Call `present()` from the GUI timer. If you have a new frame, get the latest image and request `damage()`. You can skip the middle frame, so count the number of submissions and the number of screen updates separately.
 
 [`testSurface()`](../../../libex2/exux/tests/surface.cpp) checks that `publish()` alone leaves the update region empty and that the GUI can display the previous completed image while the worker produces the next frame. `publish()` returns `false` if another writer is active or if `destroy()` or reinitialization has invalidated the handle. After reinitialization, pass the worker a fresh `producer()` handle.
@@ -117,4 +117,4 @@ make -C libex2/exux -j4 CONF_X11=y test
 
 In [`testRender()`](../../../libex2/exux/tests/render.cpp), `Scene::check()` compares expected colors, actual canvas pixels, and a simulated screen updated by copying only the pixels in `painted` for a 64 × 40 pixel `ExWindow`. It applies the same operations to ordinary panels, dedicated canvases, and nested dedicated canvases. It also runs 300 frames with three changes per frame using seed 42. This catches missed updates that a full-screen copy can hide.
 
-These checks verify the in-memory image and update region. Repeat the same operations on the target board to check display output and input response. Base release decisions on both the [measurements](03_ExRender_Performance_Guide.md#5-interpreting-the-results) and the [regression criteria for each proposed change](06_ExRender_Performance_Code_Recommendations.md).
+These tests check the image rendered in memory and the region updated. Repeat the same steps on the target board to check display output and input response. Review both the [measurements](03_ExRender_Performance_Guide.md#5-interpreting-the-results) and the [regression criteria for each proposed change](06_ExRender_Performance_Code_Recommendations.md) before deciding whether to ship.

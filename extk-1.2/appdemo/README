@@ -68,7 +68,7 @@ Controlling the local server
     Before a change, appdemo pauses new requests and checks pending replies on all four channels.
     In normal mode, it sends one set <pps> <payload_bytes> command and waits for
     SET tcp <pps> <payload_bytes> before applying the rate and payload size to all four channels.
-    The data travels over TCP. Each client sets its pace, and the server checks payload sizes.
+    Each client sets its TCP transmission rate, and the server checks payload sizes.
     Disconnect sends halt to the server.
     See sections 5.6 and 5.7 of appdemo/SDD.en.md for diagrams and channel states.
 
@@ -97,9 +97,10 @@ CPU rendering on Linux (see appdemo/EXGL.en.md)
     The host tools require a C++17 compiler, pkg-config, FreeType, and libpng.
     EXGL uses the matching .fonts and .images files beside the executable by default.
     Cairo requires the original BMP and PNG files and both decoders.
-    For caller-owned font packs, pixels, and regions, see Caller-owned storage in appdemo/EXGL.en.md.
+    For caller-owned font packs, pixels, and regions, see Caller-owned storage in EXGL.en.md.
     With CONF_IMAGE_PACK=n, install the .fonts file and copy S01090.bmp and S01051.PNG
-    to res/img/ under the working directory. The install target omits these two images.
+    to res/img/ under the working directory.
+    The install target omits these two images.
     Use EXGL_SIMD=scalar for portable C++ or neon to require ARM NEON.
     Test EXGL_SIMD=packed on 64-bit CPUs without effective vectorization.
     APPDEMO_BG_ALPHA=173 selects a background opacity of 173/255 at startup.

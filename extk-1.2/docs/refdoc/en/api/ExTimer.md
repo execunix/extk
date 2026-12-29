@@ -339,7 +339,7 @@ The watch uses the timestamp at the start of the timer pass for this calculation
 
 The deadline must be less than `2^62` µs from now in either direction, accounting for
 unsigned wraparound. The repeat interval must also be less than `2^62` µs.
-The scheduling, cancellation and wakeup rules of [startUs()](#startus) apply.
+The scheduling, cancellation, and wakeup rules of [startUs()](#startus) apply.
 
 **Returns**
 
@@ -470,7 +470,7 @@ operator uint64 () const;
 
 **Description**
 
-Returns the `value` set by `start()`, `startUs()`, `startAt()` or automatic rescheduling. The value is `0` immediately after construction and may retain its last setting after the timer stops or expires. Use `isActive()` to check whether the timer is still scheduled. The watch compares deadlines using the high bit of their `uint64` difference. The order remains valid across counter wraparound as long as the current time and all scheduled deadlines span less than `2^63` microseconds.
+Returns the `value` set by `start()`, `startUs()`, `startAt()`, or automatic rescheduling. The value is `0` immediately after construction and may retain its last setting after the timer stops or expires. Use `isActive()` to check whether the timer is still scheduled. The watch compares deadlines using the high bit of their `uint64` difference. The order remains valid across counter wraparound as long as the current time and all scheduled deadlines span less than `2^63` microseconds.
 
 **Returns**
 
@@ -488,7 +488,7 @@ Timers. Operations bound to a receiver run on the associated watch's event loop.
 
 ![The first tick is due after 100 ms. Subsequent 100 ms ticks complete the countdown from 2 to 0.](img/ExTimer.svg)
 
-Run the event loop on the current thread and count down three ticks with a timer bound to a widget. In `start(100, 100)`, the first argument sets the initial delay and the second sets the repeat interval. Both values are in milliseconds.
+Run the event loop on the current thread. The timer bound to the widget prints 2, 1, and 0 at 100-millisecond intervals and then stops. In `start(100, 100)`, the first argument sets the initial delay and the second sets the repeat interval. Both values are in milliseconds.
 
 ```cpp
 #include <extk2.h>

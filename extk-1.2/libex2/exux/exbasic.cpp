@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <cstring>
 #include <limits>
 
 #ifndef M_PI // MSVC defines it only with _USE_MATH_DEFINES
@@ -79,11 +80,14 @@ static const ExProp kWidgetProps[] = {
                "edges pinned to the parent; opposing edges stretch the widget"),
     EX_P_BOOL(ExBasic, "visible", getVisible, setVisible, "true", "shown or hidden"),
     EX_P_BOOL(ExBasic, "enabled", getEnabled, setEnabled, "true", "accepts input"),
-    EX_P_COLOR(ExBasic, "bg", getBg, setBg, "transparent", "background color"),
+    EX_P_COLOR(ExBasic, "bg", getBg, setBg, "transparent",
+               "background color (TextField defaults to the theme's surface color)"),
     EX_P_COLOR(ExBasic, "fg", getFg, setFg, "theme", "text/foreground color"),
     EX_P_COLOR(ExBasic, "borderColor", getBorderColor, setBorderColor, "theme", "border color"),
-    EX_P_INT(ExBasic, "borderWidth", getBorderWidth, setBorderWidth, 0, 64, "0", "border width"),
-    EX_P_INT(ExBasic, "radius", getRadius, setRadius, 0, 1024, "0", "corner radius"),
+    EX_P_INT(ExBasic, "borderWidth", getBorderWidth, setBorderWidth, 0, 64, "0",
+             "border width (TextField defaults to 1)"),
+    EX_P_INT(ExBasic, "radius", getRadius, setRadius, 0, 1024, "0",
+             "corner radius (TextField defaults to the theme's corner radius)"),
     EX_P_STR(ExBasic, ExType::Font, "font", getFont, setFont, "default", "font resource id"),
     EX_P_INT(ExBasic, "fontSize", getFontSize, setFontSize, 0, 512, "theme", "font size in pixels"),
 };
@@ -105,11 +109,19 @@ ExBasic::ExBasic() noexcept
 
 ExBasic::~ExBasic() noexcept = default;
 
+std::shared_ptr<ExRes> ExBasic::inheritedResources(const ExWidget* parent) {
+    // Native controls can sit between a document widget and its children.
+    // The nearest ExBasic owns the scope, even when it uses the global registry.
+    for (const ExWidget* w = parent; w && !w->isClassDisjoint(); w = w->getParent()) {
+        if (ExIsBase<ExBasic>(w)) return static_cast<const ExBasic*>(w)->resourceScope;
+    }
+    return {};
+}
+
 uint32 ExBasic::initBasic(ExWidget* parent, const char* name, const ExRect* rect) {
     const uint32 result = ExWidget::init(parent, name, rect);
     if (result != 0U) return result;
-    resourceScope = parent && ExIsBase<ExBasic>(parent)
-        ? static_cast<ExBasic*>(parent)->resourceScope : nullptr;
+    resourceScope = inheritedResources(parent);
     drawFunc = ExDrawFunc(this, &ExBasic::onDraw);
     return 0U;
 }
@@ -125,6 +137,23 @@ void ExBasic::uiInit(ExWidget* parent) {
     link(this, &ExBasic::onActivate, Ex_CbActivate);
 }
 
+bool ExBasic::setId(const std::string& v) {
+    if (v.find('\0') != std::string::npos) return false;
+    if (!v.empty() && v != id) {
+        // A window can host several independent documents at the same time.
+        for (const ExWidget* p = this; p; p = p->getParent()) {
+            if (ExIsBase<ExScreen>(p)) {
+                if (static_cast<const ExScreen*>(p)->findById(v)) return false;
+                break;
+            }
+        }
+    }
+    std::string next(v);
+    if (!setName(next.c_str())) return false;
+    id.swap(next);
+    return true;
+}
+
 bool ExBasic::setProp(const char* name, const std::string& text, std::string& err) {
     const ExProp* prop = uiClass()->findProp(name);
     if (prop == nullptr) {
@@ -133,6 +162,11 @@ bool ExBasic::setProp(const char* name, const std::string& text, std::string& er
     }
     ExValue v;
     if (!exParseValue(*prop, text, v, err)) {
+        return false;
+    }
+    if (strcmp(name, "id") == 0) {
+        if (setId(v.s)) return true;
+        err = "duplicate id or invalid widget name";
         return false;
     }
     prop->set(this, v);
@@ -280,6 +314,7 @@ void ExBasic::emit(ExEvent ev, int32 value) {
 // Preserve the caller's const qualification throughout the subtree.
 template <typename Widget>
 static Widget* findWidgetById(Widget& root, const std::string& id) {
+    if (root.getFlags(Ex_Destroyed)) return nullptr;
     if (root.getId() == id) {
         return &root;
     }
@@ -517,7 +552,7 @@ EX_DEFINE_CREATE(ExScreen)
 
 ExScreen* ExScreen::createIsolated(ExWidget* parent, const std::shared_ptr<ExRes>& scope) {
     ExScreen* screen = create(parent);
-    screen->resourceScope = scope;
+    if (screen) screen->resourceScope = scope;
     return screen;
 }
 

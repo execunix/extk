@@ -2,7 +2,7 @@
 
 [API index](README.md) · [libex2](#libex2) · [Toolkit](#libextk) · [Examples](#examples) · [한국어](../../ko/api/ClassHierarchy.md)
 
-The C++ button `ExButton` inherits the ability to draw text over an image from `ExLabel`, a subclass of `ExBasic`. The XML button `ExXmlButton` derives directly from `ExBasic`.
+The C++ button `ExButton` inherits from `ExLabel`, a subclass of `ExBasic`. Like its parent class, it can draw text over an image. The XML button `ExXmlButton` derives directly from `ExBasic`.
 
 ## Synopsis
 
@@ -52,7 +52,9 @@ The I/O handles form their own tree outside `ExObject`, which the diagram does n
 | XML properties and events | `ExBasic` provides `setProp()`, `getProp()`, and `uiClass()`. `ExBasic::on()` takes an [ExEvent](../../../../libex2/exux/excore.h) value such as `ExEvent::Click` and a callback. The combo box creates `ExComboPopup` internally. |
 | Child geometry and text entry | `ExPanel`, `ExGroup`, `ExScreen`, and `ExXmlDialog` derive from `ExContainer`. The single-line editor [ExTextField](ExTextField.md) derives from `ExBasic` and implements [ExTextInputTarget](ExTextInput.md#extextinputtarget). |
 | Layout and selection | [ExLayout](ExLayout.md) borrows widgets and is the base for [horizontal](ExHBoxLayout.md), [vertical](ExVBoxLayout.md), [grid](ExGridLayout.md), and [stack](ExStackLayout.md) layouts. [ExButtonGroup](ExButtonGroup.md) manages selection and [ExListModel](ExListModel.md) supplies data for list views. |
-| Screens and native windows | [ExDoc](../../../../libex2/exux/exdoc.h) builds a screen. `ExDoc` owns a callback that tracks root widget destruction and cannot be copied. [ExProjectView](../../../../libex2/exux/exprojectview.h) mounts a project under an existing parent. [ExHost](ExHost.md) uses [ExHostWindow](../../../../libex2/exux/exhost_p.h), an internal subclass of `ExWindow`. |
+| Screens and native windows | [ExDoc](../../../../libex2/exux/exdoc.h) builds a screen. `ExDoc` checks the root widget’s [lifetime token](ExLife.md) and looks up IDs in the current tree. It owns the widget tree and cannot be copied. [ExProjectView](../../../../libex2/exux/exprojectview.h) mounts a project under an existing parent. [ExHost](ExHost.md) uses [ExHostWindow](../../../../libex2/exux/exhost_p.h), an internal subclass of `ExWindow`. |
+
+[ExBasic](../../../../libex2/exux/exbasic.h) provides `bool setId(const std::string& v)` to update the widget name and ID together. If another widget on the same screen already uses the requested ID, the name buffer is too small, or the string contains a null character, the method returns `false` and preserves both values. `ExDoc::find()` ignores empty IDs and searches depth-first from the root in child order. If reattaching a widget introduces a duplicate ID, the first match wins. `get<T>()` returns `nullptr` if the first match has the wrong type.
 
 ### Palette and XML tags
 

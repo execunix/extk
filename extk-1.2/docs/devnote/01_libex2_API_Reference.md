@@ -88,22 +88,22 @@ int main() {
         return reinterpret_cast<const uint32*>(gc.bits + y * gc.bpl)[x];
     };
     ExRegion painted;
-    window.render(painted);
+    if (window.render(painted) != 0U) return 1;
     assert(painted.contain(10, 12));
     assert(pixel(10, 12) == ExARGB(255, 0, 255, 0));
-    window.render(painted);
+    if (window.render(painted) != 0U) return 1;
     assert(painted.empty());
 
     ExMsg key(window.getHwnd(), WM_KEYDOWN, VK_RETURN);
     focus.activate(key);
-    window.render(painted);
+    if (window.render(painted) != 0U) return 1;
     assert(receiver.count == 1 && painted == ExBox(area));
     assert(pixel(10, 12) == ExARGB(255, 255, 0, 0));
     assert(painted.contain(57, 35) && !painted.contain(58, 36));
 
     receiver.destroy();
     focus.activate(key);
-    window.render(painted);
+    if (window.render(painted) != 0U) return 1;
     assert(!link.linked() && receiver.count == 1 && painted.empty());
     std::printf("count=%d linked=%d empty=%d\n",
                 receiver.count, link.linked(), painted.empty());
@@ -233,7 +233,7 @@ Linux x86-64 호스트의 `extk-1.2/`에서 다음 명령을 실행해주세요.
 | 윈도우는 열리지만 내용이 없습니다. | 캔버스 초기화 결과와 크기, `drawFunc`, 조상 위젯의 표시 상태, 첫 `painted` 영역을 차례로 확인해주세요. |
 | 활성화해도 색이 바뀌지 않습니다. | `getFocused()`와 `link.linked()`, `activate()` 결과, 수신자의 `damage()` 호출을 확인해주세요. |
 | 이동 후 잔상이 남습니다. | [갱신 영역 그림](04_ExRender_Visual_Analysis.md)과 비교해 이전 위치가 복원되는지, [불투명 영역](07_ExRender_ShowHide_OpaqueCaching_Analysis.md)을 실제보다 넓게 지정했는지 살펴보면 됩니다. |
-| 콜백이 줄었는데도 느립니다. | [성능 측정 예제](03_ExRender_Performance_Guide.md)로 내용 그리기, 부모 합성, 추가 메모리와 경과 시간을 따로 측정해주세요. |
+| 콜백 호출 횟수가 줄어도 화면 갱신이 느립니다. | [성능 측정 예제](03_ExRender_Performance_Guide.md)로 내용을 그리는 시간과 부모 캔버스에 합성하는 시간을 따로 측정해주세요. 추가 메모리 사용량과 전체 경과 시간도 확인해주세요. |
 | 종료할 때 접근 오류가 납니다. | 위젯의 파괴 순서, `Ex_FreeMemory`, 예약된 타이머와 메시지, 작업자 종료 여부를 [수명 테스트](../../libex2/exux/tests/connection.cpp)와 비교해주세요. |
 
 버튼, 레이아웃, XML 위젯을 사용할 때는 [툴킷 계층도](../refdoc/ko/api/ClassHierarchy.md#libextk)에서 필요한 헤더를 확인해주세요. [툴킷과 빌더](#922-툴킷과-빌더-exux2h-exbuilderh)에서 선언을, [빌드와 실행](#9233-빌드와-실행)에서 정적 링크 순서를 확인할 수 있습니다.
@@ -447,7 +447,7 @@ template <typename T> inline bool ExIsBase(const ExObject* obj);
 template <typename T> inline bool ExIsType(const ExObject* obj);
 ```
 
-파생 클래스의 공개 영역에 `Ex_DECLARE_TYPEINFO(ClassName, BaseClass)`를 넣으면 정적·동적 타입 정보를 연결합니다. 유효한 객체 포인터 `widget`에 대해 `ExIsBase<ExWindow>(widget)`은 파생 클래스까지 허용하고, `ExIsType<ExWindow>(widget)`은 정확한 타입을 비교합니다. `ExTypeInfo::isBase(const ExTypeInfo* type) const noexcept`는 기반 타입 체인을 검사합니다.
+파생 클래스의 공개 영역에 `Ex_DECLARE_TYPEINFO(ClassName, BaseClass)`를 넣으면 정적·동적 타입 정보를 연결합니다. `widget`이 유효한 객체 포인터일 때 `ExIsBase<ExWindow>(widget)`은 파생 클래스까지 허용하고, `ExIsType<ExWindow>(widget)`은 타입이 정확히 일치하는지 확인합니다. `ExTypeInfo::isBase(const ExTypeInfo* type) const noexcept`는 기반 타입을 차례로 검사합니다.
 
 ---
 ### 9.4. 기하 타입 (exgeomet.h)
@@ -1163,6 +1163,7 @@ public:
 public:
     ~ExCanvas() noexcept override;
     explicit ExCanvas() noexcept;
+    bool frameFailed() const noexcept;
     bool init(ExWidget* widget);
     bool init(int32 w, int32 h);
     bool init(int32 w, int32 h, ExImage::Buffer buffer);
@@ -1181,8 +1182,8 @@ public:
 [ExRender](../refdoc/ko/api/ExRender.md)는 GUI 스레드에서 위젯 트리를 그립니다. `render4MT()`는 같은 `render()`를 호출하는 호환 진입점입니다.
 
 1. `Ex_Rebuild`가 설정되면 앞에서 뒤로 가림 관계를 계산합니다. 새로 노출된 영역과 불투명 영역을 반영합니다.
-2. 변경 영역을 윈도우 경계로 자른 뒤, `painted`가 있으면 그 영역에 결과를 복사합니다. `painted`에는 `canvas->update`와 다른 객체를 전달합니다. `update` 용량을 넘으면 렌더러가 윈도우 전체를 다시 그립니다. `painted` 용량을 넘으면 호출자가 윈도우 전체를 출력합니다.
-3. 변경 영역이 남으면 뒤에서 앞으로 그립니다. 출력할 때는 `painted`를 확인해 빈 프레임의 복사를 생략할 수 있습니다.
+2. 변경 영역을 윈도우 경계로 자른 뒤 `canvas->update`와 다른 `painted`에 결과를 복사합니다. 호출자가 연결한 `update` 저장소가 넘치면 전체를 다시 그립니다. `painted`의 고정 저장소가 넘치면 출력 영역을 윈도우 전체로 바꿉니다.
+3. 변경 영역이 남으면 뒤에서 앞으로 그립니다. 공용 풀 오류, 클리핑 영역의 용량 초과 또는 전용 캔버스 크기 변경 실패로 프레임을 폐기하면 `ExWindow::render()`는 `1`을 반환합니다. 성공하면 `0`을 반환하며 `painted.empty()`로 출력할 내용이 있는지 확인합니다.
 
 ```text
 struct ExRender {
@@ -1190,6 +1191,7 @@ struct ExRender {
     struct Culling4ST {
         ExRegion exposeAcc;
         ExRegion opaqueAcc;
+        bool failed = false;
         void startCull(ExWidget* w, ExCanvas* canvas);
         void visit(ExWidget* w, bool inherited, ExCanvas* target);
         void contents(ExWidget* w, bool changed, ExCanvas* target);
@@ -1303,7 +1305,7 @@ inline uint32 ExRegAppMessage();
 #endif
 ```
 
-`ExMainLoop()`는 `exWatchDisp`의 GUI 루프를 실행합니다. `ExQuitMainLoop()`로 종료를 요청해주세요. [`watch.beginModal(ctrl)`](../refdoc/ko/api/ExWatch.md#beginmodal)로 지역 제어 객체를 등록하고 응답자에게 같은 워치와 핸들을 전달합니다. `watch.runModal(ctrl)`은 `watch.endModal(handle)`의 정상 응답과 `watch.cancelModal(handle)`의 취소를 구분합니다. `ExApp::fini(retCode)`는 정리 후 프로세스를 종료하므로 `main()`으로 복귀하는 예제에서는 `ExFiniProcess()`로 직접 정리합니다.
+`ExMainLoop()`는 `exWatchDisp`의 GUI 루프를 실행합니다. `exWatchDisp`가 지정된 동안에는 단일 스레드 GUI와 분리 실행 모두 그 워치에서만 모달 루프에 진입할 수 있습니다. `ExQuitMainLoop()`로 종료를 요청해주세요. [`watch.beginModal(ctrl)`](../refdoc/ko/api/ExWatch.md#beginmodal)로 지역 제어 객체를 등록하고 응답자에게 같은 워치와 핸들을 전달합니다. `watch.runModal(ctrl)`은 `watch.endModal(handle)`의 정상 응답과 `watch.cancelModal(handle)`의 취소를 구분합니다. `ExApp::fini(retCode)`는 정리 후 프로세스를 종료하므로 `main()`으로 복귀하는 예제에서는 `ExFiniProcess()`로 직접 정리합니다.
 
 #### 9.11.3. 메인 루프에서의 flush
 
@@ -1999,13 +2001,13 @@ LRESULT CALLBACK DefWndProc(HWND, UINT, WPARAM, LPARAM);
 ---
 ### 9.22. 툴킷과 빌더 (exux2.h, exbuilder.h)
 
-[libextk의 클래스 계층](../refdoc/ko/api/ClassHierarchy.md#libextk)에서 C++ 버튼의 상속 순서는 `ExWidget` → [ExBasic → ExLabel](../../libex2/exux/exbasic.h) → [ExButton](../refdoc/ko/api/ExButton.md)입니다. XML `<Image>`와 `<Label>`은 모두 [ExLabel](../../libex2/exux/exbasic.cpp#L601-L612)을 만듭니다. `<Image>`는 `src`로 지정한 이미지만 `fit`에 맞춰 그리고, 이미지가 없으면 빈 이미지 표식을 그립니다. `<Label>`은 이미지 위에 문구를 그리고, `src`가 비어 있으면 문구만 그립니다. `ExButton`은 `ExLabel`의 이미지와 문구 속성을 상속합니다. XML `<Button>`은 `ExBasic`을 직접 상속하는 `ExXmlButton`을 만듭니다.
+[libextk의 클래스 계층](../refdoc/ko/api/ClassHierarchy.md#libextk)에서 C++ 버튼의 상속 순서는 `ExWidget` → [ExBasic → ExLabel](../../libex2/exux/exbasic.h) → [ExButton](../refdoc/ko/api/ExButton.md)입니다. XML `<Image>`와 `<Label>`은 모두 [ExLabel](../../libex2/exux/exbasic.cpp#L1872-L1874)을 만듭니다. `<Image>`는 `src`로 지정한 이미지만 `fit`에 맞춰 그리고, 이미지가 없으면 빈 이미지 표식을 그립니다. `<Label>`은 이미지 위에 문구를 그리고, `src`가 비어 있으면 문구만 그립니다. `ExButton`은 `ExLabel`의 이미지와 문구 속성을 상속합니다. XML `<Button>`은 `ExBasic`을 직접 상속하는 `ExXmlButton`을 만듭니다.
 
 | 작업 | 헤더와 진입점 |
 |---|---|
 | 버튼 생성과 선택 | 직접 보유한 버튼은 [ExButton::init()](../../libex2/exux/exbutton.cpp#L30-L39)으로 초기화합니다. [ExButton::create(parent)](../../libex2/exux/exbutton.cpp#L22-L28)는 새 `ExButton`을 초기화해 반환합니다. 그룹에는 [ExButtonGroup::addButton()](../../libex2/exux/exbuttongroup.h)으로 등록합니다. |
-| 버튼 이미지 | [ExRes::loadImage()](../../libex2/exux/excore.h#L112-L118)로 등록한 이미지 ID를 [ExLabel::setSrc()](../../libex2/exux/exbasic.h#L208-L214)에 전달합니다. `setFit()`으로 배치 방식을 바꿀 수 있습니다. 기본값 `ExFitContain`은 가로세로 비율을 유지하며 이미지 전체를 버튼 안에 맞춥니다. |
-| XML 위젯 이벤트 | [ExBasic::on()](../../libex2/exux/exbasic.h#L84-L90)에 [ExEvent](../../libex2/exux/excore.h#L59-L65) 값과 핸들러를 전달합니다. XML의 `onClick`은 C++의 `ExEvent::Click`에 대응합니다. |
+| 버튼 이미지 | [ExRes::loadImage()](../../libex2/exux/excore.h#L112-L118)로 등록한 이미지 ID를 [ExLabel::setSrc()](../../libex2/exux/exbasic.h#L212-L218)에 전달합니다. `setFit()`으로 배치 방식을 바꿀 수 있습니다. 기본값 `ExFitContain`은 가로세로 비율을 유지하며 이미지 전체를 버튼 안에 맞춥니다. |
+| XML 위젯 이벤트 | [ExBasic::on()](../../libex2/exux/exbasic.h#L86-L88)에 [ExEvent](../../libex2/exux/excore.h#L59-L65) 값과 핸들러를 전달합니다. XML의 `onClick`은 C++의 `ExEvent::Click`에 대응합니다. |
 | 화면 배치 | [ExLayout](../refdoc/ko/api/ExLayout.md)은 빌린 위젯을 배치합니다. 가로·세로·격자·스택 배치가 있습니다. |
 | 대화상자와 리스트뷰 | [ExDialog](../refdoc/ko/api/ExDialog.md), [ExListView](../refdoc/ko/api/ExListView.md), [ExListModel](../refdoc/ko/api/ExListModel.md)을 사용합니다. |
 | 텍스트 입력과 작업 스레드 출력 | [ExTextField](../../libex2/exux/extextfield.h)는 한 줄 입력을 받습니다. [ExSurface](../refdoc/ko/api/ExSurface.md)는 작업 스레드에서 완성한 프레임을 GUI에 전달합니다. |

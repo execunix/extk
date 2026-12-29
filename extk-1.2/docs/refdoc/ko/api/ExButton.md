@@ -39,7 +39,7 @@ uint32 init(ExWidget* parent, const char* name, const char* text, int32 id = 0);
 
 **Description**
 
-[ExBasic::initBasic()](../../../../libex2/exux/exbasic.cpp)이 [ExWidget::init()](ExWidget.md#init)을 호출합니다. 부모가 `ExBasic` 계열이면 부모의 리소스 범위를 상속합니다. 공통 `drawFunc`가 [ExButton::paint()](../../../../libex2/exux/exbutton.cpp)를 호출하면 버튼이 배경 위에 이미지와 텍스트를 차례로 그립니다.
+[ExBasic::initBasic()](../../../../libex2/exux/exbasic.cpp)이 [ExWidget::init()](ExWidget.md#init)을 호출합니다. 버튼은 같은 `ExWindow` 안에서 가장 가까운 `ExBasic` 계열 조상의 리소스 범위를 상속합니다. 중간에 [ExListView](ExListView.md)처럼 `ExWidget`을 직접 상속한 위젯이 있어도 문서의 글꼴과 이미지를 사용할 수 있습니다. 공통 `drawFunc`가 [ExButton::paint()](../../../../libex2/exux/exbutton.cpp)를 호출하면 버튼이 배경 위에 이미지와 텍스트를 차례로 그립니다.
 
 버튼은 `Ex_Selectable`, `Ex_AutoHighlight`, `Ex_FocusRender`를 설정합니다. `getId()`로 읽는 문자열 ID의 초깃값은 위젯 이름이고, `button.id`는 인자로 전달한 정수입니다. 부모 위젯에서 버튼을 배치할 때 위치와 크기를 지정해주세요. 앱의 스킨을 쓰려면 초기화한 뒤 `drawFunc`를 교체해주세요. 파괴한 버튼을 다시 초기화하면 이전 그룹과의 연결은 복원되지 않습니다.
 

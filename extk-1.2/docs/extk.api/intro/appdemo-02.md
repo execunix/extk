@@ -30,7 +30,7 @@ Linux 터미널에서 `enum`을 입력하면 메인 스레드가 읽은 명령�
 | appdemo 기준 경로 | 역할 |
 | --- | --- |
 | `src/appdemo.cpp` | `main()`과 `wWinMain()`, `WatchApp::runApp()`과 `WatchGui::runGui()`의 시작과 종료 순서, 시그널 처리, 콘솔 명령, 콜백 API 시험 코드 |
-| `src/watch.h`, `src/watch.cpp` | 공통 I/O와 GUI 입력을 담당하는 두 Watch, 화면 장치와 명령 FIFO, 별도 시험용 Watch |
+| `src/watch.h`, `src/watch.cpp` | 공통 I/O와 GUI 입력을 담당하는 두 워치, 화면 장치와 명령 FIFO, 별도 시험용 워치 |
 | `src/lcdout.cpp` | 윈도우 캔버스를 실제 화면(X11 XImage 또는 fb0)으로 복사하는 `flushFunc` |
 | `src/env.cpp` | `ex2demo.ini` 읽기와 저장 |
 | `src/res.cpp` | 글꼴, 색상, 이미지, 문자열 리소스 |
@@ -55,7 +55,7 @@ Linux 터미널에서 `enum`을 입력하면 메인 스레드가 읽은 명령�
 
 GUI 모드에서는 [WatchApp과 WatchGui](../../../appdemo/src/watch.h)가 각각 메인 스레드와 GUI 스레드에서 실행됩니다. 메인 스레드의 Main Watch는 `gWatchApp`입니다. `ExApp::runGui()`가 시작한 GUI 스레드에서는 `gWatchGui`가 위젯 콜백과 그리기를 처리합니다.
 
-| Watch | 실행 위치 | 역할 |
+| 워치 | 실행 위치 | 역할 |
 | --- | --- | --- |
 | `gWatchApp` (Main) | 메인 스레드 | `APPDEMO_CORE`로 지정한 제목 위젯의 TCP 통신, `timerTest`, 글자, 메뉴 배경, 백버퍼와 왼쪽 패널의 애니메이션 계산, Linux의 표준 입력·FIFO·워치독, Windows의 이벤트와 디렉터리 변경 알림 |
 | `gWatchGui` (Gui) | GUI 스레드 | 윈도우 메시지, X11 또는 터치 입력, 명령 처리, 위젯 콜백, 애니메이션 반영과 그리기, `appcore` 프로세스 관리와 터미널 갱신 |
@@ -276,7 +276,7 @@ Main  Main Watch의 process() 종료
 
 ## 마치며
 
-두 스레드가 `post()`로 명령과 처리 완료를 주고받으므로 표준 입력이 한 줄에 못 미쳐도 화면 입력과 그리기를 계속 처리할 수 있습니다. 종료할 때도 윈도우를 만든 GUI 스레드가 먼저 정리를 마치므로 메인 스레드는 그 뒤에 공용 리소스를 해제할 수 있습니다.
+두 스레드는 `post()`로 명령과 완료 통지를 주고받습니다. 표준 입력으로 명령의 일부만 들어와도 GUI 스레드는 화면 입력과 그리기를 계속 처리합니다. 종료할 때는 윈도우를 만든 GUI 스레드가 먼저 윈도우를 정리하고 메인 스레드가 공용 리소스를 해제합니다.
 
 다음 글에서는 [appdemo의 위젯과 명령 처리기](appdemo-03.md)에서 내 앱에 가져다 쓸 수 있는 패턴을 살펴봅니다. 읽어 주셔서 감사합니다.
 

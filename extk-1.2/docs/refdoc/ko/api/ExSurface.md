@@ -38,7 +38,7 @@ XML의 `<Surface>`는 `ExXmlSurface`로 생성됩니다. `producer()`로 얻은 
 
 **Returns**
 
-현재 구현은 [ExWidget::init](ExWidget.md#init)의 결과인 `0`을 반환합니다.
+[`ExWidget::init()`](ExWidget.md#init)이 성공하면 `0`, 위젯 이름을 저장하지 못하면 `1`을 반환합니다. 실패하면 새 프레임 큐를 연결하지 않습니다. 초기화에 성공할 때까지 `publish()`와 `present()`는 `false`를 반환합니다.
 
 **Classification**
 
@@ -204,7 +204,7 @@ struct LevelMeter {
 
     ExSurface::Producer setup(ExWidget& parent) {
         const ExRect area(12, 12, 256, 24);
-        view.init(&parent, "level", &area);
+        if (view.init(&parent, "level", &area) != 0U) return {};
         return view.producer();
     }
 

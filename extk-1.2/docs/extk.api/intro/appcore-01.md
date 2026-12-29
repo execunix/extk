@@ -98,7 +98,7 @@ Linux x86-64의 `extk-1.2/`에서 `out/dbg/appcore_linux_x64_a.bin --selftest`�
 
 `memory`는 콜백 풀을 의도적으로 채웁니다. `WARN ExCallbackPool appcore-memory`가 한 번 나와도 뒤에 `PASS memory`가 나오면 거절과 재사용을 모두 확인한 것입니다.
 
-Windows에서는 `local`과 `serial` 자체 시험을 건너뜁니다. 직렬 통신은 연결된 COM 포트 두 개를 준비한 뒤 서버와 클라이언트에 각각 다른 포트를 지정해 확인할 수 있습니다. 가상 터미널 시험으로 실제 배선이나 장치의 전송 속도까지 확인할 수는 없습니다.
+Windows에서는 `local`과 `serial` 자체 시험을 건너뜁니다. 직렬 통신을 시험하려면 서로 연결된 COM 포트 두 개를 서버와 클라이언트에 하나씩 지정해주세요. 가상 터미널 시험으로 실제 배선이나 장치의 전송 속도까지 확인할 수는 없습니다.
 
 ## 5. 응답 한 건을 생략하면
 

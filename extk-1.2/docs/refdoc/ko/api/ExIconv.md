@@ -106,7 +106,7 @@ bool exWideToUtf8(std::wstring_view src, std::string& out);
 
 **Description**
 
-Windows에서는 서로게이트 쌍을 한 문자로 처리하며 짝이 맞지 않으면 실패합니다. Linux에서는 각 입력 값이 유효한 유니코드 스칼라인지 검사합니다.
+Windows에서는 서로게이트 쌍을 한 문자로 처리하며 짝이 맞지 않으면 실패합니다. Linux에서는 각 입력값이 유효한 유니코드 스칼라인지 검사합니다.
 
 **Returns**
 

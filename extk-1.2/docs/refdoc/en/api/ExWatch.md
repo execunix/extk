@@ -8,7 +8,7 @@ On Linux and Windows, each watch runs timer and I/O callbacks one at a time on a
 
 For a console app, link `libec2` and include `<excu2.h>` before other EXTK headers. GUI apps link `libex2` and include `<extk2.h>`. The two builds use different `ExWatch` layouts, so use the same `EX_CORE_ONLY` setting for the app and its library. Only `libex2` provides the [modal loop API](#beginmodal).
 
-[`init`](#init) · [`fini`](#fini) · [`ioAdd`](#ioadd) · [`ioMod`](#iomod) · [`ioDel`](#iodel) · [`post`](#post) · [`postBatch`](#post) · [`setPostBudget`](#post) · [`getPostBudget`](#post) · [`setTimerCheckInterval`](#post) · [`getTimerCheckInterval`](#post) · [`postOverflows`](#post) · [`Latest`](#post) · [`beginModal`](#beginmodal) · [`runModal`](#beginmodal) · [`endModal`](#beginmodal) · [`cancelModal`](#beginmodal) · [`modalDepth`](#beginmodal) · [`modalLimit`](#beginmodal) · [`modalPeak`](#beginmodal) · [`ExWatchGroup`](#exwatchgroup) · [`enter`](#enter) · [`leave`](#leave) · [`isOwner`](#isowner) · [`wakeup`](#wakeup) · [`setHalt`](#sethalt) · [`getTick`](#gettick)
+[`init`](#init) · [`fini`](#fini) · [`ioAdd`](#ioadd) · [`ioMod`](#iomod) · [`ioDel`](#iodel) · [`post`](#post) · [`postBatch`](#post) · [`setPostBudget`](#post) · [`getPostBudget`](#post) · [`setTimerCheckInterval`](#post) · [`getTimerCheckInterval`](#post) · [`postOverflows`](#post) · [`Latest`](#post) · [`guiloop`](#beginmodal) · [`beginModal`](#beginmodal) · [`runModal`](#beginmodal) · [`endModal`](#beginmodal) · [`cancelModal`](#beginmodal) · [`modalDepth`](#beginmodal) · [`modalLimit`](#beginmodal) · [`modalPeak`](#beginmodal) · [`ExWatchGroup`](#exwatchgroup) · [`enter`](#enter) · [`leave`](#leave) · [`isOwner`](#isowner) · [`wakeup`](#wakeup) · [`setHalt`](#sethalt) · [`getTick`](#gettick)
 
 ## init
 
@@ -40,7 +40,7 @@ void flushCallbackWarnings() noexcept;
 
 - `modalLimit` — Maximum depth of modal registration in a GUI build, including the main loop. The default is 8. Zero disables registration. The `libec2` constructor accepts only `name`, and the watch stores no modal state.
 - `name` — Name for diagnostics. The object stores the pointer, so use a string literal or other long-lived storage.
-- `store` — Exclusive caller storage. `ExWatch::Storage<32, 8>` provides 32 I/O slots including internal descriptors, eight posts, and the Linux wait array. `Posts` must be a power of two from 1 to 64. The default is 64. Keep the storage at a stable address through successful `fini()`. A second watch cannot use it concurrently. Reinitialization discards old queue contents. The watch allocates no heap for these resources. Thread creation, OS handles and user code are separate.
+- `store` — Storage supplied by the caller for exclusive use by this watch. `ExWatch::Storage<32, 8>` provides 32 I/O slots including internal entries, eight slots in the post queue, and the Linux wait array. `Posts` must be a power of two from 1 to 64. The default is 64. Keep the storage at the same address until `fini()` succeeds. A second watch cannot use it concurrently. Reinitialization discards the previous queue contents. The watch allocates no heap memory for this storage. Thread creation, OS handles, and user code may require additional memory.
 - `max_iomux` — Maximum number of I/O registrations, including internal ones. The default Linux epoll backend needs two slots, one for the timer and one for wakeup. A value of 16 leaves 14 slots for the application. On Windows, `libec2` watches and `libex2` watches with `modalLimit` set to zero support up to `MAXIMUM_WAIT_OBJECTS` slots (64). A `libex2` watch that allows modal loops reserves one slot for the message queue, leaving up to 63 slots. Both limits include one slot for wakeup. Both systems reuse slots after removal.
 - `stacksize` — Stack size in bytes. Specify `0` for the already registered current thread.
 
@@ -316,6 +316,7 @@ enum class ExModalEnd : uint8 {
 };
 struct ExModalResult { ExModalEnd end; void* value; };
 
+uint32 guiloop(uint32 hook = ExHookProc::Process);
 [[nodiscard]] ExModalHandle beginModal(ExModalCtrl& ctrl);
 [[nodiscard]] ExModalResult runModal(ExModalCtrl& ctrl);
 [[nodiscard]] bool endModal(ExModalHandle handle, void* value = nullptr);
@@ -327,6 +328,7 @@ size_t modalPeak() const noexcept;
 
 **Arguments**
 
+- `hook` — Defaults to `ExHookProc::Process` in `guiloop()`. The current implementation ignores this argument.
 - `ctrl` — A fresh, noncopyable, nonmovable `ExModalCtrl` on the caller's stack. Unwind controls in reverse order on the registering thread.
 - `handle` — An `ExModalHandle` to copy to responders. An old handle cannot close a new control at the same address.
 - `value` — Caller-owned result pointer. Keep its target alive until the caller reads the response.
@@ -337,7 +339,9 @@ size_t modalPeak() const noexcept;
 
 **Description**
 
-Use the same `ExWatch` for registration, execution, replies, and cancellation. During `ExApp::runGui()`, only the GUI thread can register and run modal loops on `exWatchDisp`. Other threads cannot run a modal loop even if they lock `exWatchDisp` with [`enter()`](#enter). Use [`post()`](#post) to ask the GUI thread to open a dialog. Read the current state with `ExModalCtrl::status()` and the response from `ExModalResult::value` after `runModal()` returns.
+Use the same `ExWatch` to register, run, answer, and cancel a modal loop. When `exWatchDisp` is set, only the designated GUI watch can enter a modal loop. The Main Watch registers and runs the loop in a single-threaded GUI. During [`ExApp::runGui()`](ExApp.md#rungui), the watch on the GUI thread takes this role. Both configurations share the message queue `exMsgList` and `ExApp::mainWnd`, so a worker watch cannot consume GUI messages in its own loop. Other threads cannot run a modal loop even if they lock `exWatchDisp` with [`enter()`](#enter). Use [`post()`](#post) to ask the GUI thread to open a dialog. Read the current state with `ExModalCtrl::status()` and the response from `ExModalResult::value` after `runModal()` returns.
+
+On another watch, `beginModal()` returns an empty handle and `guiloop()` returns `EXIT_FAILURE`. Pending messages, including `WM_QUIT`, stay in the queue. If responsibility for the GUI changes between registration and execution, `runModal()` on the previous watch returns `Invalid`. A standalone loop with no `exWatchDisp` can run on a watch locked by the caller.
 
 Call `beginModal()` before showing the widget, then call `runModal()` once. If a focus callback already answered, the call returns without waiting. The local control unregisters itself if the caller exits before running the loop.
 
@@ -346,6 +350,8 @@ Call `beginModal()` before showing the widget, then call `runModal()` once. If a
 `modalDepth()` counts registered frames that have yet to return. `modalLimit()` gives the limit, and `modalPeak()` gives the highest depth since construction. `ExMainLoop()` occupies one frame. The watch logs a warning the first time usage reaches 80% or more.
 
 **Returns**
+
+`guiloop()` returns `EXIT_FAILURE` if registration fails. Otherwise, it returns `wParam` when it handles `WM_QUIT` directly or `0` when the watch stops.
 
 `beginModal()` returns a handle on success or an empty handle on failure. Check `ctrl.status()` for a depth limit (`DepthLimit`), a stopped watch (`Halted`), or registration while the previous frame is exiting (`Invalid`). `endModal()` and `cancelModal()` return `true` when they record the first reply. They return `false` if the watch has stopped, the handle is invalid, or a reply is already recorded. `runModal()` returns the reason in `end` and the response in `value`. With `Answered`, `nullptr` is a valid response. `Cancelled` means cancellation, `Halted` means the watch stopped, and `Invalid` means the run request was invalid.
 
@@ -607,7 +613,7 @@ Linux and Windows. Read cached time on the owning loop.
 
 **End a modal loop from a timer**
 
-Call on the GUI thread with `exWatchDisp` locked. The timer replies with the same watch and handle. `timer.fini()` releases the binding before the local objects leave scope.
+On the GUI thread, call `waitForTimer(*exWatchDisp)` while holding the lock on the watch that `exWatchDisp` points to. The timer callback replies with the watch and handle used to register the modal loop. The function calls `timer.fini()` to unbind the timer before the local objects go out of scope.
 
 ```cpp
 #include <extk2.h>

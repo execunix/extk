@@ -44,7 +44,7 @@ ExHost::dispatchKey
        └─ Enter → activate() → Ex_CbActivate
 ```
 
-`handleKey()`의 참은 그 키를 앱에서 처리했다는 뜻입니다. 일시 정지 중 `descend(true)`가 아무 작업도 하지 않아도 `Space` 처리는 여기서 끝납니다. 벽에 막힌 방향키도 마찬가지입니다. `Tab`과 `Enter`에는 `handleKey()`가 거짓을 반환하므로 호스트가 기본 처리를 이어갑니다. [ExFocusScope](../../../../libex2/extk/exfocus.cpp)가 먼저 포커스 위젯과 조상에 키를 전달한 뒤, 소비되지 않은 키에 대해 호스트가 포커스 이동이나 활성화를 요청합니다.
+`handleKey()`가 참을 반환하면 앱이 그 키를 처리했다는 뜻입니다. 일시 정지 중 `descend(true)`가 아무 작업도 하지 않아도 `Space` 처리는 여기서 끝납니다. 벽에 막힌 방향키도 마찬가지입니다. `Tab`과 `Enter`에는 `handleKey()`가 거짓을 반환하므로 호스트가 기본 처리를 이어갑니다. [ExFocusScope](../../../../libex2/extk/exfocus.cpp)가 먼저 포커스를 가진 위젯과 그 조상에 키를 전달합니다. 어느 위젯도 키를 처리하지 않으면 호스트가 포커스 이동이나 활성화를 요청합니다.
 
 ## 클릭과 키보드가 만나는 지점
 

@@ -40,9 +40,9 @@ Gui   deliver() → onCommand() → dispatchCommand() → cmdline_callback_list.
 Gui   acknowledgments.send(*input) → post() → Main  resume() → ioAdd()
 ```
 
-Each source has a 512-byte buffer and reads up to 511 bytes at a time. On the GUI thread, `WatchGui::onCommand()` assembles lines from standard input and treats each FIFO read as one command. At EOF the GUI thread processes any final command without a newline, and monitoring of standard input ends. Wait for a log entry before sending the next FIFO command. `dispatchCommand()` trims whitespace and restores the previous command for a blank line. `strsplit()` stores up to 32 arguments in `argv`.
+Each source has a 512-byte buffer and reads up to 511 bytes at a time. On the GUI thread, `WatchGui::onCommand()` assembles lines from standard input and treats each FIFO read as one command. At EOF, the GUI thread processes the last command even if it lacks a trailing newline, then stops monitoring standard input. Wait for a log entry before sending the next FIFO command. `dispatchCommand()` trims whitespace and restores the previous command for a blank line. `strsplit()` stores up to 32 arguments in `argv`.
 
-[WatchGui](../../../../appdemo/src/watch.h) stores four command callbacks in `ExCallback cbcmdline[4]`. The [command registration code](../../../../appdemo/src/appdemo.cpp) registers each callback directly at the same priority without using shared pool slots. [ExCallbackList](../../../../libex2/excu/excallback.cpp) calls them in reverse registration order, starting with the fourth callback, `cmdline_coverage`, followed by `cmdline_window`, `cmdline_dprint`, and `cmdline_halt`. A handler returning `Ex_Break` ends traversal for that input.
+[WatchGui](../../../../appdemo/src/watch.h) stores four command callbacks in `ExCallback cbcmdline[4]`. The [command registration code](../../../../appdemo/src/appdemo.cpp) registers each callback directly at the same priority without using shared pool slots. [ExCallbackList](../api/ExCallback.md#excallbacklist) calls them in reverse registration order, starting with the fourth callback, `cmdline_coverage`, followed by `cmdline_window`, `cmdline_dprint`, and `cmdline_halt`. A handler returning `Ex_Break` ends traversal for that input.
 
 | Command | Expected result |
 | --- | --- |
@@ -58,12 +58,12 @@ Enter `halt` in the first terminal. After the [GUI loop](../../../../libex2/extk
 
 Once `ExApp::runGui()` joins the GUI thread and returns, the main thread calls `WatchApp::cleanup()` to stop monitoring standard input and clean up the FIFO and watchdog. It releases resources with `finiRes()` and, if display initialization succeeded, calls [saveEnv()](../../../../appdemo/src/env.cpp) to write the settings to `appdemo/ex2demo.ini`. Finally, it calls `gWatchApp.fini()` and `ExApp::fini()` in that order. Look for `WatchGui::cleanup` and `fini(0)` in the normal shutdown log.
 
-The application keeps running if `mkfifo` fails because the path already exists. Leave the existing entry in place and use standard input. During shutdown, `fini_fifo()` compares the device and inode numbers of the open file with those of the current path. It removes the entry only if both numbers match. Use `halt` here because the immediate exit path taken by `Ctrl+C` can skip settings persistence and FIFO cleanup.
+The application keeps running if `mkfifo` fails because the path already exists. Leave the existing entry in place and send commands to standard input. During shutdown, `fini_fifo()` compares the device and inode numbers of the open file with those of the current path. It removes the entry only if both numbers match. Use `halt` for this exercise. Pressing `Ctrl+C` can exit immediately, skipping both the settings save and FIFO cleanup.
 
 ## Wrapping up
 
 Standard input and the FIFO share the last command. Send `enum` to the FIFO from the second terminal, then enter a blank line in the first terminal to see the widget tree again. On `halt`, the app cleans up the FIFO it created and saves its settings.
 
-This concludes the appdemo commentary. The example that adds libextk widgets continues in the [appdemo2 commentary](appdemo2-01.md). Thank you for reading to the end.
+This concludes the appdemo code walkthrough. The [appdemo2 walkthrough](appdemo2-01.md) explores an example that also uses libextk widgets. Thank you for reading to the end.
 
 [Previous · 05](appdemo-05.md) · [App contents](appdemo.md) · [App index](README.md)

@@ -3,8 +3,8 @@
 [English](README.en.md)
 
 콘솔 앱은 [libec2](../../libex2/CORE.md)로 통신과 이벤트를 처리합니다.
-사용자 경험(UX)을 구현하는 앱은 [libex2](../../libex2/extk/extk2.h)로 같은 API를 사용하면서
-입력을 위젯에 전달하고 화면을 갱신합니다.
+그래픽 앱은 [libex2](../../libex2/extk/extk2.h)에서 같은 API로 통신과 이벤트를 처리합니다.
+`libex2`는 위젯에 입력을 전달하고 화면도 갱신합니다.
 버튼, 리스트뷰와 대화상자가 필요하면 [libextk](../../libex2/exux/README.md)를 함께 사용합니다.
 
 [통합 설계와 이관 안내](../devnote/22_Integrated_Design.md)에서 라이브러리 선택과 위젯 계층을,
@@ -40,7 +40,7 @@
 
 ## App
 
-앱별 코드 해설은 통신 요청이나 화면 입력이 어떤 함수를 거쳐 처리되는지 설명합니다. 각 편에서는 상태를 저장하는 자료구조와 처리 알고리즘을 소스 코드와 함께 살펴봅니다.
+앱별 코드 해설에서는 통신 요청이나 화면 입력을 처리하는 함수를 호출 순서대로 따라갑니다. 각 편의 소스 코드에서 앱이 상태를 저장하는 자료구조와 데이터를 처리하는 알고리즘을 확인하면 됩니다.
 
 - [appcore](ko/app/appcore.md)는 GUI 없이 `libec2`의 이벤트 처리와 통신을 시험합니다. [TCP 왕복 (Korean)](ko/app/appcore-01.md) · [TCP round trip (English)](en/app/appcore-01.md)
 - [appdemo](ko/app/appdemo.md)에서 기본 위젯 트리, 이벤트, 메뉴와 팝업을 살펴보면 됩니다. [EXGL 팩과 빌드 설정 (Korean)](ko/app/appdemo.md#exgl) · [EXGL packs and build options (English)](en/app/appdemo.md#exgl) · [코드 해설 목차 (Korean)](ko/app/appdemo.md#구현-따라가기) · [Code walkthroughs (English)](en/app/appdemo.md#implementation-walkthrough)

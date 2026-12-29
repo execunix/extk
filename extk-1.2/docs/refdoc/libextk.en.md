@@ -6,6 +6,8 @@
 
 ## 2026-12-29 · Shared widgets, drawing, and message delivery
 
+- [ExDoc](en/api/ClassHierarchy.md#libextk) looks up IDs in the current widget tree. `ExBasic::setId()` reports success or failure and preserves the old name and ID on failure. A failed child factory leaves the previous screen and shared resources in place. Run the [builder](en/app/extkbldr.md#description) with `gen` again to apply properties and the first layout in the same order as the XML loader.
+- [List views](en/api/ExListView.md) use the document’s default font for item names and scroll button labels. The labels also appear when you [render the gallery to PNG](en/app/extkbldr.md#check-the-camera-selection-and-placement-tool). Since `ExListView` now retains document resources, rebuild `libextk` and apps that use list views with the same headers.
 - The [integrated design](../devnote/en/22_Integrated_Design.md) pairs `<excu2.h>` with `libec2` for console apps and `<extk2.h>` with `libex2` for GUI apps. `libextk` provides the [shared widgets](../../libex2/exux/exux2.h) and the [builder runtime](../../libex2/exux/exbuilder.h). The sources, build rules, and tests are in [libex2/exux/](../../libex2/exux/).
 - The [widget hierarchy](en/api/ClassHierarchy.md#libextk) follows `ExWidget` → `ExBasic` → `ExLabel` → `ExButton`. [ExLabel](en/api/ExButton.md#setsrc) manages `src` and `fit`. XML `<Image>` and `<Label>` create an `ExLabel`, and `<Button>` creates an `ExXmlButton`. After regenerating the files with the [builder](en/app/extkbldr.md#files), update the first argument of user handlers to `ExBasic&`.
 - [ExEvCnt](en/api/ExEvCnt.md) accumulates signals across threads. [ExEvent](../../libex2/exux/excore.h) identifies the widget events `Click`, `Change`, `Press`, and `Release`. Only GUI builds provide [modal loops](en/api/ExWatch.md#beginmodal).
@@ -38,153 +40,153 @@
 
 ## 2026-12-24 · ExLink rename and stream·socket API
 
-- Changed `ExConnection` to [ExLink](en/api/ExLink.md). `ExWidget::connect()` became [link()](en/api/ExWidget.md#link), `connected()` and `disconnect()` became [linked()](en/api/ExLink.md#linked) and [unlink()](en/api/ExLink.md#unlink), and `ExButton::connectGroup()` became [linkGroup()](en/api/ExButton.md#linkgroup).
-- The connection and life management files are [exlink.h](../../libex2/excu/exlink.h) and [exlink.cpp](../../libex2/excu/exlink.cpp). Change the code that contains the individual headers to `#include <exlink.h>`. `ExLifetime` and `ExWeakLifetime` were reduced to [ExLife](en/api/ExLife.md) and [ExWeakLife](en/api/ExWeakLife.md).
-- We changed the descriptor type `ExOsFd` that registers with `ExWatch` to `ExIoFd`, and added `ExIoFdNone`, which represents an unopened value.
-- [ExStream](en/api/ExStream.md) and [ExSerial](en/api/ExSerial.md) handle pipes and serial ports. [ExSocket](en/api/ExSocket.md), [ExServer](en/api/ExServer.md), and [ExDatagram](en/api/ExDatagram.md) handle TCP, UDP, and local sockets. All perform nonblocking I/O on the watch thread and send events to a single receiver registered with [ExIoHandle::link()](en/api/ExIoHandle.md#link).
+- [ExLink](en/api/ExLink.md) replaces `ExConnection`. `ExWidget::connect()` became [link()](en/api/ExWidget.md#link), `connected()` became [linked()](en/api/ExLink.md#linked), `disconnect()` became [unlink()](en/api/ExLink.md#unlink), and `ExButton::connectGroup()` became [linkGroup()](en/api/ExButton.md#linkgroup).
+- [exlink.h](../../libex2/excu/exlink.h) and [exlink.cpp](../../libex2/excu/exlink.cpp) handle connections and lifetimes. If you include the header directly, use `#include <exlink.h>`. The shorter names for `ExLifetime` and `ExWeakLifetime` are [ExLife](en/api/ExLife.md) and [ExWeakLife](en/api/ExWeakLife.md).
+- `ExIoFd` replaces `ExOsFd` as the descriptor type registered with `ExWatch`. `ExIoFdNone` denotes an unopened descriptor.
+- [ExStream](en/api/ExStream.md) and [ExSerial](en/api/ExSerial.md) handle pipes and serial ports. [ExSocket](en/api/ExSocket.md), [ExServer](en/api/ExServer.md), and [ExDatagram](en/api/ExDatagram.md) handle TCP, UDP, and local sockets. All use nonblocking I/O on the watch thread and deliver events to a single receiver registered with [ExIoHandle::link()](en/api/ExIoHandle.md#link).
 - `ExSerial`, `ExSocket`, and `ExDatagram` derive from `ExStream`, so one receiver taking an `ExStream*` can handle all three. Each `ExDatagram::write()` sends one datagram to the peer specified by [setPeer()](en/api/ExDatagram.md#setpeer). [exserial.h](../../libex2/excu/exserial.h) declares `ExSerial`.
 - This version stored stream input in a fixed 64 KiB ring buffer (`tmemfifo`). The callback registered with [linkFramer()](en/api/ExStream.md#linkframer) determines the packet length. The stream delivers one `Readable` event per packet. `ExDatagram` frames packets within each datagram and drops input if no framer is present. `ExIoEvent` gained a `size` field.
 - Windows gained support for streams and sockets. Files, pipes, and serial ports use overlapped I/O. Sockets register with the watch through `WSAEventSelect()`. Events match those on Linux. Use [getModel()](en/api/ExIoHandle.md#getmodel) to identify the I/O model. MinGW builds link `ws2_32`. The Windows build and runtime were unverified at the time of this change.
-- Derived classes can replace the I/O procedure with [setIoProc()](en/api/ExIoHandle.md#derived-handles). The default `ExStream::onIo()` handles buffering through `onReady()` and `onOverlapped()`. `ExServer` uses `onAccept()`. Overriding the virtual `onIo()` function is deprecated.
+- A derived class can replace the watch’s I/O handler with [setIoProc()](en/api/ExIoHandle.md#derived-handles). The default `ExStream::onIo()` uses `onReady()` and `onOverlapped()` for buffering. `ExServer` uses `onAccept()`. Derived classes no longer override a virtual `onIo()`.
 - The wait procedure delivers `ExIoEvent::Timeout` if the handle transfers no data for the interval set by [setWaitTimeout()](en/api/ExIoHandle.md#setwaittimeout). Only actual reads or writes update the deadline. If the timer fires early, it reschedules itself for the remaining interval. Use `setWaitProc()` to replace the wait procedure.
-- Added [ExGate](en/api/ExGate.md) for a single listener to [exlink.h](../../libex2/excu/exlink.h). Provides [block()](en/api/ExGate.md#block) and `unblock()` to block calls while maintaining connections. [ExGateOf](en/api/ExGate.md#exgateof) checks when compiling the type of callback, and also connects to a lambda that is tied to its lifetime. Lambda and generic functions are also accepted, and Lambda, which returns `bool` to prevent `true` from being interpreted as `Ex_Remove`, rejects it as a compilation error. [ExWeakLife](en/api/ExWeakLife.md#exweaklife) is implicitly converted from `ExLife`, so you can pass `ExLife` directly to where you receive the token. The receiver of `ExIoHandle` and the framer of `ExStream` use this. `ExSocket` adds [adopt()](en/api/ExSocket.md#adopt) to receive connected sockets.
-- [ExHost](en/api/ExHost.md#input-gates)'s `onKey`, `onButton`, `onPointerDown`, `onCloseRequest`, `onFrame` and `onResize` have been changed from `std::function` to `ExGateOf` gates. Instead of `host.onKey = ...`, like `host.onKey.link(view.lifetime(), [&view](ExHost*, ExHostKey* e) { ... })`, it binds to the life of the receiver, and when the receiver disappears, the connection is automatically disconnected. The return value is passed to the output fields of the argument structure (`ExHostKey::consumed`, `ExHostClose::allow`). The return value of `onButton` is not used. `_main.cpp` in a previously created project should replace the `host.onResize` line with a new format. `ExHost` and `ExProjectView` added `lifetime()`.
-- [ExTimer](en/api/ExTimer.md) manages the callback and receiver lifetime through an internal `ExGate`. Returning `Ex_Remove` stops repetition and preserves the connection. This change removed the protected `callback` member and increased the x86-64 object size from 136 B to 152 B at the time.
+- [ExGate](en/api/ExGate.md) in [exlink.h](../../libex2/excu/exlink.h) supports a single listener. Use [block()](en/api/ExGate.md#block) and `unblock()` to suspend and resume calls while keeping the connection. [ExGateOf](en/api/ExGate.md#exgateof) checks callback types at compile time and supports lifetime-bound lambdas, move-only lambdas, and ordinary functions. It rejects lambdas that return `bool` at compile time to prevent `true` from being interpreted as `Ex_Remove`. Because `ExLife` converts implicitly to [ExWeakLife](en/api/ExWeakLife.md#exweaklife), you can pass `ExLife` directly where a token is expected. The `ExIoHandle` receiver and the `ExStream` framer use this conversion. `ExSocket` gained [adopt()](en/api/ExSocket.md#adopt) for taking ownership of a connected socket.
+- The [ExHost](en/api/ExHost.md#input-gates) callbacks `onKey`, `onButton`, `onPointerDown`, `onCloseRequest`, `onFrame`, and `onResize` now use `ExGateOf` in place of `std::function`. Replace assignments such as `host.onKey = ...` with `host.onKey.link(view.lifetime(), [&view](ExHost*, ExHostKey* e) { ... })` to disconnect automatically when the receiver is destroyed. Return results in the event’s output fields (`ExHostKey::consumed` and `ExHostClose::allow`). The unused return value of `onButton` was removed. Update the `host.onResize` line in previously generated `_main.cpp` files. Both `ExHost` and `ExProjectView` now expose `lifetime()`.
+- [ExTimer](en/api/ExTimer.md) uses an internal `ExGate` to manage the callback and its link to the receiver’s lifetime. As before, returning `Ex_Remove` stops repetition and preserves the connection. Removing the protected `callback` member and adopting `ExGate` changed the x86-64 object size from 136 B to 152 B at the time.
 - Streams now report discarded data through [`ExIoEvent::Dropped`](en/api/ExIoHandle.md#exioevent). `size` gives the number of bytes discarded. `error` gives the reason — `EMSGSIZE` for a packet that cannot be completed, `EBADMSG` for an unframed tail in a datagram, `ENOMSG` for a datagram stream without a framer, or the OS error for a rejected queued datagram. Previously only `getError()` recorded the error.
 - Inside a framer, inspect data with [peek()](en/api/ExStream.md#peek). Calls to `read()`, `readAll()`, and `skip()` fail with `EBUSY`. A call to `close()` takes effect after the framer returns.
 - Added [ExIoFifo](en/api/ExIoFifo.md) for interprocess communication. It uses a POSIX FIFO on Linux and a named pipe on Windows, and serves as an example of a derived stream.
-- Windows overlapped I/O's read and write progress logic to the [ExIoOverlap](en/api/ExIoOverlap.md) engine ([exoverlap.h](../../libex2/excu/exoverlap.h)). OS calls are handled by replaceable `Port`, so you can also test them on Linux with fake ports. If you reap the results of another task that ended in a write or read call outside of `ExStream`, set the event again when you start the next task. In this case, the watch could not wake up, causing the input or the next output to be delayed. Canceling a task only applies to two tasks in the stream itself.
-- `tmemfifo` checks if the element type is trivially copyable or when compiling from any build. Previously, only debug build tested standard layouts. `at()` checks the range in the debug build.
-- Class and function names have been changed, so rebuild your library and apps together. I also added new files to the Visual Studio project.
+- The [ExIoOverlap](en/api/ExIoOverlap.md) engine ([exoverlap.h](../../libex2/excu/exoverlap.h)) now manages overlapped reads and writes on Windows. A replaceable `Port` handles OS calls, so a test double can simulate them on Linux. If a read or write outside `ExStream` collects the result of another completed operation, the next operation sets the event again. Previously, the watch could miss the wakeup and delay input or the next write. Cancellation affects only the stream’s own two operations.
+- Every build checks at compile time that the element type of `tmemfifo` is trivially copyable. Earlier versions checked only for standard layout and only in debug builds. The `at()` bounds check still runs in debug builds.
+- Rebuild libraries and apps together after the class and function renames. The Visual Studio projects now include the new files.
 
 ## 2026-12-20 · Korean and English Reference and Practice Example Update
 
-- [Text Placement](en/api/ExTextLayout.md#shape) lists the platform-specific defaults and fixed width placement rules. [Hangul Jamo and NFC examples](en/api/ExTextLayout.md#check-hangul-and-nfc) examines the UTF-8 bytes boundary and normalization results of the original text.
-- [Application manuals](en/app/README.md) and [EXTK.API Practice](../extk.api/intro/en/README.md) reflect build path, focus movement, input recording and screen update behavior.
+- [Text layout](en/api/ExTextLayout.md#shape) describes platform defaults and fixed-width layout rules. The [Hangul jamo and NFC examples](en/api/ExTextLayout.md#check-hangul-and-nfc) check UTF-8 byte boundaries in the original text and the results of normalization.
+- The [application manuals](en/app/README.md) and [EXTK.API tutorials](../extk.api/intro/en/README.md) now cover build paths, focus navigation, input recording, and screen updates.
 
 ## 2026-12-20 · apptetris Windows Project
 
-- [Visual Studio 2022 and 2026 solutions](en/app/apptetris.md#build-and-run-on-windows) added the `apptetris` project. You can open game windows in x64 Debug and Release, or save the initial screen as PNG with `--snapshot`.
+- The [Visual Studio 2022 and 2026 solutions](en/app/apptetris.md#build-and-run-on-windows) now include `apptetris`. Both x64 Debug and Release builds can open the game window or save the initial screen as a PNG with `--snapshot`.
 
 ## 2026-12-20 · Set up text placement in Visual Studio
 
-- The default configuration for Visual Studio 2022 and 2026 uses the built-in ICU and Cairo on Windows 10 version 1903 and later. With [HarfBuzz build options](../../appdemo2/README.en.md#building-on-windows), you can select the existing FreeType glyph placement. Linux, i.MX8 and MSYS2 continue to use HarfBuzz.
+- Visual Studio 2022 and 2026 use Cairo and the built-in ICU by default on Windows 10 version 1903 and later. The [HarfBuzz build option](../../appdemo2/README.en.md#building-on-windows) selects the existing glyph layout path for FreeType fonts. Linux, i.MX8, and MSYS2 continue to use HarfBuzz.
 
 ## 2026-12-20 · Prevent event handling and storage conflicts
 
-- Fixed a pending event on Linux that would not be deleted or forwarded to the re-registered file descriptor. Windows updates the counter and signal of [ExEvCnt](en/api/ExEvCnt.md) together. Object size changes so you need to rebuild libraries and apps for Windows together.
-- [The Builder](en/app/extkbldr.md) stops saving single-screen XML that you have changed or deleted externally. When you save a project, you also see broken links and overlapping paths. You can check the details in [Regression Test](../../libex2/exux/CHANGELOG.en.md).
+- On Linux, the watch no longer delivers pending events to a file descriptor after removal or re-registration. On Windows, [ExEvCnt](en/api/ExEvCnt.md) updates its counter and signal together. Its size changed, so rebuild the Windows libraries and apps together.
+- The [builder](en/app/extkbldr.md) refuses to overwrite a standalone screen XML file that another program has changed or deleted. When saving a project, it also checks for broken links and conflicting output paths. See the [regression tests](../../libex2/exux/CHANGELOG.en.md) for details.
 
 ## 2026-12-20 · X11 Window event and Cairo wrapper
 
-- In [onXeventSample()](en/api/Global.md#onxeventsample), the [appdemo](en/app/appdemo.md) passes the key, the definitive character, the button, the wheel and the window state changes by window. In [Design](../../appdemo/SDD.en.md), you can check the Xlib queue and the screen update order.
-- [AppCr](en/api/AppCr.md) complements surfaces, devices, patterns, glyphs, PNG streams and FreeType related wrappers. [Cairo Exam](../../libex2/exux/tests/cairo.cpp) and [X11 Test](../../libex2/exux/tests/x11/events.cpp) added. To reflect the structural layout changes, rebuild the core and app together.
+- In [onXeventSample()](en/api/Global.md#onxeventsample), [appdemo](en/app/appdemo.md) routes key events, committed text, button and wheel events, and state changes to the appropriate window. The [design guide](../../appdemo/SDD.en.md) describes the order of Xlib queue processing and screen updates.
+- [AppCr](en/api/AppCr.md) now provides additional wrappers for surfaces, devices, patterns, glyphs, PNG streams, and FreeType. New [Cairo tests](../../libex2/exux/tests/cairo.cpp) and [X11 tests](../../libex2/exux/tests/x11/events.cpp) cover these changes. Rebuild the core and apps together because the structure layout changed.
 
 ## 2026-12-20 · Enter and display Hangul for Linux and Windows
 
-- [Convert Text](en/api/ExIconv.md) and [Window Title](en/api/ExWindow.md#settitle) are handled at the core. Returns an error when reading invalid UTF-8 and XML characters, and supports font, images, and XML in Hangul path.
-- [Common input methods](en/api/ExTextInput.md) distinguishes the combination, determination, and cancellation of XIM and Windows IME. Moved [the Heavens and the Earth](en/api/ExHangulInput.md) to the toolkit. In [appdemo2](en/app/appdemo2.md#description), `gkrry` becomes ‘school’ and `gkRy` becomes ‘under’.
-- [One-line field](en/api/ExTextField.md) and [The Builder](en/app/extkbldr.md#open-and-search-text-files) search for [Find the letter boundary with ICU](en/api/ExTextLayout.md). Decomposition and completion Hangul with the same letter, move and delete, and preserve the original UTF-8 expression.
-- Apps and builders for Windows use [Common make rules](../../mkcore/extk-win32.mk). [Test cases](../../libex2/exux/CHANGELOG.en.md) and [How to check by device](../../libex2/exux/workmemo.en.md#hangul-input-and-display).
+- The core handles [character conversion](en/api/ExIconv.md) and [window titles](en/api/ExWindow.md#settitle). It reports invalid UTF-8 and invalid XML characters and supports Korean paths for fonts, images, and XML files.
+- The [shared input handler](en/api/ExTextInput.md) distinguishes composition, commit, and cancellation in XIM and Windows IME. The toolkit now includes [Dubeolsik and Cheonjiin input](en/api/ExHangulInput.md). In [appdemo2](en/app/appdemo2.md#description), `gkrry` produces ‘학교’ and `gkRy` produces ‘하꾜’.
+- The [single-line text field](en/api/ExTextField.md) and [builder](en/app/extkbldr.md#open-and-search-text-files) use [ICU to find grapheme boundaries](en/api/ExTextLayout.md). Search, navigation, and deletion treat decomposed and precomposed Hangul as the same character while preserving the original UTF-8 representation.
+- Windows apps and the builder use [shared Make rules](../../mkcore/extk-win32.mk). See the [test cases](../../libex2/exux/CHANGELOG.en.md) and [device-specific checks](../../libex2/exux/workmemo.en.md#hangul-input-and-display).
 
 ## 2026-12-20 · ExTk Icons and Text Size
 
-- We have applied the ExTk icon to the menus and windows of [The Builder](en/app/extkbldr.md#description) and modified the character encoding of the broken X11 window.
-- [Text size keyboard shortcut](en/app/extkbldr.md#controls) allows you to resize the design tools and source body respectively and restore the defaults to `Ctrl+0`.
+- The [builder](en/app/extkbldr.md#description) now shows the ExTk icon in its menu and windows. A window title encoding fix on X11 prevents garbled Korean text.
+- [Text size shortcuts](en/app/extkbldr.md#controls) adjust the design tools and source text independently. `Ctrl+0` restores the defaults.
 
 ## 2026-12-20 · extkbldr Dark Style and Text Editor
 
-- In [Left Toolbar](en/app/extkbldr.md#description), you can select File Explorer, Folder Search, widget palette, project settings and preview. Pressing the same icon again folds the view next to it.
-- On Linux, when you open and save files or add resources, select folders and files from within the builder. [Text Editor](en/app/extkbldr.md#examples) displays line numbers and syntax highlighting in UTF-8 files. If you select a search result, it will be moved to the line and column.
-- In [Storage and Validation](../../libex2/exux/workmemo.en.md#editor-and-file-saving), you can see how to prevent simultaneous editing and file replacement of the Design tab and the Text tab.
+- The [left toolbar](en/app/extkbldr.md#description) opens the file explorer, folder search, widget palette, project settings, and preview. Select the same icon again to collapse the adjacent view.
+- On Linux, choose folders and files inside the builder when opening or saving files or adding resources. The [text editor](en/app/extkbldr.md#examples) shows line numbers and highlights syntax in UTF-8 files. Selecting a search result moves the caret to the matching line and column.
+- [Saving and validation](../../libex2/exux/workmemo.en.md#editor-and-file-saving) explains how the editor prevents concurrent edits in the Design and Text tabs and how it replaces files.
 
 ## 2026-12-20 · New screen with extkbldr widget palette
 
-- 19 types can be placed in [Editor](en/app/extkbldr.md), including `ListView`, `Surface`, and `Dialog`. `+ Screen` creates a new screen, and when the window is low, you can change the palette page with arrows and wheels.
+- The [editor](en/app/extkbldr.md) can place 19 widget types, including `ListView`, `Surface`, and `Dialog`. Use `+ Screen` to create a screen. When the window is too short to show the entire palette, use the arrows or mouse wheel to change pages.
 - The [gallery](../../extkbldr/ui/widgets.xml) shows [20 widgets](../../extkbldr/WIDGETS.md). The [toolkit class hierarchy](en/api/ClassHierarchy.md#libextk) and [C++ examples](../../libex2/exux/README.en.md#connecting-the-palette-to-c-widgets) map XML widgets to their C++ classes.
 
 ## 2026-12-20 · Core and Toolkit class hierarchy
 
-- [the Core Layer](en/api/ClassHierarchy.md#libex2) and [Toolkit class hierarchy](en/api/ClassHierarchy.md#libextk) were added with [English Version](en/api/ClassHierarchy.md). In [C++17 examples](en/api/ClassHierarchy.md#examples), you can compare the base classes of `ExButton` and `ExXmlButton` on the same panel.
-- In [Development notes](../devnote/en/README.md) we have compiled the update process, performance measurement examples and regression verification procedures for the current API and dedicated canvas.
+- The [core](en/api/ClassHierarchy.md#libex2) and [toolkit](en/api/ClassHierarchy.md#libextk) class diagrams now include an [English edition](en/api/ClassHierarchy.md). The [C++17 examples](en/api/ClassHierarchy.md#examples) compare the base classes of `ExButton` and `ExXmlButton` on the same panel.
+- The [development notes](../devnote/en/README.md) describe the current API, the update sequence for dedicated canvases, performance measurements, and regression tests.
 
 ## 2026-12-20 · Change connection and life management file names
 
-- I changed the name of the connection and life management files to `exbind.h` and `exbind.cpp`. Change the code that contains the individual headers to `#include <exbind.h>`. The code that uses `<extk2.h>` and the public APIs in `ExConnection`, `ExLifetime`, and `ExWeakLifetime` remain.
+- The connection and lifetime management files were renamed to `exbind.h` and `exbind.cpp`. At this revision, code that included the individual header needed `#include <exbind.h>`. Code using `<extk2.h>` and the public APIs of `ExConnection`, `ExLifetime`, and `ExWeakLifetime` remained unchanged.
 
 ## 2026-12-20 · ExWindow Full Screen Display
 
-- With [ExWindow::showFullScreen()](en/api/ExWindow.md#showfullscreen), you can display a window full-screen from the start or switch existing windows. The hidden window will be displayed again with the same handle, and repeat calls will retain the entire screen.
-- Use the full monitor area on Windows and the root window size on X11. fb0 uses the logical size specified in `ExApp::smSize`, otherwise it retains the existing logical resolution.
-- [ExWindow::isFullScreen()](en/api/ExWindow.md#isfullscreen) returns the status of the request recorded in `ExWindow`. In X11, the window manager can handle resizing asynchronous. `ExWindow`'s internal state has been added, so build your library and apps back to the same header.
+- [ExWindow::showFullScreen()](en/api/ExWindow.md#showfullscreen) can open a window in full-screen mode or switch an existing window to that mode. It reuses the same handle when showing a hidden window. Repeated calls keep the window in full-screen mode.
+- Full-screen mode uses the entire monitor on Windows and the root window dimensions on X11. The fb0 backend uses the logical size in `ExApp::smSize` or keeps the current logical resolution if no size is set.
+- [ExWindow::isFullScreen()](en/api/ExWindow.md#isfullscreen) reports the request state stored in `ExWindow`. On X11, the window manager may resize the window asynchronously. Rebuild the libraries and apps with matching headers because `ExWindow` gained internal state.
 
 ## 2026-12-20 · Buttons and button groups available from libextk
 
-- I moved [ExButton](en/api/ExButton.md) to [exbutton.h](../../libex2/exux/exbutton.h) and [exbutton.cpp](../../libex2/exux/exbutton.cpp). Apps that use the button include [exux2.h](../../libex2/exux/exux2.h) and rebuild the library and apps together. The static linking order is `libextk` and `libex2`.
-- [ExButtonGroup::addButton()](en/api/ExButtonGroup.md#addbutton) gets `ExButton*`. The [ExButton::connectGroup()](en/api/ExButton.md#linkgroup) maintains existing actions that connect only one group to a button.
-- [Listener Connection Example](en/api/ExLink.md#examples) and [Focus Moving Example](en/api/ExFocusScope.md#examples) use `ExWidget`. Both examples can only be used with [extk2.h](../../libex2/extk/extk2.h) and `libex2`.
+- [ExButton](en/api/ExButton.md) moved to [exbutton.h](../../libex2/exux/exbutton.h) and [exbutton.cpp](../../libex2/exux/exbutton.cpp). Apps that use buttons must include [exux2.h](../../libex2/exux/exux2.h). Rebuild the libraries and apps together. For static linking, list `libextk` before `libex2`.
+- [ExButtonGroup::addButton()](en/api/ExButtonGroup.md#addbutton) accepts an `ExButton*`. [ExButton::connectGroup()](en/api/ExButton.md#linkgroup) still allows each button to belong to only one group.
+- The [listener connection](en/api/ExLink.md#examples) and [focus navigation](en/api/ExFocusScope.md#examples) examples use `ExWidget`. Both require only [extk2.h](../../libex2/extk/extk2.h) and `libex2`.
 
 ## 2026-12-20 · libex2 core API and source location unified
 
-- [Moving focus](en/api/ExFocusScope.md), [Screen Coordinate Conversion](en/api/ExScreenTransform.md), [Connect the listener](en/api/ExLink.md) and [Lifecycle Management](en/api/ExLife.md) moved to `libex2/`. Use the `ex` prefix for implementation files and headers, and `Ex` prefix for public classes.
-- [ExWidget::connect()](en/api/ExWidget.md#link) returns `ExConnection`. The regular receiver owns the `ExLifetime` and passes the [ExWeakLifetime](en/api/ExWeakLife.md) token to the listener, timer, and message.
-- At the time, we added [connectGroup()](en/api/ExButton.md#linkgroup) to the button we moved to the core so that the button does not rely directly on group implementations. Use the existing [ExButtonGroup::addButton()](en/api/ExButtonGroup.md#addbutton) to register a button with a group.
-- Apps that use only the default widget can be built with [extk2.h](../../libex2/extk/extk2.h) and `libex2`. Extensions such as [ExButtonGroup](en/api/ExButtonGroup.md) and [ExDialog](en/api/ExDialog.md) are provided by `libextk`. The class name and function signature have been changed, so rebuild the library and apps together.
+- [Focus navigation](en/api/ExFocusScope.md), [screen coordinate conversion](en/api/ExScreenTransform.md), [listener connections](en/api/ExLink.md), and [lifetime management](en/api/ExLife.md) moved to `libex2/`. Implementation files and headers use the `ex` prefix. Public classes use `Ex`.
+- [ExWidget::connect()](en/api/ExWidget.md#link) returns an `ExConnection`. A regular receiver owns an `ExLifetime` and passes an [ExWeakLifetime](en/api/ExWeakLife.md) token to listeners, timers, and messages.
+- At this stage, the button moved into the core and gained [connectGroup()](en/api/ExButton.md#linkgroup) to avoid a direct dependency on the group implementation. Apps continued to register buttons with [ExButtonGroup::addButton()](en/api/ExButtonGroup.md#addbutton).
+- Apps using only the base widget can build with [extk2.h](../../libex2/extk/extk2.h) and `libex2`. The `libextk` library provides extensions such as [ExButtonGroup](en/api/ExButtonGroup.md) and [ExDialog](en/api/ExDialog.md). Rebuild the libraries and apps together after the class names and function signatures change.
 
 ## 2026-12-20 · appdemo2 animation and Windows support
 
-- [Robot Animation](../../appdemo2/src/view/wgtpages.cpp) prepares the next frame with [ExSurface](en/api/ExSurface.md). The worker uses only the position and color copy. The GUI displays the prepared frame and draws the delayed frame directly.
-- [Build for Windows](../../appdemo2/win32.mk) and [Regression tests](../../libex2/exux/tests/appdemo2/win32.cpp) added. Check the window's initial client size, resize, clear mouse capture, wheel coordinates, relink named pipes, and Hangul filenames.
-- [Create Window](en/api/ExWindow.md#showwindow) distinguishes between the first display and the previous display state. Windows also preserves [Internal message](en/api/Global.md#expostmessage)'s coordinates and input cancel flag, and native input is treated as Unicode.
-- [appdemo2](en/app/appdemo2.md) outputs the update region from Windows to GDI. Lock and replace configuration files, and protect existing files when recording and PNG are created.
+- The [robot animation](../../appdemo2/src/view/wgtpages.cpp) uses [ExSurface](en/api/ExSurface.md) to prepare the next frame. The worker uses copies of the pose and colors. The GUI displays the completed frame or draws the pose directly if the frame is late.
+- The [Windows build](../../appdemo2/win32.mk) and [regression tests](../../libex2/exux/tests/appdemo2/win32.cpp) cover initial client dimensions, resizing, loss of mouse capture, wheel coordinates, named pipe reconnection, and Korean filenames.
+- [Window creation](en/api/ExWindow.md#showwindow) distinguishes the first display from a previously saved display state. Windows now preserves coordinates and input cancellation flags in [internal messages](en/api/Global.md#expostmessage) and processes native input as Unicode.
+- On Windows, [appdemo2](en/app/appdemo2.md) uses GDI to present the updated region. It locks and replaces the settings file and protects existing files when creating recordings and PNGs.
 - Standardized list view terminology and the order of tutorial steps, and documented [illustration, publication, and indexing guidelines](web/README.en.md).
 
 ## 2026-12-20 · C++ declaration and license unification
 
 - Applied the [common copyright and license notice](../../libex2/extk/exwidget.h) to C/C++ sources and headers in the libraries and apps. Retained third-party notices.
-- In [The widget tree](../../libex2/extk/exwidget.h) and [Toolkit widget](../../libex2/exux/exbasic.h), it is a read-only object that allows viewing of children, siblings, IDs, widgets, and selected radio buttons.
-- The exception specifications for coordinate calculations and status lookups have been compiled. The combo box and popup pass an exception to the caller if the listener enrollment fails during creation. [Verification Code](../../libex2/exux/tests/test.cpp) verifies read-only return types and exception specifications.
-- `const`, `noexcept`, and `override` are reflected in the Korean-English function signature connected to [API index](en/api/README.md). build again apps and libraries using the changed C++ member function with the same header.
+- Const objects now support queries for children, siblings, widgets by ID, and selected radio buttons in the [widget tree](../../libex2/extk/exwidget.h) and [toolkit widgets](../../libex2/exux/exbasic.h).
+- Exception specifications now cover coordinate calculations and state queries. If listener registration fails during construction, combo boxes and popups propagate the exception to the caller. The [tests](../../libex2/exux/tests/test.cpp) check const return types and exception specifications.
+- The Korean and English function signatures linked from the [API index](en/api/README.md) now include `const`, `noexcept`, and `override`. Rebuild apps and libraries that use the changed C++ member functions with the same headers.
 
 ## 2026-12-20 · Rendering and Frame Transfer
 
 - [ExRender](en/api/ExRender.md) recalculates occlusion from front to back when sibling order or placement changes. A dedicated canvas tracks the region to draw separately from the region to copy to its parent. Existing `render4MT()` entry points use the same GUI thread path.
-- Added [ExSurface](en/api/ExSurface.md). Adopts one of the most recent frames completed by the worker in the GUI. [EGL·GLES Composite Test](../../libex2/exux/tests/gles/composite.cpp) builds as a star target.
-- In [appdemo2](en/app/appdemo2.md), I registered the title bar and the opaque part of the panel. `dp msg` and `dp cbtrk` can track messages and callbacks. The widget path passes up to 255 bytes, and copies the font and the example image together when installing.
-- In [Build settings](../../mkcore/config.mk), we have unified the dependency path of build and sub-Make calls directly. We've added members to `ExCanvas`, so you can rebuild your library and the apps you're using.
+- With [ExSurface](en/api/ExSurface.md), the GUI displays the latest frame the worker has completed. The [EGL and GLES compositing test](../../libex2/exux/tests/gles/composite.cpp) builds as a separate target.
+- [appdemo2](en/app/appdemo2.md) now marks the title bar and opaque parts of the panel as opaque. Use `dp msg` and `dp cbtrk` to trace messages and callbacks. Widget paths can be up to 255 bytes long. Installation copies the fonts and sample images.
+- The [build settings](../../mkcore/config.mk) now use the same dependency paths for direct builds and recursive Make invocations. Rebuild the libraries and apps together because `ExCanvas` gained new members.
 
 ## 2026-12-20 · API and App Example Enhancements
 
-- We added the expected results of the schematics and examples that explain the behavior to the 23 elements of [API reference](en/api/README.md#examples). [Button Placement Example](examples/buttons.cpp) stores two sized PNGs. The [7 basic API examples](en/api/README.md#run-standalone-examples) can be extracted from the document and built right away.
-- In [Application manuals](en/app/README.md), we added a panel display, a list selection before and after, a fixed seed game screen, a builder callback, and a temperature setting screen, and recorded the reproducibility procedure.
+- Diagrams and expected example results now accompany 23 [API entries](en/api/README.md#examples) in both languages. The [button layout example](examples/buttons.cpp) saves PNGs at two sizes. The [seven basic API examples](en/api/README.md#run-standalone-examples) can be extracted from the documentation and built directly.
+- The [app manuals](en/app/README.md) now show how to reproduce the panel display, the list view before and after selection, a game with a fixed seed, a builder callback, and the temperature settings screen.
 
 ## 2026-12-20 · Executable file name by link type
 
-- `_a` is attached to the executable of apps and tools that statically link to `libex2`. No separate suffixes are attached to the shared link. The library file name remains the same.
-- [appdemo2](../../appdemo2/Makefile) makes `appdemo2_fb0_a64_a.bin` from MX8 as the default build, and build with `LINK_LIBEX2_AR=n` to make `appdemo2_fb0_a64.bin`. Both methods use the same object.
+- Apps and tools that link `libex2` statically now add `_a` before the executable’s extension. Shared builds use no extra suffix. Library filenames stay the same.
+- On i.MX8, [appdemo2](../../appdemo2/Makefile) builds `appdemo2_fb0_a64_a.bin` by default and `appdemo2_fb0_a64.bin` with `LINK_LIBEX2_AR=n`. Both builds reuse the same object files.
 
 ## 2026-12-20 · MX8 Cross build
 
-- Cross-build criteria are set to i.MX8 (AArch64, `CONF_SDK=MX8`). The host build does not specify the SDK as it used to.
+- Cross-builds target i.MX8 (AArch64, `CONF_SDK=MX8`). Host builds still omit the SDK setting.
 
 ## 2026-12-19 · Debug and release build path separation
 
-- In [config.mk](../../mkcore/config.mk), the basic build uses `out/dbg/`, `make release` and `RELEASE_BUILD=y` build uses `out/rel/`.
+- [config.mk](../../mkcore/config.mk) uses `out/dbg/` for the default build and `out/rel/` for `make release` and `RELEASE_BUILD=y`.
 - Removed the release-only suffix to unify object directories, executables, and library names in both configurations. For example, an X11 x64 build creates `out/dbg/libextk_x11_x64.a` and `out/rel/libextk_x11_x64.a`, respectively.
-- [Makefile created by the builder](../../extkbldr/src/projectgen.cpp) and run/deploy scripts changed to find the appropriate directory for the configuration. If `OUTDIR` is specified, the route is preferred.
+- The [generated Makefile](../../extkbldr/src/projectgen.cpp) and the launch and deployment scripts now locate the output directory for the selected configuration. An explicit `OUTDIR` takes precedence.
 
 ## 2026-12-19 · Start Development
 
-We started with `libextk`.
+Development of `libextk` began.
 [The first version](../../libex2/exux/exbuilder.h) is `EXLIBVER 0x20261219`.
 
 | Component | Responsibilities | Public header |
 | --- | --- | --- |
-| [libex2](../../libex2/) | Convert screen coordinates with default widget, window, event, timer, focus | [extk2.h](../../libex2/extk/extk2.h) |
-| [libextk](../../libex2/exux/README.en.md) | Button and button group, layout, list view, dialog, text input and resource management | [exux2.h](../../libex2/exux/exux2.h) |
-| Builder Runtime | Load XML screens and projects, generate C++ code, manage windows and output PNG | [exbuilder.h](../../libex2/exux/exbuilder.h) |
+| [libex2](../../libex2/) | Base widgets, windows, events, timers, focus, and screen coordinate conversion | [extk2.h](../../libex2/extk/extk2.h) |
+| [libextk](../../libex2/exux/README.en.md) | Buttons, button groups, layouts, list views, dialogs, text input, and resource management | [exux2.h](../../libex2/exux/exux2.h) |
+| Builder runtime | Load XML screens and projects, generate C++ code, manage windows, and write PNG files | [exbuilder.h](../../libex2/exux/exbuilder.h) |
 
-At the start of development, [extkbldr](en/app/extkbldr.md) supported screen editing, previewing and code generation with 17 standard widgets.
-[appdemo](en/app/appdemo.md) handles default widgets and events, [appdemo2](en/app/appdemo2.md) lists and configuration dialogs, and [apptetris](en/app/apptetris.md) uses window resizing and timer.
+The first version of [extkbldr](en/app/extkbldr.md) supported 17 standard widgets for screen editing, preview, and code generation.
+[appdemo](en/app/appdemo.md) demonstrates base widgets and event handling, [appdemo2](en/app/appdemo2.md) shows a list view and settings dialog, and [apptetris](en/app/apptetris.md) illustrates window resizing and timers.
 
 [Build and test](../../libex2/exux/README.en.md#building-and-testing) · [Regression test](../../libex2/exux/CHANGELOG.en.md#regression-tests)

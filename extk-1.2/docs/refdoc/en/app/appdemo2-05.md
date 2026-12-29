@@ -44,7 +44,7 @@ Click **Save** in A's user list view as well. `askModal()` returns the list via 
 | B's `current.users` | Demo User · Observer | None |
 | A's saved `latest.users` | Demo User · Operator | 한글 · Operator |
 
-B changed the list, and the latest version differs from both its baseline and its edit. The result is `UserConflict`. B adopts the latest list in memory, so reopening it shows `한글`. Reapply the role change there and save. For a file `Error`, B restores the previous list retained during the swap. Check whether the working directory allows creation of both the lock file and the temporary file.
+B also edited the list. The latest version on disk differs from both B’s original list and its edited copy, so the save returns `UserConflict`. B loads the latest list. Reopen the user list view in B, check for `한글`, then reapply the role change and save. For a file `Error`, B restores the previous list retained during the swap. Check whether the working directory allows creation of both the lock file and the temporary file.
 
 ## Wrapping up
 

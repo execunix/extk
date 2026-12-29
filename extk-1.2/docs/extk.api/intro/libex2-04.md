@@ -104,7 +104,7 @@ void present(ExWindow& window, void (*send)(ExCanvas*, const ExBox&)) {
 
 ![내용 변경으로 등록한 가시 영역과 위치 변경으로 노출된 영역을 합쳐 출력하는 순서](img/libex2-04-01-update-flow.svg)
 
-[`ExWindow::flush()`](../../../libex2/extk/exwindow.cpp)는 등록된 `flushFunc`를 호출합니다. 출력 함수에서는 `render(painted)`가 반환된 뒤 `painted`를 확인해야 새로 드러난 부분까지 출력할 수 있습니다.
+[`ExWindow::flush()`](../../../libex2/extk/exwindow.cpp)는 등록된 `flushFunc`를 호출합니다. 출력 함수에서 `render(painted)`가 0을 반환한 뒤 `painted`를 확인하면 새로 드러난 부분까지 출력할 수 있습니다. 렌더링에 실패하면 전송을 건너뛰고 다음 호출에서 전체 영역을 다시 그립니다.
 
 `ExApp::runGui()`에서는 `exWatchDisp`가 [GUI 루프](../../../libex2/extk/exmodal.cpp)를 실행합니다. 한 회차에 메시지를 최대 64건 처리하고 만료된 타이머를 최대 64개 호출합니다. 루프가 계속 실행 중이고 메인 윈도우가 있으면 `mainWnd->flush()`를 한 번 호출해 그동안 쌓인 변경을 함께 그립니다.
 
@@ -232,7 +232,7 @@ int main() {
 
 ### 8.3 불투명일 때는 빠른 경로로 그리기
 
-[`ExImage::blitRgb()`](../../../libex2/extk/eximage.cpp)는 알파 바이트를 포함한 32비트 픽셀을 그대로 복사합니다. 배경 이미지가 완전히 불투명하고 원래 크기로 그릴 때 사용합니다. 원본과 대상 버퍼는 서로 겹치면 안 됩니다. 아래 예제는 이미지 왼쪽 위를 윈도우 좌표 `origin`에 놓고 이미지가 `damage` 전체를 덮는 경우입니다.
+[`ExImage::blitRgb()`](../../../libex2/extk/eximage.h)는 알파 바이트를 포함한 32비트 픽셀을 그대로 복사합니다. 배경 이미지가 완전히 불투명하고 원래 크기로 그릴 때 사용합니다. 원본과 대상 버퍼는 서로 겹치면 안 됩니다. 아래 예제는 이미지 왼쪽 위를 윈도우 좌표 `origin`에 놓고 이미지가 `damage` 전체를 덮는 경우입니다.
 
 ```cpp
 #include <extk2.h>
@@ -317,7 +317,7 @@ bool copyLayer(ExCanvas* target, const ExWgtRes* w, const ExRegion* damage) {
 
 | 항목 | 내용 |
 | --- | --- |
-| 불투명 영역 지정 오류 | 불투명 영역 안에 그리지 않거나 반투명으로 그린 픽셀이 있으면 이전 프레임이 남습니다. 확실하지 않으면 표시하지 말아주세요. |
+| 불투명 영역 지정 오류 | 불투명 영역 안에 그리지 않거나 반투명으로 그린 픽셀이 있으면 이전 프레임이 남습니다. 모든 픽셀을 불투명하게 그릴지 확실하지 않으면 불투명 영역으로 지정하지 않습니다. |
 | 그리기 함수 안에서의 범위 | `Exgl cr(canvas, damage)`는 그릴 범위를 `damage`로 제한합니다. `canvas->gc`에 직접 쓸 때는 `damage->boxes` 안에서만 써주세요. |
 | `damage()`의 반환 | 숨김 플래그가 있으면 `uint32(-1)`, 이미 갱신 예정이거나 `visualRgn`이 비면 1, 새로 등록하면 0입니다. 이동 중인 자체 캔버스는 1을 반환해도 재계산을 요청할 수 있습니다. |
 | 좌표계 | `area`는 부모 기준, `extent`, `visualRgn`, `damage`는 윈도우 기준, `opaqueRgn`은 위젯 기준입니다. 캔버스 메모리를 직접 다룰 때는 `canvas->origin`을 빼주세요. |

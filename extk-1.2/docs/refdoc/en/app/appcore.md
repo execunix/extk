@@ -2,7 +2,7 @@
 
 [App index](README.md) · [API index](../api/README.md) · [Examples](#examples) · [한국어](../../ko/app/appcore.md)
 
-`appcore` is a console app for testing watches, callbacks, timers, and communication in `libec2`. Run the server and client in one process or in separate processes. Connect [appdemo](appdemo.md#appcore) to the server to view communication statistics on screen.
+`appcore` is a console app for testing watches, callbacks, timers, and communication in `libec2`. The server and client can run in the same process or in separate processes. Connecting [appdemo](appdemo.md#appcore) to the server displays the communication statistics on screen.
 
 ## Implementation walkthrough
 
@@ -62,14 +62,14 @@ The server assembles frames and checks session and sequence numbers separately f
 | `--host IP`, `--port N` | The IP address defaults to `127.0.0.1`. TCP defaults to port 5000 and UDP to 5001. Set the server port to `0` to let the OS choose one. The client also accepts IPv6 endpoints such as `--client [::1]:5000`. |
 | `--path NAME` | Specify the socket path, pipe base name, or serial port name for a `local`, `fifo`, or `serial` server or client. Omit the option for self-tests. |
 | `--baud N` | Select a rate supported by the serial device. The default is 115200 baud. |
-| `--count N` | The default is 100 iterations, or 10 per timer for the `timer` test. The server counts incoming requests across sessions. The server default of `0` removes the request limit. |
+| `--count N` | Tests default to 100 iterations, or 10 per timer for `timer`. The server counts requests across all sessions. Its default of `0` sets no request limit. |
 | `--size N` | Payload size excluding the header, from 1 to 4096 bytes. The default is 256 bytes. |
 | `--window N` | Maximum outstanding requests or items per worker batch, from 1 to 64. Defaults to 64 for `batch` and 1 otherwise. `fifo` and `serial` support only 1. |
 | `--workers N` | `post` and `batch` use 0 to 8 workers, with a default of 2. A value of 0 posts to the Main Watch. Communication tests use the Main Watch for I/O at 0 and a dedicated worker at 1. The TCP server defaults to 1. Other communication tests default to 0. |
 | `--timers N` | Register 1 to 4096 timers for the `timer` test. The default is one timer. |
-| `--interval MS` | Delay between requests. With the default value of 0, the client adds no delay between requests. For `timer`, the repeat period defaults to 10 ms and must be positive. |
+| `--interval MS` | Delay between requests in milliseconds. The default is 0 (no added delay). For `timer`, the repeat period defaults to 10 ms and must be positive. |
 | `--timeout MS`, `--deadline MS` | The communication timeout defaults to 3000 ms. `--deadline` limits the entire test. By default, self-tests and clients calculate the limit from the test settings. Servers have no overall deadline. |
-| `--reconnect N` | Add N connections after successful sessions in a `tcp` or `local` self-test or client. Each session sends `--count` requests. |
+| `--reconnect N` | In `tcp` and `local` self-tests and clients, reconnect N times after successful sessions. Each session sends `--count` requests. |
 | `--delay MS`, `--skip-every N` | Delay replies or skip every Nth reply on `tcp`, `udp`, and `local` servers. The server counts requests across sessions. |
 | `--disconnect N` | Close each `tcp` or `local` connection before replying to its Nth request. All fault options default to 0, which disables them. |
 | `--config FILE` | Put this option first. The program reads `key=value` defaults from the file and then applies the command-line options. |
@@ -82,12 +82,14 @@ Data already submitted to the stream can still arrive after the deadline.
 
 ## Controls
 
-With no arguments, the program reads one command per line from standard input through a terminal or pipe and replies on standard output. Examples include `selftest tcp`, `timer start 10 100`, and `post batch 16 1000`.
-Use `status` or `stats` to inspect live statistics or the last result. Use `stop` to interrupt the current test and `halt` or `quit` to exit the program.
+With no arguments, the program reads one command per line from standard input (a terminal or pipe) and writes replies to standard output. Examples include `selftest tcp`, `timer start 10 100`, and `post batch 16 1000`.
+In a terminal, use `status` or `stats` to inspect live statistics or the last result. Use `stop` to interrupt the current test and `halt` or `quit` to exit the program.
+
+When standard input comes from a pipe or file, [`checkConsole()`](../../../../appcore/src/appcore.cpp) processes control commands during a test only for a server with no request limit, such as `tcp listen 0`. For other tests, the program reads the next command after the test ends. For example, send `timer start 10 5`, `status`, and `stop` on separate lines. After the timer fires five times, `status` prints the test result again and `stop` prints `Idle`.
 
 ### TCP server control
 
-Start `appcore` without arguments and send `tcp listen <port>` to standard input to start a TCP server with no request limit. The [`set` command](../../../../appcore/src/command.cpp) is available only in this mode. Use `--server` and `--selftest` to run tests directly from the command line.
+Run `appcore` without arguments, then send `tcp listen <port>` to standard input. The TCP server accepts requests without a count limit. The [`set` command](../../../../appcore/src/command.cpp) is available only in this mode. Use `--server` and `--selftest` to run tests directly from the command line.
 
 | Standard input | Action and standard output |
 | --- | --- |
@@ -97,7 +99,7 @@ Start `appcore` without arguments and send `tcp listen <port>` to standard input
 | `status`, `stats` | Show the configured target rate (`pps`), payload size (`size`), and, in stress mode, `window` alongside the server statistics. |
 | `stop`, `halt` | `stop` stops the server and waits for another command. `halt` exits the program. |
 
-If a `set` command has invalid syntax or values outside the allowed ranges, the server prints `ERROR` and keeps the previous settings. The settings apply to all connections. If a request has the wrong payload size, the [server](../../../../appcore/src/test/network.cpp) closes only that connection. Each client controls the interval between requests and the number of outstanding requests. Send `set` with two arguments to return to normal mode. The command-line option `--size` still accepts up to 4,096 bytes.
+If a `set` command has invalid syntax or values outside the allowed ranges, the server prints `ERROR` and keeps the previous settings. The settings apply to all connections. If a request’s payload size differs from the configured size, the [server](../../../../appcore/src/test/network.cpp) closes only that connection. Each client controls the interval between requests and the number of outstanding requests. Send `set` with two arguments to return to normal mode. The command-line option `--size` still accepts up to 4,096 bytes.
 
 A server started with `tcp listen 0` exits when it reaches the end of standard input. On Linux, if you [connect a FIFO to the server’s standard input](../../../../appcore/tests/network.sh), keep the write end open between commands. For a fixed port, send a shutdown command or stop the server manually.
 
@@ -182,7 +184,7 @@ For a two-process test, start the server in the first terminal.
 out/dbg/appcore_linux_x64_a.bin --server --test tcp --port 5000 --count 20 --delay 10
 ```
 
-When the server prints `READY tcp 5000`, run the following command in the second terminal. Each reply becomes eligible 10 ms after the server processes its request. The delays for different requests can overlap. After the server and client process 20 requests, both terminals show `PASS tcp tx=20 rx=20`.
+When the server prints `READY tcp 5000`, run the following command in the second terminal. The server waits at least 10 ms after processing each request before replying. These delays can overlap across requests. After the server and client process 20 requests, both terminals show `PASS tcp tx=20 rx=20`.
 
 ```sh
 out/dbg/appcore_linux_x64_a.bin --client 127.0.0.1:5000 --count 20 --window 4

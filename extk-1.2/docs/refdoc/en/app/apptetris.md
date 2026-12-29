@@ -30,7 +30,7 @@ On X11 or Windows, move the falling pieces to fill rows. You can also save the o
 | Option | Action |
 | --- | --- |
 | `--seed N` | Initialize the random number generator with a decimal integer from 0 to 4294967295. Use the same seed to reproduce the piece sequence in the same build. If you omit this option, the application chooses a random seed at startup. |
-| `--snapshot FILE.png` | Save the initial screen as a 720 × 720 PNG and exit without opening a game window. The output directory must exist. An existing file with the same name is overwritten. |
+| `--snapshot FILE.png` | Save the initial screen as a 720 × 720 PNG and exit without opening a game window. The output directory must already exist. The app overwrites any file with the same name. |
 | `-h`, `--help` | Print usage information and exit. |
 
 In the Visual Studio distribution builds, `wmain()` converts UTF-16 arguments to UTF-8. A conversion failure exits with status `1` before option parsing. Quote paths containing spaces, for example `--snapshot "첫 화면.png"`. See [PNG output requirements](../api/ExHost.md#renderpng).
@@ -135,7 +135,7 @@ This configuration does not write to `/dev/fb0`. The X11 executable accepts the 
 
 ### Reproduce the initial screen with a fixed seed
 
-Save two snapshots with the same X11 executable and compare them. Unsetting `DISPLAY` also checks that the command runs without an X server.
+With `DISPLAY` unset, save two snapshots with the same X11 executable and compare them. This also checks that the app can capture the screen without connecting to an X server.
 
 ```sh
 bin=./out/dbg/apptetris_x11_x64_a.bin

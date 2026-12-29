@@ -41,7 +41,7 @@ libex2는 각 위젯에 포인터를 두고 형제들을 **침입형(intrusive) 
 
 그림 위쪽의 화살표는 기반 클래스에서 직접 파생 클래스로 향합니다. `libex2`의 [ExWidget](../../../libex2/extk/exwidget.h)은 `ExWgtRes`에서 영역과 그리기 정보를 물려받고, 트리 연결과 입력 리스너를 관리합니다. [ExWindow](../../../libex2/extk/exwindow.h)는 이 기능에 포커스와 윈도우 입력 처리를 더합니다. 나머지 네 갈래인 `ExDialog`, `ExListView`, `ExSurface`, [ExBasic](../../../libex2/exux/exbasic.h)은 `libextk`에서 제공합니다.
 
-`ExBasic`은 자신과 자손을 ID로 검색하는 `findById()`와 `ExEvent`별 핸들러를 등록하는 `on()`을 제공합니다. 그 아래에서 어떤 클래스를 거치는지에 따라 쓸 수 있는 기능이 달라집니다.
+`ExBasic`은 자신과 자손을 ID로 검색하는 `findById()`와 `ExEvent`별 핸들러를 등록하는 `on()`을 제공합니다. 위젯마다 어떤 클래스를 상속하느냐에 따라 추가로 쓸 수 있는 기능이 달라집니다.
 
 | 위젯 | `ExBasic`부터의 상속 경로 | 동작 |
 | --- | --- | --- |

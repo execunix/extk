@@ -98,7 +98,7 @@ From `extk-1.2/` on x86-64 Linux, run `out/dbg/appcore_linux_x64_a.bin --selftes
 
 The `memory` test deliberately fills the callback pool. If `WARN ExCallbackPool appcore-memory` appears once and `PASS memory` follows, the test has verified both rejection and reuse.
 
-Windows skips the `local` and `serial` self-tests. You can test serial communication by assigning a different port of a connected COM port pair to each endpoint. A pseudoterminal test cannot verify physical wiring or the device's actual data rate.
+On Windows, `appcore` skips the `local` and `serial` self-tests. To test serial communication, connect two COM ports and assign one to the server and the other to the client. A pseudoterminal test cannot verify physical wiring or the device's actual data rate.
 
 ## 5. What happens when the server skips a reply?
 

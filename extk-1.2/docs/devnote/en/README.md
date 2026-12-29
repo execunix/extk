@@ -4,7 +4,7 @@
 
 [API index](../../refdoc/en/api/README.md) · [libex2 hierarchy](../../refdoc/en/api/ClassHierarchy.md#libex2) · [Toolkit hierarchy](../../refdoc/en/api/ClassHierarchy.md#libextk) · [Change history](../../refdoc/libextk.en.md) · [Board and blog posts (Korean)](#board-and-blog-posts)
 
-The code and measurements in each note reflect the source revision and test conditions listed there. See the [API reference](../../refdoc/en/api/README.md) for current signatures and return values, the [implementation notes](../../../libex2/exux/workmemo.en.md) for checks to run when changing the code, and [Writing development notes](00_DevNote.md) for the structure and naming conventions.
+The code and measurements in each note reflect the source revision and test conditions listed there. The [API reference](../../refdoc/en/api/README.md) lists current signatures and return values. The [implementation notes](../../../libex2/exux/workmemo.en.md) describe the checks to run when changing the code. See [Writing development notes](00_DevNote.md) for the structure and naming conventions.
 
 ## APIs and examples
 

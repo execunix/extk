@@ -2,7 +2,7 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExRegion.md)
 
-겹치지 않는 사각형의 목록으로 갱신 영역을 표현합니다. 집합 연산은 호출한 영역을 직접 바꿉니다.
+겹치지 않는 사각형의 목록으로 갱신 영역을 나타냅니다. 집합 연산을 호출하면 그 결과가 원래 영역을 대체합니다.
 
 [libex2/extk/exregion.h](../../../../libex2/extk/exregion.h) · [libex2/extk/exregion.cpp](../../../../libex2/extk/exregion.cpp) · [libex2/extk/exgeomet.h](../../../../libex2/extk/exgeomet.h)
 
@@ -48,7 +48,7 @@ static bool poolFailed() noexcept;
 고정 저장소 안에서 복사하려면 대상 영역에 저장소를 연결한 뒤 `copy()`를 호출합니다.
 
 연산 중간에라도 용량을 초과하면 대상 영역이 비워지고 `overflowed()`가 `true`를 반환합니다.
-이 오류는 지정한 저장소에만 적용됩니다.
+이 오류는 용량을 넘긴 영역에 기록됩니다.
 갱신 영역이라면 부분 결과를 버리고 `setRect(bounds)`로 전체를 다시 그리도록 요청합니다.
 클리핑이나 불투명 영역처럼 정확한 결과가 필요하면 용량을 확보한 뒤 다시 계산합니다.
 `clear()`, `setEmpty()`, `setRect()`를 호출하면 오류가 해제됩니다.
@@ -58,9 +58,9 @@ static bool poolFailed() noexcept;
 `bindStorage()`는 대상이 비어 있지 않거나 이미 저장소가 연결되어 있으면
 `false`를 반환합니다.
 다른 영역이 같은 저장소를 사용 중이어도 `false`를 반환합니다.
-`overflowed()`는 연결한 저장소의 용량 초과 여부를 반환합니다.
-공용 풀에서 필요한 크기의 블록을 확보하지 못하면 `ExRegion::poolFailed()`는 계속 `true`를 반환합니다.
-`appdemo`의 EXGL 구성은 재시작할 때까지 화면 출력을 중지합니다. 개별 저장소의 용량 초과는 이 표시에 영향을 주지 않습니다.
+`overflowed()`는 공용 풀 또는 연결한 저장소의 용량 부족으로 영역 연산에 실패했는지 알려줍니다.
+`ExRegion::poolFailed()`는 공용 풀에서 한 번이라도 블록 확보나 반납에 실패하면 계속 `true`입니다. 연결한 저장소의 용량 초과는 이 기록에 영향을 주지 않습니다.
+일시적인 용량 부족은 블록이 다시 확보되면 복구할 수 있습니다. 잘못된 블록 반납은 이후에도 공용 풀 사용을 막습니다. 프레임의 성공 여부는 [`ExWindow::render()`](ExWindow.md#render)로 확인합니다.
 
 **Classification**
 
@@ -238,7 +238,7 @@ ExOverlap contain(const ExBox& box) const noexcept;
 
 **Returns**
 
-점은 안에 있으면 `true`입니다. 사각형은 전체 포함 `Ex_OverlapIn`(0), 바깥 `Ex_OverlapOut`(1), 부분 포함 `Ex_OverlapPart`(2)입니다. 전체 포함이 0이므로 불리언으로 검사하지 말아주세요.
+점이 영역 안에 있으면 `true`를 반환합니다. 사각형 전체가 영역 안에 있으면 `Ex_OverlapIn`(0), 겹치는 부분이 없으면 `Ex_OverlapOut`(1), 일부만 겹치면 `Ex_OverlapPart`(2)를 반환합니다. 전체 포함을 나타내는 0은 불리언으로 변환하면 `false`가 되므로 열거형 값과 직접 비교해주세요.
 
 **Classification**
 
@@ -264,7 +264,7 @@ bool empty() const noexcept;
 
 **Description**
 
-사각형 개수로 검사합니다. `extent`만으로 비었는지 판단하면 `setEmpty()` 이전 경계를 잘못 사용할 수 있습니다.
+사각형 개수로 검사합니다. 연산 실패로도 영역이 비므로 `overflowed()`로 용량 초과 여부를 확인합니다.
 
 **Returns**
 
@@ -335,7 +335,7 @@ void getClipRect(ExBox& box) const noexcept;
 
 **Description**
 
-전체를 감싸는 가장 작은 상자 `extent`를 복사합니다. 안쪽 구멍도 이 상자에 포함됩니다. `setEmpty()` 뒤에도 이전 경계가 남을 수 있으므로 먼저 `empty()`를 검사해주세요.
+전체를 감싸는 가장 작은 상자 `extent`를 복사합니다. 안쪽 구멍도 이 상자에 포함됩니다. 경계를 읽기 전에 `empty()`로 영역이 비었는지 확인해주세요.
 
 **Returns**
 
@@ -551,7 +551,7 @@ ExRegion& operator=(const ExRegion& srcrgn);
 
 사각형과 경계를 복사합니다. 복사본을 바꿔도 원본은 유지됩니다. 자기 자신을 복사해도 변화가 없습니다.
 
-대상에 고정 저장소를 연결했다면 복사 뒤에 `overflowed()`를 확인해주세요. 원본이나 대상에 용량 초과 표시가 남아 있거나 사각형이 배열에 다 들어가지 않으면 대상은 비고 오류 표시가 남습니다. [clear()](#clear)로 오류를 지운 뒤 다시 사용할 수 있습니다.
+복사한 뒤 대상의 `overflowed()`를 확인해주세요. 원본에 용량 초과 표시가 남아 있거나 대상의 저장 공간이 부족하면 대상은 비고 용량 초과 표시가 남습니다. 대상에 고정 저장소를 연결했다면 이전 용량 초과 표시도 복사를 막습니다. [clear()](#clear)로 표시를 지운 뒤 다시 복사할 수 있습니다.
 
 **Returns**
 

@@ -25,24 +25,27 @@ struct ExRegion {
     ExBox extent;
 
 private:
+    friend struct ExRender;
     struct Writer;
+    static thread_local uint64 capacityFailures;
+    static bool invalidPool() noexcept;
+    bool lostSharedStorage() const noexcept { return !work && overflow; }
     static ExBox* acquire(int32 minimum, int32& capacity) noexcept;
     static void release(ExBox* ptr) noexcept;
     bool reserve(int32 count) noexcept;
     struct Workspace {
         ExBox* data;
         bool bound = false;
-        bool overflow = false;
     };
     Workspace* work = nullptr;
+    bool overflow = false;
     void failCapacity() noexcept {
-        work->overflow = true;
-        n_boxes = 0;
-        extent.init0();
+        clear();
+        overflow = true;
+        if (!work) ++capacityFailures;
     }
 public:
-    // Shared pool failures disable presentation until restart. An overflow
-    // in caller-owned Storage affects only that region.
+    // Sticky diagnostic only. A subsequent operation may acquire a free block.
     static bool poolFailed() noexcept;
     // One bank holds the source while the other receives the next result.
     // The owner must keep the storage alive until the region is destroyed.
@@ -65,10 +68,10 @@ public:
         size = static_cast<int32>(Count);
         boxes = work->data;
         work->bound = true;
-        work->overflow = false;
+        overflow = false;
         return true;
     }
-    bool overflowed() const noexcept { return work && work->overflow; }
+    bool overflowed() const noexcept { return overflow; }
 
     /**
      * ~ExRegion()
@@ -125,13 +128,7 @@ public:
     [[nodiscard]] bool getRects(ExBox* out, int32 capacity, int32& required) const noexcept;
     void setRect(const ExBox& box) noexcept;
     void setEmpty() noexcept {
-        if (work) {
-            clear();
-            return;
-        }
-        if (boxes != &extent)
-            clear();
-        n_boxes = 0;
+        clear();
     }
     /**
      * ExRegion::move(int32 dx, int32 dy)

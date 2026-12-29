@@ -29,6 +29,7 @@ bool ExXmlDialog::open(ExWidget* initialFocus)
     const bool visible = getVisible();
     const auto focusLife = initialFocus ? initialFocus->lifetime() : ExWeakLife{};
     backdrop = ExDialog::createBackdrop(parent);
+    if (!backdrop) return false;
     backdropLife = backdrop->lifetime();
     backdrop->attachTail(this);
     if (alive.expired()) return false;

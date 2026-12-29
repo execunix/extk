@@ -24,9 +24,9 @@ ExScreenTransform(int32 width, int32 height, int32 degrees = 0) noexcept;
 
 **Arguments**
 
-- `width` — 회전 전 설정에 사용할 물리 화면의 가로 픽셀 수입니다.
-- `height` — 물리 화면의 세로 픽셀 수입니다.
-- `degrees` — 시계 방향 회전각입니다. 단위는 도이며 90의 정수배를 받습니다.
+- `width` — 회전하기 전 물리 화면의 가로 픽셀 수입니다.
+- `height` — 회전하기 전 물리 화면의 세로 픽셀 수입니다.
+- `degrees` — 시계 방향 회전각입니다. 90도의 정수배로 지정합니다.
 
 **Library**
 
@@ -62,8 +62,8 @@ void setPhysicalSize(int32 width, int32 height) noexcept;
 
 **Arguments**
 
-- `width` — 회전 전 설정에 사용할 물리 화면의 가로 픽셀 수입니다.
-- `height` — 물리 화면의 세로 픽셀 수입니다.
+- `width` — 회전하기 전 물리 화면의 가로 픽셀 수입니다.
+- `height` — 회전하기 전 물리 화면의 세로 픽셀 수입니다.
 
 **Library**
 
@@ -99,7 +99,7 @@ bool setRotation(int32 degrees) noexcept;
 
 **Arguments**
 
-- `degrees` — 시계 방향 회전각입니다. 단위는 도이며 90의 정수배를 받습니다.
+- `degrees` — 시계 방향 회전각입니다. 90도의 정수배로 지정합니다.
 
 **Library**
 

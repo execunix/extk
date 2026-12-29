@@ -2,7 +2,7 @@
 
 [앱 색인](README.md) · [API 색인](../api/README.md) · [사용 예제](#examples) · [구현 따라가기](#구현-따라가기) · [English](../../en/app/appdemo.md)
 
-`appdemo`는 `libex2`로 구현한 사용자 경험(UX) 예제입니다. 위젯을 조작해 포커스를 옮기거나 모달 대화상자를 열면서 화면이 어떻게 바뀌는지 확인할 수 있습니다.
+`appdemo`는 `libex2`로 구현한 사용자 경험(UX) 예제입니다. 위젯 사이에서 포커스를 옮기거나 모달 대화상자를 열었을 때 화면이 어떻게 바뀌는지 확인할 수 있습니다.
 
 ## 구현 따라가기
 
@@ -44,7 +44,7 @@ Linux X11 또는 프레임버퍼 빌드에서 화면 없이 [워치 시험](../.
 
 ![하단의 Right Panel을 눌러 왼쪽과 오른쪽 패널을 모두 표시한 appdemo 화면](img/appdemo-panels.png)
 
-하단에서 두 번째 버튼 `Right Panel`을 누른 화면입니다. 오른쪽 패널 `pan2`의 버튼 여섯 개 중 첫 번째가 `Run appcore`, 두 번째가 `Connect 4`입니다. `Right Panel`을 다시 누르면 패널 전체가 숨겨집니다.
+아래쪽 버튼 줄에서 두 번째 버튼인 `Right Panel`을 누르면 그림처럼 오른쪽 패널이 나타납니다. 오른쪽 패널 `pan2`의 버튼 여섯 개 중 첫 번째가 `Run appcore`, 두 번째가 `Connect 4`입니다. `Right Panel`을 다시 누르면 패널 전체가 숨겨집니다.
 
 `enum`은 버튼에 표시된 문구 대신 `btns0-1`(`Right Panel`), `btns2-0`(`Run appcore`), `btns2-1`(`Connect 4` 또는 `Disconnect`) 같은 위젯 이름을 출력합니다. 일부 코드 해설의 이전 화면에도 이 이름이 표시됩니다.
 
@@ -131,7 +131,7 @@ Windows에서 일반 크기로 시작하면 제목 표시줄과 테두리를 숨
 | `.fonts`, `.images` | 실행 파일 옆에 글꼴 팩과 [이미지 팩](../../../../appdemo/tools/exgl_images.cpp)을 둡니다. Linux에서는 `_a.bin` 또는 `.bin`을, Windows에서는 `.exe`를 각 확장자로 바꿉니다. |
 | `/tmp/appdemo.fifo` | [입력 처리기](../../../../appdemo/src/watch.cpp)는 경로가 비어 있으면 사용자 전용 FIFO를 만들고 종료할 때 삭제합니다. 기존 파일이나 FIFO가 있으면 그대로 두고 표준 입력만 사용합니다. |
 | `/dev/watchdog` | X11과 fb0 모두에서 [워치독](../../../../appdemo/src/wdmgr.cpp) 장치 열기를 시도합니다. 열기에 실패해도 실행을 계속합니다. 열리면 제한 시간을 설정하고 종료 시 비활성화를 요청합니다. |
-| `/dev/fb0`, `/dev/input/event2` | fb0 빌드에서 각각 화면 출력과 터치 입력에 사용합니다. [출력 코드](../../../../appdemo/src/lcdout.cpp)는 32비트 ARGB 형식과 드라이버의 행 간격을 사용합니다. 화면 매핑에 실패하거나 터치 좌표 범위를 읽을 수 없으면 시작을 중단합니다. |
+| `/dev/fb0`, `/dev/input/event2` | fb0 빌드에서 각각 화면 출력과 터치 입력에 사용합니다. [출력 코드](../../../../appdemo/src/lcdout.cpp)는 32비트 ARGB 형식과 드라이버의 행 간격을 사용합니다. 화면 매핑에 실패하거나 터치 좌표 범위를 읽을 수 없으면 시작을 중단합니다. [터치 처리기](../../../../appdemo/src/watch.cpp)는 큐가 가득 차면 여유가 생긴 뒤 입력을 이어 읽습니다. 입력이 유실되거나 장치가 끊기면 진행 중인 누름을 [취소](../api/Global.md#ex_ptrcancelled)하고 버튼 반복을 멈춥니다. |
 
 ## Exit status
 
@@ -343,7 +343,7 @@ APPDEMO_BG_ALPHA=173 PROFILE=1 SCALAR_BUILD="$out/scalar" PACKED_BUILD="$out/pac
     bash appdemo/tests/render_bench.sh "$out/base" "$out/results"
 ```
 
-[측정 스크립트](../../../../appdemo/tests/render_bench.sh)는 화면에 출력하지 않고 800×480 버퍼에 그립니다. `$out/results/summary.csv`에서 불투명 이미지에 173/255 가중치를 적용한 `over173`의 시간을 마이크로초 단위로 비교하면 됩니다. 그리기 중 할당 횟수는 `$out/results/alloc.csv`에서 확인하면 됩니다. 단독 합성은 매번 배경을 복원한 뒤 시간을 측정합니다. `alpha_pixels.csv`에는 173/255로 불투명 이미지와 픽셀별 알파 이미지를 한 번씩 합성한 결과의 해시가 기록됩니다.
+[측정 스크립트](../../../../appdemo/tests/render_bench.sh)는 화면에 출력하지 않고 800×480 버퍼에 그립니다. `$out/results/summary.csv`에서 `over173`의 실행 시간을 마이크로초 단위로 비교하면 됩니다. 이 시험은 불투명 이미지에 173/255의 가중치를 적용해 합성합니다. 그리는 동안 메모리를 할당한 횟수는 `$out/results/alloc.csv`에 기록됩니다. 단독 합성은 매번 배경을 복원한 뒤 시간을 측정합니다. `alpha_pixels.csv`에는 173/255로 불투명 이미지와 픽셀별 알파 이미지를 한 번씩 합성한 결과의 해시가 기록됩니다.
 
 ## Classification
 

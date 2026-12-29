@@ -133,7 +133,7 @@ uint32 WgtSettings::onKeyDown(ExMsg& message, const bool shift)
  */
 bool WgtSettings::init(ExWidget* parent)
 {
-    initDialog(parent, "WgtSettings");
+    if (initDialog(parent, "WgtSettings") != 0U) return false;
     drawFunc = ExDrawFunc(this, &WgtSettings::onDraw);
     if (!tryAddListenerCopy(gWatchGui.cbpool,
             ExCallback(this, &WgtSettings::onLayout), Ex_CbLayout)) return false;

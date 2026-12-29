@@ -4,7 +4,7 @@
 
 ## 개요
 
-왼쪽 맨 아래 `Draw Trace`를 누르면 위젯을 다시 그리는 영역에 색 테두리가 나타납니다. 한 번에 화면으로 전송하는 픽셀의 범위는 그리기가 끝난 뒤 모인 영역에서 확인할 수 있습니다.
+왼쪽 맨 아래 `Draw Trace`를 누르면 위젯을 다시 그린 영역에 색 테두리가 나타납니다. 이 영역들을 한꺼번에 감싸는 사각형과 실제로 화면에 전송하는 범위를 비교합니다.
 
 **핵심 요약**
 
@@ -18,7 +18,7 @@ Linux X11에서 `extk-1.2/`의 [실행 절차](appdemo-01.md)를 따라 윈도�
 
 1. 포인터를 멈추고 가운데 글자와 반투명 뷰어를 관찰해주세요. 글자가 잠시 멈춰 있어도 뷰어의 버튼은 계속 움직입니다.
 2. 뷰어 안을 누른 채 오른쪽으로 끌어주세요. 기존 위치에 가려졌던 배경이 다시 나타나고 새 위치에서 움직임이 이어집니다.
-3. 왼쪽 첫 버튼 `Animate`를 눌러 왼쪽 패널을 움직여주세요. `Home`으로 같은 버튼에 포커스를 맞추고 `Space`를 누르면 움직이는 버튼을 따라가지 않고도 멈출 수 있습니다.
+3. 왼쪽 위의 `Animate` 버튼을 눌러 패널을 움직여주세요. `Home`으로 같은 버튼에 포커스를 맞추고 `Space`를 누르면 움직이는 버튼을 따라가지 않고도 멈출 수 있습니다.
 
 [WndMain](../../../../appdemo/src/view/wndmain.h)은 애니메이션 타이머와 최신 값을 보관합니다. [WatchApp](../../../../appdemo/src/watch.h) 인스턴스인 `gWatchApp`을 각 타이머의 `init()`에 전달하므로 메인 스레드에서 값을 계산합니다. GUI 스레드는 위젯을 움직이고 그립니다. 아래 표는 [startFrames()와 setPanelMotion()](../../../../appdemo/src/view/wndmain.cpp)의 설정입니다. 실제 화면 갱신 횟수는 시스템 부하에 따라 달라집니다.
 
@@ -45,13 +45,13 @@ updateFrame() → postFrame() → presentFrame() → wgtBackBtn.setArea()
   → wgtBackViewer.damage() → onDrawBackBuf()
 ```
 
-`wndBackBuf`는 360×240 크기의 별도 `ExWindow`와 `ExCanvas`를 사용합니다. 메인 스레드가 버튼 위치와 배경 오프셋을 계산합니다. GUI 스레드가 버튼을 옮기고 백버퍼에 그리면 메인 윈도우의 뷰어가 `cairo_paint_with_alpha(cr, .75)`를 호출해 그 결과를 불투명도 75%로 합성합니다. `onBackViewMove()`에서는 포인터를 캡처하고 직전 좌표와 현재 좌표의 차이만큼 뷰어를 옮깁니다.
+`wndBackBuf`는 별도의 `ExWindow`와 360×240 크기의 `ExCanvas`를 사용합니다. 메인 스레드는 버튼 위치와 배경 오프셋을 계산합니다. GUI 스레드가 버튼을 옮기고 백버퍼에 그리는 데 성공하면 메인 윈도우의 뷰어가 `cairo_paint_with_alpha(cr, .75)`로 결과를 불투명도 75%로 합성합니다. 그리기에 실패한 백버퍼는 합성하지 않습니다. `onBackViewMove()`는 포인터를 캡처하고 직전 좌표와 현재 좌표의 차이만큼 뷰어를 옮깁니다.
 
 ## 테두리와 실제 전송 영역 대조하기
 
-`onDrawTrap()`은 `damage->boxes`를 순회하고 캔버스 원점을 빼서 각 테두리를 그립니다. [ExRender::render()](../../../../libex2/extk/exrender.cpp)는 가려짐을 다시 계산한 뒤 그리기가 `canvas->update`를 소비하기 전에 최종 영역을 `painted`에 복사합니다.
+`onDrawTrap()`은 `damage->boxes`에서 사각형을 하나씩 읽고 각 좌표에서 캔버스 원점을 빼서 테두리를 그립니다. [ExRender::render()](../../../../libex2/extk/exrender.cpp)는 필요할 때 가림 영역을 다시 계산하고, 그리기 단계에서 `canvas->update`를 비우기 전에 최종 갱신 영역을 `painted`에 복사합니다.
 
-[LcdOut::onFlush()](../../../../appdemo/src/lcdout.cpp)는 `painted`가 비어 있으면 복사를 건너뜁니다. 기본 EXGL에서는 [ExglPresenter::present()](../../../../libex2/exgl/exglpresent.cpp)가 `painted.extent`를 캔버스와 출력 범위에 맞게 자르고 회전을 반영합니다. X11에서는 반환된 사각형이 비어 있지 않으면 `XPutImage()`로 전송합니다. Cairo 빌드는 회전하지 않고 경계 사각형이 이미지 안에 있을 때만 그 사각형을 전송하고, 그 밖에는 전체 이미지를 전송합니다. `Draw Trace`를 다시 누르면 추적 함수를 해제하고 윈도우에 `damage()`를 요청해 테두리를 지웁니다.
+[LcdOut::onFlush()](../../../../appdemo/src/lcdout.cpp)는 `painted`가 비어 있으면 복사를 건너뜁니다. 기본 EXGL에서는 [ExglPresenter::present()](../../../../libex2/exgl/exglpresent.cpp)가 `painted.extent`를 캔버스와 출력 범위에 맞게 자르고 회전을 반영합니다. X11에서는 반환된 사각형이 비어 있지 않으면 `XPutImage()`로 전송합니다. Cairo 빌드에서는 회전이 없고 경계 사각형이 이미지 안에 있으면 그 사각형만 전송합니다. 그 밖에는 이미지 전체를 전송합니다. `Draw Trace`를 다시 누르면 추적 함수를 해제하고 윈도우에 `damage()`를 요청해 테두리를 지웁니다.
 
 ## 마치며
 

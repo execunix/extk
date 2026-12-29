@@ -13,7 +13,7 @@ The editor uses a dark theme similar to VS Code.
 Select **Files**, **Search**, **Widgets**, **Settings**, or **Preview** on the left toolbar to open
 the corresponding view.
 Place widgets on the screen, connect callbacks, and generate C++ code.
-The command-line tools can validate the same XML and render a PNG.
+The command-line tools can validate the same XML and save the screen as a PNG.
 Edit the start screen and the dialogs it opens in the same project.
 On Linux with X11, build the generated application and run it in a separate window.
 [libextk](../libex2/exux/README.en.md) provides widget and property reflection.
@@ -27,21 +27,22 @@ and dialog to the application.
 
 ## Build
 
-You can check the Windows build method in [Visual Studio and MSYS2 Build](#windows).
+For Windows, see [Visual Studio and MSYS2 builds](#windows).
 
 ### Linux
 
-The editor links Cairo. Shared widgets and XML screens draw with EXGL.
+The editor links against Cairo.
+Shared widgets and XML screens use EXGL for drawing.
 On Linux, install the ICU and HarfBuzz development packages in addition to Cairo and FreeType.
-The source editor uses [ShareGothic Coding](../appdemo/res/font/NanumGothicCoding.ttf) first.
-If this file does not exist, it will be marked as a registered default font.
+The source editor first looks for [NanumGothicCoding](../appdemo/res/font/NanumGothicCoding.ttf).
+If the file is missing, the editor uses the registered default font.
 
-Run the command below in the storage root.
-On Linux desktops, the editor uses X11 as the default.
-When you run `make extkbldr` in `extk-1.2/`, you build static libraries in `libex2` and `libextk`
-with the same configuration as the editor.
-`make -C extkbldr` and `make -C libex2/exux extkbldr` use the same [Editor Makefile](Makefile).
-The default device build and installation do not include editor executables.
+Run these commands from the repository root.
+On Linux desktops, the editor uses X11 by default.
+Running `make extkbldr` in `extk-1.2/` builds the static libraries `libex2` and `libextk` with
+the same settings as the editor.
+`make -C extkbldr` and `make -C libex2/exux extkbldr` use the same [editor Makefile](Makefile).
+The default device build and installation omit the editor executable.
 
 ```sh
 cd extk-1.2
@@ -53,16 +54,16 @@ ui=extkbldr/ui
 "$bin" edit "$ui/widgets.xml"
 ```
 
-`_x64` stands for x86-64 architecture and `_a` stands for static link in front of `.bin`.
-The basic build uses `out/dbg/`.
-If you build with `make -C extkbldr CONF_X11=y release` or
-`make CONF_X11=y RELEASE_BUILD=y extkbldr`, `out/rel/extkbldr_x11_x64_a.bin` is created.
-When you build with `make OUTDIR=경로 extkbldr`, you create executable files and libraries directly
-into that directory.
-Since the two configurations have the same file name, specify different paths for debug and release.
-The output paths specified by `-o` and `--snapshot` do not change depending on the build
-configuration.
-All subsequent commands are executed in `extk-1.2/`.
+In the file name, `_x64` denotes x86-64 and `_a` before `.bin` denotes static linking.
+The default build writes its output to `out/dbg/`.
+Either `make -C extkbldr CONF_X11=y release` or
+`make CONF_X11=y RELEASE_BUILD=y extkbldr` builds `out/rel/extkbldr_x11_x64_a.bin`.
+Use `make OUTDIR=path extkbldr` to place the executable and libraries directly in the
+specified directory.
+Choose separate paths for debug and release builds because both use the same file names.
+The build configuration does not affect the output paths you specify with `-o` and
+`--snapshot`.
+Run all subsequent commands from `extk-1.2/`.
 
 ```sh
 make -C extkbldr CONF_X11=n test
@@ -70,19 +71,19 @@ make -C extkbldr CONF_X11=y test
 xvfb-run -a -s '-screen 0 1600x1200x24' make -C extkbldr test-x11
 ```
 
-`test` checks XML validation, editing, rendering, creating code build and user file retention
-without any physical display.
-`test-x11` checks the title of the Hangul window, resizing the window, keyboard shortcut with
-auxiliary key and numberpad, transfer of separate screen area, and input left in Xlib queue on a
-separate X server.
-`out/dbg/extkbldr_fb0_x64_a.bin`, made of `CONF_X11=n`, supports `check`, `render`, `gen` and
+`test` checks XML validation, editing, rendering, compilation of generated code, and preservation
+of user files without a physical display.
+`test-x11` uses a separate X server to check Korean window titles, window resizing, shortcuts
+involving modifier keys and the numeric keypad, transfers of disjoint screen regions, and
+input left in the Xlib queue.
+With `CONF_X11=n`, `out/dbg/extkbldr_fb0_x64_a.bin` supports `check`, `render`, `gen`, and
 `edit --snapshot`.
-In this setting, `ExHost` does not open the screen device.
-The actual framebuffer output and input connection are handled by the app.
+In this configuration, `ExHost` leaves the display device closed.
+The app handles framebuffer output and connects the input devices.
 
 ### Windows
 
-Press `F5` in Visual Studio to open [Sample Screen](ui/demo.xml) in the editor.
+Press `F5` in Visual Studio to open the [sample screen](ui/demo.xml) in the editor.
 
 1. Open the [Visual Studio 2022](../build-vs2022/extk-1.2-x64.sln) or
    [Visual Studio 2026](../build-vs2026/extk-1.2-vs2026.sln) solution.
@@ -100,9 +101,9 @@ The [editor](src/texteditor.cpp) uses `ExTextLayout` in both configurations.
 The debug executable for Visual Studio 2022 is `build-vs2022/extkbldr/x64/Debug/extkbldr.exe`.
 Visual Studio 2026 uses the `build-vs2026` folder and the release configuration uses the `Release`
 folder.
-In [Windows Command Example](../docs/refdoc/en/app/extkbldr.md#build-and-run-on-windows), you can
-check the console's XML check and the MSYS2 MINGW64 build method.
-`build-run` for the project you create is only supported by Linux X11.
+The [Windows command examples](../docs/refdoc/en/app/extkbldr.md#build-and-run-on-windows)
+show how to validate XML from the console and build with MSYS2 MINGW64.
+Generated projects support `build-run` only on Linux with X11.
 
 ## Runtime API
 
@@ -122,17 +123,17 @@ To display an image and text together on a button in C++, use
 [XML document model](../libex2/exux/exdoc.h), [screen projects](../libex2/exux/exproject.h),
 [code generation](../libex2/exux/excodegen.h), and [window management](../libex2/exux/exhost.h)
 from `libex2/exux/`.
-The path, file, and process functions either contain [explat.h](../libex2/exux/explat.h) directly or use
-it through `<exbuilder.h>`.
-Editors and previews open a window in a GUI thread launched by
-[ExHost::runGui()](../docs/refdoc/en/api/ExHost.md#rungui).
-`render` in a single screen and project, `--snapshot` in the editor draws from the main thread to
-the headless canvas in [ExHost](../libex2/exux/exhost.h).
-The document loading and creation app first applies the font declared using
-[ExRes::ensureDefaultFont()](../libex2/exux/excore.h), and then looks for an alternative font if there
-are no fonts available.
-XML tag-specific properties and events can be viewed in [widget reference](WIDGETS.md).
-To keep multiple screens together, use `ExDoc::buildIsolated()` to separate screen-specific
+To use the path, file, and process functions, include [explat.h](../libex2/exux/explat.h)
+or `<exbuilder.h>`.
+The editor and preview open their windows on the GUI thread that
+[ExHost::runGui()](../docs/refdoc/en/api/ExHost.md#rungui) starts.
+For screens and projects, `render` draws on the main thread, as does `--snapshot` in the editor.
+Both use the headless canvas in [ExHost](../libex2/exux/exhost.h).
+The document loader and generated apps use
+[ExRes::ensureDefaultFont()](../libex2/exux/excore.h) to check the declared fonts
+before looking for a fallback.
+The [widget reference](WIDGETS.md) lists properties and events for each XML tag.
+To keep several screens open, use `ExDoc::buildIsolated()` to give each screen its own
 resources.
 
 ## The GUI builder
@@ -147,109 +148,113 @@ bin=out/dbg/extkbldr_x11_x64_a.bin
 
 ### Window layout
 
-Pressing the icon again on the open view will fold the view to expand the editing space.
-The view to be displayed at startup can be selected as `--view`.
+Click the active view’s icon again to collapse the view and expand the editing area.
+Use `--view` to choose the initial view.
 [EditorView](src/editwin.h) manages one design tab and one text tab.
 Each tab has a separate document and undo history.
-[Editor Color](src/editorstyle.h) does not affect the theme of the screen you are designing.
-[ExTk Icon](src/editoricon.cpp) is displayed in one line on the left of the top menu and two lines
-on the window icon.
-X11 forwards the name of the Hangul file and the project title to UTF-8.
+The [editor colors](src/editorstyle.h) do not affect the theme of the screen you design.
+The [ExTk icon](src/editoricon.cpp) displays the name on one line to the left of the menu bar and
+on two lines in the window icon.
+On X11, the editor passes Korean file names and project titles as UTF-8.
 
-| Left tool | `--view` Value | What you can do in the view next to it |
+| Toolbar button | `--view` value | Available actions |
 | --- | --- | --- |
-| File | `files` | Click the folder to move and click to open the file. Press **Top** to step up and **Refresh** to update the list. **New File** opens an empty text tab. |
-| Search | `search` | Find strings in the current folder and subfolders. When you click the result, it moves to the match position of the line in the Text tab. |
-| The widget | `widgets` | Select a placement tool from the palette, or select a child widget from the widget tree. In X11, you can select multiple widgets by clicking `Shift` or `Ctrl`. |
-| Settings | `settings` | Edit the title and the width and height of the current screen. The title applies to the entire project. select a module to edit from the list below. |
-| Preview | `preview` | Test the designed widget. Change the screen size to 100%, 75%, 50% to check anchor placement and return to editing with `Ctrl+T`. |
+| Files | `files` | Click a folder to enter it or a file to open it. **Up** moves up one level, **Refresh** updates the list, and **New File** opens a blank Text tab. |
+| Search | `search` | Search the current folder and its subfolders. Click a result to jump to the match in the Text tab. |
+| Widgets | `widgets` | Choose a placement tool from the palette or select a widget in the tree. On X11, hold `Shift` or `Ctrl` while clicking to select multiple widgets. |
+| Settings | `settings` | Edit the title and the width and height of the current screen. The title applies to the entire project. Select a module to edit from the list below. |
+| Preview | `preview` | Try the widgets on the screen. Switch between 100%, 75%, and 50% to check the anchor layout. Press `Ctrl+T` to resume editing. |
 
 | Area | Role |
 |---|---|
 | Menu and Top Tabs | Select a command or switch between design and text editing. |
-| Canvas | Move multiple selection widgets together. Place the drag in a different visible container, change the parent, and display the anchor link |
-| Properties tab | Properties of a single widget or common attributes of multiple selections. flags, toggles by item, anchors edit by edge button |
-| Callback Tab | Write the handler name to the event (onClick, etc.) supported by widget. Press + to suggest a name like `btnOkClicked`. Here's the list of callback functions and the code generation buttons in the document. |
-| Resource Tab | Register/remove the font/image file and specify the default font. The selected resource appears in the widget attribute combo |
-| Status Line | Displays the command result and error, the coordinates and size of the widget being dragged, the event in test mode, and the text editing location. |
+| Canvas | Move or resize the selected widgets together. Drop them onto another visible container to change their parent. The canvas also shows anchor lines. |
+| Properties tab | Edit one widget’s properties or the properties shared by the selection. Toggle each flag separately and set anchors with the edge buttons. |
+| Callbacks tab | Enter handler names for events such as `onClick`. Press + for a suggested name such as `btnOkClicked`. This tab also lists the document’s callbacks and provides a code generation button. |
+| Resources tab | Add or remove fonts and images and set the default font. Choose a registered resource from the combo box in the widget properties. |
+| Status line | Shows command results and errors, the position and size of a widget during a drag, events in test mode, and the cursor position in the text editor. |
 
 ### Opening files and searching folders
 
-1. Open the folder in **File** and click on the file name.
+1. Open a folder in **Files** and click a file name.
    `<Screen>` and `<Project>` XML open on the Design tab, while other UTF-8 files open on the Text
    tab.
-   After saving the designed screen, select **File → XML Source Edit** to open the original text.
-2. `Ctrl+O` can also open files.
-   In [The Linux file dialog](src/filedlg_posix.cpp), type the path into `Ctrl+L` and move to
-   `Enter`.
-   You can go to the top folder with `Alt+↑` or close the dialog with `Esc`.
-   If you select an existing file when you save it as a different name, check again to make sure it
-   is overwritten.
+   After saving the screen, choose **File → Edit XML Source** to open the XML as text.
+2. You can also press `Ctrl+O` to open a file.
+   In the [Linux file dialog](src/filedlg_posix.cpp), press `Ctrl+L` and enter a path.
+   Press `Enter` to go to that location.
+   Use `Alt+↑` to move up one level or `Esc` to close the dialog.
+   If you select an existing file when using **Save As**, the dialog asks you to confirm
+   before overwriting it.
    [Windows](src/filedlg_w32.cpp) uses the system file dialog.
 3. Press `Ctrl+F`, type the search term, and then press `Enter` or **Search**.
-   For example, if you look for `struct PropOverride` in `extkbldr/src` and click `builder.h`
-   results, you go to the declaration.
-   In keyboard, select a row with the direction key in the results list and press `Enter`.
+   For example, search for `struct PropOverride` in `extkbldr/src` and click the result in
+   `builder.h` to jump to the declaration.
+   To use the keyboard, select a result with the arrow keys and press `Enter`.
 
-The File Explorer and Linux file dialog first show the folder in [WorkList](src/worklist.h).
-Read up to 4,096 items in one folder.
-[_Other Organiser](src/workfiles.cpp) does not distinguish ASCII case from files stored on disk, and
-displays the first match per line.
-Skip symbolic links and subfolders `.git`, `.svn`, `.hg`, `build`, `out`, and `node_modules`.
-Up to 4,096 files and folders combined at a time, 8 MiB total for read data, and 500 lines total.
-To reduce the range, enter the subfolder in **File** and search again.
+The file browser and Linux file dialog list folders first in [WorkList](src/worklist.h).
+Each reads up to 4,096 entries per folder.
+[Folder search](src/workfiles.cpp) ignores ASCII case when searching files on disk.
+It shows the first match on each line.
+It skips symbolic links and the `.git`, `.svn`, `.hg`, `build`, `out`, and `node_modules`
+subfolders.
+Each search covers up to 4,096 entries, reads up to 8 MiB, and returns up to 500 lines.
+To narrow the search, open a subfolder in **Files** and search again.
 
 ### Editing text
 
-[TextEditor](src/texteditor.h) displays the line number and the current line, and separates C++
-keywords, XML tags, strings, and annotations by line.
-[Common input methods](../docs/refdoc/en/api/ExTextInput.md) uses XIM in X11 and IME in Windows.
-When the input method passes the combination content, it is underlined and the selection is replaced
-once when confirmed.
-If you cancel the combination, the original text and selection are retained.
-Save, search, and undo records reflect only the definitive characters.
+[TextEditor](src/texteditor.h) shows line numbers and highlights the current line.
+It distinguishes C++ keywords, XML tags, strings, and comments on each line.
+The [shared text input component](../docs/refdoc/en/api/ExTextInput.md) uses XIM on X11 and IME
+on Windows.
+The editor underlines the text as you compose it and replaces the selection once when you
+commit the text.
+Canceling composition preserves the original text and selection.
+Only committed text counts toward saved content, searches, and undo history.
 
-You can search for the finished `한` in the file containing the disassembled `한`.
-Compare [NFC Normalization with ICU](../docs/refdoc/en/api/ExTextLayout.md#exnormalizenfc) and move
-to the text found in the original.
-The file name and body are normalized and not overwritten.
-The compatible `ㅎㅏㄴ` bristles are treated separately.
+Search for precomposed `한` in a file that contains the decomposed form `한`.
+The editor compares both forms using
+[NFC normalization in ICU](../docs/refdoc/en/api/ExTextLayout.md#exnormalizenfc).
+It then jumps to the match in the original text.
+The file name and contents retain their original forms.
+The compatibility jamo `ㅎㅏㄴ` are distinct.
 
-[Read File](src/workfiles.h) supports UTF-8 files up to 2 MiB.
-Do not open a control character other than the wrong UTF-8 or tab.
-Keep line breaks with existing UTF-8 BOMs, and new lines will be typed in LF or CRLF to match the
-first line breaks in the file.
-Each of the first and last verses of the Qur’an is written in the Qur’aan.
-When dealing with the same XML in the Design tab and the Text tab, first save the current tab.
-When you save the text of a document you're designing, you validate the document and then update the
-screen on the Design tab.
-If the contents of the disc change during editing, stop saving.
-To keep your edits, give `Ctrl+Shift+S` a different name.
+The [file reader](src/workfiles.h) accepts UTF-8 files up to 2 MiB.
+It rejects invalid UTF-8 and control characters other than tabs and line breaks.
+The editor preserves any existing UTF-8 BOM and line endings.
+New lines use LF or CRLF to match the first line ending in the file.
+Line and column numbers start at 1.
+Each tab or Korean character counts as one column.
+Save the current tab before switching between the Design and Text tabs for the same XML file.
+When you save the XML source, the editor validates the document before updating the screen
+in the Design tab.
+If the file changes on disk while you edit it, the editor stops the save operation.
+To keep your edits, press `Ctrl+Shift+S` and choose another name.
 
-| Input | Actions in Text Tabs |
+| Input | Action in the Text tab |
 | --- | --- |
 | `Ctrl+Shift+N`, `Ctrl+W` | Create a new text file or close the Text tab. |
-| Linux file dialog in `Ctrl+U` | Clears the path or file name you are typing in. When saving a new file, delete the default name, `untitled.txt`, and enter the desired name. |
-| Mouse drag, `Shift`+direction key, `Ctrl+A` | Select a range or select the entire document. |
+| `Ctrl+U` in the Linux file dialog | Clear the path or file name you are entering. When saving a new file, clear the default name, `untitled.txt`, and enter a name. |
+| Drag the mouse, `Shift`+arrow key, `Ctrl+A` | Select a range or the entire document. |
 | `Ctrl+X`, `Ctrl+C`, `Ctrl+V` | Cut or copy the selected text and paste it from the editor's internal clipboard. |
-| `Tab`, `Shift+Tab`, `Enter` | Increase or decrease indentation. The new line follows the indentation of the front row. |
-| `Home`, `End`, `Ctrl+Home`, `Ctrl+End` | Moves to the beginning and end of the current line or document. |
-| `Ctrl+Z`, `Ctrl+Y` | Undo or re-apply. |
+| `Tab`, `Shift+Tab`, `Enter` | Indent, outdent, or start a new line with the previous line’s indentation. |
+| `Home`, `End`, `Ctrl+Home`, `Ctrl+End` | Move to the start or end of the current line or document. |
+| `Ctrl+Z`, `Ctrl+Y` | Undo or redo. |
 
 ### Text size
 
-Choose **Large Text**, **Small Text**, **Default Text Size** from the **View** menu, or press `+`,
-`-`, and `0` while holding down `Ctrl`.
-`Ctrl+=`, `+` and `-` of the numeric pad are also available.
-Adjust 1px at a time, defaults to 13px.
+Choose **Large Text**, **Small Text**, or **Default Text Size** from the **View** menu, or hold
+`Ctrl` and press `+`, `-`, or `0`.
+You can also use `Ctrl+=` or the numeric keypad’s `+` and `-` keys.
+The default size is 13px and each step changes it by 1px.
 
-| Operation Position | Changing Text | Range |
+| Active area | Effect | Range |
 | --- | --- | --- |
-| Design tab, Linux file dialog | The base size of the menus, panels, lists, and fields changes. The text size of the widget you are designing will remain intact. | 10~16px |
-| Text Tabs | The size of the text and line numbers changes. Line spacing, cursor and selection are also adjusted. | 9~32px |
+| Design tab, Linux file dialog | Resize text in menus, panels, lists, and fields. The widgets you design keep their text size. | 10–16px |
+| Text tab | Resize text and line numbers. Line spacing, the cursor, and the selection adjust to match. | 9–32px |
 
-The two sizes can be set individually and are retained until the editor is closed.
-`Ctrl+0` initializes only the size of the page currently being manipulated.
+The editor remembers the two sizes independently until you close it.
+`Ctrl+0` resets only the text size in the active area.
 
 ### Controls
 
@@ -257,77 +262,77 @@ The two sizes can be set individually and are retained until the editor is close
 |---|---|
 | `↑` `↓` `←` `→` / `Enter` / `Esc` with menu open | Move between items or menus / Run the selected command / Close menu |
 | `+ Screen` or `Ctrl+N` | Create a new screen. If you have not saved any changes, check the status line for instructions. Run the same command again to discard the change. |
-| When unsaved warnings are displayed in the list of files, search results, and modules | Cancel the switch to `Esc` and save the tab you were working on. Press `Enter` to discard the changes and open the selected item. |
-| Mouse wheel on the `<`, `>` or top of the palette | If the window height is low, the page number and the Move button appear. Roll the wheel up to show the previous page, roll down to show the next page. |
-| widget after canvas drag | Place in the innermost containers (`Screen`, `Panel`, `Group`, and `Dialog`) of the holdpoints in a drag size. Click to use the default size. |
-| Click on widget / Shift·Ctrl+click (X11) | If you click on another widget, it's a single choice. Shift·Ctrl+click adds or disables the same parent's widget |
-| Selection of widgets | Moving together. Reparenting in another container |
-| Handle Drag | Resize Selection (Adjust Configuration Widget to Ratio) |
-| Arrow keys (Shift: 10px) | Moving the widget |
-| widget → Fit width / Fit height | Select more than one widget from the same parent, then apply the width or height of the first selected widget to the rest. The position and size of the other axis are maintained and can be undone at once |
-| `Ctrl+Shift+L/R/T/B` | Left/Right/Up/Down Sort |
+| Unsaved changes warning in the file, search results, or module list | Press `Esc` to cancel the switch and save the active tab. Press `Enter` to discard the changes and open the selected item. |
+| Palette `<` and `>` buttons or mouse wheel over the palette | Page numbers and navigation buttons appear when the window is too short to show all the tools. Scroll up for the previous page or down for the next. |
+| Select a widget and drag on the canvas | Place the widget in the innermost container (`Screen`, `Panel`, `Group`, or `Dialog`) at the starting point. Drag to set the size or click to use the default size. |
+| Click a widget or hold Shift or Ctrl while clicking (X11) | Click another widget to select it alone. Hold Shift or Ctrl to add a sibling to the selection or remove it. |
+| Drag selected widgets | Move the widgets together. Drop them onto another container to change their parent. |
+| Drag a resize handle | Resize the selection and scale its widgets proportionally. |
+| Arrow keys (10px with Shift) | Move the selected widgets. |
+| Widget → Match Width / Match Height | Select at least two siblings to apply the first widget’s width or height to the others. Positions and the other dimension stay the same. Undo the entire change in one step. |
+| `Ctrl+Shift+L/R/T/B` | Align the left, right, top, or bottom edges. |
 | `Ctrl+Shift+E/M` | Horizontal/vertical center alignment |
-| `Ctrl+Shift+H/V` | Horizontal/Vertical Spacing Distribution (3 or more choices) |
-| Preview `100%/75%/50%` | Resize the live screen to check anchor relocation while retaining the document size. Create / move / size control of canvas drag is not 100%, select / attribute lookup and direct attribute editing is possible |
-| `격자/스냅` | Turn the canvas grid display and 4px snaps on or off together |
+| `Ctrl+Shift+H/V` | Distribute three or more selected widgets horizontally or vertically. |
+| Preview `100%/75%/50%` | Resize the live preview to check anchors without changing the document size. Below 100%, you can select widgets and inspect or edit properties, but you cannot drag to create, move, or resize widgets. |
+| `격자/스냅` | Toggle the canvas grid and 4px snapping together. |
 | `Delete` | Delete |
 | Design tab `PageUp`/`PageDown` | Send the selected widget forward or backward. |
 | `Esc` | Cancel placement, or choose a parent widget |
-| `Tab`, `Shift+Tab`, `↑` `↓` | Moves between editable items in the displayed properties field. Apply with `Enter` and cancel with `Esc`. |
-| `↑` `↓`, `Esc` from the combo list | Explore items or close the list. The selection widget of the design screen remains intact. |
+| `Tab`, `Shift+Tab`, `↑` `↓` | Move between editable property fields. Press `Enter` to apply a change or `Esc` to cancel it. |
+| `↑` `↓`, `Esc` in a combo box list | Browse items or close the list. The widget selection on the canvas stays the same. |
 | `Ctrl+Z` / `Ctrl+Y` | Undo / Redo |
-| `Ctrl+S` / `Ctrl+Shift+S` | Saves the active tab or by a different name. Save the project's screen as `Ctrl+S` at the specified path. |
+| `Ctrl+S` / `Ctrl+Shift+S` | Save the active tab or save it under another name. For a screen in a project, use `Ctrl+S` to save it at the specified path. |
 | `Ctrl+O` / `Ctrl+F` | Open the file dialog or folder search view. |
 | `Ctrl+D` | Duplicate |
-| `Ctrl+G` | Create code |
+| `Ctrl+G` | Generate code. |
 | `Ctrl+T` | Start a preview of the design screen or return to editing. |
 | Mouse wheel over property panel or widget tree | Scroll the area with the pointer. |
 
-- The **Input verification:** invalid value (numbered range, color format, anchor name, reserved id,
-  duplicate id, unsupported event) does not apply and shows the reason in the status line.
-  The documents are always kept valid.
-- The blue background of the **Number of widget anchors:** edge button is all on, and the blue
-  border is only partially on.
-  Press to turn all selected edges on or off, and keep the rest of them.
-  `Ctrl+Z` You can revert the entire change once.
-- **X11 Raw Input:** X11 build's `ExHost::onX11Event(const void*)` virtual handler can handle raw
-  events such as keypress/dispress, button push/disable, pointer move, entry/departure, etc. with
-  `const XEvent*`.
-  If you return `false`, you continue with the basic input process with XIM, and if you return
-  `true`, you consume that event.
-  This pointer is only valid during callback execution.
-  The multiple selections in the builder follow the Shift/Ctrl state of each click, not the last raw
-  event.
-- If the **Enter Hangul:** input method (XIM, e.g. XIM mode in ibus/fcitx) is running, a combined
-  Hangul is entered.
-- The **test mode:** canvas widget actually works.
-  If the event occurs, it will appear on the status line like
+- **Input validation** rejects out-of-range integers, invalid color formats or anchor names,
+  reserved or duplicate IDs, and unsupported events.
+  The status line explains the error and the document stays valid.
+- **Anchors for multiple widgets** have a blue background when all selected widgets use the
+  anchor and a blue border when only some do.
+  Click an edge to enable or disable that anchor for the selection and leave the others unchanged.
+  Press `Ctrl+Z` once to undo the change.
+- **Raw input on X11** reaches the virtual handler `ExHost::onX11Event(const void*)` as a
+  `const XEvent*` for key and button presses and releases, pointer motion, and pointer entry
+  and exit.
+  Return `false` to continue with XIM and default input processing or `true` to consume
+  the event.
+  The pointer is valid only during the callback.
+  For multiple selection, the builder checks the Shift and Ctrl states on each click,
+  independently of the last raw event.
+- **Korean input** supports Hangul composition when an XIM input method is running, such as
+  ibus or fcitx in XIM mode.
+- **Test mode** lets you interact with widgets on the canvas.
+  The status line shows each event as it occurs, for example
   `[테스트] btnOk.onClick value=0 → btnOkClicked()`.
-  When you return to editing, it will be restored to the document state.
-- The new screen starts with `untitled.xml`.
-  If the name overlaps, it will be numbered like `untitled2.xml`.
-  name the file dialog when saving for the first time.
-  On the unsaved screen, press Generate to name the code and create it.
-- In the tab of the document you haven't saved, `●` will appear in the window title, `*`.
-  Check the status line for instructions to discard changes when switching to a new document or
-  closing a window.
-- When you save XML in the Designs tab, it cleans up the order of attributes and removes
-  annotations.
-  Edit on the Text tab to keep comments.
+  Returning to edit mode restores the state stored in the document.
+- New screens start as `untitled.xml`.
+  If the name is in use, the editor adds a number, as in `untitled2.xml`.
+  Choose a name in the file dialog the first time you save.
+  Generating code for an unsaved screen also prompts you for a name first.
+- A `●` on the document tab and an `*` in the window title indicate unsaved changes.
+  When switching to a new document or closing the window, check the status line for
+  instructions on discarding changes.
+- Saving XML in the Design tab puts attributes in a consistent order and removes
+  comments.
+  To preserve comments, edit the XML in the Text tab.
 
 ### Generating code
 
-On the Design tab, press **build → generate code** or `Ctrl+G` to create the following file in the
-same directory as the document.
-Unsaved documents are saved first.
-This command does not build or run any real apps.
+On the Design tab, choose **Build → Generate Code** or press `Ctrl+G` to create the following
+files in the same directory as the document.
+The editor saves unsaved documents first.
+The command generates code without building or running the app.
 
-| File | Description | Regenerate |
+| File | Contents | What happens on regeneration |
 |---|---|---|
-| `<이름>_ui.h/.cpp` | widget member, `build()`, empty virtual handler | Update matching generated files only |
-| `<이름>.h/.cpp` | Handler Override (User Code) | Preserve implementations, add new callbacks, and update `override` in generated declarations |
-| `<이름>_main.cpp` | Call `main()` to `ExHost::runGui()` and create windows and UI from GUI thread to `runWindow()` to run | Create only when missing |
-| `<이름>.mk` | build file | Create only when missing |
+| `<name>_ui.h/.cpp` | Widget members, `build()`, and empty virtual handlers | Update matching generated files only |
+| `<name>.h/.cpp` | Handler overrides in user code | Preserve implementations, add new callbacks, and update `override` in generated declarations |
+| `<name>_main.cpp` | `main()` calls `ExHost::runGui()`. On the GUI thread, `runWindow()` creates the window and its widgets. | Create only when missing |
+| `<name>.mk` | Build rules | Create only when missing |
 
 For projects generated with an earlier version, run `gen` again with the same XML.
 In the preserved `<name>_main.cpp` file and user code, replace `EtHost` with `ExHost` and
@@ -336,8 +341,8 @@ Update other toolkit types and free functions to use the `Ex` and `ex` prefixes.
 For custom widgets, update the [declaration macros](../libex2/exux/exbasic.h) to
 `EX_DECLARE_CLASS`, `EX_DECLARE_CLASS_BASE`, and `EX_DECLARE_CONTAINER_CLASS`, then rebuild.
 
-`gen -o` creates a subpath without the specified output directory.
-If there is a regular file in its path, it will output the error and keep the file intact.
+`gen -o` creates the output directory and any missing parent directories.
+If a regular file blocks the path, the builder reports an error and leaves the file intact.
 If a user file occupies a generated file path, the builder stops before writing any files.
 Choose another base name with `--name` or change the output directory.
 The builder writes and closes all temporary files before replacing the originals.
@@ -348,21 +353,22 @@ make -C out/demo-ui -f demo.mk
 out/demo-ui/demo
 ```
 
-The callback body is written in `<이름>.cpp`.
-Even if you add callbacks in the builder and generate the code again, the code you write remains.
+Write callback bodies in `<name>.cpp`.
+The builder preserves your code when you add callbacks and regenerate the files.
 When you rename or disconnect a callback, the builder keeps the original function body and removes
 only `override` from the generated declaration.
 Reconnecting the same name restores `override`.
 
 ## Projects and dialogs
 
-`<Dialog file="…">` in `<Project>` is a module that references separate screen files.
-[Palette Dialog](#camera-selection-example) currently contains children in `<Screen>` and works as a
-modal when calling `open()`.
+In a `<Project>`, `<Dialog file="…">` identifies a module that references a separate screen file.
+The [Dialog widget in the palette](#camera-selection-example) contains children within the current
+`<Screen>`.
+It becomes modal when you call `open()`.
 
 Existing `<Screen>` files do not change format.
-List the start screen and dialog in a separate XML like
-[Configuration Example](ui/settings-project/settings-demo.xml) and declare the link.
+List the start screen and dialogs in a separate project XML file and declare their links as
+shown in the [settings example](ui/settings-project/settings-demo.xml).
 
 ```xml
 <Project startup="main" title="설정 예제">
@@ -373,24 +379,24 @@ List the start screen and dialog in a separate XML like
 </Project>
 ```
 
-- The project puts one `Window` and one `Dialog` or more to launch.
-  Module `file` is a relative path to project XML, and the resources on each screen are found based
-  on that `<Screen>` file.
-  Modules do not overwrite each other using the same resource ID.
+- A project has one startup `Window` and at least one `Dialog`.
+  The builder resolves each module’s `file` relative to the project XML and each resource
+  relative to the corresponding `<Screen>` file.
+  Modules can reuse resource IDs without overwriting each other’s resources.
 - `open` opens the dialog on the Start screen, and `close` closes the current dialog.
-  The widget on the link requires explicit `id` and `onClick` support.
-  `onClick` in one widget does not specify a project link and a C++ handler at the same time.
-- Select the module to edit from the left **Settings** view or from the **Projects** menu.
-  If you changed the title and screen size in **Settings**, save it as `Ctrl+S` before switching
+  The linked widget must have an explicit `id` and support `onClick`.
+  Assign either a project link or a C++ handler to the widget’s `onClick`.
+- Select a module in the **Settings** view on the left or in the **Project** menu.
+  If you change the title or screen size in **Settings**, press `Ctrl+S` before switching
   modules.
-  Select widget and specify Open or Close in **callback → Project Link**.
+  Select a widget and choose Open or Close under **Callbacks → Project Link**.
   `Ctrl+S` saves the current screen and link.
-  Link changes are managed separately from the Undo history on the screen, and the associated widget
-  disappears.
+  The editor tracks link changes separately from the screen’s undo history.
+  Remove the link before undoing or redoing any change that would remove the linked widget.
 - `Ctrl+T` tests from the start screen regardless of the module you are currently editing.
   You can open the dialog with the Settings button and close it with the Close button or `Esc`.
-  The dialog displays only one at a time and does not send a pointer input to the start screen while
-  it is open.
+  Only one dialog opens at a time.
+  While it is open, the start screen receives no pointer input.
 
 ```sh
 proj=extkbldr/ui/settings-project/settings-demo.xml
@@ -398,29 +404,29 @@ out/dbg/extkbldr_x11_x64_a.bin check "$proj"
 out/dbg/extkbldr_x11_x64_a.bin edit "$proj"
 ```
 
-`gen` in your project contains project and screen XML in `<이름>_project.h/.cpp`, which you recreate
-every time.
-`--main` creates `<이름>_main.cpp` for users and `<이름>.mk` for Linux build.
+Each time you run `gen` on a project, it rewrites `<name>_project.h/.cpp` with the embedded
+project and screen XML.
+`--main` creates `<name>_main.cpp` for user code and `<name>.mk` for the Linux build.
 Existing files are retained unless `--force` is specified.
-You don't need an XML file to run the creation app, but you do need a font/image file.
-When you move a file, it retains its relative path structure and passes the new project reference
-directory to the execution argument.
-When a resource path uses `..`, it also leaves a module directory where that path passes.
-The resource registered as an absolute path will not be changed to this argument.
-Normal C++ callback can be connected from `onModule` to `doc.bind()` in the generated `main`.
-The output files of a single `<Screen>` can be viewed in [Create code](#generating-code).
+The generated app needs the font and image files at runtime but can run without the XML files.
+If you move the files, preserve their relative paths and pass the new project base directory
+as an argument to the app.
+For paths containing `..`, keep any module directories that the path traverses.
+Resources with absolute paths are unaffected by this argument.
+To connect C++ callbacks, call `doc.bind()` in `onModule` in the generated `main`.
+For the files generated from a single `<Screen>`, see [Generating code](#generating-code).
 
 ### Build and run on Linux with X11
 
-When you open the project and select **build → build and run**, save the changes you are editing,
-and then proceed to the project validation → code generation → `make` build → separate window
-execution sequence.
-Even during build and execution, the builder responds.
-The failed steps are displayed in the status bar, and the output of compilers and apps can be seen
-in the log file that is shown in the terminal.
-If the new compilation fails, it will not run even if the previous executable is present.
+Open a project and choose **Build → Build and Run**.
+The builder saves your changes, validates the project, generates code, builds it with `make`,
+and starts the app in a separate window.
+The builder remains responsive during the build and while the app runs.
+If a step fails, the status line identifies it.
+The terminal shows the path to the log file containing compiler and app output.
+If compilation fails, the builder leaves any previous executable unused.
 
-In the command line, build the library and editor for X11 in [Build](#build) and run it as below.
+For command-line use, follow the [build instructions](#build) for X11, then run the commands below.
 
 ```sh
 proj=extkbldr/ui/settings-project/settings-demo.xml
@@ -429,66 +435,69 @@ out/dbg/extkbldr_x11_x64_a.bin build-run "$proj" -o out/settings-demo
 out/dbg/extkbldr_x11_x64_a.bin build-run "$proj" -o out/settings-demo --build-only
 ```
 
-If `-o` is omitted, use `build/<이름>/` under the directory where the project XML is located.
-`<이름>_project.h/.cpp` renews, but `<이름>_main.cpp` and `<이름>.mk` remain.
-Logs remain in the output directory `build-run.log.*` for each run.
+Without `-o`, the output goes to `build/<name>/` under the directory containing the project XML.
+The builder updates `<name>_project.h/.cpp` and preserves `<name>_main.cpp` and `<name>.mk`.
+Each run writes a separate `build-run.log.*` in the output directory.
 
-Directory created with `gen --main` can be reused with `-o`.
-If you specify `--name` or `--class` in `gen`, pass the same to `build-run`.
-`build-run` builds separately without taking over control settings such as `MAKEFLAGS` in the top
-Make.
-As a result, the mock run option in Top Make does not let you skip compilation.
+Use `-o` to reuse a directory created with `gen --main`.
+If you specified `--name` or `--class` with `gen`, pass the same values to `build-run`.
+`build-run` starts a separate build without inheriting control settings such as `MAKEFLAGS`
+from the parent Make process.
+A dry run in the parent Make process therefore does not skip compilation in this build.
 
-The working directory of the app is the output directory, and the default resource path maintains
-the original project criteria.
-The build and app execution are non-interactive and standard input returns EOF immediately.
-Apps that require terminal input should compile to `--build-only` and then run the executable file
-directly from the terminal.
-`build-run` in the command line waits for the app to finish and returns the exit code.
+The app runs in the output directory.
+By default, resource paths remain relative to the original project.
+Builds and app runs are noninteractive, so standard input immediately returns EOF.
+For apps that read terminal input, build with `--build-only` and run the executable directly
+from a terminal.
+On the command line, `build-run` waits for the app to finish and returns its exit code.
 Closing the builder or stopping the command while running also terminates the task.
 
-This feature is dedicated to Linux X11 `<Project>`.
-The single `<Screen>` code generation and the **test mode**(`Ctrl+T`) in the project's builder can
-be used in the traditional way.
+Build and Run supports `<Project>` on Linux with X11.
+You can still generate code for a single `<Screen>` and use **test mode** (`Ctrl+T`) in the
+project editor.
 
 ## Commands
 
-Table `extkbldr` points to `out/dbg/extkbldr_x11_x64_a.bin` in the X11 x86-64 base build.
+In this table, `extkbldr` denotes `out/dbg/extkbldr_x11_x64_a.bin` in the default x86-64 X11 build.
 
 | Command | Description |
 |---|---|
-| `extkbldr [edit] [파일] [--text] [--view 뷰]` | `--text` opens the XML text. `--view` selects [Left view](#window-layout). Save the editor screen as PNG with `--snapshot out.png`. On the Design tab, specify the selection status with `--select id`, `--tab props\|callbacks\|resources`, and `--arm Widget`. |
-| `extkbldr check <파일>` | Validate the screen or project and links and output them in `파일:줄: error/warning:` format. If there is an error exit code 1 |
-| `extkbldr preview <파일> [--outline]` | Opens a preview window. When a single screen is saved, it will reload automatically (X11). The project will run the Start screen and dialog links and will not reload automatically. |
-| `extkbldr render <파일> -o out.png [--outline]` | Rendering to PNG without display. Project renders the splash screen |
-| `extkbldr gen <파일> [-o dir] [--name base] [--class Name] [--no-stub] [--main] [--force]` | Generate C++ code. `--main` also creates an entry point for execution. For a single screen, preserve user implementations, update declarations, and add new handlers (`updated`) |
-| `extkbldr build-run <project.xml> [-o dir] [--name base] [--class Name] [--build-only]` | Validate, create, and run Linux X11 projects. `--build-only` does not launch apps |
-| `extkbldr classes [--md]` | Print widget and property list ([WIDGETS.md](WIDGETS.md) is a file created with this output) |
+| `extkbldr [edit] [file] [--text] [--view view]` | `--text` opens XML as text. `--view` selects the [view on the left](#window-layout). Save the editor screen as a PNG with `--snapshot out.png`. On the Design tab, set the selected widget, panel tab, and active tool with `--select id`, `--tab props\|callbacks\|resources`, and `--arm Widget`. |
+| `extkbldr check <file>` | Validate the screen or project and its links. Write diagnostics to standard error and exit with status `1` on error. If loading a `<Project>` or validating its links fails, the command prints no summary to standard output. |
+| `extkbldr preview <file> [--outline]` | Open a preview window. On X11, saving a single screen reloads it automatically. A project opens its initial screen and follows dialog links without automatic reloads. |
+| `extkbldr render <file> -o out.png [--outline]` | Render a PNG without a display. For a project, render its initial screen. |
+| `extkbldr gen <file> [-o dir] [--name base] [--class Name] [--no-stub] [--main] [--force]` | Generate C++ code. `--main` also creates an entry point for execution. For a single screen, preserve user implementations, update declarations, and add new handlers (`updated`). |
+| `extkbldr build-run <project.xml> [-o dir] [--name base] [--class Name] [--build-only]` | Validate, generate, compile, and run a project on Linux with X11. Use `--build-only` to stop after compilation. |
+| `extkbldr classes [--md]` | List widgets and properties. The builder uses this output to generate [WIDGETS.md](WIDGETS.md). |
 
-`edit --text` starts with an empty text tab.
-If you specify a file path, it will read it.
+You can omit `edit` for existing files and new `.xml` paths.
+For a new `.XML` path, specify `edit` explicitly as in `extkbldr edit fresh.XML`.
+
+`edit --text` opens an empty Text tab by default.
+If you supply a path, the editor opens that file.
 For text files, you can use `--view files` and `--view search`.
 When using `--arm` and `--view` together, specify `--view widgets`.
 
-The `--set id.prop=value` option can be used in preview and render and can be specified multiple
-times.
-It is used to check a particular state without executing code.
-Example: `--set btnStop.enabled=true --set chkBt.checked=true`
+Use `--set id.prop=value` with `preview` or `render` to inspect a specific state
+without running application code.
+Repeat the option to set multiple properties.
+For example, use `--set btnStop.enabled=true --set chkBt.checked=true`.
 
-Single Screen `preview` Operation:
+The following controls apply to `preview` for a single screen.
 
 | Input | Behavior |
 |---|---|
-| `Esc` | Cancels the list of values being edited or open combos. If there is no cancellation, it ends. |
+| `Esc` | Cancel the current edit or close an open combo box list. If neither applies, exit the preview. |
 | `o` | Toggle display of widget borders |
-| `r` | Force Reload |
-| Right-click | output the widget's property and handler below the pointer |
+| `r` | Force a reload. |
+| Right-click | Print the properties and handlers of the widget under the pointer. |
 
-If the field contains focus, `o` and `r` are entered as characters.
-When the event occurs, the log is output as `[event] btnApply.onClick value=0 -> applyClicked`.
+When a text field has focus, `o` and `r` enter characters in that field.
+The log records events in the form `[event] btnApply.onClick value=0 -> applyClicked`.
 
-In Project `preview`, press widget directly to run the dialog link.
-`Esc` takes one step at a time to cancel input, close dialog, and end preview.
+In a project `preview`, click a linked widget to open or close a dialog.
+Each press of `Esc` cancels input, closes the dialog, or exits the preview, in that order.
 
 ## Document types
 
@@ -505,56 +514,56 @@ In Project `preview`, press widget directly to run the dialog link.
 </Screen>
 ```
 
-- **Root element:** must be `<Screen w h>`.
-- **Coordinates and anchors:** `x y w h` is the parent coordinate.
-  `anchor` fixes the widget on the parent's edges (`left`, `right`, `top`, `bottom`).
-  The default `left,top` is the same as the existing absolute batch.
-  If you specify both edges of the same axis, it expands to that axis, and if you specify only
-  `right` or `bottom`, it stays at the end interval and moves.
-  `anchor="none"` does not fix edges.
-  If you turn off all anchors in the Properties tab, `none` is saved, and pressing × returns to the
-  default.
-  In a `ExHost` window that supports resizing, the root `Screen` follows the host canvas size when
+- **Root element** — Use `<Screen w h>` as the root.
+- **Coordinates and anchors** — Specify `x y w h` in the parent’s coordinate system.
+  Use `anchor` to attach a widget to its parent’s edges (`left`, `right`, `top`, `bottom`).
+  The default `left,top` keeps the same absolute position.
+  Anchoring both edges on an axis resizes the widget along that axis.
+  Anchoring only `right` or `bottom` moves the widget to preserve the gap to that edge.
+  Use `anchor="none"` to leave all edges free.
+  Clearing all anchors in the Properties tab saves `none`.
+  Press × to restore the default.
+  In an `ExHost` window that supports resizing, the root `Screen` follows the host canvas size when
   the window size changes.
-- **Resource:** `<Resources>` can only be placed directly below `<Screen>`.
-  The file path is based on the document location.
-  - If no fonts are available, search by `EX_FONT` environment variable,
-    `<문서>/font/NanumGothic.ttf`, or system font.
-    The generated code is searched in the same order.
-- **Color:** `#RGB`, `#RRGGBB`, `#RRGGBBAA` format or name (`white`, `transparent`, etc.).
-- Must be a **id:** C++ identifier (no reserved words). It will be a member name in the generated
-  code.
-  A widget without id is local variable like `label1`.
-- Specify the handler name (C++ identifier) with the **The event:** `onClick`, `onChange`,
-  `onPress`, and `onRelease` properties.
-  Each widget is supported by [WIDGETS.md](WIDGETS.md).
-- `ListBox`, `ListView`, `ComboBox`, `TabBar`, `items` are vertically separated, like
-  `items="자동|수동|예약"`.
+- **Resources** — Place `<Resources>` directly under `<Screen>`.
+  Resolve file paths relative to the document.
+  - If no declared font is usable, the search order is `EX_FONT`,
+    `<document-dir>/font/NanumGothic.ttf`, then system fonts.
+    The generated code searches in the same order.
+- **Colors** — Use `#RGB`, `#RRGGBB`, `#RRGGBBAA`, or a name such as `white` or `transparent`.
+- **id** — Use a valid C++ identifier that is not a reserved word.
+  The ID becomes a member name in the generated code.
+  A widget without an ID gets a local variable such as `label1`.
+- **Events** — Assign C++ handler names to `onClick`, `onChange`, `onPress`, and
+  `onRelease` using valid C++ identifiers.
+  [WIDGETS.md](WIDGETS.md) lists the events each widget supports.
+- In `ListBox`, `ListView`, `ComboBox`, and `TabBar`, separate entries in `items` with vertical
+  bars, as in `items="자동|수동|예약"`.
 
 ## Standard widgets
 
-| Category | The widget |
+| Category | Widgets |
 |---|---|
 | Document Root | Screen (create a new document with `+ Screen`) |
 | Container | Panel, Group, Dialog |
-| Mark | Label, Image, ProgressBar, Gauge, Surface |
-| Button/Optional | Button, CheckBox, RadioButton, Switch, TabBar |
-| Enter value | TextField, Slider, SpinBox |
+| Display | Label, Image, ProgressBar, Gauge, Surface |
+| Buttons and selection | Button, CheckBox, RadioButton, Switch, TabBar |
+| Value input | TextField, Slider, SpinBox |
 | List | ListBox, ListView, ComboBox |
 
-[20 registered](WIDGETS.md) of `Screen` is the root of each document.
-[Palette](src/editwin.cpp) displays the remaining 19 as a placement tool.
-For example, with `edit --arm ListView`, you can open a page with a list view and place it right
-away.
-`--arm Screen` is an error.
-Make a new screen with `+ Screen`.
-[Palette regression test](test/editor_main.cpp) checks to see if all the placement tools can be
-selected even after the window has been reduced.
+Of the [20 registered types](WIDGETS.md), `Screen` serves as the root of each document.
+The [palette](src/editwin.cpp) offers placement tools for the other 19 types.
+For example, `edit --arm ListView` opens the palette page containing ListView and activates
+its placement tool.
+The editor rejects `--arm Screen`.
+Use `+ Screen` to create a screen.
+The [palette regression test](test/editor_main.cpp) checks that every placement tool remains
+accessible after you shrink the window.
 
-Changing the preview size in [Gallery](ui/widgets.xml) changes the width of the top `Panel`, and the
-taped `Group` keeps the right spacing.
-In [the Class Layer](../docs/refdoc/en/api/ClassHierarchy.md#libextk), you can see the relationship
-between XML tagging classes and C++ widgets.
+Resizing the preview in the [gallery](ui/widgets.xml) changes the width of the top `Panel`.
+The `Group` containing the tabs keeps its right margin.
+The [class hierarchy](../docs/refdoc/en/api/ClassHierarchy.md#libextk) relates each XML tag’s
+generated class to the C++ widgets.
 
 After modifying the widget's properties or events, rebuild the editor and update the reference.
 
@@ -563,38 +572,42 @@ make -j4 extkbldr
 out/dbg/extkbldr_x11_x64_a.bin classes --md > extkbldr/WIDGETS.md
 ```
 
-- **RadioButton:** is the same as the parent, and `group` is the same.
-  `onChange` occurs with a value of 1 on the newly selected button.
-- Press and hold the **SpinBox:** -/+ button to repeat.
-  The value is limited to `min`~`max`.
-- **ListBox:** Drag to scroll, tap to select.
-  Each time `onClick` taps, `onChange` only happens when the selection changes.
-- Tap **ComboBox:** to open the drop-down list at the top of the screen.
-  If there is not enough space below, it opens up.
+- **RadioButton** allows one selection among buttons with the same parent and `group`.
+  The newly selected button emits `onChange` with the value 1.
+- **SpinBox** repeats the adjustment while you hold down the − or + button.
+  The value stays between `min` and `max`.
+- **ListBox** supports dragging to scroll and tapping to select.
+  Each tap triggers `onClick`, while `onChange` fires only when the selection changes.
+- **ComboBox** opens a drop-down list above the other widgets when you tap it.
+  If there is too little space below the control, the list opens upward.
   Tap outside the list to close it without selection.
 - **Gauge:** 270° arc gauge (read only).
   Specify the arc color with `fg`.
 
 ### Camera selection example
 
-Open [Gallery](ui/widgets.xml) and enter test mode with `Ctrl+T`.
-If you select `Camera 03` from the list view below, the value to be passed to `selectionChanged` is
-displayed as 2.
-The test mode shows the event and handler names.
-Connect frame delivery and modal open in the app.
+Open the [gallery](ui/widgets.xml) and press `Ctrl+T` to enter test mode.
+Select `Camera 03` in the list view at the bottom.
+The status line shows the value 2 for `selectionChanged`.
+Test mode displays event and handler names.
+Connect the frame source and the action that opens the modal dialog in your app.
 
-| widget and ID | XML Properties and Actions | API for the app |
+Changing `font`, `fontSize`, or `fg` on `viewFiles` applies only the specified settings to row text.
+Clearing the settings restores the default font, 14 px size, and white text.
+The scroll buttons and track keep their appearance.
+
+| Widget and ID | XML properties and behavior | Application API |
 | --- | --- | --- |
-| `ListView viewFiles` | There are 9 vertically separated cameras in the `items`. `selected="1"` is the second item and `-1` is the deselect. When the user changes the selection, `onChange` passes an index starting with 0. | Read the selection index with `getSelected()` in [ExXmlListView](../libex2/exux/exxmllistview.h) and access the internal [ExListView](../libex2/exux/exlistview.h) with `view()`. |
-| `Surface previewSurface` | You will see the phrase **Frame is waiting** in `placeholder` until the first frame is displayed. | Get the handle from GUI to [ExXmlSurface](../libex2/exux/exxmlsurface.h)'s `producer()`. The worker fills the ARGB32 image with `publish()` of the handle copy and the GUI adopts the latest finished version with `present()`. see [frame forwarding example](../docs/refdoc/en/api/ExSurface.md#examples). |
-| `Dialog sampleDialog` | `title` is **Camera Settings**. It is displayed inside the child widget. `onClick` in `btnApply` has `applyClicked` specified. | Start a modal session with [ExXmlDialog](../libex2/exux/exxmldialog.h)'s `open()`. `accept()` passes 1, `reject()` passes 0 to `onChange`, `dialogFinished`. |
+| `ListView viewFiles` | In `items`, vertical bars separate nine camera names. `selected="1"` selects the second camera, and `-1` clears the selection. When the user changes the selection, `onChange` receives a zero-based index. | Read the selected index with `getSelected()` on [ExXmlListView](../libex2/exux/exxmllistview.h). Use `view()` to access the underlying [ExListView](../libex2/exux/exlistview.h). |
+| `Surface previewSurface` | The `placeholder` text **프레임 대기 중** (Waiting for a frame) appears until the first frame arrives. | On the GUI thread, call `producer()` on [ExXmlSurface](../libex2/exux/exxmlsurface.h). The worker calls `publish()` on a copy of the handle to fill the ARGB32 image. The GUI calls `present()` to display the latest completed frame. See the [frame delivery example](../docs/refdoc/en/api/ExSurface.md#examples). |
+| `Dialog sampleDialog` | The dialog displays its `title`, **카메라 설정** (Camera Settings), and its child widgets. The `onClick` handler for `btnApply` is `applyClicked`. | Call `open()` on [ExXmlDialog](../libex2/exux/exxmldialog.h) to start a modal session. The `onChange` handler `dialogFinished` receives 1 from `accept()` or 0 from `reject()`. |
 
-The code below is an example that calls once in a GUI thread after successful
+Run the following code once on the GUI thread after a successful call to
 `ExDoc::load("extkbldr/ui/widgets.xml", parent)`.
-Press **Check** in the left column to open the hidden dialog and focus on `btnApply`.
-When you press **Implemented**, the selected camera name appears in the waiting area for the first
-frame.
-Keep the widget connected until you drop the document.
+Click **확인** (OK) in the left column to open the hidden dialog and move focus to `btnApply`.
+Click **적용** (Apply) to display the selected camera name in the area reserved for the
+first frame.
+Keep the connected widgets alive until you unload the document.
 
 ```cpp
 #include <exbuilder.h>
@@ -624,29 +637,29 @@ bool connectGallery(ExDoc& doc) {
 
 ## Input and focus
 
-The editor's test mode, preview and creation apps use the same widget.
-If the app connects to `ExHost::onKey` and the receiver sets `consumed`, the key is processed.
-Other keys are passed from the widget with `ExFocusScope` focus to the parent.
+Test mode, preview, and generated apps all use the same widgets.
+If a receiver connected to `ExHost::onKey` sets `consumed`, key processing stops.
+Otherwise, `ExFocusScope` passes the key from the focused widget up the parent chain.
 
 | Controls | Behavior |
 |---|---|
-| `Tab`, `Shift+Tab` | Cycle between display and inputable widgets. When the dialog opens, it only moves inside. |
-| `Enter`, `Space` | Run the button that received the focus or the selected widget. |
-| rudder key, `Home`, `End` | Change the values for sliders, spinboxes, tabs, and lists. The list also supports `PageUp` and `PageDown`. |
+| `Tab`, `Shift+Tab` | Cycle through visible widgets that accept input. While a dialog is open, focus stays inside it. |
+| `Enter`, `Space` | Activate the focused button or selection control. |
+| Arrow keys, `Home`, `End` | Change values in sliders, spin boxes, tabs, and lists. Lists also support `PageUp` and `PageDown`. |
 | `Enter`, `Esc` from the combo list | Confirm or cancel your choice. |
-| `Esc` in dialog | If the widget is not handled first, close the dialog and restore the previous focus. |
+| `Esc` in a dialog | Close the dialog and restore the previous focus unless a widget handles the key first. |
 
-Use [ExTextField](../libex2/exux/extextfield.h) for one line input.
+Use [ExTextField](../libex2/exux/extextfield.h) for single-line input.
 
 ```xml
 <TextField id="txtName" x="20" y="60" w="208" h="36" placeholder="이름 입력" onChange="nameChanged"/>
 ```
 
 Press `Enter` or move focus to confirm the changed text.
-`Esc` restores the final confirmation.
-If `onCommit` returns `false` in C++, it will refuse to change.
-After confirmation, the integer argument of `onChange` is 0 and the string is read as
-`txtName->getText()`.
+Press `Esc` to restore the last committed value.
+In C++, returning `false` from `onCommit` rejects the change.
+After a commit, `onChange` receives 0 as its integer argument.
+Read the text with `txtName->getText()`.
 
 ## Using generated code
 
@@ -663,8 +676,8 @@ out/dbg/extkbldr_x11_x64_a.bin gen extkbldr/ui/demo.xml -o out/demo-code
 
 | File | Description | When regenerating |
 |---|---|---|
-| `demo_ui.h/.cpp` | `class DemoUi`: widget member, `build()`, empty virtual handler | The builder updates matching generated files only. Do not edit them. |
-| `demo.h/.cpp` | `class Demo : public DemoUi`'s handler implementation | Preserve existing implementations, update declarations, and add new handlers |
+| `demo_ui.h/.cpp` | Widget members, `build()`, and empty virtual handlers in `class DemoUi` | The builder updates matching generated files only. Leave these files unchanged. |
+| `demo.h/.cpp` | Handler implementations in `class Demo : public DemoUi` | Preserve existing implementations, update declarations, and add new handlers |
 
 When migrating an existing project, change the first parameter of the event handler declarations
 and definitions in `demo.h` and `demo.cpp` to `ExBasic&`.
@@ -675,11 +688,14 @@ Use `<exbasic.h>` wherever you include the base class header directly.
 
 Headers in `libex2/exux/` and generated headers use include guards of the form `__filename_h__`.
 `demo_ui.h` uses `__demo_ui_h__` and `demo.h` uses `__demo_h__`.
-If the file name has hyphens, such as project `settings-demo_project.h`, replace them with
-underlines in the guard.
+For file names containing hyphens, such as `settings-demo_project.h`, replace each hyphen
+with an underscore in the guard.
 
-The `Demo` object remains while using the screen.
-`resDir` passes the directory where the XML document was located.
+Keep the `Demo` object alive while the screen is in use.
+Pass the original directory of the XML document as `resDir`.
+If a declared resource fails to load, the generated `build()` keeps the widgets and returns `false`.
+If it cannot create a widget or set an ID, it destroys the partial tree, resets the widget members
+to `nullptr`, and returns `false`.
 
 ```cpp
 #include "demo.h"
@@ -699,28 +715,66 @@ void Demo::applyClicked(ExBasic&, int32) {
 Specifying `--main` also creates an entry point and a Makefile for Linux.
 The builder searches the parent directories of the executable for a source tree containing
 both `libex2/exux/exbuilder.h` and `libex2/extk/extk2.h`.
-External `OUTDIR` uses the specified source tree when compiling.
-When using the generated Makefile in a different location, specify the absolute path of `EXTK` to
+With an external `OUTDIR`, the builder uses the source tree specified at compile time.
+If you use the generated Makefile elsewhere, set `EXTK` to the absolute path of
 `extk-1.2/`.
 Select the build configuration with `CONF`, `MACH`, and `RELEASE_BUILD`.
-The library path for the standard build is debug `$(EXTK)/out/dbg/` and release `$(EXTK)/out/rel/`.
-Specify the directory in `OUTDIR` when writing a separate library of paths.
-The executable of the creation app is created in the directory where the generated Makefile was
-executed, like in the example `out/demo-ui/`.
+The standard library paths are `$(EXTK)/out/dbg/` for debug and `$(EXTK)/out/rel/` for release.
+For libraries in another directory, set `OUTDIR` to that directory.
+The generated Makefile places the executable in the directory where you run it, such as
+`out/demo-ui/` in this example.
+
+Switching between X11 and fb0 in the same directory rebuilds the executable under its original name.
+Each `.cpp.o.d` file records the headers a source file includes directly or indirectly.
+Changing a header recompiles only affected sources.
+Changing only the linker options relinks the executable.
+With unchanged settings and inputs, `make -q -f demo.mk` returns exit status `0`.
+
+With GNU Make 4.2 or later, the generated Makefile reads the `.a.abi` files beside the archives.
+It compares the display backend, architecture, debug or release mode, PPOLL, and RTTI settings.
+The app inherits PPOLL and RTTI settings from the libraries unless explicitly specified.
+Conflicting settings or a missing file in a pair stop the build.
+For older archives with neither file, specify matching settings manually.
+
+The builder preserves existing `.mk` files because they may contain custom settings.
+To adopt the new rules, run `gen --main` in another directory and merge the changes.
 
 To compile the generated C++17 code directly on Linux from `extk-1.2/`, specify
 `-Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk -Ilibex2/exux`.
 Add `-DCONF_X11` for X11 builds.
 Follow the [generated Makefile](src/projectgen.cpp) and link the matching static archives
 `libextk` and `libex2` in that order, followed by the system libraries.
-The actual example is in [test/gen_main.cpp](test/gen_main.cpp).
-Runtime load and widget input processing examples are found in
+See [test/gen_main.cpp](test/gen_main.cpp) for a complete example.
+For examples of loading screens at runtime and handling widget input, see
 [test/widgets_main.cpp](test/widgets_main.cpp).
 
 ## Loading XML at runtime without generating code
 
 Keep the document alive while the screen is in use.
 The `ExDoc` destructor releases the widget tree.
+`unload()` destroys the tree even after the parent leaves its window.
+`buildIsolated()` requires a parent attached to a window.
+`load()` and `build()` also accept detached parents and replace shared resources once the screen
+is complete.
+
+If the model or parent is invalid or a widget factory fails, the previous screen stays in place.
+`report()` shows the document path and diagnostics from the latest attempt.
+If a callback requests another build or unload on the same document during replacement, the
+later request takes precedence.
+The interrupted build returns `false`.
+
+`find()` and `get<T>()` include automatic IDs and children added at runtime.
+They skip empty IDs and detached or destroyed children.
+XML loading and runtime renames reject duplicate IDs within the same screen.
+If reattaching a widget introduces a duplicate, a depth-first search starts at the root and
+returns the first match in child order.
+If `ExBasic::setId()` fails, it preserves the name and ID and returns `false`.
+When chaining `--set` options, use the new ID in the next argument after a rename.
+
+The XML loader and generated C++ code set all ordinary properties before the first layout.
+The `ListBox` in the [selection example](test/selection.xml) shows `seven` regardless of the order
+of `selected` and `fontSize`.
+Run `gen` again to apply the new initialization order to existing generated screens.
 
 ```cpp
 #include <exbuilder.h>
@@ -748,29 +802,31 @@ bool loadDemo(ExDoc& doc, ExWidget* parent) {
    Implement `MyWidget::create()` and register its factory in the `create` field.
    If the generated code needs a different factory name, set `cppFactory` to match.
    The default is `"create"`.
-5. `main()` calls `ExRegistry::add(&MyWidget::klass)`.
+5. Call `ExRegistry::add(&MyWidget::klass)` in `main()`.
 
-This allows check, preview, render, gen, classes to automatically recognize the new widget.
+The `check`, `preview`, `render`, `gen`, and `classes` commands now recognize the new widget.
 
 ## Current limitations
 
 - **Layout** supports absolute coordinates and anchors with fixed offsets.
   Automatic row, column, grid, and flex layouts are unavailable.
-  A group is a container for child widgets. It does not arrange them automatically.
-- Only **Tag:** widget colors and themes (`ExTheme`) are available.
-  There is no style class or status style.
-- XML's `TextField` widget receives one line.
-  In builder [Text Editor](#editing-text), you can edit multiple lines.
-- If you give `enabled="false"` to a **Enabled Inheritance:** container, the child widget will be
-  blocked, but the child will not be dimmed.
-- In **The GUI builder:** X11, multiple widgets of the same parent can be selected.
-  Callback is a single choice.
-  The resource file path is saved as the selected file path, and there is no path replacement UI for
-  the existing resource yet.
-- Add/delete **Project:** modules and specify startup modules to edit project XML.
-  There are no Menu modules for native multi-windows and creation apps yet.
-  Build and run only support host Linux X11 and do not integrate cross-build and debugger.
-- **Generated apps:** The window backend verified by this repository is Linux X11.
-  For framebuffer, you need to write `main()` yourself.
-- If you specify **Image of the widget:** `radius`, the image itself will not be cut into rounded
-  corners.
+  A group is a container for child widgets.
+  It does not arrange them automatically.
+- **Styling** supports per-widget colors and themes (`ExTheme`) only.
+  Style classes and state-specific styles are unavailable.
+- The XML `TextField` widget accepts a single line.
+  The builder’s [text editor](#editing-text) supports multiple lines.
+- **Input inheritance** blocks input to child widgets when you set `enabled="false"` on their
+  container.
+  The children retain their normal brightness.
+- **The GUI builder** supports multiple selection among siblings on X11.
+  Select a single widget to edit its callbacks.
+  The editor saves each resource path as selected.
+  It has no control for replacing the path of an existing resource.
+- **Projects** require XML edits to add or remove modules or choose the startup module.
+  Native multi-window support and Menu modules in generated apps are unavailable.
+  Build and Run supports host Linux X11 only, without cross-build or debugger integration.
+- **Generated apps** have been tested with the Linux X11 window backend.
+  For a framebuffer target, supply your own `main()`.
+- **Image** keeps the original corners of the image when you set `radius`
+  on the widget.

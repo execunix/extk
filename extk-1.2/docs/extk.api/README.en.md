@@ -13,6 +13,7 @@ For **console** communication with a device, start with [libec2](intro/en/libec2
 | Buttons and groups | [ExButton](../refdoc/en/api/ExButton.md) · [ExButtonGroup](../refdoc/en/api/ExButtonGroup.md) | [ExButton](../refdoc/ko/api/ExButton.md) · [ExButtonGroup](../refdoc/ko/api/ExButtonGroup.md) |
 | Console communication tests | [appcore](../refdoc/en/app/appcore.md) · [Development overview](intro/en/appcore-01.md) | [appcore](../refdoc/ko/app/appcore.md) · [Development overview](intro/appcore-01.md) |
 | UX examples and games | [appdemo](../refdoc/en/app/appdemo.md) · [appdemo2](../refdoc/en/app/appdemo2.md) · [apptetris](../refdoc/en/app/apptetris.md) | [appdemo](../refdoc/ko/app/appdemo.md) · [appdemo2](../refdoc/ko/app/appdemo2.md) · [apptetris](../refdoc/ko/app/apptetris.md) |
+| Multichannel video monitor | [appcai](../refdoc/en/app/appcai.md) | [appcai](../refdoc/ko/app/appcai.md) |
 | XML screen editor | [extkbldr](../refdoc/en/app/extkbldr.md) | [extkbldr](../refdoc/ko/app/extkbldr.md) |
 
 [Building and using libextk](../../libex2/exux/README.en.md) · [Change log](../refdoc/libextk.en.md) · [Builder widgets](../../extkbldr/WIDGETS.md)
@@ -44,7 +45,7 @@ make CONF_X11=y -j"$(nproc)" extkbldr
 (cd appdemo2 && ../out/dbg/appdemo2_x11_x64_a.bin)
 ```
 
-`appdemo` uses EXGL by default. Run `make CONF_X11=y CONF_CAIRO=y appdemo` for Cairo or `make -C appdemo CONF_X11=y both` for both versions. Builds write to `out/dbg/` by default. Set `RELEASE_BUILD=y` to write the same filenames to `out/rel/`. Statically linked executables end in `_a.bin`. Dynamically linked executables end in `.bin` without the `_a` suffix. See the [appdemo design](../../appdemo/SDD.en.md) and the [appdemo2 build guide](../../appdemo2/README.en.md) for platform-specific options.
+`appdemo` uses EXGL by default. Run `make CONF_X11=y CONF_CAIRO=y appdemo` for Cairo or `make -C appdemo CONF_X11=y both` for both versions. Builds write to `out/dbg/` by default. Set `RELEASE_BUILD=y` to write the same filenames to `out/rel/`. Statically linked executables end in `_a.bin`. Dynamically linked executables end in `.bin` without the `_a` suffix. See the [appdemo design](../../appdemo/SDD.en.md) and the [appdemo2 build guide](../../appdemo2/README.en.md#build) for platform-specific options.
 
 ## Publications
 
@@ -122,7 +123,8 @@ The [introductory articles, 01–30 (Korean)](intro/README.md) and
 list the board and blog links. Posts 01–20 reuse the original permalinks in publication order.
 Follow the index numbers even if an older URL names a different topic.
 Links to posts without a confirmed URL open the corresponding board post and section.
-References missing from the website open the source in the same language in the public repository.
+The introductory articles and development notes link to the Korean and English manuals under
+`api.execunix.net/board/refdoc/`.
 
 Run the following command from `extk-1.2/` on Linux. It only creates local files.
 

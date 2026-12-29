@@ -152,7 +152,7 @@ Call on the GUI thread.
 
 ![The fourth key of gkrry commits 학. The final commit() completes 교.](img/ExHangulInput.svg)
 
-Pass an empty field to enter “학교”. The final `commit()` completes the remaining syllable. [ExTextField::commit()](ExTextField.md#commit) handles field validation separately.
+Pass an empty field to `enterSchool()` to enter “학교” with the Dubeolsik key sequence `gkrry`. The final `commit()` commits “교”. [ExTextField::commit()](ExTextField.md#commit) validates the field value separately.
 
 ```cpp
 #include <exux2.h>

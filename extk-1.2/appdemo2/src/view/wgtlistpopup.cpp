@@ -197,7 +197,7 @@ bool WgtListPopup::onWheel(const ExMsg& message)
  */
 bool WgtListPopup::init(ExWidget* const parent)
 {
-    initDialog(parent, "WgtListPopup");
+    if (initDialog(parent, "WgtListPopup") != 0U) return false;
 
     drawFunc = ExDrawFunc(this, &WgtListPopup::onDraw);
     const ExCallback activate(this, &WgtListPopup::onActivate);

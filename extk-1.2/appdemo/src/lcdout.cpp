@@ -23,8 +23,7 @@ void LcdOut::onFlush(WndMain* window, const ExRegion* /*updateRgn*/)
 #endif
     // Drawing consumes canvas->update. Keep the final damage including newly exposed areas.
     ExRegion painted;
-    (void)window->render(painted);
-    if (painted.empty()) {
+    if (window->render(painted) != 0U || painted.empty()) {
 #ifdef CONF_X11
         (void)onXeventSample(exWatchDisp, nullptr);
 #endif
@@ -32,8 +31,6 @@ void LcdOut::onFlush(WndMain* window, const ExRegion* /*updateRgn*/)
     }
 
 #if !CONF_CAIRO
-    if (ExRegion::poolFailed())
-        return; // Keep the last complete frame on a region capacity fault.
     const ExImage& gc = window->canvas->gc;
     const ExBox area = presenter.present(gc.bits, gc.width, gc.height, gc.bpl, painted.extent);
     if (area.empty()) {

@@ -15,6 +15,9 @@
 #include "tools.h"
 #include "watchnet.h"
 #include <optional>
+#if defined(__linux__) && !defined(CONF_X11)
+#include <linux/input.h>
+#endif
 
 // WatchDev
 //
@@ -68,6 +71,19 @@ private:
     uint32 onX11(ExWatch*, const epoll_event* ev);
     ExCallback x11Handler{this, &WatchGui::onX11};
 #else
+    struct Touch {
+        int32 xAxis = ABS_X;
+        int32 yAxis = ABS_Y;
+        ExPoint current{0};
+        ExPoint reported{0};
+        bool down = false;
+        bool pressed = false;
+        bool lost = false;
+        bool haveX = true;
+        bool haveY = true;
+        void recover(int fd);
+        void translate(const input_event& event, ExMsg& sample);
+    } touch;
     uint32 on_ev2dev(ExWatch*, const epoll_event* const ev);
     ExCallback inputHandler{this, &WatchGui::on_ev2dev};
 #endif
@@ -75,6 +91,10 @@ private:
     int32 fb1dev_fd;
     int32 ev2dev_fd;
 public:
+#ifndef CONF_X11
+    // Transfer a nonblocking evdev descriptor to the GUI watch on success.
+    bool attachTouch(int fd);
+#endif
     void onCommand(char* bytes, size_t size, bool fromFifo);
     int32 get_ev2dev_fd() const noexcept { return ev2dev_fd; }
     ExCallback cbcmdline[4];

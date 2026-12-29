@@ -136,7 +136,7 @@ if (!active->lines.empty()) {
 return post(completeHandler) ? Ex_Break : Ex_Continue;
 ```
 
-[최대 메시지 수](../../../appdemo2/src/message.h)는 누름 1개, 이동 8개, 뗌 1개를 더한 10개입니다.
+드래그 한 번에 생성하는 [메시지는 최대 10개](../../../appdemo2/src/message.h)입니다. 누름 1개, 이동 최대 8개, 뗌 1개를 합한 수입니다.
 타이머는 한 번에 한 줄만 실행합니다. 다음 주기의 메시지 배달 단계에서 앞선 클릭과 그에 따른 메뉴 동작을 처리한 뒤
 다음 명령을 꺼냅니다. 이 순서 덕분에 팝업을 여는 `click` 다음 줄에 `capture`를 적을 수 있습니다.
 
@@ -341,10 +341,10 @@ if (!ExPostMessage(ExMsg(getHwnd(), WM_APP_CAPTURE, id), lifetime())) {
 윈도우 핸들러는 `WM_APP_CAPTURE`의 `wParam`에 담긴 ID로 경로를 꺼냅니다. 위젯 명령도 요청 ID로 경로를 찾습니다.
 두 경우 모두 메시지 발행에 실패하면 방금 복사한 경로를 제거합니다. `lifetime()`으로 수신 윈도우가 유효한 동안에만 메시지가 전달되도록 합니다.
 
-[LcdOut::capturePng()](../../../appdemo2/src/lcdout.cpp)는 새 파일을 열고 `window.flush()`로 대기 중인 그리기를 반영한 뒤
-Cairo 대상 표면을 PNG로 씁니다. 캡처 크기는 현재 캔버스 크기입니다. fb0 출력에 회전을 적용했다면 PNG에는 회전 전 화면이 담깁니다.
+[LcdOut::capturePng()](../../../appdemo2/src/lcdout.cpp)는 새 파일을 열고 `window.flush()`로 대기 중인 그리기를 마칩니다.
+렌더링에 성공하면 현재 캔버스 크기로 Cairo 표면을 PNG에 저장합니다. fb0 출력에 회전을 적용해도 PNG에는 회전 전 화면이 담깁니다.
 [로봇 화면](appdemo2-07.md)이라면 작업 스레드가 준비 중인 다음 프레임을 기다리지 않고 현재 자세를 저장합니다.
-쓰기나 닫기에 실패하면 이번 요청에서 만든 파일의 삭제를 시도합니다.
+렌더링이나 파일 쓰기, 닫기에 실패하면 이번 요청에서 만든 파일의 삭제를 시도합니다.
 
 [메시지 복사](../../../libex2/extk/exmessage.cpp) · [GUI 스레드 깨우기](../../../libex2/extk/exmessage.cpp) · [캡처 요청 처리](../../../appdemo2/src/view/wndmain.cpp)
 

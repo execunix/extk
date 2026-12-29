@@ -38,7 +38,7 @@ ExMsg(const ExMsg&) noexcept = default;
 
 **Arguments**
 
-- `hwnd` — 대상 윈도우의 핸들입니다. `None`이면 기본 윈도우 라우팅을 따릅니다.
+- `hwnd` — 대상 윈도우의 핸들입니다. 일반 메시지에서 `None`을 지정하면 전달할 때 메인 윈도우의 핸들을 사용합니다.
 - `message` — `WM_COMMAND` 등 메시지 번호입니다.
 - `wParam` — 부호 없는 32비트 인자입니다.
 - `lParam` — 부호 있는 64비트 인자입니다.
@@ -53,7 +53,7 @@ ExMsg(const ExMsg&) noexcept = default;
 
 | 필드 | 읽는 방법 |
 | --- | --- |
-| `hwnd`, `message` | 기본 윈도우로 보내려면 `None`을, 메시지 번호에는 `WM_*` 값을 씁니다. |
+| `hwnd`, `message` | 일반 메시지를 메인 윈도우로 보내려면 `None`을 지정합니다. 메시지 번호는 `WM_*` 값입니다. |
 | `wParam`, `lParam` | 키 입력은 `wParam`에 `VK_*` 키 코드를 담습니다. X11 기본 처리기는 키의 `lParam`에 `Ex_KeyModShift`, `Ex_KeyModCtrl`, `Ex_KeyModAlt`를, 포인터의 `wParam`에는 `Ex_PtrModShift`와 `Ex_PtrModCtrl`을 기록합니다. |
 | `pt`, `sz` | 포인터의 윈도우 기준 좌표와 `WM_SIZE`의 윈도우 크기입니다. |
 | `lResult`, `time`, `flag` | 처리 결과, 메시지 시각과 상태 비트입니다. 입력 취소는 `Ex_PtrCancelled`로 확인합니다. |

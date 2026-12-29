@@ -633,7 +633,7 @@ bool App::setImage(const std::string& id, const std::string& file) {
 
 bool App::render(const std::string& file) {
     ExWindow* win = host.window();
-    (void)win->render();
+    if (win->render() != 0U) return false;
     return AppCr::writePng(AppCr::surface(win->canvas->gc).get(), file.c_str()) == CAIRO_STATUS_SUCCESS;
 }
 

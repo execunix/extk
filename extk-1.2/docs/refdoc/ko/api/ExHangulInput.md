@@ -152,7 +152,7 @@ GUI 스레드에서 호출해주세요.
 
 ![gkrry 입력에서 네 번째 키로 학을 확정합니다. 마지막 commit()으로 교를 확정합니다.](img/ExHangulInput.svg)
 
-빈 입력란에 두벌식 키를 전달하면 “학교”가 입력됩니다. 마지막 `commit()`은 조합기의 남은 음절을 확정합니다. 입력란 자체의 검증은 [ExTextField::commit()](ExTextField.md#commit)이 맡습니다.
+빈 입력란을 `enterSchool()`에 넘기면 두벌식 키 `gkrry`를 차례로 입력해 “학교”를 만듭니다. 마지막 `commit()` 호출로 “교”를 확정합니다. 입력값은 [ExTextField::commit()](ExTextField.md#commit)이 별도로 검사합니다.
 
 ```cpp
 #include <exux2.h>

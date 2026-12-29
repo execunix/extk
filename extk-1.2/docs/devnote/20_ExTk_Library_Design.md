@@ -69,7 +69,7 @@
 
 [ExWatch](../../libex2/excu/exwatch.h)는 `EX_CORE_ONLY`에 따라 GUI 이벤트 루프와 모달 처리 API의 선언이 달라집니다. GUI 빌드에만 모달 상태를 두고 [GUI 루프](../../libex2/extk/exmodal.cpp)를 컴파일합니다. 따라서 UX 빌드에서도 공통 소스를 UX 설정으로 다시 컴파일합니다. `libexcu2.a`를 UX 라이브러리에 넣으면 이 구분을 잃습니다.
 
-CU는 실행 파일 하나로 코어 코드를 배포하고 [할당 계측](../../appdemo/tests/watch_alloc.h) 범위에 정적 라이브러리의 호출도 포함할 수 있도록 AR만 제공합니다. UX는 여러 앱이 공유 라이브러리를 사용할 수 있도록 SO도 제공합니다. Cairo 공유 라이브러리에 툴킷을 통합하면 기존 `libex2`만 사용하던 앱도 배포할 때 ICU와 HarfBuzz 의존성을 확인해야 합니다.
+CU는 AR만 제공합니다. 코어 코드를 실행 파일 하나에 담아 배포할 수 있고, 정적 라이브러리의 호출도 [할당 계측](../../appdemo/tests/watch_alloc.h)에 포함할 수 있습니다. UX는 여러 앱이 함께 쓸 수 있는 SO도 제공합니다. Cairo 공유 라이브러리에 툴킷을 통합하면 기존 `libex2`만 사용하던 앱도 배포할 때 ICU와 HarfBuzz 의존성을 확인해야 합니다.
 
 ### 2.2. 정적 링크와 공유 링크의 측정 결과
 
@@ -363,7 +363,7 @@ C++에서 직접 만드는 버튼은 `ExButton`, XML `<Button>`에서 생성하�
 | `EtHostPoint`, `EtHostClose` | `ExTkPoint`, `ExTkClose` | `ExHostPoint`, `ExHostClose` | `onPointerDown`, `onCloseRequest` |
 | `EtHostFrame`, `EtHostSize` | `ExTkFrame`, `ExTkSize` | `ExHostFrame`, `ExHostSize` | `onFrame`, `onResize` |
 
-`EtKey`는 `ExKey`로 바꿨습니다. 검토1안의 `ExTkKey`에 해당하는 `ExHostKey`는 `ExKey`에 대한 읽기 전용 참조와 키 처리 여부를 나타내는 `consumed`를 함께 전달합니다.
+`EtKey`는 `ExKey`로 바꿨습니다. 검토1안의 `ExTkKey`에 해당하는 `ExHostKey`는 `ExKey`의 읽기 전용 참조와 키 처리 여부를 나타내는 `consumed`를 함께 전달합니다.
 
 | 일반 타입 | 검토1안의 호스트 타입 | 역할 구분 |
 | --- | --- | --- |
@@ -382,9 +382,9 @@ C++에서 직접 만드는 버튼은 `ExButton`, XML `<Button>`에서 생성하�
 | --- | --- | --- | --- |
 | [ExBasic](../../libex2/exux/exbasic.h) | [ExWidget](../../libex2/extk/exwidget.h) | **`ExTkWidget`** | `ExWidget`을 상속해 속성 조회, ID 검색과 이름이 있는 이벤트를 지원합니다. |
 | [ExEvent](../../libex2/exux/excore.h#L59-L65) | [ExEvCnt](../../libex2/excu/exthread.h#L21-L51) | **`ExTkEvent`** | `Click`, `Change`, `Press`, `Release`를 구분하는 열거형입니다. `ExEvCnt`는 스레드 간 알림 횟수를 누적합니다. |
-| [ExLabel](../../libex2/exux/exbasic.h#L208-L238) | [ExImage](../../libex2/extk/eximage.h) | **`ExImageView`** | `ExImage`는 이미지 데이터를 관리합니다. `ExLabel`은 이미지와 문구를 그리며 `ExButton`은 이 두 기능을 상속합니다. |
+| [ExLabel](../../libex2/exux/exbasic.h#L212-L242) | [ExImage](../../libex2/extk/eximage.h) | **`ExImageView`** | `ExImage`는 이미지 데이터를 관리합니다. `ExLabel`은 이미지와 문구를 그리며 `ExButton`은 이 두 기능을 상속합니다. |
 
-검토1안에서는 XML 태그 `<Image>`를 유지하고 생성 코드에 `ExImageView`와 `ExTkEvent::Click`을 쓰도록 제안했습니다. 현재 위젯 등록표는 `<Image>`에 [ExLabel::createImage()](../../libex2/exux/exbasic.cpp#L526-L543)를, `<Label>`에 [ExLabel::create()](../../libex2/exux/exbasic.cpp#L586-L599)를 연결합니다. XML 속성 `onClick`은 그대로 사용하고 [코드 생성기](../../libex2/exux/excodegen.cpp#L111-L114)는 [exEventCpp()](../../libex2/exux/excore.cpp#L34-L45)가 반환한 `ExEvent::Click`을 출력합니다.
+검토1안에서는 XML 태그 `<Image>`를 유지하고 생성 코드에 `ExImageView`와 `ExTkEvent::Click`을 쓰도록 제안했습니다. 현재 위젯 등록표는 `<Image>`에 [ExLabel::createImage()](../../libex2/exux/exbasic.cpp#L566-L578)를, `<Label>`에 [ExLabel::create()](../../libex2/exux/exbasic.cpp#L628-L634)를 연결합니다. XML 속성 `onClick`은 그대로 사용하고 [코드 생성기](../../libex2/exux/excodegen.cpp#L121-L124)는 [exEventCpp()](../../libex2/exux/excore.cpp#L34-L45)가 반환한 `ExEvent::Click`을 출력합니다.
 
 검토1안의 상속 관계는 `ExWidget` → `ExTkWidget` → `ExImageView`였습니다. [현재 구현](../../libex2/exux/exbasic.h)에서 C++ 버튼의 상속 관계는 `ExWidget` → `ExBasic` → `ExLabel` → [ExButton](../../libex2/exux/exbutton.h)입니다. XML `<Button>`이 만드는 `ExXmlButton`은 `ExBasic`을 직접 상속합니다.
 

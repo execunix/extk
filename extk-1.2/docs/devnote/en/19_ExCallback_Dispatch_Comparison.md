@@ -6,7 +6,7 @@
 
 2026-12-28 · Working tree based on `b64aeb92` · GCC 13.3.0 on a Linux x86-64 virtual machine.
 
-If a screen has 5,000 buttons with one listener each, does pressing one button check all 5,000 listeners? The [pointer press handler](../../../libex2/extk/exwproc.cpp#L245-L255) identifies the target widget and invokes its `Ex_CbActivate` listeners. If a single widget handles 5,000 commands, it has to distinguish those commands locally. To compare the two layouts, we timed dispatch from the point where the sender widget was known until the handler returned.
+If a screen has 5,000 buttons with one listener each, does pressing one button check all 5,000 listeners? The [pointer press handler](../../../libex2/extk/exwproc.cpp#L211-L254) identifies the target widget and invokes its `Ex_CbActivate` listeners. If a single widget handles 5,000 commands, it has to distinguish those commands locally. To compare the two layouts, we timed dispatch from the point where the sender widget was known until the handler returned.
 
 **Conclusion** — With 5,000 consecutive IDs on one widget, the widget list took 3,092.84 ns per event. Selecting a bound callback with a `switch` took 31.47 ns. With one registration on each of 5,000 widgets, the times were 29.79 ns and 30.54 ns, respectively. Keep the current design for ordinary widgets. For a central dispatcher with thousands of registrations, check the ID distribution and whether each event needs multiple listeners before choosing a design.
 
@@ -24,19 +24,19 @@ The [ExCallback design article](../../extk.api/intro/en/libex2-02.md) identifies
 | [LVGL 9.3][lv] | LVGL filters by event code, skips entries marked for deletion, and cleans up after traversal. | Each pass reads the array length at the start. A callback can call `lv_event_stop_processing()` to stop processing. |
 | [Linux notifier_block][nh] and [traversal][nc] | Nodes store a function, a link to the next node, and a priority. Return bits can stop dispatch. | Higher numbers run first. Ordinary registration preserves insertion order on ties. `NOTIFY_STOP_MASK` does not request removal. |
 | [GLib GHookList][glib] | `g_hook_list_invoke_check()` removes a hook that returns `FALSE` and continues to the next hook. | The effect matches `Ex_Remove`. The boolean alone cannot independently control whether dispatch stops. |
-| [Mbed OS 6.17 Callback][mbed] | Like [ExPolyFunc](../../../libex2/excu/excallback.h#L64-L109), it can store member functions and small function objects in fixed space. | A Mbed `Callback` holds one target. A priority list requires a separate structure. |
-| [Boost.Signals2][boost] | Numeric groups and `at_front` can reproduce the order. `slot::track()` tracks lifetimes. | Boost retains shared ownership of tracked objects during a call. [ExWeakLife](../../../libex2/excu/exlink.h#L14-L44) does not extend the receiver's lifetime. |
+| [Mbed OS 6.17 Callback][mbed] | Like [ExPolyFunc](../../../libex2/excu/excallback.h#L143-L172), it can store member functions and small function objects in fixed space. | A Mbed `Callback` holds one target. A priority list requires a separate structure. |
+| [Boost.Signals2][boost] | Numeric groups and `at_front` can reproduce the order. `slot::track()` tracks lifetimes. | Boost retains shared ownership of tracked objects during a call. [ExWeakLife](../../../libex2/excu/exlink.h#L19-L45) does not extend the receiver's lifetime. |
 
 ### 1.1. Callback objects and registration lifetimes
 
-[ExCallback](../../../libex2/excu/excallback.h#L316-L361) holds both the target and the list links. A list with links embedded in its objects is an intrusive list. Each object can join only one list directly. Registering the same behavior in multiple places requires storage for copies of the target.
+[ExCallback](../../../libex2/excu/excallback.h#L316-L360) holds both the target and the list links. A list with links embedded in its objects is an intrusive list. Each object can join only one list directly. Registering the same behavior in multiple places requires storage for copies of the target.
 
-| [Widget registration](../../../libex2/extk/exwidget.h#L321-L377) | Storage and lifetime | [Test results](../dispatch/compare.txt) or source evidence |
+| [Widget registration](../../../libex2/extk/exwidget.h#L322-L376) | Storage and lifetime | [Test results](../dispatch/compare.txt) or source evidence |
 | --- | --- | --- |
 | `addListener(cb, type)` | The owner supplies a callback with a stable address. | Registering the same object on another widget failed while it was still registered. |
-| `tryAddListenerCopy(pool, cb, type)` | A [fixed pool](../../../libex2/excu/excallback.h#L535-L635) slot holds a copy of the target. | After slot reuse, the old handle could not remove the new registration. |
-| `addListener(receiver, method, type)` | [The list allocates a node](../../../libex2/excu/excallback.h#L711-L732). | The caller manages the receiver's lifetime. We checked this in the source. |
-| `link(life.weak(), receiver, method, type)` | The registration [tracks a lifetime token](../../../libex2/excu/exlink.cpp#L11-L72). | After `life.invalidate()`, the handle's `linked()` returned false and calls stopped. |
+| `tryAddListenerCopy(pool, cb, type)` | A [fixed pool](../../../libex2/excu/excallback.h#L489-L583) slot holds a copy of the target. | After slot reuse, the old handle could not remove the new registration. |
+| `addListener(receiver, method, type)` | [The list allocates a node](../../../libex2/excu/excallback.h#L678-L682). | The caller manages the receiver's lifetime. We checked this in the source. |
+| `link(life.weak(), receiver, method, type)` | The registration [tracks a lifetime token](../../../libex2/excu/exlink.cpp#L45-L73). | After `life.invalidate()`, the handle's `linked()` returned false and calls stopped. |
 
 [Note 10](10_ExListenerList_Intrusive_List_Review.md) covers direct registration, pool copies, and replacing a target at runtime. The `connect()` measurements in [Note 14](14_ExCallback_Structure_and_Performance.md) predate the intrusive list. This benchmark registers prebound `ExCallback` objects directly.
 
@@ -53,7 +53,7 @@ The [behavior test](../dispatch/compare.cpp) connects A and B in that order. On 
 
 In the [trace](../dispatch/compare.txt), parentheses identify the nested call and the slash separates the two top-level calls. Both implementations skipped B throughout the test.
 
-- **libex2 `A(A)/AC`** — [Insertion](../../../libex2/excu/excallback.cpp#L189-L208) sets `fHoldOff` on C, and [removal](../../../libex2/excu/excallback.cpp#L230-L257) sets `fRemoved` on B. Traversal skips both entries. [When the outermost call returns](../../../libex2/excu/excallback.h#L680-L697), cleanup visits all buckets in the same list, detaches B, and makes C eligible.
+- **libex2 `A(A)/AC`** — [Insertion](../../../libex2/excu/excallback.cpp#L189-L208) sets `fHoldOff` on C, and [removal](../../../libex2/excu/excallback.cpp#L230-L257) sets `fRemoved` on B. Traversal skips both entries. [When the outermost call returns](../../../libex2/excu/excallback.h#L630-L647), cleanup visits all buckets in the same list, detaches B, and makes C eligible.
 - **Wayland 1.22.0 `A(AC)/AC`** — The [server API][wl] specifies that the current emission skips additions. We observed C in the nested emission in this version.
 
 For [ordinary Eo events][eocall], a registration is skipped if its generation is at least that of the current call. A nested call increments the generation, so a recent addition can become eligible. This observation comes from the source and excludes restartable events.
@@ -69,7 +69,7 @@ In a separate `ExListenerList`, we registered B and then A at priority 5, follow
 | `Ex_Break` | C → A | C → A | Keep A and stop this pass. |
 | `Ex_End` | C → A | C → B | Remove A and stop this pass. |
 
-With just A and B registered in GLib 2.80.0 and only A returning `FALSE`, the first pass ran A → B and the next ran B. In libex2 the [list traversal](../../../libex2/excu/excallback.cpp#L259-L279) interprets the return values in the table. When [calling a callback directly](../../../libex2/excu/excallback.h#L329-L340), the caller interprets the result. The test excludes the separate `Ex_Halt` path that requests Watch shutdown.
+With just A and B registered in GLib 2.80.0 and only A returning `FALSE`, the first pass ran A → B and the next ran B. In libex2 the [list traversal](../../../libex2/excu/excallback.cpp#L259-L279) interprets the return values in the table. When [calling a callback directly](../../../libex2/excu/excallback.h#L330-L334), the caller interprets the result. The test excludes the separate `Ex_Halt` path that requests Watch shutdown.
 
 ---
 ## 3. Dispatching 5,000 event types
@@ -86,7 +86,7 @@ The [main benchmark](../dispatch/bench.cpp) maps 5,000 event IDs to 5,000 receiv
 | --- | --- |
 | A · `switch` | One of [5,000 cases](../dispatch/switch.cpp) calls the specified receiver's method directly. |
 | B · `switch_cb` | The same case selects a prebound `ExCallback` and invokes it with `callBound()`. |
-| C · `widget` | Register with `addListener(cb, type)`, then call the target widget's list with `invokeListener(type, &info)`. |
+| C · `widget` | Register with `addListener(cb, type)`, then invoke the widget’s listener list with `invokeListener(type, &info)`. |
 | `index_cb` | Subtract the base ID, check the range, and index the array to invoke the same callback as B. |
 | `wide` | Register the same nodes in one independent `ExCallback::List<8192>` outside the widget. |
 
@@ -94,7 +94,7 @@ Comparing B with C shows the cost of changing how the dispatcher finds an alread
 
 ### 3.2. How many nodes does one call visit?
 
-Each [widget list](../../../libex2/extk/exwidget.h#L321-L325) is an `ExCallback::List<4>`. [Bucket selection](../../../libex2/excu/excallback.h#L668-L678) uses the two low bits of the registration type, `type & 3`. Each bucket links nodes that share those bits. The traversal compares full types within the bucket.
+Each [widget list](../../../libex2/extk/exwidget.h#L322-L325) is an `ExCallback::List<4>`. [Bucket selection](../../../libex2/excu/excallback.h#L618-L628) uses the two low bits of the registration type, `type & 3`. Each bucket links nodes that share those bits. The traversal compares full types within the bucket.
 
 ![For offset 42, bucket 2 in the selected widget has 1,250, 12, or 1 node across layouts with 1, 100, or 5,000 widgets.](img/19-03-bucket-layout.svg)
 
@@ -104,7 +104,7 @@ The ranges in the diagram use offsets from [`Ex_CbUser`](../../../libex2/excu/ex
 
 With all 5,000 IDs on one widget, each bucket has 1,250 nodes. After a match returns `Ex_Continue`, traversal continues to the end in case other listeners match. Across 5,000 calls that means 6,250,000 node visits and 5,000 handler invocations. Stopping early with `Ex_Break` also changes which later listeners run.
 
-For a real button, the [press, release, and activation paths](../../../libex2/extk/exwproc.cpp#L245-L311) select the list with `Ex_CbActivate` and distinguish input stages using `ExCbInfo::type`. The benchmark uses the same type for registration and delivery. Registering 5,000 commands under one type and varying only `subtype` leaves them in one bucket regardless of bucket count.
+For a real button, the [press, release, and activation paths](../../../libex2/extk/exwproc.cpp#L249-L318) select the list with `Ex_CbActivate` and distinguish input stages using `ExCbInfo::type`. The benchmark uses the same type for registration and delivery. Registering 5,000 commands under one type and varying only `subtype` leaves them in one bucket regardless of bucket count.
 
 ---
 ## 4. Dispatch time and memory
@@ -187,7 +187,7 @@ For 5,000 consecutive IDs on one widget in the main benchmark, direct array inde
 
 The [bucket summary](../dispatch/results/bucket_summary.csv) calculates mean visits by summing the squared node counts of all buckets and dividing by 5,000. Under uniform input, larger buckets receive proportionally more calls.
 
-Going from 4 to 1,024 buckets added 8,160 bytes to the list and reduced dispatch time by a factor of about 67. Applying that change to every widget would charge even empty widgets for the extra space. Changing registrations during a call also incurs [cleanup across all buckets](../../../libex2/excu/excallback.h#L680-L697). This benchmark kept registrations fixed during traversal.
+Going from 4 to 1,024 buckets added 8,160 bytes to the list and reduced dispatch time by a factor of about 67. Applying that change to every widget would charge even empty widgets for the extra space. Changing registrations during a call also incurs [cleanup across all buckets](../../../libex2/excu/excallback.h#L630-L647). This benchmark kept registrations fixed during traversal.
 
 ### 5.2. Recommendations
 
@@ -209,7 +209,7 @@ These tests inform the choice of dispatcher. The default bucket count and public
 - The [build script](../dispatch/build.sh) generates entries 0–4,999 in `ids.inc`. We compiled 5,000 distinct methods in a separate translation unit and disabled inlining for them. Paths shared the [input for each run](../dispatch/bench.cpp) and ran in shuffled order.
 - We ran one warm-up and nine timed rounds. Each round processed 15,000–100,000 events in the main benchmark and 25,000 in the bucket benchmark. Each round checked all 5,000 accumulators and the return codes. Minimum and maximum times refer to the range of per-run means.
 - We preselected the sender widget and supplied a Watch object. Timings exclude the event loop, input generation, widget lookup, rendering, cross-thread delivery, and input and display latency on an i.MX8 board.
-- GCC issued a `-Wdangling-pointer` warning in [ExGate::Guard](../../../libex2/excu/exlink.h#L75-L85) during the build. The tests do not exercise that path.
+- GCC issued a `-Wdangling-pointer` warning in [ExGate::Guard](../../../libex2/excu/exlink.h#L75-L85) during the build. These tests did not exercise the path flagged by the warning.
 
 ### 6.2. Running on the host
 

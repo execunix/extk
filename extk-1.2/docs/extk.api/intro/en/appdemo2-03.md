@@ -62,7 +62,7 @@ The main thread reads the FIFO or pipe for standard input and command, and the G
 | 3 | `ExApp::runGui()` → `gWatchGui.runGui()` | Prepare the device from GUI thread to [`WatchGui::startup()`](../../../../appdemo2/src/watch.cpp) and register the command callback with `cmdline_callback_list.add()`. |
 | 4 | `gLcdOut.init()` → `beginEnvSession()` | Prepare the output path and update the configuration comparison criteria recorded in `initEnv()` to reflect the readings from the device. |
 | 5 | `run_window()` → `window.start(gWatchApp)` | Connect the output callback with the filter and create the main window, widget canvas, and widget tree. Register the display timer for `WndMain` to Main Watch. |
-| 6 | `ExApp::mainWnd = &window` | The main window to receive the message will be selected. In X11, start monitoring the connection. Start recording and playback of the requested input in all environments. |
+| 6 | `ExApp::mainWnd = &window` | The main window becomes the target of subsequent messages. On X11 the app starts monitoring the connection. On all platforms the app starts recording or replaying input if requested. |
 | 7 | `window.flush()` → `ExMainLoop()` | Draw the first frame and then process the message and timer. |
 
 `init(16U, 0U)`'s second argument `0U`, which is called from `WatchApp::runApp()`, means it is currently running on thread. Call `ExApp::runGui()` with Main Watch's lock unlocked.

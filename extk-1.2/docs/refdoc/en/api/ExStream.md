@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExStream.md)
 
-Read and write a nonblocking byte stream with bounded input and output buffers, optionally split into packets.
+Read and write a nonblocking byte stream with bounded input and output buffers. You can also receive the input one packet at a time.
 
 [libex2/excu/exstream.h](../../../../libex2/excu/exstream.h) · [libex2/excu/exstream.cpp](../../../../libex2/excu/exstream.cpp)
 
@@ -216,7 +216,7 @@ bool write(const std::string& data);
 
 **Description**
 
-With an empty queue, the stream writes immediately and queues the remainder. A pending connection sends queued output after `Opened`. Each immediate write and each flush handles up to `FlushBytes` (64 KiB) and `FlushRecords` (64 attempts at `writeSome()`). Pending output resumes when writable. On Linux, yielding at a dispatch limit also schedules a retry in 1 ms with an embedded timer in case the write notification is delayed. Emptying the queue reports `Drained`. An immediate byte stream write error closes the stream without reporting `Failed`.
+With an empty queue, the stream writes immediately and queues any remaining data. If a connection is pending, the stream sends queued data after `Opened`. Each immediate write or flush can transfer at most `FlushBytes` (64 KiB) and call `writeSome()` at most `FlushRecords` times (64 calls). On Linux, reaching either limit schedules a retry in 1 ms with a built-in timer so a delayed write notification cannot stall the transfer. The stream sends the remaining data when it can write again and reports `Drained` once the queue is empty. An immediate write error on a byte stream closes the stream without reporting `Failed`.
 
 On Windows, the stream signals its event again when it yields at the write limit. When a [TCP socket](ExSocket.md#connect) fills its input ring and the receiver frees space during delivery, the stream retries the read on the next turn without waiting for another `FD_READ` notification.
 
@@ -276,15 +276,15 @@ void unlinkFramer() noexcept;
 
 **Description**
 
-The framer runs whenever input arrives. `available` holds the number of buffered bytes. Inspect them with [peek](#peek), set `skip` to discard leading bytes, such as noise before a start mark, and set `length` to the size of the complete packet that follows. Leave `length` at `0` to wait for more input. The stream delivers each complete packet as one `Readable` whose `size` is the packet size, then calls the framer again. During that event [read](#read) stops at the packet's end, and what the receiver leaves of the packet is discarded. A packet longer than the input limit can never complete; the stream drops its input and reports [`Dropped`](ExIoHandle.md#exioevent) with `EMSGSIZE`. Bytes the framer skips are not reported.
+The stream calls the framer whenever input arrives. `available` holds the number of buffered bytes. Inspect them with [peek](#peek) and set `skip` to the number of leading bytes to discard, such as noise before a start marker. Set `length` to the size of the complete packet that follows. Leave `length` at `0` to wait for more input. For each complete packet, the stream sets `size` to the packet size, sends one `Readable` event, and calls the framer again. During the event, [read](#read) stops at the packet boundary. The stream discards any part of the packet the receiver leaves unread. On a byte stream, if `length` exceeds both the number of bytes left after `skip` and the input limit, the stream discards the input and reports [`Dropped`](ExIoHandle.md#exioevent) with `EMSGSIZE`. The stream does not report bytes skipped with `skip`.
 
-The framer only inspects the input. `read()`, `readAll()`, and `skip()` return nothing there and leave `EBUSY` in `getError()`, with an assertion message. `close()` takes effect after the framer returns, and no packet is delivered afterwards. The framer may destroy the stream, and may write to it. The stream cannot attach a new handle while the framer runs. A pending `close()` takes effect even if the framer throws. If a packet receiver throws, the stream discards the rest of the current packet and propagates the exception.
+The framer inspects input without consuming it. Calling `read()`, `readAll()`, or `skip()` inside the framer consumes no input, leaves `EBUSY` in `getError()`, and prints an assertion message. A call to `close()` takes effect after the framer returns and stops further packet delivery. The framer may destroy the stream or write to it, but it cannot attach a new handle. A pending `close()` takes effect even if the framer throws. If the packet receiver throws, the stream discards the rest of the current packet and propagates the exception.
 
 Without a framer, a byte stream reports all buffered input with `Readable`. A [datagram stream](#ispacket) frames each datagram on its own and discards its unframed rest, so it needs a framer: without one, its input is dropped, an assertion message is logged, and `Dropped` reports `ENOMSG`. The unframed rest of a datagram is reported with `EBADMSG`, and a packet longer than its datagram with `EMSGSIZE`.
 
 A stream has one framer. A new link replaces the previous one, and a framer returning `Ex_Remove` unlinks itself.
 
-`linkFramer()` uses a lifetime token and allocates a link node. `linkFramerDirect()` stores just the receiver address and member function. The owner of a direct link keeps the object alive through its last invocation. The link survives `close()`, so call `unlinkFramer()` before releasing the object.
+`linkFramer()` uses a lifetime token and allocates a link node. `linkFramerDirect()` stores only the receiver address and member function. For a direct link, the owner keeps the receiver alive until the last call returns. The link survives `close()`, so call `unlinkFramer()` before releasing the receiver.
 
 **Returns**
 
@@ -446,7 +446,7 @@ size_t available() const noexcept;
 
 **Description**
 
-Outside a packet event, the number of buffered bytes, which does not exceed the input limit except after a hangup. During a packet event, the unread rest of the packet.
+Outside a packet event, the function returns the number of buffered bytes. The count can exceed the input limit after [`setBufferLimits()`](#setbufferlimits) lowers it or when the stream reads remaining data after a hangup. During a packet event, the function returns the number of unread bytes in the packet.
 
 **Returns**
 
@@ -656,7 +656,7 @@ void setBufferLimits(size_t inputLimit, size_t outputLimit);
 
 Before the first open, these limits guide automatic sizing in place of the [defaults](#preparebuffers). The input limit ranges from 1 byte to `InputCapacity` (64 KiB). The call never reallocates prepared storage. For prepared buffers, the enabled input limit ranges from 1 byte to the input capacity and the output limit from zero to the output capacity. The number of datagram slots stays fixed.
 
-When a byte stream reaches the input limit, it stops reading from the descriptor, which may stall the sender. After a hangup, the stream continues to read any remaining data even beyond the input limit. If the receiver leaves the ring full at that point, the stream fails with `ENOBUFS`. The stream discards datagrams over the input limit in full.
+Lowering the input limit preserves buffered data. A byte stream stops reading from the descriptor while the number of buffered bytes meets or exceeds the input limit, which may stall the sender. After a hangup, the stream continues to read any remaining data even beyond the input limit. If the receiver leaves the ring full at that point, the stream fails with `ENOBUFS`. The stream discards datagrams over the input limit in full.
 
 The output limit bounds the number of bytes [write()](#write) can queue. After this call, an oversized datagram fails with `ENOBUFS` without an immediate send attempt, even when the queue is empty.
 
@@ -729,7 +729,7 @@ I/O. Called on the thread of the stream's watch.
 
 ## Examples
 
-Send 1 MiB through a socket pair with a 256 KiB output limit. `write()` refuses data when the queue is full, and `Drained` resumes the transfer. `flushAndClose()` reports `Closed` to the sender after the last byte, and the receiver sees `Closed` at end of file.
+Set the sender’s output limit to 256 KiB and send 1 MiB over a socket pair. If `write()` fails because the queue is full, the sender waits for `Drained` before resuming. Calling `flushAndClose()` closes the sending socket after it writes any remaining data. At end of file, the receiver gets a `Closed` event and prints the total number of bytes received.
 
 ```cpp
 #include <extk2.h>

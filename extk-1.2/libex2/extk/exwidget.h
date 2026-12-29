@@ -475,44 +475,31 @@ Returns:
 
 /**
 ExWidget::destroy()
-    Remove a widget from the widget family hierarchy
+    Destroy a widget and its descendants.
 Description:
-    This function performs the following on the specified widget:
-        - detachs it, if necessary
-        - destroys its children
-        - removes it from the widget family hierarchy
-        - flags it for destruction by adding it to the destroyed list.
-    The widget's resources aren't freed until the return of ExEventHandler().
-    --------------------------------------------------------------------------------
-    You might get callbacks from the widget after ExWidget::destroy() has returned.
-    To determine if this is happening, check the widget's Ex_Destroyed flag.
-    For example:
-    if (widget->getFlags(Ex_Destroyed)) {
-        return Ex_Break;
-    }
-    --------------------------------------------------------------------------------
+    Clear input references, mark the subtree Ex_Destroyed, invalidate lifetime
+    tokens, and detach the widgets before sending Ex_CbDestroyed notifications.
+    Release each window handle after notifying its listeners.
+    ExApp::collect() later deletes widgets marked Ex_FreeMemory or invokes
+    the registered reclaimer. Other widgets remain the caller's responsibility.
 Returns:
-    0   Success.
-    -1  An error occurred.
+    0   This call destroyed the widget.
+    1   The widget was already marked Ex_Destroyed, including by a focus callback.
 */
 
 /**
 ExWidget::create()
-    Create a widget
+    Allocate and initialize a widget marked Ex_FreeMemory.
+Arguments:
+    parent  Append the widget to this parent's children, or leave it detached
+            if parent is nullptr.
+    name    Copy this name, or use the widget's address if name is nullptr.
+    area    Copy this parent-relative rectangle, or use a zero rectangle
+            if area is nullptr.
 Description:
-    This function creates a widget in the current widget hierarchy.
-    The parent argument specifies the parent widget.
-    The argc argument contains the number of arguments being passed to the widget library
-    and the args argument points to an array containing argc ExArg entries.
-    Since this function modifies and allocates only local data structures, it doesn't result in any
-    interaction with the Photon Manager. The user doesn't see the widget until it's realized.
-    --------------------------------------------------------------------------------
-    Widgets that belong to the PtContainer class become the current parent widget when created.
-    If you're creating multiple PtContainer-class widgets, make sure each one is placed in the correct container.
-    To do this, either specify the desired parent in parent or call PtSetParentWidget().
-    --------------------------------------------------------------------------------
+    Call destroy() to schedule deletion by ExApp::collect().
 Returns:
-    A pointer to the newly created widget, or NULL if an error occurs.
+    The new widget, or nullptr if allocation or initialization fails.
 */
 
 /**

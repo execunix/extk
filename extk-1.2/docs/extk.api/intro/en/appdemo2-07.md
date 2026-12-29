@@ -88,7 +88,7 @@ When you close with **Cancel** or Esc, the `env.ui` and the screen remain the sa
 
 `showSettings()` stores the previous settings in `previous`, puts `edited` in `env.ui`, and calls `saveEnv()`.
 If the save fails, it will recover to its previous settings and display a failure in the status bar.
-If successful, the following code will be executed. If the skin changes, re-calculate the placement and opaque area to the new palette.
+The following code runs after a successful save. If the skin changes, the app recalculates the layout and opaque regions for the new palette.
 
 ```cpp
 applyUiSettings(env.ui);
@@ -117,15 +117,15 @@ Run `appdemo2` twice from the same working directory without `appdemo2.ini`.
 Both apps start with night skins and English.
 
 1. Select only **Day** from **Settings** in App A and press **Save**.
-2. In App B, select only **Korean** from **Settings** and press **Save**
+2. In app B, select only **한국어** (Korean) in **Settings** and press **Save**.
 3. Compare the two apps and close them and run them again in the same directory.
 
 ![Instance A saves the Day skin and B saves Korean. The two screens differ until restart, when both use the Day skin with Korean text.](img/appdemo2-07-02-settings.svg)
 
 [Figure 07-02 · View original](img/appdemo2-07-02-settings.svg)
 
-Xvfb on Linux reproduced this sequence with the app command. Immediately after the second storage, A is labeled **Weekly English** and B is labeled **Nighttime·English**.
-The files were written together with `ui.theme=day` and `ui.language=ko`, and the configuration popup for the relaunched app selected **Weekly** and **Korean**.
+We reproduced this sequence with app commands under Xvfb on Linux. Immediately after the second save, app A showed the **Day skin in English** and app B showed the **Night skin in Korean**.
+The file contained both `ui.theme=day` and `ui.language=ko`. After a restart, the settings popup showed **주간** (Day) and **한국어** (Korean) selected.
 
 [`saveEnv()`](../../../../appdemo2/src/env.cpp) compares the current value `current` to the baseline `saved_local` when the app starts or last saves by item.
 The only thing changed in App B is the language. After locking the file and re-reading it, leave the skin `day` stored by App A on the `latest` and change the language to `ko` only.
@@ -152,7 +152,7 @@ displayTimer.start(1000U);
 The GUI thread draws the first frame with `onClock(readClock())`. It then attaches the `displayTimer` of `WndMain` to the Main Watch passed as an argument and schedules the first callback one second later.
 After that, `WndMain::onDisplay()` runs on the main thread. `readClock()` finds the local time in a separate `tm` for each call and writes it in `HH:MM:SS` in a 9-byte array.
 
-[`WndMain`](../../../../appdemo2/src/view/wndmain.h) stores the visual and tic number and phase of the robot, as well as the opaque drawing of the cursor in one `DisplayFrame`. The main thread calculates these values, and the widget only changes to the GUI thread.
+[`WndMain`](../../../../appdemo2/src/view/wndmain.h) stores the time, the robot’s tick number and phase, and the cursor opacity in one `DisplayFrame`. The main thread calculates these values. Only the GUI thread modifies widgets.
 If you've already sent a notification, change only the latest value. If you don't send a notification, try again after 1 ms.
 On Linux, `gWatchGui.postFrame()` notifies the GUI thread. On Windows, `PostMessageW()` sends `WM_APP_FRAME`. Both paths pass a session number so the GUI thread can ignore notifications from previous windows.
 [`WndMain::presentFrame()`](../../../../appdemo2/src/view/wndmain.cpp) pulls out the value, unlocks the lock, and updates the widget. On Linux, the GUI loop prints the screen. On Windows, when you receive a message while moving or adjusting the size, you call `flush()` immediately.
@@ -164,14 +164,14 @@ On Linux, `gWatchGui.postFrame()` notifies the GUI thread. On Windows, `PostMess
 | `start(initial)` | Run once after the specified delay. | Reschedule the display timer for the earliest clock, robot, or cursor update. |
 | [`start(initial, repeat)`](../../../../libex2/excu/extimer.cpp) | Set the initial delay and repeat interval in milliseconds, replacing any existing schedule. | The [pending command timer](../../../../appdemo2/src/watch.cpp) runs on `gWatchGui` with `start(1U, 1U)`. |
 | `stop()` | Clears pending bookings. | If you read the normal file that you connected to with standard input on Linux to the end, the read timer stops. |
-| `Ex_Continue` | If you have an iteration period and you haven't stopped or rescheduled the callback, schedule the next call. | If there are any pending commands or completion notifications left, the next call continues. |
+| `Ex_Continue` | Schedules the next call if the timer has a repeat interval and the callback has neither stopped nor rescheduled it. | Processes any remaining commands or completion notifications on the next call. |
 | `Ex_Break`, `Ex_Remove` | [Timer Launcher](../../../../libex2/excu/extimer.cpp) omits auto-repeat. | When you complete all the wait commands and send a completion notification, you return `Ex_Break`. |
 | [`fini()`](../../../../libex2/excu/extimer.cpp) | Detach the timer from its watch. | `WndMain::stopDisplay()` holds the Main Watch lock while detaching the display timer. |
 
 The [GUI loop](../../../../libex2/extk/exmodal.cpp) handles messages, runs expired GUI timers, and updates the display in that order.
 If callback takes a long time, the next input and output may be delayed. The period of the display timer is the basis of the calculation and the actual display interval may vary.
-You can return `Ex_Break` when you finish auto-rebooking in a repeat callback.
-If you call `stop()` from within callback, [Timer Launcher](../../../../libex2/excu/extimer.cpp) will cancel the automatic rebooking. If you return the `Ex_Continue`, the reservation will not be returned.
+Return `Ex_Break` from a repeating timer callback to stop automatic rescheduling.
+Calling `stop()` in the callback also prevents the [timer dispatcher](../../../../libex2/excu/extimer.cpp) from rescheduling the timer. Returning `Ex_Continue` afterward does not restart it.
 
 ## 4. Three ways to use the same second
 
@@ -183,7 +183,7 @@ Once the cursor fades, its calculations stop until the next input event.
 | Target | Calculation of main thread | GUI thread processing |
 | --- | --- | --- |
 | [Clock](../../../../appdemo2/src/view/wndmain.cpp) | Read `time()` at 1000 ms. | Display the current time and update to `damage(ExBox)` only on the right side of the title bar and status bar. |
-| [The Robots](../../../../appdemo2/src/view/wgtpages.cpp) | Calculate phase by dividing the elapsed time during playback by 50 ms. | If the current tic frame is correct, it will be marked as `robot.present()`, otherwise it will be drawn directly. |
+| [Clockwork robot](../../../../appdemo2/src/view/wgtpages.cpp) | Calculates the phase from the elapsed playback time in 50 ms steps. | If a frame is ready for the current tick, `robot.present()` displays it. Otherwise, the app draws the robot directly. |
 | [Show Cursor](../../../../appdemo2/src/view/cursorfeedback.cpp) | Calculate opaque degrees based on the last input time. | `setPos()` when moving, `damage()` when changing opaque, and `setVisible(false)` when expiration. |
 
 ### What changes when you adjust the robot’s speed?
@@ -197,7 +197,7 @@ Transfer to [`WndMain::setMotion()`](../../../../appdemo2/src/view/wndmain.cpp).
 The main thread divides the elapsed time (ms) by 50, finds `tick`, and calculates the phase with `(robotOrigin + (tick % 360) × robotStep) % 360`.
 In `step = 6`, [Super-Value](../../../../appdemo2/src/view/wgtpages.cpp), the phase returns to 60 ticks, or 3 seconds.
 For example, if the GUI is updated in only 3 ticks, it will display an 18-degree position. [Fast and slow button](../../../../appdemo2/src/view/wgtpages.cpp)
-Change the `step` in the 1-30 degree range. The length of one tic is maintained at 50 ms.
+You can adjust `step` from 1 to 30 degrees. Each tick still lasts 50 ms.
 
 ### Which thread draws the robot and which one displays it?
 
@@ -211,8 +211,8 @@ We synthesize the green robot and the shadow on the transparent image.
    call [publish()](../../../../libex2/exux/exsurface.cpp). It draws on the borrowed image only inside the callback and never accesses widgets or global resources.
 3. On the GUI thread, `applyMotion()` presents the prepared frame with `robot.present()` and updates the position only when the tick number advances by one.
    Updating the [old and new positions](appdemo2-06.md) together keeps the robot from leaving a trail.
-4. On the first frame or immediately after a skin or size change, draw directly on the stage. If a tick is skipped or a frame is late,
-   draw the current pose directly without waiting for the worker. [PNG captures](appdemo2-09.md) still show the current pose.
+4. On the first frame or immediately after a skin or size change, the app draws directly on the stage. If a tick is skipped or the next frame is late,
+   the app draws the current pose without waiting for the worker. [PNG captures](appdemo2-09.md) show the same pose.
 
 [Toggle Page](../../../../appdemo2/src/view/wndmain.cpp) passes the display of an animated page to `setRunning(index == 1)`.
 [`setRunning()`](../../../../appdemo2/src/view/wgtpages.cpp) only shows the page and the user has not paused
@@ -290,7 +290,7 @@ Clean up command input in the main thread, then [`finiRes()`](../../../../appdem
 
 ## Wrapping up
 
-Keeping settings (`Env`) separate from drawing resources (`Res`) means a language or skin change only requires the app to rebuild its text and color palette.
+The app stores settings (`Env`) separately from drawing resources (`Res`). When the language or skin changes, the app only needs to rebuild its color palette and text.
 One timer schedules updates for the clock, robot, and cursor. The GUI thread draws the latest values, so it can skip intermediate robot poses after a delay.
 The next article shows how message filters intercept input and how modal popups handle it.
 Thank you for reading.

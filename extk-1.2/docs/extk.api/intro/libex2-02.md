@@ -128,9 +128,9 @@ cb(obj, ci.set(Ex_CbUser + 1));                                      // set()은
 | 위젯 리스너 | `link(…)` / `unlink()` 또는 `addListener(…)` / `removeListener(type, prio)` | 지정한 타입으로 리스너 목록을 호출할 때 |
 | 윈도우 필터 | `addFilter(…, prio)` / `removeFilter(cb)` | 일반 윈도우 메시지의 기본 처리 **전** (Qt의 이벤트 필터에 해당) |
 | 윈도우 핸들러 | `addHandler(…, prio)` / `removeHandler(cb)` | 필터와 기본 처리가 중단되지 않고 `ExWindow`와 핸들이 유효할 때 |
-| 타이머 | `init()` 또는 `initBound()` 후 `start()` / `stop()` | 지정한 Watch에서 만료 시 실행 |
+| 타이머 | `init()` 또는 `initBound()` 후 `start()` / `stop()` | 지정한 워치에서 만료 시 실행 |
 | I/O 알림 | `ExWatch::ioAdd(…, fd, events)` / `ioDel(fd)` | Linux fd 이벤트 또는 Windows HANDLE 신호 |
-| Watch 훅 | `hookStartup`, `hookProcess`, `hookCleanup` | Watch 스레드 시작, 루프, 종료 |
+| 워치 훅 | `hookStartup`, `hookProcess`, `hookCleanup` | 워치 스레드 시작, 루프, 종료 |
 | 독립 목록 | `ExCallbackList::add` / `remove` / `invoke` | 앱이 직접 `invoke()`할 때 (자체 이벤트 버스) |
 | 타입별 독립 목록 | `ExListenerList::add(…, type)` / `invoke(type, …)` | 앱이 직접 호출. 위젯 리스너와 같은 구조 |
 
@@ -425,7 +425,7 @@ Draw 콜백에서는 위젯을 조작하면 안 됩니다. 현재 위젯과 다�
 
 ## 마치며
 
-버튼을 누르면 포커스가 이동합니다. 버튼을 놓을 때 활성화 조건을 만족하면 카운터 값이 바뀝니다. 한 리스너 안에서 `info->type`으로 두 동작을 나누고, 반환 코드로 다음 리스너에 입력을 넘길지 정할 수 있습니다.
+버튼을 누르면 포커스가 이동하고, 버튼을 놓을 때 활성화 조건을 만족하면 카운터 값이 바뀝니다. 두 동작을 처리하는 리스너는 `info->type`으로 누름과 활성화를 구분하고, 반환 코드로 다음 리스너에 입력을 넘길지 정합니다.
 
 다음 글에서는 콜백을 실행하는 이벤트 루프와 스레드 동기화를 담당하는 `ExWatch`를 살펴봅니다. 끝까지 읽어 주셔서 감사합니다.
 

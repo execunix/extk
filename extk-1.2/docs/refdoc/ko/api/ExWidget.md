@@ -2,7 +2,7 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExWidget.md)
 
-트리 연결, 영역 배치, 표시 상태와 이벤트 리스너를 관리합니다.
+위젯 트리의 부모·자식 관계와 각 위젯의 위치, 크기, 표시 상태, 이벤트 리스너를 관리합니다.
 
 [libex2/extk/exwidget.h](../../../../libex2/extk/exwidget.h) · [libex2/extk/exwidget.cpp](../../../../libex2/extk/exwidget.cpp)
 
@@ -99,7 +99,7 @@ static ExWidget* create(ExWidget* parent, const char* name = nullptr, const ExRe
 
 **Returns**
 
-새 위젯을 가리키는 포인터입니다. 객체 메모리를 확보하지 못하면 `nullptr`을 반환합니다.
+성공하면 새 위젯을 가리키는 포인터를 반환합니다. 객체를 할당하지 못하거나 `init()`이 실패하면 `nullptr`을 반환합니다.
 
 **Classification**
 
@@ -1121,7 +1121,7 @@ void dumpImage(ExCanvas* canvas);
 
 **Description**
 
-표시 중이고 배치가 끝난 위젯에서 호출합니다. 현재 표시 영역이 비어 있지 않으면 그 영역과 캔버스를 `drawFunc`에 전달합니다. 자식도 같은 캔버스에 그립니다.
+배치를 마치고 표시 중인 위젯에서 호출합니다. `drawFunc`가 있고 표시 영역이 비어 있지 않으면 콜백에 캔버스와 표시 영역을 전달합니다. 표시 중인 자식도 같은 캔버스에 그립니다.
 
 **Returns**
 
@@ -1392,7 +1392,7 @@ virtual bool isSelectable(const ExPoint& pt);
 
 **Description**
 
-기본 구현은 `isSelectContainPoint(pt)`를 호출합니다. 렌더러가 부모 영역으로 잘라 둔 `extent`에 `setSelect()`의 여백을 적용합니다. 첫 렌더링 전이나 `extent`가 비어 있을 때는 일치하지 않습니다. 파생 클래스는 모양에 맞춰 이 함수를 재정의할 수 있습니다.
+기본 구현은 `isSelectContainPoint(pt)`를 호출합니다. 렌더러가 부모 영역에 맞춰 자른 `extent`에 `setSelect()`로 지정한 여백을 적용합니다. 첫 렌더링 전이나 `extent`가 비어 있을 때는 일치하지 않습니다. 파생 클래스는 모양에 맞춰 이 함수를 재정의할 수 있습니다.
 
 **Returns**
 

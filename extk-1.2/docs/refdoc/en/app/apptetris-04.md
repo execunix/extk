@@ -14,7 +14,7 @@ Place five yellow squares side by side to clear the bottom two rows at once. `LI
 
 ## Complete two rows with five squares
 
-Run the build from the [first exercise](apptetris-01.md) in Bash from `extk-1.2/` on a Linux x86-64 X11 desktop. This exercise assumes the standard library produces five O pieces for seed 4023, as in [testDoubleLine()](../../../../apptetris/tests/tetris_test.cpp).
+On a Linux x86-64 X11 desktop, use the build from [chapter 01](apptetris-01.md) and run the command in Bash from `extk-1.2/`. To reproduce these steps, seed 4023 must yield five O pieces, as in [testDoubleLine()](../../../../apptetris/tests/tetris_test.cpp). The piece sequence can vary with the standard library.
 
 ```sh
 ./out/dbg/apptetris_x11_x64_a.bin --seed 4023
@@ -38,7 +38,7 @@ Each square starts in columns 4 and 5. For **each new piece**, make the moves be
 
 ## Explain the repeated row check
 
-After storing all four cells, `lockPiece()` scans upward from row 19. If all ten cells are occupied, it copies each higher row down one place and clears row 0. The row that just moved down may also be full, so the scan keeps the same row index. It advances upward only when a row has a gap.
+After storing all four cells, `lockPiece()` scans upward from row 19. If all ten cells are occupied, it copies each higher row down one place and clears row 0. The row that just moved down may also be full, so the scan checks the same row again. It moves up only after finding a gap.
 
 ```text
 Row 19 full → shift row 18 into row 19 → recheck row 19

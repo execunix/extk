@@ -56,18 +56,14 @@ LDFLAGS += $(LIBS)
 SDFLAGS = -shared -L$(OUTDIR) -lex2$(CONF)$(MACH) -Wl,-rpath,'$$ORIGIN'
 CXXFLAGS += $(CFLAGS) -std=c++17
 include $(TOPDIR)/libex2/profile.mk
-# The widget test also instantiates the inline EXGL fill kernel.
-.PHONY: check-test-simd
-$(OBJDIR)/.test-simd: check-test-simd
-	@mkdir -p $(dir $@)
-	@if ! printf '%s\n' "$(EXGL_SIMD)" | cmp -s - $@; then printf '%s\n' "$(EXGL_SIMD)" > $@; fi
-$(TESTOBJS) $(OBJDIR)/tests/exgl/widgets.o: $(PROFILE_STAMP) $(OBJDIR)/.test-simd
+$(TESTOBJS) $(OBJDIR)/tests/exgl/widgets.o: $(PROFILE_STAMP)
 
 #############################################################################
 # Targets start here
 
 all: target-ar target-so
-target-ar: $(TARGET).a
+GUI_ARCHIVE := $(TARGET).a
+target-ar: $(TARGET).a $(TARGET).a.abi
 target-so: $(TARGET).so
 
 # Let the first incremental build replace .d files from the old working directory.
@@ -156,14 +152,15 @@ strip: all
 	$(STRIP) -d $(TARGET).a $(TARGET).so
 
 clean:
-	$(RM) -r $(OBJDIR) $(TARGET).a $(TARGET).so
+	$(RM) -r $(OBJDIR) $(TARGET).a $(TARGET).a.abi $(TARGET).so
 
 release: all strip
 
 install: all
 	@mkdir -p $(PKGDIR)
-	cp -v $(TARGET).a $(TARGET).so $(CORE).a $(CORE).so $(PKGDIR)/
+	cp -v $(TARGET).a $(TARGET).a.abi $(TARGET).so $(CORE).a $(CORE).a.abi $(CORE).so $(PKGDIR)/
 
 # Track test headers without linking the test objects into the library.
 CXXSRCS += $(TESTSRCS) tests/exgl/widgets.cpp tests/gles/composite.cpp
+GUI_TARGETS := $(TARGET).a $(TARGET).so
 include $(TOPDIR)/mkcore/depend.mk

@@ -39,7 +39,7 @@ The [entry point](../../../../appcore/src/appcore.cpp) registers the Main Watch 
 
 After validating the last reply, the client closes its socket. When the server receives `Closed`, `nextSession()` completes the self-test. The runner cleans up the watch and prints the result.
 
-In [appdemo’s four-channel test](appdemo.md#connect-4), one server process accepts four connections on the same port. Its [WatchNet](appcore.md#concurrent-tcp-connections) registers all four sockets with its `IoMux` and applies the payload size from the [`set` command](appcore.md#controls) to every connection. For example, after the server prints `SET tcp 10 256`, [`request()`](../../../../appcore/src/test/network.cpp) checks for a 256-byte payload before checking the sequence number. Including the header, the frame is 280 bytes, as in the self-test above.
+In [appdemo’s four-channel test](appdemo.md#connect-4), a single server process accepts all four connections on the same port. The server’s [WatchNet](appcore.md#concurrent-tcp-connections) registers all four sockets with `IoMux` and applies the payload size from the [`set` command](appcore.md#controls) to every connection. For example, after the server prints `SET tcp 10 256`, [`request()`](../../../../appcore/src/test/network.cpp) verifies the 256-byte payload length before checking the sequence number. Including the header, the frame is 280 bytes, as in the self-test above.
 
 ## Send two requests together
 
@@ -53,6 +53,6 @@ One `write()` sends the remaining 268 bytes of the first request and all 280 byt
 
 ## Wrapping up
 
-Repeat requests under the same conditions in the self-test to examine frame splitting, coalescing, and reply validation. In the [two-process example](appcore.md#examples), see how delaying the server’s reply affects round-trip time. Thank you for reading.
+The self-test shows how the server separates frames and the client validates each reply when TCP splits or combines the data. See the [two-process example](appcore.md#examples) to compare round-trip times when the server delays its replies. Thank you for reading.
 
 [App index](README.md) · [App contents](appcore.md) · [App index](README.md)

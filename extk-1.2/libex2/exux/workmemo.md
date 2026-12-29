@@ -46,6 +46,10 @@
   초기 크기와 속성은 같은 파일의 `kDefaults`에 지정하고, x86-64 호스트의 `extk-1.2/`에서
   `out/dbg/extkbldr_x11_x64_a.bin classes --md > extkbldr/WIDGETS.md`로 목록을 갱신해주세요.
 - [ExXmlListView](exxmllistview.cpp)는 내부 모델이 행 문자열을 보관합니다.
+  [ExListView](exlistview.cpp)와 위아래 버튼은 초기화할 때
+  [ExBasic::inheritedResources()](exbasic.cpp)로 가장 가까운 `ExBasic`의 리소스를 공유합니다.
+  항목을 그릴 때 그 리소스에서 기본 글꼴을 조회하므로 글꼴이 바뀌어도 이전 포인터를 쓰지
+  않습니다.
   [ExXmlSurface](exxmlsurface.cpp)는 첫 프레임을 표시할 때 안내 문구를 지웁니다.
   [ExXmlDialog](exxmldialog.cpp)는 `open()` 중에만 자식들과 함께 `ExDialog` 배경 아래로 이동합니다.
   [exDocumentChild()](exbasic_p.h)는 이때도 ID 검색, 콜백 바인딩과 앵커 배치가 같은 문서 트리를

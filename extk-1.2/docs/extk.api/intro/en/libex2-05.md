@@ -41,7 +41,7 @@ Attach a button to a panel and the button’s parent is an `ExPanel`. The base c
 
 The arrows at the top lead from each base class to its direct subclasses. In `libex2`, [ExWidget](../../../../libex2/extk/exwidget.h) inherits geometry and drawing resources from `ExWgtRes` and manages tree links and input listeners. [ExWindow](../../../../libex2/extk/exwindow.h) adds focus and window input handling. The other four branches, `ExDialog`, `ExListView`, `ExSurface`, and [ExBasic](../../../../libex2/exux/exbasic.h), come from `libextk`.
 
-`ExBasic` provides `findById()` to search the widget and its descendants by ID and `on()` to register a handler for an `ExEvent`. The inheritance path determines which additional features each widget supports.
+`ExBasic` provides `findById()` to search the widget and its descendants by ID and `on()` to register a handler for an `ExEvent`. The classes a widget inherits from determine which additional features it supports.
 
 | Widget | Inheritance path from `ExBasic` | Behavior |
 | --- | --- | --- |

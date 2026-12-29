@@ -135,6 +135,7 @@ const uint32 Ex_CbPopupClose = (Ex_CbUser + 1U);
 #endif // __linux__
 
 bool TouchCalib(ExMsg& em);
+bool PostPtrEvent(ExMsg& sample);
 bool EmitPtrEvent(const ExMsg& em);
 bool EmitPtrEvent(int32 message, int32 pt_x, int32 pt_y);
 

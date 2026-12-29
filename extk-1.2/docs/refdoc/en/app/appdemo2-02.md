@@ -36,11 +36,11 @@ The [default timer](../../../../libex2/extk/exapp.cpp) fires after 250 ms and re
 
 The release handler stops the timer and sends `Ex_CbButRelease` to the pressed widget. It invokes `Ex_CbActivate` if the listener kept the original target, another hit test at the release point finds the same widget, and `Ex_PtrCancelled` is clear.
 
-[`WgtPageWidgets::onActivate()`](../../../../appdemo2/src/view/wgtpages.cpp) handles both repeats and final clicks when increasing or decreasing the counter. After three repeats, both the last repeat and the final click have `subtype` 3. A press starting at 40 therefore gives `40 + 3 + 1 = 44`. Releasing outside gives 43. `addCounter()` clamps the value to 0–100 and disables Reset at zero. Callbacks can continue arriving at the upper limit even when the displayed value stays at 100.
+[`WgtPageWidgets::onActivate()`](../../../../appdemo2/src/view/wgtpages.cpp) handles both repeats and final clicks when increasing or decreasing the counter. Start at 40, hold the increment button for three repeats, and release it over the button. Both the last repeat and the final click have `subtype` 3, so the final value is `40 + 3 + 1 = 44`. Releasing outside the button gives 43. `addCounter()` clamps the value to 0–100 and disables Reset at zero. Callbacks can continue arriving at the upper limit even when the displayed value stays at 100.
 
 ## Compare activation by name
 
-Enable the temporary filter with `widget PageWidgets/input_filter` and send `click 350 210`. The page’s `onInputFilter()` records the press coordinates and returns `Ex_Break`, preventing repetition. Send `widget PageWidgets/btn_inc` next. The [widget command handler](../../../../appdemo2/src/widgetcommand.cpp) requests final activation directly and the value increases once. Compare these paths before reaching 100. Use `key esc` to remove the filter and `dp cbtrk 9` to restore the trace level if you started with default settings.
+Compare the two input methods before the counter reaches 100. Enable the temporary filter with `widget PageWidgets/input_filter` and send `click 350 210`. The page’s `onInputFilter()` records the press coordinates and returns `Ex_Break`, preventing repetition. Send `widget PageWidgets/btn_inc` next. The [widget command handler](../../../../appdemo2/src/widgetcommand.cpp) requests final activation directly and the value increases once. Use `key esc` to remove the filter. If you started with the default settings, restore the trace level with `dp cbtrk 9`.
 
 ## Wrapping up
 

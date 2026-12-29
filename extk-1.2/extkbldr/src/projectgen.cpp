@@ -125,20 +125,68 @@ space := $(empty) $(empty)
 prereq = $(subst ;,\;,$(subst |,\|,$(subst :,\:,$(subst $(space),\$(space),$(1)))))
 EXTK_LIB = $(OUTDIR)/libextk$(SUFFIX).a
 EX2_LIB = $(OUTDIR)/libex2$(SUFFIX).a
-CPPFLAGS += -I$(call quote,$(EXTK)/libex2/excu) -I$(call quote,$(EXTK)/libex2/exgl)
-CPPFLAGS += -I$(call quote,$(EXTK)/libex2/extk) -I$(call quote,$(EXTK)/libex2/exux)
-CPPFLAGS += $(if $(filter _x11,$(CONF)),-DCONF_X11)
-CPPFLAGS += $(if $(filter _arm _a64,$(MACH)),-DSTDCPP_EABI)
-CXXFLAGS += -std=c++17 -Wall $(if $(filter y,$(RELEASE_BUILD)),-O2 -D_FORTIFY_SOURCE=2,-O0 -g)
+EX_INCS += -I$(call quote,$(EXTK)/libex2/excu) -I$(call quote,$(EXTK)/libex2/exgl)
+EX_INCS += -I$(call quote,$(EXTK)/libex2/extk) -I$(call quote,$(EXTK)/libex2/exux)
+EX_INCS += $(if $(filter _x11,$(CONF)),-DCONF_X11)
+EX_INCS += $(if $(filter _arm _a64,$(MACH)),-DSTDCPP_EABI)
+EX_CXXFLAGS = -std=c++17 -Wall $(if $(filter y,$(RELEASE_BUILD)),-O2 -D_FORTIFY_SOURCE=2,-O0 -g)
 LIBS = $(call quote,$(EXTK_LIB)) $(call quote,$(EX2_LIB)) \
        $(if $(filter _x11,$(CONF)),-lX11) -lpthread -lm -lz -lpng16 -ljpeg \
        -lfreetype -licuuc
 )mk"
-        << "SRCS =" << sources << "\n\n"
+        << "APP := " << makeValue(base) << "\n"
+        << "SRCS =" << sources << "\n"
         << ".DEFAULT_GOAL := " << target << "\n"
-        << target << ": $(SRCS)" << headers << " $(call prereq,$(EXTK_LIB)) $(call prereq,$(EX2_LIB))\n"
-        << "\t$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(SRCS) $(LDFLAGS) $(LIBS) -o $(call quote,$@)\n";
-    if (base != "clean") out << "\n.PHONY: clean\nclean:\n\t$(RM) " << target << "\n";
+        << R"mk(
+# Compare public settings when using archives with build metadata. Older
+# installations have neither file and still accept explicit compiler flags.
+ifneq ($(MAKECMDGOALS),clean)
+ABI = $(file <$(EX2_LIB).abi)
+USER_FLAGS = $(subst -U ,-U,$(subst -D ,-D,$(strip $(CPPFLAGS) $(CXXFLAGS))))
+PPOLL = $(lastword $(filter -DIOMUX_PPOLL -DIOMUX_PPOLL=% -UIOMUX_PPOLL,$(USER_FLAGS)))
+RTTI = $(lastword $(filter -frtti -fno-rtti,$(USER_FLAGS)))
+EX_FLAGS = $(if $(PPOLL),,$(if $(filter ppoll,$(ABI)),-DIOMUX_PPOLL)) \
+           $(if $(RTTI),,$(if $(filter no-rtti,$(ABI)),-fno-rtti))
+APP_ABI = $(SUFFIX) $(if $(filter y,$(RELEASE_BUILD)),release,debug) \
+          $(if $(filter -D%,$(PPOLL) $(EX_FLAGS)),ppoll,epoll) \
+          $(if $(filter -fno-rtti,$(RTTI) $(EX_FLAGS)),no-rtti,rtti)
+check_abi = $(if $(findstring |$(1)|,|$(ABI)|),,$(error $(2) settings '$(1)' disagree with libex2 '$(ABI)'))
+check_flags = $(if $(filter -DEX_CORE_ONLY -DEX_CORE_ONLY=%,$(USER_FLAGS)),$(error EX_CORE_ONLY is for console builds)) \
+              $(call check_abi,$(file <$(EXTK_LIB).abi),libextk) \
+              $(if $(ABI),$(call check_abi,$(APP_ABI),Application))
+endif
+
+# Keep a single executable name. Recompile on compiler changes, relink on
+# linker or source list changes, and leave both stamps untouched otherwise.
+OBJS = $(SRCS:.cpp=.cpp.o)
+DEPS = $(OBJS:.o=.o.d)
+COMPILE = $(CXX) $(EX_INCS) $(CPPFLAGS) $(EX_CXXFLAGS) $(CXXFLAGS) $(EX_FLAGS)
+LINK = $(CXX) $(EX_CXXFLAGS) $(CXXFLAGS) $(OBJS) $(LDFLAGS) $(LIBS)
+COMPILE_KEY = $(SUFFIX) $(COMPILE)
+COMPILE_FILE := .$(APP).compile
+LINK_FILE := .$(APP).link
+# Evaluate the same commands as the recipes, including options appended below.
+.SECONDEXPANSION:
+.PHONY: .extk-changed
+changed = $(shell printf '%s\n' $(call quote,$(1)) | cmp -s - $(call quote,$(2)) || echo .extk-changed)
+$(call prereq,$(COMPILE_FILE)): $$(check_flags) $$(call changed,$$(COMPILE_KEY),$$(COMPILE_FILE))
+	@printf '%s\n' $(call quote,$(COMPILE_KEY)) > $(call quote,$@.tmp)
+	@mv -f $(call quote,$@.tmp) $(call quote,$@)
+$(call prereq,$(LINK_FILE)): $$(call changed,$$(LINK),$$(LINK_FILE))
+	@printf '%s\n' $(call quote,$(LINK)) > $(call quote,$@.tmp)
+	@mv -f $(call quote,$@.tmp) $(call quote,$@)
+$(OBJS): $(call prereq,$(COMPILE_FILE))
+%.cpp.o: %.cpp
+	$(COMPILE) -MMD -MP -MF $(call quote,$@.d) -MQ $(call quote,$@) -c $(call quote,$<) -o $(call quote,$@)
+)mk"
+        << target << ": $(OBJS)" << headers << " $(call prereq,$(LINK_FILE))"
+        << " $$(call prereq,$$(EXTK_LIB)) $$(call prereq,$$(EX2_LIB))\n"
+        << "\t$(LINK) -o $(call quote,$@)\n"
+        << "-include $(DEPS)\n";
+    if (base != "clean") {
+        out << "\n.PHONY: clean\nclean:\n\t$(RM) " << target << " $(OBJS) $(DEPS)"
+            << " $(call quote,$(COMPILE_FILE)) $(call quote,$(LINK_FILE))\n";
+    }
     files.push_back({exJoinPath(opt.outDir, base + ".mk"), out.str(), true, ExCodegenFile::Main, {}, {}});
 }
 #endif

@@ -59,7 +59,7 @@ uint32 WndMain::onActBtns(ExWidget* widget, ExCbInfo* cbinfo) {
 }
 ```
 
-`tryAddListenerCopy()` copies callback to the fixed pool `gWatchGui.cbpool` of the GUI thread. If the registration fails, `initBtn()` returns a lie, so `WndMain::start()` also stops initializing. `start()` also registers a lambda without capture to output the activation information in the same pool. The code for calling member functions and regular functions as `ExCallback` can be found in [poly_test()](../../../../appdemo/src/appdemo.cpp).
+`tryAddListenerCopy()` copies the callback into the GUI thread’s fixed pool, `gWatchGui.cbpool`. If registration fails, `initBtn()` returns `false` and `WndMain::start()` stops initialization. In the same pool, `start()` also registers a captureless lambda that prints activation details. See [poly_test()](../../../../appdemo/src/appdemo.cpp) for examples of calling member functions and free functions with `ExCallback`.
 
 The right second button `btns2[1]` also uses the same listener. [onActBtns()](../../../../appdemo/src/view/wndmain.cpp) calls `open()` or `close()` of [WgtChannels](../../../../appdemo/src/view/wgtchannels.cpp) when activated and requests `damage()` on the button. `onDrawBtns()` draws `Disconnect` when you start the connection operation, and `Connect 4` when you quit.
 
@@ -132,7 +132,7 @@ On Windows and X11, drag the title widget above the menu. [WndMain::onTitle()](.
 
 ## 4. Timer-driven animation
 
-[`WndMain::start(WatchApp& app)`](../../../../appdemo/src/view/wndmain.cpp) finally calls `startFrames(app)` to connect the letter and menu background, back buffer, and timer of the left panel to Main Watch. The letter timer `toyTimer` is first called after 1 ms and then runs every 50 ms. The main thread calculates [Text position, spacing, opaque and string over elapsed time](../../../../appdemo/src/view/wndmain.h). GUI thread only calls `toy.damage()` when the value changes and draws a new character in `onDrawToy()`. The popup menu calculates the opaque view of the background every 33 ms in the same way. If you redraw a translucent character, the background and image below the character are also redrawn over the overlap range. Check out how [Text animation code walkthrough](../../../refdoc/en/app/appdemo-05.md) compares to the previous frame.
+[`WndMain::start(WatchApp& app)`](../../../../appdemo/src/view/wndmain.cpp) ends by calling `startFrames(app)` to register timers for the text, menu background, back buffer, and left panel with the Main Watch. The text timer `toyTimer` first fires after 1 ms and then every 50 ms. The main thread uses [elapsed time to calculate the character positions, spacing, opacity, and text](../../../../appdemo/src/view/wndmain.h). The GUI thread calls `toy.damage()` only when a value changes. Then `onDrawToy()` draws the updated text. The popup menu uses the same approach to calculate its background opacity every 33 ms. Redrawing translucent text also redraws the parts of the background and image beneath it. See the [text animation walkthrough](../../../refdoc/en/app/appdemo-05.md) for the comparison with the preceding frame.
 
 ## 5. Back buffer widget
 
@@ -147,7 +147,7 @@ backBufUpdater.init(&app, this, &WndMain::updateFrame);
 backBufUpdater.start(DemoAnimation::backDelayMs, DemoAnimation::motionPeriodMs);
 ```
 
-The main thread calculates the button's horizontal position and background offset at 25 ms intervals. [presentFrame()](../../../../appdemo/src/view/wndmain.cpp) in GUI thread moves the button and calls `wndBackBuf.damage()` and `wndBackBuf.flush()`. When `onFlushBackBuf()` finishes `wndBackBuf.render()`, update the viewer to `wgtBackViewer.damage()`. When drawing the main window, the `onDrawBackBuf()` places the surface at the viewer's current position and composites it with `AppCr::paint_with_alpha(.75)`. [AppCr](../../../../appcommon/appcr.h) aliases `Exgl` by default. With `CONF_CAIRO=y`, it wraps a Cairo context that draws into the same pixel buffer.
+The main thread calculates the button’s horizontal position and the background offset every 25 ms. On the GUI thread, [presentFrame()](../../../../appdemo/src/view/wndmain.cpp) moves the button and calls `wndBackBuf.damage()` and `wndBackBuf.flush()`. In `onFlushBackBuf()`, only a successful `wndBackBuf.render()` triggers `wgtBackViewer.damage()`. When drawing the main window, `onDrawBackBuf()` positions the surface at the viewer’s current location and composites it with `AppCr::paint_with_alpha(.75)`. [AppCr](../../../../appcommon/appcr.h) aliases `Exgl` by default. With `CONF_CAIRO=y`, it wraps a Cairo context that draws into the same pixel buffer.
 
 The 20 Hz of the character animation and 40 Hz of the back buffer are the frequency of calls calculated in the timer setting. The actual number of screen updates per second depends on the cost of drawing and the time it takes to process the event.
 
@@ -155,9 +155,11 @@ The 20 Hz of the character animation and 40 Hz of the back buffer are the freque
 
 `WndMain` initializes `WgtSetup` and child widgets and pre-registers filters and handlers in the window. When `Setup` is pressed, [showModal()](../../../../appdemo/src/view/wgtsetup.cpp) registers the local control object with `gWatchGui.beginModal()` and attaches the dialog. Filter the remaining mouse messages in that window and continue to process input and drawing with `gWatchGui.runModal()`.
 
-With the `−` and `+` of the first tab `TCP`, you can resize the data with the [4 Channel Communication](../../../refdoc/en/app/appdemo.md#connect-4)'s target transfer rate. [WgtPage1::onAdjust() and onKey()](../../../../appdemo/src/view/wgtsetup.cpp) treats mouse and keyboard inputs as the same `adjust()` functions. The terminal update timer is also executed in the modal loop. If you change your communication settings, [WatchNet](../../../../appdemo/src/watchnet.h) will withhold the new request from your channel. Once all previous responses are verified, [WgtChannels](../../../../appdemo/src/view/wgtchannels.cpp) sends `set` once. If the server confirms with `SET tcp`, the transfer will resume with a new value on the four channels.
+In this app, `exWatchDisp` points to `gWatchGui`. Only `gWatchGui` can enter a [modal loop](../../../refdoc/en/api/ExWatch.md#beginmodal). To open a dialog from the Main Watch, post the request with `gWatchGui.post()`. Other threads can reply or cancel with the registered handle.
 
-Press `F2` to open the [Stress Test](../../../refdoc/en/app/appdemo.md#stress-test) tab. You can move items from `Off` state to `Tab` to set the number of simultaneous requests per channel, the number of target frames per second, and the number of translucent syntheses. By turning on load test with `F2 → End` and pressing `F1`, you can increase the transfer rate from the `TCP` tab to `Unlimited` and the payload size to 65,536 bytes. Turning off with `F2 → Home` restores the transfer rate and payload size before the load test. You can check the behavior of each key in [keyboard operation](../../../refdoc/en/app/appdemo-04.md#open-and-close-setup-from-the-keyboard).
+Use `−` and `+` on the first tab, `TCP`, to adjust the target transfer rate and data size for [all four channels](../../../refdoc/en/app/appdemo.md#connect-4). [WgtPage1::onAdjust() and onKey()](../../../../appdemo/src/view/wgtsetup.cpp) both call `adjust()` to handle mouse and keyboard input. The terminal update timer keeps running in the modal loop. When the communication settings change, [WatchNet](../../../../appdemo/src/watchnet.h) suspends new requests on all four channels. Once all outstanding replies have been verified, [WgtChannels](../../../../appdemo/src/view/wgtchannels.cpp) sends `set` once. After the server replies with `SET tcp`, all four channels resume transmission with the new settings.
+
+Press `F2` to open the [Stress Test](../../../refdoc/en/app/appdemo.md#stress-test) tab. While the test is `Off`, use `Tab` to move between fields and set the number of concurrent requests per channel, the target frame rate, and the number of translucent compositing passes. Press `F2 → End` to start the test, then `F1` to open the `TCP` tab. You can now raise the transfer rate to `Unlimited` and the payload size to 65,536 bytes. Press `F2 → Home` to stop the test and restore the previous rate and payload size. See [keyboard controls](../../../refdoc/en/app/appdemo-04.md#open-and-close-setup-from-the-keyboard) for the individual key bindings.
 
 The top right close icons `×` and `Esc` pass `0x3f` to `gWatchGui.endModal()`. If a modal call is returned, hide the dialog and separate it from the tree. In the meantime, the test continues. The next time you open it, it reuses the same widget with a new handle, so the last tab and settings are retained.
 
@@ -171,7 +173,7 @@ Filters and handlers are separate lists. In `onFilter()`'s test code, if the fil
 
 ## 8. Display output with LcdOut
 
-The button connects `initBtn()` to `drawFunc` to `WndMain::onDrawBtns`. [run_window()](../../../../appdemo/src/appdemo.cpp) on Linux specifies `flushFunc` to `ExFlushFunc(&gLcdOut, &LcdOut::onFlush)` in the main window. [LcdOut::onFlush()](../../../../appdemo/src/lcdout.cpp) finishes drawing with `window->render(painted)` and checks the final update region. This is because even if the first marked area is empty, new areas can be created. The output order of the Cairo configuration is as follows.
+`initBtn()` binds the button’s `drawFunc` to `WndMain::onDrawBtns`. On Linux, [run_window()](../../../../appdemo/src/appdemo.cpp) sets the main window’s `flushFunc` to `ExFlushFunc(&gLcdOut, &LcdOut::onFlush)`. [LcdOut::onFlush()](../../../../appdemo/src/lcdout.cpp) checks the final update region after `window->render(painted)` succeeds. It skips presentation if rendering fails or the update region is empty. Even an initially empty region can grow to include newly exposed pixels. The Cairo build follows these steps.
 
 ```text
 ExRegion painted
@@ -277,10 +279,12 @@ This example adds a callback outside the `gWatchGui.cbcmdline` array. When you e
 
 ## 10. Starting your own app
 
-1. Copy `appdemo` to `myapp` and add `myapp` to `SUBDIRS` of the top `Makefile`. In parallel build, specify a `myapp: libex2` dependency so that the core is ready first.
-2. Clean up the example calls in `appdemo.cpp` and specify the configuration file name, FIFO path, screen and input device and resources to use.
-3. Configure the widget and layout you need while maintaining the initialization order of `gWndMain->start(gWatchApp)` and the connection to `flushFunc`.
-4. Long-term tasks such as communication and sensor processing run on a separate `ExWatch` and send the completed message to the GUI thread.
+1. On Linux, run `cp -R appdemo myapp` from `extk-1.2/` to copy the example. Append `myapp` to `SUBDIRS := libex2 libextk appdemo` in the [top-level Makefile](../../../../Makefile).
+2. Change the first line of the rule that runs `make` in each subdirectory to `libex2 libextk appdemo appdemo2 apptetris appkodi appcai myapp:`. Add `myapp: libex2` on the line after `libextk: libex2` so the core builds first even in parallel builds.
+3. Check that `make -n CONF_X11=y myapp` prints `make -C myapp all`, then run `make CONF_X11=y myapp`. On x86-64 Linux, the default EXGL debug build produces `out/dbg/myapp_x11_x64_exgl_a.bin`.
+4. Clean up the example calls in `appdemo.cpp` and specify the configuration file name, FIFO path, screen and input device and resources to use.
+5. Configure the widget and layout you need while maintaining the initialization order of `gWndMain->start(gWatchApp)` and the connection to `flushFunc`.
+6. Long-term tasks such as communication and sensor processing run on a separate `ExWatch` and send the completed message to the GUI thread.
 
 ## Wrapping up
 

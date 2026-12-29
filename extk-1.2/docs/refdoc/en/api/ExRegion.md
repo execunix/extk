@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExRegion.md)
 
-Represents a damaged area as nonoverlapping rectangles. Set operations modify the receiving region.
+Represent a damaged region as a list of nonoverlapping rectangles. Each set operation replaces the original region with the result.
 
 [libex2/extk/exregion.h](../../../../libex2/extk/exregion.h) · [libex2/extk/exregion.cpp](../../../../libex2/extk/exregion.cpp) · [libex2/extk/exgeomet.h](../../../../libex2/extk/exgeomet.h)
 
@@ -49,7 +49,7 @@ For a bounded copy, bind the destination before calling `copy()`.
 
 If even an intermediate array exceeds capacity, the destination becomes empty
 and `overflowed()` returns `true`.
-The fault is local to this storage.
+The affected region records the fault.
 Discard the failed result and request a complete redraw with `setRect(bounds)`.
 Only use a larger rectangle for damage tracking.
 Recompute exact clipping or opacity with sufficient storage.
@@ -59,9 +59,9 @@ Recompute exact clipping or opacity with sufficient storage.
 
 `bindStorage()` returns `false` for a nonempty or already bound destination,
 or if another region holds the same storage.
-`overflowed()` reports a capacity fault on a bound region.
-`ExRegion::poolFailed()` stays `true` if the shared pool cannot supply a block of the requested size.
-The EXGL build of `appdemo` stops presenting frames until restart. A bound region’s local overflow does not set this flag.
+`overflowed()` reports failure of a region operation due to insufficient shared or bound storage.
+`ExRegion::poolFailed()` stays `true` after a failure to acquire or return a shared block. Overflow in bound storage does not affect this record.
+Temporary shortages can clear once blocks become available. An invalid block return disables further use of the pool. Check [`ExWindow::render()`](ExWindow.md#render) for the result of a particular frame.
 
 **Classification**
 
@@ -239,7 +239,7 @@ A point is tested against the individual rectangles, excluding holes inside the 
 
 **Returns**
 
-A point inside returns `true`. The box result is `Ex_OverlapIn` (0) for full coverage, `Ex_OverlapOut` (1) for no overlap, or `Ex_OverlapPart` (2) for partial coverage. A Boolean test would treat full coverage as `false`.
+For a point, returns `true` if the point lies inside the region. For a box, returns `Ex_OverlapIn` (0) for full coverage, `Ex_OverlapOut` (1) for no overlap, or `Ex_OverlapPart` (2) for partial coverage. Compare the result with the enumeration constants. A Boolean test treats full coverage as `false`.
 
 **Classification**
 
@@ -265,7 +265,7 @@ bool empty() const noexcept;
 
 **Description**
 
-Checks the rectangle count. The bounds alone may still describe the region before `setEmpty()`.
+Checks the rectangle count. A failed operation also leaves an empty region. Check `overflowed()` to distinguish a capacity error.
 
 **Returns**
 
@@ -336,7 +336,7 @@ void getClipRect(ExBox& box) const noexcept;
 
 **Description**
 
-Copies the smallest enclosing box, `extent`. It also spans holes. Check `empty()` first because `setEmpty()` may leave the previous bounds in place.
+Copies the smallest enclosing box, `extent`. It also spans holes. Check `empty()` before reading the bounds.
 
 **Returns**
 
@@ -552,7 +552,7 @@ ExRegion& operator=(const ExRegion& srcrgn);
 
 Copies rectangles and bounds. Changes to the copy leave the source intact. Self-assignment has no effect.
 
-If the destination uses fixed storage, check `overflowed()` after the copy. If either region already reports overflow or the destination cannot hold all rectangles, the destination becomes empty and reports overflow. Call [clear()](#clear) to reset it before reuse.
+Check `overflowed()` on the destination after copying. If the source reports overflow or the destination lacks capacity, the destination becomes empty and reports overflow. With fixed storage, a previous overflow on the destination also blocks the copy. Call [clear()](#clear) to reset the flag before retrying.
 
 **Returns**
 

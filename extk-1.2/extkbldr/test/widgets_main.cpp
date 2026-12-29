@@ -73,6 +73,21 @@ static void testBackbuffer(const std::string& path) {
     ExImage snapshot;
     expect(host.renderPng(path) && snapshot.load(path.c_str(), true) &&
            snapshot.width == 500 && snapshot.height == 80, "PNG contains only the current viewport");
+    screen->setBg(0xffcc2233U);
+    expect(host.renderPng(path), "prepare a complete frame");
+    for (int i = 0; i <= 256; ++i) {
+        const int x = 2 * (i % 200), y = 2 * (i / 200);
+        win->damage(ExBox(x, y, x + 1, y + 1));
+    }
+    screen->setBg(0xff33cc22U);
+    expect(!host.renderPng(path), "a failed frame is not saved");
+    ExImage previous, restored;
+    uint32 pixel = 0;
+    expect(previous.load(path.c_str()) && previous.getPixel(4, 4, pixel) && pixel == 0xffcc2233U,
+           "the previous PNG is intact");
+    expect(host.renderPng(path) && restored.load(path.c_str()) &&
+           restored.getPixel(4, 4, pixel) && pixel == 0xff33cc22U,
+           "retry reconstructs all pixels, including those outside the last damage");
     expect(host.resizeHeadless(100, 600) && win->area.w == 100 && win->area.h == 600 &&
            screen->getW() == 100 && screen->getH() == 600 && win->canvas->cr != nullptr &&
            win->canvas->gc.width == 100 && win->canvas->gc.height == 600,
@@ -115,6 +130,63 @@ static void testAnchorGeometry(ExWindow* win) {
     ExApp::collect();
 }
 
+static bool pixelsDiffer(const ExImage& a, const ExImage& b, const ExRect& rect) {
+    for (int32 y = rect.y; y < rect.y + rect.h; ++y) {
+        for (int32 x = rect.x; x < rect.x + rect.w; ++x) {
+            uint32 before, after;
+            if (a.getPixel(x, y, before) && b.getPixel(x, y, after) && before != after) return true;
+        }
+    }
+    return false;
+}
+
+static void testListText(ExWindow* win, ExXmlListView& view, const std::string& path) {
+    // Both the generated gallery and CLI render use isolated resources. The two
+    // PNGs can match even when both omit the text, so compare against blank labels.
+    ExImage original;
+    if (!original.load(path.c_str())) {
+        expect(false, "load the generated gallery for ListView comparison");
+        return;
+    }
+    expect(!ExRes::get().font(""), "the isolated gallery leaves the global font unset");
+    auto& list = view.view();
+    const auto checkStyle = [&](bool different, const char* what) {
+        expect(win->render() == 0U, "render list style");
+        const auto& image = win->canvas->gc;
+        const auto* const row = list.getChildHead();
+        expect(row && pixelsDiffer(original, image, row->getRect()) == different, what);
+        for (auto* child = list.getChildHead(); child; child = child->getBroNext()) {
+            if (ExIsBase<ExButton>(child))
+                expect(!pixelsDiffer(original, image, child->getRect()), "button style is independent");
+        }
+    };
+    view.setFont("bold");
+    checkStyle(true, "row uses the explicit font in its document");
+    view.setFont("");
+    checkStyle(false, "row reverts to the default font");
+    view.setFontSize(22);
+    checkStyle(true, "row uses the explicit size");
+    view.setFontSize(0);
+    checkStyle(false, "row reverts to the native baseline");
+    view.setFg(0xffff0000U);
+    checkStyle(true, "row uses the explicit color");
+    view.setFg(0U);
+    checkStyle(false, "row reverts to the native color");
+    view.setItems("||||||||"); // nine empty labels preserve the selection and scrollbar
+    for (auto* child = list.getChildHead(); child; child = child->getBroNext()) {
+        if (ExIsBase<ExButton>(child)) static_cast<ExButton*>(child)->setText("");
+    }
+    (void)win->render();
+    int rows = 0, buttons = 0;
+    for (const auto* child = list.getChildHead(); child; child = child->getBroNext()) {
+        if (!pixelsDiffer(original, win->canvas->gc, child->getRect())) continue;
+        if (ExIsBase<ExButton>(child)) ++buttons;
+        else if (std::string(child->getName()).compare(0, 4, "row_") == 0) ++rows;
+    }
+    expect(rows == 7, "isolated ListView draws the text of all seven visible rows");
+    expect(buttons == 2, "isolated ListView draws both scroll button labels");
+}
+
 int main(int argc, char* argv[]) {
     if (argc != 3) {
         fprintf(stderr, "usage: widgets_test <ui/widgets.xml> <out.png>\n");
@@ -127,8 +199,10 @@ int main(int argc, char* argv[]) {
     }
     ExWindow* win = host.window();
     WidgetsUi generated;
-    expect(generated.build(win, exDirName(argv[1])) &&
-           host.renderPng(std::string(argv[2]) + ".generated.png"), "render the generated gallery");
+    const std::string gallery = std::string(argv[2]) + ".generated.png";
+    const bool rendered = generated.build(win, exDirName(argv[1])) && host.renderPng(gallery);
+    expect(rendered, "render the generated gallery");
+    if (rendered) testListText(win, *generated.viewFiles, gallery);
     generated.galleryScreen->destroy();
     ExApp::collect();
 

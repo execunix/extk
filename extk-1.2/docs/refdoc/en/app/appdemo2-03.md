@@ -48,7 +48,7 @@ Press a row, drag at least one row height, return to the starting point, and rel
 
 `askModal()` calls `exec(gWatchGui, &btn_ok)` to start a nested event loop. The popup's `onKeyDown()` passes navigation keys to the list view first. Tab and the left and right arrows move between the response buttons. [`ExDialog::onKeyDown()`](../../../../libex2/exux/exdialog.cpp) uses Enter to activate the focused button and tries the default button if activation fails.
 
-Canceling with Esc makes `askModal()` return `-1`. If you confirm immediately after F4 without selecting anything, `getSelect()` also returns `-1`, producing the same cancellation message. On dismissal the dialog checks that the previous focus target is still alive and available in the enclosing scope before restoring focus to it.
+Canceling with Esc makes `askModal()` return `-1`. Pressing F4 and confirming without selecting an item makes `getSelect()` return `-1`. The status bar shows the same cancellation message in both cases. On dismissal the dialog checks that the previous focus target is still alive and available in the enclosing scope before restoring focus to it.
 
 ## Wrapping up
 

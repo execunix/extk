@@ -330,7 +330,7 @@ void ExHost::platResized() {
 
 void ExHost::platPresent(const ExRegion* updateRgn) {
     ExRegion painted;
-    (void)win->render(painted);
+    const bool complete = win->render(painted) == 0U;
     inputMethod.update();
     // Presenting is the last step before the loop blocks; check the Xlib queue on every path.
     struct KickOnExit {
@@ -339,7 +339,7 @@ void ExHost::platPresent(const ExRegion* updateRgn) {
             if (plat != nullptr) plat->kickIfQueued();
         }
     } kick{plat};
-    if (plat == nullptr || win->getHwnd() == None || plat->ximg == nullptr || plat->backing == None ||
+    if (!complete || plat == nullptr || win->getHwnd() == None || plat->ximg == nullptr || plat->backing == None ||
         plat->gc == nullptr || (painted.empty() && !plat->fullPut)) {
         return;
     }

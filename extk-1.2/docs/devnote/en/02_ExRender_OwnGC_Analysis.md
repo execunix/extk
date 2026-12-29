@@ -41,14 +41,14 @@ Look at the order you want to check when a picture falls out of [Application and
 The widget tree navigation and drawing callback runs on a GUI thread.
 
 In `0c60d2c`, if the `update` of the dedicated canvas is empty, it skipped the internal drawing.
-Back then, we used the same `visualRgn` for panel background and parent synthesis.
+That version used the same `visualRgn` to draw the panel background and to composite the panel onto its parent.
 `8eb306e` [ExCanvas::copyRgn](../../../libex2/extk/excanvas.h) **The extent to which the completed panel will be synthesized to the parent**
 Calculate separately, and check in [layer()](../../../libex2/extk/exrender.cpp) to see if you can fill a new area with the old pixel after the move.
 
 | Step | Terms to check in code | Effects on dedicated canvas |
 | --- | --- | --- |
 | Move request | [setPos()](../../../libex2/extk/exwidget.cpp) returns immediately if there are parents and the relative position and the calculated origin are all equal. | If the mobile panel is showing and `Ex_Exposed` is off, request `Ex_Rebuild` from the parent canvas and set `Ex_Exposed` on the panel. The panel itself does not set the `Ex_Rebuild` by movement alone. |
-| Calculation of Screening of `ExWindow` | If `ExWindow`'s `Ex_Rebuild` is on, `Culling4ST::startCull()` will run. | Find where `visit()` will restore the front opaque widget in the previous and new regions. |
+| Occlusion in `ExWindow` | `Culling4ST::startCull()` runs when `Ex_Rebuild` is set on `ExWindow`. | `visit()` subtracts the areas hidden by opaque widgets in front from the old and new regions to identify the pixels to restore. |
 | Dedicated canvases Bound | `visit()` calls `layer()` from a panel that has `Ex_HasOwnGC` and currently has a different canvas than the target. | `copyRgn` is the area of the panel minus the outer covering in `extent`. The inner screen is calculated as a separate `opaqueAcc`, which also stores the child pixel behind the outer cover. |
 | Reuse Decisions | Move the old `extent` by the origin to compare it to the new `extent`. | If the previous area you moved contains a new area and does not have its own recalculation request and pending update, the panel surface will be left blank. |
 | Drawing and compositing | When `ExWindow` has damage, `Drawing4ST::drawRecurs()` checks the child canvas’s `update`. | It clears only the damaged area with `EXGL_OPERATOR_CLEAR` and redraws it. On the parent it composites the intersection of `copyRgn` and the parent’s `update`. |
@@ -62,7 +62,7 @@ Compare the three areas in [Calculation of pixels per clip](04_ExRender_Visual_A
 
 | Change one thing from the first screen | Calculated area inside | Areas to be synthesized for parents |
 | --- | --- | --- |
-| Move the panel to `(8, 5)`. | `local.contents()` recalculates the child's origin and blur. You can use an existing pixel to omit internal drawing. | Remove the `17 × 14`pixel from the cover and synthesize 62 pixels. |
+| Move only the panel to `(8, 5)`. | `local.contents()` recalculates the child’s origin and occlusion. The renderer reuses the cached pixels without redrawing the layer. | The cover hides `17 × 14` pixels, leaving 62 pixels to composite. |
 | Move the cover to `(48, 3)`. | If the `Ex_Rebuild` on the panel is off and the surface is valid, omit internal navigation and use the existing `gc->opaque`. | `copyRgn` is increased to 300 pixels. Of these, only 100 pixels overlapping the parent's `update` are newly synthesized. |
 | Only children are moved inside the panel. | Combine the `local.exposeAcc` with the internal `update` and cut it into the `extent` of the panel. | Only parts of the area that are created by child movement in `copyRgn` are added to the parent's restore area. |
 
@@ -167,9 +167,9 @@ If you pass the test, it quits without an output. This test uses `assert`. Omit 
 | `(1, 1)` to `(8, 5)` | 1 | 2 | Both the previous top left and the new bottom right are included in `painted`. |
 | Call once again without changing | 1 | 2 | `painted` is empty. |
 
-There is no cover in this example. Since the panels before and after the movement overlap by `13 × 11`pixel, `ExWindow`'s `painted`
-It's `300 + 300 − 143 = 457`pixel. Of these, 157 pixels restores the background of the previous position and 300 pixels
-Combine the panels. The re-drawn pixel in a dedicated canvas is 0.
+This example has no cover. The old and new panel positions overlap by `13 × 11` pixels, so the `painted` region of `ExWindow`
+covers `300 + 300 − 143 = 457` pixels. The renderer restores 157 background pixels at the old position and composites 300 pixels
+at the new position. It redraws no pixels on the private canvas.
 `render(painted)` copies the window `update` just before drawing, so you can separate these three values.
 
 Call `pane.damage()` after moving the panel and before the second `render()`.
@@ -183,16 +183,16 @@ Calling `damage()` before moving the panel also causes a repaint because `update
 
 | Change | Expected Actions and Validation Location |
 | --- | --- |
-| `ExWindow` is out and back. | In [exercise()](../../../libex2/exux/tests/render.cpp)'s `(-6, 0)`, the left column is cut. If you move to `(3, 2)`, the previous area can only fill 14 columns, redrawing the entire new `extent`. |
+| Move a panel partly outside `ExWindow` and back. | In [exercise()](../../../libex2/exux/tests/render.cpp), moving to `(-6, 0)` clips the six leftmost columns. After moving to `(3, 2)`, the old area covers only 14 columns, so the renderer redraws the entire new `extent`. |
 | The child's content changes and panel moves occur on the same frame. | Check `setPos()` after `child.change()` in `exercise()`. If the `update` of the previous coordinates remains, `layer()` replaces the entire new `extent`. |
 | Change the contents under Hidden Ancestors and display them again immediately. | If you inherit the ancestral change, `visit()` passes empty `ExBox(0)` to the previous region. The processing order can be checked in [Hide and display the same frame](07_ExRender_ShowHide_OpaqueCaching_Analysis.md#4-changes-within-a-single-frame). |
-| Allocation of a larger dedicated canvas fails. | If `resize()` cannot accommodate the new size, [ensureSize()](../../../libex2/extk/excanvas.cpp) releases the buffer owned by the canvas before allocating a replacement. If allocation fails, `layer()` clears `copyRgn`, `update`, and `opaque`. Drawing skips panels without `cr`. The canvas cannot expand an external buffer. |
+| Allocation of a larger dedicated canvas fails. | If `resize()` cannot accommodate the new size, [ensureSize()](../../../libex2/extk/excanvas.cpp) releases the buffer owned by the canvas before allocating a replacement. If allocation fails, the renderer discards the frame. The canvas cannot expand an external buffer. |
 | Repeat for the translucent panel. | Clear the internal update region first so that it does not continue to mix over existing colors. [testTranslucent()](../../../libex2/exux/tests/render.cpp) checks the color of the same boundary pixel across three frames. |
 
 [testResizeRetry()](../../../libex2/exux/tests/render.cpp) forces allocation to fail when the width grows to 22 pixels.
-It then calls `pane.damage()` to request recovery. When [addUpdateRegion()](../../../libex2/extk/exwidget.cpp) finds
-a dedicated canvas without `cr`, it calls `resetArea()` so `layer()` can retry allocation during the next culling pass.
-Calling `render()` repeatedly without another change skips this path because `ExWindow` no longer has `Ex_Rebuild` set.
+The test checks the failure result of `render()` and the empty `painted` region. Repeated failures keep `Ex_Rebuild` set.
+Once space is available, `layer()` retries on the next culling pass without a separate `damage()` request.
+The test also covers the private canvas of a nested child.
 
 ---
 ## 5. When to use a dedicated canvas
@@ -209,6 +209,6 @@ Calling `render()` repeatedly without another change skips this path because `Ex
   the [concurrency tests](../../../libex2/exux/tests/surface.cpp) for usage examples and a test that destroys the widget while the worker is active.
 
 Drawing widgets on a worker thread with two alternating dedicated canvases requires a separate design.
-First define the immutable drawing data passed to the worker, buffer ownership, and when to discard a completed frame
-if the widget changes size or is destroyed while work is in progress. The [core](../../refdoc/en/api/ClassHierarchy.md#libex2) currently renders widgets,
+First define the immutable drawing data to pass to the worker and decide who owns the buffers. If the widget changes size or is destroyed
+while the worker is drawing, specify when to discard the completed frame. The [core](../../refdoc/en/api/ClassHierarchy.md#libex2) currently renders widgets,
 and the [toolkit](../../refdoc/en/api/ClassHierarchy.md#libextk) delivers completed frames.

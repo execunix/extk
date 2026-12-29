@@ -37,14 +37,14 @@ When you turn on the temporary input filter in the 800×480 window, the counter 
 If you run `widget PageWidgets/btn_inc` with the filter on, it will go up to 41.
 
 [`click`](../../../../appdemo2/src/appdemo2.cpp) and [`widget`](../../../../appdemo2/src/widgetcommand.cpp) both go through the message queue.
-[Window Filters](../../../../appdemo2/src/view/wndmain.cpp) handles push,    message, and widget activation requests in different paths.
+The [window filter](../../../../appdemo2/src/view/wndmain.cpp) handles pointer press and release messages separately from widget activation requests.
 The entire flow from input to output is checked in [widget activation path](appdemo2-02.md#from-input-to-display).
 
 ![After the window filter, click checks the pointer coordinates. The widget command checks the widget path and modal scope.](img/appdemo2-11-01-input-paths.svg)
 
 [Figure 11-01 · View original](img/appdemo2-11-01-input-paths.svg) · The dotted line shows the path where the increment button does not activate.
 
-On the widget page of Linux X11 debug build, run `dp cbtrk 0` and check in the following order. Do not restart the app in the middle.
+In the Linux X11 debug build, run `dp cbtrk 0` on the Widgets page. Follow the steps below without restarting the app.
 
 | Executed command | Results from screen and log | Counter |
 | --- | --- | ---: |
@@ -52,7 +52,7 @@ On the widget page of Linux X11 debug build, run `dp cbtrk 0` and check in the f
 | `widget PageWidgets/btn_inc` | [Activation listener](../../../../appdemo2/src/widgetcommand.cpp) to `WM_APP_WIDGET_COMMAND`. | 41 |
 | `settings` Next `widget PageWidgets/btn_inc` | [Modal Range Inspection](../../../../appdemo2/src/widgetcommand.cpp) to `widget: unavailable target PageWidgets/btn_inc`. | 41 |
 
-The [When you open the popup](../../../../appdemo2/src/view/wndmain.cpp) temporary input filter is released. Close the settings with `key esc` and turn off tracking with `dp cbtrk 9`.
+[Opening the settings popup](../../../../appdemo2/src/view/wndmain.cpp) removes the temporary input filter. Close the popup with `key esc` and turn off tracing with `dp cbtrk 9`.
 Use coordinates to verify the name, placement, and input filters when testing the button's change in value.
 
 [Command handling](appdemo2-09.md#how-the-app-looks-up-a-widget-by-name) · [Back to contents](#contents)
@@ -78,7 +78,7 @@ I checked the placement with `enum` and contrasted `dp cbtrk 0`'s `Ex_CbActivate
 ### Why does a single pixel make a difference?
 
 If the window width is `W`, then [Text Width](../../../../appdemo2/src/view/wndmain.cpp) is `W − 174`.
-Subtract the three spacings between the two margins 40 pixels and the button 36 pixels, divided by 4 is [One button width](../../../../appdemo2/src/view/wgtpages.cpp) `b`.
+Subtract 40 pixels for the two margins and 36 pixels for the three gaps between buttons. The integer quotient after division by 4 gives the [width of one button](../../../../appdemo2/src/view/wgtpages.cpp), `b`.
 
 - `b = ⌊(W − 250) ÷ 4⌋`, the y range of both buttons is 195-230.
 - The `−` button starts at x=186. The last pixel of [It doesn't include the right boundary.](../../../../libex2/extk/exgeomet.h) is `185 + b`.
@@ -127,7 +127,7 @@ For example, if the pointer is `(250, 160)`, the page origin is `(166, 52)`, and
 
 ### Change only the default user’s role
 
-We have prepared an empty working directory separately from the additional test for Hangul users.
+This test used a separate, empty working directory from the test that adds a user named “한글”.
 On WSL's x86-64 Linux, we ran `appdemo2` (800×480) with Xvfb (1280×800) and reproduced the following operation with the app command:
 In **Edit users**, we edited the default user `Demo User`, changing the role from operator (`Operator`) to observer (`Observer`).
 Save in the editor and in the user list view, then exit the app and run it again in the same directory.
@@ -148,9 +148,9 @@ grep -E '^(users[.]count|users[.]0[.](name|role))=' appdemo2.ini
 
 ### Test adding a user with a Korean name and canceling an edit
 
-After setting it to Korean, we added a user named “Hangul”.
-The editor saved both times and changed only **The last button in the user list view**.
-The first run started with an empty working directory, closed the app at the end of each step, and ran again from the same directory.
+After switching to Korean, we added a user named “한글”.
+We saved the entry in the editor both times. Only **the last button pressed in the user list view** differed.
+We started the first run in an empty working directory. After each step we closed the app and restarted it in the same directory.
 
 | When confirmed after the end | `ui.language` | `users.count` | `users.1.name` |
 | --- | --- | ---: | --- |
@@ -174,7 +174,7 @@ grep -E '^(ui[.]language|users[.]count|users[.]1[.]name)=' appdemo2.ini
 
 ## 4. X11 transfer area by window size
 
-If you change [Clock and status display](../../../../appdemo2/src/view/wndmain.cpp), you transfer [17,200 pixels from Flight 06](appdemo2-06.md#4-calculate-the-area-sent-for-one-clock-update).
+When only the [clock and status display](../../../../appdemo2/src/view/wndmain.cpp) change, the app transfers just [the 17,200 pixels calculated in Part 06](appdemo2-06.md#4-calculate-the-area-sent-for-one-clock-update).
 If you increase the window from 640×360 to 1280×720, the proportion of this area will be reduced from 7.47% to 1.87%.
 [Robot Stage](../../../../appdemo2/src/view/wgtpages.cpp), on the other hand, grows to `(W − 214) × (H − 256)`, depending on the width `W` inside the window and the height `H`.
 
@@ -223,9 +223,9 @@ A frame can contain several rectangles, so counting `clip` lines can overestimat
 ## 5. Transfer counts and CPU usage by playback speed
 
 In a 960×600 window, open `page 1` and compare the default playback, fast three times, and stop status respectively.
-The default rotation angle is 6 degrees per tick, and pressing **Quick** three times will be 12 degrees per tick.
+The default rotation is 6 degrees per tick. Press **Faster** three times to increase the rotation to 12 degrees per tick.
 
-[Quick Button](../../../../appdemo2/src/view/wgtpages.cpp) changes the angle of progress on one tick.
+The [Faster button](../../../../appdemo2/src/view/wgtpages.cpp) changes the angle the robot advances in one tick.
 [The length of a tick](../../../../appdemo2/src/view/wndmain.cpp) is maintained at 50 ms, reducing the number of ticks needed per cycle from 60 to 30.
 
 ### Measurement method and commands to reproduce the test
@@ -280,9 +280,9 @@ Measure the CPU utilization by dividing the app and the X server process under t
 
 ## 6. Effects of update area and panel opacity
 
-Open popup from `page 1` to `settings`. At first, we have a membrane covering the entire window, and then the robot keeps moving.
+Run `page 1` to show the robot, then `settings` to open the settings popup. An overlay covers the entire window, and the robot keeps moving behind it.
 Since the base panel is 95% opaque, the stage and overlap are re-combined. When you close popup, restore the hidden part below.
-In [Calculation of Screening](appdemo2-06.md), only the opaque area specified by widget can be subtracted from the rear drawing. CPU usage may vary depending on the number of synthesises in the same transmission area.
+During [occlusion culling](appdemo2-06.md), the renderer can skip drawing behind a widget only within the opaque region that the widget declares. Even when the transfer area stays the same, CPU usage can vary with the number of compositing operations.
 
 [Back to contents](#contents)
 
@@ -305,7 +305,7 @@ Both X11 and fb0 combine the rectangles into a Cairo clip and copy them with a s
 
 ### What to measure on the target board
 
-A fixed cost of one transfer request is `F` (  s), and the cost of copying/transmission per pixel is `P` (  s/pixel), so you can approximate the time of both methods:
+Let `F` be the fixed cost of one transfer request (µs) and `P` the cost of copying and transferring one pixel (µs/pixel). The following formulas estimate the time for each method.
 `B` counts the pixels in the bounding rectangle. `S` counts the updated pixels with overlaps removed. `N` is the final number of rectangles.
 
 | Method | Estimated Time |
@@ -320,11 +320,11 @@ The model assumes sequential requests and a constant cost per pixel. On the targ
 In `appdemo2`'s fb0 path, compare the time it takes to copy and write the memory.
 
 On the target board, check the standby screen that only moves the clock and the robot that moves it.
-If you record **Number of output calls, Cumulative copy pixel count, Time taken to output** together in the same update order and on screen rotation conditions, you can see which side is costing you more.
+To see where the cost increases, record **the number of output calls, the total pixels copied, and the time spent on output** with the same update sequence and screen rotation settings.
 
 ## Wrapping up
 
-Sending a clock and status indicator separately does not require sending a pixel between them, but the output request is increased once. You can compare the transfer area, number of requests, and output time together on the target board to see which method is advantageous.
+Sending the clock and status regions separately skips the pixels between them at the cost of one extra output request. To decide which method works better on the target board, measure the area transferred, the number of requests, and the time spent on output for both methods.
 This concludes the appdemo2 series.
 To test another app, replay the same input and compare the callback log with a screenshot. The two records help identify whether a discrepancy arose while handling input or drawing the result.
 See the [API reference](ref-api.md) for function arguments and return values and [Application examples](ref-app.md) for instructions on running each program.

@@ -16,8 +16,8 @@ A clock appears at the top of the screen and status information at the bottom.
 | Linux fb0 | Touch via evdev | The app rotates the clip region and pixels together before copying the pixels to the mapped framebuffer. |
 | Windows | Keyboard and mouse | The `WM_PAINT` handler transfers the updated region with `SetDIBitsToDevice()`. |
 
-See the [introduction to appdemo2](../docs/extk.api/intro/en/appdemo2-01.md) for instructions on
-running the example.
+The [introduction to appdemo2](../docs/extk.api/intro/en/appdemo2-01.md) explains how to
+run the example.
 The [tutorial index](../docs/extk.api/intro/en/appdemo2-02.md) links to libex2 and libextk code and
 diagrams for widget setup, input, drawing, timers, modal dialogs, and automation.
 
@@ -65,7 +65,8 @@ Drawing and label updates use the active `res.c` and `res.s` resources.
 ## Menu
 
 The menu is defined in the `WgtMenu::entries[]` table.
-An entry with `depth` 1 belongs to the group immediately above it. Clicking the group row expands or
+An entry with `depth` 1 belongs to the group immediately above it.
+Clicking the group row expands or
 collapses its entries and shifts the rows below.
 Collapsed entries stay hidden and drop out of the focus traversal order.
 
@@ -113,33 +114,35 @@ Click Cancel or press Esc to discard changes.
 
 ## Toy Animation
 
-Press F2 to open the wind-up robot animation. Use **Start/Stop** to control playback and
-**Slower/Faster** to adjust the speed.
-Leaving the page stops the animation. If you paused it manually, it stays paused when you return.
+Press F2 to open the wind-up robot animation.
+Use **Start/Stop** to control playback and **Slower/Faster** to adjust the speed.
+Leaving the page stops playback.
+A robot you stopped manually stays stopped when you return.
 
-The [robot page](src/view/wgtpages.cpp) adds an [ExSurface](../libex2/exux/exsurface.h) as a child of
-the stage.
+The [robot page](src/view/wgtpages.cpp) places an [ExSurface](../libex2/exux/exsurface.h) widget
+inside the stage.
 The main thread computes the current phase in 50 ms steps from the elapsed time.
 The worker thread draws the robot and its shadow using a copy of the next pose and colors from the
 GUI thread.
-The GUI thread displays only a frame that matches the current phase. If that frame is unavailable,
-the GUI thread draws directly on the stage.
+The GUI thread displays only the frame for the current phase.
+If that frame is not ready, the GUI thread draws directly on the stage.
 See [frame swapping](../docs/extk.api/intro/en/appdemo2-07.md) and
 [measuring the updated area](../docs/extk.api/intro/en/appdemo2-11.md).
 
 ## Editing users
 
 Select `Edit users` (`사용자 편집`) on the left to manage up to 100 profiles.
-Click Add to create a profile or select a row and click Edit or Delete.
-Save in the list writes changes to `appdemo2.ini` in UTF-8. Cancel or Esc discards all pending list
-changes.
-If an older configuration contains a single profile, the app loads it as the first item.
-Saving the list converts even an unchanged legacy profile to the current list format.
-If two instances edit the list and the latest version on disk differs from your edits, the status
-bar reports a conflict when you save.
-Reopen the popup to continue editing the latest list.
+Click Add to create a profile.
+To edit or delete a profile, select its row and click Edit or Delete.
+In the user list view, Save writes the changes to `appdemo2.ini` in UTF-8.
+Cancel or Esc discards all pending changes in the list view.
+If an older configuration contains a single profile, the app displays it in the first row.
+Save converts even an unchanged profile to the current list format.
+If two instances edit the user list and the latest version on disk differs from the pending
+changes, the status bar reports a conflict when you save.
+Reopen the user list view to continue editing the latest version.
 
-Add and Edit open a name and role editor.
+Add and Edit open the editor for the profile’s name and role.
 Display names can include Latin letters, digits, Hangul, and other characters.
 The length of the display name is limited to 32 Unicode code points.
 Switch between Operator and Observer with the role button.
@@ -156,22 +159,23 @@ Switch between Operator and Observer with the role button.
   Press `Commit` (`확정`) to finish composing the current character.
   On X11, the number keys 1–0 follow the order of the on-screen keypad.
 
-Use Tab and Shift+Tab to move between fields and buttons, and F6 to switch input modes.
+Use Tab and Shift+Tab to move focus between fields and buttons, and F6 to switch input modes.
 Backspace removes the most recent Hangul component from the active composition first.
-Save in the editor applies changes to the current row. Cancel or Esc discards edits to that row.
+Save in the editor applies changes to the current row.
+Cancel or Esc discards edits to that row.
 
 ## List view demo
 
-`WgtList` reuses row widgets across items.
-Each of the seven visible rows draws the item at index `offset + row ID`.
-Scrolling changes `offset` and redraws the visible rows and the scrollbar.
-The example contains 36 items.
+`WgtList` reuses seven row widgets to display 36 items.
+Each row displays the item at index `offset + row ID`.
+Scrolling changes `offset`.
+The list view redraws the visible rows and scrollbar.
 
 | Input | Behavior |
 | --- | --- |
 | Tap a row | Select the item in that row. |
 | Drag a row | Scroll the list view without selecting an item. |
-| Mouse wheel | Scroll up or down over the list. |
+| Mouse wheel | Scroll up or down while the pointer is over the list view. |
 | Click the scrollbar track | Jump to the clicked position. |
 | Drag the scrollbar thumb | Scroll while holding down the left mouse button. |
 | `^` or `v` button | Scroll one row at a time. Hold the button for automatic repeat. |
@@ -184,7 +188,8 @@ Results are displayed in the status bar.
 ## Build
 
 appdemo2 uses ICU for character boundaries and NFC normalization.
-On Linux, HarfBuzz positions glyphs from FreeType fonts. Install the `libicu-dev` and
+On Linux, HarfBuzz positions glyphs from FreeType fonts.
+Install the `libicu-dev` and
 `libharfbuzz-dev` development packages.
 
 ### Building on Windows
@@ -224,7 +229,8 @@ msbuild build-vs2022\extk-1.2-x64.sln -t:appdemo2 -p:Configuration=Debug -p:Plat
 #### MSYS2 MINGW64
 
 In an MSYS2 MINGW64 shell, change to `extk-1.2/`.
-Install a C++17 compiler with POSIX thread support, GNU Make, and `pkg-config`. Verify that the same
+Install a C++17 compiler with POSIX thread support, GNU Make, and `pkg-config`.
+Verify that the same
 environment can locate the libraries in [win32.mk](win32.mk).
 
 ```sh
@@ -254,10 +260,12 @@ Run `make appdemo2 CONF_X11=y` from `extk-1.2/` or run a command from the table 
 `extk-1.2/appdemo2/`.
 The build also compiles `libex2` and `libextk` for the same backend and architecture.
 Output paths in the table are relative to `extk-1.2/`.
-The default output directory is `out/dbg/`. Run `make release` or set `RELEASE_BUILD=y` in the
+The default output directory is `out/dbg/`.
+Run `make release` or set `RELEASE_BUILD=y` in the
 environment or on the command line to use `out/rel/`.
 Debug and release builds use the same filenames.
-`make OUTDIR=path` uses the specified directory as given. Choose separate paths to keep both
+`make OUTDIR=path` uses the specified directory as given.
+Choose separate paths to keep both
 configurations.
 
 The appdemo2 [Makefile](Makefile) links both libraries statically by default (`LINK_LIBEX2_AR=y`).
@@ -407,10 +415,10 @@ About 5% of the background shows through the popup panel.
 
 The Linux FIFO, the Windows [named pipe](../docs/extk.api/intro/en/appdemo2-09.md), and redirected
 standard input accept the same commands.
-Main Watch (`gWatchApp`) collects commands from each input source and forwards them to the GUI
+The Main Watch (`gWatchApp`) collects commands from each source and sends them to the GUI
 thread (`gWatchGui`).
-A GUI timer executes one line at a time. After the last line, Main Watch reads from that source
-again.
+A GUI timer executes one line at a time.
+After the last line, the Main Watch resumes reading from that source.
 For example, sending `capture` on the line after `click` includes the popup opened by the click in
 the PNG.
 This example sends a command to an app already running on Linux.
@@ -425,7 +433,7 @@ This example sends a command to an app already running on Linux.
 | `page <n>` | Switch to page 0, 1, or 2 |
 | `about` | Open the modal About dialog |
 | `list` | Open the list view demo dialog |
-| `user` | Open the user profile list |
+| `user` | Open the user list view |
 | `settings` | Open skin and language settings |
 | `capture <path>` | Save the current app window to a new PNG file |
 | `enum` | Print the widget tree and each widget's geometry |
@@ -435,7 +443,7 @@ This example sends a command to an app already running on Linux.
 | `click <x> <y>` | Synthesize a tap with a press and release |
 | `drag <x> <y> <x2> <y2>` | Synthesize a press, eight moves, and a release |
 | `dp`, `dp <level>` | Inspect log settings or change global verbosity |
-| `dp evt [level]` | Trace input events and wheel scrolling in lists (debug) |
+| `dp evt [level]` | Trace input events and wheel scrolling in the list view (debug) |
 | `dp fps [level]` | Track output clips (debug) |
 | `dp msg [level]` | Track `WM_COMMAND` and app-defined messages |
 | `dp cbtrk [level]` | Trace callbacks, target widgets, and call types |
@@ -443,13 +451,15 @@ This example sends a command to an app already running on Linux.
 | `halt` | Request GUI loop termination with `gWatchGui.setHalt()` |
 
 `dprint` is an alias for `dp`.
-Global verbosity defaults to 3 in debug builds and 0 in release builds. Each category defaults to
+Global verbosity defaults to 3 in debug builds and 0 in release builds.
+Each category defaults to
 level 9.
 Specifying a category without a level sets its level to 0.
 The INI file stores category changes, so restore the previous values after the
 [tutorial](../docs/extk.api/intro/en/appdemo2-09.md).
 
-`key`, `click`, and `drag` use the same message path as physical input. Use them to test a board
+`key`, `click`, and `drag` use the same message path as physical input.
+Use them to test a board
 without a keyboard or touch panel or to script a demo.
 Supply logical screen coordinates to `click` and `drag`.
 The app calibrates raw evdev coordinates before posting touch messages.
@@ -485,7 +495,8 @@ EOF
 
 `capture` flushes pending drawing operations and saves the app canvas as a PNG.
 After an X11 window resize, the PNG uses the new dimensions.
-Relative paths start in the app's working directory. Type paths containing spaces directly after the
+Relative paths start in the app's working directory.
+Type paths containing spaces directly after the
 command.
 The command creates a new file and reports an error if the path already exists.
 On success, the app prints `capture: saved <path>` to standard output.
@@ -533,13 +544,13 @@ by libex2 and each widget's visible region.
 1. `ExWidget::damage()` merges the widget's visible region into the canvas update region.
    When layout or visibility changes, the `ExRender` culling pass includes both the old and new
    regions and excludes areas hidden behind any declared opaque region.
-   [ExWidget::damage](../libex2/extk/exwidget.cpp) · [ExRender culling](../libex2/extk/exrender.cpp) ·
+   [ExWidget::damage](../libex2/extk/exwidget.cpp) · [Culling](../libex2/extk/exrender.cpp) ·
    [Opaque region calculation](../libex2/extk/exwidget.cpp)
 2. The drawing pass skips callbacks for widgets outside the dirty region.
    `AppCr` applies `cairo_clip()` to the rectangles in the region passed to the callback.
    Overlapping translucent widgets blend with the layer beneath them only inside the clip.
    [ExRender drawing](../libex2/extk/exrender.cpp) · [AppCr clipping](../appcommon/appcr.cpp) ·
-   [Cairo clipping documentation](https://www.cairographics.org/manual/cairo-cairo-t.html#cairo-clip)
+   [Cairo clipping](https://www.cairographics.org/manual/cairo-cairo-t.html#cairo-clip)
 3. `LcdOut::onFlush()` combines the rectangles from `render(painted)` into a Cairo clip for copying.
    On X11, `XPutImage()` transfers each rectangle.
    When only the clock at the top and the status display at the bottom change, the transfer skips
@@ -577,7 +588,8 @@ image and text.
 The app’s `onDraw()` draws the button background and text with Cairo.
 
 - Bind the drawing callback with `ExDrawFunc(this, &C::onDraw)` and create one `AppCr` per draw
-  call. The constructor calls `cairo_save`, and the destructor calls `cairo_restore`.
+  call.
+  The constructor calls `cairo_save`, and the destructor calls `cairo_restore`.
   Draw callbacks read widget state and paint only within the supplied region.
   Change widgets and call `damage()` outside Draw callbacks.
 - For each button, `tryAddListenerCopy(gWatchGui.cbpool, activate, Ex_CbActivate)` registers a copy
@@ -585,7 +597,8 @@ The app’s `onDraw()` draws the button background and text with Cairo.
   Callbacks return a combination of `Ex_Continue`, `Ex_Break`, and `Ex_Remove`.
 - The main window registers the filter with `tryAddFilterCopy()` and the handler with
   `addHandler(mainHandler)`.
-  `WM_SIZE` runs layout only when the size changes. For the initial layout, the `WM_CREATE` filter
+  `WM_SIZE` runs layout only when the size changes.
+  For the initial layout, the `WM_CREATE` filter
   calls `window->layout(rc)` and then removes itself by returning `Ex_Break | Ex_Remove`.
 - In `Ex_CbButRepeat`, `cbinfo->exmsg` points to a copy of the initial press message that remains
   valid only during the callback.
@@ -601,14 +614,15 @@ The app’s `onDraw()` draws the button background and text with Cairo.
   `SYN_REPORT`.
 - The `displayTimer` in [`WndMain`](src/view/wndmain.h) computes the clock time, robot phase, and
   cursor opacity on the main thread.
-  The timer runs on Main Watch, supplied by `window.start(gWatchApp)`.
+  The timer runs on the Main Watch passed to `window.start(gWatchApp)`.
   One notification lets the GUI thread retrieve the latest values for all three and update the
   corresponding widgets.
   Linux uses `gWatchGui.postFrame()`, and Windows uses `PostMessageW()` with `WM_APP_FRAME`.
-  Before window cleanup, `stopDisplay()` locks Main Watch and unregisters the timer.
+  Before window cleanup, `stopDisplay()` locks the Main Watch and unregisters the timer.
   Input replay uses `ExTimer::initBound()` to register its timer with `exWatchDisp`.
 - List view rows and the scrollbar track capture the pointer with `setCapture()` on `Ex_CbButPress`.
-  The down button captures the pointer only when scrolling is possible. The up button never captures
+  The down button captures the pointer only when scrolling is possible.
+  The up button never captures
   it.
   The same widget receives move and release messages even after the pointer leaves the row.
   Releasing the button ends capture.

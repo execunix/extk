@@ -18,6 +18,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = INTRO.parents[3]  # repository root
 GITHUB = "https://github.com/execunix/extk"
 REFDOC = INTRO.parents[1] / "refdoc"
+REFDOC_DIRS = {REFDOC / lang / section for lang in ("ko", "en") for section in ("api", "app")}
 REFERENCE_LISTS = ("ref-api.md", "ref-app.md")
 PREVIEW_SECTIONS = {
     "libec2-01": "콘솔 · libec2와 appcore",
@@ -52,13 +53,6 @@ BLOG_POSTS = {
     **{f"appdemo2-{n:02d}": f"appdemo2-{n:02d}" for n in range(1, 12)},
     "ref-api": "ref-api",
     "ref-app": "ref-app",
-}
-# Both editions returned 404 for these pages on 2026-12-28. Keep the source
-# links until the corresponding reference pages have actually been deployed.
-UNPUBLISHED_REFS = {
-    "ExDatagram", "ExGate", "ExIoFifo", "ExIoHandle", "ExIoOverlap", "ExLife",
-    "ExLink", "ExPath", "ExSerial", "ExServer", "ExSockAddr", "ExSocket",
-    "ExStream", "ExWeakLife", "appcore", "appcore-01", "appcai", "appcai-01",
 }
 # The board editor strips style blocks. Put the essential formatting on each tag.
 STYLES = {
@@ -130,31 +124,46 @@ class Edition:
 
 
 @lru_cache(maxsize=None)
-def sections(path):
+def sections(path, board=False):
     tokens = MD.parse(path.read_text(encoding="utf-8"))
     headings = {}
+    earlier = []
+    # refdoc/web/build.py keeps the title as a heading. Article titles are separate.
+    reference = path.parent in REFDOC_DIRS
     for i, token in enumerate(tokens):
-        if token.tag == "h1" or token.type != "heading_open":
+        if board and token.type == "inline":
+            earlier.append("".join(c.content for c in token.children if c.type in ("text", "code_inline")))
+        if token.type != "heading_open" or (token.tag == "h1" and not reference):
             continue
-        label = "".join(c.content for c in tokens[i + 1].children)
+        label = "".join(c.content for c in tokens[i + 1].children
+                        if not reference or c.type in ("text", "code_inline"))
         slug = re.sub(r"[^\w -]", "", label.lower()).replace(" ", "-")
         if not slug or slug in headings:
             raise ValueError(f"{path}: check heading {label}")
-        headings[slug] = label
+        if board:
+            # The board strips IDs and decodes %2D. Match the numbered heading.
+            label = re.sub(r" \(target-(?:ar|so)\)$", "", label)
+            fragment = "bo_v_con:~:text=" + quote(label, safe="").replace("-", "%2D")
+            # A table of contents can repeat the heading. Use the first word
+            # of its opening paragraph as text-fragment context in that case.
+            if (any(label in line for line in earlier) and i + 4 < len(tokens)
+                    and tokens[i + 3].type == "paragraph_open"):
+                word = re.match(r"(\w+)(?:\s|$)", tokens[i + 4].content)
+                if word:
+                    fragment += ",-" + quote(word[1], safe="")
+            headings[slug] = fragment
+        else:
+            headings[slug] = label
     return headings
 
 
 def article_url(target, fragment, dest, board=False):
     if not fragment:
         return target
-    label = sections(dest).get(unquote(fragment))
-    if label is None:
+    section = sections(dest, board).get(unquote(fragment))
+    if section is None:
         raise ValueError(f"{dest}: missing section #{fragment}")
-    if board:
-        # The board strips IDs and decodes %2D. Match the numbered heading.
-        label = re.sub(r" \(target-(?:ar|so)\)$", "", label)
-        fragment = "bo_v_con:~:text=" + quote(label, safe="").replace("-", "%2D")
-    return target + "#" + fragment
+    return target + "#" + (section if board else fragment)
 
 
 @lru_cache(maxsize=None)
@@ -188,17 +197,17 @@ def resolve(href, mode, edition, source):
                 return article_url(urls["blog"], fragment, dest)
             if urls.get("board"):
                 return article_url(urls["board"], fragment, dest, board=True)
-    if (source.name in REFERENCE_LISTS and dest.is_relative_to(REFDOC)
-            and dest.stem not in UNPUBLISHED_REFS):
+    query = "?" + url.query if url.query else ""
+    if dest.parent in REFDOC_DIRS and dest.suffix == ".md":
         page = dest.relative_to(REFDOC).with_suffix(".html")
         if page.name == "README.html":
             page = page.with_name("index.html")
         target = "https://api.execunix.net/board/refdoc/" + quote(page.as_posix())
-    else:
-        # Sources and unpublished guides open on GitHub.
-        kind = "tree" if dest.is_dir() else "blob"
-        target = f"{GITHUB}/{kind}/main/" + quote(dest.relative_to(ROOT).as_posix())
-    return target + ("?" + url.query if url.query else "") + ("#" + fragment if fragment else "")
+        return article_url(target + query, fragment, dest)
+    # Sources and unpublished guides open on GitHub.
+    kind = "tree" if dest.is_dir() else "blob"
+    target = f"{GITHUB}/{kind}/main/" + quote(dest.relative_to(ROOT).as_posix())
+    return target + query + ("#" + fragment if fragment else "")
 
 
 def render(path, mode, edition):

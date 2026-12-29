@@ -4,7 +4,6 @@
  */
 
 #include "exlistview.h"
-#include "exlabel_p.h"
 #include "exlist_p.h"
 #include <exapp.h>
 
@@ -102,17 +101,20 @@ void ExListView::drawRow(ExCanvas* canvas, const ExWgtRes* row, const ExRegion* 
     const ExRect rc = row->calcRect();
     const bool active = index == select;
     const char* const text = getItemText(index);
-    const double baseline = rc.y + rc.h * .5 + 5.;
-    {
-        Exgl cr(canvas, damage);
-        cr.fill_rect_rgba(rc, Exgl::Color(.12, active ? .34 : .14, active ? .63 : .17));
-        if (!text || !*text) return;
-        if (ExRes::get().font("")) {
-            exSetLabelFont(cr, 14.);
-            cr.show_text(text, 1., 1., 1., rc.x + 4., baseline);
-            return;
-        }
-    }
+    Exgl cr(canvas, damage);
+    cr.fill_rect_rgba(rc, Exgl::Color(.12, active ? .34 : .14, active ? .63 : .17));
+    if (!text || !*text) return;
+    const ExRes& resources = resourceScope ? *resourceScope : ExRes::get();
+    auto* const face = resources.font(rowStyle.font);
+    if (!face) return;
+    cr.set_font(face, rowStyle.size > 0 ? rowStyle.size : 14.);
+    // Preserve the native baseline unless an explicit size needs font metrics.
+    const double baseline = rowStyle.size > 0
+        ? cr.text_align(text, Exgl::Rect(rc), Exgl::Left | Exgl::VCenter).y
+        : rc.y + rc.h * .5 + 5.;
+    const auto color = ExBasic::toColor(rowStyle.color ? rowStyle.color : 0xffffffffU);
+    cr.set_source_rgba(color.r, color.g, color.b, color.a);
+    exglText(cr.cr(), text, rc.x + 4., baseline);
 }
 
 void ExListView::drawTrack(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* damage)
@@ -533,29 +535,39 @@ void ExListView::refresh()
     }
 }
 
-void ExListView::init(ExWidget* parent, const char* name, int32 visibleRows)
+uint32 ExListView::init(ExWidget* parent, const char* name, int32 visibleRows)
 {
-    ExWidget::init(parent, name, nullptr);
+    if (!getFlags(Ex_Destroyed)) return 1U;
+    const uint32 status = ExWidget::init(parent, name, nullptr);
+    if (status != 0U) return status;
+    // Detach partially initialized children on a rejected name or failed link.
+    struct Rollback {
+        ExListView* view;
+        ~Rollback() { if (view) (void)view->destroy(); }
+    } rollback{this};
+    resourceScope = ExBasic::inheritedResources(parent);
     visible_rows = std::max(1, visibleRows);
     rows = std::make_unique<ExWidget[]>(visible_rows);
-    const bool attached = addListener(layoutListener, Ex_CbLayout);
-    exassert(attached);
     for (int32 i = 0; i < visible_rows; ++i) {
         char label[32];
         std::snprintf(label, sizeof(label), "row_%d", i);
-        rows[i].init(this, label, nullptr);
+        if (rows[i].init(this, label, nullptr) != 0U) return 1U;
         rows[i].id = i;
         rows[i].drawFunc = ExDrawFunc(this, &ExListView::drawRow);
-        rows[i].link(this, &ExListView::onRow, Ex_CbActivate);
+        if (!rows[i].link(this, &ExListView::onRow, Ex_CbActivate).linked()) return 1U;
         rows[i].setFlags(Ex_Selectable | Ex_AutoHighlight);
     }
-    track.init(this, "track", nullptr);
+    if (track.init(this, "track", nullptr) != 0U) return 1U;
     track.drawFunc = ExDrawFunc(this, &ExListView::drawTrack);
-    track.link(this, &ExListView::onTrack, Ex_CbActivate);
+    if (!track.link(this, &ExListView::onTrack, Ex_CbActivate).linked()) return 1U;
     track.setFlags(Ex_Selectable);
-    btn_up.init(this, "list_up", "^");
-    btn_down.init(this, "list_down", "v");
-    btn_up.link(this, &ExListView::onButton, Ex_CbActivate);
-    btn_down.link(this, &ExListView::onButton, Ex_CbActivate);
+    if (btn_up.init(this, "list_up", "^") != 0U) return 1U;
+    if (btn_down.init(this, "list_down", "v") != 0U) return 1U;
+    if (!btn_up.link(this, &ExListView::onButton, Ex_CbActivate).linked()) return 1U;
+    if (!btn_down.link(this, &ExListView::onButton, Ex_CbActivate).linked()) return 1U;
+    // An owner-supplied callback stays registered across destroy() and init().
+    if (!layoutListener.registered() && !addListener(layoutListener, Ex_CbLayout)) return 1U;
     updateRows();
+    rollback.view = nullptr;
+    return 0U;
 }

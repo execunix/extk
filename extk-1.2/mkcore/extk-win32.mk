@@ -39,7 +39,7 @@ LIBS := $(shell $(PKG_CONFIG) --libs $(PACKAGES)) -lgdi32 -luser32 -lshell32 -li
 # Keep application flags and native painter headers out of the widget archive.
 $(EXUX_OBJS): private DFLAG := $(DFLAG)
 $(EXUX_OBJS): private INCS := $(EXUX_INCS) $(shell $(PKG_CONFIG) --cflags freetype2 icu-uc)
-CXXFLAGS += $(DFLAG) $(INCS) -std=c++17
+CXXFLAGS += $(DFLAG) $(INCS) $(CPPFLAGS) -std=c++17
 
 #############################################################################
 # Targets start here
@@ -67,4 +67,5 @@ clean:
 include $(TOPDIR)/mkcore/cairo.mk
 # pkg-config already supplied the MinGW include directories.
 CAIRO_INCS :=
+GUI_TARGETS := $(TOOLKIT)
 include $(TOPDIR)/mkcore/depend.mk

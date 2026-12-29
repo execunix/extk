@@ -50,6 +50,10 @@
   `extk-1.2/` to `out/dbg/extkbldr_x11_x64_a.bin classes --md > extkbldr/WIDGETS.md` of the x86-64
   host.
 - [ExXmlListView](exxmllistview.cpp) keeps row strings in the inner model.
+  During initialization, [ExListView](exlistview.cpp) and its scroll buttons call
+  [ExBasic::inheritedResources()](exbasic.cpp) to share the nearest `ExBasic` ancestor’s resources.
+  Each row looks up the current default font when it draws, so a font change leaves no stale
+  font pointer in the list view.
   [ExXmlSurface](exxmlsurface.cpp) clears the prompt when displaying the first frame.
   [ExXmlDialog](exxmldialog.cpp) moves below the `ExDialog` background with only the children during
   `open()`.

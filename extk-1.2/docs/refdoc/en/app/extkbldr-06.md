@@ -55,7 +55,7 @@ cmp "$work/saved.cpp" "$work/settings-demo_main.cpp"
 test -x "$work/settings-demo"
 ```
 
-A silent, successful `cmp` confirms that the user code survived. Avoid `gen --force` during this exercise because it overwrites user files too. Everything up to this point works without an X server.
+If `cmp` exits successfully without printing anything, the user code is unchanged. Avoid `gen --force` in this exercise because it also overwrites user files. Everything up to this point works without an X server.
 
 ## Observe clicks and build status
 
@@ -77,8 +77,8 @@ For validation errors, run `check` first to identify the file and line. If the o
 
 ## Wrapping up
 
-After regenerating the project with `gen`, compare the entry point files with `cmp` to check that your callback is intact. Use the default options to keep your edits. `gen --force` overwrites user files too.
+After creating the project with `gen`, regenerate it with `build-run --build-only`. Compare the entry point files with `cmp` to verify that your callback is intact. Use the default options to keep your edits. `gen --force` overwrites user files too.
 
-This concludes the extkbldr commentary and the whole commentary series. See the [app index](README.md) for usage of each application and the [API reference](../api/README.md) for individual functions. Thank you for reading to the end.
+The code walkthrough series ends here with extkbldr. See the [app index](README.md) for instructions on using each app and the [API reference](../api/README.md) for individual functions. Thank you for reading to the end.
 
 [Previous · 05](extkbldr-05.md) · [App contents](extkbldr.md) · [App index](README.md)

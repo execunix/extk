@@ -53,6 +53,7 @@ class PublicationTest(unittest.TestCase):
             for href in page.links:
                 link = urlsplit(href)
                 if link.scheme:
+                    self.assertNotRegex(link.path, r"/docs/refdoc/(ko|en)/(api|app)/[^/]+\.md$", name)
                     continue
                 target = name
                 if link.path:
@@ -61,10 +62,25 @@ class PublicationTest(unittest.TestCase):
                 if link.fragment and not link.fragment.startswith("bo_v_con:~:text="):
                     self.assertIn(unquote(link.fragment), pages[target].ids, f"{name}: missing {href}")
 
+    def check_reference_links(self, page, section):
+        expected = []
+        for lang in ("ko", "en"):
+            for source in (build.REFDOC / lang / section).glob("*.md"):
+                name = "index" if source.stem == "README" else source.stem
+                expected.append(f"https://api.execunix.net/board/refdoc/{lang}/{section}/{name}.html")
+        self.assertCountEqual([url for url in page.links if "/refdoc/" in url], expected)
+
     def test_bilingual_package(self):
         files = self.package("both")
         self.check_links(files)
         self.assertEqual(len(build.BLOG_POSTS), 30)
+        for folder in ("intro", "app", "preview", "en/intro", "en/app", "en/preview"):
+            for section in ("api", "app"):
+                self.check_reference_links(Page(files[f"{folder}/ref-{section}.html"]), section)
+        for lang, folder in (("ko", "intro"), ("en", "en/intro")):
+            links = Page(files[f"{folder}/libex2-01.html"]).links
+            self.assertIn(f"https://api.execunix.net/board/refdoc/{lang}/api/ExWatch.html#beginmodal", links)
+            self.assertIn(f"{build.GITHUB}/blob/main/extk-1.2/libex2/extk/extk2.h", links)
         for source in [*build.article_links(), "README.md"]:
             page = "index.html" if source == "README.md" else Path(source).with_suffix(".html").name
             ko = files["preview/" + page].decode("utf-8")
@@ -73,6 +89,26 @@ class PublicationTest(unittest.TestCase):
             self.assertIn('<html lang="en">', en)
             self.assertIn(f'href="../en/preview/{page}"', ko)
             self.assertIn(f'href="../../preview/{page}"', en)
+
+    def test_board_heading_repeated_in_contents(self):
+        source = self.root / "example.md"
+        source.write_text("# Example\n\n[첫 실습](#첫-실습)\n\n## 첫 실습\n\nLinux 환경입니다.\n",
+                          encoding="utf-8")
+        self.assertEqual(unquote(build.article_url("", "첫-실습", source, board=True)),
+                         "#bo_v_con:~:text=첫 실습,-Linux")
+        self.assertEqual(build.article_url("", "첫-실습", source), "#첫-실습")
+
+    def test_reference_sections(self):
+        edition = build.Edition(build.INTRO, self.root, "")
+        source = build.INTRO / "appdemo-01.md"
+        href = "../../refdoc/ko/app/README.md#글자-배치와-빌드-환경"
+        for mode in ("board", "blog", "preview"):
+            self.assertEqual(build.resolve(href, mode, edition, source),
+                             "https://api.execunix.net/board/refdoc/ko/app/index.html#글자-배치와-빌드-환경")
+        with self.assertRaisesRegex(ValueError, "missing section"):
+            build.resolve("../../refdoc/en/api/ExWatch.md#missing", "board", edition, source)
+        self.assertEqual(build.resolve("../../refdoc/libextk.md", "blog", edition, source),
+                         f"{build.GITHUB}/blob/main/extk-1.2/docs/refdoc/libextk.md")
 
     def test_standalone_english(self):
         base = "https://example.org/intro/en"
@@ -145,8 +181,10 @@ class PublicationTest(unittest.TestCase):
                 else:
                     self.assertEqual(urlsplit(actual).fragment, link.fragment)
         self.assertTrue(any("32.html#94-" in u for u in Page(files["preview/31.html"].encode()).links))
-        self.assertTrue(any(u.endswith("/ko/api/ExStream.md") for u in pages["29"].links))
-        self.assertTrue(any(u.endswith("/en/app/appcore.md") for u in pages["30"].links))
+        self.check_reference_links(pages["29"], "api")
+        self.check_reference_links(pages["30"], "app")
+        self.assertIn("https://api.execunix.net/board/refdoc/ko/api/ExHost.html#입력-게이트",
+                      [unquote(url) for url in pages["52"].links])
 
     def test_blog_url_validation(self):
         edition = build.Edition(build.INTRO, self.root, "")

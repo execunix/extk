@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExFocusScope.md)
 
-Move focus and dispatch key input within a specified root widget.
+Move focus and dispatch key input within the widget tree rooted at the specified widget.
 
 [libex2/extk/exfocus.h](../../../../libex2/extk/exfocus.h) · [libex2/extk/exfocus.cpp](../../../../libex2/extk/exfocus.cpp)
 
@@ -141,7 +141,7 @@ bool dispatchKey(ExMsg& message) const;
 
 **Description**
 
-Dispatches `WM_KEYUP` as `Ex_CbKeyRelease`. For `WM_KEYDOWN`, bit `0x40000000` of `lParam` selects `Ex_CbKeyRepeat` when set and `Ex_CbKeyPress` when clear. Listeners run from the focused widget up through its parents. The focused descendant need not have `Ex_Selectable` set.
+Dispatches `WM_KEYUP` as `Ex_CbKeyRelease`. For `WM_KEYDOWN`, bit `0x40000000` of `lParam` selects `Ex_CbKeyRepeat` when set and `Ex_CbKeyPress` when clear. Dispatch starts at the focused widget and proceeds up the parent chain. A focused descendant receives keys even if `Ex_Selectable` is clear.
 
 **Returns**
 

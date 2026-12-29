@@ -33,7 +33,7 @@ int32 exGraphemeCells(std::string_view cluster) noexcept;
 
 ICU의 글자 경계를 사용합니다. 예를 들어 `한`과 `한`은 각각 한 번에 삭제되지만 호환 자모 `ㅎㅏㄴ`은 세 번에 나누어 삭제됩니다. CR과 LF가 이어진 줄바꿈도 한 번에 이동합니다. 유효한 텍스트에서 한 칸씩 이동할 때는 `exPrevGrapheme()`과 `exNextGrapheme()`을 사용해주세요. 같은 줄을 여러 번 조회할 때는 경계 목록을 저장해 재사용합니다.
 
-| 입력 | UTF-8 바이트 경계 | 고정폭 칸 수 |
+| 입력 | UTF-8 바이트 경계 | 고정 폭으로 배치할 때의 칸 수 |
 | --- | --- | --- |
 | `한` | 0, 3 | 2 |
 | `한` | 0, 9 | 2 |
@@ -108,7 +108,7 @@ bool shape(Exgl::Context* cr, std::string_view text, float64 tabWidth = 0., floa
 
 **Description**
 
-ICU로 원문의 UTF-8 글자 경계를 구하고 각 글자를 NFC로 정규화합니다. EXGL은 글꼴 팩 또는 FreeType 글꼴의 이동 폭을 사용합니다. `cellWidth`가 양수이면 고정폭으로 배치하며 `tabWidth`를 생략하면 네 칸을 사용합니다. 앱의 Cairo 글리프 배치는 [appdemo2](../../../../appdemo2/src/view/drawing.cpp)에서 확인하면 됩니다.
+ICU로 원문의 UTF-8 글자 경계를 찾고 각 글자를 NFC로 정규화합니다. EXGL은 글꼴 팩이나 FreeType 글꼴의 이동 폭을 사용합니다. `cellWidth`가 양수이면 각 칸의 너비를 그 값으로 고정합니다. `tabWidth`가 0 이하이면 탭 간격은 고정 폭일 때 네 칸, 그 밖에는 공백 네 개의 이동 폭입니다. 최소 간격은 사용자 좌표로 1입니다. 앱에서 Cairo로 글리프를 배치하는 방법은 [appdemo2](../../../../appdemo2/src/view/drawing.cpp)에서 확인하면 됩니다.
 
 글꼴에 없는 문자를 다른 글꼴에서 자동으로 찾지 않습니다. 양방향 문단 처리와 자동 줄바꿈은 호출자가 담당합니다.
 
@@ -181,7 +181,7 @@ void draw(Exgl::Context* cr, float64 x, float64 baseline) const;
 
 **Description**
 
-`shape()`에 사용한 글꼴과 크기를 유지하고 그릴 색을 지정해주세요. `align()`은 탭과 고정폭 셀을 포함한 줄의 전체 이동 폭 [`width()`](#xat)으로 가로 위치를 정하고 글꼴의 높이와 기준선 아래 길이로 세로 위치를 정합니다. `flags`의 기본값은 가로와 세로 모두 가운데 정렬입니다.
+`shape()`에 사용한 글꼴과 크기를 유지하고 그릴 색을 지정해주세요. `align()`은 탭과 폭이 고정된 셀을 포함한 줄의 전체 이동 폭 [`width()`](#xat)으로 가로 위치를 정하고 글꼴의 높이와 기준선 아래 길이로 세로 위치를 정합니다. `flags`의 기본값은 가로와 세로 모두 가운데 정렬입니다.
 
 **Returns**
 

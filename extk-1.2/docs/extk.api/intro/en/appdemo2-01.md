@@ -40,7 +40,7 @@ make CONF_X11=y -j"$(nproc)"
 )
 ```
 
-If there is no configuration file, it starts with an English menu and a night skin. On Windows, you can check the [How to build and run](#get-started-on-windows) first.
+Without a configuration file, the app starts with English menus and the night skin. On Windows, see the [build and run instructions](#get-started-on-windows) first.
 
 1. Select the left **Widgets** or press F1. The counter is 40 and the toggle is off.
 2. Press **Toggle off** once and press **Reset**. The counter is zero, and the gauge is empty and the toggle is on.
@@ -48,14 +48,14 @@ If there is no configuration file, it starts with an English menu and a night sk
 
 ![The counter reads 0 and the gauge is empty. Reset is disabled and the toggle is on.](../img/appdemo2-01-01-reset.png)
 
-Now press the **+** briefly. As the counter becomes 1, the left end of the gauge is filled and you can press **Reset** again.
+Tap **+** once. The counter reaches 1, the left edge of the gauge fills in, and **Reset** becomes available again.
 The **Toggle on** is the same. [Button Handler](../../../../appdemo2/src/view/wgtpages.cpp) manages counters and toggles separately.
 
 ## 2. Build and run on each platform
 
 ### Get started on Windows
 
-The distribution has a **Visual Studio 2022·2026** solution. If you are not using Visual Studio, you can build it using the **MSYS2 MINGW64** command below.
+The distribution includes solutions for **Visual Studio 2022 and 2026**. If you do not use Visual Studio, follow the **MSYS2 MINGW64** commands below.
 
 #### Run the distribution from Visual Studio
 
@@ -94,7 +94,7 @@ The default output path is `../out/dbg/`. Using `make release` or `RELEASE_BUILD
 | i.MX8 fb0 | `make CONF_SDK=MX8 CONF_X11=n` | `appdemo2_fb0_a64_a.bin` |
 | Share X11 | `make CONF_X11=y LINK_LIBEX2_AR=n` | `appdemo2_x11_x64.bin` |
 
-If you build with the default `LINK_LIBEX2_AR=y`, it will statically link libextk and libex2 and attach `_a` before the extension of the executable. Linux and i.MX8 also require ICU and HarfBuzz in this case.
+The default setting, `LINK_LIBEX2_AR=y`, links libextk and libex2 statically and adds `_a` before the executable’s file extension. Static builds on Linux and i.MX8 still require ICU and HarfBuzz.
 The shared build uses `libextk_x11_x64.so` and `libex2_x11_x64.so` next to the executable.
 X11 receives keyboard and mouse input, and fb0 receives evdev touch input.
 
@@ -119,14 +119,14 @@ Copy `../pkg/bin_fb0_a64/`'s executable and `res/` to the board, then run `./app
 
 ### Check the window size and configuration files
 
-- **Window Size** when reading the settings [Calibrates to 640×360 or higher](../../../../appdemo2/src/env.cpp).
-  If you change the window size, replace canvas and re-place pages and popup.
+- When the app reads the settings, it [enforces a minimum **window size** of 640×360](../../../../appdemo2/src/env.cpp).
+  When you resize the window, the app replaces the canvas and lays out the pages and popups again.
   `fb0_rotate` only applies to framebuffer output.
-- **Configuration file** is the `appdemo2.ini` of the folder where the app was launched.
-  Launch the two apps from the same folder, [Save the settings to the same file](appdemo2-07.md#when-two-instances-edit-the-same-ini-file).
-- **font and images** reuses `extk-1.2/appdemo/res/`.
-  If `res` and `appdemo/res` of the task folder and parent path are not found in [Search in order](../../../../appdemo2/src/res.cpp)., check [Platform-specific candidate path](appdemo2-07.md#where-the-app-looks-for-fonts-and-images) in the folder where the executable is located.
-  If you don't see the image, check with [Resource Paths](../../../../appdemo2/src/res.cpp).
+- The **configuration file** is `appdemo2.ini` in the directory where you started the app.
+  If you start two instances from the same directory, both [save their settings to the same file](appdemo2-07.md#when-two-instances-edit-the-same-ini-file).
+- The app reuses **fonts and images** from `extk-1.2/appdemo/res/`.
+  The app [searches in order](../../../../appdemo2/src/res.cpp) for `res` and `appdemo/res` in the working directory and its parent directories. If the search fails, it checks [platform-specific paths](appdemo2-07.md#where-the-app-looks-for-fonts-and-images) relative to the executable’s directory.
+  If an image is missing, check the [resource paths](../../../../appdemo2/src/res.cpp) first.
 
 ## 3. Navigate with the menu and keyboard
 
@@ -134,32 +134,32 @@ Copy `../pkg/bin_fb0_a64/`'s executable and `res/` to the board, then run `./app
 
 Switching languages and skins is optional. To match the screenshots below, keep English and the Night skin selected through Section 5.
 
-Select **Day** and **Korean** from **Settings** and press **Save** to brighten the background and change the menu to Korean.
-To apply a night skin to your Korean menu like [04 episodes of Main Screen](appdemo2-04.md#1-identify-parents-and-children-on-screen), select **Night** from **Settings** and press **Save**.
+In **Settings**, select **Day** and **한국어** (Korean), then press **Save**. The background brightens and the menu switches to Korean.
+To apply the night skin to the Korean menu on the [main screen in part 04](appdemo2-04.md#1-identify-parents-and-children-on-screen), select **야간** (Night) in **설정** (Settings) and press **저장** (Save).
 You can check in [Part 07](appdemo2-07.md#when-changes-in-the-popup-take-effect) if the same setting applies when you run it again.
 
 ### Switch pages and open popups
 
-| Left menu | keyboard shortcut or command | Actions to check on screen |
+| Left menu | Keyboard shortcut or command | What to try |
 | --- | --- | --- |
-| Widgets · The widget | F1 | Test buttons and input filters. |
-| Toy Animation · Toy Animation | F2 | Controls the speed of the robot. |
-| About · Information | F3 | You can drag the image inside the text. |
-| Demos · Demo | Click on a row with a triangle | Expand or fold the submenu. |
-| Demos → List demo | F4 and `list` | Open the list view demo. |
-| Edit users · Edit User | `user` | Manage your profile from the user list view. |
-| Settings · Settings | `settings` | Change the skin and display language. |
-| Quit · Shutdown | `widget menu/menu_7` | Open the confirmation popup, such as the Exit button on the Information page. |
+| Widgets · 위젯 | F1 | Test the buttons and input filter. |
+| Toy Animation · 장난감 애니메이션 | F2 | Adjust the speed of the wind-up robot. |
+| About · 정보 | F3 | Drag the image within the text area. |
+| Demos · 데모 | Click the row with a triangle | Expand or collapse the submenu. |
+| Demos → List demo | F4 or `list` | Open the list view demo. |
+| Edit users · 사용자 편집 | `user` | Manage profiles in the user list view. |
+| Settings · 설정 | `settings` | Change the skin and display language. |
+| Quit · 종료 | `widget menu/menu_7` | Open the same confirmation popup as the exit button on the About page. |
 
-When you fold **Demos**, the submenu skips when you move to the keyboard.
+When **Demos** is collapsed, keyboard navigation skips its submenu.
 You can open a list view demo with F4 even when the menu is folded.
 Compare [Display status of menu](appdemo2-04.md#5-show-and-hide-menus-and-pages) and [keyboard shortcuts](../../../../appdemo2/src/view/wndmain.cpp).
 
 Move focus to the direction keys, Tab, Shift+Tab, and run it to Enter or Space.
 Home returns to the menu row of the current page.
-When popup opens, key input is passed to popup.
+While a popup is open, it receives keyboard input.
 Let’s move the title to popup.
-The back of the panel is about 5% blank.
+About 5% of the background shows through the panel.
 
 **Esc** closes the open popup or releases the temporary input filter.
 Without both, the app will close immediately.
@@ -168,19 +168,19 @@ Without both, the app will close immediately.
 
 ### Compare button behavior with the input filter off and on
 
-Press F1, press **Install input filter**, and then press **+** briefly.
-The coordinates are displayed and the counter is still there.
-Press Esc once to turn off the filter, and you can manipulate the button again.
+Press F1 to open the Widgets page, select **Install input filter**, and tap **+**.
+The page shows the coordinates of the tap, but the counter stays at the same value.
+Press Esc once to remove the filter. The button now responds again.
 If you followed Section 1, pressing **+** changes the counter from 1 to 2. In a new instance, it changes from 40 to 41.
 
-Pressing the small button between the **Touch area** and the dotted line increases the number of inputs.
-You can see the [Input Area](appdemo2-05.md) and [The filter intercepts input](appdemo2-08.md#2-intercept-presses-and-remove-the-temporary-filter), respectively, which are larger than the picture.
+In **Touch area**, tap between the small button and the dotted outline. The input count increases even though you tapped outside the button.
+The examples show how far the [input area](appdemo2-05.md) extends beyond the visible button and [how the filter intercepts input](appdemo2-08.md#2-intercept-presses-and-remove-the-temporary-filter).
 
 ### Check the playback state of the wind-up robot
 
-Press F2, then press **Slower** four times. The rotation angle per tick displayed on the stage is reduced from 6 degrees to 4 degrees, 2 degrees, 1 degrees, and 1 degree on the fourth.
-The **20 Hz** next to the numbers is the same. If you change the speed in [Robot screen and timer](appdemo2-07.md#what-changes-when-you-adjust-the-robots-speed), you can see why the update period is the same.
-Press **Stop** and go through F1 to return to F2 until you stop pressing **Start**.
+Press F2, then press **Slower** four times. The angle per tick shown on the stage drops from 6° to 4°, then 2°, then 1°. It stays at 1° on the fourth press.
+The **20 Hz** label beside the angle stays the same. See [Robot display and timer](appdemo2-07.md#what-changes-when-you-adjust-the-robots-speed) for why changing the speed leaves the update interval unchanged.
+Press **Stop**, switch to the Widgets page with F1, and return with F2. The robot stays still until you press **Start**.
 
 ## 5. Use the list view and user editor
 
@@ -192,7 +192,7 @@ Check the border of the **2 / 36** and **OK** buttons below.
 
 ![Row 02 Display settings is selected among the first seven rows. The status reads 2 / 36 and OK has keyboard focus.](../img/appdemo2-01-02-selection.png)
 
-Press Enter to activate **OK**, closing popup and displaying **List: 02 Display settings** in the status bar.
+Press Enter to activate **OK**. The popup closes and the status bar shows **List: 02 Display settings**.
 Select items in the same order and press Esc to deselect them.
 [Function to display selection results](../../../../appdemo2/src/view/wndmain.cpp) sets the status bar phrase to the value returned after popup is closed.
 
@@ -213,14 +213,14 @@ Select left **Edit users** with default user **Demo User** only.
 
 ![The new user MINA is selected in the user list view. The upper right corner shows Observer and 2 / 100.](../img/appdemo2-01-03-users.png)
 
-In this state, press **Cancel** in the user list view and then reopen **Edit users**.
+Now press **Cancel** in the user list view and reopen **Edit users**.
 `MINA` disappears and only one **Demo User** is left. The name you saved in the editor was still in the list view.
-To leave the file, you must also press **Save** in the user list view.
-[Korean input](appdemo2-08.md#5-enter-a-name-with-the-two-set-korean-keyboard-layout) and [Handling storage conflicts](appdemo2-08.md#6-what-the-two-save-buttons-do) can be found on Flight 08.
+To save the changes to disk, press **Save** in the user list view as well.
+See Part 08 for [Korean input](appdemo2-08.md#5-enter-a-name-with-the-two-set-korean-keyboard-layout) and [handling save conflicts](appdemo2-08.md#6-what-the-two-save-buttons-do).
 
 ## 6. Control the app with commands
 
-This time, we will run the button with the hand-manipulated name.
+Activate the button from section 1 by name this time.
 Close the existing app and navigate from Terminal X11 to `extk-1.2/appdemo2/` on Linux x86-64.
 
 ```sh
@@ -237,7 +237,7 @@ If you see `capture: saved intro.png` in the terminal, open the file in the outp
 As in [the screenshot in Section 1](#1-check-the-counter-on-the-opening-screen), the screen shows **Counter: 0 / 100**, **Toggle on**, and a disabled **Reset** button.
 
 If you send multiple lines, [Command Queue](appdemo2-09.md#3-command-queue-and-gui-message-queue) executes one line.
-[Linux FIFO and Windows named pipes](appdemo2-09.md#2-send-commands-to-a-running-app) and [Command List and Log Settings](appdemo2-09.md#4-commands-and-their-handlers) that send commands to running apps can be found in Flight 09.
+For instructions on sending commands to a running app, see [Linux FIFOs and Windows named pipes](appdemo2-09.md#2-send-commands-to-a-running-app) and [Commands and log settings](appdemo2-09.md#4-commands-and-their-handlers) in Part 09.
 
 ## 7. Record and replay input
 
@@ -279,7 +279,7 @@ In [Update region of page 06](appdemo2-06.md#4-calculate-the-area-sent-for-one-c
 
 ## 9. Find libex2 usage patterns in the source
 
-| Results from the screen | Let's take a look. | Related topics |
+| What you see on screen | Functions to check first | Related topics |
 | --- | --- | --- |
 | If the counter is 0, you cannot press Reset. | [WgtPageWidgets::addCounter() and onActivate()](../../../../appdemo2/src/view/wgtpages.cpp) | [Buttons and Focus](appdemo2-05.md) |
 | The item selected in the list view remains in the status bar. | [WndMain::showListDemo()](../../../../appdemo2/src/view/wndmain.cpp) | [Even if popup is open, why does the clock move](appdemo2-03.md#why-the-clock-keeps-ticking-while-the-list-view-is-open) |
@@ -288,7 +288,7 @@ In [Update region of page 06](appdemo2-06.md#4-calculate-the-area-sent-for-one-c
 
 ### Source files by feature
 
-To change the Hangul label or color, look at `Res::Strings` and `Res::Colors` in `res.cpp`.
+To change the Korean labels or the color scheme, see `Res::Strings` and `Res::Colors` in `res.cpp`.
 When you draw a screen, refer to `res.s` and `res.c` for your current language and skin.
 
 ```text
@@ -327,8 +327,8 @@ extk-1.2/appdemo2/
 
 ## Wrapping up
 
-The PNG shows the button states at zero. The input file reproduces the steps that selected row 02 in the list view. Keeping the screenshot and the input sequence separately makes it easier to repeat the test after changing the app.
-You can check the interface and its behavior on a development PC running X11 or Windows before you have the target board. On the board, build the same source for fb0.
+The PNG records the button states when the counter is zero. The input file reproduces the steps that select row 02 in the list view. Saving the screen and the input separately lets you replay the same input and compare screenshots before and after a change to the app.
+You can preview the interface and test its behavior on a development PC running X11 or Windows before you have the target board. To run the app on the board, build the same source for fb0.
 The next article lists the topics in this series and traces input from a button press to a screen update.
 Thank you for reading.
 

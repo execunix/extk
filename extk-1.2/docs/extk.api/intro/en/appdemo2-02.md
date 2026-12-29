@@ -49,8 +49,8 @@ The path to the listener is different when you click the button directly and whe
 
 | Step | Actions to be checked from source |
 | --- | --- |
-| Click with mouse | [Basic event handler](../../../../libex2/extk/exwproc.cpp) remembers the widget. Check and activate whether [Squirrel](../../../../libex2/extk/exwproc.cpp) is cancelled within the same button. |
-| Run As | [widget command handler](../../../../appdemo2/src/widgetcommand.cpp) keeps the `PageWidgets/btn_inc` path and sends the path identifier to `WM_APP_WIDGET_COMMAND`. When processing a message, look for a button on the current screen, skip the press and repeat steps, and call the activation listener directly. |
+| Mouse click | The [default event handler](../../../../libex2/extk/exwproc.cpp) remembers the widget that received the press. If you [release the pointer](../../../../libex2/extk/exwproc.cpp) over the same button, the handler activates the button unless the press was canceled. |
+| Activate by name | The [widget command handler](../../../../appdemo2/src/widgetcommand.cpp) stores the path `PageWidgets/btn_inc` and sends its identifier in `WM_APP_WIDGET_COMMAND`. When the app processes the message, it finds the button on the current screen and calls its activation listener directly, skipping the press and repeat stages. |
 | Where the two paths meet | [`onActivate()`](../../../../appdemo2/src/view/wgtpages.cpp), [The listener on the button](../../../../appdemo2/src/view/wgtpages.cpp), identifies the Increase button and calls `addCounter(+1)`. |
 | Update value and screen | [`addCounter()`](../../../../appdemo2/src/view/wgtpages.cpp) changes the value in the range from 0 to 100 and requests `damage()` on the gauge and page. The changes collected in [`flush()`](../../../../libex2/extk/exwindow.cpp) are reflected on the screen. |
 
@@ -93,14 +93,14 @@ In a new window, press and hold `+` to increase the number even before you relea
 | Windows | The distribution supports Visual Studio 2022·2026 and MSYS2 MINGW64. The command passes to a named pipe or to a redirected standard input. | [Set up Windows build and text placement](appdemo2-01.md#get-started-on-windows) · [Commands and input automation](appdemo2-09.md) |
 | Linux fb0 | Check your touch device's coordinate correction and framebuffer rotation. The canvas is stored in the capture before rotation. | [Install and Run](../../../../appdemo2/README.en.md#build) · [Touch Input](appdemo2-10.md) |
 
-Files starting from [Image Folder](../img/) to `appdemo2-02-01` are the first images in 02. The initialization screen of Flight 01 and the result of the increase in this article are each viewed in a newly launched app.
+In the [image directory](../img/), the filename prefix `appdemo2-02-01` identifies the first figure in Part 02. The screenshot of the initial state in Part 01 and the screenshot of the incremented counter here come from separate runs of the app.
 The repository provides schematics such as [Full Flow](img/appdemo2-02-01-architecture.svg) as SVG, so the text and lines are clear even when zoomed in.
 On the board, **View original** opens a 920-pixel-wide PNG matching the SVG dimensions. Screenshots use the captured PNGs directly.
 
 ## Wrapping up
 
-If the counter stays at its original value, check whether the activation listener ran. If the value changed but the display did not, check whether `damage()` requested a redraw and `flush()` presented the result.
-The contents table links each step to the relevant APIs.
+If the counter stays at its original value, check whether the activation listener ran. If the value changed but the display did not, first check whether `damage()` requested a redraw, then whether `flush()` presented the result.
+The table of contents lists each step and links to the relevant APIs.
 The next article follows the program from startup to its first input messages.
 Thank you for reading.
 

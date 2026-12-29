@@ -2,7 +2,7 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExLayout.md)
 
-여러 레이아웃에서 공통으로 사용하는 여백과 간격을 설정하고 배치할 위젯을 등록합니다.
+각 레이아웃에서 공통으로 쓰는 API로 여백과 위젯 사이의 간격을 설정하고 배치할 위젯을 등록합니다.
 
 [libex2/exux/exlayout.h](../../../../libex2/exux/exlayout.h) · [libex2/exux/exlayout.cpp](../../../../libex2/exux/exlayout.cpp)
 

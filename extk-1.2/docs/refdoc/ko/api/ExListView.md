@@ -8,7 +8,9 @@
 
 기반 클래스는 [ExWidget](ExWidget.md)입니다.
 
-EXGL로 각 행을 그릴 때 [`getItemText()`](#getitemtext)로 문구를 읽고 `ExRes::get().font("")`로 글꼴을 구합니다. 글꼴이 없으면 행의 배경만 보입니다. [PNG 예제](README.md#examples)처럼 그리기 전에 기본 글꼴을 지정해주세요. [비트맵 팩](../app/appdemo.md#exgl)을 사용한다면 그리기 스레드를 시작하기 전에 `exglLoadFonts()`로 팩을 읽고 `exglHasGlyphs()`로 필요한 글자가 모두 있는지 확인합니다.
+EXGL로 각 행을 그릴 때 [`getItemText()`](#getitemtext)로 문구를 읽습니다. [XML 화면을 PNG로 저장](../app/extkbldr.md#카메라-선택과-배치-도구-확인)할 때는 문서의 기본 글꼴로 위아래 버튼의 글자와 항목 이름을 그립니다. XML에서 `font`를 지정하면 항목 이름에만 그 글꼴을 적용합니다.
+
+문서 전용 리소스가 없으면 `ExRes::get().font("")`에서 기본 글꼴을 찾습니다. 지정한 글꼴이 없으면 기본 글꼴을 찾고, 기본 글꼴도 없으면 EXGL의 글꼴을 사용합니다. 사용할 글꼴이 없으면 행의 배경만 보입니다. [PNG 예제](README.md#examples)처럼 그리기 전에 기본 글꼴을 지정해주세요. [비트맵 팩](../app/appdemo.md#exgl)을 사용한다면 그리기 스레드를 시작하기 전에 `exglLoadFonts()`로 팩을 읽고 `exglHasGlyphs()`로 필요한 글자가 모두 있는지 확인합니다.
 
 [`CbSelect`](#cbselect) · [`init`](#init) · [`setModel`](#setmodel) · [`setItems`](#setitems) · [`refresh`](#refresh) · [`getCount`](#getcount) · [`getItemText`](#getitemtext) · [`maxOffset`](#maxoffset) · [`getOffset`](#getoffset) · [`setOffset`](#setoffset) · [`scrollBy`](#scrollby) · [`getSelect`](#getselect) · [`setSelect`](#setselect) · [`moveSelect`](#moveselect) · [`onKeyDown`](#onkeydown)
 
@@ -53,7 +55,7 @@ static constexpr uint32 CbSelect = Ex_CbUser + 0x21U;
 ```cpp
 #include <exux2.h>
 
-void init(ExWidget* parent, const char* name = "ExListView", int32 visibleRows = 7);
+uint32 init(ExWidget* parent, const char* name = "ExListView", int32 visibleRows = 7);
 ```
 
 **Arguments**
@@ -71,10 +73,11 @@ void init(ExWidget* parent, const char* name = "ExListView", int32 visibleRows =
 지정한 수의 행 위젯과 트랙, 위아래 버튼을 만들고 입력과 배치 리스너를 등록합니다. 부모의 배치 단계에서 `layout()`으로 리스트뷰 크기를 지정합니다. `destroy()` 후 같은 객체를 다시 초기화해도 이전 모델이나 배열, 선택과 오프셋이 남습니다. 이전 데이터의 수명이 끝나기 전에 `setModel(nullptr)`로 연결을 끊고 재초기화한 뒤 데이터를 다시 지정합니다.
 
 XML의 `<ListView>`는 `ExXmlListView`로 생성됩니다. 이 클래스가 항목을 보관하며, `view()`로 내부 `ExListView`에 접근할 수 있습니다.
+`font`, `fontSize`, `fg` 중 명시한 속성만 행의 글자에 적용합니다. 속성을 지우면 각각 기본 글꼴, 14px, 흰색으로 돌아갑니다. 스크롤 버튼과 트랙의 모양은 바뀌지 않습니다.
 
 **Returns**
 
-반환값이 없습니다.
+성공하면 `0`을 반환합니다. 이미 초기화한 객체이거나 이름 저장, 자식 위젯 초기화 또는 리스너 등록에 실패하면 `1`을 반환합니다. 새로 만들던 자식은 부모에서 분리합니다. 같은 객체를 다시 초기화하려면 먼저 `destroy()`를 호출합니다.
 
 **Classification**
 
@@ -175,7 +178,7 @@ void refresh();
 
 **Description**
 
-모델이 있으면 `rowCount()`를 다시 읽고, 문자열 배열을 쓰면 `setItems()`에 넘긴 개수를 유지합니다. 행이 줄면 선택과 오프셋을 유효한 범위로 조정합니다. 목록이 비면 선택은 `-1`이 됩니다. 다시 그리기를 요청하고 선택 인덱스가 달라진 경우에만 `CbSelect`를 보냅니다.
+모델이 있으면 `rowCount()`를 다시 읽고, 문자열 배열을 쓰면 `setItems()`에 넘긴 개수를 유지합니다. 행이 줄면 선택과 오프셋을 유효한 범위로 조정합니다. 리스트뷰가 비면 선택 인덱스를 `-1`로 설정합니다. 다시 그리기를 요청하고 선택 인덱스가 달라진 경우에만 `CbSelect`를 보냅니다.
 
 **Returns**
 
@@ -211,7 +214,7 @@ int32 getCount() const noexcept;
 
 **Returns**
 
-마지막으로 반영된 전체 항목 수를 반환합니다. 빈 목록이면 `0`을 반환합니다.
+마지막으로 반영된 전체 항목 수를 반환합니다. 리스트뷰가 비어 있으면 `0`을 반환합니다.
 
 **Classification**
 
@@ -223,7 +226,7 @@ int32 getCount() const noexcept;
 
 ## getItemText
 
-전체 목록의 지정한 항목에서 문자열을 읽습니다.
+전체 항목 중 지정한 인덱스에 있는 문자열을 읽습니다.
 
 **Synopsis**
 
@@ -307,11 +310,11 @@ int32 getOffset() const noexcept;
 
 **Description**
 
-스크롤 위치는 전체 목록을 기준으로 행 단위로 관리합니다. 맨 위 행을 `0`으로 두면 화면의 `i`번째 행에 대응하는 데이터 인덱스는 `getOffset() + i`입니다.
+리스트뷰의 스크롤 위치는 첫 항목부터 센 행 수입니다. 화면 맨 위의 행을 `0`으로 두면 화면의 `i`번째 행에 대응하는 데이터 인덱스는 `getOffset() + i`입니다.
 
 **Returns**
 
-`0`부터 `maxOffset()`까지의 현재 오프셋을 반환합니다. 빈 목록이면 `0`을 반환합니다.
+`0`부터 `maxOffset()`까지의 현재 오프셋을 반환합니다. 리스트뷰가 비어 있으면 `0`을 반환합니다.
 
 **Classification**
 
@@ -439,7 +442,7 @@ void setSelect(int32 index);
 
 **Arguments**
 
-- `index` — 선택할 항목의 전체 목록 기준 인덱스입니다. 항목이 있으면 `0`부터 `getCount() - 1`까지로 제한합니다.
+- `index` — 전체 항목을 기준으로 한 선택 인덱스입니다. 항목이 있으면 `0`부터 `getCount() - 1`까지로 제한합니다.
 
 **Library**
 
@@ -447,7 +450,7 @@ void setSelect(int32 index);
 
 **Description**
 
-항목이 있는 목록에 `-1`을 넘기면 첫 항목이 선택됩니다. 빈 목록에서는 선택을 `-1`로 둡니다. 같은 인덱스를 다시 지정해도 그 항목이 가시 범위를 벗어나 있으면 스크롤합니다. 선택이 실제로 바뀌면 오프셋 조정 후 `CbSelect`를 보냅니다.
+리스트뷰에 항목이 있을 때 `-1`을 넘기면 첫 항목을 선택합니다. 항목이 없으면 선택 인덱스는 `-1`입니다. 같은 인덱스를 다시 지정해도 그 항목이 가시 범위를 벗어나 있으면 스크롤합니다. 선택이 실제로 바뀌면 오프셋 조정 후 `CbSelect`를 보냅니다.
 
 **Returns**
 
@@ -483,7 +486,7 @@ void moveSelect(int32 delta);
 
 **Description**
 
-빈 목록에서는 아무 동작도 하지 않습니다. 선택이 없으면 이동량과 관계없이 현재 화면 맨 위 항목을 선택합니다. 이미 선택한 항목이 있으면 양 끝을 넘지 않도록 이동한 뒤 `setSelect()`로 선택을 적용합니다.
+리스트뷰가 비어 있으면 아무 동작도 하지 않습니다. 선택이 없으면 이동량과 관계없이 현재 화면 맨 위 항목을 선택합니다. 이미 선택한 항목이 있으면 양 끝을 넘지 않도록 이동한 뒤 `setSelect()`로 선택을 적용합니다.
 
 **Returns**
 
@@ -523,7 +526,7 @@ uint32 onKeyDown(uint32 key);
 
 **Returns**
 
-지원하는 탐색 키이면 빈 목록에서도 `Ex_Break`를 반환합니다. 다른 키이면 `Ex_Continue`를 반환합니다.
+지원하는 탐색 키이면 리스트뷰가 비어 있어도 `Ex_Break`를 반환합니다. 다른 키이면 `Ex_Continue`를 반환합니다.
 
 **Classification**
 
@@ -549,7 +552,7 @@ struct CityList : ExListView {
     void setup(ExWidget& parent, ExRect bounds) {
         // 목록이 배열을 복사하지 않으므로 함수가 끝나도 배열을 유지합니다.
         static const char* const cities[] = {"Seoul", "Busan", "Daegu", "Gwangju", "Jeju"};
-        init(&parent, "cities", 3);
+        if (init(&parent, "cities", 3) != 0U) return;
         layout(bounds);
         setItems(cities, static_cast<int32>(std::size(cities)));
         link(this, &CityList::onSelection, CbSelect);

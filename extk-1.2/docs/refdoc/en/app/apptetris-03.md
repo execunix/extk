@@ -14,7 +14,7 @@ Rotate the horizontal bar upright and move it to the left wall. Rotate it again.
 
 ## Rotate against the left wall
 
-On a Linux x86-64 X11 desktop, run the executable from the [first exercise](apptetris-01.md) in Bash from `extk-1.2/`.
+Open Bash on a Linux x86-64 X11 desktop and change to `extk-1.2/`. Run the executable built in [chapter 01](apptetris-01.md) with the command below.
 
 ```sh
 ./out/dbg/apptetris_x11_x64_a.bin --seed 7

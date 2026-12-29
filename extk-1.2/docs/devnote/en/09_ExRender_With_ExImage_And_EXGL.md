@@ -44,9 +44,9 @@ Prepare [EXGL fonts](../../../libex2/exgl/exglfont.h) before starting the drawin
 
 [eximage.cpp](../../../libex2/extk/eximage.cpp) checks calls and clears alpha classification before writing. [exglbitmap.h](../../../libex2/exgl/exglbitmap.h), `ExglSource` and `ExglBitmap` borrow addresses, sizes, and line spacing for a while. The pixel cannot be changed in the read-only view.
 
-- Direct synthesis cuts the original and target boundaries together in [exglbitmap.cpp](../../../libex2/exgl/exglbitmap.cpp) and composites them in each row. The widget's origin and damage region are reflected by the caller.
-- EXGL surface synthesis uses [exglblend.h](../../../libex2/exgl/exglblend.h)'s row operations, such as direct synthesis, after applying the drawing state, damage region, and source position in [exglraster.cpp](../../../libex2/exgl/exglraster.cpp). The half-pixel move also reads the neighbor pixel, so it handles both ends separately.
-- Cairo surface synthesis is left to Cairo by [appcr.cpp](../../../appcommon/appcr.cpp). The direct operation of `ExImage` also uses common bitmap code in Cairo build. Thus, the two measurements of the direct operation result in the same implementation    on different executables.
+- For direct compositing, [exglbitmap.cpp](../../../libex2/exgl/exglbitmap.cpp) clips the source and destination together, then composites one row at a time. The caller accounts for the widget origin and damage region.
+- EXGL surface compositing shares the row operations in [exglblend.h](../../../libex2/exgl/exglblend.h) with direct compositing. First, [exglraster.cpp](../../../libex2/exgl/exglraster.cpp) applies the drawing state, damage region, and source position. A half-pixel shift also reads adjacent pixels, so each end of the row needs separate handling.
+- [appcr.cpp](../../../appcommon/appcr.cpp) delegates surface compositing to Cairo. Direct `ExImage` operations use the shared bitmap code even in a Cairo build. The two measurements for direct operations therefore cover the same implementation in separate executables.
 
 End the `AppCr` drawing scope before accessing the pixels directly. EXGL writes synchronously. After modifying the pixels of an image with a non-null `crs`, call `dirtySurface()` to clear its cached alpha classification. If you keep a separate Cairo surface, follow [Cairo’s surface synchronization rules](https://www.cairographics.org/manual/cairo-cairo-surface-t.html). Call `cairo_surface_flush()` before direct access and `cairo_surface_mark_dirty()` after writing. Pass the `cairo_surface_t*` obtained with `get()` on the result of `AppCr::surface()`. Never pass `crs` to Cairo functions.
 
@@ -79,7 +79,7 @@ In the [canvas implementation](../../../libex2/extk/excanvas.cpp), `resize()` ch
 
 ### 2.2. ExImage API
 
-In the table below, you can select a function that matches your application and check the signature and return value in [ExImage API](../../refdoc/en/api/ExImage.md).
+Choose a function in the table below, then check its signature and return value in the [ExImage API](../../refdoc/en/api/ExImage.md).
 
 | Purpose | Function | Factory Tour |
 | --- | --- | --- |
@@ -88,14 +88,14 @@ In the table below, you can select a function that matches your application and 
 | The Pixel Approach | `getPixel()`, `setPixel()` | The coordinates are checked and the saved values are returned as they are. |
 | Fill | `fill()`, `fillBox()`, `fillBoxRgb()`, `fillBoxAlpha()`, `drawBox()` | `fill()` and `drawBox()` replace four components. `fillBoxRgb()` and `fillBoxAlpha()` change only the elements in the name. |
 | Fill the inside out. | `fillBoxEx()`, `fillBoxRgbEx()`, `fillBoxAlphaEx()` | We use different values inside and outside the box. |
-| Copying and Synthesis | `blit()`, `blitRgb()`, `blitAlpha()`, `blitAlphaOver()` | Cut boundaries without changing size. `blitAlpha()` moves only alpha and `blitAlphaOver()` composites. |
+| Copying and compositing | `blit()`, `blitRgb()`, `blitAlpha()`, `blitAlphaOver()` | Clip to the bounds without scaling. `blitAlpha()` copies only alpha, and `blitAlphaOver()` composites the result. |
 | In Place Conversion | `makeTrans()`, `makeGhost()`, `applyOpacity()`, `grayscale()`, `invert()`, `flip()` | Fix the same buffer. |
 | Convert to Star Target | `scaleFrom()`, `rotateFrom()` | The caller writes to the destination prepared by `init()`. |
 | Alpha Classification | `exglMarkReadOnly()` | Call the original once it won't change. Unlike the name, it also applies to the `blitAlphaOver()` in Cairo build. |
 
 - Unlike the **`blitRgb()` and Alpha:** name, it is the same function as `blit()` and copies up to alpha.
 - In the **Check for failure:** fill, the function with the exception of `fill()` and the copy/synthetic function have no return value. 32-bit or nothing. Copying and compositing are skipped when there are no overlapping areas or when the original and the object are the same image.
-- If you pass a `nullptr` or an empty box to **Empty Box:** `fillBox()`, `fillBoxRgb()`, `fillBoxAlpha()`, or `drawBox()`, select the entire image. The function `Ex` handles the whole out of the box.
+- **Empty box** — Passing `nullptr` or an empty box to `fillBox()`, `fillBoxRgb()`, `fillBoxAlpha()`, or `drawBox()` selects the entire image. The `Ex` variants treat the entire image as outside the box.
 - Functions other than **Assignment:** preparation and file I/O do not assign heaps.
 
 The direct operation is the structure in which `ExImage` creates a [ExglBitmap and ExglSource](../../../libex2/exgl/exglbitmap.h) view and passes it to `ExglBitmapOp`. `Exgl` is attached to the name, but is included in both builds.
@@ -130,7 +130,7 @@ EXGL rasterizes shapes on the CPU. The default build uses `exgl_*` and requires 
 | [exregion.cpp](../../../libex2/extk/exregion.cpp) | Manages region operations and a fixed-size pool shared by both app configurations. | EXGL, Cairo |
 | [exglpresent.cpp](../../../libex2/exgl/exglpresent.cpp) | Rotate the finished pixel in 90-degree increments to synthesize the output buffer. | EXGL |
 | [exglbitmap.cpp](../../../libex2/exgl/exglbitmap.cpp) | Handles the direct operation of `ExImage`. | Common |
-| [exglblend.h](../../../libex2/exgl/exglblend.h), [exglpixel.h](../../../libex2/exgl/exglpixel.h) | Line unit synthesis and pixel multiplication. Select NOON, SSE2, and C++ according to the target. | Common |
+| [exglblend.h](../../../libex2/exgl/exglblend.h), [exglpixel.h](../../../libex2/exgl/exglpixel.h) | Row compositing and pixel multiplication. The implementation selects NEON, SSE2, or portable C++ in that order, depending on the target. | Common |
 
 ![EXGL's drawing order, which prepares the resource in the initialization and composites it into the damage box and passes it to the output buffer](img/09-03-exgl-draw-flow.svg)
 
@@ -165,13 +165,13 @@ It does not replace the entire Cairo, so check the following range before drawin
 
 [Figure 09-04 · View original](img/09-04-image-stride.svg)
 
-In the left picture, the first pixel 4 of the second row is 20 bytes away from the start address. If you move only 12 bytes by multiplying the pixel size 4 by the width 3, you will read the booking column. The 32-bit pixel `(x, y)` is located at `bits + y × bpl + x × 4`. The unit of `bpl` is byte.
+In the illustration on the left, the second row starts at pixel 4, 20 bytes from the base address. Advancing by only 12 bytes (3 pixels × 4 bytes) lands in a reserved column. The address of a 32-bit pixel at `(x, y)` is `bits + y × bpl + x × 4`, where `bpl` is the stride in bytes.
 
 [ExCanvas::resize()](../../../libex2/extk/excanvas.cpp) changes the visible dimensions within the reserved width and height. To grow beyond those limits, `ensureSize()` can reallocate only a buffer that the canvas owns. For example, shrinking a 1,024×640 canvas to 800×480 preserves the 4,096-byte stride. The current `getBitsSize()` is `bpl × height`, or 1,966,080 bytes. The visible pixels occupy 1,536,000 bytes, and the original reservation is 2,621,440 bytes. Use these distinct sizes to calculate the next row address and the memory budget.
 
 ### 3.2. Scaling, cropping, and rotation
 
-`scaleFrom(src, &area)` moves the original region to the entire target, except for the right and bottom ends. If the region is outside the original range, it fails. If the area and the target size are the same, you can cut them with a copy of the row units. If the target is larger or smaller, select the nearest source pixel based on the pixel center.
+`scaleFrom(src, &area)` maps the specified source region onto the entire destination. The right and bottom edges are exclusive. A region outside the source bounds causes the call to fail. For matching dimensions, the function crops by copying rows. Otherwise, it selects the nearest source pixel for each destination pixel center.
 
 If the width of the source area is S and the target width is D, the original column corresponding to the target column x is:
 
@@ -179,9 +179,9 @@ If the width of the source area is S and the target width is D, the original col
 sx = left + floor((2 × x + 1) × S / (2 × D))
 ```
 
-If you increase 3 spaces by 5 spaces, columns 0, 0, 1, 2, and 2 will be selected from the left. The implementation accumulates the shares and the rest separately, not dividing them in the inner loop every time. As you shrink, you don't average multiple pixels, so the line or the small letter may disappear. Glyphs should be prepared in advance to the required size.
+Scaling 3 columns to 5 selects source columns 0, 0, 1, 2, and 2 from left to right. Accumulating the quotient and remainder separately avoids division at each inner-loop iteration. Downscaling does not average multiple pixels, so thin lines and small characters can disappear. Prepare glyphs at the required size in advance.
 
-`rotateFrom(src, 90)` moves the original column to the destination row. Images with different widths and widths alternate between two lengths to prepare the subject. Handles negative angles and 90 degree multiples over 360 degrees. Use `flip(true, true)` to rotate the image 180 degrees in place. If you separate the source and the target from the zoom and rotation, you can avoid overwriting the previously unread pixel and avoid temporary image allocation.
+`rotateFrom(src, 90)` maps source columns to destination rows. For a nonsquare image, swap the width and height when preparing the destination. Negative angles and angles over 360 degrees are valid if they are multiples of 90 degrees. Use `flip(true, true)` for an in-place 180-degree rotation. Separate source and destination buffers for scaling and rotation avoid both overwriting unread pixels and allocating a temporary image.
 
 ---
 ## 4. Color and alpha processing order
@@ -197,7 +197,7 @@ P = round(S × k / 255)
 result = min(255, P + round(D × (255 − alpha of P) / 255))
 ```
 
-For example, if you draw translucent red `0x80800000` on opaque blue `0xff0000ff` with a total opaque of 255, it becomes `0xff80007f`. If you change the original to `applyOpacity(128)` once, the red and alpha will be 64, respectively. If you draw the result back on the same blue, you get `0xff4000bf`. Repeating `makeGhost()` on the same source for each frame makes the source itself increasingly transparent. To change the opaque diagram every frame, apply only at the point of drawing `cairo_paint_with_alpha()`.
+Drawing translucent red `0x80800000` over opaque blue `0xff0000ff` at an overall opacity of 255 produces `0xff80007f`. Applying `applyOpacity(128)` once to the source reduces both red and alpha to 64. Drawing the result over the same blue produces `0xff4000bf`. Calling `makeGhost()` on the same source each frame makes the source progressively more transparent. To vary opacity per frame, apply it only at draw time with `cairo_paint_with_alpha()`.
 
 ### 4.2. Choosing a default operation
 
@@ -213,7 +213,7 @@ Compare the [Qt QImage](https://doc.qt.io/qt-6/qimage.html)'s pixel approach, ar
 | Left and upper flips | `flip()` only exchanges rows with visible pixels and preserves extra heat. |
 | Cut/size change/rotation | `scaleFrom()` and `rotateFrom()` are written to the target prepared by the caller. Arbitrary angles and interpolation filters were excluded from the support range. |
 
-`exglMarkReadOnly()` scans the initialized source once and classifies it as either fully transparent, opaque, or binary alpha. If the overall opaque degree is 255, skip the transparent source, copy the opaque source, and copy only the pixels that are visible in the binary alpha. If the intermediate alpha is mixed, use normal synthesis. This category does not apply to buffers that continue to use raw pointers.
+`exglMarkReadOnly()` scans the initialized source once to identify fully transparent, opaque, or binary alpha. At an overall opacity of 255, the renderer skips transparent sources, copies opaque sources, and copies only visible pixels for binary alpha. Intermediate alpha values require normal compositing. Do not use this classification for buffers that are still being modified via raw pointers.
 
 ---
 ## 5. File ownership and initialization costs
@@ -312,7 +312,7 @@ Memory figures cover the entire process of a separate measurement program. RSS c
 ---
 ## 7. Reproducing the tests and applying the results
 
-Run from `extk-1.2/` on a Linux x86-64 host. To meet the same conditions as at the time of measurement, both renderer turn on RTTI and exception handling, and set EXGL to read the original file instead of the image pack. Running with the current source may result in code changes. If you can't write CPU 8, select the number allowed in the current environment and record the results together.
+Run these commands from `extk-1.2/` on a Linux x86-64 host. To reproduce the measurement conditions, enable RTTI and exception handling for both renderers and configure EXGL to read the original files instead of an image pack. Results can vary with the source revision. If CPU 8 is unavailable, choose a permitted CPU and record its number with the results.
 
 ```sh
 out="$PWD/out/image-review"

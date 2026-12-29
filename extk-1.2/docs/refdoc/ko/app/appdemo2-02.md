@@ -36,11 +36,11 @@ Linux x86-64의 X11 세션에서 `extk-1.2/`의 [앱 실행 안내](appdemo2.md#
 
 놓기 처리기는 타이머를 멈추고 누른 위젯에 `Ex_CbButRelease`를 보냅니다. 리스너가 누른 대상을 취소하지 않았고, 놓은 좌표에서 다시 찾은 위젯이 원래 대상과 같으며, `Ex_PtrCancelled` 플래그가 없어야 `Ex_CbActivate`를 호출합니다.
 
-[`WgtPageWidgets::onActivate()`](../../../../appdemo2/src/view/wgtpages.cpp)는 값을 늘리거나 줄일 때 반복과 최종 클릭을 모두 반영합니다. 시작값 40에서 반복이 3번이면 마지막 반복과 클릭의 `subtype`이 모두 3이며 최종 값은 `40 + 3 + 1 = 44`입니다. 밖에서 놓으면 43입니다. `addCounter()`는 값을 0~100으로 제한하고 0에서는 초기화 버튼을 비활성화합니다. 표시된 값이 상한인 100에 머물러도 콜백은 계속 호출될 수 있습니다.
+[`WgtPageWidgets::onActivate()`](../../../../appdemo2/src/view/wgtpages.cpp)는 값을 늘리거나 줄일 때 반복과 최종 클릭을 모두 반영합니다. 값이 40일 때 증가 버튼을 눌러 세 번 반복한 뒤 버튼 안에서 놓으면 마지막 반복과 클릭의 `subtype`은 모두 3입니다. 최종 값은 `40 + 3 + 1 = 44`입니다. 버튼 밖에서 놓으면 43입니다. `addCounter()`는 값을 0~100으로 제한하고 0에서는 초기화 버튼을 비활성화합니다. 표시된 값이 상한인 100에 머물러도 콜백은 계속 호출될 수 있습니다.
 
 ## 이름으로 실행한 결과와 대조하기
 
-`widget PageWidgets/input_filter`로 임시 필터를 켜고 `click 350 210`을 보내주세요. 페이지의 `onInputFilter()`가 누름 좌표를 기록하고 `Ex_Break`를 반환해 반복이 시작되지 않습니다. 이어서 `widget PageWidgets/btn_inc`를 보내면 [이름 명령 처리기](../../../../appdemo2/src/widgetcommand.cpp)가 최종 활성화를 직접 요청해 한 번 증가합니다. 100에 이르기 전에 비교해주세요. `key esc`로 필터를 해제하고 새 설정에서 시작했다면 `dp cbtrk 9`로 로그 수준을 복구해주세요.
+값이 100에 이르기 전에 두 입력 방식을 비교해주세요. `widget PageWidgets/input_filter`로 임시 필터를 켜고 `click 350 210`을 보내주세요. 페이지의 `onInputFilter()`가 누름 좌표를 기록하고 `Ex_Break`를 반환해 반복이 시작되지 않습니다. 이어서 `widget PageWidgets/btn_inc`를 보내면 [이름 명령 처리기](../../../../appdemo2/src/widgetcommand.cpp)가 최종 활성화를 직접 요청해 한 번 증가합니다. `key esc`로 필터를 해제해주세요. 기본 설정으로 시작했다면 `dp cbtrk 9`로 로그 수준을 복구해주세요.
 
 ## 마치며
 

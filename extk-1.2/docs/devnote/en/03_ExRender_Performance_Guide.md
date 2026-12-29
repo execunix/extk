@@ -9,9 +9,9 @@ When a panel moves, its dedicated canvas (OwnGC) lets the renderer composite sav
 ---
 ## 1. What does the benchmark measure?
 
-In `8eb306e`, [ExRender](../../../libex2/extk/exrender.cpp) separated the region to redraw inside a dedicated canvas from `copyRgn`, the region to composite onto the parent. [ExWindow::render(painted)](../../../libex2/extk/exwindow.cpp#L630) also reports the region updated in `ExWindow` for the current frame. This example uses the current implementation to compare direct drawing and a dedicated canvas for the same panel.
+In `8eb306e`, [ExRender](../../../libex2/extk/exrender.cpp) separated the region to redraw inside a dedicated canvas from `copyRgn`, the region to composite onto the parent. [ExWindow::render(painted)](../../../libex2/extk/exwindow.cpp#L631) also reports the region updated in `ExWindow` for the current frame. This example uses the current implementation to compare direct drawing and a dedicated canvas for the same panel.
 
-**Even when a panel moves the same distance, a change in its contents affects reuse.** The `move` and `color+move` cases update the same area in the window. Compare `fills` to see whether the renderer redrew the saved contents. See also [when a panel's cached pixels can be reused](02_ExRender_OwnGC_Analysis.md#4-when-cached-pixels-can-no-longer-be-reused) and the [example of overlapping widgets](04_ExRender_Visual_Analysis.md).
+**Even when a panel moves the same distance, a change in its contents affects reuse.** The `move` and `color+move` cases update the same area in the window. Compare `fills` to see whether the renderer redrew the panel contents. See also [when cached pixels can be reused](02_ExRender_OwnGC_Analysis.md#4-when-cached-pixels-can-no-longer-be-reused) and the [example of overlapping widgets](04_ExRender_Visual_Analysis.md).
 
 ---
 ## 2. Test conditions
@@ -211,7 +211,7 @@ for run in 1 2 3 4 5 6 7 8 9; do
 done
 ```
 
-Each timing column reports the median of the corresponding per-run p50 or p95 values. Counts are totals for one run, excluding warm-up. All nine runs passed the pixel, update region, and operation count checks.
+The p50 and p95 columns each report the median of the nine values for that percentile. Counts are totals for one run, excluding warm-up. All nine runs passed the pixel, update region, and operation count checks.
 
 | Case | p50 (ns) | p95 (ns) | `fills` (calls) | `copies` (calls) | `extra` (B) |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -225,8 +225,8 @@ Each timing column reports the median of the corresponding per-run p50 or p95 va
 | `own idle` | 34 | 36 | 0 | 0 | 6,144 |
 
 - **Movement only.** The `own move` case skipped all 256 fills. It still composited the panel onto the parent 256 times and restored the background at the old position. In this solid-color scene, p50 was 900 ns higher than with direct drawing.
-- **Color and position changed together.** A pending [update requested before the move](../../../libex2/extk/exrender.cpp#L97) makes the renderer redraw the dedicated canvas at the new position. Both `own color+move` and `own move` updated 2,048 pixels in `ExWindow`, but `own color+move` also filled the panel every time. Several operations contribute to the difference, including clearing and repainting the dedicated buffer.
-- **No changes.** The [renderer entry point](../../../libex2/extk/exrender.cpp#L173) skips both occlusion calculations and drawing. A call and a clock read still take time on an empty frame. The dedicated canvas retains its 6,144 B buffer.
+- **Color and position changed together.** A pending [update requested before the move](../../../libex2/extk/exrender.cpp#L105) makes the renderer redraw the dedicated canvas at the new position. Both `own color+move` and `own move` updated 2,048 pixels in `ExWindow`, but `own color+move` also filled the panel every time. Several operations contribute to the difference, including clearing and repainting the dedicated buffer.
+- **No changes.** The [renderer entry point](../../../libex2/extk/exrender.cpp#L204) skips both occlusion calculations and drawing. A call and a clock read still take time on an empty frame. The dedicated canvas retains its 6,144 B buffer.
 
 The previous results came from a single run on an AMD Ryzen 7 PRO 4750G with x86-64 Linux, g++ 13.3.0, Cairo 1.18.0, `-O2`, and a static X11 build. CPU frequency and load varied. For movement, p50/p95 was 1,854/1,913 ns with direct drawing and 2,715/3,036 ns with a dedicated canvas. For color changes, the corresponding results were 902/932 ns and 3,156/3,196 ns. The difference between hosts cannot establish a speedup from code changes.
 

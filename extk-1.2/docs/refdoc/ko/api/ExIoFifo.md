@@ -110,7 +110,7 @@ void close() noexcept override;
 
 **Description**
 
-[ExStream::close](ExStream.md#close)와 같은 방식으로 닫습니다. Windows에서 서버가 클라이언트를 기다리고 있으면 먼저 대기를 중단합니다. Linux에서는 이 스트림이 `create()`로 만든 FIFO 파일만 삭제합니다. 클라이언트가 연결을 닫아도 FIFO 파일은 남습니다. 소멸자도 같은 방식으로 정리합니다.
+[ExStream::close](ExStream.md#close)와 같은 방식으로 스트림을 닫습니다. Windows에서 서버가 클라이언트를 기다리는 중이면 먼저 대기를 중단합니다. Linux에서는 이 스트림이 `create()`로 만든 FIFO 파일만 삭제합니다. 클라이언트 쪽에서 연결을 닫으면 FIFO 파일은 그대로 남습니다. 소멸자도 같은 순서로 정리합니다.
 
 **Returns**
 

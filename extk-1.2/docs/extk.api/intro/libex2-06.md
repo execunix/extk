@@ -12,7 +12,7 @@ Linux에서 `make CONF_X11=y libex2`를 실행하면 GNU make는 어떤 파일�
 
 - `mkcore/config.mk`는 빌드 설정에 따라 도구와 출력 경로를 정하고, `mkcore/depend.mk`는 헤더가 바뀌면 영향을 받는 소스를 다시 컴파일하도록 합니다.
 - Linux에서 `extk-1.2/`로 이동해 `make libex2`를 실행하면 `target-ar`와 `target-so`가 같은 소스를 별도 디렉터리에 컴파일해 정적·공유 라이브러리를 만듭니다.
-- `CONF_X11=n`은 X11 헤더와 `-lX11`을 빼고, `CONF_SDK=MX8`은 aarch64 교차 툴체인과 SDK의 sysroot를 선택합니다.
+- `CONF_X11=n`은 X11 헤더와 `-lX11`을 빼고, `CONF_SDK=MX8`은 AArch64 교차 툴체인과 SDK의 sysroot를 선택합니다.
 
 **목차**
 
@@ -265,7 +265,7 @@ libextk: libex2
 | `make CONF_X11=y apptetris` | 단독으로 요청하면 두 라이브러리의 정적 버전을 사용합니다. |
 | `make CONF_X11=y extkbldr` | 호스트용 편집기를 별도로 빌드합니다. 최상위 `all`과 `install`에는 포함되지 않습니다. |
 
-전체 빌드에서는 `appdemo2`와 `apptetris`가 `libextk` 다음에 빌드되도록 순서를 정합니다. 모듈 Makefile이 자체적으로 라이브러리 갱신을 확인하는 경우에도 동시에 같은 라이브러리를 만들지 않도록 하기 위해서입니다.
+전체 빌드에서는 `libextk`를 먼저 빌드한 뒤 `appdemo2`와 `apptetris`를 빌드합니다. 이렇게 순서를 정하면 각 모듈의 Makefile이 라이브러리 갱신 여부를 따로 확인해도 같은 라이브러리를 동시에 빌드하지 않습니다.
 
 `make CONF_X11=y appdemo2`처럼 타깃이 하나일 때는 [appdemo2/Makefile](../../../appdemo2/Makefile)이 `LINK_LIBEX2_AR` 값에 따라 `target-ar` 또는 `target-so`를 요청합니다. `make CONF_X11=y libex2 appdemo2`는 최상위에서 `libex2`를 먼저 빌드합니다. `libextk`도 함께 요청하면 `appdemo2`는 `libextk` 빌드까지 기다립니다.
 
@@ -305,7 +305,7 @@ $(TARGET): $(COBJS) $(CXXOBJS) ../extk/extk2.h Makefile
 	mv -f $@.tmp $@
 ```
 
-`$^`는 선행 조건 전체이며 `filter`로 오브젝트만 고릅니다. 이 규칙이 실행되면 제외한 오브젝트가 예전 아카이브에 남지 않습니다. 소스 파일만 삭제해서 make가 변경을 감지하지 못한 경우에는 그 구성을 정리하고 다시 빌드해주세요.
+`$^`는 선행 조건 전체를 나타내고 `filter`는 그중 오브젝트만 고릅니다. 이 규칙을 실행하면 빌드에서 제외한 오브젝트가 아카이브에 남지 않습니다. 소스 파일만 삭제해 make가 변경을 감지하지 못했다면 그 구성을 정리하고 다시 빌드해주세요.
 
 ## 7. 빌드 과정 3: libex2 공유 라이브러리 (target-so)
 
@@ -377,7 +377,7 @@ file out/dbg/libex2_fb0_a64.so
 
 ## 마치며
 
-`make -nB`로 컴파일러와 출력 경로를 확인할 수 있습니다. 헤더를 바꿀 때 어떤 소스를 다시 컴파일하는지는 `make -n -W`로 미리 알 수 있습니다. 새 앱을 추가하거나 대상 보드를 바꿀 때도 같은 방법으로 빌드 설정을 점검하면 됩니다.
+`make -nB`로 컴파일러와 출력 경로를 확인하고, `make -n -W`로 헤더가 바뀌면 어떤 소스를 다시 컴파일할지 미리 살펴볼 수 있습니다. 새 앱을 추가하거나 대상 보드를 바꿀 때도 같은 방법으로 빌드 설정을 점검하면 됩니다.
 
 이것으로 libex2 편을 마칩니다. 다음 글부터는 `libex2`만으로 만든 appdemo 예제를 3편에 걸쳐 살펴봅니다. 지금까지 읽어 주셔서 감사합니다.
 

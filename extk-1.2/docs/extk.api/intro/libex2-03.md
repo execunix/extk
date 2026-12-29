@@ -13,7 +13,7 @@ GUI 앱과 콘솔 앱은 기본 루프, 잠금 방식, 감시 대상 등록과 �
 **핵심 요약**
 
 - GUI 루프는 메시지, 타이머, 화면 갱신, 대기와 I/O를 차례로 처리하고 대기하는 동안에만 잠금을 풉니다.
-- Windows의 GUI 루프는 핸들과 윈도우 메시지를 함께 기다립니다. Linux에서는 X 연결이나 입력 장치의 fd를 감시해 메시지로 바꿉니다.
+- Windows의 GUI 루프는 핸들과 윈도우 메시지를 함께 기다립니다. Linux에서는 X 연결이나 입력 장치의 파일 디스크립터를 감시해 입력을 메시지로 바꿉니다.
 - 작업 스레드는 위젯을 직접 바꾸지 않고 `ExPostMessage()`로 GUI 스레드에 결과를 알립니다.
 
 **목차**
@@ -52,7 +52,7 @@ GUI 앱과 콘솔 앱은 기본 루프, 잠금 방식, 감시 대상 등록과 �
 | 이름 | 값 |
 | --- | --- |
 | `exWatchMain` | `ExApp::init()` / `ExInitProcess()`에 넘긴 Main Watch |
-| `exWatchDisp` | GUI 메시지를 처리할 Watch입니다. 초기화 직후에는 Main Watch를, `ExApp::runGui()` 실행 중에는 GUI 스레드의 Watch를 가리킵니다. |
+| `exWatchDisp` | GUI 메시지를 처리할 워치입니다. 초기화 직후에는 Main Watch를, `ExApp::runGui()` 실행 중에는 GUI 스레드의 워치를 가리킵니다. |
 | `exWatchLast` | `ExTimer::init(nullptr, …)`의 기본 대상입니다. 초기화 직후에는 Main Watch를 가리키고, `runGui()`가 GUI 스레드를 시작할 때 `exWatchDisp`와 함께 바뀝니다. |
 
 GUI 진입 함수가 반환하면 [`ExApp::runGui()`](../../../libex2/extk/exapp.cpp)는 Main Watch에 종료를 요청합니다. 메인 스레드는 Main Watch의 잠금을 풀고 GUI 스레드가 끝날 때까지 기다린 뒤 `exMsgList`를 비웁니다. `exWatchDisp`는 Main Watch로, `exWatchLast`는 호출 전 값으로 돌아갑니다.
@@ -98,7 +98,7 @@ Linux의 [appdemo](appdemo-02.md#2-스레드별-역할)에서는 Main Watch가 �
 | 항목 | 내용 |
 | --- | --- |
 | 루프 진입 전 잠금 | `process()`나 `ExMainLoop()`를 직접 호출할 때는 그 워치를 먼저 잠급니다. [ExApp::runGui()](../../../libex2/extk/exapp.cpp)를 호출할 때 Main Watch의 잠금을 잡고 있으면 `EXIT_FAILURE`를 반환합니다. GUI 진입 함수에서는 GUI 스레드의 워치가 이미 잠겨 있습니다. |
-| 모달 루프의 실행 스레드 | `runGui()` 실행 중에는 GUI 스레드만 `exWatchDisp`에서 모달 루프를 시작할 수 있습니다. 다른 스레드에서는 `post()`로 열기를 요청합니다. |
+| 모달 루프의 실행 스레드 | `exWatchDisp`가 지정되면 GUI 담당 워치만 모달 루프에 진입할 수 있습니다. 단일 스레드 GUI에서도 다른 워치의 `beginModal()`은 빈 핸들을 반환합니다. 다른 스레드에서는 `post()`로 열기를 요청합니다. |
 | `exWatchLast` | `ExApp::runGui()` 실행 중에는 GUI 스레드의 워치를 가리킵니다. 메인 스레드에서 실행할 타이머는 `ExTimer::init(exWatchMain, …)`처럼 대상을 명시해주세요. |
 
 fd와 핸들의 재등록, 등록 한도와 종료 순서는 [libec2-03의 주의할 점](libec2-03.md#7-주의할-점과-알려진-문제)에서 확인하면 됩니다.

@@ -4,7 +4,7 @@
 
 [API 색인](../refdoc/ko/api/README.md) · [libex2 계층도](../refdoc/ko/api/ClassHierarchy.md#libex2) · [툴킷 계층도](../refdoc/ko/api/ClassHierarchy.md#libextk) · [변경 이력](../refdoc/libextk.md) · [게시판과 블로그](#게시판과-블로그)
 
-개발 노트의 코드와 측정값은 각 글에 명시한 소스 버전과 실험 조건을 기준으로 합니다. 현재 함수 원형과 반환값은 [API 레퍼런스](../refdoc/ko/api/README.md)에서, 구현을 바꿀 때 함께 확인할 항목은 [작업 메모](../../libex2/exux/workmemo.md)에서 찾아보면 됩니다. 새 노트의 구성과 이름 규칙은 [개발 노트 작성 안내](00_DevNote.md)에서 확인하면 됩니다.
+개발 노트의 코드와 측정값은 각 글에 명시한 소스 버전과 실험 조건을 기준으로 합니다. 현재 함수 원형과 반환값은 [API 레퍼런스](../refdoc/ko/api/README.md)에서 확인하면 됩니다. 구현을 바꿀 때 필요한 검사는 [작업 메모](../../libex2/exux/workmemo.md)에 정리했습니다. 새 노트의 구성과 이름 규칙은 [개발 노트 작성 안내](00_DevNote.md)에서 확인하면 됩니다.
 
 ## API와 예제
 

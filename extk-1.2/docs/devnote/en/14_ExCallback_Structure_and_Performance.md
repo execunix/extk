@@ -55,10 +55,10 @@ If you open the setup popup in `appdemo2` and operate it in the following order,
 
 | Controls | Expected result | Code to verify |
 | --- | --- | --- |
-| Keep the Save button pressed. | Pressed status is displayed. It does not approve repeat notifications. | [Button drawing](../../../appdemo2/src/view/drawing.cpp#L363-L407) · [Repeat Notifications](../../../libex2/extk/exwindow.cpp#L733-L745) |
-| Press and hold to move to an empty place outside the button. | When pressed, the setting popup remains open. | [Undo Coordinates and Undo Checks](../../../libex2/extk/exwproc.cpp#L287-L314) |
+| Keep the Save button pressed. | Pressed status is displayed. It does not approve repeat notifications. | [Button drawing](../../../appdemo2/src/view/drawing.cpp#L363-L407) · [Repeat Notifications](../../../libex2/extk/exwindow.cpp#L735-L747) |
+| Press and hold to move to an empty place outside the button. | When pressed, the setting popup remains open. | [Undo Coordinates and Undo Checks](../../../libex2/extk/exwproc.cpp#L291-L318) |
 | Press and hold the same button. | The active popup calls `accept()`. | [WgtSettings::onActivate()](../../../appdemo2/src/view/wgtsettings.cpp#L89-L101) |
-| Open popup again, focus on the Save button, then press Space. | The same approval code is executed without pressing and releasing pointers. | [Key Handling](../../../appdemo2/src/view/wgtsettings.cpp#L110-L124) · [Focused widget activation](../../../libex2/extk/exfocus.cpp#L100-L110) |
+| Open popup again, focus on the Save button, then press Space. | The same approval code is executed without pressing and releasing pointers. | [Key Handling](../../../appdemo2/src/view/wgtsettings.cpp#L111-L126) · [Focused widget activation](../../../libex2/extk/exfocus.cpp#L100-L110) |
 
 At the time of measurement, `WgtSettings::init()` registered the activation callback on each button with `connect()`. Today it creates the callback `activate` for `WgtSettings::onActivate()` and registers it on each button with `tryAddListenerCopy(gWatchGui.cbpool, activate, Ex_CbActivate)`. All six buttons share this callback. The receiver checks `widget` for the button and `info->type` for the input stage. The [code that accepts the settings](../../../appdemo2/src/view/wgtsettings.cpp#L89-L101) also checks that the popup is active.
 
@@ -74,7 +74,7 @@ The table above shows the actions you can see from the app's source. [6 Performa
 | Collect callbacks by type without a regular widget. | [ExListenerList](../../refdoc/en/api/ExCallback.md#exlistenerlist) | Use `add()` and `remove()` in the independent list. Distinguishes from widget's life tracking capabilities. |
 | The timer can stay longer than the receiver. | [ExTimer::initBound()](../../../libex2/excu/extimer.h#L128-L143) | Call [timer `fini()`](../../../libex2/excu/extimer.cpp#L319-L345) at end of life. |
 
-Note that `connect()` and `addListener()` can be mixed into the same list. [widget `removeListener(type, prio)`](../../../libex2/extk/exwidget.h#L377-L379) removes the first item that matches the type and priority, regardless of management. If you want to register multiple cases under the same conditions and then change only a specific connection, call `disconnect()` of that connection.
+Entries registered with `connect()` can share a list with those registered with `addListener()`. A [widget’s `removeListener(type, prio)`](../../../libex2/extk/exwidget.h#L377-L379) removes the first entry with the specified type and priority, whether the connection is managed or unmanaged. If several entries match, call `disconnect()` on the specific connection you want to change.
 
 ---
 ## 2. ExCallback and connections
@@ -85,9 +85,9 @@ Note that `connect()` and `addListener()` can be mixed into the same list. [widg
 
 | Component | Stored Information | When to use |
 | --- | --- | --- |
-| [ExPolyFunc](../../../libex2/excu/excallback.h#L65-L144) | `data`, `func` or `vfunc`, `invoker` depending on build | Defines how the regular and member functions are called. |
+| [ExPolyFunc](../../../libex2/excu/excallback.h#L64-L141) | `data`, `func` or `vfunc`, `invoker` depending on build | Defines how the regular and member functions are called. |
 | [ExCallback](../../../libex2/excu/excallback.h#L320-L369) | Initialize the above field with receiver and member functions or with regular functions and data. | The two arguments of the function and the `uint32` return value are treated in a common format. |
-| [ExWidget::Listener](../../../libex2/extk/exwidget.h#L323-L324) | `type`, `prio`, `flag`, `mask`, `binding` | If you register the same function twice, you manage the priority, removal, and connection of each item separately. I don't read `mask` at this time. |
+| [ExWidget::Listener](../../../libex2/excu/excallback.h#L348-L360) | `type`, `prio`, `flag`, `mask`, `binding` | If you register the same function twice, you manage the priority, removal, and connection of each item separately. I don't read `mask` at this time. |
 | [ExWidget::ListenerList](../../../libex2/extk/exwidget.h#L323-L324) | `std::list<Listener>`, `influx`, `change` | Send widget Manages one enrollment order and nested call status. |
 
 For example, in `button.connect(&panel, &Panel::onButton, Ex_CbActivate)`, `data` contains a member function pointer that converts `&panel` to `func`. `&button` and event information is passed by the sender when the event comes up. Copying `ExCallback` does not increase the lifespan of `panel`.
@@ -115,20 +115,20 @@ If you drop the handle, the registration is retained. If you copy the handle, yo
 | What triggers removal | Processing Orders and Results |
 | --- | --- |
 | [Handle `disconnect()`](../../../libex2/excu/exlink.cpp#L64-L73) | Keep `Link` while calling with `link.lock()`. We first empty `context` to prevent deduplication and then call `remove` to save it. The first time it succeeds, it's either a `true`, an empty handle, or `false` if it's already broken. |
-| [Remove from Sender List](../../../libex2/excu/excallback.h#L756-L766) | Look for the same address as `Link` specified by `binding.get()`. If you are traveling, put `binding` and display `fRemoved`. Clears items directly outside the circuit. |
+| [Remove from Sender List](../../../libex2/excu/excallback.h#L706-L716) | Look for the same address as `Link` specified by `binding.get()`. If you are traveling, put `binding` and display `fRemoved`. Clears items directly outside the circuit. |
 | [The last strong reference vanishes](../../../libex2/excu/exlink.cpp#L32-L43) | When `~Link()` gets `State` of the receiver with `receiver.lock()`, it erases one item from the linked list with the saved `position`. Another copy of `connected()` is also `false`. |
 | [Expires the life of the receiver](../../../libex2/excu/exlink.cpp#L11-L21) | When the last strong reference disappears due to `invalidate()` or `ExLifetime` extinction, the `~State()` will traverse the registered handle and release it. At this point, `~Link()` does not get a strong reference to the already-extinct `State`, so it does not clear the touring list again. |
 
-**The order is important when one widget is a sender and receiver.** [ExWidget::destroy()](../../../libex2/extk/exwidget.cpp#L383-L442) sets `Ex_Destroyed` to the widgets of the subtree to destroy and invalidates its lifespan. Then, complete the `onWidgetDestroyed()` and `Ex_CbDestroyed` notices on each widget and aggregate the remaining administrative connections with `listenerList.disconnect(nullptr)`.
+**The order is important when one widget is a sender and receiver.** [ExWidget::destroy()](../../../libex2/extk/exwidget.cpp#L380-L437) sets `Ex_Destroyed` to the widgets of the subtree to destroy and invalidates its lifespan. Then, complete the `onWidgetDestroyed()` and `Ex_CbDestroyed` notices on each widget and aggregate the remaining administrative connections with `listenerList.disconnect(nullptr)`.
 
-Thus, registrations with which the widget has linked itself to the receiver are already broken before the destruction notice. Observers living outside the subtree may be notified. `disconnect(nullptr)` skips a regular listener without `binding`. Even when a C++ object dies without explicit `destroy()`, [The widget destroyer](../../../libex2/extk/exwidget.cpp#L151-L153) invalidates its lifetime and cleans up its registration as the member list disappears. Resetting the widget at the same address will not restore the connection to the previous token.
+Thus, registrations with which the widget has linked itself to the receiver are already broken before the destruction notice. Observers living outside the subtree may be notified. `disconnect(nullptr)` skips a regular listener without `binding`. Even when a C++ object dies without explicit `destroy()`, [The widget destroyer](../../../libex2/extk/exwidget.cpp#L147-L149) invalidates its lifetime and cleans up its registration as the member list disappears. Resetting the widget at the same address will not restore the connection to the previous token.
 
 ---
 ## 3. How Ex_CbActivate runs
 
 ### 3.1. Pointer input and click determination
 
-`Ex_CbActivate` has two meanings. When you register, it is **Type to select the listener to call**, and when you receive the value of `info->type` in callback, it means **Final activation phase**. [Window message handler](../../../libex2/extk/exwproc.cpp#L452-L470) calls `procWndEvent()` if the filter does not consume the message. In this function, the first argument passed to `invokeListener()` and the first argument to `info->type` make the action clear.
+`Ex_CbActivate` has two meanings. When you register, it is **Type to select the listener to call**, and when you receive the value of `info->type` in callback, it means **Final activation phase**. [Window message handler](../../../libex2/extk/exwproc.cpp#L453-L475) calls `procWndEvent()` if the filter does not consume the message. In this function, the first argument passed to `invokeListener()` and the first argument to `info->type` make the action clear.
 
 ![Press and release in one listener. The final activation is delivered only if it is released from the same widget and the input is not cancelled.](img/14-02-activation.svg)
 
@@ -136,12 +136,12 @@ Thus, registrations with which the widget has linked itself to the receiver are 
 
 | Input | `invokeListener()`'s first argument | `info->type` | Processing |
 | --- | --- | --- | --- |
-| Pointer entry and exit | `Ex_CbActivate` | `Ex_CbPtrEnter`, `Ex_CbPtrLeave` | Change the entry status of [Previous widget and new widget](../../../libex2/extk/exwproc.cpp#L34-L59). |
-| Move | `Ex_CbActivate` | `Ex_CbPtrMove` | Transfer to [The widget found by capture or coordinates](../../../libex2/extk/exwproc.cpp#L181-L208). |
-| Press | `Ex_CbActivate` | `Ex_CbButPress` | Set [Record the widget](../../../libex2/extk/exwproc.cpp#L240-L261) and `Ex_ButPressed`. If the target remains after callback, it will start a repeat timer. |
-| Repeat | `Ex_CbActivate` | `Ex_CbButRepeat` | Add the number of [When the widget and the pointer are the same](../../../libex2/extk/exwindow.cpp#L733-L745) iterations to `subtype`. |
-| Release | `Ex_CbActivate` | `Ex_CbButRelease` | [Stop Repeating](../../../libex2/extk/exwproc.cpp#L287-L306) First, delete the widget's `Ex_ButPressed` and notify the widget. |
-| Final Activation | `Ex_CbActivate` | `Ex_CbActivate` | Call [the Disabling Conditions](../../../libex2/extk/exwproc.cpp#L307-L314) `subtype` one more time with a cumulative number of iterations. |
+| Pointer entry and exit | `Ex_CbActivate` | `Ex_CbPtrEnter`, `Ex_CbPtrLeave` | Change the entry status of [Previous widget and new widget](../../../libex2/extk/exwproc.cpp#L36-L66). |
+| Move | `Ex_CbActivate` | `Ex_CbPtrMove` | Transfer to [The widget found by capture or coordinates](../../../libex2/extk/exwproc.cpp#L183-L210). |
+| Press | `Ex_CbActivate` | `Ex_CbButPress` | Set [Record the widget](../../../libex2/extk/exwproc.cpp#L244-L266) and `Ex_ButPressed`. If the target remains after callback, it will start a repeat timer. |
+| Repeat | `Ex_CbActivate` | `Ex_CbButRepeat` | Add the number of [When the widget and the pointer are the same](../../../libex2/extk/exwindow.cpp#L735-L747) iterations to `subtype`. |
+| Release | `Ex_CbActivate` | `Ex_CbButRelease` | [Stop Repeating](../../../libex2/extk/exwproc.cpp#L296-L310) First, delete the widget's `Ex_ButPressed` and notify the widget. |
+| Final Activation | `Ex_CbActivate` | `Ex_CbActivate` | Call [the Disabling Conditions](../../../libex2/extk/exwproc.cpp#L311-L318) `subtype` one more time with a cumulative number of iterations. |
 
 You can also change the object that callback pressed off. So after returning from the decommissioning process, make sure that the pressed target remains, and compare it to the `getSelectable(pt)` result in the decompression position. Sends final activation only if both targets are the same valid widget and the message does not have `Ex_PtrCancelled`. Cancelled releases do not count as a click, even if they contain the coordinates in the button.
 
@@ -151,7 +151,7 @@ For example, suppose you connected `Panel`'s `onButton(ExWidget*, ExCbInfo*)` to
 
 1. [ExWidget::invokeListener()](../../../libex2/extk/exwidget.h#L380-L387) calls `listenerList.invoke(exWatchDisp, type, this, cbinfo)`. At this point, `this` is the sender `&button`.
 2. [ExWidget::ListenerList::invoke()](../../../libex2/excu/excallback.cpp#L259-L279) first acquires the next iterator. If you have `fRemoved` or `fHoldOff` or `cb.type != type`, skip it. The value we compare here is the first argument in `invokeListener()`.
-3. `r = cb(object, cbinfo)` calls [ExPolyFunc::operator()](../../../libex2/excu/excallback.h#L306-L317). The Linux x86-64 GCC configuration uses [`invoker` to `thisfunc`](../../../libex2/excu/excallback.h#L94-L108)'s stored objects and member function pointers. The normal function goes through `funcptr`. The call path for the i.MX8 target board build can be found in [Section 5.2](#52-type-inspection-and-portability).
+3. `r = cb(object, cbinfo)` calls [ExPolyFunc::operator()](../../../libex2/excu/excallback.h#L306-L311). The Linux x86-64 GCC configuration uses [`invoker` to `thisfunc`](../../../libex2/excu/excallback.h#L94-L109)'s stored objects and member function pointers. The normal function goes through `funcptr`. The call path for the i.MX8 target board build can be found in [Section 5.2](#52-type-inspection-and-portability).
 4. The original type corresponds to `panel.onButton(&button, cbinfo)`. `this` in the member function is receiver `&panel` and the first argument is sender `&button`. After the call is complete, the return value specifies whether the next item should continue to be executed.
 
 **There is no `ExConnection::connected()` check or `weak_ptr::lock()` in the loop call path.** `addListener()` and `connect()` use the same function call code in the same list. You can remove the listener at the end of its life, or you can filter it by checking the flag during the circuit. This behavior relies on [Conditions handled by the owner's event loop](../../../libex2/excu/exlink.h#L15-L30) for registration, call, release and life invalidation.
@@ -198,9 +198,9 @@ int main() {
 }
 ```
 
-If you give only one argument, `invokeListener(type)` creates [`ExCbInfo(type)`](../../../libex2/excu/excallback.h#L22-L43). `subtype` is 0 and `exmsg` and `data` are `nullptr`. The example above calls the listener without changing the coordinate determination or pressing state. In callbacks that read the actual input message, first check `info->exmsg`, and copy the value to be written separately after the call is over.
+If you give only one argument, `invokeListener(type)` creates [`ExCbInfo(type)`](../../../libex2/excu/excallback.h#L22-L30). `subtype` is 0 and `exmsg` and `data` are `nullptr`. The example above calls the listener without changing the coordinate determination or pressing state. In callbacks that read the actual input message, first check `info->exmsg`, and copy the value to be written separately after the call is over.
 
-When [ExDialog::onKeyDown()](../../../libex2/exux/exdialog.cpp#L349-L374) receives Enter or Space, it passes only the final steps to the focus target that can be activated with [ExFocusScope::activate()](../../../libex2/extk/exfocus.cpp#L100-L110). `exmsg` points to the key message. If Enter cannot enable focus target, it will also try the default button. This path is blocked if the click process requires a pointer push history.
+When [ExDialog::onKeyDown()](../../../libex2/exux/exdialog.cpp#L359-L384) receives Enter or Space, it passes only the final steps to the focus target that can be activated with [ExFocusScope::activate()](../../../libex2/extk/exfocus.cpp#L100-L110). `exmsg` points to the key message. If Enter cannot enable focus target, it will also try the default button. This path is blocked if the click process requires a pointer push history.
 
 ---
 ## 4. Invocation order and nesting
@@ -219,11 +219,11 @@ The settings popup registers its callback at the default priority, then adds the
 | `Ex_End` | `0x03` | Apply `Ex_Remove` and `Ex_Break` together. |
 | `Ex_Halt` | `0x80` | Check before normal removal process. If you have `ExWatch` in charge, set the end state and finish the circuit. If not, add a `Ex_End` bit. |
 
-The impact range of `Ex_Break` depends on how the caller handles the return value. Returns from [Window Filters](../../../libex2/extk/exwproc.cpp#L456-L466), skipping the default handling and handler. In [Button release](../../../libex2/extk/exwproc.cpp#L296-L310), we discard the listener's return value, so even if we return `Ex_CbButRelease` to `Ex_Break`, we won't cancel until the final activation.
+The impact range of `Ex_Break` depends on how the caller handles the return value. Returns from [Window Filters](../../../libex2/extk/exwproc.cpp#L464-L474), skipping the default handling and handler. In [Button release](../../../libex2/extk/exwproc.cpp#L296-L318), we discard the listener's return value, so even if we return `Ex_CbButRelease` to `Ex_Break`, we won't cancel until the final activation.
 
 ### 4.2. Registration and release during the tour
 
-Each time [InvocationGuard](../../../libex2/excu/excallback.h#L682-L698) is on the same list, increase the `influx` and decrease it when it comes out. `change` records if the list needs to be cleaned. The following example is when A in the same list disconnects his connection during execution and then breaks the next item B, adds D, and then calls one more time. Suppose that the original item C returns `Ex_Continue`.
+Each time [InvocationGuard](../../../libex2/excu/excallback.h#L630-L647) is on the same list, increase the `influx` and decrease it when it comes out. `change` records if the list needs to be cleaned. The following example is when A in the same list disconnects his connection during execution and then breaks the next item B, adds D, and then calls one more time. Suppose that the original item C returns `Ex_Continue`.
 
 | Step | `influx` | List Status and Execution Results |
 | --- | ---: | --- |
@@ -264,8 +264,8 @@ At the time of measurement, [ExCallback Constructor](../../../libex2/excu/excall
 
 | Configuration | `EX2CONF_DISABLE_STDCALL` | Member Functions | General Functions |
 | --- | :---: | --- | --- |
-| Build without `_MSC_VER` and `STDCPP_EABI` (this time with Linux x86-64 GCC measurements) | 1 | `invoker` refers to [`thisfunc`](../../../libex2/excu/excallback.h#L94-L98) as `Any::*` type. | `funcptr` is called as a common circular `uint32 (*)(void*, const void*, const void*)`. |
-| MSVC, ARM·AArch64 GCC(`STDCPP_EABI`) | 0 | [`operator()`](../../../libex2/excu/excallback.h#L306-L317) calls directly to type `Any::*`. | Calls a regular function pointer in the same common body as a member function pointer. Depends on the call protocol where the receiving object is passed to the first argument. |
+| Build without `_MSC_VER` and `STDCPP_EABI` (this time with Linux x86-64 GCC measurements) | 1 | `invoker` refers to [`thisfunc`](../../../libex2/excu/excallback.h#L94-L99) as `Any::*` type. | `funcptr` is called as a common circular `uint32 (*)(void*, const void*, const void*)`. |
+| MSVC, ARM·AArch64 GCC(`STDCPP_EABI`) | 0 | [`operator()`](../../../libex2/excu/excallback.h#L306-L311) calls directly to type `Any::*`. | Calls a regular function pointer in the same common body as a member function pointer. Depends on the call protocol where the receiving object is passed to the first argument. |
 
 i.MX8 cross build (`_a64`) uses the path of the second line, as [Makefile](../../../libex2/target-ar/Makefile#L40) defines `STDCPP_EABI`. The generic function passed to `addListener()` and the lambda without capture are also called with this path. [6 Measurements](#6-invocation-time-and-memory-use) is the path to the first row.
 
@@ -275,11 +275,11 @@ The first one to be reviewed is **How to preserve the type of the original membe
 
 ### 5.3. Passing between parent widget and thread
 
-XML `<Button>` creates an `ExXmlButton`, which derives directly from `ExBasic`. [ExXmlButton::onInput()](../../../libex2/exux/exbasic.cpp#L652-L660) maps a press, a release, and final activation to `ExEvent::Press`, `ExEvent::Release`, and `ExEvent::Click`. [ExBasic::on()](../../../libex2/exux/exbasic.h#L84-L90) stores one [`std::function`](../../../libex2/exux/exbasic.h#L32-L35) per event and accepts capturing lambdas. Registering a new handler for the same event replaces the previous handler. At the time of measurement, `connect()` provided ordered, independent connections for multiple listeners. Today [ExWidget::link()](../../refdoc/en/api/ExWidget.md#link) serves that purpose.
+XML `<Button>` creates an `ExXmlButton`, which derives directly from `ExBasic`. [ExXmlButton::onInput()](../../../libex2/exux/exbasic.cpp#L687-L695) maps a press, a release, and final activation to `ExEvent::Press`, `ExEvent::Release`, and `ExEvent::Click`. [ExBasic::on()](../../../libex2/exux/exbasic.h#L86-L88) stores one [`std::function`](../../../libex2/exux/exbasic.h#L32-L35) per event and accepts capturing lambdas. Registering a new handler for the same event replaces the previous handler. At the time of measurement, `connect()` provided ordered, independent connections for multiple listeners. Today [ExWidget::link()](../../refdoc/en/api/ExWidget.md#link) serves that purpose.
 
-The C++ `ExButton` also inherits `ExBasic::on()` through `ExLabel`. [ExButton::init()](../../../libex2/exux/exbutton.cpp#L30-L39) omits the [input listeners used by XML widgets](../../../libex2/exux/exbasic.cpp#L108-L126), so a click does not automatically emit `ExEvent::Click`. The settings popup uses [WgtButton](../../../appdemo2/src/view/wgtbutton.h), which derives from `ExButton`. Its `Ex_CbActivate` listener checks `info->type` so that the popup acts only on final activation.
+The C++ `ExButton` also inherits `ExBasic::on()` through `ExLabel`. [ExButton::init()](../../../libex2/exux/exbutton.cpp#L30-L39) omits the [input listeners used by XML widgets](../../../libex2/exux/exbasic.cpp#L129-L138), so a click does not automatically emit `ExEvent::Click`. The settings popup uses [WgtButton](../../../appdemo2/src/view/wgtbutton.h), which derives from `ExButton`. Its `Ex_CbActivate` listener checks `info->type` so that the popup acts only on final activation.
 
-Qt's [QueuedConnection](https://doc.qt.io/qt-6/qt.html#ConnectionType-enum) executes the slot in the receiver thread's event loop. In `libex2`, the listener runs synchronously in the thread that calls `invokeListener()`. If the worker thread needs to update the GUI, use [`ExPostMessage(msg, life)`](../../../libex2/extk/exmessage.h#L326-L329) with the pre-earned token in the GUI thread. Check [Transfer failed](../../../libex2/extk/exmessage.cpp#L209-L217) and manage the lifetime of the data passed to the address in the message. Skips items that have expired the [When sending a message from the queue](../../../libex2/extk/exmessage.cpp#L45-L59) token. This token does not extend the life of the data pointed to by the pointer.
+Qt's [QueuedConnection](https://doc.qt.io/qt-6/qt.html#ConnectionType-enum) executes the slot in the receiver thread's event loop. In `libex2`, the listener runs synchronously in the thread that calls `invokeListener()`. If the worker thread needs to update the GUI, use [`ExPostMessage(msg, life)`](../../../libex2/extk/exmessage.h#L332-L335) with the pre-earned token in the GUI thread. Check [Transfer failed](../../../libex2/extk/exmessage.cpp#L214-L217) and manage the lifetime of the data passed to the address in the message. Skips items that have expired the [When sending a message from the queue](../../../libex2/extk/exmessage.cpp#L45-L59) token. This token does not extend the life of the data pointed to by the pointer.
 
 ---
 ## 6. Invocation time and memory use
@@ -292,10 +292,10 @@ We've seen the impact of lifetime tracking on the time of call and on the memory
 | --- | --- |
 | Host | Intel Xeon Gold 5420+, Linux x86-64, Logical CPU 14 fixed |
 | Build | GCC 14.2.0, libstdc++, C++17, `-O2`, `CONF_X11=n`, `RELEASE_BUILD=y`, Static `libex2_fb0_x64.a` |
-| Items compared | [Register with both senders](../callback/probe.cpp#L87-L100), `addListener()` and `connect()` The receiver also separated and used the same member function, the same type and default priority. |
-| Call Text | [Receiver::handle()](../callback/probe.cpp#L46-L52) checks `info->type` to increase the integer counter and returns `Ex_Continue`. 1 or 8 of a list will be executed. |
-| Call Path | The path to the host build that goes through `invoker`. i.MX8 `_a64` build uses [Other Paths](#52-type-inspection-and-portability), so it doesn't apply this number. |
-| Time Unit | `std::chrono::steady_clock` divided by    elapsed time is 500,000 **`invokeListener()` Once ns**. |
+| Comparison | The test [registered listeners on separate senders](../callback/probe.cpp#L87-L100) with `addListener()` and `connect()`. The receivers were also separate. Both registrations used the same member function, type, and default priority. |
+| Callback body | [Receiver::handle()](../callback/probe.cpp#L46-L52) checks `info->type`, increments an integer counter, and returns `Ex_Continue`. Each invocation runs all listeners on the list, either one or eight. |
+| Call path | The host build calls `invoker`. The figures do not carry over to the i.MX8 `_a64` build, which uses [a different path](#52-type-inspection-and-portability). |
+| Time unit | Elapsed time measured with `std::chrono::steady_clock` divided by 500,000, in **nanoseconds per `invokeListener()` call**. |
 | Repetitions | The [benchmark loop](../callback/probe.cpp#L101-L124) warms up each method for two intervals of 500,000 iterations, then measures 21 intervals. The two methods alternate order at every interval. |
 | Aggregation | Take the median of the 21 intervals per run. Launch the same executable in five fresh processes and report the median of those five medians. |
 
@@ -350,11 +350,11 @@ The allocator internal management space, free space for sorting, stack, and the 
 | `addListener()`, `connect()` | O(N) | Find the [Priority insertion position](../../../libex2/excu/excallback.cpp#L189-L208). If you have the same priority, you can insert it in front of you. |
 | `invokeListener()` | O(N) | [Tour List](../../../libex2/excu/excallback.cpp#L259-L279) checks for types and flags. |
 | `connected()` | O(1) | Check the `Link` and receiver status of the handle. |
-| Individually `disconnect()` | O(N) | [the Sender List](../../../libex2/excu/excallback.h#L756-L766) `Link` matches. |
+| Individually `disconnect()` | O(N) | [the Sender List](../../../libex2/excu/excallback.h#L706-L716) `Link` matches. |
 | `~Link()`'s Receiver List Summary | O(1) | [Saved Repeaters](../../../libex2/excu/exlink.cpp#L32-L43) deletes that item. |
 | `finishInvocation()` | O(1) or O(N) | Returns immediately when no nested call is returned or changed. Cleans the entire list only in the most external calls that have been changed. |
 
-When a receiver has many listeners on the same sender, its destruction triggers repeated removals. For N registrations at the same priority, the receiver removes them in registration order while the sender searches from the most recent entry. Outside traversal, removing these N entries takes `N + (N − 1) + … + 1` comparisons in the worst case, or O(N²). This analysis applies to individual removals. [`disconnect(nullptr)` on the sender](../../../libex2/excu/excallback.h#L756-L766) disconnects the whole list at once. We did not measure bulk removal in this experiment.
+When a receiver has many listeners on the same sender, its destruction triggers repeated removals. For N registrations at the same priority, the receiver removes them in registration order while the sender searches from the most recent entry. Outside traversal, removing these N entries takes `N + (N − 1) + … + 1` comparisons in the worst case, or O(N²). This analysis applies to individual removals. [`disconnect(nullptr)` on the sender](../../../libex2/excu/excallback.h#L706-L716) disconnects the whole list at once. We did not measure bulk removal in this experiment.
 
 ---
 ## 7. Reproduction and regression testing
@@ -380,7 +380,7 @@ The same script ran [Life Test](../callback/lifetime.cpp) in a separate process.
 | Tests | Observation Results | Judgment |
 | --- | --- | --- |
 | [Connect your self and external receiver to `Ex_CbDestroyed`](../callback/lifetime.cpp#L63-L80) | Self-receiving 0 times, external receiver 1 times. After the `destroy()` came back, both handles were lost. | Confirmed self-life invalidation, destruction notice, and unlinked order of management remaining. |
-| [Return `Ex_Remove` after one nested call from the initial entry](../callback/lifetime.cpp#L47-L60) | It was executed two times, combining the outer and the inner calls. 0 in subsequent calls. | There is no return value for the outer call yet at the beginning of the inner call. |
+| [Return `Ex_Remove` after one nested call from the initial entry](../callback/lifetime.cpp#L48-L60) | It was executed two times, combining the outer and the inner calls. 0 in subsequent calls. | There is no return value for the outer call yet at the beginning of the inner call. |
 | [Run `disconnect()` just before nesting calls](../callback/lifetime.cpp#L82-L101) | Only one external call was executed. This is 0 for nested calls and subsequent calls. | The current function runs to the end and does not return to the same register. |
 
 ### 7.3. Existing regression checks and validation ranges
@@ -399,9 +399,9 @@ In `extk-1.2/` on the same Linux host, we ran a regression check of the fb0 rele
 The result was `libex2 + libextk tests passed`. The tests directly related to this review are as follows.
 
 - [Registration and life](../../../libex2/exux/tests/connection.cpp#L117-L165) checks to copy handles, duplicate registrations, release the next item, cancel the sendreceiver, restart at the same address.
-- [Register Nesting](../../../libex2/exux/tests/connection.cpp#L167-L180) checks to see if the current and nested calls hold new items. [Exception Test](../../../libex2/exux/tests/connection.cpp#L595-L619) checks the theorem behavior of the common guard in independent `ExCallbackList`.
-- [Input Test](../../../libex2/exux/tests/test.cpp#L373-L452) checks the number of iterations, the cancel input where the de-coordinate is not in the button, the normal activation and the destination change during pressing.
-- [message life](../../../libex2/exux/tests/connection.cpp#L621-L647) and [timer lifetime](../../../libex2/exux/tests/connection.cpp#L730-L817) check the behavior after receiver extinction or token invalidation.
+- [Register Nesting](../../../libex2/exux/tests/connection.cpp#L167-L180) checks to see if the current and nested calls hold new items. [Exception Test](../../../libex2/exux/tests/connection.cpp#L598-L622) checks the theorem behavior of the common guard in independent `ExCallbackList`.
+- [Input Test](../../../libex2/exux/tests/test.cpp#L612-L715) checks the number of iterations, the cancel input where the de-coordinate is not in the button, the normal activation and the destination change during pressing.
+- [message life](../../../libex2/exux/tests/connection.cpp#L657-L681) and [timer lifetime](../../../libex2/exux/tests/connection.cpp#L777-L864) check the behavior after receiver extinction or token invalidation.
 
 So far, this is validation using cores and memory canvas on Linux hosts. Screen and touch input of Windows, X11 windows and actual ARM boards was not included in this measurement. i.MX8 `_a64` build has a different callback path and object size than the host ([Section 5.2](#52-type-inspection-and-portability)), so you need to measure it separately on the target board. When validating on other platforms, you should also record the call protocol, compiler, standard library, pointer size, optimization settings, and CPU conditions.
 
@@ -438,8 +438,8 @@ Below is a review proposal, and we have not changed the public API and product i
 | 5 | Shorten the search for sender list when disabling individual | If a long list causes a real delay, review the sender repeater archive. Test the conditions for deletion, re-registration and repeater invalidation during the circuit. |
 | 6 | Supports connection receiving capturing lambda | Check the range of the existing `ExBasic::on()`. If you support multiple listeners, specify the storage location, lifetime, and release point of the capture object. |
 
-[The intrusive list experiment in note 10](10_ExListenerList_Intrusive_List_Review.md#71-scope-tested-in-independent-list) is a record of testing caller-owned nodes in independent `ExListenerList`. At that time, the cost of correcting the circuit location was increased instead of reducing the cost of registration. The subject of this review is `ExWidget::ListenerList`, so the time of the two experiments cannot be directly compared.
+[The intrusive list experiment in note 10](10_ExListenerList_Intrusive_List_Review.md#71-scope-tested-in-independent-list) tested caller-owned nodes in a standalone `ExListenerList`. Registration cost less, but adjusting the traversal position cost more. This review covers `ExWidget::ListenerList`, so the timings are not directly comparable.
 
-You don't have to change to a regular registration just because you receive **At the time of the measurement, we recommended using the `connect()` for connections between widgets and maintaining a list of delay cleanup and life-tracking methods.** input frequently. The call layer has since been changed to [How to restore the type at the time of registration](10_ExListenerList_Intrusive_List_Review.md#12-ownership-of-call-types-and-captures). When evaluating the list structure, the target board should measure the registration and release costs as well as the call costs.
+**At the time of the measurements, we recommended connecting widgets with `connect()` and keeping deferred list cleanup and lifetime tracking.** Frequent input alone does not justify switching to ordinary registration. The invocation layer now [restores the type recorded at registration](10_ExListenerList_Intrusive_List_Review.md#12-ownership-of-call-types-and-captures). To evaluate the list structure, measure registration and removal costs separately from invocation costs on the target board.
 
 [Back to Table of Contents](#contents) · [Development notes](README.md)

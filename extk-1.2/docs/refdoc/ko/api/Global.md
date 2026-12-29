@@ -105,6 +105,8 @@ int32 ExMainLoop();
 
 **Description**
 
+`ExMainLoop()`도 [모달 루프](ExWatch.md#beginmodal) 한 단계입니다. 단일 스레드 GUI에서는 Main Watch가, `ExApp::runGui()` 실행 중에는 GUI 스레드의 워치가 `exWatchDisp`로 지정됩니다. 다른 워치에서 `guiloop()`을 직접 호출해도 메시지를 꺼내지 않고 `EXIT_FAILURE`를 반환합니다.
+
 [`ExApp::runGui()`](ExApp.md#rungui)의 콜백은 이미 `exWatchDisp`를 잠근 상태입니다. 그 안에서 윈도우를 준비한 뒤 `ExMainLoop()`를 호출합니다. 루프는 다음 순서로 동작합니다.
 
 1. 대기 중인 메시지를 최대 64개 처리합니다. 일반 윈도우 메시지는 필터, 기본 처리, 핸들러 순으로 전달합니다.
@@ -146,9 +148,9 @@ void ExQuitMainLoop();
 
 **Description**
 
-[`ExApp::runGui()`](ExApp.md#rungui) 실행 중에는 `exWatchDisp->setHalt()`로 GUI 루프와 그 안의 모달 루프에 정지를 요청합니다. Main Watch에서도 호출할 수 있습니다. 통신 큐와 메시지 큐가 가득 차도 대기를 깨우며, 실행 중인 콜백은 반환할 때까지 계속됩니다.
+[`ExApp::runGui()`](ExApp.md#rungui) 실행 중에는 `WM_QUIT`를 게시하지 않고 [`exWatchDisp->setHalt()`](ExWatch.md#sethalt)로 GUI 루프와 그 안의 모달 루프에 정지를 요청합니다. Main Watch에서도 호출할 수 있습니다. 통신 큐와 메시지 큐가 가득 차도 대기를 깨우며, 실행 중인 콜백은 반환할 때까지 계속됩니다.
 
-기존 단일 스레드 GUI에서는 Linux의 `ExEmitMessage()` 또는 Windows의 `PostQuitMessage()`로 `WM_QUIT`를 게시합니다. 이 경로에서는 GUI 스레드에서 호출해주세요.
+단일 스레드 GUI에서는 GUI 스레드에서 호출해주세요. Windows에서는 `PostQuitMessage(EXIT_SUCCESS)`로 `WM_QUIT`를 게시합니다. Linux에서는 `ExEmitMessage(WM_QUIT, EXIT_SUCCESS)`로 내부 큐에 게시합니다. 큐가 가득 차서 게시에 실패하면 `exWatchDisp->setHalt()`로 정지를 요청합니다.
 
 **Returns**
 
@@ -366,7 +368,7 @@ bool ExPeekMessage(ExMsg& em);
 
 **Description**
 
-사용자 정의 루프에서만 직접 호출해주세요. 내부 큐에서 수신자 토큰이 만료된 항목은 건너뜁니다. 꺼낸 메시지는 자동으로 윈도우에 전달되지 않습니다. `WM_QUIT`까지 꺼낼 수 있으므로 종료 처리를 놓치지 말아주세요. 제거하지 않고 내부 큐를 살피려면 `exMsgList.seekMessage(copy)`를, 번호 범위로 제거하려면 `exMsgList.filter()`를 사용해주세요. 다시 대기하기 전에 큐를 비웁니다.
+사용자 정의 루프에서만 직접 호출해주세요. 내부 큐에서 수신자 토큰이 만료된 항목은 건너뜁니다. 꺼낸 메시지는 자동으로 윈도우에 전달되지 않습니다. 꺼낸 메시지가 `WM_QUIT`인지 확인해주세요. [`ExQuitMainLoop()`](#exquitmainloop)는 메시지 없이도 정지를 요청할 수 있으므로 다시 대기하기 전에 `ExIsHalt(exWatchDisp->getHalt())`도 확인해주세요. 제거하지 않고 내부 큐를 살피려면 `exMsgList.seekMessage(copy)`를, 번호 범위로 제거하려면 `exMsgList.filter()`를 사용해주세요. 다시 대기하기 전에 큐를 비웁니다.
 
 Windows에서는 내부 메시지의 `hwnd`, `message`, `wParam`, `lParam`, `time`, `pt`를 복사합니다. `None`은 메인 윈도우가 있으면 그 핸들로 바뀌며 `ExMsg::flag` 등은 보존되지 않습니다. 내부 큐가 비면 `exWatchDisp`의 잠금을 유지한 채 `PeekMessageW(..., PM_REMOVE)`를 호출합니다. 이 호출이 반환되기 전에 같은 GUI 스레드에서 윈도우 프로시저가 실행될 수 있습니다.
 
@@ -384,7 +386,7 @@ Windows에서는 내부 메시지의 `hwnd`, `message`, `wParam`, `lParam`, `tim
 
 ## Examples
 
-`ExApp::initX11()`과 `exWatchDisp` 초기화 후 한 번 호출해주세요.
+`ExApp::initX11()` 호출과 `exWatchDisp` 초기화를 모두 마친 뒤 `registerReader()`를 한 번 호출해주세요.
 
 ```cpp
 #include <extk2.h>

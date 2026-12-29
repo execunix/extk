@@ -93,7 +93,10 @@ include $(TOPDIR)/libex2/profile.mk
 #############################################################################
 # Targets start here
 
-all: $(TARGET)
+ifneq ($(CONF),_win32)
+GUI_ARCHIVE := $(TARGET)
+endif
+all: $(TARGET) $(addsuffix .abi,$(GUI_ARCHIVE))
 
 ifeq ($(CONF),_win32)
 $(CXXOBJS): Makefile
@@ -125,12 +128,13 @@ strip: all
 
 clean:
 	rm -fr $(dir $(OBJDIR))
-	rm -f *.o *.err $(TARGET)
+	rm -f *.o *.err $(TARGET) $(TARGET).abi
 
 release: all strip
 
 install: all strip
 	@mkdir -p $(PKGDIR)
-	-cp -v $(TARGET) $(PKGDIR)/
+	-cp -v $(TARGET) $(addsuffix .abi,$(GUI_ARCHIVE)) $(PKGDIR)/
 
+GUI_TARGETS := $(TARGET)
 include $(TOPDIR)/mkcore/depend.mk

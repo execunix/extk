@@ -6,6 +6,34 @@
 [API index](../../docs/refdoc/en/api/README.md) ·
 [Application index](../../docs/refdoc/en/app/README.md)
 
+## 2026-12-29 · Widget initialization and frame recovery
+
+- [Widget tests](tests/test.cpp) check the return types of `ExListView::init()` and
+  `ExDialog::initDialog()`, failed name storage, child cleanup, reinitialization, and frame
+  publication by `ExSurface`.
+- [Rendering tests](tests/render.cpp) check that a region storage failure discards one frame
+  and allows another canvas and the next frame to render normally.
+- [Gallery tests](../../extkbldr/test/widgets_main.cpp) check that rendering failure preserves
+  the existing PNG and that setting and clearing the font, size, and color affects only list rows.
+
+## 2026-12-29 · XML screen replacement and widget lookup
+
+- The [builder test](../../extkbldr/test/gen_main.cpp) checks ID changes, duplicate IDs,
+  detaching and reattaching children, lookup after destruction, and lookup inside a modal dialog.
+  It also checks that a failed child factory preserves the old tree and shared resources and
+  that the latest request takes precedence when a callback requests a build or unload.
+- The [ListBox example](../../extkbldr/test/selection.xml) varies the attribute order across
+  four widgets to compare selection, scroll position, and pixels in XML and generated C++.
+
+## 2026-12-29 · Document fonts in list views
+
+- The [builder gallery test](../../extkbldr/test/widgets_main.cpp) renders the list view without a
+  global font, clears only the labels, and renders it again.
+  It checks that pixels change in each of the seven rows and both scroll buttons.
+- The [widget test](tests/test.cpp) checks that widgets inherit document resources across a plain
+  widget and that inheritance stops at a separate `ExWindow` or a nested screen that uses the
+  global registry.
+
 ## 2026-12-29 · Toolkit names and widget hierarchy
 
 - See the [design guide](../../docs/devnote/en/22_Integrated_Design.md) and

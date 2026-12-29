@@ -38,3 +38,9 @@ for name in thread_runtime watch_runtime watch_timer watch_lambda watch_gui gui_
         "${libs[@]}" -lpthread -lm -lz -o "$out/$name"
     timeout 20s "$out/$name"
 done
+
+# Exercise the appdemo fb0 reader with synthetic reports and a memory canvas.
+g++ "${flags[@]}" -Wno-unused-parameter -DEX2DEMO -I"$src/appdemo/src" \
+    "$kit/touch_gui.cpp" "$src/appdemo/src/"{watch,message,tools,env,wdmgr}.cpp \
+    "$out"/libex2_fb0_*.a "${libs[@]}" -lpthread -lm -lz -Wl,--wrap=ioctl -o "$out/touch_gui"
+timeout 20s "$out/touch_gui" "$out/touch.txt"

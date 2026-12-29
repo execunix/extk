@@ -106,7 +106,7 @@ const bool step = (((cbinfo->type == Ex_CbActivate) && (cbinfo->subtype == 0U)) 
 ![가운데 28×22 버튼과 좌우 22픽셀, 상하 10픽셀의 여백. 점선으로 둘러싼 전체 입력 영역은 72×42입니다.](img/appdemo2-05-02-hit-area.svg)
 
 위젯 페이지의 **터치 영역**은 [작은 버튼의 배치](../../../appdemo2/src/view/wgtpages.cpp)와 [입력 여백 설정](../../../appdemo2/src/view/wgtpages.cpp)을 분리합니다.
-아래에서 `ExBox`의 네 값은 왼쪽, 위, 오른쪽, 아래의 확장량입니다.
+아래 예제에서 `ExBox`의 네 값은 각각 왼쪽, 위, 오른쪽, 아래로 영역을 얼마나 넓힐지 나타냅니다.
 
 ```cpp
 (void)hit_target.init(this, "hit_target", "", 0);

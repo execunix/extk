@@ -130,7 +130,7 @@ uint32 WgtPopup::onKeyDown(ExMsg& message, const bool shift)
  */
 bool WgtPopup::init(ExWidget* const parent)
 {
-    initDialog(parent, "WgtPopup");
+    if (initDialog(parent, "WgtPopup") != 0U) return false;
 
     drawFunc = ExDrawFunc(this, &WgtPopup::onDraw);
     const ExCallback activate(this, &WgtPopup::onActivate);

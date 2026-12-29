@@ -13,6 +13,7 @@
 | 버튼과 그룹 | [ExButton](../refdoc/ko/api/ExButton.md) · [ExButtonGroup](../refdoc/ko/api/ExButtonGroup.md) | [ExButton](../refdoc/en/api/ExButton.md) · [ExButtonGroup](../refdoc/en/api/ExButtonGroup.md) |
 | 콘솔 통신 시험 | [appcore](../refdoc/ko/app/appcore.md) · [개발 개요](intro/appcore-01.md) | [appcore](../refdoc/en/app/appcore.md) · [Development overview](intro/en/appcore-01.md) |
 | UX 예제와 게임 | [appdemo](../refdoc/ko/app/appdemo.md) · [appdemo2](../refdoc/ko/app/appdemo2.md) · [apptetris](../refdoc/ko/app/apptetris.md) | [appdemo](../refdoc/en/app/appdemo.md) · [appdemo2](../refdoc/en/app/appdemo2.md) · [apptetris](../refdoc/en/app/apptetris.md) |
+| 다채널 영상 모니터 | [appcai](../refdoc/ko/app/appcai.md) | [appcai](../refdoc/en/app/appcai.md) |
 | XML 화면 편집기 | [extkbldr](../refdoc/ko/app/extkbldr.md) | [extkbldr](../refdoc/en/app/extkbldr.md) |
 
 [libextk 빌드와 사용법](../../libex2/exux/README.md) · [변경 이력](../refdoc/libextk.md) · [빌더 위젯 목록](../../extkbldr/WIDGETS.md)
@@ -119,7 +120,7 @@ Linux의 `extk-1.2/`에서 `python3 -B docs/extk.api/intro/tools/test_build.py`�
 01~20번은 기존 블로그 글의 주소를 처음 발행한 순서대로 사용합니다.
 주소에 이전 글의 주제가 남아 있으면 목록의 번호를 기준으로 찾으면 됩니다.
 블로그 주소가 아직 없는 글은 게시판의 같은 글과 절로 연결합니다.
-웹에 올라오지 않은 레퍼런스는 공개 저장소의 같은 언어 원문으로 연결합니다.
+소개 글과 개발 노트의 한영 레퍼런스 링크는 `api.execunix.net/board/refdoc/`의 각 문서로 연결합니다.
 
 Linux에서 `extk-1.2/`를 기준으로 아래 명령을 실행합니다. 파일만 만들며 외부 글은 수정하지 않습니다.
 

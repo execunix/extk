@@ -5,6 +5,7 @@
  */
 
 #include "excodegen.h"
+#include "exdoc_p.h"
 #include <extemplatenotice_p.h>
 #include "explat.h"
 #include "exproject_p.h"
@@ -94,20 +95,29 @@ struct Gen {
         body << self << " = " << n.klass->cppType;
         if (parent == nullptr) {
             body << "::createIsolated(parent, res);\n";
+            body << "    const auto failBuild = [&] {\n"
+                 << "        auto* const tree = " << self << ";\n";
+            for (const auto* member : members) {
+                body << "        " << ref(*member) << " = nullptr;\n";
+            }
+            body << "        if (tree) (void)tree->destroy();\n"
+                 << "        return false;\n    };\n";
         } else {
             body << "::" << n.klass->cppFactory << "(" << ref(*parent) << ");\n";
         }
-        body << "    " << self << "->setId(" << exCppString(n.id) << ");\n";
-        const int32 x = n.intProp("x", 0), y = n.intProp("y", 0);
-        const int32 w = n.intProp("w", 0), h = n.intProp("h", 0);
-        body << "    " << self << "->setGeometry(" << x << ", " << y << ", " << w << ", " << h << ");\n";
-        for (const auto& p : n.props) {
-            const char* nm = p.first->name;
-            if (!strcmp(nm, "x") || !strcmp(nm, "y") || !strcmp(nm, "w") || !strcmp(nm, "h")) {
-                continue;
-            }
-            body << "    " << self << "->" << p.first->cppSetter << "(" << exCppValue(*p.first, p.second) << ");\n";
-        }
+        body << "    if (!" << self << " || " << self << "->getFlags(Ex_Destroyed) || !"
+             << self << "->setId(" << exCppString(n.id) << ")) return failBuild();\n";
+        const auto coord = [&](const ExValue* value, const char* getter) {
+            return value ? std::to_string(value->i) : self + "->" + getter + "()";
+        };
+        exApplyWidgetProps(n, [&](const ExProp& prop, const ExValue& value) {
+            body << "    " << self << "->" << prop.cppSetter << "(" << exCppValue(prop, value) << ");\n";
+            return true;
+        }, [&](const ExValue* x, const ExValue* y, const ExValue* w, const ExValue* h) {
+            body << "    " << self << "->setGeometry(" << coord(x, "getX") << ", " << coord(y, "getY")
+                 << ", " << coord(w, "getW") << ", " << coord(h, "getH") << ");\n";
+            return true;
+        });
         for (const auto& e : n.events) {
             body << "    " << self << "->on(" << exEventCpp(e.first) << ", [this](ExBasic& w, int32 v) { this->"
                  << e.second << "(w, v); });\n";
@@ -185,7 +195,7 @@ bool ExCodegen::generate(const ExModel& model, const ExCodegenOptions& opt,
       << "    static constexpr int32 screenHeight = " << sh << ";\n\n"
       << "    virtual ~" << g.uiClass << "() {}\n\n"
       << "    // Loads the resources (paths relative to resDir) and creates the widgets under parent.\n"
-      << "    // Returns false if a resource failed to load; the widgets are created in any case.\n"
+      << "    // Missing resources return false with usable widgets. Widget failure discards the tree.\n"
       << "    bool build(ExWidget* parent, const std::string& resDir);\n\n";
     if (!g.members.empty()) {
         h << "    // widgets with an id\n";
@@ -282,6 +292,10 @@ bool ExCodegen::generate(const ExModel& model, const ExCodegenOptions& opt,
           // A user-supplied class name can also be the entry function's name.
           << "    class " << cls << " ui;\n"
           << "    if (!ui.build(host.window(), resDir)) {\n"
+          << "        if (!host.window()->getChildHead()) {\n"
+          << "            fprintf(stderr, \"cannot build the widget tree\\n\");\n"
+          << "            return host.finish(1);\n"
+          << "        }\n"
           << "        fprintf(stderr, \"" << base << ": some resources could not be loaded from %s\\n\", resDir);\n"
           << "    }\n"
           << "    return host.run(); // until the window is closed\n}\n\n"

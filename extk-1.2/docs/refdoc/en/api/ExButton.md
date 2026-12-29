@@ -39,7 +39,7 @@ uint32 init(ExWidget* parent, const char* name, const char* text, int32 id = 0);
 
 **Description**
 
-[ExBasic::initBasic()](../../../../libex2/exux/exbasic.cpp) calls [ExWidget::init()](ExWidget.md#init). If the parent derives from `ExBasic`, the button inherits its resource scope. The shared `drawFunc` calls [ExButton::paint()](../../../../libex2/exux/exbutton.cpp), which draws the background, image, and text in that order.
+[ExBasic::initBasic()](../../../../libex2/exux/exbasic.cpp) calls [ExWidget::init()](ExWidget.md#init). The button inherits the resource scope of its nearest `ExBasic` ancestor in the same `ExWindow`. It can use the document’s fonts and images even when an intervening widget such as [ExListView](ExListView.md) derives directly from `ExWidget`. The shared `drawFunc` calls [ExButton::paint()](../../../../libex2/exux/exbutton.cpp), which draws the background, image, and text in that order.
 
 The button sets `Ex_Selectable`, `Ex_AutoHighlight`, and `Ex_FocusRender`. The string ID returned by `getId()` starts as the widget name. The integer `button.id` stores the supplied `id` argument. Set the position and size when laying out the parent's children. To use the application's skin, replace `drawFunc` after initialization. Reinitializing a destroyed button does not restore its group membership.
 

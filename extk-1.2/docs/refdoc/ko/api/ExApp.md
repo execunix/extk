@@ -84,7 +84,7 @@ static int32 runGui(ExWatch& gui, int32 (*entry)(void*), void* data = nullptr,
 
 [`init()`](#init) 후 Main Watch를 `init(max, 0)`으로 준비합니다. 윈도우를 생성하기 전에 메인 스레드에서 Main Watch를 잠그지 않은 상태로 호출해주세요. `runGui()`가 `gui`를 초기화하고 잠근 뒤 `entry`를 호출하므로 그 안에서 다시 초기화하거나 잠그지 않습니다.
 
-실행 중 `exWatchMain`은 콘솔·파이프·소켓과 통신 타이머를 처리합니다. `exWatchDisp`와 기본 대상인 `exWatchLast`는 `gui`를 가리킵니다. GUI 스레드가 네이티브 이벤트, 모달, 위젯, 그리기와 GUI 타이머를 처리합니다. 공통 입출력에는 `exWatchMain`을 명시합니다. 다른 워치가 보호하는 값에 직접 접근할 때는 [`enter()`](ExWatch.md#enter)와 [`leave()`](ExWatch.md#leave)를 사용하고, 그 워치의 스레드에서 실행할 작업은 [`post()`](ExWatch.md#post)로 전달합니다.
+실행 중 `exWatchMain`은 콘솔·파이프·소켓과 통신 타이머를 처리합니다. `exWatchDisp`와 기본 대상인 `exWatchLast`는 `gui`를 가리킵니다. GUI 스레드가 네이티브 이벤트, 모달, 위젯, 그리기와 GUI 타이머를 처리합니다. [모달 루프](ExWatch.md#beginmodal)는 `exWatchDisp`에서만 시작합니다. 공통 입출력에는 `exWatchMain`을 명시합니다. 다른 워치가 보호하는 값에 직접 접근할 때는 [`enter()`](ExWatch.md#enter)와 [`leave()`](ExWatch.md#leave)를 사용하고, 그 워치의 스레드에서 실행할 작업은 [`post()`](ExWatch.md#post)로 전달합니다.
 
 `entry`가 반환하면 Main Watch를 깨워 정지합니다. Main Watch가 먼저 멈추면 `gui`에 정지를 요청합니다. GUI 스레드가 끝날 때까지 기다린 뒤 워치 포인터와 처리 훅을 복원합니다. 메인 스레드에서 Main Watch의 장치 등록을 해제하고 `fini()`를 호출한 뒤 [`ExApp::fini()`](#fini)로 종료합니다.
 
@@ -118,7 +118,7 @@ static ExWindow* mainWnd;
 
 **Description**
 
-`hwnd`가 `None`인 일반 메시지는 전달 시점에 메인 윈도우의 핸들로 보냅니다. 윈도우를 등록하기 전에는 그 메시지를 처리할 윈도우가 없습니다. GUI 루프는 메인 윈도우가 있으면 대기 전에 이 윈도우의 `flush()`와 `ExApp::collect()`를 호출합니다. 첫 갱신 전에 캔버스와 출력 콜백을 준비해주세요. 다른 윈도우는 애플리케이션이 직접 갱신합니다.
+`hwnd`가 `None`인 일반 메시지는 전달 시점에 메인 윈도우의 핸들로 보냅니다. 윈도우를 등록하기 전에는 그 메시지를 처리할 윈도우가 없습니다. GUI 루프는 메인 윈도우가 있으면 대기 전에 이 윈도우의 `flush()`와 `ExApp::collect()`를 호출합니다. 첫 갱신 전에 캔버스와 출력 콜백을 준비해주세요. 다른 `ExWindow`는 앱이 직접 갱신합니다.
 
 등록된 메인 윈도우의 핸들을 해제하면 이 포인터를 비우고 종료를 요청합니다. 윈도우 생성이 실패해 핸들이 없으면 애플리케이션에서 포인터를 비운 뒤 윈도우를 파괴해주세요.
 

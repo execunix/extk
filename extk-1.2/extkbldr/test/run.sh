@@ -128,9 +128,13 @@ grep -q "// user edit" "$WORK/demo.cpp" || fail "gen damaged an existing file"
 
 # 5. the generated code compiles, builds the tree and routes events
 if [ -n "${CXX:-}" ]; then
+    "$BIN" gen "$HERE/selection.xml" -o "$WORK" >/dev/null || fail "generate ListBox selection fixture"
+    "$BIN" render "$HERE/selection.xml" --set list.id=renamed --set renamed.selected=5 \
+        -o "$WORK/renamed.png" >/dev/null 2>&1 || fail "use the updated id in the next --set"
     # shellcheck disable=SC2086
-    if $CXX $CXXFLAGS -I"$WORK" "$WORK/demo_ui.cpp" "$WORK/demo.cpp" "$HERE/gen_main.cpp" $LINK -o "$WORK/gen_test"; then
-        "$WORK/gen_test" "$(dirname "$DEMO")" "$WORK/gen.png" || fail "gen_test"
+    if $CXX $CXXFLAGS -I"$WORK" "$WORK/demo_ui.cpp" "$WORK/demo.cpp" "$WORK/selection_ui.cpp" \
+        "$HERE/gen_main.cpp" $LINK -o "$WORK/gen_test"; then
+        "$WORK/gen_test" "$(dirname "$DEMO")" "$WORK/gen.png" "$HERE/selection.xml" || fail "gen_test"
     else
         fail "generated code does not compile"
     fi
@@ -213,6 +217,44 @@ printf '%s\n' '# user make rules' >>"$screen_out/$screen_name.mk"
 if [ -n "${CXX:-}" ]; then
     app_make -s -C "$screen_out" -f "$screen_name.mk" >/dev/null && [ -x "$screen_out/$screen_name" ] ||
         fail "CLI-generated app does not build with $screen_name.mk"
+    screen_make() {
+        app_make -C "$screen_out" -f "$screen_name.mk" "$@"
+    }
+    screen_make -q || fail "an unchanged generated app is stale"
+    printf '\n#include "indirect.h"\n' >>"$screen_out/${screen_name}_main.cpp"
+    echo '#include "leaf.h"' >"$screen_out/indirect.h"
+    echo '// original' >"$screen_out/leaf.h"
+    screen_make -s > /dev/null || fail "generated app with a local header"
+    echo '// modified' >>"$screen_out/leaf.h"
+    screen_make -q
+    [ "$?" -eq 1 ] || fail "generated app missed an indirect header change"
+    screen_make >"$WORK/header.log" &&
+        [ "$(grep -c ' -c ' "$WORK/header.log")" = 1 ] &&
+        grep -Fq "${screen_name}_main.cpp" "$WORK/header.log" ||
+        fail "indirect header change did not recompile just the main file"
+    screen_make -q || fail "an unchanged header still triggers a build"
+    screen_make -n LDFLAGS=-Wl,--as-needed >"$WORK/relink.log" &&
+        grep -Fq -- '-Wl,--as-needed' "$WORK/relink.log" &&
+        ! grep -q ' -c ' "$WORK/relink.log" || fail "link options recompiled the generated app"
+    screen_make -q CPPFLAGS=-DEX_GENERATED_TEST
+    [ "$?" -eq 1 ] || fail "generated app missed a compiler option change"
+    # User settings can follow the generated rules. The recorded command,
+    # rebuild decision and ABI check must see the same values as the recipe.
+    echo 'CPPFLAGS += -DEX_LATE_OPTION' >>"$screen_out/$screen_name.mk"
+    screen_make >"$WORK/late-compile.log" &&
+        [ "$(grep -c -- '-DEX_LATE_OPTION .* -c ' "$WORK/late-compile.log")" = 2 ] &&
+        grep -Fq -- '-DEX_LATE_OPTION' "$screen_out/.$screen_name.compile" &&
+        screen_make -q || fail "appended compiler option missing from build or stamp"
+    echo 'LDFLAGS += -Wl,--as-needed' >>"$screen_out/$screen_name.mk"
+    screen_make >"$WORK/late-link.log" &&
+        grep -Fq -- '-Wl,--as-needed' "$WORK/late-link.log" &&
+        ! grep -q ' -c ' "$WORK/late-link.log" &&
+        screen_make -q || fail "appended linker option did not relink exactly once"
+    screen_make -s clean && [ ! -e "$screen_out/$screen_name" ] &&
+        [ ! -e "$screen_out/${screen_name}_main.cpp.o" ] &&
+        [ ! -e "$screen_out/${screen_name}_main.cpp.o.d" ] &&
+        [ -f "$screen_out/${screen_name}_main.cpp" ] || fail "generated clean did not preserve sources"
+
 fi
 
 # 8. project manifest, editor snapshot, and a compiled app with declarative modal links.
@@ -404,6 +446,31 @@ CPP
         fail "generated makefile did not use the fb0 MX8 release archives"
 
     build_run_bin="$(cd "$(dirname "$BIN")" && pwd)/$(basename "$BIN")"
+    # New archives supply public options, even if build-run clears MAKEFLAGS.
+    for archive in "$custom_archives"/*.a; do
+        echo '_fb0_a64 release ppoll rtti' >"$archive.abi"
+    done
+    custom_make() {
+        app_make -n -C "$dependency_out" -f preferred.mk EXTK="$dependency_extk" OUTDIR="$custom_archives" \
+            CONF=_fb0 MACH=_a64 RELEASE_BUILD=y preferred "$@"
+    }
+    custom_make >"$WORK/generated-ppoll.log" 2>&1 &&
+        grep -Fq -- '-DIOMUX_PPOLL' "$WORK/generated-ppoll.log" ||
+        fail "generated makefile missed the archive's PPOLL setting"
+    if custom_make CPPFLAGS=-UIOMUX_PPOLL >/dev/null 2>&1 ||
+        custom_make RELEASE_BUILD=n >/dev/null 2>&1; then
+        fail "generated makefile accepted conflicting archive options"
+    fi
+    echo 'CPPFLAGS += -UIOMUX_PPOLL' >>"$dependency_out/preferred.mk"
+    if custom_make >/dev/null 2>&1; then
+        fail "generated makefile missed a conflicting option appended after its rules"
+    fi
+    cp "$named_out/preferred.mk" "$dependency_out"
+    echo '_fb0_a64 release epoll rtti' >"$custom_archives/libextk_fb0_a64.a.abi"
+    if custom_make >/dev/null 2>&1; then
+        fail "generated makefile accepted inconsistent EXTK archives"
+    fi
+
     parse_out="$WORK/build-run-missing-value"
     mkdir -p "$parse_out"
     (cd "$parse_out" && DISPLAY= "$build_run_bin" build-run "$PROJECT" -o --build-only) \

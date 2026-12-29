@@ -35,7 +35,7 @@ The diagram shows channel 1 selected in a 2×2 grid. The other videos keep playi
 | `--snapshot FILE.png` | Disable audio, save the entire grid as a PNG without opening a window, and exit. |
 | `--help`, `-h` | Print usage information and exit. |
 
-The snapshot waits up to five seconds for the first frame from every tile with an input. If any frame is missing, the snapshot fails. With no inputs, the app saves an empty grid.
+Before saving a snapshot, the app waits up to five seconds for every configured input to deliver its first frame. If any of those frames is missing, the snapshot fails. With no inputs, the app saves an empty grid.
 
 ## Controls
 

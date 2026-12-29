@@ -41,7 +41,7 @@ The `appdemo` target in the [top-level Makefile](../../../../Makefile) uses the 
 
 [WatchGui::startup()](../../../../appdemo/src/watch.cpp) opens the X11 connection on the GUI thread with `ExApp::initX11(this)`. After `ioAdd()` registers the connection file descriptor and `x11Handler`, incoming input triggers `WatchGui::onX11()`, which calls `onXeventSample()`. The same thread runs widget callbacks.
 
-[`WndMain::start(WatchApp& app)`](../../../../appdemo/src/view/wndmain.cpp) prepares a 1280 × 720 canvas. Its `WM_CREATE` filter calls `layout()` with the actual window size. Just before returning, `start()` calls `startFrames(app)` to schedule the animation timers on the Main Watch. If the window is still unmapped at the first `flush()`, the [output function](../../../../appdemo/src/lcdout.cpp) defers transmission. On `WM_SHOWWINDOW`, the window updates `x11Mapped` and calls `damage()` to request a redraw. In builds with exception support, if initialization or a callback throws, `WatchGui::runGui()` cleans up the window and devices on the GUI thread and returns `EXIT_FAILURE`.
+[`WndMain::start(WatchApp& app)`](../../../../appdemo/src/view/wndmain.cpp) prepares a 1280 × 720 canvas. The `WM_CREATE` filter passes the actual window size to `layout()`. Before returning, `start()` calls `startFrames(app)` to schedule the animation timers on the Main Watch. If the window is still unmapped at the first `flush()`, the [output function](../../../../appdemo/src/lcdout.cpp) defers transmission. On `WM_SHOWWINDOW`, the window updates `x11Mapped` and calls `damage()` to request a redraw. In builds with exception support, if initialization or a callback throws, `WatchGui::runGui()` cleans up the window and devices on the GUI thread and returns `EXIT_FAILURE`.
 
 On Windows, `gWatchApp.startup()` calls [`WatchApp::initIomux()`](../../../../appdemo/src/watch.cpp). This example handles event signals and directory change notifications on the Main Watch. A debug build prints `hWakeupNoti signaled...` about every five seconds. On shutdown, `finiIomux()` stops the timers, removes the registrations, and closes the handles.
 
@@ -57,7 +57,7 @@ A startup failure releases the devices initialized so far and skips `ExMainLoop(
 
 ## Wrapping up
 
-If the first frame is missing, check the X11 connection and resource loading logs. An `onLayout(AppDemoWndMain)` entry shows that startup reached the initial layout. You can then check window mapping and image transfer.
+If the first frame is missing, check the X11 connection and resource loading logs. An `onLayout(AppDemoWndMain)` entry shows that startup reached the initial layout. Next, check window mapping and image transfer.
 
 The next article covers the widget tree and panel layout. Thank you for reading.
 

@@ -10,7 +10,14 @@ ExXmlSurface* ExXmlSurface::create(ExWidget* parent)
     auto* widget = new ExXmlSurface();
     widget->setFlags(Ex_FreeMemory);
     widget->uiInit(parent);
-    widget->surface.init(widget);
+    if (widget->getFlags(Ex_Destroyed)) {
+        delete widget;
+        return nullptr;
+    }
+    if (widget->surface.init(widget) != 0U) {
+        widget->destroy();
+        return nullptr;
+    }
     return widget;
 }
 

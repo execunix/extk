@@ -97,7 +97,7 @@
 | `ExCallback::bind<S, C>()` | `R (S*, C*)` | 람다에 상태를 저장하는 콜백 |
 | `ExCallback` 일반 함수 | `uint32 (A*, ExWatch*, const T*)` | `ExWatch::post()`로 게시한 작업 |
 | `ExCallback` 일반 함수 | `uint32 (A*, ExWatch*, const epoll_event*)` | fd I/O 알림 (`ExWatch::ioAdd`) |
-| `ExHookProc` | `uint32 (A*, uint32)` | Watch 스레드 시작, 처리, 종료 훅 |
+| `ExHookProc` | `uint32 (A*, uint32)` | 워치 스레드 시작, 처리, 종료 훅 |
 | `ExThread::Proc` | `uint32 (A*, B*)` | 스레드 본체 |
 
 `bind<S, C>()`에 넘기는 람다의 반환형 `R`은 `uint32`, `ExCallbackRet` 또는 `void`입니다. `ExCallbackRet`은 `uint32`로 변환하고, `void`이면 `Ex_Continue`로 처리합니다. `return 0;`으로 끝내면 반환형이 `int`로 추론되므로 `return Ex_Continue;`를 쓰거나 반환형을 명시해주세요.
@@ -118,9 +118,9 @@
 | `Ex_Remove` (0x01) | 이 콜백을 목록에서 제거 (일회성 콜백) |
 | `Ex_Break` (0x02) | 이벤트를 소비하고 남은 콜백 호출 중단 |
 | `Ex_End` (0x03) | `Ex_Remove \| Ex_Break` |
-| `Ex_Halt` (0x80) | 위젯, 타이머 콜백 등에서는 담당 Watch의 종료 요청. 독립 목록에서는 체인을 끝내고 호출자에게 반환. `ExIsHalt(r)`로 검사 |
+| `Ex_Halt` (0x80) | 위젯, 타이머 콜백 등에서는 담당 워치의 종료 요청. 독립 목록에서는 체인을 끝내고 호출자에게 반환. `ExIsHalt(r)`로 검사 |
 
-`return Ex_Break | Ex_Remove;`처럼 조합할 수 있습니다. 타이머에서는 `Ex_Remove`나 `Ex_Break`를 반환하면 다음 자동 반복을 생략합니다. 타이머 객체는 그대로 남습니다. [독립 콜백 목록](../../../libex2/excu/excallback.cpp)은 `Ex_Halt`를 받으면 `Ex_End` 비트를 더해 반환하며 Watch를 직접 중지하지 않습니다.
+`return Ex_Break | Ex_Remove;`처럼 조합할 수 있습니다. 타이머에서는 `Ex_Remove`나 `Ex_Break`를 반환하면 다음 자동 반복을 생략합니다. 타이머 객체는 그대로 남습니다. [독립 콜백 목록](../../../libex2/excu/excallback.cpp)은 `Ex_Halt`를 받으면 `Ex_End` 비트를 더해 반환하며 워치를 직접 중지하지 않습니다.
 
 ## 6. 호출 순서와 우선순위
 
@@ -175,7 +175,7 @@ g++ -std=c++17 -DEX_CORE_ONLY -Ilibex2/excu /tmp/priority.cpp \
 
 ## 7. 네 가지 연결 형태
 
-1장에서는 `ExCallback`이 호출 대상을 저장하는 방식에 따라 세 경로로 나눴습니다. 여기서는 코드를 작성할 때 선택할 수 있는 멤버 함수, 정적 멤버 함수, 일반 함수와 람다를 차례로 살펴봅니다. 정적 멤버 함수와 일반 함수는 같은 경로를 사용합니다. 람다는 캡처 유무에 따라 연결 방법이 달라집니다.
+1장에서는 `ExCallback`이 호출 대상을 저장하는 방식에 따라 콜백을 세 가지로 나눴습니다. 여기서는 멤버 함수, 정적 멤버 함수, 일반 함수와 람다를 차례로 연결해 봅니다. 정적 멤버 함수와 일반 함수는 같은 방식으로 저장합니다. 람다는 캡처 유무에 따라 연결 방법이 달라집니다.
 
 ### 멤버 함수, 정적 함수와 일반 함수
 

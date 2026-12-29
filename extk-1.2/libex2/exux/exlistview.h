@@ -21,7 +21,7 @@ public:
 class ExListView : public ExWidget {
 public:
     static constexpr uint32 CbSelect = Ex_CbUser + 0x21U;
-    void init(ExWidget* parent, const char* name = "ExListView", int32 visibleRows = 7);
+    uint32 init(ExWidget* parent, const char* name = "ExListView", int32 visibleRows = 7);
     void setModel(const ExListModel* model);
     // Borrow a plain table for simpler lists. A null table clears the view.
     void setItems(const char* const* items, int32 count);
@@ -47,6 +47,13 @@ protected:
     ExRect thumbRect() const noexcept;
 
 private:
+    friend class ExXmlListView;
+    struct RowStyle {
+        std::string font;
+        int32 size = 0;
+        uint32 color = 0;
+    } rowStyle;
+    std::shared_ptr<ExRes> resourceScope;
     const ExListModel* model = nullptr;
     const char* const* items = nullptr;
     int32 item_count = 0;

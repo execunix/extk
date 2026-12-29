@@ -142,7 +142,7 @@ public:
     ExGateOf<ExHost, ExHostButton> onButton;        // buttons other than the left one, wheel
     ExGateOf<ExHost, ExHostPoint> onPointerDown;    // before a left press is dispatched
     ExGateOf<ExHost, ExHostClose> onCloseRequest;   // the window manager asks to close
-    ExGateOf<ExHost, ExHostFrame> onFrame;          // before each render
+    ExGateOf<ExHost, ExHostFrame> onFrame;          // flush() invokes this before platPresent(). renderPng() skips it.
     ExGateOf<ExHost, ExHostSize> onResize;          // after the canvas was resized
     // Ends with the host. Bind lambdas that only use what outlives the host to it.
     ExWeakLife lifetime() const { return life.weak(); }

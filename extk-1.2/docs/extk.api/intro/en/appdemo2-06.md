@@ -14,20 +14,20 @@ Then we’ll use the source and the log to identify which widgets redraw when a 
 
 - A button callback requests a redraw with `damage()`. The GUI loop draws a frame after it handles messages and runs timer callbacks.
 - `damage()` adds only the currently visible region to the redraw request. Moving a widget with `setPos()` also redraws its former location.
-- A clock update sends two rectangles to the X11 server, one for the clock and one for the status display. The `clip` entries in the `dp fps 0` log give their dimensions.
+- Each clock update sends two rectangles to the X11 server, one for the clock and one for the status display. The `clip` entries in the `dp fps 0` log give their dimensions.
 
 ## 1. How the app draws a frame
 
-If the button callback we've covered in [Part 05](appdemo2-05.md) changes its value or shape,
-The widget requests an update with `damage()`. The GUI loop handles messages and timer callbacks.
-Call to `ExWindow::flush()`. Multiple requests can be gathered on a single `flush()`.
+When the button callback from [part 05](appdemo2-05.md) changes a value or the button’s appearance,
+the widget calls `damage()` to request an update. After dispatching messages and timer callbacks, the GUI loop
+calls `ExWindow::flush()`. A single `flush()` can handle several update requests.
 
 ![The damage region collects value changes. After a move or resize, culling includes the previous and new regions. The renderer draws the widgets and presents the result.](img/appdemo2-06-01-render.svg)
 
-In the image, the two paths meet in the back buffer `ExCanvas`'s `update`.
+The two paths in the diagram meet at the `update` member of `ExCanvas`, the window’s back buffer.
 The `ExRegion` can hold several noncontiguous rectangles.
-`ExRender::render()` will perform the curling first if it needs to be recalculated, and the result will be
-Draw a widget when the combined `update` is not empty.
+When the layout needs recalculation, `ExRender::render()` first runs a culling pass.
+It draws the widgets only if `update` is nonempty after including the results of that pass.
 
 | Step | Code in charge | Checked Value |
 | --- | --- | --- |
@@ -49,7 +49,7 @@ Later normal updates are handled by GUI loops, so buttons or timer callbacks can
 | The frame of the worker thread is delayed or drawn directly to the stage and the first frame is displayed | `stage.damage()` | All existing visible areas of the stage |
 | The clock digits change | `wgtTitle.damage(box)` | Intersection of the rectangle in window coordinates with each widget’s visible region |
 | Cursor Mark Moved | `marker.setPos(position)` | Backgrounds and new locations from the previous location |
-| Open or close popup | `setVisible()` | New or unshaded area |
+| Open or close a popup | `setVisible()` | Areas that become visible or are no longer covered |
 | The window changes size | `layout(rect)` | The previous region and the region calculated for the new layout |
 
 Check the difference in [Two implementations of `damage()`](../../../../libex2/extk/exwidget.cpp).
@@ -71,7 +71,7 @@ Culling determines which parts of overlapping widgets need to be drawn.
 2. `contents()` visits the front child and [`calcOpaque()`](../../../../libex2/extk/exwidget.cpp) finds the visible area of each widget. At this point, the accumulated opaque region `opaqueAcc` reduces the drawing of the back widget.
 3. `startCull()` merges `exposeAcc` into the update region of canvas. `drawRecurs()` draws from the background to the front to restore the previous position and display the cursor in the new position.
 
-appdemo2 uses the canvas of the window together. If you have a child (`Ex_HasOwnGC`) who owns a separate canvas, renderer distinguishes between the two ranges in `layer()`.
+The widgets in appdemo2 share the window canvas. If a child has its own canvas (`Ex_HasOwnGC`), the renderer distinguishes two regions in `layer()`.
 Within a layer, a child can obscure part of its parent. For the copy to the parent canvas, `gc->copyRgn` covers the layer’s bounds minus opaque regions in front of the layer. This preserves the layer’s opaque children in the copy.
 
 ## 3. Drawing callbacks and translucent popups
@@ -121,7 +121,7 @@ If the panel is too small or translucent, an empty region clears the opaque regi
 appdemo2's [Popup Color](../../../../appdemo2/src/res.cpp) is 95% panel opaque and 55% black film outside.
 [`drawModalPane()`](../../../../appdemo2/src/view/drawing.cpp), with a mating hole filling rule, makes a round hole in the center of the membrane,
 Draw the panel there. About 5% of the underlying robot image’s color remains visible inside the panel.
-When the stage changes, you draw the stage from the background, and popup has to re-combinate the overlap with the stage.
+When the stage changes, redraw it starting with the background. Then composite the popup again where it overlaps the stage.
 
 When popup is first opened or closed, the entire membrane covering the window changes.
 The [Window-sized overlays](../../../../appdemo2/src/view/wndmain.cpp)
@@ -154,25 +154,25 @@ X11 sends the two rectangles separately, skipping the pixels between them.
 
 The area when there are no other changes in the same frame. Pixels overlapping multiple widgets can be drawn multiple times during the synthesis process, making it difficult to estimate CPU usage with only the update area.
 
-When [`window->render(painted)`](../../../../appdemo2/src/lcdout.cpp) is called, [Renderer](../../../../libex2/extk/exrender.cpp) copies the update region to `painted` at the end of the curling.
-After drawing, the canvas update region is empty.
+When the app calls [`window->render(painted)`](../../../../appdemo2/src/lcdout.cpp), the [renderer](../../../../libex2/extk/exrender.cpp) copies the update region to `painted` after culling.
+The renderer clears the canvas update region after drawing. If rendering fails, it also clears `painted` and the app skips presentation.
 The output code clips `painted` to the screen bounds. On Linux, it adds each rectangle to the Cairo path and calls `cairo_clip()` and `cairo_paint()` once each.
 On X11, the app calls `XPutImage()` once per rectangle, then sends the queued requests with `XFlush()`.
-The input that Xlib has read ahead of time is not in the socket, so `epoll` will not let you know.
+Once Xlib buffers input, the data is no longer in the socket, so `epoll` cannot report it.
 Immediately after the transfer, [`drainBufferedX11Events()`](../../../../appdemo2/src/watch.cpp) processes any events still buffered in Xlib.
 
 ## 5. Compare the X11 and fb0 output paths
 
 ![Four paths from the shared canvas to X11 rectangle transfers, rotated fb0 copies, Windows WM_PAINT handling, and PNG capture.](img/appdemo2-06-04-output.svg)
 
-All three environments draw widgets in the canvas of the window. In the table below, each environment has an API to put canvas on the screen.
-Compare the range represented by the `clip` log in `dp fps 0`.
+All three environments draw widgets on the window’s canvas. The table compares the APIs that copy the canvas to the screen
+and the regions that `dp fps 0` reports in the `clip` log.
 
-| Environment | Actions of General `flush()` | `clip` Log Analysis |
+| Environment | What `flush()` normally does | What `clip` reports |
 | --- | --- | --- |
 | Linux X11 | Copy to the [Cairo surface that shares memory with `XImage`](../../../../appdemo2/src/lcdout.cpp) and send each rectangle with [`XPutImage()`](../../../../appdemo2/src/lcdout.cpp). | The rectangle sent to the server. |
 | Windows | Register each rectangle with [InvalidateRect()](../../../../appdemo2/src/lcdout.cpp). In `WM_PAINT`, use `BeginPaint()` and `SetDIBitsToDevice()` to transfer the clipped region. | The requested region passed to `InvalidateRect()`. The actual transfer region is determined during `WM_PAINT`. |
-| Linux fb0 | [Surface with the number of rows byte on the device](../../../../appdemo2/src/lcdout.cpp) to [Copy it yourself](../../../../appdemo2/src/lcdout.cpp). | Copy range before applying rotational transformation. |
+| Linux fb0 | The app uses [a surface with the device’s row stride](../../../../appdemo2/src/lcdout.cpp) and [copies pixels directly to it](../../../../appdemo2/src/lcdout.cpp). | The copy region before rotation. |
 
 > **fb0 Rotate caution**
 >
@@ -217,17 +217,17 @@ Enter the following command one line at a time to observe the output of each ste
 | --- | --- | --- |
 | `page 0` | Every 1 second after the transition ends, update the clock and status indicator. | `onFlush: clip 600,0-200x44` and `onFlush: clip 520,450-280x30` appear as a pair. |
 | `page 1` | The robot moves about every 50 ms. | At the base speed, the position changes like `onFlush: clip 398,143-223x214` and then `onFlush: clip 417,143-223x214`. |
-| `settings` | Immediately after popup, the entire window changes, and then the lower stage continues to move. | Update to the robot position after `onFlush: clip 0,0-800x480`. |
-| `key esc` | Close Open Settings popup and return to the stage. | After updating the entire window, there is an update around the robot. |
+| `settings` | The entire window changes as the popup opens. The robot keeps moving on the stage underneath. | After `onFlush: clip 0,0-800x480`, the updated region follows the robot. |
+| `key esc` | The settings popup closes and the stage reappears. | A full-window update is followed by updates around the robot. |
 
-[Animation](appdemo2-07.md)'s first appearance is on stage. The worker thread is ready.
-When displaying the first frame, update the entire stage (`186,140-586x224`) to erase the previous image.
-From the next frame, the update range depends on the robot's travel distance. The above table is an example from Xvfb.
+The app draws the first [animation](appdemo2-07.md) image directly on the stage. When the first frame from the worker thread
+appears, the app updates the entire stage (`186,140-586x224`) to erase the previous image.
+From the next frame on, the update region depends on how far the robot moves. The table shows results from a run under Xvfb.
 
 ### Step 3. Check the effects of window size and multiple redraw requests
 
 Resize the window. The stage dimensions change immediately after the full redraw.
-When the clock and stage change at the same time or the cursor moves, multiple `clip` logs are taken in one frame. When counting frames, consider this point.
+When the clock and stage change together or the cursor moves, a single frame can produce multiple `clip` entries. Counting those entries can overstate the frame count.
 The widget position of the `enum` command is based on the parent, so follow [04 Coordinate calculation](appdemo2-04.md)
 You can add the `PageAnim` position and the `stage` position to confirm the [Coordinates of the stage window](../../../../appdemo2/src/view/wgtpages.cpp).
 
@@ -238,7 +238,7 @@ How to send commands to a file or pipe is covered in [Part 09](appdemo2-09.md).
 
 ## Wrapping up
 
-Updating just the clock region when the digits change saves the cost of sending the entire screen each time.
+When the clock digits change, the X11 example redraws and sends just the clock and status regions. That saves a full-screen transfer on each clock update.
 If updates slow down, compare the rectangles in the `dp fps` log to see which regions account for the extra pixels.
 The next article examines the resources and timers that drive the display.
 Thank you for reading.

@@ -61,11 +61,13 @@ struct ExModel {
 //
 class ExDoc {
 public:
-    ExDoc() noexcept : root(nullptr) {}
-    ~ExDoc() { unload(); }
+    ExDoc() noexcept = default;
+    ~ExDoc() { closing = true; unload(); }
     ExDoc(const ExDoc&) = delete;
     ExDoc& operator=(const ExDoc&) = delete;
 
+    // Build a replacement before releasing the current tree. A later build or
+    // unload from a widget callback supersedes the interrupted operation.
     bool load(const std::string& path, ExWidget* parent);     // parse + build
     bool build(const ExModel& model, ExWidget* parent);     // build from a parsed model
     // Load into a resource scope owned by this widget tree, not the shared legacy registry.
@@ -73,7 +75,8 @@ public:
     bool buildIsolated(const ExModel& model, ExWidget* parent);
     void unload();                                            // destroy the widget tree
 
-    ExScreen* screen() const noexcept { return root; }
+    ExScreen* screen() const noexcept { return rootLife.expired() ? nullptr : root; }
+    // First live match in document tree order, including dynamically added widgets.
     ExBasic* find(const std::string& id) const;
     template <typename T> T* get(const std::string& id) const {
         ExBasic* w = find(id);
@@ -89,15 +92,17 @@ public:
     std::string report() const;
 
 private:
-    bool buildWithResources(const ExModel& model, ExWidget* parent, bool isolated);
-    ExBasic* create(const ExModelNode& node, ExWidget* parent, const std::shared_ptr<ExRes>& scope);
-    uint32 onRootDestroyed(ExScreen* screen, ExCbInfo* cbinfo);
+    bool buildWithResources(const ExModel& model, ExWidget* parent, bool isolated, bool includeWarnings);
+    void loadResources(const ExModel& model, ExRes& res);
+    bool create(const ExModelNode& node, ExWidget* parent, const std::shared_ptr<ExRes>& scope,
+                const ExWeakLife& operation);
     void collect(ExBasic* w, std::vector<ExBasic*>& out) const;
 
-    ExCallback rootDestroyed{this, &ExDoc::onRootDestroyed};
-    ExScreen* root;
+    ExLife revision;
+    ExWeakLife rootLife;
+    ExScreen* root = nullptr;
+    bool closing = false;
     std::string path;
-    std::map<std::string, ExBasic*> byId;
     std::vector<ExDiag> diags;
 };
 

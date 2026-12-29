@@ -16,7 +16,7 @@ Expand the menu and switch pages to see how the same objects change position and
 **Key points**
 
 - A widget’s `area` is relative to its parent. Add the positions of its ancestors to get window coordinates. For the first menu row, `(8, 8)` becomes `(16, 60)`.
-- Each page or button joins its parent through `init()`. The parent’s `Ex_CbLayout` listener positions the children.
+- `init()` attaches pages and buttons to their parent widget. The parent’s `Ex_CbLayout` listener positions its children.
 - A one-time `WM_CREATE` filter sets the initial layout. On resize, the app prepares a new buffer and each parent passes updated rectangles to its children.
 
 ## 1. Identify parents and children on screen
@@ -126,7 +126,7 @@ When the coordinates change, the width and height are the same.
 | --- | --- | --- |
 | `area` | Based on the parents received by `layout()` `ExRect(x, y, w, h)` | Place children in a container |
 | `getRect()`, `getBox()` | Adds the current `area` position of yourself and your parents right before the window | Check the location of the child's window before the next curl |
-| `origin` | When curling, add your own `area.x, area.y` to the parent's origin | window canvas drawing origin |
+| `origin` | The parent’s origin plus the widget’s `area.x, area.y`, calculated during culling | Drawing origin on the window canvas |
 | `calcRect()` | Calculated `origin` and `area.w, area.h` | Compare drawing, window reference pointer |
 | `extent` | Intersection of the window-relative rectangle and the parent’s `extent` | Clips anything outside the parent. |
 | `visualRgn` | Subtract the front opaque area from `extent` | Areas that can actually be drawn |
@@ -135,7 +135,7 @@ When the coordinates change, the width and height are the same.
 [Coordinate Calculation](../../../../libex2/extk/exwidget.cpp) · [Crossing the Parent Area](../../../../libex2/extk/exwidget.cpp) · [Opaque area excluded](../../../../libex2/extk/exwidget.cpp) · [Determining input range](../../../../libex2/extk/exwidget.h) · [Pointer Comparison](../../../../appdemo2/src/view/wgtpages.cpp)
 
 **In the layout callback, calculate each child’s position from the new `area`.** The `calcRect()` method uses the stored origin.
-The previous point may remain until the next curling is performed immediately after the parent is moved.
+After the parent moves, the widget may retain its previous origin until the next culling pass.
 The `calcRect()` is suitable for finding window reference locations in drawing callback.
 
 ## 4. Handle the initial layout and window resizing
@@ -147,13 +147,13 @@ At startup and on resize, each parent passes a new rectangle to its children. On
 ### Lay out the tree on the first WM_CREATE
 
 1. `ExWindow::init()` stores [Initial size of window](../../../../libex2/extk/exwindow.cpp) in `area`.
-2. [One-time filter](../../../../appdemo2/src/view/wndmain.cpp) reads `self->area.w` and `self->area.h` in `WM_CREATE` and calls `window->layout(ar)`. return value `Ex_Break | Ex_Remove` terminates the current message process and removes this filter.
+2. The [one-shot filter](../../../../appdemo2/src/view/wndmain.cpp) reads `self->area.w` and `self->area.h` on `WM_CREATE` and calls `window->layout(ar)`. Returning `Ex_Break | Ex_Remove` ends processing for this message and removes the filter.
 3. [ExWidget::layout()](../../../../libex2/extk/exwidget.cpp) saves the new `area` and calls the `Ex_CbLayout` listener to `Ex_LayoutInit` status. In the window, you can place a request from the menu to each row.
 4. The container displays `cbinfo->subtype = Ex_LayoutDone` when all child widgets are placed. Currently, `layout()` calls the listener without checking this value, and then sets `Ex_Exposed`. In the visible tree, [setRebuildFlag()](../../../../libex2/extk/exwidget.cpp) requests a recalculation on ancestors with canvas.
-5. Collect areas before and after movement in [Curling steps of the next render](../../../../libex2/extk/exrender.cpp) and calculate new origin and visible areas.
+5. The [next culling pass](../../../../libex2/extk/exrender.cpp) collects the regions before and after the move and computes the new origin and visible region.
 
 The [main window](../../../../appdemo2/src/view/wndmain.cpp) uses `ExStackLayout` to position hidden pages in the same rectangle.
-So when you switch pages, you don't need to create a new window or re-calculate the payload size.
+Switching pages requires no new window or recalculation of the content area.
 
 ```cpp
 ExRect content((gap + nav_w) + gap, body_y,
@@ -196,7 +196,7 @@ Popup restricts panel size and drag position within an overlay that covers the e
 | `menu_4` | `NavPopup`, Depth 1 | Only when it opens. Open the list view demo with `WM_APP_SHOW`. |
 | `menu_5` ~ `menu_7` | `NavPopup`, Depth 0 | Open the user list view, settings, and exit checks respectively. |
 
-When you expand a group, [applyExpand()](../../../../appdemo2/src/view/wgtmenu.cpp) changes the visibility of the subrows and re-places the menu.
+When you expand a group, [applyExpand()](../../../../appdemo2/src/view/wgtmenu.cpp) changes the visibility of the child rows and lays out the menu again.
 [Menu Layout Loop](../../../../appdemo2/src/view/wgtmenu.cpp) counts only the visible rows and first secures the spacing and the lower row height.
 At 800×480, the height of the existing row is maintained at 39, so the y of `menu_5` goes down by the lower row height 34 and the interval 4.
 
@@ -246,7 +246,7 @@ If the new widget registers a timer or window filter, also specify where to turn
 ## Wrapping up
 
 Each layout callback positions a child widget relative to its parent. After a resize, each parent only needs to recompute the layout of its immediate children.
-The same layout code works on fb0 boards where the physical display resolution and rotation determine the window size at startup.
+On boards using fb0, the display’s physical resolution and rotation determine the window size at startup. The same layout code works there too.
 In the next article, we’ll look at how widgets handle input events and focus.
 Thank you for reading.
 

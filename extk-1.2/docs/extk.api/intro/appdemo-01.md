@@ -29,9 +29,9 @@
 
 ### Linux에서 X11용으로 빌드하기
 
-x86-64 Linux의 X11 환경에서 Cairo로 빌드해 실행해보겠습니다. Debian과 Ubuntu에서는 [libex2 빌드에 필요한 개발 패키지](libex2-06.md#2-기본-빌드-설정)와 `libcairo2-dev`를 설치해주세요. [기본 EXGL 구성](../../../appdemo/EXGL.md)은 `make CONF_X11=y appdemo`로 빌드하며, 실행 파일은 `out/dbg/appdemo_x11_x64_exgl_a.bin`입니다.
+이 예제에서는 x86-64 Linux의 X11 환경에서 Cairo로 빌드해 실행합니다. Debian과 Ubuntu에서는 [libex2 빌드에 필요한 개발 패키지](libex2-06.md#2-기본-빌드-설정)와 `libcairo2-dev`를 설치해주세요. [기본 EXGL 구성](../../../appdemo/EXGL.md)으로 빌드하려면 `make CONF_X11=y appdemo`를 실행하면 됩니다. 실행 파일은 `out/dbg/appdemo_x11_x64_exgl_a.bin`입니다.
 
-이 글의 빌드 명령은 배포판의 `extk-1.2/`에서 실행합니다. [최상위 Makefile](../../../Makefile)에서 `appdemo`만 지정하거나 `make -C appdemo`로 직접 빌드하면 [앱의 Makefile](../../../appdemo/Makefile)이 선택한 링크 방식에 맞춰 [libex2](../../../libex2/Makefile)를 준비합니다. 출력 디렉터리가 비어 있어도 `-j`로 앱과 라이브러리를 병렬 컴파일하고, 두 작업이 끝나면 실행 파일을 만듭니다. 이 앱은 `libec2`와 `libextk`를 링크하지 않습니다.
+이 글의 빌드 명령은 배포판의 `extk-1.2/`에서 실행해주세요. [최상위 Makefile](../../../Makefile)에서 `appdemo`만 지정하거나 `make -C appdemo`로 직접 빌드하면 [앱의 Makefile](../../../appdemo/Makefile)이 선택한 링크 방식에 맞춰 [libex2](../../../libex2/Makefile)를 준비합니다. 출력 디렉터리가 비어 있어도 `-j`로 앱과 라이브러리를 병렬 컴파일하고, 두 작업이 끝나면 실행 파일을 만듭니다. 이 앱은 `libec2`와 `libextk`를 링크하지 않습니다.
 
 ```sh
 make -j"$(nproc)" CONF_X11=y CONF_CAIRO=y appdemo
@@ -64,7 +64,7 @@ $(TARGET): $(COBJS) $(CXXOBJS) $(CAIRO_OBJ) $(EX2_FILE) Makefile
 ```
 
 - `LINK_LIBEX2_AR=y`이면 `ALIBS`로 정적 코어를 지정하고 Cairo 구성에서는 앱이 Cairo, Pixman, FreeType과 Fontconfig를 링크합니다. `_a.bin`은 `libex2`를 정적으로 포함한다는 뜻입니다.
-- `LINK_LIBEX2_AR=n`이면 `EX2_FILE`에 공유 라이브러리 경로를 지정하고 `-L$(OUTDIR) -lex2_x11_x64`로 연결합니다. 실행할 때도 동적 로더가 `.so`를 찾도록 경로를 지정해주세요.
+- `LINK_LIBEX2_AR=n`이면 `EX2_FILE`에 공유 라이브러리 경로를 지정하고 `-L$(OUTDIR) -lex2_x11_x64`로 연결합니다. `Makefile`이 실행 파일의 라이브러리 검색 경로에 `$ORIGIN`을 넣으므로 동적 로더가 실행 파일과 같은 디렉터리에서 `.so`를 찾습니다.
 
 ![정적 링크는 필요한 오브젝트를 실행 파일에 넣고 공유 링크는 실행할 때 로더가 libex2_x11_x64.so를 찾습니다.](img/appdemo-01-02-linkage.svg)
 
@@ -95,13 +95,13 @@ Linux에서 X 서버에 접속할 수 있는 터미널을 열고 `extk-1.2/`에�
 (cd appdemo && ../out/dbg/appdemo_x11_x64_a.bin)
 ```
 
-공유 링크 실행 파일을 추가로 만든 뒤 `readelf`로 두 파일을 비교하면 됩니다. 공유 빌드의 `NEEDED` 항목에만 `libex2_x11_x64.so`가 표시됩니다. 마지막 명령은 공유 라이브러리 검색 경로를 지정하고 앱을 실행합니다.
+공유 링크 실행 파일을 추가로 만든 뒤 `readelf`로 두 파일을 비교하면 됩니다. 공유 빌드의 `NEEDED` 항목에만 `libex2_x11_x64.so`가 표시되고 `RUNPATH` 또는 `RPATH`에는 `$ORIGIN`이 표시됩니다. 아래 예처럼 실행 파일과 공유 라이브러리가 `out/dbg/`에 함께 있으면 `LD_LIBRARY_PATH`를 설정하지 않아도 됩니다.
 
 ```sh
 make -j"$(nproc)" CONF_X11=y LINK_LIBEX2_AR=n CONF_CAIRO=y appdemo
 readelf -d out/dbg/appdemo_x11_x64_a.bin | grep NEEDED
-readelf -d out/dbg/appdemo_x11_x64.bin | grep NEEDED
-(cd appdemo && LD_LIBRARY_PATH="$PWD/../out/dbg" ../out/dbg/appdemo_x11_x64.bin)
+readelf -d out/dbg/appdemo_x11_x64.bin | grep -E 'NEEDED|RUNPATH|RPATH'
+(cd appdemo && ../out/dbg/appdemo_x11_x64.bin)
 ```
 
 ### 릴리스 빌드와 설치
@@ -116,9 +116,9 @@ make -C appdemo CONF_X11=y RELEASE_BUILD=y CONF_CAIRO=y install
 
 Cairo 구성에서 앱의 `install`은 실행 파일만 복사합니다. 앱을 실행할 작업 디렉터리에 [appdemo/res/](../../../appdemo/res/)도 `res/`라는 이름으로 따로 복사해주세요. 전체 설치에서 `appdemo2`가 복사하는 글꼴 두 개와 PNG 한 개는 `appdemo`가 읽는 리소스의 일부입니다. 기본 EXGL 구성에서는 `install`이 실행 파일과 함께 `.fonts`와 `.images`도 복사합니다.
 
-공유 링크를 선택했다면 실행할 때 같은 설정의 `.so`도 필요합니다. 공유 링크 실행 파일을 설치하거나 정리할 때는 빌드할 때처럼 `LINK_LIBEX2_AR=n`을 지정해주세요.
+공유 링크를 선택했다면 같은 설정으로 빌드한 `.so`를 실행 파일과 같은 디렉터리에 배치해주세요. 동적 로더가 검색하지 않는 디렉터리에 `.so`를 두었다면 그 경로를 `LD_LIBRARY_PATH`에 추가하면 됩니다. 공유 링크 실행 파일을 설치하거나 정리할 때는 빌드할 때처럼 `LINK_LIBEX2_AR=n`을 지정해주세요.
 
-> 2026년 12월 21일에 `OUTDIR`와 `PKGDIR`를 별도로 지정해 배포판 소스를 빌드하고 Xvfb에서 위 세 가지 실행 방식을 다시 확인했습니다. 기본 설정에서 `enum`은 위젯 31개를 출력했고 `halt`로 정상 종료했습니다. i.MX8 프레임버퍼용은 AArch64 실행 파일 생성까지 확인했습니다. 실제 보드의 화면과 터치 입력은 이번 확인 범위에 포함되지 않습니다.
+> 2026년 12월 21일에 `OUTDIR`와 `PKGDIR`를 각각 지정해 배포판 소스를 빌드하고 Xvfb에서 위 세 가지 실행 방식을 다시 확인했습니다. 기본 설정에서 `enum`은 위젯 31개를 출력했고 앱은 `halt` 명령으로 정상 종료했습니다. i.MX8 프레임버퍼용은 AArch64 실행 파일 생성까지 확인했습니다. 실제 보드에서는 화면과 터치 입력을 확인하지 않았습니다.
 
 ### 리소스와 ex2demo.ini
 
@@ -126,7 +126,7 @@ Linux의 Cairo 구성에서는 [initEnv()](../../../appdemo/src/env.cpp)가 읽�
 
 Windows의 Cairo 구성에서는 [initRes()](../../../appdemo/src/res.cpp)가 실행 파일의 디렉터리를 기준으로 `../../../../appdemo/res`와 `../../../appdemo/res`를 먼저 확인하고, 이어서 위 세 경로를 검색합니다. 두 운영체제 모두 기본 EXGL 구성에서는 실행 파일 옆의 `.fonts`와 `.images`를 읽습니다.
 
-메인 스레드는 시작할 때 `./ex2demo.ini`를 읽습니다. 화면 장치와 출력 준비를 마친 경우에만 GUI 스레드 종료 후 같은 파일에 설정을 저장합니다. 파일이 없을 때의 X11 기본값은 다음과 같습니다.
+메인 스레드는 시작할 때 `./ex2demo.ini`를 읽습니다. 화면 장치와 출력 준비를 마쳤을 때만 GUI 스레드가 종료된 뒤 같은 파일에 설정을 저장합니다. 파일이 없으면 X11에서 다음 기본값을 사용합니다.
 
 ```ini
 dp_bit=9
@@ -155,7 +155,7 @@ wnd.h=480
 | --- | --- | --- |
 | `$DISPLAY` | X 서버 연결. 기본 화면의 TrueColor와 깊이 24 또는 32를 사용합니다. | X11 |
 | `/dev/fb0` | 32비트 프레임버퍼를 `mmap`합니다. 한 줄의 바이트 수는 드라이버의 `line_length`를 사용합니다. | fb0 |
-| `/dev/input/event2` | `ABS_X/Y`를 먼저 조회하고 실패하면 `ABS_MT_POSITION_X/Y`를 확인합니다. 장치를 열거나 유효한 두 축을 확보하지 못하면 초기화가 실패합니다. | fb0 |
+| `/dev/input/event2` | `ABS_X/Y`를 먼저 조회하고 실패하면 `ABS_MT_POSITION_X/Y`를 확인합니다. 장치를 열거나 유효한 두 축을 확보하지 못하면 초기화가 실패합니다. [터치 처리기](../../../appdemo/src/watch.cpp)는 큐가 가득 차면 읽기를 미룹니다. `SYN_DROPPED`나 장치 연결 해제로 입력이 끊기면 진행 중인 누름을 취소합니다. | fb0 |
 | `/dev/watchdog` | 장치를 열고 제한 시간 설정에 성공하면 1초마다 하드웨어 워치독을 갱신합니다. | 공통 |
 | `/tmp/appdemo.fifo` | 외부 명령을 받는 FIFO입니다. | 공통 |
 
@@ -248,7 +248,7 @@ Linux에서는 `extk-1.2/`에서 `make appcore`로 콘솔 앱을 따로 빌드�
 [ -p /tmp/appdemo.fifo ] && printf 'dp 3\n' > /tmp/appdemo.fifo
 ```
 
-앱은 `mkfifo`로 소유자만 읽고 쓸 수 있는 FIFO를 만듭니다. 같은 경로가 이미 있으면 그 파일을 재사용하지 않고 표준 입력은 계속 받습니다. 종료할 때는 앱이 연 FIFO와 경로의 파일이 같은 경우에만 지웁니다.
+앱은 `mkfifo`로 소유자만 읽고 쓸 수 있는 FIFO를 만듭니다. 같은 경로에 파일이 있으면 그 파일을 재사용하지 않고 표준 입력은 계속 받습니다. 종료할 때는 그 경로가 앱이 연 FIFO를 여전히 가리킬 때만 FIFO를 지웁니다.
 
 ### 시그널
 
@@ -262,7 +262,7 @@ Linux에서는 `extk-1.2/`에서 `make appcore`로 콘솔 앱을 따로 빌드�
 
 ## 마치며
 
-`CONF_CAIRO=y`로 빌드한 appdemo에서 패널을 옮기고 `enum`으로 위젯 트리를 확인한 뒤 `halt`로 종료해봤습니다. 화면을 조작하면서 터미널 명령으로 위젯의 표시 상태를 바로 대조할 수 있습니다.
+`CONF_CAIRO=y`로 빌드한 appdemo에서 패널을 옮기고 `enum`으로 위젯 트리를 확인한 뒤 `halt`로 종료했습니다. 패널을 옮기는 동안에도 터미널에서 `enum`을 실행하면 위젯의 표시 상태를 화면과 대조할 수 있습니다.
 
 다음 글에서는 메인 스레드와 GUI 스레드가 이 입력과 명령을 나눠 처리하는 과정을 살펴봅니다. 읽어 주셔서 감사합니다.
 

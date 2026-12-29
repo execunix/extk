@@ -39,7 +39,7 @@ out/dbg/appcore_linux_x64_a.bin --selftest tcp --count 1 --size 256
 
 마지막 응답을 확인하면 클라이언트가 소켓을 닫습니다. 서버에서 `Closed`를 확인하면 `nextSession()`이 자체 시험을 마칩니다. 실행기는 워치 정리를 마치고 결과를 출력합니다.
 
-[appdemo의 4채널 통신](appdemo.md#connect-4)에서는 서버 프로세스 하나가 같은 포트로 들어오는 연결 네 개를 받습니다. 서버의 [WatchNet](appcore.md#tcp-동시-접속)이 소켓 네 개를 `IoMux`에 등록하고 [`set` 명령](appcore.md#controls)으로 받은 본문 크기를 모든 연결에 적용합니다. 예를 들어 서버가 `SET tcp 10 256`을 출력한 뒤에는 [`request()`](../../../../appcore/src/test/network.cpp)가 순번을 확인하기 전에 본문이 256바이트인지 검사합니다. 헤더를 포함한 프레임 크기는 위 자체 시험과 같은 280바이트입니다.
+[appdemo의 4채널 통신](appdemo.md#connect-4)에서는 서버 프로세스 하나가 같은 포트에서 연결 네 개를 받습니다. 서버의 [WatchNet](appcore.md#tcp-동시-접속)이 소켓 네 개를 `IoMux`에 등록하고 [`set` 명령](appcore.md#controls)으로 받은 본문 크기를 모든 연결에 적용합니다. 예를 들어 서버가 `SET tcp 10 256`을 출력한 뒤에는 [`request()`](../../../../appcore/src/test/network.cpp)가 순번을 확인하기 전에 본문 크기가 256바이트인지 검사합니다. 헤더를 포함한 프레임 크기는 위 자체 시험과 같은 280바이트입니다.
 
 ## 한 번에 두 건 보내기
 
@@ -53,6 +53,6 @@ out/dbg/appcore_linux_x64_a.bin --selftest tcp --count 2 --size 256 --window 2
 
 ## 마치며
 
-자체 시험에서는 같은 조건으로 요청을 반복하면서 프레임의 분할과 결합, 응답 검증 과정을 확인할 수 있습니다. [두 프로세스 실행 예제](appcore.md#examples)에서는 서버가 응답을 늦추면 왕복 시간이 어떻게 달라지는지 확인하면 됩니다. 읽어 주셔서 감사합니다.
+자체 시험에서는 TCP가 데이터를 나누거나 합쳐서 전달해도 서버가 프레임을 구분하고 클라이언트가 각 응답을 검증하는지 확인할 수 있습니다. 서버가 응답을 늦출 때 왕복 시간이 어떻게 달라지는지는 [두 프로세스 실행 예제](appcore.md#examples)에서 확인하면 됩니다. 읽어 주셔서 감사합니다.
 
 [앱 색인](README.md) · [앱 목차](appcore.md) · [앱 색인](README.md)

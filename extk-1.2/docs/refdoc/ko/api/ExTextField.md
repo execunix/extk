@@ -33,6 +33,8 @@ void setFocused(bool on);
 
 `create()`는 부모에 입력란을 붙이고 그리기와 포커스 처리를 연결합니다. `setGeometry()`로 배치한 뒤 [giveFocus()](ExWindow.md#givefocus)로 키보드 포커스를 요청해주세요. `setFocused()`는 입력란 내부 상태만 갱신합니다. 포커스를 얻으면 커서가 끝으로 이동하고, 잃으면 조합 표시를 지운 뒤 변경 내용을 검증합니다.
 
+생성자는 배경색(`bg`)을 `ExTheme::get().surface`로, 테두리 두께(`borderWidth`)를 `1`로, 모서리 반경(`radius`)을 `ExTheme::get().radius`로 초기화합니다. XML의 `<TextField>`에서도 각 속성을 생략하면 이 기본값을 사용합니다.
+
 **Returns**
 
 `create()`는 위젯 트리가 관리하는 입력란을 반환합니다. `isFocused()`는 포커스 상태를 반환합니다. `setFocused()`는 반환값이 없습니다.
@@ -204,7 +206,7 @@ GUI 스레드에서 호출해주세요.
 
 ![선택한 글을 조합 중에는 유지하고 한을 확정할 때 교체합니다. 취소하면 처음 선택으로 돌아갑니다.](img/ExTextInput.svg)
 
-부모 위젯을 초기화한 뒤 호출해주세요. “홍길동”을 지우고 비어 있는 상태에서 Enter를 누르면 이전 값이 복원됩니다.
+부모 위젯을 초기화한 뒤 `addName()`을 호출해주세요. 입력란에서 “홍길동”을 지우고 빈 상태로 Enter를 누르면 입력값 검사를 통과하지 못해 “홍길동”이 다시 나타납니다.
 
 ```cpp
 #include <exux2.h>

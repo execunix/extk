@@ -49,7 +49,8 @@ extk는 임베디드 Linux와 Windows에서 콘솔 앱과 그래픽 앱을 만�
   [타이머](extk-1.2/docs/refdoc/ko/api/ExTimer.md)는 기존 밀리초 예약과 함께
   마이크로초 단위 지연과 절대 시각 예약을 지원합니다.
   `runGui()`로 GUI 스레드를 분리하면 메인 스레드가 공통 입출력을 처리합니다.
-  GUI 스레드는 윈도우, 위젯, 모달 루프와 화면 출력을 맡습니다.
+  GUI 스레드는 윈도우, 위젯과 화면 출력을 맡습니다.
+  GUI를 담당하는 워치만 모달 루프에 진입할 수 있습니다.
   `appdemo`와 `appdemo2`에서 `WndMain`은 애니메이션 타이머를 `WatchApp`에 등록합니다.
   `WatchGui`는 GUI 스레드에서 최신 값을 위젯에 반영합니다.
 - **[콘솔 라이브러리 libec2](extk-1.2/libex2/CORE.md)**는 화면 장치 없이도 동작합니다.
@@ -192,8 +193,18 @@ Cairo 구성은 [앱 공용 소스](extk-1.2/appcommon/appcr.cpp)를 앱과 함�
   appdemo2도 빌드합니다.
   여기에 `CONF_X11=y`를 추가하면 apptetris도 빌드합니다.
   Visual Studio에서도 같은 `libextk`와 `libex2` 프로젝트를 사용합니다.
+- Linux에서 `CPPFLAGS=-DIOMUX_PPOLL`을 지정하면 앱과 라이브러리가 함께 PPOLL을 사용합니다.
+  `EX_CORE_ONLY`는 콘솔 빌드에서만 사용합니다.
+  GNU Make는 컴파일 조건이 바뀌면 오브젝트를 다시 만들고, 소스만 삭제하면 나머지 소스를
+  다시 컴파일하지 않고 라이브러리를 갱신합니다.
+  Linux에서 정적 `libex2`와 `libextk`를 옮길 때는 파일명 뒤에 `.abi`를 붙인 설정 파일도
+  함께 복사해주세요.
+  [빌더가 만든 Makefile](extk-1.2/extkbldr/README.md)은 두 라이브러리의 설정을 확인합니다.
+  Linux의 `extk-1.2/`에서 `bash mkcore/test-build.sh`로 옵션 전환과 소스 삭제를 시험합니다.
 - RTTI와 예외는 기본으로 켭니다.
-  앱과 코어의 `CONF_RTTI`, `CONF_EXCEPTIONS` 설정을 맞춰주세요.
+  앱과 코어의 `CONF_RTTI` 설정을 맞춰주세요.
+  `CONF_EXCEPTIONS=n`은 라이브러리와 appdemo의 예외 처리를 끕니다.
+  appdemo2와 extkbldr는 예외를 직접 처리하므로 앱 코드에서는 예외 처리를 유지합니다.
   Linux 빌드 호스트에는 C++17 컴파일러, pkg-config, FreeType과 libpng가 필요합니다.
   기본 EXGL 앱은 초기화할 때 실행 파일 옆의 `.fonts`와 `.images`를 읽습니다.
   `CONF_IMAGE_PACK=n`이면 원본 BMP와 PNG를 따로 배포해야 합니다.
@@ -234,19 +245,19 @@ Linux에서 VS Code로 `appdemo`를 디버깅할 때 F5를 누르면 `appcore`�
 Linux 터미널에서 빌드할 때는 `extk-1.2/`에서 `make appcore`도 실행해주세요.
 Windows에서는 Visual Studio에서 `appdemo`와 같은 구성으로 `appcore`를 빌드해주세요.
 
-하단의 `Right Panel`을 눌러주세요.
-오른쪽 첫 번째 버튼은 `Run appcore`이고 두 번째 버튼은
-[`Connect 4`](extk-1.2/docs/refdoc/ko/app/appdemo.md#connect-4)입니다.
-실행 파일이 다른 위치에 있으면
-[`APPDEMO_APPCORE`](extk-1.2/docs/refdoc/ko/app/appdemo.md#appcore-연동-방법)에 경로를 지정합니다.
+화면 아래쪽에서 `Right Panel`을 눌러주세요.
+오른쪽 패널이 열리면 첫 번째 버튼에 `Run appcore`가, 두 번째 버튼에
+[`Connect 4`](extk-1.2/docs/refdoc/ko/app/appdemo.md#connect-4)가 표시됩니다.
+`appcore` 실행 파일이 다른 위치에 있으면
+[`APPDEMO_APPCORE`](extk-1.2/docs/refdoc/ko/app/appdemo.md#appcore-연동-방법)에 경로를 지정해주세요.
 
 두 버튼은 각각 `appcore`를 인자 없이 실행하고 전용 파이프로
 [표준 입력 명령](extk-1.2/docs/refdoc/ko/app/appcore.md#controls)을 보냅니다.
 `Run appcore`는 `selftest`를, `Connect 4`는 `tcp listen 0`과 `set`을 보냅니다.
-설정을 확인하면 네 채널이 같은 서버 포트에 각각 연결합니다.
+서버가 설정을 확인하면 네 채널이 같은 서버 포트에 각각 연결합니다.
 각 채널은 세션과 순번으로 응답을 구분합니다.
-설정을 바꾸기 전에 네 채널 모두 이전 요청의 응답을 확인하고,
-재접속 전 세션에서 늦게 도착한 응답은 거절합니다.
+설정을 바꾸기 전에 네 채널 모두 이전 요청의 응답을 확인합니다.
+다시 연결하면 이전 세션에서 늦게 도착한 응답은 거절합니다.
 `appcore`의 `WatchNet`은 `IoMux`에 연결 소켓을 최대 16개까지 등록합니다.
 [4채널 구조도](extk-1.2/docs/refdoc/ko/app/appdemo.md#4채널-연동-구조)에서 통신 경로를,
 [순서도](extk-1.2/docs/refdoc/ko/app/appcore.md#4채널-처리-순서)에서 설정 변경 과정을

@@ -9,8 +9,13 @@ Extract `extk-refdoc-web.zip` and open `refdoc/index.html` in a browser. Both ed
 | API reference | `refdoc/ko/api/index.html` | `refdoc/en/api/index.html` |
 | APP Examples | `refdoc/ko/app/index.html` | `refdoc/en/app/index.html` |
 
+Links in published articles that use an old API name such as `EtButton.html` open the new document
+in the same language.
+The generator uses the API rename list in `docs/refdoc/web/redirects.py` to create redirects at the
+old addresses.
+
 - Permanent links open in Korean. The language switcher at the upper right takes you to the corresponding section in the other language. Switching between API and APP preserves your language choice.
-- In the API menu, `libec2 / libex2` groups documents that cover interfaces shared by console and UX applications. Check the **Library** field for individual UX-only features such as the `ExWatch` modal loop. The `libex2 · UX` group covers widgets and display handling, and `libextk` covers shared widgets and toolkit facilities.
+- In the API menu, `libec2 / libex2` groups the API documents shared by console and UX apps. In these documents, check each entry’s **Library** field for UX-only features such as the `ExWatch` modal loop. The `libex2 · UX` group covers UX features such as widgets and display handling, and `libextk` covers shared widgets and the toolkit.
 - The arrows above and below the text open adjacent documents in the same category. Use **Bottom** and **Top** to jump between the ends of a long document.
 - On desktop, the navigation and search field occupy the left 20% and the article occupies the middle 60%. The right 20% is reserved for advertising in `#extk-ad-right`.
 - At 849 px or narrower, use the menu button on the left to open the navigation links. The ad column disappears and the article fills the screen. Long code blocks and tables scroll horizontally.
@@ -18,7 +23,7 @@ Extract `extk-refdoc-web.zip` and open `refdoc/index.html` in a browser. Both ed
 
 ## Code walkthroughs by application
 
-In APP Examples, select an app to open its manual and list of walkthroughs. Choose a chapter from the left menu or search by app name or topic. Use the app name in the breadcrumb to return to the list.
+In APP Examples, select an app to open its manual and walkthrough index. Choose an installment from the left menu or enter an app name or topic in the search field. To return to the index, select the app name in the breadcrumb above the article.
 
 Store each walkthrough under `refdoc/ko/app/` and `refdoc/en/app/` with the app name and a two-digit number, as in `appdemo-01.md`. Use a title such as `# appdemo 01 · 실행 준비와 첫 화면` in Korean and its English counterpart. Add the link to each manual and keep heading levels and order in sync. End each chapter with links to the previous chapter, the app manual, and the next chapter. At either end of the series, link to the app index (`README.md`). The generator checks numbering, contents, and navigation, then places the chapters in order after their manual.
 
@@ -70,7 +75,10 @@ For entries 01–28 it checks each published board URL against the navigation li
 For entry 29, `ref-api.md`, and entry 30, `ref-app.md`, only the index records the board URL.
 Links to unpublished articles and individual sections point to `main` in the public repository.
 
-Links to source files and directories point to `main` in the public repository.
+The selection example in both `extkbldr` manuals opens the bundled `refdoc/examples/selection.xml`.
+The checker verifies both links and compares the copy with `extk-1.2/extkbldr/test/selection.xml`.
+
+Links to other source files and directories point to `main` in the public repository.
 The generator uses `blob/main/` for files and `tree/main/` for directories.
 The checker verifies the URL format without contacting external sites.
 

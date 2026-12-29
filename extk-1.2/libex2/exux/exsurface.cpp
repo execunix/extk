@@ -73,9 +73,12 @@ ExSurface::~ExSurface() noexcept
 uint32 ExSurface::init(ExWidget* parent, const char* name, const ExRect* area)
 {
     closeFrames();
-    frames = std::make_shared<Frames>();
+    auto next = std::make_shared<Frames>();
+    const uint32 status = ExWidget::init(parent, name, area);
+    if (status != 0U) return status;
+    frames = std::move(next);
     drawFunc = ExDrawFunc(this, &ExSurface::draw);
-    return ExWidget::init(parent, name, area);
+    return 0U;
 }
 
 void ExSurface::closeFrames()

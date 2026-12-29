@@ -110,7 +110,7 @@ void close() noexcept override;
 
 **Description**
 
-Closes the stream as [ExStream::close](ExStream.md#close) does. On Windows, a server waiting for a client stops waiting first. On Linux, the stream removes only a FIFO file it created with `create()`. Closing the client end leaves the FIFO file in place. The destructor performs the same cleanup.
+Closes the stream as [ExStream::close](ExStream.md#close) does. On Windows, the server first cancels any pending wait for a client. On Linux, the stream removes only the FIFO file it created with `create()`. Closing the client end leaves the FIFO file in place. The destructor follows the same steps.
 
 **Returns**
 

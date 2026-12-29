@@ -2,7 +2,7 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExMsgFifo.md)
 
-메시지를 순서대로 저장하고 수신자 수명과 이동 병합 규칙을 적용합니다.
+메시지를 순서대로 저장합니다. 수신자의 수명 토큰이 만료된 메시지는 건너뜁니다. 설정에 따라 연속된 포인터 이동 메시지를 하나로 합칠 수 있습니다.
 
 [libex2/extk/exmessage.h](../../../../libex2/extk/exmessage.h) · [libex2/extk/exmessage.cpp](../../../../libex2/extk/exmessage.cpp)
 
@@ -78,7 +78,7 @@ bool seekMessage(ExMsg& em, size_t index = 0) const;
 
 **Returns**
 
-복사하면 `true`, 해당 순번에 유효한 메시지가 없으면 `false`입니다.
+복사에 성공하면 `true`, 지정한 순번에 유효한 메시지가 없으면 `false`를 반환합니다.
 
 **Classification**
 
@@ -150,7 +150,7 @@ uint32 filter(int32 msg_min, int32 msg_max, HWND hwnd);
 
 **Description**
 
-GUI 스레드에서 `exWatchDisp`를 잠근 상태로 호출합니다. 지정한 핸들이 메인 윈도우이면 `hwnd`가 `None`인 메시지도 포함합니다. 조건에 맞는 메시지와 만료된 항목을 즉시 제거하고 나머지 메시지의 순서와 수명 토큰을 유지합니다.
+GUI 스레드에서 `exWatchDisp`를 잠근 상태로 호출합니다. 지정한 핸들이 메인 윈도우의 핸들과 일치하면 `hwnd`가 `None`인 메시지도 포함합니다. 조건에 맞는 메시지와 만료된 항목을 즉시 제거하고 나머지 메시지의 순서와 수명 토큰을 유지합니다.
 
 Windows에서는 내부 큐의 잠금을 푼 뒤 `exWatchDisp`의 잠금을 유지한 채 `PeekMessageW()`로 운영체제 큐에서 대상 메시지를 제거합니다. 이때 같은 GUI 스레드에서 윈도우 프로시저가 실행될 수 있습니다. 지정한 범위 밖의 `WM_QUIT`를 받으면 다시 게시하고 필터링을 마칩니다.
 

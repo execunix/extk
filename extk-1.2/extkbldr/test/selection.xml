@@ -1,0 +1,12 @@
+<Screen w="480" h="200" bg="#ffffff">
+  <ListBox id="list" w="240" h="100"
+           items="zero|one|two|three|four|five|six|seven|eight|nine" selected="7" fontSize="30"/>
+  <ListBox id="reversed" x="240" w="240" h="100"
+           fontSize="30" selected="7" items="zero|one|two|three|four|five|six|seven|eight|nine"/>
+  <ListBox id="fixed" y="100" w="240" h="100"
+           selected="7" itemHeight="45" items="zero|one|two|three|four|five|six|seven|eight|nine"
+           fontSize="30" borderWidth="2"/>
+  <ListBox id="other" x="240" y="100" w="240" h="100"
+           borderWidth="2" fontSize="30" items="zero|one|two|three|four|five|six|seven|eight|nine"
+           itemHeight="45" selected="7"/>
+</Screen>

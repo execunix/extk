@@ -2,7 +2,7 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExTextInput.md)
 
-운영체제 입력기와 내장 자판이 같은 방식으로 조합 표시, 문자열 확정과 취소를 요청합니다. 입력 대상은 확정 전까지 원문을 보존합니다.
+운영체제 입력기와 내장 자판은 같은 이벤트를 사용해 조합 중인 글자를 표시하고 입력을 확정하거나 취소합니다. 입력 대상은 확정 전까지 원문을 유지합니다.
 
 [libex2/exux/extextinput.h](../../../../libex2/exux/extextinput.h) · [libex2/exux/extextinput.cpp](../../../../libex2/exux/extextinput.cpp)
 

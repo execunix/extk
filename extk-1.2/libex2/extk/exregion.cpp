@@ -19,11 +19,12 @@
 
 namespace {
 std::atomic<bool> failed{false};
+std::atomic<bool> invalid{false};
 
 void fail() noexcept
 {
     if (!failed.exchange(true, std::memory_order_acq_rel)) {
-        constexpr char message[] = "EXGL region capacity exceeded, presentation disabled\n";
+        constexpr char message[] = "EXGL region storage failure\n";
 #ifdef _MSC_VER
         const auto written = ::_write(2, message, sizeof(message) - 1);
 #else
@@ -90,6 +91,15 @@ Storage& storage() noexcept
 }
 } // namespace
 
+// Detect failures of temporary regions inside a render without poisoning
+// unrelated frames on other threads or later calls on the same thread.
+thread_local uint64 ExRegion::capacityFailures = 0;
+
+bool ExRegion::invalidPool() noexcept
+{
+    return invalid.load(std::memory_order_acquire);
+}
+
 bool ExRegion::poolFailed() noexcept
 {
     return failed.load(std::memory_order_acquire);
@@ -97,7 +107,7 @@ bool ExRegion::poolFailed() noexcept
 
 ExBox* ExRegion::acquire(int32 minimum, int32& capacity) noexcept
 {
-    if (!poolFailed()) {
+    if (!invalidPool()) {
         auto& pool = storage();
         if (auto* p = pool.small.take(minimum, capacity)) return p;
         if (auto* p = pool.medium.take(minimum, capacity)) return p;
@@ -110,8 +120,11 @@ ExBox* ExRegion::acquire(int32 minimum, int32& capacity) noexcept
 void ExRegion::release(ExBox* ptr) noexcept
 {
     auto& pool = storage();
-    if (!pool.small.put(ptr) && !pool.medium.put(ptr) && !pool.large.put(ptr))
+    if (!pool.small.put(ptr) && !pool.medium.put(ptr) && !pool.large.put(ptr)) {
+        // An invalid return is not a recoverable shortage of free blocks.
+        invalid.store(true, std::memory_order_release);
         fail();
+    }
 }
 
 namespace {
@@ -136,9 +149,8 @@ ExRegion::~ExRegion() noexcept
 
 void ExRegion::clear() noexcept
 {
-    if (work) {
-        work->overflow = false;
-    } else if (boxes != &extent) {
+    overflow = false;
+    if (!work && boxes != &extent) {
         release(boxes);
         boxes = &extent;
         size = 1;
@@ -183,7 +195,7 @@ void ExRegion::copy(const ExRegion& source)
 {
     if (this == &source)
         return;
-    if (work && (overflowed() || source.overflowed() || source.n_boxes > size)) {
+    if (source.overflowed() || (work && (overflowed() || source.n_boxes > size))) {
         failCapacity();
         return;
     }
@@ -192,11 +204,12 @@ void ExRegion::copy(const ExRegion& source)
     } else if (source.n_boxes == 1) {
         setRect(source.extent);
     } else if (reserve(source.n_boxes)) {
+        overflow = false;
         std::copy_n(source.boxes, source.n_boxes, boxes);
         n_boxes = source.n_boxes;
         extent = source.extent;
     } else {
-        clear();
+        failCapacity();
     }
 }
 
@@ -409,10 +422,7 @@ struct ExRegion::Writer {
                 break;
             const int32 top = coordinate(y), bottom = coordinate(next);
             if (top < bottom && !writer.row(a.edges(), b.edges(), op, top, bottom)) {
-                if (target.work)
-                    target.failCapacity();
-                else
-                    target.clear();
+                target.failCapacity();
                 return false;
             }
             y = next;
@@ -424,6 +434,7 @@ struct ExRegion::Writer {
 
 void ExRegion::combine(const ExRegion& other)
 {
+    if (other.overflowed()) return failCapacity();
     if (overflowed() || other.empty() || this == &other)
         return;
     if (n_boxes == 1 && extent.contain(other.extent))
@@ -437,6 +448,7 @@ void ExRegion::combine(const ExRegion& other)
 
 void ExRegion::intersect(const ExRegion& other)
 {
+    if (other.overflowed()) return failCapacity();
     if (overflowed() || empty() || this == &other)
         return;
     if (other.empty() || !ExBox::isIntersect(extent, other.extent)) {
@@ -454,6 +466,7 @@ void ExRegion::intersect(const ExRegion& other)
 
 void ExRegion::subtract(const ExRegion& other)
 {
+    if (other.overflowed()) return failCapacity();
     if (overflowed() || empty() || other.empty() || !ExBox::isIntersect(extent, other.extent))
         return;
     if (this == &other || (other.n_boxes == 1 && other.extent.contain(extent)))
@@ -464,6 +477,7 @@ void ExRegion::subtract(const ExRegion& other)
 
 void ExRegion::x_or(const ExRegion& other)
 {
+    if (other.overflowed()) return failCapacity();
     if (overflowed() || other.empty())
         return;
     if (this == &other)

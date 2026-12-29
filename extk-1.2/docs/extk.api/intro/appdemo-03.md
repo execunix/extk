@@ -59,7 +59,7 @@ uint32 WndMain::onActBtns(ExWidget* widget, ExCbInfo* cbinfo) {
 }
 ```
 
-`tryAddListenerCopy()`는 콜백을 GUI 스레드의 고정 풀 `gWatchGui.cbpool`에 복사합니다. 등록에 실패하면 `initBtn()`이 거짓을 반환하므로 `WndMain::start()`도 초기화를 중단합니다. `start()`는 활성화 정보를 출력하는 캡처 없는 람다도 같은 풀에 등록합니다. 멤버 함수와 일반 함수 등을 `ExCallback`으로 호출해 보는 코드는 [poly_test()](../../../appdemo/src/appdemo.cpp)에서 확인하면 됩니다.
+`tryAddListenerCopy()`는 콜백을 GUI 스레드의 고정 풀 `gWatchGui.cbpool`에 복사합니다. 등록에 실패하면 `initBtn()`이 `false`를 반환하고 `WndMain::start()`가 초기화를 중단합니다. `start()`는 활성화 정보를 출력하는 캡처 없는 람다도 같은 풀에 등록합니다. `ExCallback`으로 멤버 함수와 일반 함수를 호출하는 예제는 [poly_test()](../../../appdemo/src/appdemo.cpp)에서 확인하면 됩니다.
 
 오른쪽 두 번째 버튼 `btns2[1]`도 같은 리스너를 사용합니다. [onActBtns()](../../../appdemo/src/view/wndmain.cpp)는 활성화될 때 [WgtChannels](../../../appdemo/src/view/wgtchannels.cpp)의 `open()` 또는 `close()`를 호출하고 버튼에 `damage()`를 요청합니다. `onDrawBtns()`는 연결 동작을 시작하면 `Disconnect`, 종료하면 `Connect 4`를 그립니다.
 
@@ -147,7 +147,7 @@ backBufUpdater.init(&app, this, &WndMain::updateFrame);
 backBufUpdater.start(DemoAnimation::backDelayMs, DemoAnimation::motionPeriodMs);
 ```
 
-메인 스레드가 25ms 간격으로 버튼의 가로 위치와 배경 오프셋을 계산합니다. GUI 스레드의 [presentFrame()](../../../appdemo/src/view/wndmain.cpp)은 버튼을 옮긴 뒤 `wndBackBuf.damage()`와 `wndBackBuf.flush()`를 호출합니다. `onFlushBackBuf()`가 `wndBackBuf.render()`를 마치면 `wgtBackViewer.damage()`로 뷰어를 갱신합니다. 메인 윈도우를 그릴 때 `onDrawBackBuf()`가 뷰어의 현재 위치에 표면을 놓고 `AppCr::paint_with_alpha(.75)`로 합성합니다. [AppCr](../../../appcommon/appcr.h)는 기본 구성에서 `Exgl`의 별칭이고, `CONF_CAIRO=y`에서는 같은 픽셀 버퍼를 사용하는 Cairo 그리기 객체입니다.
+메인 스레드가 25ms 간격으로 버튼의 가로 위치와 배경 오프셋을 계산합니다. GUI 스레드의 [presentFrame()](../../../appdemo/src/view/wndmain.cpp)은 버튼을 옮긴 뒤 `wndBackBuf.damage()`와 `wndBackBuf.flush()`를 호출합니다. `onFlushBackBuf()`는 `wndBackBuf.render()`가 성공했을 때만 `wgtBackViewer.damage()`로 뷰어 갱신을 요청합니다. 메인 윈도우를 그릴 때 `onDrawBackBuf()`가 뷰어의 현재 위치에 표면을 놓고 `AppCr::paint_with_alpha(.75)`로 합성합니다. [AppCr](../../../appcommon/appcr.h)는 기본 구성에서 `Exgl`의 별칭이고, `CONF_CAIRO=y`에서는 같은 픽셀 버퍼를 사용하는 Cairo 그리기 객체입니다.
 
 글자 애니메이션의 20Hz와 백버퍼의 40Hz는 타이머 설정에서 계산한 호출 빈도입니다. 실제 초당 화면 갱신 횟수는 그리기 비용과 이벤트 처리 시간에 따라 달라집니다.
 
@@ -155,9 +155,11 @@ backBufUpdater.start(DemoAnimation::backDelayMs, DemoAnimation::motionPeriodMs);
 
 `WndMain`은 `WgtSetup`과 자식 위젯을 초기화하고 윈도우에 필터와 핸들러를 미리 등록합니다. `Setup`을 누르면 [showModal()](../../../appdemo/src/view/wgtsetup.cpp)이 `gWatchGui.beginModal()`로 지역 제어 객체를 등록하고 대화상자를 붙입니다. 그 윈도우에 남은 마우스 메시지를 걸러 낸 뒤 `gWatchGui.runModal()`로 입력과 그리기를 계속 처리합니다.
 
+이 앱에서는 `exWatchDisp`가 가리키는 `gWatchGui`만 [모달 루프](../../refdoc/ko/api/ExWatch.md#beginmodal)에 진입합니다. Main Watch에서 대화상자를 열려면 `gWatchGui.post()`로 작업을 전달합니다. 다른 스레드에서도 등록한 핸들로 응답하거나 취소할 수 있습니다.
+
 첫 탭 `TCP`의 `−`와 `+`로 [4채널 통신](../../refdoc/ko/app/appdemo.md#connect-4)의 목표 전송률과 데이터 크기를 조절해보면 됩니다. [WgtPage1::onAdjust()와 onKey()](../../../appdemo/src/view/wgtsetup.cpp)는 마우스와 키보드 입력을 같은 `adjust()` 함수로 처리합니다. 모달 루프에서도 터미널 갱신 타이머가 실행됩니다. 통신 설정을 바꾸면 [WatchNet](../../../appdemo/src/watchnet.h)이 네 채널에서 새 요청을 보류합니다. 이전 응답을 모두 검증하면 [WgtChannels](../../../appdemo/src/view/wgtchannels.cpp)가 `set`을 한 번 보냅니다. 서버가 `SET tcp`로 확인하면 네 채널에서 새 값으로 전송을 재개합니다.
 
-`F2`를 누르면 [Stress Test](../../refdoc/ko/app/appdemo.md#stress-test) 탭이 열립니다. `Off` 상태에서 `Tab`으로 항목을 옮겨 채널당 동시 요청 수, 초당 목표 프레임 수, 반투명 합성 횟수를 미리 정할 수 있습니다. `F2 → End`로 부하 시험을 켠 뒤 `F1`을 누르면 `TCP` 탭에서 전송률을 `Unlimited`까지, 본문 크기를 65,536바이트까지 높일 수 있습니다. `F2 → Home`으로 끄면 부하 시험 전의 전송률과 본문 크기가 복원됩니다. [키보드 조작법](../../refdoc/ko/app/appdemo-04.md#키보드로-열고-닫기)에서 각 키의 동작을 확인하면 됩니다.
+`F2`를 누르면 [Stress Test](../../refdoc/ko/app/appdemo.md#stress-test) 탭이 열립니다. `Off` 상태에서 `Tab`으로 항목 간에 포커스를 옮기며 채널당 동시 요청 수, 초당 목표 프레임 수, 반투명 합성 횟수를 미리 정할 수 있습니다. `F2 → End`로 부하 시험을 켠 뒤 `F1`을 누르면 `TCP` 탭에서 전송률을 `Unlimited`까지, 본문 크기를 65,536바이트까지 높일 수 있습니다. `F2 → Home`으로 끄면 부하 시험 전의 전송률과 본문 크기가 복원됩니다. [키보드 조작법](../../refdoc/ko/app/appdemo-04.md#키보드로-열고-닫기)에서 각 키의 동작을 확인하면 됩니다.
 
 오른쪽 위 닫기 아이콘 `×`와 `Esc`는 `gWatchGui.endModal()`로 `0x3f`를 전달합니다. 모달 호출이 반환되면 대화상자를 숨겨 트리에서 분리합니다. 그동안에도 부하 시험은 계속됩니다. 다음에 열면 새 핸들로 같은 위젯을 재사용하므로 마지막 탭과 설정이 유지됩니다.
 
@@ -171,7 +173,7 @@ backBufUpdater.start(DemoAnimation::backDelayMs, DemoAnimation::motionPeriodMs);
 
 ## 8. 화면 출력 (LcdOut)
 
-버튼은 `initBtn()`에서 `drawFunc`를 `WndMain::onDrawBtns`에 연결합니다. Linux의 [run_window()](../../../appdemo/src/appdemo.cpp)는 메인 윈도우의 `flushFunc`에 `ExFlushFunc(&gLcdOut, &LcdOut::onFlush)`를 지정합니다. [LcdOut::onFlush()](../../../appdemo/src/lcdout.cpp)는 `window->render(painted)`로 그리기를 마친 뒤 최종 갱신 영역을 확인합니다. 처음에 표시한 영역이 비어 있어도 새로 드러난 영역이 생길 수 있기 때문입니다. Cairo 구성의 출력 순서는 다음과 같습니다.
+버튼은 `initBtn()`에서 `drawFunc`를 `WndMain::onDrawBtns`에 연결합니다. Linux의 [run_window()](../../../appdemo/src/appdemo.cpp)는 메인 윈도우의 `flushFunc`에 `ExFlushFunc(&gLcdOut, &LcdOut::onFlush)`를 지정합니다. [LcdOut::onFlush()](../../../appdemo/src/lcdout.cpp)는 `window->render(painted)`가 성공한 뒤 최종 갱신 영역을 확인합니다. 렌더링에 실패하거나 갱신 영역이 비어 있으면 화면 전송을 건너뜁니다. 처음에 표시한 영역이 비어 있어도 새로 드러난 영역이 생길 수 있기 때문입니다. Cairo 구성의 출력 순서는 다음과 같습니다.
 
 ```text
 ExRegion painted
@@ -277,10 +279,12 @@ void registerHello(ExCallbackList& commands) {
 
 ## 10. 내 앱으로 시작하기
 
-1. `appdemo`를 `myapp`으로 복사하고 최상위 `Makefile`의 `SUBDIRS`에 `myapp`을 추가해주세요. 병렬 빌드에서도 코어가 먼저 준비되도록 `myapp: libex2` 의존 관계를 지정해주세요.
-2. `appdemo.cpp`의 예제 호출을 정리하고 설정 파일 이름, FIFO 경로, 사용할 화면·입력 장치와 리소스를 정해주세요.
-3. `gWndMain->start(gWatchApp)`의 초기화 순서와 `flushFunc` 연결은 유지하면서 필요한 위젯과 레이아웃을 구성해주세요.
-4. 통신이나 센서 처리처럼 오래 걸리는 작업은 별도 `ExWatch`에서 실행하고 완료 메시지를 GUI 스레드로 보내주세요.
+1. Linux의 `extk-1.2/`에서 `cp -R appdemo myapp`으로 예제를 복사하고 [최상위 Makefile](../../../Makefile)의 `SUBDIRS := libex2 libextk appdemo` 끝에 `myapp`을 추가해주세요.
+2. 하위 디렉터리에서 `make`를 실행하는 규칙의 첫 줄을 `libex2 libextk appdemo appdemo2 apptetris appkodi appcai myapp:`으로 바꿔주세요. 병렬 빌드에서도 코어가 먼저 준비되도록 `libextk: libex2` 다음 줄에 `myapp: libex2`를 추가해주세요.
+3. `make -n CONF_X11=y myapp`의 출력에 `make -C myapp all`이 있는지 확인한 뒤 `make CONF_X11=y myapp`으로 빌드해주세요. Linux x86-64의 기본 EXGL 디버그 빌드에서는 `out/dbg/myapp_x11_x64_exgl_a.bin`이 생성됩니다.
+4. `appdemo.cpp`의 예제 호출을 정리하고 설정 파일 이름, FIFO 경로, 사용할 화면·입력 장치와 리소스를 정해주세요.
+5. `gWndMain->start(gWatchApp)`의 초기화 순서와 `flushFunc` 연결은 유지하면서 필요한 위젯과 레이아웃을 구성해주세요.
+6. 통신이나 센서 처리처럼 오래 걸리는 작업은 별도 `ExWatch`에서 실행하고 완료 메시지를 GUI 스레드로 보내주세요.
 
 ## 마치며
 

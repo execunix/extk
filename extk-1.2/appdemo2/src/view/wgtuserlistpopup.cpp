@@ -336,7 +336,7 @@ bool WgtUserListPopup::onWheel(const ExMsg& message)
  */
 bool WgtUserListPopup::init(ExWidget* parent)
 {
-    initDialog(parent, "WgtUserListPopup");
+    if (initDialog(parent, "WgtUserListPopup") != 0U) return false;
     drawFunc = ExDrawFunc(this, &WgtUserListPopup::onDraw);
     if (!tryAddListenerCopy(gWatchGui.cbpool,
             ExCallback(this, &WgtUserListPopup::onLayout), Ex_CbLayout)) return false;

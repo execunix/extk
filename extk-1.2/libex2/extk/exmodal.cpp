@@ -6,6 +6,7 @@
 #include "exwatch.h"
 #include "exapp.h"
 #include "exwproc.h"
+#include "excanvas.h"
 
 uint32 ExWatch::guiloop(uint32 hook) {
     ExModalCtrl ctrl;
@@ -79,7 +80,7 @@ bool ExWatch::ownsModalThread() const noexcept {
 ExModalHandle ExWatch::beginModal(ExModalCtrl& ctrl) {
     // Only one loop can consume the process-wide input queue and flush
     // mainWnd. A locked I/O watch must not become a second GUI dispatcher.
-    if (exWatchDisp && exWatchDisp != exWatchMain && this != exWatchDisp) return {};
+    if (exWatchDisp && this != exWatchDisp) return {};
     if (!ownsModalThread() || ctrl.owner || ctrl.id ||
         ctrl.status() != ExModalEnd::Pending) {
         exassert(false && "invalid modal entry");
@@ -154,6 +155,7 @@ bool ExWatch::cancelModal(ExModalHandle handle) {
 }
 
 ExModalResult ExWatch::runModal(ExModalCtrl& ctrl) {
+    if (exWatchDisp && this != exWatchDisp) return {ExModalEnd::Invalid, nullptr};
     if (!ownsModalThread() || ctrl.owner != this || ctrl.running || modalTop != &ctrl) {
         exassert(false && "invalid modal run");
         return {ExModalEnd::Invalid, nullptr};
@@ -181,7 +183,14 @@ ExModalResult ExWatch::runModal(ExModalCtrl& ctrl) {
             flushCallbackWarnings();
             // A nested loop can consume the only wakeup before it sees
             // the message. Still poll I/O once per dispatch budget.
-            (void)iomuxmap.invoke(exMsgList.needsDispatch() ? 0 : timerset.waitAt(ExGetTickCount()));
+            int64 wait = exMsgList.needsDispatch() ? 0 : timerset.waitAt(ExGetTickCount());
+            // Revisit the main window even without new input. Never postpone a timer.
+            if (ExApp::mainWnd) {
+                const auto* const canvas = ExApp::mainWnd->canvas;
+                if (canvas && canvas->frameFailed() && canvas->retryDelay < wait)
+                    wait = canvas->retryDelay;
+            }
+            (void)iomuxmap.invoke(wait);
         }
         flushCallbackWarnings();
     }

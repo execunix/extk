@@ -33,6 +33,8 @@ void setFocused(bool on);
 
 `create()` attaches the field and installs paint and focus handlers. Position it with `setGeometry()` and request keyboard focus with [giveFocus()](ExWindow.md#givefocus). `setFocused()` updates the field’s internal state only. Gaining focus places the caret at the end. The focus-loss handler clears the composition and validates edits.
 
+The constructor sets the background color (`bg`) to `ExTheme::get().surface`, the border width (`borderWidth`) to `1`, and the corner radius (`radius`) to `ExTheme::get().radius`. In XML, `<TextField>` uses these defaults for any of the three attributes you omit.
+
 **Returns**
 
 `create()` returns a field managed by the widget tree. `isFocused()` returns the focus state. `setFocused()` returns no value.
@@ -204,7 +206,7 @@ Call on the GUI thread.
 
 ![The original selection survives preedit. Committing 한 replaces it. Cancellation restores the selection.](img/ExTextInput.svg)
 
-Call after initializing the parent. Delete “홍길동” and press Enter with an empty field to restore the previous value.
+Call `addName()` after initializing the parent widget. Delete “홍길동” and press Enter while the field is empty. The empty value fails validation, so the field displays “홍길동” again.
 
 ```cpp
 #include <exux2.h>

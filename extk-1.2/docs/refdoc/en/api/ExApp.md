@@ -84,7 +84,7 @@ static int32 runGui(ExWatch& gui, int32 (*entry)(void*), void* data = nullptr,
 
 After [`init()`](#init), prepare the Main Watch with `init(max, 0)`. Call on the original thread before creating a window and with the Main Watch unlocked. `runGui()` initializes and locks `gui` before calling `entry`. Do not initialize or lock it again inside `entry`.
 
-During the call, `exWatchMain` processes console, pipe, and socket I/O and communication timers. Both `exWatchDisp` and the default target `exWatchLast` point to `gui`. The GUI thread handles native events, modal loops, widgets, rendering, and GUI timers. Specify `exWatchMain` for common I/O. Use [`enter()`](ExWatch.md#enter) and [`leave()`](ExWatch.md#leave) to access values protected by another watch. Use [`post()`](ExWatch.md#post) for work that must run on that watch’s thread.
+During the call, `exWatchMain` processes console, pipe, and socket I/O and communication timers. Both `exWatchDisp` and the default target `exWatchLast` point to `gui`. The GUI thread handles native events, modal loops, widgets, rendering, and GUI timers. Start [modal loops](ExWatch.md#beginmodal) only on `exWatchDisp`. Specify `exWatchMain` for common I/O. Use [`enter()`](ExWatch.md#enter) and [`leave()`](ExWatch.md#leave) to access values protected by another watch. Use [`post()`](ExWatch.md#post) for work that must run on that watch’s thread.
 
 When `entry` returns, the Main Watch wakes up and stops. If the Main Watch stops first, the caller asks `gui` to stop. The caller joins the GUI thread before restoring the watch pointers and process hook. Unregister devices on the main thread, call `fini()` on the Main Watch, and finish with [`ExApp::fini()`](#fini).
 
@@ -118,7 +118,7 @@ static ExWindow* mainWnd;
 
 **Description**
 
-Ordinary messages with `hwnd` set to `None` use the main window handle at dispatch time. They have no recipient until a window is registered. When a main window exists, the GUI loop calls its `flush()` and then `ExApp::collect()` before waiting. Prepare the canvas and output callback before the first flush. Update other windows explicitly.
+Ordinary messages with `hwnd` set to `None` use the main window handle at dispatch time. They have no recipient until a window is registered. When a main window exists, the GUI loop calls its `flush()` and then `ExApp::collect()` before waiting. Prepare the canvas and output callback before the first flush. The app updates all other `ExWindow` objects explicitly.
 
 Releasing the registered main window handle clears the pointer and requests termination of the loop. If window creation fails and leaves no handle, clear the pointer before destroying the window.
 

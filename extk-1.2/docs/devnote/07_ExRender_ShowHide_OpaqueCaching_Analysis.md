@@ -47,7 +47,7 @@
 3. `startCull()`은 이렇게 모은 `exposeAcc`를 기존 `canvas->update`에 합칩니다.
    [render(painted)](../../libex2/extk/exwindow.cpp)는 윈도우 경계로 자른 결과를 그리기 전에 `painted`에 복사합니다.
 
-따라서 완전히 가려진 패널을 숨겨도 **기존 갱신 요청은 남습니다.** 아래 예제의 첫 번째 숨김 직전에
+따라서 완전히 가려진 패널을 숨겨도 **기존 갱신 요청은 남습니다.** 아래 예제에서 패널을 처음 숨기기 직전에
 `pane.damage(ExBox(2, 2, 3, 3))`를 추가하고 첫 검사를 `painted.equal(ExRegion(ExBox(2, 2, 3, 3)))`으로
 바꿔보면 됩니다. [damage(const ExBox&)](../../libex2/extk/exwidget.cpp)가 요청한 한 픽셀에는 빨간 덮개를 다시 그립니다.
 인자가 없는 `pane.damage()`는 이 장면에서 `visualRgn`이 비어 있어 갱신을 추가하지 않습니다.

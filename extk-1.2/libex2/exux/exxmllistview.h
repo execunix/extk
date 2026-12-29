@@ -23,6 +23,7 @@ public:
 
 protected:
     uint32 onInput(ExCbInfo* cbinfo) override;
+    void textStyleChanged() override;
 
 private:
     struct Model final : ExListModel {

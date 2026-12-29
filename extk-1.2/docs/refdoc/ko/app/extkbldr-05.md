@@ -48,7 +48,7 @@ project=extkbldr/ui/settings-project/settings-demo.xml
 
 `resizeDialog()`는 가로와 세로를 각각 부모 크기 이하로 제한하고 남는 공간을 둘로 나눕니다. 800 × 480에서는 왼쪽 위가 `((800−440)/2, (480−264)/2) = (180, 108)`입니다. 윈도우를 줄이면 배경과 대화상자의 위치를 다시 계산합니다.
 
-편집기로 프로젝트를 열고 `Ctrl+T`를 누르면 [buildProjectTest()](../../../../extkbldr/src/editwin.cpp)가 일반 함수와 링크에 서로 다른 상태 줄 출력을 연결합니다. **일반 콜백 예제**에서는 `showMessage`, **설정 열기**에서는 `main.btnSettings`와 대상 `settings`를 확인해주세요. [프로젝트 시험 코드](../../../../extkbldr/test/project_main.cpp)에서도 열기 전후에 어떤 위젯을 찾을 수 있는지 확인할 수 있습니다.
+편집기로 프로젝트를 열고 `Ctrl+T`를 눌러주세요. [buildProjectTest()](../../../../extkbldr/src/editwin.cpp)는 일반 콜백과 링크를 구분해 상태 줄에 서로 다른 메시지를 표시합니다. **일반 콜백 예제**를 누르면 `showMessage`가, **설정 열기**를 누르면 `main.btnSettings`와 대상 `settings`가 나타납니다. 대화상자를 열기 전후에 어떤 위젯을 찾을 수 있는지는 [프로젝트 시험 코드](../../../../extkbldr/test/project_main.cpp)에서 확인하면 됩니다.
 
 ## 마치며
 

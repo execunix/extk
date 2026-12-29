@@ -8,10 +8,12 @@
 
 #include "excore.h"
 
-inline void exSetLabelFont(Exgl& cr, double size)
+inline bool exSetLabelFont(Exgl& cr, const ExRes& resources, double size)
 {
-    cr.set_font(ExRes::get().font(""), size);
+    auto* const face = resources.font("");
+    if (!face) return false;
+    cr.set_font(face, size);
+    return true;
 }
-
 
 #endif//__exlabel_p_h__

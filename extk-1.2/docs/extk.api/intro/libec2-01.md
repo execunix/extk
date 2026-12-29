@@ -127,7 +127,7 @@ ExFiniProcess()                  // 프로세스 등록 해제
 | --- | --- |
 | `exWatchMain` | `ExInitProcess()`에 넘긴 Main Watch |
 | `exWatchLast` | 같은 Main Watch. `ExTimer::init(nullptr, …)`의 기본 대상 |
-| `exWatchDisp` | `nullptr`. GUI 메시지를 처리할 Watch가 없음 |
+| `exWatchDisp` | `nullptr`. GUI 메시지를 처리할 워치가 없음 |
 
 ## 4. 기본 타입과 유틸리티
 

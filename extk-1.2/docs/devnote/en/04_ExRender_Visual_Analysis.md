@@ -46,7 +46,7 @@ The panel is 300 pixels, and the opaque child 36 pixels and the cover 100 pixels
 | --- | --- | --- |
 | `Scene(false)` | `ExWindow` to `visualRgn` | Draws a green background on 164 pixels minus both the child and the cover. |
 | Internal drawing of `Scene(true)` | `visualRgn` computed from a panel-only canvas | Draws a green background on the 264 pixels minus the inner child. The child then fills in 36 pixels. |
-| Parental synthesis of `Scene(true)` | [ExCanvas::copyRgn](../../../libex2/extk/excanvas.h) | Get 200 pixels minus the outer cover only. This includes the blue child 36 pixels. |
+| Compositing onto the parent in `Scene(true)` | [ExCanvas::copyRgn](../../../libex2/extk/excanvas.h) | Excluding only the external cover leaves 200 pixels, including all 36 pixels of the blue child. |
 
 Previous implementations used `visualRgn` both when drawing inside the panel and when composing in `ExWindow`.
 `8eb306e` to [`Culling4ST::layer()`](../../../libex2/extk/exrender.cpp) first store the outer cover minus the area to `copyRgn`,
@@ -114,17 +114,17 @@ If we change the sibling order, we restore it to 300 pixels, then move the panel
 In the current code, we have identified 100 pixels when we change the order, and 219 pixels when we move.
 The app's output range was calculated based on the clip specified by `LcdOut::onFlush()`. The actual volume of the device must be measured separately.
 
-[`ExRender::render()`](../../../libex2/extk/exrender.cpp) combines the results of the screening calculation with the existing damage region and cuts it to the window boundary.
+[`ExRender::render()`](../../../libex2/extk/exrender.cpp) combines the result of occlusion culling with the existing damage region and clips it to the window bounds.
 The renderer copies the result to `painted` before drawing clears `update`. Pass a [separate `ExRegion`](../../../libex2/extk/exrender.h).
-Check `painted.empty()` to see whether any pixels remain to present. Depending on the storage, [setEmpty()](../../../libex2/extk/exregion.h#L127-L135) calls `clear()` or sets only `n_boxes` to zero.
-The old `extent` may remain.
+After a successful frame, check `painted.empty()` to see whether any pixels remain to present.
+[setEmpty()](../../../libex2/extk/exregion.h#L130-L132) calls `clear()` to reset the rectangle count, bounds, and overflow flag.
 
-If the update region exceeds caller-supplied storage, [ExRender](../../../libex2/extk/exrender.cpp#L145-L185) replaces `update` with the full widget extent for a private canvas or the full window extent for a window canvas. Check [ExRegion::overflowed()](../../../libex2/extk/exregion.h#L37-L71) for overflow in other regions.
+If the update region exceeds caller-supplied storage, [ExRender](../../../libex2/extk/exrender.cpp#L146-L238) replaces `update` with the full widget extent for a private canvas or the full window extent for a window canvas. Check [ExRegion::overflowed()](../../../libex2/extk/exregion.h#L74) for overflow in other regions.
 
 ---
 ## 4. Reproducing the test scene
 
-The diagnostic program below includes [render.cpp](../../../libex2/exux/tests/render.cpp) once to reuse `Scene`, which is local to the test file.
+The diagnostic program below includes [render.cpp](../../../libex2/exux/tests/render.cpp) once so it can use `Scene` outside the test file that defines it.
 
 The test includes `<exux2.h>` from [drawing.h](../../../libex2/exux/tests/exgl/drawing.h) and uses `ExButton` and `ExHost`, so link `libextk` before `libex2`. For an application, use `<extk2.h>` as in the [standalone example](02_ExRender_OwnGC_Analysis.md#3-standalone-example).
 

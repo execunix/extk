@@ -43,10 +43,10 @@ This note traces the addition of `ExStream`, `ExSocket`, `ExSerial`, and `ExIoOv
 
 We have reviewed how to combine network and other communication functions into the `ExBind` family. We decided to take advantage of the existing `ExWatch` and life management features, but first set the name and thread specific responsibilities.
 
-- I have avoided `ExBind` and set it to `ExStream` and `ExSocket` because it conflicts with `bind(2)` in the **Name:** socket API. For the same reason, we kept the filename `exlink.h` for the lifetime management class `ExLink`.
+- **Naming** — To avoid a conflict with the socket API’s `bind(2)`, we chose `ExStream` and `ExSocket` over `ExBind`. For the same reason, we kept `exlink.h` as the filename for the lifetime management class `ExLink`.
 - **Current Base:** I/O ready notification (`ExWatch::ioAdd()`), `ExWatch` that can be written as a dedicated thread, `ExPostMessage()` that can be sent to GUI thread, `ExTimer` for time limit, and `ExLink` for subscription and release.
 - **Issue:** thread boundary, Linux readiness and Windows overlapped difference, `WaitForMultipleObjects`'s 64 limit, write buffer's upper limit, reverse pressure, and blocking function `getaddrinfo`.
-- Owning **Layers:** fd and dividing watch registration into `ExIoHandle`, byte stream common interface `ExStream`, and the upper layer that divides message boundaries. If you think of devices like i.MX, you need serials and IPCs before TCP.
+- **Layering** — `ExIoHandle` owns the file descriptor and ties watch registration to its lifetime. `ExStream` provides a common byte stream interface. A higher layer identifies message boundaries. For devices such as i.MX, the design prioritized serial communication and IPC ahead of TCP.
 - **External library:** asio or libuv took its own event loop and did not spend much money to merge it with `ExWatch`.
 
 ### 1.2. Embedded performance standards
@@ -82,13 +82,13 @@ We have reviewed how to combine network and other communication functions into t
 - When the **Back Pressure:** input reaches the limit, it stops reading, and when the output exceeds the limit, `ENOBUFS` is rejected. `flushAndClose()` sends the remaining output and closes it.
 - **socket:** `ExSockAddr::parse()` receives only the numeric address, and the blocking `resolve()` is annotated. `send(MSG_NOSIGNAL)` blocks SIGPIPE and rejects connections that are not received by receiver. Because the watch keeps waking up.
 - **Problems found in the test:** At the first time registration, the event to be monitored was registered as 0, and non-blocking reading from tty to `VMIN=0` returned 0 and misidentified as EOF. Both are repaired.
-- **Loose Type Inspection:** `link()` was compiled when the first argument in callback passed only as a `ExIoHandle` derivative, and then connected to `ExServer` with a method that received `ExStream*`. I have written a test and actually made this mistake. Enhanced background for type checking later when connecting from `ExGateOf`.
+- **Loose type checking** — `link()` checked only whether the first callback argument pointed to a type derived from `ExIoHandle`. The compiler even accepted an `ExServer` connected to a method that took `ExStream*`. We made this mistake while writing a test, which prompted stricter type checks when connecting callbacks in `ExGateOf`.
 
 ### 2.2. Name and type theorem
 
 | Change | Rationale |
 | --- | --- |
-| `ExOsFd` → `ExIoFd`, `ExIoFdNone` added | The API that receives this type is `ioAdd()`, `ioMod()`, `ioDel()` and `ExIoHandle`, so the I/O family name is correct. The value "No Handle" (Linux `-1`, Windows `nullptr`) was defined only once in [excompat.h](../../../libex2/excu/excompat.h#L45). |
+| `ExOsFd` → `ExIoFd`, `ExIoFdNone` added | The API that receives this type is `ioAdd()`, `ioMod()`, `ioDel()` and `ExIoHandle`, so the I/O family name is correct. The value "No Handle" (Linux `-1`, Windows `nullptr`) was defined only once in [excompat.h](../../../libex2/excu/excompat.h#L42-L49). |
 | `ExIoHandle` does not inherit from `ExIoFd` but is a member of it. | `ExIoFd` is not owned and `ExIoHandle` owns and closes fd. If you inherit, fd will exit with slicing, and the handle will unregister without knowing it. |
 | It does not have an implicit `operator ExIoFd()`. | `::close(stream)`, `watch->ioDel(stream)`, and `if (stream)` are compiled to break the immutable conditions of watch enrollment and closure. Remove explicitly with `getHandle()`. |
 | `ExLifetime` → `ExLife`, `ExWeakLifetime` → `ExWeakLife` | Weak names were written 53 times in the public API parameter. Like `shared_ptr`/`weak_ptr`, it was prefixed with the same root. `Lifespan` does not take the length of a period. |
@@ -114,8 +114,8 @@ We separated the Windows-only code into `#ifdef WIN32` to support Windows as wel
 
 - **File/pipe/serial port:** overlapped I/O. Continue reading and writing one by one and leave a 16 KiB staging buffer each. `ExSerial` sets DCB and COMMTIMEOUTS.
 - Convert network events in **socket:** `WSAEventSelect` to EPOLL bits and treat them as Linux-like paths. Replace Winsock errors with errno values.
-- Instead of overriding **Replaceable procedure:** virtual function `onIo()`, the derived class replaces the input/output procedure with [setIoProc()](../../../libex2/excu/exstream.h#L148) and the standby procedure with [setWaitProc()](../../../libex2/excu/exstream.h#L153) at any time. `ExStream`'s basic procedures are divided into `onReady()` (preparation) and `onOverlapped()` (completed), and the derived class can call these functions from its own procedures and write buffering as it is.
-- If there is no event for the time specified by **Standby timer:** [setWaitTimeout()](../../../libex2/excu/exstream.h#L123), the wait procedure sends `ExIoEvent::Timeout`.
+- **Replaceable procedures** — A derived class can replace the I/O procedure with [setIoProc()](../../../libex2/excu/exstream.h#L148) and the wait procedure with [setWaitProc()](../../../libex2/excu/exstream.h#L153) at any time without overriding the virtual function `onIo()`. `ExStream` provides `onReady()` for readiness events and `onOverlapped()` for completion events. Derived classes can call them from their own procedures to reuse the buffering logic.
+- **Wait timer** — When no event arrives within the interval set by [setWaitTimeout()](../../../libex2/excu/exstream.h#L123), the wait procedure sends `ExIoEvent::Timeout`.
 - **ExSlot:** In this operation, we changed `ExIoHandle::Slot` to `ExSlot` and moved it to `exlink.h`.
 
 ### 2.6. Data loss notification and framer reentry protection
@@ -142,7 +142,7 @@ Windows code was mixed with `ExStream`, so there was no way to test it on Linux.
 
 - **[ExIoOverlap](../../../libex2/excu/exoverlap.h#L24):** State machine containing staging buffer, offset, rest of short write, 0 bytes read retry, and cancel queue. There is no OS object and it compiles on all platforms.
 - **Port Interface:** Defines startup, completion confirmation, results, cancellation, event settings and resets, and waits. The implementation for Windows is [ExIoOverlapWin32](../../../libex2/excu/exoverlap.h#L116), and Linux test uses a fake port.
-- When you call `write()` outside of **Found and fixed bug:** callback, `WriteFile` resets the shared event and the watch doesn't wake up. The engine remembers these results and then resets the event when it starts the next task. If you reverse this modification, you also see that the [The Overlap Test](../../../libex2/exux/tests/overlap.cpp) fails.
+- **Missed wakeup** — When the app called `write()` outside a callback, `WriteFile` reset the shared event just after the engine collected a completed read. The watch never woke up. The engine now remembers the result and signals the event again when it starts the next operation. Reverting the fix caused the [overlapped I/O test](../../../libex2/exux/tests/overlap.cpp) to fail.
 - The ring buffer, which we reviewed together with **tmemfifo theorem:**, contained function-specific annotations and `is_trivially_copyable` tests. The single elements `push` and `pull` only assert for performance, and buffer status checks have been documented as the caller's duty.
 
 ---
@@ -159,21 +159,21 @@ The receiver and framer were initially `ExIoHandle::Slot`, then `ExSlot`, and no
 
 ### 3.1. Storage and output limits
 
-Both `libec2` and `libex2` build the [same stream implementation](../../../libex2/excu/exstream.cpp). Call [`prepareBuffers()`](../../../libex2/excu/exstream.h#L357-L381) on an idle stream with no unread input. Passing capacities allocates storage in the stream. Passing `Buffers` borrows the caller’s arrays. Borrowed storage survives closing and reopening and must remain valid until replacement or destruction. Failed preparation preserves the previous buffers and counters.
+Both `libec2` and `libex2` build the [same stream implementation](../../../libex2/excu/exstream.cpp). Call [`prepareBuffers()`](../../../libex2/excu/exstream.h#L360-L370) on an idle stream with no unread input. Passing capacities allocates storage in the stream. Passing `Buffers` borrows the caller’s arrays. Borrowed storage survives closing and reopening and must remain valid until replacement or destruction. Failed preparation preserves the previous buffers and counters.
 
 | Situation | Behavior |
 | --- | --- |
-| Output backlog | If a write exceeds the configured queue limit, [`write()`](../../../libex2/excu/exstream.cpp#L854-L916) returns `false`, sets `ENOBUFS`, and increments `outputOverflows()`. `peakPending()` counts peak queued bytes, and `peakRecords()` counts peak queued datagrams. |
-| Work per flush | Each [output pass](../../../libex2/excu/exstream.cpp#L1062-L1134) allows up to 64 KiB and 64 write attempts. A datagram that exceeds the remaining byte budget waits for the next pass. |
+| Output backlog | If a write exceeds the configured queue limit, [`write()`](../../../libex2/excu/exstream.cpp#L853-L914) returns `false`, sets `ENOBUFS`, and increments `outputOverflows()`. `peakPending()` counts peak queued bytes, and `peakRecords()` counts peak queued datagrams. |
+| Work per flush | Each [output pass](../../../libex2/excu/exstream.cpp#L1060-L1135) allows up to 64 KiB and 64 write attempts. A datagram that exceeds the remaining byte budget waits for the next pass. |
 | UDP destination change | [`ExDatagram`](../../../libex2/excu/exsocket.h#L94-L130) saves the length and destination at enqueue time. `setPeer()` affects subsequent `write()` calls. `sendTo()` bypasses the queue. Check `pendingRecords()` because even a zero-length datagram occupies a slot. |
 
 ### 3.2. Resuming reads and checking lifetimes after callbacks
 
-When read or write interest changes, the [Windows socket path](../../../libex2/excu/exstream.cpp#L263-L291) updates `WSAEventSelect` and rechecks the enabled directions. The [overlapped path](../../../libex2/excu/exstream.cpp#L1235-L1250) for files, pipes, and serial ports stops issuing reads when the input ring fills. It signals the event to resume reading even when a later `read()` or `skip()` frees space.
+When read or write interest changes, the [Windows socket path](../../../libex2/excu/exstream.cpp#L263-L298) updates `WSAEventSelect` and rechecks the enabled directions. The [overlapped path](../../../libex2/excu/exstream.cpp#L1235-L1250) for files, pipes, and serial ports stops issuing reads when the input ring fills. It signals the event to resume reading even when a later `read()` or `skip()` frees space.
 
-After a callback, [`ExIoHandle::emit()`](../../../libex2/excu/exstream.cpp#L337-L341) checks that the gate survived and the handle’s registration number still matches. If the callback closes and reopens the stream with the same descriptor number, the old EOF cannot close the new connection. When a callback throws during [packet delivery](../../../libex2/excu/exstream.cpp#L1148-L1210), cleanup applies the framer’s deferred close or discards the unread part of the current packet only if the stream survived.
+After a callback, [`ExIoHandle::emit()`](../../../libex2/excu/exstream.cpp#L337-L341) checks that the gate survived and the handle’s registration number still matches. If the callback closes and reopens the stream with the same descriptor number, the old EOF cannot close the new connection. When a callback throws during [packet delivery](../../../libex2/excu/exstream.cpp#L1148-L1221), cleanup applies the framer’s deferred close or discards the unread part of the current packet only if the stream survived.
 
-The [fixed-buffer tests](../../../appdemo/tests/stream_fixed.cpp) check per-datagram destinations and output limits. The [stream tests](../../../libex2/exux/tests/stream.cpp#L169-L250) cover descriptor reuse and callback exceptions.
+The [fixed-buffer tests](../../../appdemo/tests/stream_fixed.cpp) check per-datagram destinations and output limits. The [stream tests](../../../libex2/exux/tests/stream.cpp#L171-L245) cover descriptor reuse and callback exceptions.
 
 ---
 ## 4. Remaining work
@@ -184,4 +184,4 @@ The [fixed-buffer tests](../../../appdemo/tests/stream_fixed.cpp) check per-data
 | Stream Features | `shutdownWrite()` (half-close), `pauseInput()`/`resumeInput()`, read span without copy is a candidate. |
 | Datagram input | `setPeer()` leaves input unfiltered. To accept packets from a specific sender, check the address with `getSender()`. |
 | Higher-level features | Apps use a [shared protocol](../../../appcore/src/protocol.h) to match requests and responses. Automatic reconnection, asynchronous name resolution, and cross-thread writes remain candidates for the stream layer. |
-| Windows Validation | At the time, Windows code only cross-compiled with MinGW. You need to re-register `WSAEventSelect` to make sure it behaves like a level trigger in real Windows. The `ExIoFifo`'s named pipe behavior and the number of handles per watch are also checked. [Current implementation](../../refdoc/en/api/ExWatch.md#init) gets up to 64 spaces on the core and up to 63 on the watch that allows modal loops, each with a space to wake up. When the stream is high, IOCP backends are reviewed. |
+| Tests on Windows hardware | At the time, testing of the Windows code stopped at cross-compilation with MinGW. On Windows, check whether registering `WSAEventSelect` again produces level-triggered behavior. Also check named pipes in `ExIoFifo` and the handle limit per watch. The [current implementation](../../refdoc/en/api/ExWatch.md#init) provides up to 64 slots in the core and up to 63 on a watch that allows modal loops. Both reserve one slot for wakeups. Consider an IOCP backend for larger numbers of streams. |

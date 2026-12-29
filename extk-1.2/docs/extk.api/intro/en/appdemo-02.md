@@ -89,7 +89,7 @@ return ExWatch::init(16UL, 32U*1024U*1024UL);
 
 ## 3. Startup sequence
 
-In GUI mode on Linux, [main()](../../../../appdemo/src/appdemo.cpp) designates Main Watch as `ExApp::init()` and calls `gWatchApp.runApp()`. When the main thread prepares the environment and resources and calls `ExApp::runGui()`, `gWatchGui.runGui()` runs in the new GUI thread.
+In GUI mode on Linux, [main()](../../../../appdemo/src/appdemo.cpp) registers the Main Watch with `ExApp::init()` and calls `gWatchApp.runApp()`. The main thread prepares the environment and resources, then calls `ExApp::runGui()`. The new GUI thread runs `gWatchGui.runGui()`.
 
 ```text
 Main  ExApp::init(&gWatchApp, argc, argv) → gWatchApp.runApp()
@@ -104,11 +104,11 @@ Gui   gWatchGui.runGui() → run_window(*this)
 
 If `initEnv()` or `initRes()` fails, the GUI thread will not start. If both functions are successful, `gWatchApp.startup()` prepares standard input, command FIFO and timer. The GUI thread opens the screen device in `gWatchGui.startup()` and prepares the output surface in `gLcdOut.init()`. When both steps are complete, set `gWatchGui.ready` to `true`.
 
-The main thread calls `ExApp::runGui()` without holding the lock of Main Watch. The GUI thread grabs the lock of `gWatchGui` and enters `WatchGui::runGui()`.
+The main thread calls `ExApp::runGui()` without holding the Main Watch lock. The GUI thread acquires the `gWatchGui` lock before entering `WatchGui::runGui()`.
 
 ### 3.1. Linux watchdog refresh timer
 
-[WatchApp::startup()](../../../../appdemo/src/watch.cpp) calls `gWatchdog.init()` on Linux. If [Watchdog::init()](../../../../appdemo/src/wdmgr.cpp) opens `/dev/watchdog` and succeeds in setting the device's timeout with `WDIOC_SETTIMEOUT`, register the timer with Main Watch in the following two lines:
+On Linux, [WatchApp::startup()](../../../../appdemo/src/watch.cpp) calls `gWatchdog.init()`. If [Watchdog::init()](../../../../appdemo/src/wdmgr.cpp) opens `/dev/watchdog` and sets the device timeout with `WDIOC_SETTIMEOUT`, the next two lines register a timer with the Main Watch.
 
 ```cpp
 wdtimer.init(exWatchMain, this, &Watchdog::on_alive);
@@ -218,7 +218,7 @@ uint32 WatchApp::onStorageEvent(ExWatch*, const epoll_event*)
 }
 ```
 
-`ioAdd()` keeps the address of the callback, so it uses `wakeHandler` and `storageHandler` as members of [`WatchApp`](../../../../appdemo/src/watch.h). When you are notified of a directory change, `FindNextChangeNotification()` requests the following notification. On exit, `finiIomux()` cleans up the two timer, unmonitors them with `ioDel()`, and then closes each handle with `CloseHandle()` and `FindCloseChangeNotification()`.
+Because `ioAdd()` stores the callback address, the app uses the `wakeHandler` and `storageHandler` members of [`WatchApp`](../../../../appdemo/src/watch.h). After a directory change, `FindNextChangeNotification()` requests the next notification. On shutdown, `finiIomux()` cleans up both timers, stops monitoring the handles with `ioDel()`, and closes them with `CloseHandle()` and `FindCloseChangeNotification()`.
 
 ## 5. Forwarding commands and resuming input monitoring
 
@@ -252,7 +252,7 @@ uint32 WatchApp::on_cmdline(ExWatch*, const epoll_event* ev)
 
 On the main thread, `deliveries.send(input)` uses `gWatchGui.post()` to request processing on the GUI thread. Since `post()` passes the buffer address, the main thread temporarily unregisters the input with `Ex_Remove`. After the GUI callback posts completion, `WatchApp::resume()` registers the input again on the main thread. In either direction, if the destination queue is full, a timer on the sender retries pending posts in order every 1 ms. At end of input, the last command runs and the input remains unregistered.
 
-The process by which two inputs share one command record can be verified in [appdemo Code Description 06 episodes](../../../refdoc/en/app/appdemo-06.md).
+See [part 06 of the appdemo code walkthrough](../../../refdoc/en/app/appdemo-06.md) for how both input sources share a command history.
 
 ## 6. Shutdown sequence
 
@@ -276,7 +276,7 @@ The sequence above shows what happens when `halt` ends the GUI loop on Linux. If
 
 ## Wrapping up
 
-The two threads exchange commands and completion notifications using `post()`. The GUI can continue processing input and drawing even when only part of a line has arrived on stdin. At shutdown, the GUI thread that created the windows cleans them up first, so the main thread can then release shared resources.
+The two threads exchange commands and completion notifications with `post()`. Even when only part of a command has arrived on standard input, the GUI thread keeps handling input and drawing. At shutdown, the GUI thread cleans up the windows it created before the main thread releases shared resources.
 
 The next article explores patterns you can reuse from [appdemo's widgets and command handlers](appdemo-03.md). Thank you for reading.
 

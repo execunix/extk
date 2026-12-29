@@ -39,7 +39,7 @@ Move **Apply** into the `status` panel on the right. If the button’s top left 
 
 ## When placement does not start
 
-If the editor is in test mode, press `Ctrl+T` to return to design mode. Reduced scales allow selection but disable moves and resizing. At 100%, choose `Button` in the palette and click once. When both dimensions of the creation rectangle are below 6, `defaultSize()` supplies the initial size and `addWidget()` inserts the widget into the container at the press point.
+If the editor is in test mode, press `Ctrl+T` to return to design mode. When zoomed out, you can select widgets but cannot move or resize them. Set the zoom to 100%, choose `Button` in the palette, and click the canvas once. When both dimensions of the creation rectangle are below 6, `defaultSize()` supplies the initial size and `addWidget()` inserts the widget into the container at the press point.
 
 ## Wrapping up
 

@@ -8,7 +8,9 @@ Handle row selection and scrolling in a list view. The list view reuses the visi
 
 Inherits from [ExWidget](ExWidget.md).
 
-When drawing each row with EXGL, the list view gets the label from [`getItemText()`](#getitemtext) and the font from `ExRes::get().font("")`. Without a font, only the row background appears. Set the default font before drawing, as in the [PNG example](README.md#examples). When using a [bitmap pack](../app/appdemo.md#exgl), load it with `exglLoadFonts()` and check coverage with `exglHasGlyphs()` before starting any drawing threads.
+When drawing each row with EXGL, the list view gets the label from [`getItemText()`](#getitemtext). When you [render an XML screen to PNG](../app/extkbldr.md#check-the-camera-selection-and-placement-tool), the list view uses the document’s default font for the up and down button labels and the item names. A `font` setting in XML overrides the default for item names only.
+
+A list view without document-specific resources looks up the default font with `ExRes::get().font("")`. If the requested font is missing, the list view tries the default font and then the EXGL font. Without a usable font, only the row background appears. Set the default font before drawing, as in the [PNG example](README.md#examples). When using a [bitmap pack](../app/appdemo.md#exgl), load it with `exglLoadFonts()` and check coverage with `exglHasGlyphs()` before starting any drawing threads.
 
 [`CbSelect`](#cbselect) · [`init`](#init) · [`setModel`](#setmodel) · [`setItems`](#setitems) · [`refresh`](#refresh) · [`getCount`](#getcount) · [`getItemText`](#getitemtext) · [`maxOffset`](#maxoffset) · [`getOffset`](#getoffset) · [`setOffset`](#setoffset) · [`scrollBy`](#scrollby) · [`getSelect`](#getselect) · [`setSelect`](#setselect) · [`moveSelect`](#moveselect) · [`onKeyDown`](#onkeydown)
 
@@ -53,7 +55,7 @@ Initialize the list view, reusable rows, and scrollbar.
 ```cpp
 #include <exux2.h>
 
-void init(ExWidget* parent, const char* name = "ExListView", int32 visibleRows = 7);
+uint32 init(ExWidget* parent, const char* name = "ExListView", int32 visibleRows = 7);
 ```
 
 **Arguments**
@@ -71,10 +73,11 @@ void init(ExWidget* parent, const char* name = "ExListView", int32 visibleRows =
 Creates the requested number of row widgets, a track, and up and down buttons, then registers input and layout listeners. Set the list view size with `layout()` during the parent's layout pass. Reinitializing the same object after `destroy()` retains its model or array, selection, and offset. Detach the data with `setModel(nullptr)` before it expires and assign the data again after reinitializing the list.
 
 The XML tag `<ListView>` creates an `ExXmlListView`. It owns the items and provides access to the internal `ExListView` with `view()`.
+Only explicit `font`, `fontSize`, and `fg` values affect row text. Clearing each setting restores the default font, 14 px size, or white text, respectively. The scroll buttons and track keep their appearance.
 
 **Returns**
 
-No return value.
+Returns `0` on success or `1` if the list is already initialized or if naming the widget, initializing children, or registering listeners fails. On failure it detaches newly created children. Call `destroy()` before reinitializing the same object.
 
 **Classification**
 
@@ -175,7 +178,7 @@ void refresh();
 
 **Description**
 
-Reads `rowCount()` again when using a model, or retains the count passed to `setItems()` when using a string array. If the row count decreases, the view adjusts the selection and offset to keep them in range. An empty list has a selection of `-1`. Requests a redraw and sends `CbSelect` only if the selected index changed.
+Reads `rowCount()` again when using a model, or retains the count passed to `setItems()` when using a string array. If the row count decreases, the view adjusts the selection and offset to keep them in range. An empty list view has a selection index of `-1`. The view requests a redraw. It sends `CbSelect` only if the index changed.
 
 **Returns**
 
@@ -211,7 +214,7 @@ The count includes items outside the visible area. The list does not query the m
 
 **Returns**
 
-The most recently recorded item count, or `0` for an empty list.
+The most recently recorded item count, or `0` for an empty list view.
 
 **Classification**
 
@@ -223,7 +226,7 @@ Widgets and display. Use on the GUI thread.
 
 ## getItemText
 
-Get the text of an item in the full list.
+Get the text at the specified index in the full list of items.
 
 **Synopsis**
 
@@ -307,11 +310,11 @@ int32 getOffset() const noexcept;
 
 **Description**
 
-The list tracks the scroll position in rows relative to the full list. Counting the top row as `0`, the data index for visible row `i` is `getOffset() + i`.
+The list view measures the scroll position in rows from the first item. Counting the top visible row as `0`, the data index for visible row `i` is `getOffset() + i`.
 
 **Returns**
 
-The current offset from `0` through `maxOffset()`, or `0` for an empty list.
+The current offset from `0` through `maxOffset()`, or `0` for an empty list view.
 
 **Classification**
 
@@ -439,7 +442,7 @@ void setSelect(int32 index);
 
 **Arguments**
 
-- `index` — The item index in the full list. For a nonempty list, the view clamps it to the range from `0` through `getCount() - 1`.
+- `index` — The index of the item to select in the full list. For a nonempty list, the view clamps it to the range from `0` through `getCount() - 1`.
 
 **Library**
 
@@ -447,7 +450,7 @@ void setSelect(int32 index);
 
 **Description**
 
-Passing `-1` selects the first item in a nonempty list. An empty list keeps a selection of `-1`. Setting the same index again still scrolls the item into view if needed. If the selection changes, the list sends `CbSelect` after adjusting the offset.
+Passing `-1` selects the first item in a nonempty list view. If the view is empty, the selection index stays at `-1`. Setting the same index again still scrolls the item into view if needed. If the selection changes, the list sends `CbSelect` after adjusting the offset.
 
 **Returns**
 
@@ -483,7 +486,7 @@ void moveSelect(int32 delta);
 
 **Description**
 
-Does nothing for an empty list. If there is no selection, selects the topmost visible item regardless of the requested displacement. Otherwise, limits movement to the ends of the list and applies the selection with `setSelect()`.
+Does nothing if the list view is empty. If there is no selection, selects the topmost visible item regardless of the requested displacement. Otherwise, limits movement to the ends of the list and applies the selection with `setSelect()`.
 
 **Returns**
 
@@ -523,7 +526,7 @@ Call from the key handler of a window or popup. `VK_UP` and `VK_DOWN` call `move
 
 **Returns**
 
-`Ex_Break` for a supported navigation key, even in an empty list. Returns `Ex_Continue` for other keys.
+`Ex_Break` for a supported navigation key, even if the list view is empty. Returns `Ex_Continue` for other keys.
 
 **Classification**
 
@@ -549,7 +552,7 @@ struct CityList : ExListView {
     void setup(ExWidget& parent, ExRect bounds) {
         // Keep the array alive after the function returns. The list does not copy it.
         static const char* const cities[] = {"Seoul", "Busan", "Daegu", "Gwangju", "Jeju"};
-        init(&parent, "cities", 3);
+        if (init(&parent, "cities", 3) != 0U) return;
         layout(bounds);
         setItems(cities, static_cast<int32>(std::size(cities)));
         link(this, &CityList::onSelection, CbSelect);

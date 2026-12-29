@@ -14,7 +14,7 @@
 
 ## 왼쪽 벽에서 회전하기
 
-Linux x86-64 X11 환경의 Bash에서 `extk-1.2/`를 기준으로 [01편](apptetris-01.md)의 실행 파일을 시작해주세요.
+Linux x86-64의 X11 데스크톱에서 Bash를 열고 `extk-1.2/`로 이동해주세요. [01편](apptetris-01.md)에서 만든 실행 파일을 아래 명령으로 실행해주세요.
 
 ```sh
 ./out/dbg/apptetris_x11_x64_a.bin --seed 7

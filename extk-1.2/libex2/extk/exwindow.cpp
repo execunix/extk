@@ -625,12 +625,12 @@ ExWidget* ExWindow::moveFocus(uint32 dir) { // sample
 
 uint32 ExWindow::render() {
     ExRender::render(canvas, this);
-    return 0;
+    return canvas->frameFailed() ? 1U : 0U;
 }
 
 uint32 ExWindow::render(ExRegion& painted) {
     ExRender::render(canvas, this, &painted);
-    return 0;
+    return canvas->frameFailed() ? 1U : 0U;
 }
 
 uint32 ExWindow::flush() {
@@ -652,15 +652,14 @@ uint32 ExWindow::paint() {
 
 void ExWindow::onExFlush(ExWindow* window, const ExRegion* updateRgn) {
 #ifdef WIN32
-    // updateRgn is filled after render call.
-    this->render();
-
-    if (!(hwnd && canvas))
+    // Drawing consumes updateRgn, which aliases canvas->update.
+    ExRegion painted;
+    if (render(painted) || painted.empty() || !(hwnd && canvas))
         return;
 
     HDC hdc = GetDC(hwnd);
 #ifdef GDICLIP_FLUSH
-    HRGN hrgn = ExRegionToGdi(hdc, updateRgn);
+    HRGN hrgn = ExRegionToGdi(hdc, &painted);
 #endif
     BITMAPINFO bmi;
     memset(&bmi, 0, sizeof(BITMAPINFO));
@@ -693,13 +692,16 @@ void ExWindow::onExFlush(ExWindow* window, const ExRegion* updateRgn) {
 
 void ExWindow::onWmPaint(ExWindow* window, const ExRegion* updateRgn) {
 #ifdef WIN32
-    // updateRgn is filled after render call.
-    this->render();
+    const bool complete = render() == 0;
 
     exassert(hwnd && canvas);
 
     PAINTSTRUCT ps;
     HDC hdc = BeginPaint(hwnd, &ps);
+    if (!complete) {
+        EndPaint(hwnd, &ps);
+        return;
+    }
 #ifdef GDICLIP_PAINT
     RECT* clip = &ps.rcPaint;
     HRGN hrgn = CreateRectRgnIndirect(clip);

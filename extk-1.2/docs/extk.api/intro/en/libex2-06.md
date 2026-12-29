@@ -124,7 +124,7 @@ CC := $(filter-out -O2 -D_FORTIFY_SOURCE=2,$(CC))
 endif
 ```
 
-If `SDKTARGETSYSROOT` is set, exclude the above two options from the compiler command. In the module-specific Makefile, add `-O0 -g -D_FORTIFY_SOURCE=0` to debug and `-O2 -D_FORTIFY_SOURCE=2` to release.
+When `SDKTARGETSYSROOT` is set, the build omits both options from the compiler command. Each module’s Makefile then adds `-O0 -g -D_FORTIFY_SOURCE=0` for debug builds or `-O2 -D_FORTIFY_SOURCE=2` for release builds.
 
 ### 3.3 Output names and paths
 
@@ -265,7 +265,7 @@ The top-level Makefile uses `$(patsubst libextk,libex2/exux,$@)` to select the b
 | `make CONF_X11=y apptetris` | If requested alone, use a static version of both libraries. |
 | `make CONF_X11=y extkbldr` | Builds the host editor separately. Not included in the top-level `all` and `install`. |
 
-In the entire build, we order `appdemo2` and `apptetris` to build after `libextk`. To ensure that the module Makefile does not create the same library at the same time, even if it checks the library update itself.
+In a full build, make builds `libextk` before `appdemo2` and `apptetris`. This order prevents the modules from building the same library concurrently, even when each module’s Makefile checks for library updates independently.
 
 When you request only `make CONF_X11=y appdemo2`, [appdemo2/Makefile](../../../../appdemo2/Makefile) requests `target-ar` or `target-so` according to `LINK_LIBEX2_AR`. With `make CONF_X11=y libex2 appdemo2`, the top-level Makefile builds `libex2` first. If you also request `libextk`, `appdemo2` waits for it to finish.
 
@@ -305,7 +305,7 @@ $(TARGET): $(COBJS) $(CXXOBJS) ../extk/extk2.h Makefile
 	mv -f $@.tmp $@
 ```
 
-`$^` is the entire prerequisite and selects only objects with `filter`. If this rule is executed, the object is not left in the old archive. If you delete only the source file and make does not detect the change, clean up the configuration and build again.
+`$^` lists all prerequisites, and `filter` selects only the object files. Running this rule ensures that the archive no longer contains objects excluded from the build. If make misses a change because you deleted only a source file, clean and rebuild that configuration.
 
 ## 7. Step 3. Building the shared libex2 library (target-so)
 
@@ -377,7 +377,7 @@ In the results of `file`, you can verify that the architecture of the shared lib
 
 ## Wrapping up
 
-Use `make -nB` to inspect the compiler and output paths. To preview which source files a header change would trigger make to recompile, use `make -n -W`. The same checks help verify the build settings when adding an app or switching target boards.
+Use `make -nB` to inspect the compiler and output paths. Use `make -n -W` to see which source files make would recompile after a header change. The same checks help verify the build settings when adding an app or switching target boards.
 
 This concludes the libex2 series. The next three articles explore appdemo, an example built using only `libex2`. Thank you for reading.
 

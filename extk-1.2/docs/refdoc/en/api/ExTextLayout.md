@@ -33,7 +33,7 @@ Pass the UTF-8 source in `text` and a zero-based byte position in `pos`. Pass on
 
 ICU supplies grapheme boundaries. One deletion removes `한` or `한`, while `ㅎㅏㄴ` consists of three separate compatibility jamo. A CR followed by LF is also a single step. Use `exPrevGrapheme()` and `exNextGrapheme()` to move one step in valid input. Cache the boundary list for repeated lookups on the same line.
 
-| Input | UTF-8 byte boundaries | Fixed-width cells |
+| Input | UTF-8 byte boundaries | Number of fixed-width cells |
 | --- | --- | --- |
 | `한` | 0, 3 | 2 |
 | `한` | 0, 9 | 2 |
@@ -108,7 +108,7 @@ Select the font and size on `cr` first. Pass a single left-to-right line in `tex
 
 **Description**
 
-ICU finds grapheme boundaries in the original UTF-8 string and normalizes each cluster to NFC. EXGL uses advances from the font pack or FreeType. A positive `cellWidth` selects a fixed grid. The default tab width is four cells. See [appdemo2](../../../../appdemo2/src/view/drawing.cpp) for app-side Cairo shaping.
+ICU finds grapheme boundaries in the original UTF-8 string and normalizes each cluster to NFC. EXGL uses glyph advances from the font pack or FreeType. A positive `cellWidth` sets a fixed width for each cell. If `tabWidth` is zero or negative, the tab interval spans four fixed-width cells or, for variable-width text, the advance of four spaces. The minimum interval in this case is one user unit. [appdemo2](../../../../appdemo2/src/view/drawing.cpp) shows how the app positions glyphs with Cairo.
 
 Missing glyphs do not trigger automatic font substitution. The caller handles bidirectional paragraphs and line wrapping.
 
@@ -181,7 +181,7 @@ void draw(Exgl::Context* cr, float64 x, float64 baseline) const;
 
 **Description**
 
-Keep the face and size used by `shape()` and select a source color. `align()` uses the total line advance [`width()`](#xat), including tabs and fixed-width cells, for horizontal alignment. It uses the font height and descent for vertical alignment. The default centers the line in both directions.
+Keep the face and size used by `shape()` and select a source color. `align()` uses the total line advance [`width()`](#xat), including tabs and fixed-width cells, for horizontal alignment. It uses the font height and descent for vertical alignment. The default `flags` value centers the line on both axes.
 
 **Returns**
 

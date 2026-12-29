@@ -55,7 +55,7 @@ using Completion = std::function<void(bool)>;
 ```cpp
 #include <exux2.h>
 
-void initDialog(ExWidget* parent, const char* name);
+uint32 initDialog(ExWidget* parent, const char* name);
 ```
 
 **Arguments**
@@ -75,7 +75,7 @@ XML의 `<Dialog>`는 자식 위젯을 담는 `ExXmlDialog`로 생성됩니다. `
 
 **Returns**
 
-반환값이 없습니다.
+성공하면 `0`을 반환합니다. `ExWidget::init()`에서 이름을 저장하지 못하면 `1`을 반환하며 선택과 표시 플래그를 바꾸지 않습니다.
 
 **Classification**
 
@@ -117,7 +117,7 @@ static ExDialog* createBackdrop(ExWidget* parent, uint32 argb = 0x99000000U);
 
 **Returns**
 
-생성한 대화상자를 가리키는 포인터를 반환합니다. 파괴된 뒤에는 이 포인터를 사용하지 않습니다.
+생성한 대화상자를 가리키는 포인터를 반환합니다. 초기화에 실패하면 `nullptr`를 반환합니다. 파괴된 뒤에는 이 포인터를 사용하지 않습니다.
 
 **Classification**
 
@@ -571,7 +571,7 @@ bool showChoice(ExDialog& dialog, bool& result) {
 }
 ```
 
-`result`는 완료 함수가 끝날 때까지 유지합니다. 반환값은 열기 성공 여부입니다.
+`showChoice()`의 반환값은 대화상자를 열었는지 알려줍니다. 완료 함수가 사용자의 응답을 `result`에 기록하므로 함수가 끝날 때까지 `result`를 유지해주세요.
 
 ![open()이 성공한 뒤 Enter는 done(true), Esc는 done(false)를 호출합니다. 열기 실패는 따로 처리합니다.](img/ExDialog.svg)
 
@@ -585,16 +585,19 @@ bool showChoice(ExDialog& dialog, bool& result) {
 struct SaveDialog final : ExDialog {
     ExButton save, cancel;
 
-    void setup(ExWindow& window) {
-        initDialog(&window, "save_dialog");
-        save.init(this, "save", "Save");
-        cancel.init(this, "cancel", "Cancel");
+    bool setup(ExWindow& window) {
+        if (initDialog(&window, "save_dialog") != 0U) return false;
+        if (save.init(this, "save", "Save") || cancel.init(this, "cancel", "Cancel")) {
+            destroy();
+            return false;
+        }
         save.setArea(ExRect(16, 16, 100, 40));
         cancel.setArea(ExRect(124, 16, 100, 40));
         save.link(this, &SaveDialog::answer, Ex_CbActivate);
         cancel.link(this, &SaveDialog::answer, Ex_CbActivate);
         setDefaultButton(&save);
         setCancelButton(&cancel);
+        return true;
     }
 
     uint32 answer(ExWidget* button, ExCbInfo* info) {
@@ -624,6 +627,7 @@ void reportChoice(SaveDialog& dialog) {
 // ExWindow를 초기화할 때 한 번 생성하고, 윈도우를 표시한 뒤 notice->open()으로 엽니다.
 ExDialog* createNotice(ExWindow& window) {
     auto* notice = ExDialog::createBackdrop(&window);
+    if (!notice) return nullptr;
     auto* ok = ExXmlButton::create(notice);
     ok->setGeometry(16, 16, 100, 40);
     ok->setText("OK");

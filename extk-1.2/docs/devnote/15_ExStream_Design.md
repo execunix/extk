@@ -88,7 +88,7 @@ libex2에 통신 계층 `ExStream`, `ExSocket`, `ExSerial`, `ExIoOverlap`을 추
 
 | 변경 | 이유 |
 | --- | --- |
-| `ExOsFd` → `ExIoFd`, `ExIoFdNone` 추가 | 이 타입을 받는 API가 `ioAdd()`, `ioMod()`, `ioDel()`과 `ExIoHandle`이라 I/O 계열 이름이 맞습니다. "핸들 없음" 값(Linux `-1`, Windows `nullptr`)을 [excompat.h](../../libex2/excu/excompat.h#L45)에 한 번만 정의했습니다. |
+| `ExOsFd` → `ExIoFd`, `ExIoFdNone` 추가 | 이 타입을 받는 API가 `ioAdd()`, `ioMod()`, `ioDel()`과 `ExIoHandle`이라 I/O 계열 이름이 맞습니다. "핸들 없음" 값(Linux `-1`, Windows `nullptr`)을 [excompat.h](../../libex2/excu/excompat.h#L42-L49)에 한 번만 정의했습니다. |
 | `ExIoHandle`은 `ExIoFd`를 상속하지 않고 멤버로 가집니다. | `ExIoFd`는 소유하지 않는 값이고 `ExIoHandle`은 fd를 소유하고 닫습니다. 상속하면 슬라이싱으로 fd가 빠져나가 핸들이 모르게 등록이 풀릴 수 있습니다. |
 | 암시적 `operator ExIoFd()`를 두지 않습니다. | `::close(stream)`, `watch->ioDel(stream)`, `if (stream)`이 컴파일되어 워치 등록과 닫기의 불변 조건이 깨집니다. `getHandle()`로 명시적으로 꺼냅니다. |
 | `ExLifetime` → `ExLife`, `ExWeakLifetime` → `ExWeakLife` | 약한 쪽 이름이 공개 API 매개변수에 53곳 쓰여 길이가 부담이었습니다. `shared_ptr`/`weak_ptr`처럼 같은 어근에 접두어만 다르게 맞췄습니다. `Lifespan`은 길이가 줄지 않고 기간의 길이를 뜻해 택하지 않았습니다. |
@@ -159,21 +159,21 @@ Windows 코드가 `ExStream`에 섞여 있어 Linux에서는 시험할 방법이
 
 ### 3.1. 저장소와 송신 한도
 
-`libec2`와 `libex2`는 [같은 스트림 구현](../../libex2/excu/exstream.cpp)을 빌드합니다. 입력이 남지 않은 유휴 상태에서 [`prepareBuffers()`](../../libex2/excu/exstream.h#L357-L381)에 용량을 넘기면 스트림이 저장소를 확보하고, `Buffers`를 넘기면 호출자의 배열을 빌립니다. 빌린 배열은 닫았다가 다시 열어도 유지되므로 교체하거나 스트림을 소멸시킬 때까지 유효해야 합니다. 준비가 실패하면 기존 버퍼와 통계를 유지합니다.
+`libec2`와 `libex2`는 [같은 스트림 구현](../../libex2/excu/exstream.cpp)을 빌드합니다. 입력이 남지 않은 유휴 상태에서 [`prepareBuffers()`](../../libex2/excu/exstream.h#L360-L370)에 용량을 넘기면 스트림이 저장소를 확보하고, `Buffers`를 넘기면 호출자의 배열을 빌립니다. 빌린 배열은 닫았다가 다시 열어도 유지되므로 교체하거나 스트림을 소멸시킬 때까지 유효해야 합니다. 준비가 실패하면 기존 버퍼와 통계를 유지합니다.
 
 | 확인할 상황 | 동작 |
 | --- | --- |
-| 출력이 밀릴 때 | [`write()`](../../libex2/excu/exstream.cpp#L854-L916)는 설정한 큐 한도를 초과하면 `false`와 `ENOBUFS`를 돌려주고 `outputOverflows()`를 늘립니다. `peakPending()`은 최대 대기 바이트 수, `peakRecords()`는 최대 대기 데이터그램 수입니다. |
-| 한 번에 내보낼 양 | [출력 처리](../../libex2/excu/exstream.cpp#L1062-L1134)는 한 번에 최대 64 KiB, 최대 64회의 쓰기 시도까지 처리합니다. 다음 데이터그램 전체가 남은 바이트 한도를 넘으면 다음 차례로 미룹니다. |
+| 출력이 밀릴 때 | [`write()`](../../libex2/excu/exstream.cpp#L853-L914)는 설정한 큐 한도를 초과하면 `false`와 `ENOBUFS`를 돌려주고 `outputOverflows()`를 늘립니다. `peakPending()`은 최대 대기 바이트 수, `peakRecords()`는 최대 대기 데이터그램 수입니다. |
+| 한 번에 내보낼 양 | [출력 처리](../../libex2/excu/exstream.cpp#L1060-L1135)는 한 번에 최대 64 KiB, 최대 64회의 쓰기 시도까지 처리합니다. 다음 데이터그램 전체가 남은 바이트 한도를 넘으면 다음 차례로 미룹니다. |
 | UDP 송신 대상이 바뀔 때 | [`ExDatagram`](../../libex2/excu/exsocket.h#L94-L130)은 큐에 넣을 때 길이와 목적지를 함께 저장합니다. `setPeer()`는 이후 `write()`에만 영향을 줍니다. `sendTo()`는 큐를 거치지 않습니다. 길이 0인 데이터그램도 한 칸을 쓰므로 `pendingRecords()`를 확인합니다. |
 
 ### 3.2. 읽기 재개와 콜백 이후의 수명
 
-Windows의 [소켓 알림](../../libex2/excu/exstream.cpp#L263-L291)은 읽기·쓰기 방향이 바뀌면 `WSAEventSelect`를 갱신하고 활성 방향을 다시 확인합니다. 파일·파이프·직렬 포트의 [완료 방식](../../libex2/excu/exstream.cpp#L1235-L1250)에서는 입력 버퍼가 차면 읽기 요청을 멈춥니다. 수신자가 나중에 `read()`나 `skip()`으로 공간을 확보해도 다시 읽을 수 있도록 이벤트를 설정합니다.
+Windows의 [소켓 알림](../../libex2/excu/exstream.cpp#L263-L298)은 읽기·쓰기 방향이 바뀌면 `WSAEventSelect`를 갱신하고 활성 방향을 다시 확인합니다. 파일·파이프·직렬 포트의 [완료 방식](../../libex2/excu/exstream.cpp#L1235-L1250)에서는 입력 버퍼가 차면 읽기 요청을 멈춥니다. 수신자가 나중에 `read()`나 `skip()`으로 공간을 확보해도 다시 읽을 수 있도록 이벤트를 설정합니다.
 
-[`ExIoHandle::emit()`](../../libex2/excu/exstream.cpp#L337-L341)은 콜백에서 돌아오면 게이트가 살아 있는지와 핸들의 등록 번호가 같은지를 확인합니다. 콜백에서 스트림을 닫고 같은 파일 디스크립터 번호로 다시 열어도 이전 연결의 EOF를 새 연결에 적용하지 않습니다. [패킷 전달](../../libex2/excu/exstream.cpp#L1148-L1210) 중 예외가 나면 스트림이 살아 있을 때만 framer의 지연 종료 요청이나 현재 패킷에서 읽지 않은 나머지를 정리합니다.
+[`ExIoHandle::emit()`](../../libex2/excu/exstream.cpp#L337-L341)은 콜백에서 돌아오면 게이트가 살아 있는지와 핸들의 등록 번호가 같은지를 확인합니다. 콜백에서 스트림을 닫고 같은 파일 디스크립터 번호로 다시 열어도 이전 연결의 EOF를 새 연결에 적용하지 않습니다. [패킷 전달](../../libex2/excu/exstream.cpp#L1148-L1221) 중 예외가 나면 스트림이 살아 있을 때만 framer의 지연 종료 요청이나 현재 패킷에서 읽지 않은 나머지를 정리합니다.
 
-[고정 버퍼 시험](../../appdemo/tests/stream_fixed.cpp)은 데이터그램별 목적지와 출력 한도를, [스트림 시험](../../libex2/exux/tests/stream.cpp#L169-L250)은 파일 디스크립터 재사용과 콜백 예외를 확인합니다.
+[고정 버퍼 시험](../../appdemo/tests/stream_fixed.cpp)은 데이터그램별 목적지와 출력 한도를, [스트림 시험](../../libex2/exux/tests/stream.cpp#L171-L245)은 파일 디스크립터 재사용과 콜백 예외를 확인합니다.
 
 ---
 ## 4. 남은 과제
@@ -184,4 +184,4 @@ Windows의 [소켓 알림](../../libex2/excu/exstream.cpp#L263-L291)은 읽기·
 | 스트림 기능 | `shutdownWrite()`(반쪽 닫기), `pauseInput()`/`resumeInput()`, 복사 없는 읽기 span이 후보입니다. |
 | 데이터그램 수신 | `setPeer()`는 수신할 데이터그램의 발신자를 제한하지 않습니다. 특정 발신자만 허용하려면 `getSender()`로 주소를 확인합니다. |
 | 상위 기능 | 요청과 응답을 연결하는 [공용 프로토콜](../../appcore/src/protocol.h)은 앱에서 사용합니다. 자동 재연결, 비동기 이름 조회와 다른 스레드에서 쓰기는 스트림 계층의 검토 과제입니다. |
-| Windows 실기 검증 | 당시 Windows 코드는 MinGW로 교차 컴파일만 확인했습니다. `WSAEventSelect`를 다시 등록해 레벨 트리거처럼 동작하는지 실제 Windows에서 확인해야 합니다. `ExIoFifo`의 명명된 파이프 동작과 워치당 핸들 수 제한도 확인 대상입니다. [현재 구현](../refdoc/ko/api/ExWatch.md#init)은 코어에서 최대 64칸, 모달 루프를 허용한 워치에서 최대 63칸을 확보하고 각각 한 칸을 깨우기에 씁니다. 스트림이 많아지면 IOCP 백엔드를 검토합니다. |
+| Windows 실기 검증 | 당시에는 MinGW로 Windows 코드를 교차 컴파일해 빌드 여부만 확인했습니다. `WSAEventSelect`를 다시 등록해 레벨 트리거처럼 동작하는지 실제 Windows에서 확인해야 합니다. `ExIoFifo`의 명명된 파이프 동작과 워치당 핸들 수 제한도 확인 대상입니다. [현재 구현](../refdoc/ko/api/ExWatch.md#init)은 코어에서 최대 64칸, 모달 루프를 허용한 워치에서 최대 63칸을 확보하고 각각 한 칸을 깨우기에 씁니다. 스트림이 많아지면 IOCP 백엔드를 검토합니다. |

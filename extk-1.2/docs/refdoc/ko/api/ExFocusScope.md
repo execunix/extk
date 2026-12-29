@@ -2,7 +2,7 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExFocusScope.md)
 
-지정한 루트 안에서 포커스를 이동하고 키 입력을 전달합니다.
+지정한 루트 위젯의 범위 안에서 포커스를 이동하고 키 입력을 전달합니다.
 
 [libex2/extk/exfocus.h](../../../../libex2/extk/exfocus.h) · [libex2/extk/exfocus.cpp](../../../../libex2/extk/exfocus.cpp)
 
@@ -141,7 +141,7 @@ bool dispatchKey(ExMsg& message) const;
 
 **Description**
 
-`WM_KEYUP`은 `Ex_CbKeyRelease`로 전달합니다. `WM_KEYDOWN`은 `lParam`의 `0x40000000` 비트가 켜져 있으면 `Ex_CbKeyRepeat`, 꺼져 있으면 `Ex_CbKeyPress`로 전달합니다. 현재 포커스부터 부모 방향으로 리스너를 호출합니다. 포커스를 받은 하위 위젯에는 `Ex_Selectable`을 요구하지 않습니다.
+`WM_KEYUP`은 `Ex_CbKeyRelease`로 전달합니다. `WM_KEYDOWN`은 `lParam`의 `0x40000000` 비트가 켜져 있으면 `Ex_CbKeyRepeat`로, 꺼져 있으면 `Ex_CbKeyPress`로 전달합니다. 포커스를 받은 위젯부터 부모 방향으로 리스너를 호출합니다. 포커스를 받은 하위 위젯은 `Ex_Selectable`이 설정되어 있지 않아도 키를 받습니다.
 
 **Returns**
 

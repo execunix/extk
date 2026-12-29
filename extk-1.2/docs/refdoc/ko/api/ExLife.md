@@ -142,6 +142,6 @@ struct LayoutObserver {
 };
 ```
 
-등록 후 어느 한 위젯에서 `layout()`을 호출해도 `changed`가 `true`가 됩니다. `stopAll()` 후에는 두 위젯을 다시 배치해도 `false`로 남습니다. 다시 관찰하려면 `watchPair()`로 두 리스너를 새로 등록합니다.
+등록 후 두 위젯 중 하나에서 `layout()`을 호출하면 `changed`가 `true`로 바뀝니다. `stopAll()` 후에는 두 위젯을 다시 배치해도 `false`로 남습니다. 다시 관찰하려면 `watchPair()`로 두 리스너를 새로 등록합니다.
 
 [connection.cpp](../../../../libex2/exux/tests/connection.cpp) · [페이지 처음](#exlife-api) · [API 색인](README.md)

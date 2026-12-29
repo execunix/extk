@@ -2,7 +2,7 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExBox.md)
 
-점과 크기로 위젯을 배치하고, 네 변으로 그릴 범위를 자릅니다.
+`ExRect`는 왼쪽 위 좌표와 너비, 높이로 위젯의 영역을 나타냅니다. `ExBox`는 네 변의 좌표로 그리기 범위를 지정합니다.
 
 [libex2/extk/exgeomet.h](../../../../libex2/extk/exgeomet.h) · [libex2/extk/exgeomet.cpp](../../../../libex2/extk/exgeomet.cpp)
 

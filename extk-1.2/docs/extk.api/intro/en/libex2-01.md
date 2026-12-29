@@ -12,7 +12,7 @@ Section 1 uses Cairo to draw a light rectangle in a window. Clicking the rectang
 
 **Key points**
 
-- Include `extk2.h` to access the main API. `ExApp` handles initialization and the main loop. `ExWindow` serves as the root of the widget tree and provides its canvas.
+- The `extk2.h` header exposes the main API. `ExApp` handles initialization and the main loop. `ExWindow` serves as the root of the widget tree and provides its canvas.
 - Build the screen as a tree of `ExWidget` objects. Register listeners to handle input and an `ExDrawFunc` to draw each widget.
 - Schedule timers with `ExTimer`. Use `ExWatch`, `ExMsg`, and synchronization objects to communicate between worker threads and the GUI.
 
@@ -163,9 +163,9 @@ c++ -std=c++17 -DCONF_X11 -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk \
 ./example
 ```
 
-> In this single thread example, `init(16, 0)` prepares a watchlist for the current thread. Catch the lock with `enter()` and then run the main loop. `initX11()` connects to the X server. To monitor the file descriptors for that connection, the app must register itself. Read one display event in one place. The example checks the Xlib buffer in the same thread when registering and outputting [onXeventSample()](../../../../libex2/extk/exapp.cpp) to Main Watch.
+> In this single-threaded example, `init(16, 0)` prepares the current thread’s I/O monitoring list. Acquire the lock with `enter()` before running the main loop. `initX11()` connects to the X server. The app must register the connection’s file descriptor to monitor it. Read events for each display in only one place. The example registers [onXeventSample()](../../../../libex2/extk/exapp.cpp) with the Main Watch and checks the Xlib buffer on the same thread during output.
 >
-> If `ExApp::runGui()` separates the main thread from the GUI thread, you can check the initialization order in [Starting and stopping two threads](appdemo-02.md#3-startup-sequence).
+> If you use `ExApp::runGui()` to separate the main and GUI threads, see [Starting and stopping two threads](appdemo-02.md#3-startup-sequence) for the initialization order.
 
 ## 2. Basic types and return codes
 
@@ -231,7 +231,7 @@ public:
 | `ExDrawFunc` | `void (A*, ExCanvas*, const ExWgtRes*, const ExRegion*)` | The widget drawing |
 | `ExFlushFunc` | `void (A*, W*, const ExRegion*)` | Display window contents on screen |
 
-[ExDrawFunc](../../../../libex2/extk/excbfunc.h) checks if the widget argument is `const ExWgtRes*` or not. It is the third argument in a regular function and the second argument in a member function. The type of I/O notification and watch hook can be found in [libec2-02](libec2-02.md#4-core-callback-types).
+[ExDrawFunc](../../../../libex2/extk/excbfunc.h) checks at compile time that the widget argument has type `const ExWgtRes*`. The widget is the third argument of a free function and the second argument of a member function. See [libec2-02](libec2-02.md#4-core-callback-types) for the I/O notification and watch hook types.
 
 ### ExCbInfo
 
@@ -260,10 +260,10 @@ The final registration argument, `prio`, defaults to 5. **Lower values run first
 | `ExApp::init(self, hInstance, hPrevInstance, lpCmdLine, nCmdShow)` | Windows initialization. Register `self` to Main Watch |
 | `ExApp::initX11(ExWatch*)` / `finiX11(ExWatch*)` | Open and close the X11 connection. The app monitors your connection with `ioAdd()` and cleans up your Watch's watch list first when you quit. |
 | `ExApp::fini(int32 retCode)` | End the process, so the cleanup operation ends before the call |
-| `ExApp::collect()` | Drains pending window closures before deleting widgets or returning them to their owners. |
+| `ExApp::collect()` | Processes `ExWindow` objects awaiting detachment before deleting widgets or returning them to their owners. |
 | `ExApp::mainWnd` | Main window pointer |
 | `ExApp::smSize` | Screen size. Only filled with Win32 and left with 0 on Linux |
-| `ExApp::double_click_time`, `double_click_distance` | The upper limit of the double-click time difference (  s) and the coordinate difference (the sum of the horizontal and vertical distances, px) |
+| `ExApp::double_click_time`, `double_click_distance` | Maximum elapsed time (µs) and sum of horizontal and vertical distances (px) for a double-click |
 | `ExApp::x11` | X11 Environment: `display`, `visual`, `screen`, `depth`, `root` |
 
 ### Main loop functions
@@ -273,7 +273,7 @@ The final registration argument, `prio`, defaults to 5. **Lower values run first
 | `int32 ExMainLoop()` | Running GUI loops on the dispatch Watch. Returns the exit code |
 | `void ExQuitMainLoop()` | GUI loop termination request. GUI thread starting with `runGui()` notifies with `setHalt()` |
 
-Modal control uses [`ExWatch` member function](../../../refdoc/en/api/ExWatch.md#beginmodal). Run on the registered watch, and pass the same watch and handle to the respondent.
+Modal control uses [`ExWatch` member function](../../../refdoc/en/api/ExWatch.md#beginmodal). When `exWatchDisp` is set, only that watch can register and run modal loops. The Main Watch handles this in a single-threaded GUI. During `ExApp::runGui()`, the watch on the GUI thread takes this role. Pass the same watch and handle to the responder.
 
 | `ExWatch` member function | Description |
 | --- | --- |
@@ -297,7 +297,7 @@ At runtime, each parent links its children as siblings. The **head** is at the b
 | `ExWeakLife lifetime() const` | Returns a nonowning token. After destruction, `expired()` returns `true`. |
 | `uint32 realize()` | Sets `Ex_Realized` and notifies visible widgets in the subtree, starting at the root. |
 | `uint32 unrealize()` | Traverses in reverse order and clears `Ex_Realized`. |
-| `virtual uint32 destroy()` | Marks descendants first, invalidates their lifetime tokens, detaches the subtree, and sends destruction notifications. Returns 1 if already destroyed. |
+| `virtual uint32 destroy()` | Sets `Ex_Destroyed` on descendants first, invalidates lifetime tokens, detaches the subtree, and sends destruction notifications. Returns 1 if the widget was already destroyed. |
 | `setReclaimer(owner, fn)` | Registers an owner callback for deferred reclamation. Use it only on caller-owned widgets. |
 
 `realize()` and `unrealize()` return 1 if the root already has the requested state or 0 when traversal completes. Hiding a widget does not destroy it. After `destroy()`, `ExApp::collect()` deletes objects marked `Ex_FreeMemory`. Callers manage the objects they initialize with `init()`.
@@ -398,12 +398,12 @@ It inherits from `ExWidget`, and is associated with operating system windows (Wi
 | `showWindow(type, x, y, false)` | Used to handle resizing directly in X11. `ResizeRedirectMask` and early `WM_SIZE` are omitted. |
 | `showWindow(dwExStyle, dwStyle, x, y)` | Win32: Show after `CreateWindowEx` |
 | `showWindow()` / `hideWindow()` | Show / hide existing windows. X11 uses `XMapWindow`/`XUnmapWindow` |
-| `showFullScreen()` / `isFullScreen()` | Create a full-screen window or view the full-screen transition / status of an existing window |
+| `showFullScreen()` / `isFullScreen()` | Creates a full-screen window or switches an existing window to full-screen mode / checks the current mode. |
 | `setTitle(title)` | Apply the UTF-8 title to the operating system window. Keep the widget name as it is |
 | `getHwnd()` | Operating system window handle |
-| `render()` / `render(ExRegion& painted)` | Back to the buffer. The second format is also copied to the returned argument in the updated area this time |
+| `render()` / `render(ExRegion& painted)` | Draws into the back buffer. Returns 0 on success or 1 if the renderer discards the frame. The second overload also copies the update region to the output argument. |
 | `flush()` | `flushFunc` on the screen |
-| `paint()` | If you receive a `WM_PAINT`, call `paintFunc`. In X11, implement the action that will be displayed again on exposure in the app. |
+| `paint()` | Calls `paintFunc` on `WM_PAINT`. On X11, the app must handle redisplay when the window is exposed. |
 | `giveFocus(widget)` | Focus on moving. Blocked or invisible widget returns existing focus |
 | `getFocused()`, `getCapture()`, `getEntered()`, `getPressed()` | focus, capture, pointer entry, click widget |
 
@@ -427,7 +427,7 @@ void bindEscape(ExWindow& window) {
 }
 ```
 
-The life of receivers registered with `addFilter()` and `addHandler()` is managed by the caller. turn off `removeFilter()` and `removeHandler()` before destroying the receiver. For direct calls, use `invokeFilter()`, `invokeHandler()`.
+The caller manages the lifetime of receivers registered with `addFilter()` and `addHandler()`. Call `removeFilter()` and `removeHandler()` before destroying a receiver. Use `invokeFilter()` and `invokeHandler()` for direct calls.
 
 ## 7. Drawing with ExCanvas, AppCr, and ExDrawFunc
 
@@ -436,7 +436,7 @@ The life of receivers registered with `addFilter()` and `addHandler()` is manage
 1. Mark changes with `damage()`. If the layout changed, the renderer also computes the exposed area on the next frame.
 2. `flush()` calls `flushFunc`. The app supplies this function on Linux. Win32 provides `ExWindow::onExFlush` as the default.
 3. In the output callback, declare a separate `ExRegion painted;` and call `window->render(painted)`. When necessary, the renderer computes occlusion from front to back. It then draws from back to front, clipping each widget to its visible, damaged area.
-4. Send the rectangles in `painted` to the device. Drawing consumes `canvas->update`. See [layer rendering](libex2-04.md) for details.
+4. If `render()` succeeds, send the rectangles in `painted` to the device. Drawing clears the original `canvas->update` passed to `flushFunc`, so use the separate output region. See [layer rendering](libex2-04.md) for details.
 
 ### ExCanvas
 
@@ -557,7 +557,7 @@ struct ExMsg {
 | `PostMessage(hwnd, message, wParam, lParam)` | Linux-compatible functions. Windows uses the operating system API |
 | `ExPeekMessage(…)` | Retrieve the next message into an `ExMsg&` on Linux or a `MSG&` on Windows. Return `false` when empty. |
 
-Before starting the worker thread, get the handle and `lifetime()` from the GUI thread. The pointer in the message only copies the address, so the life of the data that you are pointing to should be managed separately.
+On the GUI thread, obtain the handle and the token returned by `lifetime()` before starting the worker thread. A message copies only the pointer value. Manage the lifetime of the data it points to separately.
 
 ```cpp
 #include <extk2.h>
@@ -636,7 +636,7 @@ int main() {
 | `blit`, `blitRgb`, `blitAlpha`, `blitAlphaOver` | Copy pixels, copy alpha, or composite. `blitRgb` also copies the alpha byte. |
 | Members | `width`, `height`, `bpp`, `bpl`, `bits`, `crs` (EXGL surface) |
 
-JPEG currently reads at a 1/2 scale and returns the output size of the information lookup. Progressive JPEG is not supported. 32-bit PNG pre-multiplys the alpha to the color when reading. `preMultiply()` is a protective member. For configurations that support PNG writing, you can save images with the public function [`savePng()`](../../../refdoc/en/api/ExImage.md#savepng). This function returns `true` if it succeeds in saving.
+The JPEG decoder currently reads images at half scale. Image queries also report the output dimensions. The decoder does not support progressive JPEG. When reading a 32-bit PNG, the decoder premultiplies the color channels by alpha. `preMultiply()` is a protected member. In builds that support PNG output, the public [`savePng()`](../../../refdoc/en/api/ExImage.md#savepng) function returns `true` on success.
 
 The example below first clears the pixel memory of the new image to zero and fills it with translucent red. Since only `ExImage::init()` is used, it handles memory directly without `crs`.
 

@@ -7,6 +7,7 @@
 #include <exapp.h>
 #include <excanvas.h>
 #include <array>
+#include <memory>
 #include <utility>
 
 namespace {
@@ -14,10 +15,8 @@ namespace {
 class ExDialogBackdrop final : public ExDialog {
     uint32 color;
 public:
-    ExDialogBackdrop(ExWidget* parent, uint32 argb) : color(argb)
+    explicit ExDialogBackdrop(uint32 argb) : color(argb)
     {
-        initDialog(parent, "ExDialogBackdrop");
-        setFlags(Ex_FreeMemory);
         drawFunc = ExDrawFunc(this, &ExDialogBackdrop::draw);
     }
 
@@ -184,14 +183,19 @@ void exCancel(ExDialogSession* it)
 
 ExDialog* ExDialog::createBackdrop(ExWidget* parent, uint32 argb)
 {
-    return new ExDialogBackdrop(parent, argb);
+    auto layer = std::make_unique<ExDialogBackdrop>(argb);
+    if (layer->initDialog(parent, "ExDialogBackdrop") != 0U) return nullptr;
+    layer->setFlags(Ex_FreeMemory);
+    return layer.release();
 }
 
-void ExDialog::initDialog(ExWidget* parent, const char* name)
+uint32 ExDialog::initDialog(ExWidget* parent, const char* name)
 {
-    ExWidget::init(parent, name, nullptr);
+    const uint32 status = ExWidget::init(parent, name, nullptr);
+    if (status != 0U) return status;
     setFlags(Ex_Selectable);
     setFlags(Ex_Visible, Ex_BitFalse);
+    return 0U;
 }
 
 void ExDialog::setVisible(bool show)

@@ -260,7 +260,7 @@ public:
 
 **Description**
 
-A member function that does not take `S*` (or a base of `S`) and `C*` (with or without `const`) fails to compile. The gate binds a function object to `life`. Pass the captured object’s lifetime as `life` to prevent calls after that object is gone. It may return an `Ex_` code such as `Ex_Remove`, or nothing, which counts as `Ex_Continue`. A function object that returns `bool` fails to compile, because `true` would mean `Ex_Remove`: report a result in a field of the argument, such as [`ExHostKey::consumed`](ExHost.md#input-gates). A null function pointer is not linked, and the current callback stays. A running lambda that links another one stays alive until it returns. Linking a lambda allocates its storage on the heap once. The gate destroys the lambda when it is unlinked. Blocking, `linked()`, and `unlink()` work as in [ExGate](#exgate). The [input gates of ExHost](ExHost.md#input-gates) use this class. When a member function takes a pointer to a base class of `S`, the gate stores a lambda that converts the pointer in the same way.
+A member function must accept a pointer of type `S*` or a pointer to a base class of `S`, followed by `C*`. Either pointer may refer to a `const` object. A signature mismatch fails at compile time. The gate binds a function object to `life`. Pass the captured object’s lifetime as `life` to prevent calls after that object is gone. The function object can return an `Ex_` code such as `Ex_Remove`. The gate treats a call with no return value as `Ex_Continue`. A function object that returns `bool` fails to compile because `true` would mean `Ex_Remove`. Report the result in a field of the argument, such as [`ExHostKey::consumed`](ExHost.md#input-gates). Passing a null function pointer leaves the current callback in place. A running lambda that links another callback stays alive until it returns. The gate allocates storage for a lambda on the heap once when it links the lambda and destroys the lambda when it unlinks it. Blocking, `linked()`, and `unlink()` work as in [ExGate](#exgate). The [input gates of ExHost](ExHost.md#input-gates) use this class. When a member function takes a pointer to a base class of `S`, the gate also stores a lambda to convert the pointer.
 
 **Returns**
 
@@ -276,7 +276,7 @@ Lifetime management. Use in the owner's event loop.
 
 ## Examples
 
-A sensor reports changes to one gauge. The gauge unlinks itself with `Ex_Remove`, and destroying the gauge after it links again leaves the gate empty.
+The sensor reports changes to one gauge. When the gauge receives a negative value, it returns `Ex_Remove` to disconnect itself. If you reconnect the gauge and then destroy it, the gate has no listener left.
 
 ```cpp
 #include <extk2.h>

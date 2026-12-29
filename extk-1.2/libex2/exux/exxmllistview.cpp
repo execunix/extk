@@ -11,7 +11,14 @@ ExXmlListView* ExXmlListView::create(ExWidget* parent) {
     widget->setFlags(Ex_FreeMemory | Ex_Selectable);
     widget->uiInit(parent);
     auto& list = widget->list;
-    list.init(widget);
+    if (widget->getFlags(Ex_Destroyed)) {
+        delete widget;
+        return nullptr;
+    }
+    if (list.init(widget) != 0U) {
+        widget->destroy();
+        return nullptr;
+    }
     // The XML frame owns the border, including in a debug build.
     list.drawFunc = ExDrawFunc();
     list.link(widget, &ExXmlListView::onSelect, ExListView::CbSelect);
@@ -29,6 +36,12 @@ void ExXmlListView::setGeometry(int32 x, int32 y, int32 w, int32 h) {
         ExRect rect(0, 0, w, h);
         list.layout(rect);
     }
+}
+
+void ExXmlListView::textStyleChanged() {
+    list.rowStyle = {getFont(), getFontSize(), getFg()};
+    list.updateRows();
+    changed();
 }
 
 void ExXmlListView::setItems(const std::string& v) {

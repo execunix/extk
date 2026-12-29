@@ -7,7 +7,8 @@
 
 apptetris uses `libextk` to create the window and widgets and to handle keyboard input.
 Partial updates in `libex2` redraw only the regions that changed.
-[TetrisGame](src/tetris.h) implements the game rules. [GameView](src/gameview.cpp) draws the current
+[TetrisGame](src/tetris.h) implements the game rules.
+[GameView](src/gameview.cpp) draws the current
 piece and the landing position calculated by the model.
 In [interactive mode](src/main.cpp), the GUI thread started by
 [ExHost::runGui()](../docs/refdoc/en/api/ExHost.md#rungui) handles keyboard input and the gravity
@@ -22,8 +23,9 @@ Input handlers and timers change the state and request an update.
 
 ## Build and run
 
-Move or rotate the piece with the arrow keys. Press Space to drop it immediately.
-Press P to pause and P again to resume.
+Use ← and → to move the piece and ↑ to rotate it.
+Press ↓ to move down one row or Space to drop it.
+Press P to pause the game and P again to resume.
 Press R to start a new game or Esc to exit.
 Click a button in the lower right corner, or move focus to it with Tab and press Enter.
 
@@ -36,7 +38,8 @@ Select `Debug | x64` or `Release | x64` and press `F5` to open the game window.
 The debugger uses `extk-1.2/` as its working directory.
 
 The debug executable for Visual Studio 2026 is `build-vs2026/apptetris/x64/Debug/apptetris.exe`.
-For Visual Studio 2022, use the `build-vs2022` directory. For a release build, use the `Release`
+For Visual Studio 2022, use the `build-vs2022` directory.
+For a release build, use the `Release`
 directory.
 
 The game draws with EXGL and uses the built-in ICU library by default on Windows 10 version 1903
@@ -54,9 +57,11 @@ make -j4 CONF_X11=y apptetris
 ```
 
 Build an X11 release with `make -C apptetris CONF_X11=y release` or
-`make CONF_X11=y RELEASE_BUILD=y apptetris`. Both commands produce
+`make CONF_X11=y RELEASE_BUILD=y apptetris`.
+Both commands produce
 `out/rel/apptetris_x11_x64_a.bin`.
-Debug and release builds use the same filename. If you set `OUTDIR`, choose a separate directory for
+Debug and release builds use the same filename.
+If you set `OUTDIR`, choose a separate directory for
 each configuration.
 
 ## Test without opening a window

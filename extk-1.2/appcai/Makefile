@@ -89,6 +89,7 @@ $(TOOLKIT): force-libextk
 clean:
 	$(RM) -r $(OBJDIR) $(TARGET)
 
+GUI_TARGETS := $(TARGET)
 include $(TOPDIR)/mkcore/depend.mk
 endif
 

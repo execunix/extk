@@ -2,11 +2,11 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExCanvas.md)
 
-윈도우나 메모리 이미지에 그릴 때 사용하는 버퍼와 그리기 컨텍스트를 관리합니다. 컨텍스트는 EXGL을 사용합니다.
+윈도우나 메모리 이미지에 그릴 때 쓰는 버퍼와 EXGL 그리기 컨텍스트를 관리합니다.
 
 [libex2/extk/excanvas.h](../../../../libex2/extk/excanvas.h) · [libex2/extk/excanvas.cpp](../../../../libex2/extk/excanvas.cpp) · [libex2/extk/exwidget.cpp](../../../../libex2/extk/exwidget.cpp)
 
-[`dc`](#dc) · [`init`](#init) · [`resize`](#resize)
+[`dc`](#dc) · [`init`](#init) · [`resize`](#resize) · [`frameFailed`](#framefailed)
 
 ## dc
 
@@ -75,7 +75,7 @@ bool init(int32 w, int32 h, ExImage::Buffer buffer);
 `buffer`를 생략하면 기존 버퍼를 해제하고 32비트 ARGB 이미지 `gc`와 표면 `gc.crs`,
 그리기 컨텍스트 `cr`을 준비합니다.
 전체 상자를 `update`에 추가합니다.
-픽셀의 초깃값은 정해져 있지 않으므로 배경 전체를 칠해주세요.
+내부 버퍼의 모든 픽셀을 0(투명한 검은색)으로 초기화합니다.
 Linux에서는 화면 크기가 0일 수 있으므로 크기를 직접 지정하거나 배치가 끝난 위젯을 넘겨주세요.
 
 `buffer`를 지정할 때는 빈 캔버스를 사용합니다.
@@ -83,7 +83,7 @@ Linux에서는 화면 크기가 0일 수 있으므로 크기를 직접 지정하
 `deleteMemGC()`를 호출하거나 캔버스를 소멸시킬 때까지 버퍼의 수명과 주소를 유지해주세요.
 메인 루프를 시작하기 전에 최대 크기로 초기화합니다.
 EXGL은 캔버스 안에 컨텍스트를 두고 고정된 작업 공간을 사용합니다.
-`cr`은 캔버스의 [`ExglCtx`](../../../../libex2/exgl/exglctx.h)를 가리킵니다. `exgl_t`는 `ExglCtx`의 별칭입니다. Cairo 컨텍스트는 앱의 `AppCr`가 관리합니다.
+`cr`은 캔버스의 [`ExglCtx`](../../../../libex2/exgl/exglctx.h)를 가리킵니다. `exgl_t`는 `ExglCtx`의 별칭입니다. 앱에서는 `AppCr`로 Cairo 컨텍스트를 관리합니다.
 
 위젯 소멸자는 `canvas`를 `delete`합니다.
 윈도우에 연결할 때는 동적으로 할당하고 초기화에 성공한 뒤 소유권을 넘겨주세요.
@@ -140,6 +140,38 @@ Linux와 Windows에서 쓰는 윈도우 캔버스. GUI 스레드에서 다루고
 **See also**
 
 [`init`](#init) · [`ExWidget::layout`](ExWidget.md#layout) · [`ExWindow::flush`](ExWindow.md#flush) · [예제](#examples)
+
+## frameFailed
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+bool frameFailed() const noexcept;
+```
+
+**Library**
+
+`libex2`
+
+**Description**
+
+[`ExRender::render()`](ExRender.md#render)를 직접 호출한 뒤 이 캔버스의 상태를 확인합니다.
+실패한 프레임은 일부 픽셀만 바뀌었을 수 있으므로 출력하거나 저장하지 않습니다.
+다음 호출에서 전체 영역을 다시 그리는 데 성공하면 실패 표시가 해제됩니다.
+
+**Returns**
+
+최근 렌더링에서 공용 풀 오류, 클리핑 영역의 용량 초과 또는 전용 캔버스 크기 변경 실패로 프레임을 폐기했으면 `true`를 반환합니다. 초기값은 `false`입니다.
+
+**Classification**
+
+Linux와 Windows에서 GUI 스레드가 사용하는 조회 함수입니다.
+
+**See also**
+
+[`ExWindow::render`](ExWindow.md#render) · [`ExRegion::poolFailed`](ExRegion.md#exregion) · [`ExHost::renderPng`](ExHost.md#renderpng)
 
 ## Examples
 

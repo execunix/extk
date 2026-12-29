@@ -110,7 +110,8 @@ public:
     ExWidget* giveFocus(ExWidget* newFocus);
     ExWidget* moveFocus(uint32 dir); // sample
 public:
-    uint32 render(); // call drawfunc for back buffer
+    // Zero means the back buffer is complete. Never present a failed frame.
+    uint32 render();
     uint32 render(ExRegion& painted);
     uint32 flush(); // App Callback: GetDC-render-ReleaseDC
     uint32 paint(); // WM_PAINT: BeginPaint-render-EndPaint

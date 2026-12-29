@@ -6,8 +6,11 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+from redirects import API_RENAMES, redirect_html
+
 DOC = Path(__file__).resolve().parents[1]
 LANGS = {"ko": "en", "en": "ko"}
+SELECTION = Path("examples/selection.xml")
 
 
 class Page(HTMLParser):
@@ -82,6 +85,8 @@ def check_links(root, path, pages):
             assets.add("CSS")
         if tag == "script" and target.suffix == ".js":
             assets.add("JS")
+        if tag == "a" and target == root / SELECTION:
+            assets.add("selection.xml")
         if tag == "img" and target.suffix.lower() not in {".svg", ".png", ".jpg", ".jpeg", ".webp", ".gif"}:
             yield f"invalid image: {href}"
     if lang in LANGS:
@@ -99,6 +104,8 @@ def check_links(root, path, pages):
                 yield f"missing translated anchor: {key}"
         for kind in {"CSS", "JS"} - assets:
             yield f"missing local {kind} reference"
+        if sibling == Path("app/extkbldr.html") and "selection.xml" not in assets:
+            yield f"missing link to {SELECTION}"
 
 
 def check(root):
@@ -108,13 +115,25 @@ def check(root):
             for source in (DOC / lang / section).glob("*.md"):
                 name = "index.html" if source.name == "README.md" else source.stem + ".html"
                 expected.add(root / lang / section / name)
-    actual = {p for lang in LANGS for p in (root / lang).rglob("*.html")}
+    redirects = {root / lang / "api" / f"{old}.html": new
+                 for lang in LANGS for old, new in API_RENAMES.items()}
+    actual = {p for lang in LANGS for p in (root / lang).rglob("*.html")} - redirects.keys()
     errors = [f"missing page: {p.relative_to(root)}" for p in sorted(expected - actual)]
     errors += [f"unexpected page: {p.relative_to(root)}" for p in sorted(actual - expected)]
+    for path, new in redirects.items():
+        lang = path.relative_to(root).parts[0]
+        if path.with_name(new + ".html") not in expected:
+            errors.append(f"unknown redirect target: {new}")
+        if not path.is_file() or path.read_text(encoding="utf-8") != redirect_html(lang, new):
+            errors.append(f"missing or invalid redirect: {path.relative_to(root)}")
     for required in ("index.html", "assets/site.css", "assets/site.js"):
         file = root / required
         if not file.is_file() or not file.stat().st_size:
             errors.append(f"missing or empty file: {required}")
+    source = DOC.parents[1] / "extkbldr/test/selection.xml"
+    example = root / SELECTION
+    if not example.is_file() or not source.is_file() or example.read_bytes() != source.read_bytes():
+        errors.append(f"missing or outdated example: {SELECTION}")
     if (root / "index.html").is_file():
         actual.add(root / "index.html")
     pages = {path: Page(path) for path in sorted(actual)}
@@ -123,7 +142,8 @@ def check(root):
             errors.append(f"{path.relative_to(root)}: {issue}")
     if errors:
         raise SystemExit("\n".join(errors))
-    print(f"Checked {len(expected)} manual pages and {sum(len(p.links) for p in pages.values())} URLs")
+    print(f"Checked {len(expected)} manual pages, {len(redirects)} redirects "
+          f"and {sum(len(p.links) for p in pages.values())} URLs")
 
 
 if __name__ == "__main__":

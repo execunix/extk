@@ -106,7 +106,7 @@ bool WgtList::onWheel(const ExMsg& message)
 
 bool WgtList::init(ExWidget* parent)
 {
-    ExListView::init(parent, "WgtList", 7);
+    if (ExListView::init(parent, "WgtList", 7) != 0U) return false;
     drawFunc = ExDrawFunc(this, &WgtList::onDrawSelf);
     const ExCallback trace(this, &WgtList::traceInput);
     for (int32 i = 0; i < visible_rows; ++i) {

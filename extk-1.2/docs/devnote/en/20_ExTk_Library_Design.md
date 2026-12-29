@@ -69,7 +69,7 @@ Proposal 1 would rename `libec2` to `libexcu2` and combine the GUI features of `
 
 In [ExWatch](../../../libex2/excu/exwatch.h), `EX_CORE_ONLY` controls the declarations for the GUI event loop and modal APIs. Only GUI builds store modal state and compile the [GUI loop](../../../libex2/extk/exmodal.cpp). The UX build therefore recompiles the common sources with its own settings. Embedding `libexcu2.a` in the UX library would lose that distinction.
 
-CU ships as an archive only. An executable can carry its own core code, and [allocation instrumentation](../../../appdemo/tests/watch_alloc.h) can cover calls from the linked archive. UX also offers a shared library for use by multiple apps. When the Cairo shared library incorporates the toolkit, apps that previously used `libex2` alone must also check ICU and HarfBuzz dependencies during deployment.
+CU ships as an archive only. This lets an executable include the core code and lets [allocation instrumentation](../../../appdemo/tests/watch_alloc.h) cover calls from the linked archive. UX also offers a shared library for use by multiple apps. When the Cairo shared library incorporates the toolkit, apps that previously used `libex2` alone must also check ICU and HarfBuzz dependencies during deployment.
 
 ### 2.2. Static and shared linkage measurements
 
@@ -363,7 +363,7 @@ Proposal 1 grouped toolkit infrastructure under `extk`. These files now start wi
 | `EtHostPoint`, `EtHostClose` | `ExTkPoint`, `ExTkClose` | `ExHostPoint`, `ExHostClose` | `onPointerDown`, `onCloseRequest` |
 | `EtHostFrame`, `EtHostSize` | `ExTkFrame`, `ExTkSize` | `ExHostFrame`, `ExHostSize` | `onFrame`, `onResize` |
 
-We renamed `EtKey` to `ExKey`. The current `ExHostKey`, called `ExTkKey` in Proposal 1, carries a read-only reference to an `ExKey` and a `consumed` flag indicating whether the receiver handled the key.
+We renamed `EtKey` to `ExKey`. The current `ExHostKey`, called `ExTkKey` in Proposal 1, carries a read-only reference to `ExKey` and a `consumed` flag indicating whether the receiver handled the key.
 
 | General type | Host type in Proposal 1 | Distinct roles |
 | --- | --- | --- |
@@ -382,9 +382,9 @@ At the time of the review, the toolkit used the prefix `Et` followed by `Widget`
 | --- | --- | --- | --- |
 | [ExBasic](../../../libex2/exux/exbasic.h) | [ExWidget](../../../libex2/extk/exwidget.h) | **`ExTkWidget`** | Derives from `ExWidget` and adds property queries, ID lookup, and named events. |
 | [ExEvent](../../../libex2/exux/excore.h#L59-L65) | [ExEvCnt](../../../libex2/excu/exthread.h#L21-L51) | **`ExTkEvent`** | Enumerates `Click`, `Change`, `Press`, and `Release`. `ExEvCnt` counts notifications between threads. |
-| [ExLabel](../../../libex2/exux/exbasic.h#L208-L238) | [ExImage](../../../libex2/extk/eximage.h) | **`ExImageView`** | `ExImage` manages image data. `ExLabel` draws images and text, and `ExButton` inherits both features. |
+| [ExLabel](../../../libex2/exux/exbasic.h#L212-L242) | [ExImage](../../../libex2/extk/eximage.h) | **`ExImageView`** | `ExImage` manages image data. `ExLabel` draws images and text, and `ExButton` inherits both features. |
 
-Proposal 1 kept the XML tag `<Image>` and proposed `ExImageView` and `ExTkEvent::Click` for generated code. The current registry maps `<Image>` to [ExLabel::createImage()](../../../libex2/exux/exbasic.cpp#L526-L543) and `<Label>` to [ExLabel::create()](../../../libex2/exux/exbasic.cpp#L586-L599). The XML attribute remains `onClick`. The [code generator](../../../libex2/exux/excodegen.cpp#L111-L114) writes the string `ExEvent::Click` returned by [exEventCpp()](../../../libex2/exux/excore.cpp#L34-L45).
+Proposal 1 kept the XML tag `<Image>` and proposed `ExImageView` and `ExTkEvent::Click` for generated code. The current registry maps `<Image>` to [ExLabel::createImage()](../../../libex2/exux/exbasic.cpp#L566-L578) and `<Label>` to [ExLabel::create()](../../../libex2/exux/exbasic.cpp#L628-L634). The XML attribute remains `onClick`. The [code generator](../../../libex2/exux/excodegen.cpp#L121-L124) writes the string `ExEvent::Click` returned by [exEventCpp()](../../../libex2/exux/excore.cpp#L34-L45).
 
 Proposal 1 used the inheritance chain `ExWidget` → `ExTkWidget` → `ExImageView`. In the [current implementation](../../../libex2/exux/exbasic.h), the C++ button follows `ExWidget` → `ExBasic` → `ExLabel` → [ExButton](../../../libex2/exux/exbutton.h). XML `<Button>` creates an `ExXmlButton` that derives directly from `ExBasic`.
 
@@ -472,4 +472,4 @@ The table summarizes Proposal 1. See [Section 11](#11-library-selection-by-app) 
 | Linkage | AR | AR / SO | AR / SO |
 | Legacy compatibility | None | None | None |
 
-**Final decision** — The library merger in Proposal 1 did not meet the lightweight toolkit goal. Today `appdemo` links only `libex2`, and apps that use shared widgets link both `libextk` and `libex2`.
+**Final decision** — We rejected the library merger in Proposal 1 because it conflicted with the goal of keeping the toolkit lightweight. Today `appdemo` links only `libex2`, and apps that use shared widgets link both `libextk` and `libex2`.

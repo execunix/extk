@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExImage.md)
 
-Load, fill, or copy pixels. `crs` is an EXGL surface. Call `exgl_surface_mark_dirty()` after writing pixels directly.
+Load an image and fill or copy its pixels. `crs` is an EXGL surface. After modifying pixels directly, call `exgl_surface_mark_dirty()` to notify EXGL of the change.
 
 The default build reads BMP, PNG, and JPEG and writes PNG. Set `CONF_IMAGE_BMP`, `CONF_IMAGE_PNG`, or `CONF_IMAGE_JPEG` to `n` to disable a codec.
 
@@ -92,7 +92,7 @@ The object cannot be copied or moved. Call `clear()` before reuse.
 **Returns**
 
 Returns `true` on success. Returns `false` and preserves the object if it already holds a
-buffer or surface, or if the dimensions, format, pointer, stride or capacity are invalid.
+buffer or surface, or if the dimensions, format, pointer, stride, or capacity are invalid.
 If allocation fails, the three-argument overload clears the object and returns `false`.
 
 **Classification**

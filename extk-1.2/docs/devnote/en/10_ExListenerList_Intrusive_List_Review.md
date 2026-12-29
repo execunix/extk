@@ -44,7 +44,7 @@ Direct enrollment and pool copying do not use the heap when adding and releasing
 
 `ExCallback` and `ExDrawFunc` can copy **Call target only** from an empty object to `tryCopyFrom(src)`. You can copy the original, even if it's linked to the list, but you can't copy the running capture. To copy lambda, the copy constructor must be self-evident, not throw an exception, and the constructor must also be self-identified. Moving captures can be registered directly, but the pool copy fails.
 
-The value capture state changes separately for each copy. Objects pointed to by the pointer or reference will continue to be shared, so the owner must keep the last call. `unbind()` does not delete the callback target that you have registered directly. `reset()` succeeds only when it is separated from the list and ends with both execution and references to `ExGate`·timer. The timer cancels the reservation only with `stop()`, so use `fini()` to unreference.
+Each copy can change its by-value captures independently. Pointers and references still share their targets, so the owner must keep those objects alive until the last call returns. `unbind()` preserves the callable of a directly registered callback. `reset()` succeeds only after the callback leaves the list, all invocations finish, and no `ExGate` or timer refers to it. For timers, `stop()` only cancels the scheduled call. Use `fini()` to release the reference.
 
 ### 1.3. Callback to watch
 
@@ -210,10 +210,10 @@ Since `ExPolyFunc` reads the pointer of the regular and member functions and exe
 | One thing I copied in the grass | `handle.rebind(this, &Reader::body)` is used. A copy of the same handle also points to a new target. The original and other slots have no effect. |
 | New node with pending execution | The target will change, but `fHoldOff` will remain and will run after the outermost call is completed. |
 | Nodes to be deleted | Direct replacement fails and warns. The pull handle is already invalid and returns `false`. |
-| Capture in action | To protect the storage space used by the execution function, it rejects and alerts for replacement. |
+| Capture in use | The callback rejects the replacement and logs a warning to protect the storage the running function still needs. |
 | Passed to gate or timer | The normal and member functions copied are the same. The referenced capture is replaced with either `unlink()` or `fini()`. |
 
-If the existing function returns `Ex_Remove` or `Ex_End` after replacement, the new registration target of the same node is also removed. The example returns `Ex_Continue` to call `body()` even in the next event.
+If the original function returns `Ex_Remove` or `Ex_End` after replacement, the new target on that node is also removed. The example returns `Ex_Continue`, so the next event calls `body()` again.
 
 Use `cb.rebind<ExWidget, ExCbInfo>(fn)` for a new capture. The new capture must enter a fixed buffer and be able to create without exception. When replacing with a pull handle, the creation, copy generation, and destruction of the passed value must all be self-evident. If your running capture is a design that should overwrite itself, you can use the method of switching statuses in the owner's member function.
 
@@ -235,7 +235,7 @@ If you re-register to the node where you reserved the deletion, or attempt to ch
 
 ### 4.1. How to distinguish the previous handle when rewriting the same slot
 
-`ExCallbackPool<ExCallback, N>` prepares two slots `N` when creating and breaks the empty slot into `next`. When registering, take out the front slot to copy the call target and give it a new generation number. If you release, make the generation number zero and return the slot that has been cleared to the front of the empty list. The cost of pulling out and returning an empty slot is O(1), respectively.
+`ExCallbackPool<ExCallback, N>` allocates `N` slots at construction and links the free slots via `next`. Registration removes the first free slot, copies the callable into it, and assigns a new generation number. Removal resets the generation number to zero and returns the slot to the front of the free list after cleanup. Taking a slot and returning it each cost O(1).
 
 `ExCallbackHandle` keeps slot addresses and 64-bit generation numbers together. If you copy the handle, it points to the same registration, and if you discard the handle, the registration remains. In the following example, we register `c` in `a`'s place and call `unbind()` back with the old handle.
 
@@ -390,7 +390,7 @@ Manual registrant `ExWidget::addListener()` also assigned one node when insertin
 | Commit | Decisions and confirmations |
 | --- | --- |
 | `81fe94e` | Compare to the `develop`. The list owns the registration, and during the call, it displays the deletion and cleans up at the end of the outermost call. |
-| `0fdb789` | We have connected `Node` to `tryAdd()`, which is maintained by the existing `add()` and archived by the caller. We recorded the circuit location so that we could separate nodes during nesting calls. applied to the `appdemo2` counter. |
+| `0fdb789` | The implementation retained `add()` and introduced `tryAdd()` for caller-owned `Node` objects. Tracking the iteration position allowed nodes to detach even during nested calls. The `appdemo2` counter used this approach. |
 | `4dd2e4c` | In line with the meaning of connecting nodes that are already ready, we have unified `tryAdd()`, `disconnect()`, and `inUse()` into `attach()`, `detach()`, and `attached()`, respectively. Enhanced redundancy connection, node reuse, and delay deletion checks. |
 | `1cd683d` | At the time, usage and measurement results were recorded in `extk.api/intro/listener.md`. We compared the code at this point with `develop` and analyzed the reason for the increased cost of calling. |
 | `36224a9` | We've brought back the previous three commits. The Git tree, including libraries, counters, tests, and documents, matches `81fe94e`. |
@@ -438,7 +438,7 @@ Existing call loops have the next iterator and run with the current item referen
 Normal removal was also delayed in the experimental version, but the external node could lose its storage space immediately after `detach()` or extinction. For example, when an external call executes A and remembers B as the next item, the inside call destroys B, separates A, and registers a new callback in the same place.
 
 1. **Trough position correction** — Each call recorded the current and next entries in `Frame`. When immediately separated, the next position of the active frame is replaced by the subsequent entry in B, and the current position pointing to the separated A is empty. That way, after the return, `Ex_Remove` of the old A does not remove the new registration without reading B.
-2. **Copy Callback Value** — When running, we copied the `ExCallback` value 32 B to local variable. This is to maintain call information even if the original node disappears. This does not copy the received object or assign a heap.
+2. **Copy the callback value** — Each invocation copied the 32-byte `ExCallback` value into a local variable. The call information survived removal of the original node without copying the receiver or allocating heap storage.
 
 Even without the actual separation, I saved the circuit location and re-read the next location after the callback return. All active frames were processed only when nodes were removed. If the number of registrations is n and the overlap depth is d, `detach()` is the worst O(n + d) in the unidirectional list. `invoke()`, which examines the type and traverses the entire list, is O(n) for both implementations.
 
@@ -464,7 +464,7 @@ After restoration, we also reviewed the `Registration` handle that identifies in
 
 After restoration, `ExListenerList` was changed to register as `add()` and remove all registrations as `remove()` and `remove(type)` or all registrations in `type`, the first matches as `remove(type, prio)` and `remove(type, cb)`. This removal method and [Can not open message](#33-why-the-list-was-banned) are separate changes after restoration. The experimental public APIs `Node`, `attach()`, `detach()`, and `attached()` are not currently available.
 
-**The right re-examination at the time.** â€” Re-examine when the target board should be banned from running, or when registration and release often cause actual delays, or when it is necessary to identify and isolate a specific case during duplicate registration. At that time, the actual number of registrations, releases, and calls is measured separately and the life rule of the node is set during nested calls.
+**When to reconsider the design** — Revisit the decision if the board requires a ban on runtime heap allocation, frequent registration and removal cause measurable delays, or a specific duplicate registration must be removed. Count registrations, removals, and calls separately. Define the node lifetime rules for nested calls first.
 
 ### 7.6. Recreating List Copy Errors After Restore
 
@@ -483,7 +483,7 @@ In Linux x86-64, GCC 14.2, and C++17, the results of the implementation of only 
 
 #### 7.6.2. How to check before and after changes
 
-Save the following code as `copy.cpp` in an empty temporary directory. In headers that prohibit copying the list, both `saved = original`s must be compilation errors.
+Save the following code as `copy.cpp` in an empty temporary directory. With headers that prohibit copying the list, both occurrences of `saved = original` must fail to compile.
 
 ```cpp
 /*
@@ -557,9 +557,9 @@ The commit shows the range of changes and restore results. The reason for the ca
 | `extk-intrusive-listener-81fe94e.md`, `extk-listener-app-81fe94e.md` | Compare storage methods and apply counters |
 | `extk-dev-test-review-1cd683d.md`, ZIP of the same name Inner `results/abi.log`, `results/perf.csv` | Initial Conformity Assessment, Binary Mix Test, First Measurement |
 | `extk-invoke-cost-1cd683d.md`, ZIP of the same name Inner `results/baseline.csv`, `results/median.csv` | Call Time Recalibration and Cause-by-Case Comparison |
-| `extk-listener-registration-36224a9.md` | Post-restore caller enrollment alternative |
+| `extk-listener-registration-36224a9.md` | Alternative for caller registration after the rollback |
 
-The guide at the time of the experiment was removed with the restoration. Below is the price of the initial experiment. In a Linux environment that holds experimental commits from `81fe94e` to `36224a9`, you can run the following commands based on `extk-1.2/` to check your work files without changing them. The last command returns an exit code of 0 without an output if the two commits have the same tree.
+The rollback removed the experimental guide. The hashes below identify commits from the original experiment. On Linux, in a repository that still contains the commits from `81fe94e` to `36224a9`, run these commands from `extk-1.2/` to inspect the guide without changing your working files. If the two commits have identical trees, the last command exits with status 0 and prints nothing.
 
 ```sh
 git log --reverse --oneline 81fe94e..36224a9

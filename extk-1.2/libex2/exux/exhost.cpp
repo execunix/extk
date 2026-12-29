@@ -100,7 +100,7 @@ bool ExHost::resizeHeadless(int32 w, int32 h) {
 bool ExHost::renderPng(const std::string& path) {
     if (!win || !(flags & Headless) || path.empty() || path.find('\0') != std::string::npos ||
         !exValidUtf8(path)) return false;
-    (void)win->render();
+    if (win->render() != 0U) return false;
     // A smaller viewport can reuse the larger backing store and its stride.
     const auto& gc = win->canvas->gc;
     ExImage viewport;

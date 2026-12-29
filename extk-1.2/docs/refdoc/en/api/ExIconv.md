@@ -106,7 +106,7 @@ bool exWideToUtf8(std::wstring_view src, std::string& out);
 
 **Description**
 
-The Windows converter joins valid surrogate pairs and rejects unpaired units. The Linux converter checks each input value for a valid Unicode scalar.
+The Windows converter joins valid surrogate pairs and rejects unpaired units. The Linux converter checks that each input value is a valid Unicode scalar.
 
 **Returns**
 

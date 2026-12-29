@@ -863,11 +863,12 @@ Objects created with `create()` still follow the original deletion rules.
 Each sweep reads one array and writes to the other, then switches their roles.
 XOR combines both inputs directly, and `shrink()` reads translated coordinates without a copy.
 Even an intermediate overflow clears the destination and sets the error flag.
-The [renderer](extk-1.2/libex2/extk/exrender.cpp) repaints the entire extent if
-`canvas->update` overflows.
-If the separate `painted` region overflows, the app must present the entire frame.
-Recompute precise clips with enough space.
-Exhaustion of the shared EXGL pool and temporary allocations in Cairo require separate handling.
+If caller-supplied storage for `canvas->update` overflows, the
+[renderer](extk-1.2/libex2/extk/exrender.cpp) repaints the entire extent.
+If fixed storage for `painted` overflows, the renderer returns the entire extent.
+When the shared pool cannot supply an exact region, `ExWindow::render()` returns `1`.
+Check the result [before presenting](extk-1.2/docs/refdoc/en/api/ExCanvas.md#framefailed).
+Temporary allocations in Cairo require separate handling.
 
 On Linux, `mbs2wcs()` and `wcs2mbs()` write directly into caller buffers for UTF-8 and `CP_ACP`.
 Check other code pages and APIs returning string objects separately for allocations.
@@ -1273,6 +1274,14 @@ They do not measure watch response times or throughput on an embedded board.
 The GUI build includes [modal types](extk-1.2/libex2/extk/exmodal.h) and the
 [nested loop](extk-1.2/libex2/extk/exmodal.cpp).
 In the console library `libec2`, `ExWatch` holds no modal state.
+
+**Only the watch responsible for the GUI may enter a modal loop**
+
+When `exWatchDisp` is set, only that watch may enter `beginModal()` and `runModal()`.
+The Main Watch handles the GUI unless a separate GUI thread takes over with its own watch.
+An auxiliary watch cannot consume pending GUI messages.
+A standalone loop without a designated watch still checks thread and lock ownership.
+
 In GUI builds, [ExWatch](extk-1.2/libex2/excu/exwatch.h) registers each stack-allocated
 `ExModalCtrl` only once.
 Call `beginModal()` to register it, display the widget, then call `runModal()` to wait.
@@ -1415,7 +1424,8 @@ and GUI changes.
   On the same thread, it calls `setHalt()` if posting `WM_QUIT` fails.
   The [split-thread test](extk-1.2/appdemo/tests/watch_gui.cpp) fills all 256 internal messages
   and all 64 post slots before requesting shutdown.
-  Test destruction of the main window during a nested loop with full queues on a single thread.
+  The single-thread Linux fb0 test also destroys the main window with both queues full.
+  The inner modal call exits first and the main loop then returns successfully.
 
 - **02 · Registration changes on Windows**
   The [Windows backend](extk-1.2/libex2/excu/exwatch_w32.cpp) wakes on registration changes.
@@ -1423,14 +1433,13 @@ and GUI changes.
   On Windows hardware, measure add, replace, and remove latency and check for stale callbacks.
 
 - **04 · Recover from exhaustion of the shared EXGL region pool**
-  Intersecting 17 vertical and 16 horizontal strips exceeds the 256 rectangles per block in the
-  [shared pool](extk-1.2/libex2/extk/exregion.cpp).
-  Returning all blocks does not clear the error, so [presentation](extk-1.2/appdemo/src/lcdout.cpp)
-  stops. A full repaint can recover overflow in a caller-supplied `canvas->update`.
-  Discard frames when precise clipping fails.
-  Exceed the block size and block count separately.
-  Verify that the next valid frame appears
-  without restarting and that pixels outside the clip remain unchanged.
+  Intersecting 17 vertical and 16 horizontal strips exceeds the limit of 256 rectangles per
+  block in the [shared pool](extk-1.2/libex2/extk/exregion.cpp).
+  If capacity runs out during rendering, skip [presentation](extk-1.2/appdemo/src/lcdout.cpp)
+  for that frame and rebuild visibility and private canvases on the next call.
+  The main window retries even without new input.
+  Consecutive failures double the idle wait limit from 16 ms up to one second.
+  Check pixels outside the clip and input responsiveness on the target board after recovery.
 
 - **13 · Native messages under continuous internal traffic**
   [dispatch()](extk-1.2/libex2/extk/exmodal.cpp) also checks the Windows queue during internal dispatch.

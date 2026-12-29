@@ -44,7 +44,7 @@ When playback starts or the speed changes, `WgtPageAnim::updateMotion()` sends t
 
 A resize makes `onLayout()` hide the old robot image. If the worker could not start, the image arrives late, or the GUI skips a tick, the stage’s `onDraw()` draws the current pose directly. When a prepared image becomes available again, `stage.damage()` repaints the stage to erase the previous pose. A stage too small for a positive `scaleFor()` shows only the background.
 
-Enter `dp fps 0` in the app terminal and compare [`LcdOut::onFlush()`](../../../../appdemo2/src/lcdout.cpp) output during steady motion and just after resizing. Each `clip` is a rectangle to transfer. A single flush can transfer several rectangles, so counting log lines gives an inaccurate frame rate. Restore `dp fps 9` if you began with fresh settings.
+Enter `dp fps 0` in the app terminal. Compare the [`LcdOut::onFlush()`](../../../../appdemo2/src/lcdout.cpp) logs during steady animation and immediately after resizing the window. Each `clip` is a rectangle to transfer. A single flush can transfer several rectangles, so counting log lines gives an inaccurate frame rate. Restore `dp fps 9` if you began with fresh settings.
 
 ## Wrapping up
 

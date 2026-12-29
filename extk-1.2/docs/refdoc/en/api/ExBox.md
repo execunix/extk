@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExBox.md)
 
-Position a widget with a point and size, then clip the drawing area by its four edges.
+Use `ExRect` to specify a widget’s area by its top-left corner, width, and height. Use `ExBox` to define the drawing bounds by the coordinates of the four edges.
 
 [libex2/extk/exgeomet.h](../../../../libex2/extk/exgeomet.h) · [libex2/extk/exgeomet.cpp](../../../../libex2/extk/exgeomet.cpp)
 

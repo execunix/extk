@@ -106,7 +106,7 @@ class ExPolyFunc;
 
 Free and member functions are called and compared using their original pointer types. The owner manages the receiver and user data. Erased event and I/O arguments must match the actual object types and constness.
 
-With zero bytes, copies contain only call information. `ExFlushFunc` and `ExHookProc` use this form. With a positive capacity, use `fits<F>()`, `bind(fn)`, and `reset()` to manage fixed storage. The compiler rejects oversized or over-aligned captures. Keep the owner alive and at the same address while a capture runs.
+When `Bytes` is zero, copies contain only call information. `ExFlushFunc` and `ExHookProc` use this form. When `Bytes` is positive, use `fits<F>()`, `bind(fn)`, and `reset()` to manage fixed storage. The compiler rejects oversized or over-aligned captures. Keep the owner alive and at the same address while a capture runs.
 
 **Returns**
 
@@ -741,7 +741,7 @@ bool checkRebind() {
 }
 ```
 
-Check the closure with `fits()` before registering copies of the callback in two lists. After resetting the original, both copies still refer to the same `calls` variable. Keep it alive through the last invocation in either list.
+Use `fits()` to check whether the closure fits in the callback’s storage, then register a copy of the callback in each of two lists. Even after you reset the original, both copies refer to the same `calls` variable. Keep `calls` alive until the last call in both lists has returned.
 
 ```cpp
 #include <extk2.h>

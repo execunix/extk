@@ -38,7 +38,7 @@ ExMsg(const ExMsg&) noexcept = default;
 
 **Arguments**
 
-- `hwnd` — Target window handle. Use `None` for default window routing.
+- `hwnd` — Target window handle. For ordinary messages, `None` selects the main window handle at dispatch time.
 - `message` — Message number, such as `WM_COMMAND`.
 - `wParam` — Unsigned 32-bit argument.
 - `lParam` — Signed 64-bit argument.
@@ -53,7 +53,7 @@ Default construction is equivalent to `ExMsg(None)`. The constructor that takes 
 
 | Field | Meaning |
 | --- | --- |
-| `hwnd`, `message` | Use `None` for default window routing and a `WM_*` message number. |
+| `hwnd`, `message` | Use `None` to route an ordinary message to the main window. Use a `WM_*` value for the message number. |
 | `wParam`, `lParam` | Key messages carry a `VK_*` code in `wParam`. The default X11 handler puts `Ex_KeyModShift`, `Ex_KeyModCtrl`, and `Ex_KeyModAlt` in the key’s `lParam`, and `Ex_PtrModShift` and `Ex_PtrModCtrl` in the pointer’s `wParam`. |
 | `pt`, `sz` | Window-relative pointer position and window size for `WM_SIZE`. |
 | `lResult`, `time`, `flag` | Processing result, timestamp, and status bits. Test `Ex_PtrCancelled` for canceled input. |

@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExWidget.md)
 
-Manage widget tree relationships, geometry, visibility, and event listeners.
+Manage parent–child relationships in the widget tree and each widget’s position, size, visibility, and event listeners.
 
 [libex2/extk/exwidget.h](../../../../libex2/extk/exwidget.h) · [libex2/extk/exwidget.cpp](../../../../libex2/extk/exwidget.cpp)
 
@@ -99,7 +99,7 @@ Calling `destroy()` on the widget or an ancestor schedules the widget for deleti
 
 **Returns**
 
-A pointer to the new widget, or `nullptr` if allocation fails.
+A pointer to the new widget, or `nullptr` if allocation or `init()` fails.
 
 **Classification**
 
@@ -1121,7 +1121,7 @@ void dumpImage(ExCanvas* canvas);
 
 **Description**
 
-Call on a visible widget after layout. When the visible region is nonempty, the widget passes the region and the canvas to its drawing function. Children draw on the same canvas.
+Call on a visible widget after layout. If the widget has a `drawFunc` callback and a nonempty visible region, the callback receives the canvas and that region. Visible children draw on the same canvas.
 
 **Returns**
 
@@ -1392,7 +1392,7 @@ virtual bool isSelectable(const ExPoint& pt);
 
 **Description**
 
-The default implementation calls `isSelectContainPoint(pt)`. It applies the `setSelect()` margins to the extent clipped to the parent during rendering. There is no hit before the first render or with an empty extent. Derived classes can override this method for custom shapes.
+The default implementation calls `isSelectContainPoint(pt)`. It applies the `setSelect()` margins to the `extent` that the renderer clipped to the parent’s bounds. There is no hit before the first render or with an empty extent. Derived classes can override this method for custom shapes.
 
 **Returns**
 

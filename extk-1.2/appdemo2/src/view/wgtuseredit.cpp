@@ -645,7 +645,7 @@ uint32 WgtUserEdit::onChar(const uint32 ch)
  */
 bool WgtUserEdit::init(ExWidget* parent)
 {
-    initDialog(parent, "WgtUserEdit");
+    if (initDialog(parent, "WgtUserEdit") != 0U) return false;
     drawFunc = ExDrawFunc(this, &WgtUserEdit::onDraw);
     if (!tryAddListenerCopy(gWatchGui.cbpool,
             ExCallback(this, &WgtUserEdit::onLayout), Ex_CbLayout)) return false;

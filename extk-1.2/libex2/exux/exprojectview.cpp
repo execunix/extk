@@ -228,6 +228,10 @@ bool ExProjectView::openDialog(const std::string& id, std::string& err) {
     if (!stillOpening()) return false;
 
     auto* next = ExDialog::createBackdrop(current->stage);
+    if (!next) {
+        err = "cannot initialize dialog backdrop";
+        return false;
+    }
     const auto doc = std::make_shared<ExDoc>();
     const bool built = doc->buildIsolated(module->model, next);
     if (!stillOpening()) {

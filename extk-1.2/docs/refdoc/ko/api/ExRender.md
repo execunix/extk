@@ -39,7 +39,8 @@ static void render(ExCanvas* canvas, ExWidget* widget, ExRegion* painted);
 렌더러는 위젯 트리를 순회하면서 현재 프레임의 갱신 영역을 사용하고 그리기가 끝나면 비웁니다. [Draw 콜백](ExCallback.md#exdrawfunc)에서는 위젯을 조작하거나 `damage()`로 다음 프레임을 요청하면 안 됩니다.
 
 `canvas->update`에 연결한 [고정 저장소](ExRegion.md#exregion)가 넘치면 렌더러가 전체 영역을 다시 그립니다.
-별도로 전달한 `painted`의 용량이 부족하면 `painted->overflowed()`로 확인하고 화면 전체를 전송해주세요.
+출력용 `painted`에 연결한 고정 저장소가 넘치면 전체 영역을 반환합니다.
+공용 풀이나 정확한 클리핑에 필요한 저장소가 부족하거나 전용 캔버스의 크기를 바꾸지 못하면 `painted`를 비우고 다음 호출에서 가림 영역과 전용 캔버스를 다시 만듭니다. [`canvas->frameFailed()`](ExCanvas.md#framefailed)가 `true`이면 화면 전송과 저장을 건너뜁니다.
 이 저장소는 연결한 `ExRegion` 하나에만 적용됩니다. 다른 영역의 저장소와 앱의 [Cairo 컨텍스트](AppCr.md#appcr)는 별도로 관리합니다.
 
 전용 캔버스(`Ex_HasOwnGC`)가 있으면 위젯의 배경과 자식을 먼저 그립니다. 부모에 복사할 때는 불투명한 자식이 그린 픽셀도 포함합니다. 이동 후 새로 드러나는 부분이 없고 내용이 그대로라면 기존 이미지를 재사용합니다. 호환용 `render4MT()`도 GUI 스레드에서 같은 경로를 사용합니다. 별도 스레드에서 생성한 영상은 [ExSurface](ExSurface.md)로 전달해주세요.
@@ -77,15 +78,18 @@ int main() {
     marker.init(&window, "marker", &start);
     ExRegion painted;
     ExRender::render(window.canvas, &window, &painted);
+    if (window.canvas->frameFailed()) return 1;
 
     marker.setPos(ExPoint(300, 400));
     ExRender::render(window.canvas, &window, &painted);
+    if (window.canvas->frameFailed()) return 1;
     for (int32 i = 0; i < painted.n_boxes; ++i) {
         const ExBox& box = painted.boxes[i];
         std::printf("[%d, %d) x [%d, %d)\n", box.l, box.r, box.t, box.b);
     }
 
     ExRender::render(window.canvas, &window, &painted);
+    if (window.canvas->frameFailed()) return 1;
     std::printf("next=%d\n", painted.n_boxes);
     window.destroy();
 }

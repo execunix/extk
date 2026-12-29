@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExLayout.md)
 
-Set margins and spacing and register the widgets to arrange. These operations are common to all layouts.
+Use the common layout API to set margins, adjust the spacing between widgets, and register the widgets to arrange.
 
 [libex2/exux/exlayout.h](../../../../libex2/exux/exlayout.h) · [libex2/exux/exlayout.cpp](../../../../libex2/exux/exlayout.cpp)
 

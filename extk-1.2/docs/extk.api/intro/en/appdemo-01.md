@@ -29,9 +29,9 @@ See the [libex2 API reference (extk 1.2)](libex2-01.md) for function signatures 
 
 ### Building for X11 on Linux
 
-Let's build and run it in the X11 environment on x86-64 Linux with Cairo. On Debian and Ubuntu, install the [development packages for libex2](libex2-06.md#2-default-build-settings) and `libcairo2-dev`. [Basic EXGL configuration](../../../../appdemo/EXGL.en.md) builds with `make CONF_X11=y appdemo`, and the executable is `out/dbg/appdemo_x11_x64_exgl_a.bin`.
+This example builds and runs `appdemo` with Cairo on X11 under x86-64 Linux. On Debian and Ubuntu, install the [development packages for libex2](libex2-06.md#2-default-build-settings) and `libcairo2-dev`. To build the [default EXGL configuration](../../../../appdemo/EXGL.en.md), run `make CONF_X11=y appdemo`. The executable is `out/dbg/appdemo_x11_x64_exgl_a.bin`.
 
-The build command in this article runs on the distribution `extk-1.2/`. If you specify only [Top Makefile](../../../../Makefile) to `appdemo`, or build directly with `make -C appdemo`, [libex2](../../../../libex2/Makefile) will be ready for the way [App Makefile](../../../../appdemo/Makefile) chose the link. Even if the output directory is empty, `-j` compiles apps and libraries in parallel and creates executables when both are done. This app does not link `libec2` and `libextk`.
+Run the build commands in this article from the distribution’s `extk-1.2/` directory. You can request just the `appdemo` target in the [top-level Makefile](../../../../Makefile) or run `make -C appdemo` directly. Both commands build [libex2](../../../../libex2/Makefile) in the linking mode selected by the [app’s Makefile](../../../../appdemo/Makefile). Even with an empty output directory, `-j` compiles the app and library in parallel and links the executable once both builds finish. The app does not link against `libec2` or `libextk`.
 
 ```sh
 make -j"$(nproc)" CONF_X11=y CONF_CAIRO=y appdemo
@@ -52,7 +52,7 @@ The default option for debug build is `-O0 -g`. With `CONF_CAIRO=y`, the applica
 
 The app's Makefile attaches `$(RENDER_SUFFIX)` to [Common Object Paths](libex2-06.md#33-output-names-and-paths). In the X11 debug build, objects and header dependencies are created in `out/dbg/appdemo_x11_x64/` by Cairo and EXGL by `out/dbg/appdemo_x11_x64_exgl/`.
 
-To separate the default build from the output, specify `OUTDIR` in [Common build settings](../../../../mkcore/config.mk). For example, if you run `make CONF_X11=y OUTDIR=out/demo CONF_CAIRO=y appdemo`, both the library and the executable will be in `out/demo/`. specify a separate path for debug and release.
+To keep the output separate from the default build, set `OUTDIR` in the [common build settings](../../../../mkcore/config.mk). For example, `make CONF_X11=y OUTDIR=out/demo CONF_CAIRO=y appdemo` puts both the library and the executable in `out/demo/`. Use separate paths for debug and release builds.
 
 ### Static and shared linking
 
@@ -64,9 +64,9 @@ $(TARGET): $(COBJS) $(CXXOBJS) $(CAIRO_OBJ) $(EX2_FILE) Makefile
 ```
 
 - `LINK_LIBEX2_AR=y` specifies a static core with `ALIBS`, and the Cairo build links Cairo, Pixman, FreeType, and Fontconfig. `_a.bin` means to include `libex2` statically.
-- If `LINK_LIBEX2_AR=n`, specify a shared library path to `EX2_FILE` and connect to `-L$(OUTDIR) -lex2_x11_x64`. When running, specify a path for the dynamic loader to find `.so`.
+- With `LINK_LIBEX2_AR=n`, the `Makefile` sets `EX2_FILE` to the shared library path and links with `-L$(OUTDIR) -lex2_x11_x64`. It adds `$ORIGIN` to the executable’s library search path so the dynamic loader can find the `.so` in the same directory as the executable.
 
-![static linking puts the necessary objects into the executable, and the shared link finds libex2_x11_x64.so when the loader executes.](img/appdemo-01-02-linkage.svg)
+![Static linking includes the required object files in the executable. With shared linking, the loader locates libex2_x11_x64.so at runtime.](img/appdemo-01-02-linkage.svg)
 
 In X11 build, both ways the app specifies `-lX11` directly. Two builds can write the same object and keep two executables in the same directory because the executable name is different.
 
@@ -81,7 +81,7 @@ file out/dbg/appdemo_fb0_a64_a.bin
 ```
 
 Check the output of `file` to see if `appdemo_fb0_a64_a.bin` is an executable for AArch64.
-If `CONF_X11=n`, `-lX11` will be run out of the app's link options. The SDK's header, library path, and architecture-specific compilation options can be found in [Cross-build of libex2](libex2-06.md#9-comparing-build-configurations).
+With `CONF_X11=n`, the app’s link command omits `-lX11`. See [cross-compiling libex2](libex2-06.md#9-comparing-build-configurations) for the SDK header and library paths and architecture-specific compiler options.
 
 ### Building on Windows
 
@@ -95,13 +95,13 @@ Open a terminal that can connect to the X server on Linux and run the following 
 (cd appdemo && ../out/dbg/appdemo_x11_x64_a.bin)
 ```
 
-You can create an additional shared link executable and then compare the two files with `readelf`. Only the `NEEDED` entry in the shared build shows `libex2_x11_x64.so`. The last command specifies the shared library search path and runs the app.
+Build the dynamically linked executable and compare the two executables with `readelf`. Only the shared build lists `libex2_x11_x64.so` under `NEEDED`. Its `RUNPATH` or `RPATH` shows `$ORIGIN`. When the executable and shared library are both in `out/dbg/` as in this example, you can run the app without setting `LD_LIBRARY_PATH`.
 
 ```sh
 make -j"$(nproc)" CONF_X11=y LINK_LIBEX2_AR=n CONF_CAIRO=y appdemo
 readelf -d out/dbg/appdemo_x11_x64_a.bin | grep NEEDED
-readelf -d out/dbg/appdemo_x11_x64.bin | grep NEEDED
-(cd appdemo && LD_LIBRARY_PATH="$PWD/../out/dbg" ../out/dbg/appdemo_x11_x64.bin)
+readelf -d out/dbg/appdemo_x11_x64.bin | grep -E 'NEEDED|RUNPATH|RPATH'
+(cd appdemo && ../out/dbg/appdemo_x11_x64.bin)
 ```
 
 ### Building and installing a release
@@ -116,17 +116,17 @@ make -C appdemo CONF_X11=y RELEASE_BUILD=y CONF_CAIRO=y install
 
 In the Cairo configuration, the app's `install` only copies executables. Copy [appdemo/res/](../../../../appdemo/res/) and `res/` to working directory where you want to run the app. In the entire installation, two fonts and one PNG that `appdemo2` copies are part of the resources that `appdemo` reads. In the default EXGL configuration, `install` copies `.fonts` and `.images` along with the executable.
 
-If you have selected a shared link, you will also need `.so` with the same settings when running. When you install or clean up a shared link executable, specify `LINK_LIBEX2_AR=n` as you would build it.
+For a shared build, place the `.so` built with the same settings in the executable’s directory. If the dynamic loader does not search the directory containing the `.so`, add its path to `LD_LIBRARY_PATH`. When installing or cleaning the shared build, specify `LINK_LIBEX2_AR=n` as you did when building it.
 
-> On December 21, 2026, `OUTDIR` and `PKGDIR` were separately specified to build the distribution source and reaffirm the above three execution methods in Xvfb. In the default settings, `enum` output 31 widgets and exited normally with `halt`. i.MX8 framebuffer also confirmed the creation of AArch64 executables. The screen and touch input of the actual board are not included in this verification range.
+> On December 21, 2026, we built the distribution from source with separate `OUTDIR` and `PKGDIR` settings and retested all three ways to run the app under Xvfb. With the default settings, `enum` listed 31 widgets and `halt` shut the app down normally. For the i.MX8 framebuffer build, we verified that the build produced an AArch64 executable. We did not test the display or touch input on a physical board.
 
 ### Resources and ex2demo.ini
 
-In the Cairo configuration of Linux, [initEnv()](../../../../appdemo/src/env.cpp) searches in `../../res`, `../res`, and `res` sequences based on the **working directory** read. If you don't see any letters or pictures, you can check the `res.path` log to see if other `res`s in the parent directory were selected first. [appdemo/res](../../../../appdemo/res/) has sharedgothic and nonumsquare fonts, `img/S01090.bmp`, `img/S01051.PNG`, and more.
+On Linux, the Cairo build searches `../../res`, `../res`, and `res` in that order, relative to the **working directory** that [initEnv()](../../../../appdemo/src/env.cpp) reads. If text or images are missing, check the `res.path` log to see whether the app found a different `res` directory higher up the tree. [appdemo/res](../../../../appdemo/res/) contains the NanumGothic and NanumSquare fonts, `img/S01090.bmp`, `img/S01051.PNG`, and other resources.
 
-In the Cairo configuration of Windows, [initRes()](../../../../appdemo/src/res.cpp) first checks for `../../../../appdemo/res` and `../../../appdemo/res` based on the directory of the executable file, followed by a search for the above three paths. Both operating systems read `.fonts` and `.images` next to the executable in the default EXGL configuration.
+On Windows, the Cairo build's [initRes()](../../../../appdemo/src/res.cpp) first checks `../../../../appdemo/res` and `../../../appdemo/res` relative to the executable’s directory, then searches the three paths listed above. On both operating systems, the default EXGL build reads `.fonts` and `.images` next to the executable.
 
-The main thread reads `./ex2demo.ini` at startup. Only save the settings to the same file after GUI thread termination when the screen device is ready to output. The default value for X11 when there is no file is as follows.
+The main thread reads `./ex2demo.ini` at startup. After the GUI thread exits, the main thread saves the settings to the same file only if display and output initialization succeeded. If the file is missing, the X11 build uses the following defaults.
 
 ```ini
 dp_bit=9
@@ -155,7 +155,7 @@ The window sizes are `wnd.w` and `wnd.h`. In X11, [`gWndMain->start(gWatchApp)`]
 | --- | --- | --- |
 | `$DISPLAY` | X server connection. Use TrueColor on the main screen and depth 24 or 32. | X11 |
 | `/dev/fb0` | `mmap` 32-bit framebuffer. A single line of byte uses the driver's `line_length`. | fb0 |
-| `/dev/input/event2` | If you look up `ABS_X/Y` first and fail, check `ABS_MT_POSITION_X/Y`. If you fail to open the device or secure two valid axes, the initialization fails. | fb0 |
+| `/dev/input/event2` | If you look up `ABS_X/Y` first and fail, check `ABS_MT_POSITION_X/Y`. Startup fails if the device cannot be opened or either axis is unavailable. The [touch handler](../../../../appdemo/src/watch.cpp) defers reads when the queue is full. A `SYN_DROPPED` event or a device disconnect cancels the current press. | fb0 |
 | `/dev/watchdog` | Open the device and update your hardware watchdog every 1 second if the timeout is successful. | Common |
 | `/tmp/appdemo.fifo` | FIFO receiving external commands. | Common |
 
@@ -178,11 +178,11 @@ The main window (`WndMain`, default 800×480) consists of the following elements
 | Down panel `pan0` | Bottom | Five buttons horizontally arranged, drag moved, partial opaque area |
 | Left panel `pan1` | Left | 6 buttons vertically |
 | Right panel `pan2` | Right | initially concealed. Show and move with buttons |
-| Text Animation `toy` | Center | Calculate letter position, spacing, opaque and string at 50 ms intervals and display it as EXGL or Cairo |
+| Text animation `toy` | Center | Recalculates the text, character positions, spacing, and opacity every 50 ms and draws the result with EXGL or Cairo. |
 | Background image `res.i.bg1` | (300, 300) | Image by widget drag |
 | back buffer viewer `wgtBackViewer` | (80, 40), 360×240 | Back buffer widget composited with translucent, drag move |
 
-On Windows and X11, drag the title widget directly above the menu to the left of the mouse, and the main window will follow. Double-click the same widget to show or hide the operating system's title bar and border. The title widget continues to look, so if you double-click again, it will return to its original state. In X11, the display status may not change depending on the window manager. fb0 does not support both actions.
+On Windows and X11, hold down the left mouse button and drag the title widget just above the menu to move the main window. Double-click the widget to show or hide the system title bar and border. The widget stays visible, so you can double-click it again to restore the original state. On X11, some window managers may ignore the request. The fb0 build supports neither action.
 
 ### Button actions
 
@@ -248,13 +248,13 @@ In other terminals, you can check if this instance created `/tmp/appdemo.fifo` a
 [ -p /tmp/appdemo.fifo ] && printf 'dp 3\n' > /tmp/appdemo.fifo
 ```
 
-The app creates a FIFO that can only be read and written by the owner with `mkfifo`. If the same path already exists, the file is not reused and the standard input is still received. When you exit, the app only clears the opened FIFO and the path files if they are the same.
+The app calls `mkfifo` to create a FIFO that only the owner can read and write. If the path already exists, the app leaves the file alone and continues to accept standard input. On exit, the app removes the FIFO only if the path still points to the FIFO it opened.
 
 ### Signals
 
 | signal | Behavior |
 | --- | --- |
-| SIGTERM, SIGQUIT | `setHalt()` requests to exit and undergos a normal cleanup procedure. |
+| SIGTERM, SIGQUIT | `setHalt()` requests shutdown, and the app runs its normal cleanup procedure. |
 | SIGINT (Ctrl+C), SIGABRT | Clean up watchdog and shut it down immediately with `_exit()`, skip saving settings and FIFO cleanup. |
 | SIGSEGV | Print the backtrace and exit. |
 
@@ -262,7 +262,7 @@ The app creates a FIFO that can only be read and written by the owner with `mkfi
 
 ## Wrapping up
 
-In the `CONF_CAIRO=y` build of appdemo, we moved the panel, inspected the widget tree with `enum`, and exited with `halt`. As you interact with the screen, terminal commands let you compare widget visibility with what you see.
+In the `CONF_CAIRO=y` build of appdemo, we moved the panel, inspected the widget tree with `enum`, and exited with `halt`. Running `enum` in the terminal as you move the panel lets you compare the reported widget visibility with what you see on screen.
 
 The next article shows how the main and GUI threads share the work of handling input and commands. Thank you for reading.
 

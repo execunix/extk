@@ -40,6 +40,8 @@ public:
     ~ExCanvas() noexcept override;
     explicit ExCanvas() noexcept;
 public:
+    // A failed frame may have partially modified the backing pixels.
+    bool frameFailed() const noexcept { return retryDelay != 0; }
     bool init(ExWidget* widget);
     bool init(int32 w, int32 h);
     // Bind an empty canvas to its maximum extent. The owner keeps the
@@ -53,6 +55,9 @@ public:
 public:
     Ex_DECLARE_TYPEINFO(ExCanvas, ExObject);
 private:
+    friend struct ExRender;
+    friend class ExWatch;
+    int64 retryDelay = 0; // microseconds, bounded even for a permanently complex scene
     bool createContext();
 };
 

@@ -179,6 +179,7 @@ static void grid(bool overflow)
         horizontal.combine(ExBox(0, 2 * i, 34, 2 * i + 1));
     vertical.intersect(horizontal);
     assert(ExRegion::poolFailed() == overflow);
+    assert(vertical.overflowed() == overflow);
     if (overflow) {
         assert(vertical.empty() && vertical.boxes == &vertical.extent);
     } else {
@@ -205,8 +206,12 @@ static void exhaust()
     }
     assert(!ExRegion::poolFailed());
     regions[88] = regions[0];
-    assert(ExRegion::poolFailed() && regions[88].empty());
-    for (int i = 0; i < 88; ++i)
+    assert(ExRegion::poolFailed() && regions[88].empty() && regions[88].overflowed());
+    regions[87].clear();
+    regions[88].clear();
+    regions[88] = regions[0];
+    assert(!regions[88].overflowed() && regions[88] == regions[0]);
+    for (int i = 0; i < 87; ++i)
         assert(regions[i].n_boxes == 2);
 }
 

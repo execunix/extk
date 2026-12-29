@@ -49,7 +49,8 @@ public:
 
     // identity and geometry
     const std::string& getId() const noexcept { return id; }
-    void setId(const std::string& v) { id = v; setName(v.c_str()); }
+    // A failed name update leaves both the widget name and its ID unchanged.
+    bool setId(const std::string& v);
     int32 getX() const noexcept { return area.x; }
     int32 getY() const noexcept { return area.y; }
     int32 getW() const noexcept { return area.w; }
@@ -69,7 +70,7 @@ public:
     uint32 getBg() const noexcept { return bg; }
     void setBg(uint32 v) { bg = v; changed(); }
     uint32 getFg() const noexcept { return fg; }
-    void setFg(uint32 v) { fg = v; changed(); }
+    void setFg(uint32 v) { fg = v; textStyleChanged(); }
     uint32 getBorderColor() const noexcept { return borderColor; }
     void setBorderColor(uint32 v) { borderColor = v; changed(); }
     int32 getBorderWidth() const noexcept { return borderWidth; }
@@ -77,9 +78,9 @@ public:
     int32 getRadius() const noexcept { return radius; }
     void setRadius(int32 v) { radius = v; changed(); }
     const std::string& getFont() const noexcept { return font; }
-    void setFont(const std::string& v) { font = v; changed(); }
+    void setFont(const std::string& v) { font = v; textStyleChanged(); }
     int32 getFontSize() const noexcept { return fontSize; }
-    void setFontSize(int32 v) { fontSize = v; changed(); }
+    void setFontSize(int32 v) { fontSize = v; textStyleChanged(); }
 
     // events
     void on(ExEvent ev, Handler h) {
@@ -98,6 +99,7 @@ protected:
     void uiInit(ExWidget* parent); // attach, install draw function and input listener
     void changed();                // repaint after a property change
     void updateOpaque();
+    virtual void textStyleChanged() { changed(); }
 
     virtual void paint(Exgl& cr, const Exgl::Rect& rc);
     virtual uint32 onInput(ExCbInfo* cbinfo);
@@ -140,6 +142,7 @@ protected:
     std::string handlerNames[static_cast<int>(ExEvent::Max)];
 
 private:
+    static std::shared_ptr<ExRes> inheritedResources(const ExWidget* parent);
     std::shared_ptr<ExRes> resourceScope;
     void onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage);
     uint32 onActivate(ExBasic* w, ExCbInfo* cbinfo);
@@ -148,6 +151,7 @@ private:
     void applyAnchorLayout(int32 oldParentW, int32 oldParentH, int32 parentW, int32 parentH);
     friend class ExContainer;
     friend class ExDoc;
+    friend class ExListView;
     friend class ExScreen;
 
 public:

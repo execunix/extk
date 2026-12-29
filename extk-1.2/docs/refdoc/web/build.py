@@ -23,6 +23,8 @@ from pygments import highlight
 from pygments.formatters import HtmlFormatter
 from pygments.lexers import get_lexer_by_name
 
+from redirects import API_RENAMES, redirect_html
+
 HERE = Path(__file__).resolve().parent
 DOC = HERE.parent
 DOCS = DOC.parent
@@ -32,6 +34,8 @@ LANGS = ("ko", "en")
 SECTIONS = ("api", "app")
 GITHUB = "https://github.com/execunix/extk"
 INTRO = DOCS / "extk.api" / "intro"
+SELECTION_SOURCE = ROOT / "extkbldr" / "test" / "selection.xml"
+SELECTION = Path("examples") / SELECTION_SOURCE.name
 SHARED_API = "libec2 / libex2"
 UX_API = "libex2 · UX"
 API_GROUPS = ("", SHARED_API, UX_API, "libextk")
@@ -157,6 +161,8 @@ def resolve_link(page, href, pages):
         link = os.path.relpath(target.path, page.path.parent) if url.path else ""
     elif dest.suffix in (".svg", ".png") and dest.is_relative_to(page.source.parent / "img"):
         link = dest.relative_to(page.source.parent).as_posix()
+    elif dest == SELECTION_SOURCE:
+        link = os.path.relpath(SELECTION, page.path.parent)
     elif dest.parent in (INTRO, INTRO / "en") and not anchor and dest.name in intro_posts(dest.parent):
         link = intro_posts(dest.parent)[dest.name]
     else:
@@ -305,6 +311,8 @@ def build(out):
     check_chapters(pages)
     assets = out/'assets'
     assets.mkdir(parents=True, exist_ok=True)
+    (out/SELECTION.parent).mkdir(exist_ok=True)
+    shutil.copyfile(SELECTION_SOURCE, out/SELECTION)
     versions = {}
     for file in ('site.css', 'site.js'):
         shutil.copyfile(HERE/file, assets/file)
@@ -322,6 +330,13 @@ def build(out):
             raise ValueError(f"Translation groups out of sync: {page.source}")
         html = render(page, other, pages, versions)
         (out/page.path).write_text(html, encoding='utf-8')
+    for lang in LANGS:
+        api = out/lang/'api'
+        for old, new in API_RENAMES.items():
+            if not (api/f'{new}.html').is_file():
+                raise ValueError(f"Missing redirect target for {old}: {new}")
+            with (api/f'{old}.html').open('x', encoding='utf-8') as file:
+                file.write(redirect_html(lang, new))
     (out/'index.html').write_text(
         '<!doctype html><html lang="ko"><meta charset="utf-8"><title>EXTK.API</title>'
         '<meta http-equiv="refresh" content="0;url=ko/api/index.html">'
@@ -350,7 +365,7 @@ if __name__ == '__main__':
     with TemporaryDirectory(dir=target.parent) as work:
         staged = Path(work)/'refdoc'
         build(staged)
-        subprocess.run([sys.executable, str(HERE/'check.py'), str(staged)], check=True)
+        subprocess.run([sys.executable, '-B', str(HERE/'check.py'), str(staged)], check=True)
         if target.exists():
             target.rename(Path(work)/'previous')
         try:

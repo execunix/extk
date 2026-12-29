@@ -111,7 +111,7 @@ LIBS += $(CAIRO_LIBS)
 #VPATH = . # deprecated
 STRIP ?= $(CCPREFIX)strip
 
-CFLAGS = $(DFLAG) $(INCS)
+CFLAGS = $(DFLAG) $(INCS) $(CPPFLAGS)
 LDFLAGS = $(LIBS) -rdynamic
 CXXFLAGS = $(CFLAGS) -std=c++17
 include $(TOPDIR)/libex2/profile.mk
@@ -186,5 +186,6 @@ install: all strip
 	@mkdir -p $(PKGDIR)
 	cp -v $(TARGET) $(FONT_PACK) $(IMAGE_PACK) $(PKGDIR)/
 
+GUI_TARGETS := $(TARGET)
 include $(TOPDIR)/mkcore/depend.mk
 endif

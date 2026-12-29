@@ -2,7 +2,7 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExWindow.md)
 
-최상위 윈도우의 표시와 전체 화면 전환, 포인터 캡처, 키보드 포커스와 화면 갱신을 관리합니다.
+최상위 윈도우를 표시하고 전체 화면 모드를 전환합니다. 포인터 캡처, 키보드 포커스, 화면 갱신도 관리합니다.
 
 [libex2/extk/exwindow.h](../../../../libex2/extk/exwindow.h) · [libex2/extk/exwindow.cpp](../../../../libex2/extk/exwindow.cpp) · [libex2/extk/exwproc.cpp](../../../../libex2/extk/exwproc.cpp) · [libex2/excu/excallback.cpp](../../../../libex2/excu/excallback.cpp)
 
@@ -12,7 +12,7 @@
 
 ## create
 
-최상위 윈도우 객체를 할당하고 초기화합니다.
+`ExWindow` 객체를 할당하고 초기화합니다.
 
 **Synopsis**
 
@@ -35,11 +35,11 @@ static ExWindow* create(const char* name, int32 w, int32 h);
 
 새 `ExWindow`에 `Ex_FreeMemory`를 설정하고 `init()`을 호출합니다. 사용이 끝나면 `destroy()`를 호출해주세요. 이후 `ExApp::collect()`가 객체를 해제하므로 직접 `delete`하지 말아주세요. 멤버 변수나 파생 클래스처럼 호출자가 보관하는 `ExWindow`는 `init()`으로 초기화합니다.
 
-이 단계에서는 운영체제 윈도우가 없습니다. 일반 `ExWindow`는 `canvas`에 `ExCanvas`를 연결하고 초기화한 뒤 Linux에서는 `flushFunc`를 설정하고 `showWindow()`를 호출합니다. `ExWindow`는 연결된 캔버스를 소유합니다.
+이 단계에서는 운영체제에 윈도우를 만들지 않습니다. 일반 `ExWindow`는 `canvas`에 `ExCanvas`를 연결하고 초기화한 뒤 Linux에서는 `flushFunc`를 설정하고 `showWindow()`를 호출합니다. `ExWindow`는 연결된 캔버스를 소유합니다.
 
 **Returns**
 
-새로 초기화한 `ExWindow`를 가리키는 포인터입니다. 객체 메모리를 확보하지 못하면 `nullptr`을 반환합니다.
+성공하면 새 `ExWindow`를 가리키는 포인터를 반환합니다. 객체를 할당하지 못하거나 `init()`이 실패하면 `nullptr`을 반환합니다.
 
 **Classification**
 
@@ -246,7 +246,7 @@ GUI 실행 환경을 준비하고 `init()`으로 `ExWindow`를 초기화해주�
 | --- | --- |
 | Windows | 처음 생성할 때는 기본 모니터를, 기존 윈도우를 전환할 때는 그 윈도우가 있는 모니터를 사용합니다. `WS_POPUP` 스타일로 모니터 전체를 채웁니다. 자식 윈도우나 메뉴가 있는 윈도우는 전환할 수 없습니다. |
 | X11 | 루트 윈도우 크기를 기준으로 EWMH의 `_NET_WM_STATE_FULLSCREEN`을 요청합니다. 윈도우 관리자가 크기 변경을 비동기로 처리할 수 있습니다. 윈도우 관리자가 없는 환경에서도 테두리 없이 표시합니다. |
-| fb0 | `ExApp::smSize`의 폭과 높이가 모두 양수이면 그 값을 논리 크기로 사용합니다. 미설정 시 현재 논리 해상도(최초 표시 시 `init()`에 지정한 크기)를 사용합니다. 화면 회전에 맞춰 폭과 높이를 다시 바꾸지 말아주세요. |
+| fb0 | `ExApp::smSize`의 폭과 높이가 모두 양수이면 그 값을 논리 크기로 사용합니다. 그렇지 않으면 현재 논리 해상도를 유지합니다. 처음 표시할 때는 `init()`에 지정한 크기를 사용합니다. 화면 회전에 맞춰 폭과 높이를 다시 바꾸지 말아주세요. |
 
 Linux에서 윈도우를 처음 만들 때는 `WM_CREATE`를 처리한 다음 최초 `WM_SIZE`를 큐에 넣습니다. 메시지를 받을 필터와 핸들러는 호출 전에 등록해주세요.
 
@@ -344,9 +344,11 @@ uint32 destroy() override;
 
 **Description**
 
-현재 메시지 포인터를 비우고 `ExWidget::destroy()`로 트리를 정리합니다. 트리에 연결된 독립 `ExWindow`도 입력 참조를 비우고 각각 `Ex_CbDestroyed` 통지 후 핸들 등록을 해제합니다. X11에서는 서버에 윈도우 파괴를 요청합니다. Windows에서는 `DestroyWindow()`가 보내는 `WM_DESTROY`에서 윈도우를 분리합니다. 이미 수명이 끝난 `ExWindow`에는 메시지 포인터를 다시 연결하지 않습니다. 메인 윈도우의 등록된 핸들을 해제할 때는 `ExApp::mainWnd`를 비우고 `WM_QUIT`를 게시합니다.
+현재 메시지 포인터를 비우고 `ExWidget::destroy()`로 트리를 정리합니다. 트리에 연결된 독립 `ExWindow`도 입력 참조를 비우고 각각 `Ex_CbDestroyed` 통지 후 핸들 등록을 해제합니다. X11에서는 서버에 윈도우 파괴를 요청합니다. Windows에서는 `DestroyWindow()`가 보내는 `WM_DESTROY`에서 윈도우를 분리합니다. 이미 수명이 끝난 `ExWindow`에는 메시지 포인터를 다시 연결하지 않습니다.
 
 Linux에서는 핸들을 분리할 때 `WM_DESTROY`를 필터에 보내며 필터가 `Ex_Break`를 반환하지 않으면 핸들러에도 보냅니다. Windows에서는 이 메시지에서 직접 핸들을 분리하고 반환합니다. 두 플랫폼에 공통인 정리 작업은 `Ex_CbDestroyed`에 등록해주세요.
+
+메인 윈도우의 등록된 핸들을 분리하면 `ExApp::mainWnd`를 비웁니다. Windows에서는 `WM_DESTROY` 처리 중에 `PostQuitMessage(EXIT_SUCCESS)`로 `WM_QUIT`를 게시합니다. Linux에서는 [`ExQuitMainLoop()`](Global.md#exquitmainloop)를 호출합니다. [`ExApp::runGui()`](ExApp.md#rungui)로 GUI 스레드를 분리한 경우에는 `exWatchDisp->setHalt()`로 정지를 요청합니다. 단일 스레드에서는 내부 큐에 `WM_QUIT`를 게시하고, 게시에 실패하면 `setHalt()`를 호출합니다.
 
 `create()`로 만든 `ExWindow`는 `ExApp::collect()`에서 해제됩니다. 직접 보관하는 `ExWindow`도 분리 대기 목록에서 빠질 때까지 유효해야 합니다. 핸들이 없는 메인 윈도우를 정리할 때는 직접 `ExApp::mainWnd`를 비워주세요.
 
@@ -462,7 +464,8 @@ uint32 render(ExRegion& painted);
 
 **Returns**
 
-두 형식 모두 `0`입니다. 그릴 내용이 있었는지는 `painted.empty()`로 확인합니다.
+두 형식 모두 성공하면 `0`, 공용 풀 오류, 클리핑 영역의 용량 초과 또는 전용 캔버스 크기 변경 실패로 프레임을 폐기하면 `1`을 반환합니다. 성공한 경우에만 `painted.empty()`로 전송 여부를 판단합니다.
+실패하면 `painted`를 비우고 다음 렌더링에서 화면 전체를 다시 계산합니다. 실패한 캔버스의 픽셀을 복사하거나 저장하지 않습니다.
 
 **Classification**
 
@@ -492,7 +495,8 @@ uint32 flush();
 
 유효한 캔버스와 `flushFunc`가 필요합니다. `ExWindow`와 `canvas->update` 주소를 함수에 전달합니다. 직접 화면을 출력하는 앱에서는 이 함수 안에서 `render(painted)`를 호출한 뒤 결과 영역만 전송할 수 있습니다.
 
-메인 루프는 입력을 기다리기 전에 `ExApp::mainWnd`의 `flush()`를 호출합니다. 다른 `ExWindow`는 직접 갱신해주세요. Windows의 기본 `onExFlush()`는 `render()` 후 장치 컨텍스트로 복사합니다. Linux의 기본 함수는 비어 있으므로 화면에 맞는 출력 함수를 지정해주세요.
+메인 루프는 입력을 기다리기 전에 `ExApp::mainWnd`의 `flush()`를 호출합니다. 메인 윈도우에서 렌더링에 실패하면 새 입력이 없어도 재시도합니다. 연속 실패 시 유휴 대기 상한은 16ms부터 두 배씩 늘어나 최대 1초입니다. 더 이른 타이머와 대기 중인 메시지가 우선합니다. 다른 `ExWindow`는 직접 갱신합니다.
+Windows의 기본 `onExFlush()`는 `render(painted)`가 성공하면 갱신 영역을 장치 컨텍스트로 복사합니다. Linux의 기본 함수는 비어 있으므로 화면에 맞는 출력 함수를 지정해주세요.
 
 **Returns**
 
@@ -526,7 +530,7 @@ uint32 paint();
 
 캔버스가 있는 `ExWindow`에서 `WM_PAINT`를 기본 처리할 때 호출합니다. `paintFunc(this, &canvas->update)`로 `ExWindow`와 갱신 영역을 전달합니다. 직접 호출할 때도 유효한 캔버스와 콜백이 필요합니다.
 
-Windows의 기본 `onWmPaint()`는 `render()` 후 `BeginPaint()`와 `EndPaint()` 사이에 화면을 갱신합니다. Linux의 기본 함수는 비어 있습니다. `paintFunc`와 `flushFunc`는 별도이므로 출력 경로에 맞게 설정해주세요.
+Windows의 기본 `onWmPaint()`는 렌더링에 성공했을 때만 `BeginPaint()`와 `EndPaint()` 사이에 화면을 갱신합니다. Linux의 기본 함수는 비어 있습니다. `paintFunc`와 `flushFunc`는 별도이므로 출력 경로에 맞게 설정해주세요.
 
 **Returns**
 
@@ -676,7 +680,7 @@ bool addHandler(ExCallback&&, uint8 prio = 5U) = delete;
 
 기본 처리가 메시지를 소비하지 않고 `ExWindow`와 핸들이 유효할 때 `cbinfo->type`이 `Ex_CbHandler`인 콜백을 호출합니다. `WM_PAINT`와 `WM_ERASEBKGND`는 기본 처리에서 끝나므로 필터에서 확인해주세요. `Ex_Break`는 남은 핸들러만 중단합니다.
 
-`cbinfo->exmsg`는 콜백 안에서만 유효합니다. 키 입력을 포커스 위젯에서 부모 방향으로 전달하려면 필터와 핸들러 중 한 곳에서 `ExFocusScope(*wnd).dispatchKey(*cbinfo->exmsg)`를 호출해주세요.
+`cbinfo->exmsg`는 콜백 안에서만 유효합니다. 포커스를 받은 위젯부터 부모 방향으로 키 입력을 전달하려면 필터와 핸들러 중 한 곳에서 `ExFocusScope(*wnd).dispatchKey(*cbinfo->exmsg)`를 호출해주세요.
 
 `Ex_Continue`는 다음 콜백으로 진행하고 `Ex_Remove`는 현재 등록을 제거한 뒤 진행합니다. `Ex_End`는 제거와 중단을 함께 요청합니다. 같은 목록에 실행 중 추가한 콜백은 가장 바깥 호출이 끝난 뒤부터 실행됩니다.
 
@@ -954,7 +958,7 @@ bool focusSearchField(ExWindow& window, ExWidget& field) {
 
 void renderFrame(ExWindow& window, void (*present)(const ExRegion&)) {
     ExRegion painted;
-    window.render(painted);
+    if (window.render(painted) != 0U) return;
     if (!painted.empty()) present(painted);
 }
 
@@ -1087,7 +1091,7 @@ struct ScreenOutput {
 
     void present(ExWindow* window, const ExRegion*) {
         ExRegion painted;
-        window->render(painted);
+        if (window->render(painted) != 0U) return;
         if (painted.empty()) return;
         const auto image = AppCr::surface(window->canvas->gc);
         if (cairo_surface_status(image.get()) != CAIRO_STATUS_SUCCESS) return;

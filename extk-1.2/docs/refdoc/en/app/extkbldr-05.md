@@ -48,7 +48,7 @@ Clicking the background leaves the startup button inactive. On reopening, Notifi
 
 `resizeDialog()` caps each dimension at the parent’s size and divides the remaining space in half. At 800 × 480, the top left is `((800−440)/2, (480−264)/2) = (180, 108)`. Resizing the window recalculates the backdrop and dialog geometry.
 
-Open the project in the editor and press `Ctrl+T`. [buildProjectTest()](../../../../extkbldr/src/editwin.cpp) wires ordinary handlers and links to different status messages. Look for `showMessage` after clicking Callback example, and `main.btnSettings` with target `settings` after clicking Open settings. The [project test](../../../../extkbldr/test/project_main.cpp) also shows which widgets can be looked up before and after opening the dialog.
+Open the project in the editor and press `Ctrl+T`. [buildProjectTest()](../../../../extkbldr/src/editwin.cpp) sets up distinct status messages for regular callbacks and links. Click Callback example to see `showMessage` in the status bar. Click Open settings to see `main.btnSettings` and its target, `settings`. The [project test](../../../../extkbldr/test/project_main.cpp) also shows which widgets can be looked up before and after opening the dialog.
 
 ## Wrapping up
 

@@ -28,7 +28,7 @@
 
 ## 1. ExTimer로 시간 예약하기
 
-`ExTimer`는 지정한 Watch의 루프에서 실행됩니다. 지역 변수로도 사용할 수 있으나 필요한 기간 동안 객체를 유지해주세요. 복사와 이동은 금지됩니다. Watch보다 먼저 타이머를 정리해주세요.
+`ExTimer`는 지정한 워치의 루프에서 실행됩니다. 지역 변수로도 사용할 수 있으나 필요한 기간 동안 객체를 유지해주세요. 복사와 이동은 금지됩니다. 워치보다 먼저 타이머를 정리해주세요.
 
 | API | 설명 |
 | --- | --- |
@@ -40,8 +40,8 @@
 | `startUs(initial, repeat = 0)` | 지금부터 첫 만료까지의 시간과 반복 주기를 µs로 지정합니다. |
 | `startAt(deadline, repeat = 0)` | `ExGetTickCount()` 기준의 절대 만료 시각과 반복 주기를 µs로 지정합니다. |
 | `isActive()` | 예약 여부 확인. 콜백 실행에 앞서 타이머 큐에서 빠짐 |
-| `stop()` / `fini()` | 현재 예약과 반복 취소 / 예약 취소 후 Watch와 수명 연결을 해제 |
-| `tick()` | Watch가 마지막으로 갱신한 틱(µs) |
+| `stop()` / `fini()` | 현재 예약과 반복 취소 / 예약 취소 후 워치와 수명 연결을 해제 |
+| `tick()` | 워치가 마지막으로 갱신한 틱(µs) |
 | `object`, `u64[4]` / `u32[8]` / `ptr[4]` | 연결 객체와 32바이트 사용자 데이터 |
 
 `watch`가 `nullptr`이면 `exWatchLast`를 사용합니다. `start()`의 첫 만료 시각은 `ExGetTickCount()`를 밀리초로 내림한 뒤 `initial`을 더해 계산합니다. 콜백에서 `stop()`을 부르거나 `Ex_Remove` 또는 `Ex_Break`를 반환하면 자동 반복을 멈춥니다. 콜백에서 `start()`로 다시 예약하면 새 예약을 따릅니다. `initBound()`로 등록한 수신자의 파기와 콜백은 같은 워치에서 처리합니다.
@@ -52,7 +52,7 @@
 
 ### 다른 워치에서 실행되는 타이머
 
-타이머는 `init()`에 지정한 Watch에서 실행됩니다. `start()`는 그 Watch의 잠금을 잡고 타이머를 넣으며, 다른 스레드에서 가장 먼저 만료되는 타이머를 추가하면 Watch를 깨웁니다. 만료 시각은 호출 시점을 기준으로 정하므로 루프가 마지막으로 저장한 `getTick()` 값이 오래됐더라도 영향을 받지 않습니다.
+타이머는 `init()`에 지정한 워치에서 실행됩니다. `start()`는 그 워치의 잠금을 잡고 타이머를 넣으며, 다른 스레드에서 가장 먼저 만료되는 타이머를 추가하면 워치를 깨웁니다. 만료 시각은 호출 시점을 기준으로 정하므로 루프가 마지막으로 저장한 `getTick()` 값이 오래됐더라도 영향을 받지 않습니다.
 
 [작업 스레드 예제](#6-예제-작업-스레드)에서는 Main Watch의 타이머가 작업을 보내고 Worker가 신호를 받아 처리합니다.
 장치가 있을 때만 타이머를 등록하는 경우는 [appdemo의 Linux 워치독](appdemo-02.md#31-linux-워치독-갱신-타이머)에서 확인하면 됩니다.
@@ -146,7 +146,7 @@ void increment(ExMutex& sharedMutex, uint32& value) {
 ### 데이터 보호하기: enter와 leave
 
 [작업 스레드 예제](#6-예제-작업-스레드)의 `Worker::post()`에서 Main Watch가 Worker의 큐에 값 하나를 넣는 과정을 살펴보겠습니다.
-[`enter()`와 `leave()`](../../../libex2/excu/exwatch.h)는 그 Watch의 뮤텍스를 잠그고 풉니다.
+[`enter()`와 `leave()`](../../../libex2/excu/exwatch.h)는 그 워치의 뮤텍스를 잠그고 풉니다.
 `ExWatch`를 상속한 Worker는 자신의 `mutex`에 직접 접근하므로 이 함수에서는 [`ExAutoLock`](../../../libex2/excu/exthread.h)으로 잠금 범위를 정합니다.
 
 ![Main Watch에서 Worker의 뮤텍스를 잠그고 작업을 추가합니다. 블록을 벗어나 잠금을 푼 뒤 evJob.signal()을 호출합니다.](img/libec2-04-01-queue-lock.svg)
@@ -160,9 +160,9 @@ void increment(ExMutex& sharedMutex, uint32& value) {
 | 방법 | 쓰는 경우 |
 | --- | --- |
 | `ExEvCnt::signal()` + `ioAdd` | "이 일이 생겼다"를 특정 콜백으로 받고 싶을 때 |
-| `watch.post(callback, payload)` | 실행할 콜백과 데이터 주소를 그 Watch에 넘길 때 |
+| `watch.post(callback, payload)` | 실행할 콜백과 데이터 주소를 그 워치에 넘길 때 |
 | `watch.wakeup()` | 콜백을 따로 등록하지 않고 대기 중인 루프를 깨울 때 |
-| `setHalt()` | 그 Watch의 루프를 끝낼 때 |
+| `setHalt()` | 그 워치의 루프를 끝낼 때 |
 
 `signal()`을 여러 번 호출해도 여러 신호가 합쳐져 콜백이 한 번만 실행될 수 있습니다. 신호를 받은 쪽에서 `uint64 count = 0;`을 준비하고 `getEvent(&count)`로 누적 횟수를 읽거나, 작업 큐를 따로 관리하면 `reset()`으로 신호만 비워주세요. Linux에서 아직 신호가 없을 때 `reset()`을 호출하면 대기할 수 있습니다.
 
@@ -211,9 +211,9 @@ int main(int argc, char* argv[]) {
 
 ## 5. 교착 상태 피하기
 
-A Watch의 콜백 안에서 `B.enter()`를 하고, 동시에 B Watch의 콜백 안에서 `A.enter()`를 하면 서로 기다리며 멈춥니다. 다음 원칙을 지켜주세요.
+워치 A의 콜백 안에서 `B.enter()`를 하고, 동시에 워치 B의 콜백 안에서 `A.enter()`를 하면 서로 기다리며 멈춥니다. 다음 원칙을 지켜주세요.
 
-- Watch 사이의 `enter()`는 **한 방향으로만** 합니다. 예를 들어 메인 → 작업 스레드 방향만 허용합니다.
+- 워치 사이의 `enter()`는 **한 방향으로만** 합니다. 예를 들어 메인 → 작업 스레드 방향만 허용합니다.
 - 반대 방향 알림은 `ExEvCnt`나 `post()`로 보내고, 받는 쪽이 자기 콜백에서 처리하게 합니다.
 - [`ExMutex::lock()`](../../../libex2/excu/exthread.cpp)은 다른 스레드가 잠금을 풀 때까지 기다립니다. 기다리지 않고 잠금을 얻을 수 있는지 확인하려면 `trylock()`을 호출합니다.
 
@@ -332,7 +332,7 @@ g++ -std=c++17 -DEX_CORE_ONLY -Ilibex2/excu /tmp/worker.cpp \
 ```
 
 > - `ExInitProcess()`로 등록한 메인 스레드의 상태는 `Borrowed`입니다. `leave()`와 `fini()`를 차례로 호출하면 됩니다. `tid`나 `hThread`를 직접 수정할 필요가 없습니다.
-> - 종료 표시가 설정된 뒤에는 Watch의 소유 스레드만 [`ioDel()`](../../../libex2/excu/exwatch.h)로 감시를 해제할 수 있습니다. 예제에서는 두 Watch의 `fini()`가 감시 목록을 정리한 뒤 이벤트를 닫습니다.
+> - 종료 표시가 설정된 뒤에는 워치의 소유 스레드만 [`ioDel()`](../../../libex2/excu/exwatch.h)로 감시를 해제할 수 있습니다. 예제에서는 두 워치의 `fini()`가 감시 목록을 정리한 뒤 이벤트를 닫습니다.
 > - 실행 결과는 Linux에서 확인했습니다. Windows에서도 같은 공개 API를 사용하며, HANDLE 대기는 [`exwatch_w32.cpp`](../../../libex2/excu/exwatch_w32.cpp)에서 처리합니다.
 > - `evJob`은 Worker 스레드를 시작하기 **전에** 만들어 둡니다. 그래야 Worker가 시작되기 전에 `post()`를 호출해도 신호가 사라지지 않습니다.
 

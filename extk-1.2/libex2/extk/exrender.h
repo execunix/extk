@@ -18,6 +18,7 @@ struct ExRender {
     struct Culling4ST {
         ExRegion exposeAcc;
         ExRegion opaqueAcc;
+        bool failed = false;
         void startCull(ExWidget* w, ExCanvas* canvas);
         void visit(ExWidget* w, bool inherited, ExCanvas* target);
         void contents(ExWidget* w, bool changed, ExCanvas* target);
@@ -35,6 +36,8 @@ struct ExRender {
     static void render(ExCanvas* canvas, ExWidget* widget);
     // Receives the final damage after culling. Use a region separate from canvas->update.
     static void render(ExCanvas* canvas, ExWidget* widget, ExRegion* painted);
+private:
+    static void discard(ExCanvas* canvas, ExWidget* root, ExRegion* painted) noexcept;
 
 };
 

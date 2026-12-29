@@ -341,7 +341,7 @@ At the time of the review, changing `Et` to `Ex` on the toolkit widget base clas
 | --- | --- | --- | --- |
 | [ExWidget](../../../libex2/extk/exwidget.h) | `ExBasic` | `ExuxWidget` | Base widget and derived widget with XML properties and events |
 | [ExEvCnt](../../../libex2/excu/exthread.h#L21-L51) | `ExEvent` | `ExuxEvent` | Counter for notifications between threads and widget event enumeration |
-| [ExImage](../../../libex2/extk/eximage.h) | [ExLabel](../../../libex2/exux/exbasic.h#L208-L238) | `ExuxImage` | Image data and the widget that displays it |
+| [ExImage](../../../libex2/extk/eximage.h) | [ExLabel](../../../libex2/exux/exbasic.h#L212-L242) | `ExuxImage` | Image data and the widget that displays it |
 
 Proposal 2 used the inheritance chain `ExWidget` → `ExuxWidget` → `ExuxImage`. It proposed `ExuxButton` for the C++ button widget, `ExuxXmlButton` for the widget created from XML `<Button>`, and `ExuxHostButton` for host mouse input. Using the proposed names would also require changes to the [registry](../../../libex2/exux/exbasic.cpp) and [event name generator](../../../libex2/exux/excore.cpp).
 
@@ -386,7 +386,7 @@ The figures below come from the temporary build of Proposal 2. We built for X11 
 
 For Cairo, `readelf` listed ICU and HarfBuzz as direct dependencies of `libexux2.so` and neither as a direct dependency of `libextk2.so`. The EXGL difference was smaller because UX added only four widget implementations.
 
-For static linkage, we linked the same `appdemo` objects separately with the TK and UX archives. Both EXGL executables were 559,624 bytes, and both Cairo executables were 689,624 bytes. A byte-by-byte comparison found identical executables within each renderer. The measured savings from separating the base library apply to deployments that ship only one SO.
+For static linkage, we linked the same `appdemo` objects separately with the TK and UX archives. Both EXGL executables were 559,624 bytes, and both Cairo executables were 689,624 bytes. A byte-by-byte comparison found identical executables within each renderer. In these tests, separating the base library saved space only when we shipped a single SO.
 
 ---
 ## 14. Migration scope and verification
@@ -431,4 +431,4 @@ The table summarizes the configuration tested in Proposal 2.
 | Prefixes | `Ex` / `ex` | `Ex` / `ex`, `Exgl` / `exgl` | `Exux` / `exux` |
 | Apps | `appcore` | `appdemo` | Other apps and `extkbldr` |
 
-**Current design** — `appdemo` builds independently of the extended widgets. The [build configuration test](../../../appdemo/tests/library_links.sh) checks link targets for the base library and shared widgets. [Note 22](22_Integrated_Design.md) describes the current libraries and app configurations.
+**Current design** — `appdemo` still builds without the extended widgets. The [build configuration test](../../../appdemo/tests/library_links.sh) checks link targets for the base library and shared widgets. [Note 22](22_Integrated_Design.md) describes the current libraries and app configurations.

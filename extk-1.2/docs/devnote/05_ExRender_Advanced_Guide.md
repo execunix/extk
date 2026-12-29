@@ -117,4 +117,4 @@ make -C libex2/exux -j4 CONF_X11=y test
 
 [`testRender()`](../../libex2/exux/tests/render.cpp)의 `Scene::check()`는 64 × 40픽셀 `ExWindow`에서 예상 색, 캔버스의 실제 색, `painted`에 포함된 픽셀만 복사한 모의 화면을 대조합니다. 일반 패널, 전용 패널, 중첩 전용 패널에 같은 조작을 적용하며 고정 시드 42로 프레임마다 세 번씩 변경하는 300프레임 검사도 실행합니다. 화면 전체를 매번 복사하면 놓치기 쉬운 갱신 누락을 확인하는 방법입니다.
 
-이 검사는 메모리 이미지와 갱신 영역을 검증합니다. 실제 보드에서는 같은 동작을 반복하면서 화면 출력과 입력 반응도 확인해주세요. 배포 결정에는 [측정 결과](03_ExRender_Performance_Guide.md#5-결과-읽기)와 [후보별 회귀 조건](06_ExRender_Performance_Code_Recommendations.md)을 함께 사용해주세요.
+이 검사로 메모리에 그린 이미지와 갱신 영역을 확인할 수 있습니다. 실제 보드에서는 같은 조작을 반복해 화면 출력과 입력 반응도 확인해주세요. 배포 여부는 [측정 결과](03_ExRender_Performance_Guide.md#5-결과-읽기)와 [후보별 회귀 조건](06_ExRender_Performance_Code_Recommendations.md)을 함께 검토해 결정해주세요.

@@ -47,13 +47,13 @@ The [widget command](../../../../appdemo2/src/widgetcommand.cpp) directly invoke
 
 Each row after the header contains seven fields in this order: elapsed milliseconds, event name, `wParam`, `lParam`, window coordinates x and y, and flags. The first recorded input sets the time origin. Even when both pointer rows have the same timestamp, they are handled separately in their order in the [`events` vector](../../../../appdemo2/src/inputrecording.h).
 
-`scheduleReplay()` subtracts elapsed replay time from the target time and sets a one-shot timer clamped to 1–60,000 ms. Each `onReplay()` posts one event. Posting one event at a time prevents a modal opened by one input from clearing a subsequent pointer event along with pending input. An early callback reschedules the timer. If `ExPostMessage()` fails, the player leaves `next_event` unchanged and retries the same event after 1 ms.
+`scheduleReplay()` subtracts elapsed replay time from the target time, limits the delay to 1–60,000 ms, and sets a one-shot timer. `onReplay()` posts one event at a time. If an event opens a modal dialog that clears pending pointer input, the next recorded event remains available. An early callback reschedules the timer. If `ExPostMessage()` fails, the player leaves `next_event` unchanged and retries the same event after 1 ms.
 
 ## Distinguish completion from file errors
 
 If the recording ends with the pointer down, the player cancels the press with `CancelPtrEvent()`. The window stays open after replay because the file contains no quit command. For an automated screenshot, wait for the completion message before sending separate `capture` and `quit` commands.
 
-Run this check in the same shell. `prepare()` validates the entire file before opening a window. Cancellation flag `1` is allowed only on `up`, so the app should report `invalid recording event in bad.inputs:2` and exit with a nonzero status.
+In the same shell, run the following commands to check that the app rejects an invalid recording. `prepare()` validates the entire file before opening a window. Cancellation flag `1` is allowed only on `up`, so the app should report `invalid recording event in bad.inputs:2` and exit with a nonzero status.
 
 ```sh
 (
@@ -67,6 +67,6 @@ Run this check in the same shell. `prepare()` validates the entire file before o
 
 Even when both commands target the same button, the recorder skips `widget` and records `click`. To reach 42 on replay, record two `click` commands. Replay them with the same window size and starting page you used for recording.
 
-This concludes the appdemo2 commentary. The game example continues in the [apptetris commentary](apptetris-01.md). Thank you for reading to the end.
+This concludes the appdemo2 code walkthrough. The [apptetris walkthrough](apptetris-01.md) explores an example with a game screen. Thank you for reading to the end.
 
 [Previous · 05](appdemo2-05.md) · [App contents](appdemo2.md) · [App index](README.md)

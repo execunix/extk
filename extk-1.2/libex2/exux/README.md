@@ -46,7 +46,7 @@ XML 화면과 코드 생성은 [exbuilder.h](exbuilder.h)로 불러옵니다.
 | libextk | [ExHBoxLayout, ExVBoxLayout, ExGridLayout, ExStackLayout](exlayout.h) | 여백, 간격, 최소 크기와 가중치에 따른 배치 |
 | libextk | [ExDialog](exdialog.h) | 비동기 또는 동기 팝업, 중첩 실행과 포커스 복원 |
 | libextk | [ExListModel, ExListView](exlistview.h) | 가시 행 재사용, 선택, 키보드와 터치 스크롤 |
-| libextk | [ExRegistry, ExRes, ExTheme](excore.h) | 위젯 클래스 등록, 폰트·이미지 관리, 테마 설정 |
+| libextk | [ExRegistry, ExRes, ExTheme](excore.h) | 위젯 클래스 등록, 글꼴·이미지 관리, 테마 설정 |
 | libextk | [ExBasic, ExLabel, ExSlider, ExXmlButton 등](exbasic.h) | C++와 XML에서 함께 쓰는 표준 위젯 |
 | libex2 | [exiconv.h](../excu/exiconv.h) | UTF-8 검사와 유니코드 변환 |
 | libextk | [ExTextInput](extextinput.h) · [ExHangulInput](exhangulinput.h) | 운영체제 입력기와 내장 두벌식·천지인 자판 |
@@ -70,8 +70,8 @@ ExLabel* addTitle(ExWidget* parent) {
 }
 ```
 
-위젯의 `create(parent)`는 부모가 파괴될 때 함께 해제되는 객체를 만듭니다.
-`ExFocusScope`로 입력을 전달하면 비활성·숨김 상태인 상위 컨테이너의 자식도 탐색에서 제외합니다.
+`create(parent)`로 만든 위젯은 부모가 파괴될 때 함께 해제됩니다.
+`ExFocusScope`로 포커스를 옮길 때는 비활성 상태이거나 숨겨진 컨테이너의 자식을 건너뜁니다.
 `ExListView`와 `ExListBox`는 선택 이동과 가시 영역 계산을 공유합니다.
 `ExListView`는 외부 모델을 참조하고, `ExListBox`는 XML의 `items` 문자열에서 읽은 항목을 보관합니다.
 
@@ -158,7 +158,12 @@ x86-64에서는 `out/dbg/extkbldr_x11_x64_a.bin edit extkbldr/ui/widgets.xml`로
   [편집기 소스](../../extkbldr/src), [예제](../../extkbldr/ui)와 [회귀 시험](../../extkbldr/test)은
   `extkbldr/`에 있습니다.
 - 한 프로세스에서 여러 화면을 함께 유지하려면 `ExDoc::buildIsolated()`를 사용합니다.
-  기본 `load()`와 `build()`는 공유 리소스를 초기화합니다.
+  부모는 살아 있는 윈도우에 연결되어 있어야 합니다.
+  기본 `load()`와 `build()`는 윈도우에서 분리된 부모도 허용하며, 새 트리를 완성한 뒤
+  공유 리소스를 교체합니다.
+- [ExDoc](exdoc.h)의 `find()`와 `get<T>()`는 현재 트리에서 ID를 찾습니다.
+  `ExBasic::setId()`가 실패하면 `false`를 반환하고 이전 이름과 ID를 유지합니다.
+  화면을 교체하거나 위젯을 파괴하면 기존 포인터를 다시 사용하지 않도록 주의해주세요.
 
 ### 팔레트와 C++ 위젯 연결
 
@@ -389,16 +394,16 @@ ExLink countActivations(ExWidget& source, Counter& counter) {
   처리기로 전달합니다.
   모달 위젯은 부모 전체를 덮도록 배치해주세요.
   `open()`의 완료 함수는 포커스 복원 뒤 실행됩니다.
-  [`exec(watch, initialFocus)`](../../docs/refdoc/ko/api/ExDialog.md#exec)에 GUI 스레드가 잠근
-  `*exWatchDisp`를 전달합니다.
+  [`exec(watch, initialFocus)`](../../docs/refdoc/ko/api/ExDialog.md#exec)를 호출할 때는
+  GUI 스레드가 잠근 `*exWatchDisp`를 전달해주세요.
   다른 워치를 전달하면 팝업을 표시하지 않고 `false`를 반환합니다.
-  `accept()`와 `reject()`는 등록할 때 받은 워치에 응답합니다.
-  중첩 루프가 끝나면 `exec()`가 승인 여부를 반환합니다.
-- 목록에 넘기는 `ExListModel`이나 `setItems()`의 문자열 배열은 화면에 연결된 동안 유지합니다.
+  `accept()`와 `reject()`는 모달 루프를 등록한 워치에 응답을 보냅니다.
+  `exec()`는 승인 후 대화상자가 여전히 살아 있을 때만 `true`를 반환합니다.
+- 리스트뷰에 넘기는 `ExListModel`이나 `setItems()`의 문자열 배열은 화면에 연결된 동안 유지합니다.
   행 수나 내용이 바뀌면 `refresh()`를 호출합니다.
-  [사용자 목록](../../appdemo2/src/view/wgtuserlistpopup.cpp)은 편집 중인 데이터를 모델로 직접
-  제공합니다.
-- [출력 처리](../../appdemo2/src/lcdout.cpp)는 `window.render(painted)`로 실제 갱신 영역을 받고 각
-  사각형만 복사합니다.
+  [사용자 리스트뷰](../../appdemo2/src/view/wgtuserlistpopup.cpp)는 편집 중인 데이터를
+  모델로 직접 사용합니다.
+- [출력 처리](../../appdemo2/src/lcdout.cpp)에서 `window.render(painted)`가 성공하면
+  `painted`에 기록된 사각형만 복사합니다.
   [터치 입력](../../appdemo2/src/message.cpp)은 물리 좌표를 `toLogical()`로 변환합니다.
   캡처 PNG는 논리 좌표를 유지합니다.

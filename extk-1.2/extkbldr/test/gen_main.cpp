@@ -5,14 +5,16 @@
 
 // Compiles against the code that "extkbldr gen ui/demo.xml" writes and checks that the
 // generated class builds the widget tree and routes events to the handler overrides.
-// usage: gen_test <resource dir> <out.png>
+// usage: gen_test <resource dir> <out.png> <selection.xml>
 //
 
 #include <exux2.h>
 #include "demo.h" // generated stub, includes demo_ui.h and exbuilder.h
+#include "selection_ui.h"
 
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #ifdef __linux__
 #include <csignal>
 #include <fstream>
@@ -113,6 +115,164 @@ public:
     }
 };
 
+static void testSelection(const std::string& path) {
+    ExWindow xml, cpp;
+    const auto init = [](ExWindow& w) {
+        (void)w.init("selection", SelectionUi::screenWidth, SelectionUi::screenHeight);
+        w.canvas = new ExCanvas;
+        return w.canvas->init(SelectionUi::screenWidth, SelectionUi::screenHeight);
+    };
+    ExDoc doc;
+    ExModel model;
+    SelectionUi ui;
+    const bool ok = init(xml) && init(cpp) && ExModel::parseFile(path, model) &&
+                    doc.buildIsolated(model, &xml) && ui.build(&cpp, model.baseDir);
+    expect(ok, "build selection fixture");
+    if (ok) {
+        for (const auto* list : { ui.list, ui.reversed, ui.fixed, ui.other }) {
+            const auto* other = doc.get<ExListBox>(list->getId());
+            const int32 offset = list == ui.list || list == ui.reversed ? 380 : 264;
+            expect(other && other->getSelected() == 7 && list->getSelected() == 7 &&
+                   other->getScroll() == offset && list->getScroll() == offset,
+                   "first layout uses the final row height, border and selection");
+        }
+        const auto& a = xml.canvas->gc;
+        const auto& b = cpp.canvas->gc;
+        expect(!xml.render() && !cpp.render() && a.bpl == b.bpl &&
+               !std::memcmp(a.bits, b.bits, static_cast<size_t>(a.bpl) * SelectionUi::screenHeight),
+               "XML and generated ListBox pixels match");
+    }
+    (void)xml.destroy();
+    (void)cpp.destroy();
+    ExApp::collect();
+}
+
+static void testLiveIds(ExWindow* window) {
+    ExModel model;
+    expect(ExModel::parseString(R"(<Screen w="80" h="80">
+        <Label w="60" h="20"/><Label id="label1" w="60" h="20"/>
+        <Dialog id="box" w="70" h="70"><Label id="text" w="50" h="15"/></Dialog>
+        </Screen>)", "", model), "parse dynamic ID fixture");
+    ExDoc doc;
+    expect(doc.buildIsolated(model, window), "build dynamic ID fixture");
+    auto* root = doc.screen();
+    auto* first = doc.get<ExLabel>("label2");
+    auto* second = doc.get<ExLabel>("label1");
+    expect(root && doc.find("screen1") == root && first && second && first != second,
+           "automatic ids skip explicit ids");
+    if (!root || !first || !second) return;
+    expect(first->setId("renamed") && !doc.find("label2") && doc.find("renamed") == first,
+           "rename changes live lookups");
+    first->detachParent();
+    expect(!doc.find("renamed"), "a detached child leaves the document");
+    root->attachTail(first);
+    expect(doc.find("renamed") == first, "a reattached child is visible again");
+    auto* added = ExLabel::create(root);
+    std::string why;
+    expect(!doc.find("") && added->setId("extra") && !added->setId("label1") &&
+           !added->setProp("id", "renamed", why) && !why.empty() &&
+           !added->setId(root->getId()) && !root->setId("extra") &&
+           added->getId() == "extra" && !std::strcmp(added->getName(), "extra") &&
+           doc.find("extra") == added && doc.find("label1") == second,
+           "reject duplicate ids without changing either widget");
+    added->detachParent();
+    expect(added->setId("label1"), "a detached widget has a separate id scope");
+    root->attachTail(added);
+    added->toBack();
+    expect(doc.find("label1") == added, "sibling order breaks ties after reattachment");
+    added->destroy();
+    first->destroy();
+    expect(!doc.find("renamed") && doc.find("label1") == second, "destroy invalidates lookups immediately");
+    ExApp::collect();
+    expect(!doc.get<ExLabel>("renamed"), "a collected widget stays absent");
+    auto* next = ExLabel::create(root);
+    expect(next->setId("renamed") && doc.get<ExLabel>("renamed") == next, "reuse a deleted id");
+    auto* box = doc.get<ExXmlDialog>("box");
+    auto* text = doc.find("text");
+    expect(box && text && box->open() && doc.find("text") == text, "traverse the modal backdrop");
+    if (text) expect(!text->setId("renamed"), "modal content keeps its screen id scope");
+    if (box) box->reject();
+    expect(doc.find("text") == text, "closing a modal preserves the document lookup");
+
+    char name[8];
+    ExLabel local;
+    std::string err;
+    expect(local.bindNameBuffer(name, sizeof(name)) && local.setId("short") &&
+           !local.setId("longer-id") && !local.setProp("id", "longer-id", err) &&
+           !local.setId(std::string("a\0b", 3)) && local.getId() == "short" &&
+           !std::strcmp(local.getName(), "short"), "failed name updates preserve the old id and name");
+}
+
+static void testReplacement(ExWindow* window) {
+    ExModel model, invalid, replacement;
+    expect(ExModel::parseString(R"(<Screen id="one" w="80" h="80">
+        <Panel id="inside" w="60" h="60"/></Screen>)", "", model) &&
+           !ExModel::parseString("<invalid/>", "", invalid) &&
+           ExModel::parseString(R"(<Screen id="two" w="80" h="80">
+        <Label w="60" h="20"/><Label id="last" w="60" h="20"/></Screen>)", "", replacement),
+           "parse replacement fixtures");
+    model.path = "first.xml";
+    replacement.path = "second.xml";
+    replacement.resources.push_back({ ExResDecl::Image, "missing", "not-an-existing-image.png", false, 5 });
+    for (const bool isolated : {false, true}) {
+        ExDoc doc;
+        ExWidget parent;
+        (void)parent.init(window, "parent");
+        const auto build = [&](const ExModel& m, ExWidget* p) {
+            return isolated ? doc.buildIsolated(m, p) : doc.build(m, p);
+        };
+        expect(build(model, &parent), "build first screen");
+        auto* const original = doc.screen();
+        expect(!build(invalid, &parent) && !build(model, nullptr) && !build(model, doc.find("inside")) &&
+               doc.screen() == original, "invalid model or parent preserves the original tree");
+        ExRes::get().setDefaultFont("host");
+        ExClass failing = ExLabel::klass;
+        failing.create = [](ExWidget*) -> ExBasic* { return nullptr; };
+        replacement.root->children.back()->klass = &failing;
+        expect(!build(replacement, &parent) && doc.screen() == original &&
+               parent.getChildHead() == original && parent.getChildTail() == original &&
+               ExRes::get().getDefaultFont() == "host" &&
+               doc.report().find("second.xml:5:") != std::string::npos &&
+               doc.report().find("cannot create widget 'last'") != std::string::npos,
+               "failed child factory rolls back the candidate and shared resources");
+        replacement.root->children.back()->klass = &ExLabel::klass;
+        struct Hook {
+            std::function<void()> action;
+            uint32 destroyed(ExScreen*, ExCbInfo*) { action(); return Ex_Continue; }
+        } hook;
+        hook.action = [&] { expect(build(model, &parent), "replacement from a destruction callback"); };
+        original->addListener(&hook, &Hook::destroyed, Ex_CbDestroyed);
+        expect(!build(replacement, &parent) && doc.find("one") && !doc.find("two") &&
+               parent.getChildHead() == parent.getChildTail(), "the nested build supersedes the outer build");
+        expect(build(replacement, &parent) && doc.find("two") &&
+               doc.report().find("second.xml:5:") != std::string::npos, "the latest model owns diagnostics");
+        failing.create = [](ExWidget* screen) -> ExBasic* {
+            auto* const widget = ExLabel::create(screen);
+            static_cast<ExDoc*>(screen->getParent()->userdata.ptr[0])->unload();
+            return widget;
+        };
+        parent.userdata.ptr[0] = &doc;
+        replacement.root->children.back()->klass = &failing;
+        expect(!build(replacement, &parent) && !doc.screen() && !parent.getChildHead(),
+               "unload from a child factory cancels the candidate and the old screen");
+        replacement.root->children.back()->klass = &ExLabel::klass;
+        expect(build(model, &parent), "build again after cancellation");
+        const auto alive = doc.screen()->lifetime();
+        parent.detachParent();
+        if (isolated) expect(!build(model, &parent) && !alive.expired(), "reject a detached isolated parent");
+        doc.unload();
+        expect(!parent.getChildHead() && alive.expired(), "release a tree whose parent lost its window");
+        if (!isolated) {
+            expect(build(model, &parent), "legacy build accepts a live detached parent");
+            doc.unload();
+            expect(!parent.getChildHead(), "unload also releases a detached legacy tree");
+        }
+        parent.destroy();
+        expect(!build(model, &parent), "reject a destroyed parent");
+        ExApp::collect();
+    }
+}
+
 static void testFontFallback(ExWindow* win, const std::string& resDir) {
     const std::string file = exJoinPath(resDir, "demo.xml");
     ExModel source;
@@ -138,8 +298,8 @@ static void testFontFallback(ExWindow* win, const std::string& resDir) {
 }
 
 int main(int argc, char* argv[]) {
-    if (argc != 3) {
-        fprintf(stderr, "usage: gen_test <resource dir> <out.png>\n");
+    if (argc != 4) {
+        fprintf(stderr, "usage: gen_test <resource dir> <out.png> <selection.xml>\n");
         return EXIT_FAILURE;
     }
     dprint_verbose = 0;
@@ -189,6 +349,9 @@ int main(int argc, char* argv[]) {
     expect(exgl_surface_write_to_png(exgl_get_target(win->canvas->cr), argv[2]) == EXGL_STATUS_SUCCESS, "png written");
 
     testDocument(win);
+    testSelection(argv[3]);
+    testLiveIds(win);
+    testReplacement(win);
 #ifdef __linux__
     testWriteFailure(std::string(argv[2]) + ".cpp");
 #endif

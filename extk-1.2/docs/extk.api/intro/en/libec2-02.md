@@ -175,7 +175,7 @@ g++ -std=c++17 -DEX_CORE_ONLY -Ilibex2/excu /tmp/priority.cpp \
 
 ## 7. Four ways to bind callbacks
 
-Section 1 grouped callbacks by their three storage paths. Here we look at the four choices in application code. Static member functions and free functions share one path. How you bind a lambda depends on whether it captures state.
+Section 1 grouped callbacks by the three ways `ExCallback` stores its targets. Here we bind a member function, a static member function, a free function, and a lambda in turn. Static member functions and free functions use the same storage mechanism. How you bind a lambda depends on whether it captures state.
 
 ### Member functions, static functions, and free functions
 

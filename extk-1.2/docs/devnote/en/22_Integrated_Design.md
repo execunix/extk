@@ -56,7 +56,7 @@ The [widget tree example](../../extk.api/intro/en/libex2-05.md#11-widget-inherit
 | Handle a widget event | [ExEvent](../../../libex2/exux/excore.h) distinguishes `Click`, `Change`, `Press`, and `Release`. Generated handlers take `ExBasic& sender, int32 value`. |
 | Post work to a watch | [ExWatch](../../refdoc/en/api/ExWatch.md) stores the callback and data addresses. The default queue holds 64 posts. `postBatch()` requires space for the whole batch. Keep both objects alive until the work completes. |
 | Deliver a GUI message | The 256-slot [ExMsgFifo](../../refdoc/en/api/ExMsgFifo.md) copies [ExMsg](../../refdoc/en/api/ExMsg.md) under the lock. `u64[2]` holds 16 bytes. The sender manages the lifetimes of objects referenced by pointers. |
-| Respond to a modal call | The [GUI modal loop](../../../libex2/extk/exmodal.cpp) registers an `ExModalCtrl` per call. It records the first response for each `ExModalHandle`. The innermost call returns first. |
+| Respond to a modal call | When `exWatchDisp` is set, only that watch can enter the [GUI modal loop](../../../libex2/extk/exmodal.cpp). Each call registers an `ExModalCtrl`. The watch records only the first response for each `ExModalHandle`. The innermost call returns first. |
 
 During `ExApp::runGui()`, the Main Watch handles common I/O. On the GUI thread, `exWatchDisp` handles input, modal loops, and display updates. [ExPostMessage()](../../../libex2/extk/exmessage.cpp) enqueues a message and wakes `exWatchDisp` when necessary. `ExMsgFifo::post()` only enqueues the message. Pass `*exWatchDisp` to [ExDialog::exec()](../../../libex2/exux/exdialog.cpp).
 
@@ -97,8 +97,8 @@ Callers can supply storage with `ExWatch::Storage`, `ExStream::Buffers`, and `Ex
 | Condition | State and recovery |
 | --- | --- |
 | A new widget name does not fit | If [setName()](../../../libex2/extk/exwidget.cpp) fails, the old name stays in place. Bind a caller buffer before assigning the first name. |
-| A canvas exceeds its reserved size | [resize()](../../../libex2/extk/excanvas.cpp) changes logical dimensions within the reservation. `ensureSize()` can grow owned storage. The owner supplies any larger borrowed buffer. |
-| The region cannot hold all damaged rectangles | [Rendering](09_ExRender_With_ExImage_And_EXGL.md) redraws the full frame when an external `canvas->update` overflows. If the output region `painted` overflows, present the full frame. Exhaustion of the shared pool for exact clipping remains a [separate issue](../../../../DESIGN.en.md#131-p0--shutdown-event-delivery-and-resource-exhaustion). |
+| A canvas exceeds its reserved size | [resize()](../../../libex2/extk/excanvas.cpp) changes the logical size within the reserved bounds. `ensureSize()` can grow a buffer owned by the canvas. For borrowed storage, the owner supplies a larger buffer. |
+| The region cannot hold all damaged rectangles | The [renderer](09_ExRender_With_ExImage_And_EXGL.md) repaints the full frame if external `canvas->update` storage overflows and returns the full extent if external `painted` storage overflows. If rendering fails because the shared pool runs out, skip presentation and [redraw on the next call](../../refdoc/en/api/ExWindow.md#render). |
 
 ---
 ## 5. Migrating an existing project

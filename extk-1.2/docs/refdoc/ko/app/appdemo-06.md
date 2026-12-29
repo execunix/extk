@@ -40,9 +40,9 @@ Gui   deliver() → onCommand() → dispatchCommand() → cmdline_callback_list.
 Gui   acknowledgments.send(*input) → post() → Main  resume() → ioAdd()
 ```
 
-입력마다 512바이트 버퍼를 두고 한 번에 최대 511바이트를 읽습니다. GUI 스레드의 `WatchGui::onCommand()`는 표준 입력을 줄 단위로 조립하고 FIFO에서 한 번 읽은 내용은 한 명령으로 처리합니다. 표준 입력이 끝나면 줄바꿈이 없는 마지막 명령도 처리하고 감시를 끝냅니다. FIFO에는 한 명령의 로그를 확인한 뒤 다음 명령을 보내주세요. `dispatchCommand()`는 앞뒤 공백을 지우고 빈 줄이면 직전 명령을 복원합니다. `strsplit()`으로 분리한 인자는 `argv`에 최대 32개까지 담습니다.
+입력마다 512바이트 버퍼를 두고 한 번에 최대 511바이트를 읽습니다. GUI 스레드의 `WatchGui::onCommand()`는 표준 입력을 줄 단위로 조립하고 FIFO에서 한 번 읽은 내용은 한 명령으로 처리합니다. 표준 입력이 끝나면 마지막 명령에 줄바꿈이 없어도 그 명령까지 처리한 뒤 감시를 멈춥니다. FIFO에는 한 명령의 로그를 확인한 뒤 다음 명령을 보내주세요. `dispatchCommand()`는 앞뒤 공백을 지우고 빈 줄이면 직전 명령을 복원합니다. `strsplit()`으로 분리한 인자는 `argv`에 최대 32개까지 담습니다.
 
-[WatchGui](../../../../appdemo/src/watch.h)는 명령 콜백 네 개를 `ExCallback cbcmdline[4]`에 보관합니다. [명령 등록 코드](../../../../appdemo/src/appdemo.cpp)는 배열의 각 콜백을 같은 우선순위로 직접 등록합니다. 공용 풀의 슬롯은 사용하지 않습니다. [ExCallbackList](../../../../libex2/excu/excallback.cpp)는 네 번째로 등록한 `cmdline_coverage`부터 `cmdline_window`, `cmdline_dprint`, `cmdline_halt` 순으로 호출합니다. 명령을 처리한 콜백이 `Ex_Break`를 반환하면 그 입력의 순회가 끝납니다.
+[WatchGui](../../../../appdemo/src/watch.h)는 명령 콜백 네 개를 `ExCallback cbcmdline[4]`에 보관합니다. [명령 등록 코드](../../../../appdemo/src/appdemo.cpp)는 배열의 각 콜백을 같은 우선순위로 직접 등록합니다. 공용 풀의 슬롯은 사용하지 않습니다. [ExCallbackList](../api/ExCallback.md#excallbacklist)는 네 번째로 등록한 `cmdline_coverage`부터 `cmdline_window`, `cmdline_dprint`, `cmdline_halt` 순으로 호출합니다. 명령을 처리한 콜백이 `Ex_Break`를 반환하면 그 입력의 순회가 끝납니다.
 
 | 명령 | 확인할 결과 |
 | --- | --- |
@@ -58,12 +58,12 @@ Gui   acknowledgments.send(*input) → post() → Main  resume() → ioAdd()
 
 `ExApp::runGui()`가 GUI 스레드 종료를 기다린 뒤 반환하면 메인 스레드가 `WatchApp::cleanup()`으로 표준 입력 감시와 FIFO, 워치독을 정리합니다. `finiRes()`로 리소스를 해제한 뒤 화면 장치 초기화에 성공했다면 [saveEnv()](../../../../appdemo/src/env.cpp)로 `appdemo/ex2demo.ini`에 설정을 저장합니다. 마지막으로 `gWatchApp.fini()`와 `ExApp::fini()`를 차례로 호출합니다. 정상 종료 로그에서 `WatchGui::cleanup`과 `fini(0)`을 확인해주세요.
 
-`mkfifo`가 기존 파일 때문에 실패해도 앱은 실행됩니다. 기존 경로를 지우지 말고 표준 입력을 사용해주세요. 종료할 때 `fini_fifo()`는 열린 파일과 현재 경로의 장치 번호와 아이노드를 비교하고 둘 다 일치할 때만 삭제합니다. `Ctrl+C`는 즉시 종료 경로를 거쳐 설정 저장과 FIFO 정리를 건너뛸 수 있으므로 이 실습에서는 `halt`를 사용해주세요.
+같은 경로에 파일이 있어 `mkfifo`가 실패해도 앱은 계속 실행됩니다. 기존 파일은 그대로 두고 명령을 표준 입력으로 보내주세요. 종료할 때 `fini_fifo()`는 열린 파일과 현재 경로의 장치 번호와 아이노드를 비교하고 둘 다 일치할 때만 삭제합니다. `Ctrl+C`는 즉시 종료 경로를 거쳐 설정 저장과 FIFO 정리를 건너뛸 수 있으므로 이 실습에서는 `halt`를 사용해주세요.
 
 ## 마치며
 
 표준 입력과 FIFO는 직전 명령을 공유합니다. 두 번째 터미널에서 FIFO로 `enum`을 보낸 뒤 첫 번째 터미널에 빈 줄을 입력하면 위젯 트리를 다시 볼 수 있습니다. `halt`로 종료하면 앱이 직접 만든 FIFO를 정리하고 설정을 저장합니다.
 
-이것으로 appdemo 코드 해설을 마칩니다. libextk 위젯을 함께 쓰는 예제는 [appdemo2 코드 해설](appdemo2-01.md)에서 이어집니다. 끝까지 읽어 주셔서 감사합니다.
+appdemo 코드 해설은 여기서 마칩니다. [appdemo2 코드 해설](appdemo2-01.md)에서는 libextk 위젯을 함께 쓰는 예제를 살펴봅니다. 끝까지 읽어 주셔서 감사합니다.
 
 [이전 · 05](appdemo-05.md) · [앱 목차](appdemo.md) · [앱 색인](README.md)

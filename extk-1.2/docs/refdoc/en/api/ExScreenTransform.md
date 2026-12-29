@@ -25,8 +25,8 @@ ExScreenTransform(int32 width, int32 height, int32 degrees = 0) noexcept;
 **Arguments**
 
 - `width` — The physical screen width in pixels before rotation.
-- `height` — The physical screen height in pixels.
-- `degrees` — The clockwise rotation in degrees, in multiples of 90.
+- `height` — The physical screen height in pixels before rotation.
+- `degrees` — The clockwise rotation in multiples of 90 degrees.
 
 **Library**
 
@@ -63,7 +63,7 @@ void setPhysicalSize(int32 width, int32 height) noexcept;
 **Arguments**
 
 - `width` — The physical screen width in pixels before rotation.
-- `height` — The physical screen height in pixels.
+- `height` — The physical screen height in pixels before rotation.
 
 **Library**
 
@@ -99,7 +99,7 @@ bool setRotation(int32 degrees) noexcept;
 
 **Arguments**
 
-- `degrees` — The clockwise rotation in degrees, in multiples of 90.
+- `degrees` — The clockwise rotation in multiples of 90 degrees.
 
 **Library**
 

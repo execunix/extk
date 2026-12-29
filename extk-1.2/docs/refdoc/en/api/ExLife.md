@@ -142,6 +142,6 @@ struct LayoutObserver {
 };
 ```
 
-After registration, calling `layout()` on either widget sets `changed` to `true`. After `stopAll()`, it stays `false` even if both widgets run layout again. To resume observation, call `watchPair()` to register both listeners again.
+Once both listeners are registered, calling `layout()` on either widget sets `changed` to `true`. After `stopAll()`, it stays `false` even if both widgets run layout again. To resume observation, call `watchPair()` to register both listeners again.
 
 [connection.cpp](../../../../libex2/exux/tests/connection.cpp) · [Back to top](#exlife-api) · [API index](README.md)

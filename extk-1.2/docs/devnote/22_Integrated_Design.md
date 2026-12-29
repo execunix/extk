@@ -56,7 +56,7 @@
 | 위젯 이벤트 | [ExEvent](../../libex2/exux/excore.h)는 `Click`, `Change`, `Press`, `Release`를 구분합니다. 생성한 핸들러의 인자는 `ExBasic& sender, int32 value`입니다. |
 | 워치에 작업 게시 | [ExWatch](../refdoc/ko/api/ExWatch.md)는 콜백과 데이터 주소를 저장합니다. 기본 큐는 64칸입니다. `postBatch()`는 전체를 넣을 공간이 있어야 성공합니다. 작업이 끝날 때까지 두 객체를 유지합니다. |
 | GUI 메시지 전달 | 256칸인 [ExMsgFifo](../refdoc/ko/api/ExMsgFifo.md)는 잠금 안에서 [ExMsg](../refdoc/ko/api/ExMsg.md)를 복사합니다. `u64[2]`는 16바이트입니다. 포인터가 가리키는 객체의 수명은 발신자가 관리합니다. |
-| 모달 응답 | [GUI 모달 루프](../../libex2/extk/exmodal.cpp)는 호출마다 `ExModalCtrl`을 등록합니다. 같은 `ExModalHandle`에 대한 첫 응답을 기록하고 가장 안쪽 호출부터 복귀합니다. |
+| 모달 응답 | `exWatchDisp`가 지정되면 그 워치에서만 [GUI 모달 루프](../../libex2/extk/exmodal.cpp)에 진입합니다. 호출마다 `ExModalCtrl`을 등록합니다. `ExModalHandle`마다 첫 응답만 기록하고 가장 안쪽 호출부터 복귀합니다. |
 
 `ExApp::runGui()` 실행 중에는 Main Watch가 공통 입출력을, GUI 스레드의 `exWatchDisp`가 입력, 모달 루프와 화면 갱신을 맡습니다. [ExPostMessage()](../../libex2/extk/exmessage.cpp)는 메시지를 넣고 필요할 때 `exWatchDisp`를 깨웁니다. `ExMsgFifo::post()`는 큐에만 넣습니다. [ExDialog::exec()](../../libex2/exux/exdialog.cpp)에는 `*exWatchDisp`를 전달합니다.
 
@@ -98,7 +98,7 @@
 | --- | --- |
 | 위젯 이름을 바꿀 공간이 부족합니다. | [setName()](../../libex2/extk/exwidget.cpp)이 실패하면 이전 이름을 유지합니다. 이름 버퍼를 직접 제공할 때는 첫 이름을 지정하기 전에 연결합니다. |
 | 캔버스가 예약 크기를 넘습니다. | [resize()](../../libex2/extk/excanvas.cpp)는 예약 범위에서만 논리 크기를 바꿉니다. `ensureSize()`로 직접 소유한 버퍼를 늘릴 수 있습니다. 빌린 버퍼는 소유자가 준비합니다. |
-| 갱신할 사각형을 모두 저장할 수 없습니다. | [렌더링](09_ExRender_With_ExImage_And_EXGL.md)에서 외부 `canvas->update`의 용량을 넘으면 전체를 다시 그립니다. 결과인 `painted`가 넘치면 전체를 출력합니다. 정확한 클리핑에 필요한 공용 풀의 고갈은 [별도 과제](../../../DESIGN.md#131-p0--종료와-이벤트-전달-자원-고갈)입니다. |
+| 갱신할 사각형을 모두 저장할 수 없습니다. | [렌더러](09_ExRender_With_ExImage_And_EXGL.md)는 외부 `canvas->update`가 넘치면 전체를 다시 그리고, 외부 `painted`가 넘치면 전체 영역을 반환합니다. 공용 풀의 용량 부족으로 렌더링에 실패하면 출력을 건너뛰고 [다음 호출에서 다시 그립니다](../refdoc/ko/api/ExWindow.md#render). |
 
 ---
 ## 5. 기존 프로젝트를 옮길 때

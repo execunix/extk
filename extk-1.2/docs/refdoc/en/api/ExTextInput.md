@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExTextInput.md)
 
-System input methods and the built-in keyboard use the same events to show composition, commit text, and cancel input. The target preserves the original document until commit.
+The system input method and the built-in keyboard use the same events to display text during composition, commit it, or cancel it. The input target preserves the original text until the change is committed.
 
 [libex2/exux/extextinput.h](../../../../libex2/exux/extextinput.h) · [libex2/exux/extextinput.cpp](../../../../libex2/exux/extextinput.cpp)
 

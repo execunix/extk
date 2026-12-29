@@ -2,7 +2,7 @@
 
 [App index](README.md) · [API index](../api/README.md) · [Examples](#examples) · [Implementation walkthrough](#implementation-walkthrough) · [한국어](../../ko/app/appdemo2.md)
 
-`appdemo2` is a UX example that combines `libex2` with shared widgets from `libextk`. Record and replay input as you interact with widgets and dialogs. You can also send a command to save the screen as a PNG.
+The `appdemo2` UX example uses `libex2` together with the shared widgets in `libextk`. Record and replay input as you interact with widgets and dialogs. You can also send a command to save the screen as a PNG.
 
 ## Implementation walkthrough
 
@@ -28,7 +28,7 @@
 | Option | Action |
 | --- | --- |
 | `--help` | Print usage information and exit without opening a window. |
-| `--record FILE` | Write key, character, pointer, and wheel events to a new file. Each event includes the elapsed time since the first input. Startup fails if the file already exists. |
+| `--record FILE` | Record key, character, pointer, and wheel events in a new file. Each entry includes the time elapsed since the first input. If the file already exists, the app fails to start. |
 | `--replay FILE` | Replay events in their original order and at the recorded intervals. The window stays open after playback unless the recording includes a key that exits the application. |
 
 With no options, the application starts in interactive mode. Specify either recording or playback in a single run.
@@ -42,7 +42,7 @@ scroll the list view, select an item, and press the confirmation button. The res
 
 ![List demo with row 36 (Developer options) highlighted and the scrollbar at the bottom](img/appdemo2-list.png)
 
-Press `F4` to open the list and `End` to move to the last row. The `36 / 36` indicator below the list shows the current row and the total. Press `Enter` to confirm the selection or `Esc` to cancel.
+Press `F4` to open the list view and `End` to move to the last row. The `36 / 36` indicator below the list view shows that row 36 of 36 is selected. Press `Enter` to confirm the selection or `Esc` to cancel.
 
 Under **Settings**, select a theme and display language, then press **Save** to save and apply the changes immediately.
 The defaults are Night and English.

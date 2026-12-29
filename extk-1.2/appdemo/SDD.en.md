@@ -237,6 +237,9 @@ Initialization registers a filter, a handler, and a listener for the parent's la
 The initial dialog position is (300, 200).
 The application adjusts the position with an 8-pixel margin when the dialog opens, when you drag its
 title, or when the main window changes size.
+In this app, `exWatchDisp` points to `gWatchGui`.
+Only `gWatchGui` can enter a [modal loop](../libex2/extk/exmodal.cpp).
+To open a dialog from the Main Watch, post a request with `gWatchGui.post()`.
 Each time the settings dialog opens, `gWatchGui.beginModal()` returns a new handle.
 Selecting `×` or pressing `Esc` responds with `gWatchGui.endModal()`.
 When `gWatchGui.runModal()` returns, the application hides the widget and detaches it from its
@@ -536,11 +539,26 @@ Initialization stops if the device query or memory mapping fails.
 For the touch range, the application checks `ABS_X/Y` first and falls back to `ABS_MT_POSITION_X/Y`
 if the first range is invalid.
 
-[WatchGui::on_ev2dev()](src/watch.cpp) reads absolute coordinates and multitouch positions without
-blocking.
-`BTN_TOUCH` presses and releases map to left mouse button messages.
-[EmitPtrEvent()](src/message.cpp) calibrates coordinates and sends movement, press, and release
-events to the GUI queue.
+[WatchGui::on_ev2dev()](src/watch.cpp) retains the two selected axes and `BTN_TOUCH` state
+across reads and determines the press, move, or release at `SYN_REPORT`.
+It reads one nonblocking event only when the queue has space and holds the queue lock until
+[PostPtrEvent()](src/message.cpp) calibrates and posts the sample.
+When the queue fills, reading resumes on `EPOLLIN` after the next message dispatch.
+
+A `SYN_DROPPED` event or end of input cancels a press already sent to the GUI.
+A release marked `Ex_PtrCancelled` stops the repeat timer without activating the button.
+After input loss, the reader ignores events through the next `SYN_REPORT` and queries both axes.
+If an axis query fails, the reader waits for a new value for that axis.
+End of input or a permanent read error unregisters and closes the device.
+
+[Touch logging](src/tools.cpp) and axis queries run after the queue lock is released.
+With logging enabled, a cancellation records `touch up -1 -1` with `cancelled` after the timestamp.
+`EmitPtrEvent(WM_LBUTTONUP, -1, -1)` preserves the offscreen coordinates and sends a cancellation.
+
+On a Linux host, run `bash appdemo/tests/watch_test.sh` from `extk-1.2/` to check
+[modal loop entry](tests/watch_gui.cpp) and [synthetic touch input](tests/touch_gui.cpp).
+A nonblocking pipe and memory canvas test resumption after the queue fills, cancellation, repeat
+timer shutdown, and axis recovery.
 Check device-specific rotation, axis inversion, and raw coordinate ranges on the physical panel.
 
 ### 6.3 Commands and watchdog

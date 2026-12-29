@@ -10,7 +10,7 @@
 #include <fcntl.h>
 #include <linux/fb.h>
 #include <sys/stat.h>
-#include <linux/input.h>
+#include <cerrno>
 #include <sys/mman.h>
 #endif // __linux__
 #include "watch.h"
@@ -91,80 +91,131 @@ uint32 WatchGui::onX11(ExWatch* watch, const epoll_event* ev) {
     return onXeventSample(watch, ev);
 }
 #else // CONF_X11
+bool WatchGui::attachTouch(int fd)
+{
+    const int flags = fcntl(fd, F_GETFL);
+    if (ev2dev_fd >= 0 || flags < 0 || !(flags & O_NONBLOCK)) return false;
+    input_absinfo x{}, y{};
+    touch = {};
+    const auto readAxes = [&](int axisX, int axisY) {
+        touch.xAxis = axisX;
+        touch.yAxis = axisY;
+        return ioctl(fd, EVIOCGABS(axisX), &x) == 0 &&
+               ioctl(fd, EVIOCGABS(axisY), &y) == 0 &&
+               x.maximum > x.minimum && y.maximum > y.minimum;
+    };
+    if (!readAxes(ABS_X, ABS_Y) && !readAxes(ABS_MT_POSITION_X, ABS_MT_POSITION_Y)) {
+        dprint("No usable touch axes on fd %d.\n", fd);
+        return false;
+    }
+    if (!ioAdd(inputHandler, fd)) return false;
+    ev2dev_fd = fd;
+    touch.current.set(x.value, y.value);
+    touch.reported = touch.current;
+    env.abs_x_min = x.minimum;
+    env.abs_x_max = x.maximum;
+    env.abs_y_min = y.minimum;
+    env.abs_y_max = y.maximum;
+    return true;
+}
+
+void WatchGui::Touch::recover(int fd)
+{
+    // If an axis cannot be queried, wait for its next raw value. Never start
+    // a new press at coordinates left over from the interrupted gesture.
+    input_absinfo x{}, y{};
+    haveX = ioctl(fd, EVIOCGABS(xAxis), &x) == 0;
+    haveY = ioctl(fd, EVIOCGABS(yAxis), &y) == 0;
+    if (haveX) current.x = x.value;
+    if (haveY) current.y = y.value;
+    reported = current;
+    lost = false;
+}
+
+void WatchGui::Touch::translate(const input_event& event, ExMsg& sample)
+{
+    if (event.type == EV_SYN && event.code == SYN_DROPPED) {
+        if (pressed) {
+            sample.message = WM_LBUTTONUP;
+            sample.flag = Ex_PtrCancelled;
+            sample.pt.set(-1, -1);
+        }
+        pressed = down = false;
+        lost = true;
+    } else if (event.type == EV_KEY && event.code == BTN_TOUCH) {
+        down = event.value != 0;
+    } else if (event.type == EV_ABS) {
+        if (event.code == xAxis) {
+            current.x = event.value;
+            haveX = true;
+        } else if (event.code == yAxis) {
+            current.y = event.value;
+            haveY = true;
+        }
+    } else if (event.type == EV_SYN && event.code == SYN_REPORT && haveX && haveY) {
+        if (down != pressed) {
+            sample.message = down ? WM_LBUTTONDOWN : WM_LBUTTONUP;
+        } else if (down && current != reported) {
+            sample.message = WM_MOUSEMOVE;
+        }
+        sample.pt = current;
+        pressed = down;
+        reported = current;
+    }
+}
+
 uint32 WatchGui::on_ev2dev(ExWatch*, const epoll_event* const ev)
 {
-    static ExMsg em0(None);
-    ExMsg em(None);
-    uint32 xy = 0U;
-    uint32 packet_count = 0U;
-    em.message = em0.message;
-    em.pt.x = em0.pt.x;
-    em.pt.y = em0.pt.y;
-
     exassert2(ev->data.fd == ev2dev_fd, _fileline_);
-    dprint0("%s: ev2dev_fd=%d\n", _func_, ev2dev_fd);
-
-    while (true) {
-        ssize_t rsize;
-        struct input_event ev2;
-        rsize = read(ev2dev_fd, &ev2, sizeof(ev2));
-        if (rsize <= 0) {
-            break; // no more input
-        }
-        if (rsize != ssizeof(ev2)) {
-            dprint("%s: rsize=%d, %s\n", _func_, rsize, exstrerr());
-            goto done; // size error
-        }
-        dprint0("%s: rsize=%d type:%d code:%d value:%d\n", _func_, rsize, ev2.type, ev2.code, ev2.value);
-        packet_count++;
-
-        if (ev2.type == static_cast<uint16>(EV_KEY)) {
-            if (ev2.code == static_cast<uint16>(BTN_TOUCH)) {
-                if (ev2.value != 0) {
-                    em.message = WM_LBUTTONDOWN;
-                } else {
-                    em.message = WM_LBUTTONUP;
-                }
-            }
-        } else if (ev2.type == static_cast<uint16>(EV_ABS)) {
-            if ((ev2.code == static_cast<uint16>(ABS_X)) || (ev2.code == static_cast<uint16>(ABS_MT_POSITION_X))) {
-                em.pt.x = ev2.value;
-                xy |= 1U;
-            } else if ((ev2.code == static_cast<uint16>(ABS_Y)) || (ev2.code == static_cast<uint16>(ABS_MT_POSITION_Y))) {
-                em.pt.y = ev2.value;
-                xy |= 2U;
+    struct QueueGuard {
+        QueueGuard() { exassert2(exMsgList.enter(), _fileline_); }
+        ~QueueGuard() { exassert2(exMsgList.leave(), _fileline_); }
+    };
+    uint32 packet_count = 0U;
+    for (;;) {
+        ExMsg sample;
+        bool detached = false;
+        bool resync = false;
+        {
+            // Each nonblocking read can produce at most one message. Keep a
+            // slot for it until posting, then let level-triggered EPOLLIN
+            // resume unread reports after the next dispatch.
+            const QueueGuard guard;
+            if (exMsgList.is_full()) break;
+            input_event event{};
+            const ssize_t n = read(ev2dev_fd, &event, sizeof(event));
+            if (n < 0 && errno == EINTR) continue;
+            if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) break;
+            detached = n != ssizeof(event);
+            if (detached) {
+                event.type = EV_SYN;
+                event.code = SYN_DROPPED;
             } else {
-                // defense code
+                ++packet_count;
             }
-        } else if ((ev2.type == static_cast<uint16>(EV_SYN)) || (((em.pt.x != em0.pt.x) || (em.pt.y != em0.pt.y)) && (xy == 3U))) {
-            dprint0("%s.%d: %d - %d,%d\n", _func_, tickCount, em.message, em.pt.x, em.pt.y);
-            (void)EmitPtrEvent(em);
-            em0.pt.x = em.pt.x;
-            em0.pt.y = em.pt.y;
-            xy = 0U;
-            if (em.message == WM_LBUTTONDOWN) {
-                em.message = WM_MOUSEMOVE;
+            if (touch.lost) {
+                resync = event.type == EV_SYN && event.code == SYN_REPORT;
+            } else {
+                touch.translate(event, sample);
+                if (sample.message && !PostPtrEvent(sample)) return Ex_Halt;
             }
-        } else {
-            // defense code
         }
+        // File output, device queries and deregistration can block other senders.
+        if (sample.message) (void)recordTouchEvent(&sample);
+        if (detached) {
+            (void)ioDel(ev2dev_fd);
+            (void)close(ev2dev_fd);
+            ev2dev_fd = -1;
+            break;
+        }
+        if (resync) touch.recover(ev2dev_fd);
     }
-
     if (env.is_run_tchcal == 1) {
         touch_ic_overheat_dataset.truncat2(0U);
-    } else {
+    } else if (packet_count) {
         touch_ic_overheat_dataset.push(packet_count, tickCount);
     }
-
-    if (((em.pt.x != em0.pt.x) || (em.pt.y != em0.pt.y)) && (xy != 0U)) { // check broken event
-        dprint0("%s.%d: %d - %d,%d\n", _func_, tickCount, em.message, em.pt.x, em.pt.y);
-        (void)EmitPtrEvent(em);
-        em0.pt.x = em.pt.x;
-        em0.pt.y = em.pt.y;
-    }
-    em0.message = em.message;
-done:
-    return 0U;
+    return Ex_Continue;
 }
 #endif // CONF_X11
 
@@ -308,26 +359,15 @@ bool WatchGui::startup()
     env.abs_y_min = 0;
     env.abs_y_max = env.fb0_h - 1;
 #else
-    ev2dev_fd = open(EV2DEV_NAME, O_RDONLY | O_NONBLOCK);
-    if (ev2dev_fd < 0) {
+    const int fd = open(EV2DEV_NAME, O_RDONLY | O_NONBLOCK);
+    if (fd < 0) {
         dprint("open(%s) error. %s\n", EV2DEV_NAME, exstrerr());
         return false;
     }
-    struct input_absinfo x{}, y{};
-    const auto readAxes = [&](int axisX, int axisY) {
-        return ioctl(ev2dev_fd, EVIOCGABS(axisX), &x) == 0 &&
-               ioctl(ev2dev_fd, EVIOCGABS(axisY), &y) == 0 &&
-               x.maximum > x.minimum && y.maximum > y.minimum;
-    };
-    if (!readAxes(ABS_X, ABS_Y) && !readAxes(ABS_MT_POSITION_X, ABS_MT_POSITION_Y)) {
-        dprint("No usable touch axes on %s.\n", EV2DEV_NAME);
+    if (!attachTouch(fd)) {
+        (void)close(fd);
         return false;
     }
-    env.abs_x_min = x.minimum;
-    env.abs_x_max = x.maximum;
-    env.abs_y_min = y.minimum;
-    env.abs_y_max = y.maximum;
-    if (!ioAdd(inputHandler, ev2dev_fd)) return false;
     env.tch_rotate = 1;
     env.board_type = 1; // pdu default
     if ((env.abs_x_max > 799) && (env.abs_y_max > 479)) { // is ft5x06 ?

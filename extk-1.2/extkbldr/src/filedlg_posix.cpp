@@ -68,6 +68,7 @@ struct FileDialog::Impl {
 
 void FileDialog::Impl::build(ExWindow* window) {
     layer = ExDialog::createBackdrop(window, 0x88000000U);
+    if (!layer) return;
     panel = ExPanel::create(layer);
     panel->setBg(cPanel);
     panel->setBorderWidth(1);
@@ -258,6 +259,7 @@ bool FileDialog::start(bool save, const std::string& initial, Done done, const s
     impl->saving = save;
     impl->extension = defaultExtension;
     impl->build(host.window());
+    if (!impl->layer) return false;
     std::error_code ec;
     const bool dir = fs::is_directory(initial, ec);
     // Keep the requested parent even if it cannot be listed. A failed lookup

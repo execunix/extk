@@ -12,11 +12,11 @@ Common properties (all widgets):
 | `anchor` | flags (left,right,top,bottom) | left,top | edges pinned to the parent; opposing edges stretch the widget |
 | `visible` | bool | true | shown or hidden |
 | `enabled` | bool | true | accepts input |
-| `bg` | color | transparent | background color |
+| `bg` | color | transparent | background color (TextField defaults to the theme's surface color) |
 | `fg` | color | theme | text/foreground color |
 | `borderColor` | color | theme | border color |
-| `borderWidth` | int [0..64] | 0 | border width |
-| `radius` | int [0..1024] | 0 | corner radius |
+| `borderWidth` | int [0..64] | 0 | border width (TextField defaults to 1) |
+| `radius` | int [0..1024] | 0 | corner radius (TextField defaults to the theme's corner radius) |
 | `font` | font | default | font resource id |
 | `fontSize` | int [0..512] | theme | font size in pixels |
 

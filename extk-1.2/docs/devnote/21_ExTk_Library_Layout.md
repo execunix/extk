@@ -341,7 +341,7 @@ Linux 호스트의 `extk-1.2/`에서 [appdemo](../../appdemo/Makefile)를 빌드
 | --- | --- | --- | --- |
 | [ExWidget](../../libex2/extk/exwidget.h) | `ExBasic` | `ExuxWidget` | 기본 위젯과 XML 속성·이벤트를 지원하는 파생 위젯 |
 | [ExEvCnt](../../libex2/excu/exthread.h#L21-L51) | `ExEvent` | `ExuxEvent` | 스레드 간 알림 횟수를 누적하는 카운터와 위젯 이벤트 열거형 |
-| [ExImage](../../libex2/extk/eximage.h) | [ExLabel](../../libex2/exux/exbasic.h#L208-L238) | `ExuxImage` | 이미지 데이터와 이미지를 그리는 위젯 |
+| [ExImage](../../libex2/extk/eximage.h) | [ExLabel](../../libex2/exux/exbasic.h#L212-L242) | `ExuxImage` | 이미지 데이터와 이미지를 그리는 위젯 |
 
 검토2안의 상속 관계는 `ExWidget` → `ExuxWidget` → `ExuxImage`였습니다. C++의 버튼 위젯에는 `ExuxButton`, XML `<Button>`에서 만드는 위젯에는 `ExuxXmlButton`, 호스트의 마우스 입력에는 `ExuxHostButton`을 제안했습니다. 이 이름을 적용하려면 [등록표](../../libex2/exux/exbasic.cpp)와 [이벤트 이름을 출력하는 코드](../../libex2/exux/excore.cpp)도 바꿔야 합니다.
 
@@ -386,7 +386,7 @@ Linux 호스트의 `extk-1.2/`에서 [appdemo](../../appdemo/Makefile)를 빌드
 
 Cairo에서 `readelf`로 확인한 결과 `libexux2.so`의 직접 의존 목록에는 ICU와 HarfBuzz가 있었고 `libextk2.so`에는 없었습니다. EXGL의 차이가 작은 이유는 UX에 위젯 네 종류만 추가했기 때문입니다.
 
-정적 링크는 같은 `appdemo` 오브젝트를 TK와 UX 아카이브에 각각 링크해 비교했습니다. 실행 파일 크기는 EXGL에서 각각 559,624바이트, Cairo에서 각각 689,624바이트였습니다. 각 렌더러에서 두 실행 파일을 바이트 단위로 비교한 결과도 같았습니다. 이번 시험에서 기본 라이브러리 분리로 확인한 용량 절감은 SO를 하나만 배포하는 경우에 해당합니다.
+정적 링크는 같은 `appdemo` 오브젝트를 TK와 UX 아카이브에 각각 링크해 비교했습니다. 실행 파일 크기는 EXGL에서 각각 559,624바이트, Cairo에서 각각 689,624바이트였습니다. 각 렌더러에서 두 실행 파일을 바이트 단위로 비교한 결과도 같았습니다. 이번 시험에서는 SO를 하나만 배포한 경우에 한해 기본 라이브러리 분리로 배포 용량이 줄었습니다.
 
 ---
 ## 14. 설계 변경 시 함께 정비할 대상
@@ -431,4 +431,4 @@ Cairo에서 `readelf`로 확인한 결과 `libexux2.so`의 직접 의존 목록�
 | 접두사 | `Ex` / `ex` | `Ex` / `ex`, `Exgl` / `exgl` | `Exux` / `exux` |
 | 앱 | `appcore` | `appdemo` | 나머지 앱과 `extkbldr` |
 
-**현재 설계** — `appdemo`가 확장 위젯 없이 빌드되는 경계는 유지합니다. [빌드 구성 시험](../../appdemo/tests/library_links.sh)은 기본 라이브러리와 공용 위젯의 링크 대상을 검사합니다. 현재 라이브러리와 앱별 구성은 [22편](22_Integrated_Design.md)에서 확인하면 됩니다.
+**현재 설계** — `appdemo`는 계속 확장 위젯 없이 빌드할 수 있습니다. [빌드 구성 시험](../../appdemo/tests/library_links.sh)은 기본 라이브러리와 공용 위젯의 링크 대상을 검사합니다. 현재 라이브러리와 앱별 구성은 [22편](22_Integrated_Design.md)에서 확인하면 됩니다.

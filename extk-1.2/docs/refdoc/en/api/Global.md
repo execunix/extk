@@ -105,6 +105,8 @@ int32 ExMainLoop();
 
 **Description**
 
+`ExMainLoop()` counts as one [modal loop](ExWatch.md#beginmodal). `exWatchDisp` points to the Main Watch in a single-threaded GUI and to the watch on the separate GUI thread during `ExApp::runGui()`. Calling `guiloop()` directly on any other watch returns `EXIT_FAILURE` and leaves the messages in the queue.
+
 The [`ExApp::runGui()`](ExApp.md#rungui) callback already holds the `exWatchDisp` lock. Create the window and call `ExMainLoop()` in that callback. Each iteration runs the following steps.
 
 1. Process up to 64 pending messages. Ordinary window messages pass through filters, default processing, and handlers in order.
@@ -146,9 +148,9 @@ void ExQuitMainLoop();
 
 **Description**
 
-During [`ExApp::runGui()`](ExApp.md#rungui), the function requests a stop of the GUI loop and its nested modal loops with `exWatchDisp->setHalt()`. The Main Watch can also make this request. The wakeup works even when both queues are full. The active callback runs until it returns.
+During [`ExApp::runGui()`](ExApp.md#rungui), the function requests a stop of the GUI loop and its nested modal loops with [`exWatchDisp->setHalt()`](ExWatch.md#sethalt) without posting `WM_QUIT`. The Main Watch can also make this request. The wakeup works even when both queues are full. The active callback runs until it returns.
 
-In a single-threaded GUI, call from the GUI thread. The function posts `WM_QUIT` with `ExEmitMessage()` on Linux or `PostQuitMessage()` on Windows.
+In a single-threaded GUI, call from the GUI thread. On Windows, the function posts `WM_QUIT` with `PostQuitMessage(EXIT_SUCCESS)`. On Linux, it calls `ExEmitMessage(WM_QUIT, EXIT_SUCCESS)` to post to the internal queue. If posting fails because the queue is full, the function requests a stop with `exWatchDisp->setHalt()`.
 
 **Returns**
 
@@ -366,7 +368,7 @@ bool ExPeekMessage(ExMsg& em);
 
 **Description**
 
-Use directly only in a custom loop. Expired receiver tokens are skipped in the internal queue. The loop does not automatically dispatch retrieved messages. Check for `WM_QUIT` so a quit request is not lost. To inspect the internal queue without removing entries, use `exMsgList.seekMessage(copy)`. To remove a range of message numbers, use `exMsgList.filter()`. Drain the queue before waiting again.
+Use directly only in a custom loop. Expired receiver tokens are skipped in the internal queue. The loop does not automatically dispatch retrieved messages. Check retrieved messages for `WM_QUIT`. [`ExQuitMainLoop()`](#exquitmainloop) can request a stop without posting a message, so also check `ExIsHalt(exWatchDisp->getHalt())` before waiting again. To inspect the internal queue without removing entries, use `exMsgList.seekMessage(copy)`. To remove a range of message numbers, use `exMsgList.filter()`. Drain the queue before waiting again.
 
 On Windows, the function copies `hwnd`, `message`, `wParam`, `lParam`, `time`, and `pt` from an internal message. It substitutes the main window handle for `None` when available. Fields such as `ExMsg::flag` are lost. When the internal queue is empty, the function calls `PeekMessageW(..., PM_REMOVE)` with `exWatchDisp` locked. The window procedure can run on the same GUI thread before that call returns.
 
@@ -384,7 +386,7 @@ Message retrieval. Call on the GUI thread while holding `exWatchDisp` lock.
 
 ## Examples
 
-Call this once after initializing `exWatchDisp` and calling `ExApp::initX11()`.
+Call `registerReader()` once after calling `ExApp::initX11()` and initializing `exWatchDisp`.
 
 ```cpp
 #include <extk2.h>

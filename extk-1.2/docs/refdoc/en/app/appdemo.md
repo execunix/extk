@@ -2,7 +2,7 @@
 
 [App index](README.md) · [API index](../api/README.md) · [Examples](#examples) · [Implementation walkthrough](#implementation-walkthrough) · [한국어](../../ko/app/appdemo.md)
 
-`appdemo` demonstrates the user experience (UX) features of `libex2`. Interact with widgets to move focus or open a modal dialog and observe how the display changes.
+`appdemo` demonstrates the user experience (UX) features of `libex2`. Move focus between widgets or open a modal dialog to see how the display changes.
 
 ## Implementation walkthrough
 
@@ -44,7 +44,7 @@ Use the buttons to move a panel or outline the repainted rectangles to see which
 
 ![The appdemo window with both side panels visible after selecting Right Panel on the bottom row](img/appdemo-panels.png)
 
-Select the second button on the bottom row, `Right Panel`, to show the right panel (`pan2`) as pictured. The first two of the six buttons on the right are `Run appcore` and `Connect 4`. Select `Right Panel` again to hide the entire panel.
+Click `Right Panel`, the second button in the bottom row. The right panel (`pan2`) appears as shown. The first two of the six buttons on the right are `Run appcore` and `Connect 4`. Select `Right Panel` again to hide the entire panel.
 
 The `enum` command prints widget names such as `btns0-1` (`Right Panel`), `btns2-0` (`Run appcore`), and `btns2-1` (`Connect 4` or `Disconnect`). Some earlier screenshots in the code walkthrough also show these names.
 
@@ -130,7 +130,7 @@ An empty line repeats the previous command.
 | `.fonts`, `.images` | Keep the font pack and [image pack](../../../../appdemo/tools/exgl_images.cpp) beside the executable. Replace `_a.bin` or `.bin` on Linux or `.exe` on Windows with each extension. |
 | `/tmp/appdemo.fifo` | The [input handler](../../../../appdemo/src/watch.cpp) creates an owner-only FIFO and removes it on exit. If a file or FIFO already exists, the application leaves it in place and reads commands only from standard input. |
 | `/dev/watchdog` | Both builds try to open the [watchdog](../../../../appdemo/src/wdmgr.cpp) device. The application continues if the open fails. If it succeeds, the application sets a timeout and requests deactivation on exit. |
-| `/dev/fb0`, `/dev/input/event2` | The fb0 build uses these devices for display output and touch input, respectively. The [display code](../../../../appdemo/src/lcdout.cpp) uses 32-bit ARGB pixels and the driver's row stride. Startup fails if the display cannot be mapped or the touch axis ranges are unavailable. |
+| `/dev/fb0`, `/dev/input/event2` | The fb0 build uses these devices for display output and touch input, respectively. The [display code](../../../../appdemo/src/lcdout.cpp) uses 32-bit ARGB pixels and the driver's row stride. Startup fails if the display cannot be mapped or the touch axis ranges are unavailable. If the queue fills, the [touch handler](../../../../appdemo/src/watch.cpp) resumes reading when space becomes available. Lost input or a device disconnect [cancels](../api/Global.md#ex_ptrcancelled) the current press and stops button repeat. |
 
 ## Exit status
 
@@ -342,7 +342,7 @@ APPDEMO_BG_ALPHA=173 PROFILE=1 SCALAR_BUILD="$out/scalar" PACKED_BUILD="$out/pac
     bash appdemo/tests/render_bench.sh "$out/base" "$out/results"
 ```
 
-The [benchmark script](../../../../appdemo/tests/render_bench.sh) draws to an 800×480 offscreen buffer. Compare the `over173` times in microseconds in `$out/results/summary.csv`. This test blends an opaque image at an opacity of 173/255. Check `$out/results/alloc.csv` for allocation counts during drawing. The benchmark restores the background before timing each isolated blend. The file `alpha_pixels.csv` contains output hashes for both opaque and varying source alpha at 173/255.
+The [benchmark script](../../../../appdemo/tests/render_bench.sh) draws to an 800×480 offscreen buffer. In `$out/results/summary.csv`, compare the `over173` times in microseconds. This test blends an opaque image at an opacity of 173/255. Check `$out/results/alloc.csv` for allocation counts during drawing. The benchmark restores the background before timing each isolated blend. The file `alpha_pixels.csv` records the output hashes for two blends at 173/255, one with an opaque source and one with per-pixel alpha.
 
 ## Classification
 

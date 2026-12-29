@@ -63,7 +63,7 @@ The reason for this division is that one typed repository shares the call code f
 | I don't have a receiver list. | One callback to the gate. New connection will replace the old one. |
 | Blocking requires no allocation. | `block()` changes a single `bool`. A call to a blocked gate returns in 2.2 ns. Disconnecting and reconnecting requires 2–3 allocations. |
 
-At the time of the measurement, it was not possible to build from `exassert2()` to `throw` with `-fno-exceptions`. This constraint, recorded in [Chapter 5](#5-remaining-work), was later eliminated by removing `throw` from [exdebug.h](../../../libex2/excu/exdebug.h#L60-L70).
+At the time of the measurement, it was not possible to build from `exassert2()` to `throw` with `-fno-exceptions`. This constraint, recorded in [Chapter 5](#5-remaining-work), was later eliminated by removing `throw` from [exdebug.h](../../../libex2/excu/exdebug.h#L61-L71).
 
 ---
 ## 2. Design history
@@ -79,7 +79,7 @@ We looked at where to keep a single callback to actively write `ExSlot`. At that
 | Target | Verdict | Rationale |
 | --- | --- | --- |
 | Six input callbacks in `ExHost` | Suitable | Each `std::function` holds one callback. In extkbldr, `editwin.cpp` registered six lambdas capturing `[&view]` but removed only two during cleanup. The remaining four still referred to the destroyed `view`. |
-| `ExTimer` | Fit (extend required) | We're implementing callback, connection, and disappearance checks during calls. There are 24 `init()`s that connect without a lifetime, and the `Ex_Remove` of timer means "not repeating". |
+| `ExTimer` | Suitable with extensions | The timer implements its own callback, connection, and destruction checks during invocation. There are 24 calls to `init()` without lifetime tracking. For timers, `Ex_Remove` means “do not repeat.” |
 | `ExButtonGroup::changed` | Fit | One callback, one use. The effect is API consistency. |
 | `ExTextField::onCommit` and extkbldr internal callback | Conditional | As a result, the commit must be rejected, or the sender is owned by receiver, so there is no lifetime problem. |
 | `ExBasic::on()`, drawing function, `ExThread`, lookup function | Inappropriate | The capturing lambda is 48 places, is often called on the drawing path, runs on a different thread, or returns a value, not an event. |
@@ -110,17 +110,17 @@ In Qt, slot is a receiving function, and `ExSlot` is a repository that the sende
 | --- | --- |
 | `ExGate` | The direction of the sender is clear. I'm a little concerned about logic gates. Expect to open and close. |
 | `ExDoor` | There are no conflicting terms, but they are rarely used as API terms, making it difficult to guess the role. |
-| `ExRing` | The bell analogy is correct, but in programming ring stands for ring buffer. `tmemfifo` and stream input buffer have already been described as ring. This is not recommended. |
-| `ExHook`, `ExDelegate` | Overlapping with `ExBasic::Hook`, or multiple receivers in C#. |
+| `ExRing` | The bell analogy fits, but “ring” also suggests a ring buffer. We ruled out this name because we already use “ring” to describe `tmemfifo` and the stream input buffer. |
+| `ExHook`, `ExDelegate` | The first name overlaps with `ExBasic::Hook`. The second suggests a C# delegate, which can have multiple recipients. |
 
-I think the idea of a logic gate is similar to what we do. This is how gates open, close and pass signals while the app is running. `ExSlot` has not yet committed, so we switched to `ExGate` without a compatible alias.
+A logic gate seemed a good analogy because the gates open and close as the app runs, controlling which signals pass. We had yet to commit `ExSlot`, so we renamed it `ExGate` without adding a compatibility alias.
 
 ### 2.5. Block and unblock
 
 We added [block()](../../../libex2/excu/exlink.h#L189-L195), `unblock()`, and `blocked()` to block calls while maintaining a connection to the name Gate. Qt's `blockSignals()`.
 
 - `block()` returns the previous state. Overlapping and blocking can restore the original state.
-- The blockage remains after disconnecting and reconnecting. This is to ensure that the intention of the block does not go to another connection operation.
+- The gate stays blocked across disconnection and reconnection. Changing a connection does not undo a block requested elsewhere.
 - `linked()` is `true` even during clogging.
 - `invoke()` is the first to check for blockages.
 
@@ -150,8 +150,8 @@ The first implementation contained lambda in `std::function` and kept that objec
 | Problem | Reproduction | Complement |
 | --- | --- | --- |
 | Lambda returns `bool` after the first call. | Since `Ex_Remove` is `0x01`, if you use `return true;` as the old `onKey` habit, it will be interpreted as disconnected. After one call, `linked()` was `false`. | Deny `bool` return to `static_assert`, and direct the error message to write the output field. Receive only `void`, integer `Ex_` code, `ExCallbackRet`. |
-| Could not connect to lambda which can only be moved. | When you capture `unique_ptr`, you get the error "std::function target must be copy-constructible". | Instead of `std::function`, put a storage object [Hold](../../../libex2/excu/exlink.h#L222-L236) with virtual `call()`. The storage object was then managed as a shared pointer. |
-| If you pass `ExLife`, you get a "no matching function" error. | Connection function received only `ExWeakLife`. | `ExWeakLife` added `ExLife` to [Implicit constructor](../../../libex2/excu/exlink.h#L45). It also applies to member function connections. |
+| Connecting a move-only lambda failed. | Capturing a `unique_ptr` produced the error “std::function target must be copy-constructible”. | We replaced `std::function` with a [Hold](../../../libex2/excu/exlink.h#L222-L236) object with a virtual `call()` method. At the time, a shared pointer managed the object’s lifetime. |
+| Passing `ExLife` produced a “no matching function” error. | The connection function accepted only `ExWeakLife`. | We added an [implicit constructor](../../../libex2/excu/exlink.h#L45) to `ExWeakLife` that accepts `ExLife`. The change also applies to member function connections. |
 
 We have a little fix together. The `ExCallback` direct pass wrapped without type checking is rejected, and the board function pointer maintains the current callback without connecting. The call goes through `std::invoke`, so the regular function is also connected.
 
@@ -195,7 +195,7 @@ The six gates of the `ExHost` range from 480 B to 384 B.
 
 - **Public API:** three functions are private and write only `ExTimer` friends. `ExLink` already has `ExTimer` as a friend. The gate's public API remains the same.
 - Connections without **Confirm connection change:** lifetime do not have a connection node, so you cannot hide the connection from the node address within callback. Each time the target changes, we change it to `serial`, and then we enter the remaining alignment space, and the gate remains 64 B. `linked()` also determines the type of target instead of the node.
-- **What's left:** left `Invocation` to find out if `stop()` or `start()` were in the callback. Because the gate guard only informs you of the disappearance.
+- **Retained logic** — `Invocation` still tracks calls to `stop()` and `start()` inside the callback. The gate guard detects only destruction.
 - **Cost:** `ExTimer` increased from x86-64 to 16 B from 136 B to 152 B. This is because callback 32 B and connection 16 B have been changed to gate 64 B. `init()` is still not allocated without lifetime, and `initBound()` allocates two as before.
 - The protected member `callback` from the **Compatibility:** derived class is missing. There is no code to use this member in the repository.
 - The **Verification:** timer test passes. We added a test to check if callback returns `Ex_Remove`, whether it is called again in the next `start()`, or if the timer `initBound()` does not work with the expired receiver. We also found that this test fails if timer intentionally changes the gate to `Ex_Remove`.
@@ -216,11 +216,11 @@ The six gates of the `ExHost` range from 480 B to 384 B.
 
 | Registration | Lifetime and disconnection |
 | --- | --- |
-| [`ExIoHandle::link()`](../../../libex2/excu/exstream.h#L93-L116) and [`ExStream::linkFramer()`](../../../libex2/excu/exstream.h#L327-L353) | `ExLink` tracks the receiver’s lifetime. The connection closes when that lifetime ends. |
+| [`ExIoHandle::link()`](../../../libex2/excu/exstream.h#L93-L105) and [`ExStream::linkFramer()`](../../../libex2/excu/exstream.h#L328-L342) | `ExLink` tracks the receiver’s lifetime. The connection closes when that lifetime ends. |
 | `linkDirect()` and `linkFramerDirect()` | These calls copy only the member-function binding and allocate no connection node. The owner keeps the receiver alive through the last call and invokes `unlinkReceiver()` or `unlinkFramer()` before releasing it. |
 | [`ExTimer::init()` and `initBound()`](../../../libex2/excu/extimer.h) | The caller manages lifetime with `init()`. With `initBound()`, expiration of the receiver cancels the schedule and disconnects the callback. In both cases, `Ex_Remove` stops automatic repetition and leaves the callback available for a new schedule. |
 
-For a member function that expects a pointer to a base class of `S`, [`ExGateOf<S, C>`](../../../libex2/excu/exlink.h#L245-L256) first recovers `S*` and then converts it to the base pointer. With multiple inheritance, this conversion can adjust the address. The [connection test](../../../libex2/exux/tests/connection.cpp#L1021-L1038) covers a second base class.
+For a member function that expects a pointer to a base class of `S`, [`ExGateOf<S, C>`](../../../libex2/excu/exlink.h#L243-L256) first recovers `S*` and then converts it to the base pointer. With multiple inheritance, this conversion can adjust the address. The [connection test](../../../libex2/exux/tests/connection.cpp#L1020-L1035) covers a second base class.
 | `ExTimer` | Call `dispatch()` with the gate as a member and interpret the result as timer. |
 
 ```cpp
@@ -237,18 +237,18 @@ Currently, [Common](../../../libex2/excu/exlink.h) in `ExGate` stores one of the
 1. Saves an increment of `serial` each time the connection changes prior to the call.
 2. `dispatch()` returns `true` if the gate is blocked or has no callback. If there is a target to call, create `Guard` on the stack.
 3. The lambda storage object copies `Ref` and keeps it until the end of the call. The borrowed capture is called as the original `ExCallback`, and the regular and member functions use the stored call information.
-4. If the Guard records the disappearance of the gate, it returns `false`. No more access to the sender.
+4. If the guard records that the gate was destroyed, return `false`. Do not access the sender again.
 5. If the result is `Ex_Remove` and `serial` is still there, unlink it. If callback has a new connection, it will not touch the new one. `dispatch()` returns the result without this step.
 
 ### 3.3. Return value and output field
 
-The result of the gate is used only with a connection control flag, such as `Ex_Remove`. The meaningful result returned to the sender is received as a field in the argument structure. The stream's framer is the same way that `ExIoPacket` fills `skip` and `length`. This ensures that the call path remains one, with no change in the result type for each gate, and the meaning is expressed by names such as `consumed` or `allow`. The reason for refusing to return `bool` is to ensure that the result and connection control flags do not mix.
+A gate uses its return value only for connection control flags such as `Ex_Remove`. The sender reads the operation’s result from fields in the argument structure. For example, a stream framer fills the `skip` and `length` fields of `ExIoPacket`. Keeping one return type gives all gates a common call path, and field names such as `consumed` and `allow` make the result explicit. Rejecting `bool` returns also keeps application results separate from connection control flags.
 
 ### 3.4. Lifetime and reentrancy
 
 - Lambda should be tied to the lifetime of the captured object. A mistake that captures `[this]` and binds to the life of other objects cannot be prevented by the compiler.
 - At the end of its life, the gate immediately destroys lambda. If the connection resolves during a call, it will expire at the end of the call.
-- It is safe to block, reconnect, or destroy the sender in callback. [Connection test](../../../libex2/exux/tests/connection.cpp#L894-L1043) and [Input test](../../../libex2/exux/tests/input.cpp#L40) inspect each.
+- It is safe to block, reconnect, or destroy the sender in callback. [Connection test](../../../libex2/exux/tests/connection.cpp#L941-L1105) and [Input test](../../../libex2/exux/tests/input.cpp#L40) inspect each.
 
 A [gate borrowing a capture from `ExCallback`](../../../libex2/excu/exlink.cpp#L104-L121) registers with the original callback. While a gate borrows the capture, [rebinding or calling `reset()`](../../../libex2/excu/excallback.cpp#L145-L187) on the original fails. Destroying the original after the call disconnects the gate. If a timer borrowed the capture, `fini()` also cancels the schedule. Destroying the capture while it executes aborts the program, so release it after the callback returns.
 
@@ -305,5 +305,5 @@ The difference between lambda and member function calls fell within measurement 
 | `ExTimer` Lambda Connection | The timer callback goes through the gate, so you can add lifetime and lambda to `initBound()`. |
 | `ExButtonGroup::changed` | You can change the `{id, checked}` argument structure. The effect is API-consistent. |
 | `ExBasic::on()` | There are a lot of capturing lambdas that haven't changed. The degree to which you add an overload that binds to the lifetime is worth a review. |
-| Build without exception | The `exassert2()`'s `throw`, which blocked the `-fno-exceptions` build at the time of measurement, has since been removed. |
-| Real Device Measurement | This is the x86-64 host value. The cost of atomic operations varies greatly from CPU to CPU, so you need to re-measure the size, allocation, and call times on your ARM device. |
+| Builds without exceptions | At the time of measurement, a `throw` in `exassert2()` prevented builds with `-fno-exceptions`. We have since removed it. |
+| Measurements on the target device | These figures come from an x86-64 host. The cost of atomic operations varies widely by CPU, so repeat the size, allocation, and call timing measurements on the ARM device. |

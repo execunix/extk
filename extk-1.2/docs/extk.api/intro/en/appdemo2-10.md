@@ -27,8 +27,8 @@ We’ll see how the app converts all three inputs to a single message type and d
 | One notch down | Press `Button5` → +3 rows | `wheel` with `lParam` set to +3 |
 | Coordinates | `XButtonEvent::x` and `y` | Recorded window coordinates |
 
-On Windows, the [WndMain::normalizeInput()](../../../../appdemo2/src/view/wndmain.cpp) coordinates the screen of the `WM_MOUSEWHEEL`.
-Switch to window coordinates with `ScreenToClient()`. The list view demo or user list view is open in modal and accumulates wheel movement only when the pointer is in it.
+On Windows, [WndMain::normalizeInput()](../../../../appdemo2/src/view/wndmain.cpp) calls `ScreenToClient()` to convert the screen coordinates in `WM_MOUSEWHEEL`
+to window coordinates. The app accumulates wheel deltas only when the list view demo or the user list view is open as a modal popup and the pointer is inside it.
 Inputs that do not reach a scale (`WHEEL_DELTA`) are treated as `Ex_Break`, so they do not reach the recording filter.
 The recording filter receives +3 rows for each downward notch and −3 rows for each upward notch. A partial notch carries over to the next input for the same list view. Scrolling outside the list view or changing the modal dialog clears the previous remainder.
 
@@ -122,7 +122,7 @@ The index of the first data to be displayed is `offset` and the index of the ite
 | 0 | 3 rows down | +3 | 3 | 04~10 |
 | 28 | 3 rows down | +1 | 29 | 30~36 |
 
-[setOffset()](../../../../libex2/exux/exlistview.cpp) calls [updateRows()](../../../../libex2/exux/exlistview.cpp) only if the value has changed.
+[setOffset()](../../../../libex2/exux/exlistview.cpp) calls [updateRows()](../../../../libex2/exux/exlistview.cpp) only when the value changes.
 Reuse the seven rows widget, and set the data index of each row to `offset + 행 번호`. The line number starts at 0.
 Request `damage()` for rows and scroll tracks and reflect it in the following drawing.
 If you roll the wheel, the `select` does not change, and the [Select Change Notifications](../../../../libex2/exux/exlistview.cpp) does not.
@@ -179,9 +179,9 @@ setOffset: off=3 clamped=3 cur=0 max=29
 ```
 
 `lParam=0x3` is a request to move three rows down. `cur=0`, identified by the debug build as `dp evt 0`, is an offset before moving, and `clamped=3` is an offset after moving. Make sure that the first row on the screen has changed to 04.
-Double-click Esc to close list view popup and app.
+Press Esc twice to close the list view popup and then the app.
 
-This playback is directly issued by `WM_APP_LIST_WHEEL` after the conversion is completed by [Playing Timer](../../../../appdemo2/src/inputrecording.cpp).
+During playback, the [playback timer](../../../../appdemo2/src/inputrecording.cpp) posts the converted `WM_APP_LIST_WHEEL` message directly.
 To verify the button number conversion of the X11, proceed with the actual mouse exercises above.
 
 ### Locate each processing step in the log
@@ -206,10 +206,10 @@ If you drag the edge of the window from X11, several size notices can arrive in 
 
 [X11 Window Configuration Filter](../../../../appdemo2/src/watch.cpp) sets the size notification mask and minimum size hint 640×360 in `WM_CREATE`, then removes itself with `Ex_Remove`.
 In the last notice, if the width or height is less than the minimum value, `WM_SIZE` will not be sent and will only increase the insufficient axis to `XResizeWindow()`.
-For example, 620×480 requests 640×480. do not re-ask for the same size as the previous request.
+For example, at 620×480 the app requests 640×480. It skips the request if the previous request specified the same size.
 If you receive a notice that meets the minimum size, delete the previous request and pass the actual size.
 
-After receiving the `WM_SIZE`, the [The process of replacing buffers and redeploying widgets](appdemo2-04.md#resizing-on-each-platform) is in Flight 04, and after receiving the `WM_PAINT`, the [Re-transmission of the frame](appdemo2-06.md#what-happens-when-a-window-is-exposed-or-resized) in Flight 06.
+Part 04 explains how the app [replaces buffers and lays out widgets again](appdemo2-04.md#resizing-on-each-platform) after receiving `WM_SIZE`. Part 06 explains how the app [resends the frame](appdemo2-06.md#what-happens-when-a-window-is-exposed-or-resized) after receiving `WM_PAINT`.
 
 ## 7. Recover from missing touch reports on Linux fb0
 
@@ -263,7 +263,7 @@ When editing a name, the name field must have a focus to enter a space. If the b
 When focus is changed with the button action, [Window Filters](../../../../appdemo2/src/view/wndmain.cpp) compares `spaceOwner` with the current focus when pressing the key, so that the following spaces do not enter the new field.
 
 If you've added a new handler, check out **Based on input coordinates**, **Value in message**, and **Flags to return after processing** together.
-If the screen is not moved, the return value and log can be distinguished from whether the event is normally consumed.
+Even if the screen does not move, the return value and the log show whether the handler consumed the event.
 
 ## Wrapping up
 

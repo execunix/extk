@@ -166,7 +166,7 @@ FreeType 글꼴의 기본 핸들은 `cairo_ft_scaled_font_lock_face()`로 빌립
 
 **Returns**
 
-`cr()`은 `AppCr`가 소유한 컨텍스트를 빌려줍니다. `cairo_destroy()`를 직접 호출하지 마세요.
+`cr()`은 `AppCr`가 소유한 컨텍스트를 빌려줍니다. `cairo_destroy()`를 직접 호출하지 말아주세요.
 
 **Classification**
 
@@ -314,7 +314,7 @@ void show_text(const char* utf8, float64 r, float64 g, float64 b, float64 x, flo
 
 - `utf8` — 널 문자로 끝나는 UTF-8 문자열입니다.
 - `align` — `Left`, `Center`, `Right` 중 하나와 `Top`, `VCenter`, `Bottom` 중 하나를 비트 OR로 결합합니다. 0은 양쪽 모두 가운데입니다.
-- `c`, `r`, `g`, `b` — 글자 색 또는 0부터 1까지의 RGB 성분입니다. 알파는 무시합니다.
+- `c`, `r`, `g`, `b` — 글자색 또는 0부터 1까지의 RGB 성분입니다. 알파는 무시합니다.
 - `r` (`Rect`) — 배치할 사각형입니다.
 - `p`, `x`, `y` — 기준선의 시작점입니다.
 

@@ -3,7 +3,7 @@
 [한국어](README.md)
 
 Console applications use [libec2](../../libex2/CORE.en.md) for communication and event processing.
-Graphical applications use the same interfaces in [libex2](../../libex2/extk/extk2.h) to deliver input to widgets and update the display.
+Graphical apps use the same APIs in [libex2](../../libex2/extk/extk2.h) for communication and event processing. The library also delivers input to widgets and updates the display.
 Add [libextk](../../libex2/exux/README.en.md) for buttons, list views, and dialogs.
 
 See [Integrated design and migration](../devnote/en/22_Integrated_Design.md) for library
@@ -41,7 +41,7 @@ The [EXTK.API examples and related APIs](../extk.api/README.en.md#read-the-code-
 
 ## Applications
 
-Each walkthrough traces a communication request or input event through the relevant functions. Follow the source links to see how the application stores state and processes the data.
+Each app walkthrough follows the calls that handle a communication request or input event. The source links in each installment show which data structures hold the app’s state and which algorithms process the data.
 
 - [appcore](en/app/appcore.md) tests `libec2` event handling and communication without a GUI. [TCP round trip (Korean)](ko/app/appcore-01.md) · [TCP round trip (English)](en/app/appcore-01.md)
 - [appdemo](en/app/appdemo.md) demonstrates the basic widget tree, events, menus, and popups. [EXGL packs and build options (Korean)](ko/app/appdemo.md#exgl) · [EXGL packs and build options (English)](en/app/appdemo.md#exgl) · [Code walkthroughs (Korean)](ko/app/appdemo.md#구현-따라가기) · [Code walkthroughs (English)](en/app/appdemo.md#implementation-walkthrough)

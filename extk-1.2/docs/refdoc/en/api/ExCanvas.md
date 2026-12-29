@@ -2,11 +2,11 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExCanvas.md)
 
-Manage the drawing buffer and the EXGL context used to draw in a window or an offscreen image.
+Manage the buffer and EXGL context for drawing in a window or on an offscreen image.
 
 [libex2/extk/excanvas.h](../../../../libex2/extk/excanvas.h) · [libex2/extk/excanvas.cpp](../../../../libex2/extk/excanvas.cpp) · [libex2/extk/exwidget.cpp](../../../../libex2/extk/exwidget.cpp)
 
-[`dc`](#dc) · [`init`](#init) · [`resize`](#resize)
+[`dc`](#dc) · [`init`](#init) · [`resize`](#resize) · [`frameFailed`](#framefailed)
 
 ## dc
 
@@ -74,14 +74,14 @@ bool init(int32 w, int32 h, ExImage::Buffer buffer);
 
 Without `buffer`, releases any old buffer and sets up a 32-bit ARGB image `gc`,
 a surface `gc.crs` and a drawing context `cr`. Adds the full box to `update`.
-Paint the entire background. On Linux, screen dimensions may be zero.
+All pixels in the internal buffer start at zero (transparent black). On Linux, screen dimensions may be zero.
 Pass explicit dimensions or a widget whose layout is complete.
 
 The `buffer` overload requires an empty canvas. It retains the caller's pixels, including
 row padding, and sets `update` to the full image. Keep the pixels at a fixed address
 until `deleteMemGC()` or destruction. Prepare the maximum size before entering the event loop.
 EXGL keeps the drawing context in the canvas and uses fixed storage for drawing operations.
-`cr` points to the canvas’s [`ExglCtx`](../../../../libex2/exgl/exglctx.h). `exgl_t` is an alias for `ExglCtx`. The application owns any Cairo context through `AppCr`.
+`cr` points to the canvas’s [`ExglCtx`](../../../../libex2/exgl/exglctx.h). `exgl_t` is an alias for `ExglCtx`. The application uses `AppCr` to manage the Cairo context.
 
 The widget destructor deletes `canvas`. Allocate a canvas dynamically before transferring
 it to a window, and keep borrowed pixels alive until the window releases the canvas.
@@ -136,6 +136,38 @@ Window canvases on Linux and Windows. Use the GUI thread or serialize access wit
 **See also**
 
 [`init`](#init) · [`ExWidget::layout`](ExWidget.md#layout) · [`ExWindow::flush`](ExWindow.md#flush) · [Examples](#examples)
+
+## frameFailed
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+bool frameFailed() const noexcept;
+```
+
+**Library**
+
+`libex2`
+
+**Description**
+
+Check this canvas after calling [`ExRender::render()`](ExRender.md#render) directly.
+A failed frame may contain partial pixel updates. Skip presentation and saving until rendering succeeds.
+The next successful full repaint clears the flag.
+
+**Returns**
+
+Returns `true` if the last render discarded a frame because of a shared region storage error, a clip region overflow, or a private canvas resize failure. Initially `false`.
+
+**Classification**
+
+Query on the GUI thread on Linux and Windows.
+
+**See also**
+
+[`ExWindow::render`](ExWindow.md#render) · [`ExRegion::poolFailed`](ExRegion.md#exregion) · [`ExHost::renderPng`](ExHost.md#renderpng)
 
 ## Examples
 

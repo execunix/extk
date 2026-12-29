@@ -583,7 +583,7 @@ void WndMain::onDrawToy(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion
 
 void WndMain::onDrawBackBuf(ExCanvas* canvas, const ExWgtRes* w, const ExRegion* damage) {
     if (w == &wgtBackViewer &&
-        wndBackBuf.canvas->gc.crs) {
+        !wndBackBuf.canvas->frameFailed() && wndBackBuf.canvas->gc.crs) {
         AppCr cr(canvas, damage);
         AppCr::Rect rc(w->calcRect());
         cr.set_source_surface(wndBackBuf.canvas->gc.crs, rc.x, rc.y);
@@ -1094,8 +1094,7 @@ uint32 WndMain::onFocused(WndMain* widget, ExCbInfo* cbinfo) {
 }
 
 void WndMain::onFlushBackBuf(WndMain* w, const ExRegion* updateRgn) {
-    // updateRgn is filled after render call.
-    wndBackBuf.render();
+    if (wndBackBuf.render() != 0U) return;
     // update to pseudo display.
 #if 1
     wgtBackViewer.damage();

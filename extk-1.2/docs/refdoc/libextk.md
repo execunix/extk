@@ -6,6 +6,8 @@
 
 ## 2026-12-29 · 공용 위젯과 그리기, 메시지 전달
 
+- [ExDoc](ko/api/ClassHierarchy.md#libextk)은 현재 위젯 트리에서 ID를 찾습니다. `ExBasic::setId()`는 성공 여부를 반환하며 실패하면 이전 이름과 ID를 유지합니다. 자식 생성에 실패하면 이전 화면과 공유 리소스를 유지합니다. [빌더](ko/app/extkbldr.md#description)의 `gen`을 다시 실행하면 XML 로더와 같은 순서로 속성과 최초 배치를 적용합니다.
+- [리스트뷰](ko/api/ExListView.md)의 항목 이름과 위아래 버튼에 문서의 기본 글꼴을 적용합니다. [갤러리를 PNG로 저장](ko/app/extkbldr.md#카메라-선택과-배치-도구-확인)할 때도 글자가 표시됩니다. `ExListView`가 문서 리소스를 보관하므로 `libextk`와 리스트뷰를 사용하는 앱을 같은 헤더로 다시 빌드해주세요.
 - [통합 설계](../devnote/22_Integrated_Design.md)에 따라 콘솔 앱은 `<excu2.h>`와 `libec2`를, GUI 앱은 `<extk2.h>`와 `libex2`를 사용합니다. [공용 위젯](../../libex2/exux/exux2.h)과 [빌더 런타임](../../libex2/exux/exbuilder.h)은 `libextk`가 제공합니다. 소스, 빌드 규칙과 시험은 [libex2/exux/](../../libex2/exux/)에 있습니다.
 - [위젯 계층](ko/api/ClassHierarchy.md#libextk)은 `ExWidget` → `ExBasic` → `ExLabel` → `ExButton`입니다. `src`와 `fit`은 [ExLabel](ko/api/ExButton.md#setsrc)이 관리합니다. XML `<Image>`와 `<Label>`은 `ExLabel`을, `<Button>`은 `ExXmlButton`을 만듭니다. [빌더](ko/app/extkbldr.md#files)로 다시 생성한 뒤 사용자 핸들러의 첫 인자도 `ExBasic&`로 맞춰주세요.
 - [ExEvCnt](ko/api/ExEvCnt.md)는 스레드 간 신호를 누적합니다. 위젯의 `Click`, `Change`, `Press`, `Release`는 [ExEvent](../../libex2/exux/excore.h)로 구분합니다. [모달 루프](ko/api/ExWatch.md#beginmodal)는 GUI 빌드에서만 제공합니다.
@@ -46,14 +48,14 @@
 - 스트림 입력은 64 KiB 고정 원형 버퍼(`tmemfifo`)에 보관합니다. [linkFramer()](ko/api/ExStream.md#linkframer)로 연결한 콜백이 패킷 길이를 계산하면 패킷마다 `Readable`을 전달합니다. `ExDatagram`은 데이터그램마다 바로 패킷을 나누며, framer가 없으면 입력을 버립니다. `ExIoEvent`에 `size`가 추가되었습니다.
 - Windows에서도 스트림과 소켓이 동작합니다. 파일, 파이프, 직렬 포트는 overlapped I/O로, 소켓은 `WSAEventSelect()`로 워치에 등록하며 이벤트는 Linux와 같습니다. 핸들의 방식은 [getModel()](ko/api/ExIoHandle.md#getmodel)로 확인합니다. MinGW 빌드는 `ws2_32`를 링크합니다. 이 변경 당시에는 Windows에서 빌드와 실행을 확인하지 못했습니다.
 - 워치가 호출하는 입출력 프로시저를 파생 클래스가 [setIoProc()](ko/api/ExIoHandle.md#파생-핸들)으로 바꿀 수 있습니다. `ExStream`의 기본 프로시저 `onIo()`는 `onReady()`와 `onOverlapped()`로 버퍼링하며, `ExServer`는 `onAccept()`를 사용합니다. 가상 함수 `onIo()` 재정의는 더 이상 사용하지 않습니다.
-- [setWaitTimeout()](ko/api/ExIoHandle.md#setwaittimeout)으로 지정한 시간 동안 해당 핸들에서 데이터 전송이 없으면 대기 프로시저가 `ExIoEvent::Timeout`을 전달합니다. 실제로 데이터를 읽거나 쓸 때만 마감 시각을 갱신합니다. 타이머가 마감 전에 깨어나면 남은 시간만큼 다시 예약합니다. `setWaitProc()`으로 대기 프로시저를 바꿀 수 있습니다.
-- 단일 리스너용 [ExGate](ko/api/ExGate.md)를 [exlink.h](../../libex2/excu/exlink.h)에 추가했습니다. 연결을 유지한 채 호출을 막는 [block()](ko/api/ExGate.md#block)과 `unblock()`을 제공합니다. [ExGateOf](ko/api/ExGate.md#exgateof)는 콜백의 타입을 컴파일할 때 검사하고, 수명에 묶은 람다도 연결합니다. 이동만 가능한 람다와 일반 함수도 받으며, `true`가 `Ex_Remove`로 해석되는 것을 막기 위해 `bool`을 반환하는 람다는 컴파일 오류로 거부합니다. [ExWeakLife](ko/api/ExWeakLife.md#exweaklife)는 `ExLife`에서 암시적으로 변환되므로 토큰을 받는 곳에 `ExLife`를 바로 넘길 수 있습니다. `ExIoHandle`의 수신자와 `ExStream`의 framer가 이를 사용합니다. `ExSocket`에는 연결된 소켓을 받는 [adopt()](ko/api/ExSocket.md#adopt)가 추가되었습니다.
+- [setWaitTimeout()](ko/api/ExIoHandle.md#setwaittimeout)으로 지정한 시간 동안 핸들에서 데이터 전송이 없으면 대기 프로시저가 `ExIoEvent::Timeout`을 전달합니다. 실제로 데이터를 읽거나 쓸 때만 마감 시각을 갱신합니다. 타이머가 마감 전에 깨어나면 남은 시간만큼 다시 예약합니다. `setWaitProc()`으로 대기 프로시저를 바꿀 수 있습니다.
+- 단일 리스너용 [ExGate](ko/api/ExGate.md)를 [exlink.h](../../libex2/excu/exlink.h)에 추가했습니다. 연결을 유지한 채 [block()](ko/api/ExGate.md#block)으로 호출을 막고 `unblock()`으로 재개합니다. [ExGateOf](ko/api/ExGate.md#exgateof)는 컴파일할 때 콜백 타입을 검사하며 수명에 묶은 람다, 이동만 가능한 람다와 일반 함수를 받습니다. `true`를 `Ex_Remove`로 해석하지 않도록 `bool`을 반환하는 람다는 컴파일 단계에서 거부합니다. `ExLife`는 [ExWeakLife](ko/api/ExWeakLife.md#exweaklife)로 암시적으로 변환되므로 토큰을 받는 곳에 `ExLife`를 바로 넘길 수 있습니다. `ExIoHandle`의 수신자와 `ExStream`의 프레이머가 이 변환을 사용합니다. `ExSocket`에는 연결된 소켓을 넘겨받는 [adopt()](ko/api/ExSocket.md#adopt)를 추가했습니다.
 - [ExHost](ko/api/ExHost.md#입력-게이트)의 `onKey`, `onButton`, `onPointerDown`, `onCloseRequest`, `onFrame`, `onResize`는 `std::function`에서 `ExGateOf` 게이트로 바뀌었습니다. `host.onKey = ...` 대신 `host.onKey.link(view.lifetime(), [&view](ExHost*, ExHostKey* e) { ... })`처럼 수신자의 수명에 묶어 연결하며, 수신자가 소멸하면 연결이 자동으로 끊깁니다. 반환값은 인자 구조체의 출력 필드(`ExHostKey::consumed`, `ExHostClose::allow`)로 전달합니다. `onButton`의 반환값은 쓰이지 않아 없앴습니다. 이전에 생성한 프로젝트의 `_main.cpp`는 `host.onResize` 줄을 새 형식으로 바꿔야 합니다. `ExHost`와 `ExProjectView`에는 `lifetime()`이 추가되었습니다.
 - [ExTimer](ko/api/ExTimer.md)는 콜백과 수신자 수명 연결을 내부의 `ExGate`로 관리합니다. 동작은 같으며, 콜백이 `Ex_Remove`를 반환하면 반복만 멈추고 연결은 남습니다. 파생 클래스에서 보이던 protected 멤버 `callback`은 없어졌고, 당시 x86-64용 객체 크기는 136 B에서 152 B로 늘었습니다.
 - 스트림이 데이터를 버리면 [`ExIoEvent::Dropped`](ko/api/ExIoHandle.md#exioevent)로 알립니다. `size`는 버린 바이트 수, `error`는 이유입니다. 완성될 수 없는 패킷은 `EMSGSIZE`, 데이터그램에서 framer가 나누지 못한 나머지는 `EBADMSG`, framer가 없는 데이터그램 스트림은 `ENOMSG`, 큐에 있다가 거부된 데이터그램은 OS의 오류입니다. 전에는 `getError()`에만 남았습니다.
 - framer 안에서 `read()`, `readAll()`, `skip()`은 `EBUSY`로 거부되고, `close()`는 framer가 반환한 뒤에 적용됩니다. 입력은 [peek()](ko/api/ExStream.md#peek)으로만 확인해주세요.
 - 이름 있는 FIFO로 프로세스를 잇는 [ExIoFifo](ko/api/ExIoFifo.md)를 추가했습니다. Linux는 POSIX FIFO, Windows는 명명된 파이프를 사용하며, 파생 스트림을 작성할 때 참고할 수 있습니다.
-- Windows overlapped I/O의 읽기·쓰기 진행 로직을 [ExIoOverlap](ko/api/ExIoOverlap.md) 엔진([exoverlap.h](../../libex2/excu/exoverlap.h))으로 분리했습니다. OS 호출은 교체할 수 있는 `Port`가 맡으므로 가짜 포트로 Linux에서도 시험할 수 있습니다. `ExStream` 밖에서 데이터를 쓰거나 읽는 호출이 끝난 다른 작업의 결과를 거두면, 다음 작업을 시작할 때 이벤트를 다시 설정합니다. 전에는 이 경우 워치가 깨어나지 않아 입력이나 다음 출력이 늦어질 수 있었습니다. 작업 취소는 스트림 자신의 두 작업에만 적용됩니다.
+- Windows의 중첩 입출력(overlapped I/O)에서 읽기와 쓰기의 진행 상태를 관리하는 코드를 [ExIoOverlap](ko/api/ExIoOverlap.md) 엔진([exoverlap.h](../../libex2/excu/exoverlap.h))으로 분리했습니다. OS 호출은 교체 가능한 `Port`가 맡으므로 Linux에서도 모의 포트로 시험할 수 있습니다. `ExStream` 외부의 읽기나 쓰기 호출이 이미 끝난 다른 작업의 결과를 가져가면 다음 작업을 시작할 때 이벤트를 다시 설정합니다. 이전에는 이때 워치가 깨어나지 않아 입력이나 다음 출력이 늦어질 수 있었습니다. 취소는 스트림 자체의 두 작업에만 적용됩니다.
 - `tmemfifo`는 원소 타입이 trivially copyable인지 모든 빌드에서 컴파일할 때 검사합니다. 전에는 디버그 빌드에서만 standard layout을 검사했습니다. `at()`은 범위를 디버그 빌드에서 검사합니다.
 - 클래스와 함수 이름이 바뀌었으므로 라이브러리와 앱을 함께 다시 빌드해주세요. Visual Studio 프로젝트에도 새 파일을 추가했습니다.
 
@@ -72,7 +74,7 @@
 
 ## 2026-12-20 · 이벤트 처리와 저장 충돌 방지
 
-- Linux에서 대기 중인 이벤트가 삭제하거나 다시 등록한 파일 디스크립터에 전달되지 않도록 수정했습니다. Windows에서는 [ExEvCnt](ko/api/ExEvCnt.md)의 카운터와 신호를 함께 갱신합니다. 객체 크기가 달라져 Windows용 라이브러리와 앱을 함께 다시 빌드해야 합니다.
+- Linux에서 파일 디스크립터를 삭제하거나 다시 등록하면 이전에 대기하던 이벤트를 그 디스크립터에 전달하지 않도록 수정했습니다. Windows에서는 [ExEvCnt](ko/api/ExEvCnt.md)의 카운터와 신호를 함께 갱신합니다. 객체 크기가 달라져 Windows용 라이브러리와 앱을 함께 다시 빌드해야 합니다.
 - [빌더](ko/app/extkbldr.md)는 외부에서 변경하거나 삭제한 단독 화면 XML의 저장을 중단합니다. 프로젝트 저장 시 끊어진 링크와 대상이 겹치는 경로도 확인합니다. [회귀 시험](../../libex2/exux/CHANGELOG.md)에서 세부 항목을 확인하면 됩니다.
 
 ## 2026-12-20 · X11 윈도우 이벤트와 Cairo 래퍼
@@ -83,7 +85,7 @@
 ## 2026-12-20 · Linux와 Windows의 한글 입력과 표시
 
 - [문자 변환](ko/api/ExIconv.md)과 [윈도우 제목](ko/api/ExWindow.md#settitle)을 코어에서 처리합니다. 잘못된 UTF-8과 XML 문자를 읽을 때 오류를 반환하고 한글 경로의 글꼴과 이미지, XML을 지원합니다.
-- [공용 입력기](ko/api/ExTextInput.md)는 XIM과 Windows IME의 조합, 확정, 취소를 구분합니다. [두벌식과 천지인](ko/api/ExHangulInput.md)을 툴킷으로 옮겼습니다. [appdemo2](ko/app/appdemo2.md#description)에서 `gkrry`는 ‘학교’, `gkRy`는 ‘하꾜’가 됩니다.
+- [공용 입력기](ko/api/ExTextInput.md)는 XIM과 Windows IME에서 조합 중인 문자와 입력 확정, 취소를 구분합니다. [두벌식과 천지인 입력기](ko/api/ExHangulInput.md)를 툴킷으로 옮겼습니다. [appdemo2](ko/app/appdemo2.md#description)에서 `gkrry`는 ‘학교’, `gkRy`는 ‘하꾜’가 됩니다.
 - [한 줄 필드](ko/api/ExTextField.md)와 [빌더](ko/app/extkbldr.md#텍스트-파일-열기와-검색)는 [ICU로 글자 경계를 구합니다](ko/api/ExTextLayout.md). 분해형과 완성형 한글을 같은 글자로 검색하고 이동·삭제하며 원본의 UTF-8 표현을 보존합니다.
 - Windows용 앱과 빌더는 [공통 Make 규칙](../../mkcore/extk-win32.mk)을 사용합니다. [시험 항목](../../libex2/exux/CHANGELOG.md)과 [장치별 점검 방법](../../libex2/exux/workmemo.md#한글-입력과-표시)을 정리했습니다.
 
@@ -110,7 +112,7 @@
 
 ## 2026-12-20 · 연결과 수명 관리 파일명 변경
 
-- 연결과 수명 관리 파일의 이름을 `exbind.h`와 `exbind.cpp`로 바꿨습니다. 개별 헤더를 직접 포함하는 코드는 `#include <exbind.h>`로 변경해주세요. `<extk2.h>`를 사용하는 코드와 `ExConnection`, `ExLifetime`, `ExWeakLifetime`의 공개 API는 그대로 유지됩니다.
+- 연결과 수명 관리 파일의 이름을 `exbind.h`와 `exbind.cpp`로 바꿨습니다. 당시에는 개별 헤더를 직접 포함하는 코드를 `#include <exbind.h>`로 바꿔야 했습니다. `<extk2.h>`를 사용하는 코드와 `ExConnection`, `ExLifetime`, `ExWeakLifetime`의 공개 API는 그대로 유지했습니다.
 
 ## 2026-12-20 · ExWindow 전체 화면 표시
 
@@ -149,14 +151,14 @@
 ## 2026-12-20 · 렌더링과 프레임 전달
 
 - [ExRender](ko/api/ExRender.md)는 형제 순서나 배치가 바뀌면 앞쪽부터 가림을 다시 계산합니다. 전용 캔버스에서 그릴 영역과 부모에 복사할 영역을 분리했습니다. 기존 `render4MT()` 진입점도 같은 GUI 스레드 경로를 사용합니다.
-- [ExSurface](ko/api/ExSurface.md)를 추가했습니다. 작업자가 완성한 프레임 중 가장 최근의 한 장을 GUI에서 채택합니다. [EGL·GLES 합성 시험](../../libex2/exux/tests/gles/composite.cpp)은 별도 대상으로 빌드합니다.
+- [ExSurface](ko/api/ExSurface.md)를 추가했습니다. GUI는 작업 스레드가 완성한 프레임 중 가장 최근 프레임을 표시합니다. [EGL·GLES 합성 시험](../../libex2/exux/tests/gles/composite.cpp)은 별도 대상으로 빌드합니다.
 - [appdemo2](ko/app/appdemo2.md)에서 제목 표시줄과 패널의 불투명한 부분을 등록했습니다. `dp msg`와 `dp cbtrk`로 메시지와 콜백을 추적할 수 있습니다. 위젯 경로는 최대 255바이트까지 전달하며, 설치할 때 글꼴과 예제 이미지를 함께 복사합니다.
 - [빌드 설정](../../mkcore/config.mk)에서 직접 빌드와 하위 Make 호출의 의존성 경로를 통일했습니다. `ExCanvas`에 멤버를 추가했으므로 라이브러리와 사용하는 앱을 함께 다시 빌드해주세요.
 
 ## 2026-12-20 · API와 앱 예제 보강
 
 - [API 레퍼런스](ko/api/README.md#examples)의 한영 23개 항목에 동작을 설명하는 도식과 예제의 예상 결과를 추가했습니다. [버튼 배치 예제](examples/buttons.cpp)는 두 크기의 PNG를 저장합니다. [기본 API 예제 7개](ko/api/README.md#독립-예제-실행)는 문서에서 추출해 바로 빌드할 수 있습니다.
-- [앱 설명서](ko/app/README.md)에 패널 표시, 목록 선택 전후, 고정 시드의 게임 화면, 빌더의 콜백과 온도 설정 화면을 추가하고 재현 절차를 기록했습니다.
+- [앱 설명서](ko/app/README.md)에 패널 표시, 리스트뷰 선택 전후, 고정 시드로 시작한 게임, 빌더의 콜백과 온도 설정 화면을 추가하고 재현 절차를 기록했습니다.
 
 ## 2026-12-20 · 링크 방식에 따른 실행 파일 이름
 
@@ -185,7 +187,7 @@
 | 빌더 런타임 | XML 화면과 프로젝트 로드, C++ 코드 생성, 윈도우 관리와 PNG 출력 | [exbuilder.h](../../libex2/exux/exbuilder.h) |
 
 개발을 시작할 때 [extkbldr](ko/app/extkbldr.md)는 표준 위젯 17종으로 화면 편집, 미리보기와 코드 생성을 지원했습니다.
-[appdemo](ko/app/appdemo.md)는 기본 위젯과 이벤트 처리, [appdemo2](ko/app/appdemo2.md)는 목록과 설정 대화상자,
+[appdemo](ko/app/appdemo.md)는 기본 위젯과 이벤트 처리, [appdemo2](ko/app/appdemo2.md)는 리스트뷰와 설정 대화상자,
 [apptetris](ko/app/apptetris.md)는 윈도우 크기 변경과 타이머를 사용하는 예제입니다.
 
 [빌드와 검증](../../libex2/exux/README.md#빌드와-검증) · [항목별 회귀 테스트](../../libex2/exux/CHANGELOG.md#회귀-테스트)

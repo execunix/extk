@@ -61,6 +61,7 @@ static_assert(!noexcept(std::declval<const ExDrawFunc&>()(nullptr, nullptr, null
 static_assert(!std::is_copy_constructible_v<ExCallback>);
 static_assert(!std::is_copy_constructible_v<ExDoc>);
 static_assert(!std::is_copy_assignable_v<ExDoc>);
+static_assert(std::is_same_v<decltype(&ExBasic::setId), bool (ExBasic::*)(const std::string&)>);
 static_assert(std::is_same_v<decltype(std::declval<ExWatch&>().ioAdd(
     std::declval<ExCallback&>(), std::declval<ExIoFd>())), bool>);
 static_assert(std::is_same_v<decltype(std::declval<ExWatch&>().ioMod(
@@ -94,6 +95,9 @@ static_assert(noexcept(std::declval<const ExRegion&>().contain(ExBox(0))));
 static_assert(noexcept(std::declval<const ExScreenTransform&>().matrix()));
 static_assert(noexcept(std::declval<const ExSurface&>().producer()));
 static_assert(!noexcept(std::declval<ExSurface&>().present()));
+static_assert(std::is_same_v<decltype(&ExListView::init), uint32 (ExListView::*)(ExWidget*, const char*, int32)>);
+static_assert(std::is_same_v<decltype(&ExDialog::initDialog), uint32 (ExDialog::*)(ExWidget*, const char*)>);
+static_assert(noexcept(std::declval<const ExCanvas&>().frameFailed()));
 static_assert(!std::is_nothrow_default_constructible_v<ExComboBox>);
 static_assert(!std::is_nothrow_constructible_v<ExComboPopup, ExComboBox*>);
 
@@ -191,6 +195,32 @@ struct Watch final : ExWatch {
         return n;
     }
 };
+
+void testResourceInheritance()
+{
+    struct Button : ExButton { using ExBasic::resources; };
+    ExWindow window, other;
+    window.init("outer", 96, 64);
+    other.init("inner", 96, 64);
+    const auto scope = ExRes::makeIsolated();
+    auto* const screen = ExScreen::createIsolated(&window, scope);
+    ExWidget bridge;
+    bridge.init(screen, "native");
+    Button nested, shared, separate;
+    assert(nested.init(&bridge, "nested", "A") == 0U);
+    assert(&nested.resources() == scope.get());
+
+    // A nested screen can explicitly use the global registry. An independent
+    // window also starts a new resource lookup even when attached to this tree.
+    auto* const inner = ExScreen::createIsolated(&bridge, {});
+    assert(shared.init(inner, "shared", "B") == 0U);
+    assert(&shared.resources() == &ExRes::get());
+    bridge.attachTail(&other);
+    assert(separate.init(&other, "separate", "C") == 0U);
+    assert(&separate.resources() == &ExRes::get());
+    window.destroy();
+    ExApp::collect();
+}
 
 void testImageWidgets(const std::filesystem::path& dir)
 {
@@ -879,10 +909,55 @@ void testControls()
 }
 }
 
+static void testInitFailure()
+{
+    struct ShortTrack : ExListView {
+        using ExListView::track;
+    };
+    char listName[2], dialogName[2], surfaceName[2], trackName[2];
+    ExWindow window;
+    assert(!window.init("owner", 32, 32));
+    ExListView list;
+    ExDialog dialog;
+    ExSurface surface;
+    assert(list.bindNameBuffer(listName, sizeof listName));
+    assert(dialog.bindNameBuffer(dialogName, sizeof dialogName));
+    assert(surface.bindNameBuffer(surfaceName, sizeof surfaceName));
+    assert(list.init(&window) != 0U && !list.getChildHead());
+    assert(dialog.initDialog(&window, "dialog") != 0U && !dialog.getFlags(Ex_Selectable));
+    assert(surface.init(&window) != 0U);
+    assert(!surface.producer().publish(1, 1, [](Exgl::Surface*) { return true; }));
+    assert(!surface.present() && !window.getChildHead());
+    ShortTrack rejected;
+    assert(rejected.track.bindNameBuffer(trackName, sizeof trackName));
+    assert(rejected.init(&window) != 0U);
+    assert(!rejected.getChildHead() && !window.getChildHead());
+    assert(!list.init(&window, "l") && list.getChildHead());
+    assert(list.init(&window, "l") != 0U);
+    assert(!list.destroy() && !window.getChildHead());
+    assert(!list.init(&window, "l", 2));
+    ExRect bounds(0, 0, 120, 60);
+    list.layout(bounds);
+    assert(list.getChildHead()->area.h > 0);
+    assert(!dialog.initDialog(&window, "d") && !dialog.isFlagVisible());
+    assert(!surface.init(&window, "s"));
+    assert(surface.producer().publish(1, 1, [](Exgl::Surface* frame) {
+        frame->fill(0xff00ff00U);
+        return true;
+    }));
+    assert(surface.present());
+    window.destroy();
+    ExWindow next;
+    assert(!next.init("next", 64, 64));
+    assert(!list.init(&next, "l", 3));
+    next.destroy();
+}
+
 int main()
 {
     testExglColor();
     testExglGeometry();
+    testResourceInheritance();
     testImageQuery();
     testMessageWakeups();
     testMessages();
@@ -897,6 +972,7 @@ int main()
     testTextLayout();
     testLayouts();
     testControls();
+    testInitFailure();
     testWidgets();
     testPaths();
     testConstAccess();

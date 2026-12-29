@@ -326,7 +326,7 @@ I/O. Windows only.
 
 ## Examples
 
-A port over memory finishes every operation as it starts. The engine reads a string with it in 8-byte pieces, then writes the string back.
+The in-memory port in this example completes each operation immediately. The engine reads a string from the port eight bytes at a time and writes it back.
 
 ```cpp
 #include <extk2.h>

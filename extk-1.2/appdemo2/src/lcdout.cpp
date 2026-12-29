@@ -247,7 +247,7 @@ void LcdOut::onFlush(ExWindow* window, const ExRegion* /*updateRgn*/)
         return;
     }
 
-    (void)window->render(painted);
+    const bool complete = window->render(painted) == 0U;
 #if defined(CONF_X11) || defined(WIN32)
     gWatchGui.inputMethod.update();
 #endif
@@ -261,7 +261,10 @@ void LcdOut::onFlush(ExWindow* window, const ExRegion* /*updateRgn*/)
     if (!painted.empty() && !bounds.contain(painted.extent)) {
         painted.intersect(bounds);
     }
-    if (painted.empty()) {
+    if (!complete || painted.empty()) {
+#ifdef WIN32
+        if (!complete) frame_ready = false;
+#endif
 #ifdef CONF_X11
         // A full GUI queue can leave input pending even on an idle frame.
         gWatchGui.drainBufferedX11Events();
@@ -348,6 +351,11 @@ bool LcdOut::capturePng(ExWindow& window, const char* filename)
 
     // Flush pending widget changes before reading the unrotated window canvas.
     (void)window.flush();
+    if (window.canvas->frameFailed()) {
+        (void)std::fclose(output);
+        removeFile(path);
+        return false;
+    }
     const cairo_status_t status = cairo_surface_write_to_png_stream(
         AppCr::surface(window.canvas->gc).get(), &write_png_chunk, output);
     const bool closed = (std::fclose(output) == 0);

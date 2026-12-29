@@ -8,7 +8,7 @@
 
 **핵심 요약**
 
-- 검색어와 파일을 NFC로 정규화하고 ASCII를 소문자로 바꿔 비교한 뒤, 글자 순번으로 결과 위치를 기록합니다.
+- 검색어와 파일 내용을 NFC로 정규화하고 ASCII 대문자를 소문자로 바꿔 비교합니다. 검색 결과의 위치는 글자 순번으로 기록합니다.
 - `TextEditor::goTo()`는 같은 글자 순번을 원문 바이트 위치로 환산해 커서를 옮깁니다.
 - 조합 중인 글자는 원문을 바꾸지 않습니다. 조합을 확정하면 `replace()`가 버퍼와 편집 기록을 갱신합니다.
 
@@ -28,7 +28,7 @@ printf 'A\xe1\x84\x92\xe1\x85\xa1\xe1\x86\xabB\nA한B\nAㅎㅏㄴB\n' > "$work/w
 
 ## 검색용 문자열에서 원문 위치 찾기
 
-[EditorView::search()](../../../../extkbldr/src/workbench.cpp)는 작업 폴더와 검색어를 [searchWorkFiles()](../../../../extkbldr/src/workfiles.cpp)에 넘깁니다. 검색어와 각 파일을 [NFC로 정규화](../api/ExTextLayout.md#exnormalizenfc)하고 ASCII를 소문자로 바꿉니다. `findLines()`는 줄마다 첫 일치 위치를 찾은 다음 `exGraphemeBoundaries()`가 돌려준 글자 경계에서 이 위치가 몇 번째 글자에 속하는지 이진 탐색합니다.
+[EditorView::search()](../../../../extkbldr/src/workbench.cpp)는 작업 폴더와 검색어를 [searchWorkFiles()](../../../../extkbldr/src/workfiles.cpp)에 넘깁니다. 검색어와 각 파일의 내용을 [NFC로 정규화](../api/ExTextLayout.md#exnormalizenfc)하고 ASCII 대문자를 소문자로 바꿉니다. `findLines()`는 줄마다 첫 일치 위치를 찾은 다음 `exGraphemeBoundaries()`가 돌려준 글자 경계에서 이 위치가 몇 번째 글자에 속하는지 이진 탐색합니다.
 
 | 첫 줄의 표현 | 글자 경계의 바이트 오프셋 | `B`를 가리키는 값 |
 | --- | --- | --- |

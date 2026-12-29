@@ -59,12 +59,12 @@ make -C apptetris CONF_X11=y test-ui
 make -C apptetris CONF_X11=n test-ui
 ```
 
-`checkRedraw()` saves the pixels after a partial update, then calls `view.damage()` and renders the whole screen for comparison. If you see `partial and full redraw differ`, inspect the previous positions and scale rounding for the preceding operation. `partial drop damage` indicates that a one-row step produced an empty update or a bounding height of at least 360 pixels.
+`checkRedraw()` saves the pixels after a partial update, then calls `view.damage()` and renders the whole screen for comparison. If you see `partial and full redraw differ`, check the area the piece occupied before the last move and how the scaled coordinates were rounded. `partial drop damage` indicates that a one-row step produced an empty update or a bounding height of at least 360 pixels.
 
 ## Wrapping up
 
 Scaling both axes equally keeps the board cells square as the window changes size. Compare pixels from a partial update and a full redraw to find any traces of the previous piece left by an update area that was too small.
 
-This concludes the apptetris commentary. The screen editor example continues in the [extkbldr commentary](extkbldr-01.md). Thank you for reading to the end.
+This concludes the apptetris code walkthrough. The [extkbldr walkthrough](extkbldr-01.md) explores the screen editor example. Thank you for reading to the end.
 
 [Previous · 05](apptetris-05.md) · [App contents](apptetris.md) · [App index](README.md)

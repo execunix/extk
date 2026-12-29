@@ -155,7 +155,7 @@ UDP preserves datagram boundaries. `frame()` treats all the bytes in the current
 
 `core::measurementTick()` measures time in µs, while `timer.start()` takes milliseconds. For a one-second timeout, add 1,000,000 to the request timestamp to set `deadline` and pass 1,000 to the timer.
 
-If the timer fires slightly early, `remainingMs()` rounds the remaining interval up to the next millisecond. `onTimer()` waits that much longer. The socket callback can also run first after the deadline has passed. Since `onIo()` checks the same `deadline`, it prints `UDP timeout` and sets the exit status to 2 in that case.
+If the timer fires slightly early, `remainingMs()` rounds the remaining interval up to the next millisecond. `onTimer()` waits that much longer. If the socket callback runs first after the deadline, `onIo()` checks the same `deadline`, prints `UDP timeout`, and sets the exit status to 2.
 
 The callback returns the `Ex_Continue` value from `finish()` to the Main Watch. The program stores the process exit status in `status` and passes it back via `run()` to `main()`.
 
@@ -203,13 +203,13 @@ These exit codes belong to the `udp_once` example. In [appcore's exit codes](../
 
 ## 5. Applying the same approach to other transports
 
-`sendTo()` sends the datagram immediately and returns the byte count on success. The example fails if the call returns `-1` because the datagram could not be sent. For queued output, follow [appcore's network tests](../../../../appcore/src/test/network.cpp) and set the destination with `setPeer()` before requesting transmission with `write()`. Handle both a full output queue and the `Drained` notification.
+`sendTo()` sends the datagram immediately and returns the byte count on success. The example fails if `sendTo()` returns `-1`. For queued output, set the destination with `setPeer()` and request transmission with `write()` as in [appcore's network tests](../../../../appcore/src/test/network.cpp). Handle both a full output queue and the `Drained` notification.
 
 On a TCP stream or serial port, the number of bytes received alone cannot identify message boundaries. As in [frame reassembly in Part 02](appcore-02.md#3-separating-two-frames-in-a-tcp-stream), wait for the full header, check the payload length, then specify the total frame size. The [serial communication example](../../../../appcore/src/test/device.cpp) uses the same header.
 
 ## Wrapping up
 
-After sending a UDP request, validate the reply and check whether it arrived on time. Using the same deadline in the socket and timer callbacks identifies late replies regardless of which callback runs first. The same approach works for devices with a timeout for each request.
+A UDP reply must contain the expected data and arrive on time. A shared deadline lets the socket and timer callbacks detect late replies regardless of which callback runs first. The same approach works in device applications that set a timeout for each request.
 
 In the next article, we build the core and the test program on Linux and Windows and link this example against the same static library. Thank you for reading.
 

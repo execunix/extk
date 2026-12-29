@@ -50,7 +50,7 @@ The libex2 is next.
 
 - Member Function Connection: `widget->addListener(this, &MyWnd::onClick, Ex_CbActivate)`. You don't need to create a static function that takes and casts `void*` like Photon.
 - Check compile time type: Check argument type with template constructor and `static_assert`.
-- `widget->link(this, &MyWnd::onClick, Ex_CbActivate)` and `ExTimer::initBound()` also track the life of the receiver.
+- `widget->link(this, &MyWnd::onClick, Ex_CbActivate)` and `ExTimer::initBound()` also track the receiver’s lifetime.
 - Sends a task to the GUI event loop, such as `ExPostMessage()` between threads.
 
 ### Features left out
@@ -62,15 +62,15 @@ libex2 connects functions with templates without the meta object compiler(moc) o
 | Item | QNX Photon | Qt Signal/Slot | libex2 ExCallback |
 | --- | --- | --- | --- |
 | Registration | `PtAddCallback(w, Pt_CB_xxx, f, data)` | `connect(s, &S::sig, r, &R::slot)` | `w->addListener(f, data, type)`, `w->link(obj, &C::m, type)` and so on |
-| Call Target | C function + `void*` data | Member functions, functions, lambda(captureable), function objects | Function + data, member function, lambda without capture and capturing lambda in fixed storage |
+| Callback targets | C function with `void*` data | Member functions, free functions, lambdas with or without captures, and function objects | Functions with data, member functions, noncapturing lambdas, and capturing lambdas that fit in fixed storage |
 | Type Inspection | None (`void*` Cast) | Compile time (function pointer syntax) | Compile time (template, `static_assert`) |
 | Additional Tools | None | Moc Required (`Q_OBJECT`) | No separate code generator |
 | Chain Control | Return value `Pt_CONTINUE` / `Pt_END` / `Pt_HALT` | Slot return value does not stop the next slot call | Return value `Ex_Continue` / `Ex_Break` / `Ex_Remove` / `Ex_Halt` |
 | Self-removal | Call `PtRemoveCallback` | Use `disconnect` or `Qt::SingleShotConnection` (Qt 6) | **Return `Ex_Remove`** |
-| Call order | No prioritization | Linked order | **Priority**(0~255, the smaller the first). If so, you can register later |
+| Call order | No explicit priority | Connection order | **Priority** from 0 to 255, lowest first. For ties, the most recently registered callback runs first. |
 | Callback Information | `PtCallbackInfo_t` | The signal argument | `ExCbInfo` (+ Original message `ExMsg`) |
 | thread is | Photon message/pulse | QueuedConnection Automatic Processing | Direct transfer to `ExPostMessage(msg, life)` |
-| When object is destroyed | The callback list with widgets is gone. | Auto Disconnect | `link()` and `initBound()` track the receiver life. Regular registration is self-organised. |
+| On destruction | Destroying the widget also destroys its callback list. | Automatic disconnection | `link()` and `initBound()` track the receiver’s lifetime. The caller must remove ordinary registrations. |
 | Callback method | Function pointer + data | Connection Object | Stores the target and list connection information together in `ExCallback`. |
 
 ## 3. ExCallback structure
@@ -130,7 +130,7 @@ When timer expires, `exmsg` is empty. In [An example of distinguishing two timer
 | Window Handler | `addHandler(…, prio)` / `removeHandler(cb)` | When the `ExWindow` and handle are valid without interrupting the filter and default handling |
 | timer | `init()` or `initBound()` after `start()`/`stop()` | Run on expiry of the specified watch |
 | I/O Notifications | `ExWatch::ioAdd(…, fd, events)` / `ioDel(fd)` | Linux fd event or Windows HANDLE signal |
-| Watch Hook | `hookStartup`, `hookProcess`, `hookCleanup` | Watch thread Start, Loop, End |
+| Watch hooks | `hookStartup`, `hookProcess`, `hookCleanup` | Watch thread startup, event loop, and shutdown |
 | Independent list | `ExCallbackList::add` / `remove` / `invoke` | When the app directly `invoke()` (self event bus) |
 | Independent list by type | `ExListenerList::add(…, type)` / `invoke(type, …)` | The app calls directly. Just like the widget listener |
 
@@ -267,11 +267,11 @@ int main() {
 
 Copying `ExLink` indicates the same registration. If you call `unlink()` from one of the copies, only its registration is unlocked. If you drop the handle, the registration is retained. A receiver without `lifetime()` can register with `link(life.weak(), receiver, method, type)` with `ExLife` as a member. Disconnect and invalidation in the event loop you own.
 
-General `addListener()`, `addFilter()`, `addHandler()` do not track the life of the receiver. unregister before destroying the receiver. Simply insert the removal request message into the queue and it will take a while to deactivate. see [For example, unplug filters and handlers](appdemo-03.md#6-modal-dialogs).
+The regular `addListener()`, `addFilter()`, and `addHandler()` functions do not track receiver lifetimes. Unregister the receiver before destroying it. Queuing a removal request leaves a delay before removal takes effect. See [removing filters and handlers separately](appdemo-03.md#6-modal-dialogs).
 
 ### 8.7 Timers
 
-If you book a display and hide separately on a widget, two timers can call the same callback. The first argument `widget` is the same widget twice. If you check [`info->timer()`](../../../../libex2/excu/excallback.h), you will know which booking has expired.
+Separate timers for showing and hiding a widget can share a callback. The first argument, `widget`, refers to the same widget in both calls. Check [`info->timer()`](../../../../libex2/excu/excallback.h) to identify the timer that expired.
 
 ![show and hide pass the same widget and call Feedback::onEvent(). When the show expires, schedule a hide and end the loop when the hide expires.](img/libex2-02-04-timer-sender.svg)
 
@@ -337,7 +337,7 @@ c++ -std=c++17 -DCONF_X11 -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk \
 ./feedback
 ```
 
-`same widget: show` followed by `same widget: hide`. Call the two timer `fini()` before releasing the widget and receiver passed to the fourth argument in [`init()`](../../../../libex2/excu/extimer.h). Use GUI thread to change the actual screen. [01 The widget](libex2-01.md#8-scheduling-timers-with-extimer) connects the lifetime and booking of widgets with `initBound()`.
+The program prints `same widget: show` followed by `same widget: hide`. Call `fini()` on both timers before releasing the receiver and the widget passed as the fourth argument to [`init()`](../../../../libex2/excu/extimer.h). Update the screen on the GUI thread. The [clock widget in part 01](libex2-01.md#8-scheduling-timers-with-extimer) uses `initBound()` to tie the timer to the widget’s lifetime.
 
 ### 8.8 I/O notifications and watch hooks
 
@@ -425,7 +425,7 @@ When you use the same function in multiple places, you can also leave a separate
 
 ## Wrapping up
 
-Pressing the button moves focus. Releasing it changes the counter if the activation conditions are met. A single listener can check `info->type` to distinguish those actions and use its return code to control whether the next listener receives the input.
+Pressing the button moves focus. Releasing it changes the counter if the activation conditions are met. The listener uses `info->type` to distinguish a press from an activation and its return code to decide whether the next listener receives the input.
 
 The next article explores `ExWatch`, which runs callbacks in the event loop and synchronizes threads. Thank you for reading.
 

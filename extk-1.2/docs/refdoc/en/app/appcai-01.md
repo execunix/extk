@@ -27,9 +27,9 @@ When the [configuration parser](../../../../appcai/src/env.cpp) finds `COL=2` an
 
 ## How clicks and keys select a channel
 
-Click the top-right tile and the `ExEvent::Click` callback calls `select(1)`. Pressing the right arrow from channel 0 has the same effect. `CameraView::onKey()` adds 1 to the initial channel number and calls the same function. From channel 1, the down arrow adds the column count of 2 to select channel 3.
+Clicking the top-right tile selects channel 1. The `ExEvent::Click` callback does this by calling `select(1)`. Pressing the right arrow from channel 0 has the same effect. `CameraView::onKey()` adds 1 to the initial channel number and calls the same function. From channel 1, the down arrow adds the column count of 2 to select channel 3.
 
-`select()` passes the channel number to [Monitor::select()](../../../../appcai/src/ffctx.cpp), updates the audio label in the header, and calls `refresh()`. When the channel changes during playback, `Monitor` locks a mutex, clears the audio queue, and updates the selection. MSVC builds use WinMM, and GNU Make builds on Linux and MSYS2 use SDL2. Before queuing audio, the worker locks the same mutex and checks the selection again. That check keeps late samples from the previous channel out of the queue.
+`select()` passes the channel number to [Monitor::select()](../../../../appcai/src/ffctx.cpp), updates the audio label in the header, and calls `refresh()`. When the channel changes during playback, `Monitor` locks a mutex, clears the audio queue, and updates the selection. MSVC builds use WinMM, and GNU Make builds on Linux and MSYS2 use SDL2. Before queuing audio, the worker locks the same mutex and rechecks the selected channel. Even if audio conversion for the previous channel finishes late, those samples stay out of the queue.
 
 ## When the video updates
 

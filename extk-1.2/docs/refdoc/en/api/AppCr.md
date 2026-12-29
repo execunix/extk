@@ -166,7 +166,7 @@ Use `cairo_ft_scaled_font_lock_face()` to borrow the native FreeType face. After
 
 **Returns**
 
-`cr()` borrows the context owned by `AppCr`. Do not call `cairo_destroy()` on it.
+`cr()` returns a borrowed pointer to the context that `AppCr` owns. Do not call `cairo_destroy()` on it.
 
 **Classification**
 
@@ -314,7 +314,7 @@ void show_text(const char* utf8, float64 r, float64 g, float64 b, float64 x, flo
 
 - `utf8` — Null-terminated UTF-8 text.
 - `align` — Combine one of `Left`, `Center`, or `Right` with one of `Top`, `VCenter`, or `Bottom` using bitwise OR. Zero centers on both axes.
-- `c`, `r`, `g`, `b` — Text color or RGB components from 0 to 1. Alpha is ignored.
+- `c`, `r`, `g`, `b` — The text color or individual RGB components in the range 0 to 1. The function ignores alpha.
 - `r` (`Rect`) — Layout rectangle.
 - `p`, `x`, `y` — Baseline origin.
 

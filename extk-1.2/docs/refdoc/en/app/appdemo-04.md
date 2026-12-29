@@ -51,11 +51,11 @@ Enter → showPopup(NULL) → PostMessage(WM_COMMAND) → onHandler()
 
 [WndMain](../../../../appdemo/src/view/wndmain.cpp) initializes `WgtSetup` and its children and registers the window filter and handler at startup. Each [showModal()](../../../../appdemo/src/view/wgtsetup.cpp) call registers a local `ExModalCtrl`, attaches the existing widget, and filters pending mouse messages for this window.
 
-[gWatchGui.runModal()](../api/ExWatch.md#beginmodal) processes input and drawing. When the close callback answers with `gWatchGui.endModal()`, the loop returns and the caller hides and detaches the widget. Reopening uses the same widget and a fresh handle.
+In this app, `exWatchDisp` points to `gWatchGui`. Only the designated GUI watch can enter a modal loop. To request a dialog from the Main Watch, use `gWatchGui.post()`. [gWatchGui.runModal()](../api/ExWatch.md#beginmodal) processes input and drawing. When the close callback answers with `gWatchGui.endModal()`, the loop returns and the caller hides and detaches the widget. Reopening uses the same widget and a fresh handle.
 
 ## Open and close Setup from the keyboard
 
-Open the dialog with `Home → ↓ → Enter`. Reopening it preserves the last tab and settings.
+Press `Home → ↓ → Enter` to open the dialog. Close it and open it again to see the same tab and settings.
 
 | Keys | Action while the dialog is open |
 | --- | --- |

@@ -167,7 +167,9 @@ The moving backbuffer retains its 75% opacity.
   Intermediate operations count toward this limit.
   If the limit is exceeded, EXGL logs a diagnostic and `ExRegion::poolFailed()` continues to return
   `true`.
-  The application keeps the last complete frame on screen until restart.
+  If the shared pool runs out during rendering, the app skips that frame.
+  The next `render()` rebuilds visibility and repaints the screen.
+  This diagnostic does not block output from other canvases.
   For production use, verify the limit with the device's largest layout.
 
 ### Caller-owned storage
@@ -197,7 +199,7 @@ Use [ExRegion::bindStorage()](../docs/refdoc/en/api/ExRegion.md#exregion) to att
 Two arrays of `N` slots alternate between input and output.
 Overflow empties that region and sets `overflowed()` to `true` without affecting the shared pool.
 The [renderer](../libex2/extk/exrender.cpp) repaints the full extent if `canvas->update` overflows.
-If the separate output region `painted` overflows, the caller must present the whole frame.
+If fixed storage for `painted` overflows, the renderer sets the output region to the full frame.
 
 - `getRects(out, capacity, required)` reports the required count and skips copying if space is
   insufficient.
