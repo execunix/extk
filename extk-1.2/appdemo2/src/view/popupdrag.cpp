@@ -54,7 +54,7 @@ ExRect PopupDrag::layout(const ExSize& viewport, const int32 max_width,
  * @brief 잡은 위치를 유지하면서 패널을 포인터 방향으로 움직인다.
  *
  * 윈도우 좌표에서 오버레이 원점과 잡은 지점의 오프셋을 뺀 뒤 패널의 이동 범위로 제한한다. 위치가 바뀌면
- * 새 오프셋으로 오버레이를 다시 배치한다.
+ * 패널과 자식 위젯을 함께 옮기고 이동 전후의 영역을 갱신한다.
  *
  * @param widget 패널을 보유한 오버레이 위젯.
  * @param pointer 윈도우 기준 포인터 좌표.
@@ -69,9 +69,29 @@ void PopupDrag::movePane(ExWidget& widget, const ExPoint& pointer)
     const ExPoint next(static_cast<int32>(std::clamp<int64>(x, 0, span_x)),
                        static_cast<int32>(std::clamp<int64>(y, 0, span_y)));
     if (next != pane.u.pt) {
+        const ExPoint delta = next - pane.u.pt;
+        ExBox previous(pane);
+        previous.move(bounds.u.pt);
+        previous.inset(-1, -1); // Include the outer half of the panel stroke.
+        ExBox repair(previous);
+        repair.move(delta);
+        // A diagonal overlap can split the title glyphs across clip bands.
+        // Keep one clip for overlapping panels and skip the gap on long moves.
+        if (ExBox::isIntersect(previous, repair)) {
+            repair.join(previous);
+        } else {
+            (void)widget.damage(previous);
+        }
+        (void)widget.damage(repair);
+
         offset.set(next.x - span_x / 2, next.y - span_y / 2);
-        ExRect viewport(widget.area);
-        (void)widget.layout(viewport);
+        pane.u.pt = next;
+        // The scrim stays fixed. Each direct child moves with the panel.
+        for (auto* child = widget.getChildHead(); child; child = child->getBroNext()) {
+            if (child->isFlagVisible()) {
+                child->setPos(child->area.u.pt + delta);
+            }
+        }
     }
 }
 

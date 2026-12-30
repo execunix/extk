@@ -47,8 +47,9 @@ Select `B` and compose a syllable with a Korean input method. On a [`Preedit` ev
 ## Diagnose missing matches and rejected edits
 
 - Search stops at 4,096 entries, 8 MiB, or 500 matching lines. Open a subdirectory, repeat the search, and check the status message.
-- A file may occupy up to 2 MiB including its UTF-8 BOM. History holds up to 512 edits. Once the removed and inserted strings exceed 8 MiB in total, the editor drops the oldest records.
-- When saving to the same path, `saveFile()` compares the original buffer plus BOM with the disk contents. Save under another name if an external edit is detected. The normalized search string is never written back.
+- The Text tab opens files up to 2 MiB including the UTF-8 BOM. This limit does not apply to other modules’ XML files read to validate project links. History holds up to 512 edits. Once the removed and inserted strings exceed 8 MiB in total, the editor drops the oldest records.
+- When you reopen the same file or save it on the Design tab with no unsaved edits on the Text tab, `loadFile()` compares the BOM and contents. It reloads changed data and preserves the selection and undo history when the bytes match.
+- When saving to the same path, `saveFile()` compares the original buffer plus BOM with the disk contents. If the project XML has changed externally, `saveText()` stops before writing the module source. Save under another name if an external edit is detected. The normalized search string is never written back.
 
 ## Wrapping up
 

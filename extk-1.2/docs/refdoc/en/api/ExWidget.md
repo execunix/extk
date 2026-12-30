@@ -1226,7 +1226,9 @@ uint32 damage(const ExBox& clip);
 
 The no-argument overload requests that the visible region be added to the update list. Passing `clip` selects the specified region instead. Each canvas on the path maintains its own update region when the widget and its ancestors are visible. If several rectangles are pending, the renderer skips merging rectangles already covered by that canvas. Drawing takes place during rendering.
 
-Never call `damage()` on any widget from a [drawing callback](ExCallback.md#exdrawfunc). Request a redraw after changing widget state in an input handler or timer callback.
+When the highlight moves between menu items, request updates for the previous and new rows separately. When changing the font size throughout a panel, call `panel.damage(panel.getBox())` before updating the children. Subsequent requests inside that rectangle keep the [ExRegion](ExRegion.md#exregion) compact, which can reduce merge costs and storage use. See [when to group updates on a complex screen](../../../devnote/en/06_ExRender_Performance_Code_Recommendations.md#321-when-to-group-updates-on-a-complex-screen) for a comparison.
+
+Never call `damage()` on any widget from a [drawing callback](ExCallback.md#exdrawfunc). Change widget state and request redraws in an input handler or timer callback.
 
 The first render already paints new widgets. Invalid `clip` rectangles are ignored. The renderer also repaints underlying widgets where needed.
 
@@ -1451,7 +1453,23 @@ void setSelect(const ExBox& box) noexcept;
 
 **Description**
 
-Subtracts the margins at the left and top and adds them at the right and bottom. For example, `setSelect(ExBox(8, 8, 8, 8))` extends a small button’s touch target by eight pixels on each side. Its drawing bounds and `Ex_Selectable` flag stay unchanged.
+On the [Widgets page in appdemo2](../../../../appdemo2/src/view/wgtpages.cpp), press and release outside the small button but inside the dotted outline. The touch count increases. Calling `hit_target.setSelect(ExBox(22, 10, 22, 10))` gives the [28×22 pixel button a 72×42 pixel hit area](../../../extk.api/intro/en/img/appdemo2-05-02-hit-area.svg).
+
+`setSelect(ExBox(l, t, r, b))` replaces all four margins. The default [hit test](#isextentcontainpoint) starts with the nonempty `extent` clipped to the parent. It subtracts `l` and `t` from the left and top edges and adds `r` and `b` to the right and bottom edges. The right and bottom edges are exclusive. Call `setSelect(ExBox(0))` to clear all four margins. The default [`ExBox()`](ExBox.md#exbox) constructor leaves the values uninitialized.
+
+The margins take effect on the next hit test. The call leaves layout, drawing bounds, and the `Ex_Selectable` flag unchanged and requests no redraw. [getSelectable()](#getselectable) tests widgets with `Ex_Selectable` or `Ex_AutoHighlight` starting with the frontmost child. If the margins overlap a neighboring button, the button in front can receive the input.
+
+| Use case | Margins and drawing |
+| --- | --- |
+| [Menu bar in extkbldr](../../../../extkbldr/src/editwin.cpp) | Extend only the bottom margin to the bottom of the window on open and reset it to zero on close. A separate widget draws the list. |
+| [Setup in appdemo](../../../../appdemo/src/view/wgtsetup.cpp) | Recompute the distances to the four window edges when Setup opens or moves, or when the window resizes. When no child matches the pointer position, Setup blocks the click from reaching widgets behind it. |
+| [ExComboBox popup](ExComboBox.md#open) | Draw the popup at the size of the list and extend the margins to receive outside clicks. The hit test does not clip the expanded area to the parent again, so the [popup implementation](../../../../libex2/exux/exbasic.cpp) also checks the visible screen bounds. |
+
+The [menu bar example](#extending-input-below-a-menu-bar-while-a-menu-is-open) uses input margins to receive outside clicks. A [dialog backdrop](../../../../libex2/exux/exdialog.cpp) that dims the whole screen needs a widget covering the area it paints.
+
+Before the first render, `extent` is empty. After a move or resize, it can still hold the old bounds. If input must work before the next frame, check the current layout and visible ancestor bounds in [isSelectable()](#isselectable). Call `isSelectContainPoint(pt)` in the override to apply the default margins.
+
+The similarly named [ExListView::setSelect(int32)](ExListView.md#setselect) selects a row by index.
 
 **Returns**
 
@@ -2234,6 +2252,22 @@ ExWidget* makeButton(ExWidget& parent, const ExRect& bounds) {
     return button;
 }
 ```
+
+### Extending input below a menu bar while a menu is open
+
+This example assumes a full-width bar at the top of the window with `Ex_Selectable` set and the first render complete. Call the function when opening or closing a menu. In a 480-pixel-high window with a 30-pixel bar, the bottom margin is 450 pixels while open and zero while closed.
+
+```cpp
+#include <extk2.h>
+#include <algorithm>
+
+void setMenuInput(ExWidget& bar, int32 windowHeight, bool open) noexcept {
+    const int32 bottom = open ? std::max(0, windowHeight - bar.area.h) : 0;
+    bar.setSelect(ExBox(0, 0, 0, bottom));
+}
+```
+
+With the menu open and `const ExPoint pt(10, 479);`, `bar.isExtentContainPoint(pt)` returns `false` and `bar.isSelectContainPoint(pt)` returns `true`. After closing, both return `false` for the same point. If the window resizes while the menu stays open, recalculate the margin with the new height.
 
 ### Partial coverage and damage at the right edge
 

@@ -87,6 +87,8 @@ When a dialog is open, only widgets in the frontmost dialog accept input.
 
 In a debug build, `dp fps 0` makes the [output handler](../../../../appdemo2/src/lcdout.cpp) log the position and size of each `clip` rectangle. One frame can produce several lines. Windows invalidates the rectangles and paints them in `WM_PAINT`. Compare the regions in the tutorials on [partial updates](../../../extk.api/intro/en/appdemo2-06.md) and [performance checks](../../../extk.api/intro/en/appdemo2-11.md).
 
+When you switch pages, the [left menu](../../../../appdemo2/src/view/wgtmenu.cpp) redraws only the rows whose selection changes. Expanding or collapsing **Demos** redraws the arrow and any rows that move, resize, appear, or disappear.
+
 ## Environment
 
 - On Windows the initial client area is 800 × 480 pixels by default. Resizing replaces the canvas. On exposure, `WM_PAINT` restores the last frame. The list scrolls three rows per wheel detent and accumulates smaller deltas.

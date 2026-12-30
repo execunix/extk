@@ -69,6 +69,8 @@ An entry with `depth` 1 belongs to the group immediately above it.
 Clicking the group row expands or
 collapses its entries and shifts the rows below.
 Collapsed entries stay hidden and drop out of the focus traversal order.
+Switching pages redraws only the menu rows whose selection changes.
+Toggling a group updates its arrow and any rows that move, resize, appear, or disappear.
 
 ```
 Widgets        depth 0, page 0
@@ -627,8 +629,12 @@ The app’s `onDraw()` draws the button background and text with Cairo.
   The same widget receives move and release messages even after the pointer leaves the row.
   Releasing the button ends capture.
 - Dragging a modal popup by its title also captures the pointer.
-  The app updates the panel and child widget layouts together during a drag and constrains the
-  position again after a window resize.
+  The panel and its child widgets move together.
+  If the old and new panel areas overlap, including the border, the app redraws their bounding box.
+  If the areas are disjoint, the app redraws each separately.
+  Several moves in one frame can split the update region into bands.
+  When those bands cover the entire panel, the app uses one clip for its title and labels.
+  Resizing the window constrains the panel position again.
 - The cursor indicator reads pointer messages and forwards them for normal processing.
   Each new input updates the last input time.
   The circle stays visible for about 650 ms, then fades over about 350 ms.

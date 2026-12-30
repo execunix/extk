@@ -55,6 +55,7 @@ private:
     uint32 onLayout(ExWidget* widget, ExCbInfo* info);
     uint32 onActivate(ExWidget* widget, ExCbInfo* info);
 
+    int32 layoutKeys(const ExRect& dialog);
     void moveFocus(bool reverse);
     void focusNameAt(int32 x);
     void updateName();

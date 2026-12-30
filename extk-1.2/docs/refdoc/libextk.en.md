@@ -4,6 +4,21 @@
 
 [API reference](en/api/README.md) · [Application index](en/app/README.md) · [Implementation notes](../../libex2/exux/workmemo.en.md)
 
+## 2026-12-31 · Protecting generated files and handling editor input
+
+- New Makefiles from [extkbldr](en/app/extkbldr.md#files) store intermediate files in `.<name>.build/` and check for changes to the executable before building or running `clean`. The editor discards a drag when pointer input is canceled.
+- [ExCodegen](en/api/ExCodegen.md#write) preserves existing `ScreenUi` entry points and recognizes parameters with `[[maybe_unused]]`. It also checks X11 event names, `XEvent`, and `XImage` when choosing a default class name.
+
+## 2026-12-30 · Menu and popup input areas
+
+- [ExComboBox](en/api/ExComboBox.md#open) draws a popup the size of the list and accepts outside clicks within the screen. You can select items at their new positions immediately after moving the screen. When `setGeometry()` resizes the screen and applies anchors, the popup checks again whether to place the list above or below the box.
+- [extkbldr](en/app/extkbldr.md#controls) keeps the focus outline on the menu bar while a menu is open. Moving between commands redraws the previous and new rows.
+
+## 2026-12-29 · Saving and code generation in extkbldr
+
+- [extkbldr](en/app/extkbldr.md#save-conflicts-and-code-generation) asks before replacing a file that appeared before the first save. It stops a module source save if the project file changed on disk. The builder preserves Korean project names in output paths and checks which project owns existing files. Even with `--force`, generation stops if a build output would overwrite an input XML file.
+- [ExCodegen](en/api/ExCodegen.md#excodegenoptions) appends `Form` to default user class names that conflict with X11. It preserves class names when regenerating only the UI and recognizes existing handlers written with `int32 const value`. If the old header declares a different class, regenerate in a separate folder and transfer your code.
+
 ## 2026-12-29 · Shared widgets, drawing, and message delivery
 
 - [ExDoc](en/api/ClassHierarchy.md#libextk) looks up IDs in the current widget tree. `ExBasic::setId()` reports success or failure and preserves the old name and ID on failure. A failed child factory leaves the previous screen and shared resources in place. Run the [builder](en/app/extkbldr.md#description) with `gen` again to apply properties and the first layout in the same order as the XML loader.

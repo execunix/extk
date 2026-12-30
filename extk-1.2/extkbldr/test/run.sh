@@ -47,6 +47,28 @@ mkdir -p "$WORK"
 # 1. the sample document is clean
 "$BIN" check "$DEMO" >/dev/null 2>&1 || fail "check $DEMO"
 
+# Missing values must not consume the next switch or produce any output.
+tool=$(cd "$(dirname "$BIN")" && pwd)/$(basename "$BIN")
+mkdir -p "$WORK/options"
+reject_option() {
+    diagnostic=$1
+    shift
+    if message=$(cd "$WORK/options" && "$tool" "$@" 2>&1); then
+        fail "accepted $*"
+    elif ! printf '%s\n' "$message" | grep -qF -- "$diagnostic"; then
+        fail "$*: expected '$diagnostic', got '$message'"
+    fi
+}
+reject_option "-o requires a value" gen "$DEMO" -o --main
+reject_option "--name requires a value" gen "$DEMO" --name ""
+reject_option "--class requires a value" gen "$DEMO" --class --force
+reject_option "--set requires a value" render "$DEMO" --set --outline
+reject_option "--snapshot requires a value" edit "$DEMO" --snapshot --text
+reject_option "unknown tab" edit "$DEMO" --tab unknown --snapshot out.png
+reject_option "unknown option" gen "$DEMO" --outline
+reject_option "unknown option" check "$DEMO" --main
+[ -z "$(ls -A "$WORK/options")" ] || fail "invalid options created files"
+
 # 2. broken documents are rejected with the expected message and line
 for f in "$HERE"/bad/*.xml; do
     expect=$(sed -n 's/.*expect: \(.*\) -->.*/\1/p' "$f" | head -n 1)
@@ -110,14 +132,66 @@ done
     grep -q 'void onStart(.*);' "$events/form.h" &&
     grep -q 'Form::onStart(' "$events/form.cpp" || fail "event history was lost"
 
+# X11 name adjustment must also apply when only the UI is regenerated.
+cp "$events/form.xml" "$events/screen.xml"
+"$BIN" gen "$events/screen.xml" -o "$events" --main >/dev/null || fail "generate screen launcher"
+sed 's/int32 value/[[maybe_unused]] int32 const value/' "$events/screen.cpp" > "$events/edited.cpp"
+sed 's/ExBasic\& sender/ExBasic\& sender [[maybe_unused]]/' "$events/screen.h" > "$events/edited.h"
+cp "$events/edited.cpp" "$events/screen.cpp"
+cp "$events/edited.h" "$events/screen.h"
+"$BIN" gen "$events/screen.xml" -o "$events" --no-stub >/dev/null &&
+    grep -q 'class ScreenFormUi' "$events/screen_ui.h" || fail "UI-only generation changed the class name"
+if [ -n "${CXX:-}" ]; then
+    app_make -s -C "$events" -f screen.mk >/dev/null || fail "existing screen launcher after --no-stub"
+fi
+for pass in 1 2; do
+    "$BIN" gen "$events/screen.xml" -o "$events" >/dev/null &&
+        cmp -s "$events/edited.cpp" "$events/screen.cpp" && cmp -s "$events/edited.h" "$events/screen.h" ||
+        fail "changed a handler with parameter attributes on pass $pass"
+done
+if [ -n "${CXX:-}" ]; then
+    # shellcheck disable=SC2086
+    $CXX $CXXFLAGS -fsyntax-only "$events/screen.cpp" || fail "regenerated const handler"
+fi
+
+# An old UI-only entry point names the original ScreenUi with a class-key.
+legacy="$WORK/legacy"
+"$BIN" gen "$events/screen.xml" -o "$legacy" --no-stub --main --class Screen >/dev/null ||
+    fail "create the old UI-only entry"
+cp "$legacy/screen_main.cpp" "$legacy/original.cpp"
+for pass in 1 2; do
+    "$BIN" gen "$events/screen.xml" -o "$legacy" --no-stub --main >/dev/null &&
+        cmp -s "$legacy/screen_main.cpp" "$legacy/original.cpp" || fail "changed the old entry on pass $pass"
+done
+if [ -n "${CXX:-}" ]; then
+    app_make -s -C "$legacy" -f screen.mk >/dev/null || fail "old UI-only entry after regeneration"
+fi
+
+# Compile the generated classes together with the X11 event macros and types.
+for name in keyPress focusIn expose xImage xEvent; do
+    "$BIN" gen "$events/form.xml" -o "$events" --name "$name" >/dev/null &&
+        echo "#include \"$name.h\"" >> "$events/names.cpp" || fail "X11 name adjustment for $name"
+done
+if [ -n "${CXX:-}" ]; then
+    # shellcheck disable=SC2086
+    $CXX $CXXFLAGS -fsyntax-only "$events/names.cpp" || fail "X11 names in generated headers"
+fi
+
+ln -s form.xml "$events/input_ui.cpp"
+if "$BIN" gen "$events/form.xml" -o "$events" --name input --force > "$events/input.log" 2>&1; then
+    fail "overwrote the input screen through a source file"
+fi
+grep -q "output conflict" "$events/input.log" && [ ! -e "$events/input_ui.h" ] &&
+    cmp -s "$events/form.xml" "$events/screen.xml" || fail "screen input conflict changed files"
+
 # A copied tool should use its adjacent public headers, even with the original tree present.
 copy_root="$(cd "$WORK" && pwd)/copy tree"
 mkdir -p "$copy_root/out/dbg" "$copy_root/out/rel" "$copy_root/libex2/extk" "$copy_root/libex2/exux"
 touch "$copy_root/libex2/extk/extk2.h" "$copy_root/libex2/exux/exbuilder.h"
 for variant in dbg rel; do
-    tool="$copy_root/out/$variant/extkbldr"
-    cp "$BIN" "$tool"
-    "$tool" gen "$DEMO" --main -o "$copy_root/generated/$variant" >/dev/null &&
+    copied_tool="$copy_root/out/$variant/extkbldr"
+    cp "$BIN" "$copied_tool"
+    "$copied_tool" gen "$DEMO" --main -o "$copy_root/generated/$variant" >/dev/null &&
         grep -Fxq "EXTK ?= $copy_root" "$copy_root/generated/$variant/demo.mk" ||
         fail "relocated builder in out/$variant did not discover its own toolkit"
 done
@@ -243,7 +317,7 @@ if [ -n "${CXX:-}" ]; then
     echo 'CPPFLAGS += -DEX_LATE_OPTION' >>"$screen_out/$screen_name.mk"
     screen_make >"$WORK/late-compile.log" &&
         [ "$(grep -c -- '-DEX_LATE_OPTION .* -c ' "$WORK/late-compile.log")" = 2 ] &&
-        grep -Fq -- '-DEX_LATE_OPTION' "$screen_out/.$screen_name.compile" &&
+        grep -Fq -- '-DEX_LATE_OPTION' "$screen_out/.$screen_name.build/compile" &&
         screen_make -q || fail "appended compiler option missing from build or stamp"
     echo 'LDFLAGS += -Wl,--as-needed' >>"$screen_out/$screen_name.mk"
     screen_make >"$WORK/late-link.log" &&
@@ -251,8 +325,7 @@ if [ -n "${CXX:-}" ]; then
         ! grep -q ' -c ' "$WORK/late-link.log" &&
         screen_make -q || fail "appended linker option did not relink exactly once"
     screen_make -s clean && [ ! -e "$screen_out/$screen_name" ] &&
-        [ ! -e "$screen_out/${screen_name}_main.cpp.o" ] &&
-        [ ! -e "$screen_out/${screen_name}_main.cpp.o.d" ] &&
+        [ ! -e "$screen_out/.$screen_name.build" ] &&
         [ -f "$screen_out/${screen_name}_main.cpp" ] || fail "generated clean did not preserve sources"
 
 fi
@@ -306,6 +379,113 @@ if [ -n "${CXX:-}" ]; then
         fail "generated project data does not compile"
     fi
 fi
+
+# A shared startup module does not make these the same project.
+names="$WORK/project/names"
+mkdir -p "$names"
+printf '%s\n' '<Screen w="300" h="200"/>' > "$names/main.xml"
+cp "$names/main.xml" "$names/dialog.xml"
+for stem in 첫째 둘째 'sample 1.2'; do
+    printf '%s\n' '<Project startup="main"><Window id="main" file="main.xml"/>' \
+        '<Dialog id="dlg" file="dialog.xml"/></Project>' > "$names/$stem.xml"
+    "$BIN" gen "$names/$stem.xml" -o "$names" --main >/dev/null &&
+        [ -s "$names/${stem}_project.cpp" ] && [ -s "$names/${stem}_main.cpp" ] &&
+        [ -s "$names/$stem.mk" ] || fail "project output name: $stem"
+done
+# The default executable for main.xml.xml would replace a module, even on clean.
+cp "$names/첫째.xml" "$names/main.xml.xml"
+cp "$names/main.xml" "$names/main.before"
+cp "$names/dialog.xml" "$names/dialog.before"
+if "$BIN" gen "$names/main.xml.xml" -o "$names" --main > "$names/input.log" 2>&1; then
+    fail "generated a makefile that deletes an input document"
+fi
+grep -q "output conflict" "$names/input.log" && [ ! -e "$names/main.xml.mk" ] &&
+    [ ! -e "$names/main.xml_project.h" ] || fail "input conflict left partial output"
+if (cd "$names" && "$tool" gen main.xml.xml -o "$PWD/new/.." --main --force) > "$names/alias.log" 2>&1; then
+    fail "missed an input conflict through an output directory created by gen"
+fi
+grep -q "output conflict" "$names/alias.log" && [ ! -e "$names/main.xml.mk" ] &&
+    [ ! -e "$names/main.xml_project.h" ] || fail "output directory alias changed project files"
+for artifact in test_main.cpp.o test_project.cpp.o.d .test.compile .test.link.tmp; do
+    ln -s dialog.xml "$names/$artifact"
+    if "$BIN" gen "$names/첫째.xml" -o "$names" --name test --main --force > "$names/input.log" 2>&1; then
+        fail "allowed --force to overwrite an input via $artifact"
+    fi
+    grep -q "output conflict" "$names/input.log" && [ ! -e "$names/test.mk" ] ||
+        fail "missing input conflict for $artifact"
+    rm -f "$names/$artifact"
+done
+if [ -n "${CXX:-}" ]; then
+    "$BIN" gen "$names/main.xml.xml" -o "$names/safe" --main >/dev/null &&
+        app_make -s -C "$names/safe" -f main.xml.mk >/dev/null && [ -x "$names/safe/main.xml" ] &&
+        app_make -s -C "$names/safe" -f main.xml.mk clean && [ ! -e "$names/safe/main.xml" ] ||
+        fail "build and clean a dotted project name in a separate directory"
+fi
+cmp -s "$names/main.before" "$names/main.xml" && cmp -s "$names/dialog.before" "$names/dialog.xml" ||
+    fail "build or clean changed a project input"
+
+# A different manifest or a user entry point is never the new project's executable.
+cp "$names/첫째.xml" "$names/demo.xml"
+"$BIN" gen "$names/demo.xml" -o "$names" --main >/dev/null || fail "prepare project next to its copy"
+echo '// user changes' >> "$names/demo_main.cpp"
+for artifact in demo.xml demo_main.cpp; do
+    cp "$names/$artifact" "$names/original"
+    cp "$names/첫째.xml" "$names/$artifact.xml"
+    if "$BIN" gen "$names/$artifact.xml" -o "$names" --main --force > "$names/unrelated.log" 2>&1; then
+        fail "executable can replace $artifact"
+    fi
+    grep -q 'output conflict' "$names/unrelated.log" && cmp -s "$names/$artifact" "$names/original" &&
+        [ ! -e "$names/$artifact.mk" ] && [ ! -e "$names/${artifact}_project.h" ] ||
+        fail "generation did not protect $artifact"
+done
+if [ -n "${CXX:-}" ]; then
+    # The path may be occupied after generation, even after a successful build.
+    protect_foreign_file() {
+        cp "$names/첫째.xml" "$names/demo"
+        for goal in clean demo; do
+            if app_make -s -C "$names" -f demo.mk "$goal" > "$names/late.log" 2>&1; then
+                fail "make $goal accepted a different file at the executable path"
+            fi
+            grep -q 'output conflict' "$names/late.log" && cmp -s "$names/첫째.xml" "$names/demo" ||
+                fail "make $goal changed an unrelated file"
+        done
+        rm -f "$names/demo"
+    }
+    protect_foreign_file
+    echo 'other build' > "$names/demo_main.cpp.o"
+    app_make -s -C "$names" -f demo.mk >/dev/null && [ -x "$names/demo" ] || fail "build demo"
+    protect_foreign_file
+    app_make -s -C "$names" -f demo.mk clean && grep -Fxq 'other build' "$names/demo_main.cpp.o" ||
+        fail "clean removed an unrelated object"
+fi
+if [ -n "${CXX:-}" ]; then
+    printf '%s\n' '#include "첫째_project.h"' '#include "둘째_project.h"' > "$names/headers.cpp"
+    # shellcheck disable=SC2086
+    $CXX $CXXFLAGS -fsyntax-only "$names/headers.cpp" || fail "project headers must have distinct types"
+fi
+if "$BIN" gen "$PROJECT" --class Status -o "$names" > "$names/class.log" 2>&1; then
+    fail "accepted project class name that conflicts with X11"
+fi
+"$BIN" gen "$names/첫째.xml" -o "$names" --name shared --main >/dev/null || fail "shared project name"
+echo "// first project only" >> "$names/shared_main.cpp"
+cp "$names/shared_project.cpp" "$names/original.cpp"
+if "$BIN" gen "$names/둘째.xml" -o "$names" --name shared --main > "$names/conflict.log" 2>&1; then
+    fail "reused another project's entry point"
+fi
+grep -q "output conflict" "$names/conflict.log" &&
+    cmp -s "$names/original.cpp" "$names/shared_project.cpp" &&
+    grep -q "first project only" "$names/shared_main.cpp" || fail "project conflict changed output files"
+"$BIN" gen "$names/첫째.xml" -o "$names" --name shared --main >/dev/null &&
+    grep -q "first project only" "$names/shared_main.cpp" || fail "same project lost user code"
+cp -R "$names" "$names-copy"
+"$BIN" gen "$names-copy/첫째.xml" -o "$names-copy" --name shared --main >/dev/null &&
+    grep -q "first project only" "$names-copy/shared_main.cpp" || fail "relocated project cannot reuse its files"
+"$BIN" gen "$PROJECT" -o "$names" --name data >/dev/null || fail "generate project without a launcher"
+echo 'int main() { return 17; }' > "$names/data_main.cpp"
+if "$BIN" gen "$PROJECT" -o "$names" --name data --main > "$names/launcher.log" 2>&1; then
+    fail "adopted unrelated main after generating just the project data"
+fi
+grep -q "output conflict" "$names/launcher.log" && [ ! -e "$names/data.mk" ] || fail "unrelated launcher conflict"
 
 # 9. The shared project build workflow. Keep the output path with spaces to
 # exercise the real C++/make invocation with no native window or DISPLAY.
@@ -420,6 +600,9 @@ CPP
     dependency_extk="$(cd "$WORK" && pwd)/toolkit archives"
     mkdir -p "$dependency_out" "$dependency_extk/appcommon" "$dependency_extk/out/dbg" "$dependency_extk/out/rel"
     cp "$named_out/preferred.mk" "$dependency_out"
+    cp "$named_out/preferred" "$dependency_out"
+    mkdir -p "$dependency_out/.preferred.build"
+    cp "$named_out/.preferred.build/owner" "$named_out/.preferred.build/program.cksum" "$dependency_out/.preferred.build/"
     touch -t 202001010000 "$dependency_extk/appcommon/appgl.cpp" "$dependency_out/preferred_project.cpp" "$dependency_out/preferred_project.h" \
         "$dependency_out/preferred_main.cpp"
     touch -t 202001020000 "$dependency_out/preferred"

@@ -74,8 +74,10 @@ void files(TextEditor& editor, const std::string& dir) {
            disk.front() == 'x', "refuse to overwrite an external edit of the same size");
     expect(editor.saveFile(copy, err) && editor.path() == copy && !editor.isDirty(), "save a copy after conflict");
     const std::string saved = editor.text();
+    expect(!editor.saveFile(file, err) && editor.path() == copy && readWorkText(file, disk, err) &&
+           disk.front() == 'x', "an unconfirmed new destination cannot overwrite another text file");
     write(file, std::string("a\0b", 3));
-    expect(!editor.loadFile(file, err) && !editor.saveFile(file, err), "refuse binary input and output");
+    expect(!editor.loadFile(file, err) && !editor.saveFile(file, err, true), "refuse binary input and output");
     write(file, "\xf0\x80\x80\x80");
     expect(!editor.loadFile(file, err), "invalid UTF-8");
     write(file, std::string(workFileLimit + 1, 'x'));

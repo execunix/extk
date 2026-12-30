@@ -5,6 +5,7 @@
  */
 
 #include "excodegen.h"
+#include "excodegen_p.h"
 #include "exdoc_p.h"
 #include <extemplatenotice_p.h>
 #include "explat.h"
@@ -15,6 +16,7 @@
 #include <climits>
 #include <cstdlib>
 #include <cstring>
+#include <iterator>
 #include <set>
 #include <sstream>
 #include <string_view>
@@ -132,6 +134,19 @@ const char* const kReserved[] = {
     "build", "screenWidth", "screenHeight", nullptr
 };
 
+// The same output can be compiled for fb0 and X11. Avoid the global Xlib
+// typedefs and macros exposed by exbuilder.h even on a non-X11 build host.
+bool x11Name(std::string_view name) {
+    static constexpr std::string_view names[] = {
+        "Atom", "Colormap", "Cursor", "Display", "Drawable", "Font", "GC", "GContext",
+        "KeyCode", "KeySym", "Mask", "Pixmap", "Region", "Screen", "Time", "Visual",
+        "VisualID", "Window", "XID", "XColor", "XEvent", "XImage", "XPointer", "XPoint",
+        "XRectangle", "XFontStruct", "XKeyEvent", "XButtonEvent", "XMotionEvent",
+        "XFocusChangeEvent", "XExposeEvent", "XClientMessageEvent", "XWindowAttributes"
+    };
+    return exX11MacroName(name) || std::find(std::begin(names), std::end(names), name) != std::end(names);
+}
+
 } // namespace
 
 bool ExCodegen::generate(const ExModel& model, const ExCodegenOptions& opt,
@@ -147,10 +162,19 @@ bool ExCodegen::generate(const ExModel& model, const ExCodegenOptions& opt,
         err = "expected a base name without a directory";
         return false;
     }
-    const std::string appClass = opt.className.empty() ? pascalCase(base) : opt.className;
+    std::string appClass = opt.className.empty() ? pascalCase(base) : opt.className;
     if (!exIsIdentifier(appClass)) {
         err = "class name '" + appClass + "' is not a C++ identifier";
         return false;
+    }
+    if (x11Name(appClass)) {
+        // Regenerating only the UI must preserve the base of an existing stub.
+        if (opt.className.empty()) {
+            appClass += "Form";
+        } else if (opt.stub) {
+            err = "class name '" + appClass + "' conflicts with X11, choose another class name";
+            return false;
+        }
     }
     const std::string docName = model.path.empty() ? std::string("<string>") : std::string(stem) + ".xml";
 
@@ -160,19 +184,19 @@ bool ExCodegen::generate(const ExModel& model, const ExCodegenOptions& opt,
     g.scan(*model.root, seen);
 
     // names share one class scope: ids (members), handlers (methods) and reserved names
-    std::set<std::string> names;
+    std::set<std::string> names{g.uiClass};
     for (const char* const* r = kReserved; *r != nullptr; ++r) {
         names.insert(*r);
     }
     for (const ExModelNode* m : g.members) {
-        if (!names.insert(m->id).second) {
+        if (exX11MacroName(m->id) || !names.insert(m->id).second) {
             err = "id '" + m->id + "' collides with a reserved or generated name";
             return false;
         }
     }
     for (const std::string& h : g.handlers) {
-        if (!names.insert(h).second) {
-            err = "handler '" + h + "' collides with an id or a reserved name";
+        if (exX11MacroName(h) || (opt.stub && h == appClass) || !names.insert(h).second) {
+            err = "handler '" + h + "' collides with an id, class or reserved name";
             return false;
         }
     }
@@ -323,99 +347,250 @@ static std::string_view fileMarker(std::string_view text) {
     return nextLine();
 }
 
-static bool matchesOutput(const ExCodegenFile& file, const std::string& existing) {
+namespace {
+
+// Only recognize the declarations and definitions used by the stub templates.
+// Keep views into the original text so edits never reformat user code.
+struct StubTokens {
+    std::vector<std::string_view> tokens;
+
+    explicit StubTokens(std::string_view text) {
+        const auto word = [](unsigned char c) { return std::isalnum(c) || c == '_' || c >= 0x80; };
+        size_t attributeDepth = 0;
+        for (size_t i = 0; i < text.size();) {
+            const size_t begin = i;
+            const char c = text[i++];
+            if (std::isspace(static_cast<unsigned char>(c))) continue;
+            if (text.substr(begin, 2) == "//") {
+                i = text.find('\n', i);
+                continue;
+            }
+            if (text.substr(begin, 2) == "/*") {
+                i = text.find("*/", i + 1);
+                if (i != text.npos) i += 2;
+                continue;
+            }
+            if (word(c)) {
+                const bool number = std::isdigit(static_cast<unsigned char>(c));
+                while (i < text.size() && (word(text[i]) || (number && text[i] == '\''))) ++i;
+            } else if (c == '"' || c == '\'') {
+                // Raw strings can contain unescaped quotes and entire stub examples.
+                if (c == '"' && begin > 0 && text[begin - 1] == 'R') {
+                    const size_t open = text.find('(', i);
+                    if (open == text.npos || open - i > 16) break;
+                    const std::string close = ")" + std::string(text.substr(i, open - i)) + "\"";
+                    i = text.find(close, open + 1);
+                    if (i == text.npos) break;
+                    i += close.size();
+                } else {
+                    while (i < text.size()) {
+                        const char next = text[i++];
+                        if (next == c) break;
+                        if (next == '\\' && i < text.size()) ++i;
+                    }
+                }
+            } else if (text.substr(begin, 2) == "::") {
+                ++i;
+            }
+            // Attributes can precede either parameter or follow its name.
+            // Skip balanced brackets after tokenizing comments and literals.
+            const auto token = text.substr(begin, i - begin);
+            if (attributeDepth) {
+                if (token == "[") ++attributeDepth;
+                if (token == "]") --attributeDepth;
+            } else if (token == "[" && !tokens.empty() && tokens.back() == "[") {
+                tokens.pop_back();
+                attributeDepth = 2;
+            } else {
+                tokens.push_back(token);
+            }
+        }
+    }
+
+    std::string_view operator[](size_t i) const noexcept {
+        return i < tokens.size() ? tokens[i] : std::string_view{};
+    }
+
+    size_t close(size_t open, std::string_view end) const noexcept {
+        int depth = 1;
+        for (size_t i = open + 1; i < tokens.size(); ++i) {
+            if (tokens[i] == tokens[open]) ++depth;
+            if (tokens[i] == end && --depth == 0) return i;
+        }
+        return tokens.size();
+    }
+
+    size_t classBody(const std::string& name) const {
+        const std::string base = name + "Ui";
+        for (size_t i = 0; i < tokens.size(); ++i) {
+            if ((tokens[i] != "class" && tokens[i] != "struct") || (*this)[i + 1] != name) continue;
+            size_t j = i + 2;
+            if ((*this)[j] == "final") ++j;
+            if ((*this)[j] != ":") continue;
+            bool derived = false;
+            while (j < tokens.size() && tokens[j] != ";" && tokens[j] != "{") {
+                if (tokens[j++] == base) derived = true;
+            }
+            if (derived && (*this)[j] == "{") return j;
+        }
+        return tokens.size();
+    }
+
+    bool includes(const std::string& name) const {
+        const std::string quoted = "\"" + name + "\"";
+        for (size_t i = 2; i < tokens.size(); ++i) {
+            if (tokens[i] == quoted && tokens[i - 1] == "include" && tokens[i - 2] == "#") return true;
+        }
+        return false;
+    }
+
+    // A qualified call or declaration has no function body.
+    bool defines(const std::string& cls, std::string_view handler = {}) const noexcept {
+        for (size_t i = 0; i < tokens.size(); ++i) {
+            if (tokens[i] != cls || (*this)[i + 1] != "::" || (*this)[i + 3] != "(") continue;
+            if (i && tokens[i - 1] == "::" && (i < 2 || tokens[i - 2] != "void")) continue;
+            if (!handler.empty() && ((*this)[i + 2] != handler || !handlerArgs(i + 3))) continue;
+            size_t j = close(i + 3, ")") + 1;
+            if ((*this)[j] == "noexcept") ++j;
+            if ((*this)[j] == "{") return true;
+        }
+        return false;
+    }
+
+    bool handlerArgs(size_t open) const noexcept {
+        // An unnamed reference or pointer overload still has a declarator.
+        const auto parameterName = [](std::string_view token) {
+            if (token.empty()) return false;
+            const unsigned char c = token.front();
+            return (std::isalpha(c) || c == '_' || c >= 0x80) &&
+                   token != "unsigned" && token != "long" && token != "short";
+        };
+        size_t i = open + 1;
+        if ((*this)[i] == "::") ++i;
+        if ((*this)[i++] != "ExBasic" || (*this)[i++] != "&") return false;
+        if (parameterName((*this)[i])) ++i;
+        if ((*this)[i++] != ",") return false;
+        // Top-level const on a value parameter does not affect its type.
+        if ((*this)[i] == "const") ++i;
+        if ((*this)[i] == "::") ++i;
+        if ((*this)[i] == "std" && (*this)[i + 1] == "::") i += 2;
+        if ((*this)[i] != "int32" && (*this)[i] != "int" && (*this)[i] != "int32_t") return false;
+        ++i;
+        if ((*this)[i] == "const") ++i;
+        if (parameterName((*this)[i])) ++i;
+        return (*this)[i] == ")";
+    }
+};
+
+bool matchesOutput(const ExCodegenFile& file, const std::string& existing) {
     const auto marker = fileMarker(existing);
     const bool generated = marker.find("// Generated by extkbldr") == 0;
     if (!file.userCode) return generated && marker == fileMarker(file.content);
     if (generated) return false;
     if (marker.find("// Application logic for ") == 0 || marker.find("// Application entry for ") == 0 ||
         marker.find("// Created once by extkbldr.") == 0) {
-        return marker == fileMarker(file.content);
+        if (marker != fileMarker(file.content)) return false;
+        // The same document may have been generated with a different class name.
+        if (file.kind != ExCodegenFile::StubHeader) return true;
     }
-    return true; // Preserve hand-written stubs that predate the template.
+    // A matching filename alone does not make a handwritten file a legacy stub.
+    if (file.kind == ExCodegenFile::StubHeader) {
+        const StubTokens code(existing);
+        const size_t body = code.classBody(file.className);
+        return code.close(body, "}") < code.tokens.size();
+    }
+    if (file.kind == ExCodegenFile::StubSource) {
+        const StubTokens code(existing);
+        if (code.defines(file.className)) return true;
+        const std::string header = std::string(ExPath::fileStem(file.path)) + ".h";
+        std::string text;
+        if (!code.includes(header) || !exReadTextFile(exJoinPath(exDirName(file.path), header), text)) return false;
+        const StubTokens declarations(text);
+        return declarations.classBody(file.className) < declarations.tokens.size();
+    }
+    return true; // An existing user entry point or makefile is kept verbatim.
 }
 
-// true if 'name' appears as a whole identifier followed by '(' (after optional spaces)
-static bool mentionsCall(const std::string& text, const std::string& name, const std::string& prefix) {
-    const std::string key = prefix + name;
-    for (size_t pos = text.find(key); pos != std::string::npos; pos = text.find(key, pos + 1)) {
-        const size_t start = pos + prefix.size();
-        if (prefix.empty() && start > 0) {
-            const char b = text[start - 1];
-            if (isalnum(static_cast<unsigned char>(b)) || b == '_') {
-                continue;
-            }
-        }
-        size_t e = start + name.size();
-        while (e < text.size() && (text[e] == ' ' || text[e] == '\t')) {
-            ++e;
-        }
-        if (e < text.size() && text[e] == '(') {
-            return true;
-        }
-    }
-    return false;
+// Old UI-only entry points instantiate "class ScreenUi ui;", which requires
+// a class declaration even when the new default UI name is ScreenFormUi.
+void preserveLegacyUi(const std::string& existing, ExTextFile& output) {
+    const auto stem = ExPath::fileStem(output.path);
+    if (ExPath::extension(output.path) != "h" || stem.size() <= 3 || stem.substr(stem.size() - 3) != "_ui") return;
+    const auto name = ExCodegen::pascalCase(std::string(stem.substr(0, stem.size() - 3)));
+    if (!x11Name(name)) return;
+    const std::string legacy = "\nclass " + name + "Ui ";
+    const std::string current = name + "FormUi";
+    if (existing.find(legacy) == existing.npos || output.text.find("\nclass " + current + " {") == output.text.npos) return;
+    const auto at = output.text.rfind("\n#endif");
+    if (at != output.text.npos) output.text.insert(at, legacy + ": public " + current + " {};\n");
 }
 
-// Keep user implementations when an event disappears or returns. Only change
-// declarations in the exact form the generator wrote, leaving custom members alone.
-static void updateOverrides(const ExCodegenFile& file, std::string& body) {
-    constexpr std::string_view prefix = "\n    void ";
-    constexpr std::string_view args = "(ExBasic& sender, int32 value)";
-    constexpr std::string_view spec = " override";
-    for (size_t pos = body.find(prefix); pos != body.npos; pos = body.find(prefix, pos)) {
-        pos += prefix.size();
-        const size_t paren = body.find_first_of("(\r\n", pos);
-        if (paren == body.npos || body.compare(paren, args.size(), args) != 0) continue;
-        const std::string name = body.substr(pos, paren - pos);
-        if (!exIsIdentifier(name)) continue;
-        const bool active = std::find(file.handlers.begin(), file.handlers.end(), name) != file.handlers.end();
-        const size_t at = paren + args.size();
-        if (!active && body.compare(at, spec.size() + 1, " override;") == 0) {
-            body.erase(at, spec.size());
-        } else if (active && body[at] == ';') {
-            body.insert(at, spec);
-        }
-    }
-}
+} // namespace
 
 std::vector<std::string> ExCodegen::mergeStub(const ExCodegenFile& f, std::string& existing) {
     std::vector<std::string> added;
     if (f.kind == ExCodegenFile::StubSource) {
+        const StubTokens code(existing);
+        std::string definitions;
         for (const std::string& h : f.handlers) {
-            if (!mentionsCall(existing, h, "::")) {
-                if (!existing.empty() && existing.back() != '\n') {
-                    existing += "\n";
-                }
-                existing += "\nvoid " + f.className + "::" + h + "(ExBasic& sender, int32 value) {\n"
-                            "    dprint(\"" + h + ": %s value=%d\\n\", sender.getId().c_str(), value);\n}\n";
-                added.push_back(h);
-            }
+            if (code.defines(f.className, h)) continue;
+            definitions += "\nvoid " + f.className + "::" + h + "(ExBasic& sender, int32 value) {\n"
+                           "    dprint(\"" + h + ": %s value=%d\\n\", sender.getId().c_str(), value);\n}\n";
+            added.push_back(h);
+        }
+        if (!definitions.empty()) {
+            if (!existing.empty() && existing.back() != '\n') existing += "\n";
+            existing += definitions;
         }
     } else if (f.kind == ExCodegenFile::StubHeader) {
-        const size_t cls = existing.find("class " + f.className);
-        const size_t end = (cls == std::string::npos) ? std::string::npos : existing.find("\n};", cls);
-        if (end == std::string::npos) {
-            return added; // not the layout we wrote: leave the user's header alone
-        }
-        std::string body = existing.substr(cls, end + 1 - cls);
-        if (fileMarker(existing).find("// Application logic for ") == 0) {
-            updateOverrides(f, body);
+        const StubTokens code(existing);
+        const size_t open = code.classBody(f.className);
+        const size_t end = code.close(open, "}");
+        if (end == code.tokens.size()) return added;
+        const bool generated = fileMarker(existing).find("// Application logic for ") == 0;
+        std::set<std::string_view> declared;
+        std::vector<size_t> overrides;
+        bool hasProtected = false;
+        for (size_t i = open + 1; i < end; ++i) {
+            if (code[i] == "{") {
+                i = code.close(i, "}");
+                continue;
+            }
+            if (code[i] == "protected" && code[i + 1] == ":") hasProtected = true;
+            if (code[i] != "void" || code[i + 2] != "(" || !code.handlerArgs(i + 2)) continue;
+            declared.insert(code[i + 1]);
+            if (generated) overrides.push_back(i);
         }
         std::string decl;
         for (const std::string& h : f.handlers) {
-            if (!mentionsCall(body, h, "")) {
+            if (!declared.count(h)) {
                 decl += "    void " + h + "(ExBasic& sender, int32 value) override;\n";
                 added.push_back(h);
             }
         }
+        std::string body = existing;
         if (!decl.empty()) {
-            if (body.find("protected:") == std::string::npos) {
-                decl = "protected:\n" + decl;
-            }
-            body += decl;
+            if (!hasProtected) decl = "protected:\n" + decl;
+            const size_t at = code[end].data() - existing.data();
+            if (at && existing[at - 1] != '\n') decl = "\n" + decl;
+            body.insert(at, decl);
         }
-        existing.replace(cls, end + 1 - cls, body);
+        // Edit only the generator's exact declaration, from right to left so
+        // changing one override never moves the remaining token positions.
+        constexpr std::string_view indent = "\n    ";
+        constexpr std::string_view spec = " override";
+        for (auto it = overrides.rbegin(); it != overrides.rend(); ++it) {
+            const std::string name(code[*it + 1]);
+            const std::string signature = "void " + name + "(ExBasic& sender, int32 value)";
+            const size_t pos = code[*it].data() - existing.data();
+            if (pos < indent.size() || existing.compare(pos - indent.size(), indent.size(), indent) != 0 ||
+                existing.compare(pos, signature.size(), signature) != 0) continue;
+            const size_t at = pos + signature.size();
+            const bool active = std::find(f.handlers.begin(), f.handlers.end(), name) != f.handlers.end();
+            if (!active && existing.compare(at, spec.size() + 1, " override;") == 0) body.erase(at, spec.size());
+            else if (active && existing[at] == ';') body.insert(at, spec);
+        }
+        existing = std::move(body);
     }
     return added;
 }
@@ -432,14 +607,18 @@ bool ExCodegen::write(const std::vector<ExCodegenFile>& files, const ExCodegenOp
             err = "duplicate output path: " + f.path;
             return false;
         }
+        std::string existing;
         if (!opt.force && exFileExists(f.path)) {
-            std::string existing;
             if (!exReadTextFile(f.path, existing)) {
                 err = "cannot read " + f.path;
                 return false;
             }
             if (!matchesOutput(f, existing)) {
-                err = "output conflict: " + f.path + " is not a matching output; choose a different name";
+                err = "output conflict: " + f.path + " is not a matching output";
+                if (f.kind == ExCodegenFile::StubHeader) {
+                    err += " (expected " + f.className + " derived from " + f.className + "Ui)";
+                }
+                err += "; choose a different name";
                 return false;
             }
             if (f.userCode) {
@@ -458,6 +637,7 @@ bool ExCodegen::write(const std::vector<ExCodegenFile>& files, const ExCodegenOp
             }
         }
         writes.push_back({f.path, f.content});
+        if (!existing.empty() && opt.className.empty()) preserveLegacyUi(existing, writes.back());
         pending.written.push_back(f.path);
     }
     if (!exWriteTextFiles(writes, err)) return false;

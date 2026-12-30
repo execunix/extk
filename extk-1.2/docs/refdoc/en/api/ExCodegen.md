@@ -34,7 +34,7 @@ static bool generate(const ExModel& model, const ExCodegenOptions& opt,
 
 **Description**
 
-A base name containing a directory or an invalid class identifier causes failure. Explicit IDs and handler names share the class scope and must avoid collisions with each other and with `build`, `screenWidth`, and `screenHeight`. Widgets with automatic IDs use local variables.
+A base name containing a directory or an invalid class identifier causes failure. Explicit widget IDs and handler names must avoid collisions with each other, the UI class name, `build`, `screenWidth`, and `screenHeight`. The generator also rejects `Bool`, `False`, `None`, `Status`, `Success`, `True`, and [X11 event macros](../../../../libex2/exux/excodegen_p.h) such as `KeyPress`, `FocusIn`, and `Expose`. With `stub=true`, generation also fails if a handler has the same name as the user class. Widgets with automatic IDs use local variables.
 
 The generated `build()` uses [ExClass](ExRegistry.md#findprop) metadata and `cppFactory` for children and applies properties in the [document loader’s order](ExDoc.md#build). If a declared resource fails to load, `build()` keeps the widgets and returns `false`. If widget creation or ID assignment fails, `build()` destroys the widgets created so far, resets widget members to `nullptr`, and returns `false`. Keep the generated class instance alive while using the screen because event lambdas capture `this`.
 
@@ -76,7 +76,9 @@ struct ExCodegenOptions {
 
 **Description**
 
-The generator places `<base>_ui.h` and `<base>_ui.cpp` under `outDir`. An empty `baseName` selects the source file stem or `ui` if the model has no path. The default `className` comes from [pascalCase](#pascalcase). The UI class appends `Ui`.
+The generator places `<base>_ui.h` and `<base>_ui.cpp` under `outDir`. An empty `baseName` selects the source file stem or `ui` if the model has no path. The default `className` comes from [pascalCase](#pascalcase).
+
+If the default name matches one of the [X11 names checked by the generator](../../../../libex2/exux/excodegen.cpp), such as `Screen`, `Window`, `Status`, `XImage`, or `XEvent`, the generator appends `Form` regardless of the build configuration or `stub` setting. The UI class name adds `Ui` to the final name. For example, the default options for `screen.xml` produce the user class `ScreenForm`, which inherits from `ScreenFormUi`. Regenerating only the UI with `stub=false` preserves the name `ScreenFormUi`. If an explicit `className` conflicts with an X11 name, `generate()` returns `false` only when `stub=true`.
 
 Enabling `stub` adds `<base>.h` and `<base>.cpp` for user code. Enabling `mainFile` adds `<base>_main.cpp`. The generated executable defaults to `resDir`. If `resDir` is empty, the generator calls [`exAbsolutePath()`](Platform.md#exabsolutepath) on the model’s base directory, using `.` for an empty directory name. If conversion fails, the generator keeps the original path. The first command-line argument overrides this path.
 
@@ -121,7 +123,16 @@ static bool write(const std::vector<ExCodegenFile>& files, const ExCodegenOption
 
 **Description**
 
-Duplicate output paths cause failure. By default the writer checks ownership markers and stops before replacement if user code occupies a generated path. It merges user implementations with [mergeStub](#mergestub) and preserves an existing entry point. Enabling `force` bypasses these checks and merging for existing files.
+Duplicate output paths cause failure. By default the writer checks the markers in existing files. Even when the marker matches, the writer checks the user class and its base class in the header.
+
+| File | Merge condition |
+| --- | --- |
+| `<base>.h` | The expected user class derives from the UI class. |
+| `<base>.cpp` without a marker | The file defines a member function of the user class or uses `#include "<base>.h"` to include a header in the same directory that meets the condition above. |
+
+If an existing file conflicts with its intended role, the writer stops before writing any files and reports `output conflict` and the path in `err`. For example, if an existing header uses `Screen` and the new default is `ScreenForm`, generate the files in a separate directory and move the user code to the new class.
+
+The writer merges matching user headers and implementations with [mergeStub](#mergestub) and preserves an existing entry point. For example, if an older `screen_ui.h` declares `ScreenUi`, writing the new default header also declares `ScreenUi` as a subclass of `ScreenFormUi`. The existing entry point generated with `stub=false` can still use `class ScreenUi ui;`. With `force=true`, the writer skips the role checks and merging and replaces existing files with the generated contents.
 
 After staging all changes, the writer replaces files individually as in [project saving](ExProject.md#save). `result.written` lists paths selected for creation or replacement. Identical contents skip the physical write. `kept` lists untouched user files, `updated` lists merged user files, and `added` lists handlers appended to the implementation.
 
@@ -161,7 +172,9 @@ static std::vector<std::string> mergeStub(const ExCodegenFile& file,
 
 **Description**
 
-The method preserves existing bodies and adds missing declarations or definitions. In a marked user header it removes `override` from disconnected handlers and restores it on reconnection. It locates classes and functions by text, so inspect merges after restructuring code manually.
+The method preserves existing function bodies and adds missing declarations or definitions. In a user header, the method looks for handler declarations in the specified class. In an implementation file, the method checks for a matching class name, parameter types, and function body, as in `void Form::save(ExBasic&, int32) {}`. The second parameter matches the same value type if you omit its name or write `const int32 value` or `int32 const value`. When matching declarations and definitions, the method skips C++ attributes such as `[[maybe_unused]]` before a parameter or after its name. Examples in comments or strings, function calls, and functions of the same name in other classes do not count as handler definitions.
+
+For declarations that retain the generated format in a marked user header, the method removes `override` when a handler is disconnected and restores it on reconnection. The method does not expand macros. Check the merge result if macros declare or define handlers.
 
 **Returns**
 

@@ -60,6 +60,7 @@ public:
     uint32 onLayout(ExWidget* widget, ExCbInfo* cbinfo);
     void fini();
     bool init(ExWindow& window);
+    bool isSelectable(const ExPoint& pt) noexcept override;
     void showModal(ExWindow& window, int x, int y);
 };
 

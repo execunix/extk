@@ -29,18 +29,18 @@ bin=./out/dbg/extkbldr_x11_x64_a.bin
 
 [EditorView::applyAttr()](../../../../extkbldr/src/editwin.cpp) receives a name and a string value from sources such as a field’s `onCommit` or a switch’s `Change`. It rejects edits in test mode. If a widget is the source of a project link, remove the link on the Callbacks tab before changing its ID or adding an `onClick` handler.
 
-A single selection goes to [UiEditor::setAttr()](../../../../extkbldr/src/editor.cpp). A multiple selection goes to `setAttrs()`. Follow these checks for a single widget.
+A single selection goes to [UiEditor::setAttr()](../../../../extkbldr/src/editor.cpp). A multiple selection goes to `setAttrs()`. Regardless of selection order, `rebuildInspector()` shows only properties with the same name and type on all selected widgets. Follow these checks for a single widget.
 
 | Input | Check | What a failure means |
 | --- | --- | --- |
-| Node and class | `node()` and `classOf()` locate the target. An unchanged value returns immediately. | Select the widget again if its path is invalid. |
+| Node and class | `node()` and `classOf()` locate the target. An empty value returns immediately only if the attribute is absent. Other values return immediately if unchanged. | Select the widget again if its path is invalid. |
 | Event | `exEventFromAttr()` classifies it, then `hasEvent()` and `exIsIdentifier()` check support and syntax. | A hyphen in a handler name such as `apply-clicked` is invalid. |
 | Property | `findProp()` looks up its definition and `exParseValue()` checks the type. | The required root `w` and `h` cannot be cleared. |
 | ID | Check identifier syntax and search the document’s list of IDs. | Even children of different parents need unique IDs in one document. |
 
 In [demo.xml](../../../../extkbldr/ui/demo.xml), `<Image id="photo" …/>` inside `<Resources>` registers a resource. On the screen, `<Image id="preview" …/>` and `<Label id="title" …/>` both create `ExLabel` widgets. The `preview` widget displays `photo`. Set `src` to `photo` and `fit` to `contain` on `title` to display the title over the image. Clear `src` to show just the title. The [XML button](../api/ClassHierarchy.md#palette-and-xml-tags) `btnApply` is an `ExXmlButton`, which supports neither `src` nor `fit`.
 
-An empty value removes an optional attribute so its default applies. On failure the view sets `needPanels` to show the document value again on the next frame.
+An empty value removes an optional attribute so its default applies. For example, `anchor=""` leaves all edges free. Press × to remove the attribute and restore `left,top`. On failure the view sets `needPanels` to show the document value again on the next frame.
 
 ## Restore an entire document
 
@@ -50,7 +50,9 @@ The editor captures `before = toXml()` immediately before mutating an attribute.
 
 ## Distinguish a save conflict from a validation error
 
-[UiEditor::save()](../../../../extkbldr/src/editor.cpp) distinguishes edits in the editor from changes on disk. It compares the current document with `savedXml`, the serialized state at the last save. `originalXml` holds the original bytes read from disk. When saving an existing standalone screen back to the same file, an external change or deletion stops the write. Use `Ctrl+Shift+S` to preserve the work under a different name.
+[UiEditor::save()](../../../../extkbldr/src/editor.cpp) distinguishes edits in the editor from changes on disk. It compares the current document with `savedXml`, the serialized state at the last save. `originalXml` holds the exact bytes from the last load or save. When saving an existing standalone screen back to the same file, an external change or deletion stops the write. Use `Ctrl+Shift+S` to preserve the work under a different name.
+
+If you specify a new path with `edit new.xml`, `hasDiskCopy()` remains false until the first save. Even before any edits, pressing `Ctrl+G` saves the XML before generating code. If a file appears at that path in the meantime, the editor asks before overwriting it. Saving to another folder reloads resources with relative paths from the new folder in the design view.
 
 This [duplicate ID fixture](../../../../extkbldr/test/bad/duplicate_id.xml) fails even without external changes. The checker reports the second `a` at line 4 and exits with status 1.
 

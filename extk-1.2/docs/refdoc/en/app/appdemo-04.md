@@ -39,6 +39,8 @@ Enter → showPopup(NULL) → PostMessage(WM_COMMAND) → onHandler()
 
 `MoveTable::fill()` walks enabled siblings to find the first, last, previous, and next items, with wraparound at the ends. `showPopup()` removes popups that are no longer on the current path from the front of `popList`. The first popup opens below the bar and the next one to the right of its parent item. When `Esc` closes the menu, `menuFocus()` restores the focus saved in `oldFocus`.
 
+Moving between items in the same popup changes the highlight on the previous and current items. `showPopup()` requests a redraw of the parent item only when it closes the popup opened by that item.
+
 ## Open and close Setup
 
 1. Click `Setup`, the second button on the left. The dialog opens on the `TCP` tab the first time. Drag the title bar inside the teal border to move the dialog.
@@ -50,6 +52,10 @@ Enter → showPopup(NULL) → PostMessage(WM_COMMAND) → onHandler()
 ![The Setup dialog with a teal border and a close icon at the top right](img/appdemo-setup.png)
 
 [WndMain](../../../../appdemo/src/view/wndmain.cpp) initializes `WgtSetup` and its children and registers the window filter and handler at startup. Each [showModal()](../../../../appdemo/src/view/wgtsetup.cpp) call registers a local `ExModalCtrl`, attaches the existing widget, and filters pending mouse messages for this window.
+
+Clicking the menu bar while `Setup` is open leaves the menu closed. When the dialog opens or moves, or when the main window changes size, `moveWithin()` calls `setSelect()` to extend the input area to all four edges of the window. The child widgets receive input first. The dialog blocks input to underlying widgets everywhere else. `WgtMenu::onFilter()` also skips the menu search while the dialog is open.
+
+`WgtPage1::adjust()` redraws the row whose value changed. Moving the selection updates the previous and current rows. Turning the stress test on or off also updates the status text.
 
 In this app, `exWatchDisp` points to `gWatchGui`. Only the watch assigned to the GUI thread can enter a modal loop. To request a dialog from the Main Watch, use `gWatchGui.post()`. [gWatchGui.runModal()](../api/ExWatch.md#beginmodal) processes input and drawing. When the close callback answers with `gWatchGui.endModal()`, the loop returns and the caller hides and detaches the widget. Reopening uses the same widget and a fresh handle.
 

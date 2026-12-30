@@ -44,6 +44,8 @@ The window's `onFilter()` routes wheel input to the active dialog's `onWheel()`.
 
 Press a row, drag at least one row height, return to the starting point, and release. `onRow()` divides the displacement from the press point by the row height. Once this produces a nonzero step, `drag_moved` stays set so the click on release cannot change the selection.
 
+Drag the popup title to move the list view and buttons with the panel. [`PopupDrag::movePane()`](../../../../appdemo2/src/view/popupdrag.cpp) moves the child widgets with [`setPos()`](../api/ExWidget.md#setpos) and calls [`damage()`](../api/ExWidget.md#damage) to mark the area to redraw. The old and new panel areas include the border. If they overlap, the app redraws their bounding box. Otherwise, it redraws each area separately. Several moves in one frame can split the update region into bands. When those bands cover the entire panel, [`drawModalPane()`](../../../../appdemo2/src/view/drawing.cpp) uses the panel rectangle as a single clip for its title and labels. Opening or closing the popup redraws the whole window to dim or restore the background.
+
 ## Close the modal and restore focus
 
 `askModal()` calls `exec(gWatchGui, &btn_ok)` to start a nested event loop. The popup's `onKeyDown()` passes navigation keys to the list view first. Tab and the left and right arrows move between the response buttons. [`ExDialog::onKeyDown()`](../../../../libex2/exux/exdialog.cpp) uses Enter to activate the focused button and tries the default button if activation fails.

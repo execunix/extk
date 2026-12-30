@@ -14,6 +14,13 @@
 #include <initializer_list>
 #include <iterator>
 #include <set>
+#ifdef WIN32
+#include <windows.h>
+#elif defined(__linux__)
+#include <cerrno>
+#include <cstdio>
+#include <fcntl.h>
+#endif
 
 namespace {
 
@@ -231,6 +238,28 @@ bool exWriteTextFile(const std::string& file, const std::string& text, std::stri
     if (!saveDestination(file, dest, err)) return false;
     StagedWrite write(dest);
     return write.write(text, err, false) && write.commit(err);
+}
+
+bool exCreateTextFile(const std::string& file, const std::string& text, std::string& err) {
+    err.clear();
+    if (!validFileName(file)) return fail(err, file, 1, "invalid file name");
+    // Keep the last path component intact. Even a newly created symlink is a conflict.
+    StagedWrite write(fs::u8path(file));
+    if (!write.write(text, err, false)) return false;
+    std::error_code ec;
+#ifdef WIN32
+    if (!MoveFileW(write.temp.c_str(), write.dest.c_str())) {
+        ec = std::error_code(GetLastError(), std::system_category());
+    }
+#else
+#if defined(__linux__) && defined(RENAME_NOREPLACE)
+    if (renameat2(AT_FDCWD, write.temp.c_str(), AT_FDCWD, write.dest.c_str(), RENAME_NOREPLACE) == 0) return true;
+    if (errno != ENOSYS && errno != EINVAL && errno != EOPNOTSUPP) ec = std::error_code(errno, std::generic_category());
+#endif
+    // link() never replaces a file. StagedWrite removes the temporary name.
+    if (!ec) fs::create_hard_link(write.temp, write.dest, ec);
+#endif
+    return !ec || fail(err, file, 1, "cannot create new file: " + ec.message());
 }
 
 bool exWriteTextFiles(const std::vector<ExTextFile>& files, std::string& err) {

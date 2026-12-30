@@ -78,15 +78,29 @@ bool FileDialog::start(bool save, const std::string& initial, Done done, const s
     ofn.lpstrTitle = title.c_str();
     ofn.lpstrDefExt = save && !extension.empty() ? extension.c_str() : nullptr;
     ofn.Flags = OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR | OFN_EXPLORER;
-    ofn.Flags |= save ? OFN_OVERWRITEPROMPT : OFN_FILEMUSTEXIST;
+    if (!save) ofn.Flags |= OFN_FILEMUSTEXIST;
     impl->open = true;
-    const BOOL ok = save ? GetSaveFileNameW(&ofn) : GetOpenFileNameW(&ofn);
-    impl->open = false;
-    if (done) {
-        std::string selected;
-        const bool accepted = ok && exWideToUtf8(file.c_str(), selected);
-        done(accepted, selected);
+    Result result = Result::Cancel;
+    std::string selected;
+    while (save ? GetSaveFileNameW(&ofn) : GetOpenFileNameW(&ofn)) {
+        if (!exWideToUtf8(file.c_str(), selected)) break;
+        if (!save || GetFileAttributesW(file.c_str()) == INVALID_FILE_ATTRIBUTES) {
+            result = Result::Select;
+            break;
+        }
+        // OFN_OVERWRITEPROMPT does not tell us whether the user saw a prompt.
+        // Only an explicit confirmation may bypass exclusive creation.
+        const std::wstring prompt = std::wstring(file.c_str()) +
+            L"\n\n\ub36e\uc5b4\uc4f0\uc2dc\uaca0\uc2b5\ub2c8\uae4c?";
+        const int answer = MessageBoxW(ofn.hwndOwner, prompt.c_str(), title.c_str(),
+                                       MB_YESNOCANCEL | MB_ICONWARNING | MB_DEFBUTTON2);
+        if (answer == IDNO) continue;
+        if (answer == IDYES) result = Result::Overwrite;
+        break;
     }
+    impl->open = false;
+    if (result == Result::Cancel) selected.clear();
+    if (done) done(result, selected);
     return true;
 }
 

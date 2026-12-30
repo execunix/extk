@@ -49,7 +49,173 @@ static void expect(bool cond, const char* what) {
     }
 }
 
+static void testStubNames() {
+    ExModel model;
+    expect(ExModel::parseString(R"(<Screen w="80" h="60"><Button w="40" h="20" onClick="save"/></Screen>)",
+                                "", model), "parse handler name fixture");
+    std::vector<ExCodegenFile> files;
+    ExCodegenOptions opt;
+    opt.mainFile = true;
+    std::string err;
+    for (const char* name : {"screen", "window", "status", "keyPress", "focusIn", "expose", "xImage", "xEvent"}) {
+        opt.baseName = name;
+        const std::string cls = ExCodegen::pascalCase(name) + "Form";
+        expect(ExCodegen::generate(model, opt, files, err) && files.size() == 5 &&
+               files[2].content.find("class " + cls + " : public " + cls + "Ui") != std::string::npos &&
+               files[3].content.find("void " + cls + "::save(") != std::string::npos &&
+               files[4].content.find("class " + cls + " ui;") != std::string::npos,
+               "default screen names avoid X11 symbols in all outputs");
+        opt.stub = false;
+        std::vector<ExCodegenFile> ui;
+        expect(ExCodegen::generate(model, opt, ui, err) && ui.size() == 3 && files.size() == 5 &&
+               ui[0].content == files[0].content && ui[1].content == files[1].content &&
+               ui[2].content.find("class " + cls + "Ui ui;") != std::string::npos,
+               "regenerating without stubs keeps the same UI class and uses it in main");
+        opt.stub = true;
+    }
+    opt.stub = false;
+    opt.className = "Screen";
+    expect(ExCodegen::generate(model, opt, files, err) && files.size() == 3 &&
+           files[0].content.find("class ScreenUi {") != std::string::npos,
+           "an explicit name without a stub only declares the suffixed UI class");
+    opt.stub = true;
+    for (const char* name : {"Screen", "Window", "Status", "KeyPress", "FocusIn", "Expose", "XImage", "XEvent", "save"}) {
+        opt.className = name;
+        expect(!ExCodegen::generate(model, opt, files, err) && files.empty() && !err.empty(),
+               "reject explicit class conflicts before writing");
+    }
+    opt.className = "Form";
+    expect(ExModel::parseString(R"(<Screen w="80" h="60"><Button w="40" h="20" onClick="FormUi"/></Screen>)",
+                                "", model) && !ExCodegen::generate(model, opt, files, err) && files.empty(),
+           "a handler cannot be named after the generated UI class");
+    expect(ExModel::parseString(R"(<Screen w="80" h="60"><Button w="40" h="20" onClick="Status"/></Screen>)",
+                                "", model) && !ExCodegen::generate(model, opt, files, err) && files.empty(),
+           "a handler cannot be named after an X11 macro");
+    expect(ExModel::parseString(R"(<Screen w="80" h="60"><Button id="None" w="40" h="20"/></Screen>)",
+                                "", model) && !ExCodegen::generate(model, opt, files, err) && files.empty(),
+           "a member cannot be named after an X11 macro");
+    expect(ExModel::parseString(R"(<Screen w="80" h="60"><Button id="Expose" w="40" h="20"/></Screen>)",
+                                "", model) && !ExCodegen::generate(model, opt, files, err) && files.empty(),
+           "an X11 event macro cannot be a widget id");
+    expect(ExModel::parseString(R"(<Screen w="80" h="60"><Button onClick="FocusIn" w="40" h="20"/></Screen>)",
+                                "", model) && !ExCodegen::generate(model, opt, files, err) && files.empty(),
+           "an X11 event macro cannot be a handler");
+}
+
+static void testStubMerge() {
+    const ExCodegenFile source{"form.cpp", "", true, ExCodegenFile::StubSource, "Form", {"save", "load"}};
+    const std::string custom = R"cpp(// Next, define Form::save()
+/* void Form::save(ExBasic&, int32) {} */
+const char* example = "void Form::save(ExBasic&, int32) {}";
+const char* raw = R"ex("void Form::save(ExBasic&, int32) {}")ex";
+void Other::save(ExBasic&, int32) {}
+void Form::save() {}
+void Form::save(ExBasic&&, int32) {}
+void Form::save(ExBasic&, int32&) {}
+void Form::save(ExBasic&, const int32&) {}
+void Form::save(ExBasic&, int32*) {}
+void Form::save(ExBasic&, int unsigned) {}
+void Form::save(ExBasic&, [[maybe_unused]] int32* value) {}
+void Form::load(ExBasic& widget, int32 number) {
+    Form::save(widget, number);
+}
+)cpp";
+    std::string text = custom;
+    const auto added = ExCodegen::mergeStub(source, text);
+    expect(added == std::vector<std::string>{"save"} && text.compare(0, custom.size(), custom) == 0 &&
+           text.find("void Form::save(ExBasic& sender, int32 value) {", custom.size()) != std::string::npos,
+           "comments, strings, other classes, overloads and calls are not handler implementations");
+    const std::string merged = text;
+    expect(ExCodegen::mergeStub(source, text).empty() && text == merged,
+           "a repeated merge preserves the existing definitions");
+
+    const ExCodegenFile header{"form.h", "", true, ExCodegenFile::StubHeader, "Form", {"save", "load"}};
+    for (const char* args : {"ExBasic&, int32 const value", "ExBasic&, const int32 value",
+                             "ExBasic&, int32 const", "ExBasic&, const int32",
+                             "ExBasic&, std::int32_t const number", "ExBasic&, const ::int32 value",
+                             "ExBasic& sender, [[maybe_unused]] int32 value",
+                             "[[maybe_unused]] ExBasic& sender, int32 value [[maybe_unused]]",
+                             "[[maybe_unused]] ExBasic&, [[maybe_unused]] const int32",
+                             R"(ExBasic&, [[custom::attr("]]", a[1])]] [[maybe_unused]] int32 value)"}) {
+        const std::string params = std::string("(") + args + ")";
+        const std::string declarations = "class Form : public FormUi { void save" + params +
+                                         " override; void load(ExBasic&, int32) override; };";
+        const std::string definitions = "void Form::save" + params + " {}\nvoid Form::load(ExBasic&, int32) {}\n";
+        std::string h = declarations, cpp = definitions;
+        expect(ExCodegen::mergeStub(header, h).empty() && h == declarations &&
+               ExCodegen::mergeStub(source, cpp).empty() && cpp == definitions,
+               "parameter attributes and top-level const preserve declarations and definitions");
+    }
+}
+
 #ifdef __linux__
+static void testStubOwnership(const std::string& path) {
+    const std::string file = exJoinPath(exDirName(path), "stub_sync");
+    const std::string header = file + ".h", source = file + ".cpp";
+    const auto read = [](const std::string& name) {
+        std::ifstream in(name);
+        return std::string(std::istreambuf_iterator<char>(in), {});
+    };
+    ExModel model;
+    std::vector<ExCodegenFile> files;
+    ExCodegenResult result;
+    ExCodegenOptions opt;
+    opt.outDir = exDirName(path);
+    opt.baseName = "stub_sync";
+    std::string err;
+    expect(ExModel::parseString(R"(<Screen w="80" h="60"><Button w="40" h="20" onClick="save"/></Screen>)",
+                                "", model) && ExCodegen::generate(model, opt, files, err),
+           "prepare output ownership fixture");
+    const std::string unrelated = "int app_state = 0;\n// void StubSync::save(ExBasic&, int32) {}\n";
+    const std::string original = read(file + "_ui.h");
+    expect(exWriteTextFile(source, unrelated, err) && !ExCodegen::write(files, opt, result, err) &&
+           err.find("output conflict") != std::string::npos && read(source) == unrelated &&
+           result.written.empty() && read(file + "_ui.h") == original,
+           "a same-named unrelated source stops the whole write");
+    const std::string include = "#include \"stub_sync.h\"\n";
+    const std::string wrongClass = "// class StubSync : public StubSyncUi {};\nclass StubSyncOther {};\n";
+    expect(exWriteTextFile(header, wrongClass, err) && exWriteTextFile(source, include, err) &&
+           !ExCodegen::write(files, opt, result, err) && read(header) == wrongClass && read(source) == include,
+           "an unrelated header cannot authorize a legacy stub");
+    const std::string legacy = "#include \"stub_sync_ui.h\"\nclass StubSync : public StubSyncUi {\n"
+                               "    // void save(ExBasic&, int32);\n    int state = 4;\n};\n";
+    expect(exWriteTextFile(header, legacy, err) && ExCodegen::write(files, opt, result, err) &&
+           result.updated.size() == 2 && read(header).find("int state = 4;") != std::string::npos &&
+           read(header).find("void save(ExBasic& sender, int32 value) override;") != std::string::npos &&
+           read(source).find("void StubSync::save(") != std::string::npos,
+           "merge a matching markerless source and header without losing custom code");
+    opt.force = true;
+    expect(exWriteTextFile(source, unrelated, err) && ExCodegen::write(files, opt, result, err) &&
+           read(source) == files[3].content, "force can replace an unrelated source");
+    opt.force = false;
+    opt.className = "Changed";
+    const std::string ui = read(file + "_ui.h");
+    expect(ExCodegen::generate(model, opt, files, err) && !ExCodegen::write(files, opt, result, err) &&
+           err.find("Changed") != std::string::npos && read(file + "_ui.h") == ui,
+           "a matching document marker cannot authorize an incompatible class change");
+
+    // An explicit name recreates the UI-only files produced before X11 name adjustment.
+    opt.baseName = "screen";
+    opt.className = "Screen";
+    opt.stub = false;
+    opt.mainFile = true;
+    opt.force = true;
+    expect(ExCodegen::generate(model, opt, files, err) && ExCodegen::write(files, opt, result, err),
+           "create a legacy UI-only screen");
+    const auto entry = exJoinPath(opt.outDir, "screen_main.cpp");
+    const auto oldEntry = read(entry);
+    expect(oldEntry.find("class ScreenUi ui;") != std::string::npos, "legacy entry uses an elaborated class name");
+    opt.className.clear();
+    opt.force = false;
+    for (const bool mainFile : {true, false}) {
+        opt.mainFile = mainFile;
+        expect(ExCodegen::generate(model, opt, files, err) && ExCodegen::write(files, opt, result, err) &&
+               files[0].content.find("class ScreenUi ") == std::string::npos &&
+               read(files[0].path).find("class ScreenUi : public ScreenFormUi {};") != std::string::npos &&
+               read(entry) == oldEntry, "keep the old UI type for the preserved entry across regenerations");
+    }
+}
+
 static void testWriteFailure(const std::string& path) {
     const std::string code = "void Demo::myCustomerCode() { /* keep this code */ }\n";
     std::string err;
@@ -352,7 +518,10 @@ int main(int argc, char* argv[]) {
     testSelection(argv[3]);
     testLiveIds(win);
     testReplacement(win);
+    testStubNames();
+    testStubMerge();
 #ifdef __linux__
+    testStubOwnership(argv[2]);
     testWriteFailure(std::string(argv[2]) + ".cpp");
 #endif
     (void)win->destroy();

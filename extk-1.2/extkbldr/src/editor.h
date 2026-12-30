@@ -46,10 +46,12 @@ public:
     // document
     void newDocument(int32 w = 800, int32 h = 480);
     bool load(const std::string& file, std::string& err);
-    bool save(const std::string& file, std::string& err); // "" keeps the current path
+    bool save(const std::string& file, std::string& err, bool overwrite = false); // "" keeps the current path
     std::string toXml() const;
     const std::string& getPath() const noexcept { return path; }
     void setPath(const std::string& p) { path = p; originalXml.clear(); }
+    // A valid Screen always has nonempty XML, even before the first edit.
+    bool hasDiskCopy() const noexcept { return !originalXml.empty(); }
     std::string baseDir() const;
     bool isModified() const { return toXml() != savedXml; }
     void markSaved() { savedXml = originalXml = toXml(); } // project save persisted this screen

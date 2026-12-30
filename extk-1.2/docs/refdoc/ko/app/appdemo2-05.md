@@ -24,6 +24,8 @@ Linux x86-64의 X11 세션에서 `extk-1.2/`의 [앱 실행 안내](appdemo2.md#
 
 A의 이름 필드에서 F6으로 **두벌식**을 선택하고 화면 자판의 ㅎ, ㅏ, ㄴ, ㄱ, ㅡ, ㄹ(영문 `gksrmf`)을 눌러주세요. 마지막 글자에 밑줄이 있는 상태에서 지우기를 한 번 누르면 `한그`가 됩니다. ㄹ을 다시 누르고 End로 조합을 확정한 뒤 Backspace를 누르면 `한`이 남습니다. ㄱ, ㅡ, ㄹ을 다시 입력해주세요.
 
+영문과 두벌식은 키 배치가 같아 전환할 때 키의 위치를 유지하고 글자와 선택 표시를 바꿉니다. 천지인으로 바꾸거나 천지인에서 다른 모드로 전환하면 [`WgtUserEdit::setMode()`](../../../../appdemo2/src/view/wgtuseredit.cpp)가 `layoutKeys()`로 문자 키만 다시 배치합니다.
+
 [`WgtUserEdit::inputCharacter()`](../../../../appdemo2/src/view/wgtuseredit.cpp)는 자모 하나를 [`ExHangulInput::inputJamo()`](../../../../libex2/exux/exhangulinput.cpp)에 넘깁니다. `dispatch()`가 보낸 글자를 `NameField::textInput()`이 받습니다. 확정한 글자(`Commit`)는 UTF-8 문자열 `draft_name`에 넣고, 조합 중인 글자(`Preedit`)는 `preview`에 두어 커서 위치에 그립니다.
 
 `backspace()`는 조합 중이면 한 단계를 되돌립니다. 확정 후에는 [`exPrevGrapheme()`](../../../../libex2/exux/extextlayout.cpp)으로 이전 문자 경계를 찾아 그 구간의 바이트를 지웁니다. [이름 검증](../../../../appdemo2/src/env.cpp)은 출력 가능한 ASCII와 지원하는 한글 자모·완성형을 합해 32개 코드 포인트까지 허용합니다. 공백만 입력한 이름은 저장할 수 없습니다.

@@ -96,7 +96,7 @@ This example checks **region accumulation** without changing the content or send
 | `unlinkParent()` | Reordering siblings with `toFront()` or `toBack()` adds only the overlap with siblings the widget passes to the update request. | In `exercise()`, a frame that changes only the stacking order updates just the 10 × 10 pixel overlap between the panels. Preserve regions from any other changes in the same frame. |
 | `setPos()` and `Culling4ST::layer()` | Skip move processing for a child if both its relative position and its computed origin are unchanged. A panel with a dedicated canvas can reuse its pixels after a move if the image covers the new extent and the panel has no pending recalculation or update. | Distinguish [the background inside the dedicated image from the region to composite onto the parent](05_ExRender_Advanced_Guide.md#2-canvas-ownership-and-draw-callbacks). The `copyRgn` copied to the parent includes pixels drawn by opaque children. |
 | `Drawing4ST` | Clears the changed part of the dedicated image first. `drawWidget()` only finds the actual intersection when the outer boundary overlaps and executes callback without being empty. | Repeating the same translucent region as `testTranslucent()` should not accumulate the color of the previous frame. |
-| `addUpdateRegion()` | If there are more than two squares in the target canvas and one new square is completely included in that area, omit the combination. When the target is one, [`ExRegion::combine()`](../../../libex2/extk/exregion.cpp) handles the containing relationship. | Keep checking the ancestor canvas even after the child's duplicate determination. `testRender()` The last test will restore one missing parent while maintaining the two rectangles of the child. |
+| `addUpdateRegion()` | If the canvas has at least two pending rectangles and their union fully contains the incoming rectangle, skip the merge. For a single pending rectangle, [`ExRegion::combine()`](../../../libex2/extk/exregion.cpp) checks containment. | The check continues on ancestor canvases. The final check in `testRender()` restores a missing rectangle on the parent while keeping both rectangles on the child. |
 
 The third request in [Two indicator examples](#1-inspecting-the-update-region) above corresponds to the last row. `damage(clip)` passes a valid window coordinate area and does not set `Ex_Damaged`. Therefore, the second light can be added to the same frame, and the area does not increase if the first light is requested again.
 
@@ -124,6 +124,24 @@ Multiple changes that should be displayed at the same time should be processed t
 | [`appdemo2`](../../../appdemo2/src/lcdout.cpp) | Create a clip from Linux to `painted.boxes` and draw it at once. X11 calls `XPutImage()` for every square in `blit_x11()`. Windows calls `InvalidateRect()` for each square. |
 
 At 4 bytes per pixel, sending the two rectangles separately in this example takes 96 bytes. Sending their bounding rectangle takes 1,456 bytes. Measure actual transfer volume and call duration on each device.
+
+#### 3.2.1. When to group updates on a complex screen
+
+Moving the highlight down one command in an `extkbldr` menu changes the previous and new rows. Pressing `Ctrl++` on the Design tab changes the font size of buttons, labels, and fields in the toolbar and side panels together. Both operations fit in a single frame, but each calls for a different update region.
+
+| What changes | How to request updates | Why |
+| --- | --- | --- |
+| [Menu highlight](../../../extkbldr/src/editwin.cpp) | `EditorMenuBar::setFocusRow()` requests the previous and new rows separately. | Jumping with `Home` or `End` leaves the intervening rows untouched. |
+| [Text size in a panel](../../../extkbldr/src/workbench.cpp) | For each visible panel, `EditorView::changeFontSize()` calls `child->damage(child->getBox())` before `shiftFonts()` updates its children. | Each panel contains the smaller requests. The preview keeps the document's font sizes and stays outside the update. |
+| [Popup position](../../../appdemo2/src/view/popupdrag.cpp) | `PopupDrag::movePane()` includes the border in the old and new panel areas. It requests one bounding box if the areas overlap and separate updates otherwise. When several update rectangles cover the entire panel, [`drawModalPane()`](../../../appdemo2/src/view/drawing.cpp) clips text to the panel rectangle. | The title stays intact even after several moves in one frame. Separate updates on long moves leave the background between the two areas untouched. |
+
+**Request the panel first** because [`ExRegion`](../../refdoc/en/api/ExRegion.md#exregion) stores a union of nonoverlapping rectangles. Updating labels of different heights and spacing one by one can split a region into many horizontal bands. Each merge takes time and storage for intermediate results. Adding the whole panel at the end still incurs those earlier costs.
+
+For a panel with fixed geometry, [`panel.damage(panel.getBox())`](../../refdoc/en/api/ExWidget.md#damage) registers the panel rectangle in window coordinates. Subsequent child rectangles fully contained in that region on the same canvas do not split it further. Keep the children's property updates and redraw requests in place. Apply this sequence outside [drawing callbacks](../../refdoc/en/api/ExCallback.md#exdrawfunc).
+
+The largest block in the current shared pool holds 256 rectangles. Inputs and intermediate results need storage at the same time, so even a smaller final region can exhaust the pool. [`testFrameRecovery()`](../../../libex2/exux/tests/render.cpp) requests 257 disjoint single-pixel rectangles and verifies that the renderer discards the frame when the pool cannot supply a block and restores the whole screen on the next render. Overflow of separately bound fixed storage depends on [how the renderer uses the region](../../refdoc/en/api/ExRender.md#render).
+
+To choose how much to group, run [`render(painted)`](../../refdoc/en/api/ExWindow.md#render) with the same input for each strategy. For frames that return zero, compare `painted.n_boxes`, the sum of the rectangle areas, and drawing time. When a large gap separates the updates, as with the [two indicators in Section 1](#1-inspecting-the-update-region), keeping them separate reduces the number of pixels to copy.
 
 ### 3.3. Preserving draw order and transparency
 

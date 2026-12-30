@@ -52,7 +52,7 @@ Start with the region [ExWindow::render()](../../refdoc/en/api/ExWindow.md#rende
 ## Performance and regression testing
 
 1. Run the movement and color change cases separately in the [performance example](03_ExRender_Performance_Guide.md). Compare the number of content draws and parent compositing operations, the extra buffer space, and the distribution of execution times.
-2. See [potential optimizations and how to test them](06_ExRender_Performance_Code_Recommendations.md) for the cost of updating two disjoint regions and the conditions under which each proposed change applies.
+2. See [potential optimizations and how to test them](06_ExRender_Performance_Code_Recommendations.md) to compare the cost of updating two disjoint regions with [grouping updates by panel](06_ExRender_Performance_Code_Recommendations.md#321-when-to-group-updates-on-a-complex-screen).
 3. Use [quality checks and release preparation](08_ExRender_Quality_Evaluation_And_Distribution_Guide.md) to select tests for memory canvases, X11 windows, and physical devices.
 4. [Bitmap design and rendering performance in ExImage and EXGL](09_ExRender_With_ExImage_And_EXGL.md) compares direct pixel access with drawing on a surface in terms of execution time, memory, and output. Section 2 illustrates the [class relationships and EXGL architecture](09_ExRender_With_ExImage_And_EXGL.md#2-eximage-api-and-exgl-architecture).
 

@@ -4,6 +4,21 @@
 
 [API 레퍼런스](ko/api/README.md) · [App 색인](ko/app/README.md) · [작업 메모](../../libex2/exux/workmemo.md)
 
+## 2026-12-31 · 생성 파일 보호와 편집기 입력
+
+- [extkbldr](ko/app/extkbldr.md#files)가 만드는 새 Makefile은 중간 파일을 `.<이름>.build/`에 저장하고 빌드와 `clean` 전에 실행 파일이 바뀌었는지 확인합니다. 편집기에서는 포인터 입력이 취소되면 드래그를 확정하지 않습니다.
+- [ExCodegen](ko/api/ExCodegen.md#write)은 기존 `ScreenUi` 진입점을 유지하고 `[[maybe_unused]]`를 붙인 매개변수를 인식합니다. 기본 클래스 이름을 정할 때 X11 이벤트 이름과 `XEvent`, `XImage`도 확인합니다.
+
+## 2026-12-30 · 메뉴와 팝업의 입력 범위
+
+- [ExComboBox](ko/api/ExComboBox.md#open)는 리스트뷰 크기로 팝업을 그리고 화면 안에서 바깥 클릭을 받습니다. 화면을 이동한 직후에도 새 위치에서 항목을 선택할 수 있습니다. `setGeometry()`로 화면 크기를 바꿔 앵커를 적용하면 리스트뷰를 상자 위에 둘지 아래에 둘지 다시 계산합니다.
+- [extkbldr](ko/app/extkbldr.md#controls)는 메뉴를 열어도 메뉴 막대에 포커스 테두리를 표시합니다. 항목 사이를 이동하면 이전 행과 새 행을 다시 그립니다.
+
+## 2026-12-29 · extkbldr 저장과 코드 생성
+
+- [extkbldr](ko/app/extkbldr.md#저장-충돌과-코드-생성)는 첫 저장 전에 같은 이름의 파일이 생기면 덮어쓸지 확인합니다. 프로젝트 파일이 외부에서 바뀌면 모듈 원문을 저장하기 전에 중단합니다. 한글 프로젝트 이름을 출력 경로에 유지하고 기존 파일의 원본 프로젝트를 확인합니다. 입력 XML과 빌드 산출물의 경로가 겹치면 `--force`를 지정해도 생성을 중단합니다.
+- [ExCodegen](ko/api/ExCodegen.md#excodegenoptions)은 X11과 충돌하는 기본 사용자 클래스 이름에 `Form`을 붙입니다. UI만 다시 생성해도 클래스 이름을 유지하며 `int32 const value`로 구현한 핸들러를 중복 생성하지 않습니다. 이전 헤더가 다른 클래스를 선언하면 별도 폴더에 다시 생성한 뒤 사용자 코드를 옮겨주세요.
+
 ## 2026-12-29 · 공용 위젯과 그리기, 메시지 전달
 
 - [ExDoc](ko/api/ClassHierarchy.md#libextk)은 현재 위젯 트리에서 ID를 찾습니다. `ExBasic::setId()`는 성공 여부를 반환하며 실패하면 이전 이름과 ID를 유지합니다. 자식 위젯을 만들지 못해도 이전 화면과 공유 리소스는 그대로 유지됩니다. [빌더](ko/app/extkbldr.md#description)의 `gen`을 다시 실행하면 XML 로더와 같은 순서로 속성과 최초 배치를 적용합니다.

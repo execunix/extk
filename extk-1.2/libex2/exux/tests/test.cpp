@@ -222,6 +222,115 @@ void testResourceInheritance()
     ExApp::collect();
 }
 
+void testComboPopup()
+{
+    Watch watch;
+    ExWindow window;
+    window.init("combo", 340, 250);
+    window.canvas = new ExCanvas;
+    assert(window.canvas->init(&window));
+    auto* const dialog = ExDialog::createBackdrop(&window);
+    assert(dialog);
+    dialog->setArea(ExRect(0, 0, 340, 250));
+    auto* const stage = ExPanel::create(dialog);
+    stage->setGeometry(20, 10, 230, 180);
+    auto* const screen = ExScreen::createIsolated(stage, ExRes::makeIsolated());
+    screen->setGeometry(10, 20, 260, 200);
+    auto* const other = ExComboBox::create(screen);
+    other->setGeometry(0, 0, 25, 25);
+    other->setItems("x|y");
+    auto* const combo = ExComboBox::create(screen);
+    combo->setGeometry(30, 20, 100, 24);
+    combo->setItems("a|b|c");
+    combo->setMaxVisible(2);
+    combo->setSelected(0);
+    assert(dialog->open(combo));
+    int changes = 0;
+    combo->on(ExEvent::Change, [&](ExBasic&, int32) { ++changes; });
+    uint32 stamp = 1000;
+    const auto pointer = [&](int32 type, int32 x, int32 y) {
+        if (type == WM_LBUTTONDOWN) stamp += 500;
+        ExMsg msg(None, type);
+        msg.pt.set(x, y);
+        msg.time = stamp;
+        ExCbInfo info(Ex_CbUnknown, 0U, &msg);
+        ProcWndEvent(&window, &info);
+    };
+    const auto click = [&](int32 x, int32 y) {
+        pointer(WM_LBUTTONDOWN, x, y);
+        pointer(WM_LBUTTONUP, x, y);
+    };
+    const auto popup = [&]() {
+        auto* const top = screen->getChildTail();
+        assert(top && ExIsBase<ExComboPopup>(top));
+        return static_cast<ExComboPopup*>(top);
+    };
+    ExRegion damage;
+    assert(!window.render(damage));
+    click(70, 55);
+    auto* layer = popup();
+    assert(layer->area == ExRect(30, 48, 100, 50));
+    assert(layer->getList()->area == ExRect(0, 0, 100, 50));
+    assert(window.getSelectable({70, 110}) == layer->getList());
+    assert(window.getSelectable({35, 37}) == layer);
+    assert(!window.render(damage));
+    assert(damage.contain(70, 110) && !damage.contain(35, 37));
+    assert(layer->isSelectContainPoint({35, 37}));
+    assert(window.getSelectable({249, 189}) == layer);
+    assert(window.getSelectable({250, 189}) == dialog && window.getSelectable({249, 190}) == dialog);
+    screen->setX(0); // move without a resize or a frame
+    assert(window.getSelectable({22, 37}) == layer && window.getSelectable({51, 80}) == layer->getList());
+    screen->setX(10);
+    assert(!window.render(damage));
+    click(35, 37);
+    assert(!combo->isOpen() && !other->isOpen() && !changes && window.getFocused() == combo);
+    assert(!window.render(damage) && !damage.contain(35, 37));
+
+    click(70, 55);
+    click(70, 110); // second row before another frame
+    assert(!combo->isOpen() && changes == 1 && combo->getSelected() == 1 && window.getFocused() == combo);
+    combo->setGeometry(30, 90, 100, 24);
+    combo->open();
+    layer = popup();
+    assert(layer->getY() == 118 && !window.render(damage));
+    screen->setSize(ExSize(180, 131));
+    assert(layer->getY() == 118); // direct widget resizing skips anchor layout
+    screen->setGeometry(10, 20, 180, 130);
+    assert(layer->getY() == 36 && window.getSelectable({70, 73}) == layer->getList());
+    assert(window.getSelectable({210, 32}) == dialog);
+    assert(!window.render(damage));
+    // A direct ExWidget resize bypasses anchor layout. Keep the newly exposed
+    // strip modal before and after culling.
+    screen->setSize(ExSize(220, 160));
+    assert(window.getSelectable({249, 189}) == layer);
+    assert(!window.render(damage));
+    assert(window.getSelectable({249, 189}) == layer && layer->isSelectContainPoint({249, 189}));
+    assert(window.getSelectable({250, 189}) == dialog);
+    click(70, 73);
+    assert(!combo->isOpen() && changes == 2 && !combo->getSelected());
+
+    // The screen can extend beyond its enclosing dialog or preview.
+    screen->setGeometry(10, 20, 260, 200);
+    combo->setGeometry(200, 20, 100, 24);
+    combo->open();
+    layer = popup();
+    assert(!window.render(damage));
+    assert(window.getSelectable({249, 80}) == layer->getList());
+    assert(window.getSelectable({250, 80}) == dialog);
+    pointer(WM_LBUTTONDOWN, 249, 110);
+    pointer(WM_LBUTTONUP, 260, 110); // inside the uncut second row, outside the stage
+    assert(combo->isOpen() && changes == 2 && combo->getSelected() == 0);
+    assert(!window.getCapture() && window.getFocused() == combo);
+    stage->setW(200); // the list is now completely clipped
+    assert(!window.render(damage));
+    click(35, 37);
+    assert(!combo->isOpen() && !other->isOpen() && changes == 2);
+    assert(dialog->isActive() && window.getFocused() == combo);
+    dialog->reject();
+    window.destroy();
+    ExApp::collect();
+}
+
 void testImageWidgets(const std::filesystem::path& dir)
 {
     ExModel model;
@@ -958,6 +1067,7 @@ int main()
     testExglColor();
     testExglGeometry();
     testResourceInheritance();
+    testComboPopup();
     testImageQuery();
     testMessageWakeups();
     testMessages();

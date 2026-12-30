@@ -39,6 +39,8 @@ Enter → showPopup(NULL) → PostMessage(WM_COMMAND) → onHandler()
 
 `MoveTable::fill()`은 활성화된 형제를 순회해 처음과 끝, 이전과 다음 항목을 찾고 양 끝을 연결합니다. `showPopup()`은 `popList` 앞에서 현재 경로에 필요 없는 팝업부터 제거합니다. 첫 팝업은 메뉴 아래에, 그다음 팝업은 부모 항목 오른쪽에 배치합니다. `Esc`로 메뉴를 닫으면 `menuFocus()`가 `oldFocus`에 저장해 둔 기존 포커스를 복원합니다.
 
+같은 팝업에서 항목을 옮기면 이전 항목과 새 항목의 강조 표시가 바뀝니다. `showPopup()`은 팝업을 닫을 때만 그 팝업을 연 상위 항목에 다시 그리기를 요청합니다.
+
 ## Setup을 열고 닫기
 
 1. 왼쪽 두 번째 버튼 `Setup`을 클릭해주세요. 처음 열면 `TCP` 탭이 보입니다. 청록색 테두리 안의 제목 표시줄을 끌어 대화상자를 옮겨보면 됩니다.
@@ -50,6 +52,10 @@ Enter → showPopup(NULL) → PostMessage(WM_COMMAND) → onHandler()
 ![Setup 대화상자의 청록색 테두리와 오른쪽 위 닫기 아이콘](img/appdemo-setup.png)
 
 [WndMain](../../../../appdemo/src/view/wndmain.cpp)은 초기화할 때 `WgtSetup`과 그 자식들을 준비하고 윈도우 필터와 핸들러를 등록합니다. [showModal()](../../../../appdemo/src/view/wgtsetup.cpp)은 매번 지역 `ExModalCtrl`을 등록하고 준비해 둔 위젯을 연결한 뒤 이 윈도우의 대기 중인 마우스 메시지를 걸러 냅니다.
+
+`Setup`이 열려 있을 때 메뉴바를 눌러도 메뉴가 열리지 않습니다. `moveWithin()`은 대화상자를 열거나 옮기거나 메인 윈도우의 크기가 바뀔 때 `setSelect()`로 네 방향의 입력 범위를 윈도우 가장자리까지 넓힙니다. 자식 위젯이 먼저 입력을 받고, 나머지 영역에서는 대화상자가 뒤쪽 위젯으로 가는 입력을 막습니다. `WgtMenu::onFilter()`도 이때는 메뉴를 검색하지 않습니다.
+
+`WgtPage1::adjust()`는 값이 바뀐 행을 다시 그립니다. 선택을 옮기면 이전 행과 새 행을, 부하 시험을 켜거나 끄면 상태 문구도 함께 갱신합니다.
 
 이 앱에서 `exWatchDisp`는 `gWatchGui`를 가리킵니다. GUI 스레드의 워치만 모달 루프에 진입하므로 Main Watch에서는 `gWatchGui.post()`로 열기를 요청합니다. [gWatchGui.runModal()](../api/ExWatch.md#beginmodal)이 입력과 그리기를 처리합니다. 닫기 콜백이 `gWatchGui.endModal()`로 응답하면 루프에서 돌아와 위젯을 숨기고 트리에서 분리합니다. 다음에 열 때는 같은 위젯과 새 핸들을 사용합니다.
 

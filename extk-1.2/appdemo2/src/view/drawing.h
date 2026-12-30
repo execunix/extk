@@ -59,8 +59,8 @@ void drawPane(AppGl& cr, const AppGl::Rect& rc, const float64 radius,
 // Use the same radius and fill as drawPane, in widget-local coordinates.
 void setPaneOpaque(ExWidget& widget, int32 radius, const AppGl::Color& fill);
 
-// Draw a translucent modal panel over the scene, with a scrim outside it.
-void drawModalPane(AppGl& cr, const AppGl::Rect& bounds, const AppGl::Rect& pane);
+// Use a fresh context clipped to damage. The remaining text belongs inside the panel.
+void drawModalPane(AppGl& cr, const AppGl::Rect& bounds, const ExRect& dialog, const ExRegion* damage);
 
 // A push button: a vertical gradient, a border that shows the focus, and the
 // text centered on top. Pass nullptr to use the widget name as the text.

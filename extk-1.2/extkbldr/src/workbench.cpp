@@ -207,6 +207,7 @@ void EditorView::buildWorkbench() {
     textTab = DocumentTab::create(pnlTool, true);
     textTab->on(ExEvent::Click, [this](ExBasic&, int32 close) {
         if (close) closeText();
+        else if (!textEditor->path().empty()) openText(textEditor->path());
         else if (commitFocused()) activateText();
     });
     textEditor = TextEditor::create(chromeRoot);
@@ -571,11 +572,8 @@ void EditorView::showDesigner() {
 
 void EditorView::refreshText() {
     if (!hasText || textEditor->isDirty() || !ownsDesignPath(textEditor->path())) return;
-    const int32 line = textEditor->line();
-    const int32 col = textEditor->column();
     std::string err;
-    if (textEditor->loadFile(textEditor->path(), err)) textEditor->goTo(line, col);
-    else status(err, true);
+    if (!textEditor->loadFile(textEditor->path(), err)) status(err, true);
 }
 
 void EditorView::activateText() {
@@ -628,10 +626,11 @@ bool EditorView::openText(const std::string& path, int32 line, int32 column) {
         status("같은 파일을 텍스트로 편집하려면 화면 설계를 먼저 저장하세요.", true);
         return false;
     }
-    if (!hasText || !sameWorkFile(path, textEditor->path())) {
-        if (!replaceText("open:" + path)) return false;
+    const bool same = hasText && sameWorkFile(path, textEditor->path());
+    if (!same && !replaceText("open:" + path)) return false;
+    if (!same || !textEditor->isDirty()) {
         std::string error;
-        if (!textEditor->loadFile(path, error)) {
+        if (!textEditor->loadFile(same ? textEditor->path() : path, error)) {
             status(error, true);
             return false;
         }
@@ -654,13 +653,13 @@ bool EditorView::chooseFile(const std::string& path) {
 
 void EditorView::saveTextAs() {
     const auto initial = textEditor->path().empty() ? exJoinPath(workDir, "untitled.txt") : textEditor->path();
-    if (!fileDlg.start(true, initial, [this](bool chosen, const std::string& name) {
-        if (chosen) saveText(name);
+    if (!fileDlg.start(true, initial, [this](FileDialog::Result result, const std::string& name) {
+        if (result != FileDialog::Result::Cancel) saveText(name, result == FileDialog::Result::Overwrite);
         else status("저장을 취소했습니다.");
     }, "")) status("저장 대화상자를 열 수 없습니다.", true);
 }
 
-bool EditorView::saveText(const std::string& path) {
+bool EditorView::saveText(const std::string& path, bool overwrite) {
     std::string error;
     const bool reload = ownsDesignPath(path);
     if (reload) {
@@ -671,11 +670,12 @@ bool EditorView::saveText(const std::string& path) {
         // Never invalidate the mounted document. Check links against the edited
         // source before committing either a manifest or one of its screens.
         if (project) {
+            if (!checkManifest()) return false;
             ExProject checked;
-            const auto xml = sameWorkFile(path, project->path) ? textEditor->text() : project->toXml();
+            const auto& xml = sameWorkFile(path, project->path) ? textEditor->text() : manifestOnDisk;
             if (!ExProject::parse(xml, project->path, checked, error, [&](const std::string& file, std::string& data) {
                     const auto resolved = ExModel::resolve(exDirName(project->path), file);
-                    if (!sameWorkFile(path, resolved)) return readWorkText(resolved, data, error);
+                    if (!sameWorkFile(path, resolved)) return readDesignFile(resolved, data);
                     data = textEditor->text();
                     return true;
                 })) {
@@ -690,7 +690,7 @@ bool EditorView::saveText(const std::string& path) {
             }
         }
     }
-    if (!textEditor->saveFile(path, error)) {
+    if (!textEditor->saveFile(path, error, overwrite)) {
         status(error, true);
         return false;
     }
@@ -720,6 +720,9 @@ void EditorView::changeFontSize(int32 step) {
         // The preview and its widgets use the sizes specified by the document.
         for (auto* child = chromeRoot->getChildHead(); child; child = child->getBroNext()) {
             if (child == pnlDesign || child == textEditor || !ExIsBase<ExBasic>(child)) continue;
+            // Batch the labels in each pane before individual font updates
+            // fragment the frame's region into hundreds of small rectangles.
+            if (child->getChildHead() && child->isFlagVisible()) (void)child->damage(child->getBox());
             shiftFonts(static_cast<ExBasic*>(child), next - fontOffset);
         }
         fontOffset = next;

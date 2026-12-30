@@ -111,6 +111,12 @@ void printBuildLogTail(const std::string& path) {
     }
 }
 
+bool hasOptionValue(const char* cmd, int i, int argc, char* argv[]) {
+    if (i + 1 < argc && argv[i + 1][0] != '\0' && argv[i + 1][0] != '-') return true;
+    std::fprintf(stderr, "%s: %s requires a value\n", cmd, argv[i]);
+    return false;
+}
+
 int cmdBuildRun(int argc, char* argv[]) {
     if (argc < 3 || argv[2][0] == '\0') {
         usage();
@@ -126,10 +132,7 @@ int cmdBuildRun(int argc, char* argv[]) {
         if (arg == "--build-only") {
             buildOnly = true;
         } else if (arg == "-o" || arg == "--name" || arg == "--class") {
-            if (i + 1 >= argc || argv[i + 1][0] == '\0' || argv[i + 1][0] == '-') {
-                std::fprintf(stderr, "build-run: %s requires a value\n", arg.c_str());
-                return EXIT_FAILURE;
-            }
+            if (!hasOptionValue("build-run", i, argc, argv)) return EXIT_FAILURE;
             std::string& value = arg == "-o" ? out : (arg == "--name" ? baseName : className);
             value = argv[++i];
         } else {
@@ -421,17 +424,26 @@ static int runEdit(int argc, char* argv[], int first) {
     EditOptions eo;
     for (int i = first; i < argc; ++i) {
         const std::string a = argv[i];
-        const bool hasNext = (i + 1 < argc);
-        if (a == "--snapshot" && hasNext) {
+        if (a == "--snapshot") {
+            if (!hasOptionValue("edit", i, argc, argv)) return EXIT_FAILURE;
             eo.snapshot = argv[++i];
-        } else if (a == "--select" && hasNext) {
+        } else if (a == "--select") {
+            if (!hasOptionValue("edit", i, argc, argv)) return EXIT_FAILURE;
             eo.selectId = argv[++i];
-        } else if (a == "--tab" && hasNext) {
+        } else if (a == "--tab") {
+            if (!hasOptionValue("edit", i, argc, argv)) return EXIT_FAILURE;
             const std::string t = argv[++i];
-            eo.tab = (t == "callbacks" || t == "1") ? 1 : ((t == "resources" || t == "2") ? 2 : 0);
+            if (t == "props" || t == "0") eo.tab = 0;
+            else if (t == "callbacks" || t == "1") eo.tab = 1;
+            else if (t == "resources" || t == "2") eo.tab = 2;
+            else {
+                fprintf(stderr, "edit: unknown tab '%s'\n", t.c_str());
+                return EXIT_FAILURE;
+            }
         } else if (a == "--text") {
             eo.text = true;
-        } else if (a == "--view" && hasNext) {
+        } else if (a == "--view") {
+            if (!hasOptionValue("edit", i, argc, argv)) return EXIT_FAILURE;
             const std::string page = argv[++i];
             eo.explicitSide = true;
             if (page == "files") eo.side = SideView::Files;
@@ -443,7 +455,8 @@ static int runEdit(int argc, char* argv[], int first) {
                 fprintf(stderr, "edit: unknown view '%s'\n", page.c_str());
                 return EXIT_FAILURE;
             }
-        } else if (a == "--arm" && hasNext) {
+        } else if (a == "--arm") {
+            if (!hasOptionValue("edit", i, argc, argv)) return EXIT_FAILURE;
             eo.arm = argv[++i];
         } else if (!a.empty() && a[0] != '-' && file.empty()) {
             file = a;
@@ -470,7 +483,10 @@ static int run(int argc, char* argv[]) {
         return EXIT_SUCCESS;
     }
     if (cmd == "classes") {
-        return cmdClasses(argc > 2 && strcmp(argv[2], "--md") == 0);
+        if (argc == 2) return cmdClasses(false);
+        if (argc == 3 && strcmp(argv[2], "--md") == 0) return cmdClasses(true);
+        usage();
+        return EXIT_FAILURE;
     }
     if (cmd == "build-run") {
         return cmdBuildRun(argc, argv);
@@ -492,32 +508,33 @@ static int run(int argc, char* argv[]) {
     bool outline = false;
     std::vector<PropOverride> sets;
     ExCodegenOptions gopt;
+    const bool display = cmd == "render" || cmd == "preview";
     for (int i = 3; i < argc; ++i) {
         const std::string a = argv[i];
-        const bool hasNext = (i + 1 < argc);
-        if (a == "-o" && hasNext) {
+        if (a == "-o" && (cmd == "render" || cmd == "gen")) {
+            if (!hasOptionValue(cmd.c_str(), i, argc, argv)) return EXIT_FAILURE;
             out = argv[++i];
-        } else if (a == "--outline") {
+        } else if (display && a == "--outline") {
             outline = true;
-        } else if (a == "--set" && hasNext) {
+        } else if (display && a == "--set") {
+            if (!hasOptionValue(cmd.c_str(), i, argc, argv)) return EXIT_FAILURE;
             PropOverride po;
             if (!parseOverride(argv[++i], po)) {
                 fprintf(stderr, "--set expects id.prop=value, got '%s'\n", argv[i]);
                 return EXIT_FAILURE;
             }
             sets.push_back(po);
-        } else if (a == "--class" && hasNext) {
-            gopt.className = argv[++i];
-        } else if (a == "--name" && hasNext) {
-            gopt.baseName = argv[++i];
-        } else if (a == "--no-stub") {
+        } else if (cmd == "gen" && (a == "--class" || a == "--name")) {
+            if (!hasOptionValue(cmd.c_str(), i, argc, argv)) return EXIT_FAILURE;
+            (a == "--class" ? gopt.className : gopt.baseName) = argv[++i];
+        } else if (cmd == "gen" && a == "--no-stub") {
             gopt.stub = false;
-        } else if (a == "--force") {
+        } else if (cmd == "gen" && a == "--force") {
             gopt.force = true;
-        } else if (a == "--main") {
+        } else if (cmd == "gen" && a == "--main") {
             gopt.mainFile = true;
         } else {
-            fprintf(stderr, "unknown option '%s'\n", a.c_str());
+            fprintf(stderr, "%s: unknown option '%s'\n", cmd.c_str(), a.c_str());
             usage();
             return EXIT_FAILURE;
         }

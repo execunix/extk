@@ -13,11 +13,13 @@ out/
 !appcore/appcore.ini
 *.ini.lock
 .vs/
+*.vcxproj.user
 x64/
 /build-vs2022/extk/
 /build-vs2026/extk/
 
 # Local outputs of Build and Run for the two bundled XML examples.
+/extkbldr/ui/.demo.build/
 /extkbldr/ui/demo
 /extkbldr/ui/demo.cpp
 /extkbldr/ui/demo.h
@@ -25,6 +27,7 @@ x64/
 /extkbldr/ui/demo_main.cpp
 /extkbldr/ui/demo_ui.cpp
 /extkbldr/ui/demo_ui.h
+/extkbldr/ui/.widgets.build/
 /extkbldr/ui/widgets
 /extkbldr/ui/widgets.cpp
 /extkbldr/ui/widgets.h

@@ -52,6 +52,17 @@ constexpr Action actions[] = {
     {"LayersDown", BlendLayers, -1}, {"LayersUp", BlendLayers, 1}
 };
 constexpr int tcpPitch = 74, stressPitch = 48;
+
+ExBox rowBox(const ExBox& page, int field) noexcept {
+    const bool compact = field >= StressMode;
+    const int y = page.t + (compact ? (field - StressMode) * stressPitch : field * tcpPitch);
+    return ExBox(page.l, y, page.r, y + (compact ? 44 : 66));
+}
+
+ExRect statusRect(const ExBox& setup) noexcept {
+    return ExRect(setup.l + 282, setup.t + 52, 142, 36);
+}
+
 const Color white(.96, .99, 1.);
 const Color muted(.78, .87, .91);
 const Color accent(.39, .96, .81);
@@ -81,7 +92,6 @@ void keycap(AppGl& cr, const Rect& box, const char* text, const Color& ink) {
 
 void drawFrame(AppGl& cr, const Rect& box) {
     const double x = box.x, y = box.y, w = box.w, h = box.h;
-    cr.fill_rect_rgba(box, Color(.018, .064, .11, .84));
     auto* const gradient = cr.linear(x, y, x + w, y);
     cr.pattern_add_color_stop_rgba(gradient, 0., .04, .40, .42, .84);
     cr.pattern_add_color_stop_rgba(gradient, 1., .09, .20, .33, .68);
@@ -165,6 +175,10 @@ bool WgtPage1::init(ExWidget* parent, const ExRect& rc) {
 }
 
 void WgtPage1::selectTab(bool showStress) {
+    if (showStress == stressPage()) {
+        adjust(showStress ? StressMode : TargetRate, 0);
+        return;
+    }
     selected = showStress ? StressMode : TargetRate;
     for (size_t i = 0; i < std::size(actions); ++i)
         buttons[i].setVisible((actions[i].field >= StressMode) == showStress);
@@ -175,6 +189,7 @@ void WgtPage1::adjust(int field, int delta) {
     const int next = std::clamp(steps[field] + delta, 0, lastStep(field));
     const bool changed = steps[field] != next;
     if (selected == field && !changed) return;
+    const int previous = selected;
     selected = field;
     steps[field] = next;
     if (changed && field == StressMode) {
@@ -186,10 +201,11 @@ void WgtPage1::adjust(int field, int delta) {
             steps[TargetRate] = savedRate;
             steps[PacketSize] = savedSize;
         }
-        if (auto* parent = getParent()) parent->damage();
-    } else {
-        damage();
+        if (auto* parent = getParent()) parent->damage(statusRect(parent->calcBox()));
     }
+    const ExBox page = calcBox();
+    damage(rowBox(page, selected));
+    if (previous != selected) damage(rowBox(page, previous));
     if (changed && stressTimer && (field == StressMode || field == TargetFps || field == BlendLayers))
         stressTimer->start(1);
 }
@@ -265,9 +281,11 @@ void WgtPage1::onDraw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* 
     const bool compact = stressPage();
     const int first = compact ? StressMode : TargetRate;
     const int last = compact ? BlendLayers : PacketSize;
-    const double height = compact ? 44. : 66.;
+    const ExBox page = calcBox();
     for (int i = first; i <= last; ++i) {
-        const double y = box.y + (i - first) * (compact ? stressPitch : tcpPitch);
+        const ExBox bounds = rowBox(page, i);
+        if (damage && damage->contain(bounds) == Ex_OverlapOut) continue;
+        const double y = bounds.t, height = bounds.height();
         const Rect row(x, y, box.w, height);
         cr.fill_rect_rgba(row, i == selected ? Color(.05, .27, .31, .68) : Color(.04, .12, .18, .68));
         outline(cr, row, i == selected ? Color(.37, .92, .81, .47) : Color(.58, .79, .92, .13));
@@ -289,7 +307,7 @@ void WgtPage1::onDraw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* 
         cr.show_text(unlimited ? "Unlimited" : value, i == selected ? accent : white,
                      Rect(x + 266, y, 100., height));
     }
-    if (compact) return;
+    if (compact || (damage && damage->extent.b <= page.t + 148)) return;
     const double y = box.y + 148;
     cr.fill_rect_rgba(x, y, box.w, 40., Color(.035, .095, .15, .87));
     cr.fill_rect_rgba(x, y, box.w, 1., edge);
@@ -312,14 +330,15 @@ void WgtSetup::onDrawSetup(ExCanvas* canvas, const ExWgtRes* wgtres, const ExReg
     AppGl cr(canvas, damage);
     const Rect box(wgtres->calcRect());
     if (wgtres == this) {
+        cr.fill_rect_rgba(box, Color(.018, .064, .11, .84));
+        if (damage && page1.calcBox().contain(damage->extent)) return;
         drawFrame(cr, box);
         cr.fill_rect_rgba(box.x + 14, box.y + 52, box.w - 28, 36., Color(.02, .07, .12, .61));
         cr.fill_rect_rgba(box.x + 14, box.y + 87, box.w - 28, 1., edge);
         cr.set_font(res.f.gothic_B.crf, 13.);
         const char* status = page1.stress() ? "Stress active" :
             (page1.stressPage() ? "Edit presets" : "All 4 channels");
-        cr.show_text(status, page1.stress() ? accent : muted,
-                     Rect(box.x + 282, box.y + 52, 142., 36.), AppGl::Right);
+        cr.show_text(status, page1.stress() ? accent : muted, Rect(statusRect(calcBox())), AppGl::Right);
     } else if (wgtres == &title) {
         // Slider emblem and a two-row grip mark the draggable title.
         for (int i = 0; i < 3; ++i) {
@@ -363,6 +382,8 @@ void WgtSetup::moveWithin(const ExWidget& parent, ExPoint pos) {
     pos.x = std::clamp(pos.x, 8, std::max(8, parent.area.w - area.w - 8));
     pos.y = std::clamp(pos.y, 8, std::max(8, parent.area.h - area.h - 8));
     setPos(pos);
+    setSelect(ExBox(pos.x, pos.y, std::max(0, parent.area.w - pos.x - area.w),
+                    std::max(0, parent.area.h - pos.y - area.h)));
 }
 
 uint32 WgtSetup::onTitleMove(ExWidget* widget, ExCbInfo* cbinfo) {
@@ -450,6 +471,15 @@ void WgtSetup::onWidgetDestroyed() {
     fini();
 }
 
+bool WgtSetup::isSelectable(const ExPoint& pt) noexcept {
+    const auto* parent = getParent();
+    if (!parent || !isFlagVisible()) return false;
+    // Culling has not updated the extent yet after opening, dragging or resizing.
+    if (getFlags(Ex_Exposed) || parent->getFlags(Ex_Exposed) || extent.empty())
+        return ExBox(0, 0, parent->area.w, parent->area.h).contain(pt);
+    return isSelectContainPoint(pt);
+}
+
 void WgtSetup::showModal(ExWindow& window, int x, int y) {
     if (modal || getFlags(Ex_Destroyed)) return;
     ExModalCtrl ctrl;
@@ -489,7 +519,6 @@ bool WgtSetup::init(ExWindow& window) {
     if (!batch.add(parentLayout)) return false;
     drawFunc = ExDrawFunc(this, &WgtSetup::onDrawSetup);
     setFlags(Ex_Selectable);
-    select = ExBox(9999);
 
     title.init(this, "Setup", &rc.set(14, 0, 376, 46));
     title.drawFunc = ExDrawFunc(this, &WgtSetup::onDrawSetup);

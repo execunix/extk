@@ -6,6 +6,7 @@
 #include "editor.h"
 #include "builder.h"
 #include "workfiles.h"
+#include <exproject_p.h>
 
 #include <algorithm>
 #include <cctype>
@@ -185,13 +186,14 @@ bool UiEditor::load(const std::string& file, std::string& err) {
     return true;
 }
 
-bool UiEditor::save(const std::string& file, std::string& err) {
+bool UiEditor::save(const std::string& file, std::string& err, bool overwrite) {
     const std::string target = file.empty() ? path : file;
     if (target.empty()) {
         err = "no file name";
         return false;
     }
-    if (!originalXml.empty() && sameWorkFile(path, target)) {
+    const bool same = hasDiskCopy() && sameWorkFile(path, target);
+    if (same) {
         std::string disk;
         if (!readDesignFile(target, disk) || disk != originalXml) {
             err = "파일이 외부에서 변경되었습니다. 다른 이름으로 저장하세요.";
@@ -199,7 +201,8 @@ bool UiEditor::save(const std::string& file, std::string& err) {
         }
     }
     const std::string xml = toXml();
-    if (!exWriteTextFile(target, xml, err)) return false;
+    const auto write = same || overwrite ? exWriteTextFile : exCreateTextFile;
+    if (!write(target, xml, err)) return false;
     path = target;
     savedXml = originalXml = xml;
     return true;
@@ -566,7 +569,7 @@ bool UiEditor::setAttr(const UiPath& p, const std::string& name, const std::stri
         err = "no such widget";
         return false;
     }
-    if (attr(n, name) == value && (hasAttr(n, name) || value.empty())) {
+    if (value.empty() ? !hasAttr(n, name) : attr(n, name) == value) {
         return true; // no change
     }
     ExEvent ev;

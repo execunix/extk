@@ -25,7 +25,7 @@ ls "$work"
 echo "$work"
 ```
 
-[generateProject()](../../../../extkbldr/src/projectgen.cpp) resolves the output location and names using `ExCodegenOptions`. Each `ExCodegenFile` records a path, contents, and whether the file belongs to the user. Compare the roles of the four files below.
+[generateProject()](../../../../extkbldr/src/projectgen.cpp) resolves the output location and names using `ExCodegenOptions`. Each `ExCodegenFile` records a path, contents, and whether the file belongs to the user. Without `--name`, the builder preserves Korean characters, internal spaces, and periods in the project file name after removing its extension. Compare the roles of the four files below.
 
 | File | Role | On regeneration |
 | --- | --- | --- |
@@ -46,7 +46,7 @@ doc.bind("showMessage", [](ExBasic&, int32) {
 });
 ```
 
-Keep a copy of the edited entry point, regenerate into the same directory, and compare the two files.
+Keep a copy of the edited entry point, regenerate into the same directory, and compare the two files. Even with `--force`, `checkInputPaths()` checks whether generated files or build outputs would overwrite the project or module XML files. `checkBuildPaths()` checks the executable path and build records to protect files from other projects. By default, `checkProjectOutputs()` checks the path of the project XML that produced the existing files. If a name collision with another project causes an `output conflict`, specify a separate output directory with `-o`.
 
 ```sh
 cp "$work/settings-demo_main.cpp" "$work/saved.cpp"

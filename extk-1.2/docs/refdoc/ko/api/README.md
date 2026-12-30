@@ -76,7 +76,7 @@ UX 앱은 Linux의 fb0와 X11을 기준으로 설명하며, Windows에서 윈도
 | 화면 XML 검증과 교체 | [parseFile](ExModel.md#parsefile)로 진단을 확인하고 [build](ExDoc.md#build)로 화면을 교체합니다. 동시에 표시할 화면은 [buildIsolated](ExDoc.md#buildisolated)로 리소스를 분리합니다. |
 | 위젯과 핸들러 찾기 | [find](ExDoc.md#find)는 현재 트리에서 ID를 검색합니다. XML의 클릭 핸들러는 [bind](ExDoc.md#bind)로 연결합니다. |
 | 프로젝트 실행 | [load](ExProject.md#load)로 프로젝트를 읽고 [onModule](ExProjectView.md#onmodule)을 지정한 뒤 [build](ExProjectView.md#build)로 시작 화면을 표시합니다. |
-| 단일 화면의 C++ 생성 | [generate](ExCodegen.md#generate)로 파일 목록을 만들고 [write](ExCodegen.md#write)로 사용자 코드와 병합합니다. |
+| 단일 화면의 C++ 생성 | [generate](ExCodegen.md#generate)가 클래스와 핸들러의 이름 충돌을 검사하고 파일 목록을 만듭니다. [write](ExCodegen.md#write)는 이전 UI 클래스 이름과 기존 파일의 용도를 확인한 뒤 [누락된 핸들러를 추가합니다](ExCodegen.md#mergestub). |
 | 렌더링 실패 처리 | [render](ExWindow.md#render)의 결과와 [frameFailed](ExCanvas.md#framefailed)를 확인합니다. 실패한 프레임은 전송하지 않고 다음 전체 갱신에서 다시 그립니다. |
 
 ## 읽는 방법
@@ -263,7 +263,7 @@ g++ -std=c++17 -DCONF_X11 -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk -Ilibex2/exu
 | [ExProgressBar](ExProgressBar.md) | `libextk` | 작업 진행률을 가로 막대로 표시합니다.<br>[create](ExProgressBar.md#create) · [setMin](ExProgressBar.md#setmin) · [setValue](ExProgressBar.md#setvalue) |
 | [ExGauge](ExGauge.md) | `libextk` | 측정값을 원호와 숫자로 표시합니다.<br>[create](ExGauge.md#create) · [setValue](ExGauge.md#setvalue) · [setThickness](ExGauge.md#setthickness) · [setSuffix](ExGauge.md#setsuffix) |
 | [ExListBox](ExListBox.md) | `libextk` | 항목을 스크롤하고 한 행을 선택합니다.<br>[create](ExListBox.md#create) · [setGeometry](ExListBox.md#setgeometry) · [setItems](ExListBox.md#setitems) · [setSelected](ExListBox.md#setselected) · [setItemHeight](ExListBox.md#setitemheight) · [scrollTo](ExListBox.md#scrollto) |
-| [ExComboBox](ExComboBox.md) | `libextk` | 펼친 목록에서 항목을 선택합니다.<br>[create](ExComboBox.md#create) · [setItems](ExComboBox.md#setitems) · [setSelected](ExComboBox.md#setselected) · [setPlaceholder](ExComboBox.md#setplaceholder) · [setMaxVisible](ExComboBox.md#setmaxvisible) · [open](ExComboBox.md#open) |
+| [ExComboBox](ExComboBox.md) | `libextk` | 펼친 목록에서 항목을 선택합니다.<br>[create](ExComboBox.md#create) · [setItems](ExComboBox.md#setitems) · [setSelected](ExComboBox.md#setselected) · [setPlaceholder](ExComboBox.md#setplaceholder) · [setMaxVisible](ExComboBox.md#setmaxvisible) · [open · 팝업의 입력 범위](ExComboBox.md#open) |
 | [ExTabBar](ExTabBar.md) | `libextk` | 탭을 나열하고 선택한 탭의 인덱스를 전달합니다.<br>[create](ExTabBar.md#create) · [setItems](ExTabBar.md#setitems) · [setSelected](ExTabBar.md#setselected) |
 | [ExXmlButton](ExXmlButton.md) | `libextk` | XML의 `<Button>`에 문구를 표시하고 클릭을 처리합니다.<br>[create](ExXmlButton.md#create) · [setText](ExXmlButton.md#settext) |
 | [ExXmlDialog](ExXmlDialog.md) | `libextk` | XML의 `<Dialog>`에 자식 위젯을 배치하고 대화상자를 엽니다.<br>[create](ExXmlDialog.md#create) · [setTitle](ExXmlDialog.md#settitle) · [open](ExXmlDialog.md#open) · [isActive](ExXmlDialog.md#isactive) · [accept](ExXmlDialog.md#accept) · [setVisible](ExXmlDialog.md#setvisible) |

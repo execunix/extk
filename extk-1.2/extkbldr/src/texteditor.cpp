@@ -7,6 +7,7 @@
 #include "workfiles.h"
 #include "editorstyle.h"
 #include <explat.h>
+#include <exproject_p.h>
 #include <extextlayout.h>
 
 #include <algorithm>
@@ -131,15 +132,23 @@ void TextEditor::newFile() {
 bool TextEditor::loadFile(const std::string& path, std::string& err) {
     std::string content;
     if (!readWorkText(path, content, err)) return false;
+    const bool nextBom = content.compare(0, 3, utf8Bom) == 0;
+    if (nextBom) content.erase(0, 3);
+    // A designer save can leave the source unchanged. Keep the selection,
+    // viewport and undo history when the exact bytes still match.
+    const bool refresh = path == file && !isDirty();
+    if (refresh && nextBom == bom && content == original) return true;
+    const int32 row = refresh ? line() : 1;
+    const int32 col = refresh ? column() : 1;
     file = path;
-    bom = content.compare(0, 3, utf8Bom) == 0;
-    if (bom) content.erase(0, 3);
+    bom = nextBom;
     buffer = std::move(content);
     reset();
+    if (refresh) goTo(row, col);
     return true;
 }
 
-bool TextEditor::saveFile(const std::string& path, std::string& err) {
+bool TextEditor::saveFile(const std::string& path, std::string& err, bool overwrite) {
     const std::string& target = path.empty() ? file : path;
     if (target.empty() || !isWorkText(target) || target.find_first_of("\t\r\n") != std::string::npos) {
         err = "저장할 파일 이름을 지정하세요.";
@@ -147,7 +156,7 @@ bool TextEditor::saveFile(const std::string& path, std::string& err) {
     }
     const std::string prefix = bom ? utf8Bom : "";
     const bool same = sameWorkFile(file, target);
-    if (same || exFileExists(target)) {
+    if (same || (overwrite && exFileExists(target))) {
         std::string disk;
         if (!readWorkText(target, disk, err)) return false;
         if (same && disk != prefix + original) {
@@ -155,7 +164,8 @@ bool TextEditor::saveFile(const std::string& path, std::string& err) {
             return false;
         }
     }
-    if (!exWriteTextFile(target, prefix + buffer, err)) return false;
+    const auto write = same || overwrite ? exWriteTextFile : exCreateTextFile;
+    if (!write(target, prefix + buffer, err)) return false;
     file = target;
     original = buffer;
     changed();

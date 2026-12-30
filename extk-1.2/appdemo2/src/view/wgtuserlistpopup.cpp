@@ -34,7 +34,7 @@ void WgtUserListPopup::onDraw(ExCanvas* canvas, const ExWgtRes* widget, const Ex
 
     ExRect dialog(drag.rect());
     dialog.move(bounds.x, bounds.y);
-    drawModalPane(cr, AppGl::Rect(bounds), AppGl::Rect(dialog));
+    drawModalPane(cr, AppGl::Rect(bounds), dialog, damage);
     drawText(cr, res.s.user_profiles_title, AppGl::Rect(dialog.x + margin, dialog.y + 12, 190, 32),
              20., res.c.fg, AppGl::Left | AppGl::VCenter, true);
 }

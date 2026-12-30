@@ -52,7 +52,7 @@
 ## 성능과 회귀 검증
 
 1. [성능 측정 예제](03_ExRender_Performance_Guide.md)로 이동과 색상 변경을 따로 실행해주세요. 내용 그리기와 부모 합성 횟수, 추가 버퍼 크기, 시간 분포를 비교합니다.
-2. [개선 후보와 검증 기준](06_ExRender_Performance_Code_Recommendations.md)에서 떨어진 두 영역을 갱신하는 비용을 살펴보면 됩니다. 제안한 변경은 적용 조건과 함께 설명합니다.
+2. [개선 후보와 검증 기준](06_ExRender_Performance_Code_Recommendations.md)에서 떨어진 두 영역을 갱신하는 비용과 [패널 단위로 갱신 영역을 묶는 기준](06_ExRender_Performance_Code_Recommendations.md#321-복잡한-화면에서-갱신-영역을-묶는-기준)을 비교하면 됩니다.
 3. [품질 검증과 배포 준비](08_ExRender_Quality_Evaluation_And_Distribution_Guide.md)에서 메모리 캔버스, X11 윈도우, 실제 장치별로 확인할 항목을 선택해주세요.
 4. [ExImage와 EXGL의 비트맵 설계와 렌더링 성능 비교](09_ExRender_With_ExImage_And_EXGL.md)에서 픽셀을 직접 다룰 때와 표면에 그릴 때의 처리 시간, 메모리와 출력 차이를 확인합니다. [클래스 관계와 EXGL의 구조](09_ExRender_With_ExImage_And_EXGL.md#2-eximage-api와-exgl의-구조)는 2장에 도식으로 정리했습니다.
 

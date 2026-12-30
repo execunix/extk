@@ -34,7 +34,7 @@ static bool generate(const ExModel& model, const ExCodegenOptions& opt,
 
 **Description**
 
-파일명에 디렉터리를 넣거나 클래스 이름에 유효하지 않은 식별자를 쓰면 실패합니다. 명시적 위젯 ID와 핸들러 이름은 같은 클래스 안에서 `build`, `screenWidth`, `screenHeight` 등과 충돌하면 안 됩니다. 자동 ID로 만든 위젯은 지역 변수로 참조합니다.
+파일명에 디렉터리를 넣거나 클래스 이름에 유효하지 않은 식별자를 쓰면 실패합니다. 명시적 위젯 ID와 핸들러 이름은 서로 겹치거나 UI 클래스 이름, `build`, `screenWidth`, `screenHeight`와 같으면 안 됩니다. `Bool`, `False`, `None`, `Status`, `Success`, `True`와 `KeyPress`, `FocusIn`, `Expose` 같은 [X11 이벤트 매크로](../../../../libex2/exux/excodegen_p.h)도 사용할 수 없습니다. `stub=true`이면 핸들러 이름이 사용자 클래스 이름과 같아도 생성에 실패합니다. 자동 ID로 만든 위젯은 지역 변수로 참조합니다.
 
 생성한 `build()`는 [ExClass](ExRegistry.md#findprop)의 `cppFactory`로 자식 위젯을 만들고 [문서 로더](ExDoc.md#build)와 같은 순서로 속성을 적용합니다. 선언한 리소스를 읽지 못하면 위젯을 유지하면서 `false`를 반환합니다. 위젯을 만들거나 ID를 설정하지 못하면 그때까지 만든 트리를 파괴하고 위젯 멤버를 `nullptr`로 초기화한 뒤 `false`를 반환합니다. 이벤트 람다가 `this`를 참조하므로 화면을 사용하는 동안 생성한 클래스의 객체를 유지합니다.
 
@@ -76,7 +76,9 @@ struct ExCodegenOptions {
 
 **Description**
 
-`outDir` 아래에 `<base>_ui.h`와 `<base>_ui.cpp`를 만듭니다. `baseName`이 비어 있으면 원본 파일명에서 확장자를 뺀 이름을 사용하며 모델 경로가 없으면 `ui`를 사용합니다. `className`의 기본값은 [pascalCase](#pascalcase)로 구합니다. UI 클래스 이름에는 `Ui`를 덧붙입니다.
+`outDir` 아래에 `<base>_ui.h`와 `<base>_ui.cpp`를 만듭니다. `baseName`이 비어 있으면 원본 파일명에서 확장자를 뺀 이름을 사용하며 모델 경로가 없으면 `ui`를 사용합니다. `className`의 기본값은 [pascalCase](#pascalcase)로 구합니다.
+
+기본 이름이 `Screen`, `Window`, `Status`, `XImage`, `XEvent` 등 [생성기가 검사하는 X11 이름](../../../../libex2/exux/excodegen.cpp)과 충돌하면 빌드 구성과 `stub` 설정에 관계없이 `Form`을 덧붙입니다. UI 클래스 이름에는 최종 이름 뒤에 `Ui`를 붙입니다. 예를 들어 `screen.xml`에서 기본 옵션으로 생성한 사용자 클래스 `ScreenForm`은 `ScreenFormUi`를 상속합니다. `stub=false`로 UI만 다시 생성해도 `ScreenFormUi`라는 이름은 그대로입니다. `className`으로 직접 지정한 이름이 X11 이름과 충돌하면 `stub=true`일 때만 `generate()`가 `false`를 반환합니다.
 
 `stub`을 켜면 사용자용 `<base>.h`와 `<base>.cpp`를, `mainFile`을 켜면 `<base>_main.cpp`를 추가합니다. `resDir`은 생성한 실행 파일의 기본 리소스 경로입니다. `resDir`이 비어 있으면 생성 시점에 [`exAbsolutePath()`](Platform.md#exabsolutepath)로 모델의 기준 디렉터리를 절대 경로로 바꿉니다. 기준 디렉터리가 비어 있으면 `.`을 사용하며, 변환에 실패하면 변환 전 경로를 유지합니다. 실행할 때 첫 번째 인자로 이 경로를 바꿀 수 있습니다.
 
@@ -121,7 +123,16 @@ static bool write(const std::vector<ExCodegenFile>& files, const ExCodegenOption
 
 **Description**
 
-같은 출력 경로가 두 번 나오면 실패합니다. 기본 설정에서는 기존 파일의 생성 표식을 검사하고, 생성 파일 경로에 사용자 파일이 있으면 교체 전에 중단합니다. 사용자 구현은 [mergeStub](#mergestub)으로 병합하며 기존 진입점은 보존합니다. `force`가 참이면 이 검사와 병합을 건너뜁니다.
+같은 출력 경로가 두 번 나오면 실패합니다. 기본 설정에서는 기존 파일의 생성 표식을 검사합니다. 사용자 헤더는 표식이 일치해도 클래스와 상속 관계를 확인합니다.
+
+| 파일 | 병합 조건 |
+| --- | --- |
+| `<base>.h` | 지정한 사용자 클래스가 UI 클래스를 상속합니다. |
+| 생성 표식이 없는 `<base>.cpp` | 사용자 클래스의 멤버 함수를 정의하거나, `#include "<base>.h"`로 같은 디렉터리에서 위 조건을 만족하는 헤더를 포함합니다. |
+
+기존 파일이 출력 용도와 맞지 않으면 파일을 쓰기 전에 중단하고 `err`에 `output conflict`와 경로를 기록합니다. 예를 들어 기존 헤더의 `Screen`과 새 기본 이름 `ScreenForm`이 다르면 별도 디렉터리에 생성한 뒤 사용자 코드를 옮기면 됩니다.
+
+일치하는 사용자 헤더와 구현 파일은 [mergeStub](#mergestub)으로 병합하며 기존 진입점은 보존합니다. 예를 들어 구버전이 만든 `screen_ui.h`에 `ScreenUi`가 있으면 기본 이름으로 다시 저장할 때 새 `ScreenFormUi`를 상속하는 `ScreenUi`도 선언합니다. 따라서 `stub=false`로 만든 기존 진입점의 `class ScreenUi ui;`를 그대로 사용할 수 있습니다. `force=true`이면 기존 파일의 용도 검사와 병합을 건너뛰고 생성한 내용으로 교체합니다.
 
 모든 변경을 준비한 뒤 [프로젝트 저장](ExProject.md#save)과 같은 방식으로 파일을 하나씩 교체합니다. `result.written`은 생성 또는 교체 대상으로 분류한 경로입니다. 실제 내용이 같을 때는 디스크에 다시 쓰지 않습니다. `kept`는 그대로 둔 사용자 파일, `updated`는 병합한 사용자 파일, `added`는 소스에 추가한 핸들러 이름입니다.
 
@@ -161,7 +172,9 @@ static std::vector<std::string> mergeStub(const ExCodegenFile& file,
 
 **Description**
 
-기존 함수 본문을 남기고 누락된 선언이나 정의를 추가합니다. 생성 표식이 있는 사용자 헤더에서는 연결을 해제한 핸들러의 `override`를 제거하고 다시 연결하면 복원합니다. 문자열에서 클래스와 함수 이름을 찾으므로 수동으로 구조를 바꾼 코드의 병합 결과는 확인이 필요합니다.
+기존 함수 본문을 남기고 누락된 선언이나 정의를 추가합니다. 사용자 헤더에서는 지정한 클래스의 핸들러 선언을 찾습니다. 구현 파일에서는 `void Form::save(ExBasic&, int32) {}`처럼 클래스 이름과 매개변수가 맞고 본문이 있는 정의를 찾습니다. 두 번째 매개변수는 이름을 생략하거나 `const int32 value`, `int32 const value`처럼 써도 같은 값 매개변수로 인식합니다. 매개변수 앞이나 이름 뒤에 붙인 `[[maybe_unused]]` 등의 C++ 속성은 선언과 정의를 비교할 때 건너뜁니다. 주석이나 문자열에 적은 예시, 함수 호출, 다른 클래스의 동명 함수는 핸들러 정의로 보지 않습니다.
+
+생성 표식이 있는 사용자 헤더에서는 핸들러 연결을 해제하면 `override`를 제거하고 다시 연결하면 복원합니다. 생성 당시 형식을 유지한 선언만 이렇게 갱신합니다. 매크로를 전개하지 않으므로 매크로로 핸들러를 선언하거나 정의했다면 병합 결과를 확인하면 됩니다.
 
 **Returns**
 

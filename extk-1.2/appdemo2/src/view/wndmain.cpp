@@ -652,7 +652,6 @@ void WndMain::showPage(const int32 index)
     pageAnim.setRunning(index == 1);
 
     setStatus(res.s.*page_labels[index]);
-    (void)damage();
 }
 
 /**

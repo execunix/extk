@@ -76,7 +76,7 @@ See the [application reference](../app/README.md) for command-line arguments, co
 | Validate and replace a screen | Check diagnostics with [parseFile](ExModel.md#parsefile) and replace the screen with [build](ExDoc.md#build). Use [buildIsolated](ExDoc.md#buildisolated) for screens that coexist with separate resources. |
 | Find widgets and handlers | [find](ExDoc.md#find) searches the live tree by ID. Use [bind](ExDoc.md#bind) to connect an XML click handler. |
 | Run a project | [Load the project](ExProject.md#load), set [onModule](ExProjectView.md#onmodule), and call [build](ExProjectView.md#build) to display the startup screen. |
-| Generate C++ for a single screen | Prepare the file list with [generate](ExCodegen.md#generate) and merge user code with [write](ExCodegen.md#write). |
+| Generate C++ for a single screen | [generate](ExCodegen.md#generate) checks class and handler names for conflicts and prepares the file list. [write](ExCodegen.md#write) checks the previous UI class name and the roles of existing files before [adding missing handlers](ExCodegen.md#mergestub). |
 | Recover from rendering failure | Check the result of [render](ExWindow.md#render) and [frameFailed](ExCanvas.md#framefailed). Skip presentation of a failed frame and redraw on the next full update. |
 
 ## Reading an entry
@@ -263,7 +263,7 @@ g++ -std=c++17 -DCONF_X11 -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk -Ilibex2/exu
 | [ExProgressBar](ExProgressBar.md) | `libextk` | Shows progress as a horizontal bar.<br>[create](ExProgressBar.md#create) · [setMin](ExProgressBar.md#setmin) · [setValue](ExProgressBar.md#setvalue) |
 | [ExGauge](ExGauge.md) | `libextk` | Shows a reading as an arc and a number.<br>[create](ExGauge.md#create) · [setValue](ExGauge.md#setvalue) · [setThickness](ExGauge.md#setthickness) · [setSuffix](ExGauge.md#setsuffix) |
 | [ExListBox](ExListBox.md) | `libextk` | Scrolls a list and selects a row.<br>[create](ExListBox.md#create) · [setGeometry](ExListBox.md#setgeometry) · [setItems](ExListBox.md#setitems) · [setSelected](ExListBox.md#setselected) · [setItemHeight](ExListBox.md#setitemheight) · [scrollTo](ExListBox.md#scrollto) |
-| [ExComboBox](ExComboBox.md) | `libextk` | Selects an item from a drop-down list.<br>[create](ExComboBox.md#create) · [setItems](ExComboBox.md#setitems) · [setSelected](ExComboBox.md#setselected) · [setPlaceholder](ExComboBox.md#setplaceholder) · [setMaxVisible](ExComboBox.md#setmaxvisible) · [open](ExComboBox.md#open) |
+| [ExComboBox](ExComboBox.md) | `libextk` | Selects an item from a drop-down list.<br>[create](ExComboBox.md#create) · [setItems](ExComboBox.md#setitems) · [setSelected](ExComboBox.md#setselected) · [setPlaceholder](ExComboBox.md#setplaceholder) · [setMaxVisible](ExComboBox.md#setmaxvisible) · [open · popup input area](ExComboBox.md#open) |
 | [ExTabBar](ExTabBar.md) | `libextk` | Displays tabs and reports the selected index.<br>[create](ExTabBar.md#create) · [setItems](ExTabBar.md#setitems) · [setSelected](ExTabBar.md#setselected) |
 | [ExXmlButton](ExXmlButton.md) | `libextk` | Displays text and handles clicks for the XML `<Button>` element.<br>[create](ExXmlButton.md#create) · [setText](ExXmlButton.md#settext) |
 | [ExXmlDialog](ExXmlDialog.md) | `libextk` | Hosts child widgets and opens a dialog for the XML `<Dialog>` element.<br>[create](ExXmlDialog.md#create) · [setTitle](ExXmlDialog.md#settitle) · [open](ExXmlDialog.md#open) · [isActive](ExXmlDialog.md#isactive) · [accept](ExXmlDialog.md#accept) · [setVisible](ExXmlDialog.md#setvisible) |

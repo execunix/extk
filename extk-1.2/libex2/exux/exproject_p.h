@@ -16,6 +16,8 @@ struct ExTextFile {
 };
 
 bool exReadTextFile(const std::string& file, std::string& text);
+// Publish a staged document only if the destination is still absent.
+bool exCreateTextFile(const std::string& file, const std::string& text, std::string& err);
 bool exSameFile(const std::string& a, const std::string& b);
 bool exWriteTextFiles(const std::vector<ExTextFile>& files, std::string& err);
 

@@ -22,7 +22,7 @@ public:
     void setEditorFontSize(int32 size);
     void newFile();
     bool loadFile(const std::string& path, std::string& err);
-    bool saveFile(const std::string& path, std::string& err);
+    bool saveFile(const std::string& path, std::string& err, bool overwrite = false);
     const std::string& path() const noexcept { return file; }
     const std::string& text() const noexcept { return buffer; }
     bool isDirty() const noexcept { return buffer != original; }

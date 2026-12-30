@@ -1359,7 +1359,8 @@ uint32 ExListBox::onInput(ExCbInfo* cbinfo) {
             }
             break;
         case Ex_CbButPress:
-            pressY = localY(cbinfo);
+            // A combo can receive the next press before its first paint.
+            pressY = cbinfo->exmsg ? cbinfo->exmsg->pt.y - getRect().y : 0;
             pressScroll = getScroll();
             dragging = false;
             captureBegin();
@@ -1368,9 +1369,10 @@ uint32 ExListBox::onInput(ExCbInfo* cbinfo) {
         case Ex_CbButRelease: {
             if (!getWindow() || getWindow()->getCapture() != this) break;
             const bool cancelled = !cbinfo->exmsg || (cbinfo->exmsg->flag & Ex_PtrCancelled) != 0U;
+            const ExRect bounds = getRect();
             if (!cancelled) {
                 // A short drag may deliver only a press and release.
-                const int64 dy = static_cast<int64>(localY(cbinfo)) - pressY;
+                const int64 dy = static_cast<int64>(cbinfo->exmsg->pt.y) - bounds.y - pressY;
                 dragging = dragging || std::abs(dy) > 6;
                 if (dragging) scrollTo(clampSize(pressScroll - dy));
             }
@@ -1378,9 +1380,10 @@ uint32 ExListBox::onInput(ExCbInfo* cbinfo) {
             captureEnd();
             const bool tap = !dragging && !cancelled;
             dragging = false;
-            if (!tap) break;
-            const int32 lx = localX(cbinfo);
-            const int64 ly = static_cast<int64>(localY(cbinfo)) - borderWidth;
+            // Capture also delivers releases beyond the visible part of a row.
+            if (!tap || !isSelectable(cbinfo->exmsg->pt)) break;
+            const int64 lx = static_cast<int64>(cbinfo->exmsg->pt.x) - bounds.x;
+            const int64 ly = static_cast<int64>(cbinfo->exmsg->pt.y) - bounds.y - borderWidth;
             if (lx < 0 || lx >= area.w || ly < 0 || ly >= viewHeight()) {
                 break;
             }
@@ -1577,27 +1580,101 @@ uint32 ExComboBox::onInput(ExCbInfo* cbinfo) {
 
 // ExComboPopup
 //
+namespace {
+
+// An isolated screen may itself be clipped by a dialog or a preview. A
+// pending resize can invalidate the input extents of the whole subtree.
+bool comboLayoutPending(const ExWidget* w) {
+    for (; w; w = w->getParent()) {
+        if (w->getFlags(Ex_Exposed)) return true;
+        if (w->isClassDisjoint()) break;
+    }
+    return false;
+}
+
+bool comboContains(const ExWidget* w, const ExPoint& pt) {
+    if (!w) return false;
+    ExRect bounds = w->getRect();
+    for (;;) {
+        if (!w->isFlagVisible() || !bounds.contain(pt)) return false;
+        if (w->isClassDisjoint() || !w->getParent()) return true;
+        bounds.x -= w->area.x;
+        bounds.y -= w->area.y;
+        w = w->getParent();
+        bounds.w = w->area.w;
+        bounds.h = w->area.h;
+    }
+}
+
+class ExComboList final : public ExListBox {
+public:
+    explicit ExComboList(ExWidget* popup) {
+        (void)setFlags(Ex_FreeMemory);
+        uiInit(popup);
+    }
+
+    bool isSelectable(const ExPoint& pt) override {
+        return comboLayoutPending(this) ? comboContains(this, pt) : isSelectContainPoint(pt);
+    }
+};
+
+int32 comboListY(int32 y, int32 height, int32 listHeight, int32 rootHeight) noexcept {
+    const int64 below = static_cast<int64>(y) + height + 4;
+    const int64 above = static_cast<int64>(y) - 4 - listHeight;
+    return clampPosition(below + listHeight > rootHeight && above >= 0 ? above : below);
+}
+
+} // namespace
+
 ExComboPopup::ExComboPopup(ExComboBox* owner) : owner(owner), list(nullptr) {
     (void)setFlags(Ex_Selectable);
     const bool attached = addListener(destroyedListener, Ex_CbDestroyed);
     exassert(attached);
 }
 
+void ExComboPopup::setGeometry(int32 x, int32 y, int32 w, int32 h) {
+    if (applyingAnchor && owner && parent && list) {
+        // The owning control has already followed its anchors.
+        const ExRect field = owner->getRect();
+        const ExRect root = parent->getRect();
+        x = field.x - root.x;
+        y = comboListY(field.y - root.y, field.h, h, root.h);
+        w = field.w;
+        list->setGeometry(0, 0, w, h);
+    }
+    ExBasic::setGeometry(x, y, w, h);
+    updateSelect();
+}
+
+void ExComboPopup::updateSelect() noexcept {
+    if (!parent) return;
+    setSelect(ExBox(std::max(0, area.x), std::max(0, area.y),
+                    clampSize(static_cast<int64>(parent->area.w) - area.x - area.w),
+                    clampSize(static_cast<int64>(parent->area.h) - area.y - area.h)));
+}
+
+bool ExComboPopup::isSelectable(const ExPoint& pt) {
+    // The list receives taps first. Bound the expanded margins to the visible
+    // root, even before the first paint or when the entire list is clipped out.
+    if (comboLayoutPending(this)) return comboContains(parent, pt);
+    if (!parent || !parent->isExtentContainPoint(pt)) return false;
+    if (extent.empty() || isSelectContainPoint(pt)) return true;
+    // ExWidget::setSize() and setArea() can grow the root without applying anchors.
+    updateSelect();
+    return isSelectContainPoint(pt);
+}
+
 ExComboPopup* ExComboPopup::create(ExComboBox* owner, ExBasic* root, int32 x, int32 y) {
     ExComboPopup* p = new ExComboPopup(owner);
     (void)p->setFlags(Ex_FreeMemory);
     p->uiInit(root); // last child: drawn above everything else in the screen
-    p->setGeometry(0, 0, root->getW(), root->getH());
 
     const ExTheme& th = ExTheme::get();
     const int32 rh = std::max(24, owner->getH());
     const int32 rows = std::min(owner->getItemCount(), std::max(1, owner->getMaxVisible()));
     const int32 lh = clampSize(static_cast<int64>(rows) * rh + 2);
-    int64 ly = static_cast<int64>(y) + owner->getH() + 4;
-    if (ly + lh > root->getH() && static_cast<int64>(y) >= 4LL + lh) { // no room below: open upwards
-        ly = static_cast<int64>(y) - 4 - lh;
-    }
-    ExListBox* l = ExListBox::create(p);
+    p->setGeometry(x, comboListY(y, owner->getH(), lh, root->getH()), owner->getW(), lh);
+    ExListBox* l = new ExComboList(p);
     l->setFont(owner->getFont());
     l->setFontSize(owner->getFontSize());
     l->setFg(owner->getFg());
@@ -1607,7 +1684,7 @@ ExComboPopup* ExComboPopup::create(ExComboBox* owner, ExBasic* root, int32 x, in
     l->setRadius(std::min(owner->getRadius() > 0 ? owner->getRadius() : th.radius, 8));
     l->setItemHeight(rh);
     l->setItems(owner->getItems());
-    l->setGeometry(x, clampPosition(ly), owner->getW(), lh);
+    l->setGeometry(0, 0, owner->getW(), lh);
     l->setSelected(owner->getSelected());
     l->on(ExEvent::Click, [p](ExBasic&, int32 v) {
         if (p->owner != nullptr) {

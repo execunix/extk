@@ -25,7 +25,7 @@ ls "$work"
 echo "$work"
 ```
 
-[generateProject()](../../../../extkbldr/src/projectgen.cpp)는 `ExCodegenOptions`에서 출력 위치와 이름을 정하고 각 파일의 경로, 내용, 사용자 편집 여부를 `ExCodegenFile`에 기록합니다. 아래 표에서 네 파일의 역할을 확인하면 됩니다.
+[generateProject()](../../../../extkbldr/src/projectgen.cpp)는 `ExCodegenOptions`에서 출력 위치와 이름을 정하고 각 파일의 경로, 내용, 사용자 편집 여부를 `ExCodegenFile`에 기록합니다. `--name`을 생략하면 확장자를 뺀 프로젝트 파일명의 한글, 이름 안의 공백과 마침표를 유지합니다. 아래 표에서 네 파일의 역할을 확인하면 됩니다.
 
 | 파일 | 역할 | 재생성할 때 |
 | --- | --- | --- |
@@ -46,7 +46,7 @@ doc.bind("showMessage", [](ExBasic&, int32) {
 });
 ```
 
-편집한 진입점을 복사해 두고 같은 폴더에 다시 생성한 뒤 두 파일을 비교해주세요.
+편집한 진입점을 복사해 두고 같은 폴더에 다시 생성한 뒤 두 파일을 비교해주세요. `checkInputPaths()`는 `--force`를 지정해도 생성 파일과 빌드 산출물이 프로젝트나 모듈 XML과 겹치는지 검사합니다. `checkBuildPaths()`는 실행 파일 경로와 빌드 기록을 확인해 다른 프로젝트 파일을 보호합니다. 기본 설정에서 `checkProjectOutputs()`는 기존 출력을 만든 프로젝트 XML의 경로를 확인합니다. 다른 프로젝트의 파일과 이름이 겹쳐 `output conflict`가 표시되면 `-o`로 출력 폴더를 구분해주세요.
 
 ```sh
 cp "$work/settings-demo_main.cpp" "$work/saved.cpp"

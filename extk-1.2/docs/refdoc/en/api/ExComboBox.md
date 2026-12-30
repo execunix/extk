@@ -213,6 +213,8 @@ None.
 
 `open()` does nothing if the popup is already open, there are no choices, the box has no `ExWindow`, or the widget has been destroyed. The popup places its [ExListBox](ExListBox.md) below the box. If there is too little space below and enough space above, it opens above the box.
 
+The popup draws within the list bounds and uses [setSelect()](ExWidget.md#setselect) to extend its input area for outside taps. In an isolated document, the popup ignores input outside the screen or in areas clipped by an ancestor. When [setGeometry()](ExBasic.md#setgeometry) resizes the screen and applies child anchors, the popup checks again whether to place the list above or below the box. Resizing the screen directly with [ExWidget::setSize()](ExWidget.md#setsize) or [setArea()](ExWidget.md#setarea) leaves the list in place.
+
 With the popup open, use the arrow keys to preview an item and Enter or Space to confirm it. Escape or a tap outside the list closes it without committing the change. `close()` does nothing when the popup is already closed.
 
 **Returns**

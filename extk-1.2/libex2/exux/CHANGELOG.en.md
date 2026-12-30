@@ -6,6 +6,44 @@
 [API index](../../docs/refdoc/en/api/README.md) ·
 [Application index](../../docs/refdoc/en/app/README.md)
 
+## 2026-12-31 · Protecting build outputs and handling consecutive input events
+
+- [Command-line tests](../../extkbldr/test/run.sh) check that generating and building preserve
+  other project XML files and user entry points at the executable path, even if the file changes
+  after generation.
+- [Generation tests](../../extkbldr/test/gen_main.cpp) cover X11 event and type name conflicts,
+  C++17 parameter attributes, and regeneration with an older UI entry point.
+- [Editor tests](../../extkbldr/test/editor_main.cpp) cover pointer cancellation and placement on
+  hidden roots.
+  [Popup tests](tests/appdemo2/x11.cpp) cover consecutive and diagonal moves before painting.
+
+## 2026-12-30 · Menu and popup input areas
+
+- The [combo box tests](tests/test.cpp) check selection before the first paint, outside clicks,
+  focus restoration, isolated screen bounds, and redraws when opening and closing the popup.
+  They compare popup placement after a direct `setSize()` call and anchor layout by `setGeometry()`.
+- The [editor tests](../../extkbldr/test/editor_main.cpp) check input bounds immediately after
+  opening or closing a menu or resizing the window.
+  They also check that moving between commands redraws only the two affected rows.
+- The [appdemo2 tests](tests/appdemo2/x11.cpp) check redraws when selecting or expanding menu
+  items, moving a popup, and switching keyboard layouts.
+  They compare partial and full redraws after moving a popup diagonally with Korean and English
+  titles in NanumGothic.
+
+## 2026-12-29 · Saving and code generation in extkbldr
+
+- [Editor tests](../../extkbldr/test/editor_main.cpp) cover the first save, external project
+  changes, source synchronization, drag cancellation, hidden widgets, multiple selection,
+  and changes to resource paths.
+  They check the outline, movement, and undo behavior of a button selected with a hidden widget.
+- [Generation tests](../../extkbldr/test/gen_main.cpp) cover X11 name conflicts, handlers
+  mentioned in comments, and existing files without generation markers.
+  They also check class names after UI-only regeneration and `const` placement on value parameters.
+- [Command-line tests](../../extkbldr/test/run.sh) check missing option values, Korean project
+  names, output conflicts, and user code preservation after relocating a project.
+  They verify that even `--force` rejects build outputs that would overwrite an input XML file.
+  They compare the original modules after building and running `clean` in a separate directory.
+
 ## 2026-12-29 · Widget initialization and frame recovery
 
 - [Widget tests](tests/test.cpp) check the return types of `ExListView::init()` and

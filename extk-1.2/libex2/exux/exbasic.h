@@ -455,17 +455,20 @@ protected:
     ExComboPopup* popup;
 };
 
-// Internal: the full-screen layer that ExComboBox::open() puts on top of the screen.
+// Internal: the list-sized layer that ExComboBox::open() puts on top of the screen.
 // A tap outside the list closes it. Not registered: it never appears in a document.
 //
 class ExComboPopup : public ExBasic {
 public:
     explicit ExComboPopup(ExComboBox* owner);
     static ExComboPopup* create(ExComboBox* owner, ExBasic* root, int32 x, int32 y);
+    void setGeometry(int32 x, int32 y, int32 w, int32 h) override;
+    bool isSelectable(const ExPoint& pt) override;
     ExListBox* getList() const noexcept { return list; }
     Ex_DECLARE_TYPEINFO(ExComboPopup, ExBasic);
 protected:
     friend class ExComboBox;
+    void updateSelect() noexcept;
     uint32 onInput(ExCbInfo* cbinfo) override;
     uint32 onRelease(ExBasic* w, ExCbInfo* cbinfo);
     uint32 onDestroyed(ExComboPopup* w, ExCbInfo* cbinfo);

@@ -213,6 +213,8 @@ bool isOpen() const noexcept;
 
 이미 열려 있거나 항목이 없거나 `ExWindow`에 연결되지 않았거나 위젯이 파괴되었으면 `open()`은 아무 작업도 하지 않습니다. 팝업은 내부 [ExListBox](ExListBox.md)를 아래에 배치합니다. 아래 공간이 부족하고 위에 충분한 공간이 있으면 위에 배치합니다.
 
+팝업은 리스트뷰 크기로 그리고 바깥 클릭을 받는 범위만 [setSelect()](ExWidget.md#setselect)로 넓힙니다. 격리된 문서에서는 화면 밖이나 상위 위젯에 가려진 영역의 입력을 가로채지 않습니다. [setGeometry()](ExBasic.md#setgeometry)로 화면 크기를 바꿔 자식의 앵커를 적용할 때 리스트뷰를 상자 위에 둘지 아래에 둘지 다시 계산합니다. [ExWidget::setSize()](ExWidget.md#setsize)나 [setArea()](ExWidget.md#setarea)로 크기만 바꾸면 리스트뷰 위치는 그대로입니다.
+
 팝업을 연 상태에서 방향키로 후보를 바꾸고 `Enter`나 스페이스바로 확정합니다. `Esc`를 누르거나 목록 바깥을 누르면 변경을 확정하지 않고 닫습니다. `close()`는 이미 닫혀 있으면 아무 작업도 하지 않습니다.
 
 **Returns**

@@ -217,6 +217,8 @@ uint32 WgtMenu::onHandler(ExWidget* widget, ExCbInfo* cbinfo) {
 }
 
 uint32 WgtMenu::onFilter(ExWidget* widget, ExCbInfo* cbinfo) {
+    // findMenu() searches the menu tree directly, bypassing modal hit testing.
+    if (window->wgtSetup.isFlagVisible()) return Ex_Continue;
     if (cbinfo->exmsg->message == WM_MOUSEMOVE) {
         if (popList.empty())
             return Ex_Continue;
@@ -435,9 +437,9 @@ void WgtMenu::showPopup(Menu* link) {
             menuFocus(link);
             return; // already poped
         }
-        pop->link->view->damage();
         if (link && link->view->getParent() == pop)
             break;
+        pop->link->view->damage();
         popList.pop_front();
         delete pop;
     }

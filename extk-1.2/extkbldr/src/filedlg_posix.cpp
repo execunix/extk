@@ -197,6 +197,7 @@ void FileDialog::Impl::choose(std::string path) {
     }
     const auto type = fs::status(path, ec);
     if (type.type() == fs::file_type::not_found) {
+        overwrite.clear();
         if (!saving) {
             notify("파일을 찾을 수 없습니다.", true);
             return;
@@ -222,11 +223,13 @@ void FileDialog::Impl::complete(bool accepted) {
     auto* dialog = std::exchange(layer, nullptr);
     auto callback = std::move(done);
     const std::string path = std::exchange(chosen, {});
+    const Result result = !accepted || path.empty() ? Result::Cancel :
+                          saving && overwrite == path ? Result::Overwrite : Result::Select;
     entries.clear();
     if (dialog->getFlags(Ex_Destroyed)) return; // the host is closing
     dialog->destroy();
     // A completion may reopen the dialog or destroy the editor.
-    if (callback) callback(accepted && !path.empty(), path);
+    if (callback) callback(result, path);
 }
 
 FileDialog::FileDialog(ExHost& h) : host(h), impl(std::make_unique<Impl>()) {}

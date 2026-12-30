@@ -1226,7 +1226,9 @@ uint32 damage(const ExBox& clip);
 
 인자 없는 호출은 위젯의 가시 영역을, `clip`을 넘긴 호출은 지정 영역을 갱신 목록에 추가합니다. 위젯과 조상이 모두 표시될 때 경로상의 캔버스마다 갱신 영역을 따로 관리합니다. 여러 사각형이 대기 중이면 이미 포함된 사각형의 중복 병합을 생략합니다. 실제 그리기는 렌더링 단계에서 합니다.
 
-[Draw 콜백](ExCallback.md#exdrawfunc) 안에서는 어떤 위젯에도 `damage()`를 호출하면 안 됩니다. 입력 처리기나 타이머에서 위젯 상태를 바꾼 뒤 갱신을 요청합니다.
+메뉴에서 강조 표시만 옮기면 이전 행과 새 행을 각각 갱신합니다. 한 패널의 글자 크기를 한꺼번에 바꿀 때는 자식 위젯을 변경하기 전에 `panel.damage(panel.getBox())`로 패널 범위를 먼저 등록합니다. 뒤이어 그 안에 들어오는 갱신 요청이 [ExRegion](ExRegion.md#exregion)을 잘게 나누지 않으므로 영역을 합치는 비용과 저장 공간을 줄일 수 있습니다. [복잡한 화면에서 갱신 영역을 묶는 기준](../../../devnote/06_ExRender_Performance_Code_Recommendations.md#321-복잡한-화면에서-갱신-영역을-묶는-기준)에서 두 경우를 비교합니다.
+
+[Draw 콜백](ExCallback.md#exdrawfunc) 안에서는 어떤 위젯에도 `damage()`를 호출하면 안 됩니다. 위젯 상태 변경과 갱신 요청은 입력 처리기나 타이머에서 합니다.
 
 첫 렌더링에서는 새 위젯을 그리므로 생성 직후에는 호출할 필요가 없습니다. 유효하지 않은 `clip`은 무시합니다. 갱신 영역이 겹치면 뒤쪽 위젯도 필요에 따라 다시 그립니다.
 
@@ -1451,7 +1453,23 @@ void setSelect(const ExBox& box) noexcept;
 
 **Description**
 
-왼쪽·위쪽 경계에서는 여백을 빼고 오른쪽·아래쪽 경계에는 더합니다. `setSelect(ExBox(8, 8, 8, 8))`은 작은 버튼의 터치 영역을 사방으로 8픽셀씩 넓힙니다. 그리기 영역과 `Ex_Selectable` 플래그는 바뀌지 않습니다.
+[appdemo2의 위젯 페이지](../../../../appdemo2/src/view/wgtpages.cpp)에서 작은 버튼 밖이면서 점선 안인 곳을 누르고 놓으면 터치 횟수가 늘어납니다. `hit_target.setSelect(ExBox(22, 10, 22, 10))`을 적용한 [28×22픽셀 버튼의 입력 영역](../../../extk.api/intro/img/appdemo2-05-02-hit-area.svg)은 72×42픽셀입니다.
+
+`setSelect(ExBox(l, t, r, b))`는 네 여백을 한 번에 교체합니다. 기본 [위치 판정](#isextentcontainpoint)은 부모 경계에 맞춰 잘린 `extent`가 비어 있지 않을 때 왼쪽과 위쪽에서 `l`, `t`를 빼고 오른쪽과 아래쪽에 `r`, `b`를 더합니다. 오른쪽과 아래쪽 경계는 포함하지 않습니다. `setSelect(ExBox(0))`으로 네 여백을 모두 없앱니다. 인자 없는 [`ExBox()`](ExBox.md#exbox)는 값을 초기화하지 않습니다.
+
+새 여백은 다음 위치 판정부터 적용됩니다. 위젯의 배치와 그리기 영역, `Ex_Selectable` 플래그는 그대로이며 다시 그리기를 요청하지 않습니다. [getSelectable()](#getselectable)은 `Ex_Selectable` 또는 `Ex_AutoHighlight`가 설정된 위젯을 앞쪽 자식부터 검사합니다. 여백이 이웃 버튼까지 덮으면 앞쪽 버튼이 입력을 받을 수 있습니다.
+
+| 용도 | 여백과 그리기 처리 |
+| --- | --- |
+| [extkbldr 메뉴 막대](../../../../extkbldr/src/editwin.cpp) | 메뉴를 열 때 아래 여백만 윈도우 끝까지 늘리고 닫을 때 0으로 되돌립니다. 펼친 목록은 별도 위젯이 그립니다. |
+| [appdemo의 Setup](../../../../appdemo/src/view/wgtsetup.cpp) | 열거나 옮기거나 윈도우 크기를 바꿀 때 네 변에서 윈도우 가장자리까지의 거리를 다시 계산합니다. 포인터 위치에 입력을 받을 자식이 없으면 Setup이 뒤쪽 위젯으로 가는 입력을 막습니다. |
+| [ExComboBox의 팝업](ExComboBox.md#open) | 리스트뷰 크기로 그리고 바깥 클릭을 받도록 여백을 넓힙니다. 여백을 더한 뒤에는 부모 경계로 자동으로 잘리지 않으므로 [팝업 구현](../../../../libex2/exux/exbasic.cpp)에서 보이는 화면 안인지도 검사합니다. |
+
+[메뉴 막대 예제](#메뉴가-열려-있는-동안만-아래쪽-입력-범위-넓히기)처럼 바깥 클릭을 받아야 할 때는 입력 여백만 넓히면 됩니다. [대화상자 배경](../../../../libex2/exux/exdialog.cpp)처럼 화면 전체를 어둡게 그릴 때는 그 범위를 덮는 위젯이 필요합니다.
+
+첫 렌더링 전에는 `extent`가 비어 있고, 이동이나 크기 변경 직후에는 이전 값이 남아 있을 수 있습니다. 다음 프레임 전에 입력을 처리해야 하면 [isSelectable()](#isselectable)에서 현재 배치와 조상의 표시 범위를 확인합니다. 재정의한 함수에서 기본 여백을 적용할 때는 `isSelectContainPoint(pt)`를 호출합니다.
+
+이름이 같은 [ExListView::setSelect(int32)](ExListView.md#setselect)는 인자로 받은 인덱스의 행을 선택합니다.
 
 **Returns**
 
@@ -2234,6 +2252,22 @@ ExWidget* makeButton(ExWidget& parent, const ExRect& bounds) {
     return button;
 }
 ```
+
+### 메뉴가 열려 있는 동안만 아래쪽 입력 범위 넓히기
+
+윈도우의 맨 위에서 가로 전체를 차지하는 메뉴 막대에 `Ex_Selectable`을 설정하고 첫 렌더링을 마친 예입니다. 메뉴를 열거나 닫을 때 이 함수를 호출합니다. 높이가 480픽셀인 윈도우에서 막대 높이가 30픽셀이면 아래 여백은 열 때 450픽셀, 닫을 때 0픽셀입니다.
+
+```cpp
+#include <extk2.h>
+#include <algorithm>
+
+void setMenuInput(ExWidget& bar, int32 windowHeight, bool open) noexcept {
+    const int32 bottom = open ? std::max(0, windowHeight - bar.area.h) : 0;
+    bar.setSelect(ExBox(0, 0, 0, bottom));
+}
+```
+
+메뉴를 연 뒤 `const ExPoint pt(10, 479);`로 점을 지정하면 `bar.isExtentContainPoint(pt)`는 `false`, `bar.isSelectContainPoint(pt)`는 `true`를 반환합니다. 닫으면 같은 좌표에서 두 함수 모두 `false`를 반환합니다. 메뉴를 연 채 윈도우 크기를 바꾸면 새 높이로 여백을 다시 계산합니다.
 
 ### 부분 가림과 오른쪽 끝 갱신
 

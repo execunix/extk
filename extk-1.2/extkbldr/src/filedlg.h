@@ -15,8 +15,9 @@
 // Linux uses an in-window ExDialog. Windows uses the system common dialog.
 class FileDialog {
 public:
-    // chosen: false when cancelled. path: UTF-8.
-    using Done = std::function<void(bool chosen, const std::string& path)>;
+    // Selecting a new path does not grant permission to overwrite it later.
+    enum class Result { Cancel, Select, Overwrite };
+    using Done = std::function<void(Result result, const std::string& path)>;
 
     explicit FileDialog(ExHost& host);
     ~FileDialog();

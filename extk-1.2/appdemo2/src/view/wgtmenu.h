@@ -51,17 +51,17 @@ private:
     static const Entry entries[entry_count];
 
     ExWidget items[entry_count];
-    int32    cur_page;  // the page the Ex_Set mark is on
     bool     expanded;  // the children of the one group are shown
 
     void onDrawSelf(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage);
     void onDrawItem(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage);
     uint32 onLayout(ExWidget* widget, ExCbInfo* cbinfo);
     uint32 onActivate(ExWidget* widget, ExCbInfo* cbinfo);
+    void layoutItems();
     void applyExpand();
 public:
     ~WgtMenu() noexcept override = default;
-    explicit WgtMenu() noexcept : ExWidget(), cur_page(0), expanded(false) {}
+    explicit WgtMenu() noexcept : ExWidget(), expanded(false) {}
 
     [[nodiscard]] bool init(ExWidget* const parent);
 

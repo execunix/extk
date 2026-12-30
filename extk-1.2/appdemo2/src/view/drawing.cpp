@@ -330,12 +330,14 @@ void setPaneOpaque(ExWidget& widget, const int32 radius, const AppGl::Color& fil
  *
  * @param cr 현재 손상 영역으로 클립된 Cairo 문맥.
  * @param bounds 어두운 막이 덮는 오버레이 전체 사각형.
- * @param pane 모달 패널의 사각형.
+ * @param dialog Panel in window coordinates.
+ * @param damage Original clip for this draw callback.
  */
-void drawModalPane(AppGl& cr, const AppGl::Rect& bounds, const AppGl::Rect& pane)
+void drawModalPane(AppGl& cr, const AppGl::Rect& bounds, const ExRect& dialog, const ExRegion* damage)
 {
     constexpr float64 radius = 8.;
     cairo_t* const crp = cr.cr();
+    const AppGl::Rect pane(dialog);
 
     // Cut the rounded panel out of the scrim so the panel tints the scene directly.
     cairo_save(crp);
@@ -347,6 +349,14 @@ void drawModalPane(AppGl& cr, const AppGl::Rect& bounds, const AppGl::Rect& pane
     cairo_restore(crp);
 
     drawPane(cr, pane, radius, res.c.modal_pane, res.c.line);
+
+    // Multiple moves before a paint can split the title across clip bands.
+    // Use one clip for the text only if it lies entirely inside the damage.
+    if (damage && damage->n_boxes > 1 && damage->contain(ExBox(dialog)) == Ex_OverlapIn) {
+        cairo_reset_clip(crp);
+        cairo_rectangle(crp, pane.x, pane.y, pane.w, pane.h);
+        cairo_clip(crp);
+    }
 }
 
 /**

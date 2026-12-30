@@ -70,6 +70,8 @@ struct EditorItem {
     ExRect clip;    // visible part (clipped by its ancestors)
     ExBasic* live;
     int depth;
+
+    bool isVisible() const { return live && live->isVisible(); }
 };
 
 enum class SideView { Files, Search, Widgets, Settings, Preview };
@@ -138,6 +140,7 @@ public:
     void canvasPress(int32 x, int32 y, bool extend = false);
     void canvasMove(int32 x, int32 y);
     void canvasRelease(int32 x, int32 y);
+    void cancelDrag();
     void setTab(int t);
     bool selectById(const std::string& id);
 
@@ -195,7 +198,7 @@ private:
     void openSideItem(ExListBox* list, int32 index, bool enter = false);
     void activateText();
     bool chooseFile(const std::string& path);
-    bool saveText(const std::string& path);
+    bool saveText(const std::string& path, bool overwrite = false);
     void saveTextAs();
     bool replaceText(const std::string& next);
     bool ownsDesignPath(const std::string& path) const;
@@ -224,6 +227,9 @@ private:
     int hitTest(int32 x, int32 y, HitMode mode) const;
     int handleAt(int32 x, int32 y) const;
     bool isSelected(const UiPath& p) const;
+    bool allSelectedVisible() const;
+    void beginDrag(DragMode mode);
+    bool checkDrag();
     ExRect displayLocalRect(const UiPath& p) const; // live preview geometry relative to the live parent
     ExRect selectionRect() const; // local geometry bounds for the current selection
     ExRect parentOrigin(const UiPath& p) const; // absolute position of p's parent
@@ -232,6 +238,7 @@ private:
     bool isDirty() const;
     void setProject(std::unique_ptr<ExProject> loaded, const std::string& module = {});
     bool snapshotProject(ExProject& out, std::string& err) const;
+    bool checkManifest();
     bool saveProject();
     bool projectBuildBusy() const noexcept;
     void reportProjectBuild();
@@ -241,7 +248,7 @@ private:
     bool openFile(const std::string& file);
     bool saveFile(const std::string& file, bool confirmed = false);
     bool startFileDialog(bool save, const std::string& initial);
-    void dialogDone(bool save, bool chosen, std::string file);
+    void dialogDone(bool save, FileDialog::Result result, std::string file);
     void toggleGrid();
     void setPreviewScale(int32 scale);
     bool toolEnabled(const std::string& name) const;
@@ -362,6 +369,7 @@ private:
     int handle;
     ExRect origLocal;
     ExRect dragLocal;
+    std::vector<UiPath> dragPaths;
     std::vector<ExRect> dragRects;
     std::vector<ExRect> previewRects;
     ExRect rubber;

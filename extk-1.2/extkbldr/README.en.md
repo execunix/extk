@@ -169,7 +169,7 @@ On X11, the editor passes Korean file names and project titles as UTF-8.
 |---|---|
 | Menu and Top Tabs | Select a command or switch between design and text editing. |
 | Canvas | Move or resize the selected widgets together. Drop them onto another visible container to change their parent. The canvas also shows anchor lines. |
-| Properties tab | Edit one widget’s properties or the properties shared by the selection. Toggle each flag separately and set anchors with the edge buttons. |
+| Properties tab | Edit the selected widget’s properties. When you select multiple widgets, the tab shows only properties with the same name and type on every selected widget. Toggle each flag separately and set anchors with the edge buttons. |
 | Callbacks tab | Enter handler names for events such as `onClick`. Press + for a suggested name such as `btnOkClicked`. This tab also lists the document’s callbacks and provides a code generation button. |
 | Resources tab | Add or remove fonts and images and set the default font. Choose a registered resource from the combo box in the widget properties. |
 | Status line | Shows command results and errors, the position and size of a widget during a drag, events in test mode, and the cursor position in the text editor. |
@@ -187,6 +187,8 @@ On X11, the editor passes Korean file names and project titles as UTF-8.
    If you select an existing file when using **Save As**, the dialog asks you to confirm
    before overwriting it.
    [Windows](src/filedlg_w32.cpp) uses the system file dialog.
+   After selecting an existing file, click **Yes** to replace it.
+   Click **No** to choose another name.
 3. Press `Ctrl+F`, type the search term, and then press `Enter` or **Search**.
    For example, search for `struct PropOverride` in `extkbldr/src` and click the result in
    `builder.h` to jump to the declaration.
@@ -219,8 +221,9 @@ It then jumps to the match in the original text.
 The file name and contents retain their original forms.
 The compatibility jamo `ㅎㅏㄴ` are distinct.
 
-The [file reader](src/workfiles.h) accepts UTF-8 files up to 2 MiB.
+The [file reader](src/workfiles.h) on the Text tab accepts UTF-8 files up to 2 MiB.
 It rejects invalid UTF-8 and control characters other than tabs and line breaks.
+The size limit does not apply to other modules’ XML files read to validate project links.
 The editor preserves any existing UTF-8 BOM and line endings.
 New lines use LF or CRLF to match the first line ending in the file.
 Line and column numbers start at 1.
@@ -229,7 +232,12 @@ Save the current tab before switching between the Design and Text tabs for the s
 When you save the XML source, the editor validates the document before updating the screen
 in the Design tab.
 If the file changes on disk while you edit it, the editor stops the save operation.
+If the project XML changes externally, the editor also blocks saving the module source.
 To keep your edits, press `Ctrl+Shift+S` and choose another name.
+When you reopen the same XML or save it on the Design tab, the editor compares the source
+on the Text tab with the file on disk.
+The editor skips this comparison if the Text tab has unsaved edits.
+The editor reloads changed content and keeps the text undo history when the contents match.
 
 | Input | Action in the Text tab |
 | --- | --- |
@@ -258,13 +266,16 @@ The editor remembers the two sizes independently until you close it.
 
 ### Controls
 
+With a menu open, move the pointer over another heading to switch menus.
+Clicking outside closes the menu without activating a tool or clicking the canvas underneath.
+
 | Input | Behavior |
 |---|---|
 | `↑` `↓` `←` `→` / `Enter` / `Esc` with menu open | Move between items or menus / Run the selected command / Close menu |
 | `+ Screen` or `Ctrl+N` | Create a new screen. If you have not saved any changes, check the status line for instructions. Run the same command again to discard the change. |
 | Unsaved changes warning in the file, search results, or module list | Press `Esc` to cancel the switch and save the active tab. Press `Enter` to discard the changes and open the selected item. |
 | Palette `<` and `>` buttons or mouse wheel over the palette | Page numbers and navigation buttons appear when the window is too short to show all the tools. Scroll up for the previous page or down for the next. |
-| Select a widget and drag on the canvas | Place the widget in the innermost container (`Screen`, `Panel`, `Group`, or `Dialog`) at the starting point. Drag to set the size or click to use the default size. |
+| Select a widget and drag on the canvas | Place the widget in the innermost visible container (`Screen`, `Panel`, `Group`, or `Dialog`) at the starting point. Drag to set the size or click to use the default size. |
 | Click a widget or hold Shift or Ctrl while clicking (X11) | Click another widget to select it alone. Hold Shift or Ctrl to add a sibling to the selection or remove it. |
 | Drag selected widgets | Move the widgets together. Drop them onto another container to change their parent. |
 | Drag a resize handle | Resize the selection and scale its widgets proportionally. |
@@ -277,7 +288,7 @@ The editor remembers the two sizes independently until you close it.
 | `격자/스냅` | Toggle the canvas grid and 4px snapping together. |
 | `Delete` | Delete |
 | Design tab `PageUp`/`PageDown` | Send the selected widget forward or backward. |
-| `Esc` | Cancel placement, or choose a parent widget |
+| `Esc` | Cancel placement, a move, or a resize. If there is nothing to cancel, select the parent widget. |
 | `Tab`, `Shift+Tab`, `↑` `↓` | Move between editable property fields. Press `Enter` to apply a change or `Esc` to cancel it. |
 | `↑` `↓`, `Esc` in a combo box list | Browse items or close the list. The widget selection on the canvas stays the same. |
 | `Ctrl+Z` / `Ctrl+Y` | Undo / Redo |
@@ -291,6 +302,11 @@ The editor remembers the two sizes independently until you close it.
 - **Input validation** rejects out-of-range integers, invalid color formats or anchor names,
   reserved or duplicate IDs, and unsupported events.
   The status line explains the error and the document stays valid.
+- You can select hidden widgets and their children in the widget tree.
+  The canvas skips them when selecting widgets or finding a parent for a new widget.
+  When a selection includes hidden widgets, only the visible widgets have outlines.
+  Release `Shift` and drag to move just the widget under the pointer.
+  Changing the selection during a drag cancels the move or resize.
 - **Anchors for multiple widgets** have a blue background when all selected widgets use the
   anchor and a blue border when only some do.
   Click an edge to enable or disable that anchor for the selection and leave the others unchanged.
@@ -309,10 +325,13 @@ The editor remembers the two sizes independently until you close it.
   The status line shows each event as it occurs, for example
   `[테스트] btnOk.onClick value=0 → btnOkClicked()`.
   Returning to edit mode restores the state stored in the document.
-- New screens start as `untitled.xml`.
+- New screens without a specified path start as `untitled.xml`.
   If the name is in use, the editor adds a number, as in `untitled2.xml`.
   Choose a name in the file dialog the first time you save.
-  Generating code for an unsaved screen also prompts you for a name first.
+  If you generate code first, the editor prompts for a name and saves the XML.
+- With a new path such as `edit new.xml`, the editor creates the XML file the first time you
+  save or generate code.
+  If a file appears at that path in the meantime, the editor asks before overwriting it.
 - A `●` on the document tab and an `*` in the window title indicate unsaved changes.
   When switching to a new document or closing the window, check the status line for
   instructions on discarding changes.
@@ -343,8 +362,11 @@ For custom widgets, update the [declaration macros](../libex2/exux/exbasic.h) to
 
 `gen -o` creates the output directory and any missing parent directories.
 If a regular file blocks the path, the builder reports an error and leaves the file intact.
-If a user file occupies a generated file path, the builder stops before writing any files.
-Choose another base name with `--name` or change the output directory.
+By default, if the builder cannot verify that an existing callback file belongs to this screen,
+it stops before writing any files.
+For older unmarked files, the builder checks class definitions or related headers.
+If there is a conflict, choose another base name with `--name` or change the output directory.
+`--force` skips this check and overwrites user code.
 The builder writes and closes all temporary files before replacing the originals.
 
 ```sh
@@ -353,8 +375,19 @@ make -C out/demo-ui -f demo.mk
 out/demo-ui/demo
 ```
 
+For a single screen, the builder appends `Form` to default user class names that conflict
+with X11, such as `Screen`, `Window`, and `Status`.
+For example, `screen.xml` generates the user class `ScreenForm`.
+Regenerating only the UI with `--no-stub` keeps the UI class name `ScreenFormUi`.
+If the previous generated header declared `ScreenUi`, the new header also provides `ScreenUi`
+for the existing entry point.
+When generating a user class, the builder rejects `--class` names that conflict with X11.
+Generation also stops if a handler name matches a generated class name.
+
 Write callback bodies in `<name>.cpp`.
 The builder preserves your code when you add callbacks and regenerate the files.
+The builder also preserves handlers whose parameters have the `[[maybe_unused]]` attribute.
+Handler names that appear only in comments or strings do not count as function definitions.
 When you rename or disconnect a callback, the builder keeps the original function body and removes
 only `override` from the generated declaration.
 Reconnecting the same name restores `override`.
@@ -406,8 +439,25 @@ out/dbg/extkbldr_x11_x64_a.bin edit "$proj"
 
 Each time you run `gen` on a project, it rewrites `<name>_project.h/.cpp` with the embedded
 project and screen XML.
+Without `--name`, the builder preserves Korean characters, internal spaces, and periods in the
+project file name after removing its extension.
+For unsupported file names, the builder derives a distinct output name from the original name.
+For projects, `--name` accepts ASCII letters, digits, underscores, and hyphens.
+For output names containing Korean characters, the builder encodes the UTF-8 bytes in hexadecimal
+to distinguish the generated C++ class names.
+Use `--class` to specify a class name.
 `--main` creates `<name>_main.cpp` for user code and `<name>.mk` for the Linux build.
-Existing files are retained unless `--force` is specified.
+By default, the builder checks the original project XML path and preserves the same project’s
+`<name>_main.cpp` and `<name>.mk`.
+When possible, the builder records the project path relative to the output folder so both
+folders can move together.
+`--force` skips the project ownership check and overwrites both files.
+Even with `--force`, generation stops before writing if a generated file, Linux executable,
+or intermediate build file would overwrite an input XML file.
+For example, if the project `main.xml.xml` uses a module named `main.xml`, the executable
+would have the same name as the module.
+Choose a separate output directory with `-o`.
+Generation also stops if the executable path contains another project XML file or user source.
 The generated app needs the font and image files at runtime but can run without the XML files.
 If you move the files, preserve their relative paths and pass the new project base directory
 as an argument to the app.
@@ -471,6 +521,10 @@ In this table, `extkbldr` denotes `out/dbg/extkbldr_x11_x64_a.bin` in the defaul
 | `extkbldr build-run <project.xml> [-o dir] [--name base] [--class Name] [--build-only]` | Validate, generate, compile, and run a project on Linux with X11. Use `--build-only` to stop after compilation. |
 | `extkbldr classes [--md]` | List widgets and properties. The builder uses this output to generate [WIDGETS.md](WIDGETS.md). |
 
+Using another command’s options, such as `--main` with `render`, causes an error.
+Option values must be nonempty and cannot start with `-`.
+For a file name starting with `-`, use a path such as `-o ./-out.png`.
+
 You can omit `edit` for existing files and new `.xml` paths.
 For a new `.XML` path, specify `edit` explicitly as in `extkbldr edit fresh.XML`.
 
@@ -520,18 +574,21 @@ Each press of `Esc` cancels input, closes the dialog, or exits the preview, in t
   The default `left,top` keeps the same absolute position.
   Anchoring both edges on an axis resizes the widget along that axis.
   Anchoring only `right` or `bottom` moves the widget to preserve the gap to that edge.
-  Use `anchor="none"` to leave all edges free.
+  Both `anchor="none"` and `anchor=""` leave all edges free.
   Clearing all anchors in the Properties tab saves `none`.
-  Press × to restore the default.
+  Press × to remove the attribute and restore the default.
   In an `ExHost` window that supports resizing, the root `Screen` follows the host canvas size when
   the window size changes.
 - **Resources** — Place `<Resources>` directly under `<Screen>`.
   Resolve file paths relative to the document.
+  When you save to another folder, the design and preview resolve relative paths from that folder.
+  The Properties combo box displays `|` as `&#124;` and `&` as `&amp;` in resource IDs.
+  The editor saves the original ID of the selected resource.
   - If no declared font is usable, the search order is `EX_FONT`,
     `<document-dir>/font/NanumGothic.ttf`, then system fonts.
     The generated code searches in the same order.
 - **Colors** — Use `#RGB`, `#RRGGBB`, `#RRGGBBAA`, or a name such as `white` or `transparent`.
-- **id** — Use a valid C++ identifier that is not a reserved word.
+- **Widget id** — Use a valid C++ identifier that is not a reserved word.
   The ID becomes a member name in the generated code.
   A widget without an ID gets a local variable such as `label1`.
 - **Events** — Assign C++ handler names to `onClick`, `onChange`, `onPress`, and
@@ -723,6 +780,11 @@ The standard library paths are `$(EXTK)/out/dbg/` for debug and `$(EXTK)/out/rel
 For libraries in another directory, set `OUTDIR` to that directory.
 The generated Makefile places the executable in the directory where you run it, such as
 `out/demo-ui/` in this example.
+
+New Makefiles store objects, dependencies, build settings, and the `cksum` result for the
+executable in `.<name>.build/`.
+Both the build and `clean` stop if the file at the executable path differs from the build record.
+If you modified the executable, move it elsewhere before rebuilding.
 
 Switching between X11 and fb0 in the same directory rebuilds the executable under its original name.
 Each `.cpp.o.d` file records the headers a source file includes directly or indirectly.

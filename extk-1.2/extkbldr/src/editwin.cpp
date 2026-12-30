@@ -98,10 +98,23 @@ std::string joinNames(const std::vector<std::string>& v) {
 
 } // namespace
 
-// Like appdemo's WgtMenu, keep command data separate from the horizontal headers
-// and vertical popup rows. Use one transparent widget over the window chrome
-// while open so the popup is not clipped by the menu strip or toolbar.
+// The menu bar owns input across the window while open. Its sibling draws
+// below the strip without inheriting the strip's clip or intercepting input.
 class EditorMenuBar final : public ExBasic {
+    class PopupPainter final : public ExBasic {
+        EditorMenuBar& owner;
+
+    public:
+        PopupPainter(ExWidget* parent, EditorMenuBar& menu) : owner(menu) {
+            (void)setFlags(Ex_FreeMemory);
+            uiInit(parent);
+            setVisible(false);
+        }
+
+        bool isSelectable(const ExPoint&) noexcept override { return false; }
+        void paint(Exgl& cr, const Exgl::Rect&) override { owner.paintPopup(cr); }
+    };
+
 public:
     struct Item {
         std::string label; // empty is a separator
@@ -128,6 +141,7 @@ public:
                                  std::function<void()> beforeOpen) {
         auto* menu = new EditorMenuBar();
         (void)menu->setFlags(Ex_FreeMemory | Ex_Selectable);
+        menu->painter = new PopupPainter(parent, *menu);
         menu->uiInit(parent);
         menu->setFontSize(kFontSize);
         menu->windowH = h;
@@ -146,16 +160,29 @@ public:
     }
 
     bool isSelectable(const ExPoint& pt) noexcept override {
-        // The bar and its chrome root share the window origin. Use current bounds so
-        // pointer events queued in the same batch as opening/closing see the right layer.
-        return contains(area, pt.x, pt.y);
+        // The strip starts at the window origin. Its extent can lag a resize
+        // until the next render, even when the next pointer event is queued.
+        if (getFlags(Ex_Exposed) || extent.empty()) {
+            return ExBox(0, 0, getW(), kMenuH + select.b).contain(pt);
+        }
+        return isSelectContainPoint(pt);
+    }
+
+    void redrawPopup() {
+        if (isOpen()) (void)painter->damage();
     }
 
     void dismiss() {
         if (!isOpen()) return;
+        damageHeader(active);
         active = focusRow = pressedRow = -1;
-        setGeometry(0, 0, getW(), kMenuH);
-        changed();
+        setSelect(ExBox(0));
+        painter->setVisible(false);
+    }
+
+    void dispose() {
+        (void)painter->destroy();
+        (void)destroy();
     }
 
     bool key(const ExKey& key) {
@@ -171,8 +198,8 @@ public:
             case ExKeyCode::Right: show((active + 1) % count); break;
             case ExKeyCode::Up: step(-1); break;
             case ExKeyCode::Down: step(1); break;
-            case ExKeyCode::Home: focusRow = -1; step(1); break;
-            case ExKeyCode::End: focusRow = -1; step(-1); break;
+            case ExKeyCode::Home: step(1, true); break;
+            case ExKeyCode::End: step(-1, true); break;
             case ExKeyCode::Return: activate(focusRow); break;
             case ExKeyCode::Char:
                 if (key.ch == ' ' || key.text == " ") activate(focusRow);
@@ -183,6 +210,11 @@ public:
     }
 
 protected:
+    void textStyleChanged() override {
+        ExBasic::textStyleChanged();
+        redrawPopup();
+    }
+
     void paint(Exgl& cr, const Exgl::Rect& rc) override {
         const auto rect = [&rc](const ExRect& r) {
             return Exgl::Rect(rc.x + r.x, rc.y + r.y, static_cast<float64>(r.w), static_cast<float64>(r.h));
@@ -200,52 +232,58 @@ protected:
         if (getW() > 650) {
             drawText(cr, "extkbldr", rect(ExRect(getW() - 150, 0, 134, kMenuH)), ExAlignRight, ExAlignMiddle, cDim);
         }
+    }
+
+    void paintPopup(Exgl& cr) {
         if (!isOpen()) return;
-        const ExRect box = popup();
-        fillRoundRect(cr.cr(), rect(box), 4., cPanel);
-        strokeRoundRect(cr.cr(), rect(box), 4., 1., cButton);
+        const ExRect& box = popupBox;
+        fillRoundRect(cr.cr(), box, 4., cPanel);
+        strokeRoundRect(cr.cr(), box, 4., 1., cButton);
         const auto& rows = groups[static_cast<size_t>(active)].items;
-        int32 y = box.y + popupPad;
+        const ExRegion* const clip = cr.cr()->damage;
         for (int i = 0; i < static_cast<int>(rows.size()); ++i) {
+            const ExBox row = rowBox(i);
+            if (clip && clip->contain(row) == Ex_OverlapOut) continue;
             const Item& item = rows[static_cast<size_t>(i)];
-            const int32 h = rowHeight(item);
+            const int32 y = row.t, h = row.height();
             if (item.label.empty()) {
-                fillRoundRect(cr.cr(), rect(ExRect(box.x + 8, y + h / 2, box.w - 16, 1)), 0., cButton);
+                fillRoundRect(cr.cr(), Exgl::Rect(box.x + 8, y + h / 2, box.w - 16, 1), 0., cButton);
             } else {
+                // A short window can compress a row below the text height.
+                auto* const c = cr.cr();
+                exgl_save(c);
+                exgl_rectangle(c, row.l, y, row.width(), h);
+                exgl_clip(c);
                 const bool enabled = item.enabled();
                 if (enabled && i == focusRow) {
-                    fillRoundRect(cr.cr(), rect(ExRect(box.x + 3, y, box.w - 6, h)), 3., cAccent);
+                    fillRoundRect(cr.cr(), Exgl::Rect(box.x + 3, y, box.w - 6, h), 3., cAccent);
                 }
                 const int32 shortcutW = *item.shortcut != '\0' ? std::min(120, box.w / 2) : 0;
                 const uint32 fg = enabled ? cText : 0xFF818691U;
                 if (item.checked && item.checked()) {
                     // The default Korean font does not always include a check mark.
-                    const double x = rc.x + box.x + 14., cy = rc.y + y + h * .5;
-                    auto* c = cr.cr();
-                    exgl_save(c);
+                    const double x = box.x + 14., cy = y + h * .5;
                     source(c, fg);
                     exgl_set_line_width(c, 1.8);
                     exgl_move_to(c, x - 5., cy);
                     exgl_line_to(c, x - 1., cy + 4.);
                     exgl_line_to(c, x + 6., cy - 4.);
                     exgl_stroke(c);
-                    exgl_restore(c);
                 }
-                drawText(cr, item.label, rect(ExRect(box.x + 26, y, box.w - 34 - shortcutW, h)),
+                drawText(cr, item.label, Exgl::Rect(box.x + 26, y, box.w - 34 - shortcutW, h),
                          ExAlignLeft, ExAlignMiddle, fg);
                 if (shortcutW > 0) {
-                    drawText(cr, item.shortcut, rect(ExRect(box.x + box.w - shortcutW - 8, y, shortcutW, h)),
+                    drawText(cr, item.shortcut, Exgl::Rect(box.x + box.w - shortcutW - 8, y, shortcutW, h),
                              ExAlignRight, ExAlignMiddle, enabled && i != focusRow ? cDim : fg);
                 }
+                exgl_restore(c);
             }
-            y += h;
         }
     }
 
     uint32 onInput(ExCbInfo* cbinfo) override {
         if (cbinfo->type == Ex_CbPtrLeave) {
-            hoverHeader = -1;
-            changed();
+            setHoverHeader(-1);
             return Ex_Continue;
         }
         if (cbinfo->type != Ex_CbPtrEnter && cbinfo->type != Ex_CbPtrMove &&
@@ -257,24 +295,22 @@ protected:
         if (cbinfo->type == Ex_CbButPress) {
             pressedRow = -1;
             if (h >= 0) {
-                hoverHeader = h;
+                setHoverHeader(h);
                 if (active == h) dismiss();
                 else show(h);
             } else if (isOpen()) {
-                if (!contains(popup(), x, y)) dismiss();
+                if (!contains(popupBox, x, y)) dismiss();
                 else pressedRow = rowAt(x, y);
             }
         } else if (cbinfo->type == Ex_CbButRelease) {
             const int pressed = pressedRow;
             pressedRow = -1;
-            if (pressed >= 0 && pressed == rowAt(x, y)) activate(pressed);
+            if (pressed >= 0 && cbinfo->exmsg && !(cbinfo->exmsg->flag & Ex_PtrCancelled) &&
+                pressed == rowAt(x, y)) activate(pressed);
         } else {
-            const int oldHover = hoverHeader;
-            const int oldFocus = focusRow;
-            hoverHeader = h;
+            setHoverHeader(h);
             if (isOpen() && h >= 0 && h != active) show(h);
-            if (isOpen()) focusRow = rowAt(x, y);
-            if (hoverHeader != oldHover || focusRow != oldFocus) changed();
+            if (isOpen()) setFocusRow(rowAt(x, y));
         }
         return Ex_Continue;
     }
@@ -285,6 +321,9 @@ private:
     static constexpr int32 popupPad = 4;
     static constexpr int32 separatorH = 7;
 
+    PopupPainter* painter = nullptr;
+    ExRect popupBox{0, 0, 0, 0};
+    std::vector<int32> rowEdges;
     int32 windowH = 0;
     int active = -1;
     int hoverHeader = -1;
@@ -297,75 +336,96 @@ private:
         return std::clamp((getW() - headerX) / static_cast<int32>(groups.size()), 1, headerW);
     }
 
-    ExRect header(int i) const {
+    ExRect header(int i) const noexcept {
         const int32 w = headerWidth();
         return ExRect(headerX + i * w, 1, w, kMenuH - 2);
     }
 
-    int headerAt(int32 x, int32 y) const {
+    int headerAt(int32 x, int32 y) const noexcept {
         if (x < headerX) return -1;
         const int i = (x - headerX) / headerWidth();
         return i < static_cast<int>(groups.size()) && contains(header(i), x, y) ? i : -1;
     }
 
-    int32 rowHeight(const Item& item) const {
-        if (item.label.empty()) return separatorH;
+    void damageHeader(int i) {
+        if (i >= 0) (void)damage(ExBox(header(i)));
+    }
+
+    void setHoverHeader(int i) {
+        if (hoverHeader == i) return;
+        damageHeader(hoverHeader);
+        hoverHeader = i;
+        damageHeader(hoverHeader);
+    }
+
+    // Share the same window coordinates for painting, hit testing and damage.
+    void layoutPopup() {
         const auto& rows = groups[static_cast<size_t>(active)].items;
         const int32 count = static_cast<int32>(rows.size());
         const int32 separators = static_cast<int32>(std::count_if(rows.begin(), rows.end(),
             [](const Item& r) { return r.label.empty(); }));
         const int32 available = windowH - kMenuH - 3 * popupPad - separators * separatorH;
-        return std::max(1, std::min(26, available / std::max(1, count - separators)));
-    }
-
-    ExRect popup() const {
+        const int32 rowH = std::clamp(available / std::max(1, count - separators), 1, 26);
         const int32 w = std::max(1, std::min(306, getW() - 2 * popupPad));
         const int32 x = std::max(popupPad, std::min(header(active).x, getW() - w - popupPad));
-        int32 h = 2 * popupPad;
-        for (const Item& item : groups[static_cast<size_t>(active)].items) h += rowHeight(item);
-        return ExRect(x, kMenuH, w, h);
+        rowEdges.clear();
+        rowEdges.push_back(kMenuH + popupPad);
+        for (const Item& item : rows) {
+            rowEdges.push_back(rowEdges.back() + (item.label.empty() ? separatorH : rowH));
+        }
+        popupBox = ExRect(x, kMenuH, w, rowEdges.back() + popupPad - kMenuH);
+        painter->setGeometry(x, kMenuH, w, popupBox.h);
+    }
+
+    ExBox rowBox(int i) const noexcept {
+        const size_t index = static_cast<size_t>(i);
+        return ExBox(popupBox.x, rowEdges[index], popupBox.x + popupBox.w, rowEdges[index + 1]);
     }
 
     int rowAt(int32 x, int32 y) const {
-        if (!isOpen()) return -1;
-        const ExRect box = popup();
-        if (!contains(box, x, y)) return -1;
-        const auto& rows = groups[static_cast<size_t>(active)].items;
-        int32 top = box.y + popupPad;
-        for (int i = 0; i < static_cast<int>(rows.size()); ++i) {
-            const Item& item = rows[static_cast<size_t>(i)];
-            const int32 h = rowHeight(item);
-            if (y >= top && y < top + h) return item.enabled() ? i : -1;
-            top += h;
-        }
-        return -1;
+        if (!isOpen() || !contains(popupBox, x, y) || y < rowEdges.front() || y >= rowEdges.back()) return -1;
+        const auto edge = std::upper_bound(rowEdges.begin(), rowEdges.end(), y);
+        const size_t i = static_cast<size_t>(edge - rowEdges.begin() - 1);
+        return groups[static_cast<size_t>(active)].items[i].enabled() ? static_cast<int>(i) : -1;
+    }
+
+    void setFocusRow(int i) {
+        if (focusRow == i) return;
+        if (focusRow >= 0) (void)painter->damage(rowBox(focusRow));
+        focusRow = i;
+        if (focusRow >= 0) (void)painter->damage(rowBox(focusRow));
     }
 
     void show(int i) {
         if (!isOpen()) {
             if (beforeOpen) beforeOpen();
-            setGeometry(0, 0, getW(), windowH);
-            toFront();
+            setSelect(ExBox(0, 0, 0, std::max(0, windowH - kMenuH)));
+            if (getParent()->getChildTail() != this || getBroPrev() != painter) {
+                painter->toFront();
+                toFront();
+            }
         }
+        damageHeader(active);
         active = i;
         focusRow = pressedRow = -1;
-        changed();
+        damageHeader(active);
+        layoutPopup();
+        painter->setVisible(true);
+        redrawPopup();
     }
 
-    void step(int delta) {
+    void step(int delta, bool fromEdge = false) {
         const auto& items = groups[static_cast<size_t>(active)].items;
         const int count = static_cast<int>(items.size());
-        int i = focusRow >= 0 ? focusRow : (delta > 0 ? count - 1 : 0);
+        int i = !fromEdge && focusRow >= 0 ? focusRow : (delta > 0 ? count - 1 : 0);
         for (int n = 0; n < count; ++n) {
             i = (i + delta + count) % count;
             if (items[static_cast<size_t>(i)].enabled()) {
-                focusRow = i;
-                changed();
+                setFocusRow(i);
                 return;
             }
         }
-        focusRow = -1;
-        changed();
+        setFocusRow(-1);
     }
 
     void activate(int row) {
@@ -467,7 +527,11 @@ uint32 DesignOverlay::onInput(ExCbInfo* cbinfo) {
             break;
         case Ex_CbButRelease:
             captureEnd();
-            view->canvasRelease(x, y);
+            if (!cbinfo->exmsg || (cbinfo->exmsg->flag & Ex_PtrCancelled) != 0U) {
+                view->cancelDrag();
+            } else {
+                view->canvasRelease(x, y);
+            }
             break;
         default:
             break;
@@ -711,7 +775,7 @@ void EditorView::buildMenuBar() {
             { "저장", "Ctrl+S", [this] { cmdSave(); }, enabled("저장") },
             { "다른 이름으로 저장", "Ctrl+Shift+S", [this] { cmdSaveAs(); }, enabled("다른 이름") },
             {},
-            { "XML 소스 편집", "", [this] { openText(ed.getPath()); }, [this] { return !untitled; } },
+            { "XML 소스 편집", "", [this] { openText(ed.getPath()); }, [this] { return ed.hasDiskCopy(); } },
             { "텍스트 닫기", "Ctrl+W", [this] { closeText(); }, [this] { return hasText; } },
             {},
             { "종료", "", [this] { if (closeRequest()) host.quit(); }, [this] { return !dialogOpen(); } },
@@ -783,7 +847,7 @@ void EditorView::buildMenuBar() {
         }
         groups.push_back(std::move(group));
     }
-    if (menus != nullptr) (void)menus->destroy();
+    if (menus != nullptr) menus->dispose();
     menus = EditorMenuBar::create(chromeRoot, winW, winH, std::move(groups), [this] { (void)commitFocused(); });
     shiftFonts(menus, fontOffset);
 }
@@ -911,6 +975,7 @@ void EditorView::toggleGrid() {
 
 void EditorView::setPreviewScale(int32 scale) {
     if (previewScale == scale) return;
+    cancelDrag();
     previewScale = scale;
     if (cbPreview != nullptr) {
         const int32 i = scale == 100 ? 0 : (scale == 75 ? 1 : 2);
@@ -968,7 +1033,7 @@ void EditorView::updateToolbar() {
 void EditorView::updateTitle() {
     const std::string name = textMode ? (textEditor->path().empty() ? "새 텍스트 파일" : textEditor->path()) : project != nullptr
         ? (project->title.empty() ? exBaseName(project->path) : project->title) + " [" + activeModule + "] — " + ed.getPath()
-        : (ed.getPath().empty() ? std::string("새 문서") : ed.getPath() + (untitled ? " (저장 안 됨)" : ""));
+        : (ed.getPath().empty() ? std::string("새 문서") : ed.getPath() + (ed.hasDiskCopy() ? "" : " (저장 안 됨)"));
     const std::string t = "extkbldr - " + name + (isDirty() || textEditor->isDirty() ? " *" : "");
     if (t != lastTitle) {
         lastTitle = t;
@@ -977,6 +1042,8 @@ void EditorView::updateTitle() {
 }
 
 void EditorView::edited() {
+    // The same child index can now refer to a different widget, e.g. after undo.
+    cancelDrag();
     selectedPaths.erase(std::remove_if(selectedPaths.begin(), selectedPaths.end(),
                                        [this](const UiPath& p) { return ed.node(p) == nullptr; }),
                         selectedPaths.end());
@@ -1172,15 +1239,16 @@ void EditorView::rebuildInspector() {
                 }
                 bool common = true;
                 bool mixed = false;
-                const std::string first = UiEditor::attr(ed.node(selectedPaths.front()), p->name);
-                for (size_t i = 1; i < selectedPaths.size(); ++i) {
-                    const ExClass* other = UiEditor::classOf(ed.node(selectedPaths[i]));
+                const std::string primary = UiEditor::attr(n, p->name);
+                for (const UiPath& path : selectedPaths) {
+                    const ExXmlNode* member = ed.node(path);
+                    const ExClass* other = UiEditor::classOf(member);
                     const ExProp* op = (other != nullptr) ? other->findProp(p->name) : nullptr;
                     if (op == nullptr || op->type != p->type) {
                         common = false;
                         break;
                     }
-                    mixed = mixed || UiEditor::attr(ed.node(selectedPaths[i]), p->name) != first;
+                    mixed = mixed || UiEditor::attr(member, p->name) != primary;
                 }
                 if (!common) {
                     continue;
@@ -1362,7 +1430,13 @@ void EditorView::addPropRow(ExBasic* rows, int32 y, const ExProp* p, const ExXml
             int32 selIdx = mixed ? -1 : 0;
             const std::string cur = mixed ? std::string() : UiEditor::attr(n, name);
             for (size_t i = 0; i < ids.size(); ++i) {
-                itemsText += "|" + ids[i];
+                // The combo splits on '|'. Escape only the display label, never the stored id.
+                itemsText += '|';
+                for (const char ch : ids[i]) {
+                    if (ch == '|') itemsText += "&#124;";
+                    else if (ch == '&') itemsText += "&amp;";
+                    else itemsText += ch;
+                }
                 if (ids[i] == cur) {
                     selIdx = static_cast<int32>(i) + 1;
                 }
@@ -1371,7 +1445,8 @@ void EditorView::addPropRow(ExBasic* rows, int32 y, const ExProp* p, const ExXml
             cb->setSelected(selIdx);
             cb->setMaxVisible(8);
             cb->on(ExEvent::Change, [this, name, ids](ExBasic&, int32 v) {
-                (void)applyAttr(name, (v <= 0) ? std::string() : ids[static_cast<size_t>(v - 1)]);
+                if (v < 0 || static_cast<size_t>(v) > ids.size()) return;
+                (void)applyAttr(name, v == 0 ? std::string() : ids[static_cast<size_t>(v - 1)]);
             });
             editor = cb;
             break;
@@ -1586,6 +1661,7 @@ bool EditorView::isSelected(const UiPath& p) const {
 }
 
 void EditorView::select(const UiPath& p, bool extend) {
+    cancelDrag();
     if (!extend || p.empty()) {
         if (p == sel && selectedPaths.size() == 1U && selectedPaths.front() == p) {
             return;
@@ -1656,10 +1732,7 @@ ExRect EditorView::displayLocalRect(const UiPath& p) const {
 
 void EditorView::arm(const ExClass* k) {
     if (!UiEditor::canPlace(k) || testMode) k = nullptr;
-    if (drag == DragCreate && k != armedClass) {
-        drag = DragNone;
-        needOverlay = true;
-    }
+    cancelDrag();
     armedClass = k;
     updatePalette();
     if (k != nullptr) {
@@ -1727,12 +1800,11 @@ ExRect EditorView::parentOrigin(const UiPath& p) const {
 int EditorView::hitTest(int32 x, int32 y, HitMode mode) const {
     for (size_t i = items.size(); i-- > 0;) {
         const EditorItem& it = items[i];
-        if (!contains(it.clip, x, y) ||
+        if (!contains(it.clip, x, y) || !it.isVisible() ||
             (mode != HitMode::Widget && (it.klass == nullptr || !it.klass->container))) {
             continue;
         }
         if (mode == HitMode::DropParent) {
-            if (it.live == nullptr || !it.live->isVisible()) continue;
             if (std::any_of(selectedPaths.begin(), selectedPaths.end(), [&it](const UiPath& p) {
                     return it.path.size() >= p.size() && std::equal(p.begin(), p.end(), it.path.begin());
                 })) {
@@ -1744,11 +1816,17 @@ int EditorView::hitTest(int32 x, int32 y, HitMode mode) const {
     return -1;
 }
 
-int EditorView::handleAt(int32 x, int32 y) const {
-    if (sel.empty() || previewScale != 100) {
-        return -1;
+bool EditorView::allSelectedVisible() const {
+    if (selectedPaths.empty()) return false;
+    for (const UiPath& p : selectedPaths) {
+        const int idx = itemIndex(p);
+        if (idx < 0 || !items[static_cast<size_t>(idx)].isVisible()) return false;
     }
-    if (selectedPaths.empty()) {
+    return true;
+}
+
+int EditorView::handleAt(int32 x, int32 y) const {
+    if (sel.empty() || previewScale != 100 || !allSelectedVisible()) {
         return -1;
     }
     const ExRect local = selectionRect();
@@ -1765,18 +1843,48 @@ int EditorView::handleAt(int32 x, int32 y) const {
     return -1;
 }
 
+void EditorView::beginDrag(DragMode mode) {
+    drag = mode;
+    moved = false;
+    dragPaths = selectedPaths;
+    dragRects.clear();
+    previewRects.clear();
+    if (mode == DragCreate) return;
+    origLocal = dragLocal = selectionRect();
+    for (const UiPath& p : dragPaths) {
+        dragRects.push_back(localRect(p));
+    }
+}
+
+void EditorView::cancelDrag() {
+    if (drag == DragNone) return;
+    // canvasMove previews geometry on live widgets without editing the XML.
+    if (moved && drag != DragCreate) needDesign = true;
+    drag = DragNone;
+    needOverlay = true;
+}
+
+bool EditorView::checkDrag() {
+    if (drag == DragNone) return false;
+    if (testMode || textMode || dialogOpen() || dragPaths != selectedPaths ||
+        (drag != DragCreate && (sel.empty() || !allSelectedVisible()))) {
+        cancelDrag();
+        return false;
+    }
+    return true;
+}
+
 void EditorView::canvasPress(int32 x, int32 y, bool extend) {
     if (testMode) return;
+    cancelDrag();
     (void)commitFocused();
     pressPt = ExPoint(x, y);
-    moved = false;
-    drag = DragNone;
     if (armedClass != nullptr) {
         if (previewScale != 100) {
             status("배치하려면 미리보기를 100%로 전환하세요.");
             return;
         }
-        drag = DragCreate;
+        beginDrag(DragCreate);
         const int32 sx = snap(std::max(0, std::min(screenW, x)), gridEnabled);
         const int32 sy = snap(std::max(0, std::min(screenH, y)), gridEnabled);
         rubber = ExRect(sx, sy, 0, 0);
@@ -1786,13 +1894,8 @@ void EditorView::canvasPress(int32 x, int32 y, bool extend) {
     }
     const int h = handleAt(x, y);
     if (h >= 0) {
-        drag = DragResize;
+        beginDrag(DragResize);
         handle = h;
-        origLocal = dragLocal = selectionRect();
-        dragRects.clear();
-        for (const UiPath& p : selectedPaths) {
-            dragRects.push_back(localRect(p));
-        }
         return;
     }
     const int idx = hitTest(x, y, HitMode::Widget);
@@ -1800,11 +1903,12 @@ void EditorView::canvasPress(int32 x, int32 y, bool extend) {
     if (extend) {
         const bool wasSelected = isSelected(p);
         select(p, true);
-        if (wasSelected && !isSelected(p)) {
+        if ((wasSelected && !isSelected(p)) || !allSelectedVisible()) {
             needOverlay = true;
             return;
         }
-    } else if (!isSelected(p)) {
+    } else if (!isSelected(p) || !allSelectedVisible()) {
+        // A plain press on a mixed tree selection moves only the visible item under the pointer.
         select(p);
     } else if (sel != p) {
         sel = p;
@@ -1815,17 +1919,13 @@ void EditorView::canvasPress(int32 x, int32 y, bool extend) {
         return;
     }
     if (!sel.empty() && isSelected(p)) {
-        drag = DragMove;
-        origLocal = dragLocal = selectionRect();
-        dragRects.clear();
-        for (const UiPath& selected : selectedPaths) {
-            dragRects.push_back(localRect(selected));
-        }
+        beginDrag(DragMove);
     }
     needOverlay = true;
 }
 
 void EditorView::canvasMove(int32 x, int32 y) {
+    if (!checkDrag()) return;
     const int32 dx = x - pressPt.x;
     const int32 dy = y - pressPt.y;
     if (!moved && std::abs(dx) + std::abs(dy) < 3) {
@@ -1893,8 +1993,10 @@ void EditorView::canvasMove(int32 x, int32 y) {
 }
 
 void EditorView::canvasRelease(int32 x, int32 y) {
+    if (!checkDrag()) return;
     const DragMode mode = drag;
     drag = DragNone;
+    needOverlay = true;
     std::string err;
     if ((mode == DragMove || mode == DragResize) && moved) {
         bool reparented = false;
@@ -1937,6 +2039,9 @@ void EditorView::canvasRelease(int32 x, int32 y) {
         }
         if (!reparented) edited();
     } else if (mode == DragCreate) {
+        const int ci = hitTest(pressPt.x, pressPt.y, HitMode::Container);
+        if (ci < 0) return; // A hidden screen cannot serve as a fallback parent.
+        const EditorItem& parent = items[static_cast<size_t>(ci)];
         const ExClass* k = armedClass;
         ExRect r = rubber;
         if (r.w < 6 && r.h < 6) {
@@ -1944,11 +2049,8 @@ void EditorView::canvasRelease(int32 x, int32 y) {
             UiEditor::defaultSize(k, w, h);
             r = ExRect(pressPt.x, pressPt.y, w, h);
         }
-        const int ci = hitTest(pressPt.x, pressPt.y, HitMode::Container);
-        const UiPath parent = (ci >= 0) ? items[static_cast<size_t>(ci)].path : UiPath();
-        const ExRect po = (ci >= 0) ? items[static_cast<size_t>(ci)].rc : ExRect(0, 0, 0, 0);
         UiPath created;
-        if (ed.addWidget(parent, k, r.x - po.x, r.y - po.y, r.w, r.h, created, err)) {
+        if (ed.addWidget(parent.path, k, r.x - parent.rc.x, r.y - parent.rc.y, r.w, r.h, created, err)) {
             arm(nullptr);
             select(created);
             edited();
@@ -1958,7 +2060,6 @@ void EditorView::canvasRelease(int32 x, int32 y) {
             status(err, true);
         }
     }
-    needOverlay = true;
 }
 
 void EditorView::paintOverlay(Exgl& cr, const Exgl::Rect& rc) {
@@ -1982,7 +2083,7 @@ void EditorView::paintOverlay(Exgl& cr, const Exgl::Rect& rc) {
     // every widget gets a faint outline so empty panels and labels stay visible
     exgl_set_line_width(c, 1.);
     for (const EditorItem& it : items) {
-        if (it.path.empty() || it.clip.w <= 0 || it.clip.h <= 0) {
+        if (it.path.empty() || it.clip.w <= 0 || it.clip.h <= 0 || !it.isVisible()) {
             continue;
         }
         source(c, 0x30FFFFFFU);
@@ -1994,57 +2095,59 @@ void EditorView::paintOverlay(Exgl& cr, const Exgl::Rect& rc) {
     overlay->textAt(cr, std::to_string(screenW) + " × " + std::to_string(screenH),
              Exgl::Rect(ox, oy + screenH + 2., 200., 18.), ExAlignLeft, ExAlignTop, 0xFF929292U);
 
-    // Multi-selection outlines and one shared resize frame.
+    // Outline visible members even when a hidden sibling prevents group resizing.
     const bool rootSelected = selectedPaths.size() == 1U && selectedPaths.front().empty();
     const bool draggingSelection = (drag == DragMove || drag == DragResize) && moved;
-    if (!selectedPaths.empty()) {
-        for (size_t i = 0; i < selectedPaths.size(); ++i) {
-            const int idx = itemIndex(selectedPaths[i]);
-            if (idx < 0) {
-                continue;
-            }
-            ExRect member = items[static_cast<size_t>(idx)].rc;
-            if (draggingSelection && i < previewRects.size()) {
-                const ExRect po = parentOrigin(selectedPaths[i]);
-                const ExRect& local = previewRects[i];
-                member = ExRect(po.x + local.x, po.y + local.y, local.w, local.h);
-            }
-            source(c, selectedPaths[i] == sel ? cAccent : cSet);
-            exgl_set_line_width(c, 1.5);
-            exgl_new_path(c);
-            exgl_rectangle(c, ox + member.x - .5, oy + member.y - .5, member.w + 1., member.h + 1.);
-            exgl_stroke(c);
+    bool sharedFrame = !selectedPaths.empty();
+    for (size_t i = 0; i < selectedPaths.size(); ++i) {
+        const int idx = itemIndex(selectedPaths[i]);
+        if (idx < 0 || !items[static_cast<size_t>(idx)].isVisible()) {
+            sharedFrame = false;
+            continue;
+        }
+        ExRect member = items[static_cast<size_t>(idx)].rc;
+        if (draggingSelection && i < previewRects.size()) {
+            const ExRect po = parentOrigin(selectedPaths[i]);
+            const ExRect& local = previewRects[i];
+            member = ExRect(po.x + local.x, po.y + local.y, local.w, local.h);
+        }
+        source(c, selectedPaths[i] == sel ? cAccent : cSet);
+        exgl_set_line_width(c, 1.5);
+        exgl_new_path(c);
+        exgl_rectangle(c, ox + member.x - .5, oy + member.y - .5, member.w + 1., member.h + 1.);
+        exgl_stroke(c);
 
-            if (!selectedPaths[i].empty()) {
-                const ExProp* anchor = ExBasic::klass.findProp("anchor");
-                const uint32 anchors = nodeFlags(ed.node(selectedPaths[i]), *anchor);
-                UiPath parentPath(selectedPaths[i].begin(), selectedPaths[i].end() - 1);
-                const int parentIdx = itemIndex(parentPath);
-                if (parentIdx >= 0) {
-                    const ExRect parent = items[static_cast<size_t>(parentIdx)].rc;
-                    source(c, 0xD050E3C2U);
-                    exgl_set_line_width(c, 1.);
-                    exgl_new_path(c);
-                    if ((anchors & ExAnchorLeft) != 0U) {
-                        exgl_move_to(c, ox + parent.x, oy + member.y + member.h / 2.);
-                        exgl_line_to(c, ox + member.x, oy + member.y + member.h / 2.);
-                    }
-                    if ((anchors & ExAnchorRight) != 0U) {
-                        exgl_move_to(c, ox + member.x + member.w, oy + member.y + member.h / 2.);
-                        exgl_line_to(c, ox + parent.x + parent.w, oy + member.y + member.h / 2.);
-                    }
-                    if ((anchors & ExAnchorTop) != 0U) {
-                        exgl_move_to(c, ox + member.x + member.w / 2., oy + parent.y);
-                        exgl_line_to(c, ox + member.x + member.w / 2., oy + member.y);
-                    }
-                    if ((anchors & ExAnchorBottom) != 0U) {
-                        exgl_move_to(c, ox + member.x + member.w / 2., oy + member.y + member.h);
-                        exgl_line_to(c, ox + member.x + member.w / 2., oy + parent.y + parent.h);
-                    }
-                    exgl_stroke(c);
+        if (!selectedPaths[i].empty()) {
+            const ExProp* anchor = ExBasic::klass.findProp("anchor");
+            const uint32 anchors = nodeFlags(ed.node(selectedPaths[i]), *anchor);
+            UiPath parentPath(selectedPaths[i].begin(), selectedPaths[i].end() - 1);
+            const int parentIdx = itemIndex(parentPath);
+            if (parentIdx >= 0) {
+                const ExRect parent = items[static_cast<size_t>(parentIdx)].rc;
+                source(c, 0xD050E3C2U);
+                exgl_set_line_width(c, 1.);
+                exgl_new_path(c);
+                if ((anchors & ExAnchorLeft) != 0U) {
+                    exgl_move_to(c, ox + parent.x, oy + member.y + member.h / 2.);
+                    exgl_line_to(c, ox + member.x, oy + member.y + member.h / 2.);
                 }
+                if ((anchors & ExAnchorRight) != 0U) {
+                    exgl_move_to(c, ox + member.x + member.w, oy + member.y + member.h / 2.);
+                    exgl_line_to(c, ox + parent.x + parent.w, oy + member.y + member.h / 2.);
+                }
+                if ((anchors & ExAnchorTop) != 0U) {
+                    exgl_move_to(c, ox + member.x + member.w / 2., oy + parent.y);
+                    exgl_line_to(c, ox + member.x + member.w / 2., oy + member.y);
+                }
+                if ((anchors & ExAnchorBottom) != 0U) {
+                    exgl_move_to(c, ox + member.x + member.w / 2., oy + member.y + member.h);
+                    exgl_line_to(c, ox + member.x + member.w / 2., oy + parent.y + parent.h);
+                }
+                exgl_stroke(c);
             }
         }
+    }
+    if (sharedFrame) {
         const ExRect po = parentOrigin(sel);
         ExRect localBounds = selectionRect();
         if (draggingSelection) {
@@ -2171,6 +2274,10 @@ bool EditorView::key(const ExKey& k) {
     }
     if (dialogOpen()) return fileDlg.key(k);
     if (menus != nullptr && menus->key(k)) return true;
+    if (k.code == ExKeyCode::Escape && drag != DragNone) {
+        arm(nullptr);
+        return true;
+    }
     const bool ctrl = (k.mods & ExModCtrl) != 0U;
     const bool shift = (k.mods & ExModShift) != 0U;
     if (auto* combo = openCombo()) {
@@ -2392,13 +2499,18 @@ bool EditorView::snapshotProject(ExProject& out, std::string& err) const {
         });
 }
 
-bool EditorView::saveProject() {
-    if (!commitFocused() || !canSaveDesign(project->path)) return false;
+bool EditorView::checkManifest() {
     std::string raw;
     if (!readDesignFile(project->path, raw) || raw != manifestOnDisk) {
         status("프로젝트 파일이 디스크에서 바뀌었습니다. 다시 열어 변경 내용을 확인하세요.", true);
         return false;
     }
+    return true;
+}
+
+bool EditorView::saveProject() {
+    if (!commitFocused() || !canSaveDesign(project->path) || !checkManifest()) return false;
+    std::string raw;
     if (!readDesignFile(ed.getPath(), raw) || raw != moduleOnDisk) {
         status("현재 모듈 파일이 디스크에서 바뀌었습니다. 다시 열어 변경 내용을 확인하세요.", true);
         return false;
@@ -2458,6 +2570,7 @@ void EditorView::cmdSwitchModule(const std::string& id) {
     arm(nullptr);
     edited();
     status("프로젝트 모듈: " + activeModule);
+    refreshText();
 }
 
 std::string EditorView::untitledPath(const std::string& dir) {
@@ -2526,23 +2639,26 @@ bool EditorView::openFile(const std::string& file) {
     selectedPaths.assign(1U, sel);
     edited();
     status(project != nullptr ? "프로젝트를 열었습니다: " + file + " [" + activeModule + "]" : "열었습니다: " + file);
+    refreshText();
     return true;
 }
 
 bool EditorView::saveFile(const std::string& file, bool confirmed) {
     if (project != nullptr) return saveProject();
     if (!canSaveDesign(file)) return false;
-    if (!confirmed && (file != ed.getPath() || untitled) && exFileExists(file)) {
+    if (!confirmed && (file != ed.getPath() || !ed.hasDiskCopy()) && exFileExists(file)) {
         if (!startFileDialog(true, file)) status("파일을 덮어쓰려면 다른 이름으로 저장하세요.", true);
         return false;
     }
     std::string err;
-    if (!ed.save(file, err)) {
+    const std::string oldBase = ed.baseDir();
+    if (!ed.save(file, err, confirmed)) {
         status("저장 실패: " + err, true);
         return false;
     }
     untitled = false;
     fldPath->setValue(ed.getPath());
+    if (oldBase != ed.baseDir()) needDesign = true; // relative resources now have a new base
     needPanels = true; // the callback tab shows where code goes
     status("저장했습니다: " + ed.getPath());
     refreshText();
@@ -2608,15 +2724,15 @@ bool EditorView::startFileDialog(bool save, const std::string& initial) {
     (void)commitFocused();
     status(save ? "파일 대화상자에서 저장할 이름을 정하세요..." : "파일 대화상자에서 열 문서를 고르세요...");
     // Windows: the dialog is modal and done runs before start() returns
-    return fileDlg.start(save, initial, [this, save](bool chosen, const std::string& path) {
-        dialogDone(save, chosen, path);
+    return fileDlg.start(save, initial, [this, save](FileDialog::Result result, const std::string& path) {
+        dialogDone(save, result, path);
     });
 }
 
-void EditorView::dialogDone(bool save, bool chosen, std::string file) {
+void EditorView::dialogDone(bool save, FileDialog::Result result, std::string file) {
     const bool after = generateAfterSave;
     generateAfterSave = false;
-    if (!chosen) {
+    if (result == FileDialog::Result::Cancel) {
         status("취소했습니다");
         return;
     }
@@ -2626,8 +2742,9 @@ void EditorView::dialogDone(bool save, bool chosen, std::string file) {
     }
     if (exBaseName(file).find('.') == std::string::npos) {
         file += ".xml";
+        result = FileDialog::Result::Select;
     }
-    if (saveFile(file, true) && after) {
+    if (saveFile(file, result == FileDialog::Result::Overwrite) && after) {
         cmdGenerate();
     }
 }
@@ -2877,10 +2994,11 @@ void EditorView::cmdGenerate() {
         }
         generateAfterSave = false;
     }
-    if (untitled || ed.isModified() || ed.getPath() != fldPath->getText()) {
-        if (!saveFile(fldPath->getText())) {
-            return;
-        }
+    if (!ed.hasDiskCopy() || ed.isModified() || ed.getPath() != fldPath->getText()) {
+        generateAfterSave = true;
+        const bool saved = saveFile(fldPath->getText());
+        if (!dialogOpen()) generateAfterSave = false;
+        if (!saved) return;
     }
     ExCodegenOptions opt;
     opt.outDir = ed.baseDir();
@@ -2959,7 +3077,7 @@ void EditorView::reportProjectBuild() {
         brief += "  |  로그 " + exJoinPath(exBaseName(exDirName(log)), exBaseName(log));
     }
     status(brief, failed);
-    if (menus != nullptr && menus->isOpen()) (void)menus->damage();
+    if (menus != nullptr) menus->redrawPopup();
 }
 
 uint32 EditorView::pollProjectBuild(ExTimer*, ExCbInfo*) {
@@ -3084,8 +3202,8 @@ void EditorView::cmdAddResource(bool font) {
         return;
     }
     status(font ? "추가할 폰트 파일을 고르세요..." : "추가할 이미지 파일을 고르세요...");
-    if (!fileDlg.start(false, ed.baseDir(), [this, font](bool chosen, const std::string& file) {
-            if (!chosen) {
+    if (!fileDlg.start(false, ed.baseDir(), [this, font](FileDialog::Result result, const std::string& file) {
+            if (result == FileDialog::Result::Cancel) {
                 status("리소스 추가를 취소했습니다");
                 return;
             }

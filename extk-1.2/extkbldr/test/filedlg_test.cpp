@@ -71,8 +71,11 @@ int main(int argc, char* argv[]) {
     win.giveFocus(previous);
     std::string path;
     int calls = 0;
-    const auto done = [&](bool chosen, const std::string& file) {
-        assert(!dialog.isOpen() && chosen == !file.empty());
+    using Result = FileDialog::Result;
+    Result lastResult = Result::Cancel;
+    const auto done = [&](Result result, const std::string& file) {
+        assert(!dialog.isOpen() && (result == Result::Cancel) == file.empty());
+        lastResult = result;
         path = file;
         ++calls;
     };
@@ -119,10 +122,10 @@ int main(int argc, char* argv[]) {
     press(host, ExKeyCode::Return);
     assert(calls == 2 && dialog.isOpen() && find<ExXmlButton>(win, "fileSubmit")->getText() == "덮어쓰기");
     press(host, ExKeyCode::Return);
-    assert(calls == 3 && path == sample);
+    assert(calls == 3 && path == sample && lastResult == Result::Overwrite);
     assert(dialog.start(true, exJoinPath(folder, "README"), done, ""));
     press(host, ExKeyCode::Return);
-    assert(calls == 4 && path == exJoinPath(folder, "README") && !exFileExists(path));
+    assert(calls == 4 && path == exJoinPath(folder, "README") && !exFileExists(path) && lastResult == Result::Select);
 
     assert(dialog.start(false, folder, done));
     press(host, ExKeyCode::Escape);
@@ -138,8 +141,8 @@ int main(int argc, char* argv[]) {
     dialog.cancel();
 
     // The first completion may immediately open a second dialog.
-    assert(dialog.start(false, sample, [&](bool chosen, const std::string& file) {
-        done(chosen, file);
+    assert(dialog.start(false, sample, [&](Result result, const std::string& file) {
+        done(result, file);
         assert(dialog.start(false, folder, done));
     }));
     press(host, ExKeyCode::Return);

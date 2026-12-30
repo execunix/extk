@@ -36,6 +36,8 @@ The `file.xml` argument accepts a single `<Screen>` or a `<Project>` document. T
 
 ## Options
 
+Each command accepts the options shown above. A required value cannot be empty or start with another option. Prefix a path starting with `-` with `./`, as in `-o ./-out`.
+
 | Command | Action |
 | --- | --- |
 | `edit` | Start with a new screen if no file is specified. Read `.xml` and `.XML` files as screens or projects. You can omit `edit` for existing files and new `.xml` paths. For a new `.XML` path, use `extkbldr edit fresh.XML`. The editor creates the file on first save. The editor opens existing UTF-8 files with other extensions in the text tab. |
@@ -104,7 +106,13 @@ In a `<Project>`, `<Dialog file="…">` defines a module that references a separ
 The [settings project](../../../../extkbldr/ui/settings-project/settings-demo.xml) links the startup module `main` to the `settings` dialog module.
 The `onClick` event of `btnSettings` opens the dialog, and the `onClick` event of `btnClose` closes it. Both screens share one window. While open, the dialog handles keyboard and pointer input.
 
+The canvas ignores clicks on hidden widgets and their children. Select them in the tree to edit their properties. When a selection includes hidden widgets, only the visible widgets have outlines. Release `Shift` and drag to move just the widget under the pointer. For multiple selections, the inspector shows only properties with matching names and types across all selected widgets, regardless of selection order.
+
 ## Controls
+
+With a menu open, move the pointer over another heading to switch menus. Clicking outside closes the menu without activating a tool or clicking the canvas underneath. You can also press `Esc` to close it.
+
+The [menu bar](../../../../extkbldr/src/editwin.cpp) stays 30px high. While a menu is open, [setSelect()](../api/ExWidget.md#setselect) extends the input area to the bottom of the window. The focus outline stays on the menu bar. A separate widget draws the list and redraws the previous and new rows when the highlight moves between commands.
 
 Use **View** (보기) to adjust the base font size for the designer controls and Linux file picker (10–16 px) or the text and line numbers in the source tab (9–32 px).
 The two settings are independent and last until the editor exits. They leave the widgets on the canvas unchanged.
@@ -123,6 +131,7 @@ The two settings are independent and last until the editor exits. They leave the
 | `Ctrl+X`, `Ctrl+C`, `Ctrl+V` | Cut, copy, and paste using the editor's internal clipboard. |
 | `Tab`, `Shift+Tab`, `Enter` in the text editor | Indent, unindent, or start a new line with the previous line's indentation. |
 | Palette `<` and `>` buttons or mouse wheel | When the window is too short to show all widgets, the palette splits into pages. Scroll up over the palette for the previous page or down for the next page. |
+| `Esc` while moving or resizing widgets | Cancel the drag and restore the original layout. |
 | `PageUp` and `PageDown` in the designer | Raise or lower the selected widget. |
 | Click the same palette button again or press `Esc` | Cancel placement. Placing one widget also clears the active tool. |
 | `Ctrl+S`, `Ctrl+Shift+S` | Save the active tab or save it under another name. For a project module, use `Ctrl+S` to save to its assigned path. |
@@ -133,13 +142,19 @@ The two settings are independent and last until the editor exits. They leave the
 | `Ctrl+G` | Generate C++ code. To compile and run a project in a separate window, choose **Build → Build and Run**. In the Korean interface, this is the second item in the sixth menu. |
 | `o`, `r`, right-click | In a single-screen preview, toggle outlines, reload the document, or print widget information, respectively. A focused text field accepts `o` and `r` as text. |
 
+### Save conflicts and code generation
+
+When you open a new screen with a path, `Ctrl+G` saves the XML before generating code. If another file appears at that path before the first save, the editor asks before replacing it. After saving to a different folder, the designer and preview resolve relative image and font paths from the new folder.
+
+If the project manifest changes on disk, the designer and XML source editor both stop the save. Keep a copy of your edits and reopen the project to check its links.
+
 If another program changes or deletes an open standalone screen XML or text file, the editor stops the save. Press `Ctrl+Shift+S` to keep your edits under a different name.
 
 ## Environment
 
 - The editor, preview, and newly generated applications use [`ExHost::runGui()`](../api/ExHost.md#rungui) to open windows on a separate GUI thread. `DISPLAY` specifies the X server to use. The commands `check`, `classes`, `render`, `gen`, and `edit --snapshot` run without a display or a separate GUI thread.
 - `EX_FONT` specifies the first font file to try when no document font is usable. The next choices are `font/NanumGothic.ttf` relative to the document and then system fonts.
-- The [Linux file picker](../../../../extkbldr/src/filedlg_posix.cpp) opens inside the builder window. The [Windows implementation](../../../../extkbldr/src/filedlg_w32.cpp) uses the system's Open and Save dialogs. On Linux X11, `build-run` requires GNU Make and a C++17 compiler.
+- The [Linux file picker](../../../../extkbldr/src/filedlg_posix.cpp) opens inside the builder window. The [Windows implementation](../../../../extkbldr/src/filedlg_w32.cpp) uses the system's Open and Save dialogs. Selecting an existing file for saving opens a confirmation prompt. Click **Yes** to replace the file or **No** to choose another name. On Linux X11, `build-run` requires GNU Make and a C++17 compiler.
 
 ## Files
 
@@ -152,6 +167,14 @@ If another program changes or deletes an open standalone screen XML or text file
 | `build-run.log.*` | Logs in the output directory record compiler and application output. |
 
 By default, the builder stops before writing any files if a user file occupies a generated file path. For example, the user file `panel_ui.cpp` for `panel_ui.xml` has the same name as a generated file for `panel.xml`. Choose a different base name with `--name` or change the output directory. The builder replaces the originals only after it successfully writes and closes all temporary files.
+
+Even with `--force`, generation stops before writing if a generated file, Linux executable, or intermediate build file would overwrite an input XML file. For example, if the project `main.xml.xml` uses a module named `main.xml`, the executable would have the same name as the module. Choose a separate output directory with `-o` or change the executable name with `--name`.
+
+Generation stops if the executable path contains another project XML file or user source. New Makefiles store intermediate files and the `cksum` result for the executable in `.<name>.build/`. Both the build and `clean` stop if the file at the executable path differs from the build record. The builder preserves existing Makefiles by default. To adopt the new rules, generate into a separate directory, compare the files, and merge the changes.
+
+The default project output name preserves Hangul, internal spaces, and periods in the filename stem. For example, `첫째.xml` and `둘째.xml` build in `build/첫째/` and `build/둘째/`, respectively, even with the same startup module. Generation stops if the outputs belong to a different project or the builder cannot identify the project for an existing launcher.
+
+For a single screen, the builder appends `Form` to a default user class name that conflicts with an X11 name such as `Screen`, `Window`, or `Status`. For example, `screen.xml` generates `ScreenForm`. Regenerating only the UI with `--no-stub` keeps the name `ScreenFormUi`. If the previous generated header declared `ScreenUi`, the builder also provides that class for the existing entry point. When generating a user class, the builder rejects `--class` names that conflict with X11. A handler named after a generated class also causes an error. If the existing header declares a different class, generate into a new directory and transfer your code. See [ExCodegen](../api/ExCodegen.md) for how the builder identifies existing files and handlers.
 
 When you rename or disconnect a handler on a single screen, the builder keeps the existing implementation and removes only `override` from the generated declaration. Reconnecting the same name restores `override`.
 
@@ -194,6 +217,7 @@ The source editor uses [NanumGothicCoding](../../../../appdemo/res/font/NanumGot
 
 - The [text editor](../../../../extkbldr/src/texteditor.h) opens UTF-8 files up to 2 MiB. It accepts only tabs and line endings as control characters and preserves the original BOM and line endings. If the file changes on disk before you save, the editor prompts you to save under a different name.
 - Save the design, then choose **File → Edit XML source** (파일 → XML 소스 편집). Saving the source validates the document and refreshes the design. Save pending edits to the same file before switching tabs.
+- Reopening a source file reloads external changes if there are no unsaved edits. If the contents match, the editor keeps the cursor and undo history. Project link validation can read other modules larger than the text tab’s 2 MiB limit.
 - [Folder search](../../../../extkbldr/src/workfiles.cpp) reads files on disk, ignores ASCII case, and lists the first match on each line. Lines and columns start at 1. A tab or a grapheme cluster counts as one column.
 - Search skips symbolic links and subfolders named `.git`, `.svn`, `.hg`, `build`, `out`, or `node_modules`. Each search examines up to 4,096 entries, reads up to 8 MiB in total, and displays up to 500 matching lines. To narrow the search, select a subfolder and try again.
 

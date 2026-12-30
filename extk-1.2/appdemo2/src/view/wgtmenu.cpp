@@ -85,40 +85,47 @@ void WgtMenu::onDrawItem(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
 uint32 WgtMenu::onLayout(ExWidget* widget, ExCbInfo* cbinfo)
 {
     if (widget == this) {
-        ExRect ar(0, 0, area.w, area.h);
-        ar.inset(pane_inset, pane_inset);
-
-        int32 top_count = 0;
-        int32 child_count = 0;
-        for (int32 i = 0; i < entry_count; ++i) {
-            if (items[i].isFlagVisible()) {
-                if (entries[i].depth == 0) {
-                    ++top_count;
-                } else {
-                    ++child_count;
-                }
-            }
-        }
-        const int32 available = ar.h - (top_count + child_count - 1) * gap - child_count * child_h;
-        const int32 top_height = std::clamp(available / std::max(1, top_count), 1, item_h);
-
-        // One pass top to bottom. A hidden child takes no room, so the lines
-        // below a collapsed group move up by themselves.
-        ExRect rc;
-        int32 y = ar.y;
-        for (int32 i = 0; i < entry_count; ++i) {
-            if (!items[i].isFlagVisible()) {
-                continue;
-            }
-            const Entry& e = entries[i];
-            const int32 h = ((e.depth > 0) ? child_h : top_height);
-            const int32 x = ar.x + ((e.depth > 0) ? child_indent : 0);
-            (void)items[i].layout(rc.set(x, y, ar.w - (x - ar.x), h));
-            y += h + gap;
-        }
+        layoutItems();
     }
     cbinfo->subtype = Ex_LayoutDone;
     return Ex_Continue;
+}
+
+void WgtMenu::layoutItems()
+{
+    ExRect ar(0, 0, area.w, area.h);
+    ar.inset(pane_inset, pane_inset);
+
+    int32 top_count = 0;
+    int32 child_count = 0;
+    for (int32 i = 0; i < entry_count; ++i) {
+        if (items[i].isFlagVisible()) {
+            if (entries[i].depth == 0) {
+                ++top_count;
+            } else {
+                ++child_count;
+            }
+        }
+    }
+    const int32 available = ar.h - (top_count + child_count - 1) * gap - child_count * child_h;
+    const int32 top_height = std::clamp(available / std::max(1, top_count), 1, item_h);
+
+    // One pass top to bottom. A hidden child takes no room, so the lines
+    // below a collapsed group move up by themselves.
+    int32 y = ar.y;
+    for (int32 i = 0; i < entry_count; ++i) {
+        if (!items[i].isFlagVisible()) {
+            continue;
+        }
+        const Entry& e = entries[i];
+        const int32 h = ((e.depth > 0) ? child_h : top_height);
+        const int32 x = ar.x + ((e.depth > 0) ? child_indent : 0);
+        ExRect rc(x, y, ar.w - (x - ar.x), h);
+        if (items[i].area != rc) {
+            (void)items[i].layout(rc);
+        }
+        y += h + gap;
+    }
 }
 
 /**
@@ -157,21 +164,18 @@ uint32 WgtMenu::onActivate(ExWidget* widget, ExCbInfo* cbinfo)
 /**
  * @brief 펼침 상태에 맞춰 하위 행의 표시와 메뉴 배치를 갱신한다.
  *
- * 하위 행의 가시성을 바꾸고 아래쪽 행의 위치를 다시 계산한다. 전체 메뉴 영역을 다시 그리도록
- * 표시한다.
+ * 하위 행의 가시성을 바꾸고 펼침 표시와 위치나 크기가 바뀐 행을 갱신한다.
  */
 void WgtMenu::applyExpand()
 {
     for (int32 i = 0; i < entry_count; ++i) {
         if (entries[i].depth > 0) {
             items[i].setVisible(expanded);
+        } else if (entries[i].act == NavGroup) {
+            (void)items[i].damage();
         }
     }
-    // The lines below the group move, so the menu needs a new layout pass and
-    // a full repair of its own area.
-    ExRect ar(area);
-    (void)layout(ar);
-    (void)damage();
+    layoutItems();
 }
 
 /**
@@ -193,18 +197,19 @@ void WgtMenu::setExpanded(const bool open)
 /**
  * @brief 현재 본문 페이지를 맞춰 메뉴의 선택 표시를 갱신한다.
  *
- * 주어진 페이지를 여는 항목에만 Ex_Set을 지정하고 모든 행의 표시를 갱신한다. 페이지를 여는 방법과
+ * 주어진 페이지를 여는 항목에만 Ex_Set을 지정하고 선택 표시가 바뀐 행만 갱신한다. 페이지를 여는 방법과
  * 관계없이 같은 표시가 적용된다.
  *
  * @param page 현재 표시하는 본문 페이지 번호.
  */
 void WgtMenu::setCurrentPage(const int32 page)
 {
-    cur_page = page;
     for (int32 i = 0; i < entry_count; ++i) {
         const bool set = ((entries[i].act == NavPage) && (entries[i].param == page));
-        (void)items[i].setFlags(Ex_Set, (set ? Ex_BitTrue : Ex_BitFalse));
-        (void)items[i].damage();
+        if ((items[i].getFlags(Ex_Set) != 0U) != set) {
+            (void)items[i].setFlags(Ex_Set, set ? Ex_BitTrue : Ex_BitFalse);
+            (void)items[i].damage();
+        }
     }
 }
 

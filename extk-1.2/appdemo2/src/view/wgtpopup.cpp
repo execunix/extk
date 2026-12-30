@@ -32,7 +32,7 @@ void WgtPopup::onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* 
     dlg.move(static_cast<int32>(all.x), static_cast<int32>(all.y));
     const AppGl::Rect box(dlg);
 
-    drawModalPane(cr, all, box);
+    drawModalPane(cr, all, dlg, damage);
 
     AppGl::Rect rc(box);
     rc.x += 16.;

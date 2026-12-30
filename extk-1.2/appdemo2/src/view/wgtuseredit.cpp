@@ -73,7 +73,7 @@ void WgtUserEdit::onDraw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegio
 
     ExRect dialog(drag.rect());
     dialog.move(area_rect.x, area_rect.y);
-    drawModalPane(cr, AppGl::Rect(area_rect), AppGl::Rect(dialog));
+    drawModalPane(cr, AppGl::Rect(area_rect), dialog, damage);
     drawText(cr, res.s.user_edit_title, AppGl::Rect(dialog.x + margin, dialog.y + 12, 180, 32),
              20., res.c.fg, AppGl::Left | AppGl::VCenter, true);
 }
@@ -196,21 +196,7 @@ uint32 WgtUserEdit::onLayout(ExWidget* /*widget*/, ExCbInfo* info)
     (void)role_button.layout(rect.set(right - 148, dialog.y + 12, 148, 32));
     (void)name_field.layout(rect.set(left, dialog.y + 54, width, 46));
 
-    int32 y = dialog.y + 110;
-    std::size_t index = 0;
-    static constexpr int32 qwerty_counts[] = { 10, 10, 9, 7 };
-    static constexpr int32 cheonjiin_counts[] = { 3, 3, 3, 1 };
-    const auto& row_counts = mode == InputMode::Cheonjiin ? cheonjiin_counts : qwerty_counts;
-    const int32 columns = row_counts[0];
-    const int32 key_w = (width - (columns - 1) * gap) / columns;
-    for (const int32 length : row_counts) {
-        int32 x = left + (width - (length * key_w + (length - 1) * gap)) / 2;
-        for (int32 column = 0; column < length; ++column) {
-            (void)keys[index++].layout(rect.set(x, y, key_w, key_h));
-            x += key_w + gap;
-        }
-        y += key_h + gap;
-    }
+    const int32 y = layoutKeys(dialog);
     constexpr int32 modifier_w = 110;
     ExHBoxLayout modifiers;
     modifiers.setSpacing(gap);
@@ -228,6 +214,29 @@ uint32 WgtUserEdit::onLayout(ExWidget* /*widget*/, ExCbInfo* info)
     (void)cancel_button.layout(rect.set(right - 106, action_y, 106, 32));
     info->subtype = Ex_LayoutDone;
     return Ex_Continue;
+}
+
+int32 WgtUserEdit::layoutKeys(const ExRect& dialog)
+{
+    const int32 left = dialog.x + margin;
+    const int32 width = dialog.w - 2 * margin;
+    ExRect rect;
+    int32 y = dialog.y + 110;
+    std::size_t index = 0;
+    static constexpr int32 qwerty_counts[] = { 10, 10, 9, 7 };
+    static constexpr int32 cheonjiin_counts[] = { 3, 3, 3, 1 };
+    const auto& row_counts = mode == InputMode::Cheonjiin ? cheonjiin_counts : qwerty_counts;
+    const int32 columns = row_counts[0];
+    const int32 key_w = (width - (columns - 1) * gap) / columns;
+    for (const int32 length : row_counts) {
+        int32 x = left + (width - (length * key_w + (length - 1) * gap)) / 2;
+        for (int32 column = 0; column < length; ++column) {
+            (void)keys[index++].layout(rect.set(x, y, key_w, key_h));
+            x += key_w + gap;
+        }
+        y += key_h + gap;
+    }
+    return y;
 }
 
 /**
@@ -395,17 +404,23 @@ void WgtUserEdit::setMode(const InputMode inputMode)
     if (!commitComposition()) {
         return;
     }
+    const bool changeLayout = (mode == InputMode::Cheonjiin) != (inputMode == InputMode::Cheonjiin);
     mode = inputMode;
     for (int32 i = 0; i < 3; ++i) {
-        (void)mode_buttons[i].setFlags(Ex_Set, i == static_cast<int32>(mode) ? Ex_BitTrue : Ex_BitFalse);
+        const bool selected = i == static_cast<int32>(mode);
+        if ((mode_buttons[i].getFlags(Ex_Set) != 0U) != selected) {
+            (void)mode_buttons[i].setFlags(Ex_Set, selected ? Ex_BitTrue : Ex_BitFalse);
+            (void)mode_buttons[i].damage();
+        }
     }
     for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); ++i) {
         keys[i].setVisible(mode != InputMode::Cheonjiin || i < cheonjiin_count);
     }
     setShift(false);
-    ExRect rect(area);
-    (void)layout(rect);
-    (void)damage();
+    // Both keypads have four rows. The modifier and action buttons stay put.
+    if (changeLayout && isFlagVisible()) {
+        (void)layoutKeys(drag.rect());
+    }
 }
 
 /**

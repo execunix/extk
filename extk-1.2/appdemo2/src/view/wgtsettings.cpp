@@ -36,7 +36,7 @@ void WgtSettings::onDraw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegio
     const ExRect bounds(widget->calcRect());
     ExRect dialog(drag.rect());
     dialog.move(bounds.x, bounds.y);
-    drawModalPane(cr, AppGl::Rect(bounds), AppGl::Rect(dialog));
+    drawModalPane(cr, AppGl::Rect(bounds), dialog, damage);
 
     const int32 x = dialog.x + margin;
     drawText(cr, res.s.settings_title, AppGl::Rect(x, dialog.y + 12, dialog.w - 2 * margin, 32),

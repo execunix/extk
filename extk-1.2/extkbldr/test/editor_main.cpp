@@ -11,8 +11,10 @@
 
 #include "editwin.h"
 
+#include <exwproc.h>
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <fstream>
 #include <sstream>
 
@@ -151,6 +153,67 @@ static void testDefaultFonts(const std::string& work) {
     expect(ed.setDefaultFont("title", err) && ed.addResource(true, "mono", "mono.ttf", true, err) &&
            defaults() == std::vector<std::string>{"mono"}, "adding a default font clears defaults in all blocks");
     expect(ed.undo() && defaults() == std::vector<std::string>{"title"}, "undo restores the previous default");
+}
+
+static void testInspectorValues(const std::string& work) {
+    const std::string file = work + "/inspector.xml";
+    std::ofstream(file) <<
+        R"(<Screen w="800" h="480">
+          <Resources>
+            <Image id="a|b" file="a.png"/>
+            <Image id="c" file="c.png"/>
+            <Image id="a&amp;#124;b" file="d.png"/>
+          </Resources>
+          <Label id="pic" w="100" h="40" anchor=""/>
+          <Button w="120" h="40"/>
+          <CheckBox w="120" h="40"/>
+        </Screen>)";
+    UiEditor ed;
+    std::string err;
+    if (!ed.load(file, err)) {
+        expect(false, "load inspector document");
+        return;
+    }
+    expect(ed.setAttr({0}, "anchor", "", err) && !ed.hasAttr(ed.node({0}), "anchor") && ed.isModified(),
+           "resetting an explicit empty anchor removes the attribute");
+    expect(ed.setAttr({0}, "anchor", "", err) && ed.undo() && !ed.isModified() && ed.redo(),
+           "resetting an absent attribute does not create a second undo step");
+
+    int32 w, h;
+    EditorView::windowSizeFor(800, 480, w, h);
+    ExHost host;
+    if (!host.open("editor_inspector", w, h, ExHost::Headless)) {
+        expect(false, "open inspector editor");
+        return;
+    }
+    {
+        EditorView view(ed, host);
+        view.select({0});
+        view.frame();
+        const auto* pic = view.design().find("pic");
+        expect(pic && pic->getAnchor() == (ExAnchorLeft | ExAnchorTop), "reset restores default anchors");
+        auto* combo = dynamic_cast<ExComboBox*>(view.rowEditor("src"));
+        expect(combo && combo->getItemCount() == 4 && combo->getItem(1) != combo->getItem(3) &&
+               combo->getItem(2) == "c", "one distinct combo row per resource id, including a literal pipe");
+        if (combo && combo->getItemCount() == 4) {
+            combo->emit(ExEvent::Change, 2);
+            expect(ed.attr(ed.node({0}), "src") == "c", "an earlier separator cannot shift a resource selection");
+            combo->emit(ExEvent::Change, 1);
+            view.frame();
+            combo = dynamic_cast<ExComboBox*>(view.rowEditor("src"));
+            expect(ed.attr(ed.node({0}), "src") == "a|b" && combo && combo->getSelected() == 1,
+                   "selecting an escaped label preserves the original resource id");
+        }
+        for (int first : {1, 2}) {
+            view.select({first});
+            view.select({3 - first}, true);
+            view.frame();
+            expect(!view.rowEditor("checked") && view.rowEditor("text"),
+                   "Button and CheckBox show only shared properties in either selection order");
+        }
+        view.shutdown();
+    }
+    host.close();
 }
 
 static void choosePreview(EditorView& view, ExWindow& win, int32 index) {
@@ -499,6 +562,140 @@ static void testCanvasAndTreeSelection() {
         dispatchPointer(tree, row, Ex_CbButRelease, 0);
         expect(view.selections() == std::vector<UiPath>{b}, "the next plain click does not inherit modifiers");
 
+        const std::string before = ed.toXml();
+        view.canvasPress(80, 60);
+        view.canvasMove(96, 76);
+        view.frame();
+        ExKey esc;
+        esc.code = ExKeyCode::Escape;
+        (void)view.key(esc);
+        view.frame();
+        view.canvasMove(110, 90);
+        view.canvasRelease(110, 90);
+        view.frame();
+        const auto* restored = view.design().find("button1");
+        expect(ed.toXml() == before && view.selection() == a && restored && restored->getX() == 40 &&
+               restored->getY() == 40, "Escape cancels the move and restores the live preview before release");
+
+        const auto pointer = [&](int32 message, const ExPoint& point, uint32 flags = 0U) {
+            ExMsg msg(static_cast<HWND>(0), message);
+            msg.pt = point;
+            msg.flag = flags;
+            ExCbInfo input(Ex_CbUnknown, 0U, &msg);
+            ProcWndEvent(host.window(), &input);
+        };
+        (void)host.window()->render();
+        pointer(WM_LBUTTONDOWN, widgetPoint(view.design().screen(), 80, 60));
+        pointer(WM_MOUSEMOVE, widgetPoint(view.design().screen(), 100, 80));
+        const auto* preview = view.design().find("button1");
+        expect(preview && preview->getX() == 60 && preview->getY() == 60, "preview a captured drag");
+        pointer(WM_LBUTTONUP, {-1, -1}, Ex_PtrCancelled);
+        view.frame();
+        const auto* reset = view.design().find("button1");
+        expect(!host.window()->getCapture() && ed.toXml() == before && reset && reset->getX() == 40 &&
+               reset->getY() == 40, "a canceled pointer release restores the move without editing the document");
+        view.arm(&ExXmlButton::klass);
+        pointer(WM_LBUTTONDOWN, widgetPoint(view.design().screen(), 260, 80));
+        pointer(WM_LBUTTONUP, {-1, -1}, Ex_PtrCancelled);
+        view.frame();
+        expect(!host.window()->getCapture() && ed.toXml() == before,
+               "losing capture while placing a widget does not insert it");
+        view.arm(nullptr);
+
+        view.canvasPress(120, 80);
+        view.canvasMove(152, 96);
+        view.select(b);
+        view.canvasRelease(152, 96);
+        view.frame();
+        expect(ed.toXml() == before && view.selection() == b, "resizing stops on a change of selection");
+        view.canvasPress(210, 60);
+        view.canvasMove(220, 80);
+        view.cmdDelete();
+        view.cmdUndo();
+        view.canvasRelease(220, 80);
+        view.frame();
+        expect(ed.toXml() == before, "deleting and undoing during a drag cannot commit stale geometry");
+
+        tree.emit(ExEvent::Click, 4);
+        view.frame();
+        expect(view.selection() == inner, "the tree can select a child of a hidden panel");
+        view.canvasPress(320, 100);
+        view.canvasRelease(320, 100);
+        view.frame();
+        expect(view.selection().empty(), "hidden widgets and their handles do not receive canvas clicks");
+
+        const auto edgePixel = [&](int32 x, int32 y) {
+            const ExPoint point = widgetPoint(view.design().screen(), x, y);
+            uint32 color = 0;
+            expect(host.window()->canvas->gc.getPixel(point.x, point.y, color), "read selection outline");
+            return color;
+        };
+        tree.emit(ExEvent::Click, 3);
+        view.frame();
+        expect(view.selection() == hidden && view.rowEditor("visible") && !host.window()->render(),
+               "the tree keeps the hidden panel available to the inspector");
+        const uint32 buttonEdge = edgePixel(60, 39);
+        const uint32 panelEdge = edgePixel(355, 99);
+        view.canvasPress(80, 60, true);
+        view.canvasRelease(80, 60);
+        view.frame();
+        expect(view.selections() == std::vector<UiPath>{hidden, a} && !host.window()->render() &&
+               edgePixel(60, 39) != buttonEdge && edgePixel(355, 99) == panelEdge,
+               "a mixed selection outlines only the visible button");
+        view.canvasPress(80, 60);
+        view.canvasMove(100, 60);
+        view.canvasRelease(100, 60);
+        view.frame();
+        expect(view.selections() == std::vector<UiPath>{a} && UiEditor::intAttr(ed.node(a), "x") == 60 &&
+               UiEditor::intAttr(ed.node(hidden), "x") == 320,
+               "a plain drag narrows a mixed selection without moving the hidden panel");
+        view.cmdUndo();
+        view.frame();
+        expect(ed.toXml() == before, "undo the visible button move");
+
+        view.select(a);
+        view.select(b, true);
+        view.frame();
+        view.canvasPress(80, 60);
+        view.canvasMove(100, 60);
+        view.canvasRelease(100, 60);
+        view.frame();
+        expect(view.selections() == std::vector<UiPath>{a, b} && UiEditor::intAttr(ed.node(a), "x") == 60 &&
+               UiEditor::intAttr(ed.node(b), "x") == 190, "a plain drag still moves visible siblings together");
+        view.cmdUndo();
+        view.frame();
+        expect(ed.toXml() == before, "undo the group move");
+
+        view.select({});
+        view.frame();
+        auto* visible = view.rowEditor("visible");
+        expect(visible != nullptr, "screen visibility is editable");
+        if (visible) {
+            visible->emit(ExEvent::Change, 0);
+            view.frame();
+            const std::string hiddenScreen = ed.toXml();
+            expect(!view.design().screen()->isVisible(), "hide the screen in the inspector");
+            view.arm(&ExXmlButton::klass);
+            view.canvasPress(364, 140);
+            view.canvasRelease(364, 140);
+            view.frame();
+            expect(ed.toXml() == hiddenScreen, "a hidden screen cannot become the fallback parent");
+            view.cmdUndo();
+            view.frame();
+            expect(view.design().screen()->isVisible() && ed.toXml() == before,
+                   "undo restores the screen without an extra placement edit");
+        }
+
+        view.arm(&ExXmlButton::klass);
+        view.canvasPress(364, 140);
+        view.canvasRelease(364, 140);
+        view.frame();
+        expect(view.selection() == UiPath{3} && ed.children(ed.node(inner)).empty(),
+               "placing a widget skips a hidden panel and its descendants");
+        view.cmdUndo();
+        view.frame();
+        expect(ed.toXml() == before, "undo the placement as one edit");
+
         view.select(a);
         view.frame();
         view.canvasPress(80, 60);
@@ -524,7 +721,8 @@ static void testCanvasAndTreeSelection() {
     host.close();
 }
 
-static bool pointAtMenu(EditorView& view, ExWindow& win, int32 x, int32 y, bool click = true) {
+static bool pointAtMenu(EditorView& view, ExWindow& win, int32 x, int32 y, bool click = true,
+                        uint32 releaseFlags = 0U) {
     if (click) view.pointerDown(x, y);
     const ExPoint pt(x, y);
     ExWidget* hit = win.getSelectable(pt);
@@ -542,6 +740,7 @@ static bool pointAtMenu(EditorView& view, ExWindow& win, int32 x, int32 y, bool 
     ExCbInfo press(Ex_CbButPress, 0, &msg);
     (void)hit->invokeListener(Ex_CbActivate, &press);
     (void)hit->setFlags(Ex_ButPressed, 0U);
+    msg.flag |= releaseFlags;
     ExCbInfo release(Ex_CbButRelease, 0, &msg);
     (void)hit->invokeListener(Ex_CbActivate, &release);
     view.frame();
@@ -576,6 +775,69 @@ static void testDesignConflict(const std::string& work) {
     expect(ed.load(file, err) && ed.save("", err) && ed.save("", err),
            "track raw disk bytes across load and repeated saves");
     expect(std::remove(file.c_str()) == 0 && !ed.save("", err), "do not recreate a removed screen");
+}
+
+static void testFirstSave(const std::string& work) {
+    const std::string file = work + "/assigned.xml";
+    const std::string external = R"(<Screen id="other" w="600" h="400"/>)";
+    UiEditor ed;
+    ed.setPath(file);
+    std::string err;
+    int32 w, h;
+    EditorView::windowSizeFor(800, 480, w, h);
+    ExHost host;
+    if (!host.open("first_save", w, h, ExHost::Headless)) {
+        expect(false, "open first-save editor");
+        return;
+    }
+    {
+        EditorView view(ed, host);
+        view.frame();
+        std::ofstream(file) << external;
+        expect(!ed.save("", err) && !ed.hasDiskCopy() && readAll(file) == external,
+               "a preassigned name does not authorize replacement on first save");
+        view.cmdSave();
+        expect(view.dialogOpen() && readAll(file) == external, "confirm a new file that appeared during editing");
+        editorKey(view, ExKeyCode::Escape);
+        expect(!view.dialogOpen() && !ed.hasDiskCopy(), "cancelling keeps the new document unsaved");
+        expect(std::remove(file.c_str()) == 0, "remove the other document");
+        view.cmdGenerate();
+        expect(ed.hasDiskCopy() && readAll(file) == ed.toXml() && exFileExists(work + "/assigned_ui.cpp"),
+               "generate saves a named, never-edited document first");
+        view.shutdown();
+    }
+    host.close();
+}
+
+static void testSaveAsResources(const std::string& work) {
+    const auto target = work + "/relocated";
+    std::filesystem::create_directories(std::filesystem::u8path(target));
+    const auto file = work + "/relative.xml";
+    std::ofstream(file) << R"(<Screen w="800" h="480"><Resources><Image id="icon" file="absent.png"/>)"
+                           R"(</Resources><Label src="icon" w="48" h="48"/></Screen>)";
+    UiEditor ed;
+    std::string err;
+    int32 w, h;
+    EditorView::windowSizeFor(800, 480, w, h);
+    ExHost host;
+    if (!ed.load(file, err) || !host.open("save_as", w, h, ExHost::Headless)) {
+        expect(false, "load the relative resource document");
+        return;
+    }
+    {
+        EditorView view(ed, host);
+        view.frame();
+        view.pathField()->setValue(target + "/relative.xml");
+        view.cmdSave();
+        view.frame();
+        const auto first = view.design().report();
+        expect(first.find("relocated/absent.png") != std::string::npos, "Save As changes the resource base immediately");
+        view.cmdTest(true);
+        view.frame();
+        expect(first == view.design().report(), "test and design use the same relocated resources");
+        view.shutdown();
+    }
+    host.close();
 }
 
 static void testWorkspace(const std::string& work) {
@@ -702,6 +964,13 @@ static void testWorkspace(const std::string& work) {
         key(ExKeyCode::Return);
         expect(view.textView()->path() == text && !view.textView()->isDirty(),
                "Enter explicitly confirms the switch");
+        std::ofstream(text) << "external update";
+        expect(view.openText(text) && view.textView()->text() == "external update",
+               "reopening an unchanged buffer reads external edits");
+        view.showDesigner();
+        std::ofstream(text).put('\0');
+        expect(!view.openText(text) && !view.editingText() && view.statusIsError(),
+               "a failed refresh cannot activate a stale source tab");
         host.onKey.unlink();
         host.onResize.unlink();
         view.shutdown();
@@ -735,7 +1004,40 @@ static void testCommandMenus(const std::string& work) {
         expect(pointAtMenu(view, win, 25, barY) && !view.menuIsOpen(), "the logo is outside the File menu");
         expect(pointAtMenu(view, win, fileX, barY) && view.menuIsOpen(), "menu bar is hit-testable above the toolbar");
         expect(win.getSelectable(ExPoint(fileX, 47)) == view.menuBar(), "an opened popup receives input before the next paint");
+        const auto* const bar = view.menuBar();
+        expect(bar->getH() == 30 && !bar->isExtentContainPoint(ExPoint(fileX, 47)) &&
+               bar->isSelectContainPoint(ExPoint(w - 1, h - 1)) && !bar->isSelectContainPoint(ExPoint(w, h - 1)) &&
+               !bar->isSelectContainPoint(ExPoint(w - 1, h)), "the menu extends input to the window edges without growing the strip");
         expect(editorKey(view, ExKeyCode::Escape) && !view.menuIsOpen(), "Esc closes the menu without changing selection");
+        expect(!bar->isSelectContainPoint(ExPoint(fileX, 30)), "closing a menu immediately restores the strip input bounds");
+
+        view.resize(w - 100, h - 50);
+        expect(pointAtMenu(view, win, fileX, barY) && win.getSelectable(ExPoint(w - 101, h - 51)) == bar &&
+               win.getSelectable(ExPoint(w - 100, barY)) != bar && win.getSelectable(ExPoint(fileX, h - 50)) != bar,
+               "opening before the resize frame uses the new input bounds");
+        view.resize(w, h);
+        expect(!view.menuIsOpen() && win.getSelectable(ExPoint(fileX, 47)) != bar, "resizing dismisses the popup");
+        view.frame();
+        (void)win.render();
+
+        ExRegion painted;
+        expect(pointAtMenu(view, win, fileX, barY) && !win.render(painted) && painted.contain(fileX, 47) &&
+               !painted.contain(w - 1, h - 1) && win.getPointOwner(ExPoint(fileX, 47)) == bar,
+               "the popup paints locally and the strip owns input");
+        expect(pointAtMenu(view, win, fileX, 47, false) && !win.render(), "hover over the first command");
+        expect(pointAtMenu(view, win, fileX, 73, false) && !win.render(painted) && painted.contain(fileX, 47) &&
+               painted.contain(fileX, 73) && !painted.contain(fileX, 99) && painted.extent.width() < w / 2 &&
+               painted.extent.height() <= 52, "hover changes repaint only the previous and next command rows");
+        expect(pointAtMenu(view, win, fileX + 1, 74, false) && !win.render(painted) && painted.empty(),
+               "moving within a command does not repaint");
+        expect(editorKey(view, ExKeyCode::End) && !win.render(painted) && painted.contain(fileX, 73) &&
+               !painted.contain(fileX, 99), "End clears the previous row without repainting intervening commands");
+        expect(editorKey(view, ExKeyCode::Char, ExModCtrl, '+') && view.menuIsOpen() && !win.render(painted) &&
+               painted.contain(fileX, 47) && painted.contain(fileX, 99), "font changes also repaint the open command list");
+        (void)editorKey(view, ExKeyCode::Char, ExModCtrl, '0');
+        (void)win.render();
+        expect(editorKey(view, ExKeyCode::Escape) && !win.render(painted) && painted.contain(fileX, 47) &&
+               !painted.contain(w - 1, h - 1), "dismissal restores the popup background locally");
 
         view.select(a);
         view.select(b, true);
@@ -751,6 +1053,8 @@ static void testCommandMenus(const std::string& work) {
         (void)win.render();
         expect(exgl_surface_write_to_png(exgl_get_target(win.canvas->cr), (work + "/editor_menu.png").c_str()) ==
                EXGL_STATUS_SUCCESS, "open menu snapshot written");
+        expect(pointAtMenu(view, win, widgetX, 47, true, Ex_PtrCancelled) && view.menuIsOpen() && ed.toXml() == before,
+               "a cancelled release does not run the pressed command");
         (void)editorKey(view, ExKeyCode::Home);
         expect(editorKey(view, ExKeyCode::Return) && !view.menuIsOpen(), "Return runs the highlighted menu command");
         expect(win.getSelectable(ExPoint(widgetX, 73)) != view.menuBar(), "a dismissed popup stops receiving input before repaint");
@@ -836,8 +1140,14 @@ static void testProjectEditing(const std::string& work) {
         view.frame();
         expect(view.hasProject() && view.activeModuleId() == "main" && view.design().find("btnOpen") != nullptr,
                "opening a project selects and displays its startup module");
-        view.cmdSwitchModule("settings");
-        view.frame();
+        ExWindow& win = *host.window();
+        (void)win.render();
+        const auto oldMenu = view.menuBar()->lifetime();
+        expect(pointAtMenu(view, win, 94, 15) && editorKey(view, ExKeyCode::Left) &&
+               editorKey(view, ExKeyCode::End) && editorKey(view, ExKeyCode::Return) && oldMenu.expired(),
+               "the last Project command switches modules and replaces its own menu");
+        expect(pointAtMenu(view, win, 94, 15) && view.menuIsOpen() && editorKey(view, ExKeyCode::Escape),
+               "the replacement menu accepts input before its first paint");
         if (view.activeModuleId() != "settings" || !view.selectById("btnClose")) {
             expect(false, "project module switch displays its editable Screen");
         } else {
@@ -911,6 +1221,75 @@ static void testProjectEditing(const std::string& work) {
     host.close();
 }
 
+static void testProjectSource(const std::string& work) {
+    const std::string manifest = work + "/source-project.xml";
+    const std::string screen = work + "/source-main.xml";
+    const std::string dialog = work + "/source-dialog.xml";
+    const std::string modules =
+        R"(<Project startup="main"><Window id="main" file="source-main.xml"/>)"
+        R"(<Dialog id="dlg" file="source-dialog.xml"/>)";
+    const std::string unlinked = modules + "</Project>";
+    const std::string linked = modules +
+        R"(<Link module="main" widget="btn" event="onClick" action="open" target="dlg"/></Project>)";
+    const std::string bom = "\xef\xbb\xbf";
+    const std::string original = R"(<Screen w="800" h="480"><Button id="btn" w="80" h="40"/></Screen>)";
+    const std::string changed = R"(<Screen w="800" h="480"/>)";
+    std::ofstream(manifest) << unlinked;
+    std::ofstream(screen) << bom << original;
+    std::ofstream(dialog) << R"(<Screen w="300" h="200"/>)";
+
+    UiEditor ed;
+    int32 w, h;
+    EditorView::windowSizeFor(800, 480, w, h);
+    ExHost host;
+    if (!host.open("project_source", w, h, ExHost::Headless)) {
+        expect(false, "open headless project source editor");
+        return;
+    }
+    {
+        EditorView view(ed, host);
+        view.frame();
+        view.pathField()->setValue(manifest);
+        view.cmdOpen();
+        view.frame();
+        auto* text = view.textView();
+        expect(view.hasProject() && view.openText(screen) && text->text() == original,
+               "open the current screen source with a BOM");
+        editorKey(view, ExKeyCode::Char, ExModCtrl, 'a');
+        text->textInput({ExTextInput::Commit, changed});
+        std::ofstream(manifest) << linked;
+        view.cmdSave();
+        expect(view.statusIsError() && readAll(manifest) == linked && readAll(screen) == bom + original &&
+               text->isDirty() && text->text() == changed && text->canUndo(),
+               "an external manifest edit blocks the source write and keeps the draft");
+
+        std::ofstream(manifest) << unlinked;
+        std::ofstream(dialog) << "<!--" << std::string(workFileLimit, 'x') << "-->"
+                              << R"(<Screen w="300" h="200"/>)";
+        view.cmdSave();
+        view.frame();
+        expect(!view.statusIsError() && !text->isDirty() && readAll(screen) == bom + changed &&
+               view.design().find("btn") == nullptr && text->canUndo(),
+               "validating another module does not impose the text editor size limit");
+
+        text->goTo(1, 5);
+        view.showDesigner();
+        view.cmdSave();
+        view.frame();
+        expect(!view.statusIsError() && text->canUndo() && text->column() == 5,
+               "saving an unchanged project keeps source history and cursor position");
+        std::ofstream(screen) << original;
+        view.pathField()->setValue(manifest);
+        view.cmdOpen();
+        view.frame();
+        expect(view.design().find("btn") && text->text() == original && !text->canUndo() &&
+               view.openText(screen) && text->column() == 5,
+               "reopening the project refreshes the clean source and resets obsolete history");
+        view.shutdown();
+    }
+    host.close();
+}
+
 int main(int argc, char* argv[]) {
     if (argc != 2) {
         fprintf(stderr, "usage: editor_test <work dir>\n");
@@ -924,13 +1303,17 @@ int main(int argc, char* argv[]) {
     testModel();
     testReparenting();
     testDefaultFonts(work);
+    testInspectorValues(work);
     testViewRegressions();
     testPalette(work);
     testCanvasAndTreeSelection();
     testDesignConflict(work);
+    testFirstSave(work);
+    testSaveAsResources(work);
     testWorkspace(work);
     testCommandMenus(work);
     testProjectEditing(work);
+    testProjectSource(work);
 
     UiEditor ed;
     int32 w = 0, h = 0;

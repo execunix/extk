@@ -59,6 +59,7 @@ BLOG_POSTS = {
 STYLES = {
     "h2": "font-size:20px;margin:32px 0 14px;color:#173b62;",
     "h3": "font-size:17px;margin:22px 0 10px;",
+    "h4": "font-size:17px;margin:18px 0 8px;",
     "ol": "padding-left:28px;list-style-type:decimal;margin:12px 0 18px;",
     "ul": "padding-left:28px;list-style-type:disc;margin:12px 0 18px;",
     "blockquote": "padding:10px 16px;background:#f1f6fc;border-left:4px solid #3378b3;margin:15px 0;",
