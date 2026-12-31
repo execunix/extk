@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Check generated EXTK manuals and their local references without network access."""
 import argparse
+import posixpath
 import re
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import unquote, urljoin, urlsplit
 
 from redirects import API_RENAMES, redirect_html
 from widget_tree import IMAGE as WIDGET_TREE, PARENTS
@@ -14,16 +15,30 @@ DOC = Path(__file__).resolve().parents[1]
 LANGS = {"ko": "en", "en": "ko"}
 INDEXES = {"index-api.html": "api", "index-app.html": "app"}
 SELECTION = Path("examples/selection.xml")
+PUBLIC_HOST = "api.execunix.net"
+PUBLIC_ROOT = f"https://{PUBLIC_HOST}/board/refdoc/"
+EXTLOG_SRC = "/board/extlog/extlog.js"
+EXTLOG_TAG = f'<script src="{EXTLOG_SRC}" async></script>'
+
+
+def is_extlog(page_url, src):
+    """Resolve aliases for duplicate detection only. The required tag stays literal."""
+    url = urlsplit(urljoin(page_url, src.strip()))
+    return (url.scheme in {"http", "https"} and url.hostname == PUBLIC_HOST
+            and posixpath.normpath(unquote(url.path)) == EXTLOG_SRC)
 
 
 class Page(HTMLParser):
-    def __init__(self, path):
+    def __init__(self, path, *, root, redirect):
         super().__init__()
+        self.url = PUBLIC_ROOT + path.relative_to(root).as_posix()
         self.ids = set()
         self.translations = set()
         self.navs = {}
         self.nav = None
         self.refresh = []
+        self.extlog_lines = []
+        self.body_line = 0
         self.index = INDEXES.get(path.name)
         self.in_article = False
         self.entries = {}
@@ -34,13 +49,29 @@ class Page(HTMLParser):
         self.originals = []
         self.links = []
         self.errors = []
-        self.feed(path.read_text(encoding="utf-8"))
+        source = path.read_text(encoding="utf-8")
+        self.feed(source)
         self.close()
+        if redirect:
+            if self.extlog_lines:
+                self.errors.append("unexpected extlog script on redirect")
+        else:
+            if self.refresh:
+                self.errors.append("unexpected meta refresh on a manual page or index")
+            if not self.extlog_lines:
+                self.errors.append(f"missing extlog script: {EXTLOG_TAG}")
+            elif len(self.extlog_lines) > 1:
+                self.errors.append(f"duplicate extlog scripts on lines {self.extlog_lines}")
+            elif (self.extlog_lines[0] != self.body_line - 1
+                    or source.split("\n")[self.body_line - 2:self.body_line] != [EXTLOG_TAG, "</body>"]):
+                self.errors.append(f"expected {EXTLOG_TAG} on the line before </body>")
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
-        if tag == "meta" and (attrs.get("http-equiv") or "").lower() == "refresh":
+        if tag == "meta" and (attrs.get("http-equiv") or "").strip().lower() == "refresh":
             self.refresh.append(attrs.get("content"))
+        if tag == "script" and attrs.get("src") and is_extlog(self.url, attrs["src"]):
+            self.extlog_lines.append(self.getpos()[0])
         if tag == "nav":
             for name in ("pager-top", "pager-bottom", "tabs"):
                 if name in attrs.get("class", "").split():
@@ -79,6 +110,8 @@ class Page(HTMLParser):
             self.entries[self.entry] += data
 
     def handle_endtag(self, tag):
+        if tag == "body":
+            self.body_line = self.getpos()[0]
         if tag == "nav":
             self.nav = None
         if tag == "a":
@@ -138,6 +171,8 @@ def check_links(root, path, pages):
         if not href:
             yield f"missing URL on <{tag}>"
             continue
+        if tag == "script" and href == EXTLOG_SRC:
+            continue  # Served by the board, outside the refdoc bundle.
         url = urlsplit(href)
         if url.scheme or url.netloc:
             if url.hostname == "github.com":
@@ -207,7 +242,10 @@ def check(root):
     expected.update(indexes)
     redirects = {root / lang / "api" / f"{old}.html": new
                  for lang in LANGS for old, new in API_RENAMES.items()}
-    actual = {p for lang in LANGS for p in (root / lang).rglob("*.html")} - redirects.keys()
+    # Only the generated landing page and old API names are redirects.
+    redirect_pages = redirects.keys() | {root / "index.html"}
+    html = set(root.rglob("*.html"))
+    actual = html - redirect_pages
     errors = [f"missing page: {p.relative_to(root)}" for p in sorted(expected - actual)]
     errors += [f"unexpected page: {p.relative_to(root)}" for p in sorted(actual - expected)]
     for path, new in redirects.items():
@@ -224,20 +262,20 @@ def check(root):
     example = root / SELECTION
     if not example.is_file() or not source.is_file() or example.read_bytes() != source.read_bytes():
         errors.append(f"missing or outdated example: {SELECTION}")
-    if (root / "index.html").is_file():
-        actual.add(root / "index.html")
-    pages = {path: Page(path) for path in sorted(actual)}
+    pages = {path: Page(path, root=root, redirect=path in redirect_pages) for path in sorted(html)}
     for path, page in pages.items():
         if path in indexes:
             page.errors.extend(check_index(page, indexes[path]))
             if page.index == "api":
                 page.errors.extend(check_widgets(page, path.parent, indexes[path]))
-        for issue in page.errors + list(check_links(root, path, pages)):
+        if path not in redirects:
+            page.errors.extend(check_links(root, path, pages))
+        for issue in page.errors:
             errors.append(f"{path.relative_to(root)}: {issue}")
     if errors:
         raise SystemExit("\n".join(errors))
     print(f"Checked {len(expected) - len(indexes)} manual pages, {len(indexes)} indexes, "
-          f"{len(redirects)} redirects "
+          f"{len(redirect_pages)} redirects, {sum(len(p.extlog_lines) for p in pages.values())} extlog scripts "
           f"and {sum(len(p.links) for p in pages.values())} URLs")
 
 

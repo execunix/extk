@@ -90,6 +90,23 @@ out/refdoc-venv/bin/python docs/refdoc/web/build.py --zip
 
 `docs/refdoc/ko/`와 `docs/refdoc/en/` 아래의 `api/`, `app/` 원고와 이미지를 읽고 한영 파일과 제목 구조, 내부 링크, 그림, 번역된 절의 위치를 검사합니다. 검사에 성공하면 `out/refdoc/`을 교체합니다. `--zip`을 지정하면 `out/extk-refdoc-web.zip`도 만듭니다. 별도 검사는 `python3 docs/refdoc/web/check.py`로 실행합니다.
 
+게시판용 한영 문서와 색인은 공통 템플릿 `page.html`에서 `</body>` 바로 앞에
+아래 한 줄을 수정 없이 한 번만 넣습니다.
+`meta refresh`나 `location.replace`로 바로 이동하는 페이지에는 넣지 않습니다.
+
+```html
+<script src="/board/extlog/extlog.js" async></script>
+```
+
+생성 후 `check.py`는 모든 HTML에서 이 줄의 내용, 위치와 횟수를 확인합니다.
+같은 스크립트를 절대 주소나 상대 주소로 한 번 더 불러와도 중복으로 처리합니다.
+이동용 페이지는 루트의 `index.html`과 `redirects.py`에 등록된 이전 API 주소로 구분합니다.
+이 페이지에 스크립트가 있거나 본문과 색인에서 스크립트가 빠지면 검사를 통과하지 못합니다.
+스크립트는 게시판 서버에서 제공하므로 배포 파일에 포함하지 않습니다.
+
+Linux의 `extk-1.2/`에서 `python3 -B docs/refdoc/web/test_check.py`로
+접속 기록 스크립트 검사기의 회귀 테스트를 실행할 수 있습니다.
+
 레퍼런스에서 소개 글을 누르면 같은 언어의 게시글 목록에 기록한 게시판 주소가 열립니다.
 [한국어 목록](../../extk.api/intro/README.md)과 [영어 목록](../../extk.api/intro/en/README.md)은
 게시 상태를 따로 관리합니다.

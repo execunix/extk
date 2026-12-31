@@ -94,6 +94,23 @@ repository and to HTML pages in the same language in the web edition.
 
 The generator reads the Markdown files and images in `api/` and `app/` under `docs/refdoc/ko/` and `docs/refdoc/en/`. It checks file pairs, heading structure, internal links, images, and matching section positions before replacing `out/refdoc/`. The `--zip` option also creates `out/extk-refdoc-web.zip`. Run `python3 docs/refdoc/web/check.py` for a separate check.
 
+For board publication, the shared `page.html` template inserts the following line verbatim
+exactly once, immediately before `</body>` in each manual page and index in both languages.
+Pages that redirect with `meta refresh` or `location.replace` omit the script.
+
+```html
+<script src="/board/extlog/extlog.js" async></script>
+```
+
+After generation, `check.py` checks the exact line, position, and count in every HTML file.
+It flags duplicate references to the same script even when they use absolute or relative URLs.
+Redirects consist of the root `index.html` and the old API paths listed in `redirects.py`.
+The check fails if a redirect includes the script or a manual page or index omits it.
+The board server provides the script, so the bundle omits the script file.
+
+On Linux, run `python3 -B docs/refdoc/web/test_check.py` from `extk-1.2/`
+to run the regression tests for the access log script checks.
+
 Links to introductory articles use the board URL listed for the language of the reference page. The [Korean index](../../extk.api/intro/README.md) and [English index](../../extk.api/intro/en/README.md) track publication separately.
 Entries 01–30 follow publication order. The generator looks up each article by filename.
 For entries 01–28 it checks each published board URL against the navigation links in the article.
